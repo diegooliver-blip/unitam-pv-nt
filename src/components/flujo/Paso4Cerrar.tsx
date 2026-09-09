@@ -3,7 +3,9 @@ import {
   ArrowLeft, Check, Home, Lock, Mail, Printer, Store, Truck, PartyPopper,
 } from "lucide-react";
 import { ESTATUS, PAQUETERIAS, SUCURSALES, formatoMXN } from "@/lib/datos-reales";
-import { bordadosDe, cargosDe, piezasDe, usePedido } from "@/lib/pedido-erp";
+import {
+  bordadosDeRenglon, cargosDe, costoBordadoDe, usePedido,
+} from "@/lib/pedido-erp";
 import { precioBordado } from "@/lib/bordado";
 
 export function Paso4Cerrar({ onAtras }: { onAtras: () => void }) {
@@ -102,10 +104,8 @@ export function Paso4Cerrar({ onAtras }: { onAtras: () => void }) {
       {/* Desglose por partida y por talla */}
       <ul className="mt-5 space-y-3">
         {partidas.map((p) => {
-          const piezas = piezasDe(p);
           const prendas = p.renglones.reduce((a, r) => a + r.cantidad * r.precio, 0);
-          const bords = bordadosDe(p);
-          const bordado = bords.reduce((a, b) => a + precioBordado(b.tipo, b.tamano) * piezas, 0);
+          const bordado = costoBordadoDe(p);
           return (
             <li key={p.id} className="surface rounded-2xl px-4 py-4">
               <div className="flex flex-wrap items-start justify-between gap-3">
@@ -121,43 +121,52 @@ export function Paso4Cerrar({ onAtras }: { onAtras: () => void }) {
                 </p>
               </div>
 
-              <ul className="mt-3 flex flex-wrap gap-1.5">
+              <ul className="mt-3 space-y-1.5">
                 {p.renglones
                   .filter((r) => r.cantidad > 0)
-                  .map((r) => (
-                    <li
-                      key={r.sku}
-                      className="rounded-lg border border-border bg-secondary/60 px-2.5 py-1.5 text-[11px]"
-                    >
-                      <span className="font-bold text-foreground">
-                        {r.cantidad} × {r.talla}
-                      </span>
-                      <span className="ml-1.5 tabular-nums text-muted-foreground">
-                        {formatoMXN(r.precio)}
-                      </span>
-                    </li>
-                  ))}
+                  .map((r) => {
+                    const bs = bordadosDeRenglon(r);
+                    return (
+                      <li
+                        key={r.sku}
+                        className="rounded-lg border border-border bg-secondary/50 px-2.5 py-1.5 text-[11px]"
+                      >
+                        <div className="flex items-baseline justify-between gap-2">
+                          <span className="font-bold text-foreground">
+                            {r.cantidad} × {r.talla}
+                            {r.recorte && (
+                              <span className="ml-1.5 font-semibold text-warning-foreground">
+                                manga recortada
+                              </span>
+                            )}
+                          </span>
+                          <span className="tabular-nums text-muted-foreground">
+                            {formatoMXN(r.cantidad * r.precio)}
+                          </span>
+                        </div>
+                        {bs.length > 0 && (
+                          <ul className="mt-0.5 space-y-0.5 text-muted-foreground">
+                            {bs.map((bo, i) => (
+                              <li key={i}>
+                                {bo.modo === "texto" ? `“${bo.texto.texto}”` : bo.logo} ·{" "}
+                                {bo.tipo} {bo.tamano} ·{" "}
+                                <span className="font-semibold">
+                                  {formatoMXN(precioBordado(bo.tipo, bo.tamano) * r.cantidad)}
+                                </span>
+                              </li>
+                            ))}
+                          </ul>
+                        )}
+                      </li>
+                    );
+                  })}
               </ul>
 
-              {bords.length > 0 && (
-                <div className="mt-3 border-t border-border pt-3">
-                  {bords.map((b, i) => (
-                    <div key={i} className="flex justify-between gap-3 text-xs">
-                      <span className="min-w-0 truncate text-muted-foreground">
-                        {b.tipo} {b.tamano} ·{" "}
-                        {b.modo === "texto" ? `“${b.texto.texto}”` : b.logo}
-                      </span>
-                      <span className="font-semibold tabular-nums">
-                        {formatoMXN(precioBordado(b.tipo, b.tamano) * piezas)}
-                      </span>
-                    </div>
-                  ))}
-                  {bordado > 0 && (
-                    <p className="mt-1 text-right text-[11px] text-muted-foreground">
-                      {bords.length} bordado(s) × {piezas} piezas
-                    </p>
-                  )}
-                </div>
+              {bordado > 0 && (
+                <p className="mt-2 flex justify-between border-t border-border pt-2 text-xs">
+                  <span className="text-muted-foreground">Bordados de esta partida</span>
+                  <span className="font-bold tabular-nums">{formatoMXN(bordado)}</span>
+                </p>
               )}
 
               {cargosDe(p).map((c) => (

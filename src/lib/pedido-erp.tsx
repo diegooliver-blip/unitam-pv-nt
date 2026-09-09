@@ -12,7 +12,6 @@ import {
   CARGO_EXPRESS,
   leerSucursal,
   precioBordado,
-  claveLogotipo,
   guardarSucursal,
   TEXTO_INICIAL,
   type ModoBordado,
@@ -20,25 +19,43 @@ import {
   type TextoBordado,
 } from "@/lib/bordado";
 
-/* Estado único del pedido. Reemplaza el paso de datos entre pantallas: los
- * cuatro pasos leen y escriben aquí, y nada se pierde al ir y volver.
+/* Estado único del pedido. Los cuatro pasos leen y escriben aquí.
+ *
+ * Decisión de modelo: el bordado vive en el RENGLÓN DE TALLA, no en la
+ * partida. El caso real que lo obliga: 5 polos M con IMSS, PEMEX y TELCEL, y
+ * 8 XL del mismo modelo con Alpura, CFE y Telmex. Con el bordado colgado de la
+ * partida esos dos grupos no se pueden distinguir sin duplicar la prenda.
+ * Los cargos (digitalización, express) siguen siendo UNA VEZ POR PARTIDA.
  */
 
-export type RenglonTalla = { sku: string; talla: string; cantidad: number; precio: number };
+/** Recorte de manga larga a corta: mano de obra por pieza. */
+export const CARGO_RECORTE_MANGA = 120;
 
-/** Lo que lleva UNA posición de bordado dentro de una partida. */
+export type Manga = "Original" | "Larga" | "Corta";
+
 export type Eleccion = {
   modo: ModoBordado;
-  /** Clave del logotipo del índice, o "" si aún no se eligió. */
   logo: string;
   logoNombre: string;
-  /** true cuando el arte lo sube el cliente: dispara el cargo de digitalización. */
+  /** true cuando el arte lo sube el cliente: dispara la digitalización. */
   arteDelCliente: boolean;
   tamano: TamanoBordado;
   tipo: string;
   texto: TextoBordado;
-  /** Vista previa ya generada y vista por el cliente. */
   generado: boolean;
+};
+
+export type RenglonTalla = {
+  sku: string;
+  talla: string;
+  cantidad: number;
+  precio: number;
+  /** Manga pedida. "Original" respeta la de fábrica; "Corta" sobre una prenda
+   * de manga larga implica recorte y su mano de obra por pieza. */
+  manga: Manga;
+  recorte: boolean;
+  /** posición → elección. Cada talla puede llevar su propio juego de logos. */
+  elecciones: Record<string, Eleccion>;
 };
 
 export type Partida = {
@@ -48,11 +65,11 @@ export type Partida = {
   descripcion: string;
   color: string;
   genero: string;
+  material: string;
+  mangaBase: string;
   lista: string;
   mc: boolean;
   renglones: RenglonTalla[];
-  /** posición → elección. Varias posiciones por partida, cada una con su logo. */
-  elecciones: Record<string, Eleccion>;
   express: boolean;
   costoCintas: number;
 };
@@ -93,6 +110,8 @@ export type Encabezado = {
   condicionPago: string;
   tipoDocumento: string;
   montoApartado: number;
+  /** El cliente venía de la base: sus logotipos ya están digitalizados. */
+  registrado: boolean;
 };
 
 export const OBSERVACIONES_DEFAULT = [
@@ -112,7 +131,54 @@ export const ELECCION_INICIAL: Eleccion = {
   generado: false,
 };
 
-/* ── Totales ─────────────────────────────────────────────────────────────── */
+/* ── Cálculo ─────────────────────────────────────────────────────────────── */
+
+export function piezasDe(p: Partida): number {
+  return p.renglones.reduce((a, r) => a + r.cantidad, 0);
+}
+
+export function bordadosDeRenglon(r: RenglonTalla): Eleccion[] {
+  return Object.values(r.elecciones).filter((e) => e.logo || e.texto.texto.trim());
+}
+
+export function bordadosDe(p: Partida): Eleccion[] {
+  return p.renglones.flatMap(bordadosDeRenglon);
+}
+
+/** Bordado: precio real por técnica y tamaño, multiplicado por las piezas de
+ * ESE renglón — no por las de toda la partida. */
+export function costoBordadoDe(p: Partida): number {
+  return p.renglones.reduce(
+    (a, r) => a + bordadosDeRenglon(r).reduce((b, e) => b + precioBordado(e.tipo, e.tamano) * r.cantidad, 0),
+    0,
+  );
+}
+
+export function costoRecorteDe(p: Partida): number {
+  return p.renglones.reduce((a, r) => a + (r.recorte ? CARGO_RECORTE_MANGA * r.cantidad : 0), 0);
+}
+
+/** Cargos derivados, nunca guardados como bandera: una vez por partida. */
+export function cargosDe(p: Partida): { concepto: string; monto: number }[] {
+  const out: { concepto: string; monto: number }[] = [];
+  const recorte = costoRecorteDe(p);
+  if (recorte > 0) {
+    const piezas = p.renglones.reduce((a, r) => a + (r.recorte ? r.cantidad : 0), 0);
+    out.push({ concepto: `Recorte de manga (${piezas} pzas)`, monto: recorte });
+  }
+  if (bordadosDe(p).some((e) => e.arteDelCliente)) {
+    out.push({ concepto: "Digitalización de logotipo", monto: CARGO_DIGITALIZACION });
+  }
+  if (p.express) out.push({ concepto: "Bordado express", monto: CARGO_EXPRESS });
+  return out;
+}
+
+export function importeDe(p: Partida, o: Opciones): number {
+  const prendas = p.renglones.reduce((a, r) => a + r.cantidad * r.precio, 0);
+  const bordado = o.incluirLogo ? costoBordadoDe(p) : 0;
+  const cintas = o.incluirCinta ? p.costoCintas : 0;
+  return prendas + bordado + cintas + cargosDe(p).reduce((a, c) => a + c.monto, 0);
+}
 
 export type Totales = {
   prendas: number;
@@ -131,38 +197,6 @@ export type Totales = {
   pesoKg: number | null;
 };
 
-export function piezasDe(p: Partida): number {
-  return p.renglones.reduce((a, r) => a + r.cantidad, 0);
-}
-
-export function bordadosDe(p: Partida): Eleccion[] {
-  return Object.values(p.elecciones).filter((e) => e.logo || e.texto.texto.trim());
-}
-
-/** Bordado de una partida: precio real por tipo/tamaño × piezas de la partida. */
-export function costoBordadoDe(p: Partida): number {
-  const piezas = piezasDe(p);
-  return bordadosDe(p).reduce((a, e) => a + precioBordado(e.tipo, e.tamano) * piezas, 0);
-}
-
-/** Cargos derivados, nunca guardados como bandera: una vez por partida. */
-export function cargosDe(p: Partida): { concepto: string; monto: number }[] {
-  const out: { concepto: string; monto: number }[] = [];
-  if (bordadosDe(p).some((e) => e.arteDelCliente)) {
-    out.push({ concepto: "Digitalización de logotipo", monto: CARGO_DIGITALIZACION });
-  }
-  if (p.express) out.push({ concepto: "Bordado express", monto: CARGO_EXPRESS });
-  return out;
-}
-
-export function importeDe(p: Partida, o: Opciones): number {
-  const prendas = p.renglones.reduce((a, r) => a + r.cantidad * r.precio, 0);
-  const bordado = o.incluirLogo ? costoBordadoDe(p) : 0;
-  const cintas = o.incluirCinta ? p.costoCintas : 0;
-  const cargos = cargosDe(p).reduce((a, c) => a + c.monto, 0);
-  return prendas + bordado + cintas + cargos;
-}
-
 export function calcularTotales(
   partidas: Partida[],
   opciones: Opciones,
@@ -170,7 +204,7 @@ export function calcularTotales(
 ): Totales {
   let prendas = 0;
   let subtotalPrendas = 0;
-  let subtotalBordados = 0;
+  let bordados = 0;
   let subtotalCintas = 0;
   let cargos = 0;
   let totalLogotipos = 0;
@@ -179,15 +213,15 @@ export function calcularTotales(
   for (const p of partidas) {
     prendas += piezasDe(p);
     subtotalPrendas += p.renglones.reduce((a, r) => a + r.cantidad * r.precio, 0);
-    subtotalBordados += costoBordadoDe(p);
+    bordados += costoBordadoDe(p);
     totalLogotipos += bordadosDe(p).length;
     cargos += cargosDe(p).reduce((a, c) => a + c.monto, 0);
     if (opciones.incluirCinta) subtotalCintas += p.costoCintas;
     if (p.mc || opciones.todoMC) totalMC += 1;
   }
 
-  const bordados = opciones.incluirLogo ? subtotalBordados : 0;
-  const subtotal = subtotalPrendas + bordados + subtotalCintas + cargos;
+  const subtotalBordados = opciones.incluirLogo ? bordados : 0;
+  const subtotal = subtotalPrendas + subtotalBordados + subtotalCintas + cargos;
   const tasaIva = ivaDeSucursal(sucursal);
   const iva = subtotal * tasaIva;
 
@@ -195,7 +229,7 @@ export function calcularTotales(
     prendas,
     partidas: partidas.length,
     subtotalPrendas,
-    subtotalBordados: bordados,
+    subtotalBordados,
     cargos,
     subtotalCintas,
     subtotal,
@@ -210,8 +244,7 @@ export function calcularTotales(
 
 /** Folio con el formato real del ERP: serie de la sucursal + 15 dígitos. */
 export function folioSugerido(serie: string): string {
-  const n = Number(String(Date.now()).slice(-9));
-  return serie + String(n).padStart(15, "0");
+  return serie + String(Number(String(Date.now()).slice(-9))).padStart(15, "0");
 }
 
 /* ── Store ───────────────────────────────────────────────────────────────── */
@@ -226,20 +259,20 @@ type Ctx = {
   setEntrega: (p: Partial<Entrega>) => void;
   observaciones: string;
   setObservaciones: (v: string) => void;
-  /** Firma de aceptación del diseño bordado. Se cae al cambiar cualquier bordado. */
   firma: string | null;
   setFirma: (v: string | null) => void;
   folio: string | null;
   confirmar: () => string;
   totales: Totales;
-  agregarPartida: (p: Omit<Partida, "id" | "grupo" | "elecciones" | "express">) => string;
+  agregarPartida: (p: Omit<Partida, "id" | "grupo" | "express">) => string;
   eliminarPartida: (id: string) => void;
-  duplicarPartida: (id: string) => void;
   actualizarPartida: (id: string, p: Partial<Partida>) => void;
-  actualizarRenglon: (id: string, sku: string, cantidad: number) => void;
-  setEleccion: (partidaId: string, posicion: string, p: Partial<Eleccion>) => void;
-  quitarPosicion: (partidaId: string, posicion: string) => void;
-  marcarGenerado: (partidaId: string) => void;
+  actualizarRenglon: (id: string, sku: string, p: Partial<RenglonTalla>) => void;
+  setEleccion: (id: string, sku: string, posicion: string, p: Partial<Eleccion>) => void;
+  quitarPosicion: (id: string, sku: string, posicion: string) => void;
+  /** Copia el juego de bordados de una talla al resto de la partida. */
+  copiarBordadosA: (id: string, desdeSku: string, haciaSkus: string[]) => void;
+  marcarGenerado: () => void;
   cambiarListaGlobal: (lista: string) => void;
   reiniciar: () => void;
 };
@@ -262,6 +295,7 @@ const ENCABEZADO_INICIAL: Encabezado = {
   condicionPago: "CONTADO",
   tipoDocumento: "BO",
   montoApartado: 0,
+  registrado: false,
 };
 
 const OPCIONES_INICIALES: Opciones = {
@@ -306,48 +340,20 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
     });
   }, []);
 
-  const setEntrega = useCallback(
-    (p: Partial<Entrega>) => setEnt((e) => ({ ...e, ...p })),
-    [],
-  );
-
+  const setEntrega = useCallback((p: Partial<Entrega>) => setEnt((e) => ({ ...e, ...p })), []);
   const toggle = useCallback(
     (k: keyof Opciones) => setOpciones((o) => ({ ...o, [k]: !o[k] })),
     [],
   );
 
-  const agregarPartida = useCallback(
-    (p: Omit<Partida, "id" | "grupo" | "elecciones" | "express">) => {
-      const id = nuevoId("par");
-      setPartidas((ps) => [...ps, { ...p, id, grupo: id, elecciones: {}, express: false }]);
-      return id;
-    },
-    [],
-  );
+  const agregarPartida = useCallback((p: Omit<Partida, "id" | "grupo" | "express">) => {
+    const id = nuevoId("par");
+    setPartidas((ps) => [...ps, { ...p, id, grupo: id, express: false }]);
+    return id;
+  }, []);
 
   const eliminarPartida = useCallback((id: string) => {
     setPartidas((ps) => ps.filter((p) => p.id !== id));
-  }, []);
-
-  const duplicarPartida = useCallback((id: string) => {
-    setPartidas((ps) => {
-      const orig = ps.find((p) => p.id === id);
-      if (!orig) return ps;
-      const nid = nuevoId("par");
-      return [
-        ...ps,
-        {
-          ...orig,
-          id: nid,
-          grupo: nid,
-          renglones: orig.renglones.map((r) => ({ ...r })),
-          elecciones: Object.fromEntries(
-            Object.entries(orig.elecciones).map(([k, v]) => [k, { ...v, generado: false }]),
-          ),
-        },
-      ];
-    });
-    setFirma(null);
   }, []);
 
   const actualizarPartida = useCallback((id: string, parche: Partial<Partida>) => {
@@ -355,43 +361,52 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
     if ("express" in parche) setFirma(null);
   }, []);
 
-  const actualizarRenglon = useCallback((id: string, sku: string, cantidad: number) => {
-    setPartidas((ps) =>
-      ps.map((p) =>
-        p.id === id
-          ? {
-              ...p,
-              renglones: p.renglones.map((r) =>
-                r.sku === sku ? { ...r, cantidad: Math.max(0, Math.min(99, cantidad)) } : r,
-              ),
-            }
-          : p,
-      ),
-    );
-  }, []);
+  const actualizarRenglon = useCallback(
+    (id: string, sku: string, parche: Partial<RenglonTalla>) => {
+      setPartidas((ps) =>
+        ps.map((p) =>
+          p.id === id
+            ? {
+                ...p,
+                renglones: p.renglones.map((r) =>
+                  r.sku === sku
+                    ? {
+                        ...r,
+                        ...parche,
+                        ...(parche.cantidad != null
+                          ? { cantidad: Math.max(0, Math.min(99, parche.cantidad)) }
+                          : {}),
+                      }
+                    : r,
+                ),
+              }
+            : p,
+        ),
+      );
+    },
+    [],
+  );
 
-  /**
-   * Cambiar logo, tamaño, texto o tipo invalida la vista previa de ESA
-   * posición y tira la firma: una firma aprueba un diseño concreto.
-   */
+  /** Cambiar logo, tamaño, texto, técnica o modo invalida la vista previa de
+   * ESA posición y tira la firma: una firma aprueba un diseño concreto. */
   const setEleccion = useCallback(
-    (partidaId: string, posicion: string, parche: Partial<Eleccion>) => {
+    (id: string, sku: string, posicion: string, parche: Partial<Eleccion>) => {
       const invalida =
-        "logo" in parche ||
-        "tamano" in parche ||
-        "texto" in parche ||
-        "tipo" in parche ||
-        "modo" in parche;
+        "logo" in parche || "tamano" in parche || "texto" in parche ||
+        "tipo" in parche || "modo" in parche;
       setPartidas((ps) =>
         ps.map((p) => {
-          if (p.id !== partidaId) return p;
-          const previa = p.elecciones[posicion] ?? ELECCION_INICIAL;
-          const siguiente: Eleccion = { ...previa, ...parche };
-          if (invalida) siguiente.generado = false;
-          if (parche.tipo || parche.tamano) {
-            siguiente.logoNombre = previa.logoNombre;
-          }
-          return { ...p, elecciones: { ...p.elecciones, [posicion]: siguiente } };
+          if (p.id !== id) return p;
+          return {
+            ...p,
+            renglones: p.renglones.map((r) => {
+              if (r.sku !== sku) return r;
+              const previa = r.elecciones[posicion] ?? ELECCION_INICIAL;
+              const siguiente: Eleccion = { ...previa, ...parche };
+              if (invalida) siguiente.generado = false;
+              return { ...r, elecciones: { ...r.elecciones, [posicion]: siguiente } };
+            }),
+          };
         }),
       );
       if (invalida) setFirma(null);
@@ -399,32 +414,58 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
     [],
   );
 
-  const quitarPosicion = useCallback((partidaId: string, posicion: string) => {
+  const quitarPosicion = useCallback((id: string, sku: string, posicion: string) => {
+    setPartidas((ps) =>
+      ps.map((p) =>
+        p.id === id
+          ? {
+              ...p,
+              renglones: p.renglones.map((r) => {
+                if (r.sku !== sku) return r;
+                const copia = { ...r.elecciones };
+                delete copia[posicion];
+                return { ...r, elecciones: copia };
+              }),
+            }
+          : p,
+      ),
+    );
+    setFirma(null);
+  }, []);
+
+  const copiarBordadosA = useCallback((id: string, desdeSku: string, haciaSkus: string[]) => {
     setPartidas((ps) =>
       ps.map((p) => {
-        if (p.id !== partidaId) return p;
-        const copia = { ...p.elecciones };
-        delete copia[posicion];
-        return { ...p, elecciones: copia };
+        if (p.id !== id) return p;
+        const origen = p.renglones.find((r) => r.sku === desdeSku);
+        if (!origen) return p;
+        const copia = Object.fromEntries(
+          Object.entries(origen.elecciones).map(([k, v]) => [k, { ...v, generado: false }]),
+        );
+        return {
+          ...p,
+          renglones: p.renglones.map((r) =>
+            haciaSkus.includes(r.sku) ? { ...r, elecciones: { ...copia } } : r,
+          ),
+        };
       }),
     );
     setFirma(null);
   }, []);
 
-  /** «Generar mi bordado»: produce la vista previa que el cliente tiene que ver
-   * ANTES de firmar. Es un paso propio a propósito y no se fusiona con confirmar. */
-  const marcarGenerado = useCallback((partidaId: string) => {
+  /** «Generar mi bordado»: produce la vista previa que el cliente ve ANTES de
+   * firmar. Es un paso propio y no se fusiona con confirmar. */
+  const marcarGenerado = useCallback(() => {
     setPartidas((ps) =>
-      ps.map((p) =>
-        p.id === partidaId
-          ? {
-              ...p,
-              elecciones: Object.fromEntries(
-                Object.entries(p.elecciones).map(([k, v]) => [k, { ...v, generado: true }]),
-              ),
-            }
-          : p,
-      ),
+      ps.map((p) => ({
+        ...p,
+        renglones: p.renglones.map((r) => ({
+          ...r,
+          elecciones: Object.fromEntries(
+            Object.entries(r.elecciones).map(([k, v]) => [k, { ...v, generado: true }]),
+          ),
+        })),
+      })),
     );
   }, []);
 
@@ -464,30 +505,11 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const valor: Ctx = {
-    encabezado,
-    setEncabezado,
-    opciones,
-    toggle,
-    partidas,
-    entrega,
-    setEntrega,
-    observaciones,
-    setObservaciones,
-    firma,
-    setFirma,
-    folio,
-    confirmar,
-    totales,
-    agregarPartida,
-    eliminarPartida,
-    duplicarPartida,
-    actualizarPartida,
-    actualizarRenglon,
-    setEleccion,
-    quitarPosicion,
-    marcarGenerado,
-    cambiarListaGlobal,
-    reiniciar,
+    encabezado, setEncabezado, opciones, toggle, partidas, entrega, setEntrega,
+    observaciones, setObservaciones, firma, setFirma, folio, confirmar, totales,
+    agregarPartida, eliminarPartida, actualizarPartida, actualizarRenglon,
+    setEleccion, quitarPosicion, copiarBordadosA, marcarGenerado,
+    cambiarListaGlobal, reiniciar,
   };
 
   return <Contexto.Provider value={valor}>{children}</Contexto.Provider>;
@@ -498,5 +520,3 @@ export function usePedido(): Ctx {
   if (!ctx) throw new Error("usePedido debe usarse dentro de <PedidoProvider>");
   return ctx;
 }
-
-export { claveLogotipo };

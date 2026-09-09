@@ -1,11 +1,13 @@
 import { useEffect, useMemo, useState } from "react";
 import {
-  ArrowLeft, ArrowRight, ChevronLeft, ChevronRight, ImageOff, Minus, Plus,
+  ArrowLeft, ArrowRight, ChevronLeft, ChevronRight, ImageOff, Minus, Plus, Scissors,
   Search, ShoppingCart, Sparkles, Trash2, X,
 } from "lucide-react";
 import { MODELOS, SKUS, TALLAS, formatoMXN, type Modelo } from "@/lib/datos-reales";
-import { fotoDe, MODELOS_CON_FOTO } from "@/lib/fotos";
-import { piezasDe, usePedido, type RenglonTalla } from "@/lib/pedido-erp";
+import { fotoDe } from "@/lib/fotos";
+import {
+  CARGO_RECORTE_MANGA, piezasDe, usePedido, type Manga, type RenglonTalla,
+} from "@/lib/pedido-erp";
 
 const ORDEN = new Map(TALLAS.map((t) => [t.codigo, t.orden]));
 const ETIQUETA = new Map(TALLAS.map((t) => [t.codigo, t.etiqueta]));
@@ -39,9 +41,7 @@ export function Paso2Prendas({
         m.color.toLowerCase().includes(t) ||
         m.material.toLowerCase().includes(t)
       );
-    })
-      // Primero las que tienen foto real: en mostrador se compra viendo.
-      .sort((a, b) => Number(Boolean(fotoDe(b.modelo))) - Number(Boolean(fotoDe(a.modelo))));
+    }).sort((a, b) => Number(Boolean(fotoDe(b.modelo))) - Number(Boolean(fotoDe(a.modelo))));
   }, [q, genero]);
 
   useEffect(() => setPagina(0), [q, genero]);
@@ -62,11 +62,10 @@ export function Paso2Prendas({
           </h2>
         </div>
         <p className="text-xs text-muted-foreground sm:text-sm">
-          {MODELOS.length} modelos · {MODELOS_CON_FOTO} con foto real · {SKUS.length} SKUs
+          {MODELOS.length} modelos · {SKUS.length} SKUs con precio real
         </p>
       </header>
 
-      {/* Buscador + filtros */}
       <div className="sticky top-[4.5rem] z-20 -mx-1 mt-5 bg-background/95 px-1 py-2 backdrop-blur">
         <label className="relative block">
           <Search className="pointer-events-none absolute top-1/2 left-4 size-5 -translate-y-1/2 text-muted-foreground" />
@@ -99,7 +98,6 @@ export function Paso2Prendas({
         </div>
       </div>
 
-      {/* Carrito */}
       {partidas.length > 0 && (
         <section className="mt-4 rounded-2xl border border-primary/30 bg-brand-50/70 p-3 sm:p-4">
           <h3 className="mb-2 flex items-center gap-2 text-sm font-bold text-foreground">
@@ -159,7 +157,6 @@ export function Paso2Prendas({
         </section>
       )}
 
-      {/* Rejilla paginada con foto */}
       <ul className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
         {visibles.map((m, i) => {
           const foto = fotoDe(m.modelo);
@@ -215,9 +212,11 @@ export function Paso2Prendas({
         })}
       </ul>
 
-      {/* Paginación */}
       {paginas > 1 && (
-        <nav aria-label="Páginas de prendas" className="mt-5 flex items-center justify-center gap-1.5">
+        <nav
+          aria-label="Páginas de prendas"
+          className="mt-5 flex items-center justify-center gap-1.5"
+        >
           <button
             type="button"
             onClick={() => setPagina((p) => Math.max(0, p - 1))}
@@ -291,6 +290,8 @@ export function Paso2Prendas({
               descripcion: abierto.descripcion,
               color: abierto.color,
               genero: abierto.genero || "NA",
+              material: abierto.material,
+              mangaBase: abierto.manga,
               lista: encabezado.lista,
               mc: false,
               renglones,
@@ -305,7 +306,7 @@ export function Paso2Prendas({
   );
 }
 
-/* ── Ficha: foto grande, vistas, curva de tallas ──────────────────────────── */
+/* ── Ficha de producto ───────────────────────────────────────────────────── */
 
 function FichaPrenda({
   modelo,
@@ -332,31 +333,43 @@ function FichaPrenda({
         .sort((a, b) => (ORDEN.get(a.talla) ?? 99) - (ORDEN.get(b.talla) ?? 99)),
     [modelo],
   );
+
   const [cant, setCant] = useState<Record<string, number>>({});
+  const [manga, setManga] = useState<Record<string, Manga>>({});
+  const esLarga = /larga/i.test(modelo.manga);
+
   const set = (sku: string, v: number) =>
     setCant((c) => ({ ...c, [sku]: Math.max(0, Math.min(99, v)) }));
 
   const marcadas = skus.filter((s) => (cant[s.sku] ?? 0) > 0);
   const piezas = marcadas.reduce((a, s) => a + (cant[s.sku] ?? 0), 0);
-  const importe = marcadas.reduce((a, s) => a + (cant[s.sku] ?? 0) * s.precio, 0);
-  const renglones = () =>
-    marcadas.map((s) => ({
-      sku: s.sku,
-      talla: s.talla,
-      cantidad: cant[s.sku] ?? 0,
-      precio: s.precio,
-    }));
+  const prendas = marcadas.reduce((a, s) => a + (cant[s.sku] ?? 0) * s.precio, 0);
+  const piezasRecorte = marcadas
+    .filter((s) => esLarga && (manga[s.sku] ?? "Original") === "Corta")
+    .reduce((a, s) => a + (cant[s.sku] ?? 0), 0);
+  const costoRecorte = piezasRecorte * CARGO_RECORTE_MANGA;
+
+  const renglones = (): RenglonTalla[] =>
+    marcadas.map((s) => {
+      const m = manga[s.sku] ?? "Original";
+      return {
+        sku: s.sku,
+        talla: s.talla,
+        cantidad: cant[s.sku] ?? 0,
+        precio: s.precio,
+        manga: m,
+        recorte: esLarga && m === "Corta",
+        elecciones: {},
+      };
+    });
 
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-navy/55 backdrop-blur-sm sm:items-center sm:p-4">
       <div className="animate-fade flex max-h-[94vh] w-full flex-col overflow-hidden rounded-t-2xl bg-card shadow-2xl sm:max-w-4xl sm:rounded-2xl">
         <header className="flex shrink-0 items-start justify-between gap-3 border-b border-border px-5 py-3.5">
-          <div className="min-w-0">
-            <p className="font-mono text-[11px] font-bold text-primary">{modelo.modelo}</p>
-            <h3 className="line-clamp-2 font-display text-base leading-snug font-semibold text-foreground">
-              {modelo.descripcion}
-            </h3>
-          </div>
+          <h3 className="line-clamp-2 font-display text-base leading-snug font-semibold text-foreground">
+            {modelo.descripcion}
+          </h3>
           <button
             type="button"
             onClick={onCerrar}
@@ -368,7 +381,6 @@ function FichaPrenda({
         </header>
 
         <div className="grid min-h-0 flex-1 overflow-y-auto sm:grid-cols-2">
-          {/* Galería */}
           <div className="border-b border-border p-4 sm:border-r sm:border-b-0">
             <div className="relative aspect-[3/4] overflow-hidden rounded-xl border border-border bg-secondary">
               {galeria.length > 0 ? (
@@ -384,9 +396,7 @@ function FichaPrenda({
                       className="mx-auto size-8 text-muted-foreground/60"
                       strokeWidth={1.3}
                     />
-                    <p className="mt-2 text-xs text-muted-foreground">
-                      Foto real de este modelo pendiente de cargar
-                    </p>
+                    <p className="mt-2 text-xs text-muted-foreground">Foto real pendiente</p>
                   </div>
                 </div>
               )}
@@ -400,7 +410,7 @@ function FichaPrenda({
                     type="button"
                     onClick={() => setVista(i)}
                     aria-label={v[0]}
-                    className={`relative aspect-[3/4] w-16 overflow-hidden rounded-lg border-2 ${
+                    className={`aspect-[3/4] w-16 overflow-hidden rounded-lg border-2 ${
                       i === vista ? "border-primary" : "border-border"
                     }`}
                   >
@@ -409,24 +419,18 @@ function FichaPrenda({
                 ))}
               </div>
             )}
-            {galeria.length === 1 && foto && (
-              <p className="mt-2 text-[11px] leading-snug text-warning-foreground">
-                Solo hay una vista fotográfica de este modelo. Las otras tres quedan pendientes
-                de recibir.
-              </p>
-            )}
 
-            <dl className="mt-3 space-y-1 text-xs">
+            <dl className="mt-3 divide-y divide-border overflow-hidden rounded-xl border border-border text-xs">
               {(
                 [
-                  ["Color", modelo.color || "—"],
+                  ["Color", modelo.color || "Sin registrar"],
                   ["Género", modelo.genero || "Unisex"],
-                  ["Material", modelo.material || "—"],
-                  ["Manga", modelo.manga || "—"],
-                  ["Lista", lista],
+                  ["Material", modelo.material || "Sin registrar"],
+                  ["Manga de fábrica", modelo.manga || "Sin registrar"],
+                  ["Lista de precios", lista],
                 ] as const
               ).map(([k, v]) => (
-                <div key={k} className="flex justify-between gap-3">
+                <div key={k} className="flex justify-between gap-3 px-3 py-2">
                   <dt className="text-muted-foreground">{k}</dt>
                   <dd className="truncate font-semibold text-foreground">{v}</dd>
                 </div>
@@ -434,7 +438,6 @@ function FichaPrenda({
             </dl>
           </div>
 
-          {/* Tallas */}
           <div className="p-4">
             <div className="mb-2 flex items-baseline justify-between gap-2">
               <p className="text-xs font-bold text-foreground">Cantidad por talla</p>
@@ -445,57 +448,84 @@ function FichaPrenda({
               )}
             </div>
 
-            {/* Lista compacta: una fila por talla, stepper discreto */}
             <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border">
               {skus.map((s) => {
                 const n = cant[s.sku] ?? 0;
+                const m = manga[s.sku] ?? "Original";
                 return (
-                  <li
-                    key={s.sku}
-                    className={`flex items-center gap-3 px-3 py-2 transition-colors ${
-                      n > 0 ? "bg-brand-50/70" : "bg-card"
-                    }`}
-                  >
-                    <span className="w-16 shrink-0">
-                      <span className="block text-sm leading-none font-bold text-foreground">
-                        {s.talla}
+                  <li key={s.sku} className={n > 0 ? "bg-brand-50/70" : "bg-card"}>
+                    <div className="flex items-center gap-3 px-3 py-2">
+                      <span className="w-16 shrink-0">
+                        <span className="block text-sm leading-none font-bold text-foreground">
+                          {s.talla}
+                        </span>
+                        <span className="block text-[10px] leading-tight text-muted-foreground">
+                          {ETIQUETA.get(s.talla)}
+                        </span>
                       </span>
-                      <span className="block text-[10px] leading-tight text-muted-foreground">
-                        {ETIQUETA.get(s.talla)}
+                      <span className="flex-1 text-[11px] tabular-nums text-muted-foreground">
+                        {formatoMXN(s.precio)}
                       </span>
-                    </span>
-                    <span className="flex-1 text-[11px] tabular-nums text-muted-foreground">
-                      {formatoMXN(s.precio)}
-                    </span>
-                    <span className="flex items-center gap-0.5">
-                      <button
-                        type="button"
-                        onClick={() => set(s.sku, n - 1)}
-                        disabled={n === 0}
-                        aria-label={`Quitar pieza talla ${s.talla}`}
-                        className="grid size-7 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-secondary disabled:opacity-25"
-                      >
-                        <Minus className="size-3.5" strokeWidth={2.5} />
-                      </button>
-                      <input
-                        inputMode="numeric"
-                        value={n || ""}
-                        placeholder="0"
-                        onChange={(e) => set(s.sku, Number(e.target.value.replace(/\D/g, "")) || 0)}
-                        aria-label={`Piezas talla ${s.talla}`}
-                        className={`w-10 rounded-md border-0 bg-transparent py-1 text-center text-sm font-bold tabular-nums outline-none focus:bg-card focus:ring-1 focus:ring-primary ${
-                          n > 0 ? "text-foreground" : "text-muted-foreground"
-                        }`}
-                      />
-                      <button
-                        type="button"
-                        onClick={() => set(s.sku, n + 1)}
-                        aria-label={`Agregar pieza talla ${s.talla}`}
-                        className="grid size-7 place-items-center rounded-md text-primary transition-colors hover:bg-brand-100"
-                      >
-                        <Plus className="size-3.5" strokeWidth={2.5} />
-                      </button>
-                    </span>
+                      <span className="flex items-center gap-0.5">
+                        <button
+                          type="button"
+                          onClick={() => set(s.sku, n - 1)}
+                          disabled={n === 0}
+                          aria-label={`Quitar pieza talla ${s.talla}`}
+                          className="grid size-7 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-secondary disabled:opacity-25"
+                        >
+                          <Minus className="size-3.5" strokeWidth={2.5} />
+                        </button>
+                        <input
+                          inputMode="numeric"
+                          value={n || ""}
+                          placeholder="0"
+                          onChange={(e) =>
+                            set(s.sku, Number(e.target.value.replace(/\D/g, "")) || 0)
+                          }
+                          aria-label={`Piezas talla ${s.talla}`}
+                          className={`w-10 rounded-md border-0 bg-transparent py-1 text-center text-sm font-bold tabular-nums outline-none focus:bg-card focus:ring-1 focus:ring-primary ${
+                            n > 0 ? "text-foreground" : "text-muted-foreground"
+                          }`}
+                        />
+                        <button
+                          type="button"
+                          onClick={() => set(s.sku, n + 1)}
+                          aria-label={`Agregar pieza talla ${s.talla}`}
+                          className="grid size-7 place-items-center rounded-md text-primary transition-colors hover:bg-brand-100"
+                        >
+                          <Plus className="size-3.5" strokeWidth={2.5} />
+                        </button>
+                      </span>
+                    </div>
+
+                    {/* Manga por talla: aparece solo si esa talla lleva piezas */}
+                    {n > 0 && esLarga && (
+                      <div className="flex flex-wrap items-center gap-1.5 px-3 pb-2">
+                        <span className="text-[10px] font-bold tracking-wider text-muted-foreground uppercase">
+                          Manga
+                        </span>
+                        {(["Original", "Corta"] as const).map((op) => (
+                          <button
+                            key={op}
+                            type="button"
+                            onClick={() => setManga((c) => ({ ...c, [s.sku]: op }))}
+                            className={`rounded-md border px-2 py-1 text-[11px] font-semibold ${
+                              m === op
+                                ? "border-primary bg-brand-100 text-primary"
+                                : "border-border bg-card text-muted-foreground"
+                            }`}
+                          >
+                            {op === "Original" ? "Larga (fábrica)" : "Recortar a corta"}
+                          </button>
+                        ))}
+                        {m === "Corta" && (
+                          <span className="inline-flex items-center gap-1 text-[10px] font-bold text-warning-foreground">
+                            <Scissors className="size-3" />+{formatoMXN(CARGO_RECORTE_MANGA)} × pza
+                          </span>
+                        )}
+                      </div>
+                    )}
                   </li>
                 );
               })}
@@ -535,22 +565,33 @@ function FichaPrenda({
               </button>
             </div>
 
-            {/* El bordado es de la partida completa, no por talla */}
-            <div className="mt-2.5 rounded-lg border border-primary/30 bg-brand-50/70 px-2.5 py-2">
-              <p className="flex items-center gap-1.5 text-[11px] font-bold text-foreground">
-                <Sparkles className="size-3.5 text-primary" />
-                El bordado aplica a las {piezas || 0} piezas de esta partida
-              </p>
-              <p className="mt-0.5 text-[10px] leading-snug text-muted-foreground">
-                {marcadas.length > 1
-                  ? `Todas las tallas (${marcadas.map((m) => m.talla).join(", ")}) llevan el mismo bordado.`
-                  : "Todas las piezas que agregues aquí llevan el mismo bordado."}{" "}
-                Si unas piezas van sin bordado o con otro logotipo, agrégalas como una segunda
-                partida.
-              </p>
-            </div>
+            {marcadas.length > 0 && (
+              <div className="mt-3 rounded-xl border border-primary/30 bg-brand-50/70 px-3 py-2.5">
+                <p className="flex items-center gap-1.5 text-[11px] font-bold text-foreground">
+                  <Sparkles className="size-3.5 text-primary" />
+                  Cada talla puede llevar sus propios logotipos
+                </p>
+                <p className="mt-0.5 text-[10px] leading-snug text-muted-foreground">
+                  En el siguiente paso eliges los bordados talla por talla: las{" "}
+                  {marcadas[0]!.talla} pueden llevar unos logotipos y las demás otros.
+                </p>
+              </div>
+            )}
 
-            <p className="mt-2.5 rounded-lg border border-warning bg-warning/12 px-2.5 py-2 text-[11px] leading-snug text-warning-foreground">
+            {costoRecorte > 0 && (
+              <dl className="mt-2 space-y-1 rounded-xl border border-border bg-secondary/60 px-3 py-2 text-xs">
+                <div className="flex justify-between">
+                  <dt className="text-muted-foreground">Prendas</dt>
+                  <dd className="font-semibold tabular-nums">{formatoMXN(prendas)}</dd>
+                </div>
+                <div className="flex justify-between text-warning-foreground">
+                  <dt>Recorte de manga · {piezasRecorte} pzas</dt>
+                  <dd className="font-semibold tabular-nums">{formatoMXN(costoRecorte)}</dd>
+                </div>
+              </dl>
+            )}
+
+            <p className="mt-2 rounded-lg border border-warning bg-warning/12 px-2.5 py-2 text-[11px] leading-snug text-warning-foreground">
               Existencias en vivo pendientes de conectar al ERP.
             </p>
           </div>
@@ -562,7 +603,7 @@ function FichaPrenda({
               {piezas} piezas · {marcadas.length} tallas
             </p>
             <p className="font-display text-xl font-bold tabular-nums text-foreground">
-              {formatoMXN(importe)}
+              {formatoMXN(prendas + costoRecorte)}
             </p>
           </div>
           <button

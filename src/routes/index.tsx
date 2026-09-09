@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
-import { Check } from "lucide-react";
-import { formatoMXN, SUCURSALES } from "@/lib/datos-reales";
+import { Check, ShoppingCart } from "lucide-react";
+import { SUCURSALES } from "@/lib/datos-reales";
 import { PedidoProvider, usePedido } from "@/lib/pedido-erp";
 import { Paso1Cliente } from "@/components/flujo/Paso1Cliente";
 import { Paso2Prendas } from "@/components/flujo/Paso2Prendas";
@@ -107,14 +107,18 @@ function Flujo() {
             </ol>
           </nav>
 
-          <div className="ml-auto text-right">
-            <p className="text-[9px] font-bold tracking-[0.16em] text-muted-foreground uppercase">
-              {totales.prendas} pzas
-              {totales.totalLogotipos > 0 && ` · ${totales.totalLogotipos} bordados`}
-            </p>
-            <p className="font-display text-xl leading-none font-bold tabular-nums text-foreground">
-              {formatoMXN(totales.total)}
-            </p>
+          <div className="ml-auto flex items-center gap-2">
+            <span className="relative grid size-9 place-items-center rounded-xl border border-border bg-card text-primary">
+              <ShoppingCart className="size-4" />
+              {totales.prendas > 0 && (
+                <span className="absolute -top-1.5 -right-1.5 grid min-w-4 place-items-center rounded-full bg-primary px-1 text-[9px] font-bold text-primary-foreground tabular-nums">
+                  {totales.prendas}
+                </span>
+              )}
+            </span>
+            <span className="text-[10px] font-bold tracking-[0.16em] text-foreground uppercase">
+              Carrito
+            </span>
           </div>
         </div>
       </header>

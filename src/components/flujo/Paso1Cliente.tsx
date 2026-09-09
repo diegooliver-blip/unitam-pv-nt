@@ -7,6 +7,32 @@ import { usePedido } from "@/lib/pedido-erp";
 import type { FilaCliente } from "@/lib/clientes";
 
 const RFC_MOSTRADOR = "RFC-RETIRADO";
+const CONTACTO_KEY = "unitam:contacto-clientes";
+
+type Contacto = { telefono?: string; correo?: string };
+
+/** El indice del ERP no trae telefono ni correo. Lo que si podemos es
+ * recordar el contacto por tablet: la segunda vez que vuelve el mismo
+ * cliente, ya viene lleno. */
+function leerContacto(nombre: string): Contacto {
+  try {
+    const raw = localStorage.getItem(CONTACTO_KEY);
+    return raw ? ((JSON.parse(raw) as Record<string, Contacto>)[nombre] ?? {}) : {};
+  } catch {
+    return {};
+  }
+}
+
+function guardarContacto(nombre: string, parche: Contacto): void {
+  try {
+    const raw = localStorage.getItem(CONTACTO_KEY);
+    const todos = raw ? (JSON.parse(raw) as Record<string, Contacto>) : {};
+    todos[nombre] = { ...todos[nombre], ...parche };
+    localStorage.setItem(CONTACTO_KEY, JSON.stringify(todos));
+  } catch {
+    /* sin persistencia: el contacto se pide otra vez */
+  }
+}
 
 export function Paso1Cliente({ onContinuar }: { onContinuar: () => void }) {
   const { encabezado: e, setEncabezado } = usePedido();
@@ -48,7 +74,18 @@ export function Paso1Cliente({ onContinuar }: { onContinuar: () => void }) {
   }, [e.cliente, reconocido]);
 
   function elegir(c: FilaCliente) {
-    setEncabezado({ cliente: c[0], rfc: c[1] || e.rfc, clienteClave: c[2] || c[1] });
+    // El indice del ERP no trae contacto, asi que el WhatsApp y el correo se
+    // recuerdan por tablet: la segunda vez que vuelve el mismo cliente ya no
+    // hay que volver a preguntarlos. Nada se inventa.
+    const contacto = leerContacto(c[0]);
+    setEncabezado({
+      cliente: c[0],
+      rfc: c[1] || e.rfc,
+      clienteClave: c[2] || c[1],
+      registrado: true,
+      ...(contacto.telefono ? { telefono: contacto.telefono } : {}),
+      ...(contacto.correo ? { correo: contacto.correo } : {}),
+    });
     setReconocido(true);
     setAbierto(false);
     setSugerencias([]);
@@ -56,7 +93,7 @@ export function Paso1Cliente({ onContinuar }: { onContinuar: () => void }) {
 
   function limpiarCliente() {
     setReconocido(false);
-    setEncabezado({ cliente: "", rfc: "", clienteClave: "" });
+    setEncabezado({ cliente: "", rfc: "", clienteClave: "", registrado: false });
     requestAnimationFrame(() => campoNombre.current?.focus());
   }
 
@@ -90,7 +127,7 @@ export function Paso1Cliente({ onContinuar }: { onContinuar: () => void }) {
           Paso 1 de 4
         </span>
         <h2 className="mt-3 font-display text-3xl leading-tight font-semibold text-foreground sm:text-[2.6rem]">
-          ¿Quién es el cliente?
+          NUEVO PEDIDO
         </h2>
         <p className="mx-auto mt-2 max-w-md text-sm text-muted-foreground">
           Escribe el nombre: si ya está registrado, se completa solo.
@@ -185,6 +222,8 @@ export function Paso1Cliente({ onContinuar }: { onContinuar: () => void }) {
                   [
                     ["RFC", e.rfc || "Sin RFC registrado"],
                     ["Clave", e.clienteClave || "—"],
+                    ["WhatsApp", e.telefono || "Sin registrar"],
+                    ["Correo", e.correo || "Sin registrar"],
                     ["Lista de precios", e.lista],
                     ["Condición de pago", e.condicionPago],
                   ] as const
@@ -212,7 +251,10 @@ export function Paso1Cliente({ onContinuar }: { onContinuar: () => void }) {
             <input
               inputMode="tel"
               value={e.telefono}
-              onChange={(ev) => setEncabezado({ telefono: ev.target.value })}
+              onChange={(ev) => {
+                setEncabezado({ telefono: ev.target.value });
+                if (reconocido) guardarContacto(e.cliente, { telefono: ev.target.value });
+              }}
               placeholder="10 dígitos"
               className="w-full rounded-xl border border-input bg-card px-3.5 py-3 text-sm tabular-nums outline-none focus:border-primary focus:ring-4 focus:ring-ring/20"
             />
@@ -227,7 +269,10 @@ export function Paso1Cliente({ onContinuar }: { onContinuar: () => void }) {
               type="email"
               inputMode="email"
               value={e.correo}
-              onChange={(ev) => setEncabezado({ correo: ev.target.value })}
+              onChange={(ev) => {
+                setEncabezado({ correo: ev.target.value });
+                if (reconocido) guardarContacto(e.cliente, { correo: ev.target.value });
+              }}
               placeholder="para enviarle el pedido"
               className="w-full rounded-xl border border-input bg-card px-3.5 py-3 text-sm outline-none focus:border-primary focus:ring-4 focus:ring-ring/20"
             />
@@ -313,7 +358,7 @@ export function Paso1Cliente({ onContinuar }: { onContinuar: () => void }) {
         </div>
       </div>
 
-      <div className="mt-8 flex flex-wrap items-center gap-3">
+      <div className="mt-8">
         <button
           type="submit"
           disabled={!listo}
@@ -321,18 +366,6 @@ export function Paso1Cliente({ onContinuar }: { onContinuar: () => void }) {
         >
           Elegir prendas
           <ArrowRight className="size-5" strokeWidth={2.5} />
-        </button>
-        <button
-          type="button"
-          onClick={() => {
-            setEncabezado({ cliente: "Cliente de mostrador", rfc: RFC_MOSTRADOR });
-            setReconocido(true);
-            setAbierto(false);
-          }}
-          className="touch inline-flex items-center gap-2 rounded-2xl border border-border bg-card px-4 text-sm font-bold text-foreground"
-        >
-          <Store className="size-4" />
-          Venta de mostrador
         </button>
       </div>
       <p className="mt-3 text-center text-[11px] text-muted-foreground">

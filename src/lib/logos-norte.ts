@@ -34,3 +34,17 @@ export function buscarLogos(q: string, limite = 40): FilaLogo[] {
     ...contienen.sort(porArte),
   ].slice(0, limite);
 }
+
+/** Logotipos ya digitalizados de un cliente. Es el primer camino del paso de
+ * bordado: si el cliente ya está registrado, sus logos ya existen y no hay que
+ * buscarlos ni volver a digitalizarlos. */
+export function logosDeCliente(nombreCliente: string, limite = 24): FilaLogo[] {
+  const t = nombreCliente.trim().toLowerCase();
+  if (t.length < 3) return [];
+  const out: FilaLogo[] = [];
+  for (const f of LOGOS_NORTE) {
+    if (f[2].toLowerCase() === t) out.push(f);
+    if (out.length >= limite * 2) break;
+  }
+  return out.sort((a, b) => b[3] - a[3]).slice(0, limite);
+}

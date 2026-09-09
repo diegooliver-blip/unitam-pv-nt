@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
-  ArrowLeft, ArrowRight, Check, History, Image as IconoImagen, ImageOff, Loader2,
-  Maximize2, QrCode, Search, Smartphone, Sparkles, Trash2, Type, Upload, X, Zap,
+  ArrowLeft, ArrowRight, BadgeCheck, Check, CopyPlus, History, Image as IconoImagen,
+  ImageOff, Loader2, Maximize2, QrCode, Search, Smartphone, Sparkles, Trash2, Type,
+  Upload, X, Zap,
 } from "lucide-react";
 import QRCode from "qrcode";
 import { formatoMXN, TIPOS_PERSONALIZACION } from "@/lib/datos-reales";
@@ -12,17 +13,17 @@ import {
   POSICIONES_PREVIA, precioBordado,
 } from "@/lib/bordado";
 import {
-  bordadosDe, ELECCION_INICIAL, piezasDe, usePedido, type Eleccion, type Partida,
+  bordadosDe, bordadosDeRenglon, ELECCION_INICIAL, usePedido,
+  type Eleccion, type Partida, type RenglonTalla,
 } from "@/lib/pedido-erp";
 import { consultarLogo, nuevaSesion } from "@/lib/relay-logo";
 import { urlArteLogo } from "@/lib/logos-norte-url";
 import { FirmaCliente } from "@/components/FirmaCliente";
 import type { FilaLogo } from "@/lib/logos-norte";
 
-/* Estructura: TODAS las opciones a la izquierda, en una columna y visibles de
- * entrada. La prenda grande a la derecha, con UN solo bordado dibujado a la
- * vez — el de la posición enfocada. Las demás posiciones ya puestas se marcan
- * con un punto discreto, nunca con logos sueltos por toda la prenda. */
+/* Estructura: todas las opciones a la izquierda, la prenda grande a la
+ * derecha. El bordado se elige TALLA POR TALLA: las 5 M pueden llevar IMSS,
+ * PEMEX y TELCEL, y las 8 XL del mismo modelo Alpura, CFE y Telmex. */
 
 export function Paso3Bordado({
   onContinuar,
@@ -96,7 +97,7 @@ export function Paso3Bordado({
                         <ImageOff className="size-3.5" />
                       </span>
                     )}
-                    <span className="max-w-[9rem] truncate">{p.modelo}</span>
+                    <span className="max-w-[9rem] truncate">{p.descripcion}</span>
                     {n > 0 && (
                       <span className="rounded-full bg-success px-1.5 text-[10px] text-white">
                         {n}
@@ -114,7 +115,7 @@ export function Paso3Bordado({
             generado={generado}
             firma={firma}
             onFirma={setFirma}
-            onGenerar={() => conBordado.forEach((p) => marcarGenerado(p.id))}
+            onGenerar={marcarGenerado}
           />
 
           <Navegacion
@@ -174,7 +175,7 @@ function Navegacion({
   );
 }
 
-/* ── Editor: opciones izquierda · prenda derecha ─────────────────────────── */
+/* ── Editor ──────────────────────────────────────────────────────────────── */
 
 function Editor({
   partida, generado, firma, onFirma, onGenerar,
@@ -182,21 +183,24 @@ function Editor({
   partida: Partida; generado: boolean; firma: string | null;
   onFirma: (v: string | null) => void; onGenerar: () => void;
 }) {
-  const { setEleccion, quitarPosicion, actualizarPartida } = usePedido();
-  const puestas = POSICIONES_PREVIA.filter((p) => partida.elecciones[p.clave]);
+  const { encabezado, setEleccion, quitarPosicion, actualizarPartida, copiarBordadosA } =
+    usePedido();
+  const renglones = partida.renglones.filter((r) => r.cantidad > 0);
+  const [sku, setSku] = useState(renglones[0]?.sku ?? "");
+  const renglon = renglones.find((r) => r.sku === sku) ?? renglones[0];
+
+  const puestas = renglon
+    ? POSICIONES_PREVIA.filter((p) => renglon.elecciones[p.clave])
+    : [];
   const [enfocada, setEnfocada] = useState<string>(
     puestas[0]?.clave ?? POSICIONES_PREVIA[0]!.clave,
   );
   const [zoom, setZoom] = useState(false);
   const pos = POSICIONES_PREVIA.find((p) => p.clave === enfocada) ?? POSICIONES_PREVIA[0]!;
-  const el = partida.elecciones[enfocada];
-  const piezas = piezasDe(partida);
+  const el = renglon?.elecciones[enfocada];
   const foto = fotoDe(partida.modelo);
   const bloqueFirma = useRef<HTMLDivElement | null>(null);
 
-  /** Cada posición se ve sobre la vista donde de verdad aparece. Si el modelo
-   * no tiene esa vista fotografiada, se queda en la principal en vez de poner
-   * la espalda sobre una foto de frente. */
   const vistaFoto = useMemo(() => {
     if (!foto) return "";
     const quiere =
@@ -213,22 +217,79 @@ function Editor({
         : urlArteLogo(el.logo)
       : null;
 
+  if (!renglon) return null;
+
   return (
-    <div className="mt-4 grid gap-5 lg:grid-cols-[minmax(340px,380px)_minmax(0,1fr)]">
-      {/* ═══ IZQUIERDA · todas las opciones ═══ */}
+    <div className="mt-4 grid gap-5 lg:grid-cols-[minmax(350px,390px)_minmax(0,1fr)]">
+      {/* ═══ IZQUIERDA ═══ */}
       <div className="space-y-3.5">
-        <Bloque n={1} titulo="¿Dónde va?">
+        {/* 1 · Talla que se está personalizando */}
+        <Bloque n={1} titulo="¿Qué talla estás personalizando?">
+          <div className="flex flex-wrap gap-1.5">
+            {renglones.map((r) => {
+              const n = bordadosDeRenglon(r).length;
+              const act = r.sku === renglon.sku;
+              return (
+                <button
+                  key={r.sku}
+                  type="button"
+                  onClick={() => {
+                    setSku(r.sku);
+                    const prim = POSICIONES_PREVIA.find((p) => r.elecciones[p.clave]);
+                    setEnfocada(prim?.clave ?? POSICIONES_PREVIA[0]!.clave);
+                  }}
+                  className={`rounded-xl border px-3 py-2 text-left ${
+                    act
+                      ? "border-primary bg-primary text-primary-foreground"
+                      : n > 0
+                        ? "border-success bg-success/10 text-success"
+                        : "border-border bg-card text-muted-foreground"
+                  }`}
+                >
+                  <span className="block text-sm leading-none font-bold">
+                    {r.cantidad} × {r.talla}
+                  </span>
+                  <span className="block text-[10px] leading-tight opacity-80">
+                    {n > 0 ? `${n} logotipo${n > 1 ? "s" : ""}` : "sin logotipos"}
+                    {r.recorte && " · recortada"}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+          {renglones.length > 1 && bordadosDeRenglon(renglon).length > 0 && (
+            <button
+              type="button"
+              onClick={() =>
+                copiarBordadosA(
+                  partida.id,
+                  renglon.sku,
+                  renglones.filter((r) => r.sku !== renglon.sku).map((r) => r.sku),
+                )
+              }
+              className="mt-2 inline-flex items-center gap-1.5 rounded-lg border border-border bg-card px-2.5 py-1.5 text-[11px] font-bold text-foreground"
+            >
+              <CopyPlus className="size-3.5" />
+              Copiar estos logotipos a las demás tallas
+            </button>
+          )}
+        </Bloque>
+
+        {/* 2 · Dónde */}
+        <Bloque n={2} titulo={`¿Dónde van en las ${renglon.talla}?`}>
           <div className="grid grid-cols-2 gap-1.5">
             {POSICIONES_PREVIA.map((p) => {
               const act = p.clave === enfocada;
-              const puesta = Boolean(partida.elecciones[p.clave]);
+              const puesta = Boolean(renglon.elecciones[p.clave]);
               return (
                 <button
                   key={p.clave}
                   type="button"
                   onClick={() => {
                     setEnfocada(p.clave);
-                    if (!puesta) setEleccion(partida.id, p.clave, { ...ELECCION_INICIAL });
+                    if (!puesta) {
+                      setEleccion(partida.id, renglon.sku, p.clave, { ...ELECCION_INICIAL });
+                    }
                   }}
                   className={`flex items-center justify-between gap-1.5 rounded-xl border px-2.5 py-2.5 text-left text-xs font-bold ${
                     act
@@ -248,9 +309,9 @@ function Editor({
             <button
               type="button"
               onClick={() => {
-                quitarPosicion(partida.id, enfocada);
+                quitarPosicion(partida.id, renglon.sku, enfocada);
                 const resto = POSICIONES_PREVIA.filter(
-                  (p) => p.clave !== enfocada && partida.elecciones[p.clave],
+                  (p) => p.clave !== enfocada && renglon.elecciones[p.clave],
                 );
                 setEnfocada(resto[0]?.clave ?? POSICIONES_PREVIA[0]!.clave);
               }}
@@ -264,7 +325,7 @@ function Editor({
 
         {el && (
           <>
-            <Bloque n={2} titulo="¿Qué se borda?">
+            <Bloque n={3} titulo="¿Qué se borda?">
               <div className="flex gap-1.5">
                 {(
                   [
@@ -275,7 +336,7 @@ function Editor({
                   <button
                     key={modo}
                     type="button"
-                    onClick={() => setEleccion(partida.id, enfocada, { modo })}
+                    onClick={() => setEleccion(partida.id, renglon.sku, enfocada, { modo })}
                     className={`inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl border py-2.5 text-xs font-bold ${
                       el.modo === modo
                         ? "border-primary bg-brand-50 text-primary"
@@ -291,20 +352,28 @@ function Editor({
                 {el.modo === "imagen" ? (
                   <Logo
                     el={el}
+                    cliente={encabezado.cliente}
+                    registrado={encabezado.registrado}
                     onElegir={(logo, logoNombre, arteDelCliente) =>
-                      setEleccion(partida.id, enfocada, { logo, logoNombre, arteDelCliente })
+                      setEleccion(partida.id, renglon.sku, enfocada, {
+                        logo,
+                        logoNombre,
+                        arteDelCliente,
+                      })
                     }
                   />
                 ) : (
                   <Texto
                     el={el}
-                    onCambiar={(texto) => setEleccion(partida.id, enfocada, { texto })}
+                    onCambiar={(texto) =>
+                      setEleccion(partida.id, renglon.sku, enfocada, { texto })
+                    }
                   />
                 )}
               </div>
             </Bloque>
 
-            <Bloque n={3} titulo="¿Cómo se aplica?">
+            <Bloque n={4} titulo="¿Cómo se aplica?">
               <p className="mb-1.5 text-[10px] font-bold tracking-wider text-muted-foreground uppercase">
                 Técnica
               </p>
@@ -313,7 +382,7 @@ function Editor({
                   <button
                     key={t}
                     type="button"
-                    onClick={() => setEleccion(partida.id, enfocada, { tipo: t })}
+                    onClick={() => setEleccion(partida.id, renglon.sku, enfocada, { tipo: t })}
                     className={`rounded-lg border px-2.5 py-1.5 text-[11px] font-bold ${
                       el.tipo === t
                         ? "border-navy bg-navy text-white"
@@ -335,7 +404,9 @@ function Editor({
                     <button
                       key={t.valor}
                       type="button"
-                      onClick={() => setEleccion(partida.id, enfocada, { tamano: t.valor })}
+                      onClick={() =>
+                        setEleccion(partida.id, renglon.sku, enfocada, { tamano: t.valor })
+                      }
                       className={`rounded-xl border px-1.5 py-2 text-center ${
                         el.tamano === t.valor
                           ? "border-primary bg-brand-50"
@@ -360,7 +431,7 @@ function Editor({
               </p>
             </Bloque>
 
-            <Bloque n={4} titulo="Prioridad de producción">
+            <Bloque n={5} titulo="Prioridad de producción">
               <label className="flex cursor-pointer items-start gap-2.5">
                 <input
                   type="checkbox"
@@ -380,73 +451,64 @@ function Editor({
               </label>
             </Bloque>
 
+            {/* Resumen: qué lleva cada talla */}
             <div className="rounded-2xl border border-border bg-secondary/60 px-4 py-3">
-              <p className="mb-1 text-[10px] font-bold tracking-wider text-muted-foreground uppercase">
-                Bordados de {partida.modelo}
+              <p className="mb-2 text-[10px] font-bold tracking-wider text-muted-foreground uppercase">
+                Qué lleva cada talla
               </p>
-              <p className="mb-2 text-[11px] text-muted-foreground">
-                Aplica a las {piezas} piezas:{" "}
-                <span className="font-semibold text-foreground">
-                  {partida.renglones
-                    .filter((r) => r.cantidad > 0)
-                    .map((r) => `${r.cantidad}×${r.talla}`)
-                    .join("  ")}
-                </span>
-              </p>
-              <ul className="space-y-1.5 text-xs">
-                {puestas.length === 0 && (
-                  <li className="text-muted-foreground">Sin bordados todavía.</li>
-                )}
-                {puestas.map((p) => {
-                  const e = partida.elecciones[p.clave]!;
-                  const listo = Boolean(e.logo || e.texto.texto.trim());
+              <ul className="space-y-2 text-xs">
+                {renglones.map((r) => {
+                  const bs = bordadosDeRenglon(r);
                   return (
-                    <li key={p.clave} className="flex items-center justify-between gap-2">
+                    <li key={r.sku}>
                       <button
                         type="button"
-                        onClick={() => setEnfocada(p.clave)}
-                        className="flex min-w-0 items-center gap-1.5 text-left"
+                        onClick={() => setSku(r.sku)}
+                        className="flex w-full items-center justify-between gap-2 text-left"
                       >
-                        {listo ? (
-                          <Check className="size-3 shrink-0 text-success" strokeWidth={3} />
-                        ) : (
-                          <span className="size-3 shrink-0 rounded-full border-2 border-warning" />
-                        )}
-                        <span className="truncate text-muted-foreground">
-                          {p.nombre} ·{" "}
-                          {e.modo === "texto"
-                            ? `“${e.texto.texto || "sin texto"}”`
-                            : e.arteDelCliente
-                              ? "arte del cliente"
-                              : e.logo || "sin logo"}
+                        <span className="font-bold text-foreground">
+                          {r.cantidad} × {r.talla}
+                        </span>
+                        <span className="font-bold tabular-nums">
+                          {formatoMXN(
+                            bs.reduce((a, e) => a + precioBordado(e.tipo, e.tamano) * r.cantidad, 0),
+                          )}
                         </span>
                       </button>
-                      <span className="shrink-0 font-bold tabular-nums">
-                        {formatoMXN(precioBordado(e.tipo, e.tamano) * piezas)}
-                      </span>
+                      {bs.length === 0 ? (
+                        <p className="text-[11px] text-muted-foreground">Sin logotipos</p>
+                      ) : (
+                        <ul className="mt-0.5 space-y-0.5">
+                          {POSICIONES_PREVIA.filter((p) => r.elecciones[p.clave]).map((p) => {
+                            const e = r.elecciones[p.clave]!;
+                            const listo = Boolean(e.logo || e.texto.texto.trim());
+                            return (
+                              <li
+                                key={p.clave}
+                                className="flex items-center gap-1.5 text-[11px] text-muted-foreground"
+                              >
+                                {listo ? (
+                                  <Check className="size-3 shrink-0 text-success" strokeWidth={3} />
+                                ) : (
+                                  <span className="size-3 shrink-0 rounded-full border-2 border-warning" />
+                                )}
+                                <span className="truncate">
+                                  {p.nombre} ·{" "}
+                                  {e.modo === "texto"
+                                    ? `“${e.texto.texto || "sin texto"}”`
+                                    : e.arteDelCliente
+                                      ? "arte del cliente"
+                                      : e.logo || "sin logo"}
+                                </span>
+                              </li>
+                            );
+                          })}
+                        </ul>
+                      )}
                     </li>
                   );
                 })}
               </ul>
-              {(puestas.some((p) => partida.elecciones[p.clave]!.arteDelCliente) ||
-                partida.express) && (
-                <ul className="mt-2 space-y-1 border-t border-border pt-2 text-xs">
-                  {puestas.some((p) => partida.elecciones[p.clave]!.arteDelCliente) && (
-                    <li className="flex justify-between">
-                      <span className="text-muted-foreground">Digitalización (1 vez)</span>
-                      <span className="font-bold tabular-nums">
-                        {formatoMXN(CARGO_DIGITALIZACION)}
-                      </span>
-                    </li>
-                  )}
-                  {partida.express && (
-                    <li className="flex justify-between">
-                      <span className="text-muted-foreground">Express (1 vez)</span>
-                      <span className="font-bold tabular-nums">{formatoMXN(CARGO_EXPRESS)}</span>
-                    </li>
-                  )}
-                </ul>
-              )}
             </div>
           </>
         )}
@@ -467,14 +529,12 @@ function Editor({
                 <div>
                   <ImageOff className="mx-auto size-9 text-muted-foreground/60" strokeWidth={1.2} />
                   <p className="mt-2 text-xs leading-snug text-muted-foreground">
-                    Foto real de {partida.modelo} pendiente. La posición y el tamaño sí son los
-                    reales.
+                    Foto real pendiente. La posición y el tamaño sí son los reales.
                   </p>
                 </div>
               </div>
             )}
 
-            {/* Un solo bordado dibujado: el de la posición enfocada */}
             {el && (
               <div
                 className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 transition-all duration-300"
@@ -485,7 +545,11 @@ function Editor({
                 }}
               >
                 {arte ? (
-                  <img src={arte} alt="" className="w-full drop-shadow-[0_2px_6px_rgba(0,0,0,0.35)]" />
+                  <img
+                    src={arte}
+                    alt=""
+                    className="w-full drop-shadow-[0_2px_6px_rgba(0,0,0,0.35)]"
+                  />
                 ) : el.modo === "texto" && el.texto.texto ? (
                   <span
                     className="block text-center leading-none font-bold break-words drop-shadow-[0_1px_3px_rgba(0,0,0,0.55)]"
@@ -505,7 +569,6 @@ function Editor({
               </div>
             )}
 
-            {/* Las otras posiciones puestas: un punto, no un logo */}
             {puestas
               .filter((p) => p.clave !== enfocada)
               .map((p) => (
@@ -520,7 +583,7 @@ function Editor({
               ))}
 
             <span className="absolute top-3 left-3 rounded-full bg-navy/85 px-2.5 py-1 text-[10px] font-bold text-white">
-              {pos.nombre}
+              {renglon.cantidad} × {renglon.talla} · {pos.nombre}
             </span>
             {foto && (
               <button
@@ -535,7 +598,6 @@ function Editor({
           </div>
         </div>
 
-        {/* Generar → ver → firmar → confirmar */}
         <div className="surface mt-4 rounded-2xl px-4 py-4">
           {!generado ? (
             <>
@@ -613,22 +675,41 @@ function Bloque({
   );
 }
 
-/* ── Logotipo: índice real, recientes, celular y tablet ─────────────────── */
+/* ── Logotipo: dos caminos ──────────────────────────────────────────────────
+ * 1. Cliente registrado: sus logotipos ya están digitalizados, se listan.
+ * 2. Cliente nuevo: busca en el índice o trae su arte (celular o tablet).
+ */
 
 function Logo({
-  el, onElegir,
+  el, cliente, registrado, onElegir,
 }: {
-  el: Eleccion;
+  el: Eleccion; cliente: string; registrado: boolean;
   onElegir: (clave: string, nombre: string, arteDelCliente: boolean) => void;
 }) {
   const [q, setQ] = useState("");
   const [filas, setFilas] = useState<FilaLogo[]>([]);
+  const [suyos, setSuyos] = useState<FilaLogo[] | null>(null);
   const [cargando, setCargando] = useState(false);
   const [recientes, setRecientes] = useState<string[]>([]);
   const [qr, setQr] = useState(false);
   const archivo = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => setRecientes(leerRecientes()), []);
+
+  /* Camino 1: los logotipos que este cliente ya tiene digitalizados. */
+  useEffect(() => {
+    if (!registrado || cliente.trim().length < 3) {
+      setSuyos(null);
+      return;
+    }
+    let vivo = true;
+    import("@/lib/logos-norte").then((m) => {
+      if (vivo) setSuyos(m.logosDeCliente(cliente));
+    });
+    return () => {
+      vivo = false;
+    };
+  }, [registrado, cliente]);
 
   useEffect(() => {
     if (q.trim().length < 2) {
@@ -706,12 +787,65 @@ function Logo({
 
   return (
     <div>
+      {/* Camino 1 */}
+      {registrado && (
+        <div className="mb-2.5 rounded-xl border border-success/40 bg-success/8 px-3 py-2.5">
+          <p className="flex items-center gap-1.5 text-[11px] font-bold text-success">
+            <BadgeCheck className="size-3.5" />
+            {suyos === null
+              ? "Buscando sus logotipos…"
+              : suyos.length > 0
+                ? `${cliente} ya tiene ${suyos.length} logotipo${suyos.length > 1 ? "s" : ""} digitalizado${suyos.length > 1 ? "s" : ""}`
+                : "Este cliente aún no tiene logotipos digitalizados"}
+          </p>
+          {suyos && suyos.length > 0 && (
+            <ul className="mt-2 grid grid-cols-3 gap-1.5">
+              {suyos.slice(0, 9).map((f) => (
+                <li key={f[0]}>
+                  <button
+                    type="button"
+                    onClick={() => elegirCatalogo(f[0], f[1])}
+                    title={`${f[0]} · ${f[1]}`}
+                    className="w-full rounded-lg border border-border bg-card p-1 transition-colors hover:border-primary"
+                  >
+                    {f[3] ? (
+                      <img
+                        src={urlArteLogo(f[0])}
+                        alt={f[1]}
+                        loading="lazy"
+                        onError={(ev) => {
+                          (ev.currentTarget as HTMLImageElement).style.visibility = "hidden";
+                        }}
+                        className="aspect-square w-full rounded bg-white object-contain"
+                      />
+                    ) : (
+                      <span className="grid aspect-square w-full place-items-center rounded bg-secondary">
+                        <ImageOff className="size-3.5 text-muted-foreground" />
+                      </span>
+                    )}
+                    <span className="mt-0.5 block truncate font-mono text-[9px] font-bold text-primary">
+                      {f[0]}
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+          {suyos && suyos.length === 0 && (
+            <p className="mt-0.5 text-[10px] leading-snug text-muted-foreground">
+              Búscalo abajo o pídele su arte: se digitaliza una vez y queda guardado.
+            </p>
+          )}
+        </div>
+      )}
+
+      {/* Camino 2 */}
       <label className="relative block">
         <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
         <input
           value={q}
           onChange={(e) => setQ(e.target.value)}
-          placeholder="Empresa, escuela o clave del logotipo"
+          placeholder="IMSS, PEMEX, TELCEL, clave…"
           className="w-full rounded-xl border border-input bg-card py-2.5 pr-3 pl-9 text-sm outline-none focus:border-primary focus:ring-4 focus:ring-ring/20"
         />
       </label>
@@ -835,8 +969,6 @@ function Logo({
   );
 }
 
-/* ── QR: mini página en el celular del cliente ──────────────────────────── */
-
 function SubirPorQR({
   onCerrar, onRecibido,
 }: {
@@ -854,8 +986,6 @@ function SubirPorQR({
       .catch(() => setPng(null));
   }, [sesion]);
 
-  /* Se pregunta por la sesión hasta que el celular publica la imagen. El id es
-   * aleatorio y de un solo uso: nada llega a la tablet de otra sucursal. */
   useEffect(() => {
     let vivo = true;
     const id = setInterval(() => {
@@ -917,8 +1047,6 @@ function SubirPorQR({
     </div>
   );
 }
-
-/* ── Texto ───────────────────────────────────────────────────────────────── */
 
 function Texto({
   el, onCambiar,
