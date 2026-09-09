@@ -1,20 +1,28 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
-  ArrowLeft, ArrowRight, Check, History, Image as IconoImagen, Search,
-  Sparkles, Type, Upload, X,
+  ArrowLeft, ArrowRight, Check, History, Image as IconoImagen, ImageOff, Loader2,
+  Maximize2, QrCode, Search, Smartphone, Sparkles, Trash2, Type, Upload, X, Zap,
 } from "lucide-react";
+import QRCode from "qrcode";
 import { formatoMXN, TIPOS_PERSONALIZACION } from "@/lib/datos-reales";
 import { fotoDe } from "@/lib/fotos";
 import {
   anchoPreviaPct, CARGO_DIGITALIZACION, CARGO_EXPRESS, cmDeTamano, FUENTES_TEXTO,
   guardarReciente, leerRecientes, MAX_CARACTERES_TEXTO, OPCIONES_TAMANO,
-  POSICIONES_PREVIA, precioBordado, type PosicionPrevia, type TamanoBordado,
+  POSICIONES_PREVIA, precioBordado,
 } from "@/lib/bordado";
 import {
   bordadosDe, ELECCION_INICIAL, piezasDe, usePedido, type Eleccion, type Partida,
 } from "@/lib/pedido-erp";
+import { consultarLogo, nuevaSesion } from "@/lib/relay-logo";
+import { urlArteLogo } from "@/lib/logos-norte-url";
 import { FirmaCliente } from "@/components/FirmaCliente";
 import type { FilaLogo } from "@/lib/logos-norte";
+
+/* Estructura: TODAS las opciones a la izquierda, en una columna y visibles de
+ * entrada. La prenda grande a la derecha, con UN solo bordado dibujado a la
+ * vez — el de la posición enfocada. Las demás posiciones ya puestas se marcan
+ * con un punto discreto, nunca con logos sueltos por toda la prenda. */
 
 export function Paso3Bordado({
   onContinuar,
@@ -26,131 +34,103 @@ export function Paso3Bordado({
   const { partidas, opciones, toggle, firma, setFirma, marcarGenerado } = usePedido();
   const [activa, setActiva] = useState(partidas[0]?.id ?? "");
   const partida = partidas.find((p) => p.id === activa) ?? partidas[0];
-  const bloqueFirma = useRef<HTMLDivElement | null>(null);
 
   const conBordado = partidas.filter((p) => bordadosDe(p).length > 0);
-  const generadosTodos =
+  const generado =
     conBordado.length > 0 && conBordado.every((p) => bordadosDe(p).every((e) => e.generado));
+  const puedeSeguir = conBordado.length === 0 || (generado && Boolean(firma));
 
   if (!partida) return null;
 
   return (
-    <div className="mx-auto w-full max-w-5xl">
-      <header>
-        <p className="text-[11px] font-bold tracking-[0.16em] text-primary uppercase">
-          Paso 3 de 4
-        </p>
-        <h2 className="mt-1 font-display text-3xl font-semibold text-foreground sm:text-4xl">
-          El bordado
-        </h2>
-        <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
-          Primero el logotipo, luego dónde y de qué tamaño{" "}
-          <strong className="text-foreground">viéndolo puesto</strong>. El cliente ve el diseño
-          antes de firmarlo.
-        </p>
+    <div className="mx-auto w-full max-w-7xl">
+      <header className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <p className="text-[11px] font-bold tracking-[0.16em] text-primary uppercase">
+            Paso 3 de 4
+          </p>
+          <h2 className="mt-1 font-display text-3xl font-semibold text-foreground sm:text-4xl">
+            Personaliza el bordado
+          </h2>
+        </div>
+        <label className="flex cursor-pointer items-center gap-2.5 rounded-xl border border-border bg-card px-3.5 py-2.5">
+          <input
+            type="checkbox"
+            checked={opciones.incluirLogo}
+            onChange={() => toggle("incluirLogo")}
+            className="size-4 accent-[var(--primary)]"
+          />
+          <span className="text-xs font-bold text-foreground">Este pedido lleva bordado</span>
+        </label>
       </header>
 
-      {/* El bordado se activa por elección, nunca por defecto. */}
-      <label className="mt-5 flex cursor-pointer items-start gap-3 rounded-xl border border-border bg-card px-4 py-3.5">
-        <input
-          type="checkbox"
-          checked={opciones.incluirLogo}
-          onChange={() => toggle("incluirLogo")}
-          className="mt-0.5 size-5 shrink-0 accent-[var(--primary)]"
-        />
-        <span>
-          <span className="block text-sm font-bold text-foreground">
-            Este pedido lleva bordado o impresión
-          </span>
-          <span className="block text-xs text-muted-foreground">
-            Si no lo lleva, deja la casilla vacía y continúa.
-          </span>
-        </span>
-      </label>
-
       {!opciones.incluirLogo ? (
-        <Navegacion onAtras={onAtras} onContinuar={onContinuar} etiqueta="Revisar y cerrar" />
+        <>
+          <p className="surface mt-6 rounded-2xl px-5 py-10 text-center text-sm text-muted-foreground">
+            Sin bordado. El pedido pasa directo a revisión.
+          </p>
+          <Navegacion onAtras={onAtras} onContinuar={onContinuar} etiqueta="Revisar y cerrar" />
+        </>
       ) : (
         <>
-          {/* Selector de partida */}
           {partidas.length > 1 && (
-            <div className="mt-5 flex flex-wrap gap-1.5">
-              {partidas.map((p) => (
-                <button
-                  key={p.id}
-                  type="button"
-                  onClick={() => setActiva(p.id)}
-                  className={`rounded-lg px-3 py-2 text-xs font-bold ${
-                    p.id === partida.id
-                      ? "bg-navy text-white"
-                      : "border border-border bg-card text-muted-foreground"
-                  }`}
-                >
-                  {p.modelo}
-                  {bordadosDe(p).length > 0 && (
-                    <span className="ml-1.5 rounded bg-success/25 px-1 text-[10px] text-success">
-                      {bordadosDe(p).length}
-                    </span>
-                  )}
-                </button>
-              ))}
+            <div className="mt-4 flex flex-wrap gap-1.5">
+              {partidas.map((p) => {
+                const n = bordadosDe(p).length;
+                const f = fotoDe(p.modelo);
+                return (
+                  <button
+                    key={p.id}
+                    type="button"
+                    onClick={() => setActiva(p.id)}
+                    className={`inline-flex items-center gap-2 rounded-xl border py-1.5 pr-3 pl-1.5 text-xs font-bold ${
+                      p.id === partida.id
+                        ? "border-primary bg-brand-50 text-primary"
+                        : "border-border bg-card text-muted-foreground"
+                    }`}
+                  >
+                    {f ? (
+                      <img src={f.principal} alt="" className="size-7 rounded-lg object-cover" />
+                    ) : (
+                      <span className="grid size-7 place-items-center rounded-lg bg-secondary">
+                        <ImageOff className="size-3.5" />
+                      </span>
+                    )}
+                    <span className="max-w-[9rem] truncate">{p.modelo}</span>
+                    {n > 0 && (
+                      <span className="rounded-full bg-success px-1.5 text-[10px] text-white">
+                        {n}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
             </div>
           )}
 
-          <EditorPartida key={partida.id} partida={partida} />
-
-          {/* Generar → ver → firmar → confirmar. Cuatro pasos, nunca fusionados. */}
-          {conBordado.length > 0 && (
-            <section className="mt-6 rounded-2xl border border-border bg-card p-4 sm:p-5">
-              {!generadosTodos ? (
-                <>
-                  <h3 className="font-display text-base font-semibold text-foreground">
-                    Genera la vista previa
-                  </h3>
-                  <p className="mt-1 text-sm text-muted-foreground">
-                    El cliente tiene que ver el diseño antes de firmarlo.
-                  </p>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      for (const p of conBordado) marcarGenerado(p.id);
-                      requestAnimationFrame(() =>
-                        bloqueFirma.current?.scrollIntoView({ behavior: "smooth", block: "center" }),
-                      );
-                    }}
-                    className="touch mt-4 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-navy px-6 text-base font-bold text-white"
-                  >
-                    <Sparkles className="size-5" />
-                    Generar mi bordado
-                  </button>
-                </>
-              ) : (
-                <div ref={bloqueFirma}>
-                  <h3 className="font-display text-base font-semibold text-foreground">
-                    Firma de conformidad
-                  </h3>
-                  <p className="mt-1 text-sm text-muted-foreground">
-                    El cliente firma mirando su bordado. Si cambia algo del diseño, la firma se
-                    cae y hay que firmar de nuevo.
-                  </p>
-                  <div className="mt-3">
-                    <FirmaCliente onFirma={setFirma} />
-                  </div>
-                  {!firma && (
-                    <p role="status" className="mt-2 text-center text-xs font-semibold text-muted-foreground">
-                      Firma arriba para poder confirmar.
-                    </p>
-                  )}
-                </div>
-              )}
-            </section>
-          )}
+          <Editor
+            key={partida.id}
+            partida={partida}
+            generado={generado}
+            firma={firma}
+            onFirma={setFirma}
+            onGenerar={() => conBordado.forEach((p) => marcarGenerado(p.id))}
+          />
 
           <Navegacion
             onAtras={onAtras}
             onContinuar={onContinuar}
             etiqueta="Confirmar mi bordado"
-            bloqueado={conBordado.length > 0 && (!generadosTodos || !firma)}
+            bloqueado={!puedeSeguir}
+            nota={
+              conBordado.length === 0
+                ? "Agrega al menos un bordado, o desmarca la casilla de arriba."
+                : !generado
+                  ? "Genera la vista previa para que el cliente vea el diseño."
+                  : !firma
+                    ? "Falta la firma del cliente."
+                    : undefined
+            }
           />
         </>
       )}
@@ -159,312 +139,485 @@ export function Paso3Bordado({
 }
 
 function Navegacion({
-  onAtras, onContinuar, etiqueta, bloqueado,
+  onAtras, onContinuar, etiqueta, bloqueado, nota,
 }: {
-  onAtras: () => void; onContinuar: () => void; etiqueta: string; bloqueado?: boolean;
+  onAtras: () => void; onContinuar: () => void; etiqueta: string;
+  bloqueado?: boolean; nota?: string | undefined;
 }) {
   return (
-    <div className="mt-8 flex flex-wrap gap-3">
-      <button
-        type="button"
-        onClick={onAtras}
-        className="touch inline-flex items-center gap-2 rounded-xl border border-border bg-card px-4 text-sm font-bold text-foreground"
-      >
-        <ArrowLeft className="size-4" />
-        Atrás
-      </button>
-      <button
-        type="button"
-        onClick={onContinuar}
-        disabled={bloqueado}
-        className="touch inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-primary px-6 text-base font-bold text-primary-foreground shadow-[var(--shadow-glow)] disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground disabled:shadow-none"
-      >
-        {etiqueta}
-        <ArrowRight className="size-5" strokeWidth={2.5} />
-      </button>
+    <div className="mt-6">
+      <div className="flex flex-wrap gap-3">
+        <button
+          type="button"
+          onClick={onAtras}
+          className="touch inline-flex items-center gap-2 rounded-xl border border-border bg-card px-4 text-sm font-bold text-foreground"
+        >
+          <ArrowLeft className="size-4" />
+          Atrás
+        </button>
+        <button
+          type="button"
+          onClick={onContinuar}
+          disabled={bloqueado}
+          className="touch inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-primary px-6 text-base font-bold text-primary-foreground shadow-[var(--shadow-glow)] disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground disabled:shadow-none"
+        >
+          {etiqueta}
+          <ArrowRight className="size-5" strokeWidth={2.5} />
+        </button>
+      </div>
+      {bloqueado && nota && (
+        <p role="status" className="mt-2 text-center text-xs font-semibold text-muted-foreground">
+          {nota}
+        </p>
+      )}
     </div>
   );
 }
 
-/* ── Editor de una partida ───────────────────────────────────────────────── */
+/* ── Editor: opciones izquierda · prenda derecha ─────────────────────────── */
 
-function EditorPartida({ partida }: { partida: Partida }) {
+function Editor({
+  partida, generado, firma, onFirma, onGenerar,
+}: {
+  partida: Partida; generado: boolean; firma: string | null;
+  onFirma: (v: string | null) => void; onGenerar: () => void;
+}) {
   const { setEleccion, quitarPosicion, actualizarPartida } = usePedido();
-  const claves = Object.keys(partida.elecciones);
-  const [enfocada, setEnfocada] = useState<string>(claves[0] ?? POSICIONES_PREVIA[0]!.clave);
+  const puestas = POSICIONES_PREVIA.filter((p) => partida.elecciones[p.clave]);
+  const [enfocada, setEnfocada] = useState<string>(
+    puestas[0]?.clave ?? POSICIONES_PREVIA[0]!.clave,
+  );
+  const [zoom, setZoom] = useState(false);
   const pos = POSICIONES_PREVIA.find((p) => p.clave === enfocada) ?? POSICIONES_PREVIA[0]!;
-  const eleccion = partida.elecciones[enfocada];
+  const el = partida.elecciones[enfocada];
   const piezas = piezasDe(partida);
   const foto = fotoDe(partida.modelo);
-  // Cada posición se muestra sobre la vista donde de verdad se ve: si el
-  // modelo no tiene esa vista fotografiada, se queda en la principal en vez
-  // de poner la espalda sobre una foto de frente.
-  const vistaFoto = (() => {
+  const bloqueFirma = useRef<HTMLDivElement | null>(null);
+
+  /** Cada posición se ve sobre la vista donde de verdad aparece. Si el modelo
+   * no tiene esa vista fotografiada, se queda en la principal en vez de poner
+   * la espalda sobre una foto de frente. */
+  const vistaFoto = useMemo(() => {
     if (!foto) return "";
-    const quiere = pos.nombre === "Espalda" ? "Espalda" : pos.nombre === "Manga" ? "Lateral derecho" : "Frente";
+    const quiere =
+      pos.nombre === "Espalda" ? "Espalda" : pos.nombre === "Manga" ? "Lateral derecho" : "Frente";
     return foto.vistas.find((v) => v[0] === quiere)?.[1] ?? foto.principal;
-  })();
+  }, [foto, pos.nombre]);
+
+  const arte =
+    el && el.modo === "imagen" && el.logo
+      ? el.arteDelCliente
+        ? el.logoNombre.startsWith("data:")
+          ? el.logoNombre
+          : null
+        : urlArteLogo(el.logo)
+      : null;
 
   return (
-    <div className="mt-5 grid gap-5 lg:grid-cols-[minmax(0,1fr)_360px]">
-      {/* Previsualización: foto real + overlay en coordenadas fijas */}
-      <div>
-        <div className="surface relative aspect-[3/4] overflow-hidden rounded-2xl bg-secondary">
-          {foto ? (
-            <img
-              src={vistaFoto}
-              alt={`${partida.descripcion} — vista de la prenda`}
-              className="absolute inset-0 size-full object-cover"
-            />
-          ) : (
-            <div className="absolute inset-0 grid place-items-center px-8 text-center">
-              <div>
-                <IconoImagen className="mx-auto size-10 text-muted-foreground/60" strokeWidth={1.2} />
-                <p className="mt-2 text-xs leading-snug text-muted-foreground">
-                  Foto real de {partida.modelo} pendiente de cargar.
-                  <br />
-                  La posición y el tamaño sí son los reales.
-                </p>
-              </div>
-            </div>
-          )}
-
-          {/* Un overlay por posición elegida, en {xPct, yPct} */}
-          {POSICIONES_PREVIA.filter((p) => partida.elecciones[p.clave]).map((p) => {
-            const el = partida.elecciones[p.clave]!;
-            const ancho = anchoPreviaPct(p, el.tamano);
-            const esta = p.clave === enfocada;
-            return (
-              <button
-                key={p.clave}
-                type="button"
-                onClick={() => setEnfocada(p.clave)}
-                aria-label={`Enfocar ${p.nombre}`}
-                className={`absolute grid -translate-x-1/2 -translate-y-1/2 place-items-center rounded-md border-2 text-center backdrop-blur-[1px] transition-all ${
-                  esta ? "border-primary bg-primary/25" : "border-white/70 bg-navy/25"
-                }`}
-                style={{
-                  left: `${p.xPct}%`,
-                  top: `${p.yPct}%`,
-                  width: `${ancho}%`,
-                  aspectRatio: "1",
-                }}
-              >
-                <span className="px-1 text-[9px] leading-tight font-bold text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)]">
-                  {el.modo === "texto"
-                    ? el.texto.texto || "texto"
-                    : el.logo || "logo"}
-                </span>
-              </button>
-            );
-          })}
-        </div>
-
-        {/* Posiciones disponibles */}
-        <div className="mt-3">
-          <p className="mb-2 text-xs font-bold text-foreground">¿Dónde va?</p>
-          <div className="flex flex-wrap gap-1.5">
+    <div className="mt-4 grid gap-5 lg:grid-cols-[minmax(340px,380px)_minmax(0,1fr)]">
+      {/* ═══ IZQUIERDA · todas las opciones ═══ */}
+      <div className="space-y-3.5">
+        <Bloque n={1} titulo="¿Dónde va?">
+          <div className="grid grid-cols-2 gap-1.5">
             {POSICIONES_PREVIA.map((p) => {
+              const act = p.clave === enfocada;
               const puesta = Boolean(partida.elecciones[p.clave]);
               return (
                 <button
                   key={p.clave}
                   type="button"
                   onClick={() => {
-                    if (puesta && p.clave === enfocada) {
-                      quitarPosicion(partida.id, p.clave);
-                      const resto = Object.keys(partida.elecciones).filter((c) => c !== p.clave);
-                      setEnfocada(resto[0] ?? POSICIONES_PREVIA[0]!.clave);
-                      return;
-                    }
                     setEnfocada(p.clave);
                     if (!puesta) setEleccion(partida.id, p.clave, { ...ELECCION_INICIAL });
                   }}
-                  className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-bold ${
-                    p.clave === enfocada
-                      ? "bg-navy text-white"
+                  className={`flex items-center justify-between gap-1.5 rounded-xl border px-2.5 py-2.5 text-left text-xs font-bold ${
+                    act
+                      ? "border-primary bg-primary text-primary-foreground"
                       : puesta
-                        ? "border border-success bg-success/12 text-success"
-                        : "border border-border bg-card text-muted-foreground"
+                        ? "border-success bg-success/10 text-success"
+                        : "border-border bg-card text-muted-foreground"
                   }`}
                 >
-                  {puesta && <Check className="size-3" strokeWidth={3} />}
-                  {p.nombre}
+                  <span className="truncate">{p.nombre}</span>
+                  {puesta && !act && <Check className="size-3.5 shrink-0" strokeWidth={3} />}
                 </button>
               );
             })}
           </div>
-          <p className="mt-2 text-[11px] leading-snug text-muted-foreground">
-            {pos.descripcion}
-            {pos.maxCm != null
-              ? ` · máximo real ${pos.maxCm} cm`
-              : " · esta posición no trae medida capturada"}
-            . El bordado no escala con la talla.
-          </p>
-        </div>
+          {el && (
+            <button
+              type="button"
+              onClick={() => {
+                quitarPosicion(partida.id, enfocada);
+                const resto = POSICIONES_PREVIA.filter(
+                  (p) => p.clave !== enfocada && partida.elecciones[p.clave],
+                );
+                setEnfocada(resto[0]?.clave ?? POSICIONES_PREVIA[0]!.clave);
+              }}
+              className="mt-2 inline-flex items-center gap-1.5 text-[11px] font-bold text-destructive"
+            >
+              <Trash2 className="size-3" />
+              Quitar el bordado de {pos.nombre.toLowerCase()}
+            </button>
+          )}
+        </Bloque>
 
-        {/* Express: una vez por partida */}
-        <label className="mt-3 flex cursor-pointer items-center gap-3 rounded-xl border border-border bg-card px-4 py-3">
-          <input
-            type="checkbox"
-            checked={partida.express}
-            onChange={() => actualizarPartida(partida.id, { express: !partida.express })}
-            className="size-4.5 shrink-0 accent-[var(--primary)]"
-          />
-          <span className="min-w-0 flex-1">
-            <span className="block text-sm font-bold text-foreground">
-              Producción prioritaria
-            </span>
-            <span className="block text-[11px] text-muted-foreground">
-              {formatoMXN(CARGO_EXPRESS)} una vez por partida. Da prioridad, no promete plazo.
-            </span>
-          </span>
-        </label>
-      </div>
-
-      {/* Panel: logo primero, luego tamaño */}
-      <div className="space-y-4">
-        {!eleccion ? (
-          <p className="rounded-2xl border border-dashed border-border px-4 py-8 text-center text-sm text-muted-foreground">
-            Elige una posición para empezar.
-          </p>
-        ) : (
+        {el && (
           <>
-            <div className="flex gap-1.5">
-              {(
-                [
-                  ["imagen", "Un logotipo", IconoImagen],
-                  ["texto", "Mi texto", Type],
-                ] as const
-              ).map(([modo, etiqueta, Icono]) => (
-                <button
-                  key={modo}
-                  type="button"
-                  onClick={() => setEleccion(partida.id, enfocada, { modo })}
-                  className={`inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl border py-3 text-sm font-bold ${
-                    eleccion.modo === modo
-                      ? "border-primary bg-primary text-primary-foreground"
-                      : "border-border bg-card text-muted-foreground"
-                  }`}
-                >
-                  <Icono className="size-4" />
-                  {etiqueta}
-                </button>
-              ))}
-            </div>
-
-            {eleccion.modo === "imagen" ? (
-              <BuscadorLogo
-                eleccion={eleccion}
-                onElegir={(clave, nombre, arteDelCliente) =>
-                  setEleccion(partida.id, enfocada, { logo: clave, logoNombre: nombre, arteDelCliente })
-                }
-              />
-            ) : (
-              <EditorTexto
-                eleccion={eleccion}
-                onCambiar={(texto) => setEleccion(partida.id, enfocada, { texto })}
-              />
-            )}
-
-            {/* Tipo y tamaño, con el cm real de ESTA posición */}
-            <div>
-              <p className="mb-1.5 text-xs font-bold text-foreground">Tipo</p>
-              <select
-                value={eleccion.tipo}
-                onChange={(e) => setEleccion(partida.id, enfocada, { tipo: e.target.value })}
-                className="w-full rounded-xl border border-input bg-card px-3 py-3 text-sm font-semibold outline-none focus:border-primary"
-              >
-                {TIPOS_PERSONALIZACION.map((t) => (
-                  <option key={t}>{t}</option>
+            <Bloque n={2} titulo="¿Qué se borda?">
+              <div className="flex gap-1.5">
+                {(
+                  [
+                    ["imagen", "Un logotipo", IconoImagen],
+                    ["texto", "Mi texto", Type],
+                  ] as const
+                ).map(([modo, etiqueta, Icono]) => (
+                  <button
+                    key={modo}
+                    type="button"
+                    onClick={() => setEleccion(partida.id, enfocada, { modo })}
+                    className={`inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl border py-2.5 text-xs font-bold ${
+                      el.modo === modo
+                        ? "border-primary bg-brand-50 text-primary"
+                        : "border-border bg-card text-muted-foreground"
+                    }`}
+                  >
+                    <Icono className="size-3.5" />
+                    {etiqueta}
+                  </button>
                 ))}
-              </select>
-            </div>
+              </div>
+              <div className="mt-3">
+                {el.modo === "imagen" ? (
+                  <Logo
+                    el={el}
+                    onElegir={(logo, logoNombre, arteDelCliente) =>
+                      setEleccion(partida.id, enfocada, { logo, logoNombre, arteDelCliente })
+                    }
+                  />
+                ) : (
+                  <Texto
+                    el={el}
+                    onCambiar={(texto) => setEleccion(partida.id, enfocada, { texto })}
+                  />
+                )}
+              </div>
+            </Bloque>
 
-            <div>
-              <p className="mb-1.5 text-xs font-bold text-foreground">Tamaño</p>
+            <Bloque n={3} titulo="¿Cómo se aplica?">
+              <p className="mb-1.5 text-[10px] font-bold tracking-wider text-muted-foreground uppercase">
+                Técnica
+              </p>
+              <div className="flex flex-wrap gap-1.5">
+                {TIPOS_PERSONALIZACION.map((t) => (
+                  <button
+                    key={t}
+                    type="button"
+                    onClick={() => setEleccion(partida.id, enfocada, { tipo: t })}
+                    className={`rounded-lg border px-2.5 py-1.5 text-[11px] font-bold ${
+                      el.tipo === t
+                        ? "border-navy bg-navy text-white"
+                        : "border-border bg-card text-muted-foreground"
+                    }`}
+                  >
+                    {t}
+                  </button>
+                ))}
+              </div>
+
+              <p className="mt-3 mb-1.5 text-[10px] font-bold tracking-wider text-muted-foreground uppercase">
+                Tamaño
+              </p>
               <div className="grid grid-cols-3 gap-1.5">
                 {OPCIONES_TAMANO.map((t) => {
                   const cm = cmDeTamano(pos, t.valor);
-                  const precio = precioBordado(eleccion.tipo, t.valor);
                   return (
                     <button
                       key={t.valor}
                       type="button"
                       onClick={() => setEleccion(partida.id, enfocada, { tamano: t.valor })}
-                      className={`rounded-xl border px-2 py-2.5 text-center ${
-                        eleccion.tamano === t.valor
+                      className={`rounded-xl border px-1.5 py-2 text-center ${
+                        el.tamano === t.valor
                           ? "border-primary bg-brand-50"
                           : "border-border bg-card"
                       }`}
                     >
-                      <span className="block text-sm font-bold text-foreground">{t.etiqueta}</span>
-                      <span className="block text-[11px] tabular-nums text-muted-foreground">
+                      <span className="block text-xs font-bold text-foreground">{t.etiqueta}</span>
+                      <span className="block text-[10px] tabular-nums text-muted-foreground">
                         {cm != null ? `${cm} cm` : "—"}
                       </span>
-                      <span className="block text-[11px] font-bold tabular-nums text-primary">
-                        {formatoMXN(precio)}
+                      <span className="block text-[10px] font-bold tabular-nums text-primary">
+                        {formatoMXN(precioBordado(el.tipo, t.valor))}
                       </span>
                     </button>
                   );
                 })}
               </div>
-              {cmDeTamano(pos, eleccion.tamano) == null && (
-                <p className="mt-1.5 text-[11px] leading-snug text-warning-foreground">
-                  Sin medida real capturada para esta posición: no se promete un cm.
-                </p>
+              <p className="mt-1.5 text-[10px] leading-snug text-muted-foreground">
+                {pos.maxCm != null
+                  ? `Máximo real de esta posición: ${pos.maxCm} cm. El bordado no escala con la talla.`
+                  : "Esta posición no trae medida capturada: no se promete un cm."}
+              </p>
+            </Bloque>
+
+            <Bloque n={4} titulo="Prioridad de producción">
+              <label className="flex cursor-pointer items-start gap-2.5">
+                <input
+                  type="checkbox"
+                  checked={partida.express}
+                  onChange={() => actualizarPartida(partida.id, { express: !partida.express })}
+                  className="mt-0.5 size-4 shrink-0 accent-[var(--primary)]"
+                />
+                <span>
+                  <span className="flex items-center gap-1.5 text-xs font-bold text-foreground">
+                    <Zap className="size-3.5 text-warning" />
+                    Bordado express · {formatoMXN(CARGO_EXPRESS)}
+                  </span>
+                  <span className="block text-[11px] leading-snug text-muted-foreground">
+                    Una vez por partida. Da prioridad en el taller; no promete un plazo.
+                  </span>
+                </span>
+              </label>
+            </Bloque>
+
+            <div className="rounded-2xl border border-border bg-secondary/60 px-4 py-3">
+              <p className="mb-2 text-[10px] font-bold tracking-wider text-muted-foreground uppercase">
+                Bordados de {partida.modelo} · {piezas} pzas
+              </p>
+              <ul className="space-y-1.5 text-xs">
+                {puestas.length === 0 && (
+                  <li className="text-muted-foreground">Sin bordados todavía.</li>
+                )}
+                {puestas.map((p) => {
+                  const e = partida.elecciones[p.clave]!;
+                  const listo = Boolean(e.logo || e.texto.texto.trim());
+                  return (
+                    <li key={p.clave} className="flex items-center justify-between gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setEnfocada(p.clave)}
+                        className="flex min-w-0 items-center gap-1.5 text-left"
+                      >
+                        {listo ? (
+                          <Check className="size-3 shrink-0 text-success" strokeWidth={3} />
+                        ) : (
+                          <span className="size-3 shrink-0 rounded-full border-2 border-warning" />
+                        )}
+                        <span className="truncate text-muted-foreground">
+                          {p.nombre} ·{" "}
+                          {e.modo === "texto"
+                            ? `“${e.texto.texto || "sin texto"}”`
+                            : e.arteDelCliente
+                              ? "arte del cliente"
+                              : e.logo || "sin logo"}
+                        </span>
+                      </button>
+                      <span className="shrink-0 font-bold tabular-nums">
+                        {formatoMXN(precioBordado(e.tipo, e.tamano) * piezas)}
+                      </span>
+                    </li>
+                  );
+                })}
+              </ul>
+              {(puestas.some((p) => partida.elecciones[p.clave]!.arteDelCliente) ||
+                partida.express) && (
+                <ul className="mt-2 space-y-1 border-t border-border pt-2 text-xs">
+                  {puestas.some((p) => partida.elecciones[p.clave]!.arteDelCliente) && (
+                    <li className="flex justify-between">
+                      <span className="text-muted-foreground">Digitalización (1 vez)</span>
+                      <span className="font-bold tabular-nums">
+                        {formatoMXN(CARGO_DIGITALIZACION)}
+                      </span>
+                    </li>
+                  )}
+                  {partida.express && (
+                    <li className="flex justify-between">
+                      <span className="text-muted-foreground">Express (1 vez)</span>
+                      <span className="font-bold tabular-nums">{formatoMXN(CARGO_EXPRESS)}</span>
+                    </li>
+                  )}
+                </ul>
               )}
             </div>
-
-            {/* Resumen del costo de esta partida */}
-            <dl className="space-y-1.5 rounded-xl border border-border bg-secondary/60 px-4 py-3 text-xs">
-              <div className="flex justify-between">
-                <dt className="text-muted-foreground">
-                  {bordadosDe(partida).length} bordado(s) × {piezas} pzas
-                </dt>
-                <dd className="font-bold tabular-nums">
-                  {formatoMXN(
-                    bordadosDe(partida).reduce(
-                      (a, e) => a + precioBordado(e.tipo, e.tamano) * piezas,
-                      0,
-                    ),
-                  )}
-                </dd>
-              </div>
-              {eleccion.arteDelCliente && (
-                <div className="flex justify-between">
-                  <dt className="text-muted-foreground">Digitalización (1 vez)</dt>
-                  <dd className="font-bold tabular-nums">{formatoMXN(CARGO_DIGITALIZACION)}</dd>
-                </div>
-              )}
-              {partida.express && (
-                <div className="flex justify-between">
-                  <dt className="text-muted-foreground">Express (1 vez)</dt>
-                  <dd className="font-bold tabular-nums">{formatoMXN(CARGO_EXPRESS)}</dd>
-                </div>
-              )}
-            </dl>
           </>
         )}
       </div>
+
+      {/* ═══ DERECHA · la prenda ═══ */}
+      <div>
+        <div className="surface relative overflow-hidden rounded-2xl bg-secondary">
+          <div className="relative aspect-[3/4] w-full">
+            {foto ? (
+              <img
+                src={vistaFoto}
+                alt={`${partida.descripcion} — ${pos.nombre}`}
+                className="absolute inset-0 size-full object-cover"
+              />
+            ) : (
+              <div className="absolute inset-0 grid place-items-center px-8 text-center">
+                <div>
+                  <ImageOff className="mx-auto size-9 text-muted-foreground/60" strokeWidth={1.2} />
+                  <p className="mt-2 text-xs leading-snug text-muted-foreground">
+                    Foto real de {partida.modelo} pendiente. La posición y el tamaño sí son los
+                    reales.
+                  </p>
+                </div>
+              </div>
+            )}
+
+            {/* Un solo bordado dibujado: el de la posición enfocada */}
+            {el && (
+              <div
+                className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 transition-all duration-300"
+                style={{
+                  left: `${pos.xPct}%`,
+                  top: `${pos.yPct}%`,
+                  width: `${anchoPreviaPct(pos, el.tamano)}%`,
+                }}
+              >
+                {arte ? (
+                  <img src={arte} alt="" className="w-full drop-shadow-[0_2px_6px_rgba(0,0,0,0.35)]" />
+                ) : el.modo === "texto" && el.texto.texto ? (
+                  <span
+                    className="block text-center leading-none font-bold break-words drop-shadow-[0_1px_3px_rgba(0,0,0,0.55)]"
+                    style={{
+                      color: el.texto.colorHex,
+                      fontFamily: el.texto.fuente === "Cursiva" ? "cursive" : "inherit",
+                      fontSize: "clamp(8px, 1.9vw, 20px)",
+                    }}
+                  >
+                    {el.texto.texto}
+                  </span>
+                ) : (
+                  <span className="grid aspect-square w-full place-items-center rounded-md border-2 border-dashed border-white/85 bg-navy/25 px-1 text-center text-[9px] leading-tight font-bold text-white backdrop-blur-[1px]">
+                    {el.modo === "texto" ? "tu texto" : "elige logo"}
+                  </span>
+                )}
+              </div>
+            )}
+
+            {/* Las otras posiciones puestas: un punto, no un logo */}
+            {puestas
+              .filter((p) => p.clave !== enfocada)
+              .map((p) => (
+                <button
+                  key={p.clave}
+                  type="button"
+                  onClick={() => setEnfocada(p.clave)}
+                  aria-label={`Ver ${p.nombre}`}
+                  className="absolute size-5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white bg-success shadow-md"
+                  style={{ left: `${p.xPct}%`, top: `${p.yPct}%` }}
+                />
+              ))}
+
+            <span className="absolute top-3 left-3 rounded-full bg-navy/85 px-2.5 py-1 text-[10px] font-bold text-white">
+              {pos.nombre}
+            </span>
+            {foto && (
+              <button
+                type="button"
+                onClick={() => setZoom(true)}
+                aria-label="Ver de cerca"
+                className="absolute top-2.5 right-2.5 grid size-9 place-items-center rounded-full bg-white/90 text-navy shadow-md"
+              >
+                <Maximize2 className="size-4" />
+              </button>
+            )}
+          </div>
+        </div>
+
+        {/* Generar → ver → firmar → confirmar */}
+        <div className="surface mt-4 rounded-2xl px-4 py-4">
+          {!generado ? (
+            <>
+              <h3 className="font-display text-base font-semibold text-foreground">
+                Muéstrale el diseño al cliente
+              </h3>
+              <p className="mt-1 text-sm text-muted-foreground">
+                Genera la vista previa: el cliente tiene que verla antes de firmar.
+              </p>
+              <button
+                type="button"
+                onClick={() => {
+                  onGenerar();
+                  requestAnimationFrame(() =>
+                    bloqueFirma.current?.scrollIntoView({ behavior: "smooth", block: "center" }),
+                  );
+                }}
+                className="touch mt-3 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-navy px-6 text-base font-bold text-white"
+              >
+                <Sparkles className="size-5" />
+                Generar mi bordado
+              </button>
+            </>
+          ) : (
+            <div ref={bloqueFirma}>
+              <h3 className="font-display text-base font-semibold text-foreground">
+                Firma de conformidad
+              </h3>
+              <p className="mt-1 text-sm text-muted-foreground">
+                El cliente firma mirando su bordado. Si cambia el diseño, la firma se cae.
+              </p>
+              <div className="mt-3">
+                <FirmaCliente onFirma={onFirma} />
+              </div>
+              {firma && (
+                <p className="mt-2 flex items-center justify-center gap-1.5 text-xs font-bold text-success">
+                  <Check className="size-3.5" strokeWidth={3} />
+                  Diseño firmado
+                </p>
+              )}
+            </div>
+          )}
+        </div>
+      </div>
+
+      {zoom && foto && (
+        <button
+          type="button"
+          onClick={() => setZoom(false)}
+          className="fixed inset-0 z-50 grid place-items-center bg-navy/85 p-4 backdrop-blur"
+          aria-label="Cerrar"
+        >
+          <img src={vistaFoto} alt="" className="max-h-full max-w-full rounded-xl object-contain" />
+        </button>
+      )}
     </div>
   );
 }
 
-/* ── Buscador de logotipos: índice real de 5 085 con arte publicado ──────── */
-
-function BuscadorLogo({
-  eleccion,
-  onElegir,
+function Bloque({
+  n, titulo, children,
 }: {
-  eleccion: Eleccion;
+  n: number; titulo: string; children: React.ReactNode;
+}) {
+  return (
+    <section className="surface rounded-2xl px-4 py-3.5">
+      <h3 className="mb-2.5 flex items-center gap-2 text-xs font-bold text-foreground">
+        <span className="grid size-5 shrink-0 place-items-center rounded-full bg-navy text-[10px] text-white">
+          {n}
+        </span>
+        {titulo}
+      </h3>
+      {children}
+    </section>
+  );
+}
+
+/* ── Logotipo: índice real, recientes, celular y tablet ─────────────────── */
+
+function Logo({
+  el, onElegir,
+}: {
+  el: Eleccion;
   onElegir: (clave: string, nombre: string, arteDelCliente: boolean) => void;
 }) {
   const [q, setQ] = useState("");
   const [filas, setFilas] = useState<FilaLogo[]>([]);
   const [cargando, setCargando] = useState(false);
   const [recientes, setRecientes] = useState<string[]>([]);
-  const [total, setTotal] = useState<number | null>(null);
+  const [qr, setQr] = useState(false);
+  const archivo = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => setRecientes(leerRecientes()), []);
 
@@ -476,58 +629,81 @@ function BuscadorLogo({
     let vivo = true;
     setCargando(true);
     const id = setTimeout(() => {
-      // El índice se carga de forma diferida: 5 085 logotipos no deben pesar
-      // en el primer render del mostrador.
       import("@/lib/logos-norte")
-        .then((m) => {
-          if (!vivo) return;
-          setTotal(m.LOGOS_CON_ARTE);
-          setFilas(m.buscarLogos(q));
-        })
+        .then((m) => vivo && setFilas(m.buscarLogos(q, 30)))
         .finally(() => vivo && setCargando(false));
-    }, 180);
+    }, 170);
     return () => {
       vivo = false;
       clearTimeout(id);
     };
   }, [q]);
 
-  function elegir(clave: string, nombre: string) {
+  function elegirCatalogo(clave: string, nombre: string) {
     setRecientes(guardarReciente(clave));
     onElegir(clave, nombre, false);
   }
 
+  function desdeArchivo(f: File | undefined) {
+    if (!f) return;
+    const lector = new FileReader();
+    lector.onload = () => onElegir("ARTE-CLIENTE", String(lector.result), true);
+    lector.readAsDataURL(f);
+  }
+
+  if (el.logo) {
+    const src = el.arteDelCliente
+      ? el.logoNombre.startsWith("data:")
+        ? el.logoNombre
+        : ""
+      : urlArteLogo(el.logo);
+    return (
+      <div className="flex items-center gap-2.5 rounded-xl border border-success bg-success/10 px-3 py-2.5">
+        {src ? (
+          <img
+            src={src}
+            alt=""
+            onError={(ev) => {
+              (ev.currentTarget as HTMLImageElement).style.visibility = "hidden";
+            }}
+            className="size-11 shrink-0 rounded-lg border border-border bg-white object-contain p-0.5"
+          />
+        ) : (
+          <span className="grid size-11 shrink-0 place-items-center rounded-lg border border-border bg-white">
+            <IconoImagen className="size-4 text-muted-foreground" />
+          </span>
+        )}
+        <div className="min-w-0 flex-1">
+          <p className="font-mono text-[11px] font-bold text-foreground">
+            {el.arteDelCliente ? "Arte del cliente" : el.logo}
+          </p>
+          <p className="truncate text-[11px] text-muted-foreground">
+            {el.arteDelCliente
+              ? `Digitalización ${formatoMXN(CARGO_DIGITALIZACION)}`
+              : el.logoNombre || "Sin descripción"}
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={() => onElegir("", "", false)}
+          aria-label="Cambiar logotipo"
+          className="grid size-8 shrink-0 place-items-center rounded-lg border border-border bg-card text-muted-foreground"
+        >
+          <X className="size-4" />
+        </button>
+      </div>
+    );
+  }
+
   return (
     <div>
-      <p className="mb-1.5 text-xs font-bold text-foreground">Logotipo</p>
-
-      {eleccion.logo && (
-        <div className="mb-2 flex items-center gap-2 rounded-xl border border-success bg-success/10 px-3 py-2.5">
-          <Check className="size-4 shrink-0 text-success" strokeWidth={3} />
-          <div className="min-w-0 flex-1">
-            <p className="font-mono text-xs font-bold text-foreground">{eleccion.logo}</p>
-            <p className="truncate text-[11px] text-muted-foreground">
-              {eleccion.logoNombre || "Sin descripción"}
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={() => onElegir("", "", false)}
-            aria-label="Quitar logotipo"
-            className="grid size-8 shrink-0 place-items-center rounded-lg border border-border bg-card text-muted-foreground"
-          >
-            <X className="size-4" />
-          </button>
-        </div>
-      )}
-
       <label className="relative block">
         <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
         <input
           value={q}
           onChange={(e) => setQ(e.target.value)}
-          placeholder="Nombre de la empresa, escuela o clave"
-          className="w-full rounded-xl border border-input bg-card py-3 pr-3 pl-9 text-sm outline-none focus:border-primary focus:ring-4 focus:ring-ring/20"
+          placeholder="Empresa, escuela o clave del logotipo"
+          className="w-full rounded-xl border border-input bg-card py-2.5 pr-3 pl-9 text-sm outline-none focus:border-primary focus:ring-4 focus:ring-ring/20"
         />
       </label>
 
@@ -542,8 +718,8 @@ function BuscadorLogo({
               <button
                 key={c}
                 type="button"
-                onClick={() => elegir(c, "")}
-                className="rounded-lg border border-border bg-card px-2.5 py-1.5 font-mono text-[11px] font-bold text-foreground"
+                onClick={() => elegirCatalogo(c, "")}
+                className="rounded-lg border border-border bg-card px-2 py-1.5 font-mono text-[10px] font-bold text-foreground"
               >
                 {c}
               </button>
@@ -552,20 +728,37 @@ function BuscadorLogo({
         </div>
       )}
 
-      {cargando && <p className="mt-2 text-xs text-muted-foreground">Buscando…</p>}
+      {cargando && (
+        <p className="mt-2 flex items-center gap-1.5 text-xs text-muted-foreground">
+          <Loader2 className="size-3.5 animate-spin" />
+          Buscando…
+        </p>
+      )}
 
       {filas.length > 0 && (
-        <ul className="mt-2 max-h-64 divide-y divide-border overflow-y-auto rounded-xl border border-border">
+        <ul className="mt-2 max-h-56 divide-y divide-border overflow-y-auto rounded-xl border border-border">
           {filas.map((f) => (
             <li key={f[0]}>
               <button
                 type="button"
-                onClick={() => elegir(f[0], f[1])}
-                className="w-full px-3 py-2.5 text-left hover:bg-secondary"
+                onClick={() => elegirCatalogo(f[0], f[1])}
+                className="flex w-full items-center gap-2.5 px-2.5 py-2 text-left hover:bg-brand-50"
               >
-                <p className="font-mono text-[11px] font-bold text-primary">{f[0]}</p>
-                <p className="line-clamp-1 text-xs font-semibold text-foreground">{f[1] || "—"}</p>
-                {f[2] && <p className="line-clamp-1 text-[11px] text-muted-foreground">{f[2]}</p>}
+                <img
+                  src={urlArteLogo(f[0])}
+                  alt=""
+                  loading="lazy"
+                  onError={(ev) => {
+                    (ev.currentTarget as HTMLImageElement).style.visibility = "hidden";
+                  }}
+                  className="size-9 shrink-0 rounded border border-border bg-white object-contain p-0.5"
+                />
+                <span className="min-w-0 flex-1">
+                  <span className="block font-mono text-[10px] font-bold text-primary">{f[0]}</span>
+                  <span className="line-clamp-1 block text-[11px] font-semibold text-foreground">
+                    {f[1] || "—"}
+                  </span>
+                </span>
               </button>
             </li>
           ))}
@@ -573,78 +766,187 @@ function BuscadorLogo({
       )}
 
       {q.trim().length >= 2 && !cargando && filas.length === 0 && (
-        <p className="mt-2 text-xs text-muted-foreground">
-          Sin resultados en el índice{total != null && ` de ${total.toLocaleString("es-MX")}`}.
-        </p>
+        <p className="mt-2 text-xs text-muted-foreground">Sin resultados en el índice.</p>
       )}
 
-      <button
-        type="button"
-        onClick={() => onElegir("ARTE-CLIENTE", "Arte que trae el cliente", true)}
-        className="mt-2 inline-flex w-full items-center justify-center gap-2 rounded-xl border border-dashed border-border bg-card py-3 text-xs font-bold text-foreground"
-      >
-        <Upload className="size-4" />
-        El cliente trae su arte (+{formatoMXN(CARGO_DIGITALIZACION)} de digitalización)
-      </button>
+      <div className="mt-2.5 grid grid-cols-2 gap-1.5">
+        <button
+          type="button"
+          onClick={() => setQr(true)}
+          className="inline-flex flex-col items-center gap-1 rounded-xl border-2 border-dashed border-primary/50 bg-brand-50 px-2 py-3 text-[11px] font-bold text-primary"
+        >
+          <Smartphone className="size-4" />
+          Desde el celular
+        </button>
+        <button
+          type="button"
+          onClick={() => archivo.current?.click()}
+          className="inline-flex flex-col items-center gap-1 rounded-xl border border-border bg-card px-2 py-3 text-[11px] font-bold text-foreground"
+        >
+          <Upload className="size-4" />
+          Desde esta tablet
+        </button>
+      </div>
+      <p className="mt-1.5 text-[10px] leading-snug text-muted-foreground">
+        Si el cliente trae su arte se cobran {formatoMXN(CARGO_DIGITALIZACION)} de digitalización,
+        una sola vez por partida.
+      </p>
+      <input
+        ref={archivo}
+        type="file"
+        accept="image/png,image/jpeg,image/webp"
+        hidden
+        onChange={(e) => desdeArchivo(e.target.files?.[0])}
+      />
+
+      {qr && (
+        <SubirPorQR
+          onCerrar={() => setQr(false)}
+          onRecibido={(dataUrl) => {
+            onElegir("ARTE-CLIENTE", dataUrl, true);
+            setQr(false);
+          }}
+        />
+      )}
     </div>
   );
 }
 
-/* ── Bordado de texto ────────────────────────────────────────────────────── */
+/* ── QR: mini página en el celular del cliente ──────────────────────────── */
 
-function EditorTexto({
-  eleccion,
-  onCambiar,
+function SubirPorQR({
+  onCerrar, onRecibido,
 }: {
-  eleccion: Eleccion;
-  onCambiar: (t: Eleccion["texto"]) => void;
+  onCerrar: () => void; onRecibido: (dataUrl: string) => void;
 }) {
-  const t = eleccion.texto;
+  const [sesion] = useState(() => nuevaSesion());
+  const [png, setPng] = useState<string | null>(null);
+  const [url, setUrl] = useState("");
+
+  useEffect(() => {
+    const u = `${window.location.origin}/subir/${sesion}`;
+    setUrl(u);
+    QRCode.toDataURL(u, { width: 340, margin: 1, color: { dark: "#081d3e", light: "#ffffff" } })
+      .then(setPng)
+      .catch(() => setPng(null));
+  }, [sesion]);
+
+  /* Se pregunta por la sesión hasta que el celular publica la imagen. El id es
+   * aleatorio y de un solo uso: nada llega a la tablet de otra sucursal. */
+  useEffect(() => {
+    let vivo = true;
+    const id = setInterval(() => {
+      consultarLogo({ data: { sesion } })
+        .then((r) => {
+          if (vivo && r.listo) {
+            clearInterval(id);
+            onRecibido(r.dataUrl);
+          }
+        })
+        .catch(() => {
+          /* red intermitente: se vuelve a preguntar en el siguiente ciclo */
+        });
+    }, 2000);
+    return () => {
+      vivo = false;
+      clearInterval(id);
+    };
+  }, [sesion, onRecibido]);
+
+  return (
+    <div className="fixed inset-0 z-50 grid place-items-center bg-navy/55 p-4 backdrop-blur-sm">
+      <div className="animate-fade w-full max-w-sm rounded-2xl bg-card p-5 shadow-2xl">
+        <div className="flex items-start justify-between gap-3">
+          <h3 className="flex items-center gap-2 font-display text-base font-semibold text-foreground">
+            <QrCode className="size-4 text-primary" />
+            Sube tu logotipo
+          </h3>
+          <button
+            type="button"
+            onClick={onCerrar}
+            aria-label="Cerrar"
+            className="grid size-8 shrink-0 place-items-center rounded-lg border border-border text-muted-foreground"
+          >
+            <X className="size-4" />
+          </button>
+        </div>
+        <p className="mt-1.5 text-sm text-muted-foreground">
+          Pídele al cliente que apunte la cámara de su celular a este código.
+        </p>
+
+        <div className="mx-auto mt-4 grid size-52 place-items-center rounded-xl border border-border bg-white p-2">
+          {png ? (
+            <img src={png} alt={`Código para subir el logotipo: ${url}`} className="size-full" />
+          ) : (
+            <Loader2 className="size-6 animate-spin text-muted-foreground" />
+          )}
+        </div>
+
+        <p className="mt-3 flex items-center justify-center gap-1.5 text-xs font-semibold text-muted-foreground">
+          <Loader2 className="size-3.5 animate-spin" />
+          Esperando la imagen…
+        </p>
+        <p className="mt-2 text-center text-[11px] leading-snug text-muted-foreground">
+          El enlace vence en 10 minutos y solo sirve para este pedido. En cuanto suba la foto, el
+          logotipo aparece solo en la prenda.
+        </p>
+      </div>
+    </div>
+  );
+}
+
+/* ── Texto ───────────────────────────────────────────────────────────────── */
+
+function Texto({
+  el, onCambiar,
+}: {
+  el: Eleccion; onCambiar: (t: Eleccion["texto"]) => void;
+}) {
+  const t = el.texto;
   return (
     <div>
-      <p className="mb-1.5 text-xs font-bold text-foreground">Texto a bordar</p>
       <input
         value={t.texto}
         maxLength={MAX_CARACTERES_TEXTO}
         onChange={(e) => onCambiar({ ...t, texto: e.target.value })}
         placeholder="Nombre, puesto o frase"
-        className="w-full rounded-xl border border-input bg-card px-3 py-3 text-base font-semibold outline-none focus:border-primary focus:ring-4 focus:ring-ring/20"
+        className="w-full rounded-xl border border-input bg-card px-3 py-2.5 text-base font-semibold outline-none focus:border-primary focus:ring-4 focus:ring-ring/20"
       />
-      <p className="mt-1 text-right text-[11px] tabular-nums text-muted-foreground">
+      <p className="mt-1 text-right text-[10px] tabular-nums text-muted-foreground">
         {t.texto.length}/{MAX_CARACTERES_TEXTO}
       </p>
-      <div className="mt-2 grid grid-cols-2 gap-2">
-        <label>
-          <span className="mb-1 block text-[10px] font-bold tracking-wider text-muted-foreground uppercase">
-            Fuente
-          </span>
-          <select
-            value={t.fuente}
-            onChange={(e) =>
-              onCambiar({ ...t, fuente: e.target.value as (typeof FUENTES_TEXTO)[number] })
-            }
-            className="w-full rounded-lg border border-input bg-card px-2.5 py-2.5 text-sm outline-none focus:border-primary"
-          >
-            {FUENTES_TEXTO.map((f) => (
-              <option key={f}>{f}</option>
-            ))}
-          </select>
-        </label>
-        <label>
-          <span className="mb-1 block text-[10px] font-bold tracking-wider text-muted-foreground uppercase">
-            Color de hilo
-          </span>
+      <div className="mt-1.5 grid grid-cols-[minmax(0,1fr)_auto] gap-2">
+        <div className="flex gap-1.5">
+          {FUENTES_TEXTO.map((f) => (
+            <button
+              key={f}
+              type="button"
+              onClick={() => onCambiar({ ...t, fuente: f })}
+              className={`flex-1 rounded-lg border py-2 text-xs font-bold ${
+                t.fuente === f
+                  ? "border-primary bg-brand-50 text-primary"
+                  : "border-border bg-card text-muted-foreground"
+              }`}
+              style={f === "Cursiva" ? { fontFamily: "cursive" } : undefined}
+            >
+              {f}
+            </button>
+          ))}
+        </div>
+        <label className="flex items-center gap-1.5 rounded-lg border border-border bg-card px-2">
+          <span className="text-[10px] font-bold text-muted-foreground uppercase">Hilo</span>
           <input
             type="color"
             value={t.colorHex}
             onChange={(e) => onCambiar({ ...t, colorHex: e.target.value })}
-            className="h-[42px] w-full cursor-pointer rounded-lg border border-input bg-card px-1"
+            aria-label="Color de hilo"
+            className="size-7 cursor-pointer rounded border-0 bg-transparent p-0"
           />
         </label>
       </div>
-      <p className="mt-1.5 text-[11px] leading-snug text-warning-foreground">
-        Las dos fuentes son las reales del contrato de la API. El catálogo de colores de hilo
-        de fábrica está pendiente de confirmar.
+      <p className="mt-1.5 text-[10px] leading-snug text-warning-foreground">
+        Las dos fuentes son las reales del contrato de la API. El catálogo de colores de hilo de
+        fábrica sigue pendiente de confirmar.
       </p>
     </div>
   );
