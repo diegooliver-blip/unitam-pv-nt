@@ -34,7 +34,7 @@ export function Paso3Bordado({
 }) {
   const { partidas, opciones, toggle, firma, setFirma, marcarGenerado } = usePedido();
   const [activa, setActiva] = useState(partidas[0]?.id ?? "");
-  const [vista, setVista] = useState<"editor" | "resumen">("editor");
+  const [vista, setVista] = useState<"editor" | "modelado" | "resumen">("editor");
   const partida = partidas.find((p) => p.id === activa) ?? partidas[0];
 
   const conBordado = partidas.filter((p) => bordadosDe(p).length > 0);
@@ -44,12 +44,24 @@ export function Paso3Bordado({
 
   /* Repaso completo antes de firmar. Es una pantalla propia a proposito: el
    * cliente aprueba mirando el desglose entero, no un renglon suelto. */
+  if (vista === "modelado") {
+    return (
+      <Modelado
+        onVolver={() => setVista("editor")}
+        onContinuar={() => {
+          setVista("resumen");
+          window.scrollTo({ top: 0 });
+        }}
+      />
+    );
+  }
+
   if (vista === "resumen") {
     return (
       <Resumen
         firma={firma}
         onFirma={setFirma}
-        onVolver={() => setVista("editor")}
+        onVolver={() => setVista("modelado")}
         onConfirmar={onContinuar}
       />
     );
@@ -159,13 +171,13 @@ export function Paso3Bordado({
                 disabled={!listos}
                 onClick={() => {
                   marcarGenerado();
-                  setVista("resumen");
+                  setVista("modelado");
                   window.scrollTo({ top: 0 });
                 }}
                 className="touch inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-primary px-6 text-base font-bold text-primary-foreground shadow-[var(--shadow-glow)] disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground disabled:shadow-none"
               >
                 <Sparkles className="size-5" />
-                Ver resumen y firmar
+                GENERAR MI BORDADO PERSONALIZADO
               </button>
             </div>
             {!listos && (
@@ -175,11 +187,252 @@ export function Paso3Bordado({
             )}
             {listos && (
               <p className="mt-2 text-center text-xs text-muted-foreground">
-                Vas a ver el desglose completo antes de firmar. Nada se cobra todavía.
+                Vas a ver la prenda ya bordada, vista por vista, antes de firmar.
               </p>
             )}
           </div>
         </>
+      )}
+    </div>
+  );
+}
+
+/* ── Modelado: la prenda ya bordada, vista por vista ──────────────────────
+ *
+ * El bordado se compone en el navegador sobre la foto real, en las mismas
+ * coordenadas y con la misma escala que usa el editor. El acabado de hilo se
+ * consigue con capas CSS (relieve, saturación y trama de puntada) en vez de
+ * tocar los píxeles: el arte vive en otro dominio y leerlo desde un canvas lo
+ * contaminaría. Es 2D con coordenadas fijas, la misma técnica ya aprobada.
+ */
+
+const VISTAS_ORDEN = ["Frente", "Espalda", "Lateral derecho", "Lateral izquierdo"] as const;
+
+function vistaDePosicion(nombre: string): string {
+  if (nombre === "Espalda") return "Espalda";
+  if (nombre === "Manga") return "Lateral derecho";
+  return "Frente";
+}
+
+function BordadoCompuesto({
+  foto, vista, renglon, escala = 1,
+}: {
+  foto: { principal: string; vistas: ReadonlyArray<readonly [string, string]> } | null;
+  vista: string;
+  renglon: { elecciones: Record<string, Eleccion> };
+  escala?: number;
+}) {
+  const src = foto
+    ? (foto.vistas.find((v) => v[0] === vista)?.[1] ?? foto.principal)
+    : "";
+  const enEstaVista = POSICIONES_PREVIA.filter(
+    (p) => renglon.elecciones[p.clave] && vistaDePosicion(p.nombre) === vista,
+  );
+
+  return (
+    <div className="relative aspect-[3/4] w-full overflow-hidden rounded-xl border border-border bg-secondary">
+      {src ? (
+        <img src={src} alt="" className="absolute inset-0 size-full object-cover" />
+      ) : (
+        <div className="absolute inset-0 grid place-items-center px-4 text-center">
+          <p className="text-[11px] text-muted-foreground">Foto real pendiente</p>
+        </div>
+      )}
+
+      {enEstaVista.map((pos) => {
+        const e = renglon.elecciones[pos.clave]!;
+        const arte =
+          e.modo === "imagen" && e.logo
+            ? e.arteDelCliente
+              ? e.logoNombre.startsWith("data:")
+                ? e.logoNombre
+                : null
+              : urlArteLogo(e.logo)
+            : null;
+        return (
+          <div
+            key={pos.clave}
+            className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2"
+            style={{
+              left: `${pos.xPct}%`,
+              top: `${pos.yPct}%`,
+              width: `${anchoPreviaPct(pos, e.tamano) * escala}%`,
+            }}
+          >
+            <div className="relative">
+              {arte ? (
+                <img
+                  src={arte}
+                  alt=""
+                  onError={(ev) => {
+                    (ev.currentTarget as HTMLImageElement).style.visibility = "hidden";
+                  }}
+                  className="w-full"
+                  style={{
+                    // Relieve de puntada: sombra interior clara arriba y oscura
+                    // abajo, más saturación, como el hilo sobre la tela.
+                    filter:
+                      "saturate(1.25) contrast(1.08) drop-shadow(0 1px 0 rgba(255,255,255,0.55)) drop-shadow(0 -1px 0 rgba(0,0,0,0.35)) drop-shadow(0 2px 3px rgba(0,0,0,0.35))",
+                  }}
+                />
+              ) : e.modo === "texto" && e.texto.texto ? (
+                <span
+                  className="block text-center leading-none font-bold break-words"
+                  style={{
+                    color: e.texto.colorHex,
+                    fontFamily: e.texto.fuente === "Cursiva" ? "cursive" : "inherit",
+                    fontSize: "clamp(8px, 2.2vw, 24px)",
+                    filter:
+                      "drop-shadow(0 1px 0 rgba(255,255,255,0.45)) drop-shadow(0 -1px 0 rgba(0,0,0,0.35))",
+                  }}
+                >
+                  {e.texto.texto}
+                </span>
+              ) : (
+                <span className="grid aspect-square w-full place-items-center rounded border-2 border-dashed border-white/80 bg-navy/20 text-[9px] font-bold text-white">
+                  sin arte
+                </span>
+              )}
+
+              {/* Trama de puntada sobre el arte */}
+              {arte && (
+                <span
+                  aria-hidden
+                  className="absolute inset-0 mix-blend-overlay opacity-40"
+                  style={{
+                    backgroundImage:
+                      "repeating-linear-gradient(52deg, rgba(255,255,255,0.55) 0 1px, rgba(0,0,0,0.35) 1px 2px)",
+                    backgroundSize: "3px 3px",
+                  }}
+                />
+              )}
+            </div>
+          </div>
+        );
+      })}
+
+      {enEstaVista.length === 0 && (
+        <span className="absolute right-2 bottom-2 rounded-full bg-navy/70 px-2 py-0.5 text-[9px] font-bold text-white">
+          sin bordado en esta vista
+        </span>
+      )}
+    </div>
+  );
+}
+
+function Modelado({
+  onVolver, onContinuar,
+}: {
+  onVolver: () => void; onContinuar: () => void;
+}) {
+  const { partidas } = usePedido();
+  const conBordado = partidas.filter((p) => bordadosDe(p).length > 0);
+  const [zoom, setZoom] = useState<{ foto: ReturnType<typeof fotoDe>; vista: string; renglon: { elecciones: Record<string, Eleccion> } } | null>(
+    null,
+  );
+
+  return (
+    <div className="mx-auto w-full max-w-5xl">
+      <header className="text-center">
+        <p className="text-[11px] font-bold tracking-[0.16em] text-primary uppercase">
+          Tu bordado, generado
+        </p>
+        <h2 className="mt-1 font-display text-3xl font-semibold text-foreground sm:text-4xl">
+          Así van a quedar tus prendas
+        </h2>
+        <p className="mx-auto mt-2 max-w-lg text-sm text-muted-foreground">
+          Cada vista muestra los bordados que le tocan. Enséñaselo al cliente antes de seguir.
+        </p>
+      </header>
+
+      {conBordado.map((p) => {
+        const foto = fotoDe(p.modelo);
+        const vistas = foto && foto.vistas.length > 0
+          ? VISTAS_ORDEN.filter((v) => foto.vistas.some((x) => x[0] === v))
+          : (["Frente"] as const);
+        return (
+          <section key={p.id} className="mt-6">
+            <h3 className="text-sm font-bold text-foreground">{p.descripcion}</h3>
+            <p className="text-xs text-muted-foreground">
+              {p.color || "—"} · {p.material || "—"}
+            </p>
+
+            {p.renglones
+              .filter((r) => r.cantidad > 0 && bordadosDeRenglon(r).length > 0)
+              .map((r) => (
+                <div key={r.sku} className="mt-3">
+                  <p className="mb-2 inline-flex items-center gap-2 rounded-full bg-navy px-3 py-1 text-[11px] font-bold text-white">
+                    {r.cantidad} piezas · talla {r.talla}
+                    {r.recorte && " · manga recortada"}
+                  </p>
+                  <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                    {vistas.map((v) => (
+                      <li key={v}>
+                        <button
+                          type="button"
+                          onClick={() => setZoom({ foto, vista: v, renglon: r })}
+                          className="block w-full text-left"
+                          aria-label={`Ver de cerca ${v}`}
+                        >
+                          <BordadoCompuesto foto={foto} vista={v} renglon={r} />
+                          <span className="mt-1 block text-center text-[11px] font-semibold text-muted-foreground">
+                            {v}
+                          </span>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                  {foto && foto.vistas.length <= 1 && (
+                    <p className="mt-1.5 text-[11px] leading-snug text-warning-foreground">
+                      De este modelo solo hay una vista fotográfica. Las demás quedan pendientes
+                      de recibir, así que no se simulan.
+                    </p>
+                  )}
+                </div>
+              ))}
+          </section>
+        );
+      })}
+
+      <p className="mt-6 rounded-xl border border-warning bg-warning/12 px-4 py-3 text-[11px] leading-snug text-warning-foreground">
+        Esta previsualización compone el arte real sobre la foto real, en la posición y el
+        tamaño que se van a bordar. El acabado de hilo es una simulación: la puntada definitiva
+        la produce el taller.
+      </p>
+
+      <div className="mt-6 flex flex-wrap gap-3">
+        <button
+          type="button"
+          onClick={onVolver}
+          className="touch inline-flex items-center gap-2 rounded-xl border border-border bg-card px-4 text-sm font-bold text-foreground"
+        >
+          <ArrowLeft className="size-4" />
+          Cambiar algo
+        </button>
+        <button
+          type="button"
+          onClick={onContinuar}
+          className="touch inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-primary px-6 text-base font-bold text-primary-foreground shadow-[var(--shadow-glow)]"
+        >
+          Ver desglose y firmar
+          <ArrowRight className="size-5" strokeWidth={2.5} />
+        </button>
+      </div>
+
+      {zoom && (
+        <button
+          type="button"
+          onClick={() => setZoom(null)}
+          aria-label="Cerrar"
+          className="fixed inset-0 z-50 grid place-items-center bg-navy/85 p-4 backdrop-blur"
+        >
+          <span className="w-full max-w-md">
+            <BordadoCompuesto foto={zoom.foto} vista={zoom.vista} renglon={zoom.renglon} />
+            <span className="mt-2 block text-center text-sm font-bold text-white">
+              {zoom.vista}
+            </span>
+          </span>
+        </button>
       )}
     </div>
   );
@@ -508,7 +761,7 @@ function Editor({ partida }: { partida: Partida }) {
   if (!renglon) return null;
 
   return (
-    <div className="mt-4 grid gap-5 lg:grid-cols-[minmax(0,1fr)_300px]">
+    <div className="mt-4 grid gap-5 lg:grid-cols-[minmax(0,1fr)_600px]">
       {/* ═══ IZQUIERDA · todas las opciones ═══ */}
       <div className="space-y-3.5">
         <Bloque n={1} titulo="¿Para qué talla?" ayuda="Cada talla puede llevar logotipos distintos.">
@@ -809,7 +1062,7 @@ function Editor({ partida }: { partida: Partida }) {
 
       {/* ═══ DERECHA · la prenda, en chico y pegajosa ═══ */}
       <div className="lg:sticky lg:top-[6.5rem] lg:self-start">
-        <div className="surface relative mx-auto max-w-[260px] overflow-hidden rounded-2xl bg-secondary lg:max-w-none">
+        <div className="surface relative mx-auto max-w-[520px] overflow-hidden rounded-2xl bg-secondary lg:max-w-none">
           <div className="relative aspect-[3/4] w-full">
             {foto ? (
               <img
@@ -849,13 +1102,13 @@ function Editor({ partida }: { partida: Partida }) {
                     style={{
                       color: el.texto.colorHex,
                       fontFamily: el.texto.fuente === "Cursiva" ? "cursive" : "inherit",
-                      fontSize: "clamp(7px, 1.3vw, 14px)",
+                      fontSize: "clamp(9px, 2.4vw, 26px)",
                     }}
                   >
                     {el.texto.texto}
                   </span>
                 ) : (
-                  <span className="grid aspect-square w-full place-items-center rounded-md border-2 border-dashed border-white/85 bg-navy/25 px-0.5 text-center text-[8px] leading-tight font-bold text-white backdrop-blur-[1px]">
+                  <span className="grid aspect-square w-full place-items-center rounded-md border-2 border-dashed border-white/85 bg-navy/25 px-1 text-center text-[11px] leading-tight font-bold text-white backdrop-blur-[1px]">
                     aquí
                   </span>
                 )}
@@ -869,13 +1122,13 @@ function Editor({ partida }: { partida: Partida }) {
                   type="button"
                   onClick={() => setEnfocada(p.clave)}
                   aria-label={`Ver ${p.nombre}`}
-                  className="absolute size-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white bg-success shadow-md"
+                  className="absolute size-5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white bg-success shadow-md"
                   style={{ left: `${p.xPct}%`, top: `${p.yPct}%` }}
                 />
               ),
             )}
 
-            <span className="absolute top-2 left-2 rounded-full bg-navy/85 px-2 py-0.5 text-[9px] font-bold text-white">
+            <span className="absolute top-2.5 left-2.5 rounded-full bg-navy/85 px-2.5 py-1 text-[11px] font-bold text-white">
               {renglon.talla} · {pos.nombre}
             </span>
             {foto && (
@@ -883,9 +1136,9 @@ function Editor({ partida }: { partida: Partida }) {
                 type="button"
                 onClick={() => setZoom(true)}
                 aria-label="Ver de cerca"
-                className="absolute top-1.5 right-1.5 grid size-8 place-items-center rounded-full bg-white/90 text-navy shadow-md"
+                className="absolute top-2 right-2 grid size-9 place-items-center rounded-full bg-white/90 text-navy shadow-md"
               >
-                <Maximize2 className="size-3.5" />
+                <Maximize2 className="size-4" />
               </button>
             )}
           </div>
