@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
-import { Check, ShoppingCart } from "lucide-react";
+import { Check, Home, ShoppingCart } from "lucide-react";
 import { SUCURSALES } from "@/lib/datos-reales";
 import { PedidoProvider, usePedido } from "@/lib/pedido-erp";
 import { Paso1Cliente } from "@/components/flujo/Paso1Cliente";
@@ -35,7 +35,20 @@ const PASOS = ["Cliente", "Prendas", "Bordado", "Cerrar"] as const;
 
 function Flujo() {
   const [paso, setPaso] = useState(0);
-  const { encabezado, totales, partidas, folio } = usePedido();
+  const [confirmando, setConfirmando] = useState(false);
+  const { encabezado, totales, partidas, folio, reiniciar } = usePedido();
+
+  const hayCaptura = encabezado.cliente.trim().length > 0 || partidas.length > 0;
+
+  /** Vuelve al inicio con un pedido nuevo. Si ya hay algo capturado se
+   * pregunta antes: en mostrador, perder un pedido a medias por un toque de
+   * mas cuesta volver a levantarlo entero. */
+  function volverAlInicio() {
+    reiniciar();
+    setPaso(0);
+    setConfirmando(false);
+    window.scrollTo({ top: 0 });
+  }
   const suc = SUCURSALES.find((s) => s.clave === encabezado.sucursal);
 
   const puedeIr = (i: number) => {
@@ -50,13 +63,24 @@ function Flujo() {
       {/* ── Barra superior: marca, pasos y total siempre visible ─────────── */}
       <header className="sticky top-0 z-30 border-b border-border bg-card/95 backdrop-blur">
         <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center gap-x-6 gap-y-3 px-4 py-3 sm:px-6">
-          <div className="shrink-0">
-            <p className="font-display text-lg leading-none font-semibold text-foreground">
-              UNITAM
-            </p>
-            <p className="mt-0.5 text-[9px] font-bold tracking-[0.16em] text-muted-foreground uppercase">
-              {suc?.clave ?? "Sucursal"}
-            </p>
+          <div className="flex shrink-0 items-center gap-2.5">
+            <button
+              type="button"
+              onClick={() => (hayCaptura && !folio ? setConfirmando(true) : volverAlInicio())}
+              title="Empezar un pedido nuevo"
+              className="grid size-9 place-items-center rounded-xl border border-border bg-card text-muted-foreground transition-colors hover:border-primary hover:text-primary"
+            >
+              <Home className="size-4" />
+              <span className="sr-only">Volver al inicio</span>
+            </button>
+            <div>
+              <p className="font-display text-lg leading-none font-semibold text-foreground">
+                UNITAM
+              </p>
+              <p className="mt-0.5 text-[9px] font-bold tracking-[0.16em] text-muted-foreground uppercase">
+                {suc?.clave ?? "Sucursal"}
+              </p>
+            </div>
           </div>
 
           <nav aria-label="Pasos del pedido" className="order-3 w-full sm:order-none sm:w-auto">
@@ -134,6 +158,37 @@ function Flujo() {
           <Paso3Bordado onContinuar={() => setPaso(3)} onAtras={() => setPaso(1)} />
         )}
       </main>
+
+      {confirmando && (
+        <div className="fixed inset-0 z-50 grid place-items-center bg-navy/55 p-4 backdrop-blur-sm">
+          <div className="animate-fade w-full max-w-sm rounded-2xl bg-card p-5 shadow-2xl">
+            <h2 className="font-display text-base font-semibold text-foreground">
+              ¿Empezar un pedido nuevo?
+            </h2>
+            <p className="mt-1.5 text-sm text-muted-foreground">
+              Se pierde lo capturado
+              {partidas.length > 0 && `: ${totales.prendas} piezas en ${partidas.length} partida${partidas.length > 1 ? "s" : ""}`}
+              .
+            </p>
+            <div className="mt-4 flex gap-2">
+              <button
+                type="button"
+                onClick={() => setConfirmando(false)}
+                className="touch flex-1 rounded-xl border border-border bg-card px-4 text-sm font-bold text-foreground"
+              >
+                Seguir aquí
+              </button>
+              <button
+                type="button"
+                onClick={volverAlInicio}
+                className="touch flex-1 rounded-xl bg-destructive px-4 text-sm font-bold text-destructive-foreground"
+              >
+                Empezar de nuevo
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       <footer className="border-t border-border px-4 py-3 text-[11px] text-muted-foreground sm:px-6">
         <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center gap-x-4 gap-y-1">
