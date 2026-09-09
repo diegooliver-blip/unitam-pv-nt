@@ -42,8 +42,8 @@
   --color-brand-600: var(--brand-600);
   --color-brand-800: var(--brand-800);
   --color-brand-950: var(--brand-950);
-  --font-sans: "Manrope", ui-sans-serif, system-ui, sans-serif;
-  --font-display: "Sora", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Montserrat", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Playfair Display", Georgia, ui-serif, serif;
   --animate-rise: rise var(--duration-slow) var(--ease-out-expo) both;
   --animate-fade: fade var(--duration-base) var(--ease-out-expo) both;
   --animate-pop: pop var(--duration-fast) var(--ease-spring) both;
@@ -54,16 +54,17 @@
 :root {
   --radius: 0.5rem;
 
-  --unitam-navy: oklch(0.24 0.025 245);
-  --unitam-azure: oklch(0.56 0.2 28);
+  /* Extraidos en vivo de unitam.com: navy #081d3e, azure #1979c3. */
+  --unitam-navy: #081d3e;
+  --unitam-azure: #1979c3;
 
-  --brand-50: oklch(0.975 0.006 90);
-  --brand-100: oklch(0.95 0.008 90);
+  --brand-50: oklch(0.965 0.018 250);
+  --brand-100: oklch(0.925 0.03 250);
   --brand-200: oklch(0.89 0.01 90);
   --brand-400: oklch(0.7 0.015 80);
   --brand-600: oklch(0.5 0.02 60);
-  --brand-800: oklch(0.31 0.026 245);
-  --brand-950: oklch(0.2 0.025 245);
+  --brand-800: oklch(0.31 0.05 250);
+  --brand-950: #081d3e;
 
   --background: oklch(0.975 0.006 90);
   --foreground: oklch(0.24 0.025 245);
@@ -71,7 +72,7 @@
   --card-foreground: oklch(0.24 0.025 245);
   --popover: oklch(1 0 0);
   --popover-foreground: oklch(0.24 0.025 245);
-  --primary: oklch(0.56 0.2 28);
+  --primary: #1979c3;
   --primary-foreground: oklch(1 0 0);
   --secondary: oklch(0.965 0.006 90);
   --secondary-foreground: oklch(0.24 0.025 245);
@@ -86,7 +87,7 @@
   --warning-foreground: oklch(0.18 0.04 262);
   --border: oklch(0.86 0.01 90);
   --input: oklch(0.82 0.012 90);
-  --ring: oklch(0.56 0.2 28);
+  --ring: #1979c3;
 
   --duration-fast: 140ms;
   --duration-base: 240ms;
