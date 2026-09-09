@@ -16,6 +16,7 @@ inflar este repositorio ni el contexto de cada sesión.
 | [contains-studio/agents](https://github.com/contains-studio/agents) | 602 KB · 38 md | Clonado para minar |
 | [hesreallyhim/awesome-claude-code](https://github.com/hesreallyhim/awesome-claude-code) | 5.6 MB | Índice curado, para descubrir |
 | [punkpeye/awesome-mcp-servers](https://github.com/punkpeye/awesome-mcp-servers) | 3.4 MB | Índice curado, para descubrir |
+| [nextlevelbuilder/ui-ux-pro-max-skill](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill) | 30 MB | **Instalado como plugin** (v2.13.0), 7 skills de diseño |
 
 ## Por qué no se instalaron los ~980 agentes
 
@@ -58,6 +59,25 @@ Las marcadas son las que este proyecto va a usar de inmediato: `xlsx` para los
 Excel reales de logotipos y posiciones, `pdf` para el catálogo 2026,
 `docx`/`pptx` para entregables, `webapp-testing` para probar el flujo de cuatro
 pasos y `mcp-builder` si hay que construir el adaptador al sistema interno.
+
+## Plugin de diseño: ui-ux-pro-max
+
+Instalado con el gestor de plugins, no copiado a mano, para que se pueda
+actualizar solo:
+
+Adding marketplace…✔ Marketplace 'ui-ux-pro-max-skill' already on disk — declared in user settings
+Installing plugin "ui-ux-pro-max@ui-ux-pro-max-skill"...✔ Plugin "ui-ux-pro-max@ui-ux-pro-max-skill" is already installed (scope: user)
+
+Trae siete skills: , , , ,
+,  y . Adentro llevan bases consultables de 79
+estilos, 192 paletas, 74 pares tipográficos, 25 tipos de gráfica y guías por
+stack (React, Next.js, Tailwind, shadcn/ui, entre otras).
+
+**Cuidado con la marca.** Estas skills proponen paletas y tipografías. En este
+proyecto los tokens de marca no se discuten: navy , azure ,
+Montserrat y Playfair Display salieron de leer unitam.com en vivo. Usa el
+plugin para composición, jerarquía, espaciado y patrones de UI — no para
+cambiar la paleta.
 
 ## Servidores MCP configurados
 
