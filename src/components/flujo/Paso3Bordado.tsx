@@ -4,6 +4,7 @@ import {
   Sparkles, Type, Upload, X,
 } from "lucide-react";
 import { formatoMXN, TIPOS_PERSONALIZACION } from "@/lib/datos-reales";
+import { fotoDe } from "@/lib/fotos";
 import {
   anchoPreviaPct, CARGO_DIGITALIZACION, CARGO_EXPRESS, cmDeTamano, FUENTES_TEXTO,
   guardarReciente, leerRecientes, MAX_CARACTERES_TEXTO, OPCIONES_TAMANO,
@@ -194,22 +195,39 @@ function EditorPartida({ partida }: { partida: Partida }) {
   const pos = POSICIONES_PREVIA.find((p) => p.clave === enfocada) ?? POSICIONES_PREVIA[0]!;
   const eleccion = partida.elecciones[enfocada];
   const piezas = piezasDe(partida);
+  const foto = fotoDe(partida.modelo);
+  // Cada posición se muestra sobre la vista donde de verdad se ve: si el
+  // modelo no tiene esa vista fotografiada, se queda en la principal en vez
+  // de poner la espalda sobre una foto de frente.
+  const vistaFoto = (() => {
+    if (!foto) return "";
+    const quiere = pos.nombre === "Espalda" ? "Espalda" : pos.nombre === "Manga" ? "Lateral derecho" : "Frente";
+    return foto.vistas.find((v) => v[0] === quiere)?.[1] ?? foto.principal;
+  })();
 
   return (
     <div className="mt-5 grid gap-5 lg:grid-cols-[minmax(0,1fr)_360px]">
       {/* Previsualización: foto real + overlay en coordenadas fijas */}
       <div>
-        <div className="surface relative aspect-[4/5] overflow-hidden rounded-2xl bg-secondary">
-          <div className="absolute inset-0 grid place-items-center px-8 text-center">
-            <div>
-              <IconoImagen className="mx-auto size-10 text-muted-foreground/60" strokeWidth={1.2} />
-              <p className="mt-2 text-xs leading-snug text-muted-foreground">
-                Foto real de {partida.modelo} pendiente de cargar.
-                <br />
-                La posición y el tamaño sí son los reales.
-              </p>
+        <div className="surface relative aspect-[3/4] overflow-hidden rounded-2xl bg-secondary">
+          {foto ? (
+            <img
+              src={vistaFoto}
+              alt={`${partida.descripcion} — vista de la prenda`}
+              className="absolute inset-0 size-full object-cover"
+            />
+          ) : (
+            <div className="absolute inset-0 grid place-items-center px-8 text-center">
+              <div>
+                <IconoImagen className="mx-auto size-10 text-muted-foreground/60" strokeWidth={1.2} />
+                <p className="mt-2 text-xs leading-snug text-muted-foreground">
+                  Foto real de {partida.modelo} pendiente de cargar.
+                  <br />
+                  La posición y el tamaño sí son los reales.
+                </p>
+              </div>
             </div>
-          </div>
+          )}
 
           {/* Un overlay por posición elegida, en {xPct, yPct} */}
           {POSICIONES_PREVIA.filter((p) => partida.elecciones[p.clave]).map((p) => {
@@ -222,8 +240,8 @@ function EditorPartida({ partida }: { partida: Partida }) {
                 type="button"
                 onClick={() => setEnfocada(p.clave)}
                 aria-label={`Enfocar ${p.nombre}`}
-                className={`absolute grid -translate-x-1/2 -translate-y-1/2 place-items-center rounded-md border-2 text-center transition-all ${
-                  esta ? "border-primary bg-primary/15" : "border-navy/40 bg-navy/8"
+                className={`absolute grid -translate-x-1/2 -translate-y-1/2 place-items-center rounded-md border-2 text-center backdrop-blur-[1px] transition-all ${
+                  esta ? "border-primary bg-primary/25" : "border-white/70 bg-navy/25"
                 }`}
                 style={{
                   left: `${p.xPct}%`,
@@ -232,7 +250,7 @@ function EditorPartida({ partida }: { partida: Partida }) {
                   aspectRatio: "1",
                 }}
               >
-                <span className="px-1 text-[9px] leading-tight font-bold text-navy">
+                <span className="px-1 text-[9px] leading-tight font-bold text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)]">
                   {el.modo === "texto"
                     ? el.texto.texto || "texto"
                     : el.logo || "logo"}
