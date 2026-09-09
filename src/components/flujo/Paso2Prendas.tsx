@@ -436,37 +436,46 @@ function FichaPrenda({
 
           {/* Tallas */}
           <div className="p-4">
-            <p className="mb-2 text-xs font-bold text-foreground">Cantidad por talla</p>
-            <ul className="grid grid-cols-2 gap-2">
+            <div className="mb-2 flex items-baseline justify-between gap-2">
+              <p className="text-xs font-bold text-foreground">Cantidad por talla</p>
+              {piezas > 0 && (
+                <p className="text-[11px] font-semibold tabular-nums text-muted-foreground">
+                  {piezas} pzas
+                </p>
+              )}
+            </div>
+
+            {/* Lista compacta: una fila por talla, stepper discreto */}
+            <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border">
               {skus.map((s) => {
                 const n = cant[s.sku] ?? 0;
                 return (
                   <li
                     key={s.sku}
-                    className={`rounded-xl border px-2.5 py-2 ${
-                      n > 0 ? "border-primary bg-brand-50" : "border-border bg-card"
+                    className={`flex items-center gap-3 px-3 py-2 transition-colors ${
+                      n > 0 ? "bg-brand-50/70" : "bg-card"
                     }`}
                   >
-                    <div className="flex items-baseline justify-between gap-1">
-                      <p className="text-sm font-bold text-foreground">
+                    <span className="w-16 shrink-0">
+                      <span className="block text-sm leading-none font-bold text-foreground">
                         {s.talla}
-                        <span className="ml-1 text-[9px] font-medium text-muted-foreground">
-                          {ETIQUETA.get(s.talla)}
-                        </span>
-                      </p>
-                      <p className="text-[10px] font-semibold tabular-nums text-muted-foreground">
-                        {formatoMXN(s.precio)}
-                      </p>
-                    </div>
-                    <div className="mt-1.5 flex items-center gap-1">
+                      </span>
+                      <span className="block text-[10px] leading-tight text-muted-foreground">
+                        {ETIQUETA.get(s.talla)}
+                      </span>
+                    </span>
+                    <span className="flex-1 text-[11px] tabular-nums text-muted-foreground">
+                      {formatoMXN(s.precio)}
+                    </span>
+                    <span className="flex items-center gap-0.5">
                       <button
                         type="button"
                         onClick={() => set(s.sku, n - 1)}
                         disabled={n === 0}
                         aria-label={`Quitar pieza talla ${s.talla}`}
-                        className="grid size-9 shrink-0 place-items-center rounded-lg border border-border bg-card text-muted-foreground disabled:opacity-40"
+                        className="grid size-7 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-secondary disabled:opacity-25"
                       >
-                        <Minus className="size-3.5" strokeWidth={3} />
+                        <Minus className="size-3.5" strokeWidth={2.5} />
                       </button>
                       <input
                         inputMode="numeric"
@@ -474,24 +483,26 @@ function FichaPrenda({
                         placeholder="0"
                         onChange={(e) => set(s.sku, Number(e.target.value.replace(/\D/g, "")) || 0)}
                         aria-label={`Piezas talla ${s.talla}`}
-                        className="min-w-0 flex-1 rounded-lg border border-input bg-background py-1.5 text-center text-base font-bold tabular-nums outline-none focus:border-primary"
+                        className={`w-10 rounded-md border-0 bg-transparent py-1 text-center text-sm font-bold tabular-nums outline-none focus:bg-card focus:ring-1 focus:ring-primary ${
+                          n > 0 ? "text-foreground" : "text-muted-foreground"
+                        }`}
                       />
                       <button
                         type="button"
                         onClick={() => set(s.sku, n + 1)}
                         aria-label={`Agregar pieza talla ${s.talla}`}
-                        className="grid size-9 shrink-0 place-items-center rounded-lg bg-primary text-primary-foreground"
+                        className="grid size-7 place-items-center rounded-md text-primary transition-colors hover:bg-brand-100"
                       >
-                        <Plus className="size-3.5" strokeWidth={3} />
+                        <Plus className="size-3.5" strokeWidth={2.5} />
                       </button>
-                    </div>
+                    </span>
                   </li>
                 );
               })}
             </ul>
 
-            <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
-              <span className="text-[10px] font-bold tracking-wider text-muted-foreground uppercase">
+            <div className="mt-2 flex flex-wrap items-center gap-1">
+              <span className="mr-0.5 text-[10px] font-bold tracking-wider text-muted-foreground uppercase">
                 Curva
               </span>
               {[
@@ -510,7 +521,7 @@ function FichaPrenda({
                       return out;
                     })
                   }
-                  className="rounded-lg border border-border bg-card px-2.5 py-1.5 text-xs font-bold text-foreground"
+                  className="rounded-md border border-border bg-card px-2 py-1 text-[11px] font-semibold text-foreground transition-colors hover:border-primary hover:text-primary"
                 >
                   {t as string}
                 </button>
@@ -518,10 +529,25 @@ function FichaPrenda({
               <button
                 type="button"
                 onClick={() => setCant({})}
-                className="px-1.5 py-1.5 text-xs font-bold text-muted-foreground"
+                className="ml-auto px-1 py-1 text-[11px] font-semibold text-muted-foreground"
               >
                 Limpiar
               </button>
+            </div>
+
+            {/* El bordado es de la partida completa, no por talla */}
+            <div className="mt-2.5 rounded-lg border border-primary/30 bg-brand-50/70 px-2.5 py-2">
+              <p className="flex items-center gap-1.5 text-[11px] font-bold text-foreground">
+                <Sparkles className="size-3.5 text-primary" />
+                El bordado aplica a las {piezas || 0} piezas de esta partida
+              </p>
+              <p className="mt-0.5 text-[10px] leading-snug text-muted-foreground">
+                {marcadas.length > 1
+                  ? `Todas las tallas (${marcadas.map((m) => m.talla).join(", ")}) llevan el mismo bordado.`
+                  : "Todas las piezas que agregues aquí llevan el mismo bordado."}{" "}
+                Si unas piezas van sin bordado o con otro logotipo, agrégalas como una segunda
+                partida.
+              </p>
             </div>
 
             <p className="mt-2.5 rounded-lg border border-warning bg-warning/12 px-2.5 py-2 text-[11px] leading-snug text-warning-foreground">

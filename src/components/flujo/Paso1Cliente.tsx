@@ -166,46 +166,44 @@ export function Paso1Cliente({ onContinuar }: { onContinuar: () => void }) {
           )}
 
           {reconocido && (
-            <p className="mt-2 flex flex-wrap items-center gap-2 text-xs">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-success/15 px-2.5 py-1 font-bold text-success">
-                <Check className="size-3" strokeWidth={3.5} />
-                Cliente ya registrado
-              </span>
-              <button
-                type="button"
-                onClick={limpiarCliente}
-                className="font-bold text-muted-foreground underline"
-              >
-                Es otro cliente
-              </button>
-            </p>
+            <div className="animate-fade mt-2 rounded-xl border border-success/50 bg-success/8 px-3.5 py-3">
+              <div className="flex items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 text-xs font-bold text-success">
+                  <Check className="size-3.5" strokeWidth={3.5} />
+                  Cliente ya registrado
+                </span>
+                <button
+                  type="button"
+                  onClick={limpiarCliente}
+                  className="text-[11px] font-bold text-muted-foreground underline"
+                >
+                  Es otro cliente
+                </button>
+              </div>
+              <dl className="mt-2 grid gap-x-4 gap-y-1 text-xs sm:grid-cols-2">
+                {(
+                  [
+                    ["RFC", e.rfc || "Sin RFC registrado"],
+                    ["Clave", e.clienteClave || "—"],
+                    ["Lista de precios", e.lista],
+                    ["Condición de pago", e.condicionPago],
+                  ] as const
+                ).map(([k, v]) => (
+                  <div key={k} className="flex justify-between gap-2">
+                    <dt className="text-muted-foreground">{k}</dt>
+                    <dd className="truncate font-mono font-bold text-foreground">{v}</dd>
+                  </div>
+                ))}
+              </dl>
+              <p className="mt-1.5 text-[10px] text-muted-foreground">
+                Se llenó desde el registro del cliente. Puedes corregirlo al facturar.
+              </p>
+            </div>
           )}
         </div>
 
         {/* ── RFC · WhatsApp · Correo ─────────────────────────────────────── */}
         <div className="grid gap-3 sm:grid-cols-2">
-          <label className="block sm:col-span-2">
-            <span className="mb-1.5 flex items-center gap-1.5 text-xs font-bold text-foreground">
-              <Tag className="size-3.5 text-muted-foreground" />
-              RFC
-            </span>
-            <span className="flex gap-2">
-              <input
-                value={e.rfc}
-                onChange={(ev) => setEncabezado({ rfc: ev.target.value.toUpperCase() })}
-                placeholder={RFC_MOSTRADOR}
-                className="min-w-0 flex-1 rounded-xl border border-input bg-card px-3.5 py-3 font-mono text-sm tracking-wide uppercase outline-none focus:border-primary focus:ring-4 focus:ring-ring/20"
-              />
-              <button
-                type="button"
-                onClick={() => setEncabezado({ rfc: RFC_MOSTRADOR })}
-                className="touch shrink-0 rounded-xl border border-border bg-card px-3.5 text-xs font-bold text-muted-foreground"
-              >
-                Genérico
-              </button>
-            </span>
-          </label>
-
           <label className="block">
             <span className="mb-1.5 flex items-center gap-1.5 text-xs font-bold text-foreground">
               <Phone className="size-3.5 text-muted-foreground" />
@@ -235,6 +233,30 @@ export function Paso1Cliente({ onContinuar }: { onContinuar: () => void }) {
             />
           </label>
         </div>
+
+        {!reconocido && e.cliente.trim().length > 1 && (
+          <label className="animate-fade block rounded-xl border border-dashed border-border bg-card px-3.5 py-3">
+            <span className="mb-1.5 flex items-center gap-1.5 text-xs font-bold text-foreground">
+              <Tag className="size-3.5 text-muted-foreground" />
+              Cliente nuevo · RFC (opcional)
+            </span>
+            <span className="flex gap-2">
+              <input
+                value={e.rfc}
+                onChange={(ev) => setEncabezado({ rfc: ev.target.value.toUpperCase() })}
+                placeholder={RFC_MOSTRADOR}
+                className="min-w-0 flex-1 rounded-lg border border-input bg-background px-3 py-2.5 font-mono text-sm tracking-wide uppercase outline-none focus:border-primary"
+              />
+              <button
+                type="button"
+                onClick={() => setEncabezado({ rfc: RFC_MOSTRADOR })}
+                className="shrink-0 rounded-lg border border-border bg-card px-3 text-xs font-bold text-muted-foreground"
+              >
+                Genérico
+              </button>
+            </span>
+          </label>
+        )}
 
         {/* ── Sucursal de la tablet · lista de precios ────────────────────── */}
         <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto]">

@@ -381,8 +381,17 @@ function Editor({
             </Bloque>
 
             <div className="rounded-2xl border border-border bg-secondary/60 px-4 py-3">
-              <p className="mb-2 text-[10px] font-bold tracking-wider text-muted-foreground uppercase">
-                Bordados de {partida.modelo} · {piezas} pzas
+              <p className="mb-1 text-[10px] font-bold tracking-wider text-muted-foreground uppercase">
+                Bordados de {partida.modelo}
+              </p>
+              <p className="mb-2 text-[11px] text-muted-foreground">
+                Aplica a las {piezas} piezas:{" "}
+                <span className="font-semibold text-foreground">
+                  {partida.renglones
+                    .filter((r) => r.cantidad > 0)
+                    .map((r) => `${r.cantidad}×${r.talla}`)
+                    .join("  ")}
+                </span>
               </p>
               <ul className="space-y-1.5 text-xs">
                 {puestas.length === 0 && (
@@ -744,20 +753,34 @@ function Logo({
                 onClick={() => elegirCatalogo(f[0], f[1])}
                 className="flex w-full items-center gap-2.5 px-2.5 py-2 text-left hover:bg-brand-50"
               >
-                <img
-                  src={urlArteLogo(f[0])}
-                  alt=""
-                  loading="lazy"
-                  onError={(ev) => {
-                    (ev.currentTarget as HTMLImageElement).style.visibility = "hidden";
-                  }}
-                  className="size-9 shrink-0 rounded border border-border bg-white object-contain p-0.5"
-                />
+                {f[3] ? (
+                  <img
+                    src={urlArteLogo(f[0])}
+                    alt=""
+                    loading="lazy"
+                    onError={(ev) => {
+                      (ev.currentTarget as HTMLImageElement).style.visibility = "hidden";
+                    }}
+                    className="size-9 shrink-0 rounded border border-border bg-white object-contain p-0.5"
+                  />
+                ) : (
+                  <span
+                    title="Este logotipo aún no tiene arte publicado"
+                    className="grid size-9 shrink-0 place-items-center rounded border border-dashed border-border bg-secondary"
+                  >
+                    <ImageOff className="size-3.5 text-muted-foreground" />
+                  </span>
+                )}
                 <span className="min-w-0 flex-1">
                   <span className="block font-mono text-[10px] font-bold text-primary">{f[0]}</span>
                   <span className="line-clamp-1 block text-[11px] font-semibold text-foreground">
                     {f[1] || "—"}
                   </span>
+                  {f[2] && (
+                    <span className="line-clamp-1 block text-[10px] text-muted-foreground">
+                      {f[2]}
+                    </span>
+                  )}
                 </span>
               </button>
             </li>

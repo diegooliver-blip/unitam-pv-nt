@@ -1,9 +1,7 @@
-/* ARCHIVO GENERADO — base de clientes real derivada del indice de logotipos
- * de Sucursal Norte (datos-reales/excel/logos_norte.xlsx).
+/* ARCHIVO GENERADO — base de clientes real derivada de logos_norte.xlsx.
  * 4329 clientes con nombre; 2218 traen RFC valido en su clave.
- * Formato compacto [nombre, rfc, clave]. Se carga de forma diferida.
- * PRIVACIDAD: el RFC se usa solo para autocompletar el alta, nunca se indexa
- * ni se muestra en busquedas de logotipo.
+ * PRIVACIDAD: el RFC solo autocompleta el alta; nunca se indexa en la
+ * busqueda de logotipos.
  */
 export type FilaCliente = readonly [nombre: string, rfc: string, clave: string];
 
