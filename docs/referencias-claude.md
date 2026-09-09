@@ -1,6 +1,6 @@
 # Biblioteca de referencia de Claude Code
 
-Instalado el 2026-09-09. Los ocho repos viven **fuera del proyecto**, en
+Instalado el 2026-09-09. Los repos clonados viven **fuera del proyecto**, en
 `C:\Users\SISTEMAS 11\Documents\referencias-claude\`, para poder minarlos sin
 inflar este repositorio ni el contexto de cada sesión.
 
@@ -9,6 +9,7 @@ inflar este repositorio ni el contexto de cada sesión.
 | Repo | Tamaño | Tratamiento |
 |---|---:|---|
 | [anthropics/skills](https://github.com/anthropics/skills) | 16 MB | **Instalado**: las 19 skills oficiales copiadas a `~/.claude/skills/` |
+| [nextlevelbuilder/ui-ux-pro-max-skill](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill) | 30 MB | **Instalado como plugin** v2.13.0, 7 skills de diseño |
 | [modelcontextprotocol/servers](https://github.com/modelcontextprotocol/servers) | 2.3 MB | **Instalado**: 6 servidores configurados en `.mcp.json` |
 | [makenotion/notion-mcp-server](https://github.com/makenotion/notion-mcp-server) | 3.2 MB | **Instalado**: configurado en `.mcp.json` (falta `NOTION_TOKEN`) |
 | [wshobson/agents](https://github.com/wshobson/agents) | 14 MB · 767 md | Clonado para minar |
@@ -16,7 +17,6 @@ inflar este repositorio ni el contexto de cada sesión.
 | [contains-studio/agents](https://github.com/contains-studio/agents) | 602 KB · 38 md | Clonado para minar |
 | [hesreallyhim/awesome-claude-code](https://github.com/hesreallyhim/awesome-claude-code) | 5.6 MB | Índice curado, para descubrir |
 | [punkpeye/awesome-mcp-servers](https://github.com/punkpeye/awesome-mcp-servers) | 3.4 MB | Índice curado, para descubrir |
-| [nextlevelbuilder/ui-ux-pro-max-skill](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill) | 30 MB | **Instalado como plugin** (v2.13.0), 7 skills de diseño |
 
 ## Por qué no se instalaron los ~980 agentes
 
@@ -36,15 +36,15 @@ reescribe** en español con las reglas de UNITAM, no se instala directo.
 
 ```sh
 # Buscar un patrón de agente por tema
-grep -ril "embroidery\|inventory\|pos\|erp" \
+grep -ril "inventory\|erp\|design-review" \
   "C:/Users/SISTEMAS 11/Documents/referencias-claude/wshobson-agents"
 
 # Ver la estructura de un agente concreto
 cat "C:/Users/SISTEMAS 11/Documents/referencias-claude/contains-studio-agents/<archivo>.md"
 ```
 
-Cuando un patrón sirva, se reescribe en `.claude/agents/` de este proyecto,
-en español, con las reglas de `CLAUDE.md` y las fuentes de verdad de
+Cuando un patrón sirva, se reescribe en `.claude/agents/` de este proyecto, en
+español, con las reglas de `CLAUDE.md` y las fuentes de verdad de
 `datos-reales/`.
 
 ## Skills oficiales instaladas
@@ -65,18 +65,20 @@ pasos y `mcp-builder` si hay que construir el adaptador al sistema interno.
 Instalado con el gestor de plugins, no copiado a mano, para que se pueda
 actualizar solo:
 
-Adding marketplace…✔ Marketplace 'ui-ux-pro-max-skill' already on disk — declared in user settings
-Installing plugin "ui-ux-pro-max@ui-ux-pro-max-skill"...✔ Plugin "ui-ux-pro-max@ui-ux-pro-max-skill" is already installed (scope: user)
+```sh
+claude plugin marketplace add nextlevelbuilder/ui-ux-pro-max-skill
+claude plugin install ui-ux-pro-max@ui-ux-pro-max-skill
+```
 
-Trae siete skills: , , , ,
-,  y . Adentro llevan bases consultables de 79
+Trae siete skills: `ui-ux-pro-max`, `ui-styling`, `design`, `design-system`,
+`brand`, `banner-design` y `slides`. Adentro llevan bases consultables de 79
 estilos, 192 paletas, 74 pares tipográficos, 25 tipos de gráfica y guías por
-stack (React, Next.js, Tailwind, shadcn/ui, entre otras).
+stack (React, Next.js, Tailwind y shadcn/ui, entre otras).
 
 **Cuidado con la marca.** Estas skills proponen paletas y tipografías. En este
-proyecto los tokens de marca no se discuten: navy , azure ,
+proyecto los tokens de marca no se discuten: navy `#081d3e`, azure `#1979c3`,
 Montserrat y Playfair Display salieron de leer unitam.com en vivo. Usa el
-plugin para composición, jerarquía, espaciado y patrones de UI — no para
+plugin para composición, jerarquía, espaciado y patrones de UI — nunca para
 cambiar la paleta.
 
 ## Servidores MCP configurados
