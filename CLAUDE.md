@@ -25,7 +25,10 @@ negocio ya verificadas en producción, pero **no su código**.
    sus reglas de eficiencia y sus intocables siguen vigentes aquí).
 6. **`docs/referencia-prueba1/`** — decisiones de producto, arquitectura, fuentes de datos
    externas y lecciones aprendidas de PRUEBA 1.
-7. **`graphify-out/`** — MASTER GRAFO del proyecto. Ante una pregunta sobre el código o el
+7. **`docs/referencias-claude.md`** — biblioteca de skills, agentes y MCP
+   clonada en `~/Documents/referencias-claude`. Antes de escribir un agente
+   nuevo, mina esos repos en vez de inventar el prompt desde cero.
+8. **`graphify-out/`** — MASTER GRAFO del proyecto. Ante una pregunta sobre el código o el
    contenido, consúltalo primero (`graphify query "<pregunta>"`) antes de leer archivos.
 
 ## Reglas duras
