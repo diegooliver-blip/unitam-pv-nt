@@ -109,6 +109,12 @@ export const POSICIONES_PREVIA: PosicionPrevia[] = (() => {
   return Array.from(porEncuadre.values());
 })();
 
+/** Posición que viene puesta al entrar: el pecho derecho es el que la
+ * sucursal reporta que casi siempre piden. Traer una puesta evita que la
+ * pantalla arranque vacía esperando que alguien adivine dónde tocar. */
+export const POSICION_DEFAULT: PosicionPrevia =
+  POSICIONES_PREVIA.find((p) => p.nombre === "Pecho derecho") ?? POSICIONES_PREVIA[0]!;
+
 /** cm real de un tamaño PARA UNA POSICIÓN. `null` cuando esa posición no trae
  * medida capturada: ahí no se promete ningún cm en vez de inventarlo. */
 export function cmDeTamano(pos: PosicionPrevia | null, tamano: TamanoBordado): number | null {
