@@ -9,7 +9,7 @@ de pedidos en sucursal que sustituye al ERP/POS de escritorio actual).
 
 ---
 
-## 0. Resumen en once cifras
+## 0. Resumen en catorce cifras
 
 | Dato real | Valor | Origen |
 |---|---:|---|
@@ -24,6 +24,9 @@ de pedidos en sucursal que sustituye al ERP/POS de escritorio actual).
 | SKUs con precio de lista del ERP | **442** | `excel/SKUsPosicionesTamanosLogos.xlsx` |
 | Reglas de posición de bordado (línea/sublínea/clave × talla) | **9 548** | idem |
 | Logotipos del índice de Sucursal Norte | **26 859** (5 085 con arte publicado) | `excel/logos_norte.xlsx` |
+| Claves de sucursal/almacén del ERP | **674** | `erp/sucursales.csv` |
+| Modelos base con material, manga y rango de precio | **88** | `catalogo-bordado/variantes_producto.csv` |
+| Tipos de personalización reales | **7** | `catalogo-bordado/tamanos_logotipos.csv` |
 
 ---
 
@@ -247,6 +250,50 @@ Resolución de arte por convención: `LOGO_BASE_URL + CLAVE + ".png"`. El conten
 
 ---
 
+## 3.4 Tablas ya limpias del ERP — `erp/` y `catalogo-bordado/`
+
+Derivadas por Diego del CSV original y traídas aquí con su diccionario de datos
+(`erp/DICCIONARIO-DATOS-pedidos.md` y `catalogo-bordado/DICCIONARIO-DATOS-catalogo.md`).
+Origen local: `C:\Users\SISTEMAS 11\PROCESOS DE BD\` (no compartida — ver §8 hueco 11).
+
+| Archivo | Filas | Qué aporta |
+|---|---:|---|
+| `erp/catalogo_estatus.csv` | 27 | Los 27 estatus **ya clasificados en 9 etapas** y con `orden_sugerido` |
+| `erp/sucursales.csv` | 674 | Claves de sucursal/almacén con conteo como origen y destino |
+| `catalogo-bordado/tallas.csv` | 9 | Tallas con `orden` y `etiqueta_sugerida` humana |
+| `catalogo-bordado/variantes_producto.csv` | 88 | Modelos base con género, material, manga, color y `precio_min`/`precio_max` |
+| `catalogo-bordado/skus.csv` | 442 | SKUs con precio |
+| `catalogo-bordado/catalogo_posiciones.csv` | 131 | Posiciones con la instrucción literal de taller y `num_usos` |
+| `catalogo-bordado/posiciones_bordado.csv` | 9 548 | Reglas completas con medidas máximas en cm |
+| `catalogo-bordado/tamanos_logotipos.csv` | 39 | Tipo/tamaño de logotipo con precio |
+| `catalogo-bordado/modelos_bordado.csv` | — | Genéricos con nº de posiciones y tallas por modelo |
+| `catalogo-bordado/ejemplo_*.json` | 2 | Forma esperada de producto y de configurador de bordado |
+
+### Las 9 etapas del ciclo (de `catalogo_estatus.csv`)
+
+`Administrativo` → `Almacen` → `Produccion` → `Calidad` → `Distribucion` → `Logistica` →
+`Entrega` → `Fin`, más `Excepcion` y `Sin_clasificar`. Sirve directo como agrupador de
+badges y como barra de progreso del pedido en la UI nueva.
+
+### Las 9 tallas con su etiqueta humana (de `tallas.csv`)
+
+| Código | Orden | Etiqueta sugerida |
+|---|---:|---|
+| `XS` | 1 | Extra chico |
+| `0S` | 2 | Chico |
+| `CH` | 3 | Chico (alterno) |
+| `0M` | 4 | Mediano |
+| `0L` | 5 | Grande |
+| `XL` | 6 | Extra grande |
+| `2L` | 7 | 2X Grande |
+| `3L` | 8 | 3X Grande |
+| `4L` | 9 | 4X Grande |
+
+`0S` y `CH` son dos códigos para el mismo talle: el ERP arrastra ambos y la UI debe
+mostrar una sola etiqueta sin perder el código con el que viaja el pedido.
+
+---
+
 ## 4. Catálogo comercial 2026 — `catalogo-2026/`
 
 11 documentos del catálogo real de UNITAM 2026 (105 KB), por línea de negocio:
@@ -327,3 +374,46 @@ De la auditoría de PRUEBA 1 (`../docs/AUDITORIA GENERAL.md`), verificadas en pr
 8. Semántica exacta de `Trasp.`, `Progr.`, `Máx`, `Trans`, `Planea.` en la tabla de tallas.
 9. Significado de `MC` en las partidas del pedido (¿multi-color / mano de obra?).
 10. Botones `Super Fast`, `Complemento`, `Reutilizar`, `Todo MC`: sin detalle funcional.
+11. La carpeta origen de las tablas limpias (`PROCESOS DE BD`) vive en un solo equipo. Si
+    más de una persona necesita regenerarlas, hay que moverla a un lugar compartido antes
+    de que algo dependa de esa ruta.
+12. **El borrador del frontend trae datos inventados.** `src/lib/catalogo.ts` define 8
+    productos, 8 logotipos, 4 posiciones, 3 tamaños y 3 sucursales ficticios, y cifras que
+    contradicen las reales: `CARGO_DIGITALIZACION = 180` (real 160), `CARGO_EXPRESS = 250`
+    (real 140), tamaños de logotipo a $25/$40/$65 (real $24.14–$2 499.14) y 3 sucursales
+    (reales 102). Es el primer archivo a reemplazar con los datos de esta carpeta.
+
+---
+
+## 9. MASTER GRAFO — `../graphify-out/`
+
+Grafo de conocimiento del proyecto completo: **728 nodos, 1 302 aristas, 45 comunidades**
+sobre 124 archivos (92 de código por extracción AST determinista + 28 documentos y 4
+imágenes por extracción semántica). Salidas: `graph.html` (interactivo), `graph.json`
+(GraphRAG) y `GRAPH_REPORT.md` (auditoría). El script de extracción semántica queda
+versionado en `graphify-out/extraccion-semantica.py` para poder reproducirla.
+
+Comunidades de negocio (las de código quedan aparte):
+
+| Comunidad | Cohesión | Qué agrupa |
+|---|---:|---|
+| Auditoría y reglas no negociables | 0.13 | Los 6 taps intocables, seguridad, adaptadores, riesgos, 5 etapas |
+| Catálogo comercial 2026 y taxonomía SKU | 0.24 | Las 9 líneas de producto y el patrón de prefijos de SKU |
+| Ciclo de vida del pedido en el ERP | 0.16 | 27 estatus, 9 etapas, condiciones de pago, usuarios de captura |
+| Pantallas del ERP y deuda de UX | 0.19 | Las 8 pantallas capturadas y las 8 deudas de UX |
+| Producto, tallas y motor de precios | 0.21 | Listas de precios, precio por talla, inventario multinivel |
+| Bordados, logotipos y datos maestros | 0.25 | 131 posiciones, 39 tamaños, índice Norte, cargos por partida |
+| Sucursales reales y escala | 0.40 | 102 sucursales, 674 almacenes, bloqueadores de escala |
+| Captura de Nuevo Pedido y totales | 0.33 | Panel de totales, partidas, toggles, IVA de dos tasas |
+| Gobierno del proyecto y economía de tokens | 0.22 | CLAUDE.md, jerarquía de fuentes, reglas de eficiencia |
+
+**Nodos dios de negocio:** `Auditoría General` (17 aristas), `MASTER de Datos Reales` (13),
+`Catálogo UNITAM 2026` (13), `Prompt maestro` (12), `Export del ERP ene-ago 2026` (11).
+
+**Conexión más útil que encontró el grafo:** el catálogo demo del borrador queda ligado por
+tres aristas al master de datos reales, al cargo por partida y a las 102 sucursales — es
+decir, el grafo por sí solo señala el hueco 12 como el primer trabajo del proyecto.
+
+**Salud del grafo:** 16 aristas con endpoint colgante y 17 colapsadas por par de nodos
+repetido (`contains` + `indirect_call` sobre el mismo símbolo en `__root.tsx`, `Pasos.tsx` y
+`routeTree.gen.ts`). No invalidan el grafo, pero quedan declaradas.

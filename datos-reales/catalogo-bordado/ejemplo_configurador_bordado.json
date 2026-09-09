@@ -1,0 +1,291 @@
+{
+  "modelo_base": "PLCGCCFJ62",
+  "tipo_prenda": "Polo Caballero",
+  "talla_ejemplo": "0M",
+  "posiciones_disponibles": [
+    {
+      "clave": "4C",
+      "sublinea": "01",
+      "descripcion": "BORDAR LOGOTIPO MANGA DERECHA A 2CM DE COSTURA DE BASTILLA PARA ARRIBA..",
+      "ancho_max_cm": null,
+      "alto_max_cm": null,
+      "diametro_max_cm": "11"
+    },
+    {
+      "clave": "95",
+      "sublinea": "01",
+      "descripcion": "BORDAR LOGOTIPO LADO DERECHO A 1 CM DE LA PLAQUETA HACIA ARRIBA",
+      "ancho_max_cm": null,
+      "alto_max_cm": null,
+      "diametro_max_cm": "13"
+    },
+    {
+      "clave": "98",
+      "sublinea": "01",
+      "descripcion": "BORDAR LOGOTIPO CENTRADO EN ESPALDA A 9 CM. DEL CUELLO",
+      "ancho_max_cm": "27",
+      "alto_max_cm": "27",
+      "diametro_max_cm": null
+    },
+    {
+      "clave": "BX",
+      "sublinea": "01",
+      "descripcion": "BORDAR LOGOTIPO EN PECHO CENTRADO A 3 CM DE LA PLAQUETA HACIA ABAJO",
+      "ancho_max_cm": "28",
+      "alto_max_cm": "27",
+      "diametro_max_cm": null
+    },
+    {
+      "clave": "DZ",
+      "sublinea": "01",
+      "descripcion": "BORDAR LOGOTIPO LADO IZQUIERDO DE LA PLAQUETA HACIA ABAJO",
+      "ancho_max_cm": null,
+      "alto_max_cm": null,
+      "diametro_max_cm": "13"
+    },
+    {
+      "clave": "E1",
+      "sublinea": "01",
+      "descripcion": "BORDADO LADO IZQUIERDO 7CM PARTE ABAJO",
+      "ancho_max_cm": null,
+      "alto_max_cm": null,
+      "diametro_max_cm": "13"
+    },
+    {
+      "clave": "ES",
+      "sublinea": "01",
+      "descripcion": "BORDADO LOGO MANGA IZQ CARGADO A LA ESPALDA",
+      "ancho_max_cm": null,
+      "alto_max_cm": null,
+      "diametro_max_cm": "11"
+    },
+    {
+      "clave": "EU",
+      "sublinea": "01",
+      "descripcion": "BORDADO LOGO MANGA IZQUIERDA",
+      "ancho_max_cm": null,
+      "alto_max_cm": null,
+      "diametro_max_cm": "11"
+    }
+  ],
+  "tipos_de_personalizacion": [
+    "Bordado",
+    "Bordado con Aplicación",
+    "Impreso",
+    "Parche",
+    "Gorra",
+    "Bordado dry action",
+    "Vinil"
+  ],
+  "tamanos_disponibles_por_tipo": {
+    "Bordado": [
+      {
+        "tamano": "Chico",
+        "clave": "LG018A",
+        "precio": 94.83
+      },
+      {
+        "tamano": "Chico",
+        "clave": "LGCBS0",
+        "precio": 861.21
+      },
+      {
+        "tamano": "Chico",
+        "clave": "LG001A",
+        "precio": 38.79
+      },
+      {
+        "tamano": "Grande",
+        "clave": "LGGBS0",
+        "precio": 2499.14
+      },
+      {
+        "tamano": "Grande",
+        "clave": "LG001B",
+        "precio": 111.21
+      },
+      {
+        "tamano": "Mediano",
+        "clave": "LGMBS0",
+        "precio": 1214.66
+      },
+      {
+        "tamano": "Mediano",
+        "clave": "LG001C",
+        "precio": 54.31
+      }
+    ],
+    "Bordado con Aplicación": [
+      {
+        "tamano": "Chico",
+        "clave": "LG018A",
+        "precio": 94.83
+      },
+      {
+        "tamano": "Chico",
+        "clave": "LGCBS0",
+        "precio": 861.21
+      },
+      {
+        "tamano": "Chico",
+        "clave": "LG001A",
+        "precio": 38.79
+      },
+      {
+        "tamano": "Grande",
+        "clave": "LGGBS0",
+        "precio": 2499.14
+      },
+      {
+        "tamano": "Grande",
+        "clave": "LG001B",
+        "precio": 111.21
+      },
+      {
+        "tamano": "Mediano",
+        "clave": "LGMBS0",
+        "precio": 1214.66
+      },
+      {
+        "tamano": "Mediano",
+        "clave": "LG001C",
+        "precio": 54.31
+      }
+    ],
+    "Impreso": [
+      {
+        "tamano": "Chico",
+        "clave": "LG008A",
+        "precio": 24.14
+      },
+      {
+        "tamano": "Chico",
+        "clave": "LGCIS0",
+        "precio": 542.24
+      },
+      {
+        "tamano": "Extra Grande",
+        "clave": "LG006B",
+        "precio": 55.17
+      },
+      {
+        "tamano": "Grande",
+        "clave": "LGGIS0",
+        "precio": 843.97
+      },
+      {
+        "tamano": "Grande",
+        "clave": "LG005B",
+        "precio": 37.93
+      },
+      {
+        "tamano": "Mediano",
+        "clave": "LGMIS0",
+        "precio": 749.14
+      },
+      {
+        "tamano": "Mediano",
+        "clave": "LG009A",
+        "precio": 33.62
+      }
+    ],
+    "Parche": [
+      {
+        "tamano": "Chico",
+        "clave": "LG003D",
+        "precio": 45.69
+      },
+      {
+        "tamano": "Grande",
+        "clave": "LG004D",
+        "precio": 123.28
+      },
+      {
+        "tamano": "Mediano",
+        "clave": "LG004A",
+        "precio": 85.34
+      }
+    ],
+    "Gorra": [
+      {
+        "tamano": "Chico",
+        "clave": "LG014A",
+        "precio": 38.79
+      },
+      {
+        "tamano": "Chico",
+        "clave": "LG020A",
+        "precio": 77.59
+      },
+      {
+        "tamano": "Mediano",
+        "clave": "LG007B",
+        "precio": 54.31
+      }
+    ],
+    "Bordado dry action": [
+      {
+        "tamano": "Chico",
+        "clave": "LG018A",
+        "precio": 94.83
+      },
+      {
+        "tamano": "Chico",
+        "clave": "LGCBS0",
+        "precio": 861.21
+      },
+      {
+        "tamano": "Chico",
+        "clave": "LG001A",
+        "precio": 38.79
+      },
+      {
+        "tamano": "Grande",
+        "clave": "LGGBS0",
+        "precio": 2499.14
+      },
+      {
+        "tamano": "Grande",
+        "clave": "LG001B",
+        "precio": 111.21
+      },
+      {
+        "tamano": "Mediano",
+        "clave": "LGMBS0",
+        "precio": 1214.66
+      },
+      {
+        "tamano": "Mediano",
+        "clave": "LG001C",
+        "precio": 54.31
+      }
+    ],
+    "Vinil": [
+      {
+        "tamano": "Chico",
+        "clave": "VINRCH",
+        "precio": 31.03
+      },
+      {
+        "tamano": "Chico",
+        "clave": "VINCCH",
+        "precio": 86.21
+      },
+      {
+        "tamano": "Extra Grande",
+        "clave": "VINIREG",
+        "precio": 67.24
+      },
+      {
+        "tamano": "Grande",
+        "clave": "VINR0G",
+        "precio": 60.34
+      },
+      {
+        "tamano": "Mediano",
+        "clave": "VINR0M",
+        "precio": 48.28
+      }
+    ]
+  }
+}

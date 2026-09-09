@@ -1,0 +1,13 @@
+{
+  "runs": [
+    {
+      "date": "2026-09-09T20:32:19.511391+00:00",
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "files": 124,
+      "nota": "extraccion semantica hecha inline por el agente anfitrion (sin subagentes, sin Gemini)"
+    }
+  ],
+  "total_input_tokens": 0,
+  "total_output_tokens": 0
+}

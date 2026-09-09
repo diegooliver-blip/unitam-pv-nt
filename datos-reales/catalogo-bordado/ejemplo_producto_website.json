@@ -1,0 +1,187 @@
+[
+  {
+    "modelo_base": "PLCCRMLA3710U",
+    "nombre": "PLAY C/RED ML YAZBEK 100% ALG S/LOG AZUL MARINO L",
+    "genero": "NA",
+    "material": "100% ALG",
+    "color": "AZUL MARINO",
+    "sin_logo": true,
+    "precio_desde": 131.9,
+    "precio_hasta": 149.14,
+    "tallas": [
+      {
+        "sku": "PLCCRMLA3710U0L",
+        "talla": "0L",
+        "precio": 131.9
+      },
+      {
+        "sku": "PLCCRMLA3710U0M",
+        "talla": "0M",
+        "precio": 131.9
+      },
+      {
+        "sku": "PLCCRMLA3710U2L",
+        "talla": "2L",
+        "precio": 149.14
+      },
+      {
+        "sku": "PLCCRMLA3710UCH",
+        "talla": "CH",
+        "precio": 131.9
+      },
+      {
+        "sku": "PLCCRMLA3710UXL",
+        "talla": "XL",
+        "precio": 131.9
+      }
+    ]
+  },
+  {
+    "modelo_base": "PLCCRMLA3741U",
+    "nombre": "PLAY C/RED ML YAZBEK 90% ALG/10%POL S/LOG GRIS HEATHER L",
+    "genero": "NA",
+    "material": "90% ALG",
+    "color": "GRIS HEATHER",
+    "sin_logo": true,
+    "precio_desde": 131.9,
+    "precio_hasta": 149.14,
+    "tallas": [
+      {
+        "sku": "PLCCRMLA3741U0L",
+        "talla": "0L",
+        "precio": 131.9
+      },
+      {
+        "sku": "PLCCRMLA3741U0M",
+        "talla": "0M",
+        "precio": 131.9
+      },
+      {
+        "sku": "PLCCRMLA3741U2L",
+        "talla": "2L",
+        "precio": 149.14
+      },
+      {
+        "sku": "PLCCRMLA3741UCH",
+        "talla": "CH",
+        "precio": 131.9
+      },
+      {
+        "sku": "PLCCRMLA3741UXL",
+        "talla": "XL",
+        "precio": 131.9
+      }
+    ]
+  },
+  {
+    "modelo_base": "PLCSCCHD1001C",
+    "nombre": "PLAYERA DRY ACTION CAB.-NEGRO-0L",
+    "genero": "Caballero",
+    "material": "",
+    "color": "NEGRO",
+    "sin_logo": false,
+    "precio_desde": 170.69,
+    "precio_hasta": 187.93,
+    "tallas": [
+      {
+        "sku": "PLCSCCHD1001C0L",
+        "talla": "0L",
+        "precio": 170.69
+      },
+      {
+        "sku": "PLCSCCHD1001C0M",
+        "talla": "0M",
+        "precio": 170.69
+      },
+      {
+        "sku": "PLCSCCHD1001C2L",
+        "talla": "2L",
+        "precio": 187.93
+      },
+      {
+        "sku": "PLCSCCHD1001CCH",
+        "talla": "CH",
+        "precio": 170.69
+      },
+      {
+        "sku": "PLCSCCHD1001CXL",
+        "talla": "XL",
+        "precio": 170.69
+      }
+    ]
+  },
+  {
+    "modelo_base": "PLCSCCHD1002C",
+    "nombre": "PLAYERA DRY ACTION CAB.-BLANCO-0L",
+    "genero": "Caballero",
+    "material": "",
+    "color": "BLANCO",
+    "sin_logo": false,
+    "precio_desde": 170.69,
+    "precio_hasta": 187.93,
+    "tallas": [
+      {
+        "sku": "PLCSCCHD1002C0L",
+        "talla": "0L",
+        "precio": 170.69
+      },
+      {
+        "sku": "PLCSCCHD1002C0M",
+        "talla": "0M",
+        "precio": 170.69
+      },
+      {
+        "sku": "PLCSCCHD1002C2L",
+        "talla": "2L",
+        "precio": 187.93
+      },
+      {
+        "sku": "PLCSCCHD1002CCH",
+        "talla": "CH",
+        "precio": 170.69
+      },
+      {
+        "sku": "PLCSCCHD1002CXL",
+        "talla": "XL",
+        "precio": 170.69
+      }
+    ]
+  },
+  {
+    "modelo_base": "PLCSCCHD1010C",
+    "nombre": "PLAYERA DRY ACTION CAB.-AZUL MARINO-0L",
+    "genero": "Caballero",
+    "material": "",
+    "color": "AZUL MARINO",
+    "sin_logo": false,
+    "precio_desde": 170.69,
+    "precio_hasta": 187.93,
+    "tallas": [
+      {
+        "sku": "PLCSCCHD1010C0L",
+        "talla": "0L",
+        "precio": 170.69
+      },
+      {
+        "sku": "PLCSCCHD1010C0M",
+        "talla": "0M",
+        "precio": 170.69
+      },
+      {
+        "sku": "PLCSCCHD1010C2L",
+        "talla": "2L",
+        "precio": 187.93
+      },
+      {
+        "sku": "PLCSCCHD1010CCH",
+        "talla": "CH",
+        "precio": 170.69
+      },
+      {
+        "sku": "PLCSCCHD1010CXL",
+        "talla": "XL",
+        "precio": 170.69
+      }
+    ]
+  }
+]
