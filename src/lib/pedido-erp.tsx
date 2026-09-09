@@ -6,89 +6,88 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { ivaDeSucursal, SKUS, TAMANOS_LOGOTIPO } from "@/lib/datos-reales";
+import { ivaDeSucursal, SKUS } from "@/lib/datos-reales";
+import {
+  CARGO_DIGITALIZACION,
+  CARGO_EXPRESS,
+  leerSucursal,
+  precioBordado,
+  claveLogotipo,
+  guardarSucursal,
+  TEXTO_INICIAL,
+  type ModoBordado,
+  type TamanoBordado,
+  type TextoBordado,
+} from "@/lib/bordado";
 
-/* ── Modelo de datos ──────────────────────────────────────────────────────────
- * Espeja la pantalla Nuevo Pedido del ERP actual: una partida comercial por
- * modelo + color + lista de precios, con un renglon por talla adentro (la
- * fabrica necesita el desglose y el precio cambia por talla).
+/* Estado único del pedido. Reemplaza el paso de datos entre pantallas: los
+ * cuatro pasos leen y escriben aquí, y nada se pierde al ir y volver.
  */
 
-export type RenglonTalla = {
-  sku: string;
-  talla: string;
-  cantidad: number;
-  precio: number;
+export type RenglonTalla = { sku: string; talla: string; cantidad: number; precio: number };
+
+/** Lo que lleva UNA posición de bordado dentro de una partida. */
+export type Eleccion = {
+  modo: ModoBordado;
+  /** Clave del logotipo del índice, o "" si aún no se eligió. */
+  logo: string;
+  logoNombre: string;
+  /** true cuando el arte lo sube el cliente: dispara el cargo de digitalización. */
+  arteDelCliente: boolean;
+  tamano: TamanoBordado;
+  tipo: string;
+  texto: TextoBordado;
+  /** Vista previa ya generada y vista por el cliente. */
+  generado: boolean;
 };
 
 export type Partida = {
   id: string;
+  grupo: string;
   modelo: string;
   descripcion: string;
   color: string;
   genero: string;
   lista: string;
-  /** Multi-color / mano de obra. Bandera del ERP cuyo calculo exacto esta pendiente. */
   mc: boolean;
-  grupo: string;
   renglones: RenglonTalla[];
-  costoBordado: number;
+  /** posición → elección. Varias posiciones por partida, cada una con su logo. */
+  elecciones: Record<string, Eleccion>;
+  express: boolean;
   costoCintas: number;
-  expandida: boolean;
-};
-
-export type Bordado = {
-  id: string;
-  clave: string;
-  descripcion: string;
-  estilo: string;
-  texto: string;
-  cantidad: number;
-  lista: string;
-  precio: number;
-  /** Claves de linea / sublinea / posicion del catalogo interno de bordado. */
-  cveLin: string;
-  cveSlin: string;
-  cvePos: string;
-  logo: string;
 };
 
 export type Opciones = {
   surtirParcial: boolean;
   prendasDanadas: boolean;
   todoMC: boolean;
-  recuperar: boolean;
   ivaDesglosado: boolean;
   incluirLogo: boolean;
   incluirCinta: boolean;
 };
 
-export type DireccionEntrega = {
-  direccion: string;
+export type Entrega = {
+  tipo: "TIENDA" | "DOMICILIO";
+  calle: string;
   numExt: string;
   numInt: string;
-  calle: string;
-  codigoPostal: string;
   colonia: string;
-  atencionA: string;
-  telefono: string;
-  celular: string;
+  codigoPostal: string;
   municipio: string;
   estado: string;
+  atencionA: string;
+  telefono: string;
   paqueteria: string;
-  sucursalDespacho: string;
 };
 
 export type Encabezado = {
   cliente: string;
   clienteClave: string;
   rfc: string;
-  prospecto: string;
+  correo: string;
+  telefono: string;
   ordenCompra: string;
-  entrega: string;
-  paqueteria: string;
   agente: string;
-  estatus: string;
   sucursal: string;
   lista: string;
   condicionPago: string;
@@ -102,28 +101,25 @@ export const OBSERVACIONES_DEFAULT = [
   "Favor de firmar de conformidad este apartado.",
 ].join("\n");
 
-const DIRECCION_VACIA: DireccionEntrega = {
-  direccion: "",
-  numExt: "",
-  numInt: "",
-  calle: "",
-  codigoPostal: "",
-  colonia: "",
-  atencionA: "",
-  telefono: "",
-  celular: "",
-  municipio: "",
-  estado: "",
-  paqueteria: "TIENDA",
-  sucursalDespacho: "PRUEBAS",
+export const ELECCION_INICIAL: Eleccion = {
+  modo: "imagen",
+  logo: "",
+  logoNombre: "",
+  arteDelCliente: false,
+  tamano: "chico",
+  tipo: "Bordado",
+  texto: TEXTO_INICIAL,
+  generado: false,
 };
 
-/* ── Totales ────────────────────────────────────────────────────────────────── */
+/* ── Totales ─────────────────────────────────────────────────────────────── */
 
 export type Totales = {
   prendas: number;
+  partidas: number;
   subtotalPrendas: number;
   subtotalBordados: number;
+  cargos: number;
   subtotalCintas: number;
   subtotal: number;
   tasaIva: number;
@@ -131,111 +127,136 @@ export type Totales = {
   total: number;
   totalLogotipos: number;
   totalMC: number;
-  /** Peso en Kg: pendiente. No existe peso por SKU en ninguna fuente real. */
+  /** Pendiente: no existe peso por SKU en ninguna fuente real. No se estima. */
   pesoKg: number | null;
 };
 
+export function piezasDe(p: Partida): number {
+  return p.renglones.reduce((a, r) => a + r.cantidad, 0);
+}
+
+export function bordadosDe(p: Partida): Eleccion[] {
+  return Object.values(p.elecciones).filter((e) => e.logo || e.texto.texto.trim());
+}
+
+/** Bordado de una partida: precio real por tipo/tamaño × piezas de la partida. */
+export function costoBordadoDe(p: Partida): number {
+  const piezas = piezasDe(p);
+  return bordadosDe(p).reduce((a, e) => a + precioBordado(e.tipo, e.tamano) * piezas, 0);
+}
+
+/** Cargos derivados, nunca guardados como bandera: una vez por partida. */
+export function cargosDe(p: Partida): { concepto: string; monto: number }[] {
+  const out: { concepto: string; monto: number }[] = [];
+  if (bordadosDe(p).some((e) => e.arteDelCliente)) {
+    out.push({ concepto: "Digitalización de logotipo", monto: CARGO_DIGITALIZACION });
+  }
+  if (p.express) out.push({ concepto: "Bordado express", monto: CARGO_EXPRESS });
+  return out;
+}
+
+export function importeDe(p: Partida, o: Opciones): number {
+  const prendas = p.renglones.reduce((a, r) => a + r.cantidad * r.precio, 0);
+  const bordado = o.incluirLogo ? costoBordadoDe(p) : 0;
+  const cintas = o.incluirCinta ? p.costoCintas : 0;
+  const cargos = cargosDe(p).reduce((a, c) => a + c.monto, 0);
+  return prendas + bordado + cintas + cargos;
+}
+
 export function calcularTotales(
   partidas: Partida[],
-  bordados: Bordado[],
   opciones: Opciones,
   sucursal: string,
 ): Totales {
   let prendas = 0;
   let subtotalPrendas = 0;
+  let subtotalBordados = 0;
   let subtotalCintas = 0;
+  let cargos = 0;
+  let totalLogotipos = 0;
   let totalMC = 0;
 
   for (const p of partidas) {
-    for (const r of p.renglones) {
-      prendas += r.cantidad;
-      subtotalPrendas += r.cantidad * r.precio;
-    }
+    prendas += piezasDe(p);
+    subtotalPrendas += p.renglones.reduce((a, r) => a + r.cantidad * r.precio, 0);
+    subtotalBordados += costoBordadoDe(p);
+    totalLogotipos += bordadosDe(p).length;
+    cargos += cargosDe(p).reduce((a, c) => a + c.monto, 0);
     if (opciones.incluirCinta) subtotalCintas += p.costoCintas;
     if (p.mc || opciones.todoMC) totalMC += 1;
   }
 
-  const subtotalBordados = opciones.incluirLogo
-    ? bordados.reduce((acc, b) => acc + b.cantidad * b.precio, 0)
-    : 0;
-
-  const subtotal = subtotalPrendas + subtotalBordados + subtotalCintas;
+  const bordados = opciones.incluirLogo ? subtotalBordados : 0;
+  const subtotal = subtotalPrendas + bordados + subtotalCintas + cargos;
   const tasaIva = ivaDeSucursal(sucursal);
   const iva = subtotal * tasaIva;
 
   return {
     prendas,
+    partidas: partidas.length,
     subtotalPrendas,
-    subtotalBordados,
+    subtotalBordados: bordados,
+    cargos,
     subtotalCintas,
     subtotal,
     tasaIva,
     iva,
     total: subtotal + iva,
-    totalLogotipos: bordados.reduce((acc, b) => acc + b.cantidad, 0),
+    totalLogotipos,
     totalMC,
     pesoKg: null,
   };
 }
 
-export function importeDePartida(p: Partida, opciones: Opciones): number {
-  const base = p.renglones.reduce((acc, r) => acc + r.cantidad * r.precio, 0);
-  return base + (opciones.incluirCinta ? p.costoCintas : 0);
-}
-
-export function cantidadDePartida(p: Partida): number {
-  return p.renglones.reduce((acc, r) => acc + r.cantidad, 0);
-}
-
 /** Folio con el formato real del ERP: serie de la sucursal + 15 dígitos. */
-export function folioSugerido(serie: string, consecutivo: number): string {
-  return serie + String(consecutivo).padStart(15, "0");
+export function folioSugerido(serie: string): string {
+  const n = Number(String(Date.now()).slice(-9));
+  return serie + String(n).padStart(15, "0");
 }
 
-/* ── Store ──────────────────────────────────────────────────────────────────── */
+/* ── Store ───────────────────────────────────────────────────────────────── */
 
 type Ctx = {
   encabezado: Encabezado;
-  setEncabezado: (parche: Partial<Encabezado>) => void;
+  setEncabezado: (p: Partial<Encabezado>) => void;
   opciones: Opciones;
   toggle: (k: keyof Opciones) => void;
   partidas: Partida[];
-  bordados: Bordado[];
+  entrega: Entrega;
+  setEntrega: (p: Partial<Entrega>) => void;
   observaciones: string;
   setObservaciones: (v: string) => void;
-  direccion: DireccionEntrega;
-  setDireccion: (parche: Partial<DireccionEntrega>) => void;
-  seleccion: string[];
-  setSeleccion: (ids: string[]) => void;
+  /** Firma de aceptación del diseño bordado. Se cae al cambiar cualquier bordado. */
+  firma: string | null;
+  setFirma: (v: string | null) => void;
+  folio: string | null;
+  confirmar: () => string;
   totales: Totales;
-  agregarPartida: (p: Omit<Partida, "id" | "grupo" | "expandida">) => void;
-  eliminarPartidas: (ids: string[]) => void;
-  duplicarPartidas: (ids: string[]) => void;
-  expandirTodas: (v: boolean) => void;
-  actualizarPartida: (id: string, parche: Partial<Partida>) => void;
+  agregarPartida: (p: Omit<Partida, "id" | "grupo" | "elecciones" | "express">) => string;
+  eliminarPartida: (id: string) => void;
+  duplicarPartida: (id: string) => void;
+  actualizarPartida: (id: string, p: Partial<Partida>) => void;
   actualizarRenglon: (id: string, sku: string, cantidad: number) => void;
-  agregarBordado: (b?: Partial<Bordado>) => void;
-  actualizarBordado: (id: string, parche: Partial<Bordado>) => void;
-  eliminarBordado: (id: string) => void;
+  setEleccion: (partidaId: string, posicion: string, p: Partial<Eleccion>) => void;
+  quitarPosicion: (partidaId: string, posicion: string) => void;
+  marcarGenerado: (partidaId: string) => void;
   cambiarListaGlobal: (lista: string) => void;
   reiniciar: () => void;
 };
 
-const PedidoErpContext = createContext<Ctx | null>(null);
+const Contexto = createContext<Ctx | null>(null);
 
 let contador = 0;
-const nuevoId = (pre: string) => `${pre}-${++contador}-${Date.now().toString(36)}`;
+const nuevoId = (pre: string) => `${pre}${++contador}${Date.now().toString(36).slice(-4)}`;
 
 const ENCABEZADO_INICIAL: Encabezado = {
   cliente: "",
   clienteClave: "",
   rfc: "",
-  prospecto: "",
+  correo: "",
+  telefono: "",
   ordenCompra: "",
-  entrega: "TIENDA",
-  paqueteria: "NA",
   agente: "",
-  estatus: "A1",
   sucursal: "PRUEBAS",
   lista: "MENUDEO",
   condicionPago: "CONTADO",
@@ -247,78 +268,91 @@ const OPCIONES_INICIALES: Opciones = {
   surtirParcial: true,
   prendasDanadas: false,
   todoMC: false,
-  recuperar: false,
   ivaDesglosado: true,
-  incluirLogo: false,
+  incluirLogo: true,
   incluirCinta: false,
 };
 
-export function PedidoErpProvider({ children }: { children: ReactNode }) {
-  const [encabezado, setEnc] = useState<Encabezado>(ENCABEZADO_INICIAL);
+const ENTREGA_INICIAL: Entrega = {
+  tipo: "TIENDA",
+  calle: "",
+  numExt: "",
+  numInt: "",
+  colonia: "",
+  codigoPostal: "",
+  municipio: "",
+  estado: "",
+  atencionA: "",
+  telefono: "",
+  paqueteria: "TIENDA",
+};
+
+export function PedidoProvider({ children }: { children: ReactNode }) {
+  const [encabezado, setEnc] = useState<Encabezado>(() => ({
+    ...ENCABEZADO_INICIAL,
+    sucursal: leerSucursal(ENCABEZADO_INICIAL.sucursal),
+  }));
   const [opciones, setOpciones] = useState<Opciones>(OPCIONES_INICIALES);
   const [partidas, setPartidas] = useState<Partida[]>([]);
-  const [bordados, setBordados] = useState<Bordado[]>([]);
+  const [entrega, setEnt] = useState<Entrega>(ENTREGA_INICIAL);
   const [observaciones, setObservaciones] = useState(OBSERVACIONES_DEFAULT);
-  const [direccion, setDir] = useState<DireccionEntrega>(DIRECCION_VACIA);
-  const [seleccion, setSeleccion] = useState<string[]>([]);
-  const [papelera, setPapelera] = useState<Partida[]>([]);
+  const [firma, setFirma] = useState<string | null>(null);
+  const [folio, setFolio] = useState<string | null>(null);
 
-  const setEncabezado = useCallback(
-    (parche: Partial<Encabezado>) => setEnc((e) => ({ ...e, ...parche })),
+  const setEncabezado = useCallback((p: Partial<Encabezado>) => {
+    setEnc((e) => {
+      if (p.sucursal && p.sucursal !== e.sucursal) guardarSucursal(p.sucursal);
+      return { ...e, ...p };
+    });
+  }, []);
+
+  const setEntrega = useCallback(
+    (p: Partial<Entrega>) => setEnt((e) => ({ ...e, ...p })),
     [],
   );
-  const setDireccion = useCallback(
-    (parche: Partial<DireccionEntrega>) => setDir((d) => ({ ...d, ...parche })),
+
+  const toggle = useCallback(
+    (k: keyof Opciones) => setOpciones((o) => ({ ...o, [k]: !o[k] })),
     [],
   );
 
-  const toggle = useCallback((k: keyof Opciones) => {
-    setOpciones((o) => {
-      const siguiente = { ...o, [k]: !o[k] };
-      // "Recuperar" no es una opcion persistente: es la accion de devolver
-      // las partidas eliminadas, igual que en el ERP.
-      if (k === "recuperar" && siguiente.recuperar) {
-        setPartidas((ps) => {
-          setPapelera([]);
-          return [...ps, ...papelera];
-        });
-        siguiente.recuperar = false;
-      }
-      return siguiente;
-    });
-  }, [papelera]);
+  const agregarPartida = useCallback(
+    (p: Omit<Partida, "id" | "grupo" | "elecciones" | "express">) => {
+      const id = nuevoId("par");
+      setPartidas((ps) => [...ps, { ...p, id, grupo: id, elecciones: {}, express: false }]);
+      return id;
+    },
+    [],
+  );
 
-  const agregarPartida = useCallback((p: Omit<Partida, "id" | "grupo" | "expandida">) => {
-    const id = nuevoId("par");
-    setPartidas((ps) => [...ps, { ...p, id, grupo: id, expandida: false }]);
+  const eliminarPartida = useCallback((id: string) => {
+    setPartidas((ps) => ps.filter((p) => p.id !== id));
   }, []);
 
-  const eliminarPartidas = useCallback((ids: string[]) => {
+  const duplicarPartida = useCallback((id: string) => {
     setPartidas((ps) => {
-      setPapelera((pp) => [...pp, ...ps.filter((p) => ids.includes(p.id))]);
-      return ps.filter((p) => !ids.includes(p.id));
+      const orig = ps.find((p) => p.id === id);
+      if (!orig) return ps;
+      const nid = nuevoId("par");
+      return [
+        ...ps,
+        {
+          ...orig,
+          id: nid,
+          grupo: nid,
+          renglones: orig.renglones.map((r) => ({ ...r })),
+          elecciones: Object.fromEntries(
+            Object.entries(orig.elecciones).map(([k, v]) => [k, { ...v, generado: false }]),
+          ),
+        },
+      ];
     });
-    setSeleccion([]);
-  }, []);
-
-  const duplicarPartidas = useCallback((ids: string[]) => {
-    setPartidas((ps) => {
-      const copias = ps
-        .filter((p) => ids.includes(p.id))
-        .map((p) => {
-          const id = nuevoId("par");
-          return { ...p, id, grupo: id, renglones: p.renglones.map((r) => ({ ...r })) };
-        });
-      return [...ps, ...copias];
-    });
-  }, []);
-
-  const expandirTodas = useCallback((v: boolean) => {
-    setPartidas((ps) => ps.map((p) => ({ ...p, expandida: v })));
+    setFirma(null);
   }, []);
 
   const actualizarPartida = useCallback((id: string, parche: Partial<Partida>) => {
     setPartidas((ps) => ps.map((p) => (p.id === id ? { ...p, ...parche } : p)));
+    if ("express" in parche) setFirma(null);
   }, []);
 
   const actualizarRenglon = useCallback((id: string, sku: string, cantidad: number) => {
@@ -336,37 +370,64 @@ export function PedidoErpProvider({ children }: { children: ReactNode }) {
     );
   }, []);
 
-  const agregarBordado = useCallback((b?: Partial<Bordado>) => {
-    const base = TAMANOS_LOGOTIPO[0];
-    setBordados((bs) => [
-      ...bs,
-      {
-        id: nuevoId("bor"),
-        clave: base.clave,
-        descripcion: base.descripcion,
-        estilo: base.tipo,
-        texto: "",
-        cantidad: 1,
-        lista: base.lista,
-        precio: base.precio,
-        cveLin: "08",
-        cveSlin: "01",
-        cvePos: "",
-        logo: "",
-        ...b,
-      },
-    ]);
+  /**
+   * Cambiar logo, tamaño, texto o tipo invalida la vista previa de ESA
+   * posición y tira la firma: una firma aprueba un diseño concreto.
+   */
+  const setEleccion = useCallback(
+    (partidaId: string, posicion: string, parche: Partial<Eleccion>) => {
+      const invalida =
+        "logo" in parche ||
+        "tamano" in parche ||
+        "texto" in parche ||
+        "tipo" in parche ||
+        "modo" in parche;
+      setPartidas((ps) =>
+        ps.map((p) => {
+          if (p.id !== partidaId) return p;
+          const previa = p.elecciones[posicion] ?? ELECCION_INICIAL;
+          const siguiente: Eleccion = { ...previa, ...parche };
+          if (invalida) siguiente.generado = false;
+          if (parche.tipo || parche.tamano) {
+            siguiente.logoNombre = previa.logoNombre;
+          }
+          return { ...p, elecciones: { ...p.elecciones, [posicion]: siguiente } };
+        }),
+      );
+      if (invalida) setFirma(null);
+    },
+    [],
+  );
+
+  const quitarPosicion = useCallback((partidaId: string, posicion: string) => {
+    setPartidas((ps) =>
+      ps.map((p) => {
+        if (p.id !== partidaId) return p;
+        const copia = { ...p.elecciones };
+        delete copia[posicion];
+        return { ...p, elecciones: copia };
+      }),
+    );
+    setFirma(null);
   }, []);
 
-  const actualizarBordado = useCallback((id: string, parche: Partial<Bordado>) => {
-    setBordados((bs) => bs.map((b) => (b.id === id ? { ...b, ...parche } : b)));
+  /** «Generar mi bordado»: produce la vista previa que el cliente tiene que ver
+   * ANTES de firmar. Es un paso propio a propósito y no se fusiona con confirmar. */
+  const marcarGenerado = useCallback((partidaId: string) => {
+    setPartidas((ps) =>
+      ps.map((p) =>
+        p.id === partidaId
+          ? {
+              ...p,
+              elecciones: Object.fromEntries(
+                Object.entries(p.elecciones).map(([k, v]) => [k, { ...v, generado: true }]),
+              ),
+            }
+          : p,
+      ),
+    );
   }, []);
 
-  const eliminarBordado = useCallback((id: string) => {
-    setBordados((bs) => bs.filter((b) => b.id !== id));
-  }, []);
-
-  /** Reaplica una lista de precios a todo el pedido, como el boton del ERP. */
   const cambiarListaGlobal = useCallback((lista: string) => {
     setEnc((e) => ({ ...e, lista }));
     setPartidas((ps) =>
@@ -381,21 +442,26 @@ export function PedidoErpProvider({ children }: { children: ReactNode }) {
     );
   }, []);
 
-  const reiniciar = useCallback(() => {
-    setEnc(ENCABEZADO_INICIAL);
-    setOpciones(OPCIONES_INICIALES);
-    setPartidas([]);
-    setBordados([]);
-    setObservaciones(OBSERVACIONES_DEFAULT);
-    setDir(DIRECCION_VACIA);
-    setSeleccion([]);
-    setPapelera([]);
+  const totales = useMemo(
+    () => calcularTotales(partidas, opciones, encabezado.sucursal),
+    [partidas, opciones, encabezado.sucursal],
+  );
+
+  const confirmar = useCallback(() => {
+    const f = folioSugerido("PB");
+    setFolio(f);
+    return f;
   }, []);
 
-  const totales = useMemo(
-    () => calcularTotales(partidas, bordados, opciones, encabezado.sucursal),
-    [partidas, bordados, opciones, encabezado.sucursal],
-  );
+  const reiniciar = useCallback(() => {
+    setEnc((e) => ({ ...ENCABEZADO_INICIAL, sucursal: e.sucursal, agente: e.agente }));
+    setOpciones(OPCIONES_INICIALES);
+    setPartidas([]);
+    setEnt(ENTREGA_INICIAL);
+    setObservaciones(OBSERVACIONES_DEFAULT);
+    setFirma(null);
+    setFolio(null);
+  }, []);
 
   const valor: Ctx = {
     encabezado,
@@ -403,32 +469,34 @@ export function PedidoErpProvider({ children }: { children: ReactNode }) {
     opciones,
     toggle,
     partidas,
-    bordados,
+    entrega,
+    setEntrega,
     observaciones,
     setObservaciones,
-    direccion,
-    setDireccion,
-    seleccion,
-    setSeleccion,
+    firma,
+    setFirma,
+    folio,
+    confirmar,
     totales,
     agregarPartida,
-    eliminarPartidas,
-    duplicarPartidas,
-    expandirTodas,
+    eliminarPartida,
+    duplicarPartida,
     actualizarPartida,
     actualizarRenglon,
-    agregarBordado,
-    actualizarBordado,
-    eliminarBordado,
+    setEleccion,
+    quitarPosicion,
+    marcarGenerado,
     cambiarListaGlobal,
     reiniciar,
   };
 
-  return <PedidoErpContext.Provider value={valor}>{children}</PedidoErpContext.Provider>;
+  return <Contexto.Provider value={valor}>{children}</Contexto.Provider>;
 }
 
-export function usePedidoErp(): Ctx {
-  const ctx = useContext(PedidoErpContext);
-  if (!ctx) throw new Error("usePedidoErp debe usarse dentro de <PedidoErpProvider>");
+export function usePedido(): Ctx {
+  const ctx = useContext(Contexto);
+  if (!ctx) throw new Error("usePedido debe usarse dentro de <PedidoProvider>");
   return ctx;
 }
+
+export { claveLogotipo };

@@ -1,167 +1,145 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
-import { ChevronRight, Tablet, Store } from "lucide-react";
-import { PedidoProvider, usePedido } from "@/lib/pedido-store";
-import { PedidoErpProvider } from "@/lib/pedido-erp";
-import { NuevoPedido, MENU_VENTAS } from "@/components/erp/NuevoPedido";
-import { Pasos } from "@/components/Pasos";
-import { Paso1Cliente } from "@/components/Paso1Cliente";
-import { Paso2Productos } from "@/components/Paso2Productos";
-import { Paso3Bordado } from "@/components/Paso3Bordado";
-import { Paso4Confirmar } from "@/components/Paso4Confirmar";
+import { Check } from "lucide-react";
+import { formatoMXN, SUCURSALES } from "@/lib/datos-reales";
+import { PedidoProvider, usePedido } from "@/lib/pedido-erp";
+import { Paso1Cliente } from "@/components/flujo/Paso1Cliente";
+import { Paso2Prendas } from "@/components/flujo/Paso2Prendas";
+import { Paso3Bordado } from "@/components/flujo/Paso3Bordado";
+import { Paso4Cerrar } from "@/components/flujo/Paso4Cerrar";
 
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "UNITAM PV-NT · Levantamiento de Pedidos" },
+      { title: "UNITAM · Levantamiento de Pedidos" },
       {
         name: "description",
         content:
-          "Plataforma de levantamiento de pedidos en sucursal de Uniformes de Tampico: nuevo pedido, productos por talla, bordados y cotizaciones.",
+          "Plataforma de mostrador de Uniformes de Tampico: levanta un pedido completo, con bordado y firma, en menos de tres minutos.",
       },
-      { property: "og:title", content: "UNITAM PV-NT · Levantamiento de Pedidos" },
+      { property: "og:title", content: "UNITAM · Levantamiento de Pedidos" },
       {
         property: "og:description",
-        content: "Sustituye al ERP de escritorio con la misma información, en tablet de mostrador.",
+        content: "Cuatro pasos, datos reales del ERP, pensado para tablet de mostrador.",
       },
     ],
   }),
-  component: App,
+  component: () => (
+    <PedidoProvider>
+      <Flujo />
+    </PedidoProvider>
+  ),
 });
 
-type Vista = "pedido" | "kiosko";
+const PASOS = ["Cliente", "Prendas", "Bordado", "Cerrar"] as const;
 
-function App() {
-  const [vista, setVista] = useState<Vista>("pedido");
-  const [activo, setActivo] = useState("Pedidos");
+function Flujo() {
+  const [paso, setPaso] = useState(0);
+  const { encabezado, totales, partidas, folio } = usePedido();
+  const suc = SUCURSALES.find((s) => s.clave === encabezado.sucursal);
+
+  const puedeIr = (i: number) => {
+    if (folio) return false;
+    if (i === 0) return true;
+    if (i === 1) return encabezado.cliente.trim().length > 1;
+    return partidas.length > 0;
+  };
 
   return (
-    <div className="min-h-screen bg-background lg:flex">
-      {/* ── Sidebar: el menú real de Ventas del ERP ───────────────────────── */}
-      <aside className="shrink-0 border-b border-border bg-card lg:h-screen lg:w-64 lg:overflow-y-auto lg:border-r lg:border-b-0">
-        <div className="border-b border-border px-5 py-4">
-          <p className="font-display text-xl font-semibold text-foreground">UNITAM</p>
-          <p className="mt-0.5 text-[10px] font-bold tracking-[0.18em] text-muted-foreground uppercase">
-            Uniformando a México
-          </p>
-        </div>
-
-        <div className="flex gap-1 border-b border-border px-3 py-3">
-          {(
-            [
-              ["pedido", "Mostrador", Store],
-              ["kiosko", "Kiosko", Tablet],
-            ] as const
-          ).map(([v, etiqueta, Icono]) => (
-            <button
-              key={v}
-              type="button"
-              onClick={() => setVista(v)}
-              className={`inline-flex min-h-10 flex-1 items-center justify-center gap-1.5 rounded-lg border text-xs font-bold ${
-                vista === v
-                  ? "border-primary bg-primary text-primary-foreground"
-                  : "border-border bg-card text-muted-foreground"
-              }`}
-            >
-              <Icono className="size-3.5" />
-              {etiqueta}
-            </button>
-          ))}
-        </div>
-
-        {vista === "pedido" && (
-          <nav className="px-2 py-3">
-            <p className="px-3 pb-2 text-[10px] font-bold tracking-wider text-muted-foreground uppercase">
-              Ventas
+    <div className="flex min-h-screen flex-col bg-background">
+      {/* ── Barra superior: marca, pasos y total siempre visible ─────────── */}
+      <header className="sticky top-0 z-30 border-b border-border bg-card/95 backdrop-blur">
+        <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center gap-x-6 gap-y-3 px-4 py-3 sm:px-6">
+          <div className="shrink-0">
+            <p className="font-display text-lg leading-none font-semibold text-foreground">
+              UNITAM
             </p>
-            {MENU_VENTAS.map((bloque, i) => (
-              <ul
-                key={i}
-                className={i > 0 ? "mt-2 border-t border-border pt-2" : undefined}
-              >
-                {bloque.map((item) => (
-                  <li key={item}>
+            <p className="mt-0.5 text-[9px] font-bold tracking-[0.16em] text-muted-foreground uppercase">
+              {suc?.clave ?? "Sucursal"}
+            </p>
+          </div>
+
+          <nav aria-label="Pasos del pedido" className="order-3 w-full sm:order-none sm:w-auto">
+            <ol className="flex items-center gap-1">
+              {PASOS.map((etiqueta, i) => {
+                const hecho = i < paso || Boolean(folio);
+                const actual = i === paso && !folio;
+                const habilitado = puedeIr(i);
+                return (
+                  <li key={etiqueta} className="flex items-center">
                     <button
                       type="button"
-                      onClick={() => setActivo(item)}
-                      className={`flex w-full items-center justify-between gap-2 rounded-lg px-3 py-2 text-left text-[13px] font-medium ${
-                        activo === item
-                          ? "bg-brand-50 font-bold text-primary"
-                          : "text-foreground hover:bg-secondary"
+                      onClick={() => habilitado && setPaso(i)}
+                      disabled={!habilitado}
+                      aria-current={actual ? "step" : undefined}
+                      className={`inline-flex min-h-9 items-center gap-1.5 rounded-full px-2.5 text-xs font-bold transition-colors ${
+                        actual
+                          ? "bg-primary text-primary-foreground"
+                          : hecho
+                            ? "text-success"
+                            : habilitado
+                              ? "text-muted-foreground"
+                              : "text-muted-foreground/45"
                       }`}
                     >
-                      <span className="truncate">{item}</span>
-                      {activo === item && <ChevronRight className="size-3.5 shrink-0" />}
+                      <span
+                        className={`grid size-5 shrink-0 place-items-center rounded-full text-[10px] ${
+                          actual
+                            ? "bg-white/20"
+                            : hecho
+                              ? "bg-success/20"
+                              : "border border-current"
+                        }`}
+                      >
+                        {hecho ? <Check className="size-3" strokeWidth={3.5} /> : i + 1}
+                      </span>
+                      <span className="hidden sm:inline">{etiqueta}</span>
                     </button>
+                    {i < PASOS.length - 1 && (
+                      <span
+                        aria-hidden
+                        className={`mx-0.5 h-px w-3 sm:w-5 ${hecho ? "bg-success/45" : "bg-border"}`}
+                      />
+                    )}
                   </li>
-                ))}
-              </ul>
-            ))}
-            <div className="mt-2 border-t border-border pt-2">
-              {["CRM", "Distribución", "Compras"].map((s) => (
-                <p
-                  key={s}
-                  className="flex items-center justify-between px-3 py-2 text-[13px] font-medium text-muted-foreground"
-                >
-                  {s}
-                  <span className="rounded bg-muted px-1.5 py-0.5 text-[9px] font-bold">
-                    pendiente
-                  </span>
-                </p>
-              ))}
-            </div>
+                );
+              })}
+            </ol>
           </nav>
-        )}
-      </aside>
 
-      <main className="min-w-0 flex-1 lg:h-screen lg:overflow-y-auto">
-        {vista === "pedido" ? (
-          <PedidoErpProvider>
-            <div className="border-b border-border bg-card px-4 py-3 sm:px-6">
-              <p className="text-[10px] font-bold tracking-wider text-muted-foreground uppercase">
-                Ventas · {activo}
-              </p>
-              <h1 className="font-display text-xl font-semibold text-foreground">Nuevo Pedido</h1>
-            </div>
-            <NuevoPedido />
-          </PedidoErpProvider>
+          <div className="ml-auto text-right">
+            <p className="text-[9px] font-bold tracking-[0.16em] text-muted-foreground uppercase">
+              {totales.prendas} pzas
+              {totales.totalLogotipos > 0 && ` · ${totales.totalLogotipos} bordados`}
+            </p>
+            <p className="font-display text-xl leading-none font-bold tabular-nums text-foreground">
+              {formatoMXN(totales.total)}
+            </p>
+          </div>
+        </div>
+      </header>
+
+      <main key={folio ? "folio" : paso} className="animate-fade flex-1 px-4 py-7 sm:px-6 sm:py-10">
+        {folio || paso === 3 ? (
+          <Paso4Cerrar onAtras={() => setPaso(2)} />
+        ) : paso === 0 ? (
+          <Paso1Cliente onContinuar={() => setPaso(1)} />
+        ) : paso === 1 ? (
+          <Paso2Prendas onContinuar={() => setPaso(2)} onAtras={() => setPaso(0)} />
         ) : (
-          <PedidoProvider>
-            <Kiosko />
-          </PedidoProvider>
+          <Paso3Bordado onContinuar={() => setPaso(3)} onAtras={() => setPaso(1)} />
         )}
       </main>
-    </div>
-  );
-}
 
-function Kiosko() {
-  const [paso, setPaso] = useState(0);
-  const { pedido } = usePedido();
-
-  return (
-    <div className="grid min-h-screen lg:grid-cols-[220px_minmax(0,1fr)]">
-      <aside className="border-b border-border px-6 py-6 lg:border-r lg:border-b-0">
-        <Pasos actual={paso} onIr={setPaso} />
-        <div className="mt-6 hidden border-t border-border pt-6 lg:block">
-          <p className="text-xs font-bold text-muted-foreground uppercase">Sucursal</p>
-          <p className="mt-2 text-sm font-semibold text-foreground">{pedido.sucursal}</p>
+      <footer className="border-t border-border px-4 py-3 text-[11px] text-muted-foreground sm:px-6">
+        <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center gap-x-4 gap-y-1">
+          <span>
+            IVA {(totales.tasaIva * 100).toFixed(0)} % · lista {encabezado.lista}
+          </span>
+          <span>Serie {suc?.serie}</span>
+          <span className="ml-auto">Captura: USUARIO DE PRUEBAS</span>
         </div>
-      </aside>
-      <div key={paso} className="animate-fade min-w-0 px-5 py-6 sm:px-8 sm:py-8 lg:px-12 lg:py-10">
-        {paso === 0 && <Paso1Cliente onContinuar={() => setPaso(1)} />}
-        {paso === 1 && (
-          <Paso2Productos onContinuar={() => setPaso(2)} onAtras={() => setPaso(0)} />
-        )}
-        {paso === 2 && <Paso3Bordado onContinuar={() => setPaso(3)} onAtras={() => setPaso(1)} />}
-        {paso === 3 && (
-          <Paso4Confirmar
-            onAtras={() => setPaso(2)}
-            onEditarPrendas={() => setPaso(1)}
-            onNuevoPedido={() => setPaso(0)}
-          />
-        )}
-      </div>
+      </footer>
     </div>
   );
 }

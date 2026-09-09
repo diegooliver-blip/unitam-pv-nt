@@ -1,0 +1,352 @@
+import { useState } from "react";
+import {
+  ArrowLeft, Check, Home, Lock, Mail, Printer, Store, Truck, PartyPopper,
+} from "lucide-react";
+import { ESTATUS, PAQUETERIAS, SUCURSALES, formatoMXN } from "@/lib/datos-reales";
+import { bordadosDe, cargosDe, piezasDe, usePedido } from "@/lib/pedido-erp";
+import { precioBordado } from "@/lib/bordado";
+
+export function Paso4Cerrar({ onAtras }: { onAtras: () => void }) {
+  const {
+    encabezado: e, partidas, totales: t, opciones, toggle, entrega, setEntrega,
+    observaciones, setObservaciones, firma, folio, confirmar, reiniciar,
+  } = usePedido();
+  const [verObs, setVerObs] = useState(false);
+  const suc = SUCURSALES.find((s) => s.clave === e.sucursal);
+  const inicial = ESTATUS.find((s) => s.codigo === "A1");
+
+  if (folio) {
+    return (
+      <div className="mx-auto w-full max-w-lg text-center">
+        <span className="animate-pop mx-auto grid size-16 place-items-center rounded-full bg-success/15">
+          <PartyPopper className="size-8 text-success" />
+        </span>
+        <h2 className="mt-5 font-display text-3xl font-semibold text-foreground">
+          Pedido levantado
+        </h2>
+        <p className="mt-2 text-sm text-muted-foreground">
+          Entrégale el comprobante al cliente y despáchalo.
+        </p>
+        <div className="surface mt-6 rounded-2xl px-5 py-5">
+          <p className="text-[10px] font-bold tracking-wider text-muted-foreground uppercase">
+            Folio
+          </p>
+          <p className="font-mono text-xl font-bold break-all text-foreground">{folio}</p>
+          <dl className="mt-4 space-y-1.5 border-t border-border pt-4 text-sm">
+            {(
+              [
+                ["Cliente", e.cliente],
+                ["Sucursal", `${suc?.clave} · serie ${suc?.serie}`],
+                ["Piezas", String(t.prendas)],
+                ["Estatus", inicial?.nombre ?? "ABIERTO"],
+              ] as const
+            ).map(([k, v]) => (
+              <div key={k} className="flex justify-between gap-3">
+                <dt className="text-muted-foreground">{k}</dt>
+                <dd className="truncate font-semibold text-foreground">{v}</dd>
+              </div>
+            ))}
+          </dl>
+          <p className="mt-4 border-t border-border pt-4 font-display text-3xl font-bold tabular-nums text-foreground">
+            {formatoMXN(t.total)}
+          </p>
+        </div>
+
+        <div className="mt-5 flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={() => window.print()}
+            className="touch inline-flex flex-1 items-center justify-center gap-2 rounded-xl border border-border bg-card px-4 text-sm font-bold text-foreground"
+          >
+            <Printer className="size-4" />
+            Imprimir
+          </button>
+          {e.correo && (
+            <button
+              type="button"
+              className="touch inline-flex flex-1 items-center justify-center gap-2 rounded-xl border border-border bg-card px-4 text-sm font-bold text-foreground"
+            >
+              <Mail className="size-4" />
+              Enviar
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={reiniciar}
+            className="touch inline-flex w-full items-center justify-center gap-2 rounded-xl bg-primary px-5 text-base font-bold text-primary-foreground"
+          >
+            <Home className="size-5" />
+            Siguiente cliente
+          </button>
+        </div>
+
+        <p className="mt-4 text-[11px] leading-snug text-warning-foreground">
+          El envío al sistema interno queda pendiente: el contrato de campos del NT sigue sin
+          confirmar. El folio y el pedido viven aquí mientras tanto.
+        </p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="mx-auto w-full max-w-3xl">
+      <header>
+        <p className="text-[11px] font-bold tracking-[0.16em] text-primary uppercase">
+          Paso 4 de 4
+        </p>
+        <h2 className="mt-1 font-display text-3xl font-semibold text-foreground sm:text-4xl">
+          Revisa y cierra
+        </h2>
+      </header>
+
+      {/* Desglose por partida y por talla */}
+      <ul className="mt-5 space-y-3">
+        {partidas.map((p) => {
+          const piezas = piezasDe(p);
+          const prendas = p.renglones.reduce((a, r) => a + r.cantidad * r.precio, 0);
+          const bords = bordadosDe(p);
+          const bordado = bords.reduce((a, b) => a + precioBordado(b.tipo, b.tamano) * piezas, 0);
+          return (
+            <li key={p.id} className="surface rounded-2xl px-4 py-4">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="font-mono text-[11px] font-bold text-primary">{p.modelo}</p>
+                  <p className="text-sm font-bold text-foreground">{p.descripcion}</p>
+                  <p className="text-xs text-muted-foreground">
+                    {p.color || "—"} · lista {p.lista}
+                  </p>
+                </div>
+                <p className="font-display text-lg font-bold tabular-nums text-foreground">
+                  {formatoMXN(prendas)}
+                </p>
+              </div>
+
+              <ul className="mt-3 flex flex-wrap gap-1.5">
+                {p.renglones
+                  .filter((r) => r.cantidad > 0)
+                  .map((r) => (
+                    <li
+                      key={r.sku}
+                      className="rounded-lg border border-border bg-secondary/60 px-2.5 py-1.5 text-[11px]"
+                    >
+                      <span className="font-bold text-foreground">
+                        {r.cantidad} × {r.talla}
+                      </span>
+                      <span className="ml-1.5 tabular-nums text-muted-foreground">
+                        {formatoMXN(r.precio)}
+                      </span>
+                    </li>
+                  ))}
+              </ul>
+
+              {bords.length > 0 && (
+                <div className="mt-3 border-t border-border pt-3">
+                  {bords.map((b, i) => (
+                    <div key={i} className="flex justify-between gap-3 text-xs">
+                      <span className="min-w-0 truncate text-muted-foreground">
+                        {b.tipo} {b.tamano} ·{" "}
+                        {b.modo === "texto" ? `“${b.texto.texto}”` : b.logo}
+                      </span>
+                      <span className="font-semibold tabular-nums">
+                        {formatoMXN(precioBordado(b.tipo, b.tamano) * piezas)}
+                      </span>
+                    </div>
+                  ))}
+                  {bordado > 0 && (
+                    <p className="mt-1 text-right text-[11px] text-muted-foreground">
+                      {bords.length} bordado(s) × {piezas} piezas
+                    </p>
+                  )}
+                </div>
+              )}
+
+              {cargosDe(p).map((c) => (
+                <div
+                  key={c.concepto}
+                  className="mt-1.5 flex justify-between gap-3 text-xs text-warning-foreground"
+                >
+                  <span>{c.concepto}</span>
+                  <span className="font-semibold tabular-nums">{formatoMXN(c.monto)}</span>
+                </div>
+              ))}
+            </li>
+          );
+        })}
+      </ul>
+
+      {/* Entrega */}
+      <section className="mt-5">
+        <h3 className="mb-2 text-sm font-bold text-foreground">Entrega</h3>
+        <div className="flex gap-2">
+          {(
+            [
+              ["TIENDA", "Recoge en tienda", Store],
+              ["DOMICILIO", "Envío a domicilio", Truck],
+            ] as const
+          ).map(([tipo, etiqueta, Icono]) => (
+            <button
+              key={tipo}
+              type="button"
+              onClick={() => setEntrega({ tipo })}
+              className={`inline-flex flex-1 items-center justify-center gap-2 rounded-xl border py-3.5 text-sm font-bold ${
+                entrega.tipo === tipo
+                  ? "border-primary bg-primary text-primary-foreground"
+                  : "border-border bg-card text-muted-foreground"
+              }`}
+            >
+              <Icono className="size-4" />
+              {etiqueta}
+            </button>
+          ))}
+        </div>
+
+        {entrega.tipo === "DOMICILIO" && (
+          <div className="mt-3 grid gap-3 rounded-xl border border-border bg-card p-4 sm:grid-cols-2">
+            {(
+              [
+                ["calle", "Calle", true],
+                ["numExt", "Núm. Ext.", false],
+                ["numInt", "Núm. Int.", false],
+                ["colonia", "Colonia", false],
+                ["codigoPostal", "C.P. (5 dígitos)", false],
+                ["municipio", "Municipio", false],
+                ["estado", "Estado", false],
+                ["atencionA", "Atención a", false],
+                ["telefono", "Teléfono", false],
+              ] as const
+            ).map(([k, etiqueta, ancho]) => (
+              <label key={k} className={ancho ? "sm:col-span-2" : undefined}>
+                <span className="mb-1 block text-[10px] font-bold tracking-wider text-muted-foreground uppercase">
+                  {etiqueta}
+                </span>
+                <input
+                  value={entrega[k]}
+                  onChange={(ev) => setEntrega({ [k]: ev.target.value })}
+                  className="w-full rounded-lg border border-input bg-background px-2.5 py-2 text-sm outline-none focus:border-primary"
+                />
+              </label>
+            ))}
+            <label className="sm:col-span-2">
+              <span className="mb-1 block text-[10px] font-bold tracking-wider text-muted-foreground uppercase">
+                Paquetería
+              </span>
+              <select
+                value={entrega.paqueteria}
+                onChange={(ev) => setEntrega({ paqueteria: ev.target.value })}
+                className="w-full rounded-lg border border-input bg-background px-2.5 py-2 text-sm outline-none focus:border-primary"
+              >
+                {PAQUETERIAS.map((p) => (
+                  <option key={p.valor} value={p.valor}>
+                    {p.valor}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <div className="rounded-lg border border-dashed border-border bg-secondary/60 px-3 py-2 sm:col-span-2">
+              <p className="flex items-center gap-1.5 text-[10px] font-bold tracking-wider text-muted-foreground uppercase">
+                <Lock className="size-3" />
+                Fletes a cobrar
+              </p>
+              <p className="font-display text-base font-semibold text-foreground">—</p>
+              <p className="text-[11px] leading-snug text-warning-foreground">
+                Pendiente: faltan el peso por prenda y la tarifa de flete por zona.
+              </p>
+            </div>
+          </div>
+        )}
+      </section>
+
+      {/* Totales */}
+      <section className="surface mt-5 rounded-2xl px-4 py-4">
+        <dl className="space-y-1.5 text-sm">
+          {(
+            [
+              ["Prendas", formatoMXN(t.subtotalPrendas)],
+              ...(t.subtotalBordados ? [["Bordados", formatoMXN(t.subtotalBordados)] as const] : []),
+              ...(t.cargos ? [["Cargos", formatoMXN(t.cargos)] as const] : []),
+              ["Sub Total", formatoMXN(t.subtotal)],
+              [`IVA ${(t.tasaIva * 100).toFixed(0)} %`, formatoMXN(t.iva)],
+            ] as ReadonlyArray<readonly [string, string]>
+          ).map(([k, v]) => (
+            <div key={k} className="flex justify-between gap-3">
+              <dt className="text-muted-foreground">{k}</dt>
+              <dd className="font-semibold tabular-nums text-foreground">{v}</dd>
+            </div>
+          ))}
+        </dl>
+        <div className="mt-3 flex items-baseline justify-between gap-3 border-t border-border pt-3">
+          <p className="text-sm font-bold text-foreground">Total</p>
+          <p className="font-display text-3xl font-bold tabular-nums text-foreground">
+            {formatoMXN(t.total)}
+          </p>
+        </div>
+        <div className="mt-3 flex flex-wrap gap-3 border-t border-border pt-3 text-xs">
+          {(
+            [
+              ["ivaDesglosado", "IVA desglosado"],
+              ["surtirParcial", "Surtir parcial"],
+              ["prendasDanadas", "Prendas dañadas"],
+              ["incluirCinta", "Incluir $ cinta"],
+            ] as const
+          ).map(([k, etiqueta]) => (
+            <label key={k} className="inline-flex cursor-pointer items-center gap-1.5 font-semibold">
+              <input
+                type="checkbox"
+                checked={opciones[k]}
+                onChange={() => toggle(k)}
+                className="size-3.5 accent-[var(--primary)]"
+              />
+              {etiqueta}
+            </label>
+          ))}
+        </div>
+      </section>
+
+      {/* Observaciones */}
+      <section className="mt-4">
+        <button
+          type="button"
+          onClick={() => setVerObs((v) => !v)}
+          className="text-sm font-bold text-primary"
+        >
+          {verObs ? "Ocultar" : "Ver"} observaciones y aviso legal
+        </button>
+        {verObs && (
+          <textarea
+            rows={4}
+            value={observaciones}
+            onChange={(ev) => setObservaciones(ev.target.value)}
+            className="mt-2 w-full resize-y rounded-xl border border-input bg-card px-3 py-2.5 text-sm leading-relaxed outline-none focus:border-primary"
+          />
+        )}
+      </section>
+
+      {firma && (
+        <p className="mt-4 flex items-center gap-2 rounded-xl border border-success bg-success/10 px-4 py-3 text-sm font-semibold text-success">
+          <Check className="size-4" strokeWidth={3} />
+          Diseño del bordado firmado por el cliente
+        </p>
+      )}
+
+      <div className="mt-6 flex flex-wrap gap-3">
+        <button
+          type="button"
+          onClick={onAtras}
+          className="touch inline-flex items-center gap-2 rounded-xl border border-border bg-card px-4 text-sm font-bold text-foreground"
+        >
+          <ArrowLeft className="size-4" />
+          Atrás
+        </button>
+        <button
+          type="button"
+          onClick={confirmar}
+          disabled={partidas.length === 0}
+          className="touch inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-primary px-6 text-base font-bold text-primary-foreground shadow-[var(--shadow-glow)] disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground"
+        >
+          <Check className="size-5" strokeWidth={3} />
+          Levantar el pedido
+        </button>
+      </div>
+    </div>
+  );
+}

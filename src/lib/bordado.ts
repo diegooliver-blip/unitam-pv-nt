@@ -1,0 +1,190 @@
+import { POSICIONES_BORDADO, TAMANOS_LOGOTIPO } from "@/lib/datos-reales";
+
+/* Metodología portada de UNITAM PV-NT PRUEBA 1 (PersonalizarBordado.tsx).
+ * Lo que se conserva letra por letra, porque cada pieza resolvió un problema
+ * real y verificado en producción:
+ *
+ *  1. El logo se elige PRIMERO; la posición y el tamaño después, viéndolo
+ *     puesto sobre la prenda. El orden inverso obliga a elegir un tamaño a
+ *     ciegas.
+ *  2. El cm de cada tamaño NO es una constante: sale de la medida máxima real
+ *     de esa posición por el factor con el que se compone. «Grande» en una
+ *     posición de 13 cm y en una de 27 cm no miden lo mismo, y mostrar un
+ *     número fijo sería mentir. Sin medida real capturada, no se promete cm.
+ *  3. Cambiar logo, tamaño, texto o posición invalida la vista previa de ESA
+ *     posición y tira la firma: una firma aprueba UN diseño concreto, y
+ *     heredarla de un diseño anterior sería evidencia falsa.
+ *  4. La cadena generar → ver → firmar → confirmar no se comprime.
+ *  5. El bordado no escala con la talla: el máximo es el mismo en todas.
+ */
+
+export type TamanoBordado = "chico" | "mediano" | "grande";
+export type ModoBordado = "imagen" | "texto";
+
+/** Factores con los que se compone el bordado sobre la prenda. */
+export const FACTOR_CON_CM_REAL: Record<TamanoBordado, number> = {
+  chico: 0.65,
+  mediano: 0.82,
+  grande: 1,
+};
+export const FACTOR_ESTIMADO: Record<TamanoBordado, number> = {
+  chico: 1,
+  mediano: 1.35,
+  grande: 1.7,
+};
+
+export const OPCIONES_TAMANO: ReadonlyArray<{
+  valor: TamanoBordado;
+  etiqueta: string;
+}> = [
+  { valor: "chico", etiqueta: "Chico" },
+  { valor: "mediano", etiqueta: "Mediano" },
+  { valor: "grande", etiqueta: "Grande" },
+];
+
+/** Fuentes literales del contrato real de la API de bordado (distinguen mayúsculas). */
+export const FUENTES_TEXTO = ["Normal", "Cursiva"] as const;
+export const COLOR_HILO_DEFAULT = "#081D3E";
+export const MAX_CARACTERES_TEXTO = 24;
+
+export type TextoBordado = {
+  texto: string;
+  fuente: (typeof FUENTES_TEXTO)[number];
+  colorHex: string;
+};
+
+export const TEXTO_INICIAL: TextoBordado = {
+  texto: "",
+  fuente: "Normal",
+  colorHex: COLOR_HILO_DEFAULT,
+};
+
+/** Posiciones más usadas del catálogo real, con coordenadas de previsualización.
+ * Los % son de encuadre visual; los cm salen del catálogo real de 9 548 reglas. */
+export type PosicionPrevia = {
+  clave: string;
+  nombre: string;
+  descripcion: string;
+  xPct: number;
+  yPct: number;
+  anchoMaxPct: number;
+  maxCm: number | null;
+};
+
+type Encuadre = { x: number; y: number; ancho: number; nombre: string };
+
+const DER: Encuadre = { x: 33, y: 31, ancho: 15, nombre: "Pecho derecho" };
+const IZQ: Encuadre = { x: 67, y: 31, ancho: 15, nombre: "Pecho izquierdo" };
+const ESP: Encuadre = { x: 50, y: 24, ancho: 26, nombre: "Espalda" };
+const MAN: Encuadre = { x: 84, y: 47, ancho: 12, nombre: "Manga" };
+const CEN: Encuadre = { x: 50, y: 34, ancho: 22, nombre: "Frente centrado" };
+
+function encuadreDe(descripcion: string): Encuadre {
+  const d = descripcion.toUpperCase();
+  if (d.includes("ESPALDA")) return ESP;
+  if (d.includes("MANGA")) return MAN;
+  if (d.includes("IZQUIERD")) return IZQ;
+  if (d.includes("DERECH")) return DER;
+  return CEN;
+}
+
+/** Las posiciones que se ofrecen en el flujo rápido: las más usadas del
+ * catálogo real, una por encuadre, para no pedirle a la vendedora que elija
+ * entre 131 claves en mostrador. Las 131 siguen disponibles en el detalle. */
+export const POSICIONES_PREVIA: PosicionPrevia[] = (() => {
+  const porEncuadre = new Map<string, PosicionPrevia>();
+  for (const p of POSICIONES_BORDADO) {
+    const e = encuadreDe(p.descripcion);
+    if (porEncuadre.has(e.nombre)) continue;
+    porEncuadre.set(e.nombre, {
+      clave: p.clave,
+      nombre: e.nombre,
+      descripcion: p.descripcion,
+      xPct: e.x,
+      yPct: e.y,
+      anchoMaxPct: e.ancho,
+      maxCm: p.diametro ?? p.ancho ?? null,
+    });
+  }
+  return Array.from(porEncuadre.values());
+})();
+
+/** cm real de un tamaño PARA UNA POSICIÓN. `null` cuando esa posición no trae
+ * medida capturada: ahí no se promete ningún cm en vez de inventarlo. */
+export function cmDeTamano(pos: PosicionPrevia | null, tamano: TamanoBordado): number | null {
+  if (!pos || pos.maxCm == null) return null;
+  return Math.round(pos.maxCm * FACTOR_CON_CM_REAL[tamano] * 10) / 10;
+}
+
+/** Ancho del overlay en % de la foto, escalado por el tamaño elegido. */
+export function anchoPreviaPct(pos: PosicionPrevia, tamano: TamanoBordado): number {
+  const factor = pos.maxCm != null ? FACTOR_CON_CM_REAL[tamano] : FACTOR_ESTIMADO[tamano];
+  return pos.anchoMaxPct * factor;
+}
+
+/** Precio real del bordado según tipo y tamaño (39 combinaciones del ERP). */
+export function precioBordado(tipo: string, tamano: TamanoBordado): number {
+  const objetivo = tamano === "chico" ? "Chico" : tamano === "mediano" ? "Mediano" : "Grande";
+  const exacto = TAMANOS_LOGOTIPO.find((t) => t.tipo === tipo && t.tamano === objetivo);
+  if (exacto) return exacto.precio;
+  const delTipo = TAMANOS_LOGOTIPO.filter((t) => t.tipo === tipo);
+  return delTipo.length ? Math.min(...delTipo.map((t) => t.precio)) : 0;
+}
+
+export function claveLogotipo(tipo: string, tamano: TamanoBordado): string {
+  const objetivo = tamano === "chico" ? "Chico" : tamano === "mediano" ? "Mediano" : "Grande";
+  return (
+    TAMANOS_LOGOTIPO.find((t) => t.tipo === tipo && t.tamano === objetivo)?.clave ??
+    TAMANOS_LOGOTIPO.find((t) => t.tipo === tipo)?.clave ??
+    ""
+  );
+}
+
+/* ── Persistencia por tablet ────────────────────────────────────────────────
+ * La tablet vive fija en una sucursal y atiende a varios clientes de la misma
+ * empresa seguidos: ni la sucursal ni los logotipos recientes se vuelven a
+ * preguntar.
+ */
+
+const SUCURSAL_KEY = "unitam:sucursal";
+const RECIENTES_KEY = "unitam:logos-recientes";
+const MAX_RECIENTES = 6;
+
+export function leerSucursal(porDefecto: string): string {
+  try {
+    return localStorage.getItem(SUCURSAL_KEY) ?? porDefecto;
+  } catch {
+    return porDefecto;
+  }
+}
+
+export function guardarSucursal(clave: string): void {
+  try {
+    localStorage.setItem(SUCURSAL_KEY, clave);
+  } catch {
+    /* modo privado o almacenamiento bloqueado: la sucursal se pide otra vez */
+  }
+}
+
+export function leerRecientes(): string[] {
+  try {
+    const raw = localStorage.getItem(RECIENTES_KEY);
+    return raw ? (JSON.parse(raw) as string[]).slice(0, MAX_RECIENTES) : [];
+  } catch {
+    return [];
+  }
+}
+
+export function guardarReciente(clave: string): string[] {
+  const lista = [clave, ...leerRecientes().filter((c) => c !== clave)].slice(0, MAX_RECIENTES);
+  try {
+    localStorage.setItem(RECIENTES_KEY, JSON.stringify(lista));
+  } catch {
+    /* sin persistencia: los recientes viven solo en esta sesión */
+  }
+  return lista;
+}
+
+/** Cargos reales, una vez por partida — nunca por talla ni por posición. */
+export const CARGO_DIGITALIZACION = 160;
+export const CARGO_EXPRESS = 140;
