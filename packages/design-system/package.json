@@ -1,0 +1,12 @@
+{
+  "name": "@unitam/design-system",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Tokens de diseño de UNITAM Sucursales (color, espaciado, tipografía, sombras, movimiento). Fase 1: solo tokens, sin componentes todavía.",
+  "type": "module",
+  "main": "./tokens.ts",
+  "exports": {
+    ".": "./tokens.ts",
+    "./css": "./tokens.css"
+  }
+}

@@ -1,0 +1,9908 @@
+{
+ "archivo_origen": "UNITAM OFICIAL/DATA/INFO_pedidos/pedidos_2026_estatus - copia/pedidos_2026_estatus - copia.csv",
+ "bytes_origen": 1493023745,
+ "columnas": 73,
+ "renglones_leidos": 2047255,
+ "renglones_malformados": 0,
+ "documentos_unicos_serie_folio": 159902,
+ "rfcs_clientes_unicos": 75915,
+ "rango_fechas_alta": [
+  "2026-01-01",
+  "2026-08-31"
+ ],
+ "renglones_por_anio": {
+  "2026": 2047255
+ },
+ "renglones_por_mes": {
+  "2026-01": 235376,
+  "2026-02": 234248,
+  "2026-03": 274480,
+  "2026-04": 258278,
+  "2026-05": 245845,
+  "2026-06": 273268,
+  "2026-07": 281883,
+  "2026-08": 243877
+ },
+ "catalogos": {
+  "empresa_sucursal": {
+   "columna_csv": 0,
+   "valores_distintos": 102,
+   "top": [
+    {
+     "valor": "EJERCITO",
+     "renglones": 72696
+    },
+    {
+     "valor": "VILLAHERMOSA",
+     "renglones": 65594
+    },
+    {
+     "valor": "POZARICA",
+     "renglones": 59484
+    },
+    {
+     "valor": "NORTE",
+     "renglones": 59040
+    },
+    {
+     "valor": "REYNOSA",
+     "renglones": 56445
+    },
+    {
+     "valor": "QUERETARO",
+     "renglones": 45137
+    },
+    {
+     "valor": "BOCADELRIO",
+     "renglones": 40814
+    },
+    {
+     "valor": "RENO",
+     "renglones": 40144
+    },
+    {
+     "valor": "COATZACOALCOS",
+     "renglones": 36469
+    },
+    {
+     "valor": "VERACRUZ",
+     "renglones": 33126
+    },
+    {
+     "valor": "CDJUAREZ",
+     "renglones": 32531
+    },
+    {
+     "valor": "MERIDA",
+     "renglones": 31554
+    },
+    {
+     "valor": "SANLUIS",
+     "renglones": 30906
+    },
+    {
+     "valor": "VIHERMOSA2",
+     "renglones": 30883
+    },
+    {
+     "valor": "SSANLUIS2",
+     "renglones": 30768
+    },
+    {
+     "valor": "MONTERREY",
+     "renglones": 30716
+    },
+    {
+     "valor": "AGUASCALIENTES",
+     "renglones": 30349
+    },
+    {
+     "valor": "CTORREON2",
+     "renglones": 29939
+    },
+    {
+     "valor": "TIJUANA",
+     "renglones": 29687
+    },
+    {
+     "valor": "MATRIZ",
+     "renglones": 29634
+    },
+    {
+     "valor": "CHIHUAHUA",
+     "renglones": 29299
+    },
+    {
+     "valor": "2MEXICALI",
+     "renglones": 27646
+    },
+    {
+     "valor": "BMEXICALI",
+     "renglones": 27550
+    },
+    {
+     "valor": "JUAREZ2",
+     "renglones": 27160
+    },
+    {
+     "valor": "TORREON",
+     "renglones": 26709
+    },
+    {
+     "valor": "CANCUN",
+     "renglones": 26408
+    },
+    {
+     "valor": "ACAPULCO",
+     "renglones": 25382
+    },
+    {
+     "valor": "NAUCALPAN",
+     "renglones": 24981
+    },
+    {
+     "valor": "CSALTILLO",
+     "renglones": 24790
+    },
+    {
+     "valor": "GUADALAJARA",
+     "renglones": 24741
+    },
+    {
+     "valor": "VICTORIA",
+     "renglones": 24374
+    },
+    {
+     "valor": "HERMOSILLO",
+     "renglones": 24137
+    },
+    {
+     "valor": "NICOLAS",
+     "renglones": 23830
+    },
+    {
+     "valor": "BTIJUANA2",
+     "renglones": 23579
+    },
+    {
+     "valor": "FORTLAUDER",
+     "renglones": 23510
+    },
+    {
+     "valor": "TUXTLA",
+     "renglones": 23177
+    },
+    {
+     "valor": "CDCARMEN",
+     "renglones": 23129
+    },
+    {
+     "valor": "NLGUADALUPE",
+     "renglones": 22859
+    },
+    {
+     "valor": "DURANGO",
+     "renglones": 22817
+    },
+    {
+     "valor": "QQUERETARO2",
+     "renglones": 22476
+    },
+    {
+     "valor": "PUEBLA",
+     "renglones": 22343
+    },
+    {
+     "valor": "SNPEDRO",
+     "renglones": 22231
+    },
+    {
+     "valor": "MAZATLAN",
+     "renglones": 22218
+    },
+    {
+     "valor": "ZACATECAS",
+     "renglones": 21545
+    },
+    {
+     "valor": "CCHIHUAHUA2",
+     "renglones": 21465
+    },
+    {
+     "valor": "MOCHIS",
+     "renglones": 20842
+    },
+    {
+     "valor": "TOLUCA",
+     "renglones": 20183
+    },
+    {
+     "valor": "CULIACAN",
+     "renglones": 18510
+    },
+    {
+     "valor": "JGUADALAJARA2",
+     "renglones": 18303
+    },
+    {
+     "valor": "LEON",
+     "renglones": 18027
+    },
+    {
+     "valor": "GLEON2",
+     "renglones": 17699
+    },
+    {
+     "valor": "OAXACA",
+     "renglones": 16620
+    },
+    {
+     "valor": "2AGUASCALIENTES",
+     "renglones": 16470
+    },
+    {
+     "valor": "VALLARTA",
+     "renglones": 16375
+    },
+    {
+     "valor": "2CANCUN",
+     "renglones": 16189
+    },
+    {
+     "valor": "APODACA",
+     "renglones": 15117
+    },
+    {
+     "valor": "SHERMOSILLO2",
+     "renglones": 15002
+    },
+    {
+     "valor": "PACHUCA",
+     "renglones": 14644
+    },
+    {
+     "valor": "PPUEBLA2",
+     "renglones": 14502
+    },
+    {
+     "valor": "3VERACRUZ",
+     "renglones": 14317
+    },
+    {
+     "valor": "CABOS",
+     "renglones": 14240
+    },
+    {
+     "valor": "ECATEPEC",
+     "renglones": 13990
+    },
+    {
+     "valor": "CATALOGO",
+     "renglones": 13909
+    },
+    {
+     "valor": "WEBVTALINEA",
+     "renglones": 13861
+    },
+    {
+     "valor": "IZTACALCO",
+     "renglones": 13179
+    },
+    {
+     "valor": "3JUAREZ",
+     "renglones": 12809
+    },
+    {
+     "valor": "PLAYADELCARMEN",
+     "renglones": 12369
+    },
+    {
+     "valor": "PIEDRASNEGRAS",
+     "renglones": 12353
+    },
+    {
+     "valor": "CUERNAVACA",
+     "renglones": 12325
+    },
+    {
+     "valor": "SNCATARINA",
+     "renglones": 12308
+    },
+    {
+     "valor": "MORELIA",
+     "renglones": 12165
+    },
+    {
+     "valor": "TAPACHULA",
+     "renglones": 12042
+    },
+    {
+     "valor": "2SALTILLO",
+     "renglones": 11764
+    },
+    {
+     "valor": "COYOACAN",
+     "renglones": 11311
+    },
+    {
+     "valor": "5MONTERREY",
+     "renglones": 10848
+    },
+    {
+     "valor": "XALAPA",
+     "renglones": 10423
+    },
+    {
+     "valor": "CUAUTITLAN",
+     "renglones": 10288
+    },
+    {
+     "valor": "3SANLUIS",
+     "renglones": 10238
+    },
+    {
+     "valor": "COLIMA",
+     "renglones": 10060
+    },
+    {
+     "valor": "CELAYA",
+     "renglones": 9990
+    },
+    {
+     "valor": "ZAPOPAN",
+     "renglones": 9226
+    },
+    {
+     "valor": "IRAPUATO",
+     "renglones": 9026
+    },
+    {
+     "valor": "3GUADALAJARA",
+     "renglones": 8964
+    },
+    {
+     "valor": "3QUERETARO",
+     "renglones": 8714
+    },
+    {
+     "valor": "OBREGON",
+     "renglones": 8712
+    },
+    {
+     "valor": "2TOLUCA",
+     "renglones": 8315
+    },
+    {
+     "valor": "2COYOACAN",
+     "renglones": 8187
+    },
+    {
+     "valor": "NEZA",
+     "renglones": 7717
+    },
+    {
+     "valor": "SNMIGUEL",
+     "renglones": 6630
+    },
+    {
+     "valor": "MCUAUHTEMOC",
+     "renglones": 6272
+    },
+    {
+     "valor": "YMERIDA2",
+     "renglones": 6254
+    },
+    {
+     "valor": "ESCOBEDO",
+     "renglones": 6101
+    },
+    {
+     "valor": "TEPIC",
+     "renglones": 5975
+    },
+    {
+     "valor": "TLALNEPANTLA",
+     "renglones": 5264
+    },
+    {
+     "valor": "2ZAAVIACION",
+     "renglones": 5018
+    },
+    {
+     "valor": "2GUADALUPE",
+     "renglones": 5017
+    },
+    {
+     "valor": "2OAXACA",
+     "renglones": 4978
+    },
+    {
+     "valor": "TLRIOJA",
+     "renglones": 3981
+    },
+    {
+     "valor": "TLCHAPALA",
+     "renglones": 3022
+    },
+    {
+     "valor": "TJOTAY",
+     "renglones": 2268
+    },
+    {
+     "valor": "SCRUBS",
+     "renglones": 59
+    },
+    {
+     "valor": "PRUEBAS",
+     "renglones": 11
+    }
+   ]
+  },
+  "serie_documento": {
+   "columna_csv": 1,
+   "valores_distintos": 102,
+   "top": [
+    {
+     "valor": "A-",
+     "renglones": 72696
+    },
+    {
+     "valor": "H-",
+     "renglones": 65594
+    },
+    {
+     "valor": "PR",
+     "renglones": 59484
+    },
+    {
+     "valor": "N-",
+     "renglones": 59040
+    },
+    {
+     "valor": "RE",
+     "renglones": 56445
+    },
+    {
+     "valor": "Q-",
+     "renglones": 45137
+    },
+    {
+     "valor": "BO",
+     "renglones": 40814
+    },
+    {
+     "valor": "P-",
+     "renglones": 40144
+    },
+    {
+     "valor": "CO",
+     "renglones": 36469
+    },
+    {
+     "valor": "V-",
+     "renglones": 33126
+    },
+    {
+     "valor": "CJ",
+     "renglones": 32531
+    },
+    {
+     "valor": "ME",
+     "renglones": 31554
+    },
+    {
+     "valor": "SL",
+     "renglones": 30906
+    },
+    {
+     "valor": "VI",
+     "renglones": 30883
+    },
+    {
+     "valor": "SN",
+     "renglones": 30768
+    },
+    {
+     "valor": "MO",
+     "renglones": 30716
+    },
+    {
+     "valor": "AG",
+     "renglones": 30349
+    },
+    {
+     "valor": "CT",
+     "renglones": 29939
+    },
+    {
+     "valor": "TI",
+     "renglones": 29687
+    },
+    {
+     "valor": "S-",
+     "renglones": 29634
+    },
+    {
+     "valor": "CH",
+     "renglones": 29299
+    },
+    {
+     "valor": "X-",
+     "renglones": 27646
+    },
+    {
+     "valor": "BM",
+     "renglones": 27550
+    },
+    {
+     "valor": "PJ",
+     "renglones": 27160
+    },
+    {
+     "valor": "TR",
+     "renglones": 26709
+    },
+    {
+     "valor": "CN",
+     "renglones": 26408
+    },
+    {
+     "valor": "AP",
+     "renglones": 25382
+    },
+    {
+     "valor": "NA",
+     "renglones": 24981
+    },
+    {
+     "valor": "SA",
+     "renglones": 24790
+    },
+    {
+     "valor": "GL",
+     "renglones": 24741
+    },
+    {
+     "valor": "VR",
+     "renglones": 24374
+    },
+    {
+     "valor": "HE",
+     "renglones": 24137
+    },
+    {
+     "valor": "NL",
+     "renglones": 23830
+    },
+    {
+     "valor": "BT",
+     "renglones": 23579
+    },
+    {
+     "valor": "F-",
+     "renglones": 23510
+    },
+    {
+     "valor": "TX",
+     "renglones": 23177
+    },
+    {
+     "valor": "CD",
+     "renglones": 23129
+    },
+    {
+     "valor": "GP",
+     "renglones": 22859
+    },
+    {
+     "valor": "DG",
+     "renglones": 22817
+    },
+    {
+     "valor": "QA",
+     "renglones": 22476
+    },
+    {
+     "valor": "PU",
+     "renglones": 22343
+    },
+    {
+     "valor": "PE",
+     "renglones": 22231
+    },
+    {
+     "valor": "MA",
+     "renglones": 22218
+    },
+    {
+     "valor": "ZE",
+     "renglones": 21545
+    },
+    {
+     "valor": "C-",
+     "renglones": 21465
+    },
+    {
+     "valor": "MI",
+     "renglones": 20842
+    },
+    {
+     "valor": "U-",
+     "renglones": 20183
+    },
+    {
+     "valor": "CI",
+     "renglones": 18510
+    },
+    {
+     "valor": "PG",
+     "renglones": 18303
+    },
+    {
+     "valor": "LE",
+     "renglones": 18027
+    },
+    {
+     "valor": "LO",
+     "renglones": 17699
+    },
+    {
+     "valor": "AC",
+     "renglones": 16620
+    },
+    {
+     "valor": "G-",
+     "renglones": 16470
+    },
+    {
+     "valor": "VT",
+     "renglones": 16375
+    },
+    {
+     "valor": "CU",
+     "renglones": 16189
+    },
+    {
+     "valor": "D-",
+     "renglones": 15117
+    },
+    {
+     "valor": "E-",
+     "renglones": 15002
+    },
+    {
+     "valor": "PC",
+     "renglones": 14644
+    },
+    {
+     "valor": "CP",
+     "renglones": 14502
+    },
+    {
+     "valor": "VZ",
+     "renglones": 14317
+    },
+    {
+     "valor": "CA",
+     "renglones": 14240
+    },
+    {
+     "valor": "EC",
+     "renglones": 13990
+    },
+    {
+     "valor": "CL",
+     "renglones": 13909
+    },
+    {
+     "valor": "WE",
+     "renglones": 13861
+    },
+    {
+     "valor": "IZ",
+     "renglones": 13179
+    },
+    {
+     "valor": "J-",
+     "renglones": 12809
+    },
+    {
+     "valor": "PY",
+     "renglones": 12369
+    },
+    {
+     "valor": "I-",
+     "renglones": 12353
+    },
+    {
+     "valor": "CV",
+     "renglones": 12325
+    },
+    {
+     "valor": "T-",
+     "renglones": 12308
+    },
+    {
+     "valor": "MR",
+     "renglones": 12165
+    },
+    {
+     "valor": "TP",
+     "renglones": 12042
+    },
+    {
+     "valor": "L-",
+     "renglones": 11764
+    },
+    {
+     "valor": "YO",
+     "renglones": 11311
+    },
+    {
+     "valor": "M-",
+     "renglones": 10848
+    },
+    {
+     "valor": "XL",
+     "renglones": 10423
+    },
+    {
+     "valor": "TT",
+     "renglones": 10288
+    },
+    {
+     "valor": "SO",
+     "renglones": 10238
+    },
+    {
+     "valor": "CM",
+     "renglones": 10060
+    },
+    {
+     "valor": "CE",
+     "renglones": 9990
+    },
+    {
+     "valor": "Z-",
+     "renglones": 9226
+    },
+    {
+     "valor": "RA",
+     "renglones": 9026
+    },
+    {
+     "valor": "R-",
+     "renglones": 8964
+    },
+    {
+     "valor": "QB",
+     "renglones": 8714
+    },
+    {
+     "valor": "OR",
+     "renglones": 8712
+    },
+    {
+     "valor": "LU",
+     "renglones": 8315
+    },
+    {
+     "valor": "Y-",
+     "renglones": 8187
+    },
+    {
+     "valor": "EZ",
+     "renglones": 7717
+    },
+    {
+     "valor": "MG",
+     "renglones": 6630
+    },
+    {
+     "valor": "UA",
+     "renglones": 6272
+    },
+    {
+     "valor": "MD",
+     "renglones": 6254
+    },
+    {
+     "valor": "EB",
+     "renglones": 6101
+    },
+    {
+     "valor": "TC",
+     "renglones": 5975
+    },
+    {
+     "valor": "TL",
+     "renglones": 5264
+    },
+    {
+     "valor": "GV",
+     "renglones": 5018
+    },
+    {
+     "valor": "GA",
+     "renglones": 5017
+    },
+    {
+     "valor": "OX",
+     "renglones": 4978
+    },
+    {
+     "valor": "RI",
+     "renglones": 3981
+    },
+    {
+     "valor": "GC",
+     "renglones": 3022
+    },
+    {
+     "valor": "TO",
+     "renglones": 2268
+    },
+    {
+     "valor": "SC",
+     "renglones": 59
+    },
+    {
+     "valor": "PB",
+     "renglones": 11
+    }
+   ]
+  },
+  "usuario_captura": {
+   "columna_csv": 6,
+   "valores_distintos": 777,
+   "top": [
+    {
+     "valor": "PMARTINEZ",
+     "renglones": 48556
+    },
+    {
+     "valor": "POZARICA5",
+     "renglones": 22592
+    },
+    {
+     "valor": "FORTLAUDER1",
+     "renglones": 21577
+    },
+    {
+     "valor": "POZARICA3",
+     "renglones": 20903
+    },
+    {
+     "valor": "VILLAHERMOSA3",
+     "renglones": 19364
+    },
+    {
+     "valor": "VILLAHERMOSA21",
+     "renglones": 19233
+    },
+    {
+     "valor": "VILLAHERMOSA4",
+     "renglones": 16729
+    },
+    {
+     "valor": "COATZACOALCOS17",
+     "renglones": 16363
+    },
+    {
+     "valor": "EJERCITO5",
+     "renglones": 16118
+    },
+    {
+     "valor": "EJERCITO1",
+     "renglones": 15107
+    },
+    {
+     "valor": "EJERCITO12",
+     "renglones": 14316
+    },
+    {
+     "valor": "EJERCITO7",
+     "renglones": 13212
+    },
+    {
+     "valor": "QUERETARO13",
+     "renglones": 13183
+    },
+    {
+     "valor": "BOCADELRIO6",
+     "renglones": 12293
+    },
+    {
+     "valor": "DISTPEDIDOS",
+     "renglones": 12186
+    },
+    {
+     "valor": "CHIHUAHUA3",
+     "renglones": 11726
+    },
+    {
+     "valor": "ZACATECAS8",
+     "renglones": 11701
+    },
+    {
+     "valor": "REYNOSA1",
+     "renglones": 11636
+    },
+    {
+     "valor": "CSALTILLO23",
+     "renglones": 11625
+    },
+    {
+     "valor": "REYNOSA12",
+     "renglones": 11595
+    },
+    {
+     "valor": "REYNOSA5",
+     "renglones": 11463
+    },
+    {
+     "valor": "SNPEDRO5",
+     "renglones": 11443
+    },
+    {
+     "valor": "RENO6",
+     "renglones": 11260
+    },
+    {
+     "valor": "CDJUAREZ13",
+     "renglones": 11193
+    },
+    {
+     "valor": "BOCADELRIO10",
+     "renglones": 10726
+    },
+    {
+     "valor": "MONTERREY1",
+     "renglones": 10402
+    },
+    {
+     "valor": "RENO43",
+     "renglones": 10285
+    },
+    {
+     "valor": "CDCARMEN4",
+     "renglones": 10245
+    },
+    {
+     "valor": "VICTORIA3",
+     "renglones": 10233
+    },
+    {
+     "valor": "MATRIZ21",
+     "renglones": 10224
+    },
+    {
+     "valor": "BOCADELRIO1",
+     "renglones": 10015
+    },
+    {
+     "valor": "SANLUIS32",
+     "renglones": 9966
+    },
+    {
+     "valor": "QUERETARO6",
+     "renglones": 9908
+    },
+    {
+     "valor": "VERACRUZ8",
+     "renglones": 9869
+    },
+    {
+     "valor": "ZACATECAS7",
+     "renglones": 9744
+    },
+    {
+     "valor": "GUADALAJARA29",
+     "renglones": 9662
+    },
+    {
+     "valor": "TORREON7",
+     "renglones": 9537
+    },
+    {
+     "valor": "TORREON1",
+     "renglones": 9530
+    },
+    {
+     "valor": "MAZATLAN6",
+     "renglones": 9251
+    },
+    {
+     "valor": "TIJUANA5",
+     "renglones": 9161
+    },
+    {
+     "valor": "WEBVTALINEA1",
+     "renglones": 8961
+    },
+    {
+     "valor": "EJERCITO11",
+     "renglones": 8566
+    },
+    {
+     "valor": "SSANLUIS8",
+     "renglones": 8562
+    },
+    {
+     "valor": "VIHERMOSA6",
+     "renglones": 8524
+    },
+    {
+     "valor": "MONTERREY5",
+     "renglones": 8493
+    },
+    {
+     "valor": "BMEXICALI12",
+     "renglones": 8391
+    },
+    {
+     "valor": "CCHIHUAHUA3",
+     "renglones": 8329
+    },
+    {
+     "valor": "2MEXICALI6",
+     "renglones": 8229
+    },
+    {
+     "valor": "NICOLAS9",
+     "renglones": 8116
+    },
+    {
+     "valor": "CTORREON1",
+     "renglones": 8100
+    },
+    {
+     "valor": "COATZACOALCOS4",
+     "renglones": 8089
+    },
+    {
+     "valor": "REYNOSA3",
+     "renglones": 7976
+    },
+    {
+     "valor": "VERACRUZ7",
+     "renglones": 7968
+    },
+    {
+     "valor": "PUEBLA8",
+     "renglones": 7945
+    },
+    {
+     "valor": "POZARICA4",
+     "renglones": 7909
+    },
+    {
+     "valor": "TIJUANA4",
+     "renglones": 7868
+    },
+    {
+     "valor": "TUXTLA2",
+     "renglones": 7868
+    },
+    {
+     "valor": "BMEXICALI1",
+     "renglones": 7775
+    },
+    {
+     "valor": "CHIHUAHUA1",
+     "renglones": 7728
+    },
+    {
+     "valor": "QUERETARO15",
+     "renglones": 7713
+    },
+    {
+     "valor": "QUERETARO2",
+     "renglones": 7641
+    },
+    {
+     "valor": "ACAPULCO4",
+     "renglones": 7580
+    },
+    {
+     "valor": "POZARICA2",
+     "renglones": 7508
+    },
+    {
+     "valor": "VILLAHERMOSA15",
+     "renglones": 7461
+    },
+    {
+     "valor": "SSANLUIS9",
+     "renglones": 7385
+    },
+    {
+     "valor": "VALLARTA3",
+     "renglones": 7377
+    },
+    {
+     "valor": "VERACRUZ4",
+     "renglones": 7295
+    },
+    {
+     "valor": "MERIDA5",
+     "renglones": 7294
+    },
+    {
+     "valor": "MAZATLAN5",
+     "renglones": 7265
+    },
+    {
+     "valor": "REYNOSA7",
+     "renglones": 7243
+    },
+    {
+     "valor": "DURANGO3",
+     "renglones": 7226
+    },
+    {
+     "valor": "CTORREON4",
+     "renglones": 7196
+    },
+    {
+     "valor": "HERMOSILLO9",
+     "renglones": 7172
+    },
+    {
+     "valor": "OAXACA11",
+     "renglones": 7160
+    },
+    {
+     "valor": "SHERMOSILLO9",
+     "renglones": 7068
+    },
+    {
+     "valor": "CDCARMEN5",
+     "renglones": 7055
+    },
+    {
+     "valor": "CTORREON5",
+     "renglones": 7045
+    },
+    {
+     "valor": "CANCUN5",
+     "renglones": 6995
+    },
+    {
+     "valor": "PLAYA1",
+     "renglones": 6982
+    },
+    {
+     "valor": "VICTORIA6",
+     "renglones": 6945
+    },
+    {
+     "valor": "5MONTERREY9",
+     "renglones": 6902
+    },
+    {
+     "valor": "SSANLUIS5",
+     "renglones": 6896
+    },
+    {
+     "valor": "VIHERMOSA8",
+     "renglones": 6895
+    },
+    {
+     "valor": "HERMOSILLO7",
+     "renglones": 6857
+    },
+    {
+     "valor": "NAUCALPAN1",
+     "renglones": 6851
+    },
+    {
+     "valor": "LEON10",
+     "renglones": 6846
+    },
+    {
+     "valor": "3QUERET6",
+     "renglones": 6825
+    },
+    {
+     "valor": "MOCHIS5",
+     "renglones": 6812
+    },
+    {
+     "valor": "NLGUADALUPE5",
+     "renglones": 6812
+    },
+    {
+     "valor": "SANLUIS3",
+     "renglones": 6740
+    },
+    {
+     "valor": "2AGUASCALI5",
+     "renglones": 6733
+    },
+    {
+     "valor": "CULIACAN3",
+     "renglones": 6720
+    },
+    {
+     "valor": "RENO4",
+     "renglones": 6708
+    },
+    {
+     "valor": "AGUASCALIENTES8",
+     "renglones": 6673
+    },
+    {
+     "valor": "MATRIZ4",
+     "renglones": 6656
+    },
+    {
+     "valor": "ACAPULCO8",
+     "renglones": 6622
+    },
+    {
+     "valor": "ACAPULCO7",
+     "renglones": 6455
+    },
+    {
+     "valor": "NICOLAS8",
+     "renglones": 6449
+    },
+    {
+     "valor": "CULIACAN5",
+     "renglones": 6232
+    },
+    {
+     "valor": "MERIDA7",
+     "renglones": 6223
+    },
+    {
+     "valor": "TUXTLA4",
+     "renglones": 6217
+    },
+    {
+     "valor": "JUAREZ4",
+     "renglones": 6191
+    },
+    {
+     "valor": "IZTACALCO7",
+     "renglones": 6130
+    },
+    {
+     "valor": "MERIDA4",
+     "renglones": 6105
+    },
+    {
+     "valor": "MORELIA6",
+     "renglones": 5895
+    },
+    {
+     "valor": "2CANCUN10",
+     "renglones": 5834
+    },
+    {
+     "valor": "QUERETARO4",
+     "renglones": 5834
+    },
+    {
+     "valor": "GUADALAJARA5",
+     "renglones": 5807
+    },
+    {
+     "valor": "TAPACHULA7",
+     "renglones": 5803
+    },
+    {
+     "valor": "BTIJUANA2",
+     "renglones": 5753
+    },
+    {
+     "valor": "AGUASCALIENTES6",
+     "renglones": 5720
+    },
+    {
+     "valor": "CCHIHUAHUA1",
+     "renglones": 5714
+    },
+    {
+     "valor": "TIJUANA12",
+     "renglones": 5679
+    },
+    {
+     "valor": "VERACRUZ5",
+     "renglones": 5653
+    },
+    {
+     "valor": "2MEXICALI3",
+     "renglones": 5640
+    },
+    {
+     "valor": "VIHERMOSA5",
+     "renglones": 5604
+    },
+    {
+     "valor": "SNCATARINA6",
+     "renglones": 5544
+    },
+    {
+     "valor": "PACHUCA6",
+     "renglones": 5510
+    },
+    {
+     "valor": "JUAREZ1",
+     "renglones": 5477
+    },
+    {
+     "valor": "CANCUN13",
+     "renglones": 5466
+    },
+    {
+     "valor": "AGUASCALIENTES9",
+     "renglones": 5423
+    },
+    {
+     "valor": "REYNOSA8",
+     "renglones": 5423
+    },
+    {
+     "valor": "TOLUCA6",
+     "renglones": 5419
+    },
+    {
+     "valor": "2CANCUN2",
+     "renglones": 5386
+    },
+    {
+     "valor": "NORTE15",
+     "renglones": 5385
+    },
+    {
+     "valor": "2MEXICALI9",
+     "renglones": 5365
+    },
+    {
+     "valor": "QQUERETARO3",
+     "renglones": 5321
+    },
+    {
+     "valor": "CDCARMEN6",
+     "renglones": 5310
+    },
+    {
+     "valor": "3VERACRUZ2",
+     "renglones": 5305
+    },
+    {
+     "valor": "CDJUAREZ3",
+     "renglones": 5273
+    },
+    {
+     "valor": "NICOLAS10",
+     "renglones": 5239
+    },
+    {
+     "valor": "2MEXICALI7",
+     "renglones": 5179
+    },
+    {
+     "valor": "CABOS4",
+     "renglones": 5165
+    },
+    {
+     "valor": "EJERCITO3",
+     "renglones": 5138
+    },
+    {
+     "valor": "CDJUAREZ11",
+     "renglones": 5119
+    },
+    {
+     "valor": "SNPEDRO1",
+     "renglones": 5095
+    },
+    {
+     "valor": "COATZACOALCOS5",
+     "renglones": 5073
+    },
+    {
+     "valor": "NLGUADALUPE8",
+     "renglones": 5059
+    },
+    {
+     "valor": "GLEON13",
+     "renglones": 5054
+    },
+    {
+     "valor": "VIHERMOSA2",
+     "renglones": 5011
+    },
+    {
+     "valor": "DURANGO9",
+     "renglones": 5008
+    },
+    {
+     "valor": "BTIJUANA4",
+     "renglones": 4995
+    },
+    {
+     "valor": "WEBVTALINEA2",
+     "renglones": 4962
+    },
+    {
+     "valor": "2SALTILLO4",
+     "renglones": 4932
+    },
+    {
+     "valor": "3JUAREZ6",
+     "renglones": 4903
+    },
+    {
+     "valor": "VICTORIA7",
+     "renglones": 4894
+    },
+    {
+     "valor": "CTORREON2",
+     "renglones": 4890
+    },
+    {
+     "valor": "PPUEBLA3",
+     "renglones": 4877
+    },
+    {
+     "valor": "QQUERETARO10",
+     "renglones": 4820
+    },
+    {
+     "valor": "GLEON8",
+     "renglones": 4812
+    },
+    {
+     "valor": "AGUASCALIENTE10",
+     "renglones": 4778
+    },
+    {
+     "valor": "SSANLUIS1",
+     "renglones": 4773
+    },
+    {
+     "valor": "QQUERETARO5",
+     "renglones": 4742
+    },
+    {
+     "valor": "QQUERETARO7",
+     "renglones": 4739
+    },
+    {
+     "valor": "GLEON6",
+     "renglones": 4726
+    },
+    {
+     "valor": "DURANGO4",
+     "renglones": 4715
+    },
+    {
+     "valor": "ZAPOPAN8",
+     "renglones": 4673
+    },
+    {
+     "valor": "BTIJUANA6",
+     "renglones": 4664
+    },
+    {
+     "valor": "3GUADALAJ10",
+     "renglones": 4646
+    },
+    {
+     "valor": "NORTE1",
+     "renglones": 4599
+    },
+    {
+     "valor": "TUXTLA10",
+     "renglones": 4584
+    },
+    {
+     "valor": "MOCHIS8",
+     "renglones": 4557
+    },
+    {
+     "valor": "TOLUCA17",
+     "renglones": 4534
+    },
+    {
+     "valor": "BOCADELRIO3",
+     "renglones": 4479
+    },
+    {
+     "valor": "CUERNAVACA9",
+     "renglones": 4434
+    },
+    {
+     "valor": "NAUCALPAN17",
+     "renglones": 4371
+    },
+    {
+     "valor": "3SANLUIS4",
+     "renglones": 4365
+    },
+    {
+     "valor": "VALLARTA4",
+     "renglones": 4347
+    },
+    {
+     "valor": "MONTERREY6",
+     "renglones": 4346
+    },
+    {
+     "valor": "CANCUN9",
+     "renglones": 4332
+    },
+    {
+     "valor": "2AGUASCALI15",
+     "renglones": 4313
+    },
+    {
+     "valor": "JGUADALAJARA3",
+     "renglones": 4273
+    },
+    {
+     "valor": "NLGUADALUPE4",
+     "renglones": 4259
+    },
+    {
+     "valor": "VIHERMOSA7",
+     "renglones": 4259
+    },
+    {
+     "valor": "SHERMOSILLO4",
+     "renglones": 4229
+    },
+    {
+     "valor": "GUADALAJARA6",
+     "renglones": 4193
+    },
+    {
+     "valor": "OAXACA7",
+     "renglones": 4177
+    },
+    {
+     "valor": "IZTACALCO2",
+     "renglones": 4153
+    },
+    {
+     "valor": "MERIDA8",
+     "renglones": 4148
+    },
+    {
+     "valor": "APODACA6",
+     "renglones": 4140
+    },
+    {
+     "valor": "MOCHIS9",
+     "renglones": 4126
+    },
+    {
+     "valor": "CDJUAREZ32",
+     "renglones": 4115
+    },
+    {
+     "valor": "PPUEBLA11",
+     "renglones": 4102
+    },
+    {
+     "valor": "HERMOSILLO3",
+     "renglones": 4085
+    },
+    {
+     "valor": "BTIJUANA10",
+     "renglones": 4082
+    },
+    {
+     "valor": "SNPEDRO6",
+     "renglones": 4068
+    },
+    {
+     "valor": "JGUADALAJARA8",
+     "renglones": 4023
+    },
+    {
+     "valor": "DURANGO8",
+     "renglones": 4006
+    },
+    {
+     "valor": "MONTERREY7",
+     "renglones": 4000
+    },
+    {
+     "valor": "COLIMA7",
+     "renglones": 3994
+    },
+    {
+     "valor": "CCHIHUAHUA5",
+     "renglones": 3976
+    },
+    {
+     "valor": "PUEBLA7",
+     "renglones": 3976
+    },
+    {
+     "valor": "HERMOSILLO4",
+     "renglones": 3936
+    },
+    {
+     "valor": "APODACA7",
+     "renglones": 3903
+    },
+    {
+     "valor": "MERIDA9",
+     "renglones": 3898
+    },
+    {
+     "valor": "JUAREZ11",
+     "renglones": 3881
+    },
+    {
+     "valor": "3VERACRUZ4",
+     "renglones": 3828
+    },
+    {
+     "valor": "PIEDRASN12",
+     "renglones": 3814
+    },
+    {
+     "valor": "JGUADALAJARA9",
+     "renglones": 3762
+    },
+    {
+     "valor": "MAZATLAN1",
+     "renglones": 3746
+    },
+    {
+     "valor": "BTIJUANA3",
+     "renglones": 3694
+    },
+    {
+     "valor": "BMEXICALI3",
+     "renglones": 3650
+    },
+    {
+     "valor": "PACHUCA3",
+     "renglones": 3644
+    },
+    {
+     "valor": "ECATEPEC5",
+     "renglones": 3616
+    },
+    {
+     "valor": "SANLUIS6",
+     "renglones": 3613
+    },
+    {
+     "valor": "GUADALAJARA7",
+     "renglones": 3603
+    },
+    {
+     "valor": "IRAPUATO7",
+     "renglones": 3601
+    },
+    {
+     "valor": "TOLUCA16",
+     "renglones": 3577
+    },
+    {
+     "valor": "ECATEPEC7",
+     "renglones": 3525
+    },
+    {
+     "valor": "CULIACAN4",
+     "renglones": 3519
+    },
+    {
+     "valor": "NICOLAS7",
+     "renglones": 3519
+    },
+    {
+     "valor": "CUERNAVACA5",
+     "renglones": 3518
+    },
+    {
+     "valor": "CELAYA4",
+     "renglones": 3515
+    },
+    {
+     "valor": "TIJUANA14",
+     "renglones": 3481
+    },
+    {
+     "valor": "AGUASCALIENTES4",
+     "renglones": 3472
+    },
+    {
+     "valor": "JUAREZ7",
+     "renglones": 3424
+    },
+    {
+     "valor": "PUEBLA3",
+     "renglones": 3391
+    },
+    {
+     "valor": "SNCATARINA13",
+     "renglones": 3370
+    },
+    {
+     "valor": "2COYOACAN3",
+     "renglones": 3352
+    },
+    {
+     "valor": "CABOS5",
+     "renglones": 3344
+    },
+    {
+     "valor": "CHIHUAHUA5",
+     "renglones": 3330
+    },
+    {
+     "valor": "ACAPULCO3",
+     "renglones": 3328
+    },
+    {
+     "valor": "PIEDRASN10",
+     "renglones": 3289
+    },
+    {
+     "valor": "BOCADELRIO2",
+     "renglones": 3271
+    },
+    {
+     "valor": "LEON1",
+     "renglones": 3269
+    },
+    {
+     "valor": "CSALTILLO2",
+     "renglones": 3240
+    },
+    {
+     "valor": "CSALTILLO7",
+     "renglones": 3230
+    },
+    {
+     "valor": "CATALOGO19",
+     "renglones": 3219
+    },
+    {
+     "valor": "MONTERREY3",
+     "renglones": 3211
+    },
+    {
+     "valor": "MOCHIS7",
+     "renglones": 3197
+    },
+    {
+     "valor": "2MEXICALI5",
+     "renglones": 3196
+    },
+    {
+     "valor": "CDJUAREZ8",
+     "renglones": 3195
+    },
+    {
+     "valor": "CUAUTITLAN2",
+     "renglones": 3189
+    },
+    {
+     "valor": "CCHIHUAHUA6",
+     "renglones": 3176
+    },
+    {
+     "valor": "2TOLUCA11",
+     "renglones": 3164
+    },
+    {
+     "valor": "APODACA5",
+     "renglones": 3155
+    },
+    {
+     "valor": "2OAXACA4",
+     "renglones": 3137
+    },
+    {
+     "valor": "NLGUADALUPE1",
+     "renglones": 3124
+    },
+    {
+     "valor": "TAPACHULA3",
+     "renglones": 3114
+    },
+    {
+     "valor": "SSANLUIS4",
+     "renglones": 3110
+    },
+    {
+     "valor": "CABOS24",
+     "renglones": 3077
+    },
+    {
+     "valor": "TORREON5",
+     "renglones": 3070
+    },
+    {
+     "valor": "CSALTILLO6",
+     "renglones": 3028
+    },
+    {
+     "valor": "CHIHUAHUA7",
+     "renglones": 3022
+    },
+    {
+     "valor": "TOLUCA8",
+     "renglones": 3017
+    },
+    {
+     "valor": "JGUADALAJARA6",
+     "renglones": 3011
+    },
+    {
+     "valor": "NEZA5",
+     "renglones": 3008
+    },
+    {
+     "valor": "3SANLUIS3",
+     "renglones": 2987
+    },
+    {
+     "valor": "SNCATARINA8",
+     "renglones": 2958
+    },
+    {
+     "valor": "PPUEBLA9",
+     "renglones": 2956
+    },
+    {
+     "valor": "SANLUIS7",
+     "renglones": 2928
+    },
+    {
+     "valor": "XALAPA3",
+     "renglones": 2928
+    },
+    {
+     "valor": "PUEBLA5",
+     "renglones": 2927
+    },
+    {
+     "valor": "AGUASCALIENTES1",
+     "renglones": 2916
+    },
+    {
+     "valor": "PACHUCA4",
+     "renglones": 2906
+    },
+    {
+     "valor": "COATZACOALCOS16",
+     "renglones": 2905
+    },
+    {
+     "valor": "5MONTERREY5",
+     "renglones": 2839
+    },
+    {
+     "valor": "2AGUASCALI1",
+     "renglones": 2808
+    },
+    {
+     "valor": "CUAUTITLAN6",
+     "renglones": 2800
+    },
+    {
+     "valor": "MERIDA3",
+     "renglones": 2799
+    },
+    {
+     "valor": "BMEXICALI9",
+     "renglones": 2784
+    },
+    {
+     "valor": "ZAPOPAN4",
+     "renglones": 2781
+    },
+    {
+     "valor": "2TOLUCA5",
+     "renglones": 2780
+    },
+    {
+     "valor": "3JUAREZ5",
+     "renglones": 2766
+    },
+    {
+     "valor": "VILLAHERMOSA6",
+     "renglones": 2752
+    },
+    {
+     "valor": "YMERIDA6",
+     "renglones": 2725
+    },
+    {
+     "valor": "BMEXICALI2",
+     "renglones": 2693
+    },
+    {
+     "valor": "RENO3",
+     "renglones": 2691
+    },
+    {
+     "valor": "CANCUN11",
+     "renglones": 2676
+    },
+    {
+     "valor": "CUERNAVACA4",
+     "renglones": 2676
+    },
+    {
+     "valor": "TORREON3",
+     "renglones": 2655
+    },
+    {
+     "valor": "TUXTLA3",
+     "renglones": 2655
+    },
+    {
+     "valor": "OBREGON7",
+     "renglones": 2633
+    },
+    {
+     "valor": "YMERIDA2",
+     "renglones": 2619
+    },
+    {
+     "valor": "NAUCALPAN2",
+     "renglones": 2609
+    },
+    {
+     "valor": "COYOACAN1",
+     "renglones": 2595
+    },
+    {
+     "valor": "RENO2",
+     "renglones": 2581
+    },
+    {
+     "valor": "MORELIA11",
+     "renglones": 2564
+    },
+    {
+     "valor": "LEON2",
+     "renglones": 2549
+    },
+    {
+     "valor": "ECATEPEC1",
+     "renglones": 2495
+    },
+    {
+     "valor": "JUAREZ6",
+     "renglones": 2480
+    },
+    {
+     "valor": "PIEDRASN13",
+     "renglones": 2460
+    },
+    {
+     "valor": "RENO7",
+     "renglones": 2412
+    },
+    {
+     "valor": "PUEBLA1",
+     "renglones": 2408
+    },
+    {
+     "valor": "TOLUCA2",
+     "renglones": 2367
+    },
+    {
+     "valor": "IRAPUATO5",
+     "renglones": 2359
+    },
+    {
+     "valor": "SNMIGUEL10",
+     "renglones": 2315
+    },
+    {
+     "valor": "CSALTILLO3",
+     "renglones": 2298
+    },
+    {
+     "valor": "CTORREON6",
+     "renglones": 2297
+    },
+    {
+     "valor": "CATALOGO1",
+     "renglones": 2289
+    },
+    {
+     "valor": "COYOACAN6",
+     "renglones": 2284
+    },
+    {
+     "valor": "COYOACAN7",
+     "renglones": 2275
+    },
+    {
+     "valor": "MCUAUHTE2",
+     "renglones": 2275
+    },
+    {
+     "valor": "OBREGON1",
+     "renglones": 2253
+    },
+    {
+     "valor": "PLAYA3",
+     "renglones": 2246
+    },
+    {
+     "valor": "2CANCUN4",
+     "renglones": 2235
+    },
+    {
+     "valor": "ECATEPEC2",
+     "renglones": 2234
+    },
+    {
+     "valor": "APODACA8",
+     "renglones": 2211
+    },
+    {
+     "valor": "2SALTILLO6",
+     "renglones": 2183
+    },
+    {
+     "valor": "2SALTILLO7",
+     "renglones": 2183
+    },
+    {
+     "valor": "XALAPA1",
+     "renglones": 2172
+    },
+    {
+     "valor": "NAUCALPAN7",
+     "renglones": 2169
+    },
+    {
+     "valor": "COLIMA3",
+     "renglones": 2163
+    },
+    {
+     "valor": "PACHUCA2",
+     "renglones": 2157
+    },
+    {
+     "valor": "CDJUAREZ5",
+     "renglones": 2138
+    },
+    {
+     "valor": "NAUCALPAN18",
+     "renglones": 2134
+    },
+    {
+     "valor": "CELAYA9",
+     "renglones": 2107
+    },
+    {
+     "valor": "ESCOBEDO11",
+     "renglones": 2096
+    },
+    {
+     "valor": "3JUAREZ2",
+     "renglones": 2058
+    },
+    {
+     "valor": "IRAPUATO9",
+     "renglones": 2054
+    },
+    {
+     "valor": "COATZACOALCOS6",
+     "renglones": 2050
+    },
+    {
+     "valor": "2AGUASCALI4",
+     "renglones": 2020
+    },
+    {
+     "valor": "2COYOACAN6",
+     "renglones": 2011
+    },
+    {
+     "valor": "MOCHIS6",
+     "renglones": 2003
+    },
+    {
+     "valor": "SANLUIS12",
+     "renglones": 1997
+    },
+    {
+     "valor": "JGUADALAJARA7",
+     "renglones": 1984
+    },
+    {
+     "valor": "MCUAUHTE7",
+     "renglones": 1980
+    },
+    {
+     "valor": "NLGUADALUPE2",
+     "renglones": 1951
+    },
+    {
+     "valor": "TLALNE5",
+     "renglones": 1943
+    },
+    {
+     "valor": "FORTLAUDER2",
+     "renglones": 1933
+    },
+    {
+     "valor": "3JUAREZ3",
+     "renglones": 1911
+    },
+    {
+     "valor": "NEZA8",
+     "renglones": 1909
+    },
+    {
+     "valor": "CANCUN3",
+     "renglones": 1907
+    },
+    {
+     "valor": "TIJUANA16",
+     "renglones": 1876
+    },
+    {
+     "valor": "CHIHUAHUA10",
+     "renglones": 1874
+    },
+    {
+     "valor": "3VERACRUZ8",
+     "renglones": 1857
+    },
+    {
+     "valor": "VALLARTA6",
+     "renglones": 1856
+    },
+    {
+     "valor": "2GUADALU10",
+     "renglones": 1844
+    },
+    {
+     "valor": "NAUCALPAN4",
+     "renglones": 1837
+    },
+    {
+     "valor": "CANCUN7",
+     "renglones": 1819
+    },
+    {
+     "valor": "CATALOGO4",
+     "renglones": 1805
+    },
+    {
+     "valor": "CATALOGO2",
+     "renglones": 1783
+    },
+    {
+     "valor": "MCUAUHTE6",
+     "renglones": 1772
+    },
+    {
+     "valor": "SHERMOSILLO5",
+     "renglones": 1749
+    },
+    {
+     "valor": "JUAREZ5",
+     "renglones": 1741
+    },
+    {
+     "valor": "3VERACRUZ3",
+     "renglones": 1719
+    },
+    {
+     "valor": "CULIACAN1",
+     "renglones": 1714
+    },
+    {
+     "valor": "COYOACAN2",
+     "renglones": 1707
+    },
+    {
+     "valor": "CABOS2",
+     "renglones": 1693
+    },
+    {
+     "valor": "COATZACOALCOS2",
+     "renglones": 1688
+    },
+    {
+     "valor": "3SANLUIS8",
+     "renglones": 1675
+    },
+    {
+     "valor": "BMEXICALI5",
+     "renglones": 1675
+    },
+    {
+     "valor": "CATALOGO3",
+     "renglones": 1626
+    },
+    {
+     "valor": "JUAREZ12",
+     "renglones": 1623
+    },
+    {
+     "valor": "CATALOGO5",
+     "renglones": 1605
+    },
+    {
+     "valor": "TLRIOJA3",
+     "renglones": 1556
+    },
+    {
+     "valor": "XALAPA4",
+     "renglones": 1555
+    },
+    {
+     "valor": "QQUERETARO2",
+     "renglones": 1546
+    },
+    {
+     "valor": "OAXACA1",
+     "renglones": 1544
+    },
+    {
+     "valor": "OAXACA5",
+     "renglones": 1543
+    },
+    {
+     "valor": "LEON5",
+     "renglones": 1542
+    },
+    {
+     "valor": "NAUCALPAN6",
+     "renglones": 1531
+    },
+    {
+     "valor": "CUERNAVACA3",
+     "renglones": 1527
+    },
+    {
+     "valor": "TORREON8",
+     "renglones": 1517
+    },
+    {
+     "valor": "PPUEBLA1",
+     "renglones": 1516
+    },
+    {
+     "valor": "SNMIGUEL9",
+     "renglones": 1515
+    },
+    {
+     "valor": "VALLARTA7",
+     "renglones": 1498
+    },
+    {
+     "valor": "TAPACHULA6",
+     "renglones": 1497
+    },
+    {
+     "valor": "XALAPA6",
+     "renglones": 1492
+    },
+    {
+     "valor": "PIEDRASN11",
+     "renglones": 1491
+    },
+    {
+     "valor": "TEPIC4",
+     "renglones": 1482
+    },
+    {
+     "valor": "GLEON4",
+     "renglones": 1474
+    },
+    {
+     "valor": "TEPIC8",
+     "renglones": 1467
+    },
+    {
+     "valor": "VERACRUZ3",
+     "renglones": 1449
+    },
+    {
+     "valor": "CELAYA2",
+     "renglones": 1445
+    },
+    {
+     "valor": "COLIMA1",
+     "renglones": 1417
+    },
+    {
+     "valor": "3VERACRUZ5",
+     "renglones": 1414
+    },
+    {
+     "valor": "3GUADALAJ7",
+     "renglones": 1411
+    },
+    {
+     "valor": "NAUCALPAN8",
+     "renglones": 1394
+    },
+    {
+     "valor": "2COYOACAN7",
+     "renglones": 1373
+    },
+    {
+     "valor": "CUAUTITLAN7",
+     "renglones": 1359
+    },
+    {
+     "valor": "CELAYA8",
+     "renglones": 1353
+    },
+    {
+     "valor": "NAUCALPAN9",
+     "renglones": 1351
+    },
+    {
+     "valor": "ESCOBEDO2",
+     "renglones": 1346
+    },
+    {
+     "valor": "MAZATLAN2",
+     "renglones": 1339
+    },
+    {
+     "valor": "ECATEPEC10",
+     "renglones": 1336
+    },
+    {
+     "valor": "SHERMOSILLO1",
+     "renglones": 1332
+    },
+    {
+     "valor": "SNMIGUEL8",
+     "renglones": 1326
+    },
+    {
+     "valor": "2TOLUCA3",
+     "renglones": 1316
+    },
+    {
+     "valor": "3GUADALAJ4",
+     "renglones": 1312
+    },
+    {
+     "valor": "NEZA4",
+     "renglones": 1311
+    },
+    {
+     "valor": "COLIMA2",
+     "renglones": 1306
+    },
+    {
+     "valor": "LEON12",
+     "renglones": 1288
+    },
+    {
+     "valor": "2GUADALU7",
+     "renglones": 1287
+    },
+    {
+     "valor": "3QUERET1",
+     "renglones": 1286
+    },
+    {
+     "valor": "VICTORIA4",
+     "renglones": 1276
+    },
+    {
+     "valor": "DURANGO2",
+     "renglones": 1259
+    },
+    {
+     "valor": "JGUADALAJARA4",
+     "renglones": 1250
+    },
+    {
+     "valor": "TIJUANA1",
+     "renglones": 1218
+    },
+    {
+     "valor": "MORELIA2",
+     "renglones": 1209
+    },
+    {
+     "valor": "TOLUCA4",
+     "renglones": 1200
+    },
+    {
+     "valor": "GLEON10",
+     "renglones": 1199
+    },
+    {
+     "valor": "NLGUADALUPE6",
+     "renglones": 1186
+    },
+    {
+     "valor": "LEON3",
+     "renglones": 1184
+    },
+    {
+     "valor": "2CANCUN5",
+     "renglones": 1180
+    },
+    {
+     "valor": "2ZAAVIA8",
+     "renglones": 1168
+    },
+    {
+     "valor": "RENO9",
+     "renglones": 1133
+    },
+    {
+     "valor": "OBREGON3",
+     "renglones": 1127
+    },
+    {
+     "valor": "TEPIC2",
+     "renglones": 1126
+    },
+    {
+     "valor": "RENO1",
+     "renglones": 1120
+    },
+    {
+     "valor": "OAXACA2",
+     "renglones": 1119
+    },
+    {
+     "valor": "SANLUIS2",
+     "renglones": 1106
+    },
+    {
+     "valor": "2ZAAVIA10",
+     "renglones": 1104
+    },
+    {
+     "valor": "COLIMA5",
+     "renglones": 1102
+    },
+    {
+     "valor": "XALAPA8",
+     "renglones": 1090
+    },
+    {
+     "valor": "MERIDA1",
+     "renglones": 1087
+    },
+    {
+     "valor": "GUADALAJARA3",
+     "renglones": 1085
+    },
+    {
+     "valor": "NEZA9",
+     "renglones": 1066
+    },
+    {
+     "valor": "CUAUTITLAN9",
+     "renglones": 1053
+    },
+    {
+     "valor": "TLCHAPA2",
+     "renglones": 1052
+    },
+    {
+     "valor": "OBREGON5",
+     "renglones": 1011
+    },
+    {
+     "valor": "2TOLUCA4",
+     "renglones": 1001
+    },
+    {
+     "valor": "2SALTILLO3",
+     "renglones": 1000
+    },
+    {
+     "valor": "RENO5",
+     "renglones": 970
+    },
+    {
+     "valor": "2ZAAVIA2",
+     "renglones": 967
+    },
+    {
+     "valor": "SANLUIS13",
+     "renglones": 946
+    },
+    {
+     "valor": "CABOS1",
+     "renglones": 935
+    },
+    {
+     "valor": "CDJUAREZ7",
+     "renglones": 922
+    },
+    {
+     "valor": "CANCUN12",
+     "renglones": 919
+    },
+    {
+     "valor": "IZTACALCO10",
+     "renglones": 912
+    },
+    {
+     "valor": "TUXTLA7",
+     "renglones": 910
+    },
+    {
+     "valor": "CUAUTITLAN5",
+     "renglones": 904
+    },
+    {
+     "valor": "ESCOBEDO1",
+     "renglones": 904
+    },
+    {
+     "valor": "SANLUIS4",
+     "renglones": 903
+    },
+    {
+     "valor": "TLALNE7",
+     "renglones": 900
+    },
+    {
+     "valor": "TUXTLA5",
+     "renglones": 897
+    },
+    {
+     "valor": "APODACA3",
+     "renglones": 894
+    },
+    {
+     "valor": "RENO10",
+     "renglones": 893
+    },
+    {
+     "valor": "OBREGON11",
+     "renglones": 873
+    },
+    {
+     "valor": "REYNOSA10",
+     "renglones": 871
+    },
+    {
+     "valor": "TEPIC1",
+     "renglones": 869
+    },
+    {
+     "valor": "HERMOSILLO6",
+     "renglones": 867
+    },
+    {
+     "valor": "TJOTAY2",
+     "renglones": 854
+    },
+    {
+     "valor": "PUEBLA10",
+     "renglones": 848
+    },
+    {
+     "valor": "CANCUN6",
+     "renglones": 841
+    },
+    {
+     "valor": "3GUADALAJ3",
+     "renglones": 840
+    },
+    {
+     "valor": "VERACRUZ2",
+     "renglones": 840
+    },
+    {
+     "valor": "COYOACAN5",
+     "renglones": 833
+    },
+    {
+     "valor": "VALLARTA2",
+     "renglones": 812
+    },
+    {
+     "valor": "CATALOGO6",
+     "renglones": 806
+    },
+    {
+     "valor": "MORELIA8",
+     "renglones": 805
+    },
+    {
+     "valor": "PLAYA6",
+     "renglones": 802
+    },
+    {
+     "valor": "CSALTILLO5",
+     "renglones": 789
+    },
+    {
+     "valor": "2OAXACA2",
+     "renglones": 787
+    },
+    {
+     "valor": "PIEDRASN3",
+     "renglones": 775
+    },
+    {
+     "valor": "ZAPOPAN3",
+     "renglones": 773
+    },
+    {
+     "valor": "SANLUIS9",
+     "renglones": 771
+    },
+    {
+     "valor": "TAPACHULA4",
+     "renglones": 754
+    },
+    {
+     "valor": "2COYOACAN2",
+     "renglones": 752
+    },
+    {
+     "valor": "AGUASCALIENTES2",
+     "renglones": 750
+    },
+    {
+     "valor": "JUAREZ3",
+     "renglones": 746
+    },
+    {
+     "valor": "2ZAAVIA5",
+     "renglones": 744
+    },
+    {
+     "valor": "ESCOBEDO6",
+     "renglones": 742
+    },
+    {
+     "valor": "COYOACAN3",
+     "renglones": 729
+    },
+    {
+     "valor": "CATALOGO7",
+     "renglones": 723
+    },
+    {
+     "valor": "ZAPOPAN7",
+     "renglones": 722
+    },
+    {
+     "valor": "SNPEDRO7",
+     "renglones": 720
+    },
+    {
+     "valor": "JUAREZ9",
+     "renglones": 719
+    },
+    {
+     "valor": "TLALNE10",
+     "renglones": 696
+    },
+    {
+     "valor": "IRAPUATO2",
+     "renglones": 690
+    },
+    {
+     "valor": "CUAUTITLAN1",
+     "renglones": 689
+    },
+    {
+     "valor": "ACAPULCO2",
+     "renglones": 682
+    },
+    {
+     "valor": "COYOACAN9",
+     "renglones": 674
+    },
+    {
+     "valor": "CHIHUAHUA4",
+     "renglones": 664
+    },
+    {
+     "valor": "HERMOSILLO2",
+     "renglones": 664
+    },
+    {
+     "valor": "NAUCALPAN3",
+     "renglones": 662
+    },
+    {
+     "valor": "3JUAREZ4",
+     "renglones": 656
+    },
+    {
+     "valor": "LEON7",
+     "renglones": 656
+    },
+    {
+     "valor": "TLALNE9",
+     "renglones": 654
+    },
+    {
+     "valor": "CELAYA1",
+     "renglones": 651
+    },
+    {
+     "valor": "SANLUIS10",
+     "renglones": 651
+    },
+    {
+     "valor": "TJOTAY5",
+     "renglones": 646
+    },
+    {
+     "valor": "LEON4",
+     "renglones": 639
+    },
+    {
+     "valor": "XALAPA5",
+     "renglones": 631
+    },
+    {
+     "valor": "CELAYA11",
+     "renglones": 629
+    },
+    {
+     "valor": "2CANCUN7",
+     "renglones": 618
+    },
+    {
+     "valor": "SANLUIS1",
+     "renglones": 618
+    },
+    {
+     "valor": "MAZATLAN4",
+     "renglones": 617
+    },
+    {
+     "valor": "QQUERETARO4",
+     "renglones": 612
+    },
+    {
+     "valor": "SNPEDRO3",
+     "renglones": 611
+    },
+    {
+     "valor": "QUERETARO7",
+     "renglones": 603
+    },
+    {
+     "valor": "TLCHAPA7",
+     "renglones": 603
+    },
+    {
+     "valor": "5MONTERREY4",
+     "renglones": 602
+    },
+    {
+     "valor": "TLCHAPA3",
+     "renglones": 596
+    },
+    {
+     "valor": "SNMIGUEL3",
+     "renglones": 594
+    },
+    {
+     "valor": "DURANGO6",
+     "renglones": 591
+    },
+    {
+     "valor": "CSALTILLO1",
+     "renglones": 580
+    },
+    {
+     "valor": "SNMIGUEL2",
+     "renglones": 579
+    },
+    {
+     "valor": "PUEBLA9",
+     "renglones": 577
+    },
+    {
+     "valor": "POZARICA6",
+     "renglones": 572
+    },
+    {
+     "valor": "TLCHAPA8",
+     "renglones": 566
+    },
+    {
+     "valor": "TLRIOJA5",
+     "renglones": 565
+    },
+    {
+     "valor": "VICTORIA5",
+     "renglones": 565
+    },
+    {
+     "valor": "2SALTILLO10",
+     "renglones": 563
+    },
+    {
+     "valor": "CHIHUAHUA6",
+     "renglones": 562
+    },
+    {
+     "valor": "TAPACHULA5",
+     "renglones": 562
+    },
+    {
+     "valor": "PLAYA4",
+     "renglones": 553
+    },
+    {
+     "valor": "2CANCUN1",
+     "renglones": 545
+    },
+    {
+     "valor": "CANCUN1",
+     "renglones": 543
+    },
+    {
+     "valor": "3SANLUIS2",
+     "renglones": 541
+    },
+    {
+     "valor": "JUAREZ2",
+     "renglones": 530
+    },
+    {
+     "valor": "2OAXACA10",
+     "renglones": 528
+    },
+    {
+     "valor": "3GUADALAJ5",
+     "renglones": 496
+    },
+    {
+     "valor": "ACAPULCO5",
+     "renglones": 495
+    },
+    {
+     "valor": "NICOLAS2",
+     "renglones": 495
+    },
+    {
+     "valor": "PLAYA10",
+     "renglones": 490
+    },
+    {
+     "valor": "TLRIOJA7",
+     "renglones": 489
+    },
+    {
+     "valor": "XALAPA9",
+     "renglones": 484
+    },
+    {
+     "valor": "2GUADALU9",
+     "renglones": 482
+    },
+    {
+     "valor": "OAXACA3",
+     "renglones": 480
+    },
+    {
+     "valor": "APODACA4",
+     "renglones": 473
+    },
+    {
+     "valor": "QQUERETARO8",
+     "renglones": 473
+    },
+    {
+     "valor": "CANCUN2",
+     "renglones": 472
+    },
+    {
+     "valor": "IZTACALCO9",
+     "renglones": 467
+    },
+    {
+     "valor": "VIHERMOSA1",
+     "renglones": 457
+    },
+    {
+     "valor": "BMEXICALI7",
+     "renglones": 452
+    },
+    {
+     "valor": "TEPIC5",
+     "renglones": 452
+    },
+    {
+     "valor": "TLALNE6",
+     "renglones": 450
+    },
+    {
+     "valor": "TLRIOJA4",
+     "renglones": 447
+    },
+    {
+     "valor": "YMERIDA9",
+     "renglones": 445
+    },
+    {
+     "valor": "ESCOBEDO3",
+     "renglones": 442
+    },
+    {
+     "valor": "2ZAAVIA6",
+     "renglones": 441
+    },
+    {
+     "valor": "OAXACA6",
+     "renglones": 440
+    },
+    {
+     "valor": "IZTACALCO4",
+     "renglones": 430
+    },
+    {
+     "valor": "CANCUN10",
+     "renglones": 424
+    },
+    {
+     "valor": "TJOTAY6",
+     "renglones": 424
+    },
+    {
+     "valor": "ECATEPEC8",
+     "renglones": 420
+    },
+    {
+     "valor": "SANLUIS8",
+     "renglones": 420
+    },
+    {
+     "valor": "MORELIA4",
+     "renglones": 412
+    },
+    {
+     "valor": "OBREGON9",
+     "renglones": 412
+    },
+    {
+     "valor": "PLAYA2",
+     "renglones": 403
+    },
+    {
+     "valor": "NLGUADALUPE13",
+     "renglones": 402
+    },
+    {
+     "valor": "CTORREON3",
+     "renglones": 399
+    },
+    {
+     "valor": "VALLARTA5",
+     "renglones": 392
+    },
+    {
+     "valor": "2COYOACAN4",
+     "renglones": 391
+    },
+    {
+     "valor": "BTIJUANA5",
+     "renglones": 391
+    },
+    {
+     "valor": "TORREON4",
+     "renglones": 387
+    },
+    {
+     "valor": "JBARRIOS",
+     "renglones": 383
+    },
+    {
+     "valor": "VICTORIA9",
+     "renglones": 378
+    },
+    {
+     "valor": "2GUADALU6",
+     "renglones": 374
+    },
+    {
+     "valor": "PACHUCA5",
+     "renglones": 373
+    },
+    {
+     "valor": "TLRIOJA6",
+     "renglones": 371
+    },
+    {
+     "valor": "GLEON9",
+     "renglones": 370
+    },
+    {
+     "valor": "HERMOSILLO8",
+     "renglones": 363
+    },
+    {
+     "valor": "AGUASCALIENTES5",
+     "renglones": 353
+    },
+    {
+     "valor": "2SALTILLO11",
+     "renglones": 352
+    },
+    {
+     "valor": "NEZA2",
+     "renglones": 348
+    },
+    {
+     "valor": "IZTACALCO3",
+     "renglones": 347
+    },
+    {
+     "valor": "5MONTERREY1",
+     "renglones": 339
+    },
+    {
+     "valor": "2CANCUN6",
+     "renglones": 334
+    },
+    {
+     "valor": "MORELIA1",
+     "renglones": 331
+    },
+    {
+     "valor": "TJOTAY3",
+     "renglones": 329
+    },
+    {
+     "valor": "3QUERET7",
+     "renglones": 328
+    },
+    {
+     "valor": "TLALNE1",
+     "renglones": 326
+    },
+    {
+     "valor": "MORELIA9",
+     "renglones": 325
+    },
+    {
+     "valor": "OBREGON4",
+     "renglones": 322
+    },
+    {
+     "valor": "3JUAREZ1",
+     "renglones": 316
+    },
+    {
+     "valor": "PIEDRASN2",
+     "renglones": 314
+    },
+    {
+     "valor": "CDCARMEN2",
+     "renglones": 303
+    },
+    {
+     "valor": "3SANLUIS6",
+     "renglones": 301
+    },
+    {
+     "valor": "IRAPUATO8",
+     "renglones": 298
+    },
+    {
+     "valor": "2AGUASCALI10",
+     "renglones": 296
+    },
+    {
+     "valor": "APODACA1",
+     "renglones": 295
+    },
+    {
+     "valor": "CULIACAN6",
+     "renglones": 295
+    },
+    {
+     "valor": "CUAUTITLAN3",
+     "renglones": 294
+    },
+    {
+     "valor": "JUAREZ8",
+     "renglones": 294
+    },
+    {
+     "valor": "PLAYA11",
+     "renglones": 292
+    },
+    {
+     "valor": "2GUADALU5",
+     "renglones": 289
+    },
+    {
+     "valor": "CDJUAREZ4",
+     "renglones": 285
+    },
+    {
+     "valor": "IZTACALCO8",
+     "renglones": 285
+    },
+    {
+     "valor": "TLRIOJA2",
+     "renglones": 271
+    },
+    {
+     "valor": "IZTACALCO1",
+     "renglones": 267
+    },
+    {
+     "valor": "AGUASCALIENTES7",
+     "renglones": 264
+    },
+    {
+     "valor": "YMERIDA3",
+     "renglones": 256
+    },
+    {
+     "valor": "2GUADALU1",
+     "renglones": 255
+    },
+    {
+     "valor": "QUERETARO3",
+     "renglones": 255
+    },
+    {
+     "valor": "3SANLUIS5",
+     "renglones": 251
+    },
+    {
+     "valor": "TIJUANA6",
+     "renglones": 251
+    },
+    {
+     "valor": "TEPIC7",
+     "renglones": 250
+    },
+    {
+     "valor": "SANLUIS11",
+     "renglones": 247
+    },
+    {
+     "valor": "PUEBLA6",
+     "renglones": 246
+    },
+    {
+     "valor": "EJERCITO2",
+     "renglones": 239
+    },
+    {
+     "valor": "REYNOSA2",
+     "renglones": 238
+    },
+    {
+     "valor": "TLRIOJA1",
+     "renglones": 232
+    },
+    {
+     "valor": "ECATEPEC3",
+     "renglones": 229
+    },
+    {
+     "valor": "SNPEDRO4",
+     "renglones": 224
+    },
+    {
+     "valor": "2COYOACAN10",
+     "renglones": 223
+    },
+    {
+     "valor": "ACAPULCO11",
+     "renglones": 220
+    },
+    {
+     "valor": "MORELIA3",
+     "renglones": 217
+    },
+    {
+     "valor": "MORELIA10",
+     "renglones": 216
+    },
+    {
+     "valor": "2ZAAVIA4",
+     "renglones": 215
+    },
+    {
+     "valor": "ESCOBEDO8",
+     "renglones": 215
+    },
+    {
+     "valor": "COYOACAN11",
+     "renglones": 214
+    },
+    {
+     "valor": "MCUAUHTE3",
+     "renglones": 214
+    },
+    {
+     "valor": "GUADALAJARA2",
+     "renglones": 213
+    },
+    {
+     "valor": "PPUEBLA7",
+     "renglones": 213
+    },
+    {
+     "valor": "SHERMOSILLO16",
+     "renglones": 212
+    },
+    {
+     "valor": "COATZACOALCOS9",
+     "renglones": 208
+    },
+    {
+     "valor": "CHIHUAHUA8",
+     "renglones": 207
+    },
+    {
+     "valor": "MONTERREY8",
+     "renglones": 204
+    },
+    {
+     "valor": "PPUEBLA4",
+     "renglones": 204
+    },
+    {
+     "valor": "QQUERETARO9",
+     "renglones": 204
+    },
+    {
+     "valor": "PPUEBLA6",
+     "renglones": 203
+    },
+    {
+     "valor": "TLALNE8",
+     "renglones": 202
+    },
+    {
+     "valor": "ZAPOPAN1",
+     "renglones": 202
+    },
+    {
+     "valor": "CCHIHUAHUA4",
+     "renglones": 201
+    },
+    {
+     "valor": "TAPACHULA8",
+     "renglones": 200
+    },
+    {
+     "valor": "3JUAREZ8",
+     "renglones": 199
+    },
+    {
+     "valor": "SHERMOSILLO6",
+     "renglones": 199
+    },
+    {
+     "valor": "PLAYA5",
+     "renglones": 194
+    },
+    {
+     "valor": "HERMOSILLO5",
+     "renglones": 193
+    },
+    {
+     "valor": "PLAYA12",
+     "renglones": 193
+    },
+    {
+     "valor": "MORELIA7",
+     "renglones": 191
+    },
+    {
+     "valor": "CHIHUAHUA2",
+     "renglones": 186
+    },
+    {
+     "valor": "2SALTILLO8",
+     "renglones": 181
+    },
+    {
+     "valor": "PIEDRASN1",
+     "renglones": 180
+    },
+    {
+     "valor": "3VERACRUZ7",
+     "renglones": 179
+    },
+    {
+     "valor": "PPUEBLA8",
+     "renglones": 175
+    },
+    {
+     "valor": "2OAXACA1",
+     "renglones": 173
+    },
+    {
+     "valor": "2GUADALU2",
+     "renglones": 172
+    },
+    {
+     "valor": "2OAXACA5",
+     "renglones": 170
+    },
+    {
+     "valor": "PLAYA8",
+     "renglones": 170
+    },
+    {
+     "valor": "TLCHAPA4",
+     "renglones": 167
+    },
+    {
+     "valor": "3GUADALAJ8",
+     "renglones": 166
+    },
+    {
+     "valor": "5MONTERREY2",
+     "renglones": 166
+    },
+    {
+     "valor": "CDJUAREZ2",
+     "renglones": 156
+    },
+    {
+     "valor": "NORTE4",
+     "renglones": 155
+    },
+    {
+     "valor": "TIJUANA15",
+     "renglones": 153
+    },
+    {
+     "valor": "NORTE17",
+     "renglones": 150
+    },
+    {
+     "valor": "SHERMOSILLO3",
+     "renglones": 148
+    },
+    {
+     "valor": "SNCATARINA4",
+     "renglones": 148
+    },
+    {
+     "valor": "MOCHIS13",
+     "renglones": 147
+    },
+    {
+     "valor": "2AGUASCALI2",
+     "renglones": 145
+    },
+    {
+     "valor": "2SALTILLO5",
+     "renglones": 145
+    },
+    {
+     "valor": "2AGUASCALI3",
+     "renglones": 143
+    },
+    {
+     "valor": "SNMIGUEL11",
+     "renglones": 137
+    },
+    {
+     "valor": "2ZAAVIA3",
+     "renglones": 134
+    },
+    {
+     "valor": "PPUEBLA5",
+     "renglones": 134
+    },
+    {
+     "valor": "ESCOBEDO10",
+     "renglones": 133
+    },
+    {
+     "valor": "MATRIZ13",
+     "renglones": 133
+    },
+    {
+     "valor": "VIHERMOSA4",
+     "renglones": 133
+    },
+    {
+     "valor": "TEPIC10",
+     "renglones": 128
+    },
+    {
+     "valor": "2SALTILLO2",
+     "renglones": 126
+    },
+    {
+     "valor": "IZTACALCO11",
+     "renglones": 126
+    },
+    {
+     "valor": "2ZAAVIA7",
+     "renglones": 123
+    },
+    {
+     "valor": "CDJUAREZ9",
+     "renglones": 123
+    },
+    {
+     "valor": "2GUADALU11",
+     "renglones": 122
+    },
+    {
+     "valor": "2ZAAVIA1",
+     "renglones": 122
+    },
+    {
+     "valor": "ECATEPEC9",
+     "renglones": 122
+    },
+    {
+     "valor": "PPUEBLA12",
+     "renglones": 122
+    },
+    {
+     "valor": "CDCARMEN35",
+     "renglones": 121
+    },
+    {
+     "valor": "3SANLUIS1",
+     "renglones": 118
+    },
+    {
+     "valor": "3QUERET9",
+     "renglones": 116
+    },
+    {
+     "valor": "SNMIGUEL5",
+     "renglones": 114
+    },
+    {
+     "valor": "OAXACA4",
+     "renglones": 112
+    },
+    {
+     "valor": "TAPACHULA2",
+     "renglones": 112
+    },
+    {
+     "valor": "ESCOBEDO9",
+     "renglones": 105
+    },
+    {
+     "valor": "SNCATARINA7",
+     "renglones": 105
+    },
+    {
+     "valor": "2GUADALU3",
+     "renglones": 102
+    },
+    {
+     "valor": "2SALTILLO9",
+     "renglones": 99
+    },
+    {
+     "valor": "YMERIDA8",
+     "renglones": 96
+    },
+    {
+     "valor": "CDCARMEN3",
+     "renglones": 95
+    },
+    {
+     "valor": "SNCATARINA2",
+     "renglones": 94
+    },
+    {
+     "valor": "3GUADALAJ2",
+     "renglones": 93
+    },
+    {
+     "valor": "COATZACOALCOS3",
+     "renglones": 93
+    },
+    {
+     "valor": "VALLARTA1",
+     "renglones": 93
+    },
+    {
+     "valor": "GUADALAJARA13",
+     "renglones": 92
+    },
+    {
+     "valor": "RENO8",
+     "renglones": 91
+    },
+    {
+     "valor": "CUERNAVACA7",
+     "renglones": 89
+    },
+    {
+     "valor": "SNCATARINA1",
+     "renglones": 89
+    },
+    {
+     "valor": "YMERIDA7",
+     "renglones": 89
+    },
+    {
+     "valor": "BMEXICALI6",
+     "renglones": 86
+    },
+    {
+     "valor": "GUADALAJARA4",
+     "renglones": 86
+    },
+    {
+     "valor": "TEPIC9",
+     "renglones": 85
+    },
+    {
+     "valor": "NORTE6",
+     "renglones": 79
+    },
+    {
+     "valor": "COLIMA6",
+     "renglones": 78
+    },
+    {
+     "valor": "2GUADALU8",
+     "renglones": 77
+    },
+    {
+     "valor": "CELAYA10",
+     "renglones": 76
+    },
+    {
+     "valor": "ESCOBEDO4",
+     "renglones": 76
+    },
+    {
+     "valor": "ZAPOPAN2",
+     "renglones": 75
+    },
+    {
+     "valor": "ZACATECAS2",
+     "renglones": 73
+    },
+    {
+     "valor": "NAUCALPAN5",
+     "renglones": 72
+    },
+    {
+     "valor": "XALAPA2",
+     "renglones": 71
+    },
+    {
+     "valor": "TOLUCA3",
+     "renglones": 69
+    },
+    {
+     "valor": "3QUERET2",
+     "renglones": 68
+    },
+    {
+     "valor": "TEPIC3",
+     "renglones": 68
+    },
+    {
+     "valor": "3QUERET4",
+     "renglones": 66
+    },
+    {
+     "valor": "NLGUADALUPE3",
+     "renglones": 66
+    },
+    {
+     "valor": "2OAXACA9",
+     "renglones": 65
+    },
+    {
+     "valor": "CUERNAVACA6",
+     "renglones": 64
+    },
+    {
+     "valor": "VICTORIA1",
+     "renglones": 64
+    },
+    {
+     "valor": "2OAXACA3",
+     "renglones": 62
+    },
+    {
+     "valor": "CELAYA12",
+     "renglones": 62
+    },
+    {
+     "valor": "IZTACALCO6",
+     "renglones": 62
+    },
+    {
+     "valor": "NORTE3",
+     "renglones": 61
+    },
+    {
+     "valor": "SCRUBS1",
+     "renglones": 59
+    },
+    {
+     "valor": "TLALNE2",
+     "renglones": 58
+    },
+    {
+     "valor": "2CANCUN8",
+     "renglones": 57
+    },
+    {
+     "valor": "2OAXACA6",
+     "renglones": 56
+    },
+    {
+     "valor": "NORTE5",
+     "renglones": 55
+    },
+    {
+     "valor": "VILLAHERMOSA1",
+     "renglones": 55
+    },
+    {
+     "valor": "2TOLUCA2",
+     "renglones": 54
+    },
+    {
+     "valor": "CELAYA7",
+     "renglones": 54
+    },
+    {
+     "valor": "PACHUCA1",
+     "renglones": 54
+    },
+    {
+     "valor": "SHERMOSILLO7",
+     "renglones": 54
+    },
+    {
+     "valor": "CATALOGO8",
+     "renglones": 53
+    },
+    {
+     "valor": "VERACRUZ19",
+     "renglones": 52
+    },
+    {
+     "valor": "SNMIGUEL1",
+     "renglones": 50
+    },
+    {
+     "valor": "TLRIOJA8",
+     "renglones": 50
+    },
+    {
+     "valor": "GLEON1",
+     "renglones": 48
+    },
+    {
+     "valor": "TEPIC6",
+     "renglones": 48
+    },
+    {
+     "valor": "APODACA2",
+     "renglones": 46
+    },
+    {
+     "valor": "SNPEDRO2",
+     "renglones": 46
+    },
+    {
+     "valor": "TUXTLA11",
+     "renglones": 46
+    },
+    {
+     "valor": "CCHIHUAHUA2",
+     "renglones": 45
+    },
+    {
+     "valor": "OAXACA8",
+     "renglones": 45
+    },
+    {
+     "valor": "MONTERREY29",
+     "renglones": 44
+    },
+    {
+     "valor": "PLAYA9",
+     "renglones": 44
+    },
+    {
+     "valor": "2COYOACAN9",
+     "renglones": 42
+    },
+    {
+     "valor": "ESCOBEDO7",
+     "renglones": 42
+    },
+    {
+     "valor": "SSANLUIS12",
+     "renglones": 42
+    },
+    {
+     "valor": "OBREGON6",
+     "renglones": 41
+    },
+    {
+     "valor": "CELAYA6",
+     "renglones": 40
+    },
+    {
+     "valor": "NEZA1",
+     "renglones": 40
+    },
+    {
+     "valor": "2MEXICALI2",
+     "renglones": 37
+    },
+    {
+     "valor": "TLALNE3",
+     "renglones": 35
+    },
+    {
+     "valor": "CELAYA3",
+     "renglones": 33
+    },
+    {
+     "valor": "2COYOACAN1",
+     "renglones": 31
+    },
+    {
+     "valor": "MCUAUHTE1",
+     "renglones": 31
+    },
+    {
+     "valor": "BMEXICALI17",
+     "renglones": 30
+    },
+    {
+     "valor": "LEON6",
+     "renglones": 30
+    },
+    {
+     "valor": "PIEDRASN7",
+     "renglones": 30
+    },
+    {
+     "valor": "JUAREZ13",
+     "renglones": 29
+    },
+    {
+     "valor": "CULIACAN9",
+     "renglones": 27
+    },
+    {
+     "valor": "ZACATECAS1",
+     "renglones": 27
+    },
+    {
+     "valor": "CABOS9",
+     "renglones": 26
+    },
+    {
+     "valor": "OBREGON2",
+     "renglones": 26
+    },
+    {
+     "valor": "CELAYA5",
+     "renglones": 25
+    },
+    {
+     "valor": "JUAREZ10",
+     "renglones": 25
+    },
+    {
+     "valor": "PUEBLA2",
+     "renglones": 25
+    },
+    {
+     "valor": "CCHIHUAHUA8",
+     "renglones": 24
+    },
+    {
+     "valor": "IRAPUATO6",
+     "renglones": 24
+    },
+    {
+     "valor": "NEZA6",
+     "renglones": 24
+    },
+    {
+     "valor": "SNPEDRO9",
+     "renglones": 24
+    },
+    {
+     "valor": "TLCHAPA6",
+     "renglones": 24
+    },
+    {
+     "valor": "YMERIDA5",
+     "renglones": 24
+    },
+    {
+     "valor": "QQUERETARO1",
+     "renglones": 19
+    },
+    {
+     "valor": "BOCADELRIO4",
+     "renglones": 17
+    },
+    {
+     "valor": "CUERNAVACA1",
+     "renglones": 17
+    },
+    {
+     "valor": "GLEON3",
+     "renglones": 16
+    },
+    {
+     "valor": "MONTERREY4",
+     "renglones": 16
+    },
+    {
+     "valor": "3VERACRUZ1",
+     "renglones": 15
+    },
+    {
+     "valor": "TJOTAY1",
+     "renglones": 15
+    },
+    {
+     "valor": "BMEXICALI4",
+     "renglones": 14
+    },
+    {
+     "valor": "CANCUN4",
+     "renglones": 14
+    },
+    {
+     "valor": "OBREGON8",
+     "renglones": 14
+    },
+    {
+     "valor": "TLCHAPA1",
+     "renglones": 14
+    },
+    {
+     "valor": "2GUADALU4",
+     "renglones": 13
+    },
+    {
+     "valor": "3QUERET5",
+     "renglones": 13
+    },
+    {
+     "valor": "BOCADELRIO5",
+     "renglones": 13
+    },
+    {
+     "valor": "ECATEPEC4",
+     "renglones": 13
+    },
+    {
+     "valor": "LEON11",
+     "renglones": 13
+    },
+    {
+     "valor": "TORREON16",
+     "renglones": 13
+    },
+    {
+     "valor": "VICTORIA12",
+     "renglones": 13
+    },
+    {
+     "valor": "2AGUASCALI6",
+     "renglones": 12
+    },
+    {
+     "valor": "2COYOACAN5",
+     "renglones": 12
+    },
+    {
+     "valor": "3QUERET11",
+     "renglones": 12
+    },
+    {
+     "valor": "CDJUAREZ6",
+     "renglones": 12
+    },
+    {
+     "valor": "CTORREON18",
+     "renglones": 12
+    },
+    {
+     "valor": "DURANGO5",
+     "renglones": 12
+    },
+    {
+     "valor": "NICOLAS1",
+     "renglones": 12
+    },
+    {
+     "valor": "LEON9",
+     "renglones": 11
+    },
+    {
+     "valor": "NEZA3",
+     "renglones": 11
+    },
+    {
+     "valor": "SHERMOSILLO8",
+     "renglones": 11
+    },
+    {
+     "valor": "VICTORIA8",
+     "renglones": 6
+    },
+    {
+     "valor": "CULIACAN2",
+     "renglones": 3
+    },
+    {
+     "valor": "MATRIZ14",
+     "renglones": 1
+    }
+   ]
+  },
+  "moneda": {
+   "columna_csv": 7,
+   "valores_distintos": 1,
+   "top": [
+    {
+     "valor": "MXP",
+     "renglones": 2047255
+    }
+   ]
+  },
+  "condicion_pago": {
+   "columna_csv": 20,
+   "valores_distintos": 14,
+   "top": [
+    {
+     "valor": "CONTADO",
+     "renglones": 2007421
+    },
+    {
+     "valor": "30 DIAS",
+     "renglones": 29661
+    },
+    {
+     "valor": "8 DIAS",
+     "renglones": 4937
+    },
+    {
+     "valor": "60 DIAS",
+     "renglones": 2633
+    },
+    {
+     "valor": "15 DIAS",
+     "renglones": 757
+    },
+    {
+     "valor": "25 DIAS",
+     "renglones": 621
+    },
+    {
+     "valor": "1 DIA",
+     "renglones": 469
+    },
+    {
+     "valor": "90 DIAS",
+     "renglones": 165
+    },
+    {
+     "valor": "45 DIAS",
+     "renglones": 152
+    },
+    {
+     "valor": "",
+     "renglones": 145
+    },
+    {
+     "valor": "120 DIAS",
+     "renglones": 145
+    },
+    {
+     "valor": "20 DIAS",
+     "renglones": 105
+    },
+    {
+     "valor": "7 DIAS",
+     "renglones": 26
+    },
+    {
+     "valor": "contado",
+     "renglones": 18
+    }
+   ]
+  },
+  "ejercicio": {
+   "columna_csv": 26,
+   "valores_distintos": 1,
+   "top": [
+    {
+     "valor": "2026",
+     "renglones": 2047255
+    }
+   ]
+  },
+  "tipo_documento": {
+   "columna_csv": 29,
+   "valores_distintos": 5,
+   "top": [
+    {
+     "valor": "BO",
+     "renglones": 1317958
+    },
+    {
+     "valor": "DE",
+     "renglones": 649613
+    },
+    {
+     "valor": "BC",
+     "renglones": 61725
+    },
+    {
+     "valor": "EC",
+     "renglones": 17956
+    },
+    {
+     "valor": "NULL",
+     "renglones": 3
+    }
+   ]
+  },
+  "lista_precios": {
+   "columna_csv": 30,
+   "valores_distintos": 4,
+   "top": [
+    {
+     "valor": "MENUDEO",
+     "renglones": 2046397
+    },
+    {
+     "valor": "DISTRIBUID",
+     "renglones": 639
+    },
+    {
+     "valor": "MAYOREO",
+     "renglones": 175
+    },
+    {
+     "valor": "MED MAYORE",
+     "renglones": 44
+    }
+   ]
+  },
+  "iva_pct": {
+   "columna_csv": 32,
+   "valores_distintos": 2,
+   "top": [
+    {
+     "valor": "16",
+     "renglones": 1783185
+    },
+    {
+     "valor": "8",
+     "renglones": 264070
+    }
+   ]
+  },
+  "almacen_tipo": {
+   "columna_csv": 33,
+   "valores_distintos": 6,
+   "top": [
+    {
+     "valor": "TIENDA",
+     "renglones": 2046362
+    },
+    {
+     "valor": "NULL",
+     "renglones": 596
+    },
+    {
+     "valor": "Estafeta",
+     "renglones": 193
+    },
+    {
+     "valor": "Bordados Tulipa",
+     "renglones": 43
+    },
+    {
+     "valor": "PRINCIPAL",
+     "renglones": 32
+    },
+    {
+     "valor": "Grupo Regio Saf",
+     "renglones": 29
+    }
+   ]
+  },
+  "nombre_direccion": {
+   "columna_csv": 35,
+   "valores_distintos": 5,
+   "top": [
+    {
+     "valor": "PRINCIPAL",
+     "renglones": 2046394
+    },
+    {
+     "valor": "NULL",
+     "renglones": 596
+    },
+    {
+     "valor": "Estafeta",
+     "renglones": 193
+    },
+    {
+     "valor": "Bordados Tulipa",
+     "renglones": 43
+    },
+    {
+     "valor": "Grupo Regio Saf",
+     "renglones": 29
+    }
+   ]
+  },
+  "cve_direccion": {
+   "columna_csv": 36,
+   "valores_distintos": 5,
+   "top": [
+    {
+     "valor": "01",
+     "renglones": 1038752
+    },
+    {
+     "valor": "02",
+     "renglones": 759108
+    },
+    {
+     "valor": "03",
+     "renglones": 238763
+    },
+    {
+     "valor": "04",
+     "renglones": 7353
+    },
+    {
+     "valor": "06",
+     "renglones": 3279
+    }
+   ]
+  },
+  "almacen_origen": {
+   "columna_csv": 57,
+   "valores_distintos": 618,
+   "top": [
+    {
+     "valor": "NULL",
+     "renglones": 36362
+    },
+    {
+     "valor": "TAMPICOEJERCITO",
+     "renglones": 29411
+    },
+    {
+     "valor": "POZARICA2",
+     "renglones": 19652
+    },
+    {
+     "valor": "VILLAHERMOSA6",
+     "renglones": 17598
+    },
+    {
+     "valor": "POZARICA",
+     "renglones": 17066
+    },
+    {
+     "valor": "EJERCITO-5",
+     "renglones": 14375
+    },
+    {
+     "valor": "TAMPICONORTE6",
+     "renglones": 13994
+    },
+    {
+     "valor": "TAMPICONORTE5",
+     "renglones": 13739
+    },
+    {
+     "valor": "EJERCITO",
+     "renglones": 13622
+    },
+    {
+     "valor": "BOCADELRIO2",
+     "renglones": 13550
+    },
+    {
+     "valor": "COATZACOALCOS4",
+     "renglones": 13454
+    },
+    {
+     "valor": "VILLAHERMOSA5",
+     "renglones": 13423
+    },
+    {
+     "valor": "VILLAHERMOSA2",
+     "renglones": 13326
+    },
+    {
+     "valor": "REYNOSA7",
+     "renglones": 12112
+    },
+    {
+     "valor": "BOCADELRIO4",
+     "renglones": 11992
+    },
+    {
+     "valor": "SALTILLOAMERICA",
+     "renglones": 11764
+    },
+    {
+     "valor": "REYNOSA4",
+     "renglones": 11518
+    },
+    {
+     "valor": "CHIHUAHUA3",
+     "renglones": 10971
+    },
+    {
+     "valor": "QUERETARO5",
+     "renglones": 10823
+    },
+    {
+     "valor": "POZARICA4",
+     "renglones": 10609
+    },
+    {
+     "valor": "TAMPICOCENTRO7",
+     "renglones": 10603
+    },
+    {
+     "valor": "TAMPICOCENTRO2",
+     "renglones": 10371
+    },
+    {
+     "valor": "MONTERREY7",
+     "renglones": 10350
+    },
+    {
+     "valor": "QUERETARO4",
+     "renglones": 9978
+    },
+    {
+     "valor": "MTYSANPEDRO4",
+     "renglones": 9911
+    },
+    {
+     "valor": "SANLUIS6",
+     "renglones": 9849
+    },
+    {
+     "valor": "MERIDA",
+     "renglones": 9695
+    },
+    {
+     "valor": "REYNOSA6",
+     "renglones": 9627
+    },
+    {
+     "valor": "CDCARMEN4",
+     "renglones": 9500
+    },
+    {
+     "valor": "COATZACOALCOS5",
+     "renglones": 9039
+    },
+    {
+     "valor": "VILLAUNIV3",
+     "renglones": 8969
+    },
+    {
+     "valor": "VICTORIA3",
+     "renglones": 8943
+    },
+    {
+     "valor": "SALTILLO7",
+     "renglones": 8771
+    },
+    {
+     "valor": "TORREON2",
+     "renglones": 8771
+    },
+    {
+     "valor": "MEXICALI2",
+     "renglones": 8752
+    },
+    {
+     "valor": "SANLUIS8",
+     "renglones": 8688
+    },
+    {
+     "valor": "ZACATECAS3",
+     "renglones": 8608
+    },
+    {
+     "valor": "CDJUAREZ",
+     "renglones": 8562
+    },
+    {
+     "valor": "DESKTOP-1U8BJKF",
+     "renglones": 8557
+    },
+    {
+     "valor": "GUADALAJARA7",
+     "renglones": 8454
+    },
+    {
+     "valor": "TORREON4",
+     "renglones": 8187
+    },
+    {
+     "valor": "TIJUANA3",
+     "renglones": 8108
+    },
+    {
+     "valor": "NORTEN2",
+     "renglones": 7977
+    },
+    {
+     "valor": "TORREONINDEP2",
+     "renglones": 7906
+    },
+    {
+     "valor": "VILLAHERMOSA1",
+     "renglones": 7891
+    },
+    {
+     "valor": "BOCADELRIO3",
+     "renglones": 7855
+    },
+    {
+     "valor": "MXLICARDENAS3",
+     "renglones": 7761
+    },
+    {
+     "valor": "MTYSANNICOLAS3",
+     "renglones": 7738
+    },
+    {
+     "valor": "TUXTLA4",
+     "renglones": 7661
+    },
+    {
+     "valor": "OAXACA2",
+     "renglones": 7548
+    },
+    {
+     "valor": "TAMPICOEJECTO10",
+     "renglones": 7523
+    },
+    {
+     "valor": "CHIHUAHUA2",
+     "renglones": 7496
+    },
+    {
+     "valor": "VERACRUZ4",
+     "renglones": 7450
+    },
+    {
+     "valor": "SLPCARRANZA3",
+     "renglones": 7323
+    },
+    {
+     "valor": "HERMOSILLO2",
+     "renglones": 7319
+    },
+    {
+     "valor": "COATZACOALCOS",
+     "renglones": 7252
+    },
+    {
+     "valor": "VALLARTA4",
+     "renglones": 7228
+    },
+    {
+     "valor": "SLPCARRANZA4",
+     "renglones": 7095
+    },
+    {
+     "valor": "JUAREZVICTORIA",
+     "renglones": 7017
+    },
+    {
+     "valor": "MEXICALI5",
+     "renglones": 7009
+    },
+    {
+     "valor": "POZARICA5",
+     "renglones": 6952
+    },
+    {
+     "valor": "REYNOSA2",
+     "renglones": 6952
+    },
+    {
+     "valor": "CHIHSAUCITO2",
+     "renglones": 6940
+    },
+    {
+     "valor": "PUEBLA2",
+     "renglones": 6893
+    },
+    {
+     "valor": "LEON3",
+     "renglones": 6892
+    },
+    {
+     "valor": "TIJUANA4",
+     "renglones": 6885
+    },
+    {
+     "valor": "ACAPULCO4",
+     "renglones": 6884
+    },
+    {
+     "valor": "TORREONINDEP5",
+     "renglones": 6838
+    },
+    {
+     "valor": "ACAPULCO2",
+     "renglones": 6829
+    },
+    {
+     "valor": "VERACRUZ",
+     "renglones": 6809
+    },
+    {
+     "valor": "HSOLIDARIDAD2",
+     "renglones": 6753
+    },
+    {
+     "valor": "VENTASNORMA",
+     "renglones": 6708
+    },
+    {
+     "valor": "VERACRUZ3",
+     "renglones": 6689
+    },
+    {
+     "valor": "TIJUANA",
+     "renglones": 6688
+    },
+    {
+     "valor": "ZACATECAS2",
+     "renglones": 6683
+    },
+    {
+     "valor": "TAMPICOCENTRO9",
+     "renglones": 6671
+    },
+    {
+     "valor": "SLPCARRANZA2",
+     "renglones": 6652
+    },
+    {
+     "valor": "QUERETARO2-LAP",
+     "renglones": 6639
+    },
+    {
+     "valor": "LOSMOCHIS2",
+     "renglones": 6626
+    },
+    {
+     "valor": "AGUASCALIENTES7",
+     "renglones": 6612
+    },
+    {
+     "valor": "CDJUAREZ5",
+     "renglones": 6596
+    },
+    {
+     "valor": "MTYGARZASADA4",
+     "renglones": 6557
+    },
+    {
+     "valor": "MORELIA",
+     "renglones": 6528
+    },
+    {
+     "valor": "QUERETARO8",
+     "renglones": 6525
+    },
+    {
+     "valor": "HERMOSILLO4",
+     "renglones": 6474
+    },
+    {
+     "valor": "REYNOSA5",
+     "renglones": 6463
+    },
+    {
+     "valor": "DURANGO2",
+     "renglones": 6403
+    },
+    {
+     "valor": "VILLAHERMOSA4",
+     "renglones": 6393
+    },
+    {
+     "valor": "CULIACAN2",
+     "renglones": 6392
+    },
+    {
+     "valor": "MONTERREYGPE3",
+     "renglones": 6392
+    },
+    {
+     "valor": "TUXTLA2",
+     "renglones": 6317
+    },
+    {
+     "valor": "TORREONINDEP4",
+     "renglones": 6230
+    },
+    {
+     "valor": "CDCARMEN3",
+     "renglones": 6176
+    },
+    {
+     "valor": "MTYSANNICOLAS2",
+     "renglones": 6159
+    },
+    {
+     "valor": "AGUASCALIENTES5",
+     "renglones": 6147
+    },
+    {
+     "valor": "VICTORIA4",
+     "renglones": 6101
+    },
+    {
+     "valor": "CULIACAN4",
+     "renglones": 6067
+    },
+    {
+     "valor": "QUERETAROZOCO2",
+     "renglones": 6015
+    },
+    {
+     "valor": "MXLICARDENAS4",
+     "renglones": 6012
+    },
+    {
+     "valor": "TOLUCA4",
+     "renglones": 5920
+    },
+    {
+     "valor": "MAZATLAN3",
+     "renglones": 5898
+    },
+    {
+     "valor": "SALTILLO5",
+     "renglones": 5895
+    },
+    {
+     "valor": "NAUCALPAN2",
+     "renglones": 5876
+    },
+    {
+     "valor": "TAMPICOCENTRO",
+     "renglones": 5856
+    },
+    {
+     "valor": "GUADALAJARA2",
+     "renglones": 5789
+    },
+    {
+     "valor": "JUAREZVICTORIA7",
+     "renglones": 5738
+    },
+    {
+     "valor": "CDCARMEN2",
+     "renglones": 5731
+    },
+    {
+     "valor": "MAZATLAN2",
+     "renglones": 5675
+    },
+    {
+     "valor": "PLAYADELCARMEN5",
+     "renglones": 5668
+    },
+    {
+     "valor": "VILLAUNIV6",
+     "renglones": 5655
+    },
+    {
+     "valor": "VILLAUNIV5",
+     "renglones": 5653
+    },
+    {
+     "valor": "MERIDA3",
+     "renglones": 5580
+    },
+    {
+     "valor": "MEXICALICARDENA",
+     "renglones": 5538
+    },
+    {
+     "valor": "ACAPULCO5",
+     "renglones": 5511
+    },
+    {
+     "valor": "NORTEN1",
+     "renglones": 5508
+    },
+    {
+     "valor": "CYAXCHILAN5",
+     "renglones": 5487
+    },
+    {
+     "valor": "TAMPICOCENTRO8",
+     "renglones": 5457
+    },
+    {
+     "valor": "TUXTLA5",
+     "renglones": 5398
+    },
+    {
+     "valor": "QUERETAROZOCO3",
+     "renglones": 5394
+    },
+    {
+     "valor": "QUERETAROFEB5",
+     "renglones": 5352
+    },
+    {
+     "valor": "AGUASCALIENTES2",
+     "renglones": 5329
+    },
+    {
+     "valor": "TAPACHULA2",
+     "renglones": 5292
+    },
+    {
+     "valor": "TIJDIAZORDAZ3",
+     "renglones": 5253
+    },
+    {
+     "valor": "CANCUN8",
+     "renglones": 5196
+    },
+    {
+     "valor": "PUEBLA4",
+     "renglones": 5187
+    },
+    {
+     "valor": "AGUASCALIENTES8",
+     "renglones": 5165
+    },
+    {
+     "valor": "CANCUN7",
+     "renglones": 5134
+    },
+    {
+     "valor": "POZARICA3",
+     "renglones": 5129
+    },
+    {
+     "valor": "DURANGO5",
+     "renglones": 5110
+    },
+    {
+     "valor": "VERACRUZ2",
+     "renglones": 5095
+    },
+    {
+     "valor": "VER-INDUST2",
+     "renglones": 5091
+    },
+    {
+     "valor": "IZTACALCO4",
+     "renglones": 5091
+    },
+    {
+     "valor": "CHIHSAUCITO4",
+     "renglones": 4979
+    },
+    {
+     "valor": "QUERETARO7",
+     "renglones": 4957
+    },
+    {
+     "valor": "ACAPULCO3",
+     "renglones": 4955
+    },
+    {
+     "valor": "MONTERREYGPE6",
+     "renglones": 4922
+    },
+    {
+     "valor": "MTYSANTACAT2",
+     "renglones": 4902
+    },
+    {
+     "valor": "MTYSANPEDRO5",
+     "renglones": 4893
+    },
+    {
+     "valor": "CDJUAREZ3",
+     "renglones": 4881
+    },
+    {
+     "valor": "NORTEN3",
+     "renglones": 4832
+    },
+    {
+     "valor": "PACHUCA4",
+     "renglones": 4832
+    },
+    {
+     "valor": "MERIDA7",
+     "renglones": 4831
+    },
+    {
+     "valor": "MTYSANPEDRO3",
+     "renglones": 4828
+    },
+    {
+     "valor": "LOSCABOS4",
+     "renglones": 4826
+    },
+    {
+     "valor": "SANLUIS4",
+     "renglones": 4822
+    },
+    {
+     "valor": "TIJDIAZORDAZ4",
+     "renglones": 4815
+    },
+    {
+     "valor": "TAMPICOEJE7",
+     "renglones": 4778
+    },
+    {
+     "valor": "LEONFCOVILLA2",
+     "renglones": 4775
+    },
+    {
+     "valor": "MTYSANNICOLAS5",
+     "renglones": 4769
+    },
+    {
+     "valor": "PUEBLA3",
+     "renglones": 4745
+    },
+    {
+     "valor": "VERACRUZ5",
+     "renglones": 4738
+    },
+    {
+     "valor": "JUAREZPORVENIR2",
+     "renglones": 4728
+    },
+    {
+     "valor": "LEONFCOVILLA5",
+     "renglones": 4712
+    },
+    {
+     "valor": "NAUCALPAN",
+     "renglones": 4674
+    },
+    {
+     "valor": "CYAXCHILAN3",
+     "renglones": 4634
+    },
+    {
+     "valor": "HERMOSILLO3",
+     "renglones": 4632
+    },
+    {
+     "valor": "OAXACA",
+     "renglones": 4624
+    },
+    {
+     "valor": "PUEBLAJP5",
+     "renglones": 4585
+    },
+    {
+     "valor": "VILLAUNIV2",
+     "renglones": 4554
+    },
+    {
+     "valor": "TORREONINDEP3",
+     "renglones": 4547
+    },
+    {
+     "valor": "LEONFCOVILLA3",
+     "renglones": 4537
+    },
+    {
+     "valor": "NORTEX1",
+     "renglones": 4502
+    },
+    {
+     "valor": "CUERNAVACA5",
+     "renglones": 4456
+    },
+    {
+     "valor": "TAMPICOCENTRO10",
+     "renglones": 4447
+    },
+    {
+     "valor": "ZACATECAS",
+     "renglones": 4411
+    },
+    {
+     "valor": "VALLARTA3",
+     "renglones": 4410
+    },
+    {
+     "valor": "GUADALAJARAAVIA",
+     "renglones": 4389
+    },
+    {
+     "valor": "AGSBOSQUES4",
+     "renglones": 4340
+    },
+    {
+     "valor": "JUAREZVICTORIA4",
+     "renglones": 4321
+    },
+    {
+     "valor": "TAMPICONORTE8",
+     "renglones": 4311
+    },
+    {
+     "valor": "REYNOSA",
+     "renglones": 4273
+    },
+    {
+     "valor": "MAZATLAN",
+     "renglones": 4263
+    },
+    {
+     "valor": "OAXACA4",
+     "renglones": 4237
+    },
+    {
+     "valor": "CANCUN3",
+     "renglones": 4220
+    },
+    {
+     "valor": "AGSBOSQUES",
+     "renglones": 4195
+    },
+    {
+     "valor": "QUERETAROZOCO5",
+     "renglones": 4180
+    },
+    {
+     "valor": "TAMPICONORTE7",
+     "renglones": 4177
+    },
+    {
+     "valor": "PUEBLAJP4",
+     "renglones": 4165
+    },
+    {
+     "valor": "ZAPOPAN5",
+     "renglones": 4161
+    },
+    {
+     "valor": "SLPINDUSTRIAS3",
+     "renglones": 4158
+    },
+    {
+     "valor": "GDLAMERICAS2",
+     "renglones": 4145
+    },
+    {
+     "valor": "GDLREVOLUCION3",
+     "renglones": 4101
+    },
+    {
+     "valor": "TIJDIAZORDAZ5",
+     "renglones": 4100
+    },
+    {
+     "valor": "MONTERREY6",
+     "renglones": 4090
+    },
+    {
+     "valor": "COATZACOALCOS3",
+     "renglones": 4087
+    },
+    {
+     "valor": "NAUCALPAN3",
+     "renglones": 4072
+    },
+    {
+     "valor": "CHIHUAHUA4",
+     "renglones": 4062
+    },
+    {
+     "valor": "VICTORIA5",
+     "renglones": 4058
+    },
+    {
+     "valor": "MTYLASFUENTES2",
+     "renglones": 4053
+    },
+    {
+     "valor": "PIEDRASNEGRAS3",
+     "renglones": 4049
+    },
+    {
+     "valor": "CDJUAREZ9",
+     "renglones": 4041
+    },
+    {
+     "valor": "MAZATLAN5",
+     "renglones": 4015
+    },
+    {
+     "valor": "REYNOSA8",
+     "renglones": 4009
+    },
+    {
+     "valor": "MEXICALI3",
+     "renglones": 3994
+    },
+    {
+     "valor": "LOSMOCHIS4",
+     "renglones": 3992
+    },
+    {
+     "valor": "CHIHSAUCITO3",
+     "renglones": 3976
+    },
+    {
+     "valor": "VILLAUNIV4",
+     "renglones": 3946
+    },
+    {
+     "valor": "TAMPICOCENTRO6",
+     "renglones": 3943
+    },
+    {
+     "valor": "TOLUCA2N",
+     "renglones": 3930
+    },
+    {
+     "valor": "DURANGO",
+     "renglones": 3873
+    },
+    {
+     "valor": "CHIHSAUCITO5",
+     "renglones": 3813
+    },
+    {
+     "valor": "VER-INDUST4",
+     "renglones": 3810
+    },
+    {
+     "valor": "JUAREZVICTORIA3",
+     "renglones": 3794
+    },
+    {
+     "valor": "QUERETAROZOCO4",
+     "renglones": 3781
+    },
+    {
+     "valor": "MONTERREYGPE4",
+     "renglones": 3767
+    },
+    {
+     "valor": "XALAPA2",
+     "renglones": 3765
+    },
+    {
+     "valor": "CHIHUAHUA6",
+     "renglones": 3737
+    },
+    {
+     "valor": "BOCADELRIO6",
+     "renglones": 3721
+    },
+    {
+     "valor": "GUADALAJARA4",
+     "renglones": 3705
+    },
+    {
+     "valor": "COLIMA4",
+     "renglones": 3699
+    },
+    {
+     "valor": "LEON4",
+     "renglones": 3618
+    },
+    {
+     "valor": "AGUASCALIENTES",
+     "renglones": 3613
+    },
+    {
+     "valor": "GDLAMERICAS6",
+     "renglones": 3608
+    },
+    {
+     "valor": "PLAYADELCARMEN",
+     "renglones": 3607
+    },
+    {
+     "valor": "HSOLIDARIDAD5",
+     "renglones": 3605
+    },
+    {
+     "valor": "GDLAMERICAS5",
+     "renglones": 3597
+    },
+    {
+     "valor": "MEXICALI4",
+     "renglones": 3562
+    },
+    {
+     "valor": "PACHUCA3",
+     "renglones": 3559
+    },
+    {
+     "valor": "DURANGO6",
+     "renglones": 3557
+    },
+    {
+     "valor": "ECATEPEC2",
+     "renglones": 3552
+    },
+    {
+     "valor": "ECATEPEC3",
+     "renglones": 3526
+    },
+    {
+     "valor": "MTYLASFUENTES3",
+     "renglones": 3492
+    },
+    {
+     "valor": "LOSMOCHIS3",
+     "renglones": 3490
+    },
+    {
+     "valor": "HERMOSILLO5",
+     "renglones": 3450
+    },
+    {
+     "valor": "AGSBOSQUES2",
+     "renglones": 3448
+    },
+    {
+     "valor": "TIJUANA2",
+     "renglones": 3437
+    },
+    {
+     "valor": "TOLUCA6",
+     "renglones": 3382
+    },
+    {
+     "valor": "JUAREZPORVENIR5",
+     "renglones": 3357
+    },
+    {
+     "valor": "MTYSANNICOLAS4",
+     "renglones": 3342
+    },
+    {
+     "valor": "CDOBREGON2",
+     "renglones": 3326
+    },
+    {
+     "valor": "MONTERREY3",
+     "renglones": 3291
+    },
+    {
+     "valor": "AGUASCALIENTES4",
+     "renglones": 3278
+    },
+    {
+     "valor": "IRAPUATO3",
+     "renglones": 3258
+    },
+    {
+     "valor": "QUERETARO",
+     "renglones": 3255
+    },
+    {
+     "valor": "TOLUCA3",
+     "renglones": 3241
+    },
+    {
+     "valor": "CELAYA5",
+     "renglones": 3236
+    },
+    {
+     "valor": "TAPACHULA3",
+     "renglones": 3231
+    },
+    {
+     "valor": "CANCUN",
+     "renglones": 3229
+    },
+    {
+     "valor": "MXLICARDENAS6",
+     "renglones": 3225
+    },
+    {
+     "valor": "MERIDA8",
+     "renglones": 3203
+    },
+    {
+     "valor": "MERIDA5",
+     "renglones": 3200
+    },
+    {
+     "valor": "TIJDIAZORDAZ6",
+     "renglones": 3199
+    },
+    {
+     "valor": "NAUCALPAN8",
+     "renglones": 3198
+    },
+    {
+     "valor": "CELAYA2",
+     "renglones": 3185
+    },
+    {
+     "valor": "LEON8",
+     "renglones": 3183
+    },
+    {
+     "valor": "IZTACALCO",
+     "renglones": 3171
+    },
+    {
+     "valor": "SLPCARRANZA6",
+     "renglones": 3167
+    },
+    {
+     "valor": "LOSCABOS2",
+     "renglones": 3159
+    },
+    {
+     "valor": "TIJDIAZORDAZ",
+     "renglones": 3128
+    },
+    {
+     "valor": "VICTORIA",
+     "renglones": 3111
+    },
+    {
+     "valor": "GDLAMERICAS4",
+     "renglones": 3098
+    },
+    {
+     "valor": "MEXICALI6",
+     "renglones": 3085
+    },
+    {
+     "valor": "BOCADELRIO5",
+     "renglones": 3076
+    },
+    {
+     "valor": "VER-INDUST5",
+     "renglones": 3072
+    },
+    {
+     "valor": "CDOBREGON",
+     "renglones": 3070
+    },
+    {
+     "valor": "TIJDIAZORDAZ2",
+     "renglones": 3042
+    },
+    {
+     "valor": "PACHUCA2",
+     "renglones": 3036
+    },
+    {
+     "valor": "MONTERREYGPE5",
+     "renglones": 3034
+    },
+    {
+     "valor": "JUAREZVICTORIA2",
+     "renglones": 3007
+    },
+    {
+     "valor": "GUADALAJARA3",
+     "renglones": 3005
+    },
+    {
+     "valor": "CANCUN4",
+     "renglones": 2999
+    },
+    {
+     "valor": "MTYSANTACAT3",
+     "renglones": 2990
+    },
+    {
+     "valor": "GUADALAJARACHAP",
+     "renglones": 2988
+    },
+    {
+     "valor": "PIEDRASNEGRAS6",
+     "renglones": 2979
+    },
+    {
+     "valor": "COYOACAN2",
+     "renglones": 2969
+    },
+    {
+     "valor": "CDJUAREZ4",
+     "renglones": 2936
+    },
+    {
+     "valor": "MTYGARZASADA3",
+     "renglones": 2922
+    },
+    {
+     "valor": "TORREON5",
+     "renglones": 2921
+    },
+    {
+     "valor": "VTSCATALOGO5",
+     "renglones": 2915
+    },
+    {
+     "valor": "CANCUN6",
+     "renglones": 2898
+    },
+    {
+     "valor": "ITZIMNA2",
+     "renglones": 2897
+    },
+    {
+     "valor": "MTYLASFUENTES5",
+     "renglones": 2889
+    },
+    {
+     "valor": "MERIDA2",
+     "renglones": 2884
+    },
+    {
+     "valor": "TOLUCA1N",
+     "renglones": 2872
+    },
+    {
+     "valor": "MTYLASFUENTES",
+     "renglones": 2868
+    },
+    {
+     "valor": "MONTERREY5",
+     "renglones": 2855
+    },
+    {
+     "valor": "TLCDELMAZO6",
+     "renglones": 2849
+    },
+    {
+     "valor": "TLCDELMAZO2",
+     "renglones": 2845
+    },
+    {
+     "valor": "LOSCABOS3",
+     "renglones": 2832
+    },
+    {
+     "valor": "EJERCITOX2",
+     "renglones": 2832
+    },
+    {
+     "valor": "CYAXCHILAN4",
+     "renglones": 2825
+    },
+    {
+     "valor": "OAXACAGPE3",
+     "renglones": 2820
+    },
+    {
+     "valor": "AGSBOSQUES3",
+     "renglones": 2812
+    },
+    {
+     "valor": "TEPIC2",
+     "renglones": 2780
+    },
+    {
+     "valor": "PUEBLA5",
+     "renglones": 2779
+    },
+    {
+     "valor": "MXLICARDENAS",
+     "renglones": 2750
+    },
+    {
+     "valor": "XALAPA4",
+     "renglones": 2750
+    },
+    {
+     "valor": "SALTILLO4",
+     "renglones": 2739
+    },
+    {
+     "valor": "JUAREZPORVENIR3",
+     "renglones": 2736
+    },
+    {
+     "valor": "CULIACAN3",
+     "renglones": 2731
+    },
+    {
+     "valor": "ECATEPEC",
+     "renglones": 2723
+    },
+    {
+     "valor": "CDJUAREZ8",
+     "renglones": 2710
+    },
+    {
+     "valor": "MTYSANTACAT5",
+     "renglones": 2699
+    },
+    {
+     "valor": "SALTILLO2",
+     "renglones": 2698
+    },
+    {
+     "valor": "CANCUN2",
+     "renglones": 2681
+    },
+    {
+     "valor": "TORREON3",
+     "renglones": 2680
+    },
+    {
+     "valor": "PIEDRASNEGRAS2",
+     "renglones": 2648
+    },
+    {
+     "valor": "TAMPICOCENTRO3",
+     "renglones": 2633
+    },
+    {
+     "valor": "VILLAHERMOSA9",
+     "renglones": 2620
+    },
+    {
+     "valor": "TORREONINDEP7",
+     "renglones": 2611
+    },
+    {
+     "valor": "CUAUTITLAN2",
+     "renglones": 2611
+    },
+    {
+     "valor": "GUADALUPE5",
+     "renglones": 2607
+    },
+    {
+     "valor": "SLPCARRANZA7",
+     "renglones": 2586
+    },
+    {
+     "valor": "NEZA3",
+     "renglones": 2548
+    },
+    {
+     "valor": "SANLUIS2",
+     "renglones": 2535
+    },
+    {
+     "valor": "TIJUANA7",
+     "renglones": 2535
+    },
+    {
+     "valor": "CUAUTITLAN5",
+     "renglones": 2527
+    },
+    {
+     "valor": "CUERNAVACA2",
+     "renglones": 2497
+    },
+    {
+     "valor": "DURANGO4",
+     "renglones": 2492
+    },
+    {
+     "valor": "QUERETARO9",
+     "renglones": 2478
+    },
+    {
+     "valor": "COLIMA3",
+     "renglones": 2463
+    },
+    {
+     "valor": "PUEBLAJP6",
+     "renglones": 2458
+    },
+    {
+     "valor": "CYAXCHILAN",
+     "renglones": 2457
+    },
+    {
+     "valor": "NEZA2",
+     "renglones": 2450
+    },
+    {
+     "valor": "MTYESCOBEDO4",
+     "renglones": 2445
+    },
+    {
+     "valor": "ITZIMNA3",
+     "renglones": 2443
+    },
+    {
+     "valor": "QUERETAROZOCO",
+     "renglones": 2435
+    },
+    {
+     "valor": "PUEBLA",
+     "renglones": 2417
+    },
+    {
+     "valor": "NAUCALPAN4",
+     "renglones": 2401
+    },
+    {
+     "valor": "LOSMOCHIS5",
+     "renglones": 2396
+    },
+    {
+     "valor": "ZAPOPAN2",
+     "renglones": 2377
+    },
+    {
+     "valor": "NAUCALPAN5",
+     "renglones": 2375
+    },
+    {
+     "valor": "CUAUTITLAN4",
+     "renglones": 2372
+    },
+    {
+     "valor": "MXLICARDENAS5",
+     "renglones": 2360
+    },
+    {
+     "valor": "LOSCABOS",
+     "renglones": 2353
+    },
+    {
+     "valor": "DISTRIBUCION2",
+     "renglones": 2351
+    },
+    {
+     "valor": "IZTACALCO2",
+     "renglones": 2328
+    },
+    {
+     "valor": "XALAPA5",
+     "renglones": 2323
+    },
+    {
+     "valor": "VERACRUZ6",
+     "renglones": 2306
+    },
+    {
+     "valor": "SLPINDUSTRIAS5",
+     "renglones": 2296
+    },
+    {
+     "valor": "COYOACAN5",
+     "renglones": 2286
+    },
+    {
+     "valor": "MAZATLAN4",
+     "renglones": 2282
+    },
+    {
+     "valor": "IRAPUATO2",
+     "renglones": 2278
+    },
+    {
+     "valor": "CDJUAREZ2",
+     "renglones": 2273
+    },
+    {
+     "valor": "PIEDRASNEGRAS5",
+     "renglones": 2257
+    },
+    {
+     "valor": "VTSCATALOGO6",
+     "renglones": 2224
+    },
+    {
+     "valor": "VALLEJO3",
+     "renglones": 2221
+    },
+    {
+     "valor": "SANLUIS",
+     "renglones": 2209
+    },
+    {
+     "valor": "DISTRIBUCION4",
+     "renglones": 2208
+    },
+    {
+     "valor": "SLPCARRANZA",
+     "renglones": 2201
+    },
+    {
+     "valor": "VILLAHERMOSA8N",
+     "renglones": 2192
+    },
+    {
+     "valor": "CUERNAVACA",
+     "renglones": 2188
+    },
+    {
+     "valor": "SANMIGUEL2",
+     "renglones": 2184
+    },
+    {
+     "valor": "LOSMOCHIS",
+     "renglones": 2175
+    },
+    {
+     "valor": "LOSMOCHIS6",
+     "renglones": 2163
+    },
+    {
+     "valor": "PACHUCA5",
+     "renglones": 2156
+    },
+    {
+     "valor": "LEON2",
+     "renglones": 2153
+    },
+    {
+     "valor": "MERIDA4",
+     "renglones": 2149
+    },
+    {
+     "valor": "MORELIA5",
+     "renglones": 2137
+    },
+    {
+     "valor": "MTYESCOBEDO5",
+     "renglones": 2124
+    },
+    {
+     "valor": "COYOACAN4",
+     "renglones": 2117
+    },
+    {
+     "valor": "VENTASCATALAGO",
+     "renglones": 2099
+    },
+    {
+     "valor": "VILLAHERMOSA3",
+     "renglones": 2099
+    },
+    {
+     "valor": "SALTILLO3",
+     "renglones": 2090
+    },
+    {
+     "valor": "JUAREZVICTORIA5",
+     "renglones": 2066
+    },
+    {
+     "valor": "MTYELOYCAV2",
+     "renglones": 2065
+    },
+    {
+     "valor": "SLPINDUSTRIAS2",
+     "renglones": 2063
+    },
+    {
+     "valor": "CELAYA3",
+     "renglones": 2048
+    },
+    {
+     "valor": "COYOACAN3",
+     "renglones": 2048
+    },
+    {
+     "valor": "COLIMA2",
+     "renglones": 2039
+    },
+    {
+     "valor": "ECATEPEC5",
+     "renglones": 2032
+    },
+    {
+     "valor": "TAPACHULA4",
+     "renglones": 2029
+    },
+    {
+     "valor": "IRAPUATO4",
+     "renglones": 2025
+    },
+    {
+     "valor": "TORREON7",
+     "renglones": 2014
+    },
+    {
+     "valor": "VER-INDUST3",
+     "renglones": 2007
+    },
+    {
+     "valor": "GDLAMERICAS",
+     "renglones": 1988
+    },
+    {
+     "valor": "NAUCALPAN7",
+     "renglones": 1951
+    },
+    {
+     "valor": "VICTORIA2",
+     "renglones": 1951
+    },
+    {
+     "valor": "MERCADOTECNIA5",
+     "renglones": 1922
+    },
+    {
+     "valor": "TUXTLA3",
+     "renglones": 1917
+    },
+    {
+     "valor": "MONTERREYGPE",
+     "renglones": 1912
+    },
+    {
+     "valor": "TIJUANA5",
+     "renglones": 1907
+    },
+    {
+     "valor": "COYOACANCAF",
+     "renglones": 1893
+    },
+    {
+     "valor": "MORELIA4",
+     "renglones": 1893
+    },
+    {
+     "valor": "VENTASCATALOGO2",
+     "renglones": 1886
+    },
+    {
+     "valor": "GDLREVOLUCION4",
+     "renglones": 1859
+    },
+    {
+     "valor": "VILLAUNIV",
+     "renglones": 1856
+    },
+    {
+     "valor": "PUEBLAJP2",
+     "renglones": 1831
+    },
+    {
+     "valor": "COYOACANCAF4",
+     "renglones": 1830
+    },
+    {
+     "valor": "GDLAMERICAS3",
+     "renglones": 1826
+    },
+    {
+     "valor": "TUXTLA",
+     "renglones": 1819
+    },
+    {
+     "valor": "TORREON6",
+     "renglones": 1816
+    },
+    {
+     "valor": "COATZACOALCOS2",
+     "renglones": 1814
+    },
+    {
+     "valor": "DISTRIBUCION7",
+     "renglones": 1798
+    },
+    {
+     "valor": "NEZA4",
+     "renglones": 1796
+    },
+    {
+     "valor": "GDLREVOLUCION2",
+     "renglones": 1778
+    },
+    {
+     "valor": "ZACATECAS4",
+     "renglones": 1777
+    },
+    {
+     "valor": "COYOACANCAF3",
+     "renglones": 1774
+    },
+    {
+     "valor": "SALTILLO",
+     "renglones": 1765
+    },
+    {
+     "valor": "CHIHUAHUA7",
+     "renglones": 1757
+    },
+    {
+     "valor": "MTYLASFUENTES4",
+     "renglones": 1751
+    },
+    {
+     "valor": "SANMIGUEL3",
+     "renglones": 1744
+    },
+    {
+     "valor": "SANLUISCARRANZA",
+     "renglones": 1744
+    },
+    {
+     "valor": "COYOACANCAF2",
+     "renglones": 1741
+    },
+    {
+     "valor": "TORREONINDEP",
+     "renglones": 1738
+    },
+    {
+     "valor": "CDCARMEN",
+     "renglones": 1719
+    },
+    {
+     "valor": "VALLARTA2",
+     "renglones": 1717
+    },
+    {
+     "valor": "HSOLIDARIDAD",
+     "renglones": 1705
+    },
+    {
+     "valor": "DISTRIBUCION5",
+     "renglones": 1699
+    },
+    {
+     "valor": "CUAUHTEMOC",
+     "renglones": 1698
+    },
+    {
+     "valor": "CUERNAVACA4",
+     "renglones": 1685
+    },
+    {
+     "valor": "VALLARTA5",
+     "renglones": 1684
+    },
+    {
+     "valor": "AGSBOSQUES5",
+     "renglones": 1660
+    },
+    {
+     "valor": "MTYELOYCAV3",
+     "renglones": 1639
+    },
+    {
+     "valor": "GUADALAJARA6",
+     "renglones": 1638
+    },
+    {
+     "valor": "TEPIC5",
+     "renglones": 1634
+    },
+    {
+     "valor": "MTYSANPEDRO",
+     "renglones": 1625
+    },
+    {
+     "valor": "VENTASCATALOGO8",
+     "renglones": 1605
+    },
+    {
+     "valor": "DISTRIBUCION6",
+     "renglones": 1596
+    },
+    {
+     "valor": "QUERETAROFEB2",
+     "renglones": 1591
+    },
+    {
+     "valor": "AUXVNTSLINEA",
+     "renglones": 1580
+    },
+    {
+     "valor": "HSOLIDARIDAD4",
+     "renglones": 1578
+    },
+    {
+     "valor": "CUAUHTEMOC2",
+     "renglones": 1555
+    },
+    {
+     "valor": "PLAYADELCARMEN2",
+     "renglones": 1545
+    },
+    {
+     "valor": "VENTASCATALOGO3",
+     "renglones": 1536
+    },
+    {
+     "valor": "CULIACAN",
+     "renglones": 1518
+    },
+    {
+     "valor": "CUAUHTEMOC3",
+     "renglones": 1505
+    },
+    {
+     "valor": "CUERNAVACA3",
+     "renglones": 1499
+    },
+    {
+     "valor": "CDOBREGON3",
+     "renglones": 1495
+    },
+    {
+     "valor": "LEON6",
+     "renglones": 1471
+    },
+    {
+     "valor": "ZAPOPAN",
+     "renglones": 1468
+    },
+    {
+     "valor": "LEONFCOVILLA4",
+     "renglones": 1459
+    },
+    {
+     "valor": "ECATEPEC4",
+     "renglones": 1454
+    },
+    {
+     "valor": "CUAUTITLAN",
+     "renglones": 1446
+    },
+    {
+     "valor": "DURANGO3N",
+     "renglones": 1382
+    },
+    {
+     "valor": "DISTRIBUCION3",
+     "renglones": 1360
+    },
+    {
+     "valor": "VALLARTA",
+     "renglones": 1336
+    },
+    {
+     "valor": "CUAUHTEMOC5",
+     "renglones": 1320
+    },
+    {
+     "valor": "OAXACAGPE",
+     "renglones": 1319
+    },
+    {
+     "valor": "TLCDELMAZO4",
+     "renglones": 1319
+    },
+    {
+     "valor": "GDLLARIOJA",
+     "renglones": 1319
+    },
+    {
+     "valor": "SANMIGUEL5",
+     "renglones": 1317
+    },
+    {
+     "valor": "QUERETAROFEB",
+     "renglones": 1309
+    },
+    {
+     "valor": "MTYSANNICOLAS",
+     "renglones": 1304
+    },
+    {
+     "valor": "SANLUIS3",
+     "renglones": 1297
+    },
+    {
+     "valor": "JUAREZPORVENIR6",
+     "renglones": 1255
+    },
+    {
+     "valor": "LEONFCOVILLA6",
+     "renglones": 1236
+    },
+    {
+     "valor": "GDLREVOLUCION",
+     "renglones": 1231
+    },
+    {
+     "valor": "CULIACAN6",
+     "renglones": 1229
+    },
+    {
+     "valor": "JUAREZVICTORIA6",
+     "renglones": 1217
+    },
+    {
+     "valor": "HSOLIDARIDAD3",
+     "renglones": 1214
+    },
+    {
+     "valor": "IZTACALCO5",
+     "renglones": 1211
+    },
+    {
+     "valor": "GUADALAJARA",
+     "renglones": 1192
+    },
+    {
+     "valor": "CHIHUAHUA",
+     "renglones": 1191
+    },
+    {
+     "valor": "VALLEJO2",
+     "renglones": 1164
+    },
+    {
+     "valor": "MONTERREYMITRAS",
+     "renglones": 1142
+    },
+    {
+     "valor": "SLPINDUSTRIAS",
+     "renglones": 1141
+    },
+    {
+     "valor": "HERMOSILLO",
+     "renglones": 1124
+    },
+    {
+     "valor": "PUEBLAJP",
+     "renglones": 1113
+    },
+    {
+     "valor": "MTYSANTACAT",
+     "renglones": 1107
+    },
+    {
+     "valor": "GDLLARIOJA2",
+     "renglones": 1093
+    },
+    {
+     "valor": "DISTRIBUCION8",
+     "renglones": 1071
+    },
+    {
+     "valor": "LOSCABOS5",
+     "renglones": 1070
+    },
+    {
+     "valor": "PACHUCA",
+     "renglones": 1061
+    },
+    {
+     "valor": "HERMOSILLO8",
+     "renglones": 1059
+    },
+    {
+     "valor": "MEXICALI",
+     "renglones": 1056
+    },
+    {
+     "valor": "IZTACALCO6",
+     "renglones": 1049
+    },
+    {
+     "valor": "TAPACHULA5",
+     "renglones": 1015
+    },
+    {
+     "valor": "COYOACAN6",
+     "renglones": 1006
+    },
+    {
+     "valor": "LEONFCOVILLA",
+     "renglones": 980
+    },
+    {
+     "valor": "CHIHSAUCITO6",
+     "renglones": 979
+    },
+    {
+     "valor": "TLCDELMAZO3",
+     "renglones": 942
+    },
+    {
+     "valor": "CUAUTITLAN3",
+     "renglones": 942
+    },
+    {
+     "valor": "IRAPUATO5",
+     "renglones": 927
+    },
+    {
+     "valor": "COLIMA",
+     "renglones": 922
+    },
+    {
+     "valor": "MTYSANPEDRO2",
+     "renglones": 907
+    },
+    {
+     "valor": "COYOACANCAF5",
+     "renglones": 892
+    },
+    {
+     "valor": "COYOACAN",
+     "renglones": 885
+    },
+    {
+     "valor": "MTYGARZASADA2",
+     "renglones": 884
+    },
+    {
+     "valor": "COLIMA5",
+     "renglones": 871
+    },
+    {
+     "valor": "JUAREZPORVENIR",
+     "renglones": 857
+    },
+    {
+     "valor": "XALAPA3",
+     "renglones": 846
+    },
+    {
+     "valor": "MORELIA6",
+     "renglones": 839
+    },
+    {
+     "valor": "TOLUCA5",
+     "renglones": 838
+    },
+    {
+     "valor": "TEPIC6",
+     "renglones": 828
+    },
+    {
+     "valor": "PLAYADELCARMEN3",
+     "renglones": 816
+    },
+    {
+     "valor": "SALTILLO6",
+     "renglones": 807
+    },
+    {
+     "valor": "ZAPOPAN4",
+     "renglones": 786
+    },
+    {
+     "valor": "MTYESCOBEDO3",
+     "renglones": 780
+    },
+    {
+     "valor": "SANLUIS5",
+     "renglones": 765
+    },
+    {
+     "valor": "CHIHSAUCITO",
+     "renglones": 764
+    },
+    {
+     "valor": "ACAPULCO6",
+     "renglones": 756
+    },
+    {
+     "valor": "GUADALAJARA8",
+     "renglones": 755
+    },
+    {
+     "valor": "CELAYA4",
+     "renglones": 751
+    },
+    {
+     "valor": "CYAXCHILAN2",
+     "renglones": 746
+    },
+    {
+     "valor": "REYNOSA9",
+     "renglones": 744
+    },
+    {
+     "valor": "CELAYA",
+     "renglones": 743
+    },
+    {
+     "valor": "TIJUANAOTAY5",
+     "renglones": 738
+    },
+    {
+     "valor": "SANMIGUEL",
+     "renglones": 731
+    },
+    {
+     "valor": "VALLEJO4",
+     "renglones": 727
+    },
+    {
+     "valor": "SANLUIS7",
+     "renglones": 725
+    },
+    {
+     "valor": "MORELIA2",
+     "renglones": 708
+    },
+    {
+     "valor": "ECATEPEC6",
+     "renglones": 703
+    },
+    {
+     "valor": "OAXACAGPE2",
+     "renglones": 701
+    },
+    {
+     "valor": "XALAPA",
+     "renglones": 701
+    },
+    {
+     "valor": "QUERETAROZOCO6",
+     "renglones": 671
+    },
+    {
+     "valor": "COATZACOALCOS7",
+     "renglones": 668
+    },
+    {
+     "valor": "PLAYADELCARMEN4",
+     "renglones": 661
+    },
+    {
+     "valor": "SANMIGUEL4",
+     "renglones": 654
+    },
+    {
+     "valor": "NEZA",
+     "renglones": 649
+    },
+    {
+     "valor": "SUPEDNA",
+     "renglones": 648
+    },
+    {
+     "valor": "CDOBREGON4",
+     "renglones": 636
+    },
+    {
+     "valor": "GDLLARIOJA5",
+     "renglones": 635
+    },
+    {
+     "valor": "BOCADELRIO",
+     "renglones": 620
+    },
+    {
+     "valor": "MTYESCOBEDO2",
+     "renglones": 613
+    },
+    {
+     "valor": "GDLAVIACION5",
+     "renglones": 608
+    },
+    {
+     "valor": "TIJUANAOTAY3",
+     "renglones": 588
+    },
+    {
+     "valor": "VALLEJO",
+     "renglones": 584
+    },
+    {
+     "valor": "CULIACAN5",
+     "renglones": 573
+    },
+    {
+     "valor": "IRAPUATO",
+     "renglones": 523
+    },
+    {
+     "valor": "MTYSANTACAT4",
+     "renglones": 521
+    },
+    {
+     "valor": "MONTERREYSANNIC",
+     "renglones": 518
+    },
+    {
+     "valor": "MTYELOYCAV4",
+     "renglones": 485
+    },
+    {
+     "valor": "SLPINDUSTRIAS4",
+     "renglones": 481
+    },
+    {
+     "valor": "TAPACHULA",
+     "renglones": 475
+    },
+    {
+     "valor": "ITZIMNA6",
+     "renglones": 473
+    },
+    {
+     "valor": "VALLEJO5",
+     "renglones": 470
+    },
+    {
+     "valor": "TIJUANAOTAY2",
+     "renglones": 458
+    },
+    {
+     "valor": "GDLLARIOJA3",
+     "renglones": 457
+    },
+    {
+     "valor": "QUERETARO3",
+     "renglones": 444
+    },
+    {
+     "valor": "ACAPULCO",
+     "renglones": 428
+    },
+    {
+     "valor": "MTYGARZASADA",
+     "renglones": 422
+    },
+    {
+     "valor": "GDLLARIOJA4",
+     "renglones": 410
+    },
+    {
+     "valor": "QUERETAROFEB4",
+     "renglones": 384
+    },
+    {
+     "valor": "LEON",
+     "renglones": 383
+    },
+    {
+     "valor": "TIJUANAOTAY6",
+     "renglones": 380
+    },
+    {
+     "valor": "PUEBLAJP3",
+     "renglones": 350
+    },
+    {
+     "valor": "VER-INDUST",
+     "renglones": 337
+    },
+    {
+     "valor": "TEPIC",
+     "renglones": 333
+    },
+    {
+     "valor": "TORREON5N",
+     "renglones": 320
+    },
+    {
+     "valor": "MTYELOYCAV5",
+     "renglones": 305
+    },
+    {
+     "valor": "MTYELOYCAV",
+     "renglones": 302
+    },
+    {
+     "valor": "PUEBLA6",
+     "renglones": 298
+    },
+    {
+     "valor": "LEON1N",
+     "renglones": 296
+    },
+    {
+     "valor": "TEPIC3",
+     "renglones": 296
+    },
+    {
+     "valor": "OSIEL-TEMP",
+     "renglones": 286
+    },
+    {
+     "valor": "IZTACALCO3",
+     "renglones": 279
+    },
+    {
+     "valor": "ITZIMNA",
+     "renglones": 278
+    },
+    {
+     "valor": "SUPERVCEDIS3",
+     "renglones": 274
+    },
+    {
+     "valor": "NEZA5",
+     "renglones": 274
+    },
+    {
+     "valor": "CDJUAREZ10",
+     "renglones": 261
+    },
+    {
+     "valor": "TLCDELMAZO",
+     "renglones": 250
+    },
+    {
+     "valor": "CDJUAREZ7",
+     "renglones": 242
+    },
+    {
+     "valor": "MONTERREY9",
+     "renglones": 239
+    },
+    {
+     "valor": "VILLAUNIV7",
+     "renglones": 236
+    },
+    {
+     "valor": "ZAPOPAN6",
+     "renglones": 227
+    },
+    {
+     "valor": "NAUCALPAN9",
+     "renglones": 224
+    },
+    {
+     "valor": "ALEXISDELGADO",
+     "renglones": 213
+    },
+    {
+     "valor": "PIEDRASNEGRAS",
+     "renglones": 207
+    },
+    {
+     "valor": "ZAPOPAN3",
+     "renglones": 207
+    },
+    {
+     "valor": "AGUASCALIENTES3",
+     "renglones": 205
+    },
+    {
+     "valor": "CUAUTITLAN6",
+     "renglones": 198
+    },
+    {
+     "valor": "CUAUHTEMOC4",
+     "renglones": 194
+    },
+    {
+     "valor": "MONTERREY4",
+     "renglones": 192
+    },
+    {
+     "valor": "MONTERREYGPE7",
+     "renglones": 189
+    },
+    {
+     "valor": "OAXACA5",
+     "renglones": 181
+    },
+    {
+     "valor": "MERCADOTECNIA2",
+     "renglones": 179
+    },
+    {
+     "valor": "UNITAM-LAP5",
+     "renglones": 175
+    },
+    {
+     "valor": "REYNOSA3",
+     "renglones": 174
+    },
+    {
+     "valor": "VENTASOCTAVIO",
+     "renglones": 171
+    },
+    {
+     "valor": "SUPERVCEDIS8",
+     "renglones": 169
+    },
+    {
+     "valor": "CDOBREGON5",
+     "renglones": 161
+    },
+    {
+     "valor": "ITZIMNA5",
+     "renglones": 152
+    },
+    {
+     "valor": "GUADALAJARA5",
+     "renglones": 149
+    },
+    {
+     "valor": "HSOLIDARIDAD6",
+     "renglones": 147
+    },
+    {
+     "valor": "SUPERVCEDIS6",
+     "renglones": 140
+    },
+    {
+     "valor": "MTYESCOBEDO",
+     "renglones": 139
+    },
+    {
+     "valor": "MTYELOYCAV6",
+     "renglones": 134
+    },
+    {
+     "valor": "OAXACAGPE4",
+     "renglones": 130
+    },
+    {
+     "valor": "COATZACOALCOS6",
+     "renglones": 127
+    },
+    {
+     "valor": "PIEDRASNEGRAS4",
+     "renglones": 127
+    },
+    {
+     "valor": "MKT2LAP",
+     "renglones": 113
+    },
+    {
+     "valor": "TIJUANA6",
+     "renglones": 101
+    },
+    {
+     "valor": "SLPINDUSTRIAS6",
+     "renglones": 99
+    },
+    {
+     "valor": "EJERCITOFACTURA",
+     "renglones": 96
+    },
+    {
+     "valor": "CHIHUAHUA5",
+     "renglones": 85
+    },
+    {
+     "valor": "QUERETAROFEB3",
+     "renglones": 78
+    },
+    {
+     "valor": "SUPERVCEDIS14",
+     "renglones": 76
+    },
+    {
+     "valor": "MTYLASFUENTES6",
+     "renglones": 74
+    },
+    {
+     "valor": "JUAREZPORVENIR4",
+     "renglones": 68
+    },
+    {
+     "valor": "DESKTOP-TIGU1JH",
+     "renglones": 68
+    },
+    {
+     "valor": "MTYSANPEDRO6",
+     "renglones": 67
+    },
+    {
+     "valor": "ZACATECAS5",
+     "renglones": 66
+    },
+    {
+     "valor": "TUXTLA6-LAP",
+     "renglones": 65
+    },
+    {
+     "valor": "TEPIC4",
+     "renglones": 64
+    },
+    {
+     "valor": "SUPERVCEDIS13",
+     "renglones": 60
+    },
+    {
+     "valor": "MORELIA3",
+     "renglones": 60
+    },
+    {
+     "valor": "BODEGA",
+     "renglones": 59
+    },
+    {
+     "valor": "PLAYADELCARMEN6",
+     "renglones": 57
+    },
+    {
+     "valor": "TORREONINDEP6",
+     "renglones": 56
+    },
+    {
+     "valor": "TIJUANAOTAY",
+     "renglones": 54
+    },
+    {
+     "valor": "TAMPICOCENTRO4",
+     "renglones": 52
+    },
+    {
+     "valor": "ALMACENVILLA",
+     "renglones": 52
+    },
+    {
+     "valor": "CANCUN5",
+     "renglones": 51
+    },
+    {
+     "valor": "HERMOSILLO7",
+     "renglones": 48
+    },
+    {
+     "valor": "CYAXCHILAN6",
+     "renglones": 40
+    },
+    {
+     "valor": "VERACRUZ7",
+     "renglones": 39
+    },
+    {
+     "valor": "QUERETARO6",
+     "renglones": 38
+    },
+    {
+     "valor": "SUPERVCEDIS",
+     "renglones": 35
+    },
+    {
+     "valor": "SUPERVCEDIS4",
+     "renglones": 34
+    },
+    {
+     "valor": "OAXACA3",
+     "renglones": 30
+    },
+    {
+     "valor": "JIMENADIAZORDAZ",
+     "renglones": 27
+    },
+    {
+     "valor": "TLCDELMAZO5",
+     "renglones": 26
+    },
+    {
+     "valor": "NOMINASLAPREYNA",
+     "renglones": 26
+    },
+    {
+     "valor": "SALTILLO8",
+     "renglones": 25
+    },
+    {
+     "valor": "CDOBREGON6",
+     "renglones": 24
+    },
+    {
+     "valor": "SUPERVCEDIS11",
+     "renglones": 21
+    },
+    {
+     "valor": "NAUCALPAN6",
+     "renglones": 17
+    },
+    {
+     "valor": "MAZATLAN6",
+     "renglones": 16
+    },
+    {
+     "valor": "SANLUIS02",
+     "renglones": 16
+    },
+    {
+     "valor": "SUPERVCEDIS05",
+     "renglones": 15
+    },
+    {
+     "valor": "CHIHUAHUASAUCIT",
+     "renglones": 14
+    },
+    {
+     "valor": "SUPERVCEDIS2",
+     "renglones": 14
+    },
+    {
+     "valor": "MTYGARZASADA6",
+     "renglones": 13
+    },
+    {
+     "valor": "IRAPUATO6",
+     "renglones": 12
+    },
+    {
+     "valor": "MERIDA6",
+     "renglones": 12
+    },
+    {
+     "valor": "MTYESCOBEDO6",
+     "renglones": 12
+    },
+    {
+     "valor": "HERMOSILLO6",
+     "renglones": 4
+    }
+   ]
+  },
+  "almacen_destino": {
+   "columna_csv": 58,
+   "valores_distintos": 619,
+   "top": [
+    {
+     "valor": "NULL",
+     "renglones": 243977
+    },
+    {
+     "valor": "TAMPICOEJERCITO",
+     "renglones": 28539
+    },
+    {
+     "valor": "POZARICA2",
+     "renglones": 18851
+    },
+    {
+     "valor": "VILLAHERMOSA6",
+     "renglones": 17231
+    },
+    {
+     "valor": "POZARICA",
+     "renglones": 15769
+    },
+    {
+     "valor": "EJERCITO-5",
+     "renglones": 14332
+    },
+    {
+     "valor": "COATZACOALCOS4",
+     "renglones": 13637
+    },
+    {
+     "valor": "EJERCITO",
+     "renglones": 13623
+    },
+    {
+     "valor": "TAMPICONORTE6",
+     "renglones": 13597
+    },
+    {
+     "valor": "TAMPICONORTE5",
+     "renglones": 13594
+    },
+    {
+     "valor": "BOCADELRIO2",
+     "renglones": 13342
+    },
+    {
+     "valor": "VILLAHERMOSA2",
+     "renglones": 13211
+    },
+    {
+     "valor": "VILLAHERMOSA5",
+     "renglones": 12781
+    },
+    {
+     "valor": "POZARICA4",
+     "renglones": 11655
+    },
+    {
+     "valor": "BOCADELRIO4",
+     "renglones": 11602
+    },
+    {
+     "valor": "REYNOSA7",
+     "renglones": 11520
+    },
+    {
+     "valor": "REYNOSA4",
+     "renglones": 11446
+    },
+    {
+     "valor": "SALTILLOAMERICA",
+     "renglones": 11079
+    },
+    {
+     "valor": "QUERETARO5",
+     "renglones": 10764
+    },
+    {
+     "valor": "CHIHUAHUA3",
+     "renglones": 10627
+    },
+    {
+     "valor": "TAMPICOCENTRO2",
+     "renglones": 10267
+    },
+    {
+     "valor": "QUERETARO4",
+     "renglones": 9808
+    },
+    {
+     "valor": "TAMPICOCENTRO7",
+     "renglones": 9651
+    },
+    {
+     "valor": "REYNOSA6",
+     "renglones": 9409
+    },
+    {
+     "valor": "MTYSANPEDRO4",
+     "renglones": 9278
+    },
+    {
+     "valor": "MERIDA",
+     "renglones": 9170
+    },
+    {
+     "valor": "VILLAUNIV3",
+     "renglones": 8712
+    },
+    {
+     "valor": "COATZACOALCOS5",
+     "renglones": 8687
+    },
+    {
+     "valor": "CDJUAREZ",
+     "renglones": 8672
+    },
+    {
+     "valor": "MEXICALI2",
+     "renglones": 8598
+    },
+    {
+     "valor": "TORREON4",
+     "renglones": 8553
+    },
+    {
+     "valor": "GUADALAJARA7",
+     "renglones": 8527
+    },
+    {
+     "valor": "TORREON2",
+     "renglones": 8325
+    },
+    {
+     "valor": "NORTEN2",
+     "renglones": 8253
+    },
+    {
+     "valor": "VICTORIA3",
+     "renglones": 8098
+    },
+    {
+     "valor": "SANLUIS8",
+     "renglones": 8019
+    },
+    {
+     "valor": "TIJUANA3",
+     "renglones": 8005
+    },
+    {
+     "valor": "SANLUIS6",
+     "renglones": 7995
+    },
+    {
+     "valor": "VILLAHERMOSA1",
+     "renglones": 7933
+    },
+    {
+     "valor": "MONTERREY7",
+     "renglones": 7839
+    },
+    {
+     "valor": "ZACATECAS3",
+     "renglones": 7828
+    },
+    {
+     "valor": "BOCADELRIO3",
+     "renglones": 7802
+    },
+    {
+     "valor": "TORREONINDEP2",
+     "renglones": 7632
+    },
+    {
+     "valor": "VERACRUZ4",
+     "renglones": 7454
+    },
+    {
+     "valor": "COATZACOALCOS",
+     "renglones": 7369
+    },
+    {
+     "valor": "MTYSANNICOLAS3",
+     "renglones": 7356
+    },
+    {
+     "valor": "SLPCARRANZA3",
+     "renglones": 7263
+    },
+    {
+     "valor": "CHIHUAHUA2",
+     "renglones": 7237
+    },
+    {
+     "valor": "TAMPICOEJECTO10",
+     "renglones": 7180
+    },
+    {
+     "valor": "MEXICALI5",
+     "renglones": 7176
+    },
+    {
+     "valor": "TIJUANA",
+     "renglones": 7163
+    },
+    {
+     "valor": "HERMOSILLO2",
+     "renglones": 7050
+    },
+    {
+     "valor": "PUEBLA2",
+     "renglones": 6838
+    },
+    {
+     "valor": "QUERETARO2-LAP",
+     "renglones": 6820
+    },
+    {
+     "valor": "REYNOSA2",
+     "renglones": 6812
+    },
+    {
+     "valor": "MXLICARDENAS3",
+     "renglones": 6807
+    },
+    {
+     "valor": "VERACRUZ2",
+     "renglones": 6792
+    },
+    {
+     "valor": "DESKTOP-1U8BJKF",
+     "renglones": 6669
+    },
+    {
+     "valor": "JUAREZVICTORIA",
+     "renglones": 6646
+    },
+    {
+     "valor": "TORREONINDEP5",
+     "renglones": 6563
+    },
+    {
+     "valor": "QUERETARO8",
+     "renglones": 6481
+    },
+    {
+     "valor": "ZACATECAS2",
+     "renglones": 6481
+    },
+    {
+     "valor": "MTYGARZASADA4",
+     "renglones": 6477
+    },
+    {
+     "valor": "VERACRUZ",
+     "renglones": 6457
+    },
+    {
+     "valor": "VILLAHERMOSA4",
+     "renglones": 6431
+    },
+    {
+     "valor": "CHIHSAUCITO2",
+     "renglones": 6430
+    },
+    {
+     "valor": "CDJUAREZ5",
+     "renglones": 6426
+    },
+    {
+     "valor": "MORELIA",
+     "renglones": 6398
+    },
+    {
+     "valor": "REYNOSA5",
+     "renglones": 6363
+    },
+    {
+     "valor": "ACAPULCO2",
+     "renglones": 6354
+    },
+    {
+     "valor": "HERMOSILLO4",
+     "renglones": 6349
+    },
+    {
+     "valor": "ACAPULCO4",
+     "renglones": 6340
+    },
+    {
+     "valor": "SLPCARRANZA4",
+     "renglones": 6337
+    },
+    {
+     "valor": "HSOLIDARIDAD2",
+     "renglones": 6311
+    },
+    {
+     "valor": "SALTILLO7",
+     "renglones": 6310
+    },
+    {
+     "valor": "TIJUANA4",
+     "renglones": 6290
+    },
+    {
+     "valor": "CDCARMEN4",
+     "renglones": 6180
+    },
+    {
+     "valor": "CULIACAN2",
+     "renglones": 6170
+    },
+    {
+     "valor": "SLPCARRANZA2",
+     "renglones": 6169
+    },
+    {
+     "valor": "DURANGO2",
+     "renglones": 6163
+    },
+    {
+     "valor": "TORREONINDEP4",
+     "renglones": 6095
+    },
+    {
+     "valor": "MONTERREYGPE3",
+     "renglones": 5904
+    },
+    {
+     "valor": "GUADALAJARA2",
+     "renglones": 5876
+    },
+    {
+     "valor": "AGUASCALIENTES5",
+     "renglones": 5845
+    },
+    {
+     "valor": "OAXACA2",
+     "renglones": 5831
+    },
+    {
+     "valor": "POZARICA5",
+     "renglones": 5830
+    },
+    {
+     "valor": "TAMPICOCENTRO",
+     "renglones": 5787
+    },
+    {
+     "valor": "TAMPICOCENTRO9",
+     "renglones": 5776
+    },
+    {
+     "valor": "TOLUCA4",
+     "renglones": 5751
+    },
+    {
+     "valor": "SALTILLO5",
+     "renglones": 5737
+    },
+    {
+     "valor": "VERACRUZ3",
+     "renglones": 5695
+    },
+    {
+     "valor": "VENTASNORMA",
+     "renglones": 5681
+    },
+    {
+     "valor": "VICTORIA4",
+     "renglones": 5667
+    },
+    {
+     "valor": "CDCARMEN3",
+     "renglones": 5658
+    },
+    {
+     "valor": "LOSMOCHIS2",
+     "renglones": 5645
+    },
+    {
+     "valor": "AGUASCALIENTES7",
+     "renglones": 5629
+    },
+    {
+     "valor": "QUERETAROZOCO2",
+     "renglones": 5598
+    },
+    {
+     "valor": "MAZATLAN2",
+     "renglones": 5534
+    },
+    {
+     "valor": "MTYSANNICOLAS2",
+     "renglones": 5487
+    },
+    {
+     "valor": "NAUCALPAN2",
+     "renglones": 5469
+    },
+    {
+     "valor": "VILLAUNIV6",
+     "renglones": 5448
+    },
+    {
+     "valor": "NAUCALPAN",
+     "renglones": 5412
+    },
+    {
+     "valor": "NORTEN1",
+     "renglones": 5401
+    },
+    {
+     "valor": "ZACATECAS",
+     "renglones": 5383
+    },
+    {
+     "valor": "MERIDA3",
+     "renglones": 5356
+    },
+    {
+     "valor": "JUAREZVICTORIA7",
+     "renglones": 5335
+    },
+    {
+     "valor": "VILLAUNIV5",
+     "renglones": 5311
+    },
+    {
+     "valor": "QUERETAROZOCO3",
+     "renglones": 5272
+    },
+    {
+     "valor": "MAZATLAN3",
+     "renglones": 5232
+    },
+    {
+     "valor": "TUXTLA5",
+     "renglones": 5229
+    },
+    {
+     "valor": "ACAPULCO5",
+     "renglones": 5197
+    },
+    {
+     "valor": "PLAYADELCARMEN5",
+     "renglones": 5128
+    },
+    {
+     "valor": "CULIACAN4",
+     "renglones": 5094
+    },
+    {
+     "valor": "CANCUN8",
+     "renglones": 5084
+    },
+    {
+     "valor": "IZTACALCO4",
+     "renglones": 4979
+    },
+    {
+     "valor": "TIJDIAZORDAZ3",
+     "renglones": 4968
+    },
+    {
+     "valor": "CANCUN7",
+     "renglones": 4960
+    },
+    {
+     "valor": "PUEBLA4",
+     "renglones": 4888
+    },
+    {
+     "valor": "ACAPULCO3",
+     "renglones": 4835
+    },
+    {
+     "valor": "CDCARMEN2",
+     "renglones": 4829
+    },
+    {
+     "valor": "DURANGO5",
+     "renglones": 4813
+    },
+    {
+     "valor": "LEON3",
+     "renglones": 4808
+    },
+    {
+     "valor": "AGUASCALIENTES2",
+     "renglones": 4781
+    },
+    {
+     "valor": "QUERETARO7",
+     "renglones": 4769
+    },
+    {
+     "valor": "CDJUAREZ3",
+     "renglones": 4759
+    },
+    {
+     "valor": "MONTERREYGPE6",
+     "renglones": 4749
+    },
+    {
+     "valor": "REYNOSA",
+     "renglones": 4696
+    },
+    {
+     "valor": "AGUASCALIENTES8",
+     "renglones": 4679
+    },
+    {
+     "valor": "NORTEN3",
+     "renglones": 4679
+    },
+    {
+     "valor": "PUEBLA3",
+     "renglones": 4655
+    },
+    {
+     "valor": "PACHUCA4",
+     "renglones": 4649
+    },
+    {
+     "valor": "TAMPICOEJE7",
+     "renglones": 4633
+    },
+    {
+     "valor": "VERACRUZ5",
+     "renglones": 4621
+    },
+    {
+     "valor": "TIJDIAZORDAZ4",
+     "renglones": 4602
+    },
+    {
+     "valor": "MERIDA7",
+     "renglones": 4568
+    },
+    {
+     "valor": "MTYSANNICOLAS5",
+     "renglones": 4505
+    },
+    {
+     "valor": "PUEBLAJP5",
+     "renglones": 4478
+    },
+    {
+     "valor": "MAZATLAN",
+     "renglones": 4477
+    },
+    {
+     "valor": "TAMPICOCENTRO6",
+     "renglones": 4462
+    },
+    {
+     "valor": "HERMOSILLO3",
+     "renglones": 4452
+    },
+    {
+     "valor": "AGSBOSQUES4",
+     "renglones": 4407
+    },
+    {
+     "valor": "TORREONINDEP3",
+     "renglones": 4407
+    },
+    {
+     "valor": "POZARICA3",
+     "renglones": 4398
+    },
+    {
+     "valor": "MTYSANPEDRO3",
+     "renglones": 4387
+    },
+    {
+     "valor": "TUXTLA4",
+     "renglones": 4341
+    },
+    {
+     "valor": "VILLAUNIV2",
+     "renglones": 4316
+    },
+    {
+     "valor": "COATZACOALCOS3",
+     "renglones": 4303
+    },
+    {
+     "valor": "LEONFCOVILLA5",
+     "renglones": 4295
+    },
+    {
+     "valor": "TAMPICOCENTRO10",
+     "renglones": 4277
+    },
+    {
+     "valor": "NORTEX1",
+     "renglones": 4209
+    },
+    {
+     "valor": "MTYSANPEDRO5",
+     "renglones": 4183
+    },
+    {
+     "valor": "AGUASCALIENTES",
+     "renglones": 4139
+    },
+    {
+     "valor": "QUERETAROZOCO5",
+     "renglones": 4114
+    },
+    {
+     "valor": "PUEBLAJP4",
+     "renglones": 4105
+    },
+    {
+     "valor": "GDLAMERICAS2",
+     "renglones": 4080
+    },
+    {
+     "valor": "AGSBOSQUES",
+     "renglones": 4045
+    },
+    {
+     "valor": "CDJUAREZ9",
+     "renglones": 4034
+    },
+    {
+     "valor": "TAMPICONORTE8",
+     "renglones": 4020
+    },
+    {
+     "valor": "TAMPICOCENTRO8",
+     "renglones": 4006
+    },
+    {
+     "valor": "MXLICARDENAS4",
+     "renglones": 3990
+    },
+    {
+     "valor": "TIJDIAZORDAZ5",
+     "renglones": 3982
+    },
+    {
+     "valor": "OAXACA",
+     "renglones": 3972
+    },
+    {
+     "valor": "CANCUN3",
+     "renglones": 3971
+    },
+    {
+     "valor": "VALLARTA3",
+     "renglones": 3957
+    },
+    {
+     "valor": "TAMPICONORTE7",
+     "renglones": 3879
+    },
+    {
+     "valor": "VILLAUNIV4",
+     "renglones": 3877
+    },
+    {
+     "valor": "LEONFCOVILLA2",
+     "renglones": 3874
+    },
+    {
+     "valor": "PLAYADELCARMEN",
+     "renglones": 3855
+    },
+    {
+     "valor": "SLPINDUSTRIAS3",
+     "renglones": 3841
+    },
+    {
+     "valor": "NAUCALPAN3",
+     "renglones": 3830
+    },
+    {
+     "valor": "SLPCARRANZA6",
+     "renglones": 3824
+    },
+    {
+     "valor": "CUERNAVACA5",
+     "renglones": 3804
+    },
+    {
+     "valor": "JUAREZVICTORIA4",
+     "renglones": 3800
+    },
+    {
+     "valor": "MTYSANTACAT2",
+     "renglones": 3775
+    },
+    {
+     "valor": "GDLREVOLUCION3",
+     "renglones": 3708
+    },
+    {
+     "valor": "LEONFCOVILLA3",
+     "renglones": 3664
+    },
+    {
+     "valor": "CANCUN",
+     "renglones": 3656
+    },
+    {
+     "valor": "TOLUCA2N",
+     "renglones": 3652
+    },
+    {
+     "valor": "MONTERREY6",
+     "renglones": 3639
+    },
+    {
+     "valor": "BOCADELRIO6",
+     "renglones": 3636
+    },
+    {
+     "valor": "MTYLASFUENTES2",
+     "renglones": 3623
+    },
+    {
+     "valor": "DURANGO",
+     "renglones": 3593
+    },
+    {
+     "valor": "LOSCABOS4",
+     "renglones": 3587
+    },
+    {
+     "valor": "MAZATLAN5",
+     "renglones": 3586
+    },
+    {
+     "valor": "JUAREZVICTORIA3",
+     "renglones": 3583
+    },
+    {
+     "valor": "CHIHUAHUA6",
+     "renglones": 3561
+    },
+    {
+     "valor": "AGSBOSQUES2",
+     "renglones": 3559
+    },
+    {
+     "valor": "CHIHUAHUA4",
+     "renglones": 3556
+    },
+    {
+     "valor": "VALLARTA4",
+     "renglones": 3548
+    },
+    {
+     "valor": "QUERETAROZOCO4",
+     "renglones": 3516
+    },
+    {
+     "valor": "HERMOSILLO5",
+     "renglones": 3512
+    },
+    {
+     "valor": "GDLAMERICAS5",
+     "renglones": 3498
+    },
+    {
+     "valor": "VER-INDUST2",
+     "renglones": 3494
+    },
+    {
+     "valor": "MEXICALI3",
+     "renglones": 3492
+    },
+    {
+     "valor": "GUADALAJARA4",
+     "renglones": 3491
+    },
+    {
+     "valor": "ECATEPEC3",
+     "renglones": 3460
+    },
+    {
+     "valor": "MERIDA5",
+     "renglones": 3460
+    },
+    {
+     "valor": "GDLAMERICAS6",
+     "renglones": 3457
+    },
+    {
+     "valor": "HSOLIDARIDAD5",
+     "renglones": 3451
+    },
+    {
+     "valor": "REYNOSA8",
+     "renglones": 3432
+    },
+    {
+     "valor": "PIEDRASNEGRAS3",
+     "renglones": 3431
+    },
+    {
+     "valor": "MEXICALICARDENA",
+     "renglones": 3422
+    },
+    {
+     "valor": "IZTACALCO",
+     "renglones": 3412
+    },
+    {
+     "valor": "PACHUCA3",
+     "renglones": 3382
+    },
+    {
+     "valor": "DURANGO6",
+     "renglones": 3349
+    },
+    {
+     "valor": "MONTERREYGPE4",
+     "renglones": 3256
+    },
+    {
+     "valor": "SANLUIS4",
+     "renglones": 3252
+    },
+    {
+     "valor": "CHIHSAUCITO3",
+     "renglones": 3243
+    },
+    {
+     "valor": "MEXICALI4",
+     "renglones": 3188
+    },
+    {
+     "valor": "NAUCALPAN8",
+     "renglones": 3179
+    },
+    {
+     "valor": "DURANGO4",
+     "renglones": 3145
+    },
+    {
+     "valor": "VICTORIA",
+     "renglones": 3132
+    },
+    {
+     "valor": "TIJUANA2",
+     "renglones": 3120
+    },
+    {
+     "valor": "MTYSANNICOLAS4",
+     "renglones": 3112
+    },
+    {
+     "valor": "COLIMA4",
+     "renglones": 3111
+    },
+    {
+     "valor": "ECATEPEC2",
+     "renglones": 3110
+    },
+    {
+     "valor": "ECATEPEC",
+     "renglones": 3077
+    },
+    {
+     "valor": "GUADALAJARA3",
+     "renglones": 3053
+    },
+    {
+     "valor": "JUAREZPORVENIR2",
+     "renglones": 3038
+    },
+    {
+     "valor": "QUERETARO",
+     "renglones": 3036
+    },
+    {
+     "valor": "JUAREZVICTORIA2",
+     "renglones": 3029
+    },
+    {
+     "valor": "TIJDIAZORDAZ2",
+     "renglones": 3024
+    },
+    {
+     "valor": "PACHUCA2",
+     "renglones": 3003
+    },
+    {
+     "valor": "LOSCABOS2",
+     "renglones": 2992
+    },
+    {
+     "valor": "TIJDIAZORDAZ",
+     "renglones": 2973
+    },
+    {
+     "valor": "TAPACHULA2",
+     "renglones": 2958
+    },
+    {
+     "valor": "BOCADELRIO5",
+     "renglones": 2954
+    },
+    {
+     "valor": "MTYLASFUENTES",
+     "renglones": 2952
+    },
+    {
+     "valor": "VTSCATALOGO5",
+     "renglones": 2926
+    },
+    {
+     "valor": "GDLAMERICAS4",
+     "renglones": 2924
+    },
+    {
+     "valor": "LOSMOCHIS4",
+     "renglones": 2913
+    },
+    {
+     "valor": "SALTILLO",
+     "renglones": 2907
+    },
+    {
+     "valor": "QUERETAROFEB5",
+     "renglones": 2883
+    },
+    {
+     "valor": "MONTERREY3",
+     "renglones": 2872
+    },
+    {
+     "valor": "EJERCITOX2",
+     "renglones": 2855
+    },
+    {
+     "valor": "PIEDRASNEGRAS6",
+     "renglones": 2847
+    },
+    {
+     "valor": "TLCDELMAZO2",
+     "renglones": 2830
+    },
+    {
+     "valor": "CELAYA2",
+     "renglones": 2794
+    },
+    {
+     "valor": "TOLUCA3",
+     "renglones": 2794
+    },
+    {
+     "valor": "GUADALAJARAAVIA",
+     "renglones": 2792
+    },
+    {
+     "valor": "XALAPA2",
+     "renglones": 2787
+    },
+    {
+     "valor": "PUEBLA5",
+     "renglones": 2774
+    },
+    {
+     "valor": "OAXACA4",
+     "renglones": 2773
+    },
+    {
+     "valor": "QUERETAROZOCO",
+     "renglones": 2759
+    },
+    {
+     "valor": "COYOACAN2",
+     "renglones": 2751
+    },
+    {
+     "valor": "SALTILLO3",
+     "renglones": 2744
+    },
+    {
+     "valor": "AGUASCALIENTES4",
+     "renglones": 2736
+    },
+    {
+     "valor": "CANCUN4",
+     "renglones": 2736
+    },
+    {
+     "valor": "PUEBLA",
+     "renglones": 2734
+    },
+    {
+     "valor": "MTYLASFUENTES3",
+     "renglones": 2732
+    },
+    {
+     "valor": "MONTERREY5",
+     "renglones": 2677
+    },
+    {
+     "valor": "MTYGARZASADA3",
+     "renglones": 2674
+    },
+    {
+     "valor": "VICTORIA5",
+     "renglones": 2673
+    },
+    {
+     "valor": "LOSMOCHIS3",
+     "renglones": 2643
+    },
+    {
+     "valor": "MTYSANPEDRO",
+     "renglones": 2608
+    },
+    {
+     "valor": "TOLUCA6",
+     "renglones": 2590
+    },
+    {
+     "valor": "VILLAHERMOSA3",
+     "renglones": 2581
+    },
+    {
+     "valor": "MERIDA8",
+     "renglones": 2579
+    },
+    {
+     "valor": "MERIDA2",
+     "renglones": 2575
+    },
+    {
+     "valor": "MTYLASFUENTES5",
+     "renglones": 2567
+    },
+    {
+     "valor": "VER-INDUST4",
+     "renglones": 2528
+    },
+    {
+     "valor": "IZTACALCO2",
+     "renglones": 2515
+    },
+    {
+     "valor": "PUEBLAJP6",
+     "renglones": 2509
+    },
+    {
+     "valor": "CDJUAREZ8",
+     "renglones": 2497
+    },
+    {
+     "valor": "TUXTLA2",
+     "renglones": 2484
+    },
+    {
+     "valor": "TOLUCA1N",
+     "renglones": 2481
+    },
+    {
+     "valor": "CELAYA5",
+     "renglones": 2461
+    },
+    {
+     "valor": "CHIHSAUCITO4",
+     "renglones": 2458
+    },
+    {
+     "valor": "CANCUN2",
+     "renglones": 2457
+    },
+    {
+     "valor": "TAMPICOCENTRO3",
+     "renglones": 2441
+    },
+    {
+     "valor": "LEON8",
+     "renglones": 2433
+    },
+    {
+     "valor": "LOSCABOS5",
+     "renglones": 2415
+    },
+    {
+     "valor": "CANCUN6",
+     "renglones": 2396
+    },
+    {
+     "valor": "SALTILLO2",
+     "renglones": 2396
+    },
+    {
+     "valor": "TORREONINDEP7",
+     "renglones": 2389
+    },
+    {
+     "valor": "GUADALUPE5",
+     "renglones": 2385
+    },
+    {
+     "valor": "LEON4",
+     "renglones": 2373
+    },
+    {
+     "valor": "LOSCABOS3",
+     "renglones": 2369
+    },
+    {
+     "valor": "SANLUIS2",
+     "renglones": 2355
+    },
+    {
+     "valor": "MEXICALI6",
+     "renglones": 2351
+    },
+    {
+     "valor": "CULIACAN3",
+     "renglones": 2343
+    },
+    {
+     "valor": "COYOACANCAF3",
+     "renglones": 2335
+    },
+    {
+     "valor": "JUAREZPORVENIR5",
+     "renglones": 2333
+    },
+    {
+     "valor": "AGSBOSQUES3",
+     "renglones": 2329
+    },
+    {
+     "valor": "GUADALAJARACHAP",
+     "renglones": 2328
+    },
+    {
+     "valor": "MXLICARDENAS",
+     "renglones": 2321
+    },
+    {
+     "valor": "CDJUAREZ2",
+     "renglones": 2321
+    },
+    {
+     "valor": "CHIHSAUCITO5",
+     "renglones": 2319
+    },
+    {
+     "valor": "QUERETARO9",
+     "renglones": 2310
+    },
+    {
+     "valor": "VILLAUNIV",
+     "renglones": 2310
+    },
+    {
+     "valor": "PIEDRASNEGRAS2",
+     "renglones": 2309
+    },
+    {
+     "valor": "COLIMA3",
+     "renglones": 2294
+    },
+    {
+     "valor": "TORREONINDEP",
+     "renglones": 2294
+    },
+    {
+     "valor": "TLCDELMAZO6",
+     "renglones": 2283
+    },
+    {
+     "valor": "TUXTLA",
+     "renglones": 2277
+    },
+    {
+     "valor": "SALTILLO4",
+     "renglones": 2256
+    },
+    {
+     "valor": "TIJDIAZORDAZ6",
+     "renglones": 2244
+    },
+    {
+     "valor": "TIJUANA7",
+     "renglones": 2241
+    },
+    {
+     "valor": "VILLAHERMOSA8N",
+     "renglones": 2207
+    },
+    {
+     "valor": "GDLAMERICAS",
+     "renglones": 2191
+    },
+    {
+     "valor": "VTSCATALOGO6",
+     "renglones": 2181
+    },
+    {
+     "valor": "OAXACAGPE3",
+     "renglones": 2179
+    },
+    {
+     "valor": "DISTRIBUCION4",
+     "renglones": 2179
+    },
+    {
+     "valor": "NAUCALPAN5",
+     "renglones": 2173
+    },
+    {
+     "valor": "IRAPUATO3",
+     "renglones": 2163
+    },
+    {
+     "valor": "ITZIMNA2",
+     "renglones": 2147
+    },
+    {
+     "valor": "TORREON3",
+     "renglones": 2138
+    },
+    {
+     "valor": "NAUCALPAN4",
+     "renglones": 2127
+    },
+    {
+     "valor": "VILLAHERMOSA9",
+     "renglones": 2116
+    },
+    {
+     "valor": "SLPCARRANZA7",
+     "renglones": 2113
+    },
+    {
+     "valor": "MONTERREYGPE5",
+     "renglones": 2111
+    },
+    {
+     "valor": "MTYSANNICOLAS",
+     "renglones": 2110
+    },
+    {
+     "valor": "CUERNAVACA2",
+     "renglones": 2090
+    },
+    {
+     "valor": "VENTASCATALAGO",
+     "renglones": 2089
+    },
+    {
+     "valor": "SANLUIS",
+     "renglones": 2087
+    },
+    {
+     "valor": "LOSMOCHIS5",
+     "renglones": 2086
+    },
+    {
+     "valor": "MAZATLAN4",
+     "renglones": 2077
+    },
+    {
+     "valor": "TORREON5",
+     "renglones": 2075
+    },
+    {
+     "valor": "MERIDA4",
+     "renglones": 2068
+    },
+    {
+     "valor": "COYOACAN4",
+     "renglones": 2062
+    },
+    {
+     "valor": "CUAUHTEMOC",
+     "renglones": 2042
+    },
+    {
+     "valor": "XALAPA5",
+     "renglones": 2039
+    },
+    {
+     "valor": "LOSCABOS",
+     "renglones": 2008
+    },
+    {
+     "valor": "ITZIMNA3",
+     "renglones": 2006
+    },
+    {
+     "valor": "MORELIA5",
+     "renglones": 2001
+    },
+    {
+     "valor": "MTYSANTACAT5",
+     "renglones": 1993
+    },
+    {
+     "valor": "COYOACAN5",
+     "renglones": 1951
+    },
+    {
+     "valor": "PACHUCA5",
+     "renglones": 1951
+    },
+    {
+     "valor": "CDJUAREZ4",
+     "renglones": 1947
+    },
+    {
+     "valor": "JUAREZPORVENIR3",
+     "renglones": 1936
+    },
+    {
+     "valor": "TIJUANA5",
+     "renglones": 1931
+    },
+    {
+     "valor": "ZAPOPAN5",
+     "renglones": 1928
+    },
+    {
+     "valor": "CUERNAVACA",
+     "renglones": 1911
+    },
+    {
+     "valor": "JUAREZVICTORIA5",
+     "renglones": 1907
+    },
+    {
+     "valor": "MORELIA4",
+     "renglones": 1900
+    },
+    {
+     "valor": "HSOLIDARIDAD",
+     "renglones": 1886
+    },
+    {
+     "valor": "VENTASCATALOGO2",
+     "renglones": 1877
+    },
+    {
+     "valor": "LEON2",
+     "renglones": 1871
+    },
+    {
+     "valor": "GDLAMERICAS3",
+     "renglones": 1869
+    },
+    {
+     "valor": "MTYSANTACAT3",
+     "renglones": 1862
+    },
+    {
+     "valor": "TEPIC2",
+     "renglones": 1856
+    },
+    {
+     "valor": "VERACRUZ6",
+     "renglones": 1850
+    },
+    {
+     "valor": "SLPINDUSTRIAS5",
+     "renglones": 1843
+    },
+    {
+     "valor": "VALLARTA",
+     "renglones": 1839
+    },
+    {
+     "valor": "CULIACAN",
+     "renglones": 1837
+    },
+    {
+     "valor": "XALAPA4",
+     "renglones": 1821
+    },
+    {
+     "valor": "COYOACAN3",
+     "renglones": 1817
+    },
+    {
+     "valor": "NAUCALPAN7",
+     "renglones": 1794
+    },
+    {
+     "valor": "SLPCARRANZA",
+     "renglones": 1785
+    },
+    {
+     "valor": "ECATEPEC5",
+     "renglones": 1782
+    },
+    {
+     "valor": "PUEBLAJP2",
+     "renglones": 1781
+    },
+    {
+     "valor": "LOSMOCHIS6",
+     "renglones": 1774
+    },
+    {
+     "valor": "TORREON7",
+     "renglones": 1764
+    },
+    {
+     "valor": "CUAUTITLAN2",
+     "renglones": 1758
+    },
+    {
+     "valor": "CDCARMEN",
+     "renglones": 1717
+    },
+    {
+     "valor": "PIEDRASNEGRAS5",
+     "renglones": 1714
+    },
+    {
+     "valor": "MXLICARDENAS6",
+     "renglones": 1693
+    },
+    {
+     "valor": "LOSMOCHIS",
+     "renglones": 1689
+    },
+    {
+     "valor": "DISTRIBUCION5",
+     "renglones": 1682
+    },
+    {
+     "valor": "AUXVNTSLINEA",
+     "renglones": 1680
+    },
+    {
+     "valor": "SLPINDUSTRIAS",
+     "renglones": 1660
+    },
+    {
+     "valor": "VALLEJO3",
+     "renglones": 1653
+    },
+    {
+     "valor": "COLIMA2",
+     "renglones": 1643
+    },
+    {
+     "valor": "GDLREVOLUCION4",
+     "renglones": 1622
+    },
+    {
+     "valor": "MONTERREYGPE",
+     "renglones": 1622
+    },
+    {
+     "valor": "COYOACANCAF2",
+     "renglones": 1610
+    },
+    {
+     "valor": "SLPINDUSTRIAS2",
+     "renglones": 1601
+    },
+    {
+     "valor": "CHIHUAHUA7",
+     "renglones": 1589
+    },
+    {
+     "valor": "CELAYA3",
+     "renglones": 1581
+    },
+    {
+     "valor": "COYOACANCAF",
+     "renglones": 1580
+    },
+    {
+     "valor": "CDOBREGON",
+     "renglones": 1556
+    },
+    {
+     "valor": "VENTASCATALOGO3",
+     "renglones": 1553
+    },
+    {
+     "valor": "SANLUISCARRANZA",
+     "renglones": 1536
+    },
+    {
+     "valor": "VENTASCATALOGO8",
+     "renglones": 1525
+    },
+    {
+     "valor": "CYAXCHILAN5",
+     "renglones": 1524
+    },
+    {
+     "valor": "MTYLASFUENTES4",
+     "renglones": 1523
+    },
+    {
+     "valor": "ECATEPEC4",
+     "renglones": 1517
+    },
+    {
+     "valor": "SANMIGUEL2",
+     "renglones": 1489
+    },
+    {
+     "valor": "TOLUCA5",
+     "renglones": 1473
+    },
+    {
+     "valor": "VICTORIA2",
+     "renglones": 1469
+    },
+    {
+     "valor": "ZACATECAS4",
+     "renglones": 1468
+    },
+    {
+     "valor": "OAXACAGPE",
+     "renglones": 1455
+    },
+    {
+     "valor": "TAPACHULA3",
+     "renglones": 1440
+    },
+    {
+     "valor": "CUAUHTEMOC3",
+     "renglones": 1434
+    },
+    {
+     "valor": "MERCADOTECNIA5",
+     "renglones": 1423
+    },
+    {
+     "valor": "HSOLIDARIDAD4",
+     "renglones": 1423
+    },
+    {
+     "valor": "DISTRIBUCION2",
+     "renglones": 1419
+    },
+    {
+     "valor": "MONTERREYMITRAS",
+     "renglones": 1409
+    },
+    {
+     "valor": "CHIHUAHUA",
+     "renglones": 1403
+    },
+    {
+     "valor": "TORREON6",
+     "renglones": 1403
+    },
+    {
+     "valor": "COYOACANCAF4",
+     "renglones": 1398
+    },
+    {
+     "valor": "MTYELOYCAV3",
+     "renglones": 1390
+    },
+    {
+     "valor": "MTYELOYCAV2",
+     "renglones": 1376
+    },
+    {
+     "valor": "CYAXCHILAN4",
+     "renglones": 1367
+    },
+    {
+     "valor": "DISTRIBUCION3",
+     "renglones": 1346
+    },
+    {
+     "valor": "COYOACAN",
+     "renglones": 1332
+    },
+    {
+     "valor": "AGSBOSQUES5",
+     "renglones": 1313
+    },
+    {
+     "valor": "GUADALAJARA6",
+     "renglones": 1310
+    },
+    {
+     "valor": "VALLARTA5",
+     "renglones": 1290
+    },
+    {
+     "valor": "CDOBREGON2",
+     "renglones": 1288
+    },
+    {
+     "valor": "CUAUTITLAN5",
+     "renglones": 1267
+    },
+    {
+     "valor": "VALLARTA2",
+     "renglones": 1247
+    },
+    {
+     "valor": "GDLREVOLUCION2",
+     "renglones": 1244
+    },
+    {
+     "valor": "SANLUIS3",
+     "renglones": 1232
+    },
+    {
+     "valor": "HERMOSILLO",
+     "renglones": 1226
+    },
+    {
+     "valor": "VER-INDUST5",
+     "renglones": 1222
+    },
+    {
+     "valor": "CYAXCHILAN",
+     "renglones": 1218
+    },
+    {
+     "valor": "CUAUHTEMOC2",
+     "renglones": 1200
+    },
+    {
+     "valor": "GUADALAJARA",
+     "renglones": 1199
+    },
+    {
+     "valor": "GDLLARIOJA",
+     "renglones": 1188
+    },
+    {
+     "valor": "COATZACOALCOS2",
+     "renglones": 1164
+    },
+    {
+     "valor": "MEXICALI",
+     "renglones": 1158
+    },
+    {
+     "valor": "CULIACAN6",
+     "renglones": 1156
+    },
+    {
+     "valor": "DISTRIBUCION7",
+     "renglones": 1150
+    },
+    {
+     "valor": "LEONFCOVILLA",
+     "renglones": 1134
+    },
+    {
+     "valor": "COLIMA",
+     "renglones": 1131
+    },
+    {
+     "valor": "TAPACHULA4",
+     "renglones": 1122
+    },
+    {
+     "valor": "TUXTLA3",
+     "renglones": 1119
+    },
+    {
+     "valor": "PUEBLAJP",
+     "renglones": 1116
+    },
+    {
+     "valor": "LEONFCOVILLA6",
+     "renglones": 1104
+    },
+    {
+     "valor": "PLAYADELCARMEN2",
+     "renglones": 1093
+    },
+    {
+     "valor": "HSOLIDARIDAD3",
+     "renglones": 1077
+    },
+    {
+     "valor": "DISTRIBUCION8",
+     "renglones": 1071
+    },
+    {
+     "valor": "LEON6",
+     "renglones": 1046
+    },
+    {
+     "valor": "TORREON5N",
+     "renglones": 1039
+    },
+    {
+     "valor": "TLCDELMAZO4",
+     "renglones": 1029
+    },
+    {
+     "valor": "CUERNAVACA3",
+     "renglones": 1029
+    },
+    {
+     "valor": "IZTACALCO5",
+     "renglones": 1016
+    },
+    {
+     "valor": "SANMIGUEL3",
+     "renglones": 1010
+    },
+    {
+     "valor": "CUAUTITLAN",
+     "renglones": 1003
+    },
+    {
+     "valor": "JUAREZVICTORIA6",
+     "renglones": 1001
+    },
+    {
+     "valor": "CUAUHTEMOC5",
+     "renglones": 1001
+    },
+    {
+     "valor": "MTYSANTACAT",
+     "renglones": 994
+    },
+    {
+     "valor": "DISTRIBUCION6",
+     "renglones": 987
+    },
+    {
+     "valor": "HERMOSILLO8",
+     "renglones": 978
+    },
+    {
+     "valor": "LEONFCOVILLA4",
+     "renglones": 971
+    },
+    {
+     "valor": "SUPEDNA",
+     "renglones": 970
+    },
+    {
+     "valor": "CUERNAVACA4",
+     "renglones": 966
+    },
+    {
+     "valor": "ZAPOPAN2",
+     "renglones": 964
+    },
+    {
+     "valor": "DURANGO3N",
+     "renglones": 943
+    },
+    {
+     "valor": "IRAPUATO4",
+     "renglones": 933
+    },
+    {
+     "valor": "GDLREVOLUCION",
+     "renglones": 918
+    },
+    {
+     "valor": "COYOACAN6",
+     "renglones": 906
+    },
+    {
+     "valor": "PACHUCA",
+     "renglones": 899
+    },
+    {
+     "valor": "NEZA2",
+     "renglones": 895
+    },
+    {
+     "valor": "ACAPULCO",
+     "renglones": 893
+    },
+    {
+     "valor": "TLCDELMAZO3",
+     "renglones": 886
+    },
+    {
+     "valor": "MTYGARZASADA2",
+     "renglones": 879
+    },
+    {
+     "valor": "IRAPUATO2",
+     "renglones": 873
+    },
+    {
+     "valor": "VALLEJO2",
+     "renglones": 871
+    },
+    {
+     "valor": "CUAUTITLAN4",
+     "renglones": 870
+    },
+    {
+     "valor": "MXLICARDENAS5",
+     "renglones": 864
+    },
+    {
+     "valor": "ZAPOPAN",
+     "renglones": 835
+    },
+    {
+     "valor": "SANMIGUEL",
+     "renglones": 829
+    },
+    {
+     "valor": "IZTACALCO6",
+     "renglones": 824
+    },
+    {
+     "valor": "QUERETAROFEB2",
+     "renglones": 818
+    },
+    {
+     "valor": "JUAREZPORVENIR",
+     "renglones": 811
+    },
+    {
+     "valor": "COLIMA5",
+     "renglones": 809
+    },
+    {
+     "valor": "MTYESCOBEDO5",
+     "renglones": 802
+    },
+    {
+     "valor": "NEZA3",
+     "renglones": 796
+    },
+    {
+     "valor": "XALAPA",
+     "renglones": 788
+    },
+    {
+     "valor": "CELAYA",
+     "renglones": 781
+    },
+    {
+     "valor": "GDLLARIOJA2",
+     "renglones": 778
+    },
+    {
+     "valor": "ACAPULCO6",
+     "renglones": 767
+    },
+    {
+     "valor": "TEPIC6",
+     "renglones": 763
+    },
+    {
+     "valor": "VER-INDUST3",
+     "renglones": 745
+    },
+    {
+     "valor": "CYAXCHILAN3",
+     "renglones": 735
+    },
+    {
+     "valor": "MORELIA6",
+     "renglones": 733
+    },
+    {
+     "valor": "SANMIGUEL5",
+     "renglones": 723
+    },
+    {
+     "valor": "TEPIC5",
+     "renglones": 722
+    },
+    {
+     "valor": "OSIEL-TEMP",
+     "renglones": 714
+    },
+    {
+     "valor": "QUERETAROFEB",
+     "renglones": 700
+    },
+    {
+     "valor": "GUADALAJARA8",
+     "renglones": 681
+    },
+    {
+     "valor": "CHIHSAUCITO",
+     "renglones": 678
+    },
+    {
+     "valor": "COYOACANCAF5",
+     "renglones": 675
+    },
+    {
+     "valor": "MORELIA2",
+     "renglones": 668
+    },
+    {
+     "valor": "SANLUIS5",
+     "renglones": 667
+    },
+    {
+     "valor": "CDOBREGON3",
+     "renglones": 649
+    },
+    {
+     "valor": "CYAXCHILAN2",
+     "renglones": 647
+    },
+    {
+     "valor": "CHIHSAUCITO6",
+     "renglones": 637
+    },
+    {
+     "valor": "BOCADELRIO",
+     "renglones": 628
+    },
+    {
+     "valor": "MTYESCOBEDO4",
+     "renglones": 625
+    },
+    {
+     "valor": "SALTILLO6",
+     "renglones": 623
+    },
+    {
+     "valor": "XALAPA3",
+     "renglones": 623
+    },
+    {
+     "valor": "JUAREZPORVENIR6",
+     "renglones": 616
+    },
+    {
+     "valor": "CELAYA4",
+     "renglones": 616
+    },
+    {
+     "valor": "TIJUANAOTAY5",
+     "renglones": 614
+    },
+    {
+     "valor": "PLAYADELCARMEN3",
+     "renglones": 607
+    },
+    {
+     "valor": "DESKTOP-TIGU1JH",
+     "renglones": 589
+    },
+    {
+     "valor": "PLAYADELCARMEN4",
+     "renglones": 566
+    },
+    {
+     "valor": "VALLEJO",
+     "renglones": 542
+    },
+    {
+     "valor": "OAXACAGPE2",
+     "renglones": 530
+    },
+    {
+     "valor": "TIJUANAOTAY3",
+     "renglones": 528
+    },
+    {
+     "valor": "QUERETAROZOCO6",
+     "renglones": 525
+    },
+    {
+     "valor": "NEZA",
+     "renglones": 519
+    },
+    {
+     "valor": "MTYSANPEDRO2",
+     "renglones": 509
+    },
+    {
+     "valor": "COATZACOALCOS7",
+     "renglones": 486
+    },
+    {
+     "valor": "SANLUIS7",
+     "renglones": 480
+    },
+    {
+     "valor": "VALLEJO5",
+     "renglones": 457
+    },
+    {
+     "valor": "QUERETARO3",
+     "renglones": 450
+    },
+    {
+     "valor": "VALLEJO4",
+     "renglones": 447
+    },
+    {
+     "valor": "PIEDRASNEGRAS",
+     "renglones": 427
+    },
+    {
+     "valor": "IRAPUATO5",
+     "renglones": 420
+    },
+    {
+     "valor": "MTYGARZASADA",
+     "renglones": 404
+    },
+    {
+     "valor": "CULIACAN5",
+     "renglones": 399
+    },
+    {
+     "valor": "MONTERREYSANNIC",
+     "renglones": 395
+    },
+    {
+     "valor": "REYNOSA9",
+     "renglones": 379
+    },
+    {
+     "valor": "GDLLARIOJA5",
+     "renglones": 368
+    },
+    {
+     "valor": "LEON",
+     "renglones": 366
+    },
+    {
+     "valor": "TEPIC",
+     "renglones": 365
+    },
+    {
+     "valor": "SLPINDUSTRIAS4",
+     "renglones": 363
+    },
+    {
+     "valor": "TIJUANAOTAY6",
+     "renglones": 358
+    },
+    {
+     "valor": "GDLLARIOJA4",
+     "renglones": 352
+    },
+    {
+     "valor": "REYNOSA3",
+     "renglones": 350
+    },
+    {
+     "valor": "IRAPUATO",
+     "renglones": 346
+    },
+    {
+     "valor": "TAPACHULA",
+     "renglones": 338
+    },
+    {
+     "valor": "NEZA4",
+     "renglones": 329
+    },
+    {
+     "valor": "LAPTOP-DNN3KK06",
+     "renglones": 312
+    },
+    {
+     "valor": "ECATEPEC6",
+     "renglones": 311
+    },
+    {
+     "valor": "SUPERVCEDIS6",
+     "renglones": 310
+    },
+    {
+     "valor": "TAPACHULA5",
+     "renglones": 306
+    },
+    {
+     "valor": "CUAUTITLAN3",
+     "renglones": 290
+    },
+    {
+     "valor": "MONTERREY9",
+     "renglones": 275
+    },
+    {
+     "valor": "ALEXISDELGADO",
+     "renglones": 264
+    },
+    {
+     "valor": "MTYELOYCAV",
+     "renglones": 263
+    },
+    {
+     "valor": "MTYSANTACAT4",
+     "renglones": 259
+    },
+    {
+     "valor": "SANMIGUEL4",
+     "renglones": 257
+    },
+    {
+     "valor": "MTYESCOBEDO3",
+     "renglones": 253
+    },
+    {
+     "valor": "PUEBLAJP3",
+     "renglones": 244
+    },
+    {
+     "valor": "MTYESCOBEDO",
+     "renglones": 243
+    },
+    {
+     "valor": "ZAPOPAN4",
+     "renglones": 243
+    },
+    {
+     "valor": "VER-INDUST",
+     "renglones": 239
+    },
+    {
+     "valor": "TEPIC3",
+     "renglones": 237
+    },
+    {
+     "valor": "ITZIMNA",
+     "renglones": 236
+    },
+    {
+     "valor": "CDOBREGON4",
+     "renglones": 229
+    },
+    {
+     "valor": "ITZIMNA6",
+     "renglones": 224
+    },
+    {
+     "valor": "CDJUAREZ10",
+     "renglones": 217
+    },
+    {
+     "valor": "GDLAVIACION5",
+     "renglones": 215
+    },
+    {
+     "valor": "TLCDELMAZO",
+     "renglones": 214
+    },
+    {
+     "valor": "MTYESCOBEDO2",
+     "renglones": 210
+    },
+    {
+     "valor": "TIJUANAOTAY2",
+     "renglones": 210
+    },
+    {
+     "valor": "SUPERVCEDIS3",
+     "renglones": 201
+    },
+    {
+     "valor": "VILLAUNIV7",
+     "renglones": 191
+    },
+    {
+     "valor": "CDJUAREZ7",
+     "renglones": 190
+    },
+    {
+     "valor": "QUERETAROFEB4",
+     "renglones": 186
+    },
+    {
+     "valor": "AGUASCALIENTES3",
+     "renglones": 184
+    },
+    {
+     "valor": "GDLLARIOJA3",
+     "renglones": 175
+    },
+    {
+     "valor": "MTYELOYCAV5",
+     "renglones": 168
+    },
+    {
+     "valor": "MTYELOYCAV4",
+     "renglones": 165
+    },
+    {
+     "valor": "LEON1N",
+     "renglones": 165
+    },
+    {
+     "valor": "UNITAM-LAP5",
+     "renglones": 164
+    },
+    {
+     "valor": "IZTACALCO3",
+     "renglones": 164
+    },
+    {
+     "valor": "SUPERVCEDIS8",
+     "renglones": 163
+    },
+    {
+     "valor": "PUEBLA6",
+     "renglones": 160
+    },
+    {
+     "valor": "CUAUHTEMOC4",
+     "renglones": 158
+    },
+    {
+     "valor": "MONTERREYGPE7",
+     "renglones": 158
+    },
+    {
+     "valor": "MONTERREY4",
+     "renglones": 152
+    },
+    {
+     "valor": "MERCADOTECNIA2",
+     "renglones": 150
+    },
+    {
+     "valor": "NAUCALPAN9",
+     "renglones": 149
+    },
+    {
+     "valor": "TAMPICOCENTRO4",
+     "renglones": 149
+    },
+    {
+     "valor": "NEZA5",
+     "renglones": 132
+    },
+    {
+     "valor": "VENTASOCTAVIO",
+     "renglones": 123
+    },
+    {
+     "valor": "MKT2LAP",
+     "renglones": 119
+    },
+    {
+     "valor": "OAXACA5",
+     "renglones": 115
+    },
+    {
+     "valor": "HSOLIDARIDAD6",
+     "renglones": 114
+    },
+    {
+     "valor": "PIEDRASNEGRAS4",
+     "renglones": 111
+    },
+    {
+     "valor": "MTYELOYCAV6",
+     "renglones": 101
+    },
+    {
+     "valor": "SANMIGUEL6",
+     "renglones": 99
+    },
+    {
+     "valor": "ITZIMNA5",
+     "renglones": 99
+    },
+    {
+     "valor": "TORREONINDEP6",
+     "renglones": 96
+    },
+    {
+     "valor": "ZAPOPAN6",
+     "renglones": 96
+    },
+    {
+     "valor": "QUERETARO6",
+     "renglones": 93
+    },
+    {
+     "valor": "CUAUTITLAN6",
+     "renglones": 90
+    },
+    {
+     "valor": "BODEGA",
+     "renglones": 89
+    },
+    {
+     "valor": "MTYLASFUENTES6",
+     "renglones": 88
+    },
+    {
+     "valor": "ZAPOPAN3",
+     "renglones": 83
+    },
+    {
+     "valor": "PLAYADELCARMEN6",
+     "renglones": 81
+    },
+    {
+     "valor": "EJERCITOFACTURA",
+     "renglones": 80
+    },
+    {
+     "valor": "SUPERVCEDIS13",
+     "renglones": 78
+    },
+    {
+     "valor": "SUPERVCEDIS14",
+     "renglones": 76
+    },
+    {
+     "valor": "SLPINDUSTRIAS6",
+     "renglones": 75
+    },
+    {
+     "valor": "TIJUANAOTAY",
+     "renglones": 75
+    },
+    {
+     "valor": "GUADALAJARA5",
+     "renglones": 72
+    },
+    {
+     "valor": "ZACATECAS5",
+     "renglones": 71
+    },
+    {
+     "valor": "MERIDA6",
+     "renglones": 70
+    },
+    {
+     "valor": "MORELIA3",
+     "renglones": 68
+    },
+    {
+     "valor": "COATZACOALCOS6",
+     "renglones": 62
+    },
+    {
+     "valor": "SANLUIS02",
+     "renglones": 60
+    },
+    {
+     "valor": "CHIHUAHUA5",
+     "renglones": 59
+    },
+    {
+     "valor": "SUPERVCEDIS",
+     "renglones": 52
+    },
+    {
+     "valor": "CHIHUAHUASAUCIT",
+     "renglones": 44
+    },
+    {
+     "valor": "MTYSANPEDRO6",
+     "renglones": 43
+    },
+    {
+     "valor": "CANCUN5",
+     "renglones": 38
+    },
+    {
+     "valor": "SUPERVCEDIS2",
+     "renglones": 38
+    },
+    {
+     "valor": "MTYESCOBEDO6",
+     "renglones": 38
+    },
+    {
+     "valor": "TEPIC4",
+     "renglones": 37
+    },
+    {
+     "valor": "TIJUANA6",
+     "renglones": 35
+    },
+    {
+     "valor": "QUERETAROFEB3",
+     "renglones": 33
+    },
+    {
+     "valor": "QUERETAROFEB6",
+     "renglones": 33
+    },
+    {
+     "valor": "CDOBREGON5",
+     "renglones": 31
+    },
+    {
+     "valor": "OAXACA3",
+     "renglones": 30
+    },
+    {
+     "valor": "JIMENADIAZORDAZ",
+     "renglones": 28
+    },
+    {
+     "valor": "SALTILLO8",
+     "renglones": 25
+    },
+    {
+     "valor": "HERMOSILLO7",
+     "renglones": 25
+    },
+    {
+     "valor": "NOMINASLAPREYNA",
+     "renglones": 24
+    },
+    {
+     "valor": "ALMACENVILLA",
+     "renglones": 24
+    },
+    {
+     "valor": "OAXACAGPE4",
+     "renglones": 21
+    },
+    {
+     "valor": "SUPERVCEDIS11",
+     "renglones": 18
+    },
+    {
+     "valor": "TUXTLA6-LAP",
+     "renglones": 18
+    },
+    {
+     "valor": "JUAREZPORVENIR4",
+     "renglones": 16
+    },
+    {
+     "valor": "AGSBOSQUES6",
+     "renglones": 15
+    },
+    {
+     "valor": "CYAXCHILAN6",
+     "renglones": 14
+    },
+    {
+     "valor": "TLCDELMAZO5",
+     "renglones": 12
+    },
+    {
+     "valor": "CDOBREGON6",
+     "renglones": 12
+    },
+    {
+     "valor": "SUPERVCEDIS4",
+     "renglones": 11
+    },
+    {
+     "valor": "LAPTOP-T086CCF3",
+     "renglones": 8
+    },
+    {
+     "valor": "HERMOSILLO6",
+     "renglones": 4
+    },
+    {
+     "valor": "VERACRUZ7",
+     "renglones": 3
+    },
+    {
+     "valor": "SUPERVCEDIS05",
+     "renglones": 2
+    }
+   ]
+  },
+  "clasificacion": {
+   "columna_csv": 61,
+   "valores_distintos": 26,
+   "top": [
+    {
+     "valor": "R",
+     "renglones": 1325626
+    },
+    {
+     "valor": "J",
+     "renglones": 461974
+    },
+    {
+     "valor": "K",
+     "renglones": 152033
+    },
+    {
+     "valor": "F",
+     "renglones": 27152
+    },
+    {
+     "valor": "S1",
+     "renglones": 18742
+    },
+    {
+     "valor": "L",
+     "renglones": 15044
+    },
+    {
+     "valor": "S3",
+     "renglones": 10502
+    },
+    {
+     "valor": "E1",
+     "renglones": 7825
+    },
+    {
+     "valor": "B",
+     "renglones": 6711
+    },
+    {
+     "valor": "SB",
+     "renglones": 4741
+    },
+    {
+     "valor": "T",
+     "renglones": 4040
+    },
+    {
+     "valor": "S2",
+     "renglones": 2638
+    },
+    {
+     "valor": "I0",
+     "renglones": 2259
+    },
+    {
+     "valor": "H",
+     "renglones": 1682
+    },
+    {
+     "valor": "I2",
+     "renglones": 1074
+    },
+    {
+     "valor": "M",
+     "renglones": 990
+    },
+    {
+     "valor": "B1",
+     "renglones": 847
+    },
+    {
+     "valor": "SA",
+     "renglones": 667
+    },
+    {
+     "valor": "Z",
+     "renglones": 585
+    },
+    {
+     "valor": "SS",
+     "renglones": 491
+    },
+    {
+     "valor": "I1",
+     "renglones": 473
+    },
+    {
+     "valor": "A1",
+     "renglones": 384
+    },
+    {
+     "valor": "J1",
+     "renglones": 315
+    },
+    {
+     "valor": "G",
+     "renglones": 314
+    },
+    {
+     "valor": "A",
+     "renglones": 99
+    },
+    {
+     "valor": "I3",
+     "renglones": 47
+    }
+   ]
+  },
+  "empresa_movimiento": {
+   "columna_csv": 66,
+   "valores_distintos": 102,
+   "top": [
+    {
+     "valor": "EJERCITO",
+     "renglones": 72696
+    },
+    {
+     "valor": "VILLAHERMOSA",
+     "renglones": 65594
+    },
+    {
+     "valor": "POZARICA",
+     "renglones": 59484
+    },
+    {
+     "valor": "NORTE",
+     "renglones": 59040
+    },
+    {
+     "valor": "REYNOSA",
+     "renglones": 56445
+    },
+    {
+     "valor": "QUERETARO",
+     "renglones": 45137
+    },
+    {
+     "valor": "BOCADELRIO",
+     "renglones": 40814
+    },
+    {
+     "valor": "RENO",
+     "renglones": 40144
+    },
+    {
+     "valor": "COATZACOALCOS",
+     "renglones": 36469
+    },
+    {
+     "valor": "VERACRUZ",
+     "renglones": 33126
+    },
+    {
+     "valor": "CDJUAREZ",
+     "renglones": 32531
+    },
+    {
+     "valor": "MERIDA",
+     "renglones": 31554
+    },
+    {
+     "valor": "SANLUIS",
+     "renglones": 30906
+    },
+    {
+     "valor": "VIHERMOSA2",
+     "renglones": 30883
+    },
+    {
+     "valor": "SSANLUIS2",
+     "renglones": 30768
+    },
+    {
+     "valor": "MONTERREY",
+     "renglones": 30716
+    },
+    {
+     "valor": "AGUASCALIENTES",
+     "renglones": 30349
+    },
+    {
+     "valor": "CTORREON2",
+     "renglones": 29939
+    },
+    {
+     "valor": "TIJUANA",
+     "renglones": 29687
+    },
+    {
+     "valor": "MATRIZ",
+     "renglones": 29634
+    },
+    {
+     "valor": "CHIHUAHUA",
+     "renglones": 29299
+    },
+    {
+     "valor": "2MEXICALI",
+     "renglones": 27646
+    },
+    {
+     "valor": "BMEXICALI",
+     "renglones": 27550
+    },
+    {
+     "valor": "JUAREZ2",
+     "renglones": 27160
+    },
+    {
+     "valor": "TORREON",
+     "renglones": 26709
+    },
+    {
+     "valor": "CANCUN",
+     "renglones": 26408
+    },
+    {
+     "valor": "ACAPULCO",
+     "renglones": 25382
+    },
+    {
+     "valor": "NAUCALPAN",
+     "renglones": 24981
+    },
+    {
+     "valor": "CSALTILLO",
+     "renglones": 24790
+    },
+    {
+     "valor": "GUADALAJARA",
+     "renglones": 24741
+    },
+    {
+     "valor": "VICTORIA",
+     "renglones": 24374
+    },
+    {
+     "valor": "HERMOSILLO",
+     "renglones": 24137
+    },
+    {
+     "valor": "NICOLAS",
+     "renglones": 23830
+    },
+    {
+     "valor": "BTIJUANA2",
+     "renglones": 23579
+    },
+    {
+     "valor": "FORTLAUDER",
+     "renglones": 23510
+    },
+    {
+     "valor": "TUXTLA",
+     "renglones": 23177
+    },
+    {
+     "valor": "CDCARMEN",
+     "renglones": 23129
+    },
+    {
+     "valor": "NLGUADALUPE",
+     "renglones": 22859
+    },
+    {
+     "valor": "DURANGO",
+     "renglones": 22817
+    },
+    {
+     "valor": "QQUERETARO2",
+     "renglones": 22476
+    },
+    {
+     "valor": "PUEBLA",
+     "renglones": 22343
+    },
+    {
+     "valor": "SNPEDRO",
+     "renglones": 22231
+    },
+    {
+     "valor": "MAZATLAN",
+     "renglones": 22218
+    },
+    {
+     "valor": "ZACATECAS",
+     "renglones": 21545
+    },
+    {
+     "valor": "CCHIHUAHUA2",
+     "renglones": 21465
+    },
+    {
+     "valor": "MOCHIS",
+     "renglones": 20842
+    },
+    {
+     "valor": "TOLUCA",
+     "renglones": 20183
+    },
+    {
+     "valor": "CULIACAN",
+     "renglones": 18510
+    },
+    {
+     "valor": "JGUADALAJARA2",
+     "renglones": 18303
+    },
+    {
+     "valor": "LEON",
+     "renglones": 18027
+    },
+    {
+     "valor": "GLEON2",
+     "renglones": 17699
+    },
+    {
+     "valor": "OAXACA",
+     "renglones": 16620
+    },
+    {
+     "valor": "2AGUASCALIENTES",
+     "renglones": 16470
+    },
+    {
+     "valor": "VALLARTA",
+     "renglones": 16375
+    },
+    {
+     "valor": "2CANCUN",
+     "renglones": 16189
+    },
+    {
+     "valor": "APODACA",
+     "renglones": 15117
+    },
+    {
+     "valor": "SHERMOSILLO2",
+     "renglones": 15002
+    },
+    {
+     "valor": "PACHUCA",
+     "renglones": 14644
+    },
+    {
+     "valor": "PPUEBLA2",
+     "renglones": 14502
+    },
+    {
+     "valor": "3VERACRUZ",
+     "renglones": 14317
+    },
+    {
+     "valor": "CABOS",
+     "renglones": 14240
+    },
+    {
+     "valor": "ECATEPEC",
+     "renglones": 13990
+    },
+    {
+     "valor": "CATALOGO",
+     "renglones": 13909
+    },
+    {
+     "valor": "WEBVTALINEA",
+     "renglones": 13861
+    },
+    {
+     "valor": "IZTACALCO",
+     "renglones": 13179
+    },
+    {
+     "valor": "3JUAREZ",
+     "renglones": 12809
+    },
+    {
+     "valor": "PLAYADELCARMEN",
+     "renglones": 12369
+    },
+    {
+     "valor": "PIEDRASNEGRAS",
+     "renglones": 12353
+    },
+    {
+     "valor": "CUERNAVACA",
+     "renglones": 12325
+    },
+    {
+     "valor": "SNCATARINA",
+     "renglones": 12308
+    },
+    {
+     "valor": "MORELIA",
+     "renglones": 12165
+    },
+    {
+     "valor": "TAPACHULA",
+     "renglones": 12042
+    },
+    {
+     "valor": "2SALTILLO",
+     "renglones": 11764
+    },
+    {
+     "valor": "COYOACAN",
+     "renglones": 11311
+    },
+    {
+     "valor": "5MONTERREY",
+     "renglones": 10848
+    },
+    {
+     "valor": "XALAPA",
+     "renglones": 10423
+    },
+    {
+     "valor": "CUAUTITLAN",
+     "renglones": 10288
+    },
+    {
+     "valor": "3SANLUIS",
+     "renglones": 10238
+    },
+    {
+     "valor": "COLIMA",
+     "renglones": 10060
+    },
+    {
+     "valor": "CELAYA",
+     "renglones": 9990
+    },
+    {
+     "valor": "ZAPOPAN",
+     "renglones": 9226
+    },
+    {
+     "valor": "IRAPUATO",
+     "renglones": 9026
+    },
+    {
+     "valor": "3GUADALAJARA",
+     "renglones": 8964
+    },
+    {
+     "valor": "3QUERETARO",
+     "renglones": 8714
+    },
+    {
+     "valor": "OBREGON",
+     "renglones": 8712
+    },
+    {
+     "valor": "2TOLUCA",
+     "renglones": 8315
+    },
+    {
+     "valor": "2COYOACAN",
+     "renglones": 8187
+    },
+    {
+     "valor": "NEZA",
+     "renglones": 7717
+    },
+    {
+     "valor": "SNMIGUEL",
+     "renglones": 6630
+    },
+    {
+     "valor": "MCUAUHTEMOC",
+     "renglones": 6272
+    },
+    {
+     "valor": "YMERIDA2",
+     "renglones": 6254
+    },
+    {
+     "valor": "ESCOBEDO",
+     "renglones": 6101
+    },
+    {
+     "valor": "TEPIC",
+     "renglones": 5975
+    },
+    {
+     "valor": "TLALNEPANTLA",
+     "renglones": 5264
+    },
+    {
+     "valor": "2ZAAVIACION",
+     "renglones": 5018
+    },
+    {
+     "valor": "2GUADALUPE",
+     "renglones": 5017
+    },
+    {
+     "valor": "2OAXACA",
+     "renglones": 4978
+    },
+    {
+     "valor": "TLRIOJA",
+     "renglones": 3981
+    },
+    {
+     "valor": "TLCHAPALA",
+     "renglones": 3022
+    },
+    {
+     "valor": "TJOTAY",
+     "renglones": 2268
+    },
+    {
+     "valor": "SCRUBS",
+     "renglones": 59
+    },
+    {
+     "valor": "PRUEBAS",
+     "renglones": 11
+    }
+   ]
+  },
+  "cve_estatus": {
+   "columna_csv": 67,
+   "valores_distintos": 27,
+   "top": [
+    {
+     "valor": "S1",
+     "renglones": 168609
+    },
+    {
+     "valor": "T",
+     "renglones": 165613
+    },
+    {
+     "valor": "B",
+     "renglones": 158695
+    },
+    {
+     "valor": "O",
+     "renglones": 157478
+    },
+    {
+     "valor": "E1",
+     "renglones": 153913
+    },
+    {
+     "valor": "F",
+     "renglones": 150389
+    },
+    {
+     "valor": "M",
+     "renglones": 149099
+    },
+    {
+     "valor": "J",
+     "renglones": 138413
+    },
+    {
+     "valor": "J1",
+     "renglones": 134976
+    },
+    {
+     "valor": "K",
+     "renglones": 115069
+    },
+    {
+     "valor": "R",
+     "renglones": 98912
+    },
+    {
+     "valor": "S3",
+     "renglones": 98103
+    },
+    {
+     "valor": "I0",
+     "renglones": 96439
+    },
+    {
+     "valor": "SB",
+     "renglones": 93721
+    },
+    {
+     "valor": "S2",
+     "renglones": 60506
+    },
+    {
+     "valor": "G",
+     "renglones": 30358
+    },
+    {
+     "valor": "H",
+     "renglones": 14490
+    },
+    {
+     "valor": "A1",
+     "renglones": 13854
+    },
+    {
+     "valor": "B1",
+     "renglones": 13155
+    },
+    {
+     "valor": "I2",
+     "renglones": 10500
+    },
+    {
+     "valor": "SA",
+     "renglones": 10084
+    },
+    {
+     "valor": "I1",
+     "renglones": 5174
+    },
+    {
+     "valor": "SS",
+     "renglones": 4992
+    },
+    {
+     "valor": "L",
+     "renglones": 3772
+    },
+    {
+     "valor": "Z",
+     "renglones": 708
+    },
+    {
+     "valor": "I3",
+     "renglones": 225
+    },
+    {
+     "valor": "UP",
+     "renglones": 8
+    }
+   ]
+  },
+  "estatus": {
+   "columna_csv": 72,
+   "valores_distintos": 27,
+   "top": [
+    {
+     "valor": "AUDITADO",
+     "renglones": 168609
+    },
+    {
+     "valor": "GUIA GENERADA",
+     "renglones": 165613
+    },
+    {
+     "valor": "ASIGNADO",
+     "renglones": 158695
+    },
+    {
+     "valor": "FACTURADO",
+     "renglones": 157478
+    },
+    {
+     "valor": "IMPRESO",
+     "renglones": 153913
+    },
+    {
+     "valor": "SURTIDO",
+     "renglones": 150389
+    },
+    {
+     "valor": "ENTRO A ALMACEN",
+     "renglones": 149099
+    },
+    {
+     "valor": "ENVIADO A TIENDA",
+     "renglones": 138413
+    },
+    {
+     "valor": "COMPLETO SIN ENVIAR DE DISTRIB",
+     "renglones": 134976
+    },
+    {
+     "valor": "RECIBIDO EN TIENDA",
+     "renglones": 115069
+    },
+    {
+     "valor": "ENTREGADO AL CLIENTE",
+     "renglones": 98912
+    },
+    {
+     "valor": "AUDITADO RETRABAJO",
+     "renglones": 98103
+    },
+    {
+     "valor": "ENTRO A BORDADOS",
+     "renglones": 96439
+    },
+    {
+     "valor": "SALIÓ DE BORDADOS",
+     "renglones": 93721
+    },
+    {
+     "valor": "AUDITADO DEMP",
+     "renglones": 60506
+    },
+    {
+     "valor": "SURTIDO PARCIAL",
+     "renglones": 30358
+    },
+    {
+     "valor": "ENVIADO PARCIAL",
+     "renglones": 14490
+    },
+    {
+     "valor": "ABIERTO",
+     "renglones": 13854
+    },
+    {
+     "valor": "CERRADO",
+     "renglones": 13155
+    },
+    {
+     "valor": "ENTRO A ARREGLOS",
+     "renglones": 10500
+    },
+    {
+     "valor": "SALIÓ DE ARREGLOS",
+     "renglones": 10084
+    },
+    {
+     "valor": "ENTRO A SERIGRAFIA",
+     "renglones": 5174
+    },
+    {
+     "valor": "SALIÓ DE SERIGRAFÍA",
+     "renglones": 4992
+    },
+    {
+     "valor": "CANCELADO",
+     "renglones": 3772
+    },
+    {
+     "valor": "BLOQUEADO",
+     "renglones": 708
+    },
+    {
+     "valor": "DETENIDO, CON INCIDENCIA",
+     "renglones": 225
+    },
+    {
+     "valor": "AUDITADO PARCIAL",
+     "renglones": 8
+    }
+   ]
+  }
+ }
+}

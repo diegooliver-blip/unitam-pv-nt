@@ -1,0 +1,128 @@
+/*
+ * UNITAM Sucursales — design tokens (Fase 1)
+ *
+ * Punto 5 (2026-09-02, auditoría de 7 puntos): --brand-hue/--brand-saturation
+ * YA NO es el placeholder índigo — se reemplazó por el hue/saturación real
+ * del navy de unitam.com (#081d3e, el mismo que --color-unitam-navy),
+ * leído vía estilos computados en vivo (color de fondo real del botón
+ * "Agregar"/"Regístrate" en unitam.com, no una foto/aproximación). Así la
+ * rampa completa de `brand-*` (usada en toda la app: botones primarios,
+ * chips activos, textos de categoría) queda derivada del color de marca
+ * real, no de un tono provisional. Ver docs/decisiones-producto.md.
+ */
+
+:root {
+  /* ---- Color: rampa generada, no colores sueltos ---- */
+  --brand-hue: 217;
+  --brand-saturation: 77%;
+
+  --color-brand-50:  hsl(var(--brand-hue) var(--brand-saturation) 97%);
+  --color-brand-100: hsl(var(--brand-hue) var(--brand-saturation) 93%);
+  --color-brand-200: hsl(var(--brand-hue) var(--brand-saturation) 85%);
+  --color-brand-300: hsl(var(--brand-hue) var(--brand-saturation) 74%);
+  --color-brand-400: hsl(var(--brand-hue) var(--brand-saturation) 62%);
+  --color-brand-500: hsl(var(--brand-hue) var(--brand-saturation) 50%);
+  --color-brand-600: hsl(var(--brand-hue) var(--brand-saturation) 42%);
+  --color-brand-700: hsl(var(--brand-hue) var(--brand-saturation) 34%);
+  --color-brand-800: hsl(var(--brand-hue) var(--brand-saturation) 26%);
+  --color-brand-900: hsl(var(--brand-hue) var(--brand-saturation) 18%);
+  --color-brand-950: hsl(var(--brand-hue) var(--brand-saturation) 11%);
+
+  --color-neutral-0:   hsl(0 0% 100%);
+  --color-neutral-50:  hsl(220 20% 98%);
+  --color-neutral-100: hsl(220 16% 95%);
+  --color-neutral-200: hsl(220 14% 89%);
+  --color-neutral-300: hsl(220 12% 78%);
+  --color-neutral-400: hsl(220 10% 62%);
+  --color-neutral-500: hsl(220 9%  46%);
+  --color-neutral-600: hsl(220 12% 34%);
+  --color-neutral-700: hsl(220 16% 24%);
+  --color-neutral-800: hsl(220 20% 15%);
+  --color-neutral-900: hsl(220 24% 9%);
+  --color-neutral-950: hsl(220 28% 5%);
+
+  /*
+   * Marca real de UNITAM — leída directamente de unitam.com vía estilos
+   * computados (getComputedStyle en vivo, no una aproximación visual).
+   * --color-unitam-navy: backgroundColor real del botón "Agregar"/
+   * "Regístrate" (rgb(8,29,62)). --color-unitam-azure: color real de los
+   * links de navegación (rgb(25,121,195)) — confirmado y corregido el
+   * 2026-09-02 (antes #4a9eff era una aproximación por captura de
+   * pantalla, ver docs/decisiones-producto.md "Punto 5"). Uso: rollout
+   * completo (Punto 5, 2026-09-02) — ya no solo PersonalizarBordado.tsx,
+   * también deriva la rampa `--color-brand-*` de arriba.
+   */
+  --color-unitam-navy: #081d3e;
+  --color-unitam-navy-ink: #050f22;
+  --color-unitam-azure: #1979c3;
+  --font-family-display: "Playfair Display", Georgia, serif;
+  --font-family-unitam-sans: "Montserrat", var(--font-family-base);
+
+  --color-success-500: hsl(152 55% 40%);
+  --color-warning-500: hsl(38 92% 50%);
+  --color-danger-500:  hsl(4 74% 52%);
+
+  /* Estimados/placeholders visibles (B.8: nunca silenciosos) */
+  --color-estimado-bg: hsl(38 92% 95%);
+  --color-estimado-border: hsl(38 92% 50%);
+  --color-estimado-text: hsl(30 80% 30%);
+
+  /* ---- Espaciado: grid 4/8pt ---- */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-12: 48px;
+  --space-16: 64px;
+  --space-24: 96px;
+  --space-32: 128px;
+
+  /* ---- Tipografía: escala modular, ratio 1.25 (major third) sobre base 16px ---- */
+  /* Punto 5 (2026-09-02): "Montserrat" es la fuente de cuerpo real de
+     unitam.com (getComputedStyle(body).fontFamily) — reemplaza a Inter
+     como base de todo el sitio, no solo de la vista de personalización. */
+  --font-family-base: "Montserrat", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-size-xs:   0.64rem;  /* 10.24px */
+  --font-size-sm:   0.8rem;   /* 12.8px  */
+  --font-size-base: 1rem;     /* 16px    */
+  --font-size-lg:   1.25rem;  /* 20px    */
+  --font-size-xl:   1.563rem; /* 25px    */
+  --font-size-2xl:  1.953rem; /* 31.25px */
+  --font-size-3xl:  2.441rem; /* 39px    */
+  --font-size-4xl:  3.052rem; /* 48.8px  */
+  --font-size-5xl:  3.815rem; /* 61px    */
+
+  /* ---- Sombras: por capas, no una sola sombra plana ---- */
+  --shadow-sm: 0 1px 2px hsl(220 24% 9% / 0.06),
+               0 1px 1px hsl(220 24% 9% / 0.04);
+  --shadow-md: 0 2px 4px hsl(220 24% 9% / 0.06),
+               0 4px 8px hsl(220 24% 9% / 0.08);
+  --shadow-lg: 0 4px 8px hsl(220 24% 9% / 0.06),
+               0 12px 24px hsl(220 24% 9% / 0.10);
+  --shadow-xl: 0 8px 16px hsl(220 24% 9% / 0.08),
+               0 24px 48px hsl(220 24% 9% / 0.14);
+
+  /* ---- Movimiento: duraciones y easings nombrados (B.3) ---- */
+  --duration-fast: 120ms;
+  --duration-base: 200ms;
+  --duration-slow: 320ms;
+  --duration-slower: 480ms;
+
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in-out-quart: cubic-bezier(0.76, 0, 0.24, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+/* Toda animación no esencial debe tener una variante reducida real
+   (fade simple, sin desplazamiento) — ver B.3 y checklist B.7. Los
+   componentes deben leer esta preferencia, no asumirla. */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --duration-fast: 0ms;
+    --duration-base: 0ms;
+    --duration-slow: 0ms;
+    --duration-slower: 0ms;
+  }
+}

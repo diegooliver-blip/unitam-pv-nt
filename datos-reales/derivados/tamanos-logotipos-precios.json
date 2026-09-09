@@ -1,0 +1,314 @@
+[
+ {
+  "Tipo": "Bordado",
+  "Tamaño": "Chico",
+  "Clave": "LG018A",
+  "Descripcion": "LOGOTIPO BORDADO CUBREBOCAS PAQ/5",
+  "Precio": 94.83,
+  "ListaPrecio": "MENUDEO"
+ },
+ {
+  "Tipo": "Bordado",
+  "Tamaño": "Chico",
+  "Clave": "LGCBS0",
+  "Descripcion": "LOGOTIPO BORDADO CHICO SERVILLETA PAQ/25",
+  "Precio": 861.21,
+  "ListaPrecio": "MENUDEO"
+ },
+ {
+  "Tipo": "Bordado",
+  "Tamaño": "Chico",
+  "Clave": "LG001A",
+  "Descripcion": "LOGOTIPO BORDADO CHICO",
+  "Precio": 38.79,
+  "ListaPrecio": "MENUDEO"
+ },
+ {
+  "Tipo": "Bordado",
+  "Tamaño": "Grande",
+  "Clave": "LGGBS0",
+  "Descripcion": "LOGOTIPO BORDADO GRANDE SERVILLETA PAQ/25",
+  "Precio": 2499.14,
+  "ListaPrecio": "MENUDEO"
+ },
+ {
+  "Tipo": "Bordado",
+  "Tamaño": "Grande",
+  "Clave": "LG001B",
+  "Descripcion": "LOGOTIPO BORDADO GRANDE",
+  "Precio": 111.21,
+  "ListaPrecio": "MENUDEO"
+ },
+ {
+  "Tipo": "Bordado",
+  "Tamaño": "Mediano",
+  "Clave": "LGMBS0",
+  "Descripcion": "LOGOTIPO BORDADO MEDIANO SERVILLETA PAQ/25",
+  "Precio": 1214.66,
+  "ListaPrecio": "MENUDEO"
+ },
+ {
+  "Tipo": "Bordado",
+  "Tamaño": "Mediano",
+  "Clave": "LG001C",
+  "Descripcion": "LOGOTIPO BORDADO MEDIANO PAGINA INTERNET (O) R/SOCIAL",
+  "Precio": 54.31,
+  "ListaPrecio": "MENUDEO"
+ },
+ {
+  "Tipo": "Bordado con Aplicación",
+  "Tamaño": "Chico",
+  "Clave": "LG018A",
+  "Descripcion": "LOGOTIPO BORDADO CUBREBOCAS PAQ/5",
+  "Precio": 94.83,
+  "ListaPrecio": "MENUDEO"
+ },
+ {
+  "Tipo": "Bordado con Aplicación",
+  "Tamaño": "Chico",
+  "Clave": "LGCBS0",
+  "Descripcion": "LOGOTIPO BORDADO CHICO SERVILLETA PAQ/25",
+  "Precio": 861.21,
+  "ListaPrecio": "MENUDEO"
+ },
+ {
+  "Tipo": "Bordado con Aplicación",
+  "Tamaño": "Chico",
+  "Clave": "LG001A",
+  "Descripcion": "LOGOTIPO BORDADO CHICO",
+  "Precio": 38.79,
+  "ListaPrecio": "MENUDEO"
+ },
+ {
+  "Tipo": "Bordado con Aplicación",
+  "Tamaño": "Grande",
+  "Clave": "LGGBS0",
+  "Descripcion": "LOGOTIPO BORDADO GRANDE SERVILLETA PAQ/25",
+  "Precio": 2499.14,
+  "ListaPrecio": "MENUDEO"
+ },
+ {
+  "Tipo": "Bordado con Aplicación",
+  "Tamaño": "Grande",
+  "Clave": "LG001B",
+  "Descripcion": "LOGOTIPO BORDADO GRANDE",
+  "Precio": 111.21,
+  "ListaPrecio": "MENUDEO"
+ },
+ {
+  "Tipo": "Bordado con Aplicación",
+  "Tamaño": "Mediano",
+  "Clave": "LGMBS0",
+  "Descripcion": "LOGOTIPO BORDADO MEDIANO SERVILLETA PAQ/25",
+  "Precio": 1214.66,
+  "ListaPrecio": "MENUDEO"
+ },
+ {
+  "Tipo": "Bordado con Aplicación",
+  "Tamaño": "Mediano",
+  "Clave": "LG001C",
+  "Descripcion": "LOGOTIPO BORDADO MEDIANO PAGINA INTERNET (O) R/SOCIAL",
+  "Precio": 54.31,
+  "ListaPrecio": "MENUDEO"
+ },
+ {
+  "Tipo": "Impreso",
+  "Tamaño": "Chico",
+  "Clave": "LG008A",
+  "Descripcion": "LOGOTIPO IMPRESO CHICO",
+  "Precio": 24.14,
+  "ListaPrecio": "MENUDEO"
+ },
+ {
+  "Tipo": "Impreso",
+  "Tamaño": "Chico",
+  "Clave": "LGCIS0",
+  "Descripcion": "LOGOTIPO IMPRESO CHICO SERVILLETA PAQ/25",
+  "Precio": 542.24,
+  "ListaPrecio": "MENUDEO"
+ },
+ {
+  "Tipo": "Impreso",
+  "Tamaño": "Extra Grande",
+  "Clave": "LG006B",
+  "Descripcion": "LOGOTIPO IMPRESO EXTRA GRANDE (38X58)",
+  "Precio": 55.17,
+  "ListaPrecio": "MENUDEO"
+ },
+ {
+  "Tipo": "Impreso",
+  "Tamaño": "Grande",
+  "Clave": "LGGIS0",
+  "Descripcion": "LOGOTIPO IMPRESO GRANDE SERVILLETA PAQ/25",
+  "Precio": 843.97,
+  "ListaPrecio": "MENUDEO"
+ },
+ {
+  "Tipo": "Impreso",
+  "Tamaño": "Grande",
+  "Clave": "LG005B",
+  "Descripcion": "LOGOTIPO IMPRESO GRANDE",
+  "Precio": 37.93,
+  "ListaPrecio": "MENUDEO"
+ },
+ {
+  "Tipo": "Impreso",
+  "Tamaño": "Mediano",
+  "Clave": "LGMIS0",
+  "Descripcion": "LOGOTIPO IMPRESO MEDIANO SERVILLETA PAQ/25",
+  "Precio": 749.14,
+  "ListaPrecio": "MENUDEO"
+ },
+ {
+  "Tipo": "Impreso",
+  "Tamaño": "Mediano",
+  "Clave": "LG009A",
+  "Descripcion": "LOGOTIPO IMPRESO MEDIANO",
+  "Precio": 33.62,
+  "ListaPrecio": "MENUDEO"
+ },
+ {
+  "Tipo": "Parche",
+  "Tamaño": "Chico",
+  "Clave": "LG003D",
+  "Descripcion": "LOGOTIPO BORDADO PARCHE CHICO",
+  "Precio": 45.69,
+  "ListaPrecio": "MENUDEO"
+ },
+ {
+  "Tipo": "Parche",
+  "Tamaño": "Grande",
+  "Clave": "LG004D",
+  "Descripcion": "LOGOTIPO BORDADO PARCHE GRANDE",
+  "Precio": 123.28,
+  "ListaPrecio": "MENUDEO"
+ },
+ {
+  "Tipo": "Parche",
+  "Tamaño": "Mediano",
+  "Clave": "LG004A",
+  "Descripcion": "LOGOTIPO BORDADO PARCHE MEDIANO",
+  "Precio": 85.34,
+  "ListaPrecio": "MENUDEO"
+ },
+ {
+  "Tipo": "Gorra",
+  "Tamaño": "Chico",
+  "Clave": "LG014A",
+  "Descripcion": "LOGOTIPO BORDADO GORRA",
+  "Precio": 38.79,
+  "ListaPrecio": "MENUDEO"
+ },
+ {
+  "Tipo": "Gorra",
+  "Tamaño": "Chico",
+  "Clave": "LG020A",
+  "Descripcion": "LOGOTIPO BORDADO GORRA 3D",
+  "Precio": 77.59,
+  "ListaPrecio": "MENUDEO"
+ },
+ {
+  "Tipo": "Gorra",
+  "Tamaño": "Mediano",
+  "Clave": "LG007B",
+  "Descripcion": "LOGOTIPO BORDADO GORRA MEDIANO",
+  "Precio": 54.31,
+  "ListaPrecio": "MENUDEO"
+ },
+ {
+  "Tipo": "Bordado dry action",
+  "Tamaño": "Chico",
+  "Clave": "LG018A",
+  "Descripcion": "LOGOTIPO BORDADO CUBREBOCAS PAQ/5",
+  "Precio": 94.83,
+  "ListaPrecio": "MENUDEO"
+ },
+ {
+  "Tipo": "Bordado dry action",
+  "Tamaño": "Chico",
+  "Clave": "LGCBS0",
+  "Descripcion": "LOGOTIPO BORDADO CHICO SERVILLETA PAQ/25",
+  "Precio": 861.21,
+  "ListaPrecio": "MENUDEO"
+ },
+ {
+  "Tipo": "Bordado dry action",
+  "Tamaño": "Chico",
+  "Clave": "LG001A",
+  "Descripcion": "LOGOTIPO BORDADO CHICO",
+  "Precio": 38.79,
+  "ListaPrecio": "MENUDEO"
+ },
+ {
+  "Tipo": "Bordado dry action",
+  "Tamaño": "Grande",
+  "Clave": "LGGBS0",
+  "Descripcion": "LOGOTIPO BORDADO GRANDE SERVILLETA PAQ/25",
+  "Precio": 2499.14,
+  "ListaPrecio": "MENUDEO"
+ },
+ {
+  "Tipo": "Bordado dry action",
+  "Tamaño": "Grande",
+  "Clave": "LG001B",
+  "Descripcion": "LOGOTIPO BORDADO GRANDE",
+  "Precio": 111.21,
+  "ListaPrecio": "MENUDEO"
+ },
+ {
+  "Tipo": "Bordado dry action",
+  "Tamaño": "Mediano",
+  "Clave": "LGMBS0",
+  "Descripcion": "LOGOTIPO BORDADO MEDIANO SERVILLETA PAQ/25",
+  "Precio": 1214.66,
+  "ListaPrecio": "MENUDEO"
+ },
+ {
+  "Tipo": "Bordado dry action",
+  "Tamaño": "Mediano",
+  "Clave": "LG001C",
+  "Descripcion": "LOGOTIPO BORDADO MEDIANO PAGINA INTERNET (O) R/SOCIAL",
+  "Precio": 54.31,
+  "ListaPrecio": "MENUDEO"
+ },
+ {
+  "Tipo": "Vinil",
+  "Tamaño": "Chico",
+  "Clave": "VINRCH",
+  "Descripcion": "VINIL REFLEJANTE CHICO 13X13",
+  "Precio": 31.03,
+  "ListaPrecio": "MENUDEO"
+ },
+ {
+  "Tipo": "Vinil",
+  "Tamaño": "Chico",
+  "Clave": "VINCCH",
+  "Descripcion": "VINIL CUBREBOCAS PAQ/5",
+  "Precio": 86.21,
+  "ListaPrecio": "MENUDEO"
+ },
+ {
+  "Tipo": "Vinil",
+  "Tamaño": "Extra Grande",
+  "Clave": "VINIREG",
+  "Descripcion": "VINIL REFLEJENATE EXTRA GRANDE 1 PULG X 60CM MAX",
+  "Precio": 67.24,
+  "ListaPrecio": "MENUDEO"
+ },
+ {
+  "Tipo": "Vinil",
+  "Tamaño": "Grande",
+  "Clave": "VINR0G",
+  "Descripcion": "VINIL REFLEJANTE GRANDE 27X22 O CINTA DE 2 PULGADAS X 40CM MAX LARGO",
+  "Precio": 60.34,
+  "ListaPrecio": "MENUDEO"
+ },
+ {
+  "Tipo": "Vinil",
+  "Tamaño": "Mediano",
+  "Clave": "VINR0M",
+  "Descripcion": "VINIL REFLEJANTE MEDIANO 20X20 O CINTA DE 1 PULGADA X 40CM MAX LARGO",
+  "Precio": 48.28,
+  "ListaPrecio": "MENUDEO"
+ }
+]

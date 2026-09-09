@@ -1,0 +1,2410 @@
+[
+  {
+    "pedidoId": "61857419-9fed-4894-b178-ffc2e6b5d575",
+    "enviadoEn": "2026-09-02T16:20:37.469Z"
+  },
+  {
+    "pedidoId": "23c09953-4996-49b7-b446-85c3c4a1add6",
+    "enviadoEn": "2026-09-02T16:26:40.665Z"
+  },
+  {
+    "pedidoId": "ee1bc674-f88b-4b6f-9689-12177c341da0",
+    "enviadoEn": "2026-09-02T16:28:12.016Z"
+  },
+  {
+    "pedidoId": "32811373-f758-4955-9d4c-4e03c42f961e",
+    "enviadoEn": "2026-09-02T16:28:56.736Z"
+  },
+  {
+    "pedidoId": "3d50cbeb-cc22-4541-8e2e-4c3e3e8769c4",
+    "enviadoEn": "2026-09-02T16:29:50.947Z"
+  },
+  {
+    "pedidoId": "f51e3e82-02da-4606-811d-f5b9196c615f",
+    "enviadoEn": "2026-09-02T16:50:13.438Z"
+  },
+  {
+    "pedidoId": "2c303ff9-35a1-4b35-8d4a-ec19fe837116",
+    "enviadoEn": "2026-09-02T16:52:09.658Z"
+  },
+  {
+    "pedidoId": "0c4ab4f2-4f88-46d8-bf27-0870b7770083",
+    "enviadoEn": "2026-09-02T16:52:50.876Z"
+  },
+  {
+    "pedidoId": "05c8d98e-a6c4-482e-afac-291d33d427e2",
+    "enviadoEn": "2026-09-02T17:18:13.191Z"
+  },
+  {
+    "pedidoId": "b80e422d-1db6-486c-9313-c86b5153129f",
+    "enviadoEn": "2026-09-02T17:34:08.451Z"
+  },
+  {
+    "pedidoId": "b0e76b22-99ae-4080-83db-1a2dfe6543e0",
+    "enviadoEn": "2026-09-02T17:49:44.940Z"
+  },
+  {
+    "pedidoId": "494899f0-7578-4a77-92fe-61446908ed87",
+    "enviadoEn": "2026-09-02T18:37:54.094Z"
+  },
+  {
+    "pedidoId": "0328501a-e9ae-4db8-ad81-f91075ff04bd",
+    "enviadoEn": "2026-09-02T19:35:59.435Z"
+  },
+  {
+    "pedidoId": "f5e168bc-cc52-4611-ad53-d15b3d44e922",
+    "enviadoEn": "2026-09-02T20:17:49.044Z"
+  },
+  {
+    "pedidoId": "78ff9e86-5376-45b4-9072-e84c426d9b73",
+    "enviadoEn": "2026-09-02T20:45:26.462Z"
+  },
+  {
+    "pedidoId": "339a4811-f9e1-4b60-b74e-b434fcb71eba",
+    "enviadoEn": "2026-09-02T20:50:10.108Z"
+  },
+  {
+    "pedidoId": "dd0a1757-7372-4c13-a7ed-d91d185c6bfa",
+    "enviadoEn": "2026-09-02T20:52:36.916Z"
+  },
+  {
+    "pedidoId": "2a672fb4-c134-490f-9c57-f1a39a5cf028",
+    "enviadoEn": "2026-09-02T20:53:41.030Z"
+  },
+  {
+    "pedidoId": "6a1ea29e-d617-429f-950f-158d02aac08b",
+    "enviadoEn": "2026-09-02T20:54:52.543Z"
+  },
+  {
+    "pedidoId": "a594c1d4-791a-403e-84ef-e925407e1c1f",
+    "enviadoEn": "2026-09-02T21:21:44.722Z"
+  },
+  {
+    "pedidoId": "c2d0122d-8179-4391-9222-62d3ca485e41",
+    "enviadoEn": "2026-09-02T21:24:43.887Z"
+  },
+  {
+    "pedidoId": "d0efee42-485d-444b-8e2d-cb22aad27fca",
+    "enviadoEn": "2026-09-02T21:26:13.473Z"
+  },
+  {
+    "pedidoId": "7dfea059-58ae-470d-9cf6-56f6e3f73b27",
+    "enviadoEn": "2026-09-02T23:16:54.938Z"
+  },
+  {
+    "pedidoId": "5921e8d4-4981-4ae8-a11e-184686755858",
+    "enviadoEn": "2026-09-03T06:05:35.616Z"
+  },
+  {
+    "pedidoId": "98785776-b16d-46cb-97bb-ff1705b3c8a8",
+    "enviadoEn": "2026-09-03T06:41:13.350Z"
+  },
+  {
+    "pedidoId": "1c9fa9df-06b5-4ae7-8f23-fdc6eb3fd2f6",
+    "enviadoEn": "2026-09-03T06:47:30.860Z"
+  },
+  {
+    "pedidoId": "dca41369-85b4-439a-b360-82ccb957e94a",
+    "enviadoEn": "2026-09-03T06:57:48.394Z"
+  },
+  {
+    "pedidoId": "1ac879b2-2faa-4c66-9c54-9740590d3343",
+    "enviadoEn": "2026-09-03T13:56:15.120Z"
+  },
+  {
+    "pedidoId": "517b77ef-59b9-42fc-a244-711c4afd50b5",
+    "enviadoEn": "2026-09-03T15:08:27.027Z"
+  },
+  {
+    "pedidoId": "47f5d1bb-0a47-4e28-8a16-701d23d2bab6",
+    "enviadoEn": "2026-09-03T15:16:33.224Z"
+  },
+  {
+    "pedidoId": "6a06ee9b-4d06-42e0-a7c9-78c9e992da23",
+    "enviadoEn": "2026-09-03T15:21:09.156Z"
+  },
+  {
+    "pedidoId": "8505ff90-1cbf-40be-b421-a1af02c5ef22",
+    "enviadoEn": "2026-09-03T15:23:02.519Z"
+  },
+  {
+    "pedidoId": "70e02004-7953-4cf8-b551-1b867ad9c4f9",
+    "enviadoEn": "2026-09-03T15:35:00.071Z"
+  },
+  {
+    "pedidoId": "79f852ec-cf4b-4ea1-beea-4a7445f7fbec",
+    "enviadoEn": "2026-09-03T15:36:48.232Z"
+  },
+  {
+    "pedidoId": "b44b32d4-ced2-4b47-85c5-68773af11892",
+    "enviadoEn": "2026-09-03T15:38:33.724Z"
+  },
+  {
+    "pedidoId": "c722f22c-2b33-49ea-b5d7-94ded48cfc5a",
+    "enviadoEn": "2026-09-03T15:46:42.601Z"
+  },
+  {
+    "pedidoId": "473b1044-96e4-4bde-846c-0a97d5f96285",
+    "enviadoEn": "2026-09-03T15:49:43.588Z"
+  },
+  {
+    "pedidoId": "b946ca5c-831b-41fb-a0c2-7373f8972159",
+    "enviadoEn": "2026-09-03T15:51:12.424Z"
+  },
+  {
+    "pedidoId": "802481ef-b7fc-40a9-8b03-4e763c500338",
+    "enviadoEn": "2026-09-03T15:51:30.261Z"
+  },
+  {
+    "pedidoId": "143267d4-2667-443f-983f-8a28cf8382e9",
+    "enviadoEn": "2026-09-03T16:03:18.879Z"
+  },
+  {
+    "pedidoId": "d52881a2-24eb-40ad-b5ac-83b528218101",
+    "enviadoEn": "2026-09-03T16:05:04.179Z"
+  },
+  {
+    "pedidoId": "3a764efe-16b8-4b7f-b56b-1261e929412b",
+    "enviadoEn": "2026-09-03T16:10:43.865Z"
+  },
+  {
+    "pedidoId": "6a41ab9c-9019-4082-bf66-1e50d9e39751",
+    "enviadoEn": "2026-09-03T16:11:31.799Z"
+  },
+  {
+    "pedidoId": "fdef2392-ed6f-4277-952f-1c50b40d5279",
+    "enviadoEn": "2026-09-03T16:25:49.645Z"
+  },
+  {
+    "pedidoId": "8559692d-1993-404c-9a58-487e8b2cbdb5",
+    "enviadoEn": "2026-09-03T16:28:14.192Z"
+  },
+  {
+    "pedidoId": "266ea9f5-9d1c-4582-9a8d-c911b2890095",
+    "enviadoEn": "2026-09-03T16:29:34.076Z"
+  },
+  {
+    "pedidoId": "ce96338b-b560-4cfe-a954-3d6a10593cd6",
+    "enviadoEn": "2026-09-03T16:40:19.549Z"
+  },
+  {
+    "pedidoId": "ce38b9b0-cadb-4152-9694-a81a44316cb4",
+    "enviadoEn": "2026-09-03T16:49:00.226Z"
+  },
+  {
+    "pedidoId": "07aef856-97c3-4fac-b9b5-2736b96c4809",
+    "enviadoEn": "2026-09-03T17:02:56.447Z"
+  },
+  {
+    "pedidoId": "50ba68b6-d993-4f32-9fbe-2a131ae78e7f",
+    "enviadoEn": "2026-09-03T17:04:14.989Z"
+  },
+  {
+    "pedidoId": "258242a3-8909-4607-a546-eb0e27ebe638",
+    "enviadoEn": "2026-09-03T17:27:55.992Z"
+  },
+  {
+    "pedidoId": "c716b9a5-0429-489c-8d99-b712ec4e49b0",
+    "enviadoEn": "2026-09-03T17:40:46.248Z"
+  },
+  {
+    "pedidoId": "d3e5376b-2ac2-44f7-b2d6-53c44ba27611",
+    "enviadoEn": "2026-09-03T17:46:07.607Z"
+  },
+  {
+    "pedidoId": "f17269e1-02df-4090-a9a5-3434a43abc75",
+    "enviadoEn": "2026-09-03T17:48:24.559Z"
+  },
+  {
+    "pedidoId": "62863013-c7da-4fde-ad4a-63f5bf20efdf",
+    "enviadoEn": "2026-09-03T17:54:17.301Z"
+  },
+  {
+    "pedidoId": "8faf6ee2-74c8-4ca9-a733-f5fe3246004c",
+    "enviadoEn": "2026-09-03T17:56:19.882Z"
+  },
+  {
+    "pedidoId": "e5f141dc-12df-41ed-9b82-c559b86772da",
+    "enviadoEn": "2026-09-03T17:57:02.083Z"
+  },
+  {
+    "pedidoId": "db57aa44-c94c-4307-936b-f5275e1effc7",
+    "enviadoEn": "2026-09-03T18:20:01.131Z"
+  },
+  {
+    "pedidoId": "6fec0fbe-5e5b-4f33-bd96-b2e852c92586",
+    "enviadoEn": "2026-09-03T18:22:41.349Z"
+  },
+  {
+    "pedidoId": "154a3f0a-fa22-4e5c-b8c6-6ab8d7f84242",
+    "enviadoEn": "2026-09-03T18:24:41.926Z"
+  },
+  {
+    "pedidoId": "6adbd002-d3b1-4ab0-9a82-aaee3ae900af",
+    "enviadoEn": "2026-09-03T21:27:10.714Z"
+  },
+  {
+    "pedidoId": "895b778a-196d-4303-8fd9-038c985b842c",
+    "enviadoEn": "2026-09-03T21:57:00.886Z"
+  },
+  {
+    "pedidoId": "67e935df-647c-468c-a140-dadf70860dad",
+    "enviadoEn": "2026-09-03T22:15:46.146Z"
+  },
+  {
+    "pedidoId": "3731cce3-b4de-437f-9fc8-a53562628d46",
+    "enviadoEn": "2026-09-03T22:20:25.893Z"
+  },
+  {
+    "pedidoId": "a1cd2aa9-9b2b-4154-96a5-678a53643ffd",
+    "enviadoEn": "2026-09-03T22:41:11.045Z"
+  },
+  {
+    "pedidoId": "0c2ed4e0-a570-4494-a615-e983bc211c5c",
+    "enviadoEn": "2026-09-03T22:44:26.820Z"
+  },
+  {
+    "pedidoId": "d74f995d-99eb-4eec-b1f8-6fdedcc73f4f",
+    "enviadoEn": "2026-09-03T22:57:44.769Z"
+  },
+  {
+    "pedidoId": "74fe8252-4d72-431e-a0a1-f44624db5375",
+    "enviadoEn": "2026-09-03T23:08:10.726Z"
+  },
+  {
+    "pedidoId": "71654e6d-7548-4011-9ce9-ae8a98a6f6cf",
+    "enviadoEn": "2026-09-04T23:08:08.079Z"
+  },
+  {
+    "pedidoId": "643ded2f-c7fc-4d9e-a0d4-9d9e27e92d08",
+    "enviadoEn": "2026-09-04T23:12:43.885Z"
+  },
+  {
+    "pedidoId": "eb392d5d-8b36-4b8b-a4cd-1eb837d21e23",
+    "enviadoEn": "2026-09-07T17:27:30.915Z"
+  },
+  {
+    "pedidoId": "178d6408-60fe-4b84-ab50-770a86e51654",
+    "enviadoEn": "2026-09-07T17:41:11.018Z"
+  },
+  {
+    "pedidoId": "76744c44-2ae1-414d-a98d-1762bd655050",
+    "enviadoEn": "2026-09-07T20:12:38.666Z"
+  },
+  {
+    "pedidoId": "a70b8f0a-ceea-4b00-96f5-ccb6a9790d50",
+    "enviadoEn": "2026-09-07T20:12:41.244Z"
+  },
+  {
+    "pedidoId": "57312000-7da5-4472-9e94-d82638f3c4a9",
+    "enviadoEn": "2026-09-07T20:12:43.847Z"
+  },
+  {
+    "pedidoId": "623c0496-e602-4ca0-ae1b-2a60a6ba074c",
+    "enviadoEn": "2026-09-07T20:12:46.419Z"
+  },
+  {
+    "pedidoId": "fb00ae06-18bc-4c51-a9d1-483dda695ba0",
+    "enviadoEn": "2026-09-07T20:12:48.529Z"
+  },
+  {
+    "pedidoId": "3933b457-1800-49d8-854a-9c051724d88b",
+    "enviadoEn": "2026-09-07T20:13:27.837Z",
+    "entrega": "sucursal"
+  },
+  {
+    "pedidoId": "10277879-dbda-4aae-9a4e-0aa58e91f6e3",
+    "enviadoEn": "2026-09-07T20:13:30.961Z",
+    "entrega": "sucursal"
+  },
+  {
+    "pedidoId": "206e660d-0666-4141-82fa-4818aeb32c75",
+    "enviadoEn": "2026-09-07T20:13:33.903Z",
+    "entrega": "sucursal"
+  },
+  {
+    "pedidoId": "e47a7f14-5b98-40f0-b16e-8eeffa52ee62",
+    "enviadoEn": "2026-09-07T20:13:37.044Z",
+    "entrega": "domicilio",
+    "direccionEnvioMock": {
+      "calle": "Av. Juarez 100",
+      "cp": "64000",
+      "municipio": "Monterrey",
+      "estado": "Nuevo Leon"
+    }
+  },
+  {
+    "pedidoId": "ce4fdc3a-5a82-4476-a323-0496175fa62a",
+    "enviadoEn": "2026-09-07T20:19:53.876Z",
+    "entrega": "domicilio",
+    "direccionEnvioMock": {
+      "calle": "Av. Juárez 100",
+      "cp": "64000",
+      "municipio": "Monterrey",
+      "estado": "Nuevo León"
+    }
+  },
+  {
+    "pedidoId": "db3a8600-783e-420b-aafb-49f75a175573",
+    "enviadoEn": "2026-09-08T21:08:18.180Z",
+    "entrega": "sucursal"
+  },
+  {
+    "pedidoId": "ca042652-eee5-4e1f-a5ac-6cd62f284e5b",
+    "enviadoEn": "2026-09-08T21:12:03.381Z",
+    "entrega": "sucursal"
+  },
+  {
+    "pedidoId": "6a5b6e34-55fc-4f28-a847-f1d674ba4fc7",
+    "enviadoEn": "2026-09-08T21:12:56.006Z",
+    "entrega": "sucursal"
+  },
+  {
+    "pedidoId": "d09805ef-af34-4d4f-9dcc-e21a5fc77edf",
+    "enviadoEn": "2026-09-08T21:14:42.979Z",
+    "entrega": "sucursal"
+  },
+  {
+    "pedidoId": "7cc1ea31-a6bc-4426-a110-e07e77b0ba37",
+    "enviadoEn": "2026-09-08T21:15:26.355Z",
+    "entrega": "sucursal"
+  },
+  {
+    "pedidoId": "f50b3f40-8dc4-4823-a273-ec2e502c104a",
+    "enviadoEn": "2026-09-08T21:17:32.869Z",
+    "entrega": "sucursal"
+  },
+  {
+    "pedidoId": "3e03bb76-0665-4dbb-93f7-3d635c7e04f7",
+    "enviadoEn": "2026-09-08T21:18:05.518Z",
+    "entrega": "sucursal"
+  },
+  {
+    "pedidoId": "1ca6daea-da49-4801-9042-e8e2d792bdc4",
+    "enviadoEn": "2026-09-08T21:24:09.353Z",
+    "entrega": "domicilio",
+    "direccionEnvioMock": {
+      "calle": "Av. Juárez 100",
+      "cp": "64000",
+      "municipio": "Monterrey",
+      "estado": "Nuevo León"
+    }
+  },
+  {
+    "pedidoId": "196e6ed8-68a0-4dc2-adc4-0fd9bcb2ea45",
+    "enviadoEn": "2026-09-08T21:24:38.811Z",
+    "entrega": "sucursal"
+  },
+  {
+    "pedidoId": "5fabc87c-2a87-4257-b370-eb3cc4f34796",
+    "enviadoEn": "2026-09-08T21:25:12.010Z",
+    "entrega": "sucursal"
+  },
+  {
+    "pedidoId": "32759d6f-78e1-4494-baa7-f920fa244437",
+    "enviadoEn": "2026-09-08T21:26:10.184Z",
+    "entrega": "sucursal"
+  },
+  {
+    "pedidoId": "b6a8de91-da2d-4d27-92b8-3b32d96cbc0c",
+    "enviadoEn": "2026-09-08T22:00:22.827Z",
+    "entrega": "domicilio",
+    "direccionEnvioMock": {
+      "calle": "Av. Juárez 100",
+      "cp": "64000",
+      "municipio": "Monterrey",
+      "estado": "Nuevo León"
+    }
+  },
+  {
+    "pedidoId": "bb9bbe5a-3a09-4855-858a-8edb5ff71f34",
+    "enviadoEn": "2026-09-08T22:01:24.950Z",
+    "entrega": "sucursal"
+  },
+  {
+    "pedidoId": "7ba3f43f-a5d4-490f-9fca-b86e5ff41b75",
+    "enviadoEn": "2026-09-08T22:02:21.400Z",
+    "entrega": "sucursal"
+  },
+  {
+    "pedidoId": "cbb42709-e1dd-426b-a9ac-b9962246f6de",
+    "enviadoEn": "2026-09-08T22:22:59.410Z",
+    "entrega": "sucursal"
+  },
+  {
+    "pedidoId": "590f35da-66a1-4d38-a03b-40853e90736a",
+    "enviadoEn": "2026-09-08T22:23:23.875Z",
+    "entrega": "sucursal"
+  },
+  {
+    "pedidoId": "ca5d3212-40dc-4ae8-9bd9-3c585fe0d3c5",
+    "enviadoEn": "2026-09-08T22:32:56.234Z",
+    "entrega": "domicilio",
+    "direccionEnvioMock": {
+      "calle": "Av. Juárez 100",
+      "cp": "64000",
+      "municipio": "Monterrey",
+      "estado": "Nuevo León"
+    }
+  },
+  {
+    "pedidoId": "8fe86255-f9c1-45f8-8cc8-003c2f37c48b",
+    "enviadoEn": "2026-09-08T22:33:24.349Z",
+    "entrega": "sucursal"
+  },
+  {
+    "pedidoId": "a51d49e4-7006-4a73-b508-72710c23c35d",
+    "enviadoEn": "2026-09-08T22:33:51.920Z",
+    "entrega": "sucursal"
+  },
+  {
+    "pedidoId": "69014ee2-78f5-40cf-baa5-fe8be34043d3",
+    "enviadoEn": "2026-09-08T22:34:33.898Z",
+    "entrega": "sucursal"
+  },
+  {
+    "pedidoId": "a028f4ac-9314-4c75-a764-981f2e1ecf61",
+    "enviadoEn": "2026-09-08T22:45:57.558Z",
+    "entrega": "domicilio",
+    "direccionEnvioMock": {
+      "calle": "Av. Juárez 100",
+      "cp": "64000",
+      "municipio": "Monterrey",
+      "estado": "Nuevo León"
+    }
+  },
+  {
+    "pedidoId": "08b75cc9-bd1e-447d-8e2a-fff53a83fc6a",
+    "enviadoEn": "2026-09-08T22:46:26.153Z",
+    "entrega": "sucursal"
+  },
+  {
+    "pedidoId": "e70255c0-97aa-435b-8762-6980cac5a0cd",
+    "enviadoEn": "2026-09-08T22:46:57.024Z",
+    "entrega": "sucursal"
+  },
+  {
+    "pedidoId": "1e8eb52d-181f-42ac-89ef-23ca8b59b622",
+    "enviadoEn": "2026-09-08T22:47:47.895Z",
+    "entrega": "sucursal"
+  },
+  {
+    "pedidoId": "51e5cff8-6e82-4c4d-a745-45974c768f84",
+    "enviadoEn": "2026-09-08T23:43:54.110Z",
+    "entrega": "sucursal",
+    "reporteUrl": "/assets/generado/pedidos-nt/F-20260908-0107.html",
+    "documento": {
+      "contrato": "unitam-sucursales/pedido@provisional-1",
+      "folio": "F-20260908-0107",
+      "pedidoId": "51e5cff8-6e82-4c4d-a745-45974c768f84",
+      "estatus": "confirmado",
+      "creadoEn": "2026-09-08T23:43:54.050Z",
+      "sucursal": {
+        "id": "suc-001",
+        "nombre": "UNITAM Sucursal Piloto",
+        "codigoInterno": "PILOTO-01"
+      },
+      "cliente": {
+        "leadId": "9c5a2cad-4a83-4610-9838-3f0542b7a472",
+        "nombre": "Documento NT",
+        "whatsappE164": "+525500000026"
+      },
+      "entrega": {
+        "modo": "sucursal"
+      },
+      "partidas": [
+        {
+          "grupoId": "484c53a2-df26-4cb0-905a-9fbf24f58e7b",
+          "sku": "BC-001",
+          "nombreModelo": "Bata Clínica Manga Larga",
+          "color": "Blanco",
+          "tallas": [
+            {
+              "talla": "CH",
+              "tallaEtiqueta": "S",
+              "piezas": 3,
+              "precioUnitario": 420,
+              "importe": 1260
+            },
+            {
+              "talla": "M",
+              "tallaEtiqueta": "M",
+              "piezas": 8,
+              "precioUnitario": 420,
+              "importe": 3360
+            },
+            {
+              "talla": "XL",
+              "tallaEtiqueta": "XL",
+              "piezas": 4,
+              "precioUnitario": 450,
+              "importe": 1800
+            }
+          ],
+          "piezasTotales": 15,
+          "importePrendas": 6420,
+          "bordados": [
+            {
+              "posicion": "PECHO_DER",
+              "logoId": "catalogo:AC2723",
+              "tamano": "chico",
+              "origen": "catalogo"
+            }
+          ],
+          "express": false,
+          "cargos": [],
+          "importeTotal": 6420,
+          "aceptacionCliente": {
+            "firmadoEn": "2026-09-08T23:43:48.973Z",
+            "firmaUrl": "/assets/generado/firmas/firma-484c53a2-df26-4cb0-905a-9fbf24f58e7b.png",
+            "aprobo": [
+              {
+                "posicion": "PECHO_DER",
+                "logoId": "catalogo:AC2723",
+                "tamano": "chico",
+                "origen": "catalogo"
+              }
+            ]
+          }
+        }
+      ],
+      "totales": {
+        "piezas": 15,
+        "subtotal": 6420,
+        "iva": 1027.2,
+        "total": 7447.2
+      },
+      "avisos": [
+        "Documento generado por la plataforma de autoservicio de sucursales. Los nombres de campo son PROVISIONALES: pendiente de conciliar contra la especificación real del NT."
+      ]
+    }
+  },
+  {
+    "pedidoId": "704cfe8a-71b9-4ffa-aefa-ac8f4dea03a8",
+    "enviadoEn": "2026-09-08T23:44:25.174Z",
+    "entrega": "sucursal",
+    "reporteUrl": "/assets/generado/pedidos-nt/F-20260908-0108.html",
+    "documento": {
+      "contrato": "unitam-sucursales/pedido@provisional-1",
+      "folio": "F-20260908-0108",
+      "pedidoId": "704cfe8a-71b9-4ffa-aefa-ac8f4dea03a8",
+      "estatus": "confirmado",
+      "creadoEn": "2026-09-08T23:44:25.151Z",
+      "sucursal": {
+        "id": "suc-001",
+        "nombre": "UNITAM Sucursal Piloto",
+        "codigoInterno": "PILOTO-01"
+      },
+      "cliente": {
+        "leadId": "136c17d8-91fd-4c0c-a092-db73b333c2e8",
+        "nombre": "Documento NT",
+        "whatsappE164": "+525500000026"
+      },
+      "entrega": {
+        "modo": "sucursal"
+      },
+      "partidas": [
+        {
+          "grupoId": "b9c47d71-0752-4f9d-be0e-2173ecb45195",
+          "sku": "BC-001",
+          "nombreModelo": "Bata Clínica Manga Larga",
+          "color": "Blanco",
+          "tallas": [
+            {
+              "talla": "CH",
+              "tallaEtiqueta": "S",
+              "piezas": 3,
+              "precioUnitario": 420,
+              "importe": 1260
+            },
+            {
+              "talla": "M",
+              "tallaEtiqueta": "M",
+              "piezas": 8,
+              "precioUnitario": 420,
+              "importe": 3360
+            },
+            {
+              "talla": "XL",
+              "tallaEtiqueta": "XL",
+              "piezas": 4,
+              "precioUnitario": 450,
+              "importe": 1800
+            }
+          ],
+          "piezasTotales": 15,
+          "importePrendas": 6420,
+          "bordados": [
+            {
+              "posicion": "PECHO_DER",
+              "logoId": "catalogo:AC2723",
+              "tamano": "chico",
+              "origen": "catalogo"
+            }
+          ],
+          "express": false,
+          "cargos": [],
+          "importeTotal": 6420,
+          "aceptacionCliente": {
+            "firmadoEn": "2026-09-08T23:44:20.961Z",
+            "firmaUrl": "/assets/generado/firmas/firma-b9c47d71-0752-4f9d-be0e-2173ecb45195.png",
+            "aprobo": [
+              {
+                "posicion": "PECHO_DER",
+                "logoId": "catalogo:AC2723",
+                "tamano": "chico",
+                "origen": "catalogo"
+              }
+            ]
+          }
+        }
+      ],
+      "totales": {
+        "piezas": 15,
+        "subtotal": 6420,
+        "iva": 1027.2,
+        "total": 7447.2
+      },
+      "avisos": [
+        "Documento generado por la plataforma de autoservicio de sucursales. Los nombres de campo son PROVISIONALES: pendiente de conciliar contra la especificación real del NT."
+      ]
+    }
+  },
+  {
+    "pedidoId": "3a124d5c-c31f-4ad7-8943-17fa8557acea",
+    "enviadoEn": "2026-09-09T14:43:11.478Z",
+    "entrega": "sucursal",
+    "reporteUrl": "/assets/generado/pedidos-nt/F-20260909-0109.html",
+    "documento": {
+      "contrato": "unitam-sucursales/pedido@provisional-1",
+      "folio": "F-20260909-0109",
+      "pedidoId": "3a124d5c-c31f-4ad7-8943-17fa8557acea",
+      "estatus": "confirmado",
+      "creadoEn": "2026-09-09T14:43:11.465Z",
+      "sucursal": {
+        "id": "suc-001",
+        "nombre": "UNITAM Sucursal Piloto",
+        "codigoInterno": "PILOTO-01"
+      },
+      "cliente": {
+        "leadId": "018e4459-249f-45ce-ace7-2e19c19a6ef9",
+        "nombre": "Documento NT",
+        "whatsappE164": "+525500000026"
+      },
+      "entrega": {
+        "modo": "sucursal"
+      },
+      "partidas": [
+        {
+          "grupoId": "c789273d-caa7-425a-a4cf-ec3928e76ca4",
+          "sku": "BC-001",
+          "nombreModelo": "Bata Clínica Manga Larga",
+          "color": "Blanco",
+          "tallas": [
+            {
+              "talla": "CH",
+              "tallaEtiqueta": "S",
+              "piezas": 3,
+              "precioUnitario": 420,
+              "importe": 1260
+            },
+            {
+              "talla": "M",
+              "tallaEtiqueta": "M",
+              "piezas": 8,
+              "precioUnitario": 420,
+              "importe": 3360
+            },
+            {
+              "talla": "XL",
+              "tallaEtiqueta": "XL",
+              "piezas": 4,
+              "precioUnitario": 450,
+              "importe": 1800
+            }
+          ],
+          "piezasTotales": 15,
+          "importePrendas": 6420,
+          "bordados": [
+            {
+              "posicion": "PECHO_DER",
+              "logoId": "catalogo:AC2723",
+              "tamano": "chico",
+              "origen": "catalogo"
+            }
+          ],
+          "express": false,
+          "cargos": [],
+          "importeTotal": 6420,
+          "aceptacionCliente": {
+            "firmadoEn": "2026-09-09T14:43:08.493Z",
+            "firmaUrl": "/assets/generado/firmas/firma-c789273d-caa7-425a-a4cf-ec3928e76ca4.png",
+            "aprobo": [
+              {
+                "posicion": "PECHO_DER",
+                "logoId": "catalogo:AC2723",
+                "tamano": "chico",
+                "origen": "catalogo"
+              }
+            ]
+          }
+        }
+      ],
+      "totales": {
+        "piezas": 15,
+        "subtotal": 6420,
+        "iva": 1027.2,
+        "total": 7447.2
+      },
+      "avisos": [
+        "Documento generado por la plataforma de autoservicio de sucursales. Los nombres de campo son PROVISIONALES: pendiente de conciliar contra la especificación real del NT."
+      ]
+    }
+  },
+  {
+    "pedidoId": "34d8d7ee-ab77-445a-872e-a5cdab6a28da",
+    "enviadoEn": "2026-09-09T14:43:28.716Z",
+    "entrega": "sucursal",
+    "reporteUrl": "/assets/generado/pedidos-nt/F-20260909-0110.html",
+    "documento": {
+      "contrato": "unitam-sucursales/pedido@provisional-1",
+      "folio": "F-20260909-0110",
+      "pedidoId": "34d8d7ee-ab77-445a-872e-a5cdab6a28da",
+      "estatus": "confirmado",
+      "creadoEn": "2026-09-09T14:43:28.705Z",
+      "sucursal": {
+        "id": "suc-001",
+        "nombre": "UNITAM Sucursal Piloto",
+        "codigoInterno": "PILOTO-01"
+      },
+      "cliente": {
+        "leadId": "2f5e3314-6219-4ba3-832d-5a097b539d0c",
+        "nombre": "Documento NT",
+        "whatsappE164": "+525500000026"
+      },
+      "entrega": {
+        "modo": "sucursal"
+      },
+      "partidas": [
+        {
+          "grupoId": "4c625316-a3c5-4824-9d7b-f6f8ed309621",
+          "sku": "BC-001",
+          "nombreModelo": "Bata Clínica Manga Larga",
+          "color": "Blanco",
+          "tallas": [
+            {
+              "talla": "CH",
+              "tallaEtiqueta": "S",
+              "piezas": 3,
+              "precioUnitario": 420,
+              "importe": 1260
+            },
+            {
+              "talla": "M",
+              "tallaEtiqueta": "M",
+              "piezas": 8,
+              "precioUnitario": 420,
+              "importe": 3360
+            },
+            {
+              "talla": "XL",
+              "tallaEtiqueta": "XL",
+              "piezas": 4,
+              "precioUnitario": 450,
+              "importe": 1800
+            }
+          ],
+          "piezasTotales": 15,
+          "importePrendas": 6420,
+          "bordados": [
+            {
+              "posicion": "PECHO_DER",
+              "logoId": "catalogo:AC2723",
+              "tamano": "chico",
+              "origen": "catalogo"
+            }
+          ],
+          "express": false,
+          "cargos": [],
+          "importeTotal": 6420,
+          "aceptacionCliente": {
+            "firmadoEn": "2026-09-09T14:43:25.681Z",
+            "firmaUrl": "/assets/generado/firmas/firma-4c625316-a3c5-4824-9d7b-f6f8ed309621.png",
+            "aprobo": [
+              {
+                "posicion": "PECHO_DER",
+                "logoId": "catalogo:AC2723",
+                "tamano": "chico",
+                "origen": "catalogo"
+              }
+            ]
+          }
+        }
+      ],
+      "totales": {
+        "piezas": 15,
+        "subtotal": 6420,
+        "iva": 1027.2,
+        "total": 7447.2
+      },
+      "avisos": [
+        "Documento generado por la plataforma de autoservicio de sucursales. Los nombres de campo son PROVISIONALES: pendiente de conciliar contra la especificación real del NT."
+      ]
+    }
+  },
+  {
+    "pedidoId": "74124e00-3cd2-4cac-bec9-0ef220b05d89",
+    "enviadoEn": "2026-09-09T14:45:37.412Z",
+    "entrega": "domicilio",
+    "direccionEnvioMock": {
+      "calle": "Av. Juárez 100",
+      "cp": "64000",
+      "municipio": "Monterrey",
+      "estado": "Nuevo León"
+    },
+    "reporteUrl": "/assets/generado/pedidos-nt/F-20260909-0111.html",
+    "documento": {
+      "contrato": "unitam-sucursales/pedido@provisional-1",
+      "folio": "F-20260909-0111",
+      "pedidoId": "74124e00-3cd2-4cac-bec9-0ef220b05d89",
+      "estatus": "confirmado",
+      "creadoEn": "2026-09-09T14:45:37.400Z",
+      "sucursal": {
+        "id": "suc-001",
+        "nombre": "UNITAM Sucursal Piloto",
+        "codigoInterno": "PILOTO-01"
+      },
+      "cliente": {
+        "leadId": "f3fb1e95-e8c0-4489-9d1a-cf332824847a",
+        "nombre": "Ana Pérez",
+        "whatsappE164": "+525512345678"
+      },
+      "entrega": {
+        "modo": "domicilio",
+        "direccion": {
+          "calle": "Av. Juárez 100",
+          "cp": "64000",
+          "municipio": "Monterrey",
+          "estado": "Nuevo León"
+        }
+      },
+      "partidas": [
+        {
+          "grupoId": "a7e4c380-88b3-4e45-997a-5c595a02ac13",
+          "sku": "PLCSCCHD1002C",
+          "nombreModelo": "PLAYERA DRY ACTION CAB.-BLANCO-0L",
+          "color": "BLANCO",
+          "tallas": [
+            {
+              "talla": "0M",
+              "tallaEtiqueta": "M",
+              "piezas": 1,
+              "precioUnitario": 170.69,
+              "importe": 170.69
+            }
+          ],
+          "piezasTotales": 1,
+          "importePrendas": 170.69,
+          "bordados": [
+            {
+              "posicion": "PECHO_DER",
+              "logoId": "texto:Normal-#081D3E-UNITAM",
+              "tamano": "chico",
+              "origen": "catalogo",
+              "texto": {
+                "texto": "UNITAM",
+                "fuente": "Normal",
+                "colorHex": "#081D3E"
+              }
+            }
+          ],
+          "express": false,
+          "cargos": [],
+          "importeTotal": 170.69,
+          "aceptacionCliente": {
+            "firmadoEn": "2026-09-09T14:45:31.841Z",
+            "firmaUrl": "/assets/generado/firmas/firma-a7e4c380-88b3-4e45-997a-5c595a02ac13.png",
+            "aprobo": [
+              {
+                "posicion": "PECHO_DER",
+                "logoId": "texto:Normal-#081D3E-UNITAM",
+                "tamano": "chico",
+                "origen": "catalogo",
+                "texto": {
+                  "texto": "UNITAM",
+                  "fuente": "Normal",
+                  "colorHex": "#081D3E"
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "totales": {
+        "piezas": 1,
+        "subtotal": 170.69,
+        "iva": 27.31,
+        "total": 198
+      },
+      "avisos": [
+        "Documento generado por la plataforma de autoservicio de sucursales. Los nombres de campo son PROVISIONALES: pendiente de conciliar contra la especificación real del NT."
+      ]
+    }
+  },
+  {
+    "pedidoId": "f2296cd6-db23-4ba2-8a64-d138005b1037",
+    "enviadoEn": "2026-09-09T14:45:55.710Z",
+    "entrega": "sucursal",
+    "reporteUrl": "/assets/generado/pedidos-nt/F-20260909-0112.html",
+    "documento": {
+      "contrato": "unitam-sucursales/pedido@provisional-1",
+      "folio": "F-20260909-0112",
+      "pedidoId": "f2296cd6-db23-4ba2-8a64-d138005b1037",
+      "estatus": "confirmado",
+      "creadoEn": "2026-09-09T14:45:55.696Z",
+      "sucursal": {
+        "id": "suc-001",
+        "nombre": "UNITAM Sucursal Piloto",
+        "codigoInterno": "PILOTO-01"
+      },
+      "cliente": {
+        "leadId": "22931841-4869-4347-b279-76fd4e03cf15",
+        "nombre": "Curva Tallas",
+        "whatsappE164": "+525500000025"
+      },
+      "entrega": {
+        "modo": "sucursal"
+      },
+      "partidas": [
+        {
+          "grupoId": "0999e7bf-f3a0-4de1-971f-e894b901fbb4",
+          "sku": "BC-001",
+          "nombreModelo": "Bata Clínica Manga Larga",
+          "color": "Blanco",
+          "tallas": [
+            {
+              "talla": "CH",
+              "tallaEtiqueta": "S",
+              "piezas": 3,
+              "precioUnitario": 420,
+              "importe": 1260
+            },
+            {
+              "talla": "M",
+              "tallaEtiqueta": "M",
+              "piezas": 8,
+              "precioUnitario": 420,
+              "importe": 3360
+            },
+            {
+              "talla": "XL",
+              "tallaEtiqueta": "XL",
+              "piezas": 3,
+              "precioUnitario": 450,
+              "importe": 1350
+            }
+          ],
+          "piezasTotales": 14,
+          "importePrendas": 5970,
+          "bordados": [],
+          "express": false,
+          "cargos": [],
+          "importeTotal": 5970
+        }
+      ],
+      "totales": {
+        "piezas": 14,
+        "subtotal": 5970,
+        "iva": 955.2,
+        "total": 6925.2
+      },
+      "avisos": [
+        "Documento generado por la plataforma de autoservicio de sucursales. Los nombres de campo son PROVISIONALES: pendiente de conciliar contra la especificación real del NT."
+      ]
+    }
+  },
+  {
+    "pedidoId": "2cc50876-dbfa-4f9a-b521-495314ca653a",
+    "enviadoEn": "2026-09-09T14:46:19.625Z",
+    "entrega": "sucursal",
+    "reporteUrl": "/assets/generado/pedidos-nt/F-20260909-0113.html",
+    "documento": {
+      "contrato": "unitam-sucursales/pedido@provisional-1",
+      "folio": "F-20260909-0113",
+      "pedidoId": "2cc50876-dbfa-4f9a-b521-495314ca653a",
+      "estatus": "confirmado",
+      "creadoEn": "2026-09-09T14:46:19.608Z",
+      "sucursal": {
+        "id": "suc-001",
+        "nombre": "UNITAM Sucursal Piloto",
+        "codigoInterno": "PILOTO-01"
+      },
+      "cliente": {
+        "leadId": "55ed97c0-9459-4151-a962-1944dcca80a1",
+        "nombre": "Firma Bordado",
+        "whatsappE164": "+525500000026"
+      },
+      "entrega": {
+        "modo": "sucursal"
+      },
+      "partidas": [
+        {
+          "grupoId": "26bc061c-b5ca-45dd-9478-84b3142b2488",
+          "sku": "BC-001",
+          "nombreModelo": "Bata Clínica Manga Larga",
+          "color": "Blanco",
+          "tallas": [
+            {
+              "talla": "M",
+              "tallaEtiqueta": "M",
+              "piezas": 2,
+              "precioUnitario": 420,
+              "importe": 840
+            }
+          ],
+          "piezasTotales": 2,
+          "importePrendas": 840,
+          "bordados": [
+            {
+              "posicion": "PECHO_DER",
+              "logoId": "catalogo:AC2723",
+              "tamano": "chico",
+              "origen": "catalogo"
+            }
+          ],
+          "express": false,
+          "cargos": [],
+          "importeTotal": 840,
+          "aceptacionCliente": {
+            "firmadoEn": "2026-09-09T14:46:13.443Z",
+            "firmaUrl": "/assets/generado/firmas/firma-26bc061c-b5ca-45dd-9478-84b3142b2488.png",
+            "aprobo": [
+              {
+                "posicion": "PECHO_DER",
+                "logoId": "catalogo:AC2723",
+                "tamano": "chico",
+                "origen": "catalogo"
+              }
+            ]
+          }
+        }
+      ],
+      "totales": {
+        "piezas": 2,
+        "subtotal": 840,
+        "iva": 134.4,
+        "total": 974.4
+      },
+      "avisos": [
+        "Documento generado por la plataforma de autoservicio de sucursales. Los nombres de campo son PROVISIONALES: pendiente de conciliar contra la especificación real del NT."
+      ]
+    }
+  },
+  {
+    "pedidoId": "39ce2ef2-584f-44cf-a60b-ba2b7ba040c8",
+    "enviadoEn": "2026-09-09T14:49:31.684Z",
+    "entrega": "sucursal",
+    "reporteUrl": "/assets/generado/pedidos-nt/F-20260909-0114.html",
+    "documento": {
+      "contrato": "unitam-sucursales/pedido@provisional-1",
+      "folio": "F-20260909-0114",
+      "pedidoId": "39ce2ef2-584f-44cf-a60b-ba2b7ba040c8",
+      "estatus": "confirmado",
+      "creadoEn": "2026-09-09T14:49:31.666Z",
+      "sucursal": {
+        "id": "suc-001",
+        "nombre": "UNITAM Sucursal Piloto",
+        "codigoInterno": "PILOTO-01"
+      },
+      "cliente": {
+        "leadId": "298b1b2d-e381-4d17-8f35-1e81f41c2b06",
+        "nombre": "Documento NT",
+        "whatsappE164": "+525500000026"
+      },
+      "entrega": {
+        "modo": "sucursal"
+      },
+      "partidas": [
+        {
+          "grupoId": "88b2b61e-e321-4b21-989c-b62fe197150b",
+          "sku": "BC-001",
+          "nombreModelo": "Bata Clínica Manga Larga",
+          "color": "Blanco",
+          "tallas": [
+            {
+              "talla": "CH",
+              "tallaEtiqueta": "S",
+              "piezas": 3,
+              "precioUnitario": 420,
+              "importe": 1260
+            },
+            {
+              "talla": "M",
+              "tallaEtiqueta": "M",
+              "piezas": 8,
+              "precioUnitario": 420,
+              "importe": 3360
+            },
+            {
+              "talla": "XL",
+              "tallaEtiqueta": "XL",
+              "piezas": 4,
+              "precioUnitario": 450,
+              "importe": 1800
+            }
+          ],
+          "piezasTotales": 15,
+          "importePrendas": 6420,
+          "bordados": [
+            {
+              "posicion": "PECHO_DER",
+              "logoId": "catalogo:AC2723",
+              "tamano": "chico",
+              "origen": "catalogo"
+            }
+          ],
+          "express": false,
+          "cargos": [],
+          "importeTotal": 6420,
+          "aceptacionCliente": {
+            "firmadoEn": "2026-09-09T14:49:24.269Z",
+            "firmaUrl": "/assets/generado/firmas/firma-88b2b61e-e321-4b21-989c-b62fe197150b.png",
+            "aprobo": [
+              {
+                "posicion": "PECHO_DER",
+                "logoId": "catalogo:AC2723",
+                "tamano": "chico",
+                "origen": "catalogo"
+              }
+            ]
+          }
+        }
+      ],
+      "totales": {
+        "piezas": 15,
+        "subtotal": 6420,
+        "iva": 1027.2,
+        "total": 7447.2
+      },
+      "avisos": [
+        "Documento generado por la plataforma de autoservicio de sucursales. Los nombres de campo son PROVISIONALES: pendiente de conciliar contra la especificación real del NT."
+      ]
+    }
+  },
+  {
+    "pedidoId": "0cca6926-587b-4d2c-8287-18efac1bdf15",
+    "enviadoEn": "2026-09-09T14:49:54.163Z",
+    "entrega": "sucursal",
+    "reporteUrl": "/assets/generado/pedidos-nt/F-20260909-0115.html",
+    "documento": {
+      "contrato": "unitam-sucursales/pedido@provisional-1",
+      "folio": "F-20260909-0115",
+      "pedidoId": "0cca6926-587b-4d2c-8287-18efac1bdf15",
+      "estatus": "confirmado",
+      "creadoEn": "2026-09-09T14:49:54.150Z",
+      "sucursal": {
+        "id": "suc-001",
+        "nombre": "UNITAM Sucursal Piloto",
+        "codigoInterno": "PILOTO-01"
+      },
+      "cliente": {
+        "leadId": "55877d34-343c-4933-87ee-6e5f71b78336",
+        "nombre": "Ana Pérez",
+        "whatsappE164": "+525512345678"
+      },
+      "entrega": {
+        "modo": "sucursal"
+      },
+      "partidas": [
+        {
+          "grupoId": "cfc325e1-8b2c-4826-8f9b-96892b5d3095",
+          "sku": "BC-001",
+          "nombreModelo": "Bata Clínica Manga Larga",
+          "color": "Blanco",
+          "tallas": [
+            {
+              "talla": "M",
+              "tallaEtiqueta": "M",
+              "piezas": 1,
+              "precioUnitario": 420,
+              "importe": 420
+            }
+          ],
+          "piezasTotales": 1,
+          "importePrendas": 420,
+          "bordados": [],
+          "express": false,
+          "cargos": [],
+          "importeTotal": 420
+        }
+      ],
+      "totales": {
+        "piezas": 1,
+        "subtotal": 420,
+        "iva": 67.2,
+        "total": 487.2
+      },
+      "avisos": [
+        "Documento generado por la plataforma de autoservicio de sucursales. Los nombres de campo son PROVISIONALES: pendiente de conciliar contra la especificación real del NT."
+      ]
+    }
+  },
+  {
+    "pedidoId": "3cb508dc-057e-461c-8aae-6391616d649b",
+    "enviadoEn": "2026-09-09T14:58:14.011Z",
+    "entrega": "domicilio",
+    "direccionEnvioMock": {
+      "calle": "Av. Juárez 100",
+      "cp": "64000",
+      "municipio": "Monterrey",
+      "estado": "Nuevo León"
+    },
+    "reporteUrl": "/assets/generado/pedidos-nt/F-20260909-0116.html",
+    "documento": {
+      "contrato": "unitam-sucursales/pedido@provisional-1",
+      "folio": "F-20260909-0116",
+      "pedidoId": "3cb508dc-057e-461c-8aae-6391616d649b",
+      "estatus": "confirmado",
+      "creadoEn": "2026-09-09T14:58:13.945Z",
+      "sucursal": {
+        "id": "suc-001",
+        "nombre": "UNITAM Sucursal Piloto",
+        "codigoInterno": "PILOTO-01"
+      },
+      "cliente": {
+        "leadId": "9a2b4e35-76d3-465c-bf72-d727a0e152a3",
+        "nombre": "Ana Pérez",
+        "whatsappE164": "+525512345678"
+      },
+      "entrega": {
+        "modo": "domicilio",
+        "direccion": {
+          "calle": "Av. Juárez 100",
+          "cp": "64000",
+          "municipio": "Monterrey",
+          "estado": "Nuevo León"
+        }
+      },
+      "partidas": [
+        {
+          "grupoId": "9c0274a6-509c-4e79-b80e-605c2629245a",
+          "sku": "PLCSCCHD1002C",
+          "nombreModelo": "PLAYERA DRY ACTION CAB.-BLANCO-0L",
+          "color": "BLANCO",
+          "tallas": [
+            {
+              "talla": "0M",
+              "tallaEtiqueta": "M",
+              "piezas": 1,
+              "precioUnitario": 170.69,
+              "importe": 170.69
+            }
+          ],
+          "piezasTotales": 1,
+          "importePrendas": 170.69,
+          "bordados": [
+            {
+              "posicion": "PECHO_DER",
+              "logoId": "texto:Normal-#081D3E-UNITAM",
+              "tamano": "chico",
+              "origen": "catalogo",
+              "texto": {
+                "texto": "UNITAM",
+                "fuente": "Normal",
+                "colorHex": "#081D3E"
+              }
+            }
+          ],
+          "express": false,
+          "cargos": [],
+          "importeTotal": 170.69,
+          "aceptacionCliente": {
+            "firmadoEn": "2026-09-09T14:58:03.946Z",
+            "firmaUrl": "/assets/generado/firmas/firma-9c0274a6-509c-4e79-b80e-605c2629245a.png",
+            "aprobo": [
+              {
+                "posicion": "PECHO_DER",
+                "logoId": "texto:Normal-#081D3E-UNITAM",
+                "tamano": "chico",
+                "origen": "catalogo",
+                "texto": {
+                  "texto": "UNITAM",
+                  "fuente": "Normal",
+                  "colorHex": "#081D3E"
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "totales": {
+        "piezas": 1,
+        "subtotal": 170.69,
+        "iva": 27.31,
+        "total": 198
+      },
+      "avisos": [
+        "Documento generado por la plataforma de autoservicio de sucursales. Los nombres de campo son PROVISIONALES: pendiente de conciliar contra la especificación real del NT."
+      ]
+    }
+  },
+  {
+    "pedidoId": "8c5a6d91-cedc-49d4-a295-577f46817fad",
+    "enviadoEn": "2026-09-09T14:58:35.179Z",
+    "entrega": "sucursal",
+    "reporteUrl": "/assets/generado/pedidos-nt/F-20260909-0117.html",
+    "documento": {
+      "contrato": "unitam-sucursales/pedido@provisional-1",
+      "folio": "F-20260909-0117",
+      "pedidoId": "8c5a6d91-cedc-49d4-a295-577f46817fad",
+      "estatus": "confirmado",
+      "creadoEn": "2026-09-09T14:58:35.161Z",
+      "sucursal": {
+        "id": "suc-001",
+        "nombre": "UNITAM Sucursal Piloto",
+        "codigoInterno": "PILOTO-01"
+      },
+      "cliente": {
+        "leadId": "10bab7a7-199b-421f-8b5c-2f29fb865f01",
+        "nombre": "Curva Tallas",
+        "whatsappE164": "+525500000025"
+      },
+      "entrega": {
+        "modo": "sucursal"
+      },
+      "partidas": [
+        {
+          "grupoId": "328368d1-4e5d-4c53-bfb6-0cf3cace10d6",
+          "sku": "BC-001",
+          "nombreModelo": "Bata Clínica Manga Larga",
+          "color": "Blanco",
+          "tallas": [
+            {
+              "talla": "CH",
+              "tallaEtiqueta": "S",
+              "piezas": 3,
+              "precioUnitario": 420,
+              "importe": 1260
+            },
+            {
+              "talla": "M",
+              "tallaEtiqueta": "M",
+              "piezas": 8,
+              "precioUnitario": 420,
+              "importe": 3360
+            },
+            {
+              "talla": "XL",
+              "tallaEtiqueta": "XL",
+              "piezas": 3,
+              "precioUnitario": 450,
+              "importe": 1350
+            }
+          ],
+          "piezasTotales": 14,
+          "importePrendas": 5970,
+          "bordados": [],
+          "express": false,
+          "cargos": [],
+          "importeTotal": 5970
+        }
+      ],
+      "totales": {
+        "piezas": 14,
+        "subtotal": 5970,
+        "iva": 955.2,
+        "total": 6925.2
+      },
+      "avisos": [
+        "Documento generado por la plataforma de autoservicio de sucursales. Los nombres de campo son PROVISIONALES: pendiente de conciliar contra la especificación real del NT."
+      ]
+    }
+  },
+  {
+    "pedidoId": "f22d1c0a-c48c-4bb2-a768-45758b215ad6",
+    "enviadoEn": "2026-09-09T14:58:56.098Z",
+    "entrega": "sucursal",
+    "reporteUrl": "/assets/generado/pedidos-nt/F-20260909-0118.html",
+    "documento": {
+      "contrato": "unitam-sucursales/pedido@provisional-1",
+      "folio": "F-20260909-0118",
+      "pedidoId": "f22d1c0a-c48c-4bb2-a768-45758b215ad6",
+      "estatus": "confirmado",
+      "creadoEn": "2026-09-09T14:58:56.081Z",
+      "sucursal": {
+        "id": "suc-001",
+        "nombre": "UNITAM Sucursal Piloto",
+        "codigoInterno": "PILOTO-01"
+      },
+      "cliente": {
+        "leadId": "1700d13a-db5b-4a50-9343-17f27f9e7864",
+        "nombre": "Firma Bordado",
+        "whatsappE164": "+525500000026"
+      },
+      "entrega": {
+        "modo": "sucursal"
+      },
+      "partidas": [
+        {
+          "grupoId": "0bc92444-3779-4cd2-a8eb-7fe4a4f57bcd",
+          "sku": "BC-001",
+          "nombreModelo": "Bata Clínica Manga Larga",
+          "color": "Blanco",
+          "tallas": [
+            {
+              "talla": "M",
+              "tallaEtiqueta": "M",
+              "piezas": 2,
+              "precioUnitario": 420,
+              "importe": 840
+            }
+          ],
+          "piezasTotales": 2,
+          "importePrendas": 840,
+          "bordados": [
+            {
+              "posicion": "PECHO_DER",
+              "logoId": "catalogo:AC2723",
+              "tamano": "chico",
+              "origen": "catalogo"
+            }
+          ],
+          "express": false,
+          "cargos": [],
+          "importeTotal": 840,
+          "aceptacionCliente": {
+            "firmadoEn": "2026-09-09T14:58:51.132Z",
+            "firmaUrl": "/assets/generado/firmas/firma-0bc92444-3779-4cd2-a8eb-7fe4a4f57bcd.png",
+            "aprobo": [
+              {
+                "posicion": "PECHO_DER",
+                "logoId": "catalogo:AC2723",
+                "tamano": "chico",
+                "origen": "catalogo"
+              }
+            ]
+          }
+        }
+      ],
+      "totales": {
+        "piezas": 2,
+        "subtotal": 840,
+        "iva": 134.4,
+        "total": 974.4
+      },
+      "avisos": [
+        "Documento generado por la plataforma de autoservicio de sucursales. Los nombres de campo son PROVISIONALES: pendiente de conciliar contra la especificación real del NT."
+      ]
+    }
+  },
+  {
+    "pedidoId": "60c03eac-6ca1-41ac-9381-c248291e4bae",
+    "enviadoEn": "2026-09-09T14:59:48.903Z",
+    "entrega": "sucursal",
+    "reporteUrl": "/assets/generado/pedidos-nt/F-20260909-0119.html",
+    "documento": {
+      "contrato": "unitam-sucursales/pedido@provisional-1",
+      "folio": "F-20260909-0119",
+      "pedidoId": "60c03eac-6ca1-41ac-9381-c248291e4bae",
+      "estatus": "confirmado",
+      "creadoEn": "2026-09-09T14:59:48.881Z",
+      "sucursal": {
+        "id": "suc-001",
+        "nombre": "UNITAM Sucursal Piloto",
+        "codigoInterno": "PILOTO-01"
+      },
+      "cliente": {
+        "leadId": "c410341d-7264-48f6-a8b6-821cb0846322",
+        "nombre": "Documento NT",
+        "whatsappE164": "+525500000026"
+      },
+      "entrega": {
+        "modo": "sucursal"
+      },
+      "partidas": [
+        {
+          "grupoId": "b6befae0-e2b2-4f80-8b8c-6c589a6d9273",
+          "sku": "BC-001",
+          "nombreModelo": "Bata Clínica Manga Larga",
+          "color": "Blanco",
+          "tallas": [
+            {
+              "talla": "CH",
+              "tallaEtiqueta": "S",
+              "piezas": 3,
+              "precioUnitario": 420,
+              "importe": 1260
+            },
+            {
+              "talla": "M",
+              "tallaEtiqueta": "M",
+              "piezas": 8,
+              "precioUnitario": 420,
+              "importe": 3360
+            },
+            {
+              "talla": "XL",
+              "tallaEtiqueta": "XL",
+              "piezas": 4,
+              "precioUnitario": 450,
+              "importe": 1800
+            }
+          ],
+          "piezasTotales": 15,
+          "importePrendas": 6420,
+          "bordados": [
+            {
+              "posicion": "PECHO_DER",
+              "logoId": "catalogo:AC2723",
+              "tamano": "chico",
+              "origen": "catalogo"
+            }
+          ],
+          "express": false,
+          "cargos": [],
+          "importeTotal": 6420,
+          "aceptacionCliente": {
+            "firmadoEn": "2026-09-09T14:59:42.256Z",
+            "firmaUrl": "/assets/generado/firmas/firma-b6befae0-e2b2-4f80-8b8c-6c589a6d9273.png",
+            "aprobo": [
+              {
+                "posicion": "PECHO_DER",
+                "logoId": "catalogo:AC2723",
+                "tamano": "chico",
+                "origen": "catalogo"
+              }
+            ]
+          }
+        }
+      ],
+      "totales": {
+        "piezas": 15,
+        "subtotal": 6420,
+        "iva": 1027.2,
+        "total": 7447.2
+      },
+      "avisos": [
+        "Documento generado por la plataforma de autoservicio de sucursales. Los nombres de campo son PROVISIONALES: pendiente de conciliar contra la especificación real del NT."
+      ]
+    }
+  },
+  {
+    "pedidoId": "3f24e31e-6e45-447e-8488-74f11fbe65ca",
+    "enviadoEn": "2026-09-09T15:00:20.564Z",
+    "entrega": "sucursal",
+    "reporteUrl": "/assets/generado/pedidos-nt/F-20260909-0120.html",
+    "documento": {
+      "contrato": "unitam-sucursales/pedido@provisional-1",
+      "folio": "F-20260909-0120",
+      "pedidoId": "3f24e31e-6e45-447e-8488-74f11fbe65ca",
+      "estatus": "confirmado",
+      "creadoEn": "2026-09-09T15:00:20.531Z",
+      "sucursal": {
+        "id": "suc-001",
+        "nombre": "UNITAM Sucursal Piloto",
+        "codigoInterno": "PILOTO-01"
+      },
+      "cliente": {
+        "leadId": "a7c0fc99-2bd4-4330-8131-37f1d9199960",
+        "nombre": "Documento NT",
+        "whatsappE164": "+525500000026"
+      },
+      "entrega": {
+        "modo": "sucursal"
+      },
+      "partidas": [
+        {
+          "grupoId": "018b6b4e-2fa4-46e3-a1bb-c533332894de",
+          "sku": "BC-001",
+          "nombreModelo": "Bata Clínica Manga Larga",
+          "color": "Blanco",
+          "tallas": [
+            {
+              "talla": "CH",
+              "tallaEtiqueta": "S",
+              "piezas": 3,
+              "precioUnitario": 420,
+              "importe": 1260
+            },
+            {
+              "talla": "M",
+              "tallaEtiqueta": "M",
+              "piezas": 8,
+              "precioUnitario": 420,
+              "importe": 3360
+            },
+            {
+              "talla": "XL",
+              "tallaEtiqueta": "XL",
+              "piezas": 4,
+              "precioUnitario": 450,
+              "importe": 1800
+            }
+          ],
+          "piezasTotales": 15,
+          "importePrendas": 6420,
+          "bordados": [
+            {
+              "posicion": "PECHO_DER",
+              "logoId": "catalogo:AC2723",
+              "tamano": "chico",
+              "origen": "catalogo"
+            }
+          ],
+          "express": false,
+          "cargos": [],
+          "importeTotal": 6420,
+          "aceptacionCliente": {
+            "firmadoEn": "2026-09-09T15:00:14.842Z",
+            "firmaUrl": "/assets/generado/firmas/firma-018b6b4e-2fa4-46e3-a1bb-c533332894de.png",
+            "aprobo": [
+              {
+                "posicion": "PECHO_DER",
+                "logoId": "catalogo:AC2723",
+                "tamano": "chico",
+                "origen": "catalogo"
+              }
+            ]
+          }
+        }
+      ],
+      "totales": {
+        "piezas": 15,
+        "subtotal": 6420,
+        "iva": 1027.2,
+        "total": 7447.2
+      },
+      "avisos": [
+        "Documento generado por la plataforma de autoservicio de sucursales. Los nombres de campo son PROVISIONALES: pendiente de conciliar contra la especificación real del NT."
+      ]
+    }
+  },
+  {
+    "pedidoId": "53535dea-d5ef-4878-865d-7de1aa421878",
+    "enviadoEn": "2026-09-09T15:00:44.415Z",
+    "entrega": "sucursal",
+    "reporteUrl": "/assets/generado/pedidos-nt/F-20260909-0121.html",
+    "documento": {
+      "contrato": "unitam-sucursales/pedido@provisional-1",
+      "folio": "F-20260909-0121",
+      "pedidoId": "53535dea-d5ef-4878-865d-7de1aa421878",
+      "estatus": "confirmado",
+      "creadoEn": "2026-09-09T15:00:44.401Z",
+      "sucursal": {
+        "id": "suc-001",
+        "nombre": "UNITAM Sucursal Piloto",
+        "codigoInterno": "PILOTO-01"
+      },
+      "cliente": {
+        "leadId": "23f840d4-258a-45bd-8261-9b5ab1759422",
+        "nombre": "Ana Pérez",
+        "whatsappE164": "+525512345678"
+      },
+      "entrega": {
+        "modo": "sucursal"
+      },
+      "partidas": [
+        {
+          "grupoId": "e629d5c5-e5f1-44a6-8ccf-71272f13a629",
+          "sku": "BC-001",
+          "nombreModelo": "Bata Clínica Manga Larga",
+          "color": "Blanco",
+          "tallas": [
+            {
+              "talla": "M",
+              "tallaEtiqueta": "M",
+              "piezas": 1,
+              "precioUnitario": 420,
+              "importe": 420
+            }
+          ],
+          "piezasTotales": 1,
+          "importePrendas": 420,
+          "bordados": [],
+          "express": false,
+          "cargos": [],
+          "importeTotal": 420
+        }
+      ],
+      "totales": {
+        "piezas": 1,
+        "subtotal": 420,
+        "iva": 67.2,
+        "total": 487.2
+      },
+      "avisos": [
+        "Documento generado por la plataforma de autoservicio de sucursales. Los nombres de campo son PROVISIONALES: pendiente de conciliar contra la especificación real del NT."
+      ]
+    }
+  },
+  {
+    "pedidoId": "954f5306-ddbc-49d1-aa02-cb2f388dc294",
+    "enviadoEn": "2026-09-09T15:24:09.914Z",
+    "entrega": "domicilio",
+    "direccionEnvioMock": {
+      "calle": "Av. Juárez 100",
+      "cp": "64000",
+      "municipio": "Monterrey",
+      "estado": "Nuevo León"
+    },
+    "reporteUrl": "/assets/generado/pedidos-nt/F-20260909-0122.html",
+    "documento": {
+      "contrato": "unitam-sucursales/pedido@provisional-1",
+      "folio": "F-20260909-0122",
+      "pedidoId": "954f5306-ddbc-49d1-aa02-cb2f388dc294",
+      "estatus": "confirmado",
+      "creadoEn": "2026-09-09T15:24:09.899Z",
+      "sucursal": {
+        "id": "suc-001",
+        "nombre": "UNITAM Sucursal Piloto",
+        "codigoInterno": "PILOTO-01"
+      },
+      "cliente": {
+        "leadId": "e818f6f6-243b-4870-8a91-d7c6b6c9cfe8",
+        "nombre": "Ana Pérez",
+        "whatsappE164": "+525512345678"
+      },
+      "entrega": {
+        "modo": "domicilio",
+        "direccion": {
+          "calle": "Av. Juárez 100",
+          "cp": "64000",
+          "municipio": "Monterrey",
+          "estado": "Nuevo León"
+        }
+      },
+      "partidas": [
+        {
+          "grupoId": "f465f471-c99d-4c28-9bca-3b71f7f92d7a",
+          "sku": "PLCSCCHD1002C",
+          "nombreModelo": "PLAYERA DRY ACTION CAB.-BLANCO-0L",
+          "color": "BLANCO",
+          "tallas": [
+            {
+              "talla": "0M",
+              "tallaEtiqueta": "M",
+              "piezas": 1,
+              "precioUnitario": 170.69,
+              "importe": 170.69
+            }
+          ],
+          "piezasTotales": 1,
+          "importePrendas": 170.69,
+          "bordados": [
+            {
+              "posicion": "PECHO_DER",
+              "logoId": "texto:Normal-#081D3E-UNITAM",
+              "tamano": "chico",
+              "origen": "catalogo",
+              "texto": {
+                "texto": "UNITAM",
+                "fuente": "Normal",
+                "colorHex": "#081D3E"
+              }
+            }
+          ],
+          "express": false,
+          "cargos": [],
+          "importeTotal": 170.69,
+          "aceptacionCliente": {
+            "firmadoEn": "2026-09-09T15:24:01.379Z",
+            "firmaUrl": "/assets/generado/firmas/firma-f465f471-c99d-4c28-9bca-3b71f7f92d7a.png",
+            "aprobo": [
+              {
+                "posicion": "PECHO_DER",
+                "logoId": "texto:Normal-#081D3E-UNITAM",
+                "tamano": "chico",
+                "origen": "catalogo",
+                "texto": {
+                  "texto": "UNITAM",
+                  "fuente": "Normal",
+                  "colorHex": "#081D3E"
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "totales": {
+        "piezas": 1,
+        "subtotal": 170.69,
+        "iva": 27.31,
+        "total": 198
+      },
+      "avisos": [
+        "Documento generado por la plataforma de autoservicio de sucursales. Los nombres de campo son PROVISIONALES: pendiente de conciliar contra la especificación real del NT."
+      ]
+    }
+  },
+  {
+    "pedidoId": "6259be0c-adc0-4281-926f-c11463c988dd",
+    "enviadoEn": "2026-09-09T15:24:29.193Z",
+    "entrega": "sucursal",
+    "reporteUrl": "/assets/generado/pedidos-nt/F-20260909-0123.html",
+    "documento": {
+      "contrato": "unitam-sucursales/pedido@provisional-1",
+      "folio": "F-20260909-0123",
+      "pedidoId": "6259be0c-adc0-4281-926f-c11463c988dd",
+      "estatus": "confirmado",
+      "creadoEn": "2026-09-09T15:24:29.179Z",
+      "sucursal": {
+        "id": "suc-001",
+        "nombre": "UNITAM Sucursal Piloto",
+        "codigoInterno": "PILOTO-01"
+      },
+      "cliente": {
+        "leadId": "b30e3ddf-d8c3-40fe-9739-8d6663c19d3c",
+        "nombre": "Curva Tallas",
+        "whatsappE164": "+525500000025"
+      },
+      "entrega": {
+        "modo": "sucursal"
+      },
+      "partidas": [
+        {
+          "grupoId": "aaa6e6a2-6ae6-452d-b761-30c04de307da",
+          "sku": "BC-001",
+          "nombreModelo": "Bata Clínica Manga Larga",
+          "color": "Blanco",
+          "tallas": [
+            {
+              "talla": "CH",
+              "tallaEtiqueta": "S",
+              "piezas": 3,
+              "precioUnitario": 420,
+              "importe": 1260
+            },
+            {
+              "talla": "M",
+              "tallaEtiqueta": "M",
+              "piezas": 8,
+              "precioUnitario": 420,
+              "importe": 3360
+            },
+            {
+              "talla": "XL",
+              "tallaEtiqueta": "XL",
+              "piezas": 3,
+              "precioUnitario": 450,
+              "importe": 1350
+            }
+          ],
+          "piezasTotales": 14,
+          "importePrendas": 5970,
+          "bordados": [],
+          "express": false,
+          "cargos": [],
+          "importeTotal": 5970
+        }
+      ],
+      "totales": {
+        "piezas": 14,
+        "subtotal": 5970,
+        "iva": 955.2,
+        "total": 6925.2
+      },
+      "avisos": [
+        "Documento generado por la plataforma de autoservicio de sucursales. Los nombres de campo son PROVISIONALES: pendiente de conciliar contra la especificación real del NT."
+      ]
+    }
+  },
+  {
+    "pedidoId": "becf8d3e-c1b7-408b-b8b5-0f12eab047d6",
+    "enviadoEn": "2026-09-09T15:24:52.423Z",
+    "entrega": "sucursal",
+    "reporteUrl": "/assets/generado/pedidos-nt/F-20260909-0124.html",
+    "documento": {
+      "contrato": "unitam-sucursales/pedido@provisional-1",
+      "folio": "F-20260909-0124",
+      "pedidoId": "becf8d3e-c1b7-408b-b8b5-0f12eab047d6",
+      "estatus": "confirmado",
+      "creadoEn": "2026-09-09T15:24:52.400Z",
+      "sucursal": {
+        "id": "suc-001",
+        "nombre": "UNITAM Sucursal Piloto",
+        "codigoInterno": "PILOTO-01"
+      },
+      "cliente": {
+        "leadId": "c5ca8c9a-c2e9-436d-86a1-32ed3629d129",
+        "nombre": "Firma Bordado",
+        "whatsappE164": "+525500000026"
+      },
+      "entrega": {
+        "modo": "sucursal"
+      },
+      "partidas": [
+        {
+          "grupoId": "33c6ee9e-1d4e-4e46-b9d1-54b7576e34a4",
+          "sku": "BC-001",
+          "nombreModelo": "Bata Clínica Manga Larga",
+          "color": "Blanco",
+          "tallas": [
+            {
+              "talla": "M",
+              "tallaEtiqueta": "M",
+              "piezas": 2,
+              "precioUnitario": 420,
+              "importe": 840
+            }
+          ],
+          "piezasTotales": 2,
+          "importePrendas": 840,
+          "bordados": [
+            {
+              "posicion": "PECHO_DER",
+              "logoId": "catalogo:AC2723",
+              "tamano": "chico",
+              "origen": "catalogo"
+            }
+          ],
+          "express": false,
+          "cargos": [],
+          "importeTotal": 840,
+          "aceptacionCliente": {
+            "firmadoEn": "2026-09-09T15:24:46.676Z",
+            "firmaUrl": "/assets/generado/firmas/firma-33c6ee9e-1d4e-4e46-b9d1-54b7576e34a4.png",
+            "aprobo": [
+              {
+                "posicion": "PECHO_DER",
+                "logoId": "catalogo:AC2723",
+                "tamano": "chico",
+                "origen": "catalogo"
+              }
+            ]
+          }
+        }
+      ],
+      "totales": {
+        "piezas": 2,
+        "subtotal": 840,
+        "iva": 134.4,
+        "total": 974.4
+      },
+      "avisos": [
+        "Documento generado por la plataforma de autoservicio de sucursales. Los nombres de campo son PROVISIONALES: pendiente de conciliar contra la especificación real del NT."
+      ]
+    }
+  },
+  {
+    "pedidoId": "44542b9d-f084-486f-aae9-78675373d6f0",
+    "enviadoEn": "2026-09-09T15:25:33.414Z",
+    "entrega": "sucursal",
+    "reporteUrl": "/assets/generado/pedidos-nt/F-20260909-0125.html",
+    "documento": {
+      "contrato": "unitam-sucursales/pedido@provisional-1",
+      "folio": "F-20260909-0125",
+      "pedidoId": "44542b9d-f084-486f-aae9-78675373d6f0",
+      "estatus": "confirmado",
+      "creadoEn": "2026-09-09T15:25:33.395Z",
+      "sucursal": {
+        "id": "suc-001",
+        "nombre": "UNITAM Sucursal Piloto",
+        "codigoInterno": "PILOTO-01"
+      },
+      "cliente": {
+        "leadId": "76fc4e54-8aaf-4b44-bdd6-e80fe970a8f6",
+        "nombre": "Documento NT",
+        "whatsappE164": "+525500000026"
+      },
+      "entrega": {
+        "modo": "sucursal"
+      },
+      "partidas": [
+        {
+          "grupoId": "e364889e-2bef-49c1-a001-7eea439b92fb",
+          "sku": "BC-001",
+          "nombreModelo": "Bata Clínica Manga Larga",
+          "color": "Blanco",
+          "tallas": [
+            {
+              "talla": "CH",
+              "tallaEtiqueta": "S",
+              "piezas": 3,
+              "precioUnitario": 420,
+              "importe": 1260
+            },
+            {
+              "talla": "M",
+              "tallaEtiqueta": "M",
+              "piezas": 8,
+              "precioUnitario": 420,
+              "importe": 3360
+            },
+            {
+              "talla": "XL",
+              "tallaEtiqueta": "XL",
+              "piezas": 4,
+              "precioUnitario": 450,
+              "importe": 1800
+            }
+          ],
+          "piezasTotales": 15,
+          "importePrendas": 6420,
+          "bordados": [
+            {
+              "posicion": "PECHO_DER",
+              "logoId": "catalogo:AC2723",
+              "tamano": "chico",
+              "origen": "catalogo"
+            }
+          ],
+          "express": false,
+          "cargos": [],
+          "importeTotal": 6420,
+          "aceptacionCliente": {
+            "firmadoEn": "2026-09-09T15:25:29.524Z",
+            "firmaUrl": "/assets/generado/firmas/firma-e364889e-2bef-49c1-a001-7eea439b92fb.png",
+            "aprobo": [
+              {
+                "posicion": "PECHO_DER",
+                "logoId": "catalogo:AC2723",
+                "tamano": "chico",
+                "origen": "catalogo"
+              }
+            ]
+          }
+        }
+      ],
+      "totales": {
+        "piezas": 15,
+        "subtotal": 6420,
+        "iva": 1027.2,
+        "total": 7447.2
+      },
+      "avisos": [
+        "Documento generado por la plataforma de autoservicio de sucursales. Los nombres de campo son PROVISIONALES: pendiente de conciliar contra la especificación real del NT."
+      ]
+    }
+  },
+  {
+    "pedidoId": "bbc4697b-aa1f-4eb1-9d88-60b61813d490",
+    "enviadoEn": "2026-09-09T15:26:01.849Z",
+    "entrega": "sucursal",
+    "reporteUrl": "/assets/generado/pedidos-nt/F-20260909-0126.html",
+    "documento": {
+      "contrato": "unitam-sucursales/pedido@provisional-1",
+      "folio": "F-20260909-0126",
+      "pedidoId": "bbc4697b-aa1f-4eb1-9d88-60b61813d490",
+      "estatus": "confirmado",
+      "creadoEn": "2026-09-09T15:26:01.834Z",
+      "sucursal": {
+        "id": "suc-001",
+        "nombre": "UNITAM Sucursal Piloto",
+        "codigoInterno": "PILOTO-01"
+      },
+      "cliente": {
+        "leadId": "f997b625-0c15-4a77-bcd2-c23639749b5e",
+        "nombre": "Documento NT",
+        "whatsappE164": "+525500000026"
+      },
+      "entrega": {
+        "modo": "sucursal"
+      },
+      "partidas": [
+        {
+          "grupoId": "0802c171-a5ac-4098-b381-3a0138330aa0",
+          "sku": "BC-001",
+          "nombreModelo": "Bata Clínica Manga Larga",
+          "color": "Blanco",
+          "tallas": [
+            {
+              "talla": "CH",
+              "tallaEtiqueta": "S",
+              "piezas": 3,
+              "precioUnitario": 420,
+              "importe": 1260
+            },
+            {
+              "talla": "M",
+              "tallaEtiqueta": "M",
+              "piezas": 8,
+              "precioUnitario": 420,
+              "importe": 3360
+            },
+            {
+              "talla": "XL",
+              "tallaEtiqueta": "XL",
+              "piezas": 4,
+              "precioUnitario": 450,
+              "importe": 1800
+            }
+          ],
+          "piezasTotales": 15,
+          "importePrendas": 6420,
+          "bordados": [
+            {
+              "posicion": "PECHO_DER",
+              "logoId": "catalogo:AC2723",
+              "tamano": "chico",
+              "origen": "catalogo"
+            }
+          ],
+          "express": false,
+          "cargos": [],
+          "importeTotal": 6420,
+          "aceptacionCliente": {
+            "firmadoEn": "2026-09-09T15:25:56.046Z",
+            "firmaUrl": "/assets/generado/firmas/firma-0802c171-a5ac-4098-b381-3a0138330aa0.png",
+            "aprobo": [
+              {
+                "posicion": "PECHO_DER",
+                "logoId": "catalogo:AC2723",
+                "tamano": "chico",
+                "origen": "catalogo"
+              }
+            ]
+          }
+        }
+      ],
+      "totales": {
+        "piezas": 15,
+        "subtotal": 6420,
+        "iva": 1027.2,
+        "total": 7447.2
+      },
+      "avisos": [
+        "Documento generado por la plataforma de autoservicio de sucursales. Los nombres de campo son PROVISIONALES: pendiente de conciliar contra la especificación real del NT."
+      ]
+    }
+  },
+  {
+    "pedidoId": "a4eb073a-78a0-4148-bca3-4b68ec8e7189",
+    "enviadoEn": "2026-09-09T15:26:25.351Z",
+    "entrega": "sucursal",
+    "reporteUrl": "/assets/generado/pedidos-nt/F-20260909-0127.html",
+    "documento": {
+      "contrato": "unitam-sucursales/pedido@provisional-1",
+      "folio": "F-20260909-0127",
+      "pedidoId": "a4eb073a-78a0-4148-bca3-4b68ec8e7189",
+      "estatus": "confirmado",
+      "creadoEn": "2026-09-09T15:26:25.335Z",
+      "sucursal": {
+        "id": "suc-001",
+        "nombre": "UNITAM Sucursal Piloto",
+        "codigoInterno": "PILOTO-01"
+      },
+      "cliente": {
+        "leadId": "124721b9-9f89-4c15-b5a0-89144ff670c5",
+        "nombre": "Ana Pérez",
+        "whatsappE164": "+525512345678"
+      },
+      "entrega": {
+        "modo": "sucursal"
+      },
+      "partidas": [
+        {
+          "grupoId": "14beb7ae-f773-460c-8e61-5e01c36f317e",
+          "sku": "BC-001",
+          "nombreModelo": "Bata Clínica Manga Larga",
+          "color": "Blanco",
+          "tallas": [
+            {
+              "talla": "M",
+              "tallaEtiqueta": "M",
+              "piezas": 1,
+              "precioUnitario": 420,
+              "importe": 420
+            }
+          ],
+          "piezasTotales": 1,
+          "importePrendas": 420,
+          "bordados": [],
+          "express": false,
+          "cargos": [],
+          "importeTotal": 420
+        }
+      ],
+      "totales": {
+        "piezas": 1,
+        "subtotal": 420,
+        "iva": 67.2,
+        "total": 487.2
+      },
+      "avisos": [
+        "Documento generado por la plataforma de autoservicio de sucursales. Los nombres de campo son PROVISIONALES: pendiente de conciliar contra la especificación real del NT."
+      ]
+    }
+  },
+  {
+    "pedidoId": "d6391bec-5e4d-43bf-8c6e-43395a7d1fdf",
+    "enviadoEn": "2026-09-09T15:49:14.983Z",
+    "entrega": "sucursal",
+    "reporteUrl": "/assets/generado/pedidos-nt/F-20260909-0128.html",
+    "documento": {
+      "contrato": "unitam-sucursales/pedido@provisional-1",
+      "folio": "F-20260909-0128",
+      "pedidoId": "d6391bec-5e4d-43bf-8c6e-43395a7d1fdf",
+      "estatus": "confirmado",
+      "creadoEn": "2026-09-09T15:49:14.919Z",
+      "sucursal": {
+        "id": "suc-001",
+        "nombre": "UNITAM Sucursal Piloto",
+        "codigoInterno": "PILOTO-01"
+      },
+      "cliente": {
+        "leadId": "94585f4f-6793-4372-b1de-655e43260a7d",
+        "nombre": "Documento NT",
+        "whatsappE164": "+525500000026"
+      },
+      "entrega": {
+        "modo": "sucursal"
+      },
+      "partidas": [
+        {
+          "grupoId": "a7b83c0b-49f2-41c3-8d16-1f3c358acc4f",
+          "sku": "BC-001",
+          "nombreModelo": "Bata Clínica Manga Larga",
+          "color": "Blanco",
+          "tallas": [
+            {
+              "talla": "CH",
+              "tallaEtiqueta": "S",
+              "piezas": 3,
+              "precioUnitario": 420,
+              "importe": 1260
+            },
+            {
+              "talla": "M",
+              "tallaEtiqueta": "M",
+              "piezas": 8,
+              "precioUnitario": 420,
+              "importe": 3360
+            },
+            {
+              "talla": "XL",
+              "tallaEtiqueta": "XL",
+              "piezas": 4,
+              "precioUnitario": 450,
+              "importe": 1800
+            }
+          ],
+          "piezasTotales": 15,
+          "importePrendas": 6420,
+          "bordados": [
+            {
+              "posicion": "PECHO_DER",
+              "logoId": "catalogo:AC2723",
+              "tamano": "chico",
+              "origen": "catalogo"
+            }
+          ],
+          "express": false,
+          "cargos": [],
+          "importeTotal": 6420,
+          "aceptacionCliente": {
+            "firmadoEn": "2026-09-09T15:49:11.133Z",
+            "firmaUrl": "/assets/generado/firmas/firma-a7b83c0b-49f2-41c3-8d16-1f3c358acc4f.png",
+            "aprobo": [
+              {
+                "posicion": "PECHO_DER",
+                "logoId": "catalogo:AC2723",
+                "tamano": "chico",
+                "origen": "catalogo"
+              }
+            ]
+          }
+        }
+      ],
+      "totales": {
+        "piezas": 15,
+        "subtotal": 6420,
+        "iva": 1027.2,
+        "total": 7447.2
+      },
+      "avisos": [
+        "Documento generado por la plataforma de autoservicio de sucursales. Los nombres de campo son PROVISIONALES: pendiente de conciliar contra la especificación real del NT."
+      ]
+    }
+  },
+  {
+    "pedidoId": "54cdb9bc-d093-40be-a86f-2b9012e2c823",
+    "enviadoEn": "2026-09-09T15:50:10.359Z",
+    "entrega": "sucursal",
+    "reporteUrl": "/assets/generado/pedidos-nt/F-20260909-0129.html",
+    "documento": {
+      "contrato": "unitam-sucursales/pedido@provisional-1",
+      "folio": "F-20260909-0129",
+      "pedidoId": "54cdb9bc-d093-40be-a86f-2b9012e2c823",
+      "estatus": "confirmado",
+      "creadoEn": "2026-09-09T15:50:10.203Z",
+      "sucursal": {
+        "id": "suc-001",
+        "nombre": "UNITAM Sucursal Piloto",
+        "codigoInterno": "PILOTO-01"
+      },
+      "cliente": {
+        "leadId": "a4063785-517f-4131-9709-fce411ba5179",
+        "nombre": "Documento NT",
+        "whatsappE164": "+525500000026"
+      },
+      "entrega": {
+        "modo": "sucursal"
+      },
+      "partidas": [
+        {
+          "grupoId": "d9a4d5a1-6cb1-4343-87c4-068ef1830b89",
+          "sku": "BC-001",
+          "nombreModelo": "Bata Clínica Manga Larga",
+          "color": "Blanco",
+          "tallas": [
+            {
+              "talla": "CH",
+              "tallaEtiqueta": "S",
+              "piezas": 3,
+              "precioUnitario": 420,
+              "importe": 1260
+            },
+            {
+              "talla": "M",
+              "tallaEtiqueta": "M",
+              "piezas": 8,
+              "precioUnitario": 420,
+              "importe": 3360
+            },
+            {
+              "talla": "XL",
+              "tallaEtiqueta": "XL",
+              "piezas": 4,
+              "precioUnitario": 450,
+              "importe": 1800
+            }
+          ],
+          "piezasTotales": 15,
+          "importePrendas": 6420,
+          "bordados": [
+            {
+              "posicion": "PECHO_DER",
+              "logoId": "catalogo:AC2723",
+              "tamano": "chico",
+              "origen": "catalogo"
+            }
+          ],
+          "express": false,
+          "cargos": [],
+          "importeTotal": 6420,
+          "aceptacionCliente": {
+            "firmadoEn": "2026-09-09T15:49:57.655Z",
+            "firmaUrl": "/assets/generado/firmas/firma-d9a4d5a1-6cb1-4343-87c4-068ef1830b89.png",
+            "aprobo": [
+              {
+                "posicion": "PECHO_DER",
+                "logoId": "catalogo:AC2723",
+                "tamano": "chico",
+                "origen": "catalogo"
+              }
+            ]
+          }
+        }
+      ],
+      "totales": {
+        "piezas": 15,
+        "subtotal": 6420,
+        "iva": 1027.2,
+        "total": 7447.2
+      },
+      "avisos": [
+        "Documento generado por la plataforma de autoservicio de sucursales. Los nombres de campo son PROVISIONALES: pendiente de conciliar contra la especificación real del NT."
+      ]
+    }
+  }
+]

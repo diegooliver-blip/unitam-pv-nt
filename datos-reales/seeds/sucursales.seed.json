@@ -1,0 +1,9 @@
+[
+  {
+    "id": "suc-001",
+    "nombre": "UNITAM Sucursal Piloto",
+    "codigoInterno": "PILOTO-01",
+    "activa": true,
+    "fechaAlta": "2026-09-02"
+  }
+]

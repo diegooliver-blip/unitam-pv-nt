@@ -1,0 +1,71 @@
+# CLAUDE.md — UNITAM PV-NT
+
+Contexto operativo para agentes que trabajen en este repo. Léelo antes de tocar código.
+
+## Qué es este proyecto
+
+Plataforma web que **sustituye** al ERP/POS de escritorio de UNITAM (Uniformes de Tampico)
+para el levantamiento de pedidos en sucursal. Usuario final: trabajadoras de mostrador
+(no perfiles técnicos), en tablet, con alto volumen diario.
+
+Es la **PRUEBA 2** del proyecto. La PRUEBA 1 (`../UNITAM PV-NT PRUEBA 1`) fue el kiosko
+orientado al cliente final; de ahí se heredan datos reales, tokens de marca y reglas de
+negocio ya verificadas en producción, pero **no su código**.
+
+## Fuentes de verdad — en este orden
+
+1. **`datos-reales/MASTER-DATOS-REALES.md`** — todo dato, catálogo, precio y cifra real.
+   Si necesitas un número, sale de aquí. No lo estimes ni lo re-investigues.
+2. **`docs/PROMPT MAESTRO.md`** — funcionalidad exacta a replicar del ERP actual (campos,
+   botones, columnas, validaciones, pantalla por pantalla).
+3. **`docs/ESTRUCTURA INCIAL PV-NT.md`** — captura literal de las pantallas del ERP actual.
+4. **`docs/AUDITORIA GENERAL.md`** — auditoría de PRUEBA 1: los 6 taps intocables, los
+   bloqueadores heredados, los tokens de marca reales.
+5. **`docs/PROMPT ARRANQUE.md`** — prompt v27 del rediseño en 4 pasos (aplica a PRUEBA 1;
+   sus reglas de eficiencia y sus intocables siguen vigentes aquí).
+6. **`docs/referencia-prueba1/`** — decisiones de producto, arquitectura, fuentes de datos
+   externas y lecciones aprendidas de PRUEBA 1.
+7. **`graphify-out/`** — MASTER GRAFO del proyecto. Ante una pregunta sobre el código o el
+   contenido, consúltalo primero (`graphify query "<pregunta>"`) antes de leer archivos.
+
+## Reglas duras
+
+- **Cero rastro de plataformas de terceros de generación de código.** Ni en código, ni en
+  dependencias, ni en metadatos, ni en documentación, ni en el historial de git.
+- **No se inventan datos.** Si un dato no está en `datos-reales/`, es un hueco declarado
+  (§8 de MASTER-DATOS-REALES.md): se marca como pendiente, no se rellena a ojo.
+- **Placeholder honesto.** Un dato incompleto siempre se marca en UI y en código, nunca en
+  silencio: 17 fotos genéricas (`fotoEsGenerica`), 20 precios estimados (`esPrecioEstimado`),
+  sobreprecio por talla extra, cargos de digitalización/express, aviso de medida pendiente.
+- **Los 6 taps intocables** del flujo con bordado no se fusionan, preseleccionan ni vuelven
+  implícitos: consentimiento → activar bordado → elegir logo/texto → generar → firmar →
+  confirmar. Es la cadena de evidencia legal, no deuda de interacción.
+- **IVA no es 16 % fijo.** Hay dos tasas reales (16 % y 8 % en región fronteriza); depende de
+  la sucursal.
+- **No hay precio único por partida.** El precio es lista × SKU × talla; las tallas extendidas
+  cuestan más en 98 de 128 combinaciones.
+- **Los montos nunca vienen del cliente.** El servidor los calcula.
+- **Datos personales fuera del repo.** Sin `leads.json`, sin `pedidos.json`, sin el CSV del
+  ERP. El RFC no se indexa en la búsqueda de logotipos.
+- **No se inventan colores ni tipografías.** Todo sale de `packages/design-system/tokens.css`.
+- **Cumplimiento SAT** (RFC, Régimen Fiscal, Uso de CFDI con catálogos oficiales vigentes) es
+  requisito no negociable del alta de cliente y la facturación.
+
+## Economía de tokens
+
+- Trabajo incremental y secuencial: una pantalla/paso completo y verificado antes del
+  siguiente. Nunca los cuatro pasos mezclados en las mismas ediciones.
+- Ediciones puntuales; no reescribir un archivo completo por cambiar una sección.
+- Reporte corto (≤15 líneas) al cierre de cada pieza: archivos tocados + qué cambió.
+- Una sola ronda de verificación por pieza, con evidencia real (app corriendo), no loops de
+  capturas repetidas.
+- Antes de explorar el repo a mano, pregunta al grafo (`graphify-out/`).
+
+## Comandos
+
+```sh
+npm run dev       # dev server en :8080
+npm run build     # build de producción
+npm run lint      # eslint
+npm run format    # prettier
+```

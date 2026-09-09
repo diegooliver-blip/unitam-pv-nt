@@ -1,0 +1,894 @@
+[
+  {
+    "sku": "BC-001",
+    "nombreModelo": "Bata Clínica Manga Larga",
+    "genero": "unisex",
+    "categoria": "bata-clinica",
+    "descripcion": "Bata clínica de manga larga, cierre cruzado, dos bolsillos delanteros y bolsillo para plumas. Tela antifluidos.",
+    "fotoEsGenerica": true,
+    "fotoUrl": "/assets/catalogo/placeholders/productos/BC-001.svg",
+    "destacados": [
+      "Tela antifluidos"
+    ]
+  },
+  {
+    "sku": "BATA-008",
+    "nombreModelo": "Bata de Laboratorio Clásica",
+    "genero": "unisex",
+    "categoria": "bata-clinica",
+    "descripcion": "Bata de laboratorio blanca, cierre de botones, bolsillo frontal reforzado para instrumentos.",
+    "fotoEsGenerica": true,
+    "fotoUrl": "/assets/catalogo/placeholders/productos/BATA-008.svg"
+  },
+  {
+    "sku": "FIL-002",
+    "nombreModelo": "Filipina Clásica Dama",
+    "genero": "dama",
+    "categoria": "filipina",
+    "descripcion": "Filipina de corte entallado, cuello en V, dos bolsillos laterales. Tela con stretch para movimiento.",
+    "fotoEsGenerica": true,
+    "fotoUrl": "/assets/catalogo/placeholders/productos/FIL-002.svg",
+    "destacados": [
+      "Tela stretch"
+    ]
+  },
+  {
+    "sku": "FIL-003",
+    "nombreModelo": "Filipina Ejecutiva Caballero",
+    "genero": "caballero",
+    "categoria": "filipina",
+    "descripcion": "Filipina de corte recto, cuello mao, bolsillo para gafete y bolsillo lateral con abertura para instrumentos.",
+    "fotoEsGenerica": true,
+    "fotoUrl": "/assets/catalogo/placeholders/productos/FIL-003.svg"
+  },
+  {
+    "sku": "PANT-004",
+    "nombreModelo": "Pantalón Quirúrgico Cargo",
+    "genero": "unisex",
+    "categoria": "pantalon-quirurgico",
+    "descripcion": "Pantalón tipo cargo con jareta ajustable, bolsillo lateral tipo cargo y bolsillo trasero con solapa.",
+    "fotoEsGenerica": true,
+    "fotoUrl": "/assets/catalogo/placeholders/productos/PANT-004.svg"
+  },
+  {
+    "sku": "PANT-005",
+    "nombreModelo": "Pantalón Industrial Reforzado",
+    "genero": "unisex",
+    "categoria": "pantalon-industrial",
+    "descripcion": "Pantalón de trabajo con refuerzo en rodilla, múltiples bolsillos porta-herramientas y tela resistente a abrasión.",
+    "fotoEsGenerica": true,
+    "fotoUrl": "/assets/catalogo/placeholders/productos/PANT-005.svg"
+  },
+  {
+    "sku": "CHAM-006",
+    "nombreModelo": "Chamarra Industrial Alta Visibilidad",
+    "genero": "unisex",
+    "categoria": "chamarra-industrial",
+    "descripcion": "Chamarra con cintas reflejantes, cierre frontal y cinturilla ajustable. Cumple señalización de alta visibilidad.",
+    "fotoEsGenerica": true,
+    "fotoUrl": "/assets/catalogo/placeholders/productos/CHAM-006.svg",
+    "destacados": [
+      "Cinta reflejante",
+      "Alta visibilidad"
+    ]
+  },
+  {
+    "sku": "PLAY-007",
+    "nombreModelo": "Playera Polo Industrial",
+    "genero": "unisex",
+    "categoria": "playera-industrial",
+    "descripcion": "Playera tipo polo de algodón-poliéster, cuello y puños tejidos, ideal para bordado de logo corporativo.",
+    "fotoEsGenerica": true,
+    "fotoUrl": "/assets/catalogo/placeholders/productos/PLAY-007.svg"
+  },
+  {
+    "sku": "PLCCRMLA3710U",
+    "nombreModelo": "PLAY C/RED ML YAZBEK 100% ALG S/LOG AZUL MARINO L",
+    "genero": "unisex",
+    "categoria": "playera-polo",
+    "descripcion": "100% ALG manga larga",
+    "fotoEsGenerica": false,
+    "fotoUrl": "/assets/catalogo-real/PLCCRMLA3710U.jpg"
+  },
+  {
+    "sku": "PLCCRMLA3741U",
+    "nombreModelo": "PLAY C/RED ML YAZBEK 90% ALG/10%POL S/LOG GRIS HEATHER L",
+    "genero": "unisex",
+    "categoria": "playera-polo",
+    "descripcion": "90% ALG manga larga",
+    "fotoEsGenerica": false,
+    "fotoUrl": "/assets/catalogo-real/PLCCRMLA3741U.jpg"
+  },
+  {
+    "sku": "PLCSCCHD1001C",
+    "nombreModelo": "PLAYERA DRY ACTION CAB.-NEGRO-0L",
+    "genero": "caballero",
+    "categoria": "playera-polo",
+    "descripcion": "Playera",
+    "fotoEsGenerica": false,
+    "fotoUrl": "/assets/catalogo-real/PLCSCCHD1001C.jpg"
+  },
+  {
+    "sku": "PLCSCCHD1002C",
+    "nombreModelo": "PLAYERA DRY ACTION CAB.-BLANCO-0L",
+    "genero": "caballero",
+    "categoria": "playera-polo",
+    "descripcion": "Playera",
+    "fotoEsGenerica": false,
+    "fotoUrl": "/assets/catalogo-real/PLCSCCHD1002C-frente.jpg",
+    "vistas": [
+      { "clave": "FRENTE", "nombre": "Frente", "fotoUrl": "/assets/catalogo-real/PLCSCCHD1002C-frente.jpg" },
+      { "clave": "ESPALDA", "nombre": "Espalda", "fotoUrl": "/assets/catalogo-real/PLCSCCHD1002C-espalda.jpg" },
+      { "clave": "PERFIL_DER", "nombre": "Lateral derecho", "fotoUrl": "/assets/catalogo-real/PLCSCCHD1002C-perfil-der.jpg" },
+      { "clave": "PERFIL_IZQ", "nombre": "Lateral izquierdo", "fotoUrl": "/assets/catalogo-real/PLCSCCHD1002C-perfil-izq.jpg" }
+    ]
+  },
+  {
+    "sku": "PLCSCCHD1010C",
+    "nombreModelo": "PLAYERA DRY ACTION CAB.-AZUL MARINO-0L",
+    "genero": "caballero",
+    "categoria": "playera-polo",
+    "descripcion": "Playera",
+    "fotoEsGenerica": false,
+    "fotoUrl": "/assets/catalogo-real/PLCSCCHD1010C.jpg"
+  },
+  {
+    "sku": "PLCSCCHD1011C",
+    "nombreModelo": "PLAYERA DRY ACTION CAB.-AZUL REY-0L",
+    "genero": "caballero",
+    "categoria": "playera-polo",
+    "descripcion": "Playera",
+    "fotoEsGenerica": false,
+    "fotoUrl": "/assets/catalogo-real/PLCSCCHD1011C.jpg"
+  },
+  {
+    "sku": "PLCSCCHD1016C",
+    "nombreModelo": "PLAYERA DRY ACTION CAB.-VERDE-0L",
+    "genero": "caballero",
+    "categoria": "playera-polo",
+    "descripcion": "Playera",
+    "fotoEsGenerica": false,
+    "fotoUrl": "/assets/catalogo-real/PLCSCCHD1016C.jpg"
+  },
+  {
+    "sku": "PLCSCCHD1027C",
+    "nombreModelo": "PLAYERA DRY ACTION CAB.-VERDE OLIVO-0L",
+    "genero": "caballero",
+    "categoria": "playera-polo",
+    "descripcion": "Playera",
+    "fotoEsGenerica": false,
+    "fotoUrl": "/assets/catalogo-real/PLCSCCHD1027C.jpg"
+  },
+  {
+    "sku": "PLCSCCHD1045C",
+    "nombreModelo": "PLAYERA DRY ACTION CAB.-ROJO-0L",
+    "genero": "caballero",
+    "categoria": "playera-polo",
+    "descripcion": "Playera",
+    "fotoEsGenerica": false,
+    "fotoUrl": "/assets/catalogo-real/PLCSCCHD1045C.jpg"
+  },
+  {
+    "sku": "PLCSCCHD1046C",
+    "nombreModelo": "PLAYERA DRY ACTION CAB.-VINO-0L",
+    "genero": "caballero",
+    "categoria": "playera-polo",
+    "descripcion": "Playera",
+    "fotoEsGenerica": false,
+    "fotoUrl": "/assets/catalogo-real/PLCSCCHD1046C.jpg"
+  },
+  {
+    "sku": "PLCSCCHD10K2C",
+    "nombreModelo": "PLAYERA DRY ACTION CAB.-GRIS OSCURO-0L",
+    "genero": "caballero",
+    "categoria": "playera-polo",
+    "descripcion": "Playera",
+    "fotoEsGenerica": true,
+    "fotoUrl": "/assets/catalogo/placeholders/productos/PLCSCCHD10K2C.svg"
+  },
+  {
+    "sku": "PLCSCFLS6401C",
+    "nombreModelo": "PLAYERA POLO FORT LAUDER CAB-NEGRO-0L",
+    "genero": "caballero",
+    "categoria": "playera-polo",
+    "descripcion": "Playera",
+    "fotoEsGenerica": false,
+    "fotoUrl": "/assets/catalogo-real/PLCSCFLS6401C.jpg"
+  },
+  {
+    "sku": "PLCSCFLS6410C",
+    "nombreModelo": "PLAYERA POLO FORT LAUDER CAB-AZUL MARINO-0L",
+    "genero": "caballero",
+    "categoria": "playera-polo",
+    "descripcion": "Playera",
+    "fotoEsGenerica": false,
+    "fotoUrl": "/assets/catalogo-real/PLCSCFLS6410C.jpg"
+  },
+  {
+    "sku": "PLCSCPPJ6201C",
+    "nombreModelo": "PLAYERA COMFORT SUPER SOFT 50P/50A CAB-NEGRO-0L",
+    "genero": "caballero",
+    "categoria": "playera-polo",
+    "descripcion": "50P/50A",
+    "fotoEsGenerica": false,
+    "fotoUrl": "/assets/catalogo-real/PLCSCPPJ6201C.jpg"
+  },
+  {
+    "sku": "PLCSCPPJ6202C",
+    "nombreModelo": "PLAYERA COMFORT SUPER SOFT 50P/50A CAB-BLANCO-0L",
+    "genero": "caballero",
+    "categoria": "playera-polo",
+    "descripcion": "50P/50A",
+    "fotoEsGenerica": false,
+    "fotoUrl": "/assets/catalogo-real/PLCSCPPJ6202C.jpg"
+  },
+  {
+    "sku": "PLCSCPPJ6210C",
+    "nombreModelo": "PLAYERA COMFORT SUPER SOFT 50P/50A CAB-AZUL MARINO-0L",
+    "genero": "caballero",
+    "categoria": "playera-polo",
+    "descripcion": "50P/50A",
+    "fotoEsGenerica": false,
+    "fotoUrl": "/assets/catalogo-real/PLCSCPPJ6210C.jpg"
+  },
+  {
+    "sku": "PLCSCPPJ6241C",
+    "nombreModelo": "PLAYERA COMFORT SUPER SOFT 50P/50A CAB-GRIS HEATHER-0L",
+    "genero": "caballero",
+    "categoria": "playera-polo",
+    "descripcion": "50P/50A",
+    "fotoEsGenerica": false,
+    "fotoUrl": "/assets/catalogo-real/PLCSCPPJ6241C.jpg"
+  },
+  {
+    "sku": "PLCSCR0A3701U",
+    "nombreModelo": "PLAY C/RED MC YAZBEK 100% ALG S/LOG NEGRO GDE",
+    "genero": "unisex",
+    "categoria": "playera-polo",
+    "descripcion": "100% ALG manga corta",
+    "fotoEsGenerica": false,
+    "fotoUrl": "/assets/catalogo-real/PLCSCR0A3701U.jpg"
+  },
+  {
+    "sku": "PLCSCR0A3702U",
+    "nombreModelo": "PLAY C/RED MC YAZBEK 100% ALG S/LOG BLANCO GDE",
+    "genero": "unisex",
+    "categoria": "playera-polo",
+    "descripcion": "100% ALG manga corta",
+    "fotoEsGenerica": true,
+    "fotoUrl": "/assets/catalogo/placeholders/productos/PLCSCR0A3702U.svg"
+  },
+  {
+    "sku": "PLCSCR0A3710U",
+    "nombreModelo": "PLAY C/RED MC YAZBEK 100% ALG S/LOG MARINO GDE",
+    "genero": "unisex",
+    "categoria": "playera-polo",
+    "descripcion": "100% ALG manga corta",
+    "fotoEsGenerica": false,
+    "fotoUrl": "/assets/catalogo-real/PLCSCR0A3710U.jpg"
+  },
+  {
+    "sku": "PLCSCR0A3711U",
+    "nombreModelo": "PLAY C/RED MC YAZBEK 100% ALG S/LOG AZUL REY GDE",
+    "genero": "unisex",
+    "categoria": "playera-polo",
+    "descripcion": "100% ALG manga corta",
+    "fotoEsGenerica": false,
+    "fotoUrl": "/assets/catalogo-real/PLCSCR0A3711U.jpg"
+  },
+  {
+    "sku": "PLCSCR0A3741U",
+    "nombreModelo": "PLAY C/RED MC YAZBEK 90% ALG/10%POL S/LOG GRIS HEATHER GDE",
+    "genero": "unisex",
+    "categoria": "playera-polo",
+    "descripcion": "90% ALG manga corta",
+    "fotoEsGenerica": false,
+    "fotoUrl": "/assets/catalogo-real/PLCSCR0A3741U.jpg"
+  },
+  {
+    "sku": "PLCSCRGB0501U",
+    "nombreModelo": "PLAY C/RED MC ULTRA SUAVE-NEGRO-0L",
+    "genero": "unisex",
+    "categoria": "playera-polo",
+    "descripcion": "manga corta",
+    "fotoEsGenerica": false,
+    "fotoUrl": "/assets/catalogo-real/PLCSCRGB0501U.jpg"
+  },
+  {
+    "sku": "PLCSCRGB0502U",
+    "nombreModelo": "PLAY C/RED MC ULTRA SUAVE-BLANCO-0L",
+    "genero": "unisex",
+    "categoria": "playera-polo",
+    "descripcion": "manga corta",
+    "fotoEsGenerica": false,
+    "fotoUrl": "/assets/catalogo-real/PLCSCRGB0502U.jpg"
+  },
+  {
+    "sku": "PLCSCRGB05T4U",
+    "nombreModelo": "PLAY C/RED MC ULTRA SUAVE-GRIS JASPE-0L",
+    "genero": "unisex",
+    "categoria": "playera-polo",
+    "descripcion": "manga corta",
+    "fotoEsGenerica": false,
+    "fotoUrl": "/assets/catalogo-real/PLCSCRGB05T4U.jpg"
+  },
+  {
+    "sku": "PLCSCRGB05T5U",
+    "nombreModelo": "PLAY C/RED MC ULTRA SUAVE-AZUL MARINO JASPE-0L",
+    "genero": "unisex",
+    "categoria": "playera-polo",
+    "descripcion": "manga corta",
+    "fotoEsGenerica": false,
+    "fotoUrl": "/assets/catalogo-real/PLCSCRGB05T5U.jpg"
+  },
+  {
+    "sku": "PLCSCRGB05T6U",
+    "nombreModelo": "PLAY C/RED MC ULTRA SUAVE-AZUL REY JASPE-0L",
+    "genero": "unisex",
+    "categoria": "playera-polo",
+    "descripcion": "manga corta",
+    "fotoEsGenerica": false,
+    "fotoUrl": "/assets/catalogo-real/PLCSCRGB05T6U.jpg"
+  },
+  {
+    "sku": "PLCSCTPS6409C",
+    "nombreModelo": "PLAYERA TIPO POLO UNITAM PERFORMANCE CAB-AZUL ACERO-0L",
+    "genero": "caballero",
+    "categoria": "playera-polo",
+    "descripcion": "Playera",
+    "fotoEsGenerica": false,
+    "fotoUrl": "/assets/catalogo-real/PLCSCTPS6409C.jpg"
+  },
+  {
+    "sku": "PLCSCTPS6415C",
+    "nombreModelo": "PLAYERA TIPO POLO UNITAM PERFORMANCE CAB-AZUL CELESTE-0L",
+    "genero": "caballero",
+    "categoria": "playera-polo",
+    "descripcion": "Playera",
+    "fotoEsGenerica": false,
+    "fotoUrl": "/assets/catalogo-real/PLCSCTPS6415C.jpg"
+  },
+  {
+    "sku": "PLCSCTPS64U8C",
+    "nombreModelo": "PLAYERA TIPO POLO UNITAM PERFORMANCE CAB-PERLA-0L",
+    "genero": "caballero",
+    "categoria": "playera-polo",
+    "descripcion": "Playera",
+    "fotoEsGenerica": false,
+    "fotoUrl": "/assets/catalogo-real/PLCSCTPS64U8C.jpg"
+  },
+  {
+    "sku": "PLCSDCHD1001D",
+    "nombreModelo": "PLAYERA DRY ACTION DAMA.-NEGRO-0L",
+    "genero": "dama",
+    "categoria": "playera-polo",
+    "descripcion": "Playera",
+    "fotoEsGenerica": false,
+    "fotoUrl": "/assets/catalogo-real/PLCSDCHD1001D.jpg"
+  },
+  {
+    "sku": "PLCSDCHD1002D",
+    "nombreModelo": "PLAYERA DRY ACTION DAMA.-BLANCO-0L",
+    "genero": "dama",
+    "categoria": "playera-polo",
+    "descripcion": "Playera",
+    "fotoEsGenerica": false,
+    "fotoUrl": "/assets/catalogo-real/PLCSDCHD1002D.jpg"
+  },
+  {
+    "sku": "PLCSDCHD1010D",
+    "nombreModelo": "PLAYERA DRY ACTION DAMA.-AZUL MARINO-0L",
+    "genero": "dama",
+    "categoria": "playera-polo",
+    "descripcion": "Playera",
+    "fotoEsGenerica": false,
+    "fotoUrl": "/assets/catalogo-real/PLCSDCHD1010D.jpg"
+  },
+  {
+    "sku": "PLCSDCHD1011D",
+    "nombreModelo": "PLAYERA DRY ACTION DAMA.-AZUL REY-0L",
+    "genero": "dama",
+    "categoria": "playera-polo",
+    "descripcion": "Playera",
+    "fotoEsGenerica": false,
+    "fotoUrl": "/assets/catalogo-real/PLCSDCHD1011D.jpg"
+  },
+  {
+    "sku": "PLCSDCHD1016D",
+    "nombreModelo": "PLAYERA DRY ACTION DAMA.-VERDE-0L",
+    "genero": "dama",
+    "categoria": "playera-polo",
+    "descripcion": "Playera",
+    "fotoEsGenerica": false,
+    "fotoUrl": "/assets/catalogo-real/PLCSDCHD1016D.jpg"
+  },
+  {
+    "sku": "PLCSDCHD1027D",
+    "nombreModelo": "PLAYERA DRY ACTION DAMA.-VERDE OLIVO-0L",
+    "genero": "dama",
+    "categoria": "playera-polo",
+    "descripcion": "Playera",
+    "fotoEsGenerica": true,
+    "fotoUrl": "/assets/catalogo/placeholders/productos/PLCSDCHD1027D.svg"
+  },
+  {
+    "sku": "PLCSDCHD1045D",
+    "nombreModelo": "PLAYERA DRY ACTION DAMA.-ROJO-0L",
+    "genero": "dama",
+    "categoria": "playera-polo",
+    "descripcion": "Playera",
+    "fotoEsGenerica": false,
+    "fotoUrl": "/assets/catalogo-real/PLCSDCHD1045D.jpg"
+  },
+  {
+    "sku": "PLCSDCHD1046D",
+    "nombreModelo": "PLAYERA DRY ACTION DAMA.-VINO-0L",
+    "genero": "dama",
+    "categoria": "playera-polo",
+    "descripcion": "Playera",
+    "fotoEsGenerica": false,
+    "fotoUrl": "/assets/catalogo-real/PLCSDCHD1046D.jpg"
+  },
+  {
+    "sku": "PLCSDCHD10K2D",
+    "nombreModelo": "PLAYERA DRY ACTION DAMA.-GRIS OSCURO-0L",
+    "genero": "dama",
+    "categoria": "playera-polo",
+    "descripcion": "Playera",
+    "fotoEsGenerica": true,
+    "fotoUrl": "/assets/catalogo/placeholders/productos/PLCSDCHD10K2D.svg"
+  },
+  {
+    "sku": "PLCSDFLS6401D",
+    "nombreModelo": "PLAYERA POLO FORT LAUDER DAMA-NEGRO-0L",
+    "genero": "dama",
+    "categoria": "playera-polo",
+    "descripcion": "Playera",
+    "fotoEsGenerica": true,
+    "fotoUrl": "/assets/catalogo/placeholders/productos/PLCSDFLS6401D.svg"
+  },
+  {
+    "sku": "PLCSDFLS6410D",
+    "nombreModelo": "PLAYERA POLO FORT LAUDER DAMA-AZUL MARINO-0L",
+    "genero": "dama",
+    "categoria": "playera-polo",
+    "descripcion": "Playera",
+    "fotoEsGenerica": false,
+    "fotoUrl": "/assets/catalogo-real/PLCSDFLS6410D.jpg"
+  },
+  {
+    "sku": "PLCSDPPJ6201D",
+    "nombreModelo": "PLAYERA COMFORT SUPER SOFT 50P/50A DAMA-NEGRO-0L",
+    "genero": "dama",
+    "categoria": "playera-polo",
+    "descripcion": "50P/50A",
+    "fotoEsGenerica": false,
+    "fotoUrl": "/assets/catalogo-real/PLCSDPPJ6201D.jpg"
+  },
+  {
+    "sku": "PLCSDPPJ6202D",
+    "nombreModelo": "PLAYERA COMFORT SUPER SOFT 50P/50A DAMA-BLANCO-0L",
+    "genero": "dama",
+    "categoria": "playera-polo",
+    "descripcion": "50P/50A",
+    "fotoEsGenerica": true,
+    "fotoUrl": "/assets/catalogo/placeholders/productos/PLCSDPPJ6202D.svg"
+  },
+  {
+    "sku": "PLCSDPPJ6210D",
+    "nombreModelo": "PLAYERA COMFORT SUPER SOFT 50P/50A DAMA-AZUL MARINO-0L",
+    "genero": "dama",
+    "categoria": "playera-polo",
+    "descripcion": "50P/50A",
+    "fotoEsGenerica": false,
+    "fotoUrl": "/assets/catalogo-real/PLCSDPPJ6210D.jpg"
+  },
+  {
+    "sku": "PLCSDPPJ6241D",
+    "nombreModelo": "PLAYERA COMFORT SUPER SOFT 50P/50A DAMA-GRIS HEATHER-0L",
+    "genero": "dama",
+    "categoria": "playera-polo",
+    "descripcion": "50P/50A",
+    "fotoEsGenerica": false,
+    "fotoUrl": "/assets/catalogo-real/PLCSDPPJ6241D.jpg"
+  },
+  {
+    "sku": "PLCSDTPS6409D",
+    "nombreModelo": "PLAYERA TIPO POLO UNITAM PERFORMANCE DAMA-AZUL ACERO-0L",
+    "genero": "dama",
+    "categoria": "playera-polo",
+    "descripcion": "Playera",
+    "fotoEsGenerica": false,
+    "fotoUrl": "/assets/catalogo-real/PLCSDTPS6409D.jpg"
+  },
+  {
+    "sku": "PLCSDTPS64U8D",
+    "nombreModelo": "PLAYERA TIPO POLO UNITAM PERFORMANCE DAMA-PERLA-0L",
+    "genero": "dama",
+    "categoria": "playera-polo",
+    "descripcion": "Playera",
+    "fotoEsGenerica": false,
+    "fotoUrl": "/assets/catalogo-real/PLCSDTPS64U8D.jpg"
+  },
+  {
+    "sku": "PLCSMCRD1001U",
+    "nombreModelo": "PLAYERA C/RED MC DRY ACTION-NEGRO-0L",
+    "genero": "unisex",
+    "categoria": "playera-polo",
+    "descripcion": "manga corta",
+    "fotoEsGenerica": false,
+    "fotoUrl": "/assets/catalogo-real/PLCSMCRD1001U.jpg"
+  },
+  {
+    "sku": "PLCSMCRD1010U",
+    "nombreModelo": "PLAYERA C/RED MC DRY ACTION-AZUL MARINO-0L",
+    "genero": "unisex",
+    "categoria": "playera-polo",
+    "descripcion": "manga corta",
+    "fotoEsGenerica": false,
+    "fotoUrl": "/assets/catalogo-real/PLCSMCRD1010U.jpg"
+  },
+  {
+    "sku": "PLCSML0D1010U",
+    "nombreModelo": "PLAYERA C/RED ML DRY ACTION.-AZUL MARINO-0L",
+    "genero": "unisex",
+    "categoria": "playera-polo",
+    "descripcion": "manga larga",
+    "fotoEsGenerica": true,
+    "fotoUrl": "/assets/catalogo/placeholders/productos/PLCSML0D1010U.svg"
+  },
+  {
+    "sku": "PLCSMLCJ6301C",
+    "nombreModelo": "PLAYERA TIPO POLO ML UNITAM 50P/50A CAB-NEGRO-0L",
+    "genero": "caballero",
+    "categoria": "playera-polo",
+    "descripcion": "50P/50A manga larga",
+    "fotoEsGenerica": false,
+    "fotoUrl": "/assets/catalogo-real/PLCSMLCJ6301C.jpg"
+  },
+  {
+    "sku": "PLCSMLCJ6302C",
+    "nombreModelo": "PLAYERA TIPO POLO ML UNITAM 50P/50A CAB-BLANCO-0L",
+    "genero": "caballero",
+    "categoria": "playera-polo",
+    "descripcion": "50P/50A manga larga",
+    "fotoEsGenerica": false,
+    "fotoUrl": "/assets/catalogo-real/PLCSMLCJ6302C.jpg"
+  },
+  {
+    "sku": "PLCSMLCJ6311C",
+    "nombreModelo": "PLAYERA TIPO POLO ML UNITAM 50P/50A CAB-AZUL REY-0L",
+    "genero": "caballero",
+    "categoria": "playera-polo",
+    "descripcion": "50P/50A manga larga",
+    "fotoEsGenerica": false,
+    "fotoUrl": "/assets/catalogo-real/PLCSMLCJ6311C.jpg"
+  },
+  {
+    "sku": "PLCSMLPJ6210C",
+    "nombreModelo": "PLAYERA ML COMFORT SUPER SOFT 50P/50A-AZUL MARINO-0L",
+    "genero": "unisex",
+    "categoria": "playera-polo",
+    "descripcion": "50P/50A manga larga",
+    "fotoEsGenerica": false,
+    "fotoUrl": "/assets/catalogo-real/PLCSMLPJ6210C.jpg"
+  },
+  {
+    "sku": "PLCSMLPJ6241C",
+    "nombreModelo": "PLAYERA ML COMFORT SUPER SOFT 50P/50A-GRIS HEATHER-0L",
+    "genero": "unisex",
+    "categoria": "playera-polo",
+    "descripcion": "50P/50A manga larga",
+    "fotoEsGenerica": false,
+    "fotoUrl": "/assets/catalogo-real/PLCSMLPJ6241C.jpg"
+  },
+  {
+    "sku": "PLCSPCPD0901C",
+    "nombreModelo": "PLAYERA PRIME TIPO POLO 100% POL CAB-NEGRO-0L",
+    "genero": "caballero",
+    "categoria": "playera-polo",
+    "descripcion": "100% POL",
+    "fotoEsGenerica": false,
+    "fotoUrl": "/assets/catalogo-real/PLCSPCPD0901C.jpg"
+  },
+  {
+    "sku": "PLCSPCPD0902C",
+    "nombreModelo": "PLAYERA PRIME TIPO POLO 100% POL CAB-BLANCO-0L",
+    "genero": "caballero",
+    "categoria": "playera-polo",
+    "descripcion": "100% POL",
+    "fotoEsGenerica": false,
+    "fotoUrl": "/assets/catalogo-real/PLCSPCPD0902C.jpg"
+  },
+  {
+    "sku": "PLCSPCPD0909C",
+    "nombreModelo": "PLAYERA PRIME TIPO POLO 100% POL CAB-AZUL ACERO-0L",
+    "genero": "caballero",
+    "categoria": "playera-polo",
+    "descripcion": "100% POL",
+    "fotoEsGenerica": false,
+    "fotoUrl": "/assets/catalogo-real/PLCSPCPD0909C.jpg"
+  },
+  {
+    "sku": "PLCSPCPD0910C",
+    "nombreModelo": "PLAYERA PRIME TIPO POLO 100% POL CAB-AZUL MARINO-0L",
+    "genero": "caballero",
+    "categoria": "playera-polo",
+    "descripcion": "100% POL",
+    "fotoEsGenerica": false,
+    "fotoUrl": "/assets/catalogo-real/PLCSPCPD0910C.jpg"
+  },
+  {
+    "sku": "PLCSPCPD0945C",
+    "nombreModelo": "PLAYERA PRIME TIPO POLO 100% POL CAB-ROJO-0L",
+    "genero": "caballero",
+    "categoria": "playera-polo",
+    "descripcion": "100% POL",
+    "fotoEsGenerica": false,
+    "fotoUrl": "/assets/catalogo-real/PLCSPCPD0945C.jpg"
+  },
+  {
+    "sku": "PLCSPCPD09S6C",
+    "nombreModelo": "PLAYERA PRIME TIPO POLO 100% POL CAB-GRIS GRAFITO-0L",
+    "genero": "caballero",
+    "categoria": "playera-polo",
+    "descripcion": "100% POL",
+    "fotoEsGenerica": false,
+    "fotoUrl": "/assets/catalogo-real/PLCSPCPD09S6C.jpg"
+  },
+  {
+    "sku": "PLCSPDPD0901D",
+    "nombreModelo": "PLAYERA PRIME TIPO POLO 100% POL DAMA-NEGRO-0L",
+    "genero": "dama",
+    "categoria": "playera-polo",
+    "descripcion": "100% POL",
+    "fotoEsGenerica": false,
+    "fotoUrl": "/assets/catalogo-real/PLCSPDPD0901D.jpg"
+  },
+  {
+    "sku": "PLCSPDPD0902D",
+    "nombreModelo": "PLAYERA PRIME TIPO POLO 100% POL DAMA-BLANCO-0L",
+    "genero": "dama",
+    "categoria": "playera-polo",
+    "descripcion": "100% POL",
+    "fotoEsGenerica": false,
+    "fotoUrl": "/assets/catalogo-real/PLCSPDPD0902D.jpg"
+  },
+  {
+    "sku": "PLCSPDPD0909D",
+    "nombreModelo": "PLAYERA PRIME TIPO POLO 100% POL DAMA-AZUL ACERO-0L",
+    "genero": "dama",
+    "categoria": "playera-polo",
+    "descripcion": "100% POL",
+    "fotoEsGenerica": false,
+    "fotoUrl": "/assets/catalogo-real/PLCSPDPD0909D.jpg"
+  },
+  {
+    "sku": "PLCSPDPD0910D",
+    "nombreModelo": "PLAYERA PRIME TIPO POLO 100% POL DAMA-AZUL MARINO-0L",
+    "genero": "dama",
+    "categoria": "playera-polo",
+    "descripcion": "100% POL",
+    "fotoEsGenerica": false,
+    "fotoUrl": "/assets/catalogo-real/PLCSPDPD0910D.jpg"
+  },
+  {
+    "sku": "PLCSPDPD0945D",
+    "nombreModelo": "PLAYERA PRIME TIPO POLO 100% POL DAMA-ROJO-0L",
+    "genero": "dama",
+    "categoria": "playera-polo",
+    "descripcion": "100% POL",
+    "fotoEsGenerica": false,
+    "fotoUrl": "/assets/catalogo-real/PLCSPDPD0945D.jpg"
+  },
+  {
+    "sku": "PLCSPDPD09S6D",
+    "nombreModelo": "PLAYERA PRIME TIPO POLO 100% POL DAMA-GRIS GRAFITO-0L",
+    "genero": "dama",
+    "categoria": "playera-polo",
+    "descripcion": "100% POL",
+    "fotoEsGenerica": false,
+    "fotoUrl": "/assets/catalogo-real/PLCSPDPD09S6D.jpg"
+  },
+  {
+    "sku": "PLCSTPCJ6301C",
+    "nombreModelo": "PLAYERA TIPO POLO UNITAM 50P/50A CAB NEGRO 0L",
+    "genero": "caballero",
+    "categoria": "playera-polo",
+    "descripcion": "50P/50A",
+    "fotoEsGenerica": false,
+    "fotoUrl": "/assets/catalogo-real/PLCSTPCJ6301C.jpg"
+  },
+  {
+    "sku": "PLCSTPCJ6302C",
+    "nombreModelo": "PLAYERA TIPO POLO UNITAM 50P/50A CAB BLANCO 0L",
+    "genero": "caballero",
+    "categoria": "playera-polo",
+    "descripcion": "50P/50A",
+    "fotoEsGenerica": false,
+    "fotoUrl": "/assets/catalogo-real/PLCSTPCJ6302C.jpg"
+  },
+  {
+    "sku": "PLCSTPCJ6310C",
+    "nombreModelo": "PLAYERA TIPO POLO UNITAM 50P/50A CAB AZUL MARINO 0L",
+    "genero": "caballero",
+    "categoria": "playera-polo",
+    "descripcion": "50P/50A",
+    "fotoEsGenerica": false,
+    "fotoUrl": "/assets/catalogo-real/PLCSTPCJ6310C.jpg"
+  },
+  {
+    "sku": "PLCSTPCJ6311C",
+    "nombreModelo": "PLAYERA TIPO POLO UNITAM 50P/50A CAB AZUL REY 0L",
+    "genero": "caballero",
+    "categoria": "playera-polo",
+    "descripcion": "50P/50A",
+    "fotoEsGenerica": false,
+    "fotoUrl": "/assets/catalogo-real/PLCSTPCJ6311C.jpg"
+  },
+  {
+    "sku": "PLCSTPCJ6341C",
+    "nombreModelo": "PLAYERA TIPO POLO UNITAM 50P/50A CAB GRIS HEATHER 0L",
+    "genero": "caballero",
+    "categoria": "playera-polo",
+    "descripcion": "50P/50A",
+    "fotoEsGenerica": false,
+    "fotoUrl": "/assets/catalogo-real/PLCSTPCJ6341C.jpg"
+  },
+  {
+    "sku": "PLCSTPCJ6345C",
+    "nombreModelo": "PLAYERA TIPO POLO UNITAM 50P/50A CAB ROJO 0L",
+    "genero": "caballero",
+    "categoria": "playera-polo",
+    "descripcion": "50P/50A",
+    "fotoEsGenerica": false,
+    "fotoUrl": "/assets/catalogo-real/PLCSTPCJ6345C.jpg"
+  },
+  {
+    "sku": "PLCSTPCJ6346C",
+    "nombreModelo": "PLAYERA TIPO POLO UNITAM 50P/50A CAB-VINO-0L",
+    "genero": "caballero",
+    "categoria": "playera-polo",
+    "descripcion": "50P/50A",
+    "fotoEsGenerica": false,
+    "fotoUrl": "/assets/catalogo-real/PLCSTPCJ6346C.jpg"
+  },
+  {
+    "sku": "PLCSTPCJ6352C",
+    "nombreModelo": "PLAYERA TIPO POLO UNITAM 50P/50A CAB-ROSA CLARO-0L",
+    "genero": "caballero",
+    "categoria": "playera-polo",
+    "descripcion": "50P/50A",
+    "fotoEsGenerica": false,
+    "fotoUrl": "/assets/catalogo-real/PLCSTPCJ6352C.jpg"
+  },
+  {
+    "sku": "PLCSTPCJ63L7C",
+    "nombreModelo": "PLAYERA TIPO POLO UNITAM 50P/50A CAB AZUL SKY 0L",
+    "genero": "caballero",
+    "categoria": "playera-polo",
+    "descripcion": "50P/50A",
+    "fotoEsGenerica": false,
+    "fotoUrl": "/assets/catalogo-real/PLCSTPCJ63L7C.jpg"
+  },
+  {
+    "sku": "PLCSTPDJ6301D",
+    "nombreModelo": "PLAYERA TIPO POLO UNITAM 50P/50A DAMA NEGRO 0L",
+    "genero": "dama",
+    "categoria": "playera-polo",
+    "descripcion": "50P/50A",
+    "fotoEsGenerica": false,
+    "fotoUrl": "/assets/catalogo-real/PLCSTPDJ6301D.jpg"
+  },
+  {
+    "sku": "PLCSTPDJ6302D",
+    "nombreModelo": "PLAYERA TIPO POLO UNITAM 50P/50A DAMA BLANCO 0L",
+    "genero": "dama",
+    "categoria": "playera-polo",
+    "descripcion": "50P/50A",
+    "fotoEsGenerica": false,
+    "fotoUrl": "/assets/catalogo-real/PLCSTPDJ6302D.jpg"
+  },
+  {
+    "sku": "PLCSTPDJ6310D",
+    "nombreModelo": "PLAYERA TIPO POLO UNITAM 50P/50A DAMA AZUL MARINO 0L",
+    "genero": "dama",
+    "categoria": "playera-polo",
+    "descripcion": "50P/50A",
+    "fotoEsGenerica": false,
+    "fotoUrl": "/assets/catalogo-real/PLCSTPDJ6310D.jpg"
+  },
+  {
+    "sku": "PLCSTPDJ6311D",
+    "nombreModelo": "PLAYERA TIPO POLO UNITAM 50P/50A DAMA AZUL REY 0L",
+    "genero": "dama",
+    "categoria": "playera-polo",
+    "descripcion": "50P/50A",
+    "fotoEsGenerica": false,
+    "fotoUrl": "/assets/catalogo-real/PLCSTPDJ6311D.jpg"
+  },
+  {
+    "sku": "PLCSTPDJ6316D",
+    "nombreModelo": "PLAYERA TIPO POLO UNITAM 50P/50A DAMA VERDE 0L",
+    "genero": "dama",
+    "categoria": "playera-polo",
+    "descripcion": "50P/50A",
+    "fotoEsGenerica": false,
+    "fotoUrl": "/assets/catalogo-real/PLCSTPDJ6316D.jpg"
+  },
+  {
+    "sku": "PLCSTPDJ6341D",
+    "nombreModelo": "PLAYERA TIPO POLO UNITAM 50P/50A DAMA GRIS HEATHER 0L",
+    "genero": "dama",
+    "categoria": "playera-polo",
+    "descripcion": "50P/50A",
+    "fotoEsGenerica": false,
+    "fotoUrl": "/assets/catalogo-real/PLCSTPDJ6341D.jpg"
+  },
+  {
+    "sku": "PLCSTPDJ6343D",
+    "nombreModelo": "PLAYERA TIPO POLO UNITAM 50P/50A DAMA-NARANJA-0M",
+    "genero": "dama",
+    "categoria": "playera-polo",
+    "descripcion": "50P/50A",
+    "fotoEsGenerica": false,
+    "fotoUrl": "/assets/catalogo-real/PLCSTPDJ6343D.jpg"
+  },
+  {
+    "sku": "PLCSTPDJ6345D",
+    "nombreModelo": "PLAYERA TIPO POLO UNITAM 50P/50A DAMA ROJO 0L",
+    "genero": "dama",
+    "categoria": "playera-polo",
+    "descripcion": "50P/50A",
+    "fotoEsGenerica": false,
+    "fotoUrl": "/assets/catalogo-real/PLCSTPDJ6345D.jpg"
+  },
+  {
+    "sku": "PLCSTPDJ6346D",
+    "nombreModelo": "PLAYERA TIPO POLO UNITAM 50P/50A DAMA-VINO-0L",
+    "genero": "dama",
+    "categoria": "playera-polo",
+    "descripcion": "50P/50A",
+    "fotoEsGenerica": false,
+    "fotoUrl": "/assets/catalogo-real/PLCSTPDJ6346D.jpg"
+  },
+  {
+    "sku": "PLCSTPDJ6347D",
+    "nombreModelo": "PLAYERA TIPO POLO UNITAM 50P/50A DAMA AMARILLO MANGO 0L",
+    "genero": "dama",
+    "categoria": "playera-polo",
+    "descripcion": "50P/50A",
+    "fotoEsGenerica": false,
+    "fotoUrl": "/assets/catalogo-real/PLCSTPDJ6347D.jpg"
+  },
+  {
+    "sku": "PLCSTPDJ6352D",
+    "nombreModelo": "PLAYERA TIPO POLO UNITAM 50P/50A DAMA-ROSA CLARO-0L",
+    "genero": "dama",
+    "categoria": "playera-polo",
+    "descripcion": "50P/50A",
+    "fotoEsGenerica": true,
+    "fotoUrl": "/assets/catalogo/placeholders/productos/PLCSTPDJ6352D.svg"
+  },
+  {
+    "sku": "PLCSTPDJ63L7D",
+    "nombreModelo": "PLAYERA TIPO POLO UNITAM 50P/50A DAMA AZUL SKY 0L",
+    "genero": "dama",
+    "categoria": "playera-polo",
+    "descripcion": "50P/50A",
+    "fotoEsGenerica": false,
+    "fotoUrl": "/assets/catalogo-real/PLCSTPDJ63L7D.jpg"
+  },
+  {
+    "sku": "BATA-DOC-009",
+    "nombreModelo": "Bata Larga de Doctor",
+    "genero": "unisex",
+    "categoria": "bata-clinica",
+    "descripcion": "Bata larga con cuello solapa, 3 bolsas de parche al frente y cinto, corte silueteado. 65%/35% Pol./Alg. No encoge ni decolora, no requiere plancha, no se arruga con el uso.",
+    "fotoEsGenerica": true,
+    "fotoUrl": "/assets/catalogo/placeholders/productos/BATA-DOC-009.svg",
+    "destacados": [
+      "Cuidado fácil: no encoge, no decolora, no se arruga"
+    ]
+  }
+]

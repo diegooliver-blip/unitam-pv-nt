@@ -1,0 +1,647 @@
+{
+  "generadoEn": "2026-09-02T20:41:38.924Z",
+  "carpetaFotos": "C:\\Users\\SISTEMAS 11\\PROCESOS DE BD\\fotos_productos_muestra",
+  "carpetaCatalogo": "C:\\Users\\SISTEMAS 11\\PROCESOS DE BD\\catalogo_productos_bordado",
+  "totales": {
+    "productos": 88,
+    "imagenes": 117,
+    "productosConFoto": 80,
+    "productosSinFoto": 8,
+    "fotosSinProductoCorrespondiente": 37
+  },
+  "productosConFoto": [
+    {
+      "modelo_base": "PLCCRMLA3710U",
+      "descripcion": "PLAY C/RED ML YAZBEK 100% ALG S/LOG AZUL MARINO L",
+      "fotos": [
+        "C:\\Users\\SISTEMAS 11\\PROCESOS DE BD\\fotos_productos_muestra\\PLCCRMLA3710U.jpg"
+      ]
+    },
+    {
+      "modelo_base": "PLCCRMLA3741U",
+      "descripcion": "PLAY C/RED ML YAZBEK 90% ALG/10%POL S/LOG GRIS HEATHER L",
+      "fotos": [
+        "C:\\Users\\SISTEMAS 11\\PROCESOS DE BD\\fotos_productos_muestra\\PLCCRMLA3741U.jpg"
+      ]
+    },
+    {
+      "modelo_base": "PLCSCCHD1001C",
+      "descripcion": "PLAYERA DRY ACTION CAB.-NEGRO-0L",
+      "fotos": [
+        "C:\\Users\\SISTEMAS 11\\PROCESOS DE BD\\fotos_productos_muestra\\PLCSCCHD1001C.jpg"
+      ]
+    },
+    {
+      "modelo_base": "PLCSCCHD1002C",
+      "descripcion": "PLAYERA DRY ACTION CAB.-BLANCO-0L",
+      "fotos": [
+        "C:\\Users\\SISTEMAS 11\\PROCESOS DE BD\\fotos_productos_muestra\\PLCSCCHD1002C.jpg"
+      ]
+    },
+    {
+      "modelo_base": "PLCSCCHD1010C",
+      "descripcion": "PLAYERA DRY ACTION CAB.-AZUL MARINO-0L",
+      "fotos": [
+        "C:\\Users\\SISTEMAS 11\\PROCESOS DE BD\\fotos_productos_muestra\\PLCSCCHD1010C.jpg"
+      ]
+    },
+    {
+      "modelo_base": "PLCSCCHD1011C",
+      "descripcion": "PLAYERA DRY ACTION CAB.-AZUL REY-0L",
+      "fotos": [
+        "C:\\Users\\SISTEMAS 11\\PROCESOS DE BD\\fotos_productos_muestra\\PLCSCCHD1011C.jpg"
+      ]
+    },
+    {
+      "modelo_base": "PLCSCCHD1016C",
+      "descripcion": "PLAYERA DRY ACTION CAB.-VERDE-0L",
+      "fotos": [
+        "C:\\Users\\SISTEMAS 11\\PROCESOS DE BD\\fotos_productos_muestra\\PLCSCCHD1016C.jpg"
+      ]
+    },
+    {
+      "modelo_base": "PLCSCCHD1027C",
+      "descripcion": "PLAYERA DRY ACTION CAB.-VERDE OLIVO-0L",
+      "fotos": [
+        "C:\\Users\\SISTEMAS 11\\PROCESOS DE BD\\fotos_productos_muestra\\PLCSCCHD1027C.jpg"
+      ]
+    },
+    {
+      "modelo_base": "PLCSCCHD1045C",
+      "descripcion": "PLAYERA DRY ACTION CAB.-ROJO-0L",
+      "fotos": [
+        "C:\\Users\\SISTEMAS 11\\PROCESOS DE BD\\fotos_productos_muestra\\PLCSCCHD1045C.jpg"
+      ]
+    },
+    {
+      "modelo_base": "PLCSCCHD1046C",
+      "descripcion": "PLAYERA DRY ACTION CAB.-VINO-0L",
+      "fotos": [
+        "C:\\Users\\SISTEMAS 11\\PROCESOS DE BD\\fotos_productos_muestra\\PLCSCCHD1046C.jpg"
+      ]
+    },
+    {
+      "modelo_base": "PLCSCFLS6401C",
+      "descripcion": "PLAYERA POLO FORT LAUDER CAB-NEGRO-0L",
+      "fotos": [
+        "C:\\Users\\SISTEMAS 11\\PROCESOS DE BD\\fotos_productos_muestra\\PLCSCFLS6401C.jpg"
+      ]
+    },
+    {
+      "modelo_base": "PLCSCFLS6410C",
+      "descripcion": "PLAYERA POLO FORT LAUDER CAB-AZUL MARINO-0L",
+      "fotos": [
+        "C:\\Users\\SISTEMAS 11\\PROCESOS DE BD\\fotos_productos_muestra\\PLCSCFLS6410C.jpg"
+      ]
+    },
+    {
+      "modelo_base": "PLCSCPPJ6201C",
+      "descripcion": "PLAYERA COMFORT SUPER SOFT 50P/50A CAB-NEGRO-0L",
+      "fotos": [
+        "C:\\Users\\SISTEMAS 11\\PROCESOS DE BD\\fotos_productos_muestra\\PLCSCPPJ6201C.jpg"
+      ]
+    },
+    {
+      "modelo_base": "PLCSCPPJ6202C",
+      "descripcion": "PLAYERA COMFORT SUPER SOFT 50P/50A CAB-BLANCO-0L",
+      "fotos": [
+        "C:\\Users\\SISTEMAS 11\\PROCESOS DE BD\\fotos_productos_muestra\\PLCSCPPJ6202C.jpg"
+      ]
+    },
+    {
+      "modelo_base": "PLCSCPPJ6210C",
+      "descripcion": "PLAYERA COMFORT SUPER SOFT 50P/50A CAB-AZUL MARINO-0L",
+      "fotos": [
+        "C:\\Users\\SISTEMAS 11\\PROCESOS DE BD\\fotos_productos_muestra\\PLCSCPPJ6210C.jpg"
+      ]
+    },
+    {
+      "modelo_base": "PLCSCPPJ6241C",
+      "descripcion": "PLAYERA COMFORT SUPER SOFT 50P/50A CAB-GRIS HEATHER-0L",
+      "fotos": [
+        "C:\\Users\\SISTEMAS 11\\PROCESOS DE BD\\fotos_productos_muestra\\PLCSCPPJ6241C.jpg"
+      ]
+    },
+    {
+      "modelo_base": "PLCSCR0A3701U",
+      "descripcion": "PLAY C/RED MC YAZBEK 100% ALG S/LOG NEGRO GDE",
+      "fotos": [
+        "C:\\Users\\SISTEMAS 11\\PROCESOS DE BD\\fotos_productos_muestra\\PLCSCR0A3701U.jpg"
+      ]
+    },
+    {
+      "modelo_base": "PLCSCR0A3710U",
+      "descripcion": "PLAY C/RED MC YAZBEK 100% ALG S/LOG MARINO GDE",
+      "fotos": [
+        "C:\\Users\\SISTEMAS 11\\PROCESOS DE BD\\fotos_productos_muestra\\PLCSCR0A3710U.jpg"
+      ]
+    },
+    {
+      "modelo_base": "PLCSCR0A3711U",
+      "descripcion": "PLAY C/RED MC YAZBEK 100% ALG S/LOG AZUL REY GDE",
+      "fotos": [
+        "C:\\Users\\SISTEMAS 11\\PROCESOS DE BD\\fotos_productos_muestra\\PLCSCR0A3711U.jpg"
+      ]
+    },
+    {
+      "modelo_base": "PLCSCR0A3741U",
+      "descripcion": "PLAY C/RED MC YAZBEK 90% ALG/10%POL S/LOG GRIS HEATHER GDE",
+      "fotos": [
+        "C:\\Users\\SISTEMAS 11\\PROCESOS DE BD\\fotos_productos_muestra\\PLCSCR0A3741U.jpg"
+      ]
+    },
+    {
+      "modelo_base": "PLCSCRGB0501U",
+      "descripcion": "PLAY C/RED MC ULTRA SUAVE-NEGRO-0L",
+      "fotos": [
+        "C:\\Users\\SISTEMAS 11\\PROCESOS DE BD\\fotos_productos_muestra\\PLCSCRGB0501U.jpg"
+      ]
+    },
+    {
+      "modelo_base": "PLCSCRGB0502U",
+      "descripcion": "PLAY C/RED MC ULTRA SUAVE-BLANCO-0L",
+      "fotos": [
+        "C:\\Users\\SISTEMAS 11\\PROCESOS DE BD\\fotos_productos_muestra\\PLCSCRGB0502U.jpg"
+      ]
+    },
+    {
+      "modelo_base": "PLCSCRGB05T4U",
+      "descripcion": "PLAY C/RED MC ULTRA SUAVE-GRIS JASPE-0L",
+      "fotos": [
+        "C:\\Users\\SISTEMAS 11\\PROCESOS DE BD\\fotos_productos_muestra\\PLCSCRGB05T4U.jpg"
+      ]
+    },
+    {
+      "modelo_base": "PLCSCRGB05T5U",
+      "descripcion": "PLAY C/RED MC ULTRA SUAVE-AZUL MARINO JASPE-0L",
+      "fotos": [
+        "C:\\Users\\SISTEMAS 11\\PROCESOS DE BD\\fotos_productos_muestra\\PLCSCRGB05T5U.jpg"
+      ]
+    },
+    {
+      "modelo_base": "PLCSCRGB05T6U",
+      "descripcion": "PLAY C/RED MC ULTRA SUAVE-AZUL REY JASPE-0L",
+      "fotos": [
+        "C:\\Users\\SISTEMAS 11\\PROCESOS DE BD\\fotos_productos_muestra\\PLCSCRGB05T6U.jpg"
+      ]
+    },
+    {
+      "modelo_base": "PLCSCTPS6409C",
+      "descripcion": "PLAYERA TIPO POLO UNITAM PERFORMANCE CAB-AZUL ACERO-0L",
+      "fotos": [
+        "C:\\Users\\SISTEMAS 11\\PROCESOS DE BD\\fotos_productos_muestra\\PLCSCTPS6409C.jpg"
+      ]
+    },
+    {
+      "modelo_base": "PLCSCTPS6415C",
+      "descripcion": "PLAYERA TIPO POLO UNITAM PERFORMANCE CAB-AZUL CELESTE-0L",
+      "fotos": [
+        "C:\\Users\\SISTEMAS 11\\PROCESOS DE BD\\fotos_productos_muestra\\PLCSCTPS6415C.jpg"
+      ]
+    },
+    {
+      "modelo_base": "PLCSCTPS64U8C",
+      "descripcion": "PLAYERA TIPO POLO UNITAM PERFORMANCE CAB-PERLA-0L",
+      "fotos": [
+        "C:\\Users\\SISTEMAS 11\\PROCESOS DE BD\\fotos_productos_muestra\\PLCSCTPS64U8C.jpg"
+      ]
+    },
+    {
+      "modelo_base": "PLCSDCHD1001D",
+      "descripcion": "PLAYERA DRY ACTION DAMA.-NEGRO-0L",
+      "fotos": [
+        "C:\\Users\\SISTEMAS 11\\PROCESOS DE BD\\fotos_productos_muestra\\PLCSDCHD1001D.jpg"
+      ]
+    },
+    {
+      "modelo_base": "PLCSDCHD1002D",
+      "descripcion": "PLAYERA DRY ACTION DAMA.-BLANCO-0L",
+      "fotos": [
+        "C:\\Users\\SISTEMAS 11\\PROCESOS DE BD\\fotos_productos_muestra\\PLCSDCHD1002D.jpg"
+      ]
+    },
+    {
+      "modelo_base": "PLCSDCHD1010D",
+      "descripcion": "PLAYERA DRY ACTION DAMA.-AZUL MARINO-0L",
+      "fotos": [
+        "C:\\Users\\SISTEMAS 11\\PROCESOS DE BD\\fotos_productos_muestra\\PLCSDCHD1010D.jpg"
+      ]
+    },
+    {
+      "modelo_base": "PLCSDCHD1011D",
+      "descripcion": "PLAYERA DRY ACTION DAMA.-AZUL REY-0L",
+      "fotos": [
+        "C:\\Users\\SISTEMAS 11\\PROCESOS DE BD\\fotos_productos_muestra\\PLCSDCHD1011D.jpg"
+      ]
+    },
+    {
+      "modelo_base": "PLCSDCHD1016D",
+      "descripcion": "PLAYERA DRY ACTION DAMA.-VERDE-0L",
+      "fotos": [
+        "C:\\Users\\SISTEMAS 11\\PROCESOS DE BD\\fotos_productos_muestra\\PLCSDCHD1016D.jpg"
+      ]
+    },
+    {
+      "modelo_base": "PLCSDCHD1045D",
+      "descripcion": "PLAYERA DRY ACTION DAMA.-ROJO-0L",
+      "fotos": [
+        "C:\\Users\\SISTEMAS 11\\PROCESOS DE BD\\fotos_productos_muestra\\PLCSDCHD1045D.jpg"
+      ]
+    },
+    {
+      "modelo_base": "PLCSDCHD1046D",
+      "descripcion": "PLAYERA DRY ACTION DAMA.-VINO-0L",
+      "fotos": [
+        "C:\\Users\\SISTEMAS 11\\PROCESOS DE BD\\fotos_productos_muestra\\PLCSDCHD1046D.jpg"
+      ]
+    },
+    {
+      "modelo_base": "PLCSDFLS6410D",
+      "descripcion": "PLAYERA POLO FORT LAUDER DAMA-AZUL MARINO-0L",
+      "fotos": [
+        "C:\\Users\\SISTEMAS 11\\PROCESOS DE BD\\fotos_productos_muestra\\PLCSDFLS6410D.jpg"
+      ]
+    },
+    {
+      "modelo_base": "PLCSDPPJ6201D",
+      "descripcion": "PLAYERA COMFORT SUPER SOFT 50P/50A DAMA-NEGRO-0L",
+      "fotos": [
+        "C:\\Users\\SISTEMAS 11\\PROCESOS DE BD\\fotos_productos_muestra\\PLCSDPPJ6201D.jpg"
+      ]
+    },
+    {
+      "modelo_base": "PLCSDPPJ6210D",
+      "descripcion": "PLAYERA COMFORT SUPER SOFT 50P/50A DAMA-AZUL MARINO-0L",
+      "fotos": [
+        "C:\\Users\\SISTEMAS 11\\PROCESOS DE BD\\fotos_productos_muestra\\PLCSDPPJ6210D.jpg"
+      ]
+    },
+    {
+      "modelo_base": "PLCSDPPJ6241D",
+      "descripcion": "PLAYERA COMFORT SUPER SOFT 50P/50A DAMA-GRIS HEATHER-0L",
+      "fotos": [
+        "C:\\Users\\SISTEMAS 11\\PROCESOS DE BD\\fotos_productos_muestra\\PLCSDPPJ6241D.jpg"
+      ]
+    },
+    {
+      "modelo_base": "PLCSDTPS6409D",
+      "descripcion": "PLAYERA TIPO POLO UNITAM PERFORMANCE DAMA-AZUL ACERO-0L",
+      "fotos": [
+        "C:\\Users\\SISTEMAS 11\\PROCESOS DE BD\\fotos_productos_muestra\\PLCSDTPS6409D.jpg"
+      ]
+    },
+    {
+      "modelo_base": "PLCSDTPS64U8D",
+      "descripcion": "PLAYERA TIPO POLO UNITAM PERFORMANCE DAMA-PERLA-0L",
+      "fotos": [
+        "C:\\Users\\SISTEMAS 11\\PROCESOS DE BD\\fotos_productos_muestra\\PLCSDTPS64U8D.jpg"
+      ]
+    },
+    {
+      "modelo_base": "PLCSMCRD1001U",
+      "descripcion": "PLAYERA C/RED MC DRY ACTION-NEGRO-0L",
+      "fotos": [
+        "C:\\Users\\SISTEMAS 11\\PROCESOS DE BD\\fotos_productos_muestra\\PLCSMCRD1001U.jpg"
+      ]
+    },
+    {
+      "modelo_base": "PLCSMCRD1010U",
+      "descripcion": "PLAYERA C/RED MC DRY ACTION-AZUL MARINO-0L",
+      "fotos": [
+        "C:\\Users\\SISTEMAS 11\\PROCESOS DE BD\\fotos_productos_muestra\\PLCSMCRD1010U.jpg"
+      ]
+    },
+    {
+      "modelo_base": "PLCSMLCJ6301C",
+      "descripcion": "PLAYERA TIPO POLO ML UNITAM 50P/50A CAB-NEGRO-0L",
+      "fotos": [
+        "C:\\Users\\SISTEMAS 11\\PROCESOS DE BD\\fotos_productos_muestra\\PLCSMLCJ6301C.jpg"
+      ]
+    },
+    {
+      "modelo_base": "PLCSMLCJ6302C",
+      "descripcion": "PLAYERA TIPO POLO ML UNITAM 50P/50A CAB-BLANCO-0L",
+      "fotos": [
+        "C:\\Users\\SISTEMAS 11\\PROCESOS DE BD\\fotos_productos_muestra\\PLCSMLCJ6302C.jpg"
+      ]
+    },
+    {
+      "modelo_base": "PLCSMLCJ6311C",
+      "descripcion": "PLAYERA TIPO POLO ML UNITAM 50P/50A CAB-AZUL REY-0L",
+      "fotos": [
+        "C:\\Users\\SISTEMAS 11\\PROCESOS DE BD\\fotos_productos_muestra\\PLCSMLCJ6311C.jpg"
+      ]
+    },
+    {
+      "modelo_base": "PLCSMLPJ6210C",
+      "descripcion": "PLAYERA ML COMFORT SUPER SOFT 50P/50A-AZUL MARINO-0L",
+      "fotos": [
+        "C:\\Users\\SISTEMAS 11\\PROCESOS DE BD\\fotos_productos_muestra\\PLCSMLPJ6210C.jpg"
+      ]
+    },
+    {
+      "modelo_base": "PLCSMLPJ6241C",
+      "descripcion": "PLAYERA ML COMFORT SUPER SOFT 50P/50A-GRIS HEATHER-0L",
+      "fotos": [
+        "C:\\Users\\SISTEMAS 11\\PROCESOS DE BD\\fotos_productos_muestra\\PLCSMLPJ6241C.jpg"
+      ]
+    },
+    {
+      "modelo_base": "PLCSPCPD0901C",
+      "descripcion": "PLAYERA PRIME TIPO POLO 100% POL CAB-NEGRO-0L",
+      "fotos": [
+        "C:\\Users\\SISTEMAS 11\\PROCESOS DE BD\\fotos_productos_muestra\\PLCSPCPD0901C.jpg"
+      ]
+    },
+    {
+      "modelo_base": "PLCSPCPD0902C",
+      "descripcion": "PLAYERA PRIME TIPO POLO 100% POL CAB-BLANCO-0L",
+      "fotos": [
+        "C:\\Users\\SISTEMAS 11\\PROCESOS DE BD\\fotos_productos_muestra\\PLCSPCPD0902C.jpg"
+      ]
+    },
+    {
+      "modelo_base": "PLCSPCPD0909C",
+      "descripcion": "PLAYERA PRIME TIPO POLO 100% POL CAB-AZUL ACERO-0L",
+      "fotos": [
+        "C:\\Users\\SISTEMAS 11\\PROCESOS DE BD\\fotos_productos_muestra\\PLCSPCPD0909C.jpg"
+      ]
+    },
+    {
+      "modelo_base": "PLCSPCPD0910C",
+      "descripcion": "PLAYERA PRIME TIPO POLO 100% POL CAB-AZUL MARINO-0L",
+      "fotos": [
+        "C:\\Users\\SISTEMAS 11\\PROCESOS DE BD\\fotos_productos_muestra\\PLCSPCPD0910C.jpg"
+      ]
+    },
+    {
+      "modelo_base": "PLCSPCPD0945C",
+      "descripcion": "PLAYERA PRIME TIPO POLO 100% POL CAB-ROJO-0L",
+      "fotos": [
+        "C:\\Users\\SISTEMAS 11\\PROCESOS DE BD\\fotos_productos_muestra\\PLCSPCPD0945C.jpg"
+      ]
+    },
+    {
+      "modelo_base": "PLCSPCPD09S6C",
+      "descripcion": "PLAYERA PRIME TIPO POLO 100% POL CAB-GRIS GRAFITO-0L",
+      "fotos": [
+        "C:\\Users\\SISTEMAS 11\\PROCESOS DE BD\\fotos_productos_muestra\\PLCSPCPD09S6C.jpg"
+      ]
+    },
+    {
+      "modelo_base": "PLCSPDPD0901D",
+      "descripcion": "PLAYERA PRIME TIPO POLO 100% POL DAMA-NEGRO-0L",
+      "fotos": [
+        "C:\\Users\\SISTEMAS 11\\PROCESOS DE BD\\fotos_productos_muestra\\PLCSPDPD0901D.jpg"
+      ]
+    },
+    {
+      "modelo_base": "PLCSPDPD0902D",
+      "descripcion": "PLAYERA PRIME TIPO POLO 100% POL DAMA-BLANCO-0L",
+      "fotos": [
+        "C:\\Users\\SISTEMAS 11\\PROCESOS DE BD\\fotos_productos_muestra\\PLCSPDPD0902D.jpg"
+      ]
+    },
+    {
+      "modelo_base": "PLCSPDPD0909D",
+      "descripcion": "PLAYERA PRIME TIPO POLO 100% POL DAMA-AZUL ACERO-0L",
+      "fotos": [
+        "C:\\Users\\SISTEMAS 11\\PROCESOS DE BD\\fotos_productos_muestra\\PLCSPDPD0909D.jpg"
+      ]
+    },
+    {
+      "modelo_base": "PLCSPDPD0910D",
+      "descripcion": "PLAYERA PRIME TIPO POLO 100% POL DAMA-AZUL MARINO-0L",
+      "fotos": [
+        "C:\\Users\\SISTEMAS 11\\PROCESOS DE BD\\fotos_productos_muestra\\PLCSPDPD0910D.jpg"
+      ]
+    },
+    {
+      "modelo_base": "PLCSPDPD0945D",
+      "descripcion": "PLAYERA PRIME TIPO POLO 100% POL DAMA-ROJO-0L",
+      "fotos": [
+        "C:\\Users\\SISTEMAS 11\\PROCESOS DE BD\\fotos_productos_muestra\\PLCSPDPD0945D.jpg"
+      ]
+    },
+    {
+      "modelo_base": "PLCSPDPD09S6D",
+      "descripcion": "PLAYERA PRIME TIPO POLO 100% POL DAMA-GRIS GRAFITO-0L",
+      "fotos": [
+        "C:\\Users\\SISTEMAS 11\\PROCESOS DE BD\\fotos_productos_muestra\\PLCSPDPD09S6D.jpg"
+      ]
+    },
+    {
+      "modelo_base": "PLCSTPCJ6301C",
+      "descripcion": "PLAYERA TIPO POLO UNITAM 50P/50A CAB NEGRO 0L",
+      "fotos": [
+        "C:\\Users\\SISTEMAS 11\\PROCESOS DE BD\\fotos_productos_muestra\\PLCSTPCJ6301C.jpg"
+      ]
+    },
+    {
+      "modelo_base": "PLCSTPCJ6302C",
+      "descripcion": "PLAYERA TIPO POLO UNITAM 50P/50A CAB BLANCO 0L",
+      "fotos": [
+        "C:\\Users\\SISTEMAS 11\\PROCESOS DE BD\\fotos_productos_muestra\\PLCSTPCJ6302C.jpg"
+      ]
+    },
+    {
+      "modelo_base": "PLCSTPCJ6310C",
+      "descripcion": "PLAYERA TIPO POLO UNITAM 50P/50A CAB AZUL MARINO 0L",
+      "fotos": [
+        "C:\\Users\\SISTEMAS 11\\PROCESOS DE BD\\fotos_productos_muestra\\PLCSTPCJ6310C.jpg"
+      ]
+    },
+    {
+      "modelo_base": "PLCSTPCJ6311C",
+      "descripcion": "PLAYERA TIPO POLO UNITAM 50P/50A CAB AZUL REY 0L",
+      "fotos": [
+        "C:\\Users\\SISTEMAS 11\\PROCESOS DE BD\\fotos_productos_muestra\\PLCSTPCJ6311C.jpg"
+      ]
+    },
+    {
+      "modelo_base": "PLCSTPCJ6341C",
+      "descripcion": "PLAYERA TIPO POLO UNITAM 50P/50A CAB GRIS HEATHER 0L",
+      "fotos": [
+        "C:\\Users\\SISTEMAS 11\\PROCESOS DE BD\\fotos_productos_muestra\\PLCSTPCJ6341C.jpg"
+      ]
+    },
+    {
+      "modelo_base": "PLCSTPCJ6345C",
+      "descripcion": "PLAYERA TIPO POLO UNITAM 50P/50A CAB ROJO 0L",
+      "fotos": [
+        "C:\\Users\\SISTEMAS 11\\PROCESOS DE BD\\fotos_productos_muestra\\PLCSTPCJ6345C.jpg"
+      ]
+    },
+    {
+      "modelo_base": "PLCSTPCJ6346C",
+      "descripcion": "PLAYERA TIPO POLO UNITAM 50P/50A CAB-VINO-0L",
+      "fotos": [
+        "C:\\Users\\SISTEMAS 11\\PROCESOS DE BD\\fotos_productos_muestra\\PLCSTPCJ6346C.jpg"
+      ]
+    },
+    {
+      "modelo_base": "PLCSTPCJ6352C",
+      "descripcion": "PLAYERA TIPO POLO UNITAM 50P/50A CAB-ROSA CLARO-0L",
+      "fotos": [
+        "C:\\Users\\SISTEMAS 11\\PROCESOS DE BD\\fotos_productos_muestra\\PLCSTPCJ6352C.jpg"
+      ]
+    },
+    {
+      "modelo_base": "PLCSTPCJ63L7C",
+      "descripcion": "PLAYERA TIPO POLO UNITAM 50P/50A CAB AZUL SKY 0L",
+      "fotos": [
+        "C:\\Users\\SISTEMAS 11\\PROCESOS DE BD\\fotos_productos_muestra\\PLCSTPCJ63L7C.jpg"
+      ]
+    },
+    {
+      "modelo_base": "PLCSTPDJ6301D",
+      "descripcion": "PLAYERA TIPO POLO UNITAM 50P/50A DAMA NEGRO 0L",
+      "fotos": [
+        "C:\\Users\\SISTEMAS 11\\PROCESOS DE BD\\fotos_productos_muestra\\PLCSTPDJ6301D.jpg"
+      ]
+    },
+    {
+      "modelo_base": "PLCSTPDJ6302D",
+      "descripcion": "PLAYERA TIPO POLO UNITAM 50P/50A DAMA BLANCO 0L",
+      "fotos": [
+        "C:\\Users\\SISTEMAS 11\\PROCESOS DE BD\\fotos_productos_muestra\\PLCSTPDJ6302D.jpg"
+      ]
+    },
+    {
+      "modelo_base": "PLCSTPDJ6310D",
+      "descripcion": "PLAYERA TIPO POLO UNITAM 50P/50A DAMA AZUL MARINO 0L",
+      "fotos": [
+        "C:\\Users\\SISTEMAS 11\\PROCESOS DE BD\\fotos_productos_muestra\\PLCSTPDJ6310D.jpg"
+      ]
+    },
+    {
+      "modelo_base": "PLCSTPDJ6311D",
+      "descripcion": "PLAYERA TIPO POLO UNITAM 50P/50A DAMA AZUL REY 0L",
+      "fotos": [
+        "C:\\Users\\SISTEMAS 11\\PROCESOS DE BD\\fotos_productos_muestra\\PLCSTPDJ6311D.jpg"
+      ]
+    },
+    {
+      "modelo_base": "PLCSTPDJ6316D",
+      "descripcion": "PLAYERA TIPO POLO UNITAM 50P/50A DAMA VERDE 0L",
+      "fotos": [
+        "C:\\Users\\SISTEMAS 11\\PROCESOS DE BD\\fotos_productos_muestra\\PLCSTPDJ6316D.jpg"
+      ]
+    },
+    {
+      "modelo_base": "PLCSTPDJ6341D",
+      "descripcion": "PLAYERA TIPO POLO UNITAM 50P/50A DAMA GRIS HEATHER 0L",
+      "fotos": [
+        "C:\\Users\\SISTEMAS 11\\PROCESOS DE BD\\fotos_productos_muestra\\PLCSTPDJ6341D.jpg"
+      ]
+    },
+    {
+      "modelo_base": "PLCSTPDJ6343D",
+      "descripcion": "PLAYERA TIPO POLO UNITAM 50P/50A DAMA-NARANJA-0M",
+      "fotos": [
+        "C:\\Users\\SISTEMAS 11\\PROCESOS DE BD\\fotos_productos_muestra\\PLCSTPDJ6343D.jpg"
+      ]
+    },
+    {
+      "modelo_base": "PLCSTPDJ6345D",
+      "descripcion": "PLAYERA TIPO POLO UNITAM 50P/50A DAMA ROJO 0L",
+      "fotos": [
+        "C:\\Users\\SISTEMAS 11\\PROCESOS DE BD\\fotos_productos_muestra\\PLCSTPDJ6345D.jpg"
+      ]
+    },
+    {
+      "modelo_base": "PLCSTPDJ6346D",
+      "descripcion": "PLAYERA TIPO POLO UNITAM 50P/50A DAMA-VINO-0L",
+      "fotos": [
+        "C:\\Users\\SISTEMAS 11\\PROCESOS DE BD\\fotos_productos_muestra\\PLCSTPDJ6346D.jpg"
+      ]
+    },
+    {
+      "modelo_base": "PLCSTPDJ6347D",
+      "descripcion": "PLAYERA TIPO POLO UNITAM 50P/50A DAMA AMARILLO MANGO 0L",
+      "fotos": [
+        "C:\\Users\\SISTEMAS 11\\PROCESOS DE BD\\fotos_productos_muestra\\PLCSTPDJ6347D.jpg"
+      ]
+    },
+    {
+      "modelo_base": "PLCSTPDJ63L7D",
+      "descripcion": "PLAYERA TIPO POLO UNITAM 50P/50A DAMA AZUL SKY 0L",
+      "fotos": [
+        "C:\\Users\\SISTEMAS 11\\PROCESOS DE BD\\fotos_productos_muestra\\PLCSTPDJ63L7D.jpg"
+      ]
+    }
+  ],
+  "productosSinFoto": [
+    {
+      "modelo_base": "PLCSCCHD10K2C",
+      "descripcion": "PLAYERA DRY ACTION CAB.-GRIS OSCURO-0L"
+    },
+    {
+      "modelo_base": "PLCSCR0A3702U",
+      "descripcion": "PLAY C/RED MC YAZBEK 100% ALG S/LOG BLANCO GDE"
+    },
+    {
+      "modelo_base": "PLCSDCHD1027D",
+      "descripcion": "PLAYERA DRY ACTION DAMA.-VERDE OLIVO-0L"
+    },
+    {
+      "modelo_base": "PLCSDCHD10K2D",
+      "descripcion": "PLAYERA DRY ACTION DAMA.-GRIS OSCURO-0L"
+    },
+    {
+      "modelo_base": "PLCSDFLS6401D",
+      "descripcion": "PLAYERA POLO FORT LAUDER DAMA-NEGRO-0L"
+    },
+    {
+      "modelo_base": "PLCSDPPJ6202D",
+      "descripcion": "PLAYERA COMFORT SUPER SOFT 50P/50A DAMA-BLANCO-0L"
+    },
+    {
+      "modelo_base": "PLCSML0D1010U",
+      "descripcion": "PLAYERA C/RED ML DRY ACTION.-AZUL MARINO-0L"
+    },
+    {
+      "modelo_base": "PLCSTPDJ6352D",
+      "descripcion": "PLAYERA TIPO POLO UNITAM 50P/50A DAMA-ROSA CLARO-0L"
+    }
+  ],
+  "fotosSinProductoCorrespondiente": [
+    "C:\\Users\\SISTEMAS 11\\PROCESOS DE BD\\fotos_productos_muestra\\PLCSCCHD10L8C.jpg",
+    "C:\\Users\\SISTEMAS 11\\PROCESOS DE BD\\fotos_productos_muestra\\PLCSCR0A3715U.jpg",
+    "C:\\Users\\SISTEMAS 11\\PROCESOS DE BD\\fotos_productos_muestra\\PLCSCR0A3745U.jpg",
+    "C:\\Users\\SISTEMAS 11\\PROCESOS DE BD\\fotos_productos_muestra\\PLCSCR0A3747U.jpg",
+    "C:\\Users\\SISTEMAS 11\\PROCESOS DE BD\\fotos_productos_muestra\\PLCSCR0D0302U.jpg",
+    "C:\\Users\\SISTEMAS 11\\PROCESOS DE BD\\fotos_productos_muestra\\PLCSCR0D0310U.jpg",
+    "C:\\Users\\SISTEMAS 11\\PROCESOS DE BD\\fotos_productos_muestra\\PLCSCR0D0345U.jpg",
+    "C:\\Users\\SISTEMAS 11\\PROCESOS DE BD\\fotos_productos_muestra\\PLCSCTPD0301C.jpg",
+    "C:\\Users\\SISTEMAS 11\\PROCESOS DE BD\\fotos_productos_muestra\\PLCSCTPD0304C.jpg",
+    "C:\\Users\\SISTEMAS 11\\PROCESOS DE BD\\fotos_productos_muestra\\PLCSCTPD0310C.jpg",
+    "C:\\Users\\SISTEMAS 11\\PROCESOS DE BD\\fotos_productos_muestra\\PLCSCTPD0311C.jpg",
+    "C:\\Users\\SISTEMAS 11\\PROCESOS DE BD\\fotos_productos_muestra\\PLCSCTPD0375C.jpg",
+    "C:\\Users\\SISTEMAS 11\\PROCESOS DE BD\\fotos_productos_muestra\\PLCSCTPD03L8C.jpg",
+    "C:\\Users\\SISTEMAS 11\\PROCESOS DE BD\\fotos_productos_muestra\\PLCSCTPD03O7C.jpg",
+    "C:\\Users\\SISTEMAS 11\\PROCESOS DE BD\\fotos_productos_muestra\\PLCSCTPD03O9C.jpg",
+    "C:\\Users\\SISTEMAS 11\\PROCESOS DE BD\\fotos_productos_muestra\\PLCSDCHD10L8D.jpg",
+    "C:\\Users\\SISTEMAS 11\\PROCESOS DE BD\\fotos_productos_muestra\\PLCSDTPD0301D.jpg",
+    "C:\\Users\\SISTEMAS 11\\PROCESOS DE BD\\fotos_productos_muestra\\PLCSDTPD0304D.jpg",
+    "C:\\Users\\SISTEMAS 11\\PROCESOS DE BD\\fotos_productos_muestra\\PLCSDTPD0310D.jpg",
+    "C:\\Users\\SISTEMAS 11\\PROCESOS DE BD\\fotos_productos_muestra\\PLCSDTPD0311D.jpg",
+    "C:\\Users\\SISTEMAS 11\\PROCESOS DE BD\\fotos_productos_muestra\\PLCSDTPD0375D.jpg",
+    "C:\\Users\\SISTEMAS 11\\PROCESOS DE BD\\fotos_productos_muestra\\PLCSDTPD03L8D.jpg",
+    "C:\\Users\\SISTEMAS 11\\PROCESOS DE BD\\fotos_productos_muestra\\PLCSDTPD03O7D.jpg",
+    "C:\\Users\\SISTEMAS 11\\PROCESOS DE BD\\fotos_productos_muestra\\PLCSDTPD03O9D.jpg",
+    "C:\\Users\\SISTEMAS 11\\PROCESOS DE BD\\fotos_productos_muestra\\PLCSMLCJ6310C.jpg",
+    "C:\\Users\\SISTEMAS 11\\PROCESOS DE BD\\fotos_productos_muestra\\PLCSMLCJ6341C.jpg",
+    "C:\\Users\\SISTEMAS 11\\PROCESOS DE BD\\fotos_productos_muestra\\PLCSTP0A4445D.jpg",
+    "C:\\Users\\SISTEMAS 11\\PROCESOS DE BD\\fotos_productos_muestra\\PLCSTPCJ6315C.jpg",
+    "C:\\Users\\SISTEMAS 11\\PROCESOS DE BD\\fotos_productos_muestra\\PLCSTPCJ6316C.jpg",
+    "C:\\Users\\SISTEMAS 11\\PROCESOS DE BD\\fotos_productos_muestra\\PLCSTPCJ6318C.jpg",
+    "C:\\Users\\SISTEMAS 11\\PROCESOS DE BD\\fotos_productos_muestra\\PLCSTPCJ6343C.jpg",
+    "C:\\Users\\SISTEMAS 11\\PROCESOS DE BD\\fotos_productos_muestra\\PLCSTPCJ6347C.jpg",
+    "C:\\Users\\SISTEMAS 11\\PROCESOS DE BD\\fotos_productos_muestra\\PLCSTPCJ63J4C.jpg",
+    "C:\\Users\\SISTEMAS 11\\PROCESOS DE BD\\fotos_productos_muestra\\PLCSTPDJ6315D.jpg",
+    "C:\\Users\\SISTEMAS 11\\PROCESOS DE BD\\fotos_productos_muestra\\PLCSTPDJ6318D.jpg",
+    "C:\\Users\\SISTEMAS 11\\PROCESOS DE BD\\fotos_productos_muestra\\PLCSTPDJ63J4D.jpg",
+    "C:\\Users\\SISTEMAS 11\\PROCESOS DE BD\\fotos_productos_muestra\\WhatsApp Image 2026-08-28 at 9.51.34 AM (7).jpeg"
+  ]
+}

@@ -1,0 +1,111 @@
+[
+  {
+    "sku": "PLCSCCHD1002C",
+    "posiciones": [
+      {
+        "claveInternaPos": "PECHO_DER",
+        "nombre": "Pecho derecho",
+        "vista": "FRENTE",
+        "xPct": 64,
+        "yPct": 30,
+        "anchoMaxPct": 15,
+        "diametroMaxCm": 13,
+        "fuente": "catalogo_posiciones.csv sublinea 01, clave 95, \"BORDAR LOGOTIPO LADO DERECHO A 1 CM DE LA PLAQUETA HACIA ARRIBA\" — diametro_max_cm 13, fijo en las 8 tallas. xPct/yPct heredados de la entrada de categoria playera-polo (ya verificados en QA) para no divergir del resto de la familia."
+      },
+      {
+        "claveInternaPos": "ESPALDA",
+        "nombre": "Espalda",
+        "vista": "ESPALDA",
+        "xPct": 50,
+        "yPct": 30,
+        "anchoMaxPct": 31.2,
+        "anchoMaxCm": 27,
+        "altoMaxCm": 27,
+        "fuente": "catalogo_posiciones.csv sublinea 01, clave 98, \"BORDAR LOGOTIPO CENTRADO EN ESPALDA A 9 CM. DEL CUELLO\" — 27x27cm, fijo en las 8 tallas. Se pudo agregar HASTA AHORA porque ya existe foto real de espalda (PLCSCCHD1002C-espalda.jpg, 2026-09-04): en v3 se excluyo a proposito por no tenerla (ver docs/decisiones-producto.md). xPct/yPct estimados sobre esa foto (espalda alta, centrada bajo el cuello); anchoMaxPct con la misma proporcion cm->% que el resto del seed (1.154 %/cm)."
+      },
+      {
+        "claveInternaPos": "MANGA_DER",
+        "nombre": "Manga derecha",
+        "vista": "PERFIL_DER",
+        "xPct": 53,
+        "yPct": 32,
+        "anchoMaxPct": 15,
+        "diametroMaxCm": 11,
+        "fuente": "catalogo_posiciones.csv sublinea 01, clave 4C, \"BORDAR LOGOTIPO MANGA DERECHA A 2CM DE COSTURA DE BASTILLA PARA ARRIBA\" — diametro_max_cm 11, fijo en las 8 tallas. RECALIBRADO respecto a la entrada de categoria (xPct 22 / yPct 33 / anchoMaxPct 12.7): esos valores estimaban la manga en escorzo sobre una foto de frente; aqui van sobre la foto de perfil derecho, donde la manga se ve de frente y ocupa mas cuadro."
+      },
+      {
+        "claveInternaPos": "MANGA_IZQ",
+        "nombre": "Manga izquierda",
+        "vista": "PERFIL_IZQ",
+        "xPct": 54,
+        "yPct": 30,
+        "anchoMaxPct": 15,
+        "diametroMaxCm": 11,
+        "fuente": "catalogo_posiciones.csv sublinea 01, clave EU, \"PLAYERA : MANGA IZQUIERDA LOGOTIPO BORDADO\" — diametro_max_cm 11 (ejemplo_configurador_bordado.json). xPct/yPct estimados sobre PLCSCCHD1002C-perfil-izq.jpg."
+      }
+    ]
+  },
+  {
+    "categoria": "bata-clinica",
+    "posiciones": [
+      { "claveInternaPos": "PECHO_IZQ", "nombre": "Pecho izquierdo", "xPct": 38, "yPct": 24, "anchoMaxPct": 13 },
+      { "claveInternaPos": "PECHO_DER", "nombre": "Pecho derecho", "xPct": 62, "yPct": 24, "anchoMaxPct": 13 }
+    ]
+  },
+  {
+    "categoria": "filipina",
+    "posiciones": [
+      { "claveInternaPos": "PECHO_IZQ", "nombre": "Pecho izquierdo", "xPct": 37, "yPct": 22, "anchoMaxPct": 12 },
+      { "claveInternaPos": "PECHO_DER", "nombre": "Pecho derecho", "xPct": 63, "yPct": 22, "anchoMaxPct": 12 }
+    ]
+  },
+  {
+    "categoria": "chamarra-industrial",
+    "posiciones": [
+      { "claveInternaPos": "PECHO_IZQ", "nombre": "Pecho izquierdo", "xPct": 38, "yPct": 26, "anchoMaxPct": 14 },
+      { "claveInternaPos": "PECHO_DER", "nombre": "Pecho derecho", "xPct": 62, "yPct": 26, "anchoMaxPct": 14 }
+    ]
+  },
+  {
+    "categoria": "playera-industrial",
+    "posiciones": [
+      { "claveInternaPos": "PECHO_IZQ", "nombre": "Pecho izquierdo", "xPct": 39, "yPct": 25, "anchoMaxPct": 12 },
+      { "claveInternaPos": "PECHO_DER", "nombre": "Pecho derecho", "xPct": 61, "yPct": 25, "anchoMaxPct": 12 }
+    ]
+  },
+  {
+    "categoria": "playera-polo",
+    "posiciones": [
+      {
+        "claveInternaPos": "PECHO_DER",
+        "nombre": "Pecho derecho",
+        "xPct": 64,
+        "yPct": 30,
+        "anchoMaxPct": 15,
+        "diametroMaxCm": 13,
+        "fuente": "catalogo_productos_bordado: sublinea 01, clave 95, \"LOGOTIPO LADO DERECHO A 1CM DE LA PLAQUETA\" — diametro_max_cm 13, verificado en las 88 filas (11 modelos x 8 tallas: XS,0S/CH,0M,0L,XL,2L,3L) de posiciones_bordado.csv: el maximo es 13cm PARA TODAS LAS TALLAS, no escala con el tamaño de la prenda (Punto 3/6, 2026-09-03 — se verificó explícitamente antes de asumir una relación talla→tamaño que la evidencia no respalda)."
+      },
+      {
+        "claveInternaPos": "MANGA_DER",
+        "nombre": "Manga derecha",
+        "xPct": 22,
+        "yPct": 33,
+        "anchoMaxPct": 12.7,
+        "diametroMaxCm": 11,
+        "fuente": "catalogo_productos_bordado: sublinea 01, clave 4C, \"LOGOTIPO MANGA DERECHA A 2CM DE COSTURA\" — diametro_max_cm 11, tambien fijo en las 8 tallas verificadas. xPct/yPct estimados sobre la foto real (zona visible de la manga en vista frontal) — anchoMaxPct calibrado con la misma proporción cm→% que Pecho derecho (15%/13cm). No se agregó 'Espalda' (clave 98, 27x27cm, también fijo en todas las tallas): las fotos reales del catálogo son solo de frente, no hay vista de espalda — agregarla mostraría el logo en la posición equivocada sobre una foto de frente (B.8: no silencioso, mejor no ofrecerla que ofrecerla mal)."
+      }
+    ]
+  },
+  {
+    "categoria": "pantalon-quirurgico",
+    "posiciones": [
+      { "claveInternaPos": "PECHO_DER", "nombre": "Frente derecho", "xPct": 64, "yPct": 20, "anchoMaxPct": 12 }
+    ]
+  },
+  {
+    "categoria": "pantalon-industrial",
+    "posiciones": [
+      { "claveInternaPos": "PECHO_DER", "nombre": "Frente derecho", "xPct": 64, "yPct": 20, "anchoMaxPct": 12 }
+    ]
+  }
+]

@@ -1,0 +1,142 @@
+[
+  {
+    "id": "real-01",
+    "clienteOEmpresa": "Logo real de John Deere — ejemplo ilustrativo para previsualizar el bordado (no implica relación comercial confirmada con UNITAM).",
+    "nombre": "John Deere",
+    "urlAsset": "/assets/logos/marcas-reales/real-01.svg",
+    "claveInternaPos": "PECHO_DER"
+  },
+  {
+    "id": "real-02",
+    "clienteOEmpresa": "Logo real de Caterpillar — ejemplo ilustrativo para previsualizar el bordado (no implica relación comercial confirmada con UNITAM).",
+    "nombre": "Caterpillar",
+    "urlAsset": "/assets/logos/marcas-reales/real-02.svg",
+    "claveInternaPos": "PECHO_DER"
+  },
+  {
+    "id": "real-03",
+    "clienteOEmpresa": "Logo real de Bosch — ejemplo ilustrativo para previsualizar el bordado (no implica relación comercial confirmada con UNITAM).",
+    "nombre": "Bosch",
+    "urlAsset": "/assets/logos/marcas-reales/real-03.svg",
+    "claveInternaPos": "PECHO_DER"
+  },
+  {
+    "id": "real-04",
+    "clienteOEmpresa": "Logo real de Siemens — ejemplo ilustrativo para previsualizar el bordado (no implica relación comercial confirmada con UNITAM).",
+    "nombre": "Siemens",
+    "urlAsset": "/assets/logos/marcas-reales/real-04.svg",
+    "claveInternaPos": "PECHO_DER"
+  },
+  {
+    "id": "real-05",
+    "clienteOEmpresa": "Logo real de ABB — ejemplo ilustrativo para previsualizar el bordado (no implica relación comercial confirmada con UNITAM).",
+    "nombre": "ABB",
+    "urlAsset": "/assets/logos/marcas-reales/real-05.svg",
+    "claveInternaPos": "PECHO_DER"
+  },
+  {
+    "id": "real-06",
+    "clienteOEmpresa": "Logo real de Schneider Electric — ejemplo ilustrativo para previsualizar el bordado (no implica relación comercial confirmada con UNITAM).",
+    "nombre": "Schneider Electric",
+    "urlAsset": "/assets/logos/marcas-reales/real-06.svg",
+    "claveInternaPos": "PECHO_DER"
+  },
+  {
+    "id": "real-07",
+    "clienteOEmpresa": "Logo real de General Electric — ejemplo ilustrativo para previsualizar el bordado (no implica relación comercial confirmada con UNITAM).",
+    "nombre": "General Electric",
+    "urlAsset": "/assets/logos/marcas-reales/real-07.svg",
+    "claveInternaPos": "PECHO_DER"
+  },
+  {
+    "id": "real-08",
+    "clienteOEmpresa": "Logo real de FedEx — ejemplo ilustrativo para previsualizar el bordado (no implica relación comercial confirmada con UNITAM).",
+    "nombre": "FedEx",
+    "urlAsset": "/assets/logos/marcas-reales/real-08.svg",
+    "claveInternaPos": "PECHO_DER"
+  },
+  {
+    "id": "real-09",
+    "clienteOEmpresa": "Logo real de UPS — ejemplo ilustrativo para previsualizar el bordado (no implica relación comercial confirmada con UNITAM).",
+    "nombre": "UPS",
+    "urlAsset": "/assets/logos/marcas-reales/real-09.svg",
+    "claveInternaPos": "PECHO_DER"
+  },
+  {
+    "id": "real-10",
+    "clienteOEmpresa": "Logo real de Volvo — ejemplo ilustrativo para previsualizar el bordado (no implica relación comercial confirmada con UNITAM).",
+    "nombre": "Volvo",
+    "urlAsset": "/assets/logos/marcas-reales/real-10.svg",
+    "claveInternaPos": "PECHO_DER"
+  },
+  {
+    "id": "real-11",
+    "clienteOEmpresa": "Logo real de Scania — ejemplo ilustrativo para previsualizar el bordado (no implica relación comercial confirmada con UNITAM).",
+    "nombre": "Scania",
+    "urlAsset": "/assets/logos/marcas-reales/real-11.svg",
+    "claveInternaPos": "PECHO_DER"
+  },
+  {
+    "id": "real-12",
+    "clienteOEmpresa": "Logo real de Aeroméxico — ejemplo ilustrativo para previsualizar el bordado (no implica relación comercial confirmada con UNITAM).",
+    "nombre": "Aeroméxico",
+    "urlAsset": "/assets/logos/marcas-reales/real-12.svg",
+    "claveInternaPos": "PECHO_DER"
+  },
+  {
+    "id": "real-13",
+    "clienteOEmpresa": "Logo real de Soriana — ejemplo ilustrativo para previsualizar el bordado (no implica relación comercial confirmada con UNITAM).",
+    "nombre": "Soriana",
+    "urlAsset": "/assets/logos/marcas-reales/real-13.svg",
+    "claveInternaPos": "PECHO_DER"
+  },
+  {
+    "id": "real-14",
+    "clienteOEmpresa": "Logo real de Starbucks — ejemplo ilustrativo para previsualizar el bordado (no implica relación comercial confirmada con UNITAM).",
+    "nombre": "Starbucks",
+    "urlAsset": "/assets/logos/marcas-reales/real-14.svg",
+    "claveInternaPos": "PECHO_DER"
+  },
+  {
+    "id": "real-15",
+    "clienteOEmpresa": "Logo real de Coca-Cola — ejemplo ilustrativo para previsualizar el bordado (no implica relación comercial confirmada con UNITAM).",
+    "nombre": "Coca-Cola",
+    "urlAsset": "/assets/logos/marcas-reales/real-15.svg",
+    "claveInternaPos": "PECHO_DER"
+  },
+  {
+    "id": "real-16",
+    "clienteOEmpresa": "Logo real de Nike — ejemplo ilustrativo para previsualizar el bordado (no implica relación comercial confirmada con UNITAM).",
+    "nombre": "Nike",
+    "urlAsset": "/assets/logos/marcas-reales/real-16.svg",
+    "claveInternaPos": "PECHO_DER"
+  },
+  {
+    "id": "real-17",
+    "clienteOEmpresa": "Logo real de Adidas — ejemplo ilustrativo para previsualizar el bordado (no implica relación comercial confirmada con UNITAM).",
+    "nombre": "Adidas",
+    "urlAsset": "/assets/logos/marcas-reales/real-17.svg",
+    "claveInternaPos": "PECHO_DER"
+  },
+  {
+    "id": "real-18",
+    "clienteOEmpresa": "Logo real de Puma — ejemplo ilustrativo para previsualizar el bordado (no implica relación comercial confirmada con UNITAM).",
+    "nombre": "Puma",
+    "urlAsset": "/assets/logos/marcas-reales/real-18.svg",
+    "claveInternaPos": "PECHO_DER"
+  },
+  {
+    "id": "real-19",
+    "clienteOEmpresa": "Logo real de Ferrari — ejemplo ilustrativo para previsualizar el bordado (no implica relación comercial confirmada con UNITAM).",
+    "nombre": "Ferrari",
+    "urlAsset": "/assets/logos/marcas-reales/real-19.svg",
+    "claveInternaPos": "PECHO_DER"
+  },
+  {
+    "id": "real-20",
+    "clienteOEmpresa": "Logo real de Red Bull — ejemplo ilustrativo para previsualizar el bordado (no implica relación comercial confirmada con UNITAM).",
+    "nombre": "Red Bull",
+    "urlAsset": "/assets/logos/marcas-reales/real-20.svg",
+    "claveInternaPos": "PECHO_DER"
+  }
+]

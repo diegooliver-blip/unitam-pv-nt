@@ -1,0 +1,4202 @@
+[
+  {
+    "id": "var-001",
+    "productoSku": "BC-001",
+    "talla": "CH",
+    "color": "Blanco",
+    "precioLista": 420,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "var-002",
+    "productoSku": "BC-001",
+    "talla": "CH",
+    "color": "Azul Marino",
+    "precioLista": 420,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "var-003",
+    "productoSku": "BC-001",
+    "talla": "M",
+    "color": "Blanco",
+    "precioLista": 420,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "var-004",
+    "productoSku": "BC-001",
+    "talla": "M",
+    "color": "Azul Marino",
+    "precioLista": 420,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "var-005",
+    "productoSku": "BC-001",
+    "talla": "G",
+    "color": "Blanco",
+    "precioLista": 420,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "var-006",
+    "productoSku": "BC-001",
+    "talla": "G",
+    "color": "Azul Marino",
+    "precioLista": 420,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "var-007",
+    "productoSku": "BC-001",
+    "talla": "XL",
+    "color": "Blanco",
+    "precioLista": 450,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "var-008",
+    "productoSku": "BC-001",
+    "talla": "XL",
+    "color": "Azul Marino",
+    "precioLista": 450,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "var-009",
+    "productoSku": "BATA-008",
+    "talla": "CH",
+    "color": "Blanco",
+    "precioLista": 420,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "var-010",
+    "productoSku": "BATA-008",
+    "talla": "CH",
+    "color": "Azul Marino",
+    "precioLista": 420,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "var-011",
+    "productoSku": "BATA-008",
+    "talla": "M",
+    "color": "Blanco",
+    "precioLista": 420,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "var-012",
+    "productoSku": "BATA-008",
+    "talla": "M",
+    "color": "Azul Marino",
+    "precioLista": 420,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "var-013",
+    "productoSku": "BATA-008",
+    "talla": "G",
+    "color": "Blanco",
+    "precioLista": 420,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "var-014",
+    "productoSku": "BATA-008",
+    "talla": "G",
+    "color": "Azul Marino",
+    "precioLista": 420,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "var-015",
+    "productoSku": "BATA-008",
+    "talla": "XL",
+    "color": "Blanco",
+    "precioLista": 450,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "var-016",
+    "productoSku": "BATA-008",
+    "talla": "XL",
+    "color": "Azul Marino",
+    "precioLista": 450,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "var-017",
+    "productoSku": "FIL-002",
+    "talla": "CH",
+    "color": "Blanco",
+    "precioLista": 380,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "var-018",
+    "productoSku": "FIL-002",
+    "talla": "CH",
+    "color": "Verde Quirúrgico",
+    "precioLista": 380,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "var-019",
+    "productoSku": "FIL-002",
+    "talla": "CH",
+    "color": "Azul Marino",
+    "precioLista": 380,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "var-020",
+    "productoSku": "FIL-002",
+    "talla": "M",
+    "color": "Blanco",
+    "precioLista": 380,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "var-021",
+    "productoSku": "FIL-002",
+    "talla": "M",
+    "color": "Verde Quirúrgico",
+    "precioLista": 380,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "var-022",
+    "productoSku": "FIL-002",
+    "talla": "M",
+    "color": "Azul Marino",
+    "precioLista": 380,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "var-023",
+    "productoSku": "FIL-002",
+    "talla": "G",
+    "color": "Blanco",
+    "precioLista": 380,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "var-024",
+    "productoSku": "FIL-002",
+    "talla": "G",
+    "color": "Verde Quirúrgico",
+    "precioLista": 380,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "var-025",
+    "productoSku": "FIL-002",
+    "talla": "G",
+    "color": "Azul Marino",
+    "precioLista": 380,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "var-026",
+    "productoSku": "FIL-002",
+    "talla": "XL",
+    "color": "Blanco",
+    "precioLista": 410,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "var-027",
+    "productoSku": "FIL-002",
+    "talla": "XL",
+    "color": "Verde Quirúrgico",
+    "precioLista": 410,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "var-028",
+    "productoSku": "FIL-002",
+    "talla": "XL",
+    "color": "Azul Marino",
+    "precioLista": 410,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "var-029",
+    "productoSku": "FIL-003",
+    "talla": "CH",
+    "color": "Blanco",
+    "precioLista": 380,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "var-030",
+    "productoSku": "FIL-003",
+    "talla": "CH",
+    "color": "Verde Quirúrgico",
+    "precioLista": 380,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "var-031",
+    "productoSku": "FIL-003",
+    "talla": "CH",
+    "color": "Azul Marino",
+    "precioLista": 380,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "var-032",
+    "productoSku": "FIL-003",
+    "talla": "M",
+    "color": "Blanco",
+    "precioLista": 380,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "var-033",
+    "productoSku": "FIL-003",
+    "talla": "M",
+    "color": "Verde Quirúrgico",
+    "precioLista": 380,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "var-034",
+    "productoSku": "FIL-003",
+    "talla": "M",
+    "color": "Azul Marino",
+    "precioLista": 380,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "var-035",
+    "productoSku": "FIL-003",
+    "talla": "G",
+    "color": "Blanco",
+    "precioLista": 380,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "var-036",
+    "productoSku": "FIL-003",
+    "talla": "G",
+    "color": "Verde Quirúrgico",
+    "precioLista": 380,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "var-037",
+    "productoSku": "FIL-003",
+    "talla": "G",
+    "color": "Azul Marino",
+    "precioLista": 380,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "var-038",
+    "productoSku": "FIL-003",
+    "talla": "XL",
+    "color": "Blanco",
+    "precioLista": 410,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "var-039",
+    "productoSku": "FIL-003",
+    "talla": "XL",
+    "color": "Verde Quirúrgico",
+    "precioLista": 410,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "var-040",
+    "productoSku": "FIL-003",
+    "talla": "XL",
+    "color": "Azul Marino",
+    "precioLista": 410,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "var-041",
+    "productoSku": "PANT-004",
+    "talla": "CH",
+    "color": "Verde Quirúrgico",
+    "precioLista": 340,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "var-042",
+    "productoSku": "PANT-004",
+    "talla": "CH",
+    "color": "Azul Marino",
+    "precioLista": 340,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "var-043",
+    "productoSku": "PANT-004",
+    "talla": "M",
+    "color": "Verde Quirúrgico",
+    "precioLista": 340,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "var-044",
+    "productoSku": "PANT-004",
+    "talla": "M",
+    "color": "Azul Marino",
+    "precioLista": 340,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "var-045",
+    "productoSku": "PANT-004",
+    "talla": "G",
+    "color": "Verde Quirúrgico",
+    "precioLista": 340,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "var-046",
+    "productoSku": "PANT-004",
+    "talla": "G",
+    "color": "Azul Marino",
+    "precioLista": 340,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "var-047",
+    "productoSku": "PANT-004",
+    "talla": "XL",
+    "color": "Verde Quirúrgico",
+    "precioLista": 370,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "var-048",
+    "productoSku": "PANT-004",
+    "talla": "XL",
+    "color": "Azul Marino",
+    "precioLista": 370,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "var-049",
+    "productoSku": "PANT-005",
+    "talla": "M",
+    "color": "Gris",
+    "precioLista": 460,
+    "esPrecioEstimado": true
+  },
+  {
+    "id": "var-050",
+    "productoSku": "PANT-005",
+    "talla": "M",
+    "color": "Negro",
+    "precioLista": 460,
+    "esPrecioEstimado": true
+  },
+  {
+    "id": "var-051",
+    "productoSku": "PANT-005",
+    "talla": "G",
+    "color": "Gris",
+    "precioLista": 460,
+    "esPrecioEstimado": true
+  },
+  {
+    "id": "var-052",
+    "productoSku": "PANT-005",
+    "talla": "G",
+    "color": "Negro",
+    "precioLista": 460,
+    "esPrecioEstimado": true
+  },
+  {
+    "id": "var-053",
+    "productoSku": "PANT-005",
+    "talla": "XL",
+    "color": "Gris",
+    "precioLista": 490,
+    "esPrecioEstimado": true
+  },
+  {
+    "id": "var-054",
+    "productoSku": "PANT-005",
+    "talla": "XL",
+    "color": "Negro",
+    "precioLista": 490,
+    "esPrecioEstimado": true
+  },
+  {
+    "id": "var-055",
+    "productoSku": "PANT-005",
+    "talla": "XXL",
+    "color": "Gris",
+    "precioLista": 490,
+    "esPrecioEstimado": true
+  },
+  {
+    "id": "var-056",
+    "productoSku": "PANT-005",
+    "talla": "XXL",
+    "color": "Negro",
+    "precioLista": 490,
+    "esPrecioEstimado": true
+  },
+  {
+    "id": "var-057",
+    "productoSku": "CHAM-006",
+    "talla": "M",
+    "color": "Naranja Alta Visibilidad",
+    "precioLista": 780,
+    "esPrecioEstimado": true
+  },
+  {
+    "id": "var-058",
+    "productoSku": "CHAM-006",
+    "talla": "M",
+    "color": "Amarillo Alta Visibilidad",
+    "precioLista": 780,
+    "esPrecioEstimado": true
+  },
+  {
+    "id": "var-059",
+    "productoSku": "CHAM-006",
+    "talla": "G",
+    "color": "Naranja Alta Visibilidad",
+    "precioLista": 780,
+    "esPrecioEstimado": true
+  },
+  {
+    "id": "var-060",
+    "productoSku": "CHAM-006",
+    "talla": "G",
+    "color": "Amarillo Alta Visibilidad",
+    "precioLista": 780,
+    "esPrecioEstimado": true
+  },
+  {
+    "id": "var-061",
+    "productoSku": "CHAM-006",
+    "talla": "XL",
+    "color": "Naranja Alta Visibilidad",
+    "precioLista": 810,
+    "esPrecioEstimado": true
+  },
+  {
+    "id": "var-062",
+    "productoSku": "CHAM-006",
+    "talla": "XL",
+    "color": "Amarillo Alta Visibilidad",
+    "precioLista": 810,
+    "esPrecioEstimado": true
+  },
+  {
+    "id": "var-063",
+    "productoSku": "CHAM-006",
+    "talla": "XXL",
+    "color": "Naranja Alta Visibilidad",
+    "precioLista": 810,
+    "esPrecioEstimado": true
+  },
+  {
+    "id": "var-064",
+    "productoSku": "CHAM-006",
+    "talla": "XXL",
+    "color": "Amarillo Alta Visibilidad",
+    "precioLista": 810,
+    "esPrecioEstimado": true
+  },
+  {
+    "id": "var-065",
+    "productoSku": "PLAY-007",
+    "talla": "CH",
+    "color": "Gris",
+    "precioLista": 260,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "var-066",
+    "productoSku": "PLAY-007",
+    "talla": "CH",
+    "color": "Negro",
+    "precioLista": 260,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "var-067",
+    "productoSku": "PLAY-007",
+    "talla": "CH",
+    "color": "Azul Industrial",
+    "precioLista": 260,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "var-068",
+    "productoSku": "PLAY-007",
+    "talla": "M",
+    "color": "Gris",
+    "precioLista": 260,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "var-069",
+    "productoSku": "PLAY-007",
+    "talla": "M",
+    "color": "Negro",
+    "precioLista": 260,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "var-070",
+    "productoSku": "PLAY-007",
+    "talla": "M",
+    "color": "Azul Industrial",
+    "precioLista": 260,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "var-071",
+    "productoSku": "PLAY-007",
+    "talla": "G",
+    "color": "Gris",
+    "precioLista": 260,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "var-072",
+    "productoSku": "PLAY-007",
+    "talla": "G",
+    "color": "Negro",
+    "precioLista": 260,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "var-073",
+    "productoSku": "PLAY-007",
+    "talla": "G",
+    "color": "Azul Industrial",
+    "precioLista": 260,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "var-074",
+    "productoSku": "PLAY-007",
+    "talla": "XL",
+    "color": "Gris",
+    "precioLista": 290,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "var-075",
+    "productoSku": "PLAY-007",
+    "talla": "XL",
+    "color": "Negro",
+    "precioLista": 290,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "var-076",
+    "productoSku": "PLAY-007",
+    "talla": "XL",
+    "color": "Azul Industrial",
+    "precioLista": 290,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "var-077",
+    "productoSku": "PLAY-007",
+    "talla": "XXL",
+    "color": "Gris",
+    "precioLista": 290,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "var-078",
+    "productoSku": "PLAY-007",
+    "talla": "XXL",
+    "color": "Negro",
+    "precioLista": 290,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "var-079",
+    "productoSku": "PLAY-007",
+    "talla": "XXL",
+    "color": "Azul Industrial",
+    "precioLista": 290,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCCRMLA3710U0L",
+    "productoSku": "PLCCRMLA3710U",
+    "talla": "0L",
+    "color": "AZUL MARINO",
+    "precioLista": 131.9,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCCRMLA3710U0M",
+    "productoSku": "PLCCRMLA3710U",
+    "talla": "0M",
+    "color": "AZUL MARINO",
+    "precioLista": 131.9,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCCRMLA3710U2L",
+    "productoSku": "PLCCRMLA3710U",
+    "talla": "2L",
+    "color": "AZUL MARINO",
+    "precioLista": 149.14,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCCRMLA3710UCH",
+    "productoSku": "PLCCRMLA3710U",
+    "talla": "CH",
+    "color": "AZUL MARINO",
+    "precioLista": 131.9,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCCRMLA3710UXL",
+    "productoSku": "PLCCRMLA3710U",
+    "talla": "XL",
+    "color": "AZUL MARINO",
+    "precioLista": 131.9,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCCRMLA3741U0L",
+    "productoSku": "PLCCRMLA3741U",
+    "talla": "0L",
+    "color": "GRIS HEATHER",
+    "precioLista": 131.9,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCCRMLA3741U0M",
+    "productoSku": "PLCCRMLA3741U",
+    "talla": "0M",
+    "color": "GRIS HEATHER",
+    "precioLista": 131.9,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCCRMLA3741U2L",
+    "productoSku": "PLCCRMLA3741U",
+    "talla": "2L",
+    "color": "GRIS HEATHER 2X",
+    "precioLista": 149.14,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCCRMLA3741UCH",
+    "productoSku": "PLCCRMLA3741U",
+    "talla": "CH",
+    "color": "GRIS HEATHER",
+    "precioLista": 131.9,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCCRMLA3741UXL",
+    "productoSku": "PLCCRMLA3741U",
+    "talla": "XL",
+    "color": "GRIS HEATHER",
+    "precioLista": 131.9,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSCCHD1001C0L",
+    "productoSku": "PLCSCCHD1001C",
+    "talla": "0L",
+    "color": "NEGRO",
+    "precioLista": 170.69,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSCCHD1001C0M",
+    "productoSku": "PLCSCCHD1001C",
+    "talla": "0M",
+    "color": "NEGRO",
+    "precioLista": 170.69,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSCCHD1001C2L",
+    "productoSku": "PLCSCCHD1001C",
+    "talla": "2L",
+    "color": "NEGRO",
+    "precioLista": 187.93,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSCCHD1001CCH",
+    "productoSku": "PLCSCCHD1001C",
+    "talla": "CH",
+    "color": "NEGRO",
+    "precioLista": 170.69,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSCCHD1001CXL",
+    "productoSku": "PLCSCCHD1001C",
+    "talla": "XL",
+    "color": "NEGRO",
+    "precioLista": 170.69,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSCCHD1002C0L",
+    "productoSku": "PLCSCCHD1002C",
+    "talla": "0L",
+    "color": "BLANCO",
+    "precioLista": 170.69,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSCCHD1002C0M",
+    "productoSku": "PLCSCCHD1002C",
+    "talla": "0M",
+    "color": "BLANCO",
+    "precioLista": 170.69,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSCCHD1002C2L",
+    "productoSku": "PLCSCCHD1002C",
+    "talla": "2L",
+    "color": "BLANCO",
+    "precioLista": 187.93,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSCCHD1002CCH",
+    "productoSku": "PLCSCCHD1002C",
+    "talla": "CH",
+    "color": "BLANCO",
+    "precioLista": 170.69,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSCCHD1002CXL",
+    "productoSku": "PLCSCCHD1002C",
+    "talla": "XL",
+    "color": "BLANCO",
+    "precioLista": 170.69,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSCCHD1010C0L",
+    "productoSku": "PLCSCCHD1010C",
+    "talla": "0L",
+    "color": "AZUL MARINO",
+    "precioLista": 170.69,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSCCHD1010C0M",
+    "productoSku": "PLCSCCHD1010C",
+    "talla": "0M",
+    "color": "AZUL MARINO",
+    "precioLista": 170.69,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSCCHD1010C2L",
+    "productoSku": "PLCSCCHD1010C",
+    "talla": "2L",
+    "color": "AZUL MARINO",
+    "precioLista": 187.93,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSCCHD1010CCH",
+    "productoSku": "PLCSCCHD1010C",
+    "talla": "CH",
+    "color": "AZUL MARINO",
+    "precioLista": 170.69,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSCCHD1010CXL",
+    "productoSku": "PLCSCCHD1010C",
+    "talla": "XL",
+    "color": "AZUL MARINO",
+    "precioLista": 170.69,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSCCHD1011C0L",
+    "productoSku": "PLCSCCHD1011C",
+    "talla": "0L",
+    "color": "AZUL REY",
+    "precioLista": 170.69,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSCCHD1011C0M",
+    "productoSku": "PLCSCCHD1011C",
+    "talla": "0M",
+    "color": "AZUL REY",
+    "precioLista": 170.69,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSCCHD1011C2L",
+    "productoSku": "PLCSCCHD1011C",
+    "talla": "2L",
+    "color": "AZUL REY",
+    "precioLista": 187.93,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSCCHD1011CCH",
+    "productoSku": "PLCSCCHD1011C",
+    "talla": "CH",
+    "color": "AZUL REY",
+    "precioLista": 170.69,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSCCHD1011CXL",
+    "productoSku": "PLCSCCHD1011C",
+    "talla": "XL",
+    "color": "AZUL REY",
+    "precioLista": 170.69,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSCCHD1016C0L",
+    "productoSku": "PLCSCCHD1016C",
+    "talla": "0L",
+    "color": "VERDE",
+    "precioLista": 170.69,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSCCHD1016C0M",
+    "productoSku": "PLCSCCHD1016C",
+    "talla": "0M",
+    "color": "VERDE",
+    "precioLista": 170.69,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSCCHD1016C2L",
+    "productoSku": "PLCSCCHD1016C",
+    "talla": "2L",
+    "color": "VERDE",
+    "precioLista": 187.93,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSCCHD1016CCH",
+    "productoSku": "PLCSCCHD1016C",
+    "talla": "CH",
+    "color": "VERDE",
+    "precioLista": 170.69,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSCCHD1016CXL",
+    "productoSku": "PLCSCCHD1016C",
+    "talla": "XL",
+    "color": "VERDE",
+    "precioLista": 170.69,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSCCHD1027C0L",
+    "productoSku": "PLCSCCHD1027C",
+    "talla": "0L",
+    "color": "VERDE OLIVO",
+    "precioLista": 170.69,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSCCHD1027C0M",
+    "productoSku": "PLCSCCHD1027C",
+    "talla": "0M",
+    "color": "VERDE OLIVO",
+    "precioLista": 170.69,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSCCHD1027C2L",
+    "productoSku": "PLCSCCHD1027C",
+    "talla": "2L",
+    "color": "VERDE OLIVO",
+    "precioLista": 187.93,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSCCHD1027CCH",
+    "productoSku": "PLCSCCHD1027C",
+    "talla": "CH",
+    "color": "VERDE OLIVO",
+    "precioLista": 170.69,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSCCHD1027CXL",
+    "productoSku": "PLCSCCHD1027C",
+    "talla": "XL",
+    "color": "VERDE OLIVO",
+    "precioLista": 170.69,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSCCHD1045C0L",
+    "productoSku": "PLCSCCHD1045C",
+    "talla": "0L",
+    "color": "ROJO",
+    "precioLista": 170.69,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSCCHD1045C0M",
+    "productoSku": "PLCSCCHD1045C",
+    "talla": "0M",
+    "color": "ROJO",
+    "precioLista": 170.69,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSCCHD1045C2L",
+    "productoSku": "PLCSCCHD1045C",
+    "talla": "2L",
+    "color": "ROJO",
+    "precioLista": 187.93,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSCCHD1045CCH",
+    "productoSku": "PLCSCCHD1045C",
+    "talla": "CH",
+    "color": "ROJO",
+    "precioLista": 170.69,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSCCHD1045CXL",
+    "productoSku": "PLCSCCHD1045C",
+    "talla": "XL",
+    "color": "ROJO",
+    "precioLista": 170.69,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSCCHD1046C0L",
+    "productoSku": "PLCSCCHD1046C",
+    "talla": "0L",
+    "color": "VINO",
+    "precioLista": 170.69,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSCCHD1046C0M",
+    "productoSku": "PLCSCCHD1046C",
+    "talla": "0M",
+    "color": "VINO",
+    "precioLista": 170.69,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSCCHD1046C2L",
+    "productoSku": "PLCSCCHD1046C",
+    "talla": "2L",
+    "color": "VINO",
+    "precioLista": 187.93,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSCCHD1046CCH",
+    "productoSku": "PLCSCCHD1046C",
+    "talla": "CH",
+    "color": "VINO",
+    "precioLista": 170.69,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSCCHD1046CXL",
+    "productoSku": "PLCSCCHD1046C",
+    "talla": "XL",
+    "color": "VINO",
+    "precioLista": 170.69,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSCCHD10K2C0L",
+    "productoSku": "PLCSCCHD10K2C",
+    "talla": "0L",
+    "color": "GRIS OSCURO",
+    "precioLista": 170.69,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSCCHD10K2C0M",
+    "productoSku": "PLCSCCHD10K2C",
+    "talla": "0M",
+    "color": "GRIS OSCURO",
+    "precioLista": 170.69,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSCCHD10K2C2L",
+    "productoSku": "PLCSCCHD10K2C",
+    "talla": "2L",
+    "color": "GRIS OSCURO",
+    "precioLista": 187.93,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSCCHD10K2CCH",
+    "productoSku": "PLCSCCHD10K2C",
+    "talla": "CH",
+    "color": "GRIS OSCURO",
+    "precioLista": 170.69,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSCCHD10K2CXL",
+    "productoSku": "PLCSCCHD10K2C",
+    "talla": "XL",
+    "color": "GRIS OSCURO",
+    "precioLista": 170.69,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSCFLS6401C0L",
+    "productoSku": "PLCSCFLS6401C",
+    "talla": "0L",
+    "color": "NEGRO",
+    "precioLista": 688.79,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSCFLS6401C0M",
+    "productoSku": "PLCSCFLS6401C",
+    "talla": "0M",
+    "color": "NEGRO",
+    "precioLista": 688.79,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSCFLS6401C0S",
+    "productoSku": "PLCSCFLS6401C",
+    "talla": "0S",
+    "color": "NEGRO",
+    "precioLista": 688.79,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSCFLS6401C2L",
+    "productoSku": "PLCSCFLS6401C",
+    "talla": "2L",
+    "color": "NEGRO",
+    "precioLista": 706.03,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSCFLS6401CXL",
+    "productoSku": "PLCSCFLS6401C",
+    "talla": "XL",
+    "color": "NEGRO",
+    "precioLista": 688.79,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSCFLS6410C0L",
+    "productoSku": "PLCSCFLS6410C",
+    "talla": "0L",
+    "color": "AZUL MARINO",
+    "precioLista": 688.79,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSCFLS6410C0M",
+    "productoSku": "PLCSCFLS6410C",
+    "talla": "0M",
+    "color": "AZUL MARINO",
+    "precioLista": 688.79,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSCFLS6410C0S",
+    "productoSku": "PLCSCFLS6410C",
+    "talla": "0S",
+    "color": "AZUL MARINO",
+    "precioLista": 688.79,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSCFLS6410C2L",
+    "productoSku": "PLCSCFLS6410C",
+    "talla": "2L",
+    "color": "AZUL MARINO",
+    "precioLista": 706.03,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSCFLS6410CXL",
+    "productoSku": "PLCSCFLS6410C",
+    "talla": "XL",
+    "color": "AZUL MARINO",
+    "precioLista": 688.79,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSCPPJ6201C0L",
+    "productoSku": "PLCSCPPJ6201C",
+    "talla": "0L",
+    "color": "NEGRO",
+    "precioLista": 163.79,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSCPPJ6201C0M",
+    "productoSku": "PLCSCPPJ6201C",
+    "talla": "0M",
+    "color": "NEGRO",
+    "precioLista": 163.79,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSCPPJ6201C2L",
+    "productoSku": "PLCSCPPJ6201C",
+    "talla": "2L",
+    "color": "NEGRO",
+    "precioLista": 181.03,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSCPPJ6201CCH",
+    "productoSku": "PLCSCPPJ6201C",
+    "talla": "CH",
+    "color": "NEGRO",
+    "precioLista": 163.79,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSCPPJ6201CXL",
+    "productoSku": "PLCSCPPJ6201C",
+    "talla": "XL",
+    "color": "NEGRO",
+    "precioLista": 163.79,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSCPPJ6202C0L",
+    "productoSku": "PLCSCPPJ6202C",
+    "talla": "0L",
+    "color": "BLANCO",
+    "precioLista": 163.79,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSCPPJ6202C0M",
+    "productoSku": "PLCSCPPJ6202C",
+    "talla": "0M",
+    "color": "BLANCO",
+    "precioLista": 163.79,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSCPPJ6202C2L",
+    "productoSku": "PLCSCPPJ6202C",
+    "talla": "2L",
+    "color": "BLANCO",
+    "precioLista": 181.03,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSCPPJ6202CCH",
+    "productoSku": "PLCSCPPJ6202C",
+    "talla": "CH",
+    "color": "BLANCO",
+    "precioLista": 163.79,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSCPPJ6202CXL",
+    "productoSku": "PLCSCPPJ6202C",
+    "talla": "XL",
+    "color": "BLANCO",
+    "precioLista": 163.79,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSCPPJ6210C0L",
+    "productoSku": "PLCSCPPJ6210C",
+    "talla": "0L",
+    "color": "AZUL MARINO",
+    "precioLista": 163.79,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSCPPJ6210C0M",
+    "productoSku": "PLCSCPPJ6210C",
+    "talla": "0M",
+    "color": "AZUL MARINO",
+    "precioLista": 163.79,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSCPPJ6210C2L",
+    "productoSku": "PLCSCPPJ6210C",
+    "talla": "2L",
+    "color": "AZUL MARINO",
+    "precioLista": 181.03,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSCPPJ6210CCH",
+    "productoSku": "PLCSCPPJ6210C",
+    "talla": "CH",
+    "color": "AZUL MARINO",
+    "precioLista": 163.79,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSCPPJ6210CXL",
+    "productoSku": "PLCSCPPJ6210C",
+    "talla": "XL",
+    "color": "AZUL MARINO",
+    "precioLista": 163.79,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSCPPJ6241C0L",
+    "productoSku": "PLCSCPPJ6241C",
+    "talla": "0L",
+    "color": "GRIS HEATHER",
+    "precioLista": 163.79,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSCPPJ6241C0M",
+    "productoSku": "PLCSCPPJ6241C",
+    "talla": "0M",
+    "color": "GRIS HEATHER",
+    "precioLista": 163.79,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSCPPJ6241C2L",
+    "productoSku": "PLCSCPPJ6241C",
+    "talla": "2L",
+    "color": "GRIS HEATHER",
+    "precioLista": 181.03,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSCPPJ6241CCH",
+    "productoSku": "PLCSCPPJ6241C",
+    "talla": "CH",
+    "color": "GRIS HEATHER",
+    "precioLista": 163.79,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSCPPJ6241CXL",
+    "productoSku": "PLCSCPPJ6241C",
+    "talla": "XL",
+    "color": "GRIS HEATHER",
+    "precioLista": 163.79,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSCR0A3701U0L",
+    "productoSku": "PLCSCR0A3701U",
+    "talla": "0L",
+    "color": "NEGRO GDE",
+    "precioLista": 88.79,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSCR0A3701U0M",
+    "productoSku": "PLCSCR0A3701U",
+    "talla": "0M",
+    "color": "NEGRO MED",
+    "precioLista": 88.79,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSCR0A3701U2L",
+    "productoSku": "PLCSCR0A3701U",
+    "talla": "2L",
+    "color": "NEGRO XXG",
+    "precioLista": 106.03,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSCR0A3701UCH",
+    "productoSku": "PLCSCR0A3701U",
+    "talla": "CH",
+    "color": "NEGRO",
+    "precioLista": 88.79,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSCR0A3701UXL",
+    "productoSku": "PLCSCR0A3701U",
+    "talla": "XL",
+    "color": "NEGRO XG",
+    "precioLista": 88.79,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSCR0A3702U0L",
+    "productoSku": "PLCSCR0A3702U",
+    "talla": "0L",
+    "color": "BLANCO GDE",
+    "precioLista": 88.79,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSCR0A3702U0M",
+    "productoSku": "PLCSCR0A3702U",
+    "talla": "0M",
+    "color": "BLANCO MED",
+    "precioLista": 88.79,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSCR0A3702U2L",
+    "productoSku": "PLCSCR0A3702U",
+    "talla": "2L",
+    "color": "BLANCO XXG",
+    "precioLista": 106.03,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSCR0A3702UCH",
+    "productoSku": "PLCSCR0A3702U",
+    "talla": "CH",
+    "color": "BLANCO",
+    "precioLista": 88.79,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSCR0A3702UXL",
+    "productoSku": "PLCSCR0A3702U",
+    "talla": "XL",
+    "color": "BLANCO",
+    "precioLista": 88.79,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSCR0A3710U0L",
+    "productoSku": "PLCSCR0A3710U",
+    "talla": "0L",
+    "color": "MARINO GDE",
+    "precioLista": 88.79,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSCR0A3710U0M",
+    "productoSku": "PLCSCR0A3710U",
+    "talla": "0M",
+    "color": "MARINO MED",
+    "precioLista": 88.79,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSCR0A3710U2L",
+    "productoSku": "PLCSCR0A3710U",
+    "talla": "2L",
+    "color": "MARINO XXG",
+    "precioLista": 106.03,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSCR0A3710UCH",
+    "productoSku": "PLCSCR0A3710U",
+    "talla": "CH",
+    "color": "MARINO",
+    "precioLista": 88.79,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSCR0A3710UXL",
+    "productoSku": "PLCSCR0A3710U",
+    "talla": "XL",
+    "color": "MARINO XG",
+    "precioLista": 88.79,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSCR0A3711U0L",
+    "productoSku": "PLCSCR0A3711U",
+    "talla": "0L",
+    "color": "AZUL REY GDE",
+    "precioLista": 88.79,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSCR0A3711U0M",
+    "productoSku": "PLCSCR0A3711U",
+    "talla": "0M",
+    "color": "AZUL REY MED",
+    "precioLista": 88.79,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSCR0A3711U2L",
+    "productoSku": "PLCSCR0A3711U",
+    "talla": "2L",
+    "color": "AZUL REY XXG",
+    "precioLista": 106.03,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSCR0A3711UCH",
+    "productoSku": "PLCSCR0A3711U",
+    "talla": "CH",
+    "color": "AZUL REY",
+    "precioLista": 88.79,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSCR0A3711UXL",
+    "productoSku": "PLCSCR0A3711U",
+    "talla": "XL",
+    "color": "AZUL REY XG",
+    "precioLista": 88.79,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSCR0A3741U0L",
+    "productoSku": "PLCSCR0A3741U",
+    "talla": "0L",
+    "color": "GRIS HEATHER GDE",
+    "precioLista": 88.79,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSCR0A3741U0M",
+    "productoSku": "PLCSCR0A3741U",
+    "talla": "0M",
+    "color": "GRIS HEATHER MED",
+    "precioLista": 88.79,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSCR0A3741U2L",
+    "productoSku": "PLCSCR0A3741U",
+    "talla": "2L",
+    "color": "GRIS HEATHER XXG",
+    "precioLista": 106.03,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSCR0A3741UCH",
+    "productoSku": "PLCSCR0A3741U",
+    "talla": "CH",
+    "color": "GRIS HEATHER",
+    "precioLista": 88.79,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSCR0A3741UXL",
+    "productoSku": "PLCSCR0A3741U",
+    "talla": "XL",
+    "color": "GRIS HEATHER XG",
+    "precioLista": 88.79,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSCRGB0501U0L",
+    "productoSku": "PLCSCRGB0501U",
+    "talla": "0L",
+    "color": "NEGRO",
+    "precioLista": 101.72,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSCRGB0501U0M",
+    "productoSku": "PLCSCRGB0501U",
+    "talla": "0M",
+    "color": "NEGRO",
+    "precioLista": 101.72,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSCRGB0501U2L",
+    "productoSku": "PLCSCRGB0501U",
+    "talla": "2L",
+    "color": "NEGRO",
+    "precioLista": 118.97,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSCRGB0501UCH",
+    "productoSku": "PLCSCRGB0501U",
+    "talla": "CH",
+    "color": "NEGRO",
+    "precioLista": 101.72,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSCRGB0501UXL",
+    "productoSku": "PLCSCRGB0501U",
+    "talla": "XL",
+    "color": "NEGRO",
+    "precioLista": 101.72,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSCRGB0502U0L",
+    "productoSku": "PLCSCRGB0502U",
+    "talla": "0L",
+    "color": "BLANCO",
+    "precioLista": 101.72,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSCRGB0502U0M",
+    "productoSku": "PLCSCRGB0502U",
+    "talla": "0M",
+    "color": "BLANCO",
+    "precioLista": 101.72,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSCRGB0502U2L",
+    "productoSku": "PLCSCRGB0502U",
+    "talla": "2L",
+    "color": "BLANCO",
+    "precioLista": 118.97,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSCRGB0502UCH",
+    "productoSku": "PLCSCRGB0502U",
+    "talla": "CH",
+    "color": "BLANCO",
+    "precioLista": 101.72,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSCRGB0502UXL",
+    "productoSku": "PLCSCRGB0502U",
+    "talla": "XL",
+    "color": "BLANCO",
+    "precioLista": 101.72,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSCRGB05T4U0L",
+    "productoSku": "PLCSCRGB05T4U",
+    "talla": "0L",
+    "color": "GRIS JASPE",
+    "precioLista": 101.72,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSCRGB05T4U0M",
+    "productoSku": "PLCSCRGB05T4U",
+    "talla": "0M",
+    "color": "GRIS JASPE",
+    "precioLista": 101.72,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSCRGB05T4U2L",
+    "productoSku": "PLCSCRGB05T4U",
+    "talla": "2L",
+    "color": "GRIS JASPE",
+    "precioLista": 118.97,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSCRGB05T4UCH",
+    "productoSku": "PLCSCRGB05T4U",
+    "talla": "CH",
+    "color": "GRIS JASPE",
+    "precioLista": 101.72,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSCRGB05T4UXL",
+    "productoSku": "PLCSCRGB05T4U",
+    "talla": "XL",
+    "color": "GRIS JASPE",
+    "precioLista": 101.72,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSCRGB05T5U0L",
+    "productoSku": "PLCSCRGB05T5U",
+    "talla": "0L",
+    "color": "AZUL MARINO JASPE",
+    "precioLista": 101.72,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSCRGB05T5U0M",
+    "productoSku": "PLCSCRGB05T5U",
+    "talla": "0M",
+    "color": "AZUL MARINO JASPE",
+    "precioLista": 101.72,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSCRGB05T5U2L",
+    "productoSku": "PLCSCRGB05T5U",
+    "talla": "2L",
+    "color": "AZUL MARINO JASPE",
+    "precioLista": 118.97,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSCRGB05T5UCH",
+    "productoSku": "PLCSCRGB05T5U",
+    "talla": "CH",
+    "color": "AZUL MARINO JASPE",
+    "precioLista": 101.72,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSCRGB05T5UXL",
+    "productoSku": "PLCSCRGB05T5U",
+    "talla": "XL",
+    "color": "AZUL MARINO JASPE",
+    "precioLista": 101.72,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSCRGB05T6U0L",
+    "productoSku": "PLCSCRGB05T6U",
+    "talla": "0L",
+    "color": "AZUL REY JASPE",
+    "precioLista": 101.72,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSCRGB05T6U0M",
+    "productoSku": "PLCSCRGB05T6U",
+    "talla": "0M",
+    "color": "AZUL REY JASPE",
+    "precioLista": 101.72,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSCRGB05T6U2L",
+    "productoSku": "PLCSCRGB05T6U",
+    "talla": "2L",
+    "color": "AZUL REY JASPE",
+    "precioLista": 118.97,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSCRGB05T6UCH",
+    "productoSku": "PLCSCRGB05T6U",
+    "talla": "CH",
+    "color": "AZUL REY JASPE",
+    "precioLista": 101.72,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSCRGB05T6UXL",
+    "productoSku": "PLCSCRGB05T6U",
+    "talla": "XL",
+    "color": "AZUL REY JASPE",
+    "precioLista": 101.72,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSCTPS6409C0L",
+    "productoSku": "PLCSCTPS6409C",
+    "talla": "0L",
+    "color": "AZUL ACERO",
+    "precioLista": 335.34,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSCTPS6409C0M",
+    "productoSku": "PLCSCTPS6409C",
+    "talla": "0M",
+    "color": "AZUL ACERO",
+    "precioLista": 335.34,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSCTPS6409C2L",
+    "productoSku": "PLCSCTPS6409C",
+    "talla": "2L",
+    "color": "AZUL ACERO",
+    "precioLista": 352.59,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSCTPS6409CCH",
+    "productoSku": "PLCSCTPS6409C",
+    "talla": "CH",
+    "color": "AZUL ACERO",
+    "precioLista": 335.34,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSCTPS6409CXL",
+    "productoSku": "PLCSCTPS6409C",
+    "talla": "XL",
+    "color": "AZUL ACERO",
+    "precioLista": 335.34,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSCTPS6415C0L",
+    "productoSku": "PLCSCTPS6415C",
+    "talla": "0L",
+    "color": "AZUL CELESTE",
+    "precioLista": 335.34,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSCTPS6415C0M",
+    "productoSku": "PLCSCTPS6415C",
+    "talla": "0M",
+    "color": "AZUL CELESTE",
+    "precioLista": 335.34,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSCTPS6415C2L",
+    "productoSku": "PLCSCTPS6415C",
+    "talla": "2L",
+    "color": "AZUL CELESTE",
+    "precioLista": 352.59,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSCTPS6415CCH",
+    "productoSku": "PLCSCTPS6415C",
+    "talla": "CH",
+    "color": "AZUL CELESTE",
+    "precioLista": 335.34,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSCTPS6415CXL",
+    "productoSku": "PLCSCTPS6415C",
+    "talla": "XL",
+    "color": "AZUL CELESTE",
+    "precioLista": 335.34,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSCTPS64U8C0L",
+    "productoSku": "PLCSCTPS64U8C",
+    "talla": "0L",
+    "color": "PERLA",
+    "precioLista": 335.34,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSCTPS64U8C0M",
+    "productoSku": "PLCSCTPS64U8C",
+    "talla": "0M",
+    "color": "PERLA",
+    "precioLista": 335.34,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSCTPS64U8C2L",
+    "productoSku": "PLCSCTPS64U8C",
+    "talla": "2L",
+    "color": "PERLA",
+    "precioLista": 352.59,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSCTPS64U8CCH",
+    "productoSku": "PLCSCTPS64U8C",
+    "talla": "CH",
+    "color": "PERLA",
+    "precioLista": 335.34,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSCTPS64U8CXL",
+    "productoSku": "PLCSCTPS64U8C",
+    "talla": "XL",
+    "color": "PERLA",
+    "precioLista": 335.34,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSDCHD1001D0L",
+    "productoSku": "PLCSDCHD1001D",
+    "talla": "0L",
+    "color": "NEGRO",
+    "precioLista": 170.69,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSDCHD1001D0M",
+    "productoSku": "PLCSDCHD1001D",
+    "talla": "0M",
+    "color": "NEGRO",
+    "precioLista": 170.69,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSDCHD1001D2L",
+    "productoSku": "PLCSDCHD1001D",
+    "talla": "2L",
+    "color": "NEGRO",
+    "precioLista": 187.93,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSDCHD1001DCH",
+    "productoSku": "PLCSDCHD1001D",
+    "talla": "CH",
+    "color": "NEGRO",
+    "precioLista": 170.69,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSDCHD1001DXL",
+    "productoSku": "PLCSDCHD1001D",
+    "talla": "XL",
+    "color": "NEGRO",
+    "precioLista": 170.69,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSDCHD1002D0L",
+    "productoSku": "PLCSDCHD1002D",
+    "talla": "0L",
+    "color": "BLANCO",
+    "precioLista": 170.69,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSDCHD1002D0M",
+    "productoSku": "PLCSDCHD1002D",
+    "talla": "0M",
+    "color": "BLANCO",
+    "precioLista": 170.69,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSDCHD1002D2L",
+    "productoSku": "PLCSDCHD1002D",
+    "talla": "2L",
+    "color": "BLANCO",
+    "precioLista": 187.93,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSDCHD1002DCH",
+    "productoSku": "PLCSDCHD1002D",
+    "talla": "CH",
+    "color": "BLANCO",
+    "precioLista": 170.69,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSDCHD1002DXL",
+    "productoSku": "PLCSDCHD1002D",
+    "talla": "XL",
+    "color": "BLANCO",
+    "precioLista": 170.69,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSDCHD1010D0L",
+    "productoSku": "PLCSDCHD1010D",
+    "talla": "0L",
+    "color": "AZUL MARINO",
+    "precioLista": 170.69,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSDCHD1010D0M",
+    "productoSku": "PLCSDCHD1010D",
+    "talla": "0M",
+    "color": "AZUL MARINO",
+    "precioLista": 170.69,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSDCHD1010D2L",
+    "productoSku": "PLCSDCHD1010D",
+    "talla": "2L",
+    "color": "AZUL MARINO",
+    "precioLista": 187.93,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSDCHD1010DCH",
+    "productoSku": "PLCSDCHD1010D",
+    "talla": "CH",
+    "color": "AZUL MARINO",
+    "precioLista": 170.69,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSDCHD1010DXL",
+    "productoSku": "PLCSDCHD1010D",
+    "talla": "XL",
+    "color": "AZUL MARINO",
+    "precioLista": 170.69,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSDCHD1011D0L",
+    "productoSku": "PLCSDCHD1011D",
+    "talla": "0L",
+    "color": "AZUL REY",
+    "precioLista": 170.69,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSDCHD1011D0M",
+    "productoSku": "PLCSDCHD1011D",
+    "talla": "0M",
+    "color": "AZUL REY",
+    "precioLista": 170.69,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSDCHD1011D2L",
+    "productoSku": "PLCSDCHD1011D",
+    "talla": "2L",
+    "color": "AZUL REY",
+    "precioLista": 187.93,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSDCHD1011DCH",
+    "productoSku": "PLCSDCHD1011D",
+    "talla": "CH",
+    "color": "AZUL REY",
+    "precioLista": 170.69,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSDCHD1011DXL",
+    "productoSku": "PLCSDCHD1011D",
+    "talla": "XL",
+    "color": "AZUL REY",
+    "precioLista": 170.69,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSDCHD1016D0L",
+    "productoSku": "PLCSDCHD1016D",
+    "talla": "0L",
+    "color": "VERDE",
+    "precioLista": 170.69,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSDCHD1016D0M",
+    "productoSku": "PLCSDCHD1016D",
+    "talla": "0M",
+    "color": "VERDE",
+    "precioLista": 170.69,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSDCHD1016D2L",
+    "productoSku": "PLCSDCHD1016D",
+    "talla": "2L",
+    "color": "VERDE",
+    "precioLista": 187.93,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSDCHD1016DCH",
+    "productoSku": "PLCSDCHD1016D",
+    "talla": "CH",
+    "color": "VERDE",
+    "precioLista": 170.69,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSDCHD1016DXL",
+    "productoSku": "PLCSDCHD1016D",
+    "talla": "XL",
+    "color": "VERDE",
+    "precioLista": 170.69,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSDCHD1027D0L",
+    "productoSku": "PLCSDCHD1027D",
+    "talla": "0L",
+    "color": "VERDE OLIVO",
+    "precioLista": 170.69,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSDCHD1027D0M",
+    "productoSku": "PLCSDCHD1027D",
+    "talla": "0M",
+    "color": "VERDE OLIVO",
+    "precioLista": 170.69,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSDCHD1027D2L",
+    "productoSku": "PLCSDCHD1027D",
+    "talla": "2L",
+    "color": "VERDE OLIVO",
+    "precioLista": 187.93,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSDCHD1027DCH",
+    "productoSku": "PLCSDCHD1027D",
+    "talla": "CH",
+    "color": "VERDE OLIVO",
+    "precioLista": 170.69,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSDCHD1027DXL",
+    "productoSku": "PLCSDCHD1027D",
+    "talla": "XL",
+    "color": "VERDE OLIVO",
+    "precioLista": 170.69,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSDCHD1045D0L",
+    "productoSku": "PLCSDCHD1045D",
+    "talla": "0L",
+    "color": "ROJO",
+    "precioLista": 170.69,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSDCHD1045D0M",
+    "productoSku": "PLCSDCHD1045D",
+    "talla": "0M",
+    "color": "ROJO",
+    "precioLista": 170.69,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSDCHD1045D2L",
+    "productoSku": "PLCSDCHD1045D",
+    "talla": "2L",
+    "color": "ROJO",
+    "precioLista": 187.93,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSDCHD1045DCH",
+    "productoSku": "PLCSDCHD1045D",
+    "talla": "CH",
+    "color": "ROJO",
+    "precioLista": 170.69,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSDCHD1045DXL",
+    "productoSku": "PLCSDCHD1045D",
+    "talla": "XL",
+    "color": "ROJO",
+    "precioLista": 170.69,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSDCHD1046D0L",
+    "productoSku": "PLCSDCHD1046D",
+    "talla": "0L",
+    "color": "VINO",
+    "precioLista": 170.69,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSDCHD1046D0M",
+    "productoSku": "PLCSDCHD1046D",
+    "talla": "0M",
+    "color": "VINO",
+    "precioLista": 170.69,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSDCHD1046D2L",
+    "productoSku": "PLCSDCHD1046D",
+    "talla": "2L",
+    "color": "VINO",
+    "precioLista": 187.93,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSDCHD1046DCH",
+    "productoSku": "PLCSDCHD1046D",
+    "talla": "CH",
+    "color": "VINO",
+    "precioLista": 170.69,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSDCHD1046DXL",
+    "productoSku": "PLCSDCHD1046D",
+    "talla": "XL",
+    "color": "VINO",
+    "precioLista": 170.69,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSDCHD10K2D0L",
+    "productoSku": "PLCSDCHD10K2D",
+    "talla": "0L",
+    "color": "GRIS OSCURO",
+    "precioLista": 170.69,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSDCHD10K2D0M",
+    "productoSku": "PLCSDCHD10K2D",
+    "talla": "0M",
+    "color": "GRIS OSCURO",
+    "precioLista": 170.69,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSDCHD10K2D2L",
+    "productoSku": "PLCSDCHD10K2D",
+    "talla": "2L",
+    "color": "GRIS OSCURO",
+    "precioLista": 187.93,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSDCHD10K2DCH",
+    "productoSku": "PLCSDCHD10K2D",
+    "talla": "CH",
+    "color": "GRIS OSCURO",
+    "precioLista": 170.69,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSDCHD10K2DXL",
+    "productoSku": "PLCSDCHD10K2D",
+    "talla": "XL",
+    "color": "GRIS OSCURO",
+    "precioLista": 170.69,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSDFLS6401D0L",
+    "productoSku": "PLCSDFLS6401D",
+    "talla": "0L",
+    "color": "NEGRO",
+    "precioLista": 688.79,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSDFLS6401D0M",
+    "productoSku": "PLCSDFLS6401D",
+    "talla": "0M",
+    "color": "NEGRO",
+    "precioLista": 688.79,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSDFLS6401D0S",
+    "productoSku": "PLCSDFLS6401D",
+    "talla": "0S",
+    "color": "NEGRO",
+    "precioLista": 688.79,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSDFLS6401D2L",
+    "productoSku": "PLCSDFLS6401D",
+    "talla": "2L",
+    "color": "NEGRO",
+    "precioLista": 706.03,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSDFLS6401DXL",
+    "productoSku": "PLCSDFLS6401D",
+    "talla": "XL",
+    "color": "NEGRO",
+    "precioLista": 688.79,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSDFLS6410D0L",
+    "productoSku": "PLCSDFLS6410D",
+    "talla": "0L",
+    "color": "AZUL MARINO",
+    "precioLista": 688.79,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSDFLS6410D0M",
+    "productoSku": "PLCSDFLS6410D",
+    "talla": "0M",
+    "color": "AZUL MARINO",
+    "precioLista": 688.79,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSDFLS6410D0S",
+    "productoSku": "PLCSDFLS6410D",
+    "talla": "0S",
+    "color": "AZUL MARINO",
+    "precioLista": 688.79,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSDFLS6410D2L",
+    "productoSku": "PLCSDFLS6410D",
+    "talla": "2L",
+    "color": "AZUL MARINO",
+    "precioLista": 706.03,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSDFLS6410DXL",
+    "productoSku": "PLCSDFLS6410D",
+    "talla": "XL",
+    "color": "AZUL MARINO",
+    "precioLista": 688.79,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSDPPJ6201D0L",
+    "productoSku": "PLCSDPPJ6201D",
+    "talla": "0L",
+    "color": "NEGRO",
+    "precioLista": 163.79,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSDPPJ6201D0M",
+    "productoSku": "PLCSDPPJ6201D",
+    "talla": "0M",
+    "color": "NEGRO",
+    "precioLista": 163.79,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSDPPJ6201D2L",
+    "productoSku": "PLCSDPPJ6201D",
+    "talla": "2L",
+    "color": "NEGRO",
+    "precioLista": 181.03,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSDPPJ6201DCH",
+    "productoSku": "PLCSDPPJ6201D",
+    "talla": "CH",
+    "color": "NEGRO",
+    "precioLista": 163.79,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSDPPJ6201DXL",
+    "productoSku": "PLCSDPPJ6201D",
+    "talla": "XL",
+    "color": "NEGRO",
+    "precioLista": 163.79,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSDPPJ6202D0L",
+    "productoSku": "PLCSDPPJ6202D",
+    "talla": "0L",
+    "color": "BLANCO",
+    "precioLista": 163.79,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSDPPJ6202D0M",
+    "productoSku": "PLCSDPPJ6202D",
+    "talla": "0M",
+    "color": "BLANCO",
+    "precioLista": 163.79,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSDPPJ6202D2L",
+    "productoSku": "PLCSDPPJ6202D",
+    "talla": "2L",
+    "color": "BLANCO",
+    "precioLista": 181.03,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSDPPJ6202DCH",
+    "productoSku": "PLCSDPPJ6202D",
+    "talla": "CH",
+    "color": "BLANCO",
+    "precioLista": 163.79,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSDPPJ6202DXL",
+    "productoSku": "PLCSDPPJ6202D",
+    "talla": "XL",
+    "color": "BLANCO",
+    "precioLista": 163.79,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSDPPJ6210D0L",
+    "productoSku": "PLCSDPPJ6210D",
+    "talla": "0L",
+    "color": "AZUL MARINO",
+    "precioLista": 163.79,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSDPPJ6210D0M",
+    "productoSku": "PLCSDPPJ6210D",
+    "talla": "0M",
+    "color": "AZUL MARINO",
+    "precioLista": 163.79,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSDPPJ6210D2L",
+    "productoSku": "PLCSDPPJ6210D",
+    "talla": "2L",
+    "color": "AZUL MARINO",
+    "precioLista": 181.03,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSDPPJ6210DCH",
+    "productoSku": "PLCSDPPJ6210D",
+    "talla": "CH",
+    "color": "AZUL MARINO",
+    "precioLista": 163.79,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSDPPJ6210DXL",
+    "productoSku": "PLCSDPPJ6210D",
+    "talla": "XL",
+    "color": "AZUL MARINO",
+    "precioLista": 163.79,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSDPPJ6241D0L",
+    "productoSku": "PLCSDPPJ6241D",
+    "talla": "0L",
+    "color": "GRIS HEATHER",
+    "precioLista": 163.79,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSDPPJ6241D0M",
+    "productoSku": "PLCSDPPJ6241D",
+    "talla": "0M",
+    "color": "GRIS HEATHER",
+    "precioLista": 163.79,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSDPPJ6241D2L",
+    "productoSku": "PLCSDPPJ6241D",
+    "talla": "2L",
+    "color": "GRIS HEATHER",
+    "precioLista": 181.03,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSDPPJ6241DCH",
+    "productoSku": "PLCSDPPJ6241D",
+    "talla": "CH",
+    "color": "GRIS HEATHER",
+    "precioLista": 163.79,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSDPPJ6241DXL",
+    "productoSku": "PLCSDPPJ6241D",
+    "talla": "XL",
+    "color": "GRIS HEATHER",
+    "precioLista": 163.79,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSDTPS6409D0L",
+    "productoSku": "PLCSDTPS6409D",
+    "talla": "0L",
+    "color": "AZUL ACERO",
+    "precioLista": 335.34,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSDTPS6409D0M",
+    "productoSku": "PLCSDTPS6409D",
+    "talla": "0M",
+    "color": "AZUL ACERO",
+    "precioLista": 335.34,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSDTPS6409D2L",
+    "productoSku": "PLCSDTPS6409D",
+    "talla": "2L",
+    "color": "AZUL ACERO",
+    "precioLista": 352.59,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSDTPS6409DCH",
+    "productoSku": "PLCSDTPS6409D",
+    "talla": "CH",
+    "color": "AZUL ACERO",
+    "precioLista": 335.34,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSDTPS6409DXL",
+    "productoSku": "PLCSDTPS6409D",
+    "talla": "XL",
+    "color": "AZUL ACERO",
+    "precioLista": 335.34,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSDTPS64U8D0L",
+    "productoSku": "PLCSDTPS64U8D",
+    "talla": "0L",
+    "color": "PERLA",
+    "precioLista": 335.34,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSDTPS64U8D0M",
+    "productoSku": "PLCSDTPS64U8D",
+    "talla": "0M",
+    "color": "PERLA",
+    "precioLista": 335.34,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSDTPS64U8D2L",
+    "productoSku": "PLCSDTPS64U8D",
+    "talla": "2L",
+    "color": "PERLA",
+    "precioLista": 352.59,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSDTPS64U8DCH",
+    "productoSku": "PLCSDTPS64U8D",
+    "talla": "CH",
+    "color": "PERLA",
+    "precioLista": 335.34,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSDTPS64U8DXL",
+    "productoSku": "PLCSDTPS64U8D",
+    "talla": "XL",
+    "color": "PERLA",
+    "precioLista": 335.34,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSMCRD1001U0L",
+    "productoSku": "PLCSMCRD1001U",
+    "talla": "0L",
+    "color": "NEGRO",
+    "precioLista": 150,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSMCRD1001U0M",
+    "productoSku": "PLCSMCRD1001U",
+    "talla": "0M",
+    "color": "NEGRO",
+    "precioLista": 150,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSMCRD1001U2L",
+    "productoSku": "PLCSMCRD1001U",
+    "talla": "2L",
+    "color": "NEGRO",
+    "precioLista": 167.24,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSMCRD1001UCH",
+    "productoSku": "PLCSMCRD1001U",
+    "talla": "CH",
+    "color": "NEGRO",
+    "precioLista": 150,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSMCRD1001UXL",
+    "productoSku": "PLCSMCRD1001U",
+    "talla": "XL",
+    "color": "NEGRO",
+    "precioLista": 150,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSMCRD1010U0L",
+    "productoSku": "PLCSMCRD1010U",
+    "talla": "0L",
+    "color": "AZUL MARINO",
+    "precioLista": 150,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSMCRD1010U0M",
+    "productoSku": "PLCSMCRD1010U",
+    "talla": "0M",
+    "color": "AZUL MARINO",
+    "precioLista": 150,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSMCRD1010U2L",
+    "productoSku": "PLCSMCRD1010U",
+    "talla": "2L",
+    "color": "AZUL MARINO",
+    "precioLista": 167.24,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSMCRD1010UCH",
+    "productoSku": "PLCSMCRD1010U",
+    "talla": "CH",
+    "color": "AZUL MARINO",
+    "precioLista": 150,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSMCRD1010UXL",
+    "productoSku": "PLCSMCRD1010U",
+    "talla": "XL",
+    "color": "AZUL MARINO",
+    "precioLista": 150,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSML0D1010U0L",
+    "productoSku": "PLCSML0D1010U",
+    "talla": "0L",
+    "color": "AZUL MARINO",
+    "precioLista": 193.1,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSML0D1010U0M",
+    "productoSku": "PLCSML0D1010U",
+    "talla": "0M",
+    "color": "AZUL MARINO",
+    "precioLista": 193.1,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSML0D1010U2L",
+    "productoSku": "PLCSML0D1010U",
+    "talla": "2L",
+    "color": "AZUL MARINO",
+    "precioLista": 210.34,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSML0D1010UCH",
+    "productoSku": "PLCSML0D1010U",
+    "talla": "CH",
+    "color": "AZUL MARINO",
+    "precioLista": 193.1,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSML0D1010UXL",
+    "productoSku": "PLCSML0D1010U",
+    "talla": "XL",
+    "color": "AZUL MARINO",
+    "precioLista": 193.1,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSMLCJ6301C0L",
+    "productoSku": "PLCSMLCJ6301C",
+    "talla": "0L",
+    "color": "NEGRO",
+    "precioLista": 203.45,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSMLCJ6301C0M",
+    "productoSku": "PLCSMLCJ6301C",
+    "talla": "0M",
+    "color": "NEGRO",
+    "precioLista": 203.45,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSMLCJ6301CCH",
+    "productoSku": "PLCSMLCJ6301C",
+    "talla": "CH",
+    "color": "NEGRO",
+    "precioLista": 203.45,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSMLCJ6301CXL",
+    "productoSku": "PLCSMLCJ6301C",
+    "talla": "XL",
+    "color": "NEGRO",
+    "precioLista": 203.45,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSMLCJ6302C0L",
+    "productoSku": "PLCSMLCJ6302C",
+    "talla": "0L",
+    "color": "BLANCO",
+    "precioLista": 203.45,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSMLCJ6302C0M",
+    "productoSku": "PLCSMLCJ6302C",
+    "talla": "0M",
+    "color": "BLANCO",
+    "precioLista": 203.45,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSMLCJ6302CCH",
+    "productoSku": "PLCSMLCJ6302C",
+    "talla": "CH",
+    "color": "BLANCO",
+    "precioLista": 203.45,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSMLCJ6302CXL",
+    "productoSku": "PLCSMLCJ6302C",
+    "talla": "XL",
+    "color": "BLANCO",
+    "precioLista": 203.45,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSMLCJ6311C0L",
+    "productoSku": "PLCSMLCJ6311C",
+    "talla": "0L",
+    "color": "AZUL REY",
+    "precioLista": 203.45,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSMLCJ6311C0M",
+    "productoSku": "PLCSMLCJ6311C",
+    "talla": "0M",
+    "color": "AZUL REY",
+    "precioLista": 203.45,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSMLCJ6311CCH",
+    "productoSku": "PLCSMLCJ6311C",
+    "talla": "CH",
+    "color": "AZUL REY",
+    "precioLista": 203.45,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSMLCJ6311CXL",
+    "productoSku": "PLCSMLCJ6311C",
+    "talla": "XL",
+    "color": "AZUL REY",
+    "precioLista": 203.45,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSMLPJ6210C0L",
+    "productoSku": "PLCSMLPJ6210C",
+    "talla": "0L",
+    "color": "AZUL MARINO",
+    "precioLista": 217.24,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSMLPJ6210C0M",
+    "productoSku": "PLCSMLPJ6210C",
+    "talla": "0M",
+    "color": "AZUL MARINO",
+    "precioLista": 217.24,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSMLPJ6210C2L",
+    "productoSku": "PLCSMLPJ6210C",
+    "talla": "2L",
+    "color": "AZUL MARINO",
+    "precioLista": 234.48,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSMLPJ6210CCH",
+    "productoSku": "PLCSMLPJ6210C",
+    "talla": "CH",
+    "color": "AZUL MARINO",
+    "precioLista": 217.24,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSMLPJ6210CXL",
+    "productoSku": "PLCSMLPJ6210C",
+    "talla": "XL",
+    "color": "AZUL MARINO",
+    "precioLista": 217.24,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSMLPJ6241C0L",
+    "productoSku": "PLCSMLPJ6241C",
+    "talla": "0L",
+    "color": "GRIS HEATHER",
+    "precioLista": 217.24,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSMLPJ6241C0M",
+    "productoSku": "PLCSMLPJ6241C",
+    "talla": "0M",
+    "color": "GRIS HEATHER",
+    "precioLista": 217.24,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSMLPJ6241C2L",
+    "productoSku": "PLCSMLPJ6241C",
+    "talla": "2L",
+    "color": "GRIS HEATHER",
+    "precioLista": 234.48,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSMLPJ6241CCH",
+    "productoSku": "PLCSMLPJ6241C",
+    "talla": "CH",
+    "color": "GRIS HEATHER",
+    "precioLista": 217.24,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSMLPJ6241CXL",
+    "productoSku": "PLCSMLPJ6241C",
+    "talla": "XL",
+    "color": "GRIS HEATHER",
+    "precioLista": 217.24,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSPCPD0901C0L",
+    "productoSku": "PLCSPCPD0901C",
+    "talla": "0L",
+    "color": "NEGRO",
+    "precioLista": 199.14,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSPCPD0901C0M",
+    "productoSku": "PLCSPCPD0901C",
+    "talla": "0M",
+    "color": "NEGRO",
+    "precioLista": 199.14,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSPCPD0901C2L",
+    "productoSku": "PLCSPCPD0901C",
+    "talla": "2L",
+    "color": "NEGRO",
+    "precioLista": 216.38,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSPCPD0901C3L",
+    "productoSku": "PLCSPCPD0901C",
+    "talla": "3L",
+    "color": "NEGRO",
+    "precioLista": 216.38,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSPCPD0901CCH",
+    "productoSku": "PLCSPCPD0901C",
+    "talla": "CH",
+    "color": "NEGRO",
+    "precioLista": 199.14,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSPCPD0901CXL",
+    "productoSku": "PLCSPCPD0901C",
+    "talla": "XL",
+    "color": "NEGRO",
+    "precioLista": 199.14,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSPCPD0902C0L",
+    "productoSku": "PLCSPCPD0902C",
+    "talla": "0L",
+    "color": "BLANCO",
+    "precioLista": 199.14,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSPCPD0902C0M",
+    "productoSku": "PLCSPCPD0902C",
+    "talla": "0M",
+    "color": "BLANCO",
+    "precioLista": 199.14,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSPCPD0902C2L",
+    "productoSku": "PLCSPCPD0902C",
+    "talla": "2L",
+    "color": "BLANCO",
+    "precioLista": 216.38,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSPCPD0902C3L",
+    "productoSku": "PLCSPCPD0902C",
+    "talla": "3L",
+    "color": "BLANCO",
+    "precioLista": 216.38,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSPCPD0902CCH",
+    "productoSku": "PLCSPCPD0902C",
+    "talla": "CH",
+    "color": "BLANCO",
+    "precioLista": 199.14,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSPCPD0902CXL",
+    "productoSku": "PLCSPCPD0902C",
+    "talla": "XL",
+    "color": "BLANCO",
+    "precioLista": 199.14,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSPCPD0909C0L",
+    "productoSku": "PLCSPCPD0909C",
+    "talla": "0L",
+    "color": "AZUL ACERO",
+    "precioLista": 199.14,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSPCPD0909C0M",
+    "productoSku": "PLCSPCPD0909C",
+    "talla": "0M",
+    "color": "AZUL ACERO",
+    "precioLista": 199.14,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSPCPD0909C2L",
+    "productoSku": "PLCSPCPD0909C",
+    "talla": "2L",
+    "color": "AZUL ACERO",
+    "precioLista": 216.38,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSPCPD0909C3L",
+    "productoSku": "PLCSPCPD0909C",
+    "talla": "3L",
+    "color": "AZUL ACERO",
+    "precioLista": 216.38,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSPCPD0909CCH",
+    "productoSku": "PLCSPCPD0909C",
+    "talla": "CH",
+    "color": "AZUL ACERO",
+    "precioLista": 199.14,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSPCPD0909CXL",
+    "productoSku": "PLCSPCPD0909C",
+    "talla": "XL",
+    "color": "AZUL ACERO",
+    "precioLista": 199.14,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSPCPD0910C0L",
+    "productoSku": "PLCSPCPD0910C",
+    "talla": "0L",
+    "color": "AZUL MARINO",
+    "precioLista": 199.14,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSPCPD0910C0M",
+    "productoSku": "PLCSPCPD0910C",
+    "talla": "0M",
+    "color": "AZUL MARINO",
+    "precioLista": 199.14,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSPCPD0910C2L",
+    "productoSku": "PLCSPCPD0910C",
+    "talla": "2L",
+    "color": "AZUL MARINO",
+    "precioLista": 216.38,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSPCPD0910C3L",
+    "productoSku": "PLCSPCPD0910C",
+    "talla": "3L",
+    "color": "AZUL MARINO",
+    "precioLista": 216.38,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSPCPD0910CCH",
+    "productoSku": "PLCSPCPD0910C",
+    "talla": "CH",
+    "color": "AZUL MARINO",
+    "precioLista": 199.14,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSPCPD0910CXL",
+    "productoSku": "PLCSPCPD0910C",
+    "talla": "XL",
+    "color": "AZUL MARINO",
+    "precioLista": 199.14,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSPCPD0945C0L",
+    "productoSku": "PLCSPCPD0945C",
+    "talla": "0L",
+    "color": "ROJO",
+    "precioLista": 199.14,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSPCPD0945C0M",
+    "productoSku": "PLCSPCPD0945C",
+    "talla": "0M",
+    "color": "ROJO",
+    "precioLista": 199.14,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSPCPD0945C2L",
+    "productoSku": "PLCSPCPD0945C",
+    "talla": "2L",
+    "color": "ROJO",
+    "precioLista": 216.38,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSPCPD0945C3L",
+    "productoSku": "PLCSPCPD0945C",
+    "talla": "3L",
+    "color": "ROJO",
+    "precioLista": 216.38,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSPCPD0945CCH",
+    "productoSku": "PLCSPCPD0945C",
+    "talla": "CH",
+    "color": "ROJO",
+    "precioLista": 199.14,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSPCPD0945CXL",
+    "productoSku": "PLCSPCPD0945C",
+    "talla": "XL",
+    "color": "ROJO",
+    "precioLista": 199.14,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSPCPD09S6C0L",
+    "productoSku": "PLCSPCPD09S6C",
+    "talla": "0L",
+    "color": "GRIS GRAFITO",
+    "precioLista": 199.14,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSPCPD09S6C0M",
+    "productoSku": "PLCSPCPD09S6C",
+    "talla": "0M",
+    "color": "GRIS GRAFITO",
+    "precioLista": 199.14,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSPCPD09S6C2L",
+    "productoSku": "PLCSPCPD09S6C",
+    "talla": "2L",
+    "color": "GRIS GRAFITO",
+    "precioLista": 216.38,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSPCPD09S6C3L",
+    "productoSku": "PLCSPCPD09S6C",
+    "talla": "3L",
+    "color": "GRIS GRAFITO",
+    "precioLista": 216.38,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSPCPD09S6CCH",
+    "productoSku": "PLCSPCPD09S6C",
+    "talla": "CH",
+    "color": "GRIS GRAFITO",
+    "precioLista": 199.14,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSPCPD09S6CXL",
+    "productoSku": "PLCSPCPD09S6C",
+    "talla": "XL",
+    "color": "GRIS GRAFITO",
+    "precioLista": 199.14,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSPDPD0901D0L",
+    "productoSku": "PLCSPDPD0901D",
+    "talla": "0L",
+    "color": "NEGRO",
+    "precioLista": 199.14,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSPDPD0901D0M",
+    "productoSku": "PLCSPDPD0901D",
+    "talla": "0M",
+    "color": "NEGRO",
+    "precioLista": 199.14,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSPDPD0901D2L",
+    "productoSku": "PLCSPDPD0901D",
+    "talla": "2L",
+    "color": "NEGRO",
+    "precioLista": 216.38,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSPDPD0901DCH",
+    "productoSku": "PLCSPDPD0901D",
+    "talla": "CH",
+    "color": "NEGRO",
+    "precioLista": 199.14,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSPDPD0901DXL",
+    "productoSku": "PLCSPDPD0901D",
+    "talla": "XL",
+    "color": "NEGRO",
+    "precioLista": 199.14,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSPDPD0902D0L",
+    "productoSku": "PLCSPDPD0902D",
+    "talla": "0L",
+    "color": "BLANCO",
+    "precioLista": 199.14,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSPDPD0902D0M",
+    "productoSku": "PLCSPDPD0902D",
+    "talla": "0M",
+    "color": "BLANCO",
+    "precioLista": 199.14,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSPDPD0902D2L",
+    "productoSku": "PLCSPDPD0902D",
+    "talla": "2L",
+    "color": "BLANCO",
+    "precioLista": 216.38,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSPDPD0902DCH",
+    "productoSku": "PLCSPDPD0902D",
+    "talla": "CH",
+    "color": "BLANCO",
+    "precioLista": 199.14,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSPDPD0902DXL",
+    "productoSku": "PLCSPDPD0902D",
+    "talla": "XL",
+    "color": "BLANCO",
+    "precioLista": 199.14,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSPDPD0909D0L",
+    "productoSku": "PLCSPDPD0909D",
+    "talla": "0L",
+    "color": "AZUL ACERO",
+    "precioLista": 199.14,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSPDPD0909D0M",
+    "productoSku": "PLCSPDPD0909D",
+    "talla": "0M",
+    "color": "AZUL ACERO",
+    "precioLista": 199.14,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSPDPD0909D2L",
+    "productoSku": "PLCSPDPD0909D",
+    "talla": "2L",
+    "color": "AZUL ACERO",
+    "precioLista": 216.38,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSPDPD0909DCH",
+    "productoSku": "PLCSPDPD0909D",
+    "talla": "CH",
+    "color": "AZUL ACERO",
+    "precioLista": 199.14,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSPDPD0909DXL",
+    "productoSku": "PLCSPDPD0909D",
+    "talla": "XL",
+    "color": "AZUL ACERO",
+    "precioLista": 199.14,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSPDPD0910D0L",
+    "productoSku": "PLCSPDPD0910D",
+    "talla": "0L",
+    "color": "AZUL MARINO",
+    "precioLista": 199.14,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSPDPD0910D0M",
+    "productoSku": "PLCSPDPD0910D",
+    "talla": "0M",
+    "color": "AZUL MARINO",
+    "precioLista": 199.14,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSPDPD0910D2L",
+    "productoSku": "PLCSPDPD0910D",
+    "talla": "2L",
+    "color": "AZUL MARINO",
+    "precioLista": 216.38,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSPDPD0910DCH",
+    "productoSku": "PLCSPDPD0910D",
+    "talla": "CH",
+    "color": "AZUL MARINO",
+    "precioLista": 199.14,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSPDPD0910DXL",
+    "productoSku": "PLCSPDPD0910D",
+    "talla": "XL",
+    "color": "AZUL MARINO",
+    "precioLista": 199.14,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSPDPD0945D0L",
+    "productoSku": "PLCSPDPD0945D",
+    "talla": "0L",
+    "color": "ROJO",
+    "precioLista": 199.14,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSPDPD0945D0M",
+    "productoSku": "PLCSPDPD0945D",
+    "talla": "0M",
+    "color": "ROJO",
+    "precioLista": 199.14,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSPDPD0945D2L",
+    "productoSku": "PLCSPDPD0945D",
+    "talla": "2L",
+    "color": "ROJO",
+    "precioLista": 216.38,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSPDPD0945DCH",
+    "productoSku": "PLCSPDPD0945D",
+    "talla": "CH",
+    "color": "ROJO",
+    "precioLista": 199.14,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSPDPD0945DXL",
+    "productoSku": "PLCSPDPD0945D",
+    "talla": "XL",
+    "color": "ROJO",
+    "precioLista": 199.14,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSPDPD09S6D0L",
+    "productoSku": "PLCSPDPD09S6D",
+    "talla": "0L",
+    "color": "GRIS GRAFITO",
+    "precioLista": 199.14,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSPDPD09S6D0M",
+    "productoSku": "PLCSPDPD09S6D",
+    "talla": "0M",
+    "color": "GRIS GRAFITO",
+    "precioLista": 199.14,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSPDPD09S6D2L",
+    "productoSku": "PLCSPDPD09S6D",
+    "talla": "2L",
+    "color": "GRIS GRAFITO",
+    "precioLista": 216.38,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSPDPD09S6DCH",
+    "productoSku": "PLCSPDPD09S6D",
+    "talla": "CH",
+    "color": "GRIS GRAFITO",
+    "precioLista": 199.14,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSPDPD09S6DXL",
+    "productoSku": "PLCSPDPD09S6D",
+    "talla": "XL",
+    "color": "GRIS GRAFITO",
+    "precioLista": 199.14,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSTPCJ6301C0L",
+    "productoSku": "PLCSTPCJ6301C",
+    "talla": "0L",
+    "color": "NEGRO",
+    "precioLista": 148.28,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSTPCJ6301C0M",
+    "productoSku": "PLCSTPCJ6301C",
+    "talla": "0M",
+    "color": "NEGRO",
+    "precioLista": 148.28,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSTPCJ6301C2L",
+    "productoSku": "PLCSTPCJ6301C",
+    "talla": "2L",
+    "color": "NEGRO",
+    "precioLista": 165.52,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSTPCJ6301CCH",
+    "productoSku": "PLCSTPCJ6301C",
+    "talla": "CH",
+    "color": "NEGRO",
+    "precioLista": 148.28,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSTPCJ6301CXL",
+    "productoSku": "PLCSTPCJ6301C",
+    "talla": "XL",
+    "color": "NEGRO",
+    "precioLista": 148.28,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSTPCJ6302C0L",
+    "productoSku": "PLCSTPCJ6302C",
+    "talla": "0L",
+    "color": "BLANCO",
+    "precioLista": 148.28,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSTPCJ6302C0M",
+    "productoSku": "PLCSTPCJ6302C",
+    "talla": "0M",
+    "color": "BLANCO",
+    "precioLista": 148.28,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSTPCJ6302C2L",
+    "productoSku": "PLCSTPCJ6302C",
+    "talla": "2L",
+    "color": "BLANCO",
+    "precioLista": 165.52,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSTPCJ6302CCH",
+    "productoSku": "PLCSTPCJ6302C",
+    "talla": "CH",
+    "color": "BLANCO",
+    "precioLista": 148.28,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSTPCJ6302CXL",
+    "productoSku": "PLCSTPCJ6302C",
+    "talla": "XL",
+    "color": "BLANCO",
+    "precioLista": 148.28,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSTPCJ6310C0L",
+    "productoSku": "PLCSTPCJ6310C",
+    "talla": "0L",
+    "color": "AZUL MARINO",
+    "precioLista": 148.28,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSTPCJ6310C0M",
+    "productoSku": "PLCSTPCJ6310C",
+    "talla": "0M",
+    "color": "AZUL MARINO",
+    "precioLista": 148.28,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSTPCJ6310C2L",
+    "productoSku": "PLCSTPCJ6310C",
+    "talla": "2L",
+    "color": "AZUL MARINO",
+    "precioLista": 165.52,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSTPCJ6310CCH",
+    "productoSku": "PLCSTPCJ6310C",
+    "talla": "CH",
+    "color": "AZUL MARINO",
+    "precioLista": 148.28,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSTPCJ6310CXL",
+    "productoSku": "PLCSTPCJ6310C",
+    "talla": "XL",
+    "color": "AZUL MARINO",
+    "precioLista": 148.28,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSTPCJ6311C0L",
+    "productoSku": "PLCSTPCJ6311C",
+    "talla": "0L",
+    "color": "AZUL REY",
+    "precioLista": 148.28,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSTPCJ6311C0M",
+    "productoSku": "PLCSTPCJ6311C",
+    "talla": "0M",
+    "color": "AZUL REY",
+    "precioLista": 148.28,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSTPCJ6311C2L",
+    "productoSku": "PLCSTPCJ6311C",
+    "talla": "2L",
+    "color": "AZUL REY",
+    "precioLista": 165.52,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSTPCJ6311CCH",
+    "productoSku": "PLCSTPCJ6311C",
+    "talla": "CH",
+    "color": "AZUL REY",
+    "precioLista": 148.28,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSTPCJ6311CXL",
+    "productoSku": "PLCSTPCJ6311C",
+    "talla": "XL",
+    "color": "AZUL REY",
+    "precioLista": 148.28,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSTPCJ6341C0L",
+    "productoSku": "PLCSTPCJ6341C",
+    "talla": "0L",
+    "color": "GRIS HEATHER",
+    "precioLista": 148.28,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSTPCJ6341C0M",
+    "productoSku": "PLCSTPCJ6341C",
+    "talla": "0M",
+    "color": "GRIS HEATHER",
+    "precioLista": 148.28,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSTPCJ6341C2L",
+    "productoSku": "PLCSTPCJ6341C",
+    "talla": "2L",
+    "color": "GRIS HEATHER",
+    "precioLista": 165.52,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSTPCJ6341CCH",
+    "productoSku": "PLCSTPCJ6341C",
+    "talla": "CH",
+    "color": "GRIS HEATHER",
+    "precioLista": 148.28,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSTPCJ6341CXL",
+    "productoSku": "PLCSTPCJ6341C",
+    "talla": "XL",
+    "color": "GRIS HEATHER",
+    "precioLista": 148.28,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSTPCJ6345C0L",
+    "productoSku": "PLCSTPCJ6345C",
+    "talla": "0L",
+    "color": "ROJO",
+    "precioLista": 148.28,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSTPCJ6345C0M",
+    "productoSku": "PLCSTPCJ6345C",
+    "talla": "0M",
+    "color": "ROJO",
+    "precioLista": 148.28,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSTPCJ6345C2L",
+    "productoSku": "PLCSTPCJ6345C",
+    "talla": "2L",
+    "color": "ROJO",
+    "precioLista": 165.52,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSTPCJ6345CCH",
+    "productoSku": "PLCSTPCJ6345C",
+    "talla": "CH",
+    "color": "ROJO",
+    "precioLista": 148.28,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSTPCJ6345CXL",
+    "productoSku": "PLCSTPCJ6345C",
+    "talla": "XL",
+    "color": "ROJO",
+    "precioLista": 148.28,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSTPCJ6346C0L",
+    "productoSku": "PLCSTPCJ6346C",
+    "talla": "0L",
+    "color": "VINO",
+    "precioLista": 148.28,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSTPCJ6346C0M",
+    "productoSku": "PLCSTPCJ6346C",
+    "talla": "0M",
+    "color": "VINO",
+    "precioLista": 148.28,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSTPCJ6346C2L",
+    "productoSku": "PLCSTPCJ6346C",
+    "talla": "2L",
+    "color": "VINO",
+    "precioLista": 165.52,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSTPCJ6346CCH",
+    "productoSku": "PLCSTPCJ6346C",
+    "talla": "CH",
+    "color": "VINO",
+    "precioLista": 148.28,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSTPCJ6346CXL",
+    "productoSku": "PLCSTPCJ6346C",
+    "talla": "XL",
+    "color": "VINO",
+    "precioLista": 148.28,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSTPCJ6352C0L",
+    "productoSku": "PLCSTPCJ6352C",
+    "talla": "0L",
+    "color": "ROSA CLARO",
+    "precioLista": 148.28,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSTPCJ6352C0M",
+    "productoSku": "PLCSTPCJ6352C",
+    "talla": "0M",
+    "color": "ROSA CLARO",
+    "precioLista": 148.28,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSTPCJ6352C2L",
+    "productoSku": "PLCSTPCJ6352C",
+    "talla": "2L",
+    "color": "ROSA CLARO",
+    "precioLista": 165.52,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSTPCJ6352CCH",
+    "productoSku": "PLCSTPCJ6352C",
+    "talla": "CH",
+    "color": "ROSA CLARO",
+    "precioLista": 148.28,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSTPCJ6352CXL",
+    "productoSku": "PLCSTPCJ6352C",
+    "talla": "XL",
+    "color": "ROSA CLARO",
+    "precioLista": 148.28,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSTPCJ63L7C0L",
+    "productoSku": "PLCSTPCJ63L7C",
+    "talla": "0L",
+    "color": "AZUL SKY",
+    "precioLista": 148.28,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSTPCJ63L7C0M",
+    "productoSku": "PLCSTPCJ63L7C",
+    "talla": "0M",
+    "color": "AZUL SKY",
+    "precioLista": 148.28,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSTPCJ63L7C2L",
+    "productoSku": "PLCSTPCJ63L7C",
+    "talla": "2L",
+    "color": "AZUL SKY",
+    "precioLista": 165.52,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSTPCJ63L7CCH",
+    "productoSku": "PLCSTPCJ63L7C",
+    "talla": "CH",
+    "color": "AZUL SKY",
+    "precioLista": 148.28,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSTPCJ63L7CXL",
+    "productoSku": "PLCSTPCJ63L7C",
+    "talla": "XL",
+    "color": "AZUL SKY",
+    "precioLista": 148.28,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSTPDJ6301D0L",
+    "productoSku": "PLCSTPDJ6301D",
+    "talla": "0L",
+    "color": "NEGRO",
+    "precioLista": 148.28,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSTPDJ6301D0M",
+    "productoSku": "PLCSTPDJ6301D",
+    "talla": "0M",
+    "color": "NEGRO",
+    "precioLista": 148.28,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSTPDJ6301D2L",
+    "productoSku": "PLCSTPDJ6301D",
+    "talla": "2L",
+    "color": "NEGRO",
+    "precioLista": 165.52,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSTPDJ6301DCH",
+    "productoSku": "PLCSTPDJ6301D",
+    "talla": "CH",
+    "color": "NEGRO",
+    "precioLista": 148.28,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSTPDJ6301DXL",
+    "productoSku": "PLCSTPDJ6301D",
+    "talla": "XL",
+    "color": "NEGRO",
+    "precioLista": 148.28,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSTPDJ6302D0L",
+    "productoSku": "PLCSTPDJ6302D",
+    "talla": "0L",
+    "color": "BLANCO",
+    "precioLista": 148.28,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSTPDJ6302D0M",
+    "productoSku": "PLCSTPDJ6302D",
+    "talla": "0M",
+    "color": "BLANCO",
+    "precioLista": 148.28,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSTPDJ6302D2L",
+    "productoSku": "PLCSTPDJ6302D",
+    "talla": "2L",
+    "color": "BLANCO",
+    "precioLista": 165.52,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSTPDJ6302DCH",
+    "productoSku": "PLCSTPDJ6302D",
+    "talla": "CH",
+    "color": "BLANCO",
+    "precioLista": 148.28,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSTPDJ6302DXL",
+    "productoSku": "PLCSTPDJ6302D",
+    "talla": "XL",
+    "color": "BLANCO",
+    "precioLista": 148.28,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSTPDJ6310D0L",
+    "productoSku": "PLCSTPDJ6310D",
+    "talla": "0L",
+    "color": "AZUL MARINO",
+    "precioLista": 148.28,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSTPDJ6310D0M",
+    "productoSku": "PLCSTPDJ6310D",
+    "talla": "0M",
+    "color": "AZUL MARINO",
+    "precioLista": 148.28,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSTPDJ6310D2L",
+    "productoSku": "PLCSTPDJ6310D",
+    "talla": "2L",
+    "color": "AZUL MARINO",
+    "precioLista": 165.52,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSTPDJ6310DCH",
+    "productoSku": "PLCSTPDJ6310D",
+    "talla": "CH",
+    "color": "AZUL MARINO",
+    "precioLista": 148.28,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSTPDJ6310DXL",
+    "productoSku": "PLCSTPDJ6310D",
+    "talla": "XL",
+    "color": "AZUL MARINO",
+    "precioLista": 148.28,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSTPDJ6311D0L",
+    "productoSku": "PLCSTPDJ6311D",
+    "talla": "0L",
+    "color": "AZUL REY",
+    "precioLista": 148.28,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSTPDJ6311D0M",
+    "productoSku": "PLCSTPDJ6311D",
+    "talla": "0M",
+    "color": "AZUL REY",
+    "precioLista": 148.28,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSTPDJ6311D2L",
+    "productoSku": "PLCSTPDJ6311D",
+    "talla": "2L",
+    "color": "AZUL REY",
+    "precioLista": 165.52,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSTPDJ6311DCH",
+    "productoSku": "PLCSTPDJ6311D",
+    "talla": "CH",
+    "color": "AZUL REY",
+    "precioLista": 148.28,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSTPDJ6311DXL",
+    "productoSku": "PLCSTPDJ6311D",
+    "talla": "XL",
+    "color": "AZUL REY",
+    "precioLista": 148.28,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSTPDJ6316D0L",
+    "productoSku": "PLCSTPDJ6316D",
+    "talla": "0L",
+    "color": "VERDE",
+    "precioLista": 148.28,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSTPDJ6316D0M",
+    "productoSku": "PLCSTPDJ6316D",
+    "talla": "0M",
+    "color": "VERDE",
+    "precioLista": 148.28,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSTPDJ6316D2L",
+    "productoSku": "PLCSTPDJ6316D",
+    "talla": "2L",
+    "color": "VERDE",
+    "precioLista": 165.52,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSTPDJ6316DCH",
+    "productoSku": "PLCSTPDJ6316D",
+    "talla": "CH",
+    "color": "VERDE",
+    "precioLista": 148.28,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSTPDJ6316DXL",
+    "productoSku": "PLCSTPDJ6316D",
+    "talla": "XL",
+    "color": "VERDE",
+    "precioLista": 148.28,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSTPDJ6341D0L",
+    "productoSku": "PLCSTPDJ6341D",
+    "talla": "0L",
+    "color": "GRIS HEATHER",
+    "precioLista": 148.28,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSTPDJ6341D0M",
+    "productoSku": "PLCSTPDJ6341D",
+    "talla": "0M",
+    "color": "GRIS HEATHER",
+    "precioLista": 148.28,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSTPDJ6341D2L",
+    "productoSku": "PLCSTPDJ6341D",
+    "talla": "2L",
+    "color": "GRIS HEATHER",
+    "precioLista": 165.52,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSTPDJ6341DCH",
+    "productoSku": "PLCSTPDJ6341D",
+    "talla": "CH",
+    "color": "GRIS HEATHER",
+    "precioLista": 148.28,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSTPDJ6341DXL",
+    "productoSku": "PLCSTPDJ6341D",
+    "talla": "XL",
+    "color": "GRIS HEATHER",
+    "precioLista": 148.28,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSTPDJ6343D0M",
+    "productoSku": "PLCSTPDJ6343D",
+    "talla": "0M",
+    "color": "NARANJA",
+    "precioLista": 148.28,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSTPDJ6343D2L",
+    "productoSku": "PLCSTPDJ6343D",
+    "talla": "2L",
+    "color": "NARANJA",
+    "precioLista": 165.52,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSTPDJ6343DCH",
+    "productoSku": "PLCSTPDJ6343D",
+    "talla": "CH",
+    "color": "NARANJA",
+    "precioLista": 148.28,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSTPDJ6343DXL",
+    "productoSku": "PLCSTPDJ6343D",
+    "talla": "XL",
+    "color": "NARANJA",
+    "precioLista": 148.28,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSTPDJ6345D0L",
+    "productoSku": "PLCSTPDJ6345D",
+    "talla": "0L",
+    "color": "ROJO",
+    "precioLista": 148.28,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSTPDJ6345D0M",
+    "productoSku": "PLCSTPDJ6345D",
+    "talla": "0M",
+    "color": "ROJO",
+    "precioLista": 148.28,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSTPDJ6345D2L",
+    "productoSku": "PLCSTPDJ6345D",
+    "talla": "2L",
+    "color": "ROJO",
+    "precioLista": 165.52,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSTPDJ6345DCH",
+    "productoSku": "PLCSTPDJ6345D",
+    "talla": "CH",
+    "color": "ROJO",
+    "precioLista": 148.28,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSTPDJ6345DXL",
+    "productoSku": "PLCSTPDJ6345D",
+    "talla": "XL",
+    "color": "ROJO",
+    "precioLista": 148.28,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSTPDJ6346D0L",
+    "productoSku": "PLCSTPDJ6346D",
+    "talla": "0L",
+    "color": "VINO",
+    "precioLista": 148.28,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSTPDJ6346D0M",
+    "productoSku": "PLCSTPDJ6346D",
+    "talla": "0M",
+    "color": "VINO",
+    "precioLista": 148.28,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSTPDJ6346D2L",
+    "productoSku": "PLCSTPDJ6346D",
+    "talla": "2L",
+    "color": "VINO",
+    "precioLista": 165.52,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSTPDJ6346DCH",
+    "productoSku": "PLCSTPDJ6346D",
+    "talla": "CH",
+    "color": "VINO",
+    "precioLista": 148.28,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSTPDJ6346DXL",
+    "productoSku": "PLCSTPDJ6346D",
+    "talla": "XL",
+    "color": "VINO",
+    "precioLista": 148.28,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSTPDJ6347D0L",
+    "productoSku": "PLCSTPDJ6347D",
+    "talla": "0L",
+    "color": "AMARILLO MANGO",
+    "precioLista": 148.28,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSTPDJ6347D0M",
+    "productoSku": "PLCSTPDJ6347D",
+    "talla": "0M",
+    "color": "AMARILLO MANGO",
+    "precioLista": 148.28,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSTPDJ6347D2L",
+    "productoSku": "PLCSTPDJ6347D",
+    "talla": "2L",
+    "color": "AMARILLO MANGO",
+    "precioLista": 165.52,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSTPDJ6347DCH",
+    "productoSku": "PLCSTPDJ6347D",
+    "talla": "CH",
+    "color": "AMARILLO MANGO",
+    "precioLista": 148.28,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSTPDJ6347DXL",
+    "productoSku": "PLCSTPDJ6347D",
+    "talla": "XL",
+    "color": "AMARILLO MANGO",
+    "precioLista": 148.28,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSTPDJ6352D0L",
+    "productoSku": "PLCSTPDJ6352D",
+    "talla": "0L",
+    "color": "ROSA CLARO",
+    "precioLista": 148.28,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSTPDJ6352D0M",
+    "productoSku": "PLCSTPDJ6352D",
+    "talla": "0M",
+    "color": "ROSA CLARO",
+    "precioLista": 148.28,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSTPDJ6352D2L",
+    "productoSku": "PLCSTPDJ6352D",
+    "talla": "2L",
+    "color": "ROSA CLARO",
+    "precioLista": 165.52,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSTPDJ6352DCH",
+    "productoSku": "PLCSTPDJ6352D",
+    "talla": "CH",
+    "color": "ROSA CLARO",
+    "precioLista": 148.28,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSTPDJ6352DXL",
+    "productoSku": "PLCSTPDJ6352D",
+    "talla": "XL",
+    "color": "ROSA CLARO",
+    "precioLista": 148.28,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSTPDJ63L7D0L",
+    "productoSku": "PLCSTPDJ63L7D",
+    "talla": "0L",
+    "color": "AZUL SKY",
+    "precioLista": 148.28,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSTPDJ63L7D0M",
+    "productoSku": "PLCSTPDJ63L7D",
+    "talla": "0M",
+    "color": "AZUL SKY",
+    "precioLista": 148.28,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSTPDJ63L7D2L",
+    "productoSku": "PLCSTPDJ63L7D",
+    "talla": "2L",
+    "color": "AZUL SKY",
+    "precioLista": 165.52,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSTPDJ63L7DCH",
+    "productoSku": "PLCSTPDJ63L7D",
+    "talla": "CH",
+    "color": "AZUL SKY",
+    "precioLista": 148.28,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "PLCSTPDJ63L7DXL",
+    "productoSku": "PLCSTPDJ63L7D",
+    "talla": "XL",
+    "color": "AZUL SKY",
+    "precioLista": 148.28,
+    "esPrecioEstimado": false
+  },
+  {
+    "id": "var-080",
+    "productoSku": "BATA-DOC-009",
+    "talla": "CH",
+    "color": "Blanco",
+    "precioLista": 420,
+    "esPrecioEstimado": true
+  },
+  {
+    "id": "var-081",
+    "productoSku": "BATA-DOC-009",
+    "talla": "M",
+    "color": "Blanco",
+    "precioLista": 420,
+    "esPrecioEstimado": true
+  },
+  {
+    "id": "var-082",
+    "productoSku": "BATA-DOC-009",
+    "talla": "G",
+    "color": "Blanco",
+    "precioLista": 420,
+    "esPrecioEstimado": true
+  },
+  {
+    "id": "var-083",
+    "productoSku": "BATA-DOC-009",
+    "talla": "XL",
+    "color": "Blanco",
+    "precioLista": 420,
+    "esPrecioEstimado": true
+  }
+]
