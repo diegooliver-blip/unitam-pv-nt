@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import {
-  ArrowLeft, ArrowRight, Check, Minus, Plus, Search, Shirt, Trash2, X,
+  ArrowLeft, ArrowRight, Check, Minus, Plus, Search, Shirt, ShoppingCart, Trash2, X,
 } from "lucide-react";
 import { MODELOS, SKUS, TALLAS, formatoMXN, type Modelo } from "@/lib/datos-reales";
 import { piezasDe, usePedido, type RenglonTalla } from "@/lib/pedido-erp";
@@ -86,9 +86,17 @@ export function Paso2Prendas({
         </div>
       </div>
 
-      {/* Partidas ya capturadas */}
+      {/* Carrito */}
       {partidas.length > 0 && (
-        <ul className="mt-4 space-y-2">
+        <section className="mt-4">
+          <h3 className="mb-2 flex items-center gap-2 text-sm font-bold text-foreground">
+            <ShoppingCart className="size-4 text-primary" />
+            Carrito
+            <span className="rounded-full bg-primary px-2 py-0.5 text-[10px] font-bold text-primary-foreground tabular-nums">
+              {partidas.length}
+            </span>
+          </h3>
+        <ul className="space-y-2">
           {partidas.map((p) => (
             <li
               key={p.id}
@@ -119,6 +127,7 @@ export function Paso2Prendas({
             </li>
           ))}
         </ul>
+        </section>
       )}
 
       {/* Rejilla de modelos */}
@@ -369,8 +378,8 @@ function PanelTallas({
             }
             className="touch inline-flex items-center gap-2 rounded-xl bg-primary px-5 text-base font-bold text-primary-foreground disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground"
           >
-            <Check className="size-5" strokeWidth={3} />
-            Agregar al pedido
+            <ShoppingCart className="size-5" strokeWidth={2.5} />
+            Agregar al carrito
           </button>
         </footer>
       </div>
