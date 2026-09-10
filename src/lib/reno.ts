@@ -3,7 +3,9 @@ import {
   NOMBRE_CLASE, PRENDAS, precioPrenda, rangoPrenda, TIPOS_LOGO,
   type Lista, type Prenda,
 } from "@/lib/catalogo-oficial";
-import { POSICION_DEFAULT, POSICIONES_PREVIA } from "@/lib/bordado";
+import {
+  cmDeTamano, POSICIONES_PREVIA, precioBordado, type TamanoBordado,
+} from "@/lib/bordado";
 import { formatoMXN } from "@/lib/precios";
 
 /* RENO · asistente de mostrador.
@@ -214,7 +216,10 @@ export function buscarPrendas(e: Extraido, lista: Lista, limite = 3): Prenda[] {
     }
     if (e.manga === "larga" && (/larga/i.test(p.manga) || /\bML\b/.test(p.descripcion))) n += 25;
     if (e.manga === "corta" && (/corta/i.test(p.manga) || /\bMC\b/.test(p.descripcion))) n += 25;
-    for (const w of palabras) if (d.includes(w) || normalizar(p.material).includes(w)) n += 8;
+    /* Palabra completa, no subcadena: "bla" no debe puntuar contra "BLANCO".
+     * Con subcadenas, cualquier ruido dictado encontraba prendas. */
+    const fichas = new Set(`${d} ${normalizar(p.material)}`.split(/[^a-z0-9]+/));
+    for (const w of palabras) if (fichas.has(w)) n += 8;
     if (p.foto) n += 12;
     if (p.vistas >= 4) n += 8;
     if (e.talla && p.tallas.includes(e.talla)) n += 6;
@@ -237,7 +242,16 @@ export function tallasConPrecio(p: Prenda, lista: Lista) {
     .sort((a, b) => (ORDEN.get(a.talla) ?? 99) - (ORDEN.get(b.talla) ?? 99));
 }
 
-/* ── Respuesta ───────────────────────────────────────────────────────────── */
+/* ── Lo que RENO puede hacer ──────────────────────────────────────────────
+ *
+ * Cada acción es algo que la pantalla ejecuta cuando la vendedora toca. RENO
+ * nunca escribe en el pedido por su cuenta: propone, y el toque es el que
+ * manda. Así los seis taps intocables siguen siendo taps de una persona.
+ */
+
+/** Logotipo ya identificado: la clave con la que se borda, su nombre y si su
+ * arte está publicado (5 085 de 26 859 lo están). */
+export type Logo = { clave: string; nombre: string; arte: 0 | 1 };
 
 export type Accion =
   | { tipo: "opciones"; prendas: Prenda[] }
@@ -245,23 +259,140 @@ export type Accion =
   | { tipo: "preguntaBordado" }
   | { tipo: "irBordado" }
   | { tipo: "irCerrar" }
-  /* RENO no resuelve el logotipo por su cuenta: propone y la vendedora toca.
-   * Con 26 859 logotipos en el índice, y varios con la misma descripción,
-   * elegir "el de IMSS" por nombre sería adivinar cuál de todos. */
+  | { tipo: "irPrendas" }
   | { tipo: "pedirLogo"; posiciones: string[]; consulta: string | null; tipoLogo: string | null; tamano: string | null }
+  | { tipo: "pedirPosicion"; logo: Logo; tipoLogo: string | null; tamano: TamanoBordado | null }
+  | { tipo: "pedirTamano"; logo: Logo; posiciones: string[]; tipoLogo: string | null }
+  | { tipo: "aplicar"; logo: Logo; posiciones: string[]; tamano: TamanoBordado; tipoLogo: string }
+  | { tipo: "quitarPrenda" }
   | { tipo: "subirLogo" };
 
 export type Respuesta = { texto: string; accion?: Accion; chips?: string[] };
 
-const CLASES_TEXTO = Object.values(NOMBRE_CLASE).slice(0, 6).join(", ");
+/* ── Memoria corta ────────────────────────────────────────────────────────
+ *
+ * RENO recuerda una sola cosa: la pregunta que dejó abierta. Con eso puede
+ * armar el pedido preguntando de a una — logotipo, luego dónde, luego de qué
+ * tamaño — y entender "en la espalda" o "grande" como respuesta a lo que
+ * acababa de preguntar, sin arrastrar datos viejos de hace diez mensajes.
+ */
+export type Pendiente =
+  | { que: "posicion"; logo: Logo; tipoLogo: string | null; tamano: TamanoBordado | null }
+  | { que: "tamano"; logo: Logo; posiciones: string[]; tipoLogo: string | null }
+  | null;
+
+export function pendienteDe(a: Accion | undefined): Pendiente {
+  if (a?.tipo === "pedirPosicion") {
+    return { que: "posicion", logo: a.logo, tipoLogo: a.tipoLogo, tamano: a.tamano };
+  }
+  if (a?.tipo === "pedirTamano") {
+    return { que: "tamano", logo: a.logo, posiciones: a.posiciones, tipoLogo: a.tipoLogo };
+  }
+  return null;
+}
+
+/** Lo que RENO sabe del momento: en qué ventana está la vendedora y cómo va
+ * el pedido. Sin esto contestaría igual en el catálogo que en el cierre. */
+export type Ctx = {
+  /** 0 cliente · 1 prendas · 2 bordado · 3 revisar y cerrar. */
+  paso: number;
+  conPartidas: boolean;
+  piezas: number;
+  total: number;
+  pendiente: Pendiente;
+};
+
+const nombrePos = (clave: string) =>
+  POSICIONES_PREVIA.find((p) => p.clave === clave)?.nombre ?? clave;
+
+const listaPos = (claves: string[]) => claves.map(nombrePos).join(", ").toLowerCase();
+
+/** El cierre de la cadena: lo que se va a bordar, con su medida real y su
+ * precio real, antes de escribirlo en el pedido. */
+export function respuestaAplicar(
+  logo: Logo,
+  posiciones: string[],
+  tamano: TamanoBordado,
+  tipoLogo: string,
+  lista: Lista,
+): Respuesta {
+  const primera = POSICIONES_PREVIA.find((p) => p.clave === posiciones[0]) ?? null;
+  const cm = cmDeTamano(primera, tamano);
+  const precio = precioBordado(tipoLogo, tamano, lista);
+  return {
+    texto:
+      `Hecho: ${logo.nombre}, ${tamano}, en ${listaPos(posiciones)}. ` +
+      (cm != null
+        ? `Mide ${cm} cm de ancho en ${nombrePos(posiciones[0] ?? "").toLowerCase()}. `
+        : "De esa posición no tengo la medida capturada, así que no te prometo centímetros. ") +
+      `Son ${formatoMXN(precio)} por prenda en cada posición` +
+      (posiciones.length > 1 ? ` y van ${posiciones.length}. ` : ". ") +
+      "¿Le pongo otro logotipo o te lo muestro ya puesto?" +
+      (logo.arte === 0
+        ? ` Un aviso: el arte de ${logo.clave} todavía no está publicado, así que en la vista previa sale el recuadro sin imagen. El taller sí lo tiene digitalizado.`
+        : ""),
+    accion: { tipo: "aplicar", logo, posiciones, tamano, tipoLogo },
+    chips: ["Otro logotipo", "Muéstrame cómo queda", "Cerrar el pedido"],
+  };
+}
 
 /* «no lleva bordado», «sin logo». Se prueba sobre el texto ya normalizado,
  * donde los espacios son simples, para no depender de escapes de regex. */
 const NEGATIVO_BORDADO = /(^| )(no|sin) .*(bordad|logo)|^no$|^sin bordado$/;
 
-export function responder(texto: string, lista: Lista, ctx: { enPaso: number; conPartidas: boolean }): Respuesta {
+const CLASES_TEXTO = Object.values(NOMBRE_CLASE).slice(0, 6).join(", ");
+
+export function responder(texto: string, lista: Lista, ctx: Ctx): Respuesta {
   const t = normalizar(texto);
   const e = extraer(texto);
+  const tipoDe = (x: string | null) => x ?? "Bordado";
+
+  /* ── 1. Lo primero: la pregunta que RENO dejó abierta ── */
+
+  if (ctx.pendiente?.que === "posicion") {
+    const p = ctx.pendiente;
+    if (/(cancela|olvidalo|ya no|mejor otro)/.test(t)) {
+      return {
+        texto: "Va, lo dejamos. ¿Otro logotipo o cerramos el pedido?",
+        chips: ["Otro logotipo", "Cerrar el pedido"],
+      };
+    }
+    const claves =
+      e.posiciones.length > 0
+        ? e.posiciones
+        : /(todas|todos lados|en todo|donde sea)/.test(t)
+          ? POSICIONES_PREVIA.map((x) => x.clave)
+          : [];
+    if (claves.length > 0) {
+      const tam = e.tamano ?? p.tamano;
+      if (tam) return respuestaAplicar(p.logo, claves, tam, tipoDe(p.tipoLogo), lista);
+      return {
+        texto: `Va: ${p.logo.nombre} en ${listaPos(claves)}. ¿De qué tamaño lo quieres?`,
+        accion: { tipo: "pedirTamano", logo: p.logo, posiciones: claves, tipoLogo: p.tipoLogo },
+      };
+    }
+    return {
+      texto: `¿Dónde va ${p.logo.nombre}? Tócalo aquí abajo o dímelo: espalda, pecho derecho, pecho izquierdo, manga o frente centrado. Pueden ser varias.`,
+      accion: { tipo: "pedirPosicion", logo: p.logo, tipoLogo: p.tipoLogo, tamano: p.tamano },
+    };
+  }
+
+  if (ctx.pendiente?.que === "tamano") {
+    const p = ctx.pendiente;
+    if (e.tamano) return respuestaAplicar(p.logo, p.posiciones, e.tamano, tipoDe(p.tipoLogo), lista);
+    if (e.posiciones.length > 0) {
+      return {
+        texto: `Cambio la posición: ${listaPos(e.posiciones)}. ¿De qué tamaño?`,
+        accion: { tipo: "pedirTamano", logo: p.logo, posiciones: e.posiciones, tipoLogo: p.tipoLogo },
+      };
+    }
+    return {
+      texto: "Chico, mediano o grande. Tócalo y te digo cuánto mide y cuánto cuesta en esa posición.",
+      accion: { tipo: "pedirTamano", logo: p.logo, posiciones: p.posiciones, tipoLogo: p.tipoLogo },
+    };
+  }
+
+  /* ── 2. Cortesías y navegación ── */
 
   if (/^(hola|buenas|hey|que tal|buenos dias|buenas tardes)/.test(t)) {
     return {
@@ -271,11 +402,60 @@ export function responder(texto: string, lista: Lista, ctx: { enPaso: number; co
     };
   }
 
-  if (/(gracias|listo|ya|eso es todo|nada mas)/.test(t) && ctx.conPartidas) {
+  if (/(quita|quitar|elimina|elimin|borra|borrar|saca|remueve|cancela la|cancelar la)/.test(t)) {
+    if (!ctx.conPartidas) {
+      return {
+        texto: "Todavía no hay nada en el pedido que quitar. ¿Empezamos con una prenda?",
+        chips: ["Quiero una polo negra"],
+      };
+    }
+    return {
+      texto: "Claro. ¿Cuál quito? Toca la que sobra y la saco del pedido.",
+      accion: { tipo: "quitarPrenda" },
+    };
+  }
+
+  if (/(cuanto|total|suma|cuenta|precio final|sale en)/.test(t) && ctx.conPartidas) {
+    return {
+      texto: `Van ${ctx.piezas} piezas: ${formatoMXN(ctx.total)} con IVA. El desglose completo, prenda por prenda y bordado por bordado, está en la pantalla de revisar y cerrar.`,
+      chips: ["Ver el desglose", "Agregar otra prenda", "Quita una prenda"],
+    };
+  }
+
+  if (
+    /(otra prenda|otro modelo|mas prendas|otra playera|otro producto|agregar otra|agrega otra|seguir comprando|ver catalogo|ver el catalogo)/.test(
+      t,
+    )
+  ) {
+    return {
+      texto: "Va, te regreso al catálogo. Dime qué prenda buscas y de qué color y te muestro opciones.",
+      accion: { tipo: "irPrendas" },
+      chips: ["Camisa manga larga blanca", "Polo azul marino"],
+    };
+  }
+
+  if (/(muestrame como|como queda|como va a quedar|previsualiz|modelado|las vistas|ver la prenda)/.test(t)) {
+    return {
+      texto:
+        "Te llevo a la prenda. Cuando esté como lo quiere el cliente, toca GENERAR MI BORDADO PERSONALIZADO y la ves vista por vista antes de firmar.",
+      accion: { tipo: "irBordado" },
+    };
+  }
+
+  if (/(cerrar|cierra|terminar|termina|finaliza|ya esta|pagar|cobrar|firmar|desglose|ticket)/.test(t) && ctx.conPartidas) {
+    return {
+      texto:
+        "Vamos a revisar y cerrar. Ahí está el desglose con la foto de cada prenda, el IVA de la sucursal y la firma.",
+      accion: { tipo: "irCerrar" },
+    };
+  }
+
+  if (/(gracias|listo|eso es todo|nada mas)/.test(t) && ctx.conPartidas) {
     return { texto: "Perfecto. ¿Este pedido lleva bordado?", accion: { tipo: "preguntaBordado" } };
   }
 
-  // Bordado dictado de corrido: posiciones + logotipo en una sola frase.
+  /* ── 3. Bordado ── */
+
   if (e.posiciones.length > 0 || e.logoTexto || (/bordad|logo|impres|vinil|parche/.test(t) && ctx.conPartidas)) {
     if (NEGATIVO_BORDADO.test(t)) {
       return {
@@ -299,7 +479,7 @@ export function responder(texto: string, lista: Lista, ctx: { enPaso: number; co
       texto:
         nombres.length > 0
           ? `Va: bordado en ${nombres.join(", ").toLowerCase()}. ¿Cuál logotipo quieres? Tócalo de la lista y lo dejo puesto en ${nombres.length === 1 ? "esa posición" : `las ${nombres.length} posiciones`} de una vez.`
-          : `¿Cuál logotipo quieres? Tócalo y lo pongo en el ${POSICION_DEFAULT.nombre.toLowerCase()}; de ahí lo puedes mover o cambiarle el tamaño.`,
+          : "¿Cuál logotipo quieres? Toca uno y en seguida te pregunto dónde va y de qué tamaño.",
       accion: {
         tipo: "pedirLogo",
         posiciones: e.posiciones,
@@ -310,8 +490,7 @@ export function responder(texto: string, lista: Lista, ctx: { enPaso: number; co
     };
   }
 
-
-  if (/^(si|sí|claro|va|simon|correcto)$/.test(t) && ctx.enPaso === 1) {
+  if (/^(si|claro|va|simon|correcto|adelante)$/.test(t) && ctx.paso <= 1) {
     return { texto: "Va. Te llevo a personalizar el bordado.", accion: { tipo: "irBordado" } };
   }
 
@@ -322,7 +501,8 @@ export function responder(texto: string, lista: Lista, ctx: { enPaso: number; co
     };
   }
 
-  // Búsqueda de prenda.
+  /* ── 4. Búsqueda de prenda ── */
+
   const encontradas = buscarPrendas(e, lista);
   if (encontradas.length > 0) {
     const cuantas = encontradas.length;
@@ -343,7 +523,7 @@ export function responder(texto: string, lista: Lista, ctx: { enPaso: number; co
   }
 
   // Si la lista del pedido no cotiza NADA, el problema es la lista, no la
-  // busqueda: decirlo evita que la vendedora crea que no hay existencia.
+  // búsqueda: decirlo evita que la vendedora crea que no hay existencia.
   if (PRENDAS.filter((x) => rangoPrenda(x.sku, lista)).length === 0) {
     return {
       texto: `La lista ${lista} no tiene precios cargados, así que no puedo cotizar nada con ella. Cámbiala a MENUDEO en el paso anterior y vuelvo a buscar.`,
@@ -360,10 +540,61 @@ export function responder(texto: string, lista: Lista, ctx: { enPaso: number; co
     };
   }
 
+  /* ── 5. Cuando no entiende, ofrece lo que se puede hacer AQUÍ ── */
+
+  if (ctx.paso === 2) {
+    return {
+      texto:
+        "No te entendí. En el bordado puedo: poner otro logotipo, cambiarlo de posición o de tamaño, quitar una prenda o llevarte a ver cómo queda.",
+      chips: ["Otro logotipo", "Muéstrame cómo queda", "Quita una prenda", "Cerrar el pedido"],
+    };
+  }
+  if (ctx.paso >= 3) {
+    return {
+      texto:
+        "No te entendí. Aquí en el cierre puedo decirte el total, quitar una prenda, agregar otra o regresarte al bordado.",
+      chips: ["¿Cuánto es el total?", "Quita una prenda", "Agregar otra prenda"],
+    };
+  }
   return {
     texto: `No te entendí. Dime la prenda y el color: «polo negra», «camisa manga larga blanca», «filipina de chef». Manejo ${CLASES_TEXTO} y más.`,
     chips: ["Quiero una polo negra", "Camisa manga larga", "Bata de hospital"],
   };
+}
+
+/* ── RENO sabe en qué ventana está ────────────────────────────────────────
+ *
+ * Cada vez que la vendedora cambia de paso, RENO dice qué se puede hacer ahí.
+ * No es decoración: es lo que evita que ella tenga que adivinar si el chat
+ * sirve para lo que tiene enfrente.
+ */
+export function mensajePaso(
+  paso: number,
+  ctx: { conPartidas: boolean; piezas: number },
+): Respuesta | null {
+  if (paso === 1) {
+    return {
+      texto: ctx.conPartidas
+        ? `Estamos en el catálogo y llevas ${ctx.piezas} piezas. Dime otra prenda o pasamos al bordado.`
+        : "Estamos en el catálogo. Dime la prenda y el color y te muestro opciones con su precio y sus tallas.",
+      chips: ["Quiero una polo negra", "Camisa manga larga blanca"],
+    };
+  }
+  if (paso === 2) {
+    return {
+      texto:
+        "Ya estamos en el bordado. Dime qué logotipo va y te pregunto dónde y de qué tamaño; o dímelo de corrido: «logo de IMSS en espalda, grande».",
+      chips: ["Ver sus logotipos", "No lleva bordado", "¿Cuánto es el total?"],
+    };
+  }
+  if (paso === 3) {
+    return {
+      texto:
+        "Estamos en revisar y cerrar. Aquí puedo decirte el total, quitar una prenda o agregar otra. La firma y el confirmar son tuyos.",
+      chips: ["¿Cuánto es el total?", "Quita una prenda", "Agregar otra prenda"],
+    };
+  }
+  return null;
 }
 
 export const SALUDO_RENO =

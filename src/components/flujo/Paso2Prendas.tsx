@@ -129,7 +129,12 @@ export function Paso2Prendas({
       {vista === "reno" ? (
         <>
           <div className="mt-5">
-            <Reno variante="principal" onIrBordado={onContinuar} onIrCerrar={onContinuar} />
+            <Reno
+              variante="principal"
+              paso={1}
+              onIrBordado={onContinuar}
+              onIrCerrar={onContinuar}
+            />
           </div>
           <div className="mt-6 flex flex-wrap gap-3">
             <button

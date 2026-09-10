@@ -1,17 +1,21 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Bot, Check, ImageOff, ImageUp, Loader2, Mic, MicOff, Minus, Plus, Send,
-  Search, ShoppingCart, Sparkles,
+  Search, ShoppingCart, Sparkles, Trash2,
 } from "lucide-react";
 import { fotoDe } from "@/lib/fotos";
 import type { Lista, Prenda } from "@/lib/catalogo-oficial";
 import { formatoMXN, listaValida } from "@/lib/precios";
-import { POSICION_DEFAULT, POSICIONES_PREVIA } from "@/lib/bordado";
+import {
+  cmDeTamano, OPCIONES_TAMANO, POSICIONES_PREVIA, precioBordado,
+  type TamanoBordado,
+} from "@/lib/bordado";
 import { urlArteLogo } from "@/lib/logos-norte-url";
 import type { FilaLogo, Sugerencias } from "@/lib/logos-busqueda";
 import {
-  CHIPS_INICIO, responder, SALUDO_RENO, tallasConPrecio,
-  type Accion, type Respuesta,
+  CHIPS_INICIO, mensajePaso, pendienteDe, responder, respuestaAplicar,
+  SALUDO_RENO, tallasConPrecio,
+  type Accion, type Logo, type Pendiente, type Respuesta,
 } from "@/lib/reno";
 import { ELECCION_INICIAL, usePedido, type RenglonTalla } from "@/lib/pedido-erp";
 
@@ -42,17 +46,22 @@ type Dictado = {
 
 export function Reno({
   variante,
+  paso,
+  onIrPrendas,
   onIrBordado,
   onIrCerrar,
   onSubirLogo,
 }: {
   variante: "principal" | "columna";
+  /** Ventana en la que está la vendedora. RENO contesta según dónde esté. */
+  paso: number;
+  onIrPrendas?: () => void;
   onIrBordado?: () => void;
   onIrCerrar?: () => void;
   onSubirLogo?: () => void;
 }) {
   const {
-    encabezado, partidas, agregarPartida, setEleccion, totales,
+    encabezado, partidas, agregarPartida, eliminarPartida, setEleccion, totales,
   } = usePedido();
   const lista = listaValida(encabezado.lista);
 
@@ -60,6 +69,8 @@ export function Reno({
     { de: "reno", texto: SALUDO_RENO, chips: [...CHIPS_INICIO] },
   ]);
   const [entrada, setEntrada] = useState("");
+  /* La única memoria de la conversación: la pregunta que quedó abierta. */
+  const [pendiente, setPendiente] = useState<Pendiente>(null);
   const [pensando, setPensando] = useState(false);
   const [dictando, setDictando] = useState(false);
   const fin = useRef<HTMLDivElement | null>(null);
@@ -80,6 +91,21 @@ export function Reno({
     fin.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
   }, [msjs, pensando]);
 
+  /* RENO sabe en qué ventana está la vendedora: al cambiar de paso dice qué
+   * se puede hacer ahí, para que el chat nunca quede desfasado de la pantalla. */
+  const pasoAnterior = useRef(paso);
+  useEffect(() => {
+    if (paso === pasoAnterior.current) return;
+    pasoAnterior.current = paso;
+    const m = mensajePaso(paso, { conPartidas: partidas.length > 0, piezas: totales.prendas });
+    if (!m) return;
+    setPendiente(null);
+    setMsjs((x) => [
+      ...x,
+      { de: "reno", texto: m.texto, ...(m.chips ? { chips: m.chips } : {}) },
+    ]);
+  }, [paso, partidas.length, totales.prendas]);
+
   function decir(r: Respuesta) {
     setMsjs((m) => [
       ...m,
@@ -90,12 +116,15 @@ export function Reno({
         ...(r.chips ? { chips: r.chips } : {}),
       },
     ]);
+    setPendiente(pendienteDe(r.accion));
     if (r.accion?.tipo === "irBordado") onIrBordado?.();
     if (r.accion?.tipo === "irCerrar") onIrCerrar?.();
+    if (r.accion?.tipo === "irPrendas") onIrPrendas?.();
     if (r.accion?.tipo === "subirLogo") onSubirLogo?.();
     // "pedirLogo" no aplica nada por su cuenta: lleva a la pantalla de bordado
     // para que la prenda se vea, y espera el toque de la vendedora.
     if (r.accion?.tipo === "pedirLogo") onIrBordado?.();
+    if (r.accion?.tipo === "aplicar") aplicarBordado(r.accion);
   }
 
   function enviar(texto: string) {
@@ -106,7 +135,15 @@ export function Reno({
     setPensando(true);
     // Una pausa corta: leer la respuesta en el instante cero se siente falso.
     window.setTimeout(() => {
-      decir(responder(t, lista, { enPaso: variante === "principal" ? 1 : 2, conPartidas: partidas.length > 0 }));
+      decir(
+        responder(t, lista, {
+          paso,
+          conPartidas: partidas.length > 0,
+          piezas: totales.prendas,
+          total: totales.total,
+          pendiente,
+        }),
+      );
       setPensando(false);
     }, 320);
   }
@@ -209,54 +246,96 @@ export function Reno({
     ]);
   }
 
-  /* El toque que pone el logotipo. Es el tercero de los seis taps intocables
-   * (elegir logo/texto): RENO propone, la vendedora elige, y solo entonces se
-   * escribe en el pedido. Se replica a las demás tallas del renglón, que es lo
-   * que pasa el 95 % de las veces; en el paso 3 se puede abrir el caso
-   * especial de una talla con otro logo. */
-  function aplicarLogo(
+  /* ── Lo que RENO ejecuta cuando la vendedora toca ───────────────────────
+   *
+   * El bordado se arma preguntando de a una cosa: logotipo → dónde → de qué
+   * tamaño. Ese es el orden del mostrador y el de la metodología: el logo
+   * primero, y la posición y el tamaño viéndolos puestos sobre la prenda.
+   * Nada se escribe en el pedido hasta que las tres están resueltas.
+   */
+
+  const nombresDe = (claves: string[]) =>
+    claves
+      .map((c) => POSICIONES_PREVIA.find((x) => x.clave === c)?.nombre ?? c)
+      .join(", ")
+      .toLowerCase();
+
+  /** Tap 3 de los seis intocables: elegir el logotipo. */
+  function elegirLogo(
     fila: FilaLogo,
     posiciones: string[],
     tipoLogo: string | null,
     tamano: string | null,
   ) {
+    const logo: Logo = { clave: fila[0], nombre: fila[1], arte: fila[3] };
+    const tam: TamanoBordado | null =
+      tamano === "grande" ? "grande" : tamano === "mediano" ? "mediano" : tamano === "chico" ? "chico" : null;
+    setMsjs((m) => [...m, { de: "cliente", texto: `El logotipo ${logo.nombre}` }]);
+    if (posiciones.length === 0) {
+      decir({
+        texto: `Va con ${logo.nombre}. ¿Dónde lo quieres? Puedes marcar varias posiciones y las pongo todas de una vez.`,
+        accion: { tipo: "pedirPosicion", logo, tipoLogo, tamano: tam },
+      });
+      return;
+    }
+    conPosiciones(logo, posiciones, tipoLogo, tam);
+  }
+
+  function conPosiciones(
+    logo: Logo,
+    posiciones: string[],
+    tipoLogo: string | null,
+    tamano: TamanoBordado | null,
+  ) {
+    if (tamano) {
+      decir(respuestaAplicar(logo, posiciones, tamano, tipoLogo ?? "Bordado", lista));
+      return;
+    }
+    decir({
+      texto: `Va: ${logo.nombre} en ${nombresDe(posiciones)}. ¿De qué tamaño lo quieres?`,
+      accion: { tipo: "pedirTamano", logo, posiciones, tipoLogo },
+    });
+  }
+
+  /** Escribe el bordado en el pedido. Se replica a las demás tallas del
+   * renglón, que es lo que pasa el 95 % de las veces; el caso especial de una
+   * talla con otro logotipo se abre en el paso 3. */
+  function aplicarBordado(a: Extract<Accion, { tipo: "aplicar" }>) {
     const p = partidas[partidas.length - 1];
     if (!p) return;
     const renglon = p.renglones.find((x) => x.cantidad > 0);
     if (!renglon) return;
-    const claves = posiciones.length > 0 ? posiciones : [POSICION_DEFAULT.clave];
-    const talla: "chico" | "mediano" | "grande" =
-      tamano === "grande" ? "grande" : tamano === "mediano" ? "mediano" : "chico";
-    for (const clave of claves) {
+    for (const clave of a.posiciones) {
       setEleccion(p.id, renglon.sku, clave, {
         ...ELECCION_INICIAL,
-        logo: fila[0],
-        logoNombre: fila[1],
+        logo: a.logo.clave,
+        logoNombre: a.logo.nombre,
         arteDelCliente: false,
-        tipo: tipoLogo ?? "Bordado",
-        tamano: talla,
+        tipo: a.tipoLogo,
+        tamano: a.tamano,
       });
     }
-    const donde = claves
-      .map((c) => POSICIONES_PREVIA.find((x) => x.clave === c)?.nombre ?? c)
-      .join(", ")
-      .toLowerCase();
+    onIrBordado?.();
+  }
+
+  /** Quitar una prenda del pedido. Siempre con un toque de por medio: RENO
+   * ofrece la lista, nunca borra por su cuenta lo que alguien pidió. */
+  function quitarPrenda(id: string, descripcion: string) {
+    eliminarPartida(id);
+    const quedan = partidas.filter((x) => x.id !== id).length;
     setMsjs((m) => [
       ...m,
-      { de: "cliente", texto: `El logotipo ${fila[1]}` },
+      { de: "cliente", texto: `Quita ${descripcion}` },
       {
         de: "reno",
         texto:
-          `Puesto: ${fila[1]} en ${donde}, tamaño ${talla}, ${(tipoLogo ?? "Bordado").toLowerCase()}. ` +
-          `Ya se ve sobre ${p.descripcion.toLowerCase()} en la pantalla. Cuando lo tengas, toca GENERAR MI BORDADO ` +
-          `PERSONALIZADO y te lo muestro vista por vista para que el cliente lo firme.` +
-          (fila[3] === 0
-            ? ` Un aviso honesto: de este logotipo (${fila[0]}) el taller tiene la digitalización, pero su arte todavía no está publicado, así que en la vista previa sale el recuadro sin imagen.`
-            : ""),
-        chips: ["Ponlo también en la espalda", "Hazlo grande", "Así está bien"],
+          `Fuera: ${descripcion}. ` +
+          (quedan === 0
+            ? "El pedido quedó vacío. Dime otra prenda y lo volvemos a armar."
+            : `Quedan ${quedan} ${quedan === 1 ? "partida" : "partidas"} en el pedido.`),
+        chips: quedan === 0 ? ["Quiero una polo negra"] : ["¿Cuánto es el total?", "Agregar otra prenda"],
       },
     ]);
-    onIrBordado?.();
   }
 
 
@@ -326,7 +405,7 @@ export function Reno({
                 registrado={encabezado.registrado}
                 {...(onSubirLogo ? { onSubirLogo } : {})}
                 onElegir={(fila) =>
-                  aplicarLogo(
+                  elegirLogo(
                     fila,
                     (m.accion as { posiciones: string[] }).posiciones,
                     (m.accion as { tipoLogo: string | null }).tipoLogo,
@@ -334,6 +413,58 @@ export function Reno({
                   )
                 }
               />
+            )}
+
+            {m.accion?.tipo === "pedirPosicion" && (
+              <SelectorPosicion
+                logo={m.accion.logo}
+                onListo={(claves) => {
+                  const a = m.accion as Extract<Accion, { tipo: "pedirPosicion" }>;
+                  setMsjs((x) => [...x, { de: "cliente", texto: `En ${nombresDe(claves)}` }]);
+                  conPosiciones(a.logo, claves, a.tipoLogo, a.tamano);
+                }}
+              />
+            )}
+
+            {m.accion?.tipo === "pedirTamano" && (
+              <SelectorTamano
+                posiciones={m.accion.posiciones}
+                tipoLogo={m.accion.tipoLogo ?? "Bordado"}
+                lista={lista}
+                onElegir={(tam) => {
+                  const a = m.accion as Extract<Accion, { tipo: "pedirTamano" }>;
+                  setMsjs((x) => [...x, { de: "cliente", texto: `Tamaño ${tam}` }]);
+                  decir(respuestaAplicar(a.logo, a.posiciones, tam, a.tipoLogo ?? "Bordado", lista));
+                }}
+              />
+            )}
+
+            {m.accion?.tipo === "quitarPrenda" && (
+              <ul className="mt-2.5 space-y-1.5">
+                {partidas.map((p) => {
+                  const piezas = p.renglones.reduce((a, r) => a + r.cantidad, 0);
+                  return (
+                    <li key={p.id}>
+                      <button
+                        type="button"
+                        onClick={() => quitarPrenda(p.id, p.descripcion)}
+                        className="press flex w-full items-center gap-2 rounded-md border border-border bg-card p-2 text-left"
+                      >
+                        <Trash2 className="size-4 shrink-0 text-destructive" />
+                        <span className="min-w-0 flex-1">
+                          <span className="line-clamp-1 block text-[12px] font-semibold text-foreground">
+                            {p.descripcion}
+                          </span>
+                          <span className="block text-[11px] text-muted-foreground">
+                            {p.color || "—"} · {piezas} piezas
+                          </span>
+                        </span>
+                        <span className="shrink-0 text-[11px] font-semibold text-destructive">Quitar</span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
             )}
 
             {m.accion?.tipo === "preguntaBordado" && (
@@ -769,6 +900,109 @@ function SelectorLogos({
           El logotipo es nuevo: subirlo
         </button>
       )}
+    </div>
+  );
+}
+
+/* ── ¿Dónde va el logotipo? ───────────────────────────────────────────────
+ *
+ * Se marcan varias de una vez porque así se pide en mostrador: "espalda,
+ * frontal derecho y manga derecha". Las cinco posiciones son las más usadas
+ * del catálogo real de 9 548 reglas; las 131 completas siguen en el paso 3.
+ */
+function SelectorPosicion({ logo, onListo }: { logo: Logo; onListo: (claves: string[]) => void }) {
+  const [marcadas, setMarcadas] = useState<string[]>([]);
+  return (
+    <div className="mt-2.5 rounded-lg border border-border bg-card p-2.5">
+      <p className="text-[11px] font-semibold text-foreground">¿Dónde va {logo.nombre}?</p>
+      <div className="mt-2 flex flex-wrap gap-1.5">
+        {POSICIONES_PREVIA.map((p) => {
+          const puesta = marcadas.includes(p.clave);
+          return (
+            <button
+              key={p.clave}
+              type="button"
+              onClick={() =>
+                setMarcadas((x) => (puesta ? x.filter((c) => c !== p.clave) : [...x, p.clave]))
+              }
+              className={`press min-h-10 rounded-md border px-3 text-[12px] font-semibold ${
+                puesta ? "border-azure bg-azure-soft text-foreground" : "border-border bg-card text-muted-foreground"
+              }`}
+            >
+              {puesta && <Check className="mr-1 inline size-3.5" strokeWidth={3} />}
+              {p.nombre}
+              {p.maxCm != null && (
+                <span className="ml-1 font-normal text-muted-foreground">hasta {p.maxCm} cm</span>
+              )}
+            </button>
+          );
+        })}
+      </div>
+      <button
+        type="button"
+        disabled={marcadas.length === 0}
+        onClick={() => onListo(marcadas)}
+        className="press cta-primario mt-2 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-md text-sm font-semibold text-primary-foreground disabled:cursor-not-allowed disabled:bg-muted disabled:bg-none disabled:text-muted-foreground"
+      >
+        {marcadas.length === 0
+          ? "Marca al menos una posición"
+          : `Continuar con ${marcadas.length === 1 ? "1 posición" : `${marcadas.length} posiciones`}`}
+      </button>
+    </div>
+  );
+}
+
+/* ── ¿De qué tamaño? ──────────────────────────────────────────────────────
+ *
+ * Cada tamaño muestra su medida real EN ESA POSICIÓN y su precio real de la
+ * Lista de Precios OFICIAL. El cm no es una constante: sale del máximo de la
+ * posición por el factor con el que se compone, así que "grande" no mide lo
+ * mismo en un pecho que en una espalda. Donde no hay medida capturada, no se
+ * promete ningún cm.
+ */
+function SelectorTamano({
+  posiciones,
+  tipoLogo,
+  lista,
+  onElegir,
+}: {
+  posiciones: string[];
+  tipoLogo: string;
+  lista: Lista;
+  onElegir: (t: TamanoBordado) => void;
+}) {
+  const pos = POSICIONES_PREVIA.find((p) => p.clave === posiciones[0]) ?? null;
+  return (
+    <div className="mt-2.5 rounded-lg border border-border bg-card p-2.5">
+      <p className="text-[11px] font-semibold text-foreground">¿De qué tamaño?</p>
+      <ul className="mt-2 space-y-1.5">
+        {OPCIONES_TAMANO.map((o) => {
+          const cm = cmDeTamano(pos, o.valor);
+          const precio = precioBordado(tipoLogo, o.valor, lista);
+          return (
+            <li key={o.valor}>
+              <button
+                type="button"
+                onClick={() => onElegir(o.valor)}
+                className="press flex w-full items-center justify-between gap-2 rounded-md border border-border bg-card px-3 py-2 text-left"
+              >
+                <span>
+                  <span className="block text-[12px] font-semibold text-foreground">{o.etiqueta}</span>
+                  <span className="block text-[11px] text-muted-foreground">
+                    {cm != null ? `${cm} cm de ancho` : "medida pendiente de capturar"}
+                  </span>
+                </span>
+                <span className="shrink-0 text-[12px] font-semibold tabular-nums text-foreground">
+                  {formatoMXN(precio)}
+                  <span className="block text-[10px] font-normal text-muted-foreground">
+                    por prenda
+                  </span>
+                </span>
+              </button>
+            </li>
+          );
+        })}
+      </ul>
     </div>
   );
 }

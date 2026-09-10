@@ -1,8 +1,10 @@
 import { useState } from "react";
 import { useContador } from "@/lib/motion";
 import {
-  ArrowLeft, Check, Home, Lock, Mail, Printer, Store, Truck,
+  ArrowLeft, Check, Home, ImageOff, Lock, Mail, Printer, Store, Truck,
 } from "lucide-react";
+import { fotoDe } from "@/lib/fotos";
+import { urlArteLogo } from "@/lib/logos-norte-url";
 import { ESTATUS, PAQUETERIAS, SUCURSALES, formatoMXN } from "@/lib/datos-reales";
 import {
   bordadosDeRenglon, cargosDe, costoBordadoDe, usePedido,
@@ -119,15 +121,41 @@ export function Paso4Cerrar({ onAtras }: { onAtras: () => void }) {
         {partidas.map((p, iP) => {
           const prendas = p.renglones.reduce((a, r) => a + r.cantidad * r.precio, 0);
           const bordado = costoBordadoDe(p);
+          const foto = fotoDe(p.modelo);
           return (
             <li key={p.id} className="surface rounded-2xl px-4 py-4" style={{ ["--i" as string]: String(iP) }}>
               <div className="flex flex-wrap items-start justify-between gap-3">
-                <div className="min-w-0">
-                  <p className="font-mono text-[11px] font-bold text-primary">{p.modelo}</p>
-                  <p className="text-sm font-bold text-foreground">{p.descripcion}</p>
-                  <p className="text-xs text-muted-foreground">
-                    {p.color || "—"} · lista {p.lista}
-                  </p>
+                <div className="flex min-w-0 flex-1 items-start gap-3">
+                  {/* La foto real de la prenda: el cliente reconoce lo que
+                    * pidió por la imagen, no por el modelo de 13 caracteres. */}
+                  <span className="block w-14 shrink-0 overflow-hidden rounded-lg border border-border bg-secondary">
+                    <span className="block aspect-[3/4]">
+                      {foto ? (
+                        <img
+                          src={foto.principal}
+                          alt=""
+                          ref={(el) => {
+                            if (el?.complete) el.dataset["cargada"] = "true";
+                          }}
+                          onLoad={(ev) => {
+                            (ev.currentTarget as HTMLImageElement).dataset["cargada"] = "true";
+                          }}
+                          className="foto-lazy size-full object-cover"
+                        />
+                      ) : (
+                        <span className="grid size-full place-items-center">
+                          <ImageOff className="size-4 text-muted-foreground/60" />
+                        </span>
+                      )}
+                    </span>
+                  </span>
+                  <div className="min-w-0">
+                    <p className="font-mono text-[11px] font-bold text-primary">{p.modelo}</p>
+                    <p className="text-sm font-bold text-foreground">{p.descripcion}</p>
+                    <p className="text-xs text-muted-foreground">
+                      {p.color || "—"} · lista {p.lista}
+                    </p>
+                  </div>
                 </div>
                 <p className="font-display text-lg font-bold tabular-nums text-foreground">
                   {formatoMXN(prendas)}
@@ -160,11 +188,30 @@ export function Paso4Cerrar({ onAtras }: { onAtras: () => void }) {
                         {bs.length > 0 && (
                           <ul className="mt-0.5 space-y-0.5 text-muted-foreground">
                             {bs.map((bo, i) => (
-                              <li key={i}>
-                                {bo.modo === "texto" ? `“${bo.texto.texto}”` : bo.logo} ·{" "}
-                                {bo.tipo} {bo.tamano} ·{" "}
-                                <span className="font-semibold">
-                                  {formatoMXN(precioBordado(bo.tipo, bo.tamano, listaValida(e.lista)) * r.cantidad)}
+                              <li key={i} className="flex items-center gap-1.5">
+                                {bo.modo === "imagen" && bo.logo && (
+                                  <img
+                                    src={
+                                      bo.arteDelCliente && bo.logoNombre.startsWith("data:")
+                                        ? bo.logoNombre
+                                        : urlArteLogo(bo.logo)
+                                    }
+                                    alt=""
+                                    loading="lazy"
+                                    onError={(ev) => {
+                                      (ev.currentTarget as HTMLImageElement).style.visibility = "hidden";
+                                    }}
+                                    className="size-6 shrink-0 rounded border border-border bg-white object-contain p-0.5"
+                                  />
+                                )}
+                                <span className="min-w-0 flex-1">
+                                  {bo.modo === "texto"
+                                    ? `“${bo.texto.texto}”`
+                                    : bo.logoNombre || bo.logo}{" "}
+                                  · {bo.tipo} {bo.tamano} ·{" "}
+                                  <span className="font-semibold">
+                                    {formatoMXN(precioBordado(bo.tipo, bo.tamano, listaValida(e.lista)) * r.cantidad)}
+                                  </span>
                                 </span>
                               </li>
                             ))}

@@ -148,7 +148,13 @@ function Flujo() {
               )}
             </div>
             <aside className="min-w-0">
-              <Reno variante="columna" onIrCerrar={() => ir(3)} />
+              <Reno
+                variante="columna"
+                paso={paso}
+                onIrPrendas={() => ir(1)}
+                onIrBordado={() => ir(2)}
+                onIrCerrar={() => ir(3)}
+              />
             </aside>
           </div>
         ) : folio ? (
