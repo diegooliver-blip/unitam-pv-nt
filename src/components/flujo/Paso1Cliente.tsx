@@ -373,7 +373,10 @@ export function Paso1Cliente({ onContinuar }: { onContinuar: () => void }) {
         </div>
 
         {/* ── RFC · WhatsApp · Correo ─────────────────────────────────────── */}
-        <div className="grid gap-3 sm:grid-cols-2">
+        {/* Contacto: solo para capturar. Con el cliente identificado ya vive en
+          * su ficha de arriba, y repetirlo dos veces solo estorba. */}
+        <div className="disclose" data-abierto={!reconocido}>
+        <div className="grid gap-3 pb-px sm:grid-cols-2">
           <label className="block">
             <span className="mb-1.5 flex items-center gap-1.5 text-xs font-bold text-foreground">
               <Phone className="size-3.5 text-muted-foreground" />
@@ -408,6 +411,7 @@ export function Paso1Cliente({ onContinuar }: { onContinuar: () => void }) {
               className="w-full rounded-xl border border-input bg-card px-3.5 py-3 text-sm outline-none focus:border-primary focus:ring-4 focus:ring-ring/20"
             />
           </label>
+        </div>
         </div>
 
         <div className="disclose" data-abierto={!reconocido && e.cliente.trim().length > 1}>
