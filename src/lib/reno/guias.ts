@@ -1,17 +1,11 @@
-import indice from "./guias/INDEX.md?raw";
-import flujo from "./guias/flujo-4-pasos.md?raw";
-import tallas from "./guias/tallas.md?raw";
-import bordado from "./guias/bordado.md?raw";
-import logo from "./guias/subir-logo.md?raw";
-import entrega from "./guias/entrega-y-pago.md?raw";
-import precios from "./guias/precios-y-cargos.md?raw";
-import sitio from "./guias/faq-sitio.md?raw";
-import limites from "./guias/no-se-puede.md?raw";
+import { GUIAS as CRUDAS, INDICE } from "@/lib/reno/guias-generado";
 
 /* Las guías, servidas al chat desde su único origen: los .md de al lado.
  *
- * Se importan como texto crudo en vez de copiarse a strings de TypeScript para
- * que no haya dos versiones del mismo documento. La regla de las tres capas se
+ * El markdown de al lado es la unica copia que se edita a mano; guias-generado
+ * es su forma importable (npm run guias:reno). Se hace asi, y no con un import
+ * `?raw`, porque las guias tambien se leen desde node en el set de evaluacion
+ * vivo, donde no hay bundler. La regla de las tres capas se
  * respeta aquí: estos textos solo cubren proceso, reglas y preguntas
  * frecuentes. Ningún precio, talla, color ni logotipo se escribe en ellos — eso
  * se consulta con herramientas contra los datos reales, porque un precio
@@ -24,11 +18,9 @@ export const TEMAS = [
 
 export type Tema = (typeof TEMAS)[number];
 
-const GUIAS: Record<Tema, string> = {
-  flujo, tallas, bordado, logo, entrega, precios, sitio, limites,
-};
+const GUIAS = CRUDAS as Record<Tema, string>;
 
-export const INDICE_GUIAS = indice;
+export const INDICE_GUIAS = INDICE;
 
 export function guia(tema: Tema): string {
   return GUIAS[tema];

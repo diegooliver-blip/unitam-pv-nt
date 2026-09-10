@@ -317,6 +317,58 @@ function aAccion(nombre: string, a: Json, ctx: Contexto): AccionPropuesta | null
   }
 }
 
+/* Aplica una accion verde a una copia del pedido, para que las lecturas del
+ * mismo turno vean lo que la tablet va a ejecutar. Nunca toca el estado real:
+ * eso pasa en el cliente, con su respaldo y su Deshacer. */
+function proyectar(partidas: Partida[], a: AccionPropuesta): Partida[] {
+  if (a.tipo === "cantidad") {
+    return partidas.map((p) =>
+      p.id !== a.partidaId
+        ? p
+        : {
+            ...p,
+            renglones: p.renglones.map((r) =>
+              r.talla === a.talla ? { ...r, cantidad: a.cantidad } : r,
+            ),
+          },
+    );
+  }
+  if (a.tipo === "aplicar") {
+    return partidas.map((p) => {
+      const objetivo = p.renglones.find((r) => r.cantidad > 0);
+      if (!objetivo) return p;
+      const parche = Object.fromEntries(
+        a.posiciones.map((clave) => [
+          clave,
+          {
+            modo: "imagen" as const,
+            logo: a.logo.clave,
+            logoNombre: a.logo.nombre,
+            arteDelCliente: false,
+            tamano: a.tamano,
+            tipo: a.tipoLogo,
+            texto: { texto: "", fuente: "Normal" as const, colorHex: "#081D3E" },
+            generado: false,
+          },
+        ]),
+      );
+      return {
+        ...p,
+        renglones: p.renglones.map((r) =>
+          r.cantidad > 0 ? { ...r, elecciones: { ...r.elecciones, ...parche } } : r,
+        ),
+      };
+    });
+  }
+  if (a.tipo === "duplicar") {
+    const copias = (a.partidaId ? partidas.filter((p) => p.id === a.partidaId) : partidas).map(
+      (p, i) => ({ ...p, id: `${p.id}-copia${i}`, renglones: p.renglones.map((r) => ({ ...r })) }),
+    );
+    return [...partidas, ...copias];
+  }
+  return partidas;
+}
+
 /* ── El turno ─────────────────────────────────────────────────────────────── */
 
 const LECTURAS = new Set([
@@ -325,9 +377,13 @@ const LECTURAS = new Set([
 
 type ToolCall = { id: string; function: { name: string; arguments: string } };
 
-export const pensar = createServerFn({ method: "POST" })
-  .inputValidator((d: { mensajes: Mensaje[]; contexto: Contexto }) => d)
-  .handler(async ({ data }): Promise<Pensamiento> => {
+export type Peticion = { mensajes: Mensaje[]; contexto: Contexto };
+
+/* El turno, como funcion pura de su entrada. Se exporta aparte del server
+ * function para poder probarlo de verdad contra el modelo desde un script
+ * (evals/reno/vivo.ts) sin levantar el navegador. */
+export async function turno(data: Peticion): Promise<Pensamiento> {
+  {
     const llave = process.env["OPENAI_API_KEY"];
     if (!llave) return { modo: "local", razon: "sin llave configurada" };
 
@@ -363,6 +419,18 @@ export const pensar = createServerFn({ method: "POST" })
       },
     }));
 
+    /* Proyección del pedido dentro del turno.
+     *
+     * Un cambio verde lo ejecuta la tablet en el instante en que llega la
+     * respuesta, así que para el resto de ESTE turno ya es un hecho. Sin
+     * proyectarlo, el modelo pedía el resumen después de cambiar una cantidad,
+     * veía el número viejo y contestaba cosas como "te lo actualizo en cuanto
+     * la tablet confirme": verdadero en lo técnico y confuso en el mostrador.
+     * Los cambios ámbar NO se proyectan: están esperando aprobación y darlos
+     * por hechos sería mentir. */
+    let proyeccion: Partida[] = ctx.partidas;
+    const ctxAhora = (): Contexto => ({ ...ctx, partidas: proyeccion });
+
     let entrada = 0;
     let salida = 0;
     let cache = 0;
@@ -387,8 +455,10 @@ export const pensar = createServerFn({ method: "POST" })
             max_completion_tokens: 2400,
           }),
         });
-      } catch {
-        return { modo: "local", razon: "sin red hacia el proveedor" };
+      } catch (e) {
+        // El motivo se conserva: un "sin red" a secas no dice si fue DNS, un
+        // timeout o un cuerpo mal formado.
+        return { modo: "local", razon: `sin red hacia el proveedor: ${String(e)}` };
       }
 
       if (!r.ok) {
@@ -416,10 +486,19 @@ export const pensar = createServerFn({ method: "POST" })
         // Sin texto y sin herramientas no hay respuesta: mejor el motor local
         // que una burbuja vacia.
         if (!texto) return { modo: "local", razon: "el modelo no devolvio texto" };
+        /* Una sola tarjeta de opciones por turno: si el modelo buscó dos veces
+         * para comparar, lo que se le muestra al cliente es el resultado final,
+         * no dos rejas de tarjetas encimadas. */
+        const primeraOpciones = acciones.findIndex((x) => x.tipo === "opciones");
+        const ultimaOpciones = acciones.map((x) => x.tipo).lastIndexOf("opciones");
+        const limpias =
+          primeraOpciones === ultimaOpciones
+            ? acciones
+            : acciones.filter((x, i) => x.tipo !== "opciones" || i === ultimaOpciones);
         return {
           modo: "modelo",
           texto,
-          acciones,
+          acciones: limpias,
           modelo,
           tokens: { entrada, salida, cache },
           vueltas: vuelta,
@@ -451,16 +530,16 @@ export const pensar = createServerFn({ method: "POST" })
               resultado = verProducto(args, lista);
               break;
             case "buscar_logo":
-              resultado = await buscarLogo(args, ctx);
+              resultado = await buscarLogo(args, ctxAhora());
               break;
             case "consultar_guia":
               resultado = consultarGuia(args);
               break;
             case "resumen_pedido":
-              resultado = resumenPedido(ctx);
+              resultado = resumenPedido(ctxAhora());
               break;
             case "cotizar":
-              resultado = cotizarEscenarios(args, ctx);
+              resultado = cotizarEscenarios(args, ctxAhora());
               break;
             default:
               resultado = { error: "herramienta desconocida" };
@@ -469,10 +548,22 @@ export const pensar = createServerFn({ method: "POST" })
           /* Escritura: no se ejecuta aquí. Se propone al chatbox, que la pasa
            * por la política verde/ámbar. Al modelo se le confirma que quedó
            * planteada para que no la repita en la siguiente vuelta. */
-          const accion = aAccion(c.function.name, args, ctx);
-          if (accion) acciones.push(accion);
+          const accion = aAccion(c.function.name, args, ctxAhora());
+          if (accion) {
+            acciones.push(accion);
+            proyeccion = proyectar(proyeccion, accion);
+          }
           resultado = accion
-            ? { planteado: true, nota: "El cambio se ejecuta en la tablet; el cliente lo ve y puede deshacerlo." }
+            ? accion.tipo === "aprobar"
+              ? {
+                  planteado: true,
+                  esperandoAprobacion: true,
+                  nota: "La tarjeta de aprobación ya está en pantalla. NO lo cuentes como hecho: dilo como que falta que el cliente confirme.",
+                }
+              : {
+                  aplicado: true,
+                  nota: "Ya quedó en el pedido y el cliente tiene Deshacer. Las lecturas de este mismo turno ya lo reflejan: pide resumen_pedido o cotizar si necesitas el total nuevo.",
+                }
             : {
                 is_error: true,
                 error:
@@ -489,4 +580,9 @@ export const pensar = createServerFn({ method: "POST" })
     }
 
     return { modo: "local", razon: "se agotaron las vueltas de herramientas" };
-  });
+  }
+}
+
+export const pensar = createServerFn({ method: "POST" })
+  .inputValidator((d: Peticion) => d)
+  .handler(({ data }) => turno(data));

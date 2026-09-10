@@ -10,7 +10,9 @@
     "preview": "vite preview",
     "lint": "eslint .",
     "format": "prettier --write .",
-    "evals:reno": "tsx evals/reno/correr.ts"
+    "evals:reno": "tsx evals/reno/correr.ts",
+    "evals:vivo": "tsx evals/reno/vivo.ts",
+    "guias:reno": "node scripts/guias-reno.mjs"
   },
   "overrides": {
     "rolldown": "1.2.1"
