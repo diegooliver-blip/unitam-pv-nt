@@ -1,0 +1,595 @@
+import { useEffect, useRef, useState } from "react";
+import {
+  Bot, Check, CircleAlert, CircleCheck, Crop, Eraser, FlipHorizontal2, Loader2,
+  Palette, RotateCw, Send, Sparkles, TriangleAlert, Wand2, X, ZoomIn,
+} from "lucide-react";
+import {
+  AJUSTES_INICIALES, auditar, componer, interpretar, SUGERENCIAS_CHAT,
+  type Ajustes, type Auditoria,
+} from "@/lib/estudio-logo";
+
+/* Estudio de diseño de logotipos. Vive dentro del punto 3 del bordado para
+ * que el cliente no tenga que salir a otra herramienta: sube su arte, se
+ * audita, se retoca y el resultado entra como el logotipo final de esa
+ * posición. Lo que sale de aquí es el PNG que se va a bordar.
+ */
+
+const HILOS = [
+  ["#081D3E", "Navy"],
+  ["#1979C3", "Azure"],
+  ["#111111", "Negro"],
+  ["#FFFFFF", "Blanco"],
+  ["#B3122B", "Rojo"],
+  ["#C8A24A", "Oro"],
+] as const;
+
+type Mensaje = { de: "cliente" | "estudio"; texto: string };
+
+export function EstudioLogo({
+  src,
+  nombre,
+  cmDestino,
+  onAplicar,
+  onCerrar,
+}: {
+  src: string;
+  nombre: string;
+  cmDestino: number | null;
+  onAplicar: (dataUrl: string) => void;
+  onCerrar: () => void;
+}) {
+  const [ajustes, setAjustes] = useState<Ajustes>(AJUSTES_INICIALES);
+  const [previa, setPrevia] = useState<string>(src);
+  const [medidas, setMedidas] = useState<{ ancho: number; alto: number } | null>(null);
+  const [trabajando, setTrabajando] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [auditoria, setAuditoria] = useState<Auditoria | null>(null);
+  const [sobreTela, setSobreTela] = useState(true);
+  const [zoom, setZoom] = useState(false);
+  const [chat, setChat] = useState<Mensaje[]>([
+    {
+      de: "estudio",
+      texto:
+        "Soy el estudio de logotipos. Dime qué quieres cambiar en palabras normales y lo aplico sobre tu arte: quitar el fondo, recortar, dejarlo en un solo hilo, contraste, giro. Cuando te guste, toca GENERAR CAMBIOS.",
+    },
+  ]);
+  const [entrada, setEntrada] = useState("");
+  const finChat = useRef<HTMLDivElement | null>(null);
+
+  const editable = src.startsWith("data:");
+
+  /* Auditoría una sola vez, sobre el arte original. */
+  useEffect(() => {
+    if (!editable) return;
+    auditar(src, cmDestino)
+      .then(setAuditoria)
+      .catch(() => setAuditoria(null));
+  }, [src, cmDestino, editable]);
+
+  /* Cada cambio de ajustes recompone el PNG de verdad. */
+  useEffect(() => {
+    if (!editable) return;
+    let vivo = true;
+    setTrabajando(true);
+    setError(null);
+    const id = setTimeout(() => {
+      componer(src, ajustes)
+        .then((r) => {
+          if (!vivo) return;
+          setPrevia(r.dataUrl);
+          setMedidas({ ancho: r.ancho, alto: r.alto });
+        })
+        .catch(() => vivo && setError("No se pudo procesar la imagen."))
+        .finally(() => vivo && setTrabajando(false));
+    }, 90);
+    return () => {
+      vivo = false;
+      clearTimeout(id);
+    };
+  }, [src, ajustes, editable]);
+
+  useEffect(() => {
+    finChat.current?.scrollIntoView({ block: "nearest" });
+  }, [chat]);
+
+  function enviar(texto: string) {
+    const t = texto.trim();
+    if (!t) return;
+    const r = interpretar(t, ajustes);
+    setChat((c) => [...c, { de: "cliente", texto: t }, { de: "estudio", texto: r.respuesta }]);
+    if ("parche" in r) setAjustes((a) => ({ ...a, ...r.parche }));
+    setEntrada("");
+  }
+
+  const alto = auditoria?.hallazgos.filter((h) => h.nivel === "alto").length ?? 0;
+  const avisos = auditoria?.hallazgos.filter((h) => h.nivel === "aviso").length ?? 0;
+
+  return (
+    <div className="backdrop-in fixed inset-0 z-[70] flex items-stretch justify-center bg-navy/60 p-0 backdrop-blur-sm sm:items-center sm:p-4">
+      <div className="sheet-up flex h-full w-full flex-col overflow-hidden bg-card shadow-2xl sm:h-[min(94vh,880px)] sm:max-w-[1240px] sm:rounded-2xl">
+        {/* ── Encabezado ── */}
+        <header className="flex shrink-0 items-center gap-3 border-b border-border bg-secondary/60 px-4 py-3 sm:px-5">
+          <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-navy text-white">
+            <Wand2 className="size-4" />
+          </span>
+          <div className="min-w-0 flex-1">
+            <h2 className="font-display text-base leading-tight font-semibold text-foreground">
+              Estudio de logotipos
+            </h2>
+            <p className="truncate text-[11px] text-muted-foreground">
+              {nombre || "Arte del cliente"} · retoque, auditoría y asistente en un solo lugar
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => onAplicar(previa)}
+            disabled={!editable || trabajando}
+            className="touch press sheen-once inline-flex items-center gap-2 rounded-xl bg-success px-4 text-sm font-bold text-white disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground"
+          >
+            {trabajando ? <Loader2 className="size-4 animate-spin" /> : <Sparkles className="size-4" />}
+            GENERAR CAMBIOS
+          </button>
+          <button
+            type="button"
+            onClick={onCerrar}
+            aria-label="Cerrar el estudio"
+            className="touch press grid shrink-0 place-items-center rounded-xl border border-border bg-card text-muted-foreground"
+          >
+            <X className="size-5" />
+          </button>
+        </header>
+
+        {!editable ? (
+          <div className="grid flex-1 place-items-center px-6 text-center">
+            <div className="max-w-sm">
+              <CircleAlert className="mx-auto size-8 text-warning" strokeWidth={1.6} />
+              <p className="mt-3 text-sm font-bold text-foreground">
+                Este logotipo es del catálogo de UNITAM
+              </p>
+              <p className="mt-1.5 text-sm text-muted-foreground">
+                El arte del catálogo ya está digitalizado y aprobado, y vive en el servidor de
+                logotipos: no se retoca desde aquí. El estudio trabaja el arte que sube el
+                cliente, desde su celular o desde esta tablet.
+              </p>
+            </div>
+          </div>
+        ) : (
+          <div className="grid min-h-0 flex-1 lg:grid-cols-[300px_minmax(0,1fr)_340px]">
+            {/* ══ IZQUIERDA · mesa de edición ══ */}
+            <aside className="min-h-0 space-y-3 overflow-y-auto border-b border-border px-4 py-3.5 lg:border-r lg:border-b-0">
+              <Grupo titulo="Fondo" ayuda="El fondo sólido se borda como un recuadro. Quítalo.">
+                <Palanca
+                  activa={ajustes.quitarFondo}
+                  icono={Eraser}
+                  etiqueta="Quitar el fondo"
+                  onClick={() => setAjustes((a) => ({ ...a, quitarFondo: !a.quitarFondo }))}
+                />
+                {ajustes.quitarFondo && (
+                  <Deslizador
+                    etiqueta="Tolerancia"
+                    valor={ajustes.toleranciaFondo}
+                    min={6}
+                    max={90}
+                    sufijo=""
+                    ayuda="Si queda borde, súbela. Si se come el logotipo, bájala."
+                    onChange={(v) => setAjustes((a) => ({ ...a, toleranciaFondo: v }))}
+                  />
+                )}
+              </Grupo>
+
+              <Grupo titulo="Encuadre" ayuda="Recortado al contenido, el arte llena la medida bordada.">
+                <Palanca
+                  activa={ajustes.recortar}
+                  icono={Crop}
+                  etiqueta="Recortar márgenes"
+                  onClick={() => setAjustes((a) => ({ ...a, recortar: !a.recortar }))}
+                />
+                <div className="mt-1.5 flex gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setAjustes((a) => ({ ...a, giro: a.giro + 90 }))}
+                    className="press inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-border bg-card py-2 text-[11px] font-bold text-foreground"
+                  >
+                    <RotateCw className="size-3.5" />
+                    Girar 90°
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setAjustes((a) => ({ ...a, espejo: !a.espejo }))}
+                    className={`press inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg border py-2 text-[11px] font-bold ${
+                      ajustes.espejo
+                        ? "border-primary bg-brand-50 text-primary"
+                        : "border-border bg-card text-foreground"
+                    }`}
+                  >
+                    <FlipHorizontal2 className="size-3.5" />
+                    Espejo
+                  </button>
+                </div>
+              </Grupo>
+
+              <Grupo
+                titulo="Hilo"
+                ayuda="Cada color es un cambio de hilo. Un solo hilo sale más limpio y más barato."
+              >
+                <div className="flex flex-wrap gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setAjustes((a) => ({ ...a, monocromo: null }))}
+                    className={`press rounded-lg border px-2.5 py-1.5 text-[11px] font-bold ${
+                      ajustes.monocromo === null
+                        ? "border-primary bg-brand-50 text-primary"
+                        : "border-border bg-card text-muted-foreground"
+                    }`}
+                  >
+                    <Palette className="mr-1 inline size-3" />
+                    Original
+                  </button>
+                  {HILOS.map(([hex, n]) => (
+                    <button
+                      key={hex}
+                      type="button"
+                      title={`Un solo hilo · ${n}`}
+                      onClick={() => setAjustes((a) => ({ ...a, monocromo: hex }))}
+                      className={`press grid size-8 place-items-center rounded-lg border-2 ${
+                        ajustes.monocromo === hex ? "border-primary" : "border-border"
+                      }`}
+                    >
+                      <span
+                        className="size-4 rounded-full border border-black/15"
+                        style={{ backgroundColor: hex }}
+                      />
+                    </button>
+                  ))}
+                </div>
+              </Grupo>
+
+              <Grupo titulo="Ajuste fino" ayuda="En bordado, más contraste define mejor el contorno.">
+                <Deslizador
+                  etiqueta="Contraste"
+                  valor={ajustes.contraste}
+                  min={-60}
+                  max={80}
+                  onChange={(v) => setAjustes((a) => ({ ...a, contraste: v }))}
+                />
+                <Deslizador
+                  etiqueta="Brillo"
+                  valor={ajustes.brillo}
+                  min={-80}
+                  max={80}
+                  onChange={(v) => setAjustes((a) => ({ ...a, brillo: v }))}
+                />
+                <Deslizador
+                  etiqueta="Saturación"
+                  valor={ajustes.saturacion}
+                  min={-100}
+                  max={100}
+                  onChange={(v) => setAjustes((a) => ({ ...a, saturacion: v }))}
+                />
+                <Palanca
+                  activa={ajustes.nitidez}
+                  icono={Sparkles}
+                  etiqueta="Enfocar bordes"
+                  onClick={() => setAjustes((a) => ({ ...a, nitidez: !a.nitidez }))}
+                />
+              </Grupo>
+
+              <button
+                type="button"
+                onClick={() => setAjustes({ ...AJUSTES_INICIALES })}
+                className="press w-full rounded-lg border border-border bg-card py-2 text-[11px] font-bold text-muted-foreground"
+              >
+                Volver al arte original
+              </button>
+            </aside>
+
+            {/* ══ CENTRO · previa y auditoría ══ */}
+            <section className="flex min-h-0 flex-col overflow-y-auto px-4 py-3.5">
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-[10px] font-bold tracking-wider text-muted-foreground uppercase">
+                  Cómo va quedando
+                </p>
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setSobreTela((v) => !v)}
+                    className="press rounded-lg border border-border bg-card px-2.5 py-1.5 text-[10px] font-bold text-foreground"
+                  >
+                    {sobreTela ? "Ver en cuadros" : "Ver sobre tela"}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setZoom(true)}
+                    aria-label="Ver de cerca"
+                    className="press grid size-8 place-items-center rounded-lg border border-border bg-card text-muted-foreground"
+                  >
+                    <ZoomIn className="size-4" />
+                  </button>
+                </div>
+              </div>
+
+              <div
+                className={`relative mt-2 grid aspect-square place-items-center overflow-hidden rounded-2xl border border-border p-6 ${
+                  trabajando ? "skeleton" : ""
+                }`}
+                style={
+                  sobreTela
+                    ? { backgroundColor: "oklch(0.93 0.008 90)" }
+                    : {
+                        backgroundImage:
+                          "repeating-conic-gradient(var(--muted) 0% 25%, var(--card) 0% 50%)",
+                        backgroundSize: "18px 18px",
+                      }
+                }
+              >
+                <img
+                  key={previa}
+                  src={previa}
+                  alt="Arte retocado"
+                  className="animate-fade max-h-full max-w-full object-contain"
+                />
+              </div>
+
+              <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-muted-foreground">
+                {medidas && (
+                  <span className="font-mono">
+                    {medidas.ancho} × {medidas.alto} px
+                  </span>
+                )}
+                {cmDestino && <span>Se bordará a {cmDestino} cm</span>}
+                {error && <span className="font-bold text-destructive">{error}</span>}
+              </div>
+
+              {/* Auditoría */}
+              <div className="mt-4">
+                <p className="mb-2 flex items-center gap-2 text-[10px] font-bold tracking-wider text-muted-foreground uppercase">
+                  Auditoría del arte
+                  {alto > 0 && (
+                    <span className="rounded-full bg-destructive/15 px-1.5 py-0.5 text-destructive">
+                      {alto} por resolver
+                    </span>
+                  )}
+                  {alto === 0 && avisos > 0 && (
+                    <span className="rounded-full bg-warning/25 px-1.5 py-0.5 text-warning-foreground">
+                      {avisos} por revisar
+                    </span>
+                  )}
+                  {alto === 0 && avisos === 0 && auditoria && (
+                    <span className="rounded-full bg-success/15 px-1.5 py-0.5 text-success">
+                      listo para bordar
+                    </span>
+                  )}
+                </p>
+                {!auditoria ? (
+                  <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                    <Loader2 className="size-3.5 animate-spin" />
+                    Revisando el arte…
+                  </p>
+                ) : (
+                  <ul className="space-y-1.5">
+                    {auditoria.hallazgos.map((h, i) => {
+                      const Icono =
+                        h.nivel === "ok" ? CircleCheck : h.nivel === "aviso" ? TriangleAlert : CircleAlert;
+                      const tono =
+                        h.nivel === "ok"
+                          ? "border-success/35 bg-success/8 text-success"
+                          : h.nivel === "aviso"
+                            ? "border-warning/45 bg-warning/10 text-warning-foreground"
+                            : "border-destructive/40 bg-destructive/8 text-destructive";
+                      return (
+                        <li
+                          key={i}
+                          className={`flex items-start gap-2.5 rounded-xl border px-3 py-2 ${tono}`}
+                        >
+                          <Icono className="mt-0.5 size-4 shrink-0" />
+                          <div className="min-w-0 flex-1">
+                            <p className="text-xs font-bold">{h.titulo}</p>
+                            <p className="mt-0.5 text-[11px] leading-snug text-muted-foreground">
+                              {h.detalle}
+                            </p>
+                          </div>
+                          {h.arregla === "quitarFondo" && !ajustes.quitarFondo && (
+                            <button
+                              type="button"
+                              onClick={() => setAjustes((a) => ({ ...a, quitarFondo: true }))}
+                              className="press shrink-0 rounded-lg bg-navy px-2 py-1 text-[10px] font-bold text-white"
+                            >
+                              Arreglar
+                            </button>
+                          )}
+                          {h.arregla === "recortar" && !ajustes.recortar && (
+                            <button
+                              type="button"
+                              onClick={() => setAjustes((a) => ({ ...a, recortar: true }))}
+                              className="press shrink-0 rounded-lg bg-navy px-2 py-1 text-[10px] font-bold text-white"
+                            >
+                              Arreglar
+                            </button>
+                          )}
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
+              </div>
+            </section>
+
+            {/* ══ DERECHA · asistente ══ */}
+            <aside className="flex min-h-0 flex-col border-t border-border bg-secondary/40 lg:border-t-0 lg:border-l">
+              <div className="flex shrink-0 items-center gap-2 border-b border-border px-4 py-2.5">
+                <span className="grid size-7 place-items-center rounded-lg bg-primary text-primary-foreground">
+                  <Bot className="size-3.5" />
+                </span>
+                <div className="min-w-0">
+                  <p className="text-xs font-bold text-foreground">Asistente de logotipos</p>
+                  <p className="text-[10px] text-muted-foreground">
+                    Pídeselo en palabras normales
+                  </p>
+                </div>
+              </div>
+
+              <div className="min-h-0 flex-1 space-y-2.5 overflow-y-auto px-4 py-3">
+                {chat.map((m, i) => (
+                  <div
+                    key={i}
+                    className={`animate-rise max-w-[92%] rounded-2xl px-3 py-2 text-[12px] leading-snug ${
+                      m.de === "cliente"
+                        ? "ml-auto bg-primary text-primary-foreground"
+                        : "border border-border bg-card text-foreground"
+                    }`}
+                  >
+                    {m.texto}
+                  </div>
+                ))}
+                <div ref={finChat} />
+              </div>
+
+              <div className="shrink-0 border-t border-border px-3 py-2.5">
+                <div className="mb-2 flex flex-wrap gap-1.5">
+                  {SUGERENCIAS_CHAT.map((sug) => (
+                    <button
+                      key={sug}
+                      type="button"
+                      onClick={() => enviar(sug)}
+                      className="press rounded-full border border-border bg-card px-2.5 py-1 text-[10px] font-semibold text-muted-foreground"
+                    >
+                      {sug}
+                    </button>
+                  ))}
+                </div>
+                <form
+                  onSubmit={(ev) => {
+                    ev.preventDefault();
+                    enviar(entrada);
+                  }}
+                  className="flex gap-1.5"
+                >
+                  <input
+                    value={entrada}
+                    onChange={(ev) => setEntrada(ev.target.value)}
+                    placeholder="Quítale el fondo blanco…"
+                    className="min-w-0 flex-1 rounded-xl border border-input bg-card px-3 py-2.5 text-sm outline-none focus:border-primary focus:ring-4 focus:ring-ring/20"
+                  />
+                  <button
+                    type="submit"
+                    aria-label="Enviar"
+                    className="press grid w-11 shrink-0 place-items-center rounded-xl bg-primary text-primary-foreground"
+                  >
+                    <Send className="size-4" />
+                  </button>
+                </form>
+                <p className="mt-2 text-[10px] leading-snug text-warning-foreground">
+                  El asistente retoca el arte que subiste — no dibuja logotipos nuevos. Para arte
+                  desde cero hace falta un diseñador.
+                </p>
+              </div>
+            </aside>
+          </div>
+        )}
+
+        {zoom && (
+          <button
+            type="button"
+            onClick={() => setZoom(false)}
+            aria-label="Cerrar"
+            className="backdrop-in fixed inset-0 z-[80] grid place-items-center bg-navy/90 p-6"
+          >
+            <img
+              src={previa}
+              alt=""
+              className="pop-in max-h-full max-w-full rounded-xl bg-white object-contain p-4"
+            />
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/* ── Piezas de la mesa de edición ─────────────────────────────────────────── */
+
+function Grupo({
+  titulo,
+  ayuda,
+  children,
+}: {
+  titulo: string;
+  ayuda: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <section className="rounded-xl border border-border bg-card px-3 py-2.5">
+      <p className="text-[11px] font-bold text-foreground">{titulo}</p>
+      <p className="mt-0.5 mb-2 text-[10px] leading-snug text-muted-foreground">{ayuda}</p>
+      {children}
+    </section>
+  );
+}
+
+function Palanca({
+  activa,
+  icono: Icono,
+  etiqueta,
+  onClick,
+}: {
+  activa: boolean;
+  icono: React.ComponentType<{ className?: string }>;
+  etiqueta: string;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={`press flex w-full items-center gap-2 rounded-lg border px-2.5 py-2 text-[11px] font-bold ${
+        activa
+          ? "border-primary bg-brand-50 text-primary"
+          : "border-border bg-card text-muted-foreground"
+      }`}
+    >
+      <Icono className="size-3.5 shrink-0" />
+      <span className="flex-1 text-left">{etiqueta}</span>
+      {activa && <Check className="size-3.5 shrink-0" />}
+    </button>
+  );
+}
+
+function Deslizador({
+  etiqueta,
+  valor,
+  min,
+  max,
+  sufijo = "",
+  ayuda,
+  onChange,
+}: {
+  etiqueta: string;
+  valor: number;
+  min: number;
+  max: number;
+  sufijo?: string;
+  ayuda?: string;
+  onChange: (v: number) => void;
+}) {
+  return (
+    <label className="mt-2 block">
+      <span className="flex items-baseline justify-between text-[10px] font-bold text-muted-foreground">
+        <span className="uppercase">{etiqueta}</span>
+        <span className="tabular-nums">
+          {valor > 0 && min < 0 ? "+" : ""}
+          {valor}
+          {sufijo}
+        </span>
+      </span>
+      <input
+        type="range"
+        min={min}
+        max={max}
+        value={valor}
+        onChange={(e) => onChange(Number(e.target.value))}
+        className="mt-1 w-full accent-[var(--primary)]"
+      />
+      {ayuda && <span className="block text-[10px] leading-snug text-muted-foreground">{ayuda}</span>}
+    </label>
+  );
+}

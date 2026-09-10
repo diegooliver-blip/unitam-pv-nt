@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowLeft, ArrowRight, BadgeCheck, Check, CopyPlus, History, Image as IconoImagen,
   ImageOff, Loader2, Maximize2, PenLine, QrCode, Search, Smartphone, Sparkles, Trash2,
-  Type, Upload, X, Zap,
+  Type, Upload, Wand2, X, Zap,
 } from "lucide-react";
 import QRCode from "qrcode";
 import { formatoMXN, TIPOS_PERSONALIZACION } from "@/lib/datos-reales";
@@ -21,6 +21,7 @@ import { urlArteLogo } from "@/lib/logos-norte-url";
 import {
   PASOS_GENERANDO, useContador, useLlaveDeCambio, useTextoRotando,
 } from "@/lib/motion";
+import { EstudioLogo } from "@/components/erp/EstudioLogo";
 import { FirmaCliente } from "@/components/FirmaCliente";
 import type { FilaLogo } from "@/lib/logos-norte";
 
@@ -932,12 +933,20 @@ function Editor({ partida, generando }: { partida: Partida; generando: boolean }
                   </button>
                 ))}
               </div>
+              {el.modo === "imagen" && (
+                <p className="mt-2 flex items-start gap-1.5 rounded-lg bg-secondary/70 px-2.5 py-2 text-[10px] leading-snug text-muted-foreground">
+                  <Wand2 className="mt-0.5 size-3 shrink-0 text-primary" />
+                  Si el cliente trae su arte y viene con fondo, chueco o borroso, el estudio de
+                  diseño lo limpia aquí mismo y genera el logotipo final.
+                </p>
+              )}
               <div className="mt-3">
                 {el.modo === "imagen" ? (
                   <Logo
                     el={el}
                     cliente={encabezado.cliente}
                     registrado={encabezado.registrado}
+                    cmDestino={cmDeTamano(pos, el.tamano)}
                     onElegir={(logo, logoNombre, arteDelCliente) =>
                       setEleccion(partida.id, renglon.sku, enfocada, {
                         logo,
@@ -1236,9 +1245,9 @@ function Bloque({
  */
 
 function Logo({
-  el, cliente, registrado, onElegir,
+  el, cliente, registrado, cmDestino, onElegir,
 }: {
-  el: Eleccion; cliente: string; registrado: boolean;
+  el: Eleccion; cliente: string; registrado: boolean; cmDestino: number | null;
   onElegir: (clave: string, nombre: string, arteDelCliente: boolean) => void;
 }) {
   const [q, setQ] = useState("");
@@ -1247,6 +1256,7 @@ function Logo({
   const [cargando, setCargando] = useState(false);
   const [recientes, setRecientes] = useState<string[]>([]);
   const [qr, setQr] = useState(false);
+  const [estudio, setEstudio] = useState(false);
   const archivo = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => setRecientes(leerRecientes()), []);
@@ -1292,7 +1302,11 @@ function Logo({
   function desdeArchivo(f: File | undefined) {
     if (!f) return;
     const lector = new FileReader();
-    lector.onload = () => onElegir("ARTE-CLIENTE", String(lector.result), true);
+    lector.onload = () => {
+      onElegir("ARTE-CLIENTE", String(lector.result), true);
+      // Recién subido es justo cuando conviene auditarlo y limpiarlo.
+      setEstudio(true);
+    };
     lector.readAsDataURL(f);
   }
 
@@ -1303,7 +1317,8 @@ function Logo({
         : ""
       : urlArteLogo(el.logo);
     return (
-      <div className="pop-in flex items-center gap-2.5 rounded-xl border border-success bg-success/10 px-3 py-2.5">
+      <div>
+        <div className="pop-in flex items-center gap-2.5 rounded-xl border border-success bg-success/10 px-3 py-2.5">
         {src ? (
           <img
             src={src}
@@ -1332,10 +1347,41 @@ function Logo({
           type="button"
           onClick={() => onElegir("", "", false)}
           aria-label="Cambiar logotipo"
-          className="grid size-8 shrink-0 place-items-center rounded-lg border border-border bg-card text-muted-foreground"
+          className="press grid size-8 shrink-0 place-items-center rounded-lg border border-border bg-card text-muted-foreground"
         >
           <X className="size-4" />
         </button>
+        </div>
+
+        {/* El estudio trabaja el arte del cliente. El del catálogo ya está
+          * digitalizado y aprobado, y ahí lo dice en vez de fallar. */}
+        <button
+          type="button"
+          onClick={() => setEstudio(true)}
+          className="press mt-1.5 inline-flex w-full items-center justify-center gap-2 rounded-xl border-2 border-dashed border-primary/50 bg-brand-50 py-2.5 text-[11px] font-bold text-primary"
+        >
+          <Wand2 className="size-3.5" />
+          {el.arteDelCliente ? "Abrir el estudio de diseño" : "Ver por qué no se puede retocar"}
+        </button>
+        {el.arteDelCliente && (
+          <p className="mt-1 text-[10px] leading-snug text-muted-foreground">
+            Quita el fondo, recorta, pásalo a un solo hilo o pídelo en el chat. Lo que salga
+            del estudio reemplaza este arte.
+          </p>
+        )}
+
+        {estudio && (
+          <EstudioLogo
+            src={src || urlArteLogo(el.logo)}
+            nombre={el.arteDelCliente ? "Arte del cliente" : el.logo}
+            cmDestino={cmDestino}
+            onCerrar={() => setEstudio(false)}
+            onAplicar={(dataUrl) => {
+              onElegir("ARTE-CLIENTE", dataUrl, true);
+              setEstudio(false);
+            }}
+          />
+        )}
       </div>
     );
   }
@@ -1521,6 +1567,7 @@ function Logo({
           onRecibido={(dataUrl) => {
             onElegir("ARTE-CLIENTE", dataUrl, true);
             setQr(false);
+            setEstudio(true);
           }}
         />
       )}
