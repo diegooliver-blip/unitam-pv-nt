@@ -1,7 +1,8 @@
-import { useState } from "react";
-import { useContador } from "@/lib/motion";
+import { useRef, useState } from "react";
+import { useContador, useLlaveDeCambio } from "@/lib/motion";
+import { FirmaCliente } from "@/components/FirmaCliente";
 import {
-  ArrowLeft, Check, Home, ImageOff, Lock, Mail, Printer, Store, Truck,
+  ArrowLeft, Check, Home, ImageOff, Lock, Mail, PenLine, Printer, Store, Truck,
 } from "lucide-react";
 import { fotoDe } from "@/lib/fotos";
 import { urlArteLogo } from "@/lib/logos-norte-url";
@@ -15,9 +16,18 @@ import { listaValida } from "@/lib/precios";
 export function Paso4Cerrar({ onAtras }: { onAtras: () => void }) {
   const {
     encabezado: e, partidas, totales: t, opciones, toggle, entrega, setEntrega,
-    observaciones, setObservaciones, firma, folio, confirmar, reiniciar,
+    observaciones, setObservaciones, firma, setFirma, folio, confirmar, reiniciar,
   } = usePedido();
   const [verObs, setVerObs] = useState(false);
+  const [firmando, setFirmando] = useState(false);
+  const [trazoIniciado, setTrazoIniciado] = useState(false);
+  const cajaFirma = useRef<HTMLElement | null>(null);
+  const llaveFirma = useLlaveDeCambio(Boolean(firma));
+  /* Un pedido con bordado necesita firma; uno sin bordado no tiene diseño que
+   * aprobar, y pedirla sería un trámite inventado. */
+  const hayBordado =
+    opciones.incluirLogo &&
+    partidas.some((p) => p.renglones.some((r) => bordadosDeRenglon(r).length > 0));
   const suc = SUCURSALES.find((s) => s.clave === e.sucursal);
   const inicial = ESTATUS.find((s) => s.codigo === "A1");
   const totalContado = useContador(t.total);
@@ -112,8 +122,13 @@ export function Paso4Cerrar({ onAtras }: { onAtras: () => void }) {
           Paso 4 de 4
         </p>
         <h2 className="mt-1 font-display text-3xl font-semibold text-foreground sm:text-4xl">
-          Revisa y cierra
+          {hayBordado ? "Revisa tu bordado y cierra" : "Revisa y cierra"}
         </h2>
+        <p className="mt-1.5 max-w-lg text-sm text-muted-foreground">
+          {hayBordado
+            ? "Todo en una sola pantalla: lo que se va a bordar, la entrega, la firma y el cierre. Lo que firma el cliente es exactamente esto."
+            : "Revisa el desglose con el cliente, define la entrega y levanta el pedido."}
+        </p>
       </header>
 
       {/* Desglose por partida y por talla */}
@@ -396,12 +411,81 @@ export function Paso4Cerrar({ onAtras }: { onAtras: () => void }) {
         )}
       </section>
 
-      {firma && (
-        <p className="mt-4 flex items-center gap-2 rounded-xl border border-success bg-success/10 px-4 py-3 text-sm font-semibold text-success">
-          <Check className="size-4" strokeWidth={3} />
-          Diseño del bordado firmado por el cliente
-        </p>
+      {/* ── Firma · aquí mismo, no en otra pantalla ──────────────────────
+        * Antes el cliente firmaba en una pantalla previa y luego tenía que
+        * leer este desglose otra vez y volver a confirmar. Dos lecturas del
+        * mismo pedido y dos toques finales, para nada: lo que se firma es
+        * exactamente lo que está arriba. La cadena no se comprime —generar,
+        * ver, firmar, confirmar siguen siendo cuatro actos— solo se acabó la
+        * pantalla de tránsito. */}
+      {hayBordado && (
+        <section ref={cajaFirma} className="surface mt-5 rounded-2xl px-4 py-4">
+          {!firmando && !firma ? (
+            <div className="text-center">
+              <h3 className="font-display text-base font-semibold text-foreground">
+                ¿Todo correcto?
+              </h3>
+              <p className="mx-auto mt-1 max-w-sm text-sm text-muted-foreground">
+                Al firmar, el cliente aprueba este bordado y este desglose. Si algo cambia
+                después, hay que volver a firmar.
+              </p>
+              <button
+                type="button"
+                onClick={() => {
+                  setFirmando(true);
+                  requestAnimationFrame(() =>
+                    cajaFirma.current?.scrollIntoView({ behavior: "smooth", block: "center" }),
+                  );
+                }}
+                className="touch press sheen-once mt-4 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-navy px-6 text-base font-bold text-white"
+              >
+                <PenLine className="size-5" />
+                FIRMAR EL PEDIDO
+              </button>
+            </div>
+          ) : (
+            <>
+              <h3 className="font-display text-base font-semibold text-foreground">
+                Firma de conformidad
+              </h3>
+              <p className="mt-1 text-sm text-muted-foreground">
+                Pásale la tablet al cliente para que firme.
+              </p>
+              <div className="relative mt-3" onPointerDown={() => setTrazoIniciado(true)}>
+                <FirmaCliente onFirma={setFirma} />
+                {!trazoIniciado && !firma && (
+                  <svg
+                    aria-hidden
+                    viewBox="0 0 300 60"
+                    preserveAspectRatio="none"
+                    className="pointer-events-none absolute inset-x-6 top-1/2 h-10 -translate-y-1/2 opacity-30"
+                  >
+                    <path
+                      d="M6 44c26-30 44 6 66-8s30-26 52-14 30 30 54 16 34-30 56-22"
+                      fill="none"
+                      stroke="var(--muted-foreground)"
+                      strokeWidth={3}
+                      strokeLinecap="round"
+                      className="draw-stroke-slow"
+                      style={{ ["--largo" as string]: "300" }}
+                    />
+                  </svg>
+                )}
+              </div>
+              {firma && (
+                <p
+                  key={llaveFirma}
+                  className="pop-in mt-2 flex items-center justify-center gap-1.5 text-xs font-bold text-success"
+                >
+                  <Check className="size-3.5" strokeWidth={3} />
+                  Bordado firmado por el cliente
+                </p>
+              )}
+            </>
+          )}
+        </section>
       )}
+
 
       <div className="mt-6 flex flex-wrap gap-3">
         <button
@@ -415,13 +499,18 @@ export function Paso4Cerrar({ onAtras }: { onAtras: () => void }) {
         <button
           type="button"
           onClick={confirmar}
-          disabled={partidas.length === 0}
+          disabled={partidas.length === 0 || (hayBordado && !firma)}
           className="touch press cta-primario inline-flex flex-1 items-center justify-center gap-2 rounded-xl px-6 text-base font-bold text-primary-foreground shadow-[var(--shadow-glow)] disabled:cursor-not-allowed disabled:bg-muted disabled:bg-none disabled:text-muted-foreground"
         >
           <Check className="size-5" strokeWidth={3} />
           Levantar el pedido
         </button>
       </div>
+      {hayBordado && !firma && (
+        <p role="status" className="mt-2 text-center text-xs font-semibold text-muted-foreground">
+          Falta la firma del cliente. Es lo único que queda.
+        </p>
+      )}
     </div>
   );
 }

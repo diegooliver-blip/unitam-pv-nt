@@ -144,6 +144,30 @@ export const POSICIONES_PREVIA: PosicionPrevia[] = (() => {
 export const POSICION_DEFAULT: PosicionPrevia =
   POSICIONES_PREVIA.find((p) => p.nombre === "Pecho derecho") ?? POSICIONES_PREVIA[0]!;
 
+/** Dónde cae una posición EN LA VISTA QUE SE ESTÁ MOSTRANDO.
+ *
+ * La manga no está en el mismo punto de la foto de frente que en la lateral:
+ * de frente se ve la manga derecha del cliente, que en la imagen queda a la
+ * izquierda y más arriba; de lado ocupa el centro del encuadre. Componer las
+ * dos con las mismas coordenadas dejaba el logotipo flotando fuera de la
+ * prenda, junto al hombro, en el aire.
+ *
+ * Solo se ajusta el encuadre visual. Los centímetros y el precio no cambian:
+ * salen de la medida real de la posición, no de dónde se dibuje la vista.
+ */
+export function encuadreEnVista(
+  pos: PosicionPrevia,
+  vistaMostrada: string,
+): { xPct: number; yPct: number; anchoMaxPct: number } {
+  if (pos.nombre === "Manga") {
+    const deLado = vistaMostrada === "Lateral derecho" || vistaMostrada === "Lateral izquierdo";
+    return deLado
+      ? { xPct: 50, yPct: 44, anchoMaxPct: 14 }
+      : { xPct: 21, yPct: 39, anchoMaxPct: 9 };
+  }
+  return { xPct: pos.xPct, yPct: pos.yPct, anchoMaxPct: pos.anchoMaxPct };
+}
+
 /** cm real de un tamaño PARA UNA POSICIÓN. `null` cuando esa posición no trae
  * medida capturada: ahí no se promete ningún cm en vez de inventarlo. */
 export function cmDeTamano(pos: PosicionPrevia | null, tamano: TamanoBordado): number | null {
@@ -152,9 +176,13 @@ export function cmDeTamano(pos: PosicionPrevia | null, tamano: TamanoBordado): n
 }
 
 /** Ancho del overlay en % de la foto, escalado por el tamaño elegido. */
-export function anchoPreviaPct(pos: PosicionPrevia, tamano: TamanoBordado): number {
+export function anchoPreviaPct(
+  pos: PosicionPrevia,
+  tamano: TamanoBordado,
+  vistaMostrada = "Frente",
+): number {
   const factor = pos.maxCm != null ? FACTOR_CON_CM_REAL[tamano] : FACTOR_ESTIMADO[tamano];
-  return pos.anchoMaxPct * factor;
+  return encuadreEnVista(pos, vistaMostrada).anchoMaxPct * factor;
 }
 
 /** Precio real del bordado, de la Lista de Precios OFICIAL. Cada tipo y

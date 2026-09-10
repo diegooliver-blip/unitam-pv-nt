@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
-  ArrowLeft, ArrowRight, BadgeCheck, Check, CopyPlus, History, Image as IconoImagen,
-  ImageOff, Loader2, Maximize2, PenLine, QrCode, Search, Smartphone, Sparkles, Trash2,
+  ArrowLeft, ArrowRight, BadgeCheck, Check, CopyPlus, Crosshair, History,
+  Image as IconoImagen,
+  ImageOff, Loader2, Maximize2, QrCode, Search, Smartphone, Sparkles, Trash2,
   Type, Upload, Wand2, X, Zap,
 } from "lucide-react";
 import QRCode from "qrcode";
@@ -11,7 +12,7 @@ import { fotoDe } from "@/lib/fotos";
 import {
   anchoPreviaPct, CARGO_DIGITALIZACION, CARGO_EXPRESS, cmDeTamano, FUENTES_TEXTO,
   guardarReciente, leerRecientes, MAX_CARACTERES_TEXTO, OPCIONES_TAMANO,
-  POSICION_DEFAULT, POSICIONES_PREVIA, precioBordado,
+  encuadreEnVista, POSICION_DEFAULT, POSICIONES_PREVIA, precioBordado,
 } from "@/lib/bordado";
 import {
   bordadosDe, bordadosDeRenglon, cargosDe, ELECCION_INICIAL, usePedido,
@@ -20,10 +21,9 @@ import {
 import { consultarLogo, nuevaSesion } from "@/lib/relay-logo";
 import { urlArteLogo } from "@/lib/logos-norte-url";
 import {
-  PASOS_GENERANDO, useContador, useLlaveDeCambio, useTextoRotando,
+  PASOS_GENERANDO, useContador, useTextoRotando,
 } from "@/lib/motion";
 import { EstudioLogo } from "@/components/erp/EstudioLogo";
-import { FirmaCliente } from "@/components/FirmaCliente";
 import type { FilaLogo } from "@/lib/logos-norte";
 
 /* Estructura: todas las opciones a la izquierda, la prenda grande a la
@@ -37,9 +37,9 @@ export function Paso3Bordado({
   onContinuar: () => void;
   onAtras: () => void;
 }) {
-  const { partidas, opciones, toggle, firma, setFirma, marcarGenerado } = usePedido();
+  const { partidas, opciones, toggle, marcarGenerado } = usePedido();
   const [activa, setActiva] = useState(partidas[0]?.id ?? "");
-  const [vista, setVista] = useState<"editor" | "modelado" | "resumen">("editor");
+  const [vista, setVista] = useState<"editor" | "modelado">("editor");
   const [generando, setGenerando] = useState(false);
   const textoGenerando = useTextoRotando(generando, PASOS_GENERANDO);
   const partida = partidas.find((p) => p.id === activa) ?? partidas[0];
@@ -49,29 +49,14 @@ export function Paso3Bordado({
 
   if (!partida) return null;
 
-  /* Repaso completo antes de firmar. Es una pantalla propia a proposito: el
-   * cliente aprueba mirando el desglose entero, no un renglon suelto. */
+  /* Del modelado se pasa DIRECTO al cierre. Antes había una pantalla más
+   * —"Revisa tu bordado"— que repetía el desglose y pedía firma, y después el
+   * paso 4 volvía a pedir leer y confirmar: dos lecturas del mismo pedido y
+   * dos toques finales. Ahora el desglose, la entrega, la firma y el confirmar
+   * viven juntos en una sola pantalla. La cadena de aprobación no se comprime:
+   * los seis toques siguen ahí, solo que sin una pantalla de tránsito. */
   if (vista === "modelado") {
-    return (
-      <Modelado
-        onVolver={() => setVista("editor")}
-        onContinuar={() => {
-          setVista("resumen");
-          window.scrollTo({ top: 0 });
-        }}
-      />
-    );
-  }
-
-  if (vista === "resumen") {
-    return (
-      <Resumen
-        firma={firma}
-        onFirma={setFirma}
-        onVolver={() => setVista("modelado")}
-        onConfirmar={onContinuar}
-      />
-    );
+    return <Modelado onVolver={() => setVista("editor")} onContinuar={onContinuar} />;
   }
 
   return (
@@ -235,9 +220,12 @@ function BordadoCompuesto({
   renglon: { elecciones: Record<string, Eleccion> };
   escala?: number;
 }) {
-  const src = foto
-    ? (foto.vistas.find((v) => v[0] === vista)?.[1] ?? foto.principal)
-    : "";
+  const propia = foto?.vistas.find((v) => v[0] === vista)?.[1];
+  const src = foto ? (propia ?? foto.principal) : "";
+  /* Si de este modelo no existe la vista que toca, se compone sobre el frente:
+   * las coordenadas tienen que ser las del frente, no las de la vista que no
+   * llegó. Es lo que dejaba el logotipo de la manga volando. */
+  const vistaMostrada = propia ? vista : "Frente";
   const enEstaVista = POSICIONES_PREVIA.filter(
     (p) => renglon.elecciones[p.clave] && vistaDePosicion(p.nombre) === vista,
   );
@@ -267,9 +255,9 @@ function BordadoCompuesto({
             key={pos.clave}
             className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2"
             style={{
-              left: `${pos.xPct}%`,
-              top: `${pos.yPct}%`,
-              width: `${anchoPreviaPct(pos, e.tamano) * escala}%`,
+              left: `${encuadreEnVista(pos, vistaMostrada).xPct}%`,
+              top: `${encuadreEnVista(pos, vistaMostrada).yPct}%`,
+              width: `${anchoPreviaPct(pos, e.tamano, vistaMostrada) * escala}%`,
             }}
           >
             <div className="relative">
@@ -451,307 +439,6 @@ function Modelado({
   );
 }
 
-/* ── Resumen antes de firmar ─────────────────────────────────────────────── */
-
-function Resumen({
-  firma, onFirma, onVolver, onConfirmar,
-}: {
-  firma: string | null;
-  onFirma: (v: string | null) => void;
-  onVolver: () => void;
-  onConfirmar: () => void;
-}) {
-  const { partidas, totales, encabezado } = usePedido();
-  const lista = listaValida(encabezado.lista);
-  const [firmando, setFirmando] = useState(false);
-  const [trazoIniciado, setTrazoIniciado] = useState(false);
-  const totalContado = useContador(totales.total);
-  const llaveFirma = useLlaveDeCambio(Boolean(firma));
-  const cajaFirma = useRef<HTMLDivElement | null>(null);
-
-  const conBordado = partidas.filter((p) => bordadosDe(p).length > 0);
-
-  return (
-    <div className="mx-auto w-full max-w-3xl">
-      <header className="text-center">
-        <p className="text-[11px] font-bold tracking-[0.16em] text-primary uppercase">
-          Antes de firmar
-        </p>
-        <h2 className="mt-1 font-display text-3xl font-semibold text-foreground sm:text-4xl">
-          Revisa tu bordado
-        </h2>
-        <p className="mx-auto mt-2 max-w-md text-sm text-muted-foreground">
-          Esto es exactamente lo que se va a bordar. Revísalo con el cliente antes de firmar.
-        </p>
-      </header>
-
-      {conBordado.map((p) => {
-        const foto = fotoDe(p.modelo);
-        return (
-          <section key={p.id} className="surface mt-5 overflow-hidden rounded-2xl">
-            <div className="flex items-center gap-3 border-b border-border bg-secondary/50 px-4 py-3">
-              {foto ? (
-                <img
-                  src={foto.principal}
-                  alt=""
-                  className="size-12 shrink-0 rounded-lg border border-border object-cover"
-                />
-              ) : (
-                <span className="grid size-12 shrink-0 place-items-center rounded-lg border border-border bg-card">
-                  <ImageOff className="size-4 text-muted-foreground" />
-                </span>
-              )}
-              <div className="min-w-0 flex-1">
-                <p className="line-clamp-1 text-sm font-bold text-foreground">{p.descripcion}</p>
-                <p className="text-xs text-muted-foreground">
-                  {p.color || "—"} · {p.material || "—"} · lista {p.lista}
-                </p>
-              </div>
-            </div>
-
-            {p.renglones
-              .filter((r) => r.cantidad > 0)
-              .map((r) => {
-                const bs = POSICIONES_PREVIA.filter((x) => r.elecciones[x.clave]);
-                const bordadoTalla = bordadosDeRenglon(r).reduce(
-                  (a, e) => a + precioBordado(e.tipo, e.tamano, lista) * r.cantidad,
-                  0,
-                );
-                return (
-                  <div key={r.sku} className="border-b border-border px-4 py-3 last:border-b-0">
-                    <div className="flex flex-wrap items-baseline justify-between gap-2">
-                      <p className="text-sm font-bold text-foreground">
-                        {r.cantidad} piezas talla {r.talla}
-                        {r.recorte && (
-                          <span className="ml-2 rounded bg-warning/25 px-1.5 py-0.5 text-[10px] font-bold text-warning-foreground">
-                            manga recortada
-                          </span>
-                        )}
-                      </p>
-                      <p className="text-xs tabular-nums text-muted-foreground">
-                        Prendas {formatoMXN(r.cantidad * r.precio)}
-                      </p>
-                    </div>
-
-                    {bs.length === 0 ? (
-                      <p className="mt-1 text-xs text-muted-foreground">Sin bordado.</p>
-                    ) : (
-                      <ul className="mt-2 space-y-2">
-                        {bs.map((pos) => {
-                          const e = r.elecciones[pos.clave]!;
-                          const cm = cmDeTamano(pos, e.tamano);
-                          const unit = precioBordado(e.tipo, e.tamano, lista);
-                          const arte =
-                            e.modo === "imagen" && e.logo && !e.arteDelCliente
-                              ? urlArteLogo(e.logo)
-                              : e.arteDelCliente && e.logoNombre.startsWith("data:")
-                                ? e.logoNombre
-                                : null;
-                          return (
-                            <li
-                              key={pos.clave}
-                              className="flex items-center gap-3 rounded-xl border border-border bg-card px-3 py-2"
-                            >
-                              {arte ? (
-                                <img
-                                  src={arte}
-                                  alt=""
-                                  onError={(ev) => {
-                                    (ev.currentTarget as HTMLImageElement).style.visibility =
-                                      "hidden";
-                                  }}
-                                  className="size-11 shrink-0 rounded-lg border border-border bg-white object-contain p-0.5"
-                                />
-                              ) : (
-                                <span className="grid size-11 shrink-0 place-items-center rounded-lg border border-border bg-secondary text-center text-[9px] font-bold text-muted-foreground">
-                                  {e.modo === "texto" ? "texto" : "sin arte"}
-                                </span>
-                              )}
-                              <div className="min-w-0 flex-1">
-                                <p className="text-xs font-bold text-foreground">
-                                  {pos.nombre} ·{" "}
-                                  {e.modo === "texto"
-                                    ? `“${e.texto.texto}”`
-                                    : e.arteDelCliente
-                                      ? "arte del cliente"
-                                      : e.logo}
-                                </p>
-                                <p className="text-[11px] text-muted-foreground">
-                                  {e.tipo} · tamaño {e.tamano}
-                                  {cm != null ? ` · ${cm} cm` : " · medida pendiente"}
-                                  {e.modo === "texto" && ` · ${e.texto.fuente}`}
-                                </p>
-                              </div>
-                              <div className="shrink-0 text-right">
-                                <p className="text-[11px] text-muted-foreground tabular-nums">
-                                  {formatoMXN(unit)} × {r.cantidad}
-                                </p>
-                                <p className="text-sm font-bold tabular-nums text-foreground">
-                                  {formatoMXN(unit * r.cantidad)}
-                                </p>
-                              </div>
-                            </li>
-                          );
-                        })}
-                      </ul>
-                    )}
-
-                    {bordadoTalla > 0 && (
-                      <p className="mt-2 flex justify-between text-xs">
-                        <span className="text-muted-foreground">
-                          Bordado de las {r.talla}
-                        </span>
-                        <span className="font-bold tabular-nums text-foreground">
-                          {formatoMXN(bordadoTalla)}
-                        </span>
-                      </p>
-                    )}
-                  </div>
-                );
-              })}
-
-            {cargosDe(p).length > 0 && (
-              <ul className="space-y-1 border-t border-border bg-warning/8 px-4 py-2.5 text-xs">
-                {cargosDe(p).map((c) => (
-                  <li key={c.concepto} className="flex justify-between text-warning-foreground">
-                    <span>{c.concepto}</span>
-                    <span className="font-bold tabular-nums">{formatoMXN(c.monto)}</span>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
-        );
-      })}
-
-      {/* Desglose de precios */}
-      <section className="surface mt-5 rounded-2xl px-4 py-4">
-        <h3 className="mb-2 text-sm font-bold text-foreground">Desglose de precios</h3>
-        <dl className="space-y-1.5 text-sm">
-          {(
-            [
-              ["Prendas", formatoMXN(totales.subtotalPrendas)],
-              ["Bordados", formatoMXN(totales.subtotalBordados)],
-              ["Cargos y mano de obra", formatoMXN(totales.cargos)],
-              ["Sub Total", formatoMXN(totales.subtotal)],
-              [`IVA ${(totales.tasaIva * 100).toFixed(0)} %`, formatoMXN(totales.iva)],
-            ] as ReadonlyArray<readonly [string, string]>
-          ).map(([k, v]) => (
-            <div key={k} className="flex justify-between gap-3">
-              <dt className="text-muted-foreground">{k}</dt>
-              <dd className="font-semibold tabular-nums text-foreground">{v}</dd>
-            </div>
-          ))}
-        </dl>
-        <div className="mt-3 flex items-baseline justify-between gap-3 border-t border-border pt-3">
-          <p className="text-sm font-bold text-foreground">Total</p>
-          <p className="font-display text-3xl font-bold tabular-nums text-foreground">
-            {formatoMXN(totalContado)}
-          </p>
-        </div>
-        <p className="mt-2 text-[11px] leading-snug text-muted-foreground">
-          {totales.prendas} piezas · {totales.totalLogotipos} bordados. El bordado no escala con
-          la talla: el máximo de cada posición es el mismo en todas.
-        </p>
-      </section>
-
-      {/* Firma */}
-      <section ref={cajaFirma} className="surface mt-5 rounded-2xl px-4 py-4">
-        {!firmando ? (
-          <div className="text-center">
-            <h3 className="font-display text-base font-semibold text-foreground">
-              ¿Todo correcto?
-            </h3>
-            <p className="mx-auto mt-1 max-w-sm text-sm text-muted-foreground">
-              Al firmar, el cliente aprueba este diseño y este desglose. Si algo cambia después,
-              hay que volver a firmar.
-            </p>
-            <button
-              type="button"
-              onClick={() => {
-                setFirmando(true);
-                requestAnimationFrame(() =>
-                  cajaFirma.current?.scrollIntoView({ behavior: "smooth", block: "center" }),
-                );
-              }}
-              className="touch press sheen-once mt-4 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-navy px-6 text-base font-bold text-white"
-            >
-              <PenLine className="size-5" />
-              FIRMAR TU PEDIDO
-            </button>
-          </div>
-        ) : (
-          <>
-            <h3 className="font-display text-base font-semibold text-foreground">
-              Firma de conformidad
-            </h3>
-            <p className="mt-1 text-sm text-muted-foreground">
-              Pásale la tablet al cliente para que firme.
-            </p>
-            {/* La guia va en una capa aparte y desaparece al primer touch.
-              * Nunca dibuja en el canvas real de la firma. */}
-            <div className="relative mt-3" onPointerDown={() => setTrazoIniciado(true)}>
-              <FirmaCliente onFirma={onFirma} />
-              {!trazoIniciado && !firma && (
-                <svg
-                  aria-hidden
-                  viewBox="0 0 300 60"
-                  preserveAspectRatio="none"
-                  className="pointer-events-none absolute inset-x-6 top-1/2 h-10 -translate-y-1/2 opacity-30"
-                >
-                  <path
-                    d="M6 44c26-30 44 6 66-8s30-26 52-14 30 30 54 16 34-30 56-22"
-                    fill="none"
-                    stroke="var(--muted-foreground)"
-                    strokeWidth={3}
-                    strokeLinecap="round"
-                    className="draw-stroke-slow"
-                    style={{ ["--largo" as string]: "300" }}
-                  />
-                </svg>
-              )}
-            </div>
-            {firma && (
-              <p
-                key={llaveFirma}
-                className="pop-in mt-2 flex items-center justify-center gap-1.5 text-xs font-bold text-success"
-              >
-                <Check className="size-3.5" strokeWidth={3} />
-                Diseño firmado
-              </p>
-            )}
-          </>
-        )}
-      </section>
-
-      <div className="mt-6 flex flex-wrap gap-3">
-        <button
-          type="button"
-          onClick={onVolver}
-          className="touch press inline-flex items-center gap-2 rounded-xl border border-border bg-card px-4 text-sm font-bold text-foreground"
-        >
-          <ArrowLeft className="size-4" />
-          Corregir el bordado
-        </button>
-        <button
-          type="button"
-          onClick={onConfirmar}
-          disabled={!firma}
-          className="touch press cta-primario inline-flex flex-1 items-center justify-center gap-2 rounded-xl px-6 text-base font-bold text-primary-foreground shadow-[var(--shadow-glow)] disabled:cursor-not-allowed disabled:bg-muted disabled:bg-none disabled:text-muted-foreground disabled:shadow-none"
-        >
-          Confirmar mi bordado
-          <ArrowRight className="flecha size-5" strokeWidth={2.5} />
-        </button>
-      </div>
-      {!firma && (
-        <p role="status" className="mt-2 text-center text-xs font-semibold text-muted-foreground">
-          Falta la firma del cliente.
-        </p>
-      )}
-    </div>
-  );
-}
-
 /* ── Editor ──────────────────────────────────────────────────────────────── */
 
 function Editor({ partida, generando }: { partida: Partida; generando: boolean }) {
@@ -802,12 +489,20 @@ function Editor({ partida, generando }: { partida: Partida; generando: boolean }
     antesConLogo.current = clavesConLogo;
   }, [clavesConLogo]);
 
-  const vistaFoto = useMemo(() => {
-    if (!foto) return "";
-    const quiere =
-      pos.nombre === "Espalda" ? "Espalda" : pos.nombre === "Manga" ? "Lateral derecho" : "Frente";
-    return foto.vistas.find((v) => v[0] === quiere)?.[1] ?? foto.principal;
+  /* La foto que se muestra y la vista que representa de verdad. Si el modelo
+   * no tiene la vista que toca, se cae al frente Y las coordenadas se calculan
+   * para el frente: dibujar la manga con las coordenadas del lateral sobre una
+   * foto de frente la dejaba flotando fuera de la prenda. */
+  const { vistaFoto, vistaMostrada } = useMemo(() => {
+    if (!foto) return { vistaFoto: "", vistaMostrada: "Frente" };
+    const quiere = vistaDePosicion(pos.nombre);
+    const propia = foto.vistas.find((v) => v[0] === quiere)?.[1];
+    return {
+      vistaFoto: propia ?? foto.principal,
+      vistaMostrada: propia ? quiere : "Frente",
+    };
   }, [foto, pos.nombre]);
+  const enc = encuadreEnVista(pos, vistaMostrada);
 
   const arte =
     el && el.modo === "imagen" && el.logo
@@ -878,8 +573,21 @@ function Editor({ partida, generando }: { partida: Partida; generando: boolean }
         <Bloque
           n={2}
           titulo={`¿En qué parte de la prenda?`}
-          ayuda={`Toca una parte. Puedes poner varios logotipos en las ${renglon.talla}.`}
+          ayuda={`Toca una parte para trabajar en ella. Puedes poner varios logotipos en las ${renglon.talla}.`}
         >
+          {/* Se dice en voz alta en qué posición se está: los pasos 3 y 4 de
+            * abajo cambian según esta, y sin decirlo la pantalla parecía
+            * cambiar sola. */}
+          <p className="mb-2 flex flex-wrap items-center gap-1.5 text-[11px] text-muted-foreground">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-primary px-2.5 py-1 text-[11px] font-bold text-primary-foreground">
+              <Crosshair className="size-3" strokeWidth={2.5} />
+              Trabajando en {pos.nombre.toLowerCase()}
+            </span>
+            <span>
+              {POSICIONES_PREVIA.filter((p) => renglon.elecciones[p.clave]?.logo).length} de{" "}
+              {POSICIONES_PREVIA.length} posiciones con logotipo
+            </span>
+          </p>
           <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
             {POSICIONES_PREVIA.map((p) => {
               const act = p.clave === enfocada;
@@ -894,16 +602,29 @@ function Editor({ partida, generando }: { partida: Partida; generando: boolean }
                       setEleccion(partida.id, renglon.sku, p.clave, { ...ELECCION_INICIAL });
                     }
                   }}
-                  className={`press flex items-center justify-between gap-1.5 rounded-xl border px-2.5 py-2.5 text-left text-xs font-bold ${
+                  aria-pressed={act}
+                  className={`press relative flex min-h-14 flex-col justify-center gap-0.5 overflow-hidden rounded-xl border pl-3.5 pr-2.5 py-2 text-left text-xs font-bold ${
                     act
-                      ? "border-primary bg-primary text-primary-foreground"
+                      ? "border-primary bg-primary text-primary-foreground shadow-[var(--shadow-soft)]"
                       : puesta
                         ? "border-success bg-success/10 text-success"
                         : "border-border bg-card text-muted-foreground"
                   }`}
                 >
-                  <span className="truncate">{p.nombre}</span>
-                  {puesta && !act && <Check className="size-3.5 shrink-0" strokeWidth={3} />}
+                  {/* Barra a la izquierda en la posición activa: se distingue de
+                    * un tirón, incluso de reojo y con la tablet en la mano. */}
+                  {act && <span className="absolute inset-y-0 left-0 w-1.5 bg-primary-foreground/70" />}
+                  <span className="flex items-center gap-1.5 truncate">
+                    <span className="truncate">{p.nombre}</span>
+                    {puesta && !act && <Check className="size-3.5 shrink-0" strokeWidth={3} />}
+                  </span>
+                  <span
+                    className={`block text-[10px] font-semibold tracking-wide uppercase ${
+                      act ? "text-primary-foreground/85" : puesta ? "text-success/80" : "text-muted-foreground/70"
+                    }`}
+                  >
+                    {act ? "Editando aquí" : puesta ? "Con logotipo" : "Vacía"}
+                  </span>
                 </button>
               );
             })}
@@ -1160,9 +881,9 @@ function Editor({ partida, generando }: { partida: Partida; generando: boolean }
               <div
                 className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 transition-[transform,width] duration-[420ms] ease-[cubic-bezier(0.76,0,0.24,1)]"
                 style={{
-                  left: `${pos.xPct}%`,
-                  top: `${pos.yPct}%`,
-                  width: `${anchoPreviaPct(pos, el.tamano)}%`,
+                  left: `${enc.xPct}%`,
+                  top: `${enc.yPct}%`,
+                  width: `${anchoPreviaPct(pos, el.tamano, vistaMostrada)}%`,
                 }}
               >
                 {arte ? (
@@ -1199,7 +920,10 @@ function Editor({ partida, generando }: { partida: Partida; generando: boolean }
                   onClick={() => setEnfocada(p.clave)}
                   aria-label={`Ver ${p.nombre}`}
                   className="absolute size-5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white bg-success shadow-md"
-                  style={{ left: `${p.xPct}%`, top: `${p.yPct}%` }}
+                  style={{
+                    left: `${encuadreEnVista(p, vistaMostrada).xPct}%`,
+                    top: `${encuadreEnVista(p, vistaMostrada).yPct}%`,
+                  }}
                 />
               ),
             )}
