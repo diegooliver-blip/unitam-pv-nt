@@ -489,3 +489,72 @@ export const SUGERENCIAS_CHAT = [
   "Súbele el contraste",
   "Todavía le queda borde",
 ] as const;
+
+/* ── Calibración de un clic ────────────────────────────────────────────────
+ *
+ * Por qué existe: en mostrador, con el cliente enfrente, nadie debería estar
+ * moviendo deslizadores. Si se suelta a la vendedora o al cliente en la mesa
+ * de edición, se pierden minutos afinando algo que el taller necesita en un
+ * solo formato. Así que la primera opción no es editar: es dejar que el
+ * sistema lo deje listo.
+ *
+ * La calibración no adivina: audita el arte y decide desde lo que encuentra.
+ * Siempre quita el fondo y recorta al contenido, porque un fondo sólido se
+ * borda como recuadro y los márgenes vacíos encogen el bordado. Lo demás
+ * —enfoque, contraste— solo se aplica cuando la auditoría lo pide.
+ */
+
+export type Calibracion = {
+  ajustes: Ajustes;
+  hecho: string[];
+  pendiente: string[];
+};
+
+export async function calibrar(src: string, cmDestino: number | null): Promise<Calibracion> {
+  const a = await auditar(src, cmDestino);
+  const ajustes: Ajustes = { ...AJUSTES_INICIALES };
+  const hecho: string[] = [];
+  const pendiente: string[] = [];
+
+  // Siempre: el fondo y los márgenes. Son los dos que arruinan la puntada.
+  ajustes.quitarFondo = true;
+  ajustes.toleranciaFondo = a.fondoSolido ? 40 : 26;
+  hecho.push(
+    a.fondoSolido
+      ? "Quité el fondo sólido: bordado se vería como un recuadro alrededor del logotipo."
+      : "Limpié el fondo desde las orillas, por si venía con halo.",
+  );
+
+  ajustes.recortar = true;
+  hecho.push("Recorté los márgenes vacíos para que el logotipo llene la medida bordada.");
+
+  // Enfoque solo si la resolución queda corta para el tamaño pedido.
+  const bajaResolucion = a.hallazgos.some((h) => h.titulo.includes("Resolución baja"));
+  if (bajaResolucion) {
+    ajustes.nitidez = true;
+    hecho.push("Enfoqué los bordes, que venían suaves para el tamaño elegido.");
+    pendiente.push(
+      `El arte mide ${a.ancho}×${a.alto} px. Alcanza, pero si el cliente tiene el archivo original en mejor calidad, el contorno sale más limpio.`,
+    );
+  }
+
+  // Contraste solo si la paleta es muy plana: en bordado define el contorno.
+  if (a.colores <= 3) {
+    ajustes.contraste = 18;
+    hecho.push("Subí un poco el contraste para que el contorno se lea en la tela.");
+  }
+
+  if (a.colores > 12) {
+    pendiente.push(
+      `El logotipo trae ${a.colores} tonos, y cada uno es un cambio de hilo. Se puede bordar así; en un solo hilo saldría más limpio y más barato.`,
+    );
+  }
+
+  if (a.relacion > 3.2 || a.relacion < 0.32) {
+    pendiente.push(
+      "El logotipo es muy alargado: al ajustarlo al ancho de la posición, el detalle fino se ve chico.",
+    );
+  }
+
+  return { ajustes, hecho, pendiente };
+}

@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import {
-  Bot, Check, CircleAlert, CircleCheck, Crop, Eraser, FlipHorizontal2, Loader2,
-  Palette, RotateCw, Send, Sparkles, TriangleAlert, Wand2, X, ZoomIn,
+  ArrowRight, Bot, Check, CircleAlert, CircleCheck, Crop, Eraser, FlipHorizontal2,
+  Info, Loader2, Palette, RotateCw, Send, SlidersHorizontal, Sparkles, TriangleAlert,
+  Wand2, X, ZoomIn,
 } from "lucide-react";
 import {
-  AJUSTES_INICIALES, auditar, componer, interpretar, SUGERENCIAS_CHAT,
-  type Ajustes, type Auditoria,
+  AJUSTES_INICIALES, auditar, calibrar, componer, interpretar, SUGERENCIAS_CHAT,
+  type Ajustes, type Auditoria, type Calibracion,
 } from "@/lib/estudio-logo";
 
 /* Estudio de diseño de logotipos. Vive dentro del punto 3 del bordado para
@@ -39,6 +40,14 @@ export function EstudioLogo({
   onAplicar: (dataUrl: string) => void;
   onCerrar: () => void;
 }) {
+  /* Tres momentos, en este orden a propósito:
+   *  entrada    · un solo botón que lo deja listo
+   *  resultado  · el antes y después, con lo que se hizo
+   *  manual     · la mesa de edición completa, para el caso que la pida
+   */
+  const [modo, setModo] = useState<"entrada" | "resultado" | "manual">("entrada");
+  const [cal, setCal] = useState<Calibracion | null>(null);
+  const [calibrando, setCalibrando] = useState(false);
   const [ajustes, setAjustes] = useState<Ajustes>(AJUSTES_INICIALES);
   const [previa, setPrevia] = useState<string>(src);
   const [medidas, setMedidas] = useState<{ ancho: number; alto: number } | null>(null);
@@ -93,6 +102,22 @@ export function EstudioLogo({
     finChat.current?.scrollIntoView({ block: "nearest" });
   }, [chat]);
 
+  /* Un clic. Audita el arte y aplica lo que el taller necesita: fondo fuera,
+   * márgenes recortados y, si hace falta, enfoque y contraste. */
+  async function ajustarDeUnClic() {
+    setCalibrando(true);
+    try {
+      const c = await calibrar(src, cmDestino);
+      setCal(c);
+      setAjustes(c.ajustes);
+      setModo("resultado");
+    } catch {
+      setError("No se pudo calibrar la imagen.");
+    } finally {
+      setCalibrando(false);
+    }
+  }
+
   function enviar(texto: string) {
     const t = texto.trim();
     if (!t) return;
@@ -129,18 +154,28 @@ export function EstudioLogo({
               Estudio de logotipos
             </h2>
             <p className="truncate text-[11px] text-muted-foreground">
-              {nombre || "Arte del cliente"} · retoque, auditoría y asistente en un solo lugar
+              {modo === "entrada"
+                ? "Un clic lo deja listo para bordar"
+                : modo === "resultado"
+                  ? "Listo. Revísalo y úsalo, o afínalo a mano."
+                  : "Mesa de edición · retoque, auditoría y asistente"}
             </p>
           </div>
-          <button
-            type="button"
-            onClick={() => onAplicar(previa)}
-            disabled={!editable || trabajando}
-            className="touch press sheen-once inline-flex items-center gap-2 rounded-xl bg-success px-4 text-sm font-bold text-white disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground"
-          >
-            {trabajando ? <Loader2 className="size-4 animate-spin" /> : <Sparkles className="size-4" />}
-            GENERAR CAMBIOS
-          </button>
+          {modo !== "entrada" && (
+            <button
+              type="button"
+              onClick={() => onAplicar(previa)}
+              disabled={!editable || trabajando}
+              className="touch press sheen-once inline-flex items-center gap-2 rounded-md bg-success px-4 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground"
+            >
+              {trabajando ? (
+                <Loader2 className="size-4 animate-spin" />
+              ) : (
+                <Check className="size-4" strokeWidth={3} />
+              )}
+              Usar este logotipo
+            </button>
+          )}
           <button
             type="button"
             onClick={onCerrar}
@@ -163,6 +198,185 @@ export function EstudioLogo({
                 logotipos: no se retoca desde aquí. El estudio trabaja el arte que sube el
                 cliente, desde su celular o desde esta tablet.
               </p>
+            </div>
+          </div>
+        ) : modo !== "manual" ? (
+          <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
+            <div className="mx-auto w-full max-w-2xl px-5 py-6">
+              {/* El antes y el después, del mismo tamaño, para comparar. */}
+              <div className="grid grid-cols-2 gap-3">
+                {(
+                  [
+                    ["Como lo subió el cliente", src, false],
+                    ["Listo para bordar", previa, true],
+                  ] as const
+                ).map(([etiqueta, imagen, esFinal]) => (
+                  <figure key={etiqueta}>
+                    <figcaption
+                      className={`mb-1.5 text-[10px] font-medium tracking-wide uppercase ${
+                        esFinal && modo === "resultado" ? "text-success" : "text-muted-foreground"
+                      }`}
+                    >
+                      {etiqueta}
+                    </figcaption>
+                    <div
+                      className={`grid aspect-square place-items-center overflow-hidden rounded-lg border p-4 ${
+                        esFinal && modo === "resultado"
+                          ? "border-success/50"
+                          : "border-border"
+                      } ${trabajando && esFinal ? "skeleton" : ""}`}
+                      style={{
+                        backgroundImage: esFinal
+                          ? "repeating-conic-gradient(var(--muted) 0% 25%, var(--card) 0% 50%)"
+                          : undefined,
+                        backgroundSize: esFinal ? "16px 16px" : undefined,
+                        backgroundColor: esFinal ? undefined : "oklch(0.945 0.007 258)",
+                      }}
+                    >
+                      <img
+                        key={imagen}
+                        src={imagen}
+                        alt={etiqueta}
+                        className="animate-fade max-h-full max-w-full object-contain"
+                      />
+                    </div>
+                  </figure>
+                ))}
+              </div>
+
+              {modo === "entrada" ? (
+                <>
+                  {/* Por qué un solo botón y no la mesa de edición de entrada */}
+                  <div className="mt-5 flex items-start gap-2.5 rounded-lg border border-border bg-secondary/60 px-4 py-3">
+                    <Info className="mt-0.5 size-4 shrink-0 text-azure" />
+                    <p className="text-[12px] leading-snug text-muted-foreground">
+                      <strong className="font-semibold text-foreground">
+                        Deja que el sistema lo ajuste.
+                      </strong>{" "}
+                      Un logotipo bien bordado necesita el fondo fuera, los márgenes recortados
+                      y el contorno definido. Son siempre los mismos tres ajustes, y el sistema
+                      los aplica en un clic con la medida de esta posición
+                      {cmDestino ? ` (${cmDestino} cm)` : ""}. Afinarlo a mano frente al cliente
+                      cuesta minutos y casi nunca cambia el resultado.
+                    </p>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={ajustarDeUnClic}
+                    disabled={calibrando}
+                    className="touch press cta-primario mt-4 inline-flex w-full items-center justify-center gap-2.5 rounded-lg px-6 py-4 text-base font-semibold text-primary-foreground shadow-[var(--shadow-glow)] disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground"
+                  >
+                    {calibrando ? (
+                      <>
+                        <Loader2 className="size-5 animate-spin" />
+                        Calibrando el logotipo…
+                      </>
+                    ) : (
+                      <>
+                        <Wand2 className="size-5" />
+                        AJUSTAR LOGOTIPO
+                      </>
+                    )}
+                  </button>
+                  <p className="mt-2 text-center text-[11px] text-muted-foreground">
+                    Quita el fondo, recorta los márgenes y calibra el formato para el taller.
+                  </p>
+
+                  <div className="mt-5 border-t border-border pt-4 text-center">
+                    <button
+                      type="button"
+                      onClick={() => setModo("manual")}
+                      className="press inline-flex items-center gap-2 rounded-md border border-border bg-card px-4 py-2.5 text-xs font-semibold text-foreground"
+                    >
+                      <SlidersHorizontal className="size-3.5" />
+                      Prefiero ajustarlo a mano
+                    </button>
+                    <p className="mx-auto mt-1.5 max-w-md text-[11px] leading-snug text-muted-foreground">
+                      Abre la mesa de edición completa: fondo, encuadre, hilo, contraste y el
+                      asistente. Úsala cuando el logotipo traiga algo raro, no de rutina.
+                    </p>
+                  </div>
+                </>
+              ) : (
+                <>
+                  {/* Lo que se hizo, dicho en voz alta */}
+                  <div className="mt-5 rounded-lg border border-success/45 bg-success/8 px-4 py-3">
+                    <p className="flex items-center gap-1.5 text-xs font-semibold text-success">
+                      <CircleCheck className="size-4" />
+                      Logotipo calibrado
+                      {medidas && (
+                        <span className="ml-1 font-mono text-[11px] font-normal text-muted-foreground">
+                          {medidas.ancho}×{medidas.alto} px
+                        </span>
+                      )}
+                    </p>
+                    <ul className="mt-2 space-y-1">
+                      {cal?.hecho.map((h, i) => (
+                        <li
+                          key={i}
+                          className="flex items-start gap-2 text-[12px] leading-snug text-muted-foreground"
+                        >
+                          <Check className="mt-0.5 size-3 shrink-0 text-success" strokeWidth={3} />
+                          {h}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+
+                  {cal && cal.pendiente.length > 0 && (
+                    <div className="mt-2.5 rounded-lg border border-warning/50 bg-warning/10 px-4 py-3">
+                      <p className="flex items-center gap-1.5 text-xs font-semibold text-warning-foreground">
+                        <TriangleAlert className="size-4" />
+                        Vale la pena saberlo
+                      </p>
+                      <ul className="mt-1.5 space-y-1">
+                        {cal.pendiente.map((h, i) => (
+                          <li
+                            key={i}
+                            className="text-[12px] leading-snug text-muted-foreground"
+                          >
+                            {h}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+
+                  <button
+                    type="button"
+                    onClick={() => onAplicar(previa)}
+                    disabled={trabajando}
+                    className="touch press cta-primario mt-4 inline-flex w-full items-center justify-center gap-2.5 rounded-lg px-6 py-4 text-base font-semibold text-primary-foreground shadow-[var(--shadow-glow)] disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground"
+                  >
+                    <Check className="size-5" strokeWidth={3} />
+                    Usar este logotipo
+                    <ArrowRight className="flecha size-5" strokeWidth={2.5} />
+                  </button>
+
+                  <div className="mt-4 flex flex-wrap justify-center gap-2 border-t border-border pt-4">
+                    <button
+                      type="button"
+                      onClick={() => setModo("manual")}
+                      className="press inline-flex items-center gap-2 rounded-md border border-border bg-card px-4 py-2.5 text-xs font-semibold text-foreground"
+                    >
+                      <SlidersHorizontal className="size-3.5" />
+                      Afinar a mano
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setAjustes({ ...AJUSTES_INICIALES });
+                        setCal(null);
+                        setModo("entrada");
+                      }}
+                      className="press rounded-md px-4 py-2.5 text-xs font-semibold text-muted-foreground"
+                    >
+                      Volver al original
+                    </button>
+                  </div>
+                </>
+              )}
             </div>
           </div>
         ) : (
@@ -286,13 +500,23 @@ export function EstudioLogo({
                 />
               </Grupo>
 
-              <button
-                type="button"
-                onClick={() => setAjustes({ ...AJUSTES_INICIALES })}
-                className="press w-full rounded-lg border border-border bg-card py-2 text-[11px] font-bold text-muted-foreground"
-              >
-                Volver al arte original
-              </button>
+              <div className="space-y-1.5">
+                <button
+                  type="button"
+                  onClick={ajustarDeUnClic}
+                  className="press inline-flex w-full items-center justify-center gap-1.5 rounded-md border border-azure bg-azure-soft py-2.5 text-[11px] font-semibold text-foreground"
+                >
+                  <Wand2 className="size-3.5" />
+                  Dejarlo en manos del sistema
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setAjustes({ ...AJUSTES_INICIALES })}
+                  className="press w-full rounded-md border border-border bg-card py-2 text-[11px] font-semibold text-muted-foreground"
+                >
+                  Volver al arte original
+                </button>
+              </div>
             </aside>
 
             {/* ══ CENTRO · previa y auditoría ══ */}
