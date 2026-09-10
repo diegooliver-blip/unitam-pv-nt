@@ -141,7 +141,7 @@ export function Paso1Cliente({ onContinuar }: { onContinuar: () => void }) {
 
       <div className="mt-8 space-y-4 [&>*]:stagger">
         {/* ── Nombre con búsqueda en la base real ────────────────────────── */}
-        <div className="relative">
+        <div className="relative z-30">
           <label className="block">
             <span className="mb-1.5 flex items-center justify-between gap-2">
               <span className="text-xs font-bold text-foreground">Nombre del cliente</span>
@@ -181,7 +181,7 @@ export function Paso1Cliente({ onContinuar }: { onContinuar: () => void }) {
 
           {/* Sugerencias de la base real */}
           {abierto && sugerencias.length > 0 && (
-            <ul className="animate-fade absolute z-20 mt-1.5 max-h-72 w-full divide-y divide-border overflow-y-auto rounded-2xl border border-border bg-card shadow-[var(--shadow-soft)]">
+            <ul className="animate-fade absolute z-40 mt-1.5 max-h-[min(18rem,45vh)] w-full divide-y divide-border overflow-y-auto overscroll-contain rounded-2xl border border-border bg-card shadow-2xl">
               {sugerencias.map((c) => (
                 <li key={c[0] + c[1]}>
                   <button
