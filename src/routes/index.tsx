@@ -93,14 +93,13 @@ function Flujo() {
               <Home className="size-4" />
               <span className="sr-only">Volver al inicio</span>
             </button>
-            <div>
-              <p className="font-display text-lg leading-none font-semibold text-foreground">
-                UNITAM
-              </p>
-              <p className="mt-0.5 text-[9px] font-bold tracking-[0.16em] text-muted-foreground uppercase">
-                {suc?.clave ?? "Sucursal"}
-              </p>
-            </div>
+            <img
+              src="/logo-unitam.png"
+              alt={`UNITAM · sucursal ${suc?.clave ?? ""}`}
+              width={132}
+              height={42}
+              className="h-8 w-auto"
+            />
           </div>
 
           <Stepper paso={paso} folio={folio} puedeIr={puedeIr} onIr={ir} />
