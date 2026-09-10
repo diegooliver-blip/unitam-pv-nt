@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Bot, Check, ImageOff, ImageUp, Loader2, Mic, MicOff, Minus, Plus, Send,
-  Search, ShoppingCart, Sparkles, Trash2,
+  Search, ShieldAlert, ShoppingCart, Sparkles, Trash2, Undo2,
 } from "lucide-react";
 import { fotoDe } from "@/lib/fotos";
 import type { Lista, Prenda } from "@/lib/catalogo-oficial";
@@ -11,6 +11,8 @@ import {
   type TamanoBordado,
 } from "@/lib/bordado";
 import { urlArteLogo } from "@/lib/logos-norte-url";
+import { cotizar } from "@/lib/reno/cotizar";
+import { anotar } from "@/lib/reno/bitacora";
 import type { FilaLogo, Sugerencias } from "@/lib/logos-busqueda";
 import {
   CHIPS_INICIO, mensajePaso, pendienteDe, responder, respuestaAplicar,
@@ -61,8 +63,8 @@ export function Reno({
   onSubirLogo?: () => void;
 }) {
   const {
-    encabezado, partidas, agregarPartida, eliminarPartida, setEleccion,
-    quitarPosicion, totales,
+    encabezado, partidas, opciones, agregarPartida, eliminarPartida, setEleccion,
+    quitarPosicion, totales, respaldar, deshacer, respaldo, folio,
   } = usePedido();
   const lista = listaValida(encabezado.lista);
 
@@ -72,6 +74,10 @@ export function Reno({
   const [entrada, setEntrada] = useState("");
   /* La única memoria de la conversación: la pregunta que quedó abierta. */
   const [pendiente, setPendiente] = useState<Pendiente>(null);
+  /* Ventana de "Deshacer": diez segundos después de cada escritura. El
+   * deshacer revierte el estado directamente, sin volver a pasar por el
+   * asistente, para que no pueda "interpretar" un arrepentimiento. */
+  const [deshacerHasta, setDeshacerHasta] = useState(0);
   const [pensando, setPensando] = useState(false);
   const [dictando, setDictando] = useState(false);
   const fin = useRef<HTMLDivElement | null>(null);
@@ -104,6 +110,22 @@ export function Reno({
   useEffect(() => {
     fin.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
   }, [msjs, pensando]);
+
+  /* El transcript no sobrevive al cliente. Al cerrar el pedido o al cambiar de
+   * persona atendida, la conversación se borra: lo que se dijo de un cliente no
+   * lo puede leer el siguiente, y RENO tampoco lo puede usar como contexto. */
+  const clienteAnterior = useRef(encabezado.cliente);
+  const folioAnterior = useRef(folio);
+  useEffect(() => {
+    const cambioCliente = encabezado.cliente !== clienteAnterior.current;
+    const cerroPedido = Boolean(folio) && folio !== folioAnterior.current;
+    clienteAnterior.current = encabezado.cliente;
+    folioAnterior.current = folio;
+    if (!cambioCliente && !cerroPedido) return;
+    setPendiente(null);
+    setDeshacerHasta(0);
+    setMsjs([{ de: "reno", texto: SALUDO_RENO, chips: [...CHIPS_INICIO] }]);
+  }, [encabezado.cliente, folio]);
 
   /* RENO sabe en qué ventana está la vendedora: al cambiar de paso dice qué
    * se puede hacer ahí, para que el chat nunca quede desfasado de la pantalla. */
@@ -140,6 +162,18 @@ export function Reno({
     if (r.accion?.tipo === "pedirLogo") onIrBordado?.();
     if (r.accion?.tipo === "aplicar") aplicarBordado(r.accion);
     if (r.accion?.tipo === "quitarBordado") quitarBordado(r.accion.posiciones);
+    if (r.accion?.tipo === "cotizar") void pedirCotizacion();
+    if (r.accion?.tipo === "asesor") {
+      anotar("asesor", r.accion.motivo, paso);
+      setMsjs((m) => [
+        ...m,
+        {
+          de: "reno",
+          texto:
+            "Ya quedó anotado para el asesor, con el motivo y sin ningún dato personal. Mientras llega, seguimos con lo que sí puedo resolver.",
+        },
+      ]);
+    }
   }
 
   function enviar(texto: string) {
@@ -241,6 +275,8 @@ export function Reno({
         elecciones: {},
       }));
     if (renglones.length === 0) return;
+    respaldar("la prenda que agregamos");
+    setDeshacerHasta(Date.now() + 10_000);
     agregarPartida({
       modelo: p.sku,
       descripcion: p.descripcion,
@@ -262,6 +298,67 @@ export function Reno({
         accion: { tipo: "preguntaBordado" },
       },
     ]);
+  }
+
+  /* La suma sale del servidor, con el mismo motor de calculo y la misma Lista
+   * de Precios OFICIAL que imprime el paso de cierre. RENO nunca suma: pide.
+   * Si un precio del navegador no coincide con la lista, el servidor lo
+   * corrige y RENO lo dice en vez de cotizar a la buena. */
+  async function pedirCotizacion() {
+    try {
+      const r = await cotizar({
+        data: {
+          escenarios: [
+            { etiqueta: "el pedido", partidas, opciones, sucursal: encabezado.sucursal },
+          ],
+        },
+      });
+      const c = r.ok ? r.cotizaciones[0] : null;
+      if (!c) {
+        setMsjs((m) => [
+          ...m,
+          { de: "reno", texto: "No pude sacar la cuenta ahora. Vuelve a pedírmela en un momento." },
+        ]);
+        return;
+      }
+      const t = c.totales;
+      setMsjs((m) => [
+        ...m,
+        {
+          de: "reno",
+          texto:
+            `${t.prendas} piezas en ${t.partidas} ${t.partidas === 1 ? "partida" : "partidas"}. ` +
+            `Prendas ${formatoMXN(t.subtotalPrendas)}` +
+            (t.subtotalBordados > 0 ? `, bordados ${formatoMXN(t.subtotalBordados)}` : "") +
+            (t.cargos > 0 ? `, cargos ${formatoMXN(t.cargos)}` : "") +
+            `. IVA ${(t.tasaIva * 100).toFixed(0)} % ${formatoMXN(t.iva)}. ` +
+            `Total ${formatoMXN(t.total)}.` +
+            (c.preciosCorregidos
+              ? " Ojo: algun precio del pedido no coincidia con la lista oficial y el servidor lo corrigio."
+              : ""),
+          chips: ["Ver el desglose", "Agregar otra prenda"],
+        },
+      ]);
+    } catch {
+      setMsjs((m) => [
+        ...m,
+        {
+          de: "reno",
+          texto:
+            "Me quede sin conexion para sacar la cuenta. El desglose del paso de cierre sigue siendo el bueno.",
+        },
+      ]);
+    }
+  }
+
+  /* Toda escritura pasa por aqui: respalda antes y abre los diez segundos de
+   * "Deshacer" despues. Que sea un solo camino es lo que garantiza que no
+   * exista un cambio de RENO sin vuelta atras. */
+  function conRespaldo(que: string, escribir: () => void) {
+    respaldar(que);
+    escribir();
+    setDeshacerHasta(Date.now() + 10_000);
+    window.setTimeout(() => setDeshacerHasta((h) => (h <= Date.now() ? 0 : h)), 10_200);
   }
 
   /* ── Lo que RENO ejecuta cuando la vendedora toca ───────────────────────
@@ -318,7 +415,9 @@ export function Reno({
     const p = partidas[partidas.length - 1];
     const r = p?.renglones.find((x) => x.cantidad > 0);
     if (!p || !r) return;
-    for (const clave of claves) quitarPosicion(p.id, r.sku, clave);
+    conRespaldo("el bordado que quitamos", () => {
+      for (const clave of claves) quitarPosicion(p.id, r.sku, clave);
+    });
   }
 
 
@@ -330,6 +429,8 @@ export function Reno({
     if (!p) return;
     const renglon = p.renglones.find((x) => x.cantidad > 0);
     if (!renglon) return;
+    respaldar("el bordado");
+    setDeshacerHasta(Date.now() + 10_000);
     for (const clave of a.posiciones) {
       setEleccion(p.id, renglon.sku, clave, {
         ...ELECCION_INICIAL,
@@ -346,7 +447,7 @@ export function Reno({
   /** Quitar una prenda del pedido. Siempre con un toque de por medio: RENO
    * ofrece la lista, nunca borra por su cuenta lo que alguien pidió. */
   function quitarPrenda(id: string, descripcion: string) {
-    eliminarPartida(id);
+    conRespaldo("la prenda que quitamos", () => eliminarPartida(id));
     const quedan = partidas.filter((x) => x.id !== id).length;
     setMsjs((m) => [
       ...m,
@@ -464,6 +565,58 @@ export function Reno({
               />
             )}
 
+            {/* Tarjeta ámbar. Dos botones que dicen qué pasa al tocarlos, y el
+              * eco exacto de lo que se va a quitar. Un "¿Estás seguro? Sí/No"
+              * se contesta sin leer; esto no. */}
+            {m.accion?.tipo === "aprobar" && (
+              <div className="mt-2.5 rounded-lg border border-warning bg-warning/10 p-3">
+                <p className="flex items-start gap-2 text-[12px] leading-snug font-semibold text-foreground">
+                  <ShieldAlert className="mt-0.5 size-4 shrink-0 text-warning-foreground" />
+                  {m.accion.eco}
+                </p>
+                <div className="mt-2.5 flex gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const a = m.accion as Extract<Accion, { tipo: "aprobar" }>;
+                      if (a.op === "quitarLogo") quitarBordado(a.posiciones);
+                      else {
+                        const p = partidas.find((x) => x.id === a.partidaId);
+                        if (p) quitarPrenda(p.id, p.descripcion);
+                      }
+                      setMsjs((z) => [
+                        ...z,
+                        {
+                          de: "reno",
+                          texto:
+                            a.op === "quitarLogo"
+                              ? "Quitado. La vista se actualiza sola y lo demás queda igual."
+                              : "Fuera del pedido. Lo demás queda igual.",
+                          chips: ["¿Cuánto es el total?", "Otro logotipo"],
+                        },
+                      ]);
+                    }}
+                    className="press min-h-11 flex-1 rounded-md bg-destructive px-3 text-[13px] font-semibold text-destructive-foreground"
+                  >
+                    {m.accion.etiquetaSi}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setMsjs((z) => [
+                        ...z,
+                        { de: "cliente", texto: "Conservar" },
+                        { de: "reno", texto: "Lo dejo como está. ¿Seguimos?" },
+                      ])
+                    }
+                    className="press min-h-11 flex-1 rounded-md border border-border bg-card px-3 text-[13px] font-semibold text-foreground"
+                  >
+                    Conservar
+                  </button>
+                </div>
+              </div>
+            )}
+
             {m.accion?.tipo === "quitarLogo" && (
               <ul className="mt-2.5 space-y-1.5">
                 {puestos.map((x) => {
@@ -473,16 +626,25 @@ export function Reno({
                       <button
                         type="button"
                         onClick={() => {
+                          /* Desambiguado: ya se sabe cuál. Ahora se confirma
+                           * con el eco exacto, no con un "¿estás seguro?". */
+                          const dueno = ultima?.descripcion.toLowerCase() ?? "la prenda";
                           setMsjs((z) => [
                             ...z,
-                            { de: "cliente", texto: `Quita el de ${x.nombre.toLowerCase()}` },
+                            { de: "cliente", texto: `El de ${x.nombre.toLowerCase()}` },
                             {
                               de: "reno",
-                              texto: `Quitado el bordado de ${x.nombre.toLowerCase()}. La vista se actualiza sola y lo demás queda igual.`,
-                              chips: ["Otro logotipo", "Muéstrame cómo queda"],
+                              texto: `Confírmame para quitarlo.`,
+                              accion: {
+                                tipo: "aprobar",
+                                op: "quitarLogo",
+                                partidaId: ultima?.id ?? "",
+                                posiciones: [x.clave],
+                                eco: `Quitar el logotipo ${el?.logoNombre || el?.logo} de ${x.nombre.toLowerCase()} en ${dueno}`,
+                                etiquetaSi: "Quitar logotipo",
+                              },
                             },
                           ]);
-                          quitarBordado([x.clave]);
                         }}
                         className="press flex w-full items-center gap-2 rounded-md border border-border bg-card p-2 text-left"
                       >
@@ -513,7 +675,24 @@ export function Reno({
                     <li key={p.id}>
                       <button
                         type="button"
-                        onClick={() => quitarPrenda(p.id, p.descripcion)}
+                        onClick={() =>
+                          setMsjs((z) => [
+                            ...z,
+                            { de: "cliente", texto: p.descripcion },
+                            {
+                              de: "reno",
+                              texto: "Confírmame para sacarla del pedido.",
+                              accion: {
+                                tipo: "aprobar",
+                                op: "quitarPartida",
+                                partidaId: p.id,
+                                posiciones: [],
+                                eco: `Quitar ${p.descripcion}${p.color ? ` ${p.color.toLowerCase()}` : ""}, ${piezas} piezas, del pedido`,
+                                etiquetaSi: "Quitar prenda",
+                              },
+                            },
+                          ])
+                        }
                         className="press flex w-full items-center gap-2 rounded-md border border-border bg-card p-2 text-left"
                       >
                         <Trash2 className="size-4 shrink-0 text-destructive" />
@@ -575,6 +754,28 @@ export function Reno({
             )}
           </div>
         ))}
+
+        {/* Deshacer: diez segundos, y revierte el estado sin volver a pasar por
+          * RENO. Es lo que permite que los cambios verdes se hagan al
+          * instante, sin preguntar. */}
+        {respaldo && deshacerHasta > Date.now() && (
+          <button
+            type="button"
+            onClick={() => {
+              deshacer();
+              setDeshacerHasta(0);
+              setMsjs((m) => [
+                ...m,
+                { de: "cliente", texto: "Deshacer" },
+                { de: "reno", texto: `Listo, regresé ${respaldo.que} a como estaba.` },
+              ]);
+            }}
+            className="press inline-flex min-h-11 items-center gap-2 rounded-md border border-border bg-card px-4 text-[12px] font-semibold text-foreground"
+          >
+            <Undo2 className="size-4" />
+            Deshacer {respaldo.que}
+          </button>
+        )}
 
         {pensando && (
           <p className="flex items-center gap-1.5 text-[12px] text-muted-foreground">
