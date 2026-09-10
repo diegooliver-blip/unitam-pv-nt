@@ -1,9 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
-import { Home, ShoppingCart } from "lucide-react";
+import { ArrowLeft, Home, ShoppingCart } from "lucide-react";
 import { SUCURSALES } from "@/lib/datos-reales";
 import { PedidoProvider, usePedido } from "@/lib/pedido-erp";
 import { reducido, useLlaveDeCambio } from "@/lib/motion";
+import { Paso0Bienvenida } from "@/components/flujo/Paso0Bienvenida";
 import { Paso1Cliente } from "@/components/flujo/Paso1Cliente";
 import { Paso2Prendas } from "@/components/flujo/Paso2Prendas";
 import { Paso3Bordado } from "@/components/flujo/Paso3Bordado";
@@ -36,7 +37,11 @@ export const Route = createFileRoute("/")({
 const PASOS = ["Cliente", "Prendas", "Bordado", "Cerrar"] as const;
 
 function Flujo() {
-  const [paso, setPaso] = useState(0);
+  /* -1 es la bienvenida. Vive fuera del stepper a proposito: el stepper
+   * cuenta los cuatro pasos del pedido, y elegir con quien se atiende no es
+   * uno de ellos, es lo que se pregunta antes de empezar. */
+  const [paso, setPaso] = useState(-1);
+  const [modo, setModo] = useState<"registrado" | "nuevo" | null>(null);
   /** Dirección del último cambio. Viste la transición; no decide nada. */
   const [dir, setDir] = useState<1 | -1>(1);
   const [confirmando, setConfirmando] = useState(false);
@@ -64,7 +69,8 @@ function Flujo() {
   function volverAlInicio() {
     reiniciar();
     setDir(-1);
-    setPaso(0);
+    setPaso(-1);
+    setModo(null);
     setConfirmando(false);
     window.scrollTo({ top: 0 });
   }
@@ -89,10 +95,23 @@ function Flujo() {
               type="button"
               onClick={() => (hayCaptura && !folio ? setConfirmando(true) : volverAlInicio())}
               title="Empezar un pedido nuevo"
-              className="press grid size-9 place-items-center rounded-xl border border-border bg-card text-muted-foreground"
+              className="press grid size-11 place-items-center rounded-xl border border-border bg-card text-muted-foreground"
             >
               <Home className="size-4" />
               <span className="sr-only">Volver al inicio</span>
+            </button>
+            {/* Atras global: acompana todo el proceso, no solo los pasos que
+              * traen su propio boton al pie. En tablet es el gesto que la
+              * vendedora busca primero cuando se equivoco de pantalla. */}
+            <button
+              type="button"
+              disabled={paso < 0 || Boolean(folio)}
+              onClick={() => ir(paso - 1)}
+              title="Regresar un paso"
+              className="press grid size-11 place-items-center rounded-xl border border-border bg-card text-foreground disabled:opacity-35"
+            >
+              <ArrowLeft className="size-5" />
+              <span className="sr-only">Atras</span>
             </button>
             <img
               src="/logo-unitam.png"
@@ -103,7 +122,7 @@ function Flujo() {
             />
           </div>
 
-          <Stepper paso={paso} folio={folio} puedeIr={puedeIr} onIr={ir} />
+          {paso >= 0 && <Stepper paso={paso} folio={folio} puedeIr={puedeIr} onIr={ir} />}
 
           <div className="ml-auto flex items-center gap-2">
             <span
@@ -159,8 +178,15 @@ function Flujo() {
           </div>
         ) : folio ? (
           <Paso4Cerrar onAtras={() => ir(2)} />
+        ) : paso < 0 ? (
+          <Paso0Bienvenida
+            onElegir={(m) => {
+              setModo(m);
+              ir(0);
+            }}
+          />
         ) : paso === 0 ? (
-          <Paso1Cliente onContinuar={() => ir(1)} />
+          <Paso1Cliente modo={modo} onContinuar={() => ir(1)} />
         ) : (
           <Paso2Prendas onContinuar={() => ir(2)} onAtras={() => ir(0)} />
         )}

@@ -1372,7 +1372,7 @@ function Logo({
           type="button"
           onClick={() => onElegir("", "", false)}
           aria-label="Cambiar logotipo"
-          className="press grid size-8 shrink-0 place-items-center rounded-lg border border-border bg-card text-muted-foreground"
+          className="press grid size-11 shrink-0 place-items-center rounded-lg border border-border bg-card text-muted-foreground"
         >
           <X className="size-4" />
         </button>

@@ -457,7 +457,7 @@ export function EstudioLogo({
                       type="button"
                       title={`Un solo hilo · ${n}`}
                       onClick={() => setAjustes((a) => ({ ...a, monocromo: hex }))}
-                      className={`press grid size-8 place-items-center rounded-lg border-2 ${
+                      className={`press grid size-11 place-items-center rounded-lg border-2 ${
                         ajustes.monocromo === hex ? "border-primary" : "border-border"
                       }`}
                     >
@@ -537,7 +537,7 @@ export function EstudioLogo({
                     type="button"
                     onClick={() => setZoom(true)}
                     aria-label="Ver de cerca"
-                    className="press grid size-8 place-items-center rounded-lg border border-border bg-card text-muted-foreground"
+                    className="press grid size-11 place-items-center rounded-lg border border-border bg-card text-muted-foreground"
                   >
                     <ZoomIn className="size-4" />
                   </button>

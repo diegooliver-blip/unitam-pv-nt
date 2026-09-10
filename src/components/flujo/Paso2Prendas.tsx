@@ -239,7 +239,7 @@ export function Paso2Prendas({
                     type="button"
                     onClick={() => eliminarPartida(p.id)}
                     aria-label={`Quitar ${p.modelo}`}
-                    className="press grid size-9 shrink-0 place-items-center rounded-lg border border-border bg-card text-destructive"
+                    className="press grid size-11 shrink-0 place-items-center rounded-lg border border-border bg-card text-destructive"
                   >
                     <Trash2 className="size-4" />
                   </button>

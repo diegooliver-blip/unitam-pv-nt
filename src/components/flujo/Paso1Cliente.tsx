@@ -36,7 +36,36 @@ function guardarContacto(nombre: string, parche: Contacto): void {
   }
 }
 
-export function Paso1Cliente({ onContinuar }: { onContinuar: () => void }) {
+/* Claves oficiales del SAT que de verdad se usan en mostrador. No es el
+ * catalogo completo --ese llega del ERP y esta declarado como pendiente-- sino
+ * las que cubren los casos reales de una tienda de uniformes. */
+const REGIMENES_SAT = [
+  "601 · General de Ley Personas Morales",
+  "603 · Personas Morales con Fines no Lucrativos",
+  "605 · Sueldos y Salarios e Ingresos Asimilados a Salarios",
+  "606 · Arrendamiento",
+  "612 · Personas Físicas con Actividades Empresariales y Profesionales",
+  "616 · Sin obligaciones fiscales",
+  "621 · Incorporación Fiscal",
+  "626 · Régimen Simplificado de Confianza",
+] as const;
+
+const USOS_CFDI = [
+  "G01 · Adquisición de mercancías",
+  "G03 · Gastos en general",
+  "S01 · Sin efectos fiscales",
+  "P01 · Por definir",
+] as const;
+
+export function Paso1Cliente({
+  modo,
+  onContinuar,
+}: {
+  /** Camino elegido en la bienvenida. Cambia lo que se pide, no lo que se
+   * guarda: el encabezado es el mismo para los dos. */
+  modo: "registrado" | "nuevo" | null;
+  onContinuar: () => void;
+}) {
   const { encabezado: e, setEncabezado, entrega, setEntrega } = usePedido();
   const [sugerencias, setSugerencias] = useState<FilaCliente[]>([]);
   const [buscando, setBuscando] = useState(false);
@@ -172,7 +201,9 @@ export function Paso1Cliente({ onContinuar }: { onContinuar: () => void }) {
           Nuevo pedido
         </h2>
         <p className="mt-1 max-w-md text-sm text-muted-foreground">
-          Escribe el nombre y presiona Enter. Si ya está registrado, se completa solo.
+          {modo === "nuevo"
+            ? "Cliente nuevo: captura su nombre y, si va a facturar, sus datos fiscales. Queda registrado para la próxima."
+            : "Escribe tres letras del nombre y tócalo en la lista: se completa solo con su lista de precios y su crédito."}
         </p>
       </header>
 
@@ -366,6 +397,84 @@ export function Paso1Cliente({ onContinuar }: { onContinuar: () => void }) {
             </article>
           )}
         </div>
+
+        {/* ── Alta fiscal · solo en el camino del cliente nuevo ───────────
+          * El SAT no es opcional para facturar, y el cliente nuevo es el
+          * único momento en que estos tres datos se capturan. Al registrado
+          * ya le vienen en su ficha, y volverlos a pedir sería estorbo.
+          * Los catálogos que se ofrecen son las claves oficiales más usadas
+          * en mostrador; el catálogo completo llega del ERP y está declarado
+          * como pendiente. */}
+        {modo === "nuevo" && (
+          <section className="rounded-xl border border-border bg-card p-4">
+            <p className="text-[11px] font-bold tracking-[0.14em] text-primary uppercase">
+              Datos para facturar
+            </p>
+            <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+              Se capturan una sola vez. Si el cliente no va a facturar, puedes dejarlos en
+              blanco y seguir: el pedido se levanta igual.
+            </p>
+
+            <div className="mt-3 grid gap-3 sm:grid-cols-2">
+              <label className="block sm:col-span-2">
+                <span className="mb-1.5 flex items-center gap-1.5 text-xs font-bold text-foreground">
+                  <Tag className="size-3.5 text-muted-foreground" />
+                  RFC
+                </span>
+                <input
+                  autoComplete="off"
+                  value={e.rfc}
+                  onChange={(ev) => setEncabezado({ rfc: ev.target.value.toUpperCase() })}
+                  placeholder="13 caracteres para persona física, 12 para moral"
+                  className="w-full rounded-xl border border-input bg-card px-3.5 py-3 text-sm uppercase outline-none focus:border-primary focus:ring-4 focus:ring-ring/20"
+                />
+              </label>
+
+              <label className="block">
+                <span className="mb-1.5 flex items-center gap-1.5 text-xs font-bold text-foreground">
+                  <ReceiptText className="size-3.5 text-muted-foreground" />
+                  Régimen fiscal
+                </span>
+                <select
+                  value={e.regimenFiscal}
+                  onChange={(ev) => setEncabezado({ regimenFiscal: ev.target.value })}
+                  className="min-h-12 w-full rounded-xl border border-input bg-card px-3 text-sm outline-none focus:border-primary focus:ring-4 focus:ring-ring/20"
+                >
+                  <option value="">Sin definir</option>
+                  {REGIMENES_SAT.map((r) => (
+                    <option key={r} value={r}>
+                      {r}
+                    </option>
+                  ))}
+                </select>
+              </label>
+
+              <label className="block">
+                <span className="mb-1.5 flex items-center gap-1.5 text-xs font-bold text-foreground">
+                  <ReceiptText className="size-3.5 text-muted-foreground" />
+                  Uso de CFDI
+                </span>
+                <select
+                  value={e.usoCfdi}
+                  onChange={(ev) => setEncabezado({ usoCfdi: ev.target.value })}
+                  className="min-h-12 w-full rounded-xl border border-input bg-card px-3 text-sm outline-none focus:border-primary focus:ring-4 focus:ring-ring/20"
+                >
+                  <option value="">Sin definir</option>
+                  {USOS_CFDI.map((u) => (
+                    <option key={u} value={u}>
+                      {u}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
+
+            <p className="mt-2.5 text-[11px] leading-snug text-warning-foreground">
+              Se ofrecen las claves que más se usan en mostrador. El catálogo completo del SAT
+              llega del ERP y está declarado como pendiente.
+            </p>
+          </section>
+        )}
 
         {/* ── RFC · WhatsApp · Correo ─────────────────────────────────────── */}
         {/* Contacto: solo para capturar. Con el cliente identificado ya vive en

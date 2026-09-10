@@ -566,7 +566,7 @@ export function Reno({
                     key={c}
                     type="button"
                     onClick={() => enviar(c)}
-                    className="press rounded-full border border-border bg-card px-3 py-1.5 text-[11px] font-medium text-muted-foreground"
+                    className="press inline-flex min-h-11 items-center rounded-full border border-border bg-card px-4 text-[12px] font-medium text-muted-foreground"
                   >
                     {c}
                   </button>
@@ -746,7 +746,7 @@ function TarjetaOpcion({
                       onClick={() => setCant((c) => ({ ...c, [t.talla]: Math.max(0, n - 1) }))}
                       disabled={n === 0}
                       aria-label={`Quitar talla ${t.talla}`}
-                      className="press grid size-8 place-items-center rounded text-muted-foreground disabled:opacity-25"
+                      className="press grid size-11 place-items-center rounded text-muted-foreground disabled:opacity-25"
                     >
                       <Minus className="size-3.5" strokeWidth={2.5} />
                     </button>
@@ -755,7 +755,7 @@ function TarjetaOpcion({
                       type="button"
                       onClick={() => setCant((c) => ({ ...c, [t.talla]: Math.min(99, n + 1) }))}
                       aria-label={`Agregar talla ${t.talla}`}
-                      className="press grid size-8 place-items-center rounded text-azure"
+                      className="press grid size-11 place-items-center rounded text-azure"
                     >
                       <Plus className="size-3.5" strokeWidth={2.5} />
                     </button>

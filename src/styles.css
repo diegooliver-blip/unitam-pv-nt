@@ -145,6 +145,38 @@
   }
 }
 
+/* ── Pantalla táctil ──────────────────────────────────────────────────────
+ * Todo el sistema se usa con el dedo, en un iPad de mostrador. Estas tres
+ * reglas son las que se notan:
+ *  · touch-action: manipulation quita el retardo de 300 ms con el que Safari
+ *    espera un posible doble toque antes de disparar el tap.
+ *  · el resalte gris del tap se apaga: la respuesta ya la da .press.
+ *  · ningún control interactivo baja de 44 px, la medida mínima con la que
+ *    un dedo acierta sin mirar.
+ * No se bloquea el zoom: una vendedora con la vista cansada tiene derecho a
+ * acercar la pantalla.
+ */
+button,
+select,
+summary,
+[role="button"],
+a[href] {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+button:not(.sin-minimo),
+select {
+  min-height: 44px;
+}
+
+/* Los controles con ícono dentro de una fila apretada (más/menos de una
+ * cantidad) llevan su propia medida y se marcan aparte. */
+input,
+textarea {
+  touch-action: manipulation;
+}
+
 @utility surface {
   background: var(--card);
   border: 1px solid var(--border);
