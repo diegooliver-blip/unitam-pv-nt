@@ -363,12 +363,6 @@ export function Paso1Cliente({ onContinuar }: { onContinuar: () => void }) {
                 )}
               </div>
 
-              {ficha && (
-                <p className="mt-2 border-t border-border pt-2 text-[10px] leading-snug text-warning-foreground">
-                  Expediente de demostración con datos ficticios. Cuando llegue el export real
-                  de clientes, esta ficha se llena desde ahí sin cambiar la pantalla.
-                </p>
-              )}
             </article>
           )}
         </div>
