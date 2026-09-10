@@ -3,7 +3,7 @@ import {
   NOMBRE_CLASE, PRENDAS, precioPrenda, rangoPrenda, TIPOS_LOGO,
   type Lista, type Prenda,
 } from "@/lib/catalogo-oficial";
-import { POSICIONES_PREVIA } from "@/lib/bordado";
+import { POSICION_DEFAULT, POSICIONES_PREVIA } from "@/lib/bordado";
 import { formatoMXN } from "@/lib/precios";
 
 /* RENO · asistente de mostrador.
@@ -105,6 +105,16 @@ export type Extraido = {
   libre: string;
 };
 
+/* Palabras que la vendedora pega al nombre del logotipo cuando dicta y que no
+ * forman parte del nombre. */
+const RUIDO_LOGO = new Set([
+  "grande", "mediano", "chico", "chica", "pequeno", "pequena", "bordado",
+  "bordados", "impreso", "impresos", "vinil", "parche", "parches", "por",
+  "favor", "porfavor", "en", "la", "el", "los", "las", "y", "de", "del",
+  "espalda", "manga", "mangas", "pecho", "derecho", "derecha", "izquierdo",
+  "izquierda", "frontal", "centrado", "gracias",
+]);
+
 export function extraer(texto: string): Extraido {
   const t = normalizar(texto);
 
@@ -162,6 +172,15 @@ export function extraer(texto: string): Extraido {
   if (m1) logoTexto = m1[1]!.trim();
   const m2 = /["“']([^"”']{2,40})["”']/.exec(texto);
   if (m2) logoTexto = m2[1]!.trim();
+
+  /* "logo de PEMEX grande" trae el tamano pegado al nombre. Se recorta solo
+   * por la cola y nunca la ultima palabra que queda: un logotipo que se llame
+   * "GRANDE" sigue siendo buscable. */
+  if (logoTexto) {
+    const ws = logoTexto.split(" ").filter(Boolean);
+    while (ws.length > 1 && RUIDO_LOGO.has(ws[ws.length - 1]!)) ws.pop();
+    logoTexto = ws.join(" ");
+  }
 
   return { clase, color, talla, cantidad, manga, posiciones, tipo, tamano, logoTexto, libre: t };
 }
@@ -226,12 +245,19 @@ export type Accion =
   | { tipo: "preguntaBordado" }
   | { tipo: "irBordado" }
   | { tipo: "irCerrar" }
-  | { tipo: "bordado"; posiciones: string[]; logoTexto: string | null; tipoLogo: string | null; tamano: string | null }
+  /* RENO no resuelve el logotipo por su cuenta: propone y la vendedora toca.
+   * Con 26 859 logotipos en el índice, y varios con la misma descripción,
+   * elegir "el de IMSS" por nombre sería adivinar cuál de todos. */
+  | { tipo: "pedirLogo"; posiciones: string[]; consulta: string | null; tipoLogo: string | null; tamano: string | null }
   | { tipo: "subirLogo" };
 
 export type Respuesta = { texto: string; accion?: Accion; chips?: string[] };
 
 const CLASES_TEXTO = Object.values(NOMBRE_CLASE).slice(0, 6).join(", ");
+
+/* «no lleva bordado», «sin logo». Se prueba sobre el texto ya normalizado,
+ * donde los espacios son simples, para no depender de escapes de regex. */
+const NEGATIVO_BORDADO = /(^| )(no|sin) .*(bordad|logo)|^no$|^sin bordado$/;
 
 export function responder(texto: string, lista: Lista, ctx: { enPaso: number; conPartidas: boolean }): Respuesta {
   const t = normalizar(texto);
@@ -250,38 +276,40 @@ export function responder(texto: string, lista: Lista, ctx: { enPaso: number; co
   }
 
   // Bordado dictado de corrido: posiciones + logotipo en una sola frase.
-  if (e.posiciones.length > 0 || (/bordad|logo|impres|vinil|parche/.test(t) && ctx.conPartidas)) {
-    if (/\b(no|sin)\b.*(bordad|logo)/.test(t) || /^(no|sin bordado)$/.test(t)) {
+  if (e.posiciones.length > 0 || e.logoTexto || (/bordad|logo|impres|vinil|parche/.test(t) && ctx.conPartidas)) {
+    if (NEGATIVO_BORDADO.test(t)) {
       return {
         texto: "Entendido, sin bordado. Pasamos a revisar y cerrar el pedido.",
         accion: { tipo: "irCerrar" },
       };
     }
-    if (e.posiciones.length > 0) {
-      const nombres = e.posiciones
-        .map((c) => POSICIONES_PREVIA.find((p) => p.clave === c)?.nombre)
-        .filter(Boolean)
-        .join(", ");
+    // El logo va PRIMERO y sobre una prenda concreta: el tamaño y la posición
+    // se eligen viéndolos puestos, no a ciegas.
+    if (!ctx.conPartidas) {
       return {
-        texto: e.logoTexto
-          ? `Voy: bordado en ${nombres}, con el logotipo de ${e.logoTexto.toUpperCase()}. Lo dejo puesto y te muestro la prenda.`
-          : `Voy: bordado en ${nombres}. Dime de qué logotipo o súbelo y lo pongo.`,
-        accion: {
-          tipo: "bordado",
-          posiciones: e.posiciones,
-          logoTexto: e.logoTexto,
-          tipoLogo: e.tipo,
-          tamano: e.tamano,
-        },
+        texto:
+          "Para el bordado necesito primero la prenda: el tamaño y la posición se ven sobre ella. Dime qué prenda y de qué color, y en seguida le ponemos el logotipo.",
+        chips: ["Quiero una polo negra", "Camisa manga larga blanca"],
       };
     }
+    const nombres = e.posiciones
+      .map((c) => POSICIONES_PREVIA.find((p) => p.clave === c)?.nombre)
+      .filter((x): x is string => Boolean(x));
     return {
       texto:
-        "Dime dónde va el bordado y de qué logotipo. Por ejemplo: «bordado en espalda y pecho derecho, logo de IMSS».",
-      accion: { tipo: "irBordado" },
-      chips: ["Bordado en pecho derecho", "Espalda y las dos mangas", "No lleva bordado"],
+        nombres.length > 0
+          ? `Va: bordado en ${nombres.join(", ").toLowerCase()}. ¿Cuál logotipo quieres? Tócalo de la lista y lo dejo puesto en ${nombres.length === 1 ? "esa posición" : `las ${nombres.length} posiciones`} de una vez.`
+          : `¿Cuál logotipo quieres? Tócalo y lo pongo en el ${POSICION_DEFAULT.nombre.toLowerCase()}; de ahí lo puedes mover o cambiarle el tamaño.`,
+      accion: {
+        tipo: "pedirLogo",
+        posiciones: e.posiciones,
+        consulta: e.logoTexto,
+        tipoLogo: e.tipo,
+        tamano: e.tamano,
+      },
     };
   }
+
 
   if (/^(si|sí|claro|va|simon|correcto)$/.test(t) && ctx.enPaso === 1) {
     return { texto: "Va. Te llevo a personalizar el bordado.", accion: { tipo: "irBordado" } };

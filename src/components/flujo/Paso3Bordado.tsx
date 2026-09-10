@@ -783,6 +783,25 @@ function Editor({ partida, generando }: { partida: Partida; generando: boolean }
     }
   }, [partida.id, renglon, setEleccion]);
 
+  /* Si el bordado lo puso RENO por voz mientras esta pantalla ya estaba
+   * abierta, el foco se mueve a la posición que acaba de recibir el logotipo.
+   * Sin esto la vendedora sigue viendo el pecho derecho vacío y cree que el
+   * dictado no se aplicó. Solo se mueve cuando el número de logotipos crece,
+   * nunca cuando ella misma abre una posición vacía para poner el siguiente. */
+  const clavesConLogo = POSICIONES_PREVIA.filter((x) => renglon?.elecciones[x.clave]?.logo)
+    .map((x) => x.clave)
+    .join("|");
+  const antesConLogo = useRef(clavesConLogo);
+  useEffect(() => {
+    const ahora = clavesConLogo ? clavesConLogo.split("|") : [];
+    const antes = antesConLogo.current ? antesConLogo.current.split("|") : [];
+    if (ahora.length > antes.length) {
+      const ultima = ahora[ahora.length - 1];
+      if (ultima) setEnfocada(ultima);
+    }
+    antesConLogo.current = clavesConLogo;
+  }, [clavesConLogo]);
+
   const vistaFoto = useMemo(() => {
     if (!foto) return "";
     const quiere =
