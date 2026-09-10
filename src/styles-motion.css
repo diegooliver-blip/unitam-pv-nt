@@ -208,6 +208,10 @@
 }
 
 /* La foto entra cuando termina de cargar, no aparece de golpe. */
+/* La foto entra cuando termina de cargar. El estado vive en el atributo
+ * data-cargada, que se marca tanto en onLoad como al montar si la imagen ya
+ * venia en cache: una imagen cacheada esta completa antes de que React
+ * enganche el evento, y sin esto se quedaba invisible al volver al paso. */
 .foto-lazy { opacity: 0; transition: opacity var(--duration-slow) var(--ease-out-expo); }
 .foto-lazy[data-cargada="true"] { opacity: 1; }
 

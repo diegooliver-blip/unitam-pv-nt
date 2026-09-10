@@ -8,6 +8,7 @@ import { Paso1Cliente } from "@/components/flujo/Paso1Cliente";
 import { Paso2Prendas } from "@/components/flujo/Paso2Prendas";
 import { Paso3Bordado } from "@/components/flujo/Paso3Bordado";
 import { Paso4Cerrar } from "@/components/flujo/Paso4Cerrar";
+import { Reno } from "@/components/reno/Reno";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -134,14 +135,28 @@ function Flujo() {
           dir === 1 ? "slide-in-right" : "slide-in-left"
         }`}
       >
-        {folio || paso === 3 ? (
+        {/* Del paso 3 en adelante RENO baja a la columna derecha y sigue
+          * acompañando: el cliente puede pedir el bordado dictándolo en vez de
+          * ir tocando bloque por bloque. */}
+        {paso >= 2 && !folio ? (
+          <div className="mx-auto grid w-full max-w-[1400px] gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
+            <div className="min-w-0">
+              {paso === 3 ? (
+                <Paso4Cerrar onAtras={() => ir(2)} />
+              ) : (
+                <Paso3Bordado onContinuar={() => ir(3)} onAtras={() => ir(1)} />
+              )}
+            </div>
+            <aside className="min-w-0">
+              <Reno variante="columna" onIrCerrar={() => ir(3)} />
+            </aside>
+          </div>
+        ) : folio ? (
           <Paso4Cerrar onAtras={() => ir(2)} />
         ) : paso === 0 ? (
           <Paso1Cliente onContinuar={() => ir(1)} />
-        ) : paso === 1 ? (
-          <Paso2Prendas onContinuar={() => ir(2)} onAtras={() => ir(0)} />
         ) : (
-          <Paso3Bordado onContinuar={() => ir(3)} onAtras={() => ir(1)} />
+          <Paso2Prendas onContinuar={() => ir(2)} onAtras={() => ir(0)} />
         )}
       </main>
 

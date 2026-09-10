@@ -5,6 +5,7 @@ import {
 } from "lucide-react";
 import { TALLAS } from "@/lib/datos-reales";
 import { fotoDe } from "@/lib/fotos";
+import { Reno } from "@/components/reno/Reno";
 import {
   clasesConPrendas, precioPrenda, PRENDAS, rangoPrenda, type Lista, type Prenda,
 } from "@/lib/catalogo-oficial";
@@ -32,6 +33,11 @@ export function Paso2Prendas({
   const [pagina, setPagina] = useState(0);
   const [abierto, setAbierto] = useState<Prenda | null>(null);
   const lista = encabezado.lista as Lista;
+  /* RENO es la vía rápida; el catálogo completo queda a un toque para quien
+   * prefiera buscar con los ojos. */
+  const [vista, setVista] = useState<"reno" | "catalogo">(
+    encabezado.registrado ? "reno" : "catalogo",
+  );
 
   const resultados = useMemo(() => {
     const t = q.trim().toLowerCase();
@@ -89,18 +95,64 @@ export function Paso2Prendas({
     <div className="mx-auto w-full max-w-6xl">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-[11px] font-bold tracking-[0.16em] text-primary uppercase">
+          <p className="text-[11px] font-medium tracking-wide text-azure uppercase">
             Paso 2 de 4
           </p>
-          <h2 className="mt-1 font-display text-3xl font-semibold text-foreground sm:text-4xl">
+          <h2 className="mt-1 font-display text-2xl font-semibold text-foreground">
             ¿Qué lleva {encabezado.cliente.split(" ")[0] || "el cliente"}?
           </h2>
         </div>
-        <p className="text-xs text-muted-foreground sm:text-sm">
-          {PRENDAS.length} prendas · lista {lista}
-        </p>
+        {/* Las dos vías, siempre a la vista: nadie queda atrapado en una. */}
+        <div className="flex gap-1.5">
+          {(
+            [
+              ["reno", "Pedir a RENO"],
+              ["catalogo", "Ver el catálogo"],
+            ] as const
+          ).map(([v, etiqueta]) => (
+            <button
+              key={v}
+              type="button"
+              onClick={() => setVista(v)}
+              className={`press min-h-11 rounded-md border px-3.5 text-xs font-semibold ${
+                vista === v
+                  ? "border-azure bg-azure-soft text-foreground"
+                  : "border-border bg-card text-muted-foreground"
+              }`}
+            >
+              {etiqueta}
+            </button>
+          ))}
+        </div>
       </header>
 
+      {vista === "reno" ? (
+        <>
+          <div className="mt-5">
+            <Reno variante="principal" onIrBordado={onContinuar} onIrCerrar={onContinuar} />
+          </div>
+          <div className="mt-6 flex flex-wrap gap-3">
+            <button
+              type="button"
+              onClick={onAtras}
+              className="touch press inline-flex items-center gap-2 rounded-md border border-border bg-card px-4 text-sm font-semibold text-foreground"
+            >
+              <ArrowLeft className="size-4" />
+              Atrás
+            </button>
+            <button
+              type="button"
+              onClick={onContinuar}
+              disabled={partidas.length === 0}
+              className="touch press cta-primario inline-flex flex-1 items-center justify-center gap-2 rounded-md px-6 text-base font-semibold text-primary-foreground shadow-[var(--shadow-glow)] disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground disabled:shadow-none"
+            >
+              Continuar
+              <ArrowRight className="flecha size-5" strokeWidth={2.5} />
+            </button>
+          </div>
+        </>
+      ) : (
+        <>
       <div className="sticky top-[4.5rem] z-20 -mx-1 mt-5 bg-background/95 px-1 py-2 backdrop-blur">
         <label className="relative block">
           <Search className="pointer-events-none absolute top-1/2 left-4 size-5 -translate-y-1/2 text-muted-foreground" />
@@ -217,6 +269,10 @@ export function Paso2Prendas({
                       alt={m.descripcion}
                       loading={i < 8 ? "eager" : "lazy"}
                       decoding="async"
+                      ref={(el) => {
+                        // Si venia en cache ya esta completa: se marca de una.
+                        if (el?.complete) el.dataset["cargada"] = "true";
+                      }}
                       onLoad={(ev) => {
                         (ev.currentTarget as HTMLImageElement).dataset["cargada"] = "true";
                       }}
@@ -328,6 +384,9 @@ export function Paso2Prendas({
           <ArrowRight className="flecha size-5" strokeWidth={2.5} />
         </button>
       </div>
+
+        </>
+      )}
 
       {abierto && (
         <FichaPrenda
