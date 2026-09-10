@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import {
-  ArrowRight, AtSign, Building2, Check, Loader2, MapPin, Phone, Store, Tag, UserCheck,
+  ArrowRight, AtSign, BadgeCheck, Building2, CreditCard, Loader2, MapPin, Phone,
+  Store, Tag, Tags, UserCheck,
 } from "lucide-react";
 import { ivaDeSucursal, LISTAS_PRECIOS, SUCURSALES } from "@/lib/datos-reales";
 import { usePedido } from "@/lib/pedido-erp";
@@ -208,41 +209,103 @@ export function Paso1Cliente({ onContinuar }: { onContinuar: () => void }) {
           )}
 
           {reconocido && (
-            <div className="animate-fade mt-2 rounded-xl border border-success/50 bg-success/8 px-3.5 py-3">
-              <div className="flex items-center justify-between gap-2">
-                <span className="inline-flex items-center gap-1.5 text-xs font-bold text-success">
-                  <Check className="size-3.5" strokeWidth={3.5} />
-                  Cliente ya registrado
+            <article className="animate-rise mt-3 overflow-hidden rounded-2xl border border-success/45 bg-card shadow-[var(--shadow-soft)]">
+              {/* Identidad: iniciales, nombre y sello de registrado */}
+              <header className="flex items-center gap-3 border-b border-border bg-success/8 px-4 py-3">
+                <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-navy font-display text-sm font-bold text-white">
+                  {e.cliente
+                    .split(/\s+/)
+                    .slice(0, 2)
+                    .map((w) => w[0] ?? "")
+                    .join("")
+                    .toUpperCase()}
                 </span>
+                <div className="min-w-0 flex-1">
+                  <p className="line-clamp-1 font-display text-base leading-tight font-semibold text-foreground">
+                    {e.cliente}
+                  </p>
+                  <p className="mt-0.5 inline-flex items-center gap-1 text-[11px] font-bold text-success">
+                    <BadgeCheck className="size-3.5" strokeWidth={2.5} />
+                    Cliente registrado · datos cargados
+                  </p>
+                </div>
                 <button
                   type="button"
                   onClick={limpiarCliente}
-                  className="text-[11px] font-bold text-muted-foreground underline"
+                  className="press shrink-0 rounded-lg border border-border bg-card px-2.5 py-1.5 text-[11px] font-bold text-muted-foreground"
                 >
-                  Es otro cliente
+                  Es otro
                 </button>
+              </header>
+
+              {/* Lo fiscal es lo que más pesa aquí: va grande y solo */}
+              <div className="grid gap-px bg-border sm:grid-cols-[1.4fr_1fr]">
+                <div className="bg-card px-4 py-3">
+                  <p className="flex items-center gap-1.5 text-[10px] font-bold tracking-wider text-muted-foreground uppercase">
+                    <Tag className="size-3" />
+                    RFC
+                  </p>
+                  <p
+                    className={`mt-1 font-mono text-lg leading-none font-bold tracking-wide ${
+                      e.rfc ? "text-foreground" : "text-warning-foreground"
+                    }`}
+                  >
+                    {e.rfc || "Sin RFC registrado"}
+                  </p>
+                </div>
+                <div className="bg-card px-4 py-3">
+                  <p className="text-[10px] font-bold tracking-wider text-muted-foreground uppercase">
+                    Clave de cliente
+                  </p>
+                  <p className="mt-1 truncate font-mono text-sm leading-none font-bold text-foreground">
+                    {e.clienteClave || "—"}
+                  </p>
+                </div>
               </div>
-              <dl className="mt-2 grid gap-x-4 gap-y-1 text-xs sm:grid-cols-2">
+
+              {/* Contacto: lo que falta se ve que falta */}
+              <div className="grid gap-px border-t border-border bg-border sm:grid-cols-2">
                 {(
                   [
-                    ["RFC", e.rfc || "Sin RFC registrado"],
-                    ["Clave", e.clienteClave || "—"],
-                    ["WhatsApp", e.telefono || "Sin registrar"],
-                    ["Correo", e.correo || "Sin registrar"],
-                    ["Lista de precios", e.lista],
-                    ["Condición de pago", e.condicionPago],
+                    ["WhatsApp", e.telefono, Phone],
+                    ["Correo", e.correo, AtSign],
                   ] as const
-                ).map(([k, v]) => (
-                  <div key={k} className="flex justify-between gap-2">
-                    <dt className="text-muted-foreground">{k}</dt>
-                    <dd className="truncate font-mono font-bold text-foreground">{v}</dd>
+                ).map(([k, v, Icono]) => (
+                  <div key={k} className="flex items-center gap-2.5 bg-card px-4 py-2.5">
+                    <Icono
+                      className={`size-4 shrink-0 ${v ? "text-primary" : "text-muted-foreground/60"}`}
+                    />
+                    <div className="min-w-0">
+                      <p className="text-[10px] font-bold tracking-wider text-muted-foreground uppercase">
+                        {k}
+                      </p>
+                      <p
+                        className={`truncate text-sm font-semibold ${
+                          v ? "text-foreground" : "text-muted-foreground italic"
+                        }`}
+                      >
+                        {v || "por capturar"}
+                      </p>
+                    </div>
                   </div>
                 ))}
-              </dl>
-              <p className="mt-1.5 text-[10px] text-muted-foreground">
-                Se llenó desde el registro del cliente. Puedes corregirlo al facturar.
-              </p>
-            </div>
+              </div>
+
+              {/* Condiciones comerciales, como etiquetas */}
+              <div className="flex flex-wrap items-center gap-1.5 border-t border-border px-4 py-2.5">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-50 px-2.5 py-1 text-[11px] font-bold text-primary">
+                  <Tags className="size-3" />
+                  {e.lista}
+                </span>
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-secondary px-2.5 py-1 text-[11px] font-bold text-foreground">
+                  <CreditCard className="size-3" />
+                  {e.condicionPago}
+                </span>
+                <span className="ml-auto text-[10px] text-muted-foreground">
+                  Corregible al facturar
+                </span>
+              </div>
+            </article>
           )}
         </div>
 
