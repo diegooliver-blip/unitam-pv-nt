@@ -61,7 +61,8 @@ export function Reno({
   onSubirLogo?: () => void;
 }) {
   const {
-    encabezado, partidas, agregarPartida, eliminarPartida, setEleccion, totales,
+    encabezado, partidas, agregarPartida, eliminarPartida, setEleccion,
+    quitarPosicion, totales,
   } = usePedido();
   const lista = listaValida(encabezado.lista);
 
@@ -76,6 +77,19 @@ export function Reno({
   const fin = useRef<HTMLDivElement | null>(null);
   const archivo = useRef<HTMLInputElement | null>(null);
   const reconocedor = useRef<Dictado | null>(null);
+
+  /* Lo que el pedido ya trae puesto. Con esto RENO no vuelve a preguntar cuál
+   * es el logotipo cada vez que se agrega una posición, y sabe qué bordados
+   * hay para poder quitarlos. */
+  const ultima = partidas[partidas.length - 1];
+  const renglonVivo = ultima?.renglones.find((r) => r.cantidad > 0);
+  const puestos = POSICIONES_PREVIA.filter((x) => renglonVivo?.elecciones[x.clave]?.logo);
+  const elActual =
+    puestos.length > 0 ? renglonVivo?.elecciones[puestos[puestos.length - 1]!.clave] : undefined;
+  const logoActual: Logo | null = elActual?.logo
+    ? { clave: elActual.logo, nombre: elActual.logoNombre || elActual.logo, arte: 1 }
+    : null;
+  const posicionesConLogo = puestos.map((x) => x.clave);
 
   const hayVoz = useMemo(
     () =>
@@ -125,6 +139,7 @@ export function Reno({
     // para que la prenda se vea, y espera el toque de la vendedora.
     if (r.accion?.tipo === "pedirLogo") onIrBordado?.();
     if (r.accion?.tipo === "aplicar") aplicarBordado(r.accion);
+    if (r.accion?.tipo === "quitarBordado") quitarBordado(r.accion.posiciones);
   }
 
   function enviar(texto: string) {
@@ -142,6 +157,9 @@ export function Reno({
           piezas: totales.prendas,
           total: totales.total,
           pendiente,
+          logoActual,
+          tamanoActual: elActual?.tamano ?? null,
+          posicionesConLogo,
         }),
       );
       setPensando(false);
@@ -281,21 +299,28 @@ export function Reno({
     conPosiciones(logo, posiciones, tipoLogo, tam);
   }
 
+  /* Con las posiciones ya dichas no se pregunta el tamaño: se pone chico, que
+   * es el que sale en la gran mayoría de los pedidos, y cambiarlo queda a un
+   * toque. Menos toques, y ninguno irreversible. */
   function conPosiciones(
     logo: Logo,
     posiciones: string[],
     tipoLogo: string | null,
     tamano: TamanoBordado | null,
   ) {
-    if (tamano) {
-      decir(respuestaAplicar(logo, posiciones, tamano, tipoLogo ?? "Bordado", lista));
-      return;
-    }
-    decir({
-      texto: `Va: ${logo.nombre} en ${nombresDe(posiciones)}. ¿De qué tamaño lo quieres?`,
-      accion: { tipo: "pedirTamano", logo, posiciones, tipoLogo },
-    });
+    decir(respuestaAplicar(logo, posiciones, tamano ?? "chico", tipoLogo ?? "Bordado", lista));
   }
+
+  /** Quitar el bordado de una o varias posiciones. Se puede pedir de viva voz
+   * en el modelado ("quita el de la espalda") porque no destruye nada: el
+   * logotipo se vuelve a poner en un toque, y la firma se invalida sola. */
+  function quitarBordado(claves: string[]) {
+    const p = partidas[partidas.length - 1];
+    const r = p?.renglones.find((x) => x.cantidad > 0);
+    if (!p || !r) return;
+    for (const clave of claves) quitarPosicion(p.id, r.sku, clave);
+  }
+
 
   /** Escribe el bordado en el pedido. Se replica a las demás tallas del
    * renglón, que es lo que pasa el 95 % de las veces; el caso especial de una
@@ -437,6 +462,47 @@ export function Reno({
                   decir(respuestaAplicar(a.logo, a.posiciones, tam, a.tipoLogo ?? "Bordado", lista));
                 }}
               />
+            )}
+
+            {m.accion?.tipo === "quitarLogo" && (
+              <ul className="mt-2.5 space-y-1.5">
+                {puestos.map((x) => {
+                  const el = renglonVivo?.elecciones[x.clave];
+                  return (
+                    <li key={x.clave}>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setMsjs((z) => [
+                            ...z,
+                            { de: "cliente", texto: `Quita el de ${x.nombre.toLowerCase()}` },
+                            {
+                              de: "reno",
+                              texto: `Quitado el bordado de ${x.nombre.toLowerCase()}. La vista se actualiza sola y lo demás queda igual.`,
+                              chips: ["Otro logotipo", "Muéstrame cómo queda"],
+                            },
+                          ]);
+                          quitarBordado([x.clave]);
+                        }}
+                        className="press flex w-full items-center gap-2 rounded-md border border-border bg-card p-2 text-left"
+                      >
+                        <Trash2 className="size-4 shrink-0 text-destructive" />
+                        <span className="min-w-0 flex-1">
+                          <span className="line-clamp-1 block text-[12px] font-semibold text-foreground">
+                            {x.nombre}
+                          </span>
+                          <span className="line-clamp-1 block text-[11px] text-muted-foreground">
+                            {el?.logoNombre || el?.logo} · {el?.tamano}
+                          </span>
+                        </span>
+                        <span className="shrink-0 text-[11px] font-semibold text-destructive">
+                          Quitar
+                        </span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
             )}
 
             {m.accion?.tipo === "quitarPrenda" && (
@@ -791,17 +857,6 @@ function SelectorLogos({
             ...(sug.coincidencias.length > 0
               ? [{ titulo: `Coincidencias con «${(consulta ?? "").toUpperCase()}»`, filas: sug.coincidencias }]
               : []),
-            ...(sug.catalogo.length > 0
-              ? [
-                  {
-                    titulo: "Del catálogo, con arte publicado",
-                    nota: registrado
-                      ? `No hay logotipos a nombre de ${cliente} en el índice. Estos son del catálogo general; si el del cliente no está, súbelo.`
-                      : "El cliente no viene de la base, así que no tiene logotipos propios. Busca por nombre o súbelo.",
-                    filas: sug.catalogo,
-                  },
-                ]
-              : []),
           ]
         : [];
 
@@ -885,8 +940,11 @@ function SelectorLogos({
 
       {sug !== null && grupos.length === 0 && (
         <p className="mt-2 text-[11px] leading-snug text-muted-foreground">
-          No encontré nada con eso entre los {sug.total.toLocaleString("es-MX")} logotipos del
-          índice. Escribe otra palabra o sube el arte del cliente.
+          {registrado
+            ? `No hay logotipos a nombre de ${cliente} en el índice, y no te muestro los de otros clientes para no ensuciar la lista.`
+            : "El cliente no viene de la base, así que no tiene logotipos propios."}{" "}
+          Búscalo por nombre aquí arriba — hay {sug.total.toLocaleString("es-MX")} en el índice — o
+          sube su arte.
         </p>
       )}
 

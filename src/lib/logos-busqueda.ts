@@ -13,9 +13,9 @@ import {
  *  1. Los del cliente, si ya está registrado: ya están digitalizados y no se
  *     cobran de nuevo.
  *  2. Lo que coincide con lo que dictó ("logos de IMSS").
- *  3. Del catálogo, con arte publicado, para no dejar la pantalla vacía.
- * Cada grupo se etiqueta por lo que es; nunca se presentan como "del cliente"
- * logotipos que no lo son.
+ * Lo que ya NO se hace: rellenar con logotipos de otros clientes cuando no
+ * hubo coincidencias. Eso solo ensuciaba la pantalla con arte que nadie pidió.
+ * Si no hay nada, se dice, y quedan el buscador y el subir arte nuevo.
  */
 
 export type { FilaLogo };
@@ -23,12 +23,9 @@ export type { FilaLogo };
 export type Sugerencias = {
   suyos: FilaLogo[];
   coincidencias: FilaLogo[];
-  catalogo: FilaLogo[];
   /** Total del índice, para poder decir cuántos hay sin mentir. */
   total: number;
 };
-
-const CON_ARTE: FilaLogo[] = LOGOS_NORTE.filter((f) => f[3] === 1).slice(0, 12);
 
 export function sugerirLogos(
   cliente: string,
@@ -42,12 +39,12 @@ export function sugerirLogos(
 
   const suyos = registrado ? nuevos(logosDeCliente(cliente, limite * 2)) : [];
 
-  const coincidencias = consulta && consulta.trim().length >= 2 ? nuevos(buscarLogos(consulta, limite * 2)) : [];
+  /* Coincidencias solo cuando se pidió un nombre concreto: se busca lo que
+   * se dictó, nunca "algo parecido" por iniciativa propia. */
+  const coincidencias =
+    consulta && consulta.trim().length >= 2 ? nuevos(buscarLogos(consulta, limite * 2)) : [];
 
-  // Solo se rellena con catálogo si los dos caminos reales quedaron vacíos.
-  const catalogo = suyos.length + coincidencias.length === 0 ? nuevos(CON_ARTE) : [];
-
-  return { suyos, coincidencias, catalogo, total: LOGOS_NORTE.length };
+  return { suyos, coincidencias, total: LOGOS_NORTE.length };
 }
 
 export { buscarLogos };

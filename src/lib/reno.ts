@@ -153,7 +153,8 @@ export function extraer(texto: string): Extraido {
   dice(/espalda|atras|detras|trasera/, "Espalda");
   dice(/pecho\s*(derech|der\b)|frontal\s*derech|lado\s*derech/, "Pecho derecho");
   dice(/pecho\s*(izquierd|izq\b)|frontal\s*izquierd|lado\s*izquierd/, "Pecho izquierdo");
-  dice(/manga\s*(derech|izquierd)|en\s*la\s*manga|mangas/, "Manga");
+  // "manga larga/corta" es el largo de la prenda, no una posición de bordado.
+  dice(/mangas?(?! (larga|corta))/, "Manga");
   dice(/frente\s*centrad|centro\s*del\s*pecho|centrad[oa]/, "Frente centrado");
 
   const tipo =
@@ -179,9 +180,11 @@ export function extraer(texto: string): Extraido {
    * por la cola y nunca la ultima palabra que queda: un logotipo que se llame
    * "GRANDE" sigue siendo buscable. */
   if (logoTexto) {
-    const ws = logoTexto.split(" ").filter(Boolean);
-    while (ws.length > 1 && RUIDO_LOGO.has(ws[ws.length - 1]!)) ws.pop();
-    logoTexto = ws.join(" ");
+    const ws = logoTexto.split(" ").filter((w) => !RUIDO_LOGO.has(w));
+    logoTexto = ws.join(" ").trim();
+    // "ponme los logos en pecho derecho y espalda" no nombra ningún logotipo:
+    // nombra posiciones. Tomarlo como nombre haría que RENO buscara "en".
+    if (logoTexto.length < 2) logoTexto = null;
   }
 
   return { clase, color, talla, cantidad, manga, posiciones, tipo, tamano, logoTexto, libre: t };
@@ -265,6 +268,11 @@ export type Accion =
   | { tipo: "pedirTamano"; logo: Logo; posiciones: string[]; tipoLogo: string | null }
   | { tipo: "aplicar"; logo: Logo; posiciones: string[]; tamano: TamanoBordado; tipoLogo: string }
   | { tipo: "quitarPrenda" }
+  /** Ofrece las posiciones que hoy tienen bordado, para tocar la que sale. */
+  | { tipo: "quitarLogo" }
+  /** Quita el bordado de estas posiciones. Se ejecuta al decirlo, porque
+   * quitar un bordado no destruye nada: se vuelve a poner en un toque. */
+  | { tipo: "quitarBordado"; posiciones: string[] }
   | { tipo: "subirLogo" };
 
 export type Respuesta = { texto: string; accion?: Accion; chips?: string[] };
@@ -300,6 +308,12 @@ export type Ctx = {
   piezas: number;
   total: number;
   pendiente: Pendiente;
+  /** El logotipo que ya trae el pedido. Con esto RENO no vuelve a preguntar
+   * cual es cada vez que se agrega una posicion: menos toques, mismo dato. */
+  logoActual: Logo | null;
+  tamanoActual: TamanoBordado | null;
+  /** Posiciones que hoy tienen bordado puesto. */
+  posicionesConLogo: string[];
 };
 
 const nombrePos = (clave: string) =>
@@ -315,6 +329,7 @@ export function respuestaAplicar(
   tamano: TamanoBordado,
   tipoLogo: string,
   lista: Lista,
+  nota = "",
 ): Respuesta {
   const primera = POSICIONES_PREVIA.find((p) => p.clave === posiciones[0]) ?? null;
   const cm = cmDeTamano(primera, tamano);
@@ -327,6 +342,7 @@ export function respuestaAplicar(
         : "De esa posición no tengo la medida capturada, así que no te prometo centímetros. ") +
       `Son ${formatoMXN(precio)} por prenda en cada posición` +
       (posiciones.length > 1 ? ` y van ${posiciones.length}. ` : ". ") +
+      nota +
       "¿Le pongo otro logotipo o te lo muestro ya puesto?" +
       (logo.arte === 0
         ? ` Un aviso: el arte de ${logo.clave} todavía no está publicado, así que en la vista previa sale el recuadro sin imagen. El taller sí lo tiene digitalizado.`
@@ -403,6 +419,45 @@ export function responder(texto: string, lista: Lista, ctx: Ctx): Respuesta {
   }
 
   if (/(quita|quitar|elimina|elimin|borra|borrar|saca|remueve|cancela la|cancelar la)/.test(t)) {
+    const dicePrenda = /(prenda|playera|polo|camisa|blusa|pantalon|bermuda|chamarra|bata|filipina|gorra|partida|modelo)/.test(t);
+    const diceLogo = /(logo|logotipo|bordado|bordar|vista)/.test(t) || e.posiciones.length > 0;
+
+    /* Quitar un bordado de una vista concreta. Es lo que se pide en el
+     * modelado: "quita el de la espalda", mirando la prenda ya compuesta. */
+    if (diceLogo && !dicePrenda) {
+      if (ctx.posicionesConLogo.length === 0) {
+        return {
+          texto: "Ahora mismo no hay ningún bordado puesto que quitar.",
+          chips: ["Otro logotipo", "Cerrar el pedido"],
+        };
+      }
+      if (/(todos|todas|todo el bordado|sin bordado)/.test(t)) {
+        return {
+          texto: `Quito los ${ctx.posicionesConLogo.length} bordados: ${listaPos(ctx.posicionesConLogo)}. La prenda queda limpia.`,
+          accion: { tipo: "quitarBordado", posiciones: ctx.posicionesConLogo },
+          chips: ["Otro logotipo", "Cerrar el pedido"],
+        };
+      }
+      const objetivo = e.posiciones.filter((c) => ctx.posicionesConLogo.includes(c));
+      if (objetivo.length > 0) {
+        return {
+          texto: `Quito el bordado de ${listaPos(objetivo)}. Lo demás queda como está.`,
+          accion: { tipo: "quitarBordado", posiciones: objetivo },
+          chips: ["Otro logotipo", "Muéstrame cómo queda"],
+        };
+      }
+      if (e.posiciones.length > 0) {
+        return {
+          texto: `En ${listaPos(e.posiciones)} no hay bordado puesto. Los que hay están en ${listaPos(ctx.posicionesConLogo)}: toca el que quieras quitar.`,
+          accion: { tipo: "quitarLogo" },
+        };
+      }
+      return {
+        texto: "¿Cuál bordado quito? Toca la posición que sale.",
+        accion: { tipo: "quitarLogo" },
+      };
+    }
+
     if (!ctx.conPartidas) {
       return {
         texto: "Todavía no hay nada en el pedido que quitar. ¿Empezamos con una prenda?",
@@ -413,6 +468,19 @@ export function responder(texto: string, lista: Lista, ctx: Ctx): Respuesta {
       texto: "Claro. ¿Cuál quito? Toca la que sobra y la saco del pedido.",
       accion: { tipo: "quitarPrenda" },
     };
+  }
+
+  /* Cambiar el tamaño de lo que ya está puesto, sin volver a elegir nada:
+   * "hazlo grande" reaplica el mismo logotipo en las mismas posiciones. */
+  if (e.tamano && ctx.logoActual && ctx.posicionesConLogo.length > 0 && !ctx.pendiente) {
+    return respuestaAplicar(
+      ctx.logoActual,
+      ctx.posicionesConLogo,
+      e.tamano,
+      tipoDe(e.tipo),
+      lista,
+      "",
+    );
   }
 
   if (/(cuanto|total|suma|cuenta|precio final|sale en)/.test(t) && ctx.conPartidas) {
@@ -471,6 +539,20 @@ export function responder(texto: string, lista: Lista, ctx: Ctx): Respuesta {
           "Para el bordado necesito primero la prenda: el tamaño y la posición se ven sobre ella. Dime qué prenda y de qué color, y en seguida le ponemos el logotipo.",
         chips: ["Quiero una polo negra", "Camisa manga larga blanca"],
       };
+    }
+    /* Si el pedido ya trae un logotipo y solo se piden posiciones nuevas, se
+     * reusa: "ponme los logos en pecho derecho y espalda" queda hecho sin un
+     * solo toque más. Preguntar otra vez cual logo seria preguntar lo que ya
+     * se sabe. */
+    if (e.posiciones.length > 0 && ctx.logoActual && !e.logoTexto) {
+      return respuestaAplicar(
+        ctx.logoActual,
+        e.posiciones,
+        e.tamano ?? ctx.tamanoActual ?? "chico",
+        tipoDe(e.tipo),
+        lista,
+        "Reusé el logotipo que ya traía el pedido. ",
+      );
     }
     const nombres = e.posiciones
       .map((c) => POSICIONES_PREVIA.find((p) => p.clave === c)?.nombre)

@@ -94,9 +94,36 @@ function encuadreDe(descripcion: string): Encuadre {
  * catálogo real, una por encuadre, para no pedirle a la vendedora que elija
  * entre 131 claves en mostrador. Las 131 siguen disponibles en el detalle. */
 export const POSICIONES_PREVIA: PosicionPrevia[] = (() => {
+  /* De cada encuadre se toma la regla MÁS REPETIDA del catálogo real, no la
+   * primera que aparece. Tomar la primera dejaba el pecho derecho en 58 cm
+   * —un caso extremo real, pero uno entre dieciocho— y RENO acababa
+   * prometiendo un bordado de medio metro sobre un pecho. La moda es la regla
+   * que la sucursal aplica de verdad: 13 cm en pecho, 27 en espalda, 11 en
+   * manga. Sigue siendo dato real, solo el representativo. */
+  const medida = (p: { diametro?: number | null; ancho?: number | null }) =>
+    p.diametro ?? p.ancho ?? null;
+  const modaDe = new Map<string, number>();
+  const cuentas = new Map<string, Map<number, number>>();
+  for (const p of POSICIONES_BORDADO) {
+    const m = medida(p);
+    if (m == null) continue;
+    const nombre = encuadreDe(p.descripcion).nombre;
+    const c = cuentas.get(nombre) ?? new Map<number, number>();
+    c.set(m, (c.get(m) ?? 0) + 1);
+    cuentas.set(nombre, c);
+  }
+  for (const [nombre, c] of cuentas) {
+    const mejor = [...c.entries()].sort((a, b) => b[1] - a[1] || a[0] - b[0])[0];
+    if (mejor) modaDe.set(nombre, mejor[0]);
+  }
+
   const porEncuadre = new Map<string, PosicionPrevia>();
   for (const p of POSICIONES_BORDADO) {
     const e = encuadreDe(p.descripcion);
+    const esperada = modaDe.get(e.nombre);
+    // Se prefiere una fila con la medida representativa; si el encuadre no
+    // tiene ninguna medida capturada, sirve la primera y no se promete cm.
+    if (esperada != null && medida(p) !== esperada) continue;
     if (porEncuadre.has(e.nombre)) continue;
     porEncuadre.set(e.nombre, {
       clave: p.clave,
