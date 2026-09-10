@@ -3,17 +3,21 @@ import {
   ArrowLeft, ArrowRight, ChevronLeft, ChevronRight, ImageOff, Minus, Plus, Scissors,
   Search, ShoppingCart, Sparkles, Trash2, X,
 } from "lucide-react";
-import { MODELOS, SKUS, TALLAS, formatoMXN, type Modelo } from "@/lib/datos-reales";
+import { TALLAS } from "@/lib/datos-reales";
 import { fotoDe } from "@/lib/fotos";
+import {
+  clasesConPrendas, precioPrenda, PRENDAS, rangoPrenda, type Lista, type Prenda,
+} from "@/lib/catalogo-oficial";
+import { formatoMXN } from "@/lib/precios";
 import { useContador, useLlaveDeCambio, useSalida, volarAlCarrito } from "@/lib/motion";
 import {
   CARGO_RECORTE_MANGA, piezasDe, usePedido, type Manga, type RenglonTalla,
 } from "@/lib/pedido-erp";
 
-const ORDEN = new Map(TALLAS.map((t) => [t.codigo, t.orden]));
-const ETIQUETA = new Map(TALLAS.map((t) => [t.codigo, t.etiqueta]));
-const GENEROS = ["Todos", "Caballero", "Dama", "Unisex"] as const;
+const ORDEN = new Map<string, number>(TALLAS.map((t) => [t.codigo as string, t.orden]));
+const ETIQUETA = new Map<string, string>(TALLAS.map((t) => [t.codigo as string, t.etiqueta as string]));
 const POR_PAGINA = 15;
+const CLASES = clasesConPrendas();
 
 export function Paso2Prendas({
   onContinuar,
@@ -24,28 +28,29 @@ export function Paso2Prendas({
 }) {
   const { encabezado, partidas, agregarPartida, eliminarPartida } = usePedido();
   const [q, setQ] = useState("");
-  const [genero, setGenero] = useState<(typeof GENEROS)[number]>("Todos");
+  const [clase, setClase] = useState("Todas");
   const [pagina, setPagina] = useState(0);
-  const [abierto, setAbierto] = useState<Modelo | null>(null);
+  const [abierto, setAbierto] = useState<Prenda | null>(null);
+  const lista = encabezado.lista as Lista;
 
   const resultados = useMemo(() => {
     const t = q.trim().toLowerCase();
-    return MODELOS.filter((m) => {
-      const g = m.genero || "Unisex";
-      if (genero !== "Todos" && g !== (genero === "Unisex" ? "NA" : genero) && g !== genero) {
-        return false;
-      }
+    return PRENDAS.filter((m) => {
+      if (clase !== "Todas" && m.clase !== clase) return false;
+      // Solo se ofrece lo que sí tiene precio en la lista del pedido.
+      if (!rangoPrenda(m.sku, lista)) return false;
       if (!t) return true;
       return (
-        m.modelo.toLowerCase().includes(t) ||
+        m.sku.toLowerCase().includes(t) ||
         m.descripcion.toLowerCase().includes(t) ||
         m.color.toLowerCase().includes(t) ||
         m.material.toLowerCase().includes(t)
       );
-    }).sort((a, b) => Number(Boolean(fotoDe(b.modelo))) - Number(Boolean(fotoDe(a.modelo))));
-  }, [q, genero]);
+      // Las que tienen foto real van primero: en mostrador se compra viendo.
+    }).sort((x, y) => (y.foto ? 1 : 0) - (x.foto ? 1 : 0));
+  }, [q, clase, lista]);
 
-  useEffect(() => setPagina(0), [q, genero]);
+  useEffect(() => setPagina(0), [q, clase, lista]);
 
   /* Entrada por scroll de las tarjetas que caen fuera del primer pliegue.
    * Se anima una sola vez: al volver a entrar no se re-anima. */
@@ -85,7 +90,7 @@ export function Paso2Prendas({
           </h2>
         </div>
         <p className="text-xs text-muted-foreground sm:text-sm">
-          {MODELOS.length} modelos · {SKUS.length} SKUs con precio real
+          {PRENDAS.length} prendas · lista {lista}
         </p>
       </header>
 
@@ -101,18 +106,19 @@ export function Paso2Prendas({
           />
         </label>
         <div className="mt-2 flex flex-wrap items-center gap-1.5">
-          {GENEROS.map((g) => (
+          {[{ clase: "Todas", nombre: "Todas", n: PRENDAS.length }, ...CLASES].map((c) => (
             <button
-              key={g}
+              key={c.clase}
               type="button"
-              onClick={() => setGenero(g)}
-              className={`press rounded-full px-3.5 py-2 text-xs font-bold ${
-                genero === g
+              onClick={() => setClase(c.clase)}
+              className={`press rounded-full px-3 py-2 text-xs font-bold ${
+                clase === c.clase
                   ? "bg-navy text-white"
                   : "border border-border bg-card text-muted-foreground"
               }`}
             >
-              {g}
+              {c.nombre}
+              <span className="ml-1 opacity-60 tabular-nums">{c.n}</span>
             </button>
           ))}
           <span className="ml-auto text-xs text-muted-foreground tabular-nums">
@@ -182,10 +188,11 @@ export function Paso2Prendas({
 
       <ul className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
         {visibles.map((m, i) => {
-          const foto = fotoDe(m.modelo);
+          const foto = fotoDe(m.foto);
+          const rango = rangoPrenda(m.sku, lista);
           return (
             <li
-              key={m.modelo}
+              key={m.sku}
               className={i < 15 ? "stagger" : "al-entrar"}
               style={{ ["--i" as string]: String(i) }}
               ref={(el) => registrarRevelado(el)}
@@ -229,12 +236,18 @@ export function Paso2Prendas({
                   <span className="line-clamp-2 text-[12px] leading-snug font-semibold text-foreground">
                     {m.descripcion}
                   </span>
-                  <span className="mt-1 block text-[10px] text-muted-foreground">
-                    {m.color || "—"} · {m.tallas.length} tallas
+                  <span className="mt-1 block font-mono text-[10px] text-muted-foreground">
+                    {m.sku}
+                  </span>
+                  <span className="block text-[10px] text-muted-foreground">
+                    {m.color || m.genero || "—"} · {m.tallas.length} tallas
                   </span>
                   <span className="mt-auto pt-1 text-xs font-bold tabular-nums text-primary">
-                    {formatoMXN(m.precioMin)}
-                    {m.precioMax > m.precioMin && ` – ${formatoMXN(m.precioMax)}`}
+                    {rango
+                      ? rango.max > rango.min
+                        ? `${formatoMXN(rango.min)} – ${formatoMXN(rango.max)}`
+                        : formatoMXN(rango.min)
+                      : "sin precio en esta lista"}
                   </span>
                 </span>
               </button>
@@ -312,19 +325,19 @@ export function Paso2Prendas({
 
       {abierto && (
         <FichaPrenda
-          modelo={abierto}
-          lista={encabezado.lista}
+          prenda={abierto}
+          lista={lista}
           onCerrar={() => setAbierto(null)}
           onAgregar={(renglones, irABordado, origen) => {
             volarAlCarrito(origen);
             agregarPartida({
-              modelo: abierto.modelo,
+              modelo: abierto.sku,
               descripcion: abierto.descripcion,
               color: abierto.color,
               genero: abierto.genero || "NA",
               material: abierto.material,
               mangaBase: abierto.manga,
-              lista: encabezado.lista,
+              lista,
               mc: false,
               renglones,
               costoCintas: 0,
@@ -341,29 +354,36 @@ export function Paso2Prendas({
 /* ── Ficha de producto ───────────────────────────────────────────────────── */
 
 function FichaPrenda({
-  modelo,
+  prenda,
   lista,
   onCerrar,
   onAgregar,
 }: {
-  modelo: Modelo;
-  lista: string;
+  prenda: Prenda;
+  lista: Lista;
   onCerrar: () => void;
   onAgregar: (r: RenglonTalla[], irABordado: boolean, origen: HTMLElement | null) => void;
 }) {
-  const foto = fotoDe(modelo.modelo);
+  const modelo = prenda;
+  const foto = fotoDe(prenda.foto);
   const galeria = useMemo(() => {
     if (!foto) return [] as ReadonlyArray<readonly [string, string]>;
     return foto.vistas.length > 0 ? foto.vistas : ([["Frente", foto.principal]] as const);
   }, [foto]);
   const [vista, setVista] = useState(0);
 
+  /* Un renglón por talla, con el precio del tramo que le toca en esta lista. */
   const skus = useMemo(
     () =>
-      SKUS.filter((s) => s.modelo === modelo.modelo)
-        .slice()
-        .sort((a, b) => (ORDEN.get(a.talla) ?? 99) - (ORDEN.get(b.talla) ?? 99)),
-    [modelo],
+      prenda.tallas
+        .map((talla) => ({
+          sku: `${prenda.sku}-${talla}`,
+          talla,
+          precio: precioPrenda(prenda.sku, talla, lista) ?? 0,
+        }))
+        .filter((r) => r.precio > 0)
+        .sort((x, y) => (ORDEN.get(x.talla) ?? 99) - (ORDEN.get(y.talla) ?? 99)),
+    [prenda, lista],
   );
 
   const [cant, setCant] = useState<Record<string, number>>({});
@@ -376,7 +396,7 @@ function FichaPrenda({
     if (!montado) onCerrar();
   }, [montado, onCerrar]);
   const cerrar = () => setAbierto(false);
-  const esLarga = /larga/i.test(modelo.manga);
+  const esLarga = /larga/i.test(prenda.manga);
 
   const set = (sku: string, v: number) =>
     setCant((c) => ({ ...c, [sku]: Math.max(0, Math.min(99, v)) }));
@@ -475,10 +495,11 @@ function FichaPrenda({
             <dl className="mt-3 divide-y divide-border overflow-hidden rounded-xl border border-border text-xs">
               {(
                 [
-                  ["Color", modelo.color || "Sin registrar"],
-                  ["Género", modelo.genero || "Unisex"],
-                  ["Material", modelo.material || "Sin registrar"],
-                  ["Manga de fábrica", modelo.manga || "Sin registrar"],
+                  ["SKU", prenda.sku],
+                  ["Color", prenda.color || "Sin registrar"],
+                  ["Género", prenda.genero || "Unisex"],
+                  ["Material", prenda.material || "Sin registrar"],
+                  ["Manga de fábrica", prenda.manga || "Sin registrar"],
                   ["Lista de precios", lista],
                 ] as const
               ).map(([k, v]) => (

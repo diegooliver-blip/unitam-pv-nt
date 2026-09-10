@@ -8,6 +8,7 @@ import {
   bordadosDeRenglon, cargosDe, costoBordadoDe, usePedido,
 } from "@/lib/pedido-erp";
 import { precioBordado } from "@/lib/bordado";
+import type { Lista } from "@/lib/precios";
 
 export function Paso4Cerrar({ onAtras }: { onAtras: () => void }) {
   const {
@@ -163,7 +164,7 @@ export function Paso4Cerrar({ onAtras }: { onAtras: () => void }) {
                                 {bo.modo === "texto" ? `“${bo.texto.texto}”` : bo.logo} ·{" "}
                                 {bo.tipo} {bo.tamano} ·{" "}
                                 <span className="font-semibold">
-                                  {formatoMXN(precioBordado(bo.tipo, bo.tamano) * r.cantidad)}
+                                  {formatoMXN(precioBordado(bo.tipo, bo.tamano, e.lista as Lista) * r.cantidad)}
                                 </span>
                               </li>
                             ))}

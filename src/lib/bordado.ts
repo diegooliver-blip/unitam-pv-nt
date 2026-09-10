@@ -1,4 +1,6 @@
-import { POSICIONES_BORDADO, TAMANOS_LOGOTIPO } from "@/lib/datos-reales";
+import { POSICIONES_BORDADO } from "@/lib/datos-reales";
+import { precioLogo, servicioLogo } from "@/lib/catalogo-oficial";
+import { cargoDigitalizacion, type Lista } from "@/lib/precios";
 
 /* Metodología portada de UNITAM PV-NT PRUEBA 1 (PersonalizarBordado.tsx).
  * Lo que se conserva letra por letra, porque cada pieza resolvió un problema
@@ -128,22 +130,26 @@ export function anchoPreviaPct(pos: PosicionPrevia, tamano: TamanoBordado): numb
   return pos.anchoMaxPct * factor;
 }
 
-/** Precio real del bordado según tipo y tamaño (39 combinaciones del ERP). */
-export function precioBordado(tipo: string, tamano: TamanoBordado): number {
+/** Precio real del bordado, de la Lista de Precios OFICIAL. Cada tipo y
+ * tamaño es un artículo con su propio SKU (LG001A, LG005B, VINR0M…) y su
+ * precio en cada una de las siete listas. */
+export function precioBordado(tipo: string, tamano: TamanoBordado, lista: Lista = "MENUDEO"): number {
   const objetivo = tamano === "chico" ? "Chico" : tamano === "mediano" ? "Mediano" : "Grande";
-  const exacto = TAMANOS_LOGOTIPO.find((t) => t.tipo === tipo && t.tamano === objetivo);
-  if (exacto) return exacto.precio;
-  const delTipo = TAMANOS_LOGOTIPO.filter((t) => t.tipo === tipo);
-  return delTipo.length ? Math.min(...delTipo.map((t) => t.precio)) : 0;
+  return precioLogo(tipo, objetivo, lista);
 }
 
 export function claveLogotipo(tipo: string, tamano: TamanoBordado): string {
   const objetivo = tamano === "chico" ? "Chico" : tamano === "mediano" ? "Mediano" : "Grande";
-  return (
-    TAMANOS_LOGOTIPO.find((t) => t.tipo === tipo && t.tamano === objetivo)?.clave ??
-    TAMANOS_LOGOTIPO.find((t) => t.tipo === tipo)?.clave ??
-    ""
-  );
+  return servicioLogo(tipo, objetivo)?.sku ?? "";
+}
+
+/** Medidas que declara el propio artículo, cuando su descripción las trae
+ * (los vinilies vienen como "27X22"). Si no, se usa la medida máxima real de
+ * la posición y no se promete un cm inventado. */
+export function medidaServicio(tipo: string, tamano: TamanoBordado) {
+  const objetivo = tamano === "chico" ? "Chico" : tamano === "mediano" ? "Mediano" : "Grande";
+  const s = servicioLogo(tipo, objetivo);
+  return s && s.anchoCm ? { ancho: s.anchoCm, alto: s.altoCm ?? s.anchoCm } : null;
 }
 
 /* ── Persistencia por tablet ────────────────────────────────────────────────
@@ -191,6 +197,10 @@ export function guardarReciente(clave: string): string[] {
   return lista;
 }
 
-/** Cargos reales, una vez por partida — nunca por talla ni por posición. */
-export const CARGO_DIGITALIZACION = 160;
+/** Digitalización real del ERP: LG012A, $137.93 en MENUDEO. Una vez por
+ * partida, nunca por talla ni por posición. */
+export const CARGO_DIGITALIZACION = cargoDigitalizacion("MENUDEO");
+
+/** Express no aparece en la lista oficial: sigue siendo el monto acordado
+ * con el negocio, declarado como pendiente de confirmar. */
 export const CARGO_EXPRESS = 140;

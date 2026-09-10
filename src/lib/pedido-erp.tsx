@@ -6,7 +6,9 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { ivaDeSucursal, SKUS } from "@/lib/datos-reales";
+import { ivaDeSucursal } from "@/lib/datos-reales";
+import { precioPrenda } from "@/lib/catalogo-oficial";
+import type { Lista } from "@/lib/precios";
 import {
   CARGO_DIGITALIZACION,
   CARGO_EXPRESS,
@@ -151,8 +153,14 @@ export function bordadosDe(p: Partida): Eleccion[] {
 /** Bordado: precio real por técnica y tamaño, multiplicado por las piezas de
  * ESE renglón — no por las de toda la partida. */
 export function costoBordadoDe(p: Partida): number {
+  const lista = p.lista as Lista;
   return p.renglones.reduce(
-    (a, r) => a + bordadosDeRenglon(r).reduce((b, e) => b + precioBordado(e.tipo, e.tamano) * r.cantidad, 0),
+    (a, r) =>
+      a +
+      bordadosDeRenglon(r).reduce(
+        (b, e) => b + precioBordado(e.tipo, e.tamano, lista) * r.cantidad,
+        0,
+      ),
     0,
   );
 }
@@ -482,8 +490,9 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
         ...p,
         lista,
         renglones: p.renglones.map((r) => {
-          const alt = SKUS.find((s) => s.sku === r.sku && s.lista === lista);
-          return alt ? { ...r, precio: alt.precio } : r;
+          // El precio se recalcula con el tramo de talla de la lista nueva.
+          const nuevo = precioPrenda(p.modelo, r.talla, lista as Lista);
+          return nuevo != null ? { ...r, precio: nuevo } : r;
         }),
       })),
     );

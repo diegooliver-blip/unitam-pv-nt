@@ -3,7 +3,8 @@ import {
   ArrowRight, AtSign, BadgeCheck, Building2, CalendarClock, CreditCard, Loader2,
   MapPin, Phone, ReceiptText, Store, Tag, UserCheck, UserRound,
 } from "lucide-react";
-import { ivaDeSucursal, LISTAS_PRECIOS, SUCURSALES } from "@/lib/datos-reales";
+import { ivaDeSucursal, SUCURSALES } from "@/lib/datos-reales";
+import { LISTAS } from "@/lib/precios";
 import { usePedido } from "@/lib/pedido-erp";
 import type { FilaCliente } from "@/lib/clientes";
 import { buscarDemo, fichaDemo, type FichaCliente } from "@/lib/clientes-demo";
@@ -458,9 +459,9 @@ export function Paso1Cliente({ onContinuar }: { onContinuar: () => void }) {
               onChange={(ev) => setEncabezado({ lista: ev.target.value })}
               className="ml-auto rounded-lg border border-input bg-background px-2.5 py-2 text-sm font-bold outline-none focus:border-primary sm:ml-0"
             >
-              {LISTAS_PRECIOS.map((l) => (
-                <option key={l.valor} value={l.valor}>
-                  {l.valor}
+              {LISTAS.map((l) => (
+                <option key={l} value={l}>
+                  {l}
                 </option>
               ))}
             </select>

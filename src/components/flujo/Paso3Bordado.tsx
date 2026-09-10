@@ -5,7 +5,8 @@ import {
   Type, Upload, Wand2, X, Zap,
 } from "lucide-react";
 import QRCode from "qrcode";
-import { formatoMXN, TIPOS_PERSONALIZACION } from "@/lib/datos-reales";
+import { TIPOS_LOGO, servicioLogo } from "@/lib/catalogo-oficial";
+import { formatoMXN, type Lista } from "@/lib/precios";
 import { fotoDe } from "@/lib/fotos";
 import {
   anchoPreviaPct, CARGO_DIGITALIZACION, CARGO_EXPRESS, cmDeTamano, FUENTES_TEXTO,
@@ -460,7 +461,8 @@ function Resumen({
   onVolver: () => void;
   onConfirmar: () => void;
 }) {
-  const { partidas, totales } = usePedido();
+  const { partidas, totales, encabezado } = usePedido();
+  const lista = encabezado.lista as Lista;
   const [firmando, setFirmando] = useState(false);
   const [trazoIniciado, setTrazoIniciado] = useState(false);
   const totalContado = useContador(totales.total);
@@ -512,7 +514,7 @@ function Resumen({
               .map((r) => {
                 const bs = POSICIONES_PREVIA.filter((x) => r.elecciones[x.clave]);
                 const bordadoTalla = bordadosDeRenglon(r).reduce(
-                  (a, e) => a + precioBordado(e.tipo, e.tamano) * r.cantidad,
+                  (a, e) => a + precioBordado(e.tipo, e.tamano, lista) * r.cantidad,
                   0,
                 );
                 return (
@@ -538,7 +540,7 @@ function Resumen({
                         {bs.map((pos) => {
                           const e = r.elecciones[pos.clave]!;
                           const cm = cmDeTamano(pos, e.tamano);
-                          const unit = precioBordado(e.tipo, e.tamano);
+                          const unit = precioBordado(e.tipo, e.tamano, lista);
                           const arte =
                             e.modo === "imagen" && e.logo && !e.arteDelCliente
                               ? urlArteLogo(e.logo)
@@ -755,6 +757,7 @@ function Resumen({
 function Editor({ partida, generando }: { partida: Partida; generando: boolean }) {
   const { encabezado, setEleccion, quitarPosicion, actualizarPartida, copiarBordadosA } =
     usePedido();
+  const lista = encabezado.lista as Lista;
   const renglones = partida.renglones.filter((r) => r.cantidad > 0);
   const [sku, setSku] = useState(renglones[0]?.sku ?? "");
   const renglon = renglones.find((r) => r.sku === sku) ?? renglones[0];
@@ -995,7 +998,10 @@ function Editor({ partida, generando }: { partida: Partida; generando: boolean }
                         {cm != null ? `${cm} cm` : "—"}
                       </span>
                       <span className="block text-[10px] font-bold tabular-nums text-primary">
-                        {formatoMXN(precioBordado(el.tipo, t.valor))}
+                        {formatoMXN(precioBordado(el.tipo, t.valor, lista))}
+                      </span>
+                      <span className="block font-mono text-[9px] text-muted-foreground">
+                        {servicioLogo(el.tipo, t.etiqueta)?.sku ?? "—"}
                       </span>
                     </button>
                   );
@@ -1006,7 +1012,7 @@ function Editor({ partida, generando }: { partida: Partida; generando: boolean }
                 Técnica
               </p>
               <div className="flex flex-wrap gap-1.5">
-                {TIPOS_PERSONALIZACION.map((t) => (
+                {TIPOS_LOGO.map((t) => (
                   <button
                     key={t}
                     type="button"
@@ -1061,7 +1067,7 @@ function Editor({ partida, generando }: { partida: Partida; generando: boolean }
                         <span className="font-bold tabular-nums">
                           {formatoMXN(
                             bs.reduce(
-                              (a, e) => a + precioBordado(e.tipo, e.tamano) * r.cantidad,
+                              (a, e) => a + precioBordado(e.tipo, e.tamano, lista) * r.cantidad,
                               0,
                             ),
                           )}
