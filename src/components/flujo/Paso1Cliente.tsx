@@ -103,7 +103,7 @@ export function Paso1Cliente({ onContinuar }: { onContinuar: () => void }) {
         ev.preventDefault();
         if (listo) onContinuar();
       }}
-      className="mx-auto w-full max-w-2xl"
+      className="aurora mx-auto w-full max-w-2xl"
     >
       {/* Marca centrada, arriba del paso */}
       <div className="flex flex-col items-center text-center">
@@ -114,7 +114,12 @@ export function Paso1Cliente({ onContinuar }: { onContinuar: () => void }) {
           height={54}
           className="h-12 w-auto animate-pop sm:h-14"
         />
-        <p className="mt-2 text-[10px] font-bold tracking-[0.28em] text-muted-foreground uppercase">
+        <p
+          className="mt-2 text-[10px] font-bold text-muted-foreground uppercase"
+          style={{
+            animation: "fade var(--duration-slower) var(--ease-out-expo) both, abre-track var(--duration-slower) var(--ease-out-expo) both",
+          }}
+        >
           Uniformando a México desde 1956
         </p>
       </div>
@@ -134,14 +139,14 @@ export function Paso1Cliente({ onContinuar }: { onContinuar: () => void }) {
         </p>
       </header>
 
-      <div className="mt-8 space-y-4">
+      <div className="mt-8 space-y-4 [&>*]:stagger">
         {/* ── Nombre con búsqueda en la base real ────────────────────────── */}
         <div className="relative">
           <label className="block">
             <span className="mb-1.5 flex items-center justify-between gap-2">
               <span className="text-xs font-bold text-foreground">Nombre del cliente</span>
               {total != null && !reconocido && (
-                <span className="text-[10px] font-semibold text-muted-foreground tabular-nums">
+                <span className="animate-rise text-[10px] font-semibold text-muted-foreground tabular-nums">
                   {total.toLocaleString("es-MX")} clientes registrados
                 </span>
               )}
@@ -182,7 +187,7 @@ export function Paso1Cliente({ onContinuar }: { onContinuar: () => void }) {
                   <button
                     type="button"
                     onClick={() => elegir(c)}
-                    className="flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-brand-50"
+                    className="press flex w-full items-center gap-3 px-4 py-3 text-left active:bg-brand-50"
                   >
                     <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-brand-50 text-[11px] font-bold text-primary">
                       {c[0].slice(0, 2).toUpperCase()}
@@ -279,8 +284,8 @@ export function Paso1Cliente({ onContinuar }: { onContinuar: () => void }) {
           </label>
         </div>
 
-        {!reconocido && e.cliente.trim().length > 1 && (
-          <label className="animate-fade block rounded-xl border border-dashed border-border bg-card px-3.5 py-3">
+        <div className="disclose" data-abierto={!reconocido && e.cliente.trim().length > 1}>
+          <label className="block rounded-xl border border-dashed border-border bg-card px-3.5 py-3">
             <span className="mb-1.5 flex items-center gap-1.5 text-xs font-bold text-foreground">
               <Tag className="size-3.5 text-muted-foreground" />
               Cliente nuevo · RFC (opcional)
@@ -301,7 +306,7 @@ export function Paso1Cliente({ onContinuar }: { onContinuar: () => void }) {
               </button>
             </span>
           </label>
-        )}
+        </div>
 
         {/* ── Sucursal de la tablet · lista de precios ────────────────────── */}
         <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto]">
@@ -360,12 +365,15 @@ export function Paso1Cliente({ onContinuar }: { onContinuar: () => void }) {
 
       <div className="mt-8">
         <button
+          key={listo ? "listo" : "espera"}
           type="submit"
           disabled={!listo}
-          className="touch inline-flex flex-1 items-center justify-center gap-2 rounded-2xl bg-primary px-6 text-base font-bold text-primary-foreground shadow-[var(--shadow-glow)] disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground disabled:shadow-none"
+          className={`touch cta-primario inline-flex w-full items-center justify-center gap-2 rounded-2xl px-6 text-base font-bold text-primary-foreground shadow-[var(--shadow-glow)] disabled:cursor-not-allowed disabled:bg-muted disabled:bg-none disabled:text-muted-foreground disabled:shadow-none ${
+            listo ? "sheen-once" : ""
+          }`}
         >
           Elegir prendas
-          <ArrowRight className="size-5" strokeWidth={2.5} />
+          <ArrowRight className="flecha size-5" strokeWidth={2.5} />
         </button>
       </div>
       <p className="mt-3 text-center text-[11px] text-muted-foreground">

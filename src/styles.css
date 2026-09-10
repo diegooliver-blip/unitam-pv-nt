@@ -1,6 +1,7 @@
 @import "tailwindcss" source(none);
 @source "../src";
 @import "tw-animate-css";
+@import "./styles-motion.css";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -48,7 +49,6 @@
   --animate-fade: fade var(--duration-base) var(--ease-out-expo) both;
   --animate-pop: pop var(--duration-fast) var(--ease-spring) both;
   --animate-sheen: sheen 2.4s linear infinite;
-  --animate-float: float 7s var(--ease-in-out-quart) infinite;
 }
 
 :root {
@@ -138,16 +138,6 @@
   }
   to {
     background-position: 180% 0;
-  }
-}
-
-@keyframes float {
-  0%,
-  100% {
-    transform: translateY(0) rotate(0deg);
-  }
-  50% {
-    transform: translateY(-16px) rotate(1.5deg);
   }
 }
 

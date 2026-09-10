@@ -1,0 +1,268 @@
+/* Capa de motion. Único archivo de utilidades de animación del proyecto.
+ *
+ * Todo sale de los tokens que ya viven en styles.css: --duration-fast/base/
+ * slow/slower, --ease-out-expo, --ease-in-out-quart, --ease-spring y los
+ * keyframes rise/fade/pop/sheen. No se inventan duraciones ni curvas.
+ *
+ * Regla dura: solo se animan transform, opacity, clip-path, box-shadow y
+ * color. Nada de height, top, left, width ni margin — eso dispara layout.
+ * Los despliegues de altura usan .disclose (grid-template-rows 0fr → 1fr).
+ */
+
+/* ── Dirección del cambio de paso ─────────────────────────────────────── */
+
+@keyframes entra-der {
+  from { opacity: 0; transform: translate3d(22px, 0, 0); }
+}
+@keyframes entra-izq {
+  from { opacity: 0; transform: translate3d(-22px, 0, 0); }
+}
+@keyframes sale-izq {
+  to { opacity: 0; transform: translate3d(-22px, 0, 0); }
+}
+@keyframes sale-der {
+  to { opacity: 0; transform: translate3d(22px, 0, 0); }
+}
+
+.slide-in-right { animation: entra-der var(--duration-slow) var(--ease-out-expo) both; }
+.slide-in-left { animation: entra-izq var(--duration-slow) var(--ease-out-expo) both; }
+.slide-out-left { animation: sale-izq var(--duration-base) var(--ease-out-expo) both; }
+.slide-out-right { animation: sale-der var(--duration-base) var(--ease-out-expo) both; }
+
+/* ── Hojas, drawers y backdrops ───────────────────────────────────────── */
+
+@keyframes sube-hoja {
+  from { opacity: 0; transform: translate3d(0, 24px, 0); }
+}
+@keyframes baja-hoja {
+  to { opacity: 0; transform: translate3d(0, 24px, 0); }
+}
+
+.sheet-up { animation: sube-hoja var(--duration-slow) var(--ease-out-expo) both; }
+.sheet-down { animation: baja-hoja var(--duration-base) var(--ease-out-expo) both; }
+.backdrop-in { animation: fade var(--duration-base) var(--ease-out-expo) both; }
+.backdrop-out { animation: fade var(--duration-base) var(--ease-out-expo) reverse both; }
+
+/* ── Aparición con resorte ────────────────────────────────────────────── */
+
+@keyframes brinca {
+  from { opacity: 0; transform: scale(0.6); }
+  to { opacity: 1; transform: scale(1); }
+}
+.pop-in { animation: brinca var(--duration-base) var(--ease-spring) both; }
+
+/* Volteo vertical de un dígito que cambia. */
+@keyframes voltea {
+  from { opacity: 0; transform: translate3d(0, -60%, 0); }
+}
+.flip-num {
+  animation: voltea var(--duration-fast) var(--ease-out-expo) both;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── Brillo de una sola pasada, con el keyframe sheen ya existente ────── */
+
+.sheen-once { position: relative; overflow: hidden; }
+.sheen-once::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image: linear-gradient(
+    100deg,
+    transparent 35%,
+    rgb(255 255 255 / 45%) 50%,
+    transparent 65%
+  );
+  background-size: 220% 100%;
+  animation: sheen 900ms linear 1 both;
+}
+
+/* ── Anillo que late bajo el marcador de posición del bordado ─────────── */
+
+@keyframes anillo {
+  from { opacity: 0.55; transform: scale(0.85); }
+  to { opacity: 0; transform: scale(1.8); }
+}
+.pulse-ring { position: relative; }
+.pulse-ring::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  border: 2px solid var(--primary);
+  animation: anillo 1.6s var(--ease-in-out-quart) infinite;
+  pointer-events: none;
+}
+
+/* ── Revelado de arriba a abajo: el bordado "apareciendo" ─────────────── */
+
+@keyframes revela-y {
+  from { clip-path: inset(0 0 100% 0); }
+  to { clip-path: inset(0 0 0 0); }
+}
+.reveal-y { animation: revela-y var(--duration-slower) var(--ease-in-out-quart) both; }
+
+/* ── Resaltado que se apaga solo: "esto acaba de cambiar" ─────────────── */
+
+@keyframes apaga-resalte {
+  from { background-color: color-mix(in oklab, var(--warning) 25%, transparent); }
+  to { background-color: transparent; }
+}
+.highlight-fade { animation: apaga-resalte var(--duration-slower) var(--ease-out-expo) both; }
+
+/* ── Despliegue sin animar height ─────────────────────────────────────── */
+
+.disclose {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows var(--duration-slow) var(--ease-out-expo);
+}
+.disclose > * { overflow: hidden; min-height: 0; }
+.disclose[data-abierto="true"] { grid-template-rows: 1fr; }
+
+/* ── Trazo que se dibuja (checks, guía de firma) ──────────────────────── */
+
+@keyframes dibuja {
+  from { stroke-dashoffset: var(--largo, 100); }
+  to { stroke-dashoffset: 0; }
+}
+.draw-stroke {
+  stroke-dasharray: var(--largo, 100);
+  animation: dibuja var(--duration-base) var(--ease-out-expo) both;
+}
+.draw-stroke-slow {
+  stroke-dasharray: var(--largo, 100);
+  animation: dibuja var(--duration-slower) var(--ease-in-out-quart) both;
+}
+
+/* ── Aurora: activa --gradient-hero, opacidad 8 % ─────────────────────── */
+
+@property --aurora-a {
+  syntax: "<percentage>";
+  inherits: false;
+  initial-value: 18%;
+}
+@property --aurora-b {
+  syntax: "<percentage>";
+  inherits: false;
+  initial-value: 74%;
+}
+
+@keyframes corre-aurora {
+  50% { --aurora-a: 62%; --aurora-b: 34%; }
+}
+
+.aurora { position: relative; isolation: isolate; }
+.aurora::before {
+  content: "";
+  position: absolute;
+  inset: -12% -6% auto -6%;
+  height: 62vh;
+  z-index: -1;
+  pointer-events: none;
+  opacity: 0.08;
+  background-image:
+    radial-gradient(42vw 34vh at var(--aurora-a) 12%, var(--unitam-azure), transparent 70%),
+    radial-gradient(38vw 30vh at var(--aurora-b) 4%, var(--unitam-navy), transparent 72%);
+  animation: corre-aurora 18s var(--ease-in-out-quart) infinite alternate;
+}
+
+/* ── Reacción táctil: la tablet no tiene cursor ───────────────────────── */
+
+.press {
+  transition:
+    transform var(--duration-fast) var(--ease-spring),
+    box-shadow var(--duration-base) var(--ease-out-expo),
+    background-color var(--duration-base) var(--ease-out-expo),
+    border-color var(--duration-base) var(--ease-out-expo);
+}
+.press:active { transform: scale(0.98); }
+.press-card:active {
+  transform: scale(0.98);
+  box-shadow: 0 22px 44px -26px oklch(0.24 0.025 245 / 38%);
+}
+
+/* Salta y se inclina: el ícono del carrito cuando cambia la cuenta. */
+@keyframes ladea {
+  30% { transform: rotate(-6deg) scale(1.08); }
+  65% { transform: rotate(6deg) scale(1.04); }
+  100% { transform: none; }
+}
+.tilt-once { animation: ladea var(--duration-slow) var(--ease-spring) both; }
+
+/* Skeleton con brillo mientras carga una foto o se compone el bordado. */
+.skeleton { position: relative; overflow: hidden; background-color: var(--muted); }
+.skeleton::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: linear-gradient(
+    100deg,
+    transparent 35%,
+    rgb(255 255 255 / 55%) 50%,
+    transparent 65%
+  );
+  background-size: 220% 100%;
+  animation: sheen 1.4s linear infinite;
+}
+
+/* La foto entra cuando termina de cargar, no aparece de golpe. */
+.foto-lazy { opacity: 0; transition: opacity var(--duration-slow) var(--ease-out-expo); }
+.foto-lazy[data-cargada="true"] { opacity: 1; }
+
+/* Indicador que se desliza entre pasos o chips. */
+.slider-pill {
+  transition:
+    transform var(--duration-slow) var(--ease-out-expo),
+    width var(--duration-slow) var(--ease-out-expo);
+}
+
+/* CTA primario con --gradient-primary activo. */
+.cta-primario {
+  background-image: var(--gradient-primary);
+  transition:
+    background-color var(--duration-base) var(--ease-out-expo),
+    box-shadow var(--duration-base) var(--ease-out-expo),
+    transform var(--duration-fast) var(--ease-spring);
+}
+.cta-primario .flecha { transition: transform var(--duration-base) var(--ease-out-expo); }
+.cta-primario:active .flecha { transform: translateX(4px); }
+
+/* Entrada por scroll: se anima una sola vez. */
+.al-entrar { opacity: 0; }
+.al-entrar[data-visible="true"] { animation: rise var(--duration-slow) var(--ease-out-expo) both; }
+
+/* ── Movimiento reducido ──────────────────────────────────────────────────
+ * La regla global de styles.css ya lleva toda animación y transición a
+ * 0.001ms. Aquí se apaga además lo que necesita quedarse quieto: los
+ * infinitos, los clip-path a medias, el gradiente y los despliegues.
+ */
+@media (prefers-reduced-motion: reduce) {
+  .pulse-ring::before,
+  .skeleton::after,
+  .sheen-once::after,
+  .aurora::before {
+    animation: none !important;
+  }
+  .pulse-ring::before { opacity: 0.4; }
+  .reveal-y { clip-path: none !important; }
+  .draw-stroke,
+  .draw-stroke-slow {
+    stroke-dasharray: none !important;
+    stroke-dashoffset: 0 !important;
+  }
+  .disclose { transition: none !important; }
+  .al-entrar { opacity: 1; }
+  .press:active,
+  .press-card:active,
+  .cta-primario:active .flecha {
+    transform: none !important;
+  }
+}
+
+/* Apertura del track del eyebrow del hero. */
+@keyframes abre-track {
+  from { letter-spacing: 0.2em; }
+  to { letter-spacing: 0.28em; }
+}

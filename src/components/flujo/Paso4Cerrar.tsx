@@ -1,6 +1,7 @@
 import { useState } from "react";
+import { useContador } from "@/lib/motion";
 import {
-  ArrowLeft, Check, Home, Lock, Mail, Printer, Store, Truck, PartyPopper,
+  ArrowLeft, Check, Home, Lock, Mail, Printer, Store, Truck,
 } from "lucide-react";
 import { ESTATUS, PAQUETERIAS, SUCURSALES, formatoMXN } from "@/lib/datos-reales";
 import {
@@ -16,12 +17,23 @@ export function Paso4Cerrar({ onAtras }: { onAtras: () => void }) {
   const [verObs, setVerObs] = useState(false);
   const suc = SUCURSALES.find((s) => s.clave === e.sucursal);
   const inicial = ESTATUS.find((s) => s.codigo === "A1");
+  const totalContado = useContador(t.total);
 
   if (folio) {
     return (
-      <div className="mx-auto w-full max-w-lg text-center">
-        <span className="animate-pop mx-auto grid size-16 place-items-center rounded-full bg-success/15">
-          <PartyPopper className="size-8 text-success" />
+      <div className="aurora mx-auto w-full max-w-lg text-center">
+        <span className="pop-in mx-auto grid size-16 place-items-center rounded-full bg-success/15">
+          <svg viewBox="0 0 24 24" className="size-9" fill="none" aria-hidden>
+            <path
+              d="M4 12.5 9.5 18 20 6.5"
+              stroke="var(--success)"
+              strokeWidth={2.6}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              className="draw-stroke-slow"
+              style={{ ["--largo" as string]: "26" }}
+            />
+          </svg>
         </span>
         <h2 className="mt-5 font-display text-3xl font-semibold text-foreground">
           Pedido levantado
@@ -33,7 +45,7 @@ export function Paso4Cerrar({ onAtras }: { onAtras: () => void }) {
           <p className="text-[10px] font-bold tracking-wider text-muted-foreground uppercase">
             Folio
           </p>
-          <p className="font-mono text-xl font-bold break-all text-foreground">{folio}</p>
+          <p className="pop-in font-mono text-xl font-bold break-all text-foreground">{folio}</p>
           <dl className="mt-4 space-y-1.5 border-t border-border pt-4 text-sm">
             {(
               [
@@ -50,7 +62,7 @@ export function Paso4Cerrar({ onAtras }: { onAtras: () => void }) {
             ))}
           </dl>
           <p className="mt-4 border-t border-border pt-4 font-display text-3xl font-bold tabular-nums text-foreground">
-            {formatoMXN(t.total)}
+            {formatoMXN(totalContado)}
           </p>
         </div>
 
@@ -58,7 +70,7 @@ export function Paso4Cerrar({ onAtras }: { onAtras: () => void }) {
           <button
             type="button"
             onClick={() => window.print()}
-            className="touch inline-flex flex-1 items-center justify-center gap-2 rounded-xl border border-border bg-card px-4 text-sm font-bold text-foreground"
+            className="touch press inline-flex flex-1 items-center justify-center gap-2 rounded-xl border border-border bg-card px-4 text-sm font-bold text-foreground"
           >
             <Printer className="size-4" />
             Imprimir
@@ -66,7 +78,7 @@ export function Paso4Cerrar({ onAtras }: { onAtras: () => void }) {
           {e.correo && (
             <button
               type="button"
-              className="touch inline-flex flex-1 items-center justify-center gap-2 rounded-xl border border-border bg-card px-4 text-sm font-bold text-foreground"
+              className="touch press inline-flex flex-1 items-center justify-center gap-2 rounded-xl border border-border bg-card px-4 text-sm font-bold text-foreground"
             >
               <Mail className="size-4" />
               Enviar
@@ -75,7 +87,7 @@ export function Paso4Cerrar({ onAtras }: { onAtras: () => void }) {
           <button
             type="button"
             onClick={reiniciar}
-            className="touch inline-flex w-full items-center justify-center gap-2 rounded-xl bg-primary px-5 text-base font-bold text-primary-foreground"
+            className="touch press cta-primario inline-flex w-full items-center justify-center gap-2 rounded-xl px-5 text-base font-bold text-primary-foreground"
           >
             <Home className="size-5" />
             Siguiente cliente
@@ -102,12 +114,12 @@ export function Paso4Cerrar({ onAtras }: { onAtras: () => void }) {
       </header>
 
       {/* Desglose por partida y por talla */}
-      <ul className="mt-5 space-y-3">
-        {partidas.map((p) => {
+      <ul className="mt-5 space-y-3 [&>li]:stagger">
+        {partidas.map((p, iP) => {
           const prendas = p.renglones.reduce((a, r) => a + r.cantidad * r.precio, 0);
           const bordado = costoBordadoDe(p);
           return (
-            <li key={p.id} className="surface rounded-2xl px-4 py-4">
+            <li key={p.id} className="surface rounded-2xl px-4 py-4" style={{ ["--i" as string]: String(iP) }}>
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="min-w-0">
                   <p className="font-mono text-[11px] font-bold text-primary">{p.modelo}</p>
@@ -197,7 +209,7 @@ export function Paso4Cerrar({ onAtras }: { onAtras: () => void }) {
               key={tipo}
               type="button"
               onClick={() => setEntrega({ tipo })}
-              className={`inline-flex flex-1 items-center justify-center gap-2 rounded-xl border py-3.5 text-sm font-bold ${
+              className={`press inline-flex flex-1 items-center justify-center gap-2 rounded-xl border py-3.5 text-sm font-bold ${
                 entrega.tipo === tipo
                   ? "border-primary bg-primary text-primary-foreground"
                   : "border-border bg-card text-muted-foreground"
@@ -209,8 +221,8 @@ export function Paso4Cerrar({ onAtras }: { onAtras: () => void }) {
           ))}
         </div>
 
-        {entrega.tipo === "DOMICILIO" && (
-          <div className="mt-3 grid gap-3 rounded-xl border border-border bg-card p-4 sm:grid-cols-2">
+        <div className="disclose mt-3" data-abierto={entrega.tipo === "DOMICILIO"}>
+          <div className="grid gap-3 rounded-xl border border-border bg-card p-4 sm:grid-cols-2">
             {(
               [
                 ["calle", "Calle", true],
@@ -262,7 +274,7 @@ export function Paso4Cerrar({ onAtras }: { onAtras: () => void }) {
               </p>
             </div>
           </div>
-        )}
+        </div>
       </section>
 
       {/* Totales */}
@@ -286,7 +298,7 @@ export function Paso4Cerrar({ onAtras }: { onAtras: () => void }) {
         <div className="mt-3 flex items-baseline justify-between gap-3 border-t border-border pt-3">
           <p className="text-sm font-bold text-foreground">Total</p>
           <p className="font-display text-3xl font-bold tabular-nums text-foreground">
-            {formatoMXN(t.total)}
+            {formatoMXN(totalContado)}
           </p>
         </div>
         <div className="mt-3 flex flex-wrap gap-3 border-t border-border pt-3 text-xs">
@@ -341,7 +353,7 @@ export function Paso4Cerrar({ onAtras }: { onAtras: () => void }) {
         <button
           type="button"
           onClick={onAtras}
-          className="touch inline-flex items-center gap-2 rounded-xl border border-border bg-card px-4 text-sm font-bold text-foreground"
+          className="touch press inline-flex items-center gap-2 rounded-xl border border-border bg-card px-4 text-sm font-bold text-foreground"
         >
           <ArrowLeft className="size-4" />
           Atrás
@@ -350,7 +362,7 @@ export function Paso4Cerrar({ onAtras }: { onAtras: () => void }) {
           type="button"
           onClick={confirmar}
           disabled={partidas.length === 0}
-          className="touch inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-primary px-6 text-base font-bold text-primary-foreground shadow-[var(--shadow-glow)] disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground"
+          className="touch press cta-primario inline-flex flex-1 items-center justify-center gap-2 rounded-xl px-6 text-base font-bold text-primary-foreground shadow-[var(--shadow-glow)] disabled:cursor-not-allowed disabled:bg-muted disabled:bg-none disabled:text-muted-foreground"
         >
           <Check className="size-5" strokeWidth={3} />
           Levantar el pedido

@@ -18,6 +18,9 @@ import {
 } from "@/lib/pedido-erp";
 import { consultarLogo, nuevaSesion } from "@/lib/relay-logo";
 import { urlArteLogo } from "@/lib/logos-norte-url";
+import {
+  PASOS_GENERANDO, useContador, useLlaveDeCambio, useTextoRotando,
+} from "@/lib/motion";
 import { FirmaCliente } from "@/components/FirmaCliente";
 import type { FilaLogo } from "@/lib/logos-norte";
 
@@ -35,6 +38,8 @@ export function Paso3Bordado({
   const { partidas, opciones, toggle, firma, setFirma, marcarGenerado } = usePedido();
   const [activa, setActiva] = useState(partidas[0]?.id ?? "");
   const [vista, setVista] = useState<"editor" | "modelado" | "resumen">("editor");
+  const [generando, setGenerando] = useState(false);
+  const textoGenerando = useTextoRotando(generando, PASOS_GENERANDO);
   const partida = partidas.find((p) => p.id === activa) ?? partidas[0];
 
   const conBordado = partidas.filter((p) => bordadosDe(p).length > 0);
@@ -102,7 +107,7 @@ export function Paso3Bordado({
             <button
               type="button"
               onClick={onAtras}
-              className="touch inline-flex items-center gap-2 rounded-xl border border-border bg-card px-4 text-sm font-bold text-foreground"
+              className="touch press inline-flex items-center gap-2 rounded-xl border border-border bg-card px-4 text-sm font-bold text-foreground"
             >
               <ArrowLeft className="size-4" />
               Atrás
@@ -110,10 +115,10 @@ export function Paso3Bordado({
             <button
               type="button"
               onClick={onContinuar}
-              className="touch inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-primary px-6 text-base font-bold text-primary-foreground shadow-[var(--shadow-glow)]"
+              className="touch press cta-primario inline-flex flex-1 items-center justify-center gap-2 rounded-xl px-6 text-base font-bold text-primary-foreground shadow-[var(--shadow-glow)]"
             >
               Revisar y cerrar
-              <ArrowRight className="size-5" strokeWidth={2.5} />
+              <ArrowRight className="flecha size-5" strokeWidth={2.5} />
             </button>
           </div>
         </>
@@ -154,30 +159,36 @@ export function Paso3Bordado({
             </div>
           )}
 
-          <Editor key={partida.id} partida={partida} />
+          <Editor key={partida.id} partida={partida} generando={generando} />
 
           <div className="mt-6">
             <div className="flex flex-wrap gap-3">
               <button
                 type="button"
                 onClick={onAtras}
-                className="touch inline-flex items-center gap-2 rounded-xl border border-border bg-card px-4 text-sm font-bold text-foreground"
+                className="touch press inline-flex items-center gap-2 rounded-xl border border-border bg-card px-4 text-sm font-bold text-foreground"
               >
                 <ArrowLeft className="size-4" />
                 Atrás
               </button>
               <button
                 type="button"
-                disabled={!listos}
+                disabled={!listos || generando}
                 onClick={() => {
-                  marcarGenerado();
-                  setVista("modelado");
-                  window.scrollTo({ top: 0 });
+                  // Componer el bordado toma su tiempo y se dice en voz alta:
+                  // un spinner solo no explica que esta pasando.
+                  setGenerando(true);
+                  window.setTimeout(() => {
+                    marcarGenerado();
+                    setGenerando(false);
+                    setVista("modelado");
+                    window.scrollTo({ top: 0 });
+                  }, 1500);
                 }}
-                className="touch inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-primary px-6 text-base font-bold text-primary-foreground shadow-[var(--shadow-glow)] disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground disabled:shadow-none"
+                className="touch press cta-primario inline-flex flex-1 items-center justify-center gap-2 rounded-xl px-6 text-base font-bold text-primary-foreground shadow-[var(--shadow-glow)] disabled:cursor-not-allowed disabled:bg-muted disabled:bg-none disabled:text-muted-foreground disabled:shadow-none"
               >
-                <Sparkles className="size-5" />
-                GENERAR MI BORDADO PERSONALIZADO
+                <Sparkles className={`size-5 ${generando ? "animate-spin" : ""}`} />
+                {generando ? textoGenerando : "GENERAR MI BORDADO PERSONALIZADO"}
               </button>
             </div>
             {!listos && (
@@ -230,7 +241,7 @@ function BordadoCompuesto({
   );
 
   return (
-    <div className="relative aspect-[3/4] w-full overflow-hidden rounded-xl border border-border bg-secondary">
+    <div className="reveal-y relative aspect-[3/4] w-full overflow-hidden rounded-xl border border-border bg-secondary">
       {src ? (
         <img src={src} alt="" className="absolute inset-0 size-full object-cover" />
       ) : (
@@ -366,12 +377,12 @@ function Modelado({
                     {r.recorte && " · manga recortada"}
                   </p>
                   <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                    {vistas.map((v) => (
-                      <li key={v}>
+                    {vistas.map((v, iV) => (
+                      <li key={v} className="stagger" style={{ ["--i" as string]: String(iV) }}>
                         <button
                           type="button"
                           onClick={() => setZoom({ foto, vista: v, renglon: r })}
-                          className="block w-full text-left"
+                          className="press block w-full text-left"
                           aria-label={`Ver de cerca ${v}`}
                         >
                           <BordadoCompuesto foto={foto} vista={v} renglon={r} />
@@ -404,7 +415,7 @@ function Modelado({
         <button
           type="button"
           onClick={onVolver}
-          className="touch inline-flex items-center gap-2 rounded-xl border border-border bg-card px-4 text-sm font-bold text-foreground"
+          className="touch press inline-flex items-center gap-2 rounded-xl border border-border bg-card px-4 text-sm font-bold text-foreground"
         >
           <ArrowLeft className="size-4" />
           Cambiar algo
@@ -412,10 +423,10 @@ function Modelado({
         <button
           type="button"
           onClick={onContinuar}
-          className="touch inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-primary px-6 text-base font-bold text-primary-foreground shadow-[var(--shadow-glow)]"
+          className="touch press cta-primario inline-flex flex-1 items-center justify-center gap-2 rounded-xl px-6 text-base font-bold text-primary-foreground shadow-[var(--shadow-glow)]"
         >
           Ver desglose y firmar
-          <ArrowRight className="size-5" strokeWidth={2.5} />
+          <ArrowRight className="flecha size-5" strokeWidth={2.5} />
         </button>
       </div>
 
@@ -424,7 +435,7 @@ function Modelado({
           type="button"
           onClick={() => setZoom(null)}
           aria-label="Cerrar"
-          className="fixed inset-0 z-50 grid place-items-center bg-navy/85 p-4 backdrop-blur"
+          className="backdrop-in fixed inset-0 z-[60] grid place-items-center bg-navy/85 p-4 backdrop-blur"
         >
           <span className="w-full max-w-md">
             <BordadoCompuesto foto={zoom.foto} vista={zoom.vista} renglon={zoom.renglon} />
@@ -450,6 +461,9 @@ function Resumen({
 }) {
   const { partidas, totales } = usePedido();
   const [firmando, setFirmando] = useState(false);
+  const [trazoIniciado, setTrazoIniciado] = useState(false);
+  const totalContado = useContador(totales.total);
+  const llaveFirma = useLlaveDeCambio(Boolean(firma));
   const cajaFirma = useRef<HTMLDivElement | null>(null);
 
   const conBordado = partidas.filter((p) => bordadosDe(p).length > 0);
@@ -629,7 +643,7 @@ function Resumen({
         <div className="mt-3 flex items-baseline justify-between gap-3 border-t border-border pt-3">
           <p className="text-sm font-bold text-foreground">Total</p>
           <p className="font-display text-3xl font-bold tabular-nums text-foreground">
-            {formatoMXN(totales.total)}
+            {formatoMXN(totalContado)}
           </p>
         </div>
         <p className="mt-2 text-[11px] leading-snug text-muted-foreground">
@@ -657,7 +671,7 @@ function Resumen({
                   cajaFirma.current?.scrollIntoView({ behavior: "smooth", block: "center" }),
                 );
               }}
-              className="touch mt-4 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-navy px-6 text-base font-bold text-white"
+              className="touch press sheen-once mt-4 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-navy px-6 text-base font-bold text-white"
             >
               <PenLine className="size-5" />
               FIRMAR TU PEDIDO
@@ -671,11 +685,34 @@ function Resumen({
             <p className="mt-1 text-sm text-muted-foreground">
               Pásale la tablet al cliente para que firme.
             </p>
-            <div className="mt-3">
+            {/* La guia va en una capa aparte y desaparece al primer touch.
+              * Nunca dibuja en el canvas real de la firma. */}
+            <div className="relative mt-3" onPointerDown={() => setTrazoIniciado(true)}>
               <FirmaCliente onFirma={onFirma} />
+              {!trazoIniciado && !firma && (
+                <svg
+                  aria-hidden
+                  viewBox="0 0 300 60"
+                  preserveAspectRatio="none"
+                  className="pointer-events-none absolute inset-x-6 top-1/2 h-10 -translate-y-1/2 opacity-30"
+                >
+                  <path
+                    d="M6 44c26-30 44 6 66-8s30-26 52-14 30 30 54 16 34-30 56-22"
+                    fill="none"
+                    stroke="var(--muted-foreground)"
+                    strokeWidth={3}
+                    strokeLinecap="round"
+                    className="draw-stroke-slow"
+                    style={{ ["--largo" as string]: "300" }}
+                  />
+                </svg>
+              )}
             </div>
             {firma && (
-              <p className="mt-2 flex items-center justify-center gap-1.5 text-xs font-bold text-success">
+              <p
+                key={llaveFirma}
+                className="pop-in mt-2 flex items-center justify-center gap-1.5 text-xs font-bold text-success"
+              >
                 <Check className="size-3.5" strokeWidth={3} />
                 Diseño firmado
               </p>
@@ -688,7 +725,7 @@ function Resumen({
         <button
           type="button"
           onClick={onVolver}
-          className="touch inline-flex items-center gap-2 rounded-xl border border-border bg-card px-4 text-sm font-bold text-foreground"
+          className="touch press inline-flex items-center gap-2 rounded-xl border border-border bg-card px-4 text-sm font-bold text-foreground"
         >
           <ArrowLeft className="size-4" />
           Corregir el bordado
@@ -697,10 +734,10 @@ function Resumen({
           type="button"
           onClick={onConfirmar}
           disabled={!firma}
-          className="touch inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-primary px-6 text-base font-bold text-primary-foreground shadow-[var(--shadow-glow)] disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground disabled:shadow-none"
+          className="touch press cta-primario inline-flex flex-1 items-center justify-center gap-2 rounded-xl px-6 text-base font-bold text-primary-foreground shadow-[var(--shadow-glow)] disabled:cursor-not-allowed disabled:bg-muted disabled:bg-none disabled:text-muted-foreground disabled:shadow-none"
         >
           Confirmar mi bordado
-          <ArrowRight className="size-5" strokeWidth={2.5} />
+          <ArrowRight className="flecha size-5" strokeWidth={2.5} />
         </button>
       </div>
       {!firma && (
@@ -714,7 +751,7 @@ function Resumen({
 
 /* ── Editor ──────────────────────────────────────────────────────────────── */
 
-function Editor({ partida }: { partida: Partida }) {
+function Editor({ partida, generando }: { partida: Partida; generando: boolean }) {
   const { encabezado, setEleccion, quitarPosicion, actualizarPartida, copiarBordadosA } =
     usePedido();
   const renglones = partida.renglones.filter((r) => r.cantidad > 0);
@@ -763,7 +800,7 @@ function Editor({ partida }: { partida: Partida }) {
   return (
     <div className="mt-4 grid gap-5 lg:grid-cols-[minmax(0,1fr)_600px]">
       {/* ═══ IZQUIERDA · todas las opciones ═══ */}
-      <div className="space-y-3.5">
+      <div className="space-y-3.5 [&>section]:stagger">
         <Bloque n={1} titulo="¿Para qué talla?" ayuda="Cada talla puede llevar logotipos distintos.">
           <div className="flex flex-wrap gap-1.5">
             {renglones.map((r) => {
@@ -778,7 +815,7 @@ function Editor({ partida }: { partida: Partida }) {
                     const prim = POSICIONES_PREVIA.find((p) => r.elecciones[p.clave]);
                     setEnfocada(prim?.clave ?? POSICION_DEFAULT.clave);
                   }}
-                  className={`rounded-xl border px-3 py-2 text-left ${
+                  className={`press rounded-xl border px-3 py-2 text-left ${
                     act
                       ? "border-primary bg-primary text-primary-foreground"
                       : n > 0
@@ -834,7 +871,7 @@ function Editor({ partida }: { partida: Partida }) {
                       setEleccion(partida.id, renglon.sku, p.clave, { ...ELECCION_INICIAL });
                     }
                   }}
-                  className={`flex items-center justify-between gap-1.5 rounded-xl border px-2.5 py-2.5 text-left text-xs font-bold ${
+                  className={`press flex items-center justify-between gap-1.5 rounded-xl border px-2.5 py-2.5 text-left text-xs font-bold ${
                     act
                       ? "border-primary bg-primary text-primary-foreground"
                       : puesta
@@ -884,7 +921,7 @@ function Editor({ partida }: { partida: Partida }) {
                     key={modo}
                     type="button"
                     onClick={() => setEleccion(partida.id, renglon.sku, enfocada, { modo })}
-                    className={`inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl border py-2.5 text-xs font-bold ${
+                    className={`press inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl border py-2.5 text-xs font-bold ${
                       el.modo === modo
                         ? "border-primary bg-brand-50 text-primary"
                         : "border-border bg-card text-muted-foreground"
@@ -938,7 +975,7 @@ function Editor({ partida }: { partida: Partida }) {
                       onClick={() =>
                         setEleccion(partida.id, renglon.sku, enfocada, { tamano: t.valor })
                       }
-                      className={`rounded-xl border px-1.5 py-2 text-center ${
+                      className={`press rounded-xl border px-1.5 py-2 text-center ${
                         el.tamano === t.valor
                           ? "border-primary bg-brand-50"
                           : "border-border bg-card"
@@ -965,7 +1002,7 @@ function Editor({ partida }: { partida: Partida }) {
                     key={t}
                     type="button"
                     onClick={() => setEleccion(partida.id, renglon.sku, enfocada, { tipo: t })}
-                    className={`rounded-lg border px-2.5 py-1.5 text-[11px] font-bold ${
+                    className={`press rounded-lg border px-2.5 py-1.5 text-[11px] font-bold ${
                       el.tipo === t
                         ? "border-navy bg-navy text-white"
                         : "border-border bg-card text-muted-foreground"
@@ -1062,7 +1099,11 @@ function Editor({ partida }: { partida: Partida }) {
 
       {/* ═══ DERECHA · la prenda, en chico y pegajosa ═══ */}
       <div className="lg:sticky lg:top-[6.5rem] lg:self-start">
-        <div className="surface relative mx-auto max-w-[520px] overflow-hidden rounded-2xl bg-secondary lg:max-w-none">
+        <div
+          className={`surface relative mx-auto max-w-[520px] overflow-hidden rounded-2xl bg-secondary lg:max-w-none ${
+            generando ? "skeleton" : ""
+          }`}
+        >
           <div className="relative aspect-[3/4] w-full">
             {foto ? (
               <img
@@ -1083,7 +1124,7 @@ function Editor({ partida }: { partida: Partida }) {
 
             {el && (
               <div
-                className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 transition-all duration-300"
+                className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 transition-[transform,width] duration-[420ms] ease-[cubic-bezier(0.76,0,0.24,1)]"
                 style={{
                   left: `${pos.xPct}%`,
                   top: `${pos.yPct}%`,
@@ -1092,9 +1133,10 @@ function Editor({ partida }: { partida: Partida }) {
               >
                 {arte ? (
                   <img
+                    key={arte}
                     src={arte}
                     alt=""
-                    className="w-full drop-shadow-[0_2px_6px_rgba(0,0,0,0.35)]"
+                    className="pop-in w-full drop-shadow-[0_2px_6px_rgba(0,0,0,0.35)]"
                   />
                 ) : el.modo === "texto" && el.texto.texto ? (
                   <span
@@ -1108,7 +1150,7 @@ function Editor({ partida }: { partida: Partida }) {
                     {el.texto.texto}
                   </span>
                 ) : (
-                  <span className="grid aspect-square w-full place-items-center rounded-md border-2 border-dashed border-white/85 bg-navy/25 px-1 text-center text-[11px] leading-tight font-bold text-white backdrop-blur-[1px]">
+                  <span className="pulse-ring grid aspect-square w-full place-items-center rounded-md border-2 border-dashed border-white/85 bg-navy/25 px-1 text-center text-[11px] leading-tight font-bold text-white backdrop-blur-[1px]">
                     aquí
                   </span>
                 )}
@@ -1128,7 +1170,10 @@ function Editor({ partida }: { partida: Partida }) {
               ),
             )}
 
-            <span className="absolute top-2.5 left-2.5 rounded-full bg-navy/85 px-2.5 py-1 text-[11px] font-bold text-white">
+            <span
+              key={`${renglon.talla}-${pos.clave}`}
+              className="animate-fade absolute top-2.5 left-2.5 rounded-full bg-navy/85 px-2.5 py-1 text-[11px] font-bold text-white"
+            >
               {renglon.talla} · {pos.nombre}
             </span>
             {foto && (
@@ -1152,10 +1197,10 @@ function Editor({ partida }: { partida: Partida }) {
         <button
           type="button"
           onClick={() => setZoom(false)}
-          className="fixed inset-0 z-50 grid place-items-center bg-navy/85 p-4 backdrop-blur"
+          className="backdrop-in fixed inset-0 z-[60] grid place-items-center bg-navy/85 p-4 backdrop-blur"
           aria-label="Cerrar"
         >
-          <img src={vistaFoto} alt="" className="max-h-full max-w-full rounded-xl object-contain" />
+          <img src={vistaFoto} alt="" className="pop-in max-h-full max-w-full rounded-xl object-contain" />
         </button>
       )}
     </div>
@@ -1258,7 +1303,7 @@ function Logo({
         : ""
       : urlArteLogo(el.logo);
     return (
-      <div className="flex items-center gap-2.5 rounded-xl border border-success bg-success/10 px-3 py-2.5">
+      <div className="pop-in flex items-center gap-2.5 rounded-xl border border-success bg-success/10 px-3 py-2.5">
         {src ? (
           <img
             src={src}
@@ -1316,7 +1361,7 @@ function Logo({
                     type="button"
                     onClick={() => elegirCatalogo(f[0], f[1])}
                     title={`${f[0]} · ${f[1]}`}
-                    className="w-full rounded-lg border border-border bg-card p-1 transition-colors hover:border-primary"
+                    className="press w-full rounded-lg border border-border bg-card p-1 active:border-primary"
                   >
                     {f[3] ? (
                       <img
@@ -1390,12 +1435,16 @@ function Logo({
 
       {filas.length > 0 && (
         <ul className="mt-2 max-h-56 divide-y divide-border overflow-y-auto rounded-xl border border-border">
-          {filas.map((f) => (
-            <li key={f[0]}>
+          {filas.map((f, iF) => (
+            <li
+              key={f[0]}
+              className="stagger"
+              style={{ ["--i" as string]: String(Math.min(iF, 8)) }}
+            >
               <button
                 type="button"
                 onClick={() => elegirCatalogo(f[0], f[1])}
-                className="flex w-full items-center gap-2.5 px-2.5 py-2 text-left hover:bg-brand-50"
+                className="press flex w-full items-center gap-2.5 px-2.5 py-2 text-left active:bg-brand-50"
               >
                 {f[3] ? (
                   <img

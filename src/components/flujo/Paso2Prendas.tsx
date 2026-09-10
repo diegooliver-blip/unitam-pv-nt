@@ -1,10 +1,11 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowLeft, ArrowRight, ChevronLeft, ChevronRight, ImageOff, Minus, Plus, Scissors,
   Search, ShoppingCart, Sparkles, Trash2, X,
 } from "lucide-react";
 import { MODELOS, SKUS, TALLAS, formatoMXN, type Modelo } from "@/lib/datos-reales";
 import { fotoDe } from "@/lib/fotos";
+import { useContador, useLlaveDeCambio, useSalida, volarAlCarrito } from "@/lib/motion";
 import {
   CARGO_RECORTE_MANGA, piezasDe, usePedido, type Manga, type RenglonTalla,
 } from "@/lib/pedido-erp";
@@ -46,9 +47,31 @@ export function Paso2Prendas({
 
   useEffect(() => setPagina(0), [q, genero]);
 
+  /* Entrada por scroll de las tarjetas que caen fuera del primer pliegue.
+   * Se anima una sola vez: al volver a entrar no se re-anima. */
+  const observador = useRef<IntersectionObserver | null>(null);
+  useEffect(() => {
+    observador.current = new IntersectionObserver(
+      (es) => {
+        for (const e of es) {
+          if (e.isIntersecting) {
+            (e.target as HTMLElement).dataset["visible"] = "true";
+            observador.current?.unobserve(e.target);
+          }
+        }
+      },
+      { rootMargin: "0px 0px -10% 0px" },
+    );
+    return () => observador.current?.disconnect();
+  }, []);
+  const registrarRevelado = (el: HTMLElement | null) => {
+    if (el && el.classList.contains("al-entrar")) observador.current?.observe(el);
+  };
+
   const paginas = Math.max(1, Math.ceil(resultados.length / POR_PAGINA));
   const visibles = resultados.slice(pagina * POR_PAGINA, pagina * POR_PAGINA + POR_PAGINA);
   const enCarrito = partidas.reduce((a, p) => a + piezasDe(p), 0);
+  const prendasContadas = useContador(resultados.length);
 
   return (
     <div className="mx-auto w-full max-w-6xl">
@@ -83,7 +106,7 @@ export function Paso2Prendas({
               key={g}
               type="button"
               onClick={() => setGenero(g)}
-              className={`rounded-full px-3.5 py-2 text-xs font-bold ${
+              className={`press rounded-full px-3.5 py-2 text-xs font-bold ${
                 genero === g
                   ? "bg-navy text-white"
                   : "border border-border bg-card text-muted-foreground"
@@ -93,7 +116,7 @@ export function Paso2Prendas({
             </button>
           ))}
           <span className="ml-auto text-xs text-muted-foreground tabular-nums">
-            {resultados.length} prendas
+            {Math.round(prendasContadas)} prendas
           </span>
         </div>
       </div>
@@ -146,7 +169,7 @@ export function Paso2Prendas({
                     type="button"
                     onClick={() => eliminarPartida(p.id)}
                     aria-label={`Quitar ${p.modelo}`}
-                    className="grid size-9 shrink-0 place-items-center rounded-lg border border-border bg-card text-destructive"
+                    className="press grid size-9 shrink-0 place-items-center rounded-lg border border-border bg-card text-destructive"
                   >
                     <Trash2 className="size-4" />
                   </button>
@@ -161,11 +184,16 @@ export function Paso2Prendas({
         {visibles.map((m, i) => {
           const foto = fotoDe(m.modelo);
           return (
-            <li key={m.modelo} className="stagger" style={{ ["--i" as string]: String(i) }}>
+            <li
+              key={m.modelo}
+              className={i < 15 ? "stagger" : "al-entrar"}
+              style={{ ["--i" as string]: String(i) }}
+              ref={(el) => registrarRevelado(el)}
+            >
               <button
                 type="button"
                 onClick={() => setAbierto(m)}
-                className="surface group flex h-full w-full flex-col overflow-hidden rounded-2xl text-left transition-transform active:scale-[0.98]"
+                className="surface press press-card flex h-full w-full flex-col overflow-hidden rounded-2xl text-left"
               >
                 <span className="relative block aspect-[3/4] overflow-hidden bg-secondary">
                   {foto ? (
@@ -173,7 +201,10 @@ export function Paso2Prendas({
                       src={foto.principal}
                       alt={m.descripcion}
                       loading="lazy"
-                      className="size-full object-cover transition-transform duration-500 group-hover:scale-[1.04]"
+                      onLoad={(ev) => {
+                        (ev.currentTarget as HTMLImageElement).dataset["cargada"] = "true";
+                      }}
+                      className="foto-lazy size-full object-cover"
                     />
                   ) : (
                     <span className="grid size-full place-items-center px-2 text-center">
@@ -222,7 +253,7 @@ export function Paso2Prendas({
             onClick={() => setPagina((p) => Math.max(0, p - 1))}
             disabled={pagina === 0}
             aria-label="Página anterior"
-            className="grid size-11 place-items-center rounded-xl border border-border bg-card text-foreground disabled:opacity-40"
+            className="press grid size-11 place-items-center rounded-xl border border-border bg-card text-foreground disabled:opacity-40"
           >
             <ChevronLeft className="size-5" />
           </button>
@@ -237,7 +268,7 @@ export function Paso2Prendas({
                   type="button"
                   onClick={() => setPagina(i)}
                   aria-current={i === pagina ? "page" : undefined}
-                  className={`size-11 rounded-xl text-sm font-bold tabular-nums ${
+                  className={`press size-11 rounded-xl text-sm font-bold tabular-nums ${
                     i === pagina
                       ? "bg-primary text-primary-foreground"
                       : "border border-border bg-card text-foreground"
@@ -252,7 +283,7 @@ export function Paso2Prendas({
             onClick={() => setPagina((p) => Math.min(paginas - 1, p + 1))}
             disabled={pagina === paginas - 1}
             aria-label="Página siguiente"
-            className="grid size-11 place-items-center rounded-xl border border-border bg-card text-foreground disabled:opacity-40"
+            className="press grid size-11 place-items-center rounded-xl border border-border bg-card text-foreground disabled:opacity-40"
           >
             <ChevronRight className="size-5" />
           </button>
@@ -272,10 +303,10 @@ export function Paso2Prendas({
           type="button"
           onClick={onContinuar}
           disabled={partidas.length === 0}
-          className="touch inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-primary px-6 text-base font-bold text-primary-foreground shadow-[var(--shadow-glow)] disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground disabled:shadow-none"
+          className="touch press cta-primario inline-flex flex-1 items-center justify-center gap-2 rounded-xl px-6 text-base font-bold text-primary-foreground shadow-[var(--shadow-glow)] disabled:cursor-not-allowed disabled:bg-muted disabled:bg-none disabled:text-muted-foreground disabled:shadow-none"
         >
           Personalizar el bordado
-          <ArrowRight className="size-5" strokeWidth={2.5} />
+          <ArrowRight className="flecha size-5" strokeWidth={2.5} />
         </button>
       </div>
 
@@ -284,7 +315,8 @@ export function Paso2Prendas({
           modelo={abierto}
           lista={encabezado.lista}
           onCerrar={() => setAbierto(null)}
-          onAgregar={(renglones, irABordado) => {
+          onAgregar={(renglones, irABordado, origen) => {
+            volarAlCarrito(origen);
             agregarPartida({
               modelo: abierto.modelo,
               descripcion: abierto.descripcion,
@@ -317,7 +349,7 @@ function FichaPrenda({
   modelo: Modelo;
   lista: string;
   onCerrar: () => void;
-  onAgregar: (r: RenglonTalla[], irABordado: boolean) => void;
+  onAgregar: (r: RenglonTalla[], irABordado: boolean, origen: HTMLElement | null) => void;
 }) {
   const foto = fotoDe(modelo.modelo);
   const galeria = useMemo(() => {
@@ -336,6 +368,14 @@ function FichaPrenda({
 
   const [cant, setCant] = useState<Record<string, number>>({});
   const [manga, setManga] = useState<Record<string, Manga>>({});
+  /* Salida real de la hoja: el nodo vive lo que dura la animación. */
+  const [abierto, setAbierto] = useState(true);
+  const { montado, saliendo } = useSalida(abierto);
+  const fotoRef = useRef<HTMLImageElement | null>(null);
+  useEffect(() => {
+    if (!montado) onCerrar();
+  }, [montado, onCerrar]);
+  const cerrar = () => setAbierto(false);
   const esLarga = /larga/i.test(modelo.manga);
 
   const set = (sku: string, v: number) =>
@@ -348,6 +388,9 @@ function FichaPrenda({
     .filter((s) => esLarga && (manga[s.sku] ?? "Original") === "Corta")
     .reduce((a, s) => a + (cant[s.sku] ?? 0), 0);
   const costoRecorte = piezasRecorte * CARGO_RECORTE_MANGA;
+  const piezasContadas = useContador(piezas);
+  const importeContado = useContador(prendas + costoRecorte);
+  const llaveListo = useLlaveDeCambio(piezas > 0);
 
   const renglones = (): RenglonTalla[] =>
     marcadas.map((s) => {
@@ -364,15 +407,23 @@ function FichaPrenda({
     });
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-navy/55 backdrop-blur-sm sm:items-center sm:p-4">
-      <div className="animate-fade flex max-h-[94vh] w-full flex-col overflow-hidden rounded-t-2xl bg-card shadow-2xl sm:max-w-4xl sm:rounded-2xl">
+    <div
+      className={`fixed inset-0 z-[60] flex items-end justify-center bg-navy/55 backdrop-blur-sm sm:items-center sm:p-4 ${
+        saliendo ? "backdrop-out" : "backdrop-in"
+      }`}
+    >
+      <div
+        className={`flex max-h-[94vh] w-full flex-col overflow-hidden rounded-t-2xl bg-card shadow-2xl sm:max-w-4xl sm:rounded-2xl ${
+          saliendo ? "sheet-down" : "sheet-up"
+        }`}
+      >
         <header className="flex shrink-0 items-start justify-between gap-3 border-b border-border px-5 py-3.5">
           <h3 className="line-clamp-2 font-display text-base leading-snug font-semibold text-foreground">
             {modelo.descripcion}
           </h3>
           <button
             type="button"
-            onClick={onCerrar}
+            onClick={cerrar}
             aria-label="Cerrar"
             className="touch grid shrink-0 place-items-center rounded-lg border border-border bg-card text-muted-foreground"
           >
@@ -385,6 +436,7 @@ function FichaPrenda({
             <div className="relative aspect-[3/4] overflow-hidden rounded-xl border border-border bg-secondary">
               {galeria.length > 0 ? (
                 <img
+                  ref={fotoRef}
                   src={galeria[vista]![1]}
                   alt={`${modelo.descripcion} — ${galeria[vista]![0]}`}
                   className="size-full object-cover"
@@ -410,7 +462,7 @@ function FichaPrenda({
                     type="button"
                     onClick={() => setVista(i)}
                     aria-label={v[0]}
-                    className={`aspect-[3/4] w-16 overflow-hidden rounded-lg border-2 ${
+                    className={`press aspect-[3/4] w-16 overflow-hidden rounded-lg border-2 ${
                       i === vista ? "border-primary" : "border-border"
                     }`}
                   >
@@ -453,7 +505,10 @@ function FichaPrenda({
                 const n = cant[s.sku] ?? 0;
                 const m = manga[s.sku] ?? "Original";
                 return (
-                  <li key={s.sku} className={n > 0 ? "bg-brand-50/70" : "bg-card"}>
+                  <li
+                    key={s.sku}
+                    className={`transition-colors duration-200 ${n > 0 ? "bg-brand-50/70" : "bg-card"}`}
+                  >
                     <div className="flex items-center gap-3 px-3 py-2">
                       <span className="w-16 shrink-0">
                         <span className="block text-sm leading-none font-bold text-foreground">
@@ -472,11 +527,12 @@ function FichaPrenda({
                           onClick={() => set(s.sku, n - 1)}
                           disabled={n === 0}
                           aria-label={`Quitar pieza talla ${s.talla}`}
-                          className="grid size-7 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-secondary disabled:opacity-25"
+                          className="press grid size-7 place-items-center rounded-md text-muted-foreground active:bg-secondary disabled:opacity-25"
                         >
                           <Minus className="size-3.5" strokeWidth={2.5} />
                         </button>
                         <input
+                          key={`${s.sku}-${n}`}
                           inputMode="numeric"
                           value={n || ""}
                           placeholder="0"
@@ -484,7 +540,7 @@ function FichaPrenda({
                             set(s.sku, Number(e.target.value.replace(/\D/g, "")) || 0)
                           }
                           aria-label={`Piezas talla ${s.talla}`}
-                          className={`w-10 rounded-md border-0 bg-transparent py-1 text-center text-sm font-bold tabular-nums outline-none focus:bg-card focus:ring-1 focus:ring-primary ${
+                          className={`flip-num w-10 rounded-md border-0 bg-transparent py-1 text-center text-sm font-bold outline-none focus:bg-card focus:ring-1 focus:ring-primary ${
                             n > 0 ? "text-foreground" : "text-muted-foreground"
                           }`}
                         />
@@ -492,7 +548,7 @@ function FichaPrenda({
                           type="button"
                           onClick={() => set(s.sku, n + 1)}
                           aria-label={`Agregar pieza talla ${s.talla}`}
-                          className="grid size-7 place-items-center rounded-md text-primary transition-colors hover:bg-brand-100"
+                          className="press grid size-7 place-items-center rounded-md text-primary active:bg-brand-100"
                         >
                           <Plus className="size-3.5" strokeWidth={2.5} />
                         </button>
@@ -551,7 +607,7 @@ function FichaPrenda({
                       return out;
                     })
                   }
-                  className="rounded-md border border-border bg-card px-2 py-1 text-[11px] font-semibold text-foreground transition-colors hover:border-primary hover:text-primary"
+                  className="press rounded-md border border-border bg-card px-2 py-1 text-[11px] font-semibold text-foreground active:border-primary active:text-primary"
                 >
                   {t as string}
                 </button>
@@ -565,18 +621,19 @@ function FichaPrenda({
               </button>
             </div>
 
-            {marcadas.length > 0 && (
-              <div className="mt-3 rounded-xl border border-primary/30 bg-brand-50/70 px-3 py-2.5">
+            <div className="disclose mt-3" data-abierto={marcadas.length > 0}>
+              <div className="rounded-xl border border-primary/30 bg-brand-50/70 px-3 py-2.5">
                 <p className="flex items-center gap-1.5 text-[11px] font-bold text-foreground">
                   <Sparkles className="size-3.5 text-primary" />
                   Cada talla puede llevar sus propios logotipos
                 </p>
                 <p className="mt-0.5 text-[10px] leading-snug text-muted-foreground">
                   En el siguiente paso eliges los bordados talla por talla: las{" "}
-                  {marcadas[0]!.talla} pueden llevar unos logotipos y las demás otros.
+                  {marcadas[0]?.talla ?? "primeras"} pueden llevar unos logotipos y las demás
+                  otros.
                 </p>
               </div>
-            )}
+            </div>
 
             {costoRecorte > 0 && (
               <dl className="mt-2 space-y-1 rounded-xl border border-border bg-secondary/60 px-3 py-2 text-xs">
@@ -599,27 +656,36 @@ function FichaPrenda({
 
         <footer className="flex shrink-0 flex-wrap items-center gap-2.5 border-t border-border px-5 py-3.5">
           <div className="min-w-0 flex-1">
-            <p className="text-[10px] font-bold tracking-wider text-muted-foreground uppercase">
-              {piezas} piezas · {marcadas.length} tallas
+            <p className="text-[10px] font-bold tracking-wider text-muted-foreground uppercase tabular-nums">
+              {Math.round(piezasContadas)} piezas · {marcadas.length} tallas
             </p>
             <p className="font-display text-xl font-bold tabular-nums text-foreground">
-              {formatoMXN(prendas + costoRecorte)}
+              {formatoMXN(importeContado)}
             </p>
           </div>
           <button
+            key={`carrito${llaveListo}`}
             type="button"
             disabled={piezas === 0}
-            onClick={() => onAgregar(renglones(), false)}
-            className="touch inline-flex items-center gap-2 rounded-xl border border-border bg-card px-4 text-sm font-bold text-foreground disabled:cursor-not-allowed disabled:opacity-45"
+            onClick={() => {
+              onAgregar(renglones(), false, fotoRef.current);
+              cerrar();
+            }}
+            className={`touch press inline-flex items-center gap-2 rounded-xl border border-border bg-card px-4 text-sm font-bold text-foreground disabled:cursor-not-allowed disabled:opacity-45 ${
+              piezas > 0 ? "sheen-once" : ""
+            }`}
           >
             <ShoppingCart className="size-4" />
             Al carrito
           </button>
           <button
+            key={`pers${llaveListo}`}
             type="button"
             disabled={piezas === 0}
-            onClick={() => onAgregar(renglones(), true)}
-            className="touch inline-flex items-center gap-2 rounded-xl bg-primary px-5 text-base font-bold text-primary-foreground disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground"
+            onClick={() => onAgregar(renglones(), true, fotoRef.current)}
+            className={`touch press cta-primario inline-flex items-center gap-2 rounded-xl px-5 text-base font-bold text-primary-foreground disabled:cursor-not-allowed disabled:bg-muted disabled:bg-none disabled:text-muted-foreground ${
+              piezas > 0 ? "sheen-once" : ""
+            }`}
           >
             <Sparkles className="size-5" />
             Personalizar
