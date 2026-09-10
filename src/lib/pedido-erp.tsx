@@ -8,7 +8,7 @@ import {
 } from "react";
 import { ivaDeSucursal } from "@/lib/datos-reales";
 import { precioPrenda } from "@/lib/catalogo-oficial";
-import type { Lista } from "@/lib/precios";
+import { listaValida } from "@/lib/precios";
 import {
   CARGO_DIGITALIZACION,
   CARGO_EXPRESS,
@@ -153,7 +153,7 @@ export function bordadosDe(p: Partida): Eleccion[] {
 /** Bordado: precio real por técnica y tamaño, multiplicado por las piezas de
  * ESE renglón — no por las de toda la partida. */
 export function costoBordadoDe(p: Partida): number {
-  const lista = p.lista as Lista;
+  const lista = listaValida(p.lista);
   return p.renglones.reduce(
     (a, r) =>
       a +
@@ -503,7 +503,7 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
         lista,
         renglones: p.renglones.map((r) => {
           // El precio se recalcula con el tramo de talla de la lista nueva.
-          const nuevo = precioPrenda(p.modelo, r.talla, lista as Lista);
+          const nuevo = precioPrenda(p.modelo, r.talla, listaValida(lista));
           return nuevo != null ? { ...r, precio: nuevo } : r;
         }),
       })),

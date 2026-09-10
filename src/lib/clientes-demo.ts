@@ -51,7 +51,7 @@ export const CLIENTES_DEMO: readonly FichaCliente[] = [
     codigoPostal: "89120",
     municipio: "Tampico",
     estado: "Tamaulipas",
-    lista: "DISTRIBUID",
+    lista: "DISTRIBUIDOR",
     condicionPago: "30 DIAS",
     agente: "PMARTINEZ",
     pedidos: 27,

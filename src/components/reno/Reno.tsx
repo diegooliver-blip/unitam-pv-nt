@@ -5,7 +5,7 @@ import {
 } from "lucide-react";
 import { fotoDe } from "@/lib/fotos";
 import type { Lista, Prenda } from "@/lib/catalogo-oficial";
-import { formatoMXN } from "@/lib/precios";
+import { formatoMXN, listaValida } from "@/lib/precios";
 import { POSICIONES_PREVIA } from "@/lib/bordado";
 import {
   CHIPS_INICIO, responder, SALUDO_RENO, tallasConPrecio,
@@ -52,7 +52,7 @@ export function Reno({
   const {
     encabezado, partidas, agregarPartida, setEleccion, totales,
   } = usePedido();
-  const lista = encabezado.lista as Lista;
+  const lista = listaValida(encabezado.lista);
 
   const [msjs, setMsjs] = useState<Msj[]>([
     { de: "reno", texto: SALUDO_RENO, chips: [...CHIPS_INICIO] },

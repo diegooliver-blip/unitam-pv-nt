@@ -6,7 +6,7 @@ import {
 } from "lucide-react";
 import QRCode from "qrcode";
 import { TIPOS_LOGO, servicioLogo } from "@/lib/catalogo-oficial";
-import { formatoMXN, type Lista } from "@/lib/precios";
+import { formatoMXN, listaValida, type Lista } from "@/lib/precios";
 import { fotoDe } from "@/lib/fotos";
 import {
   anchoPreviaPct, CARGO_DIGITALIZACION, CARGO_EXPRESS, cmDeTamano, FUENTES_TEXTO,
@@ -462,7 +462,7 @@ function Resumen({
   onConfirmar: () => void;
 }) {
   const { partidas, totales, encabezado } = usePedido();
-  const lista = encabezado.lista as Lista;
+  const lista = listaValida(encabezado.lista);
   const [firmando, setFirmando] = useState(false);
   const [trazoIniciado, setTrazoIniciado] = useState(false);
   const totalContado = useContador(totales.total);
@@ -757,7 +757,7 @@ function Resumen({
 function Editor({ partida, generando }: { partida: Partida; generando: boolean }) {
   const { encabezado, setEleccion, quitarPosicion, actualizarPartida, copiarBordadosA } =
     usePedido();
-  const lista = encabezado.lista as Lista;
+  const lista = listaValida(encabezado.lista);
   const renglones = partida.renglones.filter((r) => r.cantidad > 0);
   const [sku, setSku] = useState(renglones[0]?.sku ?? "");
   const renglon = renglones.find((r) => r.sku === sku) ?? renglones[0];

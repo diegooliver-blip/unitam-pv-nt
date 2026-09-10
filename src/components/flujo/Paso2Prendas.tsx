@@ -9,7 +9,7 @@ import { Reno } from "@/components/reno/Reno";
 import {
   clasesConPrendas, precioPrenda, PRENDAS, rangoPrenda, type Lista, type Prenda,
 } from "@/lib/catalogo-oficial";
-import { formatoMXN } from "@/lib/precios";
+import { formatoMXN, listaValida } from "@/lib/precios";
 import { useContador, useLlaveDeCambio, useSalida, volarAlCarrito } from "@/lib/motion";
 import {
   CARGO_RECORTE_MANGA, piezasDe, usePedido, type Manga, type RenglonTalla,
@@ -32,7 +32,7 @@ export function Paso2Prendas({
   const [clase, setClase] = useState("Todas");
   const [pagina, setPagina] = useState(0);
   const [abierto, setAbierto] = useState<Prenda | null>(null);
-  const lista = encabezado.lista as Lista;
+  const lista = listaValida(encabezado.lista);
   /* RENO es la vía rápida; el catálogo completo queda a un toque para quien
    * prefiera buscar con los ojos. */
   const [vista, setVista] = useState<"reno" | "catalogo">(

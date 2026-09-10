@@ -86,3 +86,25 @@ export function cargoDigitalizacion(lista: Lista, impreso = false): number {
 
 export const formatoMXN = (n: number) =>
   new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN" }).format(n);
+
+/* Nombres viejos del ERP que ya no coinciden con la lista oficial. El CSV de
+ * pedidos los escribe truncados a diez caracteres; el Excel oficial los trae
+ * completos. Sin esta traduccion, una lista con nombre viejo deja TODAS las
+ * prendas sin precio y el catalogo aparece vacio. */
+const ALIAS: Record<string, Lista> = {
+  DISTRIBUID: "DISTRIBUIDOR",
+  "MED MAYORE": "MEDIO MAYOREO",
+  "MEDIO MAYORE": "MEDIO MAYOREO",
+  "FL DISTRIBUID": "FL DISTRIBUIDOR",
+  "APROMOCIÓN": "APROMOCION",
+};
+
+/** Devuelve una lista valida siempre. Ante un nombre desconocido cae a
+ * MENUDEO, que es la lista de venta mostrador y existe para todo el
+ * catalogo, en vez de dejar la pantalla sin nada. */
+export function listaValida(x: string | null | undefined): Lista {
+  if (!x) return "MENUDEO";
+  const t = x.trim().toUpperCase();
+  if ((LISTAS as readonly string[]).includes(t)) return t as Lista;
+  return ALIAS[t] ?? "MENUDEO";
+}

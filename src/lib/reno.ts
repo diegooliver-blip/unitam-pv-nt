@@ -182,9 +182,17 @@ export function buscarPrendas(e: Extraido, lista: Lista, limite = 3): Prenda[] {
   const puntos = (p: Prenda) => {
     let n = 0;
     const d = normalizar(p.descripcion);
-    if (e.clase && p.clase === e.clase) n += 60;
-    if (e.color && normalizar(p.color).includes(normalizar(e.color))) n += 45;
-    else if (e.color && normalizar(p.color).split(" ")[0] === normalizar(e.color).split(" ")[0]) n += 25;
+    // Cuando la vendedora nombra la clase, manda la clase. Sin esto, una polo
+    // con foto y color desglosado le gana a la camisa de manga larga que sí se
+    // pidió, porque el Excel oficial no desglosa color ni foto en camisas.
+    if (e.clase) n += p.clase === e.clase ? 60 : -40;
+    if (e.color && p.color) {
+      const pedido = normalizar(e.color);
+      const suyo = `${normalizar(p.color)} ${d}`;
+      if (suyo.includes(pedido)) n += 45;
+      else if (pedido.split(" ").every((w) => suyo.includes(w))) n += 35;
+      else if (suyo.includes(pedido.split(" ")[0] ?? "")) n += 22;
+    }
     if (e.manga === "larga" && (/larga/i.test(p.manga) || /\bML\b/.test(p.descripcion))) n += 25;
     if (e.manga === "corta" && (/corta/i.test(p.manga) || /\bMC\b/.test(p.descripcion))) n += 25;
     for (const w of palabras) if (d.includes(w) || normalizar(p.material).includes(w)) n += 8;
@@ -303,6 +311,15 @@ export function responder(texto: string, lista: Lista, ctx: { enPaso: number; co
           ? `Encontré esta ${desc}. ¿Es la que buscas?`
           : `Tengo ${cuantas} opciones de ${desc}. Toca la que quieras y te pido las tallas.`,
       accion: { tipo: "opciones", prendas: encontradas },
+    };
+  }
+
+  // Si la lista del pedido no cotiza NADA, el problema es la lista, no la
+  // busqueda: decirlo evita que la vendedora crea que no hay existencia.
+  if (PRENDAS.filter((x) => rangoPrenda(x.sku, lista)).length === 0) {
+    return {
+      texto: `La lista ${lista} no tiene precios cargados, así que no puedo cotizar nada con ella. Cámbiala a MENUDEO en el paso anterior y vuelvo a buscar.`,
+      chips: ["Quiero una polo negra"],
     };
   }
 
