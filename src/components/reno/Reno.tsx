@@ -79,6 +79,11 @@ export function Reno({
    * deshacer revierte el estado directamente, sin volver a pasar por el
    * asistente, para que no pueda "interpretar" un arrepentimiento. */
   const [deshacerHasta, setDeshacerHasta] = useState(0);
+  /* Id de la conversación. Solo le lleva la cuenta al presupuesto del chat: no
+   * identifica a nadie y nace de nuevo con cada pedido. */
+  const sesion = useRef(
+    `s${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`,
+  );
   const [pensando, setPensando] = useState(false);
   const [dictando, setDictando] = useState(false);
   const fin = useRef<HTMLDivElement | null>(null);
@@ -502,6 +507,7 @@ export function Reno({
       data: {
         mensajes: historial,
         contexto: {
+          sesion: sesion.current,
           // Nombre de pila nada más: sin RFC, sin WhatsApp, sin terceros.
           nombre: encabezado.cliente,
           registrado: encabezado.registrado,

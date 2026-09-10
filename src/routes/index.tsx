@@ -189,7 +189,25 @@ function Flujo() {
             onRetomar={() => ir(0)}
           />
         ) : paso === 0 ? (
-          <Paso1Cliente modo={modo} onContinuar={() => ir(1)} />
+          /* RENO acompana desde el paso del cliente: ahi es donde surgen las
+           * dudas de proceso ("que necesito para facturar", "que es la lista
+           * de precios") y donde puede adelantar trabajo preguntando la
+           * prenda mientras se captura el nombre. En la bienvenida no: esa
+           * pantalla tiene dos decisiones y ninguna necesita asistente. */
+          <div className="mx-auto grid w-full max-w-[1400px] gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
+            <div className="min-w-0">
+              <Paso1Cliente modo={modo} onContinuar={() => ir(1)} />
+            </div>
+            <aside className="min-w-0">
+              <Reno
+                variante="columna"
+                paso={0}
+                onIrPrendas={() => ir(1)}
+                onIrBordado={() => ir(2)}
+                onIrCerrar={() => ir(3)}
+              />
+            </aside>
+          </div>
         ) : (
           <Paso2Prendas onContinuar={() => ir(2)} onAtras={() => ir(0)} />
         )}

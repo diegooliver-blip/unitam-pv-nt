@@ -3,6 +3,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useRef,
   useMemo,
   useState,
   type ReactNode,
@@ -327,10 +328,26 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
 
   /* Guardado continuo. Cada cambio del pedido deja el borrador al día: no hay
    * boton de guardar porque en mostrador nadie lo tocaria. */
+  /* El primer efecto del montaje NO guarda. En ese instante el pedido está
+   * vacío y el borrador del disco todavía no se leyó, así que guardar ese
+   * vacío lo borraba: la tarjeta de "retomar" desaparecía sola. Saltarse la
+   * primera vuelta es lo que hace que el orden de los efectos deje de
+   * importar. */
+  const montado = useRef(false);
   useEffect(() => {
+    if (!montado.current) {
+      montado.current = true;
+      return;
+    }
     if (folio) return; // ya no es un borrador
+    /* Mientras hay un borrador OFRECIDO en pantalla no se guarda nada: al
+     * montar, el pedido está vacío, y guardar ese vacío borraba del disco el
+     * mismo borrador que se le estaba ofreciendo al usuario. El resultado era
+     * el peor posible: la tarjeta decía "retomar" y al tocarla no restauraba
+     * nada. Lo encontró la prueba de interfaz, no el mostrador. */
+    if (borrador) return;
     guardarBorrador({ encabezado, opciones, partidas, entrega, observaciones });
-  }, [encabezado, opciones, partidas, entrega, observaciones, folio]);
+  }, [encabezado, opciones, partidas, entrega, observaciones, folio, borrador]);
 
   const confirmar = useCallback(() => {
     const f = folioSugerido("PB");
@@ -345,7 +362,9 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
   /** Retoma el pedido guardado. La firma NO se restaura: aprobaba un diseño
    * que este cliente todavía no ha visto en esta sesión. */
   const retomarBorrador = useCallback(() => {
-    const b = leerBorrador();
+    // Se retoma el que ya está en memoria, no se vuelve a leer el disco: el
+    // disco puede haber cambiado desde que se ofreció.
+    const b = borrador ?? leerBorrador();
     if (!b) {
       setBorrador(null);
       return;
@@ -357,7 +376,7 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
     setObservaciones(b.observaciones);
     setFirma(null);
     setBorrador(null);
-  }, []);
+  }, [borrador]);
 
   const descartarBorrador = useCallback(() => {
     olvidarBorrador();

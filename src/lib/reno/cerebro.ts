@@ -8,6 +8,7 @@ import { conPreciosOficiales, validarPedido } from "@/lib/reno/validacion";
 import { HERRAMIENTAS, MAX_ITERACIONES } from "@/lib/reno/herramientas";
 import { TEMAS, guia, guiasRelevantes, type Tema } from "@/lib/reno/guias";
 import { SISTEMA } from "@/lib/reno/sistema";
+import { cobrar, presupuestoAgotado, registrar } from "@/lib/reno/registro";
 
 /* El cerebro de RENO · el modelo, del lado del servidor.
  *
@@ -36,6 +37,9 @@ const MAX_HISTORIAL = 14;
 export type Mensaje = { rol: "cliente" | "reno"; texto: string };
 
 export type Contexto = {
+  /** Id de la conversación. Solo sirve para llevarle la cuenta al
+   * presupuesto: no identifica a nadie y muere con la sesión. */
+  sesion: string;
   /** Nombre de pila nada más. Sin RFC, sin WhatsApp, sin datos de terceros. */
   nombre: string;
   registrado: boolean;
@@ -372,8 +376,14 @@ export type Peticion = { mensajes: Mensaje[]; contexto: Contexto };
  * (evals/reno/vivo.ts) sin levantar el navegador. */
 export async function turno(data: Peticion): Promise<Pensamiento> {
   {
+    const arranque = Date.now();
     const llave = process.env["OPENAI_API_KEY"];
     if (!llave) return { modo: "local", razon: "sin llave configurada" };
+
+    /* Un chat sin tope es una factura sin tope. Al agotarse no se corta en
+     * seco: contesta el motor local, que sigue atendiendo igual. */
+    const agotado = presupuestoAgotado(data.contexto.sesion);
+    if (agotado) return { modo: "local", razon: agotado };
 
     const modelo = process.env["RENO_MODEL"] ?? MODELO_DEFAULT;
     const ctx = data.contexto;
@@ -452,6 +462,8 @@ export async function turno(data: Peticion): Promise<Pensamiento> {
     let entrada = 0;
     let salida = 0;
     let cache = 0;
+    let ttft = 0;
+    const usadas: Array<{ nombre: string; ok: boolean }> = [];
     const acciones: AccionPropuesta[] = [];
 
     for (let vuelta = 1; vuelta <= MAX_ITERACIONES; vuelta++) {
@@ -490,6 +502,7 @@ export async function turno(data: Peticion): Promise<Pensamiento> {
         };
       }
 
+      if (ttft === 0) ttft = Date.now() - arranque;
       const d = (await r.json()) as {
         choices: Array<{ message: { content: string | null; tool_calls?: ToolCall[] } }>;
         usage?: { prompt_tokens?: number; completion_tokens?: number; prompt_tokens_details?: { cached_tokens?: number } };
@@ -516,6 +529,21 @@ export async function turno(data: Peticion): Promise<Pensamiento> {
           primeraOpciones === ultimaOpciones
             ? acciones
             : acciones.filter((x, i) => x.tipo !== "opciones" || i === ultimaOpciones);
+        cobrar(ctx.sesion, entrada + salida);
+        registrar({
+          sesion: ctx.sesion,
+          modo: "modelo",
+          modelo,
+          ttftMs: ttft,
+          duracionMs: Date.now() - arranque,
+          vueltas: vuelta,
+          tokensEntrada: entrada,
+          tokensSalida: salida,
+          tokensCache: cache,
+          herramientas: usadas,
+          acciones: limpias.map((x) => x.tipo),
+          paso: ctx.paso,
+        });
         return {
           modo: "modelo",
           texto,
@@ -592,6 +620,12 @@ export async function turno(data: Peticion): Promise<Pensamiento> {
               };
         }
 
+        const salioMal =
+          typeof resultado === "object" &&
+          resultado !== null &&
+          ("is_error" in resultado || "error" in resultado);
+        usadas.push({ nombre: c.function.name, ok: !salioMal });
+
         mensajes.push({
           role: "tool",
           tool_call_id: c.id,
@@ -606,4 +640,28 @@ export async function turno(data: Peticion): Promise<Pensamiento> {
 
 export const pensar = createServerFn({ method: "POST" })
   .inputValidator((d: Peticion) => d)
-  .handler(({ data }) => turno(data));
+  .handler(async ({ data }) => {
+    const t0 = Date.now();
+    const p = await turno(data);
+    /* Las caidas al motor local tambien se registran: son la senal de que
+     * falta llave, se acabo el credito o el proveedor esta mal, y sin
+     * registrarlas se ven como "RENO contesta raro". */
+    if (p.modo === "local") {
+      registrar({
+        sesion: data.contexto.sesion,
+        modo: "local",
+        modelo: process.env["RENO_MODEL"] ?? MODELO_DEFAULT,
+        razon: p.razon,
+        ttftMs: 0,
+        duracionMs: Date.now() - t0,
+        vueltas: 0,
+        tokensEntrada: 0,
+        tokensSalida: 0,
+        tokensCache: 0,
+        herramientas: [],
+        acciones: [],
+        paso: data.contexto.paso,
+      });
+    }
+    return p;
+  });
