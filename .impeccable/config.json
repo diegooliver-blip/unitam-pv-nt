@@ -1,0 +1,14 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "bounce-easing",
+        "value": "var(--ease-spring)",
+        "createdAt": "2026-09-10T14:39:15.154Z",
+        "reason": "user confirmed: el prompt de motion nombro --ease-spring explicitamente para .pop-in (scale .6-1) y para el pressed, y prohibio inventar curvas nuevas. El token ya vivia en styles.css desde el design system del proyecto, no lo introduje yo."
+      }
+    ]
+  }
+}
