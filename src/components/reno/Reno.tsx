@@ -4,7 +4,7 @@ import {
   Search, ShieldAlert, ShoppingCart, Sparkles, Trash2, Undo2,
 } from "lucide-react";
 import { fotoDe } from "@/lib/fotos";
-import type { Lista, Prenda } from "@/lib/catalogo-oficial";
+import { PRENDAS, type Lista, type Prenda } from "@/lib/catalogo-oficial";
 import { formatoMXN, listaValida } from "@/lib/precios";
 import {
   cmDeTamano, OPCIONES_TAMANO, POSICIONES_PREVIA, precioBordado,
@@ -12,6 +12,7 @@ import {
 } from "@/lib/bordado";
 import { urlArteLogo } from "@/lib/logos-norte-url";
 import { cotizar } from "@/lib/reno/cotizar";
+import { pensar, type AccionPropuesta } from "@/lib/reno/cerebro";
 import { anotar } from "@/lib/reno/bitacora";
 import type { FilaLogo, Sugerencias } from "@/lib/logos-busqueda";
 import {
@@ -64,7 +65,7 @@ export function Reno({
 }) {
   const {
     encabezado, partidas, opciones, agregarPartida, eliminarPartida, setEleccion,
-    quitarPosicion, totales, respaldar, deshacer, respaldo, folio,
+    quitarPosicion, actualizarRenglon, totales, respaldar, deshacer, respaldo, folio,
   } = usePedido();
   const lista = listaValida(encabezado.lista);
 
@@ -182,8 +183,15 @@ export function Reno({
     setMsjs((m) => [...m, { de: "cliente", texto: t }]);
     setEntrada("");
     setPensando(true);
-    // Una pausa corta: leer la respuesta en el instante cero se siente falso.
-    window.setTimeout(() => {
+    void (async () => {
+      try {
+        if (await pensarConModelo(t)) {
+          setPensando(false);
+          return;
+        }
+      } catch {
+        /* el respaldo local contesta igual */
+      }
       decir(
         responder(t, lista, {
           paso,
@@ -197,7 +205,7 @@ export function Reno({
         }),
       );
       setPensando(false);
-    }, 320);
+    })();
   }
 
   /* ── Voz. La reconoce el propio dispositivo: no sale audio de la tablet. */
@@ -464,6 +472,131 @@ export function Reno({
     ]);
   }
 
+
+  /* ── El cerebro ─────────────────────────────────────────────────────────
+   *
+   * Primero piensa el modelo, en el servidor, con las herramientas de lectura
+   * ejecutándose ahí mismo contra los datos reales. Si no hay llave, no hay
+   * crédito o se cae la red, contesta el motor determinista de la tablet: un
+   * mostrador no se puede quedar sin asistente porque un proveedor tenga un
+   * mal día, y esa caída no se le cuenta al cliente como un error suyo.
+   *
+   * Las escrituras que propone el modelo NO se ejecutan en el servidor: llegan
+   * aquí como propuestas y pasan por la misma política que las manuales
+   * —verde con Deshacer, ámbar con eco exacto y aprobación—. La frontera de
+   * permisos no depende de lo que el modelo decida obedecer.
+   */
+  async function pensarConModelo(t: string): Promise<boolean> {
+    const historial: Array<{ rol: "cliente" | "reno"; texto: string }> = [
+      ...msjs.map((m) => ({ rol: m.de === "cliente" ? ("cliente" as const) : ("reno" as const), texto: m.texto })),
+      { rol: "cliente", texto: t },
+    ];
+    const p = await pensar({
+      data: {
+        mensajes: historial,
+        contexto: {
+          // Nombre de pila nada más: sin RFC, sin WhatsApp, sin terceros.
+          nombre: encabezado.cliente,
+          registrado: encabezado.registrado,
+          sucursal: encabezado.sucursal,
+          lista: encabezado.lista,
+          paso,
+          partidas,
+          opciones,
+        },
+      },
+    });
+    if (p.modo !== "modelo") return false;
+
+    const deUI = p.acciones.find(
+      (a) => a.tipo === "opciones" || a.tipo === "pedirLogo" || a.tipo === "aprobar",
+    );
+    const accion = deUI ? aAccionDelChat(deUI) : undefined;
+    setMsjs((m) => [...m, { de: "reno", texto: p.texto, ...(accion ? { accion } : {}) }]);
+    setPendiente(null);
+    for (const a of p.acciones) if (a !== deUI) ejecutar(a);
+    return true;
+  }
+
+  /** Las propuestas que se pintan como tarjeta, traducidas al tipo que el
+   * chatbox ya sabe renderizar. */
+  function aAccionDelChat(a: AccionPropuesta): Accion | undefined {
+    if (a.tipo === "opciones") {
+      const prendas = a.skus
+        .map((s) => PRENDAS.find((p) => p.sku === s))
+        .filter((p): p is Prenda => Boolean(p));
+      return prendas.length > 0 ? { tipo: "opciones", prendas } : undefined;
+    }
+    if (a.tipo === "pedirLogo") {
+      return {
+        tipo: "pedirLogo",
+        posiciones: a.posiciones,
+        consulta: a.consulta,
+        tipoLogo: a.tipoLogo,
+        tamano: a.tamano,
+      };
+    }
+    if (a.tipo === "aprobar") {
+      return {
+        tipo: "aprobar",
+        op: a.op,
+        partidaId: a.partidaId,
+        posiciones: a.posiciones,
+        eco: a.eco,
+        etiquetaSi: a.etiquetaSi,
+      };
+    }
+    return undefined;
+  }
+
+  /** Las propuestas con efecto. Verde: se ejecutan ya, con respaldo. */
+  function ejecutar(a: AccionPropuesta) {
+    switch (a.tipo) {
+      case "aplicar":
+        aplicarBordado({
+          tipo: "aplicar",
+          logo: a.logo,
+          posiciones: a.posiciones,
+          tamano: a.tamano,
+          tipoLogo: a.tipoLogo,
+        });
+        break;
+      case "cantidad": {
+        const p = partidas.find((x) => x.id === a.partidaId);
+        const r = p?.renglones.find((x) => x.talla === a.talla);
+        if (!p || !r) break;
+        conRespaldo("la cantidad", () => actualizarRenglon(p.id, r.sku, { cantidad: a.cantidad }));
+        break;
+      }
+      case "duplicar": {
+        const objetivo = a.partidaId
+          ? partidas.filter((x) => x.id === a.partidaId)
+          : [...partidas];
+        if (objetivo.length === 0) break;
+        conRespaldo("el pedido duplicado", () => {
+          for (const p of objetivo) {
+            const { id: _id, grupo: _grupo, express: _express, ...resto } = p;
+            agregarPartida({ ...resto, renglones: p.renglones.map((r) => ({ ...r })) });
+          }
+        });
+        break;
+      }
+      case "irPrendas":
+        onIrPrendas?.();
+        break;
+      case "irBordado":
+        onIrBordado?.();
+        break;
+      case "irCerrar":
+        onIrCerrar?.();
+        break;
+      case "asesor":
+        anotar("asesor", a.motivo, paso);
+        break;
+      default:
+        break;
+    }
+  }
 
   const esColumna = variante === "columna";
 
