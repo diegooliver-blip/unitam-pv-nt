@@ -8,7 +8,6 @@ import { usePedido } from "@/lib/pedido-erp";
 import type { FilaCliente } from "@/lib/clientes";
 import { buscarDemo, fichaDemo, type FichaCliente } from "@/lib/clientes-demo";
 
-const RFC_MOSTRADOR = "RFC-RETIRADO";
 const CONTACTO_KEY = "unitam:contacto-clientes";
 
 type Contacto = { telefono?: string; correo?: string };
@@ -412,30 +411,6 @@ export function Paso1Cliente({ onContinuar }: { onContinuar: () => void }) {
             />
           </label>
         </div>
-        </div>
-
-        <div className="disclose" data-abierto={!reconocido && e.cliente.trim().length > 1}>
-          <label className="block rounded-xl border border-dashed border-border bg-card px-3.5 py-3">
-            <span className="mb-1.5 flex items-center gap-1.5 text-xs font-bold text-foreground">
-              <Tag className="size-3.5 text-muted-foreground" />
-              Cliente nuevo · RFC (opcional)
-            </span>
-            <span className="flex gap-2">
-              <input
-                value={e.rfc}
-                onChange={(ev) => setEncabezado({ rfc: ev.target.value.toUpperCase() })}
-                placeholder={RFC_MOSTRADOR}
-                className="min-w-0 flex-1 rounded-lg border border-input bg-background px-3 py-2.5 font-mono text-sm tracking-wide uppercase outline-none focus:border-primary"
-              />
-              <button
-                type="button"
-                onClick={() => setEncabezado({ rfc: RFC_MOSTRADOR })}
-                className="shrink-0 rounded-lg border border-border bg-card px-3 text-xs font-bold text-muted-foreground"
-              >
-                Genérico
-              </button>
-            </span>
-          </label>
         </div>
 
         {/* ── Sucursal de la tablet · lista de precios ────────────────────── */}
