@@ -1,0 +1,98 @@
+import type {
+  Encabezado, Entrega, Opciones, Partida,
+} from "@/lib/calculo";
+
+/* El borrador del pedido, guardado en la tablet.
+ *
+ * El problema que resuelve: en mostrador, una recarga del navegador, un
+ * cierre accidental de la pestaña o una tablet que se queda sin batería
+ * borraban un pedido de veinte renglones ya capturado. No hay nada más caro
+ * que volver a preguntarle todo al cliente que ya te lo dijo.
+ *
+ * Qué se guarda: lo que se puede volver a capturar sin consecuencias —el
+ * cliente, las partidas con sus tallas y bordados, las opciones, la entrega y
+ * las observaciones.
+ *
+ * Qué NO se guarda, y es deliberado:
+ *  · La FIRMA. Una firma aprueba un diseño concreto que el cliente vio en
+ *    pantalla; restaurarla desde el disco sería heredar una aprobación para
+ *    algo que nadie volvió a mirar. Al recuperar un borrador hay que firmar
+ *    otra vez, y eso es correcto, no una molestia.
+ *  · El FOLIO. Un pedido ya levantado no es un borrador.
+ *
+ * Cuándo se borra: al confirmar el pedido, al empezar uno nuevo, y solo por
+ * caducidad. La tablet es compartida: un borrador de ayer no debe aparecerle
+ * al cliente de hoy, así que caduca en ocho horas —un turno de mostrador— y
+ * al vencer se borra sin preguntar.
+ */
+
+const LLAVE = "unitam:borrador";
+/** Sube cuando cambie la forma del pedido: un borrador viejo con otra forma
+ * se descarta en vez de restaurarse a medias. */
+const VERSION = 1;
+const HORAS_DE_VIDA = 8;
+
+export type Borrador = {
+  v: number;
+  en: number;
+  encabezado: Encabezado;
+  opciones: Opciones;
+  partidas: Partida[];
+  entrega: Entrega;
+  observaciones: string;
+};
+
+export function guardarBorrador(b: Omit<Borrador, "v" | "en">): void {
+  try {
+    // Un pedido sin cliente ni partidas no es un borrador: es una pantalla
+    // recién abierta, y guardarla solo dejaría basura en la tablet.
+    if (b.encabezado.cliente.trim() === "" && b.partidas.length === 0) {
+      localStorage.removeItem(LLAVE);
+      return;
+    }
+    localStorage.setItem(LLAVE, JSON.stringify({ ...b, v: VERSION, en: Date.now() }));
+  } catch {
+    /* Sin almacenamiento (modo privado, cuota llena) el pedido sigue vivo en
+     * memoria: se pierde la red de seguridad, no la captura. */
+  }
+}
+
+export function leerBorrador(): Borrador | null {
+  try {
+    const raw = localStorage.getItem(LLAVE);
+    if (!raw) return null;
+    const b = JSON.parse(raw) as Borrador;
+    if (b.v !== VERSION) {
+      localStorage.removeItem(LLAVE);
+      return null;
+    }
+    if (Date.now() - b.en > HORAS_DE_VIDA * 3_600_000) {
+      localStorage.removeItem(LLAVE);
+      return null;
+    }
+    if (!Array.isArray(b.partidas) || typeof b.encabezado?.cliente !== "string") {
+      localStorage.removeItem(LLAVE);
+      return null;
+    }
+    return b;
+  } catch {
+    return null;
+  }
+}
+
+export function olvidarBorrador(): void {
+  try {
+    localStorage.removeItem(LLAVE);
+  } catch {
+    /* nada que borrar si no hay almacenamiento */
+  }
+}
+
+/** Cuánto tiempo lleva guardado, en palabras de mostrador. */
+export function haceCuanto(en: number): string {
+  const min = Math.round((Date.now() - en) / 60000);
+  if (min < 1) return "hace un momento";
+  if (min < 60) return `hace ${min} ${min === 1 ? "minuto" : "minutos"}`;
+  const h = Math.round(min / 60);
+  return `hace ${h} ${h === 1 ? "hora" : "horas"}`;
+}

@@ -46,6 +46,9 @@ function ctxDe(c: Caso): Ctx {
     logoActual: s.conLogo ? LOGO : null,
     tamanoActual: s.conLogo ? "chico" : null,
     posicionesConLogo: puestas,
+    tallasCapturadas: s.conPartidas
+      ? [{ partidaId: "par_1", talla: "0M", cantidad: 4 }]
+      : [],
   };
 }
 

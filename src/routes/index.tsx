@@ -184,6 +184,9 @@ function Flujo() {
               setModo(m);
               ir(0);
             }}
+            // Al retomar un borrador se entra por el paso de cliente, que es
+            // donde se confirma con quién se está atendiendo.
+            onRetomar={() => ir(0)}
           />
         ) : paso === 0 ? (
           <Paso1Cliente modo={modo} onContinuar={() => ir(1)} />

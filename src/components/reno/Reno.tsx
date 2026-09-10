@@ -97,6 +97,11 @@ export function Reno({
     ? { clave: elActual.logo, nombre: elActual.logoNombre || elActual.logo, arte: 1 }
     : null;
   const posicionesConLogo = puestos.map((x) => x.clave);
+  const tallasCapturadas = partidas.flatMap((p) =>
+    p.renglones
+      .filter((r) => r.cantidad > 0)
+      .map((r) => ({ partidaId: p.id, talla: r.talla, cantidad: r.cantidad })),
+  );
 
   const hayVoz = useMemo(
     () =>
@@ -163,6 +168,7 @@ export function Reno({
     if (r.accion?.tipo === "pedirLogo") onIrBordado?.();
     if (r.accion?.tipo === "aplicar") aplicarBordado(r.accion);
     if (r.accion?.tipo === "quitarBordado") quitarBordado(r.accion.posiciones);
+    if (r.accion?.tipo === "cantidad" || r.accion?.tipo === "duplicar") ejecutar(r.accion);
     if (r.accion?.tipo === "cotizar") void pedirCotizacion();
     if (r.accion?.tipo === "asesor") {
       anotar("asesor", r.accion.motivo, paso);
@@ -202,6 +208,7 @@ export function Reno({
           logoActual,
           tamanoActual: elActual?.tamano ?? null,
           posicionesConLogo,
+          tallasCapturadas,
         }),
       );
       setPensando(false);

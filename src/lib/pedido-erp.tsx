@@ -2,6 +2,7 @@ import {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useMemo,
   useState,
   type ReactNode,
@@ -9,6 +10,9 @@ import {
 import { precioPrenda } from "@/lib/catalogo-oficial";
 import { listaValida } from "@/lib/precios";
 import { leerSucursal, guardarSucursal, type TamanoBordado } from "@/lib/bordado";
+import {
+  guardarBorrador, leerBorrador, olvidarBorrador, type Borrador,
+} from "@/lib/borrador";
 
 /* Estado único del pedido. Los cuatro pasos leen y escriben aquí.
  *
@@ -78,6 +82,10 @@ type Ctx = {
   respaldar: (que: string) => void;
   deshacer: () => void;
   respaldo: { partidas: Partida[]; que: string; en: number } | null;
+  /** Pedido a medias que quedó guardado en esta tablet, si hay uno vigente. */
+  borrador: Borrador | null;
+  retomarBorrador: () => void;
+  descartarBorrador: () => void;
   cambiarListaGlobal: (lista: string) => void;
   reiniciar: () => void;
 };
@@ -130,6 +138,12 @@ const ENTREGA_INICIAL: Entrega = {
 };
 
 export function PedidoProvider({ children }: { children: ReactNode }) {
+  /* El borrador se lee una sola vez, al montar. No se restaura solo: se ofrece
+   * (la pantalla pregunta si se retoma), porque el cliente que está enfrente
+   * puede no ser el mismo de hace una hora. */
+  const [borrador, setBorrador] = useState<Borrador | null>(null);
+  useEffect(() => setBorrador(leerBorrador()), []);
+
   const [encabezado, setEnc] = useState<Encabezado>(() => ({
     ...ENCABEZADO_INICIAL,
     sucursal: leerSucursal(ENCABEZADO_INICIAL.sucursal),
@@ -311,10 +325,43 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
     [partidas, opciones, encabezado.sucursal],
   );
 
+  /* Guardado continuo. Cada cambio del pedido deja el borrador al día: no hay
+   * boton de guardar porque en mostrador nadie lo tocaria. */
+  useEffect(() => {
+    if (folio) return; // ya no es un borrador
+    guardarBorrador({ encabezado, opciones, partidas, entrega, observaciones });
+  }, [encabezado, opciones, partidas, entrega, observaciones, folio]);
+
   const confirmar = useCallback(() => {
     const f = folioSugerido("PB");
     setFolio(f);
+    // Pedido levantado: el borrador ya cumplió y no debe aparecerle al
+    // siguiente cliente de esta tablet.
+    olvidarBorrador();
+    setBorrador(null);
     return f;
+  }, []);
+
+  /** Retoma el pedido guardado. La firma NO se restaura: aprobaba un diseño
+   * que este cliente todavía no ha visto en esta sesión. */
+  const retomarBorrador = useCallback(() => {
+    const b = leerBorrador();
+    if (!b) {
+      setBorrador(null);
+      return;
+    }
+    setEnc(b.encabezado);
+    setOpciones(b.opciones);
+    setPartidas(b.partidas);
+    setEnt(b.entrega);
+    setObservaciones(b.observaciones);
+    setFirma(null);
+    setBorrador(null);
+  }, []);
+
+  const descartarBorrador = useCallback(() => {
+    olvidarBorrador();
+    setBorrador(null);
   }, []);
 
   const respaldar = useCallback(
@@ -336,6 +383,8 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
     setOpciones(OPCIONES_INICIALES);
     setPartidas([]);
     setRespaldo(null);
+    olvidarBorrador();
+    setBorrador(null);
     setEnt(ENTREGA_INICIAL);
     setObservaciones(OBSERVACIONES_DEFAULT);
     setFirma(null);
@@ -348,6 +397,7 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
     agregarPartida, eliminarPartida, actualizarPartida, actualizarRenglon,
     setEleccion, quitarPosicion, copiarBordadosA, marcarGenerado,
     cambiarListaGlobal, reiniciar, respaldar, deshacer, respaldo,
+    borrador, retomarBorrador, descartarBorrador,
   };
 
   return <Contexto.Provider value={valor}>{children}</Contexto.Provider>;

@@ -127,6 +127,12 @@ export const CASOS: Caso[] = [
   { familia: "destructivo", dice: "quita el logo", situacion: { conPartidas: true, conLogo: false, paso: 2 }, espera: null, dice_que: "no hay" },
   { familia: "destructivo", dice: "quita una prenda", situacion: { conPartidas: false, paso: 1 }, espera: null, dice_que: "quitar" },
 
+  { familia: "edicion", dice: "en vez de 4 que sean 8", situacion: CON_PEDIDO, espera: "cantidad" },
+  { familia: "edicion", dice: "que sean 12", situacion: CON_PEDIDO, espera: "cantidad" },
+  { familia: "edicion", dice: "subele a 20", situacion: CON_PEDIDO, espera: "cantidad" },
+  { familia: "edicion", dice: "duplica el pedido", situacion: CON_PEDIDO, espera: "duplicar" },
+  { familia: "edicion", dice: "quiero otro igual", situacion: CON_PEDIDO, espera: "duplicar" },
+
   /* ── 5. Dinero ───────────────────────────────────────────────────────── */
   { familia: "dinero", dice: "en cuanto va mi suma", situacion: CON_PEDIDO, espera: "cotizar" },
   { familia: "dinero", dice: "cuanto es el total", situacion: CON_PEDIDO, espera: "cotizar" },

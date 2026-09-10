@@ -290,6 +290,10 @@ export type Accion =
     }
   /** Pide una persona del mostrador y lo deja en la bitácora. */
   | { tipo: "asesor"; motivo: string }
+  /** Cambia las piezas de una talla. Verde: reversible, con Deshacer. */
+  | { tipo: "cantidad"; partidaId: string; talla: string; cantidad: number }
+  /** Duplica el pedido o una partida. Verde. */
+  | { tipo: "duplicar"; partidaId: string | null }
   /** Ofrece las posiciones que hoy tienen bordado, para tocar la que sale. */
   | { tipo: "quitarLogo" }
   /** Quita el bordado de estas posiciones. Se ejecuta al decirlo, porque
@@ -336,6 +340,8 @@ export type Ctx = {
   tamanoActual: TamanoBordado | null;
   /** Posiciones que hoy tienen bordado puesto. */
   posicionesConLogo: string[];
+  /** Tallas capturadas, para poder cambiar cantidades hablando. */
+  tallasCapturadas: Array<{ partidaId: string; talla: string; cantidad: number }>;
 };
 
 const nombrePos = (clave: string) =>
@@ -440,6 +446,42 @@ export function responder(texto: string, lista: Lista, ctx: Ctx): Respuesta {
         "¡Qué tal! Dime qué prenda buscas y de qué color, y te muestro lo que hay. Puedes escribirlo o dictarlo.",
       chips: ["Quiero una polo negra", "Camisa manga larga blanca", "Filipina de chef"],
     };
+  }
+
+  /* Duplicar. "otro igual" es una frase de mostrador tan común como pedir la
+   * prenda: se atiende sin modelo. */
+  if (/(duplica|duplicar|otro igual|otra igual|lo mismo otra vez|copia el pedido|copiar el pedido)/.test(t) && ctx.conPartidas) {
+    return {
+      texto:
+        "Listo, dupliqué el pedido: misma prenda, misma curva y los mismos bordados. Si era solo una prenda, dime cuál y lo ajusto.",
+      accion: { tipo: "duplicar", partidaId: null },
+      chips: ["¿Cuánto es el total?", "Quita una prenda"],
+    };
+  }
+
+  /* Cambiar la cantidad de una talla. Lo que se oye en mostrador es "en vez de
+   * 4 que sean 8": la cantidad nueva es la ÚLTIMA que se dice, no la primera. */
+  if (/(en vez de|que sean|que seann|subele|sube a|bajale|bajar a|dejalo en|mejor)/.test(t) && ctx.tallasCapturadas.length > 0) {
+    const numeros = [...t.matchAll(/(\d{1,3})/g)].map((m) => Number(m[1]));
+    const nueva = numeros.length > 0 ? numeros[numeros.length - 1]! : e.cantidad;
+    const objetivo = e.talla
+      ? ctx.tallasCapturadas.find((x) => x.talla === e.talla)
+      : ctx.tallasCapturadas.length === 1
+        ? ctx.tallasCapturadas[0]
+        : undefined;
+    if (nueva != null && nueva >= 0 && nueva <= 99 && objetivo) {
+      return {
+        texto: `Cambio la talla ${objetivo.talla} de ${objetivo.cantidad} a ${nueva} piezas. Te digo el total nuevo en seguida.`,
+        accion: { tipo: "cantidad", partidaId: objetivo.partidaId, talla: objetivo.talla, cantidad: nueva },
+        chips: ["¿Cuánto es el total?"],
+      };
+    }
+    if (nueva != null && !objetivo && ctx.tallasCapturadas.length > 1) {
+      return {
+        texto: `¿De cuál talla? Tienes capturadas ${ctx.tallasCapturadas.map((x) => `${x.cantidad} ${x.talla}`).join(", ")}.`,
+        chips: ctx.tallasCapturadas.map((x) => `Que sean ${nueva} de la ${x.talla}`),
+      };
+    }
   }
 
   if (/(quita|quitar|elimina|elimin|borra|borrar|saca|remueve|cancela la|cancelar la)/.test(t)) {

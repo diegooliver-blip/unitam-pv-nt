@@ -1,6 +1,7 @@
-import { ArrowRight, Store, UserPlus, UserRoundCheck } from "lucide-react";
+import { ArrowRight, RotateCcw, Store, Trash2, UserPlus, UserRoundCheck } from "lucide-react";
 import { SUCURSALES } from "@/lib/datos-reales";
 import { usePedido } from "@/lib/pedido-erp";
+import { haceCuanto } from "@/lib/borrador";
 
 /* Bienvenida · la pantalla con la que arranca la tablet.
  *
@@ -19,10 +20,12 @@ import { usePedido } from "@/lib/pedido-erp";
 
 export function Paso0Bienvenida({
   onElegir,
+  onRetomar,
 }: {
   onElegir: (modo: "registrado" | "nuevo") => void;
+  onRetomar: () => void;
 }) {
-  const { encabezado } = usePedido();
+  const { encabezado, borrador, retomarBorrador, descartarBorrador } = usePedido();
   const suc = SUCURSALES.find((s) => s.clave === encabezado.sucursal);
 
   return (
@@ -52,6 +55,51 @@ export function Paso0Bienvenida({
           </p>
         )}
       </header>
+
+      {/* Pedido a medias que quedó en esta tablet. No se restaura solo: el
+        * cliente que está enfrente puede no ser el de hace una hora, así que
+        * se pregunta. Retomarlo pide firmar otra vez, y eso es correcto: una
+        * firma aprueba un diseño que se vio, no uno que salió del disco. */}
+      {borrador && (
+        <section className="pop-in mt-7 rounded-2xl border border-warning bg-warning/10 p-4">
+          <p className="text-[11px] font-bold tracking-[0.14em] text-warning-foreground uppercase">
+            Quedó un pedido a medias
+          </p>
+          <p className="mt-1 text-sm text-foreground">
+            <span className="font-semibold">{borrador.encabezado.cliente || "Sin cliente capturado"}</span>
+            {" · "}
+            {borrador.partidas.length} {borrador.partidas.length === 1 ? "partida" : "partidas"}
+            {" · guardado "}
+            {haceCuanto(borrador.en)}
+          </p>
+          <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+            Se guarda solo mientras se captura, por si la tablet se recarga o se cierra. Si lo
+            retomas habrá que volver a firmar: la firma aprueba un diseño que el cliente vio, y
+            eso se hace de nuevo.
+          </p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                retomarBorrador();
+                onRetomar();
+              }}
+              className="touch press inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-navy px-5 text-sm font-bold text-white"
+            >
+              <RotateCcw className="size-4" />
+              Retomar ese pedido
+            </button>
+            <button
+              type="button"
+              onClick={descartarBorrador}
+              className="touch press inline-flex items-center justify-center gap-2 rounded-xl border border-border bg-card px-4 text-sm font-bold text-muted-foreground"
+            >
+              <Trash2 className="size-4" />
+              Descartarlo
+            </button>
+          </div>
+        </section>
+      )}
 
       <div className="mt-9 grid gap-4 sm:grid-cols-2 [&>*]:stagger">
         <Burbuja
