@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import {
   Bot, Check, CircleAlert, CircleCheck, Crop, Eraser, FlipHorizontal2, Loader2,
   Palette, RotateCw, Send, Sparkles, TriangleAlert, Wand2, X, ZoomIn,
@@ -104,15 +105,26 @@ export function EstudioLogo({
   const alto = auditoria?.hallazgos.filter((h) => h.nivel === "alto").length ?? 0;
   const avisos = auditoria?.hallazgos.filter((h) => h.nivel === "aviso").length ?? 0;
 
-  return (
+  /* El body no debe correr por debajo mientras el estudio está abierto. */
+  useEffect(() => {
+    const previo = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = previo;
+    };
+  }, []);
+
+  if (typeof document === "undefined") return null;
+
+  return createPortal(
     <div className="backdrop-in fixed inset-0 z-[70] flex items-stretch justify-center bg-navy/60 p-0 backdrop-blur-sm sm:items-center sm:p-4">
       <div className="sheet-up flex h-full w-full flex-col overflow-hidden bg-card shadow-2xl sm:h-[min(94vh,880px)] sm:max-w-[1240px] sm:rounded-2xl">
         {/* ── Encabezado ── */}
-        <header className="flex shrink-0 items-center gap-3 border-b border-border bg-secondary/60 px-4 py-3 sm:px-5">
+        <header className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-b border-border bg-secondary/60 px-4 py-3 sm:px-5">
           <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-navy text-white">
             <Wand2 className="size-4" />
           </span>
-          <div className="min-w-0 flex-1">
+          <div className="min-w-0 flex-1 basis-40">
             <h2 className="font-display text-base leading-tight font-semibold text-foreground">
               Estudio de logotipos
             </h2>
@@ -154,9 +166,9 @@ export function EstudioLogo({
             </div>
           </div>
         ) : (
-          <div className="grid min-h-0 flex-1 lg:grid-cols-[300px_minmax(0,1fr)_340px]">
+          <div className="flex min-h-0 flex-1 flex-col overflow-y-auto lg:grid lg:grid-cols-[300px_minmax(0,1fr)_360px] lg:overflow-hidden">
             {/* ══ IZQUIERDA · mesa de edición ══ */}
-            <aside className="min-h-0 space-y-3 overflow-y-auto border-b border-border px-4 py-3.5 lg:border-r lg:border-b-0">
+            <aside className="order-2 shrink-0 space-y-3 border-b border-border px-4 py-3.5 lg:order-none lg:min-h-0 lg:overflow-y-auto lg:border-r lg:border-b-0">
               <Grupo titulo="Fondo" ayuda="El fondo sólido se borda como un recuadro. Quítalo.">
                 <Palanca
                   activa={ajustes.quitarFondo}
@@ -284,7 +296,7 @@ export function EstudioLogo({
             </aside>
 
             {/* ══ CENTRO · previa y auditoría ══ */}
-            <section className="flex min-h-0 flex-col overflow-y-auto px-4 py-3.5">
+            <section className="order-1 flex shrink-0 flex-col border-b border-border px-4 py-3.5 lg:order-none lg:min-h-0 lg:overflow-y-auto lg:border-b-0">
               <div className="flex items-center justify-between gap-2">
                 <p className="text-[10px] font-bold tracking-wider text-muted-foreground uppercase">
                   Cómo va quedando
@@ -309,7 +321,7 @@ export function EstudioLogo({
               </div>
 
               <div
-                className={`relative mt-2 grid aspect-square place-items-center overflow-hidden rounded-2xl border border-border p-6 ${
+                className={`relative mt-2 grid max-h-[42vh] min-h-52 place-items-center overflow-hidden rounded-2xl border border-border p-4 sm:aspect-square sm:max-h-none sm:p-6 ${
                   trabajando ? "skeleton" : ""
                 }`}
                 style={
@@ -415,7 +427,7 @@ export function EstudioLogo({
             </section>
 
             {/* ══ DERECHA · asistente ══ */}
-            <aside className="flex min-h-0 flex-col border-t border-border bg-secondary/40 lg:border-t-0 lg:border-l">
+            <aside className="order-3 flex shrink-0 flex-col bg-secondary/40 lg:order-none lg:min-h-0 lg:border-l">
               <div className="flex shrink-0 items-center gap-2 border-b border-border px-4 py-2.5">
                 <span className="grid size-7 place-items-center rounded-lg bg-primary text-primary-foreground">
                   <Bot className="size-3.5" />
@@ -428,7 +440,7 @@ export function EstudioLogo({
                 </div>
               </div>
 
-              <div className="min-h-0 flex-1 space-y-2.5 overflow-y-auto px-4 py-3">
+              <div className="max-h-64 min-h-40 space-y-2.5 overflow-y-auto px-4 py-3 lg:max-h-none lg:min-h-0 lg:flex-1">
                 {chat.map((m, i) => (
                   <div
                     key={i}
@@ -502,7 +514,8 @@ export function EstudioLogo({
           </button>
         )}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 
