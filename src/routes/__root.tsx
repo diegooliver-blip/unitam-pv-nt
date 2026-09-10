@@ -104,7 +104,12 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         rel: "stylesheet",
         href: appCss,
       },
-      { rel: "icon", href: "/favicon.ico", type: "image/x-icon" },
+      // Iconos de la marca UNITAM. El .ico lleva 16, 32 y 48 px para la
+      // pestaña; el PNG de 32 lo prefieren los navegadores modernos y el de
+      // 180 es el que usa iOS al anclar la app en la pantalla de inicio.
+      { rel: "icon", href: "/favicon.ico", sizes: "any" },
+      { rel: "icon", href: "/icono-32.png", type: "image/png", sizes: "32x32" },
+      { rel: "apple-touch-icon", href: "/icono-180.png", sizes: "180x180" },
     ],
   }),
   shellComponent: RootShell,
