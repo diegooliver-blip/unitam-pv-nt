@@ -43,6 +43,7 @@ export function Paso1Cliente({ onContinuar }: { onContinuar: () => void }) {
   const [total, setTotal] = useState<number | null>(null);
   const [reconocido, setReconocido] = useState(false);
   const [ficha, setFicha] = useState<FichaCliente | null>(null);
+  const [cambiarSuc, setCambiarSuc] = useState(false);
   const [abierto, setAbierto] = useState(false);
   const campoNombre = useRef<HTMLInputElement | null>(null);
 
@@ -142,13 +143,13 @@ export function Paso1Cliente({ onContinuar }: { onContinuar: () => void }) {
       className="aurora mx-auto w-full max-w-2xl"
     >
       {/* Marca centrada, arriba del paso */}
-      <div className="flex flex-col items-center text-center">
+      <div className="flex flex-col items-start">
         <img
           src="/logo-unitam.png"
           alt="UNITAM Uniformes"
           width={168}
           height={54}
-          className="h-12 w-auto animate-pop sm:h-14"
+          className="h-9 w-auto animate-pop"
         />
         <p
           className="mt-2 text-[10px] font-bold text-muted-foreground uppercase"
@@ -160,18 +161,18 @@ export function Paso1Cliente({ onContinuar }: { onContinuar: () => void }) {
         </p>
       </div>
 
-      <header className="mt-8 text-center">
+      <header className="mt-7">
         <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-50 px-3 py-1 text-[11px] font-bold tracking-[0.14em] text-primary uppercase">
           <span className="grid size-4 place-items-center rounded-full bg-primary text-[9px] text-primary-foreground">
             1
           </span>
           Paso 1 de 4
         </span>
-        <h2 className="mt-3 font-display text-3xl leading-tight font-semibold text-foreground sm:text-[2.6rem]">
-          NUEVO PEDIDO
+        <h2 className="mt-2 font-display text-2xl leading-tight font-semibold text-foreground">
+          Nuevo pedido
         </h2>
-        <p className="mx-auto mt-2 max-w-md text-sm text-muted-foreground">
-          Escribe el nombre: si ya está registrado, se completa solo.
+        <p className="mt-1 max-w-md text-sm text-muted-foreground">
+          Escribe el nombre y presiona Enter. Si ya está registrado, se completa solo.
         </p>
       </header>
 
@@ -415,57 +416,79 @@ export function Paso1Cliente({ onContinuar }: { onContinuar: () => void }) {
         </div>
 
         {/* ── Sucursal de la tablet · lista de precios ────────────────────── */}
-        <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto]">
-          <div className="flex items-center gap-3 rounded-xl border border-border bg-secondary/60 px-4 py-3">
-            <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-navy text-white">
-              <Store className="size-4" />
-            </span>
-            <div className="min-w-0 flex-1">
-              <p className="text-[10px] font-bold tracking-wider text-muted-foreground uppercase">
-                Esta tablet
-              </p>
-              <p className="truncate text-sm font-bold text-foreground">{suc?.clave}</p>
-              <p className="flex items-center gap-1 text-[11px] text-muted-foreground">
-                <MapPin className="size-3" />
-                serie {suc?.serie} · IVA {(iva * 100).toFixed(0)} %
-                {iva === 0.08 && (
-                  <span className="ml-1 rounded bg-warning/25 px-1.5 font-bold text-warning-foreground">
-                    frontera
-                  </span>
-                )}
-              </p>
-            </div>
-            <select
-              value={e.sucursal}
-              onChange={(ev) => setEncabezado({ sucursal: ev.target.value })}
-              aria-label="Cambiar sucursal"
-              className="max-w-[7.5rem] rounded-lg border border-input bg-card px-2 py-2 text-xs font-semibold outline-none focus:border-primary"
-            >
-              {SUCURSALES.map((s) => (
-                <option key={s.clave} value={s.clave}>
-                  {s.clave}
-                </option>
-              ))}
-            </select>
+        {/* La sucursal la trae la tablet: es dato, no decisión. */}
+        <div className="flex flex-wrap items-center gap-3 rounded-lg border border-border bg-secondary/60 px-4 py-3">
+          <span className="grid size-9 shrink-0 place-items-center rounded-md bg-primary text-white">
+            <Store className="size-4" />
+          </span>
+          <div className="min-w-0">
+            <p className="text-[11px] font-medium tracking-wide text-muted-foreground uppercase">
+              Esta tablet
+            </p>
+            <p className="font-mono text-sm font-semibold text-foreground">
+              {suc?.clave} · serie {suc?.serie}
+            </p>
           </div>
+          <span className="flex items-center gap-1 text-xs text-muted-foreground">
+            <MapPin className="size-3" />
+            IVA {(iva * 100).toFixed(0)} %
+            {iva === 0.08 && (
+              <span className="ml-1 rounded bg-warning/20 px-1.5 font-semibold text-warning-foreground">
+                frontera
+              </span>
+            )}
+          </span>
+          <button
+            type="button"
+            onClick={() => setCambiarSuc((v) => !v)}
+            className="ml-auto text-[11px] font-semibold text-azure underline decoration-dotted"
+          >
+            {cambiarSuc ? "Cancelar" : "Cambiar"}
+          </button>
+          <div className="disclose w-full" data-abierto={cambiarSuc}>
+            <div className="pt-2">
+              <select
+                value={e.sucursal}
+                onChange={(ev) => {
+                  setEncabezado({ sucursal: ev.target.value });
+                  setCambiarSuc(false);
+                }}
+                aria-label="Cambiar sucursal"
+                className="w-full rounded-md border border-input bg-card px-3 py-2.5 text-sm outline-none"
+              >
+                {SUCURSALES.map((sx) => (
+                  <option key={sx.clave} value={sx.clave}>
+                    {sx.clave}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+        </div>
 
-          <label className="flex items-center gap-3 rounded-xl border border-border bg-card px-4 py-3 sm:flex-col sm:items-start sm:gap-1.5">
-            <span className="flex items-center gap-1.5 text-[10px] font-bold tracking-wider text-muted-foreground uppercase">
-              <Building2 className="size-3" />
-              Lista de precios
-            </span>
-            <select
-              value={e.lista}
-              onChange={(ev) => setEncabezado({ lista: ev.target.value })}
-              className="ml-auto rounded-lg border border-input bg-background px-2.5 py-2 text-sm font-bold outline-none focus:border-primary sm:ml-0"
-            >
-              {LISTAS.map((l) => (
-                <option key={l} value={l}>
-                  {l}
-                </option>
-              ))}
-            </select>
-          </label>
+        {/* La lista de precios es la decisión de mayor impacto del pedido:
+          * segmentada y visible, no un desplegable gris. */}
+        <div>
+          <p className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold text-foreground">
+            <Building2 className="size-3.5 text-muted-foreground" />
+            Lista de precios
+          </p>
+          <div className="flex flex-wrap gap-1.5">
+            {LISTAS.map((l) => (
+              <button
+                key={l}
+                type="button"
+                onClick={() => setEncabezado({ lista: l })}
+                className={`press min-h-11 rounded-md border px-3 text-xs font-semibold ${
+                  e.lista === l
+                    ? "border-azure bg-azure-soft text-foreground"
+                    : "border-border bg-card text-muted-foreground"
+                }`}
+              >
+                {l}
+              </button>
+            ))}
+          </div>
         </div>
       </div>
 

@@ -279,8 +279,14 @@ type Ctx = {
   eliminarPartida: (id: string) => void;
   actualizarPartida: (id: string, p: Partial<Partida>) => void;
   actualizarRenglon: (id: string, sku: string, p: Partial<RenglonTalla>) => void;
-  setEleccion: (id: string, sku: string, posicion: string, p: Partial<Eleccion>) => void;
-  quitarPosicion: (id: string, sku: string, posicion: string) => void;
+  setEleccion: (
+    id: string,
+    sku: string,
+    posicion: string,
+    p: Partial<Eleccion>,
+    soloEsta?: boolean,
+  ) => void;
+  quitarPosicion: (id: string, sku: string, posicion: string, soloEsta?: boolean) => void;
   /** Copia el juego de bordados de una talla al resto de la partida. */
   copiarBordadosA: (id: string, desdeSku: string, haciaSkus: string[]) => void;
   marcarGenerado: () => void;
@@ -403,8 +409,11 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
 
   /** Cambiar logo, tamaño, texto, técnica o modo invalida la vista previa de
    * ESA posición y tira la firma: una firma aprueba un diseño concreto. */
+  /** Por omisión el bordado va en TODAS las tallas de la partida: es lo que
+   * pide el 90 % de los pedidos. `soloEsta` abre el caso especial de una
+   * talla con su propio juego de logotipos. */
   const setEleccion = useCallback(
-    (id: string, sku: string, posicion: string, parche: Partial<Eleccion>) => {
+    (id: string, sku: string, posicion: string, parche: Partial<Eleccion>, soloEsta = false) => {
       const invalida =
         "logo" in parche || "tamano" in parche || "texto" in parche ||
         "tipo" in parche || "modo" in parche;
@@ -414,8 +423,11 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
           return {
             ...p,
             renglones: p.renglones.map((r) => {
-              if (r.sku !== sku) return r;
-              const previa = r.elecciones[posicion] ?? ELECCION_INICIAL;
+              if (soloEsta && r.sku !== sku) return r;
+              if (r.cantidad === 0) return r;
+              const base = soloEsta || r.sku === sku ? r.elecciones[posicion] : undefined;
+              const espejo = p.renglones.find((x) => x.sku === sku)?.elecciones[posicion];
+              const previa = base ?? espejo ?? r.elecciones[posicion] ?? ELECCION_INICIAL;
               const siguiente: Eleccion = { ...previa, ...parche };
               if (invalida) siguiente.generado = false;
               return { ...r, elecciones: { ...r.elecciones, [posicion]: siguiente } };
@@ -428,14 +440,14 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
     [],
   );
 
-  const quitarPosicion = useCallback((id: string, sku: string, posicion: string) => {
+  const quitarPosicion = useCallback((id: string, sku: string, posicion: string, soloEsta = false) => {
     setPartidas((ps) =>
       ps.map((p) =>
         p.id === id
           ? {
               ...p,
               renglones: p.renglones.map((r) => {
-                if (r.sku !== sku) return r;
+                if (soloEsta && r.sku !== sku) return r;
                 const copia = { ...r.elecciones };
                 delete copia[posicion];
                 return { ...r, elecciones: copia };

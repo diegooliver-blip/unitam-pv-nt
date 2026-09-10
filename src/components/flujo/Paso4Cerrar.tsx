@@ -302,23 +302,29 @@ export function Paso4Cerrar({ onAtras }: { onAtras: () => void }) {
             {formatoMXN(totalContado)}
           </p>
         </div>
-        <div className="mt-3 flex flex-wrap gap-3 border-t border-border pt-3 text-xs">
+        <div className="mt-3 grid gap-2 border-t border-border pt-3 text-xs sm:grid-cols-2">
           {(
             [
-              ["ivaDesglosado", "IVA desglosado"],
-              ["surtirParcial", "Surtir parcial"],
-              ["prendasDanadas", "Prendas dañadas"],
-              ["incluirCinta", "Incluir $ cinta"],
+              ["ivaDesglosado", "Mostrar el IVA aparte", "El cliente ve prendas e IVA en renglones distintos."],
+              ["surtirParcial", "Se puede entregar incompleto", "Si falta una talla, el resto se entrega y lo demás queda pendiente."],
+              ["prendasDanadas", "Incluye prendas con detalle", "Se marca cuando el pedido lleva prenda de segunda a precio acordado."],
+              ["incluirCinta", "Cobrar la cinta", "Suma al total el costo de las cintas reflejantes de la partida."],
             ] as const
-          ).map(([k, etiqueta]) => (
-            <label key={k} className="inline-flex cursor-pointer items-center gap-1.5 font-semibold">
+          ).map(([k, etiqueta, ayuda]) => (
+            <label
+              key={k}
+              className="flex min-h-11 cursor-pointer items-start gap-2.5 rounded-md border border-border bg-card px-3 py-2"
+            >
               <input
                 type="checkbox"
                 checked={opciones[k]}
                 onChange={() => toggle(k)}
-                className="size-3.5 accent-[var(--primary)]"
+                className="mt-0.5 size-4 shrink-0 accent-[var(--azure)]"
               />
-              {etiqueta}
+              <span className="min-w-0">
+                <span className="block font-semibold text-foreground">{etiqueta}</span>
+                <span className="block text-[11px] leading-snug text-muted-foreground">{ayuda}</span>
+              </span>
             </label>
           ))}
         </div>

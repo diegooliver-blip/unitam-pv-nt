@@ -219,8 +219,10 @@
 }
 
 /* CTA primario con --gradient-primary activo. */
+/* Acción primaria: navy plano. El degradado y la sombra de color son de
+ * página de aterrizaje, no de herramienta de trabajo. */
 .cta-primario {
-  background-image: var(--gradient-primary);
+  background-color: var(--primary);
   transition:
     background-color var(--duration-base) var(--ease-out-expo),
     box-shadow var(--duration-base) var(--ease-out-expo),

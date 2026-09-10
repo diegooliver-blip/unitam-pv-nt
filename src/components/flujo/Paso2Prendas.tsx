@@ -6,7 +6,8 @@ import {
 import { TALLAS } from "@/lib/datos-reales";
 import { fotoDe } from "@/lib/fotos";
 import {
-  clasesConPrendas, precioPrenda, PRENDAS, rangoPrenda, type Lista, type Prenda,
+  clasesConPrendas, grupoCoincide, GRUPOS, precioPrenda, PRENDAS, rangoPrenda,
+  type Grupo, type Lista, type Prenda,
 } from "@/lib/catalogo-oficial";
 import { formatoMXN } from "@/lib/precios";
 import { useContador, useLlaveDeCambio, useSalida, volarAlCarrito } from "@/lib/motion";
@@ -16,7 +17,7 @@ import {
 
 const ORDEN = new Map<string, number>(TALLAS.map((t) => [t.codigo as string, t.orden]));
 const ETIQUETA = new Map<string, string>(TALLAS.map((t) => [t.codigo as string, t.etiqueta as string]));
-const POR_PAGINA = 15;
+const POR_PAGINA = 9;
 const CLASES = clasesConPrendas();
 
 export function Paso2Prendas({
@@ -35,19 +36,12 @@ export function Paso2Prendas({
 
   const resultados = useMemo(() => {
     const t = q.trim().toLowerCase();
-    return PRENDAS.filter((m) => {
-      if (clase !== "Todas" && m.clase !== clase) return false;
+    return GRUPOS.filter((g) => {
+      if (clase !== "Todas" && g.clase !== clase) return false;
       // Solo se ofrece lo que sí tiene precio en la lista del pedido.
-      if (!rangoPrenda(m.sku, lista)) return false;
-      if (!t) return true;
-      return (
-        m.sku.toLowerCase().includes(t) ||
-        m.descripcion.toLowerCase().includes(t) ||
-        m.color.toLowerCase().includes(t) ||
-        m.material.toLowerCase().includes(t)
-      );
-      // Las que tienen foto real van primero: en mostrador se compra viendo.
-    }).sort((x, y) => (y.foto ? 1 : 0) - (x.foto ? 1 : 0));
+      if (!g.variantes.some((v) => rangoPrenda(v.sku, lista))) return false;
+      return grupoCoincide(g, t);
+    });
   }, [q, clase, lista]);
 
   useEffect(() => setPagina(0), [q, clase, lista]);
@@ -76,6 +70,35 @@ export function Paso2Prendas({
   const paginas = Math.max(1, Math.ceil(resultados.length / POR_PAGINA));
   const visibles = resultados.slice(pagina * POR_PAGINA, pagina * POR_PAGINA + POR_PAGINA);
   const enCarrito = partidas.reduce((a, p) => a + piezasDe(p), 0);
+
+  /* Curva desde la tarjeta: el 90 % de los pedidos es "n de cada talla", y
+   * hacerlo aquí evita abrir el panel una vez por prenda. */
+  function agregarCurva(v: Prenda, n: number) {
+    const renglones: RenglonTalla[] = v.tallas
+      .map((talla) => ({
+        sku: `${v.sku}-${talla}`,
+        talla,
+        cantidad: n,
+        precio: precioPrenda(v.sku, talla, lista) ?? 0,
+        manga: "Original" as const,
+        recorte: false,
+        elecciones: {},
+      }))
+      .filter((r) => r.precio > 0);
+    if (renglones.length === 0) return;
+    agregarPartida({
+      modelo: v.sku,
+      descripcion: v.descripcion,
+      color: v.color,
+      genero: v.genero || "NA",
+      material: v.material,
+      mangaBase: v.manga,
+      lista,
+      mc: false,
+      renglones,
+      costoCintas: 0,
+    });
+  }
   const prendasContadas = useContador(resultados.length);
 
   return (
@@ -90,7 +113,7 @@ export function Paso2Prendas({
           </h2>
         </div>
         <p className="text-xs text-muted-foreground sm:text-sm">
-          {PRENDAS.length} prendas · lista {lista}
+          {GRUPOS.length} modelos · {PRENDAS.length} variantes · lista {lista}
         </p>
       </header>
 
@@ -106,7 +129,7 @@ export function Paso2Prendas({
           />
         </label>
         <div className="mt-2 flex flex-wrap items-center gap-1.5">
-          {[{ clase: "Todas", nombre: "Todas", n: PRENDAS.length }, ...CLASES].map((c) => (
+          {[{ clase: "Todas", nombre: "Todas", n: GRUPOS.length }, ...CLASES].map((c) => (
             <button
               key={c.clase}
               type="button"
@@ -186,74 +209,22 @@ export function Paso2Prendas({
         </section>
       )}
 
-      <ul className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-        {visibles.map((m, i) => {
-          const foto = fotoDe(m.foto);
-          const rango = rangoPrenda(m.sku, lista);
-          return (
-            <li
-              key={m.sku}
-              className={i < 15 ? "stagger" : "al-entrar"}
-              style={{ ["--i" as string]: String(i) }}
-              ref={(el) => registrarRevelado(el)}
-            >
-              <button
-                type="button"
-                onClick={() => setAbierto(m)}
-                className="surface press press-card flex h-full w-full flex-col overflow-hidden rounded-2xl text-left"
-              >
-                <span className="relative block aspect-[3/4] overflow-hidden bg-secondary">
-                  {foto ? (
-                    <img
-                      src={foto.principal}
-                      alt={m.descripcion}
-                      loading="lazy"
-                      onLoad={(ev) => {
-                        (ev.currentTarget as HTMLImageElement).dataset["cargada"] = "true";
-                      }}
-                      className="foto-lazy size-full object-cover"
-                    />
-                  ) : (
-                    <span className="grid size-full place-items-center px-2 text-center">
-                      <span>
-                        <ImageOff
-                          className="mx-auto size-6 text-muted-foreground/60"
-                          strokeWidth={1.4}
-                        />
-                        <span className="mt-1 block text-[10px] leading-tight text-muted-foreground">
-                          Foto pendiente
-                        </span>
-                      </span>
-                    </span>
-                  )}
-                  {foto && foto.vistas.length >= 4 && (
-                    <span className="absolute top-2 left-2 rounded-full bg-navy/85 px-2 py-0.5 text-[9px] font-bold text-white">
-                      4 vistas
-                    </span>
-                  )}
-                </span>
-                <span className="flex flex-1 flex-col px-2.5 py-2">
-                  <span className="line-clamp-2 text-[12px] leading-snug font-semibold text-foreground">
-                    {m.descripcion}
-                  </span>
-                  <span className="mt-1 block font-mono text-[10px] text-muted-foreground">
-                    {m.sku}
-                  </span>
-                  <span className="block text-[10px] text-muted-foreground">
-                    {m.color || m.genero || "—"} · {m.tallas.length} tallas
-                  </span>
-                  <span className="mt-auto pt-1 text-xs font-bold tabular-nums text-primary">
-                    {rango
-                      ? rango.max > rango.min
-                        ? `${formatoMXN(rango.min)} – ${formatoMXN(rango.max)}`
-                        : formatoMXN(rango.min)
-                      : "sin precio en esta lista"}
-                  </span>
-                </span>
-              </button>
-            </li>
-          );
-        })}
+      <ul className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        {visibles.map((g, i) => (
+          <li
+            key={g.clase + g.titulo + g.genero}
+            className={i < 6 ? "stagger" : "al-entrar"}
+            style={{ ["--i" as string]: String(i) }}
+            ref={(el) => registrarRevelado(el)}
+          >
+            <TarjetaGrupo
+              grupo={g}
+              lista={lista}
+              onDetalle={(v) => setAbierto(v)}
+              onCurva={(v, n) => agregarCurva(v, n)}
+            />
+          </li>
+        ))}
       </ul>
 
       {paginas > 1 && (
@@ -715,4 +686,174 @@ function FichaPrenda({
       </div>
     </div>
   );
+}
+
+
+/* ── Tarjeta de modelo, con sus colores y sus curvas ────────────────────── */
+
+const CURVAS = [1, 6, 12] as const;
+
+function TarjetaGrupo({
+  grupo,
+  lista,
+  onDetalle,
+  onCurva,
+}: {
+  grupo: Grupo;
+  lista: Lista;
+  onDetalle: (v: Prenda) => void;
+  onCurva: (v: Prenda, n: number) => void;
+}) {
+  const conPrecio = grupo.variantes.filter((v) => rangoPrenda(v.sku, lista));
+  const [i, setI] = useState(0);
+  const v = conPrecio[Math.min(i, conPrecio.length - 1)] ?? grupo.variantes[0]!;
+  const foto = fotoDe(v.foto);
+  const rango = rangoPrenda(v.sku, lista);
+
+  return (
+    <article className="surface press-card flex h-full gap-3 overflow-hidden rounded-lg p-2.5">
+      <button
+        type="button"
+        onClick={() => onDetalle(v)}
+        aria-label={`Ver ${grupo.titulo}`}
+        className="relative block w-24 shrink-0 overflow-hidden rounded-md bg-secondary sm:w-28"
+      >
+        <span className="block aspect-[3/4]">
+          {foto ? (
+            <img
+              src={foto.principal}
+              alt={grupo.titulo}
+              loading="lazy"
+              onLoad={(ev) => {
+                (ev.currentTarget as HTMLImageElement).dataset["cargada"] = "true";
+              }}
+              className="foto-lazy size-full object-cover"
+            />
+          ) : (
+            <span className="grid size-full place-items-center">
+              <ImageOff className="size-5 text-muted-foreground/60" strokeWidth={1.4} />
+            </span>
+          )}
+        </span>
+      </button>
+
+      <div className="flex min-w-0 flex-1 flex-col">
+        <button type="button" onClick={() => onDetalle(v)} className="text-left">
+          <p className="line-clamp-2 text-[13px] leading-snug font-medium text-foreground">
+            {grupo.titulo}
+          </p>
+          <p className="mt-0.5 text-[11px] text-muted-foreground">
+            {grupo.genero || "Unisex"}
+            {grupo.material && ` · ${grupo.material}`} · {v.tallas.length} tallas
+          </p>
+          <p className="mt-0.5 font-mono text-[10px] text-muted-foreground">{v.sku}</p>
+        </button>
+
+        {/* Muestras de color: una tarjeta por modelo, no por color. */}
+        {conPrecio.length > 1 && (
+          <div className="mt-1.5 flex flex-wrap items-center gap-1">
+            {conPrecio.slice(0, 8).map((c, k) => (
+              <button
+                key={c.sku}
+                type="button"
+                title={c.color || c.sku}
+                onClick={() => setI(k)}
+                className={`press size-5 rounded-full border-2 ${
+                  k === i ? "border-azure" : "border-border"
+                }`}
+                style={{ backgroundColor: colorCss(c.color) }}
+              >
+                <span className="sr-only">{c.color || c.sku}</span>
+              </button>
+            ))}
+            {conPrecio.length > 8 && (
+              <span className="text-[10px] text-muted-foreground">+{conPrecio.length - 8}</span>
+            )}
+          </div>
+        )}
+        {conPrecio.length > 1 && (
+          <p className="mt-0.5 text-[10px] text-muted-foreground">{v.color || "—"}</p>
+        )}
+
+        <p className="mt-1 text-xs font-semibold text-foreground">
+          {rango
+            ? rango.max > rango.min
+              ? `${formatoMXN(rango.min)} – ${formatoMXN(rango.max)}`
+              : formatoMXN(rango.min)
+            : "sin precio en esta lista"}
+        </p>
+
+        {/* Curvas donde de verdad se usan: en la tarjeta. */}
+        <div className="mt-auto flex flex-wrap items-center gap-1 pt-2">
+          {CURVAS.map((n) => (
+            <button
+              key={n}
+              type="button"
+              onClick={() => onCurva(v, n)}
+              className="press min-h-11 flex-1 rounded-md border border-border bg-card px-2 text-xs font-semibold text-foreground active:border-azure active:bg-azure-soft"
+            >
+              {n === 12 ? "Docena" : `+${n}`}
+              <span className="ml-1 text-[10px] font-normal text-muted-foreground">
+                c/talla
+              </span>
+            </button>
+          ))}
+          <button
+            type="button"
+            onClick={() => onDetalle(v)}
+            className="press grid min-h-11 w-11 place-items-center rounded-md border border-border bg-card text-muted-foreground"
+            aria-label="Capturar cantidades por talla"
+          >
+            <Plus className="size-4" />
+          </button>
+        </div>
+      </div>
+    </article>
+  );
+}
+
+/** Color aproximado para la muestra. Los nombres son del ERP y no traen hex;
+ * lo que no se reconoce sale en gris con su nombre en el título. */
+const COLORES: Record<string, string> = {
+  BLANCO: "#ffffff",
+  NEGRO: "#111111",
+  "AZUL MARINO": "#0f2a4d",
+  "AZUL REY": "#1d4ed8",
+  "AZUL CELESTE": "#7dd3fc",
+  "AZUL ACERO": "#3f6f9a",
+  "AZUL STONE": "#5b7fa6",
+  ROJO: "#b42318",
+  VINO: "#6d1a2c",
+  VERDE: "#15803d",
+  "VERDE OLIVO": "#5b6b34",
+  "VERDE MILITAR": "#4b5320",
+  GRIS: "#8b94a1",
+  "GRIS OSCURO": "#4a5666",
+  "GRIS HEATHER": "#a8b0bb",
+  "GRIS JASPE": "#9aa3af",
+  "GRIS GRAFITO": "#3f4652",
+  BEIGE: "#d8cbb3",
+  ARENA: "#cbb994",
+  KAKI: "#b3a06a",
+  "KAKI OSCURO": "#8a7a4c",
+  PERLA: "#eceff3",
+  "ROSA CLARO": "#f3c3d0",
+  AMARILLO: "#f5c518",
+  "AMARILLO NEON": "#d8f000",
+  NARANJA: "#e8721e",
+  "CAFE": "#6b4a2f",
+  "CAFE CLARO": "#9a7550",
+  ORO: "#c8a24a",
+  MORADO: "#6b3fa0",
+  TURQUESA: "#1fa8a0",
+  "AZUL TURQUESA": "#1c8fa8",
+};
+
+function colorCss(nombre: string): string {
+  const n = (nombre || "").trim().toUpperCase();
+  if (COLORES[n]) return COLORES[n]!;
+  for (const k of Object.keys(COLORES)) {
+    if (n.includes(k)) return COLORES[k]!;
+  }
+  return "#c9ced6";
 }

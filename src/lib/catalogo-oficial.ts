@@ -135,3 +135,70 @@ export function precioLogo(tipo: string, tamano: string, lista: Lista): number {
 export const TAMANOS_LOGO = ["Chico", "Mediano", "Grande"] as const;
 
 export { fotoDe };
+
+
+/* ── Agrupado por modelo ───────────────────────────────────────────────────
+ * El catálogo repite la misma prenda una vez por color: "PLAYERA DRY ACTION
+ * CAB." aparece ocho veces seguidas. Para el vendedor son ocho tarjetas
+ * idénticas donde debería haber una con ocho muestras de color.
+ *
+ * El agrupado es solo de presentación: cada variante conserva su SKU, su
+ * corrida de tallas y su precio, porque el pedido se levanta por SKU.
+ */
+
+export type Grupo = {
+  /** Descripción sin el color, que es lo que hace grupo. */
+  titulo: string;
+  clase: string;
+  genero: string;
+  material: string;
+  manga: string;
+  variantes: Prenda[];
+};
+
+/** Quita el color del final de la descripción para poder agrupar. */
+function tituloSinColor(desc: string, color: string): string {
+  let t = desc.trim();
+  if (color) {
+    const c = color.trim().toUpperCase();
+    if (t.toUpperCase().endsWith(c)) t = t.slice(0, t.length - c.length).trim();
+  }
+  return t.replace(/[-–,]$/, "").trim();
+}
+
+export const GRUPOS: readonly Grupo[] = (() => {
+  const mapa = new Map<string, Grupo>();
+  for (const p of PRENDAS) {
+    const titulo = tituloSinColor(p.descripcion, p.color);
+    const llave = `${p.clase}|${titulo}|${p.genero}`;
+    const g = mapa.get(llave);
+    if (g) {
+      g.variantes.push(p);
+    } else {
+      mapa.set(llave, {
+        titulo,
+        clase: p.clase,
+        genero: p.genero,
+        material: p.material,
+        manga: p.manga,
+        variantes: [p],
+      });
+    }
+  }
+  // Primero los grupos con foto: en mostrador se compra viendo.
+  return [...mapa.values()].sort(
+    (a, b) =>
+      (b.variantes.some((v) => v.foto) ? 1 : 0) - (a.variantes.some((v) => v.foto) ? 1 : 0),
+  );
+})();
+
+export function grupoCoincide(g: Grupo, t: string): boolean {
+  if (!t) return true;
+  return (
+    g.titulo.toLowerCase().includes(t) ||
+    g.material.toLowerCase().includes(t) ||
+    g.variantes.some(
+      (v) => v.sku.toLowerCase().includes(t) || v.color.toLowerCase().includes(t),
+    )
+  );
+}
