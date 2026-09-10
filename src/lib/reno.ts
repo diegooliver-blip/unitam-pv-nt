@@ -7,6 +7,7 @@ import {
   cmDeTamano, POSICIONES_PREVIA, precioBordado, type TamanoBordado,
 } from "@/lib/bordado";
 import { formatoMXN } from "@/lib/precios";
+import { SITUACIONES, type CtxSituacion } from "@/lib/reno/situaciones";
 
 /* RENO · asistente de mostrador.
  *
@@ -294,6 +295,12 @@ export type Accion =
   | { tipo: "cantidad"; partidaId: string; talla: string; cantidad: number }
   /** Duplica el pedido o una partida. Verde. */
   | { tipo: "duplicar"; partidaId: string | null }
+  /** Cambia la lista de precios de todo el pedido y recalcula. */
+  | { tipo: "lista"; lista: Lista }
+  /** Manga pedida y, si aplica, el recorte con su mano de obra. */
+  | { tipo: "manga"; partidaId: string; manga: "Corta" | "Larga" | "Original"; recorte: boolean }
+  /** Marca o quita el bordado express de una partida. */
+  | { tipo: "express"; partidaId: string; activo: boolean }
   /** Ofrece las posiciones que hoy tienen bordado, para tocar la que sale. */
   | { tipo: "quitarLogo" }
   /** Quita el bordado de estas posiciones. Se ejecuta al decirlo, porque
@@ -582,6 +589,35 @@ export function responder(texto: string, lista: Lista, ctx: Ctx): Respuesta {
     return {
       texto: "Va, llamo a un asesor del mostrador y le digo dónde nos quedamos.",
       accion: { tipo: "asesor", motivo: texto.slice(0, 140) },
+    };
+  }
+
+  /* ── 3.5 Situaciones de mostrador ──────────────────────────────────────
+   *
+   * Todo lo que pasa de verdad y no es "quiero una polo negra": el que dice
+   * que está caro, el que trae prisa, el que viene a reclamar, la vendedora
+   * que se equivocó de lista o necesita corregir una talla. Se consultan
+   * DESPUÉS de las intenciones que mueven el pedido y ANTES de buscar prendas,
+   * para que una queja no termine devolviendo tres playeras.
+   */
+  const cs: CtxSituacion = {
+    paso: ctx.paso,
+    conPartidas: ctx.conPartidas,
+    piezas: ctx.piezas,
+    lista,
+    conLogo: ctx.posicionesConLogo.length > 0,
+    claseDicha: e.clase,
+    partidaId: ctx.tallasCapturadas[0]?.partidaId ?? null,
+    tallas: ctx.tallasCapturadas,
+  };
+  for (const sit of SITUACIONES) {
+    if (!sit.prueba.test(t)) continue;
+    if (sit.cuando && !sit.cuando(cs)) continue;
+    const r = sit.responder(cs, t);
+    return {
+      texto: r.texto,
+      ...(r.accion ? { accion: r.accion as Accion } : {}),
+      ...(r.chips ? { chips: r.chips } : {}),
     };
   }
 

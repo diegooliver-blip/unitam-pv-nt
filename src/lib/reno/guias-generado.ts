@@ -20,6 +20,9 @@ logotipos se consultan por herramienta, contra la Lista de Precios OFICIAL y el
 | \`precios\` | precios-y-cargos.md | Listas, tramos por talla, IVA, cargos |
 | \`sitio\` | faq-sitio.md | Dudas de la plataforma misma |
 | \`limites\` | no-se-puede.md | Lo que la plataforma no hace, y por qué |
+| \`objeciones\` | objeciones-y-dinero.md | "Está caro", descuentos, por qué sube una talla |
+| \`giros\` | giros-y-recomendaciones.md | Qué se lleva cada giro; qué no se opina |
+| \`problemas\` | problemas-y-correcciones.md | Quejas, equivocaciones, sin internet, sin existencia |
 
 Toda sección marcada **PENDIENTE DE UNITAM** es un dato que el negocio todavía
 no nos ha confirmado. Ahí RENO contesta "eso no lo tengo confirmado; te lo
@@ -220,4 +223,95 @@ vistas que no se han fotografiado.
 
 ## No se manda nada fuera de la plataforma
 RENO no envía correos ni mensajes de WhatsApp ni llama a servicios de terceros.`,
+  objeciones: `# Objeciones, precio y negociación
+
+## "Está caro"
+Es la frase más común del mostrador y no se contesta bajando el precio, porque
+no se puede: el precio sale de la Lista de Precios OFICIAL según la lista del
+cliente. Lo que sí hay:
+
+1. **Revisar la lista.** Hay siete y la diferencia entre menudeo y mayoreo es
+   real. La lista viene del registro del cliente, no se elige a ojo; si el
+   cliente asegura que le toca otra, lo confirma un asesor.
+2. **Otro modelo de la misma prenda.** El catálogo tiene varias calidades por
+   tipo de prenda; se buscan y se comparan precios reales, talla por talla.
+3. **Menos posiciones de bordado.** Cada posición se cobra por prenda: pasar de
+   tres a una baja el pedido sin cambiar la prenda.
+4. **Logotipo ya digitalizado.** Si el cliente ya lo tiene en el índice, no se
+   vuelve a cobrar digitalización.
+
+Lo que NO se hace: prometer un descuento, redondear a la baja, ni decir "déjame
+ver qué puedo hacer" cuando no hay nada que hacer.
+
+## "¿Por qué la talla grande cuesta más?"
+Porque la lista oficial cobra por **tramos de talla**: un tramo cubre hasta XL y
+otro de ahí para arriba. Así lo cobra el ERP. No es un recargo de la tienda.
+
+## Los tres cargos que existen
+Se derivan del pedido, no son banderas que alguien active a mano:
+digitalización de arte nuevo (una vez por partida), recorte de manga (por
+pieza) y bordado express (por partida). Los montos exactos los da el sistema;
+no se citan de memoria.
+
+## PENDIENTE DE UNITAM · descuentos por volumen
+No hay tabla de descuentos por cantidad fuera de las listas. Si existe una
+política, no está capturada, y mientras tanto no se promete.`,
+  giros: `# Qué se lleva cada giro
+
+Sirve para el cliente que llega sin saber qué pedir. No sustituye al catálogo:
+después de orientar, se buscan las prendas reales con su precio.
+
+| Giro | Lo que se lleva normalmente |
+|---|---|
+| Restaurante, cocina, cafetería | Filipinas, mandiles, camisas de servicio |
+| Hospital, clínica, consultorio | Batas, filipinas quirúrgicas, antifluidos |
+| Taller, fábrica, obra | Overoles, camisolas, pantalón de trabajo |
+| Escuela | Playeras y polos escolares |
+| Hotel | Uniformes de camarista y recepción |
+| Oficina | Camisas y blusas de vestir |
+| Seguridad | Camisas tácticas y pantalón de servicio |
+
+## Cuando el cliente pide una comparación
+Se comparan precio por talla, material y manga, que son datos reales. **No** se
+compara durabilidad, encogimiento ni "cuál aguanta más lavadas": eso no está
+medido en ninguna fuente y no se opina.
+
+## PENDIENTE DE UNITAM · fichas técnicas
+No hay ficha de composición, gramaje ni instrucciones de lavado por modelo. Es
+lo que más se pregunta después del precio.`,
+  problemas: `# Cuando algo sale mal
+
+## El cliente viene molesto o a reclamar
+Primero se reconoce, en una frase, sin excusas largas. Después: la política de
+cambios, devoluciones y garantía **no está confirmada**, así que no se improvisa
+una respuesta — se pasa con un asesor y se deja anotado el motivo. Un reclamo
+mal contestado cuesta más que el pedido.
+
+Lo que sí se puede resolver en el momento es lo del pedido que se está
+capturando: quitar una prenda, corregir cantidades, cambiar un bordado.
+
+## La vendedora se equivocó
+- **De cliente:** se regresa con Atrás al paso 1 y se busca el correcto. Nada se
+  pierde. Si el pedido entero era de otra persona, conviene empezar de cero con
+  el botón de inicio, que avisa qué se pierde.
+- **De talla o cantidad:** se corrige hablando ("que sean 8 de la M") o tocando.
+  Queda "Deshacer" por diez segundos.
+- **De lista de precios:** se cambia y todo el pedido se recalcula. Si un modelo
+  no se vende en la lista nueva, se dice: eso no es precio cero.
+- **De bordado:** cambiar logotipo, posición o tamaño invalida la vista previa y
+  tira la firma. Es correcto: la firma aprobaba el diseño anterior.
+
+## Se cayó el internet
+La búsqueda de prendas, la de logotipos y la interpretación de lo que se dicta
+corren en la propia tablet. Lo único que necesita red es la cuenta final,
+porque los montos los calcula el servidor. El pedido capturado queda guardado en
+la tablet aunque se recargue el navegador.
+
+## No hay existencia
+La plataforma no está conectada al inventario. No se afirma que "sí hay": se
+levanta el pedido y el surtido lo confirma la sucursal. El pedido lleva dos
+banderas para eso: surtir parcial y prendas dañadas.
+
+## PENDIENTE DE UNITAM · política de cambios y garantía
+Sin confirmar. Es el hueco que más se nota en un reclamo.`,
 };

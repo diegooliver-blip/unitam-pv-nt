@@ -14,6 +14,7 @@ import { GUIAS as CRUDAS, INDICE } from "@/lib/reno/guias-generado";
 
 export const TEMAS = [
   "flujo", "tallas", "bordado", "logo", "entrega", "precios", "sitio", "limites",
+  "objeciones", "giros", "problemas",
 ] as const;
 
 export type Tema = (typeof TEMAS)[number];

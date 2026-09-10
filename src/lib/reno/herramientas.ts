@@ -117,7 +117,10 @@ export const HERRAMIENTAS: readonly Herramienta[] = [
       properties: {
         tema: {
           type: "string",
-          enum: ["flujo", "tallas", "bordado", "logo", "entrega", "precios", "sitio", "limites"],
+          enum: [
+            "flujo", "tallas", "bordado", "logo", "entrega", "precios", "sitio", "limites",
+            "objeciones", "giros", "problemas",
+          ],
           description: "Tema de la guía.",
         },
         pregunta: texto("La pregunta del cliente, para escoger el tema si no lo sabes."),

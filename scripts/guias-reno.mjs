@@ -23,6 +23,9 @@ const ARCHIVO = {
   precios: "precios-y-cargos.md",
   sitio: "faq-sitio.md",
   limites: "no-se-puede.md",
+  objeciones: "objeciones-y-dinero.md",
+  giros: "giros-y-recomendaciones.md",
+  problemas: "problemas-y-correcciones.md",
 };
 
 const leer = (n) => readFileSync(join(DIR, n), "utf8").replace(/\r\n/g, "\n").trimEnd();
@@ -53,4 +56,4 @@ ${cuerpo}
 
 writeFileSync(SALIDA, ts, "utf8");
 const total = Object.values(ARCHIVO).reduce((n, f) => n + leer(f).length, 0);
-console.log(`guias-generado.ts · 8 guías + índice · ${(total / 1024).toFixed(1)} KB`);
+console.log(`guias-generado.ts · ${Object.keys(ARCHIVO).length} guías + índice · ${(total / 1024).toFixed(1)} KB`);

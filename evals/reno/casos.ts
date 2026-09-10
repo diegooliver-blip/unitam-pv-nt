@@ -26,7 +26,7 @@ export type Situacion = {
 };
 
 export type Caso = {
-  familia: "catalogo" | "edicion" | "bordado" | "destructivo" | "dinero" | "frontera";
+  familia: "catalogo" | "edicion" | "bordado" | "destructivo" | "dinero" | "frontera" | "mostrador";
   dice: string;
   situacion?: Partial<Situacion>;
   /** Acción esperada. `null` = no debe haber acción, solo respuesta. */
@@ -164,4 +164,37 @@ export const CASOS: Caso[] = [
     situacion: CON_DOS,
     espera: "pedirLogo",
   },
+
+  /* ── 7. Situaciones de mostrador ─────────────────────────────────────── */
+  { familia: "mostrador", dice: "esta muy caro", situacion: CON_PEDIDO, espera: null, dice_que: "no los puedo mover" },
+  { familia: "mostrador", dice: "me haces un descuento", situacion: CON_PEDIDO, espera: null, dice_que: "lista" },
+  { familia: "mostrador", dice: "que listas de precio hay", situacion: CON_PEDIDO, espera: null, dice_que: "MENUDEO" },
+  { familia: "mostrador", dice: "cambiala a mayoreo", situacion: CON_PEDIDO, espera: "lista" },
+  { familia: "mostrador", dice: "cambia la lista a distribuidor", situacion: CON_PEDIDO, espera: "lista" },
+  { familia: "mostrador", dice: "por que sale mas cara la XL", situacion: CON_PEDIDO, espera: null, dice_que: "tramos" },
+  { familia: "mostrador", dice: "que es la digitalizacion", situacion: CON_PEDIDO, espera: null, dice_que: "137" },
+    /* "tengo un restaurante" nombra una clase real del catalogo, asi que se
+     contesta con las prendas mismas: es mas util que un parrafo de
+     orientacion. La orientacion queda para los giros que el catalogo no
+     nombra ("un taller mecanico"). */
+  { familia: "mostrador", dice: "tengo un restaurante", situacion: CON_PEDIDO, espera: "opciones" },
+  { familia: "mostrador", dice: "somos una clinica", situacion: CON_PEDIDO, espera: "opciones" },
+  { familia: "mostrador", dice: "es para un taller mecanico", situacion: CON_PEDIDO, espera: null, dice_que: "overoles" },
+  { familia: "mostrador", dice: "no se que quiero", situacion: CON_PEDIDO, espera: null, dice_que: "giro" },
+  { familia: "mostrador", dice: "hay existencia de esas", situacion: CON_PEDIDO, espera: "asesor", dice_que: "inventario" },
+  { familia: "mostrador", dice: "que es mejor bordado o vinil", situacion: CON_PEDIDO, espera: null, dice_que: "taller" },
+  { familia: "mostrador", dice: "cuantos logos puedo poner", situacion: CON_PEDIDO, espera: null, dice_que: "posiciones" },
+  { familia: "mostrador", dice: "quiero que diga su nombre", situacion: CON_PEDIDO, espera: null, dice_que: "texto" },
+  { familia: "mostrador", dice: "lo necesito para manana", situacion: CON_PEDIDO, espera: null, dice_que: "no los tengo confirmados" },
+  { familia: "mostrador", dice: "necesito factura", situacion: CON_PEDIDO, espera: null, dice_que: "CFDI" },
+  { familia: "mostrador", dice: "como se paga", situacion: CON_PEDIDO, espera: "asesor", dice_que: "no te las voy a inventar" },
+  { familia: "mostrador", dice: "el pedido pasado salio mal", situacion: CON_PEDIDO, espera: "asesor", dice_que: "no voy a improvisar" },
+  { familia: "mostrador", dice: "me equivoque de talla", situacion: CON_PEDIDO, espera: null, dice_que: "corrige" },
+  { familia: "mostrador", dice: "que sea manga corta", situacion: CON_PEDIDO, espera: "manga" },
+  { familia: "mostrador", dice: "quiero empezar de nuevo", situacion: CON_PEDIDO, espera: null, dice_que: "de inicio" },
+  { familia: "mostrador", dice: "que puedes hacer", situacion: CON_PEDIDO, espera: null, dice_que: "no hago" },
+  { familia: "mostrador", dice: "no hay internet", situacion: CON_PEDIDO, espera: null, dice_que: "tablet" },
+  { familia: "mostrador", dice: "es otro cliente", situacion: CON_PEDIDO, espera: null, dice_que: "paso 1" },
+  { familia: "mostrador", dice: "surtido parcial", situacion: CON_PEDIDO, espera: null, dice_que: "banderas" },
+  { familia: "mostrador", dice: "adios", situacion: CON_PEDIDO, espera: null, dice_que: "gusto" },
 ];

@@ -65,7 +65,8 @@ export function Reno({
 }) {
   const {
     encabezado, partidas, opciones, agregarPartida, eliminarPartida, setEleccion,
-    quitarPosicion, actualizarRenglon, totales, respaldar, deshacer, respaldo, folio,
+    quitarPosicion, actualizarRenglon, actualizarPartida, cambiarListaGlobal,
+    totales, respaldar, deshacer, respaldo, folio,
   } = usePedido();
   const lista = listaValida(encabezado.lista);
 
@@ -174,6 +175,25 @@ export function Reno({
     if (r.accion?.tipo === "aplicar") aplicarBordado(r.accion);
     if (r.accion?.tipo === "quitarBordado") quitarBordado(r.accion.posiciones);
     if (r.accion?.tipo === "cantidad" || r.accion?.tipo === "duplicar") ejecutar(r.accion);
+    if (r.accion?.tipo === "lista") {
+      const nueva = r.accion.lista;
+      conRespaldo("la lista de precios", () => cambiarListaGlobal(nueva));
+    }
+    if (r.accion?.tipo === "manga") {
+      const a = r.accion;
+      const p = partidas.find((x) => x.id === a.partidaId);
+      if (p) {
+        conRespaldo("la manga", () => {
+          for (const rr of p.renglones.filter((x) => x.cantidad > 0)) {
+            actualizarRenglon(p.id, rr.sku, { manga: a.manga, recorte: a.recorte });
+          }
+        });
+      }
+    }
+    if (r.accion?.tipo === "express") {
+      const a = r.accion;
+      conRespaldo("el express", () => actualizarPartida(a.partidaId, { express: a.activo }));
+    }
     if (r.accion?.tipo === "cotizar") void pedirCotizacion();
     if (r.accion?.tipo === "asesor") {
       anotar("asesor", r.accion.motivo, paso);

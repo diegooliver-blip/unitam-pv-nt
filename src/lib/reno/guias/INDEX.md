@@ -15,6 +15,9 @@ logotipos se consultan por herramienta, contra la Lista de Precios OFICIAL y el
 | `precios` | precios-y-cargos.md | Listas, tramos por talla, IVA, cargos |
 | `sitio` | faq-sitio.md | Dudas de la plataforma misma |
 | `limites` | no-se-puede.md | Lo que la plataforma no hace, y por qué |
+| `objeciones` | objeciones-y-dinero.md | "Está caro", descuentos, por qué sube una talla |
+| `giros` | giros-y-recomendaciones.md | Qué se lleva cada giro; qué no se opina |
+| `problemas` | problemas-y-correcciones.md | Quejas, equivocaciones, sin internet, sin existencia |
 
 Toda sección marcada **PENDIENTE DE UNITAM** es un dato que el negocio todavía
 no nos ha confirmado. Ahí RENO contesta "eso no lo tengo confirmado; te lo
