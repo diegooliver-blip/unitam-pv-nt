@@ -44,7 +44,10 @@ export function Paso2Prendas({
         m.sku.toLowerCase().includes(t) ||
         m.descripcion.toLowerCase().includes(t) ||
         m.color.toLowerCase().includes(t) ||
-        m.material.toLowerCase().includes(t)
+        m.material.toLowerCase().includes(t) ||
+        m.manga.toLowerCase().includes(t) ||
+        (/manga\s*larga|\bml\b/.test(t) && /larga/i.test(m.manga)) ||
+        (/manga\s*corta|\bmc\b/.test(t) && /corta/i.test(m.manga))
       );
       // Las que tienen foto real van primero: en mostrador se compra viendo.
     }).sort((x, y) => (y.foto ? 1 : 0) - (x.foto ? 1 : 0));
@@ -76,35 +79,6 @@ export function Paso2Prendas({
   const paginas = Math.max(1, Math.ceil(resultados.length / POR_PAGINA));
   const visibles = resultados.slice(pagina * POR_PAGINA, pagina * POR_PAGINA + POR_PAGINA);
   const enCarrito = partidas.reduce((a, p) => a + piezasDe(p), 0);
-
-  /* Curva desde la tarjeta: el 90 % de los pedidos es "n de cada talla", y
-   * hacerlo aquí evita abrir el panel una vez por prenda. */
-  function agregarCurva(v: Prenda, n: number) {
-    const renglones: RenglonTalla[] = v.tallas
-      .map((talla) => ({
-        sku: `${v.sku}-${talla}`,
-        talla,
-        cantidad: n,
-        precio: precioPrenda(v.sku, talla, lista) ?? 0,
-        manga: "Original" as const,
-        recorte: false,
-        elecciones: {},
-      }))
-      .filter((r) => r.precio > 0);
-    if (renglones.length === 0) return;
-    agregarPartida({
-      modelo: v.sku,
-      descripcion: v.descripcion,
-      color: v.color,
-      genero: v.genero || "NA",
-      material: v.material,
-      mangaBase: v.manga,
-      lista,
-      mc: false,
-      renglones,
-      costoCintas: 0,
-    });
-  }
   const prendasContadas = useContador(resultados.length);
 
   return (
@@ -215,86 +189,70 @@ export function Paso2Prendas({
         </section>
       )}
 
-      <ul className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+      <ul className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
         {visibles.map((m, i) => {
           const foto = fotoDe(m.foto);
           const rango = rangoPrenda(m.sku, lista);
           return (
             <li
               key={m.sku}
-              className={i < 15 ? "stagger" : "al-entrar"}
+              className={i < 8 ? "stagger" : "al-entrar"}
               style={{ ["--i" as string]: String(i) }}
               ref={(el) => registrarRevelado(el)}
             >
               <button
                 type="button"
                 onClick={() => setAbierto(m)}
-                className="surface press press-card flex h-full w-full flex-col overflow-hidden rounded-lg text-left"
+                className="surface press press-card group flex h-full w-full flex-col overflow-hidden rounded-lg text-left"
               >
-                <span className="relative block aspect-[3/4] overflow-hidden bg-secondary">
+                {/* La prenda es lo que se compra: la foto manda. */}
+                <span className="relative block aspect-[4/5] overflow-hidden bg-secondary">
                   {foto ? (
                     <img
                       src={foto.principal}
                       alt={m.descripcion}
-                      loading="lazy"
+                      loading={i < 8 ? "eager" : "lazy"}
+                      decoding="async"
                       onLoad={(ev) => {
                         (ev.currentTarget as HTMLImageElement).dataset["cargada"] = "true";
                       }}
                       className="foto-lazy size-full object-cover"
                     />
                   ) : (
-                    <span className="grid size-full place-items-center px-2 text-center">
+                    <span className="grid size-full place-items-center px-3 text-center">
                       <span>
                         <ImageOff
-                          className="mx-auto size-6 text-muted-foreground/60"
-                          strokeWidth={1.4}
+                          className="mx-auto size-7 text-muted-foreground/50"
+                          strokeWidth={1.3}
                         />
-                        <span className="mt-1 block text-[10px] leading-tight text-muted-foreground">
+                        <span className="mt-1.5 block text-[10px] leading-tight text-muted-foreground">
                           Foto pendiente
                         </span>
                       </span>
                     </span>
                   )}
-                  {foto && foto.vistas.length >= 4 && (
-                    <span className="absolute top-2 left-2 rounded bg-primary/90 px-2 py-0.5 text-[9px] font-medium text-white">
-                      4 fotos
+                  {m.vistas >= 4 && (
+                    <span className="absolute top-2 left-2 rounded bg-primary px-2 py-1 text-[10px] font-medium text-white">
+                      4 vistas
                     </span>
                   )}
                 </span>
-                <span className="flex flex-1 flex-col px-2.5 py-2">
-                  <span className="line-clamp-2 text-[12px] leading-snug font-medium text-foreground">
+                <span className="flex flex-1 flex-col gap-0.5 px-3 py-2.5">
+                  <span className="line-clamp-2 text-[13px] leading-snug font-medium text-foreground">
                     {m.descripcion}
                   </span>
-                  <span className="mt-1 block font-mono text-[10px] text-muted-foreground">
-                    {m.sku}
+                  <span className="text-[11px] text-muted-foreground">
+                    {m.color || m.genero || "—"}
                   </span>
-                  <span className="block text-[10px] text-muted-foreground">
-                    {m.color || m.genero || "—"} · {m.tallas.length} tallas
-                  </span>
-                  <span className="mt-auto pt-1 text-xs font-semibold text-foreground">
+                  <span className="mt-auto pt-1 text-[13px] font-semibold text-foreground">
                     {rango
                       ? rango.max > rango.min
-                        ? `${formatoMXN(rango.min)} – ${formatoMXN(rango.max)}`
+                        ? `desde ${formatoMXN(rango.min)}`
                         : formatoMXN(rango.min)
                       : "sin precio en esta lista"}
                   </span>
                 </span>
               </button>
-
-              {/* Curvas sin abrir el panel: llenan todas las tallas de golpe. */}
-              <div className="mt-1.5 flex gap-1">
-                {([1, 6, 12] as const).map((n) => (
-                  <button
-                    key={n}
-                    type="button"
-                    onClick={() => agregarCurva(m, n)}
-                    title={`Agregar ${n} de cada talla`}
-                    className="press min-h-11 flex-1 rounded-md border border-border bg-card text-[11px] font-semibold text-muted-foreground active:border-azure active:bg-azure-soft active:text-foreground"
-                  >
-                    {n === 12 ? "Docena" : `+${n}`}
-                  </button>
-                ))}
-              </div>
             </li>
           );
         })}

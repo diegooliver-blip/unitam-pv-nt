@@ -23,29 +23,22 @@ const ORDEN = new Map(TALLAS.map((t) => [t.codigo, t.orden]));
  * completa: con eso no se puede capturar una curva. La corrida sale de los
  * SKUs del ERP cuando existe; si no, se usan los topes, que es lo único
  * confirmado para ese modelo. */
-export function tallasDeModelo(sku10: string): string[] {
-  const delErp = SKUS_ERP.filter((s) => s.modelo.startsWith(sku10)).map((s) => s.talla);
+export function tallasDeModelo(modelo: string): string[] {
+  const delErp = SKUS_ERP.filter((s) => s.modelo === modelo || s.modelo.startsWith(modelo)).map((s) => s.talla);
   if (delErp.length > 0) {
     return [...new Set(delErp)].sort(
       (a, b) => (ORDEN.get(a) ?? 99) - (ORDEN.get(b) ?? 99),
     );
   }
-  const art = articuloPorSku(sku10);
+  const art = articuloPorSku(modelo) ?? articuloPorSku(modelo.slice(0, 10));
   return art ? [...new Set(art.tramos.map((t) => t.talla).filter(Boolean))] : [];
 }
 
-/** Color y material salen de los SKUs del ERP, que sí los traen. */
-function detalleErp(sku10: string) {
-  const s = SKUS_ERP.find((x) => x.modelo.startsWith(sku10));
-  return {
-    color: s?.color ?? "",
-    material: s?.material ?? "",
-    manga: s?.manga ?? "",
-  };
-}
-
 export type Prenda = {
+  /** Modelo real, con color: PLCSCCHD1002C. Es lo que lleva la foto. */
   sku: string;
+  /** Prefijo de 10 con el que el Excel oficial cotiza: PLCSCCHD10. */
+  skuPrecio: string;
   clase: string;
   descripcion: string;
   genero: string;
@@ -54,31 +47,80 @@ export type Prenda = {
   manga: string;
   foto: string;
   tallas: string[];
+  vistas: number;
 };
 
-export const PRENDAS: readonly Prenda[] = PRODUCTOS.map((p: Producto) => {
-  const d = detalleErp(p.sku);
-  return {
-    sku: p.sku,
-    clase: p.clase,
-    descripcion: p.descripcion,
-    genero: p.genero,
-    color: d.color,
-    material: d.material,
-    manga: d.manga,
-    foto: p.foto,
-    tallas: tallasDeModelo(p.sku),
-  };
-});
+/* El Excel de precios cotiza por modelo SIN color (10 caracteres), pero la
+ * foto y la corrida son por modelo CON color (13 o 14). Una prenda del Excel
+ * cubre así hasta ocho variantes reales.
+ *
+ * El catálogo se arma por variante: cada tarjeta es un modelo con su color y
+ * su foto, y toma el precio del tramo de su prefijo. Las variantes que el ERP
+ * no desglosa quedan como una sola tarjeta con el SKU de precio.
+ */
+export const PRENDAS: readonly Prenda[] = (() => {
+  const out: Prenda[] = [];
+  const cubiertos = new Set<string>();
+
+  for (const p of PRODUCTOS) {
+    // Variantes reales del ERP que cuelgan de este SKU de precio.
+    const variantes = [...new Set(SKUS_ERP.filter((x) => x.modelo.startsWith(p.sku)).map((x) => x.modelo))];
+
+    for (const modelo of variantes) {
+      const s = SKUS_ERP.find((x) => x.modelo === modelo)!;
+      const f = fotoDe(modelo);
+      out.push({
+        sku: modelo,
+        skuPrecio: p.sku,
+        clase: p.clase,
+        descripcion: s.descripcion || p.descripcion,
+        genero: s.genero || p.genero,
+        color: s.color ?? "",
+        material: s.material ?? "",
+        manga: s.manga ?? "",
+        foto: f ? modelo : "",
+        tallas: tallasDeModelo(modelo),
+        vistas: f ? f.vistas.length : 0,
+      });
+      cubiertos.add(p.sku);
+    }
+
+    if (!cubiertos.has(p.sku)) {
+      out.push({
+        sku: p.sku,
+        skuPrecio: p.sku,
+        clase: p.clase,
+        descripcion: p.descripcion,
+        genero: p.genero,
+        color: "",
+        material: "",
+        manga: "",
+        foto: fotoDe(p.sku) ? p.sku : "",
+        tallas: tallasDeModelo(p.sku),
+        vistas: 0,
+      });
+    }
+  }
+
+  /* Orden: primero la prenda con las cuatro vistas fotográficas, que es la
+   * única que se puede personalizar completa; luego el resto con foto; al
+   * final las que todavía no tienen. */
+  return out.sort(
+    (x, y) =>
+      y.vistas - x.vistas ||
+      (y.foto ? 1 : 0) - (x.foto ? 1 : 0) ||
+      x.descripcion.localeCompare(y.descripcion),
+  );
+})();
 
 /** Precio real de una talla en una lista. `null` = no se vende en esa lista. */
-export function precioPrenda(sku10: string, talla: string, lista: Lista): number | null {
-  const a = articuloPorSku(sku10);
+export function precioPrenda(sku: string, talla: string, lista: Lista): number | null {
+  const a = articuloPorSku(sku) ?? articuloPorSku(sku.slice(0, 10));
   return a ? precioDe(a, talla, lista) : null;
 }
 
-export function rangoPrenda(sku10: string, lista: Lista) {
-  const a = articuloPorSku(sku10);
+export function rangoPrenda(sku: string, lista: Lista) {
+  const a = articuloPorSku(sku) ?? articuloPorSku(sku.slice(0, 10));
   return a ? rangoDe(a, lista) : null;
 }
 
@@ -135,70 +177,3 @@ export function precioLogo(tipo: string, tamano: string, lista: Lista): number {
 export const TAMANOS_LOGO = ["Chico", "Mediano", "Grande"] as const;
 
 export { fotoDe };
-
-
-/* ── Agrupado por modelo ───────────────────────────────────────────────────
- * El catálogo repite la misma prenda una vez por color: "PLAYERA DRY ACTION
- * CAB." aparece ocho veces seguidas. Para el vendedor son ocho tarjetas
- * idénticas donde debería haber una con ocho muestras de color.
- *
- * El agrupado es solo de presentación: cada variante conserva su SKU, su
- * corrida de tallas y su precio, porque el pedido se levanta por SKU.
- */
-
-export type Grupo = {
-  /** Descripción sin el color, que es lo que hace grupo. */
-  titulo: string;
-  clase: string;
-  genero: string;
-  material: string;
-  manga: string;
-  variantes: Prenda[];
-};
-
-/** Quita el color del final de la descripción para poder agrupar. */
-function tituloSinColor(desc: string, color: string): string {
-  let t = desc.trim();
-  if (color) {
-    const c = color.trim().toUpperCase();
-    if (t.toUpperCase().endsWith(c)) t = t.slice(0, t.length - c.length).trim();
-  }
-  return t.replace(/[-–,]$/, "").trim();
-}
-
-export const GRUPOS: readonly Grupo[] = (() => {
-  const mapa = new Map<string, Grupo>();
-  for (const p of PRENDAS) {
-    const titulo = tituloSinColor(p.descripcion, p.color);
-    const llave = `${p.clase}|${titulo}|${p.genero}`;
-    const g = mapa.get(llave);
-    if (g) {
-      g.variantes.push(p);
-    } else {
-      mapa.set(llave, {
-        titulo,
-        clase: p.clase,
-        genero: p.genero,
-        material: p.material,
-        manga: p.manga,
-        variantes: [p],
-      });
-    }
-  }
-  // Primero los grupos con foto: en mostrador se compra viendo.
-  return [...mapa.values()].sort(
-    (a, b) =>
-      (b.variantes.some((v) => v.foto) ? 1 : 0) - (a.variantes.some((v) => v.foto) ? 1 : 0),
-  );
-})();
-
-export function grupoCoincide(g: Grupo, t: string): boolean {
-  if (!t) return true;
-  return (
-    g.titulo.toLowerCase().includes(t) ||
-    g.material.toLowerCase().includes(t) ||
-    g.variantes.some(
-      (v) => v.sku.toLowerCase().includes(t) || v.color.toLowerCase().includes(t),
-    )
-  );
-}
