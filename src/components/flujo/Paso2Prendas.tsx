@@ -46,8 +46,12 @@ export function Paso2Prendas({
         m.color.toLowerCase().includes(t) ||
         m.material.toLowerCase().includes(t) ||
         m.manga.toLowerCase().includes(t) ||
-        (/manga\s*larga|\bml\b/.test(t) && /larga/i.test(m.manga)) ||
-        (/manga\s*corta|\bmc\b/.test(t) && /corta/i.test(m.manga))
+        // El ERP escribe la manga como ML o MC dentro de la descripción, y el
+        // vendedor la pide como "manga larga". Se aceptan las dos formas.
+        (/manga\s*larga|^ml$/.test(t) &&
+          (/larga/i.test(m.manga) || /\bML\b|M\/LARGA|MANGA LARGA/i.test(m.descripcion))) ||
+        (/manga\s*corta|^mc$/.test(t) &&
+          (/corta/i.test(m.manga) || /\bMC\b|M\/CORTA|MANGA CORTA/i.test(m.descripcion)))
       );
       // Las que tienen foto real van primero: en mostrador se compra viendo.
     }).sort((x, y) => (y.foto ? 1 : 0) - (x.foto ? 1 : 0));
