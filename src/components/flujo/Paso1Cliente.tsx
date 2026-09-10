@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import {
-  ArrowRight, AtSign, BadgeCheck, Building2, CreditCard, Loader2, MapPin, Phone,
-  Store, Tag, Tags, UserCheck,
+  ArrowRight, AtSign, BadgeCheck, Building2, CalendarClock, CreditCard, Loader2,
+  MapPin, Phone, ReceiptText, Store, Tag, UserCheck, UserRound,
 } from "lucide-react";
 import { ivaDeSucursal, LISTAS_PRECIOS, SUCURSALES } from "@/lib/datos-reales";
 import { usePedido } from "@/lib/pedido-erp";
 import type { FilaCliente } from "@/lib/clientes";
+import { buscarDemo, fichaDemo, type FichaCliente } from "@/lib/clientes-demo";
 
 const RFC_MOSTRADOR = "RFC-RETIRADO";
 const CONTACTO_KEY = "unitam:contacto-clientes";
@@ -36,11 +37,12 @@ function guardarContacto(nombre: string, parche: Contacto): void {
 }
 
 export function Paso1Cliente({ onContinuar }: { onContinuar: () => void }) {
-  const { encabezado: e, setEncabezado } = usePedido();
+  const { encabezado: e, setEncabezado, entrega, setEntrega } = usePedido();
   const [sugerencias, setSugerencias] = useState<FilaCliente[]>([]);
   const [buscando, setBuscando] = useState(false);
   const [total, setTotal] = useState<number | null>(null);
   const [reconocido, setReconocido] = useState(false);
+  const [ficha, setFicha] = useState<FichaCliente | null>(null);
   const [abierto, setAbierto] = useState(false);
   const campoNombre = useRef<HTMLInputElement | null>(null);
 
@@ -63,7 +65,8 @@ export function Paso1Cliente({ onContinuar }: { onContinuar: () => void }) {
         .then((m) => {
           if (!vivo) return;
           setTotal(m.TOTAL_CLIENTES);
-          setSugerencias(m.buscarClientes(q));
+          // Los clientes con expediente completo salen primero.
+          setSugerencias([...buscarDemo(q), ...m.buscarClientes(q)] as FilaCliente[]);
           setAbierto(true);
         })
         .finally(() => vivo && setBuscando(false));
@@ -78,15 +81,46 @@ export function Paso1Cliente({ onContinuar }: { onContinuar: () => void }) {
     // El indice del ERP no trae contacto, asi que el WhatsApp y el correo se
     // recuerdan por tablet: la segunda vez que vuelve el mismo cliente ya no
     // hay que volver a preguntarlos. Nada se inventa.
-    const contacto = leerContacto(c[0]);
-    setEncabezado({
-      cliente: c[0],
-      rfc: c[1] || e.rfc,
-      clienteClave: c[2] || c[1],
-      registrado: true,
-      ...(contacto.telefono ? { telefono: contacto.telefono } : {}),
-      ...(contacto.correo ? { correo: contacto.correo } : {}),
-    });
+    const exp = fichaDemo(c[0]);
+    setFicha(exp);
+    if (exp) {
+      // Cliente ya identificado por UNITAM: su expediente llena el pedido
+      // completo, incluida la dirección de envío.
+      setEncabezado({
+        cliente: exp.nombre,
+        clienteClave: exp.clave,
+        rfc: exp.rfc,
+        telefono: exp.whatsapp,
+        correo: exp.correo,
+        lista: exp.lista,
+        condicionPago: exp.condicionPago,
+        agente: exp.agente,
+        regimenFiscal: exp.regimenFiscal,
+        usoCfdi: exp.usoCfdi,
+        tipoPersona: exp.tipoPersona,
+        registrado: true,
+      });
+      setEntrega({
+        calle: exp.calle,
+        numExt: exp.numExt,
+        colonia: exp.colonia,
+        codigoPostal: exp.codigoPostal,
+        municipio: exp.municipio,
+        estado: exp.estado,
+        atencionA: exp.nombre,
+        telefono: exp.whatsapp,
+      });
+    } else {
+      const contacto = leerContacto(c[0]);
+      setEncabezado({
+        cliente: c[0],
+        rfc: c[1] || e.rfc,
+        clienteClave: c[2] || c[1],
+        registrado: true,
+        ...(contacto.telefono ? { telefono: contacto.telefono } : {}),
+        ...(contacto.correo ? { correo: contacto.correo } : {}),
+      });
+    }
     setReconocido(true);
     setAbierto(false);
     setSugerencias([]);
@@ -94,6 +128,7 @@ export function Paso1Cliente({ onContinuar }: { onContinuar: () => void }) {
 
   function limpiarCliente() {
     setReconocido(false);
+    setFicha(null);
     setEncabezado({ cliente: "", rfc: "", clienteClave: "", registrado: false });
     requestAnimationFrame(() => campoNombre.current?.focus());
   }
@@ -209,102 +244,130 @@ export function Paso1Cliente({ onContinuar }: { onContinuar: () => void }) {
           )}
 
           {reconocido && (
-            <article className="animate-rise mt-3 overflow-hidden rounded-2xl border border-success/45 bg-card shadow-[var(--shadow-soft)]">
-              {/* Identidad: iniciales, nombre y sello de registrado */}
-              <header className="flex items-center gap-3 border-b border-border bg-success/8 px-4 py-3">
-                <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-navy font-display text-sm font-bold text-white">
-                  {e.cliente
-                    .split(/\s+/)
-                    .slice(0, 2)
-                    .map((w) => w[0] ?? "")
-                    .join("")
-                    .toUpperCase()}
+            <article className="animate-rise mt-3 rounded-2xl border-l-4 border-l-navy border-y border-r border-y-border border-r-border bg-card px-4 py-3.5 shadow-[var(--shadow-soft)]">
+              {/* Renglón de identidad */}
+              <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                <h3 className="font-display text-lg leading-tight font-semibold text-foreground">
+                  {e.cliente}
+                </h3>
+                <span className="inline-flex items-center gap-1 rounded-full bg-success/15 px-2 py-0.5 text-[10px] font-bold tracking-wide text-success uppercase">
+                  <BadgeCheck className="size-3" strokeWidth={2.8} />
+                  Cliente UNITAM
                 </span>
-                <div className="min-w-0 flex-1">
-                  <p className="line-clamp-1 font-display text-base leading-tight font-semibold text-foreground">
-                    {e.cliente}
-                  </p>
-                  <p className="mt-0.5 inline-flex items-center gap-1 text-[11px] font-bold text-success">
-                    <BadgeCheck className="size-3.5" strokeWidth={2.5} />
-                    Cliente registrado · datos cargados
-                  </p>
-                </div>
+                {e.tipoPersona && (
+                  <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-muted-foreground">
+                    <UserRound className="size-3" />
+                    {e.tipoPersona}
+                  </span>
+                )}
                 <button
                   type="button"
                   onClick={limpiarCliente}
-                  className="press shrink-0 rounded-lg border border-border bg-card px-2.5 py-1.5 text-[11px] font-bold text-muted-foreground"
+                  className="ml-auto text-[11px] font-bold text-primary underline decoration-dotted"
                 >
-                  Es otro
+                  Buscar otro cliente
                 </button>
-              </header>
-
-              {/* Lo fiscal es lo que más pesa aquí: va grande y solo */}
-              <div className="grid gap-px bg-border sm:grid-cols-[1.4fr_1fr]">
-                <div className="bg-card px-4 py-3">
-                  <p className="flex items-center gap-1.5 text-[10px] font-bold tracking-wider text-muted-foreground uppercase">
-                    <Tag className="size-3" />
-                    RFC
-                  </p>
-                  <p
-                    className={`mt-1 font-mono text-lg leading-none font-bold tracking-wide ${
-                      e.rfc ? "text-foreground" : "text-warning-foreground"
-                    }`}
-                  >
-                    {e.rfc || "Sin RFC registrado"}
-                  </p>
-                </div>
-                <div className="bg-card px-4 py-3">
-                  <p className="text-[10px] font-bold tracking-wider text-muted-foreground uppercase">
-                    Clave de cliente
-                  </p>
-                  <p className="mt-1 truncate font-mono text-sm leading-none font-bold text-foreground">
-                    {e.clienteClave || "—"}
-                  </p>
-                </div>
               </div>
 
-              {/* Contacto: lo que falta se ve que falta */}
-              <div className="grid gap-px border-t border-border bg-border sm:grid-cols-2">
+              {/* Datos, en renglones de etiqueta angosta y valor fuerte */}
+              <dl className="mt-3 space-y-px overflow-hidden rounded-xl border border-border">
                 {(
                   [
-                    ["WhatsApp", e.telefono, Phone],
-                    ["Correo", e.correo, AtSign],
+                    [Tag, "RFC", e.rfc, true, !e.rfc],
+                    [ReceiptText, "Régimen fiscal", e.regimenFiscal, false, false],
+                    [ReceiptText, "Uso de CFDI", e.usoCfdi, false, false],
+                    [Phone, "WhatsApp", e.telefono, true, false],
+                    [AtSign, "Correo", e.correo, false, false],
+                    [
+                      MapPin,
+                      "Dirección fiscal",
+                      entrega.calle
+                        ? `${entrega.calle} ${entrega.numExt}, ${entrega.colonia}, ${entrega.municipio}, ${entrega.estado} · CP ${entrega.codigoPostal}`
+                        : "",
+                      false,
+                      false,
+                    ],
                   ] as const
-                ).map(([k, v, Icono]) => (
-                  <div key={k} className="flex items-center gap-2.5 bg-card px-4 py-2.5">
-                    <Icono
-                      className={`size-4 shrink-0 ${v ? "text-primary" : "text-muted-foreground/60"}`}
-                    />
-                    <div className="min-w-0">
-                      <p className="text-[10px] font-bold tracking-wider text-muted-foreground uppercase">
+                )
+                  .filter(([, , v]) => v !== "" || true)
+                  .map(([Icono, k, v, mono, alerta]) => (
+                    <div
+                      key={k}
+                      className="flex items-start gap-2.5 bg-secondary/40 px-3 py-2 odd:bg-card"
+                    >
+                      <Icono className="mt-0.5 size-3.5 shrink-0 text-muted-foreground" />
+                      <dt className="w-28 shrink-0 text-[11px] font-semibold text-muted-foreground">
                         {k}
-                      </p>
-                      <p
-                        className={`truncate text-sm font-semibold ${
-                          v ? "text-foreground" : "text-muted-foreground italic"
+                      </dt>
+                      <dd
+                        className={`min-w-0 flex-1 text-[13px] leading-snug font-semibold ${
+                          mono ? "font-mono tracking-wide" : ""
+                        } ${
+                          v
+                            ? "text-foreground"
+                            : alerta
+                              ? "font-normal text-warning-foreground italic"
+                              : "font-normal text-muted-foreground italic"
                         }`}
                       >
                         {v || "por capturar"}
-                      </p>
+                      </dd>
                     </div>
-                  </div>
-                ))}
+                  ))}
+              </dl>
+
+              {/* Condiciones comerciales e historial */}
+              <div className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[11px]">
+                <span className="inline-flex items-center gap-1.5 font-bold text-primary">
+                  <CreditCard className="size-3.5" />
+                  {e.lista} · {e.condicionPago}
+                </span>
+                {e.agente && (
+                  <span className="inline-flex items-center gap-1.5 text-muted-foreground">
+                    <Building2 className="size-3.5" />
+                    Agente {e.agente}
+                  </span>
+                )}
+                {ficha && (
+                  <>
+                    <span className="inline-flex items-center gap-1.5 text-muted-foreground">
+                      <CalendarClock className="size-3.5" />
+                      {ficha.pedidos} pedidos · último{" "}
+                      {new Date(ficha.ultimoPedido).toLocaleDateString("es-MX", {
+                        day: "2-digit",
+                        month: "short",
+                        year: "numeric",
+                      })}
+                    </span>
+                    <span
+                      className={`ml-auto inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 font-bold ${
+                        ficha.saldo > 0
+                          ? "bg-warning/20 text-warning-foreground"
+                          : "bg-success/15 text-success"
+                      }`}
+                    >
+                      Saldo{" "}
+                      {ficha.saldo.toLocaleString("es-MX", {
+                        style: "currency",
+                        currency: "MXN",
+                      })}{" "}
+                      de{" "}
+                      {ficha.limiteCredito.toLocaleString("es-MX", {
+                        style: "currency",
+                        currency: "MXN",
+                        maximumFractionDigits: 0,
+                      })}
+                    </span>
+                  </>
+                )}
               </div>
 
-              {/* Condiciones comerciales, como etiquetas */}
-              <div className="flex flex-wrap items-center gap-1.5 border-t border-border px-4 py-2.5">
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-50 px-2.5 py-1 text-[11px] font-bold text-primary">
-                  <Tags className="size-3" />
-                  {e.lista}
-                </span>
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-secondary px-2.5 py-1 text-[11px] font-bold text-foreground">
-                  <CreditCard className="size-3" />
-                  {e.condicionPago}
-                </span>
-                <span className="ml-auto text-[10px] text-muted-foreground">
-                  Corregible al facturar
-                </span>
-              </div>
+              {ficha && (
+                <p className="mt-2 border-t border-border pt-2 text-[10px] leading-snug text-warning-foreground">
+                  Expediente de demostración con datos ficticios. Cuando llegue el export real
+                  de clientes, esta ficha se llena desde ahí sin cambiar la pantalla.
+                </p>
+              )}
             </article>
           )}
         </div>

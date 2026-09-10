@@ -112,6 +112,9 @@ export type Encabezado = {
   montoApartado: number;
   /** El cliente venía de la base: sus logotipos ya están digitalizados. */
   registrado: boolean;
+  regimenFiscal: string;
+  usoCfdi: string;
+  tipoPersona: string;
 };
 
 export const OBSERVACIONES_DEFAULT = [
@@ -296,6 +299,9 @@ const ENCABEZADO_INICIAL: Encabezado = {
   tipoDocumento: "BO",
   montoApartado: 0,
   registrado: false,
+  regimenFiscal: "",
+  usoCfdi: "",
+  tipoPersona: "",
 };
 
 const OPCIONES_INICIALES: Opciones = {
