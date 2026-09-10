@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { PRENDAS, precioPrenda, rangoPrenda, type Lista } from "@/lib/catalogo-oficial";
+import { buscarPrendas, extraer } from "@/lib/reno";
 import { POSICIONES_PREVIA, cmDeTamano, precioBordado } from "@/lib/bordado";
 import { formatoMXN, listaValida } from "@/lib/precios";
 import { calcularTotales, piezasDe, type Opciones, type Partida } from "@/lib/calculo";
@@ -74,39 +75,26 @@ export type Pensamiento =
 
 type Json = Record<string, unknown>;
 
+/* Buscar con el MISMO motor que la tablet (@/lib/reno). Tenerlo duplicado
+ * costo lo que se paga siempre por duplicar un criterio: el servidor no sabia
+ * que "polo" es PT_PLAYERA ni que "blanca" es BLANCO, asi que a "polo blanca"
+ * contestaba con la primera prenda que dijera POLO en la descripcion en vez de
+ * la que de verdad corresponde. Un solo motor, un solo orden. */
 function buscarProductos(a: Json, lista: Lista) {
-  const q = String(a["consulta"] ?? "")
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "");
-  const palabras = q.split(/[^a-z0-9]+/).filter((w) => w.length > 2);
+  const consulta = String(a["consulta"] ?? "");
   const limite = Math.min(Number(a["limite"] ?? 3) || 3, 8);
-  const puntos = (p: (typeof PRENDAS)[number]) => {
-    const d = `${p.descripcion} ${p.color} ${p.material} ${p.manga}`
-      .toLowerCase()
-      .normalize("NFD")
-      .replace(/[̀-ͯ]/g, "");
-    const fichas = new Set(d.split(/[^a-z0-9]+/));
-    let n = palabras.reduce((x, w) => x + (fichas.has(w) ? 10 : d.includes(w) ? 4 : 0), 0);
-    if (p.foto) n += 3;
-    if (p.vistas >= 4) n += 2;
-    return n;
-  };
-  return PRENDAS.filter((p) => rangoPrenda(p.sku, lista))
-    .map((p) => ({ p, n: puntos(p) }))
-    .filter((x) => x.n > 0)
-    .sort((a2, b2) => b2.n - a2.n)
-    .slice(0, limite)
-    .map((x) => ({
-      modelo: x.p.sku,
-      descripcion: x.p.descripcion,
-      color: x.p.color,
-      material: x.p.material,
-      manga: x.p.manga,
-      conFoto: Boolean(x.p.foto),
-      desde: rangoPrenda(x.p.sku, lista)?.min ?? null,
-    }));
+  return buscarPrendas(extraer(consulta), lista, limite).map((p) => ({
+    modelo: p.sku,
+    descripcion: p.descripcion,
+    color: p.color,
+    material: p.material,
+    manga: p.manga,
+    vistasFotograficas: p.vistas,
+    tallas: p.tallas.join(" "),
+    desde: rangoPrenda(p.sku, lista)?.min ?? null,
+  }));
 }
+
 
 function verProducto(a: Json, lista: Lista) {
   const modelo = String(a["modelo"] ?? "");
@@ -391,14 +379,44 @@ export async function turno(data: Peticion): Promise<Pensamiento> {
     const ctx = data.contexto;
     const lista = listaValida(ctx.lista);
 
+    /* El pedido entero viaja en la situación, no detrás de una herramienta.
+     * Cada vuelta de herramienta cuesta un viaje completo al proveedor —entre
+     * uno y dos segundos— y el pedido de mostrador cabe en unas líneas. Con
+     * esto, la mayoría de los turnos se contestan en UNA vuelta. */
+    const detalle = ctx.partidas
+      .map((p) => {
+        const renglones = p.renglones
+          .filter((r) => r.cantidad > 0)
+          .map((r) => {
+            const bordados = Object.entries(r.elecciones)
+              .filter(([, e]) => e.logo || e.texto.texto.trim())
+              .map(([c, e]) => {
+                const pos = POSICIONES_PREVIA.find((x) => x.clave === c);
+                return `${e.logoNombre || e.texto.texto || e.logo} en ${pos?.nombre ?? c} (clave ${c}, ${e.tipo} ${e.tamano})`;
+              });
+            return `    ${r.cantidad} talla ${r.talla} a ${formatoMXN(r.precio)}${r.recorte ? " (manga recortada)" : ""}${bordados.length > 0 ? `; bordados: ${bordados.join(" + ")}` : "; sin bordado"}`;
+          })
+          .join("\n");
+        return `  partidaId ${p.id} · ${p.descripcion}${p.color ? ` ${p.color}` : ""} · ${piezasDe(p)} piezas\n${renglones}`;
+      })
+      .join("\n");
+
+    const posiciones = POSICIONES_PREVIA.map(
+      (x) => `  ${x.clave} · ${x.nombre}${x.maxCm != null ? ` · hasta ${x.maxCm} cm` : " · medida pendiente"}`,
+    ).join("\n");
+
     const situacion = [
-      `Cliente: ${ctx.nombre || "sin identificar"}${ctx.registrado ? " (registrado, tiene logotipos digitalizados)" : " (nuevo)"}.`,
+      `Cliente: ${ctx.nombre || "sin identificar"}${ctx.registrado ? " (registrado: sus logotipos ya están digitalizados)" : " (nuevo)"}.`,
       `Sucursal ${ctx.sucursal}. Lista de precios ${lista}.`,
       `Pantalla actual: ${["bienvenida", "cliente", "prendas", "bordado", "revisar y cerrar"][ctx.paso + 1] ?? "prendas"}.`,
-      `Pedido: ${ctx.partidas.length} partidas, ${ctx.partidas.reduce((n, p) => n + piezasDe(p), 0)} piezas.`,
-      ctx.partidas.length > 0
-        ? `Ids de partida: ${ctx.partidas.map((p) => `${p.id}=${p.descripcion}`).join(" | ")}`
-        : "Todavía no hay nada capturado.",
+      "",
+      "PEDIDO AHORA MISMO",
+      ctx.partidas.length > 0 ? detalle : "  Vacío: todavía no hay nada capturado.",
+      "",
+      "POSICIONES DE BORDADO (clave · nombre · máximo real)",
+      posiciones,
+      "",
+      "Lo que acabas de leer YA ES el pedido: no llames resumen_pedido para saber qué lleva ni qué ids usar. Llama resumen_pedido o cotizar solo cuando necesites un monto. Cada herramienta que no necesitas le cuesta segundos de espera a alguien parado frente al mostrador.",
     ].join("\n");
 
     const mensajes: Json[] = [
@@ -452,7 +470,10 @@ export async function turno(data: Peticion): Promise<Pensamiento> {
             /* Holgado a proposito: los modelos de la familia 5 gastan tokens
              * razonando antes de escribir, y con el tope apretado la respuesta
              * llegaba vacia. */
-            max_completion_tokens: 2400,
+            /* Tres líneas de respuesta no necesitan más, y un tope corto es
+             * menos tiempo generando. Con function tools no hay tokens de
+             * razonamiento, así que no hay que reservarlos. */
+            max_completion_tokens: 800,
           }),
         });
       } catch (e) {

@@ -223,8 +223,17 @@ export function buscarPrendas(e: Extraido, lista: Lista, limite = 3): Prenda[] {
      * Con subcadenas, cualquier ruido dictado encontraba prendas. */
     const fichas = new Set(`${d} ${normalizar(p.material)}`.split(/[^a-z0-9]+/));
     for (const w of palabras) if (fichas.has(w)) n += 8;
+    /* Los bonos de presentacion solo cuentan si la prenda YA tenia algo que
+     * ver con lo que se pidio. Si no, la mejor fotografiada del catalogo
+     * saldria ante cualquier ruido dictado, que es justo lo que paso al subir
+     * el bono de las cuatro vistas. */
+    if (n === 0) return 0;
     if (p.foto) n += 12;
-    if (p.vistas >= 4) n += 8;
+    /* DEMO: entre prendas que si vienen al caso, la de las cuatro vistas
+     * fotograficas manda. Es la unica que se puede mostrar bordada por los
+     * cuatro lados, y asi van a quedar todas cuando llegue el resto de la
+     * fotografia; cuando eso pase, este bono vuelve a ser un desempate chico. */
+    if (p.vistas >= 4) n += 24;
     if (e.talla && p.tallas.includes(e.talla)) n += 6;
     return n;
   };
