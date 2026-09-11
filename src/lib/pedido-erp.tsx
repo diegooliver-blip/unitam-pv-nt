@@ -154,6 +154,8 @@ const ENTREGA_INICIAL: Entrega = {
   atencionA: "",
   telefono: "",
   paqueteria: "TIENDA",
+  fechaEntrega: "",
+  fechaAceptada: false,
 };
 
 export function PedidoProvider({ children }: { children: ReactNode }) {

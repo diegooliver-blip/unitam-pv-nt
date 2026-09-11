@@ -100,6 +100,10 @@ export type Entrega = {
   atencionA: string;
   telefono: string;
   paqueteria: string;
+  /* R9 · La fecha se acuerda EN VOZ ALTA y hoy no queda en ningun lado. Aqui
+   * queda, junto con la conformidad del cliente. Ver src/lib/entrega-plazo.ts */
+  fechaEntrega: string;
+  fechaAceptada: boolean;
 };
 
 export type Encabezado = {

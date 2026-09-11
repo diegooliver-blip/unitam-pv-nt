@@ -13,6 +13,7 @@ import {
   Printer,
   Store,
   Truck,
+  CalendarClock,
 } from "lucide-react";
 import { fotoDe } from "@/lib/fotos";
 import { urlArteLogo } from "@/lib/logos-norte-url";
@@ -23,6 +24,13 @@ import { listaValida } from "@/lib/precios";
 import { serviciosDe } from "@/lib/calculo";
 import { faltanDigitalizaciones, motivoDigitalizacion } from "@/lib/digitalizacion";
 import { faltaExistencia, motivoExistencia, sinVerificar, sucursalEsLibre } from "@/lib/existencia";
+import {
+  estadoEntrega,
+  formatoFecha,
+  HAY_CATALOGO_DE_PLAZOS,
+  hoyISO,
+  motivoEntrega,
+} from "@/lib/entrega-plazo";
 
 export function Paso4Cerrar({ onAtras }: { onAtras: () => void }) {
   const {
@@ -61,6 +69,11 @@ export function Paso4Cerrar({ onAtras }: { onAtras: () => void }) {
    * declara, no se finge. */
   const faltaStock = faltaExistencia(partidas, sucursalEsLibre(e.sucursal));
   const renglonesSinVerificar = sinVerificar(partidas);
+
+  /* R9 · La fecha se acuerda en voz alta y hoy no queda registrada en ningun
+   * lado. Aqui queda, y con la conformidad del cliente al lado: una fecha
+   * prometida que nadie acepto es el reclamo que despues no se puede resolver. */
+  const acuerdo = estadoEntrega(entrega);
 
   /* Un pedido con bordado necesita firma; uno sin bordado no tiene diseño que
    * aprobar, y pedirla sería un trámite inventado. */
@@ -349,6 +362,80 @@ export function Paso4Cerrar({ onAtras }: { onAtras: () => void }) {
       {/* Entrega */}
       <section className="mt-5">
         <h3 className="mb-2 text-sm font-bold text-foreground">Entrega</h3>
+
+        {/* R9 · Fecha de entrega con la conformidad del cliente. */}
+        <div
+          className={`mb-3 rounded-xl border p-3.5 ${
+            acuerdo === "acordada"
+              ? "border-success/40 bg-success/5"
+              : acuerdo === "sin-conformidad"
+                ? "border-warning bg-warning/10"
+                : "border-border bg-card"
+          }`}
+        >
+          <div className="flex flex-wrap items-end gap-3">
+            <label className="block">
+              <span className="mb-1.5 flex items-center gap-1.5 text-xs font-bold text-foreground">
+                <CalendarClock className="size-3.5 text-muted-foreground" />
+                Fecha de entrega
+              </span>
+              <input
+                type="date"
+                min={hoyISO()}
+                value={entrega.fechaEntrega}
+                onChange={(ev) =>
+                  // Cambiar la fecha tira la conformidad: el cliente acepto UNA
+                  // fecha, no cualquiera.
+                  setEntrega({ fechaEntrega: ev.target.value, fechaAceptada: false })
+                }
+                className="min-h-12 rounded-xl border border-input bg-card px-3 text-sm outline-none focus:border-primary focus:ring-4 focus:ring-ring/20"
+              />
+            </label>
+
+            {entrega.fechaEntrega && (
+              <label className="press flex min-h-12 cursor-pointer items-center gap-2.5 rounded-xl border border-border bg-card px-3.5">
+                <input
+                  type="checkbox"
+                  checked={entrega.fechaAceptada}
+                  onChange={() => setEntrega({ fechaAceptada: !entrega.fechaAceptada })}
+                  className="size-4 accent-[var(--primary)]"
+                />
+                <span className="text-xs font-bold text-foreground">
+                  El cliente aceptó esta fecha
+                </span>
+              </label>
+            )}
+          </div>
+
+          {entrega.fechaEntrega ? (
+            <p className="mt-2 text-[11px] leading-snug text-muted-foreground">
+              {acuerdo === "acordada" ? (
+                <>
+                  Acordado:{" "}
+                  <span className="font-semibold text-foreground">
+                    {formatoFecha(entrega.fechaEntrega)}
+                  </span>
+                  . Queda registrado en el pedido.
+                </>
+              ) : (
+                <span className="font-semibold text-warning-foreground">
+                  {motivoEntrega(entrega)}
+                </span>
+              )}
+            </p>
+          ) : (
+            <p className="mt-2 text-[11px] leading-snug text-muted-foreground">
+              Consulta la carga de bordado y dile la fecha en voz alta.{" "}
+              {!HAY_CATALOGO_DE_PLAZOS && (
+                <span className="text-warning-foreground">
+                  Los plazos por sucursal del ERP todavía no están cargados, así que la fecha se
+                  captura a mano.
+                </span>
+              )}
+            </p>
+          )}
+        </div>
+
         <div className="flex gap-2">
           {(
             [

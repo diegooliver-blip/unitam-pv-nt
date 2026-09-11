@@ -1,14 +1,15 @@
 {
-  "origen": "Colaboradoras de sucursal, proceso-02",
+  "origen": "ERP (PlazoEntregaRepository.cs) + colaboradoras, proceso-02",
   "estado": "PENDIENTE",
   "fecha": "2026-09-11",
   "pregunta": "Cuestionario: cuanto tarda cada tipo de pedido y de donde sale la fecha",
-  "nota": "Confirmado SOLO el mecanismo (R9): antes de aceptar la prenda se consulta la carga del area de bordado/diseno, se traduce a una fecha y se le pide conformidad al cliente EN VOZ ALTA. Es una conversacion, no un campo. Ningun numero esta confirmado.",
+  "nota": "Confirmado el MECANISMO (R9): antes de aceptar la prenda se consulta la carga del area de bordado/diseno, se traduce a una fecha y se le pide conformidad al cliente EN VOZ ALTA. Leyendo el ERP (PlazoEntregaRepository.cs, 2026-09-11) se supo la forma exacta: los plazos se listan POR SUCURSAL y cada uno trae clave, descripcion y dias. El catalogo vive en la base del ERP (Spu_PlazoEntregaPedido_Lkp) y no lo tenemos. Ningun numero esta confirmado.",
   "esquema": {
-    "tipoPedido": "que clase de pedido",
-    "diasHabiles": "plazo en dias habiles",
-    "dependeDe": "que hace variar el plazo",
-    "negociable": "si se acuerda con el cliente"
+    "sucursal": "clave de la sucursal a la que aplica el plazo",
+    "clave": "cve_entrega del ERP",
+    "descripcion": "como se le dice al cliente",
+    "dias": "numero de dias del plazo",
+    "diasHabiles": "PENDIENTE: no se sabe si los dias del ERP son naturales o habiles"
   },
   "plazos": []
 }

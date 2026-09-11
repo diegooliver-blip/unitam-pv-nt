@@ -188,11 +188,11 @@ export const CENSO: readonly DatoDeNegocio[] = [
     bloquea: "R25 queda a medias",
   },
   {
-    dato: "Tiempos de entrega por tipo de pedido",
-    donde: "negocio/fechas-entrega.json",
+    dato: "Catálogo de plazos de entrega por sucursal",
+    donde: "negocio/fechas-entrega.json (esquema del ERP)",
     estado: "PENDIENTE",
     fuente: "",
-    bloquea: "No existe fecha de entrega",
+    bloquea: "R9: la fecha se captura a mano porque no hay plazos que proponer",
   },
   {
     dato: "Existencia en almacén / tienda / traspaso",
@@ -214,6 +214,13 @@ export const CENSO: readonly DatoDeNegocio[] = [
     estado: "PENDIENTE",
     fuente: "",
     bloquea: "R6, R7, R21",
+  },
+  {
+    dato: "Si los dias de plazo del ERP son naturales o habiles",
+    donde: "negocio/fechas-entrega.json",
+    estado: "PENDIENTE",
+    fuente: "",
+    bloquea: "R9: cambia la fecha que se le promete al cliente",
   },
   {
     dato: "Compatibilidad de aplicar estilo",

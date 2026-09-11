@@ -52,7 +52,7 @@ La auditoría completa está en `conocimiento/negocio/auditoria-nt-ventas.md`.
 
 | Vuelta | Qué se entregó | Dónde |
 |---|---|---|
-| v31 | Registro de procedencia: 16 REAL / 12 PENDIENTE / 8 DEMO | `datos-reales/REGISTRO-DE-DATOS.md`, ruta `/datos` |
+| v31 | Registro de procedencia: 16 REAL / 14 PENDIENTE / 8 DEMO | `datos-reales/REGISTRO-DE-DATOS.md`, ruta `/datos` |
 | v31 | 7 recipientes vacíos con esquema + validador que rompe el build | `datos-reales/negocio/`, `scripts/validar-datos-negocio.mjs` |
 | v31 | Digitalización obligatoria (R24) y una por tamaño de logo (R25) | `src/lib/digitalizacion.ts` |
 | v31 | Búsqueda tolerante de logotipo (R14) | `src/lib/logos-norte.ts` |
@@ -61,6 +61,7 @@ La auditoría completa está en `conocimiento/negocio/auditoria-nt-ventas.md`.
 | — | Alta de cliente nuevo en 3 preguntas progresivas | `src/components/flujo/AltaClienteNuevo.tsx` |
 | — | Auditoría del grupo de ventas del ERP | `conocimiento/negocio/auditoria-nt-ventas.md` |
 | — | **Existencia (R1, R2)**: semáforo por talla, bloqueo al cerrar, declaración honesta | `src/lib/existencia.ts` |
+| — | **Fecha de entrega con conformidad (R9)**: la fecha y el "sí" del cliente quedan registrados | `src/lib/entrega-plazo.ts` |
 
 ## 4. La ultima pieza terminada, con detalle
 
@@ -91,11 +92,24 @@ Lo que ya funciona hoy:
 por SKU y talla, por almacen) y el mapa sucursal -> SucLib. Sin eso, la pantalla dice la verdad
 pero no protege de nada.
 
+## 4c. Como quedo la fecha de entrega
+
+Leyendo `PlazoEntregaRepository.cs` se supo la forma real: los plazos se listan **por
+sucursal** y cada uno trae `clave`, `descripcion` y `dias`. Vienen de la base del ERP
+(`Spu_PlazoEntregaPedido_Lkp`) y **no los tenemos**, asi que la fecha se captura a mano y la
+pantalla lo dice.
+
+Lo que si aporta, y es lo que R9 pide de verdad: la fecha **y la conformidad del cliente**
+quedan registradas en el pedido. Cambiar la fecha tira la conformidad, porque el cliente
+acepto UNA fecha, no cualquiera. Hoy ese "si" se da de viva voz y no queda en ningun lado.
+
+Dos pendientes nuevos: el catalogo de plazos por sucursal, y si los `dias` del ERP son
+naturales o habiles (cambia la fecha que se promete).
+
 ## 5. Lo que sigue, en orden
 
 | # | Qué | Por qué ese orden |
 |---|---|---|
-| P0 | **Plazo y fecha de entrega** (R9) | `EditorPedido` lo modela como `PlazoEntrega` + `FechaEntrega` + `FechaVigencia`. Hoy la fecha se acuerda en voz alta y no queda registrada |
 | P1 | **Logotipo completo**: técnica × tamaño × posición con medidas (R3, R15) | `PedidoItemPersonalizacion` tiene 28 campos; nosotros 8. Es lo que más pantalla nueva genera |
 | P1 | **Estados de autorización del logotipo** (R6, R21) | El ERP tiene el ciclo completo: diseño no terminó · cliente rechazó · sin respuesta · autorizado |
 | P1 | **Anticipo con paso de cobro** (R26) | La regla ya está en `src/lib/anticipo.ts` y no tiene dónde aplicarse |
