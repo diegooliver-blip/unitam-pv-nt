@@ -23,7 +23,7 @@ import {
   Zap,
 } from "lucide-react";
 import QRCode from "qrcode";
-import { TIPOS_LOGO, servicioLogo } from "@/lib/catalogo-oficial";
+import { servicioLogo } from "@/lib/catalogo-oficial";
 import { formatoMXN, listaValida, type Lista } from "@/lib/precios";
 import { fotoDe } from "@/lib/fotos";
 import {
@@ -35,7 +35,6 @@ import {
   guardarReciente,
   leerRecientes,
   MAX_CARACTERES_TEXTO,
-  OPCIONES_TAMANO,
   encuadreEnVista,
   POSICION_DEFAULT,
   POSICIONES_PREVIA,
@@ -55,6 +54,7 @@ import { urlArteLogo } from "@/lib/logos-norte-url";
 import { PASOS_GENERANDO, useContador, useTextoRotando } from "@/lib/motion";
 import { EstudioLogo } from "@/components/erp/EstudioLogo";
 import type { FilaLogo } from "@/lib/logos-norte";
+import { opcionesTamanoDe, sinPrecio, tamanosNoOfrecidos, TIPOS_LOGO } from "@/lib/variantes-logo";
 
 /* Estructura: todas las opciones a la izquierda, la prenda grande a la
  * derecha. El bordado se elige TALLA POR TALLA: las 5 M pueden llevar IMSS,
@@ -761,7 +761,7 @@ function Editor({ partida, generando }: { partida: Partida; generando: boolean }
                 Tamaño
               </p>
               <div className="grid grid-cols-3 gap-1.5">
-                {OPCIONES_TAMANO.map((t) => {
+                {opcionesTamanoDe(el.tipo).map((t) => {
                   const cm = cmDeTamano(pos, t.valor);
                   return (
                     <button
@@ -781,7 +781,9 @@ function Editor({ partida, generando }: { partida: Partida; generando: boolean }
                         {cm != null ? `${cm} cm` : "—"}
                       </span>
                       <span className="block text-[10px] font-bold tabular-nums text-primary">
-                        {formatoMXN(precioBordado(el.tipo, t.valor, lista))}
+                        {sinPrecio(el.tipo, t.etiqueta)
+                          ? "sin precio"
+                          : formatoMXN(precioBordado(el.tipo, t.valor, lista))}
                       </span>
                       <span className="block font-mono text-[9px] text-muted-foreground">
                         {servicioLogo(el.tipo, t.etiqueta)?.sku ?? "—"}
@@ -790,6 +792,19 @@ function Editor({ partida, generando }: { partida: Partida; generando: boolean }
                   );
                 })}
               </div>
+
+              {/* R3 · Los tamanos salen del catalogo real y son distintos por
+               * tecnica: una gorra no existe en Grande, y el impreso y el
+               * vinil si tienen Extra Grande. Lo que el catalogo tiene y este
+               * flujo todavia no sabe componer, se declara en vez de
+               * desaparecerlo. */}
+              {tamanosNoOfrecidos(el.tipo).length > 0 && (
+                <p className="mt-2 text-[10px] leading-snug text-warning-foreground">
+                  {el.tipo} también existe en{" "}
+                  <span className="font-bold">{tamanosNoOfrecidos(el.tipo).join(" y ")}</span>, que
+                  todavía no se puede componer en la vista previa. Pídelo con tu asesor.
+                </p>
+              )}
 
               <p className="mt-3 mb-1.5 text-[10px] font-bold tracking-wider text-muted-foreground uppercase">
                 Técnica

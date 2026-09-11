@@ -18,6 +18,7 @@
     "datos:probar": "tsx evals/datos/reglas-v31.ts",
     "datos:probar:existencia": "tsx evals/datos/reglas-existencia.ts",
     "datos:probar:entrega": "tsx evals/datos/reglas-entrega.ts",
+    "datos:probar:variantes": "tsx evals/datos/reglas-variantes.ts",
     "e2e": "playwright test",
     "e2e:ui": "playwright test --ui"
   },

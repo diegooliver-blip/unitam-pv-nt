@@ -52,7 +52,7 @@ La auditoría completa está en `conocimiento/negocio/auditoria-nt-ventas.md`.
 
 | Vuelta | Qué se entregó | Dónde |
 |---|---|---|
-| v31 | Registro de procedencia: 16 REAL / 14 PENDIENTE / 8 DEMO | `datos-reales/REGISTRO-DE-DATOS.md`, ruta `/datos` |
+| v31 | Registro de procedencia: 17 REAL / 14 PENDIENTE / 8 DEMO | `datos-reales/REGISTRO-DE-DATOS.md`, ruta `/datos` |
 | v31 | 7 recipientes vacíos con esquema + validador que rompe el build | `datos-reales/negocio/`, `scripts/validar-datos-negocio.mjs` |
 | v31 | Digitalización obligatoria (R24) y una por tamaño de logo (R25) | `src/lib/digitalizacion.ts` |
 | v31 | Búsqueda tolerante de logotipo (R14) | `src/lib/logos-norte.ts` |
@@ -62,6 +62,7 @@ La auditoría completa está en `conocimiento/negocio/auditoria-nt-ventas.md`.
 | — | Auditoría del grupo de ventas del ERP | `conocimiento/negocio/auditoria-nt-ventas.md` |
 | — | **Existencia (R1, R2)**: semáforo por talla, bloqueo al cerrar, declaración honesta | `src/lib/existencia.ts` |
 | — | **Fecha de entrega con conformidad (R9)**: la fecha y el "sí" del cliente quedan registrados | `src/lib/entrega-plazo.ts` |
+| — | **Variante = técnica × tamaño (R3)**: la matriz real 7 × 4, asimétrica, mandando en la pantalla | `src/lib/variantes-logo.ts` |
 
 ## 4. La ultima pieza terminada, con detalle
 
@@ -106,11 +107,29 @@ acepto UNA fecha, no cualquiera. Hoy ese "si" se da de viva voz y no queda en ni
 Dos pendientes nuevos: el catalogo de plazos por sucursal, y si los `dias` del ERP son
 naturales o habiles (cambia la fecha que se promete).
 
+## 4d. Como quedo la variante de logotipo
+
+Se encontro un error real que se estaba cometiendo: la pantalla ofrecia los MISMOS tres
+tamanos para todas las tecnicas. El catalogo real dice otra cosa y es asimetrico:
+
+    Bordado, Bordado con Aplicacion,
+    Bordado dry action, Parche ......... Chico - Mediano - Grande
+    Gorra ............................. Chico - Mediano            (NO hay Grande)
+    Impreso, Vinil .................... Chico - Mediano - Grande - Extra Grande
+
+O sea que se le ofrecia "Grande" a una gorra --que no existe-- y se le escondia "Extra
+Grande" a quien pedia impreso o vinil.
+
+Las pruebas destaparon ademas que hay DOS fuentes reales y no coinciden, y la diferencia es
+legitima: `SKUsPosicionesTamanosLogos.xlsx` (39 renglones) dice QUE COMBINACIONES EXISTEN, y
+la Lista de Precios OFICIAL (25 articulos) dice CUANTO CUESTAN. No todas las de la primera
+tienen precio en la segunda; esas salen marcadas como "sin precio" en vez de con un cero.
+
 ## 5. Lo que sigue, en orden
 
 | # | Qué | Por qué ese orden |
 |---|---|---|
-| P1 | **Logotipo completo**: técnica × tamaño × posición con medidas (R3, R15) | `PedidoItemPersonalizacion` tiene 28 campos; nosotros 8. Es lo que más pantalla nueva genera |
+| P1 | **Logotipo: posición con medidas y observaciones** (R15, R17, R18) | Falta la otra mitad de `PedidoItemPersonalizacion`: Ancho, Alto, AnchoX, AltoY, ClavePosicion, EspecificacionPosic, ObservacionesLogotipo. La variante técnica × tamaño YA quedó |
 | P1 | **Estados de autorización del logotipo** (R6, R21) | El ERP tiene el ciclo completo: diseño no terminó · cliente rechazó · sin respuesta · autorizado |
 | P1 | **Anticipo con paso de cobro** (R26) | La regla ya está en `src/lib/anticipo.ts` y no tiene dónde aplicarse |
 | P2 | Prospecto, orden de compra, agente | Cabecera del pedido |

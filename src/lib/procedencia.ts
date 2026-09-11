@@ -109,6 +109,13 @@ export const CENSO: readonly DatoDeNegocio[] = [
     bloquea: "No confirmado que sea el de mostrador",
   },
   {
+    dato: "Matriz variante = técnica × tamaño (7 × 4, asimétrica)",
+    donde: "src/lib/variantes-logo.ts",
+    estado: "REAL",
+    fuente: "SKUsPosicionesTamanosLogos.xlsx · MASTER §3.2",
+    bloquea: "Hay combinaciones que existen y la lista de precios no cotiza",
+  },
+  {
     dato: "Catálogos SAT (régimen, uso de CFDI)",
     donde: "src/lib/sat.ts",
     estado: "REAL",
@@ -160,11 +167,11 @@ export const CENSO: readonly DatoDeNegocio[] = [
     bloquea: "R15 no se puede aplicar de verdad",
   },
   {
-    dato: "Tamaños de logotipo reales",
+    dato: "Tamaños de logotipo como los nombra la sucursal",
     donde: "negocio/tamanos-logotipo.json",
     estado: "PENDIENTE",
     fuente: "",
-    bloquea: "El enum de 3 no coincide con el ERP ni con la sucursal",
+    bloquea: "La sucursal habló de 2 (chico/grande) y el catálogo trae 4",
   },
   {
     dato: "Catálogo de colores de hilo",

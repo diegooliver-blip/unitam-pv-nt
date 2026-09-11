@@ -15,7 +15,7 @@ Tres estados y no hay un cuarto:
 
 | Estado | Datos |
 |---|---|
-| **REAL** | **16** |
+| **REAL** | **17** |
 | **PENDIENTE** | **14** |
 | **DEMO** | **8** |
 
@@ -40,6 +40,7 @@ contra los archivos de `datos-reales/negocio/`.
 | Condiciones de pago (14) | `src/lib/datos-reales.ts` | ERP, MASTER §1.4 | UNITAM | — |
 | Estatus del ciclo de pedido (27) | `datos-reales/erp/` | ERP, MASTER §1.2 | UNITAM | — |
 | Cargo de digitalización (SKU LG012A / LG013A) | `src/lib/precios.ts:82` | Excel oficial | UNITAM | — |
+| **Matriz variante = técnica × tamaño (7 × 4, asimétrica)** | `src/lib/variantes-logo.ts` | SKUsPosicionesTamanosLogos.xlsx, MASTER §3.2 | UNITAM | Hay combinaciones que existen y la Lista de Precios no cotiza |
 | Catálogos SAT (régimen, uso de CFDI) | `src/lib/sat.ts` | Catálogos oficiales del SAT vigentes | SAT | Subconjunto de mostrador; el completo llega del ERP |
 | **Talla caballero S = 36** | `datos-reales/negocio/tallas-equivalencias.json` | **proceso-02, 2026-09-11** | Colaboradoras | El resto de la tabla es PENDIENTE |
 | **Posición más común = lado izquierdo** | `datos-reales/negocio/posiciones-bordado.json`, `src/lib/bordado.ts` | **proceso-01, 2026-09-11** | Colaboradoras | — |
@@ -80,10 +81,10 @@ contra los archivos de `datos-reales/negocio/`.
 
 ## Cómo se lee este archivo
 
-La pregunta que contesta es **"¿qué tan demo sigue siendo esto?"**. Hoy: 16 datos con
+La pregunta que contesta es **"¿qué tan demo sigue siendo esto?"**. Hoy: 17 datos con
 procedencia, 14 huecos declarados y 8 valores inventados que todavía sostienen la pantalla.
 El mismo conteo, sacado del censo en código, se ve en la app corriendo en **`/datos`**.
-De los 16 REAL, solo **3 vienen de las colaboradoras** (talla S = 36, lado izquierdo,
+De los 17 REAL, solo **3 vienen de las colaboradoras** (talla S = 36, lado izquierdo,
 umbral $3,000); los otros 13 venían ya del ERP y del Excel oficial.
 
 Cuando lleguen las respuestas del cuestionario, cargarlas debe ser **editar un JSON de
