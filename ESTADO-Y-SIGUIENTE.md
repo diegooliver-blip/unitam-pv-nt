@@ -52,7 +52,7 @@ La auditoría completa está en `conocimiento/negocio/auditoria-nt-ventas.md`.
 
 | Vuelta | Qué se entregó | Dónde |
 |---|---|---|
-| v31 | Registro de procedencia: 16 REAL / 11 PENDIENTE / 8 DEMO | `datos-reales/REGISTRO-DE-DATOS.md`, ruta `/datos` |
+| v31 | Registro de procedencia: 16 REAL / 12 PENDIENTE / 8 DEMO | `datos-reales/REGISTRO-DE-DATOS.md`, ruta `/datos` |
 | v31 | 7 recipientes vacíos con esquema + validador que rompe el build | `datos-reales/negocio/`, `scripts/validar-datos-negocio.mjs` |
 | v31 | Digitalización obligatoria (R24) y una por tamaño de logo (R25) | `src/lib/digitalizacion.ts` |
 | v31 | Búsqueda tolerante de logotipo (R14) | `src/lib/logos-norte.ts` |
@@ -60,12 +60,9 @@ La auditoría completa está en `conocimiento/negocio/auditoria-nt-ventas.md`.
 | v31 | RENO lee su vocabulario de `conocimiento/negocio/` | `scripts/vocabulario-reno.mjs` |
 | — | Alta de cliente nuevo en 3 preguntas progresivas | `src/components/flujo/AltaClienteNuevo.tsx` |
 | — | Auditoría del grupo de ventas del ERP | `conocimiento/negocio/auditoria-nt-ventas.md` |
+| — | **Existencia (R1, R2)**: semáforo por talla, bloqueo al cerrar, declaración honesta | `src/lib/existencia.ts` |
 
-## 4. En curso
-
-Nada. La pieza P0 de existencia quedo terminada (ver seccion 3).
-
-## 4b. Como quedo la existencia
+## 4. La ultima pieza terminada, con detalle
 
 **P0 · Existencia (R1 y R2).** TERMINADA el 2026-09-11. `src/lib/existencia.ts`, 18 pruebas.
 
