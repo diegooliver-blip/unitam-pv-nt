@@ -16,7 +16,7 @@ Tres estados y no hay un cuarto:
 | Estado | Datos |
 |---|---|
 | **REAL** | **17** |
-| **PENDIENTE** | **14** |
+| **PENDIENTE** | **13** |
 | **DEMO** | **8** |
 
 Verificable con `npm run datos:validar`, que cuenta las filas de este archivo y las coteja
@@ -82,7 +82,7 @@ contra los archivos de `datos-reales/negocio/`.
 ## Cómo se lee este archivo
 
 La pregunta que contesta es **"¿qué tan demo sigue siendo esto?"**. Hoy: 17 datos con
-procedencia, 14 huecos declarados y 8 valores inventados que todavía sostienen la pantalla.
+procedencia, 13 huecos declarados y 8 valores inventados que todavía sostienen la pantalla.
 El mismo conteo, sacado del censo en código, se ve en la app corriendo en **`/datos`**.
 De los 17 REAL, solo **3 vienen de las colaboradoras** (talla S = 36, lado izquierdo,
 umbral $3,000); los otros 13 venían ya del ERP y del Excel oficial.

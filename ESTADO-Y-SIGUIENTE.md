@@ -52,7 +52,7 @@ La auditoría completa está en `conocimiento/negocio/auditoria-nt-ventas.md`.
 
 | Vuelta | Qué se entregó | Dónde |
 |---|---|---|
-| v31 | Registro de procedencia: 17 REAL / 14 PENDIENTE / 8 DEMO | `datos-reales/REGISTRO-DE-DATOS.md`, ruta `/datos` |
+| v31 | Registro de procedencia: 17 REAL / 13 PENDIENTE / 8 DEMO | `datos-reales/REGISTRO-DE-DATOS.md`, ruta `/datos` |
 | v31 | 7 recipientes vacíos con esquema + validador que rompe el build | `datos-reales/negocio/`, `scripts/validar-datos-negocio.mjs` |
 | v31 | Digitalización obligatoria (R24) y una por tamaño de logo (R25) | `src/lib/digitalizacion.ts` |
 | v31 | Búsqueda tolerante de logotipo (R14) | `src/lib/logos-norte.ts` |
