@@ -220,6 +220,8 @@ textarea {
   body {
     -webkit-text-size-adjust: 100%;
     overscroll-behavior-y: none;
+    /* El degradado full-bleed mide 100vw: nunca debe abrir scroll lateral. */
+    overflow-x: clip;
   }
 
   body {

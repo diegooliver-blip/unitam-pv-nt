@@ -157,14 +157,19 @@
 .aurora::before {
   content: "";
   position: absolute;
-  inset: -12% -6% auto -6%;
-  height: 62vh;
+  /* Full-bleed: el degradado no se corta con el contenedor de lectura,
+   * cruza todo el ancho de la pantalla. */
+  top: -12%;
+  left: 50%;
+  width: 100vw;
+  translate: -50% 0;
+  height: 72vh;
   z-index: -1;
   pointer-events: none;
-  opacity: 0.08;
+  opacity: 0.16;
   background-image:
-    radial-gradient(42vw 34vh at var(--aurora-a) 12%, var(--unitam-azure), transparent 70%),
-    radial-gradient(38vw 30vh at var(--aurora-b) 4%, var(--unitam-navy), transparent 72%);
+    radial-gradient(62vw 40vh at var(--aurora-a) 10%, var(--unitam-azure), transparent 72%),
+    radial-gradient(58vw 36vh at var(--aurora-b) 2%, var(--unitam-navy), transparent 74%);
   animation: corre-aurora 18s var(--ease-in-out-quart) infinite alternate;
 }
 
