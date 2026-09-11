@@ -46,7 +46,13 @@ Arquitectura del ERP: `Unitam.UI` (WinForms) → `Unitam.Core` (reglas) → `Uni
 (datos) → `Unitam.DataEntities` (entidades). **Una carpeta por módulo con el mismo nombre en
 las cuatro capas.** Si buscas una regla, empieza por `Unitam.Core/<Modulo>/Models/`.
 
-La auditoría completa está en `conocimiento/negocio/auditoria-nt-ventas.md`.
+La auditoría está en `conocimiento/negocio/auditoria-nt-ventas.md`.
+
+**`conocimiento/negocio/reglas-del-erp.md` es el catálogo completo: 142 reglas confirmadas,
+extraídas leyendo el código de los 10 módulos de ventas y verificadas una por una contra el
+archivo citado.** De esas, **70 se pueden implementar hoy** sin ningún dato que nos falte. Esa
+es la lista de trabajo del proyecto de aquí en adelante: cada renglón dice qué hace el ERP,
+qué impacto tiene, qué dato haría falta y en qué archivo del NT está la prueba.
 
 ## 3. Terminado
 
@@ -65,6 +71,12 @@ La auditoría completa está en `conocimiento/negocio/auditoria-nt-ventas.md`.
 | — | **Variante = técnica × tamaño (R3)**: la matriz real 7 × 4, asimétrica, mandando en la pantalla | `src/lib/variantes-logo.ts` |
 | — | **Anticipo con paso de cobro (R26)**: qué se cobra hoy, cuánto queda a deber | `Paso4Cerrar.tsx` + `src/lib/anticipo.ts` |
 | — | **La hoja que el cliente se lleva (R27)**: documento completo, con hoja de impresión propia | `src/components/DocumentoPedido.tsx` |
+| — | **Checklist de cierre**: el pedido dice qué le falta desde el paso 1 | `src/lib/cierre.ts` |
+| — | **142 reglas del ERP catalogadas y verificadas** | `conocimiento/negocio/reglas-del-erp.md` |
+| — | Fecha de entrega: ni fin de semana ni fecha pasada | `src/lib/entrega-plazo.ts` |
+| — | Venta de mostrador con el RFC genérico del SAT | `src/lib/sat.ts` |
+| — | El correo del cliente no puede ser uno interno de UNITAM | `src/lib/sat.ts` |
+| — | El cobro no excede el total: lo demás es cambio | `Paso4Cerrar.tsx` |
 
 ## 4. La ultima pieza terminada, con detalle
 
@@ -160,5 +172,5 @@ npm run build            # valida datos de negocio y luego construye
 npm run datos:validar    # el validador de procedencia, solo
 npm run datos:probar     # las reglas de v31 contra datos reales
 npm run evals:reno       # 108 casos de RENO, sin gastar tokens
-npx playwright test      # 12 pruebas en viewport de iPad
+npx playwright test      # 14 pruebas en viewport de iPad
 ```

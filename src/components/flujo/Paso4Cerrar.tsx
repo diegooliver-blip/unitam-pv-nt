@@ -28,6 +28,7 @@ import { faltanDigitalizaciones, motivoDigitalizacion } from "@/lib/digitalizaci
 import { faltaExistencia, motivoExistencia, sinVerificar, sucursalEsLibre } from "@/lib/existencia";
 import {
   estadoEntrega,
+  fechaEntregaInvalida,
   formatoFecha,
   HAY_CATALOGO_DE_PLAZOS,
   hoyISO,
@@ -54,6 +55,7 @@ export function Paso4Cerrar({ onAtras }: { onAtras: () => void }) {
     reiniciar,
   } = usePedido();
   const [verObs, setVerObs] = useState(false);
+  const [cambio, setCambio] = useState(0);
   const [firmando, setFirmando] = useState(false);
   const [trazoIniciado, setTrazoIniciado] = useState(false);
   const cajaFirma = useRef<HTMLElement | null>(null);
@@ -78,6 +80,7 @@ export function Paso4Cerrar({ onAtras }: { onAtras: () => void }) {
    * lado. Aqui queda, y con la conformidad del cliente al lado: una fecha
    * prometida que nadie acepto es el reclamo que despues no se puede resolver. */
   const acuerdo = estadoEntrega(entrega);
+  const fechaMala = fechaEntregaInvalida(entrega.fechaEntrega);
 
   /* R26 · Umbral de anticipo, confirmado en los dos procesos documentados.
    * Hasta hoy la regla existia en codigo y no tenia donde aplicarse: el pedido
@@ -430,6 +433,11 @@ export function Paso4Cerrar({ onAtras }: { onAtras: () => void }) {
             )}
           </div>
 
+          {fechaMala && (
+            <p role="alert" className="mt-2 text-[11px] font-bold text-destructive">
+              {fechaMala}
+            </p>
+          )}
           {entrega.fechaEntrega ? (
             <p className="mt-2 text-[11px] leading-snug text-muted-foreground">
               {acuerdo === "acordada" ? (
@@ -659,11 +667,13 @@ export function Paso4Cerrar({ onAtras }: { onAtras: () => void }) {
                 inputMode="decimal"
                 value={e.montoApartado || ""}
                 placeholder={String(Math.round(anticipo.montoMinimo))}
-                onChange={(ev) =>
-                  setEncabezado({
-                    montoApartado: Number(ev.target.value.replace(/[^\d.]/g, "")) || 0,
-                  })
-                }
+                onChange={(ev) => {
+                  /* El ERP no deja que el pago exceda el importe: aplica solo lo
+                   * que se debe y lo demas es cambio (Facturas/UscVentaMostrador). */
+                  const tecleado = Number(ev.target.value.replace(/[^\d.]/g, "")) || 0;
+                  setEncabezado({ montoApartado: Math.min(tecleado, t.total) });
+                  setCambio(Math.max(0, tecleado - t.total));
+                }}
                 className={`min-h-12 w-32 rounded-xl border bg-card px-3 text-sm font-bold tabular-nums outline-none focus:ring-4 focus:ring-ring/20 ${
                   cobroInsuficiente ? "border-warning" : "border-input focus:border-primary"
                 }`}
@@ -687,6 +697,11 @@ export function Paso4Cerrar({ onAtras }: { onAtras: () => void }) {
             </p>
           </div>
 
+          {cambio > 0 && (
+            <p className="mt-2 text-[11px] font-bold text-success">
+              Cambio para el cliente: {formatoMXN(cambio)}
+            </p>
+          )}
           {cobroInsuficiente && (
             <p className="mt-2 text-[11px] font-semibold text-warning-foreground">
               Con {formatoMXN(e.montoApartado)} no alcanza. Un pedido de más de{" "}

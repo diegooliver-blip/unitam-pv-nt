@@ -16,6 +16,7 @@ import { ivaDeSucursal, SUCURSALES } from "@/lib/datos-reales";
 import { LISTAS } from "@/lib/precios";
 import { usePedido } from "@/lib/pedido-erp";
 import {
+  correoInterno,
   correoValido,
   CP_VALIDO,
   etiqueta,
@@ -26,6 +27,7 @@ import {
   rfcValido,
   soloDigitos,
   telefonoCompleto,
+  RFC_MOSTRADOR,
   USO_CFDI_DEFAULT,
   USOS_CFDI,
 } from "@/lib/sat";
@@ -244,7 +246,9 @@ export function AltaClienteNuevo({ onContinuar }: { onContinuar: () => void }) {
             />
             {!correoOk && (
               <p className="mt-1.5 text-[11px] font-semibold text-warning-foreground">
-                Ese correo no se ve completo. Déjalo en blanco si no lo tienes.
+                {correoInterno(e.correo)
+                  ? "Ese es un correo de UNITAM. Aquí va el del cliente: por ahí se le manda la autorización del logotipo."
+                  : "Ese correo no se ve completo. Déjalo en blanco si no lo tienes."}
               </p>
             )}
 
@@ -288,6 +292,26 @@ export function AltaClienteNuevo({ onContinuar }: { onContinuar: () => void }) {
                 El nombre de arriba se usa tal cual como razón social: tiene que coincidir con la
                 constancia de situación fiscal.
               </p>
+
+              {/* Venta de mostrador: el ERP escribe solo el RFC generico del SAT
+               * para publico en general y exige que sea exactamente ese. */}
+              <button
+                type="button"
+                onClick={() =>
+                  setEncabezado({
+                    rfc: RFC_MOSTRADOR,
+                    tipoPersona: "Venta mostrador",
+                    regimenFiscal: "616 · Sin obligaciones fiscales",
+                  })
+                }
+                className={`touch press mt-3 w-full rounded-xl border-2 px-3.5 text-xs font-bold ${
+                  e.rfc === RFC_MOSTRADOR
+                    ? "border-primary bg-brand-50 text-primary"
+                    : "border-dashed border-border bg-card text-muted-foreground"
+                }`}
+              >
+                Venta de mostrador · sin datos fiscales del cliente
+              </button>
 
               <div className="mt-3 grid gap-3 sm:grid-cols-2">
                 <label className="block">

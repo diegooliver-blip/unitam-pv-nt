@@ -58,6 +58,21 @@ export type AcuerdoEntrega = {
   fechaAceptada: boolean;
 };
 
+/* El ERP valida la fecha capturada a mano y rechaza tres casos
+ * (Unitam.UI/Pedidos/UscFechaEntregaEdit.cs, leido el 2026-09-11): vacia,
+ * sabado o domingo, y anterior a la fecha en que se genera el pedido. Las tres
+ * son la misma idea: no se promete una fecha en la que nadie va a entregar. */
+export function fechaEntregaInvalida(iso: string): string {
+  if (!iso) return "";
+  const d = new Date(`${iso}T12:00:00`);
+  if (Number.isNaN(d.getTime())) return "Esa fecha no existe.";
+  const dia = d.getDay();
+  if (dia === 0 || dia === 6) return "En sábado y domingo no se entrega. Elige un día hábil.";
+  const hoy = new Date(`${hoyISO()}T12:00:00`);
+  if (d < hoy) return "Esa fecha ya pasó.";
+  return "";
+}
+
 export type EstadoEntrega = "sin-fecha" | "sin-conformidad" | "acordada";
 
 export function estadoEntrega(e: AcuerdoEntrega): EstadoEntrega {

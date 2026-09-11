@@ -75,6 +75,20 @@ export function regimenesPara(rfc: string): readonly Regimen[] {
   return p ? REGIMENES.filter((r) => r.personas.includes(p)) : REGIMENES;
 }
 
+/* RFC generico de venta de mostrador. El ERP lo escribe solo al marcar ese tipo
+ * de cliente y exige que sea EXACTAMENTE este (Unitam.UI/Clientes/UscClientesEdit.cs,
+ * leido el 2026-09-11). No es un RFC inventado: es el que publica el SAT para
+ * operaciones con el publico en general. */
+export const RFC_MOSTRADOR = "RFC-RETIRADO";
+
+export const esMostrador = (rfc: string): boolean => rfc.trim().toUpperCase() === RFC_MOSTRADOR;
+
+/* El correo del cliente no puede ser uno interno de UNITAM: el ERP rechaza
+ * cualquiera que contenga "unitam" o "uniformesdetampico". La razon es
+ * practica: ese correo es por donde se le manda al CLIENTE la autorizacion del
+ * logotipo, y si apunta a la tienda nadie del otro lado lo contesta. */
+export const correoInterno = (v: string): boolean => /unitam|uniformesdetampico/i.test(v);
+
 export const CP_VALIDO = (cp: string): boolean => /^\d{5}$/.test(cp.trim());
 
 /** Solo dígitos, máximo diez: lo que cabe en un número mexicano de WhatsApp. */
@@ -93,4 +107,4 @@ export const telefonoCompleto = (v: string): boolean => soloDigitos(v).length ==
 /** Suficiente para no mandar el pedido a un correo que no existe por una errata
  * evidente. El correo es opcional: vacío también es válido. */
 export const correoValido = (v: string): boolean =>
-  v.trim() === "" || /^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(v.trim());
+  v.trim() === "" || (/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(v.trim()) && !correoInterno(v));
