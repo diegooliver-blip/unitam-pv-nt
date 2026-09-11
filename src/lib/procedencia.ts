@@ -1,0 +1,285 @@
+/* Procedencia de los datos de negocio · la regla dura de v31.
+ *
+ * Ningún dato de negocio puede existir en esta plataforma sin que conste de
+ * dónde salió. Este módulo es el censo en código de lo que el
+ * datos-reales/REGISTRO-DE-DATOS.md dice en prosa, para que la app corriendo
+ * pueda contestar "¿qué tan demo sigo siendo?" con un número verdadero y no con
+ * una impresión.
+ *
+ * Si agregas o quitas un dato de negocio, se actualiza aquí Y en el registro.
+ * Si las dos cuentas dejan de coincidir, una de las dos está mintiendo.
+ */
+
+export type Estado = "REAL" | "PENDIENTE" | "DEMO";
+
+export type DatoDeNegocio = {
+  dato: string;
+  donde: string;
+  estado: Estado;
+  /** Documento y fecha. Obligatorio en REAL, vacío en los otros dos. */
+  fuente: string;
+  /** Qué no se puede dar por terminado mientras siga así. */
+  bloquea: string;
+};
+
+export const CENSO: readonly DatoDeNegocio[] = [
+  // ── REAL ────────────────────────────────────────────────────────────────
+  {
+    dato: "Catálogo de prendas",
+    donde: "src/lib/datos-reales.ts",
+    estado: "REAL",
+    fuente: "Lista de Precios OFICIAL · MASTER §2",
+    bloquea: "",
+  },
+  {
+    dato: "Precio por lista × SKU × talla",
+    donde: "src/lib/precios.ts",
+    estado: "REAL",
+    fuente: "Excel oficial · MASTER §2.3",
+    bloquea: "",
+  },
+  {
+    dato: "Las 7 listas de precios",
+    donde: "src/lib/precios.ts",
+    estado: "REAL",
+    fuente: "ERP · MASTER §1.3",
+    bloquea: "",
+  },
+  {
+    dato: "Corrida de tallas por modelo",
+    donde: "src/lib/catalogo-oficial.ts",
+    estado: "REAL",
+    fuente: "SKUs del ERP · MASTER §3",
+    bloquea: "",
+  },
+  {
+    dato: "Reglas de posición de bordado (131)",
+    donde: "datos-reales/catalogo-bordado/",
+    estado: "REAL",
+    fuente: "ERP · MASTER §3.1",
+    bloquea: "Solo cubre Polo Caballero",
+  },
+  {
+    dato: "Tamaños y precios de logotipo (39)",
+    donde: "derivados/tamanos-logotipos-precios.json",
+    estado: "REAL",
+    fuente: "ERP · MASTER §3.2",
+    bloquea: "Solo lista MENUDEO",
+  },
+  {
+    dato: "Índice de logotipos (26 859)",
+    donde: "src/lib/logos-norte.ts",
+    estado: "REAL",
+    fuente: "Sucursal Norte · MASTER §3.3",
+    bloquea: "",
+  },
+  {
+    dato: "Arte publicado de logotipos (5 085)",
+    donde: "indices-logos/norte.json",
+    estado: "REAL",
+    fuente: "Azure · MASTER §3.3",
+    bloquea: "21 774 logotipos sin arte",
+  },
+  {
+    dato: "Las 102 sucursales",
+    donde: "src/lib/datos-reales.ts",
+    estado: "REAL",
+    fuente: "ERP · MASTER §1.1",
+    bloquea: "",
+  },
+  {
+    dato: "Condiciones de pago (14)",
+    donde: "src/lib/datos-reales.ts",
+    estado: "REAL",
+    fuente: "ERP · MASTER §1.4",
+    bloquea: "",
+  },
+  {
+    dato: "Estatus del ciclo de pedido (27)",
+    donde: "datos-reales/erp/",
+    estado: "REAL",
+    fuente: "ERP · MASTER §1.2",
+    bloquea: "",
+  },
+  {
+    dato: "Cargo de digitalización",
+    donde: "src/lib/precios.ts",
+    estado: "REAL",
+    fuente: "SKU LG012A/LG013A, Excel oficial",
+    bloquea: "No confirmado que sea el de mostrador",
+  },
+  {
+    dato: "Catálogos SAT (régimen, uso de CFDI)",
+    donde: "src/lib/sat.ts",
+    estado: "REAL",
+    fuente: "Catálogos oficiales del SAT vigentes",
+    bloquea: "Subconjunto de mostrador",
+  },
+  {
+    dato: "Talla caballero S = 36",
+    donde: "datos-reales/negocio/tallas-equivalencias.json",
+    estado: "REAL",
+    fuente: "proceso-02, 2026-09-11",
+    bloquea: "El resto de la tabla es PENDIENTE",
+  },
+  {
+    dato: "Posición más común = lado izquierdo",
+    donde: "src/lib/bordado.ts",
+    estado: "REAL",
+    fuente: "proceso-01, 2026-09-11",
+    bloquea: "",
+  },
+  {
+    dato: "Umbral de anticipo $3,000",
+    donde: "src/lib/anticipo.ts",
+    estado: "REAL",
+    fuente: "proceso-01 + proceso-02, 2026-09-11",
+    bloquea: "No hay paso de pago donde aplicarla",
+  },
+
+  // ── PENDIENTE ───────────────────────────────────────────────────────────
+  {
+    dato: "Equivalencia de tallas (dama, unisex, resto)",
+    donde: "negocio/tallas-equivalencias.json",
+    estado: "PENDIENTE",
+    fuente: "",
+    bloquea: "Captura de talla de caballero",
+  },
+  {
+    dato: "Lista completa de posiciones",
+    donde: "negocio/posiciones-bordado.json",
+    estado: "PENDIENTE",
+    fuente: "",
+    bloquea: "El paso 3 ofrece 5 encuadres sin fuente",
+  },
+  {
+    dato: "Lista completa de técnicas y qué habilitan",
+    donde: "negocio/tecnicas.json",
+    estado: "PENDIENTE",
+    fuente: "",
+    bloquea: "R15 no se puede aplicar de verdad",
+  },
+  {
+    dato: "Tamaños de logotipo reales",
+    donde: "negocio/tamanos-logotipo.json",
+    estado: "PENDIENTE",
+    fuente: "",
+    bloquea: "El enum de 3 no coincide con el ERP ni con la sucursal",
+  },
+  {
+    dato: "Catálogo de colores de hilo",
+    donde: "negocio/colores-hilo.json",
+    estado: "PENDIENTE",
+    fuente: "",
+    bloquea: "No se puede elegir hilo; R8 y R19 imposibles",
+  },
+  {
+    dato: "Precio de la digitalización de mostrador",
+    donde: "negocio/servicios.json",
+    estado: "PENDIENTE",
+    fuente: "",
+    bloquea: "Se usa el del Excel",
+  },
+  {
+    dato: "Si dos tamaños del mismo logo son dos digitalizaciones",
+    donde: "negocio/servicios.json",
+    estado: "PENDIENTE",
+    fuente: "",
+    bloquea: "R25 queda a medias",
+  },
+  {
+    dato: "Tiempos de entrega por tipo de pedido",
+    donde: "negocio/fechas-entrega.json",
+    estado: "PENDIENTE",
+    fuente: "",
+    bloquea: "No existe fecha de entrega",
+  },
+  {
+    dato: "Existencia en almacén / en tienda",
+    donde: "— no hay concepto",
+    estado: "PENDIENTE",
+    fuente: "",
+    bloquea: "R1 y R2: sin esto no hay venta en el proceso real",
+  },
+  {
+    dato: "Prospecto y autorización de logotipo",
+    donde: "— no hay concepto",
+    estado: "PENDIENTE",
+    fuente: "",
+    bloquea: "R6, R7, R21",
+  },
+  {
+    dato: "Compatibilidad de aplicar estilo",
+    donde: "— no hay concepto",
+    estado: "PENDIENTE",
+    fuente: "",
+    bloquea: "R22",
+  },
+
+  // ── DEMO ────────────────────────────────────────────────────────────────
+  {
+    dato: "Factores de escala del bordado",
+    donde: "src/lib/bordado.ts:27-36",
+    estado: "DEMO",
+    fuente: "",
+    bloquea: "De ellos depende de qué tamaño se ve el bordado",
+  },
+  {
+    dato: "Tamaños de bordado (chico/mediano/grande)",
+    donde: "src/lib/bordado.ts",
+    estado: "DEMO",
+    fuente: "",
+    bloquea: "El ERP trae 4, la sucursal habló de 2",
+  },
+  {
+    dato: "Coordenadas x/y de los 5 encuadres",
+    donde: "src/lib/bordado.ts",
+    estado: "DEMO",
+    fuente: "",
+    bloquea: "Son aproximaciones visuales, no medidas",
+  },
+  {
+    dato: "Color de hilo por defecto",
+    donde: "src/lib/bordado.ts",
+    estado: "DEMO",
+    fuente: "",
+    bloquea: "El catálogo real es PENDIENTE",
+  },
+  {
+    dato: "Cargo express $140",
+    donde: "src/lib/bordado.ts",
+    estado: "DEMO",
+    fuente: "",
+    bloquea: "Es dinero, y no tiene fuente documentada",
+  },
+  {
+    dato: "Recorte de manga $120 por pieza",
+    donde: "src/lib/calculo.ts",
+    estado: "DEMO",
+    fuente: "",
+    bloquea: "Es dinero, y no tiene fuente documentada",
+  },
+  {
+    dato: "Expedientes de cliente completos",
+    donde: "src/lib/clientes-demo.ts",
+    estado: "DEMO",
+    fuente: "",
+    bloquea: "Ya declarados como ficticios",
+  },
+  {
+    dato: "Contacto recordado por tablet",
+    donde: "Paso1Cliente.tsx (localStorage)",
+    estado: "DEMO",
+    fuente: "",
+    bloquea: "",
+  },
+];
+
+export const CONTEO: Record<Estado, number> = {
+  REAL: CENSO.filter((d) => d.estado === "REAL").length,
+  PENDIENTE: CENSO.filter((d) => d.estado === "PENDIENTE").length,
+  DEMO: CENSO.filter((d) => d.estado === "DEMO").length,
+};
+
+/** Los tres valores que vinieron de las colaboradoras, no del ERP. */
+export const DE_LAS_COLABORADORAS = CENSO.filter((d) => d.fuente.includes("proceso-0")).length;

@@ -1,4 +1,5 @@
 import { INDICE_GUIAS } from "@/lib/reno/guias";
+import { GLOSARIO } from "@/lib/reno/vocabulario-generado";
 
 /* El prompt de sistema de RENO.
  *
@@ -70,4 +71,9 @@ ANTES DE RESPONDER, REVISA
 con eco? ¿Si no tenía el dato, lo dije? ¿Cabe en 3 líneas?
 
 ÍNDICE DE LAS GUÍAS QUE PUEDES LEER CON consultar_guia
-${INDICE_GUIAS}`;
+${INDICE_GUIAS}
+
+CÓMO SE LLAMAN LAS COSAS EN UNITAM
+Estas son las palabras de la sucursal, no las del prototipo. Úsalas tal cual: si dices
+"cargo por logo" en vez de "digitalización", quien te lee no sabe de qué hablas.
+${GLOSARIO}`;

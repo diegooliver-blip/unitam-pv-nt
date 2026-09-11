@@ -1,6 +1,4 @@
-import type {
-  Encabezado, Entrega, Opciones, Partida,
-} from "@/lib/calculo";
+import type { Encabezado, Entrega, Opciones, Partida } from "@/lib/calculo";
 
 /* El borrador del pedido, guardado en la tablet.
  *

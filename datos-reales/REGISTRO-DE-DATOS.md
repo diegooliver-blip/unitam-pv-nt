@@ -1,0 +1,88 @@
+# REGISTRO DE DATOS — procedencia de cada dato de negocio
+
+> **Ningún dato de negocio puede existir en esta plataforma sin que conste de dónde salió.**
+
+Tres estados y no hay un cuarto:
+
+- **REAL** — confirmado por una fuente de UNITAM documentada, con el documento y la fecha al
+  lado. Se puede mostrar al cliente sin advertencia.
+- **PENDIENTE** — sabemos que existe, no sabemos su valor. Tiene esquema y recipiente vacío.
+  No se rellena "con un ejemplo mientras tanto".
+- **DEMO** — valor inventado que hoy está en el código y todavía no se puede quitar porque
+  algo depende de él. Se queda, pero marcado en pantalla y listado aquí.
+
+## Conteo al 2026-09-11 (v31)
+
+| Estado | Datos |
+|---|---|
+| **REAL** | **16** |
+| **PENDIENTE** | **11** |
+| **DEMO** | **8** |
+
+Verificable con `npm run datos:validar`, que cuenta las filas de este archivo y las coteja
+contra los archivos de `datos-reales/negocio/`.
+
+---
+
+## Datos REAL
+
+| Dato | Dónde vive | Fuente | Quién lo puede dar | Bloquea |
+|---|---|---|---|---|
+| Catálogo de prendas (212 en 13 clases) | `src/lib/datos-reales.ts`, `datos-reales/seeds/` | Lista de Precios OFICIAL (Excel), MASTER §2 | UNITAM | — |
+| Precio por lista × SKU × talla | `src/lib/precios.ts`, `derivados/skus-precios.json` | Excel oficial, MASTER §2.3 | UNITAM | — |
+| Las 7 listas de precios | `src/lib/precios.ts:14` | ERP, MASTER §1.3 | UNITAM | — |
+| Corrida de tallas por modelo | `src/lib/catalogo-oficial.ts` | SKUs del ERP, MASTER §3 | UNITAM | — |
+| Reglas de posición de bordado (131 claves) | `datos-reales/catalogo-bordado/posiciones_bordado.csv` | ERP, MASTER §3.1 | UNITAM | Solo cubre `Polo Caballero` (MASTER §8 #1) |
+| Tamaños y precios de logotipo (39 renglones, 7 técnicas, 4 tamaños) | `derivados/tamanos-logotipos-precios.json` | ERP, MASTER §3.2 | UNITAM | Solo MENUDEO (MASTER §8 #2) |
+| Índice de logotipos (26 859) | `src/lib/logos-norte.ts`, `excel/logos_norte.xlsx` | Sucursal Norte, MASTER §3.3 | UNITAM | — |
+| Arte publicado de logotipos (5 085) | `indices-logos/norte.json` | Azure, MASTER §3.3 | UNITAM | 21 774 logotipos sin arte |
+| Las 102 sucursales | `src/lib/datos-reales.ts` | ERP, MASTER §1.1 | UNITAM | — |
+| Condiciones de pago (14) | `src/lib/datos-reales.ts` | ERP, MASTER §1.4 | UNITAM | — |
+| Estatus del ciclo de pedido (27) | `datos-reales/erp/` | ERP, MASTER §1.2 | UNITAM | — |
+| Cargo de digitalización (SKU LG012A / LG013A) | `src/lib/precios.ts:82` | Excel oficial | UNITAM | — |
+| Catálogos SAT (régimen, uso de CFDI) | `src/lib/sat.ts` | Catálogos oficiales del SAT vigentes | SAT | Subconjunto de mostrador; el completo llega del ERP |
+| **Talla caballero S = 36** | `datos-reales/negocio/tallas-equivalencias.json` | **proceso-02, 2026-09-11** | Colaboradoras | El resto de la tabla es PENDIENTE |
+| **Posición más común = lado izquierdo** | `datos-reales/negocio/posiciones-bordado.json`, `src/lib/bordado.ts` | **proceso-01, 2026-09-11** | Colaboradoras | — |
+| **Umbral de anticipo = $3,000 (> 3 000 → 50 %)** | `datos-reales/negocio/servicios.json`, `src/lib/anticipo.ts` | **proceso-01 + proceso-02, 2026-09-11** | Colaboradoras | **No hay paso de pago en el flujo** → la regla existe y nadie la puede aplicar |
+
+## Datos PENDIENTE
+
+| Dato | Dónde vive (recipiente) | Quién lo puede dar | Bloquea |
+|---|---|---|---|
+| Equivalencia de tallas letra↔número (dama, unisex, resto de caballero) | `negocio/tallas-equivalencias.json` | Colaboradoras (cuestionario) | Captura de talla de caballero |
+| Lista completa de posiciones de logotipo, y si cambian por prenda | `negocio/posiciones-bordado.json` | Colaboradoras | Paso 3 ofrece 5 encuadres inventados |
+| Lista completa de técnicas y qué prendas habilita cada una | `negocio/tecnicas.json` | Colaboradoras | R15 no se puede aplicar de verdad |
+| Tamaños de logotipo reales y qué los define | `negocio/tamanos-logotipo.json` | Colaboradoras | El enum de 3 del prototipo no coincide con nada |
+| Catálogo de colores de hilo (nombre + clave) | `negocio/colores-hilo.json` | Colaboradoras | No se puede elegir hilo; R8 y R19 imposibles |
+| Precio de la digitalización y de qué depende | `negocio/servicios.json` | Colaboradoras | Se usa el del Excel, que puede no ser el de mostrador |
+| Si dos tamaños del mismo logo son dos digitalizaciones | `negocio/servicios.json` | Colaboradoras | R25 queda a medias |
+| Tiempos de entrega por tipo de pedido | `negocio/fechas-entrega.json` | Colaboradoras | No existe fecha de entrega (Anexo D #3) |
+| Existencia en almacén / en tienda | — (no hay concepto) | UNITAM / sistemas | R1 y R2. Sin esto no hay venta en el proceso real |
+| Prospecto y autorización de logotipo | — (no hay concepto) | Colaboradoras | R6, R7, R21 |
+| Qué define la compatibilidad de "aplicar estilo" | — (no hay concepto) | Colaboradoras | R22 |
+
+## Datos DEMO
+
+| Dato | Dónde vive | Por qué sigue ahí | Bloquea |
+|---|---|---|---|
+| Factores de escala del bordado (6 números) | `src/lib/bordado.ts:27-36` | De ellos depende de qué tamaño se ve el bordado en la vista previa | Marcado en pantalla; sin fuente |
+| Tamaños de bordado (chico / mediano / grande) | `src/lib/bordado.ts:23` | Todo el paso 3 y los precios de bordado dependen del enum | El ERP trae 4, la sucursal habló de 2 |
+| Coordenadas x/y de los 5 encuadres | `src/lib/bordado.ts:78-82` | Son la vista previa; sin ellas no hay dónde dibujar | Son aproximaciones visuales, no medidas |
+| Color de hilo por defecto (`#081D3E`) | `src/lib/bordado.ts:49` | Hay que dibujar de algún color | El catálogo real es PENDIENTE |
+| Cargo express ($140) | `src/lib/bordado.ts` | Es dinero que ya se suma | **Sin fuente documentada**; marcado en pantalla |
+| Recorte de manga ($120 por pieza) | `src/lib/calculo.ts` | Es dinero que ya se suma | **Sin fuente documentada**; marcado en pantalla |
+| Expedientes de cliente completos | `src/lib/clientes-demo.ts` | Sin ellos no se puede recorrer el camino de cliente identificado | Ya declarados como ficticios en el propio archivo |
+| Contacto recordado por tablet | `Paso1Cliente.tsx` (localStorage) | El índice del ERP no trae teléfono ni correo | — |
+
+---
+
+## Cómo se lee este archivo
+
+La pregunta que contesta es **"¿qué tan demo sigue siendo esto?"**. Hoy: 16 datos con
+procedencia, 11 huecos declarados y 8 valores inventados que todavía sostienen la pantalla.
+El mismo conteo, sacado del censo en código, se ve en la app corriendo en **`/datos`**.
+De los 16 REAL, solo **3 vienen de las colaboradoras** (talla S = 36, lado izquierdo,
+umbral $3,000); los otros 13 venían ya del ERP y del Excel oficial.
+
+Cuando lleguen las respuestas del cuestionario, cargarlas debe ser **editar un JSON de
+`datos-reales/negocio/` y nada más**. Si eso deja de ser cierto, algo se hizo mal.

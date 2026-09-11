@@ -10,11 +10,17 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as DatosRouteImport } from './routes/datos'
 import { Route as SubirSesionRouteImport } from './routes/subir.$sesion'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DatosRoute = DatosRouteImport.update({
+  id: '/datos',
+  path: '/datos',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SubirSesionRoute = SubirSesionRouteImport.update({
@@ -25,27 +31,31 @@ const SubirSesionRoute = SubirSesionRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/datos': typeof DatosRoute
   '/subir/$sesion': typeof SubirSesionRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/datos': typeof DatosRoute
   '/subir/$sesion': typeof SubirSesionRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/datos': typeof DatosRoute
   '/subir/$sesion': typeof SubirSesionRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/subir/$sesion'
+  fullPaths: '/' | '/datos' | '/subir/$sesion'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/subir/$sesion'
-  id: '__root__' | '/' | '/subir/$sesion'
+  to: '/' | '/datos' | '/subir/$sesion'
+  id: '__root__' | '/' | '/datos' | '/subir/$sesion'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  DatosRoute: typeof DatosRoute
   SubirSesionRoute: typeof SubirSesionRoute
 }
 
@@ -56,6 +66,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/datos': {
+      id: '/datos'
+      path: '/datos'
+      fullPath: '/datos'
+      preLoaderRoute: typeof DatosRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/subir/$sesion': {
@@ -70,6 +87,7 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  DatosRoute: DatosRoute,
   SubirSesionRoute: SubirSesionRoute,
 }
 export const routeTree = rootRouteImport

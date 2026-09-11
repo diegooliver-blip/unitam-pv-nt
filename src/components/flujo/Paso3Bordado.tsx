@@ -1,28 +1,58 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
-  ArrowLeft, ArrowRight, BadgeCheck, Check, CopyPlus, Crosshair, History,
+  ArrowLeft,
+  ArrowRight,
+  BadgeCheck,
+  Check,
+  CopyPlus,
+  Crosshair,
+  History,
   Image as IconoImagen,
-  ImageOff, Loader2, Maximize2, QrCode, Search, Smartphone, Sparkles, Trash2,
-  Type, Upload, Wand2, X, Zap,
+  ImageOff,
+  Loader2,
+  Maximize2,
+  QrCode,
+  Search,
+  Smartphone,
+  Sparkles,
+  Trash2,
+  Type,
+  Upload,
+  Wand2,
+  X,
+  Zap,
 } from "lucide-react";
 import QRCode from "qrcode";
 import { TIPOS_LOGO, servicioLogo } from "@/lib/catalogo-oficial";
 import { formatoMXN, listaValida, type Lista } from "@/lib/precios";
 import { fotoDe } from "@/lib/fotos";
 import {
-  anchoPreviaPct, CARGO_DIGITALIZACION, CARGO_EXPRESS, cmDeTamano, FUENTES_TEXTO,
-  guardarReciente, leerRecientes, MAX_CARACTERES_TEXTO, OPCIONES_TAMANO,
-  encuadreEnVista, POSICION_DEFAULT, POSICIONES_PREVIA, precioBordado,
+  anchoPreviaPct,
+  CARGO_DIGITALIZACION,
+  CARGO_EXPRESS,
+  cmDeTamano,
+  FUENTES_TEXTO,
+  guardarReciente,
+  leerRecientes,
+  MAX_CARACTERES_TEXTO,
+  OPCIONES_TAMANO,
+  encuadreEnVista,
+  POSICION_DEFAULT,
+  POSICIONES_PREVIA,
+  precioBordado,
 } from "@/lib/bordado";
 import {
-  bordadosDe, bordadosDeRenglon, cargosDe, ELECCION_INICIAL, usePedido,
-  type Eleccion, type Partida,
+  bordadosDe,
+  bordadosDeRenglon,
+  cargosDe,
+  ELECCION_INICIAL,
+  usePedido,
+  type Eleccion,
+  type Partida,
 } from "@/lib/pedido-erp";
 import { consultarLogo, nuevaSesion } from "@/lib/relay-logo";
 import { urlArteLogo } from "@/lib/logos-norte-url";
-import {
-  PASOS_GENERANDO, useContador, useTextoRotando,
-} from "@/lib/motion";
+import { PASOS_GENERANDO, useContador, useTextoRotando } from "@/lib/motion";
 import { EstudioLogo } from "@/components/erp/EstudioLogo";
 import type { FilaLogo } from "@/lib/logos-norte";
 
@@ -179,7 +209,10 @@ export function Paso3Bordado({
               </button>
             </div>
             {!listos && (
-              <p role="status" className="mt-2 text-center text-xs font-semibold text-muted-foreground">
+              <p
+                role="status"
+                className="mt-2 text-center text-xs font-semibold text-muted-foreground"
+              >
                 Elige al menos un logotipo o escribe un texto para continuar.
               </p>
             )}
@@ -213,7 +246,10 @@ function vistaDePosicion(nombre: string): string {
 }
 
 function BordadoCompuesto({
-  foto, vista, renglon, escala = 1,
+  foto,
+  vista,
+  renglon,
+  escala = 1,
 }: {
   foto: { principal: string; vistas: ReadonlyArray<readonly [string, string]> } | null;
   vista: string;
@@ -321,16 +357,14 @@ function BordadoCompuesto({
   );
 }
 
-function Modelado({
-  onVolver, onContinuar,
-}: {
-  onVolver: () => void; onContinuar: () => void;
-}) {
+function Modelado({ onVolver, onContinuar }: { onVolver: () => void; onContinuar: () => void }) {
   const { partidas } = usePedido();
   const conBordado = partidas.filter((p) => bordadosDe(p).length > 0);
-  const [zoom, setZoom] = useState<{ foto: ReturnType<typeof fotoDe>; vista: string; renglon: { elecciones: Record<string, Eleccion> } } | null>(
-    null,
-  );
+  const [zoom, setZoom] = useState<{
+    foto: ReturnType<typeof fotoDe>;
+    vista: string;
+    renglon: { elecciones: Record<string, Eleccion> };
+  } | null>(null);
 
   return (
     <div className="mx-auto w-full max-w-5xl">
@@ -348,9 +382,10 @@ function Modelado({
 
       {conBordado.map((p) => {
         const foto = fotoDe(p.modelo);
-        const vistas = foto && foto.vistas.length > 0
-          ? VISTAS_ORDEN.filter((v) => foto.vistas.some((x) => x[0] === v))
-          : (["Frente"] as const);
+        const vistas =
+          foto && foto.vistas.length > 0
+            ? VISTAS_ORDEN.filter((v) => foto.vistas.some((x) => x[0] === v))
+            : (["Frente"] as const);
         return (
           <section key={p.id} className="mt-6">
             <h3 className="text-sm font-bold text-foreground">{p.descripcion}</h3>
@@ -385,8 +420,8 @@ function Modelado({
                   </ul>
                   {foto && foto.vistas.length <= 1 && (
                     <p className="mt-1.5 text-[11px] leading-snug text-warning-foreground">
-                      De este modelo solo hay una vista fotográfica. Las demás quedan pendientes
-                      de recibir, así que no se simulan.
+                      De este modelo solo hay una vista fotográfica. Las demás quedan pendientes de
+                      recibir, así que no se simulan.
                     </p>
                   )}
                 </div>
@@ -396,9 +431,9 @@ function Modelado({
       })}
 
       <p className="mt-6 rounded-xl border border-warning bg-warning/12 px-4 py-3 text-[11px] leading-snug text-warning-foreground">
-        Esta previsualización compone el arte real sobre la foto real, en la posición y el
-        tamaño que se van a bordar. El acabado de hilo es una simulación: la puntada definitiva
-        la produce el taller.
+        Esta previsualización compone el arte real sobre la foto real, en la posición y el tamaño
+        que se van a bordar. El acabado de hilo es una simulación: la puntada definitiva la produce
+        el taller.
       </p>
 
       <div className="mt-6 flex flex-wrap gap-3">
@@ -519,7 +554,11 @@ function Editor({ partida, generando }: { partida: Partida; generando: boolean }
     <div className="mt-4 grid gap-5 lg:grid-cols-[minmax(0,1fr)_600px]">
       {/* ═══ IZQUIERDA · todas las opciones ═══ */}
       <div className="space-y-3.5 [&>section]:stagger">
-        <Bloque n={1} titulo="¿Para qué talla?" ayuda="Cada talla puede llevar logotipos distintos.">
+        <Bloque
+          n={1}
+          titulo="¿Para qué talla?"
+          ayuda="Cada talla puede llevar logotipos distintos."
+        >
           <div className="flex flex-wrap gap-1.5">
             {renglones.map((r) => {
               const n = bordadosDeRenglon(r).length;
@@ -576,8 +615,8 @@ function Editor({ partida, generando }: { partida: Partida; generando: boolean }
           ayuda={`Toca una parte para trabajar en ella. Puedes poner varios logotipos en las ${renglon.talla}.`}
         >
           {/* Se dice en voz alta en qué posición se está: los pasos 3 y 4 de
-            * abajo cambian según esta, y sin decirlo la pantalla parecía
-            * cambiar sola. */}
+           * abajo cambian según esta, y sin decirlo la pantalla parecía
+           * cambiar sola. */}
           <p className="mb-2 flex flex-wrap items-center gap-1.5 text-[11px] text-muted-foreground">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-primary px-2.5 py-1 text-[11px] font-bold text-primary-foreground">
               <Crosshair className="size-3" strokeWidth={2.5} />
@@ -612,15 +651,21 @@ function Editor({ partida, generando }: { partida: Partida; generando: boolean }
                   }`}
                 >
                   {/* Barra a la izquierda en la posición activa: se distingue de
-                    * un tirón, incluso de reojo y con la tablet en la mano. */}
-                  {act && <span className="absolute inset-y-0 left-0 w-1.5 bg-primary-foreground/70" />}
+                   * un tirón, incluso de reojo y con la tablet en la mano. */}
+                  {act && (
+                    <span className="absolute inset-y-0 left-0 w-1.5 bg-primary-foreground/70" />
+                  )}
                   <span className="flex items-center gap-1.5 truncate">
                     <span className="truncate">{p.nombre}</span>
                     {puesta && !act && <Check className="size-3.5 shrink-0" strokeWidth={3} />}
                   </span>
                   <span
                     className={`block text-[10px] font-semibold tracking-wide uppercase ${
-                      act ? "text-primary-foreground/85" : puesta ? "text-success/80" : "text-muted-foreground/70"
+                      act
+                        ? "text-primary-foreground/85"
+                        : puesta
+                          ? "text-success/80"
+                          : "text-muted-foreground/70"
                     }`}
                   >
                     {act ? "Editando aquí" : puesta ? "Con logotipo" : "Vacía"}
@@ -701,9 +746,7 @@ function Editor({ partida, generando }: { partida: Partida; generando: boolean }
                 ) : (
                   <Texto
                     el={el}
-                    onCambiar={(texto) =>
-                      setEleccion(partida.id, renglon.sku, enfocada, { texto })
-                    }
+                    onCambiar={(texto) => setEleccion(partida.id, renglon.sku, enfocada, { texto })}
                   />
                 )}
               </div>
@@ -912,21 +955,21 @@ function Editor({ partida, generando }: { partida: Partida; generando: boolean }
               </div>
             )}
 
-            {POSICIONES_PREVIA.filter((p) => renglon.elecciones[p.clave] && p.clave !== enfocada).map(
-              (p) => (
-                <button
-                  key={p.clave}
-                  type="button"
-                  onClick={() => setEnfocada(p.clave)}
-                  aria-label={`Ver ${p.nombre}`}
-                  className="absolute size-5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white bg-success shadow-md"
-                  style={{
-                    left: `${encuadreEnVista(p, vistaMostrada).xPct}%`,
-                    top: `${encuadreEnVista(p, vistaMostrada).yPct}%`,
-                  }}
-                />
-              ),
-            )}
+            {POSICIONES_PREVIA.filter(
+              (p) => renglon.elecciones[p.clave] && p.clave !== enfocada,
+            ).map((p) => (
+              <button
+                key={p.clave}
+                type="button"
+                onClick={() => setEnfocada(p.clave)}
+                aria-label={`Ver ${p.nombre}`}
+                className="absolute size-5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white bg-success shadow-md"
+                style={{
+                  left: `${encuadreEnVista(p, vistaMostrada).xPct}%`,
+                  top: `${encuadreEnVista(p, vistaMostrada).yPct}%`,
+                }}
+              />
+            ))}
 
             <span
               key={`${renglon.talla}-${pos.clave}`}
@@ -958,7 +1001,11 @@ function Editor({ partida, generando }: { partida: Partida; generando: boolean }
           className="backdrop-in fixed inset-0 z-[60] grid place-items-center bg-navy/85 p-4 backdrop-blur"
           aria-label="Cerrar"
         >
-          <img src={vistaFoto} alt="" className="pop-in max-h-full max-w-full rounded-xl object-contain" />
+          <img
+            src={vistaFoto}
+            alt=""
+            className="pop-in max-h-full max-w-full rounded-xl object-contain"
+          />
         </button>
       )}
     </div>
@@ -966,9 +1013,15 @@ function Editor({ partida, generando }: { partida: Partida; generando: boolean }
 }
 
 function Bloque({
-  n, titulo, ayuda, children,
+  n,
+  titulo,
+  ayuda,
+  children,
 }: {
-  n: number; titulo: string; ayuda?: string; children: React.ReactNode;
+  n: number;
+  titulo: string;
+  ayuda?: string;
+  children: React.ReactNode;
 }) {
   return (
     <section className="surface rounded-2xl px-4 py-3.5">
@@ -994,9 +1047,16 @@ function Bloque({
  */
 
 function Logo({
-  el, cliente, registrado, cmDestino, onElegir,
+  el,
+  cliente,
+  registrado,
+  cmDestino,
+  onElegir,
 }: {
-  el: Eleccion; cliente: string; registrado: boolean; cmDestino: number | null;
+  el: Eleccion;
+  cliente: string;
+  registrado: boolean;
+  cmDestino: number | null;
   onElegir: (clave: string, nombre: string, arteDelCliente: boolean) => void;
 }) {
   const [q, setQ] = useState("");
@@ -1068,42 +1128,42 @@ function Logo({
     return (
       <div>
         <div className="pop-in flex items-center gap-2.5 rounded-xl border border-success bg-success/10 px-3 py-2.5">
-        {src ? (
-          <img
-            src={src}
-            alt=""
-            onError={(ev) => {
-              (ev.currentTarget as HTMLImageElement).style.visibility = "hidden";
-            }}
-            className="size-11 shrink-0 rounded-lg border border-border bg-white object-contain p-0.5"
-          />
-        ) : (
-          <span className="grid size-11 shrink-0 place-items-center rounded-lg border border-border bg-white">
-            <IconoImagen className="size-4 text-muted-foreground" />
-          </span>
-        )}
-        <div className="min-w-0 flex-1">
-          <p className="font-mono text-[11px] font-bold text-foreground">
-            {el.arteDelCliente ? "Arte del cliente" : el.logo}
-          </p>
-          <p className="truncate text-[11px] text-muted-foreground">
-            {el.arteDelCliente
-              ? `Digitalización ${formatoMXN(CARGO_DIGITALIZACION)}`
-              : el.logoNombre || "Sin descripción"}
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={() => onElegir("", "", false)}
-          aria-label="Cambiar logotipo"
-          className="press grid size-11 shrink-0 place-items-center rounded-lg border border-border bg-card text-muted-foreground"
-        >
-          <X className="size-4" />
-        </button>
+          {src ? (
+            <img
+              src={src}
+              alt=""
+              onError={(ev) => {
+                (ev.currentTarget as HTMLImageElement).style.visibility = "hidden";
+              }}
+              className="size-11 shrink-0 rounded-lg border border-border bg-white object-contain p-0.5"
+            />
+          ) : (
+            <span className="grid size-11 shrink-0 place-items-center rounded-lg border border-border bg-white">
+              <IconoImagen className="size-4 text-muted-foreground" />
+            </span>
+          )}
+          <div className="min-w-0 flex-1">
+            <p className="font-mono text-[11px] font-bold text-foreground">
+              {el.arteDelCliente ? "Arte del cliente" : el.logo}
+            </p>
+            <p className="truncate text-[11px] text-muted-foreground">
+              {el.arteDelCliente
+                ? `Digitalización ${formatoMXN(CARGO_DIGITALIZACION)}`
+                : el.logoNombre || "Sin descripción"}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => onElegir("", "", false)}
+            aria-label="Cambiar logotipo"
+            className="press grid size-11 shrink-0 place-items-center rounded-lg border border-border bg-card text-muted-foreground"
+          >
+            <X className="size-4" />
+          </button>
         </div>
 
         {/* El estudio trabaja el arte del cliente. El del catálogo ya está
-          * digitalizado y aprobado, y ahí lo dice en vez de fallar. */}
+         * digitalizado y aprobado, y ahí lo dice en vez de fallar. */}
         <button
           type="button"
           onClick={() => setEstudio(true)}
@@ -1114,8 +1174,8 @@ function Logo({
         </button>
         {el.arteDelCliente && (
           <p className="mt-1 text-[10px] leading-snug text-muted-foreground">
-            Quita el fondo, recorta, pásalo a un solo hilo o pídelo en el chat. Lo que salga
-            del estudio reemplaza este arte.
+            Quita el fondo, recorta, pásalo a un solo hilo o pídelo en el chat. Lo que salga del
+            estudio reemplaza este arte.
           </p>
         )}
 
@@ -1300,7 +1360,7 @@ function Logo({
       </div>
       <p className="mt-1.5 text-[10px] leading-snug text-muted-foreground">
         Si el cliente trae su arte se cobran {formatoMXN(CARGO_DIGITALIZACION)} de digitalización,
-        una sola vez por partida.
+        una sola vez por tamaño de logotipo, aunque el mismo logo vaya en varias prendas.
       </p>
       <input
         ref={archivo}
@@ -1325,9 +1385,11 @@ function Logo({
 }
 
 function SubirPorQR({
-  onCerrar, onRecibido,
+  onCerrar,
+  onRecibido,
 }: {
-  onCerrar: () => void; onRecibido: (dataUrl: string) => void;
+  onCerrar: () => void;
+  onRecibido: (dataUrl: string) => void;
 }) {
   const [sesion] = useState(() => nuevaSesion());
   const [png, setPng] = useState<string | null>(null);
@@ -1403,11 +1465,7 @@ function SubirPorQR({
   );
 }
 
-function Texto({
-  el, onCambiar,
-}: {
-  el: Eleccion; onCambiar: (t: Eleccion["texto"]) => void;
-}) {
+function Texto({ el, onCambiar }: { el: Eleccion; onCambiar: (t: Eleccion["texto"]) => void }) {
   const t = el.texto;
   return (
     <div>

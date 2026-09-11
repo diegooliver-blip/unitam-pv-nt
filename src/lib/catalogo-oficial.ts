@@ -1,7 +1,13 @@
 import { SKUS as SKUS_ERP, TALLAS } from "@/lib/datos-reales";
 import {
-  articuloPorSku, LISTAS, precioDe, PRODUCTOS, rangoDe, SERVICIOS,
-  type Lista, type Producto,
+  articuloPorSku,
+  LISTAS,
+  precioDe,
+  PRODUCTOS,
+  rangoDe,
+  SERVICIOS,
+  type Lista,
+  type Producto,
 } from "@/lib/precios";
 import { fotoDe } from "@/lib/fotos";
 
@@ -24,11 +30,11 @@ const ORDEN = new Map(TALLAS.map((t) => [t.codigo, t.orden]));
  * SKUs del ERP cuando existe; si no, se usan los topes, que es lo único
  * confirmado para ese modelo. */
 export function tallasDeModelo(modelo: string): string[] {
-  const delErp = SKUS_ERP.filter((s) => s.modelo === modelo || s.modelo.startsWith(modelo)).map((s) => s.talla);
+  const delErp = SKUS_ERP.filter((s) => s.modelo === modelo || s.modelo.startsWith(modelo)).map(
+    (s) => s.talla,
+  );
   if (delErp.length > 0) {
-    return [...new Set(delErp)].sort(
-      (a, b) => (ORDEN.get(a) ?? 99) - (ORDEN.get(b) ?? 99),
-    );
+    return [...new Set(delErp)].sort((a, b) => (ORDEN.get(a) ?? 99) - (ORDEN.get(b) ?? 99));
   }
   const art = articuloPorSku(modelo) ?? articuloPorSku(modelo.slice(0, 10));
   return art ? [...new Set(art.tramos.map((t) => t.talla).filter(Boolean))] : [];
@@ -64,7 +70,9 @@ export const PRENDAS: readonly Prenda[] = (() => {
 
   for (const p of PRODUCTOS) {
     // Variantes reales del ERP que cuelgan de este SKU de precio.
-    const variantes = [...new Set(SKUS_ERP.filter((x) => x.modelo.startsWith(p.sku)).map((x) => x.modelo))];
+    const variantes = [
+      ...new Set(SKUS_ERP.filter((x) => x.modelo.startsWith(p.sku)).map((x) => x.modelo)),
+    ];
 
     for (const modelo of variantes) {
       const s = SKUS_ERP.find((x) => x.modelo === modelo)!;

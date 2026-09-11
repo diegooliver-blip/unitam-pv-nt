@@ -11,9 +11,7 @@ import {
 import { precioPrenda } from "@/lib/catalogo-oficial";
 import { listaValida } from "@/lib/precios";
 import { leerSucursal, guardarSucursal, type TamanoBordado } from "@/lib/bordado";
-import {
-  guardarBorrador, leerBorrador, olvidarBorrador, type Borrador,
-} from "@/lib/borrador";
+import { guardarBorrador, leerBorrador, olvidarBorrador, type Borrador } from "@/lib/borrador";
 
 /* Estado único del pedido. Los cuatro pasos leen y escriben aquí.
  *
@@ -29,18 +27,38 @@ import {
  * Se re-exporta desde aquí para que las pantallas sigan importando de un
  * solo lugar. */
 export {
-  CARGO_RECORTE_MANGA, ELECCION_INICIAL, OBSERVACIONES_DEFAULT,
-  bordadosDe, bordadosDeRenglon, calcularTotales, cargosDe, costoBordadoDe,
-  costoRecorteDe, importeDe, piezasDe,
-  type Eleccion, type Encabezado, type Entrega, type Manga, type Opciones,
-  type Partida, type RenglonTalla, type Totales,
+  CARGO_RECORTE_MANGA,
+  ELECCION_INICIAL,
+  OBSERVACIONES_DEFAULT,
+  bordadosDe,
+  bordadosDeRenglon,
+  calcularTotales,
+  cargosDe,
+  costoBordadoDe,
+  costoRecorteDe,
+  importeDe,
+  piezasDe,
+  type Eleccion,
+  type Encabezado,
+  type Entrega,
+  type Manga,
+  type Opciones,
+  type Partida,
+  type RenglonTalla,
+  type Totales,
 } from "@/lib/calculo";
 import {
-  ELECCION_INICIAL, OBSERVACIONES_DEFAULT, calcularTotales,
-  type Eleccion, type Encabezado, type Entrega, type Opciones, type Partida,
-  type RenglonTalla, type Totales,
+  ELECCION_INICIAL,
+  OBSERVACIONES_DEFAULT,
+  calcularTotales,
+  type Eleccion,
+  type Encabezado,
+  type Entrega,
+  type Opciones,
+  type Partida,
+  type RenglonTalla,
+  type Totales,
 } from "@/lib/calculo";
-
 
 /** Folio con el formato real del ERP: serie de la sucursal + 15 dígitos. */
 export function folioSugerido(serie: string): string {
@@ -172,10 +190,7 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const setEntrega = useCallback((p: Partial<Entrega>) => setEnt((e) => ({ ...e, ...p })), []);
-  const toggle = useCallback(
-    (k: keyof Opciones) => setOpciones((o) => ({ ...o, [k]: !o[k] })),
-    [],
-  );
+  const toggle = useCallback((k: keyof Opciones) => setOpciones((o) => ({ ...o, [k]: !o[k] })), []);
 
   const agregarPartida = useCallback((p: Omit<Partida, "id" | "grupo" | "express">) => {
     const id = nuevoId("par");
@@ -226,8 +241,11 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
   const setEleccion = useCallback(
     (id: string, sku: string, posicion: string, parche: Partial<Eleccion>, soloEsta = false) => {
       const invalida =
-        "logo" in parche || "tamano" in parche || "texto" in parche ||
-        "tipo" in parche || "modo" in parche;
+        "logo" in parche ||
+        "tamano" in parche ||
+        "texto" in parche ||
+        "tipo" in parche ||
+        "modo" in parche;
       setPartidas((ps) =>
         ps.map((p) => {
           if (p.id !== id) return p;
@@ -251,24 +269,27 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
     [],
   );
 
-  const quitarPosicion = useCallback((id: string, sku: string, posicion: string, soloEsta = false) => {
-    setPartidas((ps) =>
-      ps.map((p) =>
-        p.id === id
-          ? {
-              ...p,
-              renglones: p.renglones.map((r) => {
-                if (soloEsta && r.sku !== sku) return r;
-                const copia = { ...r.elecciones };
-                delete copia[posicion];
-                return { ...r, elecciones: copia };
-              }),
-            }
-          : p,
-      ),
-    );
-    setFirma(null);
-  }, []);
+  const quitarPosicion = useCallback(
+    (id: string, sku: string, posicion: string, soloEsta = false) => {
+      setPartidas((ps) =>
+        ps.map((p) =>
+          p.id === id
+            ? {
+                ...p,
+                renglones: p.renglones.map((r) => {
+                  if (soloEsta && r.sku !== sku) return r;
+                  const copia = { ...r.elecciones };
+                  delete copia[posicion];
+                  return { ...r, elecciones: copia };
+                }),
+              }
+            : p,
+        ),
+      );
+      setFirma(null);
+    },
+    [],
+  );
 
   const copiarBordadosA = useCallback((id: string, desdeSku: string, haciaSkus: string[]) => {
     setPartidas((ps) =>
@@ -411,12 +432,36 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const valor: Ctx = {
-    encabezado, setEncabezado, opciones, toggle, partidas, entrega, setEntrega,
-    observaciones, setObservaciones, firma, setFirma, folio, confirmar, totales,
-    agregarPartida, eliminarPartida, actualizarPartida, actualizarRenglon,
-    setEleccion, quitarPosicion, copiarBordadosA, marcarGenerado,
-    cambiarListaGlobal, reiniciar, respaldar, deshacer, respaldo,
-    borrador, retomarBorrador, descartarBorrador,
+    encabezado,
+    setEncabezado,
+    opciones,
+    toggle,
+    partidas,
+    entrega,
+    setEntrega,
+    observaciones,
+    setObservaciones,
+    firma,
+    setFirma,
+    folio,
+    confirmar,
+    totales,
+    agregarPartida,
+    eliminarPartida,
+    actualizarPartida,
+    actualizarRenglon,
+    setEleccion,
+    quitarPosicion,
+    copiarBordadosA,
+    marcarGenerado,
+    cambiarListaGlobal,
+    reiniciar,
+    respaldar,
+    deshacer,
+    respaldo,
+    borrador,
+    retomarBorrador,
+    descartarBorrador,
   };
 
   return <Contexto.Provider value={valor}>{children}</Contexto.Provider>;

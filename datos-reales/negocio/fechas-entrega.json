@@ -1,0 +1,14 @@
+{
+  "origen": "Colaboradoras de sucursal, proceso-02",
+  "estado": "PENDIENTE",
+  "fecha": "2026-09-11",
+  "pregunta": "Cuestionario: cuanto tarda cada tipo de pedido y de donde sale la fecha",
+  "nota": "Confirmado SOLO el mecanismo (R9): antes de aceptar la prenda se consulta la carga del area de bordado/diseno, se traduce a una fecha y se le pide conformidad al cliente EN VOZ ALTA. Es una conversacion, no un campo. Ningun numero esta confirmado.",
+  "esquema": {
+    "tipoPedido": "que clase de pedido",
+    "diasHabiles": "plazo en dias habiles",
+    "dependeDe": "que hace variar el plazo",
+    "negociable": "si se acuerda con el cliente"
+  },
+  "plazos": []
+}

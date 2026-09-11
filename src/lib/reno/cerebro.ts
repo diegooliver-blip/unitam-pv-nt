@@ -54,9 +54,28 @@ export type Contexto = {
  * sabe ejecutar bajo su política. */
 export type AccionPropuesta =
   | { tipo: "opciones"; skus: string[] }
-  | { tipo: "pedirLogo"; posiciones: string[]; consulta: string | null; tipoLogo: string | null; tamano: string | null }
-  | { tipo: "aplicar"; logo: { clave: string; nombre: string; arte: 0 | 1 }; posiciones: string[]; tamano: "chico" | "mediano" | "grande"; tipoLogo: string }
-  | { tipo: "aprobar"; op: "quitarLogo" | "quitarPartida"; partidaId: string; posiciones: string[]; eco: string; etiquetaSi: string }
+  | {
+      tipo: "pedirLogo";
+      posiciones: string[];
+      consulta: string | null;
+      tipoLogo: string | null;
+      tamano: string | null;
+    }
+  | {
+      tipo: "aplicar";
+      logo: { clave: string; nombre: string; arte: 0 | 1 };
+      posiciones: string[];
+      tamano: "chico" | "mediano" | "grande";
+      tipoLogo: string;
+    }
+  | {
+      tipo: "aprobar";
+      op: "quitarLogo" | "quitarPartida";
+      partidaId: string;
+      posiciones: string[];
+      eco: string;
+      etiquetaSi: string;
+    }
   | { tipo: "cantidad"; partidaId: string; talla: string; cantidad: number }
   | { tipo: "duplicar"; partidaId: string | null }
   | { tipo: "irPrendas" }
@@ -99,7 +118,6 @@ function buscarProductos(a: Json, lista: Lista) {
   }));
 }
 
-
 function verProducto(a: Json, lista: Lista) {
   const modelo = String(a["modelo"] ?? "");
   const p = PRENDAS.find((x) => x.sku === modelo);
@@ -131,7 +149,10 @@ async function buscarLogo(a: Json, ctx: Contexto) {
      * cliente que se está atendiendo: los datos de terceros no viajan. */
     logotipos: filas.map((f) => ({ clave: f[0], nombre: f[1], arteDisponible: f[3] === 1 })),
     total: m.LOGOS_NORTE.length,
-    aviso: soloSuyos && !ctx.registrado ? "El cliente no viene de la base: no tiene logotipos propios." : null,
+    aviso:
+      soloSuyos && !ctx.registrado
+        ? "El cliente no viene de la base: no tiene logotipos propios."
+        : null,
   };
 }
 
@@ -198,14 +219,10 @@ function resumenPedido(ctx: Contexto) {
 function cotizarEscenarios(a: Json, ctx: Contexto) {
   const crudos = Array.isArray(a["escenarios"]) ? (a["escenarios"] as Json[]) : [];
   const escenarios =
-    crudos.length > 0
-      ? crudos.slice(0, 12)
-      : [{ etiqueta: "el pedido", partidas: ctx.partidas }];
+    crudos.length > 0 ? crudos.slice(0, 12) : [{ etiqueta: "el pedido", partidas: ctx.partidas }];
   return {
     cotizaciones: escenarios.map((e, i) => {
-      const partidas = Array.isArray(e["partidas"])
-        ? (e["partidas"] as Partida[])
-        : ctx.partidas;
+      const partidas = Array.isArray(e["partidas"]) ? (e["partidas"] as Partida[]) : ctx.partidas;
       const limpias = conPreciosOficiales(partidas);
       const t = calcularTotales(limpias, ctx.opciones, ctx.sucursal);
       return {
@@ -364,7 +381,12 @@ function proyectar(partidas: Partida[], a: AccionPropuesta): Partida[] {
 /* ── El turno ─────────────────────────────────────────────────────────────── */
 
 const LECTURAS = new Set([
-  "buscar_productos", "ver_producto", "buscar_logo", "consultar_guia", "resumen_pedido", "cotizar",
+  "buscar_productos",
+  "ver_producto",
+  "buscar_logo",
+  "consultar_guia",
+  "resumen_pedido",
+  "cotizar",
 ]);
 
 type ToolCall = { id: string; function: { name: string; arguments: string } };
@@ -412,7 +434,8 @@ export async function turno(data: Peticion): Promise<Pensamiento> {
       .join("\n");
 
     const posiciones = POSICIONES_PREVIA.map(
-      (x) => `  ${x.clave} · ${x.nombre}${x.maxCm != null ? ` · hasta ${x.maxCm} cm` : " · medida pendiente"}`,
+      (x) =>
+        `  ${x.clave} · ${x.nombre}${x.maxCm != null ? ` · hasta ${x.maxCm} cm` : " · medida pendiente"}`,
     ).join("\n");
 
     const situacion = [
@@ -495,7 +518,9 @@ export async function turno(data: Peticion): Promise<Pensamiento> {
       }
 
       if (!r.ok) {
-        const cuerpo = (await r.json().catch(() => null)) as { error?: { code?: string; message?: string } } | null;
+        const cuerpo = (await r.json().catch(() => null)) as {
+          error?: { code?: string; message?: string };
+        } | null;
         return {
           modo: "local",
           razon: cuerpo?.error?.code ?? cuerpo?.error?.message ?? `HTTP ${r.status}`,
@@ -505,7 +530,11 @@ export async function turno(data: Peticion): Promise<Pensamiento> {
       if (ttft === 0) ttft = Date.now() - arranque;
       const d = (await r.json()) as {
         choices: Array<{ message: { content: string | null; tool_calls?: ToolCall[] } }>;
-        usage?: { prompt_tokens?: number; completion_tokens?: number; prompt_tokens_details?: { cached_tokens?: number } };
+        usage?: {
+          prompt_tokens?: number;
+          completion_tokens?: number;
+          prompt_tokens_details?: { cached_tokens?: number };
+        };
       };
       entrada += d.usage?.prompt_tokens ?? 0;
       salida += d.usage?.completion_tokens ?? 0;

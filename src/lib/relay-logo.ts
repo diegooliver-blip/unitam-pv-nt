@@ -66,5 +66,7 @@ export const consultarLogo = createServerFn({ method: "GET" })
 export function nuevaSesion(): string {
   const b = new Uint8Array(8);
   crypto.getRandomValues(b);
-  return Array.from(b, (n) => n.toString(36).padStart(2, "0")).join("").slice(0, 14);
+  return Array.from(b, (n) => n.toString(36).padStart(2, "0"))
+    .join("")
+    .slice(0, 14);
 }

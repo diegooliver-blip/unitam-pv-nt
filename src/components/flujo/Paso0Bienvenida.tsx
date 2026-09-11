@@ -45,8 +45,8 @@ export function Paso0Bienvenida({
           Bienvenida al sistema digital de pedidos
         </h1>
         <p className="mt-2.5 max-w-lg text-base text-muted-foreground">
-          Para empezar, dime con quién estás atendiendo. Con eso preparo la pantalla
-          correcta y no te pido dos veces lo mismo.
+          Para empezar, dime con quién estás atendiendo. Con eso preparo la pantalla correcta y no
+          te pido dos veces lo mismo.
         </p>
         {suc && (
           <p className="mt-3 inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1.5 text-[11px] font-semibold text-muted-foreground">
@@ -57,16 +57,18 @@ export function Paso0Bienvenida({
       </header>
 
       {/* Pedido a medias que quedó en esta tablet. No se restaura solo: el
-        * cliente que está enfrente puede no ser el de hace una hora, así que
-        * se pregunta. Retomarlo pide firmar otra vez, y eso es correcto: una
-        * firma aprueba un diseño que se vio, no uno que salió del disco. */}
+       * cliente que está enfrente puede no ser el de hace una hora, así que
+       * se pregunta. Retomarlo pide firmar otra vez, y eso es correcto: una
+       * firma aprueba un diseño que se vio, no uno que salió del disco. */}
       {borrador && (
         <section className="pop-in mt-7 rounded-2xl border border-warning bg-warning/10 p-4">
           <p className="text-[11px] font-bold tracking-[0.14em] text-warning-foreground uppercase">
             Quedó un pedido a medias
           </p>
           <p className="mt-1 text-sm text-foreground">
-            <span className="font-semibold">{borrador.encabezado.cliente || "Sin cliente capturado"}</span>
+            <span className="font-semibold">
+              {borrador.encabezado.cliente || "Sin cliente capturado"}
+            </span>
             {" · "}
             {borrador.partidas.length} {borrador.partidas.length === 1 ? "partida" : "partidas"}
             {" · guardado "}
@@ -74,8 +76,8 @@ export function Paso0Bienvenida({
           </p>
           <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
             Se guarda solo mientras se captura, por si la tablet se recarga o se cierra. Si lo
-            retomas habrá que volver a firmar: la firma aprueba un diseño que el cliente vio, y
-            eso se hace de nuevo.
+            retomas habrá que volver a firmar: la firma aprueba un diseño que el cliente vio, y eso
+            se hace de nuevo.
           </p>
           <div className="mt-3 flex flex-wrap gap-2">
             <button
@@ -120,9 +122,9 @@ export function Paso0Bienvenida({
       </div>
 
       <p className="mt-7 text-center text-xs leading-relaxed text-muted-foreground">
-        Si te equivocas aquí no pasa nada: en el paso siguiente puedes cambiar de camino
-        con el botón <span className="font-semibold text-foreground">Atrás</span>, que
-        acompaña todo el proceso.
+        Si te equivocas aquí no pasa nada: en el paso siguiente puedes cambiar de camino con el
+        botón <span className="font-semibold text-foreground">Atrás</span>, que acompaña todo el
+        proceso.
       </p>
     </div>
   );
@@ -167,9 +169,7 @@ function Burbuja({
       <span className="block font-display text-2xl leading-tight font-semibold text-foreground">
         {titulo}
       </span>
-      <span className="block flex-1 text-sm leading-relaxed text-muted-foreground">
-        {detalle}
-      </span>
+      <span className="block flex-1 text-sm leading-relaxed text-muted-foreground">{detalle}</span>
       <span
         className={`mt-1 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl px-5 text-base font-bold ${
           principal

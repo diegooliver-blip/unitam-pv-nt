@@ -1,28 +1,59 @@
 import { useRef, useState } from "react";
 import { useContador, useLlaveDeCambio } from "@/lib/motion";
 import { FirmaCliente } from "@/components/FirmaCliente";
+import { MarcaDemo } from "@/components/MarcaDemo";
 import {
-  ArrowLeft, Check, Home, ImageOff, Lock, Mail, PenLine, Printer, Store, Truck,
+  ArrowLeft,
+  Check,
+  Home,
+  ImageOff,
+  Lock,
+  Mail,
+  PenLine,
+  Printer,
+  Store,
+  Truck,
 } from "lucide-react";
 import { fotoDe } from "@/lib/fotos";
 import { urlArteLogo } from "@/lib/logos-norte-url";
 import { ESTATUS, PAQUETERIAS, SUCURSALES, formatoMXN } from "@/lib/datos-reales";
-import {
-  bordadosDeRenglon, cargosDe, costoBordadoDe, usePedido,
-} from "@/lib/pedido-erp";
+import { bordadosDeRenglon, cargosDe, costoBordadoDe, usePedido } from "@/lib/pedido-erp";
 import { precioBordado } from "@/lib/bordado";
 import { listaValida } from "@/lib/precios";
+import { serviciosDe } from "@/lib/calculo";
+import { faltanDigitalizaciones, motivoDigitalizacion } from "@/lib/digitalizacion";
 
 export function Paso4Cerrar({ onAtras }: { onAtras: () => void }) {
   const {
-    encabezado: e, partidas, totales: t, opciones, toggle, entrega, setEntrega,
-    observaciones, setObservaciones, firma, setFirma, folio, confirmar, reiniciar,
+    encabezado: e,
+    partidas,
+    totales: t,
+    opciones,
+    toggle,
+    entrega,
+    setEntrega,
+    observaciones,
+    setObservaciones,
+    firma,
+    setFirma,
+    folio,
+    confirmar,
+    reiniciar,
   } = usePedido();
   const [verObs, setVerObs] = useState(false);
   const [firmando, setFirmando] = useState(false);
   const [trazoIniciado, setTrazoIniciado] = useState(false);
   const cajaFirma = useRef<HTMLElement | null>(null);
   const llaveFirma = useLlaveDeCambio(Boolean(firma));
+  /* R24 · Sin la linea de digitalizacion el pedido no recibe seguimiento y
+   * nadie se entera. En el sistema actual eso es un punto de falla silencioso;
+   * aqui es una validacion dura: el pedido no se puede levantar. */
+  const servicios = serviciosDe(partidas);
+  const faltaDigi = faltanDigitalizaciones(
+    partidas,
+    servicios.map((x) => x.detalle),
+  );
+
   /* Un pedido con bordado necesita firma; uno sin bordado no tiene diseño que
    * aprobar, y pedirla sería un trámite inventado. */
   const hayBordado =
@@ -138,11 +169,15 @@ export function Paso4Cerrar({ onAtras }: { onAtras: () => void }) {
           const bordado = costoBordadoDe(p);
           const foto = fotoDe(p.modelo);
           return (
-            <li key={p.id} className="surface rounded-2xl px-4 py-4" style={{ ["--i" as string]: String(iP) }}>
+            <li
+              key={p.id}
+              className="surface rounded-2xl px-4 py-4"
+              style={{ ["--i" as string]: String(iP) }}
+            >
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="flex min-w-0 flex-1 items-start gap-3">
                   {/* La foto real de la prenda: el cliente reconoce lo que
-                    * pidió por la imagen, no por el modelo de 13 caracteres. */}
+                   * pidió por la imagen, no por el modelo de 13 caracteres. */}
                   <span className="block w-14 shrink-0 overflow-hidden rounded-lg border border-border bg-secondary">
                     <span className="block aspect-[3/4]">
                       {foto ? (
@@ -214,7 +249,8 @@ export function Paso4Cerrar({ onAtras }: { onAtras: () => void }) {
                                     alt=""
                                     loading="lazy"
                                     onError={(ev) => {
-                                      (ev.currentTarget as HTMLImageElement).style.visibility = "hidden";
+                                      (ev.currentTarget as HTMLImageElement).style.visibility =
+                                        "hidden";
                                     }}
                                     className="size-6 shrink-0 rounded border border-border bg-white object-contain p-0.5"
                                   />
@@ -225,7 +261,10 @@ export function Paso4Cerrar({ onAtras }: { onAtras: () => void }) {
                                     : bo.logoNombre || bo.logo}{" "}
                                   · {bo.tipo} {bo.tamano} ·{" "}
                                   <span className="font-semibold">
-                                    {formatoMXN(precioBordado(bo.tipo, bo.tamano, listaValida(e.lista)) * r.cantidad)}
+                                    {formatoMXN(
+                                      precioBordado(bo.tipo, bo.tamano, listaValida(e.lista)) *
+                                        r.cantidad,
+                                    )}
                                   </span>
                                 </span>
                               </li>
@@ -249,7 +288,10 @@ export function Paso4Cerrar({ onAtras }: { onAtras: () => void }) {
                   key={c.concepto}
                   className="mt-1.5 flex justify-between gap-3 text-xs text-warning-foreground"
                 >
-                  <span>{c.concepto}</span>
+                  <span>
+                    {c.concepto}
+                    {c.demo && <MarcaDemo que={c.concepto} />}
+                  </span>
                   <span className="font-semibold tabular-nums">{formatoMXN(c.monto)}</span>
                 </div>
               ))}
@@ -257,6 +299,33 @@ export function Paso4Cerrar({ onAtras }: { onAtras: () => void }) {
           );
         })}
       </ul>
+
+      {/* Servicios del pedido · R24 y R25.
+       * No son de la partida: la digitalizacion se cobra una vez por tamano de
+       * logotipo en todo el pedido, aunque el mismo logo vaya en cinco prendas. */}
+      {servicios.length > 0 && (
+        <section className="mt-5 rounded-xl border border-border bg-card p-3.5">
+          <h3 className="text-[11px] font-bold tracking-[0.14em] text-primary uppercase">
+            Servicios del pedido
+          </h3>
+          <ul className="mt-2 space-y-1.5">
+            {servicios.map((x) => (
+              <li key={x.concepto} className="flex justify-between gap-3 text-xs">
+                <span className="min-w-0">
+                  <span className="font-semibold text-foreground">{x.concepto}</span>
+                  {x.detalle.prendas > 1 && (
+                    <span className="block text-[11px] text-muted-foreground">
+                      Va en {x.detalle.prendas} prendas y se cobra una sola vez: la digitalización
+                      es por tamaño de logotipo, no por prenda.
+                    </span>
+                  )}
+                </span>
+                <span className="shrink-0 font-bold tabular-nums">{formatoMXN(x.monto)}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       {/* Entrega */}
       <section className="mt-5">
@@ -346,7 +415,9 @@ export function Paso4Cerrar({ onAtras }: { onAtras: () => void }) {
           {(
             [
               ["Prendas", formatoMXN(t.subtotalPrendas)],
-              ...(t.subtotalBordados ? [["Bordados", formatoMXN(t.subtotalBordados)] as const] : []),
+              ...(t.subtotalBordados
+                ? [["Bordados", formatoMXN(t.subtotalBordados)] as const]
+                : []),
               ...(t.cargos ? [["Cargos", formatoMXN(t.cargos)] as const] : []),
               ["Sub Total", formatoMXN(t.subtotal)],
               [`IVA ${(t.tasaIva * 100).toFixed(0)} %`, formatoMXN(t.iva)],
@@ -367,10 +438,26 @@ export function Paso4Cerrar({ onAtras }: { onAtras: () => void }) {
         <div className="mt-3 grid gap-2 border-t border-border pt-3 text-xs sm:grid-cols-2">
           {(
             [
-              ["ivaDesglosado", "Mostrar el IVA aparte", "El cliente ve prendas e IVA en renglones distintos."],
-              ["surtirParcial", "Se puede entregar incompleto", "Si falta una talla, el resto se entrega y lo demás queda pendiente."],
-              ["prendasDanadas", "Incluye prendas con detalle", "Se marca cuando el pedido lleva prenda de segunda a precio acordado."],
-              ["incluirCinta", "Cobrar la cinta", "Suma al total el costo de las cintas reflejantes de la partida."],
+              [
+                "ivaDesglosado",
+                "Mostrar el IVA aparte",
+                "El cliente ve prendas e IVA en renglones distintos.",
+              ],
+              [
+                "surtirParcial",
+                "Se puede entregar incompleto",
+                "Si falta una talla, el resto se entrega y lo demás queda pendiente.",
+              ],
+              [
+                "prendasDanadas",
+                "Incluye prendas con detalle",
+                "Se marca cuando el pedido lleva prenda de segunda a precio acordado.",
+              ],
+              [
+                "incluirCinta",
+                "Cobrar la cinta",
+                "Suma al total el costo de las cintas reflejantes de la partida.",
+              ],
             ] as const
           ).map(([k, etiqueta, ayuda]) => (
             <label
@@ -385,7 +472,9 @@ export function Paso4Cerrar({ onAtras }: { onAtras: () => void }) {
               />
               <span className="min-w-0">
                 <span className="block font-semibold text-foreground">{etiqueta}</span>
-                <span className="block text-[11px] leading-snug text-muted-foreground">{ayuda}</span>
+                <span className="block text-[11px] leading-snug text-muted-foreground">
+                  {ayuda}
+                </span>
               </span>
             </label>
           ))}
@@ -412,12 +501,12 @@ export function Paso4Cerrar({ onAtras }: { onAtras: () => void }) {
       </section>
 
       {/* ── Firma · aquí mismo, no en otra pantalla ──────────────────────
-        * Antes el cliente firmaba en una pantalla previa y luego tenía que
-        * leer este desglose otra vez y volver a confirmar. Dos lecturas del
-        * mismo pedido y dos toques finales, para nada: lo que se firma es
-        * exactamente lo que está arriba. La cadena no se comprime —generar,
-        * ver, firmar, confirmar siguen siendo cuatro actos— solo se acabó la
-        * pantalla de tránsito. */}
+       * Antes el cliente firmaba en una pantalla previa y luego tenía que
+       * leer este desglose otra vez y volver a confirmar. Dos lecturas del
+       * mismo pedido y dos toques finales, para nada: lo que se firma es
+       * exactamente lo que está arriba. La cadena no se comprime —generar,
+       * ver, firmar, confirmar siguen siendo cuatro actos— solo se acabó la
+       * pantalla de tránsito. */}
       {hayBordado && (
         <section ref={cajaFirma} className="surface mt-5 rounded-2xl px-4 py-4">
           {!firmando && !firma ? (
@@ -426,8 +515,8 @@ export function Paso4Cerrar({ onAtras }: { onAtras: () => void }) {
                 ¿Todo correcto?
               </h3>
               <p className="mx-auto mt-1 max-w-sm text-sm text-muted-foreground">
-                Al firmar, el cliente aprueba este bordado y este desglose. Si algo cambia
-                después, hay que volver a firmar.
+                Al firmar, el cliente aprueba este bordado y este desglose. Si algo cambia después,
+                hay que volver a firmar.
               </p>
               <button
                 type="button"
@@ -486,7 +575,6 @@ export function Paso4Cerrar({ onAtras }: { onAtras: () => void }) {
         </section>
       )}
 
-
       <div className="mt-6 flex flex-wrap gap-3">
         <button
           type="button"
@@ -499,13 +587,21 @@ export function Paso4Cerrar({ onAtras }: { onAtras: () => void }) {
         <button
           type="button"
           onClick={confirmar}
-          disabled={partidas.length === 0 || (hayBordado && !firma)}
+          disabled={partidas.length === 0 || (hayBordado && !firma) || faltaDigi.length > 0}
           className="touch press cta-primario inline-flex flex-1 items-center justify-center gap-2 rounded-xl px-6 text-base font-bold text-primary-foreground shadow-[var(--shadow-glow)] disabled:cursor-not-allowed disabled:bg-muted disabled:bg-none disabled:text-muted-foreground"
         >
           <Check className="size-5" strokeWidth={3} />
           Levantar el pedido
         </button>
       </div>
+      {faltaDigi.length > 0 && (
+        <p
+          role="alert"
+          className="mt-2 rounded-xl border border-warning bg-warning/10 px-3 py-2 text-center text-xs font-semibold text-warning-foreground"
+        >
+          {motivoDigitalizacion(faltaDigi)}
+        </p>
+      )}
       {hayBordado && !firma && (
         <p role="status" className="mt-2 text-center text-xs font-semibold text-muted-foreground">
           Falta la firma del cliente. Es lo único que queda.

@@ -105,8 +105,7 @@ function Subir() {
               Sube tu logotipo
             </h1>
             <p className="mt-2 text-sm text-muted-foreground">
-              Elige la imagen de tu galería. Aparecerá al instante en la pantalla de la
-              sucursal.
+              Elige la imagen de tu galería. Aparecerá al instante en la pantalla de la sucursal.
             </p>
 
             <button
@@ -136,8 +135,8 @@ function Subir() {
             )}
 
             <p className="mt-5 text-[11px] leading-snug text-muted-foreground">
-              PNG, JPG o WEBP, hasta 4 MB. El enlace vence en 10 minutos y solo funciona en
-              esta sucursal.
+              PNG, JPG o WEBP, hasta 4 MB. El enlace vence en 10 minutos y solo funciona en esta
+              sucursal.
             </p>
           </>
         )}

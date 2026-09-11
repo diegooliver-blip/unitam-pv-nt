@@ -1,0 +1,105 @@
+import { readFileSync, readdirSync } from "node:fs";
+import { join } from "node:path";
+
+/* Valida los recipientes de datos de negocio de datos-reales/negocio/.
+ *
+ * Existe por una sola razón: la falla más cara de este proyecto no es que falte
+ * un dato, es que alguien lo rellene con algo plausible para que la pantalla se
+ * vea completa. Este script hace que eso rompa el build en vez de pasar
+ * desapercibido.
+ *
+ * Las tres reglas que aplica:
+ *   1. Un archivo marcado REAL no puede estar vacío.
+ *   2. Un archivo marcado PENDIENTE no puede traer valores.
+ *   3. Toda entrada marcada REAL tiene que traer su fuente escrita.
+ *
+ *   npm run datos:validar
+ */
+
+const DIR = join(process.cwd(), "datos-reales", "negocio");
+const ESTADOS = ["REAL", "PARCIAL", "PENDIENTE"];
+
+/** Los arreglos que llevan los valores de cada archivo. Lo demás (esquema,
+ * notas, encabezado) no cuenta como valor. */
+const COLECCIONES = [
+  "equivalencias",
+  "posiciones",
+  "tecnicas",
+  "tamanos",
+  "colores",
+  "servicios",
+  "plazos",
+];
+
+const fallas = [];
+const cuenta = { REAL: 0, PARCIAL: 0, PENDIENTE: 0 };
+let entradasReales = 0;
+
+const archivos = readdirSync(DIR)
+  .filter((f) => f.endsWith(".json"))
+  .sort();
+if (archivos.length === 0) fallas.push(`${DIR} está vacío: faltan los recipientes de datos`);
+
+for (const archivo of archivos) {
+  const ruta = join(DIR, archivo);
+  let doc;
+  try {
+    doc = JSON.parse(readFileSync(ruta, "utf8"));
+  } catch (e) {
+    fallas.push(`${archivo}: no es JSON válido — ${e.message}`);
+    continue;
+  }
+
+  for (const campo of ["origen", "estado", "fecha"]) {
+    if (!doc[campo]) fallas.push(`${archivo}: falta el campo de procedencia "${campo}"`);
+  }
+  if (!ESTADOS.includes(doc.estado)) {
+    fallas.push(`${archivo}: estado "${doc.estado}" no es REAL, PARCIAL ni PENDIENTE`);
+    continue;
+  }
+  if (!doc.esquema) fallas.push(`${archivo}: sin esquema, nadie sabría cómo llenarlo`);
+  cuenta[doc.estado] += 1;
+
+  const valores = COLECCIONES.flatMap((k) => (Array.isArray(doc[k]) ? doc[k] : []));
+
+  // Regla 1 — un REAL vacío es un dato que dijimos tener y no tenemos.
+  if (doc.estado === "REAL" && valores.length === 0) {
+    fallas.push(`${archivo}: marcado REAL pero no tiene un solo valor`);
+  }
+
+  // Regla 2 — un PENDIENTE con valores es exactamente lo que este prompt prohíbe.
+  if (doc.estado === "PENDIENTE" && valores.length > 0) {
+    fallas.push(
+      `${archivo}: marcado PENDIENTE pero trae ${valores.length} valor(es). ` +
+        `Si el dato ya se confirmó, cambia el estado a PARCIAL o REAL y escribe la fuente. ` +
+        `Si no, bórralo: un dato inventado es peor que un hueco.`,
+    );
+  }
+
+  // Regla 3 — un valor REAL sin fuente no es un valor REAL.
+  for (const v of valores) {
+    if (v && typeof v === "object" && v.estado === "REAL") {
+      entradasReales += 1;
+      if (!v.fuente) {
+        const id = v.nombre ?? v.clave ?? v.letra ?? JSON.stringify(v).slice(0, 40);
+        fallas.push(`${archivo}: la entrada "${id}" dice REAL y no trae fuente`);
+      }
+    }
+  }
+}
+
+if (fallas.length > 0) {
+  console.error("\nDATOS DE NEGOCIO INVÁLIDOS — el build se detiene:\n");
+  for (const f of fallas) console.error(`  · ${f}`);
+  console.error(
+    "\nRegla de procedencia: ningún dato de negocio existe sin que conste de dónde salió.\n" +
+      "Ver datos-reales/REGISTRO-DE-DATOS.md\n",
+  );
+  process.exit(1);
+}
+
+console.log(
+  `Datos de negocio válidos: ${archivos.length} archivos ` +
+    `(${cuenta.REAL} REAL, ${cuenta.PARCIAL} PARCIAL, ${cuenta.PENDIENTE} PENDIENTE) · ` +
+    `${entradasReales} entradas confirmadas con fuente.`,
+);

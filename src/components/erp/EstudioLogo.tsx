@@ -1,13 +1,36 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import {
-  ArrowRight, Bot, Check, CircleAlert, CircleCheck, Crop, Eraser, FlipHorizontal2,
-  Info, Loader2, Palette, RotateCw, Send, SlidersHorizontal, Sparkles, TriangleAlert,
-  Wand2, X, ZoomIn,
+  ArrowRight,
+  Bot,
+  Check,
+  CircleAlert,
+  CircleCheck,
+  Crop,
+  Eraser,
+  FlipHorizontal2,
+  Info,
+  Loader2,
+  Palette,
+  RotateCw,
+  Send,
+  SlidersHorizontal,
+  Sparkles,
+  TriangleAlert,
+  Wand2,
+  X,
+  ZoomIn,
 } from "lucide-react";
 import {
-  AJUSTES_INICIALES, auditar, calibrar, componer, interpretar, SUGERENCIAS_CHAT,
-  type Ajustes, type Auditoria, type Calibracion,
+  AJUSTES_INICIALES,
+  auditar,
+  calibrar,
+  componer,
+  interpretar,
+  SUGERENCIAS_CHAT,
+  type Ajustes,
+  type Auditoria,
+  type Calibracion,
 } from "@/lib/estudio-logo";
 
 /* Estudio de diseño de logotipos. Vive dentro del punto 3 del bordado para
@@ -195,8 +218,8 @@ export function EstudioLogo({
               </p>
               <p className="mt-1.5 text-sm text-muted-foreground">
                 El arte del catálogo ya está digitalizado y aprobado, y vive en el servidor de
-                logotipos: no se retoca desde aquí. El estudio trabaja el arte que sube el
-                cliente, desde su celular o desde esta tablet.
+                logotipos: no se retoca desde aquí. El estudio trabaja el arte que sube el cliente,
+                desde su celular o desde esta tablet.
               </p>
             </div>
           </div>
@@ -221,9 +244,7 @@ export function EstudioLogo({
                     </figcaption>
                     <div
                       className={`grid aspect-square place-items-center overflow-hidden rounded-lg border p-4 ${
-                        esFinal && modo === "resultado"
-                          ? "border-success/50"
-                          : "border-border"
+                        esFinal && modo === "resultado" ? "border-success/50" : "border-border"
                       } ${trabajando && esFinal ? "skeleton" : ""}`}
                       style={{
                         backgroundImage: esFinal
@@ -253,9 +274,9 @@ export function EstudioLogo({
                       <strong className="font-semibold text-foreground">
                         Deja que el sistema lo ajuste.
                       </strong>{" "}
-                      Un logotipo bien bordado necesita el fondo fuera, los márgenes recortados
-                      y el contorno definido. Son siempre los mismos tres ajustes, y el sistema
-                      los aplica en un clic con la medida de esta posición
+                      Un logotipo bien bordado necesita el fondo fuera, los márgenes recortados y el
+                      contorno definido. Son siempre los mismos tres ajustes, y el sistema los
+                      aplica en un clic con la medida de esta posición
                       {cmDestino ? ` (${cmDestino} cm)` : ""}. Afinarlo a mano frente al cliente
                       cuesta minutos y casi nunca cambia el resultado.
                     </p>
@@ -332,10 +353,7 @@ export function EstudioLogo({
                       </p>
                       <ul className="mt-1.5 space-y-1">
                         {cal.pendiente.map((h, i) => (
-                          <li
-                            key={i}
-                            className="text-[12px] leading-snug text-muted-foreground"
-                          >
+                          <li key={i} className="text-[12px] leading-snug text-muted-foreground">
                             {h}
                           </li>
                         ))}
@@ -403,7 +421,10 @@ export function EstudioLogo({
                 )}
               </Grupo>
 
-              <Grupo titulo="Encuadre" ayuda="Recortado al contenido, el arte llena la medida bordada.">
+              <Grupo
+                titulo="Encuadre"
+                ayuda="Recortado al contenido, el arte llena la medida bordada."
+              >
                 <Palanca
                   activa={ajustes.recortar}
                   icono={Crop}
@@ -470,7 +491,10 @@ export function EstudioLogo({
                 </div>
               </Grupo>
 
-              <Grupo titulo="Ajuste fino" ayuda="En bordado, más contraste define mejor el contorno.">
+              <Grupo
+                titulo="Ajuste fino"
+                ayuda="En bordado, más contraste define mejor el contorno."
+              >
                 <Deslizador
                   etiqueta="Contraste"
                   valor={ajustes.contraste}
@@ -605,7 +629,11 @@ export function EstudioLogo({
                   <ul className="space-y-1.5">
                     {auditoria.hallazgos.map((h, i) => {
                       const Icono =
-                        h.nivel === "ok" ? CircleCheck : h.nivel === "aviso" ? TriangleAlert : CircleAlert;
+                        h.nivel === "ok"
+                          ? CircleCheck
+                          : h.nivel === "aviso"
+                            ? TriangleAlert
+                            : CircleAlert;
                       const tono =
                         h.nivel === "ok"
                           ? "border-success/35 bg-success/8 text-success"
@@ -658,9 +686,7 @@ export function EstudioLogo({
                 </span>
                 <div className="min-w-0">
                   <p className="text-xs font-bold text-foreground">Asistente de logotipos</p>
-                  <p className="text-[10px] text-muted-foreground">
-                    Pídeselo en palabras normales
-                  </p>
+                  <p className="text-[10px] text-muted-foreground">Pídeselo en palabras normales</p>
                 </div>
               </div>
 
@@ -826,7 +852,9 @@ function Deslizador({
         onChange={(e) => onChange(Number(e.target.value))}
         className="mt-1 w-full accent-[var(--primary)]"
       />
-      {ayuda && <span className="block text-[10px] leading-snug text-muted-foreground">{ayuda}</span>}
+      {ayuda && (
+        <span className="block text-[10px] leading-snug text-muted-foreground">{ayuda}</span>
+      )}
     </label>
   );
 }

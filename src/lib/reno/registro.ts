@@ -96,8 +96,10 @@ export function cuentaDe(sesion: string): Cuenta {
 /** `null` si hay presupuesto; el motivo si ya se agotó. */
 export function presupuestoAgotado(sesion: string): string | null {
   const c = cuentaDe(sesion);
-  if (c.turnos >= TOPES.turnos) return `presupuesto de la conversación agotado (${c.turnos} turnos)`;
-  if (c.tokens >= TOPES.tokens) return `presupuesto de la conversación agotado (${c.tokens} tokens)`;
+  if (c.turnos >= TOPES.turnos)
+    return `presupuesto de la conversación agotado (${c.turnos} turnos)`;
+  if (c.tokens >= TOPES.tokens)
+    return `presupuesto de la conversación agotado (${c.tokens} tokens)`;
   return null;
 }
 

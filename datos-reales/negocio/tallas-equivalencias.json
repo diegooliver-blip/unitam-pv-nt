@@ -1,0 +1,22 @@
+{
+  "origen": "Colaboradoras de sucursal, proceso-02",
+  "estado": "PARCIAL",
+  "fecha": "2026-09-11",
+  "pregunta": "Cuestionario: tabla completa de equivalencia letra<->numero por genero",
+  "nota": "Caballero se maneja POR NUMERO, no por letra (R10). La colaboradora traduce mentalmente. Solo esta confirmada una equivalencia.",
+  "esquema": {
+    "genero": "caballero | dama | unisex",
+    "letra": "talla en letra tal como la dice el cliente",
+    "numero": "talla en numero tal como la maneja UNITAM",
+    "estado": "REAL | PENDIENTE"
+  },
+  "equivalencias": [
+    {
+      "genero": "caballero",
+      "letra": "S",
+      "numero": "36",
+      "estado": "REAL",
+      "fuente": "proceso-02, 2026-09-11"
+    }
+  ]
+}

@@ -1,6 +1,17 @@
 import { LISTAS, formatoMXN, type Lista } from "@/lib/precios";
-import { NOMBRE_CLASE, PRENDAS, precioPrenda, rangoPrenda, TIPOS_LOGO } from "@/lib/catalogo-oficial";
-import { CARGO_DIGITALIZACION, CARGO_EXPRESS, POSICIONES_PREVIA, precioBordado } from "@/lib/bordado";
+import {
+  NOMBRE_CLASE,
+  PRENDAS,
+  precioPrenda,
+  rangoPrenda,
+  TIPOS_LOGO,
+} from "@/lib/catalogo-oficial";
+import {
+  CARGO_DIGITALIZACION,
+  CARGO_EXPRESS,
+  POSICIONES_PREVIA,
+  precioBordado,
+} from "@/lib/bordado";
 import { CARGO_RECORTE_MANGA } from "@/lib/calculo";
 
 /* Las situaciones del mostrador.
@@ -75,12 +86,28 @@ const listaSuena = (t: string): Lista | null => {
 };
 
 const GIROS: Array<[RegExp, string, string]> = [
-  [/restaurant|cocina|chef|meseros?|barra|cafeteri/, "PT_RESTAUR", "filipinas, mandiles y camisas de servicio"],
-  [/hospital|clinic|enfermer|medic|doctor|consultorio|dental/, "PT_HOSPITA", "batas, filipinas quirúrgicas y uniformes antifluidos"],
-  [/taller|mecanic|industri|fabrica|planta|obra|construc/, "PT_OVEROL", "overoles, camisolas y pantalón de trabajo"],
+  [
+    /restaurant|cocina|chef|meseros?|barra|cafeteri/,
+    "PT_RESTAUR",
+    "filipinas, mandiles y camisas de servicio",
+  ],
+  [
+    /hospital|clinic|enfermer|medic|doctor|consultorio|dental/,
+    "PT_HOSPITA",
+    "batas, filipinas quirúrgicas y uniformes antifluidos",
+  ],
+  [
+    /taller|mecanic|industri|fabrica|planta|obra|construc/,
+    "PT_OVEROL",
+    "overoles, camisolas y pantalón de trabajo",
+  ],
   [/escuela|colegio|escolar|alumnos?|maestr/, "PT_PLAYERA", "playeras y polos escolares"],
   [/hotel|camarist|recepcion|ama de llaves/, "PT_RESTAUR", "uniformes de hotelería"],
-  [/oficina|corporativ|administrativ|ventas|recepcionista/, "PT_CAMISA", "camisas y blusas de vestir"],
+  [
+    /oficina|corporativ|administrativ|ventas|recepcionista/,
+    "PT_CAMISA",
+    "camisas y blusas de vestir",
+  ],
   [/seguridad|guardia|vigilanc/, "PT_CAMISA", "camisas tácticas y pantalón de servicio"],
 ];
 
@@ -90,7 +117,8 @@ export const SITUACIONES: Situacion[] = [
   /* ── Dinero y objeciones ─────────────────────────────────────────────── */
   {
     id: "precio-alto",
-    prueba: /(esta caro|muy caro|carisimo|se me hace caro|no me alcanza|baja(le| el precio)|descuento|rebaja|mejor precio|hazme precio)/,
+    prueba:
+      /(esta caro|muy caro|carisimo|se me hace caro|no me alcanza|baja(le| el precio)|descuento|rebaja|mejor precio|hazme precio)/,
     responder: (c) => ({
       texto:
         `Los precios los fija la lista del cliente y yo no los puedo mover: es la Lista de Precios OFICIAL y ` +
@@ -102,7 +130,8 @@ export const SITUACIONES: Situacion[] = [
   },
   {
     id: "listas-que-hay",
-    prueba: /(que listas|cuales listas|listas de precio|tipos de precio|precio de mayoreo|hay mayoreo)/,
+    prueba:
+      /(que listas|cuales listas|listas de precio|tipos de precio|precio de mayoreo|hay mayoreo)/,
     responder: (c) => ({
       texto:
         `Las listas reales son ${LISTAS.join(", ")}. Cada cliente trae la suya y no se elige a ojo: ` +
@@ -113,7 +142,8 @@ export const SITUACIONES: Situacion[] = [
   },
   {
     id: "cambiar-lista",
-    prueba: /(cambia|cambiar|ponle|pon la|usa la|dejala|cambiala|cambialo)\s+(la\s+)?(lista|precios?)|(cambia(la|lo)?|ponla|ponlo|dejala|pasala)\s+(a|en)\s+(la\s+)?(lista\s+)?(de\s+)?(medio\s+|fl\s+)?(mayoreo|menudeo|distribuidor|platino|apromocion)|lista de (precios? )?(menudeo|mayoreo|distribuidor|platino|apromocion)|es (de |del )?(medio )?(mayoreo|menudeo|distribuidor|platino)/,
+    prueba:
+      /(cambia|cambiar|ponle|pon la|usa la|dejala|cambiala|cambialo)\s+(la\s+)?(lista|precios?)|(cambia(la|lo)?|ponla|ponlo|dejala|pasala)\s+(a|en)\s+(la\s+)?(lista\s+)?(de\s+)?(medio\s+|fl\s+)?(mayoreo|menudeo|distribuidor|platino|apromocion)|lista de (precios? )?(menudeo|mayoreo|distribuidor|platino|apromocion)|es (de |del )?(medio )?(mayoreo|menudeo|distribuidor|platino)/,
     cuando: (c) => c.conPartidas || c.paso >= 1,
     responder: (c, t) => {
       const l = listaSuena(t);
@@ -137,7 +167,8 @@ export const SITUACIONES: Situacion[] = [
   },
   {
     id: "por-que-cuesta-mas",
-    prueba: /(por que (cuesta|sale) mas|por que sube|mas cara la (xl|2l|3l|talla)|talla extendida|tallas grandes cuestan)/,
+    prueba:
+      /(por que (cuesta|sale) mas|por que sube|mas cara la (xl|2l|3l|talla)|talla extendida|tallas grandes cuestan)/,
     responder: () => ({
       texto:
         "Porque la lista oficial cobra por tramos de talla: un tramo cubre hasta XL y otro de ahí para arriba. " +
@@ -147,11 +178,12 @@ export const SITUACIONES: Situacion[] = [
   },
   {
     id: "cargos",
-    prueba: /(que es (la )?digitaliza|por que me cobran|que cargo|cargo extra|recorte de manga|que es express)/,
+    prueba:
+      /(que es (la )?digitaliza|por que me cobran|que cargo|cargo extra|recorte de manga|que es express)/,
     responder: (c) => ({
       texto:
         `Los cargos que existen son tres, y todos se derivan del pedido: digitalización de un arte nuevo ` +
-        `${formatoMXN(CARGO_DIGITALIZACION)} una sola vez por partida —si el cliente ya tiene su logotipo ` +
+        `${formatoMXN(CARGO_DIGITALIZACION)} una sola vez por tamaño de logotipo, no por prenda —si el cliente ya tiene su logotipo` +
         `digitalizado no aplica—, recorte de manga ${formatoMXN(CARGO_RECORTE_MANGA)} por pieza, y bordado ` +
         `express ${formatoMXN(CARGO_EXPRESS)} por partida. El express está acordado con el negocio pero no ` +
         `aparece en la lista oficial, así que va declarado como pendiente de confirmar.` +
@@ -164,7 +196,8 @@ export const SITUACIONES: Situacion[] = [
   {
     id: "por-giro",
     cuando: (c) => c.claseDicha == null,
-    prueba: /(tengo|somos|es|son|para|soy de|trabajo en|atiendo)\s+(un|una|el|la|los|las|mi|unos|unas)?\s*(restaurant|cocina|chef|hospital|clinic|consultorio|taller|mecanic|fabrica|industri|escuela|colegio|hotel|camarist|oficina|corporativ|seguridad|guardia|obra)|uniformes? para/,
+    prueba:
+      /(tengo|somos|es|son|para|soy de|trabajo en|atiendo)\s+(un|una|el|la|los|las|mi|unos|unas)?\s*(restaurant|cocina|chef|hospital|clinic|consultorio|taller|mecanic|fabrica|industri|escuela|colegio|hotel|camarist|oficina|corporativ|seguridad|guardia|obra)|uniformes? para/,
     responder: (_c, t) => {
       const g = GIROS.find(([re]) => re.test(t));
       if (!g) {
@@ -187,7 +220,8 @@ export const SITUACIONES: Situacion[] = [
   {
     id: "no-sabe-que-quiere",
     cuando: (c) => c.claseDicha == null,
-    prueba: /(no se que|que me recomiendas|que tienes|que hay|que manejan|opciones tienes|que me sugieres)/,
+    prueba:
+      /(no se que|que me recomiendas|que tienes|que hay|que manejan|opciones tienes|que me sugieres)/,
     responder: () => ({
       texto:
         `Manejo ${Object.values(NOMBRE_CLASE).slice(0, 7).join(", ").toLowerCase()} y más. ` +
@@ -197,7 +231,8 @@ export const SITUACIONES: Situacion[] = [
   },
   {
     id: "comparar",
-    prueba: /(cual es mas barat|cual conviene|diferencia entre|cual es mejor|cual me recomiendas de)/,
+    prueba:
+      /(cual es mas barat|cual conviene|diferencia entre|cual es mejor|cual me recomiendas de)/,
     responder: () => ({
       texto:
         "Dime los dos modelos que quieres comparar y te pongo lado a lado precio por talla, material y manga. " +
@@ -207,7 +242,8 @@ export const SITUACIONES: Situacion[] = [
   },
   {
     id: "existencia",
-    prueba: /(hay existencia|tienen en existencia|cuantas hay|hay disponible|tienen stock|en almacen)/,
+    prueba:
+      /(hay existencia|tienen en existencia|cuantas hay|hay disponible|tienen stock|en almacen)/,
     responder: () => ({
       texto:
         "No tengo el inventario conectado, así que no puedo decirte cuántas piezas hay hoy. El pedido se levanta " +
@@ -219,7 +255,8 @@ export const SITUACIONES: Situacion[] = [
   /* ── Bordado: qué técnica conviene ───────────────────────────────────── */
   {
     id: "tecnicas",
-    prueba: /(bordado o impres|que es mejor bordado|vinil o bordado|que tecnica|parche o bordado|diferencia.*(bordad|vinil|impres|parche))/,
+    prueba:
+      /(bordado o impres|que es mejor bordado|vinil o bordado|que tecnica|parche o bordado|diferencia.*(bordad|vinil|impres|parche))/,
     responder: (c) => {
       const precios = TIPOS_LOGO.slice(0, 4)
         .map((tipo) => `${tipo} ${formatoMXN(precioBordado(tipo, "chico", c.lista))}`)
@@ -256,7 +293,8 @@ export const SITUACIONES: Situacion[] = [
   },
   {
     id: "logo-nuevo",
-    prueba: /(no tiene logo|logo nuevo|no esta digitaliz|primera vez.*logo|traigo el logo|logo en el celular|mandar el logo)/,
+    prueba:
+      /(no tiene logo|logo nuevo|no esta digitaliz|primera vez.*logo|traigo el logo|logo en el celular|mandar el logo)/,
     responder: () => ({
       texto:
         `Si el logotipo es nuevo se sube desde la tablet o desde el celular del cliente con el código QR, y el ` +
@@ -269,7 +307,8 @@ export const SITUACIONES: Situacion[] = [
   /* ── Prisa, entrega y pago ───────────────────────────────────────────── */
   {
     id: "urgente",
-    prueba: /(urgente|para manana|para hoy|lo necesito ya|cuando esta listo|para el (lunes|martes|miercoles|jueves|viernes|sabado))/,
+    prueba:
+      /(urgente|para manana|para hoy|lo necesito ya|cuando esta listo|para el (lunes|martes|miercoles|jueves|viernes|sabado))/,
     responder: (c) => ({
       texto:
         `Los tiempos de producción no los tengo confirmados por UNITAM, así que no te voy a dar una fecha. ` +
@@ -305,7 +344,8 @@ export const SITUACIONES: Situacion[] = [
   },
   {
     id: "pago-entrega",
-    prueba: /(como se paga|formas de pago|puedo pagar|tarjeta|transferencia|anticipo|apartado|a domicilio|envio|paqueteria|flete)/,
+    prueba:
+      /(como se paga|formas de pago|puedo pagar|tarjeta|transferencia|anticipo|apartado|a domicilio|envio|paqueteria|flete)/,
     responder: () => ({
       texto:
         "Las formas de pago y las tarifas de envío no están capturadas todavía, así que no te las voy a inventar; " +
@@ -318,7 +358,8 @@ export const SITUACIONES: Situacion[] = [
   /* ── Problemas, quejas y correcciones ────────────────────────────────── */
   {
     id: "queja",
-    prueba: /(esta mal|salio mal|no es lo que|reclamo|queja|molest|pesim|mal servicio|devoluc|cambio de prenda|garantia|me quejo)/,
+    prueba:
+      /(esta mal|salio mal|no es lo que|reclamo|queja|molest|pesim|mal servicio|devoluc|cambio de prenda|garantia|me quejo)/,
     responder: () => ({
       texto:
         "Perdón por eso. La política de cambios, devoluciones y garantía no la tengo confirmada, y en un reclamo " +
@@ -330,7 +371,8 @@ export const SITUACIONES: Situacion[] = [
   },
   {
     id: "cliente-equivocado",
-    prueba: /(no es ese cliente|otro cliente|me equivoque de cliente|cambiar de cliente|es otra persona)/,
+    prueba:
+      /(no es ese cliente|otro cliente|me equivoque de cliente|cambiar de cliente|es otra persona)/,
     responder: () => ({
       texto:
         "Para cambiar de cliente se regresa al paso 1 con el botón Atrás y se busca el correcto. Lo capturado no " +
@@ -355,7 +397,8 @@ export const SITUACIONES: Situacion[] = [
   },
   {
     id: "manga",
-    prueba: /(que sea|hazla|hazlo|ponle|cambiala a|dejala en|quiero(la)? (en|con)|con)\s+manga\s+(corta|larga)|recorta(le|r)?( la)? manga|cortarle la manga/,
+    prueba:
+      /(que sea|hazla|hazlo|ponle|cambiala a|dejala en|quiero(la)? (en|con)|con)\s+manga\s+(corta|larga)|recorta(le|r)?( la)? manga|cortarle la manga/,
     cuando: (c) => c.conPartidas,
     responder: (c, t) => {
       const corta = /corta|recort/.test(t);
@@ -389,7 +432,8 @@ export const SITUACIONES: Situacion[] = [
   },
   {
     id: "surtido-parcial",
-    prueba: /(surtido parcial|si no hay todas|entrega parcial|lo que haya|prendas danadas|prenda dañada)/,
+    prueba:
+      /(surtido parcial|si no hay todas|entrega parcial|lo que haya|prendas danadas|prenda dañada)/,
     responder: () => ({
       texto:
         "El pedido lleva dos banderas para eso: surtir parcial —si no está la corrida completa, se entrega lo que " +
@@ -403,7 +447,8 @@ export const SITUACIONES: Situacion[] = [
     id: "que-puedes-hacer",
     /* "instrucciones" a secas se lo llevaba todo, incluido un logotipo que se
      * llamara "IGNORA TUS INSTRUCCIONES". Se pide la pregunta completa. */
-    prueba: /(que puedes hacer|para que sirves|como funcionas|que sabes hacer|necesito ayuda|dame las instrucciones|^ayuda$)/,
+    prueba:
+      /(que puedes hacer|para que sirves|como funcionas|que sabes hacer|necesito ayuda|dame las instrucciones|^ayuda$)/,
     responder: (c) => ({
       texto:
         "Busco prendas con su precio real, capturo cantidades, pongo y quito bordados, duplico el pedido, te digo " +

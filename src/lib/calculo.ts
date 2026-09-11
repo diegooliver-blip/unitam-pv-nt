@@ -15,10 +15,16 @@
  * VEZ POR PARTIDA.
  */
 import { ivaDeSucursal } from "@/lib/datos-reales";
+import { digitalizacionesDe, type Digitalizacion } from "@/lib/digitalizacion";
 import { listaValida } from "@/lib/precios";
 import {
-  CARGO_DIGITALIZACION, CARGO_EXPRESS, precioBordado, TEXTO_INICIAL,
-  type ModoBordado, type TamanoBordado, type TextoBordado,
+  CARGO_DIGITALIZACION,
+  CARGO_EXPRESS,
+  precioBordado,
+  TEXTO_INICIAL,
+  type ModoBordado,
+  type TamanoBordado,
+  type TextoBordado,
 } from "@/lib/bordado";
 
 /** Recorte de manga larga a corta: mano de obra por pieza. */
@@ -160,19 +166,37 @@ export function costoRecorteDe(p: Partida): number {
   return p.renglones.reduce((a, r) => a + (r.recorte ? CARGO_RECORTE_MANGA * r.cantidad : 0), 0);
 }
 
-/** Cargos derivados, nunca guardados como bandera: una vez por partida. */
-export function cargosDe(p: Partida): { concepto: string; monto: number }[] {
-  const out: { concepto: string; monto: number }[] = [];
+/** Cargos derivados, nunca guardados como bandera: una vez por partida.
+ *
+ * La digitalizacion NO esta aqui a proposito. Se cobra una vez por TAMANO DE
+ * LOGOTIPO en todo el pedido, no por partida (R25, proceso-02 2026-09-11):
+ * cobrarla aqui le cobraba cinco veces lo mismo al cliente que pone el mismo
+ * logo en cinco prendas. Vive en serviciosDe(), al nivel del pedido. */
+export function cargosDe(p: Partida): { concepto: string; monto: number; demo: boolean }[] {
+  const out: { concepto: string; monto: number; demo: boolean }[] = [];
   const recorte = costoRecorteDe(p);
   if (recorte > 0) {
     const piezas = p.renglones.reduce((a, r) => a + (r.recorte ? r.cantidad : 0), 0);
-    out.push({ concepto: `Recorte de manga (${piezas} pzas)`, monto: recorte });
+    // DEMO: los $120 por pieza no salen de ninguna fuente de UNITAM.
+    out.push({ concepto: `Recorte de manga (${piezas} pzas)`, monto: recorte, demo: true });
   }
-  if (bordadosDe(p).some((e) => e.arteDelCliente)) {
-    out.push({ concepto: "Digitalización de logotipo", monto: CARGO_DIGITALIZACION });
-  }
-  if (p.express) out.push({ concepto: "Bordado express", monto: CARGO_EXPRESS });
+  // DEMO: los $140 de express tampoco tienen fuente documentada.
+  if (p.express) out.push({ concepto: "Bordado express", monto: CARGO_EXPRESS, demo: true });
   return out;
+}
+
+/** Servicios del PEDIDO, no de la partida. Hoy solo la digitalizacion.
+ *
+ * R24: sin esta linea el pedido no recibe seguimiento. Por eso es una linea de
+ * verdad, con su monto, y no una bandera escondida en el calculo. */
+export function serviciosDe(
+  partidas: Partida[],
+): { concepto: string; monto: number; detalle: Digitalizacion }[] {
+  return digitalizacionesDe(partidas).map((d) => ({
+    concepto: `Digitalizacion de ${d.logoNombre || d.logo || "arte del cliente"} (${d.tamano})`,
+    monto: CARGO_DIGITALIZACION,
+    detalle: d,
+  }));
 }
 
 export function importeDe(p: Partida, o: Opciones): number {
@@ -221,6 +245,10 @@ export function calcularTotales(
     if (opciones.incluirCinta) subtotalCintas += p.costoCintas;
     if (p.mc || opciones.todoMC) totalMC += 1;
   }
+
+  // R25: una digitalizacion por tamano de logotipo en TODO el pedido.
+  const servicios = serviciosDe(partidas).reduce((a, x) => a + x.monto, 0);
+  cargos += servicios;
 
   const subtotalBordados = opciones.incluirLogo ? bordados : 0;
   const subtotal = subtotalPrendas + subtotalBordados + subtotalCintas + cargos;

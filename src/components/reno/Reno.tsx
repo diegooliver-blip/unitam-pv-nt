@@ -1,13 +1,30 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
-  Bot, Check, ImageOff, ImageUp, Loader2, Mic, MicOff, Minus, Plus, Send,
-  Search, ShieldAlert, ShoppingCart, Sparkles, Trash2, Undo2,
+  Bot,
+  Check,
+  ImageOff,
+  ImageUp,
+  Loader2,
+  Mic,
+  MicOff,
+  Minus,
+  Plus,
+  Send,
+  Search,
+  ShieldAlert,
+  ShoppingCart,
+  Sparkles,
+  Trash2,
+  Undo2,
 } from "lucide-react";
 import { fotoDe } from "@/lib/fotos";
 import { PRENDAS, type Lista, type Prenda } from "@/lib/catalogo-oficial";
 import { formatoMXN, listaValida } from "@/lib/precios";
 import {
-  cmDeTamano, OPCIONES_TAMANO, POSICIONES_PREVIA, precioBordado,
+  cmDeTamano,
+  OPCIONES_TAMANO,
+  POSICIONES_PREVIA,
+  precioBordado,
   type TamanoBordado,
 } from "@/lib/bordado";
 import { urlArteLogo } from "@/lib/logos-norte-url";
@@ -16,9 +33,17 @@ import { pensar, type AccionPropuesta } from "@/lib/reno/cerebro";
 import { anotar } from "@/lib/reno/bitacora";
 import type { FilaLogo, Sugerencias } from "@/lib/logos-busqueda";
 import {
-  CHIPS_INICIO, mensajePaso, pendienteDe, responder, respuestaAplicar,
-  SALUDO_RENO, tallasConPrecio,
-  type Accion, type Logo, type Pendiente, type Respuesta,
+  CHIPS_INICIO,
+  mensajePaso,
+  pendienteDe,
+  responder,
+  respuestaAplicar,
+  SALUDO_RENO,
+  tallasConPrecio,
+  type Accion,
+  type Logo,
+  type Pendiente,
+  type Respuesta,
 } from "@/lib/reno";
 import { ELECCION_INICIAL, usePedido, type RenglonTalla } from "@/lib/pedido-erp";
 
@@ -64,9 +89,21 @@ export function Reno({
   onSubirLogo?: () => void;
 }) {
   const {
-    encabezado, partidas, opciones, agregarPartida, eliminarPartida, setEleccion,
-    quitarPosicion, actualizarRenglon, actualizarPartida, cambiarListaGlobal,
-    totales, respaldar, deshacer, respaldo, folio,
+    encabezado,
+    partidas,
+    opciones,
+    agregarPartida,
+    eliminarPartida,
+    setEleccion,
+    quitarPosicion,
+    actualizarRenglon,
+    actualizarPartida,
+    cambiarListaGlobal,
+    totales,
+    respaldar,
+    deshacer,
+    respaldo,
+    folio,
   } = usePedido();
   const lista = listaValida(encabezado.lista);
 
@@ -82,9 +119,7 @@ export function Reno({
   const [deshacerHasta, setDeshacerHasta] = useState(0);
   /* Id de la conversación. Solo le lleva la cuenta al presupuesto del chat: no
    * identifica a nadie y nace de nuevo con cada pedido. */
-  const sesion = useRef(
-    `s${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`,
-  );
+  const sesion = useRef(`s${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`);
   const [pensando, setPensando] = useState(false);
   const [dictando, setDictando] = useState(false);
   const fin = useRef<HTMLDivElement | null>(null);
@@ -114,7 +149,7 @@ export function Reno({
       typeof window !== "undefined" &&
       Boolean(
         (window as unknown as { SpeechRecognition?: unknown }).SpeechRecognition ??
-          (window as unknown as { webkitSpeechRecognition?: unknown }).webkitSpeechRecognition,
+        (window as unknown as { webkitSpeechRecognition?: unknown }).webkitSpeechRecognition,
       ),
     [],
   );
@@ -148,10 +183,7 @@ export function Reno({
     const m = mensajePaso(paso, { conPartidas: partidas.length > 0, piezas: totales.prendas });
     if (!m) return;
     setPendiente(null);
-    setMsjs((x) => [
-      ...x,
-      { de: "reno", texto: m.texto, ...(m.chips ? { chips: m.chips } : {}) },
-    ]);
+    setMsjs((x) => [...x, { de: "reno", texto: m.texto, ...(m.chips ? { chips: m.chips } : {}) }]);
   }, [paso, partidas.length, totales.prendas]);
 
   function decir(r: Respuesta) {
@@ -249,7 +281,8 @@ export function Reno({
     }
     const C =
       (window as unknown as { SpeechRecognition?: new () => Dictado }).SpeechRecognition ??
-      (window as unknown as { webkitSpeechRecognition?: new () => Dictado }).webkitSpeechRecognition;
+      (window as unknown as { webkitSpeechRecognition?: new () => Dictado })
+        .webkitSpeechRecognition;
     if (!C) return;
     const r = new C();
     r.lang = "es-MX";
@@ -424,7 +457,13 @@ export function Reno({
   ) {
     const logo: Logo = { clave: fila[0], nombre: fila[1], arte: fila[3] };
     const tam: TamanoBordado | null =
-      tamano === "grande" ? "grande" : tamano === "mediano" ? "mediano" : tamano === "chico" ? "chico" : null;
+      tamano === "grande"
+        ? "grande"
+        : tamano === "mediano"
+          ? "mediano"
+          : tamano === "chico"
+            ? "chico"
+            : null;
     setMsjs((m) => [...m, { de: "cliente", texto: `El logotipo ${logo.nombre}` }]);
     if (posiciones.length === 0) {
       decir({
@@ -459,7 +498,6 @@ export function Reno({
       for (const clave of claves) quitarPosicion(p.id, r.sku, clave);
     });
   }
-
 
   /** Escribe el bordado en el pedido. Se replica a las demás tallas del
    * renglón, que es lo que pasa el 95 % de las veces; el caso especial de una
@@ -499,11 +537,13 @@ export function Reno({
           (quedan === 0
             ? "El pedido quedó vacío. Dime otra prenda y lo volvemos a armar."
             : `Quedan ${quedan} ${quedan === 1 ? "partida" : "partidas"} en el pedido.`),
-        chips: quedan === 0 ? ["Quiero una polo negra"] : ["¿Cuánto es el total?", "Agregar otra prenda"],
+        chips:
+          quedan === 0
+            ? ["Quiero una polo negra"]
+            : ["¿Cuánto es el total?", "Agregar otra prenda"],
       },
     ]);
   }
-
 
   /* ── El cerebro ─────────────────────────────────────────────────────────
    *
@@ -520,7 +560,10 @@ export function Reno({
    */
   async function pensarConModelo(t: string): Promise<boolean> {
     const historial: Array<{ rol: "cliente" | "reno"; texto: string }> = [
-      ...msjs.map((m) => ({ rol: m.de === "cliente" ? ("cliente" as const) : ("reno" as const), texto: m.texto })),
+      ...msjs.map((m) => ({
+        rol: m.de === "cliente" ? ("cliente" as const) : ("reno" as const),
+        texto: m.texto,
+      })),
       { rol: "cliente", texto: t },
     ];
     const p = await pensar({
@@ -602,9 +645,7 @@ export function Reno({
         break;
       }
       case "duplicar": {
-        const objetivo = a.partidaId
-          ? partidas.filter((x) => x.id === a.partidaId)
-          : [...partidas];
+        const objetivo = a.partidaId ? partidas.filter((x) => x.id === a.partidaId) : [...partidas];
         if (objetivo.length === 0) break;
         conRespaldo("el pedido duplicado", () => {
           for (const p of objetivo) {
@@ -726,14 +767,16 @@ export function Reno({
                 onElegir={(tam) => {
                   const a = m.accion as Extract<Accion, { tipo: "pedirTamano" }>;
                   setMsjs((x) => [...x, { de: "cliente", texto: `Tamaño ${tam}` }]);
-                  decir(respuestaAplicar(a.logo, a.posiciones, tam, a.tipoLogo ?? "Bordado", lista));
+                  decir(
+                    respuestaAplicar(a.logo, a.posiciones, tam, a.tipoLogo ?? "Bordado", lista),
+                  );
                 }}
               />
             )}
 
             {/* Tarjeta ámbar. Dos botones que dicen qué pasa al tocarlos, y el
-              * eco exacto de lo que se va a quitar. Un "¿Estás seguro? Sí/No"
-              * se contesta sin leer; esto no. */}
+             * eco exacto de lo que se va a quitar. Un "¿Estás seguro? Sí/No"
+             * se contesta sin leer; esto no. */}
             {m.accion?.tipo === "aprobar" && (
               <div className="mt-2.5 rounded-lg border border-warning bg-warning/10 p-3">
                 <p className="flex items-start gap-2 text-[12px] leading-snug font-semibold text-foreground">
@@ -870,7 +913,9 @@ export function Reno({
                             {p.color || "—"} · {piezas} piezas
                           </span>
                         </span>
-                        <span className="shrink-0 text-[11px] font-semibold text-destructive">Quitar</span>
+                        <span className="shrink-0 text-[11px] font-semibold text-destructive">
+                          Quitar
+                        </span>
                       </button>
                     </li>
                   );
@@ -922,8 +967,8 @@ export function Reno({
         ))}
 
         {/* Deshacer: diez segundos, y revierte el estado sin volver a pasar por
-          * RENO. Es lo que permite que los cambios verdes se hagan al
-          * instante, sin preguntar. */}
+         * RENO. Es lo que permite que los cambios verdes se hagan al
+         * instante, sin preguntar. */}
         {respaldo && deshacerHasta > Date.now() && (
           <button
             type="button"
@@ -1086,9 +1131,7 @@ function TarjetaOpcion({
               <button
                 key={n}
                 type="button"
-                onClick={() =>
-                  setCant(Object.fromEntries(tallas.map((t) => [t.talla, n])))
-                }
+                onClick={() => setCant(Object.fromEntries(tallas.map((t) => [t.talla, n])))}
                 className="press min-h-11 flex-1 rounded-md border border-border bg-card text-[11px] font-semibold text-muted-foreground active:border-azure active:bg-azure-soft"
               >
                 {n === 12 ? "Docena" : `${n} c/talla`}
@@ -1219,10 +1262,21 @@ function SelectorLogos({
       : sug
         ? [
             ...(sug.suyos.length > 0
-              ? [{ titulo: `Logotipos de ${cliente}`, nota: "Ya digitalizados: no se vuelven a cobrar.", filas: sug.suyos }]
+              ? [
+                  {
+                    titulo: `Logotipos de ${cliente}`,
+                    nota: "Ya digitalizados: no se vuelven a cobrar.",
+                    filas: sug.suyos,
+                  },
+                ]
               : []),
             ...(sug.coincidencias.length > 0
-              ? [{ titulo: `Coincidencias con «${(consulta ?? "").toUpperCase()}»`, filas: sug.coincidencias }]
+              ? [
+                  {
+                    titulo: `Coincidencias con «${(consulta ?? "").toUpperCase()}»`,
+                    filas: sug.coincidencias,
+                  },
+                ]
               : []),
           ]
         : [];
@@ -1252,7 +1306,9 @@ function SelectorLogos({
           <p className="text-[10px] font-bold tracking-[0.1em] text-muted-foreground uppercase">
             {g.titulo}
           </p>
-          {g.nota && <p className="mt-0.5 text-[11px] leading-snug text-muted-foreground">{g.nota}</p>}
+          {g.nota && (
+            <p className="mt-0.5 text-[11px] leading-snug text-muted-foreground">{g.nota}</p>
+          )}
           <ul className="mt-1.5 space-y-1">
             {g.filas.map((f) => (
               <li key={f[0]}>
@@ -1351,7 +1407,9 @@ function SelectorPosicion({ logo, onListo }: { logo: Logo; onListo: (claves: str
                 setMarcadas((x) => (puesta ? x.filter((c) => c !== p.clave) : [...x, p.clave]))
               }
               className={`press min-h-10 rounded-md border px-3 text-[12px] font-semibold ${
-                puesta ? "border-azure bg-azure-soft text-foreground" : "border-border bg-card text-muted-foreground"
+                puesta
+                  ? "border-azure bg-azure-soft text-foreground"
+                  : "border-border bg-card text-muted-foreground"
               }`}
             >
               {puesta && <Check className="mr-1 inline size-3.5" strokeWidth={3} />}
@@ -1412,7 +1470,9 @@ function SelectorTamano({
                 className="press flex w-full items-center justify-between gap-2 rounded-md border border-border bg-card px-3 py-2 text-left"
               >
                 <span>
-                  <span className="block text-[12px] font-semibold text-foreground">{o.etiqueta}</span>
+                  <span className="block text-[12px] font-semibold text-foreground">
+                    {o.etiqueta}
+                  </span>
                   <span className="block text-[11px] text-muted-foreground">
                     {cm != null ? `${cm} cm de ancho` : "medida pendiente de capturar"}
                   </span>

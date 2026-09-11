@@ -77,6 +77,13 @@ type Encuadre = { x: number; y: number; ancho: number; nombre: string };
 
 const DER: Encuadre = { x: 33, y: 31, ancho: 15, nombre: "Pecho derecho" };
 const IZQ: Encuadre = { x: 67, y: 31, ancho: 15, nombre: "Pecho izquierdo" };
+/* Nombre con el que la sucursal pide esta posicion (Anexo B, R4). El nombre
+ * interno no se toca: lo usa el catalogo del ERP. */
+export const NOMBRE_MOSTRADOR: Record<string, string> = {
+  "Pecho izquierdo": "Lado izquierdo",
+  "Frente centrado": "Logotipo centrado",
+};
+export const enMostrador = (nombre: string): string => NOMBRE_MOSTRADOR[nombre] ?? nombre;
 const ESP: Encuadre = { x: 50, y: 24, ancho: 26, nombre: "Espalda" };
 const MAN: Encuadre = { x: 84, y: 47, ancho: 12, nombre: "Manga" };
 const CEN: Encuadre = { x: 50, y: 34, ancho: 22, nombre: "Frente centrado" };
@@ -138,11 +145,18 @@ export const POSICIONES_PREVIA: PosicionPrevia[] = (() => {
   return Array.from(porEncuadre.values());
 })();
 
-/** Posición que viene puesta al entrar: el pecho derecho es el que la
- * sucursal reporta que casi siempre piden. Traer una puesta evita que la
- * pantalla arranque vacía esperando que alguien adivine dónde tocar. */
+/** Posición que viene puesta al entrar.
+ *
+ * R4, confirmada por las colaboradoras (proceso-01, 2026-09-11): la posición
+ * más común de logotipo en UNITAM es el LADO IZQUIERDO. Hasta v30 esta
+ * constante traía el pecho derecho, sin fuente. Traer una puesta evita que la
+ * pantalla arranque vacía esperando que alguien adivine dónde tocar; traer la
+ * correcta ahorra un toque en la mayoría de los pedidos.
+ *
+ * "Lado izquierdo" es el nombre real de mostrador; el encuadre interno sigue
+ * llamándose "Pecho izquierdo" porque así lo nombra el catálogo del ERP. */
 export const POSICION_DEFAULT: PosicionPrevia =
-  POSICIONES_PREVIA.find((p) => p.nombre === "Pecho derecho") ?? POSICIONES_PREVIA[0]!;
+  POSICIONES_PREVIA.find((p) => p.nombre === "Pecho izquierdo") ?? POSICIONES_PREVIA[0]!;
 
 /** Dónde cae una posición EN LA VISTA QUE SE ESTÁ MOSTRANDO.
  *
@@ -188,7 +202,11 @@ export function anchoPreviaPct(
 /** Precio real del bordado, de la Lista de Precios OFICIAL. Cada tipo y
  * tamaño es un artículo con su propio SKU (LG001A, LG005B, VINR0M…) y su
  * precio en cada una de las siete listas. */
-export function precioBordado(tipo: string, tamano: TamanoBordado, lista: Lista = "MENUDEO"): number {
+export function precioBordado(
+  tipo: string,
+  tamano: TamanoBordado,
+  lista: Lista = "MENUDEO",
+): number {
   const objetivo = tamano === "chico" ? "Chico" : tamano === "mediano" ? "Mediano" : "Grande";
   return precioLogo(tipo, objetivo, lista);
 }

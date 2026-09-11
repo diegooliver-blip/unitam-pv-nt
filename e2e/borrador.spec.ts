@@ -9,7 +9,10 @@ import { expect, test } from "@playwright/test";
 test("un pedido a medias sobrevive la recarga y se ofrece retomarlo", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: /cliente ya registrado/i }).click();
-  await page.getByPlaceholder(/nombre|cliente/i).first().fill("DIEGO CARTAGENA");
+  await page
+    .getByPlaceholder(/nombre|cliente/i)
+    .first()
+    .fill("DIEGO CARTAGENA");
   await page.waitForTimeout(600); // el guardado va con cada cambio
 
   await page.reload();
@@ -25,7 +28,10 @@ test("un pedido a medias sobrevive la recarga y se ofrece retomarlo", async ({ p
 test("descartar el borrador lo borra de la tablet", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: /cliente ya registrado/i }).click();
-  await page.getByPlaceholder(/nombre|cliente/i).first().fill("CLIENTE PASAJERO");
+  await page
+    .getByPlaceholder(/nombre|cliente/i)
+    .first()
+    .fill("CLIENTE PASAJERO");
   await page.waitForTimeout(600);
 
   await page.reload();
@@ -45,10 +51,46 @@ test("la firma no se restaura con el borrador", async ({ page }) => {
       JSON.stringify({
         v: 1,
         en: Date.now(),
-        encabezado: { cliente: "PRUEBA FIRMA", clienteClave: "", rfc: "", correo: "", telefono: "", ordenCompra: "", agente: "", sucursal: "EJERCITO", lista: "MENUDEO", condicionPago: "", tipoDocumento: "", montoApartado: 0, registrado: true, regimenFiscal: "", usoCfdi: "", tipoPersona: "" },
-        opciones: { surtirParcial: true, prendasDanadas: false, todoMC: false, ivaDesglosado: true, incluirLogo: true, incluirCinta: false },
+        encabezado: {
+          cliente: "PRUEBA FIRMA",
+          clienteClave: "",
+          rfc: "",
+          correo: "",
+          telefono: "",
+          ordenCompra: "",
+          agente: "",
+          sucursal: "EJERCITO",
+          lista: "MENUDEO",
+          condicionPago: "",
+          tipoDocumento: "",
+          montoApartado: 0,
+          registrado: true,
+          regimenFiscal: "",
+          usoCfdi: "",
+          tipoPersona: "",
+        },
+        opciones: {
+          surtirParcial: true,
+          prendasDanadas: false,
+          todoMC: false,
+          ivaDesglosado: true,
+          incluirLogo: true,
+          incluirCinta: false,
+        },
         partidas: [],
-        entrega: { tipo: "TIENDA", calle: "", numExt: "", numInt: "", colonia: "", codigoPostal: "", municipio: "", estado: "", referencia: "", telefono: "", paqueteria: "TIENDA" },
+        entrega: {
+          tipo: "TIENDA",
+          calle: "",
+          numExt: "",
+          numInt: "",
+          colonia: "",
+          codigoPostal: "",
+          municipio: "",
+          estado: "",
+          referencia: "",
+          telefono: "",
+          paqueteria: "TIENDA",
+        },
         observaciones: "",
       }),
     );

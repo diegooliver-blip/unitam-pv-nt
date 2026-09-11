@@ -1,0 +1,41 @@
+{
+  "origen": "Colaboradoras de sucursal, proceso-01 y proceso-02",
+  "estado": "PARCIAL",
+  "fecha": "2026-09-11",
+  "pregunta": "Cuestionario: precio de la digitalizacion, de que depende, y si hay mas servicios",
+  "esquema": {
+    "clave": "identificador interno",
+    "nombre": "como lo nombra la sucursal",
+    "cobrable": "si genera linea en el pedido",
+    "unidad": "por que cosa se cobra una vez",
+    "obligatorioSi": "condicion que lo vuelve obligatorio",
+    "precio": "null mientras sea PENDIENTE",
+    "estado": "REAL | PENDIENTE"
+  },
+  "servicios": [
+    {
+      "clave": "digitalizacion",
+      "nombre": "digitalizacion",
+      "cobrable": true,
+      "unidad": "tamano de logotipo",
+      "obligatorioSi": "el pedido lleva un logotipo nuevo del cliente",
+      "precio": null,
+      "precioEnUso": "El monto que hoy se cobra sale del SKU LG012A/LG013A de la Lista de Precios OFICIAL (src/lib/precios.ts). No esta confirmado que sea el de mostrador.",
+      "estado": "REAL",
+      "fuente": "proceso-02, 2026-09-11",
+      "reglas": [
+        "R24",
+        "R25"
+      ]
+    }
+  ],
+  "listaCompleta": false,
+  "umbralAnticipo": {
+    "montoMXN": 3000,
+    "porcentajeArriba": 50,
+    "regla": "Mayor a 3000 permite anticipo del 50 por ciento; menor o igual, monto total",
+    "estado": "REAL",
+    "fuente": "proceso-01 + proceso-02, 2026-09-11",
+    "enLaPlataforma": "BRECHA: no existe paso de pago donde capturar el anticipo"
+  }
+}

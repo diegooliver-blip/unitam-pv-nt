@@ -1,0 +1,65 @@
+{
+  "origen": "Colaboradoras de sucursal, proceso-01 y proceso-02",
+  "estado": "PARCIAL",
+  "fecha": "2026-09-11",
+  "pregunta": "Cuestionario: lista completa de posiciones y si cambian por tipo de prenda",
+  "nota": "Estos son los NOMBRES REALES que usa la sucursal. No confundir con las 131 claves del catalogo del ERP (datos-reales/catalogo-bordado/posiciones_bordado.csv), que son otra cosa: reglas de medida por modelo.",
+  "esquema": {
+    "nombre": "como la nombra la sucursal",
+    "masComun": "true solo en una",
+    "medida": "medida fija en cm si la posicion la tiene, null si no",
+    "limiteCm": "limite maximo de medida si la posicion lo tiene, null si no",
+    "categorias": "tipos de prenda en los que aplica; vacio = PENDIENTE",
+    "estado": "REAL | PENDIENTE"
+  },
+  "posiciones": [
+    {
+      "nombre": "lado izquierdo",
+      "masComun": true,
+      "medida": null,
+      "limiteCm": null,
+      "categorias": [],
+      "estado": "REAL",
+      "fuente": "proceso-01, 2026-09-11"
+    },
+    {
+      "nombre": "logotipo centrado",
+      "masComun": false,
+      "medida": null,
+      "limiteCm": null,
+      "categorias": [],
+      "estado": "REAL",
+      "fuente": "proceso-02, 2026-09-11"
+    },
+    {
+      "nombre": "al ras de la bolsa",
+      "masComun": false,
+      "medida": null,
+      "limiteCm": null,
+      "categorias": [],
+      "estado": "REAL",
+      "fuente": "proceso-02, 2026-09-11"
+    },
+    {
+      "nombre": "arriba de la etiqueta",
+      "masComun": false,
+      "medida": null,
+      "limiteCm": null,
+      "categorias": [],
+      "estado": "REAL",
+      "fuente": "proceso-02, 2026-09-11",
+      "observacion": "lleva medida; el ejemplo visto fue 1 cm, pero no esta confirmado que sea siempre"
+    },
+    {
+      "nombre": "a un costado de la etiqueta",
+      "masComun": false,
+      "medida": null,
+      "limiteCm": null,
+      "categorias": [],
+      "estado": "REAL",
+      "fuente": "proceso-02, 2026-09-11",
+      "observacion": "tiene limite de medida (R23); el limite es PENDIENTE"
+    }
+  ],
+  "listaCompleta": false
+}

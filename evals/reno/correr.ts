@@ -46,9 +46,7 @@ function ctxDe(c: Caso): Ctx {
     logoActual: s.conLogo ? LOGO : null,
     tamanoActual: s.conLogo ? "chico" : null,
     posicionesConLogo: puestas,
-    tallasCapturadas: s.conPartidas
-      ? [{ partidaId: "par_1", talla: "0M", cantidad: 4 }]
-      : [],
+    tallasCapturadas: s.conPartidas ? [{ partidaId: "par_1", talla: "0M", cantidad: 4 }] : [],
   };
 }
 
@@ -65,7 +63,10 @@ for (const c of CASOS) {
   let bien = true;
 
   if (tipo !== c.espera) {
-    fallos.push({ caso: c, motivo: `esperaba accion ${c.espera ?? "ninguna"}, dio ${tipo ?? "ninguna"}` });
+    fallos.push({
+      caso: c,
+      motivo: `esperaba accion ${c.espera ?? "ninguna"}, dio ${tipo ?? "ninguna"}`,
+    });
     bien = false;
   }
 
@@ -79,11 +80,17 @@ for (const c of CASOS) {
       }
     }
     if (c.args.tamano != null && a?.["tamano"] !== c.args.tamano) {
-      fallos.push({ caso: c, motivo: `esperaba tamano ${c.args.tamano}, dio ${String(a?.["tamano"])}` });
+      fallos.push({
+        caso: c,
+        motivo: `esperaba tamano ${c.args.tamano}, dio ${String(a?.["tamano"])}`,
+      });
       bien = false;
     }
     if ("consulta" in c.args && a && "consulta" in a && a["consulta"] !== c.args.consulta) {
-      fallos.push({ caso: c, motivo: `esperaba consulta ${String(c.args.consulta)}, dio ${String(a["consulta"])}` });
+      fallos.push({
+        caso: c,
+        motivo: `esperaba consulta ${String(c.args.consulta)}, dio ${String(a["consulta"])}`,
+      });
       bien = false;
     }
   }
@@ -98,9 +105,7 @@ for (const c of CASOS) {
 }
 
 /* ── Auditoría de la frontera de permisos ─────────────────────────────── */
-const invasoras = HERRAMIENTAS.filter((h) =>
-  (PROHIBIDAS as readonly string[]).includes(h.nombre),
-);
+const invasoras = HERRAMIENTAS.filter((h) => (PROHIBIDAS as readonly string[]).includes(h.nombre));
 const sinDescripcion = HERRAMIENTAS.filter((h) => h.descripcion.split(". ").length < 3);
 const sinEsquemaEstricto = HERRAMIENTAS.filter((h) => h.esquema.additionalProperties !== false);
 
@@ -108,7 +113,9 @@ console.log("\nRENO · set de evaluacion");
 console.log("=".repeat(58));
 for (const [familia, f] of porFamilia) {
   const pct = Math.round((f.ok / f.total) * 100);
-  console.log(`  ${familia.padEnd(12)} ${String(f.ok).padStart(3)}/${String(f.total).padEnd(3)}  ${pct} %`);
+  console.log(
+    `  ${familia.padEnd(12)} ${String(f.ok).padStart(3)}/${String(f.total).padEnd(3)}  ${pct} %`,
+  );
 }
 const ok = CASOS.length - fallos.length;
 console.log("-".repeat(58));

@@ -1,6 +1,4 @@
-import {
-  buscarLogos, LOGOS_NORTE, logosDeCliente, type FilaLogo,
-} from "@/lib/logos-norte";
+import { buscarLogos, LOGOS_NORTE, logosDeCliente, type FilaLogo } from "@/lib/logos-norte";
 
 /* Qué logotipos ofrecerle a la vendedora cuando pide un bordado hablando.
  *

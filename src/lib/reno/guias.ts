@@ -13,8 +13,17 @@ import { GUIAS as CRUDAS, INDICE } from "@/lib/reno/guias-generado";
  */
 
 export const TEMAS = [
-  "flujo", "tallas", "bordado", "logo", "entrega", "precios", "sitio", "limites",
-  "objeciones", "giros", "problemas",
+  "flujo",
+  "tallas",
+  "bordado",
+  "logo",
+  "entrega",
+  "precios",
+  "sitio",
+  "limites",
+  "objeciones",
+  "giros",
+  "problemas",
 ] as const;
 
 export type Tema = (typeof TEMAS)[number];
@@ -29,17 +38,14 @@ export function guia(tema: Tema): string {
 
 /** Qué guías hablan de lo que se preguntó. Búsqueda por palabra, sin modelo:
  * corre en la tablet y contesta al instante. */
-export function guiasRelevantes(pregunta: string, limite = 2): Array<{ tema: Tema; texto: string }> {
-  const t = pregunta
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "");
+export function guiasRelevantes(
+  pregunta: string,
+  limite = 2,
+): Array<{ tema: Tema; texto: string }> {
+  const t = pregunta.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
   const palabras = t.split(/[^a-z0-9]+/).filter((w) => w.length > 3);
   const puntos = (tema: Tema) => {
-    const cuerpo = GUIAS[tema]
-      .toLowerCase()
-      .normalize("NFD")
-      .replace(/[̀-ͯ]/g, "");
+    const cuerpo = GUIAS[tema].toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
     return palabras.reduce((n, w) => n + (cuerpo.includes(w) ? 1 : 0), 0);
   };
   return TEMAS.map((tema) => ({ tema, n: puntos(tema) }))

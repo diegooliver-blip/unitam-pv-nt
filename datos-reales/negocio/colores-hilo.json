@@ -1,0 +1,13 @@
+{
+  "origen": "Colaboradoras de sucursal, proceso-02",
+  "estado": "PENDIENTE",
+  "fecha": "2026-09-11",
+  "pregunta": "Cuestionario: catalogo completo de colores de hilo",
+  "nota": "Lo unico confirmado es el MECANISMO: cada color tiene nombre y clave numerica, y se busca por cualquiera de los dos (R19). Los ejemplos vistos en vivo (naranja 1254, rojo 1018) NO se cargan como catalogo: dos filas no son un catalogo y cargarlas haria creer que hay uno.",
+  "esquema": {
+    "nombre": "nombre del color",
+    "clave": "clave numerica",
+    "hex": "color aproximado para dibujar, si UNITAM lo da"
+  },
+  "colores": []
+}

@@ -67,8 +67,14 @@ export const HERRAMIENTAS: readonly Herramienta[] = [
     esquema: {
       type: "object",
       properties: {
-        consulta: texto("Lo que dijo el cliente, sin interpretar: «polo negra», «camisa ML azul marino»."),
-        limite: entero("Cuántas opciones devolver. Tres es lo que cabe en el chat sin abrumar.", 1, 8),
+        consulta: texto(
+          "Lo que dijo el cliente, sin interpretar: «polo negra», «camisa ML azul marino».",
+        ),
+        limite: entero(
+          "Cuántas opciones devolver. Tres es lo que cabe en el chat sin abrumar.",
+          1,
+          8,
+        ),
       },
       required: ["consulta"],
       additionalProperties: false,
@@ -83,7 +89,9 @@ export const HERRAMIENTAS: readonly Herramienta[] = [
     escribe: false,
     esquema: {
       type: "object",
-      properties: { modelo: texto("SKU del modelo, con color, como lo devolvió buscar_productos.") },
+      properties: {
+        modelo: texto("SKU del modelo, con color, como lo devolvió buscar_productos."),
+      },
       required: ["modelo"],
       additionalProperties: false,
     },
@@ -99,7 +107,10 @@ export const HERRAMIENTAS: readonly Herramienta[] = [
       type: "object",
       properties: {
         consulta: texto("Nombre o clave del logotipo. Vacío significa «los del cliente actual»."),
-        soloDelCliente: { type: "boolean", description: "true para no mostrar logotipos de otros clientes." },
+        soloDelCliente: {
+          type: "boolean",
+          description: "true para no mostrar logotipos de otros clientes.",
+        },
       },
       required: [],
       additionalProperties: false,
@@ -118,8 +129,17 @@ export const HERRAMIENTAS: readonly Herramienta[] = [
         tema: {
           type: "string",
           enum: [
-            "flujo", "tallas", "bordado", "logo", "entrega", "precios", "sitio", "limites",
-            "objeciones", "giros", "problemas",
+            "flujo",
+            "tallas",
+            "bordado",
+            "logo",
+            "entrega",
+            "precios",
+            "sitio",
+            "limites",
+            "objeciones",
+            "giros",
+            "problemas",
           ],
           description: "Tema de la guía.",
         },
@@ -175,8 +195,15 @@ export const HERRAMIENTAS: readonly Herramienta[] = [
         partidaId: texto("Id de la partida, tal como lo devuelve resumen_pedido."),
         talla: texto("Código de talla del ERP: CH, 0M, 0L, XL, 2L…"),
         cantidad: entero("Piezas de esa talla. 0 la vacía.", 0, 99),
-        manga: { type: "string", enum: ["Original", "Larga", "Corta"], description: "Manga pedida." },
-        recorte: { type: "boolean", description: "true si hay que recortar la manga (lleva mano de obra)." },
+        manga: {
+          type: "string",
+          enum: ["Original", "Larga", "Corta"],
+          description: "Manga pedida.",
+        },
+        recorte: {
+          type: "boolean",
+          description: "true si hay que recortar la manga (lleva mano de obra).",
+        },
       },
       required: ["partidaId"],
       additionalProperties: false,
@@ -230,7 +257,11 @@ export const HERRAMIENTAS: readonly Herramienta[] = [
           items: { type: "string" },
           description: "Claves de posición. Varias a la vez: es lo normal en mostrador.",
         },
-        tamano: { type: "string", enum: ["chico", "mediano", "grande"], description: "Tamaño del bordado." },
+        tamano: {
+          type: "string",
+          enum: ["chico", "mediano", "grande"],
+          description: "Tamaño del bordado.",
+        },
         tipo: texto("Técnica: Bordado, Impreso, Vinil, Parche."),
       },
       required: ["partidaId", "logo", "posiciones"],
@@ -313,7 +344,9 @@ export const HERRAMIENTAS: readonly Herramienta[] = [
     esquema: {
       type: "object",
       properties: {
-        motivo: texto("Qué se necesita, en una frase. Queda en la bitácora para destilarlo a las guías."),
+        motivo: texto(
+          "Qué se necesita, en una frase. Queda en la bitácora para destilarlo a las guías.",
+        ),
       },
       required: ["motivo"],
       additionalProperties: false,

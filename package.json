@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite dev",
-    "build": "vite build",
+    "build": "npm run datos:validar && vite build",
     "build:dev": "vite build --mode development",
     "preview": "vite preview",
     "lint": "eslint .",
@@ -13,6 +13,9 @@
     "evals:reno": "tsx evals/reno/correr.ts",
     "evals:vivo": "tsx evals/reno/vivo.ts",
     "guias:reno": "node scripts/guias-reno.mjs",
+    "vocabulario:reno": "node scripts/vocabulario-reno.mjs",
+    "datos:validar": "node scripts/validar-datos-negocio.mjs",
+    "datos:probar": "tsx evals/datos/reglas-v31.ts",
     "e2e": "playwright test",
     "e2e:ui": "playwright test --ui"
   },

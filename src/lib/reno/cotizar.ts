@@ -1,7 +1,13 @@
 import { createServerFn } from "@tanstack/react-start";
 import {
-  calcularTotales, cargosDe, costoBordadoDe, importeDe, piezasDe,
-  type Opciones, type Partida, type Totales,
+  calcularTotales,
+  cargosDe,
+  costoBordadoDe,
+  importeDe,
+  piezasDe,
+  type Opciones,
+  type Partida,
+  type Totales,
 } from "@/lib/calculo";
 import { conPreciosOficiales, validarPedido, type Falla } from "@/lib/reno/validacion";
 

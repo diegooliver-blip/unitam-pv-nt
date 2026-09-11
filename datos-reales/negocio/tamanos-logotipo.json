@@ -1,0 +1,27 @@
+{
+  "origen": "Colaboradoras de sucursal, proceso-02",
+  "estado": "PARCIAL",
+  "fecha": "2026-09-11",
+  "pregunta": "Cuestionario: son solo chico y grande, o hay mas, y que los define",
+  "nota": "El sistema real deriva el tamano chico en automatico a partir de ancho y alto, pero la CLAVE se captura a mano (R18). El ERP trae cuatro tamanos (Chico, Mediano, Grande, Extra Grande) y el prototipo tres: las tres fuentes no coinciden, pendiente #17.",
+  "esquema": {
+    "nombre": "como lo nombra la sucursal",
+    "derivadoDe": "que lo define, si se sabe",
+    "estado": "REAL | PENDIENTE"
+  },
+  "tamanos": [
+    {
+      "nombre": "chico",
+      "derivadoDe": "ancho y alto del logotipo",
+      "estado": "REAL",
+      "fuente": "proceso-02, 2026-09-11"
+    },
+    {
+      "nombre": "grande",
+      "derivadoDe": null,
+      "estado": "REAL",
+      "fuente": "proceso-02, 2026-09-11"
+    }
+  ],
+  "listaCompleta": false
+}

@@ -161,7 +161,7 @@ export async function componer(
   base.ctx.drawImage(img, -w0 / 2, -h0 / 2, w0, h0);
   base.ctx.restore();
 
-  let datos = base.ctx.getImageData(0, 0, base.c.width, base.c.height);
+  const datos = base.ctx.getImageData(0, 0, base.c.width, base.c.height);
   const d = datos.data;
 
   if (a.quitarFondo) borrarFondo(d, datos.width, datos.height, a.toleranciaFondo);
@@ -329,8 +329,7 @@ export async function auditar(src: string, cmDestino: number | null): Promise<Au
   if (cubos.size > 12) {
     hallazgos.push({
       nivel: "aviso",
-      titulo: `Muchos colores (${cubos.size} tonos)`
-        .replace("(1 tonos)", "(1 tono)"),
+      titulo: `Muchos colores (${cubos.size} tonos)`.replace("(1 tonos)", "(1 tono)"),
       detalle:
         "Cada color es un cambio de hilo y encarece la puntada. Si el logotipo lo permite, pásalo a un solo hilo.",
     });
@@ -384,10 +383,7 @@ export type Intencion = { parche: Partial<Ajustes>; respuesta: string } | { resp
 const tiene = (t: string, ...palabras: string[]) => palabras.some((p) => t.includes(p));
 
 export function interpretar(texto: string, a: Ajustes): Intencion {
-  const t = texto
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "");
+  const t = texto.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
 
   if (tiene(t, "fondo", "background", "blanco de atras", "recuadro")) {
     if (tiene(t, "no ", "deja", "regresa", "devuelve")) {
@@ -466,8 +462,7 @@ export function interpretar(texto: string, a: Ajustes): Intencion {
   }
   if (tiene(t, "listo", "asi esta bien", "aplicar", "guarda", "usalo")) {
     return {
-      respuesta:
-        "Toca GENERAR CAMBIOS y el arte retocado queda como el logotipo de esta posición.",
+      respuesta: "Toca GENERAR CAMBIOS y el arte retocado queda como el logotipo de esta posición.",
     };
   }
   if (tiene(t, "hola", "buenas", "que puedes", "ayuda", "como funciona")) {

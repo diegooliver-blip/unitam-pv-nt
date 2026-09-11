@@ -1,22 +1,44 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
-  ArrowLeft, ArrowRight, ChevronLeft, ChevronRight, ImageOff, Minus, Plus, Scissors,
-  Search, ShoppingCart, Sparkles, Trash2, X,
+  ArrowLeft,
+  ArrowRight,
+  ChevronLeft,
+  ChevronRight,
+  ImageOff,
+  Minus,
+  Plus,
+  Scissors,
+  Search,
+  ShoppingCart,
+  Sparkles,
+  Trash2,
+  X,
 } from "lucide-react";
 import { TALLAS } from "@/lib/datos-reales";
 import { fotoDe } from "@/lib/fotos";
 import { Reno } from "@/components/reno/Reno";
 import {
-  clasesConPrendas, precioPrenda, PRENDAS, rangoPrenda, type Lista, type Prenda,
+  clasesConPrendas,
+  precioPrenda,
+  PRENDAS,
+  rangoPrenda,
+  type Lista,
+  type Prenda,
 } from "@/lib/catalogo-oficial";
 import { formatoMXN, listaValida } from "@/lib/precios";
 import { useContador, useLlaveDeCambio, useSalida, volarAlCarrito } from "@/lib/motion";
 import {
-  CARGO_RECORTE_MANGA, piezasDe, usePedido, type Manga, type RenglonTalla,
+  CARGO_RECORTE_MANGA,
+  piezasDe,
+  usePedido,
+  type Manga,
+  type RenglonTalla,
 } from "@/lib/pedido-erp";
 
 const ORDEN = new Map<string, number>(TALLAS.map((t) => [t.codigo as string, t.orden]));
-const ETIQUETA = new Map<string, string>(TALLAS.map((t) => [t.codigo as string, t.etiqueta as string]));
+const ETIQUETA = new Map<string, string>(
+  TALLAS.map((t) => [t.codigo as string, t.etiqueta as string]),
+);
 const POR_PAGINA = 15;
 const CLASES = clasesConPrendas();
 
@@ -95,9 +117,7 @@ export function Paso2Prendas({
     <div className="mx-auto w-full max-w-6xl">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-[11px] font-medium tracking-wide text-azure uppercase">
-            Paso 2 de 4
-          </p>
+          <p className="text-[11px] font-medium tracking-wide text-azure uppercase">Paso 2 de 4</p>
           <h2 className="mt-1 font-display text-2xl font-semibold text-foreground">
             ¿Qué lleva {encabezado.cliente.split(" ")[0] || "el cliente"}?
           </h2>
@@ -158,238 +178,237 @@ export function Paso2Prendas({
         </>
       ) : (
         <>
-      <div className="sticky top-[4.5rem] z-20 -mx-1 mt-5 bg-background/95 px-1 py-2 backdrop-blur">
-        <label className="relative block">
-          <Search className="pointer-events-none absolute top-1/2 left-4 size-5 -translate-y-1/2 text-muted-foreground" />
-          <input
-            autoFocus
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
-            placeholder="Buscar: playera, polo, filipina, color, modelo…"
-            className="w-full rounded-2xl border border-input bg-card py-4 pr-4 pl-12 text-base font-medium outline-none focus:border-primary focus:ring-4 focus:ring-ring/20"
-          />
-        </label>
-        <div className="mt-2 flex flex-wrap items-center gap-1.5">
-          {[{ clase: "Todas", nombre: "Todas", n: PRENDAS.length }, ...CLASES].map((c) => (
-            <button
-              key={c.clase}
-              type="button"
-              onClick={() => setClase(c.clase)}
-              className={`press rounded-full px-3 py-2 text-xs font-bold ${
-                clase === c.clase
-                  ? "bg-navy text-white"
-                  : "border border-border bg-card text-muted-foreground"
-              }`}
-            >
-              {c.nombre}
-              <span className="ml-1 opacity-60 tabular-nums">{c.n}</span>
-            </button>
-          ))}
-          <span className="ml-auto text-xs text-muted-foreground tabular-nums">
-            {Math.round(prendasContadas)} prendas
-          </span>
-        </div>
-      </div>
+          <div className="sticky top-[4.5rem] z-20 -mx-1 mt-5 bg-background/95 px-1 py-2 backdrop-blur">
+            <label className="relative block">
+              <Search className="pointer-events-none absolute top-1/2 left-4 size-5 -translate-y-1/2 text-muted-foreground" />
+              <input
+                autoFocus
+                value={q}
+                onChange={(e) => setQ(e.target.value)}
+                placeholder="Buscar: playera, polo, filipina, color, modelo…"
+                className="w-full rounded-2xl border border-input bg-card py-4 pr-4 pl-12 text-base font-medium outline-none focus:border-primary focus:ring-4 focus:ring-ring/20"
+              />
+            </label>
+            <div className="mt-2 flex flex-wrap items-center gap-1.5">
+              {[{ clase: "Todas", nombre: "Todas", n: PRENDAS.length }, ...CLASES].map((c) => (
+                <button
+                  key={c.clase}
+                  type="button"
+                  onClick={() => setClase(c.clase)}
+                  className={`press rounded-full px-3 py-2 text-xs font-bold ${
+                    clase === c.clase
+                      ? "bg-navy text-white"
+                      : "border border-border bg-card text-muted-foreground"
+                  }`}
+                >
+                  {c.nombre}
+                  <span className="ml-1 opacity-60 tabular-nums">{c.n}</span>
+                </button>
+              ))}
+              <span className="ml-auto text-xs text-muted-foreground tabular-nums">
+                {Math.round(prendasContadas)} prendas
+              </span>
+            </div>
+          </div>
 
-      {partidas.length > 0 && (
-        <section className="mt-4 rounded-2xl border border-primary/30 bg-brand-50/70 p-3 sm:p-4">
-          <h3 className="mb-2 flex items-center gap-2 text-sm font-bold text-foreground">
-            <ShoppingCart className="size-4 text-primary" />
-            Carrito
-            <span className="rounded-full bg-primary px-2 py-0.5 text-[10px] font-bold text-primary-foreground tabular-nums">
-              {partidas.length} · {enCarrito} pzas
-            </span>
-          </h3>
-          <ul className="space-y-2">
-            {partidas.map((p) => {
-              const foto = fotoDe(p.modelo);
+          {partidas.length > 0 && (
+            <section className="mt-4 rounded-2xl border border-primary/30 bg-brand-50/70 p-3 sm:p-4">
+              <h3 className="mb-2 flex items-center gap-2 text-sm font-bold text-foreground">
+                <ShoppingCart className="size-4 text-primary" />
+                Carrito
+                <span className="rounded-full bg-primary px-2 py-0.5 text-[10px] font-bold text-primary-foreground tabular-nums">
+                  {partidas.length} · {enCarrito} pzas
+                </span>
+              </h3>
+              <ul className="space-y-2">
+                {partidas.map((p) => {
+                  const foto = fotoDe(p.modelo);
+                  return (
+                    <li
+                      key={p.id}
+                      className="flex items-center gap-3 rounded-xl border border-border bg-card px-3 py-2.5"
+                    >
+                      {foto ? (
+                        <img
+                          src={foto.principal}
+                          alt=""
+                          loading="lazy"
+                          className="size-11 shrink-0 rounded-lg border border-border object-cover"
+                        />
+                      ) : (
+                        <span className="grid size-11 shrink-0 place-items-center rounded-lg border border-border bg-secondary">
+                          <ImageOff className="size-4 text-muted-foreground" />
+                        </span>
+                      )}
+                      <div className="min-w-0 flex-1">
+                        <p className="line-clamp-1 text-sm font-bold text-foreground">
+                          {p.descripcion}
+                        </p>
+                        <p className="text-xs text-muted-foreground">
+                          {piezasDe(p)} pzas ·{" "}
+                          {p.renglones
+                            .filter((r) => r.cantidad > 0)
+                            .map((r) => `${r.cantidad}×${r.talla}`)
+                            .join("  ")}
+                        </p>
+                      </div>
+                      <p className="font-display text-base font-bold tabular-nums text-foreground">
+                        {formatoMXN(p.renglones.reduce((a, r) => a + r.cantidad * r.precio, 0))}
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => eliminarPartida(p.id)}
+                        aria-label={`Quitar ${p.modelo}`}
+                        className="press grid size-11 shrink-0 place-items-center rounded-lg border border-border bg-card text-destructive"
+                      >
+                        <Trash2 className="size-4" />
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+          )}
+
+          <ul className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+            {visibles.map((m, i) => {
+              const foto = fotoDe(m.foto);
+              const rango = rangoPrenda(m.sku, lista);
               return (
                 <li
-                  key={p.id}
-                  className="flex items-center gap-3 rounded-xl border border-border bg-card px-3 py-2.5"
+                  key={m.sku}
+                  className={i < 8 ? "stagger" : "al-entrar"}
+                  style={{ ["--i" as string]: String(i) }}
+                  ref={(el) => registrarRevelado(el)}
                 >
-                  {foto ? (
-                    <img
-                      src={foto.principal}
-                      alt=""
-                      loading="lazy"
-                      className="size-11 shrink-0 rounded-lg border border-border object-cover"
-                    />
-                  ) : (
-                    <span className="grid size-11 shrink-0 place-items-center rounded-lg border border-border bg-secondary">
-                      <ImageOff className="size-4 text-muted-foreground" />
-                    </span>
-                  )}
-                  <div className="min-w-0 flex-1">
-                    <p className="line-clamp-1 text-sm font-bold text-foreground">
-                      {p.descripcion}
-                    </p>
-                    <p className="text-xs text-muted-foreground">
-                      {piezasDe(p)} pzas ·{" "}
-                      {p.renglones
-                        .filter((r) => r.cantidad > 0)
-                        .map((r) => `${r.cantidad}×${r.talla}`)
-                        .join("  ")}
-                    </p>
-                  </div>
-                  <p className="font-display text-base font-bold tabular-nums text-foreground">
-                    {formatoMXN(p.renglones.reduce((a, r) => a + r.cantidad * r.precio, 0))}
-                  </p>
                   <button
                     type="button"
-                    onClick={() => eliminarPartida(p.id)}
-                    aria-label={`Quitar ${p.modelo}`}
-                    className="press grid size-11 shrink-0 place-items-center rounded-lg border border-border bg-card text-destructive"
+                    onClick={() => setAbierto(m)}
+                    className="surface press press-card group flex h-full w-full flex-col overflow-hidden rounded-lg text-left"
                   >
-                    <Trash2 className="size-4" />
+                    {/* La prenda es lo que se compra: la foto manda. */}
+                    <span className="relative block aspect-[4/5] overflow-hidden bg-secondary">
+                      {foto ? (
+                        <img
+                          src={foto.principal}
+                          alt={m.descripcion}
+                          loading={i < 8 ? "eager" : "lazy"}
+                          decoding="async"
+                          ref={(el) => {
+                            // Si venia en cache ya esta completa: se marca de una.
+                            if (el?.complete) el.dataset["cargada"] = "true";
+                          }}
+                          onLoad={(ev) => {
+                            (ev.currentTarget as HTMLImageElement).dataset["cargada"] = "true";
+                          }}
+                          className="foto-lazy size-full object-cover"
+                        />
+                      ) : (
+                        <span className="grid size-full place-items-center px-3 text-center">
+                          <span>
+                            <ImageOff
+                              className="mx-auto size-7 text-muted-foreground/50"
+                              strokeWidth={1.3}
+                            />
+                            <span className="mt-1.5 block text-[10px] leading-tight text-muted-foreground">
+                              Foto pendiente
+                            </span>
+                          </span>
+                        </span>
+                      )}
+                      {m.vistas >= 4 && (
+                        <span className="absolute top-2 left-2 rounded bg-primary px-2 py-1 text-[10px] font-medium text-white">
+                          4 vistas
+                        </span>
+                      )}
+                    </span>
+                    <span className="flex flex-1 flex-col gap-0.5 px-3 py-2.5">
+                      <span className="line-clamp-2 text-[13px] leading-snug font-medium text-foreground">
+                        {m.descripcion}
+                      </span>
+                      <span className="text-[11px] text-muted-foreground">
+                        {m.color || m.genero || "—"}
+                      </span>
+                      <span className="mt-auto pt-1 text-[13px] font-semibold text-foreground">
+                        {rango
+                          ? rango.max > rango.min
+                            ? `desde ${formatoMXN(rango.min)}`
+                            : formatoMXN(rango.min)
+                          : "sin precio en esta lista"}
+                      </span>
+                    </span>
                   </button>
                 </li>
               );
             })}
           </ul>
-        </section>
-      )}
 
-      <ul className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-        {visibles.map((m, i) => {
-          const foto = fotoDe(m.foto);
-          const rango = rangoPrenda(m.sku, lista);
-          return (
-            <li
-              key={m.sku}
-              className={i < 8 ? "stagger" : "al-entrar"}
-              style={{ ["--i" as string]: String(i) }}
-              ref={(el) => registrarRevelado(el)}
+          {paginas > 1 && (
+            <nav
+              aria-label="Páginas de prendas"
+              className="mt-5 flex items-center justify-center gap-1.5"
             >
               <button
                 type="button"
-                onClick={() => setAbierto(m)}
-                className="surface press press-card group flex h-full w-full flex-col overflow-hidden rounded-lg text-left"
+                onClick={() => setPagina((p) => Math.max(0, p - 1))}
+                disabled={pagina === 0}
+                aria-label="Página anterior"
+                className="press grid size-11 place-items-center rounded-xl border border-border bg-card text-foreground disabled:opacity-40"
               >
-                {/* La prenda es lo que se compra: la foto manda. */}
-                <span className="relative block aspect-[4/5] overflow-hidden bg-secondary">
-                  {foto ? (
-                    <img
-                      src={foto.principal}
-                      alt={m.descripcion}
-                      loading={i < 8 ? "eager" : "lazy"}
-                      decoding="async"
-                      ref={(el) => {
-                        // Si venia en cache ya esta completa: se marca de una.
-                        if (el?.complete) el.dataset["cargada"] = "true";
-                      }}
-                      onLoad={(ev) => {
-                        (ev.currentTarget as HTMLImageElement).dataset["cargada"] = "true";
-                      }}
-                      className="foto-lazy size-full object-cover"
-                    />
-                  ) : (
-                    <span className="grid size-full place-items-center px-3 text-center">
-                      <span>
-                        <ImageOff
-                          className="mx-auto size-7 text-muted-foreground/50"
-                          strokeWidth={1.3}
-                        />
-                        <span className="mt-1.5 block text-[10px] leading-tight text-muted-foreground">
-                          Foto pendiente
-                        </span>
-                      </span>
-                    </span>
-                  )}
-                  {m.vistas >= 4 && (
-                    <span className="absolute top-2 left-2 rounded bg-primary px-2 py-1 text-[10px] font-medium text-white">
-                      4 vistas
-                    </span>
-                  )}
-                </span>
-                <span className="flex flex-1 flex-col gap-0.5 px-3 py-2.5">
-                  <span className="line-clamp-2 text-[13px] leading-snug font-medium text-foreground">
-                    {m.descripcion}
-                  </span>
-                  <span className="text-[11px] text-muted-foreground">
-                    {m.color || m.genero || "—"}
-                  </span>
-                  <span className="mt-auto pt-1 text-[13px] font-semibold text-foreground">
-                    {rango
-                      ? rango.max > rango.min
-                        ? `desde ${formatoMXN(rango.min)}`
-                        : formatoMXN(rango.min)
-                      : "sin precio en esta lista"}
-                  </span>
-                </span>
+                <ChevronLeft className="size-5" />
               </button>
-            </li>
-          );
-        })}
-      </ul>
+              {Array.from({ length: paginas }, (_, i) => i)
+                .filter((i) => i === 0 || i === paginas - 1 || Math.abs(i - pagina) <= 1)
+                .map((i, idx, arr) => (
+                  <span key={i} className="flex items-center gap-1.5">
+                    {idx > 0 && arr[idx - 1] !== i - 1 && (
+                      <span className="px-1 text-muted-foreground">…</span>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => setPagina(i)}
+                      aria-current={i === pagina ? "page" : undefined}
+                      className={`press size-11 rounded-xl text-sm font-bold tabular-nums ${
+                        i === pagina
+                          ? "bg-primary text-primary-foreground"
+                          : "border border-border bg-card text-foreground"
+                      }`}
+                    >
+                      {i + 1}
+                    </button>
+                  </span>
+                ))}
+              <button
+                type="button"
+                onClick={() => setPagina((p) => Math.min(paginas - 1, p + 1))}
+                disabled={pagina === paginas - 1}
+                aria-label="Página siguiente"
+                className="press grid size-11 place-items-center rounded-xl border border-border bg-card text-foreground disabled:opacity-40"
+              >
+                <ChevronRight className="size-5" />
+              </button>
+            </nav>
+          )}
 
-      {paginas > 1 && (
-        <nav
-          aria-label="Páginas de prendas"
-          className="mt-5 flex items-center justify-center gap-1.5"
-        >
-          <button
-            type="button"
-            onClick={() => setPagina((p) => Math.max(0, p - 1))}
-            disabled={pagina === 0}
-            aria-label="Página anterior"
-            className="press grid size-11 place-items-center rounded-xl border border-border bg-card text-foreground disabled:opacity-40"
-          >
-            <ChevronLeft className="size-5" />
-          </button>
-          {Array.from({ length: paginas }, (_, i) => i)
-            .filter((i) => i === 0 || i === paginas - 1 || Math.abs(i - pagina) <= 1)
-            .map((i, idx, arr) => (
-              <span key={i} className="flex items-center gap-1.5">
-                {idx > 0 && arr[idx - 1] !== i - 1 && (
-                  <span className="px-1 text-muted-foreground">…</span>
-                )}
-                <button
-                  type="button"
-                  onClick={() => setPagina(i)}
-                  aria-current={i === pagina ? "page" : undefined}
-                  className={`press size-11 rounded-xl text-sm font-bold tabular-nums ${
-                    i === pagina
-                      ? "bg-primary text-primary-foreground"
-                      : "border border-border bg-card text-foreground"
-                  }`}
-                >
-                  {i + 1}
-                </button>
-              </span>
-            ))}
-          <button
-            type="button"
-            onClick={() => setPagina((p) => Math.min(paginas - 1, p + 1))}
-            disabled={pagina === paginas - 1}
-            aria-label="Página siguiente"
-            className="press grid size-11 place-items-center rounded-xl border border-border bg-card text-foreground disabled:opacity-40"
-          >
-            <ChevronRight className="size-5" />
-          </button>
-        </nav>
-      )}
-
-      <div className="mt-8 flex flex-wrap gap-3">
-        <button
-          type="button"
-          onClick={onAtras}
-          className="touch inline-flex items-center gap-2 rounded-xl border border-border bg-card px-4 text-sm font-bold text-foreground"
-        >
-          <ArrowLeft className="size-4" />
-          Atrás
-        </button>
-        <button
-          type="button"
-          onClick={onContinuar}
-          disabled={partidas.length === 0}
-          className="touch press cta-primario inline-flex flex-1 items-center justify-center gap-2 rounded-xl px-6 text-base font-bold text-primary-foreground shadow-[var(--shadow-glow)] disabled:cursor-not-allowed disabled:bg-muted disabled:bg-none disabled:text-muted-foreground disabled:shadow-none"
-        >
-          Personalizar el bordado
-          <ArrowRight className="flecha size-5" strokeWidth={2.5} />
-        </button>
-      </div>
-
+          <div className="mt-8 flex flex-wrap gap-3">
+            <button
+              type="button"
+              onClick={onAtras}
+              className="touch inline-flex items-center gap-2 rounded-xl border border-border bg-card px-4 text-sm font-bold text-foreground"
+            >
+              <ArrowLeft className="size-4" />
+              Atrás
+            </button>
+            <button
+              type="button"
+              onClick={onContinuar}
+              disabled={partidas.length === 0}
+              className="touch press cta-primario inline-flex flex-1 items-center justify-center gap-2 rounded-xl px-6 text-base font-bold text-primary-foreground shadow-[var(--shadow-glow)] disabled:cursor-not-allowed disabled:bg-muted disabled:bg-none disabled:text-muted-foreground disabled:shadow-none"
+            >
+              Personalizar el bordado
+              <ArrowRight className="flecha size-5" strokeWidth={2.5} />
+            </button>
+          </div>
         </>
       )}
 
@@ -720,8 +739,7 @@ function FichaPrenda({
                 </p>
                 <p className="mt-0.5 text-[10px] leading-snug text-muted-foreground">
                   En el siguiente paso eliges los bordados talla por talla: las{" "}
-                  {marcadas[0]?.talla ?? "primeras"} pueden llevar unos logotipos y las demás
-                  otros.
+                  {marcadas[0]?.talla ?? "primeras"} pueden llevar unos logotipos y las demás otros.
                 </p>
               </div>
             </div>

@@ -29,7 +29,8 @@ const ARCHIVO = {
 };
 
 const leer = (n) => readFileSync(join(DIR, n), "utf8").replace(/\r\n/g, "\n").trimEnd();
-const cita = (t) => "`" + t.replace(/\\/g, "\\\\").replace(/`/g, "\\`").replace(/\$\{/g, "\\${") + "`";
+const cita = (t) =>
+  "`" + t.replace(/\\/g, "\\\\").replace(/`/g, "\\`").replace(/\$\{/g, "\\${") + "`";
 
 const presentes = new Set(readdirSync(DIR).filter((f) => f.endsWith(".md")));
 const faltan = ["INDEX.md", ...Object.values(ARCHIVO)].filter((f) => !presentes.has(f));
@@ -56,4 +57,6 @@ ${cuerpo}
 
 writeFileSync(SALIDA, ts, "utf8");
 const total = Object.values(ARCHIVO).reduce((n, f) => n + leer(f).length, 0);
-console.log(`guias-generado.ts · ${Object.keys(ARCHIVO).length} guías + índice · ${(total / 1024).toFixed(1)} KB`);
+console.log(
+  `guias-generado.ts · ${Object.keys(ARCHIVO).length} guías + índice · ${(total / 1024).toFixed(1)} KB`,
+);

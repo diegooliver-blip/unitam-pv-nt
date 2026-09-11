@@ -79,7 +79,7 @@ export function FirmaCliente({ onFirma }: Props) {
           onPointerLeave={terminar}
         />
         {!tieneTrazo && (
-            <span className="pointer-events-none absolute inset-0 grid place-items-center text-sm font-semibold text-muted-foreground">
+          <span className="pointer-events-none absolute inset-0 grid place-items-center text-sm font-semibold text-muted-foreground">
             Firme aquí con el dedo
           </span>
         )}

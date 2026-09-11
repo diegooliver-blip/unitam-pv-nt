@@ -1,0 +1,42 @@
+{
+  "origen": "Colaboradoras de sucursal, proceso-02",
+  "estado": "PARCIAL",
+  "fecha": "2026-09-11",
+  "pregunta": "Cuestionario: lista completa de tecnicas y que prendas habilita cada una",
+  "nota": "La tecnica habilita el manual de medidas Y LIMITA que prendas y que telas de muestra se pueden elegir (R15). La colaboradora dijo que vienen una serie de opciones: la lista de abajo NO esta completa.",
+  "esquema": {
+    "nombre": "como la nombra la sucursal",
+    "limitaA": "categorias de prenda permitidas; vacio = PENDIENTE, no = sin limite",
+    "estado": "REAL | PENDIENTE"
+  },
+  "tecnicas": [
+    {
+      "nombre": "bordado",
+      "limitaA": [],
+      "estado": "REAL",
+      "fuente": "proceso-02, 2026-09-11"
+    },
+    {
+      "nombre": "bordado dry",
+      "limitaA": [
+        "playera"
+      ],
+      "estado": "REAL",
+      "fuente": "proceso-02, 2026-09-11",
+      "observacion": "unico caso de limitacion confirmado"
+    },
+    {
+      "nombre": "bordado aplicacion",
+      "limitaA": [],
+      "estado": "REAL",
+      "fuente": "proceso-02, 2026-09-11"
+    },
+    {
+      "nombre": "impreso",
+      "limitaA": [],
+      "estado": "REAL",
+      "fuente": "proceso-02, 2026-09-11"
+    }
+  ],
+  "listaCompleta": false
+}
