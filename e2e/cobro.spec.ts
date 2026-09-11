@@ -41,7 +41,8 @@ test("una fecha de entrega sin conformidad del cliente se avisa", async ({ page 
 
   await page.locator('input[type="date"]').fill("2026-12-24");
   // Sin marcar la conformidad, la plataforma lo dice y explica por que importa.
-  await expect(page.getByText(/todavía no la acepta/i)).toBeVisible();
+  // El aviso sale en el paso 4 y tambien en el checklist de cierre: basta uno.
+  await expect(page.getByText(/todavía no la acepta/i).first()).toBeVisible();
 
   await page.getByRole("checkbox").filter({ hasText: "" }).first();
   await page.getByText(/el cliente aceptó esta fecha/i).click();
@@ -53,7 +54,7 @@ test("el documento que el cliente se lleva sale completo al imprimir", async ({ 
 
   await page.locator('input[type="date"]').fill("2026-12-24");
   await page.getByText(/el cliente aceptó esta fecha/i).click();
-  await page.getByRole("button", { name: /levantar el pedido/i }).click();
+  await page.getByRole("button", { name: "Levantar el pedido", exact: true }).click();
   await expect(page.getByRole("heading", { name: /pedido levantado/i })).toBeVisible();
 
   // En pantalla la hoja esta oculta; existe para el papel.

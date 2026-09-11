@@ -11,6 +11,7 @@ import { Paso2Prendas } from "@/components/flujo/Paso2Prendas";
 import { Paso3Bordado } from "@/components/flujo/Paso3Bordado";
 import { Paso4Cerrar } from "@/components/flujo/Paso4Cerrar";
 import { Reno } from "@/components/reno/Reno";
+import { ChecklistCierre } from "@/components/ChecklistCierre";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -155,6 +156,17 @@ function Flujo() {
           dir === 1 ? "slide-in-right" : "slide-in-left"
         }`}
       >
+        {/* El pedido dice en todo momento que le falta para cerrarse, desde el
+         * paso 1. Sin esto, todas las reglas que se tradujeron del ERP
+         * --existencia, fecha, digitalizacion, cobro, firma-- solo aparecen al
+         * final, que es justo el defecto del ERP: enterarte cuando ya
+         * capturaste todo. */}
+        {paso >= 0 && !folio && (
+          <div className="mx-auto mb-5 w-full max-w-[1400px]">
+            <ChecklistCierre onIrAPaso={(n) => ir(n)} />
+          </div>
+        )}
+
         {/* Del paso 3 en adelante RENO baja a la columna derecha y sigue
          * acompañando: el cliente puede pedir el bordado dictándolo en vez de
          * ir tocando bloque por bloque. */}

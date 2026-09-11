@@ -43,7 +43,9 @@ test("del cliente al catálogo, con RENO acompañando", async ({ page }) => {
     .getByPlaceholder(/nombre|cliente/i)
     .first()
     .fill("DIEGO CARTAGENA");
+  // Dentro del formulario: el checklist de cierre tambien muestra el nombre.
   await page
+    .locator("form")
     .getByText(/DIEGO CARTAGENA/i)
     .last()
     .click();

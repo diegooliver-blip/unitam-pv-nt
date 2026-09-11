@@ -1,0 +1,171 @@
+import type { Encabezado, Entrega, Partida, Totales } from "@/lib/calculo";
+import { serviciosDe } from "@/lib/calculo";
+import { faltanDigitalizaciones, motivoDigitalizacion } from "@/lib/digitalizacion";
+import { faltaExistencia, motivoExistencia, sinVerificar, sucursalEsLibre } from "@/lib/existencia";
+import { estadoEntrega, motivoEntrega } from "@/lib/entrega-plazo";
+import { anticipoDe } from "@/lib/anticipo";
+import { bordadosDeRenglon } from "@/lib/calculo";
+
+/* Qué le falta a este pedido para poder cerrarse.
+ *
+ * POR QUÉ EXISTE. Todas las reglas que se tradujeron del ERP viven al final del
+ * flujo: existencia, fecha de entrega, digitalización, cobro, firma. Eso
+ * significa que la vendedora se entera de que algo falta CUANDO YA CAPTURÓ
+ * TODO — exactamente el defecto del ERP, donde el aviso llega al intentar
+ * guardar y hay que deshacer.
+ *
+ * Este módulo calcula el estado del pedido completo en cualquier momento, para
+ * que la pantalla lo pueda mostrar desde el paso 1. No decide nada nuevo: es la
+ * misma verdad de siempre, dicha antes.
+ *
+ * El único que BLOQUEA por sí solo es lo que ya bloqueaba. Los demás avisan.
+ */
+
+export type Severidad = "bloquea" | "avisa" | "listo";
+
+export type PuntoDeCierre = {
+  id: string;
+  /** Lo que se ve en la lista, en dos o tres palabras. */
+  titulo: string;
+  estado: Severidad;
+  /** Qué falta, dicho para alguien que está atendiendo, no para un programador. */
+  detalle: string;
+  /** A qué paso hay que ir para resolverlo. -1 = no se resuelve navegando. */
+  paso: number;
+};
+
+export function revisarCierre(
+  encabezado: Encabezado,
+  partidas: Partida[],
+  totales: Totales,
+  entrega: Entrega,
+  firma: string | null,
+  incluirLogo: boolean,
+): PuntoDeCierre[] {
+  const puntos: PuntoDeCierre[] = [];
+
+  /* ── Cliente ─────────────────────────────────────────────────────────── */
+  const conCliente = encabezado.cliente.trim().length > 1;
+  puntos.push({
+    id: "cliente",
+    titulo: "Cliente",
+    estado: conCliente ? "listo" : "bloquea",
+    detalle: conCliente ? encabezado.cliente : "Falta capturar a quién se le levanta el pedido.",
+    paso: 0,
+  });
+
+  /* ── Prendas ─────────────────────────────────────────────────────────── */
+  const piezas = partidas.reduce((a, p) => a + p.renglones.reduce((b, r) => b + r.cantidad, 0), 0);
+  puntos.push({
+    id: "prendas",
+    titulo: "Prendas",
+    estado: piezas > 0 ? "listo" : "bloquea",
+    detalle:
+      piezas > 0
+        ? `${piezas} ${piezas === 1 ? "pieza" : "piezas"} en ${partidas.length} ${partidas.length === 1 ? "partida" : "partidas"}`
+        : "El pedido está vacío.",
+    paso: 1,
+  });
+
+  /* ── Existencia · R1 y R2 ──────────────────────────────────────────────
+   * Solo cuenta si hay prendas: un pedido vacio no tiene existencia que
+   * verificar, y darlo por resuelto inflaria el avance con nada. */
+  const faltaStock = faltaExistencia(partidas, sucursalEsLibre(encabezado.sucursal));
+  const sinVer = sinVerificar(partidas);
+  if (piezas > 0)
+    puntos.push({
+      id: "existencia",
+      titulo: "Existencia",
+      estado: faltaStock.length > 0 ? "bloquea" : sinVer > 0 ? "avisa" : "listo",
+      detalle:
+        faltaStock.length > 0
+          ? motivoExistencia(faltaStock)
+          : sinVer > 0
+            ? `Sin verificar en ${sinVer} ${sinVer === 1 ? "talla" : "tallas"}: no hay conexión con el inventario del ERP.`
+            : "Hay existencia para todo el pedido.",
+      paso: 1,
+    });
+
+  /* ── Digitalización · R24 ────────────────────────────────────────────── */
+  const servicios = serviciosDe(partidas);
+  const faltaDigi = faltanDigitalizaciones(
+    partidas,
+    servicios.map((x) => x.detalle),
+  );
+  if (servicios.length > 0 || faltaDigi.length > 0) {
+    puntos.push({
+      id: "digitalizacion",
+      titulo: "Digitalización",
+      estado: faltaDigi.length > 0 ? "bloquea" : "listo",
+      detalle:
+        faltaDigi.length > 0
+          ? motivoDigitalizacion(faltaDigi)
+          : `${servicios.length} ${servicios.length === 1 ? "logotipo nuevo" : "logotipos nuevos"} con su línea de servicio.`,
+      paso: 2,
+    });
+  }
+
+  /* ── Fecha de entrega · R9 ───────────────────────────────────────────── */
+  const acuerdo = estadoEntrega(entrega);
+  puntos.push({
+    id: "entrega",
+    titulo: "Fecha de entrega",
+    estado: acuerdo === "acordada" ? "listo" : "avisa",
+    detalle:
+      acuerdo === "acordada"
+        ? "Acordada y aceptada por el cliente."
+        : acuerdo === "sin-conformidad"
+          ? motivoEntrega(entrega)
+          : "Sin fecha. Consulta la carga de bordado y acuérdala en voz alta.",
+    paso: 3,
+  });
+
+  /* ── Firma · los 6 taps ──────────────────────────────────────────────── */
+  const hayBordado =
+    incluirLogo && partidas.some((p) => p.renglones.some((r) => bordadosDeRenglon(r).length > 0));
+  if (hayBordado) {
+    puntos.push({
+      id: "firma",
+      titulo: "Firma del bordado",
+      estado: firma ? "listo" : "bloquea",
+      detalle: firma
+        ? "El cliente aprobó el diseño."
+        : "El cliente tiene que firmar el diseño que vio en pantalla.",
+      paso: 3,
+    });
+  }
+
+  /* ── Cobro · R26 ─────────────────────────────────────────────────────── */
+  if (totales.total > 0) {
+    const anticipo = anticipoDe(totales.total);
+    const cobrado = encabezado.montoApartado || 0;
+    puntos.push({
+      id: "cobro",
+      titulo: "Cobro",
+      estado: cobrado === 0 ? "avisa" : cobrado < anticipo.montoMinimo ? "bloquea" : "listo",
+      detalle:
+        cobrado === 0
+          ? anticipo.explicacion
+          : cobrado < anticipo.montoMinimo
+            ? `No alcanza el mínimo para dejarlo en firme.`
+            : `Recibido, queda a deber ${(totales.total - cobrado).toLocaleString("es-MX", { style: "currency", currency: "MXN" })}.`,
+      paso: 3,
+    });
+  }
+
+  return puntos;
+}
+
+export function bloqueos(puntos: PuntoDeCierre[]): PuntoDeCierre[] {
+  return puntos.filter((p) => p.estado === "bloquea");
+}
+
+export function avisos(puntos: PuntoDeCierre[]): PuntoDeCierre[] {
+  return puntos.filter((p) => p.estado === "avisa");
+}
+
+/** Qué tan listo está el pedido, de 0 a 1. Para la barra de avance. */
+export function avance(puntos: PuntoDeCierre[]): number {
+  if (puntos.length === 0) return 0;
+  return puntos.filter((p) => p.estado === "listo").length / puntos.length;
+}
