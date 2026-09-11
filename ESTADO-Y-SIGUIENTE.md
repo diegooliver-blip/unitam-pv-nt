@@ -64,6 +64,7 @@ La auditoría completa está en `conocimiento/negocio/auditoria-nt-ventas.md`.
 | — | **Fecha de entrega con conformidad (R9)**: la fecha y el "sí" del cliente quedan registrados | `src/lib/entrega-plazo.ts` |
 | — | **Variante = técnica × tamaño (R3)**: la matriz real 7 × 4, asimétrica, mandando en la pantalla | `src/lib/variantes-logo.ts` |
 | — | **Anticipo con paso de cobro (R26)**: qué se cobra hoy, cuánto queda a deber | `Paso4Cerrar.tsx` + `src/lib/anticipo.ts` |
+| — | **La hoja que el cliente se lleva (R27)**: documento completo, con hoja de impresión propia | `src/components/DocumentoPedido.tsx` |
 
 ## 4. La ultima pieza terminada, con detalle
 
@@ -136,6 +137,10 @@ tienen precio en la segunda; esas salen marcadas como "sin precio" en vez de con
 | P2 | Restricciones de producto | Edición México no acepta logos ni cintas; propiedad del cliente exige artículo relacionado; topes de modelos/piezas/tallas |
 | P3 | Complemento de pedido, surtido parcial, envío directo | Casos menos frecuentes |
 
+**Pedirle a sistemas** (bloquea mas que cualquier pantalla): feed de inventario por SKU y
+talla, mapa sucursal -> SucLib, y el catalogo de plazos de entrega por sucursal. Con esos tres
+datos, tres reglas que ya estan escritas y probadas empiezan a proteger de verdad.
+
 ## 6. Reglas que no se negocian
 
 1. **No se inventan datos.** Si no está en `datos-reales/`, es PENDIENTE con recipiente vacío.
@@ -155,5 +160,5 @@ npm run build            # valida datos de negocio y luego construye
 npm run datos:validar    # el validador de procedencia, solo
 npm run datos:probar     # las reglas de v31 contra datos reales
 npm run evals:reno       # 108 casos de RENO, sin gastar tokens
-npx playwright test      # 11 pruebas en viewport de iPad
+npx playwright test      # 12 pruebas en viewport de iPad
 ```

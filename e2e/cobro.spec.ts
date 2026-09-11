@@ -47,3 +47,29 @@ test("una fecha de entrega sin conformidad del cliente se avisa", async ({ page 
   await page.getByText(/el cliente aceptó esta fecha/i).click();
   await expect(page.getByText(/queda registrado en el pedido/i)).toBeVisible();
 });
+
+test("el documento que el cliente se lleva sale completo al imprimir", async ({ page }) => {
+  await pedidoHastaElCierre(page);
+
+  await page.locator('input[type="date"]').fill("2026-12-24");
+  await page.getByText(/el cliente aceptó esta fecha/i).click();
+  await page.getByRole("button", { name: /levantar el pedido/i }).click();
+  await expect(page.getByRole("heading", { name: /pedido levantado/i })).toBeVisible();
+
+  // En pantalla la hoja esta oculta; existe para el papel.
+  const hoja = page.locator(".hoja-impresa");
+  await expect(hoja).toHaveCount(1);
+  await expect(hoja).not.toBeVisible();
+
+  // Y lleva lo que se acordo, no un resumen.
+  const texto =
+    (await hoja.innerText({ timeout: 5000 }).catch(() => "")) || (await hoja.textContent()) || "";
+  expect(texto).toContain("CLIENTE DE PRUEBA");
+  expect(texto).toContain("Fecha aceptada por el cliente");
+  expect(texto).toMatch(/Total/);
+
+  // Con la hoja en modo impresion, el resto de la pantalla no se imprime.
+  await page.emulateMedia({ media: "print" });
+  await expect(hoja).toBeVisible();
+  await expect(page.getByRole("button", { name: /siguiente cliente/i })).not.toBeVisible();
+});

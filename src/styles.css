@@ -271,3 +271,129 @@ textarea {
     transition-duration: 0.001ms !important;
   }
 }
+
+/* ── La hoja que el cliente se lleva · R27 ─────────────────────────────────
+ *
+ * Las colaboradoras lo confirmaron: el pedido se imprime y se revisa con el
+ * cliente antes de que se vaya. Hasta hoy el boton de imprimir existia pero la
+ * hoja no: salia la pagina web con su barra, sus botones y el chat.
+ *
+ * En pantalla esta oculta; en papel es lo unico que sale. Los colores se
+ * fuerzan (print-color-adjust) porque las marcas de dato DEMO y los avisos
+ * tienen que llegar al papel: un monto inventado que el cliente firma sin saber
+ * que es inventado es exactamente lo que este proyecto no se puede permitir.
+ */
+
+.hoja-impresa { display: none; }
+
+@media print {
+  @page { size: letter portrait; margin: 12mm; }
+
+  /* Fuera todo lo que no es la hoja.
+   *
+   * Se oculta por VISIBILIDAD y no por display: la hoja vive anidada dentro del
+   * arbol de la app, asi que apagar los hijos de body la apagaria a ella
+   * tambien. Con visibility los ancestros siguen existiendo y solo se vuelve a
+   * encender la rama de la hoja. */
+  body * { visibility: hidden; }
+  .hoja-impresa,
+  .hoja-impresa * { visibility: visible; }
+
+  .hoja-impresa {
+    display: block !important;
+    position: absolute;
+    inset: 0 auto auto 0;
+    width: 100%;
+    color: #000;
+    background: #fff;
+    font-size: 10pt;
+    line-height: 1.35;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .hoja-cabecera {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    border-bottom: 2px solid #081d3e;
+    padding-bottom: 6pt;
+  }
+  .hoja-logo { height: 40px; }
+  .hoja-folio { text-align: right; }
+  .hoja-folio-valor { font-family: monospace; font-size: 13pt; font-weight: 700; }
+  .hoja-fecha { font-size: 8pt; }
+
+  .hoja-rotulo {
+    font-size: 7pt;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #55606f;
+  }
+  .hoja-fuerte { font-weight: 700; }
+  .hoja-mono { font-family: monospace; font-size: 8.5pt; }
+  .hoja-chico { font-size: 8pt; color: #3c4654; }
+  .hoja-bloque { display: block; }
+  .hoja-der { text-align: right; }
+  .hoja-ok { color: #0a7a3d; font-weight: 700; font-size: 8.5pt; }
+  .hoja-alerta { color: #9a3412; font-weight: 700; font-size: 8.5pt; }
+
+  .hoja-datos {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10pt;
+    margin-top: 8pt;
+  }
+
+  .hoja-tabla { width: 100%; border-collapse: collapse; margin-top: 10pt; }
+  .hoja-tabla th {
+    border-bottom: 1px solid #081d3e;
+    font-size: 7.5pt;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    text-align: left;
+    padding: 3pt 4pt;
+  }
+  .hoja-tabla td {
+    border-bottom: 1px solid #d7dce3;
+    padding: 4pt;
+    vertical-align: top;
+  }
+  /* Una partida no se parte entre dos hojas. */
+  .hoja-tabla tr { break-inside: avoid; }
+
+  .hoja-servicios { margin-top: 8pt; }
+  .hoja-totales {
+    display: flex;
+    justify-content: space-between;
+    gap: 14pt;
+    margin-top: 10pt;
+    break-inside: avoid;
+  }
+  .hoja-avisos { flex: 1; }
+  .hoja-obs { white-space: pre-line; margin-top: 4pt; }
+  .hoja-cuenta { min-width: 190pt; }
+  .hoja-cuenta div { display: flex; justify-content: space-between; gap: 10pt; }
+  .hoja-cuenta dd { font-family: monospace; }
+  .hoja-total {
+    border-top: 1px solid #081d3e;
+    margin-top: 3pt;
+    padding-top: 3pt;
+    font-weight: 700;
+    font-size: 11pt;
+  }
+
+  .hoja-firma {
+    margin-top: 22pt;
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 14pt;
+    break-inside: avoid;
+  }
+  .hoja-firma-trazo { height: 40px; display: block; }
+  .hoja-firma-vacia { display: block; height: 40px; }
+  .hoja-linea { border-top: 1px solid #000; padding-top: 2pt; min-width: 200pt; }
+  .hoja-pie { text-align: right; }
+}
