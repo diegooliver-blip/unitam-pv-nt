@@ -56,13 +56,14 @@ La auditoría completa está en `conocimiento/negocio/auditoria-nt-ventas.md`.
 | v31 | 7 recipientes vacíos con esquema + validador que rompe el build | `datos-reales/negocio/`, `scripts/validar-datos-negocio.mjs` |
 | v31 | Digitalización obligatoria (R24) y una por tamaño de logo (R25) | `src/lib/digitalizacion.ts` |
 | v31 | Búsqueda tolerante de logotipo (R14) | `src/lib/logos-norte.ts` |
-| v31 | Umbral de anticipo (R26) — regla cargada, **sin paso de pago** | `src/lib/anticipo.ts` |
+| v31 | Umbral de anticipo (R26) — regla cargada, ya con paso de cobro | `src/lib/anticipo.ts` |
 | v31 | RENO lee su vocabulario de `conocimiento/negocio/` | `scripts/vocabulario-reno.mjs` |
 | — | Alta de cliente nuevo en 3 preguntas progresivas | `src/components/flujo/AltaClienteNuevo.tsx` |
 | — | Auditoría del grupo de ventas del ERP | `conocimiento/negocio/auditoria-nt-ventas.md` |
 | — | **Existencia (R1, R2)**: semáforo por talla, bloqueo al cerrar, declaración honesta | `src/lib/existencia.ts` |
 | — | **Fecha de entrega con conformidad (R9)**: la fecha y el "sí" del cliente quedan registrados | `src/lib/entrega-plazo.ts` |
 | — | **Variante = técnica × tamaño (R3)**: la matriz real 7 × 4, asimétrica, mandando en la pantalla | `src/lib/variantes-logo.ts` |
+| — | **Anticipo con paso de cobro (R26)**: qué se cobra hoy, cuánto queda a deber | `Paso4Cerrar.tsx` + `src/lib/anticipo.ts` |
 
 ## 4. La ultima pieza terminada, con detalle
 
@@ -131,7 +132,6 @@ tienen precio en la segunda; esas salen marcadas como "sin precio" en vez de con
 |---|---|---|
 | P1 | **Logotipo: posición con medidas y observaciones** (R15, R17, R18) | Falta la otra mitad de `PedidoItemPersonalizacion`: Ancho, Alto, AnchoX, AltoY, ClavePosicion, EspecificacionPosic, ObservacionesLogotipo. La variante técnica × tamaño YA quedó |
 | P1 | **Estados de autorización del logotipo** (R6, R21) | El ERP tiene el ciclo completo: diseño no terminó · cliente rechazó · sin respuesta · autorizado |
-| P1 | **Anticipo con paso de cobro** (R26) | La regla ya está en `src/lib/anticipo.ts` y no tiene dónde aplicarse |
 | P2 | Prospecto, orden de compra, agente | Cabecera del pedido |
 | P2 | Restricciones de producto | Edición México no acepta logos ni cintas; propiedad del cliente exige artículo relacionado; topes de modelos/piezas/tallas |
 | P3 | Complemento de pedido, surtido parcial, envío directo | Casos menos frecuentes |
@@ -155,5 +155,5 @@ npm run build            # valida datos de negocio y luego construye
 npm run datos:validar    # el validador de procedencia, solo
 npm run datos:probar     # las reglas de v31 contra datos reales
 npm run evals:reno       # 108 casos de RENO, sin gastar tokens
-npx playwright test      # 9 pruebas en viewport de iPad
+npx playwright test      # 11 pruebas en viewport de iPad
 ```

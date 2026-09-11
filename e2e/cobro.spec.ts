@@ -1,0 +1,49 @@
+import { expect, test, type Page } from "@playwright/test";
+
+/* R26 y R9 · Lo que se cobra hoy y la fecha acordada, en la pantalla real.
+ *
+ * Se arma un pedido de verdad --cliente nuevo, prendas, cierre-- porque estas
+ * dos reglas solo existen cuando hay un total sobre el que aplicarlas.
+ */
+
+async function pedidoHastaElCierre(page: Page) {
+  await page.goto("/");
+  await page.getByRole("button", { name: /cliente nuevo/i }).click();
+  await page.getByPlaceholder(/nombre, empresa/i).fill("CLIENTE DE PRUEBA");
+  await page.getByPlaceholder("833 123 4567").fill("8331234567");
+  await page.getByRole("button", { name: /solo el pedido/i }).click();
+  await page.getByRole("button", { name: "Elegir prendas" }).click();
+
+  // Primera prenda del catalogo, con piezas suficientes para pasar el umbral.
+  await page.locator("img[src*='/prendas/']").first().click();
+  const mas = page.getByRole("button", { name: /agregar pieza/i }).first();
+  for (let i = 0; i < 25; i += 1) await mas.click();
+  await page.getByRole("button", { name: "Al carrito" }).click();
+  await page.getByRole("button", { name: "Personalizar el bordado" }).click();
+
+  // Paso 3: se apaga el bordado y se pasa directo al cierre.
+  await page.getByText(/este pedido lleva bordado/i).click();
+  await page.getByRole("button", { name: "Revisar y cerrar" }).click();
+  await expect(page.getByText(/paso 4 de 4/i)).toBeVisible();
+}
+
+test("el cobro de hoy se calcula con el umbral real de $3,000", async ({ page }) => {
+  await pedidoHastaElCierre(page);
+
+  const seccion = page.getByText(/qué se cobra hoy/i);
+  await expect(seccion).toBeVisible();
+  // El umbral real tiene que estar dicho en pantalla, no escondido en el codigo.
+  await expect(page.getByText(/\$\s?3,000/).first()).toBeVisible();
+});
+
+test("una fecha de entrega sin conformidad del cliente se avisa", async ({ page }) => {
+  await pedidoHastaElCierre(page);
+
+  await page.locator('input[type="date"]').fill("2026-12-24");
+  // Sin marcar la conformidad, la plataforma lo dice y explica por que importa.
+  await expect(page.getByText(/todavía no la acepta/i)).toBeVisible();
+
+  await page.getByRole("checkbox").filter({ hasText: "" }).first();
+  await page.getByText(/el cliente aceptó esta fecha/i).click();
+  await expect(page.getByText(/queda registrado en el pedido/i)).toBeVisible();
+});

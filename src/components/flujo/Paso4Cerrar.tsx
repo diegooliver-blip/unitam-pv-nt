@@ -14,6 +14,7 @@ import {
   Store,
   Truck,
   CalendarClock,
+  Wallet,
 } from "lucide-react";
 import { fotoDe } from "@/lib/fotos";
 import { urlArteLogo } from "@/lib/logos-norte-url";
@@ -31,6 +32,7 @@ import {
   hoyISO,
   motivoEntrega,
 } from "@/lib/entrega-plazo";
+import { anticipoDe, UMBRAL_ANTICIPO_MXN } from "@/lib/anticipo";
 
 export function Paso4Cerrar({ onAtras }: { onAtras: () => void }) {
   const {
@@ -41,6 +43,7 @@ export function Paso4Cerrar({ onAtras }: { onAtras: () => void }) {
     toggle,
     entrega,
     setEntrega,
+    setEncabezado,
     observaciones,
     setObservaciones,
     firma,
@@ -74,6 +77,14 @@ export function Paso4Cerrar({ onAtras }: { onAtras: () => void }) {
    * lado. Aqui queda, y con la conformidad del cliente al lado: una fecha
    * prometida que nadie acepto es el reclamo que despues no se puede resolver. */
   const acuerdo = estadoEntrega(entrega);
+
+  /* R26 · Umbral de anticipo, confirmado en los dos procesos documentados.
+   * Hasta hoy la regla existia en codigo y no tenia donde aplicarse: el pedido
+   * no tenia paso de cobro. El ERP si lo tiene (MontoApartado) y nuestro
+   * encabezado tambien, solo que nadie lo capturaba. */
+  const anticipo = anticipoDe(t.total);
+  const aCobrar = e.montoApartado > 0 ? e.montoApartado : anticipo.montoMinimo;
+  const cobroInsuficiente = e.montoApartado > 0 && e.montoApartado < anticipo.montoMinimo;
 
   /* Un pedido con bordado necesita firma; uno sin bordado no tiene diseño que
    * aprobar, y pedirla sería un trámite inventado. */
@@ -586,6 +597,92 @@ export function Paso4Cerrar({ onAtras }: { onAtras: () => void }) {
           ))}
         </div>
       </section>
+
+      {/* R26 · Lo que hay que cobrar hoy. */}
+      {t.total > 0 && (
+        <section className="mt-5 rounded-2xl border border-border bg-card p-4">
+          <h3 className="flex items-center gap-1.5 text-[11px] font-bold tracking-[0.14em] text-primary uppercase">
+            <Wallet className="size-3.5" />
+            Qué se cobra hoy
+          </h3>
+          <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+            {anticipo.explicacion}
+          </p>
+
+          <div className="mt-3 flex flex-wrap items-end gap-2.5">
+            {anticipo.admiteAnticipo && (
+              <div className="flex gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => setEncabezado({ montoApartado: anticipo.montoMinimo })}
+                  className={`touch press rounded-xl border-2 px-3.5 text-xs font-bold ${
+                    Math.abs(e.montoApartado - anticipo.montoMinimo) < 0.01
+                      ? "border-primary bg-brand-50 text-primary"
+                      : "border-border bg-card text-muted-foreground"
+                  }`}
+                >
+                  Anticipo 50 %
+                  <span className="ml-1.5 tabular-nums">{formatoMXN(anticipo.montoMinimo)}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setEncabezado({ montoApartado: t.total })}
+                  className={`touch press rounded-xl border-2 px-3.5 text-xs font-bold ${
+                    Math.abs(e.montoApartado - t.total) < 0.01
+                      ? "border-primary bg-brand-50 text-primary"
+                      : "border-border bg-card text-muted-foreground"
+                  }`}
+                >
+                  Pago total
+                  <span className="ml-1.5 tabular-nums">{formatoMXN(t.total)}</span>
+                </button>
+              </div>
+            )}
+
+            <label className="block">
+              <span className="mb-1.5 block text-[11px] font-bold text-foreground">
+                Monto recibido
+              </span>
+              <input
+                inputMode="decimal"
+                value={e.montoApartado || ""}
+                placeholder={String(Math.round(anticipo.montoMinimo))}
+                onChange={(ev) =>
+                  setEncabezado({
+                    montoApartado: Number(ev.target.value.replace(/[^\d.]/g, "")) || 0,
+                  })
+                }
+                className={`min-h-12 w-32 rounded-xl border bg-card px-3 text-sm font-bold tabular-nums outline-none focus:ring-4 focus:ring-ring/20 ${
+                  cobroInsuficiente ? "border-warning" : "border-input focus:border-primary"
+                }`}
+              />
+            </label>
+
+            <p className="text-[11px] text-muted-foreground">
+              Mínimo para dejarlo en firme:{" "}
+              <span className="font-bold tabular-nums text-foreground">
+                {formatoMXN(anticipo.montoMinimo)}
+              </span>
+              {anticipo.admiteAnticipo && (
+                <>
+                  <br />
+                  Queda a deber{" "}
+                  <span className="font-bold tabular-nums text-foreground">
+                    {formatoMXN(Math.max(0, t.total - aCobrar))}
+                  </span>
+                </>
+              )}
+            </p>
+          </div>
+
+          {cobroInsuficiente && (
+            <p className="mt-2 text-[11px] font-semibold text-warning-foreground">
+              Con {formatoMXN(e.montoApartado)} no alcanza. Un pedido de más de{" "}
+              {formatoMXN(UMBRAL_ANTICIPO_MXN)} se puede dejar con el 50 %, pero no con menos.
+            </p>
+          )}
+        </section>
+      )}
 
       {/* Observaciones */}
       <section className="mt-4">
