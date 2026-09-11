@@ -55,6 +55,12 @@ export type RenglonTalla = {
   recorte: boolean;
   /** posición → elección. Cada talla puede llevar su propio juego de logos. */
   elecciones: Record<string, Eleccion>;
+  /* De dónde se surte esta talla y cuánto hay. Traducido de PedidoItemTalla del
+   * ERP, que lleva CantidadAlmacen, CantidadTienda, CantidadTraspaso y
+   * ExistenciaAlmacen. Opcional porque hoy no hay feed de inventario: sin él,
+   * la existencia se declara sin verificar en vez de inventarse.
+   * Ver src/lib/existencia.ts */
+  disponibilidad?: import("@/lib/existencia").Disponibilidad;
 };
 
 export type Partida = {

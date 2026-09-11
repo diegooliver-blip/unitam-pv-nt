@@ -1,0 +1,129 @@
+# ESTADO Y SIGUIENTE — dónde me quedé y qué sigue
+
+> **Léeme al empezar cualquier sesión.** Este archivo dice en qué punto está la traducción
+> del ERP a la plataforma, qué se terminó, qué está a medias y qué sigue. Se actualiza al
+> cerrar cada pieza, no al final del día.
+
+Última actualización: **2026-09-11**
+
+---
+
+## 1. Dónde estamos
+
+La plataforma tiene el flujo de 4 pasos funcionando (Cliente → Prendas → Bordado → Cerrar),
+datos reales de catálogo y precios, RENO con modelo, y desde v31 el registro de procedencia
+de datos. Lo que le falta es **el oficio del ERP**: las reglas que el sistema actual sí sabe
+y nosotros no.
+
+El 2026-09-11 se descargó el código fuente del ERP para leerlo. Eso cambió el proyecto: ya no
+estamos adivinando cómo funciona el sistema actual, lo estamos leyendo.
+
+## 2. El código del ERP — dónde vive y cómo volver a bajarlo
+
+    Repositorio:  https://172.16.0.17:8443/svn/UnitamCode
+    Local:        ~/Documents/NT-ventas          <-- FUERA de este repo, a proposito
+    Cliente:      C:\Program Files\SlikSvn\bin\svn.exe   (SlikSVN 1.14.2)
+    Usuario:      diego.oliver   (credenciales cacheadas en %APPDATA%\Subversion\auth)
+
+**El código del NT no entra a este repo nunca.** Puede traer cadenas de conexión, credenciales
+y consultas con datos de clientes.
+
+Para actualizar lo descargado:
+
+```sh
+cd ~/Documents/NT-ventas && "/c/Program Files/SlikSvn/bin/svn.exe" update
+```
+
+Está descargado en **checkout disperso**: solo 20 módulos de ventas de los 225 que tiene el
+repositorio, en las 4 capas. Para agregar un módulo nuevo:
+
+```sh
+cd ~/Documents/NT-ventas
+"/c/Program Files/SlikSvn/bin/svn.exe" update --set-depth infinity Unitam.Core/<MODULO>
+```
+
+Arquitectura del ERP: `Unitam.UI` (WinForms) → `Unitam.Core` (reglas) → `Unitam.Repositories`
+(datos) → `Unitam.DataEntities` (entidades). **Una carpeta por módulo con el mismo nombre en
+las cuatro capas.** Si buscas una regla, empieza por `Unitam.Core/<Modulo>/Models/`.
+
+La auditoría completa está en `conocimiento/negocio/auditoria-nt-ventas.md`.
+
+## 3. Terminado
+
+| Vuelta | Qué se entregó | Dónde |
+|---|---|---|
+| v31 | Registro de procedencia: 16 REAL / 11 PENDIENTE / 8 DEMO | `datos-reales/REGISTRO-DE-DATOS.md`, ruta `/datos` |
+| v31 | 7 recipientes vacíos con esquema + validador que rompe el build | `datos-reales/negocio/`, `scripts/validar-datos-negocio.mjs` |
+| v31 | Digitalización obligatoria (R24) y una por tamaño de logo (R25) | `src/lib/digitalizacion.ts` |
+| v31 | Búsqueda tolerante de logotipo (R14) | `src/lib/logos-norte.ts` |
+| v31 | Umbral de anticipo (R26) — regla cargada, **sin paso de pago** | `src/lib/anticipo.ts` |
+| v31 | RENO lee su vocabulario de `conocimiento/negocio/` | `scripts/vocabulario-reno.mjs` |
+| — | Alta de cliente nuevo en 3 preguntas progresivas | `src/components/flujo/AltaClienteNuevo.tsx` |
+| — | Auditoría del grupo de ventas del ERP | `conocimiento/negocio/auditoria-nt-ventas.md` |
+
+## 4. En curso
+
+Nada. La pieza P0 de existencia quedo terminada (ver seccion 3).
+
+## 4b. Como quedo la existencia
+
+**P0 · Existencia (R1 y R2).** TERMINADA el 2026-09-11. `src/lib/existencia.ts`, 18 pruebas.
+
+Modelo del ERP (`Unitam.Core/Pedidos/Models/ValidarInventario.cs`): cada talla lleva cuatro
+cantidades, no una.
+
+    CantidadAlmacen      lo que se toma del almacén central
+    CantidadTienda       lo que se toma del piso de la sucursal
+    CantidadTraspaso     lo que viene de otra sucursal
+    ExistenciaAlmacen    lo que de verdad hay
+
+Reglas: `CantidadAlmacen + CantidadTraspaso > ExistenciaAlmacen` impide guardar; tomar de
+tienda solo si la sucursal es `SucLib`.
+
+**El dato de existencia NO existe en `datos-reales/`.** No hay feed de inventario, y el mapa
+sucursal -> SucLib tampoco. Por eso la regla esta implementada completa y el numero se declara
+desconocido: cuando llegue el feed, la validacion empieza a morder **sin tocar codigo de
+producto**, solo llenando `disponibilidad.existencia`.
+
+Lo que ya funciona hoy:
+- Semaforo por talla en el paso 2, mientras se captura (en el ERP el aviso llega al guardar).
+- Declaracion de "existencia sin verificar" en el paso 4, en el pedido que el cliente revisa.
+- El boton de levantar el pedido se bloquea si el inventario no alcanza.
+
+**Lo que le falta para servir de verdad: pedirle a sistemas el feed de inventario** (existencia
+por SKU y talla, por almacen) y el mapa sucursal -> SucLib. Sin eso, la pantalla dice la verdad
+pero no protege de nada.
+
+## 5. Lo que sigue, en orden
+
+| # | Qué | Por qué ese orden |
+|---|---|---|
+| P0 | **Plazo y fecha de entrega** (R9) | `EditorPedido` lo modela como `PlazoEntrega` + `FechaEntrega` + `FechaVigencia`. Hoy la fecha se acuerda en voz alta y no queda registrada |
+| P1 | **Logotipo completo**: técnica × tamaño × posición con medidas (R3, R15) | `PedidoItemPersonalizacion` tiene 28 campos; nosotros 8. Es lo que más pantalla nueva genera |
+| P1 | **Estados de autorización del logotipo** (R6, R21) | El ERP tiene el ciclo completo: diseño no terminó · cliente rechazó · sin respuesta · autorizado |
+| P1 | **Anticipo con paso de cobro** (R26) | La regla ya está en `src/lib/anticipo.ts` y no tiene dónde aplicarse |
+| P2 | Prospecto, orden de compra, agente | Cabecera del pedido |
+| P2 | Restricciones de producto | Edición México no acepta logos ni cintas; propiedad del cliente exige artículo relacionado; topes de modelos/piezas/tallas |
+| P3 | Complemento de pedido, surtido parcial, envío directo | Casos menos frecuentes |
+
+## 6. Reglas que no se negocian
+
+1. **No se inventan datos.** Si no está en `datos-reales/`, es PENDIENTE con recipiente vacío.
+   El validador del build lo hace cumplir.
+2. **Los 6 taps de evidencia** del bordado no se fusionan ni se preseleccionan.
+3. **Los montos los calcula el servidor**, nunca el cliente.
+4. **Del ERP se traduce la regla, nunca la forma.** Sus 45 pantallas son 4 pasos aquí; sus 39
+   confirmaciones de "¿Está seguro?" son acciones con deshacer o confirmaciones que dicen qué
+   va a pasar.
+5. **Toda tarea cierra con commit, push, deploy y el link del sitio.**
+
+## 7. Comandos
+
+```sh
+npm run dev              # :8080
+npm run build            # valida datos de negocio y luego construye
+npm run datos:validar    # el validador de procedencia, solo
+npm run datos:probar     # las reglas de v31 contra datos reales
+npm run evals:reno       # 108 casos de RENO, sin gastar tokens
+npx playwright test      # 9 pruebas en viewport de iPad
+```

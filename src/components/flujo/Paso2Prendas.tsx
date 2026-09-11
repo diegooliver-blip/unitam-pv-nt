@@ -26,6 +26,8 @@ import {
   type Prenda,
 } from "@/lib/catalogo-oficial";
 import { formatoMXN, listaValida } from "@/lib/precios";
+import { SemaforoExistencia } from "@/components/SemaforoExistencia";
+import { estadoDeCantidad, SIN_VERIFICAR } from "@/lib/existencia";
 import { useContador, useLlaveDeCambio, useSalida, volarAlCarrito } from "@/lib/motion";
 import {
   CARGO_RECORTE_MANGA,
@@ -512,6 +514,7 @@ function FichaPrenda({
         manga: m,
         recorte: esLarga && m === "Corta",
         elecciones: {},
+        disponibilidad: SIN_VERIFICAR,
       };
     });
 
@@ -628,8 +631,13 @@ function FichaPrenda({
                           {ETIQUETA.get(s.talla)}
                         </span>
                       </span>
-                      <span className="flex-1 text-[11px] tabular-nums text-muted-foreground">
-                        {formatoMXN(s.precio)}
+                      <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-0.5">
+                        <span className="text-[11px] tabular-nums text-muted-foreground">
+                          {formatoMXN(s.precio)}
+                        </span>
+                        {/* R1 · La existencia se ve MIENTRAS se captura, no al
+                         * intentar guardar como en el ERP. */}
+                        <SemaforoExistencia estado={estadoDeCantidad(n, undefined, null)} />
                       </span>
                       <span className="flex items-center gap-0.5">
                         <button

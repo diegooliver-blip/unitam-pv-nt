@@ -195,11 +195,18 @@ export const CENSO: readonly DatoDeNegocio[] = [
     bloquea: "No existe fecha de entrega",
   },
   {
-    dato: "Existencia en almacén / en tienda",
-    donde: "— no hay concepto",
+    dato: "Existencia en almacén / tienda / traspaso",
+    donde: "src/lib/existencia.ts (regla lista, sin feed)",
     estado: "PENDIENTE",
     fuente: "",
-    bloquea: "R1 y R2: sin esto no hay venta en el proceso real",
+    bloquea: "R1 y R2: la regla ya muerde, falta el feed de inventario del ERP",
+  },
+  {
+    dato: "Mapa sucursal -> SucLib (puede surtir de piso)",
+    donde: "src/lib/existencia.ts",
+    estado: "PENDIENTE",
+    fuente: "",
+    bloquea: "R2: sin esto no se sabe si la sucursal puede tomar de tienda",
   },
   {
     dato: "Prospecto y autorización de logotipo",

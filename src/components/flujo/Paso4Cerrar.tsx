@@ -22,6 +22,7 @@ import { precioBordado } from "@/lib/bordado";
 import { listaValida } from "@/lib/precios";
 import { serviciosDe } from "@/lib/calculo";
 import { faltanDigitalizaciones, motivoDigitalizacion } from "@/lib/digitalizacion";
+import { faltaExistencia, motivoExistencia, sinVerificar, sucursalEsLibre } from "@/lib/existencia";
 
 export function Paso4Cerrar({ onAtras }: { onAtras: () => void }) {
   const {
@@ -53,6 +54,13 @@ export function Paso4Cerrar({ onAtras }: { onAtras: () => void }) {
     partidas,
     servicios.map((x) => x.detalle),
   );
+
+  /* R1 y R2 · Existencia, traducidas de ValidarInventario.cs del ERP.
+   * La regla está completa y muerde en cuanto haya feed de inventario. Hoy no
+   * lo hay, así que lo que sale es el conteo de renglones sin verificar: se
+   * declara, no se finge. */
+  const faltaStock = faltaExistencia(partidas, sucursalEsLibre(e.sucursal));
+  const renglonesSinVerificar = sinVerificar(partidas);
 
   /* Un pedido con bordado necesita firma; uno sin bordado no tiene diseño que
    * aprobar, y pedirla sería un trámite inventado. */
@@ -327,6 +335,17 @@ export function Paso4Cerrar({ onAtras }: { onAtras: () => void }) {
         </section>
       )}
 
+      {/* R1 · Existencia sin verificar: se declara en el pedido que el cliente
+       * revisa, no se descubre al intentar guardar como en el ERP. */}
+      {renglonesSinVerificar > 0 && (
+        <p className="mt-3 rounded-xl border border-warning bg-warning/10 px-3.5 py-2.5 text-[11px] leading-relaxed text-warning-foreground">
+          <span className="font-bold">Existencia sin verificar.</span> No hay conexión con el
+          inventario del ERP, así que la disponibilidad de{" "}
+          {renglonesSinVerificar === 1 ? "una talla" : `${renglonesSinVerificar} tallas`} de este
+          pedido no se pudo consultar. Confírmala con almacén antes de prometer la entrega.
+        </p>
+      )}
+
       {/* Entrega */}
       <section className="mt-5">
         <h3 className="mb-2 text-sm font-bold text-foreground">Entrega</h3>
@@ -587,13 +606,26 @@ export function Paso4Cerrar({ onAtras }: { onAtras: () => void }) {
         <button
           type="button"
           onClick={confirmar}
-          disabled={partidas.length === 0 || (hayBordado && !firma) || faltaDigi.length > 0}
+          disabled={
+            partidas.length === 0 ||
+            (hayBordado && !firma) ||
+            faltaDigi.length > 0 ||
+            faltaStock.length > 0
+          }
           className="touch press cta-primario inline-flex flex-1 items-center justify-center gap-2 rounded-xl px-6 text-base font-bold text-primary-foreground shadow-[var(--shadow-glow)] disabled:cursor-not-allowed disabled:bg-muted disabled:bg-none disabled:text-muted-foreground"
         >
           <Check className="size-5" strokeWidth={3} />
           Levantar el pedido
         </button>
       </div>
+      {faltaStock.length > 0 && (
+        <p
+          role="alert"
+          className="mt-2 rounded-xl border border-destructive bg-destructive/10 px-3 py-2 text-center text-xs font-semibold text-destructive"
+        >
+          {motivoExistencia(faltaStock)}
+        </p>
+      )}
       {faltaDigi.length > 0 && (
         <p
           role="alert"

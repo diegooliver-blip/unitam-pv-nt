@@ -16,7 +16,7 @@ Tres estados y no hay un cuarto:
 | Estado | Datos |
 |---|---|
 | **REAL** | **16** |
-| **PENDIENTE** | **11** |
+| **PENDIENTE** | **12** |
 | **DEMO** | **8** |
 
 Verificable con `npm run datos:validar`, que cuenta las filas de este archivo y las coteja
@@ -57,7 +57,8 @@ contra los archivos de `datos-reales/negocio/`.
 | Precio de la digitalización y de qué depende | `negocio/servicios.json` | Colaboradoras | Se usa el del Excel, que puede no ser el de mostrador |
 | Si dos tamaños del mismo logo son dos digitalizaciones | `negocio/servicios.json` | Colaboradoras | R25 queda a medias |
 | Tiempos de entrega por tipo de pedido | `negocio/fechas-entrega.json` | Colaboradoras | No existe fecha de entrega (Anexo D #3) |
-| Existencia en almacén / en tienda | — (no hay concepto) | UNITAM / sistemas | R1 y R2. Sin esto no hay venta en el proceso real |
+| Existencia en almacén / tienda / traspaso | `src/lib/existencia.ts` (regla lista, sin feed) | UNITAM / sistemas | R1 y R2. La regla ya muerde; falta el feed de inventario |
+| Mapa sucursal → SucLib (puede surtir de piso) | `src/lib/existencia.ts` | UNITAM / sistemas | R2. Sin esto no se sabe si la sucursal puede tomar de tienda |
 | Prospecto y autorización de logotipo | — (no hay concepto) | Colaboradoras | R6, R7, R21 |
 | Qué define la compatibilidad de "aplicar estilo" | — (no hay concepto) | Colaboradoras | R22 |
 
@@ -79,7 +80,7 @@ contra los archivos de `datos-reales/negocio/`.
 ## Cómo se lee este archivo
 
 La pregunta que contesta es **"¿qué tan demo sigue siendo esto?"**. Hoy: 16 datos con
-procedencia, 11 huecos declarados y 8 valores inventados que todavía sostienen la pantalla.
+procedencia, 12 huecos declarados y 8 valores inventados que todavía sostienen la pantalla.
 El mismo conteo, sacado del censo en código, se ve en la app corriendo en **`/datos`**.
 De los 16 REAL, solo **3 vienen de las colaboradoras** (talla S = 36, lado izquierdo,
 umbral $3,000); los otros 13 venían ya del ERP y del Excel oficial.
