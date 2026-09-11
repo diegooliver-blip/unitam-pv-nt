@@ -1,7 +1,19 @@
 import { useEffect, useRef, useState } from "react";
 import {
-  ArrowRight, AtSign, BadgeCheck, Building2, CalendarClock, CreditCard, Loader2,
-  MapPin, Phone, ReceiptText, Store, Tag, UserCheck, UserRound,
+  ArrowRight,
+  AtSign,
+  BadgeCheck,
+  Building2,
+  CalendarClock,
+  CreditCard,
+  Loader2,
+  MapPin,
+  Phone,
+  ReceiptText,
+  Store,
+  Tag,
+  UserCheck,
+  UserRound,
 } from "lucide-react";
 import { ivaDeSucursal, SUCURSALES } from "@/lib/datos-reales";
 import { LISTAS } from "@/lib/precios";
@@ -36,36 +48,9 @@ function guardarContacto(nombre: string, parche: Contacto): void {
   }
 }
 
-/* Claves oficiales del SAT que de verdad se usan en mostrador. No es el
- * catalogo completo --ese llega del ERP y esta declarado como pendiente-- sino
- * las que cubren los casos reales de una tienda de uniformes. */
-const REGIMENES_SAT = [
-  "601 · General de Ley Personas Morales",
-  "603 · Personas Morales con Fines no Lucrativos",
-  "605 · Sueldos y Salarios e Ingresos Asimilados a Salarios",
-  "606 · Arrendamiento",
-  "612 · Personas Físicas con Actividades Empresariales y Profesionales",
-  "616 · Sin obligaciones fiscales",
-  "621 · Incorporación Fiscal",
-  "626 · Régimen Simplificado de Confianza",
-] as const;
-
-const USOS_CFDI = [
-  "G01 · Adquisición de mercancías",
-  "G03 · Gastos en general",
-  "S01 · Sin efectos fiscales",
-  "P01 · Por definir",
-] as const;
-
-export function Paso1Cliente({
-  modo,
-  onContinuar,
-}: {
-  /** Camino elegido en la bienvenida. Cambia lo que se pide, no lo que se
-   * guarda: el encabezado es el mismo para los dos. */
-  modo: "registrado" | "nuevo" | null;
-  onContinuar: () => void;
-}) {
+/** Cliente ya registrado: se busca contra la base real del ERP. El alta del
+ * cliente nuevo vive en AltaClienteNuevo, que pregunta de uno en uno. */
+export function Paso1Cliente({ onContinuar }: { onContinuar: () => void }) {
   const { encabezado: e, setEncabezado, entrega, setEntrega } = usePedido();
   const [sugerencias, setSugerencias] = useState<FilaCliente[]>([]);
   const [buscando, setBuscando] = useState(false);
@@ -183,7 +168,8 @@ export function Paso1Cliente({
         <p
           className="mt-2 text-[10px] font-bold text-muted-foreground uppercase"
           style={{
-            animation: "fade var(--duration-slower) var(--ease-out-expo) both, abre-track var(--duration-slower) var(--ease-out-expo) both",
+            animation:
+              "fade var(--duration-slower) var(--ease-out-expo) both, abre-track var(--duration-slower) var(--ease-out-expo) both",
           }}
         >
           Uniformando a México desde 1956
@@ -201,9 +187,8 @@ export function Paso1Cliente({
           Nuevo pedido
         </h2>
         <p className="mt-1 max-w-md text-sm text-muted-foreground">
-          {modo === "nuevo"
-            ? "Cliente nuevo: captura su nombre y, si va a facturar, sus datos fiscales. Queda registrado para la próxima."
-            : "Escribe tres letras del nombre y tócalo en la lista: se completa solo con su lista de precios y su crédito."}
+          Escribe tres letras del nombre y tócalo en la lista: se completa solo con su lista de
+          precios y su crédito.
         </p>
       </header>
 
@@ -393,129 +378,50 @@ export function Paso1Cliente({
                   </>
                 )}
               </div>
-
             </article>
           )}
         </div>
 
-        {/* ── Alta fiscal · solo en el camino del cliente nuevo ───────────
-          * El SAT no es opcional para facturar, y el cliente nuevo es el
-          * único momento en que estos tres datos se capturan. Al registrado
-          * ya le vienen en su ficha, y volverlos a pedir sería estorbo.
-          * Los catálogos que se ofrecen son las claves oficiales más usadas
-          * en mostrador; el catálogo completo llega del ERP y está declarado
-          * como pendiente. */}
-        {modo === "nuevo" && (
-          <section className="rounded-xl border border-border bg-card p-4">
-            <p className="text-[11px] font-bold tracking-[0.14em] text-primary uppercase">
-              Datos para facturar
-            </p>
-            <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-              Se capturan una sola vez. Si el cliente no va a facturar, puedes dejarlos en
-              blanco y seguir: el pedido se levanta igual.
-            </p>
-
-            <div className="mt-3 grid gap-3 sm:grid-cols-2">
-              <label className="block sm:col-span-2">
-                <span className="mb-1.5 flex items-center gap-1.5 text-xs font-bold text-foreground">
-                  <Tag className="size-3.5 text-muted-foreground" />
-                  RFC
-                </span>
-                <input
-                  autoComplete="off"
-                  value={e.rfc}
-                  onChange={(ev) => setEncabezado({ rfc: ev.target.value.toUpperCase() })}
-                  placeholder="13 caracteres para persona física, 12 para moral"
-                  className="w-full rounded-xl border border-input bg-card px-3.5 py-3 text-sm uppercase outline-none focus:border-primary focus:ring-4 focus:ring-ring/20"
-                />
-              </label>
-
-              <label className="block">
-                <span className="mb-1.5 flex items-center gap-1.5 text-xs font-bold text-foreground">
-                  <ReceiptText className="size-3.5 text-muted-foreground" />
-                  Régimen fiscal
-                </span>
-                <select
-                  value={e.regimenFiscal}
-                  onChange={(ev) => setEncabezado({ regimenFiscal: ev.target.value })}
-                  className="min-h-12 w-full rounded-xl border border-input bg-card px-3 text-sm outline-none focus:border-primary focus:ring-4 focus:ring-ring/20"
-                >
-                  <option value="">Sin definir</option>
-                  {REGIMENES_SAT.map((r) => (
-                    <option key={r} value={r}>
-                      {r}
-                    </option>
-                  ))}
-                </select>
-              </label>
-
-              <label className="block">
-                <span className="mb-1.5 flex items-center gap-1.5 text-xs font-bold text-foreground">
-                  <ReceiptText className="size-3.5 text-muted-foreground" />
-                  Uso de CFDI
-                </span>
-                <select
-                  value={e.usoCfdi}
-                  onChange={(ev) => setEncabezado({ usoCfdi: ev.target.value })}
-                  className="min-h-12 w-full rounded-xl border border-input bg-card px-3 text-sm outline-none focus:border-primary focus:ring-4 focus:ring-ring/20"
-                >
-                  <option value="">Sin definir</option>
-                  {USOS_CFDI.map((u) => (
-                    <option key={u} value={u}>
-                      {u}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            </div>
-
-            <p className="mt-2.5 text-[11px] leading-snug text-warning-foreground">
-              Se ofrecen las claves que más se usan en mostrador. El catálogo completo del SAT
-              llega del ERP y está declarado como pendiente.
-            </p>
-          </section>
-        )}
-
         {/* ── RFC · WhatsApp · Correo ─────────────────────────────────────── */}
         {/* Contacto: solo para capturar. Con el cliente identificado ya vive en
-          * su ficha de arriba, y repetirlo dos veces solo estorba. */}
+         * su ficha de arriba, y repetirlo dos veces solo estorba. */}
         <div className="disclose" data-abierto={!reconocido}>
-        <div className="grid gap-3 pb-px sm:grid-cols-2">
-          <label className="block">
-            <span className="mb-1.5 flex items-center gap-1.5 text-xs font-bold text-foreground">
-              <Phone className="size-3.5 text-muted-foreground" />
-              WhatsApp
-            </span>
-            <input
-              inputMode="tel"
-              value={e.telefono}
-              onChange={(ev) => {
-                setEncabezado({ telefono: ev.target.value });
-                if (reconocido) guardarContacto(e.cliente, { telefono: ev.target.value });
-              }}
-              placeholder="10 dígitos"
-              className="w-full rounded-xl border border-input bg-card px-3.5 py-3 text-sm tabular-nums outline-none focus:border-primary focus:ring-4 focus:ring-ring/20"
-            />
-          </label>
+          <div className="grid gap-3 pb-px sm:grid-cols-2">
+            <label className="block">
+              <span className="mb-1.5 flex items-center gap-1.5 text-xs font-bold text-foreground">
+                <Phone className="size-3.5 text-muted-foreground" />
+                WhatsApp
+              </span>
+              <input
+                inputMode="tel"
+                value={e.telefono}
+                onChange={(ev) => {
+                  setEncabezado({ telefono: ev.target.value });
+                  if (reconocido) guardarContacto(e.cliente, { telefono: ev.target.value });
+                }}
+                placeholder="10 dígitos"
+                className="w-full rounded-xl border border-input bg-card px-3.5 py-3 text-sm tabular-nums outline-none focus:border-primary focus:ring-4 focus:ring-ring/20"
+              />
+            </label>
 
-          <label className="block">
-            <span className="mb-1.5 flex items-center gap-1.5 text-xs font-bold text-foreground">
-              <AtSign className="size-3.5 text-muted-foreground" />
-              Correo electrónico
-            </span>
-            <input
-              type="email"
-              inputMode="email"
-              value={e.correo}
-              onChange={(ev) => {
-                setEncabezado({ correo: ev.target.value });
-                if (reconocido) guardarContacto(e.cliente, { correo: ev.target.value });
-              }}
-              placeholder="para enviarle el pedido"
-              className="w-full rounded-xl border border-input bg-card px-3.5 py-3 text-sm outline-none focus:border-primary focus:ring-4 focus:ring-ring/20"
-            />
-          </label>
-        </div>
+            <label className="block">
+              <span className="mb-1.5 flex items-center gap-1.5 text-xs font-bold text-foreground">
+                <AtSign className="size-3.5 text-muted-foreground" />
+                Correo electrónico
+              </span>
+              <input
+                type="email"
+                inputMode="email"
+                value={e.correo}
+                onChange={(ev) => {
+                  setEncabezado({ correo: ev.target.value });
+                  if (reconocido) guardarContacto(e.cliente, { correo: ev.target.value });
+                }}
+                placeholder="para enviarle el pedido"
+                className="w-full rounded-xl border border-input bg-card px-3.5 py-3 text-sm outline-none focus:border-primary focus:ring-4 focus:ring-ring/20"
+              />
+            </label>
+          </div>
         </div>
 
         {/* ── Sucursal de la tablet · lista de precios ────────────────────── */}
@@ -570,7 +476,7 @@ export function Paso1Cliente({
         </div>
 
         {/* La lista de precios es la decisión de mayor impacto del pedido:
-          * segmentada y visible, no un desplegable gris. */}
+         * segmentada y visible, no un desplegable gris. */}
         <div>
           <p className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold text-foreground">
             <Building2 className="size-3.5 text-muted-foreground" />

@@ -39,19 +39,30 @@ test("del cliente al catálogo, con RENO acompañando", async ({ page }) => {
   await expect(page.getByRole("heading", { name: /nuevo pedido/i })).toBeVisible();
   await expect(page.getByText(/asistente digital de unitam/i).first()).toBeVisible();
 
-  await page.getByPlaceholder(/nombre|cliente/i).first().fill("DIEGO CARTAGENA");
-  await page.getByText(/DIEGO CARTAGENA/i).last().click();
+  await page
+    .getByPlaceholder(/nombre|cliente/i)
+    .first()
+    .fill("DIEGO CARTAGENA");
+  await page
+    .getByText(/DIEGO CARTAGENA/i)
+    .last()
+    .click();
 
   // Con el cliente identificado se puede pasar al catálogo.
-  await page.getByRole("button", { name: /continuar|prendas|siguiente/i }).first().click();
+  await page
+    .getByRole("button", { name: /continuar|prendas|siguiente/i })
+    .first()
+    .click();
   await expect(page.getByText(/paso 2 de 4/i)).toBeVisible();
 });
 
 test("el catálogo muestra prendas con precio y la de 4 vistas primero", async ({ page }) => {
   await bienvenidaLista(page);
-  await page.getByRole("button", { name: /cliente nuevo/i }).click();
-  await page.getByPlaceholder(/nombre|cliente/i).first().fill("CLIENTE DE PRUEBA");
-  await page.getByRole("button", { name: /continuar|prendas|siguiente/i }).first().click();
+  await altaRapida(page, "CLIENTE DE PRUEBA");
+  await page
+    .getByRole("button", { name: /continuar|prendas|siguiente/i })
+    .first()
+    .click();
 
   await expect(page.getByText(/paso 2 de 4/i)).toBeVisible();
   // Catálogo con contenido: el defecto que ya pasó fue quedarse vacío.
@@ -65,7 +76,7 @@ test("el catálogo muestra prendas con precio y la de 4 vistas primero", async (
 test("ningún control interactivo baja de 44 px", async ({ page }) => {
   await bienvenidaLista(page);
   await page.getByRole("button", { name: /cliente nuevo/i }).click();
-  await expect(page.getByRole("heading", { name: /nuevo pedido/i })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /cliente nuevo/i })).toBeVisible();
 
   const chicos = await page.evaluate(() => {
     const fuera: string[] = [];
@@ -75,9 +86,22 @@ test("ningún control interactivo baja de 44 px", async ({ page }) => {
       /* 43.5 de tolerancia. La emulación de iPad escala la página por ~0.995,
        * así que un control con min-height de 44 px se mide en 43.8. No es que
        * el control sea chico: es la regla del navegador midiendo. */
-      if (r.height < 43.5) fuera.push(`${el.tagName} "${(el.textContent ?? "").trim().slice(0, 30)}" ${r.height.toFixed(1)}px`);
+      if (r.height < 43.5)
+        fuera.push(
+          `${el.tagName} "${(el.textContent ?? "").trim().slice(0, 30)}" ${r.height.toFixed(1)}px`,
+        );
     }
     return fuera;
   });
   expect(chicos, `controles por debajo de 44 px: ${chicos.join(" | ")}`).toEqual([]);
 });
+
+/* Alta de cliente nuevo con lo minimo indispensable: nombre, WhatsApp y decir
+ * que no factura. Las preguntas salen de una en una, asi que se contestan en
+ * ese orden. */
+async function altaRapida(page: Page, nombre: string) {
+  await page.getByRole("button", { name: /cliente nuevo/i }).click();
+  await page.getByPlaceholder(/nombre, empresa/i).fill(nombre);
+  await page.getByPlaceholder("833 123 4567").fill("8331234567");
+  await page.getByRole("button", { name: /solo el pedido/i }).click();
+}

@@ -6,6 +6,7 @@ import { PedidoProvider, usePedido } from "@/lib/pedido-erp";
 import { reducido, useLlaveDeCambio } from "@/lib/motion";
 import { Paso0Bienvenida } from "@/components/flujo/Paso0Bienvenida";
 import { Paso1Cliente } from "@/components/flujo/Paso1Cliente";
+import { AltaClienteNuevo } from "@/components/flujo/AltaClienteNuevo";
 import { Paso2Prendas } from "@/components/flujo/Paso2Prendas";
 import { Paso3Bordado } from "@/components/flujo/Paso3Bordado";
 import { Paso4Cerrar } from "@/components/flujo/Paso4Cerrar";
@@ -101,8 +102,8 @@ function Flujo() {
               <span className="sr-only">Volver al inicio</span>
             </button>
             {/* Atras global: acompana todo el proceso, no solo los pasos que
-              * traen su propio boton al pie. En tablet es el gesto que la
-              * vendedora busca primero cuando se equivoco de pantalla. */}
+             * traen su propio boton al pie. En tablet es el gesto que la
+             * vendedora busca primero cuando se equivoco de pantalla. */}
             <button
               type="button"
               disabled={paso < 0 || Boolean(folio)}
@@ -155,8 +156,8 @@ function Flujo() {
         }`}
       >
         {/* Del paso 3 en adelante RENO baja a la columna derecha y sigue
-          * acompañando: el cliente puede pedir el bordado dictándolo en vez de
-          * ir tocando bloque por bloque. */}
+         * acompañando: el cliente puede pedir el bordado dictándolo en vez de
+         * ir tocando bloque por bloque. */}
         {paso >= 2 && !folio ? (
           <div className="mx-auto grid w-full max-w-[1400px] gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
             <div className="min-w-0">
@@ -196,7 +197,14 @@ function Flujo() {
            * pantalla tiene dos decisiones y ninguna necesita asistente. */
           <div className="mx-auto grid w-full max-w-[1400px] gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
             <div className="min-w-0">
-              <Paso1Cliente modo={modo} onContinuar={() => ir(1)} />
+              {/* El cliente nuevo tiene su propia alta: se pregunta de uno en
+               * uno y lo fiscal solo aparece si va a facturar. El registrado
+               * usa la busqueda contra la base real, que es otra pantalla. */}
+              {modo === "nuevo" ? (
+                <AltaClienteNuevo onContinuar={() => ir(1)} />
+              ) : (
+                <Paso1Cliente onContinuar={() => ir(1)} />
+              )}
             </div>
             <aside className="min-w-0">
               <Reno
@@ -324,7 +332,11 @@ function Stepper({
               >
                 <span
                   className={`grid size-5 shrink-0 place-items-center rounded-full text-[10px] ${
-                    actual ? "bg-white/20" : hecho ? "pop-in bg-success/20" : "border border-current"
+                    actual
+                      ? "bg-white/20"
+                      : hecho
+                        ? "pop-in bg-success/20"
+                        : "border border-current"
                   }`}
                 >
                   {hecho ? <CheckDibujado /> : i + 1}
