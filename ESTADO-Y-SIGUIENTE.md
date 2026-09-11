@@ -34,7 +34,7 @@ Para actualizar lo descargado:
 cd ~/Documents/NT-ventas && "/c/Program Files/SlikSvn/bin/svn.exe" update
 ```
 
-Está descargado en **checkout disperso**: solo 20 módulos de ventas de los 225 que tiene el
+Está descargado en **checkout disperso**: **35 módulos** de los 225 que tiene el
 repositorio, en las 4 capas. Para agregar un módulo nuevo:
 
 ```sh
@@ -103,9 +103,21 @@ Lo que ya funciona hoy:
 - Declaracion de "existencia sin verificar" en el paso 4, en el pedido que el cliente revisa.
 - El boton de levantar el pedido se bloquea si el inventario no alcanza.
 
-**Lo que le falta para servir de verdad: pedirle a sistemas el feed de inventario** (existencia
-por SKU y talla, por almacen) y el mapa sucursal -> SucLib. Sin eso, la pantalla dice la verdad
-pero no protege de nada.
+**Lo que le falta para servir de verdad es el feed de inventario.** Leyendo el modulo
+`ExistenciaxSuc` del ERP (2026-09-11) ya sabemos exactamente que pedir, y esta escrito para
+entregarselo a sistemas en **`conocimiento/negocio/contrato-existencia.md`**.
+
+Ese mismo modulo corrigio dos errores del modelo:
+- **Existencia no es lo mismo que disponible.** `Spu_ExistenciaxSuc` devuelve Exist, Asign y
+  disponible. Lo asignado ya esta comprometido en otros pedidos; validar contra la existencia
+  bruta deja vender dos veces la misma prenda. Ahora se valida contra disponible.
+- **Hay existencia en TIENDA aparte de la del almacen** (`PedidoPartida` trae las dos, y las
+  dos anulables: el propio ERP admite no saber).
+
+Y aparecio un concepto que no teniamos: **lo que viene en camino**. El SP devuelve una segunda
+tabla con las ordenes de produccion pendientes (folio, fecha, cantidad). Eso permite decir "no
+hay hoy, entran 40 el martes" en vez de "no hay" y perder la venta. Ya esta implementado
+(`proximaEntrada`) y el aviso de faltante dice cuando entra lo que falta.
 
 ## 4c. Como quedo la fecha de entrega
 

@@ -35,14 +35,63 @@ import type { Partida, RenglonTalla } from "@/lib/calculo";
  * inservible— pero queda marcado, y esa marca llega al documento del cliente.
  */
 
+/* CORRECCION del 2026-09-11, despues de leer ExistenciaxSuc del ERP. El modelo
+ * de arriba se quedaba corto en dos cosas, y las dos importan:
+ *
+ *  1. EXISTENCIA NO ES LO MISMO QUE DISPONIBLE. `Spu_ExistenciaxSuc` devuelve
+ *     tres cifras por sucursal: Exist, Asign y disponible. Lo asignado ya esta
+ *     comprometido en otros pedidos. Validar contra `existencia` en vez de
+ *     contra `disponible` deja vender dos veces la misma prenda.
+ *  2. HAY EXISTENCIA EN TIENDA, aparte de la del almacen. `PedidoPartida` del
+ *     ERP trae `ExistenciaAlmacen` Y `ExistenciaTienda`, las dos anulables:
+ *     el propio ERP admite no saber.
+ *
+ * Y hay un concepto que no teniamos: lo que viene EN CAMINO. El mismo SP
+ * devuelve una segunda tabla con las ordenes de produccion pendientes de ese
+ * SKU, con fecha y cantidad. Eso es lo que permite prometer una fecha cuando no
+ * hay existencia hoy (R9), en vez de decir que no y perder la venta. */
+
+export type OrdenProduccion = {
+  /** Folio de la orden de produccion en el ERP. */
+  op: string;
+  /** Fecha comprometida, yyyy-mm-dd. */
+  fecha: string;
+  cantidad: number;
+};
+
 export type Disponibilidad = {
-  /** Lo que hay en el almacén central. null = no lo sabemos todavía. */
+  /** Lo que hay fisicamente en el almacen central. null = no lo sabemos. */
   existencia: number | null;
+  /** De lo anterior, lo ya comprometido en otros pedidos. */
+  asignado?: number;
+  /** Lo que hay en el piso de la sucursal. null = no lo sabemos. */
+  enTienda?: number | null;
   /** Piezas que se toman del piso de la sucursal. */
   deTienda: number;
   /** Piezas que vienen de otra sucursal. */
   deTraspaso: number;
+  /** Lo que viene en camino de produccion, si lo hay. */
+  enProduccion?: OrdenProduccion[];
 };
+
+/** Lo que de verdad se puede comprometer: lo que hay menos lo ya asignado.
+ * Es contra ESTO que valida el ERP, no contra la existencia bruta. */
+export function disponibleDe(d: Disponibilidad): number | null {
+  if (d.existencia == null) return null;
+  return Math.max(0, d.existencia - (d.asignado ?? 0));
+}
+
+/** La orden de produccion mas proxima que cubre lo que falta. Sirve para
+ * proponerle al cliente una fecha en vez de decirle que no hay. */
+export function proximaEntrada(d: Disponibilidad, faltan: number): OrdenProduccion | null {
+  const ops = [...(d.enProduccion ?? [])].sort((a, b) => a.fecha.localeCompare(b.fecha));
+  let suma = 0;
+  for (const op of ops) {
+    suma += op.cantidad;
+    if (suma >= faltan) return op;
+  }
+  return null;
+}
 
 export const SIN_VERIFICAR: Disponibilidad = {
   existencia: null,
@@ -74,9 +123,10 @@ export function estadoDeCantidad(
   sucursalLibre: SucursalLibre,
 ): EstadoTalla {
   const d = disponibilidad ?? SIN_VERIFICAR;
-  if (d.existencia == null) return "sin-verificar";
+  const hay = disponibleDe(d);
+  if (hay == null) return "sin-verificar";
   const delAlmacen = Math.max(0, cantidad - d.deTienda - d.deTraspaso);
-  if (delAlmacen + d.deTraspaso > d.existencia) return "insuficiente";
+  if (delAlmacen + d.deTraspaso > hay) return "insuficiente";
   if (d.deTienda > 0) return sucursalLibre === false ? "insuficiente" : "de-tienda";
   return "en-almacen";
 }
@@ -92,6 +142,8 @@ export type FaltaExistencia = {
   hay: number;
   /** true cuando el problema es que se está tomando de tienda sin permiso. */
   porTienda: boolean;
+  /** Cuándo entra lo que falta, si viene en camino de producción. */
+  entra?: OrdenProduccion;
 };
 
 /** R1 · La validación del ERP, traducida renglón por renglón.
@@ -107,14 +159,18 @@ export function faltaExistencia(
     for (const r of p.renglones) {
       const d = r.disponibilidad;
       // Sin dato no se acusa a nadie: eso es "sin verificar", no "insuficiente".
-      if (!d || d.existencia == null) continue;
-      if (deAlmacen(r) + d.deTraspaso > d.existencia) {
+      if (!d) continue;
+      const hay = disponibleDe(d);
+      if (hay == null) continue;
+      if (deAlmacen(r) + d.deTraspaso > hay) {
+        const pedido = deAlmacen(r) + d.deTraspaso;
         out.push({
           partida: i + 1,
           talla: r.talla,
-          pedido: deAlmacen(r) + d.deTraspaso,
-          hay: d.existencia,
+          pedido,
+          hay,
           porTienda: false,
+          ...(proximaEntrada(d, pedido - hay) ? { entra: proximaEntrada(d, pedido - hay)! } : {}),
         });
       }
       if (d.deTienda > 0 && sucursalLibre === false) {
@@ -122,7 +178,7 @@ export function faltaExistencia(
           partida: i + 1,
           talla: r.talla,
           pedido: d.deTienda,
-          hay: d.existencia,
+          hay,
           porTienda: true,
         });
       }
@@ -137,8 +193,9 @@ export function sinVerificar(partidas: Partida[]): number {
   return partidas.reduce(
     (a, p) =>
       a +
-      p.renglones.filter((r) => r.cantidad > 0 && (r.disponibilidad?.existencia ?? null) == null)
-        .length,
+      p.renglones.filter(
+        (r) => r.cantidad > 0 && (r.disponibilidad ? disponibleDe(r.disponibilidad) : null) == null,
+      ).length,
     0,
   );
 }
@@ -151,6 +208,7 @@ export function motivoExistencia(faltan: FaltaExistencia[]): string {
   const linea = (f: FaltaExistencia) =>
     f.porTienda
       ? `talla ${f.talla} de la partida ${f.partida} no se puede tomar del piso en esta sucursal`
-      : `talla ${f.talla} de la partida ${f.partida}: se piden ${f.pedido} y hay ${f.hay}`;
+      : `talla ${f.talla} de la partida ${f.partida}: se piden ${f.pedido} y hay ${f.hay}` +
+        (f.entra ? ` (entran ${f.entra.cantidad} el ${f.entra.fecha})` : "");
   return `No alcanza el inventario: ${faltan.map(linea).join("; ")}.`;
 }

@@ -1,7 +1,9 @@
 import {
+  disponibleDe,
   estadoDeCantidad,
   faltaExistencia,
   motivoExistencia,
+  proximaEntrada,
   sinVerificar,
   sucursalEsLibre,
   type Disponibilidad,
@@ -127,6 +129,55 @@ comprobar(
 comprobar(
   "pidiendo de más → no alcanza",
   estadoDeCantidad(12, { existencia: 7, deTienda: 0, deTraspaso: 0 }, null) === "insuficiente",
+);
+
+console.log("\nAsignado y disponible - Spu_ExistenciaxSuc del ERP");
+
+// Lo asignado ya tiene dueno: validar contra la existencia bruta vende dos
+// veces la misma prenda.
+const conAsignado = [
+  partida([renglon("M", 8, { existencia: 10, asignado: 6, deTienda: 0, deTraspaso: 0 })]),
+];
+comprobar(
+  "8 piezas contra 10 de existencia pero 6 asignadas: no alcanza",
+  faltaExistencia(conAsignado, null).length === 1,
+);
+comprobar(
+  "y el faltante reporta lo DISPONIBLE, no lo bruto",
+  faltaExistencia(conAsignado, null)[0]?.hay === 4,
+  String(faltaExistencia(conAsignado, null)[0]?.hay),
+);
+comprobar(
+  "disponibleDe resta lo asignado",
+  disponibleDe({ existencia: 10, asignado: 6, deTienda: 0, deTraspaso: 0 }) === 4,
+);
+comprobar(
+  "lo asignado nunca deja el disponible en negativo",
+  disponibleDe({ existencia: 3, asignado: 9, deTienda: 0, deTraspaso: 0 }) === 0,
+);
+
+console.log("\nLo que viene en camino - segunda tabla del SP");
+const enCamino = {
+  existencia: 2,
+  asignado: 0,
+  deTienda: 0,
+  deTraspaso: 0,
+  enProduccion: [
+    { op: "OP-2", fecha: "2026-10-20", cantidad: 30 },
+    { op: "OP-1", fecha: "2026-09-30", cantidad: 5 },
+  ],
+};
+comprobar("para 4 que faltan basta la OP mas proxima", proximaEntrada(enCamino, 4)?.op === "OP-1");
+comprobar(
+  "para 20 que faltan hay que esperar a la segunda",
+  proximaEntrada(enCamino, 20)?.op === "OP-2",
+);
+comprobar("si no alcanza ni con todo, no promete nada", proximaEntrada(enCamino, 500) === null);
+comprobar(
+  "el motivo dice CUANDO entra, no solo que no hay",
+  motivoExistencia(faltaExistencia([partida([renglon("M", 10, enCamino)])], null)).includes(
+    "entran",
+  ),
 );
 
 console.log(fallas === 0 ? "\nExistencia: todas pasan.\n" : `\n${fallas} fallas.\n`);
