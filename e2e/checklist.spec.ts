@@ -37,3 +37,27 @@ test("el checklist se actualiza conforme se captura", async ({ page }) => {
   // Con el cliente capturado, el conteo sube solo.
   await expect(barra.getByText(/1 de \d/)).toBeVisible();
 });
+
+test("la clave del cliente se propone sola y se valida contra los reales", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: /cliente nuevo/i }).click();
+  await page.getByPlaceholder(/nombre, empresa/i).fill("ABASTECEDORA ULTRA");
+
+  // Se propone sola y se ve en el renglon del nombre, sin abrir nada.
+  await expect(page.getByText(/ABASTECEDORA ULTRA · [A-Z0-9-]+/)).toBeVisible();
+
+  // Para corregirla se reabre el bloque del nombre.
+  await page.getByText(/ABASTECEDORA ULTRA · /).click();
+  const clave = page.locator('input[maxlength="15"]');
+  await expect(clave).toBeVisible();
+  await expect(clave).not.toHaveValue("");
+  await expect(page.getByText(/la propusimos nosotros/i)).toBeVisible();
+
+  // Una clave repetida se rechaza con el nombre de la que choca.
+  await clave.fill("1-SSA4");
+  await expect(page.getByText(/ya existe un cliente con la clave/i)).toBeVisible();
+
+  // Y una con espacio falla por formato.
+  await clave.fill("CON ESPACIO");
+  await expect(page.getByText(/solo admite letras, números/i)).toBeVisible();
+});

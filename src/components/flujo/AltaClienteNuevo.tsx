@@ -15,6 +15,7 @@ import {
 import { ivaDeSucursal, SUCURSALES } from "@/lib/datos-reales";
 import { LISTAS } from "@/lib/precios";
 import { usePedido } from "@/lib/pedido-erp";
+import { motivoClave, revisarClave, sugerirClave, MAX_CLAVE } from "@/lib/clave-cliente";
 import {
   correoInterno,
   correoValido,
@@ -56,6 +57,10 @@ export function AltaClienteNuevo({ onContinuar }: { onContinuar: () => void }) {
    * hay datos fiscales capturados, es que dijo que sí. */
   const [factura, setFactura] = useState<boolean | null>(() => (e.rfc ? true : null));
   const [cambiarCondiciones, setCambiarCondiciones] = useState(false);
+  /* Las 4 329 claves reales se traen en diferido: pesan, y solo hacen falta
+   * cuando ya hay nombre que convertir en clave. */
+  const [claves, setClaves] = useState<string[]>([]);
+  const [tocoClave, setTocoClave] = useState(false);
 
   const refNombre = useRef<HTMLInputElement | null>(null);
   const refTel = useRef<HTMLInputElement | null>(null);
@@ -69,8 +74,13 @@ export function AltaClienteNuevo({ onContinuar }: { onContinuar: () => void }) {
   const persona = personaDeRfc(e.rfc);
   const fiscalOk =
     rfcValido(e.rfc) && CP_VALIDO(entrega.codigoPostal) && !!e.regimenFiscal && !!e.usoCfdi;
+  const estadoClave = revisarClave(e.clienteClave, claves);
   const listo =
-    nombreOk && telOk && correoOk && (factura === false || (factura === true && fiscalOk));
+    nombreOk &&
+    telOk &&
+    correoOk &&
+    estadoClave === "ok" &&
+    (factura === false || (factura === true && fiscalOk));
 
   /* La sección abierta se deduce del avance: nadie tiene que decidir dónde
    * escribir. Solo se sobreescribe cuando se toca "Cambiar". */
@@ -85,6 +95,28 @@ export function AltaClienteNuevo({ onContinuar }: { onContinuar: () => void }) {
           : factura
             ? "fiscal"
             : "cierre";
+
+  /* La clave del cliente es su identidad en el ERP: por ahi se le cuelgan los
+   * logotipos, los pedidos y el historial. Se propone sola desde el nombre --lo
+   * que hoy se hace a mano-- y se comprueba contra las que ya existen. */
+  useEffect(() => {
+    if (!nombreOk) return;
+    let vivo = true;
+    void import("@/lib/clientes").then((m) => {
+      if (vivo) setClaves(m.CLIENTES.map((c) => c[2]).filter(Boolean));
+    });
+    return () => {
+      vivo = false;
+    };
+  }, [nombreOk]);
+
+  useEffect(() => {
+    if (tocoClave || !nombreOk || claves.length === 0) return;
+    const propuesta = sugerirClave(nombre, claves);
+    if (propuesta && propuesta !== e.clienteClave) setEncabezado({ clienteClave: propuesta });
+    // Solo al cambiar el nombre: si ya la editaron a mano, no se pisa.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [nombre, claves, tocoClave]);
 
   /* El cursor viaja solo al campo que toca: en tablet, abrir el teclado en el
    * lugar correcto ahorra un toque por campo. */
@@ -184,7 +216,7 @@ export function AltaClienteNuevo({ onContinuar }: { onContinuar: () => void }) {
           hecho={nombreOk}
           icono={<UserPlus className="size-4" />}
           rotulo="Nombre"
-          valor={nombre}
+          valor={e.clienteClave ? `${nombre} · ${e.clienteClave}` : nombre}
           onEditar={() => setEditando("nombre")}
         >
           <input
@@ -197,6 +229,45 @@ export function AltaClienteNuevo({ onContinuar }: { onContinuar: () => void }) {
             className={campo}
           />
           <p className={pista}>Así se va a imprimir en el pedido y en la factura.</p>
+
+          {/* La clave del cliente: su identidad en el ERP. Se propone sola desde
+           * el nombre y se comprueba contra los 4 329 clientes que ya existen,
+           * porque el ERP rechaza las repetidas. */}
+          {nombreOk && (
+            <div className="mt-3 flex flex-wrap items-end gap-2.5">
+              <label className="block">
+                <span className="mb-1.5 block text-[11px] font-bold text-foreground">
+                  Clave del cliente
+                </span>
+                <input
+                  value={e.clienteClave}
+                  maxLength={MAX_CLAVE}
+                  onChange={(ev) => {
+                    setTocoClave(true);
+                    setEncabezado({ clienteClave: ev.target.value.toUpperCase() });
+                  }}
+                  className={`min-h-12 w-44 rounded-xl border bg-card px-3 font-mono text-sm tracking-wide uppercase outline-none focus:ring-4 focus:ring-ring/20 ${
+                    estadoClave === "ok"
+                      ? "border-success/50 focus:border-primary"
+                      : "border-warning"
+                  }`}
+                />
+              </label>
+              <p className="flex-1 text-[11px] leading-snug text-muted-foreground">
+                {estadoClave === "ok" ? (
+                  <>
+                    Es con la que queda registrado.{" "}
+                    {!tocoClave && <span className="font-semibold">La propusimos nosotros.</span>}
+                  </>
+                ) : (
+                  <span className="font-semibold text-warning-foreground">
+                    {motivoClave(estadoClave, e.clienteClave) ||
+                      "Falta la clave con la que queda registrado."}
+                  </span>
+                )}
+              </p>
+            </div>
+          )}
         </Bloque>
 
         {/* ── 2 · WhatsApp ───────────────────────────────────────────────── */}

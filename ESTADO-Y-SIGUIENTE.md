@@ -77,6 +77,9 @@ qué impacto tiene, qué dato haría falta y en qué archivo del NT está la pru
 | — | Venta de mostrador con el RFC genérico del SAT | `src/lib/sat.ts` |
 | — | El correo del cliente no puede ser uno interno de UNITAM | `src/lib/sat.ts` |
 | — | El cobro no excede el total: lo demás es cambio | `Paso4Cerrar.tsx` |
+| — | **Clave del cliente**: se propone sola y se valida contra los 4 329 reales | `src/lib/clave-cliente.ts` |
+| — | Existencia corregida: disponible ≠ existencia, y lo que viene en camino | `src/lib/existencia.ts` |
+| — | **Contrato de datos para sistemas** | `conocimiento/negocio/contrato-existencia.md` |
 
 ## 4. La ultima pieza terminada, con detalle
 
@@ -184,5 +187,5 @@ npm run build            # valida datos de negocio y luego construye
 npm run datos:validar    # el validador de procedencia, solo
 npm run datos:probar     # las reglas de v31 contra datos reales
 npm run evals:reno       # 108 casos de RENO, sin gastar tokens
-npx playwright test      # 14 pruebas en viewport de iPad
+npx playwright test      # 15 pruebas en viewport de iPad
 ```
