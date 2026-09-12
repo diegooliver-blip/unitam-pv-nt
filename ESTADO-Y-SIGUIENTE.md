@@ -80,6 +80,7 @@ qué impacto tiene, qué dato haría falta y en qué archivo del NT está la pru
 | — | **Clave del cliente**: se propone sola y se valida contra los 4 329 reales | `src/lib/clave-cliente.ts` |
 | — | Existencia corregida: disponible ≠ existencia, y lo que viene en camino | `src/lib/existencia.ts` |
 | — | **Contrato de datos para sistemas** | `conocimiento/negocio/contrato-existencia.md` |
+| — | **Captura rápida**: `12*polo` y resultado único se abre solo | `src/lib/busqueda-rapida.ts` |
 
 ## 4. La ultima pieza terminada, con detalle
 
@@ -187,5 +188,5 @@ npm run build            # valida datos de negocio y luego construye
 npm run datos:validar    # el validador de procedencia, solo
 npm run datos:probar     # las reglas de v31 contra datos reales
 npm run evals:reno       # 108 casos de RENO, sin gastar tokens
-npx playwright test      # 15 pruebas en viewport de iPad
+npx playwright test      # 17 pruebas en viewport de iPad
 ```

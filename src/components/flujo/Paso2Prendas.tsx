@@ -28,6 +28,7 @@ import {
 import { formatoMXN, listaValida } from "@/lib/precios";
 import { SemaforoExistencia } from "@/components/SemaforoExistencia";
 import { estadoDeCantidad, SIN_VERIFICAR } from "@/lib/existencia";
+import { avisoMultiplicador, leerConsulta } from "@/lib/busqueda-rapida";
 import { useContador, useLlaveDeCambio, useSalida, volarAlCarrito } from "@/lib/motion";
 import {
   CARGO_RECORTE_MANGA,
@@ -63,8 +64,12 @@ export function Paso2Prendas({
     encabezado.registrado ? "reno" : "catalogo",
   );
 
+  /* Atajos del ERP: "12*polo blanca" busca la polo blanca y deja 12 piezas
+   * listas para la talla que se toque. */
+  const consulta = leerConsulta(q);
+
   const resultados = useMemo(() => {
-    const t = q.trim().toLowerCase();
+    const t = consulta.texto.trim().toLowerCase();
     return PRENDAS.filter((m) => {
       if (clase !== "Todas" && m.clase !== clase) return false;
       // Solo se ofrece lo que sí tiene precio en la lista del pedido.
@@ -85,9 +90,19 @@ export function Paso2Prendas({
       );
       // Las que tienen foto real van primero: en mostrador se compra viendo.
     }).sort((x, y) => (y.foto ? 1 : 0) - (x.foto ? 1 : 0));
-  }, [q, clase, lista]);
+  }, [consulta.texto, clase, lista]);
 
   useEffect(() => setPagina(0), [q, clase, lista]);
+
+  /* Resultado unico se abre solo, como en el ERP: un toque menos, y en mostrador
+   * los toques se cuentan. Solo con busqueda escrita, para no abrir una ficha
+   * cuando el filtro de clase deja una sola prenda por casualidad. */
+  useEffect(() => {
+    if (consulta.texto.trim().length >= 3 && resultados.length === 1 && !abierto) {
+      setAbierto(resultados[0]!);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [resultados, consulta.texto]);
 
   /* Entrada por scroll de las tarjetas que caen fuera del primer pliegue.
    * Se anima una sola vez: al volver a entrar no se re-anima. */
@@ -191,6 +206,11 @@ export function Paso2Prendas({
                 className="w-full rounded-2xl border border-input bg-card py-4 pr-4 pl-12 text-base font-medium outline-none focus:border-primary focus:ring-4 focus:ring-ring/20"
               />
             </label>
+            {consulta.cantidad != null && (
+              <p className="animate-rise mt-1.5 rounded-lg border border-primary/40 bg-brand-50 px-2.5 py-1.5 text-[11px] font-bold text-primary">
+                {avisoMultiplicador(consulta.cantidad)}
+              </p>
+            )}
             <div className="mt-2 flex flex-wrap items-center gap-1.5">
               {[{ clase: "Todas", nombre: "Todas", n: PRENDAS.length }, ...CLASES].map((c) => (
                 <button
@@ -416,6 +436,7 @@ export function Paso2Prendas({
 
       {abierto && (
         <FichaPrenda
+          porAsignar={consulta.cantidad}
           prenda={abierto}
           lista={lista}
           onCerrar={() => setAbierto(null)}
@@ -445,6 +466,7 @@ export function Paso2Prendas({
 /* ── Ficha de producto ───────────────────────────────────────────────────── */
 
 function FichaPrenda({
+  porAsignar,
   prenda,
   lista,
   onCerrar,
@@ -454,6 +476,8 @@ function FichaPrenda({
   lista: Lista;
   onCerrar: () => void;
   onAgregar: (r: RenglonTalla[], irABordado: boolean, origen: HTMLElement | null) => void;
+  /** Piezas tecleadas con el multiplicador, listas para la talla que se toque. */
+  porAsignar: number | null;
 }) {
   const modelo = prenda;
   const foto = fotoDe(prenda.foto);
@@ -491,6 +515,18 @@ function FichaPrenda({
 
   const set = (sku: string, v: number) =>
     setCant((c) => ({ ...c, [sku]: Math.max(0, Math.min(99, v)) }));
+
+  /* La primera talla que se toca se lleva las piezas del multiplicador; de ahi
+   * en adelante el boton suma de uno en uno, como siempre. */
+  const [usado, setUsado] = useState(false);
+  const sumar = (sku: string, actual: number) => {
+    if (porAsignar != null && !usado) {
+      setUsado(true);
+      set(sku, porAsignar);
+    } else {
+      set(sku, actual + 1);
+    }
+  };
 
   const marcadas = skus.filter((s) => (cant[s.sku] ?? 0) > 0);
   const piezas = marcadas.reduce((a, s) => a + (cant[s.sku] ?? 0), 0);
@@ -664,7 +700,7 @@ function FichaPrenda({
                         />
                         <button
                           type="button"
-                          onClick={() => set(s.sku, n + 1)}
+                          onClick={() => sumar(s.sku, n)}
                           aria-label={`Agregar pieza talla ${s.talla}`}
                           className="press grid size-7 place-items-center rounded-md text-primary active:bg-brand-100"
                         >
