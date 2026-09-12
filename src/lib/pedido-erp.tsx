@@ -9,6 +9,7 @@ import {
   type ReactNode,
 } from "react";
 import { precioPrenda } from "@/lib/catalogo-oficial";
+import { SUCURSALES } from "@/lib/datos-reales";
 import { listaValida } from "@/lib/precios";
 import { leerSucursal, guardarSucursal, type TamanoBordado } from "@/lib/bordado";
 import { guardarBorrador, leerBorrador, olvidarBorrador, type Borrador } from "@/lib/borrador";
@@ -373,14 +374,19 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
   }, [encabezado, opciones, partidas, entrega, observaciones, folio, borrador]);
 
   const confirmar = useCallback(() => {
-    const f = folioSugerido("PB");
+    /* El folio arranca con la SERIE REAL de la sucursal, no con una inventada:
+     * los dos primeros caracteres son como el ERP sabe de donde salio el pedido
+     * (ConsultaPedido: serie + folio). Hasta hoy usabamos "PB", que no es la
+     * serie de ninguna de las 102 sucursales reales. */
+    const serie = SUCURSALES.find((x) => x.clave === encabezado.sucursal)?.serie ?? "A-";
+    const f = folioSugerido(serie);
     setFolio(f);
     // Pedido levantado: el borrador ya cumplió y no debe aparecerle al
     // siguiente cliente de esta tablet.
     olvidarBorrador();
     setBorrador(null);
     return f;
-  }, []);
+  }, [encabezado.sucursal]);
 
   /** Retoma el pedido guardado. La firma NO se restaura: aprobaba un diseño
    * que este cliente todavía no ha visto en esta sesión. */

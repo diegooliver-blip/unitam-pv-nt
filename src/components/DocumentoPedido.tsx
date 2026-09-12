@@ -4,6 +4,7 @@ import { serviciosDe, type Encabezado, type Entrega, type Totales } from "@/lib/
 import { formatoFecha } from "@/lib/entrega-plazo";
 import { sinVerificar } from "@/lib/existencia";
 import { MarcaDemo } from "@/components/MarcaDemo";
+import { partirFolio } from "@/lib/folio";
 
 /* El documento que el cliente se lleva · R27.
  *
@@ -51,6 +52,12 @@ export function DocumentoPedido({
         <div className="hoja-folio">
           <p className="hoja-rotulo">Folio</p>
           <p className="hoja-folio-valor">{folio}</p>
+          {/* Serie y folio por separado: asi los pide el ERP para reimprimir. */}
+          {partirFolio(folio) && (
+            <p className="hoja-chico">
+              serie {partirFolio(folio)!.serie} · folio {partirFolio(folio)!.folio}
+            </p>
+          )}
           <p className="hoja-fecha">
             {new Date().toLocaleString("es-MX", { dateStyle: "long", timeStyle: "short" })}
           </p>
