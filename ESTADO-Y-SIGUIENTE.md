@@ -81,6 +81,7 @@ qué impacto tiene, qué dato haría falta y en qué archivo del NT está la pru
 | — | Existencia corregida: disponible ≠ existencia, y lo que viene en camino | `src/lib/existencia.ts` |
 | — | **Contrato de datos para sistemas** | `conocimiento/negocio/contrato-existencia.md` |
 | — | **Captura rápida**: `12*polo` y resultado único se abre solo | `src/lib/busqueda-rapida.ts` |
+| — | **Autorización del logotipo (R6, R21)**: física vs remota, deducida del contacto | `src/lib/autorizacion-logo.ts` |
 
 ## 4. La ultima pieza terminada, con detalle
 
@@ -160,7 +161,6 @@ tienen precio en la segunda; esas salen marcadas como "sin precio" en vez de con
 | # | Qué | Por qué ese orden |
 |---|---|---|
 | P1 | **Logotipo: posición con medidas y observaciones** (R15, R17, R18) | Falta la otra mitad de `PedidoItemPersonalizacion`: Ancho, Alto, AnchoX, AltoY, ClavePosicion, EspecificacionPosic, ObservacionesLogotipo. La variante técnica × tamaño YA quedó |
-| P1 | **Estados de autorización del logotipo** (R6, R21) | El ERP tiene el ciclo completo: diseño no terminó · cliente rechazó · sin respuesta · autorizado |
 | P2 | Prospecto, orden de compra, agente | Cabecera del pedido |
 | P2 | Restricciones de producto | Edición México no acepta logos ni cintas; propiedad del cliente exige artículo relacionado; topes de modelos/piezas/tallas |
 | P3 | Complemento de pedido, surtido parcial, envío directo | Casos menos frecuentes |

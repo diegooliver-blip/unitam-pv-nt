@@ -55,6 +55,7 @@ import { PASOS_GENERANDO, useContador, useTextoRotando } from "@/lib/motion";
 import { EstudioLogo } from "@/components/erp/EstudioLogo";
 import type { FilaLogo } from "@/lib/logos-norte";
 import { opcionesTamanoDe, sinPrecio, tamanosNoOfrecidos, TIPOS_LOGO } from "@/lib/variantes-logo";
+import { situacion as situacionAutorizacion } from "@/lib/autorizacion-logo";
 
 /* Estructura: todas las opciones a la izquierda, la prenda grande a la
  * derecha. El bordado se elige TALLA POR TALLA: las 5 M pueden llevar IMSS,
@@ -844,6 +845,39 @@ function Editor({ partida, generando }: { partida: Partida; generando: boolean }
                 </span>
               </label>
             </Bloque>
+
+            {/* R6 y R21 · Como se va a autorizar este logotipo.
+             * El modo NO se pregunta: sale de si el cliente dejo por donde
+             * avisarle. Si hay celular o correo es remota --se le manda el
+             * link--; si no, se autoriza aqui en mostrador. Un logotipo del
+             * catalogo ya se bordo y aprobo antes: se salta la muestra. */}
+            {el?.logo &&
+              (() => {
+                const a = situacionAutorizacion(
+                  { celular: encabezado.telefono, correo: encabezado.correo },
+                  "sin-respuesta",
+                  !el.arteDelCliente,
+                );
+                return (
+                  <div
+                    className={`rounded-2xl border px-4 py-3 ${
+                      a.estado === "autorizado"
+                        ? "border-success/40 bg-success/8"
+                        : a.modo === "remota"
+                          ? "border-border bg-card"
+                          : "border-warning bg-warning/10"
+                    }`}
+                  >
+                    <p className="flex items-center gap-1.5 text-[10px] font-bold tracking-wider text-muted-foreground uppercase">
+                      <BadgeCheck className="size-3.5" />
+                      Autorización del logotipo
+                    </p>
+                    <p className="mt-1 text-[11px] leading-relaxed text-foreground">
+                      {a.siguiente}
+                    </p>
+                  </div>
+                );
+              })()}
 
             <div className="rounded-2xl border border-border bg-secondary/60 px-4 py-3">
               <p className="mb-2 text-[10px] font-bold tracking-wider text-muted-foreground uppercase">
