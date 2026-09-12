@@ -74,3 +74,15 @@ test("el documento que el cliente se lleva sale completo al imprimir", async ({ 
   await expect(hoja).toBeVisible();
   await expect(page.getByRole("button", { name: /siguiente cliente/i })).not.toBeVisible();
 });
+
+test("si el pedido todavía no se puede levantar, se ofrece cotización", async ({ page }) => {
+  await pedidoHastaElCierre(page);
+
+  // Sin anticipo capturado, el pedido no se levanta pero la cotizacion si.
+  await expect(page.getByText(/todavía no es pedido, pero sí es cotización/i)).toBeVisible();
+  await expect(page.getByText(/no pide anticipo ni fecha/i)).toBeVisible();
+
+  await page.getByRole("button", { name: /guardar como cotización/i }).click();
+  await expect(page.getByText(/Cotización CT\d+ generada/i)).toBeVisible();
+  await expect(page.getByText(/de aquí sale el pedido sin volver a capturar/i)).toBeVisible();
+});

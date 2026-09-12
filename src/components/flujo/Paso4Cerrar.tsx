@@ -16,6 +16,7 @@ import {
   Truck,
   CalendarClock,
   Wallet,
+  FileText,
 } from "lucide-react";
 import { fotoDe } from "@/lib/fotos";
 import { urlArteLogo } from "@/lib/logos-norte-url";
@@ -35,6 +36,8 @@ import {
   motivoEntrega,
 } from "@/lib/entrega-plazo";
 import { anticipoDe, UMBRAL_ANTICIPO_MXN } from "@/lib/anticipo";
+import { faltaParaCotizar, faltaParaPedido, PROSPECTO_VACIO } from "@/lib/cotizacion";
+import { folioSugerido } from "@/lib/pedido-erp";
 
 export function Paso4Cerrar({ onAtras }: { onAtras: () => void }) {
   const {
@@ -56,6 +59,11 @@ export function Paso4Cerrar({ onAtras }: { onAtras: () => void }) {
   } = usePedido();
   const [verObs, setVerObs] = useState(false);
   const [cambio, setCambio] = useState(0);
+  /* La cotizacion es un pedido SIN COMPROMISO: no pide anticipo ni fecha, y
+   * puede ir a nombre de un prospecto. En mostrador mucha gente entra solo a
+   * preguntar precios, y hasta hoy la plataforma los obligaba a levantar un
+   * pedido o irse con las manos vacias. */
+  const [folioCotizacion, setFolioCotizacion] = useState<string | null>(null);
   const [firmando, setFirmando] = useState(false);
   const [trazoIniciado, setTrazoIniciado] = useState(false);
   const cajaFirma = useRef<HTMLElement | null>(null);
@@ -80,6 +88,8 @@ export function Paso4Cerrar({ onAtras }: { onAtras: () => void }) {
    * lado. Aqui queda, y con la conformidad del cliente al lado: una fecha
    * prometida que nadie acepto es el reclamo que despues no se puede resolver. */
   const acuerdo = estadoEntrega(entrega);
+  const faltaCotizar = faltaParaCotizar(e, PROSPECTO_VACIO, partidas);
+  const faltaPedir = faltaParaPedido(e, PROSPECTO_VACIO, t);
   const fechaMala = fechaEntregaInvalida(entrega.fechaEntrega);
 
   /* R26 · Umbral de anticipo, confirmado en los dos procesos documentados.
@@ -801,6 +811,35 @@ export function Paso4Cerrar({ onAtras }: { onAtras: () => void }) {
                 </p>
               )}
             </>
+          )}
+        </section>
+      )}
+
+      {/* La cotizacion, cuando el pedido todavia no se puede levantar. */}
+      {faltaPedir.length > 0 && faltaCotizar.length === 0 && t.total > 0 && (
+        <section className="mt-5 rounded-2xl border border-azure bg-azure-soft p-4">
+          <h3 className="flex items-center gap-1.5 text-[11px] font-bold tracking-[0.14em] text-azure uppercase">
+            <FileText className="size-3.5" />
+            Todavía no es pedido, pero sí es cotización
+          </h3>
+          <p className="mt-1 text-xs leading-relaxed text-foreground">
+            {faltaPedir[0]!.que} Una cotización no pide anticipo ni fecha, y el cliente se la lleva
+            con los precios en firme.
+          </p>
+          {folioCotizacion ? (
+            <p className="mt-3 rounded-xl border border-success/40 bg-success/10 px-3 py-2 text-xs font-bold text-success">
+              Cotización {folioCotizacion} generada. Imprímesela y guárdala: cuando regrese, de aquí
+              sale el pedido sin volver a capturar nada.
+            </p>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setFolioCotizacion(folioSugerido("CT"))}
+              className="touch press mt-3 inline-flex items-center gap-2 rounded-xl border-2 border-azure bg-card px-4 text-sm font-bold text-azure"
+            >
+              <FileText className="size-4" />
+              Guardar como cotización
+            </button>
           )}
         </section>
       )}

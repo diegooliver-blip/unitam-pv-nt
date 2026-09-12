@@ -82,6 +82,7 @@ qué impacto tiene, qué dato haría falta y en qué archivo del NT está la pru
 | — | **Contrato de datos para sistemas** | `conocimiento/negocio/contrato-existencia.md` |
 | — | **Captura rápida**: `12*polo` y resultado único se abre solo | `src/lib/busqueda-rapida.ts` |
 | — | **Autorización del logotipo (R6, R21)**: física vs remota, deducida del contacto | `src/lib/autorizacion-logo.ts` |
+| — | **Cotización (R7)**: el pedido sin compromiso, y el prospecto | `src/lib/cotizacion.ts` |
 
 ## 4. La ultima pieza terminada, con detalle
 
@@ -188,5 +189,5 @@ npm run build            # valida datos de negocio y luego construye
 npm run datos:validar    # el validador de procedencia, solo
 npm run datos:probar     # las reglas de v31 contra datos reales
 npm run evals:reno       # 108 casos de RENO, sin gastar tokens
-npx playwright test      # 17 pruebas en viewport de iPad
+npx playwright test      # 18 pruebas en viewport de iPad
 ```
