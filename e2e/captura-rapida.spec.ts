@@ -20,7 +20,10 @@ test("12*polo deja doce piezas listas para la talla que se toque", async ({ page
 
   // Abre una prenda y toca una talla: se lleva las doce de un golpe.
   await page.locator("img[src*='/prendas/']").first().click();
-  await page.getByRole("button", { name: /agregar pieza/i }).first().click();
+  await page
+    .getByRole("button", { name: /agregar pieza/i })
+    .first()
+    .click();
   await expect(page.getByText(/12 piezas/i).first()).toBeVisible();
 });
 

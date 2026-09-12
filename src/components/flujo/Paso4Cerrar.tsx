@@ -38,6 +38,7 @@ import {
 import { anticipoDe, UMBRAL_ANTICIPO_MXN } from "@/lib/anticipo";
 import { faltaParaCotizar, faltaParaPedido, PROSPECTO_VACIO } from "@/lib/cotizacion";
 import { folioSugerido } from "@/lib/pedido-erp";
+import { faltaDomicilio, motivoDomicilio } from "@/lib/domicilio";
 
 export function Paso4Cerrar({ onAtras }: { onAtras: () => void }) {
   const {
@@ -90,6 +91,9 @@ export function Paso4Cerrar({ onAtras }: { onAtras: () => void }) {
   const acuerdo = estadoEntrega(entrega);
   const faltaCotizar = faltaParaCotizar(e, PROSPECTO_VACIO, partidas);
   const faltaPedir = faltaParaPedido(e, PROSPECTO_VACIO, t);
+  /* Si no es entrega local, el domicilio va completo o el pedido no sale. Una
+   * caja sin direccion completa se va, regresa, y el flete se paga dos veces. */
+  const faltaDir = faltaDomicilio(entrega);
   const fechaMala = fechaEntregaInvalida(entrega.fechaEntrega);
 
   /* R26 · Umbral de anticipo, confirmado en los dos procesos documentados.
@@ -522,10 +526,20 @@ export function Paso4Cerrar({ onAtras }: { onAtras: () => void }) {
                 <input
                   value={entrega[k]}
                   onChange={(ev) => setEntrega({ [k]: ev.target.value })}
-                  className="w-full rounded-lg border border-input bg-background px-2.5 py-2 text-sm outline-none focus:border-primary"
+                  className={`w-full rounded-lg border bg-background px-2.5 py-2 text-sm outline-none focus:border-primary ${
+                    faltaDir.some((f) => f.campo === k) ? "border-warning" : "border-input"
+                  }`}
                 />
               </label>
             ))}
+            {faltaDir.length > 0 && (
+              <p
+                role="alert"
+                className="sm:col-span-2 rounded-lg border border-warning bg-warning/10 px-2.5 py-2 text-[11px] font-semibold leading-snug text-warning-foreground"
+              >
+                {motivoDomicilio(faltaDir)}
+              </p>
+            )}
             <label className="sm:col-span-2">
               <span className="mb-1 block text-[10px] font-bold tracking-wider text-muted-foreground uppercase">
                 Paquetería
@@ -860,7 +874,8 @@ export function Paso4Cerrar({ onAtras }: { onAtras: () => void }) {
             partidas.length === 0 ||
             (hayBordado && !firma) ||
             faltaDigi.length > 0 ||
-            faltaStock.length > 0
+            faltaStock.length > 0 ||
+            faltaDir.length > 0
           }
           className="touch press cta-primario inline-flex flex-1 items-center justify-center gap-2 rounded-xl px-6 text-base font-bold text-primary-foreground shadow-[var(--shadow-glow)] disabled:cursor-not-allowed disabled:bg-muted disabled:bg-none disabled:text-muted-foreground"
         >

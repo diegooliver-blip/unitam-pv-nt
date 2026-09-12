@@ -3,6 +3,7 @@ import { serviciosDe } from "@/lib/calculo";
 import { faltanDigitalizaciones, motivoDigitalizacion } from "@/lib/digitalizacion";
 import { faltaExistencia, motivoExistencia, sinVerificar, sucursalEsLibre } from "@/lib/existencia";
 import { estadoEntrega, motivoEntrega } from "@/lib/entrega-plazo";
+import { faltaDomicilio, motivoDomicilio } from "@/lib/domicilio";
 import { anticipoDe } from "@/lib/anticipo";
 import { bordadosDeRenglon } from "@/lib/calculo";
 
@@ -119,6 +120,19 @@ export function revisarCierre(
           : "Sin fecha. Consulta la carga de bordado y acuérdala en voz alta.",
     paso: 3,
   });
+
+  /* ── Domicilio · solo si el pedido se manda ───────────────────────────── */
+  if (entrega.tipo === "DOMICILIO") {
+    const faltaDir = faltaDomicilio(entrega);
+    puntos.push({
+      id: "domicilio",
+      titulo: "Domicilio de envío",
+      estado: faltaDir.length > 0 ? "bloquea" : "listo",
+      detalle:
+        faltaDir.length > 0 ? motivoDomicilio(faltaDir) : "Dirección completa para la paquetería.",
+      paso: 3,
+    });
+  }
 
   /* ── Firma · los 6 taps ──────────────────────────────────────────────── */
   const hayBordado =

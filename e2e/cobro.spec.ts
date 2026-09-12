@@ -86,3 +86,16 @@ test("si el pedido todavía no se puede levantar, se ofrece cotización", async 
   await expect(page.getByText(/Cotización CT\d+ generada/i)).toBeVisible();
   await expect(page.getByText(/de aquí sale el pedido sin volver a capturar/i)).toBeVisible();
 });
+
+test("un envío a domicilio sin dirección completa no se puede levantar", async ({ page }) => {
+  await pedidoHastaElCierre(page);
+
+  await page.getByRole("button", { name: /envío a domicilio/i }).click();
+  // Con la direccion en blanco, el pedido se frena y se dice que falta.
+  // Sale en el bloque de la direccion y tambien en el checklist de cierre.
+  await expect(page.getByText(/para mandarlo a domicilio falta/i).first()).toBeVisible();
+  await expect(page.getByText(/se va y regresa/i).first()).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Levantar el pedido", exact: true }),
+  ).toBeDisabled();
+});
