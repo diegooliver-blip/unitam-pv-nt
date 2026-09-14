@@ -1,6 +1,19 @@
 import { holguraDeAro, truncarUnDecimal } from "@/lib/medidas-aro";
 
-/** Un diámetro de aro en pulgadas. Los válidos viven en `AROS_CONOCIDOS`. */
+/** El DIÁMETRO del aro, en centímetros.
+ *
+ * Son cinco y el catálogo los trae escritos a mano en el propio procedimiento
+ * del servidor: `spu_MedidasAros_Lkp` hace
+ * `insert into #TmpAros(Aro) values(5.5),(8.5),(11),(13),(28)`. No es una tabla
+ * que alguien pueda ampliar sin tocar código.
+ *
+ * La unidad es centímetro, no pulgada: el ERP dibuja el círculo con
+ * `aro × HolguraAro()` píxeles (`ManualMedidasEditor.cs:1396-1420`) y la
+ * holgura es píxeles POR CENTÍMETRO, así que el número es el diámetro en cm.
+ * El comentario del autor lo dice con todas sus letras: "formula para obtener
+ * el circulo de 5.5 de diametro" con `26 = cm*px` (`:1388-1391`) — ese 26 es un
+ * resto de una versión vieja y no coincide con la tabla vigente, pero la unidad
+ * sí. */
 export type Aro = number;
 
 /* El compilador de logotipos · Fase 2, prototipo aislado.
@@ -175,14 +188,29 @@ export function diametroDelAroPx(aro: Aro): number | null {
   return holgura ? aro * holgura : null;
 }
 
+/** El área útil del aro, en píxeles.
+ *
+ * CUATRO SON CÍRCULOS Y UNO NO. El de 28 el ERP no lo dibuja redondo: usa un
+ * rectángulo redondeado de `aro × holgura` de ancho por `(aro − 1) × holgura`
+ * de alto (`ManualMedidasEditor.cs:1424-1429`). Es el bastidor de gorra, que es
+ * alargado. Tratarlo como círculo rechazaría logotipos que allá sí caben. */
+export function areaDelAro(aro: Aro): { ancho: number; alto: number; redondo: boolean } | null {
+  const holgura = holguraDeAro(aro);
+  if (!holgura) return null;
+  if (aro === 28) return { ancho: aro * holgura, alto: (aro - 1) * holgura, redondo: false };
+  return { ancho: aro * holgura, alto: aro * holgura, redondo: true };
+}
+
 /** ¿Cabe este contorno dentro del aro? El ERP valida cada vértice contra el
- *  círculo y un solo punto fuera bloquea el guardado. */
+ *  contorno del aro y un solo punto fuera bloquea el guardado. */
 export function cabeEnElAro(vertices: readonly Punto[], aro: Aro): boolean {
   const caja = cajaDe(vertices);
-  const diametro = diametroDelAroPx(aro);
-  if (!caja || !diametro) return false;
-  // La diagonal de la caja es lo que tiene que caber en el círculo.
-  return Math.hypot(caja.ancho, caja.alto) <= diametro;
+  const area = areaDelAro(aro);
+  if (!caja || !area) return false;
+  // En un círculo lo que tiene que caber es la DIAGONAL de la caja; en el
+  // rectángulo redondeado, cada lado por separado.
+  if (area.redondo) return Math.hypot(caja.ancho, caja.alto) <= area.ancho;
+  return caja.ancho <= area.ancho && caja.alto <= area.alto;
 }
 
 /** LA INVERSA, y es la razón por la que generamos en vez de interpretar.

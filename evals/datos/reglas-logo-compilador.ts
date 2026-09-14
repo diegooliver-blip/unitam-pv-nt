@@ -3,6 +3,7 @@ import {
   cabeEnElAro,
   cajaDe,
   derivarTamano,
+  areaDelAro,
   diametroDelAroPx,
   distanciaRgb,
   hiloMasCercano,
@@ -148,7 +149,26 @@ comprobar("con aro desconocido no hay conversión", pixelesParaCm(5, 9) === null
 console.log("\n— El aro es el límite geométrico, y se calcula solo —");
 
 comprobar("el aro 5.5 mide 275 px de diámetro", diametroDelAroPx(5.5) === 275);
-comprobar("el aro 28 mide 476 px", diametroDelAroPx(28) === 476);
+comprobar("el aro 28 mide 476 px de ancho", diametroDelAroPx(28) === 476);
+/* Y el de 28 NO es redondo: el ERP lo dibuja como rectangulo redondeado de
+ * 28x17 por 27x17. Es el bastidor de gorra, que es alargado. */
+comprobar(
+  "el aro 28 no es redondo: es mas ancho que alto",
+  areaDelAro(28)!.redondo === false && areaDelAro(28)!.alto === 459,
+  `${areaDelAro(28)!.ancho} x ${areaDelAro(28)!.alto}`,
+);
+comprobar("los otros cuatro si son redondos", areaDelAro(5.5)!.redondo === true);
+comprobar(
+  "y por eso en el 28 cabe algo largo que en un circulo del mismo ancho no",
+  cabeEnElAro(
+    [
+      { x: 0, y: 0 },
+      { x: 470, y: 0 },
+      { x: 470, y: 60 },
+    ],
+    28,
+  ),
+);
 comprobar(
   "un contorno chico cabe en el aro 5.5",
   cabeEnElAro(

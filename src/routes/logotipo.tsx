@@ -203,7 +203,7 @@ function Logotipo() {
           </label>
           <label className="block">
             <span className="mb-1.5 block text-[11px] font-bold text-foreground">
-              Aro (bastidor)
+              Aro (bastidor, ⌀ cm)
             </span>
             <select
               value={String(aro)}
@@ -215,7 +215,7 @@ function Logotipo() {
               <option value="auto">El que le quede</option>
               {AROS_CONOCIDOS.map((a) => (
                 <option key={a} value={a}>
-                  {a}&Prime;
+                  {a} cm
                 </option>
               ))}
             </select>

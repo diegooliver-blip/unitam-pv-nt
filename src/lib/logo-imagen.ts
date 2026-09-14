@@ -318,7 +318,7 @@ export async function ajustarLogotipo(src: string, encargo: Encargo): Promise<Re
   if (encargo.aro === "auto") {
     const conElGrande = medidasDe(trazo.vertices, 28);
     aro = conElGrande ? aroQueLeQueda(conElGrande.anchoCm, conElGrande.altoCm) : null;
-    if (aro) bitacora.push(`Se monta en el aro de ${aro}″, el mas chico donde cabe`);
+    if (aro) bitacora.push(`Se monta en el aro de ${aro} cm, el mas chico donde cabe`);
   }
 
   const medidas = aro !== null ? medidasDe(trazo.vertices, aro) : null;
