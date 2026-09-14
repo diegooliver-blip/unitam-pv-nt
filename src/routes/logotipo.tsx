@@ -4,6 +4,7 @@ import { Check, CircleAlert, ImageUp, Loader2, MessageSquare, Sparkles } from "l
 import { ajustarLogotipo, type Resultado } from "@/lib/logo-imagen";
 import { CONFIANZA_MINIMA, NOMBRE_ID_TAMANO, type TipoLogotipo } from "@/lib/logo-compilador";
 import { AROS_CONOCIDOS } from "@/lib/medidas-aro";
+import { formatoMXN } from "@/lib/datos-reales";
 
 /* /logotipo · el compilador de logotipos, aislado.
  *
@@ -315,12 +316,34 @@ function Logotipo() {
               titulo="Tamaño"
               valor={r.idTamano ? NOMBRE_ID_TAMANO[r.idTamano] : "sin determinar"}
             />
+            <Dato titulo="Clave del tamaño" valor={r.claveTamano?.clave ?? "hay que elegirla"} />
             <Dato titulo="Puntos del contorno" valor={String(r.vertices.length)} />
             <Dato
               titulo="Formato"
               valor={r.lista ? `JPG ${r.lista.ancho} × ${r.lista.alto}` : "—"}
             />
           </dl>
+
+          {r.claveTamano && r.claveTamano.estado === "preguntar" && (
+            <div className="mt-3 rounded-xl border border-warning bg-warning/10 p-3">
+              <p className="text-[11px] font-bold tracking-wide text-warning-foreground uppercase">
+                Hay más de un artículo para esta combinación
+              </p>
+              <p className="mt-1 text-xs text-warning-foreground">{r.claveTamano.mensaje}</p>
+              <ul className="mt-1.5 space-y-0.5">
+                {r.claveTamano.candidatas.map((c) => (
+                  <li key={c.clave} className="text-xs text-foreground">
+                    <span className="font-mono font-bold">{c.clave}</span> · {c.descripcion} ·{" "}
+                    <span className="font-bold tabular-nums">{formatoMXN(c.precio)}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          {r.claveTamano?.avisoPrecio && (
+            <p className="mt-2 text-[11px] text-muted-foreground">{r.claveTamano.avisoPrecio}</p>
+          )}
 
           {r.reparos.filter((x) => x.bloquea).length > 0 && (
             <div className="mt-3 rounded-xl border-2 border-destructive bg-destructive/10 p-3">

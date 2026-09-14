@@ -6,6 +6,7 @@ import {
   type Encargos,
 } from "@/lib/logo-observaciones";
 import { altaBloqueada, aroQueLeQueda, faltaParaSolicitar, type FaltaAlta } from "@/lib/logo-alta";
+import { claveDeTamano, opcionTamano, type ResolucionClaveTamano } from "@/lib/clave-tamano";
 import { contornoDe, confianzaDelTrazo, mascaraDe, type Mascara } from "@/lib/logo-trazo";
 import {
   derivarTamano,
@@ -210,6 +211,13 @@ export type Encargo = {
   /** Como se va a llamar el logotipo. El ERP lo exige: es el unico hilo
    *  para volver a encontrarlo despues (R14). */
   descripcion?: string;
+  /** El nombre de la tecnica tal como esta en el catalogo: "Bordado",
+   *  "Gorra", "Impreso"... El ERP filtra por su PRIMERA LETRA. */
+  tecnica?: string;
+  /** Si el logotipo lleva relieve 3D. En el ERP no se teclea: se deduce de
+   *  si alguna posicion elegida trae "3D" en su especificacion. Con este
+   *  dato, Gorra/Chico deja de ser ambigua y la clave se resuelve sola. */
+  tresD?: boolean;
 };
 
 export type Resultado = {
@@ -234,6 +242,11 @@ export type Resultado = {
   aro: number | null;
   /** Lo que el ERP rechazaría de este logotipo. Vacío = pasa limpio. */
   reparos: FaltaAlta[];
+  /** La clave del renglon de precio tecnica x tamano, resuelta sola cuando
+   *  hay una sola candidata. Es el paso que hoy se teclea a mano. */
+  claveTamano: ResolucionClaveTamano | null;
+  /** El indice de la sub-opcion del Mediano, cuando aplica. */
+  opcionTamano: number | null;
 };
 
 /** AJUSTAR LOGOTIPO.
@@ -297,6 +310,8 @@ export async function ajustarLogotipo(src: string, encargo: Encargo): Promise<Re
       ajustado: trabajo === src ? null : trabajo,
       aro: null,
       reparos: [],
+      claveTamano: null,
+      opcionTamano: null,
     };
   }
 
@@ -341,6 +356,22 @@ export async function ajustarLogotipo(src: string, encargo: Encargo): Promise<Re
       que: "Esa medida no cae en ningún tamaño del catálogo para esta técnica.",
     });
   }
+
+  /* La clave del renglon de precio. En el proceso real esto se teclea a mano;
+   * aqui se resuelve sola cuando el catalogo deja una sola candidata, y cuando
+   * hay varias se devuelven con su precio para preguntar — elegir la primera
+   * seria repetir el defecto que ya costo cobrar un bordado mediano al precio
+   * del chico. */
+  const clave =
+    idTamano && encargo.tecnica
+      ? claveDeTamano(encargo.tecnica, idTamano, { tresD: encargo.tresD })
+      : null;
+  if (clave?.estado === "resuelta") bitacora.push(`Clave del tamano: ${clave.clave}`);
+
+  const subOpcion =
+    idTamano && encargo.tecnica && medidas
+      ? opcionTamano(encargo.tecnica, idTamano, medidas.anchoCm, medidas.altoCm)
+      : null;
 
   const paleta = paletaDominante(datos, mascara, 12);
   const hilos = hilosDePaleta(paleta, encargo.cuantosHilos ?? 5, encargo.catalogoHilos);
@@ -390,6 +421,8 @@ export async function ajustarLogotipo(src: string, encargo: Encargo): Promise<Re
     ajustado: trabajo === src ? null : trabajo,
     aro,
     reparos,
+    claveTamano: clave,
+    opcionTamano: subOpcion?.indiceErp ?? null,
   };
 }
 

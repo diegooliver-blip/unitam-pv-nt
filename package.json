@@ -42,7 +42,8 @@
     "datos:probar:logo": "tsx evals/datos/reglas-logo-compilador.ts",
     "datos:probar:trazo": "tsx evals/datos/reglas-logo-trazo.ts",
     "datos:probar:observaciones": "tsx evals/datos/reglas-logo-observaciones.ts",
-    "datos:probar:alta": "tsx evals/datos/reglas-logo-alta.ts"
+    "datos:probar:alta": "tsx evals/datos/reglas-logo-alta.ts",
+    "datos:probar:clavetamano": "tsx evals/datos/reglas-clave-tamano.ts"
   },
   "overrides": {
     "rolldown": "1.2.1"
