@@ -86,6 +86,7 @@ qué impacto tiene, qué dato haría falta y en qué archivo del NT está la pru
 | — | **Domicilio completo si no es entrega local**: bloquea el pedido | `src/lib/domicilio.ts` |
 | — | **Folio con estructura real**: serie de la sucursal + folio, 17 caracteres | `src/lib/folio.ts` |
 | — | **Formas de pago del ticket**: los 7 medios reales, crédito excluyente que fuerza PPD, digitalización que lo prohíbe | `src/lib/pago.ts` |
+| — | **Límites físicos del logotipo**: 12 hilos, topes de medida por tamaño, mínimo del 3D, prendas que no aceptan bordado | `src/lib/limites-logo.ts` |
 
 ## 4. La ultima pieza terminada, con detalle
 
@@ -161,6 +162,13 @@ la Lista de Precios OFICIAL (25 articulos) dice CUANTO CUESTAN. No todas las de 
 tienen precio en la segunda; esas salen marcadas como "sin precio" en vez de con un cero.
 
 ## 5. Lo que sigue, en orden
+
+> **Hallazgo abierto (decisión de producto).** Técnica × tamaño NO identifica el artículo de
+> bordado. Hay combinaciones con dos y tres artículos distintos y precios distintos —Bordado/Chico
+> $48.28 vs $116.38, Parche/Grande $123.28 vs $163.79, gorra normal $38.79 vs gorra 3D $77.59— y
+> la plataforma cobra el primero que encuentra. Hoy se DECLARA en pantalla; cerrarlo exige decidir
+> cómo se le pregunta a la vendedora (cuántos logotipos lleva la prenda, si es franquicia, si pasa
+> de 50 mil puntadas). Ver `variantesAmbiguas()` en `src/lib/variantes-logo.ts`.
 
 | # | Qué | Por qué ese orden |
 |---|---|---|

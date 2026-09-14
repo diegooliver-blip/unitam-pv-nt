@@ -40,6 +40,7 @@ import { faltaParaCotizar, faltaParaPedido, PROSPECTO_VACIO } from "@/lib/cotiza
 import { folioSugerido } from "@/lib/pedido-erp";
 import { faltaDomicilio, motivoDomicilio } from "@/lib/domicilio";
 import { esMostrador } from "@/lib/sat";
+import { bordadosImposibles, falta3D, motivo3D } from "@/lib/limites-logo";
 import {
   agregarPago,
   AVISO_CREDITO_SIN_VALIDAR,
@@ -122,6 +123,12 @@ export function Paso4Cerrar({ onAtras }: { onAtras: () => void }) {
   /* Si no es entrega local, el domicilio va completo o el pedido no sale. Una
    * caja sin direccion completa se va, regresa, y el flete se paga dos veces. */
   const faltaDir = faltaDomicilio(entrega);
+
+  /* Prendas que no aceptan bordado y minimo de piezas del 3D. El ERP lo
+   * frena antes de abrir la ventana; aqui frena el cierre.
+   * Ver src/lib/limites-logo.ts */
+  const bordadoImposible = bordadosImposibles(partidas);
+  const sin3D = falta3D(partidas);
   const fechaMala = fechaEntregaInvalida(entrega.fechaEntrega);
 
   /* R26 · Umbral de anticipo, confirmado en los dos procesos documentados.
@@ -1095,6 +1102,8 @@ export function Paso4Cerrar({ onAtras }: { onAtras: () => void }) {
             faltaDigi.length > 0 ||
             faltaStock.length > 0 ||
             faltaDir.length > 0 ||
+            bordadoImposible.length > 0 ||
+            sin3D.length > 0 ||
             cobroBloqueado(faltaCobro)
           }
           className="touch press cta-primario inline-flex flex-1 items-center justify-center gap-2 rounded-xl px-6 text-base font-bold text-primary-foreground shadow-[var(--shadow-glow)] disabled:cursor-not-allowed disabled:bg-muted disabled:bg-none disabled:text-muted-foreground"
@@ -1109,6 +1118,14 @@ export function Paso4Cerrar({ onAtras }: { onAtras: () => void }) {
           className="mt-2 rounded-xl border border-destructive bg-destructive/10 px-3 py-2 text-center text-xs font-semibold text-destructive"
         >
           {motivoExistencia(faltaStock)}
+        </p>
+      )}
+      {(bordadoImposible.length > 0 || sin3D.length > 0) && (
+        <p
+          role="alert"
+          className="mt-2 rounded-xl border border-destructive bg-destructive/10 px-3 py-2 text-center text-xs font-semibold text-destructive"
+        >
+          {bordadoImposible.length > 0 ? bordadoImposible[0]!.que : motivo3D(sin3D)}
         </p>
       )}
       {faltaDigi.length > 0 && (

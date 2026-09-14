@@ -1,3 +1,4 @@
+import { avisoDeTonos, MAX_HILOS } from "@/lib/limites-logo";
 /* Estudio de logotipos: el trabajo real de retoque, hecho en el navegador.
  *
  * Todo lo de aquí opera sobre los píxeles de verdad y devuelve un PNG nuevo:
@@ -326,12 +327,14 @@ export async function auditar(src: string, cmDestino: number | null): Promise<Au
     });
   }
 
-  if (cubos.size > 12) {
+  if (cubos.size > MAX_HILOS) {
+    /* No es una recomendacion: el ERP corta en el hilo 13
+     * (AccionesLogotipos.cs:46 MAX_HILOS = 12, :1511 el mensaje). Un arte con
+     * mas tonos no se puede dar de alta como logotipo tal cual. */
     hallazgos.push({
-      nivel: "aviso",
-      titulo: `Muchos colores (${cubos.size} tonos)`.replace("(1 tonos)", "(1 tono)"),
-      detalle:
-        "Cada color es un cambio de hilo y encarece la puntada. Si el logotipo lo permite, pásalo a un solo hilo.",
+      nivel: "alto",
+      titulo: `${cubos.size} tonos, y el tope son ${MAX_HILOS} hilos`,
+      detalle: `${avisoDeTonos(cubos.size)} Cada color es ademas un cambio de hilo y encarece la puntada.`,
     });
   } else {
     hallazgos.push({

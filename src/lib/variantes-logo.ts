@@ -108,3 +108,60 @@ export function opcionesTamanoDe(tipo: string): { valor: TamanoBordado; etiqueta
     .filter((t) => t in TAMANO_DESDE_NOMBRE)
     .map((t) => ({ valor: TAMANO_DESDE_NOMBRE[t]!, etiqueta: t }));
 }
+
+/* ── Lo que técnica × tamaño NO alcanza a decir ────────────────────────────
+ *
+ * HALLAZGO. Una combinación de técnica y tamaño no identifica un artículo: hay
+ * combinaciones con DOS y TRES artículos distintos, con precios distintos. Y
+ * `servicioLogo()` devuelve el primero que encuentra, así que la plataforma
+ * cobra uno de ellos sin que nadie haya elegido cuál:
+ *
+ *   Bordado / Chico ... LG002A "2 logotipo bordado chico"      $48.28  ← cobra
+ *                       LG003A "3 logotipo bordado chico"     $116.38
+ *   Parche / Grande ... LG002D parche franquicia grande       $123.28  ← cobra
+ *                       LG004D parche grande                  $123.28
+ *                       LG005D parche 50 a 75 mil puntadas    $163.79
+ *   Parche / Chico .... LG001D parche franquicia chico         $45.69  ← cobra
+ *                       LG003D parche chico                    $45.69
+ *   Bordado texto ..... LG006A "1 bordado texto"               $31.90  ← cobra
+ *                       LG007A "2 bordado texto 1 y texto 2"   $50.00
+ *
+ * Y en la matriz de SKUs aparece además la gorra 3D (LG020A, $77.59) contra la
+ * gorra normal (LG014A, $38.79), que es la que se cobra.
+ *
+ * Esto no se arregla solo desde el código: hay que decidir CÓMO se le pregunta
+ * a la vendedora cuál artículo es —cuántos logotipos lleva la prenda, si es
+ * franquicia, si pasa de 50 mil puntadas—. Mientras tanto se declara, que es lo
+ * único honesto: la pantalla puede decir que hay más de un artículo y cuál está
+ * cobrando.
+ */
+
+export type ArticuloVariante = { sku: string; descripcion: string };
+
+/** Los artículos de la Lista de Precios OFICIAL que caen en esta combinación. */
+export function articulosDe(tipo: string, tamano: string): ArticuloVariante[] {
+  return LOGOS_SERVICIO.filter((s) => s.tipo === tipo && s.tamano === tamano).map((s) => ({
+    sku: s.sku,
+    descripcion: s.descripcion,
+  }));
+}
+
+/** true cuando la combinación no basta para saber qué se está cobrando. */
+export function varianteAmbigua(tipo: string, tamano: string): boolean {
+  return articulosDe(tipo, tamano).length > 1;
+}
+
+/** Todas las combinaciones ambiguas del catálogo, para poder auditarlas. */
+export function variantesAmbiguas(): { tipo: string; tamano: string; skus: string[] }[] {
+  const porCombinacion = new Map<string, string[]>();
+  for (const s of LOGOS_SERVICIO) {
+    const llave = `${s.tipo}\u0000${s.tamano}`;
+    porCombinacion.set(llave, [...(porCombinacion.get(llave) ?? []), s.sku]);
+  }
+  return [...porCombinacion.entries()]
+    .filter(([, skus]) => skus.length > 1)
+    .map(([llave, skus]) => {
+      const [tipo = "", tamano = ""] = llave.split("\u0000");
+      return { tipo, tamano, skus };
+    });
+}

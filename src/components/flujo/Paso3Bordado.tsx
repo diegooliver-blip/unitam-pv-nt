@@ -54,7 +54,15 @@ import { urlArteLogo } from "@/lib/logos-norte-url";
 import { PASOS_GENERANDO, useContador, useTextoRotando } from "@/lib/motion";
 import { EstudioLogo } from "@/components/erp/EstudioLogo";
 import type { FilaLogo } from "@/lib/logos-norte";
-import { opcionesTamanoDe, sinPrecio, tamanosNoOfrecidos, TIPOS_LOGO } from "@/lib/variantes-logo";
+import {
+  articulosDe,
+  opcionesTamanoDe,
+  sinPrecio,
+  tamanosNoOfrecidos,
+  TIPOS_LOGO,
+  varianteAmbigua,
+} from "@/lib/variantes-logo";
+import { NOMBRE_TAMANO } from "@/lib/variantes-logo";
 import { situacion as situacionAutorizacion } from "@/lib/autorizacion-logo";
 
 /* Estructura: todas las opciones a la izquierda, la prenda grande a la
@@ -804,6 +812,24 @@ function Editor({ partida, generando }: { partida: Partida; generando: boolean }
                   {el.tipo} también existe en{" "}
                   <span className="font-bold">{tamanosNoOfrecidos(el.tipo).join(" y ")}</span>, que
                   todavía no se puede componer en la vista previa. Pídelo con tu asesor.
+                </p>
+              )}
+
+              {/* Tecnica x tamano NO identifica el articulo: hay combinaciones
+               * con dos y tres articulos distintos, con precios distintos, y
+               * la plataforma cobra el primero. Se dice cual, en vez de
+               * cobrarlo en silencio. Ver variantesAmbiguas(). */}
+              {varianteAmbigua(el.tipo, NOMBRE_TAMANO[el.tamano]) && (
+                <p className="mt-2 rounded-lg border border-warning bg-warning/10 px-2.5 py-1.5 text-[10px] leading-snug text-warning-foreground">
+                  {el.tipo} {NOMBRE_TAMANO[el.tamano]} son{" "}
+                  <span className="font-bold">
+                    {articulosDe(el.tipo, NOMBRE_TAMANO[el.tamano]).length} artículos distintos
+                  </span>{" "}
+                  en la lista de precios y se está cobrando{" "}
+                  <span className="font-bold">
+                    {articulosDe(el.tipo, NOMBRE_TAMANO[el.tamano])[0]?.descripcion}
+                  </span>
+                  . Confírmalo con tu asesor antes de cerrar.
                 </p>
               )}
 

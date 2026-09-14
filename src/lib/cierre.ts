@@ -6,6 +6,7 @@ import { estadoEntrega, motivoEntrega } from "@/lib/entrega-plazo";
 import { faltaDomicilio, motivoDomicilio } from "@/lib/domicilio";
 import { anticipoDe } from "@/lib/anticipo";
 import { formaDe, metodoDePago, type Pago } from "@/lib/pago";
+import { bordadosImposibles, falta3D, motivo3D } from "@/lib/limites-logo";
 import { bordadosDeRenglon } from "@/lib/calculo";
 
 /* Qué le falta a este pedido para poder cerrarse.
@@ -135,6 +136,25 @@ export function revisarCierre(
       detalle:
         faltaDir.length > 0 ? motivoDomicilio(faltaDir) : "Dirección completa para la paquetería.",
       paso: 3,
+    });
+  }
+
+  /* ── Lo que la prenda o la máquina no admiten ─────────────────────────
+   * El ERP frena esto antes de abrir la ventana de logotipos; la plataforma
+   * no frenaba nada y dejaba levantar pedidos que producción rechaza.
+   * Ver src/lib/limites-logo.ts */
+  const imposibles = bordadosImposibles(partidas);
+  const sin3D = falta3D(partidas);
+  if (imposibles.length > 0 || sin3D.length > 0) {
+    puntos.push({
+      id: "limites-logo",
+      titulo: "Bordado posible",
+      estado: "bloquea",
+      detalle:
+        imposibles.length > 0
+          ? `${imposibles[0]!.que} Quita el bordado de esa prenda o cámbiala.`
+          : motivo3D(sin3D),
+      paso: 2,
     });
   }
 
