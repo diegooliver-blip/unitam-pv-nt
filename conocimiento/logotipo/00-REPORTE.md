@@ -192,6 +192,65 @@ Y el propio procedimiento trae un ejemplo con coordenadas reales en su comentari
 
 ---
 
+## A.14 — EL T-SQL DEL ALTA, LEÍDO (2026-09-14)
+
+Con `BD/Stored Procedures/` descargado se pudo leer `Spu_SolLogInsertaNvoLog.sql`
+completo. Cierra dos incógnitas y corrige tres cosas que la firma en C# no decía.
+
+### La clave del logotipo: resuelta (era B4)
+
+```sql
+SELECT @inumero = ISNULL(consecutivo+1,1), @serie = serie
+  FROM pvcatsucfolio WHERE cve_sucursal=@cve_sucursal AND tipo_docto='L'
+UPDATE pvcatsucfolio SET consecutivo=@inumero WHERE …
+SET @cve_logotipo = @serie + CONVERT(VARCHAR(15), @inumero)
+```
+
+**Serie de la sucursal + consecutivo**, exactamente el mismo mecanismo que el folio del
+pedido. El consecutivo vive en `pvcatsucfolio` con `tipo_docto='L'` y es **por sucursal**.
+Sigue sin generarse de nuestro lado —lo hace el servidor dentro de la transacción— pero ya
+se sabe qué forma va a tener.
+
+### El puente técnica ↔ digitalización: resuelto (era B8)
+
+```sql
+SELECT @coddig = digitalizacion FROM pvcatborimp_codigo
+ WHERE tipologotipo=@tipologo AND tamano=@tamano
+```
+
+El código de digitalización **lo resuelve el servidor solo**, por técnica + tamaño, en la
+tabla `pvcatborimp_codigo`. No hay que mandarlo ni deducirlo.
+
+### Tres correcciones al payload
+
+| Parámetro | Lo que yo tenía | Lo que es |
+|---|---|---|
+| `tipologo` | número 1–8 | **texto**: `'Bordado'`, `'Gorra'`, `'Bordado con Aplicación'`, `'Bordado dry action'` |
+| `tamano` | `IdTamaño` numérico | **texto**: la descripción, `'Chico'`, `'Mediano'`… |
+| `ancho` / `alto` | número | **`varchar(15)` con dos decimales**: `'2.00'` |
+
+Además: `tipo` es `varchar(1)` y es el **estatus con el que nace** (`N` nuevo, `R`
+recodificación); `duplica` es `varchar(15)` y lleva la **clave del logotipo del que se
+duplica**, no una bandera; `celular` es `numeric(18,0)`; `idTipoVinil` es `tinyint`.
+
+### Lo que el procedimiento hace además de insertar
+
+No es una sola tabla: `pvcatlogotipos`, `pvcatlogstatus` (el estatus inicial),
+**`pvlogoautorizacion` con celular y correo** —de ahí arranca todo el ciclo de autorización,
+R21— y `pvlogoobserv` con las observaciones selladas con fecha. Y al final llama a
+`spu_GuardaPosicionesSolicitudLogotipo_Ins` y `spu_pvuPuntContornoImgLogo_Ins`: **posiciones
+y contorno van en la misma operación**.
+
+El servidor ya hace `UPPER(@descripcion)`: no hay que mandarla en mayúsculas.
+
+### Un detalle desactivado que conviene conocer
+
+Hay un bloque **comentado** que limitaba la clave `LG020A` (la gorra 3D) a once sucursales
+—NORTE, EJERCITO, RENO, VILLAHERMOSA, REYNOSA, QUERETARO, CDJUAREZ, MONTERREY,
+HERMOSILLO…—. Hoy no aplica, pero dice que el 3D no se hace en todas partes.
+
+---
+
 ## B. Qué todavía no sabemos — `PENDIENTE DE CONFIRMAR`
 
 | # | Incógnita | Por qué importa | Cómo se resuelve |

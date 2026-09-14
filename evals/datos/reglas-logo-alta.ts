@@ -154,10 +154,11 @@ comprobar(
 console.log("\n— El encargo que viaja al servidor —");
 
 const solicitud = armarSolicitud({
-  descripcion: "  MANTENIMIENTO Y MONTAJE  ",
+  descripcion: "  Mantenimiento y Montaje  ",
   cliente: "ABASTULTRA",
   sucursal: "EJERCITO",
   agente: "ROSA M.",
+  tecnica: "Bordado",
   tipo: 1,
   anchoCm: 4,
   altoCm: 3,
@@ -166,31 +167,92 @@ const solicitud = armarSolicitud({
   hilos: [hilo("1018"), hilo("01")],
   posiciones: [{ clave: "PLPC01", grupo: "PT_PLAYERA" }],
   celular: "(833) 123-4567",
+  claveTamano: "LG001A",
 });
 
+/* Los tipos salen del T-SQL, no de la firma en C#. Tres cosas que no se ven
+ * desde afuera y que cambian lo que hay que mandar. */
+comprobar(
+  "la tecnica viaja como TEXTO, con el nombre del catalogo",
+  solicitud.tipologo === "Bordado",
+);
+comprobar(
+  "el tamano tambien es texto: la descripcion, no el id",
+  solicitud.tamano === "Chico",
+  solicitud.tamano,
+);
+comprobar(
+  "ancho y alto van con dos decimales, como el ejemplo del procedimiento",
+  solicitud.ancho === "4.00" && solicitud.alto === "3.00",
+  `${solicitud.ancho} x ${solicitud.alto}`,
+);
+comprobar("el numero de hilos es texto de dos posiciones", solicitud.num_hilos === "2");
+comprobar("el celular es numero, no cadena", solicitud.celular === 8331234567);
+comprobar(
+  "sin celular va en cero, no en vacio",
+  armarSolicitud({
+    descripcion: "X LOGO",
+    cliente: "C",
+    sucursal: "S",
+    agente: "A",
+    tecnica: "Bordado",
+    tipo: 1,
+    anchoCm: 1,
+    altoCm: 1,
+    aro: 5.5,
+    segmentos: [],
+    hilos: [],
+    posiciones: [],
+  }).celular === 0,
+);
+
+comprobar("nace como nuevo por omision", solicitud.tipo === "N");
 comprobar(
   "el nombre va sin espacios de sobra",
-  solicitud.descripcion === "MANTENIMIENTO Y MONTAJE",
+  solicitud.descripcion === "Mantenimiento y Montaje",
 );
-comprobar("el tamaño se deriva, no se captura: 4 cm es Chico (4)", solicitud.tamano === 4);
-comprobar("el número de hilos sale de la lista", solicitud.num_hilos === 2);
+comprobar(
+  "y no se manda en mayusculas: el servidor ya hace UPPER",
+  solicitud.descripcion !== solicitud.descripcion.toUpperCase(),
+);
 comprobar("quien genera es quien atiende", solicitud.qgenera === "ROSA M.");
-comprobar("el celular viaja solo con dígitos", solicitud.celular === "8331234567");
 comprobar("lleva la bandera de que se va a subir imagen", solicitud.tieneImagen === 1);
+comprobar("la clave del tamano viaja", solicitud.cvetamano === "LG001A");
 comprobar(
   "las posiciones van como XML",
   solicitud.xmlPosiciones.includes('<Posicion Clave="PLPC01"'),
 );
 comprobar("y el contorno también", solicitud.xmlContorno.startsWith("<Partidas>"));
 comprobar(
-  "la clave del logotipo NO viaja: la pone el servidor",
+  "la clave del logotipo NO viaja: la arma el servidor con serie + consecutivo",
   !("cve_logotipo" in solicitud),
-  Object.keys(solicitud).length + " parámetros",
+  Object.keys(solicitud).length + " parametros",
 );
 comprobar(
   "lo que no se sabe va vacío, no inventado",
   solicitud.cve_tipotela === "" && solicitud.art === "" && solicitud.colorRibete === "",
 );
+
+console.log("\n— Los largos del procedimiento se respetan —");
+
+const largo = armarSolicitud({
+  descripcion: "A".repeat(90),
+  cliente: "C".repeat(30),
+  sucursal: "S".repeat(30),
+  agente: "A".repeat(30),
+  tecnica: "Bordado",
+  tipo: 1,
+  anchoCm: 4,
+  altoCm: 3,
+  aro: 5.5,
+  segmentos: [],
+  hilos: [],
+  posiciones: [],
+  colorRibete: "R".repeat(20),
+});
+comprobar("la descripcion cabe en 60", largo.descripcion.length === 60);
+comprobar("la clave del cliente en 15", largo.cve_cte.length === 15);
+comprobar("el color de ribete en 8", largo.colorRibete.length === 8);
 
 comprobar(
   "una posición con comillas no rompe el XML",

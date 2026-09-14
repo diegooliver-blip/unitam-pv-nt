@@ -96,7 +96,7 @@ export function faltaParaSolicitar(r: Revision): FaltaAlta[] {
   if (holguraDeAro(r.aro) && !cabeEnElAro(r.vertices, r.aro))
     out.push({
       id: "no-cabe-en-el-aro",
-      que: `El logotipo no cabe en el aro de ${r.aro}″. Hay que montarlo en uno más grande o achicarlo.`,
+      que: `El logotipo no cabe en el aro de ${r.aro} cm. Hay que montarlo en uno más grande o achicarlo.`,
       bloquea: true,
     });
 
@@ -184,33 +184,77 @@ export function xmlDePosiciones(posiciones: readonly Posicion[]): string {
 const escapar = (v: string): string =>
   v.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
-/** El encargo del alta, con los nombres de parámetro del ERP.
+/* ── El encargo, con los tipos REALES del procedimiento ──────────────────
  *
- * `cve_logotipo` NO va: es de salida. Lo pone el servidor. */
+ * Leído del T-SQL (`BD/Stored Procedures/Spu_SolLogInsertaNvoLog.sql`), no
+ * deducido de la firma en C#. Tres cosas que no se ven desde afuera y que
+ * cambian lo que hay que mandar:
+ *
+ *  1. `tipologo` y `tamano` viajan como TEXTO, no como número. El ejemplo del
+ *     propio procedimiento manda `'Gorra'` y la descripción del tamaño. Y hay
+ *     un `in ('Bordado', 'Bordado con Aplicación', 'Gorra', 'Bordado dry
+ *     action')` que solo funciona con los nombres exactos del catálogo.
+ *  2. `ancho` y `alto` son `varchar(15)`: el ejemplo los manda como `'2.00'`,
+ *     con dos decimales.
+ *  3. El servidor ya hace `UPPER(@descripcion)`: no hay que mandarla en
+ *     mayúsculas, pero sí cabe en `varchar(60)`.
+ *
+ * Y lo más importante: **la clave la arma el servidor** como
+ * `serie + consecutivo`, tomando el consecutivo de `pvcatsucfolio` de esa
+ * sucursal con `tipo_docto='L'` y subiéndolo en uno. Es el mismo mecanismo que
+ * el folio del pedido. Por eso nunca se genera de este lado. */
+
+/** Los largos del procedimiento. Pasarse no da error legible: trunca o truena
+ *  del otro lado, y el logotipo queda mal escrito para siempre. */
+export const LARGOS = {
+  descripcion: 60,
+  cve_cte: 15,
+  cve_sucursal: 15,
+  agente: 15,
+  cve_tipotela: 16,
+  art: 17,
+  num_hilos: 2,
+  qgenera: 15,
+  Observacion: 8000,
+  cvetamano: 15,
+  tipo: 1,
+  correo: 100,
+  duplica: 15,
+  colorRibete: 8,
+} as const;
+
+/** El estatus con el que nace el logotipo: N nuevo, R recodificación. */
+export type TipoAlta = "N" | "R";
+
 export type SolicitudLogotipo = {
   descripcion: string;
   cve_cte: string;
   cve_sucursal: string;
-  tipologo: TipoLogotipo;
-  tamano: number;
+  /** El NOMBRE de la técnica: "Bordado", "Gorra", "Impreso"… */
+  tipologo: string;
+  /** La DESCRIPCIÓN del tamaño: "Chico", "Mediano"… */
+  tamano: string;
   agente: string;
-  ancho: number;
-  alto: number;
+  /** Con dos decimales, como texto. */
+  ancho: string;
+  alto: string;
   cve_tipotela: string;
   art: string;
-  num_hilos: number;
+  num_hilos: string;
   qgenera: string;
   Observacion: string;
   cvetamano: string;
-  /** 1 cuando se va a subir imagen. El ERP confirma la transacción con ella. */
+  /** 1 cuando se va a subir imagen: el servidor le pone fecha al archivo y
+   *  esa fecha es parte del modelo de datos. */
   tieneImagen: number;
-  tipo: string;
-  celular: string;
+  tipo: TipoAlta;
+  celular: number;
   correo: string;
   opcionTamano: number;
-  duplica: number;
+  /** La clave del logotipo del que se duplica. Vacío si es nuevo. */
+  duplica: string;
   colorRibete: string;
-  idTipoVinil: string;
+  idTipoVinil: number;
   xmlPosiciones: string;
   xmlContorno: string;
 };
@@ -220,6 +264,8 @@ export type DatosDelAlta = {
   cliente: string;
   sucursal: string;
   agente: string;
+  /** El nombre de la técnica, tal como está en el catálogo. */
+  tecnica: string;
   tipo: TipoLogotipo;
   anchoCm: number;
   altoCm: number;
@@ -228,15 +274,25 @@ export type DatosDelAlta = {
   hilos: readonly Hilo[];
   posiciones: readonly Posicion[];
   observacion?: string;
-  /** El canal por el que se le va a pedir la autorización al cliente (R21). */
+  /** El canal por el que se le va a pedir la autorización al cliente (R21).
+   *  El procedimiento los guarda en `pvlogoautorizacion`, así que este es el
+   *  dato del que depende todo el ciclo de autorización. */
   celular?: string;
   correo?: string;
   claveTamano?: string;
+  opcionTamano?: number;
   telaMuestra?: string;
   articulo?: string;
   colorRibete?: string;
-  tipoVinil?: string;
+  tipoVinil?: number;
+  alta?: TipoAlta;
+  duplicaDe?: string;
 };
+
+const cortar = (v: string, largo: number): string => v.trim().slice(0, largo);
+const dosDecimales = (n: number): string => n.toFixed(2);
+
+const NOMBRE_TAMANO: Record<number, string> = NOMBRE_TAMANO_ERP;
 
 /** Arma la solicitud completa.
  *
@@ -246,32 +302,44 @@ export type DatosDelAlta = {
 export function armarSolicitud(d: DatosDelAlta): SolicitudLogotipo {
   const idTamano = derivarTamano(d.anchoCm, d.altoCm, d.tipo);
   return {
-    descripcion: d.descripcion.trim(),
-    cve_cte: d.cliente.trim(),
-    cve_sucursal: d.sucursal.trim(),
-    tipologo: d.tipo,
-    tamano: idTamano ?? 0,
-    agente: d.agente.trim(),
-    ancho: d.anchoCm,
-    alto: d.altoCm,
-    cve_tipotela: d.telaMuestra ?? "",
-    art: d.articulo ?? "",
-    num_hilos: d.hilos.length,
-    qgenera: d.agente.trim(),
-    Observacion: d.observacion ?? "",
-    cvetamano: d.claveTamano ?? "",
+    descripcion: cortar(d.descripcion, LARGOS.descripcion),
+    cve_cte: cortar(d.cliente, LARGOS.cve_cte),
+    cve_sucursal: cortar(d.sucursal, LARGOS.cve_sucursal),
+    tipologo: d.tecnica.trim(),
+    tamano: idTamano ? (NOMBRE_TAMANO[idTamano] ?? "") : "",
+    agente: cortar(d.agente, LARGOS.agente),
+    ancho: dosDecimales(d.anchoCm),
+    alto: dosDecimales(d.altoCm),
+    cve_tipotela: cortar(d.telaMuestra ?? "", LARGOS.cve_tipotela),
+    art: cortar(d.articulo ?? "", LARGOS.art),
+    num_hilos: String(Math.min(99, d.hilos.length)),
+    qgenera: cortar(d.agente, LARGOS.qgenera),
+    Observacion: cortar(d.observacion ?? "", LARGOS.Observacion),
+    cvetamano: cortar(d.claveTamano ?? "", LARGOS.cvetamano),
     tieneImagen: 1,
-    tipo: "",
-    celular: (d.celular ?? "").replace(/\D/g, ""),
-    correo: d.correo ?? "",
-    opcionTamano: 0,
-    duplica: 0,
-    colorRibete: d.colorRibete ?? "",
-    idTipoVinil: d.tipoVinil ?? "",
+    tipo: d.alta ?? "N",
+    // numeric(18,0): solo dígitos, y 0 cuando no hay.
+    celular: Number((d.celular ?? "").replace(/\D/g, "")) || 0,
+    correo: cortar(d.correo ?? "", LARGOS.correo),
+    opcionTamano: d.opcionTamano ?? 0,
+    duplica: cortar(d.duplicaDe ?? "", LARGOS.duplica),
+    colorRibete: cortar(d.colorRibete ?? "", LARGOS.colorRibete),
+    idTipoVinil: d.tipoVinil ?? 0,
     xmlPosiciones: xmlDePosiciones(d.posiciones),
-    xmlContorno: xmlDeContorno(d.segmentos, "", d.aro, d.agente.trim()),
+    xmlContorno: xmlDeContorno(d.segmentos, "", d.aro, cortar(d.agente, LARGOS.qgenera)),
   };
 }
+
+/* LO QUE EL PROCEDIMIENTO HACE CON ESTO, y que conviene tener presente:
+ *  · arma la clave como `serie + consecutivo` de `pvcatsucfolio` (`tipo_docto='L'`)
+ *    y sube el consecutivo de esa sucursal;
+ *  · resuelve solo el código de digitalización, buscando en
+ *    `pvcatborimp_codigo` por tipologo + tamano. Ese es el puente que faltaba
+ *    entre la técnica y lo que se cobra;
+ *  · guarda celular y correo en `pvlogoautorizacion`: de ahí arranca todo el
+ *    ciclo de autorización del logotipo (R21);
+ *  · escribe las observaciones con su sello de fecha;
+ *  · y llama a las posiciones y al contorno DENTRO de la misma operación. */
 
 /** Lo que el servidor devuelve. La clave es suya, no nuestra. */
 export type RespuestaAlta = { cve_logotipo: string };
