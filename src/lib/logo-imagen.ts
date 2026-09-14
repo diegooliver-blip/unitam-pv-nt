@@ -1,4 +1,10 @@
-import { cargarImagen } from "@/lib/estudio-logo";
+import { cargarImagen, componer } from "@/lib/estudio-logo";
+import {
+  hayQueComponer,
+  leerObservaciones,
+  resumenDeEncargos,
+  type Encargos,
+} from "@/lib/logo-observaciones";
 import { contornoDe, confianzaDelTrazo, mascaraDe, type Mascara } from "@/lib/logo-trazo";
 import {
   derivarTamano,
@@ -192,6 +198,11 @@ export type Encargo = {
    *  se sugiere ninguno y se dice por qué. */
   catalogoHilos: readonly Hilo[];
   cuantosHilos?: number;
+  /* Lo que escribio quien atiende en el cuadro de observaciones. Se lee,
+   * se clasifica en tareas y se aplica ANTES de medir, para que la medida
+   * salga del arte ya ajustado y no del que llego.
+   * Ver src/lib/logo-observaciones.ts */
+  observaciones?: string;
 };
 
 export type Resultado = {
@@ -208,6 +219,10 @@ export type Resultado = {
   dudas: { id: string; que: string }[];
   /** Cada paso, en orden, para poder contestar qué le hicimos a la imagen. */
   bitacora: string[];
+  /** Lo que se pidio por escrito y que se hizo con cada cosa. */
+  encargos: Encargos | null;
+  /** El arte ya con las observaciones aplicadas, antes de recortar. */
+  ajustado: string | null;
 };
 
 /** AJUSTAR LOGOTIPO.
@@ -218,8 +233,21 @@ export async function ajustarLogotipo(src: string, encargo: Encargo): Promise<Re
   const bitacora: string[] = [];
   const dudas: { id: string; que: string }[] = [];
 
-  const img = await cargarImagen(src);
-  bitacora.push(`Imagen recibida, ${img.naturalWidth} × ${img.naturalHeight} px`);
+  const original = await cargarImagen(src);
+  bitacora.push(`Imagen recibida, ${original.naturalWidth} × ${original.naturalHeight} px`);
+
+  /* Las observaciones primero: lo que pidio quien atiende cambia el arte, y
+   * todo lo demas —contorno, medida, tamano, hilos— tiene que salir del arte
+   * YA ajustado. Medir antes seria medir algo que nadie va a bordar. */
+  const encargos = encargo.observaciones?.trim() ? leerObservaciones(encargo.observaciones) : null;
+
+  let trabajo = src;
+  if (encargos && hayQueComponer(encargos.ajustes)) {
+    trabajo = (await componer(src, encargos.ajustes)).dataUrl;
+  }
+  if (encargos) bitacora.push(resumenDeEncargos(encargos));
+
+  const img = await cargarImagen(trabajo);
 
   const c = document.createElement("canvas");
   c.width = img.naturalWidth;
@@ -254,6 +282,8 @@ export async function ajustarLogotipo(src: string, encargo: Encargo): Promise<Re
       confianza: 0,
       dudas,
       bitacora,
+      encargos,
+      ajustado: trabajo === src ? null : trabajo,
     };
   }
 
@@ -296,7 +326,7 @@ export async function ajustarLogotipo(src: string, encargo: Encargo): Promise<Re
     bitacora.push(`${hilos.length} colores de hilo propuestos`);
   }
 
-  const lista = await prepararParaElErp(src, caja);
+  const lista = await prepararParaElErp(trabajo, caja);
   bitacora.push(
     `Preparado el JPG del sistema: ${lista.ancho} × ${lista.alto} px, sin transparencia`,
   );
@@ -313,6 +343,8 @@ export async function ajustarLogotipo(src: string, encargo: Encargo): Promise<Re
     confianza: seguridad.valor,
     dudas,
     bitacora,
+    encargos,
+    ajustado: trabajo === src ? null : trabajo,
   };
 }
 

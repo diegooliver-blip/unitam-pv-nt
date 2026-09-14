@@ -137,3 +137,56 @@ test("el catálogo de hilos vacío se declara, no se inventa un color", async ({
 
   await expect(page.getByText(/todavía no tenemos el catálogo de colores de hilo/i)).toBeVisible();
 });
+
+test("las observaciones se clasifican y se atienden una por una", async ({ page }) => {
+  await page.goto("/logotipo");
+
+  const png = await pngDePrueba(page, {
+    ancho: 500,
+    alto: 400,
+    x: 150,
+    y: 120,
+    w: 200,
+    h: 160,
+    color: "#7c3aed",
+  });
+  await subir(page, png);
+
+  // Tres encargos de un tirón, como los escribiría una persona.
+  await page.getByLabel("Observaciones").fill("quítale el fondo y recórtalo, súbele el contraste");
+  await page.getByRole("button", { name: "AJUSTAR LOGOTIPO" }).click();
+  await expect(page.getByText(/logotipo ajustado|hace falta revisarlo/i)).toBeVisible({
+    timeout: 15000,
+  });
+
+  // Cada observación aparece con lo que se hizo con ella.
+  await expect(page.getByText(/tus observaciones/i)).toBeVisible();
+  await expect(page.getByText(/«quítale el fondo»/)).toBeVisible();
+  await expect(page.getByText(/«recórtalo»/)).toBeVisible();
+  await expect(page.getByText(/«súbele el contraste»/)).toBeVisible();
+  // Y queda dicho en la bitácora, junto a los demás pasos.
+  await expect(page.getByText(/se atendieron las 3 observaciones/i)).toBeVisible();
+});
+
+test("lo que no se puede hacer se dice, no se finge", async ({ page }) => {
+  await page.goto("/logotipo");
+
+  const png = await pngDePrueba(page, {
+    ancho: 400,
+    alto: 400,
+    x: 100,
+    y: 100,
+    w: 200,
+    h: 200,
+    color: "#0369a1",
+  });
+  await subir(page, png);
+
+  await page.getByLabel("Observaciones").fill("recórtalo y hazme un logotipo nuevo desde cero");
+  await page.getByRole("button", { name: "AJUSTAR LOGOTIPO" }).click();
+  await expect(page.getByText(/tus observaciones/i)).toBeVisible({ timeout: 15000 });
+
+  // Lo que sí se entiende se hace; lo que no, se declara.
+  await expect(page.getByText(/se atendieron \d de \d observaciones/i)).toBeVisible();
+  await expect(page.getByText(/no entendí eso/i)).toBeVisible();
+});

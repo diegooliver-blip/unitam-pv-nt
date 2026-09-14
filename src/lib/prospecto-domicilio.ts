@@ -256,8 +256,7 @@ export function faltaParaPerdido(p: Perdido): Falta[] {
 /* ── Cotizar al prospecto ──────────────────────────────────────────────────── */
 
 /** Un prospecto se cotiza UNA sola vez. `UscProspectos.cs:280` y `:828`. */
-export const puedeCotizarProspecto = (folioCotizacion: string): boolean =>
-  vacio(folioCotizacion);
+export const puedeCotizarProspecto = (folioCotizacion: string): boolean => vacio(folioCotizacion);
 
 export function motivoNoCotizar(folioCotizacion: string): string {
   if (puedeCotizarProspecto(folioCotizacion)) return "";

@@ -40,7 +40,8 @@
     "datos:probar:precios": "tsx evals/datos/reglas-precios-mantenimiento.ts",
     "datos:probar:todo": "node scripts/probar-todo.mjs",
     "datos:probar:logo": "tsx evals/datos/reglas-logo-compilador.ts",
-    "datos:probar:trazo": "tsx evals/datos/reglas-logo-trazo.ts"
+    "datos:probar:trazo": "tsx evals/datos/reglas-logo-trazo.ts",
+    "datos:probar:observaciones": "tsx evals/datos/reglas-logo-observaciones.ts"
   },
   "overrides": {
     "rolldown": "1.2.1"

@@ -295,7 +295,10 @@ comprobar(
   "y lo dice",
   motivoNoImprime({ logoAutorizado: "SI", estatus: "A" }).includes("no admite impresión"),
 );
-comprobar("sin motivo cuando si se puede", motivoNoImprime({ logoAutorizado: "SI", estatus: "E" }) === "");
+comprobar(
+  "sin motivo cuando si se puede",
+  motivoNoImprime({ logoAutorizado: "SI", estatus: "E" }) === "",
+);
 
 console.log("\nReimpresion: logotipos autorizados y pedido cerrado");
 comprobar(
@@ -411,7 +414,8 @@ comprobar("falta la entrada", faltanBord.includes("El pedido no ha entrado a BOR
 comprobar("falta la salida", faltanBord.includes("El pedido no ha salido de BORDADOS"));
 comprobar(
   "con entrada y salida no falta nada",
-  faltaParaAuditar(conBord, { ...SIN_MOVIMIENTOS, entroBordados: 1, salioBordados: 1 }).length === 0,
+  faltaParaAuditar(conBord, { ...SIN_MOVIMIENTOS, entroBordados: 1, salioBordados: 1 }).length ===
+    0,
 );
 comprobar(
   "un pedido sin retrabajo no pide nada",
@@ -421,7 +425,10 @@ comprobar(
   "arreglos y serigrafia se revisan igual",
   faltaParaAuditar([{ ...CAJA, retrabajos: "ARRE,SERI" }], SIN_MOVIMIENTOS).length === 4,
 );
-comprobar("el aviso explica la consecuencia", motivoAuditoriaIncompleta(faltanBord).includes("regresa completo"));
+comprobar(
+  "el aviso explica la consecuencia",
+  motivoAuditoriaIncompleta(faltanBord).includes("regresa completo"),
+);
 comprobar("sin faltantes no dice nada", motivoAuditoriaIncompleta([]) === "");
 
 console.log("\nEl auditado se cierra cuando no queda pieza por contar");
