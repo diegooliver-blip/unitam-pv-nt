@@ -133,6 +133,65 @@ cuando hay logotipos. Nuestra R24 no copia al ERP: **lo corrige**.
 
 ---
 
+## A.13 — LOS TRES BLOQUEOS ESTÁN RESUELTOS (2026-09-14, después del reporte)
+
+El checkout estaba incompleto: se había bajado solo `Unitam.UI/Core/Repositories/DataEntities`.
+El repositorio tiene **veintiocho** carpetas de primer nivel.
+
+### Bloqueo 1 — El motor de color · RESUELTO
+
+`Unitam.Utils/ColorDetector/` estaba en el mismo repositorio. El algoritmo completo:
+
+```
+ImageColorDetector.GetColorPalette(bitmap, N):
+  si ancho > 1200 o alto > 1200  ->  escalar a caber en 700x700 (bicúbico alta calidad)
+  ColorThief.GetPalette(img, colorCount: 255, quality: 10, ignoreWhite: false)
+  .Distinct()
+  .Take(N)
+  .Select(c => ColorHilo.FindClosestColorByRGB(c.R, c.G, c.B))
+  .GroupBy(RGB).Select(primero)          // dedupe por color de hilo
+```
+
+Y la distancia (`ColorHilo.cs:70-78`) es **euclidiana en RGB crudo**, sin espacio perceptual:
+
+```
+distancia = raíz( (R1-R2)² + (G1-G2)² + (B1-B2)² )
+```
+
+**ColorThief es una librería pública** (cuantización por corte de mediana modificado) **con
+puerto de JavaScript**, así que se reproduce idéntico en el navegador. Ya no hay que aproximar
+nada: con el catálogo cargado, nuestra sugerencia será **la misma** que la del ERP.
+
+> Detalle que importa: `ignoreWhite: false` — el blanco **sí** compite como color de hilo. Por eso
+> el fondo del aplanado cambia el resultado (K3), y ahora se sabe exactamente cómo.
+
+### Bloqueo 2 — El T-SQL · RESUELTO
+
+`BD/Stored Procedures/` tiene **1 578 procedimientos**, incluidos los cuatro que faltaban:
+`Spu_SolLogInsertaNvoLog`, `spu_pvuPuntContornoImgLogo_Ins`, `spu_RegionesPrendaPosic_Sel` y
+`spu_MedidasAreas_Lkp`. También `BD/Tables/` y `BD/Data/`.
+
+De `spu_pvuPuntContornoImgLogo_Ins` ya se confirmó: el contorno se guarda en
+`pvuPuntContornoImgLogo`, **se borra el anterior antes de insertar** (reemplaza, no acumula), y
+`Aro` se guarda como `numeric(8,2)`.
+
+### Bloqueo 3 — El tamaño del lienzo · DISUELTO, no resuelto
+
+Deja de importar porque **nosotros generamos, no interpretamos**. La fórmula se invierte:
+
+```
+medida_cm = (fin − ini) / holgura      →      (fin − ini) = medida_cm × holgura
+```
+
+Si queremos 6.8 cm con aro 5.5 (holgura 50), emitimos puntos separados 340 px. El lienzo solo
+haría falta para *leer* coordenadas ajenas. El único límite real es geométrico y se calcula solo:
+el círculo del aro mide `aro × holgura` píxeles de diámetro.
+
+Y el propio procedimiento trae un ejemplo con coordenadas reales en su comentario (X entre 71 y
+423, Y entre 152 y 347), que sirve de calibración sin pedirle nada a nadie.
+
+---
+
 ## B. Qué todavía no sabemos — `PENDIENTE DE CONFIRMAR`
 
 | # | Incógnita | Por qué importa | Cómo se resuelve |
