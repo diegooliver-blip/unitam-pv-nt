@@ -38,7 +38,8 @@
     "datos:probar:ticket": "tsx evals/datos/reglas-ticket-partida.ts",
     "datos:probar:aro": "tsx evals/datos/reglas-medidas-aro.ts",
     "datos:probar:precios": "tsx evals/datos/reglas-precios-mantenimiento.ts",
-    "datos:probar:todo": "node scripts/probar-todo.mjs"
+    "datos:probar:todo": "node scripts/probar-todo.mjs",
+    "datos:probar:logo": "tsx evals/datos/reglas-logo-compilador.ts"
   },
   "overrides": {
     "rolldown": "1.2.1"
