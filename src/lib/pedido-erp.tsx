@@ -60,6 +60,7 @@ import {
   type RenglonTalla,
   type Totales,
 } from "@/lib/calculo";
+import type { Pago } from "@/lib/pago";
 
 /** Folio con el formato real del ERP: serie de la sucursal + 15 dígitos. */
 export function folioSugerido(serie: string): string {
@@ -71,6 +72,10 @@ export function folioSugerido(serie: string): string {
 type Ctx = {
   encabezado: Encabezado;
   setEncabezado: (p: Partial<Encabezado>) => void;
+  /* Con que se esta pagando. Vive en el pedido, no en la pantalla: la hoja
+   * impresa y el checklist de cierre tambien lo necesitan. */
+  pagos: Pago[];
+  setPagos: (p: Pago[]) => void;
   opciones: Opciones;
   toggle: (k: keyof Opciones) => void;
   partidas: Partida[];
@@ -175,6 +180,7 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
   const [entrega, setEnt] = useState<Entrega>(ENTREGA_INICIAL);
   const [observaciones, setObservaciones] = useState(OBSERVACIONES_DEFAULT);
   const [firma, setFirma] = useState<string | null>(null);
+  const [pagos, setPagos] = useState<Pago[]>([]);
   const [folio, setFolio] = useState<string | null>(null);
   /* Respaldo de una sola jugada. Es lo que hace reversible cada edición que
    * RENO hace por voz: se guarda el estado ANTES de escribir y "Deshacer" lo
@@ -436,6 +442,7 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
     setEnt(ENTREGA_INICIAL);
     setObservaciones(OBSERVACIONES_DEFAULT);
     setFirma(null);
+    setPagos([]);
     setFolio(null);
   }, []);
 
@@ -451,6 +458,8 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
     setObservaciones,
     firma,
     setFirma,
+    pagos,
+    setPagos,
     folio,
     confirmar,
     totales,

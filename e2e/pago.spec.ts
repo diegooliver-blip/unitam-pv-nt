@@ -1,0 +1,126 @@
+import { expect, test, type Page } from "@playwright/test";
+
+/* Formas de pago · Facturas / Venta Mostrador del ERP, en la pantalla real.
+ *
+ * El ticket admite varios medios a la vez, el crédito los excluye a todos y el
+ * método de pago (PUE/PPD) no se elige: lo pone el crédito.
+ */
+
+async function pedidoHastaElCierre(page: Page) {
+  await page.goto("/");
+  await page.getByRole("button", { name: /cliente nuevo/i }).click();
+  await page.getByPlaceholder(/nombre, empresa/i).fill("CLIENTE DE PRUEBA");
+  await page.getByPlaceholder("833 123 4567").fill("8331234567");
+  await page.getByRole("button", { name: /solo el pedido/i }).click();
+  await page.getByRole("button", { name: "Elegir prendas" }).click();
+
+  await page.locator("img[src*='/prendas/']").first().click();
+  const mas = page.getByRole("button", { name: /agregar pieza/i }).first();
+  for (let i = 0; i < 25; i += 1) await mas.click();
+  await page.getByRole("button", { name: "Al carrito" }).click();
+  await page.getByRole("button", { name: "Personalizar el bordado" }).click();
+  await page.getByText(/este pedido lleva bordado/i).click();
+  await page.getByRole("button", { name: "Revisar y cerrar" }).click();
+  await expect(page.getByText(/paso 4 de 4/i)).toBeVisible();
+}
+
+const importe = (page: Page) => page.getByLabel("Importe del pago");
+const registrar = (page: Page) => page.getByRole("button", { name: "Registrar pago" });
+
+test("el cobro dice con qué se está pagando, no solo cuánto", async ({ page }) => {
+  await pedidoHastaElCierre(page);
+
+  // Los medios del ticket del ERP estan en pantalla.
+  await expect(page.getByText(/con qué está pagando/i)).toBeVisible();
+  for (const medio of ["Efectivo", "T. crédito", "Transferencia", "Cheque"]) {
+    await expect(page.getByRole("button", { name: medio, exact: true })).toBeVisible();
+  }
+
+  await importe(page).fill("500");
+  await registrar(page).click();
+
+  // Queda asentado, y el metodo se deduce solo.
+  await expect(page.getByText(/método de pago PUE/i)).toBeVisible();
+  await expect(page.getByText(/una sola exhibición/i)).toBeVisible();
+});
+
+test("dos medios conviven en el mismo cobro", async ({ page }) => {
+  await pedidoHastaElCierre(page);
+
+  await importe(page).fill("500");
+  await registrar(page).click();
+  await page.getByRole("button", { name: "T. crédito", exact: true }).click();
+  await importe(page).fill("100");
+  await registrar(page).click();
+
+  await expect(page.getByRole("button", { name: /quitar el pago con efectivo/i })).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: /quitar el pago con tarjeta de crédito/i }),
+  ).toBeVisible();
+});
+
+test("en tarjeta no se puede cobrar de más; en efectivo sí y hay cambio", async ({ page }) => {
+  await pedidoHastaElCierre(page);
+
+  // Tarjeta por encima de lo que falta: el ERP lo bloquea, aqui tambien.
+  await page.getByRole("button", { name: "T. débito", exact: true }).click();
+  await importe(page).fill("99999");
+  await registrar(page).click();
+  await expect(page.getByText(/no admite cobrar de más/i)).toBeVisible();
+
+  // En efectivo se aplica lo que se debe y el resto es cambio.
+  await page.getByRole("button", { name: "Efectivo", exact: true }).click();
+  await importe(page).fill("99999");
+  await registrar(page).click();
+  await expect(page.getByText(/cambio para el cliente/i)).toBeVisible();
+});
+
+test("un cobro a medias frena el pedido y dice cuánto falta", async ({ page }) => {
+  await pedidoHastaElCierre(page);
+
+  await importe(page).fill("100");
+  await registrar(page).click();
+
+  await expect(
+    page.getByText(/faltan .* por cubrir de lo que se cobra hoy/i).first(),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Levantar el pedido", exact: true }),
+  ).toBeDisabled();
+});
+
+test("a un cliente nuevo no se le ofrece crédito, y se dice por qué", async ({ page }) => {
+  await pedidoHastaElCierre(page);
+
+  const credito = page.getByRole("button", { name: "Crédito", exact: true });
+  await expect(credito).toBeDisabled();
+  await expect(page.getByText(/todavía no está registrado/i)).toBeVisible();
+});
+
+test("lo pagado sale en la hoja que se lleva el cliente", async ({ page }) => {
+  await pedidoHastaElCierre(page);
+
+  await page.getByRole("button", { name: "Transferencia", exact: true }).click();
+  await importe(page).fill("99999");
+  await registrar(page).click();
+  await expect(page.getByText(/no admite cobrar de más/i)).toBeVisible();
+
+  // Con el campo vacio se cobra exactamente lo que falta, al centavo: seguir
+  // un importe redondeado dejaba centavos pendientes y frenaba el pedido.
+  await importe(page).fill("");
+  await page.getByLabel("Referencia del pago").fill("4417");
+  await page.getByRole("button", { name: /^Cobrar \$/ }).click();
+  await expect(page.getByText(/falta por cubrir \$0\.00/i)).toBeVisible();
+
+  await page.locator('input[type="date"]').fill("2026-12-24");
+  await page.getByText(/el cliente aceptó esta fecha/i).click();
+  await page.getByRole("button", { name: "Levantar el pedido", exact: true }).click();
+  await expect(page.getByRole("heading", { name: /pedido levantado/i })).toBeVisible();
+
+  const hoja = page.locator(".hoja-impresa");
+  const texto =
+    (await hoja.innerText({ timeout: 5000 }).catch(() => "")) || (await hoja.textContent()) || "";
+  expect(texto).toContain("Transferencia electrónica");
+  expect(texto).toContain("4417");
+  expect(texto).toContain("PUE");
+});

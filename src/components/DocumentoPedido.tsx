@@ -5,6 +5,7 @@ import { formatoFecha } from "@/lib/entrega-plazo";
 import { sinVerificar } from "@/lib/existencia";
 import { MarcaDemo } from "@/components/MarcaDemo";
 import { partirFolio } from "@/lib/folio";
+import { formaDe, metodoDePago, type Pago } from "@/lib/pago";
 
 /* El documento que el cliente se lleva · R27.
  *
@@ -31,6 +32,7 @@ export function DocumentoPedido({
   entrega,
   observaciones,
   firma,
+  pagos = [],
 }: {
   folio: string;
   encabezado: Encabezado;
@@ -39,6 +41,9 @@ export function DocumentoPedido({
   entrega: Entrega;
   observaciones: string;
   firma: string | null;
+  /* Con qué se pagó. En el ERP esto va en el ticket: el cliente tiene que poder
+   * ver que su tarjeta se cobró por lo que dijo, y con qué referencia. */
+  pagos?: readonly Pago[];
 }) {
   const suc = SUCURSALES.find((s) => s.clave === e.sucursal);
   const servicios = serviciosDe(partidas);
@@ -205,11 +210,24 @@ export function DocumentoPedido({
             <dt>Total</dt>
             <dd>{formatoMXN(t.total)}</dd>
           </div>
+          {pagos.map((p) => (
+            <div key={p.id}>
+              <dt>
+                {formaDe(p.clave).nombre}
+                {p.referencia.trim() ? ` · ref. ${p.referencia.trim()}` : ""}
+              </dt>
+              <dd>{formatoMXN(p.importe)}</dd>
+            </div>
+          ))}
           {e.montoApartado > 0 && (
             <>
               <div>
                 <dt>Recibido</dt>
                 <dd>{formatoMXN(e.montoApartado)}</dd>
+              </div>
+              <div>
+                <dt>Método de pago</dt>
+                <dd>{metodoDePago(pagos)}</dd>
               </div>
               <div className="hoja-total">
                 <dt>Saldo</dt>

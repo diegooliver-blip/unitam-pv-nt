@@ -85,6 +85,7 @@ qué impacto tiene, qué dato haría falta y en qué archivo del NT está la pru
 | — | **Cotización (R7)**: el pedido sin compromiso, y el prospecto | `src/lib/cotizacion.ts` |
 | — | **Domicilio completo si no es entrega local**: bloquea el pedido | `src/lib/domicilio.ts` |
 | — | **Folio con estructura real**: serie de la sucursal + folio, 17 caracteres | `src/lib/folio.ts` |
+| — | **Formas de pago del ticket**: los 7 medios reales, crédito excluyente que fuerza PPD, digitalización que lo prohíbe | `src/lib/pago.ts` |
 
 ## 4. La ultima pieza terminada, con detalle
 

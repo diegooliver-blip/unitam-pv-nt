@@ -27,10 +27,18 @@ function Icono({ estado }: { estado: PuntoDeCierre["estado"] }) {
 }
 
 export function ChecklistCierre({ onIrAPaso }: { onIrAPaso: (paso: number) => void }) {
-  const { encabezado, partidas, totales, entrega, firma, opciones } = usePedido();
+  const { encabezado, partidas, totales, entrega, firma, opciones, pagos } = usePedido();
   const [abierto, setAbierto] = useState(false);
 
-  const puntos = revisarCierre(encabezado, partidas, totales, entrega, firma, opciones.incluirLogo);
+  const puntos = revisarCierre(
+    encabezado,
+    partidas,
+    totales,
+    entrega,
+    firma,
+    opciones.incluirLogo,
+    pagos,
+  );
   const frena = bloqueos(puntos);
   const pct = Math.round(avance(puntos) * 100);
   const listos = puntos.filter((p) => p.estado === "listo").length;

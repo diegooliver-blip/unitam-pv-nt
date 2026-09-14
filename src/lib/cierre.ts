@@ -5,6 +5,7 @@ import { faltaExistencia, motivoExistencia, sinVerificar, sucursalEsLibre } from
 import { estadoEntrega, motivoEntrega } from "@/lib/entrega-plazo";
 import { faltaDomicilio, motivoDomicilio } from "@/lib/domicilio";
 import { anticipoDe } from "@/lib/anticipo";
+import { formaDe, metodoDePago, type Pago } from "@/lib/pago";
 import { bordadosDeRenglon } from "@/lib/calculo";
 
 /* Qué le falta a este pedido para poder cerrarse.
@@ -42,6 +43,9 @@ export function revisarCierre(
   entrega: Entrega,
   firma: string | null,
   incluirLogo: boolean,
+  /* Con qué se está pagando. Opcional porque el checklist también corre antes
+   * de que exista un solo peso capturado. */
+  pagos: readonly Pago[] = [],
 ): PuntoDeCierre[] {
   const puntos: PuntoDeCierre[] = [];
 
@@ -162,12 +166,18 @@ export function revisarCierre(
           ? anticipo.explicacion
           : cobrado < anticipo.montoMinimo
             ? `No alcanza el mínimo para dejarlo en firme.`
-            : `Recibido, queda a deber ${(totales.total - cobrado).toLocaleString("es-MX", { style: "currency", currency: "MXN" })}.`,
+            : `${medios(pagos)}. Queda a deber ${(totales.total - cobrado).toLocaleString("es-MX", { style: "currency", currency: "MXN" })} · ${metodoDePago(pagos)}.`,
       paso: 3,
     });
   }
 
   return puntos;
+}
+
+/** Con qué se pagó, dicho corto para el renglón del checklist. */
+function medios(pagos: readonly Pago[]): string {
+  if (pagos.length === 0) return "Recibido";
+  return pagos.map((p) => formaDe(p.clave).corto).join(" + ");
 }
 
 export function bloqueos(puntos: PuntoDeCierre[]): PuntoDeCierre[] {

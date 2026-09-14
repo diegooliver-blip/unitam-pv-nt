@@ -39,6 +39,25 @@ import { anticipoDe, UMBRAL_ANTICIPO_MXN } from "@/lib/anticipo";
 import { faltaParaCotizar, faltaParaPedido, PROSPECTO_VACIO } from "@/lib/cotizacion";
 import { folioSugerido } from "@/lib/pedido-erp";
 import { faltaDomicilio, motivoDomicilio } from "@/lib/domicilio";
+import { esMostrador } from "@/lib/sat";
+import {
+  agregarPago,
+  AVISO_CREDITO_SIN_VALIDAR,
+  cobroBloqueado,
+  creditoImposible,
+  esCredito,
+  faltaParaCobrar,
+  FORMAS_PAGO,
+  formaDe,
+  metodoDePago,
+  pendienteDe,
+  quitarPago,
+  revisarPago,
+  totalPagado,
+  explicacionMetodo,
+  type ClaveFormaPago,
+  type Pago,
+} from "@/lib/pago";
 
 export function Paso4Cerrar({ onAtras }: { onAtras: () => void }) {
   const {
@@ -54,12 +73,21 @@ export function Paso4Cerrar({ onAtras }: { onAtras: () => void }) {
     setObservaciones,
     firma,
     setFirma,
+    pagos,
+    setPagos,
     folio,
     confirmar,
     reiniciar,
   } = usePedido();
   const [verObs, setVerObs] = useState(false);
   const [cambio, setCambio] = useState(0);
+  /* Formas de pago del ticket · Facturas/Venta Mostrador del ERP. Un cobro real
+   * casi nunca es un solo medio: mitad efectivo, mitad tarjeta. Hasta hoy aqui
+   * habia un unico campo de "monto recibido" que no decia COMO se pago. */
+  const [medio, setMedio] = useState<ClaveFormaPago>("EF");
+  const [importeTecleado, setImporteTecleado] = useState("");
+  const [referencia, setReferencia] = useState("");
+  const [rechazoPago, setRechazoPago] = useState<string | null>(null);
   /* La cotizacion es un pedido SIN COMPROMISO: no pide anticipo ni fecha, y
    * puede ir a nombre de un prospecto. En mostrador mucha gente entra solo a
    * preguntar precios, y hasta hoy la plataforma los obligaba a levantar un
@@ -101,8 +129,71 @@ export function Paso4Cerrar({ onAtras }: { onAtras: () => void }) {
    * no tenia paso de cobro. El ERP si lo tiene (MontoApartado) y nuestro
    * encabezado tambien, solo que nadie lo capturaba. */
   const anticipo = anticipoDe(t.total);
-  const aCobrar = e.montoApartado > 0 ? e.montoApartado : anticipo.montoMinimo;
-  const cobroInsuficiente = e.montoApartado > 0 && e.montoApartado < anticipo.montoMinimo;
+  const pagado = totalPagado(pagos);
+  /* Lo que se esta cobrando HOY. Por omision el anticipo minimo; los atajos lo
+   * suben al total. No es lo mismo que lo ya capturado en formas de pago. */
+  const [objetivo, setObjetivo] = useState<number | null>(null);
+  const aCobrarHoy = objetivo ?? anticipo.montoMinimo;
+  const pendiente = pendienteDe(aCobrarHoy, pagos);
+  const aCobrar = pagado > 0 ? pagado : anticipo.montoMinimo;
+  const cobroInsuficiente = pagado > 0 && pagado < anticipo.montoMinimo;
+
+  /* Digitalizacion: el ERP exige logos relacionados y prohibe el credito
+   * (UscVentaMostrador.cs:594 y :601). Aqui la digitalizacion SALE de los
+   * logotipos del pedido, asi que lo que falta detectar es el arte sin clave. */
+  const logosRelacionados = servicios.filter(
+    (x) => x.detalle.logo.trim() || x.detalle.logoNombre.trim(),
+  ).length;
+  /* Se factura cuando hay RFC del cliente y no es el generico de mostrador. */
+  const facturar = Boolean(e.rfc.trim()) && !esMostrador(e.rfc);
+  const faltaCobro = faltaParaCobrar({
+    aCobrar: aCobrarHoy,
+    pagos,
+    hayDigitalizacion: servicios.length > 0,
+    logosRelacionados,
+    regimenFiscal: e.regimenFiscal,
+    facturar,
+  });
+  const noHayCredito = creditoImposible({
+    hayDigitalizacion: servicios.length > 0,
+    clienteRegistrado: e.registrado,
+  });
+
+  /** Un pago entra y el encabezado se entera: montoApartado es la suma, no un
+   * numero tecleado aparte. */
+  function asentarPagos(siguientes: Pago[]) {
+    setPagos(siguientes);
+    setEncabezado({ montoApartado: totalPagado(siguientes) });
+  }
+
+  function capturarPago() {
+    /* Campo vacio = se cobra exactamente lo que falta. Es el caso comun en
+     * mostrador y evita que un redondeo deje tres centavos pendientes
+     * bloqueando el pedido. */
+    const tecleado = importeTecleado.trim()
+      ? Number(importeTecleado.replace(/[^\d.]/g, "")) || 0
+      : pendiente;
+    // El credito entra por el total, nunca por una parte (UscGridPagos.cs:62).
+    const monto = medio === "CR" ? t.total : tecleado;
+    const revision = revisarPago(medio, monto, medio === "CR" ? t.total : pendiente);
+    if (revision.rechazo) {
+      setRechazoPago(revision.rechazo.motivo);
+      return;
+    }
+    setRechazoPago(null);
+    setCambio(revision.cambio);
+    asentarPagos(
+      agregarPago(pagos, {
+        id: `pg${pagos.length + 1}-${medio}`,
+        clave: medio,
+        importe: revision.aplica,
+        referencia: referencia.trim(),
+        autorizacion: "",
+      }),
+    );
+    setImporteTecleado("");
+    setReferencia("");
+  }
 
   /* Un pedido con bordado necesita firma; uno sin bordado no tiene diseño que
    * aprobar, y pedirla sería un trámite inventado. */
@@ -124,6 +215,7 @@ export function Paso4Cerrar({ onAtras }: { onAtras: () => void }) {
           entrega={entrega}
           observaciones={observaciones}
           firma={firma}
+          pagos={pagos}
         />
         <div className="aurora mx-auto w-full max-w-lg text-center">
           <span className="pop-in mx-auto grid size-16 place-items-center rounded-full bg-success/15">
@@ -642,7 +734,12 @@ export function Paso4Cerrar({ onAtras }: { onAtras: () => void }) {
         </div>
       </section>
 
-      {/* R26 · Lo que hay que cobrar hoy. */}
+      {/* R26 y Facturas/Venta Mostrador · Lo que se cobra hoy y CON QUÉ.
+       *
+       * Antes aquí había un solo campo, "monto recibido", que no decía cómo se
+       * pagó. El ticket del ERP admite varias formas de pago a la vez, cada una
+       * con su referencia, y el método de pago (PUE/PPD) no se elige: lo pone
+       * el crédito. Ver src/lib/pago.ts */}
       {t.total > 0 && (
         <section className="mt-5 rounded-2xl border border-border bg-card p-4">
           <h3 className="flex items-center gap-1.5 text-[11px] font-bold tracking-[0.14em] text-primary uppercase">
@@ -653,73 +750,182 @@ export function Paso4Cerrar({ onAtras }: { onAtras: () => void }) {
             {anticipo.explicacion}
           </p>
 
-          <div className="mt-3 flex flex-wrap items-end gap-2.5">
-            {anticipo.admiteAnticipo && (
-              <div className="flex gap-1.5">
-                <button
-                  type="button"
-                  onClick={() => setEncabezado({ montoApartado: anticipo.montoMinimo })}
-                  className={`touch press rounded-xl border-2 px-3.5 text-xs font-bold ${
-                    Math.abs(e.montoApartado - anticipo.montoMinimo) < 0.01
-                      ? "border-primary bg-brand-50 text-primary"
-                      : "border-border bg-card text-muted-foreground"
-                  }`}
-                >
-                  Anticipo 50 %
-                  <span className="ml-1.5 tabular-nums">{formatoMXN(anticipo.montoMinimo)}</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setEncabezado({ montoApartado: t.total })}
-                  className={`touch press rounded-xl border-2 px-3.5 text-xs font-bold ${
-                    Math.abs(e.montoApartado - t.total) < 0.01
-                      ? "border-primary bg-brand-50 text-primary"
-                      : "border-border bg-card text-muted-foreground"
-                  }`}
-                >
-                  Pago total
-                  <span className="ml-1.5 tabular-nums">{formatoMXN(t.total)}</span>
-                </button>
-              </div>
-            )}
-
-            <label className="block">
-              <span className="mb-1.5 block text-[11px] font-bold text-foreground">
-                Monto recibido
-              </span>
-              <input
-                inputMode="decimal"
-                value={e.montoApartado || ""}
-                placeholder={String(Math.round(anticipo.montoMinimo))}
-                onChange={(ev) => {
-                  /* El ERP no deja que el pago exceda el importe: aplica solo lo
-                   * que se debe y lo demas es cambio (Facturas/UscVentaMostrador). */
-                  const tecleado = Number(ev.target.value.replace(/[^\d.]/g, "")) || 0;
-                  setEncabezado({ montoApartado: Math.min(tecleado, t.total) });
-                  setCambio(Math.max(0, tecleado - t.total));
-                }}
-                className={`min-h-12 w-32 rounded-xl border bg-card px-3 text-sm font-bold tabular-nums outline-none focus:ring-4 focus:ring-ring/20 ${
-                  cobroInsuficiente ? "border-warning" : "border-input focus:border-primary"
+          {/* Cuánto: el anticipo mínimo o el total. */}
+          {anticipo.admiteAnticipo && (
+            <div className="mt-3 flex gap-1.5">
+              <button
+                type="button"
+                onClick={() => setObjetivo(anticipo.montoMinimo)}
+                className={`touch press rounded-xl border-2 px-3.5 text-xs font-bold ${
+                  Math.abs(aCobrarHoy - anticipo.montoMinimo) < 0.01
+                    ? "border-primary bg-brand-50 text-primary"
+                    : "border-border bg-card text-muted-foreground"
                 }`}
-              />
-            </label>
+              >
+                Anticipo 50 %
+                <span className="ml-1.5 tabular-nums">{formatoMXN(anticipo.montoMinimo)}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setObjetivo(t.total)}
+                className={`touch press rounded-xl border-2 px-3.5 text-xs font-bold ${
+                  Math.abs(aCobrarHoy - t.total) < 0.01
+                    ? "border-primary bg-brand-50 text-primary"
+                    : "border-border bg-card text-muted-foreground"
+                }`}
+              >
+                Pago total
+                <span className="ml-1.5 tabular-nums">{formatoMXN(t.total)}</span>
+              </button>
+            </div>
+          )}
+
+          {/* Con qué: las formas de pago reales del ticket. */}
+          <p className="mt-4 text-[11px] font-bold text-foreground">Con qué está pagando</p>
+          <div className="mt-1.5 flex flex-wrap gap-1.5">
+            {FORMAS_PAGO.map((f) => {
+              const vetado = f.clave === "CR" ? noHayCredito : null;
+              return (
+                <button
+                  key={f.clave}
+                  type="button"
+                  disabled={Boolean(vetado)}
+                  title={vetado ?? f.nombre}
+                  onClick={() => {
+                    setMedio(f.clave);
+                    setRechazoPago(null);
+                  }}
+                  className={`touch press rounded-xl border-2 px-3 text-xs font-bold disabled:cursor-not-allowed disabled:border-border disabled:bg-muted disabled:text-muted-foreground ${
+                    medio === f.clave
+                      ? "border-primary bg-brand-50 text-primary"
+                      : "border-border bg-card text-muted-foreground"
+                  }`}
+                >
+                  {f.corto}
+                </button>
+              );
+            })}
+          </div>
+          {noHayCredito && (
+            <p className="mt-1.5 text-[11px] text-muted-foreground">{noHayCredito}</p>
+          )}
+
+          <div className="mt-3 flex flex-wrap items-end gap-2.5">
+            {medio !== "CR" && (
+              <label className="block">
+                <span className="mb-1.5 block text-[11px] font-bold text-foreground">
+                  {formaDe(medio).nombre}
+                </span>
+                <input
+                  inputMode="decimal"
+                  aria-label="Importe del pago"
+                  value={importeTecleado}
+                  placeholder={pendiente.toFixed(2)}
+                  onChange={(ev) => {
+                    setImporteTecleado(ev.target.value);
+                    setRechazoPago(null);
+                  }}
+                  className={`min-h-12 w-32 rounded-xl border bg-card px-3 text-sm font-bold tabular-nums outline-none focus:ring-4 focus:ring-ring/20 ${
+                    rechazoPago ? "border-destructive" : "border-input focus:border-primary"
+                  }`}
+                />
+              </label>
+            )}
+            {formaDe(medio).pideReferencia && (
+              <label className="block">
+                <span className="mb-1.5 block text-[11px] font-bold text-foreground">
+                  Referencia
+                </span>
+                <input
+                  aria-label="Referencia del pago"
+                  value={referencia}
+                  placeholder="últimos 4 dígitos"
+                  onChange={(ev) => setReferencia(ev.target.value)}
+                  className="min-h-12 w-40 rounded-xl border border-input bg-card px-3 text-sm outline-none focus:border-primary focus:ring-4 focus:ring-ring/20"
+                />
+              </label>
+            )}
+            <button
+              type="button"
+              onClick={capturarPago}
+              className="touch press min-h-12 rounded-xl border-2 border-primary bg-brand-50 px-4 text-xs font-bold text-primary"
+            >
+              {medio === "CR"
+                ? `Dejar a crédito ${formatoMXN(t.total)}`
+                : importeTecleado.trim()
+                  ? "Registrar pago"
+                  : `Cobrar ${formatoMXN(pendiente)}`}
+            </button>
 
             <p className="text-[11px] text-muted-foreground">
-              Mínimo para dejarlo en firme:{" "}
+              Falta por cubrir{" "}
               <span className="font-bold tabular-nums text-foreground">
-                {formatoMXN(anticipo.montoMinimo)}
+                {formatoMXN(pendiente)}
               </span>
-              {anticipo.admiteAnticipo && (
-                <>
-                  <br />
-                  Queda a deber{" "}
-                  <span className="font-bold tabular-nums text-foreground">
-                    {formatoMXN(Math.max(0, t.total - aCobrar))}
-                  </span>
-                </>
-              )}
+              <br />
+              Queda a deber{" "}
+              <span className="font-bold tabular-nums text-foreground">
+                {formatoMXN(Math.max(0, t.total - pagado))}
+              </span>
             </p>
           </div>
+
+          {rechazoPago && (
+            <p
+              role="alert"
+              className="mt-2 rounded-xl border border-destructive bg-destructive/10 px-3 py-2 text-[11px] font-semibold text-destructive"
+            >
+              {rechazoPago}
+            </p>
+          )}
+
+          {/* Lo capturado. Cada renglón se puede quitar: el ERP también deja. */}
+          {pagos.length > 0 && (
+            <ul className="mt-3 space-y-1.5">
+              {pagos.map((pg) => (
+                <li
+                  key={pg.id}
+                  className="flex items-center gap-2 rounded-xl border border-border bg-muted/40 px-3 py-2 text-xs"
+                >
+                  <span className="font-bold text-foreground">{formaDe(pg.clave).nombre}</span>
+                  {pg.referencia && (
+                    <span className="text-muted-foreground">ref. {pg.referencia}</span>
+                  )}
+                  <span className="ml-auto font-bold tabular-nums text-foreground">
+                    {formatoMXN(pg.importe)}
+                  </span>
+                  <button
+                    type="button"
+                    aria-label={`Quitar el pago con ${formaDe(pg.clave).nombre}`}
+                    onClick={() => {
+                      asentarPagos(quitarPago(pagos, pg.id));
+                      setCambio(0);
+                    }}
+                    className="touch press rounded-lg border border-border bg-card px-2 text-[11px] font-bold text-muted-foreground"
+                  >
+                    Quitar
+                  </button>
+                </li>
+              ))}
+              <li className="flex flex-wrap items-center gap-x-2 px-3 pt-1 text-xs">
+                <span className="font-bold text-foreground">
+                  Método de pago {metodoDePago(pagos)}
+                </span>
+                <span className="text-muted-foreground">
+                  {explicacionMetodo(metodoDePago(pagos))}
+                </span>
+                <span className="ml-auto font-bold tabular-nums text-foreground">
+                  {formatoMXN(pagado)}
+                </span>
+              </li>
+            </ul>
+          )}
+
+          {esCredito(pagos) && (
+            <p className="mt-2 rounded-xl border border-warning bg-warning/10 px-3 py-2 text-[11px] font-semibold text-warning-foreground">
+              {AVISO_CREDITO_SIN_VALIDAR}
+            </p>
+          )}
 
           {cambio > 0 && (
             <p className="mt-2 text-[11px] font-bold text-success">
@@ -728,10 +934,23 @@ export function Paso4Cerrar({ onAtras }: { onAtras: () => void }) {
           )}
           {cobroInsuficiente && (
             <p className="mt-2 text-[11px] font-semibold text-warning-foreground">
-              Con {formatoMXN(e.montoApartado)} no alcanza. Un pedido de más de{" "}
+              Con {formatoMXN(pagado)} no alcanza. Un pedido de más de{" "}
               {formatoMXN(UMBRAL_ANTICIPO_MXN)} se puede dejar con el 50 %, pero no con menos.
             </p>
           )}
+          {faltaCobro.map((f) => (
+            <p
+              key={f.id}
+              role={f.bloquea ? "alert" : "status"}
+              className={`mt-2 rounded-xl px-3 py-2 text-[11px] font-semibold ${
+                f.bloquea
+                  ? "border border-destructive bg-destructive/10 text-destructive"
+                  : "text-muted-foreground"
+              }`}
+            >
+              {f.que}
+            </p>
+          ))}
         </section>
       )}
 
@@ -875,7 +1094,8 @@ export function Paso4Cerrar({ onAtras }: { onAtras: () => void }) {
             (hayBordado && !firma) ||
             faltaDigi.length > 0 ||
             faltaStock.length > 0 ||
-            faltaDir.length > 0
+            faltaDir.length > 0 ||
+            cobroBloqueado(faltaCobro)
           }
           className="touch press cta-primario inline-flex flex-1 items-center justify-center gap-2 rounded-xl px-6 text-base font-bold text-primary-foreground shadow-[var(--shadow-glow)] disabled:cursor-not-allowed disabled:bg-muted disabled:bg-none disabled:text-muted-foreground"
         >
