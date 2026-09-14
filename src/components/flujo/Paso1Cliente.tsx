@@ -475,6 +475,39 @@ export function Paso1Cliente({ onContinuar }: { onContinuar: () => void }) {
           </div>
         </div>
 
+        {/* ── Quién atiende ──────────────────────────────────────────────
+         * El ERP no guarda un cliente sin vendedor (UscClientesEdit.cs:455) ni
+         * factura sin agente (UscVentaMostrador.cs:699). Hasta hoy la
+         * plataforma no lo capturaba en ninguna pantalla: todo pedido levantado
+         * en tablet habria sido rechazado al llegar al ERP.
+         *
+         * Se pregunta UNA VEZ por tablet, como la sucursal, y se recuerda: la
+         * misma persona levanta veinte pedidos seguidos. */}
+        <div className="flex flex-wrap items-center gap-3 rounded-lg border border-border bg-secondary/60 px-4 py-3">
+          <span className="grid size-9 shrink-0 place-items-center rounded-md bg-primary text-white">
+            <UserRound className="size-4" />
+          </span>
+          <label className="min-w-0 flex-1">
+            <span className="block text-[11px] font-medium tracking-wide text-muted-foreground uppercase">
+              Quién atiende
+            </span>
+            <input
+              value={e.agente}
+              onChange={(ev) => setEncabezado({ agente: ev.target.value.toUpperCase() })}
+              placeholder="Tu nombre o número de nómina"
+              aria-label="Quién atiende"
+              className={`mt-0.5 w-full rounded-md border bg-card px-3 py-2 text-sm font-semibold outline-none focus:ring-4 focus:ring-ring/20 ${
+                e.agente.trim() ? "border-input focus:border-primary" : "border-warning"
+              }`}
+            />
+          </label>
+          {!e.agente.trim() && (
+            <p className="w-full text-[11px] font-semibold text-warning-foreground">
+              Sin esto el pedido no se puede levantar: el sistema no acepta un pedido sin vendedor.
+            </p>
+          )}
+        </div>
+
         {/* La lista de precios es la decisión de mayor impacto del pedido:
          * segmentada y visible, no un desplegable gris. */}
         <div>

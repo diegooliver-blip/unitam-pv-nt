@@ -130,7 +130,7 @@ comprobar(
 
 console.log("\nTodo resuelto = nada que frene");
 const listo = revisarCierre(
-  { ...ENC, cliente: "DIEGO", montoApartado: t.total },
+  { ...ENC, cliente: "DIEGO", agente: "ROSA M.", montoApartado: t.total },
   ps,
   t,
   { ...ENT, fechaEntrega: "2026-12-24", fechaAceptada: true },

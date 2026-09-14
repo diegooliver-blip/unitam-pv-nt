@@ -131,7 +131,34 @@ selector honesto.
 
 ---
 
-## 7. Lo que NO estamos pidiendo
+## 7. El estado de cobro del logotipo
+
+**Qué desbloquea.** R25. Hoy la plataforma decide si cobra digitalización con un booleano
+nuestro —`arteDelCliente`— que es un buen proxy: si el arte lo trae el cliente, se cobra; si
+el logotipo sale del índice, no. Eso cubre el caso normal y evita el doble cobro.
+
+Lo que NO cubre es el tercer estado. El ERP guarda `Cobrado` con **tres** valores:
+
+| Valor | Qué significa |
+|---|---|
+| `S` | ya se cobró la digitalización de este logotipo |
+| `N` | no se ha cobrado |
+| vacío | logotipo ANTIGUO, anterior al control de cobro |
+
+El caso que hoy no se puede resolver: **un cliente trae el mismo arte que ya pagó antes**.
+Para nosotros es arte nuevo y se le vuelve a cobrar. Con la columna `Cobrado` en el índice,
+deja de serlo.
+
+Y hay una pregunta de negocio que el ERP tampoco resuelve en código: **un logotipo ANTIGUO
+(vacío) que se reutiliza, ¿se cobra o no?** Nadie lo decide allá; hoy queda al criterio de
+quien atiende. Vale la pena decidirlo de este lado.
+
+**Lo que pedimos.** La columna `Cobrado` junto a la clave, en el mismo vaciado del índice de
+logotipos que ya tenemos.
+
+---
+
+## 8. Lo que NO estamos pidiendo
 
 Datos personales de clientes, el CSV de pedidos, o acceso de escritura a nada. Todo lo de
 arriba es **lectura de catálogos**, y tres de los cuatro son cifras de inventario y capacidad,

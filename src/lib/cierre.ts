@@ -61,6 +61,41 @@ export function revisarCierre(
     paso: 0,
   });
 
+  /* ── Quién atiende · el pedido no existe sin vendedor ─────────────────
+   * El ERP no guarda un cliente sin vendedor (UscClientesEdit.cs:455) ni
+   * factura sin agente (UscVentaMostrador.cs:699). Un pedido sin agente se ve
+   * terminado en la tablet y lo rechazan al llegar.
+   *
+   * AVISA, NO BLOQUEA todavia: alla es rechazo duro, pero convertirlo en
+   * bloqueo aqui deja de levantar pedidos hasta que alguien escriba su nombre,
+   * y eso es decision de producto. Cambiar "avisa" por "bloquea" es lo unico
+   * que hace falta el dia que se decida. */
+  const conAgente = encabezado.agente.trim().length > 0;
+  puntos.push({
+    id: "agente",
+    titulo: "Quién atiende",
+    estado: conAgente ? "listo" : "avisa",
+    detalle: conAgente
+      ? encabezado.agente
+      : "Falta decir quién está levantando el pedido. El sistema no lo acepta sin vendedor.",
+    paso: 0,
+  });
+
+  /* ── Sucursal de la tablet ────────────────────────────────────────────
+   * PRUEBAS es una sucursal real (serie PB, 11 renglones en todo el
+   * histórico) pero no es donde se vende. Si la tablet no se configuró, el
+   * pedido saldría a nombre de la sucursal de pruebas y el folio diría que
+   * salió de ahí. Avisa, no bloquea: es configuración, no captura. */
+  if (encabezado.sucursal === "PRUEBAS")
+    puntos.push({
+      id: "sucursal",
+      titulo: "Sucursal",
+      estado: "avisa",
+      detalle:
+        "Esta tablet todavía dice PRUEBAS. Cámbiala a tu sucursal antes de levantar pedidos.",
+      paso: 0,
+    });
+
   /* ── Prendas ─────────────────────────────────────────────────────────── */
   const piezas = partidas.reduce((a, p) => a + p.renglones.reduce((b, r) => b + r.cantidad, 0), 0);
   puntos.push({

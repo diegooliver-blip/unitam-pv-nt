@@ -11,7 +11,13 @@ import {
 import { precioPrenda } from "@/lib/catalogo-oficial";
 import { SUCURSALES } from "@/lib/datos-reales";
 import { listaValida } from "@/lib/precios";
-import { leerSucursal, guardarSucursal, type TamanoBordado } from "@/lib/bordado";
+import {
+  leerSucursal,
+  guardarSucursal,
+  type TamanoBordado,
+  leerAgente,
+  guardarAgente,
+} from "@/lib/bordado";
 import { guardarBorrador, leerBorrador, olvidarBorrador, type Borrador } from "@/lib/borrador";
 
 /* Estado único del pedido. Los cuatro pasos leen y escriben aquí.
@@ -174,6 +180,7 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
   const [encabezado, setEnc] = useState<Encabezado>(() => ({
     ...ENCABEZADO_INICIAL,
     sucursal: leerSucursal(ENCABEZADO_INICIAL.sucursal),
+    agente: leerAgente(),
   }));
   const [opciones, setOpciones] = useState<Opciones>(OPCIONES_INICIALES);
   const [partidas, setPartidas] = useState<Partida[]>([]);
@@ -194,6 +201,7 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
   const setEncabezado = useCallback((p: Partial<Encabezado>) => {
     setEnc((e) => {
       if (p.sucursal && p.sucursal !== e.sucursal) guardarSucursal(p.sucursal);
+      if (p.agente !== undefined && p.agente !== e.agente) guardarAgente(p.agente);
       return { ...e, ...p };
     });
   }, []);

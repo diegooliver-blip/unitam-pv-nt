@@ -243,6 +243,31 @@ export function leerSucursal(porDefecto: string): string {
   }
 }
 
+/* Quien atiende. Es de la TABLET, no del pedido: la misma persona levanta
+ * veinte pedidos seguidos y preguntarlo cada vez es un trámite inventado.
+ *
+ * El ERP no guarda un cliente sin vendedor (`UscClientesEdit.cs:455`) ni
+ * factura sin agente (`UscVentaMostrador.cs:699`). Hasta hoy la plataforma no
+ * lo capturaba en ninguna pantalla: todo pedido levantado en tablet habría
+ * sido rechazado al llegar al ERP. */
+const AGENTE_KEY = "unitam:agente";
+
+export function leerAgente(): string {
+  try {
+    return localStorage.getItem(AGENTE_KEY) ?? "";
+  } catch {
+    return "";
+  }
+}
+
+export function guardarAgente(nombre: string): void {
+  try {
+    localStorage.setItem(AGENTE_KEY, nombre);
+  } catch {
+    /* modo privado: se vuelve a preguntar */
+  }
+}
+
 export function guardarSucursal(clave: string): void {
   try {
     localStorage.setItem(SUCURSAL_KEY, clave);

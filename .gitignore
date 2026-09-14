@@ -48,3 +48,4 @@ graphify-out/.graphify_*
 .vercel
 test-results
 playwright-report
+.tmpaudit/
