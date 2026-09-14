@@ -52,8 +52,9 @@ function Logotipo() {
   const [src, setSrc] = useState<string | null>(null);
   const [nombre, setNombre] = useState("");
   const [tipo, setTipo] = useState<TipoLogotipo>(1);
-  const [aro, setAro] = useState<number>(5.5);
+  const [aro, setAro] = useState<number | "auto">("auto");
   const [observaciones, setObservaciones] = useState("");
+  const [descripcion, setDescripcion] = useState("");
   const [trabajando, setTrabajando] = useState(false);
   const [r, setR] = useState<Resultado | null>(null);
   const [usado, setUsado] = useState(false);
@@ -75,7 +76,15 @@ function Logotipo() {
     if (!src) return;
     setTrabajando(true);
     try {
-      setR(await ajustarLogotipo(src, { tipo, aro, catalogoHilos: CATALOGO_HILOS, observaciones }));
+      setR(
+        await ajustarLogotipo(src, {
+          tipo,
+          aro,
+          catalogoHilos: CATALOGO_HILOS,
+          observaciones,
+          descripcion,
+        }),
+      );
     } finally {
       setTrabajando(false);
     }
@@ -182,14 +191,28 @@ function Logotipo() {
           </label>
           <label className="block">
             <span className="mb-1.5 block text-[11px] font-bold text-foreground">
+              Nombre del logotipo
+            </span>
+            <input
+              value={descripcion}
+              onChange={(e) => setDescripcion(e.target.value.toUpperCase())}
+              placeholder="MANTENIMIENTO Y MONTAJE"
+              aria-label="Nombre del logotipo"
+              className="min-h-11 w-56 rounded-xl border border-input bg-card px-3 text-sm font-semibold outline-none focus:border-primary"
+            />
+          </label>
+          <label className="block">
+            <span className="mb-1.5 block text-[11px] font-bold text-foreground">
               Aro (bastidor)
             </span>
             <select
-              value={aro}
-              onChange={(e) => setAro(Number(e.target.value))}
+              value={String(aro)}
+              onChange={(e) => setAro(e.target.value === "auto" ? "auto" : Number(e.target.value))}
               aria-label="Aro"
               className="min-h-11 rounded-xl border border-input bg-card px-3 text-sm"
             >
+              {/* El automático es el que hace el ERP: el más chico donde quepa. */}
+              <option value="auto">El que le quede</option>
               {AROS_CONOCIDOS.map((a) => (
                 <option key={a} value={a}>
                   {a}&Prime;
@@ -299,6 +322,23 @@ function Logotipo() {
             />
           </dl>
 
+          {r.reparos.filter((x) => x.bloquea).length > 0 && (
+            <div className="mt-3 rounded-xl border-2 border-destructive bg-destructive/10 p-3">
+              <p className="text-[11px] font-bold tracking-wide text-destructive uppercase">
+                Así el sistema lo rechazaría
+              </p>
+              <ul className="mt-1.5 space-y-1">
+                {r.reparos
+                  .filter((x) => x.bloquea)
+                  .map((x) => (
+                    <li key={x.id} className="text-xs font-semibold text-destructive">
+                      {x.que}
+                    </li>
+                  ))}
+              </ul>
+            </div>
+          )}
+
           {r.dudas.length > 0 && (
             <ul className="mt-3 space-y-1.5">
               {r.dudas.map((d) => (
@@ -326,12 +366,19 @@ function Logotipo() {
             ) : (
               <button
                 type="button"
+                disabled={descripcion.trim().length < 3}
                 onClick={() => setUsado(true)}
-                className="touch press cta-primario inline-flex min-h-12 items-center gap-2 rounded-xl px-6 text-base font-bold text-primary-foreground"
+                className="touch press cta-primario inline-flex min-h-12 items-center gap-2 rounded-xl px-6 text-base font-bold text-primary-foreground disabled:cursor-not-allowed disabled:bg-muted disabled:bg-none disabled:text-muted-foreground"
               >
                 <Check className="size-5" strokeWidth={3} />
                 USAR LOGOTIPO
               </button>
+            )}
+            {!dudoso && descripcion.trim().length < 3 && (
+              <p className="self-center text-xs font-semibold text-warning-foreground">
+                Ponle nombre arriba para poder usarlo: es como lo va a encontrar la que atienda la
+                próxima vez.
+              </p>
             )}
             {usado && (
               <p className="self-center text-sm font-bold text-success">

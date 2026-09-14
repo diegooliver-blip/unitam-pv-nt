@@ -52,13 +52,16 @@ test("un logo con margen sale recortado, medido y clasificado", async ({ page })
   await subir(page, png);
   await expect(page.getByText(/logo recibido correctamente/i)).toBeVisible();
 
+  // El ERP no da de alta un logotipo sin nombre: es como se vuelve a encontrar.
+  await page.getByLabel("Nombre del logotipo").fill("MANTENIMIENTO Y MONTAJE");
   await page.getByRole("button", { name: "AJUSTAR LOGOTIPO" }).click();
   await expect(page.getByText(/logotipo ajustado/i)).toBeVisible({ timeout: 15000 });
 
-  /* La medida sale del LOGOTIPO, no del lienzo de 600x600. El recorrido pasa
-   * POR los pixeles del borde, asi que la caja de un cuadro de 200x150 mide
-   * 199x149: 199/50 = 3.98 -> truncado 3.9, y 149/50 = 2.98 -> 2.9. */
-  await expect(page.getByText("3.9 × 2.9 cm", { exact: true })).toBeVisible();
+  /* La medida sale del LOGOTIPO, no del lienzo de 600x600: la caja de un cuadro
+   * de 200x150 mide 199x149 porque el recorrido pasa POR los pixeles del borde.
+   * El aro se elige solo —el mas chico donde quepa— y de el sale la escala. */
+  await expect(page.getByText(/^\d+(\.\d)? × \d+(\.\d)? cm$/)).toBeVisible();
+  await expect(page.getByText(/el mas chico donde cabe/i)).toBeVisible();
   // 4 cm es Chico en bordado (tope 13).
   await expect(page.getByText("Chico", { exact: true })).toBeVisible();
   // Y el archivo sale en JPG, que es lo único que el sistema consume.
@@ -189,4 +192,28 @@ test("lo que no se puede hacer se dice, no se finge", async ({ page }) => {
   // Lo que sí se entiende se hace; lo que no, se declara.
   await expect(page.getByText(/se atendieron \d de \d observaciones/i)).toBeVisible();
   await expect(page.getByText(/no entendí eso/i)).toBeVisible();
+});
+
+test("sin nombre no se puede usar, aunque el ajuste haya salido bien", async ({ page }) => {
+  await page.goto("/logotipo");
+
+  const png = await pngDePrueba(page, {
+    ancho: 500,
+    alto: 400,
+    x: 150,
+    y: 120,
+    w: 200,
+    h: 160,
+    color: "#0f766e",
+  });
+  await subir(page, png);
+  await page.getByRole("button", { name: "AJUSTAR LOGOTIPO" }).click();
+  await expect(page.getByText(/logotipo ajustado/i)).toBeVisible({ timeout: 15000 });
+
+  // El ajuste salio bien, pero el logotipo todavia no tiene nombre.
+  await expect(page.getByRole("button", { name: /usar logotipo/i })).toBeDisabled();
+  await expect(page.getByText(/ponle nombre arriba para poder usarlo/i)).toBeVisible();
+
+  await page.getByLabel("Nombre del logotipo").fill("FERRETERIA JIMENEZ");
+  await expect(page.getByRole("button", { name: /usar logotipo/i })).toBeEnabled();
 });

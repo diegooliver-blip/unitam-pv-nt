@@ -30,7 +30,15 @@ export const Route = createFileRoute("/logotipo_/banco")({
   component: Banco,
 });
 
-const ENCARGO = { tipo: 1 as const, aro: 11, catalogoHilos: [] };
+/* El aro va en automático porque es lo que hace el flujo real y lo que hace el
+ * ERP (`this.aro = listArosPosc.Min()`). Con un aro fijo, un logotipo grande se
+ * rechazaría por no caber en un bastidor que nadie eligió. */
+const ENCARGO = {
+  tipo: 1 as const,
+  aro: "auto" as const,
+  catalogoHilos: [],
+  descripcion: "LOGOTIPO DE PRUEBA",
+};
 
 function Banco() {
   const [corriendo, setCorriendo] = useState(false);

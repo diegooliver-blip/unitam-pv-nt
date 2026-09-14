@@ -5,6 +5,7 @@ import {
   resumenDeEncargos,
   type Encargos,
 } from "@/lib/logo-observaciones";
+import { altaBloqueada, aroQueLeQueda, faltaParaSolicitar, type FaltaAlta } from "@/lib/logo-alta";
 import { contornoDe, confianzaDelTrazo, mascaraDe, type Mascara } from "@/lib/logo-trazo";
 import {
   derivarTamano,
@@ -192,8 +193,11 @@ export async function prepararParaElErp(
 export type Encargo = {
   /** Qué técnica se eligió. Cambia los umbrales de tamaño. */
   tipo: TipoLogotipo;
-  /** En qué aro se va a montar. De él sale la conversión a centímetros. */
-  aro: number;
+  /** En qué aro se va a montar. De él sale la conversión a centímetros.
+   *  "auto" elige el más chico donde quepa, que es lo que hace el ERP
+   *  (`this.aro = listArosPosc.Min()`) y la misma idea que la regla del área
+   *  más pequeña: trabajar contra lo más restrictivo. */
+  aro: number | "auto";
   /** El catálogo de hilos. Vacío mientras no llegue de sistemas: entonces no
    *  se sugiere ninguno y se dice por qué. */
   catalogoHilos: readonly Hilo[];
@@ -203,6 +207,9 @@ export type Encargo = {
    * salga del arte ya ajustado y no del que llego.
    * Ver src/lib/logo-observaciones.ts */
   observaciones?: string;
+  /** Como se va a llamar el logotipo. El ERP lo exige: es el unico hilo
+   *  para volver a encontrarlo despues (R14). */
+  descripcion?: string;
 };
 
 export type Resultado = {
@@ -223,6 +230,10 @@ export type Resultado = {
   encargos: Encargos | null;
   /** El arte ya con las observaciones aplicadas, antes de recortar. */
   ajustado: string | null;
+  /** El aro en el que se montó, elegido o automático. */
+  aro: number | null;
+  /** Lo que el ERP rechazaría de este logotipo. Vacío = pasa limpio. */
+  reparos: FaltaAlta[];
 };
 
 /** AJUSTAR LOGOTIPO.
@@ -284,6 +295,8 @@ export async function ajustarLogotipo(src: string, encargo: Encargo): Promise<Re
       bitacora,
       encargos,
       ajustado: trabajo === src ? null : trabajo,
+      aro: null,
+      reparos: [],
     };
   }
 
@@ -297,14 +310,28 @@ export async function ajustarLogotipo(src: string, encargo: Encargo): Promise<Re
   };
   bitacora.push(`Recortado a ${caja.ancho} × ${caja.alto} px, sin el margen vacío`);
 
-  const medidas = medidasDe(trazo.vertices, encargo.aro);
+  /* El aro se elige solo cuando se pide: se mide primero con el mas grande
+   * —para tener una medida real en centimetros— y de ahi se baja al mas chico
+   * donde el logotipo quepa. Es lo que hace el ERP tomando el minimo de los
+   * aros de las posiciones elegidas. */
+  let aro: number | null = encargo.aro === "auto" ? null : encargo.aro;
+  if (encargo.aro === "auto") {
+    const conElGrande = medidasDe(trazo.vertices, 28);
+    aro = conElGrande ? aroQueLeQueda(conElGrande.anchoCm, conElGrande.altoCm) : null;
+    if (aro) bitacora.push(`Se monta en el aro de ${aro}″, el mas chico donde cabe`);
+  }
+
+  const medidas = aro !== null ? medidasDe(trazo.vertices, aro) : null;
   if (!medidas) {
     dudas.push({
       id: "aro-desconocido",
-      que: `El aro ${encargo.aro} no es uno de los que el sistema sabe convertir a centímetros.`,
+      que:
+        aro === null
+          ? "El logotipo no cabe en ninguno de los aros del área de bordado."
+          : `El aro ${aro} no es uno de los que el sistema sabe convertir a centímetros.`,
     });
   } else {
-    bitacora.push(`Medido: ${medidas.anchoCm} × ${medidas.altoCm} cm en el aro ${encargo.aro}`);
+    bitacora.push(`Medido: ${medidas.anchoCm} × ${medidas.altoCm} cm en el aro ${aro}`);
   }
 
   const idTamano = medidas ? derivarTamano(medidas.anchoCm, medidas.altoCm, encargo.tipo) : null;
@@ -326,6 +353,22 @@ export async function ajustarLogotipo(src: string, encargo: Encargo): Promise<Re
     bitacora.push(`${hilos.length} colores de hilo propuestos`);
   }
 
+  /* Lo ultimo: pasarlo por lo que el ERP revisaria. Si algo de aqui bloquea,
+   * no se presenta como resuelto aunque el trazo haya salido limpio. */
+  const reparos =
+    aro === null
+      ? []
+      : faltaParaSolicitar({
+          tipo: encargo.tipo,
+          aro,
+          anchoCm: medidas?.anchoCm ?? null,
+          altoCm: medidas?.altoCm ?? null,
+          vertices: trazo.vertices,
+          hilos,
+          descripcion: encargo.descripcion?.trim() || "(por nombrar)",
+        });
+  for (const r of reparos.filter((x) => x.bloquea)) dudas.push({ id: r.id, que: r.que });
+
   const lista = await prepararParaElErp(trabajo, caja);
   bitacora.push(
     `Preparado el JPG del sistema: ${lista.ancho} × ${lista.alto} px, sin transparencia`,
@@ -340,11 +383,13 @@ export async function ajustarLogotipo(src: string, encargo: Encargo): Promise<Re
     altoCm: medidas?.altoCm ?? null,
     idTamano,
     hilos,
-    confianza: seguridad.valor,
+    confianza: altaBloqueada(reparos) ? Math.min(seguridad.valor, 0.4) : seguridad.valor,
     dudas,
     bitacora,
     encargos,
     ajustado: trabajo === src ? null : trabajo,
+    aro,
+    reparos,
   };
 }
 
