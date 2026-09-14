@@ -30,7 +30,15 @@
     "e2e": "playwright test",
     "e2e:ui": "playwright test --ui",
     "datos:probar:pago": "tsx evals/datos/reglas-pago.ts",
-    "datos:probar:limites": "tsx evals/datos/reglas-limites-logo.ts"
+    "datos:probar:limites": "tsx evals/datos/reglas-limites-logo.ts",
+    "datos:probar:cliente": "tsx evals/datos/reglas-cliente-alta.ts",
+    "datos:probar:autorizacion2": "tsx evals/datos/reglas-autorizacion-ciclo.ts",
+    "datos:probar:cotizacion2": "tsx evals/datos/reglas-cotizacion-vida.ts",
+    "datos:probar:entrega2": "tsx evals/datos/reglas-entrega-parcial.ts",
+    "datos:probar:ticket": "tsx evals/datos/reglas-ticket-partida.ts",
+    "datos:probar:aro": "tsx evals/datos/reglas-medidas-aro.ts",
+    "datos:probar:precios": "tsx evals/datos/reglas-precios-mantenimiento.ts",
+    "datos:probar:todo": "node scripts/probar-todo.mjs"
   },
   "overrides": {
     "rolldown": "1.2.1"

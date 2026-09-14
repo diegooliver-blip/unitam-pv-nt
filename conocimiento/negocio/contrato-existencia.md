@@ -88,7 +88,50 @@ Cada uno bloquea una regla ya escrita en el catálogo de `reglas-del-erp.md`:
 
 ---
 
-## 5. Lo que NO estamos pidiendo
+## 5. Posiciones de bordado con su medida por talla
+
+**Qué desbloquea.** R15, R17 y R18. Hoy la plataforma guarda **una sola medida por posición**,
+igual para todas las tallas. El ERP la tiene tabulada talla por talla, porque un logo al pecho
+en una CH no tiene el mismo espacio que en una 2XL. Y la lista de posiciones no es global:
+depende de la línea y sublínea de la prenda.
+
+**De dónde sale en el ERP.** Dos consultas:
+
+| Consulta | Qué devuelve |
+|---|---|
+| `spu_Posiciones_Grd` | la posición: `IdPosicionPrenda`, `IdLinea`, `IdSubLinea`, `Posc`, `Descripcion`, `Especificacion`, `IdRegion`, `IdTipoPrenda`, `Principal`, `Girado`, `Estatus` |
+| `spu_MedidasPorTallas_Sel(pIdPosicionPrenda)` | por talla y por escala: `NuTalla`/`NuAncho`/`NuAlto`/`NuDiametro` (numérica) y `AlTalla`/`AlAncho`/`AlAlto`/`AlDiametro` (alfa), con su `Estatus` |
+
+**Ojo con esto, que no es obvio:** el ancho y el alto **no son centímetros libres, son
+diámetros de aro**. El ERP solo acepta 5.5, 8.5, 11, 13 y 28
+(`Unitam.UI/Posiciones/UscPosicionesEdit.cs:39` y el rechazo en `:1193-1225`). El aro es el
+bastidor donde se monta la prenda, y de él sale la conversión a centímetros. Ver
+`conocimiento/negocio/posiciones-y-aros.md`.
+
+---
+
+## 6. Catálogo de colores de hilo
+
+**Qué desbloquea.** R19 y el tope de 12 hilos por logotipo, que ya está implementado y probado
+(`src/lib/limites-logo.ts`) pero no tiene contra qué lista elegir. Hoy la disenadora pide el
+color por teléfono.
+
+**De dónde sale en el ERP.** La tabla `pvcatcolor`, tal cual
+(`Unitam.Repositories/ColoresHilos/CatColorRepository.cs:36-39`):
+
+| Columna | Qué es |
+|---|---|
+| `cve_color` | la clave numérica con la que se pide |
+| `color` | el nombre |
+| `rgb` | **el color real del hilo** — con esto se dibuja sin aproximar nada |
+| `activo` | un hilo dado de baja no se puede elegir |
+
+Es el catálogo completo, no una muestra: con dos filas de ejemplo no se puede construir un
+selector honesto.
+
+---
+
+## 7. Lo que NO estamos pidiendo
 
 Datos personales de clientes, el CSV de pedidos, o acceso de escritura a nada. Todo lo de
 arriba es **lectura de catálogos**, y tres de los cuatro son cifras de inventario y capacidad,

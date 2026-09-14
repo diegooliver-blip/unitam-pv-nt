@@ -87,6 +87,14 @@ qué impacto tiene, qué dato haría falta y en qué archivo del NT está la pru
 | — | **Folio con estructura real**: serie de la sucursal + folio, 17 caracteres | `src/lib/folio.ts` |
 | — | **Formas de pago del ticket**: los 7 medios reales, crédito excluyente que fuerza PPD, digitalización que lo prohíbe | `src/lib/pago.ts` |
 | — | **Límites físicos del logotipo**: 12 hilos, topes de medida por tamaño, mínimo del 3D, prendas que no aceptan bordado | `src/lib/limites-logo.ts` |
+| — | **Alta de cliente completa**: los 8 obligatorios del ERP, largos, tipo deducido del RFC, constancia fiscal, duplicar a otra sucursal | `src/lib/cliente-alta.ts` |
+| — | **Ciclo de autorización del logotipo**: confirmación nombrada, pestañas, sucursal del logotipo, contraseña del autorizador | `src/lib/autorizacion-ciclo.ts` |
+| — | **Vida de la cotización**: guardar antes de convertir, duplicar, techo del anticipo, ningún logotipo sin precio | `src/lib/cotizacion-vida.ts` |
+| — | **Entrega en exhibiciones**: saldo por entrega, tope de 10 eventos, leyenda del apartado que ya no se puede perder | `src/lib/entrega-parcial.ts` |
+| — | **Partida del ticket**: estados 13/14/15 del SKU, cantidad mínima, precio que solo viene del servidor, corrección de RFC | `src/lib/ticket-partida.ts` |
+| — | **Medidas por aro**: las cinco holguras reales, truncado a un decimal, logotipo de otra sucursal | `src/lib/medidas-aro.ts` |
+| — | **Mantenimiento de precios**: talla marcada, listas apagadas ≠ cero, y los dos defectos heredados del pegado | `src/lib/precios-mantenimiento.ts` |
+| — | **Corredor único de la batería**: `npm run datos:probar:todo` — 21 módulos, 943 aserciones | `scripts/probar-todo.mjs` |
 
 ## 4. La ultima pieza terminada, con detalle
 
@@ -169,6 +177,11 @@ tienen precio en la segunda; esas salen marcadas como "sin precio" en vez de con
 > la plataforma cobra el primero que encuentra. Hoy se DECLARA en pantalla; cerrarlo exige decidir
 > cómo se le pregunta a la vendedora (cuántos logotipos lleva la prenda, si es franquicia, si pasa
 > de 50 mil puntadas). Ver `variantesAmbiguas()` en `src/lib/variantes-logo.ts`.
+
+> **Las 142 reglas del ERP: 69 implementadas, 73 bloqueadas, 0 pendientes por hacer.**
+> Ya no queda ninguna regla que se pueda traducir sin datos de sistemas. Lo que sigue
+> depende de `conocimiento/negocio/contrato-existencia.md`, que tiene las siete peticiones
+> con el nombre del procedimiento y las columnas exactas.
 
 | # | Qué | Por qué ese orden |
 |---|---|---|

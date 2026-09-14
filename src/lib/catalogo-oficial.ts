@@ -168,13 +168,18 @@ export const LOGOS_SERVICIO = SERVICIOS.filter(
 
 export const TIPOS_LOGO = [...new Set(LOGOS_SERVICIO.map((s) => s.tipo))].sort();
 
-/** Artículo de bordado que corresponde a un tipo y un tamaño. */
+/** Artículo de bordado que corresponde a un tipo y un tamaño.
+ *
+ * SIN RESPALDO A OTRO TAMAÑO, y es un arreglo de un cobro equivocado. Antes,
+ * si no existía la combinación exacta, esta función devolvía **el primer
+ * artículo de esa técnica**. Resultado real: "Bordado / Mediano" no está
+ * cotizado en la Lista de Precios OFICIAL y se cobraba $48.28 — el precio del
+ * Bordado Chico. Un bordado mediano al precio de uno chico, en cada pedido.
+ *
+ * Ahora no hay artículo y quien pregunta se entera. `sinPrecio()` en
+ * variantes-logo.ts ya señala esas combinaciones y la pantalla las declara. */
 export function servicioLogo(tipo: string, tamano: string) {
-  return (
-    LOGOS_SERVICIO.find((s) => s.tipo === tipo && s.tamano === tamano) ??
-    LOGOS_SERVICIO.find((s) => s.tipo === tipo) ??
-    null
-  );
+  return LOGOS_SERVICIO.find((s) => s.tipo === tipo && s.tamano === tamano) ?? null;
 }
 
 export function precioLogo(tipo: string, tamano: string, lista: Lista): number {

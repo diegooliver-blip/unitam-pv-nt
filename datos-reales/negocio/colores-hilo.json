@@ -1,13 +1,19 @@
 {
-  "origen": "Colaboradoras de sucursal, proceso-02",
+  "origen": "Colaboradoras de sucursal, proceso-02 + modulo ColoresHilos del ERP",
   "estado": "PENDIENTE",
-  "fecha": "2026-09-11",
-  "pregunta": "Cuestionario: catalogo completo de colores de hilo",
-  "nota": "Lo unico confirmado es el MECANISMO: cada color tiene nombre y clave numerica, y se busca por cualquiera de los dos (R19). Los ejemplos vistos en vivo (naranja 1254, rojo 1018) NO se cargan como catalogo: dos filas no son un catalogo y cargarlas haria creer que hay uno.",
+  "fecha": "2026-09-14",
+  "pregunta": "Vaciado de la tabla pvcatcolor: cve_color, color, rgb, activo",
+  "nota": "El catalogo EXISTE en el ERP y su forma ya esta confirmada en codigo (Unitam.Repositories/ColoresHilos/CatColorRepository.cs:36-39 y Unitam.DataEntities/ColoresHilos/Usp_pvcatcolor_Ins.cs). Guarda el RGB real de cada hilo, asi que el color se puede dibujar sin aproximarlo. Faltan las filas, no el esquema. Los ejemplos vistos en vivo (naranja 1254, rojo 1018) NO se cargan: dos filas no son un catalogo y cargarlas haria creer que hay uno.",
   "esquema": {
-    "nombre": "nombre del color",
-    "clave": "clave numerica",
-    "hex": "color aproximado para dibujar, si UNITAM lo da"
+    "clave": "cve_color en el ERP; la clave numerica con la que la disenadora lo pide",
+    "nombre": "color en el ERP; como se le dice",
+    "rgb": "rgb en el ERP; el color real del hilo, NO una aproximacion nuestra",
+    "activo": "activo en el ERP; un hilo dado de baja no se puede elegir"
+  },
+  "limite": {
+    "maxPorLogotipo": 12,
+    "fuente": "Unitam.UI/SolicitudLogotipos/AccionesLogotipos.cs:46 MAX_HILOS",
+    "nota": "Implementado y probado en src/lib/limites-logo.ts; muerde aunque el catalogo este vacio."
   },
   "colores": []
 }

@@ -7,6 +7,7 @@ import { faltaDomicilio, motivoDomicilio } from "@/lib/domicilio";
 import { anticipoDe } from "@/lib/anticipo";
 import { formaDe, metodoDePago, type Pago } from "@/lib/pago";
 import { bordadosImposibles, falta3D, motivo3D } from "@/lib/limites-logo";
+import { logotiposSinPrecio } from "@/lib/cotizacion-vida";
 import { bordadosDeRenglon } from "@/lib/calculo";
 
 /* Qué le falta a este pedido para poder cerrarse.
@@ -155,6 +156,33 @@ export function revisarCierre(
           ? `${imposibles[0]!.que} Quita el bordado de esa prenda o cámbiala.`
           : motivo3D(sin3D),
       paso: 2,
+    });
+  }
+
+  /* ── Nada se regala ───────────────────────────────────────────────────
+   * Dos agujeros de dinero que estaban abiertos:
+   *   · Una prenda sin precio en la lista elegida entraba al pedido en $0.00
+   *     (`precioPrenda(...) ?? 0`). Es el estado 13 del ERP, que corta ANTES
+   *     de agregar la partida (EditorVentaMostrador.cs:209).
+   *   · Un logotipo cuya variante no está cotizada se cobraba al precio de
+   *     otra variante de la misma técnica. Ver servicioLogo().
+   * El ERP no guarda ni una cosa ni la otra; aquí tampoco. */
+  const sinPrecioLogo = logotiposSinPrecio(partidas);
+  const renglonesRegalados = partidas.flatMap((p) =>
+    p.renglones
+      .filter((r) => r.cantidad > 0 && r.precio <= 0)
+      .map((r) => `${p.descripcion} ${r.talla}`),
+  );
+  if (sinPrecioLogo.length > 0 || renglonesRegalados.length > 0) {
+    puntos.push({
+      id: "precio",
+      titulo: "Precio",
+      estado: "bloquea",
+      detalle:
+        renglonesRegalados.length > 0
+          ? `Sin precio en la lista ${encabezado.lista}: ${renglonesRegalados.slice(0, 3).join(", ")}. Así saldría regalado.`
+          : sinPrecioLogo[0]!.que,
+      paso: renglonesRegalados.length > 0 ? 1 : 2,
     });
   }
 

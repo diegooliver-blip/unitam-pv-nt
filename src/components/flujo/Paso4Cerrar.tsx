@@ -41,6 +41,7 @@ import { folioSugerido } from "@/lib/pedido-erp";
 import { faltaDomicilio, motivoDomicilio } from "@/lib/domicilio";
 import { esMostrador } from "@/lib/sat";
 import { bordadosImposibles, falta3D, motivo3D } from "@/lib/limites-logo";
+import { logotiposSinPrecio } from "@/lib/cotizacion-vida";
 import {
   agregarPago,
   AVISO_CREDITO_SIN_VALIDAR,
@@ -129,6 +130,15 @@ export function Paso4Cerrar({ onAtras }: { onAtras: () => void }) {
    * Ver src/lib/limites-logo.ts */
   const bordadoImposible = bordadosImposibles(partidas);
   const sin3D = falta3D(partidas);
+
+  /* Nada se regala: ni una prenda sin precio en la lista elegida, ni un
+   * logotipo cuya variante no esta cotizada. Ver cierre.ts */
+  const sinPrecioLogo = logotiposSinPrecio(partidas);
+  const regaladas = partidas.flatMap((p) =>
+    p.renglones
+      .filter((r) => r.cantidad > 0 && r.precio <= 0)
+      .map((r) => `${p.descripcion} ${r.talla}`),
+  );
   const fechaMala = fechaEntregaInvalida(entrega.fechaEntrega);
 
   /* R26 · Umbral de anticipo, confirmado en los dos procesos documentados.
@@ -1104,6 +1114,8 @@ export function Paso4Cerrar({ onAtras }: { onAtras: () => void }) {
             faltaDir.length > 0 ||
             bordadoImposible.length > 0 ||
             sin3D.length > 0 ||
+            sinPrecioLogo.length > 0 ||
+            regaladas.length > 0 ||
             cobroBloqueado(faltaCobro)
           }
           className="touch press cta-primario inline-flex flex-1 items-center justify-center gap-2 rounded-xl px-6 text-base font-bold text-primary-foreground shadow-[var(--shadow-glow)] disabled:cursor-not-allowed disabled:bg-muted disabled:bg-none disabled:text-muted-foreground"
@@ -1118,6 +1130,16 @@ export function Paso4Cerrar({ onAtras }: { onAtras: () => void }) {
           className="mt-2 rounded-xl border border-destructive bg-destructive/10 px-3 py-2 text-center text-xs font-semibold text-destructive"
         >
           {motivoExistencia(faltaStock)}
+        </p>
+      )}
+      {(sinPrecioLogo.length > 0 || regaladas.length > 0) && (
+        <p
+          role="alert"
+          className="mt-2 rounded-xl border border-destructive bg-destructive/10 px-3 py-2 text-center text-xs font-semibold text-destructive"
+        >
+          {regaladas.length > 0
+            ? `Sin precio en la lista ${e.lista}: ${regaladas.slice(0, 3).join(", ")}. Así saldría regalado.`
+            : sinPrecioLogo[0]!.que}
         </p>
       )}
       {(bordadoImposible.length > 0 || sin3D.length > 0) && (

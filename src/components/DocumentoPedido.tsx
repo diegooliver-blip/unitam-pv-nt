@@ -6,6 +6,7 @@ import { sinVerificar } from "@/lib/existencia";
 import { MarcaDemo } from "@/components/MarcaDemo";
 import { partirFolio } from "@/lib/folio";
 import { formaDe, metodoDePago, type Pago } from "@/lib/pago";
+import { observacionesDeApartado } from "@/lib/entrega-parcial";
 
 /* El documento que el cliente se lleva · R27.
  *
@@ -183,7 +184,10 @@ export function DocumentoPedido({
               confirmar con almacén antes de prometer la entrega.
             </p>
           )}
-          {observaciones && <p className="hoja-chico hoja-obs">{observaciones}</p>}
+          {/* La leyenda del apartado vuelve si el campo quedo vacio: este papel es
+           * el que despues autoriza la entrega, y sin ella el cliente reclama sin
+           * nada por escrito. El ERP hace lo mismo (UscComentariosEdit.cs:194). */}
+          <p className="hoja-chico hoja-obs">{observacionesDeApartado(observaciones)}</p>
         </div>
         <dl className="hoja-cuenta">
           <div>
