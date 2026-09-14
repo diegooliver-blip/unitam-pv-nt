@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as DatosRouteImport } from './routes/datos'
+import { Route as LogotipoRouteImport } from './routes/logotipo'
 import { Route as SubirSesionRouteImport } from './routes/subir.$sesion'
 
 const IndexRoute = IndexRouteImport.update({
@@ -23,6 +24,11 @@ const DatosRoute = DatosRouteImport.update({
   path: '/datos',
   getParentRoute: () => rootRouteImport,
 } as any)
+const LogotipoRoute = LogotipoRouteImport.update({
+  id: '/logotipo',
+  path: '/logotipo',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SubirSesionRoute = SubirSesionRouteImport.update({
   id: '/subir/$sesion',
   path: '/subir/$sesion',
@@ -32,30 +38,34 @@ const SubirSesionRoute = SubirSesionRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/datos': typeof DatosRoute
+  '/logotipo': typeof LogotipoRoute
   '/subir/$sesion': typeof SubirSesionRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/datos': typeof DatosRoute
+  '/logotipo': typeof LogotipoRoute
   '/subir/$sesion': typeof SubirSesionRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/datos': typeof DatosRoute
+  '/logotipo': typeof LogotipoRoute
   '/subir/$sesion': typeof SubirSesionRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/datos' | '/subir/$sesion'
+  fullPaths: '/' | '/datos' | '/logotipo' | '/subir/$sesion'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/datos' | '/subir/$sesion'
-  id: '__root__' | '/' | '/datos' | '/subir/$sesion'
+  to: '/' | '/datos' | '/logotipo' | '/subir/$sesion'
+  id: '__root__' | '/' | '/datos' | '/logotipo' | '/subir/$sesion'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   DatosRoute: typeof DatosRoute
+  LogotipoRoute: typeof LogotipoRoute
   SubirSesionRoute: typeof SubirSesionRoute
 }
 
@@ -75,6 +85,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DatosRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/logotipo': {
+      id: '/logotipo'
+      path: '/logotipo'
+      fullPath: '/logotipo'
+      preLoaderRoute: typeof LogotipoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/subir/$sesion': {
       id: '/subir/$sesion'
       path: '/subir/$sesion'
@@ -88,6 +105,7 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   DatosRoute: DatosRoute,
+  LogotipoRoute: LogotipoRoute,
   SubirSesionRoute: SubirSesionRoute,
 }
 export const routeTree = rootRouteImport

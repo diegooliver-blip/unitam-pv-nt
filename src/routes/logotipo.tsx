@@ -1,0 +1,284 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { useRef, useState } from "react";
+import { Check, CircleAlert, ImageUp, Loader2, Sparkles } from "lucide-react";
+import { ajustarLogotipo, type Resultado } from "@/lib/logo-imagen";
+import { CONFIANZA_MINIMA, NOMBRE_ID_TAMANO, type TipoLogotipo } from "@/lib/logo-compilador";
+import { AROS_CONOCIDOS } from "@/lib/medidas-aro";
+
+/* /logotipo · el compilador de logotipos, aislado.
+ *
+ * QUÉ REEMPLAZA. Hoy, cuando llega un logotipo nuevo, la vendedora: pide la
+ * imagen por WhatsApp, toma captura, abre Paint, pega, recorta al contorno,
+ * guarda respaldo, convierte a JPG, entra a Solicitud de logotipos, sube,
+ * elige técnica, abre el Manual de medidas, ajusta el logo dentro del círculo,
+ * marca puntos a mano siguiendo el contorno, recorta, define la medida y
+ * captura la clave. Después revisa el color de hilo que el sistema propuso y
+ * lo corrige a ojo.
+ *
+ * Aquí eso es: subir → AJUSTAR LOGOTIPO → revisar → usar.
+ *
+ * ESTÁ AISLADA A PROPÓSITO (Fase 3). No toca el flujo de pedido todavía: la
+ * gracia es demostrar con logotipos reales que la conversión funciona, antes
+ * de meterla en el camino de nadie.
+ */
+
+export const Route = createFileRoute("/logotipo")({
+  head: () => ({ meta: [{ title: "UNITAM · Ajustar logotipo" }] }),
+  component: Logotipo,
+});
+
+/* El catálogo de hilos llega vacío a propósito: no lo tenemos todavía y
+ * inventar colores haría creer que la sugerencia sirve. Ver
+ * datos-reales/negocio/colores-hilo.json y §6 de contrato-existencia.md. */
+const CATALOGO_HILOS: never[] = [];
+
+const TECNICAS: { valor: TipoLogotipo; nombre: string }[] = [
+  { valor: 1, nombre: "Bordado" },
+  { valor: 3, nombre: "Impreso" },
+  { valor: 5, nombre: "Gorra" },
+  { valor: 8, nombre: "Vinil" },
+];
+
+function Logotipo() {
+  const [src, setSrc] = useState<string | null>(null);
+  const [nombre, setNombre] = useState("");
+  const [tipo, setTipo] = useState<TipoLogotipo>(1);
+  const [aro, setAro] = useState<number>(5.5);
+  const [trabajando, setTrabajando] = useState(false);
+  const [r, setR] = useState<Resultado | null>(null);
+  const [usado, setUsado] = useState(false);
+  const archivo = useRef<HTMLInputElement>(null);
+
+  function recibir(f: File | undefined) {
+    if (!f) return;
+    const lector = new FileReader();
+    lector.onload = () => {
+      setSrc(String(lector.result));
+      setNombre(f.name);
+      setR(null);
+      setUsado(false);
+    };
+    lector.readAsDataURL(f);
+  }
+
+  async function ajustar() {
+    if (!src) return;
+    setTrabajando(true);
+    try {
+      setR(await ajustarLogotipo(src, { tipo, aro, catalogoHilos: CATALOGO_HILOS }));
+    } finally {
+      setTrabajando(false);
+    }
+  }
+
+  const dudoso = r !== null && r.confianza < CONFIANZA_MINIMA;
+
+  return (
+    <main className="mx-auto w-full max-w-3xl px-4 py-8">
+      <h1 className="font-display text-2xl font-semibold text-foreground">Logotipo del cliente</h1>
+      <p className="mt-1 text-sm text-muted-foreground">
+        Sube el logotipo como te llegue. No hace falta recortarlo, ni convertirlo, ni saber de qué
+        tamaño va.
+      </p>
+
+      {/* ── Subir ──────────────────────────────────────────────────────── */}
+      <section className="mt-6 rounded-2xl border border-border bg-card p-4">
+        <input
+          ref={archivo}
+          type="file"
+          accept="image/*"
+          aria-label="Subir el logotipo"
+          onChange={(e) => recibir(e.target.files?.[0])}
+          className="block w-full text-sm file:mr-3 file:rounded-xl file:border-0 file:bg-primary file:px-4 file:py-2.5 file:text-sm file:font-bold file:text-primary-foreground"
+        />
+
+        {src && (
+          <div className="mt-4 flex flex-wrap items-center gap-4">
+            <img
+              src={src}
+              alt="Logotipo recibido"
+              className="max-h-40 rounded-xl border border-border bg-[repeating-conic-gradient(#e5e7eb_0_25%,transparent_0_50%)] bg-[length:16px_16px] object-contain p-2"
+            />
+            <p className="flex items-center gap-1.5 text-sm font-semibold text-success">
+              <Check className="size-4" strokeWidth={3} />
+              Logo recibido correctamente
+              <span className="font-normal text-muted-foreground">· {nombre}</span>
+            </p>
+          </div>
+        )}
+      </section>
+
+      {/* ── Con qué se va a hacer ──────────────────────────────────────── */}
+      {src && (
+        <section className="mt-4 flex flex-wrap items-end gap-4 rounded-2xl border border-border bg-card p-4">
+          <label className="block">
+            <span className="mb-1.5 block text-[11px] font-bold text-foreground">Técnica</span>
+            <div className="flex gap-1.5">
+              {TECNICAS.map((t) => (
+                <button
+                  key={t.valor}
+                  type="button"
+                  onClick={() => setTipo(t.valor)}
+                  className={`touch press rounded-xl border-2 px-3 text-xs font-bold ${
+                    tipo === t.valor
+                      ? "border-primary bg-brand-50 text-primary"
+                      : "border-border bg-card text-muted-foreground"
+                  }`}
+                >
+                  {t.nombre}
+                </button>
+              ))}
+            </div>
+          </label>
+          <label className="block">
+            <span className="mb-1.5 block text-[11px] font-bold text-foreground">
+              Aro (bastidor)
+            </span>
+            <select
+              value={aro}
+              onChange={(e) => setAro(Number(e.target.value))}
+              aria-label="Aro"
+              className="min-h-11 rounded-xl border border-input bg-card px-3 text-sm"
+            >
+              {AROS_CONOCIDOS.map((a) => (
+                <option key={a} value={a}>
+                  {a}&Prime;
+                </option>
+              ))}
+            </select>
+          </label>
+
+          <button
+            type="button"
+            onClick={ajustar}
+            disabled={trabajando}
+            className="touch press cta-primario ml-auto inline-flex min-h-12 items-center gap-2 rounded-xl px-6 text-base font-bold text-primary-foreground disabled:bg-muted disabled:bg-none disabled:text-muted-foreground"
+          >
+            {trabajando ? (
+              <Loader2 className="size-5 animate-spin" />
+            ) : (
+              <Sparkles className="size-5" />
+            )}
+            {trabajando ? "Procesando…" : "AJUSTAR LOGOTIPO"}
+          </button>
+        </section>
+      )}
+
+      {/* ── El resultado ───────────────────────────────────────────────── */}
+      {r && (
+        <section className="mt-4 rounded-2xl border border-border bg-card p-4">
+          <h2 className="text-[11px] font-bold tracking-[0.14em] text-primary uppercase">
+            {dudoso ? "Hace falta revisarlo" : "Logotipo ajustado"}
+          </h2>
+
+          <ol className="mt-2 space-y-0.5">
+            {r.bitacora.map((paso) => (
+              <li key={paso} className="flex items-start gap-1.5 text-xs text-muted-foreground">
+                <Check className="mt-0.5 size-3 shrink-0 text-success" strokeWidth={3} />
+                {paso}
+              </li>
+            ))}
+          </ol>
+
+          {/* Antes y después, para que se valide de un vistazo. */}
+          <div className="mt-4 grid grid-cols-2 gap-4">
+            <figure>
+              <figcaption className="mb-1 text-[11px] font-bold text-muted-foreground uppercase">
+                Original
+              </figcaption>
+              <img
+                src={r.original}
+                alt="Original"
+                className="max-h-48 w-full rounded-xl border border-border object-contain p-2"
+              />
+            </figure>
+            <figure>
+              <figcaption className="mb-1 text-[11px] font-bold text-muted-foreground uppercase">
+                Listo para el sistema
+              </figcaption>
+              {r.lista ? (
+                <img
+                  src={r.lista.jpeg}
+                  alt="Resultado"
+                  className="max-h-48 w-full rounded-xl border-2 border-success object-contain p-2"
+                />
+              ) : (
+                <p className="rounded-xl border border-destructive bg-destructive/10 p-3 text-xs font-semibold text-destructive">
+                  No se pudo preparar.
+                </p>
+              )}
+            </figure>
+          </div>
+
+          <dl className="mt-4 grid grid-cols-2 gap-x-6 gap-y-1.5 text-sm sm:grid-cols-4">
+            <Dato
+              titulo="Medida"
+              valor={r.anchoCm != null ? `${r.anchoCm} × ${r.altoCm} cm` : "sin determinar"}
+            />
+            <Dato
+              titulo="Tamaño"
+              valor={r.idTamano ? NOMBRE_ID_TAMANO[r.idTamano] : "sin determinar"}
+            />
+            <Dato titulo="Puntos del contorno" valor={String(r.vertices.length)} />
+            <Dato
+              titulo="Formato"
+              valor={r.lista ? `JPG ${r.lista.ancho} × ${r.lista.alto}` : "—"}
+            />
+          </dl>
+
+          {r.dudas.length > 0 && (
+            <ul className="mt-3 space-y-1.5">
+              {r.dudas.map((d) => (
+                <li
+                  key={d.id}
+                  className="flex items-start gap-1.5 rounded-xl border border-warning bg-warning/10 px-3 py-2 text-[11px] font-semibold text-warning-foreground"
+                >
+                  <CircleAlert className="mt-px size-3.5 shrink-0" />
+                  {d.que}
+                </li>
+              ))}
+            </ul>
+          )}
+
+          <div className="mt-4 flex flex-wrap gap-3">
+            {dudoso ? (
+              <button
+                type="button"
+                onClick={() => archivo.current?.click()}
+                className="touch press inline-flex items-center gap-2 rounded-xl border-2 border-warning bg-card px-5 text-sm font-bold text-warning-foreground"
+              >
+                <ImageUp className="size-4" />
+                Ajustar a mano
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setUsado(true)}
+                className="touch press cta-primario inline-flex min-h-12 items-center gap-2 rounded-xl px-6 text-base font-bold text-primary-foreground"
+              >
+                <Check className="size-5" strokeWidth={3} />
+                USAR LOGOTIPO
+              </button>
+            )}
+            {usado && (
+              <p className="self-center text-sm font-bold text-success">
+                Listo. Este logotipo ya se puede usar en el pedido.
+              </p>
+            )}
+          </div>
+        </section>
+      )}
+    </main>
+  );
+}
+
+function Dato({ titulo, valor }: { titulo: string; valor: string }) {
+  return (
+    <div>
+      <dt className="text-[11px] font-medium tracking-wide text-muted-foreground uppercase">
+        {titulo}
+      </dt>
+      <dd className="font-semibold text-foreground">{valor}</dd>
+    </div>
+  );
+}

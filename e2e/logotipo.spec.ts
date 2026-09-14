@@ -1,0 +1,139 @@
+import { expect, test, type Page } from "@playwright/test";
+
+/* El compilador de logotipos, en el navegador de verdad.
+ *
+ * Lo que se demuestra: una imagen con mucho margen vacío entra, y sale un JPG
+ * recortado al logotipo, medido en centímetros y clasificado en un tamaño del
+ * catálogo — sin que nadie abra Paint ni marque un solo punto.
+ */
+
+/** Un PNG dibujado al vuelo: un cuadro de color en medio de mucho vacío.
+ *  Se genera en el navegador para no meter binarios al repo. */
+async function pngDePrueba(
+  page: Page,
+  o: { ancho: number; alto: number; x: number; y: number; w: number; h: number; color: string },
+) {
+  return page.evaluate((v) => {
+    const c = document.createElement("canvas");
+    c.width = v.ancho;
+    c.height = v.alto;
+    const ctx = c.getContext("2d")!;
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, v.ancho, v.alto);
+    ctx.fillStyle = v.color;
+    ctx.fillRect(v.x, v.y, v.w, v.h);
+    return c.toDataURL("image/png");
+  }, o);
+}
+
+async function subir(page: Page, dataUrl: string, nombre = "logo.png") {
+  const base64 = dataUrl.split(",")[1]!;
+  await page.setInputFiles('input[type="file"]', {
+    name: nombre,
+    mimeType: "image/png",
+    buffer: Buffer.from(base64, "base64"),
+  });
+}
+
+test("un logo con margen sale recortado, medido y clasificado", async ({ page }) => {
+  await page.goto("/logotipo");
+  await expect(page.getByRole("heading", { name: /logotipo del cliente/i })).toBeVisible();
+
+  // 600x600 de lienzo con un cuadro de 200x150 al centro: puro margen alrededor.
+  const png = await pngDePrueba(page, {
+    ancho: 600,
+    alto: 600,
+    x: 200,
+    y: 225,
+    w: 200,
+    h: 150,
+    color: "#c81414",
+  });
+  await subir(page, png);
+  await expect(page.getByText(/logo recibido correctamente/i)).toBeVisible();
+
+  await page.getByRole("button", { name: "AJUSTAR LOGOTIPO" }).click();
+  await expect(page.getByText(/logotipo ajustado/i)).toBeVisible({ timeout: 15000 });
+
+  /* La medida sale del LOGOTIPO, no del lienzo de 600x600. El recorrido pasa
+   * POR los pixeles del borde, asi que la caja de un cuadro de 200x150 mide
+   * 199x149: 199/50 = 3.98 -> truncado 3.9, y 149/50 = 2.98 -> 2.9. */
+  await expect(page.getByText("3.9 × 2.9 cm", { exact: true })).toBeVisible();
+  // 4 cm es Chico en bordado (tope 13).
+  await expect(page.getByText("Chico", { exact: true })).toBeVisible();
+  // Y el archivo sale en JPG, que es lo único que el sistema consume.
+  await expect(page.getByText(/JPG \d+ × \d+/)).toBeVisible();
+
+  // La original sigue intacta al lado del resultado.
+  await expect(page.getByRole("img", { name: "Original" })).toBeVisible();
+  await expect(page.getByRole("img", { name: "Resultado" })).toBeVisible();
+
+  await page.getByRole("button", { name: /usar logotipo/i }).click();
+  await expect(page.getByText(/ya se puede usar en el pedido/i)).toBeVisible();
+});
+
+test("el tamaño cambia con la técnica, como en el sistema", async ({ page }) => {
+  await page.goto("/logotipo");
+
+  // 1100 px de ancho con aro 28 (holgura 17) = 64.7 cm. Pasa de todo.
+  const png = await pngDePrueba(page, {
+    ancho: 1200,
+    alto: 400,
+    x: 50,
+    y: 100,
+    w: 1100,
+    h: 200,
+    color: "#1414c8",
+  });
+  await subir(page, png);
+  await page.getByLabel("Aro").selectOption("28");
+  await page.getByRole("button", { name: "AJUSTAR LOGOTIPO" }).click();
+  await expect(page.getByText(/logotipo ajustado|hace falta revisarlo/i)).toBeVisible({
+    timeout: 15000,
+  });
+
+  // El bordado NO tiene Extra Grande: por enorme que sea, es Grande.
+  await expect(page.getByText("Grande", { exact: true })).toBeVisible();
+});
+
+test("una imagen sin logotipo se frena y se ofrece hacerlo a mano", async ({ page }) => {
+  await page.goto("/logotipo");
+
+  // Todo blanco: no hay nada que trazar.
+  const png = await pngDePrueba(page, {
+    ancho: 300,
+    alto: 300,
+    x: 0,
+    y: 0,
+    w: 0,
+    h: 0,
+    color: "#ffffff",
+  });
+  await subir(page, png);
+  await page.getByRole("button", { name: "AJUSTAR LOGOTIPO" }).click();
+
+  await expect(page.getByText(/hace falta revisarlo/i)).toBeVisible({ timeout: 15000 });
+  await expect(page.getByText(/no se encontró la silueta/i)).toBeVisible();
+  await expect(page.getByRole("button", { name: /ajustar a mano/i })).toBeVisible();
+  // Y nunca se ofrece usar algo que no se pudo resolver.
+  await expect(page.getByRole("button", { name: /usar logotipo/i })).toHaveCount(0);
+});
+
+test("el catálogo de hilos vacío se declara, no se inventa un color", async ({ page }) => {
+  await page.goto("/logotipo");
+
+  const png = await pngDePrueba(page, {
+    ancho: 400,
+    alto: 400,
+    x: 100,
+    y: 100,
+    w: 200,
+    h: 200,
+    color: "#14c814",
+  });
+  await subir(page, png);
+  await page.getByRole("button", { name: "AJUSTAR LOGOTIPO" }).click();
+  await expect(page.getByText(/logotipo ajustado/i)).toBeVisible({ timeout: 15000 });
+
+  await expect(page.getByText(/todavía no tenemos el catálogo de colores de hilo/i)).toBeVisible();
+});

@@ -1,0 +1,321 @@
+import { cargarImagen } from "@/lib/estudio-logo";
+import { contornoDe, confianzaDelTrazo, mascaraDe, type Mascara } from "@/lib/logo-trazo";
+import {
+  derivarTamano,
+  distanciaRgb,
+  hilosDePaleta,
+  medidasDe,
+  segmentosDe,
+  xmlDeContorno,
+  type Hilo,
+  type Punto,
+  type Rgb,
+  type Segmento,
+  type TipoLogotipo,
+} from "@/lib/logo-compilador";
+
+/* El lado del navegador del compilador · píxeles, lienzo y JPEG.
+ *
+ * Aquí vive todo lo que necesita un canvas. La lógica de negocio está en
+ * `logo-compilador.ts` y `logo-trazo.ts`, que son puros y se prueban sin
+ * navegador; esto solo saca píxeles y los vuelve a meter.
+ */
+
+/* ── 1. La máscara: qué es logotipo y qué es fondo ───────────────────────── */
+
+/** Cuánto se puede parecer un píxel al fondo y seguir siendo fondo.
+ *  Es distancia euclidiana en RGB, la misma que usa el ERP para los hilos. */
+export const TOLERANCIA_FONDO = 42;
+
+/** El color de las cuatro esquinas, que es la mejor apuesta de cuál es el
+ *  fondo cuando la imagen no trae transparencia. */
+export function colorDeEsquinas(d: Uint8ClampedArray, ancho: number, alto: number): Rgb {
+  const esquinas = [
+    0,
+    (ancho - 1) * 4,
+    (alto - 1) * ancho * 4,
+    ((alto - 1) * ancho + ancho - 1) * 4,
+  ];
+  let r = 0;
+  let g = 0;
+  let b = 0;
+  for (const i of esquinas) {
+    r += d[i] ?? 0;
+    g += d[i + 1] ?? 0;
+    b += d[i + 2] ?? 0;
+  }
+  return { r: r / 4, g: g / 4, b: b / 4 };
+}
+
+/** Separa el logotipo del fondo.
+ *
+ * Dos caminos, y el orden importa:
+ *  1. Si la imagen trae transparencia, el canal alfa YA dice qué es logotipo.
+ *     Es la respuesta correcta y no hay que adivinar nada.
+ *  2. Si no, se toma el color de las esquinas como fondo y se marca como
+ *     logotipo todo lo que se aleje de él. Es lo que hace la vendedora a ojo
+ *     cuando recorta en Paint. */
+export function mascaraDeImagen(datos: ImageData): { mascara: Mascara; usoAlfa: boolean } {
+  const { data: d, width: ancho, height: alto } = datos;
+
+  let conAlfa = false;
+  for (let i = 3; i < d.length; i += 4) {
+    if ((d[i] ?? 255) < 250) {
+      conAlfa = true;
+      break;
+    }
+  }
+
+  const puntos: boolean[] = new Array(ancho * alto);
+
+  if (conAlfa) {
+    for (let p = 0; p < ancho * alto; p += 1) puntos[p] = (d[p * 4 + 3] ?? 0) > 128;
+    return { mascara: mascaraDe(ancho, alto, puntos), usoAlfa: true };
+  }
+
+  const fondo = colorDeEsquinas(d, ancho, alto);
+  for (let p = 0; p < ancho * alto; p += 1) {
+    const i = p * 4;
+    const color = { r: d[i] ?? 0, g: d[i + 1] ?? 0, b: d[i + 2] ?? 0 };
+    puntos[p] = distanciaRgb(color, fondo) > TOLERANCIA_FONDO;
+  }
+  return { mascara: mascaraDe(ancho, alto, puntos), usoAlfa: false };
+}
+
+/* ── 2. La paleta ────────────────────────────────────────────────────────── */
+
+/** El reescalado del ERP antes de detectar color: si pasa de 1200 px, se
+ *  encoge para caber en 700 × 700 (`ImageColorDetector.GetColorPalette`).
+ *  Se replica porque cambia qué colores dominan. */
+export const LIMITE_ANTES_DE_ENCOGER = 1200;
+export const LADO_AL_ENCOGER = 700;
+
+export function ladoParaPaleta(ancho: number, alto: number): { ancho: number; alto: number } {
+  if (ancho <= LIMITE_ANTES_DE_ENCOGER && alto <= LIMITE_ANTES_DE_ENCOGER) return { ancho, alto };
+  const factor = Math.min(LADO_AL_ENCOGER / ancho, LADO_AL_ENCOGER / alto);
+  return { ancho: Math.round(ancho * factor), alto: Math.round(alto * factor) };
+}
+
+/** Los colores dominantes, ordenados por cuántos píxeles los usan.
+ *
+ * NO ES ColorThief. El ERP usa ColorThief con cuantización por corte de mediana
+ * (`colorCount: 255, quality: 10, ignoreWhite: false`); esto agrupa por cubos y
+ * ordena por frecuencia, que da un resultado parecido pero **no idéntico**.
+ * Está declarado a propósito: el día que se quiera coincidir clavo con clavo,
+ * se porta el algoritmo y se quita este aviso.
+ *
+ * `ignoreWhite: false` sí se respeta: el blanco compite como cualquier color. */
+export function paletaDominante(datos: ImageData, mascara: Mascara, cuantos: number): Rgb[] {
+  const { data: d } = datos;
+  const cubos = new Map<number, { r: number; g: number; b: number; n: number }>();
+
+  for (let p = 0; p < mascara.ancho * mascara.alto; p += 1) {
+    if (!mascara.tinta(p)) continue;
+    const i = p * 4;
+    const r = d[i] ?? 0;
+    const g = d[i + 1] ?? 0;
+    const b = d[i + 2] ?? 0;
+    // Cubos de 32 niveles por canal: suficiente para distinguir hilos.
+    const llave = ((r >> 3) << 10) | ((g >> 3) << 5) | (b >> 3);
+    const c = cubos.get(llave) ?? { r: 0, g: 0, b: 0, n: 0 };
+    c.r += r;
+    c.g += g;
+    c.b += b;
+    c.n += 1;
+    cubos.set(llave, c);
+  }
+
+  return [...cubos.values()]
+    .sort((a, b) => b.n - a.n)
+    .slice(0, cuantos)
+    .map((c) => ({ r: Math.round(c.r / c.n), g: Math.round(c.g / c.n), b: Math.round(c.b / c.n) }));
+}
+
+/* ── 3. El JPG que el ERP consume ────────────────────────────────────────── */
+
+/** El ERP reescala a 350 px al guardar (`UscManualMedidas.cs:202`). Subir más
+ *  resolución no sirve de nada: se pierde ahí mismo. */
+export const LADO_DEL_ERP = 350;
+
+/** Contra qué color se aplana la transparencia.
+ *
+ * NO ES COSMÉTICO. La detección de hilos del ERP lee píxeles con `GetPixel` y
+ * `ignoreWhite` está en false, así que el color del fondo COMPITE como hilo. El
+ * blanco es la apuesta razonable —es el fondo del arte que llega por WhatsApp y
+ * el de la tela más común— pero es una DECISIÓN NUESTRA, no una regla del ERP.
+ * PENDIENTE DE CONFIRMAR con bordado. */
+export const FONDO_AL_APLANAR = "#FFFFFF";
+
+export type ImagenLista = {
+  /** El JPG listo, como data URL. */
+  jpeg: string;
+  ancho: number;
+  alto: number;
+};
+
+/** Recorta al contorno, aplana sobre fondo opaco y entrega el JPG del ERP.
+ *
+ * El recorte es al RECTÁNGULO que encierra el contorno, igual que el botón
+ * *Recortar* del ERP: el polígono se conserva aparte, con toda su precisión. */
+export async function prepararParaElErp(
+  src: string,
+  caja: { x: number; y: number; ancho: number; alto: number },
+  lado: number = LADO_DEL_ERP,
+): Promise<ImagenLista> {
+  const img = await cargarImagen(src);
+
+  const factor = Math.min(lado / Math.max(1, caja.ancho), lado / Math.max(1, caja.alto), 1);
+  const ancho = Math.max(1, Math.round(caja.ancho * factor));
+  const alto = Math.max(1, Math.round(caja.alto * factor));
+
+  const c = document.createElement("canvas");
+  c.width = ancho;
+  c.height = alto;
+  const ctx = c.getContext("2d")!;
+  // Primero el fondo: sin esto el JPEG deja el alfa en negro.
+  ctx.fillStyle = FONDO_AL_APLANAR;
+  ctx.fillRect(0, 0, ancho, alto);
+  ctx.imageSmoothingQuality = "high";
+  ctx.drawImage(img, caja.x, caja.y, caja.ancho, caja.alto, 0, 0, ancho, alto);
+
+  return { jpeg: c.toDataURL("image/jpeg", 0.92), ancho, alto };
+}
+
+/* ── 4. El botón: todo el pipeline de un jalón ───────────────────────────── */
+
+export type Encargo = {
+  /** Qué técnica se eligió. Cambia los umbrales de tamaño. */
+  tipo: TipoLogotipo;
+  /** En qué aro se va a montar. De él sale la conversión a centímetros. */
+  aro: number;
+  /** El catálogo de hilos. Vacío mientras no llegue de sistemas: entonces no
+   *  se sugiere ninguno y se dice por qué. */
+  catalogoHilos: readonly Hilo[];
+  cuantosHilos?: number;
+};
+
+export type Resultado = {
+  /** La original, intacta. R13: nunca se sobrescribe. */
+  original: string;
+  lista: ImagenLista | null;
+  vertices: Punto[];
+  segmentos: Segmento[];
+  anchoCm: number | null;
+  altoCm: number | null;
+  idTamano: ReturnType<typeof derivarTamano>;
+  hilos: Hilo[];
+  confianza: number;
+  dudas: { id: string; que: string }[];
+  /** Cada paso, en orden, para poder contestar qué le hicimos a la imagen. */
+  bitacora: string[];
+};
+
+/** AJUSTAR LOGOTIPO.
+ *
+ * Todo lo que hoy se hace a mano entre WhatsApp, Paint y el Manual de medidas.
+ * Nunca toca la imagen original. */
+export async function ajustarLogotipo(src: string, encargo: Encargo): Promise<Resultado> {
+  const bitacora: string[] = [];
+  const dudas: { id: string; que: string }[] = [];
+
+  const img = await cargarImagen(src);
+  bitacora.push(`Imagen recibida, ${img.naturalWidth} × ${img.naturalHeight} px`);
+
+  const c = document.createElement("canvas");
+  c.width = img.naturalWidth;
+  c.height = img.naturalHeight;
+  const ctx = c.getContext("2d", { willReadFrequently: true })!;
+  ctx.drawImage(img, 0, 0);
+  const datos = ctx.getImageData(0, 0, c.width, c.height);
+
+  const { mascara, usoAlfa } = mascaraDeImagen(datos);
+  bitacora.push(
+    usoAlfa
+      ? "El arte ya venía recortado del fondo"
+      : "Se separó el logotipo del fondo por color de las esquinas",
+  );
+
+  const trazo = contornoDe(mascara);
+  bitacora.push(`Contorno trazado con ${trazo.vertices.length} puntos`);
+
+  const seguridad = confianzaDelTrazo(mascara, trazo.vertices, trazo.tolerancia);
+  dudas.push(...seguridad.dudas);
+
+  if (trazo.vertices.length < 3) {
+    return {
+      original: src,
+      lista: null,
+      vertices: [],
+      segmentos: [],
+      anchoCm: null,
+      altoCm: null,
+      idTamano: null,
+      hilos: [],
+      confianza: 0,
+      dudas,
+      bitacora,
+    };
+  }
+
+  const xs = trazo.vertices.map((p) => p.x);
+  const ys = trazo.vertices.map((p) => p.y);
+  const caja = {
+    x: Math.min(...xs),
+    y: Math.min(...ys),
+    ancho: Math.max(...xs) - Math.min(...xs),
+    alto: Math.max(...ys) - Math.min(...ys),
+  };
+  bitacora.push(`Recortado a ${caja.ancho} × ${caja.alto} px, sin el margen vacío`);
+
+  const medidas = medidasDe(trazo.vertices, encargo.aro);
+  if (!medidas) {
+    dudas.push({
+      id: "aro-desconocido",
+      que: `El aro ${encargo.aro} no es uno de los que el sistema sabe convertir a centímetros.`,
+    });
+  } else {
+    bitacora.push(`Medido: ${medidas.anchoCm} × ${medidas.altoCm} cm en el aro ${encargo.aro}`);
+  }
+
+  const idTamano = medidas ? derivarTamano(medidas.anchoCm, medidas.altoCm, encargo.tipo) : null;
+  if (medidas && !idTamano) {
+    dudas.push({
+      id: "sin-tamano",
+      que: "Esa medida no cae en ningún tamaño del catálogo para esta técnica.",
+    });
+  }
+
+  const paleta = paletaDominante(datos, mascara, 12);
+  const hilos = hilosDePaleta(paleta, encargo.cuantosHilos ?? 5, encargo.catalogoHilos);
+  if (encargo.catalogoHilos.length === 0) {
+    dudas.push({
+      id: "sin-catalogo-hilos",
+      que: "Todavía no tenemos el catálogo de colores de hilo: los colores se eligen a mano.",
+    });
+  } else {
+    bitacora.push(`${hilos.length} colores de hilo propuestos`);
+  }
+
+  const lista = await prepararParaElErp(src, caja);
+  bitacora.push(
+    `Preparado el JPG del sistema: ${lista.ancho} × ${lista.alto} px, sin transparencia`,
+  );
+
+  return {
+    original: src,
+    lista,
+    vertices: trazo.vertices,
+    segmentos: segmentosDe(trazo.vertices),
+    anchoCm: medidas?.anchoCm ?? null,
+    altoCm: medidas?.altoCm ?? null,
+    idTamano,
+    hilos,
+    confianza: seguridad.valor,
+    dudas,
+    bitacora,
+  };
+}
+
+/** El XML del contorno para este resultado, listo para mandarse. */
+export const contornoParaElErp = (r: Resultado, logotipo: string, aro: number, usuario: string) =>
+  xmlDeContorno(r.segmentos, logotipo, aro, usuario);
