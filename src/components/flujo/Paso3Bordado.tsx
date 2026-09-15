@@ -56,6 +56,7 @@ import { PASOS_GENERANDO, useContador, useTextoRotando } from "@/lib/motion";
 import { EstudioLogo } from "@/components/erp/EstudioLogo";
 import { AjustarLogotipo } from "@/components/erp/AjustarLogotipo";
 import { MapaDeHilos } from "@/components/erp/MapaDeHilos";
+import { SobreLaPantalla } from "@/components/SobreLaPantalla";
 import type { FilaLogo } from "@/lib/logos-norte";
 import {
   articulosDe,
@@ -1302,65 +1303,69 @@ function Logo({
          * chica, la colaboradora acaba haciendo scroll para comparar dos cosas
          * que debería ver juntas. */}
         {hilos && src && (
-          <div
-            className="fixed inset-0 z-50 flex flex-col bg-background"
-            data-testid="hilos-pantalla-completa"
-          >
-            <header className="flex shrink-0 items-center justify-between gap-3 border-b border-border px-4 py-3">
-              <div className="min-w-0">
-                <h3 className="font-display text-base font-semibold text-foreground">
-                  Hilos del logotipo
-                </h3>
-                <p className="truncate text-[11px] text-muted-foreground">
-                  {nombreDeLogo(el.logo, el.logoNombre, "Arte del cliente")}
-                </p>
+          <SobreLaPantalla>
+            <div
+              className="fixed inset-0 z-50 flex flex-col bg-background"
+              data-testid="hilos-pantalla-completa"
+            >
+              <header className="flex shrink-0 items-center justify-between gap-3 border-b border-border px-4 py-3">
+                <div className="min-w-0">
+                  <h3 className="font-display text-base font-semibold text-foreground">
+                    Hilos del logotipo
+                  </h3>
+                  <p className="truncate text-[11px] text-muted-foreground">
+                    {nombreDeLogo(el.logo, el.logoNombre, "Arte del cliente")}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setHilos(false)}
+                  className="touch press inline-flex items-center gap-2 rounded-xl border border-border bg-card px-4 py-2.5 text-xs font-bold text-foreground"
+                >
+                  <X className="size-4" />
+                  Listo
+                </button>
+              </header>
+              <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-8">
+                <MapaDeHilos src={src} amplio />
               </div>
-              <button
-                type="button"
-                onClick={() => setHilos(false)}
-                className="touch press inline-flex items-center gap-2 rounded-xl border border-border bg-card px-4 py-2.5 text-xs font-bold text-foreground"
-              >
-                <X className="size-4" />
-                Listo
-              </button>
-            </header>
-            <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-8">
-              <MapaDeHilos src={src} amplio />
             </div>
-          </div>
+          </SobreLaPantalla>
         )}
 
         {compilador && src && (
-          <div className="fixed inset-0 z-50 overflow-y-auto bg-black/50 p-4">
-            <div className="mx-auto w-full max-w-2xl rounded-2xl bg-background p-4 shadow-xl">
-              <div className="mb-3 flex items-center justify-between">
-                <h3 className="font-display text-base font-semibold text-foreground">
-                  Ajustar el logotipo
-                </h3>
-                <button
-                  type="button"
-                  onClick={() => setCompilador(false)}
-                  aria-label="Cerrar"
-                  className="press grid size-10 place-items-center rounded-lg border border-border bg-card text-muted-foreground"
-                >
-                  <X className="size-4" />
-                </button>
+          <SobreLaPantalla>
+            <div className="fixed inset-0 z-50 overflow-y-auto bg-black/50 p-4">
+              <div className="mx-auto w-full max-w-2xl rounded-2xl bg-background p-4 shadow-xl">
+                <div className="mb-3 flex items-center justify-between">
+                  <h3 className="font-display text-base font-semibold text-foreground">
+                    Ajustar el logotipo
+                  </h3>
+                  <button
+                    type="button"
+                    onClick={() => setCompilador(false)}
+                    aria-label="Cerrar"
+                    className="press grid size-10 place-items-center rounded-lg border border-border bg-card text-muted-foreground"
+                  >
+                    <X className="size-4" />
+                  </button>
+                </div>
+                <AjustarLogotipo
+                  src={src}
+                  onUsar={(r) => {
+                    /* Lo que se guarda en la partida es el JPG listo para el
+                     * sistema, no el arte como llego. */
+                    if (r.lista) onElegir("ARTE-CLIENTE", r.lista.jpeg, true);
+                    setCompilador(false);
+                  }}
+                  onAjustarAMano={() => {
+                    setCompilador(false);
+                    setEstudio(true);
+                  }}
+                />
               </div>
-              <AjustarLogotipo
-                src={src}
-                onUsar={(r) => {
-                  /* Lo que se guarda en la partida es el JPG listo para el
-                   * sistema, no el arte como llego. */
-                  if (r.lista) onElegir("ARTE-CLIENTE", r.lista.jpeg, true);
-                  setCompilador(false);
-                }}
-                onAjustarAMano={() => {
-                  setCompilador(false);
-                  setEstudio(true);
-                }}
-              />
             </div>
-          </div>
+          </SobreLaPantalla>
         )}
 
         {estudio && (
