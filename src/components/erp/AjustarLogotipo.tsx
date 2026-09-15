@@ -65,7 +65,6 @@ export function AjustarLogotipo({
    * hacia lo grande se descubre en el área de bordado. */
   const [posicion, setPosicion] = useState<string>(POSICION_DEFAULT.clave);
   const [descripcion, setDescripcion] = useState("");
-  const [observaciones, setObservaciones] = useState("");
   const [trabajando, setTrabajando] = useState(false);
   const [r, setR] = useState<Resultado | null>(null);
 
@@ -77,7 +76,7 @@ export function AjustarLogotipo({
           tipo,
           aro,
           catalogoHilos: CATALOGO_HILOS,
-          observaciones,
+          observaciones: "",
           descripcion,
           tecnica: TECNICAS.find((t) => t.valor === tipo)?.nombre ?? "Bordado",
           posicionClave: posicion,
@@ -93,43 +92,6 @@ export function AjustarLogotipo({
 
   return (
     <div>
-      {/* ── Observaciones ────────────────────────────────────────────────
-       * Lo que ve quien atiende y ninguna medición ve: que el arte trae un
-       * recuadro que el cliente no quiere, que va en un solo hilo porque así
-       * lo pidieron, que viene acostado. Se aplica ANTES de medir. */}
-      <section className="rounded-2xl border border-border bg-card p-4">
-        <label htmlFor="observaciones" className="block">
-          <span className="flex items-center gap-1.5 text-[11px] font-bold tracking-[0.14em] text-primary uppercase">
-            <MessageSquare className="size-3.5" />
-            Observaciones
-          </span>
-          <span className="mt-1 block text-xs text-muted-foreground">
-            ¿Hay que hacerle algo antes? Escríbelo como se lo dirías a alguien. Puedes pedir varias
-            cosas de un tirón.
-          </span>
-        </label>
-        <textarea
-          id="observaciones"
-          rows={2}
-          value={observaciones}
-          onChange={(e) => setObservaciones(e.target.value)}
-          placeholder="Quítale el fondo y recórtalo, va en un solo color"
-          className="mt-2 w-full resize-y rounded-xl border border-input bg-card px-3 py-2.5 text-sm leading-relaxed outline-none focus:border-primary focus:ring-4 focus:ring-ring/20"
-        />
-        <div className="mt-2 flex flex-wrap gap-1.5">
-          {SUGERENCIAS.map((x) => (
-            <button
-              key={x}
-              type="button"
-              onClick={() => setObservaciones((v) => (v ? `${v}, ${x}` : x))}
-              className="touch press rounded-lg border border-border bg-secondary px-2.5 py-1 text-[11px] font-semibold text-muted-foreground"
-            >
-              {x}
-            </button>
-          ))}
-        </div>
-      </section>
-
       {/* ── Con qué se va a hacer ──────────────────────────────────────── */}
       <section className="mt-3 flex flex-wrap items-end gap-4 rounded-2xl border border-border bg-card p-4">
         <label className="block">
@@ -229,29 +191,6 @@ export function AjustarLogotipo({
               </li>
             ))}
           </ol>
-
-          {r.encargos && r.encargos.tareas.length > 0 && (
-            <div className="mt-3 rounded-xl border border-border bg-secondary/50 p-3">
-              <p className="text-[11px] font-bold tracking-wide text-muted-foreground uppercase">
-                Tus observaciones
-              </p>
-              <ul className="mt-1.5 space-y-1.5">
-                {r.encargos.tareas.map((t) => (
-                  <li key={t.encargo} className="flex items-start gap-1.5 text-xs">
-                    {t.estado === "atendida" ? (
-                      <Check className="mt-0.5 size-3.5 shrink-0 text-success" strokeWidth={3} />
-                    ) : (
-                      <CircleAlert className="mt-0.5 size-3.5 shrink-0 text-warning-foreground" />
-                    )}
-                    <span>
-                      <span className="font-semibold text-foreground">«{t.encargo}»</span>{" "}
-                      <span className="text-muted-foreground">{t.respuesta}</span>
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
 
           {/* Antes y después, para que se valide de un vistazo. */}
           <div className="mt-4 grid grid-cols-2 gap-4">

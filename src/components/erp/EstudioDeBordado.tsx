@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { ChevronRight, MapPin, Palette, ClipboardList } from "lucide-react";
+import { ChevronRight, MapPin, Palette, ClipboardList, Sparkles } from "lucide-react";
 import {
   ajustarLogotipo,
   buscarPosicion,
@@ -16,6 +16,7 @@ import { formatoMXN } from "@/lib/datos-reales";
 import { PreviaDelAro } from "@/components/erp/PreviaDelAro";
 import { aroParaLaPosicion, topeDeLaPosicionElegida } from "@/lib/aro-posicion";
 import { MapaDeHilos } from "@/components/erp/MapaDeHilos";
+import { AjustarLogotipo } from "@/components/erp/AjustarLogotipo";
 import { ResumenDelBordado } from "@/components/erp/ResumenDelBordado";
 import type { MapaDeHilos as Mapa } from "@/lib/hilos-mapa";
 
@@ -38,7 +39,7 @@ import type { MapaDeHilos as Mapa } from "@/lib/hilos-mapa";
  */
 
 const PESTANAS = [
-  { id: "donde", n: "1", titulo: "Dónde va", Icono: MapPin },
+  { id: "donde", n: "1", titulo: "Medida y lugar", Icono: MapPin },
   { id: "hilos", n: "2", titulo: "De qué color", Icono: Palette },
   { id: "resumen", n: "3", titulo: "Lo que quedó", Icono: ClipboardList },
 ] as const;
@@ -57,6 +58,11 @@ type Props = {
   onTalla: (talla: string) => void;
   mapa: Mapa | null;
   onMapa: (m: Mapa) => void;
+  /** La colaboradora fija la medida a mano. Sin esto, el tamaño lo decidía
+   *  siempre el sistema y no había forma de decirle "no, este va de 6 × 4". */
+  onMedida: (anchoCm: number, altoCm: number) => void;
+  /** El arte cambió porque se retocó aquí mismo. */
+  onArte: (dataUrl: string) => void;
 };
 
 export function EstudioDeBordado({
@@ -71,6 +77,8 @@ export function EstudioDeBordado({
   onTalla,
   mapa,
   onMapa,
+  onMedida,
+  onArte,
 }: Props) {
   const [pestana, setPestana] = useState<Pestana>("donde");
 
@@ -121,12 +129,17 @@ export function EstudioDeBordado({
 
       {pestana === "donde" && (
         <DondeVa
+          src={src}
           modelo={modelo}
           talla={talla}
           posicion={posicion}
           onPosicion={onPosicion}
           onTalla={onTalla}
           ajuste={ajuste}
+          anchoCm={anchoCm}
+          altoCm={altoCm}
+          onMedida={onMedida}
+          onArte={onArte}
         />
       )}
 
@@ -211,13 +224,23 @@ function Dato({ etiqueta, valor, pie }: { etiqueta: string; valor: string; pie: 
 const LUGARES = ["Pecho izquierdo", "Pecho derecho", "Frente centrado", "Manga", "Espalda"];
 
 function DondeVa({
+  src,
   modelo,
   talla,
   posicion,
   onPosicion,
   onTalla,
   ajuste,
+  anchoCm,
+  altoCm,
+  onMedida,
+  onArte,
 }: {
+  src: string;
+  anchoCm: number | null;
+  altoCm: number | null;
+  onMedida: (a: number, b: number) => void;
+  onArte: (d: string) => void;
   modelo: string;
   talla: string;
   posicion: string;
@@ -228,6 +251,9 @@ function DondeVa({
   /* Cerrado por omisión. Que las veintiuna variantes se abrieran solas era
    * justo lo que hacía ilegible la pantalla. */
   const [verVariantes, setVerVariantes] = useState(false);
+  /* El retoque del arte vive AQUÍ y no en otra ventana. Eran dos modales que
+   * hablaban del mismo logotipo y obligaban a cerrar uno para abrir el otro. */
+  const [retocar, setRetocar] = useState(false);
 
   const todas = useMemo(
     () => posicionesDelModelo(modelo).filter((p) => p.sublinea !== "05" && p.sublinea !== "09"),
@@ -267,7 +293,13 @@ function DondeVa({
   return (
     <div className="mt-4 grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,340px)]">
       <div className="min-w-0 rounded-2xl border border-border bg-card p-4">
+        {/* ── La medida, a mano ─────────────────────────────────────── */}
         <p className="text-[11px] font-bold tracking-[0.12em] text-muted-foreground uppercase">
+          De qué tamaño lo quieres
+        </p>
+        <MedidaLibre anchoCm={anchoCm} altoCm={altoCm} onMedida={onMedida} />
+
+        <p className="mt-4 text-[11px] font-bold tracking-[0.12em] text-muted-foreground uppercase">
           El lugar
         </p>
         <div className="mt-2 flex flex-wrap gap-1.5" data-testid="lugares">
@@ -377,6 +409,30 @@ function DondeVa({
             </p>
           </>
         )}
+
+        {/* ── Retocar el arte, en la misma ventana ─────────────────── */}
+        <button
+          type="button"
+          onClick={() => setRetocar((v) => !v)}
+          data-testid="retocar-arte"
+          aria-expanded={retocar}
+          className="press mt-4 inline-flex items-center gap-1.5 text-xs font-bold text-primary"
+        >
+          <Sparkles className="size-3.5" aria-hidden />
+          {retocar ? "Ocultar el retoque del arte" : "Retocar el arte (recorte, fondo, contorno)"}
+        </button>
+        {retocar && (
+          <div className="mt-2 border-t border-border pt-3" data-testid="compilador-en-linea">
+            <AjustarLogotipo
+              src={src}
+              onUsar={(r) => {
+                if (r.lista) onArte(r.lista.jpeg);
+                if (r.anchoCm != null && r.altoCm != null) onMedida(r.anchoCm, r.altoCm);
+                setRetocar(false);
+              }}
+            />
+          </div>
+        )}
       </div>
 
       {/* ── El bastidor, dibujado ───────────────────────────────────── */}
@@ -415,5 +471,115 @@ function DondeVa({
         )}
       </div>
     </div>
+  );
+}
+
+/* ── La medida, escrita a mano ───────────────────────────────────────────── */
+
+/** Ancho y alto en centímetros, a mano.
+ *
+ * POR QUÉ HACÍA FALTA. El sistema derivaba el tamaño del logotipo del tamaño
+ * elegido y de la posición, y no había manera de decirle «este va de 6 × 4». La
+ * colaboradora sabe cosas que la tabla no: que el cliente lo quiere chico, que
+ * junto a otro logotipo tiene que igualar. Ahora se escribe.
+ *
+ * La proporción se mantiene por omisión —deformar un logotipo es la clase de
+ * error que se descubre bordado— y se puede soltar a sabiendas. */
+function MedidaLibre({
+  anchoCm,
+  altoCm,
+  onMedida,
+}: {
+  anchoCm: number | null;
+  altoCm: number | null;
+  onMedida: (a: number, b: number) => void;
+}) {
+  const [ligado, setLigado] = useState(true);
+
+  if (anchoCm == null || altoCm == null) {
+    return (
+      <p className="mt-1 text-xs text-muted-foreground">
+        Sube y ajusta el logotipo para poder darle medida.
+      </p>
+    );
+  }
+
+  const proporcion = anchoCm / altoCm;
+  const cambiar = (lado: "ancho" | "alto", valor: number) => {
+    if (!Number.isFinite(valor) || valor <= 0) return;
+    const v = Math.round(valor * 10) / 10;
+    if (!ligado) {
+      onMedida(lado === "ancho" ? v : anchoCm, lado === "alto" ? v : altoCm);
+      return;
+    }
+    if (lado === "ancho") onMedida(v, Math.round((v / proporcion) * 10) / 10);
+    else onMedida(Math.round(v * proporcion * 10) / 10, v);
+  };
+
+  return (
+    <div className="mt-1.5">
+      <div className="flex flex-wrap items-end gap-2">
+        <Campo etiqueta="Ancho" valor={anchoCm} onCambio={(v) => cambiar("ancho", v)} />
+        <span className="pb-2 text-sm text-muted-foreground">×</span>
+        <Campo etiqueta="Alto" valor={altoCm} onCambio={(v) => cambiar("alto", v)} />
+        <span className="pb-2 text-xs text-muted-foreground">cm</span>
+        <button
+          type="button"
+          onClick={() => setLigado((v) => !v)}
+          data-testid="ligar-proporcion"
+          aria-pressed={ligado}
+          className={`press ml-auto rounded-lg border px-2.5 py-1.5 text-[11px] font-bold ${
+            ligado
+              ? "border-primary bg-brand-50 text-foreground"
+              : "border-border bg-background text-muted-foreground"
+          }`}
+        >
+          {ligado ? "Proporción ligada" : "Proporción libre"}
+        </button>
+      </div>
+      <div className="mt-2 flex flex-wrap gap-1.5" data-testid="medidas-rapidas">
+        {[4, 6, 8, 10, 13].map((cm) => (
+          <button
+            key={cm}
+            type="button"
+            onClick={() => cambiar("ancho", cm)}
+            data-testid={`ancho-${cm}`}
+            className="press rounded-lg border border-border bg-background px-2.5 py-1 text-[11px] font-bold text-muted-foreground"
+          >
+            {cm} cm de ancho
+          </button>
+        ))}
+      </div>
+      <p className="mt-1 text-[11px] text-muted-foreground">
+        Si te pasas del máximo de la posición, el sistema lo reduce y te lo dice.
+      </p>
+    </div>
+  );
+}
+
+function Campo({
+  etiqueta,
+  valor,
+  onCambio,
+}: {
+  etiqueta: string;
+  valor: number;
+  onCambio: (v: number) => void;
+}) {
+  return (
+    <label className="block">
+      <span className="block text-[10px] text-muted-foreground uppercase">{etiqueta}</span>
+      <input
+        type="number"
+        inputMode="decimal"
+        min={0.5}
+        step={0.1}
+        value={valor}
+        onChange={(e) => onCambio(Number(e.target.value))}
+        aria-label={`${etiqueta} en centímetros`}
+        data-testid={`medida-${etiqueta.toLowerCase()}`}
+        className="mt-0.5 w-20 rounded-lg border border-input bg-background px-2 py-1.5 text-center font-mono text-sm outline-none focus:border-primary"
+      />
+    </label>
   );
 }

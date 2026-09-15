@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Check, Loader2, Palette, Pencil, Ruler, Search, TriangleAlert, X } from "lucide-react";
+import { Check, Loader2, Pencil, Ruler, Search, TriangleAlert, X } from "lucide-react";
 import { leerColoresDelArte } from "@/lib/leer-colores";
 import {
   areasHuerfanas,
@@ -304,21 +304,12 @@ export function RecibimosTuLogo({
             </button>
             <button
               type="button"
-              onClick={() => mapa && onAjustarHilos(mapa)}
+              onClick={() => (mapa ? onAjustarHilos(mapa) : onAjustarMedidas())}
               data-testid="ir-a-ajustar-hilos"
               className="touch press inline-flex items-center justify-center gap-2 rounded-xl border border-border bg-card px-4 py-3 text-xs font-bold text-foreground"
             >
-              <Palette className="size-4" />
-              AJUSTAR HILOS
-            </button>
-            <button
-              type="button"
-              onClick={onAjustarMedidas}
-              data-testid="ir-a-ajustar-medidas"
-              className="touch press inline-flex items-center justify-center gap-2 rounded-xl border border-border bg-card px-4 py-3 text-xs font-bold text-foreground"
-            >
               <Ruler className="size-4" />
-              AJUSTAR MEDIDAS
+              AJUSTAR LOGOTIPO
             </button>
           </div>
         </footer>

@@ -1178,7 +1178,12 @@ function Logo({
   const { encabezado } = usePedido();
   const sucursalDelPedido = encabezado.sucursal;
   const arteSrc = el.arteDelCliente && el.logoNombre.startsWith("data:") ? el.logoNombre : "";
-  const { anchoCm: anchoDelArte, altoCm: altoDelArte } = useMedidaDelArte(arteSrc, cmDestino);
+  const derivada = useMedidaDelArte(arteSrc, cmDestino);
+  /* La medida que escribió una persona gana sobre la que deriva el sistema.
+   * Se suelta al cambiar de arte: el tamaño era de aquel logotipo. */
+  const [medidaAMano, setMedidaAMano] = useState<{ ancho: number; alto: number } | null>(null);
+  const anchoDelArte = medidaAMano?.ancho ?? derivada.anchoCm;
+  const altoDelArte = medidaAMano?.alto ?? derivada.altoCm;
   const [q, setQ] = useState("");
   const [filas, setFilas] = useState<FilaLogo[]>([]);
   const [suyos, setSuyos] = useState<FilaLogo[] | null>(null);
@@ -1232,6 +1237,7 @@ function Logo({
     if (!arteSrc || arteSrc === arteSaludado) return;
     setArteSaludado(arteSrc);
     setMapaLeido(null);
+    setMedidaAMano(null);
     setRecepcion(true);
   }, [arteSrc, arteSaludado]);
   /* El compilador es el camino normal; el estudio manual es la excepcion. */
@@ -1340,32 +1346,19 @@ function Logo({
           </button>
         </div>
 
-        {/* UN SOLO BOTÓN. Antes eran tres —ajustar logotipo, hilos del
-         * logotipo y abrir el estudio de diseño— y los tres llevaban a
-         * pantallas que se parecen. El estudio ya tiene dentro el lugar, la
-         * medida, el bastidor y los hilos; el retoque del arte vive donde
-         * empieza, que es el compilador. */}
+        {/* UN SOLO BOTÓN. Eran tres, luego dos, y las tres pantallas hablaban
+         * del mismo logotipo. Ahora hay una: dentro está la medida a mano, el
+         * retoque del arte, el lugar, el bastidor y los hilos. */}
         {src && (
-          <div className="mt-2 grid grid-cols-2 gap-1.5">
-            <button
-              type="button"
-              onClick={() => setHilos(true)}
-              data-testid="abrir-hilos"
-              className="touch press cta-primario inline-flex items-center justify-center gap-2 rounded-xl py-3 text-xs font-bold text-primary-foreground"
-            >
-              <Palette className="size-4" />
-              AJUSTAR EL BORDADO
-            </button>
-            <button
-              type="button"
-              onClick={() => setCompilador(true)}
-              data-testid="abrir-compilador"
-              className="touch press inline-flex items-center justify-center gap-2 rounded-xl border border-border bg-card py-3 text-xs font-bold text-foreground"
-            >
-              <Sparkles className="size-4" />
-              RETOCAR EL ARTE
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={() => setHilos(true)}
+            data-testid="abrir-hilos"
+            className="touch press cta-primario mt-2 inline-flex w-full items-center justify-center gap-2 rounded-xl py-3 text-sm font-bold text-primary-foreground"
+          >
+            <Sparkles className="size-4" />
+            AJUSTAR LOGOTIPO
+          </button>
         )}
 
         {!el.arteDelCliente && (
@@ -1394,7 +1387,7 @@ function Logo({
             }}
             onAjustarMedidas={() => {
               setRecepcion(false);
-              setCompilador(true);
+              setHilos(true);
             }}
             onCerrar={() => setRecepcion(false)}
           />
@@ -1437,6 +1430,8 @@ function Logo({
                   onTalla={setTallaEstudio}
                   mapa={mapaLeido}
                   onMapa={setMapaLeido}
+                  onMedida={(a, b) => setMedidaAMano({ ancho: a, alto: b })}
+                  onArte={(d) => onElegir("ARTE-CLIENTE", d, true)}
                 />
               </div>
             </div>
