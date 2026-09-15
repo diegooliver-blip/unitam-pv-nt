@@ -1,7 +1,14 @@
-import { useEffect, useState } from "react";
-import { Check, Loader2, Palette, Ruler, TriangleAlert } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { Check, Loader2, Palette, Pencil, Ruler, Search, TriangleAlert, X } from "lucide-react";
 import { leerColoresDelArte } from "@/lib/leer-colores";
-import { areasHuerfanas, confirmarMapa, type MapaDeHilos as Mapa } from "@/lib/hilos-mapa";
+import {
+  areasHuerfanas,
+  asignarHilo,
+  buscarHilo,
+  confirmarMapa,
+  type MapaDeHilos as Mapa,
+} from "@/lib/hilos-mapa";
+import { CATALOGO_PARA_BUSCAR } from "@/lib/catalogo-hilos";
 import { AVISO_SUGERENCIA } from "@/lib/catalogo-hilos";
 import { SobreLaPantalla } from "@/components/SobreLaPantalla";
 
@@ -41,6 +48,11 @@ export function RecibimosTuLogo({
 }: Props) {
   const [mapa, setMapa] = useState<Mapa | null>(null);
   const [fallo, setFallo] = useState(false);
+  /* Qué hilo se está cambiando, y con qué se está buscando. Cambiar un hilo
+   * aquí mismo evita el viaje al estudio, que era el camino largo para la
+   * corrección más común: "ese rojo no, el otro". */
+  const [cambiando, setCambiando] = useState<string | null>(null);
+  const [termino, setTermino] = useState("");
 
   /* Corre solo. Es la diferencia entre un sistema que ayuda y uno que espera
    * que le pidan ayuda. */
@@ -59,6 +71,11 @@ export function RecibimosTuLogo({
       vivo = false;
     };
   }, [src]);
+
+  const resultados = useMemo(
+    () => (termino.trim() === "" ? [] : buscarHilo(CATALOGO_PARA_BUSCAR, termino).slice(0, 6)),
+    [termino],
+  );
 
   const areas = mapa?.areas ?? [];
   const huerfanas = mapa ? areasHuerfanas(mapa).length : 0;
@@ -138,34 +155,113 @@ export function RecibimosTuLogo({
                       <li
                         key={a.id}
                         data-testid={`detectado-${a.id}`}
-                        className="flex items-center gap-2.5 rounded-xl border border-border bg-background px-2.5 py-2"
+                        data-origen={a.origen}
+                        className="rounded-xl border border-border bg-background"
                       >
-                        <span
-                          className="size-7 shrink-0 rounded-md border border-border"
-                          style={{ background: `rgb(${a.color.r},${a.color.g},${a.color.b})` }}
-                          aria-hidden
-                        />
-                        <span className="min-w-0 flex-1 text-sm">
-                          <span className="block truncate font-semibold text-foreground">
-                            {a.hiloNombre ?? "Falta elegir el hilo"}
-                            {a.hiloClave && (
-                              <span className="ml-1 font-mono text-xs text-muted-foreground">
-                                {a.hiloClave}
-                              </span>
-                            )}
-                          </span>
-                          {a.confianza && (
-                            <span className="block text-[11px] text-muted-foreground">
-                              confianza {a.confianza}
-                            </span>
-                          )}
-                        </span>
-                        {a.hiloRgb && (
+                        {/* El renglón entero cambia el hilo. Un botón aparte
+                         * habría sido un blanco más chico y un toque igual de
+                         * necesario. */}
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setCambiando(cambiando === a.id ? null : a.id);
+                            setTermino("");
+                          }}
+                          data-testid={`cambiar-${a.id}`}
+                          aria-expanded={cambiando === a.id}
+                          className="flex w-full items-center gap-2.5 px-2.5 py-2 text-left"
+                        >
                           <span
                             className="size-7 shrink-0 rounded-md border border-border"
-                            style={{ background: a.hiloRgb }}
+                            style={{ background: `rgb(${a.color.r},${a.color.g},${a.color.b})` }}
                             aria-hidden
                           />
+                          <span className="min-w-0 flex-1 text-sm">
+                            <span className="block truncate font-semibold text-foreground">
+                              {a.hiloNombre ?? "Falta elegir el hilo"}
+                              {a.hiloClave && (
+                                <span className="ml-1 font-mono text-xs text-muted-foreground">
+                                  {a.hiloClave}
+                                </span>
+                              )}
+                            </span>
+                            <span className="block text-[11px] text-muted-foreground">
+                              {a.origen === "manual"
+                                ? "elegido a mano"
+                                : a.confianza
+                                  ? `confianza ${a.confianza}`
+                                  : "sin hilo"}
+                            </span>
+                          </span>
+                          {a.hiloRgb && (
+                            <span
+                              className="size-7 shrink-0 rounded-md border border-border"
+                              style={{ background: a.hiloRgb }}
+                              aria-hidden
+                            />
+                          )}
+                          {cambiando === a.id ? (
+                            <X className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+                          ) : (
+                            <Pencil className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+                          )}
+                        </button>
+
+                        {cambiando === a.id && (
+                          <div className="border-t border-border p-2">
+                            <label className="flex items-center gap-2 rounded-lg border border-border bg-card px-2.5 py-1.5">
+                              <Search className="size-3.5 text-muted-foreground" aria-hidden />
+                              <input
+                                autoFocus
+                                value={termino}
+                                onChange={(e) => setTermino(e.target.value)}
+                                placeholder="Otro hilo: 1018, rojo…"
+                                aria-label={`Cambiar el hilo de ${a.id}`}
+                                data-testid={`buscar-${a.id}`}
+                                className="w-full bg-transparent text-sm outline-none"
+                              />
+                            </label>
+                            <ul className="mt-1 grid gap-0.5">
+                              {resultados.map((h) => (
+                                <li key={h.clave}>
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      if (!mapa) return;
+                                      const nuevo = asignarHilo(mapa, a.id, h);
+                                      setMapa(nuevo);
+                                      onLeido?.(nuevo);
+                                      setCambiando(null);
+                                      setTermino("");
+                                    }}
+                                    data-testid={`elegir-${h.clave}`}
+                                    className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-secondary"
+                                  >
+                                    {h.rgb ? (
+                                      <span
+                                        className="size-5 shrink-0 rounded border border-border"
+                                        style={{ background: h.rgb }}
+                                        aria-hidden
+                                      />
+                                    ) : (
+                                      <span className="w-10 shrink-0 text-[9px] leading-tight text-muted-foreground">
+                                        {h.pantone ?? "sin Pantone"}
+                                      </span>
+                                    )}
+                                    <span className="truncate">{h.nombre}</span>
+                                    <span className="ml-auto font-mono text-xs text-muted-foreground">
+                                      {h.clave}
+                                    </span>
+                                  </button>
+                                </li>
+                              ))}
+                              {termino.trim() !== "" && resultados.length === 0 && (
+                                <li className="px-2 py-1 text-xs text-muted-foreground">
+                                  Ningún hilo con eso.
+                                </li>
+                              )}
+                            </ul>
+                          </div>
                         )}
                       </li>
                     ))}

@@ -99,3 +99,35 @@ test("la técnica que viene puesta es bordado dry action", async ({ page }) => {
   const elegida = page.getByRole("button", { name: "Bordado dry action", exact: true });
   await expect(elegida).toHaveClass(/bg-navy/);
 });
+
+test("el hilo se cambia ahí mismo, sin ir a otra pantalla", async ({ page }) => {
+  await hastaElPaso3(page);
+  await subirArte(page);
+  const renglon = page.getByTestId("detectado-area-1");
+  await expect(renglon).toBeVisible();
+  await expect(renglon).toHaveAttribute("data-origen", "sugerido");
+
+  /* Corregir el hilo es la acción más común y era la más cara: había que
+   * cerrar, abrir el estudio y buscar. Ahora son dos toques y un término. */
+  await page.getByTestId("cambiar-area-1").click();
+  await page.getByTestId("buscar-area-1").fill("1147");
+  await page.getByTestId("elegir-1147").click();
+
+  await expect(renglon).toHaveAttribute("data-origen", "manual");
+  await expect(renglon).toContainText("1147");
+  await expect(renglon).toContainText(/elegido a mano/i);
+});
+
+test("el paso 3 dice en qué va el logotipo sin abrir nada", async ({ page }) => {
+  await hastaElPaso3(page);
+  await subirArte(page);
+  await expect(page.getByTestId("hilos-detectados").locator("li").first()).toBeVisible();
+  await page
+    .getByTestId("recibimos-tu-logo")
+    .getByRole("button", { name: /Cerrar/ })
+    .click();
+  /* Cuántos hilos y cuánto cuesta la digitalización, en el renglón del
+   * logotipo: antes había que entrar al estudio solo para enterarse. */
+  await expect(page.getByTestId("estado-logo")).toContainText(/hilos/);
+  await expect(page.getByTestId("estado-logo")).toContainText(/digitalización \$/);
+});

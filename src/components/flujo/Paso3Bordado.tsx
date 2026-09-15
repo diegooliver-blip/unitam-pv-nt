@@ -1314,10 +1314,20 @@ function Logo({
             <p className="font-mono text-[11px] font-bold text-foreground">
               {el.arteDelCliente ? "Arte del cliente" : el.logo}
             </p>
-            <p className="truncate text-[11px] text-muted-foreground">
-              {el.arteDelCliente
-                ? `Digitalización ${formatoMXN(cargoDigitalizacionConIva(sucursalDelPedido))}`
-                : nombreDeLogo(el.logo, el.logoNombre, "Sin descripción")}
+            {/* UN RENGLÓN QUE DICE EN QUÉ VA, no tres datos sueltos. Los hilos
+             * ya se leyeron y la digitalización ya se sabe: decirlo aquí evita
+             * abrir el estudio solo para enterarse. */}
+            <p className="truncate text-[11px] text-muted-foreground" data-testid="estado-logo">
+              {el.arteDelCliente ? (
+                <>
+                  {mapaLeido
+                    ? `${mapaLeido.areas.length} ${mapaLeido.areas.length === 1 ? "hilo" : "hilos"}`
+                    : "leyendo los hilos…"}{" "}
+                  · digitalización {formatoMXN(cargoDigitalizacionConIva(sucursalDelPedido))}
+                </>
+              ) : (
+                nombreDeLogo(el.logo, el.logoNombre, "Sin descripción")
+              )}
             </p>
           </div>
           <button
@@ -1330,56 +1340,45 @@ function Logo({
           </button>
         </div>
 
-        {/* AJUSTAR LOGOTIPO es el camino normal: hace solo el recorte al
-         * contorno, la medida en centimetros, el tamano, la clave y el JPG que
-         * el sistema consume. El estudio manual queda debajo, como escape. */}
-        {el.arteDelCliente && src && (
-          <button
-            type="button"
-            onClick={() => setCompilador(true)}
-            className="touch press cta-primario mt-2 inline-flex w-full items-center justify-center gap-2 rounded-xl py-3 text-sm font-bold text-primary-foreground"
-          >
-            <Sparkles className="size-4" />
-            AJUSTAR LOGOTIPO
-          </button>
-        )}
-
-        {/* Los hilos van aquí y no en otra pantalla: el arte ya está a la
-         * vista, y de qué color se borda es parte de la misma decisión. */}
+        {/* UN SOLO BOTÓN. Antes eran tres —ajustar logotipo, hilos del
+         * logotipo y abrir el estudio de diseño— y los tres llevaban a
+         * pantallas que se parecen. El estudio ya tiene dentro el lugar, la
+         * medida, el bastidor y los hilos; el retoque del arte vive donde
+         * empieza, que es el compilador. */}
         {src && (
+          <div className="mt-2 grid grid-cols-2 gap-1.5">
+            <button
+              type="button"
+              onClick={() => setHilos(true)}
+              data-testid="abrir-hilos"
+              className="touch press cta-primario inline-flex items-center justify-center gap-2 rounded-xl py-3 text-xs font-bold text-primary-foreground"
+            >
+              <Palette className="size-4" />
+              AJUSTAR EL BORDADO
+            </button>
+            <button
+              type="button"
+              onClick={() => setCompilador(true)}
+              data-testid="abrir-compilador"
+              className="touch press inline-flex items-center justify-center gap-2 rounded-xl border border-border bg-card py-3 text-xs font-bold text-foreground"
+            >
+              <Sparkles className="size-4" />
+              RETOCAR EL ARTE
+            </button>
+          </div>
+        )}
+
+        {!el.arteDelCliente && (
           <button
             type="button"
-            onClick={() => setHilos(true)}
-            data-testid="abrir-hilos"
-            className="press mt-1.5 inline-flex w-full items-center justify-center gap-2 rounded-xl border border-border bg-card py-2.5 text-[11px] font-bold text-foreground"
+            onClick={() => setEstudio(true)}
+            className="press mt-1.5 inline-flex w-full items-center justify-center gap-2 rounded-xl border-2 border-dashed border-primary/50 bg-brand-50 py-2.5 text-[11px] font-bold text-primary"
           >
-            <Palette className="size-3.5" />
-            HILOS DEL LOGOTIPO
+            <Wand2 className="size-3.5" />
+            Ver por qué no se puede retocar
           </button>
         )}
 
-        {/* El estudio trabaja el arte del cliente. El del catálogo ya está
-         * digitalizado y aprobado, y ahí lo dice en vez de fallar. */}
-        <button
-          type="button"
-          onClick={() => setEstudio(true)}
-          className="press mt-1.5 inline-flex w-full items-center justify-center gap-2 rounded-xl border-2 border-dashed border-primary/50 bg-brand-50 py-2.5 text-[11px] font-bold text-primary"
-        >
-          <Wand2 className="size-3.5" />
-          {el.arteDelCliente ? "Abrir el estudio de diseño" : "Ver por qué no se puede retocar"}
-        </button>
-        {el.arteDelCliente && (
-          <p className="mt-1 text-[10px] leading-snug text-muted-foreground">
-            El estudio es para retocar a mano cuando el ajuste automático no alcanza. Lo que salga
-            de ahí reemplaza este arte.
-          </p>
-        )}
-
-        {/* PANTALLA COMPLETA, no una ventanita. Aquí se eligen los hilos de un
-         * bordado contra un catálogo de 298: el buscador, las áreas del dibujo
-         * y las sugerencias tienen que verse a la vez. Metido en una tarjeta
-         * chica, la colaboradora acaba haciendo scroll para comparar dos cosas
-         * que debería ver juntas. */}
         {recepcion && src && (
           <RecibimosTuLogo
             src={src}
