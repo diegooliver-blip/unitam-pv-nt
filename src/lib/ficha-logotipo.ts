@@ -108,6 +108,10 @@ export type EntradaDeFicha = {
   digitalizacion?: Partial<DigitalizacionDeLaFicha>;
   /** Si el catálogo real de telas no está cargado. */
   catalogoTelasIncompleto?: boolean;
+  /** Lo que el ajuste contra las reglas del ERP no pudo dar por bueno. Entra
+   *  tal cual: el motor ya sabe qué le faltó, y esconderlo aquí sería volver a
+   *  producir una ficha que parece validada. */
+  pendientesDelAjuste?: readonly string[];
 };
 
 /** Arma la ficha y, en el mismo paso, levanta sus pendientes. No hay forma de
@@ -167,6 +171,9 @@ export function armarFicha(e: EntradaDeFicha): FichaLogotipo {
   }
   if (e.catalogoTelasIncompleto) {
     pendientes.push({ id: "catalogo-telas-incompleto", que: MOTIVO_CATALOGO_INCOMPLETO });
+  }
+  for (const [i, p] of (e.pendientesDelAjuste ?? []).entries()) {
+    pendientes.push({ id: `ajuste-${i + 1}`, que: p });
   }
 
   return {

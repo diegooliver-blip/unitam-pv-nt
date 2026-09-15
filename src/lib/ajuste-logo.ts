@@ -1,0 +1,447 @@
+import matriz from "@/../datos-reales/derivados/matriz-posiciones.json";
+import { derivarTamano, NOMBRE_ID_TAMANO, type IdTamano } from "@/lib/logo-compilador";
+import { precioLogo, servicioLogo } from "@/lib/catalogo-oficial";
+import { AROS } from "@/lib/limites-bordado";
+import type { Lista } from "@/lib/precios";
+
+/* EL AJUSTE DEL LOGOTIPO · qué le hace el sistema al arte que sube el cliente,
+ * y por qué.
+ *
+ * ESTE ES EL PILAR. Un logotipo no tiene "un tamaño" ni "un precio". Tiene el
+ * que le deja la POSICIÓN en la que va a ir, sobre el MODELO que se pidió, en
+ * la TALLA que se pidió. Cambia una de las tres y cambia todo: la medida final,
+ * el aro con el que se monta, el tamaño que le toca del catálogo, la clave que
+ * se captura y lo que se cobra.
+ *
+ * LO QUE ESO VALE, con los números reales del catálogo: de las 547 combinaciones
+ * de bordado que tenemos, **432 solo admiten un logotipo Chico** —LG001A,
+ * $38.79— y **115 admiten Grande** —LG001B, $111.21—. La misma imagen, subida
+ * por el mismo cliente, cuesta **2.87 veces más** según dónde se ponga. Esa es
+ * la razón de que el precio no pueda salir de una constante.
+ *
+ * DE DÓNDE SALEN LAS REGLAS. De `matriz-posiciones.json`: el volcado de
+ * `pvuPosicionPrenda` + `pvuPosicionPrendaDetalle` del ERP, 131 posiciones y 868
+ * combinaciones posición × talla, todas con medida. No hay un solo número
+ * inventado en este archivo.
+ *
+ * DOS HALLAZGOS QUE CAMBIAN LO QUE SE CREÍA:
+ *
+ *  1. **El máximo NO depende del modelo.** Los once genéricos de Polo Caballero
+ *     comparten exactamente la misma regla en las 868 combinaciones. El modelo
+ *     sirve para saber QUÉ POSICIONES existen, no cuánto miden.
+ *  2. **El máximo casi no depende de la talla.** El ERP sí lo modela talla por
+ *     talla, pero en los datos que tenemos **solo una posición de 131** cambia:
+ *     la 08-03-CV usa aro 11 en todas las tallas menos 3L, que usa aro 13. Se
+ *     respeta la talla igual, porque el día que entre otro tipo de prenda la
+ *     diferencia va a existir y el motor ya la contempla.
+ *
+ * LO QUE ESTE ARCHIVO NO PUEDE SABER. El volcado no trae `C_Diametro` ni
+ * `V_Diametro`, que son los que distinguen "13 cm de aro" de "13 cm de tela" en
+ * las posiciones que traen ancho y alto. Cuando la posición trae diámetro, es
+ * aro sin duda. Cuando trae ancho y alto, el modo se declara INFERIDO y se dice
+ * en el ajuste. Ver pendiente #31.
+ */
+
+/* ── La matriz ───────────────────────────────────────────────────────────── */
+
+export type MedidaMaxima = { ancho: number | null; alto: number | null; diametro: number | null };
+
+export type PosicionDelCatalogo = {
+  linea: string;
+  sublinea: string;
+  clave: string;
+  descripcion: string;
+  especificacion: string;
+  tipoPrenda: string;
+  genericos: readonly string[];
+  medidas: Readonly<Record<string, MedidaMaxima>>;
+  variaPorTalla: boolean;
+};
+
+export const POSICIONES: readonly PosicionDelCatalogo[] =
+  matriz.posiciones as PosicionDelCatalogo[];
+
+export const clavePosicion = (p: { linea: string; sublinea: string; clave: string }): string =>
+  `${p.linea}${p.sublinea}${p.clave}`;
+
+export const buscarPosicion = (clave: string): PosicionDelCatalogo | null =>
+  POSICIONES.find((p) => clavePosicion(p) === clave || p.clave === clave) ?? null;
+
+/** Las posiciones que existen PARA ESE MODELO. El genérico es el modelo base
+ *  del SKU, sin talla. Un modelo que no está en el catálogo no devuelve una
+ *  lista a medias: devuelve vacío, y quien llama lo dice. */
+export function posicionesDelModelo(generico: string): PosicionDelCatalogo[] {
+  const g = generico.trim().toUpperCase();
+  return POSICIONES.filter((p) => p.genericos.some((x) => x.trim().toUpperCase() === g));
+}
+
+/** Las tallas para las que esa posición tiene medida capturada. */
+export const tallasDePosicion = (p: PosicionDelCatalogo): string[] => Object.keys(p.medidas);
+
+/* ── El modo de medida, y lo que se puede inferir del volcado ────────────── */
+
+export type ModoDelMaximo = "diametro" | "ancho-y-alto";
+
+export type Maximo = {
+  modo: ModoDelMaximo;
+  /** El único número que manda en modo diámetro. */
+  aroCm: number | null;
+  anchoCm: number | null;
+  altoCm: number | null;
+  talla: string;
+  /** `false` cuando el modo se dedujo de qué columnas venían llenas. */
+  modoConfirmado: boolean;
+};
+
+/** El máximo de esa posición EN ESA TALLA. Si la talla no tiene medida
+ *  capturada devuelve `null`: no se hereda la de otra talla. */
+export function maximoDe(p: PosicionDelCatalogo, talla: string): Maximo | null {
+  const m = p.medidas[talla.trim().toUpperCase()];
+  if (!m) return null;
+  if (m.diametro != null) {
+    return {
+      modo: "diametro",
+      aroCm: m.diametro,
+      anchoCm: null,
+      altoCm: null,
+      talla,
+      modoConfirmado: true,
+    };
+  }
+  if (m.ancho == null && m.alto == null) return null;
+  return {
+    modo: "ancho-y-alto",
+    aroCm: null,
+    anchoCm: m.ancho,
+    altoCm: m.alto,
+    talla,
+    /* Sin C_Diametro/V_Diametro no se puede jurar que estos centímetros no sean
+     * un aro disfrazado. Ver pendiente #31. */
+    modoConfirmado: false,
+  };
+}
+
+export function describirMaximo(max: Maximo): string {
+  if (max.modo === "diametro") return `Diámetro ${max.aroCm!.toFixed(1)} cm (aro)`;
+  const partes: string[] = [];
+  if (max.anchoCm != null) partes.push(`Ancho ${max.anchoCm.toFixed(1)} cm`);
+  if (max.altoCm != null) partes.push(`Alto ${max.altoCm.toFixed(1)} cm`);
+  return partes.join(" · ");
+}
+
+/* ── El ajuste ───────────────────────────────────────────────────────────── */
+
+export type Cambio = {
+  id: string;
+  /** Qué le hizo el sistema al logotipo, en palabras de mostrador. */
+  que: string;
+  /** La regla que lo obligó, con su origen. */
+  porQue: string;
+};
+
+export type Medida = { anchoCm: number; altoCm: number };
+
+export type TamanoResuelto = {
+  id: IdTamano | null;
+  nombre: string | null;
+  clave: string | null;
+  precio: number | null;
+  descripcionDelArticulo: string | null;
+};
+
+export type AjusteDeLogotipo = {
+  posicion: {
+    clave: string;
+    descripcion: string;
+    especificacion: string;
+    tipoPrenda: string;
+    sublinea: string;
+  };
+  modelo: string | null;
+  talla: string;
+  maximo: Maximo;
+  original: Medida;
+  final: Medida;
+  /** `true` si el arte cabía tal cual y no hubo que tocarlo. */
+  cabiaSinAjustar: boolean;
+  /** 1 = no se escaló. Menor que 1 = se redujo. Nunca se amplía. */
+  factorDeEscala: number;
+  aroCm: number | null;
+  tamano: TamanoResuelto;
+  /** LO QUE SE LE AJUSTÓ AL LOGOTIPO, y por qué. Es el output. */
+  cambios: readonly Cambio[];
+  /** Lo que no se pudo dar por bueno. Viaja a la ficha y se imprime. */
+  pendientes: readonly string[];
+};
+
+export type EntradaDeAjuste = {
+  /** El arte como viene, ya medido en centímetros. */
+  anchoCm: number;
+  altoCm: number;
+  /** Posición del catálogo: `linea+sublinea+clave` o solo la clave. */
+  posicion: string;
+  talla: string;
+  /** Genérico del modelo pedido. Opcional: sirve para avisar si esa posición no
+   *  aplica a ese modelo. */
+  modelo?: string | null;
+  /** Técnica, en la numeración del ERP (`Id_TipoLogo`). */
+  tipo: number;
+  lista: Lista;
+};
+
+export type FalloDeAjuste = { motivo: string };
+
+/** SUBLÍNEA 05 = Impreso DTF, 09 = Vinil, el resto bordado
+ *  (`spu_RegionesPrendaPosic_Sel.sql`). Una posición de vinil no se borda. */
+const TECNICA_DE_SUBLINEA: Record<string, number[]> = {
+  "05": [3],
+  "09": [8],
+};
+
+const NOMBRE_TECNICA: Record<number, string> = {
+  1: "bordado",
+  2: "bordado con aplicación",
+  3: "impreso",
+  8: "vinil",
+};
+
+/** El ajuste completo. Devuelve `FalloDeAjuste` cuando NO se puede prometer
+ *  nada —la posición no existe, o esa talla no tiene medida capturada—, porque
+ *  ahí lo correcto es decirlo, no ajustar contra un número inventado. */
+export function ajustarLogotipo(e: EntradaDeAjuste): AjusteDeLogotipo | FalloDeAjuste {
+  const p = buscarPosicion(e.posicion);
+  if (!p) return { motivo: `La posición "${e.posicion}" no está en el catálogo del ERP.` };
+
+  const talla = e.talla.trim().toUpperCase();
+  const max = maximoDe(p, talla);
+  if (!max) {
+    return {
+      motivo: `La posición ${p.descripcion} no tiene medida capturada para la talla ${talla}. Tiene para: ${tallasDePosicion(p).join(", ")}.`,
+    };
+  }
+
+  const cambios: Cambio[] = [];
+  const pendientes: string[] = [];
+  const original: Medida = { anchoCm: e.anchoCm, altoCm: e.altoCm };
+
+  /* 1 · La técnica tiene que poder ir en esa posición. */
+  const permitidas = TECNICA_DE_SUBLINEA[p.sublinea];
+  if (permitidas && !permitidas.includes(e.tipo)) {
+    pendientes.push(
+      `La posición ${p.clave} es de sublínea ${p.sublinea} (${p.sublinea === "05" ? "Impreso DTF" : "Vinil"}) y se pidió ${NOMBRE_TECNICA[e.tipo] ?? `tipo ${e.tipo}`}. El ERP no ofrece esa combinación.`,
+    );
+  }
+  if (!permitidas && (e.tipo === 3 || e.tipo === 8)) {
+    pendientes.push(
+      `La posición ${p.clave} es de bordado y se pidió ${NOMBRE_TECNICA[e.tipo]}. El ERP no ofrece esa combinación.`,
+    );
+  }
+
+  /* 2 · ¿El modelo pedido tiene esta posición? */
+  if (e.modelo) {
+    const g = e.modelo.trim().toUpperCase();
+    const laTiene = p.genericos.some((x) => x.trim().toUpperCase() === g);
+    if (!laTiene) {
+      pendientes.push(
+        `El modelo ${e.modelo} no aparece con esta posición en el catálogo. La medida que se aplicó es la de ${p.tipoPrenda}.`,
+      );
+    }
+  }
+
+  /* 3 · El encaje, con la regla del ERP: se compara SIEMPRE por exceso. */
+  const encaje = encajar(original, max);
+  const final = encaje.final;
+
+  if (encaje.factor < 1) {
+    cambios.push({
+      id: "reducido-para-caber",
+      que: `Se redujo de ${fmt(original.anchoCm)} × ${fmt(original.altoCm)} cm a ${fmt(final.anchoCm)} × ${fmt(final.altoCm)} cm (${Math.round(encaje.factor * 100)} % del original).`,
+      porQue: `El máximo de "${p.descripcion}" en talla ${talla} es ${describirMaximo(max)}. Se conservó la proporción del arte: el ERP nunca deforma, solo limita.`,
+    });
+  } else {
+    cambios.push({
+      id: "cabia-tal-cual",
+      que: `No se cambió la medida: ${fmt(final.anchoCm)} × ${fmt(final.altoCm)} cm.`,
+      porQue: `Cabe dentro del máximo de la posición (${describirMaximo(max)}) sin tocarlo. El ERP solo marca por exceso, nunca por defecto (Spu_ValMedLogoXPedido.sql).`,
+    });
+  }
+
+  if (max.modo === "diametro") {
+    cambios.push({
+      id: "medido-por-aro",
+      que: `Se mide con aro de ${max.aroCm!.toFixed(1)} cm.`,
+      porQue: `Esta posición se borda en bastidor, así que lo que manda es el LADO MAYOR del logotipo contra el diámetro, no el ancho y el alto por separado (ManualMedidasEditor.cs).`,
+    });
+    if (!AROS.includes(max.aroCm!)) {
+      pendientes.push(
+        `El aro ${max.aroCm} cm no está en la lista de aros del ERP (${AROS.join(", ")}).`,
+      );
+    }
+  }
+
+  if (!max.modoConfirmado) {
+    pendientes.push(
+      `De esta posición sabemos el ancho y el alto máximos, pero no si alguno de los dos es en realidad un aro: el volcado no trae C_Diametro ni V_Diametro (pendiente #31).`,
+    );
+  }
+
+  if (p.variaPorTalla) {
+    cambios.push({
+      id: "maximo-por-talla",
+      que: `El máximo que se aplicó es el de la talla ${talla}.`,
+      porQue: `Esta posición NO mide lo mismo en todas las tallas. Con otra talla el logotipo quedaría de otro tamaño.`,
+    });
+  }
+
+  /* 4 · El tamaño del catálogo que le toca, su clave y su precio. */
+  const idTamano = derivarTamano(final.anchoCm, final.altoCm, e.tipo as never);
+  const nombre = idTamano != null ? NOMBRE_ID_TAMANO[idTamano] : null;
+  const nombreTecnica = NOMBRE_TECNICA[e.tipo] ?? null;
+  const tipoDeCatalogo = tipoParaElCatalogo(e.tipo);
+  const servicio = nombre && tipoDeCatalogo ? servicioLogo(tipoDeCatalogo, nombre) : null;
+  const precio =
+    nombre && tipoDeCatalogo ? precioLogo(tipoDeCatalogo, nombre, e.lista) || null : null;
+
+  const tamano: TamanoResuelto = {
+    id: idTamano,
+    nombre,
+    clave: servicio?.sku ?? null,
+    precio,
+    descripcionDelArticulo: servicio?.descripcion ?? null,
+  };
+
+  if (nombre) {
+    cambios.push({
+      id: "tamano-derivado",
+      que: `Quedó ${nombre}${tamano.clave ? `, clave ${tamano.clave}` : ""}.`,
+      porQue: `El tamaño lo deriva el sistema del lado mayor ya ajustado (${fmt(Math.max(final.anchoCm, final.altoCm))} cm), no se elige a mano. Es la misma regla del ERP.`,
+    });
+  } else {
+    pendientes.push(
+      `Con ${fmt(final.anchoCm)} × ${fmt(final.altoCm)} cm no hay tamaño de catálogo que corresponda para ${nombreTecnica ?? `tipo ${e.tipo}`}.`,
+    );
+  }
+
+  if (precio != null) {
+    cambios.push({
+      id: "precio-de-la-posicion",
+      que: `Se cobra $${precio.toFixed(2)} (lista ${e.lista}).`,
+      porQue: `El precio no es del logotipo: es de la clave ${tamano.clave}, y la clave la decidió esta posición. En otra posición el mismo arte cambiaría de tamaño y de precio.`,
+    });
+  } else if (nombre) {
+    pendientes.push(
+      `No hay precio en la lista ${e.lista} para ${nombreTecnica ?? "esta técnica"} ${nombre}.`,
+    );
+  }
+
+  return {
+    posicion: {
+      clave: clavePosicion(p),
+      descripcion: p.descripcion,
+      especificacion: p.especificacion,
+      tipoPrenda: p.tipoPrenda,
+      sublinea: p.sublinea,
+    },
+    modelo: e.modelo ?? null,
+    talla,
+    maximo: max,
+    original,
+    final,
+    cabiaSinAjustar: encaje.factor >= 1,
+    factorDeEscala: encaje.factor,
+    aroCm: max.modo === "diametro" ? max.aroCm : null,
+    tamano,
+    cambios,
+    pendientes,
+  };
+}
+
+export const esFallo = (r: AjusteDeLogotipo | FalloDeAjuste): r is FalloDeAjuste => "motivo" in r;
+
+/* ── El encaje ───────────────────────────────────────────────────────────── */
+
+/** Reduce el arte hasta que quepa, conservando su proporción. **Nunca amplía**:
+ *  un logotipo más chico que el máximo es válido —el ERP solo marca por
+ *  exceso— y agrandarlo sería decidir por el cliente. */
+function encajar(m: Medida, max: Maximo): { final: Medida; factor: number } {
+  const factores: number[] = [];
+  if (max.modo === "diametro") {
+    /* Con aro no se comparan ancho y alto por separado: un círculo no distingue.
+     * Manda el lado mayor contra el diámetro. */
+    const mayor = Math.max(m.anchoCm, m.altoCm);
+    if (mayor > 0) factores.push(max.aroCm! / mayor);
+  } else {
+    if (max.anchoCm != null && m.anchoCm > 0) factores.push(max.anchoCm / m.anchoCm);
+    if (max.altoCm != null && m.altoCm > 0) factores.push(max.altoCm / m.altoCm);
+  }
+  const f = factores.length === 0 ? 1 : Math.min(1, ...factores);
+  if (f >= 1) return { final: { ...m }, factor: 1 };
+  return {
+    final: { anchoCm: truncar(m.anchoCm * f), altoCm: truncar(m.altoCm * f) },
+    factor: f,
+  };
+}
+
+/** El ERP trunca a un decimal, no redondea: redondear hacia arriba podría
+ *  devolver una medida que ya no cabe. */
+const truncar = (cm: number): number => Math.trunc(cm * 10) / 10;
+
+const fmt = (cm: number): string => cm.toFixed(1);
+
+/** `Id_TipoLogo` → el nombre con el que el catálogo de precios guarda la
+ *  variante. Solo se traducen los que el catálogo tiene. */
+function tipoParaElCatalogo(tipo: number): string | null {
+  switch (tipo) {
+    case 1:
+      return "Bordado";
+    case 2:
+      return "Bordado con Aplicación";
+    case 3:
+      return "Impreso";
+    case 8:
+      return "Vinil";
+    default:
+      return null;
+  }
+}
+
+/* ── Comparar posiciones, que es lo que de verdad hace la colaboradora ───── */
+
+export type ComparacionDePosicion = {
+  clave: string;
+  descripcion: string;
+  final: Medida;
+  tamano: string | null;
+  precio: number | null;
+  aroCm: number | null;
+  cabiaSinAjustar: boolean;
+};
+
+/** El mismo arte contra varias posiciones, para poder ver de un golpe dónde
+ *  cabe mejor y cuánto cuesta cada una. Es la pregunta que hoy se contesta
+ *  probando una por una. */
+export function compararPosiciones(
+  e: Omit<EntradaDeAjuste, "posicion">,
+  claves: readonly string[],
+): ComparacionDePosicion[] {
+  const out: ComparacionDePosicion[] = [];
+  for (const clave of claves) {
+    const r = ajustarLogotipo({ ...e, posicion: clave });
+    if (esFallo(r)) continue;
+    out.push({
+      clave: r.posicion.clave,
+      descripcion: r.posicion.descripcion,
+      final: r.final,
+      tamano: r.tamano.nombre,
+      precio: r.tamano.precio,
+      aroCm: r.aroCm,
+      cabiaSinAjustar: r.cabiaSinAjustar,
+    });
+  }
+  return out;
+}
+
+/* ── Cobertura de la matriz ──────────────────────────────────────────────── */
+
+export const COBERTURA = matriz.cobertura;
+export const HALLAZGO_DE_LA_MATRIZ = matriz.hallazgo;

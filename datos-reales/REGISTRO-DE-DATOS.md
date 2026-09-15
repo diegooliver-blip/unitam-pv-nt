@@ -15,8 +15,8 @@ Tres estados y no hay un cuarto:
 
 | Estado | Datos | Cambio desde v31 |
 |---|---|---|
-| **REAL** | **23** | +6 |
-| **PENDIENTE** | **15** | +2 |
+| **REAL** | **24** | +7 |
+| **PENDIENTE** | **17** | +4 |
 | **DEMO** | **10** | +2 |
 
 Los seis datos REAL nuevos salieron de **leer el código del ERP**, no de preguntar: la
@@ -24,7 +24,11 @@ medida del logotipo chico, las claves por tamaño, los cinco aros, las áreas de
 tipo de logotipo, el tope de 8 puntos del manual de medidas y las seis telas de muestra de
 bordado dry action. Cada uno cita su stored procedure.
 
-Los dos PENDIENTE nuevos son honestos, no regresiones: **sabemos que existen y dónde
+El REAL más pesado es el último: **el máximo de bordado por posición y talla**, 131
+posiciones y 868 combinaciones del ERP. Es lo que hace que un logotipo se ajuste de verdad
+a la prenda en la que va, y lo que decide su precio.
+
+Los PENDIENTE nuevos son honestos, no regresiones: **sabemos que existen y dónde
 viven** —`pvuTipoTela` y `pvuRegionPrenda`— y antes ni siquiera estaban contados.
 
 Los dos DEMO nuevos (catálogo de hilos de prueba y telas sin artículo) se declaran en

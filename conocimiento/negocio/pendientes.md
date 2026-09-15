@@ -60,3 +60,40 @@ Todo esto se buscó en el código del ERP antes de anotarlo. Lo que sigue aquí 
 `Unitam.Utils/ColorDetector/DalColor.cs` trae una **cadena de conexión con usuario `sa` y su
 contraseña en texto plano, como valor por omisión de un parámetro**. No se reproduce aquí ni
 en ningún archivo de este repo. Es del ERP, no nuestro, pero conviene que sistemas lo sepa.
+
+---
+
+## Estado de los pendientes de v33, al cierre del 2026-09-15
+
+Se trabajaron los doce. **Cuatro quedaron resueltos, cinco quedaron listos para cargarse
+solos, y tres son preguntas que solo puede contestar una persona.**
+
+| # | Pendiente | Estado | Qué pasó |
+|---|---|---|---|
+| 19 | Vaciado de `pvcatcolor` (hilos) | **listo para cargar** | La consulta está escrita en `datos-reales/importar/README.md` §1 y el importador está probado. En cuanto llegue el CSV, `npm run datos:importar` lo mete y el DEMO desaparece solo |
+| 20 | Vaciado de `pvuTipoTela` (telas) | **listo para cargar** | §2 del README. El importador además conserva qué restringía cada técnica, para poder revertir con datos |
+| 21 | Vaciado de `pvuRegionPrenda` (las 12 + 3) | **listo para cargar** | §3. El importador avisa si el conteo no da 12 y 3, en vez de aceptarlo callado |
+| 22 | ¿8 × 7.6 es fijo o máximo? | **abierto — Diego** | Se trata como máximo y la pantalla lo dice. La evidencia apunta a máximo: el ERP solo valida por exceso |
+| 23 | "Cada posición puede tener 10–15 posiciones" | **RESUELTO** | Era el tercer nivel del modelo del ERP: **vista → región → posición → medida por talla**. Las 12 + 3 son REGIONES del dibujo; cada región agrupa varias de las 131 posiciones del catálogo. No hacen falta sub-posiciones ni rehacer el esquema |
+| 24 | ¿12 + 3 es igual para toda prenda? | **RESUELTO en la forma, abierto en los valores** | `pvuRegionPrenda` está por `vista_nombre` **y** `Id_Clase`: el conteo **es por tipo de prenda**, así que no tiene por qué ser 12 + 3 en todas. Cuántas tiene cada una llega con el volcado #21 |
+| 25 | ¿Qué es un "área" para las colaboradoras? | **abierto — colaboradoras** | Se construyó región de color, que es lo único que un PNG plano permite. Si ellas piensan en elementos del dibujo, hace falta otro paso |
+| 26 | ¿Por qué se restringió la tela de muestra? | **abierto — producción** | Se revisó el ERP entero: no hay una sola línea de lógica. Es una columna con filas cargadas a medias. La pregunta sigue siendo por qué se cargaron así |
+| 27 | ¿Cuántas digitalizaciones extra al mes? | **abierto — colaboradoras** | La bitácora de v33 ya lo empieza a contar sola desde el lado de la plataforma |
+| 28 | La frase cortada: "digitalizar otros logos por ser…" | **RESUELTO** | Es por **sublínea**: una posición de Impreso DTF (05) o de Vinil (09) no acepta bordado, y al revés. Cambiar de técnica cambia el juego de posiciones, y por eso hay que digitalizar otra vez. Está implementado: el ajuste avisa cuando la técnica no va con la posición |
+| 29 | Las imágenes de posición | **listo para cargar** | §5 del README: van a `public/posiciones/` con el nombre `{Lin}{SubLin}{ClavePosic}.jpg`. No hacen falta todas: con las diez más usadas ya sirve |
+| 30 | Posiciones de los demás tipos de prenda | **listo para cargar** | §4 del README. Hoy hay 131 posiciones de **Polo Caballero**; el motor de ajuste ya funciona con cualquier tipo de prenda que entre |
+
+### Pendiente nuevo, detectado al construir el ajuste
+
+| # | Lo que falta | Por qué importa | Quién |
+|---|---|---|---|
+| 31 | **`C_Diametro` y `V_Diametro` por posición** | Sin ellas no se distingue "13 cm de aro" de "13 cm de tela". Cuando la posición trae diámetro es aro sin duda; cuando trae ancho y alto, el modo se declara **inferido** y el ajuste lo dice cada vez. Viene con el volcado #30 | Sistemas |
+
+### Lo que se descubrió y no era pendiente de nadie
+
+- **El máximo no depende del modelo.** Los once genéricos comparten la misma regla en las
+  868 combinaciones. Se creía que variaba.
+- **El máximo casi no depende de la talla.** El ERP sí lo tabula talla por talla, pero en
+  los datos que tenemos **una sola posición de 131** lo ejerce.
+- **El precio del logotipo lo decide la posición**, por la cadena posición → máximo →
+  tamaño → clave → precio. **2.87× entre la posición más restringida y la más generosa.**

@@ -1,0 +1,7526 @@
+{
+ "origen": "datos-reales/catalogo-bordado/posiciones_bordado.csv, volcado de pvuPosicionPrenda + pvuPosicionPrendaDetalle del ERP",
+ "estado": "REAL",
+ "fecha": "2026-09-15",
+ "generadoPor": "datos-reales/derivados/generar-matriz-posiciones.py",
+ "queEs": "El maximo de bordado por POSICION y TALLA. Es la tabla que decide si un logotipo cabe, de que tamano queda y con que aro se borda.",
+ "esquema": {
+  "linea": "cve_linea",
+  "sublinea": "cve_sublinea (05=Impreso DTF, 09=Vinil, resto bordado)",
+  "clave": "ClavePosic",
+  "descripcion": "como la nombra el ERP",
+  "especificacion": "la instruccion literal para produccion",
+  "tipoPrenda": "tipo de prenda al que aplica",
+  "genericos": "modelos base que comparten esta regla",
+  "medidas": "talla -> { ancho, alto, diametro } en cm; null = esa columna no aplica en ese modo",
+  "variaPorTalla": "true si el maximo NO es el mismo en todas las tallas"
+ },
+ "cobertura": {
+  "posiciones": 131,
+  "combinacionesPosicionTalla": 868,
+  "filasDelVolcado": 9548,
+  "tiposDePrenda": [
+   "Polo Caballero"
+  ],
+  "genericos": 11,
+  "posicionesQueVarianPorTalla": 1,
+  "tallas": [
+   "XS",
+   "0S",
+   "CH",
+   "0M",
+   "0L",
+   "XL",
+   "2L",
+   "3L",
+   "4L"
+  ]
+ },
+ "hallazgo": "El maximo NO depende del modelo: los 11 genericos de Polo Caballero comparten exactamente la misma regla en las 868 combinaciones. Y solo UNA posicion de 131 (08-03-CV) cambia de maximo con la talla: aro 11 en todas menos 3L, que usa aro 13. El ERP SI modela la medida por talla, pero en los datos que tenemos casi no se ejerce.",
+ "posiciones": [
+  {
+   "linea": "08",
+   "sublinea": "01",
+   "clave": "4C",
+   "descripcion": "BORDAR LOGOTIPO MANGA DERECHA A 2CM DE COSTURA DE BASTILLA PARA ARRIBA..",
+   "especificacion": "PLAYERA DRY:BORDAR LOGOTIPO MANGA DERECHA A 2CM DE COSTURA DE BASTILLA PARA ARRIBA.",
+   "tipoPrenda": "Polo Caballero",
+   "genericos": [
+    "PLAYERPROP",
+    "PLCGBMLJ64",
+    "PLCGCB0J63",
+    "PLCGCCFJ62",
+    "PLCGCSBJ63",
+    "PLCGCVSJ62",
+    "PLCGTPGA44",
+    "PLCGTPMA44",
+    "PLCSCPPJ62",
+    "PLCSTP1A44",
+    "PLCSTPCJ63"
+   ],
+   "medidas": {
+    "CH": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 11.0
+    },
+    "0M": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 11.0
+    },
+    "0L": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 11.0
+    },
+    "XL": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 11.0
+    },
+    "2L": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 11.0
+    },
+    "3L": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 11.0
+    },
+    "4L": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 11.0
+    }
+   },
+   "variaPorTalla": false
+  },
+  {
+   "linea": "08",
+   "sublinea": "01",
+   "clave": "95",
+   "descripcion": "BORDAR LOGOTIPO LADO DERECHO A 1 CM DE LA PLAQUETA HACIA ARRIBA",
+   "especificacion": "PLAYERA DRY: BORDAR LOGOTIPO LADO DERECHO A 1 CM DE LA PLAQUETA HACIA ARRIBA",
+   "tipoPrenda": "Polo Caballero",
+   "genericos": [
+    "PLAYERPROP",
+    "PLCGBMLJ64",
+    "PLCGCB0J63",
+    "PLCGCCFJ62",
+    "PLCGCSBJ63",
+    "PLCGCVSJ62",
+    "PLCGTPGA44",
+    "PLCGTPMA44",
+    "PLCSCPPJ62",
+    "PLCSTP1A44",
+    "PLCSTPCJ63"
+   ],
+   "medidas": {
+    "XS": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "0S": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "CH": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "0M": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "0L": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "XL": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "2L": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "3L": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    }
+   },
+   "variaPorTalla": false
+  },
+  {
+   "linea": "08",
+   "sublinea": "01",
+   "clave": "98",
+   "descripcion": "BORDAR LOGOTIPO CENTRADO EN ESPALDA A 9 CM. DEL CUELLO",
+   "especificacion": "PLAYERA: BORDAR LOGOTIPO CENTRADO EN ESPALDA A 9 CM. DEL CUELLO DE AHÍ PARA ABAJO.",
+   "tipoPrenda": "Polo Caballero",
+   "genericos": [
+    "PLAYERPROP",
+    "PLCGBMLJ64",
+    "PLCGCB0J63",
+    "PLCGCCFJ62",
+    "PLCGCSBJ63",
+    "PLCGCVSJ62",
+    "PLCGTPGA44",
+    "PLCGTPMA44",
+    "PLCSCPPJ62",
+    "PLCSTP1A44",
+    "PLCSTPCJ63"
+   ],
+   "medidas": {
+    "XS": {
+     "ancho": 27.0,
+     "alto": 27.0,
+     "diametro": null
+    },
+    "CH": {
+     "ancho": 27.0,
+     "alto": 27.0,
+     "diametro": null
+    },
+    "0M": {
+     "ancho": 27.0,
+     "alto": 27.0,
+     "diametro": null
+    },
+    "0L": {
+     "ancho": 27.0,
+     "alto": 27.0,
+     "diametro": null
+    },
+    "XL": {
+     "ancho": 27.0,
+     "alto": 27.0,
+     "diametro": null
+    },
+    "2L": {
+     "ancho": 27.0,
+     "alto": 27.0,
+     "diametro": null
+    },
+    "3L": {
+     "ancho": 27.0,
+     "alto": 27.0,
+     "diametro": null
+    },
+    "4L": {
+     "ancho": 27.0,
+     "alto": 27.0,
+     "diametro": null
+    }
+   },
+   "variaPorTalla": false
+  },
+  {
+   "linea": "08",
+   "sublinea": "01",
+   "clave": "BX",
+   "descripcion": "BORDAR LOGOTIPO EN PECHO CENTRADO A 3 CM DE LA PLAQUETA HACIA ABAJO",
+   "especificacion": "PLAYERA: BORDAR LOGOTIPO EN PECHO CENTRADO A 3 CM DE LA PLAQUETA HACIA ABAJO",
+   "tipoPrenda": "Polo Caballero",
+   "genericos": [
+    "PLAYERPROP",
+    "PLCGBMLJ64",
+    "PLCGCB0J63",
+    "PLCGCCFJ62",
+    "PLCGCSBJ63",
+    "PLCGCVSJ62",
+    "PLCGTPGA44",
+    "PLCGTPMA44",
+    "PLCSCPPJ62",
+    "PLCSTP1A44",
+    "PLCSTPCJ63"
+   ],
+   "medidas": {
+    "CH": {
+     "ancho": 28.0,
+     "alto": 27.0,
+     "diametro": null
+    },
+    "0M": {
+     "ancho": 28.0,
+     "alto": 27.0,
+     "diametro": null
+    },
+    "0L": {
+     "ancho": 28.0,
+     "alto": 27.0,
+     "diametro": null
+    },
+    "XL": {
+     "ancho": 28.0,
+     "alto": 27.0,
+     "diametro": null
+    },
+    "2L": {
+     "ancho": 28.0,
+     "alto": 27.0,
+     "diametro": null
+    }
+   },
+   "variaPorTalla": false
+  },
+  {
+   "linea": "08",
+   "sublinea": "01",
+   "clave": "DZ",
+   "descripcion": "BORDAR LOGOTIPO LADO IZQUIERDO DE LA PLAQUETA HACIA ABAJO",
+   "especificacion": "PLAYERA : BORDAR LOGOTIPO LADO IZQUIERDO DE LA PLAQUETA HACIA ABAJO",
+   "tipoPrenda": "Polo Caballero",
+   "genericos": [
+    "PLAYERPROP",
+    "PLCGBMLJ64",
+    "PLCGCB0J63",
+    "PLCGCCFJ62",
+    "PLCGCSBJ63",
+    "PLCGCVSJ62",
+    "PLCGTPGA44",
+    "PLCGTPMA44",
+    "PLCSCPPJ62",
+    "PLCSTP1A44",
+    "PLCSTPCJ63"
+   ],
+   "medidas": {
+    "XS": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "CH": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "0M": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "0L": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "XL": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "2L": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "3L": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    }
+   },
+   "variaPorTalla": false
+  },
+  {
+   "linea": "08",
+   "sublinea": "01",
+   "clave": "E1",
+   "descripcion": "BORDADO LADO IZQUIERDO 7CM PARTE ABAJO",
+   "especificacion": "PLAYERA: BORDAR LOGOTIPO LADO IZQUIERDO AL TERMINAR LA PLAYERA, DE LA BASTILLA 7 CM. HACIA ARRIBA",
+   "tipoPrenda": "Polo Caballero",
+   "genericos": [
+    "PLAYERPROP",
+    "PLCGBMLJ64",
+    "PLCGCB0J63",
+    "PLCGCCFJ62",
+    "PLCGCSBJ63",
+    "PLCGCVSJ62",
+    "PLCGTPGA44",
+    "PLCGTPMA44",
+    "PLCSCPPJ62",
+    "PLCSTP1A44",
+    "PLCSTPCJ63"
+   ],
+   "medidas": {
+    "CH": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "0M": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "0L": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "XL": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "2L": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    }
+   },
+   "variaPorTalla": false
+  },
+  {
+   "linea": "08",
+   "sublinea": "01",
+   "clave": "ES",
+   "descripcion": "BORDADO LOGO MANGA IZQ CARGADO A LA ESPALDA",
+   "especificacion": "PLAYERA : MANGA IZQUIERDA BORDAR LOGOTIPO CARGADO A LA ESPALDA",
+   "tipoPrenda": "Polo Caballero",
+   "genericos": [
+    "PLAYERPROP",
+    "PLCGBMLJ64",
+    "PLCGCB0J63",
+    "PLCGCCFJ62",
+    "PLCGCSBJ63",
+    "PLCGCVSJ62",
+    "PLCGTPGA44",
+    "PLCGTPMA44",
+    "PLCSCPPJ62",
+    "PLCSTP1A44",
+    "PLCSTPCJ63"
+   ],
+   "medidas": {
+    "CH": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 11.0
+    },
+    "0M": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 11.0
+    },
+    "0L": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 11.0
+    },
+    "XL": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 11.0
+    },
+    "2L": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 11.0
+    }
+   },
+   "variaPorTalla": false
+  },
+  {
+   "linea": "08",
+   "sublinea": "01",
+   "clave": "EU",
+   "descripcion": "BORDADO LOGO MANGA IZQUIERDA",
+   "especificacion": "PLAYERA : MANGA IZQUIERDA LOGOTIPO BORDADO",
+   "tipoPrenda": "Polo Caballero",
+   "genericos": [
+    "PLAYERPROP",
+    "PLCGBMLJ64",
+    "PLCGCB0J63",
+    "PLCGCCFJ62",
+    "PLCGCSBJ63",
+    "PLCGCVSJ62",
+    "PLCGTPGA44",
+    "PLCGTPMA44",
+    "PLCSCPPJ62",
+    "PLCSTP1A44",
+    "PLCSTPCJ63"
+   ],
+   "medidas": {
+    "CH": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 11.0
+    },
+    "0M": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 11.0
+    },
+    "0L": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 11.0
+    },
+    "XL": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 11.0
+    },
+    "2L": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 11.0
+    },
+    "3L": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 11.0
+    }
+   },
+   "variaPorTalla": false
+  },
+  {
+   "linea": "08",
+   "sublinea": "01",
+   "clave": "EW",
+   "descripcion": "BORDADO LOGO MANGA DER AL COSTADO IZQUIERDO A 1CM DE LA COSTURA",
+   "especificacion": "PLAYERA : MANGA DERECHA BORDAR LOGOTIPO AL COSTADO IZQUIERDO, A 1 CM DE LA COSTURA.",
+   "tipoPrenda": "Polo Caballero",
+   "genericos": [
+    "PLAYERPROP",
+    "PLCGBMLJ64",
+    "PLCGCB0J63",
+    "PLCGCCFJ62",
+    "PLCGCSBJ63",
+    "PLCGCVSJ62",
+    "PLCGTPGA44",
+    "PLCGTPMA44",
+    "PLCSCPPJ62",
+    "PLCSTP1A44",
+    "PLCSTPCJ63"
+   ],
+   "medidas": {
+    "CH": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 11.0
+    },
+    "0M": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 11.0
+    },
+    "0L": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 11.0
+    },
+    "XL": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 11.0
+    },
+    "2L": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 11.0
+    },
+    "3L": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 11.0
+    }
+   },
+   "variaPorTalla": false
+  },
+  {
+   "linea": "08",
+   "sublinea": "01",
+   "clave": "EX",
+   "descripcion": "BORDADO LOGO MANGA DERECHA",
+   "especificacion": "PLAYERA DRY.BORDAR LOGOTIPO MANGA DERECHA",
+   "tipoPrenda": "Polo Caballero",
+   "genericos": [
+    "PLAYERPROP",
+    "PLCGBMLJ64",
+    "PLCGCB0J63",
+    "PLCGCCFJ62",
+    "PLCGCSBJ63",
+    "PLCGCVSJ62",
+    "PLCGTPGA44",
+    "PLCGTPMA44",
+    "PLCSCPPJ62",
+    "PLCSTP1A44",
+    "PLCSTPCJ63"
+   ],
+   "medidas": {
+    "XS": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 11.0
+    },
+    "0S": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 11.0
+    },
+    "CH": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 11.0
+    },
+    "0M": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 11.0
+    },
+    "0L": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 11.0
+    },
+    "XL": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 11.0
+    },
+    "2L": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 11.0
+    },
+    "3L": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 11.0
+    },
+    "4L": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 11.0
+    }
+   },
+   "variaPorTalla": false
+  },
+  {
+   "linea": "08",
+   "sublinea": "01",
+   "clave": "G9",
+   "descripcion": "BORDAR LOGOTIPO CENTRADO A 5 CM CUELLO HACIA ABAJO",
+   "especificacion": "PLAYERA: BORDAR LOGOTIPO CENTRADO A 5 CM CUELLO HACIA ABAJO",
+   "tipoPrenda": "Polo Caballero",
+   "genericos": [
+    "PLAYERPROP",
+    "PLCGBMLJ64",
+    "PLCGCB0J63",
+    "PLCGCCFJ62",
+    "PLCGCSBJ63",
+    "PLCGCVSJ62",
+    "PLCGTPGA44",
+    "PLCGTPMA44",
+    "PLCSCPPJ62",
+    "PLCSTP1A44",
+    "PLCSTPCJ63"
+   ],
+   "medidas": {
+    "XS": {
+     "ancho": 24.0,
+     "alto": 27.0,
+     "diametro": null
+    },
+    "CH": {
+     "ancho": 24.0,
+     "alto": 27.0,
+     "diametro": null
+    },
+    "0M": {
+     "ancho": 24.0,
+     "alto": 27.0,
+     "diametro": null
+    },
+    "0L": {
+     "ancho": 24.0,
+     "alto": 27.0,
+     "diametro": null
+    },
+    "XL": {
+     "ancho": 24.0,
+     "alto": 27.0,
+     "diametro": null
+    },
+    "2L": {
+     "ancho": 24.0,
+     "alto": 27.0,
+     "diametro": null
+    },
+    "3L": {
+     "ancho": 24.0,
+     "alto": 27.0,
+     "diametro": null
+    },
+    "4L": {
+     "ancho": 24.0,
+     "alto": 27.0,
+     "diametro": null
+    }
+   },
+   "variaPorTalla": false
+  },
+  {
+   "linea": "08",
+   "sublinea": "01",
+   "clave": "GY",
+   "descripcion": "BORDAR LOGOTIPO CENTRADO A LO LARGO DE LA MANGA DERECHA",
+   "especificacion": "PLAYERA: BORDAR LOGOTIPO CENTRADO A LO LARGO DE LA MANGA DERECHA",
+   "tipoPrenda": "Polo Caballero",
+   "genericos": [
+    "PLAYERPROP",
+    "PLCGBMLJ64",
+    "PLCGCB0J63",
+    "PLCGCCFJ62",
+    "PLCGCSBJ63",
+    "PLCGCVSJ62",
+    "PLCGTPGA44",
+    "PLCGTPMA44",
+    "PLCSCPPJ62",
+    "PLCSTP1A44",
+    "PLCSTPCJ63"
+   ],
+   "medidas": {
+    "CH": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 11.0
+    },
+    "0M": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 11.0
+    },
+    "0L": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 11.0
+    },
+    "XL": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 11.0
+    },
+    "2L": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 11.0
+    },
+    "3L": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 11.0
+    }
+   },
+   "variaPorTalla": false
+  },
+  {
+   "linea": "08",
+   "sublinea": "01",
+   "clave": "H8",
+   "descripcion": "BORDAR TEXTO MANGA DERECHA A 1CM DE LA COSTURA DE BASTILLA PARA ARRIBA",
+   "especificacion": "PLAYERA DRY:BORDAR TEXTO MANGA DERECHA A 1CM DE LA COSTURA DE BASTILLA PARA ARRIBA",
+   "tipoPrenda": "Polo Caballero",
+   "genericos": [
+    "PLAYERPROP",
+    "PLCGBMLJ64",
+    "PLCGCB0J63",
+    "PLCGCCFJ62",
+    "PLCGCSBJ63",
+    "PLCGCVSJ62",
+    "PLCGTPGA44",
+    "PLCGTPMA44",
+    "PLCSCPPJ62",
+    "PLCSTP1A44",
+    "PLCSTPCJ63"
+   ],
+   "medidas": {
+    "CH": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 11.0
+    },
+    "0M": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 11.0
+    },
+    "0L": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 11.0
+    },
+    "XL": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 11.0
+    },
+    "2L": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 11.0
+    },
+    "3L": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 11.0
+    }
+   },
+   "variaPorTalla": false
+  },
+  {
+   "linea": "08",
+   "sublinea": "01",
+   "clave": "I2",
+   "descripcion": "BORDAR LOGOTÍPO LADO IZQUIERDO CENTRADO ENLA COSTURA DEL COSTADO ABARCANDO LA ESPALDA",
+   "especificacion": "PLAYERA: BORDAR LOGOTÍPO LADO IZQUIERDO CENTRADO EN LA COSTURA DEL COSTADO ABARCANDO LA ESPALDA",
+   "tipoPrenda": "Polo Caballero",
+   "genericos": [
+    "PLAYERPROP",
+    "PLCGBMLJ64",
+    "PLCGCB0J63",
+    "PLCGCCFJ62",
+    "PLCGCSBJ63",
+    "PLCGCVSJ62",
+    "PLCGTPGA44",
+    "PLCGTPMA44",
+    "PLCSCPPJ62",
+    "PLCSTP1A44",
+    "PLCSTPCJ63"
+   ],
+   "medidas": {
+    "XS": {
+     "ancho": 27.0,
+     "alto": 27.0,
+     "diametro": null
+    },
+    "CH": {
+     "ancho": 27.0,
+     "alto": 27.0,
+     "diametro": null
+    },
+    "0M": {
+     "ancho": 27.0,
+     "alto": 27.0,
+     "diametro": null
+    },
+    "0L": {
+     "ancho": 27.0,
+     "alto": 27.0,
+     "diametro": null
+    },
+    "XL": {
+     "ancho": 27.0,
+     "alto": 27.0,
+     "diametro": null
+    },
+    "2L": {
+     "ancho": 27.0,
+     "alto": 27.0,
+     "diametro": null
+    },
+    "3L": {
+     "ancho": 27.0,
+     "alto": 27.0,
+     "diametro": null
+    }
+   },
+   "variaPorTalla": false
+  },
+  {
+   "linea": "08",
+   "sublinea": "01",
+   "clave": "IY",
+   "descripcion": "BORDAR LOGOTIPO A 7CM DEL CUELLO Y A 2.5CM DEL CENTRO LADO IZQUIERDO DE LA ESPALDA",
+   "especificacion": "PLAYERA: BORDAR LOGOTIPO A 7CM DEL CUELLO Y A 2.5CM DEL CENTRO LADO IZQUIERDO DE LA ESPALDA",
+   "tipoPrenda": "Polo Caballero",
+   "genericos": [
+    "PLAYERPROP",
+    "PLCGBMLJ64",
+    "PLCGCB0J63",
+    "PLCGCCFJ62",
+    "PLCGCSBJ63",
+    "PLCGCVSJ62",
+    "PLCGTPGA44",
+    "PLCGTPMA44",
+    "PLCSCPPJ62",
+    "PLCSTP1A44",
+    "PLCSTPCJ63"
+   ],
+   "medidas": {
+    "XS": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "CH": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "0M": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "0L": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "XL": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "2L": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    }
+   },
+   "variaPorTalla": false
+  },
+  {
+   "linea": "08",
+   "sublinea": "01",
+   "clave": "JY",
+   "descripcion": ".",
+   "especificacion": ".",
+   "tipoPrenda": "Polo Caballero",
+   "genericos": [
+    "PLAYERPROP",
+    "PLCGBMLJ64",
+    "PLCGCB0J63",
+    "PLCGCCFJ62",
+    "PLCGCSBJ63",
+    "PLCGCVSJ62",
+    "PLCGTPGA44",
+    "PLCGTPMA44",
+    "PLCSCPPJ62",
+    "PLCSTP1A44",
+    "PLCSTPCJ63"
+   ],
+   "medidas": {
+    "XS": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "CH": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "0M": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "0L": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "XL": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "2L": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    }
+   },
+   "variaPorTalla": false
+  },
+  {
+   "linea": "08",
+   "sublinea": "01",
+   "clave": "KG",
+   "descripcion": "BORDAR LOGOTIPO LADO IZQUIERDO A 1CM DE LA CM DE LA COSTURA DE LA PLAQUETA HACIA ADENTRO",
+   "especificacion": "PLAYERA: BORDAR LOGOTIPO LADO IZQUIERDO A 1CM DE LA CM DE LA COSTURA DE LA PLAQUETA HACIA ADENTRO",
+   "tipoPrenda": "Polo Caballero",
+   "genericos": [
+    "PLAYERPROP",
+    "PLCGBMLJ64",
+    "PLCGCB0J63",
+    "PLCGCCFJ62",
+    "PLCGCSBJ63",
+    "PLCGCVSJ62",
+    "PLCGTPGA44",
+    "PLCGTPMA44",
+    "PLCSCPPJ62",
+    "PLCSTP1A44",
+    "PLCSTPCJ63"
+   ],
+   "medidas": {
+    "XS": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "CH": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "0M": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "0L": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "XL": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "2L": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "3L": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "4L": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    }
+   },
+   "variaPorTalla": false
+  },
+  {
+   "linea": "08",
+   "sublinea": "01",
+   "clave": "ME",
+   "descripcion": "MANGA IZQUIERDA CARGADO AL PECHO",
+   "especificacion": "BORDAR LOGOTIPO MANGA IZQUIERDA CARGADO AL PECHO",
+   "tipoPrenda": "Polo Caballero",
+   "genericos": [
+    "PLAYERPROP",
+    "PLCGBMLJ64",
+    "PLCGCB0J63",
+    "PLCGCCFJ62",
+    "PLCGCSBJ63",
+    "PLCGCVSJ62",
+    "PLCGTPGA44",
+    "PLCGTPMA44",
+    "PLCSCPPJ62",
+    "PLCSTP1A44",
+    "PLCSTPCJ63"
+   ],
+   "medidas": {
+    "CH": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 11.0
+    },
+    "0M": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 11.0
+    },
+    "0L": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 11.0
+    },
+    "XL": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 11.0
+    },
+    "2L": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 11.0
+    },
+    "3L": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 11.0
+    }
+   },
+   "variaPorTalla": false
+  },
+  {
+   "linea": "08",
+   "sublinea": "01",
+   "clave": "N1",
+   "descripcion": "BORDAR LOGOTIPO A 7CM DEL CUELLO Y A 2.5CM DEL CENTRO LADO DERECHO DE LA ESPALDA",
+   "especificacion": "PLAYERA: BORDAR LOGOTIPO A 7CM DEL CUELLO Y A 2.5CM DEL CENTRO LADO DERECHO DE LA ESPALDA HACIA ABAJO",
+   "tipoPrenda": "Polo Caballero",
+   "genericos": [
+    "PLAYERPROP",
+    "PLCGBMLJ64",
+    "PLCGCB0J63",
+    "PLCGCCFJ62",
+    "PLCGCSBJ63",
+    "PLCGCVSJ62",
+    "PLCGTPGA44",
+    "PLCGTPMA44",
+    "PLCSCPPJ62",
+    "PLCSTP1A44",
+    "PLCSTPCJ63"
+   ],
+   "medidas": {
+    "XS": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "CH": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "0M": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "0L": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "XL": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "2L": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    }
+   },
+   "variaPorTalla": false
+  },
+  {
+   "linea": "08",
+   "sublinea": "01",
+   "clave": "PU",
+   "descripcion": "BORDARLOGOTIPO LADO IZQUIERDO A 0.5CM DE SEPARACIÓN DEL LOGOTIPO",
+   "especificacion": "PLAYERA : BORDAR LOGOTIPO LADO IZQUIERDO A 0.5CM DE SEPARACIÓN DEL LOGOTIPO",
+   "tipoPrenda": "Polo Caballero",
+   "genericos": [
+    "PLAYERPROP",
+    "PLCGBMLJ64",
+    "PLCGCB0J63",
+    "PLCGCCFJ62",
+    "PLCGCSBJ63",
+    "PLCGCVSJ62",
+    "PLCGTPGA44",
+    "PLCGTPMA44",
+    "PLCSCPPJ62",
+    "PLCSTP1A44",
+    "PLCSTPCJ63"
+   ],
+   "medidas": {
+    "XS": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "0S": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "CH": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "0M": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "0L": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "XL": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "2L": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "3L": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    }
+   },
+   "variaPorTalla": false
+  },
+  {
+   "linea": "08",
+   "sublinea": "01",
+   "clave": "PV",
+   "descripcion": "BORDADO LADO IZQ. PLAQ. EN MEDIO",
+   "especificacion": "PLAYERA: BORDAR LOGOTIPO LADO IZQ. DE LA PLAQUETA PARA ABAJO EN MEDIO A 4CM. DEL LOGO DE ARRIBA",
+   "tipoPrenda": "Polo Caballero",
+   "genericos": [
+    "PLAYERPROP",
+    "PLCGBMLJ64",
+    "PLCGCB0J63",
+    "PLCGCCFJ62",
+    "PLCGCSBJ63",
+    "PLCGCVSJ62",
+    "PLCGTPGA44",
+    "PLCGTPMA44",
+    "PLCSCPPJ62",
+    "PLCSTP1A44",
+    "PLCSTPCJ63"
+   ],
+   "medidas": {
+    "CH": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "0M": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "0L": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "XL": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "2L": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    }
+   },
+   "variaPorTalla": false
+  },
+  {
+   "linea": "08",
+   "sublinea": "01",
+   "clave": "PW",
+   "descripcion": "BORDADO LADO IZQ. PLAQ. PARTE BAJA",
+   "especificacion": "PLAYERA: BORDAR LOGOTIPO LADO IZQ. DE LA PLAQUETA PARA ABAJO PARTE BAJA A 4CM. DEL LOGO DE EN MEDIO.",
+   "tipoPrenda": "Polo Caballero",
+   "genericos": [
+    "PLAYERPROP",
+    "PLCGBMLJ64",
+    "PLCGCB0J63",
+    "PLCGCCFJ62",
+    "PLCGCSBJ63",
+    "PLCGCVSJ62",
+    "PLCGTPGA44",
+    "PLCGTPMA44",
+    "PLCSCPPJ62",
+    "PLCSTP1A44",
+    "PLCSTPCJ63"
+   ],
+   "medidas": {
+    "CH": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "0M": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "0L": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "XL": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "2L": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    }
+   },
+   "variaPorTalla": false
+  },
+  {
+   "linea": "08",
+   "sublinea": "01",
+   "clave": "RP",
+   "descripcion": "BORDAR LOGOTIPO EN LA PARTE INFERIOR IZQUIERDA A 2 CM DE LA COSTURA HACIA ARRIBA , Y A 2 CM DE LA COSTURA LATERAL HACIA ADENTRO.",
+   "especificacion": "PLAYERA: BORDAR LOGOTIPO EN LA PARTE INFERIOR IZQUIERDA A 2 CM DE LA COSTURA HACIA ARRIBA , Y A 2 CM DE LA COSTURA LATERAL HACIA ADENTRO.",
+   "tipoPrenda": "Polo Caballero",
+   "genericos": [
+    "PLAYERPROP",
+    "PLCGBMLJ64",
+    "PLCGCB0J63",
+    "PLCGCCFJ62",
+    "PLCGCSBJ63",
+    "PLCGCVSJ62",
+    "PLCGTPGA44",
+    "PLCGTPMA44",
+    "PLCSCPPJ62",
+    "PLCSTP1A44",
+    "PLCSTPCJ63"
+   ],
+   "medidas": {
+    "XS": {
+     "ancho": 27.0,
+     "alto": 27.0,
+     "diametro": null
+    },
+    "CH": {
+     "ancho": 27.0,
+     "alto": 27.0,
+     "diametro": null
+    },
+    "0M": {
+     "ancho": 27.0,
+     "alto": 27.0,
+     "diametro": null
+    },
+    "0L": {
+     "ancho": 27.0,
+     "alto": 27.0,
+     "diametro": null
+    },
+    "XL": {
+     "ancho": 27.0,
+     "alto": 27.0,
+     "diametro": null
+    },
+    "2L": {
+     "ancho": 27.0,
+     "alto": 27.0,
+     "diametro": null
+    },
+    "3L": {
+     "ancho": 27.0,
+     "alto": 27.0,
+     "diametro": null
+    }
+   },
+   "variaPorTalla": false
+  },
+  {
+   "linea": "08",
+   "sublinea": "01",
+   "clave": "XJ",
+   "descripcion": "BORDADO LOGO MANGA DERECHA CARGADO A LA ESPALDA",
+   "especificacion": "PLAYERA :BORDADO LOGO MANGA DERECHA CARGADO A LA ESPALDA",
+   "tipoPrenda": "Polo Caballero",
+   "genericos": [
+    "PLAYERPROP",
+    "PLCGBMLJ64",
+    "PLCGCB0J63",
+    "PLCGCCFJ62",
+    "PLCGCSBJ63",
+    "PLCGCVSJ62",
+    "PLCGTPGA44",
+    "PLCGTPMA44",
+    "PLCSCPPJ62",
+    "PLCSTP1A44",
+    "PLCSTPCJ63"
+   ],
+   "medidas": {
+    "CH": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 11.0
+    },
+    "0M": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 11.0
+    },
+    "0L": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 11.0
+    },
+    "XL": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 11.0
+    },
+    "2L": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 11.0
+    },
+    "3L": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 11.0
+    }
+   },
+   "variaPorTalla": false
+  },
+  {
+   "linea": "08",
+   "sublinea": "01",
+   "clave": "XN",
+   "descripcion": "BORDAR LOGOTIPO MANGA DERECHA CARGADO AL PECHO",
+   "especificacion": "PLAYERA: BORDAR LOGOTIPO MANGA DERECHA CARGADO AL PECHO",
+   "tipoPrenda": "Polo Caballero",
+   "genericos": [
+    "PLAYERPROP",
+    "PLCGBMLJ64",
+    "PLCGCB0J63",
+    "PLCGCCFJ62",
+    "PLCGCSBJ63",
+    "PLCGCVSJ62",
+    "PLCGTPGA44",
+    "PLCGTPMA44",
+    "PLCSCPPJ62",
+    "PLCSTP1A44",
+    "PLCSTPCJ63"
+   ],
+   "medidas": {
+    "CH": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 11.0
+    },
+    "0M": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 11.0
+    },
+    "0L": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 11.0
+    },
+    "XL": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 11.0
+    },
+    "2L": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 11.0
+    },
+    "3L": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 11.0
+    }
+   },
+   "variaPorTalla": false
+  },
+  {
+   "linea": "08",
+   "sublinea": "03",
+   "clave": "2J",
+   "descripcion": "LOGO IMPRESO LADO IZQUIERDO A 10 CM DE LA PLAQUETA",
+   "especificacion": "PLAYERA: LOGO IMPRESO A 10 CM DE LA PLAQUETA Y A 3CM DEL COSTADO",
+   "tipoPrenda": "Polo Caballero",
+   "genericos": [
+    "PLAYERPROP",
+    "PLCGBMLJ64",
+    "PLCGCB0J63",
+    "PLCGCCFJ62",
+    "PLCGCSBJ63",
+    "PLCGCVSJ62",
+    "PLCGTPGA44",
+    "PLCGTPMA44",
+    "PLCSCPPJ62",
+    "PLCSTP1A44",
+    "PLCSTPCJ63"
+   ],
+   "medidas": {
+    "CH": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "0M": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "0L": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "XL": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "2L": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "3L": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    }
+   },
+   "variaPorTalla": false
+  },
+  {
+   "linea": "08",
+   "sublinea": "03",
+   "clave": "2K",
+   "descripcion": "LOGO EN LA PARTE INFERIOR DER. A 2CM",
+   "especificacion": "PLAYERA: BORDAR LOGOTIPO EN LA PARTE INFERIOR DERECHA A 2 CM DE LA COSTURA HACIA ARRIBA , Y A 2 CM DE LA COSTURA LATERAL HACIA ADENTRO.",
+   "tipoPrenda": "Polo Caballero",
+   "genericos": [
+    "PLAYERPROP",
+    "PLCGBMLJ64",
+    "PLCGCB0J63",
+    "PLCGCCFJ62",
+    "PLCGCSBJ63",
+    "PLCGCVSJ62",
+    "PLCGTPGA44",
+    "PLCGTPMA44",
+    "PLCSCPPJ62",
+    "PLCSTP1A44",
+    "PLCSTPCJ63"
+   ],
+   "medidas": {
+    "CH": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "0M": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "0L": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "XL": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "2L": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    }
+   },
+   "variaPorTalla": false
+  },
+  {
+   "linea": "08",
+   "sublinea": "03",
+   "clave": "2U",
+   "descripcion": "BORDAR LOGO LADO IZQ EN EL PICO DEL CUELLO",
+   "especificacion": "PLAYERA. BORDAR LOGOTIPO LADO IZQUIERDO EN EL PICO DEL CUELLO A 1.5 CM CENTRADO EN X",
+   "tipoPrenda": "Polo Caballero",
+   "genericos": [
+    "PLAYERPROP",
+    "PLCGBMLJ64",
+    "PLCGCB0J63",
+    "PLCGCCFJ62",
+    "PLCGCSBJ63",
+    "PLCGCVSJ62",
+    "PLCGTPGA44",
+    "PLCGTPMA44",
+    "PLCSCPPJ62",
+    "PLCSTP1A44",
+    "PLCSTPCJ63"
+   ],
+   "medidas": {
+    "CH": {
+     "ancho": 2.0,
+     "alto": 2.0,
+     "diametro": null
+    },
+    "0M": {
+     "ancho": 2.0,
+     "alto": 2.0,
+     "diametro": null
+    },
+    "0L": {
+     "ancho": 2.0,
+     "alto": 2.0,
+     "diametro": null
+    },
+    "XL": {
+     "ancho": 2.0,
+     "alto": 2.0,
+     "diametro": null
+    },
+    "2L": {
+     "ancho": 2.0,
+     "alto": 2.0,
+     "diametro": null
+    }
+   },
+   "variaPorTalla": false
+  },
+  {
+   "linea": "08",
+   "sublinea": "03",
+   "clave": "2V",
+   "descripcion": "BORDAR LOGO LADO DER EN EL PICO DEL CUELLO",
+   "especificacion": "PLAYERA. BORDAR LOGOTIPO LADO DERECHO EN EL PICO DEL CUELLO A 1.5 CM CENTRADO EN X",
+   "tipoPrenda": "Polo Caballero",
+   "genericos": [
+    "PLAYERPROP",
+    "PLCGBMLJ64",
+    "PLCGCB0J63",
+    "PLCGCCFJ62",
+    "PLCGCSBJ63",
+    "PLCGCVSJ62",
+    "PLCGTPGA44",
+    "PLCGTPMA44",
+    "PLCSCPPJ62",
+    "PLCSTP1A44",
+    "PLCSTPCJ63"
+   ],
+   "medidas": {
+    "CH": {
+     "ancho": 2.0,
+     "alto": 2.0,
+     "diametro": null
+    },
+    "0M": {
+     "ancho": 2.0,
+     "alto": 2.0,
+     "diametro": null
+    },
+    "0L": {
+     "ancho": 2.0,
+     "alto": 2.0,
+     "diametro": null
+    },
+    "XL": {
+     "ancho": 2.0,
+     "alto": 2.0,
+     "diametro": null
+    },
+    "2L": {
+     "ancho": 2.0,
+     "alto": 2.0,
+     "diametro": null
+    }
+   },
+   "variaPorTalla": false
+  },
+  {
+   "linea": "08",
+   "sublinea": "03",
+   "clave": "3B",
+   "descripcion": "BORDAR LOGO LADO DER. A 1CM DEL 2DO LOGO",
+   "especificacion": "PLAYERA: BORDAR LOGOTIPO LADO DERECHO A 1 CM DEL SEGUNDO LOGOTIPO",
+   "tipoPrenda": "Polo Caballero",
+   "genericos": [
+    "PLAYERPROP",
+    "PLCGBMLJ64",
+    "PLCGCB0J63",
+    "PLCGCCFJ62",
+    "PLCGCSBJ63",
+    "PLCGCVSJ62",
+    "PLCGTPGA44",
+    "PLCGTPMA44",
+    "PLCSCPPJ62",
+    "PLCSTP1A44",
+    "PLCSTPCJ63"
+   ],
+   "medidas": {
+    "CH": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "0M": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "0L": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "XL": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "2L": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    }
+   },
+   "variaPorTalla": false
+  },
+  {
+   "linea": "08",
+   "sublinea": "03",
+   "clave": "3C",
+   "descripcion": "BORDAR LOGO LADO DER A 1CM ABAJO DEL 1ER LOGO",
+   "especificacion": "PLAYERA: BORDAR LOGOTIPO LADO DERECHO A 1 CM ABAJO DEL PRIMER LOGOTIPO.",
+   "tipoPrenda": "Polo Caballero",
+   "genericos": [
+    "PLAYERPROP",
+    "PLCGBMLJ64",
+    "PLCGCB0J63",
+    "PLCGCCFJ62",
+    "PLCGCSBJ63",
+    "PLCGCVSJ62",
+    "PLCGTPGA44",
+    "PLCGTPMA44",
+    "PLCSCPPJ62",
+    "PLCSTP1A44",
+    "PLCSTPCJ63"
+   ],
+   "medidas": {
+    "CH": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "0M": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "0L": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "XL": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "2L": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    }
+   },
+   "variaPorTalla": false
+  },
+  {
+   "linea": "08",
+   "sublinea": "03",
+   "clave": "3K",
+   "descripcion": "BORDAR LOGO DE LA PLAQUETA A 5CM LATERAL DE AHI",
+   "especificacion": "PLAYERA: LADO DER. LOGOTIPO BORDADO DE LA PLAQUETA 5 CM LATERAL DE AHÍ HACIA ABAJO A LO LARGO",
+   "tipoPrenda": "Polo Caballero",
+   "genericos": [
+    "PLAYERPROP",
+    "PLCGBMLJ64",
+    "PLCGCB0J63",
+    "PLCGCCFJ62",
+    "PLCGCSBJ63",
+    "PLCGCVSJ62",
+    "PLCGTPGA44",
+    "PLCGTPMA44",
+    "PLCSCPPJ62",
+    "PLCSTP1A44",
+    "PLCSTPCJ63"
+   ],
+   "medidas": {
+    "CH": {
+     "ancho": 8.0,
+     "alto": 25.0,
+     "diametro": null
+    },
+    "0M": {
+     "ancho": 8.0,
+     "alto": 25.0,
+     "diametro": null
+    },
+    "0L": {
+     "ancho": 8.0,
+     "alto": 25.0,
+     "diametro": null
+    },
+    "XL": {
+     "ancho": 8.0,
+     "alto": 25.0,
+     "diametro": null
+    },
+    "2L": {
+     "ancho": 8.0,
+     "alto": 25.0,
+     "diametro": null
+    }
+   },
+   "variaPorTalla": false
+  },
+  {
+   "linea": "08",
+   "sublinea": "03",
+   "clave": "3X",
+   "descripcion": "BORDAR LOGOTIPO LADO IZQUIERDO ALINEADO AL 2DO BOTON HACIA ARRIBA",
+   "especificacion": "PLAYERA: BORDAR LOGOTIPO LADO IZQUIERDO ALINEADO AL 2DO BOTON HACIA ARRIBA",
+   "tipoPrenda": "Polo Caballero",
+   "genericos": [
+    "PLAYERPROP",
+    "PLCGBMLJ64",
+    "PLCGCB0J63",
+    "PLCGCCFJ62",
+    "PLCGCSBJ63",
+    "PLCGCVSJ62",
+    "PLCGTPGA44",
+    "PLCGTPMA44",
+    "PLCSCPPJ62",
+    "PLCSTP1A44",
+    "PLCSTPCJ63"
+   ],
+   "medidas": {
+    "CH": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "0M": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "0L": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "XL": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "2L": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    }
+   },
+   "variaPorTalla": false
+  },
+  {
+   "linea": "08",
+   "sublinea": "03",
+   "clave": "4C",
+   "descripcion": "BORDAR LOGO LADO DER AL COSTADO DERECHO ARRIBA",
+   "especificacion": "PLAYERA: LADO DERECHO LOGOTIPO BORDADO AL COSTADO DERECHO ARRIBA",
+   "tipoPrenda": "Polo Caballero",
+   "genericos": [
+    "PLAYERPROP",
+    "PLCGBMLJ64",
+    "PLCGCB0J63",
+    "PLCGCCFJ62",
+    "PLCGCSBJ63",
+    "PLCGCVSJ62",
+    "PLCGTPGA44",
+    "PLCGTPMA44",
+    "PLCSCPPJ62",
+    "PLCSTP1A44",
+    "PLCSTPCJ63"
+   ],
+   "medidas": {
+    "CH": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "0M": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "0L": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "XL": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "2L": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    }
+   },
+   "variaPorTalla": false
+  },
+  {
+   "linea": "08",
+   "sublinea": "03",
+   "clave": "4D",
+   "descripcion": "BORDAR LOGO LADO DER AL COSTADO IZQUIERDO ARRIBA",
+   "especificacion": "PLAYERA: LADO DERECHO LOGOTIPO BORDADO AL COSTADO IZQUIERDO ARRIBA",
+   "tipoPrenda": "Polo Caballero",
+   "genericos": [
+    "PLAYERPROP",
+    "PLCGBMLJ64",
+    "PLCGCB0J63",
+    "PLCGCCFJ62",
+    "PLCGCSBJ63",
+    "PLCGCVSJ62",
+    "PLCGTPGA44",
+    "PLCGTPMA44",
+    "PLCSCPPJ62",
+    "PLCSTP1A44",
+    "PLCSTPCJ63"
+   ],
+   "medidas": {
+    "CH": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "0M": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "0L": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "XL": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "2L": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    }
+   },
+   "variaPorTalla": false
+  },
+  {
+   "linea": "08",
+   "sublinea": "03",
+   "clave": "4J",
+   "descripcion": "LOGO BORDADO A 15 CMS. DEL CUELLO",
+   "especificacion": "PLAYERA: BORDAR LOGOTIPO CENTRADO A 15 CM. DEL CUELLO DE AHÍ PARA ABAJO",
+   "tipoPrenda": "Polo Caballero",
+   "genericos": [
+    "PLAYERPROP",
+    "PLCGBMLJ64",
+    "PLCGCB0J63",
+    "PLCGCCFJ62",
+    "PLCGCSBJ63",
+    "PLCGCVSJ62",
+    "PLCGTPGA44",
+    "PLCGTPMA44",
+    "PLCSCPPJ62",
+    "PLCSTP1A44",
+    "PLCSTPCJ63"
+   ],
+   "medidas": {
+    "XS": {
+     "ancho": 28.0,
+     "alto": 27.0,
+     "diametro": null
+    },
+    "CH": {
+     "ancho": 28.0,
+     "alto": 27.0,
+     "diametro": null
+    },
+    "0M": {
+     "ancho": 28.0,
+     "alto": 27.0,
+     "diametro": null
+    },
+    "0L": {
+     "ancho": 28.0,
+     "alto": 27.0,
+     "diametro": null
+    },
+    "XL": {
+     "ancho": 28.0,
+     "alto": 27.0,
+     "diametro": null
+    },
+    "2L": {
+     "ancho": 28.0,
+     "alto": 27.0,
+     "diametro": null
+    }
+   },
+   "variaPorTalla": false
+  },
+  {
+   "linea": "08",
+   "sublinea": "03",
+   "clave": "5I",
+   "descripcion": "BORDAR LOGO LADO IZQ AL COSTADO DERECHO",
+   "especificacion": "PLAYERA: LADO IZQ LOGOTIPO BORDADO AL COSTADO DERECHO.",
+   "tipoPrenda": "Polo Caballero",
+   "genericos": [
+    "PLAYERPROP",
+    "PLCGBMLJ64",
+    "PLCGCB0J63",
+    "PLCGCCFJ62",
+    "PLCGCSBJ63",
+    "PLCGCVSJ62",
+    "PLCGTPGA44",
+    "PLCGTPMA44",
+    "PLCSCPPJ62",
+    "PLCSTP1A44",
+    "PLCSTPCJ63"
+   ],
+   "medidas": {
+    "CH": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "0M": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "0L": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "XL": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "2L": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    }
+   },
+   "variaPorTalla": false
+  },
+  {
+   "linea": "08",
+   "sublinea": "03",
+   "clave": "5J",
+   "descripcion": "BORDAR LOGO LADO IZQ AL COSTADO IZQUIERDO",
+   "especificacion": "PLAYERA: LADO IZQ LOGOTIPO BORDADO AL COSTADO IZQUIERDO.",
+   "tipoPrenda": "Polo Caballero",
+   "genericos": [
+    "PLAYERPROP",
+    "PLCGBMLJ64",
+    "PLCGCB0J63",
+    "PLCGCCFJ62",
+    "PLCGCSBJ63",
+    "PLCGCVSJ62",
+    "PLCGTPGA44",
+    "PLCGTPMA44",
+    "PLCSCPPJ62",
+    "PLCSTP1A44",
+    "PLCSTPCJ63"
+   ],
+   "medidas": {
+    "CH": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "0M": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "0L": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "XL": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "2L": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    }
+   },
+   "variaPorTalla": false
+  },
+  {
+   "linea": "08",
+   "sublinea": "03",
+   "clave": "9F",
+   "descripcion": "BORDAR LOGOTIPO LADO DERECHO CENTRADO AL LOGOTIPO DEL LADO IZQUIERDO",
+   "especificacion": "PLAYERA: BORDAR LOGOTIPO LADO DERECHO CENTRADO AL LOGOTIPO DEL LADO IZQUIERDO",
+   "tipoPrenda": "Polo Caballero",
+   "genericos": [
+    "PLAYERPROP",
+    "PLCGBMLJ64",
+    "PLCGCB0J63",
+    "PLCGCCFJ62",
+    "PLCGCSBJ63",
+    "PLCGCVSJ62",
+    "PLCGTPGA44",
+    "PLCGTPMA44",
+    "PLCSCPPJ62",
+    "PLCSTP1A44",
+    "PLCSTPCJ63"
+   ],
+   "medidas": {
+    "CH": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "0M": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "0L": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "XL": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "2L": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    }
+   },
+   "variaPorTalla": false
+  },
+  {
+   "linea": "08",
+   "sublinea": "03",
+   "clave": "9Z",
+   "descripcion": "LOGOTIPO MANGA IZQUIERDA CENTRADO A LO LARGO DE LA MANGA",
+   "especificacion": "PLAYERA :BORDAR LOGOTIPO CENTRADO A LO LARGO DE LA MANGA IZQUIERDA",
+   "tipoPrenda": "Polo Caballero",
+   "genericos": [
+    "PLAYERPROP",
+    "PLCGBMLJ64",
+    "PLCGCB0J63",
+    "PLCGCCFJ62",
+    "PLCGCSBJ63",
+    "PLCGCVSJ62",
+    "PLCGTPGA44",
+    "PLCGTPMA44",
+    "PLCSCPPJ62",
+    "PLCSTP1A44",
+    "PLCSTPCJ63"
+   ],
+   "medidas": {
+    "CH": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 11.0
+    },
+    "0M": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 11.0
+    },
+    "0L": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 11.0
+    },
+    "XL": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 11.0
+    },
+    "2L": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 11.0
+    }
+   },
+   "variaPorTalla": false
+  },
+  {
+   "linea": "08",
+   "sublinea": "03",
+   "clave": "A0",
+   "descripcion": "BORDAR LOGOTIPO LADO IZQUIERDO",
+   "especificacion": "PLAYERA: BORDAR LOGOTIPO LADO IZQUIERDO",
+   "tipoPrenda": "Polo Caballero",
+   "genericos": [
+    "PLAYERPROP",
+    "PLCGBMLJ64",
+    "PLCGCB0J63",
+    "PLCGCCFJ62",
+    "PLCGCSBJ63",
+    "PLCGCVSJ62",
+    "PLCGTPGA44",
+    "PLCGTPMA44",
+    "PLCSCPPJ62",
+    "PLCSTP1A44",
+    "PLCSTPCJ63"
+   ],
+   "medidas": {
+    "CH": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "0M": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "0L": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "XL": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "2L": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "3L": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "4L": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    }
+   },
+   "variaPorTalla": false
+  },
+  {
+   "linea": "08",
+   "sublinea": "03",
+   "clave": "A1",
+   "descripcion": "LOGOTIPO LADO IZQUIERDO ARRIBA",
+   "especificacion": "PLAYERA: LADO IZQUIERDO LOGOTIPO BORDADO ARRIBA.",
+   "tipoPrenda": "Polo Caballero",
+   "genericos": [
+    "PLAYERPROP",
+    "PLCGBMLJ64",
+    "PLCGCB0J63",
+    "PLCGCCFJ62",
+    "PLCGCSBJ63",
+    "PLCGCVSJ62",
+    "PLCGTPGA44",
+    "PLCGTPMA44",
+    "PLCSCPPJ62",
+    "PLCSTP1A44",
+    "PLCSTPCJ63"
+   ],
+   "medidas": {
+    "CH": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "0M": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "0L": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "XL": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "2L": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "3L": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "4L": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    }
+   },
+   "variaPorTalla": false
+  },
+  {
+   "linea": "08",
+   "sublinea": "03",
+   "clave": "A2",
+   "descripcion": "LOGOTIPO LADO DERECHO",
+   "especificacion": "PLAYERA: LADO DERECHO LOGOTIPO BORDADO.",
+   "tipoPrenda": "Polo Caballero",
+   "genericos": [
+    "PLAYERPROP",
+    "PLCGBMLJ64",
+    "PLCGCB0J63",
+    "PLCGCCFJ62",
+    "PLCGCSBJ63",
+    "PLCGCVSJ62",
+    "PLCGTPGA44",
+    "PLCGTPMA44",
+    "PLCSCPPJ62",
+    "PLCSTP1A44",
+    "PLCSTPCJ63"
+   ],
+   "medidas": {
+    "CH": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "0M": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "0L": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "XL": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "2L": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "3L": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "4L": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    }
+   },
+   "variaPorTalla": false
+  },
+  {
+   "linea": "08",
+   "sublinea": "03",
+   "clave": "A3",
+   "descripcion": "LOGOTIPO LADO DERECHO ARRIBA",
+   "especificacion": "PLAYERA: LADO DERECHO LOGOTIPO BORDADO ARRIBA.",
+   "tipoPrenda": "Polo Caballero",
+   "genericos": [
+    "PLAYERPROP",
+    "PLCGBMLJ64",
+    "PLCGCB0J63",
+    "PLCGCCFJ62",
+    "PLCGCSBJ63",
+    "PLCGCVSJ62",
+    "PLCGTPGA44",
+    "PLCGTPMA44",
+    "PLCSCPPJ62",
+    "PLCSTP1A44",
+    "PLCSTPCJ63"
+   ],
+   "medidas": {
+    "CH": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "0M": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "0L": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "XL": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "2L": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    }
+   },
+   "variaPorTalla": false
+  },
+  {
+   "linea": "08",
+   "sublinea": "03",
+   "clave": "A5",
+   "descripcion": "BORDAR TEXTO 1 LADO IZQUIERDO",
+   "especificacion": "PLAYERA: BORDAR TEXTO 1 LADO IZQUIERDO",
+   "tipoPrenda": "Polo Caballero",
+   "genericos": [
+    "PLAYERPROP",
+    "PLCGBMLJ64",
+    "PLCGCB0J63",
+    "PLCGCCFJ62",
+    "PLCGCSBJ63",
+    "PLCGCVSJ62",
+    "PLCGTPGA44",
+    "PLCGTPMA44",
+    "PLCSCPPJ62",
+    "PLCSTP1A44",
+    "PLCSTPCJ63"
+   ],
+   "medidas": {
+    "CH": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "0M": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "0L": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "XL": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "2L": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    }
+   },
+   "variaPorTalla": false
+  },
+  {
+   "linea": "08",
+   "sublinea": "03",
+   "clave": "A7",
+   "descripcion": "TEXTO LADO DERECHO ARRIBA",
+   "especificacion": "PLAYERA: LADO DERECHO BORDADO DE TEXTO ARRIBA",
+   "tipoPrenda": "Polo Caballero",
+   "genericos": [
+    "PLAYERPROP",
+    "PLCGBMLJ64",
+    "PLCGCB0J63",
+    "PLCGCCFJ62",
+    "PLCGCSBJ63",
+    "PLCGCVSJ62",
+    "PLCGTPGA44",
+    "PLCGTPMA44",
+    "PLCSCPPJ62",
+    "PLCSTP1A44",
+    "PLCSTPCJ63"
+   ],
+   "medidas": {
+    "CH": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "0M": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "0L": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "XL": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "2L": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    }
+   },
+   "variaPorTalla": false
+  },
+  {
+   "linea": "08",
+   "sublinea": "03",
+   "clave": "A8",
+   "descripcion": "BORDAR LOGOTIPO LADO DERECHO A 5CM DE LA PLAQUETA Y ALINEADO AL ULTIMO BOTON",
+   "especificacion": "PLAYERA: BORDAR LOGOTIPO LADO DERECHO A 5CM DE LA PLAQUETA Y ALINEADO AL ULTIMO BOTON",
+   "tipoPrenda": "Polo Caballero",
+   "genericos": [
+    "PLAYERPROP",
+    "PLCGBMLJ64",
+    "PLCGCB0J63",
+    "PLCGCCFJ62",
+    "PLCGCSBJ63",
+    "PLCGCVSJ62",
+    "PLCGTPGA44",
+    "PLCGTPMA44",
+    "PLCSCPPJ62",
+    "PLCSTP1A44",
+    "PLCSTPCJ63"
+   ],
+   "medidas": {
+    "XS": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "0S": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "CH": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "0M": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "0L": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "XL": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "2L": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    }
+   },
+   "variaPorTalla": false
+  },
+  {
+   "linea": "08",
+   "sublinea": "03",
+   "clave": "A9",
+   "descripcion": "LADO DERECHO TEXTO",
+   "especificacion": "PLAYERA: LADO DERECHO BORDADO DE TEXTO.",
+   "tipoPrenda": "Polo Caballero",
+   "genericos": [
+    "PLAYERPROP",
+    "PLCGBMLJ64",
+    "PLCGCB0J63",
+    "PLCGCCFJ62",
+    "PLCGCSBJ63",
+    "PLCGCVSJ62",
+    "PLCGTPGA44",
+    "PLCGTPMA44",
+    "PLCSCPPJ62",
+    "PLCSTP1A44",
+    "PLCSTPCJ63"
+   ],
+   "medidas": {
+    "CH": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "0M": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "0L": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "XL": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "2L": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    }
+   },
+   "variaPorTalla": false
+  },
+  {
+   "linea": "08",
+   "sublinea": "03",
+   "clave": "AM",
+   "descripcion": "LOGO LADO IZQ. DE LA SISA HACIA ARRIBA",
+   "especificacion": "PLAYERA: LADO IZQ. LOGOTIPO BORDADO, DE LA SISA HACIA ARRIBA.",
+   "tipoPrenda": "Polo Caballero",
+   "genericos": [
+    "PLAYERPROP",
+    "PLCGBMLJ64",
+    "PLCGCB0J63",
+    "PLCGCCFJ62",
+    "PLCGCSBJ63",
+    "PLCGCVSJ62",
+    "PLCGTPGA44",
+    "PLCGTPMA44",
+    "PLCSCPPJ62",
+    "PLCSTP1A44",
+    "PLCSTPCJ63"
+   ],
+   "medidas": {
+    "CH": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "0M": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "0L": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "XL": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "2L": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    }
+   },
+   "variaPorTalla": false
+  },
+  {
+   "linea": "08",
+   "sublinea": "03",
+   "clave": "B0",
+   "descripcion": "BORDAR LOGOTIPO LADO IZQUIERDO A 7.5CM DE LA PLAQUETA Y ALINEADO AL ULTIMO BOTON",
+   "especificacion": "PLAYERA: BORDAR LOGOTIOPO LADO IZQUIERDO A 7.5CM DE LA PLAQUETA Y ALINEADO AL ULTIMO BOTON",
+   "tipoPrenda": "Polo Caballero",
+   "genericos": [
+    "PLAYERPROP",
+    "PLCGBMLJ64",
+    "PLCGCB0J63",
+    "PLCGCCFJ62",
+    "PLCGCSBJ63",
+    "PLCGCVSJ62",
+    "PLCGTPGA44",
+    "PLCGTPMA44",
+    "PLCSCPPJ62",
+    "PLCSTP1A44",
+    "PLCSTPCJ63"
+   ],
+   "medidas": {
+    "XS": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "CH": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "0M": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "0L": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "XL": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "2L": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    }
+   },
+   "variaPorTalla": false
+  },
+  {
+   "linea": "08",
+   "sublinea": "03",
+   "clave": "B1",
+   "descripcion": "LOGOTIPO MANGA IZQUIERDA",
+   "especificacion": "PLAYERA: MANGA IZQUIERDA LOGOTIPO BORDADO.",
+   "tipoPrenda": "Polo Caballero",
+   "genericos": [
+    "PLAYERPROP",
+    "PLCGBMLJ64",
+    "PLCGCB0J63",
+    "PLCGCCFJ62",
+    "PLCGCSBJ63",
+    "PLCGCVSJ62",
+    "PLCGTPGA44",
+    "PLCGTPMA44",
+    "PLCSCPPJ62",
+    "PLCSTP1A44",
+    "PLCSTPCJ63"
+   ],
+   "medidas": {
+    "CH": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 11.0
+    },
+    "0M": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 11.0
+    },
+    "0L": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 11.0
+    },
+    "XL": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 11.0
+    },
+    "2L": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 11.0
+    },
+    "3L": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 11.0
+    },
+    "4L": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 11.0
+    }
+   },
+   "variaPorTalla": false
+  },
+  {
+   "linea": "08",
+   "sublinea": "03",
+   "clave": "B2",
+   "descripcion": "LOGOTIPO MANGA DERECHA",
+   "especificacion": "PLAYERA: MANGA DERECHA LOGOTIPO BORDADO.",
+   "tipoPrenda": "Polo Caballero",
+   "genericos": [
+    "PLAYERPROP",
+    "PLCGBMLJ64",
+    "PLCGCB0J63",
+    "PLCGCCFJ62",
+    "PLCGCSBJ63",
+    "PLCGCVSJ62",
+    "PLCGTPGA44",
+    "PLCGTPMA44",
+    "PLCSCPPJ62",
+    "PLCSTP1A44",
+    "PLCSTPCJ63"
+   ],
+   "medidas": {
+    "CH": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 11.0
+    },
+    "0M": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 11.0
+    },
+    "0L": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 11.0
+    },
+    "XL": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 11.0
+    },
+    "2L": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 11.0
+    },
+    "3L": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 11.0
+    },
+    "4L": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 11.0
+    }
+   },
+   "variaPorTalla": false
+  },
+  {
+   "linea": "08",
+   "sublinea": "03",
+   "clave": "B3",
+   "descripcion": "LOGOTIPO EN CUELLO LADO IZQUIERO",
+   "especificacion": "PLAYERA: BORDAR LOGOTIPO EN EL CUELLO LADO IZQUIERDO",
+   "tipoPrenda": "Polo Caballero",
+   "genericos": [
+    "PLAYERPROP",
+    "PLCGBMLJ64",
+    "PLCGCB0J63",
+    "PLCGCCFJ62",
+    "PLCGCSBJ63",
+    "PLCGCVSJ62",
+    "PLCGTPGA44",
+    "PLCGTPMA44",
+    "PLCSCPPJ62",
+    "PLCSTP1A44",
+    "PLCSTPCJ63"
+   ],
+   "medidas": {
+    "CH": {
+     "ancho": 8.5,
+     "alto": 2.0,
+     "diametro": null
+    },
+    "0M": {
+     "ancho": 8.5,
+     "alto": 2.0,
+     "diametro": null
+    },
+    "0L": {
+     "ancho": 8.5,
+     "alto": 2.0,
+     "diametro": null
+    },
+    "XL": {
+     "ancho": 8.5,
+     "alto": 2.0,
+     "diametro": null
+    },
+    "2L": {
+     "ancho": 8.5,
+     "alto": 2.0,
+     "diametro": null
+    }
+   },
+   "variaPorTalla": false
+  },
+  {
+   "linea": "08",
+   "sublinea": "03",
+   "clave": "B4",
+   "descripcion": "LOGOTIPO EN CUELLO LADO DERECHO",
+   "especificacion": "PLAYERA: BORDAR LOGOTIPO EN EL CUELLO LADO DERECHO",
+   "tipoPrenda": "Polo Caballero",
+   "genericos": [
+    "PLAYERPROP",
+    "PLCGBMLJ64",
+    "PLCGCB0J63",
+    "PLCGCCFJ62",
+    "PLCGCSBJ63",
+    "PLCGCVSJ62",
+    "PLCGTPGA44",
+    "PLCGTPMA44",
+    "PLCSCPPJ62",
+    "PLCSTP1A44",
+    "PLCSTPCJ63"
+   ],
+   "medidas": {
+    "CH": {
+     "ancho": 8.5,
+     "alto": 2.0,
+     "diametro": null
+    },
+    "0M": {
+     "ancho": 8.5,
+     "alto": 2.0,
+     "diametro": null
+    },
+    "0L": {
+     "ancho": 8.5,
+     "alto": 2.0,
+     "diametro": null
+    },
+    "XL": {
+     "ancho": 8.5,
+     "alto": 2.0,
+     "diametro": null
+    },
+    "2L": {
+     "ancho": 8.5,
+     "alto": 2.0,
+     "diametro": null
+    }
+   },
+   "variaPorTalla": false
+  },
+  {
+   "linea": "08",
+   "sublinea": "03",
+   "clave": "B6",
+   "descripcion": "LOGOTIPO PARTE ATRAS DEL CUELLO",
+   "especificacion": "PLAYERA: BORDAR LOGOTIPO CENTRADO EN LA PARTE DE ATRAS DEL CUELLO.",
+   "tipoPrenda": "Polo Caballero",
+   "genericos": [
+    "PLAYERPROP",
+    "PLCGBMLJ64",
+    "PLCGCB0J63",
+    "PLCGCCFJ62",
+    "PLCGCSBJ63",
+    "PLCGCVSJ62",
+    "PLCGTPGA44",
+    "PLCGTPMA44",
+    "PLCSCPPJ62",
+    "PLCSTP1A44",
+    "PLCSTPCJ63"
+   ],
+   "medidas": {
+    "CH": {
+     "ancho": 13.0,
+     "alto": 2.0,
+     "diametro": null
+    },
+    "0M": {
+     "ancho": 13.0,
+     "alto": 2.0,
+     "diametro": null
+    },
+    "0L": {
+     "ancho": 13.0,
+     "alto": 2.0,
+     "diametro": null
+    },
+    "XL": {
+     "ancho": 13.0,
+     "alto": 2.0,
+     "diametro": null
+    },
+    "2L": {
+     "ancho": 13.0,
+     "alto": 2.0,
+     "diametro": null
+    }
+   },
+   "variaPorTalla": false
+  },
+  {
+   "linea": "08",
+   "sublinea": "03",
+   "clave": "B7",
+   "descripcion": "BORDAR LOGOTIPO EN ESPALDA A 10 CM DEL CUELLO DE AHI PARA ABAJO",
+   "especificacion": "PLAYERA :BORDAR LOGOTIPO EN ESPALDA A 10 CM DEL CUELLO DE AHI PARA ABAJO",
+   "tipoPrenda": "Polo Caballero",
+   "genericos": [
+    "PLAYERPROP",
+    "PLCGBMLJ64",
+    "PLCGCB0J63",
+    "PLCGCCFJ62",
+    "PLCGCSBJ63",
+    "PLCGCVSJ62",
+    "PLCGTPGA44",
+    "PLCGTPMA44",
+    "PLCSCPPJ62",
+    "PLCSTP1A44",
+    "PLCSTPCJ63"
+   ],
+   "medidas": {
+    "CH": {
+     "ancho": 28.0,
+     "alto": 27.0,
+     "diametro": null
+    },
+    "0M": {
+     "ancho": 28.0,
+     "alto": 27.0,
+     "diametro": null
+    },
+    "0L": {
+     "ancho": 28.0,
+     "alto": 27.0,
+     "diametro": null
+    },
+    "XL": {
+     "ancho": 28.0,
+     "alto": 27.0,
+     "diametro": null
+    },
+    "2L": {
+     "ancho": 28.0,
+     "alto": 27.0,
+     "diametro": null
+    }
+   },
+   "variaPorTalla": false
+  },
+  {
+   "linea": "08",
+   "sublinea": "03",
+   "clave": "B8",
+   "descripcion": "LOGOTIPO ESPALDA CENTRADO",
+   "especificacion": "PLAYERA: BORDAR LOGOTIPO EN LA ESPALDA CENTRADO",
+   "tipoPrenda": "Polo Caballero",
+   "genericos": [
+    "PLAYERPROP",
+    "PLCGBMLJ64",
+    "PLCGCB0J63",
+    "PLCGCCFJ62",
+    "PLCGCSBJ63",
+    "PLCGCVSJ62",
+    "PLCGTPGA44",
+    "PLCGTPMA44",
+    "PLCSCPPJ62",
+    "PLCSTP1A44",
+    "PLCSTPCJ63"
+   ],
+   "medidas": {
+    "XS": {
+     "ancho": 28.0,
+     "alto": 27.0,
+     "diametro": null
+    },
+    "0S": {
+     "ancho": 28.0,
+     "alto": 27.0,
+     "diametro": null
+    },
+    "CH": {
+     "ancho": 28.0,
+     "alto": 27.0,
+     "diametro": null
+    },
+    "0M": {
+     "ancho": 28.0,
+     "alto": 27.0,
+     "diametro": null
+    },
+    "0L": {
+     "ancho": 28.0,
+     "alto": 27.0,
+     "diametro": null
+    },
+    "XL": {
+     "ancho": 28.0,
+     "alto": 27.0,
+     "diametro": null
+    },
+    "2L": {
+     "ancho": 28.0,
+     "alto": 27.0,
+     "diametro": null
+    },
+    "3L": {
+     "ancho": 28.0,
+     "alto": 27.0,
+     "diametro": null
+    },
+    "4L": {
+     "ancho": 28.0,
+     "alto": 27.0,
+     "diametro": null
+    }
+   },
+   "variaPorTalla": false
+  },
+  {
+   "linea": "08",
+   "sublinea": "03",
+   "clave": "C0",
+   "descripcion": "BORDAR LOGOTIPO EN COSTADO IZQUIERDO A 10 CM DEL CUELLO HACIA ABAJO",
+   "especificacion": "PLAYERA: BORDAR LOGOTIPO EN COSTADO IZQUIERDO A 10 CM DEL CUELLO HACIA ABAJO",
+   "tipoPrenda": "Polo Caballero",
+   "genericos": [
+    "PLAYERPROP",
+    "PLCGBMLJ64",
+    "PLCGCB0J63",
+    "PLCGCCFJ62",
+    "PLCGCSBJ63",
+    "PLCGCVSJ62",
+    "PLCGTPGA44",
+    "PLCGTPMA44",
+    "PLCSCPPJ62",
+    "PLCSTP1A44",
+    "PLCSTPCJ63"
+   ],
+   "medidas": {
+    "CH": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "0M": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "0L": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "XL": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "2L": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    }
+   },
+   "variaPorTalla": false
+  },
+  {
+   "linea": "08",
+   "sublinea": "03",
+   "clave": "C1",
+   "descripcion": "BORDAR LOGOTIPO EN COSTADO DERECHO A 10CM DEL CUELLO HACIA ABAJO",
+   "especificacion": "PLAYERA: BORDAR LOGOTIPO EN COSTADO DERECHO A 10 CM DEL CUELLO HACIA ABAJO",
+   "tipoPrenda": "Polo Caballero",
+   "genericos": [
+    "PLAYERPROP",
+    "PLCGBMLJ64",
+    "PLCGCB0J63",
+    "PLCGCCFJ62",
+    "PLCGCSBJ63",
+    "PLCGCVSJ62",
+    "PLCGTPGA44",
+    "PLCGTPMA44",
+    "PLCSCPPJ62",
+    "PLCSTP1A44",
+    "PLCSTPCJ63"
+   ],
+   "medidas": {
+    "CH": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "0M": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "0L": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "XL": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "2L": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    }
+   },
+   "variaPorTalla": false
+  },
+  {
+   "linea": "08",
+   "sublinea": "03",
+   "clave": "C2",
+   "descripcion": "BORDAR TEXTO CENTRADO A 4 CM DEL CUELLO HACIA ABAJO",
+   "especificacion": "PLAYERA: BORDAR TEXTO CENTRADO A 4 CM DEL CUELLO HACIA ABAJO.",
+   "tipoPrenda": "Polo Caballero",
+   "genericos": [
+    "PLAYERPROP",
+    "PLCGBMLJ64",
+    "PLCGCB0J63",
+    "PLCGCCFJ62",
+    "PLCGCSBJ63",
+    "PLCGCVSJ62",
+    "PLCGTPGA44",
+    "PLCGTPMA44",
+    "PLCSCPPJ62",
+    "PLCSTP1A44",
+    "PLCSTPCJ63"
+   ],
+   "medidas": {
+    "CH": {
+     "ancho": 27.0,
+     "alto": 27.0,
+     "diametro": null
+    },
+    "0M": {
+     "ancho": 27.0,
+     "alto": 27.0,
+     "diametro": null
+    },
+    "0L": {
+     "ancho": 27.0,
+     "alto": 27.0,
+     "diametro": null
+    },
+    "XL": {
+     "ancho": 27.0,
+     "alto": 27.0,
+     "diametro": null
+    },
+    "2L": {
+     "ancho": 27.0,
+     "alto": 27.0,
+     "diametro": null
+    }
+   },
+   "variaPorTalla": false
+  },
+  {
+   "linea": "08",
+   "sublinea": "03",
+   "clave": "C3",
+   "descripcion": "LOGOTIPO BORDADO ESPALDA EN LA PARTE DE ABAJO, A 10CEM D ELA BASTILLA HACIA ARRIBA",
+   "especificacion": "PLAYERA: LOGOTIPO BORDADO ESPALDA EN LA PARTE DE ABAJO, A 10CEM D ELA BASTILLA HACIA ARRIBA",
+   "tipoPrenda": "Polo Caballero",
+   "genericos": [
+    "PLAYERPROP",
+    "PLCGBMLJ64",
+    "PLCGCB0J63",
+    "PLCGCCFJ62",
+    "PLCGCSBJ63",
+    "PLCGCVSJ62",
+    "PLCGTPGA44",
+    "PLCGTPMA44",
+    "PLCSCPPJ62",
+    "PLCSTP1A44",
+    "PLCSTPCJ63"
+   ],
+   "medidas": {
+    "CH": {
+     "ancho": 28.0,
+     "alto": 27.0,
+     "diametro": null
+    },
+    "0M": {
+     "ancho": 28.0,
+     "alto": 27.0,
+     "diametro": null
+    },
+    "0L": {
+     "ancho": 28.0,
+     "alto": 27.0,
+     "diametro": null
+    },
+    "XL": {
+     "ancho": 28.0,
+     "alto": 27.0,
+     "diametro": null
+    },
+    "2L": {
+     "ancho": 28.0,
+     "alto": 27.0,
+     "diametro": null
+    }
+   },
+   "variaPorTalla": false
+  },
+  {
+   "linea": "08",
+   "sublinea": "03",
+   "clave": "CV",
+   "descripcion": "BORDAR LOGOTIPO CENTRADO A LO LARGO DE LA MANGA DERECHA",
+   "especificacion": "PLAYERA: BORDAR LOGOTIPO CENTRADO A LO LARGO DE LA MANGA DERECHA",
+   "tipoPrenda": "Polo Caballero",
+   "genericos": [
+    "PLAYERPROP",
+    "PLCGBMLJ64",
+    "PLCGCB0J63",
+    "PLCGCCFJ62",
+    "PLCGCSBJ63",
+    "PLCGCVSJ62",
+    "PLCGTPGA44",
+    "PLCGTPMA44",
+    "PLCSCPPJ62",
+    "PLCSTP1A44",
+    "PLCSTPCJ63"
+   ],
+   "medidas": {
+    "CH": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 11.0
+    },
+    "0M": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 11.0
+    },
+    "0L": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 11.0
+    },
+    "XL": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 11.0
+    },
+    "2L": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 11.0
+    },
+    "3L": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    }
+   },
+   "variaPorTalla": true
+  },
+  {
+   "linea": "08",
+   "sublinea": "03",
+   "clave": "CW",
+   "descripcion": "MANGA IZQUIERDA A 6CM DE LA COSTURA DEL HOMBRO",
+   "especificacion": "PLAYERA: MANGA IZQUIERDA A 6CM DE LA COSTURA DEL HOMBRO",
+   "tipoPrenda": "Polo Caballero",
+   "genericos": [
+    "PLAYERPROP",
+    "PLCGBMLJ64",
+    "PLCGCB0J63",
+    "PLCGCCFJ62",
+    "PLCGCSBJ63",
+    "PLCGCVSJ62",
+    "PLCGTPGA44",
+    "PLCGTPMA44",
+    "PLCSCPPJ62",
+    "PLCSTP1A44",
+    "PLCSTPCJ63"
+   ],
+   "medidas": {
+    "XS": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 11.0
+    },
+    "0S": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 11.0
+    },
+    "CH": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 11.0
+    },
+    "0M": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 11.0
+    },
+    "0L": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 11.0
+    },
+    "XL": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 11.0
+    },
+    "2L": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 11.0
+    }
+   },
+   "variaPorTalla": false
+  },
+  {
+   "linea": "08",
+   "sublinea": "03",
+   "clave": "GD",
+   "descripcion": "BORDAR LOGOTIPO ESPALDA A 3 CM DE LA BASTILLA HACIA ARRIBA",
+   "especificacion": "PLAYERA: BORDAR LOGOTIPO ESPALDA CENTRADO A 3 CM. DE LA COSTURA DE BASTILLA HACIA ARRIBA",
+   "tipoPrenda": "Polo Caballero",
+   "genericos": [
+    "PLAYERPROP",
+    "PLCGBMLJ64",
+    "PLCGCB0J63",
+    "PLCGCCFJ62",
+    "PLCGCSBJ63",
+    "PLCGCVSJ62",
+    "PLCGTPGA44",
+    "PLCGTPMA44",
+    "PLCSCPPJ62",
+    "PLCSTP1A44",
+    "PLCSTPCJ63"
+   ],
+   "medidas": {
+    "XS": {
+     "ancho": 28.0,
+     "alto": 27.0,
+     "diametro": null
+    },
+    "0S": {
+     "ancho": 28.0,
+     "alto": 27.0,
+     "diametro": null
+    },
+    "CH": {
+     "ancho": 28.0,
+     "alto": 27.0,
+     "diametro": null
+    },
+    "0M": {
+     "ancho": 28.0,
+     "alto": 27.0,
+     "diametro": null
+    },
+    "0L": {
+     "ancho": 28.0,
+     "alto": 27.0,
+     "diametro": null
+    },
+    "XL": {
+     "ancho": 28.0,
+     "alto": 27.0,
+     "diametro": null
+    },
+    "2L": {
+     "ancho": 28.0,
+     "alto": 27.0,
+     "diametro": null
+    },
+    "3L": {
+     "ancho": 28.0,
+     "alto": 27.0,
+     "diametro": null
+    }
+   },
+   "variaPorTalla": false
+  },
+  {
+   "linea": "08",
+   "sublinea": "03",
+   "clave": "H2",
+   "descripcion": "BORDAR LOGOTIPO A 20 CMS. DEL CUELLO DE AHÍ PARA ABAJO",
+   "especificacion": "PLAYERA: BORDAR LOGOTIPO A 20 CMS. DEL CUELLO DE AHÍ PARA ABAJO",
+   "tipoPrenda": "Polo Caballero",
+   "genericos": [
+    "PLAYERPROP",
+    "PLCGBMLJ64",
+    "PLCGCB0J63",
+    "PLCGCCFJ62",
+    "PLCGCSBJ63",
+    "PLCGCVSJ62",
+    "PLCGTPGA44",
+    "PLCGTPMA44",
+    "PLCSCPPJ62",
+    "PLCSTP1A44",
+    "PLCSTPCJ63"
+   ],
+   "medidas": {
+    "CH": {
+     "ancho": 28.0,
+     "alto": 27.0,
+     "diametro": null
+    },
+    "0M": {
+     "ancho": 28.0,
+     "alto": 27.0,
+     "diametro": null
+    },
+    "0L": {
+     "ancho": 28.0,
+     "alto": 27.0,
+     "diametro": null
+    },
+    "XL": {
+     "ancho": 28.0,
+     "alto": 27.0,
+     "diametro": null
+    },
+    "2L": {
+     "ancho": 28.0,
+     "alto": 27.0,
+     "diametro": null
+    }
+   },
+   "variaPorTalla": false
+  },
+  {
+   "linea": "08",
+   "sublinea": "03",
+   "clave": "NF",
+   "descripcion": "BORDAR LOGOTIPO LADO IZQUIERDO DEL BOTON HACIA ABAJO",
+   "especificacion": "PLAYERA:BORDAR LOGOTIPO LADO IZQUIERDO DEL BOTON HACIA ABAJO",
+   "tipoPrenda": "Polo Caballero",
+   "genericos": [
+    "PLAYERPROP",
+    "PLCGBMLJ64",
+    "PLCGCB0J63",
+    "PLCGCCFJ62",
+    "PLCGCSBJ63",
+    "PLCGCVSJ62",
+    "PLCGTPGA44",
+    "PLCGTPMA44",
+    "PLCSCPPJ62",
+    "PLCSTP1A44",
+    "PLCSTPCJ63"
+   ],
+   "medidas": {
+    "XS": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "0S": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "CH": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "0M": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "0L": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "XL": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "2L": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "3L": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    }
+   },
+   "variaPorTalla": false
+  },
+  {
+   "linea": "08",
+   "sublinea": "03",
+   "clave": "NU",
+   "descripcion": "BORDAR LOGOTIPO A 5CM HACIA ABAJO DE LA PLAQUETA COMO LA IMAGEN",
+   "especificacion": "PLAYERA; BORDAR LOGOTIPO A 5CM HACIA ABAJO DE LA PLAQUETA COMO LA IMAGEN",
+   "tipoPrenda": "Polo Caballero",
+   "genericos": [
+    "PLAYERPROP",
+    "PLCGBMLJ64",
+    "PLCGCB0J63",
+    "PLCGCCFJ62",
+    "PLCGCSBJ63",
+    "PLCGCVSJ62",
+    "PLCGTPGA44",
+    "PLCGTPMA44",
+    "PLCSCPPJ62",
+    "PLCSTP1A44",
+    "PLCSTPCJ63"
+   ],
+   "medidas": {
+    "XS": {
+     "ancho": 27.0,
+     "alto": 27.0,
+     "diametro": null
+    },
+    "0S": {
+     "ancho": 27.0,
+     "alto": 27.0,
+     "diametro": null
+    },
+    "CH": {
+     "ancho": 27.0,
+     "alto": 27.0,
+     "diametro": null
+    },
+    "0M": {
+     "ancho": 27.0,
+     "alto": 27.0,
+     "diametro": null
+    },
+    "0L": {
+     "ancho": 27.0,
+     "alto": 27.0,
+     "diametro": null
+    },
+    "XL": {
+     "ancho": 27.0,
+     "alto": 27.0,
+     "diametro": null
+    },
+    "2L": {
+     "ancho": 27.0,
+     "alto": 27.0,
+     "diametro": null
+    },
+    "3L": {
+     "ancho": 27.0,
+     "alto": 27.0,
+     "diametro": null
+    },
+    "4L": {
+     "ancho": 27.0,
+     "alto": 27.0,
+     "diametro": null
+    }
+   },
+   "variaPorTalla": false
+  },
+  {
+   "linea": "08",
+   "sublinea": "03",
+   "clave": "P1",
+   "descripcion": "PLAYERA: BORDADO ATRÁS EN PARTE BAJA , LADO DERECHO A 20 CM DE BASTILLA",
+   "especificacion": "PLAYERA: BORDADO ATRÁS EN PARTE BAJA , LADO DERECHO A 20 CM DE LA BASTILLA HACIA ARRIBA.",
+   "tipoPrenda": "Polo Caballero",
+   "genericos": [
+    "PLAYERPROP",
+    "PLCGBMLJ64",
+    "PLCGCB0J63",
+    "PLCGCCFJ62",
+    "PLCGCSBJ63",
+    "PLCGCVSJ62",
+    "PLCGTPGA44",
+    "PLCGTPMA44",
+    "PLCSCPPJ62",
+    "PLCSTP1A44",
+    "PLCSTPCJ63"
+   ],
+   "medidas": {
+    "CH": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "0M": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "0L": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "XL": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "2L": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    }
+   },
+   "variaPorTalla": false
+  },
+  {
+   "linea": "08",
+   "sublinea": "03",
+   "clave": "PA",
+   "descripcion": "PLAYERA: BORDADO ATRÁS EN PARTE BAJA , LADO IZQUIERDO A 20 CM LA BASTILLA",
+   "especificacion": "PLAYERA: BORDADO ATRÁS EN PARTE BAJA , LADO IZQUIERDO A 20 CM DE LA BASTILLA HACIA ARRIBA.",
+   "tipoPrenda": "Polo Caballero",
+   "genericos": [
+    "PLAYERPROP",
+    "PLCGBMLJ64",
+    "PLCGCB0J63",
+    "PLCGCCFJ62",
+    "PLCGCSBJ63",
+    "PLCGCVSJ62",
+    "PLCGTPGA44",
+    "PLCGTPMA44",
+    "PLCSCPPJ62",
+    "PLCSTP1A44",
+    "PLCSTPCJ63"
+   ],
+   "medidas": {
+    "CH": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "0M": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "0L": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "XL": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "2L": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    }
+   },
+   "variaPorTalla": false
+  },
+  {
+   "linea": "08",
+   "sublinea": "03",
+   "clave": "QE",
+   "descripcion": "PLAYERA: BORDADO ATRÁS EN PARTE BAJA , CENTRADO A 20 CM LA BASTILLA",
+   "especificacion": "PLAYERA: BORDADO ATRÁS EN PARTE BAJA , CENTRADO A 20 CM DE LA BASTILLA HACIA ARRIBA.",
+   "tipoPrenda": "Polo Caballero",
+   "genericos": [
+    "PLAYERPROP",
+    "PLCGBMLJ64",
+    "PLCGCB0J63",
+    "PLCGCCFJ62",
+    "PLCGCSBJ63",
+    "PLCGCVSJ62",
+    "PLCGTPGA44",
+    "PLCGTPMA44",
+    "PLCSCPPJ62",
+    "PLCSTP1A44",
+    "PLCSTPCJ63"
+   ],
+   "medidas": {
+    "CH": {
+     "ancho": 28.0,
+     "alto": 27.0,
+     "diametro": null
+    },
+    "0M": {
+     "ancho": 28.0,
+     "alto": 27.0,
+     "diametro": null
+    },
+    "0L": {
+     "ancho": 28.0,
+     "alto": 27.0,
+     "diametro": null
+    },
+    "XL": {
+     "ancho": 28.0,
+     "alto": 27.0,
+     "diametro": null
+    },
+    "2L": {
+     "ancho": 28.0,
+     "alto": 27.0,
+     "diametro": null
+    }
+   },
+   "variaPorTalla": false
+  },
+  {
+   "linea": "08",
+   "sublinea": "03",
+   "clave": "RJ",
+   "descripcion": "LOGOTIPO LADO DER 2CM ARRIBA",
+   "especificacion": "PLAYERA: BORDAR LOGOTIPO LADO DERECHO A 2CM ARRIBA DEL PRIMER LOGOTIPO",
+   "tipoPrenda": "Polo Caballero",
+   "genericos": [
+    "PLAYERPROP",
+    "PLCGBMLJ64",
+    "PLCGCB0J63",
+    "PLCGCCFJ62",
+    "PLCGCSBJ63",
+    "PLCGCVSJ62",
+    "PLCGTPGA44",
+    "PLCGTPMA44",
+    "PLCSCPPJ62",
+    "PLCSTP1A44",
+    "PLCSTPCJ63"
+   ],
+   "medidas": {
+    "CH": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "0M": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "0L": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "XL": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "2L": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    }
+   },
+   "variaPorTalla": false
+  },
+  {
+   "linea": "08",
+   "sublinea": "03",
+   "clave": "RX",
+   "descripcion": "LOGOTIPO MANGA IZQ. ARRIBA",
+   "especificacion": "PLAYERA: BORDAR LOGOTIPO MANGA IZQUIERDA ARRIBA",
+   "tipoPrenda": "Polo Caballero",
+   "genericos": [
+    "PLAYERPROP",
+    "PLCGBMLJ64",
+    "PLCGCB0J63",
+    "PLCGCCFJ62",
+    "PLCGCSBJ63",
+    "PLCGCVSJ62",
+    "PLCGTPGA44",
+    "PLCGTPMA44",
+    "PLCSCPPJ62",
+    "PLCSTP1A44",
+    "PLCSTPCJ63"
+   ],
+   "medidas": {
+    "CH": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 11.0
+    },
+    "0M": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 11.0
+    },
+    "0L": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 11.0
+    },
+    "XL": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 11.0
+    },
+    "2L": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 11.0
+    }
+   },
+   "variaPorTalla": false
+  },
+  {
+   "linea": "08",
+   "sublinea": "03",
+   "clave": "TT",
+   "descripcion": "BORDAR LOGOTIPO FRENTE A 15 CM.",
+   "especificacion": "PLAYERA: BORDAR LOGOTIPO FRENTE A 15 CM. ANTES DE TERMINAR LA PALYERA",
+   "tipoPrenda": "Polo Caballero",
+   "genericos": [
+    "PLAYERPROP",
+    "PLCGBMLJ64",
+    "PLCGCB0J63",
+    "PLCGCCFJ62",
+    "PLCGCSBJ63",
+    "PLCGCVSJ62",
+    "PLCGTPGA44",
+    "PLCGTPMA44",
+    "PLCSCPPJ62",
+    "PLCSTP1A44",
+    "PLCSTPCJ63"
+   ],
+   "medidas": {
+    "CH": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "0M": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "0L": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "XL": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "2L": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    }
+   },
+   "variaPorTalla": false
+  },
+  {
+   "linea": "08",
+   "sublinea": "03",
+   "clave": "UU",
+   "descripcion": "BORDAR LOGOTIPO FRENTE IZQ. INF. A 15 CM.",
+   "especificacion": "PLAYERA: BORDAR LOGOTIPO FRENTE IZQ. A 17 CM. ANTES DE TERMINAR LA PLAYERA",
+   "tipoPrenda": "Polo Caballero",
+   "genericos": [
+    "PLAYERPROP",
+    "PLCGBMLJ64",
+    "PLCGCB0J63",
+    "PLCGCCFJ62",
+    "PLCGCSBJ63",
+    "PLCGCVSJ62",
+    "PLCGTPGA44",
+    "PLCGTPMA44",
+    "PLCSCPPJ62",
+    "PLCSTP1A44",
+    "PLCSTPCJ63"
+   ],
+   "medidas": {
+    "CH": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "0M": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "0L": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "XL": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "2L": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    }
+   },
+   "variaPorTalla": false
+  },
+  {
+   "linea": "08",
+   "sublinea": "03",
+   "clave": "VR",
+   "descripcion": "BORDAR LOGOTIPO EN ESPALDA A 7 CM DEL CUELLO HACIA ABAJO",
+   "especificacion": "PLAYERA:BORDAR LOGOTIPO EN ESPALDA A 7 CM DEL CUELLO HACIA ABAJO",
+   "tipoPrenda": "Polo Caballero",
+   "genericos": [
+    "PLAYERPROP",
+    "PLCGBMLJ64",
+    "PLCGCB0J63",
+    "PLCGCCFJ62",
+    "PLCGCSBJ63",
+    "PLCGCVSJ62",
+    "PLCGTPGA44",
+    "PLCGTPMA44",
+    "PLCSCPPJ62",
+    "PLCSTP1A44",
+    "PLCSTPCJ63"
+   ],
+   "medidas": {
+    "XS": {
+     "ancho": 27.0,
+     "alto": 27.0,
+     "diametro": null
+    },
+    "CH": {
+     "ancho": 27.0,
+     "alto": 27.0,
+     "diametro": null
+    },
+    "0M": {
+     "ancho": 27.0,
+     "alto": 27.0,
+     "diametro": null
+    },
+    "0L": {
+     "ancho": 27.0,
+     "alto": 27.0,
+     "diametro": null
+    },
+    "XL": {
+     "ancho": 27.0,
+     "alto": 27.0,
+     "diametro": null
+    },
+    "2L": {
+     "ancho": 27.0,
+     "alto": 27.0,
+     "diametro": null
+    },
+    "3L": {
+     "ancho": 27.0,
+     "alto": 27.0,
+     "diametro": null
+    },
+    "4L": {
+     "ancho": 27.0,
+     "alto": 27.0,
+     "diametro": null
+    }
+   },
+   "variaPorTalla": false
+  },
+  {
+   "linea": "08",
+   "sublinea": "03",
+   "clave": "WT",
+   "descripcion": "LOGOTIPO MANGA DER. ARRIBA",
+   "especificacion": "PLAYERA: BORDAR LOGOTIPO MANGA DERECHA ARRIBA",
+   "tipoPrenda": "Polo Caballero",
+   "genericos": [
+    "PLAYERPROP",
+    "PLCGBMLJ64",
+    "PLCGCB0J63",
+    "PLCGCCFJ62",
+    "PLCGCSBJ63",
+    "PLCGCVSJ62",
+    "PLCGTPGA44",
+    "PLCGTPMA44",
+    "PLCSCPPJ62",
+    "PLCSTP1A44",
+    "PLCSTPCJ63"
+   ],
+   "medidas": {
+    "CH": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 11.0
+    },
+    "0M": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 11.0
+    },
+    "0L": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 11.0
+    },
+    "XL": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 11.0
+    },
+    "2L": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 11.0
+    },
+    "3L": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 11.0
+    }
+   },
+   "variaPorTalla": false
+  },
+  {
+   "linea": "08",
+   "sublinea": "03",
+   "clave": "YC",
+   "descripcion": "LOGOTIPO LADO DER. DE LA SISA",
+   "especificacion": "PLAYERA: LADO DER. LOGOTIPO BORDADO, DE LA SISA HACIA ABAJO.",
+   "tipoPrenda": "Polo Caballero",
+   "genericos": [
+    "PLAYERPROP",
+    "PLCGBMLJ64",
+    "PLCGCB0J63",
+    "PLCGCCFJ62",
+    "PLCGCSBJ63",
+    "PLCGCVSJ62",
+    "PLCGTPGA44",
+    "PLCGTPMA44",
+    "PLCSCPPJ62",
+    "PLCSTP1A44",
+    "PLCSTPCJ63"
+   ],
+   "medidas": {
+    "CH": {
+     "ancho": 8.0,
+     "alto": 25.0,
+     "diametro": null
+    },
+    "0M": {
+     "ancho": 8.0,
+     "alto": 25.0,
+     "diametro": null
+    },
+    "0L": {
+     "ancho": 8.0,
+     "alto": 25.0,
+     "diametro": null
+    },
+    "XL": {
+     "ancho": 8.0,
+     "alto": 25.0,
+     "diametro": null
+    },
+    "2L": {
+     "ancho": 8.0,
+     "alto": 25.0,
+     "diametro": null
+    }
+   },
+   "variaPorTalla": false
+  },
+  {
+   "linea": "08",
+   "sublinea": "03",
+   "clave": "ZR",
+   "descripcion": "BORDAR SEGUNDO LOGOTIPO A I CM DEBAJO DEL PRIMER LOGO",
+   "especificacion": "PLAYERA POLO:BORDAR SEGUNDO LOGOTIPO A I CM DEBAJO DEL PRIMER LOGO",
+   "tipoPrenda": "Polo Caballero",
+   "genericos": [
+    "PLAYERPROP",
+    "PLCGBMLJ64",
+    "PLCGCB0J63",
+    "PLCGCCFJ62",
+    "PLCGCSBJ63",
+    "PLCGCVSJ62",
+    "PLCGTPGA44",
+    "PLCGTPMA44",
+    "PLCSCPPJ62",
+    "PLCSTP1A44",
+    "PLCSTPCJ63"
+   ],
+   "medidas": {
+    "CH": {
+     "ancho": 28.0,
+     "alto": 27.0,
+     "diametro": null
+    },
+    "0M": {
+     "ancho": 28.0,
+     "alto": 27.0,
+     "diametro": null
+    },
+    "0L": {
+     "ancho": 28.0,
+     "alto": 27.0,
+     "diametro": null
+    },
+    "XL": {
+     "ancho": 28.0,
+     "alto": 27.0,
+     "diametro": null
+    },
+    "2L": {
+     "ancho": 28.0,
+     "alto": 27.0,
+     "diametro": null
+    }
+   },
+   "variaPorTalla": false
+  },
+  {
+   "linea": "08",
+   "sublinea": "05",
+   "clave": "2N",
+   "descripcion": "LOGOTIPO IMPRESO LADO DERECHO EN VERTICAL",
+   "especificacion": "PLAYERA L: LOGOTIPO IMPRESO LADO DERECHO EN VERTICAL",
+   "tipoPrenda": "Polo Caballero",
+   "genericos": [
+    "PLAYERPROP",
+    "PLCGBMLJ64",
+    "PLCGCB0J63",
+    "PLCGCCFJ62",
+    "PLCGCSBJ63",
+    "PLCGCVSJ62",
+    "PLCGTPGA44",
+    "PLCGTPMA44",
+    "PLCSCPPJ62",
+    "PLCSTP1A44",
+    "PLCSTPCJ63"
+   ],
+   "medidas": {
+    "XS": {
+     "ancho": 13.0,
+     "alto": 58.0,
+     "diametro": null
+    },
+    "0S": {
+     "ancho": 13.0,
+     "alto": 58.0,
+     "diametro": null
+    },
+    "CH": {
+     "ancho": 13.0,
+     "alto": 58.0,
+     "diametro": null
+    },
+    "0M": {
+     "ancho": 13.0,
+     "alto": 58.0,
+     "diametro": null
+    },
+    "0L": {
+     "ancho": 13.0,
+     "alto": 58.0,
+     "diametro": null
+    },
+    "XL": {
+     "ancho": 13.0,
+     "alto": 58.0,
+     "diametro": null
+    },
+    "2L": {
+     "ancho": 13.0,
+     "alto": 58.0,
+     "diametro": null
+    },
+    "3L": {
+     "ancho": 13.0,
+     "alto": 58.0,
+     "diametro": null
+    }
+   },
+   "variaPorTalla": false
+  },
+  {
+   "linea": "08",
+   "sublinea": "05",
+   "clave": "2Z",
+   "descripcion": "LOGOTIPO IMPRESO ESPALDA LADO IZQUIERDO A 0.5 CM DEL COSTADO Y A 2CM DE LA BASTILLA",
+   "especificacion": "PLAYERA: LOGOTIPO IMPRESO ESPALDA LADO IZQUIERDO A 0.5 CM DEL COSTADO Y A 2CM DE LA BASTILLA",
+   "tipoPrenda": "Polo Caballero",
+   "genericos": [
+    "PLAYERPROP",
+    "PLCGBMLJ64",
+    "PLCGCB0J63",
+    "PLCGCCFJ62",
+    "PLCGCSBJ63",
+    "PLCGCVSJ62",
+    "PLCGTPGA44",
+    "PLCGTPMA44",
+    "PLCSCPPJ62",
+    "PLCSTP1A44",
+    "PLCSTPCJ63"
+   ],
+   "medidas": {
+    "XS": {
+     "ancho": 58.0,
+     "alto": 35.0,
+     "diametro": null
+    },
+    "0S": {
+     "ancho": 58.0,
+     "alto": 35.0,
+     "diametro": null
+    },
+    "CH": {
+     "ancho": 58.0,
+     "alto": 35.0,
+     "diametro": null
+    },
+    "0M": {
+     "ancho": 58.0,
+     "alto": 35.0,
+     "diametro": null
+    },
+    "0L": {
+     "ancho": 58.0,
+     "alto": 35.0,
+     "diametro": null
+    },
+    "XL": {
+     "ancho": 58.0,
+     "alto": 35.0,
+     "diametro": null
+    },
+    "2L": {
+     "ancho": 58.0,
+     "alto": 35.0,
+     "diametro": null
+    },
+    "3L": {
+     "ancho": 58.0,
+     "alto": 35.0,
+     "diametro": null
+    },
+    "4L": {
+     "ancho": 58.0,
+     "alto": 35.0,
+     "diametro": null
+    }
+   },
+   "variaPorTalla": false
+  },
+  {
+   "linea": "08",
+   "sublinea": "05",
+   "clave": "6L",
+   "descripcion": "LOGO IMPRESO FRENTE LADO DERECHO A 0.5CM DEL COSTADO Y A 2 CM DE LA BASTILLA HACIA ARRIBA",
+   "especificacion": "PLAYERA: LOGO IMPRESO FRENTE LADO DERECHO A 0.5CM DEL COSTADO Y A 2 CM DE LA BASTILLA HACIA ARRIBA",
+   "tipoPrenda": "Polo Caballero",
+   "genericos": [
+    "PLAYERPROP",
+    "PLCGBMLJ64",
+    "PLCGCB0J63",
+    "PLCGCCFJ62",
+    "PLCGCSBJ63",
+    "PLCGCVSJ62",
+    "PLCGTPGA44",
+    "PLCGTPMA44",
+    "PLCSCPPJ62",
+    "PLCSTP1A44",
+    "PLCSTPCJ63"
+   ],
+   "medidas": {
+    "XS": {
+     "ancho": 58.0,
+     "alto": 58.0,
+     "diametro": null
+    },
+    "0S": {
+     "ancho": 58.0,
+     "alto": 58.0,
+     "diametro": null
+    },
+    "CH": {
+     "ancho": 58.0,
+     "alto": 58.0,
+     "diametro": null
+    },
+    "0M": {
+     "ancho": 58.0,
+     "alto": 58.0,
+     "diametro": null
+    },
+    "0L": {
+     "ancho": 58.0,
+     "alto": 58.0,
+     "diametro": null
+    },
+    "XL": {
+     "ancho": 58.0,
+     "alto": 58.0,
+     "diametro": null
+    },
+    "2L": {
+     "ancho": 58.0,
+     "alto": 58.0,
+     "diametro": null
+    },
+    "3L": {
+     "ancho": 58.0,
+     "alto": 58.0,
+     "diametro": null
+    },
+    "4L": {
+     "ancho": 58.0,
+     "alto": 58.0,
+     "diametro": null
+    }
+   },
+   "variaPorTalla": false
+  },
+  {
+   "linea": "08",
+   "sublinea": "05",
+   "clave": "6T",
+   "descripcion": "LOGOTIPO IMPRESO EN EL CONTORNO DE LA MANGA IZQUIERDA SOBRE EL ELASTICO",
+   "especificacion": "PLAYERA: LOGOTIPO IMPRESO EN EL CONTORNO DE LA MANGA IZQUIERDA SOBRE EL ELASTICO",
+   "tipoPrenda": "Polo Caballero",
+   "genericos": [
+    "PLAYERPROP",
+    "PLCGBMLJ64",
+    "PLCGCB0J63",
+    "PLCGCCFJ62",
+    "PLCGCSBJ63",
+    "PLCGCVSJ62",
+    "PLCGTPGA44",
+    "PLCGTPMA44",
+    "PLCSCPPJ62",
+    "PLCSTP1A44",
+    "PLCSTPCJ63"
+   ],
+   "medidas": {
+    "XS": {
+     "ancho": 38.0,
+     "alto": 1.5,
+     "diametro": null
+    },
+    "CH": {
+     "ancho": 38.0,
+     "alto": 1.5,
+     "diametro": null
+    },
+    "0M": {
+     "ancho": 38.0,
+     "alto": 1.5,
+     "diametro": null
+    },
+    "0L": {
+     "ancho": 38.0,
+     "alto": 1.5,
+     "diametro": null
+    },
+    "XL": {
+     "ancho": 38.0,
+     "alto": 1.5,
+     "diametro": null
+    },
+    "2L": {
+     "ancho": 38.0,
+     "alto": 1.5,
+     "diametro": null
+    },
+    "3L": {
+     "ancho": 38.0,
+     "alto": 1.5,
+     "diametro": null
+    },
+    "4L": {
+     "ancho": 38.0,
+     "alto": 1.5,
+     "diametro": null
+    }
+   },
+   "variaPorTalla": false
+  },
+  {
+   "linea": "08",
+   "sublinea": "05",
+   "clave": "A1",
+   "descripcion": "LOGOTIPO IMPRESO LADO IZQUIERDO ARRIBA.",
+   "especificacion": "PLAYERA:LOGOTIPO IMPRESO LADO IZQUIERDO ARRIBA.",
+   "tipoPrenda": "Polo Caballero",
+   "genericos": [
+    "PLAYERPROP",
+    "PLCGBMLJ64",
+    "PLCGCB0J63",
+    "PLCGCCFJ62",
+    "PLCGCSBJ63",
+    "PLCGCVSJ62",
+    "PLCGTPGA44",
+    "PLCGTPMA44",
+    "PLCSCPPJ62",
+    "PLCSTP1A44",
+    "PLCSTPCJ63"
+   ],
+   "medidas": {
+    "XS": {
+     "ancho": 13.0,
+     "alto": 13.0,
+     "diametro": null
+    },
+    "CH": {
+     "ancho": 13.0,
+     "alto": 13.0,
+     "diametro": null
+    },
+    "0M": {
+     "ancho": 13.0,
+     "alto": 13.0,
+     "diametro": null
+    },
+    "0L": {
+     "ancho": 13.0,
+     "alto": 13.0,
+     "diametro": null
+    },
+    "XL": {
+     "ancho": 13.0,
+     "alto": 13.0,
+     "diametro": null
+    },
+    "2L": {
+     "ancho": 13.0,
+     "alto": 13.0,
+     "diametro": null
+    },
+    "3L": {
+     "ancho": 13.0,
+     "alto": 13.0,
+     "diametro": null
+    },
+    "4L": {
+     "ancho": 13.0,
+     "alto": 13.0,
+     "diametro": null
+    }
+   },
+   "variaPorTalla": false
+  },
+  {
+   "linea": "08",
+   "sublinea": "05",
+   "clave": "A2",
+   "descripcion": "LOGOTIPO LADO DERECHO",
+   "especificacion": "PLAYERA: LADO DERECHO LOGOTIPO IMPRESO .",
+   "tipoPrenda": "Polo Caballero",
+   "genericos": [
+    "PLAYERPROP",
+    "PLCGBMLJ64",
+    "PLCGCB0J63",
+    "PLCGCCFJ62",
+    "PLCGCSBJ63",
+    "PLCGCVSJ62",
+    "PLCGTPGA44",
+    "PLCGTPMA44",
+    "PLCSCPPJ62",
+    "PLCSTP1A44",
+    "PLCSTPCJ63"
+   ],
+   "medidas": {
+    "XS": {
+     "ancho": 13.0,
+     "alto": 13.0,
+     "diametro": null
+    },
+    "0S": {
+     "ancho": 13.0,
+     "alto": 13.0,
+     "diametro": null
+    },
+    "CH": {
+     "ancho": 13.0,
+     "alto": 13.0,
+     "diametro": null
+    },
+    "0M": {
+     "ancho": 13.0,
+     "alto": 13.0,
+     "diametro": null
+    },
+    "0L": {
+     "ancho": 13.0,
+     "alto": 13.0,
+     "diametro": null
+    },
+    "XL": {
+     "ancho": 13.0,
+     "alto": 13.0,
+     "diametro": null
+    },
+    "2L": {
+     "ancho": 13.0,
+     "alto": 13.0,
+     "diametro": null
+    },
+    "3L": {
+     "ancho": 13.0,
+     "alto": 13.0,
+     "diametro": null
+    }
+   },
+   "variaPorTalla": false
+  },
+  {
+   "linea": "08",
+   "sublinea": "05",
+   "clave": "AE",
+   "descripcion": "LOGOTIPO IMPRESO A 15CM DEL CUELLO HACIA ABAJO",
+   "especificacion": "PLAYERA: LOGOTIPO IMPRESO A 15CM DEL CUELLO HACIA ABAJO",
+   "tipoPrenda": "Polo Caballero",
+   "genericos": [
+    "PLAYERPROP",
+    "PLCGBMLJ64",
+    "PLCGCB0J63",
+    "PLCGCCFJ62",
+    "PLCGCSBJ63",
+    "PLCGCVSJ62",
+    "PLCGTPGA44",
+    "PLCGTPMA44",
+    "PLCSCPPJ62",
+    "PLCSTP1A44",
+    "PLCSTPCJ63"
+   ],
+   "medidas": {
+    "XS": {
+     "ancho": 10.0,
+     "alto": 40.0,
+     "diametro": null
+    },
+    "CH": {
+     "ancho": 10.0,
+     "alto": 40.0,
+     "diametro": null
+    },
+    "0M": {
+     "ancho": 10.0,
+     "alto": 40.0,
+     "diametro": null
+    },
+    "0L": {
+     "ancho": 10.0,
+     "alto": 40.0,
+     "diametro": null
+    },
+    "XL": {
+     "ancho": 10.0,
+     "alto": 40.0,
+     "diametro": null
+    },
+    "2L": {
+     "ancho": 10.0,
+     "alto": 40.0,
+     "diametro": null
+    },
+    "3L": {
+     "ancho": 10.0,
+     "alto": 40.0,
+     "diametro": null
+    },
+    "4L": {
+     "ancho": 10.0,
+     "alto": 40.0,
+     "diametro": null
+    }
+   },
+   "variaPorTalla": false
+  },
+  {
+   "linea": "08",
+   "sublinea": "05",
+   "clave": "AU",
+   "descripcion": "LOGOTIPO IMPRESO A 4CM DEL CUELLO HACIA ABAJO",
+   "especificacion": "PLAYERA: LOGOTIPO IMPRESO A 4CM DEL CUELLO HACIA ABAJO",
+   "tipoPrenda": "Polo Caballero",
+   "genericos": [
+    "PLAYERPROP",
+    "PLCGBMLJ64",
+    "PLCGCB0J63",
+    "PLCGCCFJ62",
+    "PLCGCSBJ63",
+    "PLCGCVSJ62",
+    "PLCGTPGA44",
+    "PLCGTPMA44",
+    "PLCSCPPJ62",
+    "PLCSTP1A44",
+    "PLCSTPCJ63"
+   ],
+   "medidas": {
+    "XS": {
+     "ancho": 15.0,
+     "alto": 15.0,
+     "diametro": null
+    },
+    "CH": {
+     "ancho": 15.0,
+     "alto": 15.0,
+     "diametro": null
+    },
+    "0M": {
+     "ancho": 15.0,
+     "alto": 15.0,
+     "diametro": null
+    },
+    "0L": {
+     "ancho": 15.0,
+     "alto": 15.0,
+     "diametro": null
+    },
+    "XL": {
+     "ancho": 15.0,
+     "alto": 15.0,
+     "diametro": null
+    },
+    "2L": {
+     "ancho": 15.0,
+     "alto": 15.0,
+     "diametro": null
+    },
+    "3L": {
+     "ancho": 15.0,
+     "alto": 15.0,
+     "diametro": null
+    },
+    "4L": {
+     "ancho": 15.0,
+     "alto": 15.0,
+     "diametro": null
+    }
+   },
+   "variaPorTalla": false
+  },
+  {
+   "linea": "08",
+   "sublinea": "05",
+   "clave": "B2",
+   "descripcion": "LOGOTIPO IMPRESO MANGA DERECHA",
+   "especificacion": "PLAYERA: LOGOTIPO IMPRESO MANGA DERECHA",
+   "tipoPrenda": "Polo Caballero",
+   "genericos": [
+    "PLAYERPROP",
+    "PLCGBMLJ64",
+    "PLCGCB0J63",
+    "PLCGCCFJ62",
+    "PLCGCSBJ63",
+    "PLCGCVSJ62",
+    "PLCGTPGA44",
+    "PLCGTPMA44",
+    "PLCSCPPJ62",
+    "PLCSTP1A44",
+    "PLCSTPCJ63"
+   ],
+   "medidas": {
+    "XS": {
+     "ancho": 11.0,
+     "alto": 13.0,
+     "diametro": null
+    },
+    "0S": {
+     "ancho": 11.0,
+     "alto": 13.0,
+     "diametro": null
+    },
+    "CH": {
+     "ancho": 11.0,
+     "alto": 13.0,
+     "diametro": null
+    },
+    "0M": {
+     "ancho": 11.0,
+     "alto": 13.0,
+     "diametro": null
+    },
+    "0L": {
+     "ancho": 11.0,
+     "alto": 13.0,
+     "diametro": null
+    },
+    "XL": {
+     "ancho": 11.0,
+     "alto": 13.0,
+     "diametro": null
+    },
+    "2L": {
+     "ancho": 11.0,
+     "alto": 13.0,
+     "diametro": null
+    },
+    "3L": {
+     "ancho": 11.0,
+     "alto": 13.0,
+     "diametro": null
+    },
+    "4L": {
+     "ancho": 11.0,
+     "alto": 13.0,
+     "diametro": null
+    }
+   },
+   "variaPorTalla": false
+  },
+  {
+   "linea": "08",
+   "sublinea": "05",
+   "clave": "B6",
+   "descripcion": "LOGOTIPO IMPRESO EN TODO LO LARGO DEL CUELLO A 1/2 CM DE LA ORILLA HACIA ARRIBA",
+   "especificacion": "PLAYERA: LOGOTIPO IMPRESO EN TODO LO LARGO DEL CUELLO A 1/2 CM DE LA ORILLA HACIA ARRIBA",
+   "tipoPrenda": "Polo Caballero",
+   "genericos": [
+    "PLAYERPROP",
+    "PLCGBMLJ64",
+    "PLCGCB0J63",
+    "PLCGCCFJ62",
+    "PLCGCSBJ63",
+    "PLCGCVSJ62",
+    "PLCGTPGA44",
+    "PLCGTPMA44",
+    "PLCSCPPJ62",
+    "PLCSTP1A44",
+    "PLCSTPCJ63"
+   ],
+   "medidas": {
+    "XS": {
+     "ancho": 2.0,
+     "alto": 58.0,
+     "diametro": null
+    },
+    "0S": {
+     "ancho": 2.0,
+     "alto": 58.0,
+     "diametro": null
+    },
+    "CH": {
+     "ancho": 2.0,
+     "alto": 58.0,
+     "diametro": null
+    },
+    "0M": {
+     "ancho": 2.0,
+     "alto": 58.0,
+     "diametro": null
+    },
+    "0L": {
+     "ancho": 2.0,
+     "alto": 58.0,
+     "diametro": null
+    },
+    "XL": {
+     "ancho": 2.0,
+     "alto": 58.0,
+     "diametro": null
+    },
+    "2L": {
+     "ancho": 2.0,
+     "alto": 58.0,
+     "diametro": null
+    },
+    "3L": {
+     "ancho": 2.0,
+     "alto": 58.0,
+     "diametro": null
+    },
+    "4L": {
+     "ancho": 2.0,
+     "alto": 58.0,
+     "diametro": null
+    }
+   },
+   "variaPorTalla": false
+  },
+  {
+   "linea": "08",
+   "sublinea": "05",
+   "clave": "B9",
+   "descripcion": "LOGOTIPO IMPRESO ESPALDA CENTRADO A 15CM DEL CUELLO.",
+   "especificacion": "PLAYERA: LOGOTIPO IMPRESO ESPALDA CENTRADO A 15CM DEL CUELLO.",
+   "tipoPrenda": "Polo Caballero",
+   "genericos": [
+    "PLAYERPROP",
+    "PLCGBMLJ64",
+    "PLCGCB0J63",
+    "PLCGCCFJ62",
+    "PLCGCSBJ63",
+    "PLCGCVSJ62",
+    "PLCGTPGA44",
+    "PLCGTPMA44",
+    "PLCSCPPJ62",
+    "PLCSTP1A44",
+    "PLCSTPCJ63"
+   ],
+   "medidas": {
+    "XS": {
+     "ancho": 30.0,
+     "alto": 40.0,
+     "diametro": null
+    },
+    "0S": {
+     "ancho": 30.0,
+     "alto": 40.0,
+     "diametro": null
+    },
+    "CH": {
+     "ancho": 30.0,
+     "alto": 40.0,
+     "diametro": null
+    },
+    "0M": {
+     "ancho": 30.0,
+     "alto": 40.0,
+     "diametro": null
+    },
+    "0L": {
+     "ancho": 30.0,
+     "alto": 40.0,
+     "diametro": null
+    },
+    "XL": {
+     "ancho": 30.0,
+     "alto": 40.0,
+     "diametro": null
+    },
+    "2L": {
+     "ancho": 30.0,
+     "alto": 40.0,
+     "diametro": null
+    },
+    "3L": {
+     "ancho": 30.0,
+     "alto": 40.0,
+     "diametro": null
+    }
+   },
+   "variaPorTalla": false
+  },
+  {
+   "linea": "08",
+   "sublinea": "05",
+   "clave": "C2",
+   "descripcion": "LOGOTIPO IMPRRESO A 5CM DEL CUELLO HACIA ABAJO",
+   "especificacion": "PLAYERA: LOGOTIPO IMPRESO A 5CM DEL CUELLO HACIA ABAJO",
+   "tipoPrenda": "Polo Caballero",
+   "genericos": [
+    "PLAYERPROP",
+    "PLCGBMLJ64",
+    "PLCGCB0J63",
+    "PLCGCCFJ62",
+    "PLCGCSBJ63",
+    "PLCGCVSJ62",
+    "PLCGTPGA44",
+    "PLCGTPMA44",
+    "PLCSCPPJ62",
+    "PLCSTP1A44",
+    "PLCSTPCJ63"
+   ],
+   "medidas": {
+    "XS": {
+     "ancho": 36.0,
+     "alto": 35.0,
+     "diametro": null
+    },
+    "CH": {
+     "ancho": 36.0,
+     "alto": 35.0,
+     "diametro": null
+    },
+    "0M": {
+     "ancho": 36.0,
+     "alto": 35.0,
+     "diametro": null
+    },
+    "0L": {
+     "ancho": 36.0,
+     "alto": 35.0,
+     "diametro": null
+    },
+    "XL": {
+     "ancho": 36.0,
+     "alto": 35.0,
+     "diametro": null
+    },
+    "2L": {
+     "ancho": 36.0,
+     "alto": 35.0,
+     "diametro": null
+    },
+    "3L": {
+     "ancho": 36.0,
+     "alto": 35.0,
+     "diametro": null
+    },
+    "4L": {
+     "ancho": 36.0,
+     "alto": 35.0,
+     "diametro": null
+    }
+   },
+   "variaPorTalla": false
+  },
+  {
+   "linea": "08",
+   "sublinea": "05",
+   "clave": "DZ",
+   "descripcion": "LOGOTIPO IMPRESO VERTICAL EN COSTADO IZQUIERDO A 12 CM DEL CUELLO HACIA ABAJO",
+   "especificacion": "PLAYERA: LOGOTIPO IMPRESO VERTICAL EN COSTADO IZQUIERDO A 12 CM DEL CUELLO HACIA ABAJO",
+   "tipoPrenda": "Polo Caballero",
+   "genericos": [
+    "PLAYERPROP",
+    "PLCGBMLJ64",
+    "PLCGCB0J63",
+    "PLCGCCFJ62",
+    "PLCGCSBJ63",
+    "PLCGCVSJ62",
+    "PLCGTPGA44",
+    "PLCGTPMA44",
+    "PLCSCPPJ62",
+    "PLCSTP1A44",
+    "PLCSTPCJ63"
+   ],
+   "medidas": {
+    "XS": {
+     "ancho": 6.0,
+     "alto": 36.0,
+     "diametro": null
+    },
+    "CH": {
+     "ancho": 6.0,
+     "alto": 36.0,
+     "diametro": null
+    },
+    "0M": {
+     "ancho": 6.0,
+     "alto": 36.0,
+     "diametro": null
+    },
+    "0L": {
+     "ancho": 6.0,
+     "alto": 36.0,
+     "diametro": null
+    },
+    "XL": {
+     "ancho": 6.0,
+     "alto": 36.0,
+     "diametro": null
+    },
+    "2L": {
+     "ancho": 6.0,
+     "alto": 36.0,
+     "diametro": null
+    },
+    "3L": {
+     "ancho": 6.0,
+     "alto": 36.0,
+     "diametro": null
+    },
+    "4L": {
+     "ancho": 6.0,
+     "alto": 36.0,
+     "diametro": null
+    }
+   },
+   "variaPorTalla": false
+  },
+  {
+   "linea": "08",
+   "sublinea": "05",
+   "clave": "GQ",
+   "descripcion": "LOGOTIPO IMPRESO CENTRADO EN LA ESPALDA A 20 CM DEL CUELLO HACIA ABAJO",
+   "especificacion": "PLAYERA:LOGOTIPO IMPRESO CENTRADO EN LA ESPALDA A 20 CM DEL CUELLO HACIA ABAJO",
+   "tipoPrenda": "Polo Caballero",
+   "genericos": [
+    "PLAYERPROP",
+    "PLCGBMLJ64",
+    "PLCGCB0J63",
+    "PLCGCCFJ62",
+    "PLCGCSBJ63",
+    "PLCGCVSJ62",
+    "PLCGTPGA44",
+    "PLCGTPMA44",
+    "PLCSCPPJ62",
+    "PLCSTP1A44",
+    "PLCSTPCJ63"
+   ],
+   "medidas": {
+    "CH": {
+     "ancho": 30.0,
+     "alto": 5.0,
+     "diametro": null
+    },
+    "0M": {
+     "ancho": 30.0,
+     "alto": 5.0,
+     "diametro": null
+    },
+    "0L": {
+     "ancho": 30.0,
+     "alto": 5.0,
+     "diametro": null
+    },
+    "XL": {
+     "ancho": 30.0,
+     "alto": 5.0,
+     "diametro": null
+    },
+    "2L": {
+     "ancho": 30.0,
+     "alto": 5.0,
+     "diametro": null
+    }
+   },
+   "variaPorTalla": false
+  },
+  {
+   "linea": "08",
+   "sublinea": "05",
+   "clave": "HP",
+   "descripcion": "LOGOTIPO IMPRESO ESPALDA EN LA PARTE DE ABAJO, A 10CM DE LA BASTILLA HACIA ARRIBA",
+   "especificacion": "PLAYERA: LOGOTIPO IMPRESO ESPALDA EN LA PARTE DE ABAJO, A 10CM DE LA BASTILLA HACIA ARRIBA",
+   "tipoPrenda": "Polo Caballero",
+   "genericos": [
+    "PLAYERPROP",
+    "PLCGBMLJ64",
+    "PLCGCB0J63",
+    "PLCGCCFJ62",
+    "PLCGCSBJ63",
+    "PLCGCVSJ62",
+    "PLCGTPGA44",
+    "PLCGTPMA44",
+    "PLCSCPPJ62",
+    "PLCSTP1A44",
+    "PLCSTPCJ63"
+   ],
+   "medidas": {
+    "XS": {
+     "ancho": 35.0,
+     "alto": 38.0,
+     "diametro": null
+    },
+    "0S": {
+     "ancho": 35.0,
+     "alto": 38.0,
+     "diametro": null
+    },
+    "CH": {
+     "ancho": 35.0,
+     "alto": 38.0,
+     "diametro": null
+    },
+    "0M": {
+     "ancho": 35.0,
+     "alto": 38.0,
+     "diametro": null
+    },
+    "0L": {
+     "ancho": 35.0,
+     "alto": 38.0,
+     "diametro": null
+    },
+    "XL": {
+     "ancho": 35.0,
+     "alto": 38.0,
+     "diametro": null
+    },
+    "2L": {
+     "ancho": 35.0,
+     "alto": 38.0,
+     "diametro": null
+    },
+    "3L": {
+     "ancho": 35.0,
+     "alto": 38.0,
+     "diametro": null
+    },
+    "4L": {
+     "ancho": 35.0,
+     "alto": 38.0,
+     "diametro": null
+    }
+   },
+   "variaPorTalla": false
+  },
+  {
+   "linea": "08",
+   "sublinea": "05",
+   "clave": "JI",
+   "descripcion": "LOGO IMPRESO LADO IZQUIERDO A 2CM DE LA BASTILLA Y A 2CM DEL COSTADO",
+   "especificacion": "PLAYERA: LOGO IMPRESO LADO IZQUIERDO A 2CM DE LA BASTILLA Y A 2CM DEL COSTADO",
+   "tipoPrenda": "Polo Caballero",
+   "genericos": [
+    "PLAYERPROP",
+    "PLCGBMLJ64",
+    "PLCGCB0J63",
+    "PLCGCCFJ62",
+    "PLCGCSBJ63",
+    "PLCGCVSJ62",
+    "PLCGTPGA44",
+    "PLCGTPMA44",
+    "PLCSCPPJ62",
+    "PLCSTP1A44",
+    "PLCSTPCJ63"
+   ],
+   "medidas": {
+    "XS": {
+     "ancho": 20.0,
+     "alto": 20.0,
+     "diametro": null
+    },
+    "CH": {
+     "ancho": 20.0,
+     "alto": 20.0,
+     "diametro": null
+    },
+    "0M": {
+     "ancho": 20.0,
+     "alto": 20.0,
+     "diametro": null
+    },
+    "0L": {
+     "ancho": 20.0,
+     "alto": 20.0,
+     "diametro": null
+    },
+    "XL": {
+     "ancho": 20.0,
+     "alto": 20.0,
+     "diametro": null
+    },
+    "2L": {
+     "ancho": 20.0,
+     "alto": 20.0,
+     "diametro": null
+    }
+   },
+   "variaPorTalla": false
+  },
+  {
+   "linea": "08",
+   "sublinea": "05",
+   "clave": "JP",
+   "descripcion": "LOGOTIPO IMPRESO LADO IZQUIERDO A 1CM DE LA COSTURA DE LA PLAQUETA HACIA ADENTRO",
+   "especificacion": "PLAYERA:LOGOTIPO IMPRESO LADO IZQUIERDO A 1CM DE LA COSTURA DE LA PLAQUETA HACIA ADENTRO",
+   "tipoPrenda": "Polo Caballero",
+   "genericos": [
+    "PLAYERPROP",
+    "PLCGBMLJ64",
+    "PLCGCB0J63",
+    "PLCGCCFJ62",
+    "PLCGCSBJ63",
+    "PLCGCVSJ62",
+    "PLCGTPGA44",
+    "PLCGTPMA44",
+    "PLCSCPPJ62",
+    "PLCSTP1A44",
+    "PLCSTPCJ63"
+   ],
+   "medidas": {
+    "XS": {
+     "ancho": 13.0,
+     "alto": 13.0,
+     "diametro": null
+    },
+    "CH": {
+     "ancho": 13.0,
+     "alto": 13.0,
+     "diametro": null
+    },
+    "0M": {
+     "ancho": 13.0,
+     "alto": 13.0,
+     "diametro": null
+    },
+    "0L": {
+     "ancho": 13.0,
+     "alto": 13.0,
+     "diametro": null
+    },
+    "XL": {
+     "ancho": 13.0,
+     "alto": 13.0,
+     "diametro": null
+    },
+    "2L": {
+     "ancho": 13.0,
+     "alto": 13.0,
+     "diametro": null
+    },
+    "3L": {
+     "ancho": 13.0,
+     "alto": 13.0,
+     "diametro": null
+    },
+    "4L": {
+     "ancho": 13.0,
+     "alto": 13.0,
+     "diametro": null
+    }
+   },
+   "variaPorTalla": false
+  },
+  {
+   "linea": "08",
+   "sublinea": "05",
+   "clave": "KE",
+   "descripcion": "LOGOTIPO IMPRESO CENTRADO EN LA ESPALDA A 10 CM DEL CUELLO HACIA ABAJO",
+   "especificacion": "PLAYERA PRIME:LOGOTIPO IMPRESO CENTRADO EN LA ESPALDA A 10 CM DEL CUELLO HACIA ABAJO",
+   "tipoPrenda": "Polo Caballero",
+   "genericos": [
+    "PLAYERPROP",
+    "PLCGBMLJ64",
+    "PLCGCB0J63",
+    "PLCGCCFJ62",
+    "PLCGCSBJ63",
+    "PLCGCVSJ62",
+    "PLCGTPGA44",
+    "PLCGTPMA44",
+    "PLCSCPPJ62",
+    "PLCSTP1A44",
+    "PLCSTPCJ63"
+   ],
+   "medidas": {
+    "XS": {
+     "ancho": 36.0,
+     "alto": 58.0,
+     "diametro": null
+    },
+    "0S": {
+     "ancho": 36.0,
+     "alto": 58.0,
+     "diametro": null
+    },
+    "CH": {
+     "ancho": 36.0,
+     "alto": 58.0,
+     "diametro": null
+    },
+    "0M": {
+     "ancho": 36.0,
+     "alto": 58.0,
+     "diametro": null
+    },
+    "0L": {
+     "ancho": 36.0,
+     "alto": 58.0,
+     "diametro": null
+    },
+    "XL": {
+     "ancho": 36.0,
+     "alto": 58.0,
+     "diametro": null
+    },
+    "2L": {
+     "ancho": 36.0,
+     "alto": 58.0,
+     "diametro": null
+    },
+    "3L": {
+     "ancho": 36.0,
+     "alto": 58.0,
+     "diametro": null
+    },
+    "4L": {
+     "ancho": 36.0,
+     "alto": 58.0,
+     "diametro": null
+    }
+   },
+   "variaPorTalla": false
+  },
+  {
+   "linea": "08",
+   "sublinea": "05",
+   "clave": "MN",
+   "descripcion": "LOGOTIPO IMPRESO TIRA EN EL CONTORNO DE LA MANGA DERECHA SOBRE EL ELASTICO",
+   "especificacion": "PLAYERA: LOGOTIPO IMPRESO TIRA EN EL CONTORNO DE LA MANGA DERECHA SOBRE EL ELASTICO",
+   "tipoPrenda": "Polo Caballero",
+   "genericos": [
+    "PLAYERPROP",
+    "PLCGBMLJ64",
+    "PLCGCB0J63",
+    "PLCGCCFJ62",
+    "PLCGCSBJ63",
+    "PLCGCVSJ62",
+    "PLCGTPGA44",
+    "PLCGTPMA44",
+    "PLCSCPPJ62",
+    "PLCSTP1A44",
+    "PLCSTPCJ63"
+   ],
+   "medidas": {
+    "XS": {
+     "ancho": 35.0,
+     "alto": 1.5,
+     "diametro": null
+    },
+    "0S": {
+     "ancho": 35.0,
+     "alto": 1.5,
+     "diametro": null
+    },
+    "CH": {
+     "ancho": 35.0,
+     "alto": 1.5,
+     "diametro": null
+    },
+    "0M": {
+     "ancho": 35.0,
+     "alto": 1.5,
+     "diametro": null
+    },
+    "0L": {
+     "ancho": 35.0,
+     "alto": 1.5,
+     "diametro": null
+    },
+    "XL": {
+     "ancho": 35.0,
+     "alto": 1.5,
+     "diametro": null
+    },
+    "2L": {
+     "ancho": 35.0,
+     "alto": 1.5,
+     "diametro": null
+    },
+    "3L": {
+     "ancho": 35.0,
+     "alto": 1.5,
+     "diametro": null
+    },
+    "4L": {
+     "ancho": 35.0,
+     "alto": 1.5,
+     "diametro": null
+    }
+   },
+   "variaPorTalla": false
+  },
+  {
+   "linea": "08",
+   "sublinea": "05",
+   "clave": "N4",
+   "descripcion": "LOGOTIPO IMPRESO EN EL CONTORNO DE LA MANGA DERECHA A 1 CM DE LA COSTURA DE BASTILLA",
+   "especificacion": "PLAYERA:LOGOTIPO IMPRESO EN EL CONTORNO DE LA MANGA DERECHA A 1 CM DE LA COSTURA DE BASTILLA",
+   "tipoPrenda": "Polo Caballero",
+   "genericos": [
+    "PLAYERPROP",
+    "PLCGBMLJ64",
+    "PLCGCB0J63",
+    "PLCGCCFJ62",
+    "PLCGCSBJ63",
+    "PLCGCVSJ62",
+    "PLCGTPGA44",
+    "PLCGTPMA44",
+    "PLCSCPPJ62",
+    "PLCSTP1A44",
+    "PLCSTPCJ63"
+   ],
+   "medidas": {
+    "XS": {
+     "ancho": 38.0,
+     "alto": 6.0,
+     "diametro": null
+    },
+    "CH": {
+     "ancho": 38.0,
+     "alto": 6.0,
+     "diametro": null
+    },
+    "0M": {
+     "ancho": 38.0,
+     "alto": 6.0,
+     "diametro": null
+    },
+    "0L": {
+     "ancho": 38.0,
+     "alto": 6.0,
+     "diametro": null
+    },
+    "XL": {
+     "ancho": 38.0,
+     "alto": 6.0,
+     "diametro": null
+    },
+    "2L": {
+     "ancho": 38.0,
+     "alto": 6.0,
+     "diametro": null
+    },
+    "3L": {
+     "ancho": 38.0,
+     "alto": 6.0,
+     "diametro": null
+    },
+    "4L": {
+     "ancho": 38.0,
+     "alto": 6.0,
+     "diametro": null
+    }
+   },
+   "variaPorTalla": false
+  },
+  {
+   "linea": "08",
+   "sublinea": "05",
+   "clave": "NE",
+   "descripcion": "LADO IZQ LOGO IMPRESO A 0.5 CM DEL COSTADO Y A 2CM DE LA COSTURA DE LA BASTILLA HACIA ARRIBA",
+   "especificacion": "PLAYERA : LADO IZQ LOGO IMPRESO A 0.5 CM DEL COSTADO Y A 2CM DE LA COSTURA DE LA BASTILLA HACIA ARRIBA",
+   "tipoPrenda": "Polo Caballero",
+   "genericos": [
+    "PLAYERPROP",
+    "PLCGBMLJ64",
+    "PLCGCB0J63",
+    "PLCGCCFJ62",
+    "PLCGCSBJ63",
+    "PLCGCVSJ62",
+    "PLCGTPGA44",
+    "PLCGTPMA44",
+    "PLCSCPPJ62",
+    "PLCSTP1A44",
+    "PLCSTPCJ63"
+   ],
+   "medidas": {
+    "XS": {
+     "ancho": 27.0,
+     "alto": 40.0,
+     "diametro": null
+    },
+    "CH": {
+     "ancho": 27.0,
+     "alto": 40.0,
+     "diametro": null
+    },
+    "0M": {
+     "ancho": 27.0,
+     "alto": 40.0,
+     "diametro": null
+    },
+    "0L": {
+     "ancho": 27.0,
+     "alto": 40.0,
+     "diametro": null
+    },
+    "XL": {
+     "ancho": 27.0,
+     "alto": 40.0,
+     "diametro": null
+    },
+    "2L": {
+     "ancho": 27.0,
+     "alto": 40.0,
+     "diametro": null
+    },
+    "3L": {
+     "ancho": 27.0,
+     "alto": 40.0,
+     "diametro": null
+    }
+   },
+   "variaPorTalla": false
+  },
+  {
+   "linea": "08",
+   "sublinea": "05",
+   "clave": "QZ",
+   "descripcion": "LOGO IMPRESO EN LADO IZQUIERDO ABAJO",
+   "especificacion": "PLAYERA: LOGO IMPRESO ESPALDA LADO IZQUIERDO A 10CM DE LA BASTILLA Y A 0.5CM DEL COSTADO",
+   "tipoPrenda": "Polo Caballero",
+   "genericos": [
+    "PLAYERPROP",
+    "PLCGBMLJ64",
+    "PLCGCB0J63",
+    "PLCGCCFJ62",
+    "PLCGCSBJ63",
+    "PLCGCVSJ62",
+    "PLCGTPGA44",
+    "PLCGTPMA44",
+    "PLCSCPPJ62",
+    "PLCSTP1A44",
+    "PLCSTPCJ63"
+   ],
+   "medidas": {
+    "XS": {
+     "ancho": 20.0,
+     "alto": 20.0,
+     "diametro": null
+    },
+    "CH": {
+     "ancho": 20.0,
+     "alto": 20.0,
+     "diametro": null
+    },
+    "0M": {
+     "ancho": 20.0,
+     "alto": 20.0,
+     "diametro": null
+    },
+    "0L": {
+     "ancho": 20.0,
+     "alto": 20.0,
+     "diametro": null
+    },
+    "XL": {
+     "ancho": 20.0,
+     "alto": 20.0,
+     "diametro": null
+    },
+    "2L": {
+     "ancho": 20.0,
+     "alto": 20.0,
+     "diametro": null
+    }
+   },
+   "variaPorTalla": false
+  },
+  {
+   "linea": "08",
+   "sublinea": "05",
+   "clave": "SB",
+   "descripcion": "PLAYERA ML: IMPRESO LOGOTIPO A 35 CM DEL HOMBRO, MANGA IZQUIERDA",
+   "especificacion": "PLAYERA ML: IMPRESO LOGOTIPO A 35 CM DE LA COSTURA DEL HOMBRO, CENTRADO, MANGA IZQUIERDA",
+   "tipoPrenda": "Polo Caballero",
+   "genericos": [
+    "PLAYERPROP",
+    "PLCGBMLJ64",
+    "PLCGCB0J63",
+    "PLCGCCFJ62",
+    "PLCGCSBJ63",
+    "PLCGCVSJ62",
+    "PLCGTPGA44",
+    "PLCGTPMA44",
+    "PLCSCPPJ62",
+    "PLCSTP1A44",
+    "PLCSTPCJ63"
+   ],
+   "medidas": {
+    "XS": {
+     "ancho": 6.0,
+     "alto": 40.0,
+     "diametro": null
+    },
+    "CH": {
+     "ancho": 6.0,
+     "alto": 40.0,
+     "diametro": null
+    },
+    "0M": {
+     "ancho": 6.0,
+     "alto": 40.0,
+     "diametro": null
+    },
+    "0L": {
+     "ancho": 6.0,
+     "alto": 40.0,
+     "diametro": null
+    },
+    "XL": {
+     "ancho": 6.0,
+     "alto": 40.0,
+     "diametro": null
+    },
+    "2L": {
+     "ancho": 6.0,
+     "alto": 40.0,
+     "diametro": null
+    }
+   },
+   "variaPorTalla": false
+  },
+  {
+   "linea": "08",
+   "sublinea": "05",
+   "clave": "U4",
+   "descripcion": "LOGO IMPRESO LADO IZQUIERDO",
+   "especificacion": "PLAYERA : LOGO IMPRESO LADO IZQUIERDO",
+   "tipoPrenda": "Polo Caballero",
+   "genericos": [
+    "PLAYERPROP",
+    "PLCGBMLJ64",
+    "PLCGCB0J63",
+    "PLCGCCFJ62",
+    "PLCGCSBJ63",
+    "PLCGCVSJ62",
+    "PLCGTPGA44",
+    "PLCGTPMA44",
+    "PLCSCPPJ62",
+    "PLCSTP1A44",
+    "PLCSTPCJ63"
+   ],
+   "medidas": {
+    "XS": {
+     "ancho": 13.0,
+     "alto": 13.0,
+     "diametro": null
+    },
+    "0S": {
+     "ancho": 13.0,
+     "alto": 13.0,
+     "diametro": null
+    },
+    "CH": {
+     "ancho": 13.0,
+     "alto": 13.0,
+     "diametro": null
+    },
+    "0M": {
+     "ancho": 13.0,
+     "alto": 13.0,
+     "diametro": null
+    },
+    "0L": {
+     "ancho": 13.0,
+     "alto": 13.0,
+     "diametro": null
+    },
+    "XL": {
+     "ancho": 13.0,
+     "alto": 13.0,
+     "diametro": null
+    },
+    "2L": {
+     "ancho": 13.0,
+     "alto": 13.0,
+     "diametro": null
+    },
+    "3L": {
+     "ancho": 13.0,
+     "alto": 13.0,
+     "diametro": null
+    },
+    "4L": {
+     "ancho": 13.0,
+     "alto": 13.0,
+     "diametro": null
+    }
+   },
+   "variaPorTalla": false
+  },
+  {
+   "linea": "08",
+   "sublinea": "05",
+   "clave": "V1",
+   "descripcion": "LOGOTIPO MANGA IZQUIERDA",
+   "especificacion": "PLAYERA: MANGA IZQUIERDA LOGOTIPO IMPRESO.",
+   "tipoPrenda": "Polo Caballero",
+   "genericos": [
+    "PLAYERPROP",
+    "PLCGBMLJ64",
+    "PLCGCB0J63",
+    "PLCGCCFJ62",
+    "PLCGCSBJ63",
+    "PLCGCVSJ62",
+    "PLCGTPGA44",
+    "PLCGTPMA44",
+    "PLCSCPPJ62",
+    "PLCSTP1A44",
+    "PLCSTPCJ63"
+   ],
+   "medidas": {
+    "CH": {
+     "ancho": 11.0,
+     "alto": 11.0,
+     "diametro": null
+    },
+    "0M": {
+     "ancho": 11.0,
+     "alto": 11.0,
+     "diametro": null
+    },
+    "0L": {
+     "ancho": 11.0,
+     "alto": 11.0,
+     "diametro": null
+    },
+    "XL": {
+     "ancho": 11.0,
+     "alto": 11.0,
+     "diametro": null
+    },
+    "2L": {
+     "ancho": 11.0,
+     "alto": 11.0,
+     "diametro": null
+    },
+    "3L": {
+     "ancho": 11.0,
+     "alto": 11.0,
+     "diametro": null
+    }
+   },
+   "variaPorTalla": false
+  },
+  {
+   "linea": "08",
+   "sublinea": "05",
+   "clave": "V3",
+   "descripcion": "LOGOTIPO IMPRESO CENTRADO A 10 CM DEL CUELLO HACIA ABAJO",
+   "especificacion": "PLAYERA :LOGOTIPO IMPRESO CENTRADO A 10 CM DEL CUELLO HACIA ABAJO",
+   "tipoPrenda": "Polo Caballero",
+   "genericos": [
+    "PLAYERPROP",
+    "PLCGBMLJ64",
+    "PLCGCB0J63",
+    "PLCGCCFJ62",
+    "PLCGCSBJ63",
+    "PLCGCVSJ62",
+    "PLCGTPGA44",
+    "PLCGTPMA44",
+    "PLCSCPPJ62",
+    "PLCSTP1A44",
+    "PLCSTPCJ63"
+   ],
+   "medidas": {
+    "XS": {
+     "ancho": 30.0,
+     "alto": 35.0,
+     "diametro": null
+    },
+    "0S": {
+     "ancho": 30.0,
+     "alto": 35.0,
+     "diametro": null
+    },
+    "CH": {
+     "ancho": 30.0,
+     "alto": 35.0,
+     "diametro": null
+    },
+    "0M": {
+     "ancho": 30.0,
+     "alto": 35.0,
+     "diametro": null
+    },
+    "0L": {
+     "ancho": 30.0,
+     "alto": 35.0,
+     "diametro": null
+    },
+    "XL": {
+     "ancho": 30.0,
+     "alto": 35.0,
+     "diametro": null
+    },
+    "2L": {
+     "ancho": 30.0,
+     "alto": 35.0,
+     "diametro": null
+    },
+    "3L": {
+     "ancho": 30.0,
+     "alto": 35.0,
+     "diametro": null
+    },
+    "4L": {
+     "ancho": 30.0,
+     "alto": 35.0,
+     "diametro": null
+    }
+   },
+   "variaPorTalla": false
+  },
+  {
+   "linea": "08",
+   "sublinea": "05",
+   "clave": "V5",
+   "descripcion": "LOGOTIPO IMPRESO EN ESPALDA CENTRADO",
+   "especificacion": "PLAYERA: LOGOTIPO IMPRESO EN ESPALDA CENTRADO",
+   "tipoPrenda": "Polo Caballero",
+   "genericos": [
+    "PLAYERPROP",
+    "PLCGBMLJ64",
+    "PLCGCB0J63",
+    "PLCGCCFJ62",
+    "PLCGCSBJ63",
+    "PLCGCVSJ62",
+    "PLCGTPGA44",
+    "PLCGTPMA44",
+    "PLCSCPPJ62",
+    "PLCSTP1A44",
+    "PLCSTPCJ63"
+   ],
+   "medidas": {
+    "XS": {
+     "ancho": 35.0,
+     "alto": 30.0,
+     "diametro": null
+    },
+    "0S": {
+     "ancho": 35.0,
+     "alto": 30.0,
+     "diametro": null
+    },
+    "CH": {
+     "ancho": 35.0,
+     "alto": 30.0,
+     "diametro": null
+    },
+    "0M": {
+     "ancho": 35.0,
+     "alto": 30.0,
+     "diametro": null
+    },
+    "0L": {
+     "ancho": 35.0,
+     "alto": 30.0,
+     "diametro": null
+    },
+    "XL": {
+     "ancho": 35.0,
+     "alto": 30.0,
+     "diametro": null
+    },
+    "2L": {
+     "ancho": 35.0,
+     "alto": 30.0,
+     "diametro": null
+    },
+    "3L": {
+     "ancho": 35.0,
+     "alto": 30.0,
+     "diametro": null
+    },
+    "4L": {
+     "ancho": 35.0,
+     "alto": 30.0,
+     "diametro": null
+    }
+   },
+   "variaPorTalla": false
+  },
+  {
+   "linea": "08",
+   "sublinea": "05",
+   "clave": "V6",
+   "descripcion": "LOGOTIPO IMPRESOPARTE BAJA DE LA ESPALDA COSTADO DERECHO",
+   "especificacion": "PLAYERA: LOGOTIPO IMPRESO PARTE BAJA DE LA ESPALDA COSTADO DERECHO",
+   "tipoPrenda": "Polo Caballero",
+   "genericos": [
+    "PLAYERPROP",
+    "PLCGBMLJ64",
+    "PLCGCB0J63",
+    "PLCGCCFJ62",
+    "PLCGCSBJ63",
+    "PLCGCVSJ62",
+    "PLCGTPGA44",
+    "PLCGTPMA44",
+    "PLCSCPPJ62",
+    "PLCSTP1A44",
+    "PLCSTPCJ63"
+   ],
+   "medidas": {
+    "XS": {
+     "ancho": 35.0,
+     "alto": 38.0,
+     "diametro": null
+    },
+    "0S": {
+     "ancho": 35.0,
+     "alto": 38.0,
+     "diametro": null
+    },
+    "CH": {
+     "ancho": 35.0,
+     "alto": 38.0,
+     "diametro": null
+    },
+    "0M": {
+     "ancho": 35.0,
+     "alto": 38.0,
+     "diametro": null
+    },
+    "0L": {
+     "ancho": 35.0,
+     "alto": 38.0,
+     "diametro": null
+    },
+    "XL": {
+     "ancho": 35.0,
+     "alto": 38.0,
+     "diametro": null
+    },
+    "2L": {
+     "ancho": 35.0,
+     "alto": 38.0,
+     "diametro": null
+    },
+    "3L": {
+     "ancho": 35.0,
+     "alto": 38.0,
+     "diametro": null
+    },
+    "4L": {
+     "ancho": 35.0,
+     "alto": 38.0,
+     "diametro": null
+    }
+   },
+   "variaPorTalla": false
+  },
+  {
+   "linea": "08",
+   "sublinea": "05",
+   "clave": "VA",
+   "descripcion": "LOGOTIPO IMPRESO EN PECHO CENTRADO A 3CM DE LA PLAQUETA HACIA ABAJO",
+   "especificacion": "PLAYERA: LOGOTIPO IMPRESO EN PECHO CENTRADO A 3CM DE LA PLAQUETA HACIA ABAJO",
+   "tipoPrenda": "Polo Caballero",
+   "genericos": [
+    "PLAYERPROP",
+    "PLCGBMLJ64",
+    "PLCGCB0J63",
+    "PLCGCCFJ62",
+    "PLCGCSBJ63",
+    "PLCGCVSJ62",
+    "PLCGTPGA44",
+    "PLCGTPMA44",
+    "PLCSCPPJ62",
+    "PLCSTP1A44",
+    "PLCSTPCJ63"
+   ],
+   "medidas": {
+    "XS": {
+     "ancho": 28.0,
+     "alto": 27.0,
+     "diametro": null
+    },
+    "CH": {
+     "ancho": 28.0,
+     "alto": 27.0,
+     "diametro": null
+    },
+    "0M": {
+     "ancho": 28.0,
+     "alto": 27.0,
+     "diametro": null
+    },
+    "0L": {
+     "ancho": 28.0,
+     "alto": 27.0,
+     "diametro": null
+    },
+    "XL": {
+     "ancho": 28.0,
+     "alto": 27.0,
+     "diametro": null
+    },
+    "2L": {
+     "ancho": 28.0,
+     "alto": 27.0,
+     "diametro": null
+    },
+    "3L": {
+     "ancho": 28.0,
+     "alto": 27.0,
+     "diametro": null
+    },
+    "4L": {
+     "ancho": 28.0,
+     "alto": 27.0,
+     "diametro": null
+    }
+   },
+   "variaPorTalla": false
+  },
+  {
+   "linea": "08",
+   "sublinea": "05",
+   "clave": "WL",
+   "descripcion": "LOGOTIPO IMPRESO ESPALDA LADO DERECHO A 0.5 CM DEL COSTADO Y A 2CM DE LA BASTILLA",
+   "especificacion": "PLAYERA: LOGOTIPO IMPRESO ESPALDA LADO DERECHO A 0.5 CM DEL COSTADO Y A 2CM DE LA BASTILLA",
+   "tipoPrenda": "Polo Caballero",
+   "genericos": [
+    "PLAYERPROP",
+    "PLCGBMLJ64",
+    "PLCGCB0J63",
+    "PLCGCCFJ62",
+    "PLCGCSBJ63",
+    "PLCGCVSJ62",
+    "PLCGTPGA44",
+    "PLCGTPMA44",
+    "PLCSCPPJ62",
+    "PLCSTP1A44",
+    "PLCSTPCJ63"
+   ],
+   "medidas": {
+    "CH": {
+     "ancho": 35.0,
+     "alto": 27.0,
+     "diametro": null
+    },
+    "0M": {
+     "ancho": 35.0,
+     "alto": 27.0,
+     "diametro": null
+    },
+    "0L": {
+     "ancho": 35.0,
+     "alto": 27.0,
+     "diametro": null
+    },
+    "XL": {
+     "ancho": 35.0,
+     "alto": 27.0,
+     "diametro": null
+    },
+    "2L": {
+     "ancho": 35.0,
+     "alto": 27.0,
+     "diametro": null
+    }
+   },
+   "variaPorTalla": false
+  },
+  {
+   "linea": "08",
+   "sublinea": "05",
+   "clave": "X5",
+   "descripcion": "LOGOTIPO IMPRESO LADO IZQUIERDO EN VERTICAL",
+   "especificacion": "PLAYERA: LOGOTIPO IMPRESO LADO IZQUIERDO EN VERTICAL",
+   "tipoPrenda": "Polo Caballero",
+   "genericos": [
+    "PLAYERPROP",
+    "PLCGBMLJ64",
+    "PLCGCB0J63",
+    "PLCGCCFJ62",
+    "PLCGCSBJ63",
+    "PLCGCVSJ62",
+    "PLCGTPGA44",
+    "PLCGTPMA44",
+    "PLCSCPPJ62",
+    "PLCSTP1A44",
+    "PLCSTPCJ63"
+   ],
+   "medidas": {
+    "XS": {
+     "ancho": 13.0,
+     "alto": 58.0,
+     "diametro": null
+    },
+    "0S": {
+     "ancho": 13.0,
+     "alto": 58.0,
+     "diametro": null
+    },
+    "CH": {
+     "ancho": 13.0,
+     "alto": 58.0,
+     "diametro": null
+    },
+    "0M": {
+     "ancho": 13.0,
+     "alto": 58.0,
+     "diametro": null
+    },
+    "0L": {
+     "ancho": 13.0,
+     "alto": 58.0,
+     "diametro": null
+    },
+    "XL": {
+     "ancho": 13.0,
+     "alto": 58.0,
+     "diametro": null
+    },
+    "2L": {
+     "ancho": 13.0,
+     "alto": 58.0,
+     "diametro": null
+    },
+    "3L": {
+     "ancho": 13.0,
+     "alto": 58.0,
+     "diametro": null
+    },
+    "4L": {
+     "ancho": 13.0,
+     "alto": 58.0,
+     "diametro": null
+    }
+   },
+   "variaPorTalla": false
+  },
+  {
+   "linea": "08",
+   "sublinea": "06",
+   "clave": "16",
+   "descripcion": "BORDAR TEXTO 1 Y TEXTO 2 LADO DERECHO",
+   "especificacion": "PLAYERA: BORDAR TEXTO 1 Y TEXTO 2 LADO DERECHO",
+   "tipoPrenda": "Polo Caballero",
+   "genericos": [
+    "PLAYERPROP",
+    "PLCGBMLJ64",
+    "PLCGCB0J63",
+    "PLCGCCFJ62",
+    "PLCGCSBJ63",
+    "PLCGCVSJ62",
+    "PLCGTPGA44",
+    "PLCGTPMA44",
+    "PLCSCPPJ62",
+    "PLCSTP1A44",
+    "PLCSTPCJ63"
+   ],
+   "medidas": {
+    "XS": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "CH": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "0M": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "0L": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "XL": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "2L": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "3L": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    }
+   },
+   "variaPorTalla": false
+  },
+  {
+   "linea": "08",
+   "sublinea": "06",
+   "clave": "21",
+   "descripcion": "TEXTO 1 Y TEXTO 2 EN MANGA IZQUIERDA",
+   "especificacion": "PLAYERA: TEXTO 1 Y TEXTO 2 EN MANGA IZQUIERDA",
+   "tipoPrenda": "Polo Caballero",
+   "genericos": [
+    "PLAYERPROP",
+    "PLCGBMLJ64",
+    "PLCGCB0J63",
+    "PLCGCCFJ62",
+    "PLCGCSBJ63",
+    "PLCGCVSJ62",
+    "PLCGTPGA44",
+    "PLCGTPMA44",
+    "PLCSCPPJ62",
+    "PLCSTP1A44",
+    "PLCSTPCJ63"
+   ],
+   "medidas": {
+    "XS": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 11.0
+    },
+    "0S": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 11.0
+    },
+    "CH": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 11.0
+    },
+    "0M": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 11.0
+    },
+    "0L": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 11.0
+    },
+    "XL": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 11.0
+    },
+    "2L": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 11.0
+    },
+    "3L": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 11.0
+    }
+   },
+   "variaPorTalla": false
+  },
+  {
+   "linea": "08",
+   "sublinea": "06",
+   "clave": "22",
+   "descripcion": "BORDAR TEXTO MANGA DERECHA ABAJO DEL LOGOTIPO",
+   "especificacion": "PLAYERA: BORDAR TEXTO MANGA DERECHA ABAJO DEL LOGOTIPO",
+   "tipoPrenda": "Polo Caballero",
+   "genericos": [
+    "PLAYERPROP",
+    "PLCGBMLJ64",
+    "PLCGCB0J63",
+    "PLCGCCFJ62",
+    "PLCGCSBJ63",
+    "PLCGCVSJ62",
+    "PLCGTPGA44",
+    "PLCGTPMA44",
+    "PLCSCPPJ62",
+    "PLCSTP1A44",
+    "PLCSTPCJ63"
+   ],
+   "medidas": {
+    "CH": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 11.0
+    },
+    "0M": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 11.0
+    },
+    "0L": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 11.0
+    },
+    "XL": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 11.0
+    },
+    "2L": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 11.0
+    },
+    "3L": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 11.0
+    }
+   },
+   "variaPorTalla": false
+  },
+  {
+   "linea": "08",
+   "sublinea": "07",
+   "clave": "13",
+   "descripcion": "BORDAR TEXTO LADO IZQUIERDO",
+   "especificacion": "PLAYERA: BORDAR TEXTO LADO IZQUIERDO",
+   "tipoPrenda": "Polo Caballero",
+   "genericos": [
+    "PLAYERPROP",
+    "PLCGBMLJ64",
+    "PLCGCB0J63",
+    "PLCGCCFJ62",
+    "PLCGCSBJ63",
+    "PLCGCVSJ62",
+    "PLCGTPGA44",
+    "PLCGTPMA44",
+    "PLCSCPPJ62",
+    "PLCSTP1A44",
+    "PLCSTPCJ63"
+   ],
+   "medidas": {
+    "XS": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "0S": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "CH": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "0M": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "0L": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "XL": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "2L": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "3L": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    }
+   },
+   "variaPorTalla": false
+  },
+  {
+   "linea": "08",
+   "sublinea": "07",
+   "clave": "19",
+   "descripcion": "BORDAR TEXTO EN MANGA IZQUIERDA",
+   "especificacion": "PLAYERA: BORDAR TEXTO EN MANGA IZQUIERDA",
+   "tipoPrenda": "Polo Caballero",
+   "genericos": [
+    "PLAYERPROP",
+    "PLCGBMLJ64",
+    "PLCGCB0J63",
+    "PLCGCCFJ62",
+    "PLCGCSBJ63",
+    "PLCGCVSJ62",
+    "PLCGTPGA44",
+    "PLCGTPMA44",
+    "PLCSCPPJ62",
+    "PLCSTP1A44",
+    "PLCSTPCJ63"
+   ],
+   "medidas": {
+    "CH": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 11.0
+    },
+    "0M": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 11.0
+    },
+    "0L": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 11.0
+    },
+    "XL": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 11.0
+    },
+    "2L": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 11.0
+    }
+   },
+   "variaPorTalla": false
+  },
+  {
+   "linea": "08",
+   "sublinea": "07",
+   "clave": "20",
+   "descripcion": "TEXTO EN MANGA DERECHA",
+   "especificacion": "PLAYERA: BORDAR TEXTO EN MANGA DERECHA",
+   "tipoPrenda": "Polo Caballero",
+   "genericos": [
+    "PLAYERPROP",
+    "PLCGBMLJ64",
+    "PLCGCB0J63",
+    "PLCGCCFJ62",
+    "PLCGCSBJ63",
+    "PLCGCVSJ62",
+    "PLCGTPGA44",
+    "PLCGTPMA44",
+    "PLCSCPPJ62",
+    "PLCSTP1A44",
+    "PLCSTPCJ63"
+   ],
+   "medidas": {
+    "CH": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 11.0
+    },
+    "0M": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 11.0
+    },
+    "0L": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 11.0
+    },
+    "XL": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 11.0
+    },
+    "2L": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 11.0
+    },
+    "3L": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 11.0
+    }
+   },
+   "variaPorTalla": false
+  },
+  {
+   "linea": "08",
+   "sublinea": "07",
+   "clave": "KZ",
+   "descripcion": "BORDAR TEXTO EN EL CUELLO LADO DERECHO",
+   "especificacion": "PLAYERA: BORDAR TEXTO EN EL CUELLO LADO DERECHO",
+   "tipoPrenda": "Polo Caballero",
+   "genericos": [
+    "PLAYERPROP",
+    "PLCGBMLJ64",
+    "PLCGCB0J63",
+    "PLCGCCFJ62",
+    "PLCGCSBJ63",
+    "PLCGCVSJ62",
+    "PLCGTPGA44",
+    "PLCGTPMA44",
+    "PLCSCPPJ62",
+    "PLCSTP1A44",
+    "PLCSTPCJ63"
+   ],
+   "medidas": {
+    "XS": {
+     "ancho": 8.5,
+     "alto": 2.5,
+     "diametro": null
+    },
+    "CH": {
+     "ancho": 8.5,
+     "alto": 2.5,
+     "diametro": null
+    },
+    "0M": {
+     "ancho": 8.5,
+     "alto": 2.5,
+     "diametro": null
+    },
+    "0L": {
+     "ancho": 8.5,
+     "alto": 2.5,
+     "diametro": null
+    },
+    "XL": {
+     "ancho": 8.5,
+     "alto": 2.5,
+     "diametro": null
+    },
+    "2L": {
+     "ancho": 8.5,
+     "alto": 2.5,
+     "diametro": null
+    },
+    "3L": {
+     "ancho": 8.5,
+     "alto": 2.5,
+     "diametro": null
+    }
+   },
+   "variaPorTalla": false
+  },
+  {
+   "linea": "08",
+   "sublinea": "07",
+   "clave": "MY",
+   "descripcion": "BORDAR TEXTO EN EL CUELLO LADO IZQUIERDO",
+   "especificacion": "PLAYERA: BORDAR TEXTO EN EL CUELLO LADO IZQUIERDO",
+   "tipoPrenda": "Polo Caballero",
+   "genericos": [
+    "PLAYERPROP",
+    "PLCGBMLJ64",
+    "PLCGCB0J63",
+    "PLCGCCFJ62",
+    "PLCGCSBJ63",
+    "PLCGCVSJ62",
+    "PLCGTPGA44",
+    "PLCGTPMA44",
+    "PLCSCPPJ62",
+    "PLCSTP1A44",
+    "PLCSTPCJ63"
+   ],
+   "medidas": {
+    "XS": {
+     "ancho": 8.5,
+     "alto": 2.5,
+     "diametro": null
+    },
+    "CH": {
+     "ancho": 8.5,
+     "alto": 2.5,
+     "diametro": null
+    },
+    "0M": {
+     "ancho": 8.5,
+     "alto": 2.5,
+     "diametro": null
+    },
+    "0L": {
+     "ancho": 8.5,
+     "alto": 2.5,
+     "diametro": null
+    },
+    "XL": {
+     "ancho": 8.5,
+     "alto": 2.5,
+     "diametro": null
+    },
+    "2L": {
+     "ancho": 8.5,
+     "alto": 2.5,
+     "diametro": null
+    },
+    "3L": {
+     "ancho": 8.5,
+     "alto": 2.5,
+     "diametro": null
+    }
+   },
+   "variaPorTalla": false
+  },
+  {
+   "linea": "08",
+   "sublinea": "08",
+   "clave": "9P",
+   "descripcion": "BORDAR TEXTO EN MANGA IZQUIERDA DE LA COSTURA DE BASTILLA PARA ARRIBA",
+   "especificacion": "PLAYERA DRY:BORDAR TEXTO EN MANGA IZQUIERDA DE LA COSTURA DE BASTILLA PARA ARRIBA",
+   "tipoPrenda": "Polo Caballero",
+   "genericos": [
+    "PLAYERPROP",
+    "PLCGBMLJ64",
+    "PLCGCB0J63",
+    "PLCGCCFJ62",
+    "PLCGCSBJ63",
+    "PLCGCVSJ62",
+    "PLCGTPGA44",
+    "PLCGTPMA44",
+    "PLCSCPPJ62",
+    "PLCSTP1A44",
+    "PLCSTPCJ63"
+   ],
+   "medidas": {
+    "CH": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 11.0
+    },
+    "0M": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 11.0
+    },
+    "0L": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 11.0
+    },
+    "XL": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 11.0
+    },
+    "2L": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 11.0
+    }
+   },
+   "variaPorTalla": false
+  },
+  {
+   "linea": "08",
+   "sublinea": "08",
+   "clave": "D4",
+   "descripcion": "NO USAR, TEXTO LADO DERECHO",
+   "especificacion": "NO USAR, PLAYERA: BORDAR TEXTO LADO DERECHO",
+   "tipoPrenda": "Polo Caballero",
+   "genericos": [
+    "PLAYERPROP",
+    "PLCGBMLJ64",
+    "PLCGCB0J63",
+    "PLCGCCFJ62",
+    "PLCGCSBJ63",
+    "PLCGCVSJ62",
+    "PLCGTPGA44",
+    "PLCGTPMA44",
+    "PLCSCPPJ62",
+    "PLCSTP1A44",
+    "PLCSTPCJ63"
+   ],
+   "medidas": {
+    "XS": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "0S": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "CH": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "0M": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "0L": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "XL": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "2L": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    }
+   },
+   "variaPorTalla": false
+  },
+  {
+   "linea": "08",
+   "sublinea": "08",
+   "clave": "D6",
+   "descripcion": "BORDAR TEXTO LADO IZQUIERDO ARRIBA DEL LOGOTIPO",
+   "especificacion": "PLAYERA: BORDAR TEXTO LADO IZQUIERDO ARRIBA DEL LOGOTIPO",
+   "tipoPrenda": "Polo Caballero",
+   "genericos": [
+    "PLAYERPROP",
+    "PLCGBMLJ64",
+    "PLCGCB0J63",
+    "PLCGCCFJ62",
+    "PLCGCSBJ63",
+    "PLCGCVSJ62",
+    "PLCGTPGA44",
+    "PLCGTPMA44",
+    "PLCSCPPJ62",
+    "PLCSTP1A44",
+    "PLCSTPCJ63"
+   ],
+   "medidas": {
+    "CH": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "0M": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "0L": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "XL": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "2L": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    }
+   },
+   "variaPorTalla": false
+  },
+  {
+   "linea": "08",
+   "sublinea": "08",
+   "clave": "M4",
+   "descripcion": "BORDAR TEXTO EN MANGA DERECHA",
+   "especificacion": "PLAYERA: BORDAR TEXTO EN MANGA DERECHA",
+   "tipoPrenda": "Polo Caballero",
+   "genericos": [
+    "PLAYERPROP",
+    "PLCGBMLJ64",
+    "PLCGCB0J63",
+    "PLCGCCFJ62",
+    "PLCGCSBJ63",
+    "PLCGCVSJ62",
+    "PLCGTPGA44",
+    "PLCGTPMA44",
+    "PLCSCPPJ62",
+    "PLCSTP1A44",
+    "PLCSTPCJ63"
+   ],
+   "medidas": {
+    "CH": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 11.0
+    },
+    "0M": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 11.0
+    },
+    "0L": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 11.0
+    },
+    "XL": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 11.0
+    },
+    "2L": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 11.0
+    },
+    "3L": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 11.0
+    }
+   },
+   "variaPorTalla": false
+  },
+  {
+   "linea": "08",
+   "sublinea": "08",
+   "clave": "TJ",
+   "descripcion": "TEXTO 1 Y TEXTO 2 LADO IZQUIERDO",
+   "especificacion": "PLAYERA: LADO IZQUIERDO BORDAR TEXTO 1 Y TEXTO 2",
+   "tipoPrenda": "Polo Caballero",
+   "genericos": [
+    "PLAYERPROP",
+    "PLCGBMLJ64",
+    "PLCGCB0J63",
+    "PLCGCCFJ62",
+    "PLCGCSBJ63",
+    "PLCGCVSJ62",
+    "PLCGTPGA44",
+    "PLCGTPMA44",
+    "PLCSCPPJ62",
+    "PLCSTP1A44",
+    "PLCSTPCJ63"
+   ],
+   "medidas": {
+    "CH": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "0M": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "0L": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "XL": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "2L": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "3L": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    },
+    "4L": {
+     "ancho": null,
+     "alto": null,
+     "diametro": 13.0
+    }
+   },
+   "variaPorTalla": false
+  },
+  {
+   "linea": "08",
+   "sublinea": "09",
+   "clave": "2Q",
+   "descripcion": "VINIL REFLEJANTE FRENTE A 5CM DE LA PLAQUETA HACIA ABAJO",
+   "especificacion": "PLAYERA; VINIL REFLEJANTE FRENTE A 5CM DE LA PLAQUETA HACIA ABAJO",
+   "tipoPrenda": "Polo Caballero",
+   "genericos": [
+    "PLAYERPROP",
+    "PLCGBMLJ64",
+    "PLCGCB0J63",
+    "PLCGCCFJ62",
+    "PLCGCSBJ63",
+    "PLCGCVSJ62",
+    "PLCGTPGA44",
+    "PLCGTPMA44",
+    "PLCSCPPJ62",
+    "PLCSTP1A44",
+    "PLCSTPCJ63"
+   ],
+   "medidas": {
+    "XS": {
+     "ancho": 28.0,
+     "alto": 27.0,
+     "diametro": null
+    },
+    "0S": {
+     "ancho": 28.0,
+     "alto": 27.0,
+     "diametro": null
+    },
+    "CH": {
+     "ancho": 28.0,
+     "alto": 27.0,
+     "diametro": null
+    },
+    "0M": {
+     "ancho": 28.0,
+     "alto": 27.0,
+     "diametro": null
+    },
+    "0L": {
+     "ancho": 28.0,
+     "alto": 27.0,
+     "diametro": null
+    },
+    "XL": {
+     "ancho": 28.0,
+     "alto": 27.0,
+     "diametro": null
+    },
+    "2L": {
+     "ancho": 28.0,
+     "alto": 27.0,
+     "diametro": null
+    },
+    "3L": {
+     "ancho": 28.0,
+     "alto": 27.0,
+     "diametro": null
+    }
+   },
+   "variaPorTalla": false
+  },
+  {
+   "linea": "08",
+   "sublinea": "09",
+   "clave": "40",
+   "descripcion": "LOGOTIPO VINIL REFLEJANTE IMPRESO EN MANGA IZQUIERDA A 1CM DE LA COSTURA HACIA",
+   "especificacion": "PLAYERA: LOGOTIPO VINIL REFLEJANTE IMPRESO EN MANGA IZQUIERDA A 1CM DE LA COSTURA HACIA",
+   "tipoPrenda": "Polo Caballero",
+   "genericos": [
+    "PLAYERPROP",
+    "PLCGBMLJ64",
+    "PLCGCB0J63",
+    "PLCGCCFJ62",
+    "PLCGCSBJ63",
+    "PLCGCVSJ62",
+    "PLCGTPGA44",
+    "PLCGTPMA44",
+    "PLCSCPPJ62",
+    "PLCSTP1A44",
+    "PLCSTPCJ63"
+   ],
+   "medidas": {
+    "XS": {
+     "ancho": 13.0,
+     "alto": 13.0,
+     "diametro": null
+    },
+    "0S": {
+     "ancho": 13.0,
+     "alto": 13.0,
+     "diametro": null
+    },
+    "CH": {
+     "ancho": 13.0,
+     "alto": 13.0,
+     "diametro": null
+    },
+    "0M": {
+     "ancho": 13.0,
+     "alto": 13.0,
+     "diametro": null
+    },
+    "0L": {
+     "ancho": 13.0,
+     "alto": 13.0,
+     "diametro": null
+    },
+    "XL": {
+     "ancho": 13.0,
+     "alto": 13.0,
+     "diametro": null
+    },
+    "2L": {
+     "ancho": 13.0,
+     "alto": 13.0,
+     "diametro": null
+    },
+    "3L": {
+     "ancho": 13.0,
+     "alto": 13.0,
+     "diametro": null
+    },
+    "4L": {
+     "ancho": 13.0,
+     "alto": 13.0,
+     "diametro": null
+    }
+   },
+   "variaPorTalla": false
+  },
+  {
+   "linea": "08",
+   "sublinea": "09",
+   "clave": "7A",
+   "descripcion": "VINIL REFLEJANTE EN ESPALDA A 20 CM DE LA BASTILLA INF HACIA ARRIBA",
+   "especificacion": "PLAYERA: VINIL REFLEJANTE EN ESPALDA A 20 CM DE LA BASTILLA INF HACIA ARRIBA",
+   "tipoPrenda": "Polo Caballero",
+   "genericos": [
+    "PLAYERPROP",
+    "PLCGBMLJ64",
+    "PLCGCB0J63",
+    "PLCGCCFJ62",
+    "PLCGCSBJ63",
+    "PLCGCVSJ62",
+    "PLCGTPGA44",
+    "PLCGTPMA44",
+    "PLCSCPPJ62",
+    "PLCSTP1A44",
+    "PLCSTPCJ63"
+   ],
+   "medidas": {
+    "XS": {
+     "ancho": 40.0,
+     "alto": 5.0,
+     "diametro": null
+    },
+    "CH": {
+     "ancho": 40.0,
+     "alto": 5.0,
+     "diametro": null
+    },
+    "0M": {
+     "ancho": 40.0,
+     "alto": 5.0,
+     "diametro": null
+    },
+    "0L": {
+     "ancho": 40.0,
+     "alto": 5.0,
+     "diametro": null
+    },
+    "XL": {
+     "ancho": 40.0,
+     "alto": 5.0,
+     "diametro": null
+    },
+    "2L": {
+     "ancho": 40.0,
+     "alto": 5.0,
+     "diametro": null
+    },
+    "3L": {
+     "ancho": 40.0,
+     "alto": 5.0,
+     "diametro": null
+    },
+    "4L": {
+     "ancho": 40.0,
+     "alto": 5.0,
+     "diametro": null
+    }
+   },
+   "variaPorTalla": false
+  },
+  {
+   "linea": "08",
+   "sublinea": "09",
+   "clave": "C5",
+   "descripcion": "LOGOTIPO VINIL REFLEJANTE IMPRESO ESPALDA CENTRADO A 11CM DEL CUELLO HACIA ABAJO",
+   "especificacion": "PLAYERA:LOGOTIPO VINIL REFLEJANTE IMPRESO ESPALDA CENTRADO A 11CM DEL CUELLO HACIA ABAJO",
+   "tipoPrenda": "Polo Caballero",
+   "genericos": [
+    "PLAYERPROP",
+    "PLCGBMLJ64",
+    "PLCGCB0J63",
+    "PLCGCCFJ62",
+    "PLCGCSBJ63",
+    "PLCGCVSJ62",
+    "PLCGTPGA44",
+    "PLCGTPMA44",
+    "PLCSCPPJ62",
+    "PLCSTP1A44",
+    "PLCSTPCJ63"
+   ],
+   "medidas": {
+    "XS": {
+     "ancho": 27.0,
+     "alto": 27.0,
+     "diametro": null
+    },
+    "0S": {
+     "ancho": 27.0,
+     "alto": 27.0,
+     "diametro": null
+    },
+    "CH": {
+     "ancho": 27.0,
+     "alto": 27.0,
+     "diametro": null
+    },
+    "0M": {
+     "ancho": 27.0,
+     "alto": 27.0,
+     "diametro": null
+    },
+    "0L": {
+     "ancho": 27.0,
+     "alto": 27.0,
+     "diametro": null
+    },
+    "XL": {
+     "ancho": 27.0,
+     "alto": 27.0,
+     "diametro": null
+    },
+    "2L": {
+     "ancho": 27.0,
+     "alto": 27.0,
+     "diametro": null
+    },
+    "3L": {
+     "ancho": 27.0,
+     "alto": 27.0,
+     "diametro": null
+    }
+   },
+   "variaPorTalla": false
+  },
+  {
+   "linea": "08",
+   "sublinea": "09",
+   "clave": "IO",
+   "descripcion": "VINIL REFLEJANTE TIRA EN ESPLADA A 13CM DEL CUELLO HACIA ABAJO",
+   "especificacion": "PLAYERA: VINIL REFLEJANTE TIRA EN ESPLADA A 13CM DEL CUELLO HACIA ABAJO",
+   "tipoPrenda": "Polo Caballero",
+   "genericos": [
+    "PLAYERPROP",
+    "PLCGBMLJ64",
+    "PLCGCB0J63",
+    "PLCGCCFJ62",
+    "PLCGCSBJ63",
+    "PLCGCVSJ62",
+    "PLCGTPGA44",
+    "PLCGTPMA44",
+    "PLCSCPPJ62",
+    "PLCSTP1A44",
+    "PLCSTPCJ63"
+   ],
+   "medidas": {
+    "XS": {
+     "ancho": 40.0,
+     "alto": 5.0,
+     "diametro": null
+    },
+    "CH": {
+     "ancho": 40.0,
+     "alto": 5.0,
+     "diametro": null
+    },
+    "0M": {
+     "ancho": 40.0,
+     "alto": 5.0,
+     "diametro": null
+    },
+    "0L": {
+     "ancho": 40.0,
+     "alto": 5.0,
+     "diametro": null
+    },
+    "XL": {
+     "ancho": 40.0,
+     "alto": 5.0,
+     "diametro": null
+    },
+    "2L": {
+     "ancho": 40.0,
+     "alto": 5.0,
+     "diametro": null
+    },
+    "3L": {
+     "ancho": 40.0,
+     "alto": 5.0,
+     "diametro": null
+    }
+   },
+   "variaPorTalla": false
+  },
+  {
+   "linea": "08",
+   "sublinea": "09",
+   "clave": "IS",
+   "descripcion": "LOGOTIPO VINIL REFLEJANTE IMPRESO EN MANGA DERECHA A 1CM DE LA COSTURA HACIA",
+   "especificacion": "PLAYERA: LOGOTIPO VINIL REFLEJANTE IMPRESO EN MANGA DERECHA A 1CM DE LA COSTURA HACIA ARRIBA",
+   "tipoPrenda": "Polo Caballero",
+   "genericos": [
+    "PLAYERPROP",
+    "PLCGBMLJ64",
+    "PLCGCB0J63",
+    "PLCGCCFJ62",
+    "PLCGCSBJ63",
+    "PLCGCVSJ62",
+    "PLCGTPGA44",
+    "PLCGTPMA44",
+    "PLCSCPPJ62",
+    "PLCSTP1A44",
+    "PLCSTPCJ63"
+   ],
+   "medidas": {
+    "XS": {
+     "ancho": 11.0,
+     "alto": 11.0,
+     "diametro": null
+    },
+    "0S": {
+     "ancho": 11.0,
+     "alto": 11.0,
+     "diametro": null
+    },
+    "CH": {
+     "ancho": 11.0,
+     "alto": 11.0,
+     "diametro": null
+    },
+    "0M": {
+     "ancho": 11.0,
+     "alto": 11.0,
+     "diametro": null
+    },
+    "0L": {
+     "ancho": 11.0,
+     "alto": 11.0,
+     "diametro": null
+    },
+    "XL": {
+     "ancho": 11.0,
+     "alto": 11.0,
+     "diametro": null
+    },
+    "2L": {
+     "ancho": 11.0,
+     "alto": 11.0,
+     "diametro": null
+    },
+    "3L": {
+     "ancho": 11.0,
+     "alto": 11.0,
+     "diametro": null
+    },
+    "4L": {
+     "ancho": 11.0,
+     "alto": 11.0,
+     "diametro": null
+    }
+   },
+   "variaPorTalla": false
+  },
+  {
+   "linea": "08",
+   "sublinea": "09",
+   "clave": "JM",
+   "descripcion": "VINIL REFLEJANTE ESPALDA CENTRADO",
+   "especificacion": "PLAYERA: VINIL REFLEJANTE ESPALDA CENTRADO",
+   "tipoPrenda": "Polo Caballero",
+   "genericos": [
+    "PLAYERPROP",
+    "PLCGBMLJ64",
+    "PLCGCB0J63",
+    "PLCGCCFJ62",
+    "PLCGCSBJ63",
+    "PLCGCVSJ62",
+    "PLCGTPGA44",
+    "PLCGTPMA44",
+    "PLCSCPPJ62",
+    "PLCSTP1A44",
+    "PLCSTPCJ63"
+   ],
+   "medidas": {
+    "XS": {
+     "ancho": 30.0,
+     "alto": 27.0,
+     "diametro": null
+    },
+    "0S": {
+     "ancho": 30.0,
+     "alto": 27.0,
+     "diametro": null
+    },
+    "CH": {
+     "ancho": 30.0,
+     "alto": 27.0,
+     "diametro": null
+    },
+    "0M": {
+     "ancho": 30.0,
+     "alto": 27.0,
+     "diametro": null
+    },
+    "0L": {
+     "ancho": 30.0,
+     "alto": 27.0,
+     "diametro": null
+    },
+    "XL": {
+     "ancho": 30.0,
+     "alto": 27.0,
+     "diametro": null
+    },
+    "2L": {
+     "ancho": 30.0,
+     "alto": 27.0,
+     "diametro": null
+    },
+    "3L": {
+     "ancho": 30.0,
+     "alto": 27.0,
+     "diametro": null
+    },
+    "4L": {
+     "ancho": 30.0,
+     "alto": 27.0,
+     "diametro": null
+    }
+   },
+   "variaPorTalla": false
+  },
+  {
+   "linea": "08",
+   "sublinea": "09",
+   "clave": "NX",
+   "descripcion": "VINIL REFLEJANTE LADO DERECHO",
+   "especificacion": "PLAYERA: VINIL REFLEJANTE LADO DERECHO",
+   "tipoPrenda": "Polo Caballero",
+   "genericos": [
+    "PLAYERPROP",
+    "PLCGBMLJ64",
+    "PLCGCB0J63",
+    "PLCGCCFJ62",
+    "PLCGCSBJ63",
+    "PLCGCVSJ62",
+    "PLCGTPGA44",
+    "PLCGTPMA44",
+    "PLCSCPPJ62",
+    "PLCSTP1A44",
+    "PLCSTPCJ63"
+   ],
+   "medidas": {
+    "XS": {
+     "ancho": 13.0,
+     "alto": 13.0,
+     "diametro": null
+    },
+    "0S": {
+     "ancho": 13.0,
+     "alto": 13.0,
+     "diametro": null
+    },
+    "CH": {
+     "ancho": 13.0,
+     "alto": 13.0,
+     "diametro": null
+    },
+    "0M": {
+     "ancho": 13.0,
+     "alto": 13.0,
+     "diametro": null
+    },
+    "0L": {
+     "ancho": 13.0,
+     "alto": 13.0,
+     "diametro": null
+    },
+    "XL": {
+     "ancho": 13.0,
+     "alto": 13.0,
+     "diametro": null
+    },
+    "2L": {
+     "ancho": 13.0,
+     "alto": 13.0,
+     "diametro": null
+    },
+    "3L": {
+     "ancho": 13.0,
+     "alto": 13.0,
+     "diametro": null
+    },
+    "4L": {
+     "ancho": 13.0,
+     "alto": 13.0,
+     "diametro": null
+    }
+   },
+   "variaPorTalla": false
+  },
+  {
+   "linea": "08",
+   "sublinea": "09",
+   "clave": "PJ",
+   "descripcion": "VINIL REFLEJANTE LADO IZQUIERDO",
+   "especificacion": "PLAYERA: VINIL REFLEJANTE LADO IZQUIERDO",
+   "tipoPrenda": "Polo Caballero",
+   "genericos": [
+    "PLAYERPROP",
+    "PLCGBMLJ64",
+    "PLCGCB0J63",
+    "PLCGCCFJ62",
+    "PLCGCSBJ63",
+    "PLCGCVSJ62",
+    "PLCGTPGA44",
+    "PLCGTPMA44",
+    "PLCSCPPJ62",
+    "PLCSTP1A44",
+    "PLCSTPCJ63"
+   ],
+   "medidas": {
+    "XS": {
+     "ancho": 13.0,
+     "alto": 13.0,
+     "diametro": null
+    },
+    "0S": {
+     "ancho": 13.0,
+     "alto": 13.0,
+     "diametro": null
+    },
+    "CH": {
+     "ancho": 13.0,
+     "alto": 13.0,
+     "diametro": null
+    },
+    "0M": {
+     "ancho": 13.0,
+     "alto": 13.0,
+     "diametro": null
+    },
+    "0L": {
+     "ancho": 13.0,
+     "alto": 13.0,
+     "diametro": null
+    },
+    "XL": {
+     "ancho": 13.0,
+     "alto": 13.0,
+     "diametro": null
+    },
+    "2L": {
+     "ancho": 13.0,
+     "alto": 13.0,
+     "diametro": null
+    },
+    "3L": {
+     "ancho": 13.0,
+     "alto": 13.0,
+     "diametro": null
+    },
+    "4L": {
+     "ancho": 13.0,
+     "alto": 13.0,
+     "diametro": null
+    }
+   },
+   "variaPorTalla": false
+  }
+ ]
+}

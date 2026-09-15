@@ -300,3 +300,30 @@ producción, no en el código: `pvcatcolor` (hilos), `pvuTipoTela` (telas) y `pv
 **v32 sigue sin implementar.** v33 lo daba por hecho en una frase. Lo que v33 necesitaba de
 v32 —`maximoPara()` y la matriz de límites— resultó estar ya en `aro-posicion.ts` y
 `posicion-talla.ts` bajo otros nombres; el resto de v32 no se tocó y sigue abierto.
+
+### El pilar del ajuste (2026-09-15, segunda vuelta)
+
+El objetivo del proyecto, dicho en una línea: **que un logotipo que sube el cliente quede
+ajustado al 100 % a las reglas del ERP, según el modelo, la talla y la posición — y que el
+sistema diga qué le hizo.** Eso ya corre.
+
+`src/lib/ajuste-logo.ts` lee la matriz real —131 posiciones, 868 combinaciones posición ×
+talla, del volcado de `pvuPosicionPrenda`— y por cada arte devuelve: el máximo que aplica,
+la medida final, el factor de reducción, el aro, el tamaño derivado, la clave del catálogo,
+el precio de esa clave, **y la lista de cada cosa que se ajustó con la regla que lo obligó**.
+
+Lo que se descubrió al construirlo, y que nadie sabía:
+
+- **El precio del logotipo lo decide la posición.** 432 combinaciones de bordado solo
+  admiten Chico ($38.79) y 115 admiten Grande ($111.21): **2.87× con el mismo arte**.
+- **El máximo no depende del modelo.** Los once genéricos comparten la misma regla.
+- **El máximo casi no depende de la talla.** Una posición de 131 lo ejerce.
+
+Probado contra las **547 combinaciones de bordado**: todas ajustan, todas resuelven precio,
+ninguna amplía el arte.
+
+### El buzón del ERP
+
+`datos-reales/importar/` tiene las cinco consultas SQL que faltan y un importador probado.
+Cuando sistemas deje los CSV, `npm run datos:importar` los carga y los DEMO desaparecen
+solos. Nadie tiene que escribir código ni capturar nada a mano.

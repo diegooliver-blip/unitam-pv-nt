@@ -80,3 +80,23 @@ reservadas para cuando v32 se aplique**, y ninguna regla de esta tabla las refer
 | R50 | Debe existir una **herramienta para buscar el hilo por código** y asignarlo **a mano a las áreas** que lo llevan | Ella ya sabe qué hilo va; el sistema la obliga a pelear con una sugerencia equivocada antes de poder decirlo | **implementado**: buscador tolerante + asignación tocando el dibujo. El mapa no se confirma con áreas huérfanas |
 | R51 | El **mapa de hilos por área forma parte del output del logotipo** | Diseño necesita saber qué eligió una persona y qué propuso el sistema | **implementado**: `FichaLogotipo.mapaHilos` conserva `origen` y `confianza` hasta el papel |
 | R52 | **Cualquier logotipo debe poderse escoger en cualquier tela de muestra** | Cada digitalización extra cuesta $160 y una espera | **implementado**: matriz abierta por omisión, advertencia en vez de bloqueo, bitácora, y reversión con un campo del JSON |
+
+---
+
+## El pilar: la medida y el precio de un logotipo no son del logotipo
+
+Leído del catálogo real (`datos-reales/derivados/matriz-posiciones.json`, volcado de
+`pvuPosicionPrenda` + `pvuPosicionPrendaDetalle`) el **2026-09-15**. 131 posiciones, 868
+combinaciones posición × talla, todas con medida.
+
+| ID | Regla | Evidencia | En la plataforma |
+|---|---|---|---|
+| R53 | **El máximo de un logotipo es de la POSICIÓN, no del logotipo.** El mismo arte se reduce a 11 cm en la manga y se queda en 20 en la espalda | matriz, 131 posiciones con máximos entre **2 cm** (pico del cuello) y **58 cm** | **implementada** en `src/lib/ajuste-logo.ts` |
+| R54 | **La posición decide el precio.** De las 547 combinaciones de bordado, **432 solo admiten Chico** (LG001A, $38.79) y **115 admiten Grande** (LG001B, $111.21): **2.87× por dónde se ponga** | `tamanos_logotipos.csv` cruzado con la matriz | **implementada**: el precio sale de la clave, y la clave la decide la posición |
+| R54.1 | El precio **no** está tabulado por posición en el ERP. La cadena real es: posición × talla → máximo → medida final → tamaño derivado → clave → precio de `iv00108` | `Spu_SolLogObtieneTamanoLogo.sql`, `derivarTamano` | **implementada**, y es la que se muestra en el output |
+| R55 | **La medida SÍ se tabula por talla**, y el motor la respeta. En los datos que tenemos solo **una posición de 131** la ejerce: la `0803CV` usa aro 11 en todas las tallas menos 3L, que usa 13 | matriz, campo `variaPorTalla` | **implementada**: el ajuste lee la talla, y avisa cuando esa posición varía |
+| R56 | **El máximo NO depende del modelo.** Los once genéricos de Polo Caballero comparten la misma regla en las 868 combinaciones. El modelo decide **qué posiciones existen**, no cuánto miden | matriz: 0 conflictos entre genéricos | **implementada**: `posicionesDelModelo()` filtra, no remide |
+| R57 | Con aro manda el **lado mayor** contra el diámetro; un círculo no distingue ancho de alto. Sin aro se comparan ancho contra ancho y alto contra alto | `ManualMedidasEditor.cs:684-713` | **implementada** |
+| R58 | El ajuste **nunca amplía**. Un logotipo más chico que el máximo es válido —el ERP solo marca por exceso— y agrandarlo sería decidir por el cliente | `Spu_ValMedLogoXPedido.sql` | **implementada**, probada en las 547 combinaciones |
+| R59 | La reducción **conserva la proporción** y **trunca** a un decimal. Redondear hacia arriba podría devolver una medida que ya no cabe | `medidas-aro.ts` (mismo criterio del ERP) | **implementada** |
+| R60 | Cada cosa que el sistema le hace al arte se **declara con su regla**: cuánto se redujo, por qué máximo, con qué aro, qué tamaño quedó, qué clave y cuánto cuesta | — | **implementada**: es el output de `ajustarLogotipo()` y lo que se imprime en la ficha |

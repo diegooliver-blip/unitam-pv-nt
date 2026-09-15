@@ -360,6 +360,27 @@ export const CENSO: readonly DatoDeNegocio[] = [
     bloquea: "Declarado en pantalla y en la ficha impresa; se retira al cargar pvcatcolor",
   },
   {
+    dato: "Máximo de bordado por posición y talla (868 combinaciones)",
+    donde: "datos-reales/derivados/matriz-posiciones.json",
+    estado: "REAL",
+    fuente: "pvuPosicionPrenda + pvuPosicionPrendaDetalle · volcado 2026-09-15",
+    bloquea: "",
+  },
+  {
+    dato: "Posiciones de bordado de los tipos de prenda que no son Polo Caballero",
+    donde: "datos-reales/derivados/matriz-posiciones.json",
+    estado: "PENDIENTE",
+    fuente: "",
+    bloquea: "Pendiente #30 — hoy el ajuste solo cubre un tipo de prenda",
+  },
+  {
+    dato: "Modo de medida por posición (C_Diametro / V_Diametro)",
+    donde: "src/lib/ajuste-logo.ts",
+    estado: "PENDIENTE",
+    fuente: "",
+    bloquea: "Pendiente #31 — sin él no se distingue un aro de centímetros libres",
+  },
+  {
     dato: "Telas de muestra sin artículo (clases reales del ERP)",
     donde: "datos-reales/negocio/telas-muestra.json",
     estado: "DEMO",

@@ -15,6 +15,7 @@ import {
 import { armarFicha, fichaParaImprimir } from "@/lib/ficha-logotipo";
 import { medidaDeTamano, reporteDeCobertura, MOTIVO_TAMANO_MAXIMO } from "@/lib/limites-bordado";
 import type { MapaDeHilos as Mapa } from "@/lib/hilos-mapa";
+import { describirMaximo, type AjusteDeLogotipo } from "@/lib/ajuste-logo";
 
 /* La tela de muestra y la Ficha de Logotipo.
  *
@@ -36,9 +37,12 @@ const TECNICAS = ["bordado", "bordado dry action"] as const;
 type Props = {
   codigo: string | null;
   mapa: Mapa | null;
+  /** El ajuste contra las reglas del ERP. Cuando existe, la ficha toma de ahí
+   *  la medida final, el tamaño, la clave y la posición: **no los recalcula**. */
+  ajuste?: AjusteDeLogotipo | null;
 };
 
-export function FichaDelLogotipo({ codigo, mapa }: Props) {
+export function FichaDelLogotipo({ codigo, mapa, ajuste = null }: Props) {
   const [tecnica, setTecnica] = useState<string>(TECNICAS[0]);
   const [tela, setTela] = useState<TelaDeMuestra | null>(null);
   const [bitacora, setBitacora] = useState(() => leerBitacora());
@@ -58,21 +62,43 @@ export function FichaDelLogotipo({ codigo, mapa }: Props) {
       armarFicha({
         codigo,
         tecnica,
-        tamano: {
-          nombre: "chico",
-          ancho: chico?.ancho ?? null,
-          alto: chico?.alto ?? null,
-          clave: "LG001A",
-        },
-        posiciones: [],
+        tamano: ajuste?.tamano.nombre
+          ? {
+              nombre: ajuste.tamano.nombre,
+              ancho: ajuste.final.anchoCm,
+              alto: ajuste.final.altoCm,
+              clave: ajuste.tamano.clave,
+            }
+          : {
+              nombre: "chico",
+              ancho: chico?.ancho ?? null,
+              alto: chico?.alto ?? null,
+              clave: "LG001A",
+            },
+        posiciones: ajuste
+          ? [
+              {
+                posicion: `${ajuste.posicion.clave} · ${ajuste.posicion.descripcion}`,
+                prenda: ajuste.modelo ?? ajuste.posicion.tipoPrenda,
+                grupo: null,
+                tipo: ajuste.posicion.tipoPrenda,
+                talla: ajuste.talla,
+                medidaFinal: { ancho: ajuste.final.anchoCm, alto: ajuste.final.altoCm },
+                maximoAplicado: describirMaximo(ajuste.maximo),
+                aro: ajuste.aroCm,
+                validada: ajuste.maximo.modoConfirmado,
+              },
+            ]
+          : [],
         telaMuestra: tela
           ? { clave: tela.clave, art: tela.art, descripcion: tela.descripcion, advertencias }
           : null,
         mapa,
         digitalizacion: { requerida: true, tamanoAmarrado: "chico", enlazadaAlCobro: true },
         catalogoTelasIncompleto: !CATALOGO_REAL_CARGADO,
+        pendientesDelAjuste: ajuste?.pendientes ?? [],
       }),
-    [codigo, tecnica, chico, tela, advertencias, mapa],
+    [codigo, tecnica, chico, tela, advertencias, mapa, ajuste],
   );
 
   const impresa = fichaParaImprimir(ficha);
@@ -198,6 +224,22 @@ export function FichaDelLogotipo({ codigo, mapa }: Props) {
           <p className="mt-2 text-[11px] text-muted-foreground" data-testid="nota-tamano">
             {MOTIVO_TAMANO_MAXIMO}
           </p>
+        )}
+
+        {impresa.posiciones.length > 0 && (
+          <>
+            <h3 className="mt-4 text-xs font-bold tracking-[0.14em] text-muted-foreground uppercase">
+              Posiciones
+            </h3>
+            <ul className="mt-1.5 grid gap-1 text-sm" data-testid="ficha-posiciones">
+              {impresa.posiciones.map((r) => (
+                <li key={r.etiqueta}>
+                  <span className="block font-medium">{r.etiqueta}</span>
+                  <span className="block text-xs text-muted-foreground">{r.valor}</span>
+                </li>
+              ))}
+            </ul>
+          </>
         )}
 
         {impresa.hilos.length > 0 && (
