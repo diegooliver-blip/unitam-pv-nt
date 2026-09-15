@@ -47,7 +47,8 @@
     "datos:probar:colorthief": "tsx evals/datos/reglas-colorthief.ts",
     "datos:probar:personalizacion": "tsx evals/datos/reglas-personalizacion-partida.ts",
     "datos:probar:nt": "tsx evals/datos/reglas-nt-simulacro.ts",
-    "datos:probar:variantes2": "tsx evals/datos/reglas-variantes.ts"
+    "datos:probar:variantes2": "tsx evals/datos/reglas-variantes.ts",
+    "datos:probar:v33": "tsx evals/datos/reglas-v33.ts"
   },
   "overrides": {
     "rolldown": "1.2.1"

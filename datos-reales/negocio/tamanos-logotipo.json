@@ -1,26 +1,93 @@
 {
-  "origen": "Colaboradoras de sucursal, proceso-02",
+  "origen": "Colaboradoras de sucursal (proceso-02) + modulo SolicitudLogotipos del ERP, leido el 2026-09-15",
   "estado": "PARCIAL",
-  "fecha": "2026-09-11",
-  "pregunta": "Cuestionario: son solo chico y grande, o hay mas, y que los define",
-  "nota": "El sistema real deriva el tamano chico en automatico a partir de ancho y alto, pero la CLAVE se captura a mano (R18). El ERP trae cuatro tamanos (Chico, Mediano, Grande, Extra Grande) y el prototipo tres: las tres fuentes no coinciden, pendiente #17.",
+  "fecha": "2026-09-15",
+  "pregunta": "Vaciado de pvuMedidasLogo: Id_TipoLogo, Id_Tamano, AnchoCm, AltoCm",
+  "nota": "El tamano del logotipo NO es un nombre: es un renglon de pvuMedidasLogo con ancho y alto en centimetros por tipo de logotipo y tamano. La CLAVE de ese tamano es otra cosa y vive en pvcatborimp; ya la tenemos completa en datos-reales/catalogo-bordado/tamanos_logotipos.csv. Lo unico que falta es el resto de la tabla de medidas: hoy solo tenemos confirmado el chico de bordado.",
+  "evidencia": {
+    "medidas": "BD/Stored Procedures/Spu_SolLogObtieneTipoTamanoMedidasLogo.sql - SELECT m.Id_TipoLogo, m.Id_Tamano, m.AnchoCm, m.AltoCm FROM pvuMedidasLogo m",
+    "claves": "BD/Stored Procedures/Spu_SolLogObtieneTamanoLogo.sql - FROM pvcatborimp i WHERE tipo=@bordado AND IdTamano=@tamano",
+    "catalogoTamanos": "pvuCatTamanos - Chico, Mediano, Grande, Extra Grande"
+  },
   "esquema": {
     "nombre": "como lo nombra la sucursal",
+    "ancho": "AnchoCm de pvuMedidasLogo, en cm",
+    "alto": "AltoCm de pvuMedidasLogo, en cm",
+    "unidad": "cm",
+    "claveTamano": "cve_logotipo de pvcatborimp para el tipo de logotipo; es la clave que se captura y con la que se cobra",
     "derivadoDe": "que lo define, si se sabe",
     "estado": "REAL | PENDIENTE"
+  },
+  "fijoOMaximo": {
+    "resuelto": false,
+    "tratamiento": "MAXIMO",
+    "pregunta": "Las medidas de pvuMedidasLogo, son el tamano FIJO del logotipo o su tope?",
+    "porQueImporta": "Si es fijo, el control de aro no deberia poder bajar de ahi. Si es maximo, si.",
+    "porQueSeTrataComoMaximo": "El ERP valida SIEMPRE por exceso y nunca por defecto: spu_ValMedLogoXPedido marca el pedido solo cuando @pAncho > ancho o @pAlto > alto, jamas cuando es menor. Un tamano fijo habria exigido igualdad. Es evidencia fuerte, no confirmacion de la sucursal: hasta que Diego lo confirme, la UI lo dice.",
+    "evidencia": "BD/Stored Procedures/Spu_ValMedLogoXPedido.sql"
   },
   "tamanos": [
     {
       "nombre": "chico",
+      "ancho": 8,
+      "alto": 7.6,
+      "unidad": "cm",
+      "claveTamano": "LG001A",
+      "tipoLogotipo": "Bordado",
       "derivadoDe": "ancho y alto del logotipo",
       "estado": "REAL",
-      "fuente": "proceso-02, 2026-09-11"
+      "fuente": "Diego, 2026-09-15 (medida); datos-reales/catalogo-bordado/tamanos_logotipos.csv (clave)"
+    },
+    {
+      "nombre": "mediano",
+      "ancho": null,
+      "alto": null,
+      "unidad": "cm",
+      "claveTamano": "LG001C",
+      "tipoLogotipo": "Bordado",
+      "derivadoDe": null,
+      "estado": "PENDIENTE",
+      "fuente": "datos-reales/catalogo-bordado/tamanos_logotipos.csv (solo la clave)"
     },
     {
       "nombre": "grande",
+      "ancho": null,
+      "alto": null,
+      "unidad": "cm",
+      "claveTamano": "LG001B",
+      "tipoLogotipo": "Bordado",
       "derivadoDe": null,
-      "estado": "REAL",
-      "fuente": "proceso-02, 2026-09-11"
+      "estado": "PENDIENTE",
+      "fuente": "datos-reales/catalogo-bordado/tamanos_logotipos.csv (solo la clave)"
+    },
+    {
+      "nombre": "extra grande",
+      "ancho": null,
+      "alto": null,
+      "unidad": "cm",
+      "claveTamano": "LG006B",
+      "tipoLogotipo": "Impreso",
+      "derivadoDe": null,
+      "estado": "PENDIENTE",
+      "fuente": "datos-reales/catalogo-bordado/tamanos_logotipos.csv; en bordado no existe extra grande",
+      "observacion": "La descripcion del ERP trae la medida en el nombre: LOGOTIPO IMPRESO EXTRA GRANDE (38X58). Coincide con el area 38x58 de spu_MedidasAreas_Lkp para tipo 3 (Impreso), asi que 38 x 58 cm es dato REAL para impreso extra grande, pero no se escribe aqui como medida hasta confirmar que es la misma tabla."
+    }
+  ],
+  "reglasDeClave": [
+    {
+      "regla": "Una clave de tamano solo se ofrece si el articulo tiene precio vigente en pesos",
+      "detalle": "select top 1 count(*) from unita..iv00108 where itemnmbr = i.cve_logotipo and curncyid = 'MXP' and uomprice > 0) > 0",
+      "evidencia": "BD/Stored Procedures/Spu_SolLogObtieneTamanoLogo.sql"
+    },
+    {
+      "regla": "Gorra no filtra por tamano: muestra todas sus claves",
+      "detalle": "IF(@bordado='G') el WHERE omite IdTamano=@tamano",
+      "evidencia": "BD/Stored Procedures/Spu_SolLogObtieneTamanoLogo.sql"
+    },
+    {
+      "regla": "LG020A (bordado 3D) solo aparece en el modo 3D",
+      "detalle": "((cve_logotipo <> 'LG020A' and @bordado3D = 0) or (cve_logotipo = 'LG020A' and @bordado3D = 1) or (@bordado3D = 3))",
+      "evidencia": "BD/Stored Procedures/Spu_SolLogObtieneTamanoLogo.sql; ya implementado en src/lib/limites-logo.ts CLAVE_3D"
     }
   ],
   "listaCompleta": false

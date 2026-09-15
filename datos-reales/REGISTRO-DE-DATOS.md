@@ -11,7 +11,26 @@ Tres estados y no hay un cuarto:
 - **DEMO** — valor inventado que hoy está en el código y todavía no se puede quitar porque
   algo depende de él. Se queda, pero marcado en pantalla y listado aquí.
 
-## Conteo al 2026-09-11 (v31)
+## Conteo al 2026-09-15 (v33)
+
+| Estado | Datos | Cambio desde v31 |
+|---|---|---|
+| **REAL** | **23** | +6 |
+| **PENDIENTE** | **15** | +2 |
+| **DEMO** | **10** | +2 |
+
+Los seis datos REAL nuevos salieron de **leer el código del ERP**, no de preguntar: la
+medida del logotipo chico, las claves por tamaño, los cinco aros, las áreas de medida por
+tipo de logotipo, el tope de 8 puntos del manual de medidas y las seis telas de muestra de
+bordado dry action. Cada uno cita su stored procedure.
+
+Los dos PENDIENTE nuevos son honestos, no regresiones: **sabemos que existen y dónde
+viven** —`pvuTipoTela` y `pvuRegionPrenda`— y antes ni siquiera estaban contados.
+
+Los dos DEMO nuevos (catálogo de hilos de prueba y telas sin artículo) se declaran en
+pantalla **y en la ficha impresa**, y se retiran solos el día que lleguen las filas reales.
+
+### Conteo anterior, al 2026-09-11 (v31)
 
 | Estado | Datos |
 |---|---|

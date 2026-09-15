@@ -1,0 +1,289 @@
+import {
+  areasCorregidasAMano,
+  areasARevisar,
+  areasHuerfanas,
+  hilosParaElNt,
+  type MapaDeHilos,
+  type OrigenDelHilo,
+  type Confianza,
+} from "@/lib/hilos-mapa";
+import { MOTIVO_NO_VALIDADA, MOTIVO_TAMANO_MAXIMO } from "@/lib/limites-bordado";
+import { MOTIVO_CATALOGO_INCOMPLETO, type AdvertenciaDeTela } from "@/lib/telas-muestra";
+
+/* La Ficha de Logotipo.
+ *
+ * Hoy el output de un logotipo es un código suelto —25377— que la colaboradora
+ * copia a mano a cada prenda y que además tiene que enlazar a mano al cobro de
+ * la digitalización (R42). Todo lo demás —posiciones, medidas, aro, tela,
+ * hilos— vive disperso y en la cabeza de quien lo levantó.
+ *
+ * Esta es la única fuente. La impresión, la pantalla de resumen y lo que reciba
+ * el área de diseño leen de aquí. **Nada se recalcula al imprimir**: recalcular
+ * es como se producen dos verdades del mismo pedido.
+ *
+ * EL CAMPO QUE NO ES NEGOCIABLE es `pendientes`. Si una medida no se validó
+ * porque el máximo era PENDIENTE, o si los hilos salieron de un catálogo de
+ * prueba, aparece ahí **y se imprime**. Nadie en producción debe recibir una
+ * ficha que parezca validada sin serlo; una ficha que calla lo que no sabe es
+ * peor que no tener ficha, porque se le cree.
+ *
+ * Y `origen` por hilo viaja hasta el papel: diseño tiene que poder ver qué
+ * eligió una persona y qué propuso el sistema.
+ */
+
+export type ImagenDeLaFicha = {
+  original: string | null;
+  recortada: string | null;
+  tolerancia: number | null;
+};
+
+export type PosicionDeLaFicha = {
+  posicion: string;
+  prenda: string;
+  grupo: string | null;
+  tipo: string | null;
+  talla: string | null;
+  medidaFinal: { ancho: number | null; alto: number | null } | null;
+  maximoAplicado: string | null;
+  aro: number | null;
+  /** `false` cuando el máximo de esa posición es PENDIENTE. */
+  validada: boolean;
+};
+
+export type TelaDeLaFicha = {
+  clave: string | null;
+  art: string | null;
+  descripcion: string;
+  advertencias: readonly AdvertenciaDeTela[];
+};
+
+export type RenglonDeMapaHilos = {
+  area: string;
+  hiloClave: string | null;
+  hiloNombre: string | null;
+  hiloRgb: string | null;
+  origen: OrigenDelHilo;
+  confianza: Confianza | null;
+};
+
+export type DigitalizacionDeLaFicha = {
+  requerida: boolean;
+  tamanoAmarrado: string | null;
+  enlazadaAlCobro: boolean;
+};
+
+export type Pendiente = { id: string; que: string };
+
+export type FichaLogotipo = {
+  codigo: string | null;
+  imagen: ImagenDeLaFicha;
+  tecnica: string | null;
+  tamano: {
+    nombre: string | null;
+    ancho: number | null;
+    alto: number | null;
+    clave: string | null;
+  };
+  posiciones: readonly PosicionDeLaFicha[];
+  telaMuestra: TelaDeLaFicha | null;
+  mapaHilos: readonly RenglonDeMapaHilos[];
+  digitalizacion: DigitalizacionDeLaFicha;
+  /** Obligatorio y honesto. Ver arriba. */
+  pendientes: readonly Pendiente[];
+};
+
+export type EntradaDeFicha = {
+  codigo: string | null;
+  imagen?: Partial<ImagenDeLaFicha>;
+  tecnica: string | null;
+  tamano?: {
+    nombre?: string | null;
+    ancho?: number | null;
+    alto?: number | null;
+    clave?: string | null;
+  };
+  posiciones?: readonly PosicionDeLaFicha[];
+  telaMuestra?: TelaDeLaFicha | null;
+  mapa?: MapaDeHilos | null;
+  digitalizacion?: Partial<DigitalizacionDeLaFicha>;
+  /** Si el catálogo real de telas no está cargado. */
+  catalogoTelasIncompleto?: boolean;
+};
+
+/** Arma la ficha y, en el mismo paso, levanta sus pendientes. No hay forma de
+ *  construir una ficha y "olvidar" declarar lo que no se validó: sale del mismo
+ *  recorrido de los datos. */
+export function armarFicha(e: EntradaDeFicha): FichaLogotipo {
+  const posiciones = e.posiciones ?? [];
+  const mapa = e.mapa ?? null;
+  const pendientes: Pendiente[] = [];
+
+  const sinValidar = posiciones.filter((p) => !p.validada);
+  if (sinValidar.length > 0) {
+    pendientes.push({
+      id: "medidas-sin-validar",
+      que: `${sinValidar.length === 1 ? "Una posición" : `${sinValidar.length} posiciones`} sin restricción de tamaño cargada. ${MOTIVO_NO_VALIDADA}`,
+    });
+  }
+
+  if (e.tamano?.ancho != null && e.tamano.alto != null) {
+    pendientes.push({ id: "tamano-fijo-o-maximo", que: MOTIVO_TAMANO_MAXIMO });
+  }
+
+  if (mapa?.catalogoDemo) {
+    pendientes.push({
+      id: "catalogo-hilos-demo",
+      que: "Las claves de hilo salieron de un catálogo de prueba: el catálogo real de UNITAM (pvcatcolor) no está cargado. No mandar a producción sin confirmarlas.",
+    });
+  }
+
+  if (mapa) {
+    const huerfanas = areasHuerfanas(mapa);
+    if (huerfanas.length > 0) {
+      pendientes.push({
+        id: "areas-sin-hilo",
+        que: `${huerfanas.length} área(s) del logotipo sin hilo asignado.`,
+      });
+    }
+    const revisar = areasARevisar(mapa);
+    if (revisar.length > 0) {
+      pendientes.push({
+        id: "hilos-de-baja-confianza",
+        que: `${revisar.length} hilo(s) propuestos por el sistema quedaron lejos del color del arte. Revisar antes de bordar.`,
+      });
+    }
+    if (!mapa.confirmado) {
+      pendientes.push({
+        id: "mapa-sin-confirmar",
+        que: "El mapa de hilos todavía no lo confirmó una persona.",
+      });
+    }
+  }
+
+  if (e.telaMuestra) {
+    for (const a of e.telaMuestra.advertencias) {
+      pendientes.push({ id: `tela-${a.id}`, que: a.que });
+    }
+  }
+  if (e.catalogoTelasIncompleto) {
+    pendientes.push({ id: "catalogo-telas-incompleto", que: MOTIVO_CATALOGO_INCOMPLETO });
+  }
+
+  return {
+    codigo: e.codigo,
+    imagen: {
+      original: e.imagen?.original ?? null,
+      recortada: e.imagen?.recortada ?? null,
+      tolerancia: e.imagen?.tolerancia ?? null,
+    },
+    tecnica: e.tecnica,
+    tamano: {
+      nombre: e.tamano?.nombre ?? null,
+      ancho: e.tamano?.ancho ?? null,
+      alto: e.tamano?.alto ?? null,
+      clave: e.tamano?.clave ?? null,
+    },
+    posiciones,
+    telaMuestra: e.telaMuestra ?? null,
+    mapaHilos: mapa
+      ? mapa.areas.map((a) => ({
+          area: a.id,
+          hiloClave: a.hiloClave,
+          hiloNombre: a.hiloNombre,
+          hiloRgb: a.hiloRgb,
+          origen: a.origen,
+          confianza: a.confianza,
+        }))
+      : [],
+    digitalizacion: {
+      requerida: e.digitalizacion?.requerida ?? false,
+      tamanoAmarrado: e.digitalizacion?.tamanoAmarrado ?? null,
+      enlazadaAlCobro: e.digitalizacion?.enlazadaAlCobro ?? false,
+    },
+    pendientes,
+  };
+}
+
+/** Una ficha con pendientes no es una ficha inválida: es una ficha honesta. Lo
+ *  que no se vale es esconderlos. */
+export const fichaTienePendientes = (f: FichaLogotipo): boolean => f.pendientes.length > 0;
+
+/** Lo que se lleva el NT del mapa: la lista numerada de `pvcatlogohil`. */
+export const hilosDeLaFichaParaElNt = (f: FichaLogotipo) =>
+  hilosParaElNt({
+    areas: f.mapaHilos.map((r, i) => ({
+      id: r.area || `area-${i + 1}`,
+      color: { r: 0, g: 0, b: 0 },
+      poblacion: 0,
+      hiloClave: r.hiloClave,
+      hiloNombre: r.hiloNombre,
+      hiloRgb: r.hiloRgb,
+      origen: r.origen,
+      confianza: r.confianza,
+      deltaE: null,
+    })),
+    confirmado: true,
+    catalogoDemo: false,
+  });
+
+/* ── La impresión ────────────────────────────────────────────────────────── */
+
+export type RenglonImpreso = { etiqueta: string; valor: string };
+
+/** El resumen en pantalla y el impreso salen de esta misma función, así que no
+ *  pueden decir cosas distintas. */
+export function fichaParaImprimir(f: FichaLogotipo): {
+  encabezado: RenglonImpreso[];
+  hilos: RenglonImpreso[];
+  posiciones: RenglonImpreso[];
+  pendientes: string[];
+} {
+  const encabezado: RenglonImpreso[] = [
+    { etiqueta: "Logotipo", valor: f.codigo ?? "sin código" },
+    { etiqueta: "Técnica", valor: f.tecnica ?? "—" },
+    {
+      etiqueta: "Tamaño",
+      valor:
+        f.tamano.nombre == null
+          ? "—"
+          : f.tamano.ancho != null && f.tamano.alto != null
+            ? `${f.tamano.nombre} · ${f.tamano.ancho} × ${f.tamano.alto} cm${f.tamano.clave ? ` · ${f.tamano.clave}` : ""}`
+            : `${f.tamano.nombre}${f.tamano.clave ? ` · ${f.tamano.clave}` : ""}`,
+    },
+    {
+      etiqueta: "Tela de muestra",
+      valor: f.telaMuestra ? f.telaMuestra.descripcion : "—",
+    },
+    {
+      etiqueta: "Digitalización",
+      valor: f.digitalizacion.requerida
+        ? `requerida${f.digitalizacion.enlazadaAlCobro ? " · enlazada al cobro" : " · SIN enlazar al cobro"}`
+        : "no requerida",
+    },
+  ];
+
+  const hilos: RenglonImpreso[] = f.mapaHilos.map((r) => ({
+    etiqueta: r.area,
+    valor: `${r.hiloNombre ?? "sin hilo"}${r.hiloClave ? ` (${r.hiloClave})` : ""} · ${r.origen === "manual" ? "elegido a mano" : `propuesto por el sistema${r.confianza ? `, confianza ${r.confianza}` : ""}`}`,
+  }));
+
+  const posiciones: RenglonImpreso[] = f.posiciones.map((p) => ({
+    etiqueta: `${p.posicion} · ${p.prenda}`,
+    valor: [
+      p.talla ? `talla ${p.talla}` : null,
+      p.medidaFinal?.ancho != null && p.medidaFinal.alto != null
+        ? `${p.medidaFinal.ancho} × ${p.medidaFinal.alto} cm`
+        : null,
+      p.maximoAplicado ? `máx. ${p.maximoAplicado}` : null,
+      p.aro != null ? `aro ${p.aro}` : null,
+      p.validada ? null : "NO VALIDADA",
+    ]
+      .filter(Boolean)
+      .join(" · "),
+  }));
+
+  return { encabezado, hilos, posiciones, pendientes: f.pendientes.map((p) => p.que) };
+}
+
+/** Cuántas áreas corrigió una persona, para el pie de la ficha. */
+export const corregidasAMano = (mapa: MapaDeHilos): number => areasCorregidasAMano(mapa);

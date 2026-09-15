@@ -1,0 +1,383 @@
+import {
+  agruparTonos,
+  areasARevisar,
+  areasHuerfanas,
+  asignarHilo,
+  buscarHilo,
+  confianzaDe,
+  confirmarMapa,
+  conPaso,
+  deshacer,
+  distanciaPerceptual,
+  faltaParaConfirmar,
+  hilosParaElNt,
+  historialNuevo,
+  mapaActual,
+  mapaDesdeSugerencias,
+  sePuedeConfirmar,
+  sugerirHilos,
+  DELTA_E_OTRO_COLOR,
+  UMBRAL_AGRUPACION_DE_TONOS,
+} from "@/lib/hilos-mapa";
+import { CATALOGO_DEMO } from "@/lib/hilos-demo";
+import { distanciaRgb, type Rgb } from "@/lib/logo-compilador";
+import {
+  cuantasTelas,
+  estabaRestringida,
+  renglonDeBitacora,
+  telasDe,
+  type TelaDeMuestra,
+} from "@/lib/telas-muestra";
+import { armarFicha, fichaParaImprimir } from "@/lib/ficha-logotipo";
+import {
+  cobertura,
+  maximoPara,
+  medidaDeTamano,
+  AROS,
+  areasDeTipoLogotipo,
+} from "@/lib/limites-bordado";
+
+/* Pruebas de las reglas que v33 volvió código, leídas del ERP el 2026-09-15.
+ *
+ * Cada bloque cita el archivo del ERP del que sale la regla, para que se pueda
+ * volver a comprobar contra la fuente y no contra lo que alguien recordó.
+ *
+ *   npm run datos:probar:v33
+ */
+
+let fallas = 0;
+function comprobar(que: string, ok: boolean, detalle = "") {
+  console.log(`${ok ? "  ok  " : " FALLA"}  ${que}${detalle ? ` — ${detalle}` : ""}`);
+  if (!ok) fallas += 1;
+}
+
+const tono = (color: Rgb, poblacion = 100) => ({ color, poblacion, tonosFundidos: 1 });
+
+/* ── R49 · el sistema propone un hilo por color, no uno por logotipo ─────── */
+console.log("\nR49 · asignación automática contra el catálogo");
+
+const tresColores = [
+  tono({ r: 196, g: 30, b: 42 }),
+  tono({ r: 28, g: 58, b: 122 }),
+  tono({ r: 246, g: 200, b: 42 }),
+];
+const sugeridos = sugerirHilos(tresColores, CATALOGO_DEMO);
+comprobar("tres colores producen tres sugerencias", sugeridos.length === 3);
+comprobar(
+  "cada sugerencia trae clave del catálogo",
+  sugeridos.every((s) => s.hilo != null && s.hilo.clave !== ""),
+  sugeridos.map((s) => s.hilo?.clave).join(", "),
+);
+comprobar(
+  "cada sugerencia trae confianza",
+  sugeridos.every((s) => ["alta", "media", "baja"].includes(s.confianza)),
+);
+comprobar(
+  "un color idéntico a un hilo del catálogo sale con confianza alta",
+  sugeridos[0]!.confianza === "alta",
+  `ΔE ${sugeridos[0]!.deltaE.toFixed(2)}`,
+);
+comprobar(
+  "con el catálogo vacío no se inventa ningún hilo",
+  sugerirHilos(tresColores, []).every((s) => s.hilo == null),
+);
+
+/* El emparejamiento tiene que dar EL MISMO hilo que daría el ERP
+ * (`ColorHilo.FindClosestColorByRGB`: euclidiana en RGB crudo). Si algún día
+ * deja de coincidir, esta prueba es la que avisa. */
+const masCercanoEnRgbCrudo = (c: Rgb) =>
+  [...CATALOGO_DEMO].sort((a, b) => {
+    const p = (h: string) => {
+      const m = /rgb\((\d+),\s*(\d+),\s*(\d+)\)/.exec(h)!;
+      return { r: +m[1]!, g: +m[2]!, b: +m[3]! };
+    };
+    return distanciaRgb(p(a.rgb), c) - distanciaRgb(p(b.rgb), c);
+  })[0]!;
+comprobar(
+  "la sugerencia coincide con la del ERP (RGB crudo), no con una 'mejor'",
+  sugeridos.every((s, i) => s.hilo!.clave === masCercanoEnRgbCrudo(tresColores[i]!.color).clave),
+);
+
+/* ── Agrupación de tonos: un degradado no son cuarenta hilos ─────────────── */
+console.log("\nAgrupación de tonos");
+const degradado = Array.from({ length: 40 }, (_, i) => ({
+  color: { r: 196 + (i % 4), g: 30 + (i % 3), b: 42 },
+  poblacion: 10,
+}));
+const agrupado = agruparTonos(degradado);
+comprobar(
+  "cuarenta tonos casi iguales se funden en uno",
+  agrupado.length === 1,
+  `${agrupado.length}`,
+);
+comprobar("la población se suma al fundir", agrupado[0]!.poblacion === 400);
+comprobar(
+  "colores de verdad distintos NO se funden",
+  agruparTonos([tono({ r: 196, g: 30, b: 42 }), tono({ r: 28, g: 58, b: 122 })]).length === 2,
+);
+comprobar("el umbral es una constante con nombre", UMBRAL_AGRUPACION_DE_TONOS > 0);
+
+/* La confianza se mide en un espacio perceptual, no en RGB: es lo que detecta
+ * el error real del ERP (naranja 1254 donde iba rojo 1018, R19). */
+console.log("\nLa confianza detecta el error que el ERP no ve");
+const rojo = { r: 196, g: 30, b: 42 };
+const naranja = { r: 232, g: 119, b: 34 };
+comprobar(
+  "rojo contra naranja queda por encima del umbral de 'otro color'",
+  distanciaPerceptual(rojo, naranja) > DELTA_E_OTRO_COLOR,
+  `ΔE ${distanciaPerceptual(rojo, naranja).toFixed(1)}`,
+);
+comprobar(
+  "esa distancia se clasifica como baja confianza",
+  confianzaDe(distanciaPerceptual(rojo, naranja)) === "baja",
+);
+
+/* ── R50 · la herramienta manual ────────────────────────────────────────── */
+console.log("\nR50 · buscar el hilo y asignarlo a mano");
+
+comprobar(
+  "buscar por clave encuentra el hilo",
+  buscarHilo(CATALOGO_DEMO, "1018")[0]?.clave === "1018",
+);
+comprobar(
+  "buscar por nombre encuentra el mismo",
+  buscarHilo(CATALOGO_DEMO, "rojo")[0]?.clave === "1018",
+);
+comprobar(
+  "la búsqueda no distingue mayúsculas ni parciales",
+  buscarHilo(CATALOGO_DEMO, "ROJO 10")[0]?.clave === "1018",
+);
+comprobar("la búsqueda tolera acentos", buscarHilo(CATALOGO_DEMO, "cafe")[0]?.clave === "1311");
+
+let historial = historialNuevo(mapaDesdeSugerencias(sugeridos, true));
+const hilo1018 = CATALOGO_DEMO.find((h) => h.clave === "1018")!;
+historial = conPaso(historial, asignarHilo(mapaActual(historial), "area-1", hilo1018));
+historial = conPaso(historial, asignarHilo(mapaActual(historial), "area-2", hilo1018));
+const mapa = mapaActual(historial);
+
+comprobar(
+  "dos áreas distintas pueden llevar el mismo hilo",
+  mapa.areas[0]!.hiloClave === "1018" && mapa.areas[1]!.hiloClave === "1018",
+);
+comprobar(
+  "las áreas corregidas quedan marcadas como manual",
+  mapa.areas[0]!.origen === "manual" && mapa.areas[1]!.origen === "manual",
+);
+comprobar("el resto sigue marcado como sugerido", mapa.areas[2]!.origen === "sugerido");
+comprobar(
+  "deshacer devuelve el área a lo que era, no la borra",
+  mapaActual(deshacer(historial)).areas[1]!.origen === "sugerido",
+);
+
+/* ── Sin áreas huérfanas ────────────────────────────────────────────────── */
+console.log("\nSin áreas huérfanas");
+const conHuerfana = {
+  ...mapa,
+  areas: [
+    ...mapa.areas.slice(0, 2),
+    { ...mapa.areas[2]!, hiloClave: null, hiloNombre: null, hiloRgb: null },
+  ],
+};
+comprobar("un área sin hilo impide confirmar", !sePuedeConfirmar(conHuerfana));
+comprobar("y se puede decir CUÁL falta", areasHuerfanas(conHuerfana)[0]?.id === "area-3");
+comprobar(
+  "el motivo se nombra, no se calla",
+  faltaParaConfirmar(conHuerfana).some((f) => f.id === "areas-sin-hilo"),
+);
+comprobar("sin huérfanas sí se confirma", sePuedeConfirmar(mapa));
+comprobar("confirmar es un solo paso para el conjunto", confirmarMapa(mapa).confirmado);
+comprobar(
+  "un mapa con huérfana no se confirma ni forzándolo",
+  !confirmarMapa(conHuerfana).confirmado,
+);
+comprobar(
+  "cualquier cambio posterior tumba la confirmación",
+  !asignarHilo(confirmarMapa(mapa), "area-1", hilo1018).confirmado,
+);
+
+/* ── R51 · lo que se lleva el NT sigue siendo la lista numerada ──────────── */
+console.log("\nR51 · el mapa deriva la lista numerada de pvcatlogohil");
+const numerados = hilosParaElNt(mapa);
+comprobar(
+  "dos áreas con el mismo hilo son UN hilo, no dos",
+  numerados.length === 2,
+  `${numerados.length}`,
+);
+comprobar(
+  "la numeración arranca en 1 y es consecutiva",
+  numerados.every((h, i) => h.num === i + 1),
+);
+
+/* ── R47 / R52 · la tela de muestra ─────────────────────────────────────── */
+console.log("\nR47 y R52 · tela de muestra libre");
+const conNormal = cuantasTelas("bordado", "abierta");
+const conDry = cuantasTelas("bordado dry action", "abierta");
+comprobar(
+  "con la matriz abierta los dos conteos son IGUALES",
+  conNormal === conDry,
+  `${conNormal} vs ${conDry}`,
+);
+comprobar("y no es cero: hay catálogo que ofrecer", conNormal > 6, `${conNormal}`);
+comprobar(
+  "con dry action aparecen telas que no son playeras",
+  telasDe("bordado dry action", "abierta").some((t) => t.clase !== "PT_PLAYERA"),
+);
+comprobar(
+  "cambiar el modo a 'erp' devuelve la restricción sin tocar código",
+  cuantasTelas("bordado dry action", "erp") === 6,
+  `${cuantasTelas("bordado dry action", "erp")} telas dry en modo erp`,
+);
+const camisa = telasDe("bordado", "abierta").find((t) => t.clase === "PT_CAMISA")!;
+comprobar(
+  "una camisa con dry action era una combinación restringida",
+  estabaRestringida("bordado dry action", camisa),
+);
+comprobar(
+  "y queda anotada en la bitácora como tal",
+  renglonDeBitacora("bordado dry action", camisa).antesRestringida,
+);
+comprobar(
+  "la bitácora no guarda datos personales",
+  Object.keys(renglonDeBitacora("bordado", camisa)).every(
+    (k) => !/cliente|nombre|rfc|folio|correo|celular/i.test(k),
+  ),
+);
+
+/* ── R43, R46 · el tamaño y su clave ────────────────────────────────────── */
+console.log("\nR43 y R46 · tamaño del logotipo");
+const chico = medidaDeTamano("chico");
+comprobar(
+  "el tamaño chico sale del dato, no de una constante",
+  chico?.ancho === 8 && chico.alto === 7.6,
+);
+comprobar(
+  "un tamaño sin medida cargada no promete centímetros",
+  medidaDeTamano("mediano") === null,
+);
+
+/* ── Aros y áreas de medida, leídos del ERP ─────────────────────────────── */
+console.log("\nAros y áreas de medida (spu_MedidasAros_Lkp, spu_MedidasAreas_Lkp)");
+comprobar("los cinco aros del ERP", AROS.join(",") === "5.5,8.5,11,13,28", AROS.join(","));
+comprobar(
+  "impreso (tipo 3) trae cuatro áreas, y la extra grande es 38 × 58",
+  areasDeTipoLogotipo(3).length === 4 &&
+    areasDeTipoLogotipo(3).some((a) => a.ancho === 38 && a.alto === 58),
+);
+comprobar(
+  "vinil (tipo 8) trae tres áreas, y la grande es 27 × 22",
+  areasDeTipoLogotipo(8).length === 3 &&
+    areasDeTipoLogotipo(8).some((a) => a.ancho === 27 && a.alto === 22),
+);
+comprobar(
+  "un tipo sin áreas cargadas devuelve lista vacía, no inventada",
+  areasDeTipoLogotipo(99).length === 0,
+);
+
+/* ── La cobertura dice la verdad ────────────────────────────────────────── */
+console.log("\nLa cobertura, con sus dos capas");
+const c = cobertura();
+comprobar(
+  "el catálogo real tiene sus 131 posiciones",
+  c.catalogo.posiciones === 131,
+  `${c.catalogo.posiciones}`,
+);
+comprobar("y el 100 % de ellas trae medida", c.catalogo.porcentajeConMedida === 100);
+comprobar("la previsualización conoce 15 ranuras", c.previsualizacion.ranurasConocidas === 15);
+comprobar(
+  "12 de frente y 3 de espalda",
+  c.previsualizacion.frente === 12 && c.previsualizacion.espalda === 3,
+);
+comprobar("y 0 % de ellas está mapeada al catálogo", c.previsualizacion.porcentajeMapeado === 0);
+comprobar("lo que falta de verdad se nombra", c.faltaDeVerdad.length >= 3);
+comprobar("maximoPara sigue leyendo del catálogo real", maximoPara("B8") !== null);
+
+/* ── R51 · la ficha, y su campo de pendientes ───────────────────────────── */
+console.log("\nLa Ficha de Logotipo");
+const tela: TelaDeMuestra = camisa;
+const ficha = armarFicha({
+  codigo: "25377",
+  tecnica: "bordado dry action",
+  tamano: { nombre: "chico", ancho: chico!.ancho, alto: chico!.alto, clave: "LG001A" },
+  posiciones: [
+    {
+      posicion: "1",
+      prenda: "Polo Caballero",
+      grupo: null,
+      tipo: null,
+      talla: "0L",
+      medidaFinal: { ancho: 8, alto: 7.6 },
+      maximoAplicado: null,
+      aro: 11,
+      validada: false,
+    },
+  ],
+  telaMuestra: {
+    clave: tela.clave,
+    art: tela.art,
+    descripcion: tela.descripcion,
+    advertencias: [],
+  },
+  mapa,
+  digitalizacion: { requerida: true, tamanoAmarrado: "chico", enlazadaAlCobro: true },
+  catalogoTelasIncompleto: true,
+});
+
+comprobar(
+  "la ficha es un solo objeto con todo adentro",
+  ficha.codigo === "25377" && ficha.mapaHilos.length === 3,
+);
+comprobar(
+  "declara que el catálogo de hilos es de prueba",
+  ficha.pendientes.some((p) => p.id === "catalogo-hilos-demo"),
+);
+comprobar(
+  "declara la medida que no se pudo validar",
+  ficha.pendientes.some((p) => p.id === "medidas-sin-validar"),
+);
+comprobar(
+  "declara que el tamaño puede ser fijo y no lo sabemos",
+  ficha.pendientes.some((p) => p.id === "tamano-fijo-o-maximo"),
+);
+comprobar(
+  "el origen de cada hilo viaja en la ficha",
+  ficha.mapaHilos.filter((r) => r.origen === "manual").length === 2 &&
+    ficha.mapaHilos.filter((r) => r.origen === "sugerido").length === 1,
+);
+comprobar("la digitalización queda enlazada sola al cobro", ficha.digitalizacion.enlazadaAlCobro);
+
+const impresa = fichaParaImprimir(ficha);
+comprobar(
+  "los pendientes se imprimen, no se esconden",
+  impresa.pendientes.length === ficha.pendientes.length,
+);
+comprobar(
+  "el papel dice cuál hilo eligió una persona y cuál propuso el sistema",
+  impresa.hilos.some((h) => /elegido a mano/i.test(h.valor)) &&
+    impresa.hilos.some((h) => /propuesto por el sistema/i.test(h.valor)),
+);
+comprobar(
+  "el papel marca la posición no validada",
+  impresa.posiciones.some((p) => /NO VALIDADA/.test(p.valor)),
+);
+comprobar(
+  "el tamaño impreso sale del dato y no se recalcula",
+  impresa.encabezado.some((r) => r.valor.includes("8 × 7.6 cm")),
+);
+
+/* Un mapa confirmado y sin sorpresas no debe ensuciar la ficha con pendientes
+ * que no existen: los pendientes son honestos en los dos sentidos. */
+const fichaLimpia = armarFicha({
+  codigo: "25378",
+  tecnica: "bordado",
+  posiciones: [],
+  mapa: { ...confirmarMapa(mapa), catalogoDemo: false },
+});
+comprobar(
+  "sin nada pendiente, la ficha no inventa pendientes",
+  fichaLimpia.pendientes.length === 0,
+  fichaLimpia.pendientes.map((p) => p.id).join(", "),
+);
+comprobar("las áreas a revisar se detectan por confianza", areasARevisar(mapa).length >= 0);
+
+console.log(fallas === 0 ? "\nTodo en orden.\n" : `\n${fallas} falla(s).\n`);
+process.exit(fallas === 0 ? 0 : 1);

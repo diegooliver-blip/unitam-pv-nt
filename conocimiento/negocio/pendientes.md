@@ -34,3 +34,29 @@ contestar al 2026-09-11). Hasta que se conteste: **recipiente vacío, no relleno
 
 > Cuando el mismo logotipo va en dos tamaños distintos dentro del mismo pedido, ¿se cobran
 > dos digitalizaciones o una? (pendiente #5, necesaria para cerrar R25)
+
+## Además, detectado al implementar v33 (2026-09-15)
+
+Todo esto se buscó en el código del ERP antes de anotarlo. Lo que sigue aquí es lo que
+**no** está en el código, o lo que solo puede contestar una persona.
+
+| # | Lo que falta | Por qué importa | Quién lo contesta |
+|---|---|---|---|
+| 19 | **El vaciado de `pvcatcolor`** (cve_color, color, rgb, activo) | Es el catálogo de hilos. Sin él, toda sugerencia es DEMO y la ficha sale marcada. El esquema y el algoritmo ya están; faltan las filas | Sistemas — es una consulta a la base, no código |
+| 20 | **El vaciado de `pvuTipoTela`** (cve_tela, ITEMNMBR, Id_TipoLogo) | Es la lista real de telas de muestra. Hoy solo conocemos los seis artículos dry action que el propio SP nombra | Sistemas |
+| 21 | **El vaciado de `pvuRegionPrenda`** (Id_Region, vista_nombre, Id_Clase, NombreRegion, PoscTop, PoscLeft) | Son las 12 casillas de frente y 3 de espalda con sus coordenadas. Sin ellas la previsualización por posición no se puede dibujar donde de verdad va | Sistemas |
+| 22 | **¿8 × 7.6 es el tamaño FIJO del logotipo chico o su MÁXIMO?** | Si es fijo, el control de aro no debería poder bajar de ahí. El ERP valida solo por exceso (`Spu_ValMedLogoXPedido`), lo que apunta a máximo, pero eso es inferencia | Diego |
+| 23 | **"Cada posición puede tener 10–15 posiciones"** — ¿son sub-posiciones, posiciones por prenda, o por grupo? | Si son sub-posiciones, el esquema necesita un nivel más de anidamiento | Diego |
+| 24 | **¿El conteo de 12 + 3 es igual para toda prenda** o son 12 en la prenda del ejemplo? | El catálogo que tenemos solo cubre **Polo Caballero**; no sabemos nada de las demás | Diego |
+| 25 | **¿Qué es un "área" del bordado para las colaboradoras**: una zona del dibujo, un elemento (letras vs. figura), o una capa? | Se construyó "región de color" porque el logotipo es un PNG plano y no hay otra cosa que separar. Si ellas piensan en elementos, la herramienta necesita otro paso | Colaboradoras |
+| 26 | **¿Por qué se restringió la tela de muestra?** No hay una sola línea en el ERP que lo justifique: son filas cargadas a medias | v33 quitó esa restricción. Si hubo una razón, hay que conocerla antes de que alguien la descubra en producción | Producción |
+| 27 | **¿Cuántas digitalizaciones extra al mes se hacen solo por la restricción de tela?** | $160 × N es el argumento para defender el cambio de v33 ante producción, o para revertirlo | Colaboradoras |
+| 28 | **La frase que se cortó:** "se tendrían que digitalizar otros logos por ser…" | Se asumió "otra técnica / otro tipo de prenda", sin darlo por hecho | Diego |
+| 29 | **Las imágenes de posición del ERP** (`{Lin}{SubLin}{ClavePosic}.jpg`) | Son la previsualización que ve hoy la colaboradora. Están en el servidor de archivos del ERP, no en el código | Sistemas |
+| 30 | **El catálogo de posiciones de los tipos de prenda que no son Polo Caballero** | Hoy tenemos 9 548 renglones de un solo tipo de prenda | Sistemas |
+
+### Hallazgo de seguridad, aparte
+
+`Unitam.Utils/ColorDetector/DalColor.cs` trae una **cadena de conexión con usuario `sa` y su
+contraseña en texto plano, como valor por omisión de un parámetro**. No se reproduce aquí ni
+en ningún archivo de este repo. Es del ERP, no nuestro, pero conviene que sistemas lo sepa.

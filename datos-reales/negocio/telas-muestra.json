@@ -1,0 +1,138 @@
+{
+  "origen": "Modulo SolicitudLogotipos del ERP (leido 2026-09-15) + proceso-02 de sucursal",
+  "estado": "PARCIAL",
+  "fecha": "2026-09-15",
+  "queEsUnaTelaDeMuestra": "La prenda fisica sobre la que el area de bordado borda la muestra del logotipo y la devuelve a la sucursal. NO es la prenda del pedido: es el soporte en el que se quiere ver el logotipo terminado antes de producirlo.",
+  "comoLoHaceElErp": {
+    "sp": "BD/Stored Procedures/Spu_SolLogObtineTelaMuestra.sql",
+    "consulta": "FROM pvuTipoTela t LEFT JOIN unita..IV00101 i ... WHERE Id_TipoLogo = @idTipoLogo",
+    "hallazgo": "La restriccion NO es logica de negocio: es una columna. pvuTipoTela tiene un Id_TipoLogo por renglon, y la tecnica elegida filtra la tabla por esa columna. Dry action tiene pocos renglones; bordado normal tiene muchos. No hay ninguna regla escrita que justifique la diferencia: hay filas cargadas y filas no cargadas.",
+    "porQueImporta": "Quitar la restriccion no pelea contra ninguna regla del ERP. Es cambiar que filas se ofrecen, exactamente lo que este archivo hace configurable."
+  },
+  "dosEjes": {
+    "telasCompatibles": "En que telas de muestra se puede PEDIR la muestra. Vive en pvuTipoTela.Id_TipoLogo. Dry action es el mas restringido.",
+    "prendasAplicables": "En que prendas se puede USAR despues el logotipo digitalizado. Vive en otra tabla distinta: pvuPosicionPrenda cruzada con pvcatloxlin.sblin. Dry action es el mas amplio.",
+    "evidenciaDeQueSonDistintos": "BD/Stored Procedures/spu_RegionesPrendaPosic_Sel.sql filtra las prendas por lin.sblin (05 = Impreso DTF, 09 = Vinil, el resto = bordado) sin tocar pvuTipoTela. Son dos tablas que no se hablan. En el ERP los dos ejes YA estan separados en los datos; lo que los amarra es la pantalla, que usa el mismo Id_TipoLogo para las dos cosas.",
+    "consecuencia": "Se elige bordado dry casi siempre porque cubre mas prendas (eje 2), y se paga quedandose casi sin telas de muestra (eje 1). Cada logotipo extra que hay que digitalizar por eso cuesta $160 y una espera."
+  },
+  "modo": "abierta",
+  "modos": {
+    "abierta": "Cualquier logotipo se puede pedir en cualquier tela de muestra del catalogo. Es el comportamiento que pidio Diego (R52).",
+    "erp": "Reproduce la restriccion del ERP: cada tecnica solo ve las telas que tiene cargadas en restriccionesErp. Cambiar 'modo' a 'erp' revierte el cambio sin tocar codigo."
+  },
+  "esquema": {
+    "clave": "cve_tela de pvuTipoTela",
+    "art": "ITEMNMBR: el numero de articulo real de la prenda",
+    "descripcion": "descArt, derivada de IV00101.ITEMDESC",
+    "clase": "Id_Clase de la prenda, cuando se conoce",
+    "estado": "REAL | DEMO"
+  },
+  "catalogo": [
+    {
+      "clave": null,
+      "art": "PLCSCTPD03O7C",
+      "descripcion": "PLAYERA DRY ACTION CAB AZUL TURQUESA",
+      "clase": "PT_PLAYERA",
+      "estado": "REAL",
+      "fuente": "Spu_SolLogObtineTelaMuestra.sql, literal en el SP"
+    },
+    {
+      "clave": null,
+      "art": "PLCSCTPD0304C",
+      "descripcion": "PLAYERA DRY ACTION CAB BLANCO",
+      "clase": "PT_PLAYERA",
+      "estado": "REAL",
+      "fuente": "Spu_SolLogObtineTelaMuestra.sql, literal en el SP"
+    },
+    {
+      "clave": null,
+      "art": "PLCSCTPD0375C",
+      "descripcion": "PLAYERA DRY ACTION CAB ROJO",
+      "clase": "PT_PLAYERA",
+      "estado": "REAL",
+      "fuente": "Spu_SolLogObtineTelaMuestra.sql, literal en el SP"
+    },
+    {
+      "clave": null,
+      "art": "PLCSDTPD0304D",
+      "descripcion": "PLAYERA DRY ACTION DAMA BLANCO",
+      "clase": "PT_PLAYERA",
+      "estado": "REAL",
+      "fuente": "Spu_SolLogObtineTelaMuestra.sql, literal en el SP"
+    },
+    {
+      "clave": null,
+      "art": "PLCSDTPD0375D",
+      "descripcion": "PLAYERA DRY ACTION DAMA ROJO",
+      "clase": "PT_PLAYERA",
+      "estado": "REAL",
+      "fuente": "Spu_SolLogObtineTelaMuestra.sql, literal en el SP"
+    },
+    {
+      "clave": null,
+      "art": "PLCSDTPD03O7D",
+      "descripcion": "PLAYERA DRY ACTION DAMA AZUL TURQUESA",
+      "clase": "PT_PLAYERA",
+      "estado": "REAL",
+      "fuente": "Spu_SolLogObtineTelaMuestra.sql, literal en el SP"
+    },
+    {
+      "clave": null,
+      "art": null,
+      "descripcion": "CAMISA (tela de muestra pendiente de clave)",
+      "clase": "PT_CAMISA",
+      "estado": "DEMO",
+      "fuente": "Clase real del ERP (spu_RegionesPrendaPosic_Sel.sql); el articulo concreto no lo tenemos"
+    },
+    {
+      "clave": null,
+      "art": null,
+      "descripcion": "BLUSA (tela de muestra pendiente de clave)",
+      "clase": "PT_BLUSA",
+      "estado": "DEMO",
+      "fuente": "Clase real del ERP; el articulo concreto no lo tenemos"
+    },
+    {
+      "clave": null,
+      "art": null,
+      "descripcion": "OVEROL (tela de muestra pendiente de clave)",
+      "clase": "PT_OVEROL",
+      "estado": "DEMO",
+      "fuente": "Clase real del ERP; el articulo concreto no lo tenemos"
+    },
+    {
+      "clave": null,
+      "art": null,
+      "descripcion": "CHAMARRA (tela de muestra pendiente de clave)",
+      "clase": "PT_CHAMARR",
+      "estado": "DEMO",
+      "fuente": "Clase real del ERP; el articulo concreto no lo tenemos"
+    },
+    {
+      "clave": null,
+      "art": null,
+      "descripcion": "RESTAURANTE (tela de muestra pendiente de clave)",
+      "clase": "PT_RESTAUR",
+      "estado": "DEMO",
+      "fuente": "Clase real del ERP; el articulo concreto no lo tenemos"
+    }
+  ],
+  "restriccionesErp": {
+    "nota": "Lo que cada tecnica veia ANTES del cambio. Solo se conoce con certeza el caso dry action, porque el SP lo nombra articulo por articulo. Para las demas tecnicas el ERP tiene mas filas cargadas y no las tenemos.",
+    "bordado dry action": [
+      "PLCSCTPD03O7C",
+      "PLCSCTPD0304C",
+      "PLCSCTPD0375C",
+      "PLCSDTPD0304D",
+      "PLCSDTPD0375D",
+      "PLCSDTPD03O7D"
+    ]
+  },
+  "advertencias": {
+    "politica": "ADVERTIR, NUNCA BLOQUEAR",
+    "porQue": "Bloquear es justo lo que hoy obliga a digitalizar logotipos de mas. Si produccion marca una combinacion como problematica se avisa, se deja continuar, y la advertencia viaja en la ficha del logotipo.",
+    "combinaciones": []
+  },
+  "catalogoRealCargado": false,
+  "pendiente": "Vaciado de pvuTipoTela: cve_tela, ITEMNMBR, Id_TipoLogo"
+}

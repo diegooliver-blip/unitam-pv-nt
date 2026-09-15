@@ -294,6 +294,78 @@ export const CENSO: readonly DatoDeNegocio[] = [
     fuente: "",
     bloquea: "",
   },
+
+  // ── v33 · leído del ERP el 2026-09-15 ───────────────────────────────────
+  {
+    dato: "Medida del logotipo chico: 8 × 7.6 cm",
+    donde: "datos-reales/negocio/tamanos-logotipo.json",
+    estado: "REAL",
+    fuente: "Diego, 2026-09-15 · pvuMedidasLogo",
+    bloquea: "",
+  },
+  {
+    dato: "Claves por tamaño de logotipo (LG001A/C/B)",
+    donde: "datos-reales/catalogo-bordado/tamanos_logotipos.csv",
+    estado: "REAL",
+    fuente: "pvcatborimp · Spu_SolLogObtieneTamanoLogo.sql",
+    bloquea: "",
+  },
+  {
+    dato: "Los cinco aros (5.5, 8.5, 11, 13, 28 cm)",
+    donde: "datos-reales/negocio/limites-bordado.json",
+    estado: "REAL",
+    fuente: "spu_MedidasAros_Lkp.sql, 2026-09-15",
+    bloquea: "",
+  },
+  {
+    dato: "Áreas de medida por tipo de logotipo (impreso y vinil)",
+    donde: "datos-reales/negocio/limites-bordado.json",
+    estado: "REAL",
+    fuente: "spu_MedidasAreas_Lkp.sql, 2026-09-15",
+    bloquea: "",
+  },
+  {
+    dato: "Tope de 8 puntos del manual de medidas",
+    donde: "datos-reales/negocio/limites-bordado.json",
+    estado: "REAL",
+    fuente: "Spu_LimitePuntosManualMed_Sel.sql, 2026-09-15",
+    bloquea: "",
+  },
+  {
+    dato: "Las seis telas de muestra de bordado dry action",
+    donde: "datos-reales/negocio/telas-muestra.json",
+    estado: "REAL",
+    fuente: "Spu_SolLogObtineTelaMuestra.sql, 2026-09-15",
+    bloquea: "",
+  },
+  {
+    dato: "Catálogo completo de telas de muestra (pvuTipoTela)",
+    donde: "datos-reales/negocio/telas-muestra.json",
+    estado: "PENDIENTE",
+    fuente: "",
+    bloquea: "Pendiente #20 — sin él la lista de telas sale a medias y marcada",
+  },
+  {
+    dato: "Las 12 casillas de frente y 3 de espalda (pvuRegionPrenda)",
+    donde: "datos-reales/negocio/limites-bordado.json",
+    estado: "PENDIENTE",
+    fuente: "",
+    bloquea: "Pendiente #21 — el conteo es real, las coordenadas no",
+  },
+  {
+    dato: "Catálogo de hilos de prueba para poder desarrollar",
+    donde: "src/lib/hilos-demo.ts",
+    estado: "DEMO",
+    fuente: "",
+    bloquea: "Declarado en pantalla y en la ficha impresa; se retira al cargar pvcatcolor",
+  },
+  {
+    dato: "Telas de muestra sin artículo (clases reales del ERP)",
+    donde: "datos-reales/negocio/telas-muestra.json",
+    estado: "DEMO",
+    fuente: "",
+    bloquea: "Declaradas en pantalla y en la ficha; se retiran al cargar pvuTipoTela",
+  },
 ];
 
 export const CONTEO: Record<Estado, number> = {

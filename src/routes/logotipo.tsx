@@ -6,6 +6,9 @@ import { AjustarLogotipo } from "@/components/erp/AjustarLogotipo";
 import { consultarLogo, nuevaSesion } from "@/lib/relay-logo";
 import { EstudioLogo } from "@/components/erp/EstudioLogo";
 import { EnvioAlSistema } from "@/components/erp/EnvioAlSistema";
+import { MapaDeHilos } from "@/components/erp/MapaDeHilos";
+import { FichaDelLogotipo } from "@/components/erp/FichaDelLogotipo";
+import type { MapaDeHilos as Mapa } from "@/lib/hilos-mapa";
 import type { Resultado } from "@/lib/logo-imagen";
 
 /* /logotipo · el compilador de logotipos, de punta a punta.
@@ -42,6 +45,9 @@ function Logotipo() {
    * esta seguro de lo que hizo. */
   const [estudio, setEstudio] = useState(false);
   const archivo = useRef<HTMLInputElement>(null);
+  /* El mapa de hilos por area (v33 T4/T5). Vive aqui y no dentro del panel
+   * porque la Ficha lo necesita: es el mismo objeto, no una copia. */
+  const [mapa, setMapa] = useState<Mapa | null>(null);
 
   function recibir(f: File | undefined) {
     if (!f) return;
@@ -142,6 +148,9 @@ function Logotipo() {
       )}
 
       {listo && resultado && <EnvioAlSistema r={resultado} />}
+
+      <MapaDeHilos src={src} onMapa={setMapa} />
+      <FichaDelLogotipo codigo={resultado?.descripcion ?? null} mapa={mapa} />
     </main>
   );
 }

@@ -35,3 +35,48 @@ mecanismo pero no sus valores · **pendiente** = se sabe que existe, no cómo fu
 | R25 | Se cobra **una digitalización por tamaño de logotipo**, no por prenda | proceso-02 | confirmada | **implementada** (dedup por logo × tamaño en src/lib/calculo.ts) |
 | R26 | Umbral de anticipo: **> $3,000 → 50 %**; **≤ $3,000 → monto total** | proceso-01 + 02 | confirmada | valor REAL cargado; **no hay paso de pago** → brecha |
 | R27 | El pedido **se imprime** y se **revisa con el cliente** en mostrador antes de que se vaya | proceso-02 | confirmada | **ya existe** (Paso4Cerrar.tsx) |
+
+---
+
+## Reglas de v33 — hilos por área, posiciones y tela de muestra
+
+Fuente: Diego y colaboradoras de sucursal, **2026-09-15**, más lectura directa del código
+del ERP el mismo día (módulos `SolicitudLogotipos`, `Posiciones`, `ColoresHilos` y
+`Unitam.Utils/ColorDetector`, más sus stored procedures).
+
+**Sobre la numeración.** El prompt v33 numeró estas reglas R43–R52 porque continuaba a v32.
+v32 nunca se implementó en este repo y sus reglas R28–R42 no existen aquí. Se conservan los
+números del prompt para que Diego pueda cruzarlos con su documento; **R28–R42 quedan
+reservadas para cuando v32 se aplique**, y ninguna regla de esta tabla las referencia.
+
+### Observadas en el ERP — así trabaja hoy la sucursal
+
+| ID | Regla | Fuente | Estado | En la plataforma |
+|---|---|---|---|---|
+| R43 | **Logotipo chico: 8 cm de ancho × 7.6 cm de alto.** La medida vive en `pvuMedidasLogo` (Id_TipoLogo, Id_Tamano, AnchoCm, AltoCm) | Diego 2026-09-15 + `Spu_SolLogObtieneTipoTamanoMedidasLogo.sql` | confirmada; falta si es fija o máximo | **cargada REAL** en `tamanos-logotipo.json`; se trata como máximo y la pantalla lo dice |
+| R44 | La previsualización tiene **12 posiciones de frente y 3 de espalda**. Son casillas del dibujo (`pvuRegionPrenda`), **no** claves del catálogo de posiciones | Diego 2026-09-15 + `spu_RegionesPrendaPosic_Sel.sql` | confirmada en el conteo; las filas son pendientes | 15 ranuras creadas en `limites-bordado.json`, separadas del catálogo real de 131 posiciones |
+| R45 | El ERP muestra una **previsualización de la posición** con su imagen (`{Lin}{SubLin}{ClavePosic}.jpg`) y sus especificaciones | `MedidasPosicItem.cs` | confirmada | la imagen por posición del ERP no la tenemos; la ficha de especificaciones ya existe en `posicion-talla.ts` |
+| R46 | Existen **claves por tamaño** de logotipo. Salen de `pvcatborimp` filtrada por tipo y tamaño, y **solo aparecen si el artículo tiene precio vigente en pesos** | `Spu_SolLogObtieneTamanoLogo.sql` | confirmada | **cargadas REAL**: LG001A chico, LG001C mediano, LG001B grande; resueltas por `src/lib/clave-tamano.ts` |
+| R46.1 | **Gorra no filtra por tamaño**: muestra todas sus claves | `Spu_SolLogObtieneTamanoLogo.sql` | confirmada | anotada en `tamanos-logotipo.json` |
+| R47 | La **tela de muestra está restringida** por técnica. La restricción **no es lógica de negocio: es una columna**, `pvuTipoTela.Id_TipoLogo`, con filas cargadas para unas técnicas y no para otras | `Spu_SolLogObtineTelaMuestra.sql` | confirmada | **movida a `telas-muestra.json`**, abierta por omisión |
+| R47.1 | **Definición:** la tela de muestra es la prenda física sobre la que bordado borda la muestra y la devuelve a la sucursal. No es la prenda del pedido | proceso-02 | confirmada | escrita en `telas-muestra.json` y en pantalla |
+| R47.2 | Con **bordado normal** aparecen muchas telas; con **dry action** el SP solo conoce **seis artículos**, todos playeras dry action | `Spu_SolLogObtineTelaMuestra.sql` (los nombra literalmente) | confirmada | los seis están cargados REAL; son la lista de reversión |
+| R47.3 | **Son dos ejes distintos y en el ERP ya viven en tablas que no se hablan**: `pvuTipoTela` (dónde se pide la muestra) y `pvuPosicionPrenda` × `pvcatloxlin.sblin` (dónde se usa el logotipo). Lo que los amarraba era la pantalla | `Spu_SolLogObtineTelaMuestra.sql` vs `spu_RegionesPrendaPosic_Sel.sql` | confirmada | **separados** en `telasCompatibles` y `prendasAplicables` |
+| R47.4 | La sublínea filtra las posiciones por técnica: **05 = Impreso DTF, 09 = Vinil**, el resto bordado. Impreso y vinil **no aceptan aro**: se prensan | `spu_RegionesPrendaPosic_Sel.sql`, `UscPosicionesEdit.cs:583-591` | confirmada | en `tecnicas.json` y ya implementado en `posicion-talla.ts` |
+| R47.5 | **Bordado con aplicación (tipo 2)** es la única técnica con restricción de prenda escrita: fuerza camisa, blusa u overol y excluye Manga, Cuello y Bastilla | `spu_RegionesPrendaPosic_Sel.sql` | confirmada | cargada en `prendasAplicables` |
+| R48 | Se elige **bordado dry** casi siempre porque cubre más prendas; con otra técnica habría que **digitalizar logotipos adicionales**, a $160 cada uno | Diego 2026-09-15 | confirmada | es el porqué de R52 |
+| R48.1 | El ERP **valida la medida siempre por exceso, nunca por defecto**: marca el pedido solo si el logotipo es MÁS GRANDE que el máximo | `Spu_ValMedLogoXPedido.sql` | confirmada | implementada en `posicion-talla.ts`; es la evidencia de que 8 × 7.6 se comporta como máximo |
+| R48.2 | El ERP guarda los hilos de un logotipo como **lista numerada** en `pvcatlogohil (cve_sucursal, cve_logo, cve_color, num)`. **No existe ninguna tabla que diga a qué parte del dibujo va cada hilo** | `Spu_SolLogInsertaHilos.sql` | confirmada | el mapa por área es NUESTRO; `hilosParaElNt()` deriva la lista numerada |
+| R48.3 | El emparejamiento automático del ERP es **distancia euclidiana en RGB crudo** contra todo el catálogo, sobre una paleta de ColorThief (`colorCount 255, quality 10, ignoreWhite false`), deduplicada por RGB | `ColorHilo.cs`, `ImageColorDetector.cs` | confirmada | replicado desde 2026-09-14 en `colorthief.ts` y `logo-compilador.ts`; v33 **lo conserva** y mide la confianza aparte |
+| R48.4 | La búsqueda de hilo del ERP es **un solo término contra clave Y nombre**, por contención, ordenado por nombre y luego clave | `Spu_SolLogObtieneColoresHilo.sql` | confirmada | implementada y además tolerante a acentos en `hilos-mapa.ts` |
+| R48.5 | Aros del ERP: **5.5, 8.5, 11, 13 y 28 cm**, lista cerrada. Áreas de medida por tipo: impreso 13×13, 20×20, 36×38, 38×58; vinil 13×13, 20×20, 27×22 | `spu_MedidasAros_Lkp.sql`, `spu_MedidasAreas_Lkp.sql` | confirmada | **cargadas REAL** en `limites-bordado.json` |
+| R48.6 | El manual de medidas admite **8 puntos** de contorno | `Spu_LimitePuntosManualMed_Sel.sql` | confirmada | cargado en `limites-bordado.json` |
+
+### Requisitos nuevos de Diego — no es como funciona hoy, es como debe funcionar
+
+| ID | Requisito | Por qué | En la plataforma |
+|---|---|---|---|
+| R49 | El sistema debe **identificar los colores del logotipo y asignarlos contra el catálogo de hilos**, como comportamiento normal | Hoy el ERP propone UN color, se equivoca (R19), y obliga a buscar el resto uno por uno | **implementado**: `sugerirHilos()` da una sugerencia por tono, con clave y confianza. Todo llega como sugerencia y el conjunto se confirma con un solo tap |
+| R50 | Debe existir una **herramienta para buscar el hilo por código** y asignarlo **a mano a las áreas** que lo llevan | Ella ya sabe qué hilo va; el sistema la obliga a pelear con una sugerencia equivocada antes de poder decirlo | **implementado**: buscador tolerante + asignación tocando el dibujo. El mapa no se confirma con áreas huérfanas |
+| R51 | El **mapa de hilos por área forma parte del output del logotipo** | Diseño necesita saber qué eligió una persona y qué propuso el sistema | **implementado**: `FichaLogotipo.mapaHilos` conserva `origen` y `confianza` hasta el papel |
+| R52 | **Cualquier logotipo debe poderse escoger en cualquier tela de muestra** | Cada digitalización extra cuesta $160 y una espera | **implementado**: matriz abierta por omisión, advertencia en vez de bloqueo, bitácora, y reversión con un campo del JSON |

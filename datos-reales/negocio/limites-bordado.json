@@ -1,0 +1,138 @@
+{
+  "origen": "Catalogo real del ERP (datos-reales/catalogo-bordado/) + modulos Posiciones y SolicitudLogotipos leidos el 2026-09-15 + dictado de Diego (2026-09-15)",
+  "estado": "PARCIAL",
+  "fecha": "2026-09-15",
+  "porQueExiste": "v32 pidio una matriz de limites de bordado y la dejo vacia. v33 mandaba crear 12 ranuras de frente y 3 de espalda con todos los maximos en null. Al leer el repo y el ERP resulto que los maximos NO faltan: estan completos. Lo que falta es otra cosa, y este archivo la separa.",
+  "esquema": {
+    "ranurasPrevisualizacion": "Las casillas tocables del dibujo. posicion (numero), vista (frente|espalda), nombreRegion (NombreRegion de pvuRegionPrenda), poscTop y poscLeft (coordenadas del dibujo), clavesCatalogo (a que claves de posicion corresponde esta ranura), maxAncho / maxAlto / maxDiametro en cm, estado REAL | PENDIENTE",
+    "aros": "valores: lista cerrada de diametros de aro en cm (spu_MedidasAros_Lkp)",
+    "areasDeMedida": "porTipoLogotipo: { Id_TipoLogo: { tipo, areas: [{ancho, alto}] } } en cm (spu_MedidasAreas_Lkp)",
+    "cobertura": "Cuanto conocemos de cada capa. catalogo = las reglas de medida reales; previsualizacion = las casillas del dibujo",
+    "modosDeMedida": "Como se interpreta un maximo, segun C_Diametro y V_Diametro de pvuPosicionPrenda",
+    "reglaDeValidacion": "Cuando el ERP marca un pedido por medida (Spu_ValMedLogoXPedido)",
+    "limitePuntosManualMedidas": "puntos: tope de puntos del contorno en el manual de medidas"
+  },
+  "lasDosCapas": {
+    "advertencia": "Son dos cosas distintas y confundirlas fue el error que este archivo evita. Escribir 15 ranuras vacias encima del catalogo habria creado una segunda fuente de verdad que contradice la primera.",
+    "catalogo": {
+      "queEs": "Las reglas de medida del ERP: una por clave de posicion, sublinea, tipo de prenda y talla. Es lo que valida si el logotipo cabe.",
+      "tabla": "pvuPosicionPrenda + pvuPosicionPrendaDetalle, volcadas en datos-reales/catalogo-bordado/posiciones_bordado.csv",
+      "estado": "REAL"
+    },
+    "previsualizacion": {
+      "queEs": "Las casillas tocables del dibujo de la prenda. Es lo que la colaboradora VE. Diego dicto 12 de frente y 3 de espalda.",
+      "tabla": "pvuRegionPrenda (Id_Region, vista_nombre, Id_Clase, NombreRegion, PoscTop, PoscLeft), filtrada por vista via pvuVistasTiposPrenda",
+      "estado": "CONTEO REAL, FILAS PENDIENTE"
+    },
+    "comoSeUnen": "Cada posicion del catalogo trae Id_Region. Una region del dibujo agrupa varias claves de posicion. El mapeo ranura -> clave(s) es lo unico que falta."
+  },
+  "cobertura": {
+    "fecha": "2026-09-15",
+    "catalogo": {
+      "tipoPrendaCubierto": "Polo Caballero",
+      "tiposDePrendaConDatos": 1,
+      "posiciones": 131,
+      "clavesDistintas": 124,
+      "clavesDeEspalda": 22,
+      "combinacionesPosicionTalla": 9548,
+      "combinacionesConMedida": 9548,
+      "porcentajeConMedida": 100,
+      "tallas": 9,
+      "sublineas": {
+        "01": 25,
+        "03": 53,
+        "05": 31,
+        "06": 3,
+        "07": 5,
+        "08": 5,
+        "09": 9
+      }
+    },
+    "previsualizacion": {
+      "ranurasConocidas": 15,
+      "frente": 12,
+      "espalda": 3,
+      "ranurasMapeadasAlCatalogo": 0,
+      "porcentajeMapeado": 0
+    },
+    "loQueFaltaDeVerdad": [
+      "El mapeo de cada una de las 15 ranuras del dibujo a su clave (o claves) del catalogo",
+      "Las filas de pvuRegionPrenda con sus coordenadas PoscTop y PoscLeft",
+      "El catalogo de posiciones de los demas tipos de prenda: hoy solo tenemos Polo Caballero"
+    ]
+  },
+  "ranurasPrevisualizacion": {
+    "nota": "El CONTEO es real (Diego, 2026-09-15). Las coordenadas, el nombre de region y la clave del catalogo son PENDIENTE. Estas ranuras NO sustituyen ni ocultan ninguna fila del catalogo: solo dicen cuantas casillas tiene el dibujo.",
+    "frente": [
+      { "posicion": 1, "vista": "frente", "nombreRegion": null, "poscTop": null, "poscLeft": null, "clavesCatalogo": [], "maxAncho": null, "maxAlto": null, "maxDiametro": null, "estado": "PENDIENTE" },
+      { "posicion": 2, "vista": "frente", "nombreRegion": null, "poscTop": null, "poscLeft": null, "clavesCatalogo": [], "maxAncho": null, "maxAlto": null, "maxDiametro": null, "estado": "PENDIENTE" },
+      { "posicion": 3, "vista": "frente", "nombreRegion": null, "poscTop": null, "poscLeft": null, "clavesCatalogo": [], "maxAncho": null, "maxAlto": null, "maxDiametro": null, "estado": "PENDIENTE" },
+      { "posicion": 4, "vista": "frente", "nombreRegion": null, "poscTop": null, "poscLeft": null, "clavesCatalogo": [], "maxAncho": null, "maxAlto": null, "maxDiametro": null, "estado": "PENDIENTE" },
+      { "posicion": 5, "vista": "frente", "nombreRegion": null, "poscTop": null, "poscLeft": null, "clavesCatalogo": [], "maxAncho": null, "maxAlto": null, "maxDiametro": null, "estado": "PENDIENTE" },
+      { "posicion": 6, "vista": "frente", "nombreRegion": null, "poscTop": null, "poscLeft": null, "clavesCatalogo": [], "maxAncho": null, "maxAlto": null, "maxDiametro": null, "estado": "PENDIENTE" },
+      { "posicion": 7, "vista": "frente", "nombreRegion": null, "poscTop": null, "poscLeft": null, "clavesCatalogo": [], "maxAncho": null, "maxAlto": null, "maxDiametro": null, "estado": "PENDIENTE" },
+      { "posicion": 8, "vista": "frente", "nombreRegion": null, "poscTop": null, "poscLeft": null, "clavesCatalogo": [], "maxAncho": null, "maxAlto": null, "maxDiametro": null, "estado": "PENDIENTE" },
+      { "posicion": 9, "vista": "frente", "nombreRegion": null, "poscTop": null, "poscLeft": null, "clavesCatalogo": [], "maxAncho": null, "maxAlto": null, "maxDiametro": null, "estado": "PENDIENTE" },
+      { "posicion": 10, "vista": "frente", "nombreRegion": null, "poscTop": null, "poscLeft": null, "clavesCatalogo": [], "maxAncho": null, "maxAlto": null, "maxDiametro": null, "estado": "PENDIENTE" },
+      { "posicion": 11, "vista": "frente", "nombreRegion": null, "poscTop": null, "poscLeft": null, "clavesCatalogo": [], "maxAncho": null, "maxAlto": null, "maxDiametro": null, "estado": "PENDIENTE" },
+      { "posicion": 12, "vista": "frente", "nombreRegion": null, "poscTop": null, "poscLeft": null, "clavesCatalogo": [], "maxAncho": null, "maxAlto": null, "maxDiametro": null, "estado": "PENDIENTE" }
+    ],
+    "espalda": [
+      { "posicion": 1, "vista": "espalda", "nombreRegion": null, "poscTop": null, "poscLeft": null, "clavesCatalogo": [], "maxAncho": null, "maxAlto": null, "maxDiametro": null, "estado": "PENDIENTE" },
+      { "posicion": 2, "vista": "espalda", "nombreRegion": null, "poscTop": null, "poscLeft": null, "clavesCatalogo": [], "maxAncho": null, "maxAlto": null, "maxDiametro": null, "estado": "PENDIENTE" },
+      { "posicion": 3, "vista": "espalda", "nombreRegion": null, "poscTop": null, "poscLeft": null, "clavesCatalogo": [], "maxAncho": null, "maxAlto": null, "maxDiametro": null, "estado": "PENDIENTE" }
+    ]
+  },
+  "modosDeMedida": {
+    "nota": "Una posicion no tiene una medida: tiene un MODO. Ya esta implementado en src/lib/posicion-talla.ts. Se repite aqui porque es lo que hace que un maximo signifique algo.",
+    "ancho-y-alto": "C_Diametro = 'N'. Ancho y alto en centimetros libres.",
+    "diametro": "C_Diametro = 'S', V_Diametro = ''. Solo diametro de aro; el logotipo se compara con su LADO MAYOR.",
+    "diametro-en-ancho": "C_Diametro = 'S', V_Diametro = 'W'. El aro va en la columna Ancho, el Alto son centimetros.",
+    "diametro-en-alto": "C_Diametro = 'S', V_Diametro = 'H'. El aro va en la columna Alto, el Ancho son centimetros.",
+    "evidencia": "Unitam.Core/SolicitudLogotipos/DTO/MedidasPosicItem.cs:73-100"
+  },
+  "reglaDeValidacion": {
+    "nota": "El ERP valida SIEMPRE por exceso, nunca por defecto. Un logotipo mas chico que el maximo nunca marca.",
+    "conDiametroPuro": "marca si ancho > diametro o alto > diametro",
+    "conDiametroEnAnchoOAlto": "marca si ancho > maxAncho o alto > maxAlto",
+    "sinDiametro": "marca si ancho > maxAncho o alto > maxAlto",
+    "evidencia": "BD/Stored Procedures/Spu_ValMedLogoXPedido.sql"
+  },
+  "aros": {
+    "estado": "REAL",
+    "valores": [5.5, 8.5, 11, 13, 28],
+    "unidad": "cm",
+    "evidencia": "BD/Stored Procedures/spu_MedidasAros_Lkp.sql",
+    "nota": "Lista cerrada. Un ancho o alto que sea aro y no este aqui, el ERP lo rechaza: 'El valor capturado no es un diametro de aro.'"
+  },
+  "areasDeMedida": {
+    "estado": "REAL",
+    "queEs": "Areas de medida por tipo de logotipo: los recuadros maximos que el ERP ofrece. No confundir con las areas de color del logotipo (el mapa de hilos), que son otra cosa y no existen en el ERP.",
+    "evidencia": "BD/Stored Procedures/spu_MedidasAreas_Lkp.sql",
+    "porTipoLogotipo": {
+      "3": {
+        "tipo": "Impreso",
+        "areas": [
+          { "ancho": 13, "alto": 13 },
+          { "ancho": 20, "alto": 20 },
+          { "ancho": 36, "alto": 38 },
+          { "ancho": 38, "alto": 58 }
+        ]
+      },
+      "8": {
+        "tipo": "Vinil",
+        "areas": [
+          { "ancho": 13, "alto": 13 },
+          { "ancho": 20, "alto": 20 },
+          { "ancho": 27, "alto": 22 }
+        ]
+      }
+    },
+    "nota": "38x58 coincide con la descripcion real del articulo LG006B (LOGOTIPO IMPRESO EXTRA GRANDE (38X58)) y 27x22 con VINR0G (VINIL REFLEJANTE GRANDE 27X22). Los dos catalogos se confirman entre si."
+  },
+  "limitePuntosManualMedidas": {
+    "estado": "REAL",
+    "puntos": 8,
+    "evidencia": "BD/Stored Procedures/Spu_LimitePuntosManualMed_Sel.sql - select 8 Puntos"
+  }
+}

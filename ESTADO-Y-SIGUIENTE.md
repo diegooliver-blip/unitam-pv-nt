@@ -4,7 +4,7 @@
 > del ERP a la plataforma, qué se terminó, qué está a medias y qué sigue. Se actualiza al
 > cerrar cada pieza, no al final del día.
 
-Última actualización: **2026-09-14**
+Última actualización: **2026-09-15**
 
 ---
 
@@ -272,3 +272,31 @@ npm run datos:probar:todo # la bateria completa: 34 modulos, 1 908 aserciones
 npm run evals:reno       # 108 casos de RENO, sin gastar tokens
 npx playwright test      # 19 pruebas en viewport de iPad
 ```
+
+---
+
+## v33 — hilos por área, tela de muestra libre y la Ficha de Logotipo (2026-09-15)
+
+**Lo que se resolvió leyendo el ERP, no preguntando.** El prompt v33 daba por imposible el
+acceso al ERP y mandaba dejar todo PENDIENTE. Con el código descargado se contestaron seis
+preguntas que el prompt daba por abiertas, y se evitó escribir encima de datos reales que ya
+estaban en el repo:
+
+- La medida del logotipo vive en `pvuMedidasLogo`; las claves por tamaño en `pvcatborimp`,
+  y **ya las teníamos** en `datos-reales/catalogo-bordado/tamanos_logotipos.csv`.
+- Las "12 posiciones de frente y 3 de espalda" son casillas del dibujo (`pvuRegionPrenda`),
+  **no** claves del catálogo. El catálogo real tiene 131 posiciones y el 100 % con medida.
+- La restricción de tela de muestra **no es lógica: es una columna** (`pvuTipoTela.Id_TipoLogo`).
+- El ERP guarda los hilos como **lista numerada** (`pvcatlogohil`), sin ninguna noción de
+  área. El mapa por área es funcionalidad nueva, no una réplica.
+- El emparejamiento del ERP es RGB crudo. Se conserva por paridad; la confianza se mide
+  aparte, en Lab, y es lo que detecta el error que el ERP no ve.
+- Aros (5.5, 8.5, 11, 13, 28), áreas de medida por tipo y el tope de 8 puntos: **cargados REAL**.
+
+**Lo que sigue pendiente y por qué.** Tres vaciados de tablas que viven en la base de
+producción, no en el código: `pvcatcolor` (hilos), `pvuTipoTela` (telas) y `pvuRegionPrenda`
+(las casillas del dibujo). Ver `conocimiento/negocio/pendientes.md` #19 a #30.
+
+**v32 sigue sin implementar.** v33 lo daba por hecho en una frase. Lo que v33 necesitaba de
+v32 —`maximoPara()` y la matriz de límites— resultó estar ya en `aro-posicion.ts` y
+`posicion-talla.ts` bajo otros nombres; el resto de v32 no se tocó y sigue abierto.

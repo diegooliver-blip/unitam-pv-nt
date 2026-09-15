@@ -1,41 +1,77 @@
 {
-  "origen": "Colaboradoras de sucursal, proceso-02",
+  "origen": "Colaboradoras de sucursal (proceso-02) + modulo SolicitudLogotipos del ERP, leido el 2026-09-15",
   "estado": "PARCIAL",
-  "fecha": "2026-09-11",
-  "pregunta": "Cuestionario: lista completa de tecnicas y que prendas habilita cada una",
-  "nota": "La tecnica habilita el manual de medidas Y LIMITA que prendas y que telas de muestra se pueden elegir (R15). La colaboradora dijo que vienen una serie de opciones: la lista de abajo NO esta completa.",
+  "fecha": "2026-09-15",
+  "pregunta": "Vaciado de pvuCatTipoLogotipo (Id_TipoLogo, Descripcion) y de pvuTipoTela",
+  "nota": "La tecnica habilita el manual de medidas y hasta v33 LIMITABA a la vez dos cosas distintas (R15): en que telas se puede pedir la muestra y en que prendas se puede usar el logotipo. En el ERP esas dos cosas viven en tablas separadas; era la pantalla la que las amarraba. Aqui quedan en campos distintos.",
   "esquema": {
     "nombre": "como la nombra la sucursal",
-    "limitaA": "categorias de prenda permitidas; vacio = PENDIENTE, no = sin limite",
+    "idTipoLogo": "Id_TipoLogo de pvuCatTipoLogotipo, cuando se conoce",
+    "telasCompatibles": "EJE 1 - en que telas de muestra se puede PEDIR la muestra. vacio = sin restriccion propia; la matriz de telas-muestra.json manda",
+    "prendasAplicables": "EJE 2 - en que prendas se puede USAR el logotipo digitalizado. vacio = PENDIENTE, no = sin limite",
+    "sublinea": "sblin de pvcatloxlin que el ERP usa para filtrar las posiciones de esta tecnica",
     "estado": "REAL | PENDIENTE"
+  },
+  "separacionDeEjes": {
+    "fecha": "2026-09-15",
+    "queCambio": "El campo unico limitaA se partio en telasCompatibles y prendasAplicables. Cambiar uno ya no altera el otro.",
+    "evidencia": "telasCompatibles sale de pvuTipoTela.Id_TipoLogo (Spu_SolLogObtineTelaMuestra.sql); prendasAplicables sale de pvuPosicionPrenda cruzado con pvcatloxlin.sblin (spu_RegionesPrendaPosic_Sel.sql). Dos tablas que no se cruzan.",
+    "dondeEstaba": "limitaA: ['playera'] en bordado dry"
   },
   "tecnicas": [
     {
       "nombre": "bordado",
-      "limitaA": [],
+      "idTipoLogo": 1,
+      "telasCompatibles": [],
+      "prendasAplicables": [],
+      "sublinea": null,
       "estado": "REAL",
-      "fuente": "proceso-02, 2026-09-11"
+      "fuente": "proceso-02, 2026-09-11",
+      "observacion": "Es la lista de referencia de 'completo' para la tela de muestra: con bordado normal aparecen muchas opciones."
     },
     {
       "nombre": "bordado dry",
-      "limitaA": [
-        "playera"
-      ],
+      "idTipoLogo": null,
+      "telasCompatibles": [],
+      "prendasAplicables": [],
+      "sublinea": null,
       "estado": "REAL",
       "fuente": "proceso-02, 2026-09-11",
-      "observacion": "unico caso de limitacion confirmado"
+      "observacion": "Hasta v33 traia limitaA: ['playera'], que en realidad describia el EJE 1 (solo se podian pedir muestras en playeras dry action, seis articulos). El eje 2 es lo contrario: dry es la tecnica que cubre MAS prendas, y por eso se elige. R47.2, R47.3, R48."
     },
     {
       "nombre": "bordado aplicacion",
-      "limitaA": [],
+      "idTipoLogo": 2,
+      "telasCompatibles": [],
+      "prendasAplicables": [
+        "PT_CAMISA",
+        "PT_BLUSA",
+        "PT_OVEROL"
+      ],
+      "sublinea": null,
       "estado": "REAL",
-      "fuente": "proceso-02, 2026-09-11"
+      "fuente": "spu_RegionesPrendaPosic_Sel.sql - IF @pIdTipoLogo = 2",
+      "observacion": "Unica tecnica con restriccion de prenda REAL escrita en el ERP: fuerza camisa, blusa u overol y excluye las regiones Manga, Cuello y Bastilla. Esa si es una regla, no una tabla a medio cargar."
     },
     {
       "nombre": "impreso",
-      "limitaA": [],
+      "idTipoLogo": 3,
+      "telasCompatibles": [],
+      "prendasAplicables": [],
+      "sublinea": "05",
       "estado": "REAL",
-      "fuente": "proceso-02, 2026-09-11"
+      "fuente": "spu_RegionesPrendaPosic_Sel.sql - lin.sblin = '05'",
+      "observacion": "Impreso DTF. No acepta medidas en diametro: se prensa, no se borda, asi que no hay aro."
+    },
+    {
+      "nombre": "vinil",
+      "idTipoLogo": 8,
+      "telasCompatibles": [],
+      "prendasAplicables": [],
+      "sublinea": "09",
+      "estado": "REAL",
+      "fuente": "spu_RegionesPrendaPosic_Sel.sql - lin.sblin = '09'",
+      "observacion": "Vinil reflejante. Tampoco acepta diametro."
     }
   ],
   "listaCompleta": false

@@ -72,7 +72,9 @@ test("un logo con margen sale recortado, medido y clasificado", async ({ page })
    * El aro se elige solo —el mas chico donde quepa SIN pasarse del que admite
    * la posicion elegida— y de el sale la escala. */
   await expect(page.getByText(/^\d+(\.\d)? × \d+(\.\d)? cm$/)).toBeVisible();
-  await expect(page.getByText(/el mas chico donde el logotipo cabe en esta posicion/i)).toBeVisible();
+  await expect(
+    page.getByText(/el mas chico donde el logotipo cabe en esta posicion/i),
+  ).toBeVisible();
   // 4 cm es Chico en bordado (tope 13).
   await expect(page.getByText("Chico", { exact: true })).toBeVisible();
   // Y el archivo sale en JPG, que es lo único que el sistema consume.

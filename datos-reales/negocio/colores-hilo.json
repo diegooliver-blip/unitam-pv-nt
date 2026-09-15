@@ -1,14 +1,40 @@
 {
-  "origen": "Colaboradoras de sucursal, proceso-02 + modulo ColoresHilos del ERP",
+  "origen": "Colaboradoras de sucursal (proceso-02) + modulos ColoresHilos, SolicitudLogotipos y Utils/ColorDetector del ERP, releidos el 2026-09-15",
   "estado": "PENDIENTE",
-  "fecha": "2026-09-14",
+  "fecha": "2026-09-15",
   "pregunta": "Vaciado de la tabla pvcatcolor: cve_color, color, rgb, activo",
-  "nota": "El catalogo EXISTE en el ERP y su forma ya esta confirmada en codigo (Unitam.Repositories/ColoresHilos/CatColorRepository.cs:36-39 y Unitam.DataEntities/ColoresHilos/Usp_pvcatcolor_Ins.cs). Guarda el RGB real de cada hilo, asi que el color se puede dibujar sin aproximarlo. Faltan las filas, no el esquema. Los ejemplos vistos en vivo (naranja 1254, rojo 1018) NO se cargan: dos filas no son un catalogo y cargarlas haria creer que hay uno.",
+  "nota": "El catalogo EXISTE en el ERP y su forma esta confirmada en codigo. Guarda el RGB real de cada hilo, asi que el color se puede dibujar sin aproximarlo. Faltan las filas, no el esquema. Los ejemplos vistos en vivo (naranja 1254, rojo 1018) NO se cargan: dos filas no son un catalogo y cargarlas haria creer que hay uno.",
+  "porQueSiguePendiente": "El codigo fuente del ERP esta descargado, pero pvcatcolor es una TABLA, no codigo. Sus filas viven en la base de datos de produccion, que no esta en el checkout. Lo que si se saco del codigo es todo lo demas: el esquema, la busqueda, el emparejamiento y como se guardan los hilos de un logotipo.",
   "esquema": {
     "clave": "cve_color en el ERP; la clave numerica con la que la disenadora lo pide",
     "nombre": "color en el ERP; como se le dice",
-    "rgb": "rgb en el ERP; el color real del hilo, NO una aproximacion nuestra",
+    "rgb": "rgb en el ERP, en formato 'rgb(r,g,b)'; el color real del hilo, NO una aproximacion nuestra",
     "activo": "activo en el ERP; un hilo dado de baja no se puede elegir"
+  },
+  "busqueda": {
+    "estado": "REAL",
+    "regla": "Un solo termino busca a la vez en clave y en nombre, por contencion, y ordena por nombre y luego por clave.",
+    "sql": "set @cadterm = '%'+rtrim(ltrim(@cadterm))+'%'; select ... from pvcatcolor where (cve_color like @cadterm) or (color like @cadterm) order by color, cve_color",
+    "evidencia": "BD/Stored Procedures/Spu_SolLogObtieneColoresHilo.sql",
+    "nota": "Por eso '1018' y 'rojo' encuentran lo mismo: el nombre del hilo ES 'Rojo 1018', asi que el numero aparece en las dos columnas."
+  },
+  "emparejamientoAutomatico": {
+    "estado": "REAL",
+    "algoritmo": "Distancia euclidiana en RGB crudo contra todo el catalogo, se queda con el primero.",
+    "formula": "sqrt((R1-R2)^2 + (G1-G2)^2 + (B1-B2)^2)",
+    "evidencia": "Unitam.Utils/ColorDetector/Models/ColorHilo.cs - FindClosestColorByRGB / RGBDistance",
+    "paleta": "ColorThief sobre la imagen (escalada a 700 si excede 1200), colorCount 255, quality 10, ignoreWhite false; se toman N, se mapea cada uno a su hilo mas cercano y se DEDUPLICA por RGB.",
+    "evidenciaPaleta": "Unitam.Utils/ColorDetector/ImageColorDetector.cs - GetColorPalette",
+    "decision": "Se conserva el RGB crudo como el emparejamiento oficial, para no proponer un hilo distinto al que propone el ERP. La distancia perceptual (CIE76 sobre Lab) se calcula aparte y SOLO alimenta la confianza: es lo que detecta que la sugerencia del ERP es de las que se equivocan (R19). Ver src/lib/hilos-mapa.ts.",
+    "yaImplementado": "src/lib/colorthief.ts y src/lib/logo-compilador.ts replican esto constante por constante desde el 2026-09-14."
+  },
+  "comoGuardaElErpLosHilosDeUnLogotipo": {
+    "estado": "REAL",
+    "tabla": "pvcatlogohil (cve_sucursal, cve_logo, cve_color, num)",
+    "forma": "Una LISTA NUMERADA de hilos por logotipo. num es el orden del hilo, del 1 al 12.",
+    "evidencia": "BD/Stored Procedures/Spu_SolLogInsertaHilos.sql",
+    "hallazgoCritico": "El ERP NO guarda a que parte del dibujo va cada hilo. No existe ninguna tabla de areas del logotipo. El mapa de hilos por area que pidio Diego (R50, R51) es funcionalidad NUEVA: no se esta replicando el ERP, se esta agregando algo que el ERP no tiene.",
+    "consecuenciaDeDiseno": "El mapa por area es nuestro; la lista numerada sigue siendo lo que viaja al NT. El mapa DERIVA la lista (orden de primera aparicion) para que el payload siga siendo valido. Si se pierde el mapa, el pedido no se rompe."
   },
   "limite": {
     "maxPorLogotipo": 12,

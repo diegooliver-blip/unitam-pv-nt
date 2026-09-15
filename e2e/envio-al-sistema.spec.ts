@@ -71,7 +71,9 @@ test("el logotipo ajustado se convierte en un alta que el NT aceptaría", async 
   await expect(page.getByText("PB4329", { exact: true })).toBeVisible();
 
   // Lo que quedaría escrito: la descripción en MAYÚSCULAS, como hace el INSERT.
-  await expect(page.getByText("MANTENIMIENTO Y MONTAJE", { exact: true })).toBeVisible();
+  // `.first()` porque desde v33 la Ficha de Logotipo, más abajo, también la
+  // muestra: es el mismo dato leído del mismo lugar, no una segunda verdad.
+  await expect(page.getByText("MANTENIMIENTO Y MONTAJE", { exact: true }).first()).toBeVisible();
   await expect(page.getByText("Bordado", { exact: true }).last()).toBeVisible();
 
   // Y el contorno viaja con sus puntos, no vacío.
