@@ -7,6 +7,7 @@ import {
 } from "@/lib/logo-observaciones";
 import { altaBloqueada, aroQueLeQueda, faltaParaSolicitar, type FaltaAlta } from "@/lib/logo-alta";
 import { claveDeTamano, opcionTamano, type ResolucionClaveTamano } from "@/lib/clave-tamano";
+import { paletaDelErp, tamanoParaDetectar } from "@/lib/colorthief";
 import { contornoDe, confianzaDelTrazo, mascaraDe, type Mascara } from "@/lib/logo-trazo";
 import {
   derivarTamano,
@@ -101,43 +102,28 @@ export const LADO_AL_ENCOGER = 700;
 export function ladoParaPaleta(ancho: number, alto: number): { ancho: number; alto: number } {
   if (ancho <= LIMITE_ANTES_DE_ENCOGER && alto <= LIMITE_ANTES_DE_ENCOGER) return { ancho, alto };
   const factor = Math.min(LADO_AL_ENCOGER / ancho, LADO_AL_ENCOGER / alto);
-  return { ancho: Math.round(ancho * factor), alto: Math.round(alto * factor) };
+  // El ERP TRUNCA aqui, no redondea: un pixel de diferencia cambia la paleta.
+  return tamanoParaDetectar(ancho, alto);
 }
 
-/** Los colores dominantes, ordenados por cuántos píxeles los usan.
+/* LA PALETA APROXIMADA POR CUBOS SE FUE, y conviene saber por qué.
  *
- * NO ES ColorThief. El ERP usa ColorThief con cuantización por corte de mediana
- * (`colorCount: 255, quality: 10, ignoreWhite: false`); esto agrupa por cubos y
- * ordena por frecuencia, que da un resultado parecido pero **no idéntico**.
- * Está declarado a propósito: el día que se quiera coincidir clavo con clavo,
- * se porta el algoritmo y se quita este aviso.
+ * Aquí vivía una agrupación por cubos ordenada por frecuencia: daba colores
+ * parecidos a los del ERP pero **no los mismos**. Ya no hace falta aproximar:
+ * `src/lib/colorthief.ts` es el puerto del algoritmo real —ColorThief con
+ * cuantización por corte de mediana, tal como lo llama `ImageColorDetector`—,
+ * así que la sugerencia de hilos coincide con la de allá.
  *
- * `ignoreWhite: false` sí se respeta: el blanco compite como cualquier color. */
-export function paletaDominante(datos: ImageData, mascara: Mascara, cuantos: number): Rgb[] {
-  const { data: d } = datos;
-  const cubos = new Map<number, { r: number; g: number; b: number; n: number }>();
-
-  for (let p = 0; p < mascara.ancho * mascara.alto; p += 1) {
-    if (!mascara.tinta(p)) continue;
-    const i = p * 4;
-    const r = d[i] ?? 0;
-    const g = d[i + 1] ?? 0;
-    const b = d[i + 2] ?? 0;
-    // Cubos de 32 niveles por canal: suficiente para distinguir hilos.
-    const llave = ((r >> 3) << 10) | ((g >> 3) << 5) | (b >> 3);
-    const c = cubos.get(llave) ?? { r: 0, g: 0, b: 0, n: 0 };
-    c.r += r;
-    c.g += g;
-    c.b += b;
-    c.n += 1;
-    cubos.set(llave, c);
-  }
-
-  return [...cubos.values()]
-    .sort((a, b) => b.n - a.n)
-    .slice(0, cuantos)
-    .map((c) => ({ r: Math.round(c.r / c.n), g: Math.round(c.g / c.n), b: Math.round(c.b / c.n) }));
-}
+ * Dos cosas que el puerto destapó y que NO son defectos nuestros:
+ *
+ *  1. El ERP propone hilos fantasma. Una imagen de un solo color rojo, pidiendo
+ *     cinco hilos, devuelve rojo Y NEGRO: el negro sale de cajas vacías que
+ *     promedian casi-negro y se llevan lugares de la lista.
+ *  2. El primer color de la paleta NO es el más frecuente. El orden final es
+ *     por conteo × volumen, no por población. Con dos tercios rojo y un tercio
+ *     azul, el ERP devuelve el azul primero. Rotularlo como "color dominante"
+ *     sería mentir igual que allá.
+ */
 
 /* ── 3. El JPG que el ERP consume ────────────────────────────────────────── */
 
@@ -373,7 +359,12 @@ export async function ajustarLogotipo(src: string, encargo: Encargo): Promise<Re
       ? opcionTamano(encargo.tecnica, idTamano, medidas.anchoCm, medidas.altoCm)
       : null;
 
-  const paleta = paletaDominante(datos, mascara, 12);
+  /* La paleta sale del MISMO algoritmo que el ERP —ColorThief con corte de
+   * mediana, colorCount 255, quality 10, ignoreWhite false— y sobre la imagen
+   * COMPLETA, no solo sobre el logotipo: alla se manda el bitmap del control
+   * tal cual. Limitarla a la mascara daria mejores colores y dejaria de
+   * coincidir, que es justo lo que no queremos. */
+  const paleta = paletaDelErp(datos.data, datos.width, datos.height, 12);
   const hilos = hilosDePaleta(paleta, encargo.cuantosHilos ?? 5, encargo.catalogoHilos);
   if (encargo.catalogoHilos.length === 0) {
     dudas.push({
