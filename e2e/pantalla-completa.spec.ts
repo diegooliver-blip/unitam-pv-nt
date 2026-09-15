@@ -67,9 +67,10 @@ test("el panel de hilos abre del tamaño de la pantalla, no de la tarjeta", asyn
   expect(caja.x).toBe(0);
   expect(caja.y).toBe(0);
 
-  /* Y con la pantalla entera, las columnas caben sin colapsar ni encimarse. */
-  await page.getByTestId("leer-colores").click();
-  await expect(page.getByTestId("areas").locator("li")).not.toHaveCount(0);
+  /* Y con la pantalla entera, las columnas caben sin colapsar ni encimarse.
+   * Los hilos viven en su propia pestaña desde que el estudio se reestructuró. */
+  await page.getByTestId("pestana-hilos").click();
+  await expect(page.getByTestId("areas").locator("li").first()).toBeVisible();
   await page.getByTestId("buscar-hilo").fill("rojo");
   const areas = (await page.getByTestId("areas").boundingBox())!;
   const res = (await page.getByTestId("resultados-hilo").boundingBox())!;

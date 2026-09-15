@@ -76,13 +76,15 @@ test("confirmar cierra; ajustar abre el estudio con el mapa ya puesto", async ({
   await page.getByTestId("ir-a-ajustar-hilos").click();
   await expect(page.getByTestId("hilos-pantalla-completa")).toBeVisible();
 
-  /* El estudio NO arranca vacío: llega con lo que ya se leyó. Nadie vuelve a
-   * tocar "leer los colores" para ver lo mismo. */
-  await expect(page.getByTestId("areas").locator("li").first()).toBeVisible();
-
-  /* Y trae el bastidor a escala, con su máximo de posición. */
+  /* Abre en la pestaña 1, con la respuesta de mostrador y el bastidor a escala. */
+  await expect(page.getByTestId("respuesta")).toBeVisible();
   await expect(page.getByTestId("previa-del-aro")).toBeVisible();
   await expect(page.getByTestId("aro-elegido")).toContainText(/Bastidor de|Sin bastidor/);
+
+  /* Y la pestaña de hilos NO arranca vacía: llega con lo que ya se leyó. Nadie
+   * vuelve a tocar "leer los colores" para ver lo mismo. */
+  await page.getByTestId("pestana-hilos").click();
+  await expect(page.getByTestId("areas").locator("li").first()).toBeVisible();
 });
 
 test("la técnica que viene puesta es bordado dry action", async ({ page }) => {

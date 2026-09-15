@@ -1,0 +1,419 @@
+import { useMemo, useState } from "react";
+import { ChevronRight, MapPin, Palette, ClipboardList } from "lucide-react";
+import {
+  ajustarLogotipo,
+  buscarPosicion,
+  clavePosicion,
+  esFallo,
+  maximoDe,
+  posicionesDelModelo,
+  tallasDePosicion,
+  type AjusteDeLogotipo,
+  type PosicionDelCatalogo,
+} from "@/lib/ajuste-logo";
+import { encuadreDe } from "@/lib/bordado";
+import { formatoMXN } from "@/lib/datos-reales";
+import { PreviaDelAro } from "@/components/erp/PreviaDelAro";
+import { aroParaLaPosicion, topeDeLaPosicionElegida } from "@/lib/aro-posicion";
+import { MapaDeHilos } from "@/components/erp/MapaDeHilos";
+import { ResumenDelBordado } from "@/components/erp/ResumenDelBordado";
+import type { MapaDeHilos as Mapa } from "@/lib/hilos-mapa";
+
+/* El estudio del bordado.
+ *
+ * POR QUÉ SE REHIZO. Estaba apilado: tres bloques largos uno debajo del otro,
+ * cada uno con sus propios controles, y la misma información —la posición, la
+ * medida— repetida en dos de ellos. Se recorría, no se entendía. Lo que sigue
+ * cambia la forma, no solo el orden:
+ *
+ *  · TRES PESTAÑAS, no tres muros. Se ve UNA cosa a la vez, y el paso en el que
+ *    estás se ve de un golpe sin bajar la pantalla.
+ *  · UNA SOLA MANERA DE ELEGIR CADA COSA. El lugar se elige tocando el lugar;
+ *    ya no hay además un desplegable que hace lo mismo más abajo.
+ *  · TODO CERRADO HASTA QUE SE PIDE. Las variantes de un lugar —veintiuna en
+ *    pecho izquierdo— no se abren solas. Primero la respuesta; el detalle, si
+ *    lo pides.
+ *  · LO QUE IMPORTA, EN GRANDE. La medida final, el bastidor y el precio son la
+ *    respuesta de mostrador, y van arriba, no al final de una tabla.
+ */
+
+const PESTANAS = [
+  { id: "donde", n: "1", titulo: "Dónde va", Icono: MapPin },
+  { id: "hilos", n: "2", titulo: "De qué color", Icono: Palette },
+  { id: "resumen", n: "3", titulo: "Lo que quedó", Icono: ClipboardList },
+] as const;
+
+type Pestana = (typeof PESTANAS)[number]["id"];
+
+type Props = {
+  src: string;
+  modelo: string;
+  tecnica: string;
+  anchoCm: number | null;
+  altoCm: number | null;
+  posicion: string;
+  talla: string;
+  onPosicion: (clave: string) => void;
+  onTalla: (talla: string) => void;
+  mapa: Mapa | null;
+  onMapa: (m: Mapa) => void;
+};
+
+export function EstudioDeBordado({
+  src,
+  modelo,
+  tecnica,
+  anchoCm,
+  altoCm,
+  posicion,
+  talla,
+  onPosicion,
+  onTalla,
+  mapa,
+  onMapa,
+}: Props) {
+  const [pestana, setPestana] = useState<Pestana>("donde");
+
+  const ajuste = useMemo(() => {
+    if (anchoCm == null || altoCm == null || !posicion) return null;
+    const r = ajustarLogotipo({
+      anchoCm,
+      altoCm,
+      posicion,
+      talla,
+      modelo,
+      tipo: 1,
+      lista: "MENUDEO",
+    });
+    return esFallo(r) ? null : r;
+  }, [anchoCm, altoCm, posicion, talla, modelo]);
+
+  return (
+    <div className="mx-auto max-w-5xl" data-testid="estudio-de-bordado">
+      {/* ── Las tres pestañas ──────────────────────────────────────────── */}
+      <nav className="sticky top-0 z-10 -mx-4 flex gap-1 bg-background px-4 pt-1 pb-2">
+        {PESTANAS.map((p) => {
+          const activa = p.id === pestana;
+          return (
+            <button
+              key={p.id}
+              type="button"
+              onClick={() => setPestana(p.id)}
+              data-testid={`pestana-${p.id}`}
+              aria-current={activa ? "step" : undefined}
+              className={`touch press flex flex-1 items-center justify-center gap-2 rounded-xl border px-3 py-2.5 text-xs font-bold ${
+                activa
+                  ? "border-primary bg-primary text-primary-foreground"
+                  : "border-border bg-card text-muted-foreground"
+              }`}
+            >
+              <p.Icono className="size-4 shrink-0" aria-hidden />
+              <span className="truncate">
+                {p.n} · {p.titulo}
+              </span>
+            </button>
+          );
+        })}
+      </nav>
+
+      {/* ── La respuesta, siempre visible ──────────────────────────────── */}
+      {ajuste && <Respuesta ajuste={ajuste} />}
+
+      {pestana === "donde" && (
+        <DondeVa
+          modelo={modelo}
+          talla={talla}
+          posicion={posicion}
+          onPosicion={onPosicion}
+          onTalla={onTalla}
+          ajuste={ajuste}
+        />
+      )}
+
+      {pestana === "hilos" && (
+        <div className="mt-4">
+          <MapaDeHilos src={src} amplio inicial={mapa} onMapa={onMapa} />
+        </div>
+      )}
+
+      {pestana === "resumen" && (
+        <div className="mt-4 rounded-2xl border border-border bg-card p-4">
+          <ResumenDelBordado ajuste={ajuste} mapa={mapa} tecnica={tecnica} />
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* ── La respuesta de mostrador ───────────────────────────────────────────── */
+
+/** Lo que contesta la pregunta de la clienta: de qué tamaño queda y cuánto
+ *  cuesta. Va arriba de todo y en las tres pestañas, porque es lo que cambia
+ *  cuando se toca cualquier cosa. */
+function Respuesta({ ajuste }: { ajuste: AjusteDeLogotipo }) {
+  /* El bastidor sale de la MISMA cuenta que el dibujo de al lado. Tenerlo en
+   * dos lados con dos cuentas distintas producía lo peor que puede hacer una
+   * pantalla: contradecirse a sí misma —"sin aro" arriba y "bastidor de 11 cm"
+   * a la derecha—. Que una posición se mida en centímetros libres no quiere
+   * decir que se borde sin bastidor: se monta igual, y cuál se monta lo decide
+   * `aroParaLaPosicion`. */
+  const diagonal = Math.sqrt(ajuste.final.anchoCm ** 2 + ajuste.final.altoCm ** 2);
+  const { aro } = aroParaLaPosicion(topeDeLaPosicionElegida(ajuste.posicion.clave), diagonal);
+  return (
+    <div
+      className="mt-3 grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-border bg-border sm:grid-cols-4"
+      data-testid="respuesta"
+    >
+      <Dato
+        etiqueta="Queda de"
+        valor={`${ajuste.final.anchoCm.toFixed(1)} × ${ajuste.final.altoCm.toFixed(1)} cm`}
+        pie={ajuste.cabiaSinAjustar ? "cabe sin cambios" : "se redujo para caber"}
+      />
+      <Dato
+        etiqueta="Bastidor"
+        valor={aro != null ? `${aro} cm` : "sin bastidor posible"}
+        pie={
+          ajuste.aroCm != null
+            ? "la posición se mide con aro"
+            : "la posición se mide en centímetros"
+        }
+      />
+      <Dato
+        etiqueta="Tamaño"
+        valor={ajuste.tamano.nombre ?? "—"}
+        pie={ajuste.tamano.clave ?? "sin clave"}
+      />
+      <Dato
+        etiqueta="Cuesta"
+        valor={ajuste.tamano.precio != null ? formatoMXN(ajuste.tamano.precio) : "—"}
+        pie="lo decide la posición"
+      />
+    </div>
+  );
+}
+
+function Dato({ etiqueta, valor, pie }: { etiqueta: string; valor: string; pie: string }) {
+  return (
+    <div className="bg-card px-3 py-2.5">
+      <p className="text-[10px] font-bold tracking-[0.12em] text-muted-foreground uppercase">
+        {etiqueta}
+      </p>
+      <p className="mt-0.5 font-display text-base leading-tight font-semibold text-foreground">
+        {valor}
+      </p>
+      <p className="text-[10px] text-muted-foreground">{pie}</p>
+    </div>
+  );
+}
+
+/* ── Pestaña 1 · Dónde va ────────────────────────────────────────────────── */
+
+const LUGARES = ["Pecho izquierdo", "Pecho derecho", "Frente centrado", "Manga", "Espalda"];
+
+function DondeVa({
+  modelo,
+  talla,
+  posicion,
+  onPosicion,
+  onTalla,
+  ajuste,
+}: {
+  modelo: string;
+  talla: string;
+  posicion: string;
+  onPosicion: (c: string) => void;
+  onTalla: (t: string) => void;
+  ajuste: AjusteDeLogotipo | null;
+}) {
+  /* Cerrado por omisión. Que las veintiuna variantes se abrieran solas era
+   * justo lo que hacía ilegible la pantalla. */
+  const [verVariantes, setVerVariantes] = useState(false);
+
+  const todas = useMemo(
+    () => posicionesDelModelo(modelo).filter((p) => p.sublinea !== "05" && p.sublinea !== "09"),
+    [modelo],
+  );
+  const porLugar = useMemo(() => {
+    const m = new Map<string, PosicionDelCatalogo[]>();
+    for (const p of todas) {
+      const g = encuadreDe(p.descripcion).nombre;
+      if (!m.has(g)) m.set(g, []);
+      m.get(g)!.push(p);
+    }
+    return m;
+  }, [todas]);
+
+  const actual = buscarPosicion(posicion);
+  const lugarActual = actual ? encuadreDe(actual.descripcion).nombre : null;
+  const hermanas = lugarActual ? (porLugar.get(lugarActual) ?? []) : [];
+  const tallas = actual ? tallasDePosicion(actual) : [];
+
+  const medida = (p: PosicionDelCatalogo) => {
+    const m = maximoDe(p, talla);
+    if (m == null) return `sin medida en ${talla}`;
+    return m.modo === "diametro" ? `aro ${m.aroCm} cm` : `${m.anchoCm} × ${m.altoCm} cm`;
+  };
+
+  /** Al cambiar de lugar se toma su primera posición: elegir el lugar es la
+   *  decisión, la variante exacta es un detalle que casi nunca se toca. */
+  const irALugar = (lugar: string) => {
+    const primera = porLugar.get(lugar)?.[0];
+    if (primera) {
+      onPosicion(clavePosicion(primera));
+      setVerVariantes(false);
+    }
+  };
+
+  return (
+    <div className="mt-4 grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,340px)]">
+      <div className="min-w-0 rounded-2xl border border-border bg-card p-4">
+        <p className="text-[11px] font-bold tracking-[0.12em] text-muted-foreground uppercase">
+          El lugar
+        </p>
+        <div className="mt-2 flex flex-wrap gap-1.5" data-testid="lugares">
+          {LUGARES.filter((l) => porLugar.has(l)).map((l) => (
+            <button
+              key={l}
+              type="button"
+              onClick={() => irALugar(l)}
+              data-testid={`lugar-${l.replace(/\s+/g, "-")}`}
+              aria-pressed={l === lugarActual}
+              className={`touch press rounded-xl border px-3 py-2 text-xs font-bold ${
+                l === lugarActual
+                  ? "border-primary bg-primary text-primary-foreground"
+                  : "border-border bg-background text-foreground"
+              }`}
+            >
+              {l}
+            </button>
+          ))}
+        </div>
+
+        {actual && (
+          <>
+            <p className="mt-4 text-[11px] font-bold tracking-[0.12em] text-muted-foreground uppercase">
+              La instrucción que recibe producción
+            </p>
+            <p
+              className="mt-1 rounded-xl border border-border bg-background p-3 text-sm leading-snug text-foreground"
+              data-testid="instruccion-posicion"
+            >
+              {actual.especificacion || actual.descripcion}
+            </p>
+            <p className="mt-1 font-mono text-[11px] text-muted-foreground">
+              {posicion} · máximo {medida(actual)}
+            </p>
+
+            {hermanas.length > 1 && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => setVerVariantes((v) => !v)}
+                  data-testid="ver-variantes"
+                  aria-expanded={verVariantes}
+                  className="press mt-3 inline-flex items-center gap-1 text-xs font-bold text-primary"
+                >
+                  <ChevronRight
+                    className={`size-3.5 transition-transform ${verVariantes ? "rotate-90" : ""}`}
+                    aria-hidden
+                  />
+                  {verVariantes ? "Ocultar" : `Ver las ${hermanas.length} formas de bordar aquí`}
+                </button>
+
+                {verVariantes && (
+                  <ul className="mt-2 grid gap-1" data-testid="variantes">
+                    {hermanas.map((p) => {
+                      const c = clavePosicion(p);
+                      const es = c === posicion;
+                      return (
+                        <li key={c}>
+                          <button
+                            type="button"
+                            onClick={() => onPosicion(c)}
+                            data-testid={`variante-${c}`}
+                            aria-pressed={es}
+                            className={`w-full rounded-lg px-2 py-1.5 text-left ${
+                              es ? "bg-brand-50 ring-1 ring-primary" : "hover:bg-secondary"
+                            }`}
+                          >
+                            <span className="block text-[11px] leading-snug text-foreground">
+                              {p.descripcion}
+                            </span>
+                            <span className="block font-mono text-[10px] text-muted-foreground">
+                              {c} · {medida(p)}
+                            </span>
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
+              </>
+            )}
+
+            <p className="mt-4 text-[11px] font-bold tracking-[0.12em] text-muted-foreground uppercase">
+              Talla
+            </p>
+            <div className="mt-1.5 flex flex-wrap gap-1.5" data-testid="tallas">
+              {tallas.map((t) => (
+                <button
+                  key={t}
+                  type="button"
+                  onClick={() => onTalla(t)}
+                  data-testid={`talla-${t}`}
+                  aria-pressed={t === talla}
+                  className={`press rounded-lg border px-2.5 py-1.5 font-mono text-xs font-bold ${
+                    t === talla
+                      ? "border-primary bg-brand-50 text-foreground"
+                      : "border-border bg-background text-muted-foreground"
+                  }`}
+                >
+                  {t}
+                </button>
+              ))}
+            </div>
+            <p className="mt-1 text-[11px] text-muted-foreground">
+              El máximo se tabula talla por talla. Cambiarla puede cambiar la medida.
+            </p>
+          </>
+        )}
+      </div>
+
+      {/* ── El bastidor, dibujado ───────────────────────────────────── */}
+      <div className="min-w-0 rounded-2xl border border-border bg-card p-4">
+        <p className="text-[11px] font-bold tracking-[0.12em] text-muted-foreground uppercase">
+          Cómo entra en el bastidor
+        </p>
+        <div className="mt-2">
+          {ajuste ? (
+            <PreviaDelAro
+              posicion={ajuste.posicion.clave}
+              anchoCm={ajuste.final.anchoCm}
+              altoCm={ajuste.final.altoCm}
+            />
+          ) : (
+            <p className="text-xs text-muted-foreground">
+              Ajusta primero la medida del logotipo para poder dibujarlo dentro del aro.
+            </p>
+          )}
+        </div>
+
+        {ajuste && ajuste.cambios.length > 0 && (
+          <>
+            <p className="mt-4 text-[11px] font-bold tracking-[0.12em] text-muted-foreground uppercase">
+              Qué hizo el sistema
+            </p>
+            <ul className="mt-1.5 grid gap-1.5" data-testid="que-hizo">
+              {ajuste.cambios.map((c) => (
+                <li key={c.id} className="text-xs leading-snug">
+                  <span className="font-medium text-foreground">{c.que}</span>{" "}
+                  <span className="text-muted-foreground">{c.porQue}</span>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}

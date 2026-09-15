@@ -38,6 +38,7 @@ import {
   MAX_CARACTERES_TEXTO,
   encuadreEnVista,
   POSICION_DEFAULT,
+  encuadreDe,
   POSICIONES_PREVIA,
   precioBordado,
 } from "@/lib/bordado";
@@ -58,10 +59,8 @@ import { AjustarLogotipo } from "@/components/erp/AjustarLogotipo";
 import { MapaDeHilos } from "@/components/erp/MapaDeHilos";
 import { SobreLaPantalla } from "@/components/SobreLaPantalla";
 import { RecibimosTuLogo } from "@/components/erp/RecibimosTuLogo";
-import { AjusteDelLogotipo } from "@/components/erp/AjusteDelLogotipo";
-import { PosicionesDelFrente } from "@/components/erp/PosicionesDelFrente";
-import { ResumenDelBordado } from "@/components/erp/ResumenDelBordado";
-import { buscarPosicion, clavePosicion, type AjusteDeLogotipo } from "@/lib/ajuste-logo";
+import { EstudioDeBordado } from "@/components/erp/EstudioDeBordado";
+import { clavePosicion, posicionesDelModelo, type AjusteDeLogotipo } from "@/lib/ajuste-logo";
 import type { MapaDeHilos as Mapa } from "@/lib/hilos-mapa";
 import type { FilaLogo } from "@/lib/logos-norte";
 import {
@@ -1211,8 +1210,18 @@ function Logo({
    * sea la de todos los días es lo que ahorra el toque en la mayoría de los
    * pedidos. */
   const [posEstudio, setPosEstudio] = useState(() => {
-    const p = buscarPosicion(POSICION_DEFAULT.clave);
-    return p ? clavePosicion(p) : POSICION_DEFAULT.clave;
+    /* Lado izquierdo (R4) y DE BORDADO. La clave representativa del encuadre
+     * salía de la sublínea 05 —Impreso DTF—, así que el estudio abría con una
+     * posición de impreso mientras la técnica era bordado, y el propio motor
+     * avisaba de la incompatibilidad. */
+    const deBordado = posicionesDelModelo("PLCGCCFJ62").filter(
+      (x) => x.sublinea !== "05" && x.sublinea !== "09",
+    );
+    const izquierdo = deBordado.find(
+      (x) => encuadreDe(x.descripcion).nombre === POSICION_DEFAULT.nombre,
+    );
+    const elegida = izquierdo ?? deBordado[0];
+    return elegida ? clavePosicion(elegida) : POSICION_DEFAULT.clave;
   });
   const [tallaEstudio, setTallaEstudio] = useState("0L");
   const [ajusteEstudio, setAjusteEstudio] = useState<AjusteDeLogotipo | null>(null);
@@ -1374,6 +1383,7 @@ function Logo({
         {recepcion && src && (
           <RecibimosTuLogo
             src={src}
+            onLeido={setMapaLeido}
             onConfirmar={(m) => {
               setMapaLeido(m);
               setRecepcion(false);
@@ -1416,49 +1426,19 @@ function Logo({
                 </button>
               </header>
               <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-10">
-                <div className="mx-auto max-w-6xl">
-                  {/* TRES BLOQUES Y EN ESTE ORDEN, que es el del oficio:
-                   * 1. dónde va, porque decide el máximo y el precio;
-                   * 2. de qué color, que solo tiene sentido si ya cabe;
-                   * 3. qué quedó, para poder leerlo de un vistazo.
-                   * Antes esto era un solo muro de controles sin jerarquía. */}
-                  <Paso
-                    titulo="1 · Dónde va el logotipo"
-                    ayuda="La posición decide el máximo, el bastidor y el precio. Toca otra para compararlas."
-                  >
-                    <PosicionesDelFrente
-                      modelo="PLCGCCFJ62"
-                      talla={tallaEstudio}
-                      elegida={posEstudio}
-                      onElegir={setPosEstudio}
-                    />
-                    <div className="mt-3">
-                      <AjusteDelLogotipo
-                        anchoCm={anchoDelArte}
-                        altoCm={altoDelArte}
-                        posicion={posEstudio}
-                        talla={tallaEstudio}
-                        onPosicion={setPosEstudio}
-                        onTalla={setTallaEstudio}
-                        onAjuste={setAjusteEstudio}
-                      />
-                    </div>
-                  </Paso>
-
-                  <Paso
-                    titulo="2 · De qué color se borda"
-                    ayuda="El sistema ya leyó los colores del arte. Corrige solo lo que haga falta."
-                  >
-                    <MapaDeHilos src={src} amplio inicial={mapaLeido} onMapa={setMapaLeido} />
-                  </Paso>
-
-                  <Paso
-                    titulo="3 · Lo que quedó"
-                    ayuda="Esto es lo que viaja al área de diseño y lo que se imprime con el pedido."
-                  >
-                    <ResumenDelBordado ajuste={ajusteEstudio} mapa={mapaLeido} tecnica={el.tipo} />
-                  </Paso>
-                </div>
+                <EstudioDeBordado
+                  src={src}
+                  modelo="PLCGCCFJ62"
+                  tecnica={el.tipo}
+                  anchoCm={anchoDelArte}
+                  altoCm={altoDelArte}
+                  posicion={posEstudio}
+                  talla={tallaEstudio}
+                  onPosicion={setPosEstudio}
+                  onTalla={setTallaEstudio}
+                  mapa={mapaLeido}
+                  onMapa={setMapaLeido}
+                />
               </div>
             </div>
           </SobreLaPantalla>

@@ -21,6 +21,10 @@ import { SobreLaPantalla } from "@/components/SobreLaPantalla";
 type Props = {
   /** El arte como llegó, en data URL. */
   src: string;
+  /** Se avisa en cuanto el sistema termina de leer, ANTES de que nadie
+   *  confirme. Lo que ya se leyó no se tira porque la pantalla se cierre: el
+   *  trabajo está hecho y el estudio abre con él puesto. */
+  onLeido?: (mapa: Mapa) => void;
   onConfirmar: (mapa: Mapa) => void;
   onAjustarHilos: (mapa: Mapa) => void;
   onAjustarMedidas: () => void;
@@ -29,6 +33,7 @@ type Props = {
 
 export function RecibimosTuLogo({
   src,
+  onLeido,
   onConfirmar,
   onAjustarHilos,
   onAjustarMedidas,
@@ -45,8 +50,10 @@ export function RecibimosTuLogo({
     setFallo(false);
     void leerColoresDelArte(src).then((m) => {
       if (!vivo) return;
-      if (m) setMapa(m);
-      else setFallo(true);
+      if (m) {
+        setMapa(m);
+        onLeido?.(m);
+      } else setFallo(true);
     });
     return () => {
       vivo = false;
