@@ -29,6 +29,9 @@ import {
   type TelaDeMuestra,
 } from "@/lib/telas-muestra";
 import { armarFicha, fichaParaImprimir } from "@/lib/ficha-logotipo";
+import { serviciosDe } from "@/lib/calculo";
+import { CARGO_DIGITALIZACION, cargoDigitalizacionConIva } from "@/lib/bordado";
+import { ivaDeSucursal } from "@/lib/datos-reales";
 import {
   cobertura,
   maximoPara,
@@ -378,6 +381,70 @@ comprobar(
   fichaLimpia.pendientes.map((p) => p.id).join(", "),
 );
 comprobar("las áreas a revisar se detectan por confianza", areasARevisar(mapa).length >= 0);
+
+/* ── El cargo de digitalización: dos números, uno correcto por sitio ─────── */
+
+const partidaDigitalizacion = {
+  id: "p1",
+  grupo: "Playeras",
+  modelo: "PLCGCCFJ62",
+  descripcion: "Polo Caballero",
+  color: "AZUL",
+  genero: "NA",
+  material: "100% ALG",
+  mangaBase: "Corta",
+  lista: "MENUDEO",
+  mc: false,
+  express: false,
+  costoCintas: 0,
+  renglones: [
+    {
+      sku: "PLCGCCFJ620L",
+      talla: "0L",
+      cantidad: 3,
+      precio: 100,
+      manga: "Original",
+      recorte: false,
+      elecciones: {
+        "08014C": {
+          modo: "imagen",
+          logo: "",
+          logoNombre: "data:image/png;base64,AAAA",
+          arteDelCliente: true,
+          tipo: "Bordado",
+          tamano: "chico",
+          texto: { texto: "", fuente: "Normal", colorHex: "#081D3E" },
+          generado: true,
+        },
+      },
+    },
+  ],
+} as never;
+
+console.log("\nLa digitalización: 137.93 en la lista, 160 en el mostrador");
+comprobar(
+  "la lista oficial guarda el precio SIN IVA",
+  CARGO_DIGITALIZACION === 137.93,
+  String(CARGO_DIGITALIZACION),
+);
+comprobar(
+  "con IVA del 16 % da exactamente los 160 que se dicen en mostrador",
+  cargoDigitalizacionConIva("MATRIZ") === 160,
+  String(cargoDigitalizacionConIva("MATRIZ")),
+);
+comprobar(
+  "en sucursal de frontera NO son 160: el IVA es 8 %",
+  ivaDeSucursal("2MEXICALI") === 0.08 && cargoDigitalizacionConIva("2MEXICALI") === 148.96,
+  String(cargoDigitalizacionConIva("2MEXICALI")),
+);
+comprobar(
+  "por eso el 160 se calcula y no se escribe",
+  cargoDigitalizacionConIva("MATRIZ") !== cargoDigitalizacionConIva("2MEXICALI"),
+);
+comprobar(
+  "el cobro sigue sumando el precio SIN IVA, para no cobrarlo dos veces",
+  serviciosDe([partidaDigitalizacion], "MENUDEO").some((x) => x.monto === CARGO_DIGITALIZACION),
+);
 
 console.log(fallas === 0 ? "\nTodo en orden.\n" : `\n${fallas} falla(s).\n`);
 process.exit(fallas === 0 ? 0 : 1);

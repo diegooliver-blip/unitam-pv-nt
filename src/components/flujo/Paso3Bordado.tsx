@@ -29,7 +29,7 @@ import { formatoMXN, listaValida, type Lista } from "@/lib/precios";
 import { fotoDe } from "@/lib/fotos";
 import {
   anchoPreviaPct,
-  CARGO_DIGITALIZACION,
+  cargoDigitalizacionConIva,
   CARGO_EXPRESS,
   cmDeTamano,
   FUENTES_TEXTO,
@@ -1137,6 +1137,10 @@ function Logo({
   cmDestino: number | null;
   onElegir: (clave: string, nombre: string, arteDelCliente: boolean) => void;
 }) {
+  /* La sucursal decide la tasa de IVA, y la tasa decide lo que se le dice al
+   * cliente que cuesta la digitalización. 16 % nacional, 8 % en frontera. */
+  const { encabezado } = usePedido();
+  const sucursalDelPedido = encabezado.sucursal;
   const [q, setQ] = useState("");
   const [filas, setFilas] = useState<FilaLogo[]>([]);
   const [suyos, setSuyos] = useState<FilaLogo[] | null>(null);
@@ -1233,7 +1237,7 @@ function Logo({
             </p>
             <p className="truncate text-[11px] text-muted-foreground">
               {el.arteDelCliente
-                ? `Digitalización ${formatoMXN(CARGO_DIGITALIZACION)}`
+                ? `Digitalización ${formatoMXN(cargoDigitalizacionConIva(sucursalDelPedido))}`
                 : nombreDeLogo(el.logo, el.logoNombre, "Sin descripción")}
             </p>
           </div>
@@ -1292,23 +1296,36 @@ function Logo({
           </p>
         )}
 
+        {/* PANTALLA COMPLETA, no una ventanita. Aquí se eligen los hilos de un
+         * bordado contra un catálogo de 298: el buscador, las áreas del dibujo
+         * y las sugerencias tienen que verse a la vez. Metido en una tarjeta
+         * chica, la colaboradora acaba haciendo scroll para comparar dos cosas
+         * que debería ver juntas. */}
         {hilos && src && (
-          <div className="fixed inset-0 z-50 overflow-y-auto bg-black/50 p-4">
-            <div className="mx-auto w-full max-w-3xl rounded-2xl bg-background p-4 shadow-xl">
-              <div className="mb-1 flex items-center justify-between">
+          <div
+            className="fixed inset-0 z-50 flex flex-col bg-background"
+            data-testid="hilos-pantalla-completa"
+          >
+            <header className="flex shrink-0 items-center justify-between gap-3 border-b border-border px-4 py-3">
+              <div className="min-w-0">
                 <h3 className="font-display text-base font-semibold text-foreground">
                   Hilos del logotipo
                 </h3>
-                <button
-                  type="button"
-                  onClick={() => setHilos(false)}
-                  aria-label="Cerrar"
-                  className="press grid size-10 place-items-center rounded-lg border border-border bg-card text-muted-foreground"
-                >
-                  <X className="size-4" />
-                </button>
+                <p className="truncate text-[11px] text-muted-foreground">
+                  {nombreDeLogo(el.logo, el.logoNombre, "Arte del cliente")}
+                </p>
               </div>
-              <MapaDeHilos src={src} />
+              <button
+                type="button"
+                onClick={() => setHilos(false)}
+                className="touch press inline-flex items-center gap-2 rounded-xl border border-border bg-card px-4 py-2.5 text-xs font-bold text-foreground"
+              >
+                <X className="size-4" />
+                Listo
+              </button>
+            </header>
+            <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-8">
+              <MapaDeHilos src={src} amplio />
             </div>
           </div>
         )}
@@ -1526,7 +1543,8 @@ function Logo({
         </button>
       </div>
       <p className="mt-1.5 text-[10px] leading-snug text-muted-foreground">
-        Si el cliente trae su arte se cobran {formatoMXN(CARGO_DIGITALIZACION)} de digitalización,
+        Si el cliente trae su arte se cobran{" "}
+        {formatoMXN(cargoDigitalizacionConIva(sucursalDelPedido))} de digitalización (IVA incluido),
         una sola vez por tamaño de logotipo, aunque el mismo logo vaya en varias prendas.
       </p>
       <input

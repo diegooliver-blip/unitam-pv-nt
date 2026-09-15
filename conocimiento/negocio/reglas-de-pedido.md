@@ -100,3 +100,27 @@ combinaciones posición × talla, todas con medida.
 | R58 | El ajuste **nunca amplía**. Un logotipo más chico que el máximo es válido —el ERP solo marca por exceso— y agrandarlo sería decidir por el cliente | `Spu_ValMedLogoXPedido.sql` | **implementada**, probada en las 547 combinaciones |
 | R59 | La reducción **conserva la proporción** y **trunca** a un decimal. Redondear hacia arriba podría devolver una medida que ya no cabe | `medidas-aro.ts` (mismo criterio del ERP) | **implementada** |
 | R60 | Cada cosa que el sistema le hace al arte se **declara con su regla**: cuánto se redujo, por qué máximo, con qué aro, qué tamaño quedó, qué clave y cuánto cuesta | — | **implementada**: es el output de `ajustarLogotipo()` y lo que se imprime en la ficha |
+
+---
+
+## R61 · La digitalización cuesta $137.93 y cuesta $160, y las dos son ciertas
+
+Detectado el 2026-09-15 porque Diego vio $137.93 en pantalla donde esperaba $160.
+
+| Dónde | Cuánto | Por qué |
+|---|---|---|
+| Lista de precios oficial (`LG012A`) | **$137.93** | La lista guarda TODOS sus precios sin IVA. La digitalización no es la excepción |
+| Lo que paga el cliente en sucursal al 16 % | **$160.00** | 137.93 × 1.16 = 160.00 **exacto** |
+| Lo que paga en sucursal de frontera (8 %) | **$148.96** | Misma base, otra tasa |
+
+**El cobro siempre estuvo bien:** `calcularTotales` suma el subtotal sin IVA y aplica la tasa
+al final, así que el total nunca fue incorrecto. Lo que estaba mal era la **pantalla del paso
+3**, que enseñaba el número de la lista como si fuera lo que se cobra, y no cuadraba con lo
+que la colaboradora le dice al cliente.
+
+**Por qué no se escribió 160 y ya.** Habría cobrado IVA dos veces ($185.60) y además habría
+mentido en frontera, donde el mismo servicio son $148.96. El número se calcula con
+`cargoDigitalizacionConIva(sucursal)`, nunca se escribe.
+
+Evidencia: `ListadePrecios OFICIAL.xlsx` (LG012A = 137.93 en las cuatro listas) ·
+`datos-reales/MASTER-DATOS-REALES.md:327` ($160 verificado en producción) · `src/lib/calculo.ts:266-279`.

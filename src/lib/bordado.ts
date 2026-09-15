@@ -1,4 +1,4 @@
-import { POSICIONES_BORDADO } from "@/lib/datos-reales";
+import { ivaDeSucursal, POSICIONES_BORDADO } from "@/lib/datos-reales";
 import { precioLogo, servicioLogo } from "@/lib/catalogo-oficial";
 import { cargoDigitalizacion, type Lista } from "@/lib/precios";
 
@@ -302,3 +302,24 @@ export const CARGO_DIGITALIZACION = cargoDigitalizacion("MENUDEO");
 /** Express no aparece en la lista oficial: sigue siendo el monto acordado
  * con el negocio, declarado como pendiente de confirmar. */
 export const CARGO_EXPRESS = 140;
+
+/** Lo que el cliente PAGA por la digitalización, con el IVA de su sucursal.
+ *
+ * POR QUÉ HACEN FALTA DOS NÚMEROS. La lista de precios oficial guarda todos sus
+ * precios SIN IVA, y la digitalización no es la excepción: LG012A vale $137.93
+ * ahí. Pero en mostrador nadie dice "ciento treinta y siete noventa y tres":
+ * se dice **$160**, que es ese mismo precio con el 16 % —137.93 × 1.16 = 160.00
+ * exacto—.
+ *
+ * El cobro siempre estuvo bien: `calcularTotales` suma el subtotal sin IVA y
+ * aplica la tasa al final. Lo que estaba mal era la PANTALLA, que enseñaba el
+ * número de la lista como si fuera lo que se cobra, y no cuadraba con lo que la
+ * colaboradora le dice al cliente.
+ *
+ * Y no se puede escribir 160 y ya: en sucursal de frontera el IVA es 8 %, y ahí
+ * el mismo servicio se cobra $148.96. El número se calcula, no se escribe.
+ */
+export function cargoDigitalizacionConIva(sucursal: string, lista: Lista = "MENUDEO"): number {
+  const base = cargoDigitalizacion(lista);
+  return Math.round(base * (1 + ivaDeSucursal(sucursal)) * 100) / 100;
+}

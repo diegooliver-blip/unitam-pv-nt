@@ -52,9 +52,17 @@ type Props = {
   /** El logotipo ya ajustado, como data URL. */
   src: string | null;
   onMapa?: (mapa: Mapa) => void;
+  /** `true` cuando el panel tiene la pantalla entera para él.
+   *
+   * No se deduce del viewport a propósito. Dentro del paso 3 este panel abre a
+   * pantalla completa, pero en `/logotipo` vive en una columna de 768 px con el
+   * mismo viewport: un `lg:` habría metido tres columnas en el ancho de dos y
+   * las habría encimado. Quien monta el panel es el único que sabe cuánto
+   * espacio le está dando. */
+  amplio?: boolean;
 };
 
-export function MapaDeHilos({ src, onMapa }: Props) {
+export function MapaDeHilos({ src, onMapa, amplio = false }: Props) {
   const [historial, setHistorial] = useState<HistorialDeMapa | null>(null);
   const [termino, setTermino] = useState("");
   const [hiloElegido, setHiloElegido] = useState<Hilo | null>(null);
@@ -184,7 +192,13 @@ export function MapaDeHilos({ src, onMapa }: Props) {
       )}
 
       {mapa && (
-        <div className="mt-4 grid gap-4 sm:grid-cols-[minmax(0,240px)_1fr]">
+        <div
+          className={`mt-4 grid gap-4 ${
+            amplio
+              ? "sm:grid-cols-[minmax(0,320px)_minmax(0,1fr)] lg:grid-cols-[minmax(0,300px)_minmax(0,1fr)_minmax(0,340px)]"
+              : "sm:grid-cols-[minmax(0,240px)_minmax(0,1fr)]"
+          }`}
+        >
           {/* ── El dibujo, tocable ────────────────────────────────────── */}
           <div className="min-w-0">
             {src && (
@@ -253,9 +267,16 @@ export function MapaDeHilos({ src, onMapa }: Props) {
                 </li>
               ))}
             </ul>
+          </div>
 
-            {/* ── Buscador ────────────────────────────────────────────── */}
-            <div className="mt-4">
+          {/* ── Buscador ──────────────────────────────────────────────────
+           * Con dos columnas el buscador cruza las dos y queda abajo, a lo
+           * ancho: es una lista larga y leerla en una columna de 240 px la
+           * vuelve inservible. Con tres columnas se para al lado, que es lo
+           * que permite buscar el hilo y tocar el área sin perder de vista
+           * ninguna de las dos. */}
+          <div className={`min-w-0 sm:col-span-2 ${amplio ? "lg:col-span-1" : ""}`}>
+            <div className={amplio ? "lg:mt-0" : ""}>
               <label className="flex items-center gap-2 rounded-xl border border-border bg-background px-3 py-2">
                 <Search className="size-4 text-muted-foreground" aria-hidden />
                 <input
