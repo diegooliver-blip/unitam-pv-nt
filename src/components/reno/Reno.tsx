@@ -27,7 +27,7 @@ import {
   precioBordado,
   type TamanoBordado,
 } from "@/lib/bordado";
-import { urlArteLogo } from "@/lib/logos-norte-url";
+import { urlArteLogo, nombreDeLogo } from "@/lib/logos-norte-url";
 import { cotizar } from "@/lib/reno/cotizar";
 import { pensar, type AccionPropuesta } from "@/lib/reno/cerebro";
 import { anotar } from "@/lib/reno/bitacora";
@@ -135,7 +135,7 @@ export function Reno({
   const elActual =
     puestos.length > 0 ? renglonVivo?.elecciones[puestos[puestos.length - 1]!.clave] : undefined;
   const logoActual: Logo | null = elActual?.logo
-    ? { clave: elActual.logo, nombre: elActual.logoNombre || elActual.logo, arte: 1 }
+    ? { clave: elActual.logo, nombre: nombreDeLogo(elActual.logo, elActual.logoNombre), arte: 1 }
     : null;
   const posicionesConLogo = puestos.map((x) => x.clave);
   const tallasCapturadas = partidas.flatMap((p) =>
@@ -849,7 +849,7 @@ export function Reno({
                                 op: "quitarLogo",
                                 partidaId: ultima?.id ?? "",
                                 posiciones: [x.clave],
-                                eco: `Quitar el logotipo ${el?.logoNombre || el?.logo} de ${x.nombre.toLowerCase()} en ${dueno}`,
+                                eco: `Quitar el logotipo ${nombreDeLogo(el?.logo, el?.logoNombre)} de ${x.nombre.toLowerCase()} en ${dueno}`,
                                 etiquetaSi: "Quitar logotipo",
                               },
                             },
@@ -863,7 +863,7 @@ export function Reno({
                             {x.nombre}
                           </span>
                           <span className="line-clamp-1 block text-[11px] text-muted-foreground">
-                            {el?.logoNombre || el?.logo} · {el?.tamano}
+                            {nombreDeLogo(el?.logo, el?.logoNombre)} · {el?.tamano}
                           </span>
                         </span>
                         <span className="shrink-0 text-[11px] font-semibold text-destructive">

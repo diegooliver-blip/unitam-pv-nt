@@ -1,3 +1,4 @@
+import { nombreDeLogo } from "@/lib/logos-norte-url";
 import type { Partida, RenglonTalla } from "@/lib/calculo";
 import type { TamanoBordado } from "@/lib/bordado";
 
@@ -59,6 +60,10 @@ export function digitalizacionesDe(partidas: Partida[]): Digitalizacion[] {
 }
 
 export type FaltaDigitalizacion = {
+  /** Clave del catálogo, si la tiene. */
+  logo: string;
+  /** OJO: cuando el arte lo sube el cliente, esto trae la imagen entera como
+   *  data URL, no un nombre. Para mostrarlo se pasa por `nombreDeLogo()`. */
   logoNombre: string;
   tamano: TamanoBordado;
 };
@@ -75,14 +80,16 @@ export function faltanDigitalizaciones(
   const presentes = new Set(lineas.map((l) => llave(l.logo, l.logoNombre, l.tamano)));
   return digitalizacionesDe(partidas)
     .filter((d) => !presentes.has(llave(d.logo, d.logoNombre, d.tamano)))
-    .map((d) => ({ logoNombre: d.logoNombre || d.logo || "arte del cliente", tamano: d.tamano }));
+    .map((d) => ({ logo: d.logo, logoNombre: d.logoNombre, tamano: d.tamano }));
 }
 
 /** El texto que se le muestra a quien atiende cuando la validación muerde.
  * Explica la consecuencia real, no "falta un campo". */
 export function motivoDigitalizacion(faltan: FaltaDigitalizacion[]): string {
   if (faltan.length === 0) return "";
-  const cuales = faltan.map((f) => `${f.logoNombre} (${f.tamano})`).join(", ");
+  const cuales = faltan
+    .map((f) => `${nombreDeLogo(f.logo, f.logoNombre)} (${f.tamano})`)
+    .join(", ");
   return (
     `Este pedido lleva arte nuevo del cliente y le falta la línea de digitalización de: ${cuales}. ` +
     `Sin esa línea el pedido no recibe seguimiento y nadie se entera: no se puede cerrar así.`

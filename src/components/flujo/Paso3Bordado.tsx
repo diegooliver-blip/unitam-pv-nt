@@ -50,7 +50,7 @@ import {
   type Partida,
 } from "@/lib/pedido-erp";
 import { consultarLogo, nuevaSesion } from "@/lib/relay-logo";
-import { urlArteLogo } from "@/lib/logos-norte-url";
+import { urlArteLogo, nombreDeLogo } from "@/lib/logos-norte-url";
 import { PASOS_GENERANDO, useContador, useTextoRotando } from "@/lib/motion";
 import { EstudioLogo } from "@/components/erp/EstudioLogo";
 import { AjustarLogotipo } from "@/components/erp/AjustarLogotipo";
@@ -1228,7 +1228,7 @@ function Logo({
             <p className="truncate text-[11px] text-muted-foreground">
               {el.arteDelCliente
                 ? `Digitalización ${formatoMXN(CARGO_DIGITALIZACION)}`
-                : el.logoNombre || "Sin descripción"}
+                : nombreDeLogo(el.logo, el.logoNombre, "Sin descripción")}
             </p>
           </div>
           <button

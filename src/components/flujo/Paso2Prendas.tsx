@@ -671,8 +671,15 @@ function FichaPrenda({
                         <span className="text-[11px] tabular-nums text-muted-foreground">
                           {formatoMXN(s.precio)}
                         </span>
+                        <span className="text-[11px] text-muted-foreground/50" aria-hidden>
+                          ·
+                        </span>
                         {/* R1 · La existencia se ve MIENTRAS se captura, no al
-                         * intentar guardar como en el ERP. */}
+                         * intentar guardar como en el ERP.
+                         *
+                         * El separador no es adorno: sin él la etiqueta quedaba
+                         * pegada al precio y se leía como si el precio fuera el
+                         * que está sin verificar. */}
                         <SemaforoExistencia estado={estadoDeCantidad(n, undefined, null)} />
                       </span>
                       <span className="flex items-center gap-0.5">

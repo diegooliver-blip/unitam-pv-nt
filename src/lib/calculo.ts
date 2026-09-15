@@ -1,3 +1,4 @@
+import { nombreDeLogo } from "@/lib/logos-norte-url";
 /* Motor de cálculo del pedido. Puro: sin React, sin estado, sin efectos.
  *
  * Vive aparte del store por una razón concreta: los montos no se calculan en
@@ -203,7 +204,7 @@ export function serviciosDe(
   partidas: Partida[],
 ): { concepto: string; monto: number; detalle: Digitalizacion }[] {
   return digitalizacionesDe(partidas).map((d) => ({
-    concepto: `Digitalizacion de ${d.logoNombre || d.logo || "arte del cliente"} (${d.tamano})`,
+    concepto: `Digitalizacion de ${nombreDeLogo(d.logo, d.logoNombre, "arte del cliente")} (${d.tamano})`,
     monto: CARGO_DIGITALIZACION,
     detalle: d,
   }));

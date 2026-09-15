@@ -10,14 +10,21 @@ import type { EstadoTalla } from "@/lib/existencia";
  * "Sin verificar" no es un estado de error ni de éxito: es la verdad de hoy.
  * No hay feed de inventario, y decir "disponible" sin saberlo sería peor que
  * no decir nada. Ver src/lib/existencia.ts
+ *
+ * POR QUÉ DICE "EXISTENCIA" Y NO SOLO "SIN VERIFICAR". Esta etiqueta va pegada
+ * al precio de la talla, y ahí decía únicamente "sin verificar": se leía como si
+ * el PRECIO no estuviera verificado. Los precios salen de la lista oficial y
+ * están verificados; lo que no se puede verificar es la existencia, porque no
+ * hay conexión con el inventario del ERP. La palabra que faltaba era el sujeto
+ * de la frase.
  */
 
 const ESTILO: Record<EstadoTalla, { clase: string; texto: string; ayuda: string }> = {
   "sin-verificar": {
     clase: "border-border bg-secondary text-muted-foreground",
-    texto: "sin verificar",
+    texto: "existencia sin verificar",
     ayuda:
-      "Todavía no hay conexión con el inventario del ERP. La existencia de esta talla no se pudo consultar.",
+      "Todavía no hay conexión con el inventario del ERP, así que no se pudo consultar cuántas piezas hay de esta talla. El precio sí es el de la lista oficial.",
   },
   "en-almacen": {
     clase: "border-success/40 bg-success/10 text-success",

@@ -1,3 +1,4 @@
+import { nombreDeLogo } from "@/lib/logos-norte-url";
 import { createServerFn } from "@tanstack/react-start";
 import { PRENDAS, precioPrenda, rangoPrenda, type Lista } from "@/lib/catalogo-oficial";
 import { buscarPrendas, extraer } from "@/lib/reno";
@@ -273,7 +274,7 @@ function aAccion(nombre: string, a: Json, ctx: Contexto): AccionPropuesta | null
       const tam = String(a["tamano"] ?? "chico");
       return {
         tipo: "aplicar",
-        logo: { clave, nombre: String(a["logoNombre"] ?? clave), arte: 1 },
+        logo: { clave, nombre: nombreDeLogo(clave, String(a["logoNombre"] ?? "")), arte: 1 },
         posiciones: posiciones.length > 0 ? posiciones : [POSICIONES_PREVIA[0]!.clave],
         tamano: tam === "grande" ? "grande" : tam === "mediano" ? "mediano" : "chico",
         tipoLogo: String(a["tipo"] ?? "Bordado") || "Bordado",
@@ -424,7 +425,7 @@ export async function turno(data: Peticion): Promise<Pensamiento> {
               .filter(([, e]) => e.logo || e.texto.texto.trim())
               .map(([c, e]) => {
                 const pos = POSICIONES_PREVIA.find((x) => x.clave === c);
-                return `${e.logoNombre || e.texto.texto || e.logo} en ${pos?.nombre ?? c} (clave ${c}, ${e.tipo} ${e.tamano})`;
+                return `${e.texto.texto || nombreDeLogo(e.logo, e.logoNombre)} en ${pos?.nombre ?? c} (clave ${c}, ${e.tipo} ${e.tamano})`;
               });
             return `    ${r.cantidad} talla ${r.talla} a ${formatoMXN(r.precio)}${r.recorte ? " (manga recortada)" : ""}${bordados.length > 0 ? `; bordados: ${bordados.join(" + ")}` : "; sin bordado"}`;
           })

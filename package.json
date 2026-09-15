@@ -50,7 +50,8 @@
     "datos:probar:variantes2": "tsx evals/datos/reglas-variantes.ts",
     "datos:probar:v33": "tsx evals/datos/reglas-v33.ts",
     "datos:probar:ajuste": "tsx evals/datos/reglas-v33-ajuste.ts",
-    "datos:importar": "node scripts/importar-erp.mjs"
+    "datos:importar": "node scripts/importar-erp.mjs",
+    "datos:probar:nombrelogo": "tsx evals/datos/reglas-nombre-logo.ts"
   },
   "overrides": {
     "rolldown": "1.2.1"

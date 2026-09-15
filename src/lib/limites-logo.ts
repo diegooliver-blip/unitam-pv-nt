@@ -1,3 +1,4 @@
+import { nombreDeLogo } from "@/lib/logos-norte-url";
 import type { Partida } from "@/lib/calculo";
 import { bordadosDeRenglon } from "@/lib/calculo";
 import { claveLogotipo } from "@/lib/bordado";
@@ -190,8 +191,13 @@ export function falta3D(partidas: readonly Partida[]): Falta3D[] {
     for (const r of p.renglones) {
       for (const e of bordadosDeRenglon(r)) {
         if (!esVariante3D(claveLogotipo(e.tipo, e.tamano))) continue;
-        const llave = e.logo || e.logoNombre || "(arte sin clave)";
-        const ya = porLogo.get(llave) ?? { nombre: e.logoNombre || llave, piezas: 0 };
+        /* La llave agrupa; el nombre se lee. Si el arte llega del cliente sin
+         * clave, `logoNombre` trae la imagen entera y NO puede ser la llave. */
+        const llave = e.logo || nombreDeLogo(e.logo, e.logoNombre, "(arte sin clave)");
+        const ya = porLogo.get(llave) ?? {
+          nombre: nombreDeLogo(e.logo, e.logoNombre, llave),
+          piezas: 0,
+        };
         ya.piezas += r.cantidad;
         porLogo.set(llave, ya);
       }

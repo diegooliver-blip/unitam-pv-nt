@@ -19,7 +19,7 @@ import {
   FileText,
 } from "lucide-react";
 import { fotoDe } from "@/lib/fotos";
-import { urlArteLogo } from "@/lib/logos-norte-url";
+import { nombreDeLogo, urlArteLogo } from "@/lib/logos-norte-url";
 import { ESTATUS, PAQUETERIAS, SUCURSALES, formatoMXN } from "@/lib/datos-reales";
 import { bordadosDeRenglon, cargosDe, costoBordadoDe, usePedido } from "@/lib/pedido-erp";
 import { precioBordado } from "@/lib/bordado";
@@ -428,7 +428,7 @@ export function Paso4Cerrar({ onAtras }: { onAtras: () => void }) {
                                 <span className="min-w-0 flex-1">
                                   {bo.modo === "texto"
                                     ? `“${bo.texto.texto}”`
-                                    : bo.logoNombre || bo.logo}{" "}
+                                    : nombreDeLogo(bo.logo, bo.logoNombre)}{" "}
                                   · {bo.tipo} {bo.tamano} ·{" "}
                                   <span className="font-semibold">
                                     {formatoMXN(
