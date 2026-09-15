@@ -59,6 +59,9 @@ import { MapaDeHilos } from "@/components/erp/MapaDeHilos";
 import { SobreLaPantalla } from "@/components/SobreLaPantalla";
 import { RecibimosTuLogo } from "@/components/erp/RecibimosTuLogo";
 import { AjusteDelLogotipo } from "@/components/erp/AjusteDelLogotipo";
+import { PosicionesDelFrente } from "@/components/erp/PosicionesDelFrente";
+import { ResumenDelBordado } from "@/components/erp/ResumenDelBordado";
+import { buscarPosicion, clavePosicion, type AjusteDeLogotipo } from "@/lib/ajuste-logo";
 import type { MapaDeHilos as Mapa } from "@/lib/hilos-mapa";
 import type { FilaLogo } from "@/lib/logos-norte";
 import {
@@ -1194,6 +1197,34 @@ function Logo({
   /* El mapa que salió de esa lectura. Se pasa al estudio para no volver a
    * leer lo mismo ni pedirle a nadie que toque un botón para repetirlo. */
   const [mapaLeido, setMapaLeido] = useState<Mapa | null>(null);
+  /* El último arte que ya se saludó. Existe para que la recepción se dispare
+   * por el ARTE y no por el botón que lo trajo: hay cuatro caminos —tablet,
+   * celular por QR, el compilador de medidas y el estudio de diseño— y cablear
+   * cada uno era garantía de olvidar alguno. De hecho se olvidó el del celular.
+   * Lo que cambia es el logotipo; eso es lo que hay que escuchar. */
+  const [arteSaludado, setArteSaludado] = useState("");
+  /* La posición y la talla del estudio viven aquí porque las comparten dos
+   * paneles: el mapa de posiciones del frente y el ajuste. Tocar una posición
+   * en el mapa tiene que mover el ajuste, y al revés. */
+  /* Arranca en la posición más común de UNITAM —lado izquierdo, R4— y no en la
+   * primera del catálogo, que resultaba ser una manga. Que la que viene puesta
+   * sea la de todos los días es lo que ahorra el toque en la mayoría de los
+   * pedidos. */
+  const [posEstudio, setPosEstudio] = useState(() => {
+    const p = buscarPosicion(POSICION_DEFAULT.clave);
+    return p ? clavePosicion(p) : POSICION_DEFAULT.clave;
+  });
+  const [tallaEstudio, setTallaEstudio] = useState("0L");
+  const [ajusteEstudio, setAjusteEstudio] = useState<AjusteDeLogotipo | null>(null);
+
+  /* Arte nuevo = colores nuevos. El sistema abre a decir qué recibió y qué vio,
+   * sin que nadie se lo pida, venga por donde venga. */
+  useEffect(() => {
+    if (!arteSrc || arteSrc === arteSaludado) return;
+    setArteSaludado(arteSrc);
+    setMapaLeido(null);
+    setRecepcion(true);
+  }, [arteSrc, arteSaludado]);
   /* El compilador es el camino normal; el estudio manual es la excepcion. */
   const [compilador, setCompilador] = useState(false);
   const archivo = useRef<HTMLInputElement | null>(null);
@@ -1243,9 +1274,6 @@ function Logo({
     const lector = new FileReader();
     lector.onload = () => {
       onElegir("ARTE-CLIENTE", String(lector.result), true);
-      /* Recien subido es cuando el sistema tiene algo que ofrecer: ya leyo los
-       * colores. Abre diciendo que lo recibio, no pidiendo trabajo. */
-      setRecepcion(true);
     };
     lector.readAsDataURL(f);
   }
@@ -1372,7 +1400,7 @@ function Logo({
               <header className="flex shrink-0 items-center justify-between gap-3 border-b border-border px-4 py-3">
                 <div className="min-w-0">
                   <h3 className="font-display text-base font-semibold text-foreground">
-                    Hilos del logotipo
+                    Ajuste del bordado
                   </h3>
                   <p className="truncate text-[11px] text-muted-foreground">
                     {nombreDeLogo(el.logo, el.logoNombre, "Arte del cliente")}
@@ -1387,12 +1415,50 @@ function Logo({
                   Listo
                 </button>
               </header>
-              <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-8">
-                {/* El aro, la medida y la posición van ARRIBA de los hilos: son
-                 * lo que define los límites dentro de los que el bordado existe.
-                 * Elegir el hilo de un logotipo que no cabe es trabajo perdido. */}
-                <AjusteDelLogotipo anchoCm={anchoDelArte} altoCm={altoDelArte} />
-                <MapaDeHilos src={src} amplio inicial={mapaLeido} onMapa={setMapaLeido} />
+              <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-10">
+                <div className="mx-auto max-w-6xl">
+                  {/* TRES BLOQUES Y EN ESTE ORDEN, que es el del oficio:
+                   * 1. dónde va, porque decide el máximo y el precio;
+                   * 2. de qué color, que solo tiene sentido si ya cabe;
+                   * 3. qué quedó, para poder leerlo de un vistazo.
+                   * Antes esto era un solo muro de controles sin jerarquía. */}
+                  <Paso
+                    titulo="1 · Dónde va el logotipo"
+                    ayuda="La posición decide el máximo, el bastidor y el precio. Toca otra para compararlas."
+                  >
+                    <PosicionesDelFrente
+                      modelo="PLCGCCFJ62"
+                      talla={tallaEstudio}
+                      elegida={posEstudio}
+                      onElegir={setPosEstudio}
+                    />
+                    <div className="mt-3">
+                      <AjusteDelLogotipo
+                        anchoCm={anchoDelArte}
+                        altoCm={altoDelArte}
+                        posicion={posEstudio}
+                        talla={tallaEstudio}
+                        onPosicion={setPosEstudio}
+                        onTalla={setTallaEstudio}
+                        onAjuste={setAjusteEstudio}
+                      />
+                    </div>
+                  </Paso>
+
+                  <Paso
+                    titulo="2 · De qué color se borda"
+                    ayuda="El sistema ya leyó los colores del arte. Corrige solo lo que haga falta."
+                  >
+                    <MapaDeHilos src={src} amplio inicial={mapaLeido} onMapa={setMapaLeido} />
+                  </Paso>
+
+                  <Paso
+                    titulo="3 · Lo que quedó"
+                    ayuda="Esto es lo que viaja al área de diseño y lo que se imprime con el pedido."
+                  >
+                    <ResumenDelBordado ajuste={ajusteEstudio} mapa={mapaLeido} tecnica={el.tipo} />
+                  </Paso>
+                </div>
               </div>
             </div>
           </SobreLaPantalla>
@@ -1631,7 +1697,6 @@ function Logo({
           onRecibido={(dataUrl) => {
             onElegir("ARTE-CLIENTE", dataUrl, true);
             setQr(false);
-            setCompilador(true);
           }}
         />
       )}
@@ -1768,5 +1833,28 @@ function Texto({ el, onCambiar }: { el: Eleccion; onCambiar: (t: Eleccion["texto
         fábrica sigue pendiente de confirmar.
       </p>
     </div>
+  );
+}
+
+/** Un bloque del estudio: número, título y por qué existe.
+ *
+ * El estudio tenía tres cosas distintas apiladas sin jerarquía y se leía como
+ * un muro. Numerarlas y decir para qué sirve cada una es la diferencia entre
+ * una pantalla que se recorre y una que se entiende. */
+function Paso({
+  titulo,
+  ayuda,
+  children,
+}: {
+  titulo: string;
+  ayuda: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <section className="mt-5 first:mt-3 rounded-2xl border border-border bg-card p-4">
+      <h3 className="font-display text-base font-semibold text-foreground">{titulo}</h3>
+      <p className="mt-0.5 mb-3 text-xs text-muted-foreground">{ayuda}</p>
+      {children}
+    </section>
   );
 }

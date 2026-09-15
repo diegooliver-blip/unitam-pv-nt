@@ -164,10 +164,11 @@ export function MapaDeHilos({ src, onMapa, amplio = false, inicial = null }: Pro
     >
       <header className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h2 className="font-display text-lg font-semibold text-foreground">Hilos del logotipo</h2>
+          <h2 className="font-display text-base font-semibold text-foreground">
+            Un hilo por cada área
+          </h2>
           <p className="mt-0.5 text-xs text-muted-foreground">
-            Un bordado no tiene un color: tiene un hilo por cada área. El sistema propone; tú
-            corriges.
+            El sistema propone; tú corriges. Toca un área del dibujo para cambiarle el hilo.
           </p>
         </div>
         <button

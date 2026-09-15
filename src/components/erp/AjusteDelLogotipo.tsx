@@ -37,6 +37,15 @@ type Props = {
   anchoCm: number | null;
   altoCm: number | null;
   onAjuste?: (a: AjusteDeLogotipo | null) => void;
+  /** Posición y talla controladas desde fuera. Sin esto el panel las maneja
+   *  solo; con esto comparte la elección con el mapa de posiciones del frente,
+   *  para que tocar una posición en el mapa mueva el ajuste y al revés. */
+  posicion?: string;
+  talla?: string;
+  onPosicion?: (clave: string) => void;
+  onTalla?: (talla: string) => void;
+  /** Oculta los dos selectores cuando ya hay un selector mejor arriba. */
+  sinSelectores?: boolean;
 };
 
 /* El modelo de ejemplo es un genérico REAL del catálogo. El catálogo de
@@ -44,15 +53,28 @@ type Props = {
  * se dice en pantalla en vez de disimularlo con un selector de modelos vacío. */
 const MODELO_DEMO = "PLCGCCFJ62";
 
-export function AjusteDelLogotipo({ anchoCm, altoCm, onAjuste }: Props) {
+export function AjusteDelLogotipo({
+  anchoCm,
+  altoCm,
+  onAjuste,
+  posicion,
+  talla: tallaFuera,
+  onPosicion,
+  onTalla,
+  sinSelectores = false,
+}: Props) {
   const posiciones = useMemo(() => posicionesDelModelo(MODELO_DEMO), []);
-  const [clave, setClave] = useState<string>(() =>
+  const [clavePropia, setClavePropia] = useState<string>(() =>
     posiciones[0] ? clavePosicion(posiciones[0]) : "",
   );
-  const [talla, setTalla] = useState("0L");
+  const [tallaPropia, setTallaPropia] = useState("0L");
+  const clave = posicion ?? clavePropia;
+  const talla = tallaFuera ?? tallaPropia;
+  const setClave = onPosicion ?? setClavePropia;
+  const setTalla = onTalla ?? setTallaPropia;
 
-  const posicion = buscarPosicion(clave);
-  const tallas = posicion ? tallasDePosicion(posicion) : [];
+  const delCatalogo = buscarPosicion(clave);
+  const tallas = delCatalogo ? tallasDePosicion(delCatalogo) : [];
 
   const resultado = useMemo(() => {
     if (anchoCm == null || altoCm == null || !clave) return null;
