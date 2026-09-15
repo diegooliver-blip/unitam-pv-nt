@@ -34,7 +34,7 @@ Para actualizar lo descargado:
 cd ~/Documents/NT-ventas && "/c/Program Files/SlikSvn/bin/svn.exe" update
 ```
 
-Está descargado en **checkout disperso**: **35 módulos** de los 225 que tiene el
+Está descargado en **checkout disperso**: **61 módulos** de los 225 que tiene el
 repositorio, en las 4 capas. Para agregar un módulo nuevo:
 
 ```sh
@@ -45,6 +45,11 @@ cd ~/Documents/NT-ventas
 Arquitectura del ERP: `Unitam.UI` (WinForms) → `Unitam.Core` (reglas) → `Unitam.Repositories`
 (datos) → `Unitam.DataEntities` (entidades). **Una carpeta por módulo con el mismo nombre en
 las cuatro capas.** Si buscas una regla, empieza por `Unitam.Core/<Modulo>/Models/`.
+
+Además de las 4 capas hay dos carpetas que valen oro y no son código de pantalla:
+**`BD/Stored Procedures`** (1 578 procedimientos en T-SQL — ahí está la firma real de todo lo
+que el ERP le pide a la base) y **`UNITAM.Autorizaciones.LogoRender`** (una API .NET que la
+casa ya tiene en pie, con sus controladores).
 
 La auditoría está en `conocimiento/negocio/auditoria-nt-ventas.md`.
 
@@ -234,6 +239,12 @@ defectos encadenados, y los tres se corrigieron el 2026-09-14 (`src/lib/logo-tra
 | P2 | Prospecto, orden de compra, agente | Cabecera del pedido |
 | P2 | Restricciones de producto | Edición México no acepta logos ni cintas; propiedad del cliente exige artículo relacionado; topes de modelos/piezas/tallas |
 | P3 | Complemento de pedido, surtido parcial, envío directo | Casos menos frecuentes |
+
+**Para conectar el logotipo al NT** está escrito, endpoint por endpoint y con el tipo y el
+largo de cada campo leídos del T-SQL, en **`conocimiento/negocio/contrato-logotipo-nt.md`**.
+Resumen: una fachada REST con un endpoint de alta (payload + hilos + imagen en una sola
+transacción, porque en el ERP la imagen es la que confirma), la URL real del servicio de
+imágenes, un token, y una sucursal y un cliente de prueba.
 
 **Pedirle a sistemas** (bloquea mas que cualquier pantalla): feed de inventario por SKU y
 talla, mapa sucursal -> SucLib, y el catalogo de plazos de entrega por sucursal. Con esos tres
