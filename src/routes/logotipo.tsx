@@ -5,6 +5,8 @@ import QRCode from "qrcode";
 import { AjustarLogotipo } from "@/components/erp/AjustarLogotipo";
 import { consultarLogo, nuevaSesion } from "@/lib/relay-logo";
 import { EstudioLogo } from "@/components/erp/EstudioLogo";
+import { EnvioAlSistema } from "@/components/erp/EnvioAlSistema";
+import type { Resultado } from "@/lib/logo-imagen";
 
 /* /logotipo · el compilador de logotipos, de punta a punta.
  *
@@ -33,6 +35,9 @@ function Logotipo() {
   const [src, setSrc] = useState<string | null>(null);
   const [nombre, setNombre] = useState("");
   const [listo, setListo] = useState(false);
+  /* El resultado se conserva para poder enseñar QUÉ se le mandaría al ERP.
+   * Mientras no haya conexión, esa pantalla es la prueba. */
+  const [resultado, setResultado] = useState<Resultado | null>(null);
   /* El estudio manual es la EXCEPCION: solo cuando el ajuste automatico no
    * esta seguro de lo que hizo. */
   const [estudio, setEstudio] = useState(false);
@@ -45,6 +50,7 @@ function Logotipo() {
       setSrc(String(lector.result));
       setNombre(f.name);
       setListo(false);
+      setResultado(null);
     };
     lector.readAsDataURL(f);
   }
@@ -53,6 +59,7 @@ function Logotipo() {
     setSrc(dataUrl);
     setNombre(n);
     setListo(false);
+    setResultado(null);
   }, []);
 
   return (
@@ -103,7 +110,10 @@ function Logotipo() {
         <div className="mt-4">
           <AjustarLogotipo
             src={src}
-            onUsar={() => setListo(true)}
+            onUsar={(r) => {
+              setResultado(r);
+              setListo(true);
+            }}
             onAjustarAMano={() => setEstudio(true)}
           />
         </div>
@@ -130,6 +140,8 @@ function Logotipo() {
           Listo. Este logotipo ya se puede usar en el pedido.
         </p>
       )}
+
+      {listo && resultado && <EnvioAlSistema r={resultado} />}
     </main>
   );
 }

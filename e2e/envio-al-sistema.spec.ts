@@ -1,0 +1,111 @@
+import { expect, test, type Page } from "@playwright/test";
+
+/* De la foto del cliente al renglón del NT, en el navegador de verdad.
+ *
+ * Lo que se demuestra aquí, y es lo que hay que poder enseñarle a sistemas
+ * antes de pedirles una conexión: una imagen cualquiera entra, y sale un alta
+ * de logotipo que el procedimiento del ERP aceptaría — con la clave que
+ * devolvería, la medida en centímetros, la clave de tamaño y los puntos de
+ * contorno. Todo corrido contra `nt-simulacro.ts`, que es una copia del T-SQL
+ * real de los tres procedimientos, no una suposición.
+ *
+ * Lo que NO se demuestra, y la propia pantalla lo dice: que la red llegue.
+ */
+
+async function pngDePrueba(
+  page: Page,
+  o: { ancho: number; alto: number; x: number; y: number; w: number; h: number; color: string },
+) {
+  return page.evaluate((v) => {
+    const c = document.createElement("canvas");
+    c.width = v.ancho;
+    c.height = v.alto;
+    const ctx = c.getContext("2d")!;
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, v.ancho, v.alto);
+    ctx.fillStyle = v.color;
+    ctx.fillRect(v.x, v.y, v.w, v.h);
+    return c.toDataURL("image/png");
+  }, o);
+}
+
+async function lista(page: Page) {
+  await expect(page.getByRole("img", { name: /código para subir el logotipo/i })).toBeVisible();
+}
+
+async function subir(page: Page, dataUrl: string) {
+  const base64 = dataUrl.split(",")[1]!;
+  await page.setInputFiles('input[type="file"]', {
+    name: "logo.png",
+    mimeType: "image/png",
+    buffer: Buffer.from(base64, "base64"),
+  });
+}
+
+test("el logotipo ajustado se convierte en un alta que el NT aceptaría", async ({ page }) => {
+  await page.goto("/logotipo");
+
+  const png = await pngDePrueba(page, {
+    ancho: 600,
+    alto: 600,
+    x: 200,
+    y: 225,
+    w: 200,
+    h: 150,
+    color: "#c81414",
+  });
+  await lista(page);
+  await subir(page, png);
+
+  await page.getByLabel("Nombre del logotipo").fill("MANTENIMIENTO Y MONTAJE");
+  await page.getByRole("button", { name: "AJUSTAR LOGOTIPO" }).click();
+  await expect(page.getByText(/logotipo ajustado/i)).toBeVisible({ timeout: 15000 });
+
+  await page.getByRole("button", { name: /usar logotipo/i }).click();
+
+  // La pantalla que se le enseña a sistemas.
+  const envio = page.getByText(/lo que se le mandaría al sistema/i);
+  await expect(envio).toBeVisible();
+
+  // La clave la arma el servidor: serie de la sucursal + consecutivo.
+  await expect(page.getByText("PB4329", { exact: true })).toBeVisible();
+
+  // Lo que quedaría escrito: la descripción en MAYÚSCULAS, como hace el INSERT.
+  await expect(page.getByText("MANTENIMIENTO Y MONTAJE", { exact: true })).toBeVisible();
+  await expect(page.getByText("Bordado", { exact: true }).last()).toBeVisible();
+
+  // Y el contorno viaja con sus puntos, no vacío.
+  const puntos = page.getByRole("definition").filter({ hasText: /^\d+$/ });
+  await expect(puntos.first()).toBeVisible();
+
+  // Se dice, sin adornos, que no se mandó a ningún lado.
+  await expect(page.getByText(/no se mandó a ningún lado/i)).toBeVisible();
+});
+
+test("los huecos que faltan se nombran, no se esconden", async ({ page }) => {
+  await page.goto("/logotipo");
+
+  const png = await pngDePrueba(page, {
+    ancho: 500,
+    alto: 400,
+    x: 150,
+    y: 120,
+    w: 200,
+    h: 160,
+    color: "#0369a1",
+  });
+  await lista(page);
+  await subir(page, png);
+
+  await page.getByLabel("Nombre del logotipo").fill("FERRETERIA JIMENEZ");
+  await page.getByRole("button", { name: "AJUSTAR LOGOTIPO" }).click();
+  await expect(page.getByText(/logotipo ajustado/i)).toBeVisible({ timeout: 15000 });
+  await page.getByRole("button", { name: /usar logotipo/i }).click();
+
+  /* Sin catálogo de posiciones el alta iría sin posición, y sin el catálogo de
+   * digitalización iría sin ese código. Las dos cosas las acepta el servidor en
+   * silencio — por eso la pantalla las dice con su nombre. */
+  await expect(page.getByText(/pasa, pero con \d+ hueco/i)).toBeVisible();
+  await expect(page.getByText(/cero posiciones/i)).toBeVisible();
+  await expect(page.getByText(/sin código de digitalización/i)).toBeVisible();
+});

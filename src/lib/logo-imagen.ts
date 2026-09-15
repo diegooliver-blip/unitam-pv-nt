@@ -209,6 +209,12 @@ export type Encargo = {
 export type Resultado = {
   /** La original, intacta. R13: nunca se sobrescribe. */
   original: string;
+  /** Con qué técnica se ajustó. Va aquí porque el alta del ERP la manda como
+   *  TEXTO y hay que poder reconstruir la cadena exacta del catálogo. */
+  tipo: TipoLogotipo;
+  /** Cómo lo nombró quien atiende. No es el nombre del archivo: es el único
+   *  hilo para volver a encontrar el logotipo después (R14). */
+  descripcion: string;
   lista: ImagenLista | null;
   vertices: Punto[];
   segmentos: Segmento[];
@@ -305,6 +311,8 @@ export async function ajustarLogotipo(src: string, encargo: Encargo): Promise<Re
   if (trazo.vertices.length < 3) {
     return {
       original: src,
+      tipo: encargo.tipo,
+      descripcion: (encargo.descripcion ?? "").trim(),
       lista: null,
       vertices: [],
       segmentos: [],
@@ -429,6 +437,8 @@ export async function ajustarLogotipo(src: string, encargo: Encargo): Promise<Re
 
   return {
     original: src,
+    tipo: encargo.tipo,
+    descripcion: (encargo.descripcion ?? "").trim(),
     lista,
     vertices: trazo.vertices,
     segmentos: segmentosDe(trazo.vertices),

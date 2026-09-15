@@ -1,0 +1,137 @@
+import { useMemo } from "react";
+import { AlertTriangle, Check, X } from "lucide-react";
+import { armarSolicitud } from "@/lib/logo-alta";
+import { ejecutarAlta, fueRechazado, veredicto, type BaseSimulada } from "@/lib/nt-simulacro";
+import { TECNICAS } from "@/components/erp/AjustarLogotipo";
+import type { Resultado } from "@/lib/logo-imagen";
+
+/* Lo que se le mandaría al sistema · la prueba antes de la conexión.
+ *
+ * PARA QUÉ SIRVE ESTA PANTALLA. Todavía no hay puerta para mandarle el
+ * logotipo al ERP (ver `conocimiento/negocio/contrato-logotipo-nt.md`). Pero sí
+ * se puede enseñar, hoy, exactamente qué se le mandaría y qué haría el servidor
+ * con eso — porque los tres procedimientos que lo reciben están leídos de su
+ * T-SQL y reproducidos en `nt-simulacro.ts`.
+ *
+ * Es la diferencia entre llegar con sistemas a pedir una conexión "a ver si
+ * sirve" y llegar con el renglón que quedaría escrito en su base.
+ *
+ * LO QUE ESTA PANTALLA NO PRUEBA, y lo dice ella misma: que la red llegue y que
+ * los catálogos de allá tengan nuestros valores. Eso se prueba el día que haya
+ * puerta. Aquí se prueba el contrato.
+ */
+
+/** La sucursal de pruebas, como estaría del otro lado. El consecutivo es de
+ * mentiras a propósito: la clave real la arma el servidor y solo él. */
+const BASE_DE_PRUEBA: BaseSimulada = {
+  folios: [{ cve_sucursal: "PRUEBAS", tipo_docto: "L", serie: "PB", consecutivo: 4328 }],
+  codigos: [],
+};
+
+export function EnvioAlSistema({
+  r,
+  sucursal = "PRUEBAS",
+  agente = "MOSTRADOR",
+  cliente = "",
+}: {
+  r: Resultado;
+  sucursal?: string;
+  agente?: string;
+  cliente?: string;
+}) {
+  const { solicitud, corrida, v } = useMemo(() => {
+    const tecnica = TECNICAS.find((t) => t.valor === r.tipo)?.nombre ?? "";
+    const solicitud = armarSolicitud({
+      descripcion: r.descripcion,
+      cliente,
+      sucursal,
+      agente,
+      tecnica,
+      tipo: r.tipo,
+      anchoCm: r.anchoCm ?? 0,
+      altoCm: r.altoCm ?? 0,
+      aro: r.aro ?? 0,
+      segmentos: r.segmentos,
+      hilos: r.hilos,
+      // Sin catálogo de posiciones no hay posición que mandar. No se inventa.
+      posiciones: [],
+      claveTamano: r.claveTamano?.clave ?? "",
+    });
+    const corrida = ejecutarAlta(solicitud, BASE_DE_PRUEBA);
+    return { solicitud, corrida, v: veredicto(corrida) };
+  }, [r, sucursal, agente, cliente]);
+
+  const rechazado = fueRechazado(corrida);
+
+  return (
+    <section className="mt-4 rounded-2xl border border-border bg-card p-4">
+      <p className="text-[11px] font-bold tracking-[0.14em] text-muted-foreground uppercase">
+        Lo que se le mandaría al sistema
+      </p>
+
+      {/* El veredicto, de un vistazo. */}
+      <p
+        className={`mt-2 flex items-start gap-2 rounded-xl border-2 px-3 py-2.5 text-sm font-bold ${
+          v.pasa
+            ? v.silenciosos.length > 0
+              ? "border-warning bg-warning/10 text-warning-foreground"
+              : "border-success bg-success/10 text-success"
+            : "border-destructive bg-destructive/10 text-destructive"
+        }`}
+      >
+        {v.pasa ? (
+          v.silenciosos.length > 0 ? (
+            <AlertTriangle className="mt-0.5 size-4 shrink-0" strokeWidth={3} />
+          ) : (
+            <Check className="mt-0.5 size-4 shrink-0" strokeWidth={3} />
+          )
+        ) : (
+          <X className="mt-0.5 size-4 shrink-0" strokeWidth={3} />
+        )}
+        <span>{v.resumen}</span>
+      </p>
+
+      {/* Lo que quedaría escrito del otro lado. */}
+      {!rechazado && (
+        <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 sm:grid-cols-4">
+          <Dato titulo="Clave que devolvería" valor={corrida.cveLogotipo} />
+          <Dato titulo="Descripción" valor={corrida.logotipo.descripcion || "—"} />
+          <Dato titulo="Técnica" valor={corrida.logotipo.tipo_logo || "—"} />
+          <Dato titulo="Tamaño" valor={corrida.logotipo.tamano || "—"} />
+          <Dato titulo="Medida" valor={`${solicitud.ancho} × ${solicitud.alto} cm`} />
+          <Dato titulo="Clave de tamaño" valor={corrida.logotipo.cve_tamano || "—"} />
+          <Dato titulo="Hilos" valor={solicitud.num_hilos} />
+          <Dato titulo="Puntos de contorno" valor={String(corrida.contorno.length)} />
+        </dl>
+      )}
+
+      {/* Los huecos, con su nombre. No se esconden: son el pendiente real. */}
+      {(v.graves.length > 0 || v.silenciosos.length > 0) && (
+        <ul className="mt-3 space-y-1.5">
+          {[...v.graves, ...v.silenciosos].map((x, i) => (
+            <li key={`${x.campo}-${i}`} className="flex gap-2 text-xs text-muted-foreground">
+              <span className="font-bold text-foreground">{x.campo}</span>
+              <span>{x.que}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      <p className="mt-3 text-xs text-muted-foreground">
+        Esto no se mandó a ningún lado: todavía no hay conexión con el sistema. Lo que se ve es lo
+        que haría el procedimiento del ERP con este logotipo, según su propio código.
+      </p>
+    </section>
+  );
+}
+
+function Dato({ titulo, valor }: { titulo: string; valor: string }) {
+  return (
+    <div className="min-w-0">
+      <dt className="text-[10px] font-bold tracking-wide text-muted-foreground uppercase">
+        {titulo}
+      </dt>
+      <dd className="truncate text-sm font-semibold text-foreground">{valor}</dd>
+    </div>
+  );
+}

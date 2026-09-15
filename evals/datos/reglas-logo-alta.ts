@@ -165,7 +165,27 @@ const solicitud = armarSolicitud({
   aro: 5.5,
   segmentos: [{ ini: { x: 0, y: 0 }, fin: { x: 100, y: 0 } }],
   hilos: [hilo("1018"), hilo("01")],
-  posiciones: [{ clave: "PLPC01", grupo: "PT_PLAYERA" }],
+  posiciones: [
+    {
+      idPosicionPrenda: 412,
+      clavePosic: "PC",
+      lin: "PL",
+      subLin: "01",
+      idClase: "PT_PLAYERA",
+      anchoCm: 4,
+      altoCm: 3,
+      diametroCm: 0,
+      idFormaLogo: 1,
+      idTipoPrenda: 7,
+      tallaIni: "CH",
+      tallaFin: "XG",
+      locX: 120,
+      locY: 152,
+      fondo: 0,
+      anchoRect: 96,
+      aro: 5.5,
+    },
+  ],
   celular: "(833) 123-4567",
   claveTamano: "LG001A",
 });
@@ -219,8 +239,22 @@ comprobar("quien genera es quien atiende", solicitud.qgenera === "ROSA M.");
 comprobar("lleva la bandera de que se va a subir imagen", solicitud.tieneImagen === 1);
 comprobar("la clave del tamano viaja", solicitud.cvetamano === "LG001A");
 comprobar(
-  "las posiciones van como XML",
-  solicitud.xmlPosiciones.includes('<Posicion Clave="PLPC01"'),
+  "las posiciones van como <Partidas>/<Partida>, que es lo que el SP lee",
+  solicitud.xmlPosiciones.startsWith("<Partidas><Partida "),
+);
+comprobar(
+  "con el nombre de atributo del T-SQL, no uno parecido",
+  solicitud.xmlPosiciones.includes('IdPosicionPrenda="412"') &&
+    solicitud.xmlPosiciones.includes('ClavePosic="PC"'),
+);
+comprobar(
+  "las medidas van con dos decimales, como numeric(18,2)",
+  solicitud.xmlPosiciones.includes('Ancho="4.00"') &&
+    solicitud.xmlPosiciones.includes('Aro="5.50"'),
+);
+comprobar(
+  "y los dieciséis extremos de línea van en cero, como los manda el ERP",
+  (solicitud.xmlPosiciones.match(/Linea(Ini|Fin)[XY]="0"/g) ?? []).length === 16,
 );
 comprobar("y el contorno también", solicitud.xmlContorno.startsWith("<Partidas>"));
 comprobar(
@@ -254,9 +288,31 @@ comprobar("la descripcion cabe en 60", largo.descripcion.length === 60);
 comprobar("la clave del cliente en 15", largo.cve_cte.length === 15);
 comprobar("el color de ribete en 8", largo.colorRibete.length === 8);
 
+const conComillas = xmlDePosiciones([
+  {
+    idPosicionPrenda: 1,
+    clavePosic: 'A"B',
+    lin: "PL",
+    subLin: "01",
+    idClase: "G",
+    anchoCm: 1,
+    altoCm: 1,
+    diametroCm: 0,
+    idFormaLogo: 0,
+    idTipoPrenda: 0,
+    tallaIni: "",
+    tallaFin: "",
+    locX: 0,
+    locY: 0,
+    fondo: 0,
+    anchoRect: 0,
+    aro: 0,
+  },
+]);
+comprobar("una posición con comillas no rompe el XML", !conComillas.includes('ClavePosic="A"B"'));
 comprobar(
-  "una posición con comillas no rompe el XML",
-  !xmlDePosiciones([{ clave: 'A"B', grupo: "G" }]).includes('Clave="A"B"'),
+  "sin posiciones el XML queda vacío, no malformado",
+  xmlDePosiciones([]) === "<Partidas></Partidas>",
 );
 
 console.log(fallas === 0 ? "\nTodo en orden.\n" : `\n${fallas} falla(s).\n`);

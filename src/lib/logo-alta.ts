@@ -166,19 +166,93 @@ export function aroQueLeQueda(anchoCm: number, altoCm: number): number | null {
 
 /* ── 3. El payload ───────────────────────────────────────────────────────── */
 
+/** Una posición, con los campos que el procedimiento LEE de verdad.
+ *
+ * Esto se corrigió el 2026-09-15 contra el T-SQL. La versión anterior mandaba
+ * `<Posiciones><Posicion Clave Grupo/></Posiciones>`, y el procedimiento busca
+ * `Partidas/Partida` con otros nombres de atributo
+ * (`spu_GuardaPosicionesSolicitudLogotipo_Ins.sql:70-104`). Eso no daba error:
+ * daba CERO renglones de posición, en silencio. El logotipo habría quedado dado
+ * de alta sin ninguna posición — y la posición es lo que decide si cabe en la
+ * talla chica y si el bordado es 3D.
+ *
+ * Los campos salen del catálogo de posiciones (`MedidasPosicItem`), que todavía
+ * no tenemos: por eso no hay valores por omisión aquí. Un número inventado en
+ * `IdPosicionPrenda` manda a bordar en el lugar equivocado. */
 export type Posicion = {
-  /** `IdLinea + IdSubLinea + Posc`, que es como el ERP la identifica. */
-  clave: string;
-  /** El grupo de prenda al que pertenece. */
-  grupo: string;
+  idPosicionPrenda: number;
+  /** `varchar(2)` del otro lado. */
+  clavePosic: string;
+  lin: string;
+  subLin: string;
+  idClase: string;
+  anchoCm: number;
+  altoCm: number;
+  diametroCm: number;
+  idFormaLogo: number;
+  idTipoPrenda: number;
+  tallaIni: string;
+  tallaFin: string;
+  /** Dónde se marcó sobre la foto de la prenda. */
+  locX: number;
+  locY: number;
+  fondo: number;
+  anchoRect: number;
+  aro: number;
 };
 
-/** Las posiciones, como las espera el procedimiento. */
+/** Los dieciséis extremos de línea que el ERP manda SIEMPRE en cero
+ * (`LogosRepository.XMLPartidas`). Se reproducen igual: el procedimiento los
+ * lee y los inserta, y omitirlos dejaría columnas en NULL. */
+const LINEAS_EN_CERO = [
+  "LeftLineaIniX",
+  "LeftLineaIniY",
+  "LeftLineaFinX",
+  "LeftLineaFinY",
+  "RigthLineaIniX",
+  "RigthLineaIniY",
+  "RigthLineaFinX",
+  "RigthLineaFinY",
+  "TopLineaIniX",
+  "TopLineaIniY",
+  "TopLineaFinX",
+  "TopLineaFinY",
+  "BottomLineaIniX",
+  "BottomLineaIniY",
+  "BottomLineaFinX",
+  "BottomLineaFinY",
+] as const;
+
+/** Las posiciones, como las espera el procedimiento: `Partidas/Partida`, con
+ * los nombres de atributo exactos y en el mismo orden que los escribe el ERP.
+ * El orden no cambia lo que lee SQL, pero deja el diff comparable. */
 export function xmlDePosiciones(posiciones: readonly Posicion[]): string {
   const filas = posiciones
-    .map((p) => `<Posicion Clave="${escapar(p.clave)}" Grupo="${escapar(p.grupo)}"/>`)
+    .map((p) => {
+      const attrs = [
+        `IdPosicionPrenda="${Math.trunc(p.idPosicionPrenda)}"`,
+        `ClavePosic="${escapar(p.clavePosic)}"`,
+        `Lin="${escapar(p.lin)}"`,
+        `SubLin="${escapar(p.subLin)}"`,
+        `IdClase="${escapar(p.idClase)}"`,
+        `Ancho="${p.anchoCm.toFixed(2)}"`,
+        `Alto="${p.altoCm.toFixed(2)}"`,
+        `Diametro="${p.diametroCm.toFixed(2)}"`,
+        `IdFormaLogo="${Math.trunc(p.idFormaLogo)}"`,
+        `IdTipoPrenda="${Math.trunc(p.idTipoPrenda)}"`,
+        `TallaIni="${escapar(p.tallaIni)}"`,
+        `TallaFin="${escapar(p.tallaFin)}"`,
+        `LocX="${Math.trunc(p.locX)}"`,
+        `LocY="${Math.trunc(p.locY)}"`,
+        `Fondo="${Math.trunc(p.fondo)}"`,
+        `AnchoRect="${Math.trunc(p.anchoRect)}"`,
+        ...LINEAS_EN_CERO.map((n) => `${n}="0"`),
+        `Aro="${p.aro.toFixed(2)}"`,
+      ];
+      return `<Partida ${attrs.join(" ")}/>`;
+    })
     .join("");
-  return `<Posiciones>${filas}</Posiciones>`;
+  return `<Partidas>${filas}</Partidas>`;
 }
 
 const escapar = (v: string): string =>
@@ -210,6 +284,12 @@ export const LARGOS = {
   descripcion: 60,
   cve_cte: 15,
   cve_sucursal: 15,
+  /** El TEXTO de la técnica, no su id. */
+  tipologo: 50,
+  /** El TEXTO del tamaño, no su id. Es el más ancho de todos. */
+  tamano: 80,
+  ancho: 15,
+  alto: 15,
   agente: 15,
   cve_tipotela: 16,
   art: 17,
