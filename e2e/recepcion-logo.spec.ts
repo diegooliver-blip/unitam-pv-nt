@@ -1,0 +1,99 @@
+import { expect, test, type Page } from "@playwright/test";
+
+/* Lo que pasa cuando el cliente sube su logotipo.
+ *
+ * El sistema tiene que llegar con el trabajo hecho: recibir el arte, leer sus
+ * colores solo, y pedir lo único que es de la persona — que confirme. El
+ * estudio de hilos existe para corregir, no para empezar.
+ */
+
+async function hastaElPaso3(page: Page) {
+  await page.goto("/");
+  await page.getByRole("button", { name: /cliente nuevo/i }).click();
+  await page.getByPlaceholder(/nombre, empresa/i).fill("CLIENTE DE PRUEBA");
+  await page.getByPlaceholder("833 123 4567").fill("8331234567");
+  await page.getByRole("button", { name: /solo el pedido/i }).click();
+  await page.getByRole("button", { name: "Elegir prendas" }).click();
+  await page.locator("img[src*='/prendas/']").first().click();
+  await page
+    .getByRole("button", { name: /agregar pieza/i })
+    .first()
+    .click();
+  await page.getByRole("button", { name: "Al carrito" }).click();
+  await page.getByRole("button", { name: "Personalizar el bordado" }).click();
+  await expect(page.getByText(/paso 3 de 4/i)).toBeVisible();
+}
+
+async function subirArte(page: Page) {
+  const png = await page.evaluate(() => {
+    const c = document.createElement("canvas");
+    c.width = 300;
+    c.height = 100;
+    const x = c.getContext("2d")!;
+    x.fillStyle = "rgb(196,30,42)";
+    x.fillRect(0, 0, 100, 100);
+    x.fillStyle = "rgb(28,58,122)";
+    x.fillRect(100, 0, 100, 100);
+    x.fillStyle = "rgb(246,200,42)";
+    x.fillRect(200, 0, 100, 100);
+    return c.toDataURL("image/png");
+  });
+  await page.setInputFiles('input[type="file"]', {
+    name: "arte.png",
+    mimeType: "image/png",
+    buffer: Buffer.from(png.split(",")[1]!, "base64"),
+  });
+}
+
+test("al subir el arte, el sistema saluda y ya trae los colores leídos", async ({ page }) => {
+  await hastaElPaso3(page);
+  await subirArte(page);
+
+  const panel = page.getByTestId("recibimos-tu-logo");
+  await expect(panel).toBeVisible();
+  await expect(panel).toContainText("¡Recibimos tu logo!");
+  /* Se ve cómo lo subió, sin haberle pedido nada a nadie. */
+  await expect(page.getByTestId("previa-recibida")).toBeVisible();
+
+  /* Y los colores salen SOLOS: nadie tocó "leer los colores". */
+  await expect(page.getByTestId("cuantos-hilos")).toContainText(/encontró/i);
+  const detectados = page.getByTestId("hilos-detectados").locator("li");
+  expect(await detectados.count()).toBeGreaterThanOrEqual(3);
+  await expect(detectados.first()).toContainText(/confianza (alta|media|baja)/);
+
+  /* Ocupa la pantalla, no una tarjeta. */
+  const vp = page.viewportSize()!;
+  const caja = (await panel.boundingBox())!;
+  expect(caja.width).toBe(vp.width);
+  expect(caja.height).toBe(vp.height);
+});
+
+test("confirmar cierra; ajustar abre el estudio con el mapa ya puesto", async ({ page }) => {
+  await hastaElPaso3(page);
+  await subirArte(page);
+  await expect(page.getByTestId("hilos-detectados").locator("li").first()).toBeVisible();
+
+  await page.getByTestId("ir-a-ajustar-hilos").click();
+  await expect(page.getByTestId("hilos-pantalla-completa")).toBeVisible();
+
+  /* El estudio NO arranca vacío: llega con lo que ya se leyó. Nadie vuelve a
+   * tocar "leer los colores" para ver lo mismo. */
+  await expect(page.getByTestId("areas").locator("li").first()).toBeVisible();
+
+  /* Y trae el bastidor a escala, con su máximo de posición. */
+  await expect(page.getByTestId("previa-del-aro")).toBeVisible();
+  await expect(page.getByTestId("aro-elegido")).toContainText(/Bastidor de|Sin bastidor/);
+});
+
+test("la técnica que viene puesta es bordado dry action", async ({ page }) => {
+  await hastaElPaso3(page);
+  await subirArte(page);
+  await page
+    .getByTestId("recibimos-tu-logo")
+    .getByRole("button", { name: /Cerrar/ })
+    .click();
+  /* 7 de cada 10 pedidos la usan; traer otra obliga a cambiarla siempre. La
+   * técnica elegida es el botón que va en navy. */
+  const elegida = page.getByRole("button", { name: "Bordado dry action", exact: true });
+  await expect(elegida).toHaveClass(/bg-navy/);
+});

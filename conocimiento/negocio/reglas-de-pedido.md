@@ -124,3 +124,16 @@ mentido en frontera, donde el mismo servicio son $148.96. El número se calcula 
 
 Evidencia: `ListadePrecios OFICIAL.xlsx` (LG012A = 137.93 en las cuatro listas) ·
 `datos-reales/MASTER-DATOS-REALES.md:327` ($160 verificado en producción) · `src/lib/calculo.ts:266-279`.
+
+---
+
+## R62–R64 · El arte del cliente llega y el sistema ya trabajó
+
+Pedido por Diego el 2026-09-15, viendo el flujo corriendo.
+
+| ID | Regla | Por qué |
+|---|---|---|
+| R62 | Cuando el cliente sube su logotipo, el sistema **abre solo** diciendo que lo recibió, lo enseña, y **ya trae leídos los colores**. Lo único que se le pide a la persona es confirmar | Leer los colores era un botón dentro de otro panel. Nadie le iba a decir que no lo leyera: el paso existía porque el código estaba de ese lado, no porque hiciera falta |
+| R63 | El **Ajuste de hilos** es para CORREGIR, no para empezar. Abre con el mapa ya puesto, y ahí viven el aro, la medida, la posición, la talla y los hilos | Elegir el hilo de un logotipo que no cabe es trabajo perdido: los límites van antes que el color |
+| R64 | La técnica que viene puesta es **bordado dry action** | Se pide en 7 de cada 10 pedidos. Traer la equivocada obliga a cambiarla en cada partida, y la que se olvida sale mal a producción |
+| R65 | El **bastidor se dibuja a escala** con el logotipo dentro, y si el logotipo no cabe en ningún aro que la posición admita, se dice con todas sus letras | Un aro de 11 cm y un logotipo de 9.5 × 6.8 son dos números que no dicen nada juntos hasta que se ven uno dentro del otro |

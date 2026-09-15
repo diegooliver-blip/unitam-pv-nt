@@ -13,6 +13,7 @@ import {
   type AjusteDeLogotipo,
 } from "@/lib/ajuste-logo";
 import { formatoMXN } from "@/lib/datos-reales";
+import { PreviaDelAro } from "@/components/erp/PreviaDelAro";
 
 /* Lo que el sistema le ajustó al logotipo, y por qué.
  *
@@ -195,6 +196,18 @@ export function AjusteDelLogotipo({ anchoCm, altoCm, onAjuste }: Props) {
                 {ajuste.tamano.precio != null ? formatoMXN(ajuste.tamano.precio) : "—"}
               </b>
             </span>
+          </div>
+
+          {/* ── El bastidor, a escala ────────────────────────────────── */}
+          <h3 className="mt-4 text-xs font-bold tracking-[0.14em] text-muted-foreground uppercase">
+            El bastidor
+          </h3>
+          <div className="mt-1.5 rounded-xl border border-border bg-background p-3">
+            <PreviaDelAro
+              posicion={ajuste.posicion.clave}
+              anchoCm={ajuste.final.anchoCm}
+              altoCm={ajuste.final.altoCm}
+            />
           </div>
 
           {/* ── Qué se le ajustó, y por qué ──────────────────────────── */}

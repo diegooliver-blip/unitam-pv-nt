@@ -139,7 +139,11 @@ export const ELECCION_INICIAL: Eleccion = {
   logoNombre: "",
   arteDelCliente: false,
   tamano: "chico",
-  tipo: "Bordado",
+  /* Dry action viene puesto porque es lo que se pide en 7 de cada 10 pedidos
+   * (Diego, 2026-09-15). Traer la técnica equivocada no es neutral: obliga a
+   * cambiarla en cada partida, y la que se olvida sale mal a producción. Se
+   * cambia en un toque cuando toca otra. */
+  tipo: "Bordado dry action",
   texto: TEXTO_INICIAL,
   generado: false,
 };

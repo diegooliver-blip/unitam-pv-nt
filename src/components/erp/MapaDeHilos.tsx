@@ -60,9 +60,16 @@ type Props = {
    * las habría encimado. Quien monta el panel es el único que sabe cuánto
    * espacio le está dando. */
   amplio?: boolean;
+  /** El mapa que ya se leyó al recibir el arte.
+   *
+   * Existe para no repetir trabajo ni pedirlo dos veces: cuando el cliente sube
+   * el logotipo el sistema YA leyó sus colores, así que el estudio abre con el
+   * mapa puesto. Tocar "leer los colores" aquí vuelve a ser lo que debe ser —un
+   * rehacer, no un empezar—. */
+  inicial?: Mapa | null;
 };
 
-export function MapaDeHilos({ src, onMapa, amplio = false }: Props) {
+export function MapaDeHilos({ src, onMapa, amplio = false, inicial = null }: Props) {
   const [historial, setHistorial] = useState<HistorialDeMapa | null>(null);
   const [termino, setTermino] = useState("");
   const [hiloElegido, setHiloElegido] = useState<Hilo | null>(null);
@@ -102,9 +109,9 @@ export function MapaDeHilos({ src, onMapa, amplio = false }: Props) {
   }, [src]);
 
   useEffect(() => {
-    setHistorial(null);
+    setHistorial(inicial ? historialNuevo(inicial) : null);
     setAreaElegida(null);
-  }, [src]);
+  }, [src, inicial]);
 
   /* La búsqueda SÍ corre sobre el catálogo real: la carta IRIS trae clave y
    * nombre de los 301 hilos. Lo único que le falta es el color. */

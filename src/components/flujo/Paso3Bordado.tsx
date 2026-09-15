@@ -57,6 +57,9 @@ import { EstudioLogo } from "@/components/erp/EstudioLogo";
 import { AjustarLogotipo } from "@/components/erp/AjustarLogotipo";
 import { MapaDeHilos } from "@/components/erp/MapaDeHilos";
 import { SobreLaPantalla } from "@/components/SobreLaPantalla";
+import { RecibimosTuLogo } from "@/components/erp/RecibimosTuLogo";
+import { AjusteDelLogotipo } from "@/components/erp/AjusteDelLogotipo";
+import type { MapaDeHilos as Mapa } from "@/lib/hilos-mapa";
 import type { FilaLogo } from "@/lib/logos-norte";
 import {
   articulosDe,
@@ -1125,6 +1128,36 @@ function Bloque({
  * 2. Cliente nuevo: busca en el índice o trae su arte (celular o tablet).
  */
 
+/** Los centímetros del arte, para poder compararlo contra el máximo.
+ *
+ * El tamaño elegido dice cuánto debe medir el LADO MAYOR en esa posición
+ * (`cmDeTamano`); la imagen dice en qué proporción. De las dos sale el
+ * rectángulo real, que es lo que el aro tiene que aguantar. Sin imagen cargada
+ * no se inventa una proporción: se devuelve null y quien llama lo dice. */
+function useMedidaDelArte(src: string, cmDestino: number | null) {
+  const [prop, setProp] = useState<number | null>(null);
+  useEffect(() => {
+    let vivo = true;
+    if (!src) {
+      setProp(null);
+      return;
+    }
+    const img = new Image();
+    img.onload = () => {
+      if (vivo && img.naturalHeight > 0) setProp(img.naturalWidth / img.naturalHeight);
+    };
+    img.src = src;
+    return () => {
+      vivo = false;
+    };
+  }, [src]);
+  if (cmDestino == null || prop == null) return { anchoCm: null, altoCm: null };
+  const redondear = (v: number) => Math.round(v * 10) / 10;
+  return prop >= 1
+    ? { anchoCm: redondear(cmDestino), altoCm: redondear(cmDestino / prop) }
+    : { anchoCm: redondear(cmDestino * prop), altoCm: redondear(cmDestino) };
+}
+
 function Logo({
   el,
   cliente,
@@ -1142,6 +1175,8 @@ function Logo({
    * cliente que cuesta la digitalización. 16 % nacional, 8 % en frontera. */
   const { encabezado } = usePedido();
   const sucursalDelPedido = encabezado.sucursal;
+  const arteSrc = el.arteDelCliente && el.logoNombre.startsWith("data:") ? el.logoNombre : "";
+  const { anchoCm: anchoDelArte, altoCm: altoDelArte } = useMedidaDelArte(arteSrc, cmDestino);
   const [q, setQ] = useState("");
   const [filas, setFilas] = useState<FilaLogo[]>([]);
   const [suyos, setSuyos] = useState<FilaLogo[] | null>(null);
@@ -1153,6 +1188,12 @@ function Logo({
    * arte del cliente: mandarla a otra pantalla a decir de qué color va el
    * bordado sería partir en dos una sola decisión. */
   const [hilos, setHilos] = useState(false);
+  /* El arte recién recibido: el sistema ya leyó sus colores y lo único que
+   * falta es que una persona diga que sí. */
+  const [recepcion, setRecepcion] = useState(false);
+  /* El mapa que salió de esa lectura. Se pasa al estudio para no volver a
+   * leer lo mismo ni pedirle a nadie que toque un botón para repetirlo. */
+  const [mapaLeido, setMapaLeido] = useState<Mapa | null>(null);
   /* El compilador es el camino normal; el estudio manual es la excepcion. */
   const [compilador, setCompilador] = useState(false);
   const archivo = useRef<HTMLInputElement | null>(null);
@@ -1202,9 +1243,9 @@ function Logo({
     const lector = new FileReader();
     lector.onload = () => {
       onElegir("ARTE-CLIENTE", String(lector.result), true);
-      /* Recien subido es cuando conviene ajustarlo. El compilador hace solo lo
-       * que antes se hacia en Paint y en el Manual de medidas. */
-      setCompilador(true);
+      /* Recien subido es cuando el sistema tiene algo que ofrecer: ya leyo los
+       * colores. Abre diciendo que lo recibio, no pidiendo trabajo. */
+      setRecepcion(true);
     };
     lector.readAsDataURL(f);
   }
@@ -1302,6 +1343,26 @@ function Logo({
          * y las sugerencias tienen que verse a la vez. Metido en una tarjeta
          * chica, la colaboradora acaba haciendo scroll para comparar dos cosas
          * que debería ver juntas. */}
+        {recepcion && src && (
+          <RecibimosTuLogo
+            src={src}
+            onConfirmar={(m) => {
+              setMapaLeido(m);
+              setRecepcion(false);
+            }}
+            onAjustarHilos={(m) => {
+              setMapaLeido(m);
+              setRecepcion(false);
+              setHilos(true);
+            }}
+            onAjustarMedidas={() => {
+              setRecepcion(false);
+              setCompilador(true);
+            }}
+            onCerrar={() => setRecepcion(false)}
+          />
+        )}
+
         {hilos && src && (
           <SobreLaPantalla>
             <div
@@ -1327,7 +1388,11 @@ function Logo({
                 </button>
               </header>
               <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-8">
-                <MapaDeHilos src={src} amplio />
+                {/* El aro, la medida y la posición van ARRIBA de los hilos: son
+                 * lo que define los límites dentro de los que el bordado existe.
+                 * Elegir el hilo de un logotipo que no cabe es trabajo perdido. */}
+                <AjusteDelLogotipo anchoCm={anchoDelArte} altoCm={altoDelArte} />
+                <MapaDeHilos src={src} amplio inicial={mapaLeido} onMapa={setMapaLeido} />
               </div>
             </div>
           </SobreLaPantalla>
