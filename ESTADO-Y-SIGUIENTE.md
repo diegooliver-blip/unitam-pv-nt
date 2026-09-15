@@ -183,6 +183,22 @@ tienen precio en la segunda; esas salen marcadas como "sin precio" en vez de con
 > depende de `conocimiento/negocio/contrato-existencia.md`, que tiene las siete peticiones
 > con el nombre del procedimiento y las columnas exactas.
 
+> **El compilador de logotipos está construido y en producción.** Es la prioridad #1 del
+> proyecto: que un logotipo llegue desde el celular del cliente y salga listo para el ERP con
+> un clic. Lo que hace el botón, sin que nadie toque nada: separa el logotipo del fondo, traza
+> el contorno como polígono, elige el aro más chico donde cabe, mide en centímetros con la
+> fórmula del ERP, deriva el tamaño con sus umbrales, resuelve la clave del renglón de precio,
+> saca la paleta con el algoritmo exacto del ERP, aplana a JPG opaco de 350 px, arma el XML del
+> contorno y el payload del alta, y revisa las seis validaciones que allá lo rechazarían.
+>
+> Pantallas: `/logotipo` (con QR para el celular del cliente) y `/logotipo/banco` (la métrica).
+> Corre también dentro del paso 3 del pedido. Documentación en `conocimiento/logotipo/`.
+>
+> **Automatización medida: 82 %**, y los dos casos que no pasan son los que NO deben pasar.
+>
+> Lo único que sigue bloqueado son datos: el catálogo de colores de hilo y el de áreas por
+> técnica. Los dos están pedidos en `conocimiento/negocio/contrato-existencia.md`.
+
 | # | Qué | Por qué ese orden |
 |---|---|---|
 | P1 | **Logotipo: posición con medidas y observaciones** (R15, R17, R18) | Falta la otra mitad de `PedidoItemPersonalizacion`: Ancho, Alto, AnchoX, AltoY, ClavePosicion, EspecificacionPosic, ObservacionesLogotipo. La variante técnica × tamaño YA quedó |

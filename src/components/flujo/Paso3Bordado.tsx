@@ -53,6 +53,7 @@ import { consultarLogo, nuevaSesion } from "@/lib/relay-logo";
 import { urlArteLogo } from "@/lib/logos-norte-url";
 import { PASOS_GENERANDO, useContador, useTextoRotando } from "@/lib/motion";
 import { EstudioLogo } from "@/components/erp/EstudioLogo";
+import { AjustarLogotipo } from "@/components/erp/AjustarLogotipo";
 import type { FilaLogo } from "@/lib/logos-norte";
 import {
   articulosDe,
@@ -1141,6 +1142,8 @@ function Logo({
   const [recientes, setRecientes] = useState<string[]>([]);
   const [qr, setQr] = useState(false);
   const [estudio, setEstudio] = useState(false);
+  /* El compilador es el camino normal; el estudio manual es la excepcion. */
+  const [compilador, setCompilador] = useState(false);
   const archivo = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => setRecientes(leerRecientes()), []);
@@ -1188,8 +1191,9 @@ function Logo({
     const lector = new FileReader();
     lector.onload = () => {
       onElegir("ARTE-CLIENTE", String(lector.result), true);
-      // Recién subido es justo cuando conviene auditarlo y limpiarlo.
-      setEstudio(true);
+      /* Recien subido es cuando conviene ajustarlo. El compilador hace solo lo
+       * que antes se hacia en Paint y en el Manual de medidas. */
+      setCompilador(true);
     };
     lector.readAsDataURL(f);
   }
@@ -1237,6 +1241,20 @@ function Logo({
           </button>
         </div>
 
+        {/* AJUSTAR LOGOTIPO es el camino normal: hace solo el recorte al
+         * contorno, la medida en centimetros, el tamano, la clave y el JPG que
+         * el sistema consume. El estudio manual queda debajo, como escape. */}
+        {el.arteDelCliente && src && (
+          <button
+            type="button"
+            onClick={() => setCompilador(true)}
+            className="touch press cta-primario mt-2 inline-flex w-full items-center justify-center gap-2 rounded-xl py-3 text-sm font-bold text-primary-foreground"
+          >
+            <Sparkles className="size-4" />
+            AJUSTAR LOGOTIPO
+          </button>
+        )}
+
         {/* El estudio trabaja el arte del cliente. El del catálogo ya está
          * digitalizado y aprobado, y ahí lo dice en vez de fallar. */}
         <button
@@ -1249,9 +1267,42 @@ function Logo({
         </button>
         {el.arteDelCliente && (
           <p className="mt-1 text-[10px] leading-snug text-muted-foreground">
-            Quita el fondo, recorta, pásalo a un solo hilo o pídelo en el chat. Lo que salga del
-            estudio reemplaza este arte.
+            El estudio es para retocar a mano cuando el ajuste automático no alcanza. Lo que salga
+            de ahí reemplaza este arte.
           </p>
+        )}
+
+        {compilador && src && (
+          <div className="fixed inset-0 z-50 overflow-y-auto bg-black/50 p-4">
+            <div className="mx-auto w-full max-w-2xl rounded-2xl bg-background p-4 shadow-xl">
+              <div className="mb-3 flex items-center justify-between">
+                <h3 className="font-display text-base font-semibold text-foreground">
+                  Ajustar el logotipo
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => setCompilador(false)}
+                  aria-label="Cerrar"
+                  className="press grid size-10 place-items-center rounded-lg border border-border bg-card text-muted-foreground"
+                >
+                  <X className="size-4" />
+                </button>
+              </div>
+              <AjustarLogotipo
+                src={src}
+                onUsar={(r) => {
+                  /* Lo que se guarda en la partida es el JPG listo para el
+                   * sistema, no el arte como llego. */
+                  if (r.lista) onElegir("ARTE-CLIENTE", r.lista.jpeg, true);
+                  setCompilador(false);
+                }}
+                onAjustarAMano={() => {
+                  setCompilador(false);
+                  setEstudio(true);
+                }}
+              />
+            </div>
+          </div>
         )}
 
         {estudio && (
@@ -1451,7 +1502,7 @@ function Logo({
           onRecibido={(dataUrl) => {
             onElegir("ARTE-CLIENTE", dataUrl, true);
             setQr(false);
-            setEstudio(true);
+            setCompilador(true);
           }}
         />
       )}

@@ -26,6 +26,15 @@ async function pngDePrueba(
   }, o);
 }
 
+/** Espera a que la pantalla este viva antes de tocarla.
+ *
+ * El codigo QR solo aparece cuando corrio el efecto del cliente, asi que verlo
+ * es la senal de que React ya escucha. Sin esto, el archivo entra al DOM antes
+ * de que exista el manejador y la subida se pierde en silencio. */
+async function lista(page: Page) {
+  await expect(page.getByRole("img", { name: /código para subir el logotipo/i })).toBeVisible();
+}
+
 async function subir(page: Page, dataUrl: string, nombre = "logo.png") {
   const base64 = dataUrl.split(",")[1]!;
   await page.setInputFiles('input[type="file"]', {
@@ -49,6 +58,7 @@ test("un logo con margen sale recortado, medido y clasificado", async ({ page })
     h: 150,
     color: "#c81414",
   });
+  await lista(page);
   await subir(page, png);
   await expect(page.getByText(/logo recibido correctamente/i)).toBeVisible();
 
@@ -88,6 +98,7 @@ test("el tamaño cambia con la técnica, como en el sistema", async ({ page }) =
     h: 200,
     color: "#1414c8",
   });
+  await lista(page);
   await subir(page, png);
   await page.getByLabel("Aro").selectOption("28");
   await page.getByRole("button", { name: "AJUSTAR LOGOTIPO" }).click();
@@ -112,6 +123,7 @@ test("una imagen sin logotipo se frena y se ofrece hacerlo a mano", async ({ pag
     h: 0,
     color: "#ffffff",
   });
+  await lista(page);
   await subir(page, png);
   await page.getByRole("button", { name: "AJUSTAR LOGOTIPO" }).click();
 
@@ -134,6 +146,7 @@ test("el catálogo de hilos vacío se declara, no se inventa un color", async ({
     h: 200,
     color: "#14c814",
   });
+  await lista(page);
   await subir(page, png);
   await page.getByRole("button", { name: "AJUSTAR LOGOTIPO" }).click();
   await expect(page.getByText(/logotipo ajustado/i)).toBeVisible({ timeout: 15000 });
@@ -153,6 +166,7 @@ test("las observaciones se clasifican y se atienden una por una", async ({ page 
     h: 160,
     color: "#7c3aed",
   });
+  await lista(page);
   await subir(page, png);
 
   // Tres encargos de un tirón, como los escribiría una persona.
@@ -183,6 +197,7 @@ test("lo que no se puede hacer se dice, no se finge", async ({ page }) => {
     h: 200,
     color: "#0369a1",
   });
+  await lista(page);
   await subir(page, png);
 
   await page.getByLabel("Observaciones").fill("recórtalo y hazme un logotipo nuevo desde cero");
@@ -206,6 +221,7 @@ test("sin nombre no se puede usar, aunque el ajuste haya salido bien", async ({ 
     h: 160,
     color: "#0f766e",
   });
+  await lista(page);
   await subir(page, png);
   await page.getByRole("button", { name: "AJUSTAR LOGOTIPO" }).click();
   await expect(page.getByText(/logotipo ajustado/i)).toBeVisible({ timeout: 15000 });
@@ -216,4 +232,19 @@ test("sin nombre no se puede usar, aunque el ajuste haya salido bien", async ({ 
 
   await page.getByLabel("Nombre del logotipo").fill("FERRETERIA JIMENEZ");
   await expect(page.getByRole("button", { name: /usar logotipo/i })).toBeEnabled();
+});
+
+test("el QR está listo para que el cliente suba desde su celular", async ({ page }) => {
+  await page.goto("/logotipo");
+
+  // El codigo se dibuja y apunta a una sesion de un solo uso.
+  const qr = page.getByRole("img", { name: /código para subir el logotipo/i });
+  await expect(qr).toBeVisible();
+  await expect(page.getByText(/que lo escanee y suba su logotipo/i)).toBeVisible();
+});
+
+test("la pagina del celular acepta el logotipo", async ({ page }) => {
+  // La ruta que abre el QR. La sesion es aleatoria y de un solo uso.
+  await page.goto("/subir/abc123def456");
+  await expect(page.locator('input[type="file"]')).toHaveCount(1);
 });
