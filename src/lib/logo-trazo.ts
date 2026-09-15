@@ -47,62 +47,146 @@ const VECINOS: readonly [number, number][] = [
 ];
 
 /** El primer píxel de logotipo, barriendo de arriba a abajo y de izquierda a
- *  derecha. Es por donde empieza el recorrido. */
-export function primerPixel(m: Mascara): Punto | null {
-  for (let y = 0; y < m.alto; y += 1) {
-    for (let x = 0; x < m.ancho; x += 1) {
-      if (dentro(m, x, y)) return { x, y };
-    }
+ *  derecha, a partir de un punto. Es por donde empieza cada recorrido. */
+export function primerPixel(m: Mascara, desde = 0): Punto | null {
+  for (let i = desde; i < m.ancho * m.alto; i += 1) {
+    if (m.tinta(i)) return { x: i % m.ancho, y: Math.floor(i / m.ancho) };
   }
   return null;
 }
 
-/** Recorre el borde exterior del logotipo y devuelve todos sus píxeles, en
- *  orden, cerrando la vuelta (trazado de Moore).
+/** Recorre el borde de UNA figura y devuelve sus píxeles en orden.
  *
- * Devuelve lista vacía si la máscara no tiene logotipo. El tope de pasos evita
- * que una máscara rara deje el recorrido dando vueltas para siempre. */
-export function recorrerBorde(m: Mascara): Punto[] {
-  const inicio = primerPixel(m);
-  if (!inicio) return [];
-
+ * Trazado de Moore con el criterio de Jacob para saber cuándo cerró: no basta
+ * con volver a tocar el píxel de inicio —un trazo delgado lo toca al bajar y al
+ * subir—, hay que volver a él ENTRANDO POR EL MISMO LADO. Sin eso, la letra N
+ * se cerraba en su primer palito y la caja medía un píxel de ancho. */
+function trazarFigura(m: Mascara, inicio: Punto): Punto[] {
   const borde: Punto[] = [inicio];
-  const tope = m.ancho * m.alto * 4;
 
   let actual = inicio;
-  // De dónde veníamos: al empezar por arriba-izquierda, el fondo queda al oeste.
-  let direccion = 6;
-  let pasos = 0;
+  // De dónde venimos: al empezar por arriba-izquierda, el fondo queda al oeste.
+  let regreso = 6;
 
-  while (pasos < tope) {
-    pasos += 1;
+  /* Se cierra cuando se vuelve a pisar el MISMO píxel VINIENDO DEL MISMO LADO.
+   * Solo mirar el píxel no basta —un trazo delgado se toca al bajar y al
+   * subir— y por eso la N se cerraba en su primer palito. Y sin el lado, el
+   * recorrido daba veintidós vueltas a la misma figura antes de rendirse. */
+  const pisados = new Set<string>([`${inicio.x},${inicio.y},${regreso}`]);
+
+  for (;;) {
     let siguiente: Punto | null = null;
-    let dirSiguiente = direccion;
+    let d = -1;
 
-    // Se busca el próximo vecino con tinta, girando desde donde veníamos.
     for (let k = 1; k <= 8; k += 1) {
-      const d = (direccion + k) % 8;
-      const [dx, dy] = VECINOS[d]!;
+      const dir = (regreso + k) % 8;
+      const [dx, dy] = VECINOS[dir]!;
       const nx = actual.x + dx;
       const ny = actual.y + dy;
       if (dentro(m, nx, ny)) {
         siguiente = { x: nx, y: ny };
-        // Se regresa la mirada hacia el píxel del que venimos.
-        dirSiguiente = (d + 5) % 8;
+        d = dir;
         break;
       }
     }
 
     // Un píxel suelto: no hay borde que recorrer.
     if (!siguiente) break;
-    if (siguiente.x === inicio.x && siguiente.y === inicio.y) break;
+
+    const nuevoRegreso = (d + 4) % 8;
+    const estado = `${siguiente.x},${siguiente.y},${nuevoRegreso}`;
+    if (pisados.has(estado)) break;
+    pisados.add(estado);
 
     borde.push(siguiente);
     actual = siguiente;
-    direccion = dirSiguiente;
+    regreso = nuevoRegreso;
   }
 
   return borde;
+}
+
+/** Las figuras sueltas que hay en la imagen.
+ *
+ * UNA PALABRA SON VARIAS FIGURAS. "NETFLIX" son siete letras que no se tocan;
+ * un logotipo con símbolo y texto son dos. Mirar solo la primera es quedarse
+ * con la N y tirar el resto — que es exactamente lo que pasaba. */
+export function figurasDe(m: Mascara): { borde: Punto[]; pixeles: number }[] {
+  const visto = new Uint8Array(m.ancho * m.alto);
+  const figuras: { borde: Punto[]; pixeles: number }[] = [];
+  let desde = 0;
+
+  while (figuras.length < 4000) {
+    // Siguiente píxel con tinta que no pertenezca a una figura ya recorrida.
+    let inicio: Punto | null = null;
+    for (let i = desde; i < m.ancho * m.alto; i += 1) {
+      if (m.tinta(i) && !visto[i]) {
+        inicio = { x: i % m.ancho, y: Math.floor(i / m.ancho) };
+        desde = i + 1;
+        break;
+      }
+    }
+    if (!inicio) break;
+
+    // Se marca la figura COMPLETA, no solo su borde: si no, se vuelve a entrar
+    // por dentro y la misma letra se cuenta muchas veces.
+    let pixeles = 0;
+    const pila: number[] = [inicio.y * m.ancho + inicio.x];
+    while (pila.length > 0) {
+      const i = pila.pop()!;
+      if (visto[i] || !m.tinta(i)) continue;
+      visto[i] = 1;
+      pixeles += 1;
+      const x = i % m.ancho;
+      const y = Math.floor(i / m.ancho);
+      for (const [dx, dy] of VECINOS) {
+        const nx = x + dx;
+        const ny = y + dy;
+        if (nx >= 0 && ny >= 0 && nx < m.ancho && ny < m.alto) pila.push(ny * m.ancho + nx);
+      }
+    }
+
+    figuras.push({ borde: trazarFigura(m, inicio), pixeles });
+  }
+
+  return figuras;
+}
+
+/** Compatibilidad: el borde de la primera figura. Se conserva porque es útil
+ *  para probar el trazado de una sola pieza. */
+export function recorrerBorde(m: Mascara): Punto[] {
+  return figurasDe(m)[0]?.borde ?? [];
+}
+
+/** La envolvente convexa de un montón de puntos (cadena monótona de Andrew).
+ *
+ * Es lo que hace una persona cuando el logotipo tiene piezas sueltas: no marca
+ * letra por letra, rodea la palabra entera. Así la medida sale del conjunto. */
+export function envolvente(puntos: readonly Punto[]): Punto[] {
+  if (puntos.length < 3) return [...puntos];
+  const p = [...puntos].sort((a, b) => a.x - b.x || a.y - b.y);
+  const cruz = (o: Punto, a: Punto, b: Punto) =>
+    (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x);
+
+  const abajo: Punto[] = [];
+  for (const q of p) {
+    while (abajo.length >= 2 && cruz(abajo[abajo.length - 2]!, abajo[abajo.length - 1]!, q) <= 0)
+      abajo.pop();
+    abajo.push(q);
+  }
+  const arriba: Punto[] = [];
+  for (let i = p.length - 1; i >= 0; i -= 1) {
+    const q = p[i]!;
+    while (
+      arriba.length >= 2 &&
+      cruz(arriba[arriba.length - 2]!, arriba[arriba.length - 1]!, q) <= 0
+    )
+      arriba.pop();
+    arriba.push(q);
+  }
+  abajo.pop();
+  arriba.pop();
+  return [...abajo, ...arriba];
 }
 
 /* ── Simplificar: de miles de píxeles a unos cuantos vértices ────────────── */
@@ -120,6 +204,31 @@ function distanciaAlSegmento(p: Punto, a: Punto, b: Punto): number {
  *
  * `tolerancia` en píxeles: cuánto se permite que el contorno simplificado se
  * despegue del real. Más tolerancia, menos vértices. */
+/** Simplifica un contorno CERRADO.
+ *
+ * Douglas-Peucker trabaja sobre una línea abierta: aplicado tal cual a un lazo,
+ * el primer y el último punto quedan pegados, el segmento entre ellos es de
+ * largo cero y todo el contorno se colapsa a dos vértices. Por eso el lazo se
+ * parte en dos mitades por el punto más lejano al inicio, se simplifica cada
+ * una, y se vuelven a unir. */
+export function simplificarCerrado(puntos: readonly Punto[], tolerancia: number): Punto[] {
+  if (puntos.length < 4) return [...puntos];
+  const a = puntos[0]!;
+  let lejos = 1;
+  let peor = -1;
+  for (let i = 1; i < puntos.length; i += 1) {
+    const d = Math.hypot(puntos[i]!.x - a.x, puntos[i]!.y - a.y);
+    if (d > peor) {
+      peor = d;
+      lejos = i;
+    }
+  }
+  const ida = simplificar(puntos.slice(0, lejos + 1), tolerancia);
+  const vuelta = simplificar([...puntos.slice(lejos), a], tolerancia);
+  // La unión repite el punto del quiebre y el de cierre: se quitan.
+  return [...ida.slice(0, -1), ...vuelta.slice(0, -1)];
+}
+
 export function simplificar(puntos: readonly Punto[], tolerancia: number): Punto[] {
   if (puntos.length < 3) return [...puntos];
 
@@ -154,26 +263,48 @@ export const MAX_VERTICES = 30;
 
 /** El contorno listo para mandar: recorrido, simplificado y acotado.
  *
- * Sube la tolerancia hasta que el polígono quepa en `maxVertices`. Así la forma
- * se conserva todo lo que se pueda, en vez de cortar vértices a la mala. */
+ * DOS CAMINOS, y la diferencia importa:
+ *
+ *  · Una sola figura —un escudo, un símbolo— se recorre por su borde. El
+ *    polígono sigue la silueta real, con sus entrantes y salientes.
+ *  · VARIAS FIGURAS —una palabra, un símbolo con texto al lado— se rodean
+ *    todas juntas con una envolvente. Es lo que hace una persona: no marca
+ *    letra por letra, rodea la palabra entera.
+ *
+ * El defecto que esto corrige: antes se recorría solo la PRIMERA figura, así
+ * que de "NETFLIX" quedaba la N y el resto se tiraba. La medida salía de una
+ * letra y el cliente recibía un bordado con una letra.
+ *
+ * Sube la tolerancia hasta que el polígono quepa en `maxVertices`, para que la
+ * forma se conserve todo lo que se pueda en vez de cortar vértices a la mala. */
 export function contornoDe(
   m: Mascara,
   maxVertices: number = MAX_VERTICES,
-): { vertices: Punto[]; tolerancia: number; pixelesDelBorde: number } {
-  const borde = recorrerBorde(m);
-  if (borde.length < 3) return { vertices: [], tolerancia: 0, pixelesDelBorde: borde.length };
+): { vertices: Punto[]; tolerancia: number; pixelesDelBorde: number; figuras: number } {
+  const figuras = figurasDe(m);
+  if (figuras.length === 0) return { vertices: [], tolerancia: 0, pixelesDelBorde: 0, figuras: 0 };
+
+  const pixelesDelBorde = figuras.reduce((a, f) => a + f.borde.length, 0);
+
+  /* Con una sola figura se respeta su silueta; con varias se rodea el conjunto.
+   * La envolvente ya viene ordenada y cerrada, así que no se vuelve a recorrer. */
+  const base =
+    figuras.length === 1 ? figuras[0]!.borde : envolvente(figuras.flatMap((f) => f.borde));
+
+  if (base.length < 3)
+    return { vertices: [], tolerancia: 0, pixelesDelBorde, figuras: figuras.length };
 
   let tolerancia = 1;
-  let vertices = simplificar(borde, tolerancia);
-  // Doblar la tolerancia es suficiente: converge en pocos pasos y no se queda
-  // dando vueltas con contornos muy dentados.
+  let vertices = simplificarCerrado(base, tolerancia);
+  // Doblar la tolerancia converge en pocos pasos y no se queda dando vueltas
+  // con contornos muy dentados.
   while (vertices.length > maxVertices && tolerancia < m.ancho) {
     tolerancia *= 2;
-    vertices = simplificar(borde, tolerancia);
+    vertices = simplificarCerrado(base, tolerancia);
   }
 
-  /* El recorrido vuelve al principio, así que el último vértice repite el
-   * primero. Se quita: `segmentosDe()` cierra el polígono por su cuenta. */
+  /* El recorrido vuelve al principio, así que el último vértice puede repetir
+   * el primero. Se quita: `segmentosDe()` cierra el polígono por su cuenta. */
   if (
     vertices.length > 1 &&
     vertices[0]!.x === vertices[vertices.length - 1]!.x &&
@@ -182,7 +313,7 @@ export function contornoDe(
     vertices = vertices.slice(0, -1);
   }
 
-  return { vertices, tolerancia, pixelesDelBorde: borde.length };
+  return { vertices, tolerancia, pixelesDelBorde, figuras: figuras.length };
 }
 
 /* ── Qué tan seguros estamos del trazo ───────────────────────────────────── */
@@ -206,14 +337,22 @@ export function confianzaDelTrazo(
 
   const total = m.ancho * m.alto;
   let conTinta = 0;
-  let tocaOrilla = false;
+  /* Se cuenta CADA orilla por separado. Tocar una es un logotipo que quizá
+   * viene cortado; tocar las CUATRO es otra cosa: es una fotografía, donde no
+   * hay fondo que separar y lo que se recortaría es la foto entera. */
+  const orillas = { arriba: false, abajo: false, izq: false, der: false };
   for (let y = 0; y < m.alto; y += 1) {
     for (let x = 0; x < m.ancho; x += 1) {
       if (!m.tinta(y * m.ancho + x)) continue;
       conTinta += 1;
-      if (x === 0 || y === 0 || x === m.ancho - 1 || y === m.alto - 1) tocaOrilla = true;
+      if (y === 0) orillas.arriba = true;
+      if (y === m.alto - 1) orillas.abajo = true;
+      if (x === 0) orillas.izq = true;
+      if (x === m.ancho - 1) orillas.der = true;
     }
   }
+  const cuantasOrillas = Object.values(orillas).filter(Boolean).length;
+  const tocaOrilla = cuantasOrillas > 0;
 
   const proporcion = total > 0 ? conTinta / total : 0;
 
@@ -235,7 +374,15 @@ export function confianzaDelTrazo(
       que: "No se distingue el fondo del logotipo. Puede ser una fotografía.",
     });
   }
-  if (tocaOrilla) {
+  if (cuantasOrillas === 4) {
+    /* Las cuatro orillas: no hay fondo. Recortar aquí no recorta un logotipo,
+     * recorta la foto completa, y la medida que salga no significa nada. */
+    valor -= 0.6;
+    dudas.push({
+      id: "sin-fondo",
+      que: "La imagen llena el cuadro por los cuatro lados: no se distingue el logotipo del fondo. Puede ser una fotografía.",
+    });
+  } else if (tocaOrilla) {
     valor -= 0.25;
     dudas.push({
       id: "toca-orilla",

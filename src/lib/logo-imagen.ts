@@ -259,11 +259,30 @@ export async function ajustarLogotipo(src: string, encargo: Encargo): Promise<Re
 
   const img = await cargarImagen(trabajo);
 
+  /* ANTES DE MEDIR, SE LLEVA AL LIENZO DE TRABAJO DEL ERP.
+   *
+   * Sin esto la medida dependía del tamaño en píxeles del archivo: la misma
+   * marca fotografiada con un celular nuevo medía el triple que con uno viejo,
+   * y un arte de 3000 px daba un logotipo de noventa centímetros que no cabe en
+   * ningún bastidor. El cliente no tiene por qué saber de resoluciones.
+   *
+   * El ERP hace exactamente esto: reescala a 350 px antes de trabajar
+   * (`UscManualMedidas.cs:202`, `NuevoTamanoImg(350, ...)`), y sobre ESE lienzo
+   * se marcan los puntos y sale la medida. Así el resultado es el mismo venga
+   * de donde venga la foto. */
+  const escala = Math.min(1, LADO_DEL_ERP / Math.max(img.naturalWidth, img.naturalHeight));
+  const anchoTrabajo = Math.max(1, Math.round(img.naturalWidth * escala));
+  const altoTrabajo = Math.max(1, Math.round(img.naturalHeight * escala));
+  if (escala < 1) {
+    bitacora.push(`Llevada al lienzo de trabajo: ${anchoTrabajo} × ${altoTrabajo} px`);
+  }
+
   const c = document.createElement("canvas");
-  c.width = img.naturalWidth;
-  c.height = img.naturalHeight;
+  c.width = anchoTrabajo;
+  c.height = altoTrabajo;
   const ctx = c.getContext("2d", { willReadFrequently: true })!;
-  ctx.drawImage(img, 0, 0);
+  ctx.imageSmoothingQuality = "high";
+  ctx.drawImage(img, 0, 0, anchoTrabajo, altoTrabajo);
   const datos = ctx.getImageData(0, 0, c.width, c.height);
 
   const { mascara, usoAlfa } = mascaraDeImagen(datos);
@@ -274,7 +293,11 @@ export async function ajustarLogotipo(src: string, encargo: Encargo): Promise<Re
   );
 
   const trazo = contornoDe(mascara);
-  bitacora.push(`Contorno trazado con ${trazo.vertices.length} puntos`);
+  bitacora.push(
+    trazo.figuras > 1
+      ? `Se encontraron ${trazo.figuras} piezas sueltas y se rodearon todas con ${trazo.vertices.length} puntos`
+      : `Contorno trazado con ${trazo.vertices.length} puntos`,
+  );
 
   const seguridad = confianzaDelTrazo(mascara, trazo.vertices, trazo.tolerancia);
   dudas.push(...seguridad.dudas);
@@ -391,7 +414,15 @@ export async function ajustarLogotipo(src: string, encargo: Encargo): Promise<Re
         });
   for (const r of reparos.filter((x) => x.bloquea)) dudas.push({ id: r.id, que: r.que });
 
-  const lista = await prepararParaElErp(trabajo, caja);
+  /* La caja está en coordenadas del lienzo de trabajo; el recorte se hace sobre
+   * el arte a su tamaño real para no perder definición. */
+  const cajaReal = {
+    x: caja.x / escala,
+    y: caja.y / escala,
+    ancho: caja.ancho / escala,
+    alto: caja.alto / escala,
+  };
+  const lista = await prepararParaElErp(trabajo, cajaReal);
   bitacora.push(
     `Preparado el JPG del sistema: ${lista.ancho} × ${lista.alto} px, sin transparencia`,
   );

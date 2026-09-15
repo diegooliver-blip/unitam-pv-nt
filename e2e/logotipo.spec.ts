@@ -106,8 +106,17 @@ test("el tamaño cambia con la técnica, como en el sistema", async ({ page }) =
     timeout: 15000,
   });
 
-  // El bordado NO tiene Extra Grande: por enorme que sea, es Grande.
-  await expect(page.getByText("Grande", { exact: true })).toBeVisible();
+  /* El bordado NO tiene Extra Grande: por enorme que sea el arte, el tamano se
+   * queda en Grande como mucho. Y la medida ya no depende de los pixeles del
+   * archivo —el arte se lleva al lienzo de trabajo del sistema antes de medir—
+   * asi que lo que se comprueba es que el tamano salga del catalogo, no un
+   * numero concreto que cambiaria con la camara del cliente. */
+  const tamano = await page
+    .getByText(/^(Chico|Mediano|Grande|Extra Grande)$/)
+    .first()
+    .innerText();
+  expect(["Chico", "Mediano", "Grande"]).toContain(tamano);
+  expect(tamano).not.toBe("Extra Grande");
 });
 
 test("una imagen sin logotipo se frena y se ofrece hacerlo a mano", async ({ page }) => {
@@ -247,4 +256,44 @@ test("la pagina del celular acepta el logotipo", async ({ page }) => {
   // La ruta que abre el QR. La sesion es aleatoria y de un solo uso.
   await page.goto("/subir/abc123def456");
   await expect(page.locator('input[type="file"]')).toHaveCount(1);
+});
+
+test("una PALABRA no se recorta a su primera letra", async ({ page }) => {
+  await page.goto("/logotipo");
+  await lista(page);
+
+  /* El caso que reporto mostrador: se subio un logotipo de texto y el sistema
+   * se quedo con la primera letra. Aqui se dibuja una palabra de letras que no
+   * se tocan, ancha y baja, y la medida tiene que salir de TODA la palabra. */
+  const png = await page.evaluate(() => {
+    const c = document.createElement("canvas");
+    c.width = 800;
+    c.height = 400;
+    const x = c.getContext("2d")!;
+    x.fillStyle = "#ffffff";
+    x.fillRect(0, 0, 800, 400);
+    x.fillStyle = "#e50914";
+    x.font = "bold 120px sans-serif";
+    x.textBaseline = "middle";
+    x.fillText("NETFLIX", 60, 200);
+    return c.toDataURL("image/png");
+  });
+  await subir(page, png, "netflix.png");
+  await page.getByLabel("Nombre del logotipo").fill("NETFLIX");
+  await page.getByRole("button", { name: "AJUSTAR LOGOTIPO" }).click();
+  await expect(page.getByText(/logotipo ajustado|hace falta revisarlo/i)).toBeVisible({
+    timeout: 20000,
+  });
+
+  // Se reconocieron varias piezas, no una.
+  await expect(page.getByText(/se encontraron \d+ piezas sueltas/i)).toBeVisible();
+
+  /* Y la prueba de fondo: la palabra es MUCHO mas ancha que alta. Si el sistema
+   * se hubiera quedado con una letra, ancho y alto serian parecidos. */
+  const medida = await page.getByText(/^\d+(\.\d)? × \d+(\.\d)? cm$/).innerText();
+  const [ancho, alto] = medida
+    .replace(/ cm/, "")
+    .split("×")
+    .map((v) => Number(v.trim()));
+  expect(ancho).toBeGreaterThan(alto! * 2.5);
 });

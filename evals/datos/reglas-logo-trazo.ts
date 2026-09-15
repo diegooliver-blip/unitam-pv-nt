@@ -1,5 +1,7 @@
 import {
   confianzaDelTrazo,
+  envolvente,
+  figurasDe,
   contornoDe,
   mascaraDe,
   primerPixel,
@@ -84,6 +86,61 @@ comprobar(
   `${medidaMargen.anchoCm} cm contra ${medidaReal.anchoCm} cm`,
 );
 
+console.log("\n— UNA PALABRA SON VARIAS FIGURAS —");
+
+/* El defecto que reporto mostrador: se subio el logotipo de Netflix y solo
+ * quedo la N. Eran dos bugs: el recorrido no cerraba bien una figura —se
+ * cerraba en el primer palito de la N— y ademas solo miraba la primera. */
+const palabra = dibujo([
+  "..................",
+  ".##...##..####....",
+  ".##...##..##......",
+  ".##.#.##..####....",
+  ".##...##..##......",
+  ".##...##..####....",
+  "..................",
+]);
+
+/* Cuatro piezas: los dos palos de la N, su diagonal suelta, y la E. Que la
+ * diagonal no toque los palos es justo el caso dificil — un logotipo real
+ * tiene piezas que no se tocan. */
+comprobar(
+  "se encuentran TODAS las piezas, no la primera",
+  figurasDe(palabra).length === 4,
+  `${figurasDe(palabra).length} figuras`,
+);
+
+const cPalabra = contornoDe(palabra);
+const cajaPalabra = cajaDe(cPalabra.vertices)!;
+comprobar(
+  "el contorno cubre la palabra entera, no la primera letra",
+  cajaPalabra.x === 1 && cajaPalabra.ancho === 12,
+  `de x=${cajaPalabra.x}, ancho ${cajaPalabra.ancho}`,
+);
+comprobar("y el alto es el de las letras", cajaPalabra.alto === 4);
+comprobar("el contorno dice cuantas piezas encontro", cPalabra.figuras === 4);
+
+/* Una figura sola tiene que recorrerse UNA vez. Antes daba veintidos vueltas
+ * antes de rendirse por tope de pasos. */
+const bloque4 = dibujo(["......", ".####.", ".####.", ".####.", "......"]);
+comprobar(
+  "una figura se recorre una sola vez",
+  figurasDe(bloque4)[0]!.borde.length <= 12,
+  `${figurasDe(bloque4)[0]!.borde.length} pixeles de borde`,
+);
+
+console.log("\n— La envolvente rodea el conjunto —");
+
+const cuatroEsquinas = [
+  { x: 0, y: 0 },
+  { x: 10, y: 0 },
+  { x: 10, y: 10 },
+  { x: 0, y: 10 },
+  { x: 5, y: 5 },
+];
+comprobar("un punto de adentro no entra a la envolvente", envolvente(cuatroEsquinas).length === 4);
+comprobar("dos puntos no forman envolvente", envolvente(cuatroEsquinas.slice(0, 2)).length === 2);
+
 console.log("\n— Simplificar sin deformar —");
 
 const linea = [
@@ -105,15 +162,18 @@ comprobar("dos puntos ya están simplificados", simplificar(linea.slice(0, 2), 1
 
 console.log("\n— El contorno que se manda: cerrado y acotado —");
 
+/* Con margen de verdad: un logotipo que NO toca ninguna orilla. El dibujo
+ * anterior llenaba el cuadro de lado a lado, que es justo lo que ahora se
+ * detecta como "esto es una fotografia, no un logotipo". */
 const circulo = dibujo([
-  "....######....",
-  "..##########..",
-  ".############.",
-  "##############",
-  "##############",
-  ".############.",
-  "..##########..",
-  "....######....",
+  "................",
+  "....########....",
+  "...##########...",
+  "..############..",
+  "..############..",
+  "...##########...",
+  "....########....",
+  "................",
 ]);
 const c2 = contornoDe(circulo);
 comprobar(
