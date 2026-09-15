@@ -105,7 +105,12 @@ export type CandidataTamano = {
  * y si todavía no hay posiciones manda 3, que allá significa "no filtres".
  *
  * Aquí se modela igual: `true` es 3D, `false` es gorra normal, y omitirlo es
- * "todavía no se sabe" — que no es lo mismo que "no". */
+ * "todavía no se sabe" — que no es lo mismo que "no".
+ *
+ * Y NO SE PREGUNTA EN PANTALLA: se deduce de las posiciones elegidas con
+ * `hayPosicion3D` de `personalizacion-partida.ts`, que es de donde lo saca el
+ * ERP. Mientras el catálogo de posiciones no llegue, la deducción devuelve
+ * "todavía no se sabe" y la pantalla lo dice. */
 export type ContextoClave = {
   tresD?: boolean | undefined;
 };

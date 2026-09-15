@@ -4,7 +4,7 @@
 > del ERP a la plataforma, qué se terminó, qué está a medias y qué sigue. Se actualiza al
 > cerrar cada pieza, no al final del día.
 
-Última actualización: **2026-09-11**
+Última actualización: **2026-09-14**
 
 ---
 
@@ -94,9 +94,21 @@ qué impacto tiene, qué dato haría falta y en qué archivo del NT está la pru
 | — | **Partida del ticket**: estados 13/14/15 del SKU, cantidad mínima, precio que solo viene del servidor, corrección de RFC | `src/lib/ticket-partida.ts` |
 | — | **Medidas por aro**: las cinco holguras reales, truncado a un decimal, logotipo de otra sucursal | `src/lib/medidas-aro.ts` |
 | — | **Mantenimiento de precios**: talla marcada, listas apagadas ≠ cero, y los dos defectos heredados del pegado | `src/lib/precios-mantenimiento.ts` |
-| — | **Corredor único de la batería**: `npm run datos:probar:todo` — 21 módulos, 943 aserciones | `scripts/probar-todo.mjs` |
+| — | **Agente por sucursal, arreglos y descuentos, paquetería, hoja de impresión** | `agente-sucursal.ts`, `arreglos-descuentos.ts`, `paqueteria.ts`, `impresion-pedido.ts` |
+| — | **Posición × talla**: la posición pertenece a una prenda, el tope está tabulado talla por talla, y hay cuatro modos de medida | `src/lib/posicion-talla.ts` |
+| — | **Catálogo del logotipo**: claves hermanas que se ven idénticas, `Cobrado` para no cobrar dos veces, las tres puertas que no avisaban | `src/lib/logotipo-catalogo.ts` |
+| — | **Compilador de logotipos**: fondo, contorno, aro, medida en cm, tamaño, clave de precio, paleta, JPG de 350 px, XML y payload | `src/lib/logo-compilador.ts`, `logo-imagen.ts` |
+| — | **Trazo del contorno**: cierre por dirección, todas las figuras con envolvente común, medida sobre el lienzo de 350 px | `src/lib/logo-trazo.ts` |
+| — | **Paleta de hilos con el algoritmo exacto del ERP** | `src/lib/colorthief.ts` |
+| — | **La clave del tamaño se resuelve sola** | `src/lib/clave-tamano.ts` |
+| — | **Payload del alta campo por campo contra el T-SQL**, con las seis validaciones que allá lo rechazarían | `src/lib/logo-alta.ts` |
+| — | **Observaciones de la vendedora y el banco que mide la automatización (82 %)** | `src/lib/logo-observaciones.ts`, `logo-banco.ts` |
+| — | **Pantallas `/logotipo` (con QR para el celular del cliente) y `/logotipo/banco`**, y el compilador dentro del paso 3 | `src/routes/logotipo.tsx` |
+| — | **Lo que debe tener RENO para controlar el pedido**: 13 herramientas, política verde/ámbar/rojo, tres capas de conocimiento | `investigacionCHATBOX.md` |
+| — | **Personalización de la partida (P1)**: qué se copia del logotipo y de la posición, qué se deriva, la lista de precios del bordado, la posición que no se ocupa dos veces, el estilo que se lleva todo, y el XML tal como viaja | `src/lib/personalizacion-partida.ts` |
+| — | **Corredor único de la batería**: `npm run datos:probar:todo` — 34 módulos, 1 908 aserciones | `scripts/probar-todo.mjs` |
 
-## 4. La ultima pieza terminada, con detalle
+## 4. Existencia (R1 y R2), con detalle
 
 **P0 · Existencia (R1 y R2).** TERMINADA el 2026-09-11. `src/lib/existencia.ts`, 18 pruebas.
 
@@ -169,6 +181,23 @@ legitima: `SKUsPosicionesTamanosLogos.xlsx` (39 renglones) dice QUE COMBINACIONE
 la Lista de Precios OFICIAL (25 articulos) dice CUANTO CUESTAN. No todas las de la primera
 tienen precio en la segunda; esas salen marcadas como "sin precio" en vez de con un cero.
 
+## 4e. La ultima pieza terminada: el trazo del logotipo
+
+**Reportado desde mostrador:** se subio el logotipo de Netflix y quedo solo la N. Eran tres
+defectos encadenados, y los tres se corrigieron el 2026-09-14 (`src/lib/logo-trazo.ts`,
+`logo-imagen.ts`, 31 aserciones).
+
+1. **El recorrido no cerraba una figura.** Se daba por cerrado al volver a tocar el pixel de
+   inicio, pero un trazo delgado lo toca al bajar y al subir. Ahora se cierra al volver al
+   mismo pixel VINIENDO DEL MISMO LADO.
+2. **Solo se miraba la primera figura.** Una palabra son letras que no se tocan. Ahora se
+   encuentran todas y se rodean juntas con una envolvente, que es lo que hace una persona.
+   De paso: simplificar un lazo cerrado con Douglas-Peucker lo colapsaba a dos vertices; se
+   parte en dos mitades y se simplifica cada una.
+3. **La medida dependia de los pixeles del archivo.** El ERP reescala a 350 px ANTES de
+   trabajar (`UscManualMedidas.cs:202`); ahora nosotros igual, y el resultado es el mismo
+   venga la foto de donde venga.
+
 ## 5. Lo que sigue, en orden
 
 > **Hallazgo abierto (decisión de producto).** Técnica × tamaño NO identifica el artículo de
@@ -201,7 +230,7 @@ tienen precio en la segunda; esas salen marcadas como "sin precio" en vez de con
 
 | # | Qué | Por qué ese orden |
 |---|---|---|
-| P1 | **Logotipo: posición con medidas y observaciones** (R15, R17, R18) | Falta la otra mitad de `PedidoItemPersonalizacion`: Ancho, Alto, AnchoX, AltoY, ClavePosicion, EspecificacionPosic, ObservacionesLogotipo. La variante técnica × tamaño YA quedó |
+| ~~P1~~ | **Logotipo: posición con medidas y observaciones** (R15, R17, R18) — **cerrada del lado de la regla el 2026-09-14** | Quedaron: variante técnica × tamaño (`variantes-logo.ts`), `ObservacionesLogotipo` (`logo-observaciones.ts`), `ClavePosicion` y el tope tabulado talla por talla (`posicion-talla.ts`), Ancho/Alto en centímetros (`logo-compilador.ts`, `logo-alta.ts`) y, con `personalizacion-partida.ts`, `EspecificacionPosic`, `AnchoX`/`AltoY`, `PosicionCompleta`, el precio derivado y el XML. **Lo que falta ya no es código: es el catálogo de posiciones.** Con él, el paso 3 deja de usar su modelo corto (`src/lib/bordado.ts`) y carga el renglón completo |
 | P2 | Prospecto, orden de compra, agente | Cabecera del pedido |
 | P2 | Restricciones de producto | Edición México no acepta logos ni cintas; propiedad del cliente exige artículo relacionado; topes de modelos/piezas/tallas |
 | P3 | Complemento de pedido, surtido parcial, envío directo | Casos menos frecuentes |
@@ -228,6 +257,7 @@ npm run dev              # :8080
 npm run build            # valida datos de negocio y luego construye
 npm run datos:validar    # el validador de procedencia, solo
 npm run datos:probar     # las reglas de v31 contra datos reales
+npm run datos:probar:todo # la bateria completa: 34 modulos, 1 908 aserciones
 npm run evals:reno       # 108 casos de RENO, sin gastar tokens
 npx playwright test      # 19 pruebas en viewport de iPad
 ```
