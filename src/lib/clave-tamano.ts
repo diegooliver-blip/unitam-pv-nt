@@ -182,7 +182,7 @@ function avisoDeArticulos(tipo: string, nombreTamano: string): string | null {
   const arts = articulosDe(tipo, nombreTamano);
   if (arts.length <= 1) return null;
   return (
-    `La Lista de Precios OFICIAL cotiza ${arts.length} artículos para ${tipo} ${nombreTamano} ` +
+    `El catálogo del ERP acepta ${arts.length} artículos para ${tipo} ${nombreTamano} ` +
     `(${arts.map((a) => a.sku).join(", ")}). La clave de tamaño no dice cuál de ellos se cobra: ` +
     `eso se pregunta aparte.`
   );

@@ -105,18 +105,28 @@ console.log("\nResolver la clave NO resuelve que articulo se cobra: son dos preg
 const parcheGrande = claveDeTamano("Parche", 2);
 comprobar("Parche Grande tiene una sola clave de tamaño", parcheGrande.estado === "resuelta");
 comprobar("y es LG004D", parcheGrande.clave === "LG004D");
+/* Estas tres aserciones cambiaron el 2026-09-15 y el cambio es el arreglo.
+ * Antes los artículos se buscaban leyendo la DESCRIPCIÓN de la lista de
+ * precios, y eso metía en Parche/Grande tres artículos que no son la misma
+ * variante (LG002D franquicia, LG005D de 50-75 mil puntadas) y en Bordado/Chico
+ * el de DOS logotipos (LG002A) y el de TRES (LG003A). Ahora los artículos salen
+ * del catálogo del ERP, que es quien decide qué clave sirve para qué variante:
+ * Parche/Grande deja de ser ambigua, y la ambigüedad de Bordado/Chico resulta
+ * ser otra —LG018A y LGCBS0— y esa sí es real. */
 comprobar(
-  "pero la Lista de Precios OFICIAL cotiza tres articulos",
-  articulosDe("Parche", "Grande").length === 3,
+  "Parche Grande ya no es ambigua: un solo articulo",
+  articulosDe("Parche", "Grande").length === 1,
+  articulosDe("Parche", "Grande")
+    .map((a) => a.sku)
+    .join(","),
 );
+comprobar("y por eso no arrastra aviso de precio", parcheGrande.avisoPrecio === null);
 comprobar(
-  "y eso se avisa aparte, no se tapa",
-  parcheGrande.avisoPrecio !== null && parcheGrande.avisoPrecio.includes("LG005D"),
-  String(parcheGrande.avisoPrecio),
-);
-comprobar(
-  "Bordado Chico arrastra el mismo aviso (LG002A y LG003A)",
-  bordadoChico.avisoPrecio !== null && bordadoChico.avisoPrecio.includes("LG002A"),
+  "Bordado Chico si es ambiguo de verdad, y el aviso los nombra",
+  bordadoChico.avisoPrecio !== null &&
+    bordadoChico.avisoPrecio.includes("LG018A") &&
+    bordadoChico.avisoPrecio.includes("LG001A"),
+  String(bordadoChico.avisoPrecio),
 );
 comprobar("Gorra Mediano no tiene ese aviso", gorraMediano.avisoPrecio === null);
 

@@ -225,8 +225,13 @@ console.log("\nNingun logotipo sin precio (el que la plataforma se estaba comien
 const CON_LOGO_OK = partida(10, PRECIO_VIGENTE_MENUDEO, {
   "PECHO IZQ": eleccion("Bordado", "chico"),
 });
+/* Hasta el 2026-09-15 esta partida era «Bordado / Mediano», que aparecía sin
+ * precio. No lo estaba: el ERP lo cotiza en $54.31 (LG001C) y la plataforma lo
+ * cobraba en CERO porque buscaba el artículo leyendo descripciones. Arreglado
+ * en catalogo-oficial.ts. El caso que sí queda sin precio es una técnica que no
+ * está en el catálogo: ahí no hay artículo que cobrar y el pedido se detiene. */
 const CON_LOGO_SIN_PRECIO = partida(10, PRECIO_VIGENTE_MENUDEO, {
-  "PECHO IZQ": eleccion("Bordado", "mediano"),
+  "PECHO IZQ": eleccion("Pin", "mediano"),
 });
 const CON_LOGO_SIN_TECNICA = partida(10, PRECIO_VIGENTE_MENUDEO, {
   "PECHO IZQ": eleccion("", "chico"),
@@ -234,22 +239,22 @@ const CON_LOGO_SIN_TECNICA = partida(10, PRECIO_VIGENTE_MENUDEO, {
 
 comprobar("Bordado Chico si tiene precio y pasa", logotiposSinPrecio([CON_LOGO_OK]).length === 0);
 comprobar(
-  "Bordado Mediano NO tiene precio en la lista y se detiene",
+  "una tecnica fuera del catalogo se detiene",
   logotiposSinPrecio([CON_LOGO_SIN_PRECIO]).length === 1,
 );
-/* Esta aserción nació documentando un DEFECTO: `servicioLogo()` se caía al
- * primer artículo de la técnica, así que Bordado Mediano —que la Lista de
- * Precios OFICIAL no cotiza— se cobraba a $48.28, el precio del Chico. El
- * respaldo ya se quitó (ver catalogo-oficial.ts). Ahora fija el arreglo: no
- * hay artículo, no hay precio inventado, y el pedido se detiene igual. */
 comprobar(
-  "ya no se cobra al precio de otra variante",
-  precioBordado("Bordado", "mediano") === 0,
-  `precioBordado devuelve ${precioBordado("Bordado", "mediano")}, no el del Chico`,
+  "Bordado Mediano YA tiene precio: es LG001C, $54.31",
+  precioBordado("Bordado", "mediano") === 54.31,
+  `precioBordado devuelve ${precioBordado("Bordado", "mediano")}`,
 );
 comprobar(
-  "y se detiene por no estar cotizada, no por el importe",
-  logotiposSinPrecio([CON_LOGO_SIN_PRECIO]).length === 1,
+  "y un Bordado Chico cuesta el de UN logotipo, no el de dos",
+  precioBordado("Bordado", "chico") === 38.79,
+  `precioBordado devuelve ${precioBordado("Bordado", "chico")}`,
+);
+comprobar(
+  "y el aviso nombra la tecnica que no existe",
+  logotiposSinPrecio([CON_LOGO_SIN_PRECIO])[0]!.tipo === "Pin",
 );
 comprobar(
   "sin tecnica elegida tampoco se guarda",
@@ -260,10 +265,10 @@ comprobar(
   logotiposSinPrecio([CON_LOGO_SIN_TECNICA])[0]!.posicion === "PECHO IZQ",
 );
 comprobar(
-  "una tecnica sin ningun precio en lista tambien cae",
+  "Bordado con Aplicacion Grande YA no cae: el ERP lo cotiza",
   logotiposSinPrecio([
     partida(5, PRECIO_VIGENTE_MENUDEO, { ESPALDA: eleccion("Bordado con Aplicación", "grande") }),
-  ]).length === 1,
+  ]).length === 0,
 );
 comprobar(
   "una eleccion vacia no cuenta como logotipo",
@@ -285,8 +290,8 @@ comprobar(
     ...COT,
     partidas: [
       partida(10, PRECIO_VIGENTE_MENUDEO, {
-        "PECHO IZQ": eleccion("Bordado", "mediano"),
-        ESPALDA: eleccion("Bordado con Aplicación", "chico"),
+        "PECHO IZQ": eleccion("Pin", "mediano"),
+        ESPALDA: eleccion("Pin", "chico"),
       }),
     ],
   })

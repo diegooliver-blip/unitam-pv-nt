@@ -1,3 +1,4 @@
+import { clavesDeVariante } from "@/lib/variantes-matriz";
 import { SKUS as SKUS_ERP, TALLAS } from "@/lib/datos-reales";
 import {
   articuloPorSku,
@@ -170,16 +171,41 @@ export const TIPOS_LOGO = [...new Set(LOGOS_SERVICIO.map((s) => s.tipo))].sort()
 
 /** Artículo de bordado que corresponde a un tipo y un tamaño.
  *
- * SIN RESPALDO A OTRO TAMAÑO, y es un arreglo de un cobro equivocado. Antes,
- * si no existía la combinación exacta, esta función devolvía **el primer
- * artículo de esa técnica**. Resultado real: "Bordado / Mediano" no está
- * cotizado en la Lista de Precios OFICIAL y se cobraba $48.28 — el precio del
- * Bordado Chico. Un bordado mediano al precio de uno chico, en cada pedido.
+ * LA CLAVE LA DECIDE EL CATÁLOGO DEL ERP, no la descripción de la lista de
+ * precios. Buscar por descripción salía mal de dos maneras y las dos costaban
+ * dinero de verdad (2026-09-15):
  *
- * Ahora no hay artículo y quien pregunta se entera. `sinPrecio()` en
- * variantes-logo.ts ya señala esas combinaciones y la pantalla las declara. */
+ *  · «2 LOGOTIPO BORDADO CHICO» se leía como «Bordado / Chico». No lo es: es
+ *    el artículo de DOS logotipos. Un logotipo chico se estaba cobrando a
+ *    $48.28 (LG002A) cuando vale $38.79 (LG001A). Lo mismo en Grande: $153.45
+ *    (el de 50-75 mil puntadas) en vez de $111.21.
+ *  · Las tres técnicas de bordado comparten clave en el ERP, pero la
+ *    descripción solo alcanzaba para una. Por eso «Bordado / Mediano» y las
+ *    tres tallas de «Bordado con Aplicación» aparecían sin precio y se
+ *    cobraban en CERO, cuando el ERP las cotiza.
+ *
+ * Ahora: la matriz dice qué clave es, y la Lista de Precios OFICIAL dice cuánto
+ * cuesta esa clave en cada lista. Si la variante no existe en el catálogo, o su
+ * clave no está en la lista de precios, NO hay respaldo a otro tamaño: no hay
+ * artículo, y `sinPrecio()` lo declara. */
 export function servicioLogo(tipo: string, tamano: string) {
-  return LOGOS_SERVICIO.find((s) => s.tipo === tipo && s.tamano === tamano) ?? null;
+  for (const fila of clavesDeVariante(tipo, tamano)) {
+    const s = LOGOS_SERVICIO.find((x) => x.sku === fila.Clave);
+    if (s) return s;
+  }
+  return null;
+}
+
+/** Lo que el ERP aceptaría para esta variante, con el precio de referencia de
+ * su catálogo. Sirve para DECLARAR la ambigüedad —hay combinaciones con dos y
+ * tres artículos de precios muy distintos— sin resolverla a la ligera. */
+export function clavesDelCatalogoErp(tipo: string, tamano: string) {
+  return clavesDeVariante(tipo, tamano).map((f) => ({
+    clave: f.Clave,
+    descripcion: f.Descripcion,
+    precioCatalogo: f.Precio,
+    enListaOficial: LOGOS_SERVICIO.some((x) => x.sku === f.Clave),
+  }));
 }
 
 export function precioLogo(tipo: string, tamano: string, lista: Lista): number {

@@ -88,7 +88,7 @@ const ESP: Encuadre = { x: 50, y: 24, ancho: 26, nombre: "Espalda" };
 const MAN: Encuadre = { x: 84, y: 47, ancho: 12, nombre: "Manga" };
 const CEN: Encuadre = { x: 50, y: 34, ancho: 22, nombre: "Frente centrado" };
 
-function encuadreDe(descripcion: string): Encuadre {
+export function encuadreDe(descripcion: string): Encuadre {
   const d = descripcion.toUpperCase();
   if (d.includes("ESPALDA")) return ESP;
   if (d.includes("MANGA")) return MAN;

@@ -154,10 +154,22 @@ comprobar(
   ambiguas.length > 0,
   ambiguas.map((a) => `${a.tipo}/${a.tamano || "—"}=${a.skus.length}`).join(" "),
 );
+/* Cambió el 2026-09-15: los artículos ya no salen de leer descripciones de la
+ * lista de precios sino del catálogo del ERP. Parche/Grande tenía tres porque
+ * se le colaban el de franquicia (LG002D) y el de 50-75 mil puntadas (LG005D),
+ * que son otras variantes. La ambigüedad de verdad está en el bordado, donde
+ * el ERP sí acepta tres claves para la misma técnica y tamaño. */
 comprobar(
-  "Parche/Grande tiene tres artículos distintos",
-  articulosDe("Parche", "Grande").length === 3,
+  "Parche/Grande tiene un solo artículo",
+  articulosDe("Parche", "Grande").length === 1,
   articulosDe("Parche", "Grande")
+    .map((a) => a.sku)
+    .join(" "),
+);
+comprobar(
+  "y Bordado/Chico sí tiene tres",
+  articulosDe("Bordado", "Chico").length === 3,
+  articulosDe("Bordado", "Chico")
     .map((a) => a.sku)
     .join(" "),
 );

@@ -3,6 +3,8 @@ import { Check, CircleAlert, Loader2, MessageSquare, PencilRuler, Sparkles } fro
 import { ajustarLogotipo, type Resultado } from "@/lib/logo-imagen";
 import { CONFIANZA_MINIMA, NOMBRE_ID_TAMANO, type TipoLogotipo } from "@/lib/logo-compilador";
 import { AROS_CONOCIDOS } from "@/lib/medidas-aro";
+import { POSICIONES_PREVIA, POSICION_DEFAULT } from "@/lib/bordado";
+import { describirTope, topeDeLaPosicionElegida } from "@/lib/aro-posicion";
 import { formatoMXN } from "@/lib/datos-reales";
 
 /* AJUSTAR LOGOTIPO · el panel del compilador.
@@ -57,6 +59,11 @@ export function AjustarLogotipo({
 }) {
   const [tipo, setTipo] = useState<TipoLogotipo>(1);
   const [aro, setAro] = useState<number | "auto">("auto");
+  /* DÓNDE va. Manda sobre el aro: en un pecho no se puede montar un bastidor
+   * de 28 cm. Arranca en pecho izquierdo, que es el default del pedido y el
+   * más restrictivo de los comunes — equivocarse hacia lo chico se corrige;
+   * hacia lo grande se descubre en el área de bordado. */
+  const [posicion, setPosicion] = useState<string>(POSICION_DEFAULT.clave);
   const [descripcion, setDescripcion] = useState("");
   const [observaciones, setObservaciones] = useState("");
   const [trabajando, setTrabajando] = useState(false);
@@ -73,6 +80,7 @@ export function AjustarLogotipo({
           observaciones,
           descripcion,
           tecnica: TECNICAS.find((t) => t.valor === tipo)?.nombre ?? "Bordado",
+          posicionClave: posicion,
         }),
       );
     } finally {
@@ -154,6 +162,22 @@ export function AjustarLogotipo({
             aria-label="Nombre del logotipo"
             className="min-h-11 w-56 rounded-xl border border-input bg-card px-3 text-sm font-semibold outline-none focus:border-primary"
           />
+        </label>
+        <label className="block">
+          <span className="mb-1.5 block text-[11px] font-bold text-foreground">¿Dónde va?</span>
+          <select
+            value={posicion}
+            onChange={(e) => setPosicion(e.target.value)}
+            aria-label="Dónde va el bordado"
+            className="min-h-11 rounded-xl border border-input bg-card px-3 text-sm"
+          >
+            {POSICIONES_PREVIA.map((p) => (
+              <option key={p.clave} value={p.clave}>
+                {p.nombre}
+                {p.maxCm != null ? ` · hasta ${p.maxCm} cm` : ""}
+              </option>
+            ))}
+          </select>
         </label>
         <label className="block">
           <span className="mb-1.5 block text-[11px] font-bold text-foreground">
@@ -272,6 +296,14 @@ export function AjustarLogotipo({
             <Dato
               titulo="Formato"
               valor={r.lista ? `JPG ${r.lista.ancho} × ${r.lista.alto}` : "—"}
+            />
+            <Dato
+              titulo="Dónde va"
+              valor={`${POSICIONES_PREVIA.find((p) => p.clave === posicion)?.nombre ?? "—"}${
+                topeDeLaPosicionElegida(posicion)
+                  ? ` · ${describirTope(topeDeLaPosicionElegida(posicion)!)}`
+                  : ""
+              }`}
             />
           </dl>
 

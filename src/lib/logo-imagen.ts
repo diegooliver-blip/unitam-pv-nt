@@ -8,6 +8,13 @@ import {
 import { altaBloqueada, aroQueLeQueda, faltaParaSolicitar, type FaltaAlta } from "@/lib/logo-alta";
 import { claveDeTamano, opcionTamano, type ResolucionClaveTamano } from "@/lib/clave-tamano";
 import { paletaDelErp, tamanoParaDetectar } from "@/lib/colorthief";
+import {
+  aroMaximoDe,
+  aroParaLaPosicion,
+  describirTope,
+  noCabeEnLaPosicion,
+  topeDeLaPosicionElegida,
+} from "@/lib/aro-posicion";
 import { contornoDe, confianzaDelTrazo, mascaraDe, type Mascara } from "@/lib/logo-trazo";
 import {
   derivarTamano,
@@ -204,6 +211,10 @@ export type Encargo = {
    *  si alguna posicion elegida trae "3D" en su especificacion. Con este
    *  dato, Gorra/Chico deja de ser ambigua y la clave se resuelve sola. */
   tresD?: boolean;
+  /** DÓNDE va el bordado, por su clave del catálogo real. Manda sobre el aro:
+   *  en un pecho no se puede montar un bastidor de 28 cm por más grande que
+   *  sea el arte. Sin esto, la medida sale creíble y falsa. */
+  posicionClave?: string;
 };
 
 export type Resultado = {
@@ -345,12 +356,41 @@ export async function ajustarLogotipo(src: string, encargo: Encargo): Promise<Re
   /* El aro se elige solo cuando se pide: se mide primero con el mas grande
    * —para tener una medida real en centimetros— y de ahi se baja al mas chico
    * donde el logotipo quepa. Es lo que hace el ERP tomando el minimo de los
-   * aros de las posiciones elegidas. */
+   * aros de las posiciones elegidas, Y ESA ULTIMA PARTE ES LA QUE FALTABA: sin
+   * mirar la posicion, un arte grande terminaba en el aro de 28 cm, que solo
+   * se monta en una espalda. En un pecho topa en 13 y en una manga en 11. */
+  const tope = encargo.posicionClave ? topeDeLaPosicionElegida(encargo.posicionClave) : null;
+  if (encargo.posicionClave && tope) {
+    bitacora.push(`Posicion elegida: ${describirTope(tope)}`);
+  }
+
   let aro: number | null = encargo.aro === "auto" ? null : encargo.aro;
   if (encargo.aro === "auto") {
     const conElGrande = medidasDe(trazo.vertices, 28);
-    aro = conElGrande ? aroQueLeQueda(conElGrande.anchoCm, conElGrande.altoCm) : null;
-    if (aro) bitacora.push(`Se monta en el aro de ${aro} cm, el mas chico donde cabe`);
+    if (!conElGrande) {
+      aro = null;
+    } else {
+      const elegido = aroParaLaPosicion(tope, Math.hypot(conElGrande.anchoCm, conElGrande.altoCm));
+      aro = elegido.aro;
+      if (elegido.motivo) dudas.push({ id: "aro-no-cabe", que: elegido.motivo });
+      if (aro) {
+        bitacora.push(
+          tope
+            ? `Se monta en el aro de ${aro} cm, el mas chico donde el logotipo cabe en esta posicion`
+            : `Se monta en el aro de ${aro} cm, el mas chico donde cabe`,
+        );
+      }
+    }
+  } else if (tope) {
+    /* El aro lo eligio una persona: no se le cambia, pero si no se puede montar
+     * en esa posicion hay que decirlo antes de prometer la medida. */
+    const admitido = aroMaximoDe(tope);
+    if (admitido !== null && encargo.aro > admitido) {
+      dudas.push({
+        id: "aro-no-va-en-la-posicion",
+        que: `El aro de ${encargo.aro} cm no se puede montar en esta posicion: el mas grande que entra es el de ${admitido} cm (${describirTope(tope)}).`,
+      });
+    }
   }
 
   const medidas = aro !== null ? medidasDe(trazo.vertices, aro) : null;
@@ -364,6 +404,8 @@ export async function ajustarLogotipo(src: string, encargo: Encargo): Promise<Re
     });
   } else {
     bitacora.push(`Medido: ${medidas.anchoCm} × ${medidas.altoCm} cm en el aro ${aro}`);
+    const noCabe = noCabeEnLaPosicion(tope, medidas.anchoCm, medidas.altoCm);
+    if (noCabe) dudas.push({ id: "no-cabe-en-la-posicion", que: noCabe });
   }
 
   const idTamano = medidas ? derivarTamano(medidas.anchoCm, medidas.altoCm, encargo.tipo) : null;

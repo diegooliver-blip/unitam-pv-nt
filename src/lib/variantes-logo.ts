@@ -1,5 +1,5 @@
-import matriz from "@/../datos-reales/derivados/tamanos-logotipos-precios.json";
-import { LOGOS_SERVICIO } from "@/lib/catalogo-oficial";
+import { clavesDelCatalogoErp } from "@/lib/catalogo-oficial";
+import { FILAS, ordenDeTamano } from "@/lib/variantes-matriz";
 import type { TamanoBordado } from "@/lib/bordado";
 
 /* R3 · Un logotipo no es una imagen: es una VARIANTE = técnica × tamaño.
@@ -37,17 +37,13 @@ import type { TamanoBordado } from "@/lib/bordado";
  * se tapa: `sinPrecio()` las señala, y la pantalla lo dice.
  */
 
-type FilaMatriz = { Tipo: string; Tamaño: string; Clave: string; Precio: number };
-const FILAS = matriz as FilaMatriz[];
-
 /** Los nombres de tamaño tal como los escribe la Lista de Precios OFICIAL. */
 export const TAMANOS_REALES = [...new Set(FILAS.map((f) => f["Tamaño"]))]
   .filter(Boolean)
   .sort((a, b) => orden(a) - orden(b));
 
 function orden(t: string): number {
-  const i = ["Chico", "Mediano", "Grande", "Extra Grande"].indexOf(t);
-  return i === -1 ? 99 : i;
+  return ordenDeTamano(t);
 }
 
 /** Las técnicas que existen de verdad, del Excel de SKUs. */
@@ -61,10 +57,18 @@ export function tamanosDe(tipo: string): string[] {
 }
 
 /** Combinaciones que EXISTEN pero que la Lista de Precios OFICIAL no cotiza.
- * Se declaran; no se ocultan ni se les inventa precio. */
+ * Se declaran; no se ocultan ni se les inventa precio.
+ *
+ * SE PREGUNTA POR LA CLAVE, no por el texto de la técnica (2026-09-15). Antes
+ * se buscaba en la lista de precios un artículo cuya descripción cayera en esta
+ * técnica y este tamaño, y eso marcaba como «sin precio» cuatro combinaciones
+ * que sí están cotizadas —Bordado/Mediano y las tres de Bordado con
+ * Aplicación—, y que en el pedido se cobraban en CERO. Ahora se pregunta si
+ * alguna de las claves que el ERP acepta para esta variante está en la lista.
+ * Quedan dos sin cotizar de verdad: Impreso y Vinil en Extra Grande. */
 export function sinPrecio(tipo: string, tamano: string): boolean {
   if (!varianteExiste(tipo, tamano)) return false;
-  return !LOGOS_SERVICIO.some((s) => s.tipo === tipo && s.tamano === tamano);
+  return !clavesDelCatalogoErp(tipo, tamano).some((c) => c.enListaOficial);
 }
 
 /** ¿Esta combinación de técnica y tamaño existe de verdad? */
@@ -138,11 +142,15 @@ export function opcionesTamanoDe(tipo: string): { valor: TamanoBordado; etiqueta
 
 export type ArticuloVariante = { sku: string; descripcion: string };
 
-/** Los artículos de la Lista de Precios OFICIAL que caen en esta combinación. */
+/** Los artículos que el ERP acepta para esta combinación.
+ *
+ * Salen del catálogo del ERP, no de leer descripciones: «2 LOGOTIPO BORDADO
+ * CHICO» es el artículo de DOS logotipos y no tiene nada que hacer en la
+ * variante de uno solo. */
 export function articulosDe(tipo: string, tamano: string): ArticuloVariante[] {
-  return LOGOS_SERVICIO.filter((s) => s.tipo === tipo && s.tamano === tamano).map((s) => ({
-    sku: s.sku,
-    descripcion: s.descripcion,
+  return clavesDelCatalogoErp(tipo, tamano).map((c) => ({
+    sku: c.clave,
+    descripcion: c.descripcion,
   }));
 }
 
@@ -154,9 +162,9 @@ export function varianteAmbigua(tipo: string, tamano: string): boolean {
 /** Todas las combinaciones ambiguas del catálogo, para poder auditarlas. */
 export function variantesAmbiguas(): { tipo: string; tamano: string; skus: string[] }[] {
   const porCombinacion = new Map<string, string[]>();
-  for (const s of LOGOS_SERVICIO) {
-    const llave = `${s.tipo}\u0000${s.tamano}`;
-    porCombinacion.set(llave, [...(porCombinacion.get(llave) ?? []), s.sku]);
+  for (const fila of FILAS) {
+    const llave = `${fila.Tipo}\u0000${fila["Tamaño"]}`;
+    porCombinacion.set(llave, [...(porCombinacion.get(llave) ?? []), fila.Clave]);
   }
   return [...porCombinacion.entries()]
     .filter(([, skus]) => skus.length > 1)
