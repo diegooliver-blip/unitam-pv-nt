@@ -15,8 +15,8 @@ Tres estados y no hay un cuarto:
 
 | Estado | Datos | Cambio desde v31 |
 |---|---|---|
-| **REAL** | **24** | +7 |
-| **PENDIENTE** | **17** | +4 |
+| **REAL** | **25** | +8 |
+| **PENDIENTE** | **18** | +5 |
 | **DEMO** | **10** | +2 |
 
 Los seis datos REAL nuevos salieron de **leer el código del ERP**, no de preguntar: la
@@ -24,7 +24,17 @@ medida del logotipo chico, las claves por tamaño, los cinco aros, las áreas de
 tipo de logotipo, el tope de 8 puntos del manual de medidas y las seis telas de muestra de
 bordado dry action. Cada uno cita su stored procedure.
 
-El REAL más pesado es el último: **el máximo de bordado por posición y talla**, 131
+**El catálogo de hilos dejó de ser un hueco.** Diego envió la carta física IRIS Poliseda /
+Ultrabrite: **301 colores con su clave de pedido y su nombre**, y quedó comprobado que es el
+mismo catálogo del ERP —1018 es FOXY RED y 1254 es INTENSE WARM RED, los dos hilos exactos
+del caso de proceso-02—. Con eso, **buscar y asignar a mano ya corre sobre el catálogo real**.
+
+Lo que sigue pendiente de ese catálogo es solo el **valor de color**: la carta imprime la
+referencia Pantone, no un RGB, y sin RGB el emparejamiento automático no puede compararse
+contra el arte. Se dejó PENDIENTE en vez de convertir Pantone a RGB de memoria, que habría
+sido inventar el dato que decide de qué color se borda.
+
+El otro REAL pesado es: **el máximo de bordado por posición y talla**, 131
 posiciones y 868 combinaciones del ERP. Es lo que hace que un logotipo se ajuste de verdad
 a la prenda en la que va, y lo que decide su precio.
 

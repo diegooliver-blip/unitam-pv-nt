@@ -330,12 +330,26 @@ const sinAcentos = (t: string): string =>
  *  Por eso "1018", "rojo" y "ROJO 10" caen en el mismo hilo: el nombre del hilo
  *  ES "Rojo 1018", así que el número vive en las dos columnas.
  *
+ *  ALIAS. La carta IRIS está en inglés —FOXY RED, no "Rojo 1018"— pero la
+ *  sucursal y el ERP dicen el color en español. Un hilo puede traer alias para
+ *  que "rojo" encuentre lo que en la carta se llama RED. Los alias son una
+ *  ayuda de búsqueda, no un dato del catálogo: no se muestran ni se mandan a
+ *  producción.
+ *
  *  Orden del ERP: por nombre, luego por clave. */
-export function buscarHilo(catalogo: readonly Hilo[], termino: string): Hilo[] {
+export function buscarHilo<T extends Hilo & { alias?: readonly string[] }>(
+  catalogo: readonly T[],
+  termino: string,
+): T[] {
   const t = sinAcentos(termino);
   if (t === "") return [...catalogo].sort(ordenDelErp);
   return catalogo
-    .filter((h) => sinAcentos(h.clave).includes(t) || sinAcentos(h.nombre).includes(t))
+    .filter(
+      (h) =>
+        sinAcentos(h.clave).includes(t) ||
+        sinAcentos(h.nombre).includes(t) ||
+        (h.alias ?? []).some((a) => sinAcentos(a).includes(t)),
+    )
     .sort(ordenDelErp);
 }
 

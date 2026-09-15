@@ -59,10 +59,16 @@ test.describe("El mapa de hilos", () => {
     await expect(page.getByTestId("mapa-de-hilos")).toContainText(/1018|1026|1071/);
   });
 
-  test("sin catálogo real cargado la pantalla lo dice", async ({ page }) => {
+  test("la pantalla dice qué parte del catálogo real ya tiene y cuál no", async ({ page }) => {
     await enLaPantalla(page);
+    /* Desde que entró la carta IRIS hay dos verdades distintas y la pantalla
+     * tiene que separarlas: buscar y asignar a mano corre sobre los 298 hilos
+     * reales; emparejar solo el arte necesita el color, que la carta no trae. */
+    await expect(page.getByTestId("aviso-catalogo-real")).toContainText(/Catálogo real de UNITAM/i);
+    await expect(page.getByTestId("aviso-catalogo-real")).toContainText(/IRIS/);
+    await expect(page.getByTestId("aviso-catalogo-demo")).toContainText(/valor de color/i);
     await expect(page.getByTestId("aviso-catalogo-demo")).toContainText(
-      /catálogo real de hilos de UNITAM no está cargado/i,
+      /catálogo de prueba: sirven para revisar el flujo, no para mandar a producción/i,
     );
   });
 
@@ -75,14 +81,17 @@ test.describe("El mapa de hilos", () => {
     await expect(page.getByTestId("mapa-confirmado")).toBeVisible();
   });
 
-  test("la búsqueda de hilo es tolerante: 1018, rojo y ROJO 10 caen en lo mismo", async ({
-    page,
-  }) => {
+  test("la búsqueda encuentra el hilo real como lo diga la colaboradora", async ({ page }) => {
     await conElMapaLeido(page);
-    for (const termino of ["1018", "rojo", "ROJO 10"]) {
+    /* El 1018 de la carta IRIS es FOXY RED. La clave y el nombre impreso lo
+     * encuentran directo; "rojo" lo encuentra por el puente de idioma, porque
+     * la carta está en inglés y en mostrador se dice el color en español. */
+    for (const termino of ["1018", "foxy", "FOXY RED"]) {
       await page.getByTestId("buscar-hilo").fill(termino);
       await expect(page.getByTestId("hilo-1018")).toBeVisible();
     }
+    await page.getByTestId("buscar-hilo").fill("rojo");
+    await expect(page.getByTestId("resultados-hilo")).toContainText(/RED/);
   });
 
   test("la herramienta manual gana: dos áreas quedan en manual y el resto sigue sugerido", async ({

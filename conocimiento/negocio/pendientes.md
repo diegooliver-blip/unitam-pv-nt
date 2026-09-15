@@ -97,3 +97,52 @@ solos, y tres son preguntas que solo puede contestar una persona.**
   los datos que tenemos **una sola posición de 131** lo ejerce.
 - **El precio del logotipo lo decide la posición**, por la cadena posición → máximo →
   tamaño → clave → precio. **2.87× entre la posición más restringida y la más generosa.**
+
+
+### Actualización del #19 — el catálogo de hilos, 2026-09-15 (tarde)
+
+Diego envió la **carta de color física IRIS Poliseda / IRIS Ultrabrite Polyester** de UNITAM,
+transcrita: **301 colores con clave de pedido, nombre comercial y referencia Pantone**.
+
+**Quedó comprobado que es el catálogo del ERP.** La carta trae `1018 = FOXY RED` y
+`1254 = INTENSE WARM RED`, que son exactamente los dos hilos del caso de proceso-02 donde el
+ERP propuso el 1254 y la colaboradora corrigió al 1018. La clave IRIS **es** el `cve_color` de
+`pvcatcolor`.
+
+| Qué | Estado |
+|---|---|
+| Clave de pedido (298 usables de 301) | **REAL, cargado** |
+| Nombre comercial | **REAL, cargado** |
+| Referencia Pantone (289 de 301) | **REAL, cargado** |
+| **Valor de color (RGB)** | **PENDIENTE — es lo único que falta** |
+| Disponibilidad (4 tachados a mano) | PRELIMINAR, confirmar con bordado |
+
+**Buscar y asignar a mano ya funciona con el catálogo real.** Lo que sigue apagado es el
+**emparejamiento automático**, porque necesita el RGB para comparar el arte contra el
+catálogo. No se derivó del Pantone: la tabla oficial es propietaria y, sobre todo, el color de
+un hilo de poliéster no es el de una tinta impresa. Convertirlo de memoria habría sido
+inventar el dato que decide de qué color se borda.
+
+**Tres caminos para cerrarlo, en orden de preferencia:**
+
+1. **`pvcatcolor` del ERP ya tiene una columna `rgb`.** Una consulta lo cierra de golpe, y
+   además trae los nombres en español que usa la sucursal. Ver `datos-reales/importar/README.md` §1.
+2. Si UNITAM tiene el libro o el software Pantone con licencia, de ahí salen los sRGB oficiales
+   para los 289 que sí traen Pantone.
+3. Los **12 colores (HI) ORIGINAL** no tienen Pantone impreso y solo pueden salir de
+   `pvcatcolor` o de medir el hilo. Entre ellos está el 1018 FOXY RED, que es del caso real.
+
+**Hallazgo nuevo: la carta está en inglés y la sucursal habla en español.** La carta dice
+`FOXY RED`; la colaboradora dice *"rojo 1018"*. Sin un puente, buscar "rojo" no encontraba un
+solo hilo de los 298. Se agregó un puente de idioma **como ayuda de búsqueda**, no como dato:
+no se muestra, no se imprime y no viaja a producción. El nombre en español que guarda el ERP
+en `pvcatcolor.color` sigue siendo parte del pendiente #19.
+
+**Incidencias de la transcripción que necesitan la carta física a la mano:**
+
+| Qué | Dónde | Cómo se trató |
+|---|---|---|
+| Clave 1082 duplicada | 5P (PASSION BERRY) y 6U (PEPPERMINT) | 5P quedó como `1082?` y **no se puede elegir**; 6U sí |
+| Nombre ilegible | 11S (1188), 12C (1145) | Se listan con la clave y se marcan para revisión |
+| Clave ilegible | 14N (GOLD), 14O (SILVER) | **Fuera del catálogo usable**: no se puede pedir una clave que no se leyó |
+| Pantone sin sufijo | 1F (1372 PINK, "1905") | Se conserva tal cual se leyó |

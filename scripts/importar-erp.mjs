@@ -85,6 +85,59 @@ const escribir = (archivo, doc) => {
 };
 
 /* ── 1 · hilos ───────────────────────────────────────────────────────────── */
+
+/** Toma el primer valor no vacío de varios nombres de columna posibles.
+ *  El catálogo puede llegar de la base del ERP o de un Excel que alguien
+ *  mantiene a mano, y los encabezados no van a coincidir. */
+const campo = (fila, ...nombres) => {
+  for (const n of nombres) {
+    const v = fila[norm(n)];
+    if (v != null && String(v).trim() !== "") return String(v).trim();
+  }
+  return "";
+};
+
+/** Normaliza cualquier forma de color a `rgb(r,g,b)`, que es como lo guarda el
+ *  ERP y como lo parsea el resto de la plataforma.
+ *
+ *  Acepta `rgb(196,30,42)`, `#C41E2A`, `#C12`, `196,30,42` y columnas r/g/b
+ *  separadas. Devuelve null si no puede: un color mal leído es un hilo mal
+ *  bordado, y es preferible descartar la fila y decirlo. */
+function aRgb(fila) {
+  const crudo = campo(fila, "rgb", "color_rgb", "hex", "hexadecimal", "valor_color", "colorhex");
+  const t = crudo.replace(/\s+/g, "");
+  let m = /^rgba?\((\d{1,3}),(\d{1,3}),(\d{1,3})/i.exec(t);
+  if (!m) m = /^(\d{1,3}),(\d{1,3}),(\d{1,3})$/.exec(t);
+  if (!m) {
+    const h = /^#?([0-9a-f]{6})$/i.exec(t);
+    const c = /^#?([0-9a-f]{3})$/i.exec(t);
+    if (h)
+      m = [
+        null,
+        parseInt(h[1].slice(0, 2), 16),
+        parseInt(h[1].slice(2, 4), 16),
+        parseInt(h[1].slice(4, 6), 16),
+      ];
+    else if (c)
+      m = [
+        null,
+        parseInt(c[1][0] + c[1][0], 16),
+        parseInt(c[1][1] + c[1][1], 16),
+        parseInt(c[1][2] + c[1][2], 16),
+      ];
+  }
+  if (!m) {
+    const r = num(campo(fila, "r", "rojo", "red"));
+    const g = num(campo(fila, "g", "verde", "green"));
+    const b = num(campo(fila, "b", "azul", "blue"));
+    if (r == null || g == null || b == null) return null;
+    m = [null, r, g, b];
+  }
+  const v = [Number(m[1]), Number(m[2]), Number(m[3])];
+  if (v.some((x) => !Number.isFinite(x) || x < 0 || x > 255)) return null;
+  return `rgb(${v[0]},${v[1]},${v[2]})`;
+}
+
 function importarHilos() {
   const ruta = join(DIR, "hilos.csv");
   if (!existsSync(ruta))
@@ -92,34 +145,58 @@ function importarHilos() {
   const filas = leerCsv(ruta);
   const colores = [];
   const malas = [];
+  const vistas = new Set();
   for (const f of filas) {
-    const clave = f["cve_color"];
-    const nombre = f["color"];
-    const rgb = f["rgb"];
+    const clave = campo(f, "cve_color", "clave", "codigo", "cve", "id");
+    const nombre = campo(f, "color", "nombre", "descripcion", "descripción");
+    if (!clave && !nombre) continue;
     if (!clave || !nombre) {
-      malas.push(`sin clave o sin nombre: ${JSON.stringify(f)}`);
+      malas.push(`${clave || nombre}: falta ${clave ? "el nombre" : "la clave"}`);
       continue;
     }
-    if (!/^rgb\(\s*\d{1,3}\s*,\s*\d{1,3}\s*,\s*\d{1,3}\s*\)$/i.test(rgb ?? "")) {
-      malas.push(`${clave}: rgb "${rgb}" no tiene el formato rgb(r,g,b)`);
+    if (vistas.has(clave)) {
+      malas.push(`${clave}: clave repetida`);
       continue;
     }
-    colores.push({ clave, nombre, rgb, activo: verdadero(f["activo"]) });
+    const rgb = aRgb(f);
+    if (!rgb) {
+      /* Sin valor de color no hay emparejamiento automático posible: ese hilo
+       * solo serviría en el buscador manual, y mezclarlo con los que sí tienen
+       * color haría creer que el sistema lo puede proponer. */
+      malas.push(`${clave} (${nombre}): sin valor de color legible`);
+      continue;
+    }
+    vistas.add(clave);
+    const activoCrudo = campo(f, "activo", "vigente", "estatus", "status");
+    colores.push({
+      clave,
+      nombre,
+      rgb,
+      /* Si la columna no viene, el hilo se toma como vigente: descartarlo por
+       * omisión escondería medio catálogo. */
+      activo: activoCrudo === "" ? true : verdadero(activoCrudo),
+    });
   }
   if (colores.length === 0) {
-    return informe.push(["hilos.csv", `${filas.length} filas, ninguna usable`, malas[0] ?? ""]);
+    return informe.push([
+      "hilos.csv",
+      `${filas.length} filas, ninguna usable`,
+      malas[0] ?? "revisa que traiga clave, nombre y color",
+    ]);
   }
   const doc = JSON.parse(readFileSync(join(NEGOCIO, "colores-hilo.json"), "utf8"));
   doc.estado = malas.length === 0 ? "REAL" : "PARCIAL";
   doc.fecha = new Date().toISOString().slice(0, 10);
-  doc.origen = "Vaciado de pvcatcolor del ERP, cargado con npm run datos:importar";
+  doc.origen = "Catalogo de hilos de UNITAM, cargado con npm run datos:importar";
   doc.colores = colores;
   delete doc.porQueSiguePendiente;
   escribir("colores-hilo.json", doc);
   informe.push([
     "hilos.csv",
     `${colores.length} hilos cargados`,
-    malas.length ? `${malas.length} descartados: ${malas[0]}` : "catálogo real completo",
+    malas.length
+      ? `${malas.length} descartados, el primero: ${malas[0]}`
+      : "catálogo completo y usable",
   ]);
 }
 

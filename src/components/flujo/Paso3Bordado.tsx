@@ -11,6 +11,7 @@ import {
   ImageOff,
   Loader2,
   Maximize2,
+  Palette,
   QrCode,
   Search,
   Smartphone,
@@ -54,6 +55,7 @@ import { urlArteLogo, nombreDeLogo } from "@/lib/logos-norte-url";
 import { PASOS_GENERANDO, useContador, useTextoRotando } from "@/lib/motion";
 import { EstudioLogo } from "@/components/erp/EstudioLogo";
 import { AjustarLogotipo } from "@/components/erp/AjustarLogotipo";
+import { MapaDeHilos } from "@/components/erp/MapaDeHilos";
 import type { FilaLogo } from "@/lib/logos-norte";
 import {
   articulosDe,
@@ -1142,6 +1144,10 @@ function Logo({
   const [recientes, setRecientes] = useState<string[]>([]);
   const [qr, setQr] = useState(false);
   const [estudio, setEstudio] = useState(false);
+  /* El mapa de hilos por área. Se abre desde aquí porque es donde ya está el
+   * arte del cliente: mandarla a otra pantalla a decir de qué color va el
+   * bordado sería partir en dos una sola decisión. */
+  const [hilos, setHilos] = useState(false);
   /* El compilador es el camino normal; el estudio manual es la excepcion. */
   const [compilador, setCompilador] = useState(false);
   const archivo = useRef<HTMLInputElement | null>(null);
@@ -1255,6 +1261,20 @@ function Logo({
           </button>
         )}
 
+        {/* Los hilos van aquí y no en otra pantalla: el arte ya está a la
+         * vista, y de qué color se borda es parte de la misma decisión. */}
+        {src && (
+          <button
+            type="button"
+            onClick={() => setHilos(true)}
+            data-testid="abrir-hilos"
+            className="press mt-1.5 inline-flex w-full items-center justify-center gap-2 rounded-xl border border-border bg-card py-2.5 text-[11px] font-bold text-foreground"
+          >
+            <Palette className="size-3.5" />
+            HILOS DEL LOGOTIPO
+          </button>
+        )}
+
         {/* El estudio trabaja el arte del cliente. El del catálogo ya está
          * digitalizado y aprobado, y ahí lo dice en vez de fallar. */}
         <button
@@ -1270,6 +1290,27 @@ function Logo({
             El estudio es para retocar a mano cuando el ajuste automático no alcanza. Lo que salga
             de ahí reemplaza este arte.
           </p>
+        )}
+
+        {hilos && src && (
+          <div className="fixed inset-0 z-50 overflow-y-auto bg-black/50 p-4">
+            <div className="mx-auto w-full max-w-3xl rounded-2xl bg-background p-4 shadow-xl">
+              <div className="mb-1 flex items-center justify-between">
+                <h3 className="font-display text-base font-semibold text-foreground">
+                  Hilos del logotipo
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => setHilos(false)}
+                  aria-label="Cerrar"
+                  className="press grid size-10 place-items-center rounded-lg border border-border bg-card text-muted-foreground"
+                >
+                  <X className="size-4" />
+                </button>
+              </div>
+              <MapaDeHilos src={src} />
+            </div>
+          </div>
         )}
 
         {compilador && src && (

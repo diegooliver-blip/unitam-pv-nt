@@ -17,13 +17,19 @@ import {
   mapaDesdeSugerencias,
   sugerirHilos,
   sePuedeConfirmar,
-  MOTIVO_CATALOGO_DEMO,
   UMBRAL_AGRUPACION_DE_TONOS,
   type AreaDelLogo,
   type HistorialDeMapa,
   type MapaDeHilos as Mapa,
 } from "@/lib/hilos-mapa";
-import { CATALOGO_DEMO, CATALOGO_REAL_DE_HILOS_CARGADO } from "@/lib/hilos-demo";
+import {
+  CATALOGO_PARA_BUSCAR,
+  CATALOGO_SUGERENCIA,
+  AVISO_BUSQUEDA,
+  AVISO_SUGERENCIA,
+  CUANTOS_DISPONIBLES,
+  SE_PUEDE_EMPAREJAR,
+} from "@/lib/catalogo-hilos";
 
 /* El mapa de hilos: lo que el sistema propone y lo que la trabajadora corrige.
  *
@@ -79,10 +85,8 @@ export function MapaDeHilos({ src, onMapa }: Props) {
       const datos = ctx.getImageData(0, 0, c.width, c.height);
       const paleta = paletaColorThief(datos.data, c.width, c.height);
       const tonos = agruparTonos(paleta);
-      const sugerencias = sugerirHilos(tonos, CATALOGO_DEMO);
-      setHistorial(
-        historialNuevo(mapaDesdeSugerencias(sugerencias, !CATALOGO_REAL_DE_HILOS_CARGADO)),
-      );
+      const sugerencias = sugerirHilos(tonos, CATALOGO_SUGERENCIA);
+      setHistorial(historialNuevo(mapaDesdeSugerencias(sugerencias, !SE_PUEDE_EMPAREJAR)));
       setAreaElegida(null);
     } finally {
       setLeyendo(false);
@@ -94,7 +98,12 @@ export function MapaDeHilos({ src, onMapa }: Props) {
     setAreaElegida(null);
   }, [src]);
 
-  const resultados = useMemo(() => buscarHilo(CATALOGO_DEMO, termino).slice(0, 8), [termino]);
+  /* La búsqueda SÍ corre sobre el catálogo real: la carta IRIS trae clave y
+   * nombre de los 301 hilos. Lo único que le falta es el color. */
+  const resultados = useMemo(
+    () => buscarHilo(CATALOGO_PARA_BUSCAR, termino).slice(0, 8),
+    [termino],
+  );
 
   /* ── Tocar el dibujo para elegir un área ───────────────────────────────── */
   function tocarElLogo(e: React.MouseEvent<HTMLButtonElement>) {
@@ -157,13 +166,20 @@ export function MapaDeHilos({ src, onMapa }: Props) {
         </button>
       </header>
 
-      {!CATALOGO_REAL_DE_HILOS_CARGADO && (
+      <p
+        className="mt-3 rounded-xl border border-border bg-background p-3 text-xs text-muted-foreground"
+        data-testid="aviso-catalogo-real"
+      >
+        {AVISO_BUSQUEDA}
+      </p>
+
+      {AVISO_SUGERENCIA !== "" && (
         <p
-          className="mt-3 flex gap-2 rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-xs text-amber-900 dark:text-amber-200"
+          className="mt-2 flex gap-2 rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-xs text-amber-900 dark:text-amber-200"
           data-testid="aviso-catalogo-demo"
         >
           <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
-          <span>{MOTIVO_CATALOGO_DEMO}</span>
+          <span>{AVISO_SUGERENCIA}</span>
         </p>
       )}
 
@@ -265,12 +281,25 @@ export function MapaDeHilos({ src, onMapa }: Props) {
                             : "border-border"
                         }`}
                       >
-                        <span
-                          className="size-5 shrink-0 rounded border border-border"
-                          style={{ background: h.rgb }}
-                          aria-hidden
-                        />
+                        {h.rgb ? (
+                          <span
+                            className="size-5 shrink-0 rounded border border-border"
+                            style={{ background: h.rgb }}
+                            aria-hidden
+                          />
+                        ) : (
+                          /* Sin RGB no se dibuja un cuadrito de color inventado:
+                           * se enseña el Pantone impreso, que es el dato real. */
+                          <span className="w-12 shrink-0 text-[9px] leading-tight text-muted-foreground">
+                            {h.pantone ?? "sin Pantone"}
+                          </span>
+                        )}
                         <span className="truncate">{h.nombre}</span>
+                        {!h.disponible && (
+                          <span className="shrink-0 text-[9px] font-bold text-destructive">
+                            NO HAY
+                          </span>
+                        )}
                         <span className="ml-auto font-mono text-xs text-muted-foreground">
                           {h.clave}
                         </span>
@@ -279,7 +308,7 @@ export function MapaDeHilos({ src, onMapa }: Props) {
                   ))}
                   {resultados.length === 0 && (
                     <li className="px-2 py-1.5 text-xs text-muted-foreground">
-                      Ningún hilo con eso.
+                      Ningún hilo con eso entre los {CUANTOS_DISPONIBLES} disponibles.
                     </li>
                   )}
                 </ul>

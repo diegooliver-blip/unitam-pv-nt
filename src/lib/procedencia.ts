@@ -174,6 +174,20 @@ export const CENSO: readonly DatoDeNegocio[] = [
     bloquea: "La sucursal habló de 2 (chico/grande) y el catálogo trae 4",
   },
   {
+    dato: "Catálogo de hilos IRIS: 301 claves y nombres",
+    donde: "datos-reales/negocio/colores-hilo.json",
+    estado: "REAL",
+    fuente: "Carta de color física IRIS de UNITAM · Diego, 2026-09-15",
+    bloquea: "",
+  },
+  {
+    dato: "Valor de color (RGB) de los hilos IRIS",
+    donde: "datos-reales/negocio/colores-hilo.json",
+    estado: "PENDIENTE",
+    fuente: "",
+    bloquea: "Pendiente #19 — sin RGB el emparejamiento automático no corre sobre el catálogo real",
+  },
+  {
     dato: "Catálogo de colores de hilo",
     donde: "negocio/colores-hilo.json",
     estado: "PENDIENTE",

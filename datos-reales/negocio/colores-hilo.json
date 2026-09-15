@@ -1,45 +1,3118 @@
 {
-  "origen": "Colaboradoras de sucursal (proceso-02) + modulos ColoresHilos, SolicitudLogotipos y Utils/ColorDetector del ERP, releidos el 2026-09-15",
-  "estado": "PENDIENTE",
+  "origen": "Carta de color fisica IRIS Poliseda / IRIS Ultrabrite Polyester de UNITAM. Transcripcion de fotos enviadas por Diego, 2026-09-15. Generado por datos-reales/derivados/generar-catalogo-hilos.py",
+  "estado": "PARCIAL",
   "fecha": "2026-09-15",
-  "pregunta": "Vaciado de la tabla pvcatcolor: cve_color, color, rgb, activo",
-  "nota": "El catalogo EXISTE en el ERP y su forma esta confirmada en codigo. Guarda el RGB real de cada hilo, asi que el color se puede dibujar sin aproximarlo. Faltan las filas, no el esquema. Los ejemplos vistos en vivo (naranja 1254, rojo 1018) NO se cargan: dos filas no son un catalogo y cargarlas haria creer que hay uno.",
-  "porQueSiguePendiente": "El codigo fuente del ERP esta descargado, pero pvcatcolor es una TABLA, no codigo. Sus filas viven en la base de datos de produccion, que no esta en el checkout. Lo que si se saco del codigo es todo lo demas: el esquema, la busqueda, el emparejamiento y como se guardan los hilos de un logotipo.",
+  "catalogo": "IRIS Poliseda / IRIS Ultrabrite Polyester",
+  "pregunta": "El valor de color (RGB) de cada hilo. La carta trae Pantone, no RGB.",
+  "nota": "La carta indica: 'WHEN PLACING ORDERS, PLEASE USE IRIS POLYESTER COLOR NUMBERS' - la clave IRIS es la clave de pedido, y coincide con cve_color de pvcatcolor en el ERP.",
+  "confirmacion": "Las dos claves del caso real de proceso-02 estan en esta carta y encajan: 1018 = FOXY RED y 1254 = INTENSE WARM RED. El ERP propuso 1254 (un rojo calido que se lee anaranjado) donde iba 1018. El catalogo de hilos del ERP ES este catalogo IRIS.",
   "esquema": {
-    "clave": "cve_color en el ERP; la clave numerica con la que la disenadora lo pide",
-    "nombre": "color en el ERP; como se le dice",
-    "rgb": "rgb en el ERP, en formato 'rgb(r,g,b)'; el color real del hilo, NO una aproximacion nuestra",
-    "activo": "activo en el ERP; un hilo dado de baja no se puede elegir"
+    "posicionCarta": "columna y renglon en la carta fisica, para poder volver a verificarlo",
+    "clave": "REAL - numero IRIS impreso, es la clave de pedido y el cve_color del ERP",
+    "nombre": "REAL - nombre comercial impreso",
+    "pantone": "REAL - referencia Pantone impresa; null cuando la carta dice (HI) ORIGINAL",
+    "valorColor": "PENDIENTE - el RGB del hilo. NO se deriva del Pantone: ver porQueNoSeDerivaElColor",
+    "origenColor": "de donde saldria el color: pantone_impreso | sin_equivalente_pantone",
+    "disponible": "PRELIMINAR - de marcas manuscritas en la carta; confirmar con bordado",
+    "revisionHumana": "pendiente | obligatoria_ilegible"
   },
-  "busqueda": {
-    "estado": "REAL",
-    "regla": "Un solo termino busca a la vez en clave y en nombre, por contencion, y ordena por nombre y luego por clave.",
-    "sql": "set @cadterm = '%'+rtrim(ltrim(@cadterm))+'%'; select ... from pvcatcolor where (cve_color like @cadterm) or (color like @cadterm) order by color, cve_color",
-    "evidencia": "BD/Stored Procedures/Spu_SolLogObtieneColoresHilo.sql",
-    "nota": "Por eso '1018' y 'rojo' encuentran lo mismo: el nombre del hilo ES 'Rojo 1018', asi que el numero aparece en las dos columnas."
+  "porQueNoSeDerivaElColor": "Convertir Pantone a RGB de memoria seria inventar el dato: la tabla oficial es propietaria, y ademas el color de un hilo de poliester no es el de una tinta impresa. Sin RGB el emparejamiento AUTOMATICO no puede correr sobre este catalogo; la busqueda y la asignacion MANUAL si, y con las 301 claves reales. Ver pendiente #19.",
+  "comoSeCompleta": [
+    "1. pvcatcolor del ERP ya tiene una columna rgb: una consulta la trae y cierra esto de golpe (datos-reales/importar/README.md seccion 1)",
+    "2. Si UNITAM tiene el libro o el software Pantone con licencia, de ahi salen los sRGB oficiales",
+    "3. Los 12 colores (HI) ORIGINAL no tienen Pantone y solo pueden salir de pvcatcolor o de medir el hilo"
+  ],
+  "totales": {
+    "colores": 301,
+    "conPantone": 289,
+    "sinPantone_HI_ORIGINAL": 12,
+    "marcadosNoDisponibles": 4,
+    "requierenRevisionIlegible": 4,
+    "conValorColorCargado": 0
   },
-  "emparejamientoAutomatico": {
-    "estado": "REAL",
-    "algoritmo": "Distancia euclidiana en RGB crudo contra todo el catalogo, se queda con el primero.",
-    "formula": "sqrt((R1-R2)^2 + (G1-G2)^2 + (B1-B2)^2)",
-    "evidencia": "Unitam.Utils/ColorDetector/Models/ColorHilo.cs - FindClosestColorByRGB / RGBDistance",
-    "paleta": "ColorThief sobre la imagen (escalada a 700 si excede 1200), colorCount 255, quality 10, ignoreWhite false; se toman N, se mapea cada uno a su hilo mas cercano y se DEDUPLICA por RGB.",
-    "evidenciaPaleta": "Unitam.Utils/ColorDetector/ImageColorDetector.cs - GetColorPalette",
-    "decision": "Se conserva el RGB crudo como el emparejamiento oficial, para no proponer un hilo distinto al que propone el ERP. La distancia perceptual (CIE76 sobre Lab) se calcula aparte y SOLO alimenta la confianza: es lo que detecta que la sugerencia del ERP es de las que se equivocan (R19). Ver src/lib/hilos-mapa.ts.",
-    "yaImplementado": "src/lib/colorthief.ts y src/lib/logo-compilador.ts replican esto constante por constante desde el 2026-09-14."
-  },
-  "comoGuardaElErpLosHilosDeUnLogotipo": {
-    "estado": "REAL",
-    "tabla": "pvcatlogohil (cve_sucursal, cve_logo, cve_color, num)",
-    "forma": "Una LISTA NUMERADA de hilos por logotipo. num es el orden del hilo, del 1 al 12.",
-    "evidencia": "BD/Stored Procedures/Spu_SolLogInsertaHilos.sql",
-    "hallazgoCritico": "El ERP NO guarda a que parte del dibujo va cada hilo. No existe ninguna tabla de areas del logotipo. El mapa de hilos por area que pidio Diego (R50, R51) es funcionalidad NUEVA: no se esta replicando el ERP, se esta agregando algo que el ERP no tiene.",
-    "consecuenciaDeDiseno": "El mapa por area es nuestro; la lista numerada sigue siendo lo que viaja al NT. El mapa DERIVA la lista (orden de primera aparicion) para que el payload siga siendo valido. Si se pierde el mapa, el pedido no se rompe."
-  },
+  "incidencias": [
+    {
+      "tipo": "clave_duplicada",
+      "detalle": "La clave 1082 aparece en 5P (PASSION BERRY, Pantone 2405 C) y en 6U (PEPPERMINT, Pantone 3282 C). Son colores muy distintos, asi que una de las dos lecturas esta mal. Por la secuencia de la columna 5 (1061, 1058...) 5P podria ser 1062. VERIFICAR CONTRA LA CARTA FISICA. Mientras tanto 5P se guarda como '1082?' y no se puede elegir.",
+      "afecta": [
+        "5P",
+        "6U"
+      ]
+    },
+    {
+      "tipo": "nombre_ilegible",
+      "detalle": "Nombre tapado por marcatextos en la foto.",
+      "afecta": [
+        "11S",
+        "12C"
+      ]
+    },
+    {
+      "tipo": "clave_ilegible",
+      "detalle": "No se alcanza a leer la clave IRIS en la foto (hilos metalicos, posiblemente Art. 825/826 Carton Cone Silver/Gold).",
+      "afecta": [
+        "14N",
+        "14O"
+      ]
+    },
+    {
+      "tipo": "pantone_sin_sufijo",
+      "detalle": "La carta imprime '1905' sin la C final; puede ser recorte de la foto.",
+      "afecta": [
+        "1F"
+      ]
+    }
+  ],
   "limite": {
     "maxPorLogotipo": 12,
     "fuente": "Unitam.UI/SolicitudLogotipos/AccionesLogotipos.cs:46 MAX_HILOS",
     "nota": "Implementado y probado en src/lib/limites-logo.ts; muerde aunque el catalogo este vacio."
   },
-  "colores": []
+  "busqueda": {
+    "estado": "REAL",
+    "regla": "Un solo termino busca a la vez en clave y en nombre, por contencion, y ordena por nombre y luego por clave.",
+    "sql": "select cve_color, color, rgb, activo from pvcatcolor where (cve_color like @cadterm) or (color like @cadterm) order by color, cve_color",
+    "evidencia": "BD/Stored Procedures/Spu_SolLogObtieneColoresHilo.sql"
+  },
+  "emparejamientoAutomatico": {
+    "estado": "IMPLEMENTADO, SIN DATOS",
+    "algoritmo": "Distancia euclidiana en RGB crudo contra todo el catalogo (ColorHilo.FindClosestColorByRGB del ERP); la confianza se mide aparte en Lab.",
+    "evidencia": "Unitam.Utils/ColorDetector/Models/ColorHilo.cs; replicado en src/lib/logo-compilador.ts",
+    "bloqueadoPor": "valorColor en null en los 301 hilos. Sin RGB no hay nada que comparar."
+  },
+  "comoGuardaElErpLosHilosDeUnLogotipo": {
+    "estado": "REAL",
+    "tabla": "pvcatlogohil (cve_sucursal, cve_logo, cve_color, num)",
+    "forma": "Una LISTA NUMERADA de hilos por logotipo, del 1 al 12.",
+    "evidencia": "BD/Stored Procedures/Spu_SolLogInsertaHilos.sql",
+    "hallazgoCritico": "El ERP NO guarda a que parte del dibujo va cada hilo. El mapa por area es funcionalidad nueva (R50, R51)."
+  },
+  "duplicadasDetectadas": {},
+  "colores": [
+    {
+      "posicionCarta": "1A",
+      "clave": "1243",
+      "nombre": "SOFT PINK",
+      "pantone": "698 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "1B",
+      "clave": "1244",
+      "nombre": "LIGHT PINK",
+      "pantone": "706 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "1C",
+      "clave": "1000",
+      "nombre": "SPECIAL PINK",
+      "pantone": "509 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "1D",
+      "clave": "1290",
+      "nombre": "OFF PINK",
+      "pantone": "1895 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "1E",
+      "clave": "1002",
+      "nombre": "BEDTIME PINK",
+      "pantone": "1895 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "1F",
+      "clave": "1372",
+      "nombre": "PINK",
+      "pantone": "1905",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "1G",
+      "clave": "1242",
+      "nombre": "ROSE PINK",
+      "pantone": "210 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "1H",
+      "clave": "1004",
+      "nombre": "MEDIUM ROSE",
+      "pantone": "189 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "1I",
+      "clave": "1348",
+      "nombre": "CHERUB ROSE",
+      "pantone": "177 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "1J",
+      "clave": "1005",
+      "nombre": "SOFT TAN",
+      "pantone": "729 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "1K",
+      "clave": "1007",
+      "nombre": "LT. WICKER",
+      "pantone": "722 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "1L",
+      "clave": "1174",
+      "nombre": "BAMBOO",
+      "pantone": "472 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "1M",
+      "clave": "1256",
+      "nombre": "TAWNY PORT",
+      "pantone": "1555 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "1N",
+      "clave": "1176",
+      "nombre": "MED FLESH",
+      "pantone": "169 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "1O",
+      "clave": "1202",
+      "nombre": "MELON",
+      "pantone": "1635 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "1P",
+      "clave": "1203",
+      "nombre": "PINK MARBEL",
+      "pantone": "7523 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "1Q",
+      "clave": "1205",
+      "nombre": "MAUVE PINK",
+      "pantone": "694 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "1R",
+      "clave": "1388",
+      "nombre": "SOFT OPAL",
+      "pantone": "474 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "1S",
+      "clave": "1209",
+      "nombre": "MELLO MELON",
+      "pantone": "714 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "1T",
+      "clave": "1358",
+      "nombre": "FLESH PINK",
+      "pantone": "7513 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "1U",
+      "clave": "1206",
+      "nombre": "FLESH",
+      "pantone": "162 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "1V",
+      "clave": "1386",
+      "nombre": "ECRU",
+      "pantone": "4685 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "2A",
+      "clave": "1207",
+      "nombre": "TAUPE",
+      "pantone": "4675 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "2B",
+      "clave": "1364",
+      "nombre": "PINK MELON",
+      "pantone": "488 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "2C",
+      "clave": "1246",
+      "nombre": "DUSTY GRAPE",
+      "pantone": "480 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "2D",
+      "clave": "1360",
+      "nombre": "GRAPE",
+      "pantone": "7521 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "2E",
+      "clave": "1006",
+      "nombre": "CARNATION",
+      "pantone": "177 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "2F",
+      "clave": "1009",
+      "nombre": "PASTEL SALMON",
+      "pantone": "701 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "2G",
+      "clave": "1350",
+      "nombre": "PINK MAGIC",
+      "pantone": "7433 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "2H",
+      "clave": "1008",
+      "nombre": "PINK JUBALEE",
+      "pantone": "190 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "2I",
+      "clave": "1014",
+      "nombre": "WATER MELON",
+      "pantone": "711 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "2J",
+      "clave": "1013",
+      "nombre": "CHERISE",
+      "pantone": "199 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "2K",
+      "clave": "1368",
+      "nombre": "HORIZON PINK",
+      "pantone": "212 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "2L",
+      "clave": "1362",
+      "nombre": "WILD CHERRY",
+      "pantone": "MAGENTA C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "2M",
+      "clave": "1010",
+      "nombre": "AZALEA",
+      "pantone": "225 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "2N",
+      "clave": "1012",
+      "nombre": "BRIGHT AZALEA",
+      "pantone": "226 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "2O",
+      "clave": "1356",
+      "nombre": "GARNET ROSE",
+      "pantone": "676 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "2P",
+      "clave": "1015",
+      "nombre": "CHERRY STONE",
+      "pantone": "221 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "2Q",
+      "clave": "1017",
+      "nombre": "CHERRY",
+      "pantone": "207 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "2R",
+      "clave": "1016",
+      "nombre": "FLAME RED",
+      "pantone": null,
+      "valorColor": null,
+      "origenColor": "sin_equivalente_pantone",
+      "disponible": true,
+      "revisionHumana": "pendiente",
+      "notaCarta": "La carta dice '(HI) ORIGINAL': color propio de IRIS, sin Pantone impreso"
+    },
+    {
+      "posicionCarta": "2S",
+      "clave": "1308",
+      "nombre": "BRICK RED",
+      "pantone": "729 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "2T",
+      "clave": "1190",
+      "nombre": "RED",
+      "pantone": "485 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "2U",
+      "clave": "1018",
+      "nombre": "FOXY RED",
+      "pantone": null,
+      "valorColor": null,
+      "origenColor": "sin_equivalente_pantone",
+      "disponible": true,
+      "revisionHumana": "pendiente",
+      "notaCarta": "La carta dice '(HI) ORIGINAL': color propio de IRIS, sin Pantone impreso"
+    },
+    {
+      "posicionCarta": "2V",
+      "clave": "1259",
+      "nombre": "MILITARY RED",
+      "pantone": "179 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "3A",
+      "clave": "1023",
+      "nombre": "RADIANT RED",
+      "pantone": "200 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "3B",
+      "clave": "1019",
+      "nombre": "JOCKEY RED",
+      "pantone": "193 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "3C",
+      "clave": "1020",
+      "nombre": "CANDY APPLE RED",
+      "pantone": "1945 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "3D",
+      "clave": "1021",
+      "nombre": "BURGANDY",
+      "pantone": "202 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "3E",
+      "clave": "1366",
+      "nombre": "DEEP GARNET",
+      "pantone": "181 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "3F",
+      "clave": "1022",
+      "nombre": "WINE",
+      "pantone": "208 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "3G",
+      "clave": "1024",
+      "nombre": "PLUM",
+      "pantone": "511 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "3H",
+      "clave": "1025",
+      "nombre": "MAROON",
+      "pantone": null,
+      "valorColor": null,
+      "origenColor": "sin_equivalente_pantone",
+      "disponible": true,
+      "revisionHumana": "pendiente",
+      "notaCarta": "La carta dice '(HI) ORIGINAL': color propio de IRIS, sin Pantone impreso"
+    },
+    {
+      "posicionCarta": "3I",
+      "clave": "1310",
+      "nombre": "DEEP MAROON",
+      "pantone": "484 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "3J",
+      "clave": "1258",
+      "nombre": "SOFT BABY BLUE",
+      "pantone": "545 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "3K",
+      "clave": "1286",
+      "nombre": "SKY BLUE",
+      "pantone": "291 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "3L",
+      "clave": "1026",
+      "nombre": "BABY BLUE 1",
+      "pantone": "277 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "3M",
+      "clave": "1029",
+      "nombre": "BABY BLUE 2",
+      "pantone": "277 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "3N",
+      "clave": "1027",
+      "nombre": "SPECIAL BLUE",
+      "pantone": "292 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "3O",
+      "clave": "1028",
+      "nombre": "PARIS BLUE",
+      "pantone": "2708 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": false,
+      "revisionHumana": "pendiente",
+      "notaCarta": "Marcado a mano con 'NO' y tachado en la carta fisica"
+    },
+    {
+      "posicionCarta": "3P",
+      "clave": "1287",
+      "nombre": "MISTY BLUE",
+      "pantone": null,
+      "valorColor": null,
+      "origenColor": "sin_equivalente_pantone",
+      "disponible": true,
+      "revisionHumana": "pendiente",
+      "notaCarta": "La carta dice '(HI) ORIGINAL': color propio de IRIS, sin Pantone impreso"
+    },
+    {
+      "posicionCarta": "3Q",
+      "clave": "1288",
+      "nombre": "GLACIER BLUE",
+      "pantone": "659 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "3R",
+      "clave": "1030",
+      "nombre": "CHINA BLUE",
+      "pantone": "284 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "3S",
+      "clave": "1032",
+      "nombre": "ASIAN BLUE",
+      "pantone": "279 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "3T",
+      "clave": "1034",
+      "nombre": "BLUE GRANITE",
+      "pantone": "647 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "3U",
+      "clave": "1036",
+      "nombre": "FLIPPER BLUE",
+      "pantone": "660 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "3V",
+      "clave": "1038",
+      "nombre": "BLUE",
+      "pantone": "661 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "4A",
+      "clave": "1040",
+      "nombre": "SAPPHIRE",
+      "pantone": "287 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "4B",
+      "clave": "1044",
+      "nombre": "ROYAL",
+      "pantone": "662 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "4C",
+      "clave": "1316",
+      "nombre": "DYNASTY BLUE",
+      "pantone": "2747 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "4D",
+      "clave": "1045",
+      "nombre": "BLUE NAUTICA",
+      "pantone": "2768 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "4E",
+      "clave": "1046",
+      "nombre": "BLUE RIBBON",
+      "pantone": "2757 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "4F",
+      "clave": "1047",
+      "nombre": "NAVY",
+      "pantone": "655 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "4G",
+      "clave": "1240",
+      "nombre": "BLUE FAVORITE",
+      "pantone": "653 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "4H",
+      "clave": "1241",
+      "nombre": "CASINO ROYALE",
+      "pantone": "280 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "4I",
+      "clave": "1043",
+      "nombre": "GEM BLUE",
+      "pantone": "2955 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "4J",
+      "clave": "1042",
+      "nombre": "IMPERIAL BLUE",
+      "pantone": "647 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "4K",
+      "clave": "1041",
+      "nombre": "ROCK BLUE",
+      "pantone": "5415 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "4L",
+      "clave": "1033",
+      "nombre": "SLATE BLUE",
+      "pantone": "646 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "4M",
+      "clave": "1328",
+      "nombre": "PERSIAN BLUE",
+      "pantone": "7462 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "4N",
+      "clave": "1329",
+      "nombre": "BALTIC BLUE",
+      "pantone": "2945 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "4O",
+      "clave": "1225",
+      "nombre": "AQUA",
+      "pantone": "7468 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "4P",
+      "clave": "1228",
+      "nombre": "GREY AQUA",
+      "pantone": "549 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "4Q",
+      "clave": "1229",
+      "nombre": "DARK TEAL",
+      "pantone": "303 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "4R",
+      "clave": "1227",
+      "nombre": "TEAL",
+      "pantone": "7470 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "4S",
+      "clave": "1226",
+      "nombre": "LIGHT BLUE",
+      "pantone": "317 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "4T",
+      "clave": "1294",
+      "nombre": "MINTY",
+      "pantone": "324 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "4U",
+      "clave": "1293",
+      "nombre": "MINT JULEP",
+      "pantone": "324 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "4V",
+      "clave": "1048",
+      "nombre": "MINT BLUE",
+      "pantone": "324 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "5A",
+      "clave": "1049",
+      "nombre": "TEAL ICE",
+      "pantone": "319 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "5B",
+      "clave": "1338",
+      "nombre": "LT. SALT WATER GREEN",
+      "pantone": "5493 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "5C",
+      "clave": "1210",
+      "nombre": "FOUNTAIN BLUE",
+      "pantone": "297 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "5D",
+      "clave": "1398",
+      "nombre": "NAVAJO TEAL",
+      "pantone": "305 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "5E",
+      "clave": "1211",
+      "nombre": "POWDER BLUE",
+      "pantone": "636 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "5F",
+      "clave": "1050",
+      "nombre": "SMURF",
+      "pantone": "305 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "5G",
+      "clave": "1051",
+      "nombre": "TWISTER BLUE",
+      "pantone": "633 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "5H",
+      "clave": "1052",
+      "nombre": "BAMBINO BLUE",
+      "pantone": "298 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "5I",
+      "clave": "1053",
+      "nombre": "CALIFORNIA BLUE",
+      "pantone": "7461 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "5J",
+      "clave": "1054",
+      "nombre": "ANGELIC BLUE",
+      "pantone": "292 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "5K",
+      "clave": "1055",
+      "nombre": "PEACOOK",
+      "pantone": "302 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "5L",
+      "clave": "1057",
+      "nombre": "LAVENDAR",
+      "pantone": "2567 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "5M",
+      "clave": "1056",
+      "nombre": "LILAC",
+      "pantone": "257 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "5N",
+      "clave": "1065",
+      "nombre": "MILD PURPLE",
+      "pantone": "667 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "5O",
+      "clave": "1064",
+      "nombre": "PLUM",
+      "pantone": "258 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "5P",
+      "clave": "1082?",
+      "nombre": "PASSION BERRY",
+      "pantone": "2405 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "5Q",
+      "clave": "1061",
+      "nombre": "SOFT LAVENDAR",
+      "pantone": "2717 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "5R",
+      "clave": "1204",
+      "nombre": "TULIP",
+      "pantone": "2716 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "5S",
+      "clave": "1058",
+      "nombre": "TULIP PETAL",
+      "pantone": "2716 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "5T",
+      "clave": "1059",
+      "nombre": "TULIP LAVENDER",
+      "pantone": "271 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "5U",
+      "clave": "1396",
+      "nombre": "SOFT PURPLE",
+      "pantone": "2705 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "5V",
+      "clave": "1186",
+      "nombre": "PURPLE",
+      "pantone": "2725 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "6A",
+      "clave": "1068",
+      "nombre": "PURPLE ACCENT",
+      "pantone": "268 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "6B",
+      "clave": "1070",
+      "nombre": "PURPLE MAZE",
+      "pantone": "273 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "6C",
+      "clave": "1066",
+      "nombre": "GRAPE",
+      "pantone": "2593 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "6D",
+      "clave": "1232",
+      "nombre": "MAY NIGHTS",
+      "pantone": "269 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "6E",
+      "clave": "1230",
+      "nombre": "MIDNIGHT GRAPE",
+      "pantone": "518 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "6F",
+      "clave": "1262",
+      "nombre": "VALLEY GREEN",
+      "pantone": "359 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "6G",
+      "clave": "1263",
+      "nombre": "EASY GREEN",
+      "pantone": "368 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "6H",
+      "clave": "1264",
+      "nombre": "ERIN GREEN",
+      "pantone": "368 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "6I",
+      "clave": "1076",
+      "nombre": "EMERALD GREEN",
+      "pantone": "362 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "6J",
+      "clave": "1077",
+      "nombre": "KELLY GREEN",
+      "pantone": "356 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "6K",
+      "clave": "1312",
+      "nombre": "GARDEN GREEN",
+      "pantone": "347 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "6L",
+      "clave": "1322",
+      "nombre": "DARK GREEN",
+      "pantone": "349 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "6M",
+      "clave": "1080",
+      "nombre": "XMAS GREEN",
+      "pantone": "348 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "6N",
+      "clave": "1078",
+      "nombre": "GREEN",
+      "pantone": "361 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "6O",
+      "clave": "1270",
+      "nombre": "MEDIUM TURQUOISE",
+      "pantone": "326 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "6P",
+      "clave": "1182",
+      "nombre": "OCEANIC GREEN",
+      "pantone": "3145 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "6Q",
+      "clave": "1272",
+      "nombre": "AQUAMARINE BLUE",
+      "pantone": "3155 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "6R",
+      "clave": "1085",
+      "nombre": "LT. AQUAMARINE BLUE",
+      "pantone": "3155 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "6S",
+      "clave": "1084",
+      "nombre": "ANOTHER AQUA",
+      "pantone": "633 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "6T",
+      "clave": "1083",
+      "nombre": "FERN",
+      "pantone": "327 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "6U",
+      "clave": "1082",
+      "nombre": "PEPPERMINT",
+      "pantone": "3282 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "6V",
+      "clave": "1266",
+      "nombre": "AQUA MINT",
+      "pantone": "348 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "7A",
+      "clave": "1284",
+      "nombre": "TOPAZ",
+      "pantone": "3262 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "7B",
+      "clave": "1282",
+      "nombre": "SPECIAL TOPAZ",
+      "pantone": "3268 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "7C",
+      "clave": "1283",
+      "nombre": "SPECIAL BLUE",
+      "pantone": "561 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "7D",
+      "clave": "1180",
+      "nombre": "BLUE MOSS",
+      "pantone": "5555 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "7E",
+      "clave": "1179",
+      "nombre": "WILLOW GREEN",
+      "pantone": "5555 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "7F",
+      "clave": "1224",
+      "nombre": "WILLOW",
+      "pantone": "5783 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "7G",
+      "clave": "1223",
+      "nombre": "GREY GREEN",
+      "pantone": "442 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "7H",
+      "clave": "1260",
+      "nombre": "SOFT GREEN",
+      "pantone": "366 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "7I",
+      "clave": "1261",
+      "nombre": "LETTUCE",
+      "pantone": "359 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "7J",
+      "clave": "1178",
+      "nombre": "MINT",
+      "pantone": "564 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "7K",
+      "clave": "1336",
+      "nombre": "NILE GREEN",
+      "pantone": "346 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "7L",
+      "clave": "1394",
+      "nombre": "GOLDEN GREEN",
+      "pantone": "5757 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "7M",
+      "clave": "1317",
+      "nombre": "SPLIT PEA",
+      "pantone": "577 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "7N",
+      "clave": "1318",
+      "nombre": "GRASS GREEN YELLOW",
+      "pantone": "374 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "7O",
+      "clave": "1319",
+      "nombre": "BRIGHT GREEN",
+      "pantone": "367 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "7P",
+      "clave": "1072",
+      "nombre": "LIME GREEN",
+      "pantone": "382 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "7Q",
+      "clave": "1073",
+      "nombre": "EVERGREEN",
+      "pantone": "385 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "7R",
+      "clave": "1086",
+      "nombre": "WINTER GREEN",
+      "pantone": "384 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "7S",
+      "clave": "1091",
+      "nombre": "PEWTER GREEN",
+      "pantone": "5777 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "7T",
+      "clave": "1089",
+      "nombre": "MEADOW GREEN",
+      "pantone": "377 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "7U",
+      "clave": "1087",
+      "nombre": "PALMETTO GREEN",
+      "pantone": "575 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": false,
+      "revisionHumana": "pendiente",
+      "notaCarta": "Marcado a mano con 'NO' y tachado en la carta fisica"
+    },
+    {
+      "posicionCarta": "7V",
+      "clave": "1088",
+      "nombre": "GRASS GREEN",
+      "pantone": "363 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "8A",
+      "clave": "1090",
+      "nombre": "DARK PINE GREEN",
+      "pantone": "371 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "8B",
+      "clave": "1370",
+      "nombre": "DESIGNER GREEN",
+      "pantone": "105 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "8C",
+      "clave": "1220",
+      "nombre": "ARMY GREEN",
+      "pantone": "581 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "8D",
+      "clave": "1092",
+      "nombre": "FOREST GREEN",
+      "pantone": "357 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "8E",
+      "clave": "1237",
+      "nombre": "CHEVRON GREEN",
+      "pantone": "7498 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "8F",
+      "clave": "1235",
+      "nombre": "WOOL BLANKET",
+      "pantone": "5747 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "8G",
+      "clave": "1238",
+      "nombre": "OLIVE DRAB",
+      "pantone": "5743 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "8H",
+      "clave": "1392",
+      "nombre": "DARK ARMY GREEN",
+      "pantone": null,
+      "valorColor": null,
+      "origenColor": "sin_equivalente_pantone",
+      "disponible": false,
+      "revisionHumana": "pendiente",
+      "notaCarta": "La carta dice '(HI) ORIGINAL': color propio de IRIS, sin Pantone impreso - Marcado a mano con 'NO' y tachado en la carta fisica"
+    },
+    {
+      "posicionCarta": "8I",
+      "clave": "1239",
+      "nombre": "IVY",
+      "pantone": "627 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "8J",
+      "clave": "1196",
+      "nombre": "DARK FOREST TEAL",
+      "pantone": "343 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "8K",
+      "clave": "1215",
+      "nombre": "CAMP GREEN",
+      "pantone": "554 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "8L",
+      "clave": "1216",
+      "nombre": "DARK TEAL GREEN",
+      "pantone": "567 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "8M",
+      "clave": "1236",
+      "nombre": "TURKISH GREEN",
+      "pantone": "553 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "8N",
+      "clave": "1278",
+      "nombre": "METROPOLITAN",
+      "pantone": "446 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "8O",
+      "clave": "1197",
+      "nombre": "MIDNIGHT TEAL",
+      "pantone": "5467 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "8P",
+      "clave": "1198",
+      "nombre": "DARK LAGOON",
+      "pantone": "5467 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "8Q",
+      "clave": "1354",
+      "nombre": "ROYAL GREEN",
+      "pantone": "316 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "8R",
+      "clave": "1267",
+      "nombre": "IVORY",
+      "pantone": "9180 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "8S",
+      "clave": "1268",
+      "nombre": "LT. TAN",
+      "pantone": "155 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "8T",
+      "clave": "1269",
+      "nombre": "CAMEL",
+      "pantone": "7502 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "8U",
+      "clave": "1143",
+      "nombre": "BEIGE",
+      "pantone": "726 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "8V",
+      "clave": "1170",
+      "nombre": "IVORY COAST",
+      "pantone": "9180 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "9A",
+      "clave": "1171",
+      "nombre": "TAN",
+      "pantone": "7508 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "9B",
+      "clave": "1173",
+      "nombre": "WICKER",
+      "pantone": "7509 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "9C",
+      "clave": "1276",
+      "nombre": "BAMBOO",
+      "pantone": "156 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "9D",
+      "clave": "1214",
+      "nombre": "EGGSHELL",
+      "pantone": "9140 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "9E",
+      "clave": "1093",
+      "nombre": "CUSTARD CREME",
+      "pantone": "1205 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "9F",
+      "clave": "1094",
+      "nombre": "MAIZE",
+      "pantone": "1345 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "9G",
+      "clave": "1096",
+      "nombre": "STRAW",
+      "pantone": "601 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "9H",
+      "clave": "1292",
+      "nombre": "LEMON",
+      "pantone": "100 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "9I",
+      "clave": "1098",
+      "nombre": "LEMON CRUSH",
+      "pantone": "101 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "9J",
+      "clave": "1314",
+      "nombre": "CRAYON YELLOW",
+      "pantone": "129 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "9K",
+      "clave": "1100",
+      "nombre": "YELLOW HAIR",
+      "pantone": "107 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "9L",
+      "clave": "1102",
+      "nombre": "REAL YELLOW",
+      "pantone": "YELLOW C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "9M",
+      "clave": "1103",
+      "nombre": "MACHINE GOLD",
+      "pantone": "611 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "9N",
+      "clave": "1346",
+      "nombre": "TURNIP",
+      "pantone": "612 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "9O",
+      "clave": "1104",
+      "nombre": "DAFFODIL",
+      "pantone": "108 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "9P",
+      "clave": "1106",
+      "nombre": "SUN FLOWER",
+      "pantone": "108 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "9Q",
+      "clave": "1107",
+      "nombre": "GOLDENROD",
+      "pantone": "116 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "9R",
+      "clave": "1108",
+      "nombre": "CANARY YELLOW",
+      "pantone": "109 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "9S",
+      "clave": "1334",
+      "nombre": "POOH",
+      "pantone": "123 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "9T",
+      "clave": "1332",
+      "nombre": "POLLEN",
+      "pantone": "124 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "9U",
+      "clave": "1110",
+      "nombre": "GOLDEN NECTAR",
+      "pantone": "1235 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "9V",
+      "clave": "1320",
+      "nombre": "GOLD STAR",
+      "pantone": "135 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "10A",
+      "clave": "1321",
+      "nombre": "FASHION GLOW",
+      "pantone": "134 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "10B",
+      "clave": "1250",
+      "nombre": "ORANGE MIST",
+      "pantone": "137 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "10C",
+      "clave": "1326",
+      "nombre": "ORANGE RUST",
+      "pantone": "1575 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "10D",
+      "clave": "1112",
+      "nombre": "ORANGE PEEL",
+      "pantone": "1495 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "10E",
+      "clave": "1113",
+      "nombre": "ALMOND",
+      "pantone": "7413 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "10F",
+      "clave": "1116",
+      "nombre": "POPPI SEED",
+      "pantone": "1505 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "10G",
+      "clave": "1117",
+      "nombre": "RUST",
+      "pantone": "1595 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "10H",
+      "clave": "1118",
+      "nombre": "WARM RED",
+      "pantone": "WARM RED C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "10I",
+      "clave": "1122",
+      "nombre": "ORANGEADE",
+      "pantone": "179 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "10J",
+      "clave": "1330",
+      "nombre": "BURNT ORANGE",
+      "pantone": "173 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "10K",
+      "clave": "1331",
+      "nombre": "DARK RUST",
+      "pantone": "484 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "10L",
+      "clave": "1254",
+      "nombre": "INTENSE WARM RED",
+      "pantone": "WARM RED C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "10M",
+      "clave": "1119",
+      "nombre": "ORANGE",
+      "pantone": "ORANGE 021 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "10N",
+      "clave": "1255",
+      "nombre": "DARK TEXAS ORANGE",
+      "pantone": "165 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "10O",
+      "clave": "1257",
+      "nombre": "BRIGHT ORANGE",
+      "pantone": "805 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "10P",
+      "clave": "1124",
+      "nombre": "GINGER SPICE",
+      "pantone": "1245 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "10Q",
+      "clave": "1128",
+      "nombre": "SUGAR CANE",
+      "pantone": "142 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "10R",
+      "clave": "1275",
+      "nombre": "GULDEN'S",
+      "pantone": "457 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "10S",
+      "clave": "1300",
+      "nombre": "GOLDEN BASKET",
+      "pantone": "1245 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": false,
+      "revisionHumana": "pendiente",
+      "notaCarta": "Marcado a mano con 'NO' y tachado en la carta fisica"
+    },
+    {
+      "posicionCarta": "10T",
+      "clave": "1130",
+      "nombre": "COPPER",
+      "pantone": "143 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "10U",
+      "clave": "1324",
+      "nombre": "GOLD SILK",
+      "pantone": "146 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "10V",
+      "clave": "1200",
+      "nombre": "CRYSTAL GOLD",
+      "pantone": "139 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "11A",
+      "clave": "1274",
+      "nombre": "GOLDEN POND",
+      "pantone": "139 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "11B",
+      "clave": "1134",
+      "nombre": "AUTUMN GOLD",
+      "pantone": "618 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "11C",
+      "clave": "1136",
+      "nombre": "AUTUMN GREEN",
+      "pantone": "1255 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "11D",
+      "clave": "1208",
+      "nombre": "WARM GRAY 2",
+      "pantone": "WARM GRAY 2 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "11E",
+      "clave": "1138",
+      "nombre": "LT. PISTACHIO",
+      "pantone": "453 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "11F",
+      "clave": "1374",
+      "nombre": "GREY TAN",
+      "pantone": null,
+      "valorColor": null,
+      "origenColor": "sin_equivalente_pantone",
+      "disponible": true,
+      "revisionHumana": "pendiente",
+      "notaCarta": "La carta dice '(HI) ORIGINAL': color propio de IRIS, sin Pantone impreso"
+    },
+    {
+      "posicionCarta": "11G",
+      "clave": "1140",
+      "nombre": "BOSTON BEIGE",
+      "pantone": "466 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "11H",
+      "clave": "1141",
+      "nombre": "SHREDDED WHEAT",
+      "pantone": "727 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "11I",
+      "clave": "1172",
+      "nombre": "TAUPE",
+      "pantone": "465 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "11J",
+      "clave": "1137",
+      "nombre": "BRITNEY TAUPE",
+      "pantone": "4515 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "11K",
+      "clave": "1139",
+      "nombre": "EXOTIC GOLD",
+      "pantone": null,
+      "valorColor": null,
+      "origenColor": "sin_equivalente_pantone",
+      "disponible": true,
+      "revisionHumana": "pendiente",
+      "notaCarta": "La carta dice '(HI) ORIGINAL': color propio de IRIS, sin Pantone impreso"
+    },
+    {
+      "posicionCarta": "11L",
+      "clave": "1248",
+      "nombre": "WHEATINA",
+      "pantone": "128 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "11M",
+      "clave": "1142",
+      "nombre": "LONDON TAUPE",
+      "pantone": "4665 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "11N",
+      "clave": "1390",
+      "nombre": "HI TAUPE",
+      "pantone": null,
+      "valorColor": null,
+      "origenColor": "sin_equivalente_pantone",
+      "disponible": true,
+      "revisionHumana": "pendiente",
+      "notaCarta": "La carta dice '(HI) ORIGINAL': color propio de IRIS, sin Pantone impreso"
+    },
+    {
+      "posicionCarta": "11O",
+      "clave": "1378",
+      "nombre": "DECK RUST",
+      "pantone": null,
+      "valorColor": null,
+      "origenColor": "sin_equivalente_pantone",
+      "disponible": true,
+      "revisionHumana": "pendiente",
+      "notaCarta": "La carta dice '(HI) ORIGINAL': color propio de IRIS, sin Pantone impreso"
+    },
+    {
+      "posicionCarta": "11P",
+      "clave": "1144",
+      "nombre": "HAZELNUT",
+      "pantone": "153 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "11Q",
+      "clave": "1187",
+      "nombre": "BRONZE",
+      "pantone": "724 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "11R",
+      "clave": "1189",
+      "nombre": "RED RUST",
+      "pantone": "1605 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "11S",
+      "clave": "1188",
+      "nombre": "?",
+      "pantone": "1615 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "obligatoria_ilegible"
+    },
+    {
+      "posicionCarta": "11T",
+      "clave": "1380",
+      "nombre": "BROWNSTONE",
+      "pantone": "175 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "11U",
+      "clave": "1234",
+      "nombre": "CHOCOLATE SYRUP",
+      "pantone": "181 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "11V",
+      "clave": "1304",
+      "nombre": "MED. TAUPE",
+      "pantone": "5185 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "12A",
+      "clave": "1147",
+      "nombre": "SOFT CHOCOLATE",
+      "pantone": "BLACK 5 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "12B",
+      "clave": "1352",
+      "nombre": "COFFEE BEAN",
+      "pantone": "4695 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "12C",
+      "clave": "1145",
+      "nombre": "?",
+      "pantone": null,
+      "valorColor": null,
+      "origenColor": "sin_equivalente_pantone",
+      "disponible": true,
+      "revisionHumana": "obligatoria_ilegible",
+      "notaCarta": "La carta dice '(HI) ORIGINAL': color propio de IRIS, sin Pantone impreso"
+    },
+    {
+      "posicionCarta": "12D",
+      "clave": "1305",
+      "nombre": "DARK HERSHEY",
+      "pantone": "476 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "12E",
+      "clave": "1309",
+      "nombre": "HAZELNUT ROAST",
+      "pantone": "731 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "12F",
+      "clave": "1307",
+      "nombre": "COCOA",
+      "pantone": "4635 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "12G",
+      "clave": "1306",
+      "nombre": "AMBER",
+      "pantone": "4725 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "12H",
+      "clave": "1297",
+      "nombre": "SANDSTONE",
+      "pantone": "7504 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "12I",
+      "clave": "1295",
+      "nombre": "SANDLEWOOD",
+      "pantone": "462 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "12J",
+      "clave": "1296",
+      "nombre": "COFFEE TEAK",
+      "pantone": "465 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "12K",
+      "clave": "1376",
+      "nombre": "BROWN CRYSTAL",
+      "pantone": null,
+      "valorColor": null,
+      "origenColor": "sin_equivalente_pantone",
+      "disponible": true,
+      "revisionHumana": "pendiente",
+      "notaCarta": "La carta dice '(HI) ORIGINAL': color propio de IRIS, sin Pantone impreso"
+    },
+    {
+      "posicionCarta": "12L",
+      "clave": "1146",
+      "nombre": "BROWN HERRING",
+      "pantone": "1405 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "12M",
+      "clave": "1298",
+      "nombre": "BROWN",
+      "pantone": "462 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "12N",
+      "clave": "1148",
+      "nombre": "DARK BROWN",
+      "pantone": "411 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "12O",
+      "clave": "1150",
+      "nombre": "EXPRESSO DARK",
+      "pantone": "BLACK 5 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "12P",
+      "clave": "1152",
+      "nombre": "BLACK",
+      "pantone": null,
+      "valorColor": null,
+      "origenColor": "sin_equivalente_pantone",
+      "disponible": true,
+      "revisionHumana": "pendiente",
+      "notaCarta": "La carta dice '(HI) ORIGINAL': color propio de IRIS, sin Pantone impreso"
+    },
+    {
+      "posicionCarta": "12Q",
+      "clave": "1194",
+      "nombre": "MOHOGANY",
+      "pantone": "5395 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "12R",
+      "clave": "1302",
+      "nombre": "LT. ASH",
+      "pantone": "534 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "12S",
+      "clave": "1303",
+      "nombre": "LT. NAVY",
+      "pantone": "2767 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "12T",
+      "clave": "1192",
+      "nombre": "GRANITE GREY",
+      "pantone": "652 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "12U",
+      "clave": "1193",
+      "nombre": "BLACK CHROME",
+      "pantone": "7545 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "12V",
+      "clave": "1280",
+      "nombre": "GUNMETAL",
+      "pantone": "431 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "13A",
+      "clave": "1251",
+      "nombre": "CHARCOAL",
+      "pantone": "BLACK 7 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "13B",
+      "clave": "1245",
+      "nombre": "OLD SKY",
+      "pantone": "405 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "13C",
+      "clave": "1249",
+      "nombre": "AGED GREY",
+      "pantone": "5285 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "13D",
+      "clave": "1247",
+      "nombre": "MAUVE",
+      "pantone": "5185 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "13E",
+      "clave": "1384",
+      "nombre": "LT. MAUVE",
+      "pantone": "5205 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "13F",
+      "clave": "1252",
+      "nombre": "SATELLITE GREY",
+      "pantone": "5295 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "13G",
+      "clave": "1253",
+      "nombre": "GREY HORIZON",
+      "pantone": "437 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "13H",
+      "clave": "1218",
+      "nombre": "MEDIUM COOL GREY",
+      "pantone": "COOL GRAY 9 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "13I",
+      "clave": "1219",
+      "nombre": "PLATINUM",
+      "pantone": "432 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "13J",
+      "clave": "1153",
+      "nombre": "BLUE GREY",
+      "pantone": "446 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "13K",
+      "clave": "1154",
+      "nombre": "CONFEDERATE GREY",
+      "pantone": "5497 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "13L",
+      "clave": "1155",
+      "nombre": "CARBON GREY",
+      "pantone": "7544 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "13M",
+      "clave": "1156",
+      "nombre": "GREY SKY",
+      "pantone": "COOL GRAY 6 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "13N",
+      "clave": "1157",
+      "nombre": "PEARL GREY",
+      "pantone": "429 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "13O",
+      "clave": "1382",
+      "nombre": "SUNSET GREY",
+      "pantone": "665 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "13P",
+      "clave": "1222",
+      "nombre": "GREY METAL",
+      "pantone": "443 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "13Q",
+      "clave": "1158",
+      "nombre": "STERLING",
+      "pantone": "428 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "13R",
+      "clave": "1159",
+      "nombre": "STAINLESS STEEL",
+      "pantone": "COOL GRAY 5 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "13S",
+      "clave": "1212",
+      "nombre": "SEBRING SILVER",
+      "pantone": "5455 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "13T",
+      "clave": "1160",
+      "nombre": "WHITE",
+      "pantone": "9043 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "13U",
+      "clave": "1327",
+      "nombre": "MELAIZE",
+      "pantone": "164 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "13V",
+      "clave": "1111",
+      "nombre": "HOT MELAIZE",
+      "pantone": "1635 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "14A",
+      "clave": "1162",
+      "nombre": "HOT NECTAR",
+      "pantone": "810 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "14B",
+      "clave": "1163",
+      "nombre": "SUNBURST",
+      "pantone": "810 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "14C",
+      "clave": "1340",
+      "nombre": "LAZAR",
+      "pantone": "7408 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "14D",
+      "clave": "1164",
+      "nombre": "NEON ORANGE",
+      "pantone": "805 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "14E",
+      "clave": "1165",
+      "nombre": "SOFT MELON",
+      "pantone": "1355 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "14F",
+      "clave": "1166",
+      "nombre": "NEON YELLOW",
+      "pantone": "380 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "14G",
+      "clave": "1167",
+      "nombre": "NEON GREEN",
+      "pantone": "7488 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "14H",
+      "clave": "1342",
+      "nombre": "NEON LIME",
+      "pantone": "372 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "14I",
+      "clave": "1343",
+      "nombre": "VERY BRIGHT YELLOW",
+      "pantone": "809 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "14J",
+      "clave": "1344",
+      "nombre": "HOT PASSION",
+      "pantone": "1788 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "14K",
+      "clave": "1168",
+      "nombre": "NEON RED",
+      "pantone": "812 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "14L",
+      "clave": "1011",
+      "nombre": "NEON PINK",
+      "pantone": "184 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "14M",
+      "clave": "1169",
+      "nombre": "NEON BERRY",
+      "pantone": "206 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "pendiente"
+    },
+    {
+      "posicionCarta": "14N",
+      "clave": "?",
+      "nombre": "GOLD",
+      "pantone": "7407 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "obligatoria_ilegible"
+    },
+    {
+      "posicionCarta": "14O",
+      "clave": "?",
+      "nombre": "SILVER",
+      "pantone": "9083 C",
+      "valorColor": null,
+      "origenColor": "pantone_impreso",
+      "disponible": true,
+      "revisionHumana": "obligatoria_ilegible"
+    }
+  ]
 }

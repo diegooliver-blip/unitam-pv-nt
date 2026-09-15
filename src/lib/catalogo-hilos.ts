@@ -1,0 +1,168 @@
+import archivo from "@/../datos-reales/negocio/colores-hilo.json";
+import { CATALOGO_DEMO } from "@/lib/hilos-demo";
+import type { Hilo } from "@/lib/logo-compilador";
+
+/* De dónde salen los hilos que ve la trabajadora.
+ *
+ * EL CATÁLOGO ES REAL: los 301 colores de la carta IRIS Poliseda / Ultrabrite
+ * de UNITAM, con su clave de pedido y su nombre comercial. La misma clave que
+ * el ERP guarda en `pvcatcolor.cve_color`. Que sea el mismo catálogo está
+ * comprobado: 1018 es FOXY RED y 1254 es INTENSE WARM RED, que son exactamente
+ * los dos hilos del caso de proceso-02 donde el ERP propuso el 1254 y la
+ * colaboradora corrigió al 1018.
+ *
+ * PERO LA CARTA NO TRAE RGB. Trae la referencia Pantone impresa, que es otra
+ * cosa. Y de ahí sale la distinción que ordena este archivo:
+ *
+ *  - BUSCAR Y ASIGNAR A MANO necesita clave y nombre. Eso lo tenemos, real y
+ *    completo. La herramienta manual corre con el catálogo de verdad.
+ *  - EMPAREJAR AUTOMÁTICAMENTE necesita el color. Eso NO lo tenemos, y
+ *    convertir Pantone a RGB de memoria sería inventar el dato que decide de
+ *    qué color se borda. Así que lo automático sigue sobre el catálogo de
+ *    prueba, marcado, hasta que llegue el RGB.
+ *
+ * Son dos listas porque son dos capacidades distintas, y mezclarlas haría creer
+ * que el sistema puede proponer un hilo IRIS cuando todavía no puede.
+ */
+
+type FilaDelArchivo = {
+  clave: string;
+  nombre: string;
+  pantone: string | null;
+  valorColor: string | null;
+  disponible: boolean;
+  revisionHumana: string;
+  posicionCarta?: string;
+};
+
+/* El puente de idioma, y por qué hace falta.
+ *
+ * La carta IRIS imprime los nombres en inglés. La sucursal los dice en español:
+ * en proceso-02 la colaboradora buscó "rojo 1018" y "naranja 1254", que en la
+ * carta son FOXY RED e INTENSE WARM RED. Sin este puente, buscar "rojo" no
+ * encuentra un solo hilo de los 298 y la herramienta no sirve en mostrador.
+ *
+ * ESTO NO ES UN DATO DEL CATÁLOGO: es una ayuda de búsqueda. No se muestra, no
+ * se imprime y no viaja a producción; lo que se pide sigue siendo la clave
+ * IRIS. Y no reemplaza al nombre en español que guarda el ERP en
+ * `pvcatcolor.color`, que sigue pendiente (#19).
+ */
+const EN_ESPANOL: Readonly<Record<string, readonly string[]>> = {
+  RED: ["rojo"],
+  PINK: ["rosa", "rosado"],
+  ROSE: ["rosa"],
+  BLUE: ["azul"],
+  NAVY: ["azul marino", "marino"],
+  GREEN: ["verde"],
+  YELLOW: ["amarillo"],
+  ORANGE: ["naranja", "anaranjado"],
+  PURPLE: ["morado", "purpura"],
+  GREY: ["gris"],
+  GRAY: ["gris"],
+  BLACK: ["negro"],
+  WHITE: ["blanco"],
+  BROWN: ["cafe", "marron"],
+  BEIGE: ["beige"],
+  GOLD: ["oro", "dorado"],
+  SILVER: ["plata", "plateado"],
+  TAN: ["camel", "tostado"],
+  TEAL: ["verde azulado"],
+  AQUA: ["aqua", "turquesa"],
+  TURQUOISE: ["turquesa"],
+  LILAC: ["lila"],
+  LAVENDAR: ["lavanda"],
+  LAVENDER: ["lavanda"],
+  VIOLET: ["violeta"],
+  MAROON: ["guinda", "vino"],
+  WINE: ["vino"],
+  BURGANDY: ["borgona", "vino"],
+  CHERRY: ["cereza"],
+  MINT: ["menta"],
+  LIME: ["lima"],
+  CREME: ["crema"],
+  IVORY: ["marfil"],
+  COPPER: ["cobre"],
+  BRONZE: ["bronce"],
+  CHARCOAL: ["carbon"],
+  FLESH: ["piel"],
+  SKY: ["cielo"],
+};
+
+/** Los alias en español de un nombre de la carta. Se arman por palabra, así que
+ *  DARK PINE GREEN trae "verde" y LT. TAN trae "camel". */
+function aliasDe(nombre: string): string[] {
+  const salida = new Set<string>();
+  for (const palabra of nombre.toUpperCase().split(/[^A-Z]+/)) {
+    for (const a of EN_ESPANOL[palabra] ?? []) salida.add(a);
+  }
+  return [...salida];
+}
+
+export type HiloDelCatalogo = Hilo & {
+  /** Términos en español que también encuentran este hilo. Ayuda de búsqueda. */
+  alias: readonly string[];
+  pantone: string | null;
+  disponible: boolean;
+  /** `true` cuando la transcripción de la carta dejó algo en duda. */
+  dudoso: boolean;
+  posicionCarta: string | null;
+};
+
+const FILAS = (archivo.colores ?? []) as FilaDelArchivo[];
+
+/** Una clave con `?` viene de una lectura dudosa de la carta y no se puede
+ *  pedir: mandarla a producción sería pedir un hilo que quizá no existe. */
+const clavePedible = (c: string): boolean => c.trim() !== "" && !c.includes("?");
+
+/** El catálogo para BUSCAR y ASIGNAR A MANO. Real, 301 renglones menos los que
+ *  la carta dejó sin clave legible. */
+export const CATALOGO_PARA_BUSCAR: readonly HiloDelCatalogo[] = FILAS.filter((f) =>
+  clavePedible(f.clave),
+).map((f) => ({
+  clave: f.clave,
+  nombre: f.nombre === "?" ? `(nombre ilegible en la carta) ${f.clave}` : f.nombre,
+  /* `rgb` va vacío a propósito: no hay color que dibujar y ponerle uno
+   * inventado sería justo lo que este archivo evita. */
+  rgb: f.valorColor ?? "",
+  alias: aliasDe(f.nombre),
+  pantone: f.pantone,
+  disponible: f.disponible,
+  dudoso: f.revisionHumana === "obligatoria_ilegible",
+  posicionCarta: f.posicionCarta ?? null,
+}));
+
+/** Solo los que se pueden pedir hoy. Los cuatro tachados a mano en la carta
+ *  siguen listados, pero aparte: que un hilo exista no quiere decir que haya. */
+export const HILOS_DISPONIBLES: readonly HiloDelCatalogo[] = CATALOGO_PARA_BUSCAR.filter(
+  (h) => h.disponible,
+);
+
+/** El catálogo para EMPAREJAR AUTOMÁTICAMENTE. Solo entra el hilo que trae su
+ *  color: sin RGB no hay nada que comparar contra el arte. */
+export const CATALOGO_PARA_EMPAREJAR: readonly Hilo[] = CATALOGO_PARA_BUSCAR.filter(
+  (h) => h.rgb !== "" && h.disponible,
+).map((h) => ({ clave: h.clave, nombre: h.nombre, rgb: h.rgb }));
+
+/** `true` cuando el automático puede correr sobre el catálogo real. */
+export const SE_PUEDE_EMPAREJAR = CATALOGO_PARA_EMPAREJAR.length > 0;
+
+/** Lo que usa la sugerencia automática: el real si ya tiene color, el de prueba
+ *  si no. Quien lo use está obligado a decir cuál está usando. */
+export const CATALOGO_SUGERENCIA: readonly Hilo[] = SE_PUEDE_EMPAREJAR
+  ? CATALOGO_PARA_EMPAREJAR
+  : CATALOGO_DEMO;
+
+export const CUANTOS_HILOS_REALES = CATALOGO_PARA_BUSCAR.length;
+export const CUANTOS_DISPONIBLES = HILOS_DISPONIBLES.length;
+export const CUANTOS_CON_COLOR = CATALOGO_PARA_EMPAREJAR.length;
+
+export const NOMBRE_DEL_CATALOGO: string = archivo.catalogo ?? "catálogo de hilos";
+
+/** Lo que la pantalla tiene que decir sobre la búsqueda manual. */
+export const AVISO_BUSQUEDA = `Catálogo real de UNITAM: ${CUANTOS_HILOS_REALES} hilos ${NOMBRE_DEL_CATALOGO}, ${CUANTOS_DISPONIBLES} disponibles.`;
+
+/** Lo que la pantalla tiene que decir sobre la sugerencia automática. Vacío
+ *  cuando ya corre sobre el catálogo real. */
+export const AVISO_SUGERENCIA = SE_PUEDE_EMPAREJAR
+  ? ""
+  : `La carta IRIS trae la clave y el Pantone de los ${CUANTOS_HILOS_REALES} hilos, pero no su valor de color, y sin él no se puede emparejar el arte contra el catálogo real. Las sugerencias de abajo salen de un catálogo de prueba: sirven para revisar el flujo, no para mandar a producción. El buscador de la derecha sí trabaja con las claves reales.`;
