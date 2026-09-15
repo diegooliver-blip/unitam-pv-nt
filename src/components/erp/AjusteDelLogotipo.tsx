@@ -180,19 +180,40 @@ export function AjusteDelLogotipo({
             className="mt-4 flex flex-wrap items-center gap-3 rounded-xl border border-border bg-background p-3"
             data-testid="ajuste-medidas"
           >
-            <span className="text-sm">
-              <span className="block text-[10px] text-muted-foreground uppercase">Como llegó</span>
-              <b className="font-mono">
-                {ajuste.original.anchoCm.toFixed(1)} × {ajuste.original.altoCm.toFixed(1)} cm
-              </b>
-            </span>
-            <ArrowRight className="size-4 text-muted-foreground" aria-hidden />
-            <span className="text-sm">
-              <span className="block text-[10px] text-muted-foreground uppercase">Como queda</span>
-              <b className="font-mono" data-testid="medida-final">
-                {ajuste.final.anchoCm.toFixed(1)} × {ajuste.final.altoCm.toFixed(1)} cm
-              </b>
-            </span>
+            {/* Enseñar «8.5 × 8.5 → 8.5 × 8.5» se lee como que el sistema no
+             * hizo nada. Hizo lo correcto: comprobó que cabe y no lo tocó. Eso
+             * es lo que hay que decir, no dos números iguales con una flecha
+             * en medio. */}
+            {ajuste.cabiaSinAjustar ? (
+              <span className="text-sm">
+                <span className="block text-[10px] text-muted-foreground uppercase">
+                  Cabe sin cambios
+                </span>
+                <b className="font-mono" data-testid="medida-final">
+                  {ajuste.final.anchoCm.toFixed(1)} × {ajuste.final.altoCm.toFixed(1)} cm
+                </b>
+              </span>
+            ) : (
+              <>
+                <span className="text-sm">
+                  <span className="block text-[10px] text-muted-foreground uppercase">
+                    Como llegó
+                  </span>
+                  <b className="font-mono text-muted-foreground line-through">
+                    {ajuste.original.anchoCm.toFixed(1)} × {ajuste.original.altoCm.toFixed(1)} cm
+                  </b>
+                </span>
+                <ArrowRight className="size-4 text-muted-foreground" aria-hidden />
+                <span className="text-sm">
+                  <span className="block text-[10px] text-muted-foreground uppercase">
+                    Se redujo a
+                  </span>
+                  <b className="font-mono" data-testid="medida-final">
+                    {ajuste.final.anchoCm.toFixed(1)} × {ajuste.final.altoCm.toFixed(1)} cm
+                  </b>
+                </span>
+              </>
+            )}
             <span className="ml-auto text-sm">
               <span className="block text-[10px] text-muted-foreground uppercase">
                 Máximo de la posición

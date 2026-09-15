@@ -1,0 +1,79 @@
+import { expect, test, type Page } from "@playwright/test";
+
+/* Cuántos hilos ve el sistema en un logotipo.
+ *
+ * EL DEFECTO QUE ESTO IMPIDE. Un logotipo de Netflix —que es rojo y ya— salía
+ * con ocho hilos. Tres cosas lo causaban y las tres están cubiertas aquí:
+ * agrupar en RGB en vez de en ΔE, contar el halo del recorte como color, y
+ * listar un área por tono en vez de una por hilo. Ninguna máquina borda ocho
+ * rojos.
+ */
+
+async function hastaElPaso3(page: Page) {
+  await page.goto("/");
+  await page.getByRole("button", { name: /cliente nuevo/i }).click();
+  await page.getByPlaceholder(/nombre, empresa/i).fill("CLIENTE DE PRUEBA");
+  await page.getByPlaceholder("833 123 4567").fill("8331234567");
+  await page.getByRole("button", { name: /solo el pedido/i }).click();
+  await page.getByRole("button", { name: "Elegir prendas" }).click();
+  await page.locator("img[src*='/prendas/']").first().click();
+  await page
+    .getByRole("button", { name: /agregar pieza/i })
+    .first()
+    .click();
+  await page.getByRole("button", { name: "Al carrito" }).click();
+  await page.getByRole("button", { name: "Personalizar el bordado" }).click();
+}
+
+/** Dibuja el arte en el navegador: así el antialiasing es el de verdad, que es
+ *  justo lo que hacía aparecer hilos de más. */
+async function subirArte(page: Page, dibujo: string) {
+  const png = await page.evaluate((d) => {
+    const c = document.createElement("canvas");
+    c.width = 400;
+    c.height = 200;
+    const x = c.getContext("2d")!;
+    new Function("x", "c", d)(x, c);
+    return c.toDataURL("image/png");
+  }, dibujo);
+  await page.setInputFiles('input[type="file"]', {
+    name: "arte.png",
+    mimeType: "image/png",
+    buffer: Buffer.from(png.split(",")[1]!, "base64"),
+  });
+}
+
+const FONDO = "x.fillStyle='#fff';x.fillRect(0,0,400,200);";
+
+const CASOS: { nombre: string; dibujo: string; hilos: number }[] = [
+  {
+    nombre: "letras de un solo color, con antialiasing",
+    dibujo: `${FONDO}x.fillStyle='#E50914';x.font='bold 120px sans-serif';x.fillText('NFX',40,140);`,
+    hilos: 1,
+  },
+  {
+    nombre: "un bloque de un solo color",
+    dibujo: `${FONDO}x.fillStyle='#E50914';x.fillRect(40,30,320,140);`,
+    hilos: 1,
+  },
+  {
+    nombre: "dos colores",
+    dibujo: `${FONDO}x.fillStyle='#E50914';x.fillRect(20,20,180,160);x.fillStyle='#1C3A7A';x.fillRect(210,20,170,160);`,
+    hilos: 2,
+  },
+  {
+    nombre: "tres colores",
+    dibujo: `${FONDO}x.fillStyle='#C41E2A';x.fillRect(10,20,120,160);x.fillStyle='#1C3A7A';x.fillRect(140,20,120,160);x.fillStyle='#F6C82A';x.fillRect(270,20,120,160);`,
+    hilos: 3,
+  },
+];
+
+for (const caso of CASOS) {
+  test(`${caso.nombre} → ${caso.hilos} hilo(s)`, async ({ page }) => {
+    await hastaElPaso3(page);
+    await subirArte(page, caso.dibujo);
+    const lista = page.getByTestId("hilos-detectados").locator("li");
+    await expect(lista.first()).toBeVisible();
+    await expect(lista).toHaveCount(caso.hilos);
+  });
+}

@@ -41,19 +41,25 @@ import type { ColorCuantizado } from "@/lib/colorthief";
 
 /* ── 1. Agrupar los tonos del arte ───────────────────────────────────────── */
 
-/** Dos colores separados por menos que esto son EL MISMO tono para efectos de
- *  hilo. En distancia euclidiana RGB (0–441).
+/** Dos colores que difieren menos que esto son EL MISMO hilo.
  *
- *  Por qué existe: un degradado o el antialiasing de un borde producen decenas
- *  de tonos que ninguna máquina va a bordar por separado. Sin agrupar, un logo
- *  de tres colores llega con cuarenta renglones y la colaboradora los borra uno
- *  por uno, que es exactamente lo que hoy hace contra el ERP.
+ *  Está en ΔE (CIE76), no en RGB, y ahí está la diferencia. El rojo de un
+ *  logotipo no es un rojo: son treinta rojos que el JPG y el antialiasing
+ *  fabricaron, y en RGB crudo esos treinta quedan lejos entre sí aunque el ojo
+ *  vea uno solo. Agrupando en RGB, un logotipo de Netflix —que es rojo y ya—
+ *  salía con ocho hilos. Ninguna máquina borda ocho rojos.
  *
- *  Por qué 24: es aproximadamente el 5 % del rango. Debajo de eso se cuelan
- *  tonos de antialiasing; arriba empiezan a fundirse colores que el ojo sí
- *  distingue sobre tela. No sale del ERP —el ERP no agrupa, por eso falla— y
- *  por eso es una constante con nombre y no un número suelto. */
-export const UMBRAL_AGRUPACION_DE_TONOS = 24;
+ *  ΔE 10 es el umbral de "otro color" para efectos de hilo: por debajo, la
+ *  máquina montaría el mismo cono. */
+export const DELTA_E_MISMO_HILO = 10;
+
+/** Un tono que ocupa menos que esto del dibujo no es un color del logotipo:
+ *  es el borde donde dos colores se tocan.
+ *
+ *  Sin este filtro, cada frontera del arte se convertía en un hilo. El 2 % es
+ *  deliberadamente generoso: un detalle de verdad —un acento, una coma de un
+ *  logotipo— pasa de sobra; una línea de antialiasing de un pixel, no. */
+export const MINIMO_DEL_DIBUJO = 0.02;
 
 export type TonoDelArte = {
   /** El color representativo del grupo: el más poblado, no el promedio. Promediar
@@ -69,11 +75,11 @@ export type TonoDelArte = {
  *  volumen descendente—, así que el primer tono sigue siendo el dominante. */
 export function agruparTonos(
   paleta: readonly ColorCuantizado[],
-  umbral = UMBRAL_AGRUPACION_DE_TONOS,
+  deltaE = DELTA_E_MISMO_HILO,
 ): TonoDelArte[] {
   const grupos: TonoDelArte[] = [];
   for (const c of paleta) {
-    const cerca = grupos.find((g) => distanciaRgb(g.color, c.color) <= umbral);
+    const cerca = grupos.find((g) => distanciaPerceptual(g.color, c.color) <= deltaE);
     if (cerca) {
       cerca.poblacion += c.poblacion;
       cerca.tonosFundidos += 1;
@@ -82,6 +88,44 @@ export function agruparTonos(
     grupos.push({ color: c.color, poblacion: c.poblacion, tonosFundidos: 1 });
   }
   return grupos;
+}
+
+/** Tan cerca del fondo que es fondo, no logotipo.
+ *
+ *  El recorte deja un halo: los píxeles donde el color del dibujo se degrada
+ *  hacia el papel. Están lo bastante lejos del blanco para pasar el recorte y lo
+ *  bastante cerca para que el catálogo los empareje con un hilo blanco. Así
+ *  salía "Blanco 1005" como si el logotipo llevara un hilo blanco que nadie
+ *  pidió. */
+export const DELTA_E_ES_FONDO = 22;
+
+/** Quita los tonos que son el fondo o su halo.
+ *
+ *  Nunca deja el arte sin colores: si todo cayera —un logotipo del color del
+ *  papel— se conserva lo que haya, porque callar sería peor. */
+export function sinElFondo(
+  tonos: readonly TonoDelArte[],
+  fondo: Rgb | null,
+  deltaE = DELTA_E_ES_FONDO,
+): TonoDelArte[] {
+  if (!fondo) return [...tonos];
+  const quedan = tonos.filter((t) => distanciaPerceptual(t.color, fondo) > deltaE);
+  return quedan.length > 0 ? quedan : [...tonos];
+}
+
+/** Se queda con los tonos que de verdad se ven, y tira los bordes.
+ *
+ *  Nunca devuelve vacío: si todo quedara por debajo del mínimo —un degradado
+ *  puro, por ejemplo— se conserva el dominante, porque un logotipo sin ningún
+ *  color no existe. */
+export function tonosQueImportan(
+  tonos: readonly TonoDelArte[],
+  minimo = MINIMO_DEL_DIBUJO,
+): TonoDelArte[] {
+  const total = tonos.reduce((a, t) => a + t.poblacion, 0);
+  if (total === 0 || tonos.length === 0) return [...tonos];
+  const grandes = tonos.filter((t) => t.poblacion / total >= minimo);
+  return grandes.length > 0 ? grandes : [tonos[0]!];
 }
 
 /* ── 2. Qué tan seguro está el sistema ───────────────────────────────────── */
@@ -208,23 +252,60 @@ export type MapaDeHilos = {
 export const mapaVacio = (): MapaDeHilos => ({ areas: [], confirmado: false, catalogoDemo: true });
 
 /** Nace de lo automático. La herramienta manual lo corrige después; no lo
- *  reemplaza. */
+ *  reemplaza.
+ *
+ *  DOS TONOS QUE CAEN EN EL MISMO HILO SON UN ÁREA, NO DOS. Es la regla del
+ *  propio ERP —`GroupBy(x => x.RGB).Select(x => x.First())` en
+ *  `ImageColorDetector`— y es la que faltaba: sin ella, un logotipo de un solo
+ *  color salía con ocho renglones que pedían ocho veces el mismo cono. Lo que
+ *  se borda es un hilo; lo que se cuenta tiene que ser un hilo. */
 export function mapaDesdeSugerencias(
   sugerencias: readonly Sugerencia[],
   catalogoDemo: boolean,
 ): MapaDeHilos {
-  return {
-    areas: sugerencias.map((s, i) => ({
-      id: `area-${i + 1}`,
+  const porHilo = new Map<string, AreaDelLogo>();
+  const sinHilo: AreaDelLogo[] = [];
+
+  for (const s of sugerencias) {
+    if (!s.hilo) {
+      sinHilo.push({
+        id: `area-${porHilo.size + sinHilo.length + 1}`,
+        color: s.colorDelArte,
+        poblacion: s.poblacion,
+        hiloClave: null,
+        hiloNombre: null,
+        hiloRgb: null,
+        origen: "sugerido",
+        confianza: null,
+        deltaE: null,
+      });
+      continue;
+    }
+    const ya = porHilo.get(s.hilo.clave);
+    if (ya) {
+      /* Se suma lo que ocupa y se conserva el color del tono DOMINANTE: es el
+       * que la colaboradora va a reconocer al mirar el dibujo. */
+      if (s.poblacion > ya.poblacion) ya.color = s.colorDelArte;
+      ya.poblacion += s.poblacion;
+      continue;
+    }
+    porHilo.set(s.hilo.clave, {
+      id: `area-${porHilo.size + sinHilo.length + 1}`,
       color: s.colorDelArte,
       poblacion: s.poblacion,
-      hiloClave: s.hilo?.clave ?? null,
-      hiloNombre: s.hilo?.nombre ?? null,
-      hiloRgb: s.hilo?.rgb ?? null,
-      origen: "sugerido" as const,
-      confianza: s.hilo ? s.confianza : null,
-      deltaE: s.hilo ? s.deltaE : null,
-    })),
+      hiloClave: s.hilo.clave,
+      hiloNombre: s.hilo.nombre,
+      hiloRgb: s.hilo.rgb,
+      origen: "sugerido",
+      confianza: s.confianza,
+      deltaE: s.deltaE,
+    });
+  }
+
+  /* Del más presente al menos presente: el primero es el color del logotipo. */
+  const areas = [...porHilo.values(), ...sinHilo].sort((a, b) => b.poblacion - a.poblacion);
+  return {
+    areas: areas.map((a, i) => ({ ...a, id: `area-${i + 1}` })),
     confirmado: false,
     catalogoDemo,
   };

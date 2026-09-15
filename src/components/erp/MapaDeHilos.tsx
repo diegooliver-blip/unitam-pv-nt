@@ -1,9 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Check, RotateCcw, Search, TriangleAlert } from "lucide-react";
-import { paletaColorThief } from "@/lib/colorthief";
 import { distanciaRgb, type Hilo, type Rgb } from "@/lib/logo-compilador";
+import { leerColoresDelArte } from "@/lib/leer-colores";
 import {
-  agruparTonos,
   areasHuerfanas,
   asignarHilo,
   buscarHilo,
@@ -14,10 +13,7 @@ import {
   hayQueDeshacer,
   historialNuevo,
   mapaActual,
-  mapaDesdeSugerencias,
-  sugerirHilos,
   sePuedeConfirmar,
-  UMBRAL_AGRUPACION_DE_TONOS,
   type AreaDelLogo,
   type HistorialDeMapa,
   type MapaDeHilos as Mapa,
@@ -88,21 +84,13 @@ export function MapaDeHilos({ src, onMapa, amplio = false, inicial = null }: Pro
     if (!src) return;
     setLeyendo(true);
     try {
-      const img = new Image();
-      img.src = src;
-      await img.decode();
-      const c = document.createElement("canvas");
-      c.width = img.naturalWidth;
-      c.height = img.naturalHeight;
-      const ctx = c.getContext("2d", { willReadFrequently: true });
-      if (!ctx) return;
-      ctx.drawImage(img, 0, 0);
-      const datos = ctx.getImageData(0, 0, c.width, c.height);
-      const paleta = paletaColorThief(datos.data, c.width, c.height);
-      const tonos = agruparTonos(paleta);
-      const sugerencias = sugerirHilos(tonos, CATALOGO_SUGERENCIA);
-      setHistorial(historialNuevo(mapaDesdeSugerencias(sugerencias, !SE_PUEDE_EMPAREJAR)));
-      setAreaElegida(null);
+      /* La MISMA función que corre al recibir el arte. Tener dos lecturas era
+       * garantía de que una de las dos se quedara atrás. */
+      const m = await leerColoresDelArte(src);
+      if (m) {
+        setHistorial(historialNuevo(m));
+        setAreaElegida(null);
+      }
     } finally {
       setLeyendo(false);
     }
@@ -221,9 +209,8 @@ export function MapaDeHilos({ src, onMapa, amplio = false, inicial = null }: Pro
               </button>
             )}
             <p className="mt-2 text-[11px] text-muted-foreground">
-              Toca sobre el logotipo el área que lleva el hilo elegido. Se agrupan los tonos que
-              difieren menos de {UMBRAL_AGRUPACION_DE_TONOS} para no producir un hilo por cada pixel
-              del borde.
+              Toca sobre el logotipo el área que lleva el hilo elegido. Los tonos que la máquina
+              bordaría con el mismo cono cuentan como uno: un logotipo rojo es un hilo, no ocho.
             </p>
           </div>
 

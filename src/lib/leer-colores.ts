@@ -1,8 +1,12 @@
 import { paletaColorThief } from "@/lib/colorthief";
+import { colorDeEsquinas, mascaraDeImagen } from "@/lib/logo-imagen";
+import { mascaraDe, type Mascara } from "@/lib/logo-trazo";
 import {
   agruparTonos,
   mapaDesdeSugerencias,
   sugerirHilos,
+  tonosQueImportan,
+  sinElFondo,
   type MapaDeHilos,
 } from "@/lib/hilos-mapa";
 import { CATALOGO_SUGERENCIA, SE_PUEDE_EMPAREJAR } from "@/lib/catalogo-hilos";
@@ -35,8 +39,55 @@ export async function leerColoresDelArte(src: string): Promise<MapaDeHilos | nul
   if (!ctx) return null;
   ctx.drawImage(img, 0, 0);
   const datos = ctx.getImageData(0, 0, c.width, c.height);
-  const paleta = paletaColorThief(datos.data, c.width, c.height);
-  const tonos = agruparTonos(paleta);
+  /* El fondo no es un hilo. La máscara del compilador ya sabe distinguir la
+   * tinta del papel, y sin ella el blanco de alrededor competía como color del
+   * logotipo. El ERP no la usa —le pasa el bitmap entero— y por eso propone
+   * cosas que nadie va a bordar. */
+  const { mascara: cruda, usoAlfa } = mascaraDeImagen(datos);
+  /* Se encoge el contorno antes de leer los colores. El borde de un dibujo NO
+   * es un color del dibujo: es donde la tinta se degrada hacia el papel, y esos
+   * píxeles a medio camino son los que hacían aparecer un hilo blanco que nadie
+   * pidió. Quitar un anillo de píxeles cuesta nada y quita el problema de raíz,
+   * sin tocar ningún umbral de color. */
+  const mascara = encogida(cruda, RADIO_DE_BORDE);
+  const paleta = paletaColorThief(datos.data, c.width, c.height, { soloLogotipo: mascara });
+  /* Con transparencia el alfa ya separó el logotipo del papel y no hay halo que
+   * quitar. Sin ella, el fondo es el color de las esquinas, y lo que se le
+   * parezca es borde, no hilo. */
+  const fondo = usoAlfa ? null : colorDeEsquinas(datos.data, c.width, c.height);
+  const tonos = tonosQueImportan(sinElFondo(agruparTonos(paleta), fondo));
   const sugerencias = sugerirHilos(tonos, CATALOGO_SUGERENCIA);
   return mapaDesdeSugerencias(sugerencias, !SE_PUEDE_EMPAREJAR);
+}
+
+/** Cuántos píxeles de orilla se descartan al leer color. Dos alcanzan para el
+ *  antialiasing de una letra; más empezaría a comerse los detalles finos. */
+export const RADIO_DE_BORDE = 2;
+
+/** La misma máscara, sin su orilla: un píxel solo cuenta si TODOS los que lo
+ *  rodean dentro del radio también son tinta. */
+function encogida(m: Mascara, radio: number): Mascara {
+  const { ancho, alto } = m;
+  const puntos: boolean[] = new Array(ancho * alto).fill(false);
+  for (let y = 0; y < alto; y += 1) {
+    for (let x = 0; x < ancho; x += 1) {
+      const i = y * ancho + x;
+      if (!m.tinta(i)) continue;
+      let adentro = true;
+      for (let dy = -radio; dy <= radio && adentro; dy += 1) {
+        for (let dx = -radio; dx <= radio; dx += 1) {
+          const vx = x + dx;
+          const vy = y + dy;
+          if (vx < 0 || vy < 0 || vx >= ancho || vy >= alto || !m.tinta(vy * ancho + vx)) {
+            adentro = false;
+            break;
+          }
+        }
+      }
+      puntos[i] = adentro;
+    }
+  }
+  /* Si de tanto encoger no queda nada —un trazo de dos píxeles de grueso—, se
+   * lee la original: mejor un color de más que ningún color. */
+  return puntos.some(Boolean) ? mascaraDe(ancho, alto, puntos) : m;
 }

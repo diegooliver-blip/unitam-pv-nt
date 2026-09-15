@@ -17,7 +17,10 @@ import {
   sePuedeConfirmar,
   sugerirHilos,
   DELTA_E_OTRO_COLOR,
-  UMBRAL_AGRUPACION_DE_TONOS,
+  DELTA_E_MISMO_HILO,
+  MINIMO_DEL_DIBUJO,
+  tonosQueImportan,
+  sinElFondo,
 } from "@/lib/hilos-mapa";
 import { CATALOGO_DEMO } from "@/lib/hilos-demo";
 import { distanciaRgb, type Rgb } from "@/lib/logo-compilador";
@@ -118,7 +121,58 @@ comprobar(
   "colores de verdad distintos NO se funden",
   agruparTonos([tono({ r: 196, g: 30, b: 42 }), tono({ r: 28, g: 58, b: 122 })]).length === 2,
 );
-comprobar("el umbral es una constante con nombre", UMBRAL_AGRUPACION_DE_TONOS > 0);
+comprobar("el umbral es una constante con nombre", DELTA_E_MISMO_HILO > 0);
+
+/* El caso que reportó Diego: un logotipo rojo daba ocho hilos. Tres defectos a
+ * la vez, y los tres tienen prueba. */
+console.log("\nUn logotipo de un color es UN hilo");
+const rojosDelJpg = [
+  tono({ r: 229, g: 9, b: 20 }, 900),
+  tono({ r: 224, g: 16, b: 28 }, 300),
+  tono({ r: 235, g: 24, b: 30 }, 200),
+  tono({ r: 216, g: 12, b: 22 }, 150),
+];
+comprobar(
+  "los treinta rojos que fabrica un JPG son un solo tono",
+  agruparTonos(rojosDelJpg).length === 1,
+  `${agruparTonos(rojosDelJpg).length}`,
+);
+const conHalo = [tono({ r: 196, g: 30, b: 42 }, 1000), tono({ r: 252, g: 250, b: 250 }, 40)];
+comprobar(
+  "el halo del recorte no cuenta como color",
+  sinElFondo(conHalo, { r: 255, g: 255, b: 255 }).length === 1,
+);
+/* 15 de 1015 es el 1.5 %: un anillo de antialiasing, no un color. */
+comprobar(
+  "un borde de menos del 2 % del dibujo se descarta",
+  tonosQueImportan([tono({ r: 196, g: 30, b: 42 }, 1000), tono({ r: 90, g: 90, b: 90 }, 15)])
+    .length === 1,
+);
+/* 200 de 1200 es el 17 %: eso es un color del logotipo y se queda. */
+comprobar(
+  "y un color de verdad, aunque sea el segundo, se conserva",
+  tonosQueImportan([tono({ r: 196, g: 30, b: 42 }, 1000), tono({ r: 28, g: 58, b: 122 }, 200)])
+    .length === 2,
+);
+comprobar("el mínimo es una constante con nombre", MINIMO_DEL_DIBUJO > 0);
+comprobar(
+  "nunca se queda sin colores, aunque todo sea borde",
+  tonosQueImportan([tono({ r: 1, g: 1, b: 1 }, 1)]).length === 1,
+);
+/* Y la regla del propio ERP: dos tonos que caen en el mismo hilo son UN hilo. */
+const dosRojos = sugerirHilos(
+  [tono({ r: 196, g: 30, b: 42 }, 800), tono({ r: 198, g: 33, b: 45 }, 200)],
+  CATALOGO_DEMO,
+);
+comprobar(
+  "dos tonos que caen en el mismo hilo son un área, no dos",
+  mapaDesdeSugerencias(dosRojos, true).areas.length === 1,
+  `${mapaDesdeSugerencias(dosRojos, true).areas.length}`,
+);
+comprobar(
+  "y su población se suma",
+  mapaDesdeSugerencias(dosRojos, true).areas[0]!.poblacion === 1000,
+);
 
 /* La confianza se mide en un espacio perceptual, no en RGB: es lo que detecta
  * el error real del ERP (naranja 1254 donde iba rojo 1018, R19). */
