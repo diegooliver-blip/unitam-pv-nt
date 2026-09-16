@@ -68,6 +68,18 @@ type Props = {
   onArte: (dataUrl: string) => void;
   /** Se terminó con este bordado y se vuelve al pedido. */
   onFinalizar: () => void;
+  /** Encuadrar el arte en el bastidor. Es como arranca todo logotipo: al
+   *  máximo que la posición y la talla admiten. Deja de estar activo en cuanto
+   *  alguien fija la medida a mano. */
+  alMaximo: boolean;
+  /** Lo que el sistema le hizo al arte antes de montarlo: el recorte, sus
+   *  límites y el JPG del ERP. Se enseña como desglose. */
+  preparacion?: {
+    readonly bitacora: readonly string[];
+    readonly puntos: number;
+    readonly anchoPx: number;
+    readonly altoPx: number;
+  } | null;
 };
 
 export function EstudioDeBordado({
@@ -86,6 +98,8 @@ export function EstudioDeBordado({
   onMedida,
   onArte,
   onFinalizar,
+  alMaximo,
+  preparacion = null,
 }: Props) {
   const [pestana, setPestana] = useState<Pestana>("donde");
 
@@ -99,9 +113,10 @@ export function EstudioDeBordado({
       modelo,
       tipo: 1,
       lista: "MENUDEO",
+      alMaximo,
     });
     return esFallo(r) ? null : r;
-  }, [anchoCm, altoCm, posicion, talla, modelo]);
+  }, [anchoCm, altoCm, posicion, talla, modelo, alMaximo]);
 
   return (
     <div className="mx-auto max-w-5xl" data-testid="estudio-de-bordado">
@@ -149,12 +164,15 @@ export function EstudioDeBordado({
           altoCm={altoCm}
           onMedida={onMedida}
           onArte={onArte}
+          preparacion={preparacion}
         />
       )}
 
       {pestana === "hilos" && (
         <div className="mt-4">
-          <MapaDeHilos src={src} amplio inicial={mapa} onMapa={onMapa} />
+          {/* Los colores salen del arte ORIGINAL: el preparado esta aplanado
+           * sobre blanco y ese blanco competiria como un hilo mas. */}
+          <MapaDeHilos src={srcOriginal || src} amplio inicial={mapa} onMapa={onMapa} />
         </div>
       )}
 
@@ -303,10 +321,17 @@ function DondeVa({
   altoCm,
   onMedida,
   onArte,
+  preparacion,
 }: {
   onListo: () => void;
   src: string;
   srcOriginal?: string | undefined;
+  preparacion: {
+    readonly bitacora: readonly string[];
+    readonly puntos: number;
+    readonly anchoPx: number;
+    readonly altoPx: number;
+  } | null;
   anchoCm: number | null;
   altoCm: number | null;
   onMedida: (a: number, b: number) => void;
@@ -417,7 +442,15 @@ function DondeVa({
         <p className="text-[11px] font-bold tracking-[0.12em] text-muted-foreground uppercase">
           De qué tamaño lo quieres
         </p>
-        <MedidaLibre anchoCm={anchoCm} altoCm={altoCm} onMedida={onMedida} />
+        {/* La medida que se enseña es la FINAL, la del dibujo de al lado. La
+         * pedida solo sobrevive cuando no hay ajuste que calcular; enseñar una
+         * y dibujar la otra es la contradicción que este panel existe para no
+         * tener. */}
+        <MedidaLibre
+          anchoCm={ajuste?.final.anchoCm ?? anchoCm}
+          altoCm={ajuste?.final.altoCm ?? altoCm}
+          onMedida={onMedida}
+        />
 
         <p className="mt-4 text-[11px] font-bold tracking-[0.12em] text-muted-foreground uppercase">
           El lugar
@@ -610,16 +643,64 @@ function DondeVa({
           </p>
         )}
 
+        {/* ── El desglose completo ─────────────────────────────────────
+         * Todo lo que se le hizo al logotipo, en el orden en que pasó: primero
+         * lo que se le hizo al ARCHIVO —contorno, límites, recorte, JPG— y
+         * después lo que se le hizo a la MEDIDA —encuadre en el bastidor, tope
+         * de la posición, talla—. Van juntos porque son una sola cadena: el
+         * recorte cambia la proporción, la proporción cambia el encuadre, el
+         * encuadre cambia el tamaño cobrable y el tamaño cambia el precio. */}
+        {preparacion && preparacion.bitacora.length > 0 && (
+          <>
+            <p className="mt-4 text-[11px] font-bold tracking-[0.12em] text-muted-foreground uppercase">
+              Qué se le hizo al arte
+            </p>
+            <ol className="mt-1.5 grid gap-1" data-testid="desglose-del-arte">
+              {preparacion.bitacora.map((paso, i) => (
+                <li key={`${i}-${paso}`} className="flex gap-1.5 text-xs leading-snug">
+                  <span className="mt-px shrink-0 font-mono text-[10px] text-muted-foreground">
+                    {i + 1}.
+                  </span>
+                  <span className="text-foreground">{paso}</span>
+                </li>
+              ))}
+            </ol>
+            <p className="mt-1 text-[11px] text-muted-foreground" data-testid="limites-del-arte">
+              Los límites del logotipo se marcaron con {preparacion.puntos}{" "}
+              {preparacion.puntos === 1 ? "punto" : "puntos"} de contorno, y de ahí salió el recorte
+              de {preparacion.anchoPx} × {preparacion.altoPx} px con el que se mide.
+            </p>
+          </>
+        )}
+
         {ajuste && ajuste.cambios.length > 0 && (
           <>
             <p className="mt-4 text-[11px] font-bold tracking-[0.12em] text-muted-foreground uppercase">
-              Qué hizo el sistema
+              Qué hizo el sistema con la medida
             </p>
             <ul className="mt-1.5 grid gap-1.5" data-testid="que-hizo">
               {ajuste.cambios.map((c) => (
                 <li key={c.id} className="text-xs leading-snug">
                   <span className="font-medium text-foreground">{c.que}</span>{" "}
                   <span className="text-muted-foreground">{c.porQue}</span>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+
+        {ajuste && ajuste.pendientes.length > 0 && (
+          <>
+            <p className="mt-4 text-[11px] font-bold tracking-[0.12em] text-muted-foreground uppercase">
+              Lo que no se puede prometer
+            </p>
+            <ul className="mt-1.5 grid gap-1.5" data-testid="pendientes-del-ajuste">
+              {ajuste.pendientes.map((p) => (
+                <li
+                  key={p}
+                  className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-2 text-[11px] leading-snug text-amber-900 dark:text-amber-200"
+                >
+                  {p}
                 </li>
               ))}
             </ul>

@@ -1091,6 +1091,50 @@ function Bloque({
  * (`cmDeTamano`); la imagen dice en qué proporción. De las dos sale el
  * rectángulo real, que es lo que el aro tiene que aguantar. Sin imagen cargada
  * no se inventa una proporción: se devuelve null y quien llama lo dice. */
+/** El arte del cliente, ya recortado y listo para el bastidor.
+ *
+ * El recorte NO es opcional y no vive detrás de un botón. Un arte que llega del
+ * celular trae fondo, margen y cuadro; montado así en el aro, lo que se tensa y
+ * se borda incluye el aire de alrededor, y el logotipo sale chico y descentrado
+ * dentro de un bastidor que se creía lleno. El ERP lo resuelve a mano —captura,
+ * Paint, recortar al contorno, marcar los puntos del manual de medidas— y eso
+ * es justo lo que aquí tiene que pasar solo, en cuanto entra la imagen.
+ *
+ * Lo que devuelve es el JPG del sistema, sus píxeles —de donde sale la
+ * proporción real, ya sin margen— y la bitácora de lo que se le hizo, que es lo
+ * que después se enseña como desglose. */
+export type ArtePreparado = {
+  jpeg: string;
+  anchoPx: number;
+  altoPx: number;
+  bitacora: readonly string[];
+  /** Los puntos del contorno que marcaron los límites del logotipo. */
+  puntos: number;
+};
+
+async function prepararElArte(src: string, posicionClave: string): Promise<ArtePreparado | null> {
+  const m = await import("@/lib/logo-imagen");
+  const r = await m.ajustarLogotipo(src, {
+    tipo: 1,
+    aro: "auto",
+    /* Sin catálogo de hilos: aquí solo interesa el recorte. Los colores se leen
+     * aparte, con el catálogo IRIS, en la pantalla de recepción. */
+    catalogoHilos: [],
+    observaciones: "",
+    descripcion: "",
+    tecnica: "Bordado",
+    posicionClave,
+  });
+  if (!r.lista) return null;
+  return {
+    jpeg: r.lista.jpeg,
+    anchoPx: r.lista.ancho,
+    altoPx: r.lista.alto,
+    bitacora: r.bitacora,
+    puntos: r.vertices.length,
+  };
+}
+
 function useMedidaDelArte(src: string, cmDestino: number | null) {
   const [prop, setProp] = useState<number | null>(null);
   useEffect(() => {
@@ -1160,8 +1204,14 @@ function Logo({
    * por el ARTE y no por el botón que lo trajo: hay cuatro caminos —tablet,
    * celular por QR, el compilador de medidas y el estudio de diseño— y cablear
    * cada uno era garantía de olvidar alguno. De hecho se olvidó el del celular.
-   * Lo que cambia es el logotipo; eso es lo que hay que escuchar. */
-  const [arteSaludado, setArteSaludado] = useState("");
+   * Lo que cambia es el logotipo; eso es lo que hay que escuchar.
+   *
+   * ES UNA REF Y NO UN ESTADO a propósito. Como estado entraba en las
+   * dependencias del efecto, y anotarlo ahí mismo hacía que el efecto se
+   * limpiara y volviera a correr: la segunda pasada salía por la guarda y la
+   * primera quedaba cancelada a media preparación, con la recepción sin abrir
+   * nunca. No es un dato que la pantalla dibuje; es memoria del efecto. */
+  const arteSaludado = useRef("");
   /* El arte que preparamos NOSOTROS —el recorte, el aplanado, el contorno— no
    * es arte nuevo del cliente: es el mismo logotipo listo para bordar. Sin esta
    * distinción, retocarlo dentro del estudio volvía a abrir "¡Recibimos tu
@@ -1172,6 +1222,9 @@ function Logo({
    * después dentro del bastidor. `el.logoNombre` solo guarda uno, y el que
    * guarda es el que se va a bordar. */
   const [arteComoLlego, setArteComoLlego] = useState("");
+  /* El recorte automático y su bitácora: el desglose de lo que se le hizo al
+   * arte antes de montarlo en el bastidor. */
+  const [preparado, setPreparado] = useState<ArtePreparado | null>(null);
   /* La posición y la talla del estudio viven aquí porque las comparten dos
    * paneles: el mapa de posiciones del frente y el ajuste. Tocar una posición
    * en el mapa tiene que mover el ajuste, y al revés. */
@@ -1199,17 +1252,45 @@ function Logo({
   /* Arte nuevo = colores nuevos. El sistema abre a decir qué recibió y qué vio,
    * sin que nadie se lo pida, venga por donde venga. */
   useEffect(() => {
-    if (!arteSrc || arteSrc === arteSaludado) return;
-    setArteSaludado(arteSrc);
+    if (!arteSrc || arteSrc === arteSaludado.current) return;
+    arteSaludado.current = arteSrc;
     /* Lo que salió de nuestro propio retoque no se vuelve a saludar: ni se
      * reabre la recepción encima del estudio, ni se tira la medida que ese
      * mismo retoque acaba de fijar. */
     if (arteSrc === artePropio.current) return;
+
+    let vivo = true;
     setArteComoLlego(arteSrc);
     setMapaLeido(null);
     setMedidaAMano(null);
-    setRecepcion(true);
-  }, [arteSrc, arteSaludado]);
+    setPreparado(null);
+
+    /* PRIMERO SE RECORTA, DESPUÉS SE SALUDA. El arte que entra se prepara solo
+     * —contorno, límites, recorte al rectángulo, JPG del sistema— y lo que se
+     * enseña y se borda es ya el preparado. Saludar antes de recortar habría
+     * enseñado los colores y la medida del arte con su margen, que no es el que
+     * se va a bordar.
+     *
+     * Si no se puede preparar no se inventa un recorte: se sigue con el arte
+     * como llegó y el estudio lo dirá. */
+    void prepararElArte(arteSrc, posEstudio)
+      .then((listo) => {
+        if (!vivo) return;
+        if (listo) {
+          setPreparado(listo);
+          artePropio.current = listo.jpeg;
+          onElegir("ARTE-CLIENTE", listo.jpeg, true);
+        }
+      })
+      .finally(() => {
+        if (vivo) setRecepcion(true);
+      });
+
+    return () => {
+      vivo = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [arteSrc]);
   /* El compilador es el camino normal; el estudio manual es la excepcion. */
   const [compilador, setCompilador] = useState(false);
   const archivo = useRef<HTMLInputElement | null>(null);
@@ -1344,7 +1425,13 @@ function Logo({
 
         {recepcion && src && (
           <RecibimosTuLogo
-            src={src}
+            /* LOS COLORES SE LEEN DEL ARTE COMO LLEGO, no del JPG preparado.
+             * El preparado viene aplanado sobre blanco y comprimido en JPEG:
+             * el fondo blanco compite como si fuera un hilo mas -el ERP lee con
+             * ignoreWhite en falso- y la compresion inventa tonos intermedios
+             * en los bordes. El recorte sirve para MEDIR y para BORDAR; para
+             * leer color manda el archivo original, con su transparencia. */
+            src={arteComoLlego || src}
             onLeido={setMapaLeido}
             onConfirmar={(m) => {
               setMapaLeido(m);
@@ -1395,6 +1482,10 @@ function Logo({
                   tecnica={el.tipo}
                   anchoCm={anchoDelArte}
                   altoCm={altoDelArte}
+                  /* Sin medida escrita a mano, el arte arranca encuadrado en
+                   * el bastidor. En cuanto alguien fija una medida, manda esa. */
+                  alMaximo={medidaAMano == null}
+                  preparacion={preparado}
                   posicion={posEstudio}
                   talla={tallaEstudio}
                   onPosicion={setPosEstudio}

@@ -227,10 +227,68 @@ test("los botones hacen lo mismo que la rueda, para la tablet", async ({ page })
   await expect.poll(() => anchoDibujado(page)).toBeGreaterThan(chico);
 });
 
-test("sin retoque no hay antes y después que enseñar", async ({ page }) => {
+test("el arte se recorta solo, sin que nadie lo pida", async ({ page }) => {
   await abrirElEstudio(page);
-  /* Un botón que enseña dos veces la misma imagen es peor que no tenerlo. */
-  await expect(page.getByTestId("antes-y-despues")).toHaveCount(0);
+
+  /* Lo que se monta en el bastidor es SIEMPRE el arte preparado —recortado a
+   * sus límites y aplanado al JPG del sistema—, no el archivo como salió del
+   * celular. Por eso el antes y el después existen desde el primer momento:
+   * no hacen falta botones ni retoques para que el recorte ocurra. */
+  const enElAro = page.getByTestId("logo-en-el-aro");
+  await expect(enElAro).toHaveAttribute("src", /^data:image\/jpeg/);
+  await expect(page.getByTestId("antes-y-despues")).toBeVisible();
+
+  await page.getByTestId("ver-antes").click();
+  await expect(enElAro).toHaveAttribute("src", /^data:image\/png/);
+
+  /* Y se enseña QUÉ se le hizo, paso por paso, con los puntos del contorno. */
+  const desglose = page.getByTestId("desglose-del-arte");
+  await expect(desglose).toBeVisible();
+  await expect(desglose).toContainText(/Recortado a \d+ × \d+ px/);
+  await expect(page.getByTestId("limites-del-arte")).toContainText(/puntos de contorno/i);
+});
+
+test("el logotipo arranca escalado al máximo del bastidor", async ({ page }) => {
+  await abrirElEstudio(page);
+
+  /* Un logotipo chico en medio de un bastidor de 13 cm no es prudencia: es una
+   * prenda que se ve mal y una partida que se cobra de menos. El arranque es el
+   * arte encuadrado en el aro, tocándolo sin pasarlo. */
+  const aro = await page.getByTestId("aro-elegido").innerText();
+  const cmAro = Number(/([\d.]+)\s*cm/.exec(aro)![1]);
+  const texto = await page.getByTestId("previa-del-aro").innerText();
+  const [, ancho, alto] = /Logotipo\s+([\d.]+)\s*×\s*([\d.]+)/.exec(texto)!;
+  const diagonal = Math.hypot(Number(ancho), Number(alto));
+
+  expect(diagonal).toBeLessThanOrEqual(cmAro + 0.05);
+  /* «Al máximo» quiere decir que toca: a menos del 95 % ya no está encuadrado. */
+  expect(diagonal).toBeGreaterThan(cmAro * 0.95);
+
+  /* Y el sistema dice que lo escaló, no lo hace en silencio. */
+  await expect(page.getByTestId("que-hizo")).toContainText(/Se escaló al máximo del bastidor/i);
+});
+
+test("el máximo cambia con la talla, y el logotipo lo sigue", async ({ page }) => {
+  await abrirElEstudio(page);
+  const medida = async () => {
+    const t = await page.getByTestId("previa-del-aro").innerText();
+    return /Logotipo\s+([\d.]+)/.exec(t)![1];
+  };
+  const enGrande = await medida();
+
+  /* El máximo está tabulado talla por talla: cambiar de talla puede cambiar el
+   * tamaño del logotipo, y el encuadre tiene que recalcularse con el de ESA
+   * talla y no heredar el de la anterior. */
+  const tallas = page.getByTestId("tallas").locator("button");
+  await tallas.first().click();
+  await expect(page.getByTestId("respuesta")).toBeVisible();
+  const enChica = await medida();
+
+  /* Igual o más chico, nunca mayor que el de la talla grande. */
+  expect(Number(enChica)).toBeLessThanOrEqual(Number(enGrande));
+  const aro = await page.getByTestId("aro-elegido").innerText();
+  const cmAro = Number(/([\d.]+)\s*cm/.exec(aro)![1]);
+  expect(Number(enChica)).toBeLessThanOrEqual(cmAro);
 });
 
 test("una vez preparado el arte, el bastidor enseña el antes y el después", async ({ page }) => {
@@ -260,7 +318,9 @@ test("una vez preparado el arte, el bastidor enseña el antes y el después", as
 test("al generar el ajuste, el bastidor lo enseña sin tener que aceptarlo", async ({ page }) => {
   await abrirElEstudio(page);
   const enElAro = page.getByTestId("logo-en-el-aro");
-  await expect(enElAro).toHaveAttribute("src", /^data:image\/png/);
+  /* Arranca con el arte ya preparado por el recorte automático. */
+  await expect(enElAro).toHaveAttribute("src", /^data:image\/jpeg/);
+  const alLlegar = await enElAro.getAttribute("src");
 
   await page.getByTestId("retocar-arte").click();
   const compilador = page.getByTestId("compilador-en-linea");
@@ -275,10 +335,11 @@ test("al generar el ajuste, el bastidor lo enseña sin tener que aceptarlo", asy
   /* Y se dice que es una vista, no una decisión. */
   await expect(page.getByTestId("previa-sin-aplicar")).toContainText(/Todavía no se aplica/i);
 
-  /* Cerrar el retoque sin aceptar no deja el fantasma puesto. */
+  /* Cerrar el retoque sin aceptar no deja el fantasma puesto: el aro vuelve al
+   * arte que de verdad tiene el pedido. */
   await page.getByTestId("retocar-arte").click();
   await expect(page.getByTestId("previa-sin-aplicar")).toHaveCount(0);
-  await expect(enElAro).toHaveAttribute("src", /^data:image\/png/);
+  await expect(enElAro).toHaveAttribute("src", alLlegar!);
 });
 
 test("cada paso del estudio se cierra con su propio botón", async ({ page }) => {

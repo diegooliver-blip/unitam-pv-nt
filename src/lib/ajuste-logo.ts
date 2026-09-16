@@ -187,6 +187,10 @@ export type EntradaDeAjuste = {
   /** Técnica, en la numeración del ERP (`Id_TipoLogo`). */
   tipo: number;
   lista: Lista;
+  /** Encuadrar el arte en el bastidor antes de validar: el logotipo sale del
+   *  tamaño más grande que la posición y la talla admiten, conservando la
+   *  proporción. Ver `escalarAlMaximo`. */
+  alMaximo?: boolean;
 };
 
 export type FalloDeAjuste = { motivo: string };
@@ -248,17 +252,39 @@ export function ajustarLogotipo(e: EntradaDeAjuste): AjusteDeLogotipo | FalloDeA
     }
   }
 
-  /* 3 · El encaje, con la regla del ERP: se compara SIEMPRE por exceso. */
-  const encaje = encajar(original, max);
+  /* 3 · El arranque. Con `alMaximo` el arte se encuadra en el bastidor antes de
+   * validar nada: es lo que hace el manual de medidas del ERP y es lo que se
+   * tiene que poder ver. Sin él se respeta la medida que llegó. */
+  let partida: Medida = original;
+  let alTope: Medida | null = null;
+  if (e.alMaximo) {
+    alTope = escalarAlMaximo(max, original.anchoCm / original.altoCm);
+    if (alTope) {
+      partida = alTope;
+      cambios.push({
+        id: "escalado-al-maximo",
+        que: `Se escaló al máximo del bastidor: de ${fmt(original.anchoCm)} × ${fmt(original.altoCm)} cm a ${fmt(alTope.anchoCm)} × ${fmt(alTope.altoCm)} cm.`,
+        porQue:
+          max.modo === "diametro"
+            ? `El arte se encuadra en el aro de ${max.aroCm!.toFixed(1)} cm que "${p.descripcion}" admite en talla ${talla}: la diagonal del logotipo toca el bastidor y no lo pasa. La proporción del arte no se toca.`
+            : `El arte se encuadra en el máximo de "${p.descripcion}" en talla ${talla} (${describirMaximo(max)}), hasta tocar el lado que topa primero. La proporción del arte no se toca.`,
+      });
+    }
+  }
+
+  /* 4 · El encaje, con la regla del ERP: se compara SIEMPRE por exceso. */
+  const encaje = encajar(partida, max);
   const final = encaje.final;
 
   if (encaje.factor < 1) {
     cambios.push({
       id: "reducido-para-caber",
-      que: `Se redujo de ${fmt(original.anchoCm)} × ${fmt(original.altoCm)} cm a ${fmt(final.anchoCm)} × ${fmt(final.altoCm)} cm (${Math.round(encaje.factor * 100)} % del original).`,
+      que: `Se redujo de ${fmt(partida.anchoCm)} × ${fmt(partida.altoCm)} cm a ${fmt(final.anchoCm)} × ${fmt(final.altoCm)} cm (${Math.round(encaje.factor * 100)} % del original).`,
       porQue: `El máximo de "${p.descripcion}" en talla ${talla} es ${describirMaximo(max)}. Se conservó la proporción del arte: el ERP nunca deforma, solo limita.`,
     });
-  } else {
+  } else if (!alTope) {
+    /* Solo cuando la medida llegó dada. Después de encuadrar al bastidor,
+     * decir "no se cambió la medida" contradiría al renglón de arriba. */
     cambios.push({
       id: "cabia-tal-cual",
       que: `No se cambió la medida: ${fmt(final.anchoCm)} × ${fmt(final.altoCm)} cm.`,
@@ -357,6 +383,63 @@ export function ajustarLogotipo(e: EntradaDeAjuste): AjusteDeLogotipo | FalloDeA
 }
 
 export const esFallo = (r: AjusteDeLogotipo | FalloDeAjuste): r is FalloDeAjuste => "motivo" in r;
+
+/* ── El escalado al máximo del bastidor ──────────────────────────────────── */
+
+/** El logotipo más grande que cabe en esta posición y esta talla, con la
+ *  proporción del arte (ancho ÷ alto).
+ *
+ * POR QUÉ ES EL ARRANQUE Y NO UNA OPCIÓN. Un bordado se cobra por el tamaño que
+ * ocupa y se ve por el tamaño que ocupa: dejar el logotipo chico en medio de un
+ * bastidor de 13 cm no es "conservador", es una prenda que se ve mal y una
+ * partida que se cobra de menos. El manual de medidas del ERP trabaja igual —se
+ * marca el recuadro del arte sobre el aro y de ahí salen los centímetros—, así
+ * que el arranque natural es el arte encuadrado al bastidor. Achicarlo después
+ * es una decisión que se toma a mano, con la rueda o con los campos.
+ *
+ * CON ARO SE INSCRIBE, no se compara lado por lado. El tope del ERP es el LADO
+ * MAYOR contra el diámetro (`ManualMedidasEditor.cs`), pero un rectángulo cuyo
+ * lado mayor mide justo el diámetro SOBRESALE del círculo por las esquinas: la
+ * pantalla lo dibujaría fuera del bastidor y sería verdad. Aquí la diagonal es
+ * la que toca el aro, que es la condición geométrica de "cabe dentro del
+ * círculo". Eso nunca viola el tope del ERP —la diagonal siempre es mayor que
+ * el lado mayor— y es lo único que se puede enseñar sin mentir.
+ *
+ * Devuelve `null` cuando la proporción no sirve o el máximo no tiene ningún
+ * número: sin dato no se inventa una medida. */
+export function escalarAlMaximo(max: Maximo, proporcion: number): Medida | null {
+  if (!Number.isFinite(proporcion) || proporcion <= 0) return null;
+
+  if (max.modo === "diametro") {
+    const d = max.aroCm;
+    if (d == null || d <= 0) return null;
+    // ancho² + alto² = d², con ancho = alto × proporción.
+    const alto = d / Math.sqrt(proporcion ** 2 + 1);
+    return { anchoCm: truncar(alto * proporcion), altoCm: truncar(alto) };
+  }
+
+  const porElAncho = max.anchoCm != null ? max.anchoCm : Infinity;
+  const porElAlto = max.altoCm != null ? max.altoCm * proporcion : Infinity;
+  const ancho = Math.min(porElAncho, porElAlto);
+  if (!Number.isFinite(ancho) || ancho <= 0) return null;
+  return { anchoCm: truncar(ancho), altoCm: truncar(ancho / proporcion) };
+}
+
+/** Lo mismo, pero entrando por la clave de la posición y la talla, que es como
+ *  lo tiene la pantalla. `null` si esa posición no existe o esa talla no tiene
+ *  medida capturada: no se hereda la de otra talla. */
+export function maximoParaElArte(
+  posicion: string,
+  talla: string,
+  proporcion: number,
+): { medida: Medida; maximo: Maximo } | null {
+  const p = buscarPosicion(posicion);
+  if (!p) return null;
+  const max = maximoDe(p, talla);
+  if (!max) return null;
+  const medida = escalarAlMaximo(max, proporcion);
+  return medida ? { medida, maximo: max } : null;
+}
 
 /* ── El encaje ───────────────────────────────────────────────────────────── */
 
