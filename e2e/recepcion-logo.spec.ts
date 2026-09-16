@@ -176,3 +176,83 @@ test("el detalle de los bordados vive al lado de RENO, con el pedido completo", 
   await expect(detalle).not.toContainText("ARTE-CLIENTE");
   await expect(detalle).toContainText(/Arte del cliente/i);
 });
+
+/** La medida que el bastidor dice tener, en centímetros de ancho. */
+async function anchoDibujado(page: Page): Promise<number> {
+  const t = await page.getByTestId("previa-del-aro").innerText();
+  const m = /Logotipo\s+([\d.]+)\s*×/.exec(t);
+  if (!m) throw new Error(`No se pudo leer la medida de: ${t}`);
+  return Number(m[1]);
+}
+
+async function abrirElEstudio(page: Page) {
+  await hastaElPaso3(page);
+  await subirArte(page);
+  await expect(page.getByTestId("hilos-detectados").locator("li").first()).toBeVisible();
+  await page.getByTestId("ir-a-ajustar-hilos").click();
+  await expect(page.getByTestId("previa-del-aro")).toBeVisible();
+}
+
+test("la rueda del mouse sobre el logotipo cambia su tamaño real", async ({ page }) => {
+  await abrirElEstudio(page);
+  const antes = await anchoDibujado(page);
+
+  /* Hacia abajo achica. Se mide aquí porque achicar siempre se puede: crecer
+   * topa en el máximo de la posición, que es justo lo que debe topar. */
+  await page.getByTestId("lienzo-del-aro").hover();
+  await page.mouse.wheel(0, 120);
+  await page.mouse.wheel(0, 120);
+  await expect
+    .poll(() => anchoDibujado(page), { message: "la rueda no achicó el logotipo" })
+    .toBeLessThan(antes);
+
+  const chico = await anchoDibujado(page);
+  await page.mouse.wheel(0, -120);
+  await expect
+    .poll(() => anchoDibujado(page), { message: "la rueda no agrandó el logotipo" })
+    .toBeGreaterThan(chico);
+
+  /* No es un zoom: lo que cambió es la medida con la que se va a bordar, y por
+   * eso la respuesta de mostrador cambió con ella. */
+  await expect(page.getByTestId("respuesta")).toContainText(/cm/);
+});
+
+test("los botones hacen lo mismo que la rueda, para la tablet", async ({ page }) => {
+  await abrirElEstudio(page);
+  const antes = await anchoDibujado(page);
+  await page.getByTestId("achicar-logo").click();
+  await expect.poll(() => anchoDibujado(page)).toBeLessThan(antes);
+  const chico = await anchoDibujado(page);
+  await page.getByTestId("agrandar-logo").click();
+  await expect.poll(() => anchoDibujado(page)).toBeGreaterThan(chico);
+});
+
+test("sin retoque no hay antes y después que enseñar", async ({ page }) => {
+  await abrirElEstudio(page);
+  /* Un botón que enseña dos veces la misma imagen es peor que no tenerlo. */
+  await expect(page.getByTestId("antes-y-despues")).toHaveCount(0);
+});
+
+test("una vez preparado el arte, el bastidor enseña el antes y el después", async ({ page }) => {
+  await abrirElEstudio(page);
+  await page.getByTestId("retocar-arte").click();
+  const compilador = page.getByTestId("compilador-en-linea");
+  await compilador.getByPlaceholder(/Mantenimiento/i).fill("PRUEBA");
+  await compilador.getByRole("button", { name: /^AJUSTAR LOGOTIPO$/ }).click();
+  /* Con una imagen que llena el cuadro el recorte sale dudoso, que es el caso
+   * de todos los dias: el arte preparado se usa igual, con el aviso puesto. */
+  const usar = compilador.getByTestId("usar-aunque-dudoso");
+  const limpio = compilador.getByRole("button", { name: /USAR LOGOTIPO/i });
+  await expect(usar.or(limpio).first()).toBeVisible();
+  await usar.or(limpio).first().click();
+
+  /* Lo que se borda es el arte preparado, y eso es lo que se dibuja adentro. */
+  await expect(page.getByTestId("antes-y-despues")).toBeVisible();
+  await expect(page.getByTestId("logo-en-el-aro")).toHaveAttribute("data-version", "despues");
+  await page.getByTestId("ver-antes").click();
+  await expect(page.getByTestId("logo-en-el-aro")).toHaveAttribute("data-version", "antes");
+
+  /* Y el retoque NO es arte nuevo del cliente: no vuelve a saludar encima del
+   * estudio ni tira la medida que el propio retoque acaba de fijar. */
+  await expect(page.getByTestId("recibimos-tu-logo")).toHaveCount(0);
+});

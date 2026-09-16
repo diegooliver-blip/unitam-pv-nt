@@ -1162,6 +1162,16 @@ function Logo({
    * cada uno era garantía de olvidar alguno. De hecho se olvidó el del celular.
    * Lo que cambia es el logotipo; eso es lo que hay que escuchar. */
   const [arteSaludado, setArteSaludado] = useState("");
+  /* El arte que preparamos NOSOTROS —el recorte, el aplanado, el contorno— no
+   * es arte nuevo del cliente: es el mismo logotipo listo para bordar. Sin esta
+   * distinción, retocarlo dentro del estudio volvía a abrir "¡Recibimos tu
+   * logo!" encima del estudio y tiraba la medida que el retoque acababa de
+   * fijar, porque el aviso de arte nuevo no sabe distinguir quién lo trajo. */
+  const artePropio = useRef("");
+  /* El arte COMO LLEGÓ, guardado aparte para poder enseñar el antes y el
+   * después dentro del bastidor. `el.logoNombre` solo guarda uno, y el que
+   * guarda es el que se va a bordar. */
+  const [arteComoLlego, setArteComoLlego] = useState("");
   /* La posición y la talla del estudio viven aquí porque las comparten dos
    * paneles: el mapa de posiciones del frente y el ajuste. Tocar una posición
    * en el mapa tiene que mover el ajuste, y al revés. */
@@ -1191,6 +1201,11 @@ function Logo({
   useEffect(() => {
     if (!arteSrc || arteSrc === arteSaludado) return;
     setArteSaludado(arteSrc);
+    /* Lo que salió de nuestro propio retoque no se vuelve a saludar: ni se
+     * reabre la recepción encima del estudio, ni se tira la medida que ese
+     * mismo retoque acaba de fijar. */
+    if (arteSrc === artePropio.current) return;
+    setArteComoLlego(arteSrc);
     setMapaLeido(null);
     setMedidaAMano(null);
     setRecepcion(true);
@@ -1375,6 +1390,7 @@ function Logo({
               <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-10">
                 <EstudioDeBordado
                   src={src}
+                  srcOriginal={arteComoLlego}
                   modelo="PLCGCCFJ62"
                   tecnica={el.tipo}
                   anchoCm={anchoDelArte}
@@ -1386,7 +1402,10 @@ function Logo({
                   mapa={mapaLeido}
                   onMapa={setMapaLeido}
                   onMedida={(a, b) => setMedidaAMano({ ancho: a, alto: b })}
-                  onArte={(d) => onElegir("ARTE-CLIENTE", d, true)}
+                  onArte={(d) => {
+                    artePropio.current = d;
+                    onElegir("ARTE-CLIENTE", d, true);
+                  }}
                 />
               </div>
             </div>

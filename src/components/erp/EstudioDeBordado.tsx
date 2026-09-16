@@ -48,6 +48,9 @@ type Pestana = (typeof PESTANAS)[number]["id"];
 
 type Props = {
   src: string;
+  /** El arte como llegó del cliente, cuando el de arriba ya es otro porque se
+   *  preparó para bordar. Sirve para el antes y el después del bastidor. */
+  srcOriginal?: string;
   modelo: string;
   tecnica: string;
   anchoCm: number | null;
@@ -67,6 +70,7 @@ type Props = {
 
 export function EstudioDeBordado({
   src,
+  srcOriginal,
   modelo,
   tecnica,
   anchoCm,
@@ -130,6 +134,7 @@ export function EstudioDeBordado({
       {pestana === "donde" && (
         <DondeVa
           src={src}
+          srcOriginal={srcOriginal}
           modelo={modelo}
           talla={talla}
           posicion={posicion}
@@ -224,8 +229,22 @@ function Dato({ etiqueta, valor, pie }: { etiqueta: string; valor: string; pie: 
 
 const LUGARES = ["Pecho izquierdo", "Pecho derecho", "Frente centrado", "Manga", "Espalda"];
 
+/** Medio centímetro. Por debajo de eso no hay bordado que valga: es el mínimo
+ *  con el que el área trabaja una puntada legible. */
+const MINIMO_CM = 0.5;
+
+/** Un empujón de rueda, ya redondeado al décimo de centímetro que se teclea a
+ *  mano. Si el redondeo se come el cambio —2.0 × 1.04 vuelve a 2.0— se mueve un
+ *  décimo a la fuerza, porque una rueda que no mueve nada se siente rota. */
+function conLaRueda(cm: number, factor: number): number {
+  const v = Math.round(cm * factor * 10) / 10;
+  const movido = v !== cm ? v : Math.round((cm + (factor > 1 ? 0.1 : -0.1)) * 10) / 10;
+  return Math.max(MINIMO_CM, movido);
+}
+
 function DondeVa({
   src,
+  srcOriginal,
   modelo,
   talla,
   posicion,
@@ -240,6 +259,7 @@ function DondeVa({
 }: {
   onListo: () => void;
   src: string;
+  srcOriginal?: string | undefined;
   anchoCm: number | null;
   altoCm: number | null;
   onMedida: (a: number, b: number) => void;
@@ -295,6 +315,24 @@ function DondeVa({
        * segundo deja ver cómo cambió la medida antes de mover la pantalla. */
       avanzar();
     }
+  };
+
+  /** Agrandar o achicar el logotipo desde el bastidor, con la rueda o con los
+   *  dos botones.
+   *
+   *  SE MIDE DESDE LO QUE SE VE, no desde lo que se pidió. Si alguien escribió
+   *  20 cm en una posición que topa en 8, lo dibujado son 8: rodar hacia abajo
+   *  tiene que achicar desde ahí y no gastar quince muescas bajando de 20 a 8
+   *  sin que la pantalla se mueva. Hacia arriba el sistema vuelve a reducir y
+   *  lo dice en «Qué hizo el sistema»: el tope se ve, no se adivina.
+   *
+   *  La proporción se conserva siempre. Un logotipo deformado es de los errores
+   *  que se descubren ya bordados. */
+  const escalarEnElAro = (factor: number) => {
+    if (!ajuste) return;
+    const { anchoCm: a, altoCm: b } = ajuste.final;
+    const ancho = conLaRueda(a, factor);
+    onMedida(ancho, Math.max(MINIMO_CM, Math.round((ancho / (a / b)) * 10) / 10));
   };
 
   /* Se avisa una sola vez por visita: si alguien vuelve a "Medida y lugar" a
@@ -466,6 +504,8 @@ function DondeVa({
               anchoCm={ajuste.final.anchoCm}
               altoCm={ajuste.final.altoCm}
               src={src}
+              srcOriginal={srcOriginal ?? null}
+              onEscalar={escalarEnElAro}
             />
           ) : (
             <p className="text-xs text-muted-foreground">

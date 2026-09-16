@@ -1,4 +1,5 @@
-import { TriangleAlert } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Minus, Plus, TriangleAlert } from "lucide-react";
 import { aroParaLaPosicion, topeDeLaPosicionElegida, noCabeEnLaPosicion } from "@/lib/aro-posicion";
 import { describirTope } from "@/lib/posicion-talla";
 
@@ -15,7 +16,18 @@ import { describirTope } from "@/lib/posicion-talla";
  * donde quepa sin pasarse del que la posición admite
  * (`aroParaLaPosicion`, leída del ERP). Cuando no cabe en ninguno, se dice con
  * todas sus letras en vez de dibujar algo que no se va a poder bordar.
+ *
+ * LA RUEDA NO ES UN ZOOM. Rodar el mouse sobre el logotipo cambia su TAMAÑO
+ * REAL, no el del dibujo: el bastidor se queda del tamaño que es y el logotipo
+ * crece o se achica dentro de él, que es la única manera de que el dibujo siga
+ * queriendo decir algo. Por eso el mismo gesto mueve la medida en centímetros,
+ * el tamaño cobrable y el precio. Si se pide más de lo que la posición admite,
+ * el dibujo deja de crecer porque el sistema ya lo redujo, y ahí mismo se dice.
  */
+
+/** Cuánto crece o se achica por cada muesca de la rueda. Suficiente para
+ *  notarlo de un empujón y chico para no pasarse de largo del máximo. */
+const PASO_RUEDA = 1.04;
 
 type Props = {
   /** Clave de la posición del catálogo (`linea+sublinea+clave` o la clave). */
@@ -26,13 +38,52 @@ type Props = {
    *  sirve para medir pero no para decidir: lo que se quiere ver es si el
    *  logotipo del cliente entra en ese bastidor. */
   src?: string | null;
+  /** El arte COMO LLEGÓ, cuando ya no es el que se va a bordar. Con los dos se
+   *  puede ver el antes y el después: recortado, aplanado y sin fondo, un
+   *  logotipo cambia lo bastante como para que valga la pena poder comparar. */
+  srcOriginal?: string | null;
+  /** Rodar la rueda sobre el logotipo pide agrandarlo o achicarlo. Quien
+   *  recibe decide qué hacer con el factor: aquí no se toca la medida. */
+  onEscalar?: (factor: number) => void;
 };
 
-export function PreviaDelAro({ posicion, anchoCm, altoCm, src = null }: Props) {
+export function PreviaDelAro({
+  posicion,
+  anchoCm,
+  altoCm,
+  src = null,
+  srcOriginal = null,
+  onEscalar,
+}: Props) {
   const tope = topeDeLaPosicionElegida(posicion);
   const diagonal = Math.sqrt(anchoCm ** 2 + altoCm ** 2);
   const { aro, motivo } = aroParaLaPosicion(tope, diagonal);
   const noCabe = noCabeEnLaPosicion(tope, anchoCm, altoCm);
+
+  /* Hay antes y después solo cuando de verdad son dos imágenes distintas: un
+   * botón que enseña lo mismo dos veces es peor que no tenerlo. */
+  const hayDosVersiones = Boolean(src && srcOriginal && srcOriginal !== src);
+  const [verOriginal, setVerOriginal] = useState(false);
+  const alAro = hayDosVersiones && verOriginal ? srcOriginal : src;
+
+  /* La rueda se escucha en el elemento y NO de forma pasiva, porque hay que
+   * cancelar el desplazamiento de la página: si no, agrandar el logotipo se
+   * lleva la pantalla hacia abajo y se pierde de vista justo lo que se está
+   * mirando. React registra `onWheel` como pasivo, así que no sirve aquí. */
+  const lienzo = useRef<HTMLDivElement | null>(null);
+  const escalar = useRef(onEscalar);
+  escalar.current = onEscalar;
+  useEffect(() => {
+    const el = lienzo.current;
+    if (!el) return;
+    const alRodar = (e: WheelEvent) => {
+      if (!escalar.current || e.deltaY === 0) return;
+      e.preventDefault();
+      escalar.current(e.deltaY < 0 ? PASO_RUEDA : 1 / PASO_RUEDA);
+    };
+    el.addEventListener("wheel", alRodar, { passive: false });
+    return () => el.removeEventListener("wheel", alRodar);
+  }, []);
 
   /* El lienzo se escala al mayor de los dos, para que nunca se salga del marco
    * aunque el logotipo exceda al aro: justo ese caso es el que hay que ver. */
@@ -46,47 +97,116 @@ export function PreviaDelAro({ posicion, anchoCm, altoCm, src = null }: Props) {
 
   return (
     <div className="flex gap-3" data-testid="previa-del-aro">
-      <div
-        className="relative shrink-0 rounded-xl border border-border bg-background"
-        style={{ width: LADO, height: LADO }}
-        aria-hidden
-      >
-        {aro != null && (
-          <span
-            className={`absolute rounded-full border-2 border-dashed ${
-              seSale ? "border-destructive" : "border-primary/60"
-            }`}
-            style={{
-              width: dAro,
-              height: dAro,
-              left: (LADO - dAro) / 2,
-              top: (LADO - dAro) / 2,
-            }}
-          />
+      <div className="shrink-0">
+        <div
+          ref={lienzo}
+          className={`relative rounded-xl border border-border bg-background ${
+            onEscalar ? "cursor-ns-resize" : ""
+          }`}
+          style={{ width: LADO, height: LADO, overscrollBehavior: "contain" }}
+          role="group"
+          aria-label={`Logotipo de ${anchoCm.toFixed(1)} por ${altoCm.toFixed(1)} centímetros dentro del bastidor`}
+          data-testid="lienzo-del-aro"
+        >
+          {aro != null && (
+            <span
+              aria-hidden
+              className={`absolute rounded-full border-2 border-dashed ${
+                seSale ? "border-destructive" : "border-primary/60"
+              }`}
+              style={{
+                width: dAro,
+                height: dAro,
+                left: (LADO - dAro) / 2,
+                top: (LADO - dAro) / 2,
+              }}
+            />
+          )}
+          {alAro ? (
+            <img
+              src={alAro}
+              alt=""
+              aria-hidden
+              data-testid="logo-en-el-aro"
+              data-version={hayDosVersiones && verOriginal ? "antes" : "despues"}
+              className={`absolute object-contain ${seSale ? "ring-2 ring-destructive" : ""}`}
+              style={{
+                width: wLogo,
+                height: hLogo,
+                left: (LADO - wLogo) / 2,
+                top: (LADO - hLogo) / 2,
+              }}
+            />
+          ) : (
+            <span
+              aria-hidden
+              className={`absolute rounded-sm ${seSale ? "bg-destructive/40" : "bg-primary/30"}`}
+              style={{
+                width: wLogo,
+                height: hLogo,
+                left: (LADO - wLogo) / 2,
+                top: (LADO - hLogo) / 2,
+              }}
+            />
+          )}
+        </div>
+
+        {/* ── Agrandar y achicar ───────────────────────────────────────
+         * La rueda es el gesto cómodo en el mostrador con mouse; los dos
+         * botones existen porque el punto de venta corre en tablet, donde no
+         * hay rueda que rodar. Es la misma acción por dos caminos, no dos
+         * maneras distintas de medir. */}
+        {onEscalar && (
+          <div className="mt-1.5 flex items-center gap-1.5" data-testid="escalar-en-el-aro">
+            <button
+              type="button"
+              onClick={() => onEscalar(1 / PASO_RUEDA)}
+              data-testid="achicar-logo"
+              aria-label="Achicar el logotipo"
+              className="press rounded-lg border border-border bg-background p-1.5 text-muted-foreground"
+            >
+              <Minus className="size-3.5" aria-hidden />
+            </button>
+            <button
+              type="button"
+              onClick={() => onEscalar(PASO_RUEDA)}
+              data-testid="agrandar-logo"
+              aria-label="Agrandar el logotipo"
+              className="press rounded-lg border border-border bg-background p-1.5 text-muted-foreground"
+            >
+              <Plus className="size-3.5" aria-hidden />
+            </button>
+            <span className="text-[10px] leading-tight text-muted-foreground">
+              o rueda el mouse
+              <br />
+              sobre el logotipo
+            </span>
+          </div>
         )}
-        {src ? (
-          <img
-            src={src}
-            alt=""
-            data-testid="logo-en-el-aro"
-            className={`absolute object-contain ${seSale ? "ring-2 ring-destructive" : ""}`}
-            style={{
-              width: wLogo,
-              height: hLogo,
-              left: (LADO - wLogo) / 2,
-              top: (LADO - hLogo) / 2,
-            }}
-          />
-        ) : (
-          <span
-            className={`absolute rounded-sm ${seSale ? "bg-destructive/40" : "bg-primary/30"}`}
-            style={{
-              width: wLogo,
-              height: hLogo,
-              left: (LADO - wLogo) / 2,
-              top: (LADO - hLogo) / 2,
-            }}
-          />
+
+        {/* ── El antes y el después ─────────────────────────────────── */}
+        {hayDosVersiones && (
+          <div className="mt-1.5" data-testid="antes-y-despues">
+            <div className="flex gap-1">
+              <BotonVersion
+                activo={!verOriginal}
+                onClick={() => setVerOriginal(false)}
+                testid="ver-despues"
+                texto="Después"
+              />
+              <BotonVersion
+                activo={verOriginal}
+                onClick={() => setVerOriginal(true)}
+                testid="ver-antes"
+                texto="Antes"
+              />
+            </div>
+            <p className="mt-1 text-[10px] leading-tight text-muted-foreground">
+              {verOriginal
+                ? "Así lo subió el cliente."
+                : "Así se va a bordar: ya recortado y preparado."}
+            </p>
+          </div>
         )}
       </div>
 
@@ -113,5 +233,33 @@ export function PreviaDelAro({ posicion, anchoCm, altoCm, src = null }: Props) {
         )}
       </div>
     </div>
+  );
+}
+
+function BotonVersion({
+  activo,
+  onClick,
+  testid,
+  texto,
+}: {
+  activo: boolean;
+  onClick: () => void;
+  testid: string;
+  texto: string;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      data-testid={testid}
+      aria-pressed={activo}
+      className={`press flex-1 rounded-lg border px-2 py-1 text-[11px] font-bold ${
+        activo
+          ? "border-primary bg-primary text-primary-foreground"
+          : "border-border bg-background text-muted-foreground"
+      }`}
+    >
+      {texto}
+    </button>
   );
 }

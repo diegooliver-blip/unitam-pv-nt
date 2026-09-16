@@ -296,16 +296,34 @@ export function AjustarLogotipo({
 
           <div className="mt-4 flex flex-wrap gap-3">
             {dudoso ? (
-              onAjustarAMano && (
+              <>
+                {onAjustarAMano && (
+                  <button
+                    type="button"
+                    onClick={onAjustarAMano}
+                    className="touch press inline-flex min-h-12 items-center gap-2 rounded-xl border-2 border-warning bg-card px-5 text-sm font-bold text-warning-foreground"
+                  >
+                    <PencilRuler className="size-4" />
+                    Ajustar a mano
+                  </button>
+                )}
+                {/* SALIDA, NO ATAJO. Cuando el recorte sale dudoso —una foto que
+                 * llena el cuadro es el caso de todos los días— antes no quedaba
+                 * NINGÚN botón: quien atiende llegaba a un callejón sin salida y
+                 * el arte preparado no se podía usar. El resultado se puede usar
+                 * igual, pero con su nombre puesto y en tono de aviso, con los
+                 * reparos de arriba a la vista. Marcado, nunca en silencio. */}
                 <button
                   type="button"
-                  onClick={onAjustarAMano}
-                  className="touch press inline-flex min-h-12 items-center gap-2 rounded-xl border-2 border-warning bg-card px-5 text-sm font-bold text-warning-foreground"
+                  disabled={sinNombre}
+                  onClick={() => onUsar(r)}
+                  data-testid="usar-aunque-dudoso"
+                  className="touch press inline-flex min-h-12 items-center gap-2 rounded-xl border-2 border-warning bg-card px-5 text-sm font-bold text-warning-foreground disabled:cursor-not-allowed disabled:opacity-50"
                 >
-                  <PencilRuler className="size-4" />
-                  Ajustar a mano
+                  <Check className="size-4" strokeWidth={3} />
+                  Usarlo así, ya lo revisé
                 </button>
-              )
+              </>
             ) : (
               <button
                 type="button"
