@@ -11,6 +11,7 @@ import { Paso2Prendas } from "@/components/flujo/Paso2Prendas";
 import { Paso3Bordado } from "@/components/flujo/Paso3Bordado";
 import { Paso4Cerrar } from "@/components/flujo/Paso4Cerrar";
 import { Reno } from "@/components/reno/Reno";
+import { DetalleDeBordados } from "@/components/flujo/DetalleDeBordados";
 import { ChecklistCierre } from "@/components/ChecklistCierre";
 
 export const Route = createFileRoute("/")({
@@ -187,6 +188,10 @@ function Flujo() {
                 onIrBordado={() => ir(2)}
                 onIrCerrar={() => ir(3)}
               />
+              {/* El detalle de los bordados vive aquí, no dentro del paso 3:
+               * es una lectura del pedido completo, y en la columna de trabajo
+               * solo se veía la partida que se estaba editando. */}
+              {paso === 2 && <DetalleDeBordados />}
             </aside>
           </div>
         ) : folio ? (

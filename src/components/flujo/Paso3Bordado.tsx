@@ -400,10 +400,24 @@ function Modelado({ onVolver, onContinuar }: { onVolver: () => void; onContinuar
 
       {conBordado.map((p) => {
         const foto = fotoDe(p.modelo);
-        const vistas =
-          foto && foto.vistas.length > 0
-            ? VISTAS_ORDEN.filter((v) => foto.vistas.some((x) => x[0] === v))
-            : (["Frente"] as const);
+        /* Solo las vistas que LLEVAN algo. Enseñar la espalda vacía de una
+         * prenda que solo lleva logotipo al pecho no informa: obliga a mirar
+         * cuatro fotos para encontrar la que importa, y en mostrador eso es
+         * tiempo del cliente. */
+        const vistasDelRenglon = (r: { elecciones: Record<string, Eleccion> }) => {
+          const conAlgo = POSICIONES_PREVIA.filter((pos) => r.elecciones[pos.clave]).map((pos) =>
+            vistaDePosicion(pos.nombre),
+          );
+          const hay = new Set(conAlgo);
+          const posibles =
+            foto && foto.vistas.length > 0
+              ? VISTAS_ORDEN.filter((v) => foto.vistas.some((x) => x[0] === v))
+              : (["Frente"] as const);
+          const filtradas = posibles.filter((v) => hay.has(v));
+          /* Si la vista que toca no existe para este modelo, el compuesto cae
+           * al frente: enseñarlo es mejor que no enseñar nada. */
+          return filtradas.length > 0 ? filtradas : (["Frente"] as const);
+        };
         return (
           <section key={p.id} className="mt-6">
             <h3 className="text-sm font-bold text-foreground">{p.descripcion}</h3>
@@ -413,37 +427,40 @@ function Modelado({ onVolver, onContinuar }: { onVolver: () => void; onContinuar
 
             {p.renglones
               .filter((r) => r.cantidad > 0 && bordadosDeRenglon(r).length > 0)
-              .map((r) => (
-                <div key={r.sku} className="mt-3">
-                  <p className="mb-2 inline-flex items-center gap-2 rounded-full bg-navy px-3 py-1 text-[11px] font-bold text-white">
-                    {r.cantidad} piezas · talla {r.talla}
-                    {r.recorte && " · manga recortada"}
-                  </p>
-                  <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                    {vistas.map((v, iV) => (
-                      <li key={v} className="stagger" style={{ ["--i" as string]: String(iV) }}>
-                        <button
-                          type="button"
-                          onClick={() => setZoom({ foto, vista: v, renglon: r })}
-                          className="press block w-full text-left"
-                          aria-label={`Ver de cerca ${v}`}
-                        >
-                          <BordadoCompuesto foto={foto} vista={v} renglon={r} />
-                          <span className="mt-1 block text-center text-[11px] font-semibold text-muted-foreground">
-                            {v}
-                          </span>
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                  {foto && foto.vistas.length <= 1 && (
-                    <p className="mt-1.5 text-[11px] leading-snug text-warning-foreground">
-                      De este modelo solo hay una vista fotográfica. Las demás quedan pendientes de
-                      recibir, así que no se simulan.
+              .map((r) => {
+                const vistas = vistasDelRenglon(r);
+                return (
+                  <div key={r.sku} className="mt-3">
+                    <p className="mb-2 inline-flex items-center gap-2 rounded-full bg-navy px-3 py-1 text-[11px] font-bold text-white">
+                      {r.cantidad} piezas · talla {r.talla}
+                      {r.recorte && " · manga recortada"}
                     </p>
-                  )}
-                </div>
-              ))}
+                    <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                      {vistas.map((v, iV) => (
+                        <li key={v} className="stagger" style={{ ["--i" as string]: String(iV) }}>
+                          <button
+                            type="button"
+                            onClick={() => setZoom({ foto, vista: v, renglon: r })}
+                            className="press block w-full text-left"
+                            aria-label={`Ver de cerca ${v}`}
+                          >
+                            <BordadoCompuesto foto={foto} vista={v} renglon={r} />
+                            <span className="mt-1 block text-center text-[11px] font-semibold text-muted-foreground">
+                              {v}
+                            </span>
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                    {foto && foto.vistas.length <= 1 && (
+                      <p className="mt-1.5 text-[11px] leading-snug text-warning-foreground">
+                        De este modelo solo hay una vista fotográfica. Las demás quedan pendientes
+                        de recibir, así que no se simulan.
+                      </p>
+                    )}
+                  </div>
+                );
+              })}
           </section>
         );
       })}
@@ -913,68 +930,6 @@ function Editor({ partida, generando }: { partida: Partida; generando: boolean }
                   </div>
                 );
               })()}
-
-            <div className="rounded-2xl border border-border bg-secondary/60 px-4 py-3">
-              <p className="mb-2 text-[10px] font-bold tracking-wider text-muted-foreground uppercase">
-                Cómo va quedando
-              </p>
-              <ul className="space-y-2 text-xs">
-                {renglones.map((r) => {
-                  const bs = bordadosDeRenglon(r);
-                  return (
-                    <li key={r.sku}>
-                      <button
-                        type="button"
-                        onClick={() => setSku(r.sku)}
-                        className="flex w-full items-center justify-between gap-2 text-left"
-                      >
-                        <span className="font-bold text-foreground">
-                          {r.cantidad} × {r.talla}
-                        </span>
-                        <span className="font-bold tabular-nums">
-                          {formatoMXN(
-                            bs.reduce(
-                              (a, e) => a + precioBordado(e.tipo, e.tamano, lista) * r.cantidad,
-                              0,
-                            ),
-                          )}
-                        </span>
-                      </button>
-                      {bs.length === 0 ? (
-                        <p className="text-[11px] text-muted-foreground">Sin logotipos</p>
-                      ) : (
-                        <ul className="mt-0.5 space-y-0.5">
-                          {POSICIONES_PREVIA.filter((p) => r.elecciones[p.clave]).map((p) => {
-                            const e = r.elecciones[p.clave]!;
-                            const listo = Boolean(e.logo || e.texto.texto.trim());
-                            return (
-                              <li
-                                key={p.clave}
-                                className="flex items-center gap-1.5 text-[11px] text-muted-foreground"
-                              >
-                                {listo ? (
-                                  <Check className="size-3 shrink-0 text-success" strokeWidth={3} />
-                                ) : (
-                                  <span className="size-3 shrink-0 rounded-full border-2 border-warning" />
-                                )}
-                                <span className="truncate">
-                                  {p.nombre} ·{" "}
-                                  {e.modo === "texto"
-                                    ? `“${e.texto.texto || "falta el texto"}”`
-                                    : e.arteDelCliente
-                                      ? "arte del cliente"
-                                      : e.logo || "falta el logotipo"}
-                                </span>
-                              </li>
-                            );
-                          })}
-                        </ul>
-                      )}
-                    </li>
-                  );
-                })}
-              </ul>
-            </div>
           </>
         )}
       </div>

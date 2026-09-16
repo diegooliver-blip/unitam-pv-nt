@@ -131,3 +131,48 @@ test("el paso 3 dice en qué va el logotipo sin abrir nada", async ({ page }) =>
   await expect(page.getByTestId("estado-logo")).toContainText(/hilos/);
   await expect(page.getByTestId("estado-logo")).toContainText(/digitalización \$/);
 });
+
+test("el bastidor enseña el arte real adentro, no un rectángulo", async ({ page }) => {
+  await hastaElPaso3(page);
+  await subirArte(page);
+  await expect(page.getByTestId("hilos-detectados").locator("li").first()).toBeVisible();
+  await page.getByTestId("ir-a-ajustar-hilos").click();
+  /* Un aro de 13 cm y un logotipo de 8 × 4 son dos números que no dicen nada
+   * hasta que se ve uno dentro del otro. */
+  await expect(page.getByTestId("logo-en-el-aro")).toBeVisible();
+});
+
+test("elegir el lugar pasa solo a los colores", async ({ page }) => {
+  await hastaElPaso3(page);
+  await subirArte(page);
+  await expect(page.getByTestId("hilos-detectados").locator("li").first()).toBeVisible();
+  await page.getByTestId("ir-a-ajustar-hilos").click();
+  await expect(page.getByTestId("pestana-donde")).toHaveAttribute("aria-current", "step");
+
+  /* Elegir el lugar ES terminar ese paso: pedir además un toque en la pestaña
+   * de al lado sería cobrar dos veces la misma decisión. */
+  await page.getByTestId("lugar-Pecho-derecho").click();
+  await expect(page.getByTestId("pestana-hilos")).toHaveAttribute("aria-current", "step");
+});
+
+test("el detalle de los bordados vive al lado de RENO, con el pedido completo", async ({
+  page,
+}) => {
+  await hastaElPaso3(page);
+  const detalle = page.getByTestId("detalle-bordados");
+  await expect(detalle).toBeVisible();
+  await expect(detalle).toContainText(/Todavía no hay ningún bordado/i);
+
+  await subirArte(page);
+  await expect(page.getByTestId("hilos-detectados").locator("li").first()).toBeVisible();
+  await page
+    .getByTestId("recibimos-tu-logo")
+    .getByRole("button", { name: /Cerrar/ })
+    .click();
+
+  await expect(detalle).toContainText(/Bordados del pedido/i);
+  await expect(detalle).toContainText(/talla/i);
+  /* El centinela interno no se enseña: es el nombre de una variable. */
+  await expect(detalle).not.toContainText("ARTE-CLIENTE");
+  await expect(detalle).toContainText(/Arte del cliente/i);
+});

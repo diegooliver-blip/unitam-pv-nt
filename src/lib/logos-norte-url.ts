@@ -34,6 +34,14 @@ export function nombreDeLogo(
   const nombre = (logoNombre ?? "").trim();
   if (nombre !== "" && !esArteIncrustado(nombre)) return nombre;
   const clave = (logo ?? "").trim();
+  /* `ARTE-CLIENTE` es un centinela interno, no una clave del catálogo: marca
+   * que el arte lo trajo el cliente y todavía no tiene folio. Enseñarlo tal
+   * cual —en el desglose, en el papel, en boca de RENO— es enseñar el nombre de
+   * una variable. */
+  if (clave === CLAVE_ARTE_DEL_CLIENTE) return "Arte del cliente";
   if (clave !== "" && !esArteIncrustado(clave)) return clave;
   return siNoHay;
 }
+
+/** El centinela con el que se guarda el arte que trae el cliente. */
+export const CLAVE_ARTE_DEL_CLIENTE = "ARTE-CLIENTE";

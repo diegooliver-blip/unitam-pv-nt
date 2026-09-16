@@ -135,6 +135,7 @@ export function EstudioDeBordado({
           posicion={posicion}
           onPosicion={onPosicion}
           onTalla={onTalla}
+          onListo={() => setPestana("hilos")}
           ajuste={ajuste}
           anchoCm={anchoCm}
           altoCm={altoCm}
@@ -230,12 +231,14 @@ function DondeVa({
   posicion,
   onPosicion,
   onTalla,
+  onListo,
   ajuste,
   anchoCm,
   altoCm,
   onMedida,
   onArte,
 }: {
+  onListo: () => void;
   src: string;
   anchoCm: number | null;
   altoCm: number | null;
@@ -287,7 +290,20 @@ function DondeVa({
     if (primera) {
       onPosicion(clavePosicion(primera));
       setVerVariantes(false);
+      /* Elegir el lugar ES terminar este paso. Pedir además un toque en la
+       * pestaña de al lado sería cobrar dos veces la misma decisión. El medio
+       * segundo deja ver cómo cambió la medida antes de mover la pantalla. */
+      avanzar();
     }
+  };
+
+  /* Se avisa una sola vez por visita: si alguien vuelve a "Medida y lugar" a
+   * corregir, la pantalla no se le escapa otra vez de las manos. */
+  const [yaAvanzo, setYaAvanzo] = useState(false);
+  const avanzar = () => {
+    if (yaAvanzo) return;
+    setYaAvanzo(true);
+    window.setTimeout(onListo, 550);
   };
 
   return (
@@ -361,7 +377,10 @@ function DondeVa({
                         <li key={c}>
                           <button
                             type="button"
-                            onClick={() => onPosicion(c)}
+                            onClick={() => {
+                              onPosicion(c);
+                              avanzar();
+                            }}
                             data-testid={`variante-${c}`}
                             aria-pressed={es}
                             className={`w-full rounded-lg px-2 py-1.5 text-left ${
@@ -446,6 +465,7 @@ function DondeVa({
               posicion={ajuste.posicion.clave}
               anchoCm={ajuste.final.anchoCm}
               altoCm={ajuste.final.altoCm}
+              src={src}
             />
           ) : (
             <p className="text-xs text-muted-foreground">

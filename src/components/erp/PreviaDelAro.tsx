@@ -22,9 +22,13 @@ type Props = {
   posicion: string;
   anchoCm: number;
   altoCm: number;
+  /** El arte, para verlo DENTRO del aro. Sin él se dibuja un rectángulo, que
+   *  sirve para medir pero no para decidir: lo que se quiere ver es si el
+   *  logotipo del cliente entra en ese bastidor. */
+  src?: string | null;
 };
 
-export function PreviaDelAro({ posicion, anchoCm, altoCm }: Props) {
+export function PreviaDelAro({ posicion, anchoCm, altoCm, src = null }: Props) {
   const tope = topeDeLaPosicionElegida(posicion);
   const diagonal = Math.sqrt(anchoCm ** 2 + altoCm ** 2);
   const { aro, motivo } = aroParaLaPosicion(tope, diagonal);
@@ -33,7 +37,7 @@ export function PreviaDelAro({ posicion, anchoCm, altoCm }: Props) {
   /* El lienzo se escala al mayor de los dos, para que nunca se salga del marco
    * aunque el logotipo exceda al aro: justo ese caso es el que hay que ver. */
   const mayor = Math.max(aro ?? 0, diagonal, 1);
-  const LADO = 132;
+  const LADO = 176;
   const pxPorCm = (LADO * 0.86) / mayor;
   const dAro = (aro ?? 0) * pxPorCm;
   const wLogo = anchoCm * pxPorCm;
@@ -60,15 +64,30 @@ export function PreviaDelAro({ posicion, anchoCm, altoCm }: Props) {
             }}
           />
         )}
-        <span
-          className={`absolute rounded-sm ${seSale ? "bg-destructive/40" : "bg-primary/30"}`}
-          style={{
-            width: wLogo,
-            height: hLogo,
-            left: (LADO - wLogo) / 2,
-            top: (LADO - hLogo) / 2,
-          }}
-        />
+        {src ? (
+          <img
+            src={src}
+            alt=""
+            data-testid="logo-en-el-aro"
+            className={`absolute object-contain ${seSale ? "ring-2 ring-destructive" : ""}`}
+            style={{
+              width: wLogo,
+              height: hLogo,
+              left: (LADO - wLogo) / 2,
+              top: (LADO - hLogo) / 2,
+            }}
+          />
+        ) : (
+          <span
+            className={`absolute rounded-sm ${seSale ? "bg-destructive/40" : "bg-primary/30"}`}
+            style={{
+              width: wLogo,
+              height: hLogo,
+              left: (LADO - wLogo) / 2,
+              top: (LADO - hLogo) / 2,
+            }}
+          />
+        )}
       </div>
 
       <div className="min-w-0 flex-1 text-xs">
