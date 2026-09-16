@@ -277,6 +277,25 @@ function DondeVa({
   /* El retoque del arte vive AQUÍ y no en otra ventana. Eran dos modales que
    * hablaban del mismo logotipo y obligaban a cerrar uno para abrir el otro. */
   const [retocar, setRetocar] = useState(false);
+  /* Lo que el ajuste acaba de generar, todavía sin aplicar.
+   *
+   * POR QUÉ EXISTE. El arte preparado se veía en una miniatura del compilador,
+   * y para verlo dentro del aro —que es donde se decide si sirve— había que
+   * aceptarlo antes. Era pedir un acto de fe justo en el paso que existe para
+   * no tener que darlo. Ahora el bastidor lo enseña en cuanto se genera.
+   *
+   * SIGUE SIN APLICARSE. Esto es una vista, no una decisión: el arte del pedido
+   * y su medida cambian con USAR LOGOTIPO y no antes. Se dice en pantalla para
+   * que nadie confunda lo que está viendo con lo que ya quedó. */
+  const [previa, setPrevia] = useState<{
+    jpeg: string;
+    anchoCm: number | null;
+    altoCm: number | null;
+  } | null>(null);
+  const cerrarRetoque = () => {
+    setRetocar(false);
+    setPrevia(null);
+  };
 
   const todas = useMemo(
     () => posicionesDelModelo(modelo).filter((p) => p.sublinea !== "05" && p.sublinea !== "09"),
@@ -470,7 +489,7 @@ function DondeVa({
         {/* ── Retocar el arte, en la misma ventana ─────────────────── */}
         <button
           type="button"
-          onClick={() => setRetocar((v) => !v)}
+          onClick={() => (retocar ? cerrarRetoque() : setRetocar(true))}
           data-testid="retocar-arte"
           aria-expanded={retocar}
           className="press mt-4 inline-flex items-center gap-1.5 text-xs font-bold text-primary"
@@ -482,10 +501,20 @@ function DondeVa({
           <div className="mt-2 border-t border-border pt-3" data-testid="compilador-en-linea">
             <AjustarLogotipo
               src={src}
+              onResultado={(r) =>
+                setPrevia(
+                  r.lista
+                    ? { jpeg: r.lista.jpeg, anchoCm: r.anchoCm, altoCm: r.altoCm }
+                    : /* Sin JPG no hay nada que enseñar, y dejar puesta la
+                       * previa anterior sería enseñar el ajuste de antes como
+                       * si fuera el de ahora. */
+                      null,
+                )
+              }
               onUsar={(r) => {
                 if (r.lista) onArte(r.lista.jpeg);
                 if (r.anchoCm != null && r.altoCm != null) onMedida(r.anchoCm, r.altoCm);
-                setRetocar(false);
+                cerrarRetoque();
               }}
             />
           </div>
@@ -503,8 +532,11 @@ function DondeVa({
               posicion={ajuste.posicion.clave}
               anchoCm={ajuste.final.anchoCm}
               altoCm={ajuste.final.altoCm}
-              src={src}
-              srcOriginal={srcOriginal ?? null}
+              /* Mientras hay un ajuste recién generado, el aro enseña ESE: es
+               * lo que se está decidiendo. El «antes» pasa a ser el arte que
+               * hoy tiene el pedido, que es contra lo que se compara. */
+              src={previa?.jpeg ?? src}
+              srcOriginal={previa ? src : (srcOriginal ?? null)}
               onEscalar={escalarEnElAro}
             />
           ) : (
@@ -513,6 +545,23 @@ function DondeVa({
             </p>
           )}
         </div>
+
+        {/* Lo que se ve es el ajuste recién hecho, y todavía no es el del
+         * pedido. Decirlo cuesta un renglón; no decirlo cuesta un bordado con
+         * el arte que se creyó aplicado. */}
+        {previa && (
+          <p
+            className="mt-2 rounded-lg border border-primary/40 bg-brand-50 p-2 text-[11px] leading-snug text-foreground"
+            data-testid="previa-sin-aplicar"
+          >
+            Así quedó el arte preparado. <b>Todavía no se aplica</b>: con USAR LOGOTIPO se queda
+            este
+            {previa.anchoCm != null && previa.altoCm != null
+              ? ` y su medida de ${previa.anchoCm.toFixed(1)} × ${previa.altoCm.toFixed(1)} cm`
+              : ""}
+            .
+          </p>
+        )}
 
         {ajuste && ajuste.cambios.length > 0 && (
           <>

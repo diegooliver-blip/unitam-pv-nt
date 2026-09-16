@@ -256,3 +256,27 @@ test("una vez preparado el arte, el bastidor enseña el antes y el después", as
    * estudio ni tira la medida que el propio retoque acaba de fijar. */
   await expect(page.getByTestId("recibimos-tu-logo")).toHaveCount(0);
 });
+
+test("al generar el ajuste, el bastidor lo enseña sin tener que aceptarlo", async ({ page }) => {
+  await abrirElEstudio(page);
+  const enElAro = page.getByTestId("logo-en-el-aro");
+  await expect(enElAro).toHaveAttribute("src", /^data:image\/png/);
+
+  await page.getByTestId("retocar-arte").click();
+  const compilador = page.getByTestId("compilador-en-linea");
+  await compilador.getByPlaceholder(/Mantenimiento/i).fill("PRUEBA");
+  await compilador.getByRole("button", { name: /^AJUSTAR LOGOTIPO$/ }).click();
+
+  /* Ver el resultado dentro del aro ANTES de aceptarlo es el punto: el paso
+   * existe para no tener que decidir a ciegas. */
+  await expect(enElAro).toHaveAttribute("src", /^data:image\/jpeg/);
+  await expect(page.getByTestId("antes-y-despues")).toBeVisible();
+
+  /* Y se dice que es una vista, no una decisión. */
+  await expect(page.getByTestId("previa-sin-aplicar")).toContainText(/Todavía no se aplica/i);
+
+  /* Cerrar el retoque sin aceptar no deja el fantasma puesto. */
+  await page.getByTestId("retocar-arte").click();
+  await expect(page.getByTestId("previa-sin-aplicar")).toHaveCount(0);
+  await expect(enElAro).toHaveAttribute("src", /^data:image\/png/);
+});

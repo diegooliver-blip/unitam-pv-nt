@@ -48,12 +48,19 @@ export const TECNICAS: { valor: TipoLogotipo; nombre: string }[] = [
 export function AjustarLogotipo({
   src,
   onUsar,
+  onResultado,
   onAjustarAMano,
 }: {
   /** El arte tal como llegó. Nunca se sobrescribe (R13). */
   src: string;
   /** Se llama con el resultado cuando quien atiende lo da por bueno. */
   onUsar: (r: Resultado) => void;
+  /** Se llama en cuanto el ajuste termina, ANTES de que nadie lo dé por bueno.
+   *  Existe para que el bastidor de al lado enseñe el arte ya preparado en el
+   *  mismo momento en que se genera: mirar el resultado en la miniatura de aquí
+   *  y tener que aceptarlo para verlo en el aro era pedir un acto de fe. No
+   *  aplica nada — eso sigue siendo cosa de `onUsar`. */
+  onResultado?: (r: Resultado) => void;
   /** El escape para cuando la automatización no alcanza. */
   onAjustarAMano?: () => void;
 }) {
@@ -71,17 +78,17 @@ export function AjustarLogotipo({
   async function ajustar() {
     setTrabajando(true);
     try {
-      setR(
-        await ajustarLogotipo(src, {
-          tipo,
-          aro,
-          catalogoHilos: CATALOGO_HILOS,
-          observaciones: "",
-          descripcion,
-          tecnica: TECNICAS.find((t) => t.valor === tipo)?.nombre ?? "Bordado",
-          posicionClave: posicion,
-        }),
-      );
+      const hecho = await ajustarLogotipo(src, {
+        tipo,
+        aro,
+        catalogoHilos: CATALOGO_HILOS,
+        observaciones: "",
+        descripcion,
+        tecnica: TECNICAS.find((t) => t.valor === tipo)?.nombre ?? "Bordado",
+        posicionClave: posicion,
+      });
+      setR(hecho);
+      onResultado?.(hecho);
     } finally {
       setTrabajando(false);
     }
