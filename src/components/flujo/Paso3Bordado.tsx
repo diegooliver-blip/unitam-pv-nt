@@ -1406,6 +1406,7 @@ function Logo({
                     artePropio.current = d;
                     onElegir("ARTE-CLIENTE", d, true);
                   }}
+                  onFinalizar={() => setHilos(false)}
                 />
               </div>
             </div>

@@ -52,6 +52,16 @@ const ICONO: Record<EstadoTalla, typeof Store> = {
 };
 
 export function SemaforoExistencia({ estado, hay }: { estado: EstadoTalla; hay?: number | null }) {
+  /* "Sin verificar" NO se repite talla por talla (2026-09-15, a pedido de
+   * mostrador). El dato sigue siendo cierto y sigue declarado donde importa
+   * —el aviso del cierre, la lista "Para cerrar" y el documento del pedido—,
+   * pero ahí se dice UNA vez y es accionable. Pegado a cada renglón era una
+   * etiqueta gris en las siete tallas de cada partida que no cambia ninguna
+   * decisión y que además se leía como si el precio no estuviera verificado.
+   * Los otros tres estados sí se quedan: "en almacén", "de tienda" y "no
+   * alcanza" dicen cada uno algo distinto de ESA talla. */
+  if (estado === "sin-verificar") return null;
+
   const e = ESTILO[estado];
   const Icono = ICONO[estado];
   return (
@@ -60,7 +70,7 @@ export function SemaforoExistencia({ estado, hay }: { estado: EstadoTalla; hay?:
       className={`inline-flex items-center gap-1 rounded-full border px-1.5 py-px text-[10px] font-bold ${e.clase}`}
     >
       <Icono className="size-2.5" strokeWidth={2.5} />
-      {hay != null && estado !== "sin-verificar" ? `${e.texto} · ${hay}` : e.texto}
+      {hay != null ? `${e.texto} · ${hay}` : e.texto}
     </span>
   );
 }

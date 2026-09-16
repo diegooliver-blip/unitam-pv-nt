@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { ChevronRight, MapPin, Palette, ClipboardList, Sparkles } from "lucide-react";
+import { Check, ChevronRight, MapPin, Palette, ClipboardList, Sparkles } from "lucide-react";
 import {
   ajustarLogotipo,
   buscarPosicion,
@@ -66,6 +66,8 @@ type Props = {
   onMedida: (anchoCm: number, altoCm: number) => void;
   /** El arte cambió porque se retocó aquí mismo. */
   onArte: (dataUrl: string) => void;
+  /** Se terminó con este bordado y se vuelve al pedido. */
+  onFinalizar: () => void;
 };
 
 export function EstudioDeBordado({
@@ -83,6 +85,7 @@ export function EstudioDeBordado({
   onMapa,
   onMedida,
   onArte,
+  onFinalizar,
 }: Props) {
   const [pestana, setPestana] = useState<Pestana>("donde");
 
@@ -160,6 +163,50 @@ export function EstudioDeBordado({
           <ResumenDelBordado ajuste={ajuste} mapa={mapa} tecnica={tecnica} />
         </div>
       )}
+
+      {/* ── El final de cada paso ──────────────────────────────────────
+       * Las pestañas de arriba dicen DÓNDE estás; esto dice qué sigue. Sin un
+       * cierre al pie, terminar un paso era subir la pantalla y acordarse de
+       * tocar la pestaña de al lado — y en el primer paso, que trae el lugar
+       * de todos los días ya puesto, casi nadie lo tocaba y el avance
+       * automático nunca se disparaba. El camino tiene que poder recorrerse
+       * hacia adelante sin regresar por arriba. */}
+      <PieDelPaso pestana={pestana} onPaso={setPestana} onFinalizar={onFinalizar} />
+    </div>
+  );
+}
+
+function PieDelPaso({
+  pestana,
+  onPaso,
+  onFinalizar,
+}: {
+  pestana: Pestana;
+  onPaso: (p: Pestana) => void;
+  onFinalizar: () => void;
+}) {
+  const final = pestana === "resumen";
+  const sigue: Pestana = pestana === "donde" ? "hilos" : "resumen";
+  return (
+    <div className="mt-4 mb-2 flex justify-end">
+      <button
+        type="button"
+        onClick={() => (final ? onFinalizar() : onPaso(sigue))}
+        data-testid={final ? "finalizar-bordado" : `continuar-${pestana}`}
+        className="touch press cta-primario inline-flex min-h-12 items-center gap-2 rounded-xl px-8 text-sm font-bold text-primary-foreground"
+      >
+        {final ? (
+          <>
+            <Check className="size-4" strokeWidth={3} />
+            FINALIZAR
+          </>
+        ) : (
+          <>
+            CONTINUAR
+            <ChevronRight className="size-4" strokeWidth={3} />
+          </>
+        )}
+      </button>
     </div>
   );
 }

@@ -280,3 +280,22 @@ test("al generar el ajuste, el bastidor lo enseña sin tener que aceptarlo", asy
   await expect(page.getByTestId("previa-sin-aplicar")).toHaveCount(0);
   await expect(enElAro).toHaveAttribute("src", /^data:image\/png/);
 });
+
+test("cada paso del estudio se cierra con su propio botón", async ({ page }) => {
+  await abrirElEstudio(page);
+  await expect(page.getByTestId("pestana-donde")).toHaveAttribute("aria-current", "step");
+
+  /* El lugar de todos los días ya viene puesto, así que nadie lo toca y el
+   * avance automático no se dispara: sin este botón el paso no tenía salida
+   * hacia adelante y había que subir a la pestaña de al lado. */
+  await page.getByTestId("continuar-donde").click();
+  await expect(page.getByTestId("pestana-hilos")).toHaveAttribute("aria-current", "step");
+
+  await page.getByTestId("continuar-hilos").click();
+  await expect(page.getByTestId("pestana-resumen")).toHaveAttribute("aria-current", "step");
+
+  /* Y el último paso termina el bordado y devuelve al pedido. */
+  await page.getByTestId("finalizar-bordado").click();
+  await expect(page.getByTestId("hilos-pantalla-completa")).toHaveCount(0);
+  await expect(page.getByText(/paso 3 de 4/i)).toBeVisible();
+});
