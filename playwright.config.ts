@@ -14,8 +14,15 @@ export default defineConfig({
   testDir: "./e2e",
   timeout: 45_000,
   expect: { timeout: 10_000 },
+  /* Un worker por archivo, no uno para todo. Cada prueba abre su propio
+   * contexto de navegador —su propio localStorage, su propio borrador—, así
+   * que los archivos no se pisan entre sí; lo que sí comparte estado es una
+   * prueba con la siguiente DEL MISMO archivo, y eso es justo lo que
+   * `fullyParallel: false` sigue conservando. La regresión completa baja de
+   * minutos a poco más de uno en la máquina de trabajo (16 núcleos), que es
+   * la diferencia entre verificar cada cambio y verificar al final. */
   fullyParallel: false,
-  workers: 1,
+  workers: process.env["CI"] ? 1 : 6,
   retries: process.env["CI"] ? 1 : 0,
   reporter: [["list"]],
   use: {
@@ -33,6 +40,11 @@ export default defineConfig({
       use: { ...devices["iPad (gen 7) landscape"], browserName: "chromium" },
     },
   ],
+  /* `reuseExistingServer` no es un detalle de CI: es el atajo del día a día.
+   * Si ya hay algo escuchando en 4173, Playwright no reconstruye —y la
+   * reconstruccion es la mitad del reloj de una corrida—. Por eso conviene
+   * dejar `npm run e2e:servidor` levantado en otra terminal mientras se
+   * itera, y reconstruir a mano (`npm run build`) solo al tocar src/. */
   webServer: {
     command: "npm run build && npx vite preview --port 4173",
     port: 4173,

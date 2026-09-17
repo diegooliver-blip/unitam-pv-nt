@@ -14,15 +14,17 @@ async function hastaElPaso3(page: Page) {
   await page.getByRole("button", { name: /cliente nuevo/i }).click();
   await page.getByPlaceholder(/nombre, empresa/i).fill("CLIENTE DE PRUEBA");
   await page.getByPlaceholder("833 123 4567").fill("8331234567");
-  await page.getByRole("button", { name: /solo el pedido/i }).click();
-  await page.getByRole("button", { name: "Elegir prendas" }).click();
+  await page.getByRole("button", { name: /venta de mostrador/i }).click();
   await page.locator("img[src*='/prendas/']").first().click();
   await page
     .getByRole("button", { name: /agregar pieza/i })
     .first()
     .click();
   await page.getByRole("button", { name: "Al carrito" }).click();
-  await page.getByRole("button", { name: "Personalizar el bordado" }).click();
+  /* Al carrito y ya está en el estudio: en v35 el lienzo se transforma solo
+   * —el bloque abierto lo decide el primer hueco del pedido, y con prendas
+   * dentro ese hueco es el bordado—, así que el botón intermedio que antes
+   * había que oprimir aquí ya no existe. */
 }
 
 /** Dibuja el arte en el navegador: así el antialiasing es el de verdad, que es

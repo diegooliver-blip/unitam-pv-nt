@@ -28,6 +28,7 @@
     "datos:probar:domicilio": "tsx evals/datos/reglas-domicilio.ts",
     "datos:probar:folio": "tsx evals/datos/reglas-folio.ts",
     "e2e": "playwright test",
+    "e2e:servidor": "vite preview --port 4173",
     "e2e:ui": "playwright test --ui",
     "datos:probar:pago": "tsx evals/datos/reglas-pago.ts",
     "datos:probar:limites": "tsx evals/datos/reglas-limites-logo.ts",

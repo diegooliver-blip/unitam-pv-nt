@@ -7,9 +7,8 @@ async function enElCatalogo(page: Page) {
   await page.getByRole("button", { name: /cliente nuevo/i }).click();
   await page.getByPlaceholder(/nombre, empresa/i).fill("CLIENTE DE PRUEBA");
   await page.getByPlaceholder("833 123 4567").fill("8331234567");
-  await page.getByRole("button", { name: /solo el pedido/i }).click();
-  await page.getByRole("button", { name: "Elegir prendas" }).click();
-  await expect(page.getByText(/paso 2 de 4/i)).toBeVisible();
+  await page.getByRole("button", { name: /venta de mostrador/i }).click();
+  await expect(page.getByRole("heading", { name: /qué lleva/i })).toBeVisible();
 }
 
 test("12*polo deja doce piezas listas para la talla que se toque", async ({ page }) => {

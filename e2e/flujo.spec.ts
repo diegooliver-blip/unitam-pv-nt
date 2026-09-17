@@ -27,9 +27,12 @@ test("la bienvenida ofrece los dos caminos, con blancos de dedo", async ({ page 
     expect(caja!.height).toBeGreaterThan(200);
   }
 
-  // El stepper no aparece todavía: elegir con quién se atiende no es un paso
-  // del pedido.
-  await expect(page.getByText(/^Cliente$/)).toHaveCount(0);
+  /* Elegir con quién se atiende no es un paso del pedido, y desde el rediseño
+   * en dos momentos ya no hay pasos que contar en ninguna pantalla: si alguien
+   * vuelve a colgar un contador del header, esta línea lo caza aquí, que es
+   * donde primero se vería. */
+  await expect(page.getByText(/paso\s*\d\s*de\s*\d/i)).toHaveCount(0);
+  await expect(page.locator('nav[aria-label="Pasos del pedido"]')).toHaveCount(0);
 });
 
 test("del cliente al catálogo, con RENO acompañando", async ({ page }) => {
@@ -37,7 +40,12 @@ test("del cliente al catálogo, con RENO acompañando", async ({ page }) => {
   await page.getByRole("button", { name: /cliente ya registrado/i }).click();
 
   await expect(page.getByRole("heading", { name: /nuevo pedido/i })).toBeVisible();
-  await expect(page.getByText(/asistente digital de unitam/i).first()).toBeVisible();
+  /* RENO acompaña desde este momento, pero no se presenta por nombre: desde
+   * el rediseño en dos momentos (src/lib/voz/narracion.ts) "RENO no finge ser
+   * humano" y no dice su propio nombre en la narración. Lo que se comprueba
+   * aquí es su presencia -la región con la que atiende-, no una frase de
+   * autopresentación que el rediseño quitó a propósito. */
+  await expect(page.getByLabel("RENO")).toBeVisible();
 
   await page
     .getByPlaceholder(/nombre|cliente/i)
@@ -55,18 +63,14 @@ test("del cliente al catálogo, con RENO acompañando", async ({ page }) => {
     .getByRole("button", { name: /continuar|prendas|siguiente/i })
     .first()
     .click();
-  await expect(page.getByText(/paso 2 de 4/i)).toBeVisible();
+  await expect(page.getByRole("heading", { name: /qué lleva/i })).toBeVisible();
 });
 
 test("el catálogo muestra prendas con precio y la de 4 vistas primero", async ({ page }) => {
   await bienvenidaLista(page);
   await altaRapida(page, "CLIENTE DE PRUEBA");
-  await page
-    .getByRole("button", { name: /continuar|prendas|siguiente/i })
-    .first()
-    .click();
 
-  await expect(page.getByText(/paso 2 de 4/i)).toBeVisible();
+  await expect(page.getByRole("heading", { name: /qué lleva/i })).toBeVisible();
   // Catálogo con contenido: el defecto que ya pasó fue quedarse vacío.
   const tarjetas = page.locator("img[src*='/prendas/']");
   await expect(tarjetas.first()).toBeVisible();
@@ -78,7 +82,9 @@ test("el catálogo muestra prendas con precio y la de 4 vistas primero", async (
 test("ningún control interactivo baja de 44 px", async ({ page }) => {
   await bienvenidaLista(page);
   await page.getByRole("button", { name: /cliente nuevo/i }).click();
-  await expect(page.getByRole("heading", { name: /cliente nuevo/i })).toBeVisible();
+  /* El alta ya no es una pantalla con título: es la primera pregunta de la
+   * ficha, así que se espera a esa antes de medir. */
+  await expect(page.getByRole("heading", { name: "A nombre de" })).toBeVisible();
 
   const chicos = await page.evaluate(() => {
     const fuera: string[] = [];
@@ -100,10 +106,11 @@ test("ningún control interactivo baja de 44 px", async ({ page }) => {
 
 /* Alta de cliente nuevo con lo minimo indispensable: nombre, WhatsApp y decir
  * que no factura. Las preguntas salen de una en una, asi que se contestan en
- * ese orden. */
+ * ese orden, y al contestar la del comprobante el catalogo se abre solo: no
+ * hay boton intermedio que oprimir. */
 async function altaRapida(page: Page, nombre: string) {
   await page.getByRole("button", { name: /cliente nuevo/i }).click();
   await page.getByPlaceholder(/nombre, empresa/i).fill(nombre);
   await page.getByPlaceholder("833 123 4567").fill("8331234567");
-  await page.getByRole("button", { name: /solo el pedido/i }).click();
+  await page.getByRole("button", { name: /venta de mostrador/i }).click();
 }

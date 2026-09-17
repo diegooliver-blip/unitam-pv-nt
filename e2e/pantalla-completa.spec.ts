@@ -20,16 +20,18 @@ test("el panel de hilos abre del tamaño de la pantalla, no de la tarjeta", asyn
   /* El alta pide más de una letra: `nombreOk = nombre.length > 1`. */
   await page.getByPlaceholder(/nombre, empresa/i).fill("CLIENTE DE PRUEBA");
   await page.getByPlaceholder("833 123 4567").fill("8331234567");
-  await page.getByRole("button", { name: /solo el pedido/i }).click();
-  await page.getByRole("button", { name: "Elegir prendas" }).click();
+  await page.getByRole("button", { name: /venta de mostrador/i }).click();
   await page.locator("img[src*='/prendas/']").first().click();
   await page
     .getByRole("button", { name: /agregar pieza/i })
     .first()
     .click();
   await page.getByRole("button", { name: "Al carrito" }).click();
-  await page.getByRole("button", { name: "Personalizar el bordado" }).click();
-  await expect(page.getByText(/paso 3 de 4/i)).toBeVisible();
+  /* Al carrito y ya está en el estudio: en v35 el lienzo se transforma solo
+   * —el bloque abierto lo decide el primer hueco del pedido, y con prendas
+   * dentro ese hueco es el bordado—, así que el botón intermedio que antes
+   * había que oprimir aquí ya no existe. */
+  await expect(page.getByRole("heading", { name: /personaliza el bordado/i })).toBeVisible();
 
   const png = await page.evaluate(() => {
     const c = document.createElement("canvas");
