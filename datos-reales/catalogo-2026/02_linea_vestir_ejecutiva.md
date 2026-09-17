@@ -1,7 +1,9 @@
 # UNITAM — CATÁLOGO 2026
+
 ## Sección: 02 linea vestir ejecutiva
 
 ---
+
 ## Página 3
 
 pr v T
@@ -52,6 +54,7 @@ XS, CH, M, L, XL, 2L, 3L
 LOS TONOS DE LAS TELAS PODRÍAN VARIAR. 02
 
 ---
+
 ## Página 4
 
 h LÍNEA DE VESTIR
@@ -88,6 +91,7 @@ vel ÚÚ NA DN 32, 34, 36, 38, 40, 42, 44, 46, 48, 50, 52
 ll O "7, LOSTONOS DELAS TELAS PODRÍAN VARIAR.
 
 ---
+
 ## Página 5
 
 h LÍNEA DE VESTIR
@@ -106,6 +110,7 @@ Ml N ll I NO v 1/0) 32, 34, 36, 38, 40, 42,
 0 IO [ NW 0 44, 46, 48, 50, 52
 
 ---
+
 ## Página 6
 
 h LÍNEA DE VESTIR ' a
@@ -139,6 +144,7 @@ hal 17 1 i im e. TALLAS DISPONIBLES:
 (EN Mi ) LOSTONOS DELAS TELAS PODRÍAN VARIAR
 
 ---
+
 ## Página 7
 
 h LÍNEA DE VESTIR
@@ -170,6 +176,7 @@ TALLAS DISPONIBLES:
 44, 46, 48, 50, 52
 
 ---
+
 ## Página 8
 
 y LÍNEA DE VESTIR a
@@ -192,12 +199,14 @@ UE CELESTE/BLANCO y 3
 a 60%/40% Alg./Pol. E Av
 E CHEKERS "A ,
 == LILA/BLANCO
+
 - $0%/40% Alg./Pol. AS / bs
-TALLAS DISPONIBLES: . |
-XS, CH, M, L, XL, 2L, 3L, 4L.
-LOS TONOS DE LAS TELAS PODRÍAN VARIAR. A
+  TALLAS DISPONIBLES: . |
+  XS, CH, M, L, XL, 2L, 3L, 4L.
+  LOS TONOS DE LAS TELAS PODRÍAN VARIAR. A
 
 ---
+
 ## Página 9
 
 h LÍNEA DE VESTIR
@@ -208,21 +217,23 @@ MANGA LARGA Y CORTA 5
 Con cuello para corbata, botón en las puntas (button down), y A
 una bolsa de parche en pico y pliegue en cada lado de la espalda. dl
 O CHEKERS Ñ y
+
 - VERDEAQUA/BLANCO
-E 40% Ag Pol
-£ 2, CHEKERS
-dE NEGRO/BLANCO .
-E 40% A /Po! / .
-¿gn CHEKERS / Í Bl e A
-UU CELESTE/BLANCO Y A Ñ
-ES 0% /40% Alg./Pol. an . 7 |
-E CHEKERS / É Ñ
-: LILA/BLANCO
-60%/40% Alg./Pol.
-TALLAS DISPONIBLES:
-32, 34, 36, 38, 40, 42, 44, 46, 48, 50. 52
+  E 40% Ag Pol
+  £ 2, CHEKERS
+  dE NEGRO/BLANCO .
+  E 40% A /Po! / .
+  ¿gn CHEKERS / Í Bl e A
+  UU CELESTE/BLANCO Y A Ñ
+  ES 0% /40% Alg./Pol. an . 7 |
+  E CHEKERS / É Ñ
+  : LILA/BLANCO
+  60%/40% Alg./Pol.
+  TALLAS DISPONIBLES:
+  32, 34, 36, 38, 40, 42, 44, 46, 48, 50. 52
 
 ---
+
 ## Página 10
 
 3 3 dl
@@ -252,10 +263,12 @@ aaa ib MANHATTAN
 o IBJH)' MARINO/BLANCO
 nal E E TALLAS DISPONIBLES:
 PEO ie E 32, 34, 36, 38, 40, 42,
+
 - 3 a PA 24, 46, 48, 50, 52
-AÑ ar al dad LOSTONOS DELASTELAS PODRÍAN VARIAR.
+  AÑ ar al dad LOSTONOS DELASTELAS PODRÍAN VARIAR.
 
 ---
+
 ## Página 11
 
 h LÍNEA DE VESTIR E al
@@ -289,6 +302,7 @@ EN Ad o a e 44, 46,48, 50, 52
 0 EEN
 
 ---
+
 ## Página 12
 
 h LÍNEA DE VESTIR
@@ -308,6 +322,7 @@ TALLAS DISPONIBLES
 XS, CH, M, L, XL, 2L, 3L, 4L E
 
 ---
+
 ## Página 13
 
 h LÍNEA DE VESTIR
@@ -325,6 +340,7 @@ A elle a
 44, 46, 48, 50, 52 |? tU
 
 ---
+
 ## Página 14
 
 h LÍNEA DE VESTIR
@@ -351,6 +367,7 @@ XS, CH, M, L, XL, 2L, 3L, 4L
 LOSTONOS DELAS TELAS PODRÍAN VARIAR
 
 ---
+
 ## Página 15
 
 h LÍNEA DE VESTIR
@@ -376,6 +393,7 @@ DISPONIBLES:
 LOS TONOS DE LAS TELAS PODRÍAN VARIAR.
 
 ---
+
 ## Página 16
 
 LÍNEA DE VESTIR

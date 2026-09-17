@@ -16,7 +16,7 @@
   --brand-hue: 217;
   --brand-saturation: 77%;
 
-  --color-brand-50:  hsl(var(--brand-hue) var(--brand-saturation) 97%);
+  --color-brand-50: hsl(var(--brand-hue) var(--brand-saturation) 97%);
   --color-brand-100: hsl(var(--brand-hue) var(--brand-saturation) 93%);
   --color-brand-200: hsl(var(--brand-hue) var(--brand-saturation) 85%);
   --color-brand-300: hsl(var(--brand-hue) var(--brand-saturation) 74%);
@@ -28,13 +28,13 @@
   --color-brand-900: hsl(var(--brand-hue) var(--brand-saturation) 18%);
   --color-brand-950: hsl(var(--brand-hue) var(--brand-saturation) 11%);
 
-  --color-neutral-0:   hsl(0 0% 100%);
-  --color-neutral-50:  hsl(220 20% 98%);
+  --color-neutral-0: hsl(0 0% 100%);
+  --color-neutral-50: hsl(220 20% 98%);
   --color-neutral-100: hsl(220 16% 95%);
   --color-neutral-200: hsl(220 14% 89%);
   --color-neutral-300: hsl(220 12% 78%);
   --color-neutral-400: hsl(220 10% 62%);
-  --color-neutral-500: hsl(220 9%  46%);
+  --color-neutral-500: hsl(220 9% 46%);
   --color-neutral-600: hsl(220 12% 34%);
   --color-neutral-700: hsl(220 16% 24%);
   --color-neutral-800: hsl(220 20% 15%);
@@ -60,7 +60,7 @@
 
   --color-success-500: hsl(152 55% 40%);
   --color-warning-500: hsl(38 92% 50%);
-  --color-danger-500:  hsl(4 74% 52%);
+  --color-danger-500: hsl(4 74% 52%);
 
   /* Estimados/placeholders visibles (B.8: nunca silenciosos) */
   --color-estimado-bg: hsl(38 92% 95%);
@@ -84,25 +84,21 @@
      unitam.com (getComputedStyle(body).fontFamily) — reemplaza a Inter
      como base de todo el sitio, no solo de la vista de personalización. */
   --font-family-base: "Montserrat", system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-size-xs:   0.64rem;  /* 10.24px */
-  --font-size-sm:   0.8rem;   /* 12.8px  */
-  --font-size-base: 1rem;     /* 16px    */
-  --font-size-lg:   1.25rem;  /* 20px    */
-  --font-size-xl:   1.563rem; /* 25px    */
-  --font-size-2xl:  1.953rem; /* 31.25px */
-  --font-size-3xl:  2.441rem; /* 39px    */
-  --font-size-4xl:  3.052rem; /* 48.8px  */
-  --font-size-5xl:  3.815rem; /* 61px    */
+  --font-size-xs: 0.64rem; /* 10.24px */
+  --font-size-sm: 0.8rem; /* 12.8px  */
+  --font-size-base: 1rem; /* 16px    */
+  --font-size-lg: 1.25rem; /* 20px    */
+  --font-size-xl: 1.563rem; /* 25px    */
+  --font-size-2xl: 1.953rem; /* 31.25px */
+  --font-size-3xl: 2.441rem; /* 39px    */
+  --font-size-4xl: 3.052rem; /* 48.8px  */
+  --font-size-5xl: 3.815rem; /* 61px    */
 
   /* ---- Sombras: por capas, no una sola sombra plana ---- */
-  --shadow-sm: 0 1px 2px hsl(220 24% 9% / 0.06),
-               0 1px 1px hsl(220 24% 9% / 0.04);
-  --shadow-md: 0 2px 4px hsl(220 24% 9% / 0.06),
-               0 4px 8px hsl(220 24% 9% / 0.08);
-  --shadow-lg: 0 4px 8px hsl(220 24% 9% / 0.06),
-               0 12px 24px hsl(220 24% 9% / 0.10);
-  --shadow-xl: 0 8px 16px hsl(220 24% 9% / 0.08),
-               0 24px 48px hsl(220 24% 9% / 0.14);
+  --shadow-sm: 0 1px 2px hsl(220 24% 9% / 0.06), 0 1px 1px hsl(220 24% 9% / 0.04);
+  --shadow-md: 0 2px 4px hsl(220 24% 9% / 0.06), 0 4px 8px hsl(220 24% 9% / 0.08);
+  --shadow-lg: 0 4px 8px hsl(220 24% 9% / 0.06), 0 12px 24px hsl(220 24% 9% / 0.1);
+  --shadow-xl: 0 8px 16px hsl(220 24% 9% / 0.08), 0 24px 48px hsl(220 24% 9% / 0.14);
 
   /* ---- Movimiento: duraciones y easings nombrados (B.3) ---- */
   --duration-fast: 120ms;

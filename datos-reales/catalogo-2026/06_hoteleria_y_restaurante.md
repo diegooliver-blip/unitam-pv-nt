@@ -1,7 +1,9 @@
 # UNITAM — CATÁLOGO 2026
+
 ## Sección: 06 hoteleria y restaurante
 
 ---
+
 ## Página 42
 
 h LÍNEA HOTELERÍA y
@@ -15,17 +17,18 @@ y cuello mao. Pantalón corte recto con dos bolsas al frente y jareta en cintura
 COLORES DISPONIBLES > ] Ñ
 | JCCSVAPEO6P5D JCCSCVODO6L2D x
 1 E ad GRIS OXFORD/ 1”
+
 > BLANCO "
-100% Poliéster 100% Poliéster .
-ICCSCVODOS19D z
-AZUL MARINO/
-BLANCO 3 d
-100% Polóter -
-a WM
-TALLAS DISPONIBLES: — E '
-CH, M, L, XL, 2L, 3L, 4L : Mi
-LOS TONOS DELAS TELAS PODRÍAN VARIAR
-$ BATA DE CAMARISTA .
+> 100% Poliéster 100% Poliéster .
+> ICCSCVODOS19D z
+> AZUL MARINO/
+> BLANCO 3 d
+> 100% Polóter -
+> a WM
+> TALLAS DISPONIBLES: — E '
+> CH, M, L, XL, 2L, 3L, 4L : Mi
+> LOS TONOS DELAS TELAS PODRÍAN VARIAR
+> $ BATA DE CAMARISTA .
 ROYAL s
 Bata con cierre, con vistas contraste, manga corta y cuello mao. SN
 COLORES DISPONIBLES se)
@@ -42,16 +45,17 @@ add CH, M, L, XL, 4
 q A X Me
 -OSTONOS DELAS TELAS PODRÍAN VARIAR ' | j
 $) PANTALÓN DE |
-CAMARISTA. >
-Pantalón corte recto con dos bolsas al frente y jareta en cintura. - ' y
-COLORES DISPONIBLES | 3
-PACSCMODO310D TALLAS n
-AZUL MARINO DISPONIBLES: —
-100% Polléster CH, M, L, XL,
-Mila 2L, 3L, 4L i
-LOSTONOS DE LASTELAS PODRÍAN VARIAR.
+> CAMARISTA. >
+> Pantalón corte recto con dos bolsas al frente y jareta en cintura. - ' y
+> COLORES DISPONIBLES | 3
+> PACSCMODO310D TALLAS n
+> AZUL MARINO DISPONIBLES: —
+> 100% Polléster CH, M, L, XL,
+> Mila 2L, 3L, 4L i
+> LOSTONOS DE LASTELAS PODRÍAN VARIAR.
 
 ---
+
 ## Página 43
 
 Rh LÍNEA HOTELERÍA
@@ -74,17 +78,20 @@ SY A
 (== Gp FILIPINA DE CHEF
 a == - PARIS CON CIERRE DAMA
 A A a —
+
 - hs d > Corte slusteado para dama, con combinación en tela dry
-al 3
-COLORES DISPONIBLES
-á BLANCO
-65%/35% Pol./Alg.
-. ha y 0
-' NEGRO
-Ló 65%/35% Pol./Alg,
+  al 3
+  COLORES DISPONIBLES
+  á BLANCO
+  65%/35% Pol./Alg.
+  . ha y 0
+  ' NEGRO
+  Ló 65%/35% Pol./Alg,
+
 > XS, CH, M, L, XL, 2L
 
 ---
+
 ## Página 44
 
 h LÍNEA HOTELERÍA FNÑ y
@@ -122,6 +129,7 @@ LOS TONOS DE LAS TELAS PODRÍAN VARIAR. y S A
 <4 YA
 
 ---
+
 ## Página 45
 
 h LÍNEA HOTELERÍA y MA
@@ -140,23 +148,26 @@ UE 1609/4056 Alg./Pol. PODRÍAN VARIAR. ES A
 e £k— ( FILIPINA CHEF COOL
 e Unisex, cuello mao, cruce doble con bies a lo largo, botón forrado en contraste,
 SS í manga 3/4, fuelle con malla en espalda y bolsa en manga izquierda.
+
 > / VINO GRIS
-b 65%/35% Pol./Alg. 65%/35% Pol./Alg.
-BLANCO TALLAS DISPONIBLES:
-y 14 BY 65%/35% Pol./Alg. XS, CH, M, L, XL, 2L
-un 2
-« ' OS TONOS DE LAS TELAS PODRÍAN VARIAR.
-Y FILIPINA CHEFAIR —> , ñ (eS
-+ E y de
-Unisex, cuello mao, cruce doble, botón forrado y aplicaciones con malla, ay WN Va 5d
-manga 3/4, espalda ventilada con malla y bolsa en manga izquierda. A pa ul
-) 7 | Do
-COLORES DISPONIBLES E
-NEGRO TALLAS DISPONIBLES:
-652%/35% Pol./Alg. XS, CH, M, L, XL, 2L 1
-LOSTONOS DELAS TELAS PODRÍAN VARIAR
+> b 65%/35% Pol./Alg. 65%/35% Pol./Alg.
+> BLANCO TALLAS DISPONIBLES:
+> y 14 BY 65%/35% Pol./Alg. XS, CH, M, L, XL, 2L
+> un 2
+> « ' OS TONOS DE LAS TELAS PODRÍAN VARIAR.
+> Y FILIPINA CHEFAIR —> , ñ (eS
+
+- E y de
+  Unisex, cuello mao, cruce doble, botón forrado y aplicaciones con malla, ay WN Va 5d
+  manga 3/4, espalda ventilada con malla y bolsa en manga izquierda. A pa ul
+  ) 7 | Do
+  COLORES DISPONIBLES E
+  NEGRO TALLAS DISPONIBLES:
+  652%/35% Pol./Alg. XS, CH, M, L, XL, 2L 1
+  LOSTONOS DELAS TELAS PODRÍAN VARIAR
 
 ---
+
 ## Página 46
 
 LÍNEA HOTELERÍA >
@@ -187,12 +198,14 @@ doble y manga 3/4.con 1 bolsa (lado izquierdo).
 | BLANCO/ NEGRO
 E0%/40% AlEJPol.
 o . . J Y E
+
 > an] y TALLAS DISPONIBLES:
-y PS . Ha XS, CH, M, L, XL, 2L
-. . Tr LOS TONOS DE LAS TELAS PODRÍAN VARIAR.
-A hb
+> y PS . Ha XS, CH, M, L, XL, 2L
+> . . Tr LOS TONOS DE LAS TELAS PODRÍAN VARIAR.
+> A hb
 
 ---
+
 ## Página 47
 
 h LÍNEA HOTELERÍA
@@ -235,6 +248,7 @@ TALLAS DISPONIBLES: A
 LESTONOS DELAS TELAS PODRÍAN VEA y 46
 
 ---
+
 ## Página 48
 
 h LÍNEA HOTELERÍA lr
@@ -266,6 +280,7 @@ LOS TONOS DE LAS TELAS PODRÍAN VARIAR NS mi NOS
 7 AN SN e
 
 ---
+
 ## Página 49
 
 yA h
@@ -289,23 +304,26 @@ TALLAS DISPONIBLES $
 UNITALLA PRODUCTOS CON se
 TECNOLOGÍA i
 LOS TONOS DE LAS TELAS PODRÍAN VARIAR.
+
 - y E €— “y MANDIL REGIO
-1 Mandil profesional repelente al agua con diseño moderno y ajuste cruzado.
-“wi Fabricado en mezcla de algodón y poliéster, cuenta con tres bolsillos funcionales
-“U L A y detalles resistentes. Ideal para cocina, barbería y uso industrial.
-, A COLORES DISPONIBLES
-YY NEGRO CAFÉ
-3 E A 60%/40% Alg./Pol. 60%/40% Alg./Pol.
-E Ñ pu A
+  1 Mandil profesional repelente al agua con diseño moderno y ajuste cruzado.
+  “wi Fabricado en mezcla de algodón y poliéster, cuenta con tres bolsillos funcionales
+  “U L A y detalles resistentes. Ideal para cocina, barbería y uso industrial.
+  , A COLORES DISPONIBLES
+  YY NEGRO CAFÉ
+  3 E A 60%/40% Alg./Pol. 60%/40% Alg./Pol.
+  E Ñ pu A
+
 > MARINO
-pa Le] 60%/40% Alg./Pol. (0
-y Ñ WATER
-TALLAS DISPONIBLES: REPELLENT
-PRODUCTOS CON
-Ñ TECNOLOGÍA
-" LOS TONOS DE LAS TELAS PODRÍAN VARIAR. 48
+> pa Le] 60%/40% Alg./Pol. (0
+> y Ñ WATER
+> TALLAS DISPONIBLES: REPELLENT
+> PRODUCTOS CON
+> Ñ TECNOLOGÍA
+> " LOS TONOS DE LAS TELAS PODRÍAN VARIAR. 48
 
 ---
+
 ## Página 50
 
 q. LÍNEA HOTELERÍA N

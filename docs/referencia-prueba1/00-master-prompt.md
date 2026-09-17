@@ -220,8 +220,8 @@ componentes de `@kokonutui` sin problema.
 
 **Registros evaluados:**
 
-| Registro | Fuente | Veredicto | Notas |
-|---|---|---|---|
+| Registro                     | Fuente                                                | Veredicto    | Notas                                                                                                                                                                                                                           |
+| ---------------------------- | ----------------------------------------------------- | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `@kokonutui` (kokonutui.com) | `github.com/kokonut-labs/kokonutui`, 2,100+ estrellas | **Aprobado** | Registro real (`https://kokonutui.com/r/registry.json` público, ~50 componentes). React + Tailwind + `motion` (sucesor de `framer-motion`, mismo equipo). Licencia MIT, autoría visible en cada archivo (`@author`, `@github`). |
 
 **Componentes de `@kokonutui` instalados y dónde se usan** (documentado
@@ -412,16 +412,16 @@ Jerarquía: un orquestador al frente, agentes de departamento dueños de un
 área cuando hay trabajo paralelizable — no se predefinen decenas de archivos
 de subagentes sin usar.
 
-| Agente | Dueño de |
-|---|---|
-| `arquitecto` | Modelo de datos, contratos de integración, decisiones de escalabilidad |
-| `diseno` | Sistema de diseño, dirección visual, estados, accesibilidad |
-| `frontend` | Implementación de UI sobre el sistema de diseño aprobado |
-| `integracion` | Adaptadores hacia el sistema interno, con mocks honestos |
-| `datos` | Modelado y seed de catálogo, convención de placeholders honestos |
-| `automatizacion-infra` | Despliegue, seed, CI, entornos, pruebas de carga, checklist de producción |
-| `qa-verificacion` | Suite Playwright, verificación real antes de marcar algo listo |
-| `reportes` | Ingesta de exports reales del ERP (Excel/CSV que Diego provee), agregados seguros para el panel interno |
+| Agente                 | Dueño de                                                                                                |
+| ---------------------- | ------------------------------------------------------------------------------------------------------- |
+| `arquitecto`           | Modelo de datos, contratos de integración, decisiones de escalabilidad                                  |
+| `diseno`               | Sistema de diseño, dirección visual, estados, accesibilidad                                             |
+| `frontend`             | Implementación de UI sobre el sistema de diseño aprobado                                                |
+| `integracion`          | Adaptadores hacia el sistema interno, con mocks honestos                                                |
+| `datos`                | Modelado y seed de catálogo, convención de placeholders honestos                                        |
+| `automatizacion-infra` | Despliegue, seed, CI, entornos, pruebas de carga, checklist de producción                               |
+| `qa-verificacion`      | Suite Playwright, verificación real antes de marcar algo listo                                          |
+| `reportes`             | Ingesta de exports reales del ERP (Excel/CSV que Diego provee), agregados seguros para el panel interno |
 
 ### B.6 Las 5 fases, con objetivos técnicos concretos
 

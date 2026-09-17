@@ -242,7 +242,7 @@ sobre IA generativa:**
   `packages/design-system/tokens.css`. La vista previa dentro del panel
   sigue siendo el overlay 2D de Fase 3 (coordenadas fijas, sin IA) — el
   panel está diseñado para que, cuando la API de IA llegue, solo cambie
-  lo que hay *adentro* de la vista previa, no la experiencia completa.
+  lo que hay _adentro_ de la vista previa, no la experiencia completa.
 - **Adaptador preparado, no mockeado con éxito falso:**
   `generarImagenBordadoIA()` en `apps/api/src/adaptador/integracion.ts`
   devuelve `{ disponible: false, motivo: "..." }` — honesto sobre que no
@@ -273,7 +273,7 @@ rollout completo pendiente:** se inspeccionó unitam.com en vivo (colores
 computados, tipografía, estructura de nav) para nutrir el Punto 3 — ver
 tokens nuevos arriba. La auditoría exhaustiva completa (banners,
 nomenclatura, footer, iconografía, fotografía de producto) y su rollout a
-*todas* las pantallas existentes sigue pendiente como tarea aparte, del
+_todas_ las pantallas existentes sigue pendiente como tarea aparte, del
 agente `diseno`.
 
 **Punto 3.2/3.3 (chatbox diseñador digital + asistente conversacional de
@@ -330,16 +330,16 @@ producto no tomadas o assets reales inexistentes.
    - `https://www.unitam.com/media/wysiwyg/uniformes-filipina-chef-mahi-mahi-mexico-unitam-bq.jpg`
      → `assets/hero/unitam-hero-filipina-chef.jpg` (foto secundaria,
      chef con filipina).
-   **Limitación honesta:** ambas son de **280×420px** — es la resolución
-   de catálogo web que `unitam.com` expone públicamente hoy, no
-   fotografía de banner en alta resolución (no se encontró un slider/hero
-   de mayor resolución en el HTML servido). Se usaron a tamaño de tarjeta
-   (no estiradas a banner completo) para que no se vean pixeladas. Se
-   descartó una tercera imagen encontrada
-   (`https://www.unitam.com/media/Personalizado-04.jpg`) por ser un ícono
-   pequeño (16KB), no una foto de producto/modelo. Nuevo mount estático
-   `/assets/hero/` (backend, proxy de Vite, rewrite de Vercel) — mismo
-   patrón que `/assets/catalogo-real/`.
+     **Limitación honesta:** ambas son de **280×420px** — es la resolución
+     de catálogo web que `unitam.com` expone públicamente hoy, no
+     fotografía de banner en alta resolución (no se encontró un slider/hero
+     de mayor resolución en el HTML servido). Se usaron a tamaño de tarjeta
+     (no estiradas a banner completo) para que no se vean pixeladas. Se
+     descartó una tercera imagen encontrada
+     (`https://www.unitam.com/media/Personalizado-04.jpg`) por ser un ícono
+     pequeño (16KB), no una foto de producto/modelo. Nuevo mount estático
+     `/assets/hero/` (backend, proxy de Vite, rewrite de Vercel) — mismo
+     patrón que `/assets/catalogo-real/`.
 5. **Profundidad de contenido.** Ficha técnica por categoría (material +
    cuidados, `apps/kiosko/src/lib/fichaTecnica.ts`) en `FichaProducto.tsx`
    — es información **genérica por categoría de prenda**, no una
@@ -430,10 +430,11 @@ key vive en `STAMPING_API_URL`/`STAMPING_API_KEY` (`apps/api/.env`,
 gitignorado; `.env.example` documenta las variables) — nunca en el
 bundle del frontend, cargada vía `tsx --env-file-if-exists=.env` en
 `dev`/`start`.
+
 - **Prueba real exitosa, con el ejemplo que trajo Diego:** `POST` real a
   `https://prod.unitam.therocketcode.com/api/stamping` con el payload
   exacto (SKU `BLEJSMLE06F6D`, `category: PT_BLUSA`, `position: Pecho
-  Lado Izquierdo`) regresó `200` y una URL real de S3 con la prenda
+Lado Izquierdo`) regresó `200` y una URL real de S3 con la prenda
   estampada — se descargó y se revisó la imagen (blusa real con el logo
   "GET GREEN" en el pecho). El script de humo
   `apps/api/scripts/probar-estampado-real.mjs` prueba lo mismo pero
@@ -472,6 +473,7 @@ personalización'"). No hizo falta ningún cambio de flujo.
 **Punto 5 — tokens reales de unitam.com, extraídos con `getComputedStyle`
 en vivo (no aproximados) y aplicados a nivel de sistema de diseño, no solo
 a una vista:**
+
 - Fuente de cuerpo real: **Montserrat** (`getComputedStyle(body).fontFamily`
   en unitam.com) — reemplaza a "Inter" como `--font-family-base` en
   `packages/design-system/tokens.css` (afecta toda la app, ya estaba
@@ -498,7 +500,7 @@ a una vista:**
   catálogo.
 - Verificado: `getComputedStyle(document.body).fontFamily` en la app
   corriendo → `"Montserrat, ..."`; `getComputedStyle(botónCarrito).
-  backgroundColor` → `rgb(25,88,190)` (`#1958be`, `brand-600` derivado).
+backgroundColor` → `rgb(25,88,190)` (`#1958be`, `brand-600` derivado).
 - **No verificado / limitación honesta:** la escala de espaciado. Se
   midió el padding real de botones de unitam.com (`14px 17px` en CTAs de
   header, `10px 15px` en "Agregar") — está en el mismo rango que nuestra
@@ -521,6 +523,7 @@ esté mostrando cualquier cosa.
 **Punto 7 — controles de configuración faltantes (identificados, NO
 implementados — cada uno depende de una decisión de producto que no está
 tomada, ver `docs/checklist finales.md` Bloque 2 y Bloque 4):**
+
 1. **Ticket impreso vs. solo folio en pantalla** al confirmar un pedido
    (checklist 2.1, Bloque 4 pregunta 3) — hoy solo hay folio en pantalla,
    no hay opción de imprimir ni está decidido si debería haberla.
@@ -540,8 +543,8 @@ tomada, ver `docs/checklist finales.md` Bloque 2 y Bloque 4):**
 5. **Visibilidad de pedidos entrando desde sucursales para oficinas
    centrales** (checklist 2.4, Bloque 4 pregunta 8) — quién y con qué
    detalle, no está definido.
-No se implementó ninguno de estos cinco — están listados para que Diego
-priorice, tal como pidió, no construidos sobre una suposición.
+   No se implementó ninguno de estos cinco — están listados para que Diego
+   priorice, tal como pidió, no construidos sobre una suposición.
 
 ## 2026-09-03 (v3) — Ronda 2 de fotos, tallas estándar, cm reales, selector compacto
 
@@ -606,6 +609,7 @@ existe. Se documenta aquí en vez de inventar una curva de escalado falsa.
 **Punto 6 — posiciones estándar por prenda + tamaño en cm: implementado
 para `playera-polo` (única categoría con datos reales), bloqueador de
 `position` de la API reportado explícitamente (no resuelto).**
+
 - Paso previo (obligatorio según el prompt): se intentó de nuevo resolver
   el bloqueador de v2. Se probaron endpoints `GET` sobre la API
   (`/positions`, `/categories`, `/api-docs`, `/swagger.json`, `/docs`, la
@@ -687,6 +691,7 @@ ningún lado. Se le presentó el riesgo a Diego (marca registrada + sugerir
 una relación comercial no confirmada, dos de las empresas pedidas son
 entidades del Estado) con 3 opciones — **eligió "Marcas ficticias de alta
 fidelidad"**.
+
 - Se creó `assets/logos/marcas-ficticias/generar-marcas-ficticias.mjs`:
   8 marcas **inventadas** (nombre, color y wordmark propios, ninguno
   copiado de una empresa real) cubriendo los mismos rubros típicos de
@@ -698,7 +703,7 @@ fidelidad"**.
   (satín + puntada + relieve) pero para wordmark en vez de ícono.
   Etiquetadas explícitamente en `logos.seed.json`:
   `"Marca ficticia de ejemplo — <rubro> (inventada para la demo, NO es
-  un cliente real de UNITAM)"`.
+un cliente real de UNITAM)"`.
 - **Prueba real pedida por Diego ("verlas bordadas sobre una prenda
   real"):** compositing real vía `POST /api/personalizacion/generar` con
   el SKU real `PLCCRMLA3710U` y el logo `marca-01` (Nortek Energía) — el
@@ -715,6 +720,7 @@ reordenar, no ocultar ni borrar nada.
 `ordenarCatalogo()`), aplicada una sola vez al recibir el catálogo en
 `Catalogo.tsx`, antes de cualquier filtro de género/categoría — así el
 orden base es consistente sin importar qué filtro esté activo:
+
 1. Camisa/playera (`categoria` empieza con `"playera"`) de la línea de
    **hombre** (`genero === "caballero"`) **con foto real** — prioridad 0.
 2. Cualquier otro producto **con foto real** — prioridad 1.
@@ -731,6 +737,7 @@ vez que se sincronice el catálogo — no hay que tocar este archivo.
 **Verificado con Playwright contra la app corriendo** (no contra el
 código): se extrajo el SKU de cada una de las 96 tarjetas en el orden
 real del DOM.
+
 - Primera tarjeta: `PLAYERA DRY ACTION CAB.-NEGRO-0L`, categoría
   "playera polo" — confirma que la posición 0 es playera de caballero
   con foto real (captura del catálogo, fila superior: 4 polos con foto
@@ -745,12 +752,12 @@ real del DOM.
   también al final por la misma regla).
 - Suite Playwright existente completa: 6/6 sin regresiones.
 
-| # | Qué se pidió | Cómo se verificó | Evidencia | Estado |
-|---|---|---|---|---|
-| 1 | Las 8 prendas al final, no ocultas | Extracción del SKU de las 96 tarjetas en orden real del DOM | Las 8 en posiciones 80-87 de 96 (visibles, con su placeholder de siempre) | ✅ Verificado |
-| 2 | Camisa/playera de hombre con foto real hasta arriba | Lectura de la primera tarjeta renderizada | `PLAYERA DRY ACTION CAB.-NEGRO-0L` (categoría playera polo) en la posición 0; captura muestra 4 polos reales en la primera fila | ✅ Verificado |
-| 3 | Regla reutilizable, no lista de SKUs a mano | Revisión de `ordenCatalogo.ts`: 3 niveles de prioridad calculados de `categoria`/`genero`/`fotoEsGenerica`, ningún SKU hardcodeado | Código + comportamiento verificado en punto 1/2 | ✅ Verificado |
-| — | Regresión general | Suite Playwright completa | 6/6 pasan | ✅ Verificado |
+| #   | Qué se pidió                                        | Cómo se verificó                                                                                                                   | Evidencia                                                                                                                       | Estado        |
+| --- | --------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- | ------------- |
+| 1   | Las 8 prendas al final, no ocultas                  | Extracción del SKU de las 96 tarjetas en orden real del DOM                                                                        | Las 8 en posiciones 80-87 de 96 (visibles, con su placeholder de siempre)                                                       | ✅ Verificado |
+| 2   | Camisa/playera de hombre con foto real hasta arriba | Lectura de la primera tarjeta renderizada                                                                                          | `PLAYERA DRY ACTION CAB.-NEGRO-0L` (categoría playera polo) en la posición 0; captura muestra 4 polos reales en la primera fila | ✅ Verificado |
+| 3   | Regla reutilizable, no lista de SKUs a mano         | Revisión de `ordenCatalogo.ts`: 3 niveles de prioridad calculados de `categoria`/`genero`/`fotoEsGenerica`, ningún SKU hardcodeado | Código + comportamiento verificado en punto 1/2                                                                                 | ✅ Verificado |
+| —   | Regresión general                                   | Suite Playwright completa                                                                                                          | 6/6 pasan                                                                                                                       | ✅ Verificado |
 
 ## 2026-09-03 — Refresco de datos con el catálogo real 2026 (`docs/UNITAM_Catalogo_2026_Claude/`)
 
@@ -797,13 +804,13 @@ El campo `isText` viajaba en `false` desde v2 y nadie lo había probado en
 `true`. No hay documentación del contrato, así que se descubrió caminándolo
 con llamadas reales (la API valida un campo a la vez y nombra el que falta):
 
-| Payload enviado | Respuesta |
-|---|---|
-| `isText:true` a secas | `nameText is required!` |
-| `+ nameText` | `configuration_nameText is required!` |
+| Payload enviado               | Respuesta                                     |
+| ----------------------------- | --------------------------------------------- |
+| `isText:true` a secas         | `nameText is required!`                       |
+| `+ nameText`                  | `configuration_nameText is required!`         |
 | `+ configuration_nameText:{}` | `font is required! in configuration_nameText` |
-| `+ font:"Arial"` | `font not found! in nameText` |
-| `+ font:"Cursiva"` | **HTTP 200 + URL de la prenda bordada** |
+| `+ font:"Arial"`              | `font not found! in nameText`                 |
+| `+ font:"Cursiva"`            | **HTTP 200 + URL de la prenda bordada**       |
 
 Contrato confirmado en modo texto:
 `{ isText:true, nameText, position, configuration_nameText:{ font, color } }`.

@@ -33,6 +33,7 @@ import { useContador, useLlaveDeCambio, useSalida, volarAlCarrito } from "@/lib/
 import {
   CARGO_RECORTE_MANGA,
   piezasDe,
+  subtotalPrendasDe,
   usePedido,
   type Manga,
   type RenglonTalla,
@@ -275,7 +276,7 @@ export function Paso2Prendas({
                         </p>
                       </div>
                       <p className="font-display text-base font-bold tabular-nums text-foreground">
-                        {formatoMXN(p.renglones.reduce((a, r) => a + r.cantidad * r.precio, 0))}
+                        {formatoMXN(subtotalPrendasDe(p))}
                       </p>
                       <button
                         type="button"

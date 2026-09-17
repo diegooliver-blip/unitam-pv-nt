@@ -8,7 +8,7 @@ datos, tokens de diseño, `vercel.json`, los 12 specs de Playwright y
 
 > Copia guardada en el proyecto de Claude el 2026-09-09, tal como Diego la pegó en la
 > conversación, para que el prompt v27 (`prompt-claude-code-rediseno-2.0-checkout-4-pasos-
-> v27.md`) pueda referenciarla sin repetirla. La fuente real vive en el repo del proyecto
+v27.md`) pueda referenciarla sin repetirla. La fuente real vive en el repo del proyecto
 > (con `CLAUDE.md`, `docs/`, `.claude/agents/`) — esta copia es de referencia para el lado
 > de Claude/Cowork, no reemplaza al documento del repo.
 
@@ -20,12 +20,12 @@ puede construir un 2.0 de 3–4 pestañas con 70 % menos clicks sin perder ningu
 
 ## 0. Veredicto en cuatro cifras
 
-| Métrica | Hoy | Objetivo 2.0 |
-|---|---|---|
-| Taps para un pedido típico de mostrador | **37** | **11** (−70 %) |
-| Taps para el mínimo absoluto | 20 | 6 |
-| Pantallas del cliente | 6 (7 rutas) | 4 pestañas (1 ruta) |
-| Taps que **no** se pueden quitar | 6 | 6 (intactos) |
+| Métrica                                 | Hoy         | Objetivo 2.0        |
+| --------------------------------------- | ----------- | ------------------- |
+| Taps para un pedido típico de mostrador | **37**      | **11** (−70 %)      |
+| Taps para el mínimo absoluto            | 20          | 6                   |
+| Pantallas del cliente                   | 6 (7 rutas) | 4 pestañas (1 ruta) |
+| Taps que **no** se pueden quitar        | 6           | 6 (intactos)        |
 
 El «pedido típico» es: 12 piezas en 3 tallas, logo del catálogo bordado en dos posiciones,
 recoger en sucursal. El 70 % sale de recortar 26 de los 31 taps que sí son deuda de
@@ -54,16 +54,16 @@ Railway del lado del servidor, así que el frontend llama todo como same-origin.
 
 ### 1.2 Las 7 rutas del cliente
 
-| # | Ruta | Pantalla | Guardia |
-|---|---|---|---|
-| 1 | `/` | Bienvenida — el único formulario (lead) | — |
-| 2 | `/catalogo` | Grilla de 97 productos, 15 por página | `RequiereLead` |
-| 3 | `/producto/:sku` | Ficha: color, curva de tallas, agregar | `RequiereLead` |
-| 4 | `/producto/:sku/personalizar` | Bordado completo + firma (1 642 líneas) | `RequiereLead` |
-| 5 | `/producto/:sku` **otra vez** | Rebote: agregar al carrito | `RequiereLead` |
-| 6 | `/carrito` | Desglose, entrega, confirmar | `RequiereLead` |
-| 7 | `/confirmacion/:folio` | Folio | — |
-| — | `/panel` | Panel interno, fuera del flujo del cliente | token |
+| #   | Ruta                          | Pantalla                                   | Guardia        |
+| --- | ----------------------------- | ------------------------------------------ | -------------- |
+| 1   | `/`                           | Bienvenida — el único formulario (lead)    | —              |
+| 2   | `/catalogo`                   | Grilla de 97 productos, 15 por página      | `RequiereLead` |
+| 3   | `/producto/:sku`              | Ficha: color, curva de tallas, agregar     | `RequiereLead` |
+| 4   | `/producto/:sku/personalizar` | Bordado completo + firma (1 642 líneas)    | `RequiereLead` |
+| 5   | `/producto/:sku` **otra vez** | Rebote: agregar al carrito                 | `RequiereLead` |
+| 6   | `/carrito`                    | Desglose, entrega, confirmar               | `RequiereLead` |
+| 7   | `/confirmacion/:folio`        | Folio                                      | —              |
+| —   | `/panel`                      | Panel interno, fuera del flujo del cliente | token          |
 
 `App.tsx` resetea el scroll de forma instantánea en cada cambio de ruta: arregla un bug real
 donde el `scrollIntoView` de foco de Bienvenida seguía animando y dejaba el header del
@@ -74,30 +74,30 @@ Catálogo colapsado desde el primer render.
 Una prenda, una pieza, logo de catálogo por clave, recoger en sucursal, producto en la
 primera página.
 
-| Ruta | Qué toca el cliente | Taps | Teclas |
-|---|---|---:|---:|
-| `/` | Nombre, WhatsApp, casilla de consentimiento, *Continuar* | 4 | ~22 |
-| `/catalogo` | Tarjeta del producto | 1 | — |
-| `/producto/:sku` | Chip de color, tile de talla (1 tap = 1 pieza), *Personaliza con tu logo* | 3 | — |
-| `/producto/:sku/personalizar` | Ubicación, Tamaño, Sucursal, campo de clave + *Buscar*, *Generar mi bordado*, trazo de firma, *Confirmar mi bordado* | 9 | ~6 |
-| `/producto/:sku` (rebote) | *Agregar al carrito* | 1 | — |
-| `/carrito` | *Carrito*, *Confirmar pedido* (sucursal ya es default) | 2 | — |
-| `/confirmacion/:folio` | Nada | 0 | — |
-| **Total** | 6 pantallas · 1 rebote · 1 trazo | **20** | **~28** |
+| Ruta                          | Qué toca el cliente                                                                                                  |   Taps |  Teclas |
+| ----------------------------- | -------------------------------------------------------------------------------------------------------------------- | -----: | ------: |
+| `/`                           | Nombre, WhatsApp, casilla de consentimiento, _Continuar_                                                             |      4 |     ~22 |
+| `/catalogo`                   | Tarjeta del producto                                                                                                 |      1 |       — |
+| `/producto/:sku`              | Chip de color, tile de talla (1 tap = 1 pieza), _Personaliza con tu logo_                                            |      3 |       — |
+| `/producto/:sku/personalizar` | Ubicación, Tamaño, Sucursal, campo de clave + _Buscar_, _Generar mi bordado_, trazo de firma, _Confirmar mi bordado_ |      9 |      ~6 |
+| `/producto/:sku` (rebote)     | _Agregar al carrito_                                                                                                 |      1 |       — |
+| `/carrito`                    | _Carrito_, _Confirmar pedido_ (sucursal ya es default)                                                               |      2 |       — |
+| `/confirmacion/:folio`        | Nada                                                                                                                 |      0 |       — |
+| **Total**                     | 6 pantallas · 1 rebote · 1 trazo                                                                                     | **20** | **~28** |
 
 ### 1.4 El recorrido tap por tap — escenario típico de mostrador
 
 12 piezas en 3 tallas, logo buscado por nombre, bordado en dos posiciones.
 
-| Ruta | Desglose | Taps |
-|---|---|---:|
-| Bienvenida | 2 campos + consentimiento + Continuar | 4 |
-| Catálogo | 1 filtro + 2 taps de paginación (97 productos / 15 por página) + tarjeta | 4 |
-| Ficha | Color + **12 taps de pieza** (uno por prenda) + Personalizar | 14 |
-| Personalizar | 2 × (Ubicación + Tamaño) + Sucursal + buscar por nombre (3) + *Usar este logo en las 2 posiciones* + Generar + firma + Confirmar | 12 |
-| Ficha (rebote) | Agregar al carrito | 1 |
-| Carrito | Carrito + Confirmar pedido | 2 |
-| **Total** | | **37** |
+| Ruta           | Desglose                                                                                                                         |   Taps |
+| -------------- | -------------------------------------------------------------------------------------------------------------------------------- | -----: |
+| Bienvenida     | 2 campos + consentimiento + Continuar                                                                                            |      4 |
+| Catálogo       | 1 filtro + 2 taps de paginación (97 productos / 15 por página) + tarjeta                                                         |      4 |
+| Ficha          | Color + **12 taps de pieza** (uno por prenda) + Personalizar                                                                     |     14 |
+| Personalizar   | 2 × (Ubicación + Tamaño) + Sucursal + buscar por nombre (3) + _Usar este logo en las 2 posiciones_ + Generar + firma + Confirmar |     12 |
+| Ficha (rebote) | Agregar al carrito                                                                                                               |      1 |
+| Carrito        | Carrito + Confirmar pedido                                                                                                       |      2 |
+| **Total**      |                                                                                                                                  | **37** |
 
 Dónde está el gasto: **tallas y bordado concentran 26 de los 37 taps.**
 
@@ -111,15 +111,15 @@ real; lo que cambió es que ya se acumularon unas sobre otras.
 ### 2.1 Un tap por pieza — 14 taps
 
 `CurvaTallas.tsx` convierte el cuerpo del tile en un «+1». El propio archivo explica por qué
-no hay campo de texto: *«es una tablet que se usa de pie y con el dedo… el − corrige sin tener
-que abrir un teclado numérico que tapa media pantalla»*. El razonamiento es correcto para
+no hay campo de texto: _«es una tablet que se usa de pie y con el dedo… el − corrige sin tener
+que abrir un teclado numérico que tapa media pantalla»_. El razonamiento es correcto para
 cantidades de 1 a 6 y falso para 12. **Es el sumidero más grande del sistema.**
 
 ### 2.2 El rebote personalizar → ficha → carrito — 3 pantallas
 
 Al confirmar el bordado, `PersonalizarBordado.tsx` navega **de vuelta** a `/producto/:sku`
-pasando la selección por el `state` del router, y ahí el cliente vuelve a tocar *Agregar al
-carrito*. La ficha se monta dos veces en el mismo pedido, y por eso `color`, `cantidades`,
+pasando la selección por el `state` del router, y ahí el cliente vuelve a tocar _Agregar al
+carrito_. La ficha se monta dos veces en el mismo pedido, y por eso `color`, `cantidades`,
 `seleccionInicial`, `express` y `firma` tienen que viajar de ida y vuelta por el router para
 no perderse. **Toda esa complejidad de estado existe únicamente porque el flujo retrocede.**
 
@@ -151,15 +151,15 @@ dónde y de qué tamaño, viéndolo.
 estos seis, y cada uno existe por una razón legal, contractual o de evidencia — no por diseño
 de interacción.
 
-| Taps | Qué es | Por qué se queda |
-|---:|---|---|
-| 1 | Casilla de consentimiento | Fricción intencional de B.8 — bloquea *Continuar*, y el backend rechaza el lead con `consentimiento_requerido` si no viene en `true`. LFPDPPP. |
-| 1 | Activar el bordado | «Bordado activado por elección del cliente, nunca por defecto» (B.8). No puede venir preseleccionado. |
-| 1 | Elegir logo o texto | Misma regla: *Un logo* arranca activo, pero *Mi texto* exige elección explícita. |
-| 1 | *Generar mi bordado* | Produce la imagen que el cliente tiene que **ver** antes de firmar. |
-| 1 | Trazo de la firma | Es la evidencia. Validada por bytes en `lib/firmas.ts`. |
-| 1 | *Confirmar mi bordado* | El acto de aceptación que la firma respalda. |
-| **6** | | **Piso duro del flujo con bordado** |
+|  Taps | Qué es                    | Por qué se queda                                                                                                                               |
+| ----: | ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+|     1 | Casilla de consentimiento | Fricción intencional de B.8 — bloquea _Continuar_, y el backend rechaza el lead con `consentimiento_requerido` si no viene en `true`. LFPDPPP. |
+|     1 | Activar el bordado        | «Bordado activado por elección del cliente, nunca por defecto» (B.8). No puede venir preseleccionado.                                          |
+|     1 | Elegir logo o texto       | Misma regla: _Un logo_ arranca activo, pero _Mi texto_ exige elección explícita.                                                               |
+|     1 | _Generar mi bordado_      | Produce la imagen que el cliente tiene que **ver** antes de firmar.                                                                            |
+|     1 | Trazo de la firma         | Es la evidencia. Validada por bytes en `lib/firmas.ts`.                                                                                        |
+|     1 | _Confirmar mi bordado_    | El acto de aceptación que la firma respalda.                                                                                                   |
+| **6** |                           | **Piso duro del flujo con bordado**                                                                                                            |
 
 ### 3.1 NO NEGOCIABLE: el par generar → firmar
 
@@ -174,7 +174,7 @@ PNG en base64 junto con la lista `aprobo` (qué logo, en qué posición, a qué 
 fusionar estos dos clicks destruye toda la cadena de evidencia de v25 + v26.**
 
 Además, si el cliente elige envío a domicilio se suman 4 campos validados en backend (CP de 5
-dígitos), y el toggle de *Bordado express* es opt-in por decisión de negocio. Ninguno es
+dígitos), y el toggle de _Bordado express_ es opt-in por decisión de negocio. Ninguno es
 obligatorio en el camino base.
 
 ---
@@ -186,27 +186,27 @@ relación con el número de pestañas**: se traslada tal cual.
 
 ### 4.1 Los 19 endpoints
 
-| Endpoint | Función | Acceso |
-|---|---|---|
-| `GET /api/productos` | Catálogo completo (97 productos, 525 variantes) | público |
-| `GET /api/productos/:sku` | Ficha + posiciones de bordado de la categoría | público |
-| `GET /api/sucursales` | Sucursales activas | público |
-| `POST /api/leads` | Lead con consentimiento · **5/min por IP** | público |
-| `POST /api/pedidos` | Crea pedido, expande la curva de tallas, recalcula cargos, guarda firma, dispara el envío al NT · **10/min por IP** | público |
-| `GET /api/pedidos/:id` | Pedido por id | público |
-| `POST /api/personalizacion/generar` | Compone el bordado de imagen (sharp) | público |
-| `POST /api/personalizacion/texto/generar` | Bordado de texto — ruta deliberadamente separada | público |
-| `GET /api/personalizacion/texto/catalogos` | Fuentes reales de la API (`Cursiva`, `Normal`) y colores de hilo | público |
-| `GET /api/personalizacion/texto/previa` | Previa del texto | público |
-| `GET /api/logos/sucursales` | Sucursales con índice de logos cargado | público |
-| `GET /api/logos/buscar` | Búsqueda por nombre en 2 columnas, puntaje explicable | público |
-| `GET /api/logos` | Semilla de 20 logos de demo | público |
-| `POST /api/subida-logo/sesion` | Abre sala + devuelve el QR ya renderizado · TTL 10 min | público |
-| `GET /upload` | Uploader móvil en HTML plano, servido por el backend | público |
-| `POST /api/chat` | Chat del catálogo (OpenAI + function calling) | público |
-| `GET /api/reportes/pedidos-semanal` | Agregado semanal del ERP, ene–ago 2026 | **token** |
-| `GET /api/pedidos/:folio/documento` | El JSON que viaja al NT, con firma en base64 | **token** |
-| `GET /api/pedidos/:folio/reporte` | Ese documento, imprimible y autocontenido | **token** |
+| Endpoint                                   | Función                                                                                                             | Acceso    |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------- | --------- |
+| `GET /api/productos`                       | Catálogo completo (97 productos, 525 variantes)                                                                     | público   |
+| `GET /api/productos/:sku`                  | Ficha + posiciones de bordado de la categoría                                                                       | público   |
+| `GET /api/sucursales`                      | Sucursales activas                                                                                                  | público   |
+| `POST /api/leads`                          | Lead con consentimiento · **5/min por IP**                                                                          | público   |
+| `POST /api/pedidos`                        | Crea pedido, expande la curva de tallas, recalcula cargos, guarda firma, dispara el envío al NT · **10/min por IP** | público   |
+| `GET /api/pedidos/:id`                     | Pedido por id                                                                                                       | público   |
+| `POST /api/personalizacion/generar`        | Compone el bordado de imagen (sharp)                                                                                | público   |
+| `POST /api/personalizacion/texto/generar`  | Bordado de texto — ruta deliberadamente separada                                                                    | público   |
+| `GET /api/personalizacion/texto/catalogos` | Fuentes reales de la API (`Cursiva`, `Normal`) y colores de hilo                                                    | público   |
+| `GET /api/personalizacion/texto/previa`    | Previa del texto                                                                                                    | público   |
+| `GET /api/logos/sucursales`                | Sucursales con índice de logos cargado                                                                              | público   |
+| `GET /api/logos/buscar`                    | Búsqueda por nombre en 2 columnas, puntaje explicable                                                               | público   |
+| `GET /api/logos`                           | Semilla de 20 logos de demo                                                                                         | público   |
+| `POST /api/subida-logo/sesion`             | Abre sala + devuelve el QR ya renderizado · TTL 10 min                                                              | público   |
+| `GET /upload`                              | Uploader móvil en HTML plano, servido por el backend                                                                | público   |
+| `POST /api/chat`                           | Chat del catálogo (OpenAI + function calling)                                                                       | público   |
+| `GET /api/reportes/pedidos-semanal`        | Agregado semanal del ERP, ene–ago 2026                                                                              | **token** |
+| `GET /api/pedidos/:folio/documento`        | El JSON que viaja al NT, con firma en base64                                                                        | **token** |
+| `GET /api/pedidos/:folio/reporte`          | Ese documento, imprimible y autocontenido                                                                           | **token** |
 
 Las tres rutas con token comparten `PANEL_ACCESS_TOKEN` y la misma regla de **fallar cerrado**:
 sin token configurado responden `503`, nunca abierto. Verificado en producción:
@@ -217,34 +217,34 @@ sin token configurado responden `503`, nunca abierto. Verificado en producción:
 B.8 es tajante: **ningún módulo llama al sistema interno directamente**. En el 2.0 esto se
 conserva letra por letra, porque es lo que permite cambiar la integración sin tocar la app.
 
-| Adaptador | Qué aísla | Estado |
-|---|---|---|
-| `integracion.ts` | Las 3 funciones hacia el NT: sincronizar catálogo, obtener logos, enviar pedido | mock honesto |
-| `documentoPedido.ts` | El `DocumentoPedido` derivado del pedido — nunca persistido aparte | contrato provisional |
-| `reportePedidoHtml.ts` | La cara legible del mismo documento — no hace aritmética de dinero | verificado |
-| `integracionEstampadoReal.ts` | La API real de estampado de RocketCode | **bloqueado** |
-| `bordadoDeterminista.ts` | Compositing con warp por pliegues, puntada, relieve y satín | verificado |
-| `bordadoTexto.ts` | Motor de bordado de texto (492 líneas) | verificado |
-| `chatIA.ts` | OpenAI — el modelo nunca recibe una lista pegada a mano, consulta el catálogo real por function calling | verificado |
-| `materializarLogo.ts` | Logo del cliente (data URL del celular) → archivo en disco | verificado |
-| `rutaAssetLocal.ts` | URL servida → ruta de archivo, con contención de directorio | verificado |
+| Adaptador                     | Qué aísla                                                                                               | Estado               |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------- | -------------------- |
+| `integracion.ts`              | Las 3 funciones hacia el NT: sincronizar catálogo, obtener logos, enviar pedido                         | mock honesto         |
+| `documentoPedido.ts`          | El `DocumentoPedido` derivado del pedido — nunca persistido aparte                                      | contrato provisional |
+| `reportePedidoHtml.ts`        | La cara legible del mismo documento — no hace aritmética de dinero                                      | verificado           |
+| `integracionEstampadoReal.ts` | La API real de estampado de RocketCode                                                                  | **bloqueado**        |
+| `bordadoDeterminista.ts`      | Compositing con warp por pliegues, puntada, relieve y satín                                             | verificado           |
+| `bordadoTexto.ts`             | Motor de bordado de texto (492 líneas)                                                                  | verificado           |
+| `chatIA.ts`                   | OpenAI — el modelo nunca recibe una lista pegada a mano, consulta el catálogo real por function calling | verificado           |
+| `materializarLogo.ts`         | Logo del cliente (data URL del celular) → archivo en disco                                              | verificado           |
+| `rutaAssetLocal.ts`           | URL servida → ruta de archivo, con contención de directorio                                             | verificado           |
 
 ### 4.3 Variables de entorno y llaves
 
-| Variable | Para qué | Default / estado |
-|---|---|---|
-| `STAMPING_API_URL` | API de estampado de RocketCode | `prod.unitam.therocketcode.com/api/stamping` |
-| `STAMPING_API_KEY` | Header `authorization` de esa API | Solo backend, jamás en el bundle |
-| `OPENAI_API_KEY` | Chat del catálogo | Solo backend |
-| `OPENAI_MODEL` | Modelo del chat | `gpt-4o-mini` |
-| `PANEL_ACCESS_TOKEN` | Panel interno + documento/reporte del NT | Sin él → `503` |
-| `PUBLIC_BASE_URL` | Origen público para el QR del celular | Se deriva de `x-forwarded-host` |
-| `PUBLIC_ASSET_BASE_URL` | URL absoluta del logo que se manda a la API real | — |
-| `ALLOWED_ORIGINS` | Orígenes CORS extra (previews de Vercel) | Lista blanca, no `origin: true` |
-| `LEADS_MAX_POR_MINUTO` | Tope de leads por IP | 5 producción · 200 pruebas |
-| `PEDIDOS_MAX_POR_MINUTO` | Tope de pedidos por IP | 10 producción · 500 pruebas |
-| `FOTOS_REALES_DIR` | Override local de la carpeta de fotos reales | — |
-| `VITE_GOOGLE_CLIENT_ID` | Botón opcional de Google (no es login) | **no existe** |
+| Variable                 | Para qué                                         | Default / estado                             |
+| ------------------------ | ------------------------------------------------ | -------------------------------------------- |
+| `STAMPING_API_URL`       | API de estampado de RocketCode                   | `prod.unitam.therocketcode.com/api/stamping` |
+| `STAMPING_API_KEY`       | Header `authorization` de esa API                | Solo backend, jamás en el bundle             |
+| `OPENAI_API_KEY`         | Chat del catálogo                                | Solo backend                                 |
+| `OPENAI_MODEL`           | Modelo del chat                                  | `gpt-4o-mini`                                |
+| `PANEL_ACCESS_TOKEN`     | Panel interno + documento/reporte del NT         | Sin él → `503`                               |
+| `PUBLIC_BASE_URL`        | Origen público para el QR del celular            | Se deriva de `x-forwarded-host`              |
+| `PUBLIC_ASSET_BASE_URL`  | URL absoluta del logo que se manda a la API real | —                                            |
+| `ALLOWED_ORIGINS`        | Orígenes CORS extra (previews de Vercel)         | Lista blanca, no `origin: true`              |
+| `LEADS_MAX_POR_MINUTO`   | Tope de leads por IP                             | 5 producción · 200 pruebas                   |
+| `PEDIDOS_MAX_POR_MINUTO` | Tope de pedidos por IP                           | 10 producción · 500 pruebas                  |
+| `FOTOS_REALES_DIR`       | Override local de la carpeta de fotos reales     | —                                            |
+| `VITE_GOOGLE_CLIENT_ID`  | Botón opcional de Google (no es login)           | **no existe**                                |
 
 ### 4.4 Decisiones de seguridad ya tomadas (no se re-discuten)
 
@@ -327,7 +327,7 @@ el sitio real o los Excel reales, y **ese trabajo no se repite**.
 - Topes: 6 bordados por partida, 12 tallas por partida, 99 piezas por talla.
 - Los cargos se **derivan**, no se guardan como bandera: si el cliente cambia su logo propio
   por uno de catálogo, la línea deja de existir. Cero residuo, cero duplicado.
-- WhatsApp en **E.164** validado en frontend *y* backend.
+- WhatsApp en **E.164** validado en frontend _y_ backend.
 - `grupoId` une los renglones de una curva como **una sola partida comercial**; los pedidos
   anteriores a v25 no lo traen y cada item es su propio grupo (compatibilidad hacia atrás sin
   migración).
@@ -384,28 +384,28 @@ consulta, y por eso la suite corre con `workers: 1`.
 
 Vocabulario que hay que conservar en el 2.0 porque cada término carga una decisión.
 
-| Concepto | Qué significa |
-|---|---|
-| **Placeholder honesto** | Un dato incompleto siempre marcado, en código y en UI, nunca en silencio (principio 3). Foto genérica de categoría, precio estimado, medida de posición pendiente. |
-| **Mock honesto** | El adaptador responde algo utilizable y **declara** que no hay sistema real detrás (`esMock: true`). No simula éxito. |
-| **Fricción intencional** | Clicks que existen a propósito: consentimiento, activar bordado, elegir texto, firmar. |
-| **Partida comercial** | Prenda + color + bordados + express. Su curva de tallas es interna. Los cargos se cobran una vez por partida. |
-| **Curva de tallas** | «4 XL, 3 S y 8 M» pedido de una sola vez. Se guarda como un `PedidoItem` por talla (la fábrica necesita el desglose y el precio cambia por talla) unidos por `grupoId`. |
-| **Adaptador** | La frontera con el sistema interno. Regla dura: nadie más lo llama directo. |
-| **Contrato provisional** | `unitam-sucursales/pedido@provisional-1` — los nombres de campo del NT no están confirmados y eso está declarado en código, en `avisos` y en el reporte. |
-| **Fallar cerrado** | Sin `PANEL_ACCESS_TOKEN` la ruta responde `503`, nunca abierto por defecto. |
-| **2D con coordenadas fijas** | La previsualización de bordado es foto real + overlay en `{xPct, yPct}`. 3D e IA generativa quedaron descartados con evidencia (B.8) y no se re-discuten. |
-| **Terminado** | Verificado con Playwright contra la app real corriendo. No contra código leído. |
-| **Máximo 5 etapas** | Nunca una sexta fase (B.1 #6). |
+| Concepto                     | Qué significa                                                                                                                                                           |
+| ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Placeholder honesto**      | Un dato incompleto siempre marcado, en código y en UI, nunca en silencio (principio 3). Foto genérica de categoría, precio estimado, medida de posición pendiente.      |
+| **Mock honesto**             | El adaptador responde algo utilizable y **declara** que no hay sistema real detrás (`esMock: true`). No simula éxito.                                                   |
+| **Fricción intencional**     | Clicks que existen a propósito: consentimiento, activar bordado, elegir texto, firmar.                                                                                  |
+| **Partida comercial**        | Prenda + color + bordados + express. Su curva de tallas es interna. Los cargos se cobran una vez por partida.                                                           |
+| **Curva de tallas**          | «4 XL, 3 S y 8 M» pedido de una sola vez. Se guarda como un `PedidoItem` por talla (la fábrica necesita el desglose y el precio cambia por talla) unidos por `grupoId`. |
+| **Adaptador**                | La frontera con el sistema interno. Regla dura: nadie más lo llama directo.                                                                                             |
+| **Contrato provisional**     | `unitam-sucursales/pedido@provisional-1` — los nombres de campo del NT no están confirmados y eso está declarado en código, en `avisos` y en el reporte.                |
+| **Fallar cerrado**           | Sin `PANEL_ACCESS_TOKEN` la ruta responde `503`, nunca abierto por defecto.                                                                                             |
+| **2D con coordenadas fijas** | La previsualización de bordado es foto real + overlay en `{xPct, yPct}`. 3D e IA generativa quedaron descartados con evidencia (B.8) y no se re-discuten.               |
+| **Terminado**                | Verificado con Playwright contra la app real corriendo. No contra código leído.                                                                                         |
+| **Máximo 5 etapas**          | Nunca una sexta fase (B.1 #6).                                                                                                                                          |
 
 ### 7.1 Clasificación de prioridad (economía de tokens)
 
-| Nivel | Qué es | Verificación mínima |
-|---|---|---|
-| **P0** | Bug que bloquea el flujo principal o la demo | `curl`/API, un solo test dirigido |
-| **P1** | Feature priorizada por Diego | `tsc` + Playwright dirigido, una sola captura al final si hace falta |
-| **P2** | Pulido visual menor | Revisión de código + como mucho una captura, agrupando cambios |
-| **P3** | Documentación, exploración | Sin verificación visual |
+| Nivel  | Qué es                                       | Verificación mínima                                                  |
+| ------ | -------------------------------------------- | -------------------------------------------------------------------- |
+| **P0** | Bug que bloquea el flujo principal o la demo | `curl`/API, un solo test dirigido                                    |
+| **P1** | Feature priorizada por Diego                 | `tsc` + Playwright dirigido, una sola captura al final si hace falta |
+| **P2** | Pulido visual menor                          | Revisión de código + como mucho una captura, agrupando cambios       |
+| **P3** | Documentación, exploración                   | Sin verificación visual                                              |
 
 ---
 
@@ -414,16 +414,16 @@ Vocabulario que hay que conservar en el 2.0 porque cada término carga una decis
 Van al 2.0 tal cual. Ninguno depende del número de pestañas y todos necesitan una decisión o
 un dato externo.
 
-| Bloqueador | Qué falta | De quién depende |
-|---|---|---|
-| **`position` de la API de estampado** | Se probaron «Pecho Lado Izquierdo/Derecho», «Frente», «Pecho», «PECHO_DER», «Pecho Derecho», «Lado Derecho» contra `category="PT_PLAYERA"` con un SKU real y **todas** devolvieron `position not found!`. Por eso `mapeoCategoriaEstampado` está vacío y **ninguna categoría usa la API real**: todo el bordado se compone localmente con sharp, marcado `esEstampadoReal: false`. | RocketCode |
-| **Nombres de campo del NT** | El contrato existe pero no se tuvo a mano. Cuando llegue, **solo cambia el mapeo de `documentoPedido.ts`**. | Diego |
-| **Dirección de envío en el NT** | El sistema interno real no tiene hoy campo conocido para domicilio; el contrato solo cubre pedidos de mostrador. Lo que existe es una extensión del mock, declarada como tal. | Diego |
-| **Plazo del bordado express** | Se cobran $140 de producción prioritaria y la UI **no promete ningún plazo**, solo prioridad. | Diego |
-| **Client ID de Google OAuth** | El botón está visible y deshabilitado, con el motivo a la vista. Nunca simulado. | Google Cloud |
-| **Sucursales reales** | La semilla tiene **una**: «UNITAM Sucursal Piloto». El índice de logos tiene otra distinta, «Sucursal Norte». Para 100 sucursales hacen falta los datos reales y un índice por sucursal. | Diego |
-| **Retención de la firma local** | La copia que viaja al NT ya es autocontenida (base64). La conservación a largo plazo de *nuestra* copia en `assets/generado/firmas/` sigue sin resolver. | Arquitectura |
-| **Almacén de archivos planos** | `pedidos.json` (137 KB) y `leads.json` (168 KB) se leen **completos** en cada consulta. No aguanta 100 sucursales. | Arquitectura |
+| Bloqueador                            | Qué falta                                                                                                                                                                                                                                                                                                                                                                          | De quién depende |
+| ------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------- |
+| **`position` de la API de estampado** | Se probaron «Pecho Lado Izquierdo/Derecho», «Frente», «Pecho», «PECHO_DER», «Pecho Derecho», «Lado Derecho» contra `category="PT_PLAYERA"` con un SKU real y **todas** devolvieron `position not found!`. Por eso `mapeoCategoriaEstampado` está vacío y **ninguna categoría usa la API real**: todo el bordado se compone localmente con sharp, marcado `esEstampadoReal: false`. | RocketCode       |
+| **Nombres de campo del NT**           | El contrato existe pero no se tuvo a mano. Cuando llegue, **solo cambia el mapeo de `documentoPedido.ts`**.                                                                                                                                                                                                                                                                        | Diego            |
+| **Dirección de envío en el NT**       | El sistema interno real no tiene hoy campo conocido para domicilio; el contrato solo cubre pedidos de mostrador. Lo que existe es una extensión del mock, declarada como tal.                                                                                                                                                                                                      | Diego            |
+| **Plazo del bordado express**         | Se cobran $140 de producción prioritaria y la UI **no promete ningún plazo**, solo prioridad.                                                                                                                                                                                                                                                                                      | Diego            |
+| **Client ID de Google OAuth**         | El botón está visible y deshabilitado, con el motivo a la vista. Nunca simulado.                                                                                                                                                                                                                                                                                                   | Google Cloud     |
+| **Sucursales reales**                 | La semilla tiene **una**: «UNITAM Sucursal Piloto». El índice de logos tiene otra distinta, «Sucursal Norte». Para 100 sucursales hacen falta los datos reales y un índice por sucursal.                                                                                                                                                                                           | Diego            |
+| **Retención de la firma local**       | La copia que viaja al NT ya es autocontenida (base64). La conservación a largo plazo de _nuestra_ copia en `assets/generado/firmas/` sigue sin resolver.                                                                                                                                                                                                                           | Arquitectura     |
+| **Almacén de archivos planos**        | `pedidos.json` (137 KB) y `leads.json` (168 KB) se leen **completos** en cada consulta. No aguanta 100 sucursales.                                                                                                                                                                                                                                                                 | Arquitectura     |
 
 ### 8.1 Consecuencia directa para el 2.0
 
@@ -444,7 +444,7 @@ rebote, y cada pestaña termina en la siguiente.
 ### Pestaña 1 · Quién eres — 4 taps → **2**
 
 - El único formulario del sistema: nombre, WhatsApp, consentimiento.
-- `autofocus` en Nombre y avance con *Enter*: el teclado hace la navegación, no el dedo.
+- `autofocus` en Nombre y avance con _Enter_: el teclado hace la navegación, no el dedo.
 - El consentimiento sigue bloqueando el avance — **intocable**.
 - Sucursal detectada por la tablet, no preguntada.
 
@@ -453,7 +453,7 @@ rebote, y cada pestaña termina en la siguiente.
 - Catálogo y ficha en una sola vista: el detalle abre como panel sobre la grilla, sin cambiar
   de ruta.
 - Búsqueda por texto en la grilla y scroll continuo — se va la paginación de 7 páginas.
-- **Teclado numérico y atajos de curva** (`+6`, `+12`, *docena*) junto al `+1` por tile, que
+- **Teclado numérico y atajos de curva** (`+6`, `+12`, _docena_) junto al `+1` por tile, que
   se conserva para 1–6 piezas.
 - El chat del catálogo se queda: es un atajo, no un paso.
 
@@ -470,7 +470,7 @@ rebote, y cada pestaña termina en la siguiente.
 
 - Resumen editable, entrega y confirmación en una vista.
 - Recoger en sucursal sigue siendo el default; domicilio despliega los 4 campos.
-- El folio reemplaza el contenido de *esta* pestaña — se va la séptima ruta (que hoy además
+- El folio reemplaza el contenido de _esta_ pestaña — se va la séptima ruta (que hoy además
   pierde el detalle si alguien recarga).
 - El desglose por talla con su precio y los cargos se conserva íntegro.
 
@@ -537,7 +537,7 @@ intocables intactos dentro de esos 11.**
 Cuatro cosas que un recorte de clicks puede romper sin que se note hasta que ya hay pedidos
 reales mal hechos.
 
-1. **Que la firma pierda su valor.** Si el 2.0 comprime *generar → ver → firmar → confirmar*
+1. **Que la firma pierda su valor.** Si el 2.0 comprime _generar → ver → firmar → confirmar_
    para ahorrar taps, la firma vuelve a ser un trazo sin objeto. **Es el riesgo más caro de la
    lista.**
 2. **Que los placeholders se vuelvan silenciosos.** Hay 17 fotos genéricas, 20 precios
@@ -560,13 +560,13 @@ reales mal hechos.
 Respeta el máximo de cinco etapas del master prompt. Cada una cierra con verificación real de
 Playwright contra la app corriendo y su tag.
 
-| Etapa | Qué se construye | Cómo se verifica |
-|---|---|---|
-| **E1 · Cimientos** | PostgreSQL detrás del mismo contrato de `store.ts`, con los 19 endpoints intactos. Migración de `pedidos.json` y `leads.json`. Se levanta el `workers: 1` de la suite. | Los 12 specs actuales pasan **sin cambios** contra el backend nuevo |
-| **E2 · Estado único** | Una ruta con cuatro pasos, estado único del pedido con las validaciones portadas, persistencia por tablet (sucursal, recientes, borrador). Sin UI nueva todavía. | Spec del recorrido completo contra el estado nuevo, contando taps |
-| **E3 · Pestañas 1 y 2** | El formulario único y la vista fusionada de catálogo + prenda, con búsqueda, scroll continuo, teclado numérico y atajos de curva. | Medición real: 12 piezas en 3 tallas en ≤ 5 taps |
-| **E4 · Pestañas 3 y 4** | Bordado con el orden invertido (logo primero), `FirmaCliente` y `SubirLogoQR` portados sin tocar, confirmación en la misma pestaña. Se elimina el rebote. | Spec de v26 adaptado: el documento al NT sale idéntico, con firma y `aprobo` |
-| **E5 · Cierre** | Auditoría de placeholders honestos en la superficie nueva, blancos de toque de 44 pt, variantes de movimiento reducido, CSP actualizada, checklist de producción. | Checklist de `docs/checklist-lanzamiento.md` completo + conteo final de taps |
+| Etapa                   | Qué se construye                                                                                                                                                       | Cómo se verifica                                                             |
+| ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| **E1 · Cimientos**      | PostgreSQL detrás del mismo contrato de `store.ts`, con los 19 endpoints intactos. Migración de `pedidos.json` y `leads.json`. Se levanta el `workers: 1` de la suite. | Los 12 specs actuales pasan **sin cambios** contra el backend nuevo          |
+| **E2 · Estado único**   | Una ruta con cuatro pasos, estado único del pedido con las validaciones portadas, persistencia por tablet (sucursal, recientes, borrador). Sin UI nueva todavía.       | Spec del recorrido completo contra el estado nuevo, contando taps            |
+| **E3 · Pestañas 1 y 2** | El formulario único y la vista fusionada de catálogo + prenda, con búsqueda, scroll continuo, teclado numérico y atajos de curva.                                      | Medición real: 12 piezas en 3 tallas en ≤ 5 taps                             |
+| **E4 · Pestañas 3 y 4** | Bordado con el orden invertido (logo primero), `FirmaCliente` y `SubirLogoQR` portados sin tocar, confirmación en la misma pestaña. Se elimina el rebote.              | Spec de v26 adaptado: el documento al NT sale idéntico, con firma y `aprobo` |
+| **E5 · Cierre**         | Auditoría de placeholders honestos en la superficie nueva, blancos de toque de 44 pt, variantes de movimiento reducido, CSP actualizada, checklist de producción.      | Checklist de `docs/checklist-lanzamiento.md` completo + conteo final de taps |
 
 ### 12.1 Lo primero que hay que resolver, antes de E1
 

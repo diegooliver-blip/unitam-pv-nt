@@ -1,7 +1,9 @@
 # UNITAM — CATÁLOGO 2026
+
 ## Sección: 08 chamarras
 
 ---
+
 ## Página 57
 
 h LÍNEA
@@ -31,6 +33,7 @@ V Y j 32, 34, 36, 38, 40, 42, 44, 46
 LOSTONOS DELAS TELAS PODRÍAN VARIAR.
 
 ---
+
 ## Página 58
 
 Ss Y, la
@@ -65,6 +68,7 @@ y ca CH, M, L,XL, 2XL ] Ñ $
 LOS TONOS DE LAS TELAS PODRÍAN VARIAR. / DN
 
 ---
+
 ## Página 59
 
 dá e
@@ -99,6 +103,7 @@ TALLAS DISPONIBLES LOSTONOS DELAS TELAS
 XS, CH, M, L, XL, 2L, 3L PODRÍAN VARIAR. M
 
 ---
+
 ## Página 60
 
 LÍNEA 4.” E
@@ -123,26 +128,28 @@ CIERRE AZUL REY CIERRE ROJO
 A Los tonos or tasteas
 DA FODRAN VARIAR 'CHAMARRA Plastificada CHAMARRA Capitonada
 con Cinta Refljante con Gorro
+
 > <£ H% SUDADERA
-se" pS Sudadera unisex con gorro y bolsa cangurera.
-o Y E COLORES DISPONIBLES
-_ ¿ SUCSSCCIABI0U SUCSSCCIA8L8U
-Y A ¿Me AZUL MARINO GRIS JASPE
-S 705/30% Pol./Alg. 70%/20% Pol.JAlg,
-SUCSSCCIABO1U
-NEGRO DISPONIBLES:
-TOR/30% PM CH,M,L,XL 2L
-| a <K- ¿% SUDADERA CON CIERRE
-Sudadera unisex con gorro, bolsa cangurera y ciere.
+> se" pS Sudadera unisex con gorro y bolsa cangurera.
+> o Y E COLORES DISPONIBLES
+> _ ¿ SUCSSCCIABI0U SUCSSCCIA8L8U
+> Y A ¿Me AZUL MARINO GRIS JASPE
+> S 705/30% Pol./Alg. 70%/20% Pol.JAlg,
+> SUCSSCCIABO1U
+> NEGRO DISPONIBLES:
+> TOR/30% PM CH,M,L,XL 2L
+> | a <K- ¿% SUDADERA CON CIERRE
+> Sudadera unisex con gorro, bolsa cangurera y ciere.
 > COLORES DISPONIBLES
-SUCSCCOJ4810U SUCSCCOJ4B01U
-, a AZUL MARINO NEGRO
-( 7020 PAL/AN. TORL3O% POLA
-; SUCSCCOJABLEU
-3 UIDERA GRIS JASPE DISPONIBLES:
-Con Cierre SUDADERA elit CH, M, L,XL, 2L
+> SUCSCCOJ4810U SUCSCCOJ4B01U
+> , a AZUL MARINO NEGRO
+> ( 7020 PAL/AN. TORL3O% POLA
+> ; SUCSCCOJABLEU
+> 3 UIDERA GRIS JASPE DISPONIBLES:
+> Con Cierre SUDADERA elit CH, M, L,XL, 2L
 
 ---
+
 ## Página 61
 
 Rh LÍNEA f > z
@@ -165,20 +172,22 @@ F 320 gr/n 42, 44,46, 48 ha CHAMARRA CHAMARRA
 ES Estaria
 LOS TONOS DELAS TELAS PODRÍAN VARIAR. Y |
 " a (— “É CHAMARRA ROMPEVIENTO
+
 - PM. l a Unisex con forro.
+
 > y ES 3 COLORES DISPONIBLES
-Y Gl
-E Ñ : DISPONIBLES
-AZUL MARINO 32, 34, 36, 38, 40,
-100% Nylon 42, 44, 46, 48
-CHAMARRA MEZCLILLA CON
-| <— Y MANGAS KAR
-“Azul prelavado/Kaki, unisex, con forro,
-rengos la [ombivdo)
-COLORES DISPONIBLES
-Pi, TALLAS
-ul DISPONIBLES
-' MEZCLILLA 32, 34, 36, 38, 40,
-mo PRELAVADA/KAKI 42, 44, 46, 48
-LA A 10502 100% Ae
-Rompevientos Mezcilla 60
+> Y Gl
+> E Ñ : DISPONIBLES
+> AZUL MARINO 32, 34, 36, 38, 40,
+> 100% Nylon 42, 44, 46, 48
+> CHAMARRA MEZCLILLA CON
+> | <— Y MANGAS KAR
+> “Azul prelavado/Kaki, unisex, con forro,
+> rengos la [ombivdo)
+> COLORES DISPONIBLES
+> Pi, TALLAS
+> ul DISPONIBLES
+> ' MEZCLILLA 32, 34, 36, 38, 40,
+> mo PRELAVADA/KAKI 42, 44, 46, 48
+> LA A 10502 100% Ae
+> Rompevientos Mezcilla 60

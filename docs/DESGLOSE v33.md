@@ -1,6 +1,6 @@
 # DESGLOSE v33 — todas las tareas, separadas, con objetivo y checklist
 
-> Análisis del prompt v33 (*hilos por área, posiciones reales y tela de muestra libre*)
+> Análisis del prompt v33 (_hilos por área, posiciones reales y tela de muestra libre_)
 > contra el estado real del repo, 2026-09-15.
 > **No es el prompt reescrito: es el prompt auditado.** El prompt declara 6 tareas;
 > aquí salen **41 tareas atómicas** en 5 bloques, porque hay trabajo enterrado en
@@ -15,7 +15,7 @@ destruye dato real que ya existe y se reconstruye código que ya está hecho.
 
 ### P1 — Sí tenemos acceso al ERP
 
-El prompt repite en cuatro lugares *"ni yo ni Claude Code tenemos acceso al ERP"* y
+El prompt repite en cuatro lugares _"ni yo ni Claude Code tenemos acceso al ERP"_ y
 construye el Anexo C entero sobre esa base.
 
 `ESTADO-Y-SIGUIENTE.md:24-46` dice lo contrario: el código fuente del ERP está
@@ -32,8 +32,8 @@ aproximar nada.
 
 ### P2 — Las posiciones y sus límites ya están en el repo, y no son 15
 
-El prompt ordena crear *"12 ranuras de frente y 3 de espalda con todos sus máximos en
-`null`"* y prohíbe cargar valores.
+El prompt ordena crear _"12 ranuras de frente y 3 de espalda con todos sus máximos en
+`null`"_ y prohíbe cargar valores.
 
 `datos-reales/catalogo-bordado/posiciones_bordado.csv` tiene **9 548 filas**, **124
 claves de posición distintas** (22 mencionan ESPALDA), con `ancho_max_cm`,
@@ -41,7 +41,7 @@ claves de posición distintas** (22 mencionan ESPALDA), con `ancho_max_cm`,
 alto reales, 4 323 traen diámetro de aro (11 y 13 cm).
 
 Las "12 de frente y 3 de espalda" que describió Diego **no son el catálogo**: son las
-casillas del *dibujo de previsualización* del ERP. Son dos niveles distintos, y el repo
+casillas del _dibujo de previsualización_ del ERP. Son dos niveles distintos, y el repo
 ya avisa de esa confusión (`posiciones-bordado.json`, campo `nota`).
 
 **Consecuencia:** escribir 15 ranuras vacías sin reconciliarlas con las 124 claves
@@ -79,7 +79,7 @@ No existen `limites-bordado.json`, `maximoPara()`, ni `taxonomia-prendas.json`.
 `conocimiento/negocio/reglas-de-pedido.md` llega a **R27**; v33 cita R28, R36, R42 y R48
 como si existieran y arranca en R43.
 
-**Consecuencia:** *"si algo de v32 no está implementado, impleméntalo primero"* es, en
+**Consecuencia:** _"si algo de v32 no está implementado, impleméntalo primero"_ es, en
 la práctica, **un prompt entero escondido en un renglón** (nueve tareas). Y hay un hueco
 de numeración de 15 reglas (R28–R42) que hay que cerrar o renumerar antes de cargar nada.
 
@@ -107,12 +107,12 @@ nadie pueda resolver después.
 **Objetivo.** Delimitar los archivos que se van a tocar y responder la pregunta que
 decide la mitad de T5, sin escribir código.
 
-- [ ] Cómo se guarda hoy el color de un bordado — ruta exacta *(esperado: `logo-alta.ts:43`, lista)*
-- [ ] Catálogo de hilos en el repo — cuántos, qué forma, de dónde *(esperado: `colores-hilo.json`, esquema sin filas)*
-- [ ] Extracción de colores existente — qué librería, qué devuelve *(esperado: `colorthief.ts`, propio, réplica del ERP)*
+- [ ] Cómo se guarda hoy el color de un bordado — ruta exacta _(esperado: `logo-alta.ts:43`, lista)_
+- [ ] Catálogo de hilos en el repo — cuántos, qué forma, de dónde _(esperado: `colores-hilo.json`, esquema sin filas)_
+- [ ] Extracción de colores existente — qué librería, qué devuelve _(esperado: `colorthief.ts`, propio, réplica del ERP)_
 - [ ] **Cómo se representa hoy el logo: bitmap plano, SVG o capas** — decide el modo de T5
-- [ ] Estado de v32 — lista de lo que falta *(esperado: falta todo)*
-- [ ] Cómo se elige hoy la tela de muestra *(esperado: `logo-alta.ts:364`, `cve_tipotela`)*
+- [ ] Estado de v32 — lista de lo que falta _(esperado: falta todo)_
+- [ ] Cómo se elige hoy la tela de muestra _(esperado: `logo-alta.ts:364`, `cve_tipotela`)_
 - [ ] Qué se guarda hoy como output del logotipo — un objeto o disperso
 - [ ] El reporte cabe en 30 líneas y cita rutas reales, no descripciones
 
@@ -263,7 +263,7 @@ que ya están en el repo.
 
 **Objetivo.** Que elegir dry deje de costar opciones de muestra.
 
-- [ ] Elegir *dry action* ya no reduce la lista a playeras
+- [ ] Elegir _dry action_ ya no reduce la lista a playeras
 - [ ] La lista de referencia es **la que hoy aparece con bordado normal**, no una inventada
 - [ ] `tecnicas.json`: `"bordado dry" → limitaA: ["playera"]` deja de gobernar la tela de muestra
 - [ ] Si la lista de bordado normal no está completa en el repo, se declara PENDIENTE con esquema
@@ -368,7 +368,7 @@ que ya están en el repo.
 - [ ] **La UI dice que el catálogo real no está cargado**
 - [ ] El estado DEMO viaja a `pendientes[]` de la ficha y se imprime
 - [ ] Contado en `REGISTRO-DE-DATOS.md`
-- [ ] *(Preferible: hacer T0.5 y que esto no haga falta)*
+- [ ] _(Preferible: hacer T0.5 y que esto no haga falta)_
 
 ---
 
@@ -532,18 +532,18 @@ que ya están en el repo.
 Las seis del Anexo B siguen abiertas; agrego cuatro que salieron de leer el repo.
 Ninguna se resuelve inventando.
 
-| # | Decisión | Quién | Qué rompe si se elige mal |
-|---|---|---|---|
-| D1 | *"1 puede tener 10–15 posiciones"*: ¿prenda, sub-posición o grupo? | Diego | Si son sub-posiciones, **hay que rehacer el esquema de v32** |
-| D2 | 8 × 7.6: ¿fijo o máximo? | Diego | Decide si el control de aro puede bajar de ahí |
-| D3 | **Emparejamiento: RGB del ERP o espacio perceptual** | Diego / equipo | El prompt exige perceptual; el repo replica `FindClosestColorByRGB` a propósito. Cambiarlo **rompe la paridad con el ERP** — el NT propondría un hilo distinto al que propone el sistema actual |
-| D4 | ¿Qué es un "área" para ellas: zona, elemento o capa? | Colaboradoras | Define la herramienta entera de T5 |
-| D5 | ¿Las 12 de frente son el dibujo de previsualización o claves de catálogo? | Diego | Decide si T1.2 crea 15 ranuras o mapea contra 124 claves |
-| D6 | ¿Las 12 son iguales para toda prenda, o son 12 en la del ejemplo? | Diego | El CSV solo cubre **Polo Caballero**; no sabemos del resto |
-| D7 | ¿Se implementa v32 completo, o se recorta v33 a T3+T4+T5? | Diego | Cinco de seis tareas dependen de v32 |
-| D8 | *"se tendrían que digitalizar otros logos por ser…"* — frase cortada | Diego | Se asume "otra técnica / otro tipo de prenda", sin darlo por hecho |
-| D9 | ¿Cuántas digitalizaciones extra al mes por la restricción de tela? | Colaboradoras | **$160 × N** es el argumento económico de T3 ante producción |
-| D10 | *"máximo de cinco etapas del proyecto"* — ¿qué son las etapas? | Diego | No se puede respetar un límite que no está definido |
+| #   | Decisión                                                                  | Quién          | Qué rompe si se elige mal                                                                                                                                                                       |
+| --- | ------------------------------------------------------------------------- | -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| D1  | _"1 puede tener 10–15 posiciones"_: ¿prenda, sub-posición o grupo?        | Diego          | Si son sub-posiciones, **hay que rehacer el esquema de v32**                                                                                                                                    |
+| D2  | 8 × 7.6: ¿fijo o máximo?                                                  | Diego          | Decide si el control de aro puede bajar de ahí                                                                                                                                                  |
+| D3  | **Emparejamiento: RGB del ERP o espacio perceptual**                      | Diego / equipo | El prompt exige perceptual; el repo replica `FindClosestColorByRGB` a propósito. Cambiarlo **rompe la paridad con el ERP** — el NT propondría un hilo distinto al que propone el sistema actual |
+| D4  | ¿Qué es un "área" para ellas: zona, elemento o capa?                      | Colaboradoras  | Define la herramienta entera de T5                                                                                                                                                              |
+| D5  | ¿Las 12 de frente son el dibujo de previsualización o claves de catálogo? | Diego          | Decide si T1.2 crea 15 ranuras o mapea contra 124 claves                                                                                                                                        |
+| D6  | ¿Las 12 son iguales para toda prenda, o son 12 en la del ejemplo?         | Diego          | El CSV solo cubre **Polo Caballero**; no sabemos del resto                                                                                                                                      |
+| D7  | ¿Se implementa v32 completo, o se recorta v33 a T3+T4+T5?                 | Diego          | Cinco de seis tareas dependen de v32                                                                                                                                                            |
+| D8  | _"se tendrían que digitalizar otros logos por ser…"_ — frase cortada      | Diego          | Se asume "otra técnica / otro tipo de prenda", sin darlo por hecho                                                                                                                              |
+| D9  | ¿Cuántas digitalizaciones extra al mes por la restricción de tela?        | Colaboradoras  | **$160 × N** es el argumento económico de T3 ante producción                                                                                                                                    |
+| D10 | _"máximo de cinco etapas del proyecto"_ — ¿qué son las etapas?            | Diego          | No se puede respetar un límite que no está definido                                                                                                                                             |
 
 ---
 
@@ -552,31 +552,31 @@ Ninguna se resuelve inventando.
 El prompt propone T1 → T4 → T5 → T6 → T2 → T3. Ese orden pierde la evidencia del
 "antes" de T3 y arranca por lo que más depende de v32.
 
-| Paso | Qué | Por qué aquí |
-|---|---|---|
-| 1 | T0.2 Fase 0 | Delimita todo y contesta D4 |
-| 2 | T0.4 Línea base del contraste | **Se pierde si se hace después de T3** |
-| 3 | D1–D10 a Diego | Cuatro de ellas cambian el esquema |
-| 4 | T0.1 Numeración + T0.5 Extracción del ERP | Convierte PENDIENTE en REAL antes de escribir recipientes vacíos |
-| 5 | T0.3 v32 (o recorte de alcance, según D7) | Piso de T1, T2, T6 |
-| 6 | **T4 → T5** (P0) | Son autónomas de v32 y son la función que pidió Diego |
-| 7 | **T3** (autónoma, alto valor, medible) | Ya hay línea base; se paga sola en digitalizaciones |
-| 8 | T1 → T2 | Dependen de v32 |
-| 9 | T6 | Consume la salida de todas |
-| 10 | T7–T13 | Cierre, reglas, registro, specs, entrega |
+| Paso | Qué                                       | Por qué aquí                                                     |
+| ---- | ----------------------------------------- | ---------------------------------------------------------------- |
+| 1    | T0.2 Fase 0                               | Delimita todo y contesta D4                                      |
+| 2    | T0.4 Línea base del contraste             | **Se pierde si se hace después de T3**                           |
+| 3    | D1–D10 a Diego                            | Cuatro de ellas cambian el esquema                               |
+| 4    | T0.1 Numeración + T0.5 Extracción del ERP | Convierte PENDIENTE en REAL antes de escribir recipientes vacíos |
+| 5    | T0.3 v32 (o recorte de alcance, según D7) | Piso de T1, T2, T6                                               |
+| 6    | **T4 → T5** (P0)                          | Son autónomas de v32 y son la función que pidió Diego            |
+| 7    | **T3** (autónoma, alto valor, medible)    | Ya hay línea base; se paga sola en digitalizaciones              |
+| 8    | T1 → T2                                   | Dependen de v32                                                  |
+| 9    | T6                                        | Consume la salida de todas                                       |
+| 10   | T7–T13                                    | Cierre, reglas, registro, specs, entrega                         |
 
 ---
 
 ## Resumen
 
-| Bloque | Tareas |
-|---|---|
-| 0 · Correcciones de premisa | 6 hallazgos |
-| 1 · Prerrequisitos | 5 |
-| 2 · Las seis tareas desglosadas | 29 |
-| 3 · Transversales | 7 |
-| 4 · Decisiones bloqueantes | 10 |
-| **Total de tareas atómicas** | **41** |
+| Bloque                          | Tareas      |
+| ------------------------------- | ----------- |
+| 0 · Correcciones de premisa     | 6 hallazgos |
+| 1 · Prerrequisitos              | 5           |
+| 2 · Las seis tareas desglosadas | 29          |
+| 3 · Transversales               | 7           |
+| 4 · Decisiones bloqueantes      | 10          |
+| **Total de tareas atómicas**    | **41**      |
 
 **Lo más importante de todo el análisis:** v33 ordena dejar en `null` datos que el repo
 **ya tiene en 9 548 filas**, y ordena construir una función que **ya está construida con

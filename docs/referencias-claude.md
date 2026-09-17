@@ -6,17 +6,17 @@ inflar este repositorio ni el contexto de cada sesión.
 
 ## Qué se instaló de verdad y qué solo se clonó
 
-| Repo | Tamaño | Tratamiento |
-|---|---:|---|
-| [anthropics/skills](https://github.com/anthropics/skills) | 16 MB | **Instalado**: las 19 skills oficiales copiadas a `~/.claude/skills/` |
-| [nextlevelbuilder/ui-ux-pro-max-skill](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill) | 30 MB | **Instalado como plugin** v2.13.0, 7 skills de diseño |
-| [modelcontextprotocol/servers](https://github.com/modelcontextprotocol/servers) | 2.3 MB | **Instalado**: 6 servidores configurados en `.mcp.json` |
-| [makenotion/notion-mcp-server](https://github.com/makenotion/notion-mcp-server) | 3.2 MB | **Instalado**: configurado en `.mcp.json` (falta `NOTION_TOKEN`) |
-| [wshobson/agents](https://github.com/wshobson/agents) | 14 MB · 767 md | Clonado para minar |
-| [VoltAgent/awesome-claude-code-subagents](https://github.com/VoltAgent/awesome-claude-code-subagents) | 2.2 MB · 176 md | Clonado para minar |
-| [contains-studio/agents](https://github.com/contains-studio/agents) | 602 KB · 38 md | Clonado para minar |
-| [hesreallyhim/awesome-claude-code](https://github.com/hesreallyhim/awesome-claude-code) | 5.6 MB | Índice curado, para descubrir |
-| [punkpeye/awesome-mcp-servers](https://github.com/punkpeye/awesome-mcp-servers) | 3.4 MB | Índice curado, para descubrir |
+| Repo                                                                                                  |          Tamaño | Tratamiento                                                           |
+| ----------------------------------------------------------------------------------------------------- | --------------: | --------------------------------------------------------------------- |
+| [anthropics/skills](https://github.com/anthropics/skills)                                             |           16 MB | **Instalado**: las 19 skills oficiales copiadas a `~/.claude/skills/` |
+| [nextlevelbuilder/ui-ux-pro-max-skill](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill)       |           30 MB | **Instalado como plugin** v2.13.0, 7 skills de diseño                 |
+| [modelcontextprotocol/servers](https://github.com/modelcontextprotocol/servers)                       |          2.3 MB | **Instalado**: 6 servidores configurados en `.mcp.json`               |
+| [makenotion/notion-mcp-server](https://github.com/makenotion/notion-mcp-server)                       |          3.2 MB | **Instalado**: configurado en `.mcp.json` (falta `NOTION_TOKEN`)      |
+| [wshobson/agents](https://github.com/wshobson/agents)                                                 |  14 MB · 767 md | Clonado para minar                                                    |
+| [VoltAgent/awesome-claude-code-subagents](https://github.com/VoltAgent/awesome-claude-code-subagents) | 2.2 MB · 176 md | Clonado para minar                                                    |
+| [contains-studio/agents](https://github.com/contains-studio/agents)                                   |  602 KB · 38 md | Clonado para minar                                                    |
+| [hesreallyhim/awesome-claude-code](https://github.com/hesreallyhim/awesome-claude-code)               |          5.6 MB | Índice curado, para descubrir                                         |
+| [punkpeye/awesome-mcp-servers](https://github.com/punkpeye/awesome-mcp-servers)                       |          3.4 MB | Índice curado, para descubrir                                         |
 
 ## Por qué no se instalaron los ~980 agentes
 
@@ -85,15 +85,15 @@ cambiar la paleta.
 
 En `.mcp.json` del proyecto:
 
-| Servidor | Para qué |
-|---|---|
-| `filesystem` | Acceso acotado a este repo, a la biblioteca de referencia y a `PROCESOS DE BD` |
-| `git` | Historial y diffs de este repositorio |
-| `memory` | Grafo de conocimiento persistente entre sesiones |
-| `sequentialthinking` | Razonamiento por pasos en problemas largos |
-| `fetch` | Traer y convertir páginas web |
-| `time` | Fecha y hora en `America/Mexico_City` |
-| `notion` | Notion vía `@notionhq/notion-mcp-server` |
+| Servidor             | Para qué                                                                       |
+| -------------------- | ------------------------------------------------------------------------------ |
+| `filesystem`         | Acceso acotado a este repo, a la biblioteca de referencia y a `PROCESOS DE BD` |
+| `git`                | Historial y diffs de este repositorio                                          |
+| `memory`             | Grafo de conocimiento persistente entre sesiones                               |
+| `sequentialthinking` | Razonamiento por pasos en problemas largos                                     |
+| `fetch`              | Traer y convertir páginas web                                                  |
+| `time`               | Fecha y hora en `America/Mexico_City`                                          |
+| `notion`             | Notion vía `@notionhq/notion-mcp-server`                                       |
 
 **Pendiente:** `notion` necesita `NOTION_TOKEN` en el entorno. Se saca de una
 integración interna de Notion y se exporta antes de abrir Claude Code. Sin él,

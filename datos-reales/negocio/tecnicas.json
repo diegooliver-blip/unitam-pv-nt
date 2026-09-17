@@ -43,11 +43,7 @@
       "nombre": "bordado aplicacion",
       "idTipoLogo": 2,
       "telasCompatibles": [],
-      "prendasAplicables": [
-        "PT_CAMISA",
-        "PT_BLUSA",
-        "PT_OVEROL"
-      ],
+      "prendasAplicables": ["PT_CAMISA", "PT_BLUSA", "PT_OVEROL"],
       "sublinea": null,
       "estado": "REAL",
       "fuente": "spu_RegionesPrendaPosic_Sel.sql - IF @pIdTipoLogo = 2",

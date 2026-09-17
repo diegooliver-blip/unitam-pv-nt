@@ -7,9 +7,7 @@
     "descripcion": "Bata clínica de manga larga, cierre cruzado, dos bolsillos delanteros y bolsillo para plumas. Tela antifluidos.",
     "fotoEsGenerica": true,
     "fotoUrl": "/assets/catalogo/placeholders/productos/BC-001.svg",
-    "destacados": [
-      "Tela antifluidos"
-    ]
+    "destacados": ["Tela antifluidos"]
   },
   {
     "sku": "BATA-008",
@@ -28,9 +26,7 @@
     "descripcion": "Filipina de corte entallado, cuello en V, dos bolsillos laterales. Tela con stretch para movimiento.",
     "fotoEsGenerica": true,
     "fotoUrl": "/assets/catalogo/placeholders/productos/FIL-002.svg",
-    "destacados": [
-      "Tela stretch"
-    ]
+    "destacados": ["Tela stretch"]
   },
   {
     "sku": "FIL-003",
@@ -67,10 +63,7 @@
     "descripcion": "Chamarra con cintas reflejantes, cierre frontal y cinturilla ajustable. Cumple señalización de alta visibilidad.",
     "fotoEsGenerica": true,
     "fotoUrl": "/assets/catalogo/placeholders/productos/CHAM-006.svg",
-    "destacados": [
-      "Cinta reflejante",
-      "Alta visibilidad"
-    ]
+    "destacados": ["Cinta reflejante", "Alta visibilidad"]
   },
   {
     "sku": "PLAY-007",
@@ -117,10 +110,26 @@
     "fotoEsGenerica": false,
     "fotoUrl": "/assets/catalogo-real/PLCSCCHD1002C-frente.jpg",
     "vistas": [
-      { "clave": "FRENTE", "nombre": "Frente", "fotoUrl": "/assets/catalogo-real/PLCSCCHD1002C-frente.jpg" },
-      { "clave": "ESPALDA", "nombre": "Espalda", "fotoUrl": "/assets/catalogo-real/PLCSCCHD1002C-espalda.jpg" },
-      { "clave": "PERFIL_DER", "nombre": "Lateral derecho", "fotoUrl": "/assets/catalogo-real/PLCSCCHD1002C-perfil-der.jpg" },
-      { "clave": "PERFIL_IZQ", "nombre": "Lateral izquierdo", "fotoUrl": "/assets/catalogo-real/PLCSCCHD1002C-perfil-izq.jpg" }
+      {
+        "clave": "FRENTE",
+        "nombre": "Frente",
+        "fotoUrl": "/assets/catalogo-real/PLCSCCHD1002C-frente.jpg"
+      },
+      {
+        "clave": "ESPALDA",
+        "nombre": "Espalda",
+        "fotoUrl": "/assets/catalogo-real/PLCSCCHD1002C-espalda.jpg"
+      },
+      {
+        "clave": "PERFIL_DER",
+        "nombre": "Lateral derecho",
+        "fotoUrl": "/assets/catalogo-real/PLCSCCHD1002C-perfil-der.jpg"
+      },
+      {
+        "clave": "PERFIL_IZQ",
+        "nombre": "Lateral izquierdo",
+        "fotoUrl": "/assets/catalogo-real/PLCSCCHD1002C-perfil-izq.jpg"
+      }
     ]
   },
   {
@@ -887,8 +896,6 @@
     "descripcion": "Bata larga con cuello solapa, 3 bolsas de parche al frente y cinto, corte silueteado. 65%/35% Pol./Alg. No encoge ni decolora, no requiere plancha, no se arruga con el uso.",
     "fotoEsGenerica": true,
     "fotoUrl": "/assets/catalogo/placeholders/productos/BATA-DOC-009.svg",
-    "destacados": [
-      "Cuidado fácil: no encoge, no decolora, no se arruga"
-    ]
+    "destacados": ["Cuidado fácil: no encoge, no decolora, no se arruga"]
   }
 ]

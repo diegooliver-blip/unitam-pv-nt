@@ -72,14 +72,14 @@ Dos usos, ambos encontrados en el código:
 
 `Unitam.Core/SolicitudLogotipos/DTO/LineaItem.cs:10-18`
 
-| Campo | Tipo | Significado |
-|---|---|---|
-| `Linea` | `string` | En el contorno se usa como clave del logotipo (`p.Linea = item.ID`, `LogotiposRepository.cs:108`). En las líneas guía del aro guarda `"left"`/`"right"`/`"top"`/`"down"` (`ManualMedidasEditor.cs:2012-2020`). Campo sobrecargado con dos usos distintos. |
-| `PuntoInicial` | `PointF` | Vértice del polígono. Coordenada en píxeles del control de imagen. |
-| `PuntoFinal` | `PointF` | Vértice siguiente. En el último elemento apunta al `PuntoInicial` del primero. |
-| `Move` | `bool` | No se usa en el contorno; es de las líneas guía del aro (`ManualMedidasEditor.cs:2024-2082`). |
-| `OutsideDiameter` | `bool` | Calculado, no capturado: `true` si ese vértice se sale del aro. Se recalcula en cada alta y en cada movimiento (`ManualMedidasEditor.cs:2117`, `2302`, `2318`). **No se persiste.** |
-| `Aro` | `decimal` | Medida del bastidor en cm. Se asigna al guardar, igual para todos los puntos del logotipo (`EditorPedido.cs:3306`). |
+| Campo             | Tipo      | Significado                                                                                                                                                                                                                                               |
+| ----------------- | --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Linea`           | `string`  | En el contorno se usa como clave del logotipo (`p.Linea = item.ID`, `LogotiposRepository.cs:108`). En las líneas guía del aro guarda `"left"`/`"right"`/`"top"`/`"down"` (`ManualMedidasEditor.cs:2012-2020`). Campo sobrecargado con dos usos distintos. |
+| `PuntoInicial`    | `PointF`  | Vértice del polígono. Coordenada en píxeles del control de imagen.                                                                                                                                                                                        |
+| `PuntoFinal`      | `PointF`  | Vértice siguiente. En el último elemento apunta al `PuntoInicial` del primero.                                                                                                                                                                            |
+| `Move`            | `bool`    | No se usa en el contorno; es de las líneas guía del aro (`ManualMedidasEditor.cs:2024-2082`).                                                                                                                                                             |
+| `OutsideDiameter` | `bool`    | Calculado, no capturado: `true` si ese vértice se sale del aro. Se recalcula en cada alta y en cada movimiento (`ManualMedidasEditor.cs:2117`, `2302`, `2318`). **No se persiste.**                                                                       |
+| `Aro`             | `decimal` | Medida del bastidor en cm. Se asigna al guardar, igual para todos los puntos del logotipo (`EditorPedido.cs:3306`).                                                                                                                                       |
 
 La lista viva es `listPointLine` (`ManualMedidasEditor.cs:31`), expuesta como `ListPointLine`
 (`:200`). Hay además `points` (`List<Point>`, `:34`) que solo sirve para contar contra el tope de
@@ -118,15 +118,15 @@ Forma exacta del documento (un `<Partida>` por segmento, en el orden de captura)
 
 Campo por campo:
 
-| Atributo | Tipo en origen | Serialización | Significado |
-|---|---|---|---|
-| `Logotipo` | `string` | tal cual | Clave del logotipo. Redundante: también va en `pCveLogotipo`. |
-| `LinIniX` | `float` (`PointF.X`) | `Math.Round(...)` → entero | X del vértice de inicio del segmento, **en píxeles del lienzo**. |
-| `LinIniY` | `float` | `Math.Round(...)` → entero | Y del vértice de inicio. |
-| `LinFinX` | `float` | `Math.Round(...)` → entero | X del vértice de fin (= inicio del siguiente segmento). |
-| `LinFinY` | `float` | `Math.Round(...)` → entero | Y del vértice de fin. |
-| `Aro` | `decimal` | tal cual | Diámetro del bastidor en cm. Mismo valor repetido en todas las partidas. |
-| `Usuario` | `string` | tal cual | Quien capturó. Se repite en todas las partidas. |
+| Atributo   | Tipo en origen       | Serialización              | Significado                                                              |
+| ---------- | -------------------- | -------------------------- | ------------------------------------------------------------------------ |
+| `Logotipo` | `string`             | tal cual                   | Clave del logotipo. Redundante: también va en `pCveLogotipo`.            |
+| `LinIniX`  | `float` (`PointF.X`) | `Math.Round(...)` → entero | X del vértice de inicio del segmento, **en píxeles del lienzo**.         |
+| `LinIniY`  | `float`              | `Math.Round(...)` → entero | Y del vértice de inicio.                                                 |
+| `LinFinX`  | `float`              | `Math.Round(...)` → entero | X del vértice de fin (= inicio del siguiente segmento).                  |
+| `LinFinY`  | `float`              | `Math.Round(...)` → entero | Y del vértice de fin.                                                    |
+| `Aro`      | `decimal`            | tal cual                   | Diámetro del bastidor en cm. Mismo valor repetido en todas las partidas. |
+| `Usuario`  | `string`             | tal cual                   | Quien capturó. Se repite en todas las partidas.                          |
 
 Hechos importantes sobre este formato:
 
@@ -159,10 +159,12 @@ recibe dos dialectos del XML.**
 
 > **Defecto real en el código, a tener en cuenta si se migran datos.**
 > En `LogotiposRepository.cs:111` y en `LogosSinContornoRepository.cs:104`:
+>
 > ```csharp
 > p.PuntoFinal.X = dr.GetValue("LinFinX", 0);
 > p.PuntoFinal.X = dr.GetValue("LinFinY", 0);   // asigna X otra vez; Y nunca se lee
 > ```
+>
 > `PuntoFinal.Y` queda en 0 en esas dos rutas de lectura. En `CargarPedidoRepository.cs:329-330`
 > sí está correcto. Como los cálculos de medida y de validación usan solo `PuntoInicial`, el
 > defecto no se nota en la pantalla, pero contamina cualquier reconstrucción de los segmentos.
@@ -192,14 +194,14 @@ evalúa `ValidatePointsDiameter` y registra el punto en el contador
 `if (this.bo.markpoints && this.bo.rec.Contains(e.X, e.Y))` (`UscCalculaMedidas.cs:240`).
 
 **3. Cada clic siguiente** (`UscCalculaMedidas.cs:254-281`):
-   a. Se comprueba el tope: `this.bo.Points.Count + 1 <= TopePuntos`, **o** que el clic cierre el
-      polígono. Alcanzado el tope, el único clic válido es el de cierre.
-   b. Se fija `line.PuntoFinal = e.Location` y se llama `AddLine`, que evalúa
-      `OutsideDiameter` del vértice y mete el segmento a `listPointLine`
-      (`ManualMedidasEditor.cs:2115-2119`).
-   c. Se pregunta si ese clic cae sobre el primer punto (`CierraPoligono`, abajo). Si no, se abre
-      un segmento nuevo que arranca donde terminó el anterior — de ahí que los vértices queden
-      duplicados.
+a. Se comprueba el tope: `this.bo.Points.Count + 1 <= TopePuntos`, **o** que el clic cierre el
+polígono. Alcanzado el tope, el único clic válido es el de cierre.
+b. Se fija `line.PuntoFinal = e.Location` y se llama `AddLine`, que evalúa
+`OutsideDiameter` del vértice y mete el segmento a `listPointLine`
+(`ManualMedidasEditor.cs:2115-2119`).
+c. Se pregunta si ese clic cae sobre el primer punto (`CierraPoligono`, abajo). Si no, se abre
+un segmento nuevo que arranca donde terminó el anterior — de ahí que los vértices queden
+duplicados.
 
 **4. Detección de cierre — `CierraPoligono(point, 15)`** (`ManualMedidasEditor.cs:2193-2229`). El
 método construye por fuerza bruta una matriz de 15×15 puntos alrededor del primer vértice,
@@ -235,20 +237,22 @@ Dos ramas:
 
 - **Bordado (todo lo que no sea tipo 3 ni 8):** bounding box de los `PuntoInicial`, dividido entre
   la holgura del aro:
+
   ```csharp
   decimal ancho = (Convert.ToDecimal(xMax) - Convert.ToDecimal(xMin)) / this.HolguraAro();
   decimal alto  = (Convert.ToDecimal(yMax) - Convert.ToDecimal(yMin)) / this.HolguraAro();
   this.Ancho = this.Truncate(ancho, 1);
   ```
+
   `HolguraAro()` es la tabla de px por cm, indexada por aro (`ManualMedidasEditor.cs:1349-1357`):
 
-  | Aro (cm) | px/cm |
-  |---|---|
-  | 5.5 | 50 |
-  | 8.5 | 35 |
-  | 11 | 32 |
-  | 13 | 32 |
-  | 28 | 17 |
+  | Aro (cm)       | px/cm |
+  | -------------- | ----- |
+  | 5.5            | 50    |
+  | 8.5            | 35    |
+  | 11             | 32    |
+  | 13             | 32    |
+  | 28             | 17    |
   | cualquier otro | **0** |
 
   Con aro 0 la división truena o da 0; por eso el método se protege con `HolguraAro() > 0`
@@ -272,15 +276,16 @@ Hay deshacer (`uiBtnUndoImageCrop_Click`, `UscCalculaMedidas.cs:458-486`).
 
 **9. Guardar.** Solo desde `UscCalcMedidasLogotipo.cs:150-200`. Tres validaciones bloqueantes
 antes del `INSERT`:
-   - ningún punto con `OutsideDiameter == true` (`:150-154`);
-   - `crop_img == true`, es decir es obligatorio haber recortado (`:156-160`);
-   - el alto calculado del polígono debe coincidir con el alto declarado del logotipo con
-     ±0.5 cm de holgura (`:162-171`): *"Los puntos deben de estar al contorno de la imagen."*
-     Esta es la única verificación de que la vendedora siguió el contorno de verdad.
 
-   Después, en una transacción: `SavePoints(...)` con el XML, y `ExpandeContornoLogotipo` que copia
-   los puntos (fijando `Aro` en cada uno) a todas las partidas del pedido que usen ese logotipo
-   (`EditorPedido.cs:3295-3312`).
+- ningún punto con `OutsideDiameter == true` (`:150-154`);
+- `crop_img == true`, es decir es obligatorio haber recortado (`:156-160`);
+- el alto calculado del polígono debe coincidir con el alto declarado del logotipo con
+  ±0.5 cm de holgura (`:162-171`): _"Los puntos deben de estar al contorno de la imagen."_
+  Esta es la única verificación de que la vendedora siguió el contorno de verdad.
+
+Después, en una transacción: `SavePoints(...)` con el XML, y `ExpandeContornoLogotipo` que copia
+los puntos (fijando `Aro` en cada uno) a todas las partidas del pedido que usen ese logotipo
+(`EditorPedido.cs:3295-3312`).
 
 **10. Al reabrir.** `FillListPointsLines` repuebla `listPointLine` y `points`
 (`ManualMedidasEditor.cs:1073-1084`), y si hay puntos guardados la pantalla entra directamente en
@@ -335,26 +340,26 @@ del lienzo escrito a mano como `500 / 2`.
 
 ### Automatizable con alta confianza
 
-| Cosa | Por qué |
-|---|---|
-| **El polígono del contorno** | Es exactamente lo que produce una detección de contorno sobre el canal alfa o sobre el fondo blanco de la imagen, seguida de una simplificación (tipo Douglas–Peucker) al número de vértices permitido. La salida natural de ese algoritmo — lista ordenada de vértices — es la misma estructura que `listPointLine`. |
-| **El cierre del polígono** | Trivial: el contorno exterior de una región conexa ya viene cerrado. |
-| **El bounding box y las medidas en cm** | Aritmética pura: `(max-min) / HolguraAro(aro)` y `Truncate(·, 1)` (`:1806-1810`). Reimplementable al carácter. |
-| **La bandera `OutsideDiameter` por vértice** | Fórmula cerrada y determinista (`:2131-2136`). |
-| **El recorte de la imagen** | Es un crop rectangular al bounding box (`:2495-2522`). No requiere juicio. |
-| **La elección del aro** | `ObtieneMedidaAro` (`:760-846`) + `ObtieneAroPorMedida` (`:849-896`) son determinísticos, dadas las posiciones seleccionadas y el catálogo de aros. |
-| **El XML** | Serialización directa de la lista. Ver §2.2, con las salvedades de §6. |
+| Cosa                                         | Por qué                                                                                                                                                                                                                                                                                                               |
+| -------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **El polígono del contorno**                 | Es exactamente lo que produce una detección de contorno sobre el canal alfa o sobre el fondo blanco de la imagen, seguida de una simplificación (tipo Douglas–Peucker) al número de vértices permitido. La salida natural de ese algoritmo — lista ordenada de vértices — es la misma estructura que `listPointLine`. |
+| **El cierre del polígono**                   | Trivial: el contorno exterior de una región conexa ya viene cerrado.                                                                                                                                                                                                                                                  |
+| **El bounding box y las medidas en cm**      | Aritmética pura: `(max-min) / HolguraAro(aro)` y `Truncate(·, 1)` (`:1806-1810`). Reimplementable al carácter.                                                                                                                                                                                                        |
+| **La bandera `OutsideDiameter` por vértice** | Fórmula cerrada y determinista (`:2131-2136`).                                                                                                                                                                                                                                                                        |
+| **El recorte de la imagen**                  | Es un crop rectangular al bounding box (`:2495-2522`). No requiere juicio.                                                                                                                                                                                                                                            |
+| **La elección del aro**                      | `ObtieneMedidaAro` (`:760-846`) + `ObtieneAroPorMedida` (`:849-896`) son determinísticos, dadas las posiciones seleccionadas y el catálogo de aros.                                                                                                                                                                   |
+| **El XML**                                   | Serialización directa de la lista. Ver §2.2, con las salvedades de §6.                                                                                                                                                                                                                                                |
 
 ### No automatizable sin decisión humana o sin datos que hoy no están
 
-| Cosa | Por qué |
-|---|---|
-| **Cuántos puntos usar** | El tope viene del servidor (`spu_LimitePuntosManualMed_Sel`) y hoy es un valor que no está en el código. Una simplificación automática necesita saber ese tope y una tolerancia; la tolerancia no existe en ninguna parte. |
+| Cosa                                         | Por qué                                                                                                                                                                                                                                                                                                                    |
+| -------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Cuántos puntos usar**                      | El tope viene del servidor (`spu_LimitePuntosManualMed_Sel`) y hoy es un valor que no está en el código. Una simplificación automática necesita saber ese tope y una tolerancia; la tolerancia no existe en ninguna parte.                                                                                                 |
 | **Colocar y escalar la imagen en el lienzo** | Las coordenadas que se guardan dependen de dónde y a qué zoom puso la vendedora la imagen (`rec`, `tb`, `TrackBarImg`, doble clic para centrar en `:1995-2022`). Un contorno detectado automáticamente vive en coordenadas del archivo; para producir las mismas coordenadas que el ERP hay que reproducir esa colocación. |
-| **Qué es "el logotipo" en una imagen sucia** | Fondo con textura, foto de una prenda, escaneo con sombra, logo con elementos sueltos (un texto separado del escudo). El ERP no resuelve esto: lo resuelve la vendedora en Paint antes de entrar. El código no contiene ninguna heurística de segmentación. |
-| **Elegir entre varios contornos** | Un logotipo con partes desconectadas produce N contornos. El ERP solo admite **un** polígono (`listPointLine` es una sola lista, `DrawPolygon` uno solo). Fusionarlos en un único perímetro es una decisión de criterio. |
-| **La validación de alto ±0.5 cm** | `UscCalcMedidasLogotipo.cs:162-171` compara contra el alto **declarado** del logotipo, que es un dato capturado antes, no derivable de la imagen. Sin ese dato, la validación no se puede reproducir. |
-| **Tipos 3 y 8 (impresiones/viniles)** | Requieren un `Area` del catálogo y una escala de 400 px que no se deriva de la imagen. |
+| **Qué es "el logotipo" en una imagen sucia** | Fondo con textura, foto de una prenda, escaneo con sombra, logo con elementos sueltos (un texto separado del escudo). El ERP no resuelve esto: lo resuelve la vendedora en Paint antes de entrar. El código no contiene ninguna heurística de segmentación.                                                                |
+| **Elegir entre varios contornos**            | Un logotipo con partes desconectadas produce N contornos. El ERP solo admite **un** polígono (`listPointLine` es una sola lista, `DrawPolygon` uno solo). Fusionarlos en un único perímetro es una decisión de criterio.                                                                                                   |
+| **La validación de alto ±0.5 cm**            | `UscCalcMedidasLogotipo.cs:162-171` compara contra el alto **declarado** del logotipo, que es un dato capturado antes, no derivable de la imagen. Sin ese dato, la validación no se puede reproducir.                                                                                                                      |
+| **Tipos 3 y 8 (impresiones/viniles)**        | Requieren un `Area` del catálogo y una escala de 400 px que no se deriva de la imagen.                                                                                                                                                                                                                                     |
 
 ---
 

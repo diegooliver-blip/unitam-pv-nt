@@ -9,13 +9,13 @@ información** existentes a una interfaz moderna, rápida y usable en tablet de 
 
 ## Stack
 
-| Capa | Tecnología |
-|---|---|
-| Frontend | React 19 · TypeScript · TanStack Start + Router · Tailwind CSS 4 |
-| UI | shadcn/ui sobre Radix · lucide-react · sonner |
-| Datos | Supabase (Postgres + RLS) |
-| Build | Vite 8 · Nitro |
-| Formularios | react-hook-form + zod |
+| Capa        | Tecnología                                                       |
+| ----------- | ---------------------------------------------------------------- |
+| Frontend    | React 19 · TypeScript · TanStack Start + Router · Tailwind CSS 4 |
+| UI          | shadcn/ui sobre Radix · lucide-react · sonner                    |
+| Datos       | Supabase (Postgres + RLS)                                        |
+| Build       | Vite 8 · Nitro                                                   |
+| Formularios | react-hook-form + zod                                            |
 
 ## Estructura
 

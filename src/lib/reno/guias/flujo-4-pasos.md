@@ -17,5 +17,6 @@ El chat es un atajo sobre esta pantalla, no un reemplazo: todo se puede terminar
 sin hablarle a RENO, y RENO nunca da los toques de aprobación por nadie.
 
 ## Se puede regresar
+
 El botón **Atrás** del encabezado acompaña todo el proceso. Nada de lo capturado
 se pierde al regresar un paso.

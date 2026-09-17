@@ -1,7 +1,9 @@
 # UNITAM — CATÁLOGO 2026
+
 ## Sección: 07 hospitales
 
 ---
+
 ## Página 51
 
 h LÍNEA HOTELERÍA . !
@@ -25,22 +27,24 @@ ESX/IS% Ml /Pol A | Ú
 LOS TONOS DELAS TELAS PODRÍAN VARIAR. - co
 $? MANDIL DE PECHERA > ” di
 TIPO MESERO O eS
-+ (3 qa
-E] NEGRO N
-60%/40% Pol/Alg
-AAA |
-TALLAS DISPONES: W) ÓN
-UNITALLA ¿ ] '
-$y MANDIL DE PECHERA > > y. A nu
-TIPO COCINERO á ) -
-oo uOAnAO 4 cd - E
-BLANCO 11 .
-100% Algodón '
-UNITALLA
-a NEGRO] LOSTONOS DELAS TELAS MANDIL de pechera tipo cocinero! MANDIL de pechera tipo mesero
-6596/35% PolAlg. SON hr mi
+
+- (3 qa
+  E] NEGRO N
+  60%/40% Pol/Alg
+  AAA |
+  TALLAS DISPONES: W) ÓN
+  UNITALLA ¿ ] '
+  $y MANDIL DE PECHERA > > y. A nu
+  TIPO COCINERO á ) -
+  oo uOAnAO 4 cd - E
+  BLANCO 11 .
+  100% Algodón '
+  UNITALLA
+  a NEGRO] LOSTONOS DELAS TELAS MANDIL de pechera tipo cocinero! MANDIL de pechera tipo mesero
+  6596/35% PolAlg. SON hr mi
 
 ---
+
 ## Página 52
 
 h LÍNEA '
@@ -72,6 +76,7 @@ ANTIMICROBIAL SOFT STRETCH DRY
 51 PRODUCTOS CON TECNOLOGÍA
 
 ---
+
 ## Página 53
 
 h LÍNEA
@@ -108,6 +113,7 @@ LOSTONOS DELASTELAS PODRÍAN VARIAR
 PRODUCTOS CON TECNOLOGÍA
 
 ---
+
 ## Página 54
 
 h LÍNEA
@@ -155,6 +161,7 @@ XS, CH, M, L, XL, 2L, 3L, 4L
 e LOSTONOS DE LAS TELAS PODRÍAN VARIAR.
 
 ---
+
 ## Página 55
 
 FI p
@@ -193,15 +200,17 @@ XS, CH, M, L, XL, 2L, 3L, 4L
 — yy !UEGO QUIRÚRGICO
 BÁSICO CABALLERO
 Camisa manga corta, con 1 bolsa frontal, pantalón con elástico,
+
 > jareta en cintura, 1 bolsa lateral, 2 bolsas delanteras y una bolsa trasera.
-COLORES DISPONIBLES
-AZULREY AZUL MARINO
-SSI/0S% POLA. 57/05 PoL/AlE
-Í NEGRO TALLAS DISPONIBLES:
-E 34, 36, 38, 40, 42, 44, 46, 48
-LOSTONOS DE LAS TELAS PODRÍAN VARIAR. 54
+> COLORES DISPONIBLES
+> AZULREY AZUL MARINO
+> SSI/0S% POLA. 57/05 PoL/AlE
+> Í NEGRO TALLAS DISPONIBLES:
+> E 34, 36, 38, 40, 42, 44, 46, 48
+> LOSTONOS DE LAS TELAS PODRÍAN VARIAR. 54
 
 ---
+
 ## Página 56
 
 h LÍNEA

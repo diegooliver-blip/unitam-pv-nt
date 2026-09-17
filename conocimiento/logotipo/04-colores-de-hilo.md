@@ -106,7 +106,7 @@ De los **píxeles de la imagen del logotipo**, y de nada más:
 - `FindClosestColorByRGB` recibe el RGB de un píxel concreto (`:3597-3599`).
 
 **No** hay histórico del cliente, **no** hay color de la prenda, **no** hay tabla de correspondencia
-previa alimentando la sugerencia. El color de la prenda entra después y solo para *alertar*, nunca
+previa alimentando la sugerencia. El color de la prenda entra después y solo para _alertar_, nunca
 para sugerir (§4). La tela de muestra (`popUpTelaMuestra`) se exige antes de tocar los hilos
 (`:3457-3469`) pero **no se le pasa al detector**: solo condiciona cuántos colores se permiten (§3.5).
 
@@ -123,12 +123,12 @@ al cargar el catálogo de la pantalla de logotipos
 
 Procedimientos almacenados del módulo:
 
-| Operación | Procedimiento | Evidencia |
-|---|---|---|
-| Listar | `Spu_SolLogObtieneColoresHilo` (parámetro `cadterm`) | `CatColorRepository.cs:29-30`, `Unitam.DataEntities/SolicitudLogotipos/Spu_SolLogObtieneColoresHilo.cs:9` |
-| Alta | `Usp_pvcatcolor_Ins` | `CatColorRepository.cs:20-24` |
-| Cambio | `Usp_pvcatcolor_Upd` | `CatColorRepository.cs:46-50` |
-| Activar / desactivar | `Usp_pvcatcolor_ActivaODesactiva` | `CatColorRepository.cs:12-15` |
+| Operación            | Procedimiento                                        | Evidencia                                                                                                 |
+| -------------------- | ---------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| Listar               | `Spu_SolLogObtieneColoresHilo` (parámetro `cadterm`) | `CatColorRepository.cs:29-30`, `Unitam.DataEntities/SolicitudLogotipos/Spu_SolLogObtieneColoresHilo.cs:9` |
+| Alta                 | `Usp_pvcatcolor_Ins`                                 | `CatColorRepository.cs:20-24`                                                                             |
+| Cambio               | `Usp_pvcatcolor_Upd`                                 | `CatColorRepository.cs:46-50`                                                                             |
+| Activar / desactivar | `Usp_pvcatcolor_ActivaODesactiva`                    | `CatColorRepository.cs:12-15`                                                                             |
 
 No hay borrado: un hilo se da de baja con `activo`, y el combo de selección filtra
 `.Where(x => x.Activo)` (`AccionesLogotipos.cs:851-853`).
@@ -224,27 +224,27 @@ exige que quede lugar para el que se va a agregar.
 (`:1439-1443`) y valida:
 
 - **Tope:** `if (boLo.tablaHilos.Count() <= MAX_HILOS - 1)` (`:1445`), con `MAX_HILOS = 12` (`:46`).
-  Al treceavo: *"Solamente puedes elegir hasta 12 colores de hilos distintos"* (`:1511`).
-- **Duplicado:** *"Ya fue seleccionado el color de hilo &lt;nombre&gt;"* (`:1447-1452`).
+  Al treceavo: _"Solamente puedes elegir hasta 12 colores de hilos distintos"_ (`:1511`).
+- **Duplicado:** _"Ya fue seleccionado el color de hilo &lt;nombre&gt;"_ (`:1447-1452`).
 - **Reglas de impresión** si el tipo de logotipo es 3 (§3.5).
 - Agrega, reenumera, marca la bandera de cambios (`:1504-1507`).
 
 ### 3.5 Las reglas de cantidad que dependen de la tela (solo tipo de logotipo 3, impresión)
 
 - **NON WOVEN no se mezcla.** Si ya hay `B4`/`B5` no se admite otro color, y si hay otro color no se
-  admite `B4`/`B5`: *"No puede combinar tintas NON WOVEN con otros colores."*
+  admite `B4`/`B5`: _"No puede combinar tintas NON WOVEN con otros colores."_
   (`:1456-1478`, y de nuevo en `ValidaHilos` `:3534-3539`).
 - **El máximo baja a 5 o a 6 según la tela:** `int cantidad = (descArt.IndexOf("DRY") > 0) ? 5 : 6;`
   (`:1486` y `:3546`). Una tela cuya descripción contenga "DRY" admite un color menos.
 - **Y ese máximo depende de si va el blanco:** con la clave `"01"` presente caben `cantidad`;
   sin blanco, `cantidad - 1` (`LogosModel.CantColoresImp`, `LogosModel.cs:270-295`; el mensaje en
   `:1489-1490`; la variante `CantColoresTipoTela` en `LogosModel.cs:298-319`).
-- Sin tipo 3, si se colaron tintas NON WOVEN: *"No puede seleccionar tintas NON WOVEN ya que no es
-  impresión"* (`:3573-3579`).
+- Sin tipo 3, si se colaron tintas NON WOVEN: _"No puede seleccionar tintas NON WOVEN ya que no es
+  impresión"_ (`:3573-3579`).
 
 ### 3.6 Al guardar
 
-Debe haber al menos un hilo, salvo tipos 8 y 3: *"Debe elegir por lo menos un color de hilo"*
+Debe haber al menos un hilo, salvo tipos 8 y 3: _"Debe elegir por lo menos un color de hilo"_
 (`:1749-1753`).
 
 ### 3.7 Persistencia
@@ -321,8 +321,8 @@ Dos hermanas con la misma mecánica: `ColorLogo` para el logotipo del renglón (
 - **Al confirmar el pedido:** se limpia la bandera y se repinta (`UscPedidosEdit.cs:1198-1199`);
   si quedó encendida, pregunta (`:1214-1222`):
 
-  > *"En tu pedido tienes logotipos con alerta de color de hilo similar al de la prenda.
-  > ¿Estás de acuerdo en que se borde ese color de hilo en la prenda?"*
+  > _"En tu pedido tienes logotipos con alerta de color de hilo similar al de la prenda.
+  > ¿Estás de acuerdo en que se borde ese color de hilo en la prenda?"_
 
   Un **No** pone `bAlerta = false` y **el pedido no se guarda** (`:1218-1221`, `:1231`).
   No es un aviso decorativo: es una compuerta con consentimiento explícito de quien levanta.

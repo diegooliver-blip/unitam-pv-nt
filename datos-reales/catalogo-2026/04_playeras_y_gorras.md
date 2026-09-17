@@ -1,7 +1,9 @@
 # UNITAM — CATÁLOGO 2026
+
 ## Sección: 04 playeras y gorras
 
 ---
+
 ## Página 28
 
 h LÍNEA PLAYERAS Al Y
@@ -43,6 +45,7 @@ LOSTONOSDELASTELAS PODRÍAN VARIAR ;
 27 PRODUCTOS CON TECNOLOGÍA
 
 ---
+
 ## Página 29
 
 y. LÍNEA PLAYERAS
@@ -71,6 +74,7 @@ CH,M, L, XL, 2L, 31 Al
 e A y
 
 ---
+
 ## Página 30
 
 h LÍNEA PLAYERAS A
@@ -78,36 +82,39 @@ Y GORRAS 4
 y Á POLYESTER
 j NS
 PLAYERAPOLO _ 3 y E
-* DRY ACTION 77M) » (E
-EE VES pr
-Tela dry, cuello sport, tres botones al frente abertura en los costados, E DRY
-COLORES DISPONIBLES 0 | SS PRODUCTOS FON
-PLCSDCHD1010D j ¿ 7
-AZUL MARINO / /
-100% Poliéster 7 (4
-GRIS OSCURO Y
-ole 4
-BLANCO
-100% Polóter J
-100% Poliéster ó
-D AZUL REY > ,
-100% Polóter p
-0 VINO
-100% Poliéster
-S a Tela Dry 7
-Action ' ñ
-4 PLCSDCHD1045D FS P
-ROJO 0, AS AA - (
-100% Poliéster A h
-o] VERDE " k y
-100% Poliéster k >
-00) VERDE OLIVO W y y
-10D) Polter '
-TALLAS DISPONIBLES .
-CH, M, L, XL, 2L Lo l h
-LOSTONOS DE LAS TELAS PODRÍAN VARIAR. '
+
+- DRY ACTION 77M) » (E
+  EE VES pr
+  Tela dry, cuello sport, tres botones al frente abertura en los costados, E DRY
+  COLORES DISPONIBLES 0 | SS PRODUCTOS FON
+  PLCSDCHD1010D j ¿ 7
+  AZUL MARINO / /
+  100% Poliéster 7 (4
+  GRIS OSCURO Y
+  ole 4
+  BLANCO
+  100% Polóter J
+  100% Poliéster ó
+  D AZUL REY > ,
+  100% Polóter p
+  0 VINO
+  100% Poliéster
+  S a Tela Dry 7
+  Action ' ñ
+  4 PLCSDCHD1045D FS P
+  ROJO 0, AS AA - (
+  100% Poliéster A h
+  o] VERDE " k y
+  100% Poliéster k >
+
+0.  VERDE OLIVO W y y
+    10D) Polter '
+    TALLAS DISPONIBLES .
+    CH, M, L, XL, 2L Lo l h
+    LOSTONOS DE LAS TELAS PODRÍAN VARIAR. '
 
 ---
+
 ## Página 31
 
 e sl e
@@ -144,9 +151,11 @@ Pl Dele
 el ara CH, M, L, XL, 2L
 Y ar LOS TONOS DE LAS TELAS PODRÍAN VARIAR. 30
 PA all
+
 - A ESAS
 
 ---
+
 ## Página 32
 
 h LÍNEA PLAYERAS /
@@ -185,6 +194,7 @@ A TALLAS DISPONIBLES:
 á =X$ al
 
 ---
+
 ## Página 33
 
 hb» 3 .
@@ -234,6 +244,7 @@ CH, M, L, XL, 2L
 LOSTONOS DELAS TELAS PODRÍAN VARIAR 32
 
 ---
+
 ## Página 34
 
 LÍNEA PLAYERAS

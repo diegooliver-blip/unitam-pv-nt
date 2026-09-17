@@ -26,12 +26,12 @@ advertencia. Es el pendiente que más pesa.
 SELECT cve_color, color, rgb, activo FROM pvcatcolor ORDER BY color, cve_color;
 ```
 
-| Columna | Qué es |
-|---|---|
+| Columna     | Qué es                                                      |
+| ----------- | ----------------------------------------------------------- |
 | `cve_color` | la clave con la que la diseñadora pide el hilo (ej. `1018`) |
-| `color` | el nombre (ej. `Rojo 1018`) |
-| `rgb` | el color real, en formato `rgb(196,30,42)` |
-| `activo` | 1 / 0 — un hilo dado de baja no se puede elegir |
+| `color`     | el nombre (ej. `Rojo 1018`)                                 |
+| `rgb`       | el color real, en formato `rgb(196,30,42)`                  |
+| `activo`    | 1 / 0 — un hilo dado de baja no se puede elegir             |
 
 Encabezado esperado: `cve_color,color,rgb,activo`
 
@@ -114,9 +114,9 @@ sirve, y las demás caen después.
 
 Estos cuatro son de negocio y siguen abiertos en `conocimiento/negocio/pendientes.md`:
 
-| # | Pregunta | Quién |
-|---|---|---|
-| 22 | ¿8 × 7.6 es el tamaño fijo del logotipo chico o su máximo? | Diego |
-| 25 | ¿Qué es un "área" del bordado para las colaboradoras? | Colaboradoras |
-| 26 | ¿Por qué se restringió la tela de muestra? | Producción |
-| 27 | ¿Cuántas digitalizaciones extra al mes por esa restricción? | Colaboradoras |
+| #   | Pregunta                                                    | Quién         |
+| --- | ----------------------------------------------------------- | ------------- |
+| 22  | ¿8 × 7.6 es el tamaño fijo del logotipo chico o su máximo?  | Diego         |
+| 25  | ¿Qué es un "área" del bordado para las colaboradoras?       | Colaboradoras |
+| 26  | ¿Por qué se restringió la tela de muestra?                  | Producción    |
+| 27  | ¿Cuántas digitalizaciones extra al mes por esa restricción? | Colaboradoras |

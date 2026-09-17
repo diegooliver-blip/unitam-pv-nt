@@ -8,7 +8,7 @@
 
 ## 1. Existencia por SKU y talla — el bloqueador número uno
 
-**Qué desbloquea.** La regla R1/R2: *no se guarda un pedido sin verificar existencia*.
+**Qué desbloquea.** La regla R1/R2: _no se guarda un pedido sin verificar existencia_.
 Hoy la plataforma deja capturar veinte prendas que no hay. La validación ya está escrita
 (`src/lib/existencia.ts`, 18 pruebas) y no protege de nada porque no tiene contra qué comparar.
 
@@ -16,28 +16,28 @@ Hoy la plataforma deja capturar veinte prendas que no hay. La validación ya est
 
 Tabla 1 — existencia por sucursal:
 
-| Columna del ERP | Qué es |
-|---|---|
-| `SKU` | artículo con talla |
-| `Sucursal`, `NombreSuc` | la sucursal |
-| `Exist` | lo que hay físicamente |
-| `Asign` | **de eso, lo ya comprometido en otros pedidos** |
-| `disponible` | `Exist - Asign` — contra esto se valida |
+| Columna del ERP         | Qué es                                          |
+| ----------------------- | ----------------------------------------------- |
+| `SKU`                   | artículo con talla                              |
+| `Sucursal`, `NombreSuc` | la sucursal                                     |
+| `Exist`                 | lo que hay físicamente                          |
+| `Asign`                 | **de eso, lo ya comprometido en otros pedidos** |
+| `disponible`            | `Exist - Asign` — contra esto se valida         |
 
 Tabla 2 — lo que viene en camino:
 
-| Columna | Qué es |
-|---|---|
-| `OP` | folio de la orden de producción |
-| `Fecha` | cuándo entra |
-| `Ctd` | cuántas piezas |
-| `SKU`, `Linea`, `Descrip` | de qué |
+| Columna                   | Qué es                          |
+| ------------------------- | ------------------------------- |
+| `OP`                      | folio de la orden de producción |
+| `Fecha`                   | cuándo entra                    |
+| `Ctd`                     | cuántas piezas                  |
+| `SKU`, `Linea`, `Descrip` | de qué                          |
 
 **Por qué importan las tres cifras y no una.** Validar contra `Exist` en vez de contra
 `disponible` deja **vender dos veces la misma prenda**: lo asignado ya tiene dueño.
 
-**Por qué importa la tabla 2.** Es lo que permite decirle al cliente *"no hay hoy, entran 40 el
-martes"* en vez de *"no hay"*. Sin ella se pierde la venta. La plataforma ya sabe usarla
+**Por qué importa la tabla 2.** Es lo que permite decirle al cliente _"no hay hoy, entran 40 el
+martes"_ en vez de _"no hay"_. Sin ella se pierde la venta. La plataforma ya sabe usarla
 (`proximaEntrada`), y el aviso de faltante ya dice cuándo entra lo que falta.
 
 **Lo que pedimos**, en cualquier forma que sea fácil de dar (API, vista, exportación periódica):
@@ -55,7 +55,7 @@ El pedido también distingue **existencia de almacén** y **existencia de tienda
 ## 2. Mapa sucursal → `SucLib`
 
 **Qué desbloquea.** La otra mitad de R2: en una sucursal "libre" sí se puede surtir del piso;
-en las demás el ERP lo rechaza con *"No se puede tomar de tienda"*. Hoy no sabemos cuáles son,
+en las demás el ERP lo rechaza con _"No se puede tomar de tienda"_. Hoy no sabemos cuáles son,
 así que la plataforma no acusa a nadie.
 
 **Lo que pedimos.** La lista de claves de sucursal que tienen `SucLib = 1`.
@@ -79,12 +79,12 @@ le promete al cliente y no consta en el código.
 
 Cada uno bloquea una regla ya escrita en el catálogo de `reglas-del-erp.md`:
 
-| Dato | Origen en el ERP | Qué regla desbloquea |
-|---|---|---|
-| Tope de piezas por SKU | `spu_Pedidos_Restricciones_Cantidad_Productos` | No capturar más piezas de las permitidas por talla |
-| `PermiteMC` por SKU (0/1/2) | catálogo de productos | Corte de manga: automático, con advertencia, o prohibido |
-| Topes diarios de SuperFast | `Spu_TopeSF` tipos `BT`, `IT`, `A` | Capacidad diaria de bordado, impresión y arreglos |
-| Tamaños de bordado permitidos en SuperFast | catálogo de tamaños | Qué pedidos aplican a entrega rápida |
+| Dato                                       | Origen en el ERP                               | Qué regla desbloquea                                     |
+| ------------------------------------------ | ---------------------------------------------- | -------------------------------------------------------- |
+| Tope de piezas por SKU                     | `spu_Pedidos_Restricciones_Cantidad_Productos` | No capturar más piezas de las permitidas por talla       |
+| `PermiteMC` por SKU (0/1/2)                | catálogo de productos                          | Corte de manga: automático, con advertencia, o prohibido |
+| Topes diarios de SuperFast                 | `Spu_TopeSF` tipos `BT`, `IT`, `A`             | Capacidad diaria de bordado, impresión y arreglos        |
+| Tamaños de bordado permitidos en SuperFast | catálogo de tamaños                            | Qué pedidos aplican a entrega rápida                     |
 
 ---
 
@@ -97,10 +97,10 @@ depende de la línea y sublínea de la prenda.
 
 **De dónde sale en el ERP.** Dos consultas:
 
-| Consulta | Qué devuelve |
-|---|---|
-| `spu_Posiciones_Grd` | la posición: `IdPosicionPrenda`, `IdLinea`, `IdSubLinea`, `Posc`, `Descripcion`, `Especificacion`, `IdRegion`, `IdTipoPrenda`, `Principal`, `Girado`, `Estatus` |
-| `spu_MedidasPorTallas_Sel(pIdPosicionPrenda)` | por talla y por escala: `NuTalla`/`NuAncho`/`NuAlto`/`NuDiametro` (numérica) y `AlTalla`/`AlAncho`/`AlAlto`/`AlDiametro` (alfa), con su `Estatus` |
+| Consulta                                      | Qué devuelve                                                                                                                                                    |
+| --------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `spu_Posiciones_Grd`                          | la posición: `IdPosicionPrenda`, `IdLinea`, `IdSubLinea`, `Posc`, `Descripcion`, `Especificacion`, `IdRegion`, `IdTipoPrenda`, `Principal`, `Girado`, `Estatus` |
+| `spu_MedidasPorTallas_Sel(pIdPosicionPrenda)` | por talla y por escala: `NuTalla`/`NuAncho`/`NuAlto`/`NuDiametro` (numérica) y `AlTalla`/`AlAncho`/`AlAlto`/`AlDiametro` (alfa), con su `Estatus`               |
 
 **Ojo con esto, que no es obvio:** el ancho y el alto **no son centímetros libres, son
 diámetros de aro**. El ERP solo acepta 5.5, 8.5, 11, 13 y 28
@@ -119,12 +119,12 @@ color por teléfono.
 **De dónde sale en el ERP.** La tabla `pvcatcolor`, tal cual
 (`Unitam.Repositories/ColoresHilos/CatColorRepository.cs:36-39`):
 
-| Columna | Qué es |
-|---|---|
-| `cve_color` | la clave numérica con la que se pide |
-| `color` | el nombre |
-| `rgb` | **el color real del hilo** — con esto se dibuja sin aproximar nada |
-| `activo` | un hilo dado de baja no se puede elegir |
+| Columna     | Qué es                                                             |
+| ----------- | ------------------------------------------------------------------ |
+| `cve_color` | la clave numérica con la que se pide                               |
+| `color`     | el nombre                                                          |
+| `rgb`       | **el color real del hilo** — con esto se dibuja sin aproximar nada |
+| `activo`    | un hilo dado de baja no se puede elegir                            |
 
 Es el catálogo completo, no una muestra: con dos filas de ejemplo no se puede construir un
 selector honesto.
@@ -139,10 +139,10 @@ el logotipo sale del índice, no. Eso cubre el caso normal y evita el doble cobr
 
 Lo que NO cubre es el tercer estado. El ERP guarda `Cobrado` con **tres** valores:
 
-| Valor | Qué significa |
-|---|---|
-| `S` | ya se cobró la digitalización de este logotipo |
-| `N` | no se ha cobrado |
+| Valor | Qué significa                                  |
+| ----- | ---------------------------------------------- |
+| `S`   | ya se cobró la digitalización de este logotipo |
+| `N`   | no se ha cobrado                               |
 | vacío | logotipo ANTIGUO, anterior al control de cobro |
 
 El caso que hoy no se puede resolver: **un cliente trae el mismo arte que ya pagó antes**.

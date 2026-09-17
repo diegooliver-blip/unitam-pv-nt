@@ -44,7 +44,7 @@ return this.Truncate(anchoCalculado, 1);
 ```
 
 Y una tercera variante para contorno poligonal (`CalculaMedidasLogotipoPolygon`,
-`ManualMedidasEditor.cs:1798-1813`), que toma el *bounding box* de los puntos del
+`ManualMedidasEditor.cs:1798-1813`), que toma el _bounding box_ de los puntos del
 contorno en lugar del rectángulo de la imagen. Divisor y truncado son idénticos.
 
 **Las coordenadas son píxeles del lienzo**, no medidas: salen de
@@ -53,13 +53,13 @@ contorno en lugar del rectángulo de la imagen. Divisor y truncado son idéntico
 
 **El divisor depende del aro** (`ManualMedidasEditor.cs:1349-1357`, `HolguraAro()`):
 
-| Aro | Holgura (divisor) |
-|---|---|
-| 5.5 | 50 |
-| 8.5 | 35 |
-| 11 | 32 |
-| 13 | 32 |
-| 28 | 17 |
+| Aro            | Holgura (divisor)           |
+| -------------- | --------------------------- |
+| 5.5            | 50                          |
+| 8.5            | 35                          |
+| 11             | 32                          |
+| 13             | 32                          |
+| 28             | 17                          |
 | cualquier otro | **0** → división entre cero |
 
 Hay una copia exacta con parámetro, `HolguraAro(double aro)`
@@ -124,7 +124,7 @@ Cuatro evidencias independientes:
    `cm × px/cm = px`. Dividir píxeles entre px/cm devuelve centímetros. Cierra.
 
 > El comentario habla de 26 px/cm y el código usa 50 para el aro 5.5. La constante cambió;
-> la *dimensión* (px/cm) no. Ver §7.
+> la _dimensión_ (px/cm) no. Ver §7.
 
 **Por lo tanto: el "6.8" que definió la vendedora son 6.8 centímetros.** Es un valor
 compatible: cae en tamaño Chico (≤ 13 cm) y es exactamente la forma que produce
@@ -134,7 +134,7 @@ compatible: cae en tamaño Chico (≤ 13 cm) y es exactamente la forma que produ
 
 ## 2. Cómo se decide chico / mediano / grande / extra grande
 
-**Se deriva del ancho y el alto ya calculados. No se captura.** La persona sí *puede*
+**Se deriva del ancho y el alto ya calculados. No se captura.** La persona sí _puede_
 elegir el tamaño en un combo, pero el ERP lo sobrescribe con lo que salga del cálculo
 (`Unitam.UI/SolicitudLogotipos/UscCalculaMedidas.cs:139-147` lo escribe en pantalla;
 `AccionesLogotipos.cs:3226-3228` lo impone al combo al volver del manual de medidas:
@@ -146,16 +146,16 @@ La función es `CalculaTamanoLogotipo(List<Tamaños> tamanos)`
 
 ### 2.1 Mapa de IdTamaño
 
-| IdTamaño | Tamaño |
-|---|---|
-| 4 | Chico |
-| 3 | Mediano |
-| 2 | Grande |
-| 1 | Extra Grande |
+| IdTamaño | Tamaño       |
+| -------- | ------------ |
+| 4        | Chico        |
+| 3        | Mediano      |
+| 2        | Grande       |
+| 1        | Extra Grande |
 
 Evidencia: `AccionesLogotipos.cs:3288-3297` — para `newValue == 2 || 3 || 4` el ERP dice
-*"Debe calcular el ancho y alto en el Manual de Medidas para los tamaños **Chico, Mediano y
-Grande**"*; el 1 queda fuera y es el único que `CalculaTamanoLogotipo` asigna en el rango
+_"Debe calcular el ancho y alto en el Manual de Medidas para los tamaños **Chico, Mediano y
+Grande**"_; el 1 queda fuera y es el único que `CalculaTamanoLogotipo` asigna en el rango
 más alto (`:1865`). Concuerda con los rangos de §2.2 y con los mensajes "13 CM … Chico"
 (`:3022`) y "27…60 CM … Extra Grande" (`:2994`).
 
@@ -163,22 +163,22 @@ más alto (`:1865`). Concuerda con los rangos de §2.2 y con los mensajes "13 CM
 
 **Bordado y familia — TipoLogotipo 1, 2, 5, 7** (`ManualMedidasEditor.cs:1832-1850`):
 
-| Condición | IdTamaño |
-|---|---|
-| `tamanoMayor > 0 && Ancho <= 13` | 4 — Chico |
+| Condición                               | IdTamaño    |
+| --------------------------------------- | ----------- |
+| `tamanoMayor > 0 && Ancho <= 13`        | 4 — Chico   |
 | `tamanoMayor > 13 && tamanoMayor <= 20` | 3 — Mediano |
-| `tamanoMayor > 20` | 2 — Grande |
+| `tamanoMayor > 20`                      | 2 — Grande  |
 
 Sin Extra Grande. Nota: son tres `if` encadenados, no `else if`; el último que cumple gana.
 El resultado neto es equivalente a `tamanoMayor <= 13 → Chico`.
 
 **Impreso — TipoLogotipo 3** (`ManualMedidasEditor.cs:1851-1868`):
 
-| Condición | IdTamaño |
-|---|---|
-| `tamanoMayor > 0 && tamanoMayor <= 13` | 4 — Chico |
-| `tamanoMayor > 13 && tamanoMayor <= 20` | 3 — Mediano |
-| `(Ancho > 20 && Ancho <= 36 && tamanoMayor <= 36) \|\| (Alto > 20 && Alto <= 38 && tamanoMayor <= 38)` | 2 — Grande |
+| Condición                                                                                              | IdTamaño         |
+| ------------------------------------------------------------------------------------------------------ | ---------------- |
+| `tamanoMayor > 0 && tamanoMayor <= 13`                                                                 | 4 — Chico        |
+| `tamanoMayor > 13 && tamanoMayor <= 20`                                                                | 3 — Mediano      |
+| `(Ancho > 20 && Ancho <= 36 && tamanoMayor <= 36) \|\| (Alto > 20 && Alto <= 38 && tamanoMayor <= 38)` | 2 — Grande       |
 | `(Ancho > 36 && Ancho <= 38 && tamanoMayor <= 38) \|\| (Alto > 38 && Alto <= 58 && tamanoMayor <= 58)` | 1 — Extra Grande |
 
 El 38×58 del último renglón coincide exactamente con la descripción de la clave real
@@ -187,12 +187,12 @@ El 38×58 del último renglón coincide exactamente con la descripción de la cl
 
 **Vinil — TipoLogotipo 8** (`ManualMedidasEditor.cs:1869-1886`):
 
-| Condición | IdTamaño |
-|---|---|
-| `tamanoMayor > 0 && tamanoMayor <= 13` | 4 — Chico |
-| `tamanoMayor > 13 && tamanoMayor <= 20` | 3 — Mediano |
-| `(Ancho > 20 && Ancho <= 27 && tamanoMayor <= 27) \|\| (Alto > 20 && Alto <= 22 && tamanoMayor <= 22)` | 2 — Grande |
-| *(Extra Grande está comentado en el código)* | — |
+| Condición                                                                                              | IdTamaño    |
+| ------------------------------------------------------------------------------------------------------ | ----------- |
+| `tamanoMayor > 0 && tamanoMayor <= 13`                                                                 | 4 — Chico   |
+| `tamanoMayor > 13 && tamanoMayor <= 20`                                                                | 3 — Mediano |
+| `(Ancho > 20 && Ancho <= 27 && tamanoMayor <= 27) \|\| (Alto > 20 && Alto <= 22 && tamanoMayor <= 22)` | 2 — Grande  |
+| _(Extra Grande está comentado en el código)_                                                           | —           |
 
 El 27×22 coincide con `VINR0G — VINIL REFLEJANTE GRANDE 27X22`, y el 13×13 del Chico con
 `VINRCH — VINIL REFLEJANTE CHICO 13X13` (mismo CSV). **TipoLogotipo 8 = Vinil.**
@@ -212,10 +212,10 @@ lo confirma. Es el único tamaño que **no** exige pasar por el manual de medida
 Para tipos fuera de {1,2,3,5,7,8} el tamaño **sí se captura** y hay validación manual con un
 segundo selector, `uiMedidasMediano` (`AccionesLogotipos.cs:3037-3073`):
 
-| Sub-opción (`SelectedIndex`) | Ancho máx | Alto máx |
-|---|---|---|
-| 0 — Razón Social (Bata) | 23 cm | 4 cm |
-| 1 — Logo, Pecho, Espalda, etc. | 20 cm | 20 cm |
+| Sub-opción (`SelectedIndex`)   | Ancho máx | Alto máx |
+| ------------------------------ | --------- | -------- |
+| 0 — Razón Social (Bata)        | 23 cm     | 4 cm     |
+| 1 — Logo, Pecho, Espalda, etc. | 20 cm     | 20 cm    |
 
 Y para Chico en esos tipos: 13 cm de ancho y 13 cm de alto
 (`:3010-3034` y `:3120-3144`).
@@ -241,7 +241,7 @@ prenda de área más pequeña").
 La lista de aros **viene de base de datos**, no está en código:
 `spu_MedidasAros_Lkp` → columna `Aro`
 (`Unitam.Repositories/SolicitudLogotipos/ManualMedidasRepository.cs:235-247`). Los valores
-5.5 / 8.5 / 11 / 13 / 28 están *codificados* aparte, en la validación de captura de
+5.5 / 8.5 / 11 / 13 / 28 están _codificados_ aparte, en la validación de captura de
 posiciones (`Unitam.UI/Posiciones/UscPosicionesEdit.cs:39`) y en `HolguraAro()`. Si sistemas
 da de alta un aro nuevo en la tabla, `HolguraAro()` devuelve 0 y el cálculo revienta.
 
@@ -257,27 +257,27 @@ tiene `ancho_max_cm` en 6, 8, 10, 15, 24, 30, 35, 36, 38, 40, 58 — valores que
 
 ## 3. La clave del logotipo (la "clave del logotipo chico")
 
-**No es una clave del logotipo. Es la clave del *renglón de precio*: tipo × tamaño.**
+**No es una clave del logotipo. Es la clave del _renglón de precio_: tipo × tamaño.**
 
 ### 3.1 El patrón
 
 De `datos-reales/catalogo-bordado/tamanos_logotipos.csv` (40 renglones, dato real ya en el
 repo). Muestra:
 
-| tipo | tamaño | clave | descripción |
-|---|---|---|---|
-| Bordado | Chico | `LG001A` | LOGOTIPO BORDADO CHICO |
-| Bordado | Mediano | `LG001C` | LOGOTIPO BORDADO MEDIANO PAGINA INTERNET (O) R/SOCIAL |
-| Bordado | Grande | `LG001B` | LOGOTIPO BORDADO GRANDE |
-| Bordado | Chico | `LG018A` | LOGOTIPO BORDADO CUBREBOCAS PAQ/5 |
-| Bordado | Chico | `LGCBS0` | LOGOTIPO BORDADO CHICO SERVILLETA PAQ/25 |
-| Impreso | Chico | `LG008A` | LOGOTIPO IMPRESO CHICO |
-| Impreso | Extra Grande | `LG006B` | LOGOTIPO IMPRESO EXTRA GRANDE (38X58) |
-| Parche | Chico | `LG003D` | LOGOTIPO BORDADO PARCHE CHICO |
-| Gorra | Chico | `LG014A` | LOGOTIPO BORDADO GORRA |
-| Gorra | Chico | `LG020A` | LOGOTIPO BORDADO GORRA 3D |
-| Vinil | Chico | `VINRCH` | VINIL REFLEJANTE CHICO 13X13 |
-| Vinil | Extra Grande | `VINIREG` | VINIL REFLEJENATE EXTRA GRANDE 1 PULG X 60CM MAX |
+| tipo    | tamaño       | clave     | descripción                                           |
+| ------- | ------------ | --------- | ----------------------------------------------------- |
+| Bordado | Chico        | `LG001A`  | LOGOTIPO BORDADO CHICO                                |
+| Bordado | Mediano      | `LG001C`  | LOGOTIPO BORDADO MEDIANO PAGINA INTERNET (O) R/SOCIAL |
+| Bordado | Grande       | `LG001B`  | LOGOTIPO BORDADO GRANDE                               |
+| Bordado | Chico        | `LG018A`  | LOGOTIPO BORDADO CUBREBOCAS PAQ/5                     |
+| Bordado | Chico        | `LGCBS0`  | LOGOTIPO BORDADO CHICO SERVILLETA PAQ/25              |
+| Impreso | Chico        | `LG008A`  | LOGOTIPO IMPRESO CHICO                                |
+| Impreso | Extra Grande | `LG006B`  | LOGOTIPO IMPRESO EXTRA GRANDE (38X58)                 |
+| Parche  | Chico        | `LG003D`  | LOGOTIPO BORDADO PARCHE CHICO                         |
+| Gorra   | Chico        | `LG014A`  | LOGOTIPO BORDADO GORRA                                |
+| Gorra   | Chico        | `LG020A`  | LOGOTIPO BORDADO GORRA 3D                             |
+| Vinil   | Chico        | `VINRCH`  | VINIL REFLEJANTE CHICO 13X13                          |
+| Vinil   | Extra Grande | `VINIREG` | VINIL REFLEJENATE EXTRA GRANDE 1 PULG X 60CM MAX      |
 
 **No hay fórmula.** `LG` + tres dígitos + una letra domina, pero:
 
@@ -356,7 +356,7 @@ flag `bordado3D` las desempata. Hay una versión anterior del mismo criterio, co
 //}
 ```
 
-**Conclusión:** "se captura a mano" es una media verdad. Se *selecciona* de una lista
+**Conclusión:** "se captura a mano" es una media verdad. Se _selecciona_ de una lista
 filtrada por tipo + tamaño (+ 3D). Muchas veces no hay nada que elegir y el ERP la pone
 solo. Lo que no está automatizado es el caso en que el catálogo trae varias opciones para
 el mismo tipo+tamaño (cubrebocas, servilletas, bordado normal): ahí decide la persona y
@@ -392,8 +392,8 @@ Para recodificaciones hay un procedimiento distinto,
 `Spu_SolLogGeneraRecodificacion.cs:13`): recibe la clave del logo original y devuelve la de
 la recodificación.
 
-**El algoritmo vive en T-SQL, fuera de este código.** No es secuencia ni aleatorio *según
-lo que se pueda comprobar aquí*: no hay nada en C# que lo derive. Ver §7.
+**El algoritmo vive en T-SQL, fuera de este código.** No es secuencia ni aleatorio _según
+lo que se pueda comprobar aquí_: no hay nada en C# que lo derive. Ver §7.
 
 > Nota sobre `Spu_ClaveLogotipoRand_Sel` (`Unitam.DataEntities/Posiciones/`). El nombre
 > engaña: **no genera claves de logotipo**. Recibe `pIdGrupo`, `pIdLinea`, `pIdSubLinea` y
@@ -409,22 +409,22 @@ Todas viven en `Unitam.Core/SolicitudLogotipos/Models/ManualMedidasEditor.cs` sa
 se indique. `ManualMedidasEditor` se construye con un `IManualMedidasRepository`
 (`:77`), o sea que la capa de datos es inyectable.
 
-| Función | Línea | Recibe | Devuelve |
-|---|---|---|---|
-| `CalculaMedida(int tipo, double m1, double m2)` | 1335 | `tipo` 1=ancho / 2=alto, dos coordenadas en px | `decimal` cm, truncado a 1 decimal |
-| `CalculaMedidasLogotipo()` | 1760 | nada (usa `listCoordenadas` y `aro` del editor) | `decimal[2]` = `{ancho_cm, alto_cm}` |
-| `CalculaMedidasLogotipoPolygon()` | 1781 | nada (usa `listPointLine`) | void — escribe `this.Ancho` y `this.Alto` |
-| `CalcularTamanioImpresos()` | 2870 | nada (usa `listPointLine` y `area`) | `(float anchoCm, float altoCm)` |
-| `CalculaTamanoLogotipo(List<Tamaños> tamanos)` | 1828 | catálogo de tamaños | void — escribe `this.Tamano` (`IdTamaño`, `Descripcion`) |
-| `HolguraAro()` / `HolguraAro(double aro)` | 1349 / 1359 | aro | `int` px/cm, **0 si el aro no está en la tabla** |
-| `Truncate(decimal d, byte decimals)` | 1028 | valor y decimales | truncado, no redondeado |
-| `ObtieneMedidaAro()` | 760 | nada (usa `posiciones`) | void — escribe `this.aro` (o `this.area` para tipos 3 y 8) |
-| `ObtieneAroPorMedida(double medida)` | 849 | medida en cm | aro que la contiene, tope 28 |
-| `ObtieneDiametroPosic(MedidasPosicItem)` | 736 | una posición | medida efectiva según `CDiametro`/`VDiametro` |
-| `ValidaMedida(decimal ancho, decimal alto, MedidasPosicItem item)` | 515 | medidas y posición | `true` = **excede** la posición |
-| `ValidaMedidaPosicionTalla(...)` | 2797 | posición, partida, logo, editor de pedido | `bool` — valida contra las medidas talla por talla |
-| `ObtenerMedidasAros()` | 2777 | nada | llena `listAros` desde `spu_MedidasAros_Lkp` |
-| `ObtenerMedidasAreas(int tipoLogotipo)` | 2782 | tipo | llena `listAreas` desde `spu_MedidasAreas_Lkp` |
+| Función                                                            | Línea       | Recibe                                          | Devuelve                                                   |
+| ------------------------------------------------------------------ | ----------- | ----------------------------------------------- | ---------------------------------------------------------- |
+| `CalculaMedida(int tipo, double m1, double m2)`                    | 1335        | `tipo` 1=ancho / 2=alto, dos coordenadas en px  | `decimal` cm, truncado a 1 decimal                         |
+| `CalculaMedidasLogotipo()`                                         | 1760        | nada (usa `listCoordenadas` y `aro` del editor) | `decimal[2]` = `{ancho_cm, alto_cm}`                       |
+| `CalculaMedidasLogotipoPolygon()`                                  | 1781        | nada (usa `listPointLine`)                      | void — escribe `this.Ancho` y `this.Alto`                  |
+| `CalcularTamanioImpresos()`                                        | 2870        | nada (usa `listPointLine` y `area`)             | `(float anchoCm, float altoCm)`                            |
+| `CalculaTamanoLogotipo(List<Tamaños> tamanos)`                     | 1828        | catálogo de tamaños                             | void — escribe `this.Tamano` (`IdTamaño`, `Descripcion`)   |
+| `HolguraAro()` / `HolguraAro(double aro)`                          | 1349 / 1359 | aro                                             | `int` px/cm, **0 si el aro no está en la tabla**           |
+| `Truncate(decimal d, byte decimals)`                               | 1028        | valor y decimales                               | truncado, no redondeado                                    |
+| `ObtieneMedidaAro()`                                               | 760         | nada (usa `posiciones`)                         | void — escribe `this.aro` (o `this.area` para tipos 3 y 8) |
+| `ObtieneAroPorMedida(double medida)`                               | 849         | medida en cm                                    | aro que la contiene, tope 28                               |
+| `ObtieneDiametroPosic(MedidasPosicItem)`                           | 736         | una posición                                    | medida efectiva según `CDiametro`/`VDiametro`              |
+| `ValidaMedida(decimal ancho, decimal alto, MedidasPosicItem item)` | 515         | medidas y posición                              | `true` = **excede** la posición                            |
+| `ValidaMedidaPosicionTalla(...)`                                   | 2797        | posición, partida, logo, editor de pedido       | `bool` — valida contra las medidas talla por talla         |
+| `ObtenerMedidasAros()`                                             | 2777        | nada                                            | llena `listAros` desde `spu_MedidasAros_Lkp`               |
+| `ObtenerMedidasAreas(int tipoLogotipo)`                            | 2782        | tipo                                            | llena `listAreas` desde `spu_MedidasAreas_Lkp`             |
 
 Secuencia real de invocación, tal como la ejecuta la pantalla
 `Unitam.UI/SolicitudLogotipos/UscCalculaMedidas.cs`:
@@ -442,16 +442,16 @@ InsertaLogotipoEncabezadoObs(...)                  → cve_logotipo del servidor
 
 Del lado de datos, los procedimientos que hacen falta y que **no** hay que reimplementar:
 
-| Procedimiento | Recibe | Devuelve |
-|---|---|---|
-| `spu_MedidasAros_Lkp` | — | `Aro` |
-| `spu_MedidasAreas_Lkp` | `pTipoLogotipo` | `Ancho`, `Alto` |
-| `Spu_SolLogObtieneTipoTamanoMedidasLogo` | `accion` | tipos, colores, y medidas `AnchoCm`/`AltoCm` por `Id_TipoLogo` × `Id_Tamano` |
-| `Spu_SolLogObtieneTamanoLogo` | `tamano`, `bordado`, `bordado3D` | `cve_logotipo`, `descripcion` |
-| `spu_MedidasPorTallas_Sel` | `pIdPosicionPrenda` | medidas por talla, escala numérica y alfa |
-| `Spu_SolLogInsertaNvoLog` | 23 parámetros | `cve_logotipo` (**salida**) |
-| `Spu_SolLogGeneraRecodificacion` | clave original + 14 | clave nueva (entrada/salida) |
-| `Spu_LimitePuntosManualMed_Sel` | — | límite de puntos del contorno |
+| Procedimiento                            | Recibe                           | Devuelve                                                                     |
+| ---------------------------------------- | -------------------------------- | ---------------------------------------------------------------------------- |
+| `spu_MedidasAros_Lkp`                    | —                                | `Aro`                                                                        |
+| `spu_MedidasAreas_Lkp`                   | `pTipoLogotipo`                  | `Ancho`, `Alto`                                                              |
+| `Spu_SolLogObtieneTipoTamanoMedidasLogo` | `accion`                         | tipos, colores, y medidas `AnchoCm`/`AltoCm` por `Id_TipoLogo` × `Id_Tamano` |
+| `Spu_SolLogObtieneTamanoLogo`            | `tamano`, `bordado`, `bordado3D` | `cve_logotipo`, `descripcion`                                                |
+| `spu_MedidasPorTallas_Sel`               | `pIdPosicionPrenda`              | medidas por talla, escala numérica y alfa                                    |
+| `Spu_SolLogInsertaNvoLog`                | 23 parámetros                    | `cve_logotipo` (**salida**)                                                  |
+| `Spu_SolLogGeneraRecodificacion`         | clave original + 14              | clave nueva (entrada/salida)                                                 |
+| `Spu_LimitePuntosManualMed_Sel`          | —                                | límite de puntos del contorno                                                |
 
 ---
 
@@ -503,7 +503,7 @@ Del lado de datos, los procedimientos que hacen falta y que **no** hay que reimp
    conoce 5.5 / 8.5 / 11 / 13 / 28 y devuelve **0** para cualquier otro, lo que provoca
    división entre cero. Hay que confirmar que la tabla no tiene más renglones.
 3. **Por qué el aro 5.5 usa holgura 50 y el comentario del autor dice 26.** La constante
-   cambió en algún momento. No afecta la *unidad* (px/cm) pero sí cualquier intento de
+   cambió en algún momento. No afecta la _unidad_ (px/cm) pero sí cualquier intento de
    reproducir el lienzo. Confirmar contra una medición física.
 4. **Por qué 11 y 13 comparten holgura 32.** Si la holgura fuera px/cm real, aros distintos
    darían escalas distintas. Con 32 para ambos, el círculo de 11 se dibuja de 352 px y el

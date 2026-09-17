@@ -17,7 +17,7 @@
 >
 > **Decisión pendiente que no resuelve este prompt:** la auditoría (sección 8.1) advierte que
 > el almacén de archivos planos (`store.ts`, lectura completa en cada consulta) es un
-> bloqueador que conviene resolver *junto con* el rediseño, no después, porque el 2.0 promete
+> bloqueador que conviene resolver _junto con_ el rediseño, no después, porque el 2.0 promete
 > autoguardado y estado persistente que hoy releen el archivo entero. Este prompt agrupa
 > solo el frontend (pestañas 1–4 de la sección 9). Si quieres que la migración a PostgreSQL
 > (E1 de la sección 12) vaya en la misma tanda, dilo explícitamente antes de correr esto —

@@ -9,6 +9,7 @@ necesidad de conectarse todavía al ERP real. No es una integración en vivo —
 ## Qué había en el archivo original
 
 Cada fila del CSV original mezclaba dos cosas en un solo renglón muy ancho (73 columnas):
+
 1. Los **datos del pedido** (cliente, sucursal, montos, fechas) — se repiten idénticos en cada fila del mismo pedido.
 2. **Un evento de su historial de estatus** (código, descripción, fecha/hora, área) — esto es lo único que cambia fila a fila.
 
@@ -17,50 +18,50 @@ Aquí ya viene **separado en tablas limpias** listas para usar.
 
 ## Archivos incluidos
 
-| Archivo | Filas | Qué es |
-|---|---|---|
-| `pedidos.csv` | 211,347 | Un renglón por pedido (folio único), con sus datos generales y su estatus actual. |
-| `pedidos_eventos.csv` | 2,047,255 | El historial completo de estatus de cada pedido (bitácora), uno por evento. |
-| `catalogo_estatus.csv` | 27 | Catálogo de todos los estatus posibles, con categoría y orden sugerido del flujo. |
-| `sucursales.csv` | 674 | Catálogo de todas las sucursales/oficinas y tiendas físicas detectadas. |
+| Archivo                | Filas      | Qué es                                                                            |
+| ---------------------- | ---------- | --------------------------------------------------------------------------------- |
+| `pedidos.csv`          | 211,347    | Un renglón por pedido (folio único), con sus datos generales y su estatus actual. |
+| `pedidos_eventos.csv`  | 2,047,255  | El historial completo de estatus de cada pedido (bitácora), uno por evento.       |
+| `catalogo_estatus.csv` | 27         | Catálogo de todos los estatus posibles, con categoría y orden sugerido del flujo. |
+| `sucursales.csv`       | 674        | Catálogo de todas las sucursales/oficinas y tiendas físicas detectadas.           |
 | `pedidos_muestra.json` | 40 pedidos | Subconjunto pequeño, con eventos anidados — ideal para mockear respuestas de API. |
-| `pedidos_muestra.csv` | 40 pedidos | Los mismos 40, en formato plano. |
-| `scripts/` | — | Los scripts Node.js que generaron todo esto, por si llega un CSV más nuevo. |
+| `pedidos_muestra.csv`  | 40 pedidos | Los mismos 40, en formato plano.                                                  |
+| `scripts/`             | —          | Los scripts Node.js que generaron todo esto, por si llega un CSV más nuevo.       |
 
 ## Diccionario de datos — `pedidos.csv`
 
-| Columna | Significado |
-|---|---|
-| `folio` | **Llave única del pedido** (ej. `G-000000000003438`). Úsala como ID en la nueva plataforma. |
-| `sucursal` | Oficina/plaza administrativa que **facturó** el pedido (114 valores, ej. `2AGUASCALIENTES`, `5MONTERREY`). |
-| `sucursal_destino` | Tienda física real donde se **entrega** el pedido (más granular, ej. `AGSBOSQUES4`, `ACAPULCO3`). Puede coincidir con `sucursal` en pedidos que se venden y entregan en el mismo punto. |
-| `rfc_empresa` | RFC del cliente/empresa que hizo el pedido (en muchos casos es una empresa que pide uniformes/mercancía personalizada). |
-| `terminal_caja` | Punto de venta / caja donde se capturó. |
-| `moneda` | Siempre `MXP` en la muestra. |
-| `fecha_creacion` / `fecha_confirmacion` / `fecha_compromiso` | Fechas clave del ciclo del pedido (creación, confirmación, promesa de entrega). |
-| `forma_pago` | `CONTADO`, etc. |
-| `subtotal` / `iva` / `total` / `descuento` / `tasa_iva` | Montos. |
-| `anio` / `num_pedido` | Año y folio numérico interno. |
-| `num_autorizacion` | Folio de autorización (ligado a la venta). |
-| `tipo_venta` | `MENUDEO`, `MAYOREO`, `MED MAYOREO`, `DISTRIBUIDOR`. |
-| `canal` | Canal de venta (`TIENDA`, etc.). |
-| `almacen` | Almacén asignado (`PRINCIPAL`, etc.). |
-| `id_cliente` | ID numérico del cliente. |
-| `folio_interno` | Folio de producción interno (formato tipo `P2AG34382`). |
-| `estatus_actual` | Descripción del **último** estatus registrado para ese pedido (calculado). |
-| `fecha_ultima_actualizacion` | Fecha/hora de ese último evento. |
-| `num_eventos` | Cuántos eventos de historial tiene ese pedido (útil para saber qué tan "vivo" está). |
+| Columna                                                      | Significado                                                                                                                                                                             |
+| ------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `folio`                                                      | **Llave única del pedido** (ej. `G-000000000003438`). Úsala como ID en la nueva plataforma.                                                                                             |
+| `sucursal`                                                   | Oficina/plaza administrativa que **facturó** el pedido (114 valores, ej. `2AGUASCALIENTES`, `5MONTERREY`).                                                                              |
+| `sucursal_destino`                                           | Tienda física real donde se **entrega** el pedido (más granular, ej. `AGSBOSQUES4`, `ACAPULCO3`). Puede coincidir con `sucursal` en pedidos que se venden y entregan en el mismo punto. |
+| `rfc_empresa`                                                | RFC del cliente/empresa que hizo el pedido (en muchos casos es una empresa que pide uniformes/mercancía personalizada).                                                                 |
+| `terminal_caja`                                              | Punto de venta / caja donde se capturó.                                                                                                                                                 |
+| `moneda`                                                     | Siempre `MXP` en la muestra.                                                                                                                                                            |
+| `fecha_creacion` / `fecha_confirmacion` / `fecha_compromiso` | Fechas clave del ciclo del pedido (creación, confirmación, promesa de entrega).                                                                                                         |
+| `forma_pago`                                                 | `CONTADO`, etc.                                                                                                                                                                         |
+| `subtotal` / `iva` / `total` / `descuento` / `tasa_iva`      | Montos.                                                                                                                                                                                 |
+| `anio` / `num_pedido`                                        | Año y folio numérico interno.                                                                                                                                                           |
+| `num_autorizacion`                                           | Folio de autorización (ligado a la venta).                                                                                                                                              |
+| `tipo_venta`                                                 | `MENUDEO`, `MAYOREO`, `MED MAYOREO`, `DISTRIBUIDOR`.                                                                                                                                    |
+| `canal`                                                      | Canal de venta (`TIENDA`, etc.).                                                                                                                                                        |
+| `almacen`                                                    | Almacén asignado (`PRINCIPAL`, etc.).                                                                                                                                                   |
+| `id_cliente`                                                 | ID numérico del cliente.                                                                                                                                                                |
+| `folio_interno`                                              | Folio de producción interno (formato tipo `P2AG34382`).                                                                                                                                 |
+| `estatus_actual`                                             | Descripción del **último** estatus registrado para ese pedido (calculado).                                                                                                              |
+| `fecha_ultima_actualizacion`                                 | Fecha/hora de ese último evento.                                                                                                                                                        |
+| `num_eventos`                                                | Cuántos eventos de historial tiene ese pedido (útil para saber qué tan "vivo" está).                                                                                                    |
 
 ## Diccionario de datos — `pedidos_eventos.csv`
 
-| Columna | Significado |
-|---|---|
-| `folio` | Referencia al pedido (llave foránea a `pedidos.csv`). |
-| `estatus_codigo` | Código corto interno del ERP (ej. `B`, `O`, `S1`). Ver `catalogo_estatus.csv`. |
-| `estatus_descripcion` | Texto humano del estatus (ej. `ASIGNADO`, `FACTURADO`, `ENTREGADO AL CLIENTE`). |
-| `fecha_hora` | Momento exacto del cambio de estatus. |
-| `area_o_usuario` | Quién o qué área generó el evento (`ALMACEN`, `BORDADOS`, `DISTRIBUCION`, un usuario, etc.). |
-| `referencia` | Dato adicional según el tipo de evento (número de guía, folio de retrabajo, etc. — a veces vacío). |
+| Columna               | Significado                                                                                        |
+| --------------------- | -------------------------------------------------------------------------------------------------- |
+| `folio`               | Referencia al pedido (llave foránea a `pedidos.csv`).                                              |
+| `estatus_codigo`      | Código corto interno del ERP (ej. `B`, `O`, `S1`). Ver `catalogo_estatus.csv`.                     |
+| `estatus_descripcion` | Texto humano del estatus (ej. `ASIGNADO`, `FACTURADO`, `ENTREGADO AL CLIENTE`).                    |
+| `fecha_hora`          | Momento exacto del cambio de estatus.                                                              |
+| `area_o_usuario`      | Quién o qué área generó el evento (`ALMACEN`, `BORDADOS`, `DISTRIBUCION`, un usuario, etc.).       |
+| `referencia`          | Dato adicional según el tipo de evento (número de guía, folio de retrabajo, etc. — a veces vacío). |
 
 Ordena por `folio` + `fecha_hora` para reconstruir la línea de tiempo de un pedido (como un tracking de paquetería).
 
@@ -95,6 +96,7 @@ un selector de sucursal en el formulario de "levantar pedido".
 Es un subconjunto de 40 pedidos elegidos a propósito para cubrir variedad de estatus (entregados,
 cancelados, bloqueados, en proceso, en bordado, etc.), con sus eventos **ya anidados** en un arreglo
 `eventos`. Está pensado para usarse directamente como:
+
 - Respuesta simulada de un endpoint tipo `GET /api/pedidos/:folio`.
 - Seed de un mock server (`json-server`, MSW, etc.) mientras no existe el backend real.
 

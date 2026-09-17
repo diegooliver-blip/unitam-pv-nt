@@ -26,11 +26,11 @@ contorno, y con las seis validaciones que el ERP aplicaría ya corridas antes de
 Hoy la plataforma corre en internet (Vercel) y el ERP vive en la red interna (`172.16.0.17`).
 No se tocan. Hay tres caminos y no son equivalentes:
 
-| | Camino | Qué implica | Recomendación |
-|---|---|---|---|
-| **A** | **Una fachada REST que sistemas publique**, con un endpoint que haga el alta completa | Un solo punto que sistemas controla, con su token. La plataforma nunca ve la base ni la red interna | **Es el que pedimos.** Ver §2 |
-| B | Acceso directo al SQL Server + al servicio de imágenes | Exige abrir la base a internet o montar un túnel. Más superficie, y nos obliga a reproducir la transacción del ERP desde fuera | Solo si A no es posible |
-| C | Un archivo o cola intermedia que el NT levante cada N minutos | Sirve, pero deja de ser "en el momento": la vendedora no puede seguir con el pedido | Último recurso |
+|       | Camino                                                                                | Qué implica                                                                                                                    | Recomendación                 |
+| ----- | ------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ | ----------------------------- |
+| **A** | **Una fachada REST que sistemas publique**, con un endpoint que haga el alta completa | Un solo punto que sistemas controla, con su token. La plataforma nunca ve la base ni la red interna                            | **Es el que pedimos.** Ver §2 |
+| B     | Acceso directo al SQL Server + al servicio de imágenes                                | Exige abrir la base a internet o montar un túnel. Más superficie, y nos obliga a reproducir la transacción del ERP desde fuera | Solo si A no es posible       |
+| C     | Un archivo o cola intermedia que el NT levante cada N minutos                         | Sirve, pero deja de ser "en el momento": la vendedora no puede seguir con el pedido                                            | Último recurso                |
 
 **Por qué A y no B: la atomicidad.** En el ERP la imagen es la que confirma la transacción
 (`AccionesLogotipos.cs:2079-2086`): se abre la transacción, se ejecuta el alta, y el
@@ -39,9 +39,9 @@ logotipo recién creado se deshace. Hecho desde dos llamadas HTTP separadas, esa
 pierde y quedan logotipos huérfanos sin arte. Del lado de adentro es una transacción; desde
 fuera tiene que seguir siéndolo.
 
-*(Nota para quien lo implemente: en el NT ese `GuardaImagen` está declarado `async void`
+_(Nota para quien lo implemente: en el NT ese `GuardaImagen` está declarado `async void`
 (`:132`), así que la clave se le muestra a la vendedora en `:2088` **antes** de que el commit
-termine. La fachada no debería heredar ese detalle: que conteste cuando ya esté confirmado.)*
+termine. La fachada no debería heredar ese detalle: que conteste cuando ya esté confirmado.)_
 
 ---
 
@@ -56,33 +56,33 @@ Uno solo, `multipart/form-data`, que por dentro haga las tres cosas en una trans
 **Parte 1 — el payload del alta.** Son los parámetros de `Spu_SolLogInsertaNvoLog`, con el
 tipo y el largo exactos del T-SQL. Los marcados ✅ ya los produce la plataforma:
 
-| # | Campo | Tipo (T-SQL) | ¿Lo tenemos? |
-|---|---|---|---|
-| 1 | `descripcion` | `varchar(60)` | ✅ lo escribe quien atiende |
-| 2 | `cve_cte` | `varchar(15)` | ✅ del cliente del pedido — **no puede ser mostrador** |
-| 3 | `cve_sucursal` | `varchar(15)` | ✅ de la sesión |
-| 4 | `tipologo` | `varchar(50)` | ⚠️ **viaja como TEXTO de pantalla, no como id** — ver §4 |
-| 5 | `tamano` | `varchar(80)` | ⚠️ igual, texto |
-| 6 | `agente` | `varchar(15)` | ⚠️ falta el catálogo de agentes por sucursal |
-| 7 | `ancho` | `varchar(15)` | ✅ en cm, con la fórmula del ERP |
-| 8 | `alto` | `varchar(15)` | ✅ |
-| 9 | `cve_tipotela` | `varchar(16)` | ⚠️ falta el catálogo de telas de muestra |
-| 10 | `art` | `varchar(17)` | ⚠️ el par (art, clave) debe existir en catálogo |
-| 11 | `num_hilos` | `varchar(2)` | ✅ es el **conteo**, no la lista |
-| 12 | `qgenera` | `varchar(15)` | ✅ usuario de la sesión |
-| 13 | `observacion` | `varchar(8000)` | ✅ |
-| 14 | `cvetamano` | `varchar(15)` | ✅ se resuelve sola (`clave-tamano.ts`) |
-| 15 | `cve_logotipo` | `varchar(15)` **OUTPUT** | ← **esto es lo que necesitamos de vuelta** |
-| 16 | `tieneImagen` | `int` | ✅ |
-| 17 | `tipo` | `varchar(1)` | ✅ constante `"N"` |
-| 18 | `celular` | `numeric(18,0)` | ✅ condicional |
-| 19 | `correo` | `varchar(100)` | ✅ condicional |
-| 20 | `opcionTamano` | `int` (acepta null) | ✅ |
-| 21 | `duplica` | `varchar(15)` | ✅ vacío salvo recodificación |
-| 22 | `colorRibete` | `varchar(8)` | ⚠️ obligatorio si tipo 4; falta el catálogo |
-| 23 | `idTipoVinil` | `tinyint` | ⚠️ obligatorio si tipo 8; falta el catálogo |
-| 24 | `xmlPosiciones` | `XML` | ⚠️ depende del catálogo de posiciones (§4) |
-| 25 | `xmlContorno` | `XML` | ✅ lo arma el compilador |
+| #   | Campo           | Tipo (T-SQL)             | ¿Lo tenemos?                                             |
+| --- | --------------- | ------------------------ | -------------------------------------------------------- |
+| 1   | `descripcion`   | `varchar(60)`            | ✅ lo escribe quien atiende                              |
+| 2   | `cve_cte`       | `varchar(15)`            | ✅ del cliente del pedido — **no puede ser mostrador**   |
+| 3   | `cve_sucursal`  | `varchar(15)`            | ✅ de la sesión                                          |
+| 4   | `tipologo`      | `varchar(50)`            | ⚠️ **viaja como TEXTO de pantalla, no como id** — ver §4 |
+| 5   | `tamano`        | `varchar(80)`            | ⚠️ igual, texto                                          |
+| 6   | `agente`        | `varchar(15)`            | ⚠️ falta el catálogo de agentes por sucursal             |
+| 7   | `ancho`         | `varchar(15)`            | ✅ en cm, con la fórmula del ERP                         |
+| 8   | `alto`          | `varchar(15)`            | ✅                                                       |
+| 9   | `cve_tipotela`  | `varchar(16)`            | ⚠️ falta el catálogo de telas de muestra                 |
+| 10  | `art`           | `varchar(17)`            | ⚠️ el par (art, clave) debe existir en catálogo          |
+| 11  | `num_hilos`     | `varchar(2)`             | ✅ es el **conteo**, no la lista                         |
+| 12  | `qgenera`       | `varchar(15)`            | ✅ usuario de la sesión                                  |
+| 13  | `observacion`   | `varchar(8000)`          | ✅                                                       |
+| 14  | `cvetamano`     | `varchar(15)`            | ✅ se resuelve sola (`clave-tamano.ts`)                  |
+| 15  | `cve_logotipo`  | `varchar(15)` **OUTPUT** | ← **esto es lo que necesitamos de vuelta**               |
+| 16  | `tieneImagen`   | `int`                    | ✅                                                       |
+| 17  | `tipo`          | `varchar(1)`             | ✅ constante `"N"`                                       |
+| 18  | `celular`       | `numeric(18,0)`          | ✅ condicional                                           |
+| 19  | `correo`        | `varchar(100)`           | ✅ condicional                                           |
+| 20  | `opcionTamano`  | `int` (acepta null)      | ✅                                                       |
+| 21  | `duplica`       | `varchar(15)`            | ✅ vacío salvo recodificación                            |
+| 22  | `colorRibete`   | `varchar(8)`             | ⚠️ obligatorio si tipo 4; falta el catálogo              |
+| 23  | `idTipoVinil`   | `tinyint`                | ⚠️ obligatorio si tipo 8; falta el catálogo              |
+| 24  | `xmlPosiciones` | `XML`                    | ⚠️ depende del catálogo de posiciones (§4)               |
+| 25  | `xmlContorno`   | `XML`                    | ✅ lo arma el compilador                                 |
 
 **Parte 2 — los hilos.** `Spu_SolLogInsertaHilos(cve_sucursal, cvelogo, hilos)`, donde `hilos`
 es `<Hilos><Hilo ClaveHilo="01" NumeroHilo="1" /></Hilos>`. Mínimo uno (salvo vinil y tipo 3),
@@ -135,15 +135,15 @@ la fachada sí los devuelva, con mensaje.
 Cuatro de ellos ya tienen su procedimiento escrito en el NT: no hay que construir nada, solo
 exponerlo o exportarlo.
 
-| Qué | Procedimiento que ya existe | Para qué lo necesita la plataforma |
-|---|---|---|
-| Tipos de logotipo y tamaños, **con su texto exacto** | `Spu_SolLogObtieneTamañoLogo`, `Spu_SolLogObtieneTipoTamañoMedidasLogo` | Los campos 4 y 5 viajan como el texto visible del catálogo, no como id: hay que reproducir la cadena al carácter |
-| Colores de hilo | `Spu_SolLogObtieneColoresHilo`, `spu_CatHilos` | Nombrar la paleta que ya calculamos (`ClaveHilo`) |
-| Hilos por producto | `Spu_CatProductoHilos_Sel` | El color de hilo depende del producto |
-| Posiciones por tipo de prenda, con su medida por talla | `spu_PosicionesPorTipoPrenda_Sel`, `spu_Posiciones_Grd` | `xmlPosiciones`, y el tope real de medida talla por talla |
-| Precios de bordado por tamaño | `spu_LogotiposListaPrecios_Sel` | Que el bordado deje de declararse "sin precio" |
-| Validación tipo de logo × tipo de prenda | `spu_ValTipoLogoXTipoPrenda` | Avisar antes de mandar, no después del rechazo |
-| Agentes por sucursal, telas de muestra, colores de ribete, tipos de vinil | — | Campos 6, 9, 10, 22 y 23 |
+| Qué                                                                       | Procedimiento que ya existe                                             | Para qué lo necesita la plataforma                                                                               |
+| ------------------------------------------------------------------------- | ----------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| Tipos de logotipo y tamaños, **con su texto exacto**                      | `Spu_SolLogObtieneTamañoLogo`, `Spu_SolLogObtieneTipoTamañoMedidasLogo` | Los campos 4 y 5 viajan como el texto visible del catálogo, no como id: hay que reproducir la cadena al carácter |
+| Colores de hilo                                                           | `Spu_SolLogObtieneColoresHilo`, `spu_CatHilos`                          | Nombrar la paleta que ya calculamos (`ClaveHilo`)                                                                |
+| Hilos por producto                                                        | `Spu_CatProductoHilos_Sel`                                              | El color de hilo depende del producto                                                                            |
+| Posiciones por tipo de prenda, con su medida por talla                    | `spu_PosicionesPorTipoPrenda_Sel`, `spu_Posiciones_Grd`                 | `xmlPosiciones`, y el tope real de medida talla por talla                                                        |
+| Precios de bordado por tamaño                                             | `spu_LogotiposListaPrecios_Sel`                                         | Que el bordado deje de declararse "sin precio"                                                                   |
+| Validación tipo de logo × tipo de prenda                                  | `spu_ValTipoLogoXTipoPrenda`                                            | Avisar antes de mandar, no después del rechazo                                                                   |
+| Agentes por sucursal, telas de muestra, colores de ribete, tipos de vinil | —                                                                       | Campos 6, 9, 10, 22 y 23                                                                                         |
 
 Con los dos primeros renglones, la automatización del compilador sube del 82 % actual.
 

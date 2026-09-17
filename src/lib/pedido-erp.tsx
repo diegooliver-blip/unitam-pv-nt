@@ -45,6 +45,7 @@ export {
   costoRecorteDe,
   importeDe,
   piezasDe,
+  subtotalPrendasDe,
   type Eleccion,
   type Encabezado,
   type Entrega,

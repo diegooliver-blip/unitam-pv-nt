@@ -29,12 +29,12 @@ para que esa regla no dependa de que se repita en cada mensaje.
 Antes de ejecutar cualquier request, clasifícalo y ajusta el nivel de
 verificación al nivel de la tarea — no el máximo por defecto.
 
-| Nivel | Qué entra | Verificación permitida |
-|---|---|---|
-| **P0 — Crítico** | Bug que bloquea el flujo principal o la demo | Mínima y directa: `curl`/API, un solo test de Playwright dirigido al bug |
-| **P1 — Alto** | Feature explícitamente priorizada por Diego | `tsc` + Playwright dirigido; **una sola** pasada de captura de pantalla al final si hace falta, nunca un ciclo iterativo |
-| **P2 — Medio** | Pulido o ajustes visuales menores | Revisión de código + como mucho una captura; agrupar varios cambios chicos en una sola verificación, no uno por uno |
-| **P3 — Bajo** | Documentación, investigación exploratoria | Sin verificación visual; si algo queda pendiente se anota como tal, no se construye de más para "estar seguros" |
+| Nivel            | Qué entra                                    | Verificación permitida                                                                                                   |
+| ---------------- | -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| **P0 — Crítico** | Bug que bloquea el flujo principal o la demo | Mínima y directa: `curl`/API, un solo test de Playwright dirigido al bug                                                 |
+| **P1 — Alto**    | Feature explícitamente priorizada por Diego  | `tsc` + Playwright dirigido; **una sola** pasada de captura de pantalla al final si hace falta, nunca un ciclo iterativo |
+| **P2 — Medio**   | Pulido o ajustes visuales menores            | Revisión de código + como mucho una captura; agrupar varios cambios chicos en una sola verificación, no uno por uno      |
+| **P3 — Bajo**    | Documentación, investigación exploratoria    | Sin verificación visual; si algo queda pendiente se anota como tal, no se construye de más para "estar seguros"          |
 
 ## Reglas concretas de ahorro
 

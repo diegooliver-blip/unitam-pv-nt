@@ -147,16 +147,16 @@ y compara contra `Descripcion`; alcanzan para 6 de los 8 valores.
 
 ### 2.2 Los valores, con la evidencia de cada uno
 
-| Id | Nombre | Evidencia |
-|---|---|---|
-| **1** | *bordado* (variante base) — nombre exacto PENDIENTE | Agrupado como bordado en `Unitam.Core/Pedidos/Models/EditorPedido.cs:3049`. Sin restricción de grupo (`ManualMedidasEditor.cs:1977-1980`). Grupo por omisión `PT_CAMISA` (`UscManualMedidas.cs:100`). Exige al menos una posición que no sea de gorra (`UscManualMedidas.cs:624-631`). |
-| **2** | *bordado* (segunda variante) — nombre exacto PENDIENTE | Bordado (`EditorPedido.cs:3049`). Excluye gorra y playera (`ManualMedidasEditor.cs:1973-1976`). |
-| **3** | **Impreso** | `AccionesLogotipos.cs:1015` `//TipoLogo = 3 Impreso`; `AccionesLogotipos.cs:2634` compara `Tipo.ToUpper() != "IMPRESO"`; `EditorPedido.cs:3050` `//Cuantas impresiones y viniles`. |
-| **4** | **Parche** | `AccionesLogotipos.cs:1063-1064` `// solamente para parches se puede elegir el ribete` → `if (TipoLogo==4) SeleccionarRibete(true);`; `AccionesLogotipos.cs:543` `if (boLo.InfoLogos.Tipo == "Parche") ObtieneColoresRibete();`. |
-| **5** | **Gorra** | `UscManualMedidas.cs:100` `(TipoLogotipo == 5) ? "PT_GORRA"`; `UscManualMedidas.cs:616-621` exige al menos una posición `IdClase == "PT_GORRA"`; `AccionesLogotipos.cs:2632` compara `Tipo.ToUpper() != "GORRA"`. Es bordado (`EditorPedido.cs:3049`). |
-| **6** | **Pin** | `AccionesLogotipos.cs:1336` `if (lookupTipoLogo.Text=="Pin") Tipo = "N";`; `AccionesLogotipos.cs:979-982` `if (TipoLogo == 6) this.popUpTelaMuestra.Enabled = false;` (única técnica sin tela de muestra); `AccionesLogotipos.cs:1264` y `:2825` excluyen 5 y 6 juntos, y `:2632` excluye `"GORRA"` y `"PIN"` juntos. **Inferencia fuerte, no literal directo — confirmar.** |
-| **7** | *bordado* restringido a playera/camisa/blusa — nombre exacto PENDIENTE | Bordado (`EditorPedido.cs:3049`). Grupo por omisión `PT_PLAYERA` (`UscManualMedidas.cs:101`). Es la única técnica con lista blanca de tipos de prenda (`ManualMedidasEditor.cs:267-320`). **Es el candidato a "bordado dry", pero el código no lo nombra.** |
-| **8** | **Vinil** | `AccionesLogotipos.cs:1116-1125` el combo `uiLkpTipoVinil` solo es visible con `TipoLogo == 8`; `AccionesLogotipos.cs:521` `boLo.InfoLogos.Tipo.ToUpper() == "VINIL"`; `AccionesLogotipos.cs:2635` `Tipo.ToUpper() != "VINIL"`. |
+| Id    | Nombre                                                                 | Evidencia                                                                                                                                                                                                                                                                                                                                                                    |
+| ----- | ---------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **1** | _bordado_ (variante base) — nombre exacto PENDIENTE                    | Agrupado como bordado en `Unitam.Core/Pedidos/Models/EditorPedido.cs:3049`. Sin restricción de grupo (`ManualMedidasEditor.cs:1977-1980`). Grupo por omisión `PT_CAMISA` (`UscManualMedidas.cs:100`). Exige al menos una posición que no sea de gorra (`UscManualMedidas.cs:624-631`).                                                                                       |
+| **2** | _bordado_ (segunda variante) — nombre exacto PENDIENTE                 | Bordado (`EditorPedido.cs:3049`). Excluye gorra y playera (`ManualMedidasEditor.cs:1973-1976`).                                                                                                                                                                                                                                                                              |
+| **3** | **Impreso**                                                            | `AccionesLogotipos.cs:1015` `//TipoLogo = 3 Impreso`; `AccionesLogotipos.cs:2634` compara `Tipo.ToUpper() != "IMPRESO"`; `EditorPedido.cs:3050` `//Cuantas impresiones y viniles`.                                                                                                                                                                                           |
+| **4** | **Parche**                                                             | `AccionesLogotipos.cs:1063-1064` `// solamente para parches se puede elegir el ribete` → `if (TipoLogo==4) SeleccionarRibete(true);`; `AccionesLogotipos.cs:543` `if (boLo.InfoLogos.Tipo == "Parche") ObtieneColoresRibete();`.                                                                                                                                             |
+| **5** | **Gorra**                                                              | `UscManualMedidas.cs:100` `(TipoLogotipo == 5) ? "PT_GORRA"`; `UscManualMedidas.cs:616-621` exige al menos una posición `IdClase == "PT_GORRA"`; `AccionesLogotipos.cs:2632` compara `Tipo.ToUpper() != "GORRA"`. Es bordado (`EditorPedido.cs:3049`).                                                                                                                       |
+| **6** | **Pin**                                                                | `AccionesLogotipos.cs:1336` `if (lookupTipoLogo.Text=="Pin") Tipo = "N";`; `AccionesLogotipos.cs:979-982` `if (TipoLogo == 6) this.popUpTelaMuestra.Enabled = false;` (única técnica sin tela de muestra); `AccionesLogotipos.cs:1264` y `:2825` excluyen 5 y 6 juntos, y `:2632` excluye `"GORRA"` y `"PIN"` juntos. **Inferencia fuerte, no literal directo — confirmar.** |
+| **7** | _bordado_ restringido a playera/camisa/blusa — nombre exacto PENDIENTE | Bordado (`EditorPedido.cs:3049`). Grupo por omisión `PT_PLAYERA` (`UscManualMedidas.cs:101`). Es la única técnica con lista blanca de tipos de prenda (`ManualMedidasEditor.cs:267-320`). **Es el candidato a "bordado dry", pero el código no lo nombra.**                                                                                                                  |
+| **8** | **Vinil**                                                              | `AccionesLogotipos.cs:1116-1125` el combo `uiLkpTipoVinil` solo es visible con `TipoLogo == 8`; `AccionesLogotipos.cs:521` `boLo.InfoLogos.Tipo.ToUpper() == "VINIL"`; `AccionesLogotipos.cs:2635` `Tipo.ToUpper() != "VINIL"`.                                                                                                                                              |
 
 ### 2.3 La partición grande: bordado vs. impresión
 
@@ -250,11 +250,11 @@ Idéntico en `Unitam.Core/Posiciones/DTO/Posicion.cs:35-42` y en
 **Lo nuevo:** la posición no se elige de una lista plana. Se llega por una cascada de cuatro
 consultas, y **la técnica entra como parámetro en la primera y en la última**:
 
-| Paso | Procedimiento | Parámetros | Archivo |
-|---|---|---|---|
-| 1. Grupo de prenda | `spu_GruposPrenda_Lkp` | `pGirado`, `pBordado3D` | `Spu_GruposPrenda_Lkp.cs:12-17` |
-| 2. Tipo de prenda | `spu_TiposPrenda_Lkp` | `pGirado`, `pBordado3D` | `Spu_TiposPrenda_Lkp.cs:12-17` |
-| 3. Vista | `spu_VistasClase_Lkp` | `pClase`, `pIdTipoPrenda`, `pGirado`, `pBordado3D` | `Spu_VistasClase_Lkp.cs:12-18` |
+| Paso                           | Procedimiento                 | Parámetros                                                                                                 | Archivo                                |
+| ------------------------------ | ----------------------------- | ---------------------------------------------------------------------------------------------------------- | -------------------------------------- |
+| 1. Grupo de prenda             | `spu_GruposPrenda_Lkp`        | `pGirado`, `pBordado3D`                                                                                    | `Spu_GruposPrenda_Lkp.cs:12-17`        |
+| 2. Tipo de prenda              | `spu_TiposPrenda_Lkp`         | `pGirado`, `pBordado3D`                                                                                    | `Spu_TiposPrenda_Lkp.cs:12-17`         |
+| 3. Vista                       | `spu_VistasClase_Lkp`         | `pClase`, `pIdTipoPrenda`, `pGirado`, `pBordado3D`                                                         | `Spu_VistasClase_Lkp.cs:12-18`         |
 | 4. Región + posición + medidas | `spu_RegionesPrendaPosic_Sel` | `pVista_Nombre`, `pClase`, `pIdTipoPrenda`, **`pTipoMediano`**, **`pIdTipoLogo`**, `pGirado`, `pBordado3D` | `Spu_RegionesPrendaPosic_Sel.cs:12-21` |
 
 El paso 4 devuelve **tres tablas en un solo DataSet** —
@@ -375,16 +375,16 @@ public List<DTO.TiposPrendaItem> TiposPrendaGrupo(int TipoLogotipo, DTO.GrupoIte
 
 Resumen de la tabla completa:
 
-| Grupo | Tipos exclusivos de la técnica 7 | Qué hacen las demás técnicas |
-|---|---|---|
-| `PT_PLAYERA` | 4, 6, 83, 84, 118, 119 | 3 y 8 (y modo estilo) ven todo; bordado 1/2/5 los excluye |
-| `PT_CAMISA` | 98, 99, 111 | igual |
-| `PT_BLUSA` | 102, 103, 117 | igual |
-| `PT_CHAMARR` | — | **3 y 8 excluyen el 34** (`//no debe traer el tipo rompevientos paa impresos y vinil`, `:320-326`) |
-| resto | — | sin filtro |
+| Grupo        | Tipos exclusivos de la técnica 7 | Qué hacen las demás técnicas                                                                       |
+| ------------ | -------------------------------- | -------------------------------------------------------------------------------------------------- |
+| `PT_PLAYERA` | 4, 6, 83, 84, 118, 119           | 3 y 8 (y modo estilo) ven todo; bordado 1/2/5 los excluye                                          |
+| `PT_CAMISA`  | 98, 99, 111                      | igual                                                                                              |
+| `PT_BLUSA`   | 102, 103, 117                    | igual                                                                                              |
+| `PT_CHAMARR` | —                                | **3 y 8 excluyen el 34** (`//no debe traer el tipo rompevientos paa impresos y vinil`, `:320-326`) |
+| resto        | —                                | sin filtro                                                                                         |
 
-**Cómo se lee esto contra el proceso real.** El proceso real dice *bordado dry → solo
-playera y Ford Louder*. El código dice: técnica 7 → solo tres grupos (playera, camisa,
+**Cómo se lee esto contra el proceso real.** El proceso real dice _bordado dry → solo
+playera y Ford Louder_. El código dice: técnica 7 → solo tres grupos (playera, camisa,
 blusa) y, dentro de cada uno, seis / tres / tres tipos de prenda concretos, que ninguna otra
 técnica puede tocar. Es la misma forma de regla y el mismo nivel de exclusividad, pero
 **el código nunca escribe "dry" ni "Ford Louder"**: no hay ninguna aparición de esas
@@ -508,12 +508,12 @@ public string TamanoMaximo
 }
 ```
 
-| `C_Diametro` | `V_Diametro` | Cómo se lee |
-|---|---|---|
-| `S` | `""` | la posición es circular: solo hay `Diametro` |
-| `S` | `W` | el **ancho** es un diámetro de aro; el alto es alto libre |
-| `S` | `H` | el **alto** es un diámetro de aro; el ancho es ancho libre |
-| `N` | — | `Ancho` × `Alto` en centímetros libres, **sin aro** |
+| `C_Diametro` | `V_Diametro` | Cómo se lee                                                |
+| ------------ | ------------ | ---------------------------------------------------------- |
+| `S`          | `""`         | la posición es circular: solo hay `Diametro`               |
+| `S`          | `W`          | el **ancho** es un diámetro de aro; el alto es alto libre  |
+| `S`          | `H`          | el **alto** es un diámetro de aro; el ancho es ancho libre |
+| `N`          | —            | `Ancho` × `Alto` en centímetros libres, **sin aro**        |
 
 > Esto **matiza** lo que decía `conocimiento/negocio/posiciones-y-aros.md`: no todo ancho/alto
 > es un diámetro de aro. Solo lo es cuando `C_Diametro = "S"`, y solo la dimensión que señale
@@ -674,9 +674,9 @@ if ((logo.Puntos.Count > 0 || logo.IdTipoLogotipo == 3 || logo.IdTipoLogotipo ==
 la partida, cruza contra `menuItem.Medidas` por `Id_TipoPrenda` + `Talla`, y marca exceso.
 
 > **Anomalía:** los dos mensajes que explicarían POR QUÉ desapareció una posición están
-> comentados (`ManualMedidasEditor.cs:2856-2866`): *"Las tallas … no se encuentran
-> registradas en la posicion"* y *"EL logotipo exece medidas en la posicion seleccionada de
-> las tallas …"*. La posición simplemente no aparece. Es un fallo silencioso de cara al
+> comentados (`ManualMedidasEditor.cs:2856-2866`): _"Las tallas … no se encuentran
+> registradas en la posicion"_ y _"EL logotipo exece medidas en la posicion seleccionada de
+> las tallas …"_. La posición simplemente no aparece. Es un fallo silencioso de cara al
 > mostrador.
 
 ### 6.5 Y una vez más, hacia atrás, sobre los pedidos ya levantados
@@ -712,7 +712,7 @@ mano**. No está implementada como **sugerencia**:
 3. **No hay un concepto de "prenda patrón de digitalización"** en ningún DTO, campo o
    procedimiento del módulo.
 
-**Conclusión de §6:** el ERP implementa la *consecuencia* de la regla (el logotipo debe caber
+**Conclusión de §6:** el ERP implementa la _consecuencia_ de la regla (el logotipo debe caber
 en todas las posiciones elegidas, y el lienzo es el mínimo) pero **no la regla misma** (elegir
 la prenda de área más pequeña). El paso de "abre la blusa aunque el cliente pida camisas" es
 conocimiento humano, no código. Ahí hay una oportunidad real de automatización, y es la
@@ -765,12 +765,14 @@ lista completa de la técnica, sin filtrar por lo tecleado).
 Restricciones adicionales encontradas:
 
 1. **Técnica 6 (Pin) no lleva tela de muestra.** `AccionesLogotipos.cs:979-983`:
+
    ```csharp
    if (TipoLogo == 6)
    {
        this.popUpTelaMuestra.Enabled = false;
    }
    ```
+
    Y toda validación de tela se salta para 6 (`:1394-1399`, `:3454-3455`).
 
 2. **Sin tela de muestra no se pueden capturar hilos.** `AccionesLogotipos.cs:1393-1410`
@@ -778,10 +780,12 @@ Restricciones adicionales encontradas:
 
 3. **En Impreso (3), la descripción del artículo cambia el límite de colores.**
    `AccionesLogotipos.cs:1486` y `:1584` y `:3546`:
+
    ```csharp
    string descArt = item.DesArt.ToUpper().Trim();
    int cantidad = (descArt.IndexOf("DRY") > 0) ? 5 : 6;
    ```
+
    Con blanco incluido caben `cantidad` colores; sin blanco, `cantidad - 1`
    (`Unitam.Core/SolicitudLogotipos/Models/LogosModel.cs:270-319`; el blanco es la clave
    `"01"`). Tope global de 12 hilos distintos (`AccionesLogotipos.cs:1507`, `:1516`).
@@ -790,6 +794,7 @@ Restricciones adicionales encontradas:
    > subcadena en la descripción de la tela — no un campo, no un catálogo.
 
 4. **Tres artículos de tela fuerzan tintas NON WOVEN.** `AccionesLogotipos.cs:1606-1613`:
+
    ```csharp
    if (item.Art == "CLISMCRD0311U" || item.Art == "CLISMCRD0343U" || item.Art == "CLISMCRD03A9U")
    {
@@ -800,8 +805,9 @@ Restricciones adicionales encontradas:
        lookupColores.Properties.DataSource = boLo.listaHilos.FindAll(x => x.Clave != "B4" && x.Clave != "B5");
    }
    ```
+
    Y no se pueden mezclar: `:1449-1470` bloquea combinar `B4`/`B5` con cualquier otro color
-   — *"No puede combinar tintas NON WOVEN con otros colores."*
+   — _"No puede combinar tintas NON WOVEN con otros colores."_
 
 5. **Cambiar de tela puede invalidar los colores ya capturados.** `:1590-1600`: si la nueva
    tela baja el cupo de colores por debajo de los ya elegidos, se revierte la selección.
@@ -837,10 +843,10 @@ Y ese índice **se manda como `pTipoMediano` a `spu_RegionesPrendaPosic_Sel`**
 existen**. Además impone topes duros de captura
 (`AccionesLogotipos.cs:3037-3072` para ancho, `:3143-3180` para alto):
 
-| Opción | Ancho máx. | Alto máx. |
-|---|---|---|
-| 0 — Razón Social (Bata) | 23 cm | 4 cm |
-| 1 — Logo, Pecho, Espalda, etc. | 20 cm | 20 cm |
+| Opción                         | Ancho máx. | Alto máx. |
+| ------------------------------ | ---------- | --------- |
+| 0 — Razón Social (Bata)        | 23 cm      | 4 cm      |
+| 1 — Logo, Pecho, Espalda, etc. | 20 cm      | 20 cm     |
 
 El radio se oculta para las técnicas 5 y 6 (`AccionesLogotipos.cs:1260-1281`) y para
 impreso y vinil (`:2634-2636`).
@@ -850,10 +856,10 @@ impreso y vinil (`:2634-2636`).
 `AccionesLogotipos.cs:3009-3035` (Chico, ancho), `:3120-3142` (Chico, alto),
 `:2982-3006` y `:3092-3117` (Extra Grande, solo técnica 8):
 
-| Tamaño | Regla |
-|---|---|
-| Chico | ancho ≤ 13 cm y alto ≤ 13 cm |
-| Mediano | ver capa 2 |
+| Tamaño                    | Regla                                    |
+| ------------------------- | ---------------------------------------- |
+| Chico                     | ancho ≤ 13 cm y alto ≤ 13 cm             |
+| Mediano                   | ver capa 2                               |
 | Extra Grande (solo vinil) | 27 < ancho ≤ 60 cm, y 0 < alto ≤ 2.54 cm |
 
 Y la derivación inversa — de la medida calculada al tamaño — está tabulada en
@@ -953,26 +959,26 @@ y el polígono debe cerrarse (`UscManualMedidas.cs:637-655`).
 
 Todo lo de abajo se resuelve con vaciados de catálogo. Nada de esto se debe estimar.
 
-| # | Qué falta | Cómo se obtiene |
-|---|---|---|
-| 1 | **Catálogo de técnicas**: `Id_TipoLogo`, `Descripcion`, vigencia. Faltan los nombres de 1, 2 y 7; el de 6 es inferencia. | Tabla 0 de `Spu_SolLogObtieneTipoTamanoMedidasLogo` |
-| 2 | **Que `Id_TipoLogo = 7` sea "bordado dry"** | Lo anterior |
-| 3 | **Catálogo de tamaños por técnica**: `Id_TipoLogo`, `Id_Tamano`, `tTamano`, `AnchoCm`, `AltoCm` | Tabla 2 del mismo procedimiento |
-| 4 | **Catálogo de tipos de prenda**: `Id_TipoPrenda`, `Descripcion`, `Id_Clase`, `Grupo`. En particular qué son 4, 6, 83, 84, 118, 119 (playera), 98, 99, 111 (camisa), 102, 103, 117 (blusa) y 34 (rompevientos) | `spu_TiposPrenda_Lkp` |
-| 5 | **Catálogo de grupos de prenda**: `Id_Clase`, `Descripcion` | `spu_GruposPrenda_Lkp` |
-| 6 | **Catálogo de aros**: valores de `Aro`. La lista `{5.5, 8.5, 11, 13, 28}` está codificada en el módulo `Posiciones`, pero en `SolicitudLogotipos` viene de la base y podría diferir | `spu_MedidasAros_Lkp` |
-| 7 | **Catálogo de áreas por técnica**: `Ancho`, `Alto` para `Id_TipoLogo` 3 y 8. **No se conoce ni una fila** | `spu_MedidasAreas_Lkp(pTipoLogotipo)` |
-| 8 | **Posiciones y sus medidas por talla**: vaciado de `spu_Posiciones_Grd` y, por cada `Id_PosicionPrenda`, de `spu_TallasMedidasPosic_Sel` y `spu_MedidasPorTallas_Sel` | Ambos procedimientos |
-| 9 | **Cómo se relacionan `spu_MedidasPorTallas_Sel` (escalas `Nu*`/`Al*`) y `spu_TallasMedidasPosic_Sel` (rango `Talla1`–`Talla2`)** | Comparar los dos vaciados de la misma posición |
-| 10 | **Qué hace `spu_RegionesPrendaPosic_Sel` con `pIdTipoLogo`, `pTipoMediano`, `pGirado` y `pBordado3D`** — el filtro de posiciones por técnica está dentro del procedimiento, no en el código | Definición del procedimiento |
-| 11 | **Qué hace `spu_ValMedLogoXPedido`** internamente, y contra qué medida compara | Definición del procedimiento |
-| 12 | **Catálogo `Id_FormaLogo`** (`IdFormaLogotipo`). Solo se ven los valores 1 y 4 en el código (`ManualMedidasEditor.cs:717-732`), sin nombre | Tabla de formas de logotipo |
-| 13 | **Telas de muestra por técnica**: `Clave`, `art`, `descArt`; y qué es `Clave` frente a `art` | `Spu_SolLogObtineTelaMuestra(idTipoLogo)` |
-| 14 | **Tope de puntos del contorno** | `spu_LimitePuntosManualMed_Sel` |
-| 15 | **Catálogo de tipos de vinil** (solo técnica 8) | `spu_TipoVinil_Lkp` |
-| 16 | **`Spu_SolLogObtieneTamanoLogo(tamano, bordado, bordado3D)`**: el parámetro `bordado` es la **primera letra de la descripción de la técnica** (`AccionesLogotipos.cs:1333`), con un caso especial: `if (lookupTipoLogo.Text=="Pin") Tipo = "N";` (`:1336`). Falta saber qué letras existen y qué devuelve (`cve_logotipo` = la clave que se cobra) | Definición del procedimiento + catálogo de técnicas |
-| 17 | **El bloque `Tipo == "G" && tamaño == 4`** de `AccionesLogotipos.cs:1343` — asume que "G" es Gorra, pero es una comparación por letra, frágil si hay otra técnica con G | Catálogo de técnicas |
-| 18 | **`Id_Tamano` 5 a 11** aparecen como excepción al bloqueo de cambio de tamaño (`UscManualMedidas.cs:575-582`) sin ninguna explicación en el código | Catálogo de tamaños |
+| #   | Qué falta                                                                                                                                                                                                                                                                                                                                          | Cómo se obtiene                                     |
+| --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
+| 1   | **Catálogo de técnicas**: `Id_TipoLogo`, `Descripcion`, vigencia. Faltan los nombres de 1, 2 y 7; el de 6 es inferencia.                                                                                                                                                                                                                           | Tabla 0 de `Spu_SolLogObtieneTipoTamanoMedidasLogo` |
+| 2   | **Que `Id_TipoLogo = 7` sea "bordado dry"**                                                                                                                                                                                                                                                                                                        | Lo anterior                                         |
+| 3   | **Catálogo de tamaños por técnica**: `Id_TipoLogo`, `Id_Tamano`, `tTamano`, `AnchoCm`, `AltoCm`                                                                                                                                                                                                                                                    | Tabla 2 del mismo procedimiento                     |
+| 4   | **Catálogo de tipos de prenda**: `Id_TipoPrenda`, `Descripcion`, `Id_Clase`, `Grupo`. En particular qué son 4, 6, 83, 84, 118, 119 (playera), 98, 99, 111 (camisa), 102, 103, 117 (blusa) y 34 (rompevientos)                                                                                                                                      | `spu_TiposPrenda_Lkp`                               |
+| 5   | **Catálogo de grupos de prenda**: `Id_Clase`, `Descripcion`                                                                                                                                                                                                                                                                                        | `spu_GruposPrenda_Lkp`                              |
+| 6   | **Catálogo de aros**: valores de `Aro`. La lista `{5.5, 8.5, 11, 13, 28}` está codificada en el módulo `Posiciones`, pero en `SolicitudLogotipos` viene de la base y podría diferir                                                                                                                                                                | `spu_MedidasAros_Lkp`                               |
+| 7   | **Catálogo de áreas por técnica**: `Ancho`, `Alto` para `Id_TipoLogo` 3 y 8. **No se conoce ni una fila**                                                                                                                                                                                                                                          | `spu_MedidasAreas_Lkp(pTipoLogotipo)`               |
+| 8   | **Posiciones y sus medidas por talla**: vaciado de `spu_Posiciones_Grd` y, por cada `Id_PosicionPrenda`, de `spu_TallasMedidasPosic_Sel` y `spu_MedidasPorTallas_Sel`                                                                                                                                                                              | Ambos procedimientos                                |
+| 9   | **Cómo se relacionan `spu_MedidasPorTallas_Sel` (escalas `Nu*`/`Al*`) y `spu_TallasMedidasPosic_Sel` (rango `Talla1`–`Talla2`)**                                                                                                                                                                                                                   | Comparar los dos vaciados de la misma posición      |
+| 10  | **Qué hace `spu_RegionesPrendaPosic_Sel` con `pIdTipoLogo`, `pTipoMediano`, `pGirado` y `pBordado3D`** — el filtro de posiciones por técnica está dentro del procedimiento, no en el código                                                                                                                                                        | Definición del procedimiento                        |
+| 11  | **Qué hace `spu_ValMedLogoXPedido`** internamente, y contra qué medida compara                                                                                                                                                                                                                                                                     | Definición del procedimiento                        |
+| 12  | **Catálogo `Id_FormaLogo`** (`IdFormaLogotipo`). Solo se ven los valores 1 y 4 en el código (`ManualMedidasEditor.cs:717-732`), sin nombre                                                                                                                                                                                                         | Tabla de formas de logotipo                         |
+| 13  | **Telas de muestra por técnica**: `Clave`, `art`, `descArt`; y qué es `Clave` frente a `art`                                                                                                                                                                                                                                                       | `Spu_SolLogObtineTelaMuestra(idTipoLogo)`           |
+| 14  | **Tope de puntos del contorno**                                                                                                                                                                                                                                                                                                                    | `spu_LimitePuntosManualMed_Sel`                     |
+| 15  | **Catálogo de tipos de vinil** (solo técnica 8)                                                                                                                                                                                                                                                                                                    | `spu_TipoVinil_Lkp`                                 |
+| 16  | **`Spu_SolLogObtieneTamanoLogo(tamano, bordado, bordado3D)`**: el parámetro `bordado` es la **primera letra de la descripción de la técnica** (`AccionesLogotipos.cs:1333`), con un caso especial: `if (lookupTipoLogo.Text=="Pin") Tipo = "N";` (`:1336`). Falta saber qué letras existen y qué devuelve (`cve_logotipo` = la clave que se cobra) | Definición del procedimiento + catálogo de técnicas |
+| 17  | **El bloque `Tipo == "G" && tamaño == 4`** de `AccionesLogotipos.cs:1343` — asume que "G" es Gorra, pero es una comparación por letra, frágil si hay otra técnica con G                                                                                                                                                                            | Catálogo de técnicas                                |
+| 18  | **`Id_Tamano` 5 a 11** aparecen como excepción al bloqueo de cambio de tamaño (`UscManualMedidas.cs:575-582`) sin ninguna explicación en el código                                                                                                                                                                                                 | Catálogo de tamaños                                 |
 
 ---
 

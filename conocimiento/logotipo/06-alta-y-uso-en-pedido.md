@@ -38,33 +38,33 @@ Tipo = el declarado en el `AddParameter`. Cuando no se declara tipo, el framewor
 como cadena. La columna **Obligatorio** refleja las validaciones reales de la pantalla en
 `AccionesLogotipos.cs:1656-2030`, no una suposición.
 
-| # | Parámetro | Tipo | Origen (UI) | Obligatorio |
-|---|---|---|---|---|
-| 1 | `descripcion` | string | `textEdit2.Text` (`AccionesLogotipos.cs:2056`) | **Sí** — `:1681-1686` `"Debe escribir una descripción para el logotipo"` |
-| 2 | `cve_cte` | string | `this.cveCliente`, fijado al elegir cliente (`:286`) | **Sí** — `:1961-1967` `"Debe seleccionar un cliente para continuar"`; además **no puede ser el cliente mostrador** (`:1954-1959`) |
-| 3 | `cve_sucursal` | string | `this.sucursal` (sucursal de la sesión) | Siempre presente |
-| 4 | `tipologo` | string | `lookupTipoLogo.Text.Trim()` — **el TEXTO visible, no el id** | **Sí** — `:1687-1693` `"Debe seleccionar el tipo de logotipo"` |
-| 5 | `tamano` | string | `lookupTamaño.Text.Trim()` — también texto | **Sí** — `:1694-1700` `"Debe seleccionar el tamaño"` |
-| 6 | `agente` | string | `AgentelookupEdit.EditValue` (`:1658`) | **Sí** — `:1675-1680` `"Debe seleccionar un agente para continuar"` |
-| 7 | `ancho` | string | `uiAncho.Text` | **Sí**, y **> 0** — `:1701-1718` |
-| 8 | `alto` | string | `uiAlto.Text` | **Sí**; el **> 0** solo se exige si `tipoLogo != 6` (`:1720-1740`) |
-| 9 | `cve_tipotela` | string | `lblCve_Tela.Text` (clave de la tela de muestra) | Condicional — ver `art` |
-| 10 | `art` | string | `popUpTelaMuestra.Text.Trim()` (SKU de la tela) | **Sí salvo `tipoLogo == 6`** — `:1755-1775`; además el par (art, clave) debe existir en el catálogo: `"Articulo para tela de muestra invalida"` (`:1770`) |
-| 11 | `num_hilos` | string | `boLo.tablaHilos.Count().ToString()` — el **conteo**, no los hilos | Derivado |
-| 12 | `qgenera` | string | `this.usuario` (quien levanta) | Siempre presente |
-| 13 | `Observacion` | string | `memoEdit1.Text` | Opcional en alta nueva; **obligatorio** en modificación/recodificación (`:1793-1798`) |
-| 14 | `cvetamano` | string | `PopUpCveTamaño.Text.Trim()` | **Sí** — `:1742-1748` `"Debe seleccionar una clave de tamaño"` |
-| 15 | `tieneImagen` | `Int32` | `1` si `pictureEdit1.Image != null`, si no `0` (`:2043-2047`) | Derivado |
-| 16 | `tipo` | string | **Constante `"N"`** — `LogosRepository.cs:73` `sp.Tipo = "N";` | Fijo |
-| 17 | `cve_logotipo` | string(15) | **OUTPUT** — `LogosRepository.cs:72` lo manda `null` | Lo devuelve el servidor (§2) |
-| 18 | `celular` | `Decimal` | `uiCelular.GetValueAsDecimal()` | Condicional — ver §1.3 |
-| 19 | `correo` | string | `uiEmail.Text.Trim()` | Condicional — ver §1.3 |
-| 20 | `opcionTamano` | int? | `uiMedidasMediano.SelectedIndex` (`:1970`), **forzado a `null`** si el tipo usa manual de medidas (`:1972-1975`) | Opcional; acepta `DBNull` (`Spu_SolLogInsertaNvoLog.cs:136-150`) |
-| 21 | `duplica` | string | `itemRecodificadoDeLista.cve_logo` si la acción es 7 (duplicar), si no `""` (`:2049-2053`) | Opcional |
-| 22 | `colorRibete` | string | `lookUpColoresRibete.EditValue` | **Sí solo si `TipoLogo == 4`** — `:2011-2020` `"Debe seleccionar un color para el Ribete"` |
-| 23 | `idTipoVinil` | int | `uiLkpTipoVinil.EditValue` | **Sí solo si `TipoLogo == 8`** — `:2022-2030` `"Seleccione un tipo de Vinil"` |
-| 24 | `xmlPosiciones` | string (XML) | `LogosRepository.XMLPartidas(editor)` (`:80`) | Derivado del manual de medidas |
-| 25 | `xmlContorno` | string (XML) | `LogosRepository.XMLPartidasContorno(editor, cve_usuario)` (`:81`) | Derivado del contorno marcado |
+| #   | Parámetro       | Tipo         | Origen (UI)                                                                                                      | Obligatorio                                                                                                                                               |
+| --- | --------------- | ------------ | ---------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | `descripcion`   | string       | `textEdit2.Text` (`AccionesLogotipos.cs:2056`)                                                                   | **Sí** — `:1681-1686` `"Debe escribir una descripción para el logotipo"`                                                                                  |
+| 2   | `cve_cte`       | string       | `this.cveCliente`, fijado al elegir cliente (`:286`)                                                             | **Sí** — `:1961-1967` `"Debe seleccionar un cliente para continuar"`; además **no puede ser el cliente mostrador** (`:1954-1959`)                         |
+| 3   | `cve_sucursal`  | string       | `this.sucursal` (sucursal de la sesión)                                                                          | Siempre presente                                                                                                                                          |
+| 4   | `tipologo`      | string       | `lookupTipoLogo.Text.Trim()` — **el TEXTO visible, no el id**                                                    | **Sí** — `:1687-1693` `"Debe seleccionar el tipo de logotipo"`                                                                                            |
+| 5   | `tamano`        | string       | `lookupTamaño.Text.Trim()` — también texto                                                                       | **Sí** — `:1694-1700` `"Debe seleccionar el tamaño"`                                                                                                      |
+| 6   | `agente`        | string       | `AgentelookupEdit.EditValue` (`:1658`)                                                                           | **Sí** — `:1675-1680` `"Debe seleccionar un agente para continuar"`                                                                                       |
+| 7   | `ancho`         | string       | `uiAncho.Text`                                                                                                   | **Sí**, y **> 0** — `:1701-1718`                                                                                                                          |
+| 8   | `alto`          | string       | `uiAlto.Text`                                                                                                    | **Sí**; el **> 0** solo se exige si `tipoLogo != 6` (`:1720-1740`)                                                                                        |
+| 9   | `cve_tipotela`  | string       | `lblCve_Tela.Text` (clave de la tela de muestra)                                                                 | Condicional — ver `art`                                                                                                                                   |
+| 10  | `art`           | string       | `popUpTelaMuestra.Text.Trim()` (SKU de la tela)                                                                  | **Sí salvo `tipoLogo == 6`** — `:1755-1775`; además el par (art, clave) debe existir en el catálogo: `"Articulo para tela de muestra invalida"` (`:1770`) |
+| 11  | `num_hilos`     | string       | `boLo.tablaHilos.Count().ToString()` — el **conteo**, no los hilos                                               | Derivado                                                                                                                                                  |
+| 12  | `qgenera`       | string       | `this.usuario` (quien levanta)                                                                                   | Siempre presente                                                                                                                                          |
+| 13  | `Observacion`   | string       | `memoEdit1.Text`                                                                                                 | Opcional en alta nueva; **obligatorio** en modificación/recodificación (`:1793-1798`)                                                                     |
+| 14  | `cvetamano`     | string       | `PopUpCveTamaño.Text.Trim()`                                                                                     | **Sí** — `:1742-1748` `"Debe seleccionar una clave de tamaño"`                                                                                            |
+| 15  | `tieneImagen`   | `Int32`      | `1` si `pictureEdit1.Image != null`, si no `0` (`:2043-2047`)                                                    | Derivado                                                                                                                                                  |
+| 16  | `tipo`          | string       | **Constante `"N"`** — `LogosRepository.cs:73` `sp.Tipo = "N";`                                                   | Fijo                                                                                                                                                      |
+| 17  | `cve_logotipo`  | string(15)   | **OUTPUT** — `LogosRepository.cs:72` lo manda `null`                                                             | Lo devuelve el servidor (§2)                                                                                                                              |
+| 18  | `celular`       | `Decimal`    | `uiCelular.GetValueAsDecimal()`                                                                                  | Condicional — ver §1.3                                                                                                                                    |
+| 19  | `correo`        | string       | `uiEmail.Text.Trim()`                                                                                            | Condicional — ver §1.3                                                                                                                                    |
+| 20  | `opcionTamano`  | int?         | `uiMedidasMediano.SelectedIndex` (`:1970`), **forzado a `null`** si el tipo usa manual de medidas (`:1972-1975`) | Opcional; acepta `DBNull` (`Spu_SolLogInsertaNvoLog.cs:136-150`)                                                                                          |
+| 21  | `duplica`       | string       | `itemRecodificadoDeLista.cve_logo` si la acción es 7 (duplicar), si no `""` (`:2049-2053`)                       | Opcional                                                                                                                                                  |
+| 22  | `colorRibete`   | string       | `lookUpColoresRibete.EditValue`                                                                                  | **Sí solo si `TipoLogo == 4`** — `:2011-2020` `"Debe seleccionar un color para el Ribete"`                                                                |
+| 23  | `idTipoVinil`   | int          | `uiLkpTipoVinil.EditValue`                                                                                       | **Sí solo si `TipoLogo == 8`** — `:2022-2030` `"Seleccione un tipo de Vinil"`                                                                             |
+| 24  | `xmlPosiciones` | string (XML) | `LogosRepository.XMLPartidas(editor)` (`:80`)                                                                    | Derivado del manual de medidas                                                                                                                            |
+| 25  | `xmlContorno`   | string (XML) | `LogosRepository.XMLPartidasContorno(editor, cve_usuario)` (`:81`)                                               | Derivado del contorno marcado                                                                                                                             |
 
 Dos cosas que hay que subrayar porque cambian el diseño de cualquier integración:
 
@@ -187,15 +187,15 @@ Y la acción 1 (alta nueva) y la 7 (duplicar) comparten rama:
 El alta no es el único camino; el ERP distingue cinco acciones y cada una tiene su propio
 procedimiento. Los valores de `AccionLogotipo` salen de `ListadoSolicitudLogotipos.cs`:
 
-| Acción | Significado | Evidencia | Procedimiento |
-|---|---|---|---|
-| 1 | Nuevo logotipo | `:337` `SolicitudlogotiposForm(1)` | `Spu_SolLogInsertaNvoLog` |
-| 2 | Modificación | `:341` | `Spu_SolLogModificaLogotipo` |
-| 3 | Recodificar | `:345` | `Spu_SolLogGeneraRecodificacion` |
-| 4 | Ver / usar logo existente con imagen | `:119` | (solo lectura) |
-| 5 | Modificación de logo ya impreso | `:218` | `Spu_SolLogModificaLogotipo` |
-| 6 | Modificación de logo **nuevo y no impreso** | `:214` (`item.impreso == "NO" && item.tipo == "Nuevo"`) | `Spu_SolLogActualizaSoliNueva` |
-| 7 | Duplicar | `:781` | `Spu_SolLogInsertaNvoLog` con `duplica` lleno |
+| Acción | Significado                                 | Evidencia                                               | Procedimiento                                 |
+| ------ | ------------------------------------------- | ------------------------------------------------------- | --------------------------------------------- |
+| 1      | Nuevo logotipo                              | `:337` `SolicitudlogotiposForm(1)`                      | `Spu_SolLogInsertaNvoLog`                     |
+| 2      | Modificación                                | `:341`                                                  | `Spu_SolLogModificaLogotipo`                  |
+| 3      | Recodificar                                 | `:345`                                                  | `Spu_SolLogGeneraRecodificacion`              |
+| 4      | Ver / usar logo existente con imagen        | `:119`                                                  | (solo lectura)                                |
+| 5      | Modificación de logo ya impreso             | `:218`                                                  | `Spu_SolLogModificaLogotipo`                  |
+| 6      | Modificación de logo **nuevo y no impreso** | `:214` (`item.impreso == "NO" && item.tipo == "Nuevo"`) | `Spu_SolLogActualizaSoliNueva`                |
+| 7      | Duplicar                                    | `:781`                                                  | `Spu_SolLogInsertaNvoLog` con `duplica` lleno |
 
 `Spu_SolLogActualizaSoliNueva` (`:14-35`) es casi el mismo payload que el alta, pero con `hilos`
 como XML inline en vez del conteo, sin `tipo`/`tieneImagen`/`duplica`, y devuelve `resultadoImp`
@@ -392,49 +392,49 @@ Ruta real: `Unitam.Core/Pedidos/Models/PedidoItemPersonalizacion.cs` (no en `Ped
 **Se capturan del logotipo y la posición elegidos** (todas asignadas en
 `Unitam.UI/Pedidos/UscLogotipoEdit.cs:760-800`):
 
-| Línea | Propiedad | Tipo | De dónde |
-|---|---|---|---|
-| 71 | `ClaveTamanio` | string | del logo — **es la llave del precio** |
-| 72 | `IdSucursal` | string | del logo |
-| 73 | `IdLogotipo` | string | la clave devuelta en §2 |
-| 74 | `Linea` | string | de la posición |
-| 75 | `Sublinea` | string | de la posición |
-| 76 | `ClavePosicion` | string | de la posición |
-| 77 | `Posicion` | string | `pos.Descripcion` |
-| 78 | `DescripcionLogotipo` | string | `logo.Descripcion` |
-| 79 | `Descripcion` | string | `pos.Descripcion` (solo al crear) |
-| 80 | `ExistePNG` | bool | `logo.ExistePNG` |
-| 105 | `LogoHilo` | `List<LogoHiloGridItem>` | `logo.LogoHilo` |
-| 147 | `ImagenLogotipo` | `Image` | `logo.Imagen` |
-| 148 | `ImagenPosicion` | `Image` | `CargarImagenPosicion(pos)` |
-| 150 | `IdVista` | int | combo de vista |
-| 178 | `DescripcionTamanio` | string | `logo.DescripcionTamanio` |
-| 179 | `ValidarNombres` | bool | `logo.ValidarNombres` |
-| 180 | `ObservacionesLogotipo` | string | `logo.Observaciones` |
-| 182 | `Id_Personalizado` | int | `logo.id_personalizado` |
-| 183 | `IdTamano` | int | `logo.IdTamano` |
-| 215 | `logo` | `LogotipoGridItem` | el objeto completo |
-| 216 | `posicion` | `PosicionBordado` | el objeto completo |
-| 217-218 | `Ancho`, `Alto` | decimal | `decimal.TryParse(logo.Ancho/Alto, …)` |
-| 219-220 | `AnchoX`, `AltoY` | decimal | del logo |
-| 221 | `IdTipoLogotipo` | int | del logo |
-| 222 | `EspecificacionPosic` | string | del logo |
+| Línea   | Propiedad               | Tipo                     | De dónde                               |
+| ------- | ----------------------- | ------------------------ | -------------------------------------- |
+| 71      | `ClaveTamanio`          | string                   | del logo — **es la llave del precio**  |
+| 72      | `IdSucursal`            | string                   | del logo                               |
+| 73      | `IdLogotipo`            | string                   | la clave devuelta en §2                |
+| 74      | `Linea`                 | string                   | de la posición                         |
+| 75      | `Sublinea`              | string                   | de la posición                         |
+| 76      | `ClavePosicion`         | string                   | de la posición                         |
+| 77      | `Posicion`              | string                   | `pos.Descripcion`                      |
+| 78      | `DescripcionLogotipo`   | string                   | `logo.Descripcion`                     |
+| 79      | `Descripcion`           | string                   | `pos.Descripcion` (solo al crear)      |
+| 80      | `ExistePNG`             | bool                     | `logo.ExistePNG`                       |
+| 105     | `LogoHilo`              | `List<LogoHiloGridItem>` | `logo.LogoHilo`                        |
+| 147     | `ImagenLogotipo`        | `Image`                  | `logo.Imagen`                          |
+| 148     | `ImagenPosicion`        | `Image`                  | `CargarImagenPosicion(pos)`            |
+| 150     | `IdVista`               | int                      | combo de vista                         |
+| 178     | `DescripcionTamanio`    | string                   | `logo.DescripcionTamanio`              |
+| 179     | `ValidarNombres`        | bool                     | `logo.ValidarNombres`                  |
+| 180     | `ObservacionesLogotipo` | string                   | `logo.Observaciones`                   |
+| 182     | `Id_Personalizado`      | int                      | `logo.id_personalizado`                |
+| 183     | `IdTamano`              | int                      | `logo.IdTamano`                        |
+| 215     | `logo`                  | `LogotipoGridItem`       | el objeto completo                     |
+| 216     | `posicion`              | `PosicionBordado`        | el objeto completo                     |
+| 217-218 | `Ancho`, `Alto`         | decimal                  | `decimal.TryParse(logo.Ancho/Alto, …)` |
+| 219-220 | `AnchoX`, `AltoY`       | decimal                  | del logo                               |
+| 221     | `IdTipoLogotipo`        | int                      | del logo                               |
+| 222     | `EspecificacionPosic`   | string                   | del logo                               |
 
 **Se derivan** (no se capturan nunca):
 
-| Línea | Propiedad | Cómo |
-|---|---|---|
-| 82 | `Cantidad` | `return this.pedidoItem.Cantidad;` — hereda la de la prenda |
-| 87 | `ListaPrecios` | resuelta por el editor (§4.3) |
-| 111 | `PrecioUnitario` | `ListaPrecios.PrecioUnitario`, o `PrecioAnterior` si `Cargar` |
-| 131 | `IVA` | `decimal.Round(this.PedidoItem.PctIVA * this.Importe, 4)` (`:137`) |
-| 149 | `Clasificacion` | de `PedidoItem.Clasificacion` |
-| 151 | `Importe` | `decimal.Round(this.PrecioUnitario, 2) * this.Cantidad` |
-| 156 | `Subtotal` | derivado |
-| 161 | `PosicionCompleta` | `$"{this.Linea}{this.Sublinea}{this.ClavePosicion}"` |
-| 166 | `Estilo` | de `NumeroEstilo` |
-| 185/200 | `PrecioUnitarioGrid`, `ImporteGrid` | aplican IVA si no está desglosado |
-| 22 | `NumeroEstilo` | solo lo fija el constructor con `PedidoEstilo` (`:40`) |
+| Línea   | Propiedad                           | Cómo                                                               |
+| ------- | ----------------------------------- | ------------------------------------------------------------------ |
+| 82      | `Cantidad`                          | `return this.pedidoItem.Cantidad;` — hereda la de la prenda        |
+| 87      | `ListaPrecios`                      | resuelta por el editor (§4.3)                                      |
+| 111     | `PrecioUnitario`                    | `ListaPrecios.PrecioUnitario`, o `PrecioAnterior` si `Cargar`      |
+| 131     | `IVA`                               | `decimal.Round(this.PedidoItem.PctIVA * this.Importe, 4)` (`:137`) |
+| 149     | `Clasificacion`                     | de `PedidoItem.Clasificacion`                                      |
+| 151     | `Importe`                           | `decimal.Round(this.PrecioUnitario, 2) * this.Cantidad`            |
+| 156     | `Subtotal`                          | derivado                                                           |
+| 161     | `PosicionCompleta`                  | `$"{this.Linea}{this.Sublinea}{this.ClavePosicion}"`               |
+| 166     | `Estilo`                            | de `NumeroEstilo`                                                  |
+| 185/200 | `PrecioUnitarioGrid`, `ImporteGrid` | aplican IVA si no está desglosado                                  |
+| 22      | `NumeroEstilo`                      | solo lo fija el constructor con `PedidoEstilo` (`:40`)             |
 
 `Texto` (`:181`) **no se captura en el diálogo del logotipo**; se fija aparte vía
 `PedidoItem.TextoPersonalizacion` (`PedidoItem.cs:990`).
@@ -582,12 +582,12 @@ if (item.ID == "DIGITALIZACION"  && this.EsDupli == 3) { ShowMessage("El logo 3D
 
 Los cuatro SKU, y solo esos cuatro:
 
-| SKU | Exige | Lectura |
-|---|---|---|
-| `DIGITALIZAPREFE` | `EsDupli == 1` | preferencial / duplicado |
-| `DIGITALIZAFOTST` | `EsDupli == 2` | fotobotón |
-| `DIGITALIZAC3DST` | `EsDupli == 3` | 3D |
-| `DIGITALIZACION` | `EsDupli != 3` | cobro normal; **acepta 0, 1 y 2** |
+| SKU               | Exige          | Lectura                           |
+| ----------------- | -------------- | --------------------------------- |
+| `DIGITALIZAPREFE` | `EsDupli == 1` | preferencial / duplicado          |
+| `DIGITALIZAFOTST` | `EsDupli == 2` | fotobotón                         |
+| `DIGITALIZAC3DST` | `EsDupli == 3` | 3D                                |
+| `DIGITALIZACION`  | `EsDupli != 3` | cobro normal; **acepta 0, 1 y 2** |
 
 Matiz que no se debe perder: los tres primeros son exigencia **positiva y estricta**; el cuarto
 solo **prohíbe** el 3. No es simétrico.
@@ -651,13 +651,13 @@ Esto es lo más importante del capítulo, porque contradice la intuición:
       {
           ShowMessage("No existen logos relacionados a la digitalización");
   ```
-  Valida *si hay línea, que tenga logos* — no *si hay logos, que haya línea*. Y compara por
+  Valida _si hay línea, que tenga logos_ — no _si hay logos, que haya línea_. Y compara por
   `Modelo`, no por `SKU`. Además prohíbe crédito en ventas con digitalización (`:601-605`).
 - **`Cobrado` no bloquea nada.** El campo existe (`Logotipo.cs:29`, valores `"S"`/`"N"`/otro →
   `"ANTIGUO"`, `LogosEstatusEncabezado.cs:46-50`), lo llenan los procedimientos, y se **muestra**
   en tres grids. Las dos únicas validaciones que lo usaban están **comentadas**:
   `AccionesLogotipos.cs:2493-2499` (`"No es posible recodificar el logotipo, proviene de un logo
-  sin Cobrar"`) y `ListadoSolicitudLogotipos.cs:542-556`. Peor: el grid de selección de logos para
+sin Cobrar"`) y `ListadoSolicitudLogotipos.cs:542-556`. Peor: el grid de selección de logos para
   digitalización **ni siquiera muestra la columna** (`UscLogos.Designer.cs:284-379`).
 
 ---
@@ -669,48 +669,48 @@ juicio que solo existe en la cabeza de una persona?**
 
 ### 6.1 Automático sin reserva (derivable de contexto)
 
-| Campo | De dónde sale |
-|---|---|
-| `cve_sucursal` | sesión |
-| `qgenera` | usuario que levanta |
-| `tipo` | constante `"N"` |
-| `tieneImagen` | hay archivo o no |
-| `num_hilos` | conteo de la lista de hilos |
-| `cve_cte` | el cliente ya elegido en el pedido |
-| `celular`, `correo` | del cliente, **si es de la misma sucursal** (`AccionesLogotipos.cs:288-297`) |
-| `duplica` | `""` en alta nueva |
-| `cve_logotipo` | lo devuelve el servidor |
-| Imagen (JPG) | **la sube el cliente desde el celular — es justo el insumo del proyecto** |
-| `Linea`, `Sublinea`, `ClavePosicion`, `Posicion` | de la posición elegida |
-| `ClaveTamanio`, `IdSucursal`, `IdLogotipo` en la partida | copiados del logo ya creado |
-| `Cantidad`, `Importe`, `IVA`, `PosicionCompleta`, `Subtotal` | derivados (`PedidoItemPersonalizacion.cs:82,151,131,161,156`) |
-| `ListaPrecios` del bordado | resuelta por la lista del cliente (`UscLogotipoEdit.cs:805-841`) |
+| Campo                                                        | De dónde sale                                                                |
+| ------------------------------------------------------------ | ---------------------------------------------------------------------------- |
+| `cve_sucursal`                                               | sesión                                                                       |
+| `qgenera`                                                    | usuario que levanta                                                          |
+| `tipo`                                                       | constante `"N"`                                                              |
+| `tieneImagen`                                                | hay archivo o no                                                             |
+| `num_hilos`                                                  | conteo de la lista de hilos                                                  |
+| `cve_cte`                                                    | el cliente ya elegido en el pedido                                           |
+| `celular`, `correo`                                          | del cliente, **si es de la misma sucursal** (`AccionesLogotipos.cs:288-297`) |
+| `duplica`                                                    | `""` en alta nueva                                                           |
+| `cve_logotipo`                                               | lo devuelve el servidor                                                      |
+| Imagen (JPG)                                                 | **la sube el cliente desde el celular — es justo el insumo del proyecto**    |
+| `Linea`, `Sublinea`, `ClavePosicion`, `Posicion`             | de la posición elegida                                                       |
+| `ClaveTamanio`, `IdSucursal`, `IdLogotipo` en la partida     | copiados del logo ya creado                                                  |
+| `Cantidad`, `Importe`, `IVA`, `PosicionCompleta`, `Subtotal` | derivados (`PedidoItemPersonalizacion.cs:82,151,131,161,156`)                |
+| `ListaPrecios` del bordado                                   | resuelta por la lista del cliente (`UscLogotipoEdit.cs:805-841`)             |
 
 ### 6.2 Automático con una regla explícita y auditable
 
-| Campo | Regla |
-|---|---|
-| `opcionTamano` | `null` si el tipo usa manual de medidas (1,2,3,5,7,8) — `AccionesLogotipos.cs:1972-1975`. Determinista. |
-| `colorRibete` | solo aplica si `TipoLogo == 4`; en cualquier otro caso `""`. |
-| `idTipoVinil` | solo aplica si `TipoLogo == 8`; en otro caso `0`. |
-| SKU de digitalización | **derivable de `EsDupli`** invirtiendo la tabla del §5.3: 1→`DIGITALIZAPREFE`, 2→`DIGITALIZAFOTST`, 3→`DIGITALIZAC3DST`, resto→`DIGITALIZACION`. |
-| Que exista la línea de digitalización | R24 de nuestro lado ya la trata como validación dura (`src/lib/digitalizacion.ts`). El ERP no la tiene: aquí **mejoramos**, no copiamos. |
-| `xmlPosiciones` / `xmlContorno` | derivados del marcado; la mecánica está en `01-marcado-de-puntos.md`. |
+| Campo                                 | Regla                                                                                                                                            |
+| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `opcionTamano`                        | `null` si el tipo usa manual de medidas (1,2,3,5,7,8) — `AccionesLogotipos.cs:1972-1975`. Determinista.                                          |
+| `colorRibete`                         | solo aplica si `TipoLogo == 4`; en cualquier otro caso `""`.                                                                                     |
+| `idTipoVinil`                         | solo aplica si `TipoLogo == 8`; en otro caso `0`.                                                                                                |
+| SKU de digitalización                 | **derivable de `EsDupli`** invirtiendo la tabla del §5.3: 1→`DIGITALIZAPREFE`, 2→`DIGITALIZAFOTST`, 3→`DIGITALIZAC3DST`, resto→`DIGITALIZACION`. |
+| Que exista la línea de digitalización | R24 de nuestro lado ya la trata como validación dura (`src/lib/digitalizacion.ts`). El ERP no la tiene: aquí **mejoramos**, no copiamos.         |
+| `xmlPosiciones` / `xmlContorno`       | derivados del marcado; la mecánica está en `01-marcado-de-puntos.md`.                                                                            |
 
 ### 6.3 Exige decisión humana — no se debe adivinar
 
-| Campo | Por qué |
-|---|---|
-| `descripcion` | Es el nombre con el que el logotipo se buscará por años. Sale de leer el arte, no del nombre del archivo. |
-| `tipologo` | Decide precio, catálogo de tamaños, si hay tela de muestra, si hay ribete, si hay vinil, y el SKU de digitalización. Es la decisión con más consecuencias del alta. |
-| `tamano` + `cvetamano` | `cvetamano` **es la llave del precio del bordado** (`ILogotiposListaPreciosRepository.cs:11`). Equivocarla cambia lo que el cliente paga. |
-| `ancho` / `alto` | Vienen del manual de medidas, sobre la imagen real, contra la posición y la talla (`UscImagenPrendaPosicion.cs:496-646`). Una medida mal puesta pasa la validación y llega a bordado. |
-| `cve_tipotela` + `art` | La tela de muestra decide con qué se prueba el bordado. El par debe existir en el catálogo (`AccionesLogotipos.cs:1768-1773`). |
-| Hilos (clave + orden) | Entre 1 y 12, sin repetir, con restricciones por artículo (`:1602-1609`). Es lectura de color sobre el arte. |
-| `agente` | Determina quién puede autorizar después (`ListadoSolicitudLogotipos.cs:229`). No es un campo de auditoría: es un permiso. |
-| Elegir SMS o correo | Decide por dónde se le pide la autorización al cliente, y esa autorización es evidencia. |
-| Posición sobre la prenda | La combinación línea+sublínea+posición es única por partida (`PedidoItem.cs:1020-1032`). |
-| Autorizar | Manda la prenda a bordar. Irreversible. Ya está tratado en `src/lib/autorizacion-ciclo.ts`. |
+| Campo                    | Por qué                                                                                                                                                                               |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `descripcion`            | Es el nombre con el que el logotipo se buscará por años. Sale de leer el arte, no del nombre del archivo.                                                                             |
+| `tipologo`               | Decide precio, catálogo de tamaños, si hay tela de muestra, si hay ribete, si hay vinil, y el SKU de digitalización. Es la decisión con más consecuencias del alta.                   |
+| `tamano` + `cvetamano`   | `cvetamano` **es la llave del precio del bordado** (`ILogotiposListaPreciosRepository.cs:11`). Equivocarla cambia lo que el cliente paga.                                             |
+| `ancho` / `alto`         | Vienen del manual de medidas, sobre la imagen real, contra la posición y la talla (`UscImagenPrendaPosicion.cs:496-646`). Una medida mal puesta pasa la validación y llega a bordado. |
+| `cve_tipotela` + `art`   | La tela de muestra decide con qué se prueba el bordado. El par debe existir en el catálogo (`AccionesLogotipos.cs:1768-1773`).                                                        |
+| Hilos (clave + orden)    | Entre 1 y 12, sin repetir, con restricciones por artículo (`:1602-1609`). Es lectura de color sobre el arte.                                                                          |
+| `agente`                 | Determina quién puede autorizar después (`ListadoSolicitudLogotipos.cs:229`). No es un campo de auditoría: es un permiso.                                                             |
+| Elegir SMS o correo      | Decide por dónde se le pide la autorización al cliente, y esa autorización es evidencia.                                                                                              |
+| Posición sobre la prenda | La combinación línea+sublínea+posición es única por partida (`PedidoItem.cs:1020-1032`).                                                                                              |
+| Autorizar                | Manda la prenda a bordar. Irreversible. Ya está tratado en `src/lib/autorizacion-ciclo.ts`.                                                                                           |
 
 ### 6.4 La conclusión operativa
 

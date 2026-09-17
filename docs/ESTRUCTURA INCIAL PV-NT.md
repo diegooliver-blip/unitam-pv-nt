@@ -3,6 +3,7 @@
 > Documento vivo. Se va llenando con CADA screenshot que el usuario envía, con el mayor detalle posible (campos, botones, checkboxes, columnas, textos exactos, jerarquías de menú, estados).
 
 ## Contexto general del proyecto
+
 - Sistema actual: ERP/POS de escritorio (Windows, look Office 2013) llamado **UNITAM**, usado en sucursal por las trabajadoras para levantar pedidos. Empresa detrás: parece ser "Uniformes de Tampico" (dominio visto: uniformesdetampico.com.mx).
 - Problema: sistema viejo, lento, complicado.
 - Objetivo: diseñar una app/web nueva, rediseñada, más rápida y simple, que sea una réplica funcional (misma información, opciones y funcionalidades) pero modernizada — para trabajadoras en sucursal, enfocada en levantamiento de pedidos.
@@ -11,13 +12,15 @@
 ---
 
 ## Imagen 1 — Modal "Observaciones" (dentro de Nuevo Pedido)
+
 **Tipo de componente:** Modal/ventana emergente.
+
 - Header: título "Observaciones", botón "✓ Aceptar" (icono check verde), botón cerrar (X rojo, esquina sup. derecha).
 - Sección "Observaciones": textarea grande con texto precargado (aparece resaltado/seleccionado en azul), texto por default:
   1. "Una vez facturado el apartado no se aceptará ningún tipo de modificación, devolución o cancelación."
   2. "Es obligatorio presentar este comprobante para la entrega del pedido."
   3. "Favor de firmar de conformidad este apartado."
-  (Es decir, el sistema precarga un texto legal/aviso editable por línea.)
+     (Es decir, el sistema precarga un texto legal/aviso editable por línea.)
 - Sección "Dirección de Entrega" (subformulario dentro del mismo modal):
   - Dirección (dropdown/selector, aparece "[EditValue is null]" cuando vacío — bug/placeholder visual del sistema viejo)
   - Núm. Ext. (input texto)
@@ -38,7 +41,9 @@
   - Fletes a cobrar (input numérico, deshabilitado/gris — calculado)
 
 ## Imagen 2 — Modal "Productos" (selector de productos dentro de Nuevo Pedido) — versión vacía
+
 **Tipo de componente:** Modal/ventana emergente grande.
+
 - Header: título "Productos", botón "✓ Aceptar", botón cerrar (X rojo).
 - Sección "Producto":
   - Filtros: checkbox "Incluir Descontinuados"
@@ -58,18 +63,20 @@
   - Columnas: Descripción | Estilo | Texto | Cant. | Lista de Precios | P. Unitario | Importe | IVA | Subtotal
 
 ## Imagen 3 — Menú lateral de navegación "Ventas" (sidebar)
+
 **Tipo de componente:** Sidebar colapsable (flecha "<" para contraer), sección "Ventas".
 Ítems, en orden, con sus iconos:
+
 1. Cotizaciones
 2. Pedidos
 3. Facturas
 4. Consulta de Pedido
 5. Pedidos Mensuales
 6. Pedidos PickUp
-— separador —
+   — separador —
 7. Solicitud de Logotipos
 8. Autorizaciones de Logotipos
-— separador —
+   — separador —
 9. Diario Ventas
 10. Cierre Diario
 11. Centralizador de Ventas
@@ -77,7 +84,7 @@
 13. Vendedor Personalizado
 14. Comisiones
 15. Venta Concentrado
-— separador —
+    — separador —
 16. Top 10 CEDIS
 17. Top Ventas Domicilio
 18. Top Ciudad en $
@@ -89,10 +96,13 @@
 24. Venta por Lista (tiene flecha ▾, submenú desplegable, contenido cortado)
 
 ## Imagen 4 — Pantalla completa "Nuevo Pedido" (módulo Pedidos → Nuevo Pedido)
+
 **Tipo:** Vista principal de captura de pedido, estilo ribbon (Office 2013).
+
 - Título de ventana: "UNITAM". Tabs superiores: "Pedidos" (activo) y "Nuevo Pedido" (sub-tab activo).
 
 ### Ribbon / Toolbar (agrupado por secciones)
+
 **Grupo "Pedido":** Guardar (icono disco), Vista Previa, Enviar Correo, Observ. (abre modal Observaciones), Cancelar (icono X)
 
 **Grupo "Partidas":** Super Fast (icono rayo), Agregar Prenda, Agregar Servicio, Complemento, Cotización, Editar, Duplicar, Reutilizar, Expander, Contraer, Eliminar
@@ -102,6 +112,7 @@
 **Grupo "Información":** Agente (dropdown), Estatus (deshabilitado en pedido nuevo), Fletes (dropdown con flecha)
 
 ### Encabezado del pedido
+
 - Cliente (input con búsqueda 🔍, botón + agregar cliente nuevo — abre modal "Nuevo Cliente", Imagen 8 —, botón adicional icono tarjeta/perfil)
 - Cliente (línea secundaria con datos del cliente seleccionado)
 - RFC (input)
@@ -112,25 +123,33 @@
 - Paquetería: NA (texto informativo)
 
 ### Panel de información/totales (esquina superior derecha)
+
 Fecha, Sub Total, Monto Apartado, IVA, Total Prendas / Peso Kg, Total Logotipos / Total MC, Total (display grande fondo negro texto verde estilo "caja registradora")
 
 ### Tabla principal de partidas del pedido
+
 Columnas: (checkbox) | POS | SKU | Modelo / Sku Relacionado | MC | Grupo | Lista de Precios | Cant. | P. Unitario | Prendas | Bordado | Cintas | Importe | IVA | Subtotal
 
 ### Sección inferior "Bordados e Impresiones"
+
 Botones: Agregar, Editar, Eliminar, Convertir en estilo. Tabla: Clave | Descripción | Estilo | Texto | Cant. | Lista de Precios | P. Unitario | Importe | IVA | Subtotal. Paneles derecho "Logotipo" y "Posición" (Cve lin, Cve slin, Cve pos)
 
 ### Tabs inferiores del documento
+
 Resumen del Pedido, Cintas, Entregas
 
 ### Sidebar lateral izquierdo
+
 Secciones de menú principal: Ventas (ver Imagen 3), CRM, Distribución, Compras (contraídas, pendiente detalle)
 
 ### Barra de estado (parte inferior de la ventana)
+
 "Conectado a 172.16.0.12 | SISTEMAS11", dropdown "Office 2013" (selector de skin/tema visual), icono "Aut Logos" badge (9), icono "Prospectos" badge (15), icono rayo, "Separar PDF", "PRUEBAS" (sucursal activa), "USUARIO DE PRUEBAS" (usuario logueado)
 
 ## Imagen 5 — Tab "Cotizaciones" (listado, dentro de Pedidos)
+
 **Tipo:** Vista de listado/grid con toolbar ribbon.
+
 - Tabs superiores: "Pedidos", "Nuevo Pedido", "Cotizaciones" (activo).
 - Grupo "Edición": Agregar (+ icono), Editar (icono documento)
 - Grupo "Búsqueda": Sucursal (dropdown, "PRUEBAS"), Año (dropdown, "2026"), Mes (dropdown, "Septiembre"), Actualizar (icono refresh circular)
@@ -142,7 +161,9 @@ Secciones de menú principal: Ventas (ver Imagen 3), CRM, Distribución, Compras
 - Sidebar "Ventas" visible a la izquierda con "Cotizaciones" resaltado como item activo.
 
 ## Imagen 6 — Tab "Pedidos" (listado principal)
+
 **Tipo:** Vista de listado/grid con toolbar ribbon, la más completa en cuanto a filtros/acciones.
+
 - Tabs superiores: "Pedidos" (activo), "Nuevo Pedido", "Cotizaciones"
 - Grupo "Edición": Nuevo (+ icono, crea Nuevo Pedido), Generar Factura (icono código QR/factura), Unificar Pedidos (icono documentos combinados)
 - Grupo "Filtros": Sucursal (dropdown "PRUEBAS"), Año (dropdown "2026"), Mes (dropdown "Septiembre"), Exportar (icono Excel), Fecha Inicial (date picker "01-sep-20..."), Fecha Final (date picker "09-sep-20..."), Fletes sin cobro (icono etiqueta/impresora), checkbox "Sin Cobro de Flete", checkbox "B2B Distribuidores", Actualizar (icono refresh)
@@ -159,6 +180,7 @@ Secciones de menú principal: Ventas (ver Imagen 3), CRM, Distribución, Compras
 - Columnas "Recibido Tda", "Días en Tda", "Entregado Cte" vacías en los ejemplos — corresponden al ciclo de vida logístico del pedido (recepción en tienda, días en tienda, entrega al cliente).
 
 ## Imagen 7 — Modal "Productos" con datos reales cargados (mismo modal de Imagen 2, ahora con producto seleccionado)
+
 - Producto buscado/seleccionado: "CAMISA CASUAL ML GAB LIGERA PAL VINO PC RAYAS MNO"
 - SKU: CACSML0B55
 - Descripción: CAMISA CASUAL ML GAB LIGERA PAL
@@ -166,18 +188,18 @@ Secciones de menú principal: Ventas (ver Imagen 3), CRM, Distribución, Compras
 - Género: Caballero
 - Lista de Precios: DISTRIBUID (valor seleccionado en dropdown)
 - Tabla de tallas con datos reales:
-  | Talla | $ s/IVA | $ c/IVA | Exi.Alm. | Ctd.Alm. | Exi.Tda. | Ctd.Tda. | Progr. | Máx | Trans | Planea. | Vta. | F Tda. |
-  |---|---|---|---|---|---|---|---|---|---|---|---|---|
-  | 32 | $276.72 | $321.00 | 170 | 0 | 0 | 0 | 54 | 0 | 0 | 0 | ✅ | ⬜ |
-  | 34 | $276.72 | $321.00 | 224 | 0 | 0 | 0 | 108 | 0 | 0 | 0 | ⬜ | ⬜ |
-  | 38 | $276.72 | $321.00 | 601 | 0 | 0 | 0 | 108 | 0 | 0 | 0 | ✅ | ⬜ |
-  | 40 | $276.72 | $321.00 | 624 | 0 | 0 | 0 | 108 | 0 | 0 | 0 | ⬜ | ⬜ |
-  | 42 (fila seleccionada, resaltada azul claro) | $276.72 | $321.00 | 421 | 0 | 0 | 0 | 108 | 0 | 0 | 0 | ✅ | ⬜ |
-  | 44 | $276.72 | $321.00 | 222 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | ⬜ | ⬜ |
-  | 46 | $293.97 | $341.01 | 87 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | ⬜ | ⬜ |
-  | 48 | $293.97 | $341.01 | 21 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | ⬜ | ⬜ |
-  | 50 | $293.97 | $341.01 | 27 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | ⬜ | ⬜ |
-  | 52 | $293.97 | $341.01 | 17 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | ⬜ | ⬜ |
+  | Talla                                        | $ s/IVA | $ c/IVA | Exi.Alm. | Ctd.Alm. | Exi.Tda. | Ctd.Tda. | Progr. | Máx | Trans | Planea. | Vta. | F Tda. |
+  | -------------------------------------------- | ------- | ------- | -------- | -------- | -------- | -------- | ------ | --- | ----- | ------- | ---- | ------ |
+  | 32                                           | $276.72 | $321.00 | 170      | 0        | 0        | 0        | 54     | 0   | 0     | 0       | ✅   | ⬜     |
+  | 34                                           | $276.72 | $321.00 | 224      | 0        | 0        | 0        | 108    | 0   | 0     | 0       | ⬜   | ⬜     |
+  | 38                                           | $276.72 | $321.00 | 601      | 0        | 0        | 0        | 108    | 0   | 0     | 0       | ✅   | ⬜     |
+  | 40                                           | $276.72 | $321.00 | 624      | 0        | 0        | 0        | 108    | 0   | 0     | 0       | ⬜   | ⬜     |
+  | 42 (fila seleccionada, resaltada azul claro) | $276.72 | $321.00 | 421      | 0        | 0        | 0        | 108    | 0   | 0     | 0       | ✅   | ⬜     |
+  | 44                                           | $276.72 | $321.00 | 222      | 0        | 0        | 0        | 0      | 0   | 0     | 0       | ⬜   | ⬜     |
+  | 46                                           | $293.97 | $341.01 | 87       | 0        | 0        | 0        | 0      | 0   | 0     | 0       | ⬜   | ⬜     |
+  | 48                                           | $293.97 | $341.01 | 21       | 0        | 0        | 0        | 0      | 0   | 0     | 0       | ⬜   | ⬜     |
+  | 50                                           | $293.97 | $341.01 | 27       | 0        | 0        | 0        | 0      | 0   | 0     | 0       | ⬜   | ⬜     |
+  | 52                                           | $293.97 | $341.01 | 17       | 0        | 0        | 0        | 0      | 0   | 0     | 0       | ⬜   | ⬜     |
   - Cada fila de talla tiene un icono "+" (expandible, probablemente detalle por color/lote/almacén específico).
   - Columnas Ctd.Alm. y Ctd.Tda. muestran una barra/corchete visual de color (verde para almacén, azul para tienda) — posible indicador visual de nivel de inventario/rango editable, entre el número de existencia y cantidad a surtir.
   - Columna "Vta." (checkbox) marca qué tallas se están agregando/vendiendo en este pedido — es el control real de selección de talla+cantidad.
@@ -185,11 +207,14 @@ Secciones de menú principal: Ventas (ver Imagen 3), CRM, Distribución, Compras
   - Panel derecho "Imagen": foto real del producto (camisa manga larga color vino/guinda con rayas, en gancho).
 
 ## Imagen 8 — Modal "Nuevo Cliente" (alta de cliente, accesible desde botón "+" junto a Cliente en Nuevo Pedido)
+
 **Tipo:** Modal de captura, dos tabs.
+
 - Header: título "Nuevo Cliente", botón "💾 Guardar", botón cerrar (X).
 - Tabs: "Datos Generales" (activo), "Direcciones de Envío" (segundo tab, contenido no visto aún).
 
 **Columna izquierda — Sección "Cliente":**
+
 - Clave (input texto)
 - Nombre (input texto)
 - Nombre Corto (input texto) + dos botones icono junto al campo: uno de "ojo" (👁 vista previa) y uno de documento/exportar
@@ -205,6 +230,7 @@ Secciones de menú principal: Ventas (ver Imagen 3), CRM, Distribución, Compras
 - Sucursal (input deshabilitado, "PRUEBAS")
 
 **Columna derecha — Sección "Dirección Fiscal":**
+
 - Dirección Principal (input deshabilitado, "PRINCIPAL" — nombre fijo de la dirección default)
 - Contacto (input texto)
 - Calle y Núm. (input texto)
@@ -225,6 +251,7 @@ Secciones de menú principal: Ventas (ver Imagen 3), CRM, Distribución, Compras
 ---
 
 ## Notas de patrones de UI detectados (para tener en cuenta al rediseñar)
+
 - Uso extensivo de modales para sub-tareas (Observaciones, Productos, Nuevo Cliente) en vez de flujos in-line o wizards.
 - Ribbon estilo Office con grupos etiquetados — mucha densidad de botones/iconos pequeños, curva de aprendizaje alta.
 - Muchos campos calculados quedan deshabilitados/grises (peso, fletes, totales, Captura, Sucursal).
@@ -244,6 +271,7 @@ Secciones de menú principal: Ventas (ver Imagen 3), CRM, Distribución, Compras
 ---
 
 ## Pendiente / preguntas abiertas (registro, no resueltas)
+
 - Qué hace cada botón de "Partidas" exactamente (Reutilizar, Super Fast, Complemento) — esperar más screenshots o flujo.
 - Contenido completo de menús CRM, Distribución, Compras.
 - Resto del submenú "Venta por Lista" y qué hay debajo (cortado en Imagen 3).

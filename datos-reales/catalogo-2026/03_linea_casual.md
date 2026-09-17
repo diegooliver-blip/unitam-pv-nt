@@ -1,7 +1,9 @@
 # UNITAM — CATÁLOGO 2026
+
 ## Sección: 03 linea casual
 
 ---
+
 ## Página 17
 
 h LÍNEA -
@@ -36,6 +38,7 @@ MES XS, CH, M, XL, 2L. 3L, 4L
 ¿l 16
 
 ---
+
 ## Página 18
 
 h LÍNEA ==
@@ -65,6 +68,7 @@ LOSTONOS DELAS TELAS PODRÍAN VARIAR
 17 = 1
 
 ---
+
 ## Página 19
 
 h LÍNEA
@@ -105,6 +109,7 @@ TALLAS DISPONIBLES: e. yd
 LOSTONOS DELAS TELAS PODRÍAN VARIAR.
 
 ---
+
 ## Página 20
 
 h LÍNEA AN
@@ -140,6 +145,7 @@ ES Pol/AlE
 LOS TONOS DE LAS TELAS PODRÍAN VARIAR.
 
 ---
+
 ## Página 21
 
 h LÍNEA
@@ -173,6 +179,7 @@ e TALLAS DISPONIBLES:
 Mu Ñ
 
 ---
+
 ## Página 22
 
 CASUAL J A
@@ -190,27 +197,29 @@ Po - 2 VERDE AQUA As a
 Ls as ho AS 2 ( 11
 LOS TONOS DE LAS TALLAS DISPONIBLES: y
 TELAS PODRÍAN VARIAR. XS, CH, M, L, XL, 2L, 3L, 4L ¡7
+
 - CAMISA CASUAL
-s, : — GABARDINA OXFORD
-o Cuello para corbata con botón en las puntas (button down),
-y = E 'una bolsa de parche en pico y fuelle en la espalda.
-» , COLORES DISPONIBLES
-y 4 Ú ás CACSMLPK1687C CACS 04
-qe y ROSA PC CELESTE TN
-A + r F LS 50%/50% Alg./Pol.
-TIRAN Al JPol
-¡ E rzvene ¡ra re
-A AZUL CELESTE AMARILLO
-Si PC MARINO 79/25 NE /Pol
-4 A 79%/21% Alg./Pol. ñ
-13 ) HET O VERDE MANZANA [ VERDEAQUA -
-y O 10/21 /vo TS
-d TALLAS DISPONIBLES
-pr a S — 4 r 32, 34, 36, 38, 40, 42, 44, 46, 48, 50, 52
-¡ha j
-a Y "ma, MM
+  s, : — GABARDINA OXFORD
+  o Cuello para corbata con botón en las puntas (button down),
+  y = E 'una bolsa de parche en pico y fuelle en la espalda.
+  » , COLORES DISPONIBLES
+  y 4 Ú ás CACSMLPK1687C CACS 04
+  qe y ROSA PC CELESTE TN
+  A + r F LS 50%/50% Alg./Pol.
+  TIRAN Al JPol
+  ¡ E rzvene ¡ra re
+  A AZUL CELESTE AMARILLO
+  Si PC MARINO 79/25 NE /Pol
+  4 A 79%/21% Alg./Pol. ñ
+  13 ) HET O VERDE MANZANA [ VERDEAQUA -
+  y O 10/21 /vo TS
+  d TALLAS DISPONIBLES
+  pr a S — 4 r 32, 34, 36, 38, 40, 42, 44, 46, 48, 50, 52
+  ¡ha j
+  a Y "ma, MM
 
 ---
+
 ## Página 23
 
 h LÍNEA ra e
@@ -237,10 +246,12 @@ E A Ny 2 pinzas al frente y espalda,
 | , BLANCO AZUL CELESTE
 100% Alg. O 100% Ale.
 MEF pie de Cuello Celeste Pie de Cuello Marino
+
 > XS, CH, M, L, XL, 2L, 3L, 4L
-ñ - y LOS TONOS DE LAS TELAS PODRÍAN VARIAR
+> ñ - y LOS TONOS DE LAS TELAS PODRÍAN VARIAR
 
 ---
+
 ## Página 24
 
 MÍ o
@@ -256,8 +267,7 @@ Azul stone, corte silueteado, con cuello para corbata, pe ”
 una bolsa de parche cuadrada, 2 pinzas al frente y -
 espalda, e
 2, k r
-COLORES DISPONIBLES 4
-7) AZULSTONE
+COLORES DISPONIBLES 4 7) AZULSTONE
 7.507. 100% Algodón |
 ne | 4 - A
 ES 4 E A
@@ -276,6 +286,7 @@ p ) LOS TONOS DE LAS TELAS PODRÍAN VARIAR.
 AS, es
 
 ---
+
 ## Página 25
 
 h LÍNEA S
@@ -316,6 +327,7 @@ e VADO 26, 28, 30, 32, 34, 36, A
 LOSTONOS DE LAS TELAS PODRÍAN VARIAR.
 
 ---
+
 ## Página 26
 
 CASUAL e a
@@ -343,6 +355,7 @@ PODRÍAN VARIAR,
 Se A E
 
 ---
+
 ## Página 27
 
 dl Y 73m

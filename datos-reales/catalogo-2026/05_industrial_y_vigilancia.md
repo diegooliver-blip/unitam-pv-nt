@@ -1,50 +1,54 @@
 # UNITAM — CATÁLOGO 2026
+
 ## Sección: 05 industrial y vigilancia
 
 ---
+
 ## Página 35
 
 ¡Gorra Sport ¡GorraTipo Polo con Malla ¡Gorra Tio oamycon Mala Gorra Gabardina Tipo Polo
-1) GORRAS UNISEX, UNITALLA —>
-COLORES DISPONIBLES
-Gorra Deportiva:
-OCSS38I6IMSU SOCSPESDOS9OU S0CS322DO3O1UUN
-MARINO/ KAKI OSCURO NEGRO,
-MALLA BLANCA Carra ino Pescador orta Deportiva
-Gora Tipo Polo con ala
-GOCSS3BI63M7U GOCSTPOA2845U ¡SOCS322DO3IQUUN A
-ROJO/ ROJO AZUL MARINO
-MALLA BLANCA Catarina Tipo Poo Gora Deportiva i
-Gorra Tipo locon ala
-'GOCS638J63M6U GOCSTPOA2801U GOCSSPTDO301U
-NEGRO/ NEGRO. NEGRO E
-MALLA BLANCA Catarina Tipo Poo GorraSport
-Gorra Tipo Polaco Malla
-Gorra Tipo Pescador
-OCS638I69T2U GOCSTPOA2810U GOCSSPTDOJ02U
-NEGRO/ AZUL MARINO BLANCO
-MALLA NEGRO de ene:
-Gorra Tio Pela con Mala
-GOCS638J63T3U GOCSTPOA2830U dl io
-G AZUL MARINO/ a KAKI és Azor vano
-MALUN AZUL MARINO Gatardna Tizo Polo ra Sp
-Ge Tio Polo con Mala
-GOCS528D03N1U SOCSIPOA2846U OCSSTSAZ8ULU
-BLANCO/ VINO KAKI
-MALLA NEGRA aborda Tipo Polo Gorra Tipo Sator 100% Ag
-Gorra Tipo Foam can Mall
-GOCS528D03M9U
-) BLANCO/ o ps. Gora Safa
-MALLA MARINO Gorra Flat Deluxe Gorra Tipo Safari 100% Alg.
-Gorra ip Fosmy con Mall
-OCSPESDOS10U
-'GOCSFDXDO3L8U GOCSSISA2810U
-AZUL MARINO
-GRIS AZUL MARINO
-Gora Hat
-LOS TONOS DE LAS TELAS PODRÍAN VARIAR.
+
+1. GORRAS UNISEX, UNITALLA —>
+   COLORES DISPONIBLES
+   Gorra Deportiva:
+   OCSS38I6IMSU SOCSPESDOS9OU S0CS322DO3O1UUN
+   MARINO/ KAKI OSCURO NEGRO,
+   MALLA BLANCA Carra ino Pescador orta Deportiva
+   Gora Tipo Polo con ala
+   GOCSS3BI63M7U GOCSTPOA2845U ¡SOCS322DO3IQUUN A
+   ROJO/ ROJO AZUL MARINO
+   MALLA BLANCA Catarina Tipo Poo Gora Deportiva i
+   Gorra Tipo locon ala
+   'GOCS638J63M6U GOCSTPOA2801U GOCSSPTDO301U
+   NEGRO/ NEGRO. NEGRO E
+   MALLA BLANCA Catarina Tipo Poo GorraSport
+   Gorra Tipo Polaco Malla
+   Gorra Tipo Pescador
+   OCS638I69T2U GOCSTPOA2810U GOCSSPTDOJ02U
+   NEGRO/ AZUL MARINO BLANCO
+   MALLA NEGRO de ene:
+   Gorra Tio Pela con Mala
+   GOCS638J63T3U GOCSTPOA2830U dl io
+   G AZUL MARINO/ a KAKI és Azor vano
+   MALUN AZUL MARINO Gatardna Tizo Polo ra Sp
+   Ge Tio Polo con Mala
+   GOCS528D03N1U SOCSIPOA2846U OCSSTSAZ8ULU
+   BLANCO/ VINO KAKI
+   MALLA NEGRA aborda Tipo Polo Gorra Tipo Sator 100% Ag
+   Gorra Tipo Foam can Mall
+   GOCS528D03M9U
+   ) BLANCO/ o ps. Gora Safa
+   MALLA MARINO Gorra Flat Deluxe Gorra Tipo Safari 100% Alg.
+   Gorra ip Fosmy con Mall
+   OCSPESDOS10U
+   'GOCSFDXDO3L8U GOCSSISA2810U
+   AZUL MARINO
+   GRIS AZUL MARINO
+   Gora Hat
+   LOS TONOS DE LAS TELAS PODRÍAN VARIAR.
 
 ---
+
 ## Página 36
 
 h LÍNEA INDUSTRIAL
@@ -84,6 +88,7 @@ TALLAS DISPONIBLES de
 35 5
 
 ---
+
 ## Página 37
 
 í il
@@ -118,6 +123,7 @@ LOSTONOS DELASTELAS PODRÍAN VARIAR PRODIGIOS CON A. E
 TECNOLOGÍA | '/ Ñ
 
 ---
+
 ## Página 38
 
 y ka!
@@ -159,6 +165,7 @@ TALLAS DISPONIBLES. / e E
 37 LOS TONOS DELAS TELAS PODRÍAN VARIAR. ) .
 
 ---
+
 ## Página 39
 
 h LÍNEA INDUSTRIAL ¡a
@@ -199,6 +206,7 @@ GRIS OSCURO PODRÍAN VARIAR. Í
 80%/20% Pol./Alg. 1]
 
 ---
+
 ## Página 40
 
 sa , E
@@ -246,6 +254,7 @@ TALLAS DISPONIBLES:
 39 LOS TONOS DE LAS TELAS PODRÍAN VARIAR.
 
 ---
+
 ## Página 41
 
 h LÍNEA INDUSTRIAL Lo
@@ -267,8 +276,7 @@ INDUSTRIAL
 MANGA LARGA Y CORTA N
 Cone distal ar preoydo, cel pr creta, tán en las puntas 3
 (button down), 2 bolsas de parche cuadradas, costuras reforzadas y botón visible. A
-COLORES DISPONIBLES 2 |
-0) AZUL PRELAVADO
+COLORES DISPONIBLES 2 | 0) AZUL PRELAVADO
 103 cz 100% Algodón L é
 TALLAS DISPONIBLES F
 34, 36, 38, 40, 42, 44, 46, 48, 50 La a

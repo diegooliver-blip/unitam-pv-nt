@@ -154,6 +154,16 @@ export function piezasDe(p: Partida): number {
   return p.renglones.reduce((a, r) => a + r.cantidad, 0);
 }
 
+/** Lo que cuestan las prendas de una partida, sin bordado ni cargos.
+ *
+ * Existe porque este `reduce` estaba escrito a mano en seis lugares —el
+ * ticket, el documento impreso, el resumen del carrito, el cotizador y dos
+ * veces aquí mismo—. Seis copias del mismo peso: la que se corrija primero
+ * deja mintiendo a las otras cinco. */
+export function subtotalPrendasDe(p: Partida): number {
+  return p.renglones.reduce((a, r) => a + r.cantidad * r.precio, 0);
+}
+
 export function bordadosDeRenglon(r: RenglonTalla): Eleccion[] {
   return Object.values(r.elecciones).filter((e) => e.logo || e.texto.texto.trim());
 }
@@ -215,7 +225,7 @@ export function serviciosDe(
 }
 
 export function importeDe(p: Partida, o: Opciones): number {
-  const prendas = p.renglones.reduce((a, r) => a + r.cantidad * r.precio, 0);
+  const prendas = subtotalPrendasDe(p);
   const bordado = o.incluirLogo ? costoBordadoDe(p) : 0;
   const cintas = o.incluirCinta ? p.costoCintas : 0;
   return prendas + bordado + cintas + cargosDe(p).reduce((a, c) => a + c.monto, 0);
@@ -253,7 +263,7 @@ export function calcularTotales(
 
   for (const p of partidas) {
     prendas += piezasDe(p);
-    subtotalPrendas += p.renglones.reduce((a, r) => a + r.cantidad * r.precio, 0);
+    subtotalPrendas += subtotalPrendasDe(p);
     bordados += costoBordadoDe(p);
     totalLogotipos += bordadosDe(p).length;
     cargos += cargosDe(p).reduce((a, c) => a + c.monto, 0);

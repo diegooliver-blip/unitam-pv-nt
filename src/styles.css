@@ -84,13 +84,13 @@
   --muted-foreground: oklch(0.45 0.022 258);
   --accent: oklch(0.96 0.022 258);
   --accent-foreground: oklch(0.29 0.072 258);
-  --destructive: oklch(0.50 0.175 27);
+  --destructive: oklch(0.5 0.175 27);
   --destructive-foreground: oklch(0.98 0.01 245);
-  --success: oklch(0.50 0.118 158);
-  --warning: oklch(0.80 0.135 70);
+  --success: oklch(0.5 0.118 158);
+  --warning: oklch(0.8 0.135 70);
   --warning-foreground: oklch(0.53 0.14 55);
   --border: oklch(0.92 0.008 258);
-  --input: oklch(0.88 0.010 258);
+  --input: oklch(0.88 0.01 258);
   --ring: oklch(0.52 0.162 258);
 
   --duration-fast: 140ms;
@@ -104,7 +104,8 @@
   --gradient-hero: linear-gradient(var(--background), var(--background));
   --gradient-primary: none;
   --shadow-soft: 0 1px 2px oklch(0.21 0.028 258 / 5%), 0 4px 12px oklch(0.21 0.028 258 / 5%);
-  --shadow-glow: 0 1px 2px oklch(0.21 0.028 258 / 8%), 0 24px 48px -12px oklch(0.21 0.028 258 / 16%);
+  --shadow-glow:
+    0 1px 2px oklch(0.21 0.028 258 / 8%), 0 24px 48px -12px oklch(0.21 0.028 258 / 16%);
 }
 
 @keyframes rise {
@@ -284,10 +285,15 @@ textarea {
  * que es inventado es exactamente lo que este proyecto no se puede permitir.
  */
 
-.hoja-impresa { display: none; }
+.hoja-impresa {
+  display: none;
+}
 
 @media print {
-  @page { size: letter portrait; margin: 12mm; }
+  @page {
+    size: letter portrait;
+    margin: 12mm;
+  }
 
   /* Fuera todo lo que no es la hoja.
    *
@@ -295,9 +301,13 @@ textarea {
    * arbol de la app, asi que apagar los hijos de body la apagaria a ella
    * tambien. Con visibility los ancestros siguen existiendo y solo se vuelve a
    * encender la rama de la hoja. */
-  body * { visibility: hidden; }
+  body * {
+    visibility: hidden;
+  }
   .hoja-impresa,
-  .hoja-impresa * { visibility: visible; }
+  .hoja-impresa * {
+    visibility: visible;
+  }
 
   .hoja-impresa {
     display: block !important;
@@ -319,10 +329,20 @@ textarea {
     border-bottom: 2px solid #081d3e;
     padding-bottom: 6pt;
   }
-  .hoja-logo { height: 40px; }
-  .hoja-folio { text-align: right; }
-  .hoja-folio-valor { font-family: monospace; font-size: 13pt; font-weight: 700; }
-  .hoja-fecha { font-size: 8pt; }
+  .hoja-logo {
+    height: 40px;
+  }
+  .hoja-folio {
+    text-align: right;
+  }
+  .hoja-folio-valor {
+    font-family: monospace;
+    font-size: 13pt;
+    font-weight: 700;
+  }
+  .hoja-fecha {
+    font-size: 8pt;
+  }
 
   .hoja-rotulo {
     font-size: 7pt;
@@ -331,13 +351,33 @@ textarea {
     text-transform: uppercase;
     color: #55606f;
   }
-  .hoja-fuerte { font-weight: 700; }
-  .hoja-mono { font-family: monospace; font-size: 8.5pt; }
-  .hoja-chico { font-size: 8pt; color: #3c4654; }
-  .hoja-bloque { display: block; }
-  .hoja-der { text-align: right; }
-  .hoja-ok { color: #0a7a3d; font-weight: 700; font-size: 8.5pt; }
-  .hoja-alerta { color: #9a3412; font-weight: 700; font-size: 8.5pt; }
+  .hoja-fuerte {
+    font-weight: 700;
+  }
+  .hoja-mono {
+    font-family: monospace;
+    font-size: 8.5pt;
+  }
+  .hoja-chico {
+    font-size: 8pt;
+    color: #3c4654;
+  }
+  .hoja-bloque {
+    display: block;
+  }
+  .hoja-der {
+    text-align: right;
+  }
+  .hoja-ok {
+    color: #0a7a3d;
+    font-weight: 700;
+    font-size: 8.5pt;
+  }
+  .hoja-alerta {
+    color: #9a3412;
+    font-weight: 700;
+    font-size: 8.5pt;
+  }
 
   .hoja-datos {
     display: grid;
@@ -346,7 +386,11 @@ textarea {
     margin-top: 8pt;
   }
 
-  .hoja-tabla { width: 100%; border-collapse: collapse; margin-top: 10pt; }
+  .hoja-tabla {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 10pt;
+  }
   .hoja-tabla th {
     border-bottom: 1px solid #081d3e;
     font-size: 7.5pt;
@@ -361,9 +405,13 @@ textarea {
     vertical-align: top;
   }
   /* Una partida no se parte entre dos hojas. */
-  .hoja-tabla tr { break-inside: avoid; }
+  .hoja-tabla tr {
+    break-inside: avoid;
+  }
 
-  .hoja-servicios { margin-top: 8pt; }
+  .hoja-servicios {
+    margin-top: 8pt;
+  }
   .hoja-totales {
     display: flex;
     justify-content: space-between;
@@ -371,11 +419,24 @@ textarea {
     margin-top: 10pt;
     break-inside: avoid;
   }
-  .hoja-avisos { flex: 1; }
-  .hoja-obs { white-space: pre-line; margin-top: 4pt; }
-  .hoja-cuenta { min-width: 190pt; }
-  .hoja-cuenta div { display: flex; justify-content: space-between; gap: 10pt; }
-  .hoja-cuenta dd { font-family: monospace; }
+  .hoja-avisos {
+    flex: 1;
+  }
+  .hoja-obs {
+    white-space: pre-line;
+    margin-top: 4pt;
+  }
+  .hoja-cuenta {
+    min-width: 190pt;
+  }
+  .hoja-cuenta div {
+    display: flex;
+    justify-content: space-between;
+    gap: 10pt;
+  }
+  .hoja-cuenta dd {
+    font-family: monospace;
+  }
   .hoja-total {
     border-top: 1px solid #081d3e;
     margin-top: 3pt;
@@ -392,8 +453,20 @@ textarea {
     gap: 14pt;
     break-inside: avoid;
   }
-  .hoja-firma-trazo { height: 40px; display: block; }
-  .hoja-firma-vacia { display: block; height: 40px; }
-  .hoja-linea { border-top: 1px solid #000; padding-top: 2pt; min-width: 200pt; }
-  .hoja-pie { text-align: right; }
+  .hoja-firma-trazo {
+    height: 40px;
+    display: block;
+  }
+  .hoja-firma-vacia {
+    display: block;
+    height: 40px;
+  }
+  .hoja-linea {
+    border-top: 1px solid #000;
+    padding-top: 2pt;
+    min-width: 200pt;
+  }
+  .hoja-pie {
+    text-align: right;
+  }
 }

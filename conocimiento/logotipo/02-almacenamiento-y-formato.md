@@ -80,7 +80,7 @@ no aparecen `MakeTransparent`, ni composición sobre fondo, ni `PixelFormat` con
 alfa. JPEG no tiene transparencia, así que **el arte que entra por este camino
 es opaco por construcción**. El único lugar de todo el ERP donde sí se aplana la
 transparencia contra un fondo blanco es otro módulo — la imagen de referencia de
-bordado del *pedido* — `Unitam.UI/Pedidos/UscImagenReferenciaBordados.cs:138`:
+bordado del _pedido_ — `Unitam.UI/Pedidos/UscImagenReferenciaBordados.cs:138`:
 
 ```csharp
 // Fondo blanco para imágenes con transparencia
@@ -111,26 +111,26 @@ Lo mismo en `Unitam.UI/Logotipos/UscLogotipos.cs:563-576`.
 
 ## 2. Tabla de límites reales
 
-| Límite | Valor real | Evidencia |
-|---|---|---|
-| Formato de entrada (archivo) | JPG / JPEG, únicamente | `AccionesLogotipos.cs:651` |
-| Formato de entrada (pegar) | JPEG verificado por `RawFormat` | `AccionesLogotipos.cs:698` |
-| Formato de entrada (arrastrar) | `.jpg` / `.jpeg` por extensión | `AccionesLogotipos.cs:736` |
-| Extensión con que se guarda | `.jpg`, literal | `AccionesLogotipos.cs:151` |
-| Transparencia | No soportada en este flujo (ningún manejo de alfa) | ausencia verificada en `AccionesLogotipos.cs` y `ManualMedidasEditor.cs` |
-| Tope de bytes en el cliente | **No existe validación en el ERP para el logotipo** | no hay ninguna comprobación de tamaño en `AccionesLogotipos.cs` |
-| Tope de píxeles en el cliente | **No existe validación** | no hay comprobación de `Image.Width` / `Image.Height` en `AccionesLogotipos.cs` |
-| Reescalado efectivo al medir | El lado mayor se lleva a **350 px** | `UscManualMedidas.cs:202-203` |
-| Lienzo del manual de medidas | **667 × 615 px** | `UscCalculaMedidas.Designer.cs:354` |
-| Rango del control de zoom de la imagen | mín. **1**, máx. **750** px de ancho | `UscCalculaMedidas.Designer.cs:131-132` |
-| Escala cm↔px (aro 5.5 cm) | **50 px por cm** | `ManualMedidasEditor.cs:1350-1357` |
-| Escala cm↔px (aro 8.5 cm) | **35 px por cm** | `ManualMedidasEditor.cs:1350-1357` |
-| Escala cm↔px (aros 11 y 13 cm) | **32 px por cm** | `ManualMedidasEditor.cs:1350-1357` |
-| Escala cm↔px (aro 28 cm) | **17 px por cm** | `ManualMedidasEditor.cs:1350-1357` |
-| Escala del área rectangular de impresos | lado del área = **400 px**; `cm/px = anchoReal / 400` | `ManualMedidasEditor.cs:2883` y `:2896-2897` |
-| Longitud de la clave de logotipo | **15 caracteres** (parámetro de salida) | `Spu_SolLogInsertaNvoLog.cs:30` |
-| DPI / resolución exigida | **PENDIENTE DE CONFIRMAR** — el ERP nunca lee ni fija `HorizontalResolution` en el flujo de logotipo | — |
-| Tope de bytes en el servidor | **PENDIENTE DE CONFIRMAR** — el servicio receptor no está en este código | — |
+| Límite                                  | Valor real                                                                                           | Evidencia                                                                       |
+| --------------------------------------- | ---------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| Formato de entrada (archivo)            | JPG / JPEG, únicamente                                                                               | `AccionesLogotipos.cs:651`                                                      |
+| Formato de entrada (pegar)              | JPEG verificado por `RawFormat`                                                                      | `AccionesLogotipos.cs:698`                                                      |
+| Formato de entrada (arrastrar)          | `.jpg` / `.jpeg` por extensión                                                                       | `AccionesLogotipos.cs:736`                                                      |
+| Extensión con que se guarda             | `.jpg`, literal                                                                                      | `AccionesLogotipos.cs:151`                                                      |
+| Transparencia                           | No soportada en este flujo (ningún manejo de alfa)                                                   | ausencia verificada en `AccionesLogotipos.cs` y `ManualMedidasEditor.cs`        |
+| Tope de bytes en el cliente             | **No existe validación en el ERP para el logotipo**                                                  | no hay ninguna comprobación de tamaño en `AccionesLogotipos.cs`                 |
+| Tope de píxeles en el cliente           | **No existe validación**                                                                             | no hay comprobación de `Image.Width` / `Image.Height` en `AccionesLogotipos.cs` |
+| Reescalado efectivo al medir            | El lado mayor se lleva a **350 px**                                                                  | `UscManualMedidas.cs:202-203`                                                   |
+| Lienzo del manual de medidas            | **667 × 615 px**                                                                                     | `UscCalculaMedidas.Designer.cs:354`                                             |
+| Rango del control de zoom de la imagen  | mín. **1**, máx. **750** px de ancho                                                                 | `UscCalculaMedidas.Designer.cs:131-132`                                         |
+| Escala cm↔px (aro 5.5 cm)               | **50 px por cm**                                                                                     | `ManualMedidasEditor.cs:1350-1357`                                              |
+| Escala cm↔px (aro 8.5 cm)               | **35 px por cm**                                                                                     | `ManualMedidasEditor.cs:1350-1357`                                              |
+| Escala cm↔px (aros 11 y 13 cm)          | **32 px por cm**                                                                                     | `ManualMedidasEditor.cs:1350-1357`                                              |
+| Escala cm↔px (aro 28 cm)                | **17 px por cm**                                                                                     | `ManualMedidasEditor.cs:1350-1357`                                              |
+| Escala del área rectangular de impresos | lado del área = **400 px**; `cm/px = anchoReal / 400`                                                | `ManualMedidasEditor.cs:2883` y `:2896-2897`                                    |
+| Longitud de la clave de logotipo        | **15 caracteres** (parámetro de salida)                                                              | `Spu_SolLogInsertaNvoLog.cs:30`                                                 |
+| DPI / resolución exigida                | **PENDIENTE DE CONFIRMAR** — el ERP nunca lee ni fija `HorizontalResolution` en el flujo de logotipo | —                                                                               |
+| Tope de bytes en el servidor            | **PENDIENTE DE CONFIRMAR** — el servicio receptor no está en este código                             | —                                                                               |
 
 Único tope de tamaño que sí existe en todo el ERP, y **es de otro módulo** (la
 imagen de referencia de bordado del pedido, no el logotipo):
@@ -229,13 +229,13 @@ Las claves de endpoint usadas en todo el ERP son exactamente cuatro:
 
 Campos del formulario para un logotipo (`AccionesLogotipos.cs:151-163`):
 
-| Campo | Contenido |
-|---|---|
-| `fileToUpload` | los bytes, con nombre `<clave_logotipo>.jpg` |
-| `Sucursal` | sucursal que captura |
-| `sucursalLogo` | sucursal origen (sólo en recodificación) |
-| `NombreLogo` | clave del logotipo |
-| `logosOriginal` | clave del logotipo original recodificado |
+| Campo           | Contenido                                    |
+| --------------- | -------------------------------------------- |
+| `fileToUpload`  | los bytes, con nombre `<clave_logotipo>.jpg` |
+| `Sucursal`      | sucursal que captura                         |
+| `sucursalLogo`  | sucursal origen (sólo en recodificación)     |
+| `NombreLogo`    | clave del logotipo                           |
+| `logosOriginal` | clave del logotipo original recodificado     |
 
 Detalle importante: cuando `sucursalLogo` viene con valor —caso de
 recodificación— **el bloque que arma el archivo no se ejecuta**
@@ -288,13 +288,13 @@ que viaja al cliente por WhatsApp/SMS para autorizar
 
 ## 4. Las imágenes que existen por logotipo
 
-| Archivo | Quién lo pone | Para qué sirve | Evidencia |
-|---|---|---|---|
-| `<suc>\<logo>.jpg` | La sucursal, al levantar la solicitud | El arte que el cliente trajo. Es la base de todo: medición, selección de hilos, impresión del pedido | `AccionesLogotipos.cs:151`; `LogotipoItem.cs:35` |
-| `<suc>\<logo>.png` | Diseño/bordados, depositándolo en la carpeta | La muestra final, ya digitalizada. El ERP no la genera: sólo comprueba que exista antes de dejar avanzar el estatus | `UscImpresionLogotipos.cs:255-269`; `LogotipoItem.cs:93` |
-| `<logo>_R.jpg` | La sucursal, opcionalmente | Imagen **de referencia**: contexto que la vendedora adjunta aparte del arte. Va a un endpoint distinto (`"LogotiposRef"`) | `AccionesLogotipos.cs:3373-3378` (carga) y `:3399` (subida) |
-| `<logo>.jpeg` en la nube | El ERP, al mandar a autorizar | Copia para que el cliente vea y autorice desde el teléfono | `SubeImagenEditor.cs:32-35` |
-| `<logo>.png` en la nube | El ERP, al mandar a autorizar | Copia de la muestra final, mismo fin | `SubeImagenEditor.cs:47-52` |
+| Archivo                  | Quién lo pone                                | Para qué sirve                                                                                                            | Evidencia                                                   |
+| ------------------------ | -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| `<suc>\<logo>.jpg`       | La sucursal, al levantar la solicitud        | El arte que el cliente trajo. Es la base de todo: medición, selección de hilos, impresión del pedido                      | `AccionesLogotipos.cs:151`; `LogotipoItem.cs:35`            |
+| `<suc>\<logo>.png`       | Diseño/bordados, depositándolo en la carpeta | La muestra final, ya digitalizada. El ERP no la genera: sólo comprueba que exista antes de dejar avanzar el estatus       | `UscImpresionLogotipos.cs:255-269`; `LogotipoItem.cs:93`    |
+| `<logo>_R.jpg`           | La sucursal, opcionalmente                   | Imagen **de referencia**: contexto que la vendedora adjunta aparte del arte. Va a un endpoint distinto (`"LogotiposRef"`) | `AccionesLogotipos.cs:3373-3378` (carga) y `:3399` (subida) |
+| `<logo>.jpeg` en la nube | El ERP, al mandar a autorizar                | Copia para que el cliente vea y autorice desde el teléfono                                                                | `SubeImagenEditor.cs:32-35`                                 |
+| `<logo>.png` en la nube  | El ERP, al mandar a autorizar                | Copia de la muestra final, mismo fin                                                                                      | `SubeImagenEditor.cs:47-52`                                 |
 
 **No existe una miniatura**, ni una versión recortada guardada aparte, ni un
 archivo de contorno. El contorno del logotipo **no es una imagen**: son puntos.
@@ -438,7 +438,7 @@ El recorte es geométrico sobre los puntos marcados a mano, **no una detección
 automática de contenido**. Ese recorte también se propaga de vuelta al control y
 por tanto al archivo.
 
-### 5.5 Lo que el ERP *no* hace
+### 5.5 Lo que el ERP _no_ hace
 
 - **No fija ni lee DPI** en el flujo de logotipo. La equivalencia cm↔px sale de
   constantes por tamaño de aro (`ManualMedidasEditor.cs:1350-1357`: 50, 35, 32,

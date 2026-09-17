@@ -1,6 +1,12 @@
 import { formatoMXN, SUCURSALES } from "@/lib/datos-reales";
 import { nombreDeLogo } from "@/lib/logos-norte-url";
-import { bordadosDeRenglon, cargosDe, type Partida } from "@/lib/pedido-erp";
+import {
+  bordadosDeRenglon,
+  cargosDe,
+  piezasDe,
+  subtotalPrendasDe,
+  type Partida,
+} from "@/lib/pedido-erp";
 import { serviciosDe, type Encabezado, type Entrega, type Totales } from "@/lib/calculo";
 import { formatoFecha } from "@/lib/entrega-plazo";
 import { sinVerificar } from "@/lib/existencia";
@@ -119,8 +125,8 @@ export function DocumentoPedido({
         </thead>
         <tbody>
           {partidas.map((p, i) => {
-            const piezas = p.renglones.reduce((a, r) => a + r.cantidad, 0);
-            const importe = p.renglones.reduce((a, r) => a + r.cantidad * r.precio, 0);
+            const piezas = piezasDe(p);
+            const importe = subtotalPrendasDe(p);
             const bordados = p.renglones.flatMap((r) =>
               bordadosDeRenglon(r).map(
                 (b) =>

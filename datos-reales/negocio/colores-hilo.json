@@ -34,33 +34,22 @@
     {
       "tipo": "clave_duplicada",
       "detalle": "La clave 1082 aparece en 5P (PASSION BERRY, Pantone 2405 C) y en 6U (PEPPERMINT, Pantone 3282 C). Son colores muy distintos, asi que una de las dos lecturas esta mal. Por la secuencia de la columna 5 (1061, 1058...) 5P podria ser 1062. VERIFICAR CONTRA LA CARTA FISICA. Mientras tanto 5P se guarda como '1082?' y no se puede elegir.",
-      "afecta": [
-        "5P",
-        "6U"
-      ]
+      "afecta": ["5P", "6U"]
     },
     {
       "tipo": "nombre_ilegible",
       "detalle": "Nombre tapado por marcatextos en la foto.",
-      "afecta": [
-        "11S",
-        "12C"
-      ]
+      "afecta": ["11S", "12C"]
     },
     {
       "tipo": "clave_ilegible",
       "detalle": "No se alcanza a leer la clave IRIS en la foto (hilos metalicos, posiblemente Art. 825/826 Carton Cone Silver/Gold).",
-      "afecta": [
-        "14N",
-        "14O"
-      ]
+      "afecta": ["14N", "14O"]
     },
     {
       "tipo": "pantone_sin_sufijo",
       "detalle": "La carta imprime '1905' sin la C final; puede ser recorte de la foto.",
-      "afecta": [
-        "1F"
-      ]
+      "afecta": ["1F"]
     }
   ],
   "limite": {

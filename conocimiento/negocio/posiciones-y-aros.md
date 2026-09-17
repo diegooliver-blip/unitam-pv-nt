@@ -2,7 +2,7 @@
 
 > Leído del ERP el 2026-09-14, de los módulos `Posiciones` y `SolicitudLogotipos`, que
 > no estaban descargados hasta hoy. Esto cierra el pendiente P1 de `ESTADO-Y-SIGUIENTE.md`:
-> *"Logotipo: posición con medidas y observaciones"*.
+> _"Logotipo: posición con medidas y observaciones"_.
 
 ---
 
@@ -28,18 +28,18 @@ O sea que **la posición depende de la línea y sublínea de la prenda**, no es 
 global. Una posición "espalda" de una playera no es la misma fila que la "espalda" de una
 bata. La imagen de referencia se llama `{PosicionCompleta}.jpg` (`:43`).
 
-| Campo del ERP | Qué es |
-|---|---|
-| `IdPosicionPrenda` | la llave |
-| `IdGrupo`, `Grupo` | grupo de producto |
-| `IdLinea`, `IdSubLinea` | **de qué prenda es esta posición** |
-| `Posc` | la posición dentro de esa prenda |
-| `Descripcion`, `Especificacion` | cómo se le dice y su detalle |
-| `IdRegion`, `IdTipoPrenda` | región del cuerpo y tipo de prenda |
-| `CDiametro`, `VDiametro` | diámetro |
-| `Principal` | **la posición por omisión de esa prenda** |
-| `Girado` | si el bordado va girado |
-| `Estatus` / `Est` | si sigue vigente |
+| Campo del ERP                   | Qué es                                    |
+| ------------------------------- | ----------------------------------------- |
+| `IdPosicionPrenda`              | la llave                                  |
+| `IdGrupo`, `Grupo`              | grupo de producto                         |
+| `IdLinea`, `IdSubLinea`         | **de qué prenda es esta posición**        |
+| `Posc`                          | la posición dentro de esa prenda          |
+| `Descripcion`, `Especificacion` | cómo se le dice y su detalle              |
+| `IdRegion`, `IdTipoPrenda`      | región del cuerpo y tipo de prenda        |
+| `CDiametro`, `VDiametro`        | diámetro                                  |
+| `Principal`                     | **la posición por omisión de esa prenda** |
+| `Girado`                        | si el bordado va girado                   |
+| `Estatus` / `Est`               | si sigue vigente                          |
 
 `Principal` es interesante para el mostrador: hay una posición por omisión por prenda, así
 que el primer logotipo no debería obligar a elegir posición.
@@ -51,10 +51,10 @@ que el primer logotipo no debería obligar a elegir posición.
 `spu_MedidasPorTallas_Sel(pIdPosicionPrenda)` devuelve, por cada talla, **dos juegos**
 (`Unitam.Core/Posiciones/DTO/Talla.cs`):
 
-| | Talla | Ancho | Alto | Diámetro | Vigente |
-|---|---|---|---|---|---|
+|                   | Talla     | Ancho     | Alto     | Diámetro     | Vigente     |
+| ----------------- | --------- | --------- | -------- | ------------ | ----------- |
 | **Nu** (numérica) | `NuTalla` | `NuAncho` | `NuAlto` | `NuDiametro` | `NuEstatus` |
-| **Al** (alfa) | `AlTalla` | `AlAncho` | `AlAlto` | `AlDiametro` | `AlEstatus` |
+| **Al** (alfa)     | `AlTalla` | `AlAncho` | `AlAlto` | `AlDiametro` | `AlEstatus` |
 
 Son las dos escalas de talla que UNITAM maneja en paralelo: numérica (32, 34, 36…) y alfa
 (CH, M, G…). `AlTalla == "UN"` es **unitalla**, y el ERP la trata aparte: si hay unitalla
@@ -79,12 +79,12 @@ en el área de bordado.
 Eso conecta con la otra mitad, que vive en `Unitam.Core/SolicitudLogotipos/Models/ManualMedidasEditor.cs:1351`:
 
 | Aro | Holgura (px por cm) |
-|---|---|
-| 5.5 | 50 |
-| 8.5 | 35 |
-| 11 | 32 |
-| 13 | 32 |
-| 28 | 17 |
+| --- | ------------------- |
+| 5.5 | 50                  |
+| 8.5 | 35                  |
+| 11  | 32                  |
+| 13  | 32                  |
+| 28  | 17                  |
 
 `medida = (coordenada final − coordenada inicial) / holgura`, **truncado** a un decimal
 (`:1335-1346`). Un aro fuera de la lista da holgura 0 y rompe el cálculo.

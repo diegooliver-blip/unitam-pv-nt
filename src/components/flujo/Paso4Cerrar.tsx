@@ -24,7 +24,7 @@ import { ESTATUS, PAQUETERIAS, SUCURSALES, formatoMXN } from "@/lib/datos-reales
 import { bordadosDeRenglon, cargosDe, costoBordadoDe, usePedido } from "@/lib/pedido-erp";
 import { precioBordado } from "@/lib/bordado";
 import { listaValida } from "@/lib/precios";
-import { serviciosDe } from "@/lib/calculo";
+import { serviciosDe, subtotalPrendasDe } from "@/lib/calculo";
 import { faltanDigitalizaciones, motivoDigitalizacion } from "@/lib/digitalizacion";
 import { faltaExistencia, motivoExistencia, sinVerificar, sucursalEsLibre } from "@/lib/existencia";
 import {
@@ -40,6 +40,7 @@ import { faltaParaCotizar, faltaParaPedido, PROSPECTO_VACIO } from "@/lib/cotiza
 import { folioSugerido } from "@/lib/pedido-erp";
 import { faltaDomicilio, motivoDomicilio } from "@/lib/domicilio";
 import { esMostrador } from "@/lib/sat";
+import { bloqueosParaLevantar } from "@/lib/cierre";
 import { bordadosImposibles, falta3D, motivo3D } from "@/lib/limites-logo";
 import { logotiposSinPrecio } from "@/lib/cotizacion-vida";
 import {
@@ -217,6 +218,22 @@ export function Paso4Cerrar({ onAtras }: { onAtras: () => void }) {
   const hayBordado =
     opciones.incluirLogo &&
     partidas.some((p) => p.renglones.some((r) => bordadosDeRenglon(r).length > 0));
+
+  /* Lo que impide levantar el pedido lo decide cierre.ts, no esta pantalla.
+   * Antes eran diez condiciones dentro del `disabled` del botón, y el
+   * checklist calculaba lo mismo por su lado: dos verdades del cierre que
+   * podían desmentirse entre sí. Ahora la lista es una sola. */
+  const impedimentos = bloqueosParaLevantar({
+    encabezado: e,
+    partidas,
+    totales: t,
+    entrega,
+    firma,
+    incluirLogo: opciones.incluirLogo,
+    pagos,
+    aCobrar: aCobrarHoy,
+  });
+
   const suc = SUCURSALES.find((s) => s.clave === e.sucursal);
   const inicial = ESTATUS.find((s) => s.codigo === "A1");
   const totalContado = useContador(t.total);
@@ -335,7 +352,7 @@ export function Paso4Cerrar({ onAtras }: { onAtras: () => void }) {
       {/* Desglose por partida y por talla */}
       <ul className="mt-5 space-y-3 [&>li]:stagger">
         {partidas.map((p, iP) => {
-          const prendas = p.renglones.reduce((a, r) => a + r.cantidad * r.precio, 0);
+          const prendas = subtotalPrendasDe(p);
           const bordado = costoBordadoDe(p);
           const foto = fotoDe(p.modelo);
           return (
@@ -1106,18 +1123,7 @@ export function Paso4Cerrar({ onAtras }: { onAtras: () => void }) {
         <button
           type="button"
           onClick={confirmar}
-          disabled={
-            partidas.length === 0 ||
-            (hayBordado && !firma) ||
-            faltaDigi.length > 0 ||
-            faltaStock.length > 0 ||
-            faltaDir.length > 0 ||
-            bordadoImposible.length > 0 ||
-            sin3D.length > 0 ||
-            sinPrecioLogo.length > 0 ||
-            regaladas.length > 0 ||
-            cobroBloqueado(faltaCobro)
-          }
+          disabled={impedimentos.length > 0}
           className="touch press cta-primario inline-flex flex-1 items-center justify-center gap-2 rounded-xl px-6 text-base font-bold text-primary-foreground shadow-[var(--shadow-glow)] disabled:cursor-not-allowed disabled:bg-muted disabled:bg-none disabled:text-muted-foreground"
         >
           <Check className="size-5" strokeWidth={3} />

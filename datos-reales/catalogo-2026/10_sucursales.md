@@ -1,12 +1,13 @@
 # UNITAM — CATÁLOGO 2026
+
 ## Sección: 10 sucursales
 
 ---
+
 ## Página 63
 
-
-
 ---
+
 ## Página 64
 
 SUCURSALES
@@ -83,6 +84,7 @@ Tel, (644) 413-9942 /414-6039 Tel. (618) 810-1607 /810-1635 Tel, (55) 7844-4662 
 63 cdobregoncunitam.com durengoGunitamcom intcalcoQunitam.com
 
 ---
+
 ## Página 65
 
 SUCURSALES
@@ -166,6 +168,7 @@ Tel. (81) 1356-9824 /8282-5604 Oaxaca CP 71233 Tel. (899) 923-6884 /925-3580
 monterreyeloycavazosdunitam.com oRxacagpeGunitam.com reynosaGunitam.com 64
 
 ---
+
 ## Página 66
 
 SUCURSALES
@@ -176,8 +179,7 @@ Blvd. Jesús V. Sánchez 42842, Col. Ámerica, 9* Avenida Norte K83 A Locales 1 
 Saltillo, Coahuila, CP. 25203 Col. Centro, Tapachula, Chiapas CP: 30700. Tagle y Campero, Zona Centro, Veracruz
 Tel, (844) 688-4446 / 688-5773 Tel. (962) 688-9224 / 626-4029 Veracruz CP.91700
 saltilloamericacunitam.com. tapachulasunitam.com Tel, (229)' SENA
-versruzaunitam.com
-0) A USTIANO Qrenic 4128 te, Col.San An (Q) VERACRUZBOCA DEL RÍO
+versruzaunitam.com 0) A USTIANO Qrenic 4128 te, Col.San An (Q) VERACRUZBOCA DEL RÍO
 Av Insurgentes ol.San Antonio A
 Av. Venustiano Carranza 41921, Col. República Entre calles Ures y San Luis ori UA
 Poniente, Saltillo, Coahuila, CP. 25265 Tepic, Nayarit C.P.63159 Tal 09) Ereoe 1375-3702

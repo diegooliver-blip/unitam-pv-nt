@@ -64,23 +64,188 @@
   "ranurasPrevisualizacion": {
     "nota": "El CONTEO es real (Diego, 2026-09-15). Las coordenadas, el nombre de region y la clave del catalogo son PENDIENTE. Estas ranuras NO sustituyen ni ocultan ninguna fila del catalogo: solo dicen cuantas casillas tiene el dibujo.",
     "frente": [
-      { "posicion": 1, "vista": "frente", "nombreRegion": null, "poscTop": null, "poscLeft": null, "clavesCatalogo": [], "maxAncho": null, "maxAlto": null, "maxDiametro": null, "estado": "PENDIENTE" },
-      { "posicion": 2, "vista": "frente", "nombreRegion": null, "poscTop": null, "poscLeft": null, "clavesCatalogo": [], "maxAncho": null, "maxAlto": null, "maxDiametro": null, "estado": "PENDIENTE" },
-      { "posicion": 3, "vista": "frente", "nombreRegion": null, "poscTop": null, "poscLeft": null, "clavesCatalogo": [], "maxAncho": null, "maxAlto": null, "maxDiametro": null, "estado": "PENDIENTE" },
-      { "posicion": 4, "vista": "frente", "nombreRegion": null, "poscTop": null, "poscLeft": null, "clavesCatalogo": [], "maxAncho": null, "maxAlto": null, "maxDiametro": null, "estado": "PENDIENTE" },
-      { "posicion": 5, "vista": "frente", "nombreRegion": null, "poscTop": null, "poscLeft": null, "clavesCatalogo": [], "maxAncho": null, "maxAlto": null, "maxDiametro": null, "estado": "PENDIENTE" },
-      { "posicion": 6, "vista": "frente", "nombreRegion": null, "poscTop": null, "poscLeft": null, "clavesCatalogo": [], "maxAncho": null, "maxAlto": null, "maxDiametro": null, "estado": "PENDIENTE" },
-      { "posicion": 7, "vista": "frente", "nombreRegion": null, "poscTop": null, "poscLeft": null, "clavesCatalogo": [], "maxAncho": null, "maxAlto": null, "maxDiametro": null, "estado": "PENDIENTE" },
-      { "posicion": 8, "vista": "frente", "nombreRegion": null, "poscTop": null, "poscLeft": null, "clavesCatalogo": [], "maxAncho": null, "maxAlto": null, "maxDiametro": null, "estado": "PENDIENTE" },
-      { "posicion": 9, "vista": "frente", "nombreRegion": null, "poscTop": null, "poscLeft": null, "clavesCatalogo": [], "maxAncho": null, "maxAlto": null, "maxDiametro": null, "estado": "PENDIENTE" },
-      { "posicion": 10, "vista": "frente", "nombreRegion": null, "poscTop": null, "poscLeft": null, "clavesCatalogo": [], "maxAncho": null, "maxAlto": null, "maxDiametro": null, "estado": "PENDIENTE" },
-      { "posicion": 11, "vista": "frente", "nombreRegion": null, "poscTop": null, "poscLeft": null, "clavesCatalogo": [], "maxAncho": null, "maxAlto": null, "maxDiametro": null, "estado": "PENDIENTE" },
-      { "posicion": 12, "vista": "frente", "nombreRegion": null, "poscTop": null, "poscLeft": null, "clavesCatalogo": [], "maxAncho": null, "maxAlto": null, "maxDiametro": null, "estado": "PENDIENTE" }
+      {
+        "posicion": 1,
+        "vista": "frente",
+        "nombreRegion": null,
+        "poscTop": null,
+        "poscLeft": null,
+        "clavesCatalogo": [],
+        "maxAncho": null,
+        "maxAlto": null,
+        "maxDiametro": null,
+        "estado": "PENDIENTE"
+      },
+      {
+        "posicion": 2,
+        "vista": "frente",
+        "nombreRegion": null,
+        "poscTop": null,
+        "poscLeft": null,
+        "clavesCatalogo": [],
+        "maxAncho": null,
+        "maxAlto": null,
+        "maxDiametro": null,
+        "estado": "PENDIENTE"
+      },
+      {
+        "posicion": 3,
+        "vista": "frente",
+        "nombreRegion": null,
+        "poscTop": null,
+        "poscLeft": null,
+        "clavesCatalogo": [],
+        "maxAncho": null,
+        "maxAlto": null,
+        "maxDiametro": null,
+        "estado": "PENDIENTE"
+      },
+      {
+        "posicion": 4,
+        "vista": "frente",
+        "nombreRegion": null,
+        "poscTop": null,
+        "poscLeft": null,
+        "clavesCatalogo": [],
+        "maxAncho": null,
+        "maxAlto": null,
+        "maxDiametro": null,
+        "estado": "PENDIENTE"
+      },
+      {
+        "posicion": 5,
+        "vista": "frente",
+        "nombreRegion": null,
+        "poscTop": null,
+        "poscLeft": null,
+        "clavesCatalogo": [],
+        "maxAncho": null,
+        "maxAlto": null,
+        "maxDiametro": null,
+        "estado": "PENDIENTE"
+      },
+      {
+        "posicion": 6,
+        "vista": "frente",
+        "nombreRegion": null,
+        "poscTop": null,
+        "poscLeft": null,
+        "clavesCatalogo": [],
+        "maxAncho": null,
+        "maxAlto": null,
+        "maxDiametro": null,
+        "estado": "PENDIENTE"
+      },
+      {
+        "posicion": 7,
+        "vista": "frente",
+        "nombreRegion": null,
+        "poscTop": null,
+        "poscLeft": null,
+        "clavesCatalogo": [],
+        "maxAncho": null,
+        "maxAlto": null,
+        "maxDiametro": null,
+        "estado": "PENDIENTE"
+      },
+      {
+        "posicion": 8,
+        "vista": "frente",
+        "nombreRegion": null,
+        "poscTop": null,
+        "poscLeft": null,
+        "clavesCatalogo": [],
+        "maxAncho": null,
+        "maxAlto": null,
+        "maxDiametro": null,
+        "estado": "PENDIENTE"
+      },
+      {
+        "posicion": 9,
+        "vista": "frente",
+        "nombreRegion": null,
+        "poscTop": null,
+        "poscLeft": null,
+        "clavesCatalogo": [],
+        "maxAncho": null,
+        "maxAlto": null,
+        "maxDiametro": null,
+        "estado": "PENDIENTE"
+      },
+      {
+        "posicion": 10,
+        "vista": "frente",
+        "nombreRegion": null,
+        "poscTop": null,
+        "poscLeft": null,
+        "clavesCatalogo": [],
+        "maxAncho": null,
+        "maxAlto": null,
+        "maxDiametro": null,
+        "estado": "PENDIENTE"
+      },
+      {
+        "posicion": 11,
+        "vista": "frente",
+        "nombreRegion": null,
+        "poscTop": null,
+        "poscLeft": null,
+        "clavesCatalogo": [],
+        "maxAncho": null,
+        "maxAlto": null,
+        "maxDiametro": null,
+        "estado": "PENDIENTE"
+      },
+      {
+        "posicion": 12,
+        "vista": "frente",
+        "nombreRegion": null,
+        "poscTop": null,
+        "poscLeft": null,
+        "clavesCatalogo": [],
+        "maxAncho": null,
+        "maxAlto": null,
+        "maxDiametro": null,
+        "estado": "PENDIENTE"
+      }
     ],
     "espalda": [
-      { "posicion": 1, "vista": "espalda", "nombreRegion": null, "poscTop": null, "poscLeft": null, "clavesCatalogo": [], "maxAncho": null, "maxAlto": null, "maxDiametro": null, "estado": "PENDIENTE" },
-      { "posicion": 2, "vista": "espalda", "nombreRegion": null, "poscTop": null, "poscLeft": null, "clavesCatalogo": [], "maxAncho": null, "maxAlto": null, "maxDiametro": null, "estado": "PENDIENTE" },
-      { "posicion": 3, "vista": "espalda", "nombreRegion": null, "poscTop": null, "poscLeft": null, "clavesCatalogo": [], "maxAncho": null, "maxAlto": null, "maxDiametro": null, "estado": "PENDIENTE" }
+      {
+        "posicion": 1,
+        "vista": "espalda",
+        "nombreRegion": null,
+        "poscTop": null,
+        "poscLeft": null,
+        "clavesCatalogo": [],
+        "maxAncho": null,
+        "maxAlto": null,
+        "maxDiametro": null,
+        "estado": "PENDIENTE"
+      },
+      {
+        "posicion": 2,
+        "vista": "espalda",
+        "nombreRegion": null,
+        "poscTop": null,
+        "poscLeft": null,
+        "clavesCatalogo": [],
+        "maxAncho": null,
+        "maxAlto": null,
+        "maxDiametro": null,
+        "estado": "PENDIENTE"
+      },
+      {
+        "posicion": 3,
+        "vista": "espalda",
+        "nombreRegion": null,
+        "poscTop": null,
+        "poscLeft": null,
+        "clavesCatalogo": [],
+        "maxAncho": null,
+        "maxAlto": null,
+        "maxDiametro": null,
+        "estado": "PENDIENTE"
+      }
     ]
   },
   "modosDeMedida": {

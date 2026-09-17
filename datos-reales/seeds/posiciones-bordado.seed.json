@@ -48,29 +48,77 @@
   {
     "categoria": "bata-clinica",
     "posiciones": [
-      { "claveInternaPos": "PECHO_IZQ", "nombre": "Pecho izquierdo", "xPct": 38, "yPct": 24, "anchoMaxPct": 13 },
-      { "claveInternaPos": "PECHO_DER", "nombre": "Pecho derecho", "xPct": 62, "yPct": 24, "anchoMaxPct": 13 }
+      {
+        "claveInternaPos": "PECHO_IZQ",
+        "nombre": "Pecho izquierdo",
+        "xPct": 38,
+        "yPct": 24,
+        "anchoMaxPct": 13
+      },
+      {
+        "claveInternaPos": "PECHO_DER",
+        "nombre": "Pecho derecho",
+        "xPct": 62,
+        "yPct": 24,
+        "anchoMaxPct": 13
+      }
     ]
   },
   {
     "categoria": "filipina",
     "posiciones": [
-      { "claveInternaPos": "PECHO_IZQ", "nombre": "Pecho izquierdo", "xPct": 37, "yPct": 22, "anchoMaxPct": 12 },
-      { "claveInternaPos": "PECHO_DER", "nombre": "Pecho derecho", "xPct": 63, "yPct": 22, "anchoMaxPct": 12 }
+      {
+        "claveInternaPos": "PECHO_IZQ",
+        "nombre": "Pecho izquierdo",
+        "xPct": 37,
+        "yPct": 22,
+        "anchoMaxPct": 12
+      },
+      {
+        "claveInternaPos": "PECHO_DER",
+        "nombre": "Pecho derecho",
+        "xPct": 63,
+        "yPct": 22,
+        "anchoMaxPct": 12
+      }
     ]
   },
   {
     "categoria": "chamarra-industrial",
     "posiciones": [
-      { "claveInternaPos": "PECHO_IZQ", "nombre": "Pecho izquierdo", "xPct": 38, "yPct": 26, "anchoMaxPct": 14 },
-      { "claveInternaPos": "PECHO_DER", "nombre": "Pecho derecho", "xPct": 62, "yPct": 26, "anchoMaxPct": 14 }
+      {
+        "claveInternaPos": "PECHO_IZQ",
+        "nombre": "Pecho izquierdo",
+        "xPct": 38,
+        "yPct": 26,
+        "anchoMaxPct": 14
+      },
+      {
+        "claveInternaPos": "PECHO_DER",
+        "nombre": "Pecho derecho",
+        "xPct": 62,
+        "yPct": 26,
+        "anchoMaxPct": 14
+      }
     ]
   },
   {
     "categoria": "playera-industrial",
     "posiciones": [
-      { "claveInternaPos": "PECHO_IZQ", "nombre": "Pecho izquierdo", "xPct": 39, "yPct": 25, "anchoMaxPct": 12 },
-      { "claveInternaPos": "PECHO_DER", "nombre": "Pecho derecho", "xPct": 61, "yPct": 25, "anchoMaxPct": 12 }
+      {
+        "claveInternaPos": "PECHO_IZQ",
+        "nombre": "Pecho izquierdo",
+        "xPct": 39,
+        "yPct": 25,
+        "anchoMaxPct": 12
+      },
+      {
+        "claveInternaPos": "PECHO_DER",
+        "nombre": "Pecho derecho",
+        "xPct": 61,
+        "yPct": 25,
+        "anchoMaxPct": 12
+      }
     ]
   },
   {
@@ -99,13 +147,25 @@
   {
     "categoria": "pantalon-quirurgico",
     "posiciones": [
-      { "claveInternaPos": "PECHO_DER", "nombre": "Frente derecho", "xPct": 64, "yPct": 20, "anchoMaxPct": 12 }
+      {
+        "claveInternaPos": "PECHO_DER",
+        "nombre": "Frente derecho",
+        "xPct": 64,
+        "yPct": 20,
+        "anchoMaxPct": 12
+      }
     ]
   },
   {
     "categoria": "pantalon-industrial",
     "posiciones": [
-      { "claveInternaPos": "PECHO_DER", "nombre": "Frente derecho", "xPct": 64, "yPct": 20, "anchoMaxPct": 12 }
+      {
+        "claveInternaPos": "PECHO_DER",
+        "nombre": "Frente derecho",
+        "xPct": 64,
+        "yPct": 20,
+        "anchoMaxPct": 12
+      }
     ]
   }
 ]

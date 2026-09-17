@@ -5,7 +5,8 @@ import { faltaExistencia, motivoExistencia, sinVerificar, sucursalEsLibre } from
 import { estadoEntrega, motivoEntrega } from "@/lib/entrega-plazo";
 import { faltaDomicilio, motivoDomicilio } from "@/lib/domicilio";
 import { anticipoDe } from "@/lib/anticipo";
-import { formaDe, metodoDePago, type Pago } from "@/lib/pago";
+import { cobroBloqueado, faltaParaCobrar, formaDe, metodoDePago, type Pago } from "@/lib/pago";
+import { esMostrador } from "@/lib/sat";
 import { bordadosImposibles, falta3D, motivo3D } from "@/lib/limites-logo";
 import { logotiposSinPrecio } from "@/lib/cotizacion-vida";
 import { bordadosDeRenglon } from "@/lib/calculo";
@@ -275,4 +276,96 @@ export function avisos(puntos: PuntoDeCierre[]): PuntoDeCierre[] {
 export function avance(puntos: PuntoDeCierre[]): number {
   if (puntos.length === 0) return 0;
   return puntos.filter((p) => p.estado === "listo").length / puntos.length;
+}
+
+/* ── Lo que impide levantar el pedido ───────────────────────────────────── */
+
+/** Qué necesita saber la regla de cierre. Nada de esto se calcula en pantalla. */
+export type ContextoDeLevantar = {
+  encabezado: Encabezado;
+  partidas: Partida[];
+  totales: Totales;
+  entrega: Entrega;
+  firma: string | null;
+  incluirLogo: boolean;
+  pagos: readonly Pago[];
+  /** Lo que se está cobrando hoy: el anticipo mínimo, o lo que se haya subido. */
+  aCobrar: number;
+};
+
+/* POR QUÉ ESTÁ AQUÍ Y NO EN LA PANTALLA.
+ *
+ * Esta lista vivía como diez condiciones encadenadas dentro del `disabled` del
+ * botón "Levantar el pedido", mientras `revisarCierre` —arriba, en este mismo
+ * archivo— calculaba lo mismo para el checklist. Dos verdades del cierre, una
+ * en JSX y otra en lib: en cuanto una cambiaba, el checklist decía "todo en
+ * orden" y el botón seguía muerto, o al revés.
+ *
+ * Devuelve los motivos, no un booleano, porque la pantalla tiene que poder
+ * decir QUÉ falta. Vacío = se puede levantar.
+ */
+export function bloqueosParaLevantar(c: ContextoDeLevantar): string[] {
+  const motivos: string[] = [];
+
+  if (c.partidas.length === 0) motivos.push("El pedido está vacío.");
+
+  /* Un pedido con bordado necesita firma; uno sin bordado no tiene diseño que
+   * aprobar, y pedirla sería un trámite inventado. */
+  const hayBordado =
+    c.incluirLogo &&
+    c.partidas.some((p) => p.renglones.some((r) => bordadosDeRenglon(r).length > 0));
+  if (hayBordado && !c.firma) motivos.push("Falta la firma de aprobación del bordado.");
+
+  /* R24 · Sin la línea de digitalización el pedido no recibe seguimiento. */
+  const servicios = serviciosDe(c.partidas);
+  if (
+    faltanDigitalizaciones(
+      c.partidas,
+      servicios.map((x) => x.detalle),
+    ).length > 0
+  )
+    motivos.push("Falta la línea de digitalización de algún logotipo.");
+
+  /* R1 y R2 · Existencia, traducidas de ValidarInventario.cs. */
+  if (faltaExistencia(c.partidas, sucursalEsLibre(c.encabezado.sucursal)).length > 0)
+    motivos.push("Hay piezas sin existencia confirmada.");
+
+  /* Si no es entrega local, el domicilio va completo o el pedido no sale. */
+  if (faltaDomicilio(c.entrega).length > 0) motivos.push("El domicilio de envío está incompleto.");
+
+  /* Prendas que no aceptan bordado y mínimo de piezas del 3D. */
+  if (bordadosImposibles(c.partidas).length > 0)
+    motivos.push("Hay bordado pedido en una prenda que no lo acepta.");
+  if (falta3D(c.partidas).length > 0) motivos.push("El bordado 3D no llega al mínimo de piezas.");
+
+  /* Nada se regala: ni una prenda sin precio en la lista, ni un logotipo sin
+   * cotizar. */
+  if (logotiposSinPrecio(c.partidas).length > 0)
+    motivos.push("Hay un logotipo cuya variante no está cotizada.");
+  if (c.partidas.some((p) => p.renglones.some((r) => r.cantidad > 0 && r.precio <= 0)))
+    motivos.push("Hay piezas sin precio en la lista elegida.");
+
+  /* R26 · Cobro: umbral de anticipo, forma de pago y lo que exige el SAT si
+   * se va a facturar. */
+  const facturar = Boolean(c.encabezado.rfc.trim()) && !esMostrador(c.encabezado.rfc);
+  const logosRelacionados = servicios.filter(
+    (x) => x.detalle.logo.trim() || x.detalle.logoNombre.trim(),
+  ).length;
+  const faltaCobro = faltaParaCobrar({
+    aCobrar: c.aCobrar,
+    pagos: c.pagos,
+    hayDigitalizacion: servicios.length > 0,
+    logosRelacionados,
+    regimenFiscal: c.encabezado.regimenFiscal,
+    facturar,
+  });
+  if (cobroBloqueado(faltaCobro))
+    motivos.push(...faltaCobro.filter((f) => f.bloquea).map((f) => f.que));
+
+  return motivos;
+}
+
+/** Atajo legible para el `disabled` del botón. */
+export function sePuedeLevantar(c: ContextoDeLevantar): boolean {
+  return bloqueosParaLevantar(c).length === 0;
 }

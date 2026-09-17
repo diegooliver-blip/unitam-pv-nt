@@ -32,6 +32,7 @@ No omitas ningún campo, botón o columna listado abajo: cada uno representa una
 Sidebar principal con secciones (algunas detectadas completas, otras a completar cuando el usuario aporte más capturas):
 
 ### Sección "Ventas" (completamente mapeada)
+
 - Cotizaciones
 - Pedidos
 - Facturas
@@ -58,6 +59,7 @@ Sidebar principal con secciones (algunas detectadas completas, otras a completar
 - Venta por Lista (submenú desplegable, contenido pendiente de más detalle)
 
 ### Otras secciones del sidebar (nombres confirmados, contenido pendiente)
+
 - CRM
 - Distribución
 - Compras
@@ -69,6 +71,7 @@ Sidebar principal con secciones (algunas detectadas completas, otras a completar
 ### 4.1 Pedidos → Nuevo Pedido (pantalla principal, la más usada)
 
 **Encabezado / metadatos del pedido:**
+
 - Cliente: campo de búsqueda con autocompletado + botón para agregar cliente nuevo (abre alta de cliente, ver 4.5) + botón de acceso a detalle/perfil del cliente.
 - Línea secundaria mostrando los datos del cliente ya seleccionado.
 - RFC (se autocompleta del cliente, editable).
@@ -78,6 +81,7 @@ Sidebar principal con secciones (algunas detectadas completas, otras a completar
 - Paquetería: indicador de método de envío asociado (se actualiza según selección de entrega/dirección).
 
 **Panel de totales (siempre visible, tipo resumen fijo):**
+
 - Fecha del pedido.
 - Sub Total, IVA, Total (IVA desglosado).
 - Monto Apartado (para pedidos con anticipo).
@@ -86,6 +90,7 @@ Sidebar principal con secciones (algunas detectadas completas, otras a completar
 - Total general destacado visualmente (mantener el concepto de "monto final siempre visible y prominente", inspirado en el display tipo caja registradora del sistema viejo, pero con estética moderna).
 
 **Tabla de partidas del pedido** (línea por línea de productos agregados):
+
 - Columnas: posición, SKU, modelo/SKU relacionado, MC, grupo, lista de precios aplicada, cantidad, precio unitario, número de prendas, costo de bordado, costo de cintas, importe, IVA, subtotal.
 - Acciones por partida: editar, duplicar, reutilizar (copiar configuración a nueva línea), expandir/contraer (ver detalle de tallas/colores dentro de una misma línea agregada), eliminar.
 - Acción global "Agregar Prenda" → abre el selector de Productos (4.3).
@@ -94,6 +99,7 @@ Sidebar principal con secciones (algunas detectadas completas, otras a completar
 - Acción "Super Fast": modo de captura acelerada (probablemente por código/SKU directo sin abrir modal completo) — proponer como atajo de teclado/captura rápida por código de barras en el rediseño.
 
 **Opciones del pedido (toggles):**
+
 - Surtir Parcial (permite entregar el pedido incompleto).
 - Prendas Dañadas.
 - Todo MC.
@@ -104,22 +110,26 @@ Sidebar principal con secciones (algunas detectadas completas, otras a completar
 - Cambiar Lista de Precios (aplicar otra lista de precios a todo el pedido).
 
 **Información de agente/estatus:**
+
 - Agente que realiza la venta (para comisiones).
 - Estatus del pedido (solo lectura hasta que avanza el flujo).
 - Fletes (detalle de costo de envío, con submenú).
 
 **Sección "Bordados e Impresiones":**
+
 - Tabla independiente para personalización de prendas: clave, descripción, estilo, texto a bordar/imprimir, cantidad, lista de precios, precio unitario, importe, IVA, subtotal.
 - Selector de Logotipo (imagen/diseño a aplicar).
 - Datos de Posición del bordado en la prenda (claves de línea, sub-línea y posición — catálogo interno de dónde va el bordado en la prenda, ej. pecho, manga, espalda).
 - Acciones: agregar, editar, eliminar, "convertir en estilo" (guardar esta combinación como estilo reutilizable).
 
 **Tabs inferiores del pedido (tratar como sub-secciones del mismo documento, no pantallas separadas):**
+
 - Resumen del Pedido (vista actual descrita arriba).
 - Cintas (gestión de cintas/detalles adicionales de empaque o identificación — pendiente detalle exacto).
 - Entregas (probablemente desglose de fechas/sucursal de entrega si el pedido se entrega en partes — pendiente detalle exacto).
 
 **Modal "Observaciones" (accesible desde botón Observ.):**
+
 - Textarea de observaciones con texto legal precargado por default (editable), ejemplo real capturado:
   - "Una vez facturado el apartado no se aceptará ningún tipo de modificación, devolución o cancelación."
   - "Es obligatorio presentar este comprobante para la entrega del pedido."
@@ -173,6 +183,7 @@ Este es el componente crítico de captura de línea de pedido. Debe permitir:
 Modal/formulario con dos secciones (tabs): **Datos Generales** y **Direcciones de Envío** (contenido de este segundo tab pendiente de captura).
 
 **Datos Generales:**
+
 - Clave, Nombre, Nombre Corto (con acciones de vista previa y exportar/documento junto al campo).
 - Tipo de Cliente: Venta mostrador / Persona Física / Persona Moral (con sus claves de catálogo fiscal SAT).
 - RFC.

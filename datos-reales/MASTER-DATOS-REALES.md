@@ -11,22 +11,22 @@ de pedidos en sucursal que sustituye al ERP/POS de escritorio actual).
 
 ## 0. Resumen en catorce cifras
 
-| Dato real | Valor | Origen |
-|---|---:|---|
-| Renglones de pedido del ERP leídos (ene–ago 2026) | **2 047 255** | CSV del ERP (1.49 GB) |
-| Documentos únicos (serie + folio) | **159 902** | idem |
-| RFC de clientes distintos | **75 915** | idem |
-| **Sucursales / empresas reales** | **102** | idem |
-| **Estatus reales del ciclo de pedido** | **27** | idem |
-| **Listas de precios reales** | **4** | idem |
-| Productos del catálogo curado | **97** | `seeds/productos.seed.json` |
-| Variantes (SKU + talla + color) con precio | **525** | `seeds/variantes.seed.json` |
-| SKUs con precio de lista del ERP | **442** | `excel/SKUsPosicionesTamanosLogos.xlsx` |
-| Reglas de posición de bordado (línea/sublínea/clave × talla) | **9 548** | idem |
-| Logotipos del índice de Sucursal Norte | **26 859** (5 085 con arte publicado) | `excel/logos_norte.xlsx` |
-| Claves de sucursal/almacén del ERP | **674** | `erp/sucursales.csv` |
-| Modelos base con material, manga y rango de precio | **88** | `catalogo-bordado/variantes_producto.csv` |
-| Tipos de personalización reales | **7** | `catalogo-bordado/tamanos_logotipos.csv` |
+| Dato real                                                    |                                 Valor | Origen                                    |
+| ------------------------------------------------------------ | ------------------------------------: | ----------------------------------------- |
+| Renglones de pedido del ERP leídos (ene–ago 2026)            |                         **2 047 255** | CSV del ERP (1.49 GB)                     |
+| Documentos únicos (serie + folio)                            |                           **159 902** | idem                                      |
+| RFC de clientes distintos                                    |                            **75 915** | idem                                      |
+| **Sucursales / empresas reales**                             |                               **102** | idem                                      |
+| **Estatus reales del ciclo de pedido**                       |                                **27** | idem                                      |
+| **Listas de precios reales**                                 |                                 **4** | idem                                      |
+| Productos del catálogo curado                                |                                **97** | `seeds/productos.seed.json`               |
+| Variantes (SKU + talla + color) con precio                   |                               **525** | `seeds/variantes.seed.json`               |
+| SKUs con precio de lista del ERP                             |                               **442** | `excel/SKUsPosicionesTamanosLogos.xlsx`   |
+| Reglas de posición de bordado (línea/sublínea/clave × talla) |                             **9 548** | idem                                      |
+| Logotipos del índice de Sucursal Norte                       | **26 859** (5 085 con arte publicado) | `excel/logos_norte.xlsx`                  |
+| Claves de sucursal/almacén del ERP                           |                               **674** | `erp/sucursales.csv`                      |
+| Modelos base con material, manga y rango de precio           |                                **88** | `catalogo-bordado/variantes_producto.csv` |
+| Tipos de personalización reales                              |                                 **7** | `catalogo-bordado/tamanos_logotipos.csv`  |
 
 ---
 
@@ -38,16 +38,16 @@ El archivo **no se copia al repo** (1.49 GB); lo que vive aquí son sus catálog
 
 **Cobertura temporal:** 2026-01-01 → 2026-08-31 (8 meses completos).
 
-| Mes | Renglones |
-|---|---:|
-| 2026-01 | 235 376 |
-| 2026-02 | 234 248 |
-| 2026-03 | 274 480 |
-| 2026-04 | 258 278 |
-| 2026-05 | 245 845 |
-| 2026-06 | 273 268 |
-| 2026-07 | 281 883 |
-| 2026-08 | 243 877 |
+| Mes     | Renglones |
+| ------- | --------: |
+| 2026-01 |   235 376 |
+| 2026-02 |   234 248 |
+| 2026-03 |   274 480 |
+| 2026-04 |   258 278 |
+| 2026-05 |   245 845 |
+| 2026-06 |   273 268 |
+| 2026-07 |   281 883 |
+| 2026-08 |   243 877 |
 
 ### 1.1 Las 102 sucursales reales — RESUELVE el bloqueador 12.1 #1 de la auditoría
 
@@ -75,6 +75,7 @@ SNMIGUEL, MCUAUHTEMOC, YMERIDA2, ESCOBEDO, TEPIC, TLALNEPANTLA, 2ZAAVIACION, 2GU
 2OAXACA, TLRIOJA, TLCHAPALA, TJOTAY, SCRUBS, **PRUEBAS**.
 
 Notas de negocio que se leen directo de esta lista:
+
 - **PRUEBAS** es la sucursal de los screenshots del ERP: entorno de desarrollo, no producción.
 - **FORTLAUDER** (Fort Lauderdale) implica operación fuera de México.
 - **WEBVTALINEA** y **CATALOGO** son canales de venta, no sucursales físicas.
@@ -87,35 +88,35 @@ Notas de negocio que se leen directo de esta lista:
 Cada estatus trae su clave interna (`cve_estatus`) y su volumen real. Este es el ciclo de vida
 completo que la UI nueva debe representar con badges humanos y color.
 
-| Clave | Estatus (texto del ERP) | Renglones | Etapa |
-|---|---|---:|---|
-| `A1` | ABIERTO | 13 854 | Captura |
-| `B` | ASIGNADO | 158 695 | Captura |
-| `E1` | IMPRESO | 153 913 | Captura |
-| `O` | FACTURADO | 157 478 | Facturación |
-| `F` | SURTIDO | 150 389 | Surtido |
-| `G` | SURTIDO PARCIAL | 30 358 | Surtido |
-| `I0` | ENTRO A BORDADOS | 96 439 | Personalización |
-| `SB` | SALIÓ DE BORDADOS | 93 721 | Personalización |
-| `I1` | ENTRO A SERIGRAFIA | 5 174 | Personalización |
-| `SS` | SALIÓ DE SERIGRAFÍA | 4 992 | Personalización |
-| `I2` | ENTRO A ARREGLOS | 10 500 | Retrabajo |
-| `SA` | SALIÓ DE ARREGLOS | 10 084 | Retrabajo |
-| `S1` | AUDITADO | 168 609 | Calidad |
-| `S2` | AUDITADO DEMP | 60 506 | Calidad |
-| `S3` | AUDITADO RETRABAJO | 98 103 | Calidad |
-| `UP` | AUDITADO PARCIAL | 8 | Calidad |
-| `M` | ENTRO A ALMACEN | 149 099 | Logística |
-| `J1` | COMPLETO SIN ENVIAR DE DISTRIB | 134 976 | Logística |
-| `T` | GUIA GENERADA | 165 613 | Logística |
-| `J` | ENVIADO A TIENDA | 138 413 | Logística |
-| `H` | ENVIADO PARCIAL | 14 490 | Logística |
-| `K` | RECIBIDO EN TIENDA | 115 069 | Entrega |
-| `R` | ENTREGADO AL CLIENTE | 98 912 | Entrega |
-| `B1` | CERRADO | 13 155 | Cierre |
-| `L` | CANCELADO | 3 772 | Excepción |
-| `Z` | BLOQUEADO | 708 | Excepción |
-| `I3` | DETENIDO, CON INCIDENCIA | 225 | Excepción |
+| Clave | Estatus (texto del ERP)        | Renglones | Etapa           |
+| ----- | ------------------------------ | --------: | --------------- |
+| `A1`  | ABIERTO                        |    13 854 | Captura         |
+| `B`   | ASIGNADO                       |   158 695 | Captura         |
+| `E1`  | IMPRESO                        |   153 913 | Captura         |
+| `O`   | FACTURADO                      |   157 478 | Facturación     |
+| `F`   | SURTIDO                        |   150 389 | Surtido         |
+| `G`   | SURTIDO PARCIAL                |    30 358 | Surtido         |
+| `I0`  | ENTRO A BORDADOS               |    96 439 | Personalización |
+| `SB`  | SALIÓ DE BORDADOS              |    93 721 | Personalización |
+| `I1`  | ENTRO A SERIGRAFIA             |     5 174 | Personalización |
+| `SS`  | SALIÓ DE SERIGRAFÍA            |     4 992 | Personalización |
+| `I2`  | ENTRO A ARREGLOS               |    10 500 | Retrabajo       |
+| `SA`  | SALIÓ DE ARREGLOS              |    10 084 | Retrabajo       |
+| `S1`  | AUDITADO                       |   168 609 | Calidad         |
+| `S2`  | AUDITADO DEMP                  |    60 506 | Calidad         |
+| `S3`  | AUDITADO RETRABAJO             |    98 103 | Calidad         |
+| `UP`  | AUDITADO PARCIAL               |         8 | Calidad         |
+| `M`   | ENTRO A ALMACEN                |   149 099 | Logística       |
+| `J1`  | COMPLETO SIN ENVIAR DE DISTRIB |   134 976 | Logística       |
+| `T`   | GUIA GENERADA                  |   165 613 | Logística       |
+| `J`   | ENVIADO A TIENDA               |   138 413 | Logística       |
+| `H`   | ENVIADO PARCIAL                |    14 490 | Logística       |
+| `K`   | RECIBIDO EN TIENDA             |   115 069 | Entrega         |
+| `R`   | ENTREGADO AL CLIENTE           |    98 912 | Entrega         |
+| `B1`  | CERRADO                        |    13 155 | Cierre          |
+| `L`   | CANCELADO                      |     3 772 | Excepción       |
+| `Z`   | BLOQUEADO                      |       708 | Excepción       |
+| `I3`  | DETENIDO, CON INCIDENCIA       |       225 | Excepción       |
 
 Lectura de negocio: el pedido no es lineal — pasa por **bordados / serigrafía / arreglos** y
 por **tres niveles de auditoría**. Las columnas vacías «Recibido Tda / Días en Tda / Entregado
@@ -123,12 +124,12 @@ Cte» del listado de Pedidos corresponden a `K` y `R`.
 
 ### 1.3 Listas de precios reales (4) — no hay más
 
-| Lista | Renglones | Uso |
-|---|---:|---|
-| `MENUDEO` | 2 046 397 | Venta mostrador (default de facto) |
-| `DISTRIBUID` | 639 | Distribuidores (la vista en el screenshot del modal Productos) |
-| `MAYOREO` | 175 | Mayoreo |
-| `MED MAYORE` | 44 | Medio mayoreo |
+| Lista        | Renglones | Uso                                                            |
+| ------------ | --------: | -------------------------------------------------------------- |
+| `MENUDEO`    | 2 046 397 | Venta mostrador (default de facto)                             |
+| `DISTRIBUID` |       639 | Distribuidores (la vista en el screenshot del modal Productos) |
+| `MAYOREO`    |       175 | Mayoreo                                                        |
+| `MED MAYORE` |        44 | Medio mayoreo                                                  |
 
 ### 1.4 Condiciones de pago reales (14)
 
@@ -163,16 +164,16 @@ Confirma el patrón de trazabilidad automática usuario + sucursal del ERP actua
 
 ### 2.1 Semillas curadas de PRUEBA 1 — `seeds/`
 
-| Archivo | Contenido real |
-|---|---|
-| `productos.seed.json` | **97 productos**. Categorías: `playera-polo` 88, `bata-clinica` 3, `filipina` 2, `pantalon-quirurgico` 1, `pantalon-industrial` 1, `chamarra-industrial` 1, `playera-industrial` 1. Géneros: caballero 37, dama 36, unisex 24. **17 con `fotoEsGenerica: true`** (placeholder honesto). |
-| `variantes.seed.json` | **525 variantes**. 50 colores. Tallas: `CH` 100, `XL` 108, `0M` 88, `0L` 87, `2L` 85, `M` 20, `G` 20, `XXL` 7, `3L` 6, `0S` 4. Precio $88.79 – $810.00 (prom. $232.78). **20 con `esPrecioEstimado: true`**. |
-| `posiciones-bordado.seed.json` | 8 entradas SKU → posiciones de bordado con cm reales. |
-| `logos.seed.json` | 20 logotipos de demo. |
-| `sucursales.seed.json` | 1 sucursal («UNITAM Sucursal Piloto») — **obsoleto**: usar las 102 de §1.1. |
-| `reporte-pedidos-semanal.seed.json` | Agregado semanal del ERP, ene–ago 2026. |
-| `reporte-emparejamiento-fotos.json` | Auditoría de emparejamiento foto ↔ SKU. |
-| `envios-simulados-sistema-interno.json` | Envíos simulados hacia el sistema interno (NT). |
+| Archivo                                 | Contenido real                                                                                                                                                                                                                                                                          |
+| --------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `productos.seed.json`                   | **97 productos**. Categorías: `playera-polo` 88, `bata-clinica` 3, `filipina` 2, `pantalon-quirurgico` 1, `pantalon-industrial` 1, `chamarra-industrial` 1, `playera-industrial` 1. Géneros: caballero 37, dama 36, unisex 24. **17 con `fotoEsGenerica: true`** (placeholder honesto). |
+| `variantes.seed.json`                   | **525 variantes**. 50 colores. Tallas: `CH` 100, `XL` 108, `0M` 88, `0L` 87, `2L` 85, `M` 20, `G` 20, `XXL` 7, `3L` 6, `0S` 4. Precio $88.79 – $810.00 (prom. $232.78). **20 con `esPrecioEstimado: true`**.                                                                            |
+| `posiciones-bordado.seed.json`          | 8 entradas SKU → posiciones de bordado con cm reales.                                                                                                                                                                                                                                   |
+| `logos.seed.json`                       | 20 logotipos de demo.                                                                                                                                                                                                                                                                   |
+| `sucursales.seed.json`                  | 1 sucursal («UNITAM Sucursal Piloto») — **obsoleto**: usar las 102 de §1.1.                                                                                                                                                                                                             |
+| `reporte-pedidos-semanal.seed.json`     | Agregado semanal del ERP, ene–ago 2026.                                                                                                                                                                                                                                                 |
+| `reporte-emparejamiento-fotos.json`     | Auditoría de emparejamiento foto ↔ SKU.                                                                                                                                                                                                                                                 |
+| `envios-simulados-sistema-interno.json` | Envíos simulados hacia el sistema interno (NT).                                                                                                                                                                                                                                         |
 
 ### 2.2 SKUs con precio del ERP — `derivados/skus-precios.json`
 
@@ -189,10 +190,10 @@ como renglones y por qué el precio puede cambiar entre tallas del mismo modelo.
 Del screenshot real del modal Productos (`CACSML0B55`, CAMISA CASUAL ML GAB LIGERA PAL,
 color VINO PC RAYAS MNO, lista DISTRIBUID):
 
-| Tallas | $ s/IVA | $ c/IVA |
-|---|---:|---:|
-| 32, 34, 38, 40, 42, 44 | 276.72 | 321.00 |
-| 46, 48, 50, 52 | 293.97 | 341.01 |
+| Tallas                 | $ s/IVA | $ c/IVA |
+| ---------------------- | ------: | ------: |
+| 32, 34, 38, 40, 42, 44 |  276.72 |  321.00 |
+| 46, 48, 50, 52         |  293.97 |  341.01 |
 
 Y la auditoría de PRUEBA 1: las tallas extra cuestan más en **98 de 128** combinaciones
 SKU+color. Conclusión: **no existe "precio único por partida"**; el motor de precios necesita
@@ -256,18 +257,18 @@ Derivadas por Diego del CSV original y traídas aquí con su diccionario de dato
 (`erp/DICCIONARIO-DATOS-pedidos.md` y `catalogo-bordado/DICCIONARIO-DATOS-catalogo.md`).
 Origen local: `C:\Users\SISTEMAS 11\PROCESOS DE BD\` (no compartida — ver §8 hueco 11).
 
-| Archivo | Filas | Qué aporta |
-|---|---:|---|
-| `erp/catalogo_estatus.csv` | 27 | Los 27 estatus **ya clasificados en 9 etapas** y con `orden_sugerido` |
-| `erp/sucursales.csv` | 674 | Claves de sucursal/almacén con conteo como origen y destino |
-| `catalogo-bordado/tallas.csv` | 9 | Tallas con `orden` y `etiqueta_sugerida` humana |
-| `catalogo-bordado/variantes_producto.csv` | 88 | Modelos base con género, material, manga, color y `precio_min`/`precio_max` |
-| `catalogo-bordado/skus.csv` | 442 | SKUs con precio |
-| `catalogo-bordado/catalogo_posiciones.csv` | 131 | Posiciones con la instrucción literal de taller y `num_usos` |
-| `catalogo-bordado/posiciones_bordado.csv` | 9 548 | Reglas completas con medidas máximas en cm |
-| `catalogo-bordado/tamanos_logotipos.csv` | 39 | Tipo/tamaño de logotipo con precio |
-| `catalogo-bordado/modelos_bordado.csv` | — | Genéricos con nº de posiciones y tallas por modelo |
-| `catalogo-bordado/ejemplo_*.json` | 2 | Forma esperada de producto y de configurador de bordado |
+| Archivo                                    | Filas | Qué aporta                                                                  |
+| ------------------------------------------ | ----: | --------------------------------------------------------------------------- |
+| `erp/catalogo_estatus.csv`                 |    27 | Los 27 estatus **ya clasificados en 9 etapas** y con `orden_sugerido`       |
+| `erp/sucursales.csv`                       |   674 | Claves de sucursal/almacén con conteo como origen y destino                 |
+| `catalogo-bordado/tallas.csv`              |     9 | Tallas con `orden` y `etiqueta_sugerida` humana                             |
+| `catalogo-bordado/variantes_producto.csv`  |    88 | Modelos base con género, material, manga, color y `precio_min`/`precio_max` |
+| `catalogo-bordado/skus.csv`                |   442 | SKUs con precio                                                             |
+| `catalogo-bordado/catalogo_posiciones.csv` |   131 | Posiciones con la instrucción literal de taller y `num_usos`                |
+| `catalogo-bordado/posiciones_bordado.csv`  | 9 548 | Reglas completas con medidas máximas en cm                                  |
+| `catalogo-bordado/tamanos_logotipos.csv`   |    39 | Tipo/tamaño de logotipo con precio                                          |
+| `catalogo-bordado/modelos_bordado.csv`     |     — | Genéricos con nº de posiciones y tallas por modelo                          |
+| `catalogo-bordado/ejemplo_*.json`          |     2 | Forma esperada de producto y de configurador de bordado                     |
 
 ### Las 9 etapas del ciclo (de `catalogo_estatus.csv`)
 
@@ -278,16 +279,16 @@ badges y como barra de progreso del pedido en la UI nueva.
 ### Las 9 tallas con su etiqueta humana (de `tallas.csv`)
 
 | Código | Orden | Etiqueta sugerida |
-|---|---:|---|
-| `XS` | 1 | Extra chico |
-| `0S` | 2 | Chico |
-| `CH` | 3 | Chico (alterno) |
-| `0M` | 4 | Mediano |
-| `0L` | 5 | Grande |
-| `XL` | 6 | Extra grande |
-| `2L` | 7 | 2X Grande |
-| `3L` | 8 | 3X Grande |
-| `4L` | 9 | 4X Grande |
+| ------ | ----: | ----------------- |
+| `XS`   |     1 | Extra chico       |
+| `0S`   |     2 | Chico             |
+| `CH`   |     3 | Chico (alterno)   |
+| `0M`   |     4 | Mediano           |
+| `0L`   |     5 | Grande            |
+| `XL`   |     6 | Extra grande      |
+| `2L`   |     7 | 2X Grande         |
+| `3L`   |     8 | 3X Grande         |
+| `4L`   |     9 | 4X Grande         |
 
 `0S` y `CH` son dos códigos para el mismo talle: el ERP arrastra ambos y la UI debe
 mostrar una sola etiqueta sin perder el código con el que viaja el pedido.
@@ -395,17 +396,17 @@ versionado en `graphify-out/extraccion-semantica.py` para poder reproducirla.
 
 Comunidades de negocio (las de código quedan aparte):
 
-| Comunidad | Cohesión | Qué agrupa |
-|---|---:|---|
-| Auditoría y reglas no negociables | 0.13 | Los 6 taps intocables, seguridad, adaptadores, riesgos, 5 etapas |
-| Catálogo comercial 2026 y taxonomía SKU | 0.24 | Las 9 líneas de producto y el patrón de prefijos de SKU |
-| Ciclo de vida del pedido en el ERP | 0.16 | 27 estatus, 9 etapas, condiciones de pago, usuarios de captura |
-| Pantallas del ERP y deuda de UX | 0.19 | Las 8 pantallas capturadas y las 8 deudas de UX |
-| Producto, tallas y motor de precios | 0.21 | Listas de precios, precio por talla, inventario multinivel |
-| Bordados, logotipos y datos maestros | 0.25 | 131 posiciones, 39 tamaños, índice Norte, cargos por partida |
-| Sucursales reales y escala | 0.40 | 102 sucursales, 674 almacenes, bloqueadores de escala |
-| Captura de Nuevo Pedido y totales | 0.33 | Panel de totales, partidas, toggles, IVA de dos tasas |
-| Gobierno del proyecto y economía de tokens | 0.22 | CLAUDE.md, jerarquía de fuentes, reglas de eficiencia |
+| Comunidad                                  | Cohesión | Qué agrupa                                                       |
+| ------------------------------------------ | -------: | ---------------------------------------------------------------- |
+| Auditoría y reglas no negociables          |     0.13 | Los 6 taps intocables, seguridad, adaptadores, riesgos, 5 etapas |
+| Catálogo comercial 2026 y taxonomía SKU    |     0.24 | Las 9 líneas de producto y el patrón de prefijos de SKU          |
+| Ciclo de vida del pedido en el ERP         |     0.16 | 27 estatus, 9 etapas, condiciones de pago, usuarios de captura   |
+| Pantallas del ERP y deuda de UX            |     0.19 | Las 8 pantallas capturadas y las 8 deudas de UX                  |
+| Producto, tallas y motor de precios        |     0.21 | Listas de precios, precio por talla, inventario multinivel       |
+| Bordados, logotipos y datos maestros       |     0.25 | 131 posiciones, 39 tamaños, índice Norte, cargos por partida     |
+| Sucursales reales y escala                 |     0.40 | 102 sucursales, 674 almacenes, bloqueadores de escala            |
+| Captura de Nuevo Pedido y totales          |     0.33 | Panel de totales, partidas, toggles, IVA de dos tasas            |
+| Gobierno del proyecto y economía de tokens |     0.22 | CLAUDE.md, jerarquía de fuentes, reglas de eficiencia            |
 
 **Nodos dios de negocio:** `Auditoría General` (17 aristas), `MASTER de Datos Reales` (13),
 `Catálogo UNITAM 2026` (13), `Prompt maestro` (12), `Export del ERP ene-ago 2026` (11).
