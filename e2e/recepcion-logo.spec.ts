@@ -9,7 +9,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 async function hastaElPaso3(page: Page) {
   await page.goto("/");
-  await page.getByRole("button", { name: /cliente nuevo/i }).click();
+  await page.getByRole("button", { name: /es la primera vez/i }).click();
   await page.getByPlaceholder(/nombre, empresa/i).fill("CLIENTE DE PRUEBA");
   await page.getByPlaceholder("833 123 4567").fill("8331234567");
   await page.getByRole("button", { name: /venta de mostrador/i }).click();

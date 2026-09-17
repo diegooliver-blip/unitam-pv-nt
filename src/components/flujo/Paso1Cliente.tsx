@@ -6,7 +6,6 @@ import {
   Building2,
   CalendarClock,
   CreditCard,
-  Loader2,
   MapPin,
   Phone,
   ReceiptText,
@@ -48,9 +47,26 @@ function guardarContacto(nombre: string, parche: Contacto): void {
   }
 }
 
+/** El índice real (`clientes.ts`) no trae lista de precios por cliente: solo
+ * los expedientes de demo la tienen. Nunca se inventa una lista para los
+ * demás; el resultado dice con todas sus letras que falta confirmarla. */
+function listaDe(nombre: string): string | null {
+  return fichaDemo(nombre)?.lista ?? null;
+}
+
 /** Cliente ya registrado: se busca contra la base real del ERP. El alta del
  * cliente nuevo vive en AltaClienteNuevo, que pregunta de uno en uno. */
-export function Paso1Cliente({ onContinuar }: { onContinuar: () => void }) {
+export function Paso1Cliente({
+  onContinuar,
+  onClienteNuevo,
+}: {
+  onContinuar: () => void;
+  /** Camino de alta cuando la búsqueda no encuentra a nadie. Es opcional
+   * porque hoy la pantalla anterior (Paso0Bienvenida) ya separa "ya es
+   * cliente" de "es la primera vez": si nadie lo conecta, el resultado sin
+   * coincidencias sigue siendo honesto, solo que en texto en vez de botón. */
+  onClienteNuevo?: () => void;
+}) {
   const { encabezado: e, setEncabezado, entrega, setEntrega } = usePedido();
   const [sugerencias, setSugerencias] = useState<FilaCliente[]>([]);
   const [buscando, setBuscando] = useState(false);
@@ -64,6 +80,15 @@ export function Paso1Cliente({ onContinuar }: { onContinuar: () => void }) {
   const listo = e.cliente.trim().length > 1;
   const suc = SUCURSALES.find((s) => s.clave === e.sucursal);
   const iva = ivaDeSucursal(e.sucursal);
+
+  /* La búsqueda real solo dispara a partir de tres letras (ver el efecto de
+   * abajo); antes de eso no hay nada que "no encontrado" pueda significar. */
+  const intentoBusqueda = !reconocido && e.cliente.trim().length >= 3;
+  const mostrandoEsqueleto = buscando && intentoBusqueda;
+  const mostrandoResultados = abierto && !buscando && sugerencias.length > 0;
+  const sinResultados = abierto && !buscando && intentoBusqueda && sugerencias.length === 0;
+  // Un solo nombre coincide: ya no es una lista que revisar, es la respuesta.
+  const esUnico = sugerencias.length === 1;
 
   /* La base de clientes real se consulta de forma diferida mientras se
    * escribe: 4 329 clientes no deben pesar en el primer render. */
@@ -187,7 +212,11 @@ export function Paso1Cliente({ onContinuar }: { onContinuar: () => void }) {
       </header>
 
       <div className="mt-8 space-y-4 [&>*]:stagger">
-        {/* ── Nombre con búsqueda en la base real ────────────────────────── */}
+        {/* ── Nombre con búsqueda en la base real ──────────────────────────
+         * Este campo ES la pantalla: encontrar a alguien que ya existe tiene
+         * que costar tres letras y un toque, no un formulario. Por eso es
+         * grande de dedo, entra con el foco puesto, y no lleva marco doble ni
+         * sombra propia — ya está parado sobre la hoja, que tiene la suya. */}
         <div className="relative z-30">
           <label className="block">
             <span className="mb-1.5 flex items-center justify-between gap-2">
@@ -208,54 +237,119 @@ export function Paso1Cliente({ onContinuar }: { onContinuar: () => void }) {
                   setReconocido(false);
                   setEncabezado({ cliente: ev.target.value });
                 }}
-                onFocus={() => sugerencias.length > 0 && setAbierto(true)}
+                onFocus={() =>
+                  (sugerencias.length > 0 || intentoBusqueda) && !buscando && setAbierto(true)
+                }
                 placeholder="Nombre, empresa o escuela"
-                className={`w-full rounded-2xl border-2 bg-card px-4 py-4 pr-12 text-lg font-semibold outline-none transition-colors ${
-                  reconocido
-                    ? "border-success bg-success/6"
-                    : "border-input focus:border-primary focus:ring-4 focus:ring-ring/20"
+                className={`min-h-16 w-full rounded-2xl border bg-card px-4 py-4 pr-12 text-xl font-semibold outline-none transition-colors ${
+                  reconocido ? "border-success bg-success/6" : "border-input focus:border-primary"
                 }`}
               />
-              <span className="pointer-events-none absolute top-1/2 right-4 -translate-y-1/2">
-                {buscando ? (
-                  <Loader2 className="size-5 animate-spin text-muted-foreground" />
-                ) : reconocido ? (
+              {reconocido && (
+                <span className="pointer-events-none absolute top-1/2 right-4 -translate-y-1/2">
                   <UserCheck className="size-5 text-success" strokeWidth={2.5} />
-                ) : null}
-              </span>
+                </span>
+              )}
             </span>
           </label>
 
-          {/* Sugerencias de la base real */}
-          {abierto && sugerencias.length > 0 && (
-            <ul className="animate-fade absolute z-40 mt-1.5 max-h-[min(18rem,45vh)] w-full divide-y divide-border overflow-y-auto overscroll-contain rounded-2xl border border-border bg-card shadow-2xl">
-              {sugerencias.map((c) => (
-                <li key={c[0] + c[1]}>
-                  <button
-                    type="button"
-                    onClick={() => elegir(c)}
-                    className="press flex w-full items-center gap-3 px-4 py-3 text-left active:bg-brand-50"
-                  >
-                    <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-brand-50 text-[11px] font-bold text-primary">
-                      {c[0].slice(0, 2).toUpperCase()}
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="line-clamp-1 block text-sm font-bold text-foreground">
-                        {c[0]}
-                      </span>
-                      <span className="block font-mono text-[11px] text-muted-foreground">
-                        {c[1] || c[2] || "Sin RFC registrado"}
-                      </span>
-                    </span>
-                    <ArrowRight className="size-4 shrink-0 text-muted-foreground" />
-                  </button>
-                </li>
+          {/* Mientras se consulta la base, esqueletos con la forma exacta del
+           * resultado: dicen "esto ya viene" sin un giro suelto sin destino. */}
+          {mostrandoEsqueleto && (
+            <div className="absolute z-40 mt-1.5 w-full space-y-1.5 rounded-2xl bg-card p-1.5 shadow-lg">
+              {[0, 1, 2].map((i) => (
+                <div key={i} className="flex min-h-16 items-center gap-3 rounded-xl px-3 py-2.5">
+                  <span className="skeleton size-10 shrink-0 rounded-lg" />
+                  <span className="min-w-0 flex-1 space-y-2">
+                    <span className="skeleton block h-3.5 w-2/3 rounded" />
+                    <span className="skeleton block h-2.5 w-1/3 rounded" />
+                  </span>
+                </div>
               ))}
+            </div>
+          )}
+
+          {/* Resultados de la base real: cada uno es un blanco de dedo que ya
+           * dice lo que hace falta para decidir, sin abrir nada más. */}
+          {mostrandoResultados && (
+            <ul className="absolute z-40 mt-1.5 max-h-[min(20rem,50vh)] w-full space-y-1.5 overflow-y-auto overscroll-contain rounded-2xl bg-card p-1.5 shadow-lg">
+              {esUnico && (
+                <li className="px-2.5 pt-0.5 pb-1 text-[11px] font-bold tracking-wide text-primary uppercase">
+                  Una sola coincidencia: es tu respuesta
+                </li>
+              )}
+              {sugerencias.map((c, i) => {
+                const lista = listaDe(c[0]);
+                return (
+                  <li
+                    key={c[0] + c[1]}
+                    className="stagger"
+                    style={{ "--i": i } as React.CSSProperties}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => elegir(c)}
+                      className={`press flex min-h-16 w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left ${
+                        esUnico ? "bg-primary/6 ring-2 ring-primary/50" : "active:bg-brand-50"
+                      }`}
+                    >
+                      <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-brand-50 text-xs font-bold text-primary">
+                        {c[0].slice(0, 2).toUpperCase()}
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="line-clamp-1 block text-sm font-bold text-foreground">
+                          {c[0]}
+                        </span>
+                        <span className="mt-0.5 flex flex-wrap items-baseline gap-x-2 text-[11px]">
+                          <span className="font-mono text-muted-foreground">
+                            {c[2] || c[1] || "Sin clave registrada"}
+                          </span>
+                          <span
+                            className={
+                              lista ? "font-semibold text-primary" : "text-muted-foreground italic"
+                            }
+                          >
+                            {lista ?? "Lista por confirmar"}
+                          </span>
+                        </span>
+                      </span>
+                      <ArrowRight className="size-4 shrink-0 text-muted-foreground" />
+                    </button>
+                  </li>
+                );
+              })}
             </ul>
           )}
 
+          {/* Sin resultado: se dice con todas sus letras, no con un silencio
+           * ni con un modal de disculpa, y se ofrece el otro camino ahí mismo. */}
+          {sinResultados && (
+            <p className="absolute z-40 mt-1.5 w-full rounded-2xl bg-card px-4 py-3.5 text-sm leading-relaxed text-muted-foreground shadow-lg">
+              <strong className="font-bold text-foreground">"{e.cliente.trim()}"</strong> no está en
+              la base de {total != null ? total.toLocaleString("es-MX") : "los"} clientes de UNITAM.{" "}
+              {onClienteNuevo ? (
+                <button
+                  type="button"
+                  onClick={onClienteNuevo}
+                  className="font-bold text-primary underline decoration-dotted"
+                >
+                  Darlo de alta como cliente nuevo
+                </button>
+              ) : (
+                "Hay que darlo de alta como cliente nuevo."
+              )}
+            </p>
+          )}
+
           {reconocido && (
-            <article className="animate-rise mt-3 rounded-2xl border-l-4 border-l-navy border-y border-r border-y-border border-r-border bg-card px-4 py-3.5 shadow-[var(--shadow-soft)]">
+            /* SIN PESTANA DE COLOR AL COSTADO. Una franja gruesa en un solo
+             * borde es adorno: no dice de que color esta la tarjeta ni que
+             * cambio en ella, y a un metro de distancia solo se lee como
+             * ruido. Lo que sí dice que este cliente ya es de la casa es la
+             * insignia "Cliente UNITAM" que va adentro, con su palomita. El
+             * marco se queda parejo y la tarjeta se separa del fondo por su
+             * sombra, como todas las demas. */
+            <article className="animate-rise mt-3 rounded-2xl border border-border bg-card px-4 py-3.5 shadow-[var(--shadow-soft)]">
               {/* Renglón de identidad */}
               <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
                 <h3 className="font-display text-lg leading-tight font-semibold text-foreground">

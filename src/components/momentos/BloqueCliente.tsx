@@ -1,6 +1,13 @@
 import { useEffect, useMemo, useState } from "react";
 import { ArrowRight, Store } from "lucide-react";
-import { Aviso, CampoTexto, ChipsOpcion, HuecoVivo, RenglonFicha } from "@/components/ficha";
+import {
+  Aviso,
+  CampoTexto,
+  ChipsOpcion,
+  HuecoVivo,
+  RenglonFicha,
+  TecladoNumerico,
+} from "@/components/ficha";
 import type { OpcionChip } from "@/components/ficha";
 import { formatoTelefono } from "@/lib/momentos";
 import type { Hueco } from "@/lib/momentos";
@@ -436,8 +443,13 @@ export function BloqueCliente({ onListo }: { onListo: () => void }) {
 
   /* ── La pantalla ──────────────────────────────────────────────────────── */
 
+  /* TODO EL ALTA ES UNA HOJA. Sobre la escena navy, las piezas sueltas de esta
+   * pantalla -la hoja, la pregunta, la sucursal, el uso de CFDI- se veían como
+   * cuatro papelitos flotando. Son una sola cosa: el alta del cliente. Van
+   * sobre un solo papel, y ahí dentro el texto oscuro y los bordes claros que
+   * ya tenían siguen leyéndose igual que siempre. */
   return (
-    <div className="mx-auto w-full max-w-2xl">
+    <div className="hoja mx-auto w-full max-w-2xl rounded-3xl p-3.5 sm:p-5">
       {/* La hoja está SIEMPRE, desde antes de que haya un solo dato escrito.
        * Es la promesa del formato: el cliente ve su pedido tomando forma, y
        * entiende cuánto falta porque ve el documento incompleto —no porque un
@@ -449,7 +461,7 @@ export function BloqueCliente({ onListo }: { onListo: () => void }) {
        * pantalla justo en el momento en que más hace falta verlo. Se dibuja
        * de más contraste (prop `vivo`) y su control aparece pegado debajo, en
        * `HuecoVivo`; es el mismo patrón que usa `FichaDelPedido`. */}
-      <article className="surface overflow-hidden rounded-2xl">
+      <article className="overflow-hidden rounded-xl border border-border bg-card">
         <h3 className="px-4 pt-3.5 pb-1 text-[10px] font-bold tracking-[0.14em] text-muted-foreground uppercase">
           Cliente
         </h3>
@@ -538,15 +550,16 @@ export function BloqueCliente({ onListo }: { onListo: () => void }) {
                         : `Ese teléfono va con 10 dígitos — te faltan ${enLetras(10 - e.telefono.replace(/\D/g, "").length)}.`
                       : null
                   }
+                  /* Diez dígitos es el único dato de todo el alta donde el
+                   * sistema sabe con certeza que ya terminó. Por eso aquí, y
+                   * solo aquí, el "Seguir" sobra: el teclado avanza solo. */
+                  sinSeguir
                 >
-                  <CampoTexto
+                  <TecladoNumerico
                     valor={e.telefono}
                     onCambio={(v) => setEncabezado({ telefono: v })}
-                    onAvanzar={() => salir("tel", telOk)}
-                    variante="telefono"
-                    marcador="833 123 4567"
+                    onCompleto={() => salir("tel", true)}
                     etiqueta="WhatsApp del cliente"
-                    autoFoco
                   />
                 </Control>
               )}
@@ -779,8 +792,16 @@ export function BloqueCliente({ onListo }: { onListo: () => void }) {
           onClick={() => {
             if (listo) onListo();
           }}
-          className={`touch cta-primario inline-flex w-full items-center justify-center gap-2 rounded-2xl px-6 text-base font-bold text-primary-foreground disabled:cursor-not-allowed disabled:bg-muted disabled:bg-none disabled:text-muted-foreground disabled:shadow-none ${
-            listo ? "sheen-once" : ""
+          /* SIN `.cta-primario`, A PROPOSITO. Esa clase vive fuera de las capas
+           * de Tailwind, asi que le ganaba a `disabled:bg-muted` sin importar
+           * la especificidad: el boton apagado se seguia pintando navy y se
+           * leia como disponible. Un boton que parece vivo y no responde es
+           * peor que uno que se ve apagado. Los dos estados se escriben aqui,
+           * explicitos, y el que manda es el que se ve. */
+          className={`touch press inline-flex w-full items-center justify-center gap-2 rounded-2xl px-6 text-base font-bold ${
+            listo
+              ? "sheen-once bg-primary text-primary-foreground shadow-[var(--shadow-glow)]"
+              : "cursor-not-allowed border border-border bg-muted text-muted-foreground"
           }`}
         >
           Elegir prendas
@@ -816,11 +837,14 @@ function Control({
   onSeguir,
   puede,
   aviso,
+  sinSeguir = false,
 }: {
   children: React.ReactNode;
   onSeguir: () => void;
   puede: boolean;
   aviso: string | null;
+  /** El control sabe solo cuándo terminó y avanza sin que nadie lo empuje. */
+  sinSeguir?: boolean;
 }) {
   return (
     <div>
@@ -830,15 +854,20 @@ function Control({
           <Aviso tono="aviso">{aviso}</Aviso>
         </div>
       )}
-      <button
-        type="button"
-        onClick={onSeguir}
-        className={`touch press mt-2.5 w-full rounded-xl border-2 text-[15px] font-bold ${
-          puede ? "border-azure bg-azure-soft text-navy" : "border-input bg-card text-foreground"
-        }`}
-      >
-        Seguir
-      </button>
+      {/* El "Seguir" existe donde el sistema NO puede saber que el dato ya
+       * está completo —un nombre no tiene largo correcto—. Donde sí puede
+       * saberlo, poner el botón es cobrar un toque por nada. */}
+      {!sinSeguir && (
+        <button
+          type="button"
+          onClick={onSeguir}
+          className={`touch press mt-2.5 w-full rounded-xl border-2 text-[15px] font-bold ${
+            puede ? "border-azure bg-azure-soft text-navy" : "border-input bg-card text-foreground"
+          }`}
+        >
+          Seguir
+        </button>
+      )}
     </div>
   );
 }

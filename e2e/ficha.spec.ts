@@ -27,8 +27,10 @@ import { expect, test, type Page } from "@playwright/test";
 
 async function altaAbierta(page: Page) {
   await page.goto("/");
-  await page.getByRole("button", { name: /cliente nuevo/i }).click();
-  await expect(page.getByRole("heading", { name: "A nombre de" })).toBeVisible();
+  await page.getByRole("button", { name: /es la primera vez/i }).click();
+  await expect(
+    page.getByRole("heading", { name: /a nombre de qui[ée]n va el pedido/i }),
+  ).toBeVisible();
 }
 
 /** Los renglones en blanco de la hoja. Cada hueco lleva su marca dibujada y un

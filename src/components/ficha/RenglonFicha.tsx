@@ -1,4 +1,5 @@
 import type { EstadoDeHueco, Hueco } from "@/lib/momentos";
+import { useLlaveDeCambio } from "@/lib/motion";
 
 /* Un renglón de la ficha.
  *
@@ -100,8 +101,20 @@ export function RenglonFicha({
 }) {
   const esAviso = hueco.estado === "aviso";
 
+  /* La llave cambia solo cuando cambia EL VALOR (de vacío a lleno, o de un
+   * valor a otro). Se usa como `key`: React desmonta y vuelve a montar la
+   * fila, y es ese remontaje —no una clase puesta a mano— el que dispara la
+   * animación de tinta. Así un re-render por cualquier otro motivo (tocar
+   * OTRO renglón, por ejemplo) nunca la repite. */
+  const llave = useLlaveDeCambio(hueco.valor);
+  /* El primer montaje no es una escritura: es el documento que ya traía ese
+   * dato (sucursal detectada, pedido retomado desde otra pantalla). Solo a
+   * partir del primer cambio visto EN VIVO se pinta como si la tinta cayera
+   * en ese instante. */
+  const seEscribe = llave > 0;
+
   const cuerpo = (
-    <div className={REJILLA_RENGLON}>
+    <div key={llave} className={`${REJILLA_RENGLON} ${seEscribe ? "tinta-fila" : ""}`}>
       <MarcaDeEstado estado={hueco.estado} />
 
       <span className="text-[13px] leading-6 text-muted-foreground">{hueco.titulo}</span>
@@ -110,6 +123,8 @@ export function RenglonFicha({
         {hueco.valor ? (
           <span
             className={`block text-[15px] leading-6 font-semibold tabular-nums ${
+              seEscribe ? "tinta " : ""
+            }${
               hueco.estado === "propuesto"
                 ? "w-fit border-b-2 border-dotted border-azure text-foreground"
                 : "text-foreground"

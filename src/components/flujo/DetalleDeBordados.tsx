@@ -1,10 +1,11 @@
 import { Check, CircleDashed } from "lucide-react";
 import { usePedido } from "@/lib/pedido-erp";
-import { bordadosDeRenglon } from "@/lib/calculo";
+import { bordadosDeRenglon, serviciosDe } from "@/lib/calculo";
 import { POSICIONES_PREVIA, enMostrador, precioBordado } from "@/lib/bordado";
 import { formatoMXN } from "@/lib/datos-reales";
 import { listaValida } from "@/lib/precios";
 import { nombreDeLogo } from "@/lib/logos-norte-url";
+import { useContador } from "@/lib/motion";
 
 /* Todos los bordados del pedido, en un solo lugar.
  *
@@ -19,6 +20,16 @@ import { nombreDeLogo } from "@/lib/logos-norte-url";
  * estando en otra partida es como se mueve el bordado equivocado.
  */
 
+/** Un importe que cuenta hasta su valor en vez de saltar de golpe.
+ *
+ * El pedido cambia en vivo mientras RENO conversa —esto es una LECTURA, no
+ * una foto fija— y un número que salta sin aviso se siente como que la
+ * pantalla no se enteró de nada. */
+function ImporteAnimado({ valor, className }: { valor: number; className?: string }) {
+  const animado = useContador(valor);
+  return <span className={className}>{formatoMXN(animado)}</span>;
+}
+
 export function DetalleDeBordados() {
   const { partidas, encabezado } = usePedido();
   const lista = listaValida(encabezado.lista);
@@ -29,10 +40,10 @@ export function DetalleDeBordados() {
 
   if (conBordado.length === 0) {
     return (
-      <section
-        className="surface mt-4 rounded-2xl border border-border p-4"
-        data-testid="detalle-bordados"
-      >
+      /* SIN CAJA PROPIA: esto ya vive dentro de la hoja de papel del pedido,
+       * justo debajo del editor de bordado; un borde superior alcanza para
+       * separarlo sin apilar otra tarjeta encima. */
+      <section className="mt-6 border-t border-border pt-4" data-testid="detalle-bordados">
         <h3 className="text-[11px] font-bold tracking-[0.14em] text-muted-foreground uppercase">
           Bordados del pedido
         </h3>
@@ -58,19 +69,34 @@ export function DetalleDeBordados() {
     0,
   );
 
+  /* La digitalización se cobra UNA VEZ POR TAMAÑO DE LOGOTIPO EN TODO EL
+   * PEDIDO (serviciosDe, en @/lib/calculo), nunca por posición ni por
+   * prenda. Se enseña aquí arriba para que no sea una sorpresa que solo
+   * aparece hasta el cierre. */
+  const servicios = serviciosDe(partidas);
+  const totalServicios = servicios.reduce((a, s) => a + s.monto, 0);
+
   return (
-    <section
-      className="surface mt-4 rounded-2xl border border-border p-4"
-      data-testid="detalle-bordados"
-    >
+    <section className="mt-6 border-t border-border pt-4" data-testid="detalle-bordados">
       <div className="flex items-baseline justify-between gap-2">
         <h3 className="text-[11px] font-bold tracking-[0.14em] text-muted-foreground uppercase">
           Bordados del pedido
         </h3>
-        <span className="font-display text-sm font-semibold tabular-nums text-foreground">
-          {formatoMXN(total)}
-        </span>
+        <ImporteAnimado
+          valor={total}
+          className="font-display text-sm font-semibold tabular-nums text-foreground"
+        />
       </div>
+
+      {totalServicios > 0 && (
+        <p className="mt-1.5 flex items-center justify-between gap-2 text-[11px] font-semibold text-warning-foreground">
+          <span>
+            Digitalización · {servicios.length} logotipo{servicios.length > 1 ? "s" : ""} del
+            cliente
+          </span>
+          <ImporteAnimado valor={totalServicios} className="tabular-nums" />
+        </p>
+      )}
 
       <div className="mt-2 space-y-3">
         {conBordado.map((p) => (
@@ -90,14 +116,18 @@ export function DetalleDeBordados() {
                     0,
                   );
                   return (
-                    <li key={r.sku} className="rounded-xl border border-border bg-background p-2">
+                    <li
+                      key={r.sku}
+                      className="border-t border-border/60 pt-2 first:border-t-0 first:pt-0"
+                    >
                       <div className="flex items-baseline justify-between gap-2">
                         <span className="text-[11px] font-bold text-foreground">
                           {r.cantidad} × talla {r.talla}
                         </span>
-                        <span className="text-[11px] font-bold tabular-nums text-foreground">
-                          {formatoMXN(importe)}
-                        </span>
+                        <ImporteAnimado
+                          valor={importe}
+                          className="text-[11px] font-bold tabular-nums text-foreground"
+                        />
                       </div>
 
                       <ul className="mt-1 space-y-1">
@@ -105,32 +135,51 @@ export function DetalleDeBordados() {
                           const e = r.elecciones[pos.clave]!;
                           const listo = Boolean(e.logo || e.texto.texto.trim());
                           return (
-                            <li key={pos.clave} className="flex items-start gap-1.5 text-[11px]">
-                              {listo ? (
-                                <Check
-                                  className="mt-0.5 size-3 shrink-0 text-success"
-                                  strokeWidth={3}
-                                  aria-hidden
-                                />
-                              ) : (
-                                <CircleDashed
-                                  className="mt-0.5 size-3 shrink-0 text-warning-foreground"
-                                  aria-hidden
-                                />
-                              )}
-                              <span className="min-w-0 flex-1">
-                                <span className="block font-semibold text-foreground">
-                                  {enMostrador(pos.nombre)}
-                                </span>
-                                <span className="block truncate text-muted-foreground">
-                                  {e.modo === "texto"
-                                    ? `“${e.texto.texto || "falta el texto"}”`
-                                    : e.logo
-                                      ? nombreDeLogo(e.logo, e.logoNombre, "Arte del cliente")
-                                      : "falta el logotipo"}{" "}
-                                  · {e.tipo} {e.tamano}
+                            <li
+                              key={pos.clave}
+                              className="flex items-start justify-between gap-2 text-[11px]"
+                            >
+                              <span className="flex min-w-0 flex-1 items-start gap-1.5">
+                                {listo ? (
+                                  <Check
+                                    className="mt-0.5 size-3 shrink-0 text-success"
+                                    strokeWidth={3}
+                                    aria-hidden
+                                  />
+                                ) : (
+                                  <CircleDashed
+                                    className="mt-0.5 size-3 shrink-0 text-warning-foreground"
+                                    aria-hidden
+                                  />
+                                )}
+                                <span className="min-w-0 flex-1">
+                                  <span className="block font-semibold text-foreground">
+                                    {enMostrador(pos.nombre)}
+                                  </span>
+                                  <span className="block truncate text-muted-foreground">
+                                    {e.modo === "texto"
+                                      ? `“${e.texto.texto || "falta el texto"}”`
+                                      : e.logo
+                                        ? nombreDeLogo(e.logo, e.logoNombre, "Arte del cliente")
+                                        : "falta el logotipo"}{" "}
+                                    · {e.tipo} {e.tamano}
+                                  </span>
+                                  {/* EL SOBREPRECIO POR TAMAÑO se ve línea por línea,
+                                   * no solo sumado al final: "grande" no cuesta lo
+                                   * mismo que "chico" y hay que poder verlo aquí. */}
+                                  {e.arteDelCliente && (
+                                    <span className="mt-0.5 inline-block rounded-full bg-warning/15 px-1.5 py-0.5 text-[9px] font-bold text-warning-foreground">
+                                      incluye digitalización
+                                    </span>
+                                  )}
                                 </span>
                               </span>
+                              {listo && (
+                                <ImporteAnimado
+                                  valor={precioBordado(e.tipo, e.tamano, lista)}
+                                  className="shrink-0 font-bold tabular-nums text-foreground"
+                                />
+                              )}
                             </li>
                           );
                         })}

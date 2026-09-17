@@ -16,7 +16,7 @@ import { expect, test } from "@playwright/test";
 
 test("el panel de hilos abre del tamaño de la pantalla, no de la tarjeta", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: /cliente nuevo/i }).click();
+  await page.getByRole("button", { name: /es la primera vez/i }).click();
   /* El alta pide más de una letra: `nombreOk = nombre.length > 1`. */
   await page.getByPlaceholder(/nombre, empresa/i).fill("CLIENTE DE PRUEBA");
   await page.getByPlaceholder("833 123 4567").fill("8331234567");

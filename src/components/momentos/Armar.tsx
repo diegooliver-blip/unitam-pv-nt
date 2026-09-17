@@ -3,7 +3,7 @@ import { ArrowRight } from "lucide-react";
 import { usePedido } from "@/lib/pedido-erp";
 import { huecosDe, huecoVivo, listoParaCerrar, type Hueco } from "@/lib/momentos";
 import { FichaDelPedido } from "@/components/ficha";
-import { PresenciaReno } from "@/components/momentos/PresenciaReno";
+import { PanelReno } from "@/components/escena/PanelReno";
 import { BloqueCliente } from "@/components/momentos/BloqueCliente";
 import { Paso1Cliente } from "@/components/flujo/Paso1Cliente";
 import { Paso2Prendas } from "@/components/flujo/Paso2Prendas";
@@ -41,7 +41,20 @@ const BLOQUE_DE: Record<Hueco["bloque"], Bloque> = {
   Cobro: "prendas",
 };
 
-export function Armar({ modo, onCerrar }: { modo: "registrado" | "nuevo"; onCerrar: () => void }) {
+export function Armar({
+  modo,
+  onCerrar,
+  onClienteNuevo,
+}: {
+  modo: "registrado" | "nuevo";
+  onCerrar: () => void;
+  /* La salida de emergencia de la busqueda: el cliente que se buscaba no esta
+   * en la base. Esto NO lo puede resolver `Armar` solo -el camino del alta se
+   * eligio en la bienvenida y vive arriba-, asi que sube. Sin esta linea, la
+   * pantalla ofrece darlo de alta y el boton no lleva a ningun lado, que es
+   * peor que no ofrecerlo. */
+  onClienteNuevo: () => void;
+}) {
   const { encabezado, partidas, totales, entrega, opciones, firma, pagos, setEncabezado } =
     usePedido();
 
@@ -133,14 +146,14 @@ export function Armar({ modo, onCerrar }: { modo: "registrado" | "nuevo"; onCerr
    * oscuro de ancho completo que si esta vivo, no informa: compite. Mientras
    * falte algo, lo que se ve es la frase que dice que falta. */
   const cerrar = puedeCerrar ? (
-    <div className="flex flex-wrap items-center gap-3 border-t border-border pt-5">
-      <p className="min-w-0 flex-1 text-xs text-muted-foreground">
+    <div className="entra-escena flex flex-wrap items-center gap-3 border-t border-[var(--escena-linea)] pt-5">
+      <p className="min-w-0 flex-1 text-xs text-[var(--escena-tenue)]">
         Cuando ya esté completo, se revisa todo junto con el cliente.
       </p>
       <button
         type="button"
         onClick={onCerrar}
-        className="touch press cta-primario inline-flex items-center justify-center gap-2 rounded-xl px-6 text-base font-bold text-primary-foreground shadow-[var(--shadow-glow)]"
+        className="touch press cta-escena inline-flex items-center justify-center gap-2 rounded-xl px-6 text-base font-bold"
       >
         Ya está, vamos a cerrar
         <ArrowRight className="flecha size-5" strokeWidth={2.5} />
@@ -148,42 +161,74 @@ export function Armar({ modo, onCerrar }: { modo: "registrado" | "nuevo"; onCerr
     </div>
   ) : null;
 
+  /* LAS DOS SUPERFICIES.
+   *
+   * La escena -navy, viva- es donde RENO pregunta. El papel -blanco, con
+   * sombra- es el pedido y la mesa de trabajo. No es decoración que sean dos:
+   * el cliente ve un documento de verdad tomando forma y, alrededor, una
+   * atención. Por eso el catálogo y el estudio de bordado se montan DENTRO de
+   * una hoja: ahí el texto oscuro y los bordes claros que ya tenían siguen
+   * leyéndose como siempre, sin repintar una sola pantalla de taller.
+   */
   if (enFicha) {
     return (
-      <div className="mx-auto w-full max-w-2xl space-y-5">
-        <PresenciaReno huecos={huecos} cambio={ultimo} onProponer={aceptarPropuesta} />
-        {ficha}
+      <div className="mx-auto w-full max-w-3xl space-y-8">
+        <PanelReno huecos={huecos} cambio={ultimo} onProponer={aceptarPropuesta} />
+        <div className="entra-escena" style={{ "--i": 2 } as React.CSSProperties}>
+          {ficha}
+        </div>
         {cerrar}
       </div>
     );
   }
 
+  const taller =
+    bloque === "cliente" && modo === "registrado" ? (
+      <Paso1Cliente
+        onContinuar={() => setAbiertoAMano("prendas")}
+        onClienteNuevo={onClienteNuevo}
+      />
+    ) : bloque === "prendas" ? (
+      <Paso2Prendas
+        onContinuar={() => setAbiertoAMano("bordado")}
+        onAtras={() => setAbiertoAMano("cliente")}
+      />
+    ) : (
+      <>
+        <Paso3Bordado onContinuar={onCerrar} onAtras={() => setAbiertoAMano("prendas")} />
+        {/* El desglose de los bordados es una lectura del pedido COMPLETO,
+         * no de la partida que se esta editando. Sin el, el cargo de
+         * digitalizacion y el sobreprecio por tamano solo aparecen al
+         * final -que es justo el defecto del ERP que se vino a quitar. */}
+        <DetalleDeBordados />
+      </>
+    );
+
   return (
-    <div className="mx-auto grid w-full max-w-[1400px] gap-6 xl:grid-cols-[360px_minmax(0,1fr)]">
-      <aside className="min-w-0 xl:sticky xl:top-24 xl:self-start">{ficha}</aside>
-      <div className="min-w-0 space-y-5">
-        <PresenciaReno huecos={huecos} cambio={ultimo} onProponer={aceptarPropuesta} />
-        {bloque === "cliente" && modo === "registrado" && (
-          <Paso1Cliente onContinuar={() => setAbiertoAMano("prendas")} />
-        )}
-        {bloque === "prendas" && (
-          <Paso2Prendas
-            onContinuar={() => setAbiertoAMano("bordado")}
-            onAtras={() => setAbiertoAMano("cliente")}
-          />
-        )}
-        {bloque === "bordado" && (
-          <>
-            <Paso3Bordado onContinuar={onCerrar} onAtras={() => setAbiertoAMano("prendas")} />
-            {/* El desglose de los bordados es una lectura del pedido COMPLETO,
-             * no de la partida que se esta editando. Sin el, el cargo de
-             * digitalizacion y el sobreprecio por tamano solo aparecen al
-             * final -que es justo el defecto del ERP que se vino a quitar. */}
-            <DetalleDeBordados />
-          </>
-        )}
+    <div className="mx-auto grid w-full max-w-[1500px] gap-7 xl:grid-cols-[minmax(0,1fr)_380px]">
+      <div className="min-w-0 space-y-7">
+        <PanelReno huecos={huecos} cambio={ultimo} onProponer={aceptarPropuesta} />
+        {/* La mesa de trabajo, sobre papel. `key` por bloque para que cada
+         * superficie entre animada en vez de reemplazarse en seco. */}
+        <div
+          key={bloque}
+          className="entra-escena hoja rounded-3xl p-4 sm:p-6"
+          style={{ "--i": 2 } as React.CSSProperties}
+        >
+          {taller}
+        </div>
         {cerrar}
       </div>
+
+      {/* El documento, siempre a la vista: es la prueba de que nada de lo que
+       * ya se contestó se perdió, y de que el pedido se arma solo mientras se
+       * platica. En tablet vertical baja al pie; nunca desaparece. */}
+      <aside
+        className="entra-escena min-w-0 xl:sticky xl:top-24 xl:self-start"
+        style={{ "--i": 3 } as React.CSSProperties}
+      >
+        {ficha}
+      </aside>
     </div>
   );
 }

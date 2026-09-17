@@ -8,7 +8,7 @@ import { expect, test } from "@playwright/test";
 
 test("un pedido a medias sobrevive la recarga y se ofrece retomarlo", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: /cliente ya registrado/i }).click();
+  await page.getByRole("button", { name: /ya es cliente/i }).click();
   await page
     .getByPlaceholder(/nombre|cliente/i)
     .first()
@@ -29,7 +29,7 @@ test("un pedido a medias sobrevive la recarga y se ofrece retomarlo", async ({ p
 
 test("descartar el borrador lo borra de la tablet", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: /cliente ya registrado/i }).click();
+  await page.getByRole("button", { name: /ya es cliente/i }).click();
   await page
     .getByPlaceholder(/nombre|cliente/i)
     .first()

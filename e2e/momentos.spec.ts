@@ -11,12 +11,12 @@ import { expect, test, type Page } from "@playwright/test";
 
 async function bienvenida(page: Page) {
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: /bienvenida al sistema/i })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /vamos a levantar tu pedido/i })).toBeVisible();
 }
 
 test("no existe ningún contador de pasos, en ninguna parte del recorrido", async ({ page }) => {
   await bienvenida(page);
-  await page.getByRole("button", { name: /cliente nuevo/i }).click();
+  await page.getByRole("button", { name: /es la primera vez/i }).click();
 
   // Ni el rótulo, ni el stepper del header.
   await expect(page.getByText(/paso\s*\d\s*de\s*\d/i)).toHaveCount(0);
@@ -25,7 +25,7 @@ test("no existe ningún contador de pasos, en ninguna parte del recorrido", asyn
 
 test("la ficha está desde el primer dato y enseña lo que falta como huecos", async ({ page }) => {
   await bienvenida(page);
-  await page.getByRole("button", { name: /cliente nuevo/i }).click();
+  await page.getByRole("button", { name: /es la primera vez/i }).click();
 
   // El documento existe antes de que haya un solo dato capturado.
   const ficha = page.locator("article").first();
@@ -38,7 +38,7 @@ test("la ficha está desde el primer dato y enseña lo que falta como huecos", a
 
 test("el dato capturado se ve escrito en la ficha, en su lugar", async ({ page }) => {
   await bienvenida(page);
-  await page.getByRole("button", { name: /cliente nuevo/i }).click();
+  await page.getByRole("button", { name: /es la primera vez/i }).click();
 
   await page.getByRole("textbox").first().fill("TALLER DIEGO");
   await page.keyboard.press("Enter");
@@ -49,7 +49,7 @@ test("el dato capturado se ve escrito en la ficha, en su lugar", async ({ page }
 
 test("RENO dice qué falta y para qué sirve, escrito", async ({ page }) => {
   await bienvenida(page);
-  await page.getByRole("button", { name: /cliente nuevo/i }).click();
+  await page.getByRole("button", { name: /es la primera vez/i }).click();
 
   const reno = page.getByLabel("RENO");
   await expect(reno).toBeVisible();
@@ -60,7 +60,7 @@ test("RENO dice qué falta y para qué sirve, escrito", async ({ page }) => {
 
 test("la voz se puede apagar y el micrófono no bloquea nada", async ({ page }) => {
   await bienvenida(page);
-  await page.getByRole("button", { name: /cliente nuevo/i }).click();
+  await page.getByRole("button", { name: /es la primera vez/i }).click();
 
   const leer = page.getByRole("button", { name: /leer en voz alta/i });
   await expect(leer).toBeVisible();
@@ -73,7 +73,7 @@ test("la voz se puede apagar y el micrófono no bloquea nada", async ({ page }) 
 
 test("ningún control nuevo baja de 44 px", async ({ page }) => {
   await bienvenida(page);
-  await page.getByRole("button", { name: /cliente nuevo/i }).click();
+  await page.getByRole("button", { name: /es la primera vez/i }).click();
 
   const chicos = await page.evaluate(() => {
     const fuera: string[] = [];

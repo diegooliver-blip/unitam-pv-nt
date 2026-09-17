@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from "react";
+import { Check } from "lucide-react";
+import { useLlaveDeCambio } from "@/lib/motion";
 
 type Props = {
   onFirma: (dataUrl: string | null) => void;
@@ -8,6 +10,12 @@ export function FirmaCliente({ onFirma }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const dibujando = useRef(false);
   const [tieneTrazo, setTieneTrazo] = useState(false);
+  /* Firmada != tieneTrazo: tieneTrazo se prende con el primer trazo, firmada
+   * solo al soltar el dedo, que es cuando el pedido de verdad queda firmado. */
+  const [firmada, setFirmada] = useState(false);
+  // El acuse debe re-brincar cada vez que se vuelve a firmar tras borrar, no
+  // quedarse pegado en su primera animación: por eso lleva llave de cambio.
+  const llaveAcuse = useLlaveDeCambio(firmada);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -38,6 +46,9 @@ export function FirmaCliente({ onFirma }: Props) {
     ctx.beginPath();
     ctx.moveTo(x, y);
     dibujando.current = true;
+    // La línea guía ya cumplió su trabajo en cuanto el dedo toca: se retira
+    // de inmediato, no hasta que se suelte el trazo.
+    if (!tieneTrazo) setTieneTrazo(true);
   };
 
   const mover = (e: React.PointerEvent<HTMLCanvasElement>) => {
@@ -47,7 +58,6 @@ export function FirmaCliente({ onFirma }: Props) {
     const { x, y } = punto(e);
     ctx.lineTo(x, y);
     ctx.stroke();
-    if (!tieneTrazo) setTieneTrazo(true);
   };
 
   const terminar = () => {
@@ -55,6 +65,7 @@ export function FirmaCliente({ onFirma }: Props) {
     dibujando.current = false;
     const canvas = canvasRef.current;
     if (!canvas) return;
+    setFirmada(true);
     onFirma(canvas.toDataURL("image/png"));
   };
 
@@ -64,6 +75,7 @@ export function FirmaCliente({ onFirma }: Props) {
     if (!canvas || !ctx) return;
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     setTieneTrazo(false);
+    setFirmada(false);
     onFirma(null);
   };
 
@@ -79,8 +91,39 @@ export function FirmaCliente({ onFirma }: Props) {
           onPointerLeave={terminar}
         />
         {!tieneTrazo && (
-          <span className="pointer-events-none absolute inset-0 grid place-items-center text-sm font-semibold text-muted-foreground">
-            Firme aquí con el dedo
+          <>
+            <span className="pointer-events-none absolute inset-0 grid place-items-center text-sm font-semibold text-muted-foreground">
+              Firme aquí con el dedo
+            </span>
+            {/* Un recuadro vacío no invita a nadie: esta línea se dibuja
+             * sola al aparecer y marca dónde y cómo se firma. */}
+            <svg
+              aria-hidden
+              viewBox="0 0 300 60"
+              preserveAspectRatio="none"
+              className="pointer-events-none absolute inset-x-6 top-[68%] h-10 -translate-y-1/2 opacity-30"
+            >
+              <path
+                d="M6 44c26-30 44 6 66-8s30-26 52-14 30 30 54 16 34-30 56-22"
+                fill="none"
+                stroke="var(--muted-foreground)"
+                strokeWidth={3}
+                strokeLinecap="round"
+                className="draw-stroke-slow"
+                style={{ ["--largo" as string]: "300" }}
+              />
+            </svg>
+          </>
+        )}
+        {/* Acuse claro al terminar de firmar, dentro del propio recuadro:
+         * nada de modal de "gracias por firmar" que interrumpa el cierre. */}
+        {firmada && (
+          <span
+            key={llaveAcuse}
+            className="pop-in pointer-events-none absolute right-2.5 bottom-2.5 inline-flex items-center gap-1 rounded-full bg-success/15 px-2.5 py-1 text-[11px] font-bold text-success"
+          >
+            <Check className="size-3.5" strokeWidth={3} />
+            Firma registrada
           </span>
         )}
       </div>

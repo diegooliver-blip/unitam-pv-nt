@@ -66,8 +66,15 @@ function Flujo() {
   }
 
   return (
-    <div className="flex min-h-screen flex-col bg-background">
+    /* LA ESCENA ENVUELVE TODO EL FLUJO.
+     *
+     * No es un fondo bonito: es la superficie sobre la que RENO pregunta. Vive
+     * aquí y no en cada pantalla porque atravesar el pedido no debe sentirse
+     * como cambiar de sitio -el fondo no parpadea entre momentos, solo cambia
+     * lo que flota encima-. Ver src/styles-escena.css. */
+    <div className="escena flex min-h-screen flex-col">
       <Header
+        sobreEscena
         puedeVolver={momento !== null}
         onAtras={() => irA(momento === "cerrar" ? "armar" : null)}
         onInicio={() => (hayCaptura && !folio ? setConfirmando(true) : volverAlInicio())}
@@ -75,7 +82,7 @@ function Flujo() {
 
       <main
         key={folio ? "folio" : (momento ?? "bienvenida")}
-        className={`flex-1 px-4 py-7 sm:px-6 sm:py-10 ${
+        className={`flex-1 px-4 py-8 sm:px-6 sm:py-12 ${
           dir === 1 ? "slide-in-right" : "slide-in-left"
         }`}
       >
@@ -92,15 +99,22 @@ function Flujo() {
             onRetomar={() => irA("armar")}
           />
         ) : momento === "armar" ? (
-          <Armar modo={modo ?? "nuevo"} onCerrar={() => irA("cerrar")} />
+          <Armar
+            modo={modo ?? "nuevo"}
+            onCerrar={() => irA("cerrar")}
+            /* Buscar y no encontrar es un desenlace legitimo, no un error: se
+             * cambia de camino sin volver a la bienvenida y sin perder lo que
+             * ya se hubiera tecleado. */
+            onClienteNuevo={() => setModo("nuevo")}
+          />
         ) : (
           <Cerrar onAtras={() => irA("armar")} />
         )}
       </main>
 
       {confirmando && (
-        <div className="backdrop-in fixed inset-0 z-50 grid place-items-center bg-navy/55 p-4 backdrop-blur-sm">
-          <div className="sheet-up w-full max-w-sm rounded-2xl bg-card p-5 shadow-2xl">
+        <div className="backdrop-in fixed inset-0 z-50 grid place-items-center bg-[color-mix(in_oklab,var(--escena-tinta)_70%,transparent)] p-4 backdrop-blur-sm">
+          <div className="sheet-up hoja w-full max-w-sm rounded-2xl p-5">
             <h2 className="font-display text-base font-semibold text-foreground">
               ¿Empezar un pedido nuevo?
             </h2>
@@ -130,7 +144,7 @@ function Flujo() {
         </div>
       )}
 
-      <footer className="border-t border-border px-4 py-3 text-[11px] text-muted-foreground sm:px-6">
+      <footer className="border-t border-[var(--escena-linea)] px-4 py-3 text-[11px] text-[var(--escena-tenue)] sm:px-6">
         <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center gap-x-4 gap-y-1">
           <span>
             IVA {(totales.tasaIva * 100).toFixed(0)} % · lista {encabezado.lista}

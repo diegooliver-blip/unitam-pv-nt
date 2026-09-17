@@ -87,6 +87,16 @@ export type EstadoDelPedido = {
 
 const RESUELTO = new Set<EstadoDeHueco>(["confirmado", "aviso"]);
 
+/** Un renglón cuenta como escrito cuando ya tiene valor, traiga o no un aviso
+ * honesto colgado. Se exporta porque la hoja necesita el MISMO criterio para
+ * decir "4 de 6 renglones escritos" que el que usa `avanceDe` para el arco:
+ * dos definiciones de "resuelto" en dos archivos es exactamente la clase de
+ * doble verdad que este proyecto viene arrancando del ERP -el arco lleno al
+ * 80 % junto a un texto que dice 3 de 6 y nadie sabe a cuál creerle. */
+export function estaResuelto(h: Hueco): boolean {
+  return RESUELTO.has(h.estado);
+}
+
 /* ── Momento 1 · ARMAR ───────────────────────────────────────────────────── */
 
 function huecosDeArmar(p: EstadoDelPedido): Hueco[] {

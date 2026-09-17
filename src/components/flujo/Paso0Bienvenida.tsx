@@ -2,20 +2,30 @@ import { ArrowRight, RotateCcw, Store, Trash2, UserPlus, UserRoundCheck } from "
 import { SUCURSALES } from "@/lib/datos-reales";
 import { usePedido } from "@/lib/pedido-erp";
 import { haceCuanto } from "@/lib/borrador";
+import { OrbeReno } from "@/components/escena/OrbeReno";
 
-/* Bienvenida · la pantalla con la que arranca la tablet.
+/* Bienvenida · la pantalla con la que arranca la tablet, y el primer segundo
+ * de la atención.
  *
- * Por qué existe antes del paso 1: el camino del cliente que ya está en la
+ * POR QUÉ EXISTE ANTES DEL PASO 1. El camino del cliente que ya está en la
  * base y el del que se captura por primera vez no son el mismo trabajo. El
  * registrado se resuelve escribiendo tres letras y tocando su nombre; el nuevo
  * hay que capturarlo con lo que el SAT exige. Preguntarlo aquí, con dos
  * blancos grandes, ahorra a la vendedora entrar a una pantalla y descubrir
  * después cuál de los dos caminos le tocaba.
  *
- * Diseñada para dedo, no para cursor: cada burbuja mide más de 200 px de alto,
- * están separadas para que no se toque una por otra, y no hay nada más
- * tocable en la pantalla. Es la pantalla con menos decisiones de todo el
- * sistema, a propósito.
+ * POR QUÉ ES LO ÚNICO DE TODO EL SISTEMA QUE SE PERMITE SER UNA ENTRADA.
+ *
+ * Es la única pantalla donde no hay un pedido que armar todavía: no hay nada
+ * que apurar, y sí hay algo que establecer —que esto no es el ERP—. El orbe
+ * aparece primero y saluda, el título entra detrás, y las dos burbujas al
+ * final. Media docena de fotogramas, no una animación de portada: en cuanto se
+ * elige camino, la escena ya no vuelve a hacer una entrada así.
+ *
+ * Diseñada para dedo, no para cursor: cada burbuja mide más de 15 rem de alto,
+ * están separadas para que no se toque una por otra, y no hay nada más tocable
+ * en la pantalla. Es la pantalla con menos decisiones de todo el sistema, a
+ * propósito.
  */
 
 export function Paso0Bienvenida({
@@ -29,27 +39,46 @@ export function Paso0Bienvenida({
   const suc = SUCURSALES.find((s) => s.clave === encabezado.sucursal);
 
   return (
-    <div className="aurora mx-auto w-full max-w-4xl">
+    <div className="mx-auto w-full max-w-4xl">
       <header className="flex flex-col items-center text-center">
+        <span className="entra-escena">
+          <OrbeReno tam={104} />
+        </span>
+
         <img
           src="/logo-unitam.png"
           alt="UNITAM Uniformes"
           width={200}
           height={64}
-          className="h-14 w-auto"
+          className="entra-escena mt-6 h-11 w-auto brightness-0 invert"
+          style={{ "--i": 1 } as React.CSSProperties}
         />
-        <p className="mt-2 text-[11px] font-bold tracking-[0.16em] text-muted-foreground uppercase">
+        <p
+          className="entra-escena mt-2.5 text-[11px] font-bold tracking-[0.2em] text-[var(--escena-tenue)] uppercase"
+          style={{ "--i": 2 } as React.CSSProperties}
+        >
           Uniformando a México desde 1956
         </p>
-        <h1 className="mt-6 font-display text-3xl leading-tight font-semibold text-foreground sm:text-4xl">
-          Bienvenida al sistema digital de pedidos
+
+        <h1
+          className="entra-escena mt-7 max-w-[17ch] font-display text-[2.1rem] leading-[1.08] font-semibold text-balance text-[var(--escena-texto)] sm:text-[3rem]"
+          style={{ "--i": 3 } as React.CSSProperties}
+        >
+          Vamos a levantar tu pedido
         </h1>
-        <p className="mt-2.5 max-w-lg text-base text-muted-foreground">
-          Para empezar, dime con quién estás atendiendo. Con eso preparo la pantalla correcta y no
-          te pido dos veces lo mismo.
+        <p
+          className="entra-escena mt-3.5 max-w-lg text-base leading-relaxed text-[var(--escena-suave)]"
+          style={{ "--i": 4 } as React.CSSProperties}
+        >
+          Te voy a hacer solo las preguntas que hacen falta, una por una, y el pedido se va
+          escribiendo solo mientras platicamos.
         </p>
+
         {suc && (
-          <p className="mt-3 inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1.5 text-[11px] font-semibold text-muted-foreground">
+          <p
+            className="entra-escena vidrio mt-5 inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[11px] font-semibold text-[var(--escena-suave)]"
+            style={{ "--i": 5 } as React.CSSProperties}
+          >
             <Store className="size-3.5" />
             Sucursal {suc.clave} · serie {suc.serie}
           </p>
@@ -61,11 +90,14 @@ export function Paso0Bienvenida({
        * se pregunta. Retomarlo pide firmar otra vez, y eso es correcto: una
        * firma aprueba un diseño que se vio, no uno que salió del disco. */}
       {borrador && (
-        <section className="pop-in mt-7 rounded-2xl border border-warning bg-warning/10 p-4">
-          <p className="text-[11px] font-bold tracking-[0.14em] text-warning-foreground uppercase">
+        <section
+          className="entra-escena mt-8 rounded-2xl border border-[color-mix(in_oklab,var(--warning)_55%,transparent)] bg-[color-mix(in_oklab,var(--warning)_14%,transparent)] p-4 backdrop-blur"
+          style={{ "--i": 6 } as React.CSSProperties}
+        >
+          <p className="text-[11px] font-bold tracking-[0.14em] text-[color-mix(in_oklab,var(--warning)_70%,white)] uppercase">
             Quedó un pedido a medias
           </p>
-          <p className="mt-1 text-sm text-foreground">
+          <p className="mt-1 text-sm text-[var(--escena-texto)]">
             <span className="font-semibold">
               {borrador.encabezado.cliente || "Sin cliente capturado"}
             </span>
@@ -74,7 +106,7 @@ export function Paso0Bienvenida({
             {" · guardado "}
             {haceCuanto(borrador.en)}
           </p>
-          <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+          <p className="mt-1 text-xs leading-relaxed text-[var(--escena-tenue)]">
             Se guarda solo mientras se captura, por si la tablet se recarga o se cierra. Si lo
             retomas habrá que volver a firmar: la firma aprueba un diseño que el cliente vio, y eso
             se hace de nuevo.
@@ -86,7 +118,7 @@ export function Paso0Bienvenida({
                 retomarBorrador();
                 onRetomar();
               }}
-              className="touch press inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-navy px-5 text-sm font-bold text-white"
+              className="touch press inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-azure px-5 text-sm font-bold text-white"
             >
               <RotateCcw className="size-4" />
               Retomar ese pedido
@@ -94,7 +126,7 @@ export function Paso0Bienvenida({
             <button
               type="button"
               onClick={descartarBorrador}
-              className="touch press inline-flex items-center justify-center gap-2 rounded-xl border border-border bg-card px-4 text-sm font-bold text-muted-foreground"
+              className="touch press vidrio-tocable inline-flex items-center justify-center gap-2 rounded-xl px-4 text-sm font-bold text-[var(--escena-suave)]"
             >
               <Trash2 className="size-4" />
               Descartarlo
@@ -103,35 +135,42 @@ export function Paso0Bienvenida({
         </section>
       )}
 
-      <div className="mt-9 grid gap-4 sm:grid-cols-2 [&>*]:stagger">
+      <div className="mt-10 grid gap-4 sm:grid-cols-2">
         <Burbuja
+          i={7}
           icono={<UserRoundCheck className="size-8" strokeWidth={1.75} />}
-          titulo="Cliente ya registrado"
+          titulo="Ya es cliente"
           detalle="Está en la base: escribo tres letras de su nombre y se completa solo, con su lista de precios, su crédito y sus logotipos ya digitalizados."
           nota="El camino rápido"
           principal
           onClick={() => onElegir("registrado")}
         />
         <Burbuja
+          i={8}
           icono={<UserPlus className="size-8" strokeWidth={1.75} />}
-          titulo="Cliente nuevo"
-          detalle="Es la primera vez que compra. Capturamos sus datos una sola vez —incluido lo que el SAT pide para facturar— y queda listo para la próxima."
+          titulo="Es la primera vez"
+          detalle="Capturamos sus datos una sola vez —incluido lo que el SAT pide para facturar— y queda listo para la próxima."
           nota="Se captura una vez"
           onClick={() => onElegir("nuevo")}
         />
       </div>
 
-      <p className="mt-7 text-center text-xs leading-relaxed text-muted-foreground">
-        Si te equivocas aquí no pasa nada: en el paso siguiente puedes cambiar de camino con el
-        botón <span className="font-semibold text-foreground">Atrás</span>, que acompaña todo el
-        proceso.
+      <p
+        className="entra-escena mt-8 text-center text-xs leading-relaxed text-[var(--escena-tenue)]"
+        style={{ "--i": 9 } as React.CSSProperties}
+      >
+        Si te equivocas aquí no pasa nada: puedes cambiar de camino con el botón{" "}
+        <span className="font-semibold text-[var(--escena-suave)]">Atrás</span>, que acompaña todo
+        el proceso.
       </p>
     </div>
   );
 }
 
-/** Blanco grande para dedo: 220 px de alto, todo el bloque es el botón. */
+/** Blanco grande para dedo: todo el bloque es el botón. Sobre la escena es
+ * vidrio, no tarjeta: una tarjeta blanca aquí sería un agujero en el fondo. */
 function Burbuja({
+  i,
   icono,
   titulo,
   detalle,
@@ -139,6 +178,7 @@ function Burbuja({
   principal = false,
   onClick,
 }: {
+  i: number;
   icono: React.ReactNode;
   titulo: string;
   detalle: string;
@@ -150,31 +190,36 @@ function Burbuja({
     <button
       type="button"
       onClick={onClick}
-      className={`press-card group flex min-h-[15rem] flex-col items-start gap-3 rounded-2xl border p-6 text-left transition-shadow sm:min-h-[17rem] ${
+      style={{ "--i": i } as React.CSSProperties}
+      className={`entra-escena press-card vidrio-tocable group flex min-h-[15rem] flex-col items-start gap-3 rounded-2xl p-6 text-left sm:min-h-[17rem] ${
         principal
-          ? "border-primary bg-brand-50 shadow-[var(--shadow-soft)]"
-          : "border-border bg-card"
+          ? "border-[color-mix(in_oklab,var(--escena-azure)_58%,transparent)] shadow-[0_28px_60px_-28px_color-mix(in_oklab,var(--escena-azure)_70%,transparent)]"
+          : ""
       }`}
     >
       <span
         className={`grid size-16 shrink-0 place-items-center rounded-2xl ${
-          principal ? "bg-primary text-primary-foreground" : "bg-secondary text-primary"
+          principal
+            ? "bg-azure text-white"
+            : "bg-[var(--escena-velo-alto)] text-[var(--escena-texto)]"
         }`}
       >
         {icono}
       </span>
-      <span className="mt-1 block text-[10px] font-bold tracking-[0.16em] text-primary uppercase">
+      <span className="mt-1 block text-[10px] font-bold tracking-[0.16em] text-[color-mix(in_oklab,var(--escena-azure)_45%,white)] uppercase">
         {nota}
       </span>
-      <span className="block font-display text-2xl leading-tight font-semibold text-foreground">
+      <span className="block font-display text-2xl leading-tight font-semibold text-[var(--escena-texto)]">
         {titulo}
       </span>
-      <span className="block flex-1 text-sm leading-relaxed text-muted-foreground">{detalle}</span>
+      <span className="block flex-1 text-sm leading-relaxed text-[var(--escena-suave)]">
+        {detalle}
+      </span>
       <span
         className={`mt-1 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl px-5 text-base font-bold ${
           principal
-            ? "cta-primario text-primary-foreground shadow-[var(--shadow-glow)]"
-            : "border border-primary bg-card text-primary"
+            ? "cta-escena"
+            : "border border-[var(--escena-linea)] text-[var(--escena-texto)]"
         }`}
       >
         Empezar

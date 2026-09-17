@@ -4,7 +4,7 @@
 > del ERP a la plataforma, qué se terminó, qué está a medias y qué sigue. Se actualiza al
 > cerrar cada pieza, no al final del día.
 
-Última actualización: **2026-09-15**
+Última actualización: **2026-09-17**
 
 ---
 
@@ -58,6 +58,41 @@ extraídas leyendo el código de los 10 módulos de ventas y verificadas una por
 archivo citado.** De esas, **70 se pueden implementar hoy** sin ningún dato que nos falte. Esa
 es la lista de trabajo del proyecto de aquí en adelante: cada renglón dice qué hace el ERP,
 qué impacto tiene, qué dato haría falta y en qué archivo del NT está la prueba.
+
+## 2.bis La escena — v36
+
+El motor de la entrevista ya estaba escrito desde v35: `momentos.ts` decide qué se
+pregunta, `voz/narracion.ts` cómo se dice. Lo que faltaba era que se NOTARA. Se pintaba
+como un formulario —tarjetas blancas sobre gris, todas del mismo peso, todas a la vez—,
+así que técnicamente se preguntaba de una en una y visualmente no se distinguía de un
+formulario de catorce campos.
+
+v36 no agrega lógica: agrega escenografía, y con ella los toques que sobraban.
+
+**Las dos superficies.** La escena es navy profundo, viva, con manchas de luz que derivan
+en 26 s y grano fino encima; es donde RENO pregunta. La hoja es papel blanco con sombra
+larga; es el pedido y la mesa de trabajo. Que sean dos no es decoración: el cliente ve un
+documento de verdad tomando forma y, alrededor, una atención. Todo oscuro y el pedido
+dejaría de parecer un pedido; todo blanco y volvemos al formulario. Ver
+`src/styles-escena.css`, que explica cada capa y por qué.
+
+**La pregunta pesa lo que vale.** De 14 px en una barra de 3.5 rem a 2.75 rem en el centro
+de la escena, con el acuse arriba y el motivo abajo. Los tres tiempos de `narracion.ts` no
+cambiaron; cambió cuánto pesa cada uno.
+
+**El orbe.** RENO dejó de ser un cuadrito con las letras RN. Respira, gira, late más rápido
+cuando escucha y suelta una onda cuando dice algo nuevo. No lleva información que no esté
+también escrita: es compañía, no un canal.
+
+**Toques que se dejaron de cobrar.** El WhatsApp se pica en un teclado de diez teclas de
+64 px que no tapa la hoja y AVANZA SOLO al décimo dígito —ahí el sistema sí sabe que el
+dato terminó—. El "Seguir" se quedó solo donde no puede saberlo, como un nombre. Y el
+cliente que ya está en la base abre el catálogo sin un toque de más: trae nombre, teléfono
+y RFC, así que su bloque queda completo al tocarlo.
+
+**Una mentira menos.** Con el nombre escrito y el WhatsApp pendiente, RENO decía "la ficha
+todavía está en blanco" mientras el nombre se veía en la hoja. Ahora nombra lo que sí
+tiene, renglón por renglón.
 
 ## 3. Terminado
 

@@ -12,5 +12,6 @@ export { HuecoVivo } from "@/components/ficha/HuecoVivo";
 export { ChipsOpcion, type OpcionChip } from "@/components/ficha/ChipsOpcion";
 export { PasoCantidad, type AtajoCantidad } from "@/components/ficha/PasoCantidad";
 export { CampoTexto } from "@/components/ficha/CampoTexto";
+export { TecladoNumerico } from "@/components/ficha/TecladoNumerico";
 export { Propuesta, type CampoPropuesto } from "@/components/ficha/Propuesta";
 export { Aviso, type TonoAviso } from "@/components/ficha/Aviso";

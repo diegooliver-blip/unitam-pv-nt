@@ -1,6 +1,8 @@
 import type { ReactNode } from "react";
 import type { Hueco } from "@/lib/momentos";
+import { avanceDe, estaResuelto } from "@/lib/momentos";
 import { RenglonFicha } from "@/components/ficha/RenglonFicha";
+import { useContador } from "@/lib/motion";
 
 /* EL DOCUMENTO.
  *
@@ -22,6 +24,46 @@ import { RenglonFicha } from "@/components/ficha/RenglonFicha";
  * la hoja sí es un objeto aparte de la pantalla. Adentro solo hay líneas de
  * aire entre bloques, que es como se separa un documento de verdad.
  */
+
+/** El arco de avance del encabezado.
+ *
+ * POR QUÉ UN ARCO Y NO "PASO N DE M".
+ *
+ * Un paso numerado mide al sistema, no al pedido: le dice al cliente cuántas
+ * pantallas le faltan por cruzar. El arco mide lo mismo que la propia hoja
+ * —cuánto del documento ya está escrito— nada más que de un vistazo, sin
+ * tener que leer los seis bloques. Por eso vive junto al texto que sí dice
+ * el número, nunca solo.
+ *
+ * POR QUÉ `stroke-dashoffset` y no ancho o transform.
+ *
+ * Cambiar un ancho o un `scale` dispara layout o composición sobre una caja
+ * cuadrada; el arco es un trazo, así que lo que avanza es cuánto de ese
+ * trazo se ve, con una sola propiedad que el navegador anima sin recalcular
+ * nada más. */
+function AnilloAvance({ avance }: { avance: number }) {
+  const radio = 15;
+  const circunferencia = 2 * Math.PI * radio;
+  const lleno = Math.min(1, Math.max(0, avance));
+
+  return (
+    <svg viewBox="0 0 36 36" className="size-9 shrink-0 -rotate-90" aria-hidden focusable="false">
+      <circle cx="18" cy="18" r={radio} fill="none" stroke="var(--border)" strokeWidth="3" />
+      <circle
+        cx="18"
+        cy="18"
+        r={radio}
+        fill="none"
+        stroke="var(--azure)"
+        strokeWidth="3"
+        strokeLinecap="round"
+        strokeDasharray={circunferencia}
+        strokeDashoffset={circunferencia * (1 - lleno)}
+        className="transition-[stroke-dashoffset] duration-[420ms] ease-[cubic-bezier(0.16,1,0.3,1)]"
+      />
+    </svg>
+  );
+}
 
 type Bloque = { bloque: Hueco["bloque"]; huecos: Hueco[] };
 
@@ -64,8 +106,25 @@ export function FichaDelPedido({
   const bloques = agrupar(huecos);
   const hayPregunta = vivo !== null;
 
+  const total = huecos.length;
+  const resueltos = huecos.filter(estaResuelto).length;
+  /* El número cuenta hacia arriba en vez de saltar: cada renglón que se
+   * resuelve mientras se platica se ve sumarse, no reemplazarse de golpe. */
+  const resueltosAnimados = Math.round(useContador(resueltos));
+
   return (
-    <article className="surface mx-auto w-full max-w-2xl overflow-hidden rounded-2xl">
+    <article className="hoja mx-auto w-full max-w-2xl overflow-hidden rounded-2xl">
+      {total > 0 && (
+        <header className="flex items-center gap-3 border-b border-border px-4 py-3">
+          <AnilloAvance avance={avanceDe(huecos)} />
+          <p className="text-[11px] text-muted-foreground">
+            <span className="font-semibold tabular-nums text-foreground">{resueltosAnimados}</span>{" "}
+            de <span className="font-semibold tabular-nums text-foreground">{total}</span> renglones
+            escritos
+          </p>
+        </header>
+      )}
+
       {bloques.map(({ bloque, huecos: renglones }, i) => (
         <section key={bloque} className={i > 0 ? "border-t border-border" : undefined}>
           <h3 className="px-4 pt-3.5 pb-1 text-[10px] font-bold tracking-[0.14em] text-muted-foreground uppercase">

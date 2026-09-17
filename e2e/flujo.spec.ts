@@ -10,14 +10,14 @@ import { expect, test, type Page } from "@playwright/test";
 
 async function bienvenidaLista(page: Page) {
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: /bienvenida al sistema/i })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /vamos a levantar tu pedido/i })).toBeVisible();
 }
 
 test("la bienvenida ofrece los dos caminos, con blancos de dedo", async ({ page }) => {
   await bienvenidaLista(page);
 
-  const registrado = page.getByRole("button", { name: /cliente ya registrado/i });
-  const nuevo = page.getByRole("button", { name: /cliente nuevo/i });
+  const registrado = page.getByRole("button", { name: /ya es cliente/i });
+  const nuevo = page.getByRole("button", { name: /es la primera vez/i });
   await expect(registrado).toBeVisible();
   await expect(nuevo).toBeVisible();
 
@@ -37,7 +37,7 @@ test("la bienvenida ofrece los dos caminos, con blancos de dedo", async ({ page 
 
 test("del cliente al catálogo, con RENO acompañando", async ({ page }) => {
   await bienvenidaLista(page);
-  await page.getByRole("button", { name: /cliente ya registrado/i }).click();
+  await page.getByRole("button", { name: /ya es cliente/i }).click();
 
   await expect(page.getByRole("heading", { name: /nuevo pedido/i })).toBeVisible();
   /* RENO acompaña desde este momento, pero no se presenta por nombre: desde
@@ -58,11 +58,20 @@ test("del cliente al catálogo, con RENO acompañando", async ({ page }) => {
     .last()
     .click();
 
-  // Con el cliente identificado se puede pasar al catálogo.
-  await page
-    .getByRole("button", { name: /continuar|prendas|siguiente/i })
-    .first()
-    .click();
+  /* Y con el cliente identificado el catálogo SE ABRE SOLO.
+   *
+   * Un cliente que ya está en la base trae su nombre, su teléfono y su RFC: en
+   * cuanto se le toca, los tres renglones del bloque Cliente quedan escritos y
+   * el hueco vivo pasa a Prendas. No hay nada más que preguntar de él, así que
+   * pedir un toque de "Continuar" sería cobrar un gesto por un turno que ya
+   * terminó.
+   *
+   * Esta prueba antes clickeaba `/continuar|prendas|siguiente/` con `.first()`,
+   * y pasaba por un accidente de orden del DOM: la hoja del pedido estaba en la
+   * primera columna, así que el primer botón que encajaba era el RENGLÓN
+   * "Prendas" de la ficha, no un botón de avanzar. Al pasar la hoja al costado
+   * quedó a la vista que nunca hizo falta ese toque. Se comprueba el avance,
+   * que es lo que la prueba siempre quiso decir. */
   await expect(page.getByRole("heading", { name: /qué lleva/i })).toBeVisible();
 });
 
@@ -81,10 +90,12 @@ test("el catálogo muestra prendas con precio y la de 4 vistas primero", async (
 
 test("ningún control interactivo baja de 44 px", async ({ page }) => {
   await bienvenidaLista(page);
-  await page.getByRole("button", { name: /cliente nuevo/i }).click();
+  await page.getByRole("button", { name: /es la primera vez/i }).click();
   /* El alta ya no es una pantalla con título: es la primera pregunta de la
    * ficha, así que se espera a esa antes de medir. */
-  await expect(page.getByRole("heading", { name: "A nombre de" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: /a nombre de qui[ée]n va el pedido/i }),
+  ).toBeVisible();
 
   const chicos = await page.evaluate(() => {
     const fuera: string[] = [];
@@ -109,7 +120,7 @@ test("ningún control interactivo baja de 44 px", async ({ page }) => {
  * ese orden, y al contestar la del comprobante el catalogo se abre solo: no
  * hay boton intermedio que oprimir. */
 async function altaRapida(page: Page, nombre: string) {
-  await page.getByRole("button", { name: /cliente nuevo/i }).click();
+  await page.getByRole("button", { name: /es la primera vez/i }).click();
   await page.getByPlaceholder(/nombre, empresa/i).fill(nombre);
   await page.getByPlaceholder("833 123 4567").fill("8331234567");
   await page.getByRole("button", { name: /venta de mostrador/i }).click();

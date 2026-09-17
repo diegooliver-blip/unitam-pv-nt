@@ -96,11 +96,41 @@ export function bloquesListos(huecos: Hueco[]): Array<Hueco["bloque"]> {
   return orden.filter((b) => completo.get(b) === true);
 }
 
+/* Cómo se nombra un renglón suelto cuando su bloque todavía no está completo.
+ * No es el título del campo: "ya tengo A nombre de" es jerga de sistema. */
+const DE_RENGLON: Record<string, string> = {
+  "cliente.nombre": "el nombre",
+  "cliente.telefono": "el WhatsApp",
+  "cliente.factura": "cómo va el comprobante",
+  "cliente.fiscal": "los datos fiscales",
+  prendas: "las prendas",
+  bordado: "el bordado",
+};
+
 function decirEstado(huecos: Hueco[], falta: Hueco | null): string {
   const listos = bloquesListos(huecos);
-  if (listos.length === 0) return "La ficha todavía está en blanco.";
-  const frase = enumerar(listos.map((b) => DE_BLOQUE[b]));
-  return falta === null ? `Ya tengo ${frase}. La ficha está completa.` : `Ya tengo ${frase}.`;
+  if (listos.length > 0) {
+    const frase = enumerar(listos.map((b) => DE_BLOQUE[b]));
+    return falta === null ? `Ya tengo ${frase}. La ficha está completa.` : `Ya tengo ${frase}.`;
+  }
+
+  /* NINGÚN BLOQUE COMPLETO NO ES LA FICHA EN BLANCO.
+   *
+   * El bloque Cliente tiene tres renglones: con el nombre ya escrito y el
+   * WhatsApp pendiente, el bloque no está completo, pero la hoja tampoco está
+   * vacía —el nombre se está viendo, en grande, a medio metro del cliente—.
+   * Decirle "la ficha todavía está en blanco" mientras su nombre está escrito
+   * ahí es la clase de desmentido que le enseña a la vendedora que la pantalla
+   * no sabe lo que dice. Así que se nombra lo que sí se tiene, renglón por
+   * renglón, y la frase de ficha vacía se reserva para cuando de verdad no hay
+   * nada. */
+  const sueltos = huecos
+    .filter((h) => !NO_SE_CUENTA.has(h.bloque) && RESUELTO.has(h.estado))
+    .map((h) => DE_RENGLON[h.id])
+    .filter((x): x is string => Boolean(x));
+
+  if (sueltos.length === 0) return "La ficha todavía está en blanco.";
+  return `Ya tengo ${enumerar(sueltos)}.`;
 }
 
 /* ── Petición ────────────────────────────────────────────────────────────── */

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowLeft,
   ArrowRight,
@@ -131,6 +131,32 @@ export function Paso2Prendas({
   const enCarrito = partidas.reduce((a, p) => a + piezasDe(p), 0);
   const prendasContadas = useContador(resultados.length);
 
+  /* Indicador de chip que SE DESLIZA en vez de saltar de color: se mide el
+   * chip activo contra su contenedor y se mueve un rectángulo detrás, no se
+   * repinta cada botón. Se vuelve a medir si cambia la categoría o el ancho
+   * disponible (la tablet gira, los chips se envuelven distinto). */
+  const chipsWrapRef = useRef<HTMLDivElement | null>(null);
+  const chipRefs = useRef(new Map<string, HTMLButtonElement>());
+  const [indicador, setIndicador] = useState<{
+    left: number;
+    top: number;
+    width: number;
+    height: number;
+  } | null>(null);
+  useLayoutEffect(() => {
+    const medir = () => {
+      const wrap = chipsWrapRef.current;
+      const btn = chipRefs.current.get(clase);
+      if (!wrap || !btn) return;
+      const w = wrap.getBoundingClientRect();
+      const b = btn.getBoundingClientRect();
+      setIndicador({ left: b.left - w.left, top: b.top - w.top, width: b.width, height: b.height });
+    };
+    medir();
+    window.addEventListener("resize", medir);
+    return () => window.removeEventListener("resize", medir);
+  }, [clase]);
+
   return (
     <div className="mx-auto w-full max-w-6xl">
       <header className="flex flex-wrap items-end justify-between gap-4">
@@ -211,15 +237,33 @@ export function Paso2Prendas({
                 {avisoMultiplicador(consulta.cantidad)}
               </p>
             )}
-            <div className="mt-2 flex flex-wrap items-center gap-1.5">
+            <div ref={chipsWrapRef} className="relative mt-2 flex flex-wrap items-center gap-1.5">
+              {/* El fondo activo se DESLIZA hacia el chip elegido: no hay salto
+               * de color, hay un solo rectángulo navy que viaja. */}
+              {indicador && (
+                <span
+                  aria-hidden
+                  className="pointer-events-none absolute rounded-full bg-navy transition-[left,top,width,height] duration-300 ease-out"
+                  style={{
+                    left: indicador.left,
+                    top: indicador.top,
+                    width: indicador.width,
+                    height: indicador.height,
+                  }}
+                />
+              )}
               {[{ clase: "Todas", nombre: "Todas", n: PRENDAS.length }, ...CLASES].map((c) => (
                 <button
                   key={c.clase}
+                  ref={(el) => {
+                    if (el) chipRefs.current.set(c.clase, el);
+                    else chipRefs.current.delete(c.clase);
+                  }}
                   type="button"
                   onClick={() => setClase(c.clase)}
-                  className={`press rounded-full px-3 py-2 text-xs font-bold ${
+                  className={`press relative z-10 min-h-11 rounded-full px-3.5 py-2 text-xs font-bold transition-colors duration-300 ${
                     clase === c.clase
-                      ? "bg-navy text-white"
+                      ? "text-white"
                       : "border border-border bg-card text-muted-foreground"
                   }`}
                 >
@@ -234,7 +278,9 @@ export function Paso2Prendas({
           </div>
 
           {partidas.length > 0 && (
-            <section className="mt-4 rounded-2xl border border-primary/30 bg-brand-50/70 p-3 sm:p-4">
+            /* Sin marco propio: el tinte de fondo ya la separa del catálogo,
+             * y va dentro de la hoja, que ya trae su encuadre. */
+            <section className="mt-4 rounded-2xl bg-brand-50/70 p-3 sm:p-4">
               <h3 className="mb-2 flex items-center gap-2 text-sm font-bold text-foreground">
                 <ShoppingCart className="size-4 text-primary" />
                 Carrito
@@ -248,7 +294,7 @@ export function Paso2Prendas({
                   return (
                     <li
                       key={p.id}
-                      className="flex items-center gap-3 rounded-xl border border-border bg-card px-3 py-2.5"
+                      className="flex items-center gap-3 rounded-xl bg-card px-3 py-2.5"
                     >
                       {foto ? (
                         <img
@@ -306,7 +352,10 @@ export function Paso2Prendas({
                   <button
                     type="button"
                     onClick={() => setAbierto(m)}
-                    className="surface press press-card group flex h-full w-full flex-col overflow-hidden rounded-lg text-left"
+                    /* Sin marco ni sombra en reposo: la prenda ya va sobre la
+                     * hoja, que trae su propio encuadre. La tarjeta solo se
+                     * eleva al tocarla (press-card), no antes. */
+                    className="press press-card group flex h-full w-full flex-col overflow-hidden rounded-lg text-left"
                   >
                     {/* La prenda es lo que se compra: la foto manda. */}
                     <span className="relative block aspect-[4/5] overflow-hidden bg-secondary">
@@ -620,7 +669,9 @@ function FichaPrenda({
               </div>
             )}
 
-            <dl className="mt-3 divide-y divide-border overflow-hidden rounded-xl border border-border text-xs">
+            {/* Sin marco propio: el renglón divisorio ya distingue cada dato,
+             * y esto vive dentro de la ficha, que ya es su propia hoja. */}
+            <dl className="mt-3 divide-y divide-border text-xs">
               {(
                 [
                   ["SKU", prenda.sku],
@@ -649,7 +700,9 @@ function FichaPrenda({
               )}
             </div>
 
-            <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border">
+            {/* Sin marco: el tinte de cada renglón marcado ya dice cuál
+             * lleva piezas, no hace falta encerrarlas a todas en una caja. */}
+            <ul className="divide-y divide-border">
               {skus.map((s) => {
                 const n = cant[s.sku] ?? 0;
                 const m = manga[s.sku] ?? "Original";
@@ -687,36 +740,38 @@ function FichaPrenda({
                           </>
                         )}
                       </span>
-                      <span className="flex items-center gap-0.5">
+                      {/* Botones de dedo, no teclado: en mostrador se toca,
+                       * no se escribe. El +1/+6/Docena de abajo cubre la
+                       * captura rápida; aquí solo se suma o se quita de a
+                       * una pieza, con blanco de sobra para no fallar el
+                       * toque. */}
+                      <span className="flex items-center gap-1.5">
                         <button
                           type="button"
                           onClick={() => set(s.sku, n - 1)}
                           disabled={n === 0}
                           aria-label={`Quitar pieza talla ${s.talla}`}
-                          className="press grid size-7 place-items-center rounded-md text-muted-foreground active:bg-secondary disabled:opacity-25"
+                          className="touch press grid place-items-center rounded-lg text-muted-foreground active:bg-secondary disabled:opacity-25"
                         >
-                          <Minus className="size-3.5" strokeWidth={2.5} />
+                          <Minus className="size-4" strokeWidth={2.5} />
                         </button>
-                        <input
+                        <span
                           key={`${s.sku}-${n}`}
-                          inputMode="numeric"
-                          value={n || ""}
-                          placeholder="0"
-                          onChange={(e) =>
-                            set(s.sku, Number(e.target.value.replace(/\D/g, "")) || 0)
-                          }
+                          aria-live="polite"
                           aria-label={`Piezas talla ${s.talla}`}
-                          className={`flip-num w-10 rounded-md border-0 bg-transparent py-1 text-center text-sm font-bold outline-none focus:bg-card focus:ring-1 focus:ring-primary ${
-                            n > 0 ? "text-foreground" : "text-muted-foreground"
+                          className={`flip-num w-8 shrink-0 text-center text-base font-bold tabular-nums ${
+                            n > 0 ? "text-foreground" : "text-muted-foreground/60"
                           }`}
-                        />
+                        >
+                          {n || 0}
+                        </span>
                         <button
                           type="button"
                           onClick={() => sumar(s.sku, n)}
                           aria-label={`Agregar pieza talla ${s.talla}`}
-                          className="press grid size-7 place-items-center rounded-md text-primary active:bg-brand-100"
+                          className="touch press grid place-items-center rounded-lg text-primary active:bg-brand-100"
                         >
-                          <Plus className="size-3.5" strokeWidth={2.5} />
+                          <Plus className="size-4" strokeWidth={2.5} />
                         </button>
                       </span>
                     </div>

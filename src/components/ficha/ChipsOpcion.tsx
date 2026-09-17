@@ -9,6 +9,16 @@ import { Check } from "lucide-react";
  * cosas. Y mientras está abierta, el cliente no ve su pedido. Los chips
  * enseñan todas las respuestas a la vez y se contestan con un dedo.
  *
+ * EL TAMANO LO DECIDE CUANTAS SON.
+ *
+ * Dos o tres opciones son LA respuesta a la pregunta que RENO acaba de hacer
+ * en grande: son lo unico que hay que tocar en la pantalla, y se dibujan como
+ * tal -bloques altos, texto de lectura, la nota que desambigua con aire-. Una
+ * lista de dieciseis regimenes fiscales es otra cosa: ahi lo que se necesita
+ * es recorrerla, y un bloque alto por opcion obligaria a hacer scroll para ver
+ * tres. Mismo componente, misma semantica, dos densidades; la frontera esta en
+ * tres porque es donde deja de caber una fila de bloques altos en tablet.
+ *
  * EL ORDEN NO ES DECORATIVO.
  *
  * El primer lugar del primer renglón es el tap más barato que existe, y es
@@ -47,11 +57,15 @@ export function ChipsOpcion({
   /** Para qué es este grupo. No se pinta: lo lee el lector de pantalla. */
   etiqueta?: string;
 }) {
+  const pocas = opciones.length <= 3;
+
   return (
     <div
       role="group"
       aria-label={etiqueta}
-      className={`grid gap-2 ${REJILLA[columnas]} ${opciones.length > 4 ? "max-h-[19rem] overflow-y-auto" : ""}`}
+      className={`grid ${pocas ? "gap-3" : "gap-2"} ${REJILLA[columnas]} ${
+        opciones.length > 4 ? "max-h-[19rem] overflow-y-auto" : ""
+      }`}
     >
       {opciones.map((o) => {
         const elegida = o.clave === valor;
@@ -61,26 +75,41 @@ export function ChipsOpcion({
             type="button"
             aria-pressed={elegida}
             onClick={() => onElegir(o.clave)}
-            className={`touch press flex items-start gap-2 rounded-xl border-2 px-3.5 py-2.5 text-left ${
-              elegida ? "border-azure bg-azure-soft" : "border-input bg-card"
+            className={`touch press flex items-start gap-2.5 rounded-xl border-2 text-left transition-shadow ${
+              pocas ? "min-h-[6.5rem] px-4 py-4" : "px-3.5 py-2.5"
+            } ${
+              elegida
+                ? "border-azure bg-azure-soft shadow-[var(--shadow-soft)]"
+                : "border-input bg-card"
             }`}
           >
             {/* El hueco de la palomita existe siempre, elegida o no: si
              * apareciera al elegir, el texto brincaría de lugar y el dedo
              * perdería el chip que acaba de tocar. */}
-            <span className="mt-0.5 grid size-4 shrink-0 place-items-center">
-              {elegida && <Check className="size-4 text-azure" strokeWidth={3} />}
+            <span
+              className={`grid shrink-0 place-items-center ${pocas ? "mt-1 size-5" : "mt-0.5 size-4"}`}
+            >
+              {elegida && (
+                <Check
+                  className={pocas ? "size-5 text-azure" : "size-4 text-azure"}
+                  strokeWidth={3}
+                />
+              )}
             </span>
             <span className="min-w-0">
               <span
-                className={`block text-sm leading-snug font-bold ${
-                  elegida ? "text-navy" : "text-foreground"
-                }`}
+                className={`block leading-snug font-bold ${
+                  pocas ? "font-display text-lg" : "text-sm"
+                } ${elegida ? "text-navy" : "text-foreground"}`}
               >
                 {o.etiqueta}
               </span>
               {o.nota && (
-                <span className="mt-0.5 block text-[11px] leading-snug text-muted-foreground">
+                <span
+                  className={`block leading-snug text-muted-foreground ${
+                    pocas ? "mt-1.5 text-[13px]" : "mt-0.5 text-[11px]"
+                  }`}
+                >
                   {o.nota}
                 </span>
               )}

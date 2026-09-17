@@ -1,0 +1,345 @@
+/* LA ESCENA · la capa que convierte la captura en una atención.
+ *
+ * POR QUÉ EXISTE ESTE ARCHIVO, Y POR QUÉ ES SOLO CSS.
+ *
+ * El motor de la entrevista ya estaba escrito —`momentos.ts` decide qué se
+ * pregunta y `voz.ts` cómo se dice—, pero se pintaba como un formulario: seis
+ * tarjetas blancas sobre gris, todas del mismo peso, todas a la vez. Quien
+ * está enfrente no siente que lo atienden; siente que llena campos.
+ *
+ * Lo que falta no es más lógica, es ESCENOGRAFÍA. Un fondo que respira, una
+ * sola pregunta con el tamaño de lo que importa, y el documento del pedido
+ * como una hoja de papel real flotando sobre ese fondo. Eso es todo lo que
+ * hay aquí.
+ *
+ * LAS DOS SUPERFICIES, Y POR QUÉ SON DOS.
+ *
+ *   · LA ESCENA es navy profundo. Es el lugar donde RENO pregunta. Oscura a
+ *     propósito: quita el ruido de alrededor, hace que la pregunta sea lo
+ *     único iluminado y da profundidad real a lo que flota encima.
+ *   · LA HOJA es papel. Blanca, con sombra, con sus renglones. Es el pedido.
+ *
+ * No es decoración que las dos convivan: es la metáfora completa. El cliente
+ * ve un documento de verdad tomando forma, y alrededor una atención. Si todo
+ * fuera oscuro el pedido dejaría de parecer un pedido; si todo fuera blanco
+ * volveríamos al formulario.
+ *
+ * COLORES. Ni uno inventado. Todo sale de `--unitam-navy` (#081d3e),
+ * `--unitam-navy-ink` (#050f22) y `--unitam-azure` (#1979c3), que son los
+ * leídos en vivo de unitam.com, más blanco con alfa para los velos.
+ *
+ * MOVIMIENTO. Todo lo de aquí es ambiente: nada de esto comunica estado, así
+ * que bajo `prefers-reduced-motion` se apaga entero y la escena queda quieta
+ * sin perder una sola pieza de información.
+ */
+
+:root {
+  --escena-tinta: #050f22;
+  --escena-navy: #081d3e;
+  --escena-azure: #1979c3;
+
+  /* Texto sobre la escena. No son grises: son blancos con alfa, para que
+   * siempre tengan el tono del fondo por debajo. */
+  --escena-texto: rgb(255 255 255 / 96%);
+  --escena-suave: rgb(255 255 255 / 72%);
+  --escena-tenue: rgb(255 255 255 / 48%);
+  --escena-linea: rgb(255 255 255 / 14%);
+  --escena-velo: rgb(255 255 255 / 6%);
+  --escena-velo-alto: rgb(255 255 255 / 10%);
+}
+
+/* ── El lienzo ────────────────────────────────────────────────────────────
+ *
+ * Tres capas apiladas, y ninguna anima layout:
+ *   1. el degradado base, quieto;
+ *   2. tres manchas de luz que se desplazan lentísimo (18-26 s);
+ *   3. grano fino, para que el degradado no se vea como una banda de color.
+ */
+
+/* El lienzo va FIJO al viewport, no pegado al alto del contenido. Dos razones,
+ * y ninguna es estética: una capa desenfocada con inset negativo abría 86 px de
+ * scroll lateral en tablet, y un fondo que termina donde termina el contenido
+ * deja una franja blanca en cuanto la página crece. Fijo, además, el ambiente
+ * no se arrastra con el scroll: la escena se queda quieta y lo que se mueve es
+ * el pedido, que es exactamente la sensación que se busca. */
+.escena {
+  position: relative;
+  isolation: isolate;
+  color: var(--escena-texto);
+}
+
+/* El color base se pone en la raíz y no solo en el contenedor: el rebote
+ * elástico de iOS descubre el fondo del documento, y ahí no puede haber blanco. */
+html:has(.escena),
+body:has(.escena) {
+  background-color: var(--escena-tinta);
+}
+
+/* Manchas de luz. `filter: blur` sobre un pseudo-elemento fijo cuesta una
+ * sola capa de composición y no toca el layout del contenido. */
+.escena::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -2;
+  pointer-events: none;
+  background-image:
+    radial-gradient(
+      40vw 40vw at 16% 8%,
+      color-mix(in oklab, var(--escena-azure) 58%, transparent),
+      transparent 66%
+    ),
+    radial-gradient(
+      46vw 42vw at 88% 4%,
+      color-mix(in oklab, var(--escena-azure) 30%, transparent),
+      transparent 70%
+    ),
+    radial-gradient(
+      56vw 50vw at 60% 104%,
+      color-mix(in oklab, var(--escena-azure) 22%, transparent),
+      transparent 68%
+    ),
+    radial-gradient(120% 100% at 50% -10%, var(--escena-navy), var(--escena-tinta) 70%);
+  opacity: 0.6;
+  background-color: var(--escena-tinta);
+  background-repeat: no-repeat;
+  filter: blur(30px);
+  animation: escena-deriva 26s var(--ease-in-out-quart) infinite alternate;
+  will-change: transform;
+}
+
+@keyframes escena-deriva {
+  from {
+    transform: translate3d(-2%, -1.5%, 0) scale(1.1);
+  }
+  to {
+    transform: translate3d(3%, 2.5%, 0) scale(1.24);
+  }
+}
+
+/* Grano. Una textura SVG en data-uri: no es una petición de red y no depende
+ * de ningún asset que se pueda perder. */
+.escena::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  opacity: 0.32;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='0.5'/%3E%3C/svg%3E");
+}
+
+/* ── Vidrio ───────────────────────────────────────────────────────────────
+ * Lo que flota sobre la escena y no es la hoja: el panel de RENO, las
+ * burbujas de la bienvenida, las respuestas tocables.
+ */
+
+@utility vidrio {
+  background-color: var(--escena-velo);
+  border: 1px solid var(--escena-linea);
+  backdrop-filter: blur(20px) saturate(140%);
+  -webkit-backdrop-filter: blur(20px) saturate(140%);
+  box-shadow:
+    0 1px 0 0 rgb(255 255 255 / 8%) inset,
+    0 24px 60px -30px rgb(0 0 0 / 70%);
+}
+
+/* Vidrio que es tocable: reacciona al dedo, se aclara y sube. */
+@utility vidrio-tocable {
+  background-color: var(--escena-velo);
+  border: 1px solid var(--escena-linea);
+  backdrop-filter: blur(20px) saturate(140%);
+  -webkit-backdrop-filter: blur(20px) saturate(140%);
+  transition:
+    background-color var(--duration-base) var(--ease-out-expo),
+    border-color var(--duration-base) var(--ease-out-expo),
+    box-shadow var(--duration-slow) var(--ease-out-expo),
+    transform var(--duration-fast) var(--ease-spring);
+  &:hover {
+    background-color: var(--escena-velo-alto);
+    border-color: rgb(255 255 255 / 26%);
+  }
+  &:active {
+    transform: scale(0.98);
+  }
+}
+
+/* La hoja del pedido: papel de verdad sobre la escena. La sombra es larga y
+ * muy suave porque la luz de la escena viene de arriba. */
+@utility hoja {
+  background-color: #fbfcfe;
+  color: var(--foreground);
+  box-shadow:
+    0 2px 4px rgb(0 0 0 / 18%),
+    0 32px 64px -24px rgb(0 0 0 / 55%);
+}
+
+/* Acción primaria SOBRE la escena.
+ *
+ * No reusa `.cta-primario`: ese pinta navy, que es exactamente el color del
+ * fondo aquí -un botón navy sobre navy no es sobrio, es invisible-. Sobre la
+ * escena el peso lo da el azure de marca, que es el único color de UNITAM que
+ * brilla sobre el navy. La flecha se adelanta al tocar: es el acuse táctil en
+ * una tablet que no tiene cursor.
+ */
+.cta-escena {
+  background-color: var(--escena-azure);
+  color: #fff;
+  box-shadow: 0 18px 40px -18px color-mix(in oklab, var(--escena-azure) 85%, transparent);
+  transition:
+    background-color var(--duration-base) var(--ease-out-expo),
+    box-shadow var(--duration-base) var(--ease-out-expo),
+    transform var(--duration-fast) var(--ease-spring);
+}
+.cta-escena:hover {
+  background-color: color-mix(in oklab, var(--escena-azure) 86%, white);
+}
+.cta-escena .flecha {
+  transition: transform var(--duration-base) var(--ease-out-expo);
+}
+.cta-escena:active .flecha {
+  transform: translateX(4px);
+}
+
+/* ── El orbe de RENO ──────────────────────────────────────────────────────
+ *
+ * Un asistente que no se mueve no está: es un ícono. Tres anillos que giran a
+ * velocidades distintas y un núcleo que respira bastan para que la pantalla
+ * se sienta atendida sin caer en una cara dibujada, que envejece mal y obliga
+ * a prometer una personalidad que el sistema no tiene.
+ */
+
+@keyframes orbe-respira {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 0.9;
+  }
+  50% {
+    transform: scale(1.06);
+    opacity: 1;
+  }
+}
+
+@keyframes orbe-gira {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes orbe-onda {
+  from {
+    transform: scale(0.9);
+    opacity: 0.5;
+  }
+  to {
+    transform: scale(1.9);
+    opacity: 0;
+  }
+}
+
+.orbe-nucleo {
+  animation: orbe-respira 4.5s var(--ease-in-out-quart) infinite;
+}
+.orbe-anillo-a {
+  transform-origin: center;
+  animation: orbe-gira 14s linear infinite;
+}
+.orbe-anillo-b {
+  transform-origin: center;
+  animation: orbe-gira 22s linear infinite reverse;
+}
+
+/* Onda que sale del orbe cuando RENO acaba de decir algo nuevo. Se dispara
+ * remontando el nodo con una llave, no con un temporizador. */
+.orbe-onda {
+  animation: orbe-onda 1.6s var(--ease-out-expo) both;
+}
+
+/* Mientras escucha, el orbe late más rápido y más fuerte. */
+.orbe-escuchando .orbe-nucleo {
+  animation-duration: 1.1s;
+}
+
+/* ── La tinta: cómo se escribe un renglón que acaba de contestarse ────────
+ *
+ * Un dato que aparece de golpe no se ve aparecer. Se revela de izquierda a
+ * derecha, como si se escribiera, y deja un destello que se apaga solo. Es lo
+ * que hace visible que el pedido se está armando detrás de la conversación.
+ */
+
+@keyframes tinta-escribe {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+@keyframes tinta-destello {
+  from {
+    background-color: color-mix(in oklab, var(--azure) 22%, transparent);
+  }
+  to {
+    background-color: transparent;
+  }
+}
+
+.tinta {
+  animation: tinta-escribe var(--duration-slower) var(--ease-in-out-quart) both;
+}
+.tinta-fila {
+  animation: tinta-destello 1.1s var(--ease-out-expo) both;
+}
+
+/* ── Entradas de escena ───────────────────────────────────────────────────
+ * Lo que entra a la escena no aparece: sube desde abajo con un desenfoque que
+ * se resuelve. Es el gesto que separa una transición de una recarga.
+ */
+
+/* Sin `filter` en los fotogramas, a propósito: `filter` es una sola propiedad,
+ * así que un `blur()` de entrada borra el `invert()` con el que el logo se
+ * vuelve blanco sobre la escena. La entrada se hace con opacidad y desplazamiento,
+ * que no compiten con nada. */
+@keyframes escena-entra {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 26px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.entra-escena {
+  animation: escena-entra var(--duration-slower) var(--ease-out-expo) both;
+  animation-delay: calc(var(--i, 0) * 70ms);
+}
+
+/* ── Movimiento reducido ─────────────────────────────────────────────────
+ * Nada de lo de arriba lleva información: se apaga entero. La escena queda
+ * quieta, el orbe queda quieto, y la hoja se escribe sin escribirse.
+ */
+
+@media (prefers-reduced-motion: reduce) {
+  .escena::before,
+  .orbe-nucleo,
+  .orbe-anillo-a,
+  .orbe-anillo-b,
+  .orbe-onda {
+    animation: none !important;
+  }
+  .escena::before {
+    transform: none !important;
+  }
+  .tinta {
+    animation: none !important;
+    clip-path: none !important;
+  }
+  .entra-escena {
+    animation: fade var(--duration-base) var(--ease-out-expo) both !important;
+  }
+}

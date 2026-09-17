@@ -97,7 +97,6 @@ export function Paso4Cerrar({ onAtras }: { onAtras: () => void }) {
    * pedido o irse con las manos vacias. */
   const [folioCotizacion, setFolioCotizacion] = useState<string | null>(null);
   const [firmando, setFirmando] = useState(false);
-  const [trazoIniciado, setTrazoIniciado] = useState(false);
   const cajaFirma = useRef<HTMLElement | null>(null);
   const llaveFirma = useLlaveDeCambio(Boolean(firma));
   /* R24 · Sin la linea de digitalizacion el pedido no recibe seguimiento y
@@ -236,7 +235,21 @@ export function Paso4Cerrar({ onAtras }: { onAtras: () => void }) {
 
   const suc = SUCURSALES.find((s) => s.clave === e.sucursal);
   const inicial = ESTATUS.find((s) => s.codigo === "A1");
+
+  /* Todo monto que el cliente ve CUENTA hacia su valor en vez de saltar de
+   * golpe: es la misma cifra, pero se siente calculada en vivo y no pegada.
+   * El total lleva la cuenta de todas formas (incluida la del comprobante
+   * final), el resto solo donde el dato cambia con la interacción. */
   const totalContado = useContador(t.total);
+  const subtotalPrendasContado = useContador(t.subtotalPrendas);
+  const subtotalBordadosContado = useContador(t.subtotalBordados);
+  const cargosContado = useContador(t.cargos);
+  const subtotalContado = useContador(t.subtotal);
+  const ivaContado = useContador(t.iva);
+  const anticipoMinimoContado = useContador(anticipo.montoMinimo);
+  const pendienteContado = useContador(pendiente);
+  const quedaADeberContado = useContador(Math.max(0, t.total - pagado));
+  const cambioContado = useContador(cambio);
 
   if (folio) {
     return (
@@ -252,6 +265,8 @@ export function Paso4Cerrar({ onAtras }: { onAtras: () => void }) {
           pagos={pagos}
         />
         <div className="aurora mx-auto w-full max-w-lg text-center">
+          {/* El check se DIBUJA, no aparece de golpe: es la prueba visual de
+           * que el pedido ya quedó, no un ícono decorativo cualquiera. */}
           <span className="pop-in mx-auto grid size-16 place-items-center rounded-full bg-success/15">
             <svg viewBox="0 0 24 24" className="size-9" fill="none" aria-hidden>
               <path
@@ -260,7 +275,7 @@ export function Paso4Cerrar({ onAtras }: { onAtras: () => void }) {
                 strokeWidth={2.6}
                 strokeLinecap="round"
                 strokeLinejoin="round"
-                className="draw-stroke-slow"
+                className="draw-stroke"
                 style={{ ["--largo" as string]: "26" }}
               />
             </svg>
@@ -271,7 +286,14 @@ export function Paso4Cerrar({ onAtras }: { onAtras: () => void }) {
           <p className="mt-2 text-sm text-muted-foreground">
             Entrégale el comprobante al cliente y despáchalo.
           </p>
-          <div className="surface mt-6 rounded-2xl px-5 py-5">
+
+          {/* Ya estamos sobre la hoja de papel: el comprobante no necesita
+           * otra caja encima de la caja. Un divisor y la jerarquía
+           * tipográfica bastan para separarlo del encabezado. */}
+          <div
+            className="entra-escena mt-6 border-t border-border pt-5 text-left"
+            style={{ ["--i" as string]: "1" }}
+          >
             <p className="text-[10px] font-bold tracking-wider text-muted-foreground uppercase">
               Folio
             </p>
@@ -291,12 +313,15 @@ export function Paso4Cerrar({ onAtras }: { onAtras: () => void }) {
                 </div>
               ))}
             </dl>
-            <p className="mt-4 border-t border-border pt-4 font-display text-3xl font-bold tabular-nums text-foreground">
+            <p className="mt-4 border-t-2 border-foreground/15 pt-4 font-display text-4xl font-black tracking-tight tabular-nums text-foreground">
               {formatoMXN(totalContado)}
             </p>
           </div>
 
-          <div className="mt-5 flex flex-wrap gap-2">
+          <div
+            className="entra-escena mt-5 flex flex-wrap gap-2"
+            style={{ ["--i" as string]: "2" }}
+          >
             <button
               type="button"
               onClick={() => window.print()}
@@ -324,7 +349,10 @@ export function Paso4Cerrar({ onAtras }: { onAtras: () => void }) {
             </button>
           </div>
 
-          <p className="mt-4 text-[11px] leading-snug text-warning-foreground">
+          <p
+            className="entra-escena mt-4 text-[11px] leading-snug text-warning-foreground"
+            style={{ ["--i" as string]: "3" }}
+          >
             El envío al sistema interno queda pendiente: el contrato de campos del NT sigue sin
             confirmar. El folio y el pedido viven aquí mientras tanto.
           </p>
@@ -698,13 +726,13 @@ export function Paso4Cerrar({ onAtras }: { onAtras: () => void }) {
         <dl className="space-y-1.5 text-sm">
           {(
             [
-              ["Prendas", formatoMXN(t.subtotalPrendas)],
+              ["Prendas", formatoMXN(subtotalPrendasContado)],
               ...(t.subtotalBordados
-                ? [["Bordados", formatoMXN(t.subtotalBordados)] as const]
+                ? [["Bordados", formatoMXN(subtotalBordadosContado)] as const]
                 : []),
-              ...(t.cargos ? [["Cargos", formatoMXN(t.cargos)] as const] : []),
-              ["Sub Total", formatoMXN(t.subtotal)],
-              [`IVA ${(t.tasaIva * 100).toFixed(0)} %`, formatoMXN(t.iva)],
+              ...(t.cargos ? [["Cargos", formatoMXN(cargosContado)] as const] : []),
+              ["Sub Total", formatoMXN(subtotalContado)],
+              [`IVA ${(t.tasaIva * 100).toFixed(0)} %`, formatoMXN(ivaContado)],
             ] as ReadonlyArray<readonly [string, string]>
           ).map(([k, v]) => (
             <div key={k} className="flex justify-between gap-3">
@@ -713,9 +741,11 @@ export function Paso4Cerrar({ onAtras }: { onAtras: () => void }) {
             </div>
           ))}
         </dl>
-        <div className="mt-3 flex items-baseline justify-between gap-3 border-t border-border pt-3">
-          <p className="text-sm font-bold text-foreground">Total</p>
-          <p className="font-display text-3xl font-bold tabular-nums text-foreground">
+        {/* El total no es un renglón más: lleva su propio peso tipográfico
+         * y un divisor marcado, para que la vista aterrice ahí. */}
+        <div className="mt-3 flex items-baseline justify-between gap-3 border-t-2 border-foreground/15 pt-4">
+          <p className="text-xs font-bold tracking-wider text-muted-foreground uppercase">Total</p>
+          <p className="font-display text-4xl font-black tracking-tight tabular-nums text-foreground">
             {formatoMXN(totalContado)}
           </p>
         </div>
@@ -794,7 +824,7 @@ export function Paso4Cerrar({ onAtras }: { onAtras: () => void }) {
                 }`}
               >
                 Anticipo 50 %
-                <span className="ml-1.5 tabular-nums">{formatoMXN(anticipo.montoMinimo)}</span>
+                <span className="ml-1.5 tabular-nums">{formatoMXN(anticipoMinimoContado)}</span>
               </button>
               <button
                 type="button"
@@ -806,7 +836,7 @@ export function Paso4Cerrar({ onAtras }: { onAtras: () => void }) {
                 }`}
               >
                 Pago total
-                <span className="ml-1.5 tabular-nums">{formatoMXN(t.total)}</span>
+                <span className="ml-1.5 tabular-nums">{formatoMXN(totalContado)}</span>
               </button>
             </div>
           )}
@@ -882,21 +912,21 @@ export function Paso4Cerrar({ onAtras }: { onAtras: () => void }) {
               className="touch press min-h-12 rounded-xl border-2 border-primary bg-brand-50 px-4 text-xs font-bold text-primary"
             >
               {medio === "CR"
-                ? `Dejar a crédito ${formatoMXN(t.total)}`
+                ? `Dejar a crédito ${formatoMXN(totalContado)}`
                 : importeTecleado.trim()
                   ? "Registrar pago"
-                  : `Cobrar ${formatoMXN(pendiente)}`}
+                  : `Cobrar ${formatoMXN(pendienteContado)}`}
             </button>
 
             <p className="text-[11px] text-muted-foreground">
               Falta por cubrir{" "}
               <span className="font-bold tabular-nums text-foreground">
-                {formatoMXN(pendiente)}
+                {formatoMXN(pendienteContado)}
               </span>
               <br />
               Queda a deber{" "}
               <span className="font-bold tabular-nums text-foreground">
-                {formatoMXN(Math.max(0, t.total - pagado))}
+                {formatoMXN(quedaADeberContado)}
               </span>
             </p>
           </div>
@@ -959,8 +989,8 @@ export function Paso4Cerrar({ onAtras }: { onAtras: () => void }) {
           )}
 
           {cambio > 0 && (
-            <p className="mt-2 text-[11px] font-bold text-success">
-              Cambio para el cliente: {formatoMXN(cambio)}
+            <p className="mt-2 text-[11px] font-bold tabular-nums text-success">
+              Cambio para el cliente: {formatoMXN(cambioContado)}
             </p>
           )}
           {cobroInsuficiente && (
@@ -1044,26 +1074,10 @@ export function Paso4Cerrar({ onAtras }: { onAtras: () => void }) {
               <p className="mt-1 text-sm text-muted-foreground">
                 Pásale la tablet al cliente para que firme.
               </p>
-              <div className="relative mt-3" onPointerDown={() => setTrazoIniciado(true)}>
+              {/* El recuadro y su línea guía viven en FirmaCliente: es quien
+               * sabe si ya hay trazo, no hace falta adivinarlo aquí aparte. */}
+              <div className="mt-3">
                 <FirmaCliente onFirma={setFirma} />
-                {!trazoIniciado && !firma && (
-                  <svg
-                    aria-hidden
-                    viewBox="0 0 300 60"
-                    preserveAspectRatio="none"
-                    className="pointer-events-none absolute inset-x-6 top-1/2 h-10 -translate-y-1/2 opacity-30"
-                  >
-                    <path
-                      d="M6 44c26-30 44 6 66-8s30-26 52-14 30 30 54 16 34-30 56-22"
-                      fill="none"
-                      stroke="var(--muted-foreground)"
-                      strokeWidth={3}
-                      strokeLinecap="round"
-                      className="draw-stroke-slow"
-                      style={{ ["--largo" as string]: "300" }}
-                    />
-                  </svg>
-                )}
               </div>
               {firma && (
                 <p

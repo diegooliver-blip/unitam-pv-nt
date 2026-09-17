@@ -132,7 +132,7 @@ export function Paso3Bordado({
 
       {!opciones.incluirLogo ? (
         <>
-          <p className="surface mt-6 rounded-2xl px-5 py-10 text-center text-sm text-muted-foreground">
+          <p className="mt-6 px-5 py-10 text-center text-sm text-muted-foreground">
             Sin bordado. El pedido pasa directo a revisión.
           </p>
           <div className="mt-6 flex flex-wrap gap-3">
@@ -525,6 +525,9 @@ function Editor({ partida, generando }: { partida: Partida; generando: boolean }
   const pos = POSICIONES_PREVIA.find((p) => p.clave === enfocada) ?? POSICION_DEFAULT;
   const el = renglon?.elecciones[enfocada];
   const foto = fotoDe(partida.modelo);
+  /* Mientras se compone el bordado, un texto que rota dice qué está
+   * pasando encima de la prenda: un shimmer solo no explica nada. */
+  const textoGenerando = useTextoRotando(generando, PASOS_GENERANDO);
 
   /* Al entrar, la primera posición ya viene puesta y el menú desplegado: en
    * mostrador nadie debería tener que adivinar que hay que tocar algo para
@@ -585,7 +588,9 @@ function Editor({ partida, generando }: { partida: Partida; generando: boolean }
   return (
     <div className="mt-4 grid gap-5 lg:grid-cols-[minmax(0,1fr)_600px]">
       {/* ═══ IZQUIERDA · todas las opciones ═══ */}
-      <div className="space-y-3.5 [&>section]:stagger">
+      {/* El espaciado entre bloques ya lo pone cada Bloque (borde superior +
+       * relleno): un space-y aquí encima lo duplicaría. */}
+      <div className="[&>section]:stagger">
         <Bloque
           n={1}
           titulo="¿Para qué talla?"
@@ -660,7 +665,7 @@ function Editor({ partida, generando }: { partida: Partida; generando: boolean }
             </span>
           </p>
           <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
-            {POSICIONES_PREVIA.map((p) => {
+            {POSICIONES_PREVIA.map((p, i) => {
               const act = p.clave === enfocada;
               const puesta = Boolean(renglon.elecciones[p.clave]);
               return (
@@ -674,7 +679,8 @@ function Editor({ partida, generando }: { partida: Partida; generando: boolean }
                     }
                   }}
                   aria-pressed={act}
-                  className={`press relative flex min-h-14 flex-col justify-center gap-0.5 overflow-hidden rounded-xl border pl-3.5 pr-2.5 py-2 text-left text-xs font-bold ${
+                  style={{ ["--i" as string]: String(i) }}
+                  className={`press stagger relative flex min-h-14 flex-col justify-center gap-0.5 overflow-hidden rounded-xl border pl-3.5 pr-2.5 py-2 text-left text-xs font-bold ${
                     act
                       ? "border-primary bg-primary text-primary-foreground shadow-[var(--shadow-soft)]"
                       : puesta
@@ -793,7 +799,7 @@ function Editor({ partida, generando }: { partida: Partida; generando: boolean }
                 Tamaño
               </p>
               <div className="grid grid-cols-3 gap-1.5">
-                {opcionesTamanoDe(el.tipo).map((t) => {
+                {opcionesTamanoDe(el.tipo).map((t, i) => {
                   const cm = cmDeTamano(pos, t.valor);
                   return (
                     <button
@@ -802,7 +808,8 @@ function Editor({ partida, generando }: { partida: Partida; generando: boolean }
                       onClick={() =>
                         setEleccion(partida.id, renglon.sku, enfocada, { tamano: t.valor })
                       }
-                      className={`press rounded-xl border px-1.5 py-2 text-center ${
+                      style={{ ["--i" as string]: String(i) }}
+                      className={`touch press stagger rounded-xl border px-1.5 py-3 text-center ${
                         el.tamano === t.valor
                           ? "border-primary bg-brand-50"
                           : "border-border bg-card"
@@ -934,7 +941,7 @@ function Editor({ partida, generando }: { partida: Partida; generando: boolean }
       {/* ═══ DERECHA · la prenda, en chico y pegajosa ═══ */}
       <div className="lg:sticky lg:top-[6.5rem] lg:self-start">
         <div
-          className={`surface relative mx-auto max-w-[520px] overflow-hidden rounded-2xl bg-secondary lg:max-w-none ${
+          className={`relative mx-auto max-w-[520px] overflow-hidden rounded-2xl border border-border bg-secondary lg:max-w-none ${
             generando ? "skeleton" : ""
           }`}
         >
@@ -965,29 +972,35 @@ function Editor({ partida, generando }: { partida: Partida; generando: boolean }
                   width: `${anchoPreviaPct(pos, el.tamano, vistaMostrada)}%`,
                 }}
               >
-                {arte ? (
-                  <img
-                    key={arte}
-                    src={arte}
-                    alt=""
-                    className="pop-in w-full drop-shadow-[0_2px_6px_rgba(0,0,0,0.35)]"
-                  />
-                ) : el.modo === "texto" && el.texto.texto ? (
-                  <span
-                    className="block text-center leading-none font-bold break-words drop-shadow-[0_1px_3px_rgba(0,0,0,0.55)]"
-                    style={{
-                      color: el.texto.colorHex,
-                      fontFamily: el.texto.fuente === "Cursiva" ? "cursive" : "inherit",
-                      fontSize: "clamp(9px, 2.4vw, 26px)",
-                    }}
-                  >
-                    {el.texto.texto}
-                  </span>
-                ) : (
-                  <span className="pulse-ring grid aspect-square w-full place-items-center rounded-md border-2 border-dashed border-white/85 bg-navy/25 px-1 text-center text-[11px] leading-tight font-bold text-white backdrop-blur-[1px]">
-                    aquí
-                  </span>
-                )}
+                {/* EL MARCADOR LATE MIENTRAS SE ELIGE: el bordado todavía no
+                 * está generado ni firmado, así que la prenda tiene que seguir
+                 * diciendo "aquí se está decidiendo", tenga ya arte puesto o
+                 * no. Deja de latir hasta Modelado, donde ya es definitivo. */}
+                <span className="pulse-ring relative block">
+                  {arte ? (
+                    <img
+                      key={arte}
+                      src={arte}
+                      alt=""
+                      className="pop-in w-full drop-shadow-[0_2px_6px_rgba(0,0,0,0.35)]"
+                    />
+                  ) : el.modo === "texto" && el.texto.texto ? (
+                    <span
+                      className="block text-center leading-none font-bold break-words drop-shadow-[0_1px_3px_rgba(0,0,0,0.55)]"
+                      style={{
+                        color: el.texto.colorHex,
+                        fontFamily: el.texto.fuente === "Cursiva" ? "cursive" : "inherit",
+                        fontSize: "clamp(9px, 2.4vw, 26px)",
+                      }}
+                    >
+                      {el.texto.texto}
+                    </span>
+                  ) : (
+                    <span className="grid aspect-square w-full place-items-center rounded-md border-2 border-dashed border-white/85 bg-navy/25 px-1 text-center text-[11px] leading-tight font-bold text-white backdrop-blur-[1px]">
+                      aquí
+                    </span>
+                  )}
+                </span>
               </div>
             )}
 
@@ -1022,6 +1035,20 @@ function Editor({ partida, generando }: { partida: Partida; generando: boolean }
               >
                 <Maximize2 className="size-4" />
               </button>
+            )}
+
+            {/* El shimmer del .skeleton solo dice "algo está pasando"; el
+             * texto que rota dice QUÉ: sin él, esperar 1.5 s viendo brillar
+             * la tela se siente colgado, no ocupado. */}
+            {generando && (
+              <div
+                role="status"
+                className="pointer-events-none absolute inset-x-0 bottom-0 z-10 flex justify-center pb-4"
+              >
+                <p className="rounded-full bg-navy/85 px-3 py-1.5 text-[11px] font-bold text-white">
+                  {textoGenerando}
+                </p>
+              </div>
             )}
           </div>
         </div>
@@ -1059,8 +1086,11 @@ function Bloque({
   ayuda?: string;
   children: React.ReactNode;
 }) {
+  /* SIN CAJA PROPIA: cada bloque ya vive dentro de la hoja de papel del
+   * pedido; un borde superior separa un bloque del siguiente sin apilar
+   * tarjeta sobre tarjeta ni sombra sobre sombra. */
   return (
-    <section className="surface rounded-2xl px-4 py-3.5">
+    <section className="border-t border-border/60 py-3.5 first:border-t-0 first:pt-0">
       <div className="mb-2.5 flex items-start gap-2.5">
         <span className="mt-0.5 grid size-6 shrink-0 place-items-center rounded-full bg-navy text-[11px] font-bold text-white">
           {n}

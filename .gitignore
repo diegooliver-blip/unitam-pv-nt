@@ -49,3 +49,6 @@ graphify-out/.graphify_*
 test-results
 playwright-report
 .tmpaudit/
+
+# Capturas de verificacion: se generan al vuelo, nunca entran al repo.
+.tmp-shots

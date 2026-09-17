@@ -27,11 +27,17 @@ export function Header({
   puedeVolver,
   onAtras,
   onInicio,
+  sobreEscena = false,
 }: {
   /** Hay algo atrás a donde volver. En la bienvenida, no. */
   puedeVolver: boolean;
   onAtras: () => void;
   onInicio: () => void;
+  /* El cromo es el mismo -mismos botones, mismo orden, mismo logo-; lo único
+   * que cambia es sobre qué está apoyado. Encima de la escena navy, una barra
+   * blanca sería un tajo horizontal: se vuelve vidrio. R1 protege el
+   * contenido del header, no su superficie. */
+  sobreEscena?: boolean;
 }) {
   const { encabezado, totales, folio } = usePedido();
   const suc = SUCURSALES.find((s) => s.clave === encabezado.sucursal);
@@ -48,7 +54,11 @@ export function Header({
 
   return (
     <header
-      className="sticky top-0 z-30 border-b border-border bg-card/95 backdrop-blur transition-shadow duration-200"
+      className={`sticky top-0 z-30 border-b backdrop-blur transition-shadow duration-200 ${
+        sobreEscena
+          ? "border-[var(--escena-linea)] bg-[color-mix(in_oklab,var(--escena-tinta)_72%,transparent)]"
+          : "border-border bg-card/95"
+      }`}
       style={{ boxShadow: conSombra ? "var(--shadow-soft)" : "none" }}
     >
       <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center gap-x-6 gap-y-3 px-4 py-3 sm:px-6">
@@ -57,7 +67,11 @@ export function Header({
             type="button"
             onClick={onInicio}
             title="Empezar un pedido nuevo"
-            className="press grid size-11 place-items-center rounded-xl border border-border bg-card text-muted-foreground"
+            className={`press grid size-11 place-items-center rounded-xl border ${
+              sobreEscena
+                ? "vidrio-tocable text-[var(--escena-suave)]"
+                : "border-border bg-card text-muted-foreground"
+            }`}
           >
             <Home className="size-4" />
             <span className="sr-only">Volver al inicio</span>
@@ -70,7 +84,11 @@ export function Header({
             disabled={!puedeVolver || Boolean(folio)}
             onClick={onAtras}
             title="Regresar un paso"
-            className="press grid size-11 place-items-center rounded-xl border border-border bg-card text-foreground disabled:opacity-35"
+            className={`press grid size-11 place-items-center rounded-xl border disabled:opacity-35 ${
+              sobreEscena
+                ? "vidrio-tocable text-[var(--escena-texto)]"
+                : "border-border bg-card text-foreground"
+            }`}
           >
             <ArrowLeft className="size-5" />
             <span className="sr-only">Atras</span>
@@ -80,14 +98,16 @@ export function Header({
             alt={`UNITAM · sucursal ${suc?.clave ?? ""}`}
             width={132}
             height={42}
-            className="h-8 w-auto"
+            className={`h-8 w-auto ${sobreEscena ? "brightness-0 invert" : ""}`}
           />
         </div>
 
         <div className="ml-auto flex items-center gap-2">
           <span
             id="icono-carrito"
-            className="relative grid size-9 place-items-center rounded-xl border border-border bg-card text-primary"
+            className={`relative grid size-9 place-items-center rounded-xl border ${
+              sobreEscena ? "vidrio text-white" : "border-border bg-card text-primary"
+            }`}
           >
             <span key={`t${llaveCarrito}`} className={llaveCarrito > 0 ? "tilt-once" : undefined}>
               <ShoppingCart className="size-4" />
@@ -95,13 +115,19 @@ export function Header({
             {totales.prendas > 0 && (
               <span
                 key={`b${llaveCarrito}`}
-                className="pop-in absolute -top-1.5 -right-1.5 grid min-w-4 place-items-center rounded-full bg-primary px-1 text-[9px] font-bold text-primary-foreground tabular-nums"
+                className={`pop-in absolute -top-1.5 -right-1.5 grid min-w-4 place-items-center rounded-full px-1 text-[9px] font-bold tabular-nums ${
+                  sobreEscena ? "bg-azure text-white" : "bg-primary text-primary-foreground"
+                }`}
               >
                 {totales.prendas}
               </span>
             )}
           </span>
-          <span className="text-[10px] font-bold tracking-[0.16em] text-foreground uppercase">
+          <span
+            className={`text-[10px] font-bold tracking-[0.16em] uppercase ${
+              sobreEscena ? "text-[var(--escena-suave)]" : "text-foreground"
+            }`}
+          >
             Carrito
           </span>
         </div>
