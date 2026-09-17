@@ -49,11 +49,24 @@ export function Armar({ modo, onCerrar }: { modo: "registrado" | "nuevo"; onCerr
    * toca "WhatsApp" cuando ya está en bordado, se edita el WhatsApp. */
   const [abiertoAMano, setAbiertoAMano] = useState<Bloque | null>(null);
   const [ultimo, setUltimo] = useState<{ titulo: string; valor: string } | undefined>(undefined);
+  /* El alta de cliente nuevo tiene un turno que `momentos.ts` no ve: la clave
+   * con la que el cliente queda registrado en el ERP. Se propone sola casi
+   * siempre, pero cuando el nombre no da para una propuesta hay que teclearla
+   * a mano, y verificarla contra las 4 329 reales requiere la lista completa
+   * -231 KB que a propósito solo carga `BloqueCliente`, no este archivo-. Por
+   * eso el ÚNICO que sabe si ese turno ya terminó es `BloqueCliente` mismo:
+   * mientras no lo diga con `onListo`, el bloque "cliente" no se suelta,
+   * aunque la ficha ya vea nombre, WhatsApp y comprobante contestados. Sin
+   * esto, capturar un nombre sin clave posible salta derecho al catálogo y la
+   * clave nunca se pregunta. */
+  const [clienteListo, setClienteListo] = useState(modo !== "nuevo");
 
   const estado = { encabezado, partidas, totales, entrega, opciones, firma, pagos };
   const huecos = huecosDe(estado, "armar");
   const vivo = huecoVivo(huecos);
-  const bloque: Bloque = abiertoAMano ?? (vivo ? BLOQUE_DE[vivo.bloque] : "bordado");
+  const bloque: Bloque =
+    abiertoAMano ??
+    (modo === "nuevo" && !clienteListo ? "cliente" : vivo ? BLOQUE_DE[vivo.bloque] : "bordado");
   const puedeCerrar = listoParaCerrar(estado);
 
   /* R4 · Una propuesta de voz entra al pedido SOLO aquí, y solo porque alguien
@@ -99,7 +112,18 @@ export function Armar({ modo, onCerrar }: { modo: "registrado" | "nuevo"; onCerr
    * sección vacía en medio y mandaba la pregunta abajo del documento en vez de
    * pegada a su renglón. Una hoja, una verdad. */
   const ficha = enFicha ? (
-    <BloqueCliente onListo={() => setAbiertoAMano("prendas")} />
+    <BloqueCliente
+      onListo={() => {
+        setClienteListo(true);
+        /* A "prendas" no, a null: el siguiente bloque lo vuelve a decidir la
+         * ficha (`vivo`), igual que decide todos los demás. Fijarlo aquí
+         * -aunque hoy coincida con "prendas"- deja ese valor pegado incluso
+         * después de que las prendas se completen, y el hueco vivo pase a
+         * "Bordado", nunca lo soltaría: el catálogo se quedaría abierto para
+         * siempre en vez de pasar sola a bordar. */
+        setAbiertoAMano(null);
+      }}
+    />
   ) : (
     <FichaDelPedido huecos={huecos} vivo={vivo} onEditar={editar} />
   );

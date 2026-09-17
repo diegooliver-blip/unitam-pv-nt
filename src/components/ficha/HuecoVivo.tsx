@@ -48,6 +48,17 @@ export function HuecoVivo({ hueco, children }: { hueco: Hueco; children: ReactNo
         {hueco.titulo}
       </h3>
 
+      {/* Lo que falta, dicho con todas sus letras. Es el MISMO texto que este
+       * hueco enseñaría en su renglón si nadie lo estuviera preguntando: al
+       * volverse la pregunta viva no puede perder la explicación, o la ficha
+       * dejaría de decir qué falta justo mientras se captura -que es la
+       * promesa que este formato existe para cumplir. */}
+      {hueco.detalle && (
+        <p className="mt-0.5 max-w-[46ch] text-[13px] leading-snug text-muted-foreground">
+          {hueco.detalle}
+        </p>
+      )}
+
       {/* El porqué. Es la línea que convierte "llenar un campo" en "me están
        * atendiendo": el cliente da el teléfono porque le van a mandar el logo
        * a autorizar, no porque el sistema lo pida. */}

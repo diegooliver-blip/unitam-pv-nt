@@ -67,6 +67,20 @@ const MOTIVO = {
   clave: "Es su identidad en el ERP: por ahí le cuelgan sus logotipos y su historial.",
 } as const;
 
+/* QUÉ FALTA, dicho una sola vez.
+ *
+ * El mismo dato en blanco se nombra en tres lugares -el renglón de la hoja, la
+ * pregunta viva cuando le toca su turno, y la línea bajo el botón de salida-, y
+ * los tres tienen que decir exactamente lo mismo: si el renglón dice una cosa y
+ * la pregunta otra, la colaboradora deja de creerle a la hoja. Tener el texto
+ * tres veces escrito era tener tres verdades esperando a separarse. */
+const FALTA = {
+  nombre: "Todavía no sé a quién se le levanta el pedido.",
+  tel: "Falta el WhatsApp, diez dígitos.",
+  factura: "Falta decir si va a facturar.",
+  fiscal: "Para facturar faltan RFC, código postal, régimen y uso de CFDI.",
+} as const;
+
 /* "Te faltan 2" se lee como un contador; "te faltan dos" se lee como alguien
  * que está enfrente. El aviso es lo único que el cliente ve cuando algo no
  * cuadra, así que ahí sí se escribe como se habla. */
@@ -111,6 +125,22 @@ export function BloqueCliente({ onListo }: { onListo: () => void }) {
     correoOk &&
     estadoClave === "ok" &&
     (factura === false || (factura === true && fiscalOk));
+
+  /* Este bloque es el ÚNICO que valida la clave contra las 4 329 reales -eso
+   * vive aquí y no en `momentos.ts` porque la lista pesa 231 KB y solo se
+   * carga cuando ya hace falta (línea 82)-, así que también es el único que
+   * puede decir con certeza que el alta terminó. Por eso el aviso a `Armar`
+   * no espera a que alguien busque el botón "Elegir prendas": en cuanto
+   * `listo` se vuelve cierto, se avisa solo. Si alguien reabrió un renglón a
+   * mano para corregirlo (P7), se espera: no se le arranca la pantalla de
+   * abajo de los dedos mientras sigue corrigiendo. */
+  useEffect(() => {
+    if (listo && editando === null) onListo();
+    // Solo cuando `listo` cambia de valor: `onListo` es una función nueva en
+    // cada render del padre y volver a dispararla con ella no hace nada
+    // distinto -sigue siendo el mismo aviso de "ya terminé".
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [listo, editando]);
 
   /* El turno se deduce del avance: nadie tiene que decidir dónde escribir.
    * La clave va al final porque se propone sola y solo interrumpe si choca
@@ -258,7 +288,7 @@ export function BloqueCliente({ onListo }: { onListo: () => void }) {
     estado: !nombreOk ? "pendiente" : estadoClave === "ok" ? "confirmado" : "aviso",
     valor: nombreOk ? (e.clienteClave ? `${nombre} · ${e.clienteClave}` : nombre) : undefined,
     detalle: !nombreOk
-      ? "Todavía no sé a quién se le levanta el pedido."
+      ? FALTA.nombre
       : estadoClave === "ok"
         ? undefined
         : motivoClave(estadoClave, e.clienteClave) || "Falta la clave con la que queda registrado.",
@@ -266,31 +296,33 @@ export function BloqueCliente({ onListo }: { onListo: () => void }) {
     motivo: MOTIVO.nombre,
   });
 
-  if (nombreOk) {
-    renglones.push({
-      ...base,
-      id: "cliente.telefono",
-      titulo: "WhatsApp",
-      estado: telOk ? "confirmado" : "pendiente",
-      valor: telOk ? formatoTelefono(e.telefono) : undefined,
-      detalle: telOk ? undefined : "Falta el WhatsApp, diez dígitos.",
-      patron: "P3.telefono",
-      motivo: MOTIVO.tel,
-    });
-  }
+  /* Los renglones del documento NO son controles: se ven desde el primer
+   * momento, en blanco, como los de una ficha de papel. P9 dice que no se
+   * pinta un CONTROL hasta que su dato toca -y no se pinta: el teclado del
+   * WhatsApp sigue sin aparecer hasta su turno-, pero esconder el renglon
+   * dejaria la primera pantalla sin ficha, que es justo lo contrario de lo
+   * que el formato promete: ver el pedido tomando forma. */
+  renglones.push({
+    ...base,
+    id: "cliente.telefono",
+    titulo: "WhatsApp",
+    estado: telOk ? "confirmado" : "pendiente",
+    valor: telOk ? formatoTelefono(e.telefono) : undefined,
+    detalle: telOk ? undefined : FALTA.tel,
+    patron: "P3.telefono",
+    motivo: MOTIVO.tel,
+  });
 
-  if (telOk) {
-    renglones.push({
-      ...base,
-      id: "cliente.factura",
-      titulo: "Comprobante",
-      estado: factura === null ? "pendiente" : "confirmado",
-      valor: factura === null ? undefined : factura ? "Con factura" : "Venta de mostrador",
-      detalle: factura === null ? "Falta decir si va a facturar." : undefined,
-      patron: "P3.chips",
-      motivo: MOTIVO.factura,
-    });
-  }
+  renglones.push({
+    ...base,
+    id: "cliente.factura",
+    titulo: "Comprobante",
+    estado: factura === null ? "pendiente" : "confirmado",
+    valor: factura === null ? undefined : factura ? "Con factura" : "Venta de mostrador",
+    detalle: factura === null ? FALTA.factura : undefined,
+    patron: "P3.chips",
+    motivo: MOTIVO.factura,
+  });
 
   if (factura === true) {
     renglones.push({
@@ -299,9 +331,7 @@ export function BloqueCliente({ onListo }: { onListo: () => void }) {
       titulo: "Datos fiscales",
       estado: fiscalOk ? "confirmado" : "pendiente",
       valor: fiscalOk ? `${e.rfc} · ${e.regimenFiscal} · ${e.usoCfdi}` : e.rfc || undefined,
-      detalle: fiscalOk
-        ? undefined
-        : "Para facturar faltan RFC, código postal, régimen y uso de CFDI.",
+      detalle: fiscalOk ? undefined : FALTA.fiscal,
       patron: "P3.chips",
       motivo: MOTIVO.fiscal,
     });
@@ -352,58 +382,98 @@ export function BloqueCliente({ onListo }: { onListo: () => void }) {
   function preguntaDe(p: Paso): Hueco {
     const comun = { ...base, id: idDePaso[p], estado: "pendiente" as const };
     if (p === "nombre")
-      return { ...comun, titulo: "A nombre de", patron: "P3.texto", motivo: MOTIVO.nombre };
+      return {
+        ...comun,
+        titulo: "A nombre de",
+        patron: "P3.texto",
+        motivo: MOTIVO.nombre,
+        detalle: FALTA.nombre,
+      };
     if (p === "clave")
       return { ...comun, titulo: "Clave del cliente", patron: "P3.texto", motivo: MOTIVO.clave };
     if (p === "tel")
-      return { ...comun, titulo: "WhatsApp", patron: "P3.telefono", motivo: MOTIVO.tel };
+      return {
+        ...comun,
+        titulo: "WhatsApp",
+        patron: "P3.telefono",
+        motivo: MOTIVO.tel,
+        detalle: FALTA.tel,
+      };
     if (p === "factura")
-      return { ...comun, titulo: "¿Comprobante?", patron: "P3.chips", motivo: MOTIVO.factura };
-    if (p === "rfc") return { ...comun, titulo: "RFC", patron: "P3.texto", motivo: MOTIVO.fiscal };
+      return {
+        ...comun,
+        titulo: "¿Comprobante?",
+        patron: "P3.chips",
+        motivo: MOTIVO.factura,
+        detalle: FALTA.factura,
+      };
+    if (p === "rfc")
+      return {
+        ...comun,
+        titulo: "RFC",
+        patron: "P3.texto",
+        motivo: MOTIVO.fiscal,
+        detalle: FALTA.fiscal,
+      };
     if (p === "cp")
       return {
         ...comun,
         titulo: "CP del domicilio fiscal",
         patron: "P3.texto",
         motivo: "Va en la factura y tiene que ser el de la constancia, no el de la entrega.",
+        detalle: FALTA.fiscal,
       };
     if (p === "correo")
       return { ...comun, titulo: "Correo", patron: "P3.texto", motivo: MOTIVO.correo };
-    return { ...comun, titulo: "Régimen fiscal", patron: "P3.chips", motivo: MOTIVO.fiscal };
+    return {
+      ...comun,
+      titulo: "Régimen fiscal",
+      patron: "P3.chips",
+      motivo: MOTIVO.fiscal,
+      detalle: FALTA.fiscal,
+    };
   }
 
   /* ── La pantalla ──────────────────────────────────────────────────────── */
 
   return (
     <div className="mx-auto w-full max-w-2xl">
-      {/* Con la primera pregunta abierta todavia no hay nada escrito, y una hoja
-       * con su rotulo y nada debajo no es un documento: es una caja vacia. La
-       * hoja aparece cuando tiene algo que sostener. */}
-      {renglones.some((h) => h.id !== vivo?.id) && (
-        <section className="surface overflow-hidden rounded-2xl">
-          <h3 className="px-4 pt-3.5 pb-1 text-[10px] font-bold tracking-[0.14em] text-muted-foreground uppercase">
-            Cliente
-          </h3>
-          <div className="pb-2">
-            {renglones
-              .filter((h) => h.id !== vivo?.id)
-              .map((h) => (
-                <RenglonFicha
-                  key={h.id}
-                  hueco={h}
-                  atenuado={vivo !== null}
-                  onEditar={(id) => {
-                    const destino = pasoDeId[id];
-                    if (destino) {
-                      setEditando(destino);
-                      setIntento(null);
-                    }
-                  }}
-                />
-              ))}
-          </div>
-        </section>
-      )}
+      {/* La hoja está SIEMPRE, desde antes de que haya un solo dato escrito.
+       * Es la promesa del formato: el cliente ve su pedido tomando forma, y
+       * entiende cuánto falta porque ve el documento incompleto —no porque un
+       * contador se lo diga—.
+       *
+       * El renglón que se está preguntando ahora TAMBIÉN se queda en la hoja
+       * -atenuado como los demás, no retirado-: si se sacara del documento
+       * mientras se captura, la ficha dejaría de tener "A nombre de" en
+       * pantalla justo en el momento en que más hace falta verlo. Se dibuja
+       * de más contraste (prop `vivo`) y su control aparece pegado debajo, en
+       * `HuecoVivo`; es el mismo patrón que usa `FichaDelPedido`. */}
+      <article className="surface overflow-hidden rounded-2xl">
+        <h3 className="px-4 pt-3.5 pb-1 text-[10px] font-bold tracking-[0.14em] text-muted-foreground uppercase">
+          Cliente
+        </h3>
+        <div className="pb-2">
+          {renglones.map((h) => {
+            const esVivo = h.id === vivo?.id;
+            return (
+              <RenglonFicha
+                key={h.id}
+                hueco={h}
+                vivo={esVivo}
+                atenuado={vivo !== null && !esVivo}
+                onEditar={(id) => {
+                  const destino = pasoDeId[id];
+                  if (destino) {
+                    setEditando(destino);
+                    setIntento(null);
+                  }
+                }}
+              />
+            );
+          })}
+        </div>
+      </article>
 
       {vivo && (
         <div className="mt-3">
@@ -720,11 +790,11 @@ export function BloqueCliente({ onListo }: { onListo: () => void }) {
           {!nombreOk
             ? "Empieza por el nombre."
             : !telOk
-              ? "Falta el WhatsApp, diez dígitos."
+              ? FALTA.tel
               : factura === null
                 ? "Contesta si va a facturar."
                 : factura && !fiscalOk
-                  ? "Para facturar faltan RFC, código postal, régimen y uso de CFDI."
+                  ? FALTA.fiscal
                   : !correoOk
                     ? "Arregla el correo o déjalo en blanco."
                     : estadoClave !== "ok"
