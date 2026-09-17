@@ -4,15 +4,10 @@ import { SUCURSALES } from "@/lib/datos-reales";
 import { PedidoProvider, usePedido } from "@/lib/pedido-erp";
 import { reducido } from "@/lib/motion";
 import { Header } from "@/components/Header";
+import { Armar } from "@/components/momentos/Armar";
+import { Cerrar } from "@/components/momentos/Cerrar";
+import type { Momento } from "@/lib/momentos";
 import { Paso0Bienvenida } from "@/components/flujo/Paso0Bienvenida";
-import { Paso1Cliente } from "@/components/flujo/Paso1Cliente";
-import { AltaClienteNuevo } from "@/components/flujo/AltaClienteNuevo";
-import { Paso2Prendas } from "@/components/flujo/Paso2Prendas";
-import { Paso3Bordado } from "@/components/flujo/Paso3Bordado";
-import { Paso4Cerrar } from "@/components/flujo/Paso4Cerrar";
-import { Reno } from "@/components/reno/Reno";
-import { DetalleDeBordados } from "@/components/flujo/DetalleDeBordados";
-import { ChecklistCierre } from "@/components/ChecklistCierre";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -26,7 +21,7 @@ export const Route = createFileRoute("/")({
       { property: "og:title", content: "UNITAM · Levantamiento de Pedidos" },
       {
         property: "og:description",
-        content: "Cuatro pasos, datos reales del ERP, pensado para tablet de mostrador.",
+        content: "Dos momentos, datos reales del ERP, pensado para tablet de mostrador.",
       },
     ],
   }),
@@ -38,12 +33,15 @@ export const Route = createFileRoute("/")({
 });
 
 function Flujo() {
-  /* -1 es la bienvenida. Vive fuera del stepper a proposito: el stepper
-   * cuenta los cuatro pasos del pedido, y elegir con quien se atiende no es
-   * uno de ellos, es lo que se pregunta antes de empezar. */
-  const [paso, setPaso] = useState(-1);
+  /* Dos momentos, no cuatro pasos. "armar" es quien es el cliente, que lleva y
+   * como va bordado, todo en un solo lienzo; "cerrar" es el resumen, la
+   * entrega, los cargos, la firma y la confirmacion.
+   *
+   * null es la bienvenida: elegir con quien se atiende no es un momento del
+   * pedido, es lo que se pregunta antes de empezar. */
+  const [momento, setMomento] = useState<Momento | null>(null);
   const [modo, setModo] = useState<"registrado" | "nuevo" | null>(null);
-  /** Dirección del último cambio. Viste la transición; no decide nada. */
+  /** Direccion del ultimo cambio. Viste la transicion; no decide nada. */
   const [dir, setDir] = useState<1 | -1>(1);
   const [confirmando, setConfirmando] = useState(false);
   const { encabezado, totales, partidas, folio, reiniciar } = usePedido();
@@ -51,24 +49,17 @@ function Flujo() {
 
   const hayCaptura = encabezado.cliente.trim().length > 0 || partidas.length > 0;
 
-  const puedeIr = (i: number) => {
-    if (folio) return false;
-    if (i === 0) return true;
-    if (i === 1) return encabezado.cliente.trim().length > 1;
-    return partidas.length > 0;
-  };
-
-  /** Todo cambio de paso pasa por aquí: dirección y scroll dichos una vez. */
-  function ir(i: number) {
-    setDir(i >= paso ? 1 : -1);
-    setPaso(i);
+  /** Todo cambio de momento pasa por aqui: direccion y scroll dichos una vez. */
+  function irA(m: Momento | null) {
+    setDir(m === "cerrar" || (m === "armar" && momento === null) ? 1 : -1);
+    setMomento(m);
     window.scrollTo({ top: 0, behavior: reducido() ? "auto" : "smooth" });
   }
 
   function volverAlInicio() {
     reiniciar();
     setDir(-1);
-    setPaso(-1);
+    setMomento(null);
     setModo(null);
     setConfirmando(false);
     window.scrollTo({ top: 0 });
@@ -77,96 +68,33 @@ function Flujo() {
   return (
     <div className="flex min-h-screen flex-col bg-background">
       <Header
-        paso={paso}
-        puedeIr={puedeIr}
-        onIr={ir}
+        puedeVolver={momento !== null}
+        onAtras={() => irA(momento === "cerrar" ? "armar" : null)}
         onInicio={() => (hayCaptura && !folio ? setConfirmando(true) : volverAlInicio())}
       />
 
       <main
-        key={folio ? "folio" : paso}
+        key={folio ? "folio" : (momento ?? "bienvenida")}
         className={`flex-1 px-4 py-7 sm:px-6 sm:py-10 ${
           dir === 1 ? "slide-in-right" : "slide-in-left"
         }`}
       >
-        {/* El pedido dice en todo momento que le falta para cerrarse, desde el
-         * paso 1. Sin esto, todas las reglas que se tradujeron del ERP
-         * --existencia, fecha, digitalizacion, cobro, firma-- solo aparecen al
-         * final, que es justo el defecto del ERP: enterarte cuando ya
-         * capturaste todo. */}
-        {paso >= 0 && !folio && (
-          <div className="mx-auto mb-5 w-full max-w-[1400px]">
-            <ChecklistCierre onIrAPaso={(n) => ir(n)} />
-          </div>
-        )}
-
-        {/* Del paso 3 en adelante RENO baja a la columna derecha y sigue
-         * acompañando: el cliente puede pedir el bordado dictándolo en vez de
-         * ir tocando bloque por bloque. */}
-        {paso >= 2 && !folio ? (
-          <div className="mx-auto grid w-full max-w-[1400px] gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
-            <div className="min-w-0">
-              {paso === 3 ? (
-                <Paso4Cerrar onAtras={() => ir(2)} />
-              ) : (
-                <Paso3Bordado onContinuar={() => ir(3)} onAtras={() => ir(1)} />
-              )}
-            </div>
-            <aside className="min-w-0">
-              <Reno
-                variante="columna"
-                paso={paso}
-                onIrPrendas={() => ir(1)}
-                onIrBordado={() => ir(2)}
-                onIrCerrar={() => ir(3)}
-              />
-              {/* El detalle de los bordados vive aquí, no dentro del paso 3:
-               * es una lectura del pedido completo, y en la columna de trabajo
-               * solo se veía la partida que se estaba editando. */}
-              {paso === 2 && <DetalleDeBordados />}
-            </aside>
-          </div>
-        ) : folio ? (
-          <Paso4Cerrar onAtras={() => ir(2)} />
-        ) : paso < 0 ? (
+        {folio ? (
+          <Cerrar onAtras={() => irA("armar")} />
+        ) : momento === null ? (
           <Paso0Bienvenida
             onElegir={(m) => {
               setModo(m);
-              ir(0);
+              irA("armar");
             }}
-            // Al retomar un borrador se entra por el paso de cliente, que es
-            // donde se confirma con quién se está atendiendo.
-            onRetomar={() => ir(0)}
+            /* Al retomar un borrador se entra por armar, que es donde se
+             * confirma con quien se esta atendiendo. */
+            onRetomar={() => irA("armar")}
           />
-        ) : paso === 0 ? (
-          /* RENO acompana desde el paso del cliente: ahi es donde surgen las
-           * dudas de proceso ("que necesito para facturar", "que es la lista
-           * de precios") y donde puede adelantar trabajo preguntando la
-           * prenda mientras se captura el nombre. En la bienvenida no: esa
-           * pantalla tiene dos decisiones y ninguna necesita asistente. */
-          <div className="mx-auto grid w-full max-w-[1400px] gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
-            <div className="min-w-0">
-              {/* El cliente nuevo tiene su propia alta: se pregunta de uno en
-               * uno y lo fiscal solo aparece si va a facturar. El registrado
-               * usa la busqueda contra la base real, que es otra pantalla. */}
-              {modo === "nuevo" ? (
-                <AltaClienteNuevo onContinuar={() => ir(1)} />
-              ) : (
-                <Paso1Cliente onContinuar={() => ir(1)} />
-              )}
-            </div>
-            <aside className="min-w-0">
-              <Reno
-                variante="columna"
-                paso={0}
-                onIrPrendas={() => ir(1)}
-                onIrBordado={() => ir(2)}
-                onIrCerrar={() => ir(3)}
-              />
-            </aside>
-          </div>
+        ) : momento === "armar" ? (
+          <Armar modo={modo ?? "nuevo"} onCerrar={() => irA("cerrar")} />
         ) : (
-          <Paso2Prendas onContinuar={() => ir(2)} onAtras={() => ir(0)} />
+          <Cerrar onAtras={() => irA("armar")} />
         )}
       </main>
 

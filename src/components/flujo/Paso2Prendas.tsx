@@ -135,7 +135,6 @@ export function Paso2Prendas({
     <div className="mx-auto w-full max-w-6xl">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-[11px] font-medium tracking-wide text-azure uppercase">Paso 2 de 4</p>
           <h2 className="mt-1 font-display text-2xl font-semibold text-foreground">
             ¿Qué lleva {encabezado.cliente.split(" ")[0] || "el cliente"}?
           </h2>

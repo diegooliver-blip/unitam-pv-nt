@@ -52,7 +52,8 @@
     "datos:probar:ajuste": "tsx evals/datos/reglas-v33-ajuste.ts",
     "datos:importar": "node scripts/importar-erp.mjs",
     "datos:probar:nombrelogo": "tsx evals/datos/reglas-nombre-logo.ts",
-    "datos:probar:catalogohilos": "tsx evals/datos/reglas-catalogo-hilos.ts"
+    "datos:probar:catalogohilos": "tsx evals/datos/reglas-catalogo-hilos.ts",
+    "datos:probar:voz": "tsx evals/datos/reglas-voz.ts"
   },
   "overrides": {
     "rolldown": "1.2.1"

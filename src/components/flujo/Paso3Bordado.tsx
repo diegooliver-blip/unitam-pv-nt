@@ -111,9 +111,6 @@ export function Paso3Bordado({
     <div className="mx-auto w-full max-w-6xl">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-[11px] font-bold tracking-[0.16em] text-primary uppercase">
-            Paso 3 de 4
-          </p>
           <h2 className="mt-1 font-display text-3xl font-semibold text-foreground sm:text-4xl">
             Personaliza el bordado
           </h2>

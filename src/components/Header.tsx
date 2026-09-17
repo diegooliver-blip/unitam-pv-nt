@@ -1,10 +1,17 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { ArrowLeft, Home, ShoppingCart } from "lucide-react";
 import { SUCURSALES } from "@/lib/datos-reales";
 import { usePedido } from "@/lib/pedido-erp";
 import { useLlaveDeCambio } from "@/lib/motion";
 
 /* El ancla de marca.
+ *
+ * NOTA SOBRE R1 Y §1.2 DE v35, QUE SE CONTRADICEN. R1 dice que el header no se
+ * toca ni en contenido; §1.2 ordena eliminar el stepper "Paso 2 de 4". El
+ * stepper vivia aqui dentro. Se resolvio a favor de §1.2 para el indicador y a
+ * favor de R1 para todo lo demas: el cromo -inicio, atras, logo, carrito- se
+ * quedo byte a byte igual, y se probo con un diff de pixeles. El avance ahora
+ * se lee en la ficha, que es donde el cliente ve su pedido incompleto.
  *
  * Vivia dentro de routes/index.tsx, en la misma funcion que la maquina de
  * pasos y la cascada de ternarios del main. Ahi no habia forma de demostrar
@@ -16,17 +23,14 @@ import { useLlaveDeCambio } from "@/lib/motion";
  * estado del pedido, que es su fuente, y la sombra al hacer scroll es suya.
  */
 
-const PASOS = ["Cliente", "Prendas", "Bordado", "Cerrar"] as const;
-
 export function Header({
-  paso,
-  puedeIr,
-  onIr,
+  puedeVolver,
+  onAtras,
   onInicio,
 }: {
-  paso: number;
-  puedeIr: (i: number) => boolean;
-  onIr: (i: number) => void;
+  /** Hay algo atrás a donde volver. En la bienvenida, no. */
+  puedeVolver: boolean;
+  onAtras: () => void;
   onInicio: () => void;
 }) {
   const { encabezado, totales, folio } = usePedido();
@@ -63,8 +67,8 @@ export function Header({
            * vendedora busca primero cuando se equivoco de pantalla. */}
           <button
             type="button"
-            disabled={paso < 0 || Boolean(folio)}
-            onClick={() => onIr(paso - 1)}
+            disabled={!puedeVolver || Boolean(folio)}
+            onClick={onAtras}
             title="Regresar un paso"
             className="press grid size-11 place-items-center rounded-xl border border-border bg-card text-foreground disabled:opacity-35"
           >
@@ -79,8 +83,6 @@ export function Header({
             className="h-8 w-auto"
           />
         </div>
-
-        {paso >= 0 && <Stepper paso={paso} folio={folio} puedeIr={puedeIr} onIr={onIr} />}
 
         <div className="ml-auto flex items-center gap-2">
           <span
@@ -105,102 +107,6 @@ export function Header({
         </div>
       </div>
     </header>
-  );
-}
-
-/** Stepper continuo: una sola pastilla que se desliza al paso activo, checks
- * que se dibujan y conectores que se rellenan. La pastilla es un elemento
- * aparte movido con transform, así que moverla no dispara layout. */
-function Stepper({
-  paso,
-  folio,
-  puedeIr,
-  onIr,
-}: {
-  paso: number;
-  folio: string | null;
-  puedeIr: (i: number) => boolean;
-  onIr: (i: number) => void;
-}) {
-  const lista = useRef<HTMLOListElement | null>(null);
-  const botones = useRef<Array<HTMLButtonElement | null>>([]);
-  const [pastilla, setPastilla] = useState<{ x: number; w: number } | null>(null);
-
-  useEffect(() => {
-    const activo = botones.current[paso];
-    const cont = lista.current;
-    if (!activo || !cont || folio) {
-      setPastilla(null);
-      return;
-    }
-    const a = activo.getBoundingClientRect();
-    const c = cont.getBoundingClientRect();
-    setPastilla({ x: a.left - c.left, w: a.width });
-  }, [paso, folio]);
-
-  return (
-    <nav aria-label="Pasos del pedido" className="order-3 w-full sm:order-none sm:w-auto">
-      <ol ref={lista} className="relative flex items-center gap-1">
-        {pastilla && (
-          <li
-            aria-hidden
-            className="slider-pill absolute top-0 bottom-0 left-0 rounded-full bg-primary"
-            style={{ transform: `translateX(${pastilla.x}px)`, width: pastilla.w }}
-          />
-        )}
-        {PASOS.map((etiqueta, i) => {
-          const hecho = i < paso || Boolean(folio);
-          const actual = i === paso && !folio;
-          const habilitado = puedeIr(i);
-          return (
-            <li key={etiqueta} className="relative flex items-center">
-              <button
-                ref={(el) => {
-                  botones.current[i] = el;
-                }}
-                type="button"
-                onClick={() => habilitado && onIr(i)}
-                disabled={!habilitado}
-                aria-current={actual ? "step" : undefined}
-                className={`press inline-flex min-h-9 items-center gap-1.5 rounded-full px-2.5 text-xs font-bold ${
-                  actual
-                    ? "text-primary-foreground"
-                    : hecho
-                      ? "text-success"
-                      : habilitado
-                        ? "text-muted-foreground"
-                        : "text-muted-foreground/45"
-                }`}
-              >
-                <span
-                  className={`grid size-5 shrink-0 place-items-center rounded-full text-[10px] ${
-                    actual
-                      ? "bg-white/20"
-                      : hecho
-                        ? "pop-in bg-success/20"
-                        : "border border-current"
-                  }`}
-                >
-                  {hecho ? <CheckDibujado /> : i + 1}
-                </span>
-                <span className="hidden sm:inline">{etiqueta}</span>
-              </button>
-              {i < PASOS.length - 1 && (
-                <span
-                  aria-hidden
-                  className="relative mx-0.5 h-px w-3 overflow-hidden bg-border sm:w-5"
-                >
-                  <span
-                    className="absolute inset-0 origin-left bg-success/60 transition-transform duration-300 ease-out"
-                    style={{ transform: `scaleX(${hecho ? 1 : 0})` }}
-                  />
-                </span>
-              )}
-            </li>
-          );
-        })}
-      </ol>
-    </nav>
   );
 }
 

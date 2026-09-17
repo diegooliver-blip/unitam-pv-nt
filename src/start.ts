@@ -1,7 +1,19 @@
 import { createStart, createCsrfMiddleware, createMiddleware } from "@tanstack/react-start";
 
 import { renderErrorPage } from "./lib/error-page";
+import { aplicarCabecerasDeSeguridad } from "./lib/cabeceras-seguridad";
 import { attachSupabaseAuth } from "@/integrations/supabase/auth-attacher";
+
+/* CSP, Permissions-Policy e higiene sobre CADA respuesta que sale de la app.
+ * Va el primero de la cadena a propósito: así también firma la página de error
+ * que devuelve `errorMiddleware`, que es justo la respuesta que uno se olvida
+ * de proteger. El porqué de cada directiva vive en `lib/cabeceras-seguridad.ts`
+ * y en `docs/CSP-Y-PERMISOS.md`. */
+const securityHeadersMiddleware = createMiddleware({ type: "request" }).server(async ({ next }) => {
+  const resultado = await next();
+  aplicarCabecerasDeSeguridad(resultado.response);
+  return resultado;
+});
 
 const errorMiddleware = createMiddleware().server(async ({ next }) => {
   try {
@@ -27,5 +39,5 @@ const csrfMiddleware = createCsrfMiddleware({
 
 export const startInstance = createStart(() => ({
   functionMiddleware: [attachSupabaseAuth],
-  requestMiddleware: [errorMiddleware, csrfMiddleware],
+  requestMiddleware: [securityHeadersMiddleware, errorMiddleware, csrfMiddleware],
 }));

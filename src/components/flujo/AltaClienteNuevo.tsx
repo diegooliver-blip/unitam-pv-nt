@@ -194,12 +194,6 @@ export function AltaClienteNuevo({ onContinuar }: { onContinuar: () => void }) {
       </div>
 
       <header className="mt-7">
-        <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-50 px-3 py-1 text-[11px] font-bold tracking-[0.14em] text-primary uppercase">
-          <span className="grid size-4 place-items-center rounded-full bg-primary text-[9px] text-primary-foreground">
-            1
-          </span>
-          Paso 1 de 4
-        </span>
         <h2 className="mt-2 flex items-center gap-2 font-display text-2xl leading-tight font-semibold text-foreground">
           <UserPlus className="size-6 text-primary" strokeWidth={2} />
           Cliente nuevo

@@ -336,9 +336,6 @@ export function Paso4Cerrar({ onAtras }: { onAtras: () => void }) {
   return (
     <div className="mx-auto w-full max-w-3xl">
       <header>
-        <p className="text-[11px] font-bold tracking-[0.16em] text-primary uppercase">
-          Paso 4 de 4
-        </p>
         <h2 className="mt-1 font-display text-3xl font-semibold text-foreground sm:text-4xl">
           {hayBordado ? "Revisa tu bordado y cierra" : "Revisa y cierra"}
         </h2>
