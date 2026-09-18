@@ -156,7 +156,13 @@ const HAY_UN_BORDE = TOLERANCIA_FONDO;
  *
  * El costo es un halo de un píxel de fondo pegado al logotipo, que agranda el
  * recuadro en dos píxeles de cada lado —menos de una décima de centímetro— y
- * siempre hacia el lado seguro: de más, nunca de menos. */
+ * siempre hacia el lado seguro: de más, nunca de menos.
+ *
+ * ESE COSTO YA NO SE PAGA. La guarda se queda —quitarla vuelve a comerse los
+ * logotipos redondos, ver la prueba que lo cubre—, pero el halo que deja se
+ * quita después, en `limpiarHaloDeBorde`. Ver esa función para el porqué de
+ * separar "avanzar" de "limpiar" en vez de intentar resolver las dos preguntas
+ * en un solo criterio. */
 function estaEnUnBorde(data: Uint8ClampedArray, ancho: number, alto: number, i: number): boolean {
   const x = i % ancho;
   const y = (i - x) / ancho;
@@ -189,6 +195,14 @@ function inundarDesdeElBorde(
   const cola = new Int32Array(total);
   let cabeza = 0;
   let tamano = 0;
+
+  /* Un píxel cae aquí cuando SÍ se parece al vecino del que se viene —pasó la
+   * comparación de `tolerancia`— pero `estaEnUnBorde` lo detuvo de todos
+   * modos. Es la lista de candidatos para `limpiarHaloDeBorde`: nunca incluye
+   * un píxel que se rechazó por color, solo los que se rechazaron por estar
+   * sobre un filo. Esa distinción es la que evita que la limpieza se coma el
+   * logotipo: ver `limpiarHaloDeBorde`. */
+  const bloqueadoPorFilo = new Uint8Array(total);
 
   const encolar = (i: number) => {
     if (esFondo[i]) return;
@@ -224,8 +238,13 @@ function inundarDesdeElBorde(
       // Contra el VECINO del que se viene, no contra un color fijo: así el
       // degradado se recorre entero y una orilla dura detiene el avance.
       if (Math.sqrt(dr * dr + dg * dg + db * db) > tolerancia) return;
-      // Y NUNCA SE CRUZA POR ENCIMA DE UN BORDE. Ver `estaEnUnBorde`.
-      if (estaEnUnBorde(data, ancho, alto, j)) return;
+      // Y NUNCA SE CRUZA POR ENCIMA DE UN BORDE. Ver `estaEnUnBorde`. Se
+      // recuerda por qué se detuvo —color aceptado, filo de por medio— para
+      // que la limpieza de después sepa que este SÍ es candidato.
+      if (estaEnUnBorde(data, ancho, alto, j)) {
+        bloqueadoPorFilo[j] = 1;
+        return;
+      }
       encolar(j);
     };
 
@@ -235,7 +254,102 @@ function inundarDesdeElBorde(
     if (y < alto - 1) revisar(i + ancho);
   }
 
+  limpiarHaloDeBorde(data, ancho, alto, esFondo, bloqueadoPorFilo);
+
   return esFondo;
+}
+
+/** LA LIMPIEZA DE DESPUÉS: le devuelve al fondo lo que es claramente del fondo.
+ *
+ * `estaEnUnBorde` avanza por FILAS Y COLUMNAS a la vez —necesita mirar los
+ * cuatro vecinos de cada candidato para distinguir "cambia despacio, es
+ * degradado" de "cambia de golpe alrededor, es filo"—, así que no puede negar
+ * el paso solo en la dirección en la que la inundación viene caminando. El
+ * efecto colateral es parejo en las cuatro direcciones: el anillo de un píxel
+ * que queda pegado al logotipo, EN TODO SU CONTORNO, con el color del fondo
+ * intacto —porque nunca se comparó su color contra el logotipo, se comparó
+ * contra el fondo del que sí forma parte—.
+ *
+ * Por eso esto se resuelve APARTE y AL FINAL, no cambiando `estaEnUnBorde`:
+ *
+ *  - Cambiar el criterio de avance para que "cruce" en este caso es exactamente
+ *    reabrir la fuga tangencial que la guarda existe para tapar (ver el
+ *    historial arriba de `estaEnUnBorde`): la inundación volvería a colarse
+ *    de lado por el cuello de un círculo.
+ *  - Preguntar DESPUÉS "¿de qué color es esto, de verdad?" es una pregunta
+ *    distinta a "¿se puede llegar caminando hasta aquí?", y se puede contestar
+ *    sin tocar la guarda: se mira si el candidato bloqueado quedó pegado a un
+ *    píxel que SÍ es fondo y si su color es, con la tolerancia de siempre
+ *    (`TOLERANCIA_FONDO`, la de comparar UN color contra UNA referencia, no la
+ *    de encadenar pasos), el mismo. Si lo es, sobraba: se regresa al fondo.
+ *
+ * NUNCA TOCA UN PÍXEL QUE NO ESTÉ EN `bloqueadoPorFilo`. Esa lista solo tiene
+ * píxeles que la inundación SÍ quería tomar —pasaron la comparación de color
+ * contra el frente— y que están, por construcción, pegados a la orilla de lo
+ * que ya es fondo: nunca es una pieza suelta en medio del logotipo. Por eso la
+ * limpieza no puede "comerse" una figura completa aunque se repita en cadena
+ * hacia las esquinas: cada paso nuevo sigue exigiendo el mismo pegue a un
+ * fondo ya confirmado y el mismo parecido de color, y la cadena se acaba en
+ * cuanto el color deja de parecerse —justo donde empieza el logotipo de
+ * verdad—. */
+function limpiarHaloDeBorde(
+  data: Uint8ClampedArray,
+  ancho: number,
+  alto: number,
+  esFondo: Uint8Array,
+  bloqueadoPorFilo: Uint8Array,
+): void {
+  const total = ancho * alto;
+  const cola = new Int32Array(total);
+  let cabeza = 0;
+  let tamano = 0;
+  const enCola = new Uint8Array(total);
+
+  const proponer = (i: number) => {
+    if (esFondo[i] || !bloqueadoPorFilo[i] || enCola[i]) return;
+    enCola[i] = 1;
+    cola[tamano] = i;
+    tamano += 1;
+  };
+
+  for (let i = 0; i < total; i += 1) proponer(i);
+
+  while (cabeza < tamano) {
+    const i = cola[cabeza] ?? 0;
+    cabeza += 1;
+    enCola[i] = 0;
+    if (esFondo[i]) continue; // ya lo resolvió un vecino en esta misma pasada.
+
+    const x = i % ancho;
+    const y = (i - x) / ancho;
+    const r = data[i * 4] ?? 0;
+    const g = data[i * 4 + 1] ?? 0;
+    const b = data[i * 4 + 2] ?? 0;
+
+    let esFondoTambien = false;
+    const comparar = (j: number) => {
+      if (esFondoTambien || !esFondo[j]) return;
+      const dr = (data[j * 4] ?? 0) - r;
+      const dg = (data[j * 4 + 1] ?? 0) - g;
+      const db = (data[j * 4 + 2] ?? 0) - b;
+      if (Math.sqrt(dr * dr + dg * dg + db * db) <= TOLERANCIA_FONDO) esFondoTambien = true;
+    };
+    if (x > 0) comparar(i - 1);
+    if (x < ancho - 1) comparar(i + 1);
+    if (y > 0) comparar(i - ancho);
+    if (y < alto - 1) comparar(i + ancho);
+
+    if (!esFondoTambien) continue;
+
+    esFondo[i] = 1;
+    // Se acaba de convertir en fondo: sus vecinos bloqueados por filo pueden
+    // ahora calificar contra ESTE píxel, aunque antes no tuvieran ninguno
+    // confirmado al lado. Así el anillo se resuelve completo en las esquinas.
+    if (x > 0) proponer(i - 1);
+    if (x < ancho - 1) proponer(i + 1);
+    if (y > 0) proponer(i - ancho);
+    if (y < alto - 1) proponer(i + ancho);
+  }
 }
 
 /** Si la inundación de verdad no distingue nada —apenas se movió del marco

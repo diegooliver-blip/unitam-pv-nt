@@ -59,11 +59,12 @@ console.log("\n— Un logo sólido sobre fondo blanco: la inundación lo recorta
   const sep = separarDelFondo(img);
 
   comprobar("se resolvió por inundación", sep.metodo === "inundacion-desde-el-borde");
-  /* EL CUADRO ENTERO, Y UN HALO DE UN PÍXEL. El halo no es un defecto: la
-   * inundación tiene prohibido cruzar por encima de un filo, así que se detiene
-   * UN píxel antes de tocarlo. Siempre sobra por el lado seguro —de más, nunca
-   * de menos—, y por eso lo que se comprueba es que el cuadro esté completo y
-   * que el halo no pase de un píxel, no una cifra exacta. */
+  /* EL CUADRO ENTERO, SIN HALO. `estaEnUnBorde` sigue deteniendo la inundación
+   * un píxel antes del filo —esa guarda no se toca—, pero lo que queda
+   * marcado como logotipo por esa parada se limpia después
+   * (`limpiarHaloDeBorde`): si ese píxel es, de verdad, del color del fondo
+   * vecino, se le devuelve al fondo. Por eso ahora sí se puede pedir el
+   * cuadro EXACTO, no "el cuadro más un margen tolerado". */
   comprobar(
     "las cuatro esquinas del cuadro son logotipo: no se comió ni una",
     sep.mascara[7 * 21 + 7] === true &&
@@ -73,12 +74,63 @@ console.log("\n— Un logo sólido sobre fondo blanco: la inundación lo recorta
   );
   comprobar("el centro del cuadro es logotipo", sep.mascara[10 * 21 + 10] === true);
   comprobar(
-    "el halo no pasa de un píxel: a dos del cuadro ya es fondo",
-    sep.mascara[10 * 21 + 4] === false && sep.mascara[4 * 21 + 10] === false,
+    "no queda ni un píxel de halo: justo AFUERA del cuadro ya es fondo",
+    sep.mascara[10 * 21 + 6] === false &&
+      sep.mascara[10 * 21 + 14] === false &&
+      sep.mascara[6 * 21 + 10] === false &&
+      sep.mascara[14 * 21 + 10] === false,
+  );
+  comprobar(
+    "el cuadro mide exactamente 7×7, ni un píxel de más",
+    contarLogo(sep.mascara) === 49,
+    String(contarLogo(sep.mascara)),
   );
   comprobar("una esquina de la imagen es fondo", sep.mascara[0] === false);
   comprobar("el caso es limpio: no hay dudas", sep.dudas.length === 0, JSON.stringify(sep.dudas));
   comprobar("la confianza es alta", sep.confianza >= 0.85, String(sep.confianza));
+}
+
+console.log("\n— Un logo azul sobre fondo verde: no queda una aureola del verde —");
+{
+  /* EL RECLAMO DE MOSTRADOR, EN MINIATURA. Un color sólido contra OTRO color
+   * sólido —no blanco sobre blanco, no una variación del mismo tono— es
+   * exactamente el caso que delataba el halo: cada píxel que sobraba se veía
+   * como un anillo verde alrededor de un logotipo azul. Aquí se comprueba lo
+   * que de verdad importa: que no quede NI UN píxel del color exacto del
+   * fondo pegado al logotipo, no nada más que el conteo cuadre. */
+  const AZUL: ColorRgba = [20, 20, 150, 255];
+  const VERDE: ColorRgba = [10, 170, 60, 255];
+  const img = crearImagen(30, 30, (x, y) =>
+    x >= 9 && x <= 20 && y >= 9 && y <= 20 ? AZUL : VERDE,
+  );
+  const sep = separarDelFondo(img);
+
+  comprobar("se resolvió por inundación", sep.metodo === "inundacion-desde-el-borde");
+  comprobar(
+    "el logotipo mide exactamente 12×12, sin halo de más",
+    contarLogo(sep.mascara) === 144,
+    String(contarLogo(sep.mascara)),
+  );
+  comprobar(
+    "las cuatro esquinas del logotipo siguen completas",
+    sep.mascara[9 * 30 + 9] === true &&
+      sep.mascara[9 * 30 + 20] === true &&
+      sep.mascara[20 * 30 + 9] === true &&
+      sep.mascara[20 * 30 + 20] === true,
+  );
+  let pixelesDeAureola = 0;
+  for (let p = 0; p < sep.mascara.length; p += 1) {
+    if (!sep.mascara[p]) continue;
+    const i = p * 4;
+    const color: [number, number, number] = [img.data[i]!, img.data[i + 1]!, img.data[i + 2]!];
+    const dv = Math.hypot(color[0] - VERDE[0], color[1] - VERDE[1], color[2] - VERDE[2]);
+    if (dv < 1) pixelesDeAureola += 1;
+  }
+  comprobar(
+    "ni un píxel marcado como logotipo tiene el color exacto del fondo",
+    pixelesDeAureola === 0,
+    String(pixelesDeAureola),
+  );
 }
 
 console.log("\n— Un hueco blanco ADENTRO del logotipo no se perfora —");
@@ -99,8 +151,8 @@ console.log("\n— Un hueco blanco ADENTRO del logotipo no se perfora —");
     sep.mascara[11 * 21 + 11] === true,
   );
   comprobar(
-    "el cuadro cuenta completo, hueco incluido: 49 px de figura, más su halo",
-    contarLogo(sep.mascara) >= 49,
+    "el cuadro cuenta completo, hueco incluido, sin halo: 49 px exactos",
+    contarLogo(sep.mascara) === 49,
     String(contarLogo(sep.mascara)),
   );
   comprobar("el fondo de afuera sigue siendo fondo", sep.mascara[0] === false);
@@ -118,10 +170,10 @@ console.log("\n— Un fondo con degradado se quita ENTERO, no a medias —");
 
   comprobar("se resolvió por inundación", sep.metodo === "inundacion-desde-el-borde");
   comprobar(
-    "el bloque verde queda completo, con su halo de un píxel",
+    "el bloque verde queda completo y sin halo: 100 px exactos (10×10)",
     sep.mascara[5 * 20 + 5] === true &&
       sep.mascara[14 * 20 + 14] === true &&
-      contarLogo(sep.mascara) >= 100,
+      contarLogo(sep.mascara) === 100,
     String(contarLogo(sep.mascara)),
   );
   comprobar("la punta oscura del degradado (gris 100) es fondo", sep.mascara[0] === false);

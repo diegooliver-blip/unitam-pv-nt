@@ -99,10 +99,20 @@ function Logotipo() {
              * cliente por WhatsApp — y el PNG con alfa es ademas el mejor
              * material que puede llegar: trae el recorte ya hecho.
              *
-             * No rompe nada del lado del NT porque el compilador SIEMPRE
-             * exporta JPEG al final (`prepararParaElErp`), asi que lo unico que
-             * viaja es un JPG. Rechazar aqui lo que despues vamos a convertir
-             * seria pasarle al cliente una limitacion que ya resolvimos.
+             * Rechazar aqui lo que despues vamos a convertir seria pasarle al
+             * cliente una limitacion que ya resolvimos: entre cualquier imagen
+             * y el compilador la normaliza al formato de salida.
+             *
+             * ESE FORMATO DE SALIDA YA NO ES JPG. Se midieron 210 logotipos
+             * REALES del blob de produccion y los 210 son PNG con canal alfa.
+             * Lo que sale de aqui ahora es eso.
+             *
+             * Y hay que decirlo bien: el ERP guarda DOS archivos por logotipo
+             * -el crudo de mostrador, que si va a JPG de 350 px, y la muestra ya
+             * digitalizada que deposita diseno/bordados, que es la del alfa-.
+             * Estamos produciendo la segunda. No es que antes estuviera mal el
+             * formato: es que antes haciamos el archivo crudo y ahora hacemos el
+             * digitalizado, que es el trabajo que de verdad ahorra tiempo.
              *
              * Si alguien "corrige" esto para parecerse mas al ERP, estara
              * quitando una capacidad, no arreglando un incumplimiento. */}
@@ -179,7 +189,7 @@ function Logotipo() {
          * que de verdad se va a bordar) y el original tal como llegó
          * (`original`). Sin mandarlos, "Cómo entra en el bastidor" solo podía
          * dibujar un rectángulo gris: recortaba bien pero no enseñaba nada. */
-        src={resultado?.lista?.jpeg ?? null}
+        src={resultado?.lista?.png ?? null}
         srcOriginal={resultado?.original ?? null}
         /* EL PIPELINE YA ELIGIÓ EL ARO (ver comentario en PreviaDelAro): se
          * manda tal cual para que esta pantalla no lo recalcule por su cuenta

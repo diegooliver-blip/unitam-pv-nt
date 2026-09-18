@@ -1133,7 +1133,7 @@ function Bloque({
  * proporción real, ya sin margen— y la bitácora de lo que se le hizo, que es lo
  * que después se enseña como desglose. */
 export type ArtePreparado = {
-  jpeg: string;
+  png: string;
   anchoPx: number;
   altoPx: number;
   bitacora: readonly string[];
@@ -1156,7 +1156,7 @@ async function prepararElArte(src: string, posicionClave: string): Promise<ArteP
   });
   if (!r.lista) return null;
   return {
-    jpeg: r.lista.jpeg,
+    png: r.lista.png,
     anchoPx: r.lista.ancho,
     altoPx: r.lista.alto,
     bitacora: r.bitacora,
@@ -1307,8 +1307,8 @@ function Logo({
         if (!vivo) return;
         if (listo) {
           setPreparado(listo);
-          artePropio.current = listo.jpeg;
-          onElegir("ARTE-CLIENTE", listo.jpeg, true);
+          artePropio.current = listo.png;
+          onElegir("ARTE-CLIENTE", listo.png, true);
         }
       })
       .finally(() => {
@@ -1556,7 +1556,7 @@ function Logo({
                   onUsar={(r) => {
                     /* Lo que se guarda en la partida es el JPG listo para el
                      * sistema, no el arte como llego. */
-                    if (r.lista) onElegir("ARTE-CLIENTE", r.lista.jpeg, true);
+                    if (r.lista) onElegir("ARTE-CLIENTE", r.lista.png, true);
                     setCompilador(false);
                   }}
                   onAjustarAMano={() => {

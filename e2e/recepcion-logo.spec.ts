@@ -9,7 +9,20 @@ import { expect, test, type Page } from "@playwright/test";
 
 async function hastaElPaso3(page: Page) {
   await page.goto("/");
-  await page.getByRole("button", { name: /es la primera vez/i }).click();
+  /* EL TOQUE SE REINTENTA. El clic entra mientras React todavia hidrata: el
+   * boton ya existe en el HTML que sirve el servidor, asi que Playwright lo
+   * encuentra y lo oprime, pero aun no tiene manejador y el clic se pierde EN
+   * SILENCIO -y solo bajo carga, que es como se ve un flake y no un error-.
+   * Esperar el titulo de la bienvenida no sirve: ese titulo lo pinta el
+   * servidor y esta ahi desde el primer byte. Lo que si funciona es comprobar
+   * el EFECTO y reintentar; un clic de mas es inofensivo, uno de menos cuesta
+   * 45 segundos y una prueba roja que no lo esta. */
+  await expect(async () => {
+    await page.getByRole("button", { name: /es la primera vez/i }).click();
+    await expect(page.getByRole("button", { name: /es la primera vez/i })).toHaveCount(0, {
+      timeout: 2000,
+    });
+  }).toPass({ timeout: 20000 });
   await page.getByPlaceholder(/nombre, empresa/i).fill("CLIENTE DE PRUEBA");
   await page.getByPlaceholder("833 123 4567").fill("8331234567");
   await page.getByRole("button", { name: /venta de mostrador/i }).click();
@@ -233,15 +246,25 @@ test("el arte se recorta solo, sin que nadie lo pida", async ({ page }) => {
   await abrirElEstudio(page);
 
   /* Lo que se monta en el bastidor es SIEMPRE el arte preparado —recortado a
-   * sus límites y aplanado al JPG del sistema—, no el archivo como salió del
+   * sus límites y convertido al PNG del sistema—, no el archivo como salió del
    * celular. Por eso el antes y el después existen desde el primer momento:
    * no hacen falta botones ni retoques para que el recorte ocurra. */
+  /* SE DISTINGUE POR `data-version`, NO POR EL TIPO DE ARCHIVO.
+   *
+   * Antes esta prueba separaba el «después» del «antes» mirando si la data URL
+   * empezaba en jpeg o en png: el arte preparado salía aplanado a JPG y el
+   * original venía como PNG del celular. Ese truco dejó de servir cuando el
+   * arte preparado pasó a ser PNG con alfa —que es como está el arte real ya
+   * digitalizado del ERP, medido sobre 210 muestras—, y menos mal: era un
+   * discriminante prestado. Los dos son PNG ahora, y lo que de verdad dice cuál
+   * se está viendo es el atributo que `PreviaDelAro` ya pone. */
   const enElAro = page.getByTestId("logo-en-el-aro");
-  await expect(enElAro).toHaveAttribute("src", /^data:image\/jpeg/);
+  await expect(enElAro).toHaveAttribute("data-version", "despues");
+  await expect(enElAro).toHaveAttribute("src", /^data:image\/png/);
   await expect(page.getByTestId("antes-y-despues")).toBeVisible();
 
   await page.getByTestId("ver-antes").click();
-  await expect(enElAro).toHaveAttribute("src", /^data:image\/png/);
+  await expect(enElAro).toHaveAttribute("data-version", "antes");
 
   /* Y se enseña QUÉ se le hizo, paso por paso, con los puntos del contorno. */
   const desglose = page.getByTestId("desglose-del-arte");
@@ -321,7 +344,7 @@ test("al generar el ajuste, el bastidor lo enseña sin tener que aceptarlo", asy
   await abrirElEstudio(page);
   const enElAro = page.getByTestId("logo-en-el-aro");
   /* Arranca con el arte ya preparado por el recorte automático. */
-  await expect(enElAro).toHaveAttribute("src", /^data:image\/jpeg/);
+  await expect(enElAro).toHaveAttribute("data-version", "despues");
   const alLlegar = await enElAro.getAttribute("src");
 
   await page.getByTestId("retocar-arte").click();
@@ -331,7 +354,8 @@ test("al generar el ajuste, el bastidor lo enseña sin tener que aceptarlo", asy
 
   /* Ver el resultado dentro del aro ANTES de aceptarlo es el punto: el paso
    * existe para no tener que decidir a ciegas. */
-  await expect(enElAro).toHaveAttribute("src", /^data:image\/jpeg/);
+  await expect(enElAro).toHaveAttribute("data-version", "despues");
+  await expect(enElAro).toHaveAttribute("src", /^data:image\/png/);
   await expect(page.getByTestId("antes-y-despues")).toBeVisible();
 
   /* Y se dice que es una vista, no una decisión. */

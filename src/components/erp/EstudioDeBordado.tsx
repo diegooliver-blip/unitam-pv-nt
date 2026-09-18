@@ -366,7 +366,7 @@ function DondeVa({
    * y su medida cambian con USAR LOGOTIPO y no antes. Se dice en pantalla para
    * que nadie confunda lo que está viendo con lo que ya quedó. */
   const [previa, setPrevia] = useState<{
-    jpeg: string;
+    png: string;
     anchoCm: number | null;
     altoCm: number | null;
   } | null>(null);
@@ -624,7 +624,7 @@ function DondeVa({
               onResultado={(r) =>
                 setPrevia(
                   r.lista
-                    ? { jpeg: r.lista.jpeg, anchoCm: r.anchoCm, altoCm: r.altoCm }
+                    ? { png: r.lista.png, anchoCm: r.anchoCm, altoCm: r.altoCm }
                     : /* Sin JPG no hay nada que enseñar, y dejar puesta la
                        * previa anterior sería enseñar el ajuste de antes como
                        * si fuera el de ahora. */
@@ -632,7 +632,7 @@ function DondeVa({
                 )
               }
               onUsar={(r) => {
-                if (r.lista) onArte(r.lista.jpeg);
+                if (r.lista) onArte(r.lista.png);
                 if (r.anchoCm != null && r.altoCm != null) onMedida(r.anchoCm, r.altoCm);
                 cerrarRetoque();
               }}
@@ -655,7 +655,7 @@ function DondeVa({
               /* Mientras hay un ajuste recién generado, el aro enseña ESE: es
                * lo que se está decidiendo. El «antes» pasa a ser el arte que
                * hoy tiene el pedido, que es contra lo que se compara. */
-              src={previa?.jpeg ?? src}
+              src={previa?.png ?? src}
               srcOriginal={previa ? src : (srcOriginal ?? null)}
               onEscalar={escalarEnElAro}
             />

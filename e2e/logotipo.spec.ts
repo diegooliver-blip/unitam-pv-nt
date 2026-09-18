@@ -11,7 +11,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 /* El compilador de logotipos, en el navegador de verdad.
  *
- * Lo que se demuestra: una imagen con mucho margen vacío entra, y sale un JPG
+ * Lo que se demuestra: una imagen con mucho margen vacío entra, y sale un PNG
  * recortado al logotipo, medido en centímetros y clasificado en un tamaño del
  * catálogo — sin que nadie abra Paint ni marque un solo punto.
  */
@@ -86,8 +86,13 @@ test("un logo con margen sale recortado, medido y clasificado", async ({ page })
   ).toBeVisible();
   // 4 cm es Chico en bordado (tope 13).
   await expect(page.getByText("Chico", { exact: true })).toBeVisible();
-  // Y el archivo sale en JPG, que es lo único que el sistema consume.
-  await expect(page.getByText(/JPG \d+ × \d+/)).toBeVisible();
+  /* Y el archivo sale en PNG con canal alfa, que es el formato del arte YA
+   * DIGITALIZADO que el ERP tiene en produccion: se midieron 210 muestras del
+   * blob y las 210 son PNG colorType 6. Antes esta prueba exigia JPG, y era
+   * correcta para OTRO archivo -el crudo que sube mostrador, que alla si se
+   * guarda aplanado y reescalado a 350 px-. Ver
+   * conocimiento/logotipo/07-formato-del-arte.md. */
+  await expect(page.getByText(/PNG \d+ × \d+/)).toBeVisible();
 
   // La original sigue intacta al lado del resultado.
   await expect(page.getByRole("img", { name: "Original" })).toBeVisible();

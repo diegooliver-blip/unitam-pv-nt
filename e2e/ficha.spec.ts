@@ -27,20 +27,30 @@ import { expect, test, type Page } from "@playwright/test";
 
 async function altaAbierta(page: Page) {
   await page.goto("/");
-  /* Se espera a que la bienvenida este VIVA antes de tocarla.
+  /* EL TOQUE SE REINTENTA, Y HUBO QUE LLEGAR HASTA AQUI PARA ACERTARLE.
    *
-   * Sin esta linea el toque entra mientras React todavia esta hidratando: el
-   * boton ya existe en el HTML servido, asi que Playwright lo encuentra y lo
-   * oprime, pero todavia no tiene manejador y el clic se pierde en silencio. La
-   * prueba se quedaba entonces mirando la bienvenida hasta agotar el tiempo, y
-   * solo bajo carga -las seis carriles corriendo a la vez-, que es como se ve
-   * un flake y no un error. El titulo de la bienvenida es la senal barata de
-   * que el arbol de cliente ya monto. */
-  await expect(page.getByRole("heading", { name: /vamos a levantar tu pedido/i })).toBeVisible();
-  await page.getByRole("button", { name: /es la primera vez/i }).click();
-  await expect(
-    page.getByRole("heading", { name: /a nombre de qui[ée]n va el pedido/i }),
-  ).toBeVisible();
+   * El clic entra mientras React todavia hidrata: el boton ya existe en el HTML
+   * que sirve el servidor, asi que Playwright lo encuentra y lo oprime, pero
+   * todavia no tiene manejador y el clic se pierde EN SILENCIO. La prueba se
+   * queda mirando la bienvenida hasta agotar el tiempo, y solo bajo carga -seis
+   * carriles a la vez-, que es como se ve un flake y no un error.
+   *
+   * El primer intento de arreglo fue esperar el titulo de la bienvenida. No
+   * sirve, y la razon es obvia en cuanto se ve: ese titulo lo pinta el
+   * SERVIDOR. Esta ahi desde el primer byte, mucho antes de que exista un solo
+   * manejador. Estabamos esperando una senal que nunca dijo lo que creiamos.
+   *
+   * Lo que si funciona es no confiar en ninguna senal y comprobar el EFECTO: se
+   * oprime, se mira si la pantalla cambio, y si no cambio se vuelve a oprimir.
+   * `toPass` reintenta el bloque completo. Un clic de mas no hace dano -el
+   * boton es idempotente, lleva al mismo sitio- y uno de menos cuesta 45
+   * segundos de espera y una prueba roja que no lo esta. */
+  await expect(async () => {
+    await page.getByRole("button", { name: /es la primera vez/i }).click();
+    await expect(
+      page.getByRole("heading", { name: /a nombre de qui[ée]n va el pedido/i }),
+    ).toBeVisible({ timeout: 2000 });
+  }).toPass({ timeout: 20000 });
 }
 
 /** Los renglones en blanco de la hoja. Cada hueco lleva su marca dibujada y un

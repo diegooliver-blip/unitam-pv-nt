@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, type CSSProperties } from "react";
 import {
   Check,
   ChevronDown,
@@ -8,7 +8,7 @@ import {
   PencilRuler,
   Sparkles,
 } from "lucide-react";
-import { ajustarLogotipo, type Resultado } from "@/lib/logo-imagen";
+import { ajustarLogotipo, LADO_DEL_ERP, type Resultado } from "@/lib/logo-imagen";
 import { CONFIANZA_MINIMA, NOMBRE_ID_TAMANO, type TipoLogotipo } from "@/lib/logo-compilador";
 import { AROS_CONOCIDOS } from "@/lib/medidas-aro";
 import { POSICIONES_PREVIA, POSICION_DEFAULT } from "@/lib/bordado";
@@ -16,6 +16,30 @@ import { describirTope, topeDeLaPosicionElegida } from "@/lib/aro-posicion";
 import { formatoMXN } from "@/lib/datos-reales";
 import { PASOS_GENERANDO, useContador, useTextoRotando } from "@/lib/motion";
 import { porqueDe } from "@/lib/porque-del-ajuste";
+import { PreviaDelAro } from "@/components/erp/PreviaDelAro";
+
+/** El damero de "esto es transparencia", con los tokens de siempre. Si el
+ *  PNG de verdad se quedó sin fondo, aquí se ve a cuadros; si no, se ve liso
+ *  —esa diferencia es la única prueba honesta de que el fondo se fue. */
+const DAMERO_TRANSPARENCIA: CSSProperties = {
+  backgroundColor: "var(--card)",
+  backgroundImage:
+    "linear-gradient(45deg, var(--border) 25%, transparent 25%), " +
+    "linear-gradient(-45deg, var(--border) 25%, transparent 25%), " +
+    "linear-gradient(45deg, transparent 75%, var(--border) 75%), " +
+    "linear-gradient(-45deg, transparent 75%, var(--border) 75%)",
+  backgroundSize: "16px 16px",
+  backgroundPosition: "0 0, 0 8px, 8px -8px, -8px 0px",
+};
+
+/** Toma como mucho `objetivo` puntos, repartidos parejo. Enseñar los
+ *  cuatrocientos puntos de un contorno no enseña nada; enseñar uno de cada
+ *  N, con el total dicho aparte, sí. */
+function muestrear<T>(items: T[], objetivo: number): { puntos: T[]; paso: number; total: number } {
+  const total = items.length;
+  const paso = Math.max(1, Math.round(total / objetivo));
+  return { puntos: items.filter((_, i) => i % paso === 0), paso, total };
+}
 
 /* AJUSTAR LOGOTIPO · el panel del compilador.
  *
@@ -24,7 +48,7 @@ import { porqueDe } from "@/lib/porque-del-ajuste";
  * arte tal como llegó y devuelve el logotipo listo para el sistema.
  *
  * LO QUE REEMPLAZA, en las palabras del proceso real: captura de pantalla,
- * Paint, pegar, recortar al contorno, guardar respaldo, convertir a JPG, subir,
+ * Paint, pegar, recortar al contorno, guardar respaldo, convertir el archivo, subir,
  * elegir técnica, abrir el Manual de medidas, ajustar dentro del círculo,
  * marcar los puntos a mano, recortar, definir la medida y capturar la clave.
  *
@@ -84,9 +108,15 @@ export function AjustarLogotipo({
   const [descripcion, setDescripcion] = useState("");
   const [trabajando, setTrabajando] = useState(false);
   const [r, setR] = useState<Resultado | null>(null);
+  /* El tamaño real de la foto ORIGINAL, para poder ubicar `verticesTrazados`
+   * en su sitio: esos puntos viven en el lienzo de trabajo (hasta
+   * `LADO_DEL_ERP` de lado), que es la foto reducida en la misma proporción.
+   * Sin el tamaño real no hay con qué reconstruir esa proporción. */
+  const [medidaOriginal, setMedidaOriginal] = useState<{ w: number; h: number } | null>(null);
 
   async function ajustar() {
     setTrabajando(true);
+    setMedidaOriginal(null);
     try {
       const hecho = await ajustarLogotipo(src, {
         tipo,
@@ -119,7 +149,7 @@ export function AjustarLogotipo({
   /* EL CONTORNO PARA DIBUJAR ENCIMA DEL RESULTADO.
    *
    * `r.vertices` vive en las coordenadas del lienzo de trabajo del ERP (ver
-   * `LADO_DEL_ERP` en logo-imagen.ts), y el JPG final es exactamente el
+   * `LADO_DEL_ERP` en logo-imagen.ts), y el PNG final es exactamente el
    * recorte a la caja que encierra esos mismos vértices, escalado sin
    * deformar. Por eso basta con normalizar los puntos a su propia caja —
    * restarles el mínimo— y usarlos como viewBox: encajan sobre la imagen
@@ -132,19 +162,61 @@ export function AjustarLogotipo({
     const minY = Math.min(...ys);
     const ancho = Math.max(...xs) - minX || 1;
     const alto = Math.max(...ys) - minY || 1;
-    const puntos = r.vertices
-      .map((p) => `${(p.x - minX).toFixed(1)},${(p.y - minY).toFixed(1)}`)
-      .join(" ");
+    const normalizados = r.vertices.map((p) => ({ x: p.x - minX, y: p.y - minY }));
+    const puntos = normalizados.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" ");
     let largo = 0;
     for (let i = 0; i < r.vertices.length; i++) {
       const a = r.vertices[i]!;
       const b = r.vertices[(i + 1) % r.vertices.length]!;
       largo += Math.hypot(b.x - a.x, b.y - a.y);
     }
-    return { ancho, alto, puntos, largo: Math.max(1, Math.round(largo)) };
+    return { ancho, alto, puntos, normalizados, largo: Math.max(1, Math.round(largo)) };
   }, [r]);
 
+  /* LOS PUNTOS DEL CONTORNO SOBRE EL RESULTADO, no solo la línea: es lo que
+   * pidió el dueño del producto, con todas sus letras. Un radio proporcional
+   * al tamaño del recorte para que se vea igual de bien en un logo chico que
+   * en uno que casi llena el lienzo de trabajo. */
+  const marcasResultado = useMemo(() => {
+    if (!contorno) return null;
+    const radio = Math.max(2, Math.max(contorno.ancho, contorno.alto) * 0.02);
+    return { ...muestrear(contorno.normalizados, 40), radio };
+  }, [contorno]);
+
+  /* EL TRAZO SOBRE LA FOTO TAL COMO LLEGÓ, no sobre el recorte.
+   *
+   * `verticesTrazados` vive en el lienzo de trabajo (hasta `LADO_DEL_ERP` de
+   * lado) —la misma reducción que hace `logo-imagen.ts` antes de medir—, así
+   * que para ubicarlo hay que reconstruir ESA MISMA reducción a partir del
+   * tamaño real de la foto. Como en esta pantalla no hay observaciones que
+   * puedan transformar el arte antes de trazarlo, la foto que se ve es
+   * siempre la misma que se trazó: no hace falta ninguna otra cuenta. */
+  const trazado = useMemo(() => {
+    if (!r || !medidaOriginal || r.verticesTrazados.length < 3) return null;
+    const escala = Math.min(1, LADO_DEL_ERP / Math.max(medidaOriginal.w, medidaOriginal.h));
+    const ancho = Math.max(1, Math.round(medidaOriginal.w * escala));
+    const alto = Math.max(1, Math.round(medidaOriginal.h * escala));
+    const puntos = r.verticesTrazados.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" ");
+    return { ancho, alto, puntos };
+  }, [r, medidaOriginal]);
+
+  const marcasOriginal = useMemo(() => {
+    if (!r || !trazado) return null;
+    const radio = Math.max(1.5, Math.max(trazado.ancho, trazado.alto) * 0.014);
+    return { ...muestrear(r.verticesTrazados, 40), radio };
+  }, [r, trazado]);
+
   const bloqueantes = r?.reparos.filter((x) => x.bloquea) ?? [];
+
+  /* EL BASTIDOR, AQUÍ MISMO, SOLO CUANDO NADIE MÁS LO ENSEÑA.
+   *
+   * `onResultado` existe para que la pantalla que envuelve a este panel
+   * (el Estudio de bordado) pinte su PROPIO aro en cuanto el ajuste termina,
+   * sin esperar a que se acepte. Cuando nadie lo escucha —el compilador
+   * suelto en /logotipo, o el de paso 3— no hay ningún otro bastidor en la
+   * pantalla, y ahí es donde el dueño se quedó sin ver "el logo recortado,
+   * dentro del aro" al terminar: se enseña aquí mismo, con el arte FINAL. */
+  const mostrarAroPropio = !onResultado;
 
   return (
     <div>
@@ -262,45 +334,111 @@ export function AjustarLogotipo({
               <figcaption className="mb-1 text-[11px] font-bold text-muted-foreground uppercase">
                 Original
               </figcaption>
-              <img
-                src={r.original}
-                alt="Original"
-                className="max-h-48 w-full rounded-xl border border-border object-contain p-2"
-              />
+              {/* MISMO TAMAÑO EN PANTALLA QUE EL RESULTADO —h-48 fijo en los
+               * dos, no un max-h que cada quien llena a su aire—, para que de
+               * verdad se puedan comparar uno junto al otro. */}
+              <div className="relative h-48 w-full overflow-hidden rounded-xl border border-border bg-card">
+                <img
+                  src={r.original}
+                  alt="Original"
+                  className="absolute inset-0 h-full w-full object-contain p-2"
+                  onLoad={(e) =>
+                    setMedidaOriginal({
+                      w: e.currentTarget.naturalWidth,
+                      h: e.currentTarget.naturalHeight,
+                    })
+                  }
+                />
+                {trazado && (
+                  <svg
+                    aria-hidden
+                    viewBox={`0 0 ${trazado.ancho} ${trazado.alto}`}
+                    className="pointer-events-none absolute inset-0 h-full w-full p-2"
+                  >
+                    <polygon
+                      points={trazado.puntos}
+                      fill="none"
+                      stroke="var(--primary)"
+                      strokeOpacity={0.55}
+                      strokeWidth={2}
+                      strokeLinejoin="round"
+                    />
+                    {marcasOriginal?.puntos.map((p, i) => (
+                      <circle
+                        key={i}
+                        cx={p.x}
+                        cy={p.y}
+                        r={marcasOriginal.radio}
+                        fill="var(--primary)"
+                      />
+                    ))}
+                  </svg>
+                )}
+              </div>
+              {marcasOriginal && (
+                <p className="mt-1 text-[10px] leading-tight text-muted-foreground">
+                  Se detectaron {marcasOriginal.total} puntos de contorno
+                  {marcasOriginal.paso > 1 ? ` (se marca 1 de cada ${marcasOriginal.paso})` : ""}.
+                </p>
+              )}
             </figure>
             <figure>
               <figcaption className="mb-1 text-[11px] font-bold text-muted-foreground uppercase">
                 Listo para el sistema
               </figcaption>
               {r.lista ? (
-                <div
-                  className="relative max-h-48 w-full overflow-hidden rounded-xl border-2 border-success"
-                  style={{ aspectRatio: `${r.lista.ancho} / ${r.lista.alto}` }}
-                >
-                  <img
-                    src={r.lista.jpeg}
-                    alt="Resultado"
-                    className="absolute inset-0 h-full w-full object-fill"
-                  />
-                  {contorno && (
-                    <svg
-                      aria-hidden
-                      viewBox={`0 0 ${contorno.ancho} ${contorno.alto}`}
-                      preserveAspectRatio="none"
-                      className="pointer-events-none absolute inset-0 h-full w-full"
-                    >
-                      <polygon
-                        points={contorno.puntos}
-                        fill="none"
-                        stroke="var(--primary)"
-                        strokeWidth={3}
-                        strokeLinejoin="round"
-                        className="draw-stroke-slow"
-                        style={{ ["--largo" as string]: String(contorno.largo) }}
-                      />
-                    </svg>
+                <>
+                  {/* SOBRE EL DAMERO, no sobre blanco: es la única forma de ver
+                   * si el fondo de verdad se fue, porque un PNG transparente y
+                   * uno blanco se ven idénticos sobre papel blanco. */}
+                  <div
+                    className="relative h-48 w-full overflow-hidden rounded-xl border-2 border-success"
+                    style={DAMERO_TRANSPARENCIA}
+                  >
+                    <img
+                      src={r.lista.png}
+                      alt="Resultado"
+                      className="absolute inset-0 h-full w-full object-contain"
+                    />
+                    {contorno && (
+                      <svg
+                        aria-hidden
+                        viewBox={`0 0 ${contorno.ancho} ${contorno.alto}`}
+                        className="pointer-events-none absolute inset-0 h-full w-full"
+                      >
+                        <polygon
+                          points={contorno.puntos}
+                          fill="none"
+                          stroke="var(--primary)"
+                          strokeWidth={3}
+                          strokeLinejoin="round"
+                          className="draw-stroke-slow"
+                          style={{ ["--largo" as string]: String(contorno.largo) }}
+                        />
+                        {marcasResultado?.puntos.map((p, i) => (
+                          <circle
+                            key={i}
+                            cx={p.x}
+                            cy={p.y}
+                            r={marcasResultado.radio}
+                            fill="var(--card)"
+                            stroke="var(--primary)"
+                            strokeWidth={marcasResultado.radio * 0.4}
+                          />
+                        ))}
+                      </svg>
+                    )}
+                  </div>
+                  {marcasResultado && (
+                    <p className="mt-1 text-[10px] leading-tight text-muted-foreground">
+                      Contorno con {marcasResultado.total} puntos
+                      {marcasResultado.paso > 1
+                        ? ` (se marca 1 de cada ${marcasResultado.paso})`
+                        : ""}
+                      .
+                    </p>
                   )}
-                </div>
+                </>
               ) : (
                 <p className="rounded-xl border border-destructive bg-destructive/10 p-3 text-xs font-semibold text-destructive">
                   No se pudo preparar.
@@ -308,6 +446,27 @@ export function AjustarLogotipo({
               )}
             </figure>
           </div>
+
+          {/* ── Dentro del bastidor, con el arte YA TERMINADO ─────────────────
+           * Solo cuando nadie más lo enseña ya (ver `mostrarAroPropio`
+           * arriba): si no, el mismo bastidor aparecería dos veces en la
+           * misma pantalla. */}
+          {mostrarAroPropio && r.lista && r.anchoCm != null && r.altoCm != null && (
+            <div className="mt-4 rounded-xl border border-border bg-background p-3">
+              <p className="mb-2 text-[11px] font-bold tracking-wide text-muted-foreground uppercase">
+                Dentro del bastidor
+              </p>
+              <PreviaDelAro
+                posicion={posicion}
+                anchoCm={r.anchoCm}
+                altoCm={r.altoCm}
+                src={r.lista.png}
+                srcOriginal={r.original}
+                aroDecidido={r.aro}
+                encaje={r.encaje}
+              />
+            </div>
+          )}
 
           {/* La medida, en grande, con el aro al lado: es la respuesta que
            * mostrador necesita de un vistazo, sin leer la bitácora. */}
@@ -342,7 +501,7 @@ export function AjustarLogotipo({
             <Dato titulo="Clave del tamaño" valor={r.claveTamano?.clave ?? "hay que elegirla"} />
             <Dato
               titulo="Formato"
-              valor={r.lista ? `JPG ${r.lista.ancho} × ${r.lista.alto}` : "—"}
+              valor={r.lista ? `PNG ${r.lista.ancho} × ${r.lista.alto}` : "—"}
             />
             <Dato
               titulo="Dónde va"

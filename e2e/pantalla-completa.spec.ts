@@ -16,7 +16,20 @@ import { expect, test } from "@playwright/test";
 
 test("el panel de hilos abre del tamaño de la pantalla, no de la tarjeta", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: /es la primera vez/i }).click();
+  /* EL TOQUE SE REINTENTA. El clic entra mientras React todavia hidrata: el
+   * boton ya existe en el HTML que sirve el servidor, asi que Playwright lo
+   * encuentra y lo oprime, pero aun no tiene manejador y el clic se pierde EN
+   * SILENCIO -y solo bajo carga, que es como se ve un flake y no un error-.
+   * Esperar el titulo de la bienvenida no sirve: ese titulo lo pinta el
+   * servidor y esta ahi desde el primer byte. Lo que si funciona es comprobar
+   * el EFECTO y reintentar; un clic de mas es inofensivo, uno de menos cuesta
+   * 45 segundos y una prueba roja que no lo esta. */
+  await expect(async () => {
+    await page.getByRole("button", { name: /es la primera vez/i }).click();
+    await expect(page.getByRole("button", { name: /es la primera vez/i })).toHaveCount(0, {
+      timeout: 2000,
+    });
+  }).toPass({ timeout: 20000 });
   /* El alta pide más de una letra: `nombreOk = nombre.length > 1`. */
   await page.getByPlaceholder(/nombre, empresa/i).fill("CLIENTE DE PRUEBA");
   await page.getByPlaceholder("833 123 4567").fill("8331234567");

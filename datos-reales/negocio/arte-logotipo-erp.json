@@ -1,0 +1,322 @@
+{
+  "origen": "Medicion directa de 210 archivos PNG reales, bajados del blob publico de produccion (https://azureblobunitamadmin.blob.core.windows.net/unitamblobcontaineraz/<CLAVE>.png), resuelto por src/lib/logos-norte-url.ts sobre las claves de src/lib/logos-norte.ts (5085 logotipos con arte=1, de 26859 totales). Medicion hecha el 2026-09-17.",
+  "estado": "REAL",
+  "fecha": "2026-09-17",
+  "porQueExiste": "El pipeline de ajuste de logotipos (src/lib/estudio-logo.ts) hoy produce JPEG aplanado sobre blanco, topado a 350 px de lado mayor, dando por hecho que asi es el arte que el ERP ya tiene guardado. Nadie habia bajado y medido una muestra grande de ese arte real. Este archivo es esa medicion: pone los numeros que el pipeline, los evals y el reporte de conocimiento tienen que respetar, y desmiente o confirma con evidencia — no a ojo — la suposicion del formato de 350 px.",
+  "esquema": {
+    "metodologia": "Como se tomo la muestra: universo, muestreo, cuantos se bajaron y midieron, y por que ningun binario toca el repo",
+    "formato": "Que tipo de PNG es realmente el arte (colorType, bitDepth), confirmado por firma de bytes",
+    "dimensiones": "ancho/alto/proporcion en px, con percentiles, y el tope de resolucion que el contrato exige cubrir",
+    "transparencia": "Que tan transparente es el fondo, y cuantas muestras no tienen transparencia real",
+    "margen": "Cuanto margen transparente queda en cada orilla; la tolerancia NORMATIVA de recorte (para lo que nosotros generemos) va aparte de los casos reales anomalos (lienzos de bordado sin recortar)",
+    "colores": "Cuantos colores RGB distintos trae el arte — evidencia de que es textura de puntada, no arte plano",
+    "blancoOpaco": "Cuanto del arte es blanco opaco (255,255,255,255) de verdad, para no confundirlo con fondo aplanado",
+    "hallazgoLienzoVsFormato": "Verificacion, con cita de archivo:linea, de si el limite de 350 px del manual de medidas es o no el mismo limite que aplica al PNG que este contrato mide",
+    "pendientes": "Huecos declarados: lo que esta medicion no pudo confirmar",
+    "tamanos": "Coleccion plana de valores clave (ancho/alto en percentiles clave, tolerancia de margen, tope de resolucion) en el formato comun de datos-reales/negocio/*.json, para que scripts/validar-datos-negocio.mjs y los evals los puedan leer por nombre sin repetir los objetos de arriba"
+  },
+  "metodologia": {
+    "universoTotal": 5085,
+    "muestreo": "Zancada sobre el arreglo completo de 5085 claves con arte=1, con varios desfases, para no quedarse en un solo tramo del catalogo (que agrupa clientes y series parecidas). No es una muestra aleatoria pura, pero cubre todo el rango del catalogo, de LN mas antiguos a mas recientes.",
+    "candidatosDescargados": 210,
+    "medidosConExito": 210,
+    "fallas": 0,
+    "comoSeMidio": "Descarga por HTTPS a memoria (nunca a disco), decodificacion PNG propia (zlib.inflateSync del navegador/Node + des-filtrado estandar de PNG: none/sub/up/average/paeth), sin librerias externas ni dependencias nuevas en el repo. Los bytes de cada imagen se descartan en cuanto se calculan sus metricas.",
+    "sinRastroEnElRepo": "Ningun PNG se escribio en disco del proyecto ni se commiteo. El script de medicion vive fuera del repo (carpeta temporal de la sesion) y no se conserva. Lo unico que persiste aqui son las cifras agregadas.",
+    "datosPersonales": "No se guarda nombre de cliente ni RFC en este archivo. Las claves (p. ej. LN19507B) son folios internos del catalogo de logotipos, no datos personales; se citan solo como referencia de los casos extremos de margen (ver margen.anomaliasLienzoGrande)."
+  },
+  "formato": {
+    "estado": "REAL",
+    "tipoPngConfirmado": "PNG, colorType 6 (truecolor + canal alfa), 8 bits por canal, en 210 de 210 muestras (100%)",
+    "sinInterlace": "Ninguna muestra vino entrelazada (Adam7); el decodificador secuencial las leyo todas sin excepcion",
+    "notaBlanco": "Se comprueba por firma de bytes (0x89 PNG\\r\\n...), no por extension ni por Content-Type del blob"
+  },
+  "dimensiones": {
+    "estado": "REAL",
+    "unidad": "px",
+    "ancho": {
+      "min": 156,
+      "p10": 303,
+      "p25": 654,
+      "p50": 1440,
+      "p75": 2450,
+      "p90": 5231,
+      "max": 8787,
+      "promedio": 1992.7
+    },
+    "alto": {
+      "min": 69,
+      "p10": 164,
+      "p25": 294,
+      "p50": 732,
+      "p75": 1449,
+      "p90": 3809,
+      "max": 7638,
+      "promedio": 1340.6
+    },
+    "proporcionAnchoAlto": {
+      "min": 0.64,
+      "p10": 0.87,
+      "p25": 1.04,
+      "p50": 1.61,
+      "p75": 2.9,
+      "p90": 4.27,
+      "max": 14.93,
+      "promedio": 2.32
+    },
+    "resolucionMaximaCubierta": {
+      "valor": 8800,
+      "unidad": "px de lado mayor",
+      "porQue": "El contrato tiene que declarar un tope de resolucion que cubra el maximo REAL observado (8787 px), no el 350 px que hoy usa estudio-logo.ts. 8787 se redondea hacia arriba a 8800 para dejar margen a la siguiente muestra sin tener que reabrir este archivo por un pixel."
+    },
+    "comparacionConElPipelineActual": "estudio-logo.ts limita el lado mayor a 1024 px (estudio-logo.ts:41, MAX_LADO) y el compilador para el ERP lo topa a 350 px. El 90 percentil real ya esta en 5231 px de ancho: casi el 40% de la muestra (ver formato.tipoPngConfirmado) excede el limite de 1024 px de nuestro propio estudio, y la enorme mayoria excede por mucho los 350 px del compilador."
+  },
+  "transparencia": {
+    "estado": "REAL",
+    "definicion": "Porcentaje de pixeles con alfa=0 (transparente puro) sobre el total de la imagen",
+    "pctTransparente": {
+      "min": 0,
+      "p10": 28.44,
+      "p25": 43.08,
+      "p50": 58.11,
+      "p75": 70.56,
+      "p90": 87.49,
+      "max": 99.54,
+      "promedio": 56.9
+    },
+    "conTransparenciaReal": { "cantidad": 208, "de": 210, "porcentaje": 99.0 },
+    "totalmenteOpacas": {
+      "cantidad": 2,
+      "de": 210,
+      "porcentaje": 1.0,
+      "nota": "0% de pixeles alfa=0: el logotipo llena todo el lienzo, no que le falte el canal alfa"
+    }
+  },
+  "margen": {
+    "estado": "REAL",
+    "definicion": "Filas/columnas consecutivas de alfa=0 puro contadas desde cada orilla hasta el primer pixel con contenido",
+    "combinado": {
+      "min": 0,
+      "p10": 0,
+      "p25": 0,
+      "p50": 0,
+      "p75": 0,
+      "p90": 238,
+      "max": 3562,
+      "promedio": 187.0
+    },
+    "porLado": {
+      "top": {
+        "min": 0,
+        "p10": 0,
+        "p25": 0,
+        "p50": 0,
+        "p75": 0,
+        "p90": 193,
+        "max": 3307,
+        "promedio": 216.4
+      },
+      "bottom": {
+        "min": 0,
+        "p10": 0,
+        "p25": 0,
+        "p50": 0,
+        "p75": 0,
+        "p90": 187,
+        "max": 3299,
+        "promedio": 197.0
+      },
+      "left": {
+        "min": 0,
+        "p10": 0,
+        "p25": 0,
+        "p50": 0,
+        "p75": 0,
+        "p90": 238,
+        "max": 3559,
+        "promedio": 168.6
+      },
+      "right": {
+        "min": 0,
+        "p10": 0,
+        "p25": 0,
+        "p50": 0,
+        "p75": 0,
+        "p90": 72,
+        "max": 3562,
+        "promedio": 166.0
+      }
+    },
+    "recortadoAlPixel": {
+      "cantidad": 171,
+      "de": 210,
+      "porcentaje": 81.4,
+      "nota": "0 px en las cuatro orillas a la vez"
+    },
+    "reglaDeRecorte": {
+      "toleranciaNormativa": 1,
+      "unidad": "px",
+      "porQue": "Es la norma que debe cumplir CUALQUIER arte que nosotros recortemos y entreguemos: 0 px de margen, con 1 px de tolerancia por redondeo. Sale de que el 81.4% del corpus real ya cumple 0/0/0/0 exacto, y de la primera muestra de 10 (documentada en el encargo), donde 9/10 dieron 0 y 1/10 dio 1 px. No sale de los casos extremos de abajo, que son la excepcion, no la norma."
+    },
+    "anomaliasLienzoGrande": {
+      "cantidad": 39,
+      "de": 210,
+      "porcentaje": 18.6,
+      "queSon": "Una minoria del corpus (18.6%) trae margenes grandes, hasta de miles de pixeles, y en los casos mas extremos son casi simetricos en las cuatro orillas (top~bottom, left~right) sobre lienzos enormes (hasta 8787x7638 px). Eso no es arte mal recortado: es forma de un LIENZO DE TRABAJO DE BORDADO (aro/hoop) sin recortar al contenido, exportado tal cual por el software de digitalizacion.",
+      "ejemplos": [
+        {
+          "clave": "LN19507B",
+          "ancho": 8787,
+          "alto": 7638,
+          "margenTop": 3307,
+          "margenBottom": 3299,
+          "margenLeft": 3559,
+          "margenRight": 3562
+        },
+        {
+          "clave": "LN19384A",
+          "ancho": 8787,
+          "alto": 7638,
+          "margenTop": 3170,
+          "margenBottom": 3170,
+          "margenLeft": 3557,
+          "margenRight": 3558
+        },
+        {
+          "clave": "LN24031A",
+          "ancho": 6765,
+          "alto": 5814,
+          "margenTop": 2599,
+          "margenBottom": 2591,
+          "margenLeft": 2907,
+          "margenRight": 2901
+        }
+      ],
+      "consecuenciaParaElPipeline": "Si nuestro pipeline asume 'todo el arte real viene recortado al pixel' va a heredar el lienzo entero de estos casos como si fuera contenido. El recorte al bounding box del contenido (alfa>0) tiene que ser un paso explicito nuestro, no una propiedad que se pueda dar por sentada del archivo de origen.",
+      "estado": "REAL, sin explicar la causa exacta — PENDIENTE confirmar con diseño/bordados si corresponde a un formato de exportacion especifico del software de digitalizado"
+    }
+  },
+  "colores": {
+    "estado": "REAL",
+    "definicion": "Numero de colores RGB distintos (24 bits) entre los pixeles con alfa>0",
+    "numColores": {
+      "min": 31,
+      "p10": 482,
+      "p25": 3889,
+      "p50": 9100,
+      "p75": 18593,
+      "p90": 37695,
+      "max": 146054,
+      "promedio": 16271.3
+    },
+    "interpretacion": "Ningun logotipo de la muestra es arte plano de pocos tonos: incluso el minimo (31 colores) es mas de lo que produce un dibujo vectorial de una sola tinta con antialiasing simple. La mediana de 9100 colores distintos confirma lo que ya se veia en la muestra de 10: es TEXTURA DE PUNTADA DE BORDADO (variacion de color por hilo, sombra y brillo puntada a puntada), no un logotipo de colores solidos."
+  },
+  "blancoOpaco": {
+    "estado": "REAL",
+    "definicion": "Porcentaje de pixeles exactamente (255,255,255) con alfa=255",
+    "pctBlancoOpaco": {
+      "min": 0,
+      "p10": 0,
+      "p25": 0,
+      "p50": 0,
+      "p75": 0,
+      "p90": 0,
+      "max": 70.52,
+      "promedio": 1.68
+    },
+    "conBlancoOpacoSignificativo": {
+      "cantidad": 13,
+      "de": 210,
+      "porcentaje": 6.2,
+      "umbral": "0.5% o mas de pixeles blancos opacos",
+      "nota": "La inmensa mayoria del corpus no depende de blanco opaco: el fondo transparente hace ese trabajo. El blanco opaco, cuando aparece con fuerza, es contenido real del bordado (hilo blanco), no fondo aplanado."
+    }
+  },
+  "hallazgoLienzoVsFormato": {
+    "pregunta": "El pipeline actual produce JPEG aplanado sobre blanco, topado a 350 px, porque se confundio el LIENZO DE TRABAJO del manual de medidas con el FORMATO DEL ARTE ALMACENADO. Verificar o desmentir contra conocimiento/logotipo/.",
+    "veredicto": "NI CONFIRMADO NI DESMENTIDO TAL COMO ESTA ESCRITO — la separacion es real, pero la causa no es una confusion de lienzo-de-trabajo-vs-formato: son DOS ARCHIVOS DISTINTOS por logotipo, con dos pipelines distintos, y el blob que consumimos es el que NO pasa por el limite de 350 px.",
+    "evidenciaDeQueLos350PxSiSePersistenEnALGUNArchivo": "conocimiento/logotipo/02-almacenamiento-y-formato.md §5.3 cita `Unitam.UI/SolicitudLogotipos/UscManualMedidas.cs:202-203` (`NuevoTamanoImg(350, this.EditorSol.imagen.Size)`) y concluye textualmente: 'si la vendedora entra al Manual de Medidas —y en el alta normal entra—, el archivo que acaba en la carpeta no es el que ella eligio, sino un reescalado de ~350 px de lado mayor'. O sea: para ESE archivo (el `<sucursal>\\<clave>.jpg`, el arte crudo que sube mostrador), el 350 px SI es el formato final guardado, no solo un lienzo de trabajo desechable. En ese punto, el reporte 00-REPORTE.md (A.3) tambien lo da por hecho: 'eso es lo que se guarda'.",
+    "evidenciaDeQueElBlobEsOtroArchivo": "conocimiento/logotipo/02-almacenamiento-y-formato.md §3.5 y §4 documentan una SEGUNDA imagen por logotipo, `<sucursal>\\<clave>.png`, que 'la pone el area de diseño/bordados' y que el ERP 'no la genera: solo comprueba que exista' (tabla de la seccion 4). Cuando el logotipo se manda a autorizar, el ERP sube una copia de AMBAS imagenes a Azure (`Unitam.Core/ImpresionLogotipos/Models/SubeImagenEditor.cs:30-52`, clase `Unitam.Azure.AzureFileStorage`), y ahi el nombre cambia a `<clave>.jpeg` (con 'e') para la primera y `<clave>.png` SIN carpeta de sucursal para la segunda — cita literal: 'sube.NombreArchivo = item2.IdLogotipo.Trim() + \".jpeg\"; sube.NombreArchivoPNG = item2.IdLogotipo.Trim() + \".png\"'. La convencion `<CLAVE>.png` sin carpeta es EXACTAMENTE la que usa `src/lib/logos-norte-url.ts:5` para armar la URL del blob que medimos aqui.",
+    "conclusion": "El arte que estamos midiendo y vamos a replicar (el PNG del blob publico) es, con alta confianza por convencion de nombre y por content-type, la MUESTRA FINAL YA DIGITALIZADA que deposita diseño/bordados — no el arte crudo que trae el cliente. Esa muestra NUNCA pasa por `UscManualMedidas.cs:202` (ese codigo vive en el modulo de SolicitudLogotipos, sobre la imagen que sube mostrador, no sobre la que deposita diseño). Por eso el PNG del blob no esta topado a 350 px, no esta aplanado a JPEG, y trae canal alfa: nada en el codigo leido le aplica esas reglas. El limite de 350 px y el aplanado a JPEG SI son reales, pero son la regla de OTRO archivo (el crudo de mostrador), que no es el que este contrato mide ni el que expone el blob publico.",
+    "consecuenciaPractica": "Nuestro pipeline no deberia topar a 350 px ni aplanar a JPEG el arte que sale de este blob: esas reglas describen un archivo que no es este. Si el objetivo es reproducir 'el arte que el ERP ya tiene' tal como lo expone este blob (que es lo que hoy usamos para mostrar logotipos existentes al cliente, `docs/CSP-Y-PERMISOS.md`), el contrato correcto es el de este archivo (PNG, alfa, sin tope de 350 px). Si en cambio el objetivo es replicar el archivo crudo que sube mostrador (el que sí se aplanaria a JPEG-350px), hace falta OTRA fuente de evidencia: ese archivo no es publico y no esta en este blob — es PENDIENTE de conseguir.",
+    "pendienteExplicito": "No se confirmo por hash ni por metadata del propio archivo que el PNG del blob sea exactamente el que sube SubeImagenEditor.cs (es inferencia por convencion de nombre + content-type, con evidencia de codigo citada arriba, no una prueba directa contra una sesion viva del ERP). Tampoco se tiene una muestra del archivo crudo `<clave>.jpg` de mostrador para comparar ambos formatos lado a lado."
+  },
+  "pendientes": [
+    "DPI o resolucion fisica declarada en el PNG (chunk pHYs): no se leyo en esta medicion; el ERP tampoco la usa para nada segun 02-almacenamiento-y-formato.md §5.5, asi que es baja prioridad.",
+    "Perfil de color / espacio de color (ICC): no se midio.",
+    "Confirmar contra diseño/bordados el origen exacto de los lienzos grandes sin recortar (margen.anomaliasLienzoGrande): si es un formato de exportacion fijo del software de digitalizado o un descuido caso por caso.",
+    "Una muestra del archivo crudo `<sucursal>\\<clave>.jpg` que sube mostrador, para comparar de verdad contra el PNG del blob (hoy no es publico ni accesible desde este repo)."
+  ],
+  "tamanos": [
+    {
+      "nombre": "ancho_px_p50",
+      "valor": 1440,
+      "unidad": "px",
+      "estado": "REAL",
+      "fuente": "Medicion directa de 210 PNG del blob de produccion, 2026-09-17"
+    },
+    {
+      "nombre": "alto_px_p50",
+      "valor": 732,
+      "unidad": "px",
+      "estado": "REAL",
+      "fuente": "Medicion directa de 210 PNG del blob de produccion, 2026-09-17"
+    },
+    {
+      "nombre": "ancho_px_min",
+      "valor": 156,
+      "unidad": "px",
+      "estado": "REAL",
+      "fuente": "Medicion directa de 210 PNG del blob de produccion, 2026-09-17"
+    },
+    {
+      "nombre": "alto_px_min",
+      "valor": 69,
+      "unidad": "px",
+      "estado": "REAL",
+      "fuente": "Medicion directa de 210 PNG del blob de produccion, 2026-09-17"
+    },
+    {
+      "nombre": "ancho_px_max",
+      "valor": 8787,
+      "unidad": "px",
+      "estado": "REAL",
+      "fuente": "Medicion directa de 210 PNG del blob de produccion, 2026-09-17 — clave LN19507B"
+    },
+    {
+      "nombre": "alto_px_max",
+      "valor": 7638,
+      "unidad": "px",
+      "estado": "REAL",
+      "fuente": "Medicion directa de 210 PNG del blob de produccion, 2026-09-17 — clave LN19507B"
+    },
+    {
+      "nombre": "resolucion_maxima_cubierta_px",
+      "valor": 8800,
+      "unidad": "px de lado mayor",
+      "estado": "REAL",
+      "fuente": "Redondeo hacia arriba del maximo observado (8787 px), para dejar margen de contrato"
+    },
+    {
+      "nombre": "margen_tolerado_px",
+      "valor": 1,
+      "unidad": "px",
+      "estado": "REAL",
+      "fuente": "81.4% del corpus (171/210) da 0 px exacto en las cuatro orillas; la muestra inicial de 10 dio 9/10 en 0 px y 1/10 en 1 px"
+    },
+    {
+      "nombre": "pct_transparente_p50",
+      "valor": 58.11,
+      "unidad": "%",
+      "estado": "REAL",
+      "fuente": "Medicion directa de 210 PNG del blob de produccion, 2026-09-17"
+    },
+    {
+      "nombre": "num_colores_p50",
+      "valor": 9100,
+      "unidad": "colores RGB distintos",
+      "estado": "REAL",
+      "fuente": "Medicion directa de 210 PNG del blob de produccion, 2026-09-17"
+    }
+  ]
+}

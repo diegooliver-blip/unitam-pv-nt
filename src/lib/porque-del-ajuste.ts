@@ -173,17 +173,17 @@ const REGLAS: readonly Regla[] = [
     },
   },
 
-  /* 13 · «Preparado el JPG del sistema: 640 × 480 px, sin fondo y sin
-   * transparencia». Reúne DOS decisiones nuestras a la vez: quitar el fondo,
-   * y el color contra el que se aplana. */
+  /* 13 · «Preparado el PNG del sistema: 640 × 480 px, con fondo transparente y
+   * margen cero». El renglón cambió de JPG a PNG, y con él su respaldo: dejó de
+   * ser una decisión nuestra sin comprobar y pasó a estar respaldado por el
+   * arte que el ERP YA TIENE. */
   {
-    patron: /^Preparado el JPG del sistema:/,
+    patron: /^Preparado el (PNG|JPG) del sistema:/,
     respaldo: {
-      clase: "decision-nuestra",
+      clase: "regla-del-erp",
       porque:
-        "El JPG final sale SIN el fondo del arte: cada pixel que la máscara marcó como fondo se repinta encima. El ERP nunca hace esto — su botón Recortar solo recorta el recuadro del polígono y deja el interior intacto; en todo su código no hay un FillPolygon ni un MakeTransparent (conocimiento/logotipo/00-REPORTE.md:45-53, §A.4). Quitar el fondo es una capacidad que agregamos a pedido del negocio, no una regla que estemos replicando del sistema actual.",
-      pendiente:
-        "El color contra el que se aplana (blanco, FONDO_AL_APLANAR en src/lib/logo-imagen.ts) también es decisión nuestra, y está PENDIENTE DE CONFIRMAR con Bordado: el ERP detecta hilos leyendo pixel por pixel con ignoreWhite en false, así que ese color de fondo compite como si fuera un hilo más. Blanco es la apuesta razonable — es el fondo más común del arte que llega por WhatsApp —, pero no es un dato confirmado.",
+        "El arte sale como PNG con canal alfa, fondo transparente y recortado al contenido, porque así es como está el arte ya digitalizado que el ERP tiene en producción. No se dedujo de una regla escrita: se midieron 210 archivos reales, uno por uno. Ojo con lo que esto significa: el ERP maneja DOS archivos por logotipo. El crudo que sube mostrador sí se guarda reescalado a 350 px y aplanado a JPG; la muestra ya digitalizada que deposita diseño/bordados es la del canal alfa, y es la que estamos replicando. Entregar esta segunda no corrige un incumplimiento: nos pone a hacer el trabajo de digitalizado, que es justo el que ahorra tiempo.",
+      cita: "Medición directa de 210 archivos del blob de producción (urlArteLogo en src/lib/logos-norte-url.ts): PNG colorType 6 con canal alfa en 210 de 210, mediana de 58 % de pixeles transparentes, margen mediano 0 en las cuatro orillas y lado mayor de 156 a 8787 px. Los dos archivos por logotipo están citados en conocimiento/logotipo/02-almacenamiento-y-formato.md §3.5, §4 y §5.3. Ver datos-reales/negocio/arte-logotipo-erp.json.",
     },
   },
 ];

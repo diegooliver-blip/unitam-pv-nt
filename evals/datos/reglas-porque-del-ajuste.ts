@@ -125,16 +125,36 @@ console.log("\n— Paso 12: hilos propuestos, regla del ERP (ColorThief real) �
     comprobar("cita GetColorPalette", r.cita.includes("GetColorPalette"));
 }
 
-console.log("\n— Paso 13: JPG final sin fondo, decisión nuestra Y con pendiente declarado —");
+console.log("\n— Paso 13: el PNG final, y por qué su respaldo cambió de clase —");
 {
-  const r = porqueDe("Preparado el JPG del sistema: 640 × 480 px, sin fondo y sin transparencia");
-  comprobar("es decision-nuestra", r.clase === "decision-nuestra");
-  if (r.clase === "decision-nuestra") {
-    comprobar("explica que el ERP no quita el fondo", r.porque.includes("Recortar"));
-    comprobar(
-      "declara el pendiente del color de aplanado",
-      !!r.pendiente && r.pendiente.includes("PENDIENTE"),
-    );
+  /* ESTE PASO CAMBIÓ DE BANDO, Y ESE ES EL PUNTO.
+   *
+   * Cuando se escribió, el paso salía como "JPG aplanado sobre blanco" y era
+   * una DECISIÓN NUESTRA con un pendiente colgando: el ERP no quita fondos, y
+   * el color contra el que aplanábamos no estaba confirmado con Bordado.
+   *
+   * Después se midió el arte que el ERP YA TIENE digitalizado en producción, y
+   * resultó ser PNG con alfa, fondo transparente y margen cero. O sea que no
+   * había que confirmar ningún color de aplanado: no se aplana. El paso pasó a
+   * estar respaldado por evidencia de campo, y el pendiente desapareció porque
+   * la pregunta que lo sostenía dejó de existir.
+   *
+   * Se comprueban las DOS formas del renglón —la vieja y la nueva— porque un
+   * pedido guardado antes del cambio sigue trayendo la palabra JPG en su
+   * bitácora, y su porqué tiene que seguir apareciendo. */
+  for (const renglon of [
+    "Preparado el PNG del sistema: 640 × 480 px, con fondo transparente y margen cero",
+    "Preparado el JPG del sistema: 640 × 480 px, sin fondo y sin transparencia",
+  ]) {
+    const r = porqueDe(renglon);
+    comprobar(`está respaldado por el ERP — ${renglon.slice(13, 16)}`, r.clase === "regla-del-erp");
+    if (r.clase === "regla-del-erp") {
+      comprobar(
+        "y la cita es la medición del arte real, no una regla inventada",
+        r.cita.includes("blob de producción") && /\d{3} archivos/.test(r.cita),
+        r.cita.slice(0, 60),
+      );
+    }
   }
 }
 

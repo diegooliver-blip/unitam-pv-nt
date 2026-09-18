@@ -23,7 +23,6 @@ import type { Tope } from "@/lib/posicion-talla";
 import {
   derivarTamano,
   distanciaRgb,
-  leerRgb,
   hilosDePaleta,
   medidasDe,
   segmentosDe,
@@ -137,47 +136,95 @@ export function ladoParaPaleta(ancho: number, alto: number): { ancho: number; al
  *     sería mentir igual que allá.
  */
 
-/* ── 3. El JPG que el ERP consume ────────────────────────────────────────── */
+/* ── 3. El PNG que el ERP guarda ─────────────────────────────────────────── */
 
-/** El ERP reescala a 350 px al guardar (`UscManualMedidas.cs:202`). Subir más
- *  resolución no sirve de nada: se pierde ahí mismo. */
+/** 350 PX ES REAL, Y NO ES UN ERROR NUESTRO. LA HISTORIA, CORREGIDA.
+ *
+ * Primero se creyó que el tope de 350 px era una confusión: haber tomado el
+ * lienzo donde el ERP mide por el formato del arte guardado. La medición de 210
+ * logotipos reales del blob de producción desmintió esa explicación, y lo que
+ * salió es más interesante — HAY DOS ARCHIVOS POR LOGOTIPO, con dos caminos
+ * distintos (`conocimiento/logotipo/02-almacenamiento-y-formato.md` §3.5, §4 y
+ * §5.3, y `datos-reales/negocio/arte-logotipo-erp.json`):
+ *
+ *   · `<sucursal>\<clave>.jpg` — EL ARTE CRUDO que sube mostrador. Ese SÍ pasa
+ *     por `UscManualMedidas.cs:202` (`NuevoTamanoImg(350, …)`) y ese SÍ queda
+ *     guardado reescalado a ~350 px de lado. Para ese archivo, 350 no es un
+ *     lienzo de paso: es el formato final.
+ *   · `<clave>.png` — LA MUESTRA YA DIGITALIZADA que deposita diseño/bordados.
+ *     El ERP no la genera: solo comprueba que exista. Nunca pasa por ese
+ *     reescalado, y por eso viene con canal alfa y a resolución alta.
+ *
+ * El blob público que consumimos —`urlArteLogo` en `logos-norte-url.ts`, que
+ * arma `<CLAVE>.png` sin carpeta de sucursal— sirve EL SEGUNDO. Es el que
+ * medimos y el que replicamos, porque es el que se ve como un logotipo
+ * terminado y es el que el cliente reconoce como suyo.
+ *
+ * QUÉ SIGNIFICA ESO PARA ESTE ARCHIVO. Producir PNG con alfa a resolución alta
+ * no corrige un incumplimiento: nos pone a generar el entregable de
+ * diseño/bordados en lugar del crudo de mostrador. Es una decisión de producto
+ * —y la buena, porque es el trabajo que de verdad ahorra tiempo—, pero no se
+ * puede contar como "arreglamos un bug del formato".
+ *
+ * ESTA CONSTANTE SE QUEDA EN 350 y sigue siendo el lienzo de MEDICIÓN: aquí se
+ * marcan los puntos del contorno y de aquí sale el centimetraje. Cambiarla
+ * cambiaría la medida en centímetros, que es harina de otro costal. La
+ * resolución de SALIDA vive en `LADO_MAXIMO_DEL_ARTE`, más abajo. */
 export const LADO_DEL_ERP = 350;
 
-/** Contra qué color se aplana la transparencia.
+/** EL TOPE DE RESOLUCIÓN DEL ARTE ENTREGADO — no el lienzo de medición de
+ *  arriba, sino el tamaño real del PNG que sale.
  *
- * NO ES COSMÉTICO. La detección de hilos del ERP lee píxeles con `GetPixel` y
- * `ignoreWhite` está en false, así que el color del fondo COMPITE como hilo. El
- * blanco es la apuesta razonable —es el fondo del arte que llega por WhatsApp y
- * el de la tela más común— pero es una DECISIÓN NUESTRA, no una regla del ERP.
- * PENDIENTE DE CONFIRMAR con bordado. */
-export const FONDO_AL_APLANAR = "#FFFFFF";
+ * Medido sobre 210 logotipos reales del blob de producción
+ * (`datos-reales/negocio/arte-logotipo-erp.json`): el lado mayor va de 156 a
+ * 8 787 px, con mediana 1 440 y p75 en 2 450.
+ *
+ * NO SE PONE EN EL MÁXIMO OBSERVADO, y la razón no es económica. Esos 8 787 px
+ * son de arte que sale del software de digitalizado de diseño/bordados; lo
+ * nuestro entra como una foto de celular o una captura de WhatsApp, y AMPLIAR
+ * una imagen no le agrega detalle: le agrega peso y le pone los bordes
+ * borrosos. El tope existe para no inflar, no para no recortar.
+ *
+ * 4 000 px cubre holgadamente el p75 real (2 450) y deja pasar sin tocar
+ * cualquier arte que llegue ya grande. Lo que caiga por encima se reduce, y
+ * reducir un arte de 8 000 px a 4 000 no le quita nada que un bastidor de 13 cm
+ * pueda bordar. */
+export const LADO_MAXIMO_DEL_ARTE = 4000;
 
 export type ImagenLista = {
-  /** El JPG listo, como data URL. */
-  jpeg: string;
+  /** El PNG listo, como data URL. Con canal alfa: el fondo es transparente,
+   *  no blanco — igual que el arte real del ERP (ver la tabla del encargo:
+   *  las cuatro esquinas de los diez logotipos medidos son `0,0,0,0`). */
+  png: string;
   ancho: number;
   alto: number;
 };
 
-/** Recorta al contorno, LE QUITA EL FONDO, aplana y entrega el JPG del ERP.
+/** Recorta al contorno, LE QUITA EL FONDO de verdad —transparente, no
+ *  pintado— y entrega el PNG con alfa que es el contrato real del arte del
+ *  ERP (ver la tabla del encargo: los diez logotipos medidos son PNG con
+ *  fondo transparente y margen cero, de 266 a 2407 px de lado).
  *
  * El recorte es al RECTÁNGULO que encierra el contorno, igual que el botón
  * *Recortar* del ERP: el polígono se conserva aparte, con toda su precisión.
  *
  * ESTO VA MÁS ALLÁ DEL ERP, Y ES UNA DECISIÓN NUESTRA. QUE QUEDE DICHO.
  *
- * El ERP NO le quita el fondo a nada. Su botón *Recortar*
+ * El ERP NO le quita el fondo a nada al vuelo. Su botón *Recortar*
  * (`ManualMedidasEditor.cs:2495-2522`, citado en
  * `conocimiento/logotipo/00-REPORTE.md:45-53`) recorta el recuadro del polígono
  * y ya: en todo el código del NT no hay un `FillPolygon` ni un
  * `MakeTransparent`. Allá lo que persiste con valor es el POLÍGONO, no la
- * imagen recortada.
+ * imagen recortada — pero el ARTE que sí queda guardado en el blob (el que se
+ * midió pixel a pixel para este encargo) SÍ es PNG con alfa y margen cero, así
+ * que hacerlo aquí no inventa un formato: reproduce el que ya usan.
  *
- * Entonces esto no corrige un incumplimiento: agrega una capacidad que el ERP
- * no tiene, a pedido del negocio. Se deja escrito aquí porque la regla del
- * proyecto es que se pueda distinguir de un vistazo qué es fidelidad al ERP y
- * qué es decisión propia. El polígono —lo único que allá manda— sale idéntico
- * con fondo o sin él, así que quitarlo no puede romper nada del lado del NT.
+ * Entonces esto no corrige un incumplimiento: agrega, con el formato correcto,
+ * una capacidad que el flujo de captura en vivo del ERP no tiene. Se deja
+ * escrito aquí porque la regla del proyecto es que se pueda distinguir de un
+ * vistazo qué es fidelidad al ERP y qué es decisión propia. El polígono —lo
+ * único que allá manda para medir— sale idéntico con fondo o sin él, así que
+ * quitarlo no puede romper nada del lado del NT.
  *
  * POR QUÉ RECORTAR NO ERA QUITAR EL FONDO, Y POR QUÉ SE NOTABA.
  *
@@ -189,22 +236,41 @@ export type ImagenLista = {
  * intacto — una promesa escrita que la imagen desmentía a simple vista.
  *
  * Aquí se aplica de verdad: cada píxel del recorte se consulta contra la
- * máscara y lo que es fondo se pinta del color de aplanado. El polígono seguía
- * siendo correcto todo este tiempo; lo que faltaba era que la imagen se
- * pareciera a lo que el polígono ya decía.
+ * máscara y lo que es fondo se vuelve TRANSPARENTE (alfa a 0), no se pinta de
+ * ningún color. El polígono seguía siendo correcto todo este tiempo; lo que
+ * faltaba era que la imagen se pareciera a lo que el polígono ya decía.
+ *
+ * MARGEN CERO, DE VERDAD: después de poner el fondo transparente, el recorte
+ * se vuelve a ajustar a la caja del contenido NO transparente que quedó —no a
+ * la caja del contorno, que trae el halo del trazo. Es la diferencia entre
+ * "0/0/0/0 en las esquinas" (el contrato real) y un PNG transparente con un
+ * marco de aire alrededor, que sigue incumpliendo aunque ya no tenga fondo
+ * blanco.
  *
  * LOS BORDES QUEDAN DUROS, y eso es una decisión, no un descuido. La máscara es
  * booleana —cada píxel es logotipo o es fondo—, así que el contorno sale
- * escalonado en las diagonales. Suavizarlo pediría una máscara con medios tonos
- * y eso cambia qué colores lee la detección de hilos: un borde difuminado
- * inventa tonos intermedios entre el logotipo y el blanco que NINGÚN hilo va a
+ * escalonado en las diagonales y el alfa salta de 0 a 255 sin medias tintas.
+ * Suavizarlo pediría una máscara con medios tonos, y eso cambia qué colores lee
+ * la detección de hilos: un borde difuminado inventa tonos intermedios entre
+ * el logotipo y lo que sea que haya detrás en la tela que NINGÚN hilo va a
  * bordar. Vale más un borde duro y honesto. PENDIENTE DE CONFIRMAR con bordado
  * si prefieren el suavizado.
+ *
+ * SIN FONDO AL APLANAR: la vieja `FONDO_AL_APLANAR` (blanco) existía porque el
+ * JPEG no admite alfa y dejaba el sobrante en negro. Con PNG esa razón
+ * desaparece: el fondo se queda transparente, punto. Si algún consumidor de
+ * este arte necesita un fondo opaco para mostrarlo (por ejemplo pintarlo sobre
+ * blanco en una vista previa), es ese consumidor el que aplana al momento de
+ * dibujar — el arte que se guarda va con alfa, como el del ERP.
  */
 export async function prepararParaElErp(
   src: string,
   caja: { x: number; y: number; ancho: number; alto: number },
-  lado: number = LADO_DEL_ERP,
+  /** EL TOPE DE RESOLUCIÓN DE SALIDA — no el lienzo de medición. Ver
+   *  `LADO_MAXIMO_DEL_ARTE` arriba: es a propósito un número distinto de
+   *  `LADO_DEL_ERP`, para que nadie vuelva a usar el del lienzo como si fuera
+   *  el del arte guardado. */
+  ladoMaximo: number = LADO_MAXIMO_DEL_ARTE,
   /** La máscara del lienzo de trabajo y el recuadro EN ESE lienzo. Van juntas
    *  porque una sin la otra no ubica nada: la máscara está en coordenadas del
    *  lienzo de 350 px y el recorte se hace sobre el arte a tamaño real. */
@@ -215,7 +281,14 @@ export async function prepararParaElErp(
 ): Promise<ImagenLista> {
   const img = await cargarImagen(src);
 
-  const factor = Math.min(lado / Math.max(1, caja.ancho), lado / Math.max(1, caja.alto), 1);
+  /* Solo se reduce si el recorte excede el tope; nunca se agranda. El arte
+   * sale a su tamaño natural —el del recorte sobre la imagen ORIGINAL, no
+   * sobre el lienzo de 350 px— salvo que ese natural sea mayor al tope. */
+  const factor = Math.min(
+    ladoMaximo / Math.max(1, caja.ancho),
+    ladoMaximo / Math.max(1, caja.alto),
+    1,
+  );
   const ancho = Math.max(1, Math.round(caja.ancho * factor));
   const alto = Math.max(1, Math.round(caja.alto * factor));
 
@@ -223,15 +296,13 @@ export async function prepararParaElErp(
   c.width = ancho;
   c.height = alto;
   const ctx = c.getContext("2d")!;
-  // Primero el fondo: sin esto el JPEG deja el alfa en negro.
-  ctx.fillStyle = FONDO_AL_APLANAR;
-  ctx.fillRect(0, 0, ancho, alto);
+  /* Nada de pintar fondo antes: el canvas nace transparente (alfa 0 en todos
+   * lados) y así se queda donde el dibujo no lo cubra. */
   ctx.imageSmoothingQuality = "high";
   ctx.drawImage(img, caja.x, caja.y, caja.ancho, caja.alto, 0, 0, ancho, alto);
 
   if (recorte) {
     const { mascara, cajaTrabajo } = recorte;
-    const fondo = leerRgb(FONDO_AL_APLANAR) ?? { r: 255, g: 255, b: 255 };
     const datos = ctx.getImageData(0, 0, ancho, alto);
     const d = datos.data;
 
@@ -244,17 +315,60 @@ export async function prepararParaElErp(
         const wx = Math.round(cajaTrabajo.x + ((ox + 0.5) * cajaTrabajo.ancho) / ancho);
         if (wx < 0 || wx >= mascara.ancho) continue;
         if (mascara.tinta(wy * mascara.ancho + wx)) continue;
-        const i = (oy * ancho + ox) * 4;
-        d[i] = fondo.r;
-        d[i + 1] = fondo.g;
-        d[i + 2] = fondo.b;
-        d[i + 3] = 255;
+        /* Es fondo: transparente, no pintado. Antes aquí se escribía el color
+         * de aplanado; ahora solo se apaga el alfa y se deja el RGB como
+         * estaba (no importa: con alfa 0 no se ve ni se guarda con peso). */
+        d[(oy * ancho + ox) * 4 + 3] = 0;
       }
     }
     ctx.putImageData(datos, 0, 0);
   }
 
-  return { jpeg: c.toDataURL("image/jpeg", 0.92), ancho, alto };
+  /* MARGEN CERO: se recorta otra vez, ahora a la caja real del contenido NO
+   * transparente que quedó tras aplicar la máscara — no a la caja del
+   * contorno con su halo. Es el mismo criterio que dio 0/0/0/0 en las diez
+   * esquinas medidas. */
+  const cajaFinal = cajaDelContenido(ctx.getImageData(0, 0, ancho, alto)) ?? {
+    x: 0,
+    y: 0,
+    ancho,
+    alto,
+  };
+  let salida = c;
+  const { x, y, ancho: anchoFinal, alto: altoFinal } = cajaFinal;
+  if (x !== 0 || y !== 0 || anchoFinal !== ancho || altoFinal !== alto) {
+    salida = document.createElement("canvas");
+    salida.width = anchoFinal;
+    salida.height = altoFinal;
+    salida.getContext("2d")!.drawImage(c, x, y, anchoFinal, altoFinal, 0, 0, anchoFinal, altoFinal);
+  }
+
+  return { png: salida.toDataURL("image/png"), ancho: salida.width, alto: salida.height };
+}
+
+/** La caja que encierra los píxeles con algo de alfa —el contenido real,
+ *  después de que el fondo ya se apagó a transparente—. `null` cuando la
+ *  imagen quedó enteramente transparente (no debería pasar con un contorno
+ *  válido, pero una imagen vacía no puede recortarse a un rectángulo negativo). */
+function cajaDelContenido(
+  datos: ImageData,
+): { x: number; y: number; ancho: number; alto: number } | null {
+  const { data: d, width: ancho, height: alto } = datos;
+  let minX = ancho;
+  let minY = alto;
+  let maxX = -1;
+  let maxY = -1;
+  for (let py = 0; py < alto; py += 1) {
+    for (let px = 0; px < ancho; px += 1) {
+      if ((d[(py * ancho + px) * 4 + 3] ?? 0) === 0) continue;
+      if (px < minX) minX = px;
+      if (px > maxX) maxX = px;
+      if (py < minY) minY = py;
+      if (py > maxY) maxY = py;
+    }
+  }
+  if (maxX < minX || maxY < minY) return null;
+  return { x: minX, y: minY, ancho: maxX - minX + 1, alto: maxY - minY + 1 };
 }
 
 /* ── 4. El botón: todo el pipeline de un jalón ───────────────────────────── */
@@ -700,12 +814,15 @@ export async function ajustarLogotipo(src: string, encargo: Encargo): Promise<Re
     ancho: caja.ancho / escala,
     alto: caja.alto / escala,
   };
-  const lista = await prepararParaElErp(trabajo, cajaReal, LADO_DEL_ERP, {
+  /* Van dos números de 350 en este archivo y NO son el mismo: aquí NO se pasa
+   * `LADO_DEL_ERP` — ese es el lienzo de medición de arriba. Aquí se deja el
+   * default (`LADO_MAXIMO_DEL_ARTE`), que es el tope del arte guardado. */
+  const lista = await prepararParaElErp(trabajo, cajaReal, undefined, {
     mascara,
     cajaTrabajo: caja,
   });
   bitacora.push(
-    `Preparado el JPG del sistema: ${lista.ancho} × ${lista.alto} px, sin fondo y sin transparencia`,
+    `Preparado el PNG del sistema: ${lista.ancho} × ${lista.alto} px, con fondo transparente y margen cero`,
   );
 
   return {
