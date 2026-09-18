@@ -97,6 +97,86 @@ test("un logo con margen sale recortado, medido y clasificado", async ({ page })
   await expect(page.getByText(/ya se puede usar en el pedido/i)).toBeVisible();
 });
 
+test("un arte que llena el encuadre se encaja solo, no se rechaza", async ({ page }) => {
+  /* EL CASO QUE ROMPIO EN PRODUCCION, Y NO ERA UN LOGO RARO.
+   *
+   * Diego subio un logotipo dificil a proposito y el sistema le contesto "El
+   * logotipo no cabe en el aro de 13 cm. Hay que montarlo en uno mas grande o
+   * achicarlo". La cuenta detras: el arte se lleva a un lienzo de 350 px de
+   * lado, la medida sale de dividir la caja entre la holgura del aro, y el aro
+   * de 13 tiene holgura 32 px/cm. Un arte que llena el lienzo da 10.9 x 10.9 cm
+   * -diagonal 15.4 cm- contra un aro de 13.
+   *
+   * O sea que no fallaba con los logotipos dificiles: fallaba con TODOS los que
+   * llenaran el encuadre, que es como llega la mayoria por WhatsApp. Y pedirle
+   * a quien atiende que "lo achique" es pedirle justo el trabajo que este
+   * producto existe para hacer.
+   *
+   * Esta prueba fija las dos mitades del arreglo: que el arte se encaja solo, y
+   * que el rechazo desaparecio. Si alguien vuelve a quitar el encaje, aqui se
+   * entera. */
+  await page.goto("/logotipo");
+  await expect(page.getByRole("heading", { name: /logotipo del cliente/i })).toBeVisible();
+
+  /* Un arte que llena el encuadre: 780 de 800 px, con diez de margen apenas.
+   * Lleva un anillo claro adentro a proposito —un logotipo de verdad tiene algo
+   * dibujado dentro— y ese claro NO se puede perforar: es el mismo blanco que
+   * el margen de afuera, y el criterio viejo de "todo lo que se parezca al
+   * color de las esquinas" se lo habria comido. */
+  const png = await page.evaluate(() => {
+    const c = document.createElement("canvas");
+    c.width = 800;
+    c.height = 800;
+    const ctx = c.getContext("2d")!;
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, 800, 800);
+    ctx.fillStyle = "#1a3a6b";
+    ctx.fillRect(10, 10, 780, 780);
+    ctx.strokeStyle = "#ffffff";
+    ctx.lineWidth = 40;
+    ctx.beginPath();
+    ctx.arc(400, 400, 220, 0, Math.PI * 2);
+    ctx.stroke();
+    return c.toDataURL("image/png");
+  });
+  await lista(page);
+  await subir(page, png);
+  await expect(page.getByText(/logo recibido correctamente/i)).toBeVisible();
+
+  await page.getByLabel("Nombre del logotipo").fill("ARTE QUE LLENA EL ENCUADRE");
+  await page.getByRole("button", { name: "AJUSTAR LOGOTIPO" }).click();
+
+  /* Sale una medida real, no un rechazo. Se espera POR LA MEDIDA y no por el
+   * rotulo de la seccion: un arte que llena el encuadre puede dejar dudas
+   * honestas -y las deja-, asi que el encabezado puede decir "hace falta
+   * revisarlo" con toda razon. Lo que esta prueba defiende no es que el
+   * resultado sea impecable: es que HAY resultado. */
+  await expect(page.getByText(/^\d+(\.\d)? × \d+(\.\d)? cm$/)).toBeVisible({ timeout: 15000 });
+
+  /* El encogimiento se DICE. Un ajuste que pasa en silencio es el que nadie
+   * puede revisar: la vendedora tiene que poder contarle al cliente que su
+   * logotipo se va a bordar mas chico de lo que lo mando, y cuanto. */
+  await expect(page.getByText(/se redujo al \d+ %/i)).toBeVisible();
+
+  /* Y el rechazo que motivo todo esto ya no aparece. Se busca la frase del
+   * reparo, no el rotulo de la seccion: la seccion puede cambiar de nombre, el
+   * motivo del bloqueo no. */
+  await expect(page.getByText(/no cabe en el aro/i)).toHaveCount(0);
+
+  /* Ni su version disfrazada: el aviso que se calculaba ANTES del encaje y
+   * seguia pidiendo "bajarle el tamano" justo debajo del renglon que dice que
+   * ya se le bajo. Dos renglones que se desmienten en la misma pantalla le
+   * ensenan a quien atiende que al sistema no hay que creerle. */
+  await expect(
+    page.getByText(/hay que bajarle el tama[nñ]o o cambiar de posici[oó]n/i),
+  ).toHaveCount(0);
+
+  /* El claro de adentro del logotipo no se perforo: si se hubiera ido junto con
+   * el margen blanco de afuera, el contorno habria salido partido en pedazos y
+   * la bitacora lo diria. */
+  await expect(page.getByText(/sin tocar los claros de adentro/i)).toBeVisible();
+});
+
 test("el tamaño cambia con la técnica, como en el sistema", async ({ page }) => {
   await page.goto("/logotipo");
 

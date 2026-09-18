@@ -39,11 +39,28 @@
   --escena-azure: #1979c3;
 
   /* Texto sobre la escena. No son grises: son blancos con alfa, para que
-   * siempre tengan el tono del fondo por debajo. */
+   * siempre tengan el tono del fondo por debajo.
+   *
+   * AUDITORÍA DE CONTRASTE (contra el navy base #081d3e, la zona MÁS oscura
+   * de la escena; las manchas de luz solo la aclaran, nunca la oscurecen más,
+   * así que este es el peor caso real):
+   *   · --escena-texto (96%) ≈ 19:1  — sobra para cualquier tamaño.
+   *   · --escena-suave (72%) ≈ 10:1  — sobra para el motivo en texto normal.
+   *   · --escena-tenue estaba en 48% ≈ 4.7:1: pasaba el mínimo de AA (4.5:1)
+   *     por un margen tan chico que una mancha de luz cerca lo tira por
+   *     debajo, y es justo el tono que usan el aviso de "sin micrófono" y el
+   *     de "no te entendí" -avisos honestos que la regla del proyecto prohíbe
+   *     bajar de contraste-. Sube a 60% (≈6.7:1) por el mismo camino que pide
+   *     el proyecto: más opacidad, no un tono nuevo.
+   *   · --escena-linea (borde de `.vidrio`/`.vidrio-tocable`) estaba en 14%
+   *     ≈ 1.5:1 contra el navy: el marco de un control tocable era casi
+   *     invisible, muy por debajo del 3:1 que pide un borde de UI. Sube a
+   *     38% (≈3.7:1).
+   */
   --escena-texto: rgb(255 255 255 / 96%);
   --escena-suave: rgb(255 255 255 / 72%);
-  --escena-tenue: rgb(255 255 255 / 48%);
-  --escena-linea: rgb(255 255 255 / 14%);
+  --escena-tenue: rgb(255 255 255 / 60%);
+  --escena-linea: rgb(255 255 255 / 38%);
   --escena-velo: rgb(255 255 255 / 6%);
   --escena-velo-alto: rgb(255 255 255 / 10%);
 }

@@ -110,10 +110,15 @@ export function PanelReno({
           <p className="mt-0.5 text-sm text-[var(--escena-tenue)]">{narracion.estado}</p>
 
           {/* LA PREGUNTA. La pieza con más peso de toda la pantalla, y remonta
-           * con cada cambio para que entre animada de verdad. */}
+           * con cada cambio para que entre animada de verdad.
+           *
+           * ESCALA: eran 1.7rem/2.35rem/2.75rem sueltos, tres decimales que no
+           * salían de ningún paso de la escala tipográfica del proyecto.
+           * text-3xl/4xl/5xl son los pasos reales más cercanos (30/36/48px) y
+           * conservan la misma jerarquía creciente en 834 px y en 1440 px. */}
           <h2
             key={narracion.peticion}
-            className="entra-escena mt-1.5 max-w-[22ch] font-display text-[1.7rem] leading-[1.12] font-semibold text-balance text-[var(--escena-texto)] sm:text-[2.35rem] lg:text-[2.75rem]"
+            className="entra-escena mt-1.5 max-w-[22ch] font-display text-3xl leading-[1.12] font-semibold text-balance text-[var(--escena-texto)] sm:text-4xl lg:text-5xl"
           >
             {narracion.peticion}
           </h2>

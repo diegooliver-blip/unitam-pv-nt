@@ -199,11 +199,17 @@ export function Paso2Prendas({
               onIrCerrar={onContinuar}
             />
           </div>
+          {/* MISMOS BOTONES QUE LA VISTA CATÁLOGO: Atrás/CTA son el mismo par en
+           * las dos vías de este paso, así que llevan la misma forma —
+           * rounded-xl, font-bold— en vez de la rounded-md/font-semibold que
+           * traía esta vista sola. El CTA además necesita disabled:bg-none: sin
+           * eso .cta-primario le gana a disabled:bg-muted y el botón deshabilitado
+           * se seguía viendo como si aceptara el toque. */}
           <div className="mt-6 flex flex-wrap gap-3">
             <button
               type="button"
               onClick={onAtras}
-              className="touch press inline-flex items-center gap-2 rounded-md border border-border bg-card px-4 text-sm font-semibold text-foreground"
+              className="touch press inline-flex items-center gap-2 rounded-xl border border-border bg-card px-4 text-sm font-bold text-foreground"
             >
               <ArrowLeft className="size-4" />
               Atrás
@@ -212,7 +218,7 @@ export function Paso2Prendas({
               type="button"
               onClick={onContinuar}
               disabled={partidas.length === 0}
-              className="touch press cta-primario inline-flex flex-1 items-center justify-center gap-2 rounded-md px-6 text-base font-semibold text-primary-foreground shadow-[var(--shadow-glow)] disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground disabled:shadow-none"
+              className="touch press cta-primario inline-flex flex-1 items-center justify-center gap-2 rounded-xl px-6 text-base font-bold text-primary-foreground shadow-[var(--shadow-glow)] disabled:cursor-not-allowed disabled:bg-muted disabled:bg-none disabled:text-muted-foreground disabled:shadow-none"
             >
               Continuar
               <ArrowRight className="flecha size-5" strokeWidth={2.5} />
@@ -338,81 +344,91 @@ export function Paso2Prendas({
             </section>
           )}
 
-          <ul className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-            {visibles.map((m, i) => {
-              const foto = fotoDe(m.foto);
-              const rango = rangoPrenda(m.sku, lista);
-              return (
-                <li
-                  key={m.sku}
-                  className={i < 8 ? "stagger" : "al-entrar"}
-                  style={{ ["--i" as string]: String(i) }}
-                  ref={(el) => registrarRevelado(el)}
-                >
-                  <button
-                    type="button"
-                    onClick={() => setAbierto(m)}
-                    /* Sin marco ni sombra en reposo: la prenda ya va sobre la
-                     * hoja, que trae su propio encuadre. La tarjeta solo se
-                     * eleva al tocarla (press-card), no antes. */
-                    className="press press-card group flex h-full w-full flex-col overflow-hidden rounded-lg text-left"
+          {/* ESTADO VACÍO: Paso1 y Paso3 ya dicen "sin resultados" cuando la
+           * búsqueda no encuentra nada; este catálogo se quedaba mudo y
+           * dejaba una cuadrícula en blanco sin explicar por qué. */}
+          {resultados.length === 0 ? (
+            <p className="mt-6 px-5 py-10 text-center text-sm text-muted-foreground">
+              Sin prendas para esa búsqueda{clase !== "Todas" ? ` en ${clase}` : ""}. Prueba con
+              otra palabra o toca "Todas".
+            </p>
+          ) : (
+            <ul className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+              {visibles.map((m, i) => {
+                const foto = fotoDe(m.foto);
+                const rango = rangoPrenda(m.sku, lista);
+                return (
+                  <li
+                    key={m.sku}
+                    className={i < 8 ? "stagger" : "al-entrar"}
+                    style={{ ["--i" as string]: String(i) }}
+                    ref={(el) => registrarRevelado(el)}
                   >
-                    {/* La prenda es lo que se compra: la foto manda. */}
-                    <span className="relative block aspect-[4/5] overflow-hidden bg-secondary">
-                      {foto ? (
-                        <img
-                          src={foto.principal}
-                          alt={m.descripcion}
-                          loading={i < 8 ? "eager" : "lazy"}
-                          decoding="async"
-                          ref={(el) => {
-                            // Si venia en cache ya esta completa: se marca de una.
-                            if (el?.complete) el.dataset["cargada"] = "true";
-                          }}
-                          onLoad={(ev) => {
-                            (ev.currentTarget as HTMLImageElement).dataset["cargada"] = "true";
-                          }}
-                          className="foto-lazy size-full object-cover"
-                        />
-                      ) : (
-                        <span className="grid size-full place-items-center px-3 text-center">
-                          <span>
-                            <ImageOff
-                              className="mx-auto size-7 text-muted-foreground/50"
-                              strokeWidth={1.3}
-                            />
-                            <span className="mt-1.5 block text-[10px] leading-tight text-muted-foreground">
-                              Foto pendiente
+                    <button
+                      type="button"
+                      onClick={() => setAbierto(m)}
+                      /* Sin marco ni sombra en reposo: la prenda ya va sobre la
+                       * hoja, que trae su propio encuadre. La tarjeta solo se
+                       * eleva al tocarla (press-card), no antes. */
+                      className="press press-card group flex h-full w-full flex-col overflow-hidden rounded-lg text-left"
+                    >
+                      {/* La prenda es lo que se compra: la foto manda. */}
+                      <span className="relative block aspect-[4/5] overflow-hidden bg-secondary">
+                        {foto ? (
+                          <img
+                            src={foto.principal}
+                            alt={m.descripcion}
+                            loading={i < 8 ? "eager" : "lazy"}
+                            decoding="async"
+                            ref={(el) => {
+                              // Si venia en cache ya esta completa: se marca de una.
+                              if (el?.complete) el.dataset["cargada"] = "true";
+                            }}
+                            onLoad={(ev) => {
+                              (ev.currentTarget as HTMLImageElement).dataset["cargada"] = "true";
+                            }}
+                            className="foto-lazy size-full object-cover"
+                          />
+                        ) : (
+                          <span className="grid size-full place-items-center px-3 text-center">
+                            <span>
+                              <ImageOff
+                                className="mx-auto size-7 text-muted-foreground/50"
+                                strokeWidth={1.3}
+                              />
+                              <span className="mt-1.5 block text-[10px] leading-tight text-muted-foreground">
+                                Foto pendiente
+                              </span>
                             </span>
                           </span>
+                        )}
+                        {m.vistas >= 4 && (
+                          <span className="absolute top-2 left-2 rounded bg-primary px-2 py-1 text-[10px] font-medium text-white">
+                            4 vistas
+                          </span>
+                        )}
+                      </span>
+                      <span className="flex flex-1 flex-col gap-0.5 px-3 py-2.5">
+                        <span className="line-clamp-2 text-[13px] leading-snug font-medium text-foreground">
+                          {m.descripcion}
                         </span>
-                      )}
-                      {m.vistas >= 4 && (
-                        <span className="absolute top-2 left-2 rounded bg-primary px-2 py-1 text-[10px] font-medium text-white">
-                          4 vistas
+                        <span className="text-[11px] text-muted-foreground">
+                          {m.color || m.genero || "—"}
                         </span>
-                      )}
-                    </span>
-                    <span className="flex flex-1 flex-col gap-0.5 px-3 py-2.5">
-                      <span className="line-clamp-2 text-[13px] leading-snug font-medium text-foreground">
-                        {m.descripcion}
+                        <span className="mt-auto pt-1 text-[13px] font-semibold text-foreground">
+                          {rango
+                            ? rango.max > rango.min
+                              ? `desde ${formatoMXN(rango.min)}`
+                              : formatoMXN(rango.min)
+                            : "sin precio en esta lista"}
+                        </span>
                       </span>
-                      <span className="text-[11px] text-muted-foreground">
-                        {m.color || m.genero || "—"}
-                      </span>
-                      <span className="mt-auto pt-1 text-[13px] font-semibold text-foreground">
-                        {rango
-                          ? rango.max > rango.min
-                            ? `desde ${formatoMXN(rango.min)}`
-                            : formatoMXN(rango.min)
-                          : "sin precio en esta lista"}
-                      </span>
-                    </span>
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
 
           {paginas > 1 && (
             <nav
@@ -465,7 +481,7 @@ export function Paso2Prendas({
             <button
               type="button"
               onClick={onAtras}
-              className="touch inline-flex items-center gap-2 rounded-xl border border-border bg-card px-4 text-sm font-bold text-foreground"
+              className="touch press inline-flex items-center gap-2 rounded-xl border border-border bg-card px-4 text-sm font-bold text-foreground"
             >
               <ArrowLeft className="size-4" />
               Atrás

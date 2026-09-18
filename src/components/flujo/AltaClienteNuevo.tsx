@@ -528,11 +528,14 @@ export function AltaClienteNuevo({ onContinuar }: { onContinuar: () => void }) {
       </div>
 
       <div className="mt-7">
+        {/* MISMO CTA QUE EL RESTO DEL FLUJO: rounded-xl y con `press`, para no
+         * tener un radio y una respuesta táctil distintos al CTA de Paso1Cliente
+         * y de los pasos siguientes. */}
         <button
           key={listo ? "listo" : "espera"}
           type="submit"
           disabled={!listo}
-          className={`touch cta-primario inline-flex w-full items-center justify-center gap-2 rounded-2xl px-6 text-base font-bold text-primary-foreground shadow-[var(--shadow-glow)] disabled:cursor-not-allowed disabled:bg-muted disabled:bg-none disabled:text-muted-foreground disabled:shadow-none ${
+          className={`touch press cta-primario inline-flex w-full items-center justify-center gap-2 rounded-xl px-6 text-base font-bold text-primary-foreground shadow-[var(--shadow-glow)] disabled:cursor-not-allowed disabled:bg-muted disabled:bg-none disabled:text-muted-foreground disabled:shadow-none ${
             listo ? "sheen-once" : ""
           }`}
         >

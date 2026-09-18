@@ -430,9 +430,15 @@ export function Paso4Cerrar({ onAtras }: { onAtras: () => void }) {
                   .map((r) => {
                     const bs = bordadosDeRenglon(r);
                     return (
+                      /* SIN CAJA PROPIA: esta partida ya es una tarjeta
+                       * (.surface); ponerle un borde y un fondo propio a cada
+                       * renglón adentro apilaba tarjeta sobre tarjeta. Un
+                       * divisor superior, como en DetalleDeBordados para estos
+                       * mismos datos, alcanza para separar un renglón del
+                       * siguiente. */
                       <li
                         key={r.sku}
-                        className="rounded-lg border border-border bg-secondary/50 px-2.5 py-1.5 text-[11px]"
+                        className="border-t border-border/60 pt-1.5 text-[11px] first:border-t-0 first:pt-0"
                       >
                         <div className="flex items-baseline justify-between gap-2">
                           <span className="font-bold text-foreground">

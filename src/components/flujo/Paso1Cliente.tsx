@@ -623,11 +623,14 @@ export function Paso1Cliente({
       </div>
 
       <div className="mt-8">
+        {/* MISMO CTA QUE PASO 2/3/4: rounded-xl y con `press`, no rounded-2xl
+         * sin retroalimentación táctil. El botón que avanza el pedido tiene
+         * que sentirse igual en cualquier pantalla del flujo. */}
         <button
           key={listo ? "listo" : "espera"}
           type="submit"
           disabled={!listo}
-          className={`touch cta-primario inline-flex w-full items-center justify-center gap-2 rounded-2xl px-6 text-base font-bold text-primary-foreground shadow-[var(--shadow-glow)] disabled:cursor-not-allowed disabled:bg-muted disabled:bg-none disabled:text-muted-foreground disabled:shadow-none ${
+          className={`touch press cta-primario inline-flex w-full items-center justify-center gap-2 rounded-xl px-6 text-base font-bold text-primary-foreground shadow-[var(--shadow-glow)] disabled:cursor-not-allowed disabled:bg-muted disabled:bg-none disabled:text-muted-foreground disabled:shadow-none ${
             listo ? "sheen-once" : ""
           }`}
         >

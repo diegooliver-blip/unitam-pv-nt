@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Check, CircleAlert, Loader2, MessageSquare, PencilRuler, Sparkles } from "lucide-react";
 import { ajustarLogotipo, type Resultado } from "@/lib/logo-imagen";
 import { CONFIANZA_MINIMA, NOMBRE_ID_TAMANO, type TipoLogotipo } from "@/lib/logo-compilador";
@@ -6,6 +6,7 @@ import { AROS_CONOCIDOS } from "@/lib/medidas-aro";
 import { POSICIONES_PREVIA, POSICION_DEFAULT } from "@/lib/bordado";
 import { describirTope, topeDeLaPosicionElegida } from "@/lib/aro-posicion";
 import { formatoMXN } from "@/lib/datos-reales";
+import { PASOS_GENERANDO, useContador, useTextoRotando } from "@/lib/motion";
 
 /* AJUSTAR LOGOTIPO · el panel del compilador.
  *
@@ -97,6 +98,45 @@ export function AjustarLogotipo({
   const dudoso = r !== null && r.confianza < CONFIANZA_MINIMA;
   const sinNombre = descripcion.trim().length < 3;
 
+  /* MIENTRAS TRABAJA, un texto que dice QUÉ está pasando —no un spinner
+   * mudo—, igual que el resto del sistema (Paso3Bordado). */
+  const textoTrabajando = useTextoRotando(trabajando, PASOS_GENERANDO);
+
+  /* LA MEDIDA CUENTA, no aparece de golpe: es la misma señal de "esto se
+   * acaba de calcular" que usa el resto del ERP para los montos. */
+  const anchoAnimado = useContador(r?.anchoCm ?? 0);
+  const altoAnimado = useContador(r?.altoCm ?? 0);
+
+  /* EL CONTORNO PARA DIBUJAR ENCIMA DEL RESULTADO.
+   *
+   * `r.vertices` vive en las coordenadas del lienzo de trabajo del ERP (ver
+   * `LADO_DEL_ERP` en logo-imagen.ts), y el JPG final es exactamente el
+   * recorte a la caja que encierra esos mismos vértices, escalado sin
+   * deformar. Por eso basta con normalizar los puntos a su propia caja —
+   * restarles el mínimo— y usarlos como viewBox: encajan sobre la imagen
+   * sin tener que rehacer ninguna cuenta de las que ya hizo el compilador. */
+  const contorno = useMemo(() => {
+    if (!r || r.vertices.length < 3) return null;
+    const xs = r.vertices.map((p) => p.x);
+    const ys = r.vertices.map((p) => p.y);
+    const minX = Math.min(...xs);
+    const minY = Math.min(...ys);
+    const ancho = Math.max(...xs) - minX || 1;
+    const alto = Math.max(...ys) - minY || 1;
+    const puntos = r.vertices
+      .map((p) => `${(p.x - minX).toFixed(1)},${(p.y - minY).toFixed(1)}`)
+      .join(" ");
+    let largo = 0;
+    for (let i = 0; i < r.vertices.length; i++) {
+      const a = r.vertices[i]!;
+      const b = r.vertices[(i + 1) % r.vertices.length]!;
+      largo += Math.hypot(b.x - a.x, b.y - a.y);
+    }
+    return { ancho, alto, puntos, largo: Math.max(1, Math.round(largo)) };
+  }, [r]);
+
+  const bloqueantes = r?.reparos.filter((x) => x.bloquea) ?? [];
+
   return (
     <div>
       {/* ── Con qué se va a hacer ──────────────────────────────────────── */}
@@ -183,24 +223,32 @@ export function AjustarLogotipo({
         </button>
       </section>
 
+      {/* ── Mientras trabaja ───────────────────────────────────────────── */}
+      {trabajando && (
+        <section className="mt-3 rounded-2xl border border-border bg-card p-4">
+          <div className="skeleton h-3.5 w-52 rounded" />
+          <div className="mt-4 grid grid-cols-2 gap-4">
+            <div className="skeleton h-40 w-full rounded-xl" />
+            <div className="skeleton h-40 w-full rounded-xl" />
+          </div>
+          <p role="status" className="mt-3 text-center text-xs font-bold text-primary">
+            {textoTrabajando}
+          </p>
+        </section>
+      )}
+
       {/* ── El resultado ───────────────────────────────────────────────── */}
-      {r && (
+      {r && !trabajando && (
         <section className="mt-3 rounded-2xl border border-border bg-card p-4">
           <h3 className="text-[11px] font-bold tracking-[0.14em] text-primary uppercase">
             {dudoso ? "Hace falta revisarlo" : "Logotipo ajustado"}
           </h3>
 
-          <ol className="mt-2 space-y-0.5">
-            {r.bitacora.map((paso) => (
-              <li key={paso} className="flex items-start gap-1.5 text-xs text-muted-foreground">
-                <Check className="mt-0.5 size-3 shrink-0 text-success" strokeWidth={3} />
-                {paso}
-              </li>
-            ))}
-          </ol>
-
-          {/* Antes y después, para que se valide de un vistazo. */}
-          <div className="mt-4 grid grid-cols-2 gap-4">
+          {/* Antes y después, para que se valide de un vistazo. El contorno
+           * detectado se dibuja ENCIMA del resultado: es la prueba de que el
+           * sistema no solo quitó el fondo, sino que sabe dónde termina el
+           * arte. */}
+          <div className="mt-3 grid grid-cols-2 gap-4">
             <figure>
               <figcaption className="mb-1 text-[11px] font-bold text-muted-foreground uppercase">
                 Original
@@ -216,11 +264,34 @@ export function AjustarLogotipo({
                 Listo para el sistema
               </figcaption>
               {r.lista ? (
-                <img
-                  src={r.lista.jpeg}
-                  alt="Resultado"
-                  className="max-h-48 w-full rounded-xl border-2 border-success object-contain p-2"
-                />
+                <div
+                  className="relative max-h-48 w-full overflow-hidden rounded-xl border-2 border-success"
+                  style={{ aspectRatio: `${r.lista.ancho} / ${r.lista.alto}` }}
+                >
+                  <img
+                    src={r.lista.jpeg}
+                    alt="Resultado"
+                    className="absolute inset-0 h-full w-full object-fill"
+                  />
+                  {contorno && (
+                    <svg
+                      aria-hidden
+                      viewBox={`0 0 ${contorno.ancho} ${contorno.alto}`}
+                      preserveAspectRatio="none"
+                      className="pointer-events-none absolute inset-0 h-full w-full"
+                    >
+                      <polygon
+                        points={contorno.puntos}
+                        fill="none"
+                        stroke="var(--primary)"
+                        strokeWidth={3}
+                        strokeLinejoin="round"
+                        className="draw-stroke-slow"
+                        style={{ ["--largo" as string]: String(contorno.largo) }}
+                      />
+                    </svg>
+                  )}
+                </div>
               ) : (
                 <p className="rounded-xl border border-destructive bg-destructive/10 p-3 text-xs font-semibold text-destructive">
                   No se pudo preparar.
@@ -229,11 +300,32 @@ export function AjustarLogotipo({
             </figure>
           </div>
 
-          <dl className="mt-4 grid grid-cols-2 gap-x-6 gap-y-1.5 text-sm sm:grid-cols-4">
-            <Dato
-              titulo="Medida"
-              valor={r.anchoCm != null ? `${r.anchoCm} × ${r.altoCm} cm` : "sin determinar"}
-            />
+          {/* La medida, en grande, con el aro al lado: es la respuesta que
+           * mostrador necesita de un vistazo, sin leer la bitácora. */}
+          <div className="mt-4 flex flex-wrap items-end gap-6 rounded-xl border border-border bg-background p-3">
+            <div>
+              <span className="block text-[11px] font-bold tracking-wide text-muted-foreground uppercase">
+                Medida
+              </span>
+              <p className="font-mono text-3xl font-bold tabular-nums text-foreground">
+                {r.anchoCm != null && r.altoCm != null
+                  ? `${anchoAnimado.toFixed(1)} × ${altoAnimado.toFixed(1)} cm`
+                  : "sin determinar"}
+              </p>
+            </div>
+            {r.aro != null && (
+              <div>
+                <span className="block text-[11px] font-bold tracking-wide text-muted-foreground uppercase">
+                  Aro
+                </span>
+                <p className="font-mono text-xl font-bold tabular-nums text-foreground">
+                  {r.aro} cm
+                </p>
+              </div>
+            )}
+          </div>
+
+          <dl className="mt-3 grid grid-cols-2 gap-x-6 gap-y-1.5 text-sm sm:grid-cols-4">
             <Dato
               titulo="Tamaño"
               valor={r.idTamano ? NOMBRE_ID_TAMANO[r.idTamano] : "sin determinar"}
@@ -270,23 +362,65 @@ export function AjustarLogotipo({
             </div>
           )}
 
-          {r.reparos.filter((x) => x.bloquea).length > 0 && (
-            <div className="mt-3 rounded-xl border-2 border-destructive bg-destructive/10 p-3">
-              <p className="text-[11px] font-bold tracking-wide text-destructive uppercase">
-                Así el sistema lo rechazaría
+          {/* Lo que se pidió por escrito, y qué se hizo con cada cosa. */}
+          {r.encargos && r.encargos.tareas.length > 0 && (
+            <div className="mt-3 rounded-xl border border-border bg-background p-3">
+              <p className="text-[11px] font-bold tracking-wide text-muted-foreground uppercase">
+                Lo que pediste por escrito
               </p>
               <ul className="mt-1.5 space-y-1">
-                {r.reparos
-                  .filter((x) => x.bloquea)
-                  .map((x) => (
-                    <li key={x.id} className="text-xs font-semibold text-destructive">
-                      {x.que}
-                    </li>
-                  ))}
+                {r.encargos.tareas.map((t, i) => (
+                  <li key={`${t.encargo}-${i}`} className="text-xs text-foreground">
+                    <span className="font-semibold">“{t.encargo}”</span> — {t.respuesta}
+                    {t.estado === "no-entendida" && (
+                      <span className="font-semibold text-warning-foreground">
+                        {" "}
+                        (no se entendió)
+                      </span>
+                    )}
+                  </li>
+                ))}
               </ul>
             </div>
           )}
 
+          {/* LA BITÁCORA ES LA PRUEBA DEL TRABAJO: cada paso que el sistema le
+           * hizo a la imagen, en el orden en que ocurrió. Antes era letra
+           * chica debajo del reparo en rojo; aquí es lo primero que se lee
+           * después de ver el antes y el después. */}
+          <h4 className="mt-4 text-[11px] font-bold tracking-[0.14em] text-muted-foreground uppercase">
+            Esto es lo que le hice a tu imagen
+          </h4>
+          <ol className="mt-2 space-y-1.5">
+            {r.bitacora.map((paso, i) => (
+              <li
+                key={`${paso}-${i}`}
+                className="stagger flex items-start gap-2 text-xs text-foreground"
+                style={{ ["--i" as string]: String(i) }}
+              >
+                <svg
+                  viewBox="0 0 24 24"
+                  className="mt-0.5 size-3.5 shrink-0"
+                  fill="none"
+                  aria-hidden
+                >
+                  <path
+                    d="M4 12.5 9.5 18 20 6.5"
+                    stroke="var(--success)"
+                    strokeWidth={3}
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    className="draw-stroke"
+                    style={{ ["--largo" as string]: "26", animationDelay: `${i * 55}ms` }}
+                  />
+                </svg>
+                {paso}
+              </li>
+            ))}
+          </ol>
+
+          {/* PLACEHOLDER HONESTO: si la confianza no alcanza o quedaron dudas,
+           * se dice con todas sus letras. No se esconde por limpieza visual. */}
           {r.dudas.length > 0 && (
             <ul className="mt-3 space-y-1.5">
               {r.dudas.map((d) => (
@@ -299,6 +433,30 @@ export function AjustarLogotipo({
                 </li>
               ))}
             </ul>
+          )}
+
+          {/* El reparo va al final, y en tono de aviso —no de rechazo—: es lo
+           * último que se revisa, no lo primero que asusta. Cuando no hay
+           * nada que reparar, se dice: el hueco vacío también sería
+           * esconder información. */}
+          {bloqueantes.length > 0 ? (
+            <div className="mt-4 rounded-xl border border-warning bg-warning/10 p-3">
+              <p className="text-[11px] font-bold tracking-wide text-warning-foreground uppercase">
+                Así el sistema lo rechazaría
+              </p>
+              <ul className="mt-1.5 space-y-1">
+                {bloqueantes.map((x) => (
+                  <li key={x.id} className="text-xs font-semibold text-warning-foreground">
+                    {x.que}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : (
+            <p className="mt-4 flex items-center gap-1.5 text-xs font-semibold text-success">
+              <Check className="size-3.5 shrink-0" strokeWidth={3} />
+              El logotipo pasa limpio: nada de esto lo rechazaría el sistema.
+            </p>
           )}
 
           <div className="mt-4 flex flex-wrap gap-3">

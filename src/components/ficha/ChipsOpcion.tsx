@@ -75,12 +75,13 @@ export function ChipsOpcion({
             type="button"
             aria-pressed={elegida}
             onClick={() => onElegir(o.clave)}
-            className={`touch press flex items-start gap-2.5 rounded-xl border-2 text-left transition-shadow ${
+            className={`touch press flex items-start gap-2.5 rounded-xl border-2 text-left transition-colors ${
               pocas ? "min-h-[6.5rem] px-4 py-4" : "px-3.5 py-2.5"
             } ${
-              elegida
-                ? "border-azure bg-azure-soft shadow-[var(--shadow-soft)]"
-                : "border-input bg-card"
+              /* Sin sombra en la opción elegida: el borde azure y el relleno
+               * azure-soft ya distinguen la selección, y una sombra aquí
+               * sería una tercera elevación apilada sobre la de la hoja. */
+              elegida ? "border-azure bg-azure-soft" : "border-input bg-card"
             }`}
           >
             {/* El hueco de la palomita existe siempre, elegida o no: si

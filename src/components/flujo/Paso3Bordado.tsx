@@ -1031,7 +1031,9 @@ function Editor({ partida, generando }: { partida: Partida; generando: boolean }
                 type="button"
                 onClick={() => setZoom(true)}
                 aria-label="Ver de cerca"
-                className="absolute top-2 right-2 grid size-9 place-items-center rounded-full bg-white/90 text-navy shadow-md"
+                /* BLANCO DE DEDO: size-9 medía 36 px, por debajo del mínimo de
+                 * 44 px con el que un dedo acierta sin mirar. */
+                className="press absolute top-2 right-2 grid size-11 place-items-center rounded-full bg-white/90 text-navy shadow-md"
               >
                 <Maximize2 className="size-4" />
               </button>
@@ -1543,7 +1545,8 @@ function Logo({
                     type="button"
                     onClick={() => setCompilador(false)}
                     aria-label="Cerrar"
-                    className="press grid size-10 place-items-center rounded-lg border border-border bg-card text-muted-foreground"
+                    /* BLANCO DE DEDO: 40 px, bajo el mínimo de 44 px. */
+                    className="press grid size-11 place-items-center rounded-lg border border-border bg-card text-muted-foreground"
                   >
                     <X className="size-4" />
                   </button>
@@ -1822,7 +1825,9 @@ function SubirPorQR({
             type="button"
             onClick={onCerrar}
             aria-label="Cerrar"
-            className="grid size-8 shrink-0 place-items-center rounded-lg border border-border text-muted-foreground"
+            /* BLANCO DE DEDO: 32 px, bajo el mínimo de 44 px, y sin la misma
+             * respuesta al toque que el resto de los botones de cerrar. */
+            className="press grid size-11 shrink-0 place-items-center rounded-lg border border-border bg-card text-muted-foreground"
           >
             <X className="size-4" />
           </button>

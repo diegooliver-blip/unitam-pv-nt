@@ -59,7 +59,12 @@ export function HuecoVivo({ hueco, children }: { hueco: Hueco; children: ReactNo
        * cerrado es como se lee "aqui se contesta" en cualquier pantalla. El
        * color toma el estado, igual que la marca del renglon: ambar cuando lo
        * vivo es un aviso, azure cuando es una pregunta. */
-      className={`sheet-up rounded-xl border-2 bg-card px-3.5 py-3 shadow-[var(--shadow-soft)] ${
+      /* Sin sombra propia, a propósito: la sombra del documento ya la puso la
+       * hoja que envuelve este bloque, y una segunda sombra aquí adentro se
+       * lee como una tarjeta metida dentro de otra tarjeta. El anillo de
+       * color (azure o ámbar) ya dice "aquí se contesta" sin necesitar
+       * elevación encima. */
+      className={`sheet-up rounded-xl border-2 bg-card px-3.5 py-3 ${
         esAviso ? "border-warning" : "border-azure"
       }`}
     >

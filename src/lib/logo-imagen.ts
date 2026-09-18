@@ -16,6 +16,10 @@ import {
   topeDeLaPosicionElegida,
 } from "@/lib/aro-posicion";
 import { contornoDe, confianzaDelTrazo, mascaraDe, type Mascara } from "@/lib/logo-trazo";
+import { encajarEnElAro, type Encaje } from "@/lib/encajar";
+import { separarDelFondo } from "@/lib/mascara";
+import type { Maximo } from "@/lib/ajuste-logo";
+import type { Tope } from "@/lib/posicion-talla";
 import {
   derivarTamano,
   distanciaRgb,
@@ -241,6 +245,13 @@ export type Resultado = {
   encargos: Encargos | null;
   /** El arte ya con las observaciones aplicadas, antes de recortar. */
   ajustado: string | null;
+  /** El contorno tal como se detecto sobre la foto, antes de encajarlo. Es el
+   *  que se dibuja encima de la imagen: los de `vertices` ya vienen a la escala
+   *  a la que se va a bordar, que no es la de la foto. */
+  verticesTrazados: Punto[];
+  /** Cuanto hubo que reducir el arte para que cupiera, y contra que tope.
+   *  `null` cuando no se pudo elegir aro. */
+  encaje: Encaje | null;
   /** El aro en el que se montó, elegido o automático. */
   aro: number | null;
   /** Lo que el ERP rechazaría de este logotipo. Vacío = pasa limpio. */
@@ -251,6 +262,48 @@ export type Resultado = {
   /** El indice de la sub-opcion del Mediano, cuando aplica. */
   opcionTamano: number | null;
 };
+
+/* EL TOPE DE LA POSICION, EN LA FORMA QUE ENTIENDE EL ENCAJE.
+ *
+ * `posicion-talla.ts` distingue cuatro modos de medida porque el ERP tabula
+ * cuatro: diametro, ancho-y-alto, y las dos mixtas donde una dimension la pone
+ * un aro y la otra un centimetraje. El encaje solo necesita saber CUANTO cabe,
+ * asi que los dos mixtos se traducen al rectangulo que de verdad los limita:
+ * el aro manda en su eje y el centimetraje en el otro. No se pierde nada -el
+ * lado del aro sigue siendo el lado del aro- y se gana no tener que repetir la
+ * tabla de modos en dos archivos. */
+function maximoDelTope(tope: Tope | null, talla: string): Maximo | null {
+  if (!tope) return null;
+  const base = { talla, modoConfirmado: true };
+  switch (tope.modo) {
+    case "diametro":
+      return { modo: "diametro", aroCm: tope.aroCm, anchoCm: null, altoCm: null, ...base };
+    case "ancho-y-alto":
+      return {
+        modo: "ancho-y-alto",
+        aroCm: null,
+        anchoCm: tope.anchoCm,
+        altoCm: tope.altoCm,
+        ...base,
+      };
+    case "diametro-en-ancho":
+      return {
+        modo: "ancho-y-alto",
+        aroCm: null,
+        anchoCm: tope.aroCm,
+        altoCm: tope.altoCm,
+        ...base,
+      };
+    case "diametro-en-alto":
+      return {
+        modo: "ancho-y-alto",
+        aroCm: null,
+        anchoCm: tope.anchoCm,
+        altoCm: tope.aroCm,
+        ...base,
+      };
+  }
+}
 
 /** AJUSTAR LOGOTIPO.
  *
@@ -302,12 +355,38 @@ export async function ajustarLogotipo(src: string, encargo: Encargo): Promise<Re
   ctx.drawImage(img, 0, 0, anchoTrabajo, altoTrabajo);
   const datos = ctx.getImageData(0, 0, c.width, c.height);
 
-  const { mascara, usoAlfa } = mascaraDeImagen(datos);
+  /* SEPARAR EL LOGOTIPO DEL FONDO ES EL OFICIO, NO UN PASO PREVIO.
+   *
+   * El criterio viejo -"todo pixel que se parezca al color promedio de las
+   * cuatro esquinas, con tolerancia 42"- funciona con un PNG limpio sobre
+   * blanco y falla con lo que de verdad llega por WhatsApp, de dos maneras que
+   * no se ven hasta que ya se prometio una medida:
+   *
+   *   · Un fondo con degradado o sombra no se quita, porque a la mitad de la
+   *     imagen ya se alejo mas de 42 del color de las esquinas. El contorno
+   *     entonces rodea la foto entera y la medida en centimetros sale inflada.
+   *   · Un logotipo con blanco ADENTRO -una letra hueca, un circulo blanco- se
+   *     perfora, porque el criterio es por color global y no distingue el
+   *     blanco del fondo del blanco que es parte del arte.
+   *
+   * La inundacion desde el borde arregla las dos de raiz: es fondo lo que se
+   * puede alcanzar caminando desde el marco de la imagen, y cada paso se
+   * compara contra el pixel VECINO, no contra un color semilla. Asi un
+   * degradado se recorre entero por suave que sea, y un blanco encerrado por
+   * el logotipo nunca se alcanza. Ver src/lib/mascara.ts.
+   *
+   * `mascaraDeImagen` se queda como esta: es el criterio del ERP, y sigue
+   * siendo el ultimo recurso dentro del modulo nuevo. */
+  const separacion = separarDelFondo(datos);
+  const mascara = mascaraDe(datos.width, datos.height, separacion.mascara);
   bitacora.push(
-    usoAlfa
+    separacion.metodo === "alfa"
       ? "El arte ya venía recortado del fondo"
-      : "Se separó el logotipo del fondo por color de las esquinas",
+      : separacion.metodo === "inundacion-desde-el-borde"
+        ? "Se le quitó el fondo siguiéndolo desde las orillas, sin tocar los claros de adentro"
+        : "Se separó el logotipo del fondo por color de las esquinas",
   );
+  dudas.push(...separacion.dudas);
 
   const trazo = contornoDe(mascara);
   bitacora.push(
@@ -336,6 +415,8 @@ export async function ajustarLogotipo(src: string, encargo: Encargo): Promise<Re
       bitacora,
       encargos,
       ajustado: trabajo === src ? null : trabajo,
+      verticesTrazados: trazo.vertices,
+      encaje: null,
       aro: null,
       reparos: [],
       claveTamano: null,
@@ -365,6 +446,7 @@ export async function ajustarLogotipo(src: string, encargo: Encargo): Promise<Re
   }
 
   let aro: number | null = encargo.aro === "auto" ? null : encargo.aro;
+  let motivoDelAro: string | null = null;
   if (encargo.aro === "auto") {
     const conElGrande = medidasDe(trazo.vertices, 28);
     if (!conElGrande) {
@@ -372,7 +454,19 @@ export async function ajustarLogotipo(src: string, encargo: Encargo): Promise<Re
     } else {
       const elegido = aroParaLaPosicion(tope, Math.hypot(conElGrande.anchoCm, conElGrande.altoCm));
       aro = elegido.aro;
-      if (elegido.motivo) dudas.push({ id: "aro-no-cabe", que: elegido.motivo });
+      /* EL MOTIVO SE GUARDA, NO SE DICE TODAVIA.
+       *
+       * `aroParaLaPosicion` mide el arte TAL COMO LLEGO y, si pide mas de lo
+       * que la posicion admite, devuelve el motivo de siempre: "hay que bajarle
+       * el tamano o cambiar de posicion". Eso era cierto cuando el sistema no
+       * sabia bajarle el tamano. Ahora lo sabe -es justo lo que hace el encaje,
+       * tres bloques mas abajo-, asi que decirlo aqui dejaba la pantalla con dos
+       * renglones que se desmienten: "Se redujo al 86 % para que quepa" arriba,
+       * y "hay que bajarle el tamano" abajo. La vendedora no tiene por que
+       * arbitrar cual de los dos es verdad.
+       *
+       * Se guarda, y se dice SOLO si el encaje no pudo. */
+      motivoDelAro = elegido.motivo ?? null;
       if (aro) {
         bitacora.push(
           tope
@@ -393,7 +487,49 @@ export async function ajustarLogotipo(src: string, encargo: Encargo): Promise<Re
     }
   }
 
-  const medidas = aro !== null ? medidasDe(trazo.vertices, aro) : null;
+  /* ── EL PASO QUE FALTABA: ENCAJAR ─────────────────────────────────────────
+   *
+   * Hasta aqui el sistema media y, si no cabia, lo declaraba: "El logotipo no
+   * cabe en el aro de 13 cm. Hay que montarlo en uno mas grande o achicarlo."
+   * Achicarlo es EXACTAMENTE lo que un taller de bordado hace con el arte, y
+   * es lo que este producto existe para hacer solo.
+   *
+   * Y no era un caso raro. La cuenta: el arte se lleva a un lienzo de 350 px de
+   * lado, la medida sale de dividir la caja entre la holgura del aro, y el aro
+   * de 13 tiene holgura 32 px/cm. Un arte que llena el lienzo da 10.9 x 10.9 cm
+   * -diagonal 15.4 cm- contra un aro de 13. O sea que CUALQUIER arte que llenara
+   * el encuadre se rechazaba, viniera de donde viniera. No fallaba con los logos
+   * dificiles: fallaba con todos.
+   *
+   * El contorno encajado es el que manda de aqui en adelante -medida, tamano,
+   * clave de precio, XML-, porque es el que describe lo que la maquina va a
+   * bordar. La CAJA DEL RECORTE se queda con la del trazo original a proposito:
+   * el recorte sirve para quitar el margen vacio del arte, no para cortarle
+   * pedazos al logotipo porque se mande bordar mas chico. */
+  const maximoDePosicion = maximoDelTope(tope, "—");
+  const encaje: Encaje | null =
+    aro !== null
+      ? encajarEnElAro({ vertices: trazo.vertices, aro, maximo: maximoDePosicion })
+      : null;
+
+  if (encaje?.nota) bitacora.push(encaje.nota);
+  if (encaje?.imposible) dudas.push({ id: "no-se-pudo-encajar", que: encaje.imposible });
+
+  /* Y ahora si: el aviso de que el arte pedia mas de lo que la posicion admite
+   * solo sobrevive si el encaje no lo resolvio. Cuando lo resolvio, lo que hay
+   * que contar es lo que se hizo -esa linea ya esta en la bitacora-, no un
+   * problema que dejo de existir hace tres lineas. */
+  if (motivoDelAro && (!encaje || encaje.imposible)) {
+    dudas.push({ id: "aro-no-cabe", que: motivoDelAro });
+  }
+
+  /* Encajado si se pudo; el trazo tal cual si el encaje no fue posible -asi la
+   * pantalla sigue enseniando el contorno y la medida real, que es lo que
+   * permite entender por que no se pudo. */
+  const contorno =
+    encaje && !encaje.imposible && encaje.vertices.length >= 3 ? encaje.vertices : trazo.vertices;
+
+  const medidas = aro !== null ? medidasDe(contorno, aro) : null;
   if (!medidas) {
     dudas.push({
       id: "aro-desconocido",
@@ -458,7 +594,7 @@ export async function ajustarLogotipo(src: string, encargo: Encargo): Promise<Re
           aro,
           anchoCm: medidas?.anchoCm ?? null,
           altoCm: medidas?.altoCm ?? null,
-          vertices: trazo.vertices,
+          vertices: contorno,
           hilos,
           descripcion: encargo.descripcion?.trim() || "(por nombrar)",
         });
@@ -482,13 +618,32 @@ export async function ajustarLogotipo(src: string, encargo: Encargo): Promise<Re
     tipo: encargo.tipo,
     descripcion: (encargo.descripcion ?? "").trim(),
     lista,
-    vertices: trazo.vertices,
-    segmentos: segmentosDe(trazo.vertices),
+    /* EL CONTORNO QUE VIAJA ES EL ENCAJADO. Es el que describe lo que la
+     * maquina va a bordar y del que sale la medida en centimetros; mandar el
+     * trazo original seria mandar a bordar el tamano que el sistema acaba de
+     * decidir que no cabe. */
+    vertices: contorno,
+    segmentos: segmentosDe(contorno),
+    /* Y el trazado original se conserva aparte: es el que hay que dibujar
+     * encima de la foto para ensenar que se detecto, porque es el unico que
+     * esta en las coordenadas de esa foto. */
+    verticesTrazados: trazo.vertices,
+    encaje,
     anchoCm: medidas?.anchoCm ?? null,
     altoCm: medidas?.altoCm ?? null,
     idTamano,
     hilos,
-    confianza: altaBloqueada(reparos) ? Math.min(seguridad.valor, 0.4) : seguridad.valor,
+    /* LA CONFIANZA ES LA DEL ESLABON MAS DEBIL, no un promedio.
+     *
+     * Un trazo limpisimo sobre una separacion de fondo dudosa sigue siendo un
+     * resultado dudoso: se traza con precision el borde equivocado. Promediar
+     * las dos dejaria pasar como "seguro" justo el caso que hay que preguntar,
+     * asi que manda la menor de las dos, y un alta bloqueada la topa en 0.4
+     * pase lo que pase. */
+    confianza: Math.min(
+      altaBloqueada(reparos) ? Math.min(seguridad.valor, 0.4) : seguridad.valor,
+      separacion.confianza,
+    ),
     dudas,
     bitacora,
     encargos,
