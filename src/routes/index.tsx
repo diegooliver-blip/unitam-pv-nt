@@ -49,6 +49,18 @@ function Flujo() {
 
   const hayCaptura = encabezado.cliente.trim().length > 0 || partidas.length > 0;
 
+  /* LA BIENVENIDA ES LA UNICA PANTALLA CLARA, y no es un capricho de estilo.
+   *
+   * Es la unica donde todavia no hay un pedido que armar: no hay documento que
+   * iluminar sobre un fondo oscuro, hay una marca, dos caminos y una decision.
+   * En blanco se lee como lo que es -una entrada-, y el salto a la escena navy
+   * al elegir camino marca el momento en que empieza el trabajo.
+   *
+   * Cambia la piel, no el esqueleto: `.escena-clara` redefine los mismos
+   * tokens que ya usan los componentes (ver src/styles-escena.css), asi que no
+   * hay una segunda version de la bienvenida que mantener. */
+  const enLaBienvenida = momento === null && !folio;
+
   /** Todo cambio de momento pasa por aqui: direccion y scroll dichos una vez. */
   function irA(m: Momento | null) {
     setDir(m === "cerrar" || (m === "armar" && momento === null) ? 1 : -1);
@@ -72,9 +84,9 @@ function Flujo() {
      * aquí y no en cada pantalla porque atravesar el pedido no debe sentirse
      * como cambiar de sitio -el fondo no parpadea entre momentos, solo cambia
      * lo que flota encima-. Ver src/styles-escena.css. */
-    <div className="escena flex min-h-screen flex-col">
+    <div className={`escena flex min-h-screen flex-col ${enLaBienvenida ? "escena-clara" : ""}`}>
       <Header
-        sobreEscena
+        sobreEscena={!enLaBienvenida}
         puedeVolver={momento !== null}
         onAtras={() => irA(momento === "cerrar" ? "armar" : null)}
         onInicio={() => (hayCaptura && !folio ? setConfirmando(true) : volverAlInicio())}

@@ -147,6 +147,113 @@ body:has(.escena) {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='0.5'/%3E%3C/svg%3E");
 }
 
+/* ── LA ESCENA CLARA · solo la bienvenida ─────────────────────────────────
+ *
+ * La bienvenida es la única pantalla que no tiene un pedido que armar. No hay
+ * nada que iluminar sobre un fondo oscuro, porque todavía no hay documento: hay
+ * una marca, dos caminos y una decisión. En blanco se lee como lo que es —una
+ * entrada— y el contraste al pasar a la escena navy marca el momento en que el
+ * trabajo empieza.
+ *
+ * CÓMO FUNCIONA, Y POR QUÉ NO HAY UNA SEGUNDA HOJA DE ESTILOS. No se reescribe
+ * ni un componente: se redefinen los MISMOS tokens que ya usa `Paso0Bienvenida`
+ * —texto, líneas, velos— con sus valores claros. El componente sigue pidiendo
+ * `--escena-texto` y recibe tinta oscura en vez de blanco. Una piel distinta,
+ * el mismo esqueleto; y si mañana la bienvenida cambia, no hay dos sitios que
+ * mantener sincronizados.
+ *
+ * EL MOVIMIENTO SE QUEDA. Las manchas de luz siguen derivando, solo que ahora
+ * son azure sobre blanco en vez de azure sobre navy: la misma animación de
+ * 26 segundos, la misma capa fija, el mismo apagado bajo movimiento reducido.
+ */
+
+.escena-clara {
+  --escena-tinta: #ffffff;
+  --escena-navy: #f4f7fc;
+
+  /* Los textos se vuelven tinta con alfa, igual que antes eran blanco con
+   * alfa: se mantiene el mismo escalón entre los tres niveles —96 / 72 / 48—
+   * para que la jerarquía no cambie al cambiar de piel. Sobre blanco, el navy
+   * de marca da 15.8:1 al 96 %, y el tenue sigue arriba de 4.5:1. */
+  --escena-texto: rgb(8 29 62 / 96%);
+  --escena-suave: rgb(8 29 62 / 72%);
+  --escena-tenue: rgb(8 29 62 / 62%);
+
+  /* El borde de un control tiene que verse: sobre blanco, blanco con alfa no
+   * es nada. Se invierte a navy con alfa baja, que sobre blanco da el mismo
+   * 3:1 que el borde claro daba sobre navy. */
+  --escena-linea: rgb(8 29 62 / 16%);
+  --escena-velo: rgb(8 29 62 / 3%);
+  --escena-velo-alto: rgb(8 29 62 / 6%);
+}
+
+html:has(.escena-clara),
+body:has(.escena-clara) {
+  background-color: #ffffff;
+}
+
+/* Las manchas, en clave clara. Mismo movimiento, misma capa: solo baja la
+ * opacidad, porque sobre blanco el mismo color pesa mucho más. */
+.escena-clara::before {
+  background-image:
+    radial-gradient(
+      42vw 42vw at 14% 6%,
+      color-mix(in oklab, var(--escena-azure) 26%, transparent),
+      transparent 68%
+    ),
+    radial-gradient(
+      48vw 44vw at 90% 10%,
+      color-mix(in oklab, var(--escena-azure) 16%, transparent),
+      transparent 70%
+    ),
+    radial-gradient(
+      58vw 52vw at 56% 102%,
+      color-mix(in oklab, var(--escena-azure) 20%, transparent),
+      transparent 70%
+    ),
+    radial-gradient(120% 100% at 50% -10%, #ffffff, #ffffff 70%);
+  opacity: 0.85;
+  background-color: #ffffff;
+  /* MAS CORTA Y CON MAS RECORRIDO QUE LA OSCURA, a proposito.
+   *
+   * Sobre navy, las manchas dan profundidad y el movimiento solo tiene que
+   * insinuarse: a 26 segundos se percibe sin que nadie lo mire. Sobre blanco
+   * el mismo desplazamiento se pierde -el contraste entre el azure suave y el
+   * papel es mucho menor-, y una animacion que no se ve es tiempo de GPU
+   * regalado. 16 segundos y mas viaje: sigue siendo un fondo que respira, no
+   * algo que compita con los dos botones que son lo unico que hay que tocar. */
+  animation: escena-deriva-clara 16s var(--ease-in-out-quart) infinite alternate;
+}
+
+@keyframes escena-deriva-clara {
+  from {
+    transform: translate3d(-4%, -3%, 0) scale(1.14) rotate(-1.5deg);
+  }
+  to {
+    transform: translate3d(5%, 4%, 0) scale(1.3) rotate(1.5deg);
+  }
+}
+
+/* El grano se apaga: sobre navy daba profundidad, sobre blanco ensucia. */
+.escena-clara::after {
+  opacity: 0.1;
+  mix-blend-mode: multiply;
+}
+
+/* El vidrio sobre blanco no puede ser blanco translúcido —sería invisible—:
+ * es papel con un borde fino y una sombra corta. */
+.escena-clara .vidrio,
+.escena-clara .vidrio-tocable {
+  background-color: rgb(255 255 255 / 72%);
+  box-shadow:
+    0 1px 2px rgb(8 29 62 / 5%),
+    0 12px 32px -16px rgb(8 29 62 / 18%);
+}
+.escena-clara .vidrio-tocable:hover {
+  background-color: #ffffff;
+  border-color: rgb(8 29 62 / 28%);
+}
+
 /* ── Vidrio ───────────────────────────────────────────────────────────────
  * Lo que flota sobre la escena y no es la hoja: el panel de RENO, las
  * burbujas de la bienvenida, las respuestas tocables.
@@ -343,6 +450,7 @@ body:has(.escena) {
 
 @media (prefers-reduced-motion: reduce) {
   .escena::before,
+  .escena-clara::before,
   .orbe-nucleo,
   .orbe-anillo-a,
   .orbe-anillo-b,

@@ -50,7 +50,10 @@ export function Paso0Bienvenida({
           alt="UNITAM Uniformes"
           width={200}
           height={64}
-          className="entra-escena mt-6 h-11 w-auto brightness-0 invert"
+          /* Sin invertir: esta pantalla es clara y el logo ya es navy sobre
+           * blanco, que es como esta hecho. El del encabezado si se invierte,
+           * pero solo cuando va sobre la escena oscura. */
+          className="entra-escena mt-6 h-11 w-auto"
           style={{ "--i": 1 } as React.CSSProperties}
         />
         <p
