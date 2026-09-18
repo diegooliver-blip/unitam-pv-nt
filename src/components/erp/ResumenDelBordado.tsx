@@ -46,11 +46,17 @@ export function ResumenDelBordado({ ajuste, mapa, tecnica }: Props) {
       {/* TÍTULO DE MARCA. Esta pestaña no tenía ningún título propio: se
        * entraba y se caía directo en una tabla, sin decir en qué zona de la
        * pantalla se estaba parado. */}
-      <h2 className="font-marca text-xl font-semibold text-foreground">Lo que quedó</h2>
-      <p className="mt-0.5 text-xs text-muted-foreground">
+      <h2 className="font-marca text-2xl leading-tight font-semibold text-foreground">
+        Lo que quedó
+      </h2>
+      <p className="mt-1 text-xs text-muted-foreground">
         Una lectura, no un formulario: aquí no se cambia nada.
       </p>
-      <table className="mt-3 w-full text-sm">
+      {/* LA TABLA SE QUEDA SIENDO UNA TABLA. Son pares etiqueta-valor de
+       * verdad, y un lector de pantalla los anuncia emparejados —«Medida
+       * final, 8.5 × 5.2 cm»— que es justo lo que se quiere oír aquí.
+       * Cambiarla por una rejilla de divs se vería igual y diría menos. */}
+      <table className="mt-4 w-full text-sm">
         <tbody>
           <Renglon etiqueta="Técnica" valor={tecnica} />
           <Renglon
@@ -105,27 +111,35 @@ export function ResumenDelBordado({ ajuste, mapa, tecnica }: Props) {
           {/* TÍTULO DE APARTADO, EN FONT-MARCA. Antes era una etiqueta chica
            * en mayúsculas: correcta como separador, pero perdida al lado de
            * la tabla de arriba, ya con más peso visual. */}
-          <h3 className="mt-4 font-marca text-sm font-semibold text-foreground">
+          <h3 className="mt-7 font-marca text-base leading-tight font-semibold text-foreground">
             Qué hilo cubre qué
           </h3>
-          <p className="mt-0.5 text-[11px] text-muted-foreground">
+          <p className="mt-1 text-[11px] text-muted-foreground">
             Un hilo puede cubrir varias áreas del logotipo.
           </p>
-          <ul className="mt-2 grid gap-1.5" data-testid="hilo-por-area">
+          {/* LAS MUESTRAS DE COLOR CRECEN. Eran cuadritos de 24 px al lado de
+           * dos renglones de texto: el color —que es de lo que trata esta
+           * lista— pesaba menos que su propio nombre. A 36 px el carrete se
+           * reconoce sin leer, que es como se revisa un mapa de hilos.
+           *
+           * El hilo sin valor de color no se rellena con un gris cualquiera:
+           * se deja en contorno punteado, que dice «no lo tenemos» en vez de
+           * enseñar un color que nadie eligió. */}
+          <ul className="mt-2.5 grid gap-1.5" data-testid="hilo-por-area">
             {[...porHilo.entries()].map(([clave, h]) => (
               <li
                 key={clave}
-                className="flex items-center gap-2.5 rounded-xl border border-border bg-background px-2.5 py-2"
+                className="flex items-center gap-3 rounded-xl border border-border bg-background px-3 py-2.5"
               >
                 {h.rgb ? (
                   <span
-                    className="size-6 shrink-0 rounded-md border border-border"
+                    className="size-9 shrink-0 rounded-lg border border-border shadow-[inset_0_1px_0_rgb(255_255_255/0.28)]"
                     style={{ background: h.rgb }}
                     aria-hidden
                   />
                 ) : (
                   <span
-                    className="size-6 shrink-0 rounded-md border border-dashed border-border"
+                    className="size-9 shrink-0 rounded-lg border border-dashed border-border"
                     aria-hidden
                   />
                 )}
@@ -187,15 +201,27 @@ function Renglon({
     <tr className="border-b border-border/60 last:border-0">
       <th
         scope="row"
-        className="w-44 py-1.5 pr-3 text-left align-top text-xs font-normal text-muted-foreground"
+        className="w-40 py-2.5 pr-4 text-left align-baseline text-[11px] font-semibold tracking-[0.06em] text-muted-foreground uppercase sm:w-48"
       >
         {etiqueta}
       </th>
-      <td className="py-1.5 align-top">
-        <span className={`font-medium ${malo ? "text-destructive" : "text-foreground"}`}>
+      <td className="py-2.5 align-baseline">
+        {/* El valor y su detalle en RENGLONES distintos y no en la misma
+         * línea: pegados, el detalle —«reducido al 84 % para caber»— se leía
+         * como parte del dato y alargaba la fila hasta partirla en dos de todas
+         * formas, pero partida por donde cayera. */}
+        <span
+          className={`block font-display text-[15px] leading-tight font-semibold ${
+            malo ? "text-destructive" : "text-foreground"
+          }`}
+        >
           {valor}
         </span>
-        {detalle && <span className="ml-1.5 text-[11px] text-muted-foreground">{detalle}</span>}
+        {detalle && (
+          <span className="mt-0.5 block text-[11px] leading-snug text-muted-foreground">
+            {detalle}
+          </span>
+        )}
       </td>
     </tr>
   );

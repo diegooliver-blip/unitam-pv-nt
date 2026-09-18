@@ -130,36 +130,105 @@ export function EstudioDeBordado({
 
   return (
     <div className="mx-auto max-w-5xl" data-testid="estudio-de-bordado">
-      {/* ── Las tres pestañas ──────────────────────────────────────────── */}
-      <nav className="sticky top-0 z-10 -mx-4 flex gap-1 bg-background px-4 pt-1 pb-2">
-        {PESTANAS.map((p) => {
-          const activa = p.id === pestana;
-          return (
-            <button
-              key={p.id}
-              type="button"
-              onClick={() => setPestana(p.id)}
-              data-testid={`pestana-${p.id}`}
-              aria-current={activa ? "step" : undefined}
-              className={`touch press flex flex-1 items-center justify-center gap-1.5 rounded-xl border px-3 py-2 ${
-                activa
-                  ? "border-primary bg-primary text-primary-foreground"
-                  : "border-border bg-card text-muted-foreground"
-              }`}
-            >
-              <p.Icono className="size-4 shrink-0" aria-hidden />
-              {/* EL NÚMERO Y EL TÍTULO EN font-marca, más grandes que antes:
-               * son el mapa de las tres pestañas y tienen que leerse antes que
-               * cualquier otra letra de la fila. */}
-              <span className="flex min-w-0 items-baseline gap-1 truncate">
-                <span className="font-marca text-base leading-none font-semibold">{p.n}</span>
-                <span className="font-marca truncate text-[13px] leading-none font-semibold">
-                  {p.titulo}
-                </span>
-              </span>
-            </button>
-          );
-        })}
+      {/* ── Los tres pasos, como un camino ──────────────────────────────
+       * ANTES ERAN TRES PASTILLAS IGUALES. Decían dónde estabas y nada más:
+       * ninguna de las tres sabía si ya habías pasado por ella, así que la
+       * pantalla no contestaba la pregunta que se hace a media captura —«¿ya
+       * elegí los hilos?»—. Tres botones idénticos no son un camino, son un
+       * menú.
+       *
+       * Ahora cada paso tiene los tres estados que de verdad tiene: HECHO
+       * —palomita—, EN EL QUE VAS —lleno, con su anillo— y POR HACER —apagado,
+       * en contorno—, y una línea los enlaza y se tiñe conforme avanzas. Los
+       * números se quedan porque aquí el orden ES información: la medida manda
+       * sobre el aro, y el aro sobre el resumen.
+       *
+       * Se sigue pudiendo tocar cualquiera: es un mapa, no un riel cerrado. */}
+      <nav
+        aria-label="Pasos del ajuste del bordado"
+        className="sticky top-0 z-10 -mx-4 bg-background/92 px-4 pt-1.5 pb-3 backdrop-blur-sm"
+      >
+        <ol className="flex items-center">
+          {PESTANAS.map((p, i) => {
+            const activa = p.id === pestana;
+            const hecha = i < PESTANAS.findIndex((x) => x.id === pestana);
+            return (
+              <li
+                /* EN PANTALLA ANGOSTA SOLO CRECE EL PASO EN EL QUE VAS.
+                 *
+                 * Con los tres repartidos por igual a 430 px, los tres títulos
+                 * se cortaban a la mitad —«Medida y l…», «De qué c…», «Lo que
+                 * q…»— y el stepper dejaba de decir lo único que tiene que
+                 * decir. Ahora el paso actual se queda con el ancho y los
+                 * otros dos se reducen a su ficha numerada, que sigue siendo
+                 * tocable y sigue diciendo cuál está hecho. Desde 768 px caben
+                 * los tres nombres y vuelven todos. */
+                key={p.id}
+                className={`flex items-center ${
+                  activa ? "min-w-0 flex-1" : "shrink-0 md:min-w-0 md:flex-1"
+                }`}
+              >
+                {/* EL ENLACE ENTRE PASOS. Va antes del botón y no después para
+                 * que el primero no arrastre un cabo suelto a su izquierda. */}
+                {i > 0 && (
+                  <span
+                    aria-hidden
+                    className={`h-0.5 w-3 shrink-0 rounded-full transition-colors duration-300 sm:w-5 ${
+                      hecha || activa ? "bg-primary/55" : "bg-border"
+                    }`}
+                  />
+                )}
+                <button
+                  type="button"
+                  onClick={() => setPestana(p.id)}
+                  data-testid={`pestana-${p.id}`}
+                  aria-current={activa ? "step" : undefined}
+                  className={`touch press flex min-w-0 items-center gap-2 rounded-xl border px-2.5 py-2 text-left transition-colors duration-200 sm:gap-2.5 sm:px-3 ${
+                    activa ? "flex-1" : "md:flex-1"
+                  } ${
+                    activa
+                      ? "border-primary bg-primary text-primary-foreground shadow-[var(--shadow-soft)]"
+                      : hecha
+                        ? "border-primary/35 bg-brand-50 text-foreground"
+                        : "border-border bg-card text-muted-foreground"
+                  }`}
+                >
+                  {/* LA FICHA DEL PASO. Es lo único que cambia de forma entre
+                   * un estado y otro, así que se lee de reojo sin tener que
+                   * comparar dos botones. */}
+                  <span
+                    aria-hidden
+                    className={`grid size-7 shrink-0 place-items-center rounded-full font-display text-[13px] font-bold transition-colors duration-200 ${
+                      activa
+                        ? "bg-primary-foreground text-primary"
+                        : hecha
+                          ? "bg-primary text-primary-foreground"
+                          : "border border-border bg-background text-muted-foreground"
+                    }`}
+                  >
+                    {hecha ? <Check className="size-3.5" strokeWidth={3.5} /> : p.n}
+                  </span>
+                  {/* EL TÍTULO EN font-marca: es el mapa de la pantalla y tiene
+                   * que leerse antes que cualquier otra letra de la fila. El
+                   * ícono acompaña y por eso desaparece primero al angostarse:
+                   * el nombre del paso nunca se sacrifica por el adorno. */}
+                  <span
+                    className={`min-w-0 flex-1 truncate font-marca text-[13px] leading-tight font-semibold sm:text-[15px] ${
+                      activa ? "" : "hidden md:block"
+                    }`}
+                  >
+                    {p.titulo}
+                  </span>
+                  {/* El nombre del paso que se oculta arriba sigue estando para
+                   * quien navega con lector de pantalla: lo que se ahorra es
+                   * espacio, no información. */}
+                  {!activa && <span className="sr-only md:hidden">{p.titulo}</span>}
+                  <p.Icono className="hidden size-4 shrink-0 opacity-45 lg:block" aria-hidden />
+                </button>
+              </li>
+            );
+          })}
+        </ol>
       </nav>
 
       {/* ── La respuesta, siempre visible ──────────────────────────────── */}
@@ -214,7 +283,7 @@ export function EstudioDeBordado({
       )}
 
       {pestana === "resumen" && (
-        <div className="mt-4 rounded-2xl border border-border bg-card p-4">
+        <div className="mt-4 rounded-2xl border border-border bg-card p-4 shadow-[var(--shadow-soft)] sm:p-6">
           <ResumenDelBordado ajuste={ajuste} mapa={mapa} tecnica={tecnica} />
         </div>
       )}
@@ -280,49 +349,81 @@ function Respuesta({ ajuste }: { ajuste: AjusteDeLogotipo }) {
    * `aroParaLaPosicion`. */
   const diagonal = Math.sqrt(ajuste.final.anchoCm ** 2 + ajuste.final.altoCm ** 2);
   const { aro } = aroParaLaPosicion(topeDeLaPosicionElegida(ajuste.posicion.clave), diagonal);
+  /* LA ÚNICA SUPERFICIE OSCURA DE LA PANTALLA, y es a propósito.
+   *
+   * Todo lo demás es papel blanco: el catálogo, la medida, el bastidor, el
+   * resumen. Cuando cuatro datos del mismo peso viven sobre el mismo papel que
+   * los controles que los producen, dejan de leerse como la RESPUESTA y pasan
+   * a ser cuatro cajas más. Esta franja navy es el ancla horizontal de la
+   * pantalla: se mira una vez y se sabe qué quedó.
+   *
+   * Y adentro tampoco pesan igual. La medida final es la pregunta de mostrador
+   * —«¿de qué tamaño me queda?»— y va al doble de tamaño que las otras tres,
+   * que la acompañan. Cuatro números idénticos obligan a leerlos todos para
+   * encontrar el que importa. */
   return (
     <div
-      className="mt-3 grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-border bg-border sm:grid-cols-4"
+      className="mt-3 overflow-hidden rounded-2xl bg-navy shadow-[var(--shadow-glow)]"
       data-testid="respuesta"
     >
-      <Dato
-        etiqueta="Queda de"
-        valor={`${ajuste.final.anchoCm.toFixed(1)} × ${ajuste.final.altoCm.toFixed(1)} cm`}
-        pie={ajuste.cabiaSinAjustar ? "cabe sin cambios" : "se redujo para caber"}
-      />
-      <Dato
-        etiqueta="Bastidor"
-        valor={aro != null ? `${aro} cm` : "sin bastidor posible"}
-        pie={
-          ajuste.aroCm != null
-            ? "la posición se mide con aro"
-            : "la posición se mide en centímetros"
-        }
-      />
-      <Dato
-        etiqueta="Tamaño"
-        valor={ajuste.tamano.nombre ?? "—"}
-        pie={ajuste.tamano.clave ?? "sin clave"}
-      />
-      <Dato
-        etiqueta="Cuesta"
-        valor={ajuste.tamano.precio != null ? formatoMXN(ajuste.tamano.precio) : "—"}
-        pie="lo decide la posición"
-      />
+      <div className="grid grid-cols-2 gap-px bg-white/12 sm:grid-cols-[1.4fr_1fr_1fr_1fr]">
+        <Dato
+          destacado
+          etiqueta="Queda de"
+          valor={`${ajuste.final.anchoCm.toFixed(1)} × ${ajuste.final.altoCm.toFixed(1)} cm`}
+          pie={ajuste.cabiaSinAjustar ? "cabe sin cambios" : "se redujo para caber"}
+        />
+        <Dato
+          etiqueta="Bastidor"
+          valor={aro != null ? `${aro} cm` : "sin bastidor posible"}
+          pie={
+            ajuste.aroCm != null
+              ? "la posición se mide con aro"
+              : "la posición se mide en centímetros"
+          }
+        />
+        <Dato
+          etiqueta="Tamaño"
+          valor={ajuste.tamano.nombre ?? "—"}
+          pie={ajuste.tamano.clave ?? "sin clave"}
+        />
+        <Dato
+          etiqueta="Cuesta"
+          valor={ajuste.tamano.precio != null ? formatoMXN(ajuste.tamano.precio) : "—"}
+          pie="lo decide la posición"
+        />
+      </div>
     </div>
   );
 }
 
-function Dato({ etiqueta, valor, pie }: { etiqueta: string; valor: string; pie: string }) {
+/** Un dato de la franja de respuesta.
+ *
+ * Los secundarios se tiñen DEL PROPIO NAVY —blanco a media opacidad sobre él—,
+ * no de un gris de paleta: un gris neutro sobre una superficie azulada se ve
+ * sucio, y además no seguiría al fondo si el navy cambiara. */
+function Dato({
+  etiqueta,
+  valor,
+  pie,
+  destacado = false,
+}: {
+  etiqueta: string;
+  valor: string;
+  pie: string;
+  destacado?: boolean;
+}) {
   return (
-    <div className="bg-card px-3 py-2.5">
-      <p className="text-[10px] font-bold tracking-[0.12em] text-muted-foreground uppercase">
-        {etiqueta}
-      </p>
-      <p className="mt-0.5 font-display text-base leading-tight font-semibold text-foreground">
+    <div className={`bg-navy px-3.5 ${destacado ? "py-3" : "py-2.5"}`}>
+      <p className="text-[10px] font-bold tracking-[0.14em] text-white/70 uppercase">{etiqueta}</p>
+      <p
+        className={`mt-0.5 font-display leading-tight font-semibold text-white ${
+          destacado ? "text-2xl tracking-[-0.01em]" : "text-base"
+        }`}
+      >
         {valor}
       </p>
-      <p className="text-[10px] text-muted-foreground">{pie}</p>
+      <p className="mt-0.5 text-[10px] leading-snug text-white/60">{pie}</p>
     </div>
   );
 }
@@ -403,10 +504,10 @@ function DondeVa({
   /* El retoque del arte vive AQUÍ y no en otra ventana. Eran dos modales que
    * hablaban del mismo logotipo y obligaban a cerrar uno para abrir el otro.
    *
-   * ABIERTO POR DEFAULT. Pedido del dueño del producto: la herramienta de
-   * recorte/fondo/contorno quedaba detrás de un clic y casi nadie la
-   * encontraba. Arranca desplegada; quien no la necesita la cierra con el
-   * mismo botón. */
+   * ABIERTO POR DEFAULT, y ahora además ARRIBA DE TODO. Pedido del dueño del
+   * producto: la herramienta de recorte/fondo/contorno quedaba detrás de un
+   * clic al pie de la pantalla y casi nadie la encontraba. Arranca desplegada
+   * y encabeza el paso; quien no la necesita la cierra con el mismo botón. */
   const [retocar, setRetocar] = useState(true);
   /* Lo que el ajuste acaba de generar, todavía sin aplicar.
    *
@@ -528,10 +629,88 @@ function DondeVa({
     window.setTimeout(onListo, 550);
   };
 
+  /* El panel del compilador, armado aparte para que la cabecera de arriba se
+   * lea de un vistazo: ahí lo que importa es el estado abierto/cerrado, no
+   * treinta líneas de props en medio del marcado. */
+  const compilador = (
+    <AjustarLogotipo
+      src={src}
+      onResultado={(r) =>
+        setPrevia(
+          r.lista
+            ? { png: r.lista.png, anchoCm: r.anchoCm, altoCm: r.altoCm }
+            : /* Sin JPG no hay nada que enseñar, y dejar puesta la previa
+               * anterior sería enseñar el ajuste de antes como si fuera el de
+               * ahora. */
+              null,
+        )
+      }
+      onUsar={(r) => {
+        if (r.lista) onArte(r.lista.png);
+        if (r.anchoCm != null && r.altoCm != null) onMedida(r.anchoCm, r.altoCm);
+        cerrarRetoque();
+      }}
+    />
+  );
+
   return (
     <>
-      <div className="mt-4 grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,340px)]">
-        <div className="min-w-0 rounded-2xl border border-border bg-card p-4">
+      {/* ── EL ARTE, PRIMERO ─────────────────────────────────────────────
+       * DÓNDE ESTABA Y POR QUÉ SE MOVIÓ. Vivía al FINAL del paso, después de
+       * la medida y del bastidor, detrás de un renglón de texto azul del
+       * tamaño de un pie de foto. Era la herramienta que decide el recorte, el
+       * fondo y el contorno —o sea, de la que sale la proporción con la que se
+       * calculan la medida, el aro, el tamaño cobrable y el precio— y estaba
+       * presentada como una nota al pie.
+       *
+       * El orden de la pantalla ahora es el orden del trabajo: se prepara el
+       * arte, y con el arte ya limpio se decide de qué tamaño va y dónde.
+       *
+       * LA CABECERA ES LA TARJETA; EL PANEL NO VA DENTRO DE OTRA CAJA.
+       * `AjustarLogotipo` ya dibuja sus propias secciones con su borde y su
+       * papel: meterlas en una tarjeta más sería una caja dentro de otra caja,
+       * que es exactamente el ruido que esta pantalla vino a quitar. Lo que
+       * las une es el estado de la cabecera —teñida y con la flecha girada
+       * mientras está abierta—, no un marco que las encierre. */}
+      <section className="mt-4">
+        <button
+          type="button"
+          onClick={() => (retocar ? cerrarRetoque() : setRetocar(true))}
+          data-testid="retocar-arte"
+          aria-expanded={retocar}
+          className={`press flex w-full items-center gap-3.5 rounded-2xl border px-4 py-3.5 text-left transition-colors duration-200 ${
+            retocar
+              ? "border-primary/45 bg-brand-50"
+              : "border-border bg-card shadow-[var(--shadow-soft)]"
+          }`}
+        >
+          <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-primary text-primary-foreground">
+            <Sparkles className="size-5" aria-hidden />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block font-marca text-lg leading-tight font-semibold text-foreground">
+              Retoca el arte
+            </span>
+            <span className="mt-0.5 block text-xs leading-snug text-muted-foreground">
+              Recorte, fondo y contorno. De aquí sale la proporción con la que se calculan la
+              medida, el bastidor y el precio.
+            </span>
+          </span>
+          <span className="flex shrink-0 items-center gap-2 text-primary">
+            <span className="hidden text-[11px] font-bold tracking-[0.12em] uppercase sm:inline">
+              {retocar ? "Ocultar" : "Abrir"}
+            </span>
+            <ChevronRight
+              className={`size-5 transition-transform duration-200 ${retocar ? "rotate-90" : ""}`}
+              aria-hidden
+            />
+          </span>
+        </button>
+        {retocar && <div data-testid="compilador-en-linea">{compilador}</div>}
+      </section>
+
+      <div className="mt-5 grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,340px)]">
+        <div className="min-w-0 rounded-2xl border border-border bg-card p-4 shadow-[var(--shadow-soft)] sm:p-5">
           {/* ── La medida, a mano ─────────────────────────────────────── */}
           <Apartado>De qué tamaño lo quieres</Apartado>
           {/* La medida que se enseña es la FINAL, la del dibujo de al lado. La
@@ -654,7 +833,7 @@ function DondeVa({
         </div>
 
         {/* ── El bastidor, dibujado ───────────────────────────────────── */}
-        <div className="min-w-0 rounded-2xl border border-border bg-card p-4">
+        <div className="min-w-0 rounded-2xl border border-border bg-card p-4 shadow-[var(--shadow-soft)] sm:p-5">
           <Apartado>Cómo entra en el bastidor</Apartado>
           <div className="mt-2">
             {ajusteEnElAro ? (
@@ -751,53 +930,6 @@ function DondeVa({
             </>
           )}
         </div>
-      </div>
-
-      {/* ── Retocar el arte, fuera de la rejilla ─────────────────────────
-       * POR QUÉ AQUÍ Y NO DENTRO DE LA TARJETA DE LA IZQUIERDA. Esta opción
-       * arranca desplegada -pedido del dueño del producto- y su panel
-       * (AjustarLogotipo) puede ser alto. Si viviera dentro de la tarjeta de
-       * "De qué tamaño lo quieres", abrir por default empujaría el bastidor
-       * de la derecha fuera de la vista en una pantalla angosta: justo la
-       * medida y el bastidor que no se pueden perder. Puesta DESPUÉS de las
-       * dos tarjetas, abrirla nunca las mueve: ya están arriba.
-       *
-       * SIN TARJETA PROPIA a propósito: AjustarLogotipo ya dibuja sus propias
-       * secciones con `rounded-2xl border` -ponerle otra caja encima sería la
-       * caja de más que sobra en esta pantalla. */}
-      <div className="mt-6">
-        <button
-          type="button"
-          onClick={() => (retocar ? cerrarRetoque() : setRetocar(true))}
-          data-testid="retocar-arte"
-          aria-expanded={retocar}
-          className="press inline-flex items-center gap-1.5 text-sm font-bold text-primary"
-        >
-          <Sparkles className="size-4" aria-hidden />
-          {retocar ? "Ocultar el retoque del arte" : "Retocar el arte (recorte, fondo, contorno)"}
-        </button>
-        {retocar && (
-          <div className="mt-2 border-t border-border pt-3" data-testid="compilador-en-linea">
-            <AjustarLogotipo
-              src={src}
-              onResultado={(r) =>
-                setPrevia(
-                  r.lista
-                    ? { png: r.lista.png, anchoCm: r.anchoCm, altoCm: r.altoCm }
-                    : /* Sin JPG no hay nada que enseñar, y dejar puesta la
-                       * previa anterior sería enseñar el ajuste de antes como
-                       * si fuera el de ahora. */
-                      null,
-                )
-              }
-              onUsar={(r) => {
-                if (r.lista) onArte(r.lista.png);
-                if (r.anchoCm != null && r.altoCm != null) onMedida(r.anchoCm, r.altoCm);
-                cerrarRetoque();
-              }}
-            />
-          </div>
-        )}
       </div>
     </>
   );

@@ -247,6 +247,26 @@ textarea {
     outline-offset: 2px;
   }
 
+  /* ── Lo que dibuja el navegador y nadie diseña ───────────────────────────
+   * La selección de texto y el cursor de escritura venían con el azul del
+   * sistema operativo, que no es de esta marca. Se ven todos los días —cada
+   * vez que alguien corrige una medida, un nombre o un RFC— y eran lo único
+   * en pantalla que seguía perteneciendo a Windows.
+   *
+   * La selección es un LAVADO translúcido del azure y no un bloque sólido: así
+   * funciona igual sobre el papel blanco de las hojas y sobre el navy de la
+   * escena, sin tener que declarar dos reglas ni oscurecer el texto de una de
+   * las dos. El color de la letra no se toca a propósito. */
+  ::selection {
+    background: color-mix(in oklab, var(--azure) 26%, transparent);
+  }
+
+  input,
+  textarea,
+  [contenteditable] {
+    caret-color: var(--azure);
+  }
+
   /* Interletrado negativo solo arriba de 20 px. */
   h1,
   h2 {
