@@ -18,6 +18,7 @@ import { nombreDeLogo } from "@/lib/logos-norte-url";
 import { ivaDeSucursal } from "@/lib/datos-reales";
 import { digitalizacionesDe, type Digitalizacion } from "@/lib/digitalizacion";
 import { listaValida } from "@/lib/precios";
+import { cuantosTextosDeClave, precioTexto } from "@/lib/texto-bordado";
 import {
   CARGO_DIGITALIZACION,
   CARGO_EXPRESS,
@@ -172,17 +173,45 @@ export function bordadosDe(p: Partida): Eleccion[] {
   return p.renglones.flatMap(bordadosDeRenglon);
 }
 
-/** Bordado: precio real por técnica y tamaño, multiplicado por las piezas de
- * ESE renglón — no por las de toda la partida. */
+/** LO QUE CUESTA UN BORDADO, Y POR QUÉ EL TEXTO NO PASA POR EL MISMO CAMINO.
+ *
+ * Un logotipo de imagen se cobra por técnica y tamaño: `precioBordado()` busca
+ * su artículo en la matriz técnica × tamaño de la lista oficial.
+ *
+ * UN TEXTO NO TIENE TAMAÑO. Sus dos artículos —`LG006A` «1 BORDADO TEXTO» y
+ * `LG007A` «2 BORDADO TEXTO 1 Y TEXTO 2»— traen `tamano: ""` y no están en esa
+ * matriz, así que `precioBordado()` NO LOS ENCONTRABA y cobraba el texto como
+ * si fuera un logotipo de esa técnica y ese tamaño: un texto en «Bordado /
+ * Grande» salía en $111.21 en vez de $31.90, en un pedido firmado por el
+ * cliente. Ver `src/lib/texto-bordado.ts`.
+ *
+ * Cuál de los dos artículos toca lo dice la POSICIÓN, no la vendedora: el
+ * catálogo real distingue «BORDAR TEXTO LADO IZQUIERDO» de «BORDAR TEXTO 1 Y
+ * TEXTO 2 LADO IZQUIERDO». Por eso aquí se recorren las elecciones CON SU
+ * CLAVE y no con `bordadosDeRenglon`, que solo devuelve los valores.
+ *
+ * El precio se multiplica por las piezas de ESE renglón, no por las de toda la
+ * partida. */
+export function precioDeUnBordado(e: Eleccion, clavePosicion: string, lista: string): number {
+  if (e.modo === "texto") {
+    /* `null` significa que el artículo NO SE VENDE en esa lista —no que valga
+     * cero—. Aquí hay que devolver un número, así que se devuelve cero y la
+     * pantalla lo dice con todas sus letras («sin precio en esta lista»),
+     * igual que ya hace con los logotipos sin precio. Nunca se cierra en
+     * silencio un texto regalado. */
+    return precioTexto(cuantosTextosDeClave(clavePosicion), listaValida(lista)) ?? 0;
+  }
+  return precioBordado(e.tipo, e.tamano, listaValida(lista));
+}
+
 export function costoBordadoDe(p: Partida): number {
-  const lista = listaValida(p.lista);
   return p.renglones.reduce(
     (a, r) =>
       a +
-      bordadosDeRenglon(r).reduce(
-        (b, e) => b + precioBordado(e.tipo, e.tamano, lista) * r.cantidad,
-        0,
-      ),
+      Object.entries(r.elecciones).reduce((b, [clave, e]) => {
+        if (!e.logo && !e.texto.texto.trim()) return b;
+        return b + precioDeUnBordado(e, clave, p.lista) * r.cantidad;
+      }, 0),
     0,
   );
 }

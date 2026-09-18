@@ -1,4 +1,5 @@
 import { esArteIncrustado, nombreDeLogo } from "@/lib/logos-norte-url";
+import { TEXTO_INICIAL } from "@/lib/bordado";
 import { faltanDigitalizaciones, motivoDigitalizacion } from "@/lib/digitalizacion";
 import { serviciosDe, type Partida } from "@/lib/calculo";
 import { falta3D, motivo3D } from "@/lib/limites-logo";
@@ -61,7 +62,7 @@ const eleccion = {
   arteDelCliente: true,
   tipo: "Bordado",
   tamano: "chico" as const,
-  texto: { texto: "", fuente: "Normal" as const, colorHex: "#081D3E" },
+  texto: TEXTO_INICIAL,
   generado: true,
 };
 

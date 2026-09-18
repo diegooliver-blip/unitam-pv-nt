@@ -1,4 +1,5 @@
 import { nombreDeLogo } from "@/lib/logos-norte-url";
+import { TEXTO_INICIAL } from "@/lib/bordado";
 import { createServerFn } from "@tanstack/react-start";
 import { PRENDAS, precioPrenda, rangoPrenda, type Lista } from "@/lib/catalogo-oficial";
 import { buscarPrendas, extraer } from "@/lib/reno";
@@ -357,7 +358,7 @@ function proyectar(partidas: Partida[], a: AccionPropuesta): Partida[] {
             arteDelCliente: false,
             tamano: a.tamano,
             tipo: a.tipoLogo,
-            texto: { texto: "", fuente: "Normal" as const, colorHex: "#081D3E" },
+            texto: TEXTO_INICIAL,
             generado: false,
           },
         ]),

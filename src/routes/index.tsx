@@ -52,9 +52,12 @@ function Flujo() {
    * encabezado y el pie incluidos—, y porque el orbe que viaja tiene que poder
    * medir su destino dentro de la bienvenida ya montada. Ver Umbral.tsx.
    *
-   * Se muestra al cargar la tablet y no al volver al inicio: entre un cliente y
-   * el siguiente, quien está atendiendo ya tocó una vez para llegar hasta aquí
-   * y volver a pedirle el toque sería cobrárselo dos veces. */
+   * Se muestra al cargar la tablet Y AL VOLVER AL INICIO. La casita no lleva a
+   * la bienvenida: lleva a la pantalla en reposo, que es donde la tablet tiene
+   * que quedarse entre un cliente y el siguiente. Un formulario en blanco
+   * esperando al próximo cliente dice "aquí hay un trámite a medias"; el orbe
+   * respirando dice que el mostrador está libre. El toque para entrar de nuevo
+   * no es un peaje: es el saludo del cliente que llega. */
   const [umbral, setUmbral] = useState<EstadoUmbral>("esperando");
   /** Se destapa a mitad del viaje, no al final: ver REVELA_MS. */
   const [revelada, setRevelada] = useState(false);
@@ -101,6 +104,15 @@ function Flujo() {
     setMomento(null);
     setModo(null);
     setConfirmando(false);
+    /* Y DE VUELTA AL UMBRAL, no a la bienvenida.
+     *
+     * Los dos estados se reponen juntos: `revelada` es lo que destapa el
+     * sistema a mitad del viaje, y dejarlo en true mostraría la bienvenida
+     * completa DEBAJO del orbe en reposo —el umbral se vería transparente—.
+     * Volver los dos a su punto de partida deja la tablet exactamente como
+     * estaba al encenderla. */
+    setUmbral("esperando");
+    setRevelada(false);
     window.scrollTo({ top: 0 });
   }
 

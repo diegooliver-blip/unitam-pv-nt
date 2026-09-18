@@ -3,6 +3,7 @@ import { ArrowLeft, Home, ShoppingCart } from "lucide-react";
 import { SUCURSALES } from "@/lib/datos-reales";
 import { usePedido } from "@/lib/pedido-erp";
 import { useLlaveDeCambio } from "@/lib/motion";
+import { CarritoHoja } from "@/components/CarritoHoja";
 
 /* El ancla de marca.
  *
@@ -43,6 +44,9 @@ export function Header({
   const suc = SUCURSALES.find((s) => s.clave === encabezado.sucursal);
   const llaveCarrito = useLlaveDeCambio(totales.prendas);
   const [conSombra, setConSombra] = useState(false);
+  /* El carrito abierto vive aquí y no en el flujo: se puede consultar desde
+   * cualquier pantalla, y ninguna de ellas tiene por qué enterarse. */
+  const [carritoAbierto, setCarritoAbierto] = useState(false);
 
   /* Sombra del header solo con scroll: antes estaba plano siempre. */
   useEffect(() => {
@@ -102,7 +106,21 @@ export function Header({
           />
         </div>
 
-        <div className="ml-auto flex items-center gap-2">
+        {/* EL CARRITO SE TOCA.
+         *
+         * Era un `span` con un globito: decía cuántas piezas hay y no dejaba
+         * ver cuáles. Ahora es un botón —el mismo cromo, mismo orden, mismo
+         * tamaño— que abre la hoja del carrito encima de lo que se esté
+         * haciendo. `#icono-carrito` sigue siendo el destino del vuelo de la
+         * prenda (`volarAlCarrito`), así que esa animación no se entera. */}
+        <button
+          type="button"
+          onClick={() => setCarritoAbierto(true)}
+          aria-haspopup="dialog"
+          aria-expanded={carritoAbierto}
+          title="Ver lo que llevas en el carrito"
+          className="press ml-auto flex items-center gap-2"
+        >
           <span
             id="icono-carrito"
             className={`relative grid size-9 place-items-center rounded-xl border ${
@@ -130,8 +148,15 @@ export function Header({
           >
             Carrito
           </span>
-        </div>
+          <span className="sr-only">
+            {totales.prendas === 0
+              ? "vacío"
+              : `${totales.prendas} ${totales.prendas === 1 ? "pieza" : "piezas"}`}
+          </span>
+        </button>
       </div>
+
+      <CarritoHoja abierto={carritoAbierto} onCerrar={() => setCarritoAbierto(false)} />
     </header>
   );
 }

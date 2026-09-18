@@ -22,6 +22,7 @@ import {
   tonosQueImportan,
   sinElFondo,
 } from "@/lib/hilos-mapa";
+import { TEXTO_INICIAL } from "@/lib/bordado";
 import { CATALOGO_DEMO } from "@/lib/hilos-demo";
 import { distanciaRgb, type Rgb } from "@/lib/logo-compilador";
 import {
@@ -467,7 +468,7 @@ const partidaDigitalizacion = {
           arteDelCliente: true,
           tipo: "Bordado",
           tamano: "chico",
-          texto: { texto: "", fuente: "Normal", colorHex: "#081D3E" },
+          texto: TEXTO_INICIAL,
           generado: true,
         },
       },

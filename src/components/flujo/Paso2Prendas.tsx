@@ -571,10 +571,10 @@ function FichaPrenda({
   const set = (sku: string, v: number) =>
     setCant((c) => ({ ...c, [sku]: Math.max(0, Math.min(99, v)) }));
 
-  /* La primera talla que se toca se lleva las piezas del multiplicador; de ahi
-   * en adelante cada burbuja pone la cantidad que dice, no suma sobre lo que
-   * ya había — tocar "5" dice "quiero 5", no "agrega uno". Tocar la burbuja
-   * ya activa la apaga: es el mismo toque para corregir un error. */
+  /* EL MULTIPLICADOR DEL BUSCADOR. Es lo único que queda de aquellas burbujas:
+   * cuando se tecleó "12*polo" hay doce piezas esperando talla, y la primera
+   * que se señale se las lleva completas. De ahí en adelante la cantidad se
+   * escribe en el campo de cada talla, que es el único control que quedó. */
   const [usado, setUsado] = useState(false);
   const elegir = (sku: string, valor: number) => {
     if (porAsignar != null && !usado) {
@@ -584,10 +584,6 @@ function FichaPrenda({
       set(sku, (cant[sku] ?? 0) === valor ? 0 : valor);
     }
   };
-  /* Para más de diez: burbuja "otra cantidad" que abre un campo por talla,
-   * sin quitarle su lugar al semáforo de existencia ni al precio de arriba. */
-  const [otra, setOtra] = useState<Record<string, boolean>>({});
-
   const marcadas = skus.filter((s) => (cant[s.sku] ?? 0) > 0);
   const piezas = marcadas.reduce((a, s) => a + (cant[s.sku] ?? 0), 0);
   const prendas = marcadas.reduce((a, s) => a + (cant[s.sku] ?? 0) * s.precio, 0);
@@ -767,90 +763,71 @@ function FichaPrenda({
                       </span>
                     </div>
 
-                    {/* R28 · Burbujas de dedo, no teclado: en mostrador se
-                     * pica el número que se quiere y listo, no se escribe.
-                     * Tocar la misma burbuja otra vez la apaga. El semáforo
-                     * de existencia y el precio quedan arriba, siempre a la
-                     * vista: estas burbujas nunca los tapan. */}
-                    <div className="flex flex-wrap items-center gap-0 px-3 pb-2.5">
-                      {Array.from({ length: 10 }, (_, idx) => idx + 1).map((num) => (
-                        <button
-                          key={num}
-                          type="button"
-                          onClick={() => elegir(s.sku, num)}
-                          aria-pressed={n === num}
-                          /* "Agregar pieza" va JUNTO y de corrido: es el texto
-                           * que las pruebas de captura rápida buscan con
-                           * /agregar pieza/i, y un número metido entre las dos
-                           * palabras rompe el match ("Agregar 5 pieza" ya no
-                           * contiene "agregar pieza"). La cantidad va después. */
-                          aria-label={`Agregar pieza talla ${s.talla}, cantidad ${num}`}
-                          /* CHICAS DE VER, GRANDES DE TOCAR. Y las dos cosas a
-                           * la vez, que es el punto.
-                           *
-                           * Se pidieron al menos la mitad de chicas. La mitad de
-                           * 56 px son 28, y por debajo de 44 un dedo deja de
-                           * acertar -hay una regla dura del proyecto y una
-                           * prueba que la mide-. Aqui eso no cuesta nada
-                           * cobrarlo dos veces: el CIRCULO que se ve mide 28 px
-                           * y el area que responde al toque mide 44, porque el
-                           * boton lleva ese circulo dentro con ocho pixeles de
-                           * aire alrededor.
-                           *
-                           * Visualmente la fila pesa la mitad; para el dedo no
-                           * cambio nada. Equivocar la cantidad de una talla es
-                           * mandar a bordar piezas de mas, asi que el area de
-                           * toque no es donde se ahorra. */
-                          className="press grid min-h-11 min-w-11 shrink-0 place-items-center rounded-full"
-                        >
-                          <span
-                            aria-hidden
-                            className={`grid size-7 place-items-center rounded-full text-[13px] font-bold tabular-nums transition-colors ${
-                              n === num
-                                ? "bg-primary text-primary-foreground"
-                                : "border border-border bg-card text-foreground"
-                            }`}
-                          >
-                            {num}
-                          </span>
-                        </button>
-                      ))}
-                      {/* Para más de diez: se abre un campo para escribir la
-                       * cantidad exacta, en vez de picar la misma burbuja
-                       * once veces. */}
-                      <button
-                        type="button"
-                        onClick={() => setOtra((c) => ({ ...c, [s.sku]: !c[s.sku] }))}
-                        aria-pressed={!!otra[s.sku] || n > 10}
-                        aria-expanded={!!otra[s.sku] || n > 10}
-                        className={`press rounded-full border px-3 text-xs font-bold ${
-                          otra[s.sku] || n > 10
-                            ? "border-primary bg-brand-100 text-primary"
-                            : "border-border bg-card text-muted-foreground"
-                        }`}
-                      >
-                        Más de 10
-                      </button>
-                    </div>
+                    {/* LA CANTIDAD SE ESCRIBE. Antes eran diez burbujas del
+                     * 1 al 10 más un botón "Más de 10" que abría un campo:
+                     * once controles por talla, siete tallas por prenda,
+                     * setenta y siete círculos en la misma pantalla. La ficha
+                     * se leía como un tablero de bingo y la cantidad —el dato
+                     * que de verdad importa— se perdía dentro del ruido.
+                     *
+                     * Queda un solo campo por talla. `inputMode="numeric"`
+                     * abre el teclado grande de la tablet, no el completo, así
+                     * que escribir 3 sigue siendo un toque y un número; y 47,
+                     * que con burbujas era imposible, ahora cuesta lo mismo.
+                     *
+                     * El campo mide 44 px de alto porque es la regla dura de
+                     * área de toque del proyecto: equivocar la cantidad de una
+                     * talla es mandar a bordar piezas de más. */}
+                    <div className="flex flex-wrap items-center gap-2 px-3 pb-2.5">
+                      <label className="flex items-center gap-2">
+                        <span className="text-[11px] font-semibold text-muted-foreground">
+                          Piezas
+                        </span>
+                        <input
+                          type="text"
+                          inputMode="numeric"
+                          pattern="[0-9]*"
+                          value={n || ""}
+                          placeholder="0"
+                          onChange={(e) =>
+                            set(s.sku, Number(e.target.value.replace(/\D/g, "")) || 0)
+                          }
+                          onFocus={(e) => e.currentTarget.select()}
+                          aria-label={`Cantidad exacta talla ${s.talla}`}
+                          className={`h-11 w-20 rounded-lg border-2 bg-card px-2 text-center text-base font-bold tabular-nums outline-none focus:border-primary focus:ring-4 focus:ring-ring/20 ${
+                            n > 0
+                              ? "border-primary text-foreground"
+                              : "border-border text-foreground"
+                          }`}
+                        />
+                      </label>
 
-                    <div className="disclose px-3 pb-2.5" data-abierto={!!otra[s.sku] || n > 10}>
-                      <div className="min-h-0 overflow-hidden">
-                        <label className="flex items-center gap-2">
-                          <span className="text-[11px] font-semibold text-muted-foreground">
-                            Cantidad exacta
-                          </span>
-                          <input
-                            type="number"
-                            inputMode="numeric"
-                            min={0}
-                            max={99}
-                            value={n || ""}
-                            onChange={(e) => set(s.sku, Number(e.target.value) || 0)}
-                            aria-label={`Cantidad exacta talla ${s.talla}`}
-                            className="h-11 w-20 rounded-lg border border-border bg-card px-2 text-center text-sm font-bold tabular-nums outline-none focus:border-primary focus:ring-4 focus:ring-ring/20"
-                          />
-                        </label>
-                      </div>
+                      {/* EL MULTIPLICADOR SIGUE VIVO. Cuando se tecleó
+                       * "12*polo" en el buscador hay doce piezas esperando
+                       * talla: este es el único atajo que queda, y solo
+                       * aparece mientras esas piezas no se han colocado.
+                       * Es un botón, no una burbuja permanente. */}
+                      {porAsignar != null && !usado && n === 0 && (
+                        <button
+                          type="button"
+                          onClick={() => elegir(s.sku, porAsignar)}
+                          aria-label={`Agregar pieza talla ${s.talla}, cantidad ${porAsignar}`}
+                          className="press min-h-11 rounded-lg border border-primary bg-brand-50 px-3 text-[13px] font-bold tabular-nums text-primary"
+                        >
+                          Poner {porAsignar} aquí
+                        </button>
+                      )}
+
+                      {n > 0 && (
+                        <button
+                          type="button"
+                          onClick={() => set(s.sku, 0)}
+                          aria-label={`Quitar las piezas de la talla ${s.talla}`}
+                          className="press min-h-11 rounded-lg px-2 text-[12px] font-semibold text-muted-foreground underline underline-offset-2"
+                        >
+                          Quitar
+                        </button>
+                      )}
                     </div>
 
                     {/* Manga por talla: aparece solo si esa talla lleva piezas */}

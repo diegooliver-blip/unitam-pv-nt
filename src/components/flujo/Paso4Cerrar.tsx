@@ -22,7 +22,7 @@ import { fotoDe } from "@/lib/fotos";
 import { nombreDeLogo, urlArteLogo } from "@/lib/logos-norte-url";
 import { ESTATUS, PAQUETERIAS, SUCURSALES, formatoMXN } from "@/lib/datos-reales";
 import { bordadosDeRenglon, cargosDe, costoBordadoDe, usePedido } from "@/lib/pedido-erp";
-import { precioBordado } from "@/lib/bordado";
+import { precioDeUnBordado } from "@/lib/calculo";
 import { listaValida } from "@/lib/precios";
 import { serviciosDe, subtotalPrendasDe } from "@/lib/calculo";
 import { faltanDigitalizaciones, motivoDigitalizacion } from "@/lib/digitalizacion";
@@ -428,7 +428,12 @@ export function Paso4Cerrar({ onAtras }: { onAtras: () => void }) {
                 {p.renglones
                   .filter((r) => r.cantidad > 0)
                   .map((r) => {
-                    const bs = bordadosDeRenglon(r);
+                    /* CON LA CLAVE DE LA POSICIÓN, no solo con la elección:
+                     * de ella sale qué artículo cobra un texto. Ver
+                     * `precioDeUnBordado` en calculo.ts. */
+                    const bs = Object.entries(r.elecciones).filter(
+                      ([, e]) => e.logo || e.texto.texto.trim(),
+                    );
                     return (
                       /* SIN CAJA PROPIA: esta partida ya es una tarjeta
                        * (.surface); ponerle un borde y un fondo propio a cada
@@ -455,8 +460,8 @@ export function Paso4Cerrar({ onAtras }: { onAtras: () => void }) {
                         </div>
                         {bs.length > 0 && (
                           <ul className="mt-0.5 space-y-0.5 text-muted-foreground">
-                            {bs.map((bo, i) => (
-                              <li key={i} className="flex items-center gap-1.5">
+                            {bs.map(([clave, bo]) => (
+                              <li key={clave} className="flex items-center gap-1.5">
                                 {bo.modo === "imagen" && bo.logo && (
                                   <img
                                     src={
@@ -476,13 +481,13 @@ export function Paso4Cerrar({ onAtras }: { onAtras: () => void }) {
                                 <span className="min-w-0 flex-1">
                                   {bo.modo === "texto"
                                     ? `“${bo.texto.texto}”`
-                                    : nombreDeLogo(bo.logo, bo.logoNombre)}{" "}
-                                  · {bo.tipo} {bo.tamano} ·{" "}
+                                    : nombreDeLogo(bo.logo, bo.logoNombre)}
+                                  {bo.modo === "texto"
+                                    ? ` · ${bo.texto.altoLetraCm} cm de letra`
+                                    : ` · ${bo.tipo} ${bo.tamano}`}{" "}
+                                  ·{" "}
                                   <span className="font-semibold">
-                                    {formatoMXN(
-                                      precioBordado(bo.tipo, bo.tamano, listaValida(e.lista)) *
-                                        r.cantidad,
-                                    )}
+                                    {formatoMXN(precioDeUnBordado(bo, clave, e.lista) * r.cantidad)}
                                   </span>
                                 </span>
                               </li>

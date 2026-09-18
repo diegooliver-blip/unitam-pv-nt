@@ -1,7 +1,8 @@
 import { Check, CircleDashed } from "lucide-react";
 import { usePedido } from "@/lib/pedido-erp";
 import { bordadosDeRenglon, serviciosDe } from "@/lib/calculo";
-import { POSICIONES_PREVIA, enMostrador, precioBordado } from "@/lib/bordado";
+import { POSICIONES_PREVIA, enMostrador } from "@/lib/bordado";
+import { precioDeUnBordado } from "@/lib/calculo";
 import { formatoMXN } from "@/lib/datos-reales";
 import { listaValida } from "@/lib/precios";
 import { nombreDeLogo } from "@/lib/logos-norte-url";
@@ -60,8 +61,11 @@ export function DetalleDeBordados() {
       p.renglones.reduce(
         (b, r) =>
           b +
-          bordadosDeRenglon(r).reduce(
-            (c, e) => c + precioBordado(e.tipo, e.tamano, lista) * r.cantidad,
+          Object.entries(r.elecciones).reduce(
+            (c, [clave, e]) =>
+              e.logo || e.texto.texto.trim()
+                ? c + precioDeUnBordado(e, clave, lista) * r.cantidad
+                : c,
             0,
           ),
         0,
@@ -111,8 +115,14 @@ export function DetalleDeBordados() {
                 .filter((r) => r.cantidad > 0 && bordadosDeRenglon(r).length > 0)
                 .map((r) => {
                   const bs = bordadosDeRenglon(r);
-                  const importe = bs.reduce(
-                    (a, e) => a + precioBordado(e.tipo, e.tamano, lista) * r.cantidad,
+                  /* Con la CLAVE de la posición, no solo con la elección: de
+                   * ella sale si el texto se cobra como «1 BORDADO TEXTO» o
+                   * como «TEXTO 1 Y TEXTO 2». Ver `precioDeUnBordado`. */
+                  const importe = Object.entries(r.elecciones).reduce(
+                    (a, [clave, e]) =>
+                      e.logo || e.texto.texto.trim()
+                        ? a + precioDeUnBordado(e, clave, lista) * r.cantidad
+                        : a,
                     0,
                   );
                   return (
@@ -162,7 +172,9 @@ export function DetalleDeBordados() {
                                       : e.logo
                                         ? nombreDeLogo(e.logo, e.logoNombre, "Arte del cliente")
                                         : "falta el logotipo"}{" "}
-                                    · {e.tipo} {e.tamano}
+                                    {e.modo === "texto"
+                                      ? ` · ${e.texto.altoLetraCm} cm de letra`
+                                      : ` · ${e.tipo} ${e.tamano}`}
                                   </span>
                                   {/* EL SOBREPRECIO POR TAMAÑO se ve línea por línea,
                                    * no solo sumado al final: "grande" no cuesta lo
@@ -176,7 +188,7 @@ export function DetalleDeBordados() {
                               </span>
                               {listo && (
                                 <ImporteAnimado
-                                  valor={precioBordado(e.tipo, e.tamano, lista)}
+                                  valor={precioDeUnBordado(e, pos.clave, lista)}
                                   className="shrink-0 font-bold tabular-nums text-foreground"
                                 />
                               )}

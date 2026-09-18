@@ -44,21 +44,74 @@ export const OPCIONES_TAMANO: ReadonlyArray<{
   { valor: "grande", etiqueta: "Grande" },
 ];
 
-/** Fuentes literales del contrato real de la API de bordado (distinguen mayúsculas). */
+/** LAS DOS FUENTES DE LA VISTA PREVIA. NO son los tipos de letra de la máquina.
+ *
+ * Son las que acepta la API de estampado con la que se compone la imagen del
+ * bordado: se probaron 92 nombres contra el endpoint real y solo estos dos
+ * devuelven 200, distinguiendo mayúsculas —"cursiva" falla—
+ * (`docs/referencia-prueba1/decisiones-producto.md:821-826`).
+ *
+ * El ERP tiene su PROPIO catálogo de tipos de letra (`CveLetra`, tabla
+ * `CatLetrasTamanios`) y todavía no lo tenemos. Por eso `TextoBordado` lleva
+ * los dos campos: `fuente` es con qué se DIBUJA la previa, `tipoLetra` es con
+ * qué se BORDA. Confundirlos sería prometerle al cliente una letra que la
+ * máquina no tiene. */
 export const FUENTES_TEXTO = ["Normal", "Cursiva"] as const;
 export const COLOR_HILO_DEFAULT = "#081D3E";
-export const MAX_CARACTERES_TEXTO = 24;
+
+/** VEINTICUATRO NO ES EL TOPE DE NADA DEL ERP.
+ *
+ * Salió de una decisión de producto de PRUEBA 1 —la API aceptó 33 caracteres
+ * sin quejarse y se recortó a 24 porque un pecho de 13 cm no da para más sin
+ * volverse ilegible— (`docs/referencia-prueba1/decisiones-producto.md:863-865`).
+ * En el ERP el tope de caracteres sale de la POSICIÓN y la TALLA, y lo decide
+ * `Usp_ObtieneCaracteresTextosPrendas`, que no tenemos.
+ *
+ * Así que deja de ser un candado y pasa a ser lo que siempre fue: el punto en
+ * el que conviene avisar. Quien lo use lo enseña como aviso, no como límite.
+ * Ver `src/lib/texto-bordado.ts`. */
+export const AVISA_PASANDO_CARACTERES = 24;
+
+/** EL ALTO DE LETRA QUE VIENE PUESTO, en centímetros.
+ *
+ * Decisión de producto, no regla del ERP: un nombre de diez letras a 1.2 cm
+ * mide 8.4 cm de ancho, y el lado izquierdo —la posición más pedida— da 13 cm.
+ * Entra con holgura y se lee de lejos.
+ *
+ * VIVE AQUÍ Y NO EN `texto-bordado.ts`, que es donde estaría mejor acompañado,
+ * por una razón de carga y no de diseño: `TEXTO_INICIAL` lo necesita al
+ * evaluarse el módulo, y `texto-bordado` llega hasta `bordado` por la cadena
+ * `posicion-talla → medidas-aro → limites-logo`. Importarlo de allá dejaba la
+ * constante sin inicializar en el instante exacto en que se usa. */
+export const ALTO_LETRA_DEFAULT = 1.2;
 
 export type TextoBordado = {
+  /** Lo capturado, con saltos de línea: hasta tres renglones (ver
+   *  `MAX_RENGLONES_TEXTO` en `texto-bordado.ts`). */
   texto: string;
+  /** Con qué se DIBUJA la vista previa. Ver `FUENTES_TEXTO`. */
   fuente: (typeof FUENTES_TEXTO)[number];
+  /** Con qué color se dibuja la previa. Cuando hay hilo elegido y ese hilo
+   *  trae su valor de color, sale de ahí; si no, es el color de marca. */
   colorHex: string;
+  /** EL PARÁMETRO REAL DE LA MÁQUINA: el alto de cada letra, en centímetros.
+   *  El ancho nunca se teclea, se deriva del texto. */
+  altoLetraCm: number;
+  /** Clave IRIS del hilo — es el `ColorNombre` de `PedidoItemNombre` del ERP.
+   *  `null` mientras no se elija: no se inventa un hilo. */
+  hiloClave: string | null;
+  /** Tipo de letra del ERP — el `LetraNombre` de `PedidoItemNombre`. Queda en
+   *  `null` hasta que llegue el vaciado de `Usp_ObtieneCatLetrasTam`. */
+  tipoLetra: string | null;
 };
 
 export const TEXTO_INICIAL: TextoBordado = {
   texto: "",
   fuente: "Normal",
   colorHex: COLOR_HILO_DEFAULT,
+  altoLetraCm: ALTO_LETRA_DEFAULT,
+  hiloClave: null,
+  tipoLetra: null,
 };
 
 /** Posiciones más usadas del catálogo real, con coordenadas de previsualización.

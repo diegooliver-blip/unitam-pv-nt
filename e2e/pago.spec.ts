@@ -28,22 +28,16 @@ async function pedidoHastaElCierre(page: Page) {
   await page.getByRole("button", { name: /venta de mostrador/i }).click();
 
   await page.locator("img[src*='/prendas/']").first().click();
-  /* VEINTICINCO PIEZAS, POR EL CAMINO NUEVO.
+  /* VEINTICINCO PIEZAS, EN UN SOLO CAMPO.
    *
-   * Antes esto apretaba "agregar pieza" veinticinco veces, porque el control
-   * era un sumador. Ahora la cantidad se pica en burbujas del 1 al 10 que FIJAN
-   * el numero -tocar la misma dos veces la apaga-, asi que veinticinco clics no
-   * dan veinticinco piezas: dan una, o ninguna, segun la paridad. Para mas de
-   * diez esta "Mas de 10", que abre el campo de cantidad exacta. Es el camino
-   * que usaria una vendedora, y es el que la prueba tiene que recorrer.
+   * La cantidad por talla pasó por tres controles: un sumador, luego burbujas
+   * del 1 al 10 con un "Mas de 10" que abria un campo aparte, y hoy un solo
+   * campo por talla donde se escribe el numero. Es el camino que recorre una
+   * vendedora y es el que la prueba tiene que recorrer.
    *
    * El numero importa: estas pruebas cobran 500 y 100 sobre el total, y con una
    * sola pieza el primer pago ya lo cubriria -entonces el segundo se rechaza
    * por cobrar de mas, que es otra regla y se prueba aparte-. */
-  await page
-    .getByRole("button", { name: /Más de 10/i })
-    .first()
-    .click();
   await page
     .getByLabel(/Cantidad exacta talla/i)
     .first()

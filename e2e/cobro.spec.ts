@@ -29,8 +29,12 @@ async function pedidoHastaElCierre(page: Page) {
 
   // Primera prenda del catalogo, con piezas suficientes para pasar el umbral.
   await page.locator("img[src*='/prendas/']").first().click();
-  const mas = page.getByRole("button", { name: /agregar pieza/i }).first();
-  for (let i = 0; i < 25; i += 1) await mas.click();
+  /* Veinticinco piezas en un solo gesto: la cantidad por talla ya no son
+   * burbujas que suman, es un campo donde se escribe el número. */
+  await page
+    .getByLabel(/Cantidad exacta talla/i)
+    .first()
+    .fill("25");
   await page.getByRole("button", { name: "Al carrito" }).click();
   /* Al carrito y ya está en el estudio: en v35 el lienzo se transforma solo
    * —el bloque abierto lo decide el primer hueco del pedido, y con prendas

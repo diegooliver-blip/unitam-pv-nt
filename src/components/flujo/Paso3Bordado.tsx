@@ -37,7 +37,8 @@ import {
   FUENTES_TEXTO,
   guardarReciente,
   leerRecientes,
-  MAX_CARACTERES_TEXTO,
+  AVISA_PASANDO_CARACTERES,
+  enMostrador,
   encuadreEnVista,
   POSICION_DEFAULT,
   encuadreDe,
@@ -63,6 +64,22 @@ import { SobreLaPantalla } from "@/components/SobreLaPantalla";
 import { RecibimosTuLogo } from "@/components/erp/RecibimosTuLogo";
 import { EstudioDeBordado } from "@/components/erp/EstudioDeBordado";
 import { clavePosicion, posicionesDelModelo, type AjusteDeLogotipo } from "@/lib/ajuste-logo";
+import type { PosicionPrevia } from "@/lib/bordado";
+import { HILOS_DISPONIBLES, AVISO_BUSQUEDA } from "@/lib/catalogo-hilos";
+import { anchoTextoPct, TextoEnLaPrenda } from "@/components/erp/TextoEnLaPrenda";
+import {
+  altoQueEntra,
+  ALTO_LETRA_MAX,
+  ALTO_LETRA_MIN,
+  ALTOS_DE_LETRA,
+  articuloDeTexto,
+  cuantosTextosDe,
+  MAX_RENGLONES_TEXTO,
+  MOTIVO_SIN_ALTO_MINIMO,
+  precioTexto,
+  renglonesDeTexto,
+  revisarTexto,
+} from "@/lib/texto-bordado";
 import type { MapaDeHilos as Mapa } from "@/lib/hilos-mapa";
 import type { FilaLogo } from "@/lib/logos-norte";
 import {
@@ -305,6 +322,12 @@ function BordadoCompuesto({
                 : null
               : urlArteLogo(e.logo)
             : null;
+        /* EL TEXTO NO SE MIDE COMO UN LOGOTIPO. Un logotipo ocupa el ancho
+         * de su tamaño —chico, mediano, grande—; un texto ocupa lo que midan
+         * sus letras. `anchoTextoPct` hace la regla de tres contra la medida
+         * real de la posición; devuelve `null` en las posiciones sin medida
+         * capturada, y ahí se cae al ancho de la posición y se declara. */
+        const anchoTexto = e.modo === "texto" ? anchoTextoPct(pos, e.texto, vistaMostrada) : null;
         return (
           <div
             key={pos.clave}
@@ -312,7 +335,7 @@ function BordadoCompuesto({
             style={{
               left: `${encuadreEnVista(pos, vistaMostrada).xPct}%`,
               top: `${encuadreEnVista(pos, vistaMostrada).yPct}%`,
-              width: `${anchoPreviaPct(pos, e.tamano, vistaMostrada) * escala}%`,
+              width: `${(anchoTexto ?? anchoPreviaPct(pos, e.tamano, vistaMostrada)) * escala}%`,
             }}
           >
             <div className="relative">
@@ -331,19 +354,8 @@ function BordadoCompuesto({
                       "saturate(1.25) contrast(1.08) drop-shadow(0 1px 0 rgba(255,255,255,0.55)) drop-shadow(0 -1px 0 rgba(0,0,0,0.35)) drop-shadow(0 2px 3px rgba(0,0,0,0.35))",
                   }}
                 />
-              ) : e.modo === "texto" && e.texto.texto ? (
-                <span
-                  className="block text-center leading-none font-bold break-words"
-                  style={{
-                    color: e.texto.colorHex,
-                    fontFamily: e.texto.fuente === "Cursiva" ? "cursive" : "inherit",
-                    fontSize: "clamp(8px, 2.2vw, 24px)",
-                    filter:
-                      "drop-shadow(0 1px 0 rgba(255,255,255,0.45)) drop-shadow(0 -1px 0 rgba(0,0,0,0.35))",
-                  }}
-                >
-                  {e.texto.texto}
-                </span>
+              ) : e.modo === "texto" && e.texto.texto.trim() ? (
+                <TextoEnLaPrenda texto={e.texto} />
               ) : (
                 <span className="grid aspect-square w-full place-items-center rounded border-2 border-dashed border-white/80 bg-navy/20 text-[9px] font-bold text-white">
                   sin arte
@@ -917,6 +929,8 @@ function Editor({ partida, generando }: { partida: Partida; generando: boolean }
                 ) : (
                   <Texto
                     el={el}
+                    pos={pos}
+                    lista={lista}
                     onCambiar={(texto) => setEleccion(partida.id, renglon.sku, enfocada, { texto })}
                   />
                 )}
@@ -1102,7 +1116,12 @@ function Editor({ partida, generando }: { partida: Partida; generando: boolean }
                 style={{
                   left: `${enc.xPct}%`,
                   top: `${enc.yPct}%`,
-                  width: `${anchoPreviaPct(pos, el.tamano, vistaMostrada)}%`,
+                  /* Mismo criterio que la tira de arriba: el texto ocupa lo
+                   * que midan sus letras, no lo que mida su tamaño. */
+                  width: `${
+                    (el.modo === "texto" ? anchoTextoPct(pos, el.texto, vistaMostrada) : null) ??
+                    anchoPreviaPct(pos, el.tamano, vistaMostrada)
+                  }%`,
                 }}
               >
                 {/* EL MARCADOR LATE MIENTRAS SE ELIGE: el bordado todavía no
@@ -1117,17 +1136,8 @@ function Editor({ partida, generando }: { partida: Partida; generando: boolean }
                       alt=""
                       className="pop-in w-full drop-shadow-[0_2px_6px_rgba(0,0,0,0.35)]"
                     />
-                  ) : el.modo === "texto" && el.texto.texto ? (
-                    <span
-                      className="block text-center leading-none font-bold break-words drop-shadow-[0_1px_3px_rgba(0,0,0,0.55)]"
-                      style={{
-                        color: el.texto.colorHex,
-                        fontFamily: el.texto.fuente === "Cursiva" ? "cursive" : "inherit",
-                        fontSize: "clamp(9px, 2.4vw, 26px)",
-                      }}
-                    >
-                      {el.texto.texto}
-                    </span>
+                  ) : el.modo === "texto" && el.texto.texto.trim() ? (
+                    <TextoEnLaPrenda texto={el.texto} relieve="fuerte" />
                   ) : (
                     <span className="grid aspect-square w-full place-items-center rounded-md border-2 border-dashed border-white/85 bg-navy/25 px-1 text-center text-[11px] leading-tight font-bold text-white backdrop-blur-[1px]">
                       aquí
@@ -2013,52 +2023,304 @@ function SubirPorQR({
   );
 }
 
-function Texto({ el, onCambiar }: { el: Eleccion; onCambiar: (t: Eleccion["texto"]) => void }) {
+/* LA HERRAMIENTA DE TEXTO · el bordado que no es un logotipo.
+ *
+ * QUÉ ERA. Un campo de 24 caracteres, dos botones de fuente y una rueda de
+ * color. Nada de eso tocaba al ERP: el texto se superponía sobre la foto con
+ * un tamaño fijo, no se medía, no se validaba contra la posición, y —lo más
+ * caro— se cobraba como si fuera un logotipo de imagen, porque el precio
+ * pasaba por la matriz técnica × tamaño y el texto no vive ahí.
+ *
+ * QUÉ ES AHORA, con las reglas reales (ver `src/lib/texto-bordado.ts` para las
+ * citas de cada una):
+ *
+ *   1. SE MIDE. El alto de letra en centímetros es el parámetro que maneja la
+ *      máquina y el único que se elige; el ancho SIEMPRE se deriva del texto.
+ *   2. SE VALIDA CONTRA LA POSICIÓN. El ancho resultante se compara con la
+ *      medida máxima real de esa posición, y si no cabe se dice y se ofrece
+ *      el ajuste —que REDUCE, nunca amplía, como manda el ERP—.
+ *   3. SON HASTA TRES RENGLONES, porque el ERP imprime tres y no hay dónde
+ *      poner un cuarto.
+ *   4. EL HILO SALE DEL CATÁLOGO REAL IRIS, con su clave —que es la misma con
+ *      la que se pide—, no de una rueda de color que no corresponde a ningún
+ *      hilo que exista.
+ *   5. EL PRECIO ES EL DEL ARTÍCULO DE TEXTO, LG006A o LG007A según la
+ *      posición, y se enseña con su SKU para que se pueda rastrear.
+ *
+ * LO QUE SIGUE SIENDO ESTIMADO VA MARCADO. El ancho por carácter lo tabula el
+ * ERP en `CatLetrasTamanios` y ese vaciado no ha llegado; mientras tanto la
+ * medida sale de la tipografía de la vista previa y lo dice en pantalla. No se
+ * afirma que un texto cabe: se afirma que no se encontró impedimento.
+ */
+function Texto({
+  el,
+  pos,
+  lista,
+  onCambiar,
+}: {
+  el: Eleccion;
+  pos: PosicionPrevia;
+  lista: Lista;
+  onCambiar: (t: Eleccion["texto"]) => void;
+}) {
   const t = el.texto;
+  const [buscaHilo, setBuscaHilo] = useState("");
+
+  const renglones = renglonesDeTexto(t.texto);
+  const revision = revisarTexto({
+    texto: t.texto,
+    altoLetraCm: t.altoLetraCm,
+    tipoLetra: t.tipoLetra ?? "",
+    anchoDisponibleCm: pos.maxCm,
+  });
+  const cabe = altoQueEntra(renglones, t.altoLetraCm, pos.maxCm ?? 0, t.tipoLetra ?? "");
+  const noCabe = pos.maxCm != null && cabe < t.altoLetraCm;
+
+  const cuantos = cuantosTextosDe(pos.descripcion);
+  const articulo = articuloDeTexto(cuantos);
+  const precio = precioTexto(cuantos, lista);
+
+  const hilo = t.hiloClave ? HILOS_DISPONIBLES.find((h) => h.clave === t.hiloClave) : undefined;
+  const sugeridos = useMemo(() => {
+    const q = buscaHilo.trim().toLowerCase();
+    if (q === "") return [];
+    return HILOS_DISPONIBLES.filter(
+      (h) =>
+        h.clave.toLowerCase().includes(q) ||
+        h.nombre.toLowerCase().includes(q) ||
+        h.alias.some((a) => a.includes(q)),
+    ).slice(0, 6);
+  }, [buscaHilo]);
+
+  const largoDelMasLargo = Math.max(0, ...renglones.map((r) => r.length));
+
   return (
     <div>
-      <input
+      {/* EL CAMPO ES UN TEXTAREA Y NO UN INPUT porque el bordado de un uniforme
+       * casi nunca es una sola línea: es el nombre y debajo el puesto. Con un
+       * input, el segundo renglón no existía y la vendedora lo metía con un
+       * guion en la misma línea, que es lo que después sale mal bordado. */}
+      <textarea
         value={t.texto}
-        maxLength={MAX_CARACTERES_TEXTO}
+        rows={2}
         onChange={(e) => onCambiar({ ...t, texto: e.target.value })}
-        placeholder="Nombre, puesto o frase"
-        className="w-full rounded-xl border border-input bg-card px-3 py-2.5 text-base font-semibold outline-none focus:border-primary focus:ring-4 focus:ring-ring/20"
+        placeholder={"Nombre\nPuesto"}
+        aria-label="Texto que va bordado"
+        className="w-full resize-none rounded-xl border border-input bg-card px-3 py-2.5 text-base leading-snug font-semibold outline-none focus:border-primary focus:ring-4 focus:ring-ring/20"
       />
-      <p className="mt-1 text-right text-[10px] tabular-nums text-muted-foreground">
-        {t.texto.length}/{MAX_CARACTERES_TEXTO}
+      <p className="mt-1 flex flex-wrap items-center justify-between gap-2 text-[10px] text-muted-foreground">
+        <span>
+          Enter para otro renglón · hasta {MAX_RENGLONES_TEXTO}
+          {renglones.length > 0 &&
+            ` · ${renglones.length} ${renglones.length === 1 ? "renglón" : "renglones"}`}
+        </span>
+        {/* Los 24 caracteres dejan de ser un candado y pasan a ser lo que
+         * siempre fueron: el punto donde conviene avisar. El tope de verdad lo
+         * decide la posición y la talla, y lo decide el ERP al guardar. */}
+        {largoDelMasLargo > AVISA_PASANDO_CARACTERES && (
+          <span className="font-semibold tabular-nums text-warning-foreground">
+            {largoDelMasLargo} caracteres en un renglón
+          </span>
+        )}
       </p>
-      <div className="mt-1.5 grid grid-cols-[minmax(0,1fr)_auto] gap-2">
-        <div className="flex gap-1.5">
-          {FUENTES_TEXTO.map((f) => (
-            <button
-              key={f}
-              type="button"
-              onClick={() => onCambiar({ ...t, fuente: f })}
-              className={`flex-1 rounded-lg border py-2 text-xs font-bold ${
-                t.fuente === f
-                  ? "border-primary bg-brand-50 text-primary"
-                  : "border-border bg-card text-muted-foreground"
-              }`}
-              style={f === "Cursiva" ? { fontFamily: "cursive" } : undefined}
-            >
-              {f}
-            </button>
-          ))}
-        </div>
-        <label className="flex items-center gap-1.5 rounded-lg border border-border bg-card px-2">
-          <span className="text-[10px] font-bold text-muted-foreground uppercase">Hilo</span>
+
+      {/* ── El alto de letra ─────────────────────────────────────────────── */}
+      <p className="mt-3 mb-1.5 text-[10px] font-bold tracking-wider text-muted-foreground uppercase">
+        Alto de letra
+      </p>
+      <div className="flex flex-wrap items-center gap-1.5">
+        {ALTOS_DE_LETRA.map((cm) => (
+          <button
+            key={cm}
+            type="button"
+            onClick={() => onCambiar({ ...t, altoLetraCm: cm })}
+            className={`press min-h-11 rounded-lg border px-3 text-[13px] font-bold tabular-nums ${
+              Math.abs(t.altoLetraCm - cm) < 0.001
+                ? "border-primary bg-brand-50 text-primary"
+                : "border-border bg-card text-muted-foreground"
+            }`}
+          >
+            {cm} cm
+          </button>
+        ))}
+        <label className="flex items-center gap-1.5">
+          <span className="sr-only">Alto de letra exacto en centímetros</span>
           <input
-            type="color"
-            value={t.colorHex}
-            onChange={(e) => onCambiar({ ...t, colorHex: e.target.value })}
-            aria-label="Color de hilo"
-            className="size-7 cursor-pointer rounded border-0 bg-transparent p-0"
+            type="number"
+            inputMode="decimal"
+            step={0.1}
+            min={ALTO_LETRA_MIN}
+            max={ALTO_LETRA_MAX}
+            value={t.altoLetraCm}
+            onChange={(e) => {
+              const v = Number(e.target.value);
+              if (Number.isFinite(v))
+                onCambiar({
+                  ...t,
+                  altoLetraCm: Math.min(ALTO_LETRA_MAX, Math.max(ALTO_LETRA_MIN, v)),
+                });
+            }}
+            aria-label="Alto de letra exacto en centímetros"
+            className="h-11 w-20 rounded-lg border border-border bg-card px-2 text-center text-sm font-bold tabular-nums outline-none focus:border-primary focus:ring-4 focus:ring-ring/20"
           />
+          <span className="text-[11px] text-muted-foreground">cm</span>
         </label>
       </div>
-      <p className="mt-1.5 text-[10px] leading-snug text-warning-foreground">
-        Las dos fuentes son las reales del contrato de la API. El catálogo de colores de hilo de
-        fábrica sigue pendiente de confirmar.
+
+      {/* LA MEDIDA, EN VIVO. Es el dato que el flujo nunca dio: cuánto va a
+       * medir el bordado y cuánto cabe ahí. */}
+      {renglones.length > 0 && (
+        <p className="mt-2 text-[11px] leading-snug text-foreground">
+          <span className="font-bold tabular-nums">
+            {revision.medida.anchoCm.toFixed(1)} × {revision.medida.altoCm.toFixed(1)} cm
+          </span>
+          {pos.maxCm != null && (
+            <span className="text-muted-foreground">
+              {" "}
+              · en {enMostrador(pos.nombre).toLowerCase()} caben {pos.maxCm} cm
+            </span>
+          )}
+        </p>
+      )}
+
+      {/* EL AJUSTE QUE SOLO REDUCE. Regla del ERP: un arte que se pasa se baja;
+       * nunca se amplía para que llene bonito. */}
+      {noCabe && (
+        <button
+          type="button"
+          onClick={() => onCambiar({ ...t, altoLetraCm: cabe })}
+          className="press mt-2 inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-primary bg-brand-50 px-3 text-xs font-bold text-primary"
+        >
+          <Maximize2 className="size-3.5" />
+          Bajar la letra a {cabe.toFixed(2)} cm para que quepa
+        </button>
+      )}
+
+      {/* ── El hilo ──────────────────────────────────────────────────────── */}
+      <p className="mt-3 mb-1.5 text-[10px] font-bold tracking-wider text-muted-foreground uppercase">
+        Hilo
+      </p>
+      {hilo ? (
+        <div className="flex items-center gap-2 rounded-lg border border-primary bg-brand-50 px-3 py-2">
+          <span className="font-mono text-[11px] font-bold tabular-nums text-primary">
+            {hilo.clave}
+          </span>
+          <span className="min-w-0 flex-1 truncate text-xs font-semibold text-foreground">
+            {hilo.nombre}
+          </span>
+          <button
+            type="button"
+            onClick={() => onCambiar({ ...t, hiloClave: null })}
+            aria-label="Cambiar el hilo"
+            className="press grid size-9 shrink-0 place-items-center rounded-lg text-muted-foreground"
+          >
+            <X className="size-4" />
+          </button>
+        </div>
+      ) : (
+        <>
+          <div className="relative">
+            <Search className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground" />
+            <input
+              value={buscaHilo}
+              onChange={(e) => setBuscaHilo(e.target.value)}
+              placeholder="Busca por clave o color: 1018, rojo, navy…"
+              aria-label="Buscar el hilo en el catálogo"
+              className="h-11 w-full rounded-lg border border-input bg-card pr-3 pl-8 text-sm outline-none focus:border-primary focus:ring-4 focus:ring-ring/20"
+            />
+          </div>
+          {sugeridos.length > 0 && (
+            <ul className="mt-1.5 divide-y divide-border overflow-hidden rounded-lg border border-border">
+              {sugeridos.map((h) => (
+                <li key={h.clave}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onCambiar({ ...t, hiloClave: h.clave });
+                      setBuscaHilo("");
+                    }}
+                    className="press flex min-h-11 w-full items-center gap-2 bg-card px-3 text-left"
+                  >
+                    <span className="font-mono text-[11px] font-bold tabular-nums text-primary">
+                      {h.clave}
+                    </span>
+                    <span className="min-w-0 flex-1 truncate text-xs text-foreground">
+                      {h.nombre}
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </>
+      )}
+      <p className="mt-1 text-[10px] leading-snug text-muted-foreground">{AVISO_BUSQUEDA}</p>
+      {/* EL HILO ELEGIDO NO PINTA LA PREVIA, Y SE DICE. La carta IRIS trae la
+       * clave y el Pantone de cada hilo, no su valor de color, y del Pantone no
+       * se deriva el RGB (`datos-reales/negocio/colores-hilo.json`). Así que el
+       * texto se sigue dibujando en el color de marca: la clave que viaja al
+       * taller es la real, el color de la pantalla es solo para leerlo. */}
+      {hilo && !hilo.rgb && (
+        <p className="mt-1 text-[10px] leading-snug text-warning-foreground">
+          La carta IRIS no trae el valor de color de {hilo.clave}, así que la vista previa no puede
+          pintarlo: el texto se dibuja en el color de marca. Lo que se pide al taller es la clave.
+        </p>
+      )}
+
+      {/* ── Cómo se ve en la previa ──────────────────────────────────────── */}
+      <p className="mt-3 mb-1.5 text-[10px] font-bold tracking-wider text-muted-foreground uppercase">
+        Letra de la vista previa
+      </p>
+      <div className="flex gap-1.5">
+        {FUENTES_TEXTO.map((f) => (
+          <button
+            key={f}
+            type="button"
+            onClick={() => onCambiar({ ...t, fuente: f })}
+            className={`press min-h-11 flex-1 rounded-lg border text-xs font-bold ${
+              t.fuente === f
+                ? "border-primary bg-brand-50 text-primary"
+                : "border-border bg-card text-muted-foreground"
+            }`}
+            style={f === "Cursiva" ? { fontFamily: "cursive" } : undefined}
+          >
+            {f}
+          </button>
+        ))}
+      </div>
+
+      {/* ── El precio, con su artículo ───────────────────────────────────── */}
+      <p className="mt-3 flex flex-wrap items-baseline gap-x-2 gap-y-0.5 border-t border-border pt-2.5 text-xs">
+        <span className="font-bold tabular-nums text-foreground">
+          {precio != null ? formatoMXN(precio) : "sin precio en esta lista"}
+        </span>
+        <span className="font-mono text-[10px] text-muted-foreground">{articulo.sku}</span>
+        <span className="text-[10px] text-muted-foreground">{articulo.descripcion}</span>
+      </p>
+      {precio == null && (
+        <p className="mt-1 text-[10px] leading-snug text-warning-foreground">
+          El artículo de texto no cotiza en la lista {lista}. No se cobra en cero: hay que
+          confirmarlo con tu asesor antes de cerrar.
+        </p>
+      )}
+
+      {/* ── Lo que hay que corregir y lo que no se puede afirmar ─────────── */}
+      {revision.problemas.length > 0 && (
+        <ul className="mt-2 space-y-1 rounded-lg border border-warning bg-warning/10 px-2.5 py-2">
+          {revision.problemas.map((m) => (
+            <li key={m} className="text-[11px] leading-snug text-warning-foreground">
+              {m}
+            </li>
+          ))}
+        </ul>
+      )}
+      <p className="mt-2 text-[10px] leading-snug text-muted-foreground">
+        {revision.medida.porQueEstimada} {MOTIVO_SIN_ALTO_MINIMO}
+      </p>
+      <p className="mt-1 text-[10px] leading-snug text-muted-foreground">
+        Las dos letras de arriba son las de la vista previa, no las de la máquina: el catálogo de
+        tipos de letra del ERP todavía no llega, así que el bordado se pide con el tipo de letra que
+        confirme Bordados.
       </p>
     </div>
   );

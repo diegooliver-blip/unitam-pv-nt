@@ -28,10 +28,11 @@ async function hastaElPaso3(page: Page) {
   await page.getByPlaceholder("833 123 4567").fill("8331234567");
   await page.getByRole("button", { name: /venta de mostrador/i }).click();
   await page.locator("img[src*='/prendas/']").first().click();
+  /* La cantidad por talla ya no son burbujas: es un campo por talla. */
   await page
-    .getByRole("button", { name: /agregar pieza/i })
+    .getByLabel(/Cantidad exacta talla/i)
     .first()
-    .click();
+    .fill("1");
   await page.getByRole("button", { name: "Al carrito" }).click();
   /* Al carrito y ya está en el estudio: en v35 el lienzo se transforma solo
    * —el bloque abierto lo decide el primer hueco del pedido, y con prendas
