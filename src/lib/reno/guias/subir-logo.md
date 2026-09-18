@@ -2,8 +2,10 @@
 
 ## Tres caminos
 
-1. **Ya está digitalizado.** El cliente registrado tiene sus logotipos en el
-   índice de la sucursal, con su clave. No se vuelve a cobrar digitalización.
+1. **Ya está digitalizado.** Si en el índice de la sucursal hay logotipos a
+   nombre de ese cliente, ya tienen clave y no se vuelve a cobrar la
+   digitalización. Se buscan igual para cualquier cliente: venir o no de la
+   base del ERP no cambia lo que hay a su nombre.
 2. **Arte nuevo desde la tablet.** Se sube el archivo y el estudio de logotipos
    lo calibra en un clic: quita el fondo, ajusta dimensiones y formato.
 3. **Desde el celular del cliente.** Se muestra un código QR, el cliente lo

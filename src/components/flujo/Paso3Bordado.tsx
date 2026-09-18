@@ -64,6 +64,7 @@ import { SobreLaPantalla } from "@/components/SobreLaPantalla";
 import { RecibimosTuLogo } from "@/components/erp/RecibimosTuLogo";
 import { EstudioDeBordado } from "@/components/erp/EstudioDeBordado";
 import { clavePosicion, posicionesDelModelo, type AjusteDeLogotipo } from "@/lib/ajuste-logo";
+import { hayNombreParaBuscar } from "@/lib/logos-busqueda";
 import type { PosicionPrevia } from "@/lib/bordado";
 import { HILOS_DISPONIBLES, AVISO_BUSQUEDA } from "@/lib/catalogo-hilos";
 import { anchoTextoPct, TextoEnLaPrenda } from "@/components/erp/TextoEnLaPrenda";
@@ -916,7 +917,6 @@ function Editor({ partida, generando }: { partida: Partida; generando: boolean }
                   <Logo
                     el={el}
                     cliente={encabezado.cliente}
-                    registrado={encabezado.registrado}
                     cmDestino={cmDeTamano(pos, el.tamano)}
                     onElegir={(logo, logoNombre, arteDelCliente) =>
                       setEleccion(partida.id, renglon.sku, enfocada, {
@@ -1259,9 +1259,13 @@ function Bloque({
   );
 }
 
-/* ── Logotipo: dos caminos ──────────────────────────────────────────────────
- * 1. Cliente registrado: sus logotipos ya están digitalizados, se listan.
- * 2. Cliente nuevo: busca en el índice o trae su arte (celular o tablet).
+/* ── Logotipo: dos caminos, IGUALES PARA TODO EL MUNDO ─────────────────────
+ * 1. Los logotipos que ya existen a nombre de ese cliente: se listan.
+ * 2. El índice completo, o el arte que trae (celular o tablet).
+ *
+ * El primer camino ya no depende de por dónde se capturó al cliente. Ver
+ * `logotiposANombreDe` en `@/lib/logos-busqueda`, que es donde está contado
+ * por qué esa diferencia era un defecto y no una regla.
  */
 
 /** Los centímetros del arte, para poder compararlo contra el máximo.
@@ -1346,13 +1350,11 @@ function useMedidaDelArte(src: string, cmDestino: number | null) {
 function Logo({
   el,
   cliente,
-  registrado,
   cmDestino,
   onElegir,
 }: {
   el: Eleccion;
   cliente: string;
-  registrado: boolean;
   cmDestino: number | null;
   onElegir: (clave: string, nombre: string, arteDelCliente: boolean) => void;
 }) {
@@ -1481,20 +1483,25 @@ function Logo({
 
   useEffect(() => setRecientes(leerRecientes()), []);
 
-  /* Camino 1: los logotipos que este cliente ya tiene digitalizados. */
+  /* Camino 1: los logotipos que ya existen a nombre de este cliente.
+   *
+   * Lo único que se pregunta es si hay un nombre que buscar. Que el cliente
+   * venga o no de la base del ERP no cambia el resultado —el emparejamiento es
+   * por nombre exacto— y durante mucho tiempo sí cambió la pantalla: el mismo
+   * cliente capturado como nuevo no veía sus propios logotipos. */
   useEffect(() => {
-    if (!registrado || cliente.trim().length < 3) {
+    if (!hayNombreParaBuscar(cliente)) {
       setSuyos(null);
       return;
     }
     let vivo = true;
-    import("@/lib/logos-norte").then((m) => {
-      if (vivo) setSuyos(m.logosDeCliente(cliente));
+    import("@/lib/logos-busqueda").then((m) => {
+      if (vivo) setSuyos(m.logotiposANombreDe(cliente));
     });
     return () => {
       vivo = false;
     };
-  }, [registrado, cliente]);
+  }, [cliente]);
 
   useEffect(() => {
     if (q.trim().length < 2) {
@@ -1753,8 +1760,8 @@ function Logo({
 
   return (
     <div>
-      {/* Camino 1 */}
-      {registrado && (
+      {/* Camino 1 · el mismo para todos: basta con que haya un nombre. */}
+      {hayNombreParaBuscar(cliente) && (
         <div className="mb-2.5 rounded-xl border border-success/40 bg-success/8 px-3 py-2.5">
           <p className="flex items-center gap-1.5 text-[11px] font-bold text-success">
             <BadgeCheck className="size-3.5" />

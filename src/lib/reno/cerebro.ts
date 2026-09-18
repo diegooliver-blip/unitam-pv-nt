@@ -138,22 +138,24 @@ function verProducto(a: Json, lista: Lista) {
 }
 
 async function buscarLogo(a: Json, ctx: Contexto) {
-  const m = await import("@/lib/logos-norte");
+  const m = await import("@/lib/logos-busqueda");
   const consulta = String(a["consulta"] ?? "").trim();
   const soloSuyos = a["soloDelCliente"] === true || consulta.length < 2;
-  const filas = soloSuyos
-    ? ctx.registrado
-      ? m.logosDeCliente(ctx.nombre, 8)
-      : []
-    : m.buscarLogos(consulta, 8);
+  /* NO SE PREGUNTA SI EL CLIENTE VENÍA DE LA BASE. RENO buscaba los logotipos
+   * propios solo para el cliente registrado y al resto le contestaba "no tiene
+   * logotipos propios", que además de desigual era falso: el mismo nombre sí
+   * los tenía. El emparejamiento es por nombre exacto y vale para todos.
+   * Ver `logotiposANombreDe` en `@/lib/logos-busqueda`. */
+  const filas = soloSuyos ? m.logotiposANombreDe(ctx.nombre, 8) : m.buscarLogos(consulta, 8);
+  const { LOGOS_NORTE } = await import("@/lib/logos-norte");
   return {
     /* Solo clave y nombre. El dueño se devuelve nada más cuando es el propio
      * cliente que se está atendiendo: los datos de terceros no viajan. */
     logotipos: filas.map((f) => ({ clave: f[0], nombre: f[1], arteDisponible: f[3] === 1 })),
-    total: m.LOGOS_NORTE.length,
+    total: LOGOS_NORTE.length,
     aviso:
-      soloSuyos && !ctx.registrado
-        ? "El cliente no viene de la base: no tiene logotipos propios."
+      soloSuyos && filas.length === 0
+        ? `No hay logotipos a nombre de ${ctx.nombre || "este cliente"} en el índice.`
         : null,
   };
 }
@@ -441,7 +443,10 @@ export async function turno(data: Peticion): Promise<Pensamiento> {
     ).join("\n");
 
     const situacion = [
-      `Cliente: ${ctx.nombre || "sin identificar"}${ctx.registrado ? " (registrado: sus logotipos ya están digitalizados)" : " (nuevo)"}.`,
+      /* Se le dice a RENO si el cliente viene de la base porque de eso depende
+       * el CRÉDITO —hace falta línea autorizada—, no los logotipos: esos se
+       * buscan igual para todos. */
+      `Cliente: ${ctx.nombre || "sin identificar"}${ctx.registrado ? " (viene de la base del ERP)" : " (alta nueva)"}.`,
       `Sucursal ${ctx.sucursal}. Lista de precios ${lista}.`,
       `Pantalla actual: ${["bienvenida", "cliente", "prendas", "bordado", "revisar y cerrar"][ctx.paso + 1] ?? "prendas"}.`,
       "",

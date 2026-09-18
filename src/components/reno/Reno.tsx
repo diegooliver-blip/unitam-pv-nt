@@ -735,7 +735,6 @@ export function Reno({
               <SelectorLogos
                 consulta={m.accion.consulta}
                 cliente={encabezado.cliente}
-                registrado={encabezado.registrado}
                 {...(onSubirLogo ? { onSubirLogo } : {})}
                 onElegir={(fila) =>
                   elegirLogo(
@@ -1206,13 +1205,11 @@ function TarjetaOpcion({
 function SelectorLogos({
   consulta,
   cliente,
-  registrado,
   onElegir,
   onSubirLogo,
 }: {
   consulta: string | null;
   cliente: string;
-  registrado: boolean;
   onElegir: (fila: FilaLogo) => void;
   onSubirLogo?: () => void;
 }) {
@@ -1225,12 +1222,12 @@ function SelectorLogos({
   useEffect(() => {
     let vivo = true;
     import("@/lib/logos-busqueda").then((m) => {
-      if (vivo) setSug(m.sugerirLogos(cliente, consulta, registrado));
+      if (vivo) setSug(m.sugerirLogos(cliente, consulta));
     });
     return () => {
       vivo = false;
     };
-  }, [cliente, consulta, registrado]);
+  }, [cliente, consulta]);
 
   useEffect(() => {
     const t = q.trim();
@@ -1363,9 +1360,11 @@ function SelectorLogos({
 
       {sug !== null && grupos.length === 0 && (
         <p className="mt-2 text-[11px] leading-snug text-muted-foreground">
-          {registrado
-            ? `No hay logotipos a nombre de ${cliente} en el índice, y no te muestro los de otros clientes para no ensuciar la lista.`
-            : "El cliente no viene de la base, así que no tiene logotipos propios."}{" "}
+          {/* UN SOLO MENSAJE. Antes había uno para el cliente de la base y
+           * otro —"no tiene logotipos propios"— para el capturado como nuevo,
+           * que además era falso: el mismo nombre sí tenía logotipos, solo que
+           * no se los buscábamos. */}
+          {`No hay logotipos a nombre de ${cliente} en el índice, y no te muestro los de otros clientes para no ensuciar la lista.`}{" "}
           Búscalo por nombre aquí arriba — hay {sug.total.toLocaleString("es-MX")} en el índice — o
           sube su arte.
         </p>

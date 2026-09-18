@@ -99,7 +99,7 @@ export const HERRAMIENTAS: readonly Herramienta[] = [
   {
     nombre: "buscar_logo",
     descripcion:
-      "Busca en el índice de logotipos de la sucursal y devuelve clave, nombre y si su arte está publicado. Úsala para ofrecerle al cliente registrado sus propios logotipos, o para encontrar uno por nombre cuando lo dicte. No la uses para elegir tú el logotipo: hay decenas con la misma descripción y el bordado se produce con la clave, así que siempre propones y la persona toca. Devuelve solo clave y nombre, nunca datos del cliente dueño del logotipo más allá de su nombre comercial.",
+      "Busca en el índice de logotipos de la sucursal y devuelve clave, nombre y si su arte está publicado. Úsala para ofrecerle al cliente los logotipos que ya existen a su nombre —vale para cualquier cliente, venga o no de la base del ERP—, o para encontrar uno por nombre cuando lo dicte. No la uses para elegir tú el logotipo: hay decenas con la misma descripción y el bordado se produce con la clave, así que siempre propones y la persona toca. Devuelve solo clave y nombre, nunca datos del cliente dueño del logotipo más allá de su nombre comercial.",
     riesgo: "verde",
     lado: "servidor",
     escribe: false,
