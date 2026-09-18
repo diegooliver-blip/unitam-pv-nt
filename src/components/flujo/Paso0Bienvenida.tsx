@@ -42,14 +42,15 @@ export function Paso0Bienvenida({
     <div className="mx-auto w-full max-w-4xl">
       <header className="flex flex-col items-center text-center">
         <span className="entra-escena">
-          {/* TRES VECES EL TAMANO QUE TENIA. La bienvenida es la unica pantalla
-           * sin pedido que armar, asi que aqui el orbe no compite con nada: es
-           * lo primero que se ve y lo que establece que esto no es el ERP. 312
-           * px caben holgados en los 834 de la tablet vertical, que es el
-           * equipo real, y siguen cabiendo en un telefono de 400 con sus
-           * margenes. Los anillos giran igual: la animacion es la misma, solo
-           * que ahora se ve. */}
-          <OrbeReno tam={312} />
+          {/* DOS VECES EL TAMANO ORIGINAL, no tres.
+           *
+           * Se subio de 104 a 312 y se bajo un paso: a 312 el orbe se comia la
+           * pantalla y empujaba el titulo y las dos burbujas —que son lo unico
+           * que hay que tocar aqui— por debajo del pliegue en la tablet. A 208
+           * sigue siendo lo primero que se ve y los anillos se siguen viendo
+           * girar, que era lo que a 104 se perdia, pero el titulo y los dos
+           * caminos vuelven a caber arriba sin bajar. */}
+          <OrbeReno tam={208} />
         </span>
 
         <img
