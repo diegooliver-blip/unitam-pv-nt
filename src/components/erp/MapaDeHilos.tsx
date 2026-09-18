@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
-import { Check, RotateCcw, Search, TriangleAlert, X } from "lucide-react";
+import { Check, ChevronDown, RotateCcw, Search, TriangleAlert, X } from "lucide-react";
 import { distanciaRgb, type Hilo, type Rgb } from "@/lib/logo-compilador";
 import { leerColoresDelArte } from "@/lib/leer-colores";
 import { MAX_HILOS } from "@/lib/limites-logo";
@@ -158,6 +158,10 @@ export function MapaDeHilos({
   const [hiloElegido, setHiloElegido] = useState<Hilo | null>(null);
   const [areaElegida, setAreaElegida] = useState<string | null>(null);
   const [leyendo, setLeyendo] = useState(false);
+  /* AYUDA QUE SE LEE UNA VEZ EN LA VIDA. Cerrada por defecto: el porqué de
+   * "un área no siempre es un hilo" no hace falta imprimirlo cada vez que se
+   * abre la pantalla, con `.disclose` queda a un toque. */
+  const [ayudaAbierta, setAyudaAbierta] = useState(false);
   const imagen = useRef<HTMLImageElement>(null);
   /* El arte SIN textura, montado fuera de la vista: es de donde se leen los
    * pixeles cuando alguien toca. No se enseña, se consulta. */
@@ -341,14 +345,15 @@ export function MapaDeHilos({
       className="mt-6 rounded-2xl border border-border bg-card p-4"
       data-testid="mapa-de-hilos"
     >
-      <header className="flex flex-wrap items-center justify-between gap-2">
+      <header className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 className="font-display text-base font-semibold text-foreground">
+          {/* TÍTULO DE MARCA, más grande. Playfair Display a peso 600 —el
+           * único que se cargó—, para que el nombre del apartado no compita
+           * con el texto de al lado y se sepa dónde arranca la pantalla. */}
+          <h2 className="font-marca text-xl font-semibold text-foreground">
             Un hilo por cada área
           </h2>
-          <p className="mt-0.5 text-xs text-muted-foreground">
-            El sistema propone; tú corriges. Toca un área del dibujo para cambiarle el hilo.
-          </p>
+          <p className="mt-0.5 text-xs text-muted-foreground">El sistema propone; tú corriges.</p>
         </div>
         <button
           type="button"
@@ -408,12 +413,20 @@ export function MapaDeHilos({
         >
           {/* ── El dibujo, tocable ────────────────────────────────────── */}
           <div className="min-w-0">
+            {/* TÍTULO DE HERRAMIENTA, EN UNA LÍNEA. Antes esto era un dibujo
+             * sin nombre con un párrafo largo debajo: nadie llegando por
+             * primera vez sabía que esta caja era "el dibujo" y no parte de
+             * la lista de al lado. */}
+            <h3 className="font-marca text-sm font-semibold text-foreground">El dibujo</h3>
+            <p className="mt-0.5 text-[11px] text-muted-foreground">
+              Toca el área que lleva el hilo elegido.
+            </p>
             {fuente && (
               <button
                 type="button"
                 onClick={tocarElLogo}
                 aria-label="Logotipo. Toca el área que lleva el hilo elegido."
-                className="block w-full cursor-crosshair rounded-xl border border-border bg-[repeating-conic-gradient(#0000_0_25%,#8881_0_50%)_50%/16px_16px]"
+                className="mt-2 block w-full cursor-crosshair rounded-xl border border-border bg-[repeating-conic-gradient(#0000_0_25%,#8881_0_50%)_50%/16px_16px]"
                 data-testid="logo-tocable"
               >
                 <img ref={imagen} src={visible ?? undefined} alt="" className="w-full" />
@@ -431,15 +444,42 @@ export function MapaDeHilos({
                 )}
               </button>
             )}
-            <p className="mt-2 text-[11px] text-muted-foreground">
-              Toca sobre el logotipo el área que lleva el hilo elegido. Los tonos que la máquina
-              bordaría con el mismo cono cuentan como uno: un logotipo rojo es un hilo, no ocho.
-            </p>
+            {/* AYUDA QUE SOLO HACE FALTA LEER UNA VEZ, COLAPSADA CON
+             * `.disclose`: el porqué de "un área no siempre es un hilo" no
+             * necesita estar siempre impreso para volver a explicar algo que
+             * ya se entendió la primera vez. */}
+            {/* `min-h-11`: 44 px de blanco de dedo, aunque el texto sea
+             * chico —misma regla que ya cumplen los toques de un solo dedo
+             * de más abajo. */}
+            <button
+              type="button"
+              onClick={() => setAyudaAbierta((v) => !v)}
+              aria-expanded={ayudaAbierta}
+              className="mt-1 flex min-h-11 items-center gap-1 text-[11px] font-semibold text-muted-foreground"
+            >
+              <ChevronDown
+                className={`size-3 shrink-0 transition-transform duration-300 ${
+                  ayudaAbierta ? "rotate-180" : ""
+                }`}
+                aria-hidden
+              />
+              Por qué un área no siempre es un hilo
+            </button>
+            <div className="disclose -mt-2" data-abierto={ayudaAbierta}>
+              <p className="pt-1.5 text-[11px] text-muted-foreground">
+                Los tonos que la máquina bordaría con el mismo cono cuentan como uno: un logotipo
+                rojo es un hilo, no ocho.
+              </p>
+            </div>
           </div>
 
           {/* ── Las áreas ─────────────────────────────────────────────── */}
           <div className="min-w-0">
-            <ul className="grid gap-2" data-testid="areas">
+            <h3 className="font-marca text-sm font-semibold text-foreground">Las áreas</h3>
+            <p className="mt-0.5 text-[11px] text-muted-foreground">
+              Cada una lleva un hilo: tócala para asignarle el que buscaste.
+            </p>
+            <ul className="mt-2 grid gap-2" data-testid="areas">
               {mapa.areas.map((a) => {
                 const sugerencia = a.hiloClave == null ? sugerenciaOriginalDe(a.id) : null;
                 return (
@@ -536,7 +576,11 @@ export function MapaDeHilos({
            * ninguna de las dos. */}
           <div className={`min-w-0 sm:col-span-2 ${amplio ? "lg:col-span-1" : ""}`}>
             <div className={amplio ? "lg:mt-0" : ""}>
-              <label className="flex items-center gap-2 rounded-xl border border-border bg-background px-3 py-2">
+              <h3 className="font-marca text-sm font-semibold text-foreground">Buscar hilo</h3>
+              <p className="mt-0.5 text-[11px] text-muted-foreground">
+                De los {CUANTOS_DISPONIBLES} hilos reales del catálogo.
+              </p>
+              <label className="mt-2 flex items-center gap-2 rounded-xl border border-border bg-background px-3 py-2">
                 <Search className="size-4 text-muted-foreground" aria-hidden />
                 <input
                   value={termino}

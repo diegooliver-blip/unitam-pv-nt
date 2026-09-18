@@ -111,15 +111,17 @@ export function Paso3Bordado({
 
   return (
     <div className="mx-auto w-full max-w-6xl">
+      {/* TIPOGRAFÍA DE MARCA EN EL TÍTULO: font-marca es Playfair Display, el
+       * mismo token --font-family-display leído en vivo de unitam.com. El
+       * contraste con el Geist de todo lo demás es la señal de "esto es un
+       * título", sin depender solo del tamaño. El texto de apoyo que había
+       * aquí ("sigue los cuatro puntos...") se quita: los números 1,2,3,4 de
+       * abajo, ahora grandes, ya dicen por sí solos que hay una secuencia. */}
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h2 className="mt-1 font-display text-3xl font-semibold text-foreground sm:text-4xl">
+          <h2 className="mt-1 font-marca text-4xl font-semibold text-foreground sm:text-5xl">
             Personaliza el bordado
           </h2>
-          <p className="mt-1.5 max-w-lg text-sm text-muted-foreground">
-            Sigue los cuatro puntos de la izquierda. La prenda de la derecha te muestra cómo va
-            quedando.
-          </p>
         </div>
         <label className="flex cursor-pointer items-center gap-2.5 rounded-xl border border-border bg-card px-3.5 py-2.5">
           <input
@@ -717,11 +719,11 @@ function Editor({ partida, generando }: { partida: Partida; generando: boolean }
       {/* El espaciado entre bloques ya lo pone cada Bloque (borde superior +
        * relleno): un space-y aquí encima lo duplicaría. */}
       <div className="[&>section]:stagger">
-        <Bloque
-          n={1}
-          titulo="¿Para qué talla?"
-          ayuda="Cada talla puede llevar logotipos distintos."
-        >
+        {/* RESUMEN: la ayuda que traía este bloque ("cada talla puede llevar
+         * logotipos distintos") ya la dice cada botón de abajo —"N
+         * logotipos" / "sin logotipos" por talla—; repetirla arriba era el
+         * mismo dato dos veces. */}
+        <Bloque n={1} titulo="¿Para qué talla?">
           <div className="flex flex-wrap gap-1.5">
             {renglones.map((r) => {
               const n = bordadosDeRenglon(r).length;
@@ -772,10 +774,14 @@ function Editor({ partida, generando }: { partida: Partida; generando: boolean }
           )}
         </Bloque>
 
+        {/* RESUMEN: "toca una parte para trabajar en ella" se quita de la
+         * ayuda porque el propio grid de posiciones, de botones, ya invita a
+         * tocarlo. Se queda solo el dato que el grid no dice: se puede
+         * repetir posición. */}
         <Bloque
           n={2}
-          titulo={`¿En qué parte de la prenda?`}
-          ayuda={`Toca una parte para trabajar en ella. Puedes poner varios logotipos en las ${renglon.talla}.`}
+          titulo="¿En qué parte de la prenda?"
+          ayuda={`Puedes poner varios logotipos en las ${renglon.talla}.`}
         >
           {/* Se dice en voz alta en qué posición se está: los pasos 3 y 4 de
            * abajo cambian según esta, y sin decirlo la pantalla parecía
@@ -858,10 +864,18 @@ function Editor({ partida, generando }: { partida: Partida; generando: boolean }
 
         {el && (
           <>
+            {/* RESUMEN: la ayuda ya no repite las dos opciones de abajo
+             * ("Un logotipo del catálogo, el arte del cliente, o un texto
+             * bordado" vs. los botones "Un logotipo"/"Un texto"); solo
+             * agrega lo que los botones no dicen —que "Un logotipo" cubre
+             * tanto el catálogo como el arte que trae el cliente—. El aviso
+             * de que el estudio limpia el arte del cliente se quita: es una
+             * ayuda que se lee una vez en la vida y el propio botón AJUSTAR
+             * LOGOTIPO, cuando aplica, ya lleva ahí a esa pantalla. */}
             <Bloque
               n={3}
               titulo={`¿Qué va en ${pos.nombre.toLowerCase()}?`}
-              ayuda="Un logotipo del catálogo, el arte del cliente, o un texto bordado."
+              ayuda="Del catálogo, o el arte del cliente."
             >
               <div className="flex gap-1.5">
                 {(
@@ -885,13 +899,6 @@ function Editor({ partida, generando }: { partida: Partida; generando: boolean }
                   </button>
                 ))}
               </div>
-              {el.modo === "imagen" && (
-                <p className="mt-2 flex items-start gap-1.5 rounded-lg bg-secondary/70 px-2.5 py-2 text-[10px] leading-snug text-muted-foreground">
-                  <Wand2 className="mt-0.5 size-3 shrink-0 text-primary" />
-                  Si el cliente trae su arte y viene con fondo, chueco o borroso, el estudio de
-                  diseño lo limpia aquí mismo y genera el logotipo final.
-                </p>
-              )}
               <div className="mt-3">
                 {el.modo === "imagen" ? (
                   <Logo
@@ -916,11 +923,11 @@ function Editor({ partida, generando }: { partida: Partida; generando: boolean }
               </div>
             </Bloque>
 
-            <Bloque
-              n={4}
-              titulo="¿De qué tamaño y con qué técnica?"
-              ayuda="El tamaño en centímetros es el real de esa parte de la prenda."
-            >
+            {/* RESUMEN: la ayuda decía "el tamaño en centímetros es el real
+             * de esa parte de la prenda", pero cada botón de tamaño ya
+             * enseña su cm justo debajo de la etiqueta: quitarla no calla
+             * ningún dato, lo deja en un solo lugar. */}
+            <Bloque n={4} titulo="¿De qué tamaño y con qué técnica?">
               <p className="mb-1.5 text-[10px] font-bold tracking-wider text-muted-foreground uppercase">
                 Tamaño
               </p>
@@ -1216,18 +1223,25 @@ function Bloque({
 }) {
   /* SIN CAJA PROPIA: cada bloque ya vive dentro de la hoja de papel del
    * pedido; un borde superior separa un bloque del siguiente sin apilar
-   * tarjeta sobre tarjeta ni sombra sobre sombra. */
+   * tarjeta sobre tarjeta ni sombra sobre sombra. Lo que ahora separa un
+   * apartado del que sigue es AIRE (py más alto) y el contraste del número y
+   * el título, no una línea nueva.
+   *
+   * EL NÚMERO Y EL TÍTULO EN font-marca: son la señal de "dónde voy" —hoy
+   * pesaban lo mismo que el texto de apoyo de al lado y se perdían. La ayuda
+   * de abajo se queda en Geist y chica a propósito: es la letra pequeña, no
+   * la que hay que leer de un vistazo. */
   return (
-    <section className="border-t border-border/60 py-3.5 first:border-t-0 first:pt-0">
-      <div className="mb-2.5 flex items-start gap-2.5">
-        <span className="mt-0.5 grid size-6 shrink-0 place-items-center rounded-full bg-navy text-[11px] font-bold text-white">
+    <section className="border-t border-border/60 py-5 first:border-t-0 first:pt-0">
+      <div className="mb-3 flex items-start gap-3">
+        <span className="mt-0.5 grid size-9 shrink-0 place-items-center rounded-full bg-navy font-marca text-base font-semibold text-white">
           {n}
         </span>
         <div className="min-w-0">
-          <h3 className="text-sm leading-tight font-bold text-foreground">{titulo}</h3>
-          {ayuda && (
-            <p className="mt-0.5 text-[11px] leading-snug text-muted-foreground">{ayuda}</p>
-          )}
+          <h3 className="font-marca text-xl leading-tight font-semibold text-foreground">
+            {titulo}
+          </h3>
+          {ayuda && <p className="mt-1 text-xs leading-snug text-muted-foreground">{ayuda}</p>}
         </div>
       </div>
       {children}

@@ -97,8 +97,20 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
       {
+        /* PLAYFAIR DISPLAY ES LA TIPOGRAFIA DE MARCA, y hasta hoy no se cargaba.
+         *
+         * `packages/design-system/tokens.css` la declara desde el principio
+         * (`--font-family-display: "Playfair Display"`), y la auditoria la
+         * confirma leida EN VIVO de unitam.com, no elegida por gusto
+         * (`docs/AUDITORIA GENERAL.md`). Pero la app solo pedia Geist, asi que
+         * el token apuntaba a una fuente que el navegador nunca recibia y todo
+         * caia al mismo palo seco.
+         *
+         * Se carga solo el peso 600: es para titulos y para enfasis, no para
+         * leer parrafos, y cada peso extra es red que la tablet gasta en el
+         * mostrador. */
         rel: "stylesheet",
-        href: "https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap",
+        href: "https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&family=Playfair+Display:wght@600&display=swap",
       },
       {
         rel: "stylesheet",

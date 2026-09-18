@@ -772,7 +772,7 @@ function FichaPrenda({
                      * Tocar la misma burbuja otra vez la apaga. El semáforo
                      * de existencia y el precio quedan arriba, siempre a la
                      * vista: estas burbujas nunca los tapan. */}
-                    <div className="flex flex-wrap items-center gap-1.5 px-3 pb-2.5">
+                    <div className="flex flex-wrap items-center gap-0 px-3 pb-2.5">
                       {Array.from({ length: 10 }, (_, idx) => idx + 1).map((num) => (
                         <button
                           key={num}
@@ -785,13 +785,34 @@ function FichaPrenda({
                            * palabras rompe el match ("Agregar 5 pieza" ya no
                            * contiene "agregar pieza"). La cantidad va después. */
                           aria-label={`Agregar pieza talla ${s.talla}, cantidad ${num}`}
-                          className={`touch press grid size-14 shrink-0 place-items-center rounded-full text-base font-bold tabular-nums ${
-                            n === num
-                              ? "bg-primary text-primary-foreground"
-                              : "border border-border bg-card text-foreground active:border-primary active:text-primary"
-                          }`}
+                          /* CHICAS DE VER, GRANDES DE TOCAR. Y las dos cosas a
+                           * la vez, que es el punto.
+                           *
+                           * Se pidieron al menos la mitad de chicas. La mitad de
+                           * 56 px son 28, y por debajo de 44 un dedo deja de
+                           * acertar -hay una regla dura del proyecto y una
+                           * prueba que la mide-. Aqui eso no cuesta nada
+                           * cobrarlo dos veces: el CIRCULO que se ve mide 28 px
+                           * y el area que responde al toque mide 44, porque el
+                           * boton lleva ese circulo dentro con ocho pixeles de
+                           * aire alrededor.
+                           *
+                           * Visualmente la fila pesa la mitad; para el dedo no
+                           * cambio nada. Equivocar la cantidad de una talla es
+                           * mandar a bordar piezas de mas, asi que el area de
+                           * toque no es donde se ahorra. */
+                          className="press grid min-h-11 min-w-11 shrink-0 place-items-center rounded-full"
                         >
-                          {num}
+                          <span
+                            aria-hidden
+                            className={`grid size-7 place-items-center rounded-full text-[13px] font-bold tabular-nums transition-colors ${
+                              n === num
+                                ? "bg-primary text-primary-foreground"
+                                : "border border-border bg-card text-foreground"
+                            }`}
+                          >
+                            {num}
+                          </span>
                         </button>
                       ))}
                       {/* Para más de diez: se abre un campo para escribir la

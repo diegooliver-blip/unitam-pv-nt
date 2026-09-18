@@ -321,7 +321,12 @@ export function AjustarLogotipo({
       {/* ── El resultado ───────────────────────────────────────────────── */}
       {r && !trabajando && (
         <section className="mt-3 rounded-2xl border border-border bg-card p-4">
-          <h3 className="text-[11px] font-bold tracking-[0.14em] text-primary uppercase">
+          {/* TÍTULOS DE APARTADO EN font-marca (Playfair Display, peso 600):
+           * el mismo contraste que ya usa Paso3Bordado.tsx para separar, de
+           * un vistazo, dónde termina un bloque y empieza el siguiente. Esta
+           * pantalla encadena varios —resultado, antes y después, medida,
+           * bitácora, reparos— que antes pesaban todos igual. */}
+          <h3 className="font-marca text-xl font-semibold text-primary">
             {dudoso ? "Hace falta revisarlo" : "Logotipo ajustado"}
           </h3>
 
@@ -329,7 +334,10 @@ export function AjustarLogotipo({
            * detectado se dibuja ENCIMA del resultado: es la prueba de que el
            * sistema no solo quitó el fondo, sino que sabe dónde termina el
            * arte. */}
-          <div className="mt-3 grid grid-cols-2 gap-4">
+          <h4 className="mt-3 font-marca text-base font-semibold text-foreground">
+            Antes y después
+          </h4>
+          <div className="mt-2 grid grid-cols-2 gap-4">
             <figure>
               <figcaption className="mb-1 text-[11px] font-bold text-muted-foreground uppercase">
                 Original
@@ -453,7 +461,7 @@ export function AjustarLogotipo({
            * misma pantalla. */}
           {mostrarAroPropio && r.lista && r.anchoCm != null && r.altoCm != null && (
             <div className="mt-4 rounded-xl border border-border bg-background p-3">
-              <p className="mb-2 text-[11px] font-bold tracking-wide text-muted-foreground uppercase">
+              <p className="mb-2 font-marca text-base font-semibold text-foreground">
                 Dentro del bastidor
               </p>
               <PreviaDelAro
@@ -468,14 +476,17 @@ export function AjustarLogotipo({
             </div>
           )}
 
-          {/* La medida, en grande, con el aro al lado: es la respuesta que
-           * mostrador necesita de un vistazo, sin leer la bitácora. */}
-          <div className="mt-4 flex flex-wrap items-end gap-6 rounded-xl border border-border bg-background p-3">
+          {/* LA MEDIDA ES EL DATO PROTAGONISTA de esta pantalla: mostrador la
+           * lee de un vistazo, sin bajar a la bitácora. Tarjeta con el mismo
+           * acento (border-primary/30 + bg-brand-50) que ya usa arriba el
+           * botón de técnica elegida, y el número más grande de toda la
+           * pantalla — nada compite con él. */}
+          <div className="mt-4 flex flex-wrap items-end gap-6 rounded-xl border border-primary/30 bg-brand-50 p-4">
             <div>
-              <span className="block text-[11px] font-bold tracking-wide text-muted-foreground uppercase">
+              <span className="block text-[11px] font-bold tracking-wide text-primary uppercase">
                 Medida
               </span>
-              <p className="font-mono text-3xl font-bold tabular-nums text-foreground">
+              <p className="font-mono text-4xl font-bold tabular-nums text-foreground">
                 {r.anchoCm != null && r.altoCm != null
                   ? `${anchoAnimado.toFixed(1)} × ${altoAnimado.toFixed(1)} cm`
                   : "sin determinar"}
@@ -486,7 +497,7 @@ export function AjustarLogotipo({
                 <span className="block text-[11px] font-bold tracking-wide text-muted-foreground uppercase">
                   Aro
                 </span>
-                <p className="font-mono text-xl font-bold tabular-nums text-foreground">
+                <p className="font-mono text-2xl font-bold tabular-nums text-foreground">
                   {r.aro} cm
                 </p>
               </div>
@@ -533,7 +544,7 @@ export function AjustarLogotipo({
           {/* Lo que se pidió por escrito, y qué se hizo con cada cosa. */}
           {r.encargos && r.encargos.tareas.length > 0 && (
             <div className="mt-3 rounded-xl border border-border bg-background p-3">
-              <p className="text-[11px] font-bold tracking-wide text-muted-foreground uppercase">
+              <p className="font-marca text-base font-semibold text-foreground">
                 Lo que pediste por escrito
               </p>
               <ul className="mt-1.5 space-y-1">
@@ -557,8 +568,11 @@ export function AjustarLogotipo({
            * chica debajo del reparo en rojo; aquí es lo primero que se lee
            * después de ver el antes y el después. Cada renglón se puede abrir
            * para ver su porqué, citado o declarado como decisión propia — ver
-           * `porqueDe` en src/lib/porque-del-ajuste.ts. */}
-          <h4 className="mt-4 text-[11px] font-bold tracking-[0.14em] text-muted-foreground uppercase">
+           * `porqueDe` en src/lib/porque-del-ajuste.ts. LA LISTA Y SUS
+           * ETIQUETAS ("Regla del ERP" / "Decisión nuestra") SE QUEDAN
+           * SIEMPRE A LA VISTA: solo se agranda el título, nunca se esconde
+           * el contenido detrás de un clic. */}
+          <h4 className="mt-5 font-marca text-lg font-semibold text-foreground">
             Esto es lo que le hice a tu imagen
           </h4>
           <ol className="mt-2 space-y-1.5">
@@ -648,10 +662,13 @@ export function AjustarLogotipo({
                 USAR LOGOTIPO
               </button>
             )}
+            {/* RESUMIDO A UNA LÍNEA: el porqué ("es como lo va a encontrar
+             * la próxima vez") ya lo explica el campo "Nombre del logotipo"
+             * de arriba con su placeholder; aquí solo hace falta decir qué
+             * falta para poder usarlo. */}
             {!dudoso && sinNombre && (
               <p className="self-center text-xs font-semibold text-warning-foreground">
-                Ponle nombre arriba para poder usarlo: es como lo va a encontrar la que atienda la
-                próxima vez.
+                Ponle nombre arriba para poder usarlo.
               </p>
             )}
           </div>

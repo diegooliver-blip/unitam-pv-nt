@@ -47,6 +47,13 @@
   --color-brand-950: var(--brand-950);
   --font-sans: "Geist", ui-sans-serif, system-ui, sans-serif;
   --font-display: "Geist", ui-sans-serif, system-ui, sans-serif;
+  /* LA DE MARCA, para enfasis. `--font-display` se quedo en Geist a proposito:
+   * cambiarlo de golpe repintaria cada h1, h2 y h3 del sistema, y eso es un
+   * rediseno, no un ajuste. Esta se usa donde se quiere hacer enfasis —un
+   * titulo de etapa, un numero de paso— y sale del mismo token de marca
+   * (`--font-family-display` en packages/design-system/tokens.css), leido en
+   * vivo de unitam.com. */
+  --font-marca: "Playfair Display", Georgia, serif;
   --font-mono: "Geist Mono", ui-monospace, monospace;
   --animate-rise: rise var(--duration-slow) var(--ease-out-expo) both;
   --animate-fade: fade var(--duration-base) var(--ease-out-expo) both;

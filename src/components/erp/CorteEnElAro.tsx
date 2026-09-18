@@ -221,12 +221,18 @@ export function CorteEnElAro({
       className="hoja flex flex-col gap-3 rounded-2xl p-3.5 sm:p-5"
       data-testid="corte-en-el-aro"
     >
+      {/* TÍTULO DE APARTADO EN font-marca (Playfair Display, peso 600): mismo
+       * contraste que ya usa Paso3Bordado.tsx, para que se distinga de la
+       * medida y de las herramientas de abajo sin depender solo del tamaño.
+       * El texto de apoyo se resume a una línea: bastaba decir QUÉ hace cada
+       * gesto, no repetir en prosa lo que el círculo ya enseña. */}
       <div>
-        <p className="text-sm font-bold text-foreground">Confirma el corte en el aro</p>
-        <p className="mt-0.5 text-xs text-muted-foreground">
-          Arrastra el logotipo con un dedo y pellizca para hacerlo más grande o más chico, o usa los
-          botones. El círculo es el bastidor de {aroCm} cm: lo que quede dentro es lo que se va a
-          bordar.
+        <p className="font-marca text-xl font-semibold text-foreground">
+          Confirma el corte en el aro
+        </p>
+        <p className="mt-1 text-xs text-muted-foreground">
+          Arrastra o pellizca para ajustar el tamaño y la posición dentro del bastidor de {aroCm}{" "}
+          cm.
         </p>
       </div>
 
@@ -312,14 +318,26 @@ export function CorteEnElAro({
         </div>
 
         <div className="min-w-0 flex-1 text-xs">
-          <p className="font-semibold text-foreground" data-testid="medida-del-corte">
+          {/* LA MEDIDA ES EL DATO PROTAGONISTA: es lo único de esta pantalla
+           * que decide si el bordado se acepta o no (ver `cabe` más abajo),
+           * así que se lee como tal — grande, con su propio rótulo — y no
+           * como un renglón más entre el zoom y el bastidor. */}
+          <span className="block text-[11px] font-bold tracking-wide text-primary uppercase">
+            Medida
+          </span>
+          <p
+            className="font-mono text-3xl font-bold tabular-nums text-foreground"
+            data-testid="medida-del-corte"
+          >
             {medida.anchoCm.toFixed(1)} × {medida.altoCm.toFixed(1)} cm
           </p>
-          <p className="mt-0.5 text-muted-foreground">
-            Zoom al {Math.round(encuadre.escala * 100)}% de como llegó · cabe hasta el{" "}
-            {Math.round(escalaMaxima * 100)}% en esta posición
+          {/* Zoom, tope y bastidor en una sola línea: son tres números de
+           * apoyo, no tres ideas distintas — antes ocupaban dos renglones
+           * completos compitiendo con la medida de arriba. */}
+          <p className="mt-1.5 text-muted-foreground">
+            Zoom {Math.round(encuadre.escala * 100)}% · cabe hasta {Math.round(escalaMaxima * 100)}%
+            · bastidor {aroCm} cm
           </p>
-          <p className="mt-0.5 text-muted-foreground">Bastidor de {aroCm} cm</p>
 
           <div className="disclose mt-2" data-abierto={!cabe}>
             {motivo && (

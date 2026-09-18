@@ -129,10 +129,13 @@ export function AjusteDelLogotipo({
       className="mt-6 rounded-2xl border border-border bg-card p-4"
       data-testid="ajuste-del-logotipo"
     >
-      <h2 className="font-display text-lg font-semibold text-foreground">Ajuste del logotipo</h2>
-      <p className="mt-0.5 text-xs text-muted-foreground">
-        Qué le hizo el sistema al arte del cliente para que quepa en esta posición, de esta prenda,
-        en esta talla — y cuánto cuesta por eso.
+      {/* TÍTULO DE APARTADO EN font-marca (Playfair Display, peso 600): el
+       * mismo contraste que ya usa Paso3Bordado.tsx para el título de etapa.
+       * Antes iba en font-display (Geist), igual que cualquier texto — no se
+       * distinguía de un vistazo dónde empieza este bloque. */}
+      <h2 className="font-marca text-2xl font-semibold text-foreground">Ajuste del logotipo</h2>
+      <p className="mt-1 text-xs text-muted-foreground">
+        Qué le ajustó el sistema al arte para esta posición, prenda y talla — y cuánto cuesta.
       </p>
 
       {(anchoCm == null || altoCm == null) && (
@@ -194,8 +197,13 @@ export function AjusteDelLogotipo({
       {ajuste && (
         <>
           {/* ── El antes y el después ────────────────────────────────── */}
+          {/* LA MEDIDA FINAL ES EL DATO PROTAGONISTA de esta pantalla: por
+           * eso lleva su propio tamaño y color, más grande que el máximo, el
+           * tamaño de catálogo y el precio que la acompañan en la misma
+           * tarjeta. Tarjeta con acento de marca (border-primary/30 +
+           * bg-brand-50), igual que en AjustarLogotipo.tsx. */}
           <div
-            className="mt-4 flex flex-wrap items-center gap-3 rounded-xl border border-border bg-background p-3"
+            className="mt-4 flex flex-wrap items-center gap-4 rounded-xl border border-primary/30 bg-brand-50 p-3"
             data-testid="ajuste-medidas"
           >
             {/* Enseñar «8.5 × 8.5 → 8.5 × 8.5» se lee como que el sistema no
@@ -204,10 +212,13 @@ export function AjusteDelLogotipo({
              * en medio. */}
             {ajuste.cabiaSinAjustar ? (
               <span className="text-sm">
-                <span className="block text-[10px] text-muted-foreground uppercase">
+                <span className="block text-[10px] font-bold text-primary uppercase">
                   Cabe sin cambios
                 </span>
-                <b className="font-mono" data-testid="medida-final">
+                <b
+                  className="font-mono text-2xl font-bold text-foreground"
+                  data-testid="medida-final"
+                >
                   {ajuste.final.anchoCm.toFixed(1)} × {ajuste.final.altoCm.toFixed(1)} cm
                 </b>
               </span>
@@ -223,10 +234,13 @@ export function AjusteDelLogotipo({
                 </span>
                 <ArrowRight className="size-4 text-muted-foreground" aria-hidden />
                 <span className="text-sm">
-                  <span className="block text-[10px] text-muted-foreground uppercase">
+                  <span className="block text-[10px] font-bold text-primary uppercase">
                     Se redujo a
                   </span>
-                  <b className="font-mono" data-testid="medida-final">
+                  <b
+                    className="font-mono text-2xl font-bold text-foreground"
+                    data-testid="medida-final"
+                  >
                     {ajuste.final.anchoCm.toFixed(1)} × {ajuste.final.altoCm.toFixed(1)} cm
                   </b>
                 </span>
@@ -260,9 +274,7 @@ export function AjusteDelLogotipo({
           </div>
 
           {/* ── El bastidor, a escala ────────────────────────────────── */}
-          <h3 className="mt-4 text-xs font-bold tracking-[0.14em] text-muted-foreground uppercase">
-            El bastidor
-          </h3>
+          <h3 className="mt-5 font-marca text-lg font-semibold text-foreground">El bastidor</h3>
           <div className="mt-1.5 rounded-xl border border-border bg-background p-3">
             <PreviaDelAro
               posicion={ajuste.posicion.clave}
@@ -276,7 +288,7 @@ export function AjusteDelLogotipo({
           </div>
 
           {/* ── Qué se le ajustó, y por qué ──────────────────────────── */}
-          <h3 className="mt-4 text-xs font-bold tracking-[0.14em] text-muted-foreground uppercase">
+          <h3 className="mt-5 font-marca text-lg font-semibold text-foreground">
             Lo que se le ajustó
           </h3>
           <ul className="mt-1.5 grid gap-2" data-testid="cambios-del-ajuste">
@@ -309,7 +321,7 @@ export function AjusteDelLogotipo({
           )}
 
           {/* ── La misma imagen en otras posiciones ──────────────────── */}
-          <h3 className="mt-4 text-xs font-bold tracking-[0.14em] text-muted-foreground uppercase">
+          <h3 className="mt-5 font-marca text-lg font-semibold text-foreground">
             La misma imagen en otras posiciones
           </h3>
           <div className="mt-1.5 overflow-x-auto">

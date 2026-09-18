@@ -43,7 +43,14 @@ export function ResumenDelBordado({ ajuste, mapa, tecnica }: Props) {
 
   return (
     <section data-testid="resumen-del-bordado">
-      <table className="w-full text-sm">
+      {/* TÍTULO DE MARCA. Esta pestaña no tenía ningún título propio: se
+       * entraba y se caía directo en una tabla, sin decir en qué zona de la
+       * pantalla se estaba parado. */}
+      <h2 className="font-marca text-xl font-semibold text-foreground">Lo que quedó</h2>
+      <p className="mt-0.5 text-xs text-muted-foreground">
+        Una lectura, no un formulario: aquí no se cambia nada.
+      </p>
+      <table className="mt-3 w-full text-sm">
         <tbody>
           <Renglon etiqueta="Técnica" valor={tecnica} />
           <Renglon
@@ -95,10 +102,16 @@ export function ResumenDelBordado({ ajuste, mapa, tecnica }: Props) {
 
       {porHilo.size > 0 && (
         <>
-          <h4 className="mt-4 text-xs font-bold tracking-[0.14em] text-muted-foreground uppercase">
+          {/* TÍTULO DE APARTADO, EN FONT-MARCA. Antes era una etiqueta chica
+           * en mayúsculas: correcta como separador, pero perdida al lado de
+           * la tabla de arriba, ya con más peso visual. */}
+          <h3 className="mt-4 font-marca text-sm font-semibold text-foreground">
             Qué hilo cubre qué
-          </h4>
-          <ul className="mt-1.5 grid gap-1.5" data-testid="hilo-por-area">
+          </h3>
+          <p className="mt-0.5 text-[11px] text-muted-foreground">
+            Un hilo puede cubrir varias áreas del logotipo.
+          </p>
+          <ul className="mt-2 grid gap-1.5" data-testid="hilo-por-area">
             {[...porHilo.entries()].map(([clave, h]) => (
               <li
                 key={clave}
