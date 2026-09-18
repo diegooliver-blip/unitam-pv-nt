@@ -51,7 +51,15 @@ test("RENO dice qué falta y para qué sirve, escrito", async ({ page }) => {
   await bienvenida(page);
   await page.getByRole("button", { name: /es la primera vez/i }).click();
 
-  const reno = page.getByLabel("RENO");
+  /* RENO ES LA REGION, NO EL BOTON QUE LO LLAMA.
+   *
+   * `getByLabel("RENO")` empezo a cazar dos cosas cuando el catalogo puso una
+   * burbuja flotante rotulada "Pedir a RENO": el panel donde RENO habla y el
+   * boton que lo abre. Los dos llevan RENO en su nombre accesible, y con razon.
+   * Lo que aqui se comprueba es lo que RENO DICE, asi que se apunta al panel por
+   * su rol -una region- y no por un trozo de texto que ahora comparten dos
+   * elementos distintos. */
+  const reno = page.getByRole("region", { name: "RENO" });
   await expect(reno).toBeVisible();
   // La petición con su motivo: es lo que convierte "llenar un campo" en
   // "me están atendiendo".

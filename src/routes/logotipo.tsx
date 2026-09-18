@@ -282,7 +282,16 @@ function Logotipo() {
        * pixeles que el recorte acababa de quitar -un logotipo azul sobre fondo
        * verde proponia hilo verde-. Los colores de un logotipo son los del
        * logotipo. */}
-      <MapaDeHilos src={src} srcAjustado={resultado?.lista?.png ?? null} onMapa={setMapa} />
+      <MapaDeHilos
+        src={src}
+        srcAjustado={resultado?.lista?.png ?? null}
+        /* Y AQUI SE VE BORDADO. La vista con puntada la calcula el pipeline al
+         * ajustar, asi que llega hecha: elegir los hilos mirando un recorte
+         * plano es decidir sobre algo que no se parece al resultado. Los
+         * colores se siguen leyendo del arte limpio -ver `srcBordado`. */
+        srcBordado={resultado?.bordado?.png ?? null}
+        onMapa={setMapa}
+      />
       <FichaDelLogotipo codigo={resultado?.descripcion ?? null} mapa={mapa} ajuste={ajuste} />
     </main>
   );

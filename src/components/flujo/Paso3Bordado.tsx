@@ -1260,6 +1260,10 @@ function Bloque({
  * que después se enseña como desglose. */
 export type ArtePreparado = {
   png: string;
+  /** El mismo arte con efecto de bordado, para ENSEÑARLO. Nunca para medirlo:
+   *  la puntada agrega luces y sombras por diseño. `null` si no se pudo
+   *  calcular. Ver `conTexturaDeBordado` en `logo-imagen.ts`. */
+  bordado: string | null;
   anchoPx: number;
   altoPx: number;
   bitacora: readonly string[];
@@ -1283,6 +1287,7 @@ async function prepararElArte(src: string, posicionClave: string): Promise<ArteP
   if (!r.lista) return null;
   return {
     png: r.lista.png,
+    bordado: r.bordado?.png ?? null,
     anchoPx: r.lista.ancho,
     altoPx: r.lista.alto,
     bitacora: r.bitacora,
@@ -1580,13 +1585,21 @@ function Logo({
 
         {recepcion && src && (
           <RecibimosTuLogo
-            /* LOS COLORES SE LEEN DEL ARTE COMO LLEGO, no del JPG preparado.
-             * El preparado viene aplanado sobre blanco y comprimido en JPEG:
-             * el fondo blanco compite como si fuera un hilo mas -el ERP lee con
-             * ignoreWhite en falso- y la compresion inventa tonos intermedios
-             * en los bordes. El recorte sirve para MEDIR y para BORDAR; para
-             * leer color manda el archivo original, con su transparencia. */
-            src={arteComoLlego || src}
+            /* ESTE COMENTARIO DECIA LO CONTRARIO, Y SE QUEDO VIEJO.
+             *
+             * Decia que los colores se leen del arte como llego "porque el
+             * preparado viene aplanado sobre blanco y comprimido en JPEG": el
+             * blanco competia como un hilo mas y la compresion inventaba tonos
+             * en los bordes. Era cierto y era buena razon.
+             *
+             * Dejo de serlo cuando el arte preparado paso a ser PNG con canal
+             * alfa, fondo transparente y margen cero -que es como esta el arte
+             * ya digitalizado del ERP, medido sobre 210 muestras-. Ya no hay
+             * blanco que compita ni compresion que invente: el preparado es el
+             * MEJOR material para leer color, porque es justo el logotipo y
+             * nada mas. Leer del original es leer tambien el fondo que el
+             * recorte acaba de quitar. */
+            src={preparado?.png ?? arteComoLlego ?? src}
             onLeido={setMapaLeido}
             onConfirmar={(m) => {
               setMapaLeido(m);
@@ -1633,6 +1646,9 @@ function Logo({
                 <EstudioDeBordado
                   src={src}
                   srcOriginal={arteComoLlego}
+                  /* La vista con puntada la calculo el pipeline al ajustar, asi
+                   * que llega hecha y no hay que recalcularla por pantalla. */
+                  srcBordado={preparado?.bordado ?? null}
                   modelo="PLCGCCFJ62"
                   tecnica={el.tipo}
                   anchoCm={anchoDelArte}

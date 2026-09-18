@@ -571,30 +571,56 @@ export function Paso1Cliente({
          *
          * Se pregunta UNA VEZ por tablet, como la sucursal, y se recuerda: la
          * misma persona levanta veinte pedidos seguidos. */}
-        <div className="flex flex-wrap items-center gap-3 rounded-lg border border-border bg-secondary/60 px-4 py-3">
-          <span className="grid size-9 shrink-0 place-items-center rounded-md bg-primary text-white">
-            <UserRound className="size-4" />
-          </span>
-          <label className="min-w-0 flex-1">
-            <span className="block text-[11px] font-medium tracking-wide text-muted-foreground uppercase">
-              Quién atiende
+        {/* YA CAPTURADO, SE QUITA DE EN MEDIO. Y no se borra, que es distinto.
+         *
+         * Se pidio quitar el bloque de "Quien atiende". Borrarlo del todo NO se
+         * puede: el ERP no guarda un cliente sin vendedor
+         * (`UscClientesEdit.cs:455`) ni factura sin agente
+         * (`UscVentaMostrador.cs:699`), y `cierre.ts` lo revisa como punto
+         * bloqueante. Un pedido sin agente se levanta aqui y se rechaza alla,
+         * que es la peor forma de perderlo: cuando el cliente ya se fue.
+         *
+         * Lo que si sobraba era VERLO en cada pedido. Es el mismo dato toda la
+         * jornada -la misma persona levanta veinte pedidos seguidos- y ya se
+         * recuerda por tablet. Asi que en cuanto tiene valor se encoge a un
+         * renglon con su boton de cambiar, como la sucursal; y si esta vacio
+         * sigue abierto y avisando, porque ahi todavia hay algo que preguntar. */}
+        {e.agente.trim() ? (
+          <div className="flex flex-wrap items-center gap-2 px-1 text-[11px] text-muted-foreground">
+            <UserRound className="size-3.5 shrink-0" aria-hidden />
+            <span>
+              Atiende <span className="font-bold text-foreground">{e.agente}</span>
             </span>
-            <input
-              value={e.agente}
-              onChange={(ev) => setEncabezado({ agente: ev.target.value.toUpperCase() })}
-              placeholder="Tu nombre o número de nómina"
-              aria-label="Quién atiende"
-              className={`mt-0.5 w-full rounded-md border bg-card px-3 py-2 text-sm font-semibold outline-none focus:ring-4 focus:ring-ring/20 ${
-                e.agente.trim() ? "border-input focus:border-primary" : "border-warning"
-              }`}
-            />
-          </label>
-          {!e.agente.trim() && (
+            <button
+              type="button"
+              onClick={() => setEncabezado({ agente: "" })}
+              className="press ml-auto min-h-11 rounded-lg px-2 font-bold text-azure underline decoration-dotted"
+            >
+              Cambiar
+            </button>
+          </div>
+        ) : (
+          <div className="flex flex-wrap items-center gap-3 rounded-lg border border-border bg-secondary/60 px-4 py-3">
+            <span className="grid size-9 shrink-0 place-items-center rounded-md bg-primary text-white">
+              <UserRound className="size-4" />
+            </span>
+            <label className="min-w-0 flex-1">
+              <span className="block text-[11px] font-medium tracking-wide text-muted-foreground uppercase">
+                Quién atiende
+              </span>
+              <input
+                value={e.agente}
+                onChange={(ev) => setEncabezado({ agente: ev.target.value.toUpperCase() })}
+                placeholder="Tu nombre o número de nómina"
+                aria-label="Quién atiende"
+                className="mt-0.5 w-full rounded-md border border-warning bg-card px-3 py-2 text-sm font-semibold outline-none focus:ring-4 focus:ring-ring/20"
+              />
+            </label>
             <p className="w-full text-[11px] font-semibold text-warning-foreground">
               Sin esto el pedido no se puede levantar: el sistema no acepta un pedido sin vendedor.
             </p>
-          )}
-        </div>
+          </div>
+        )}
 
         {/* La lista de precios es la decisión de mayor impacto del pedido:
          * segmentada y visible, no un desplegable gris. */}

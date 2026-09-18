@@ -60,6 +60,20 @@ type Props = {
    *  las tres cosas tienen que ser el mismo arte, o un toque sobre el fondo
    *  del original encontraría un área que ya no existe en el ajustado. */
   srcAjustado?: string | null;
+  /** EL MISMO ARTE, YA CON EFECTO DE BORDADO. Es lo que se VE; nunca lo que se
+   *  mide.
+   *
+   *  Se pidió ver aquí el logotipo bordado de verdad y no un recorte plano: es
+   *  en esta pantalla donde se eligen los hilos, y elegirlos mirando un dibujo
+   *  plano es decidir sobre algo que no se parece al resultado.
+   *
+   *  PERO LA TEXTURA NO SE MIDE, Y ESA DISTINCIÓN NO ES UN DETALLE. La puntada
+   *  agrega luces y sombras POR DISEÑO —ese es su punto—, así que leer colores
+   *  sobre ella propondría hilos de tonos que nadie pidió: los invento el
+   *  relieve, no el logotipo. Por eso la lectura de paleta y el pixel que se
+   *  toca salen de `srcAjustado`, el arte limpio, mientras que lo que se
+   *  dibuja en pantalla sale de aquí. Dos imágenes, dos usos. */
+  srcBordado?: string | null;
   onMapa?: (mapa: Mapa) => void;
   /** `true` cuando el panel tiene la pantalla entera para él.
    *
@@ -134,6 +148,7 @@ function TapDeUnToque({
 export function MapaDeHilos({
   src,
   srcAjustado = null,
+  srcBordado = null,
   onMapa,
   amplio = false,
   inicial = null,
@@ -144,12 +159,19 @@ export function MapaDeHilos({
   const [areaElegida, setAreaElegida] = useState<string | null>(null);
   const [leyendo, setLeyendo] = useState(false);
   const imagen = useRef<HTMLImageElement>(null);
+  /* El arte SIN textura, montado fuera de la vista: es de donde se leen los
+   * pixeles cuando alguien toca. No se enseña, se consulta. */
+  const limpia = useRef<HTMLImageElement>(null);
 
   /* El arte que de verdad se usa: el ajustado cuando llega, el original si
    * todavía no. Un solo nombre para las tres cosas que tienen que coincidir
    * —leer colores, mostrar el dibujo, tocarlo— evita que una se quede
    * mirando el arte viejo mientras las otras dos ya ven el nuevo. */
   const fuente = srcAjustado ?? src;
+  /* Lo que se DIBUJA. Si todavía no hay vista bordada —el ajuste no la pudo
+   * calcular, o el arte llegó por otro camino—, se cae al arte limpio: mejor
+   * enseñar el recorte plano que no enseñar nada. */
+  const visible = srcBordado ?? fuente;
 
   const mapa = historial ? mapaActual(historial) : null;
   /* El primer paso del historial: ahí viven las sugerencias tal como las
@@ -196,16 +218,29 @@ export function MapaDeHilos({
   /* ── Tocar el dibujo para elegir un área ───────────────────────────────── */
   function tocarElLogo(e: React.MouseEvent<HTMLButtonElement>) {
     if (!mapa || !imagen.current) return;
+    /* SE TOCA LO QUE SE VE, PERO SE LEE LO LIMPIO.
+     *
+     * La geometría sale de la imagen visible —que es la bordada, y es sobre la
+     * que el dedo apunta—, y el color sale del arte SIN textura. Si se leyera
+     * el pixel de la bordada, la luz o la sombra de una puntada decidiría el
+     * área: dos toques a un centímetro de distancia, sobre el mismo color del
+     * logotipo, caerían en áreas distintas.
+     *
+     * Las dos imágenes tienen la misma proporción —la bordada es la misma, solo
+     * reescalada—, así que la posición RELATIVA se traslada exacta. */
     const el = imagen.current;
+    const medidor = limpia.current ?? el;
     const r = el.getBoundingClientRect();
-    const x = Math.floor(((e.clientX - r.left) / r.width) * el.naturalWidth);
-    const y = Math.floor(((e.clientY - r.top) / r.height) * el.naturalHeight);
+    const px = (e.clientX - r.left) / r.width;
+    const py = (e.clientY - r.top) / r.height;
+    const x = Math.floor(px * medidor.naturalWidth);
+    const y = Math.floor(py * medidor.naturalHeight);
     const c = document.createElement("canvas");
-    c.width = el.naturalWidth;
-    c.height = el.naturalHeight;
+    c.width = medidor.naturalWidth;
+    c.height = medidor.naturalHeight;
     const ctx = c.getContext("2d", { willReadFrequently: true });
     if (!ctx) return;
-    ctx.drawImage(el, 0, 0);
+    ctx.drawImage(medidor, 0, 0);
     const p = ctx.getImageData(Math.max(0, x), Math.max(0, y), 1, 1).data;
     /* El arte ajustado trae fondo TRANSPARENTE, no blanco ni de ningún otro
      * color: un toque sobre esa transparencia no cayó en ningún color del
@@ -381,7 +416,19 @@ export function MapaDeHilos({
                 className="block w-full cursor-crosshair rounded-xl border border-border bg-[repeating-conic-gradient(#0000_0_25%,#8881_0_50%)_50%/16px_16px]"
                 data-testid="logo-tocable"
               >
-                <img ref={imagen} src={fuente} alt="" className="w-full" />
+                <img ref={imagen} src={visible ?? undefined} alt="" className="w-full" />
+                {/* El arte limpio, sin textura, para leer el color de un toque.
+                 * Va oculto y sin ocupar sitio: nadie tiene que verlo, y la
+                 * lectura necesita que el navegador ya lo haya decodificado. */}
+                {visible !== fuente && (
+                  <img
+                    ref={limpia}
+                    src={fuente ?? undefined}
+                    alt=""
+                    aria-hidden
+                    className="hidden"
+                  />
+                )}
               </button>
             )}
             <p className="mt-2 text-[11px] text-muted-foreground">

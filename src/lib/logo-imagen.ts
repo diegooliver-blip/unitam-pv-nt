@@ -18,6 +18,7 @@ import {
 import { contornoDe, confianzaDelTrazo, mascaraDe, type Mascara } from "@/lib/logo-trazo";
 import { encajarEnElAro, type Encaje } from "@/lib/encajar";
 import { separarDelFondo } from "@/lib/mascara";
+import { texturaDePuntada } from "@/lib/bordado-render";
 import type { Maximo } from "@/lib/ajuste-logo";
 import type { Tope } from "@/lib/posicion-talla";
 import {
@@ -371,6 +372,64 @@ function cajaDelContenido(
   return { x: minX, y: minY, ancho: maxX - minX + 1, alto: maxY - minY + 1 };
 }
 
+/** Cuánto se agranda la vista bordada. La textura es para MIRARLA, no para
+ *  bordarla: a 1 200 px de lado se ve la puntada con detalle de sobra y el
+ *  cálculo baja de segundos a décimas. El arte que viaja al ERP sigue siendo el
+ *  de `LADO_MAXIMO_DEL_ARTE`, intacto. */
+export const LADO_DE_LA_VISTA_BORDADA = 1200;
+
+/** EL MISMO ARTE, PERO CON PUNTADA.
+ *
+ * POR QUÉ SE CALCULA AQUÍ Y NO EN LA PANTALLA QUE LO ENSEÑA.
+ *
+ * Se pidió que al oprimir AJUSTAR LOGOTIPO el resultado ya traiga su efecto de
+ * bordado, para que al llegar a los hilos se vea bordado de verdad y no un
+ * recorte plano. Si cada pantalla lo calculara por su cuenta, el mismo arte se
+ * texturizaría tres veces —en los hilos, en el corte, en la prenda— y, peor,
+ * podrían salir distintas entre sí. Se hace una vez, al ajustar, y viaja con el
+ * resultado.
+ *
+ * Y SE ENSEÑA TEXTURIZADO, PERO SE MIDE LIMPIO. Esta imagen NO sustituye a
+ * `lista`: la detección de hilos tiene que leer el arte plano, porque la
+ * puntada agrega sombras y luces por diseño —ese es su punto— y sobre esos
+ * tonos inventados el sistema propondría hilos que nadie pidió. Dos imágenes,
+ * dos usos, y ninguna de las dos hace el trabajo de la otra.
+ *
+ * ES UNA VISTA PARA FIRMAR, NO EL ARCHIVO QUE VIAJA. Ver la cabecera de
+ * `bordado-render.ts`. Al ERP se le manda `lista`.
+ *
+ * Si algo falla —un canvas que no da contexto, una imagen que no decodifica—
+ * devuelve `null` y no truena: el resultado sigue siendo válido sin su vista
+ * bordada, solo que la pantalla enseñará el recorte plano. */
+async function conTexturaDeBordado(lista: ImagenLista): Promise<ImagenLista | null> {
+  try {
+    const img = await cargarImagen(lista.png);
+    const factor = Math.min(1, LADO_DE_LA_VISTA_BORDADA / Math.max(lista.ancho, lista.alto, 1));
+    const ancho = Math.max(1, Math.round(lista.ancho * factor));
+    const alto = Math.max(1, Math.round(lista.alto * factor));
+
+    const c = document.createElement("canvas");
+    c.width = ancho;
+    c.height = alto;
+    const ctx = c.getContext("2d", { willReadFrequently: true });
+    if (!ctx) return null;
+    ctx.imageSmoothingQuality = "high";
+    ctx.drawImage(img, 0, 0, ancho, alto);
+
+    const datos = ctx.getImageData(0, 0, ancho, alto);
+    /* Se escribe DENTRO del `ImageData` que ya devolvió el canvas: el
+     * `Uint8ClampedArray` que exige el DOM no es el mismo tipo que el que
+     * produce un módulo puro, y `.set()` copia los bytes sin pelearse con esa
+     * diferencia. */
+    datos.data.set(texturaDePuntada(datos));
+    ctx.putImageData(datos, 0, 0);
+
+    return { png: c.toDataURL("image/png"), ancho, alto };
+  } catch {
+    return null;
+  }
+}
+
 /* ── 4. El botón: todo el pipeline de un jalón ───────────────────────────── */
 
 export type Encargo = {
@@ -437,6 +496,11 @@ export type Resultado = {
   /** Cuanto hubo que reducir el arte para que cupiera, y contra que tope.
    *  `null` cuando no se pudo elegir aro. */
   encaje: Encaje | null;
+  /** EL MISMO ARTE, CON EFECTO DE BORDADO. Para enseñarlo —en los hilos, en el
+   *  corte, en la prenda—, nunca para medirlo ni para mandarlo: al ERP va
+   *  `lista`. `null` si la textura no se pudo calcular; la pantalla cae
+   *  entonces al recorte plano. Ver `conTexturaDeBordado`. */
+  bordado: ImagenLista | null;
   /** El aro en el que se montó, elegido o automático. */
   aro: number | null;
   /** Lo que el ERP rechazaría de este logotipo. Vacío = pasa limpio. */
@@ -602,6 +666,7 @@ export async function ajustarLogotipo(src: string, encargo: Encargo): Promise<Re
       ajustado: trabajo === src ? null : trabajo,
       verticesTrazados: trazo.vertices,
       encaje: null,
+      bordado: null,
       aro: null,
       reparos: [],
       claveTamano: null,
@@ -825,6 +890,13 @@ export async function ajustarLogotipo(src: string, encargo: Encargo): Promise<Re
     `Preparado el PNG del sistema: ${lista.ancho} × ${lista.alto} px, con fondo transparente y margen cero`,
   );
 
+  const bordado = await conTexturaDeBordado(lista);
+  if (bordado) {
+    bitacora.push(
+      `Vista con efecto de bordado: ${bordado.ancho} × ${bordado.alto} px, para revisar la puntada`,
+    );
+  }
+
   return {
     original: src,
     tipo: encargo.tipo,
@@ -841,6 +913,7 @@ export async function ajustarLogotipo(src: string, encargo: Encargo): Promise<Re
      * esta en las coordenadas de esa foto. */
     verticesTrazados: trazo.vertices,
     encaje,
+    bordado,
     anchoCm: medidas?.anchoCm ?? null,
     altoCm: medidas?.altoCm ?? null,
     idTamano,

@@ -44,13 +44,49 @@ function guardarPreferencia(v: boolean): void {
   }
 }
 
-/** La voz mexicana si existe; si no, cualquiera en español; si no, la del
- * sistema. No se elige por nombre de marca: los catálogos de voces cambian
- * entre tablets y fijar una dejaría mudas a las demás. */
-export function vozEnEspanol(voces: ReadonlyArray<{ lang: string }>): number {
-  const mx = voces.findIndex((v) => /^es[-_]MX/i.test(v.lang));
+/* NOMBRES DE VOZ FEMENINA, y por qué hay que ir por nombre.
+ *
+ * `SpeechSynthesisVoice` NO trae el género. El estándar expone `name`, `lang`,
+ * `voiceURI`, `localService` y `default`, y nada más: no existe un campo que
+ * diga si la voz es de mujer. Así que o se elige por nombre, o no se elige.
+ *
+ * Esta lista son los nombres reales con los que los sistemas publican sus voces
+ * femeninas en español —Paulina y Mónica son las de Apple, Sabina y Helena las
+ * de Microsoft, y Google rotula las suyas con "Female"—. No es un catálogo
+ * cerrado ni pretende serlo: es una preferencia. */
+const NOMBRES_FEMENINOS =
+  /paulina|m[oó]nica|sabina|helena|laura|esperanza|marisol|lupe|penelope|isabela|conchita|female|mujer/i;
+
+/** La voz con la que RENO habla, en orden de preferencia:
+ *
+ *   1. mujer Y mexicana   — lo que se pidió, y el acento de la casa
+ *   2. mujer en español   — se conserva el género, se cede el acento
+ *   3. mexicana           — se conserva el acento, se cede el género
+ *   4. cualquiera en español
+ *
+ * EL ORDEN NO ES CAPRICHOSO. Entre perder el acento y perder el género pesa más
+ * que se entienda a la primera en un mostrador con ruido, y una voz española se
+ * entiende igual de bien que una mexicana. Por eso el género va antes que el
+ * acento — pero los dos van antes que quedarse sin voz.
+ *
+ * Devuelve el índice, o -1 si no hay ninguna en español: ahí manda la del
+ * sistema. Fijar UNA sola voz por nombre dejaría mudas las tablets que no la
+ * tengan instalada, y los catálogos de voces cambian de un equipo a otro. */
+export function vozEnEspanol(voces: ReadonlyArray<{ lang: string; name?: string }>): number {
+  const esMx = (v: { lang: string }) => /^es[-_]MX/i.test(v.lang);
+  const esEs = (v: { lang: string }) => /^es\b|^es[-_]/i.test(v.lang);
+  const esMujer = (v: { name?: string }) => NOMBRES_FEMENINOS.test(v.name ?? "");
+
+  const mujerMx = voces.findIndex((v) => esMx(v) && esMujer(v));
+  if (mujerMx >= 0) return mujerMx;
+
+  const mujerEs = voces.findIndex((v) => esEs(v) && esMujer(v));
+  if (mujerEs >= 0) return mujerEs;
+
+  const mx = voces.findIndex(esMx);
   if (mx >= 0) return mx;
-  return voces.findIndex((v) => /^es\b|^es[-_]/i.test(v.lang));
+
+  return voces.findIndex(esEs);
 }
 
 export function useNarrador(): {

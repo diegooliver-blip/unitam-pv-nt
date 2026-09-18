@@ -64,7 +64,15 @@ test("el pedido dice qué le falta desde el primer momento, no al cerrar", async
   /* Sin un solo dato capturado, el sistema ya nombra el estado de la hoja y
    * pide el primer dato CON SU PORQUÉ. Eso es lo contrario del ERP, que calla
    * hasta el final. */
-  const reno = page.getByLabel("RENO");
+  /* RENO ES LA REGION, NO EL BOTON QUE LO LLAMA.
+   *
+   * `getByLabel("RENO")` empezo a cazar dos cosas cuando el catalogo puso una
+   * burbuja flotante rotulada "Pedir a RENO": el panel donde RENO habla y el
+   * boton que lo abre. Los dos llevan RENO en su nombre accesible, y con razon.
+   * Lo que aqui se comprueba es lo que RENO DICE, asi que se apunta al panel por
+   * su rol -una region- y no por un trozo de texto que ahora comparten dos
+   * elementos distintos. */
+  const reno = page.getByRole("region", { name: "RENO" });
   await expect(reno).toContainText(/la ficha todav[íi]a est[áa] en blanco/i);
   await expect(reno).toContainText(/me falta a nombre de qui[ée]n va el pedido/i);
   /* El porqué se ve DOS veces a propósito -en RENO y en la pregunta viva de

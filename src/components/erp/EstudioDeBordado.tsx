@@ -51,6 +51,9 @@ type Props = {
   /** El arte como llegó del cliente, cuando el de arriba ya es otro porque se
    *  preparó para bordar. Sirve para el antes y el después del bastidor. */
   srcOriginal?: string;
+  /** El mismo arte YA CON EFECTO DE BORDADO, para enseñarlo al elegir los
+   *  hilos. Nunca para medir: la puntada agrega luces y sombras por diseño. */
+  srcBordado?: string | null;
   modelo: string;
   tecnica: string;
   anchoCm: number | null;
@@ -85,6 +88,7 @@ type Props = {
 export function EstudioDeBordado({
   src,
   srcOriginal,
+  srcBordado,
   modelo,
   tecnica,
   anchoCm,
@@ -186,6 +190,10 @@ export function EstudioDeBordado({
           <MapaDeHilos
             src={srcOriginal || src}
             srcAjustado={src}
+            /* Los hilos se eligen viendo el logotipo BORDADO, no un recorte
+             * plano: decidir sobre un dibujo que no se parece al resultado es
+             * decidir a medias. El color se sigue leyendo del arte limpio. */
+            srcBordado={srcBordado ?? null}
             amplio
             inicial={mapa}
             onMapa={onMapa}

@@ -2,11 +2,10 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowLeft,
   ArrowRight,
+  Bot,
   ChevronLeft,
   ChevronRight,
   ImageOff,
-  Minus,
-  Plus,
   Scissors,
   Search,
   ShoppingCart,
@@ -59,11 +58,11 @@ export function Paso2Prendas({
   const [pagina, setPagina] = useState(0);
   const [abierto, setAbierto] = useState<Prenda | null>(null);
   const lista = listaValida(encabezado.lista);
-  /* RENO es la vía rápida; el catálogo completo queda a un toque para quien
-   * prefiera buscar con los ojos. */
-  const [vista, setVista] = useState<"reno" | "catalogo">(
-    encabezado.registrado ? "reno" : "catalogo",
-  );
+  /* R28 · El catálogo es la puerta de entrada: se ve completo desde que se
+   * llega a este paso, sin tener que elegir un camino primero. RENO no se
+   * fue, se movió a la burbuja flotante de abajo — siempre a un toque, pero
+   * ya no compite por ser lo primero que se ve. */
+  const [renoAbierto, setRenoAbierto] = useState(false);
 
   /* Atajos del ERP: "12*polo blanca" busca la polo blanca y deja 12 piezas
    * listas para la talla que se toque. */
@@ -165,338 +164,329 @@ export function Paso2Prendas({
             ¿Qué lleva {encabezado.cliente.split(" ")[0] || "el cliente"}?
           </h2>
         </div>
-        {/* Las dos vías, siempre a la vista: nadie queda atrapado en una. */}
-        <div className="flex gap-1.5">
-          {(
-            [
-              ["reno", "Pedir a RENO"],
-              ["catalogo", "Ver el catálogo"],
-            ] as const
-          ).map(([v, etiqueta]) => (
-            <button
-              key={v}
-              type="button"
-              onClick={() => setVista(v)}
-              className={`press min-h-11 rounded-md border px-3.5 text-xs font-semibold ${
-                vista === v
-                  ? "border-azure bg-azure-soft text-foreground"
-                  : "border-border bg-card text-muted-foreground"
-              }`}
-            >
-              {etiqueta}
-            </button>
-          ))}
-        </div>
       </header>
 
-      {vista === "reno" ? (
-        <>
-          <div className="mt-5">
-            <Reno
-              variante="principal"
-              paso={1}
-              onIrBordado={onContinuar}
-              onIrCerrar={onContinuar}
+      <div className="sticky top-[4.5rem] z-20 -mx-1 mt-5 bg-background/95 px-1 py-2 backdrop-blur">
+        <label className="relative block">
+          <Search className="pointer-events-none absolute top-1/2 left-4 size-5 -translate-y-1/2 text-muted-foreground" />
+          <input
+            autoFocus
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            placeholder="Buscar: playera, polo, filipina, color, modelo…"
+            className="w-full rounded-2xl border border-input bg-card py-4 pr-4 pl-12 text-base font-medium outline-none focus:border-primary focus:ring-4 focus:ring-ring/20"
+          />
+        </label>
+        {consulta.cantidad != null && (
+          <p className="animate-rise mt-1.5 rounded-lg border border-primary/40 bg-brand-50 px-2.5 py-1.5 text-[11px] font-bold text-primary">
+            {avisoMultiplicador(consulta.cantidad)}
+          </p>
+        )}
+        <div ref={chipsWrapRef} className="relative mt-2 flex flex-wrap items-center gap-1.5">
+          {/* El fondo activo se DESLIZA hacia el chip elegido: no hay salto
+           * de color, hay un solo rectángulo navy que viaja. */}
+          {indicador && (
+            <span
+              aria-hidden
+              className="pointer-events-none absolute rounded-full bg-navy transition-[left,top,width,height] duration-300 ease-out"
+              style={{
+                left: indicador.left,
+                top: indicador.top,
+                width: indicador.width,
+                height: indicador.height,
+              }}
             />
-          </div>
-          {/* MISMOS BOTONES QUE LA VISTA CATÁLOGO: Atrás/CTA son el mismo par en
-           * las dos vías de este paso, así que llevan la misma forma —
-           * rounded-xl, font-bold— en vez de la rounded-md/font-semibold que
-           * traía esta vista sola. El CTA además necesita disabled:bg-none: sin
-           * eso .cta-primario le gana a disabled:bg-muted y el botón deshabilitado
-           * se seguía viendo como si aceptara el toque. */}
-          <div className="mt-6 flex flex-wrap gap-3">
+          )}
+          {[{ clase: "Todas", nombre: "Todas", n: PRENDAS.length }, ...CLASES].map((c) => (
             <button
+              key={c.clase}
+              ref={(el) => {
+                if (el) chipRefs.current.set(c.clase, el);
+                else chipRefs.current.delete(c.clase);
+              }}
               type="button"
-              onClick={onAtras}
-              className="touch press inline-flex items-center gap-2 rounded-xl border border-border bg-card px-4 text-sm font-bold text-foreground"
+              onClick={() => setClase(c.clase)}
+              className={`press relative z-10 min-h-11 rounded-full px-3.5 py-2 text-xs font-bold transition-colors duration-300 ${
+                clase === c.clase
+                  ? "text-white"
+                  : "border border-border bg-card text-muted-foreground"
+              }`}
             >
-              <ArrowLeft className="size-4" />
-              Atrás
+              {c.nombre}
+              <span className="ml-1 opacity-60 tabular-nums">{c.n}</span>
             </button>
-            <button
-              type="button"
-              onClick={onContinuar}
-              disabled={partidas.length === 0}
-              className="touch press cta-primario inline-flex flex-1 items-center justify-center gap-2 rounded-xl px-6 text-base font-bold text-primary-foreground shadow-[var(--shadow-glow)] disabled:cursor-not-allowed disabled:bg-muted disabled:bg-none disabled:text-muted-foreground disabled:shadow-none"
-            >
-              Continuar
-              <ArrowRight className="flecha size-5" strokeWidth={2.5} />
-            </button>
-          </div>
-        </>
+          ))}
+          <span className="ml-auto text-xs text-muted-foreground tabular-nums">
+            {Math.round(prendasContadas)} prendas
+          </span>
+        </div>
+      </div>
+
+      {partidas.length > 0 && (
+        /* Sin marco propio: el tinte de fondo ya la separa del catálogo,
+         * y va dentro de la hoja, que ya trae su encuadre. */
+        <section className="mt-4 rounded-2xl bg-brand-50/70 p-3 sm:p-4">
+          <h3 className="mb-2 flex items-center gap-2 text-sm font-bold text-foreground">
+            <ShoppingCart className="size-4 text-primary" />
+            Carrito
+            <span className="rounded-full bg-primary px-2 py-0.5 text-[10px] font-bold text-primary-foreground tabular-nums">
+              {partidas.length} · {enCarrito} pzas
+            </span>
+          </h3>
+          <ul className="space-y-2">
+            {partidas.map((p) => {
+              const foto = fotoDe(p.modelo);
+              return (
+                <li key={p.id} className="flex items-center gap-3 rounded-xl bg-card px-3 py-2.5">
+                  {foto ? (
+                    <img
+                      src={foto.principal}
+                      alt=""
+                      loading="lazy"
+                      className="size-11 shrink-0 rounded-lg border border-border object-cover"
+                    />
+                  ) : (
+                    <span className="grid size-11 shrink-0 place-items-center rounded-lg border border-border bg-secondary">
+                      <ImageOff className="size-4 text-muted-foreground" />
+                    </span>
+                  )}
+                  <div className="min-w-0 flex-1">
+                    <p className="line-clamp-1 text-sm font-bold text-foreground">
+                      {p.descripcion}
+                    </p>
+                    <p className="text-xs text-muted-foreground">
+                      {piezasDe(p)} pzas ·{" "}
+                      {p.renglones
+                        .filter((r) => r.cantidad > 0)
+                        .map((r) => `${r.cantidad}×${r.talla}`)
+                        .join("  ")}
+                    </p>
+                  </div>
+                  <p className="font-display text-base font-bold tabular-nums text-foreground">
+                    {formatoMXN(subtotalPrendasDe(p))}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => eliminarPartida(p.id)}
+                    aria-label={`Quitar ${p.modelo}`}
+                    className="press grid size-11 shrink-0 place-items-center rounded-lg border border-border bg-card text-destructive"
+                  >
+                    <Trash2 className="size-4" />
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
+
+      {/* ESTADO VACÍO: Paso1 y Paso3 ya dicen "sin resultados" cuando la
+       * búsqueda no encuentra nada; este catálogo se quedaba mudo y
+       * dejaba una cuadrícula en blanco sin explicar por qué. */}
+      {resultados.length === 0 ? (
+        <p className="mt-6 px-5 py-10 text-center text-sm text-muted-foreground">
+          Sin prendas para esa búsqueda{clase !== "Todas" ? ` en ${clase}` : ""}. Prueba con otra
+          palabra o toca "Todas".
+        </p>
       ) : (
-        <>
-          <div className="sticky top-[4.5rem] z-20 -mx-1 mt-5 bg-background/95 px-1 py-2 backdrop-blur">
-            <label className="relative block">
-              <Search className="pointer-events-none absolute top-1/2 left-4 size-5 -translate-y-1/2 text-muted-foreground" />
-              <input
-                autoFocus
-                value={q}
-                onChange={(e) => setQ(e.target.value)}
-                placeholder="Buscar: playera, polo, filipina, color, modelo…"
-                className="w-full rounded-2xl border border-input bg-card py-4 pr-4 pl-12 text-base font-medium outline-none focus:border-primary focus:ring-4 focus:ring-ring/20"
-              />
-            </label>
-            {consulta.cantidad != null && (
-              <p className="animate-rise mt-1.5 rounded-lg border border-primary/40 bg-brand-50 px-2.5 py-1.5 text-[11px] font-bold text-primary">
-                {avisoMultiplicador(consulta.cantidad)}
-              </p>
-            )}
-            <div ref={chipsWrapRef} className="relative mt-2 flex flex-wrap items-center gap-1.5">
-              {/* El fondo activo se DESLIZA hacia el chip elegido: no hay salto
-               * de color, hay un solo rectángulo navy que viaja. */}
-              {indicador && (
-                <span
-                  aria-hidden
-                  className="pointer-events-none absolute rounded-full bg-navy transition-[left,top,width,height] duration-300 ease-out"
-                  style={{
-                    left: indicador.left,
-                    top: indicador.top,
-                    width: indicador.width,
-                    height: indicador.height,
-                  }}
-                />
-              )}
-              {[{ clase: "Todas", nombre: "Todas", n: PRENDAS.length }, ...CLASES].map((c) => (
+        <ul className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+          {visibles.map((m, i) => {
+            const foto = fotoDe(m.foto);
+            const rango = rangoPrenda(m.sku, lista);
+            return (
+              <li
+                key={m.sku}
+                className={i < 8 ? "stagger" : "al-entrar"}
+                style={{ ["--i" as string]: String(i) }}
+                ref={(el) => registrarRevelado(el)}
+              >
                 <button
-                  key={c.clase}
-                  ref={(el) => {
-                    if (el) chipRefs.current.set(c.clase, el);
-                    else chipRefs.current.delete(c.clase);
-                  }}
                   type="button"
-                  onClick={() => setClase(c.clase)}
-                  className={`press relative z-10 min-h-11 rounded-full px-3.5 py-2 text-xs font-bold transition-colors duration-300 ${
-                    clase === c.clase
-                      ? "text-white"
-                      : "border border-border bg-card text-muted-foreground"
+                  onClick={() => setAbierto(m)}
+                  /* Sin marco ni sombra en reposo: la prenda ya va sobre la
+                   * hoja, que trae su propio encuadre. La tarjeta solo se
+                   * eleva al tocarla (press-card), no antes. */
+                  className="press press-card group flex h-full w-full flex-col overflow-hidden rounded-lg text-left"
+                >
+                  {/* La prenda es lo que se compra: la foto manda. */}
+                  <span className="relative block aspect-[4/5] overflow-hidden bg-secondary">
+                    {foto ? (
+                      <img
+                        src={foto.principal}
+                        alt={m.descripcion}
+                        loading={i < 8 ? "eager" : "lazy"}
+                        decoding="async"
+                        ref={(el) => {
+                          // Si venia en cache ya esta completa: se marca de una.
+                          if (el?.complete) el.dataset["cargada"] = "true";
+                        }}
+                        onLoad={(ev) => {
+                          (ev.currentTarget as HTMLImageElement).dataset["cargada"] = "true";
+                        }}
+                        className="foto-lazy size-full object-cover"
+                      />
+                    ) : (
+                      <span className="grid size-full place-items-center px-3 text-center">
+                        <span>
+                          <ImageOff
+                            className="mx-auto size-7 text-muted-foreground/50"
+                            strokeWidth={1.3}
+                          />
+                          <span className="mt-1.5 block text-[10px] leading-tight text-muted-foreground">
+                            Foto pendiente
+                          </span>
+                        </span>
+                      </span>
+                    )}
+                    {m.vistas >= 4 && (
+                      <span className="absolute top-2 left-2 rounded bg-primary px-2 py-1 text-[10px] font-medium text-white">
+                        4 vistas
+                      </span>
+                    )}
+                  </span>
+                  <span className="flex flex-1 flex-col gap-0.5 px-3 py-2.5">
+                    <span className="line-clamp-2 text-[13px] leading-snug font-medium text-foreground">
+                      {m.descripcion}
+                    </span>
+                    <span className="text-[11px] text-muted-foreground">
+                      {m.color || m.genero || "—"}
+                    </span>
+                    <span className="mt-auto pt-1 text-[13px] font-semibold text-foreground">
+                      {rango
+                        ? rango.max > rango.min
+                          ? `desde ${formatoMXN(rango.min)}`
+                          : formatoMXN(rango.min)
+                        : "sin precio en esta lista"}
+                    </span>
+                  </span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+
+      {paginas > 1 && (
+        <nav
+          aria-label="Páginas de prendas"
+          className="mt-5 flex items-center justify-center gap-1.5"
+        >
+          <button
+            type="button"
+            onClick={() => setPagina((p) => Math.max(0, p - 1))}
+            disabled={pagina === 0}
+            aria-label="Página anterior"
+            className="press grid size-11 place-items-center rounded-xl border border-border bg-card text-foreground disabled:opacity-40"
+          >
+            <ChevronLeft className="size-5" />
+          </button>
+          {Array.from({ length: paginas }, (_, i) => i)
+            .filter((i) => i === 0 || i === paginas - 1 || Math.abs(i - pagina) <= 1)
+            .map((i, idx, arr) => (
+              <span key={i} className="flex items-center gap-1.5">
+                {idx > 0 && arr[idx - 1] !== i - 1 && (
+                  <span className="px-1 text-muted-foreground">…</span>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setPagina(i)}
+                  aria-current={i === pagina ? "page" : undefined}
+                  className={`press size-11 rounded-xl text-sm font-bold tabular-nums ${
+                    i === pagina
+                      ? "bg-primary text-primary-foreground"
+                      : "border border-border bg-card text-foreground"
                   }`}
                 >
-                  {c.nombre}
-                  <span className="ml-1 opacity-60 tabular-nums">{c.n}</span>
+                  {i + 1}
                 </button>
-              ))}
-              <span className="ml-auto text-xs text-muted-foreground tabular-nums">
-                {Math.round(prendasContadas)} prendas
               </span>
+            ))}
+          <button
+            type="button"
+            onClick={() => setPagina((p) => Math.min(paginas - 1, p + 1))}
+            disabled={pagina === paginas - 1}
+            aria-label="Página siguiente"
+            className="press grid size-11 place-items-center rounded-xl border border-border bg-card text-foreground disabled:opacity-40"
+          >
+            <ChevronRight className="size-5" />
+          </button>
+        </nav>
+      )}
+
+      <div className="mt-8 flex flex-wrap gap-3">
+        <button
+          type="button"
+          onClick={onAtras}
+          className="touch press inline-flex items-center gap-2 rounded-xl border border-border bg-card px-4 text-sm font-bold text-foreground"
+        >
+          <ArrowLeft className="size-4" />
+          Atrás
+        </button>
+        <button
+          type="button"
+          onClick={onContinuar}
+          disabled={partidas.length === 0}
+          className="touch press cta-primario inline-flex flex-1 items-center justify-center gap-2 rounded-xl px-6 text-base font-bold text-primary-foreground shadow-[var(--shadow-glow)] disabled:cursor-not-allowed disabled:bg-muted disabled:bg-none disabled:text-muted-foreground disabled:shadow-none"
+        >
+          Personalizar el bordado
+          <ArrowRight className="flecha size-5" strokeWidth={2.5} />
+        </button>
+      </div>
+
+      {/* R28 · Burbuja flotante de RENO: siempre alcanzable con el pulgar,
+       * centrada en el borde derecho para no taparle nada al catálogo ni al
+       * pie de la pantalla (los botones Atrás/Continuar van en el flujo
+       * normal, no fijos). 56 px porque es un control de uso diario. */}
+      <button
+        type="button"
+        onClick={() => setRenoAbierto(true)}
+        aria-label="Pedir a RENO"
+        className="touch press pop-in fixed top-1/2 right-3 z-30 flex -translate-y-1/2 flex-col items-center gap-1 rounded-full bg-primary px-2.5 py-3 text-primary-foreground shadow-[var(--shadow-glow)] sm:right-5"
+      >
+        <Bot className="size-6" />
+        <span className="text-[9px] leading-none font-bold tracking-wide">RENO</span>
+      </button>
+
+      {renoAbierto && (
+        <div
+          role="dialog"
+          aria-label="Pedir a RENO"
+          className="fixed inset-0 z-[60] flex items-end justify-center bg-navy/55 backdrop-blur-sm backdrop-in sm:items-center sm:p-4"
+        >
+          <div className="sheet-up flex max-h-[94vh] w-full flex-col overflow-hidden rounded-t-2xl bg-card shadow-2xl sm:max-w-2xl sm:rounded-2xl">
+            <div className="flex shrink-0 items-center justify-between gap-3 border-b border-border px-4 py-2.5">
+              <button
+                type="button"
+                onClick={() => setRenoAbierto(false)}
+                className="touch press inline-flex items-center gap-2 rounded-xl border border-border bg-card px-3 text-xs font-bold text-foreground"
+              >
+                Ver el catálogo
+              </button>
+              <button
+                type="button"
+                onClick={() => setRenoAbierto(false)}
+                aria-label="Cerrar"
+                className="touch press grid shrink-0 place-items-center rounded-lg border border-border bg-card text-muted-foreground"
+              >
+                <X className="size-5" />
+              </button>
+            </div>
+            <div className="min-h-0 flex-1 overflow-y-auto p-3">
+              <Reno
+                variante="principal"
+                paso={1}
+                onIrBordado={() => {
+                  setRenoAbierto(false);
+                  onContinuar();
+                }}
+                onIrCerrar={() => {
+                  setRenoAbierto(false);
+                  onContinuar();
+                }}
+              />
             </div>
           </div>
-
-          {partidas.length > 0 && (
-            /* Sin marco propio: el tinte de fondo ya la separa del catálogo,
-             * y va dentro de la hoja, que ya trae su encuadre. */
-            <section className="mt-4 rounded-2xl bg-brand-50/70 p-3 sm:p-4">
-              <h3 className="mb-2 flex items-center gap-2 text-sm font-bold text-foreground">
-                <ShoppingCart className="size-4 text-primary" />
-                Carrito
-                <span className="rounded-full bg-primary px-2 py-0.5 text-[10px] font-bold text-primary-foreground tabular-nums">
-                  {partidas.length} · {enCarrito} pzas
-                </span>
-              </h3>
-              <ul className="space-y-2">
-                {partidas.map((p) => {
-                  const foto = fotoDe(p.modelo);
-                  return (
-                    <li
-                      key={p.id}
-                      className="flex items-center gap-3 rounded-xl bg-card px-3 py-2.5"
-                    >
-                      {foto ? (
-                        <img
-                          src={foto.principal}
-                          alt=""
-                          loading="lazy"
-                          className="size-11 shrink-0 rounded-lg border border-border object-cover"
-                        />
-                      ) : (
-                        <span className="grid size-11 shrink-0 place-items-center rounded-lg border border-border bg-secondary">
-                          <ImageOff className="size-4 text-muted-foreground" />
-                        </span>
-                      )}
-                      <div className="min-w-0 flex-1">
-                        <p className="line-clamp-1 text-sm font-bold text-foreground">
-                          {p.descripcion}
-                        </p>
-                        <p className="text-xs text-muted-foreground">
-                          {piezasDe(p)} pzas ·{" "}
-                          {p.renglones
-                            .filter((r) => r.cantidad > 0)
-                            .map((r) => `${r.cantidad}×${r.talla}`)
-                            .join("  ")}
-                        </p>
-                      </div>
-                      <p className="font-display text-base font-bold tabular-nums text-foreground">
-                        {formatoMXN(subtotalPrendasDe(p))}
-                      </p>
-                      <button
-                        type="button"
-                        onClick={() => eliminarPartida(p.id)}
-                        aria-label={`Quitar ${p.modelo}`}
-                        className="press grid size-11 shrink-0 place-items-center rounded-lg border border-border bg-card text-destructive"
-                      >
-                        <Trash2 className="size-4" />
-                      </button>
-                    </li>
-                  );
-                })}
-              </ul>
-            </section>
-          )}
-
-          {/* ESTADO VACÍO: Paso1 y Paso3 ya dicen "sin resultados" cuando la
-           * búsqueda no encuentra nada; este catálogo se quedaba mudo y
-           * dejaba una cuadrícula en blanco sin explicar por qué. */}
-          {resultados.length === 0 ? (
-            <p className="mt-6 px-5 py-10 text-center text-sm text-muted-foreground">
-              Sin prendas para esa búsqueda{clase !== "Todas" ? ` en ${clase}` : ""}. Prueba con
-              otra palabra o toca "Todas".
-            </p>
-          ) : (
-            <ul className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-              {visibles.map((m, i) => {
-                const foto = fotoDe(m.foto);
-                const rango = rangoPrenda(m.sku, lista);
-                return (
-                  <li
-                    key={m.sku}
-                    className={i < 8 ? "stagger" : "al-entrar"}
-                    style={{ ["--i" as string]: String(i) }}
-                    ref={(el) => registrarRevelado(el)}
-                  >
-                    <button
-                      type="button"
-                      onClick={() => setAbierto(m)}
-                      /* Sin marco ni sombra en reposo: la prenda ya va sobre la
-                       * hoja, que trae su propio encuadre. La tarjeta solo se
-                       * eleva al tocarla (press-card), no antes. */
-                      className="press press-card group flex h-full w-full flex-col overflow-hidden rounded-lg text-left"
-                    >
-                      {/* La prenda es lo que se compra: la foto manda. */}
-                      <span className="relative block aspect-[4/5] overflow-hidden bg-secondary">
-                        {foto ? (
-                          <img
-                            src={foto.principal}
-                            alt={m.descripcion}
-                            loading={i < 8 ? "eager" : "lazy"}
-                            decoding="async"
-                            ref={(el) => {
-                              // Si venia en cache ya esta completa: se marca de una.
-                              if (el?.complete) el.dataset["cargada"] = "true";
-                            }}
-                            onLoad={(ev) => {
-                              (ev.currentTarget as HTMLImageElement).dataset["cargada"] = "true";
-                            }}
-                            className="foto-lazy size-full object-cover"
-                          />
-                        ) : (
-                          <span className="grid size-full place-items-center px-3 text-center">
-                            <span>
-                              <ImageOff
-                                className="mx-auto size-7 text-muted-foreground/50"
-                                strokeWidth={1.3}
-                              />
-                              <span className="mt-1.5 block text-[10px] leading-tight text-muted-foreground">
-                                Foto pendiente
-                              </span>
-                            </span>
-                          </span>
-                        )}
-                        {m.vistas >= 4 && (
-                          <span className="absolute top-2 left-2 rounded bg-primary px-2 py-1 text-[10px] font-medium text-white">
-                            4 vistas
-                          </span>
-                        )}
-                      </span>
-                      <span className="flex flex-1 flex-col gap-0.5 px-3 py-2.5">
-                        <span className="line-clamp-2 text-[13px] leading-snug font-medium text-foreground">
-                          {m.descripcion}
-                        </span>
-                        <span className="text-[11px] text-muted-foreground">
-                          {m.color || m.genero || "—"}
-                        </span>
-                        <span className="mt-auto pt-1 text-[13px] font-semibold text-foreground">
-                          {rango
-                            ? rango.max > rango.min
-                              ? `desde ${formatoMXN(rango.min)}`
-                              : formatoMXN(rango.min)
-                            : "sin precio en esta lista"}
-                        </span>
-                      </span>
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-
-          {paginas > 1 && (
-            <nav
-              aria-label="Páginas de prendas"
-              className="mt-5 flex items-center justify-center gap-1.5"
-            >
-              <button
-                type="button"
-                onClick={() => setPagina((p) => Math.max(0, p - 1))}
-                disabled={pagina === 0}
-                aria-label="Página anterior"
-                className="press grid size-11 place-items-center rounded-xl border border-border bg-card text-foreground disabled:opacity-40"
-              >
-                <ChevronLeft className="size-5" />
-              </button>
-              {Array.from({ length: paginas }, (_, i) => i)
-                .filter((i) => i === 0 || i === paginas - 1 || Math.abs(i - pagina) <= 1)
-                .map((i, idx, arr) => (
-                  <span key={i} className="flex items-center gap-1.5">
-                    {idx > 0 && arr[idx - 1] !== i - 1 && (
-                      <span className="px-1 text-muted-foreground">…</span>
-                    )}
-                    <button
-                      type="button"
-                      onClick={() => setPagina(i)}
-                      aria-current={i === pagina ? "page" : undefined}
-                      className={`press size-11 rounded-xl text-sm font-bold tabular-nums ${
-                        i === pagina
-                          ? "bg-primary text-primary-foreground"
-                          : "border border-border bg-card text-foreground"
-                      }`}
-                    >
-                      {i + 1}
-                    </button>
-                  </span>
-                ))}
-              <button
-                type="button"
-                onClick={() => setPagina((p) => Math.min(paginas - 1, p + 1))}
-                disabled={pagina === paginas - 1}
-                aria-label="Página siguiente"
-                className="press grid size-11 place-items-center rounded-xl border border-border bg-card text-foreground disabled:opacity-40"
-              >
-                <ChevronRight className="size-5" />
-              </button>
-            </nav>
-          )}
-
-          <div className="mt-8 flex flex-wrap gap-3">
-            <button
-              type="button"
-              onClick={onAtras}
-              className="touch press inline-flex items-center gap-2 rounded-xl border border-border bg-card px-4 text-sm font-bold text-foreground"
-            >
-              <ArrowLeft className="size-4" />
-              Atrás
-            </button>
-            <button
-              type="button"
-              onClick={onContinuar}
-              disabled={partidas.length === 0}
-              className="touch press cta-primario inline-flex flex-1 items-center justify-center gap-2 rounded-xl px-6 text-base font-bold text-primary-foreground shadow-[var(--shadow-glow)] disabled:cursor-not-allowed disabled:bg-muted disabled:bg-none disabled:text-muted-foreground disabled:shadow-none"
-            >
-              Personalizar el bordado
-              <ArrowRight className="flecha size-5" strokeWidth={2.5} />
-            </button>
-          </div>
-        </>
+        </div>
       )}
 
       {abierto && (
@@ -582,16 +572,21 @@ function FichaPrenda({
     setCant((c) => ({ ...c, [sku]: Math.max(0, Math.min(99, v)) }));
 
   /* La primera talla que se toca se lleva las piezas del multiplicador; de ahi
-   * en adelante el boton suma de uno en uno, como siempre. */
+   * en adelante cada burbuja pone la cantidad que dice, no suma sobre lo que
+   * ya había — tocar "5" dice "quiero 5", no "agrega uno". Tocar la burbuja
+   * ya activa la apaga: es el mismo toque para corregir un error. */
   const [usado, setUsado] = useState(false);
-  const sumar = (sku: string, actual: number) => {
+  const elegir = (sku: string, valor: number) => {
     if (porAsignar != null && !usado) {
       setUsado(true);
       set(sku, porAsignar);
     } else {
-      set(sku, actual + 1);
+      set(sku, (cant[sku] ?? 0) === valor ? 0 : valor);
     }
   };
+  /* Para más de diez: burbuja "otra cantidad" que abre un campo por talla,
+   * sin quitarle su lugar al semáforo de existencia ni al precio de arriba. */
+  const [otra, setOtra] = useState<Record<string, boolean>>({});
 
   const marcadas = skus.filter((s) => (cant[s.sku] ?? 0) > 0);
   const piezas = marcadas.reduce((a, s) => a + (cant[s.sku] ?? 0), 0);
@@ -644,8 +639,13 @@ function FichaPrenda({
           </button>
         </header>
 
-        <div className="grid min-h-0 flex-1 overflow-y-auto sm:grid-cols-2">
-          <div className="border-b border-border p-4 sm:border-r sm:border-b-0">
+        {/* R28 · Cada columna hace su propio scroll (min-h-0 + overflow-y-auto
+         * por columna, no en el grid entero): así la ficha del producto —la
+         * mitad derecha, con "Cantidad por talla"— queda completa en la
+         * primera pantalla desde que se abre, sin que una galería alta de
+         * fotos obligue a bajar para encontrarla. */}
+        <div className="grid min-h-0 flex-1 sm:grid-cols-2">
+          <div className="min-h-0 overflow-y-auto border-b border-border p-4 sm:border-r sm:border-b-0">
             <div className="relative aspect-[3/4] overflow-hidden rounded-xl border border-border bg-secondary">
               {galeria.length > 0 ? (
                 <img
@@ -706,7 +706,7 @@ function FichaPrenda({
             </dl>
           </div>
 
-          <div className="p-4">
+          <div className="min-h-0 overflow-y-auto p-4">
             <div className="mb-2 flex items-baseline justify-between gap-2">
               <p className="text-xs font-bold text-foreground">Cantidad por talla</p>
               {piezas > 0 && (
@@ -755,41 +755,81 @@ function FichaPrenda({
                             <SemaforoExistencia estado={estadoDeCantidad(n, undefined, null)} />
                           </>
                         )}
+                        {n > 0 && (
+                          <span
+                            key={`${s.sku}-${n}`}
+                            aria-live="polite"
+                            className="flip-num text-[11px] font-bold tabular-nums text-primary"
+                          >
+                            {n} pza{n === 1 ? "" : "s"}
+                          </span>
+                        )}
                       </span>
-                      {/* Botones de dedo, no teclado: en mostrador se toca,
-                       * no se escribe. El +1/+6/Docena de abajo cubre la
-                       * captura rápida; aquí solo se suma o se quita de a
-                       * una pieza, con blanco de sobra para no fallar el
-                       * toque. */}
-                      <span className="flex items-center gap-1.5">
+                    </div>
+
+                    {/* R28 · Burbujas de dedo, no teclado: en mostrador se
+                     * pica el número que se quiere y listo, no se escribe.
+                     * Tocar la misma burbuja otra vez la apaga. El semáforo
+                     * de existencia y el precio quedan arriba, siempre a la
+                     * vista: estas burbujas nunca los tapan. */}
+                    <div className="flex flex-wrap items-center gap-1.5 px-3 pb-2.5">
+                      {Array.from({ length: 10 }, (_, idx) => idx + 1).map((num) => (
                         <button
+                          key={num}
                           type="button"
-                          onClick={() => set(s.sku, n - 1)}
-                          disabled={n === 0}
-                          aria-label={`Quitar pieza talla ${s.talla}`}
-                          className="touch press grid place-items-center rounded-lg text-muted-foreground active:bg-secondary disabled:opacity-25"
-                        >
-                          <Minus className="size-4" strokeWidth={2.5} />
-                        </button>
-                        <span
-                          key={`${s.sku}-${n}`}
-                          aria-live="polite"
-                          aria-label={`Piezas talla ${s.talla}`}
-                          className={`flip-num w-8 shrink-0 text-center text-base font-bold tabular-nums ${
-                            n > 0 ? "text-foreground" : "text-muted-foreground/60"
+                          onClick={() => elegir(s.sku, num)}
+                          aria-pressed={n === num}
+                          /* "Agregar pieza" va JUNTO y de corrido: es el texto
+                           * que las pruebas de captura rápida buscan con
+                           * /agregar pieza/i, y un número metido entre las dos
+                           * palabras rompe el match ("Agregar 5 pieza" ya no
+                           * contiene "agregar pieza"). La cantidad va después. */
+                          aria-label={`Agregar pieza talla ${s.talla}, cantidad ${num}`}
+                          className={`touch press grid size-14 shrink-0 place-items-center rounded-full text-base font-bold tabular-nums ${
+                            n === num
+                              ? "bg-primary text-primary-foreground"
+                              : "border border-border bg-card text-foreground active:border-primary active:text-primary"
                           }`}
                         >
-                          {n || 0}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => sumar(s.sku, n)}
-                          aria-label={`Agregar pieza talla ${s.talla}`}
-                          className="touch press grid place-items-center rounded-lg text-primary active:bg-brand-100"
-                        >
-                          <Plus className="size-4" strokeWidth={2.5} />
+                          {num}
                         </button>
-                      </span>
+                      ))}
+                      {/* Para más de diez: se abre un campo para escribir la
+                       * cantidad exacta, en vez de picar la misma burbuja
+                       * once veces. */}
+                      <button
+                        type="button"
+                        onClick={() => setOtra((c) => ({ ...c, [s.sku]: !c[s.sku] }))}
+                        aria-pressed={!!otra[s.sku] || n > 10}
+                        aria-expanded={!!otra[s.sku] || n > 10}
+                        className={`press rounded-full border px-3 text-xs font-bold ${
+                          otra[s.sku] || n > 10
+                            ? "border-primary bg-brand-100 text-primary"
+                            : "border-border bg-card text-muted-foreground"
+                        }`}
+                      >
+                        Más de 10
+                      </button>
+                    </div>
+
+                    <div className="disclose px-3 pb-2.5" data-abierto={!!otra[s.sku] || n > 10}>
+                      <div className="min-h-0 overflow-hidden">
+                        <label className="flex items-center gap-2">
+                          <span className="text-[11px] font-semibold text-muted-foreground">
+                            Cantidad exacta
+                          </span>
+                          <input
+                            type="number"
+                            inputMode="numeric"
+                            min={0}
+                            max={99}
+                            value={n || ""}
+                            onChange={(e) => set(s.sku, Number(e.target.value) || 0)}
+                            aria-label={`Cantidad exacta talla ${s.talla}`}
+                            className="h-11 w-20 rounded-lg border border-border bg-card px-2 text-center text-sm font-bold tabular-nums outline-none focus:border-primary focus:ring-4 focus:ring-ring/20"
+                          />
+                        </label>
+                      </div>
                     </div>
 
                     {/* Manga por talla: aparece solo si esa talla lleva piezas */}

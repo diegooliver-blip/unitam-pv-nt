@@ -27,8 +27,26 @@ async function pedidoHastaElCierre(page: Page) {
   await page.getByRole("button", { name: /venta de mostrador/i }).click();
 
   await page.locator("img[src*='/prendas/']").first().click();
-  const mas = page.getByRole("button", { name: /agregar pieza/i }).first();
-  for (let i = 0; i < 25; i += 1) await mas.click();
+  /* VEINTICINCO PIEZAS, POR EL CAMINO NUEVO.
+   *
+   * Antes esto apretaba "agregar pieza" veinticinco veces, porque el control
+   * era un sumador. Ahora la cantidad se pica en burbujas del 1 al 10 que FIJAN
+   * el numero -tocar la misma dos veces la apaga-, asi que veinticinco clics no
+   * dan veinticinco piezas: dan una, o ninguna, segun la paridad. Para mas de
+   * diez esta "Mas de 10", que abre el campo de cantidad exacta. Es el camino
+   * que usaria una vendedora, y es el que la prueba tiene que recorrer.
+   *
+   * El numero importa: estas pruebas cobran 500 y 100 sobre el total, y con una
+   * sola pieza el primer pago ya lo cubriria -entonces el segundo se rechaza
+   * por cobrar de mas, que es otra regla y se prueba aparte-. */
+  await page
+    .getByRole("button", { name: /Más de 10/i })
+    .first()
+    .click();
+  await page
+    .getByLabel(/Cantidad exacta talla/i)
+    .first()
+    .fill("25");
   await page.getByRole("button", { name: "Al carrito" }).click();
   /* Al carrito y ya está en el estudio: en v35 el lienzo se transforma solo
    * —el bloque abierto lo decide el primer hueco del pedido, y con prendas

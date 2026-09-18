@@ -48,6 +48,41 @@ comprobar(
   "entre varias voces manda la de México",
   vozEnEspanol([{ lang: "en-US" }, { lang: "es-ES" }, { lang: "es-MX" }]) === 2,
 );
+
+/* RENO HABLA CON VOZ DE MUJER, y el orden de preferencia importa.
+ *
+ * El navegador no dice el género de una voz —`SpeechSynthesisVoice` expone
+ * `name`, `lang`, `voiceURI`, `localService` y `default`, y nada más—, así que
+ * se elige por nombre contra los que usan de verdad los sistemas: Paulina y
+ * Mónica en Apple, Sabina y Helena en Microsoft, "Female" en Google.
+ *
+ * Y se cede en este orden: primero se suelta el acento, después el género, y
+ * nunca la voz. En un mostrador con ruido pesa más entenderla a la primera. */
+comprobar(
+  "entre dos mexicanas, gana la de mujer",
+  vozEnEspanol([
+    { lang: "es-MX", name: "Juan" },
+    { lang: "es-MX", name: "Paulina" },
+  ]) === 1,
+);
+comprobar(
+  "sin mujer mexicana, se cede el acento antes que el género",
+  vozEnEspanol([
+    { lang: "es-MX", name: "Jorge" },
+    { lang: "es-ES", name: "Mónica" },
+  ]) === 1,
+);
+comprobar(
+  "sin ninguna mujer, se queda con la mexicana: mejor con voz que sin ella",
+  vozEnEspanol([
+    { lang: "es-ES", name: "Diego" },
+    { lang: "es-MX", name: "Jorge" },
+  ]) === 1,
+);
+comprobar(
+  "y sin nombres, sigue funcionando como antes",
+  vozEnEspanol([{ lang: "en-US" }, { lang: "es-MX" }]) === 1,
+);
 comprobar(
   "sin mexicana, cualquiera en español",
   vozEnEspanol([{ lang: "en-US" }, { lang: "es-ES" }]) === 1,

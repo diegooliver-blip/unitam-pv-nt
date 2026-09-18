@@ -186,6 +186,19 @@ const REGLAS: readonly Regla[] = [
       cita: "Medición directa de 210 archivos del blob de producción (urlArteLogo en src/lib/logos-norte-url.ts): PNG colorType 6 con canal alfa en 210 de 210, mediana de 58 % de pixeles transparentes, margen mediano 0 en las cuatro orillas y lado mayor de 156 a 8787 px. Los dos archivos por logotipo están citados en conocimiento/logotipo/02-almacenamiento-y-formato.md §3.5, §4 y §5.3. Ver datos-reales/negocio/arte-logotipo-erp.json.",
     },
   },
+
+  /* 14 · «Vista con efecto de bordado: 379 × 379 px, para revisar la puntada».
+   * Decisión nuestra de cabo a rabo: el ERP no simula bordado en ningún lado. */
+  {
+    patron: /^Vista con efecto de bordado:/,
+    respaldo: {
+      clase: "decision-nuestra",
+      porque:
+        "Al arte ya recortado se le aplica una textura de puntada para poder elegir los hilos —y firmar— viendo algo que se parece al bordado, no un dibujo plano. El ERP no hace esto en ninguna parte: su vista previa es la imagen tal cual. Tampoco se usa la API de estampado de RocketCode, que existe pero está bloqueada del lado del proveedor desde PRUEBA 1 (todos los valores de `position` devuelven `position not found!`), así que el efecto se compone localmente.",
+      pendiente:
+        "La textura es una SIMULACIÓN nuestra, no el resultado de una máquina de bordar: la puntada definitiva la produce el taller. Se usa para ver y para firmar; el archivo que viaja al ERP es el PNG limpio, sin textura. Y los colores de hilo NO se leen de esta vista, porque el relieve inventa tonos que ningún hilo va a bordar.",
+    },
+  },
 ];
 
 /** EL PORQUÉ DE UN PASO.
