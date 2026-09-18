@@ -1,0 +1,148 @@
+import { porqueDe } from "@/lib/porque-del-ajuste";
+
+let fallas = 0;
+function comprobar(que: string, ok: boolean, detalle = "") {
+  console.log(`${ok ? "  ok  " : " FALLA"}  ${que}${detalle ? ` — ${detalle}` : ""}`);
+  if (!ok) fallas += 1;
+}
+
+/* EL PORQUÉ DE LA BITÁCORA · se prueba contra renglones REALES, tal como los
+ * escribe `logo-imagen.ts` (con cifras que cambian, porque así los emparienta
+ * `porqueDe` en producción: por patrón, no por igualdad). */
+
+console.log("\n— Paso 1: recepción, sin respaldo porque no hay nada que citar —");
+{
+  const r = porqueDe("Imagen recibida, 1200 × 900 px");
+  comprobar("se declara sin-respaldo", r.clase === "sin-respaldo");
+  comprobar("no trae porque inventado", !("porque" in r));
+}
+
+console.log("\n— Paso 2: observaciones escritas, decisión nuestra —");
+for (const linea of [
+  "Se atendieron las 2 observaciones",
+  "Ninguna de las 3 observaciones se pudo atender",
+  "Se atendieron 1 de 3 observaciones",
+]) {
+  const r = porqueDe(linea);
+  comprobar(`«${linea}» es decision-nuestra`, r.clase === "decision-nuestra", linea);
+  if (r.clase === "decision-nuestra") {
+    comprobar("dice que el ERP no interpreta instrucciones escritas", r.porque.includes("ERP"));
+  }
+}
+
+console.log("\n— Paso 3: lienzo de trabajo de 350 px, regla del ERP con cita —");
+{
+  const r = porqueDe("Llevada al lienzo de trabajo: 350 × 262 px");
+  comprobar("es regla-del-erp", r.clase === "regla-del-erp");
+  if (r.clase === "regla-del-erp") {
+    comprobar("cita UscManualMedidas.cs:202", r.cita.includes("UscManualMedidas.cs:202"));
+    comprobar("explica por qué (resolución de la foto)", r.porque.length > 20);
+  }
+}
+
+console.log("\n— Paso 4: separar el fondo, las tres variantes son decisión nuestra —");
+for (const linea of [
+  "El arte ya venía recortado del fondo",
+  "Se le quitó el fondo siguiéndolo desde las orillas, sin tocar los claros de adentro",
+  "Se separó el logotipo del fondo por color de las esquinas",
+]) {
+  const r = porqueDe(linea);
+  comprobar(`«${linea}» es decision-nuestra`, r.clase === "decision-nuestra", linea);
+  if (r.clase === "decision-nuestra") {
+    comprobar("cita el hallazgo del reporte (00-REPORTE.md)", r.porque.includes("00-REPORTE.md"));
+  }
+}
+
+console.log("\n— Paso 5: trazar el contorno, decisión nuestra —");
+for (const linea of [
+  "Contorno trazado con 84 puntos",
+  "Se encontraron 2 piezas sueltas y se rodearon todas con 112 puntos",
+]) {
+  const r = porqueDe(linea);
+  comprobar(`«${linea}» es decision-nuestra`, r.clase === "decision-nuestra", linea);
+}
+
+console.log("\n— Paso 6: recorte al recuadro, regla del ERP (mismo botón Recortar) —");
+{
+  const r = porqueDe("Recortado a 640 × 480 px, sin el margen vacío");
+  comprobar("es regla-del-erp", r.clase === "regla-del-erp");
+  if (r.clase === "regla-del-erp") {
+    comprobar("cita ManualMedidasEditor.cs:2495-2522", r.cita.includes("2495-2522"));
+  }
+}
+
+console.log("\n— Paso 7: posición elegida, regla del ERP (ValidaExcedeMedidas) —");
+{
+  const r = porqueDe("Posicion elegida: pecho izquierdo · hasta 13 cm");
+  comprobar("es regla-del-erp", r.clase === "regla-del-erp");
+  if (r.clase === "regla-del-erp")
+    comprobar("cita ManualMedidasEditor.cs:684-713", r.cita.includes("684-713"));
+}
+
+console.log("\n— Paso 8: aro más chico donde cabe, regla del ERP (listArosPosc.Min) —");
+for (const linea of [
+  "Se monta en el aro de 13 cm, el mas chico donde el logotipo cabe en esta posicion",
+  "Se monta en el aro de 13 cm, el mas chico donde cabe",
+]) {
+  const r = porqueDe(linea);
+  comprobar(`«${linea}» es regla-del-erp`, r.clase === "regla-del-erp", linea);
+  if (r.clase === "regla-del-erp")
+    comprobar("cita 00-REPORTE.md", r.cita.includes("00-REPORTE.md"));
+}
+
+console.log("\n— Paso 9: el encaje que achica el arte, decisión nuestra (el ERP solo rechaza) —");
+{
+  const r = porqueDe("Se redujo al 84 % para que quepa en el aro de 13 cm: queda en 9.1 × 9.1 cm.");
+  comprobar("es decision-nuestra", r.clase === "decision-nuestra");
+  if (r.clase === "decision-nuestra")
+    comprobar("dice que el ERP nunca achica", r.porque.includes("nunca achica"));
+}
+
+console.log("\n— Paso 10: medida truncada a un decimal, regla del ERP —");
+{
+  const r = porqueDe("Medido: 9.1 × 9.1 cm en el aro 13");
+  comprobar("es regla-del-erp", r.clase === "regla-del-erp");
+  if (r.clase === "regla-del-erp")
+    comprobar(
+      "cita Truncate y CalculaMedida",
+      r.cita.includes("Truncate") && r.cita.includes("CalculaMedida"),
+    );
+}
+
+console.log("\n— Paso 11: clave del tamaño autoasignada, regla del ERP —");
+{
+  const r = porqueDe("Clave del tamano: LG001A");
+  comprobar("es regla-del-erp", r.clase === "regla-del-erp");
+  if (r.clase === "regla-del-erp")
+    comprobar("cita AccionesLogotipos.cs:1361-1367", r.cita.includes("1361-1367"));
+}
+
+console.log("\n— Paso 12: hilos propuestos, regla del ERP (ColorThief real) —");
+{
+  const r = porqueDe("5 colores de hilo propuestos");
+  comprobar("es regla-del-erp", r.clase === "regla-del-erp");
+  if (r.clase === "regla-del-erp")
+    comprobar("cita GetColorPalette", r.cita.includes("GetColorPalette"));
+}
+
+console.log("\n— Paso 13: JPG final sin fondo, decisión nuestra Y con pendiente declarado —");
+{
+  const r = porqueDe("Preparado el JPG del sistema: 640 × 480 px, sin fondo y sin transparencia");
+  comprobar("es decision-nuestra", r.clase === "decision-nuestra");
+  if (r.clase === "decision-nuestra") {
+    comprobar("explica que el ERP no quita el fondo", r.porque.includes("Recortar"));
+    comprobar(
+      "declara el pendiente del color de aplanado",
+      !!r.pendiente && r.pendiente.includes("PENDIENTE"),
+    );
+  }
+}
+
+console.log("\n— Un renglón que no existe en la bitácora real: sin respaldo, no se inventa nada —");
+{
+  const r = porqueDe("Este renglón no lo escribe logo-imagen.ts");
+  comprobar("cae en sin-respaldo por default", r.clase === "sin-respaldo");
+}
+
+console.log(fallas === 0 ? "\nTodo en orden.\n" : `\n${fallas} aserciones fallaron.\n`);
+process.exit(fallas === 0 ? 0 : 1);

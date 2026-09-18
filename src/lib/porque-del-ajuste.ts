@@ -1,0 +1,202 @@
+/* EL PORQUÉ DE LA BITÁCORA · le pone justificación citada a cada paso.
+ *
+ * QUÉ RESUELVE. `logo-imagen.ts` ya cuenta QUÉ le hizo a la imagen, renglón
+ * por renglón, en `Resultado.bitacora`. Lo que faltaba era el PORQUÉ, y sobre
+ * todo CON QUÉ REGLA DEL ERP se respalda cada cosa — porque esta pantalla es
+ * justo la que el dueño va a usar para creerle al sistema, y una fila sin
+ * respaldo o con un dato inventado le cuesta más confianza que una fila que
+ * admite que no tiene cita.
+ *
+ * CÓMO EMPAREJA. Por PATRÓN, no por igualdad: los renglones de la bitácora
+ * traen cifras que cambian pedido a pedido (píxeles, centímetros, número de
+ * hilos), así que cada regla de este archivo es una expresión regular que
+ * reconoce la FORMA del renglón, no su texto exacto. Se revisan en orden y
+ * gana la primera que combine.
+ *
+ * CITA O CALLA. Cada `porque` de este archivo tiene detrás una lectura real
+ * de `conocimiento/negocio/reglas-del-erp.md`, `conocimiento/logotipo/` o los
+ * comentarios de cabecera de `medidas-aro.ts`, `logo-compilador.ts`,
+ * `posicion-talla.ts`, `limites-logo.ts` y `encajar.ts`. Ningún número de
+ * archivo ni de línea de aquí se escribió a ojo: si un paso no tiene una regla
+ * citable, se declara `sin-respaldo`, y si el paso es un criterio nuestro y no
+ * del ERP, se declara `decision-nuestra` — nunca se disfraza uno del otro.
+ *
+ * MÓDULO PURO. Sin React, sin DOM. Corre en Node, igual que los módulos que
+ * describe (`logo-imagen.ts` y compañía no se tocan desde aquí).
+ */
+
+export type Respaldo =
+  /** Es una regla del ERP, y se puede citar. */
+  | { clase: "regla-del-erp"; porque: string; cita: string }
+  /** Lo decidimos nosotros; el ERP no lo hace. Se dice así, sin disfrazarlo. */
+  | { clase: "decision-nuestra"; porque: string; pendiente?: string }
+  /** No se pudo respaldar con ninguna fuente. Se declara, no se inventa. */
+  | { clase: "sin-respaldo" };
+
+type Regla = { patron: RegExp; respaldo: Respaldo };
+
+/* ── Las reglas, en el mismo orden en que `logo-imagen.ts` empuja los
+ * renglones, para que este archivo se lea como el recorrido del pipeline ──── */
+
+const REGLAS: readonly Regla[] = [
+  /* 1 · «Imagen recibida, 1200 × 900 px» — puro registro de lo que llegó.
+   * No hay una regla del ERP que pida anunciar la resolución de la foto, ni
+   * hay una decisión de diseño detrás de este renglón puntual: es el primer
+   * asiento de la bitácora, para que los siguientes tengan de dónde partir.
+   * Declararlo sin respaldo es más honesto que inventarle una razón. */
+  {
+    patron: /^Imagen recibida,/,
+    respaldo: { clase: "sin-respaldo" },
+  },
+
+  /* 2 · Los tres renglones de `resumenDeEncargos` (logo-observaciones.ts):
+   * «Se atendieron…», «Ninguna de las…», «Se atendieron X de Y…». */
+  {
+    patron: /observaci[oó]n/i,
+    respaldo: {
+      clase: "decision-nuestra",
+      porque:
+        "Lo que escribiste en observaciones se lee como encargo y se aplica al arte ANTES de medir. El ERP no interpreta instrucciones escritas: hoy eso se arregla a mano en Paint, fuera del sistema, y se pierde en cuanto se cierra la ventana. Aquí queda registrado y aplicado, sin adivinar los encargos que no se entendieron.",
+    },
+  },
+
+  /* 3 · «Llevada al lienzo de trabajo: 350 × 262 px». */
+  {
+    patron: /^Llevada al lienzo de trabajo:/,
+    respaldo: {
+      clase: "regla-del-erp",
+      porque:
+        "Antes de medir nada, el arte se lleva a un lienzo de 350 px de lado máximo — igual que hace el ERP. Sin este paso, la misma marca fotografiada con un celular nuevo mide el triple que con uno viejo: el cliente no tiene por qué saber de resoluciones, y la medida final no puede depender de cuántos megapixeles traiga la cámara.",
+      cita: "UscManualMedidas.cs:202 — NuevoTamanoImg(350, ...); ver conocimiento/logotipo/00-REPORTE.md §A.3 y el comentario de cabecera de src/lib/medidas-aro.ts.",
+    },
+  },
+
+  /* 4 · Los tres métodos de separación de fondo: alfa, inundación desde el
+   * borde, o color de las esquinas. Las tres son la MISMA decisión: detectar
+   * el fondo solo, en vez de a mano. */
+  {
+    patron:
+      /^(El arte ya venía recortado del fondo|Se le quitó el fondo siguiéndolo desde las orillas|Se separó el logotipo del fondo por color de las esquinas)/,
+    respaldo: {
+      clase: "decision-nuestra",
+      porque:
+        "El ERP no separa el fondo por sí solo: el contorno se marca a mano, clic por clic, sobre la foto — en todo su código no existe un Region, un SetClip, un FillPolygon ni un MakeTransparent (conocimiento/logotipo/00-REPORTE.md §A.4). Aquí se detecta el fondo automáticamente para no tener que dibujar cada logotipo a mano; con qué técnica se detecta (transparencia, inundación desde las orillas, o color de las esquinas como último recurso) es criterio nuestro, no una regla que estemos copiando del ERP.",
+    },
+  },
+
+  /* 5 · «Contorno trazado con 84 puntos» / «Se encontraron 2 piezas sueltas y
+   * se rodearon todas con 112 puntos». */
+  {
+    patron: /^(Contorno trazado con \d+ puntos|Se encontraron \d+ piezas sueltas)/,
+    respaldo: {
+      clase: "decision-nuestra",
+      porque:
+        "El polígono del contorno se calcula solo, siguiendo el borde de la máscara. En el ERP ese mismo polígono se construye a punta de clic: cada clic agrega un segmento y el cierre se detecta por proximidad al primer punto (conocimiento/logotipo/00-REPORTE.md §A.4). Trazarlo solo es decisión nuestra, para no tener que marcar cada vértice a mano sobre la pantalla.",
+    },
+  },
+
+  /* 6 · «Recortado a 640 × 480 px, sin el margen vacío». */
+  {
+    patron: /^Recortado a .+ px, sin el margen vacío$/,
+    respaldo: {
+      clase: "regla-del-erp",
+      porque:
+        "Se recorta al rectángulo que encierra el contorno, ni un pixel más allá: es exactamente lo que hace el botón Recortar del ERP con el polígono ya marcado. Allá lo que persiste con valor es ese recuadro, no el interior de la imagen — por eso el recorte no toca lo que hay dentro del margen, solo quita lo que sobra afuera.",
+      cita: "ManualMedidasEditor.cs:2495-2522 — el botón Recortar recorta el bounding box del polígono; ver conocimiento/logotipo/00-REPORTE.md:45-53 (§A.4).",
+    },
+  },
+
+  /* 7 · «Posicion elegida: pecho izquierdo · hasta 13 cm». */
+  {
+    patron: /^Posicion elegida:/,
+    respaldo: {
+      clase: "regla-del-erp",
+      porque:
+        "La posición manda sobre la medida: un bordado no puede pedir más aro —o más centímetros— de los que esa posición admite en esa prenda. Elegirla antes de medir sigue la misma regla con la que el manual de medidas del ERP rechaza un logotipo que se pasa de tamaño para donde se quiere montar.",
+      cita: "ManualMedidasEditor.cs:684-713 — ValidaExcedeMedidas(ancho, alto); ver el comentario de cabecera de src/lib/posicion-talla.ts (punto 3 y la cita de ManualMedidasEditor.cs junto al tipo Tope).",
+    },
+  },
+
+  /* 8 · «Se monta en el aro de 13 cm, el mas chico donde el logotipo cabe en
+   * esta posicion» / «... el mas chico donde cabe». */
+  {
+    patron: /^Se monta en el aro de .+ cm, el mas chico/,
+    respaldo: {
+      clase: "regla-del-erp",
+      porque:
+        "Se elige el aro más chico donde el logotipo cabe, no el más grande disponible: es la misma regla que usa el ERP al quedarse con el mínimo de los aros de las posiciones seleccionadas. Trabajar contra lo más restrictivo es lo que evita mandar a producción un bordado que se cotizó para un bastidor y no entra en el que de verdad se va a usar.",
+      cita: "ManualMedidasEditor.cs:760-792 — this.aro = listArosPosc.Min(); ver conocimiento/logotipo/00-REPORTE.md §A.10.",
+    },
+  },
+
+  /* 9 · «Se redujo al 84 % para que quepa en el aro de 13 cm: queda en 9.1 ×
+   * 9.1 cm.» — la nota de `encajar.ts`. */
+  {
+    patron: /^Se redujo al \d+ ?% para que quepa/,
+    respaldo: {
+      clase: "decision-nuestra",
+      porque:
+        "El ERP nunca achica un logotipo: cuando el arte pide más espacio del que hay en el aro o en la posición elegida, se detiene ahí y pide que alguien lo achique a mano, fuera del sistema. Aquí se reduce solo hasta que entre bien, sin pasar de la medida mínima que todavía se puede bordar. Es la habilidad central de este compilador — la que hace un taller de bordado con el arte —, no algo que el ERP haga por su cuenta.",
+    },
+  },
+
+  /* 10 · «Medido: 9.1 × 9.1 cm en el aro 13». */
+  {
+    patron: /^Medido: /,
+    respaldo: {
+      clase: "regla-del-erp",
+      porque:
+        "La medida se corta a un decimal, no se redondea, porque redondear hacia arriba agrandaría el logotipo una décima que nadie midió — y esa décima de más es justo lo que hace que un bordado no entre donde se prometió. Cortar siempre se queda del lado seguro.",
+      cita: "ManualMedidasEditor.cs:1028-1042 — Truncate(decimal d, byte decimals) y :1335-1347 — CalculaMedida(tipo, m1, m2); ver truncarUnDecimal y medidaEnCm en el comentario de cabecera de src/lib/medidas-aro.ts.",
+    },
+  },
+
+  /* 11 · «Clave del tamano: LG001A». */
+  {
+    patron: /^Clave del tamano:/,
+    respaldo: {
+      clase: "regla-del-erp",
+      porque:
+        "La clave se pone sola solo cuando el catálogo deja una única combinación posible de técnica y tamaño: es lo mismo que hace el ERP cuando su filtro de precio deja una sola opción. Cuando hay varias candidatas, aquí también se pregunta en vez de elegir la primera — elegir a ciegas fue lo que ya costó cobrar un bordado mediano al precio del chico.",
+      cita: "AccionesLogotipos.cs:1361-1367 — cuando el filtro deja una sola opción, el ERP la pone solo (Spu_SolLogObtieneTamanoLogo); ver conocimiento/logotipo/00-REPORTE.md §A.8.",
+    },
+  },
+
+  /* 12 · «5 colores de hilo propuestos». */
+  {
+    patron: /colores de hilo propuestos$/,
+    respaldo: {
+      clase: "regla-del-erp",
+      porque:
+        "Los colores de hilo salen del mismo algoritmo que usa el botón AutoCompletar Hilos del ERP —ColorThief con corte de mediana, sobre la imagen completa y no solo sobre el logotipo—, no de una aproximación nuestra. Así la sugerencia coincide con la que daría el sistema actual, hilos fantasma y orden raro incluidos.",
+      cita: "ImageColorDetector.GetColorPalette(bmp, N); ver conocimiento/logotipo/00-REPORTE.md §A.9 y el puerto en src/lib/colorthief.ts.",
+    },
+  },
+
+  /* 13 · «Preparado el JPG del sistema: 640 × 480 px, sin fondo y sin
+   * transparencia». Reúne DOS decisiones nuestras a la vez: quitar el fondo,
+   * y el color contra el que se aplana. */
+  {
+    patron: /^Preparado el JPG del sistema:/,
+    respaldo: {
+      clase: "decision-nuestra",
+      porque:
+        "El JPG final sale SIN el fondo del arte: cada pixel que la máscara marcó como fondo se repinta encima. El ERP nunca hace esto — su botón Recortar solo recorta el recuadro del polígono y deja el interior intacto; en todo su código no hay un FillPolygon ni un MakeTransparent (conocimiento/logotipo/00-REPORTE.md:45-53, §A.4). Quitar el fondo es una capacidad que agregamos a pedido del negocio, no una regla que estemos replicando del sistema actual.",
+      pendiente:
+        "El color contra el que se aplana (blanco, FONDO_AL_APLANAR en src/lib/logo-imagen.ts) también es decisión nuestra, y está PENDIENTE DE CONFIRMAR con Bordado: el ERP detecta hilos leyendo pixel por pixel con ignoreWhite en false, así que ese color de fondo compite como si fuera un hilo más. Blanco es la apuesta razonable — es el fondo más común del arte que llega por WhatsApp —, pero no es un dato confirmado.",
+    },
+  },
+];
+
+/** EL PORQUÉ DE UN PASO.
+ *
+ * Recorre `REGLAS` en orden y devuelve el respaldo de la primera que
+ * reconozca la FORMA del renglón. Si ninguna combina, se declara
+ * `sin-respaldo`: es la única respuesta honesta para un renglón que este
+ * archivo todavía no sabe explicar. */
+export function porqueDe(pasoDeLaBitacora: string): Respaldo {
+  for (const regla of REGLAS) {
+    if (regla.patron.test(pasoDeLaBitacora)) return regla.respaldo;
+  }
+  return { clase: "sin-respaldo" };
+}

@@ -1,5 +1,13 @@
 import { useMemo, useState } from "react";
-import { Check, CircleAlert, Loader2, MessageSquare, PencilRuler, Sparkles } from "lucide-react";
+import {
+  Check,
+  ChevronDown,
+  CircleAlert,
+  Loader2,
+  MessageSquare,
+  PencilRuler,
+  Sparkles,
+} from "lucide-react";
 import { ajustarLogotipo, type Resultado } from "@/lib/logo-imagen";
 import { CONFIANZA_MINIMA, NOMBRE_ID_TAMANO, type TipoLogotipo } from "@/lib/logo-compilador";
 import { AROS_CONOCIDOS } from "@/lib/medidas-aro";
@@ -7,6 +15,7 @@ import { POSICIONES_PREVIA, POSICION_DEFAULT } from "@/lib/bordado";
 import { describirTope, topeDeLaPosicionElegida } from "@/lib/aro-posicion";
 import { formatoMXN } from "@/lib/datos-reales";
 import { PASOS_GENERANDO, useContador, useTextoRotando } from "@/lib/motion";
+import { porqueDe } from "@/lib/porque-del-ajuste";
 
 /* AJUSTAR LOGOTIPO · el panel del compilador.
  *
@@ -387,35 +396,15 @@ export function AjustarLogotipo({
           {/* LA BITÁCORA ES LA PRUEBA DEL TRABAJO: cada paso que el sistema le
            * hizo a la imagen, en el orden en que ocurrió. Antes era letra
            * chica debajo del reparo en rojo; aquí es lo primero que se lee
-           * después de ver el antes y el después. */}
+           * después de ver el antes y el después. Cada renglón se puede abrir
+           * para ver su porqué, citado o declarado como decisión propia — ver
+           * `porqueDe` en src/lib/porque-del-ajuste.ts. */}
           <h4 className="mt-4 text-[11px] font-bold tracking-[0.14em] text-muted-foreground uppercase">
             Esto es lo que le hice a tu imagen
           </h4>
           <ol className="mt-2 space-y-1.5">
             {r.bitacora.map((paso, i) => (
-              <li
-                key={`${paso}-${i}`}
-                className="stagger flex items-start gap-2 text-xs text-foreground"
-                style={{ ["--i" as string]: String(i) }}
-              >
-                <svg
-                  viewBox="0 0 24 24"
-                  className="mt-0.5 size-3.5 shrink-0"
-                  fill="none"
-                  aria-hidden
-                >
-                  <path
-                    d="M4 12.5 9.5 18 20 6.5"
-                    stroke="var(--success)"
-                    strokeWidth={3}
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    className="draw-stroke"
-                    style={{ ["--largo" as string]: "26", animationDelay: `${i * 55}ms` }}
-                  />
-                </svg>
-                {paso}
-              </li>
+              <PasoDeBitacora key={`${paso}-${i}`} paso={paso} indice={i} />
             ))}
           </ol>
 
@@ -521,5 +510,82 @@ function Dato({ titulo, valor }: { titulo: string; valor: string }) {
       </dt>
       <dd className="font-semibold text-foreground">{valor}</dd>
     </div>
+  );
+}
+
+/** UN RENGLÓN DE LA BITÁCORA, con su porqué a un toque de distancia.
+ *
+ * Cerrado por omisión: la bitácora sigue leyéndose de un vistazo, como
+ * siempre. Al abrirse, `porqueDe` (src/lib/porque-del-ajuste.ts) dice si el
+ * paso es una regla del ERP —con su cita— o una decisión propia —con su
+ * porqué y, si aplica, lo que sigue pendiente de confirmar—. Si no hay nada
+ * que respaldarlo, se dice así: sin inventar una cita que no se leyó.
+ *
+ * LA ETIQUETA JUNTO AL TEXTO ES LA REGLA DURA: quien atiende tiene que poder
+ * distinguir fidelidad al ERP de criterio propio SIN abrir nada. */
+function PasoDeBitacora({ paso, indice }: { paso: string; indice: number }) {
+  const [abierto, setAbierto] = useState(false);
+  const respaldo = useMemo(() => porqueDe(paso), [paso]);
+
+  return (
+    <li className="stagger text-xs text-foreground" style={{ ["--i" as string]: String(indice) }}>
+      <button
+        type="button"
+        onClick={() => setAbierto((v) => !v)}
+        aria-expanded={abierto}
+        className="press flex min-h-6 w-full items-start gap-2 text-left"
+      >
+        <svg viewBox="0 0 24 24" className="mt-0.5 size-3.5 shrink-0" fill="none" aria-hidden>
+          <path
+            d="M4 12.5 9.5 18 20 6.5"
+            stroke="var(--success)"
+            strokeWidth={3}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            className="draw-stroke"
+            style={{ ["--largo" as string]: "26", animationDelay: `${indice * 55}ms` }}
+          />
+        </svg>
+        <span className="flex-1">{paso}</span>
+        {respaldo.clase === "regla-del-erp" && (
+          <span className="shrink-0 rounded-full border border-primary/30 bg-brand-50 px-1.5 py-0.5 text-[9px] font-bold tracking-wide text-primary uppercase">
+            Regla del ERP
+          </span>
+        )}
+        {respaldo.clase === "decision-nuestra" && (
+          <span className="shrink-0 rounded-full border border-warning bg-warning/10 px-1.5 py-0.5 text-[9px] font-bold tracking-wide text-warning-foreground uppercase">
+            Decisión nuestra
+          </span>
+        )}
+        <ChevronDown
+          className={`mt-0.5 size-3 shrink-0 text-muted-foreground transition-transform duration-300 ${
+            abierto ? "rotate-180" : ""
+          }`}
+        />
+      </button>
+      <div className="disclose" data-abierto={abierto}>
+        <div className="mt-1.5 ml-5 rounded-lg border border-border bg-background px-2.5 py-2">
+          {respaldo.clase === "sin-respaldo" ? (
+            <p className="text-[11px] leading-snug text-muted-foreground">
+              Sin respaldo: no hay una regla del ERP ni una decisión documentada para este paso.
+            </p>
+          ) : (
+            <>
+              <p className="text-[11px] leading-snug text-foreground">{respaldo.porque}</p>
+              {respaldo.clase === "regla-del-erp" && (
+                <p className="mt-1 font-mono text-[10px] leading-snug text-muted-foreground">
+                  {respaldo.cita}
+                </p>
+              )}
+              {respaldo.clase === "decision-nuestra" && respaldo.pendiente && (
+                <p className="mt-1.5 rounded-md border border-warning bg-warning/10 px-2 py-1 text-[10px] leading-snug text-warning-foreground">
+                  {respaldo.pendiente}
+                </p>
+              )}
+            </>
+          )}
+        </div>
+      </div>
+    </li>
   );
 }
