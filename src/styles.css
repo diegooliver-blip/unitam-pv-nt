@@ -198,6 +198,22 @@ textarea {
   touch-action: manipulation;
 }
 
+/* EL PISO DE 44 px TAMBIÉN ES PARA LO QUE SE ESCRIBE.
+ *
+ * La regla de arriba cubría `button` y `select` y dejaba fuera a `input` —que
+ * es donde se teclea una medida de bordado o se busca un hilo—. Los dos campos
+ * de Ancho/Alto del estudio medían 34 px: los controles de captura más tocados
+ * de esa pantalla, por debajo del mínimo que el propio proyecto declara
+ * innegociable tres reglas más arriba.
+ *
+ * Se excluyen los que no se tocan como campo: casillas, radios, el selector de
+ * color nativo, el deslizador y el de archivo, que traen su propia caja. */
+input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="range"]):not(
+    [type="file"]
+  ):not(.sin-minimo) {
+  min-height: 44px;
+}
+
 @utility surface {
   background: var(--card);
   border: 1px solid var(--border);

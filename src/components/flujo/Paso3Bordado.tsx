@@ -1362,6 +1362,10 @@ function Logo({
    * cliente que cuesta la digitalización. 16 % nacional, 8 % en frontera. */
   const { encabezado } = usePedido();
   const sucursalDelPedido = encabezado.sucursal;
+  /* La lista del pedido, no una constante: el estudio cotizaba siempre en
+   * MENUDEO y enseñaba el monto sin decir de cuál de las cuatro listas reales
+   * salía, en la pantalla que el cliente aprueba sobre el mostrador. */
+  const listaDelPedido = listaValida(encabezado.lista);
   const arteSrc = el.arteDelCliente && el.logoNombre.startsWith("data:") ? el.logoNombre : "";
   const derivada = useMedidaDelArte(arteSrc, cmDestino);
   /* La medida que escribió una persona gana sobre la que deriva el sistema.
@@ -1682,6 +1686,7 @@ function Logo({
                   srcBordado={preparado?.bordado ?? null}
                   modelo="PLCGCCFJ62"
                   tecnica={el.tipo}
+                  lista={listaDelPedido}
                   anchoCm={anchoDelArte}
                   altoCm={altoDelArte}
                   /* Sin medida escrita a mano, el arte arranca encuadrado en

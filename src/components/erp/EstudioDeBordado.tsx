@@ -13,12 +13,13 @@ import {
 } from "@/lib/ajuste-logo";
 import { encuadreDe } from "@/lib/bordado";
 import { formatoMXN } from "@/lib/datos-reales";
+import { listaValida, type Lista } from "@/lib/precios";
 import { PreviaDelAro } from "@/components/erp/PreviaDelAro";
 import { aroParaLaPosicion, topeDeLaPosicionElegida } from "@/lib/aro-posicion";
 import { MapaDeHilos } from "@/components/erp/MapaDeHilos";
-import { AjustarLogotipo } from "@/components/erp/AjustarLogotipo";
+import { AjustarLogotipo, tecnicaDelCompilador } from "@/components/erp/AjustarLogotipo";
 import { ResumenDelBordado } from "@/components/erp/ResumenDelBordado";
-import type { MapaDeHilos as Mapa } from "@/lib/hilos-mapa";
+import { areasHuerfanas, type MapaDeHilos as Mapa } from "@/lib/hilos-mapa";
 
 /* El estudio del bordado.
  *
@@ -62,6 +63,13 @@ type Props = {
   srcBordado?: string | null;
   modelo: string;
   tecnica: string;
+  /** LA LISTA DE PRECIOS DEL PEDIDO, no una constante.
+   *
+   * Estaba clavada en MENUDEO en los dos sitios donde se ajusta, y la franja
+   * imprimía «Cuesta $X» sin decir de cuál de las cuatro listas reales salía
+   * — en una pantalla que el cliente lee y aprueba sobre el mostrador. Si su
+   * empresa tiene mayoreo, el número que estaba aprobando no era el suyo. */
+  lista: Lista;
   anchoCm: number | null;
   altoCm: number | null;
   posicion: string;
@@ -97,6 +105,7 @@ export function EstudioDeBordado({
   srcBordado,
   modelo,
   tecnica,
+  lista,
   anchoCm,
   altoCm,
   posicion,
@@ -122,11 +131,21 @@ export function EstudioDeBordado({
       talla,
       modelo,
       tipo: 1,
-      lista: "MENUDEO",
+      lista: listaValida(lista),
       alMaximo,
     });
     return esFallo(r) ? null : r;
-  }, [anchoCm, altoCm, posicion, talla, modelo, alMaximo]);
+  }, [anchoCm, altoCm, posicion, talla, modelo, lista, alMaximo]);
+
+  /* QUÉ PASO ESTÁ DE VERDAD RESUELTO. Son las dos cosas que producción
+   * necesita: una medida que quepa, y un hilo por cada área del logotipo. */
+  const huerfanas = mapa ? areasHuerfanas(mapa) : [];
+  const pasoResuelto: Record<Pestana, boolean> = {
+    donde: ajuste != null,
+    hilos: mapa != null && (mapa.areas?.length ?? 0) > 0 && huerfanas.length === 0,
+    resumen: true,
+  };
+  const indiceActual = PESTANAS.findIndex((x) => x.id === pestana);
 
   return (
     <div className="mx-auto max-w-5xl" data-testid="estudio-de-bordado">
@@ -151,7 +170,16 @@ export function EstudioDeBordado({
         <ol className="flex items-center">
           {PESTANAS.map((p, i) => {
             const activa = p.id === pestana;
-            const hecha = i < PESTANAS.findIndex((x) => x.id === pestana);
+            /* HECHO ES HECHO, NO «ESTÁ ANTES».
+             *
+             * Esto era `i < indiceActual`: un paso se pintaba con palomita por
+             * estar a la izquierda del actual, no por haberse hecho. Pasar al
+             * resumen pintaba «De qué color» como resuelto sin un solo hilo
+             * asignado, y volver al paso 1 a corregir borraba las dos
+             * palomitas aunque el trabajo siguiera ahí. La pantalla contestaba
+             * mal la pregunta de media captura —«¿ya elegí los hilos?»— en una
+             * cadena que termina en una firma legal. */
+            const hecha = i < indiceActual && pasoResuelto[p.id];
             return (
               <li
                 /* EN PANTALLA ANGOSTA SOLO CRECE EL PASO EN EL QUE VAS.
@@ -231,14 +259,30 @@ export function EstudioDeBordado({
         </ol>
       </nav>
 
-      {/* ── La respuesta, siempre visible ──────────────────────────────── */}
-      {ajuste && <Respuesta ajuste={ajuste} />}
+      {/* ── La respuesta, SIEMPRE VISIBLE DE VERDAD ────────────────────
+       * Se llamaba así y no lo era: solo el camino de arriba era sticky, y con
+       * el retoque abierto por omisión entre esta franja y los controles que
+       * la cambian se interponen dos imágenes de 192 px, una cifra enorme y la
+       * bitácora entera. En tablet horizontal los cuatro números quedaban
+       * fuera de pantalla EXACTAMENTE mientras se teclea el ancho o se rueda
+       * el aro. El cliente pregunta «¿y si lo hago más chico?» y había que
+       * subir la pantalla para contestarle el precio.
+       *
+       * `top-[60px]` la cuelga justo debajo del camino, que mide 56 px de
+       * control más su aire. Van juntas: son el encabezado de la pantalla. */}
+      {ajuste && (
+        <div className="sticky top-[60px] z-10 -mx-4 px-4 pb-1">
+          <Respuesta ajuste={ajuste} lista={listaValida(lista)} />
+        </div>
+      )}
 
       {pestana === "donde" && (
         <DondeVa
           src={src}
           srcOriginal={srcOriginal}
           modelo={modelo}
+          tecnica={tecnica}
+          lista={lista}
           talla={talla}
           posicion={posicion}
           onPosicion={onPosicion}
@@ -295,7 +339,12 @@ export function EstudioDeBordado({
        * de todos los días ya puesto, casi nadie lo tocaba y el avance
        * automático nunca se disparaba. El camino tiene que poder recorrerse
        * hacia adelante sin regresar por arriba. */}
-      <PieDelPaso pestana={pestana} onPaso={setPestana} onFinalizar={onFinalizar} />
+      <PieDelPaso
+        pestana={pestana}
+        onPaso={setPestana}
+        onFinalizar={onFinalizar}
+        huerfanas={huerfanas.length}
+      />
     </div>
   );
 }
@@ -304,15 +353,44 @@ function PieDelPaso({
   pestana,
   onPaso,
   onFinalizar,
+  huerfanas,
 }: {
   pestana: Pestana;
   onPaso: (p: Pestana) => void;
   onFinalizar: () => void;
+  /** Áreas del logotipo sin hilo asignado. Producción no las puede bordar. */
+  huerfanas: number;
 }) {
   const final = pestana === "resumen";
   const sigue: Pestana = pestana === "donde" ? "hilos" : "resumen";
+  /* SE AVISA, NO SE BLOQUEA.
+   *
+   * La pantalla sabía que el mapa estaba incompleto —`ResumenDelBordado` ya
+   * contaba las huérfanas y ya las pintaba en rojo— y dejaba salir sin decir
+   * una palabra. Bloquear tampoco sirve: hay artes cuyas áreas se resuelven en
+   * el taller, y un botón muerto sin explicación es peor que el problema. Lo
+   * que faltaba era el aviso, al lado del botón y antes de tocarlo. */
+  const faltanHilos = final && huerfanas > 0;
   return (
-    <div className="mt-4 mb-2 flex justify-end">
+    <div className="mt-4 mb-2 flex flex-wrap items-center justify-end gap-3">
+      {faltanHilos && (
+        <p
+          className="min-w-0 flex-1 text-[11px] leading-snug text-warning-foreground"
+          data-testid="aviso-huerfanas"
+        >
+          {huerfanas === 1
+            ? "Queda 1 área del logotipo sin hilo asignado"
+            : `Quedan ${huerfanas} áreas del logotipo sin hilo asignado`}
+          : producción no las puede bordar hasta que alguien las resuelva.{" "}
+          <button
+            type="button"
+            onClick={() => onPaso("hilos")}
+            className="press font-bold text-primary underline underline-offset-2"
+          >
+            Volver a los hilos
+          </button>
+        </p>
+      )}
       <button
         type="button"
         onClick={() => (final ? onFinalizar() : onPaso(sigue))}
@@ -340,7 +418,7 @@ function PieDelPaso({
 /** Lo que contesta la pregunta de la clienta: de qué tamaño queda y cuánto
  *  cuesta. Va arriba de todo y en las tres pestañas, porque es lo que cambia
  *  cuando se toca cualquier cosa. */
-function Respuesta({ ajuste }: { ajuste: AjusteDeLogotipo }) {
+function Respuesta({ ajuste, lista }: { ajuste: AjusteDeLogotipo; lista: Lista }) {
   /* El bastidor sale de la MISMA cuenta que el dibujo de al lado. Tenerlo en
    * dos lados con dos cuentas distintas producía lo peor que puede hacer una
    * pantalla: contradecirse a sí misma —"sin aro" arriba y "bastidor de 11 cm"
@@ -387,10 +465,15 @@ function Respuesta({ ajuste }: { ajuste: AjusteDeLogotipo }) {
           valor={ajuste.tamano.nombre ?? "—"}
           pie={ajuste.tamano.clave ?? "sin clave"}
         />
+        {/* EL PIE DICE LA LISTA, y ya no dice «lo decide la posición» —que
+         * además era inexacto: el precio es lista × SKU × talla, regla dura
+         * del proyecto—. Un monto sin su lista, en la pantalla que el cliente
+         * aprueba, es el único dato de aquí que se presentaba como cierto sin
+         * serlo. */}
         <Dato
           etiqueta="Cuesta"
           valor={ajuste.tamano.precio != null ? formatoMXN(ajuste.tamano.precio) : "—"}
-          pie="lo decide la posición"
+          pie={`lista ${lista}`}
         />
       </div>
     </div>
@@ -464,6 +547,8 @@ function DondeVa({
   src,
   srcOriginal,
   modelo,
+  tecnica,
+  lista,
   talla,
   posicion,
   onPosicion,
@@ -491,6 +576,8 @@ function DondeVa({
   onMedida: (a: number, b: number) => void;
   onArte: (d: string) => void;
   modelo: string;
+  tecnica: string;
+  lista: Lista;
   talla: string;
   posicion: string;
   onPosicion: (c: string) => void;
@@ -554,11 +641,11 @@ function DondeVa({
       talla,
       modelo,
       tipo: 1,
-      lista: "MENUDEO",
+      lista: listaValida(lista),
       alMaximo,
     });
     return esFallo(r) ? null : r;
-  }, [previa, posicion, talla, modelo, alMaximo]);
+  }, [previa, posicion, talla, modelo, lista, alMaximo]);
 
   /** El que manda en el dibujo: el de la previa si hay una, el del pedido si no. */
   const ajusteEnElAro = ajusteDeLaPrevia ?? ajuste;
@@ -635,6 +722,14 @@ function DondeVa({
   const compilador = (
     <AjustarLogotipo
       src={src}
+      /* LA POSICIÓN Y LA TÉCNICA LAS DECIDE ESTA PANTALLA, no el panel.
+       *
+       * Hasta aquí el compilador guardaba las suyas y nadie se lo decía, así
+       * que el paso 1 tenía dos respuestas vivas a «¿dónde va?» y USAR
+       * LOGOTIPO guardaba como medida definitiva una calculada contra la del
+       * panel. Ahora hay una sola, y es la de los botones de «El lugar». */
+      posicionFijada={posicion}
+      tecnicaFijada={tecnicaDelCompilador(tecnica)}
       onResultado={(r) =>
         setPrevia(
           r.lista
@@ -1039,7 +1134,15 @@ function Campo({
         onChange={(e) => onCambio(Number(e.target.value))}
         aria-label={`${etiqueta} en centímetros`}
         data-testid={`medida-${etiqueta.toLowerCase()}`}
-        className="mt-0.5 w-20 rounded-lg border border-input bg-background px-2 py-1.5 text-center font-mono text-sm outline-none focus:border-primary"
+        /* 44 px DE ALTO, como todo lo que se toca aquí.
+         *
+         * El piso global de `styles.css` cubre `button` y `select` — no
+         * `input`. Estos dos campos son los controles de captura más tocados
+         * del paso 1 y medían 34 px: por debajo del mínimo que el propio
+         * proyecto declara innegociable. Y el borde sube a 2 px porque el de
+         * 1 px daba 1.34:1 contra el papel, muy lejos del 3:1 que WCAG pide
+         * para la frontera de un control. */
+        className="mt-0.5 h-11 w-20 rounded-lg border-2 border-input bg-card px-2 text-center font-mono text-sm outline-none focus:border-primary focus:ring-4 focus:ring-ring/20"
       />
     </label>
   );

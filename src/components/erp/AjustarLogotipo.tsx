@@ -11,7 +11,8 @@ import {
 import { ajustarLogotipo, LADO_DEL_ERP, type Resultado } from "@/lib/logo-imagen";
 import { CONFIANZA_MINIMA, NOMBRE_ID_TAMANO, type TipoLogotipo } from "@/lib/logo-compilador";
 import { AROS_CONOCIDOS } from "@/lib/medidas-aro";
-import { POSICIONES_PREVIA, POSICION_DEFAULT } from "@/lib/bordado";
+import { POSICIONES_PREVIA, POSICION_DEFAULT, encuadreDe, enMostrador } from "@/lib/bordado";
+import { buscarPosicion } from "@/lib/ajuste-logo";
 import { describirTope, topeDeLaPosicionElegida } from "@/lib/aro-posicion";
 import { formatoMXN } from "@/lib/datos-reales";
 import { PASOS_GENERANDO, useContador, useTextoRotando } from "@/lib/motion";
@@ -79,14 +80,49 @@ export const TECNICAS: { valor: TipoLogotipo; nombre: string }[] = [
   { valor: 8, nombre: "Vinil" },
 ];
 
+/** De qué técnica del compilador habla un nombre del catálogo de bordado.
+ *
+ * El estudio maneja nombres largos y reales —«Bordado dry action», «Bordado con
+ * Aplicación»— y el compilador maneja las cuatro claves que el ERP filtra por
+ * la primera letra del nombre. El emparejamiento es por prefijo y cae en
+ * Bordado, que es lo que se pide en 7 de cada 10 pedidos. */
+export function tecnicaDelCompilador(nombre: string): TipoLogotipo {
+  const n = nombre.trim().toLowerCase();
+  const exacta = TECNICAS.find((t) => t.nombre.toLowerCase() === n);
+  if (exacta) return exacta.valor;
+  const porPrefijo = TECNICAS.find((t) => n.startsWith(t.nombre.toLowerCase()));
+  return porPrefijo?.valor ?? 1;
+}
+
 export function AjustarLogotipo({
   src,
   onUsar,
   onResultado,
   onAjustarAMano,
+  posicionFijada,
+  tecnicaFijada,
 }: {
   /** El arte tal como llegó. Nunca se sobrescribe (R13). */
   src: string;
+  /* ── DÓNDE VA Y CON QUÉ, CUANDO YA LO DECIDIÓ QUIEN NOS MONTA ───────────
+   *
+   * ESTE PANEL VIVE EN TRES SITIOS: la pantalla suelta de /logotipo, el paso 3
+   * del pedido, y el estudio de bordado. En los dos primeros es el único que
+   * sabe dónde va el bordado, así que pregunta. En el estudio NO: ahí la
+   * posición y la técnica ya están elegidas en la pantalla de al lado.
+   *
+   * EL DEFECTO QUE ESTO CIERRA. Mientras este panel guardaba su propia
+   * posición, el estudio tenía DOS respuestas vivas a «¿dónde va?» a un dedo
+   * de distancia, y ninguna sabía de la otra. USAR LOGOTIPO devolvía una
+   * medida calculada contra ESTA posición y este aro, y el estudio la
+   * guardaba como la medida definitiva de un bordado que su propio panel
+   * decía que iba en otro lado. Se borda, y un bordado no se deshace.
+   *
+   * Cuando llegan fijadas, los controles correspondientes NO se dibujan: un
+   * control que no manda es peor que ninguno. En su lugar se dice de dónde
+   * vienen. */
+  posicionFijada?: string | undefined;
+  tecnicaFijada?: TipoLogotipo | undefined;
   /** Se llama con el resultado cuando quien atiende lo da por bueno. */
   onUsar: (r: Resultado) => void;
   /** Se llama en cuanto el ajuste termina, ANTES de que nadie lo dé por bueno.
@@ -98,13 +134,38 @@ export function AjustarLogotipo({
   /** El escape para cuando la automatización no alcanza. */
   onAjustarAMano?: () => void;
 }) {
-  const [tipo, setTipo] = useState<TipoLogotipo>(1);
-  const [aro, setAro] = useState<number | "auto">("auto");
+  const [tipoPropio, setTipoPropio] = useState<TipoLogotipo>(1);
+  const [aroPropio, setAroPropio] = useState<number | "auto">("auto");
   /* DÓNDE va. Manda sobre el aro: en un pecho no se puede montar un bastidor
    * de 28 cm. Arranca en pecho izquierdo, que es el default del pedido y el
    * más restrictivo de los comunes — equivocarse hacia lo chico se corrige;
    * hacia lo grande se descubre en el área de bordado. */
-  const [posicion, setPosicion] = useState<string>(POSICION_DEFAULT.clave);
+  const [posicionPropia, setPosicionPropia] = useState<string>(POSICION_DEFAULT.clave);
+
+  /** Lo que de verdad se usa para ajustar. Lo fijado por quien nos monta gana
+   *  siempre: es el único que puede saber si hay otra pantalla decidiendo. */
+  const posicion = posicionFijada ?? posicionPropia;
+  const tipo = tecnicaFijada ?? tipoPropio;
+  /* EL ARO SIGUE A LA POSICIÓN. Con la posición fijada, forzar un bastidor
+   * aquí sería reabrir la misma contradicción por otra puerta: el estudio ya
+   * calcula el suyo con `aroParaLaPosicion`. «auto» es justo lo que hace el
+   * ERP —el más chico donde quepa— así que los dos llegan al mismo aro. */
+  const aro = posicionFijada != null ? "auto" : aroPropio;
+  const decideElEstudio = posicionFijada != null;
+
+  /** El nombre de la posición COMO SE DICE EN MOSTRADOR.
+   *
+   * `POSICIONES_PREVIA` solo conoce las cinco claves del flujo rápido; el
+   * estudio trabaja con las del catálogo completo —`0801DZ`—, así que buscar
+   * ahí devolvía la clave cruda. Eso lo lee el cliente por encima del
+   * mostrador, y una clave del ERP no le dice nada. Se resuelve contra el
+   * catálogo real y se traduce al nombre de sucursal («Lado izquierdo»). */
+  const nombreDeLaPosicion = useMemo(() => {
+    const previa = POSICIONES_PREVIA.find((p) => p.clave === posicion);
+    if (previa) return enMostrador(previa.nombre);
+    const delCatalogo = buscarPosicion(posicion);
+    return delCatalogo ? enMostrador(encuadreDe(delCatalogo.descripcion).nombre) : posicion;
+  }, [posicion]);
   const [descripcion, setDescripcion] = useState("");
   const [trabajando, setTrabajando] = useState(false);
   const [r, setR] = useState<Resultado | null>(null);
@@ -222,25 +283,27 @@ export function AjustarLogotipo({
     <div>
       {/* ── Con qué se va a hacer ──────────────────────────────────────── */}
       <section className="mt-3 flex flex-wrap items-end gap-4 rounded-2xl border border-border bg-card p-4">
-        <label className="block">
-          <span className="mb-1.5 block text-[11px] font-bold text-foreground">Técnica</span>
-          <div className="flex flex-wrap gap-1.5">
-            {TECNICAS.map((t) => (
-              <button
-                key={t.valor}
-                type="button"
-                onClick={() => setTipo(t.valor)}
-                className={`touch press rounded-xl border-2 px-3 text-xs font-bold ${
-                  tipo === t.valor
-                    ? "border-primary bg-brand-50 text-primary"
-                    : "border-border bg-card text-muted-foreground"
-                }`}
-              >
-                {t.nombre}
-              </button>
-            ))}
-          </div>
-        </label>
+        {!decideElEstudio && (
+          <label className="block">
+            <span className="mb-1.5 block text-[11px] font-bold text-foreground">Técnica</span>
+            <div className="flex flex-wrap gap-1.5">
+              {TECNICAS.map((t) => (
+                <button
+                  key={t.valor}
+                  type="button"
+                  onClick={() => setTipoPropio(t.valor)}
+                  className={`touch press rounded-xl border-2 px-3 text-xs font-bold ${
+                    tipo === t.valor
+                      ? "border-primary bg-brand-50 text-primary"
+                      : "border-border bg-card text-muted-foreground"
+                  }`}
+                >
+                  {t.nombre}
+                </button>
+              ))}
+            </div>
+          </label>
+        )}
         <label className="block">
           <span className="mb-1.5 block text-[11px] font-bold text-foreground">
             Nombre del logotipo
@@ -253,41 +316,61 @@ export function AjustarLogotipo({
             className="min-h-11 w-56 rounded-xl border border-input bg-card px-3 text-sm font-semibold outline-none focus:border-primary"
           />
         </label>
-        <label className="block">
-          <span className="mb-1.5 block text-[11px] font-bold text-foreground">¿Dónde va?</span>
-          <select
-            value={posicion}
-            onChange={(e) => setPosicion(e.target.value)}
-            aria-label="Dónde va el bordado"
-            className="min-h-11 rounded-xl border border-input bg-card px-3 text-sm"
-          >
-            {POSICIONES_PREVIA.map((p) => (
-              <option key={p.clave} value={p.clave}>
-                {p.nombre}
-                {p.maxCm != null ? ` · hasta ${p.maxCm} cm` : ""}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="block">
-          <span className="mb-1.5 block text-[11px] font-bold text-foreground">
-            Aro (bastidor, ⌀ cm)
-          </span>
-          <select
-            value={String(aro)}
-            onChange={(e) => setAro(e.target.value === "auto" ? "auto" : Number(e.target.value))}
-            aria-label="Aro"
-            className="min-h-11 rounded-xl border border-input bg-card px-3 text-sm"
-          >
-            {/* El automático es lo que hace el ERP: el más chico donde quepa. */}
-            <option value="auto">El que le quede</option>
-            {AROS_CONOCIDOS.map((a) => (
-              <option key={a} value={a}>
-                {a} cm
-              </option>
-            ))}
-          </select>
-        </label>
+        {!decideElEstudio && (
+          <label className="block">
+            <span className="mb-1.5 block text-[11px] font-bold text-foreground">¿Dónde va?</span>
+            <select
+              value={posicion}
+              onChange={(e) => setPosicionPropia(e.target.value)}
+              aria-label="Dónde va el bordado"
+              className="min-h-11 rounded-xl border border-input bg-card px-3 text-sm"
+            >
+              {POSICIONES_PREVIA.map((p) => (
+                <option key={p.clave} value={p.clave}>
+                  {p.nombre}
+                  {p.maxCm != null ? ` · hasta ${p.maxCm} cm` : ""}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+        {!decideElEstudio && (
+          <label className="block">
+            <span className="mb-1.5 block text-[11px] font-bold text-foreground">
+              Aro (bastidor, ⌀ cm)
+            </span>
+            <select
+              value={String(aro)}
+              onChange={(e) =>
+                setAroPropio(e.target.value === "auto" ? "auto" : Number(e.target.value))
+              }
+              aria-label="Aro"
+              className="min-h-11 rounded-xl border border-input bg-card px-3 text-sm"
+            >
+              {/* El automático es lo que hace el ERP: el más chico donde quepa. */}
+              <option value="auto">El que le quede</option>
+              {AROS_CONOCIDOS.map((a) => (
+                <option key={a} value={a}>
+                  {a} cm
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+
+        {/* DE DÓNDE VIENEN, CUANDO NO SE ELIGEN AQUÍ. El control desaparece,
+         * el dato no: quien ajusta tiene que poder ver contra qué se está
+         * calculando sin cambiar de pantalla. */}
+        {decideElEstudio && (
+          <p className="min-w-0 flex-1 text-[11px] leading-snug text-muted-foreground">
+            Se ajusta para{" "}
+            <span className="font-semibold text-foreground">{nombreDeLaPosicion}</span> en{" "}
+            <span className="font-semibold text-foreground">
+              {TECNICAS.find((t) => t.valor === tipo)?.nombre ?? "Bordado"}
+            </span>
+            , como quedó elegido arriba. El bastidor lo decide la posición.
+          </p>
+        )}
 
         <button
           type="button"
