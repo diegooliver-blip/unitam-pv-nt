@@ -7,6 +7,9 @@ import { consultarLogo, nuevaSesion } from "@/lib/relay-logo";
 import { EstudioLogo } from "@/components/erp/EstudioLogo";
 import { EnvioAlSistema } from "@/components/erp/EnvioAlSistema";
 import { MapaDeHilos } from "@/components/erp/MapaDeHilos";
+import { CorteEnElAro } from "@/components/erp/CorteEnElAro";
+import { BordadoEnLaPrenda } from "@/components/erp/BordadoEnLaPrenda";
+import type { EncuadreConfirmado } from "@/lib/corte-en-el-aro";
 import { FichaDelLogotipo } from "@/components/erp/FichaDelLogotipo";
 import { AjusteDelLogotipo } from "@/components/erp/AjusteDelLogotipo";
 import type { AjusteDeLogotipo } from "@/lib/ajuste-logo";
@@ -54,6 +57,14 @@ function Logotipo() {
    * porque la Ficha lo imprime, y tiene que ser el MISMO objeto, no una copia
    * recalculada. */
   const [ajuste, setAjuste] = useState<AjusteDeLogotipo | null>(null);
+  /* EL CORTE CONFIRMADO ES EL ESLABON, no un adorno.
+   *
+   * Hasta aqui el sistema decidio solo: quito el fondo, marco los puntos,
+   * recorto y encajo. Este es el punto donde una persona mira el resultado
+   * dentro del bastidor, lo acomoda si hace falta y DICE QUE SI. De ahi en
+   * adelante, esa medida confirmada es la que manda sobre los hilos, sobre el
+   * estilo de bordado y sobre lo que el cliente firma. */
+  const [corte, setCorte] = useState<EncuadreConfirmado | null>(null);
 
   function recibir(f: File | undefined) {
     if (!f) return;
@@ -198,7 +209,80 @@ function Logotipo() {
         /* Cuánto tuvo que achicar el pipeline el arte para que cupiera. */
         encaje={resultado?.encaje ?? null}
       />
-      <MapaDeHilos src={src} onMapa={setMapa} />
+      {/* EL CORTE FINAL DENTRO DEL BASTIDOR. Solo existe cuando ya hay un arte
+       * recortado que encuadrar: antes de eso no hay nada que confirmar. */}
+      {resultado?.lista && resultado.anchoCm != null && resultado.altoCm != null && (
+        <CorteEnElAro
+          arte={{
+            src: resultado.lista.png,
+            anchoCm: resultado.anchoCm,
+            altoCm: resultado.altoCm,
+          }}
+          aroCm={resultado.aro ?? 13}
+          onConfirmar={setCorte}
+        />
+      )}
+
+      {/* LA CONFIRMACION TIENE QUE TENER CONSECUENCIA VISIBLE.
+       *
+       * Un boton que se oprime y no cambia nada en pantalla ensena que oprimirlo
+       * da igual. Aqui la medida confirmada se escribe: es la que va a mandar de
+       * los hilos en adelante, y la que el cliente va a firmar. */}
+      {corte && (
+        <p
+          className="entra-escena mt-3 rounded-2xl border border-success bg-success/10 px-4 py-3 text-sm text-foreground"
+          data-testid="corte-confirmado"
+        >
+          Corte confirmado:{" "}
+          <b>
+            {corte.anchoCm.toFixed(1)} × {corte.altoCm.toFixed(1)} cm
+          </b>{" "}
+          dentro del bastidor de {resultado?.aro ?? 13} cm. Esta es la medida que sigue al bordado.
+        </p>
+      )}
+
+      {/* EL ESTILO DE BORDADO, SOBRE EL CORTE YA CONFIRMADO.
+       *
+       * Este es el eslabon que cierra la cadena: el arte recortado por los
+       * puntos, encuadrado en el aro y confirmado por una persona, es el que
+       * recibe la textura de puntada. No el original, y no el que estaba antes
+       * de confirmar.
+       *
+       * AQUI NO HAY PRENDA, y no es un descuido: esta ruta existe para probar el
+       * compilador con logotipos reales sin levantar un pedido de mentiras, asi
+       * que no hay modelo ni talla de donde sacar una foto. El componente lo
+       * dice y ensena el bordado solo. Sobre la prenda se monta en el paso 3 del
+       * pedido, que es donde si hay prenda elegida. */}
+      {corte && resultado?.lista && (
+        <section className="mt-4">
+          <h2 className="text-[11px] font-bold tracking-[0.14em] text-muted-foreground uppercase">
+            Asi se va a ver bordado
+          </h2>
+          <div className="mt-2 max-w-sm">
+            <BordadoEnLaPrenda
+              arte={resultado.lista}
+              anchoLogoCm={corte.anchoCm}
+              aro={resultado.aro}
+              confianza={resultado.confianza}
+              dudas={resultado.dudas}
+              foto={null}
+              fotoEsGenerica={false}
+              posicion={{ xPct: 50, yPct: 50 }}
+              anchoPrendaCm={null}
+              generando={false}
+            />
+          </div>
+        </section>
+      )}
+
+      {/* LOS COLORES SALEN DEL ARTE RECORTADO, NO DEL ORIGINAL.
+       *
+       * Este era el defecto de fondo: `MapaDeHilos` leia la imagen como la subio
+       * el cliente, con su fondo puesto, asi que proponia hilos sacados de
+       * pixeles que el recorte acababa de quitar -un logotipo azul sobre fondo
+       * verde proponia hilo verde-. Los colores de un logotipo son los del
+       * logotipo. */}
+      <MapaDeHilos src={src} srcAjustado={resultado?.lista?.png ?? null} onMapa={setMapa} />
       <FichaDelLogotipo codigo={resultado?.descripcion ?? null} mapa={mapa} ajuste={ajuste} />
     </main>
   );

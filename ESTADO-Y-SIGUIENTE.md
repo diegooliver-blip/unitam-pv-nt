@@ -136,6 +136,34 @@ siguiente pieza, y se hace completa.
 reglas del ERP, en solo lectura, con siete preguntas fijas. Una de ellas —¿dónde el sistema
 decide y dónde solo declara?— es la que encontró estas fallas.
 
+## 2.quater La cadena del logotipo — en curso
+
+El dueño la describió de un tirón, y es la forma correcta de verla: **el producto de cada
+paso es la entrada del siguiente.**
+
+    arte del cliente
+      → se le quita el fondo y se le marcan los puntos     [LISTO]
+      → se recorta por esos puntos                         [LISTO]
+      → se escala dentro del aro, con zoom libre           [FALTA el corte confirmado]
+      → se le quitan y ponen los hilos                     [FALTA que sea de un toque]
+      → se le aplica el estilo de bordado                  [el módulo existe, sin conectar]
+      → se previsualiza sobre la prenda                    [FALTA la escala real]
+      → se firma                                           [LISTO, y son 6 taps intocables]
+
+**El eslabón roto que más duele, y no es de interfaz.** `MapaDeHilos` lee los colores del
+arte ORIGINAL, no del recortado: en `routes/logotipo.tsx` recibe `src` (la imagen como la
+subió el cliente) y en `EstudioDeBordado` recibe `srcOriginal || src`, que también prefiere
+el original. O sea que **los hilos se proponen a partir de píxeles del fondo** — el mismo
+fondo que el recorte acaba de quitar. Un logotipo azul sobre fondo verde propone hilo verde.
+
+**Y `texturaDePuntada` es código muerto.** El módulo de estilo de bordado se escribió, se
+probó con 9 aserciones, y no lo llama nadie. Comprobado con grep.
+
+Lo que sigue: el corte confirmado dentro del aro (con su módulo puro de encuadre), hilos de
+un toque leyendo del arte correcto, y la previsualización en prenda a escala real — que si
+falta el ancho real de la prenda para escalar, se declara como hueco en vez de dibujar una
+escala inventada.
+
 ## 3. Terminado
 
 | Vuelta | Qué se entregó                                                                                                                                                                                                                  | Dónde                                                                                  |

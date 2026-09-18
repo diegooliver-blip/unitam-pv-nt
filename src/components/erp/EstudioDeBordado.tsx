@@ -176,7 +176,20 @@ export function EstudioDeBordado({
         <div className="mt-4">
           {/* Los colores salen del arte ORIGINAL: el preparado esta aplanado
            * sobre blanco y ese blanco competiria como un hilo mas. */}
-          <MapaDeHilos src={srcOriginal || src} amplio inicial={mapa} onMapa={onMapa} />
+          {/* LOS COLORES SALEN DEL ARTE PREPARADO, NO DEL ORIGINAL.
+           *
+           * Aqui decia `srcOriginal || src`, o sea que PREFERIA la imagen como
+           * la subio el cliente -con su fondo puesto-. Los hilos se proponian
+           * entonces a partir de pixeles que el recorte ya habia quitado: un
+           * logotipo azul sobre fondo verde proponia hilo verde. El original se
+           * sigue pasando como respaldo, por si todavia no hay preparado. */}
+          <MapaDeHilos
+            src={srcOriginal || src}
+            srcAjustado={src}
+            amplio
+            inicial={mapa}
+            onMapa={onMapa}
+          />
         </div>
       )}
 

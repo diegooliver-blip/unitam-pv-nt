@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Check, RotateCcw, Search, TriangleAlert } from "lucide-react";
+import type { ReactNode } from "react";
+import { Check, RotateCcw, Search, TriangleAlert, X } from "lucide-react";
 import { distanciaRgb, type Hilo, type Rgb } from "@/lib/logo-compilador";
 import { leerColoresDelArte } from "@/lib/leer-colores";
+import { MAX_HILOS } from "@/lib/limites-logo";
 import {
   areasHuerfanas,
   asignarHilo,
@@ -20,11 +22,9 @@ import {
 } from "@/lib/hilos-mapa";
 import {
   CATALOGO_PARA_BUSCAR,
-  CATALOGO_SUGERENCIA,
   AVISO_BUSQUEDA,
   AVISO_SUGERENCIA,
   CUANTOS_DISPONIBLES,
-  SE_PUEDE_EMPAREJAR,
 } from "@/lib/catalogo-hilos";
 
 /* El mapa de hilos: lo que el sistema propone y lo que la trabajadora corrige.
@@ -45,8 +45,21 @@ import {
  */
 
 type Props = {
-  /** El logotipo ya ajustado, como data URL. */
+  /** El logotipo tal como lo subió el cliente, como data URL. */
   src: string | null;
+  /** El logotipo YA AJUSTADO —recortado al formato real del ERP, fondo
+   *  transparente—, como data URL. Opcional para no romper a quien todavía
+   *  no lo conecta.
+   *
+   *  POR QUÉ MANDA SOBRE `src` CUANDO ESTÁ. Los colores que hay que proponer
+   *  son los del LOGOTIPO, no los del fondo que el ajuste acaba de quitar.
+   *  Leer del original es leer justo lo que el recorte decidió que no era el
+   *  dibujo: un logotipo azul sobre fondo verde termina proponiendo hilo
+   *  verde, que es el defecto que esta prop cierra. Se usa para leer los
+   *  colores, para lo que se ve tocable en pantalla y para lo que se toca:
+   *  las tres cosas tienen que ser el mismo arte, o un toque sobre el fondo
+   *  del original encontraría un área que ya no existe en el ajustado. */
+  srcAjustado?: string | null;
   onMapa?: (mapa: Mapa) => void;
   /** `true` cuando el panel tiene la pantalla entera para él.
    *
@@ -65,7 +78,66 @@ type Props = {
   inicial?: Mapa | null;
 };
 
-export function MapaDeHilos({ src, onMapa, amplio = false, inicial = null }: Props) {
+/** Debajo de esto un toque cayó en el fondo transparente, no en el logotipo.
+ *  Mismo valor que `colorthief.ts` usa para descartar píxeles al leer la
+ *  paleta (`a >= 125`): un solo criterio de "esto ya no es tinta". */
+const UMBRAL_ALFA_TOCABLE = 125;
+
+/** Un control de un toque —quitar hilo, poner la sugerencia— que vive DENTRO
+ *  de la tarjeta-botón de un área.
+ *
+ *  POR QUÉ NO ES UN `<button>`. HTML no admite un botón dentro de otro botón,
+ *  y la tarjeta completa ya es ese botón: es el que las pruebas de extremo a
+ *  extremo ubican por posición (`li button`) para elegir el área. Convertir
+ *  la tarjeta en un `<div>` para poder anidar botones de verdad habría
+ *  cambiado cuántos `<button>` hay por área y roto esas pruebas. Este control
+ *  repite lo que un botón necesita —foco, rol, Enter y Espacio— sin anidar la
+ *  etiqueta, y corta la burbuja del clic para que el toque no dispare también
+ *  la selección del área. */
+function TapDeUnToque({
+  etiqueta,
+  onTap,
+  children,
+  testId,
+  className = "",
+}: {
+  etiqueta: string;
+  onTap: () => void;
+  children: ReactNode;
+  testId?: string;
+  className?: string;
+}) {
+  return (
+    <span
+      role="button"
+      tabIndex={0}
+      aria-label={etiqueta}
+      data-testid={testId}
+      onClick={(e) => {
+        e.stopPropagation();
+        onTap();
+      }}
+      onKeyDown={(e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          e.stopPropagation();
+          onTap();
+        }
+      }}
+      className={`inline-flex cursor-pointer items-center justify-center text-[11px] font-semibold ${className}`}
+    >
+      {children}
+    </span>
+  );
+}
+
+export function MapaDeHilos({
+  src,
+  srcAjustado = null,
+  onMapa,
+  amplio = false,
+  inicial = null,
+}: Props) {
   const [historial, setHistorial] = useState<HistorialDeMapa | null>(null);
   const [termino, setTermino] = useState("");
   const [hiloElegido, setHiloElegido] = useState<Hilo | null>(null);
@@ -73,7 +145,18 @@ export function MapaDeHilos({ src, onMapa, amplio = false, inicial = null }: Pro
   const [leyendo, setLeyendo] = useState(false);
   const imagen = useRef<HTMLImageElement>(null);
 
+  /* El arte que de verdad se usa: el ajustado cuando llega, el original si
+   * todavía no. Un solo nombre para las tres cosas que tienen que coincidir
+   * —leer colores, mostrar el dibujo, tocarlo— evita que una se quede
+   * mirando el arte viejo mientras las otras dos ya ven el nuevo. */
+  const fuente = srcAjustado ?? src;
+
   const mapa = historial ? mapaActual(historial) : null;
+  /* El primer paso del historial: ahí viven las sugerencias tal como las
+   * propuso el sistema, antes de cualquier corrección. Quitar un hilo no
+   * borra ese dato —solo dejarlo huérfano en el paso actual—, así que sigue
+   * disponible para ofrecerlo de vuelta con un toque. */
+  const base = historial ? historial.pasos[0] : null;
 
   useEffect(() => {
     if (onMapa && mapa) onMapa(mapa);
@@ -81,12 +164,14 @@ export function MapaDeHilos({ src, onMapa, amplio = false, inicial = null }: Pro
 
   /* ── Leer los colores del arte ─────────────────────────────────────────── */
   const leerColores = useCallback(async () => {
-    if (!src) return;
+    if (!fuente) return;
     setLeyendo(true);
     try {
       /* La MISMA función que corre al recibir el arte. Tener dos lecturas era
-       * garantía de que una de las dos se quedara atrás. */
-      const m = await leerColoresDelArte(src);
+       * garantía de que una de las dos se quedara atrás. Corre sobre `fuente`
+       * —el ajustado si ya llegó— por la misma razón que todo lo demás en
+       * este componente: los colores son del logotipo, no del fondo. */
+      const m = await leerColoresDelArte(fuente);
       if (m) {
         setHistorial(historialNuevo(m));
         setAreaElegida(null);
@@ -94,12 +179,12 @@ export function MapaDeHilos({ src, onMapa, amplio = false, inicial = null }: Pro
     } finally {
       setLeyendo(false);
     }
-  }, [src]);
+  }, [fuente]);
 
   useEffect(() => {
     setHistorial(inicial ? historialNuevo(inicial) : null);
     setAreaElegida(null);
-  }, [src, inicial]);
+  }, [fuente, inicial]);
 
   /* La búsqueda SÍ corre sobre el catálogo real: la carta IRIS trae clave y
    * nombre de los 301 hilos. Lo único que le falta es el color. */
@@ -122,6 +207,14 @@ export function MapaDeHilos({ src, onMapa, amplio = false, inicial = null }: Pro
     if (!ctx) return;
     ctx.drawImage(el, 0, 0);
     const p = ctx.getImageData(Math.max(0, x), Math.max(0, y), 1, 1).data;
+    /* El arte ajustado trae fondo TRANSPARENTE, no blanco ni de ningún otro
+     * color: un toque sobre esa transparencia no cayó en ningún color del
+     * logotipo. Sin este corte, `p` llega como (0,0,0,0) y el toque se
+     * emparejaba con el área más parecida a negro, que nadie pidió. Mismo
+     * umbral que ya usa la lectura de paleta del ERP portado
+     * (`colorthief.ts`: `a >= 125`), para no inventar uno nuevo. */
+    const alfa = p[3] ?? 0;
+    if (alfa < UMBRAL_ALFA_TOCABLE) return;
     const color: Rgb = { r: p[0]!, g: p[1]!, b: p[2]! };
     const area = masCercana(mapa.areas, color);
     if (!area) return;
@@ -142,8 +235,71 @@ export function MapaDeHilos({ src, onMapa, amplio = false, inicial = null }: Pro
     }
   }
 
+  /* ── Quitar y poner un hilo, en un toque ─────────────────────────────────
+   *
+   * `hilos-mapa.ts` solo expone `asignarHilo`: del lado del dominio, un mapa
+   * de hilos se construye asignando, y quitar no tenía una función propia
+   * porque nadie la había necesitado. En vez de agregarle a ese archivo una
+   * función que un solo componente usa, se arma aquí, con la misma forma
+   * exacta que `asignarHilo` deja: confirmado en falso (el mapa cambió) y el
+   * área vuelta huérfana. */
+  function retirarHilo(m: Mapa, areaId: string): Mapa {
+    return {
+      ...m,
+      confirmado: false,
+      areas: m.areas.map((a) =>
+        a.id === areaId
+          ? {
+              ...a,
+              hiloClave: null,
+              hiloNombre: null,
+              hiloRgb: null,
+              origen: "sugerido" as const,
+              confianza: null,
+              deltaE: null,
+            }
+          : a,
+      ),
+    };
+  }
+
+  /** Quita el hilo de un área, de un toque, desde donde se ve. Pasa por el
+   *  historial —igual que asignar— para que Deshacer lo revierta. */
+  function quitarHilo(areaId: string) {
+    if (!historial) return;
+    setHistorial(conPaso(historial, retirarHilo(mapaActual(historial), areaId)));
+    setAreaElegida(areaId);
+  }
+
+  /** La sugerencia con la que el área nació, antes de que la tocaran. Vive en
+   *  el primer paso del historial y no se borra al quitar el hilo: por eso se
+   *  puede volver a poner sin abrir el buscador. `null` cuando esa área nunca
+   *  tuvo sugerencia —el catálogo no encontró nada— y ahí no hay nada que
+   *  ofrecer: no se inventa un hilo que el sistema nunca propuso. */
+  function sugerenciaOriginalDe(areaId: string): Hilo | null {
+    const original = base?.areas.find((a) => a.id === areaId);
+    if (!original || original.hiloClave == null || original.hiloNombre == null) return null;
+    return { clave: original.hiloClave, nombre: original.hiloNombre, rgb: original.hiloRgb ?? "" };
+  }
+
+  /** Pone de vuelta la sugerencia original, de un toque. Sigue pasando por
+   *  `asignarHilo`: es un toque de una persona, así que cuenta como elegido a
+   *  mano, no como una sugerencia que se coló sola. */
+  function usarSugerencia(areaId: string, hilo: Hilo) {
+    if (!historial) return;
+    setHistorial(conPaso(historial, asignarHilo(mapaActual(historial), areaId, hilo)));
+    setAreaElegida(areaId);
+  }
+
   const huerfanas = mapa ? areasHuerfanas(mapa) : [];
   const faltas = mapa ? faltaParaConfirmar(mapa) : [];
+  /* Un hilo por CLAVE, no por área: dos áreas con el mismo cono son un hilo
+   * bordado, no dos. `MAX_HILOS` es el tope real del ERP
+   * (`AccionesLogotipos.cs:46`), no el `HILOS_SUGERIDOS_MAX` con el que se
+   * arma la propuesta automática. */
+  const cuantosHilos = mapa
+    ? new Set(mapa.areas.map((a) => a.hiloClave).filter((c): c is string => c != null)).size
+    : 0;
 
   return (
     <section
@@ -162,13 +318,33 @@ export function MapaDeHilos({ src, onMapa, amplio = false, inicial = null }: Pro
         <button
           type="button"
           onClick={leerColores}
-          disabled={!src || leyendo}
+          disabled={!fuente || leyendo}
           className="rounded-xl border border-border bg-background px-3 py-2 text-xs font-semibold disabled:opacity-40"
           data-testid="leer-colores"
         >
           {leyendo ? "Leyendo…" : "Leer los colores del logotipo"}
         </button>
       </header>
+
+      {mapa && (
+        <p
+          className={`mt-3 text-xs font-semibold ${
+            cuantosHilos >= MAX_HILOS
+              ? "text-destructive"
+              : cuantosHilos >= MAX_HILOS - 2
+                ? "text-amber-700 dark:text-amber-400"
+                : "text-muted-foreground"
+          }`}
+          data-testid="conteo-hilos"
+        >
+          {cuantosHilos} de {MAX_HILOS} hilos
+          {cuantosHilos >= MAX_HILOS
+            ? " — llegaste al tope: quita uno antes de poner otro."
+            : cuantosHilos >= MAX_HILOS - 2
+              ? ` — quedan ${MAX_HILOS - cuantosHilos}, antes de topar los ${MAX_HILOS}.`
+              : ""}
+        </p>
+      )}
 
       <p
         className="mt-3 rounded-xl border border-border bg-background p-3 text-xs text-muted-foreground"
@@ -197,7 +373,7 @@ export function MapaDeHilos({ src, onMapa, amplio = false, inicial = null }: Pro
         >
           {/* ── El dibujo, tocable ────────────────────────────────────── */}
           <div className="min-w-0">
-            {src && (
+            {fuente && (
               <button
                 type="button"
                 onClick={tocarElLogo}
@@ -205,7 +381,7 @@ export function MapaDeHilos({ src, onMapa, amplio = false, inicial = null }: Pro
                 className="block w-full cursor-crosshair rounded-xl border border-border bg-[repeating-conic-gradient(#0000_0_25%,#8881_0_50%)_50%/16px_16px]"
                 data-testid="logo-tocable"
               >
-                <img ref={imagen} src={src} alt="" className="w-full" />
+                <img ref={imagen} src={fuente} alt="" className="w-full" />
               </button>
             )}
             <p className="mt-2 text-[11px] text-muted-foreground">
@@ -217,50 +393,91 @@ export function MapaDeHilos({ src, onMapa, amplio = false, inicial = null }: Pro
           {/* ── Las áreas ─────────────────────────────────────────────── */}
           <div className="min-w-0">
             <ul className="grid gap-2" data-testid="areas">
-              {mapa.areas.map((a) => (
-                <li key={a.id}>
-                  <button
-                    type="button"
-                    onClick={() => elegirArea(a.id)}
-                    data-testid={`area-${a.id}`}
-                    data-origen={a.origen}
-                    data-huerfana={a.hiloClave == null ? "si" : "no"}
-                    className={`flex w-full items-center gap-3 rounded-xl border p-2 text-left ${
-                      areaElegida === a.id ? "border-primary ring-1 ring-primary" : "border-border"
-                    } ${a.hiloClave == null ? "bg-destructive/10" : "bg-background"}`}
-                  >
-                    <span
-                      className="size-7 shrink-0 rounded-md border border-border"
-                      style={{ background: `rgb(${a.color.r},${a.color.g},${a.color.b})` }}
-                      aria-hidden
-                    />
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate text-sm font-semibold">
-                        {a.hiloNombre ?? "Sin hilo asignado"}
-                        {a.hiloClave && (
-                          <span className="ml-1 font-mono text-xs text-muted-foreground">
-                            {a.hiloClave}
-                          </span>
-                        )}
-                      </span>
-                      <span className="block text-[11px] text-muted-foreground">
-                        {a.origen === "manual" ? (
-                          <b className="text-foreground">Elegido a mano</b>
-                        ) : (
-                          <>Propuesto por el sistema · confianza {a.confianza ?? "—"}</>
-                        )}
-                      </span>
-                    </span>
-                    {a.hiloRgb && (
+              {mapa.areas.map((a) => {
+                const sugerencia = a.hiloClave == null ? sugerenciaOriginalDe(a.id) : null;
+                return (
+                  <li key={a.id}>
+                    <button
+                      type="button"
+                      onClick={() => elegirArea(a.id)}
+                      data-testid={`area-${a.id}`}
+                      data-origen={a.origen}
+                      data-huerfana={a.hiloClave == null ? "si" : "no"}
+                      className={`flex w-full items-center gap-3 rounded-xl border p-2 text-left ${
+                        areaElegida === a.id
+                          ? "border-primary ring-1 ring-primary"
+                          : "border-border"
+                      } ${a.hiloClave == null ? "bg-destructive/10" : "bg-background"}`}
+                    >
                       <span
                         className="size-7 shrink-0 rounded-md border border-border"
-                        style={{ background: a.hiloRgb }}
+                        style={{ background: `rgb(${a.color.r},${a.color.g},${a.color.b})` }}
                         aria-hidden
                       />
-                    )}
-                  </button>
-                </li>
-              ))}
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-sm font-semibold">
+                          {a.hiloNombre ?? "Sin hilo asignado"}
+                          {a.hiloClave && (
+                            <span className="ml-1 font-mono text-xs text-muted-foreground">
+                              {a.hiloClave}
+                            </span>
+                          )}
+                        </span>
+                        <span className="block text-[11px] text-muted-foreground">
+                          {a.hiloClave == null ? (
+                            sugerencia ? (
+                              /* PONER, DE UN TOQUE. La sugerencia con la que esta
+                               * área nació sigue disponible aunque se haya
+                               * quitado: tocarla la vuelve a poner sin abrir el
+                               * buscador. No es un <button> anidado en el
+                               * <button> del área —HTML no lo permite, y ese es
+                               * el botón que las pruebas ya usan por posición—;
+                               * se corta la burbuja para que este toque no
+                               * dispare también la selección del área. */
+                              <TapDeUnToque
+                                etiqueta={`Volver a poner la sugerencia ${sugerencia.nombre} ${sugerencia.clave}`}
+                                testId={`usar-sugerencia-${a.id}`}
+                                onTap={() => usarSugerencia(a.id, sugerencia)}
+                                className="mt-1 h-11 gap-1 rounded-lg border border-primary/50 bg-primary/10 px-2 text-foreground"
+                              >
+                                Usar sugerencia: {sugerencia.nombre}{" "}
+                                <span className="font-mono">{sugerencia.clave}</span>
+                              </TapDeUnToque>
+                            ) : (
+                              "Toca un hilo del buscador para asignarlo."
+                            )
+                          ) : a.origen === "manual" ? (
+                            <b className="text-foreground">Elegido a mano</b>
+                          ) : (
+                            <>Propuesto por el sistema · confianza {a.confianza ?? "—"}</>
+                          )}
+                        </span>
+                      </span>
+                      {a.hiloRgb && (
+                        <span
+                          className="size-7 shrink-0 rounded-md border border-border"
+                          style={{ background: a.hiloRgb }}
+                          aria-hidden
+                        />
+                      )}
+                      {a.hiloClave != null && (
+                        /* QUITAR, DE UN TOQUE. Desde la misma tarjeta donde se ve
+                         * el hilo asignado, sin tener que elegir área y luego
+                         * hilo como antes. Pasa por el historial, así que
+                         * Deshacer lo revierte igual que cualquier otro paso. */
+                        <TapDeUnToque
+                          etiqueta={`Quitar el hilo ${a.hiloNombre ?? ""} de esta área`}
+                          testId={`quitar-hilo-${a.id}`}
+                          onTap={() => quitarHilo(a.id)}
+                          className="size-11 shrink-0 rounded-lg border border-border text-muted-foreground hover:border-destructive/50 hover:text-destructive"
+                        >
+                          <X className="size-4" aria-hidden />
+                        </TapDeUnToque>
+                      )}
+                    </button>
+                  </li>
+                );
+              })}
             </ul>
           </div>
 
