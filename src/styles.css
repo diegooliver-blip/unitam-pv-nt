@@ -111,9 +111,21 @@
 
   --gradient-hero: linear-gradient(var(--background), var(--background));
   --gradient-primary: none;
-  --shadow-soft: 0 1px 2px oklch(0.21 0.028 258 / 5%), 0 4px 12px oklch(0.21 0.028 258 / 5%);
+  /* ── Profundidad: tres pasos, no dos ────────────────────────────────────
+   * El papel levantaba demasiado poco. Al 5 % de opacidad la sombra existía
+   * en el código y no en la pantalla: las hojas se distinguían del fondo por
+   * su borde, no por estar encima, y el sistema se leía plano sin haberlo
+   * decidido.
+   *
+   * Los tres pasos son los tres estados que de verdad tiene una superficie
+   * aquí: apoyada, levantada y flotando. Todas las sombras llevan DESPLAZAMIENTO
+   * y desenfoque suave —un halo centrado sin offset es decoración, no
+   * profundidad— y todas se tiñen del mismo navy del texto, nunca de un negro
+   * neutro: una sombra gris sobre un papel azulado se ve sucia. */
+  --shadow-soft: 0 1px 2px oklch(0.21 0.028 258 / 7%), 0 6px 16px -4px oklch(0.21 0.028 258 / 10%);
+  --shadow-lift: 0 2px 4px oklch(0.21 0.028 258 / 8%), 0 14px 28px -8px oklch(0.21 0.028 258 / 16%);
   --shadow-glow:
-    0 1px 2px oklch(0.21 0.028 258 / 8%), 0 24px 48px -12px oklch(0.21 0.028 258 / 16%);
+    0 2px 4px oklch(0.21 0.028 258 / 10%), 0 28px 56px -14px oklch(0.21 0.028 258 / 22%);
 }
 
 @keyframes rise {
