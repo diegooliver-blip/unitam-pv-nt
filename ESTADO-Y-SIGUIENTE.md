@@ -94,6 +94,48 @@ y RFC, así que su bloque queda completo al tocarlo.
 todavía está en blanco" mientras el nombre se veía en la hoja. Ahora nombra lo que sí
 tiene, renglón por renglón.
 
+## 2.ter El ajuste de logotipos — v37
+
+Es la función que justifica el proyecto: todo lo demás ya existe en el ERP y se está
+traduciendo; ajustar el arte del cliente solo, sin que nadie abra Paint, no. Se reportó que
+no hacía lo que prometía, y tenía tres fallas encadenadas.
+
+**El sistema declaraba en vez de decidir.** Medía el arte, veía que no cabía en el aro de
+13 cm y devolvía "hay que montarlo en uno más grande o achicarlo". Y no fallaba con logos
+raros: el arte se lleva a un lienzo de 350 px, la medida sale de dividir la caja entre la
+holgura del aro (32 px/cm en el de 13), y un arte que llena el lienzo da 10.9 × 10.9 cm
+—diagonal 15.4— contra un aro de 13. **Cualquier** arte que llenara el encuadre se
+rechazaba. `src/lib/encajar.ts` lo achica al aro y al tope de la posición, nunca lo agranda,
+y lo dice: "Se redujo al 86 % para que quepa".
+
+**El bastidor contestaba por otro logotipo.** Al ajustar se actualizaba la imagen pero el
+dibujo seguía calculado con la medida que ya tenía el pedido. Y en la otra pantalla ni
+siquiera llegaba la imagen: `AjusteDelLogotipo` recibía solo medidas.
+
+**Recortar no es quitar el fondo.** La máscara se calculaba y solo alimentaba el trazo; el
+JPG salía con su fondo intacto bajo un renglón que decía "se le quitó el fondo". Ahora se
+aplica de verdad.
+
+**Lo que el ERP sí hace y lo que no.** El ERP NO quita fondos: su botón _Recortar_ recorta
+el recuadro del polígono y ya (`ManualMedidasEditor.cs:2495-2522`). Quitarlo es capacidad
+nuestra, no fidelidad, y el código lo dice. Cada paso de la bitácora ahora abre su porqué
+con su cita: 8 respaldados por regla del ERP, 6 marcados como decisión nuestra, 1 declarado
+sin respaldo. Ver `src/lib/porque-del-ajuste.ts`.
+
+**Lo que queda, declarado.** La regla de ÁREA vs ARO del ERP —Impreso (3) y Vinil (8) se
+miden contra un recuadro del catálogo, no contra un bastidor circular
+(`UscManualMedidas.cs:66-77`)— está implementada y probada en `src/lib/area-de-medida.ts`
+(40 aserciones: el mismo arte da 20.0 × 20.0 cm como Impreso y 9.1 × 9.1 cm como Bordado),
+y `encajarEnElAro` ya sabe encajar en un recuadro. **No está conectada al pipeline**, y a
+propósito: el camino de área también deja sin sentido la revisión de aro de
+`faltaParaSolicitar` en `logo-alta.ts`. Conectar la medida sin conectar esa revisión dejaría
+un impreso midiéndose bien y rechazándose por un bastidor que nunca se le va a montar. Es la
+siguiente pieza, y se hace completa.
+
+**Un agente permanente.** `.claude/agents/auditor-logotipo.md` audita este camino contra las
+reglas del ERP, en solo lectura, con siete preguntas fijas. Una de ellas —¿dónde el sistema
+decide y dónde solo declara?— es la que encontró estas fallas.
+
 ## 3. Terminado
 
 | Vuelta | Qué se entregó                                                                                                                                                                                                                  | Dónde                                                                                  |

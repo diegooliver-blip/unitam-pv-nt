@@ -129,6 +129,55 @@ function separacionPorAlfa(data: Uint8ClampedArray, ancho: number, alto: number)
  *  Pila explícita con índice, NUNCA recursión ni `Array.shift()`: una
  *  imagen de 350×350 son 122 500 píxeles, y eso desborda la pila de
  *  llamadas o vuelve cuadrático el vaciado de una cola con `shift`. */
+/** Cuánto tiene que cambiar el color alrededor de un píxel para decir que ahí
+ *  pasa un borde. Se reusa `TOLERANCIA_FONDO`, que es la distancia ya calibrada
+ *  a la que dos colores dejan de ser el mismo: no se inventa un número más. */
+const HAY_UN_BORDE = TOLERANCIA_FONDO;
+
+/** ¿ESTE PÍXEL ESTÁ SOBRE EL FILO DE UNA FIGURA?
+ *
+ * Es la guarda que tapa la fuga por la que la inundación se colaba dentro de
+ * los logotipos redondos, y la fuga es geométrica, no de calibración.
+ *
+ * En la fila TANGENTE a un círculo, el filo sube menos de un píxel a lo largo
+ * de quince: la mezcla entre el fondo y la figura se reparte sobre esos quince
+ * píxeles, así que cada paso horizontal cambia apenas unas siete unidades —por
+ * debajo de cualquier tolerancia razonable— y la inundación entraba caminando
+ * de lado, por el cuello más delgado de la figura. Una vez dentro, ya no hay
+ * filo que la detenga: se comía el logotipo entero. Bajar la tolerancia a menos
+ * de siete no es opción: un degradado de fondo de verdad cambia de una a cinco
+ * unidades por píxel y quedaría a un pelo de bloquearse también.
+ *
+ * Lo que distingue los dos casos no es cuánto cambia el color en la dirección
+ * en la que uno avanza, sino si ALREDEDOR de ese píxel hay un salto. En la fila
+ * tangente el píxel cambia siete a los lados pero tiene ciento dos arriba o
+ * abajo: está sobre el filo, aunque uno llegue caminando de lado. En medio de
+ * un degradado no hay salto en ninguna dirección.
+ *
+ * El costo es un halo de un píxel de fondo pegado al logotipo, que agranda el
+ * recuadro en dos píxeles de cada lado —menos de una décima de centímetro— y
+ * siempre hacia el lado seguro: de más, nunca de menos. */
+function estaEnUnBorde(data: Uint8ClampedArray, ancho: number, alto: number, i: number): boolean {
+  const x = i % ancho;
+  const y = (i - x) / ancho;
+  const r = data[i * 4] ?? 0;
+  const g = data[i * 4 + 1] ?? 0;
+  const b = data[i * 4 + 2] ?? 0;
+
+  const salta = (j: number): boolean => {
+    const dr = (data[j * 4] ?? 0) - r;
+    const dg = (data[j * 4 + 1] ?? 0) - g;
+    const db = (data[j * 4 + 2] ?? 0) - b;
+    return Math.sqrt(dr * dr + dg * dg + db * db) > HAY_UN_BORDE;
+  };
+
+  if (x > 0 && salta(i - 1)) return true;
+  if (x < ancho - 1 && salta(i + 1)) return true;
+  if (y > 0 && salta(i - ancho)) return true;
+  if (y < alto - 1 && salta(i + ancho)) return true;
+  return false;
+}
+
 function inundarDesdeElBorde(
   data: Uint8ClampedArray,
   ancho: number,
@@ -174,7 +223,10 @@ function inundarDesdeElBorde(
       const db = (data[j * 4 + 2] ?? 0) - b0;
       // Contra el VECINO del que se viene, no contra un color fijo: así el
       // degradado se recorre entero y una orilla dura detiene el avance.
-      if (Math.sqrt(dr * dr + dg * dg + db * db) <= tolerancia) encolar(j);
+      if (Math.sqrt(dr * dr + dg * dg + db * db) > tolerancia) return;
+      // Y NUNCA SE CRUZA POR ENCIMA DE UN BORDE. Ver `estaEnUnBorde`.
+      if (estaEnUnBorde(data, ancho, alto, j)) return;
+      encolar(j);
     };
 
     if (x > 0) revisar(i - 1);

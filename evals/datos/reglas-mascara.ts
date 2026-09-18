@@ -59,12 +59,23 @@ console.log("\n— Un logo sólido sobre fondo blanco: la inundación lo recorta
   const sep = separarDelFondo(img);
 
   comprobar("se resolvió por inundación", sep.metodo === "inundacion-desde-el-borde");
+  /* EL CUADRO ENTERO, Y UN HALO DE UN PÍXEL. El halo no es un defecto: la
+   * inundación tiene prohibido cruzar por encima de un filo, así que se detiene
+   * UN píxel antes de tocarlo. Siempre sobra por el lado seguro —de más, nunca
+   * de menos—, y por eso lo que se comprueba es que el cuadro esté completo y
+   * que el halo no pase de un píxel, no una cifra exacta. */
   comprobar(
-    "el cuadro negro completo es logotipo (49 px)",
-    contarLogo(sep.mascara) === 49,
-    String(contarLogo(sep.mascara)),
+    "las cuatro esquinas del cuadro son logotipo: no se comió ni una",
+    sep.mascara[7 * 21 + 7] === true &&
+      sep.mascara[7 * 21 + 13] === true &&
+      sep.mascara[13 * 21 + 7] === true &&
+      sep.mascara[13 * 21 + 13] === true,
   );
   comprobar("el centro del cuadro es logotipo", sep.mascara[10 * 21 + 10] === true);
+  comprobar(
+    "el halo no pasa de un píxel: a dos del cuadro ya es fondo",
+    sep.mascara[10 * 21 + 4] === false && sep.mascara[4 * 21 + 10] === false,
+  );
   comprobar("una esquina de la imagen es fondo", sep.mascara[0] === false);
   comprobar("el caso es limpio: no hay dudas", sep.dudas.length === 0, JSON.stringify(sep.dudas));
   comprobar("la confianza es alta", sep.confianza >= 0.85, String(sep.confianza));
@@ -88,8 +99,8 @@ console.log("\n— Un hueco blanco ADENTRO del logotipo no se perfora —");
     sep.mascara[11 * 21 + 11] === true,
   );
   comprobar(
-    "el cuadro completo cuenta, hueco incluido (49 px)",
-    contarLogo(sep.mascara) === 49,
+    "el cuadro cuenta completo, hueco incluido: 49 px de figura, más su halo",
+    contarLogo(sep.mascara) >= 49,
     String(contarLogo(sep.mascara)),
   );
   comprobar("el fondo de afuera sigue siendo fondo", sep.mascara[0] === false);
@@ -107,8 +118,10 @@ console.log("\n— Un fondo con degradado se quita ENTERO, no a medias —");
 
   comprobar("se resolvió por inundación", sep.metodo === "inundacion-desde-el-borde");
   comprobar(
-    "el bloque verde completo es logotipo (100 px)",
-    contarLogo(sep.mascara) === 100,
+    "el bloque verde queda completo, con su halo de un píxel",
+    sep.mascara[5 * 20 + 5] === true &&
+      sep.mascara[14 * 20 + 14] === true &&
+      contarLogo(sep.mascara) >= 100,
     String(contarLogo(sep.mascara)),
   );
   comprobar("la punta oscura del degradado (gris 100) es fondo", sep.mascara[0] === false);

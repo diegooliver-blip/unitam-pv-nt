@@ -577,6 +577,27 @@ export async function ajustarLogotipo(src: string, encargo: Encargo): Promise<Re
    * bordar. La CAJA DEL RECORTE se queda con la del trazo original a proposito:
    * el recorte sirve para quitar el margen vacio del arte, no para cortarle
    * pedazos al logotipo porque se mande bordar mas chico. */
+  /* PENDIENTE DECLARADO · IMPRESO Y VINIL TODAVIA SE MIDEN CON ARO.
+   *
+   * El ERP mide con AREA -un recuadro del catalogo- cuando el logotipo es
+   * Impresion (3) o Vinil (8), y con ARO en los otros seis tipos
+   * (`UscManualMedidas.cs:66-77`). La regla ya esta implementada y probada en
+   * `src/lib/area-de-medida.ts` y `encajarEnElAro` ya sabe encajar en un
+   * recuadro -restringiendo ancho y alto por separado, no la diagonal-, con 40
+   * aserciones que demuestran que el MISMO arte da 20.0 x 20.0 cm como Impreso
+   * y 9.1 x 9.1 cm como Bordado.
+   *
+   * Lo que falta es conectarla AQUI, y no se hizo a medias a proposito: el
+   * camino de area no solo cambia la medida, tambien deja sin sentido al aro en
+   * `faltaParaSolicitar` (`logo-alta.ts`), que hoy revisa `cabeEnElAro` y
+   * `holguraDeAro` para todos los tipos. Cablear la medida sin cablear esa
+   * revision dejaria a un impreso midiendose bien y rechazandose por un
+   * bastidor que nunca se le va a montar -dos verdades otra vez-. Se hace
+   * completo o no se hace.
+   *
+   * Mientras tanto, Impreso y Vinil se siguen midiendo con aro, que es lo que
+   * hacian antes: no se empeora nada, y queda dicho que no es lo que el ERP
+   * hace. */
   const maximoDePosicion = maximoDelTope(tope, "—");
   const encaje: Encaje | null =
     aro !== null

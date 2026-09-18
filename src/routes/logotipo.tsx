@@ -91,6 +91,21 @@ function Logotipo() {
             <p className="text-[11px] font-bold tracking-[0.14em] text-muted-foreground uppercase">
               O súbelo tú
             </p>
+            {/* AQUI SE ACEPTA MAS DE LO QUE EL ERP ACEPTA, Y ES A PROPOSITO.
+             *
+             * El ERP solo admite JPG en la subida (`reglas-del-erp.md`, grupo
+             * SolicitudLogotipos). Aqui entra cualquier imagen, incluido PNG
+             * con transparencia y WEBP, porque es lo que de verdad manda un
+             * cliente por WhatsApp — y el PNG con alfa es ademas el mejor
+             * material que puede llegar: trae el recorte ya hecho.
+             *
+             * No rompe nada del lado del NT porque el compilador SIEMPRE
+             * exporta JPEG al final (`prepararParaElErp`), asi que lo unico que
+             * viaja es un JPG. Rechazar aqui lo que despues vamos a convertir
+             * seria pasarle al cliente una limitacion que ya resolvimos.
+             *
+             * Si alguien "corrige" esto para parecerse mas al ERP, estara
+             * quitando una capacidad, no arreglando un incumplimiento. */}
             <input
               ref={archivo}
               type="file"
