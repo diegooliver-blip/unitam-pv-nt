@@ -42,7 +42,14 @@ export function Paso0Bienvenida({
     <div className="mx-auto w-full max-w-4xl">
       <header className="flex flex-col items-center text-center">
         <span className="entra-escena">
-          <OrbeReno tam={104} />
+          {/* TRES VECES EL TAMANO QUE TENIA. La bienvenida es la unica pantalla
+           * sin pedido que armar, asi que aqui el orbe no compite con nada: es
+           * lo primero que se ve y lo que establece que esto no es el ERP. 312
+           * px caben holgados en los 834 de la tablet vertical, que es el
+           * equipo real, y siguen cabiendo en un telefono de 400 con sus
+           * margenes. Los anillos giran igual: la animacion es la misma, solo
+           * que ahora se ve. */}
+          <OrbeReno tam={312} />
         </span>
 
         <img
@@ -53,7 +60,10 @@ export function Paso0Bienvenida({
           /* Sin invertir: esta pantalla es clara y el logo ya es navy sobre
            * blanco, que es como esta hecho. El del encabezado si se invierte,
            * pero solo cuando va sobre la escena oscura. */
-          className="entra-escena mt-6 h-11 w-auto"
+          /* Tres veces mas alto (44 px a 132), con `max-w-full` para que en una
+           * pantalla angosta encoja por ancho en vez de desbordarse: a 132 px
+           * de alto el logo mide unos 412 de ancho, mas que un telefono. */
+          className="entra-escena mt-8 h-[8.25rem] w-auto max-w-full object-contain"
           style={{ "--i": 1 } as React.CSSProperties}
         />
         <p
