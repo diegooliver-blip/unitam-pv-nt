@@ -14,6 +14,7 @@ import {
 } from "@/lib/ajuste-logo";
 import { formatoMXN } from "@/lib/datos-reales";
 import { PreviaDelAro } from "@/components/erp/PreviaDelAro";
+import type { Encaje } from "@/lib/encajar";
 
 /* Lo que el sistema le ajustó al logotipo, y por qué.
  *
@@ -46,6 +47,19 @@ type Props = {
   onTalla?: (talla: string) => void;
   /** Oculta los dos selectores cuando ya hay un selector mejor arriba. */
   sinSelectores?: boolean;
+  /** El arte ya recortado y preparado (`Resultado.lista.jpeg`), para verlo
+   *  DENTRO del bastidor y no un rectángulo gris. Opcional: quien no lo
+   *  manda sigue viendo el rectángulo, como antes. */
+  src?: string | null;
+  /** El arte COMO LLEGÓ (`Resultado.original`), para el antes-y-después. */
+  srcOriginal?: string | null;
+  /** El aro que ya eligió el pipeline de `logo-imagen.ts` (`Resultado.aro`).
+   *  Se lo pasa a `PreviaDelAro` para que no lo recalcule por su cuenta: ver
+   *  el comentario ahí de por qué manda el de afuera. */
+  aroDecidido?: number | null;
+  /** Cuánto tuvo que achicar el pipeline el arte para que cupiera
+   *  (`Resultado.encaje`). `null` cuando no hizo falta tocarlo. */
+  encaje?: Pick<Encaje, "factor" | "tope"> | null;
 };
 
 /* El modelo de ejemplo es un genérico REAL del catálogo. El catálogo de
@@ -62,6 +76,10 @@ export function AjusteDelLogotipo({
   onPosicion,
   onTalla,
   sinSelectores = false,
+  src = null,
+  srcOriginal = null,
+  aroDecidido = null,
+  encaje = null,
 }: Props) {
   const posiciones = useMemo(() => posicionesDelModelo(MODELO_DEMO), []);
   const [clavePropia, setClavePropia] = useState<string>(() =>
@@ -250,6 +268,10 @@ export function AjusteDelLogotipo({
               posicion={ajuste.posicion.clave}
               anchoCm={ajuste.final.anchoCm}
               altoCm={ajuste.final.altoCm}
+              src={src}
+              srcOriginal={srcOriginal}
+              aroDecidido={aroDecidido}
+              encaje={encaje}
             />
           </div>
 

@@ -189,9 +189,21 @@ console.log("\n— Una fotografía no se automatiza: lo que queda está regado, 
   });
   const sep = separarDelFondo(img);
 
+  /* SE COMPRUEBA QUE SE DECLARE, NO CÓMO SE LLEGÓ A DECLARARLO.
+   *
+   * Hay dos maneras de que una foto delate que no tiene fondo separable, y cuál
+   * de las dos salta depende de qué tan pareja sea la foto: si la inundación
+   * apenas avanza desde el marco, lo que se quitó fue una orilla y no un fondo
+   * (`no-se-separo-nada`); si avanza a tropezones y deja manchones regados, el
+   * recuadro abarca todo pero por dentro está hueco
+   * (`logotipo-repartido-por-toda-la-imagen`). Las dos dicen lo mismo y las dos
+   * mandan el caso a mano, que es lo único que esta prueba tiene que defender.
+   * Amarrarla a un id concreto seria amarrarla al camino y no al resultado. */
   comprobar(
-    "se declara que lo marcado está repartido por toda la imagen",
-    sep.dudas.some((d) => d.id === "logotipo-repartido-por-toda-la-imagen"),
+    "se declara que no hay un logotipo que separar",
+    sep.dudas.some(
+      (d) => d.id === "no-se-separo-nada" || d.id === "logotipo-repartido-por-toda-la-imagen",
+    ),
     JSON.stringify(sep.dudas.map((d) => d.id)),
   );
   comprobar(

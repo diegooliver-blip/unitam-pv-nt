@@ -165,6 +165,10 @@ export function EstudioDeBordado({
           onMedida={onMedida}
           onArte={onArte}
           preparacion={preparacion}
+          /* Baja para poder rehacer el ajuste con la medida de la previa: el
+           * dibujo del bastidor tiene que hablar del arte que se esta
+           * decidiendo, no del que ya tiene el pedido. */
+          alMaximo={alMaximo}
         />
       )}
 
@@ -322,6 +326,7 @@ function DondeVa({
   onMedida,
   onArte,
   preparacion,
+  alMaximo,
 }: {
   onListo: () => void;
   src: string;
@@ -342,6 +347,7 @@ function DondeVa({
   onPosicion: (c: string) => void;
   onTalla: (t: string) => void;
   ajuste: AjusteDeLogotipo | null;
+  alMaximo: boolean;
 }) {
   /* Cerrado por omisión. Que las veintiuna variantes se abrieran solas era
    * justo lo que hacía ilegible la pantalla. */
@@ -368,6 +374,40 @@ function DondeVa({
     setRetocar(false);
     setPrevia(null);
   };
+
+  /* EL BASTIDOR TIENE QUE ENSEÑAR EL ARTE QUE SE ESTÁ DECIDIENDO.
+   *
+   * Este era el defecto que se reportó: al oprimir AJUSTAR LOGOTIPO la imagen
+   * del bastidor cambiaba —porque `src` sí se actualizaba con la previa— pero
+   * el DIBUJO seguía calculado con `anchoCm`/`altoCm`, que son la medida que ya
+   * tiene el pedido. Resultado: el logotipo nuevo dibujado al tamaño del
+   * viejo, dentro del aro del viejo. La pantalla se llama "Cómo entra en el
+   * bastidor" y estaba contestando por otro logotipo.
+   *
+   * Con la medida de la previa se rehace el ajuste completo —posición, talla,
+   * tope y aro— para que el dibujo, el bastidor y el texto de al lado hablen
+   * los tres del mismo arte.
+   *
+   * SIGUE SIN APLICARSE, y eso no cambia: `previa` es una vista. El renglón de
+   * `previa-sin-aplicar` que va debajo lo dice con todas sus letras, y el arte
+   * del pedido no se mueve hasta USAR LOGOTIPO. */
+  const ajusteDeLaPrevia = useMemo(() => {
+    if (previa?.anchoCm == null || previa.altoCm == null || !posicion) return null;
+    const r = ajustarLogotipo({
+      anchoCm: previa.anchoCm,
+      altoCm: previa.altoCm,
+      posicion,
+      talla,
+      modelo,
+      tipo: 1,
+      lista: "MENUDEO",
+      alMaximo,
+    });
+    return esFallo(r) ? null : r;
+  }, [previa, posicion, talla, modelo, alMaximo]);
+
+  /** El que manda en el dibujo: el de la previa si hay una, el del pedido si no. */
+  const ajusteEnElAro = ajusteDeLaPrevia ?? ajuste;
 
   const todas = useMemo(
     () => posicionesDelModelo(modelo).filter((p) => p.sublinea !== "05" && p.sublinea !== "09"),
@@ -607,11 +647,11 @@ function DondeVa({
           Cómo entra en el bastidor
         </p>
         <div className="mt-2">
-          {ajuste ? (
+          {ajusteEnElAro ? (
             <PreviaDelAro
-              posicion={ajuste.posicion.clave}
-              anchoCm={ajuste.final.anchoCm}
-              altoCm={ajuste.final.altoCm}
+              posicion={ajusteEnElAro.posicion.clave}
+              anchoCm={ajusteEnElAro.final.anchoCm}
+              altoCm={ajusteEnElAro.final.altoCm}
               /* Mientras hay un ajuste recién generado, el aro enseña ESE: es
                * lo que se está decidiendo. El «antes» pasa a ser el arte que
                * hoy tiene el pedido, que es contra lo que se compara. */

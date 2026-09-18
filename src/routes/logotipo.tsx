@@ -159,6 +159,19 @@ function Logotipo() {
         anchoCm={resultado?.anchoCm ?? null}
         altoCm={resultado?.altoCm ?? null}
         onAjuste={setAjuste}
+        /* EL ARTE, NO SOLO LA MEDIDA.
+         * `resultado` ya trae el JPG recortado y preparado (`lista.jpeg`, lo
+         * que de verdad se va a bordar) y el original tal como llegó
+         * (`original`). Sin mandarlos, "Cómo entra en el bastidor" solo podía
+         * dibujar un rectángulo gris: recortaba bien pero no enseñaba nada. */
+        src={resultado?.lista?.jpeg ?? null}
+        srcOriginal={resultado?.original ?? null}
+        /* EL PIPELINE YA ELIGIÓ EL ARO (ver comentario en PreviaDelAro): se
+         * manda tal cual para que esta pantalla no lo recalcule por su cuenta
+         * y termine diciendo un bastidor distinto al que de verdad se usó. */
+        aroDecidido={resultado?.aro ?? null}
+        /* Cuánto tuvo que achicar el pipeline el arte para que cupiera. */
+        encaje={resultado?.encaje ?? null}
       />
       <MapaDeHilos src={src} onMapa={setMapa} />
       <FichaDelLogotipo codigo={resultado?.descripcion ?? null} mapa={mapa} ajuste={ajuste} />

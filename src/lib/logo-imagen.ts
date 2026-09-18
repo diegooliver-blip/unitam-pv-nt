@@ -23,6 +23,7 @@ import type { Tope } from "@/lib/posicion-talla";
 import {
   derivarTamano,
   distanciaRgb,
+  leerRgb,
   hilosDePaleta,
   medidasDe,
   segmentosDe,
@@ -158,14 +159,59 @@ export type ImagenLista = {
   alto: number;
 };
 
-/** Recorta al contorno, aplana sobre fondo opaco y entrega el JPG del ERP.
+/** Recorta al contorno, LE QUITA EL FONDO, aplana y entrega el JPG del ERP.
  *
  * El recorte es al RECTÁNGULO que encierra el contorno, igual que el botón
- * *Recortar* del ERP: el polígono se conserva aparte, con toda su precisión. */
+ * *Recortar* del ERP: el polígono se conserva aparte, con toda su precisión.
+ *
+ * ESTO VA MÁS ALLÁ DEL ERP, Y ES UNA DECISIÓN NUESTRA. QUE QUEDE DICHO.
+ *
+ * El ERP NO le quita el fondo a nada. Su botón *Recortar*
+ * (`ManualMedidasEditor.cs:2495-2522`, citado en
+ * `conocimiento/logotipo/00-REPORTE.md:45-53`) recorta el recuadro del polígono
+ * y ya: en todo el código del NT no hay un `FillPolygon` ni un
+ * `MakeTransparent`. Allá lo que persiste con valor es el POLÍGONO, no la
+ * imagen recortada.
+ *
+ * Entonces esto no corrige un incumplimiento: agrega una capacidad que el ERP
+ * no tiene, a pedido del negocio. Se deja escrito aquí porque la regla del
+ * proyecto es que se pueda distinguir de un vistazo qué es fidelidad al ERP y
+ * qué es decisión propia. El polígono —lo único que allá manda— sale idéntico
+ * con fondo o sin él, así que quitarlo no puede romper nada del lado del NT.
+ *
+ * POR QUÉ RECORTAR NO ERA QUITAR EL FONDO, Y POR QUÉ SE NOTABA.
+ *
+ * Recortar al recuadro deja fuera el margen vacío, pero NO toca lo que hay
+ * dentro del recuadro: el cielo detrás de un logotipo redondo, la sombra de la
+ * playera fotografiada, la cuadrícula del papel. La máscara existía desde
+ * antes, pero solo se usaba para trazar el contorno. Resultado: el sistema
+ * decía "se separó el logotipo del fondo" y entregaba una imagen con su fondo
+ * intacto — una promesa escrita que la imagen desmentía a simple vista.
+ *
+ * Aquí se aplica de verdad: cada píxel del recorte se consulta contra la
+ * máscara y lo que es fondo se pinta del color de aplanado. El polígono seguía
+ * siendo correcto todo este tiempo; lo que faltaba era que la imagen se
+ * pareciera a lo que el polígono ya decía.
+ *
+ * LOS BORDES QUEDAN DUROS, y eso es una decisión, no un descuido. La máscara es
+ * booleana —cada píxel es logotipo o es fondo—, así que el contorno sale
+ * escalonado en las diagonales. Suavizarlo pediría una máscara con medios tonos
+ * y eso cambia qué colores lee la detección de hilos: un borde difuminado
+ * inventa tonos intermedios entre el logotipo y el blanco que NINGÚN hilo va a
+ * bordar. Vale más un borde duro y honesto. PENDIENTE DE CONFIRMAR con bordado
+ * si prefieren el suavizado.
+ */
 export async function prepararParaElErp(
   src: string,
   caja: { x: number; y: number; ancho: number; alto: number },
   lado: number = LADO_DEL_ERP,
+  /** La máscara del lienzo de trabajo y el recuadro EN ESE lienzo. Van juntas
+   *  porque una sin la otra no ubica nada: la máscara está en coordenadas del
+   *  lienzo de 350 px y el recorte se hace sobre el arte a tamaño real. */
+  recorte?: {
+    mascara: Mascara;
+    cajaTrabajo: { x: number; y: number; ancho: number; alto: number };
+  },
 ): Promise<ImagenLista> {
   const img = await cargarImagen(src);
 
@@ -182,6 +228,31 @@ export async function prepararParaElErp(
   ctx.fillRect(0, 0, ancho, alto);
   ctx.imageSmoothingQuality = "high";
   ctx.drawImage(img, caja.x, caja.y, caja.ancho, caja.alto, 0, 0, ancho, alto);
+
+  if (recorte) {
+    const { mascara, cajaTrabajo } = recorte;
+    const fondo = leerRgb(FONDO_AL_APLANAR) ?? { r: 255, g: 255, b: 255 };
+    const datos = ctx.getImageData(0, 0, ancho, alto);
+    const d = datos.data;
+
+    for (let oy = 0; oy < alto; oy += 1) {
+      /* El centro del píxel, no su esquina: con el borde se pierde media
+       * columna de logotipo en cada orilla del recorte. */
+      const wy = Math.round(cajaTrabajo.y + ((oy + 0.5) * cajaTrabajo.alto) / alto);
+      if (wy < 0 || wy >= mascara.alto) continue;
+      for (let ox = 0; ox < ancho; ox += 1) {
+        const wx = Math.round(cajaTrabajo.x + ((ox + 0.5) * cajaTrabajo.ancho) / ancho);
+        if (wx < 0 || wx >= mascara.ancho) continue;
+        if (mascara.tinta(wy * mascara.ancho + wx)) continue;
+        const i = (oy * ancho + ox) * 4;
+        d[i] = fondo.r;
+        d[i + 1] = fondo.g;
+        d[i + 2] = fondo.b;
+        d[i + 3] = 255;
+      }
+    }
+    ctx.putImageData(datos, 0, 0);
+  }
 
   return { jpeg: c.toDataURL("image/jpeg", 0.92), ancho, alto };
 }
@@ -608,9 +679,12 @@ export async function ajustarLogotipo(src: string, encargo: Encargo): Promise<Re
     ancho: caja.ancho / escala,
     alto: caja.alto / escala,
   };
-  const lista = await prepararParaElErp(trabajo, cajaReal);
+  const lista = await prepararParaElErp(trabajo, cajaReal, LADO_DEL_ERP, {
+    mascara,
+    cajaTrabajo: caja,
+  });
   bitacora.push(
-    `Preparado el JPG del sistema: ${lista.ancho} × ${lista.alto} px, sin transparencia`,
+    `Preparado el JPG del sistema: ${lista.ancho} × ${lista.alto} px, sin fondo y sin transparencia`,
   );
 
   return {

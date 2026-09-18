@@ -45,6 +45,15 @@ type Props = {
   /** Rodar la rueda sobre el logotipo pide agrandarlo o achicarlo. Quien
    *  recibe decide qué hacer con el factor: aquí no se toca la medida. */
   onEscalar?: (factor: number) => void;
+  /** El aro que YA ELIGIÓ el pipeline (`Resultado.aro` en `logo-imagen.ts`).
+   *  Cuando llega, gana él y no el cálculo propio de aquí abajo: ver el
+   *  comentario en el cuerpo del componente. `undefined`/`null` conserva el
+   *  cálculo de siempre, para no romper a quien no lo manda (por ejemplo el
+   *  Estudio de bordado, donde el aro se está eligiendo en esta pantalla). */
+  aroDecidido?: number | null;
+  /** Cuánto tuvo que achicar el pipeline el arte para que cupiera
+   *  (`Resultado.encaje`), y contra qué tope. `null` = no hizo falta tocarlo. */
+  encaje?: { factor: number; tope: "aro" | "posicion" | null } | null;
 };
 
 export function PreviaDelAro({
@@ -54,10 +63,31 @@ export function PreviaDelAro({
   src = null,
   srcOriginal = null,
   onEscalar,
+  aroDecidido = null,
+  encaje = null,
 }: Props) {
   const tope = topeDeLaPosicionElegida(posicion);
   const diagonal = Math.sqrt(anchoCm ** 2 + altoCm ** 2);
-  const { aro, motivo } = aroParaLaPosicion(tope, diagonal);
+  const propio = aroParaLaPosicion(tope, diagonal);
+
+  /* UNA SOLA VERDAD SOBRE EL ARO.
+   *
+   * Este componente sabe elegir su propio aro —el más chico donde quepa la
+   * diagonal, sin pasarse del que admite la posición— y lo sigue haciendo
+   * cuando nadie le dice otra cosa: lo necesita, por ejemplo, el Estudio de
+   * bordado, donde el aro se está decidiendo en esta misma pantalla y todavía
+   * no existe ningún `Resultado`.
+   *
+   * Pero cuando el pipeline de `logo-imagen.ts` YA CORRIÓ, `Resultado.aro` es
+   * el aro con el que de verdad se va a bordar: el mismo número que entra al
+   * XML de producción y el que fijó la escala de la medida en centímetros que
+   * ya se le mostró al cliente. Recalcularlo aquí —con la posición y talla que
+   * esta pantalla tenga elegidas en ESE momento, que pueden no ser las mismas
+   * con las que corrió el pipeline— puede dar un aro DISTINTO, y ahí nadie
+   * sabría cuál de los dos creer. Por eso, cuando llega `aroDecidido`, gana
+   * el de afuera y el cálculo propio ni se usa. */
+  const aro = aroDecidido ?? propio.aro;
+  const motivo = aroDecidido != null ? null : propio.motivo;
   const noCabe = noCabeEnLaPosicion(tope, anchoCm, altoCm);
 
   /* Hay antes y después solo cuando de verdad son dos imágenes distintas: un
@@ -220,6 +250,21 @@ export function PreviaDelAro({
         {tope && (
           <p className="mt-0.5 text-muted-foreground">
             Máximo de la posición: {describirTope(tope)}
+          </p>
+        )}
+        {/* EL ENCAJE SE DICE, NO SE ESCONDE. El arte que se ve arriba ya es el
+         * achicado —es el que se va a bordar—, pero "se ve más chico" y "se
+         * achicó porque no cabía" son dos lecturas distintas de lo mismo, y
+         * solo la segunda es honesta con lo que de verdad pasó. */}
+        {encaje && encaje.factor < 1 && (
+          <p className="mt-0.5 text-muted-foreground" data-testid="encaje-del-aro">
+            Se achicó al {Math.round(encaje.factor * 100)}% de su tamaño para caber
+            {encaje.tope === "aro"
+              ? ` en el aro de ${aro ?? "—"} cm`
+              : tope
+                ? ` en el máximo de esta posición (${describirTope(tope)})`
+                : ""}
+            .
           </p>
         )}
         {(motivo || noCabe) && (

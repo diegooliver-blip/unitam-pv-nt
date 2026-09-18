@@ -62,11 +62,35 @@ function distancia(a: Rgb, b: Rgb): number {
   return Math.sqrt((a.r - b.r) ** 2 + (a.g - b.g) ** 2 + (a.b - b.b) ** 2);
 }
 
-/** Cuánto se puede parecer un píxel a su vecino y seguir contándose como el
- *  mismo fondo. Es la misma tolerancia que ya usaba `mascaraDeImagen`
- *  (`TOLERANCIA_FONDO` en `logo-imagen.ts`): no se inventa un número nuevo
- *  para el método nuevo, se reutiliza el que ya está calibrado. */
+/** Cuánto se puede alejar un píxel del color del fondo y seguir contándose como
+ *  fondo, cuando se compara contra UN color de referencia. Es la tolerancia que
+ *  ya usaba `mascaraDeImagen` (`TOLERANCIA_FONDO` en `logo-imagen.ts`): no se
+ *  inventa un número nuevo, se reutiliza el que ya está calibrado. La usan el
+ *  método de color de esquinas y el criterio de estructura. */
 export const TOLERANCIA_FONDO = 42;
+
+/** Y ESTA ES OTRA PREGUNTA, aunque las dos se llamen "tolerancia".
+ *
+ * Al caminar, lo que se pregunta no es "¿se parecen estos dos colores?" sino
+ * "¿esta es la misma superficie que sigue?". Son cosas distintas y usar el
+ * mismo 42 para las dos tenía una consecuencia concreta y fea:
+ *
+ * Un círculo azul sobre fondo verde, reescalado al lienzo de trabajo, sale con
+ * el borde suavizado —una rampa de dos o tres píxeles entre el verde y el
+ * azul—. Con 42 por paso, la inundación se subía por esa rampa y se comía el
+ * logotipo entero: el sistema terminaba diciendo "no se encontró fondo que
+ * quitar" sobre una imagen que era, literalmente, un logotipo sobre un fondo.
+ *
+ * El número que separa los dos casos sale de la física de cada uno: el borde
+ * suavizado de una figura salta unas decenas por píxel, porque atraviesa toda
+ * la diferencia entre dos colores en dos o tres pasos; un degradado de fondo de
+ * verdad cambia de una a cinco unidades por píxel, porque reparte esa misma
+ * diferencia a lo largo de cientos. Doce cae holgado entre los dos.
+ *
+ * Que sea más chica NO hace la inundación más tímida con los degradados —esos
+ * los sigue recorriendo enteros, paso a pasito—; lo que hace es que deje de
+ * saltar bardas. */
+const TOLERANCIA_POR_PASO = 12;
 
 /* ── 3. Alfa: si el arte ya viene recortado, no hay nada que adivinar ────── */
 
@@ -186,7 +210,7 @@ function tocaLasCuatroOrillasPorDentro(esFondo: Uint8Array, ancho: number, alto:
 
 function separacionPorInundacion(data: Uint8ClampedArray, ancho: number, alto: number): Separacion {
   const total = ancho * alto;
-  const esFondo = inundarDesdeElBorde(data, ancho, alto, TOLERANCIA_FONDO);
+  const esFondo = inundarDesdeElBorde(data, ancho, alto, TOLERANCIA_POR_PASO);
 
   let fondoCount = 0;
   for (let i = 0; i < total; i += 1) if (esFondo[i]) fondoCount += 1;
@@ -430,15 +454,13 @@ function tocaLasCuatroOrillas(mascara: Mascara, ancho: number, alto: number): bo
 /** Cuánto merece confiarse una máscara ya hecha, y por qué no más. Es el
  *  mismo criterio para los tres métodos: lo que cambia entre ellos es el
  *  punto de partida (`base`), no la manera de dudar. */
-/** Qué tan lleno tiene que estar el recuadro de un logotipo para creerle. Por
- *  debajo de esto lo que hay es una figura con más hueco que trazo. */
-const LLENA_SU_CAJA = 0.85;
+/** Cuánto hay que haberle quitado a la imagen para poder decir que se separó
+ *  un fondo. Por debajo de una quinta parte, lo que se quitó fue una franja. */
+const SE_QUITO_ALGO = 0.2;
 
-/** Y a partir de cuánto se considera que la figura está repartida por todo el
- *  cuadro. Cuatro quintas partes: por encima de eso lo que quedó marcado va de
- *  una orilla a la otra, y entonces el hueco de adentro sí significa algo. Por
- *  debajo hay una figura con su sitio —una palabra, una marca en una esquina—,
- *  y que tenga hueco entre sus partes es lo normal, no una señal de nada. */
+/** A partir de cuánto se considera que lo que quedó marcado abarca la imagen
+ *  entera. Cuatro quintas partes: por encima de eso va de una orilla a la otra
+ *  y ya no es "una figura en su sitio". */
 const CAJA_ABARCA_TODO = 0.8;
 
 /** Qué parte de la imagen abarca el recuadro de lo que quedó marcado, de 0 a 1.
@@ -485,39 +507,36 @@ function evaluarComun(
     });
   }
 
-  /* LO QUE QUEDÓ, ¿ESTÁ AGRUPADO O REPARTIDO POR TODA LA IMAGEN?
+  /* ¿SE QUITÓ UN FONDO, O NADA MÁS UNA ORILLA?
    *
-   * Es la pregunta que separa un logotipo de una fotografía, y la que faltaba.
+   * Una separación de verdad quita una REGIÓN: el blanco alrededor de una
+   * marca, el cielo detrás de un logotipo. Cuando lo que quedó marcado abarca
+   * casi toda la imagen Y lo que se quitó es una franja, no se separó nada: la
+   * inundación avanzó unos píxeles desde el marco y se detuvo.
    *
-   * Un logotipo LLENA SU PROPIA CAJA: si su recuadro mide 200 × 150, casi todos
-   * esos píxeles son logotipo. Una fotografía sin fondo distinguible hace lo
-   * contrario: la inundación avanza a tropezones entre píxeles que se parecen y
-   * deja manchones sueltos regados de esquina a esquina, así que el recuadro
-   * abarca la imagen entera pero por dentro está lleno de agujeros.
+   * Es lo que pasa con una fotografía, y el daño es concreto: el sistema
+   * entregaba el lienzo entero como si fuera el logotipo, con la medida del
+   * lienzo —"20.1 × 15.7 cm"— y la marcaba como ajuste AUTOMÁTICO. No se
+   * equivocaba midiendo: se equivocaba creyendo que había un logotipo.
    *
-   * Sin esto, la foto del banco de pruebas —la que existe justamente para
-   * comprobar que un caso así CAE A MANO— salía como ajuste automático con
-   * "20 × 15.7 cm", que es la medida del lienzo y no la de ningún logotipo. El
-   * sistema no se estaba equivocando en la medida: se estaba equivocando en
-   * creer que había un logotipo.
+   * POR QUÉ SE MIRAN LAS DOS COSAS Y NO UNA.
    *
-   * Las dos condiciones van juntas a propósito. Solo "el recuadro abarca todo"
-   * marcaría cualquier arte a sangre, que es legítimo. Solo "está lleno de
-   * agujeros" marcaría una PALABRA, cuyas letras dejan hueco entre sí por
-   * definición — pero el recuadro de una palabra es la palabra, no la hoja. */
-  if (proporcion < LLENA_SU_CAJA && cajaCubre(mascara, ancho, alto) > CAJA_ABARCA_TODO) {
+   * Solo "el recuadro abarca casi todo" marcaría una PALABRA con poco margen,
+   * que es un caso perfectamente bueno: ahí el recuadro es ancho pero se quitó
+   * el 85 % de la imagen, porque entre letra y letra hay hoja. Y solo "se quitó
+   * poco" marcaría una marca chiquita en una esquina de un arte grande. Juntas
+   * describen una sola situación y no se confunden con nada.
+   *
+   * Un intento anterior usaba en su lugar qué tan LLENO estaba el recuadro, y
+   * dejaba un hueco entre umbrales por el que esta misma foto se coló: llenado
+   * 0.91 —demasiado para "está repartido"— con 87 % marcado —poco para "quedó
+   * casi todo"—. Un criterio con agujeros es peor que ninguno, porque parece
+   * que vigila. */
+  if (cajaCubre(mascara, ancho, alto) > CAJA_ABARCA_TODO && 1 - proporcion < SE_QUITO_ALGO) {
     confianza -= 0.35;
     dudas.push({
-      id: "logotipo-repartido-por-toda-la-imagen",
-      que: "Lo que quedó marcado como logotipo está regado por toda la imagen en vez de agrupado en una figura. Suele pasar con fotografías, que no tienen un fondo que se pueda quitar: conviene recortar el logotipo a mano antes de continuar.",
-    });
-  }
-
-  if (tocaLasCuatroOrillas(mascara, ancho, alto)) {
-    confianza -= 0.25;
-    dudas.push({
-      id: "logotipo-toca-el-borde",
-      que: "El logotipo llega hasta la orilla de la imagen: puede venir cortado. Conviene revisar el arte original antes de mandarlo a producción.",
+      id: "no-se-separo-nada",
+      que: "Lo único que se le quitó a la imagen fue la orilla: no se encontró un fondo de verdad que separar. Suele pasar con fotografías; conviene recortar el logotipo a mano antes de continuar.",
     });
   }
 
