@@ -31,9 +31,16 @@ import { OrbeReno } from "@/components/escena/OrbeReno";
 export function Paso0Bienvenida({
   onElegir,
   onRetomar,
+  refOrbe,
+  orbeEnCamino = false,
 }: {
   onElegir: (modo: "registrado" | "nuevo") => void;
   onRetomar: () => void;
+  /** El hueco del orbe, para que el umbral sepa a dónde tiene que llegar. */
+  refOrbe?: React.Ref<HTMLSpanElement>;
+  /** Mientras el orbe del umbral está en camino, este queda vacío: dos orbes a
+   * la vez romperían el plano continuo justo en el último frame. */
+  orbeEnCamino?: boolean;
 }) {
   const { encabezado, borrador, retomarBorrador, descartarBorrador } = usePedido();
   const suc = SUCURSALES.find((s) => s.clave === encabezado.sucursal);
@@ -41,7 +48,14 @@ export function Paso0Bienvenida({
   return (
     <div className="mx-auto w-full max-w-4xl">
       <header className="flex flex-col items-center text-center">
-        <span className="entra-escena">
+        {/* `inline-grid` para que el hueco mida EXACTAMENTE el orbe. Un span
+         * en línea heredaría la altura de renglón y el viaje aterrizaría unos
+         * píxeles arriba de su sitio, que es la clase de error que solo se ve
+         * cuando ya está en la tablet. */}
+        <span
+          ref={refOrbe}
+          className={`entra-escena inline-grid ${orbeEnCamino ? "umbral-hueco" : ""}`}
+        >
           {/* DOS VECES EL TAMANO ORIGINAL, no tres.
            *
            * Se subio de 104 a 312 y se bajo un paso: a 312 el orbe se comia la
@@ -78,7 +92,7 @@ export function Paso0Bienvenida({
           className="entra-escena mt-7 max-w-[17ch] font-display text-[2.1rem] leading-[1.08] font-semibold text-balance text-[var(--escena-texto)] sm:text-[3rem]"
           style={{ "--i": 3 } as React.CSSProperties}
         >
-          Vamos a levantar tu pedido
+          <span className="font-marca">Hola,</span> vamos a levantar tu pedido
         </h1>
         <p
           className="entra-escena mt-3.5 max-w-lg text-base leading-relaxed text-[var(--escena-suave)]"

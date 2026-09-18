@@ -443,6 +443,162 @@ body:has(.escena-clara) {
   animation-delay: calc(var(--i, 0) * 70ms);
 }
 
+/* ── El umbral ───────────────────────────────────────────────────────────
+ * La pantalla en reposo: blanco y el orbe. Ver src/components/escena/Umbral.tsx,
+ * donde está el porqué de que el orbe sea UN SOLO elemento que viaja y no dos
+ * que se funden.
+ *
+ * Aquí solo vive lo que se puede decir en CSS: la flotación de la espera, la
+ * pista que aparece tarde, y cómo se destapa la bienvenida detrás. El viaje en
+ * sí se anima desde JavaScript porque necesita MEDIR el destino, y una medida
+ * no cabe en una hoja de estilos.
+ */
+
+/* La espera. El orbe no se queda quieto ni gira sobre su sitio: flota, con un
+ * recorrido largo y lento y un balanceo de lado que no vuelve al mismo punto en
+ * el mismo instante —13 s el vertical, 19 s el horizontal—. Los dos períodos no
+ * son múltiplos a propósito: si lo fueran, el ojo encontraría el bucle en medio
+ * minuto y la pantalla en reposo dejaría de parecer viva. */
+/* ARREGLO (auditoría en tablet, 820/1180/390/1440). Aquí venían DOS animaciones
+ * declaradas sobre el MISMO elemento —`umbral-sube` y `umbral-mece`—, y las dos
+ * escriben `transform`: la última de la lista se lo lleva entero. Lo que se veía
+ * en pantalla, medido:
+ *
+ *   · El orbe NO subía ni bajaba NUNCA. Barriendo el ciclo completo a mano, el
+ *     centro vertical se quedó clavado (587 px en iPad vertical, idéntico al
+ *     valor con movimiento reducido, donde la flotación está apagada). La
+ *     animación de 13 s existía y no pintaba nada.
+ *   · Y como el hijo TAMBIÉN lleva `umbral-mece`, el balanceo lateral se
+ *     componía dos veces: ±28 px en vez de ±14. En el teléfono, sobre 390 px de
+ *     ancho, eso ya no se lee como flotar: se lee como un orbe descentrado
+ *     hacia la izquierda —la captura de carga lo muestra claramente fuera del
+ *     eje—, que es justo lo contrario de lo que esta pantalla quiere decir.
+ *
+ * El vertical se queda aquí solo. El lateral vive en el hijo, que es
+ * exactamente lo que explica el comentario de abajo y lo que esta línea
+ * contradecía sin que nadie lo notara. */
+.umbral-flota {
+  animation: umbral-sube 13s var(--ease-in-out-quart) infinite alternate;
+}
+
+@keyframes umbral-sube {
+  from {
+    transform: translate3d(0, -18px, 0);
+  }
+  to {
+    transform: translate3d(0, 18px, 0);
+  }
+}
+
+/* El balanceo va en el hijo y no en el mismo elemento porque dos animaciones no
+ * pueden escribir `transform` a la vez: la segunda gana y la primera se pierde
+ * sin avisar. Se reparte en dos capas y las dos se componen. */
+.umbral-flota > * {
+  animation: umbral-mece 19s var(--ease-in-out-quart) infinite alternate;
+}
+
+@keyframes umbral-mece {
+  from {
+    transform: translate3d(-14px, 0, 0);
+  }
+  to {
+    transform: translate3d(14px, 0, 0);
+  }
+}
+
+/* La pista respira despacio. Nunca llega a apagarse: un texto que parpadea a
+ * cero se lee como un error del sistema.
+ *
+ * ARREGLO (auditoría). El valle estaba en 0.45, y ese 0.45 NO es la tinta que
+ * acaba en pantalla: la pista ya se pinta con `--escena-tenue`, que es un navy
+ * al 62 % de alfa. Las dos cosas se multiplican —0.45 × 0.62 = 0.28 de tinta
+ * real— y la línea baja a un contraste de ~1.9:1 sobre el blanco. Congelando la
+ * animación en su valle, la captura muestra un texto gris fantasma: a 12 px,
+ * con 0.28em de letra espaciada y a distancia de mostrador, no se lee. La única
+ * indicación que tiene esta pantalla desaparece en la mitad de cada ciclo.
+ *
+ * El valle sube a 0.75 (0.465 de tinta real, ~2.9:1): la respiración se sigue
+ * viendo y la línea ya no se borra. NO llega a AA (4.5:1) porque ni siquiera a
+ * opacidad 1 lo alcanza —el 62 % de alfa da 4.81:1, justo en el filo—, y el
+ * color no se decide aquí sino en Umbral.tsx. */
+.umbral-pista {
+  animation: umbral-late 3.4s var(--ease-in-out-quart) infinite alternate;
+}
+
+@keyframes umbral-late {
+  from {
+    opacity: 0.75;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* La bienvenida mientras el umbral manda. `visibility` y no `opacity`: el
+ * contenido tiene que seguir OCUPANDO su espacio —de ahí sale la medida del
+ * destino del orbe— pero no debe poder tocarse ni leerse en voz alta. */
+.umbral-espera {
+  visibility: hidden;
+
+  /* Y ADEMÁS SE RECORTA, que es lo que quita la barra de desplazamiento.
+   *
+   * El contenido oculto sigue midiendo lo que mide —de eso depende el destino
+   * del orbe—, así que sin este recorte el documento es más alto que la
+   * pantalla y aparece una barra de scroll AL LADO DE UNA PANTALLA QUE SOLO
+   * TIENE UN ORBE. Recortar no borra la medida: el hueco del orbe vive en la
+   * primera pantalla, muy por encima del corte. */
+  max-height: 100vh;
+  overflow: hidden;
+}
+
+/* Y el hueco de la barra se reserva SIEMPRE, aparezca o no.
+ *
+ * Sin esto, el instante en que el recorte se levanta —a mitad del viaje— mete
+ * la barra de golpe y empuja toda la página unos píxeles a la izquierda. El
+ * orbe ya va volando hacia una medida tomada ANTES de ese empujón, así que
+ * aterrizaría torcido, y solo en las pantallas con barra visible: la clase de
+ * defecto que no se ve en la tablet y sí en la junta. */
+html {
+  scrollbar-gutter: stable;
+}
+
+/* Y cómo entra cuando el orbe ya va en camino. Desde la derecha, que es de
+ * donde el viaje viene: el orbe se adelanta y la pantalla llega detrás de él,
+ * como si la hubiera traído. */
+.umbral-revela {
+  animation: umbral-llega 760ms var(--ease-out-expo) both;
+}
+
+@keyframes umbral-llega {
+  from {
+    opacity: 0;
+    transform: translate3d(56px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* El hueco del orbe en la bienvenida está vacío hasta que el que viaja aterriza:
+ * si se pintara antes se verían dos orbes a la vez, y el plano continuo —que es
+ * todo el punto— se rompería justo en el último frame.
+ *
+ * `visibility` Y NO `opacity`, Y ESTO COSTÓ VERLO.
+ *
+ * Con `opacity: 0` el hueco SÍ se pintaba: el mismo span lleva `entra-escena`,
+ * que anima la opacidad con `fill: both`, y una animación con relleno sigue
+ * imponiendo su valor final para siempre —gana a una declaración normal en la
+ * cascada—. O sea que la regla se escribía, no fallaba nada, y el segundo orbe
+ * aparecía igual. Solo se ve congelando el vuelo a la mitad; a velocidad real
+ * pasa por un parpadeo.
+ *
+ * `visibility` no la toca ninguna animación de esta hoja, así que gana sin
+ * necesidad de un `!important` que después nadie sabría por qué está ahí. */
+.umbral-hueco {
+  visibility: hidden;
+}
+
 /* ── Movimiento reducido ─────────────────────────────────────────────────
  * Nada de lo de arriba lleva información: se apaga entero. La escena queda
  * quieta, el orbe queda quieto, y la hoja se escribe sin escribirse.
@@ -454,8 +610,21 @@ body:has(.escena-clara) {
   .orbe-nucleo,
   .orbe-anillo-a,
   .orbe-anillo-b,
-  .orbe-onda {
+  .orbe-onda,
+  .umbral-flota,
+  .umbral-flota > *,
+  .umbral-pista {
     animation: none !important;
+  }
+  /* El umbral no se salta bajo movimiento reducido: se salta el VIAJE, y eso
+   * lo decide Umbral.tsx —que corta la animación antes de crearla—, no esta
+   * hoja. Aquí solo se deja el orbe quieto en su sitio. */
+  .umbral-flota,
+  .umbral-flota > * {
+    transform: none !important;
+  }
+  .umbral-revela {
+    animation: fade var(--duration-base) var(--ease-out-expo) both !important;
   }
   .escena::before {
     transform: none !important;

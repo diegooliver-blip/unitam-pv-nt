@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { cruzarUmbral, entrar } from "./entrar";
 
 /* El borrador · que una recarga no borre el trabajo.
  *
@@ -7,7 +8,7 @@ import { expect, test } from "@playwright/test";
  */
 
 test("un pedido a medias sobrevive la recarga y se ofrece retomarlo", async ({ page }) => {
-  await page.goto("/");
+  await entrar(page);
   /* EL TOQUE SE REINTENTA. El clic entra mientras React todavia hidrata: el
    * boton ya existe en el HTML que sirve el servidor, asi que Playwright lo
    * encuentra y lo oprime, pero aun no tiene manejador y el clic se pierde EN
@@ -29,6 +30,11 @@ test("un pedido a medias sobrevive la recarga y se ofrece retomarlo", async ({ p
   await page.waitForTimeout(600); // el guardado va con cada cambio
 
   await page.reload();
+  /* La recarga devuelve la tablet a su pantalla en reposo: el umbral no es un
+   * estado que se guarde, es como arranca `/` siempre. Por eso se vuelve a
+   * cruzar aqui y despues de cada recarga de este archivo -es lo que haria
+   * quien retoma el pedido en la tablet que se reinicio-. */
+  await cruzarUmbral(page);
 
   await expect(page.getByText(/qued[oó] un pedido a medias/i)).toBeVisible();
   await expect(page.getByText(/DIEGO CARTAGENA/i)).toBeVisible();
@@ -41,7 +47,7 @@ test("un pedido a medias sobrevive la recarga y se ofrece retomarlo", async ({ p
 });
 
 test("descartar el borrador lo borra de la tablet", async ({ page }) => {
-  await page.goto("/");
+  await entrar(page);
   /* EL TOQUE SE REINTENTA. El clic entra mientras React todavia hidrata: el
    * boton ya existe en el HTML que sirve el servidor, asi que Playwright lo
    * encuentra y lo oprime, pero aun no tiene manejador y el clic se pierde EN
@@ -58,16 +64,18 @@ test("descartar el borrador lo borra de la tablet", async ({ page }) => {
   await page.waitForTimeout(600);
 
   await page.reload();
+  await cruzarUmbral(page);
   await page.getByRole("button", { name: /descartarlo/i }).click();
   await expect(page.getByText(/qued[oó] un pedido a medias/i)).toHaveCount(0);
 
   // Y no vuelve tras otra recarga: se borró, no se ocultó.
   await page.reload();
+  await cruzarUmbral(page);
   await expect(page.getByText(/qued[oó] un pedido a medias/i)).toHaveCount(0);
 });
 
 test("la firma no se restaura con el borrador", async ({ page }) => {
-  await page.goto("/");
+  await entrar(page);
   const guardado = await page.evaluate(() => {
     localStorage.setItem(
       "unitam:borrador",
@@ -122,5 +130,6 @@ test("la firma no se restaura con el borrador", async ({ page }) => {
   expect(guardado).toBe(true);
 
   await page.reload();
+  await cruzarUmbral(page);
   await expect(page.getByText(/habr[áa] que volver a firmar/i)).toBeVisible();
 });

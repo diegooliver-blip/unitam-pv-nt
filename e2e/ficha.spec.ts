@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { entrar } from "./entrar";
 
 /* LA FICHA VIVA · que el pedido diga lo que le falta MIENTRAS se captura.
  *
@@ -26,7 +27,7 @@ import { expect, test, type Page } from "@playwright/test";
  */
 
 async function altaAbierta(page: Page) {
-  await page.goto("/");
+  await entrar(page);
   /* EL TOQUE SE REINTENTA, Y HUBO QUE LLEGAR HASTA AQUI PARA ACERTARLE.
    *
    * El clic entra mientras React todavia hidrata: el boton ya existe en el HTML

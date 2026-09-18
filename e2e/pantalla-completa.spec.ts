@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { entrar } from "./entrar";
 
 /* El panel de hilos ocupa la PANTALLA, no la tarjeta.
  *
@@ -15,7 +16,7 @@ import { expect, test } from "@playwright/test";
  */
 
 test("el panel de hilos abre del tamaño de la pantalla, no de la tarjeta", async ({ page }) => {
-  await page.goto("/");
+  await entrar(page);
   /* EL TOQUE SE REINTENTA. El clic entra mientras React todavia hidrata: el
    * boton ya existe en el HTML que sirve el servidor, asi que Playwright lo
    * encuentra y lo oprime, pero aun no tiene manejador y el clic se pierde EN

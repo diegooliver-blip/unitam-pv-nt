@@ -1,9 +1,10 @@
 import { expect, test, type Page } from "@playwright/test";
+import { entrar } from "./entrar";
 
 /* Los dos atajos del ERP en el buscador del catalogo. */
 
 async function enElCatalogo(page: Page) {
-  await page.goto("/");
+  await entrar(page);
   /* EL TOQUE SE REINTENTA. El clic entra mientras React todavia hidrata: el
    * boton ya existe en el HTML que sirve el servidor, asi que Playwright lo
    * encuentra y lo oprime, pero aun no tiene manejador y el clic se pierde EN

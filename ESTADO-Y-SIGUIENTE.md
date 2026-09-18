@@ -164,6 +164,47 @@ un toque leyendo del arte correcto, y la previsualización en prenda a escala re
 falta el ancho real de la prenda para escalar, se declara como hueco en vez de dibujar una
 escala inventada.
 
+## 2.quinquies El umbral — v38
+
+**La tablet ya no descansa en un formulario.** Antes de la bienvenida hay ahora una pantalla
+más: blanco, y el orbe de RENO flotando en el centro. Nada más — ni logo, ni título, ni
+botón. Al tocar en cualquier parte, el orbe **viaja** hasta su hueco arriba del logo y la
+bienvenida se destapa detrás de él, entrando desde la derecha. Bajo el logo, el saludo:
+*Hola, vamos a levantar tu pedido.*
+
+**La regla que manda sobre la implementación: el orbe no se desmonta.** Pintar un orbe en el
+umbral y otro en la bienvenida, y cruzar con un fundido, se ve como un corte de edición: dos
+tomas pegadas. Para que sea un plano continuo tiene que ser el MISMO nodo del DOM el que sale
+del centro y llega a su sitio. Por eso el viaje es un FLIP: en el momento del toque se mide
+dónde está el orbe y dónde tiene que quedar —el hueco que la bienvenida ya reservó— y se
+anima la diferencia con la Web Animations API.
+
+De ahí salen tres decisiones que parecen raras leídas sueltas:
+
+- **La bienvenida se monta desde el primer frame, oculta con `visibility`.** De ella sale la
+  medida del destino, y una medida solo existe si el contenido ya ocupó su sitio. `opacity: 0`
+  no servía: deja el contenido tocable para un lector de pantalla y para Playwright.
+- **El envoltorio oculto se recorta a `100vh`.** Sin eso el documento es más alto que la
+  pantalla y aparece una barra de scroll al lado de una pantalla que solo tiene un orbe. Y
+  `scrollbar-gutter: stable` en `html`, porque el instante en que el recorte se levanta
+  metía la barra de golpe y empujaba la página unos píxeles: el orbe iba volando hacia una
+  medida tomada antes de ese empujón, y aterrizaba torcido.
+- **El hueco se esconde con `visibility`, no con `opacity`.** Con opacidad se veían DOS orbes
+  a la vez durante el vuelo: el mismo span lleva `entra-escena`, que anima la opacidad con
+  `fill: both`, y una animación con relleno impone su valor final para siempre, por encima de
+  una declaración normal. Solo se ve congelando el vuelo a la mitad; a velocidad real pasa por
+  un parpadeo.
+
+**Movimiento reducido salta el viaje, no la pantalla.** Quien pidió que no lo muevan sigue
+viendo su pantalla en reposo y sigue tocando para entrar. El corte se hace en el componente y
+no en la hoja: la hoja ya pone `transform: none !important` sobre ese elemento, e `!important`
+gana a una animación de la WAAPI, así que el viaje habría seguido existiendo —invisible— y la
+bienvenida habría tardado 1.15 s en aparecer sin que nada explicara la espera.
+
+Archivos: `src/components/escena/Umbral.tsx`, el bloque "El umbral" de `src/styles-escena.css`,
+el estado `umbral` en `src/routes/index.tsx`, y el hueco (`refOrbe` / `orbeEnCamino`) en
+`src/components/flujo/Paso0Bienvenida.tsx`.
+
 ## 3. Terminado
 
 | Vuelta | Qué se entregó                                                                                                                                                                                                                  | Dónde                                                                                  |

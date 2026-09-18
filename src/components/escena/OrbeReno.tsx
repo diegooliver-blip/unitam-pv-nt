@@ -32,7 +32,11 @@ export function OrbeReno({
 }: {
   estado?: EstadoOrbe;
   pulso?: unknown;
-  tam?: number;
+  /* Un numero se lee como pixeles; una cadena pasa tal cual a CSS. Lo segundo
+   * existe por el umbral, donde el orbe es lo unico en pantalla y tiene que
+   * medirse contra la pantalla -no contra una constante- para verse igual de
+   * grande en una tablet de 10 pulgadas que en el monitor del mostrador. */
+  tam?: number | string;
   className?: string;
 }) {
   /* La onda se remonta con una llave, no con un temporizador: así la

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { entrar } from "./entrar";
 
 /* Los dos momentos, en un iPad.
  *
@@ -10,7 +11,7 @@ import { expect, test, type Page } from "@playwright/test";
  */
 
 async function bienvenida(page: Page) {
-  await page.goto("/");
+  await entrar(page);
   await expect(page.getByRole("heading", { name: /vamos a levantar tu pedido/i })).toBeVisible();
 }
 
