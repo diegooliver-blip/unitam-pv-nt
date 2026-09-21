@@ -120,7 +120,7 @@ export function FichaDelPedido({
     <article className="ticket mx-auto w-full max-w-2xl" data-testid="ticket-del-pedido">
       <header className="px-4 pb-3 text-center">
         <p className="font-marca text-lg leading-none font-semibold text-foreground">UNITAM</p>
-        <p className="mt-1 text-[10px] tracking-[0.22em] text-muted-foreground uppercase">
+        <p className="mt-1 text-[11px] font-bold tracking-[0.14em] text-muted-foreground uppercase">
           Uniformes de Tampico
         </p>
         {total > 0 && (
@@ -139,7 +139,10 @@ export function FichaDelPedido({
           {/* 10px es ilegible en tablet -por debajo de 11px deja de leerse-;
            * sube a 11px, la misma medida que ya usa el renglón "N de M
            * renglones escritos" del encabezado. */}
-          <h3 className="px-4 pt-3.5 pb-1 text-center font-mono text-[11px] font-bold tracking-[0.2em] text-muted-foreground uppercase">
+          {/* El rotulo de apartado es un Label, no una clave: Geist 700 a
+           * 11 px con el tracking del sistema. Estaba en Geist Mono a 0.2em,
+           * que es monoespaciado usado de disfraz. */}
+          <h3 className="px-4 pt-4 pb-1.5 text-center text-[11px] font-bold tracking-[0.14em] text-muted-foreground uppercase">
             {bloque}
           </h3>
           <div className="pb-2">

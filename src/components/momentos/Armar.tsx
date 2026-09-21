@@ -241,7 +241,19 @@ export function Armar({
     );
 
   return (
-    <div className="mx-auto grid w-full max-w-[1500px] gap-7 xl:grid-cols-[minmax(0,1fr)_380px]">
+    /* EL DOCUMENTO AL LADO EMPIEZA EN `lg`, NO EN `xl`, y esto no es un ajuste
+     * de gusto: era la diferencia entre que el ticket exista o no en el
+     * aparato real.
+     *
+     * `xl` es 1280 px. El iPad de mostrador mide 1194 en horizontal y 834 en
+     * vertical. O sea que la rejilla de dos columnas —mesa y documento— que
+     * DESIGN.md describe NUNCA se activaba en la tablet: en las dos
+     * orientaciones el ticket caía al pie, fuera de la vista, durante todo el
+     * bordado. Se cumplía la letra de la regla y se incumplía su motivo.
+     *
+     * A 1024 sí entra, y a 360 px de ancho el ticket sigue cabiendo con la
+     * mesa cómoda. */
+    <div className="mx-auto grid w-full max-w-[1500px] gap-6 lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-7">
       <div className="min-w-0 space-y-7">
         <PanelReno
           huecos={huecos}
@@ -265,7 +277,7 @@ export function Armar({
        * ya se contestó se perdió, y de que el pedido se arma solo mientras se
        * platica. En tablet vertical baja al pie; nunca desaparece. */}
       <aside
-        className="entra-escena min-w-0 xl:sticky xl:top-24 xl:self-start"
+        className="entra-escena min-w-0 lg:sticky lg:top-24 lg:self-start"
         style={{ "--i": 3 } as React.CSSProperties}
       >
         {ficha}

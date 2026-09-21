@@ -49,7 +49,7 @@ export function Propuesta({
         ))}
       </ul>
 
-      <p className="mt-2.5 max-w-[48ch] text-[12px] leading-snug text-muted-foreground">
+      <p className="mt-2.5 max-w-[48ch] text-[13px] leading-snug text-muted-foreground">
         Así lo entendí. Léelo con el cliente antes de guardarlo: los apellidos y los números se oyen
         mal.
       </p>

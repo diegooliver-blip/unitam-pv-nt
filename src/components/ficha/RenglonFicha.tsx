@@ -122,7 +122,14 @@ export function RenglonFicha({
       <span className="min-w-0">
         {hueco.valor ? (
           <span
-            className={`block font-mono text-[14px] leading-6 font-semibold tabular-nums ${
+            /* MONO SOLO DONDE HAY COLUMNAS QUE CUADRAR. Esto pintaba TODO
+             * valor en Geist Mono 14: el RFC y el folio, si, pero tambien el
+             * nombre del cliente, la direccion y la sucursal. Monoespaciado
+             * sobre un nombre propio es el disfraz tecnico: cuesta ancho,
+             * rompe el ritmo de lectura y no gana nada, porque un nombre no
+             * tiene columnas que alinear. Los numeros ya van tabulares en todo
+             * el sistema, que es lo que de verdad los mantiene quietos. */
+            className={`block text-[14px] leading-6 font-semibold tabular-nums ${
               seEscribe ? "tinta " : ""
             }${
               hueco.estado === "propuesto"
@@ -143,7 +150,7 @@ export function RenglonFicha({
 
         {hueco.detalle && (
           <span
-            className={`mt-0.5 block max-w-[46ch] text-[11px] leading-snug ${
+            className={`mt-0.5 block max-w-[46ch] text-[13px] leading-snug ${
               esAviso ? "text-warning-foreground" : "text-muted-foreground"
             }`}
           >

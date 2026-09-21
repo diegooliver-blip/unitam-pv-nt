@@ -148,7 +148,7 @@ export function Paso3Bordado({
        * abajo, ahora grandes, ya dicen por sí solos que hay una secuencia. */}
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h2 className="mt-1 font-marca text-4xl font-semibold text-foreground sm:text-5xl">
+          <h2 className="mt-1 font-marca text-[28px] leading-[1.15] font-semibold tracking-[-0.01em] text-foreground sm:text-[32px]">
             Personaliza el bordado
           </h2>
         </div>
@@ -345,7 +345,7 @@ function BordadoCompuesto({
               ) : e.modo === "texto" && e.texto.texto.trim() ? (
                 <TextoEnLaPrenda texto={e.texto} />
               ) : (
-                <span className="grid aspect-square w-full place-items-center rounded border-2 border-dashed border-white/80 bg-navy/20 text-[9px] font-bold text-white">
+                <span className="grid aspect-square w-full place-items-center rounded border-2 border-dashed border-white/80 bg-navy/20 text-[11px] font-bold text-white">
                   sin arte
                 </span>
               )}
@@ -368,7 +368,7 @@ function BordadoCompuesto({
       })}
 
       {enEstaVista.length === 0 && (
-        <span className="absolute right-2 bottom-2 rounded-full bg-navy/70 px-2 py-0.5 text-[9px] font-bold text-white">
+        <span className="absolute right-2 bottom-2 rounded-full bg-navy/70 px-2 py-0.5 text-[11px] font-bold text-white">
           sin bordado en esta vista
         </span>
       )}
@@ -388,7 +388,7 @@ function Modelado({ onVolver, onContinuar }: { onVolver: () => void; onContinuar
   return (
     <div className="mx-auto w-full max-w-5xl">
       <header className="text-center">
-        <p className="text-[11px] font-bold tracking-[0.16em] text-primary uppercase">
+        <p className="text-[11px] font-bold tracking-[0.14em] text-primary uppercase">
           Tu bordado, generado
         </p>
         <h2 className="mt-1 font-display text-3xl font-semibold text-foreground sm:text-4xl">
@@ -845,15 +845,20 @@ function Editor({
      * en horizontal. Al contestar, esa pregunta se va y entra la siguiente: las
      * opciones aparecen y desaparecen sobre la prenda, que no se mueve. */
     <div className="mt-4">
-      {/* LAS OPCIONES NO EMPUJAN LA PRENDA.
+      {/* EL TOPE DE ALTO SE FUE, Y ERA MIO.
        *
-       * El paso 4 trae tamaño, técnica, producción prioritaria, la nota y la
-       * autorización: entre todo, la prenda se iba abajo del pliegue y había
-       * que bajar para ver dónde queda el bordado —que es lo único que el
-       * cliente mira—. Con un tope de alto, la zona de preguntas desplaza
-       * dentro de sí misma y la prenda se queda donde está, pase lo que pase
-       * en el paso abierto. En pantalla chica no aplica: ahí sí se baja. */}
-      <div className="lg:max-h-[46vh] lg:overflow-y-auto lg:overscroll-contain lg:pr-1.5">
+       * Puse `lg:max-h-[46vh] overflow-y-auto` para que las opciones no
+       * empujaran la prenda. No lo conseguia —la pagina seguia desplazandose
+       * igual, porque la prenda no estaba anclada— y cobraba tres peajes:
+       * dos ejes de desplazamiento superpuestos sin ninguna señal visual, un
+       * `overscroll-contain` que mataba el arrastre al llegar al tope, y unos
+       * 400 px recortados sin avisar que incluian la tarjeta de autorizacion
+       * del logotipo, que es un eslabon de la cadena de evidencia.
+       *
+       * Lo que de verdad hacia falta era quitarle bulto a las opciones —el SKU
+       * de auditoria, los apartados que no pertenecen al paso— y eso es lo que
+       * se hizo. */}
+      <div>
         {/* ═══ LAS TALLAS, SIEMPRE A LA VISTA Y DICIENDO LA VERDAD ═══════
          *
          * REPORTADO: "no sé cuándo estoy escogiendo las de cierta talla, y por
@@ -888,10 +893,10 @@ function Editor({
             data-testid="barra-de-tallas"
             className="mb-4 rounded-2xl border-2 border-primary/25 bg-brand-50 p-3"
           >
-            <p className="text-[10px] font-bold tracking-wider text-primary uppercase">
+            <p className="text-[11px] font-bold tracking-wider text-primary uppercase">
               Este bordado va en las {renglones.length} tallas
             </p>
-            <p className="mt-0.5 text-[12px] leading-snug text-muted-foreground">
+            <p className="mt-0.5 text-[13px] leading-snug text-muted-foreground">
               Lo que elijas aquí se aplica a las {piezasDeRenglones} piezas de esta prenda. Toca una
               talla para verla.
             </p>
@@ -912,23 +917,28 @@ function Editor({
                     aria-pressed={act}
                     className={`press min-h-14 min-w-[5.5rem] rounded-xl border-2 px-3.5 py-2 text-left ${
                       act
-                        ? "border-primary bg-primary text-primary-foreground shadow-[var(--shadow-soft)]"
+                        ? "border-primary bg-brand-50 text-primary shadow-[var(--shadow-soft)]"
                         : "border-border bg-card"
                     }`}
                   >
-                    <span className="block font-marca text-lg leading-none font-semibold">
+                    {/* LA TALLA NO VA EN PLAYFAIR. Es un control y ademas una
+                     * cifra: las dos cosas que la regla de las dos voces
+                     * prohibe expresamente poner en la serif. Geist 700 a
+                     * 18 px la deja igual de legible y devuelve a Playfair su
+                     * trabajo, que es decir donde estas parado. */}
+                    <span className="block text-[18px] leading-none font-bold tabular-nums">
                       {r.talla}
                     </span>
                     <span
                       className={`mt-1 block text-[11px] leading-tight font-semibold ${
-                        act ? "text-primary-foreground/85" : "text-muted-foreground"
+                        act ? "text-primary/70" : "text-muted-foreground"
                       }`}
                     >
                       {r.cantidad} pzas
                     </span>
                     <span
-                      className={`block text-[10px] leading-tight ${
-                        act ? "text-primary-foreground/75" : "text-muted-foreground/80"
+                      className={`block text-[11px] leading-tight ${
+                        act ? "text-primary/60" : "text-muted-foreground/80"
                       }`}
                     >
                       {act ? "viéndola" : "ver"}
@@ -945,7 +955,19 @@ function Editor({
          * bloques encogidos que antes se apilaban en vertical: decían lo mismo
          * y costaban media pantalla. Cada pastilla es tocable, así que volver
          * a un paso sigue siendo un toque. */}
-        <ol className="mb-4 flex flex-wrap items-stretch gap-1.5" data-testid="tira-de-pasos">
+        {/* LA REGLA DE LA SOLA OSCURIDAD. Dentro de una hoja hay UNA
+         * superficie oscura como maximo: si dos franjas navy compiten,
+         * ninguna de las dos es la respuesta. Llegaron a ser siete —talla
+         * activa, paso activo, posicion activa, tecnica activa, la galleta
+         * sobre la foto, AJUSTAR LOGOTIPO y GENERAR—, y el entrecerrado
+         * devolvia una constelacion de manchas en vez de una jerarquia.
+         *
+         * Se queda esta: la pastilla del paso en el que vas, que es
+         * exactamente lo que DESIGN.md le asigna al navy —"este es el paso en
+         * el que vas"—. Todo lo demas que esta SELECCIONADO pasa al lavado de
+         * marca con borde primario, que es el patron de seleccion del
+         * sistema. */}
+        <ol className="mb-5 flex flex-wrap items-stretch gap-2" data-testid="tira-de-pasos">
           {pasos.map((p) => {
             const act = paso === p.n;
             return (
@@ -967,7 +989,7 @@ function Editor({
                       <Check className="size-3.5 shrink-0 text-success" strokeWidth={3.5} />
                     ) : (
                       <span
-                        className={`grid size-4 shrink-0 place-items-center rounded-full text-[10px] font-bold ${
+                        className={`grid size-4 shrink-0 place-items-center rounded-full text-[11px] font-bold ${
                           act ? "bg-primary-foreground/25" : "bg-secondary text-muted-foreground"
                         }`}
                       >
@@ -975,7 +997,7 @@ function Editor({
                       </span>
                     )}
                     <span
-                      className={`truncate text-[10px] font-bold tracking-[0.12em] uppercase ${
+                      className={`truncate text-[11px] font-bold tracking-[0.14em] uppercase ${
                         act
                           ? "text-primary-foreground/90"
                           : p.hecho
@@ -987,7 +1009,7 @@ function Editor({
                     </span>
                   </span>
                   <span
-                    className={`truncate text-[12px] leading-tight font-semibold ${
+                    className={`truncate text-[13px] leading-tight font-semibold ${
                       act
                         ? "text-primary-foreground"
                         : p.hecho
@@ -1024,7 +1046,7 @@ function Editor({
            * de la secuencia; aquí es la primera pregunta y se contesta
            * reconociendo la prenda, que es como la reconoce quien atiende. */}
           {partidas.length > 1 && (
-            <div className="mb-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
+            <div className="mb-3 grid grid-cols-[repeat(auto-fill,minmax(132px,1fr))] gap-2">
               {partidas.map((pa) => {
                 const n = bordadosDe(pa).length;
                 const f = fotoDe(pa.modelo);
@@ -1053,7 +1075,7 @@ function Editor({
                         {pa.descripcion}
                       </span>
                       <span
-                        className={`mt-0.5 block text-[10px] font-semibold ${
+                        className={`mt-0.5 block text-[11px] font-semibold ${
                           n > 0 ? "text-success" : "text-muted-foreground"
                         }`}
                       >
@@ -1099,7 +1121,7 @@ function Editor({
            * pantalla parecía cambiar sola. Con la entrevista paso a paso lo
            * dice el título del paso 3 —"¿Qué va en pecho izquierdo?"— y el
            * resumen de este cuando se encoge. Decirlo tres veces era ruido. */}
-          <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
+          <div className="grid grid-cols-[repeat(auto-fit,minmax(168px,1fr))] gap-2">
             {POSICIONES_PREVIA.map((p, i) => {
               const act = p.clave === enfocada;
               const puesta = Boolean(renglon.elecciones[p.clave]);
@@ -1118,7 +1140,7 @@ function Editor({
                   style={{ ["--i" as string]: String(i) }}
                   className={`press stagger relative flex min-h-14 flex-col justify-center gap-0.5 overflow-hidden rounded-xl border pl-3.5 pr-2.5 py-2 text-left text-xs font-bold ${
                     act
-                      ? "border-primary bg-primary text-primary-foreground shadow-[var(--shadow-soft)]"
+                      ? "border-primary bg-brand-50 text-primary shadow-[var(--shadow-soft)]"
                       : puesta
                         ? "border-success bg-success/10 text-success"
                         : "border-border bg-card text-muted-foreground"
@@ -1134,9 +1156,9 @@ function Editor({
                     {puesta && !act && <Check className="size-3.5 shrink-0" strokeWidth={3} />}
                   </span>
                   <span
-                    className={`block text-[10px] font-semibold tracking-wide uppercase ${
+                    className={`block text-[11px] font-semibold tracking-wide uppercase ${
                       act
-                        ? "text-primary-foreground/85"
+                        ? "text-primary/70"
                         : puesta
                           ? "text-success/80"
                           : "text-muted-foreground/70"
@@ -1258,10 +1280,10 @@ function Editor({
                 cmDeTamano(pos, el.tamano) != null ? ` · ${cmDeTamano(pos, el.tamano)} cm` : ""
               } · ${el.tipo}${el.nota?.trim() ? " · con nota" : ""}`}
             >
-              <p className="mb-1.5 text-[10px] font-bold tracking-wider text-muted-foreground uppercase">
+              <p className="mb-1.5 text-[11px] font-bold tracking-[0.14em] text-muted-foreground uppercase">
                 Tamaño
               </p>
-              <div className="grid grid-cols-3 gap-1.5">
+              <div className="grid grid-cols-[repeat(auto-fit,minmax(176px,1fr))] gap-2">
                 {opcionesTamanoDe(el.tipo).map((t, i) => {
                   const cm = cmDeTamano(pos, t.valor);
                   return (
@@ -1279,16 +1301,13 @@ function Editor({
                       }`}
                     >
                       <span className="block text-xs font-bold text-foreground">{t.etiqueta}</span>
-                      <span className="block text-[10px] tabular-nums text-muted-foreground">
+                      <span className="block text-[11px] tabular-nums text-muted-foreground">
                         {cm != null ? `${cm} cm` : "—"}
                       </span>
-                      <span className="block text-[10px] font-bold tabular-nums text-primary">
+                      <span className="block text-[11px] font-bold tabular-nums text-primary">
                         {sinPrecio(el.tipo, t.etiqueta)
                           ? "sin precio"
                           : formatoMXN(precioBordado(el.tipo, t.valor, lista))}
-                      </span>
-                      <span className="block font-mono text-[9px] text-muted-foreground">
-                        {servicioLogo(el.tipo, t.etiqueta)?.sku ?? "—"}
                       </span>
                     </button>
                   );
@@ -1301,7 +1320,7 @@ function Editor({
                * flujo todavia no sabe componer, se declara en vez de
                * desaparecerlo. */}
               {tamanosNoOfrecidos(el.tipo).length > 0 && (
-                <p className="mt-2 text-[10px] leading-snug text-warning-foreground">
+                <p className="mt-2 text-[11px] leading-snug text-warning-foreground">
                   {el.tipo} también existe en{" "}
                   <span className="font-bold">{tamanosNoOfrecidos(el.tipo).join(" y ")}</span>, que
                   todavía no se puede componer en la vista previa. Pídelo con tu asesor.
@@ -1337,7 +1356,7 @@ function Editor({
                   const cobrado = todas.find((a) => a.sku === cobrada);
                   const otras = todas.filter((a) => a.sku !== cobrada);
                   return (
-                    <p className="mt-2 rounded-lg border border-warning bg-warning/10 px-2.5 py-1.5 text-[10px] leading-snug text-warning-foreground">
+                    <p className="mt-2 rounded-xl border border-warning bg-warning/10 px-2.5 py-1.5 text-[11px] leading-snug text-warning-foreground">
                       {el.tipo} {tam} son{" "}
                       <span className="font-bold">{todas.length} artículos distintos</span> en la
                       lista de precios. Se está cobrando{" "}
@@ -1361,7 +1380,7 @@ function Editor({
                   );
                 })()}
 
-              <p className="mt-3 mb-1.5 text-[10px] font-bold tracking-wider text-muted-foreground uppercase">
+              <p className="mt-6 mb-2 text-[11px] font-bold tracking-[0.14em] text-muted-foreground uppercase">
                 Técnica
               </p>
               <div className="flex flex-wrap gap-1.5">
@@ -1370,9 +1389,9 @@ function Editor({
                     key={t}
                     type="button"
                     onClick={() => setEleccion(partida.id, renglon.sku, enfocada, { tipo: t })}
-                    className={`press rounded-lg border px-2.5 py-1.5 text-[11px] font-bold ${
+                    className={`press rounded-xl border px-2.5 py-1.5 text-[11px] font-bold ${
                       el.tipo === t
-                        ? "border-navy bg-navy text-white"
+                        ? "border-primary bg-brand-50 text-primary"
                         : "border-border bg-card text-muted-foreground"
                     }`}
                   >
@@ -1381,7 +1400,7 @@ function Editor({
                 ))}
               </div>
 
-              <label className="mt-3 flex cursor-pointer items-start gap-2.5 border-t border-border pt-3">
+              <label className="mt-6 flex cursor-pointer items-start gap-2.5">
                 <input
                   type="checkbox"
                   checked={partida.express}
@@ -1409,8 +1428,8 @@ function Editor({
                *
                * NO TOCA NINGÚN CÁLCULO, y el pie lo dice: ni la medida, ni el
                * aro, ni el precio. Es una instrucción para quien borda. */}
-              <label className="mt-4 block">
-                <span className="mb-1.5 flex items-center gap-1.5 text-[10px] font-bold tracking-wider text-muted-foreground uppercase">
+              <label className="mt-6 block">
+                <span className="mb-2 flex items-center gap-1.5 text-[11px] font-bold tracking-[0.14em] text-muted-foreground uppercase">
                   <PenLine className="size-3.5" />
                   ¿Algo más específico?
                 </span>
@@ -1429,7 +1448,7 @@ function Editor({
                   <span className="text-[11px] text-muted-foreground">
                     Viaja con el pedido al taller. No cambia la medida ni el precio.
                   </span>
-                  <span className="text-[10px] text-muted-foreground tabular-nums">
+                  <span className="text-[11px] text-muted-foreground tabular-nums">
                     {(el.nota ?? "").length}/240
                   </span>
                 </span>
@@ -1458,7 +1477,7 @@ function Editor({
                           : "border-warning bg-warning/10"
                     }`}
                   >
-                    <p className="flex items-center gap-1.5 text-[10px] font-bold tracking-wider text-muted-foreground uppercase">
+                    <p className="flex items-center gap-1.5 text-[11px] font-bold tracking-[0.14em] text-muted-foreground uppercase">
                       <BadgeCheck className="size-3.5" />
                       Autorización del logotipo
                     </p>
@@ -1489,7 +1508,7 @@ function Editor({
            * `56vh × 0.75` el alto queda en 56 vh —la prenda entera, con sus
            * opciones arriba, sin mover la pantalla— y la proporción no se
            * toca, que es lo que mantiene válidas las coordenadas del bordado. */
-          className={`relative mx-auto w-full max-w-[min(640px,calc(56vh*0.75))] overflow-hidden rounded-3xl border border-border bg-secondary shadow-[var(--shadow-soft)] ${
+          className={`relative mx-auto w-full max-w-[min(560px,calc(70vh*0.75))] overflow-hidden rounded-3xl border border-border bg-secondary shadow-[var(--shadow-soft)] ${
             generando ? "skeleton" : ""
           }`}
         >
@@ -1540,7 +1559,7 @@ function Editor({
                   ) : el.modo === "texto" && el.texto.texto.trim() ? (
                     <TextoEnLaPrenda texto={el.texto} relieve="fuerte" />
                   ) : (
-                    <span className="grid aspect-square w-full place-items-center rounded-md border-2 border-dashed border-white/85 bg-navy/25 px-1 text-center text-[11px] leading-tight font-bold text-white backdrop-blur-[1px]">
+                    <span className="grid aspect-square w-full place-items-center rounded-xl border-2 border-dashed border-white/85 bg-navy/25 px-1 text-center text-[11px] leading-tight font-bold text-white backdrop-blur-[1px]">
                       aquí
                     </span>
                   )}
@@ -1560,12 +1579,17 @@ function Editor({
                 type="button"
                 onClick={() => setEnfocada(p.clave)}
                 aria-label={`Ver ${p.nombre}`}
-                className="absolute size-5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white bg-success shadow-md"
+                /* El circulo se ve de 20 px, pero el dedo tiene 44: el blanco
+                 * de toque envuelve al marcador en vez de medir lo mismo que
+                 * el. Eran controles reales por debajo de la mitad del piso. */
+                className="press absolute grid size-11 -translate-x-1/2 -translate-y-1/2 place-items-center"
                 style={{
                   left: `${encuadreEnVista(p, vistaMostrada).xPct}%`,
                   top: `${encuadreEnVista(p, vistaMostrada).yPct}%`,
                 }}
-              />
+              >
+                <span className="block size-5 rounded-full border-2 border-white bg-success shadow-md" />
+              </button>
             ))}
 
             <span
@@ -1615,7 +1639,7 @@ function Editor({
                   onClick={() => setVistaAMano(nombre)}
                   aria-pressed={act}
                   title={nombre}
-                  className={`press overflow-hidden rounded-lg border-2 bg-secondary ${
+                  className={`press overflow-hidden rounded-xl border-2 bg-secondary ${
                     act ? "border-primary" : "border-transparent opacity-65"
                   }`}
                 >
@@ -1716,11 +1740,17 @@ function Bloque({
    * señal de jerarquía, no el tamaño solo. */
   return (
     <section className="entra-escena" data-paso={n}>
-      <h3 className="font-marca text-2xl leading-tight font-semibold text-balance text-foreground sm:text-3xl">
+      <h3 className="font-marca text-[17px] leading-tight font-semibold text-balance text-foreground">
         {titulo}
       </h3>
-      {ayuda && <p className="mt-1 text-[13px] leading-snug text-muted-foreground">{ayuda}</p>}
-      <div className="mt-3.5">{children}</div>
+      {/* La ayuda se topa en 64 caracteres: heredaba el ancho de la hoja y
+       * llegaba a 176 por renglon, casi el triple del limite de lectura. */}
+      {ayuda && (
+        <p className="mt-1 max-w-[64ch] text-[13px] leading-relaxed text-muted-foreground">
+          {ayuda}
+        </p>
+      )}
+      <div className="mt-4">{children}</div>
     </section>
   );
 }
@@ -2054,10 +2084,10 @@ function Logo({
               onError={(ev) => {
                 (ev.currentTarget as HTMLImageElement).style.visibility = "hidden";
               }}
-              className="size-11 shrink-0 rounded-lg border border-border bg-white object-contain p-0.5"
+              className="size-11 shrink-0 rounded-xl border border-border bg-white object-contain p-0.5"
             />
           ) : (
-            <span className="grid size-11 shrink-0 place-items-center rounded-lg border border-border bg-white">
+            <span className="grid size-11 shrink-0 place-items-center rounded-xl border border-border bg-white">
               <IconoImagen className="size-4 text-muted-foreground" />
             </span>
           )}
@@ -2085,7 +2115,7 @@ function Logo({
             type="button"
             onClick={() => onElegir("", "", false)}
             aria-label="Cambiar logotipo"
-            className="press grid size-11 shrink-0 place-items-center rounded-lg border border-border bg-card text-muted-foreground"
+            className="press grid size-11 shrink-0 place-items-center rounded-xl border border-border bg-card text-muted-foreground"
           >
             <X className="size-4" />
           </button>
@@ -2233,7 +2263,7 @@ function Logo({
                     onClick={() => setCompilador(false)}
                     aria-label="Cerrar"
                     /* BLANCO DE DEDO: 40 px, bajo el mínimo de 44 px. */
-                    className="press grid size-11 place-items-center rounded-lg border border-border bg-card text-muted-foreground"
+                    className="press grid size-11 place-items-center rounded-xl border border-border bg-card text-muted-foreground"
                   >
                     <X className="size-4" />
                   </button>
@@ -2286,14 +2316,19 @@ function Logo({
                 : "Este cliente aún no tiene logotipos digitalizados"}
           </p>
           {suyos && suyos.length > 0 && (
-            <ul className="mt-2 grid grid-cols-3 gap-1.5">
+            <ul
+              /* La celda manda, no el número de columnas: con `grid-cols-3`,
+               * al ensancharse el contenedor cada logotipo pasó de 180 px a
+               * 260 y la reja se comió la pantalla. */
+              className="mt-2 grid grid-cols-[repeat(auto-fill,minmax(104px,1fr))] gap-2"
+            >
               {suyos.slice(0, 9).map((f) => (
                 <li key={f[0]}>
                   <button
                     type="button"
                     onClick={() => elegirCatalogo(f[0], f[1])}
                     title={`${f[0]} · ${f[1]}`}
-                    className="press w-full rounded-lg border border-border bg-card p-1 active:border-primary"
+                    className="press w-full rounded-xl border border-border bg-card p-1 active:border-primary"
                   >
                     {f[3] ? (
                       <img
@@ -2310,7 +2345,7 @@ function Logo({
                         <ImageOff className="size-3.5 text-muted-foreground" />
                       </span>
                     )}
-                    <span className="mt-0.5 block truncate font-mono text-[9px] font-bold text-primary">
+                    <span className="mt-0.5 block truncate font-mono text-[11px] font-bold text-primary">
                       {f[0]}
                     </span>
                   </button>
@@ -2319,7 +2354,7 @@ function Logo({
             </ul>
           )}
           {suyos && suyos.length === 0 && (
-            <p className="mt-0.5 text-[10px] leading-snug text-muted-foreground">
+            <p className="mt-0.5 text-[11px] leading-snug text-muted-foreground">
               Búscalo abajo o pídele su arte: se digitaliza una vez y queda guardado.
             </p>
           )}
@@ -2339,7 +2374,7 @@ function Logo({
 
       {recientes.length > 0 && q.trim().length < 2 && (
         <div className="mt-2">
-          <p className="mb-1.5 flex items-center gap-1 text-[10px] font-bold tracking-wider text-muted-foreground uppercase">
+          <p className="mb-1.5 flex items-center gap-1 text-[11px] font-bold tracking-[0.14em] text-muted-foreground uppercase">
             <History className="size-3" />
             Recientes en esta tablet
           </p>
@@ -2349,7 +2384,7 @@ function Logo({
                 key={c}
                 type="button"
                 onClick={() => elegirCatalogo(c, "")}
-                className="rounded-lg border border-border bg-card px-2 py-1.5 font-mono text-[10px] font-bold text-foreground"
+                className="rounded-xl border border-border bg-card px-2 py-1.5 font-mono text-[11px] font-bold text-foreground"
               >
                 {c}
               </button>
@@ -2397,12 +2432,12 @@ function Logo({
                   </span>
                 )}
                 <span className="min-w-0 flex-1">
-                  <span className="block font-mono text-[10px] font-bold text-primary">{f[0]}</span>
+                  <span className="block font-mono text-[11px] font-bold text-primary">{f[0]}</span>
                   <span className="line-clamp-1 block text-[11px] font-semibold text-foreground">
                     {f[1] || "—"}
                   </span>
                   {f[2] && (
-                    <span className="line-clamp-1 block text-[10px] text-muted-foreground">
+                    <span className="line-clamp-1 block text-[11px] text-muted-foreground">
                       {f[2]}
                     </span>
                   )}
@@ -2417,7 +2452,7 @@ function Logo({
         <p className="mt-2 text-xs text-muted-foreground">Sin resultados en el índice.</p>
       )}
 
-      <div className="mt-2.5 grid grid-cols-2 gap-1.5">
+      <div className="mt-3 grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-2">
         <button
           type="button"
           onClick={() => setQr(true)}
@@ -2435,7 +2470,7 @@ function Logo({
           Desde esta tablet
         </button>
       </div>
-      <p className="mt-1.5 text-[10px] leading-snug text-muted-foreground">
+      <p className="mt-1.5 text-[11px] leading-snug text-muted-foreground">
         Si el cliente trae su arte se cobran{" "}
         {formatoMXN(cargoDigitalizacionConIva(sucursalDelPedido))} de digitalización (IVA incluido),
         una sola vez por tamaño de logotipo, aunque el mismo logo vaya en varias prendas.
@@ -2514,7 +2549,7 @@ function SubirPorQR({
             aria-label="Cerrar"
             /* BLANCO DE DEDO: 32 px, bajo el mínimo de 44 px, y sin la misma
              * respuesta al toque que el resto de los botones de cerrar. */
-            className="press grid size-11 shrink-0 place-items-center rounded-lg border border-border bg-card text-muted-foreground"
+            className="press grid size-11 shrink-0 place-items-center rounded-xl border border-border bg-card text-muted-foreground"
           >
             <X className="size-4" />
           </button>
@@ -2629,7 +2664,7 @@ function Texto({
         aria-label="Texto que va bordado"
         className="w-full resize-none rounded-xl border border-input bg-card px-3 py-2.5 text-base leading-snug font-semibold outline-none focus:border-primary focus:ring-4 focus:ring-ring/20"
       />
-      <p className="mt-1 flex flex-wrap items-center justify-between gap-2 text-[10px] text-muted-foreground">
+      <p className="mt-1 flex flex-wrap items-center justify-between gap-2 text-[11px] text-muted-foreground">
         <span>
           Enter para otro renglón · hasta {MAX_RENGLONES_TEXTO}
           {renglones.length > 0 &&
@@ -2646,7 +2681,7 @@ function Texto({
       </p>
 
       {/* ── El alto de letra ─────────────────────────────────────────────── */}
-      <p className="mt-3 mb-1.5 text-[10px] font-bold tracking-wider text-muted-foreground uppercase">
+      <p className="mt-3 mb-1.5 text-[11px] font-bold tracking-[0.14em] text-muted-foreground uppercase">
         Alto de letra
       </p>
       <div className="flex flex-wrap items-center gap-1.5">
@@ -2655,7 +2690,7 @@ function Texto({
             key={cm}
             type="button"
             onClick={() => onCambiar({ ...t, altoLetraCm: cm })}
-            className={`press min-h-11 rounded-lg border px-3 text-[13px] font-bold tabular-nums ${
+            className={`press min-h-11 rounded-xl border px-3 text-[13px] font-bold tabular-nums ${
               Math.abs(t.altoLetraCm - cm) < 0.001
                 ? "border-primary bg-brand-50 text-primary"
                 : "border-border bg-card text-muted-foreground"
@@ -2682,7 +2717,7 @@ function Texto({
                 });
             }}
             aria-label="Alto de letra exacto en centímetros"
-            className="h-11 w-20 rounded-lg border border-border bg-card px-2 text-center text-sm font-bold tabular-nums outline-none focus:border-primary focus:ring-4 focus:ring-ring/20"
+            className="h-11 w-20 rounded-xl border border-border bg-card px-2 text-center text-sm font-bold tabular-nums outline-none focus:border-primary focus:ring-4 focus:ring-ring/20"
           />
           <span className="text-[11px] text-muted-foreground">cm</span>
         </label>
@@ -2710,7 +2745,7 @@ function Texto({
         <button
           type="button"
           onClick={() => onCambiar({ ...t, altoLetraCm: cabe })}
-          className="press mt-2 inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-primary bg-brand-50 px-3 text-xs font-bold text-primary"
+          className="press mt-2 inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-primary bg-brand-50 px-3 text-xs font-bold text-primary"
         >
           <Maximize2 className="size-3.5" />
           Bajar la letra a {cabe.toFixed(2)} cm para que quepa
@@ -2718,11 +2753,11 @@ function Texto({
       )}
 
       {/* ── El hilo ──────────────────────────────────────────────────────── */}
-      <p className="mt-3 mb-1.5 text-[10px] font-bold tracking-wider text-muted-foreground uppercase">
+      <p className="mt-3 mb-1.5 text-[11px] font-bold tracking-[0.14em] text-muted-foreground uppercase">
         Hilo
       </p>
       {hilo ? (
-        <div className="flex items-center gap-2 rounded-lg border border-primary bg-brand-50 px-3 py-2">
+        <div className="flex items-center gap-2 rounded-xl border border-primary bg-brand-50 px-3 py-2">
           <span className="font-mono text-[11px] font-bold tabular-nums text-primary">
             {hilo.clave}
           </span>
@@ -2733,7 +2768,7 @@ function Texto({
             type="button"
             onClick={() => onCambiar({ ...t, hiloClave: null })}
             aria-label="Cambiar el hilo"
-            className="press grid size-9 shrink-0 place-items-center rounded-lg text-muted-foreground"
+            className="press grid size-9 shrink-0 place-items-center rounded-xl text-muted-foreground"
           >
             <X className="size-4" />
           </button>
@@ -2747,11 +2782,11 @@ function Texto({
               onChange={(e) => setBuscaHilo(e.target.value)}
               placeholder="Busca por clave o color: 1018, rojo, navy…"
               aria-label="Buscar el hilo en el catálogo"
-              className="h-11 w-full rounded-lg border border-input bg-card pr-3 pl-8 text-sm outline-none focus:border-primary focus:ring-4 focus:ring-ring/20"
+              className="h-11 w-full rounded-xl border border-input bg-card pr-3 pl-8 text-sm outline-none focus:border-primary focus:ring-4 focus:ring-ring/20"
             />
           </div>
           {sugeridos.length > 0 && (
-            <ul className="mt-1.5 divide-y divide-border overflow-hidden rounded-lg border border-border">
+            <ul className="mt-1.5 divide-y divide-border overflow-hidden rounded-xl border border-border">
               {sugeridos.map((h) => (
                 <li key={h.clave}>
                   <button
@@ -2775,21 +2810,21 @@ function Texto({
           )}
         </>
       )}
-      <p className="mt-1 text-[10px] leading-snug text-muted-foreground">{AVISO_BUSQUEDA}</p>
+      <p className="mt-1 text-[11px] leading-snug text-muted-foreground">{AVISO_BUSQUEDA}</p>
       {/* EL HILO ELEGIDO NO PINTA LA PREVIA, Y SE DICE. La carta IRIS trae la
        * clave y el Pantone de cada hilo, no su valor de color, y del Pantone no
        * se deriva el RGB (`datos-reales/negocio/colores-hilo.json`). Así que el
        * texto se sigue dibujando en el color de marca: la clave que viaja al
        * taller es la real, el color de la pantalla es solo para leerlo. */}
       {hilo && !hilo.rgb && (
-        <p className="mt-1 text-[10px] leading-snug text-warning-foreground">
+        <p className="mt-1 text-[11px] leading-snug text-warning-foreground">
           La carta IRIS no trae el valor de color de {hilo.clave}, así que la vista previa no puede
           pintarlo: el texto se dibuja en el color de marca. Lo que se pide al taller es la clave.
         </p>
       )}
 
       {/* ── Cómo se ve en la previa ──────────────────────────────────────── */}
-      <p className="mt-3 mb-1.5 text-[10px] font-bold tracking-wider text-muted-foreground uppercase">
+      <p className="mt-3 mb-1.5 text-[11px] font-bold tracking-[0.14em] text-muted-foreground uppercase">
         Letra de la vista previa
       </p>
       <div className="flex gap-1.5">
@@ -2798,7 +2833,7 @@ function Texto({
             key={f}
             type="button"
             onClick={() => onCambiar({ ...t, fuente: f })}
-            className={`press min-h-11 flex-1 rounded-lg border text-xs font-bold ${
+            className={`press min-h-11 flex-1 rounded-xl border text-xs font-bold ${
               t.fuente === f
                 ? "border-primary bg-brand-50 text-primary"
                 : "border-border bg-card text-muted-foreground"
@@ -2815,11 +2850,11 @@ function Texto({
         <span className="font-bold tabular-nums text-foreground">
           {precio != null ? formatoMXN(precio) : "sin precio en esta lista"}
         </span>
-        <span className="font-mono text-[10px] text-muted-foreground">{articulo.sku}</span>
-        <span className="text-[10px] text-muted-foreground">{articulo.descripcion}</span>
+        <span className="font-mono text-[11px] text-muted-foreground">{articulo.sku}</span>
+        <span className="text-[11px] text-muted-foreground">{articulo.descripcion}</span>
       </p>
       {precio == null && (
-        <p className="mt-1 text-[10px] leading-snug text-warning-foreground">
+        <p className="mt-1 text-[11px] leading-snug text-warning-foreground">
           El artículo de texto no cotiza en la lista {lista}. No se cobra en cero: hay que
           confirmarlo con tu asesor antes de cerrar.
         </p>
@@ -2827,7 +2862,7 @@ function Texto({
 
       {/* ── Lo que hay que corregir y lo que no se puede afirmar ─────────── */}
       {revision.problemas.length > 0 && (
-        <ul className="mt-2 space-y-1 rounded-lg border border-warning bg-warning/10 px-2.5 py-2">
+        <ul className="mt-2 space-y-1 rounded-xl border border-warning bg-warning/10 px-2.5 py-2">
           {revision.problemas.map((m) => (
             <li key={m} className="text-[11px] leading-snug text-warning-foreground">
               {m}
@@ -2835,10 +2870,10 @@ function Texto({
           ))}
         </ul>
       )}
-      <p className="mt-2 text-[10px] leading-snug text-muted-foreground">
+      <p className="mt-2 text-[11px] leading-snug text-muted-foreground">
         {revision.medida.porQueEstimada} {MOTIVO_SIN_ALTO_MINIMO}
       </p>
-      <p className="mt-1 text-[10px] leading-snug text-muted-foreground">
+      <p className="mt-1 text-[11px] leading-snug text-muted-foreground">
         Las dos letras de arriba son las de la vista previa, no las de la máquina: el catálogo de
         tipos de letra del ERP todavía no llega, así que el bordado se pide con el tipo de letra que
         confirme Bordados.
