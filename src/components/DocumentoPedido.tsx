@@ -127,11 +127,16 @@ export function DocumentoPedido({
           {partidas.map((p, i) => {
             const piezas = piezasDe(p);
             const importe = subtotalPrendasDe(p);
+            /* LA NOTA DEL BORDADO SE IMPRIME. El campo del paso 4 promete que
+             * "viaja con el pedido al taller": si no saliera aquí, la promesa
+             * sería falsa y la instrucción se perdería entre la caja y el
+             * taller, que es justo lo que el campo vino a evitar. */
             const bordados = p.renglones.flatMap((r) =>
-              bordadosDeRenglon(r).map(
-                (b) =>
-                  `${r.talla}: ${b.modo === "texto" ? b.texto.texto : nombreDeLogo(b.logo, b.logoNombre)}`,
-              ),
+              bordadosDeRenglon(r).map((b) => {
+                const que = b.modo === "texto" ? b.texto.texto : nombreDeLogo(b.logo, b.logoNombre);
+                const nota = b.nota?.trim();
+                return `${r.talla}: ${que}${nota ? ` — ${nota}` : ""}`;
+              }),
             );
             return (
               <tr key={p.id}>

@@ -5,12 +5,12 @@ import {
   BadgeCheck,
   Check,
   CopyPlus,
-  Crosshair,
   History,
   Image as IconoImagen,
   ImageOff,
   Loader2,
   Maximize2,
+  PenLine,
   Palette,
   QrCode,
   Search,
@@ -180,42 +180,18 @@ export function Paso3Bordado({
         </>
       ) : (
         <>
-          {partidas.length > 1 && (
-            <div className="mt-4 flex flex-wrap gap-1.5">
-              {partidas.map((p) => {
-                const n = bordadosDe(p).length;
-                const f = fotoDe(p.modelo);
-                return (
-                  <button
-                    key={p.id}
-                    type="button"
-                    onClick={() => setActiva(p.id)}
-                    className={`inline-flex items-center gap-2 rounded-xl border py-1.5 pr-3 pl-1.5 text-xs font-bold ${
-                      p.id === partida.id
-                        ? "border-primary bg-brand-50 text-primary"
-                        : "border-border bg-card text-muted-foreground"
-                    }`}
-                  >
-                    {f ? (
-                      <img src={f.mini} alt="" className="size-7 rounded-lg object-cover" />
-                    ) : (
-                      <span className="grid size-7 place-items-center rounded-lg bg-secondary">
-                        <ImageOff className="size-3.5" />
-                      </span>
-                    )}
-                    <span className="max-w-[9rem] truncate">{p.descripcion}</span>
-                    {n > 0 && (
-                      <span className="rounded-full bg-success px-1.5 text-[10px] text-white">
-                        {n}
-                      </span>
-                    )}
-                  </button>
-                );
-              })}
-            </div>
-          )}
-
-          <Editor key={partida.id} partida={partida} generando={generando} />
+          {/* LA TIRA DE PARTIDAS SE FUE AL PASO 1 DEL EDITOR. Vivía aquí
+           * arriba, en chips de 7 px de foto, fuera de la secuencia y sin
+           * número: se leía como un filtro, no como la primera pregunta. Ahora
+           * "¿qué prenda vas a bordar?" es el paso 1, con la foto del tamaño
+           * que merece una prenda que hay que reconocer. */}
+          <Editor
+            key={partida.id}
+            partida={partida}
+            partidas={partidas}
+            onPartida={setActiva}
+            generando={generando}
+          />
 
           <div className="mt-6">
             <div className="flex flex-wrap gap-3">
@@ -651,7 +627,18 @@ function LupaDelBordado({
 
 /* ── Editor ──────────────────────────────────────────────────────────────── */
 
-function Editor({ partida, generando }: { partida: Partida; generando: boolean }) {
+function Editor({
+  partida,
+  partidas,
+  onPartida,
+  generando,
+}: {
+  partida: Partida;
+  /** Todas las del pedido: la primera pregunta es cuál se va a bordar. */
+  partidas: readonly Partida[];
+  onPartida: (id: string) => void;
+  generando: boolean;
+}) {
   const { encabezado, setEleccion, quitarPosicion, actualizarPartida, copiarBordadosA } =
     usePedido();
   const lista = listaValida(encabezado.lista);
@@ -672,16 +659,14 @@ function Editor({ partida, generando }: { partida: Partida; generando: boolean }
    * pasando encima de la prenda: un shimmer solo no explica nada. */
   const textoGenerando = useTextoRotando(generando, PASOS_GENERANDO);
 
-  /* Al entrar, la primera posición ya viene puesta y el menú desplegado: en
-   * mostrador nadie debería tener que adivinar que hay que tocar algo para
-   * que aparezcan las opciones. El pecho derecho es el que siempre piden. */
-  useEffect(() => {
-    if (!renglon) return;
-    if (Object.keys(renglon.elecciones).length === 0) {
-      setEnfocada(POSICION_DEFAULT.clave);
-      setEleccion(partida.id, renglon.sku, POSICION_DEFAULT.clave, { ...ELECCION_INICIAL });
-    }
-  }, [partida.id, renglon, setEleccion]);
+  /* LA POSICIÓN YA NO SE PONE SOLA, y eso es el rediseño, no un descuido.
+   *
+   * Aquí se creaba una elección en el pecho izquierdo en cuanto se abría la
+   * pantalla, para que "nadie tuviera que adivinar que hay que tocar algo".
+   * Con los cuatro bloques abiertos a la vez tenía sentido. Con la entrevista
+   * paso a paso ya no: dejaba el paso 2 contestado antes de preguntarlo, así
+   * que la pantalla abría en el paso 3 hablando de una posición que nadie
+   * eligió. Ahora el paso 2 ES la pregunta, y se contesta tocando. */
 
   /* Si el bordado lo puso RENO por voz mientras esta pantalla ya estaba
    * abierta, el foco se mueve a la posición que acaba de recibir el logotipo.
@@ -706,16 +691,49 @@ function Editor({ partida, generando }: { partida: Partida; generando: boolean }
    * no tiene la vista que toca, se cae al frente Y las coordenadas se calculan
    * para el frente: dibujar la manga con las coordenadas del lateral sobre una
    * foto de frente la dejaba flotando fuera de la prenda. */
+  /* LAS CUATRO VISTAS, Y QUIÉN MANDA.
+   *
+   * Por omisión la vista la elige la POSICIÓN: si el bordado va en la manga se
+   * enseña el lateral, porque dibujar la manga sobre una foto de frente la deja
+   * flotando fuera de la prenda. Eso no cambia.
+   *
+   * Lo que se agrega es poder verlas las cuatro a mano. Las 261 prendas tienen
+   * frente, espalda y los dos laterales (`fotos.ts`), y hasta aquí tres de esas
+   * cuatro no se podían ver: la pantalla decidía por ti. Ahora hay una tira de
+   * miniaturas debajo, y lo que se elija ahí manda.
+   *
+   * SE SUELTA AL CAMBIAR DE POSICIÓN. Si alguien está viendo la espalda y se
+   * pasa a pecho izquierdo, seguir en la espalda sería enseñar un bordado que
+   * no se ve desde ahí. La elección a mano dura lo que dura la posición. */
+  const [vistaAMano, setVistaAMano] = useState<string | null>(null);
+  useEffect(() => setVistaAMano(null), [pos.clave]);
+
   const { vistaFoto, vistaMostrada } = useMemo(() => {
     if (!foto) return { vistaFoto: "", vistaMostrada: "Frente" };
-    const quiere = vistaDePosicion(pos.nombre);
+    const quiere = vistaAMano ?? vistaDePosicion(pos.nombre);
     const propia = foto.vistas.find((v) => v[0] === quiere)?.[1];
     return {
       vistaFoto: propia ?? foto.principal,
       vistaMostrada: propia ? quiere : "Frente",
     };
-  }, [foto, pos.nombre]);
+  }, [foto, pos.nombre, vistaAMano]);
   const enc = encuadreEnVista(pos, vistaMostrada);
+
+  /* ¿SE VE ESTE BORDADO DESDE LA VISTA QUE SE ESTÁ MIRANDO?
+   *
+   * Salió al probar la tira de vistas: con la espalda en pantalla, el logotipo
+   * del PECHO seguía dibujándose encima —`encuadreEnVista` solo cambia las
+   * coordenadas de la manga—, así que la prenda enseñaba un bordado en la
+   * espalda que no existe. Mentir sobre dónde va el bordado es exactamente lo
+   * que esta pantalla no puede hacer.
+   *
+   * Mientras la vista la elija la posición esto siempre es cierto; solo puede
+   * dejar de serlo cuando alguien mira otra vista a mano, y entonces se dice
+   * en vez de dibujar. */
+  const seVeDesdeAqui = foto
+    ? (foto.vistas.find((v) => v[0] === vistaDePosicion(pos.nombre))?.[0] ?? "Frente") ===
+      vistaMostrada
+    : true;
 
   const arte =
     el && el.modo === "imagen" && el.logo
@@ -725,6 +743,29 @@ function Editor({ partida, generando }: { partida: Partida; generando: boolean }
           : null
         : urlArteLogo(el.logo)
       : null;
+
+  /* ── LA ENTREVISTA · una pregunta a la vez ───────────────────────────────
+   *
+   * Qué está contestado se deriva del pedido, no de un contador: si alguien
+   * vuelve atrás y borra el logotipo, el paso 3 se vuelve a abrir solo. Lo
+   * único que se guarda en la pantalla es qué paso abrió a mano quien
+   * atiende, para poder volver a uno ya contestado sin perder el resto. */
+  const contestado3 = el
+    ? el.modo === "imagen"
+      ? Boolean(el.logo)
+      : el.texto.texto.trim().length > 0
+    : false;
+  /* Con una sola prenda y una sola talla no hay nada que preguntar: el paso 1
+   * nace contestado y se queda encogido diciendo cuál es. Preguntar lo que no
+   * tiene alternativa es el ruido que esta pantalla vino a quitar. */
+  const preguntarPrenda = partidas.length > 1 || renglones.length > 1;
+  const [prendaLista, setPrendaLista] = useState(!preguntarPrenda);
+  const [aMano, setAMano] = useState<number | null>(null);
+  const primerPendiente = !prendaLista ? 1 : !el ? 2 : !contestado3 ? 3 : 4;
+  const paso = aMano ?? primerPendiente;
+  /* Contestar avanza: se suelta el paso abierto a mano para que mande otra vez
+   * el primero que falte. */
+  const contestado = () => setAMano(null);
 
   if (!renglon) return null;
 
@@ -738,7 +779,68 @@ function Editor({ partida, generando }: { partida: Partida; generando: boolean }
          * logotipos distintos") ya la dice cada botón de abajo —"N
          * logotipos" / "sin logotipos" por talla—; repetirla arriba era el
          * mismo dato dos veces. */}
-        <Bloque n={1} titulo="¿Para qué talla?">
+        <Bloque
+          n={1}
+          titulo="¿Qué prenda vas a bordar?"
+          ayuda={
+            partidas.length > 1
+              ? "Cada prenda del pedido lleva sus propios bordados."
+              : "Cada talla puede llevar logotipos distintos."
+          }
+          abierto={paso === 1}
+          hecho={prendaLista}
+          onAbrir={() => setAMano(1)}
+          resumen={`${partida.descripcion} · ${renglon.cantidad} × talla ${renglon.talla}`}
+        >
+          {/* LA PRENDA, CON SU FOTO. Estaba arriba en chips de miniatura, fuera
+           * de la secuencia; aquí es la primera pregunta y se contesta
+           * reconociendo la prenda, que es como la reconoce quien atiende. */}
+          {partidas.length > 1 && (
+            <div className="mb-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
+              {partidas.map((pa) => {
+                const n = bordadosDe(pa).length;
+                const f = fotoDe(pa.modelo);
+                const act = pa.id === partida.id;
+                return (
+                  <button
+                    key={pa.id}
+                    type="button"
+                    onClick={() => onPartida(pa.id)}
+                    aria-pressed={act}
+                    className={`press overflow-hidden rounded-xl border text-left ${
+                      act ? "border-primary ring-2 ring-primary/35" : "border-border"
+                    }`}
+                  >
+                    <span className="block aspect-[3/4] w-full bg-secondary">
+                      {f ? (
+                        <img src={f.mini} alt="" className="size-full object-cover" />
+                      ) : (
+                        <span className="grid size-full place-items-center">
+                          <ImageOff className="size-5 text-muted-foreground/60" />
+                        </span>
+                      )}
+                    </span>
+                    <span className="block px-2 py-1.5">
+                      <span className="line-clamp-2 text-[11px] leading-tight font-bold text-foreground">
+                        {pa.descripcion}
+                      </span>
+                      <span
+                        className={`mt-0.5 block text-[10px] font-semibold ${
+                          n > 0 ? "text-success" : "text-muted-foreground"
+                        }`}
+                      >
+                        {n > 0 ? `${n} bordado${n > 1 ? "s" : ""}` : "sin bordados"}
+                      </span>
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+
+          <p className="mb-1.5 text-[10px] font-bold tracking-wider text-muted-foreground uppercase">
+            Para qué talla
+          </p>
           <div className="flex flex-wrap gap-1.5">
             {renglones.map((r) => {
               const n = bordadosDeRenglon(r).length;
@@ -751,6 +853,8 @@ function Editor({ partida, generando }: { partida: Partida; generando: boolean }
                     setSku(r.sku);
                     const prim = POSICIONES_PREVIA.find((p) => r.elecciones[p.clave]);
                     setEnfocada(prim?.clave ?? POSICION_DEFAULT.clave);
+                    setPrendaLista(true);
+                    contestado();
                   }}
                   className={`press rounded-xl border px-3 py-2 text-left ${
                     act
@@ -795,22 +899,26 @@ function Editor({ partida, generando }: { partida: Partida; generando: boolean }
          * repetir posición. */}
         <Bloque
           n={2}
-          titulo="¿En qué parte de la prenda?"
-          ayuda={`Puedes poner varios logotipos en las ${renglon.talla}.`}
+          titulo="¿En qué parte va?"
+          ayuda={`Toca la parte de la prenda. Puedes poner varios logotipos en las ${renglon.talla}.`}
+          abierto={paso === 2}
+          hecho={Boolean(el)}
+          onAbrir={() => setAMano(2)}
+          resumen={
+            el
+              ? `${pos.nombre}${
+                  POSICIONES_PREVIA.filter((p) => renglon.elecciones[p.clave]).length > 1
+                    ? ` · ${POSICIONES_PREVIA.filter((p) => renglon.elecciones[p.clave]).length} posiciones en esta talla`
+                    : ""
+                }`
+              : undefined
+          }
         >
-          {/* Se dice en voz alta en qué posición se está: los pasos 3 y 4 de
-           * abajo cambian según esta, y sin decirlo la pantalla parecía
-           * cambiar sola. */}
-          <p className="mb-2 flex flex-wrap items-center gap-1.5 text-[11px] text-muted-foreground">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-primary px-2.5 py-1 text-[11px] font-bold text-primary-foreground">
-              <Crosshair className="size-3" strokeWidth={2.5} />
-              Trabajando en {pos.nombre.toLowerCase()}
-            </span>
-            <span>
-              {POSICIONES_PREVIA.filter((p) => renglon.elecciones[p.clave]?.logo).length} de{" "}
-              {POSICIONES_PREVIA.length} posiciones con logotipo
-            </span>
-          </p>
+          {/* EL RENGLÓN "TRABAJANDO EN X" SE FUE. Existía porque los pasos 3
+           * y 4 cambiaban según esta posición y, con todo abierto a la vez, la
+           * pantalla parecía cambiar sola. Con la entrevista paso a paso lo
+           * dice el título del paso 3 —"¿Qué va en pecho izquierdo?"— y el
+           * resumen de este cuando se encoge. Decirlo tres veces era ruido. */}
           <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
             {POSICIONES_PREVIA.map((p, i) => {
               const act = p.clave === enfocada;
@@ -824,6 +932,7 @@ function Editor({ partida, generando }: { partida: Partida; generando: boolean }
                     if (!puesta) {
                       setEleccion(partida.id, renglon.sku, p.clave, { ...ELECCION_INICIAL });
                     }
+                    contestado();
                   }}
                   aria-pressed={act}
                   style={{ ["--i" as string]: String(i) }}
@@ -890,7 +999,17 @@ function Editor({ partida, generando }: { partida: Partida; generando: boolean }
             <Bloque
               n={3}
               titulo={`¿Qué va en ${pos.nombre.toLowerCase()}?`}
-              ayuda="Del catálogo, o el arte del cliente."
+              ayuda="Un logotipo —del catálogo o el que traiga el cliente— o un texto bordado."
+              abierto={paso === 3}
+              hecho={contestado3}
+              onAbrir={() => setAMano(3)}
+              resumen={
+                el.modo === "texto"
+                  ? `Texto: “${el.texto.texto.trim()}”`
+                  : el.arteDelCliente
+                    ? "Arte del cliente"
+                    : nombreDeLogo(el.logo, el.logoNombre)
+              }
             >
               <div className="flex gap-1.5">
                 {(
@@ -903,6 +1022,7 @@ function Editor({ partida, generando }: { partida: Partida; generando: boolean }
                     key={modo}
                     type="button"
                     onClick={() => setEleccion(partida.id, renglon.sku, enfocada, { modo })}
+                    aria-pressed={el.modo === modo}
                     className={`press inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl border py-2.5 text-xs font-bold ${
                       el.modo === modo
                         ? "border-primary bg-brand-50 text-primary"
@@ -947,7 +1067,17 @@ function Editor({ partida, generando }: { partida: Partida; generando: boolean }
              * de esa parte de la prenda", pero cada botón de tamaño ya
              * enseña su cm justo debajo de la etiqueta: quitarla no calla
              * ningún dato, lo deja en un solo lugar. */}
-            <Bloque n={4} titulo="¿De qué tamaño y con qué técnica?">
+            <Bloque
+              n={4}
+              titulo="¿De qué tamaño?"
+              ayuda="La técnica y, si hace falta, una instrucción escrita para el taller."
+              abierto={paso === 4}
+              hecho={paso !== 4 && contestado3}
+              onAbrir={() => setAMano(4)}
+              resumen={`${NOMBRE_TAMANO[el.tamano]}${
+                cmDeTamano(pos, el.tamano) != null ? ` · ${cmDeTamano(pos, el.tamano)} cm` : ""
+              } · ${el.tipo}${el.nota?.trim() ? " · con nota" : ""}`}
+            >
               <p className="mb-1.5 text-[10px] font-bold tracking-wider text-muted-foreground uppercase">
                 Tamaño
               </p>
@@ -1088,6 +1218,42 @@ function Editor({ partida, generando }: { partida: Partida; generando: boolean }
                   </span>
                 </span>
               </label>
+
+              {/* ── LO QUE NO CABE EN NINGÚN BOTÓN ───────────────────────────
+               * Pedido desde mostrador: "un cuadro de texto por si se necesita
+               * hacer un ajuste más específico". Los botones cubren lo que el
+               * catálogo sabe medir —tamaño, técnica, posición—; no cubren "que
+               * quede un dedo arriba de la bolsa" ni "el azul como la muestra
+               * que trajo". Eso se apuntaba en un papel y se perdía entre la
+               * caja y el taller.
+               *
+               * NO TOCA NINGÚN CÁLCULO, y el pie lo dice: ni la medida, ni el
+               * aro, ni el precio. Es una instrucción para quien borda. */}
+              <label className="mt-4 block">
+                <span className="mb-1.5 flex items-center gap-1.5 text-[10px] font-bold tracking-wider text-muted-foreground uppercase">
+                  <PenLine className="size-3.5" />
+                  ¿Algo más específico?
+                </span>
+                <textarea
+                  value={el.nota ?? ""}
+                  onChange={(ev) =>
+                    setEleccion(partida.id, renglon.sku, enfocada, { nota: ev.target.value })
+                  }
+                  rows={2}
+                  maxLength={240}
+                  placeholder="Ej: que quede 2 cm arriba de la bolsa, alineado con el del otro lado."
+                  data-testid="nota-del-bordado"
+                  className="w-full resize-y rounded-xl border border-input bg-card px-3 py-2.5 text-sm outline-none focus:border-primary focus:ring-4 focus:ring-ring/15"
+                />
+                <span className="mt-1 flex flex-wrap items-baseline justify-between gap-2">
+                  <span className="text-[11px] text-muted-foreground">
+                    Viaja con el pedido al taller. No cambia la medida ni el precio.
+                  </span>
+                  <span className="text-[10px] text-muted-foreground tabular-nums">
+                    {(el.nota ?? "").length}/240
+                  </span>
+                </span>
+              </label>
             </Bloque>
 
             {/* R6 y R21 · Como se va a autorizar este logotipo.
@@ -1151,7 +1317,7 @@ function Editor({ partida, generando }: { partida: Partida; generando: boolean }
               </div>
             )}
 
-            {el && (
+            {el && seVeDesdeAqui && (
               <div
                 className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 transition-[transform,width] duration-[420ms] ease-[cubic-bezier(0.76,0,0.24,1)]"
                 style={{
@@ -1189,7 +1355,11 @@ function Editor({ partida, generando }: { partida: Partida; generando: boolean }
             )}
 
             {POSICIONES_PREVIA.filter(
-              (p) => renglon.elecciones[p.clave] && p.clave !== enfocada,
+              (p) =>
+                renglon.elecciones[p.clave] &&
+                p.clave !== enfocada &&
+                (foto?.vistas.find((v) => v[0] === vistaDePosicion(p.nombre))?.[0] ?? "Frente") ===
+                  vistaMostrada,
             ).map((p) => (
               <button
                 key={p.clave}
@@ -1238,8 +1408,42 @@ function Editor({ partida, generando }: { partida: Partida; generando: boolean }
             )}
           </div>
         </div>
+        {/* LAS CUATRO VISTAS. La que corresponde a la posición viene marcada;
+         * tocar otra la enseña sin mover el bordado de sitio. */}
+        {foto && foto.vistas.length > 1 && (
+          <div className="mt-2 flex justify-center gap-1.5" data-testid="vistas-de-la-prenda">
+            {foto.vistas.map(([nombre, url]) => {
+              const act = nombre === vistaMostrada;
+              return (
+                <button
+                  key={nombre}
+                  type="button"
+                  onClick={() => setVistaAMano(nombre)}
+                  aria-pressed={act}
+                  title={nombre}
+                  className={`press overflow-hidden rounded-lg border-2 bg-secondary ${
+                    act ? "border-primary" : "border-transparent opacity-65"
+                  }`}
+                >
+                  <img src={url} alt={nombre} className="h-16 w-12 object-cover" />
+                  <span className="sr-only">{nombre}</span>
+                </button>
+              );
+            })}
+          </div>
+        )}
         <p className="mt-2 text-center text-[11px] leading-snug text-muted-foreground">
-          Así se va a ver el bordado en las {renglon.talla}.
+          {el && !seVeDesdeAqui ? (
+            <>
+              El bordado de {pos.nombre.toLowerCase()} no se ve desde {vistaMostrada.toLowerCase()}.
+              Sigue puesto.
+            </>
+          ) : (
+            <>
+              Así se va a ver el bordado en las {renglon.talla}
+              {vistaAMano ? ` · viendo ${vistaMostrada.toLowerCase()}` : ""}.
+            </>
+          )}
         </p>
       </div>
 
@@ -1261,29 +1465,87 @@ function Editor({ partida, generando }: { partida: Partida; generando: boolean }
   );
 }
 
+/* UN PASO DE LA ENTREVISTA · abierto cuando toca, encogido cuando ya se
+ * contestó.
+ *
+ * POR QUÉ CAMBIÓ. Los cuatro bloques se pintaban ABIERTOS A LA VEZ: talla,
+ * posiciones, qué va ahí, tamaño y técnica, más la autorización. De golpe, la
+ * pantalla entera. Reportado desde mostrador con todas sus letras: "está súper
+ * difícil". Y lo estaba: no por lo que pide, sino por pedirlo todo junto sin
+ * decir por dónde empezar.
+ *
+ * Ahora se pregunta de una en una. El paso abierto es el único que se ve
+ * entero; los que ya se contestaron se encogen a un renglón que dice la
+ * respuesta y se vuelve a abrir con un toque; los que todavía no tocan quedan
+ * apagados, visibles —para que se sepa cuánto falta— pero sin nada que leer.
+ *
+ * NO ES UN ASISTENTE DE PANTALLAS. Todo sigue en la misma hoja y se puede
+ * volver a cualquier paso con un toque, sin perder lo que viene después: el
+ * orden es una sugerencia, no un riel.
+ */
 function Bloque({
   n,
   titulo,
   ayuda,
   children,
+  abierto = true,
+  hecho = false,
+  resumen,
+  onAbrir,
 }: {
   n: number;
   titulo: string;
   ayuda?: string;
   children: React.ReactNode;
+  /** El único que se pinta entero. */
+  abierto?: boolean;
+  /** Ya tiene respuesta: se encoge en vez de apagarse. */
+  hecho?: boolean;
+  /** La respuesta, en una línea, para el estado encogido. */
+  resumen?: React.ReactNode;
+  onAbrir?: () => void;
 }) {
-  /* SIN CAJA PROPIA: cada bloque ya vive dentro de la hoja de papel del
-   * pedido; un borde superior separa un bloque del siguiente sin apilar
-   * tarjeta sobre tarjeta ni sombra sobre sombra. Lo que ahora separa un
-   * apartado del que sigue es AIRE (py más alto) y el contraste del número y
-   * el título, no una línea nueva.
-   *
-   * EL NÚMERO Y EL TÍTULO EN font-marca: son la señal de "dónde voy" —hoy
-   * pesaban lo mismo que el texto de apoyo de al lado y se perdían. La ayuda
-   * de abajo se queda en Geist y chica a propósito: es la letra pequeña, no
-   * la que hay que leer de un vistazo. */
+  const tocable = Boolean(onAbrir) && !abierto;
+
+  if (!abierto) {
+    return (
+      <section className="border-t border-border/60 first:border-t-0">
+        <button
+          type="button"
+          onClick={onAbrir}
+          disabled={!tocable}
+          aria-expanded={false}
+          className={`press flex min-h-16 w-full items-center gap-3 py-3.5 text-left disabled:cursor-default ${
+            hecho ? "" : "opacity-45"
+          }`}
+        >
+          <span
+            className={`grid size-9 shrink-0 place-items-center rounded-full font-marca text-base font-semibold ${
+              hecho ? "bg-success text-white" : "bg-secondary text-muted-foreground"
+            }`}
+          >
+            {hecho ? <Check className="size-4" strokeWidth={3.5} /> : n}
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block truncate text-[13px] font-bold text-foreground">{titulo}</span>
+            {hecho && resumen && (
+              <span className="mt-0.5 block truncate text-[12px] text-muted-foreground">
+                {resumen}
+              </span>
+            )}
+          </span>
+          {hecho && (
+            <span className="shrink-0 text-[11px] font-bold text-azure underline decoration-dotted">
+              Cambiar
+            </span>
+          )}
+        </button>
+      </section>
+    );
+  }
+
   return (
-    <section className="border-t border-border/60 py-5 first:border-t-0 first:pt-0">
+    <section className="entra-escena border-t border-border/60 py-5 first:border-t-0 first:pt-0">
       <div className="mb-3 flex items-start gap-3">
         <span className="mt-0.5 grid size-9 shrink-0 place-items-center rounded-full bg-navy font-marca text-base font-semibold text-white">
           {n}

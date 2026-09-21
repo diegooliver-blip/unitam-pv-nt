@@ -81,6 +81,15 @@ export type Eleccion = {
   tamano: TamanoBordado;
   tipo: string;
   texto: TextoBordado;
+  /* LO QUE NO CABE EN NINGÚN BOTÓN. Mostrador pide cosas que el catálogo no
+   * tiene campo para decir: "que quede un dedo más arriba de la bolsa", "el
+   * azul un poco más oscuro que la muestra", "centrado con el del otro lado".
+   * Sin un sitio donde escribirlo se apunta en un papel y se pierde entre la
+   * caja y el taller. Viaja con la partida y se imprime con el pedido.
+   *
+   * NO CAMBIA NINGÚN CÁLCULO: ni la medida, ni el aro, ni el precio. Es una
+   * instrucción para la persona que borda, y así se presenta. */
+  nota?: string;
   generado: boolean;
 };
 
