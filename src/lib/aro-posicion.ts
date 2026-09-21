@@ -48,8 +48,60 @@ export function topeDePosicion(p: PosicionBordado): Tope | null {
   return null;
 }
 
+/* LAS DOS FORMAS DE NOMBRAR LA MISMA POSICIÓN, Y EL BUG QUE ABRÍAN.
+ *
+ * El catálogo de posiciones se nombra de dos maneras en este repo, y hasta
+ * aquí solo se entendía una:
+ *
+ *   · `POSICIONES_BORDADO` (este módulo) guarda `sublinea` + `clave` sueltos:
+ *     { sublinea: "01", clave: "DZ" }.
+ *   · `matriz-posiciones.json` —la que usan `ajuste-logo.ts`, el estudio de
+ *     bordado y el compilador— guarda la clave COMPUESTA de seis caracteres,
+ *     `linea + sublinea + clave`: "0801DZ". Es la que viaja por la pantalla,
+ *     la que se enseña en "8601DZ · máximo aro 13 cm" y la que llega aquí.
+ *
+ * Buscar "0801DZ" entre claves de dos letras no encuentra NADA, y un `null`
+ * aquí no se lee como "no sé": se lee como "esta posición no tiene tope".
+ * `aroParaLaPosicion` con tope nulo admite TODOS los bastidores, así que el
+ * pecho izquierdo —que topa en 13 cm— aceptaba el de 28.
+ *
+ * MEDIDO EN LA TABLET, no deducido: con un logotipo puesto a 13 cm de ancho en
+ * pecho izquierdo, la franja de respuesta decía «BASTIDOR 28 cm · la posición
+ * se mide con aro · cabe sin cambios». Y al oprimir AJUSTAR LOGOTIPO el
+ * compilador remataba con «MEDIDA 20.5 × 16.1 cm · ARO 28 cm · TAMAÑO Grande»
+ * sobre el mismo pecho, con su lista de precios de logotipo GRANDE.
+ *
+ * LA SUBLÍNEA SE RESPETA AL RESOLVER, y conviene decir con precisión por qué,
+ * porque el motivo NO es que hoy haya topes en conflicto: se revisaron los 131
+ * renglones y hay 7 claves que se repiten entre sublíneas —`B2`, `B6`, `A1`,
+ * `A2`, `C2`, `DZ`, `4C`— con el MISMO diámetro y las mismas medidas en las
+ * dos. Hoy, buscar solo por la clave de dos letras daría la misma respuesta en
+ * los 131 casos.
+ *
+ * Se respeta igual porque la clave compuesta ya trae la sublínea y usarla no
+ * cuesta nada, y porque la sublínea es la que distingue la FORMA de trabajar
+ * —01 bordado, 03 espalda, 05 impreso—: el día que el catálogo capture un
+ * impreso con centímetros libres donde el bordado lleva aro, la diferencia
+ * aparece sola y aquí ya está atendida. Con 131 de 131 resolviendo, esto no
+ * cambia ningún resultado actual: es lo que evita que cambie mañana. */
+const COMPUESTA = /^(\d{2})(\d{2})([A-Z0-9]{2})$/;
+
 export const topePorClave = (clave: string): Tope | null => {
-  const p = POSICIONES_BORDADO.find((x) => x.clave === clave);
+  const c = clave.trim().toUpperCase();
+
+  const compuesta = COMPUESTA.exec(c);
+  if (compuesta) {
+    const [, , sublinea, propia] = compuesta;
+    const p = POSICIONES_BORDADO.find((x) => x.sublinea === sublinea && x.clave === propia);
+    /* Y si esa sublínea no está capturada, NO se cae a la clave suelta: sería
+     * contestar con el tope de otra forma de trabajar. Sin dato, sin tope, y
+     * quien llame dirá que no se puede prometer una medida. Hoy esta rama no
+     * se toma nunca —las 131 posiciones del catálogo resuelven— y está aquí
+     * para el catálogo que falta por cargar, no para tapar un hueco actual. */
+    return p ? topeDePosicion(p) : null;
+  }
+
+  const p = POSICIONES_BORDADO.find((x) => x.clave === c);
   return p ? topeDePosicion(p) : null;
 };
 

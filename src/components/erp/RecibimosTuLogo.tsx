@@ -9,6 +9,13 @@ import {
   type MapaDeHilos as Mapa,
 } from "@/lib/hilos-mapa";
 import { CATALOGO_PARA_BUSCAR } from "@/lib/catalogo-hilos";
+import {
+  LADO_COMODO,
+  leerFichaDelArchivo,
+  pesoLegible,
+  proporcionLegible,
+  type FichaDelArchivo,
+} from "@/lib/ficha-del-archivo";
 import { AVISO_SUGERENCIA } from "@/lib/catalogo-hilos";
 import { SobreLaPantalla } from "@/components/SobreLaPantalla";
 
@@ -26,8 +33,26 @@ import { SobreLaPantalla } from "@/components/SobreLaPantalla";
  */
 
 type Props = {
-  /** El arte como llegó, en data URL. */
+  /** De dónde se leen los colores. Es el arte YA PREPARADO —PNG con alfa,
+   *  recortado al contorno— porque ahí no hay fondo que compita como si fuera
+   *  un hilo más. Ver el comentario de quien monta esta pantalla. */
   src: string;
+  /* EL ARTE TAL COMO LO SUBIÓ EL CLIENTE, y por qué hace falta aparte.
+   *
+   * Esta pantalla se titula "Así lo subió el cliente" y estaba enseñando el
+   * arte ya recortado y ya sin fondo: el recorte corre solo al recibir el
+   * archivo. Dos consecuencias, las dos malas:
+   *
+   *   · El rótulo mentía. Se leía "así lo subió el cliente" encima de un arte
+   *     que el sistema ya había trabajado.
+   *   · Y AJUSTAR LOGOTIPO parecía no hacer nada, que es el reporte que llegó
+   *     de mostrador: si lo que se ve antes de oprimir ya está ajustado, el
+   *     botón no tiene nada visible que cambiar.
+   *
+   * Con el crudo aparte, el antes es de verdad el antes: los pixeles que trae
+   * el archivo, su formato, su peso y su fondo opaco. Lo que el sistema hizo
+   * se ve después, en el bastidor. */
+  crudo?: string | undefined;
   /** Se avisa en cuanto el sistema termina de leer, ANTES de que nadie
    *  confirme. Lo que ya se leyó no se tira porque la pantalla se cierre: el
    *  trabajo está hecho y el estudio abre con él puesto. */
@@ -40,6 +65,7 @@ type Props = {
 
 export function RecibimosTuLogo({
   src,
+  crudo,
   onLeido,
   onConfirmar,
   onAjustarHilos,
@@ -53,6 +79,9 @@ export function RecibimosTuLogo({
    * corrección más común: "ese rojo no, el otro". */
   const [cambiando, setCambiando] = useState<string | null>(null);
   const [termino, setTermino] = useState("");
+  /* LO QUE ES EL ARCHIVO, medido. Va junto al arte porque es la otra mitad de
+   * "así lo subió el cliente": lo que se ve, y lo que trae por dentro. */
+  const [ficha, setFicha] = useState<FichaDelArchivo | null>(null);
 
   /* Corre solo. Es la diferencia entre un sistema que ayuda y uno que espera
    * que le pidan ayuda. */
@@ -71,6 +100,20 @@ export function RecibimosTuLogo({
       vivo = false;
     };
   }, [src]);
+
+  /** Lo que se enseña como "así llegó": el crudo si lo hay, y si no el mismo
+   *  arte del que se leen los colores —quien no nos pase el crudo no se queda
+   *  sin previa—. */
+  const comoLlego = crudo ?? src;
+
+  useEffect(() => {
+    let vivo = true;
+    setFicha(null);
+    void leerFichaDelArchivo(comoLlego).then((f) => vivo && setFicha(f));
+    return () => {
+      vivo = false;
+    };
+  }, [comoLlego]);
 
   const resultados = useMemo(
     () => (termino.trim() === "" ? [] : buscarHilo(CATALOGO_PARA_BUSCAR, termino).slice(0, 6)),
@@ -108,11 +151,70 @@ export function RecibimosTuLogo({
                 Así lo subió el cliente
               </p>
               <img
-                src={src}
+                src={comoLlego}
                 alt="Logotipo que subió el cliente"
                 data-testid="previa-recibida"
                 className="mt-1.5 w-full rounded-xl border border-border bg-[repeating-conic-gradient(#0000_0_25%,#8881_0_50%)_50%/16px_16px]"
               />
+
+              {/* ── LA FICHA DEL ARCHIVO ──────────────────────────────────
+               * Lo que se puede afirmar del arte SIN tocarlo: cuánto mide,
+               * qué es, cuánto pesa, si ya trae el fondo quitado.
+               *
+               * NO HAY CENTÍMETROS AQUÍ, y es a propósito: un mapa de bits no
+               * los tiene. Los centímetros los decide la posición, el aro y la
+               * talla, y salen del ajuste. Lo que sí es del archivo es su
+               * proporción, que es lo único que sobrevive al ajuste. */}
+              {ficha && (
+                <dl
+                  data-testid="ficha-del-archivo"
+                  className="mt-2 overflow-hidden rounded-xl border border-border text-[12px]"
+                >
+                  {(
+                    [
+                      ["Mide", `${ficha.ancho} × ${ficha.alto} px`],
+                      ["Proporción", proporcionLegible(ficha.proporcion)],
+                      ["Formato", `${ficha.formato} · ${pesoLegible(ficha.bytes)}`],
+                      [
+                        "Fondo",
+                        ficha.fondoTransparente
+                          ? "ya viene transparente"
+                          : ficha.conAlfa
+                            ? "trae transparencias sueltas — se recorta al ajustar"
+                            : "opaco — se quita al ajustar",
+                      ],
+                    ] as const
+                  ).map(([k, v]) => (
+                    <div
+                      key={k}
+                      className="flex items-baseline gap-2 bg-secondary/40 px-2.5 py-1.5 odd:bg-card"
+                    >
+                      <dt className="w-24 shrink-0 text-[11px] font-semibold text-muted-foreground">
+                        {k}
+                      </dt>
+                      <dd className="min-w-0 flex-1 font-semibold text-foreground">{v}</dd>
+                    </div>
+                  ))}
+                </dl>
+              )}
+
+              {/* Resolución corta: se avisa, no se rechaza. El bordado se puede
+               * hacer igual; lo que se pierde es el filo del contorno, y quien
+               * atiende tiene que poder pedirle al cliente el archivo bueno
+               * ANTES de que el cliente se vaya. */}
+              {ficha && ficha.lado < LADO_COMODO && (
+                <p
+                  data-testid="aviso-resolucion"
+                  className="mt-2 flex gap-2 rounded-xl border border-warning bg-warning/10 p-2.5 text-[11px] leading-relaxed text-warning-foreground"
+                >
+                  <TriangleAlert className="mt-px size-3.5 shrink-0" aria-hidden />
+                  <span>
+                    El archivo llega a {ficha.lado} px de lado. Por debajo de {LADO_COMODO} px el
+                    contorno se traza sobre escalones de pixel y el borde sale dentado. Si el
+                    cliente todavía está aquí, vale la pena pedirle el original.
+                  </span>
+                </p>
+              )}
             </div>
 
             {/* ── Lo que el sistema encontró ────────────────────────── */}

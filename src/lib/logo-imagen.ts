@@ -463,6 +463,22 @@ export type Encargo = {
    *  en un pecho no se puede montar un bastidor de 28 cm por más grande que
    *  sea el arte. Sin esto, la medida sale creíble y falsa. */
   posicionClave?: string;
+  /* SOLO EL ARTE: recorta, quita el fondo y traza el contorno, y NO escribe en
+   * la bitácora ni el aro ni los centímetros.
+   *
+   * Existe por una contradicción que se veía en pantalla. El arte se prepara
+   * solo en cuanto entra —eso está bien: lo que se borda es el recorte, no el
+   * margen—, y esa corrida dejaba en la bitácora «Se monta en el aro de 11 cm»
+   * y «Medido: 4.3 × 3.4 cm en el aro 11». Esos dos números salen del tamaño
+   * en PIXELES del archivo, que no es una decisión de nadie: la medida de
+   * verdad la deciden la posición, la talla y el tamaño que se elige en el
+   * estudio, y ahí el mismo logotipo quedaba en 10.2 × 8.0 cm dentro de un aro
+   * de 13. El desglose «Qué se le hizo al arte» desmentía, cuatro renglones
+   * más abajo, la respuesta que encabeza la pantalla.
+   *
+   * Con esto la bitácora de la preparación habla solo de lo que la preparación
+   * de verdad hizo. La medida tiene un único dueño. */
+  soloElArte?: boolean;
 };
 
 export type Resultado = {
@@ -691,7 +707,7 @@ export async function ajustarLogotipo(src: string, encargo: Encargo): Promise<Re
    * mirar la posicion, un arte grande terminaba en el aro de 28 cm, que solo
    * se monta en una espalda. En un pecho topa en 13 y en una manga en 11. */
   const tope = encargo.posicionClave ? topeDeLaPosicionElegida(encargo.posicionClave) : null;
-  if (encargo.posicionClave && tope) {
+  if (encargo.posicionClave && tope && !encargo.soloElArte) {
     bitacora.push(`Posicion elegida: ${describirTope(tope)}`);
   }
 
@@ -717,7 +733,7 @@ export async function ajustarLogotipo(src: string, encargo: Encargo): Promise<Re
        *
        * Se guarda, y se dice SOLO si el encaje no pudo. */
       motivoDelAro = elegido.motivo ?? null;
-      if (aro) {
+      if (aro && !encargo.soloElArte) {
         bitacora.push(
           tope
             ? `Se monta en el aro de ${aro} cm, el mas chico donde el logotipo cabe en esta posicion`
@@ -810,7 +826,9 @@ export async function ajustarLogotipo(src: string, encargo: Encargo): Promise<Re
           : `El aro ${aro} no es uno de los que el sistema sabe convertir a centímetros.`,
     });
   } else {
-    bitacora.push(`Medido: ${medidas.anchoCm} × ${medidas.altoCm} cm en el aro ${aro}`);
+    if (!encargo.soloElArte) {
+      bitacora.push(`Medido: ${medidas.anchoCm} × ${medidas.altoCm} cm en el aro ${aro}`);
+    }
     const noCabe = noCabeEnLaPosicion(tope, medidas.anchoCm, medidas.altoCm);
     if (noCabe) dudas.push({ id: "no-cabe-en-la-posicion", que: noCabe });
   }

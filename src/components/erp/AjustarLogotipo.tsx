@@ -559,35 +559,60 @@ export function AjustarLogotipo({
             </div>
           )}
 
-          {/* LA MEDIDA ES EL DATO PROTAGONISTA de esta pantalla: mostrador la
-           * lee de un vistazo, sin bajar a la bitácora. Tarjeta con el mismo
-           * acento (border-primary/30 + bg-brand-50) que ya usa arriba el
-           * botón de técnica elegida, y el número más grande de toda la
-           * pantalla — nada compite con él. */}
-          <div className="mt-4 flex flex-wrap items-end gap-6 rounded-xl border border-primary/30 bg-brand-50 p-4">
-            <div>
-              <span className="block text-[11px] font-bold tracking-wide text-primary uppercase">
-                Medida
-              </span>
-              <p className="font-mono text-4xl font-bold tabular-nums text-foreground">
-                {r.anchoCm != null && r.altoCm != null
-                  ? `${anchoAnimado.toFixed(1)} × ${altoAnimado.toFixed(1)} cm`
-                  : "sin determinar"}
-              </p>
-            </div>
-            {r.aro != null && (
+          {/* LA MEDIDA ES EL DATO PROTAGONISTA... PERO SOLO CUANDO ESTE PANEL
+           * ES LA PANTALLA.
+           *
+           * En `/logotipo` este panel es todo lo que hay, y la medida tiene
+           * que leerse de un vistazo. Dentro del estudio de bordado NO: ahí
+           * arriba ya está la franja navy que contesta lo mismo —medida,
+           * bastidor, tamaño y precio— y este bloque la repetía cuarenta
+           * píxeles más abajo, con su propio número gigante y sus cuatro
+           * datos. Dos respuestas a la misma pregunta en la misma pantalla es
+           * lo que hay que quitar, aunque hoy coincidan: el día que no
+           * coincidan, quien atiende no sabrá a cuál hacerle caso.
+           *
+           * Retocar el arte sí cambia la medida —cambia la proporción— y por
+           * eso la franja de arriba se recalcula sola. Lo que este panel
+           * aporta aquí es lo que la franja no puede enseñar: el antes y el
+           * después del recorte. */}
+          {decideElEstudio ? (
+            <p
+              data-testid="medida-la-decide-el-estudio"
+              className="mt-4 rounded-xl border border-border bg-secondary/50 px-4 py-3 text-xs leading-relaxed text-muted-foreground"
+            >
+              La medida, el bastidor y el precio se recalcularon con este recorte y están{" "}
+              <b className="text-foreground">arriba, en la franja azul</b>. Aquí abajo solo se
+              revisa el arte: que el recorte siga el logotipo y que el fondo se haya ido.
+            </p>
+          ) : (
+            <div className="mt-4 flex flex-wrap items-end gap-6 rounded-xl border border-primary/30 bg-brand-50 p-4">
               <div>
-                <span className="block text-[11px] font-bold tracking-wide text-muted-foreground uppercase">
-                  Aro
+                <span className="block text-[11px] font-bold tracking-wide text-primary uppercase">
+                  Medida
                 </span>
-                <p className="font-mono text-2xl font-bold tabular-nums text-foreground">
-                  {r.aro} cm
+                <p className="font-mono text-4xl font-bold tabular-nums text-foreground">
+                  {r.anchoCm != null && r.altoCm != null
+                    ? `${anchoAnimado.toFixed(1)} × ${altoAnimado.toFixed(1)} cm`
+                    : "sin determinar"}
                 </p>
               </div>
-            )}
-          </div>
+              {r.aro != null && (
+                <div>
+                  <span className="block text-[11px] font-bold tracking-wide text-muted-foreground uppercase">
+                    Aro
+                  </span>
+                  <p className="font-mono text-2xl font-bold tabular-nums text-foreground">
+                    {r.aro} cm
+                  </p>
+                </div>
+              )}
+            </div>
+          )}
 
-          <dl className="mt-3 grid grid-cols-2 gap-x-6 gap-y-1.5 text-sm sm:grid-cols-4">
+          <dl
+            className="mt-3 grid grid-cols-2 gap-x-6 gap-y-1.5 text-sm sm:grid-cols-4"
+            hidden={decideElEstudio}
+          >
             <Dato
               titulo="Tamaño"
               valor={r.idTamano ? NOMBRE_ID_TAMANO[r.idTamano] : "sin determinar"}
@@ -597,9 +622,17 @@ export function AjustarLogotipo({
               titulo="Formato"
               valor={r.lista ? `PNG ${r.lista.ancho} × ${r.lista.alto}` : "—"}
             />
+            {/* EL NOMBRE SALE DE `nombreDeLaPosicion`, que ya está calculado
+             * arriba y sí resuelve las claves del catálogo completo.
+             *
+             * Aquí se buscaba otra vez contra `POSICIONES_PREVIA`, que solo
+             * conoce las cinco claves del flujo rápido. Montado dentro del
+             * estudio —donde la posición llega como `0801DZ`— no encontraba
+             * nada y el renglón decía «Dónde va: —» junto a una medida
+             * calculada precisamente PARA esa posición. */}
             <Dato
               titulo="Dónde va"
-              valor={`${POSICIONES_PREVIA.find((p) => p.clave === posicion)?.nombre ?? "—"}${
+              valor={`${nombreDeLaPosicion}${
                 topeDeLaPosicionElegida(posicion)
                   ? ` · ${describirTope(topeDeLaPosicionElegida(posicion)!)}`
                   : ""
@@ -607,7 +640,11 @@ export function AjustarLogotipo({
             />
           </dl>
 
-          {r.claveTamano?.estado === "preguntar" && (
+          {/* La clave del artículo también la resuelve el estudio —su franja
+           * ya dice LG001A— así que aquí este aviso solo repetía la duda de
+           * un cálculo que no manda, y encima proponía artículos que no
+           * vienen al caso para un pecho (cubrebocas, servilleta). */}
+          {r.claveTamano?.estado === "preguntar" && !decideElEstudio && (
             <div className="mt-3 rounded-xl border border-warning bg-warning/10 p-3">
               <p className="text-[11px] font-bold tracking-wide text-warning-foreground uppercase">
                 Hay más de un artículo para esta combinación

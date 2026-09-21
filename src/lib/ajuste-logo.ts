@@ -450,7 +450,25 @@ function encajar(m: Medida, max: Maximo): { final: Medida; factor: number } {
   const factores: number[] = [];
   if (max.modo === "diametro") {
     /* Con aro no se comparan ancho y alto por separado: un círculo no distingue.
-     * Manda el lado mayor contra el diámetro. */
+     * Manda el lado mayor contra el diámetro.
+     *
+     * Y AQUÍ HAY UNA DISCREPANCIA REGISTRADA, no un descuido. `escalarAlMaximo`
+     * —cuarenta líneas más arriba— INSCRIBE en el círculo: su medida "al
+     * máximo" para un aro de 13 es 10.2 × 8.0 cm, con la diagonal tocando el
+     * aro. Este encaje usa el lado mayor, así que acepta 13.0 × 10.2 cm en el
+     * mismo aro de 13, y esas esquinas se salen del círculo.
+     *
+     * Consecuencia visible en mostrador: tocar el atajo "13 cm de ancho" en un
+     * pecho izquierdo deja una medida que el dibujo del bastidor desmiente.
+     *
+     * NO SE UNIFICA POR CUENTA PROPIA. El lado mayor es la regla literal del
+     * ERP (`ManualMedidasEditor.cs`) y está fijada como tal en
+     * `evals/datos/reglas-v33-ajuste.ts:134`. Inscribir sería MÁS ESTRICTO que
+     * el ERP y bajaría el tamaño cobrable de un logotipo en muchos casos
+     * comunes —se cobraría de menos—, y eso no es una decisión de este
+     * archivo. Queda declarado como hueco para confirmar con UNITAM (§8 de
+     * MASTER-DATOS-REALES.md): o el ERP acepta de verdad ese desborde por las
+     * esquinas, o hay que inscribir en los dos lados. */
     const mayor = Math.max(m.anchoCm, m.altoCm);
     if (mayor > 0) factores.push(max.aroCm! / mayor);
   } else {

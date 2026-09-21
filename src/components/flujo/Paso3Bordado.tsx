@@ -195,7 +195,7 @@ export function Paso3Bordado({
                     }`}
                   >
                     {f ? (
-                      <img src={f.principal} alt="" className="size-7 rounded-lg object-cover" />
+                      <img src={f.mini} alt="" className="size-7 rounded-lg object-cover" />
                     ) : (
                       <span className="grid size-7 place-items-center rounded-lg bg-secondary">
                         <ImageOff className="size-3.5" />
@@ -1311,6 +1311,11 @@ async function prepararElArte(src: string, posicionClave: string): Promise<ArteP
     descripcion: "",
     tecnica: "Bordado",
     posicionClave,
+    /* Aquí solo interesa el recorte. Los centímetros y el aro los decide el
+     * estudio con la posición, la talla y el tamaño elegido; dejar que esta
+     * corrida los escribiera en la bitácora ponía en la misma pantalla dos
+     * medidas distintas del mismo logotipo. */
+    soloElArte: true,
   });
   if (!r.lista) return null;
   return {
@@ -1635,6 +1640,11 @@ function Logo({
              * nada mas. Leer del original es leer tambien el fondo que el
              * recorte acaba de quitar. */
             src={preparado?.png ?? arteComoLlego ?? src}
+            /* Y el crudo aparte, para que el "así lo subió el cliente" sea de
+             * verdad lo que subió: el recorte ya corrió antes de abrir esta
+             * pantalla, así que sin esto el antes y el después eran el mismo
+             * arte y AJUSTAR LOGOTIPO parecía no hacer nada. */
+            crudo={arteComoLlego ?? src}
             onLeido={setMapaLeido}
             onConfirmar={(m) => {
               setMapaLeido(m);

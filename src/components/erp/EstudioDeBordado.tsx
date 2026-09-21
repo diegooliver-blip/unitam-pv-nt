@@ -426,7 +426,34 @@ function Respuesta({ ajuste, lista }: { ajuste: AjusteDeLogotipo; lista: Lista }
    * decir que se borde sin bastidor: se monta igual, y cuál se monta lo decide
    * `aroParaLaPosicion`. */
   const diagonal = Math.sqrt(ajuste.final.anchoCm ** 2 + ajuste.final.altoCm ** 2);
-  const { aro } = aroParaLaPosicion(topeDeLaPosicionElegida(ajuste.posicion.clave), diagonal);
+  const { aro, motivo } = aroParaLaPosicion(
+    topeDeLaPosicionElegida(ajuste.posicion.clave),
+    diagonal,
+  );
+
+  /* LA FRANJA NO PUEDE DECIR «CABE SIN CAMBIOS» MIENTRAS EL BASTIDOR DE AL LADO
+   * AVISA QUE NO CABE, y hasta aquí lo decía.
+   *
+   * Son dos reglas distintas, las dos legítimas, y las dos se enseñan juntas:
+   *
+   *   · `ajuste.cabiaSinAjustar` sale de `encajar` en `ajuste-logo.ts`, que
+   *     usa el LADO MAYOR contra el diámetro — la regla literal del ERP
+   *     (`ManualMedidasEditor.cs`, `ValidaExcedeMedidas`). Para 13.0 × 10.2 cm
+   *     en un aro de 13, el lado mayor es 13: pasa.
+   *   · `aroParaLaPosicion` elige el bastidor por la DIAGONAL, que es la
+   *     condición geométrica de caber DENTRO del círculo. Esa diagonal mide
+   *     16.5 cm: no pasa, y devuelve su motivo.
+   *
+   * Cuál de las dos es la buena es una pregunta para UNITAM y está declarada
+   * como hueco en `ajuste-logo.ts`. Lo que NO se puede hacer mientras tanto es
+   * lo que se hacía: afirmar en grande que cabe sin cambios y desmentirlo en
+   * chico cuatro centímetros a la derecha. Si el bastidor tiene un motivo, la
+   * franja deja de prometer. */
+  const pieDeLaMedida = motivo
+    ? "no cabe entero en el bastidor"
+    : ajuste.cabiaSinAjustar
+      ? "cabe sin cambios"
+      : "se redujo para caber";
   /* LA ÚNICA SUPERFICIE OSCURA DE LA PANTALLA, y es a propósito.
    *
    * Todo lo demás es papel blanco: el catálogo, la medida, el bastidor, el
@@ -449,7 +476,7 @@ function Respuesta({ ajuste, lista }: { ajuste: AjusteDeLogotipo; lista: Lista }
           destacado
           etiqueta="Queda de"
           valor={`${ajuste.final.anchoCm.toFixed(1)} × ${ajuste.final.altoCm.toFixed(1)} cm`}
-          pie={ajuste.cabiaSinAjustar ? "cabe sin cambios" : "se redujo para caber"}
+          pie={pieDeLaMedida}
         />
         <Dato
           etiqueta="Bastidor"
