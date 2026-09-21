@@ -792,12 +792,68 @@ function Editor({
 
   if (!renglon) return null;
 
+  /* LOS CUATRO PASOS, PARA LA TIRA DE ARRIBA. Uno por pregunta, con su
+   * respuesta ya contestada: la tira es el "dónde estoy" y el "qué llevo" a la
+   * vez, y sustituye a los cuatro renglones encogidos que antes ocupaban media
+   * columna. */
+  const pasos = [
+    {
+      n: 1,
+      corto: "Prenda",
+      hecho: prendaLista,
+      resumen: partida.descripcion,
+      salta: !preguntarPrenda,
+    },
+    { n: 2, corto: "Lugar", hecho: Boolean(el), resumen: el ? pos.nombre : null, salta: false },
+    {
+      n: 3,
+      corto: "Qué va",
+      hecho: contestado3,
+      resumen: !el
+        ? null
+        : el.modo === "texto"
+          ? el.texto.texto.trim() || null
+          : el.arteDelCliente
+            ? "Arte del cliente"
+            : nombreDeLogo(el.logo, el.logoNombre),
+      salta: false,
+    },
+    {
+      n: 4,
+      corto: "Tamaño",
+      hecho: contestado3 && paso !== 4,
+      resumen: el ? NOMBRE_TAMANO[el.tamano] : null,
+      salta: false,
+    },
+  ].filter((x) => !x.salta);
+
   return (
-    <div className="mt-4 grid gap-5 lg:grid-cols-[minmax(0,1fr)_600px]">
-      {/* ═══ IZQUIERDA · todas las opciones ═══ */}
-      {/* El espaciado entre bloques ya lo pone cada Bloque (borde superior +
-       * relleno): un space-y aquí encima lo duplicaría. */}
-      <div className="[&>section]:stagger">
+    /* ═══ UNA SOLA COLUMNA, Y LA PRENDA AL CENTRO ══════════════════════════
+     *
+     * REPORTADO, y van varias veces: "no me gusta, se tienen que hacer muchos
+     * clicks, por qué no sale la imagen de la prenda en el centro en pantalla
+     * grande y arriba las opciones, que vayan apareciendo y desapareciendo".
+     *
+     * Estaba en dos columnas —todas las preguntas a la izquierda, la prenda
+     * arrinconada a la derecha—, y esa forma obliga a las dos cosas que se
+     * reclaman: la prenda sale chica aunque sea lo único que el cliente mira, y
+     * las preguntas se apilan en vertical, así que hay que bajar para llegar a
+     * la siguiente.
+     *
+     * Ahora manda la prenda. Arriba, una tira con los cuatro pasos —dónde vas y
+     * qué llevas contestado, de un vistazo— y debajo SOLO la pregunta abierta,
+     * en horizontal. Al contestar, esa pregunta se va y entra la siguiente: las
+     * opciones aparecen y desaparecen sobre la prenda, que no se mueve. */
+    <div className="mt-4">
+      {/* LAS OPCIONES NO EMPUJAN LA PRENDA.
+       *
+       * El paso 4 trae tamaño, técnica, producción prioritaria, la nota y la
+       * autorización: entre todo, la prenda se iba abajo del pliegue y había
+       * que bajar para ver dónde queda el bordado —que es lo único que el
+       * cliente mira—. Con un tope de alto, la zona de preguntas desplaza
+       * dentro de sí misma y la prenda se queda donde está, pase lo que pase
+       * en el paso abierto. En pantalla chica no aplica: ahí sí se baja. */}
+      <div className="lg:max-h-[46vh] lg:overflow-y-auto lg:overscroll-contain lg:pr-1.5">
         {/* ═══ LAS TALLAS, SIEMPRE A LA VISTA Y DICIENDO LA VERDAD ═══════
          *
          * REPORTADO: "no sé cuándo estoy escogiendo las de cierta talla, y por
@@ -883,6 +939,73 @@ function Editor({
             </div>
           </div>
         )}
+
+        {/* ── LA TIRA DE PASOS ────────────────────────────────────────────
+         * Dónde vas y qué llevas, en un renglón. Sustituye a los cuatro
+         * bloques encogidos que antes se apilaban en vertical: decían lo mismo
+         * y costaban media pantalla. Cada pastilla es tocable, así que volver
+         * a un paso sigue siendo un toque. */}
+        <ol className="mb-4 flex flex-wrap items-stretch gap-1.5" data-testid="tira-de-pasos">
+          {pasos.map((p) => {
+            const act = paso === p.n;
+            return (
+              <li key={p.n} className="min-w-0 flex-1 basis-36">
+                <button
+                  type="button"
+                  onClick={() => setAMano(p.n)}
+                  aria-current={act ? "step" : undefined}
+                  className={`press flex min-h-16 w-full flex-col justify-center gap-0.5 rounded-xl border-2 px-3 py-2 text-left transition-colors ${
+                    act
+                      ? "border-primary bg-primary text-primary-foreground shadow-[var(--shadow-soft)]"
+                      : p.hecho
+                        ? "border-success/45 bg-success/8"
+                        : "border-dashed border-border bg-card"
+                  }`}
+                >
+                  <span className="flex items-center gap-1.5">
+                    {p.hecho && !act ? (
+                      <Check className="size-3.5 shrink-0 text-success" strokeWidth={3.5} />
+                    ) : (
+                      <span
+                        className={`grid size-4 shrink-0 place-items-center rounded-full text-[10px] font-bold ${
+                          act ? "bg-primary-foreground/25" : "bg-secondary text-muted-foreground"
+                        }`}
+                      >
+                        {p.n}
+                      </span>
+                    )}
+                    <span
+                      className={`truncate text-[10px] font-bold tracking-[0.12em] uppercase ${
+                        act
+                          ? "text-primary-foreground/90"
+                          : p.hecho
+                            ? "text-success"
+                            : "text-muted-foreground"
+                      }`}
+                    >
+                      {p.corto}
+                    </span>
+                  </span>
+                  <span
+                    className={`truncate text-[12px] leading-tight font-semibold ${
+                      act
+                        ? "text-primary-foreground"
+                        : p.hecho
+                          ? "text-foreground"
+                          : "text-muted-foreground/70"
+                    }`}
+                  >
+                    {/* Solo se enseña la respuesta de un paso CONTESTADO. Sin
+                     * esto la tira decía "Arte del cliente" y "Chico" —los
+                     * valores por omisión— en pasos que nadie había tocado, y
+                     * la pantalla afirmaba respuestas que el cliente no dio. */}
+                    {p.hecho ? (p.resumen ?? "—") : "—"}
+                  </span>
+                </button>
+              </li>
+            );
+          })}
+        </ol>
 
         {/* RESUMEN: la ayuda que traía este bloque ("cada talla puede llevar
          * logotipos distintos") ya la dice cada botón de abajo —"N
@@ -1349,10 +1472,24 @@ function Editor({
         )}
       </div>
 
-      {/* ═══ DERECHA · la prenda, en chico y pegajosa ═══ */}
-      <div className="lg:sticky lg:top-[6.5rem] lg:self-start">
+      {/* ═══ LA PRENDA · al centro y grande, que es lo que se mira ═══
+       *
+       * Estaba a la derecha, en una columna de 600 px que en tablet se
+       * encogía a 520. Es la única pieza que el cliente mira por encima del
+       * mostrador —"¿así me va a quedar?"— y competía por el ancho con siete
+       * preguntas. Ahora las preguntas van arriba, una a la vez, y la prenda
+       * se queda con el centro entero. */}
+      <div className="mt-6">
         <div
-          className={`relative mx-auto max-w-[520px] overflow-hidden rounded-2xl border border-border bg-secondary lg:max-w-none ${
+          /* EL ANCHO SALE DEL ALTO DE LA PANTALLA, no al revés.
+           *
+           * La foto es 3:4, así que un `max-w` de 640 px la deja de 853 de
+           * alto: con las opciones encima había que bajar para verle el pecho
+           * a la prenda, que es justo donde va el bordado. Fijando el ancho en
+           * `56vh × 0.75` el alto queda en 56 vh —la prenda entera, con sus
+           * opciones arriba, sin mover la pantalla— y la proporción no se
+           * toca, que es lo que mantiene válidas las coordenadas del bordado. */
+          className={`relative mx-auto w-full max-w-[min(640px,calc(56vh*0.75))] overflow-hidden rounded-3xl border border-border bg-secondary shadow-[var(--shadow-soft)] ${
             generando ? "skeleton" : ""
           }`}
         >
@@ -1482,7 +1619,7 @@ function Editor({
                     act ? "border-primary" : "border-transparent opacity-65"
                   }`}
                 >
-                  <img src={url} alt={nombre} className="h-16 w-12 object-cover" />
+                  <img src={url} alt={nombre} className="h-20 w-15 object-cover" />
                   <span className="sr-only">{nombre}</span>
                 </button>
               );
@@ -1563,59 +1700,27 @@ function Bloque({
   resumen?: React.ReactNode;
   onAbrir?: () => void;
 }) {
-  const tocable = Boolean(onAbrir) && !abierto;
+  /* CERRADO NO SE PINTA. Antes cada paso contestado dejaba un renglón con su
+   * palomita y su "Cambiar"; cuatro de esos, apilados, eran media pantalla
+   * diciendo lo que la tira de pasos de arriba ahora dice en un renglón. La
+   * pregunta abierta se queda sola con la prenda, que es lo que el cliente
+   * mira. */
+  if (!abierto) return null;
 
-  if (!abierto) {
-    return (
-      <section className="border-t border-border/60 first:border-t-0">
-        <button
-          type="button"
-          onClick={onAbrir}
-          disabled={!tocable}
-          aria-expanded={false}
-          className={`press flex min-h-16 w-full items-center gap-3 py-3.5 text-left disabled:cursor-default ${
-            hecho ? "" : "opacity-45"
-          }`}
-        >
-          <span
-            className={`grid size-9 shrink-0 place-items-center rounded-full font-marca text-base font-semibold ${
-              hecho ? "bg-success text-white" : "bg-secondary text-muted-foreground"
-            }`}
-          >
-            {hecho ? <Check className="size-4" strokeWidth={3.5} /> : n}
-          </span>
-          <span className="min-w-0 flex-1">
-            <span className="block truncate text-[13px] font-bold text-foreground">{titulo}</span>
-            {hecho && resumen && (
-              <span className="mt-0.5 block truncate text-[12px] text-muted-foreground">
-                {resumen}
-              </span>
-            )}
-          </span>
-          {hecho && (
-            <span className="shrink-0 text-[11px] font-bold text-azure underline decoration-dotted">
-              Cambiar
-            </span>
-          )}
-        </button>
-      </section>
-    );
-  }
-
+  /* LA PREGUNTA ABIERTA, SOLA Y GRANDE.
+   *
+   * Sin el círculo del número —la tira de arriba ya dice en cuál vas— y con el
+   * título al tamaño que le toca a lo único que hay que contestar. La
+   * tipografía de marca (Playfair) separa la PREGUNTA de las opciones y del
+   * resto de la pantalla, que van en Geist: el contraste entre las dos es la
+   * señal de jerarquía, no el tamaño solo. */
   return (
-    <section className="entra-escena border-t border-border/60 py-5 first:border-t-0 first:pt-0">
-      <div className="mb-3 flex items-start gap-3">
-        <span className="mt-0.5 grid size-9 shrink-0 place-items-center rounded-full bg-navy font-marca text-base font-semibold text-white">
-          {n}
-        </span>
-        <div className="min-w-0">
-          <h3 className="font-marca text-xl leading-tight font-semibold text-foreground">
-            {titulo}
-          </h3>
-          {ayuda && <p className="mt-1 text-xs leading-snug text-muted-foreground">{ayuda}</p>}
-        </div>
-      </div>
-      {children}
+    <section className="entra-escena" data-paso={n}>
+      <h3 className="font-marca text-2xl leading-tight font-semibold text-balance text-foreground sm:text-3xl">
+        {titulo}
+      </h3>
+      {ayuda && <p className="mt-1 text-[13px] leading-snug text-muted-foreground">{ayuda}</p>}
+      <div className="mt-3.5">{children}</div>
     </section>
   );
 }

@@ -113,24 +113,33 @@ export function FichaDelPedido({
   const resueltosAnimados = Math.round(useContador(resueltos));
 
   return (
-    <article className="hoja mx-auto w-full max-w-2xl overflow-hidden rounded-2xl">
-      {total > 0 && (
-        <header className="flex items-center gap-3 border-b border-border px-4 py-3">
-          <AnilloAvance avance={avanceDe(huecos)} />
-          <p className="text-[11px] text-muted-foreground">
-            <span className="font-semibold tabular-nums text-foreground">{resueltosAnimados}</span>{" "}
-            de <span className="font-semibold tabular-nums text-foreground">{total}</span> renglones
-            escritos
+    /* EL TICKET. Ver `@utility ticket` en `styles-escena.css`: el dentado, los
+     * renglones de puntos y la tipografía de ancho fijo son lo que hace que
+     * esto se lea como el papel que el cliente se lleva y no como la séptima
+     * tarjeta blanca de la pantalla. */
+    <article className="ticket mx-auto w-full max-w-2xl" data-testid="ticket-del-pedido">
+      <header className="px-4 pb-3 text-center">
+        <p className="font-marca text-lg leading-none font-semibold text-foreground">UNITAM</p>
+        <p className="mt-1 text-[10px] tracking-[0.22em] text-muted-foreground uppercase">
+          Uniformes de Tampico
+        </p>
+        {total > 0 && (
+          <p className="mt-2.5 flex items-center justify-center gap-2 text-[11px] text-muted-foreground">
+            <AnilloAvance avance={avanceDe(huecos)} />
+            <span className="font-mono tabular-nums">
+              {resueltosAnimados}/{total}
+            </span>
+            renglones escritos
           </p>
-        </header>
-      )}
+        )}
+      </header>
 
       {bloques.map(({ bloque, huecos: renglones }, i) => (
-        <section key={bloque} className={i > 0 ? "border-t border-border" : undefined}>
+        <section key={bloque} className={i > 0 ? "ticket-corte" : undefined}>
           {/* 10px es ilegible en tablet -por debajo de 11px deja de leerse-;
            * sube a 11px, la misma medida que ya usa el renglón "N de M
            * renglones escritos" del encabezado. */}
-          <h3 className="px-4 pt-3.5 pb-1 text-[11px] font-bold tracking-[0.14em] text-muted-foreground uppercase">
+          <h3 className="px-4 pt-3.5 pb-1 text-center font-mono text-[11px] font-bold tracking-[0.2em] text-muted-foreground uppercase">
             {bloque}
           </h3>
           <div className="pb-2">
@@ -154,9 +163,7 @@ export function FichaDelPedido({
 
       {/* Sin pregunta viva, lo que venga de fuera cierra la hoja: el gesto de
        * cerrar el pedido pertenece al documento, no a una barra flotante. */}
-      {!hayPregunta && children && (
-        <div className="border-t border-border px-3 pt-3 pb-3">{children}</div>
-      )}
+      {!hayPregunta && children && <div className="ticket-corte px-3 pt-3 pb-3">{children}</div>}
     </article>
   );
 }

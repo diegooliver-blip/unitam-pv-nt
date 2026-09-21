@@ -680,3 +680,73 @@ html {
     animation: fade var(--duration-base) var(--ease-out-expo) both !important;
   }
 }
+
+/* ── EL TICKET · el documento del pedido, con forma de documento ──────────
+ *
+ * REPORTADO: "que tenga un diseño de ticket realmente".
+ *
+ * La ficha del pedido era una tarjeta blanca con esquinas redondas, igual que
+ * las otras seis tarjetas de la pantalla. Se leía como un panel más, no como
+ * el papel que el cliente se va a llevar, y por eso nadie la miraba mientras
+ * se armaba el pedido.
+ *
+ * Un ticket se reconoce por tres cosas, y las tres son CSS: el borde dentado
+ * de arriba y de abajo —donde se cortó del rollo—, los renglones separados por
+ * puntos en vez de por líneas, y los números en una tipografía de ancho fijo
+ * para que las columnas cuadren solas. Nada de esto es adorno: es lo que hace
+ * que se lea como una cuenta y no como una tarjeta.
+ *
+ * SIN ESQUINAS REDONDAS. El papel térmico no las tiene, y ponérselas es
+ * justo el detalle que delata a una interfaz que imita un objeto sin mirarlo.
+ */
+@utility ticket {
+  background-color: #fffdf8;
+  color: var(--foreground);
+  border-radius: 0;
+  /* El dentado de arriba y abajo, con el corte hecho por la máscara: así el
+   * papel se recorta de verdad en vez de dibujarse un triangulito encima. */
+  --diente: 11px;
+  padding-block: calc(var(--diente) * 0.7);
+  mask-image:
+    radial-gradient(var(--diente) at 50% 0, #0000 98%, #000 101%) 0 0 / calc(var(--diente) * 2) 100%
+      repeat-x,
+    radial-gradient(var(--diente) at 50% 100%, #0000 98%, #000 101%) 0 100% /
+      calc(var(--diente) * 2) 100% repeat-x,
+    linear-gradient(#000 0 0);
+  mask-composite: intersect;
+  -webkit-mask-composite: source-in;
+  box-shadow:
+    0 2px 4px rgb(0 0 0 / 14%),
+    0 26px 50px -22px rgb(0 0 0 / 45%);
+}
+
+/* El renglón del ticket: etiqueta a la izquierda, valor a la derecha, y entre
+ * los dos los puntos que en un recibo unen las dos columnas. */
+.ticket-linea {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+}
+.ticket-linea::after {
+  content: "";
+  order: 1;
+  flex: 1 1 auto;
+  min-width: 1.5rem;
+  translate: 0 -0.2em;
+  border-bottom: 1px dotted color-mix(in oklab, var(--foreground) 28%, transparent);
+}
+.ticket-linea > :last-child {
+  order: 2;
+}
+
+/* La separación entre apartados es una línea de guiones, como el corte de un
+ * recibo, no un borde sólido de tarjeta. */
+.ticket-corte {
+  border-top: 1px dashed color-mix(in oklab, var(--foreground) 24%, transparent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ticket {
+    box-shadow: 0 1px 3px rgb(0 0 0 / 18%);
+  }
+}

@@ -122,7 +122,7 @@ export function RenglonFicha({
       <span className="min-w-0">
         {hueco.valor ? (
           <span
-            className={`block text-[15px] leading-6 font-semibold tabular-nums ${
+            className={`block font-mono text-[14px] leading-6 font-semibold tabular-nums ${
               seEscribe ? "tinta " : ""
             }${
               hueco.estado === "propuesto"
