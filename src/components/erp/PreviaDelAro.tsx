@@ -118,7 +118,7 @@ export function PreviaDelAro({
   /* El lienzo se escala al mayor de los dos, para que nunca se salga del marco
    * aunque el logotipo exceda al aro: justo ese caso es el que hay que ver. */
   const mayor = Math.max(aro ?? 0, diagonal, 1);
-  const LADO = 176;
+  const LADO = 232;
   const pxPorCm = (LADO * 0.86) / mayor;
   const dAro = (aro ?? 0) * pxPorCm;
   const wLogo = anchoCm * pxPorCm;
@@ -126,12 +126,12 @@ export function PreviaDelAro({
   const seSale = aro != null && diagonal > aro;
 
   return (
-    <div className="flex gap-3" data-testid="previa-del-aro">
-      <div className="shrink-0">
+    <div className="flex flex-wrap items-start gap-4" data-testid="previa-del-aro">
+      <div className="mx-auto shrink-0">
         <div
           ref={lienzo}
-          className={`relative rounded-xl border border-border bg-background ${
-            onEscalar ? "cursor-ns-resize" : ""
+          className={`relative rounded-2xl border-2 border-border bg-background ${
+            onEscalar ? "lienzo-vivo" : ""
           }`}
           style={{ width: LADO, height: LADO, overscrollBehavior: "contain" }}
           role="group"
@@ -142,7 +142,7 @@ export function PreviaDelAro({
             <span
               aria-hidden
               className={`absolute rounded-full border-2 border-dashed ${
-                seSale ? "border-destructive" : "border-primary/60"
+                seSale ? "aro-alerta border-destructive" : "aro-respira border-azure/65"
               }`}
               style={{
                 width: dAro,
@@ -159,7 +159,7 @@ export function PreviaDelAro({
               aria-hidden
               data-testid="logo-en-el-aro"
               data-version={hayDosVersiones && verOriginal ? "antes" : "despues"}
-              className={`absolute object-contain ${seSale ? "ring-2 ring-destructive" : ""}`}
+              className={`aterriza absolute object-contain ${seSale ? "ring-2 ring-destructive" : ""}`}
               style={{
                 width: wLogo,
                 height: hLogo,
@@ -193,18 +193,18 @@ export function PreviaDelAro({
               onClick={() => onEscalar(1 / PASO_RUEDA)}
               data-testid="achicar-logo"
               aria-label="Achicar el logotipo"
-              className="press rounded-lg border border-border bg-background p-1.5 text-muted-foreground"
+              className="press grid size-11 place-items-center rounded-xl border-2 border-border bg-card text-foreground active:border-azure"
             >
-              <Minus className="size-3.5" aria-hidden />
+              <Minus className="size-4.5" aria-hidden />
             </button>
             <button
               type="button"
               onClick={() => onEscalar(PASO_RUEDA)}
               data-testid="agrandar-logo"
               aria-label="Agrandar el logotipo"
-              className="press rounded-lg border border-border bg-background p-1.5 text-muted-foreground"
+              className="press grid size-11 place-items-center rounded-xl border-2 border-border bg-card text-foreground active:border-azure"
             >
-              <Plus className="size-3.5" aria-hidden />
+              <Plus className="size-4.5" aria-hidden />
             </button>
             <span className="text-[10px] leading-tight text-muted-foreground">
               o rueda el mouse
@@ -240,7 +240,7 @@ export function PreviaDelAro({
         )}
       </div>
 
-      <div className="min-w-0 flex-1 text-xs">
+      <div className="min-w-[13rem] flex-1 text-xs">
         <p className="font-semibold text-foreground" data-testid="aro-elegido">
           {aro != null ? `Bastidor de ${aro} cm` : "Sin bastidor posible"}
         </p>
@@ -298,10 +298,10 @@ function BotonVersion({
       onClick={onClick}
       data-testid={testid}
       aria-pressed={activo}
-      className={`press flex-1 rounded-lg border px-2 py-1 text-[11px] font-bold ${
+      className={`press min-h-11 flex-1 rounded-xl border-2 px-2 text-[12px] font-bold transition-colors duration-200 ${
         activo
-          ? "border-primary bg-primary text-primary-foreground"
-          : "border-border bg-background text-muted-foreground"
+          ? "border-azure bg-azure-soft text-foreground"
+          : "border-border bg-card text-muted-foreground"
       }`}
     >
       {texto}

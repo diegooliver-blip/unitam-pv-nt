@@ -39,6 +39,19 @@ async function hastaElPaso3(page: Page) {
    * dentro ese hueco es el bordado—, así que el botón intermedio que antes
    * había que oprimir aquí ya no existe. */
   await expect(page.getByRole("heading", { name: /personaliza el bordado/i })).toBeVisible();
+
+  /* SE ELIGE EL LUGAR ANTES DE SUBIR EL ARTE, y hace falta decirlo aquí porque
+   * durante un tiempo no hizo falta.
+   *
+   * La posición ya no viene puesta: es una decisión de producto con su razón
+   * escrita en `Paso3Bordado.tsx` —«LA POSICIÓN YA NO SE PONE SOLA, y eso es el
+   * rediseño, no un descuido»—. Mientras no hay posición no hay `Eleccion`, y
+   * sin `Eleccion` la pregunta «¿qué va?» no se pinta: no existe el panel del
+   * logotipo ni su campo de archivo. Este archivo se escribió antes de ese
+   * cambio y seguía subiendo el arte a una pantalla que ya no estaba ahí, que
+   * es por lo que los dieciséis casos caían en el primer paso. */
+  await page.getByTestId("parte-Pecho-izquierdo").click();
+  await expect(page.getByTestId("de-donde-sale")).toBeVisible();
 }
 
 async function subirArte(page: Page) {
@@ -55,7 +68,7 @@ async function subirArte(page: Page) {
     x.fillRect(200, 0, 100, 100);
     return c.toDataURL("image/png");
   });
-  await page.setInputFiles('input[type="file"]', {
+  await page.setInputFiles('[data-testid="de-donde-sale"] input[type="file"]', {
     name: "arte.png",
     mimeType: "image/png",
     buffer: Buffer.from(png.split(",")[1]!, "base64"),
@@ -111,10 +124,19 @@ test("la técnica que viene puesta es bordado dry action", async ({ page }) => {
     .getByTestId("recibimos-tu-logo")
     .getByRole("button", { name: /Cerrar/ })
     .click();
-  /* 7 de cada 10 pedidos la usan; traer otra obliga a cambiarla siempre. La
-   * técnica elegida es el botón que va en navy. */
+  /* 7 de cada 10 pedidos la usan; traer otra obliga a cambiarla siempre.
+   *
+   * LO QUE SE COMPRUEBA ES QUE ESTÁ ELEGIDA, no de qué color se pinta, y esto
+   * decía navy. Dejó de ser cierto con LA REGLA DE LA SOLA OSCURIDAD que está
+   * escrita en `Paso3Bordado.tsx`: dentro de una hoja hay UNA superficie oscura
+   * como máximo —la pastilla del paso en el que vas— y todo lo demás que está
+   * seleccionado pasa al lavado de marca con borde primario. Llegaron a competir
+   * siete manchas navy en la misma pantalla.
+   *
+   * `aria-pressed` es lo que de verdad hay que afirmar: es el estado, no su
+   * pintura, y no se rompe la próxima vez que cambie la paleta. */
   const elegida = page.getByRole("button", { name: "Bordado dry action", exact: true });
-  await expect(elegida).toHaveClass(/bg-navy/);
+  await expect(elegida).toHaveAttribute("aria-pressed", "true");
 });
 
 test("el hilo se cambia ahí mismo, sin ir a otra pantalla", async ({ page }) => {

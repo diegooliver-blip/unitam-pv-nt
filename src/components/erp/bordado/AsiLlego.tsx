@@ -1,0 +1,549 @@
+import { useEffect, useMemo, useState } from "react";
+import {
+  Check,
+  ChevronRight,
+  Pencil,
+  Ruler,
+  Search,
+  Sparkles,
+  TriangleAlert,
+  X,
+} from "lucide-react";
+import { leerColoresDelArte } from "@/lib/leer-colores";
+import {
+  areasHuerfanas,
+  asignarHilo,
+  buscarHilo,
+  confirmarMapa,
+  type MapaDeHilos as Mapa,
+} from "@/lib/hilos-mapa";
+import { AVISO_SUGERENCIA, CATALOGO_PARA_BUSCAR } from "@/lib/catalogo-hilos";
+import {
+  LADO_COMODO,
+  leerFichaDelArchivo,
+  pesoLegible,
+  proporcionLegible,
+  type FichaDelArchivo,
+} from "@/lib/ficha-del-archivo";
+import { SobreLaPantalla } from "@/components/SobreLaPantalla";
+
+/* ═══════════════════════════════════════════════════════════════════════════
+ * «¡RECIBIMOS TU LOGO!» · lo primero que se ve cuando entra el arte
+ * ═══════════════════════════════════════════════════════════════════════════
+ *
+ * LO QUE SE CONSERVA, porque era lo correcto: el sistema llega con el trabajo
+ * hecho. Abre diciendo que recibió el logotipo, lo enseña, y enseña los hilos
+ * que encontró. Lo único que queda es lo que de verdad es de la persona
+ * —confirmar que esos son, o entrar a corregirlos—. Es una pantalla de
+ * confirmación, no de captura.
+ *
+ * LO QUE CAMBIA, y por qué:
+ *
+ *   · EL ARTE MANDA. Estaba en una columna de 320 px, a la izquierda, con una
+ *     tabla de cuatro renglones debajo que ocupaba casi tanto como la imagen.
+ *     El logotipo del cliente es LO ÚNICO que el cliente está mirando sobre el
+ *     mostrador: va grande, al centro, y llega aterrizando, no apareciendo.
+ *
+ *   · LA FICHA DEL ARCHIVO SE ENCOGIÓ A CUATRO PASTILLAS. Los píxeles, la
+ *     proporción, el formato y el fondo siguen estando —son lo que se puede
+ *     afirmar del arte sin tocarlo— pero como dato de apoyo, no como tabla.
+ *     Cuatro renglones de `dl` a un palmo del logotipo competían con él.
+ *
+ *   · LOS HILOS SE PRESENTAN DE UNO EN UNO. Eran una lista de renglones
+ *     idénticos que aparecía de golpe; era imposible ver de reojo cuántos
+ *     había. Ahora entran escalonados, con su mancha de color creciendo al
+ *     final de cada entrada, que es donde tiene que caer la vista.
+ *
+ *   · Y HAY UN SOLO CAMINO PRINCIPAL. Sigue habiendo dos botones al pie porque
+ *     son dos cosas distintas —«sí, son esos» y «déjame ajustarlo»— pero ya no
+ *     pesan casi igual: el primero es la respuesta de nueve de cada diez
+ *     logotipos.
+ *
+ * NO HAY CENTÍMETROS EN ESTA PANTALLA, y es a propósito: un mapa de bits no
+ * los tiene. Los centímetros los deciden la posición, el aro y la talla, y
+ * salen del ajuste. Lo único del archivo que sobrevive al ajuste es su
+ * proporción, y eso sí está.
+ */
+
+type Props = {
+  /** De dónde se leen los colores. Es el arte YA PREPARADO —PNG con alfa,
+   *  recortado al contorno— porque ahí no hay fondo que compita como si fuera
+   *  un hilo más. */
+  src: string;
+  /** EL ARTE TAL COMO LO SUBIÓ EL CLIENTE. Hace falta aparte porque el recorte
+   *  corre solo al recibir el archivo: sin el crudo, «así lo subió el cliente»
+   *  enseñaba un arte que el sistema ya había trabajado, y AJUSTAR LOGOTIPO
+   *  parecía no hacer nada —que es el reporte que llegó de mostrador—. */
+  crudo?: string | undefined;
+  /** Se avisa en cuanto el sistema termina de leer, ANTES de que nadie
+   *  confirme: lo que ya se leyó no se tira porque la pantalla se cierre. */
+  onLeido?: (mapa: Mapa) => void;
+  onConfirmar: (mapa: Mapa) => void;
+  onAjustarHilos: (mapa: Mapa) => void;
+  onAjustarMedidas: () => void;
+  onCerrar: () => void;
+};
+
+export function AsiLlego({
+  src,
+  crudo,
+  onLeido,
+  onConfirmar,
+  onAjustarHilos,
+  onAjustarMedidas,
+  onCerrar,
+}: Props) {
+  const [mapa, setMapa] = useState<Mapa | null>(null);
+  const [fallo, setFallo] = useState(false);
+  /* Qué hilo se está cambiando, y con qué se está buscando. Cambiar un hilo
+   * aquí mismo evita el viaje al estudio, que era el camino largo para la
+   * corrección más común: «ese rojo no, el otro». */
+  const [cambiando, setCambiando] = useState<string | null>(null);
+  const [termino, setTermino] = useState("");
+  const [ficha, setFicha] = useState<FichaDelArchivo | null>(null);
+  /* El detalle del archivo, cerrado. Las cuatro pastillas de arriba contestan
+   * la pregunta normal; esto contesta la de quien va a pelear con el arte. */
+  const [verArchivo, setVerArchivo] = useState(false);
+
+  /* Corre solo. Es la diferencia entre un sistema que ayuda y uno que espera
+   * que le pidan ayuda. */
+  useEffect(() => {
+    let vivo = true;
+    setMapa(null);
+    setFallo(false);
+    void leerColoresDelArte(src).then((m) => {
+      if (!vivo) return;
+      if (m) {
+        setMapa(m);
+        onLeido?.(m);
+      } else setFallo(true);
+    });
+    return () => {
+      vivo = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [src]);
+
+  /** Lo que se enseña como «así llegó»: el crudo si lo hay, y si no el mismo
+   *  arte del que se leen los colores —quien no nos pase el crudo no se queda
+   *  sin previa—. */
+  const comoLlego = crudo ?? src;
+
+  useEffect(() => {
+    let vivo = true;
+    setFicha(null);
+    void leerFichaDelArchivo(comoLlego).then((f) => vivo && setFicha(f));
+    return () => {
+      vivo = false;
+    };
+  }, [comoLlego]);
+
+  const resultados = useMemo(
+    () => (termino.trim() === "" ? [] : buscarHilo(CATALOGO_PARA_BUSCAR, termino).slice(0, 6)),
+    [termino],
+  );
+
+  const areas = mapa?.areas ?? [];
+  const huerfanas = mapa ? areasHuerfanas(mapa).length : 0;
+  const cuantos = areas.length;
+  const resolucionCorta = ficha != null && ficha.lado < LADO_COMODO;
+
+  return (
+    <SobreLaPantalla>
+      <div
+        className="fixed inset-0 z-50 flex flex-col bg-background"
+        data-testid="recibimos-tu-logo"
+      >
+        {/* ── La cabecera ────────────────────────────────────────────────
+         * Playfair grande porque es el momento de la pantalla: el logotipo del
+         * cliente acaba de llegar al mostrador. */}
+        <header className="flex shrink-0 items-start justify-between gap-4 border-b border-border px-5 py-4 sm:px-8">
+          <div className="min-w-0">
+            <p className="flex items-center gap-1.5 text-[11px] font-bold tracking-[0.16em] text-success uppercase">
+              <Check className="palomea size-3.5" strokeWidth={3.5} aria-hidden />
+              Ya está aquí
+            </p>
+            <h2 className="mt-1 font-marca text-2xl leading-tight font-semibold text-foreground sm:text-[32px]">
+              ¡Recibimos tu logo!
+            </h2>
+          </div>
+          <button
+            type="button"
+            onClick={onCerrar}
+            className="press grid size-11 shrink-0 place-items-center rounded-xl border border-border bg-card text-muted-foreground"
+            aria-label="Cerrar"
+          >
+            <X className="size-4.5" aria-hidden />
+          </button>
+        </header>
+
+        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-5 py-6 sm:px-8">
+          <div className="m-auto grid w-full max-w-6xl items-start gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,420px)] lg:gap-12">
+            {/* ═══ EL ARTE, GRANDE ═════════════════════════════════════ */}
+            <section className="min-w-0">
+              <p className="text-[11px] font-bold tracking-[0.16em] text-muted-foreground uppercase">
+                Así lo subió el cliente
+              </p>
+
+              <div className="mt-2.5 grid aspect-[4/3] w-full place-items-center overflow-hidden rounded-3xl border border-border bg-[repeating-conic-gradient(#0000_0_25%,#8881_0_50%)_50%/18px_18px] p-5 shadow-[var(--shadow-soft)] sm:p-8">
+                <img
+                  src={comoLlego}
+                  alt="Logotipo que subió el cliente"
+                  data-testid="previa-recibida"
+                  className="aterriza max-h-full max-w-full object-contain"
+                />
+              </div>
+
+              {/* ── LAS CUATRO PASTILLAS DEL ARCHIVO ────────────────────
+               * Lo que se puede afirmar del arte sin tocarlo. Como pastillas y
+               * no como tabla: son apoyo del logotipo, no un dato del mismo
+               * peso que él. */}
+              {ficha && (
+                <ul
+                  className="mt-3 flex flex-wrap gap-1.5"
+                  data-testid="ficha-del-archivo"
+                  aria-label="Lo que trae el archivo"
+                >
+                  {(
+                    [
+                      ["Mide", `${ficha.ancho} × ${ficha.alto} px`, resolucionCorta],
+                      ["Proporción", proporcionLegible(ficha.proporcion), false],
+                      ["Formato", `${ficha.formato} · ${pesoLegible(ficha.bytes)}`, false],
+                      [
+                        "Fondo",
+                        ficha.fondoTransparente
+                          ? "ya viene transparente"
+                          : ficha.conAlfa
+                            ? "trae transparencias sueltas — se recorta al ajustar"
+                            : "opaco — se quita al ajustar",
+                        false,
+                      ],
+                    ] as const
+                  ).map(([k, v, alerta], i) => (
+                    <li
+                      key={k}
+                      style={{ ["--i" as string]: String(i) }}
+                      className={`brota flex items-baseline gap-1.5 rounded-xl border px-2.5 py-1.5 text-[12px] ${
+                        alerta
+                          ? "border-warning bg-warning/10 text-warning-foreground"
+                          : "border-border bg-card"
+                      }`}
+                    >
+                      <span className="text-[10px] font-bold tracking-[0.12em] text-muted-foreground uppercase">
+                        {k}
+                      </span>
+                      <span className="font-semibold text-foreground">{v}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+
+              {/* Resolución corta: se avisa, no se rechaza. El bordado se
+               * puede hacer igual; lo que se pierde es el filo del contorno, y
+               * quien atiende tiene que poder pedirle al cliente el archivo
+               * bueno ANTES de que el cliente se vaya. */}
+              {resolucionCorta && ficha && (
+                <p
+                  data-testid="aviso-resolucion"
+                  className="mt-2.5 flex gap-2.5 rounded-xl border border-warning border-l-[5px] border-l-warning bg-warning/10 px-3.5 py-3 text-[13px] leading-relaxed font-medium text-warning-foreground"
+                >
+                  <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
+                  <span>
+                    El archivo llega a {ficha.lado} px de lado. Por debajo de {LADO_COMODO} px el
+                    contorno se traza sobre escalones de pixel y el borde sale dentado.{" "}
+                    <b>Si el cliente todavía está aquí, vale la pena pedirle el original.</b>
+                  </span>
+                </p>
+              )}
+
+              {/* El detalle, cerrado. Aquí no va nada nuevo: es el mismo dato
+               * en palabras completas, para quien va a pelear con el arte. */}
+              <button
+                type="button"
+                onClick={() => setVerArchivo((v) => !v)}
+                aria-expanded={verArchivo}
+                data-testid="ver-detalle-archivo"
+                className="press mt-2.5 inline-flex min-h-11 items-center gap-1.5 text-[13px] font-bold text-azure"
+              >
+                <ChevronRight
+                  className={`size-4 transition-transform duration-200 ${verArchivo ? "rotate-90" : ""}`}
+                  aria-hidden
+                />
+                {verArchivo ? "Ocultar" : "Qué le va a pasar a este archivo"}
+              </button>
+              <div className="disclose" data-abierto={verArchivo}>
+                <div className="pt-1">
+                  <p className="max-w-[62ch] rounded-xl border border-border bg-card px-3.5 py-3 text-[13px] leading-relaxed text-muted-foreground">
+                    El sistema ya le quitó el fondo, le trazó el contorno y lo recortó a sus
+                    límites: eso es lo que se monta en el bastidor y de ahí sale la proporción con
+                    la que se calculan la medida, el aro y el precio. El archivo original no se
+                    toca. El antes y el después se pueden comparar en el ajuste.
+                  </p>
+                </div>
+              </div>
+            </section>
+
+            {/* ═══ LOS HILOS QUE TRAE ══════════════════════════════════ */}
+            <section className="min-w-0">
+              <p className="text-[11px] font-bold tracking-[0.16em] text-muted-foreground uppercase">
+                De qué color va
+              </p>
+
+              {!mapa && !fallo && (
+                <div className="mt-2.5" data-testid="leyendo-colores">
+                  <p className="flex items-center gap-2.5 font-marca text-[17px] leading-tight font-semibold text-foreground">
+                    <svg viewBox="0 0 48 12" className="w-12 shrink-0 text-azure" aria-hidden>
+                      <path
+                        d="M2 6 H 46"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2.5"
+                        strokeLinecap="round"
+                        className="puntada-corre"
+                        style={{ ["--largo" as string]: "48" }}
+                      />
+                    </svg>
+                    Leyendo los colores…
+                  </p>
+                  <ul className="mt-3 grid gap-1.5" aria-hidden>
+                    {[0, 1, 2].map((i) => (
+                      <li
+                        key={i}
+                        style={{ ["--i" as string]: String(i) }}
+                        className="brota skeleton h-14 rounded-xl"
+                      />
+                    ))}
+                  </ul>
+                </div>
+              )}
+
+              {fallo && (
+                <p className="mt-2.5 flex gap-2.5 rounded-xl border border-destructive/50 border-l-[5px] border-l-destructive bg-destructive/10 px-3.5 py-3 text-[13px] leading-relaxed font-medium text-destructive">
+                  <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
+                  <span>
+                    No se pudieron leer los colores de este archivo. Entra al ajuste y elígelos a
+                    mano.
+                  </span>
+                </p>
+              )}
+
+              {mapa && (
+                <>
+                  <p
+                    className="mt-1 font-marca text-xl leading-tight font-semibold text-foreground"
+                    data-testid="cuantos-hilos"
+                  >
+                    El sistema encontró{" "}
+                    <span className="cifra-sube inline-block text-azure">{cuantos}</span>{" "}
+                    {cuantos === 1 ? "color" : "colores"} en el logotipo.
+                  </p>
+                  <p className="mt-0.5 text-[13px] leading-snug text-muted-foreground">
+                    Cada uno es un hilo del catálogo IRIS, con la clave con la que se pide. Toca
+                    cualquiera para cambiarlo.
+                  </p>
+
+                  <ul className="mt-3 grid gap-2" data-testid="hilos-detectados">
+                    {areas.map((a, i) => {
+                      const abierto = cambiando === a.id;
+                      const sinHilo = !a.hiloClave;
+                      return (
+                        <li
+                          key={a.id}
+                          data-testid={`detectado-${a.id}`}
+                          data-origen={a.origen}
+                          style={{ ["--i" as string]: String(Math.min(i, 9)) }}
+                          className={`hilo-entra overflow-hidden rounded-2xl border-2 transition-colors duration-200 ${
+                            sinHilo
+                              ? "border-destructive/55 bg-destructive/8"
+                              : abierto
+                                ? "border-azure bg-azure-soft"
+                                : "border-border bg-card"
+                          }`}
+                        >
+                          {/* El renglón entero cambia el hilo. Un botón aparte
+                           * habría sido un blanco más chico y un toque igual
+                           * de necesario. */}
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setCambiando(abierto ? null : a.id);
+                              setTermino("");
+                            }}
+                            data-testid={`cambiar-${a.id}`}
+                            aria-expanded={abierto}
+                            className="press flex w-full items-center gap-3 px-3 py-2.5 text-left"
+                          >
+                            {/* LA MANCHA DEL ARTE Y LA DEL HILO, UNA JUNTO A LA
+                             * OTRA. Es la comparación que la persona hace con
+                             * los ojos, y estaba partida en los dos extremos
+                             * del renglón con el texto en medio. */}
+                            <span
+                              className="mancha-crece flex shrink-0 overflow-hidden rounded-xl border border-border"
+                              style={{ ["--i" as string]: String(Math.min(i, 9)) }}
+                              aria-hidden
+                            >
+                              <span
+                                className="size-9"
+                                style={{
+                                  background: `rgb(${a.color.r},${a.color.g},${a.color.b})`,
+                                }}
+                              />
+                              {a.hiloRgb && (
+                                <span className="size-9" style={{ background: a.hiloRgb }} />
+                              )}
+                            </span>
+                            <span className="min-w-0 flex-1">
+                              <span className="block truncate text-sm font-semibold text-foreground">
+                                {a.hiloNombre ?? "Falta elegir el hilo"}
+                              </span>
+                              <span className="mt-0.5 flex items-center gap-1.5 text-[11px]">
+                                {a.hiloClave && (
+                                  <span className="rounded-md bg-secondary px-1.5 py-0.5 font-mono font-bold text-foreground">
+                                    {a.hiloClave}
+                                  </span>
+                                )}
+                                <span className="truncate text-muted-foreground">
+                                  {a.origen === "manual"
+                                    ? "elegido a mano"
+                                    : a.confianza
+                                      ? `confianza ${a.confianza}`
+                                      : "sin hilo"}
+                                </span>
+                              </span>
+                            </span>
+                            {abierto ? (
+                              <X className="size-4 shrink-0 text-azure" aria-hidden />
+                            ) : (
+                              <Pencil
+                                className="size-4 shrink-0 text-muted-foreground"
+                                aria-hidden
+                              />
+                            )}
+                          </button>
+
+                          {abierto && (
+                            <div className="border-t border-border bg-card p-2.5">
+                              <label className="flex items-center gap-2 rounded-xl border-2 border-input bg-background px-3 py-1.5">
+                                <Search className="size-4 text-muted-foreground" aria-hidden />
+                                <span className="sr-only">{`Cambiar el hilo de ${a.id}`}</span>
+                                <input
+                                  autoFocus
+                                  value={termino}
+                                  onChange={(e) => setTermino(e.target.value)}
+                                  placeholder="Otro hilo: 1018, rojo…"
+                                  aria-label={`Cambiar el hilo de ${a.id}`}
+                                  data-testid={`buscar-${a.id}`}
+                                  className="w-full bg-transparent text-sm outline-none"
+                                />
+                              </label>
+                              <ul className="mt-1.5 grid gap-0.5">
+                                {resultados.map((h, j) => (
+                                  <li
+                                    key={h.clave}
+                                    style={{ ["--i" as string]: String(j) }}
+                                    className="brota"
+                                  >
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        if (!mapa) return;
+                                        const nuevo = asignarHilo(mapa, a.id, h);
+                                        setMapa(nuevo);
+                                        onLeido?.(nuevo);
+                                        setCambiando(null);
+                                        setTermino("");
+                                      }}
+                                      data-testid={`elegir-${h.clave}`}
+                                      className="press flex min-h-11 w-full items-center gap-2.5 rounded-xl px-2 text-left text-sm hover:bg-secondary"
+                                    >
+                                      {h.rgb ? (
+                                        <span
+                                          className="size-7 shrink-0 rounded-lg border border-border"
+                                          style={{ background: h.rgb }}
+                                          aria-hidden
+                                        />
+                                      ) : (
+                                        <span className="w-7 shrink-0 text-[9px] leading-tight text-muted-foreground">
+                                          {h.pantone ?? "sin Pantone"}
+                                        </span>
+                                      )}
+                                      <span className="min-w-0 flex-1 truncate">{h.nombre}</span>
+                                      <span className="shrink-0 font-mono text-[11px] font-bold text-muted-foreground">
+                                        {h.clave}
+                                      </span>
+                                    </button>
+                                  </li>
+                                ))}
+                                {termino.trim() !== "" && resultados.length === 0 && (
+                                  <li className="px-2 py-1.5 text-[13px] text-muted-foreground">
+                                    Ningún hilo con eso.
+                                  </li>
+                                )}
+                              </ul>
+                            </div>
+                          )}
+                        </li>
+                      );
+                    })}
+                  </ul>
+
+                  {huerfanas > 0 && (
+                    <p
+                      className="mt-2.5 flex gap-2.5 rounded-xl border border-destructive/50 border-l-[5px] border-l-destructive bg-destructive/10 px-3.5 py-2.5 text-[13px] leading-relaxed font-medium text-destructive"
+                      data-testid="faltan-hilos"
+                    >
+                      <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
+                      <span>
+                        {huerfanas} {huerfanas === 1 ? "color" : "colores"} sin hilo asignado. Hay
+                        que elegirlos antes de continuar.
+                      </span>
+                    </p>
+                  )}
+
+                  {AVISO_SUGERENCIA !== "" && (
+                    <p
+                      className="mt-2.5 flex gap-2.5 rounded-xl border border-warning border-l-[5px] border-l-warning bg-warning/10 px-3.5 py-2.5 text-[13px] leading-relaxed font-medium text-warning-foreground"
+                      data-testid="aviso-demo-recepcion"
+                    >
+                      <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
+                      <span>{AVISO_SUGERENCIA}</span>
+                    </p>
+                  )}
+                </>
+              )}
+            </section>
+          </div>
+        </div>
+
+        {/* ── Lo que se puede hacer ────────────────────────────────────────
+         * Dos cosas distintas, y ya no pesan casi igual. «Sí, son esos» es la
+         * respuesta de nueve de cada diez logotipos y va en navy a todo lo
+         * ancho que le toca; el ajuste es el camino de la excepción. */}
+        <footer className="shrink-0 border-t border-border bg-card px-5 py-3.5 sm:px-8">
+          <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-2.5">
+            <button
+              type="button"
+              disabled={!mapa || huerfanas > 0}
+              onClick={() => mapa && onConfirmar(confirmarMapa(mapa))}
+              data-testid="confirmar-hilos-recepcion"
+              className="touch press cta-primario inline-flex flex-1 basis-56 items-center justify-center gap-2.5 rounded-xl py-3.5 text-[15px] font-bold text-primary-foreground disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground disabled:shadow-none"
+            >
+              <Check className="size-5" strokeWidth={3} aria-hidden />
+              SÍ, SON ESOS HILOS
+            </button>
+            <button
+              type="button"
+              onClick={() => (mapa ? onAjustarHilos(mapa) : onAjustarMedidas())}
+              data-testid="ir-a-ajustar-hilos"
+              className="touch press inline-flex items-center justify-center gap-2 rounded-xl border-2 border-border bg-background px-5 py-3.5 text-[13px] font-bold text-foreground"
+            >
+              <Ruler className="size-4" aria-hidden />
+              AJUSTAR LOGOTIPO
+              <Sparkles className="size-3.5 text-azure" aria-hidden />
+            </button>
+          </div>
+        </footer>
+      </div>
+    </SobreLaPantalla>
+  );
+}

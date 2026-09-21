@@ -1,0 +1,1537 @@
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import {
+  ArrowRight,
+  Check,
+  ChevronRight,
+  ClipboardList,
+  Maximize2,
+  Minus,
+  Palette,
+  Plus,
+  Ruler,
+  Sparkles,
+  TriangleAlert,
+  Wand2,
+} from "lucide-react";
+import {
+  ajustarLogotipo,
+  buscarPosicion,
+  clavePosicion,
+  escalarAlMaximo,
+  esFallo,
+  maximoDe,
+  posicionesDelModelo,
+  tallasDePosicion,
+  type AjusteDeLogotipo,
+  type PosicionDelCatalogo,
+} from "@/lib/ajuste-logo";
+import { encuadreDe } from "@/lib/bordado";
+import { formatoMXN } from "@/lib/datos-reales";
+import { listaValida, type Lista } from "@/lib/precios";
+import { aroParaLaPosicion, topeDeLaPosicionElegida } from "@/lib/aro-posicion";
+import { areasHuerfanas, hilosParaElNt, type MapaDeHilos as Mapa } from "@/lib/hilos-mapa";
+import { useLlaveDeCambio } from "@/lib/motion";
+import { PreviaDelAro } from "@/components/erp/PreviaDelAro";
+import { MapaDeHilos } from "@/components/erp/MapaDeHilos";
+import { AjustarLogotipo, tecnicaDelCompilador } from "@/components/erp/AjustarLogotipo";
+import { EnvioAlSistema } from "@/components/erp/EnvioAlSistema";
+import { ResumenDelBordado } from "@/components/erp/ResumenDelBordado";
+
+/* ═══════════════════════════════════════════════════════════════════════════
+ * AJUSTE DEL BORDADO · dejar un logotipo listo para la máquina
+ * ═══════════════════════════════════════════════════════════════════════════
+ *
+ * QUÉ ERA. Tres pestañas, y dentro de la primera: un acordeón de retoque
+ * ABIERTO POR OMISIÓN con el compilador completo adentro, más dos tarjetas con
+ * ocho apartados repartidos —medida a mano, medidas rápidas, lugar,
+ * instrucción de taller, veintiuna variantes, talla, bastidor dibujado, previa
+ * sin aplicar, bitácora del arte, qué hizo el sistema, pendientes—. Todo
+ * legítimo, todo necesario en algún momento, y todo a la vez. El primer paso
+ * de la pantalla medía cuatro pantallas de alto en tablet.
+ *
+ * DE DÓNDE SALE EL REDISEÑO. De separar dos cosas que estaban mezcladas y que
+ * son de naturaleza distinta:
+ *
+ *   · LO QUE SE DECIDE — de qué tamaño, dónde, en qué talla, de qué color.
+ *     Son cuatro preguntas y ninguna necesita más de una fila de botones.
+ *   · LO QUE SE COMPRUEBA — el dibujo del bastidor, el antes y el después, qué
+ *     le hizo el sistema al arte, qué le hizo a la medida, qué no puede
+ *     prometer. Es la cadena de evidencia y no se toca: se lee.
+ *
+ * Ahora son dos columnas con ese reparto. A la izquierda EL ESCENARIO: el
+ * logotipo dentro del bastidor, grande y fijo, con su bitácora debajo. A la
+ * derecha SOLO LOS CONTROLES del acto en el que vas. La franja de respuesta
+ * —cuánto mide, qué bastidor, qué tamaño, cuánto cuesta— cuelga arriba de las
+ * dos, porque es la respuesta de mostrador y cambia con cada toque.
+ *
+ * Y EL RETOQUE DEL ARTE ARRANCA CERRADO. Estaba abierto por omisión y
+ * encabezando el paso, por un pedido razonable —«nadie encuentra la
+ * herramienta»— resuelto de la forma más cara: poniendo la excepción delante
+ * del caso normal. El recorte, el fondo y el contorno YA CORREN SOLOS en
+ * cuanto entra la imagen (ver `prepararElArte` en `Paso3Bordado.tsx`); el
+ * panel es para cuando eso no salió bien. Lo que hacía falta era que se
+ * encontrara, no que estorbara: ahora es una tarjeta con nombre propio, al pie
+ * de los controles, con el aviso de que el arte ya viene preparado.
+ *
+ * TIPOGRAFÍA · las dos voces, igual que en el resto del sistema. Playfair
+ * (`font-marca`) dice dónde estás y qué quedó —los tres actos, el nombre de
+ * cada pregunta, la medida final—. Geist dice qué tocar. Ninguna cifra en
+ * serif, ningún control en serif.
+ */
+
+const ACTOS = [
+  { id: "donde", n: "1", titulo: "Tamaño y lugar", Icono: Ruler },
+  { id: "hilos", n: "2", titulo: "De qué color", Icono: Palette },
+  { id: "resumen", n: "3", titulo: "Lo que quedó", Icono: ClipboardList },
+] as const;
+
+type Acto = (typeof ACTOS)[number]["id"];
+
+/** Medio centímetro. Por debajo de eso no hay bordado que valga: es el mínimo
+ *  con el que el área trabaja una puntada legible. */
+const MINIMO_CM = 0.5;
+
+/** Los cinco lugares de la prenda, en el orden en que se piden en mostrador.
+ *  Pecho izquierdo primero porque es el de todos los días. */
+const LUGARES = ["Pecho izquierdo", "Pecho derecho", "Frente centrado", "Manga", "Espalda"];
+
+/** Un empujón de rueda o de botón, ya redondeado al décimo de centímetro que
+ *  se teclea a mano. Si el redondeo se come el cambio —2.0 × 1.04 vuelve a
+ *  2.0— se mueve un décimo a la fuerza, porque una rueda que no mueve nada se
+ *  siente rota. */
+function conLaRueda(cm: number, factor: number): number {
+  const v = Math.round(cm * factor * 10) / 10;
+  const movido = v !== cm ? v : Math.round((cm + (factor > 1 ? 0.1 : -0.1)) * 10) / 10;
+  return Math.max(MINIMO_CM, movido);
+}
+
+type Props = {
+  src: string;
+  /** El arte como llegó del cliente, cuando el de arriba ya es otro porque se
+   *  preparó para bordar. Sirve para el antes y el después del bastidor. */
+  srcOriginal?: string;
+  /** El mismo arte YA CON EFECTO DE BORDADO, para enseñarlo al elegir los
+   *  hilos. Nunca para medir: la puntada agrega luces y sombras por diseño. */
+  srcBordado?: string | null;
+  modelo: string;
+  tecnica: string;
+  /** LA LISTA DE PRECIOS DEL PEDIDO, no una constante. Estaba clavada en
+   *  MENUDEO y la franja imprimía «Cuesta $X» sin decir de cuál de las cuatro
+   *  listas reales salía, en una pantalla que el cliente aprueba. */
+  lista: Lista;
+  anchoCm: number | null;
+  altoCm: number | null;
+  posicion: string;
+  talla: string;
+  onPosicion: (clave: string) => void;
+  onTalla: (talla: string) => void;
+  mapa: Mapa | null;
+  onMapa: (m: Mapa) => void;
+  /** La colaboradora fija la medida a mano. Sin esto, el tamaño lo decidía
+   *  siempre el sistema y no había forma de decirle «no, este va de 6 × 4». */
+  onMedida: (anchoCm: number, altoCm: number) => void;
+  /** El arte cambió porque se retocó aquí mismo. */
+  onArte: (dataUrl: string) => void;
+  /** Se terminó con este bordado y se vuelve al pedido. */
+  onFinalizar: () => void;
+  /** Encuadrar el arte en el bastidor: es como arranca todo logotipo, al
+   *  máximo que la posición y la talla admiten. Deja de estar activo en cuanto
+   *  alguien fija la medida a mano. */
+  alMaximo: boolean;
+  /** Lo que el sistema le hizo al arte antes de montarlo: el recorte, sus
+   *  límites y el PNG del ERP. Se enseña como desglose. */
+  preparacion?: {
+    readonly bitacora: readonly string[];
+    readonly puntos: number;
+    readonly anchoPx: number;
+    readonly altoPx: number;
+    readonly resultado: import("@/lib/logo-imagen").Resultado;
+  } | null;
+  sucursal?: string;
+  agente?: string;
+  cliente?: string;
+};
+
+export function AjusteDelBordado({
+  src,
+  srcOriginal,
+  srcBordado,
+  modelo,
+  tecnica,
+  lista,
+  anchoCm,
+  altoCm,
+  posicion,
+  talla,
+  onPosicion,
+  onTalla,
+  mapa,
+  onMapa,
+  onMedida,
+  onArte,
+  onFinalizar,
+  alMaximo,
+  preparacion = null,
+  sucursal = "PRUEBAS",
+  agente = "MOSTRADOR",
+  cliente = "",
+}: Props) {
+  const [acto, setActo] = useState<Acto>("donde");
+
+  /* Lo que el retoque acaba de generar, todavía sin aplicar. El bastidor lo
+   * enseña en cuanto se genera: ver el resultado ANTES de aceptarlo es el
+   * punto del paso. Sigue sin aplicarse y la pantalla lo dice. */
+  const [previa, setPrevia] = useState<{
+    png: string;
+    anchoCm: number | null;
+    altoCm: number | null;
+  } | null>(null);
+
+  const ajuste = useMemo(() => {
+    if (anchoCm == null || altoCm == null || !posicion) return null;
+    const r = ajustarLogotipo({
+      anchoCm,
+      altoCm,
+      posicion,
+      talla,
+      modelo,
+      tipo: 1,
+      lista: listaValida(lista),
+      alMaximo,
+    });
+    return esFallo(r) ? null : r;
+  }, [anchoCm, altoCm, posicion, talla, modelo, lista, alMaximo]);
+
+  /* EL BASTIDOR DE LA RESPUESTA, CALCULADO UNA VEZ. Lo comparten la franja de
+   * arriba y el renglón que viajaría al sistema: si cada uno lo calculara por
+   * su lado, un día dejarían de coincidir —que es exactamente el defecto que
+   * esta pantalla ya tuvo—. */
+  const aroDeLaRespuesta = useMemo(() => {
+    if (!ajuste) return null;
+    const diagonal = Math.hypot(ajuste.final.anchoCm, ajuste.final.altoCm);
+    return aroParaLaPosicion(topeDeLaPosicionElegida(ajuste.posicion.clave), diagonal).aro;
+  }, [ajuste]);
+
+  /* EL RENGLÓN QUE VIAJARÍA AL SISTEMA, con la verdad de esta pantalla.
+   * `preparacion.resultado` trae la medida con la que el compilador midió el
+   * ARCHIVO, y esa no es la medida del bordado: la del bordado la deciden la
+   * posición, la talla y el tamaño elegidos aquí, que son los que se cobran y
+   * se firman. Del compilador se conserva lo que solo él sabe —el contorno,
+   * sus segmentos, la confianza— y se reemplaza lo que esta pantalla decide. */
+  const paraElSistema = useMemo(() => {
+    if (!preparacion) return null;
+    const r = preparacion.resultado;
+    if (!ajuste) return r;
+    const hilos = mapa ? hilosParaElNt(mapa) : r.hilos;
+    return {
+      ...r,
+      anchoCm: ajuste.final.anchoCm,
+      altoCm: ajuste.final.altoCm,
+      aro: aroDeLaRespuesta,
+      hilos,
+      claveTamano: ajuste.tamano.clave
+        ? { ...(r.claveTamano ?? {}), clave: ajuste.tamano.clave }
+        : r.claveTamano,
+    } as typeof r;
+  }, [preparacion, ajuste, mapa, aroDeLaRespuesta]);
+
+  /* QUÉ ACTO ESTÁ DE VERDAD RESUELTO. Son las dos cosas que producción
+   * necesita: una medida que quepa, y un hilo por cada área del logotipo.
+   *
+   * «LO QUE QUEDÓ» NUNCA SE PALOMEA, y eso es deliberado: no es una tarea, es
+   * una lectura. Con `true` fijo abría el ajuste con la palomita puesta en un
+   * acto que nadie había visto, y una palomita que aparece sola no dice
+   * «resuelto», dice «aquí no hace falta entrar». */
+  const huerfanas = mapa ? areasHuerfanas(mapa) : [];
+  const resuelto: Record<Acto, boolean> = {
+    donde: ajuste != null,
+    hilos: mapa != null && (mapa.areas?.length ?? 0) > 0 && huerfanas.length === 0,
+    resumen: false,
+  };
+
+  /* El ajuste de la previa: el dibujo del bastidor tiene que hablar del arte
+   * que se está decidiendo, no del que ya tiene el pedido. Sin esto, al
+   * generar un retoque la imagen cambiaba pero el DIBUJO seguía calculado con
+   * la medida vieja: el logotipo nuevo al tamaño del viejo, en el aro del
+   * viejo, en una pantalla que se llama «cómo entra en el bastidor». */
+  const ajusteDeLaPrevia = useMemo(() => {
+    if (previa?.anchoCm == null || previa.altoCm == null || !posicion) return null;
+    const r = ajustarLogotipo({
+      anchoCm: previa.anchoCm,
+      altoCm: previa.altoCm,
+      posicion,
+      talla,
+      modelo,
+      tipo: 1,
+      lista: listaValida(lista),
+      alMaximo,
+    });
+    return esFallo(r) ? null : r;
+  }, [previa, posicion, talla, modelo, lista, alMaximo]);
+
+  const ajusteEnElAro = ajusteDeLaPrevia ?? ajuste;
+
+  /** Agrandar o achicar desde el bastidor, con la rueda o con los dos botones.
+   *
+   *  SE MIDE DESDE LO QUE SE VE, no desde lo que se pidió. Si alguien escribió
+   *  20 cm en una posición que topa en 8, lo dibujado son 8: rodar hacia abajo
+   *  tiene que achicar desde ahí y no gastar quince muescas bajando de 20 a 8
+   *  sin que la pantalla se mueva. La proporción se conserva siempre: un
+   *  logotipo deformado es de los errores que se descubren ya bordados. */
+  const escalarEnElAro = (factor: number) => {
+    if (!ajuste) return;
+    const { anchoCm: a, altoCm: b } = ajuste.final;
+    const ancho = conLaRueda(a, factor);
+    onMedida(ancho, Math.max(MINIMO_CM, Math.round((ancho / (a / b)) * 10) / 10));
+  };
+
+  return (
+    <div className="mx-auto max-w-[1400px]" data-testid="estudio-de-bordado">
+      {/* ── LOS TRES ACTOS Y LA RESPUESTA, JUNTOS Y PEGADOS ARRIBA ──────
+       * Van juntos porque son el encabezado de la pantalla: dónde vas y qué
+       * quedó. Antes solo el camino era `sticky` y la franja se iba de la
+       * pantalla justo mientras se teclea el ancho o se rueda el aro —el
+       * momento en que el cliente pregunta «¿y si lo hago más chico?»—. */}
+      <div className="sticky top-0 z-20 -mx-4 bg-background/94 px-4 pt-1.5 pb-2 backdrop-blur-md">
+        <Rail acto={acto} onActo={setActo} resuelto={resuelto} />
+        {ajuste && <Respuesta ajuste={ajuste} lista={listaValida(lista)} aro={aroDeLaRespuesta} />}
+      </div>
+
+      {/* ── DOS COLUMNAS, SALVO AL ELEGIR LOS HILOS ──────────────────────────
+       * El escenario acompaña al acto 1 y al 3, donde lo que se decide se
+       * comprueba CONTRA el dibujo del bastidor: de qué tamaño queda, cómo
+       * entra, qué le hizo el sistema.
+       *
+       * En el acto 2 se va, y no es una excepción de conveniencia. `MapaDeHilos`
+       * trae su propio dibujo del logotipo —sobre él se toca para elegir un
+       * área—, así que el bastidor de al lado no comprueba nada que no esté ya
+       * en pantalla; lo único que hacía era robarle 470 px a sus tres columnas
+       * —el dibujo, las áreas y el buscador del catálogo IRIS— y dejarlas a
+       * 130 px cada una, con los nombres de los hilos partidos en tres
+       * renglones. Elegir un color de hilo contra una carta de 301 es la tarea
+       * más fina de esta pantalla y necesita el ancho. */}
+      <div
+        className={
+          acto === "hilos"
+            ? "mt-4"
+            : "mt-4 grid items-start gap-5 lg:grid-cols-[minmax(0,420px)_minmax(0,1fr)] xl:grid-cols-[minmax(0,470px)_minmax(0,1fr)]"
+        }
+      >
+        {/* ═══ EL ESCENARIO · lo que se comprueba ═══════════════════════ */}
+        {acto !== "hilos" && (
+          <Escenario
+            ajuste={ajusteEnElAro}
+            src={previa?.png ?? src}
+            srcOriginal={previa ? src : (srcOriginal ?? null)}
+            previa={previa}
+            onEscalar={escalarEnElAro}
+            preparacion={preparacion}
+            cambios={ajuste?.cambios ?? []}
+            pendientes={ajuste?.pendientes ?? []}
+          />
+        )}
+
+        {/* ═══ LO QUE SE TOCA · el acto en el que vas ═══════════════════ */}
+        <div className="min-w-0">
+          {acto === "donde" && (
+            <TamanoYLugar
+              modelo={modelo}
+              tecnica={tecnica}
+              talla={talla}
+              posicion={posicion}
+              onPosicion={onPosicion}
+              onTalla={onTalla}
+              onListo={() => setActo("hilos")}
+              ajuste={ajuste}
+              anchoCm={anchoCm}
+              altoCm={altoCm}
+              onMedida={onMedida}
+              src={src}
+              onArte={onArte}
+              onPrevia={setPrevia}
+            />
+          )}
+
+          {acto === "hilos" && (
+            <section>
+              <Pregunta>¿De qué color va el bordado?</Pregunta>
+              <p className="mt-1 text-[13px] leading-snug text-muted-foreground">
+                Un hilo por cada color del logotipo, del catálogo real IRIS. El sistema ya propuso
+                los más cercanos; aquí se corrigen.
+              </p>
+              <div className="mt-3">
+                {/* LOS COLORES SALEN DEL ARTE PREPARADO, NO DEL ORIGINAL: el
+                 * original trae su fondo puesto y los hilos se proponían a
+                 * partir de píxeles que el recorte ya había quitado —un
+                 * logotipo azul sobre fondo verde proponía hilo verde—. El
+                 * original se sigue pasando como respaldo por si todavía no
+                 * hay preparado. */}
+                <MapaDeHilos
+                  src={srcOriginal || src}
+                  srcAjustado={src}
+                  /* Los hilos se eligen viendo el logotipo BORDADO, no un
+                   * recorte plano: decidir sobre un dibujo que no se parece al
+                   * resultado es decidir a medias. El color se sigue leyendo
+                   * del arte limpio. */
+                  srcBordado={srcBordado ?? null}
+                  amplio
+                  inicial={mapa}
+                  onMapa={onMapa}
+                />
+              </div>
+            </section>
+          )}
+
+          {acto === "resumen" && (
+            <section className="grid gap-4">
+              <div>
+                <Pregunta>Así quedó</Pregunta>
+                <div className="cortina-sube mt-2.5 rounded-2xl border border-border bg-card p-4 shadow-[var(--shadow-soft)] sm:p-5">
+                  <ResumenDelBordado ajuste={ajuste} mapa={mapa} tecnica={tecnica} />
+                </div>
+              </div>
+
+              {/* ── EL ARCHIVO, Y LO QUE SE LE MANDARÍA AL SISTEMA ────────
+               * Este acto cerraba diciendo medida, bastidor, tamaño, clave,
+               * precio e hilos — y ni una palabra del ARCHIVO. Para el encargo
+               * eso es media respuesta: «asegurándonos que es el formato que
+               * el punto de venta necesita» se contesta aquí o no se contesta.
+               *
+               * `EnvioAlSistema` ya reproducía los tres procedimientos del NT
+               * leídos de su T-SQL, pero vivía SOLO en la ruta suelta
+               * `/logotipo`: un pedido de tablet nunca corría las reglas de
+               * rechazo del ERP contra la medida que sí se cobra. */}
+              {preparacion && paraElSistema && (
+                <>
+                  <div className="rounded-2xl border border-border bg-card p-4 shadow-[var(--shadow-soft)] sm:p-5">
+                    <Pregunta>El archivo que sale</Pregunta>
+                    <div className="mt-3 flex flex-wrap items-start gap-4">
+                      <img
+                        src={src}
+                        alt="El arte ya preparado para el sistema"
+                        data-testid="arte-final"
+                        className="w-36 rounded-2xl border border-border bg-[repeating-conic-gradient(#0000_0_25%,#8881_0_50%)_50%/14px_14px] p-1.5"
+                      />
+                      <ul className="flex min-w-56 flex-1 flex-wrap gap-1.5">
+                        {(
+                          [
+                            ["Formato", `PNG ${preparacion.anchoPx} × ${preparacion.altoPx} px`],
+                            ["Fondo", "transparente, canal alfa, margen cero"],
+                            [
+                              "Contorno",
+                              `${preparacion.puntos} ${preparacion.puntos === 1 ? "punto" : "puntos"} · ${preparacion.resultado.segmentos.length} segmentos`,
+                            ],
+                            /* AQUÍ NO VA EL BASTIDOR. Esta tarjeta habla del
+                             * ARCHIVO —formato, fondo, contorno—, y el aro no
+                             * es una propiedad del archivo: es del bordado, lo
+                             * deciden la posición y el tamaño, y ya lo dice la
+                             * franja de arriba. */
+                          ] as const
+                        ).map(([k, v], i) => (
+                          <li
+                            key={k}
+                            style={{ ["--i" as string]: String(i) }}
+                            className="brota flex items-baseline gap-1.5 rounded-xl border border-border bg-background px-2.5 py-1.5 text-[12px]"
+                          >
+                            <span className="text-[10px] font-bold tracking-[0.12em] text-muted-foreground uppercase">
+                              {k}
+                            </span>
+                            <span className="font-semibold text-foreground">{v}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                    <p className="mt-2.5 text-[12px] leading-relaxed text-muted-foreground">
+                      Este es el arte con canal alfa, que es como está el logotipo ya digitalizado
+                      que el ERP tiene en producción. Falta confirmar con UNITAM si mostrador además
+                      debe subir el JPG aplanado a 350 px — ver la auditoría del bordado.
+                    </p>
+                  </div>
+
+                  <EnvioAlSistema
+                    r={paraElSistema}
+                    sucursal={sucursal}
+                    agente={agente}
+                    cliente={cliente}
+                  />
+                </>
+              )}
+            </section>
+          )}
+        </div>
+      </div>
+
+      {/* ── El final de cada acto ───────────────────────────────────────
+       * El rail de arriba dice DÓNDE estás; esto dice qué sigue. Sin un cierre
+       * al pie, terminar un acto era subir la pantalla y acordarse de tocar la
+       * pestaña de al lado — y en el primero, que trae el lugar de todos los
+       * días ya puesto, casi nadie lo tocaba y el avance automático nunca se
+       * disparaba. */}
+      <PieDelActo
+        acto={acto}
+        onActo={setActo}
+        onFinalizar={onFinalizar}
+        huerfanas={huerfanas.length}
+      />
+    </div>
+  );
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+ * EL RAIL DE LOS TRES ACTOS
+ * ═══════════════════════════════════════════════════════════════════════════
+ *
+ * Eran tres botones que se repintaban cada uno por su cuenta. Ahora una sola
+ * pastilla navy se mide en JS y se DESLIZA de un acto al otro, igual que la
+ * barra de categorías de `Paso2Prendas`: el movimiento cuenta la historia
+ * —vas del 1 al 2— que tres cambios de color simultáneos no cuentan.
+ *
+ * HECHO ES HECHO, NO «ESTÁ ANTES». La palomita sale por haberse hecho, no por
+ * quedar a la izquierda del actual. Pasar al resumen pintaba «De qué color»
+ * como resuelto sin un solo hilo asignado, en una cadena que termina en una
+ * firma legal.
+ */
+function Rail({
+  acto,
+  onActo,
+  resuelto,
+}: {
+  acto: Acto;
+  onActo: (a: Acto) => void;
+  resuelto: Record<Acto, boolean>;
+}) {
+  const caja = useRef<HTMLOListElement | null>(null);
+  const [pastilla, setPastilla] = useState<{ x: number; w: number } | null>(null);
+
+  useLayoutEffect(() => {
+    const medir = () => {
+      const cont = caja.current;
+      if (!cont) return;
+      const activo = cont.querySelector<HTMLElement>('[aria-current="step"]');
+      if (!activo) return;
+      const c = cont.getBoundingClientRect();
+      const a = activo.getBoundingClientRect();
+      setPastilla({ x: a.left - c.left, w: a.width });
+    };
+    medir();
+    window.addEventListener("resize", medir);
+    /* Y SE VUELVE A MEDIR CUANDO LLEGAN LAS FUENTES. El título de cada acto va
+     * en Playfair, que se descarga de Google Fonts con `display=swap`: la
+     * primera medición cae sobre Georgia, y al entrar Playfair los botones
+     * cambian de ancho y la pastilla se queda corrida del que iluminaba. Solo
+     * se notaba en la primera carga y en una red lenta, que es exactamente
+     * donde se usa esto. */
+    let vivo = true;
+    void document.fonts?.ready.then(() => {
+      if (vivo) medir();
+    });
+    return () => {
+      vivo = false;
+      window.removeEventListener("resize", medir);
+    };
+  }, [acto]);
+
+  return (
+    <nav aria-label="Actos del ajuste del bordado">
+      <ol ref={caja} className="relative flex items-stretch gap-1.5">
+        {/* LA PASTILLA QUE SE DESLIZA. Va detrás de los botones y es la única
+         * superficie oscura del rail: la regla de la sola oscuridad del
+         * sistema de diseño —navy quiere decir «este es el paso en el que
+         * vas»—. */}
+        {pastilla && (
+          <span
+            aria-hidden
+            className="deslizador absolute inset-y-0 rounded-2xl bg-navy shadow-[var(--shadow-soft)]"
+            style={{ transform: `translateX(${pastilla.x}px)`, width: pastilla.w }}
+          />
+        )}
+        {ACTOS.map((p) => {
+          const activo = p.id === acto;
+          const hecho = !activo && resuelto[p.id];
+          return (
+            <li key={p.id} className="min-w-0 flex-1">
+              <button
+                type="button"
+                onClick={() => onActo(p.id)}
+                data-testid={`pestana-${p.id}`}
+                aria-current={activo ? "step" : undefined}
+                className={`press relative z-10 flex min-h-14 w-full items-center gap-2.5 rounded-2xl border-2 px-3 py-2 text-left transition-colors duration-200 sm:px-3.5 ${
+                  activo
+                    ? "border-transparent text-white"
+                    : hecho
+                      ? "border-success/45 bg-success/8 text-foreground"
+                      : "border-dashed border-border bg-card text-muted-foreground"
+                }`}
+              >
+                <span
+                  aria-hidden
+                  className={`grid size-8 shrink-0 place-items-center rounded-full text-[13px] font-bold transition-colors duration-200 ${
+                    activo
+                      ? "bg-white/18 text-white"
+                      : hecho
+                        ? "bg-success text-white"
+                        : "border border-border bg-background text-muted-foreground"
+                  }`}
+                >
+                  {hecho ? <Check className="palomea size-4" strokeWidth={3.5} /> : p.n}
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span
+                    className={`block truncate font-marca text-[15px] leading-tight font-semibold ${
+                      activo ? "" : "hidden sm:block"
+                    }`}
+                  >
+                    {p.titulo}
+                  </span>
+                  {!activo && <span className="sr-only sm:hidden">{p.titulo}</span>}
+                </span>
+                <p.Icono
+                  className={`hidden size-4 shrink-0 lg:block ${activo ? "opacity-60" : "opacity-40"}`}
+                  aria-hidden
+                />
+              </button>
+            </li>
+          );
+        })}
+      </ol>
+    </nav>
+  );
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+ * LA RESPUESTA DE MOSTRADOR
+ * ═══════════════════════════════════════════════════════════════════════════
+ *
+ * Cuatro datos que contestan las cuatro preguntas del mostrador: de qué tamaño
+ * queda, en qué bastidor se monta, qué tamaño de catálogo es y cuánto cuesta.
+ *
+ * LO QUE CAMBIA. Los números se movían en silencio. La rueda cambia la medida,
+ * la medida cambia el tamaño cobrable y el tamaño cambia el precio: tres cosas
+ * a la vez en una franja de cuatro celdas, sin ninguna señal de cuál se movió.
+ * Ahora cada cifra sube cuando cambia —`useLlaveDeCambio` rearma la animación
+ * al cambiar el valor— así que el cliente que está mirando ve moverse
+ * exactamente el dato que se movió.
+ */
+function Respuesta({
+  ajuste,
+  lista,
+  aro,
+}: {
+  ajuste: AjusteDeLogotipo;
+  lista: Lista;
+  /** Ya calculado arriba: la franja y el renglón del sistema dicen el mismo
+   *  número porque salen de la misma cuenta, no de dos. */
+  aro: number | null;
+}) {
+  /* El bastidor sale de la MISMA cuenta que el dibujo de al lado. Tenerlo en
+   * dos lados con dos cuentas distintas producía lo peor que puede hacer una
+   * pantalla: contradecirse a sí misma —«sin aro» arriba y «bastidor de 11 cm»
+   * a la derecha—. */
+  const diagonal = Math.hypot(ajuste.final.anchoCm, ajuste.final.altoCm);
+  const { motivo } = aroParaLaPosicion(topeDeLaPosicionElegida(ajuste.posicion.clave), diagonal);
+
+  /* LA FRANJA NO PUEDE DECIR «CABE SIN CAMBIOS» MIENTRAS EL BASTIDOR DE AL
+   * LADO AVISA QUE NO CABE, y hasta aquí lo decía. Son dos reglas distintas,
+   * las dos legítimas:
+   *
+   *   · `ajuste.cabiaSinAjustar` sale de `encajar` en `ajuste-logo.ts`, que usa
+   *     el LADO MAYOR contra el diámetro — la regla literal del ERP
+   *     (`ManualMedidasEditor.cs`, `ValidaExcedeMedidas`). Para 13.0 × 10.2 cm
+   *     en un aro de 13, el lado mayor es 13: pasa.
+   *   · `aroParaLaPosicion` elige el bastidor por la DIAGONAL, que es la
+   *     condición geométrica de caber DENTRO del círculo. Esa diagonal mide
+   *     16.5 cm: no pasa, y devuelve su motivo.
+   *
+   * Cuál es la buena es una pregunta para UNITAM y está declarada como hueco
+   * en `ajuste-logo.ts`. Lo que no se puede hacer mientras tanto es afirmar en
+   * grande que cabe y desmentirlo en chico cuatro centímetros a la derecha. */
+  const pieDeLaMedida = motivo
+    ? "no cabe entero en el bastidor"
+    : ajuste.cabiaSinAjustar
+      ? "cabe sin cambios"
+      : "se redujo para caber";
+
+  const medida = `${ajuste.final.anchoCm.toFixed(1)} × ${ajuste.final.altoCm.toFixed(1)} cm`;
+  const bastidor = aro != null ? `${aro} cm` : "sin bastidor posible";
+  const tamano = ajuste.tamano.nombre ?? "—";
+  const precio = ajuste.tamano.precio != null ? formatoMXN(ajuste.tamano.precio) : "—";
+
+  return (
+    <div
+      className="mt-2 overflow-hidden rounded-2xl bg-navy shadow-[var(--shadow-glow)]"
+      data-testid="respuesta"
+    >
+      <div className="grid grid-cols-2 gap-px bg-white/12 sm:grid-cols-[1.5fr_1fr_1fr_1fr]">
+        <Dato destacado etiqueta="Queda de" valor={medida} pie={pieDeLaMedida} />
+        <Dato
+          etiqueta="Bastidor"
+          valor={bastidor}
+          pie={
+            ajuste.aroCm != null
+              ? "la posición se mide con aro"
+              : "la posición se mide en centímetros"
+          }
+        />
+        <Dato etiqueta="Tamaño" valor={tamano} pie={ajuste.tamano.clave ?? "sin clave"} />
+        {/* EL PIE DICE LA LISTA, y ya no dice «lo decide la posición» —que era
+         * inexacto: el precio es lista × SKU × talla, regla dura del
+         * proyecto—. Un monto sin su lista, en la pantalla que el cliente
+         * aprueba, era el único dato de aquí que se presentaba como cierto sin
+         * serlo. */}
+        <Dato etiqueta="Cuesta" valor={precio} pie={`lista ${lista}`} />
+      </div>
+    </div>
+  );
+}
+
+/** Un dato de la franja. Los secundarios se tiñen DEL PROPIO NAVY —blanco a
+ *  media opacidad sobre él—, no de un gris de paleta: un gris neutro sobre una
+ *  superficie azulada se ve sucio y además no seguiría al fondo si el navy
+ *  cambiara. */
+function Dato({
+  etiqueta,
+  valor,
+  pie,
+  destacado = false,
+}: {
+  etiqueta: string;
+  valor: string;
+  pie: string;
+  destacado?: boolean;
+}) {
+  /* La llave rearma la animación cada vez que el valor cambia. Sin ella el
+   * keyframe corre una sola vez, al montar, y los cambios siguientes —que son
+   * los que importan— pasarían en silencio. */
+  const llave = useLlaveDeCambio(valor);
+  return (
+    <div className={`bg-navy px-3.5 ${destacado ? "py-3" : "py-2.5"}`}>
+      <p className="text-[10px] font-bold tracking-[0.14em] text-white/70 uppercase">{etiqueta}</p>
+      <p
+        key={llave}
+        className={`cifra-sube mt-0.5 font-display leading-tight font-semibold text-white ${
+          destacado ? "text-[26px] tracking-[-0.01em]" : "text-[17px]"
+        }`}
+      >
+        {valor}
+      </p>
+      <p className="mt-0.5 text-[10px] leading-snug text-white/60">{pie}</p>
+    </div>
+  );
+}
+
+/** El nombre de una pregunta. En Playfair porque es el mapa de la pantalla y
+ *  tiene que distinguirse a simple vista del texto de control de al lado, que
+ *  se queda en Geist. Lo que separa una pregunta de la siguiente es AIRE,
+ *  nunca un marco ni una línea nueva: ya hay bastantes cajas aquí. */
+function Pregunta({ children, className = "" }: { children: React.ReactNode; className?: string }) {
+  return (
+    <p
+      className={`font-marca text-[19px] leading-tight font-semibold text-foreground ${className}`}
+    >
+      {children}
+    </p>
+  );
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+ * EL ESCENARIO · el bastidor y la cadena de evidencia
+ * ═══════════════════════════════════════════════════════════════════════════
+ *
+ * Todo lo que se COMPRUEBA, junto y de un lado: el logotipo dentro del aro, el
+ * antes y el después, qué se le hizo al arte, qué se le hizo a la medida y qué
+ * no se puede prometer. Estaba repartido entre las dos tarjetas del paso 1,
+ * mezclado con los controles que lo cambian.
+ *
+ * Se queda pegado arriba en pantalla grande: es contra esto que se decide, y
+ * bajaba de la vista justo mientras se tocaba la medida.
+ */
+function Escenario({
+  ajuste,
+  src,
+  srcOriginal,
+  previa,
+  onEscalar,
+  preparacion,
+  cambios,
+  pendientes,
+}: {
+  ajuste: AjusteDeLogotipo | null;
+  src: string;
+  srcOriginal: string | null;
+  previa: { png: string; anchoCm: number | null; altoCm: number | null } | null;
+  onEscalar: (factor: number) => void;
+  preparacion: Props["preparacion"];
+  cambios: AjusteDeLogotipo["cambios"];
+  pendientes: AjusteDeLogotipo["pendientes"];
+}) {
+  return (
+    <div className="lg:sticky lg:top-[172px]">
+      <div className="rounded-2xl border border-border bg-card p-4 shadow-[var(--shadow-soft)] sm:p-5">
+        <div className="flex items-baseline justify-between gap-3">
+          <Pregunta>Cómo entra en el bastidor</Pregunta>
+          <span className="shrink-0 text-[10px] font-bold tracking-[0.12em] text-muted-foreground uppercase">
+            a escala
+          </span>
+        </div>
+
+        <div className="mt-3">
+          {ajuste ? (
+            <PreviaDelAro
+              posicion={ajuste.posicion.clave}
+              anchoCm={ajuste.final.anchoCm}
+              altoCm={ajuste.final.altoCm}
+              /* Mientras hay un ajuste recién generado, el aro enseña ESE: es
+               * lo que se está decidiendo. El «antes» pasa a ser el arte que
+               * hoy tiene el pedido, que es contra lo que se compara. */
+              src={src}
+              srcOriginal={srcOriginal}
+              onEscalar={onEscalar}
+            />
+          ) : (
+            <p className="rounded-xl border border-dashed border-border bg-background px-3.5 py-6 text-center text-[13px] text-muted-foreground">
+              Dale medida al logotipo para poder dibujarlo dentro del aro.
+            </p>
+          )}
+        </div>
+
+        {/* Lo que se ve es el ajuste recién hecho, y todavía no es el del
+         * pedido. Decirlo cuesta un renglón; no decirlo cuesta un bordado con
+         * el arte que se creyó aplicado. */}
+        {previa && (
+          <p
+            className="mt-3 rounded-xl border border-azure/45 border-l-[5px] border-l-azure bg-azure-soft px-3 py-2.5 text-[12px] leading-relaxed font-medium text-foreground"
+            data-testid="previa-sin-aplicar"
+          >
+            Así quedó el arte preparado. <b>Todavía no se aplica</b>: con USAR LOGOTIPO se queda
+            este
+            {previa.anchoCm != null && previa.altoCm != null
+              ? ` y su medida de ${previa.anchoCm.toFixed(1)} × ${previa.altoCm.toFixed(1)} cm`
+              : ""}
+            .
+          </p>
+        )}
+      </div>
+
+      {/* ── LA CADENA DE EVIDENCIA ─────────────────────────────────────────
+       * Todo lo que se le hizo al logotipo, en el orden en que pasó: primero
+       * lo que se le hizo al ARCHIVO —contorno, límites, recorte, PNG— y
+       * después lo que se le hizo a la MEDIDA —encuadre en el bastidor, tope
+       * de la posición, talla—. Van juntos porque son una sola cadena: el
+       * recorte cambia la proporción, la proporción cambia el encuadre, el
+       * encuadre cambia el tamaño cobrable y el tamaño cambia el precio.
+       *
+       * NO VA DETRÁS DE UN DESPLEGABLE. Es lo que respalda el número que el
+       * cliente firma; esconderlo para ganar espacio sería ahorrar en el único
+       * sitio donde no se puede. */}
+      {preparacion && preparacion.bitacora.length > 0 && (
+        <section className="mt-3.5 rounded-2xl border border-border bg-background p-4">
+          <p className="text-[11px] font-bold tracking-[0.14em] text-muted-foreground uppercase">
+            Qué se le hizo al arte
+          </p>
+          <ol className="mt-2 grid gap-1.5" data-testid="desglose-del-arte">
+            {preparacion.bitacora.map((paso, i) => (
+              <li
+                key={`${i}-${paso}`}
+                style={{ ["--i" as string]: String(Math.min(i, 9)) }}
+                className="brota flex gap-2 text-[12px] leading-snug"
+              >
+                <span className="mt-px grid size-4 shrink-0 place-items-center rounded-full bg-secondary font-mono text-[9px] font-bold text-muted-foreground">
+                  {i + 1}
+                </span>
+                <span className="text-foreground">{paso}</span>
+              </li>
+            ))}
+          </ol>
+          <p
+            className="mt-2 text-[11px] leading-relaxed text-muted-foreground"
+            data-testid="limites-del-arte"
+          >
+            Los límites del logotipo se marcaron con {preparacion.puntos}{" "}
+            {preparacion.puntos === 1 ? "punto" : "puntos"} de contorno, y de ahí salió el recorte
+            de {preparacion.anchoPx} × {preparacion.altoPx} px con el que se mide.
+          </p>
+        </section>
+      )}
+
+      {cambios.length > 0 && (
+        <section className="mt-3.5 rounded-2xl border border-border bg-background p-4">
+          <p className="text-[11px] font-bold tracking-[0.14em] text-muted-foreground uppercase">
+            Qué hizo el sistema con la medida
+          </p>
+          <ul className="mt-2 grid gap-2" data-testid="que-hizo">
+            {cambios.map((c, i) => (
+              <li
+                key={c.id}
+                style={{ ["--i" as string]: String(Math.min(i, 9)) }}
+                className="brota text-[12px] leading-snug"
+              >
+                <span className="font-semibold text-foreground">{c.que}</span>{" "}
+                <span className="text-muted-foreground">{c.porQue}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {pendientes.length > 0 && (
+        <section className="mt-3.5">
+          <p className="text-[11px] font-bold tracking-[0.14em] text-warning-foreground uppercase">
+            Lo que no se puede prometer
+          </p>
+          <ul className="mt-2 grid gap-1.5" data-testid="pendientes-del-ajuste">
+            {pendientes.map((p, i) => (
+              <li
+                key={p}
+                style={{ ["--i" as string]: String(Math.min(i, 9)) }}
+                className="brota flex gap-2.5 rounded-xl border border-warning border-l-[5px] border-l-warning bg-warning/10 px-3 py-2.5 text-[12px] leading-relaxed font-medium text-warning-foreground"
+              >
+                <TriangleAlert className="mt-0.5 size-3.5 shrink-0" aria-hidden />
+                <span>{p}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+    </div>
+  );
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+ * ACTO 1 · DE QUÉ TAMAÑO, DÓNDE Y EN QUÉ TALLA
+ * ═══════════════════════════════════════════════════════════════════════════
+ *
+ * Tres preguntas, una fila de controles cada una, y nada más. Todo lo que aquí
+ * había de comprobación se fue al escenario de al lado; todo lo que había de
+ * detalle —las veintiuna variantes de pecho izquierdo, la instrucción literal
+ * del taller, la medida escrita al décimo— está cerrado hasta que se pide.
+ *
+ * El orden es el del trabajo: primero de qué tamaño —que es lo que el cliente
+ * pregunta—, luego dónde, luego para qué talla se está midiendo.
+ */
+function TamanoYLugar({
+  modelo,
+  tecnica,
+  talla,
+  posicion,
+  onPosicion,
+  onTalla,
+  onListo,
+  ajuste,
+  anchoCm,
+  altoCm,
+  onMedida,
+  src,
+  onArte,
+  onPrevia,
+}: {
+  modelo: string;
+  tecnica: string;
+  talla: string;
+  posicion: string;
+  onPosicion: (c: string) => void;
+  onTalla: (t: string) => void;
+  onListo: () => void;
+  ajuste: AjusteDeLogotipo | null;
+  anchoCm: number | null;
+  altoCm: number | null;
+  onMedida: (a: number, b: number) => void;
+  src: string;
+  onArte: (d: string) => void;
+  onPrevia: (p: { png: string; anchoCm: number | null; altoCm: number | null } | null) => void;
+}) {
+  const [verVariantes, setVerVariantes] = useState(false);
+  const [verExacta, setVerExacta] = useState(false);
+  /* EL RETOQUE ARRANCA CERRADO, y ese es el cambio de fondo de este acto.
+   * Estaba abierto por omisión y encabezando la pantalla porque nadie
+   * encontraba la herramienta; el costo era poner la excepción delante del
+   * caso normal, y el caso normal —el recorte automático— ya corrió antes de
+   * que esta pantalla abriera. */
+  const [retocar, setRetocar] = useState(false);
+
+  const cerrarRetoque = () => {
+    setRetocar(false);
+    onPrevia(null);
+  };
+
+  const todas = useMemo(
+    () => posicionesDelModelo(modelo).filter((p) => p.sublinea !== "05" && p.sublinea !== "09"),
+    [modelo],
+  );
+  const porLugar = useMemo(() => {
+    const m = new Map<string, PosicionDelCatalogo[]>();
+    for (const p of todas) {
+      const g = encuadreDe(p.descripcion).nombre;
+      if (!m.has(g)) m.set(g, []);
+      m.get(g)!.push(p);
+    }
+    return m;
+  }, [todas]);
+
+  const actual = buscarPosicion(posicion);
+  const lugarActual = actual ? encuadreDe(actual.descripcion).nombre : null;
+  const hermanas = lugarActual ? (porLugar.get(lugarActual) ?? []) : [];
+  const tallas = actual ? tallasDePosicion(actual) : [];
+
+  const medidaDe = (p: PosicionDelCatalogo) => {
+    const m = maximoDe(p, talla);
+    if (m == null) return `sin medida en ${talla}`;
+    return m.modo === "diametro" ? `aro ${m.aroCm} cm` : `${m.anchoCm} × ${m.altoCm} cm`;
+  };
+
+  /* Se avisa una sola vez por visita: si alguien vuelve a corregir el tamaño,
+   * la pantalla no se le escapa otra vez de las manos. */
+  const [yaAvanzo, setYaAvanzo] = useState(false);
+  const avanzar = () => {
+    if (yaAvanzo) return;
+    setYaAvanzo(true);
+    window.setTimeout(onListo, 550);
+  };
+
+  /** Al cambiar de lugar se toma su primera posición: elegir el lugar es la
+   *  decisión, la variante exacta es un detalle que casi nunca se toca. */
+  const irALugar = (lugar: string) => {
+    const primera = porLugar.get(lugar)?.[0];
+    if (!primera) return;
+    onPosicion(clavePosicion(primera));
+    setVerVariantes(false);
+    /* Elegir el lugar ES terminar este acto. Pedir además un toque en la
+     * pestaña de al lado sería cobrar dos veces la misma decisión. El medio
+     * segundo deja ver cómo cambió la medida antes de mover la pantalla. */
+    avanzar();
+  };
+
+  const proporcion =
+    ajuste != null
+      ? ajuste.final.anchoCm / ajuste.final.altoCm
+      : anchoCm != null && altoCm != null && altoCm > 0
+        ? anchoCm / altoCm
+        : null;
+
+  const fijarAncho = (cm: number) => {
+    if (proporcion == null || !Number.isFinite(cm) || cm <= 0) return;
+    const a = Math.max(MINIMO_CM, Math.round(cm * 10) / 10);
+    onMedida(a, Math.max(MINIMO_CM, Math.round((a / proporcion) * 10) / 10));
+  };
+
+  return (
+    <div className="grid gap-7">
+      {/* ── 1 · DE QUÉ TAMAÑO ──────────────────────────────────────────── */}
+      <section>
+        <Pregunta>¿De qué tamaño lo quieres?</Pregunta>
+        <p className="mt-1 text-[13px] leading-snug text-muted-foreground">
+          Es la pregunta del mostrador. Si te pasas del máximo de esta posición, el sistema lo
+          reduce y te lo dice ahí al lado.
+        </p>
+
+        {ajuste || (anchoCm != null && altoCm != null) ? (
+          <>
+            {/* EL DIAL. Un número enorme entre dos blancos de dedo de 56 px.
+             * La medida estaba en dos campos numéricos de 80 px con rótulos de
+             * 10 px, que es la forma de un formulario y no la de un control
+             * que se usa cien veces al día con el dedo. */}
+            <div className="mt-3 flex items-stretch gap-2.5">
+              <BotonDial
+                etiqueta="Achicar el logotipo"
+                onClick={() =>
+                  fijarAncho(conLaRueda(ajuste?.final.anchoCm ?? anchoCm ?? 0, 1 / 1.08))
+                }
+              >
+                <Minus className="size-6" aria-hidden />
+              </BotonDial>
+
+              <div className="min-w-0 flex-1 rounded-2xl border-2 border-border bg-card px-3 py-2.5 text-center">
+                <p
+                  key={`${ajuste?.final.anchoCm ?? anchoCm}x${ajuste?.final.altoCm ?? altoCm}`}
+                  className="cifra-sube font-display text-[30px] leading-none font-bold text-foreground sm:text-[34px]"
+                >
+                  {(ajuste?.final.anchoCm ?? anchoCm ?? 0).toFixed(1)}
+                  <span className="mx-1.5 text-[20px] font-semibold text-muted-foreground">×</span>
+                  {(ajuste?.final.altoCm ?? altoCm ?? 0).toFixed(1)}
+                  <span className="ml-1.5 text-[16px] font-semibold text-muted-foreground">cm</span>
+                </p>
+                <p className="mt-1 text-[11px] leading-tight text-muted-foreground">
+                  la proporción del logotipo se conserva siempre
+                </p>
+              </div>
+
+              <BotonDial
+                etiqueta="Agrandar el logotipo"
+                onClick={() => fijarAncho(conLaRueda(ajuste?.final.anchoCm ?? anchoCm ?? 0, 1.08))}
+              >
+                <Plus className="size-6" aria-hidden />
+              </BotonDial>
+            </div>
+
+            {/* Las medidas de siempre, de un toque. */}
+            <div className="mt-2.5 flex flex-wrap gap-1.5" data-testid="medidas-rapidas">
+              {[4, 6, 8, 10, 13].map((cm, i) => (
+                <button
+                  key={cm}
+                  type="button"
+                  onClick={() => fijarAncho(cm)}
+                  data-testid={`ancho-${cm}`}
+                  style={{ ["--i" as string]: String(i) }}
+                  className="brota press min-h-11 rounded-xl border border-border bg-card px-3 text-[13px] font-bold text-foreground tabular-nums"
+                >
+                  {cm} cm
+                </button>
+              ))}
+              <button
+                type="button"
+                onClick={() => {
+                  if (!ajuste) return;
+                  const m = escalarAlMaximo(
+                    ajuste.maximo,
+                    ajuste.final.anchoCm / ajuste.final.altoCm,
+                  );
+                  if (m) onMedida(m.anchoCm, m.altoCm);
+                }}
+                data-testid="al-maximo"
+                style={{ ["--i" as string]: "5" }}
+                className="brota press inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-azure bg-azure-soft px-3 text-[13px] font-bold text-azure"
+              >
+                <Maximize2 className="size-3.5" aria-hidden />
+                Al máximo
+              </button>
+            </div>
+
+            {/* La medida al décimo, escrita. Cerrada: es la excepción de quien
+             * tiene que igualar dos logotipos de una misma prenda. */}
+            <button
+              type="button"
+              onClick={() => setVerExacta((v) => !v)}
+              aria-expanded={verExacta}
+              data-testid="ver-medida-exacta"
+              className="press mt-2 inline-flex min-h-11 items-center gap-1.5 text-[13px] font-bold text-azure"
+            >
+              <ChevronRight
+                className={`size-4 transition-transform duration-200 ${verExacta ? "rotate-90" : ""}`}
+                aria-hidden
+              />
+              {verExacta ? "Ocultar" : "Escribir la medida exacta"}
+            </button>
+            <div className="disclose" data-abierto={verExacta}>
+              <div className="pt-1.5">
+                <MedidaExacta
+                  anchoCm={ajuste?.final.anchoCm ?? anchoCm}
+                  altoCm={ajuste?.final.altoCm ?? altoCm}
+                  onMedida={onMedida}
+                />
+              </div>
+            </div>
+          </>
+        ) : (
+          <p className="mt-3 rounded-xl border border-dashed border-border bg-background px-3.5 py-4 text-[13px] text-muted-foreground">
+            Sube y prepara el logotipo para poder darle medida.
+          </p>
+        )}
+      </section>
+
+      {/* ── 2 · DÓNDE VA ───────────────────────────────────────────────── */}
+      <section>
+        <Pregunta>¿Dónde va en la prenda?</Pregunta>
+        <p className="mt-1 text-[13px] leading-snug text-muted-foreground">
+          El lugar decide el máximo y el bastidor, y con ellos el precio: el mismo arte cuesta
+          distinto en el pecho que en la espalda.
+        </p>
+        <div className="mt-2.5 flex flex-wrap gap-2" data-testid="lugares">
+          {LUGARES.filter((l) => porLugar.has(l)).map((l, i) => {
+            const es = l === lugarActual;
+            return (
+              <button
+                key={l}
+                type="button"
+                onClick={() => irALugar(l)}
+                data-testid={`lugar-${l.replace(/\s+/g, "-")}`}
+                aria-pressed={es}
+                style={{ ["--i" as string]: String(i) }}
+                className={`brota touch press flex min-h-14 items-center gap-2 rounded-2xl border-2 px-3.5 text-left text-[13px] font-bold transition-colors duration-200 ${
+                  es
+                    ? "border-azure bg-azure-soft text-foreground"
+                    : "border-border bg-card text-muted-foreground"
+                }`}
+              >
+                {es && (
+                  <Check
+                    className="palomea size-4 shrink-0 text-azure"
+                    strokeWidth={3}
+                    aria-hidden
+                  />
+                )}
+                {l}
+              </button>
+            );
+          })}
+        </div>
+
+        {actual && (
+          <>
+            {/* La instrucción literal que recibe producción, y las veintiuna
+             * formas de bordar en el mismo lugar. Las dos cerradas: son el
+             * detalle de una decisión que ya se tomó arriba. */}
+            <button
+              type="button"
+              onClick={() => setVerVariantes((v) => !v)}
+              aria-expanded={verVariantes}
+              data-testid="ver-variantes"
+              className="press mt-2.5 inline-flex min-h-11 items-center gap-1.5 text-[13px] font-bold text-azure"
+            >
+              <ChevronRight
+                className={`size-4 transition-transform duration-200 ${verVariantes ? "rotate-90" : ""}`}
+                aria-hidden
+              />
+              {verVariantes
+                ? "Ocultar el detalle del taller"
+                : hermanas.length > 1
+                  ? `Ver la instrucción del taller y las ${hermanas.length} formas de bordar aquí`
+                  : "Ver la instrucción del taller"}
+            </button>
+
+            <div className="disclose" data-abierto={verVariantes}>
+              <div className="pt-1.5">
+                <p
+                  className="rounded-xl border border-border bg-background px-3.5 py-3 text-[13px] leading-snug text-foreground"
+                  data-testid="instruccion-posicion"
+                >
+                  {actual.especificacion || actual.descripcion}
+                </p>
+                <p className="mt-1.5 font-mono text-[11px] text-muted-foreground">
+                  {posicion} · máximo {medidaDe(actual)}
+                </p>
+
+                {hermanas.length > 1 && (
+                  <ul className="mt-2 grid gap-1" data-testid="variantes">
+                    {hermanas.map((p) => {
+                      const c = clavePosicion(p);
+                      const es = c === posicion;
+                      return (
+                        <li key={c}>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              onPosicion(c);
+                              avanzar();
+                            }}
+                            data-testid={`variante-${c}`}
+                            aria-pressed={es}
+                            className={`press w-full rounded-xl px-2.5 py-2 text-left transition-colors duration-200 ${
+                              es ? "bg-azure-soft ring-1 ring-azure" : "hover:bg-secondary"
+                            }`}
+                          >
+                            <span className="block text-[12px] leading-snug text-foreground">
+                              {p.descripcion}
+                            </span>
+                            <span className="block font-mono text-[10px] text-muted-foreground">
+                              {c} · {medidaDe(p)}
+                            </span>
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
+              </div>
+            </div>
+          </>
+        )}
+      </section>
+
+      {/* ── 3 · EN QUÉ TALLA SE MIDE ───────────────────────────────────── */}
+      {actual && (
+        <section>
+          <Pregunta>¿Con qué talla se mide?</Pregunta>
+          <p className="mt-1 text-[13px] leading-snug text-muted-foreground">
+            El máximo está tabulado talla por talla. Cambiarla puede cambiar la medida del logotipo.
+          </p>
+          <div className="mt-2.5 flex flex-wrap gap-1.5" data-testid="tallas">
+            {tallas.map((t, i) => {
+              const es = t === talla;
+              return (
+                <button
+                  key={t}
+                  type="button"
+                  onClick={() => onTalla(t)}
+                  data-testid={`talla-${t}`}
+                  aria-pressed={es}
+                  style={{ ["--i" as string]: String(Math.min(i, 9)) }}
+                  className={`brota press min-h-11 min-w-12 rounded-xl border-2 px-2.5 font-mono text-[13px] font-bold transition-colors duration-200 ${
+                    es
+                      ? "border-azure bg-azure-soft text-foreground"
+                      : "border-border bg-card text-muted-foreground"
+                  }`}
+                >
+                  {t}
+                </button>
+              );
+            })}
+          </div>
+        </section>
+      )}
+
+      {/* ── EL RETOQUE DEL ARTE · la excepción, con nombre propio ───────────
+       * Al pie y cerrado. El recorte, el fondo y el contorno YA CORRIERON
+       * solos al recibir la imagen; esto es para cuando eso no salió bien.
+       *
+       * LA CABECERA ES LA TARJETA; EL PANEL NO VA DENTRO DE OTRA CAJA.
+       * `AjustarLogotipo` ya dibuja sus propias secciones con su borde y su
+       * papel: meterlas en una tarjeta más sería una caja dentro de otra caja,
+       * que es exactamente el ruido que esta pantalla vino a quitar. */}
+      <section>
+        <button
+          type="button"
+          onClick={() => (retocar ? cerrarRetoque() : setRetocar(true))}
+          data-testid="retocar-arte"
+          aria-expanded={retocar}
+          className={`tarjeta-invita press flex w-full items-center gap-3.5 rounded-2xl border-2 px-4 py-3.5 text-left ${
+            retocar ? "border-azure bg-azure-soft" : "border-dashed border-border bg-card"
+          }`}
+        >
+          <span
+            aria-hidden
+            className={`grid size-11 shrink-0 place-items-center rounded-xl ${
+              retocar ? "bg-navy text-white" : "bg-secondary text-muted-foreground"
+            }`}
+          >
+            <Wand2 className="size-5" />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block font-marca text-[17px] leading-tight font-semibold text-foreground">
+              ¿Salió mal el recorte?
+            </span>
+            <span className="mt-0.5 block text-[12px] leading-snug text-muted-foreground">
+              El fondo y el contorno ya se hicieron solos al recibir la imagen. Aquí se rehacen a
+              mano si hace falta.
+            </span>
+          </span>
+          <span className="flex shrink-0 items-center gap-2 text-azure">
+            <span className="hidden text-[11px] font-bold tracking-[0.12em] uppercase sm:inline">
+              {retocar ? "Cerrar" : "Abrir"}
+            </span>
+            <ChevronRight
+              className={`size-5 transition-transform duration-200 ${retocar ? "rotate-90" : ""}`}
+              aria-hidden
+            />
+          </span>
+        </button>
+
+        {retocar && (
+          <div data-testid="compilador-en-linea">
+            <AjustarLogotipo
+              src={src}
+              /* LA POSICIÓN Y LA TÉCNICA LAS DECIDE ESTA PANTALLA, no el panel.
+               * Hasta aquí el compilador guardaba las suyas y nadie se lo
+               * decía, así que el acto 1 tenía dos respuestas vivas a «¿dónde
+               * va?» y USAR LOGOTIPO guardaba como medida definitiva una
+               * calculada contra la del panel. */
+              posicionFijada={posicion}
+              tecnicaFijada={tecnicaDelCompilador(tecnica)}
+              onResultado={(r) =>
+                onPrevia(
+                  r.lista
+                    ? { png: r.lista.png, anchoCm: r.anchoCm, altoCm: r.altoCm }
+                    : /* Sin PNG no hay nada que enseñar, y dejar puesta la
+                       * previa anterior sería enseñar el ajuste de antes como
+                       * si fuera el de ahora. */
+                      null,
+                )
+              }
+              onUsar={(r) => {
+                if (r.lista) onArte(r.lista.png);
+                if (r.anchoCm != null && r.altoCm != null) onMedida(r.anchoCm, r.altoCm);
+                cerrarRetoque();
+              }}
+            />
+          </div>
+        )}
+      </section>
+    </div>
+  );
+}
+
+/** Un blanco de dedo del dial. 56 px, que es el mínimo de la utilidad `touch`
+ *  del proyecto, y no los 28 px que medían los botones de la rueda. */
+function BotonDial({
+  etiqueta,
+  onClick,
+  children,
+}: {
+  etiqueta: string;
+  onClick: () => void;
+  children: React.ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-label={etiqueta}
+      className="press grid size-14 shrink-0 place-items-center rounded-2xl border-2 border-border bg-card text-foreground active:border-azure"
+    >
+      {children}
+    </button>
+  );
+}
+
+/* ── La medida, escrita a mano ──────────────────────────────────────────────
+ *
+ * POR QUÉ SIGUE EXISTIENDO. El sistema deriva el tamaño de la posición y del
+ * encuadre, y hace falta poder decirle «este va de 6 × 4»: la colaboradora
+ * sabe cosas que la tabla no —que el cliente lo quiere chico, que junto a otro
+ * logotipo tiene que igualar—.
+ *
+ * POR QUÉ YA NO ES LO PRIMERO. Es la excepción, no la regla: el dial y las
+ * medidas de siempre cubren casi todos los pedidos, y dos campos numéricos con
+ * un candado de proporción eran la primera cosa que se veía del acto.
+ */
+function MedidaExacta({
+  anchoCm,
+  altoCm,
+  onMedida,
+}: {
+  anchoCm: number | null;
+  altoCm: number | null;
+  onMedida: (a: number, b: number) => void;
+}) {
+  const [ligado, setLigado] = useState(true);
+
+  if (anchoCm == null || altoCm == null) {
+    return (
+      <p className="text-[13px] text-muted-foreground">
+        Sube y ajusta el logotipo para poder darle medida.
+      </p>
+    );
+  }
+
+  const proporcion = anchoCm / altoCm;
+  const cambiar = (lado: "ancho" | "alto", valor: number) => {
+    if (!Number.isFinite(valor) || valor <= 0) return;
+    const v = Math.round(valor * 10) / 10;
+    if (!ligado) {
+      onMedida(lado === "ancho" ? v : anchoCm, lado === "alto" ? v : altoCm);
+      return;
+    }
+    if (lado === "ancho") onMedida(v, Math.round((v / proporcion) * 10) / 10);
+    else onMedida(Math.round(v * proporcion * 10) / 10, v);
+  };
+
+  return (
+    <div className="flex flex-wrap items-end gap-2.5 rounded-2xl border border-border bg-background px-3.5 py-3">
+      <Campo etiqueta="Ancho" valor={anchoCm} onCambio={(v) => cambiar("ancho", v)} />
+      <span className="pb-3 text-sm text-muted-foreground">×</span>
+      <Campo etiqueta="Alto" valor={altoCm} onCambio={(v) => cambiar("alto", v)} />
+      <span className="pb-3 text-[13px] text-muted-foreground">cm</span>
+      <button
+        type="button"
+        onClick={() => setLigado((v) => !v)}
+        data-testid="ligar-proporcion"
+        aria-pressed={ligado}
+        className={`press ml-auto min-h-11 rounded-xl border-2 px-3 text-[12px] font-bold transition-colors duration-200 ${
+          ligado
+            ? "border-azure bg-azure-soft text-foreground"
+            : "border-border bg-card text-muted-foreground"
+        }`}
+      >
+        {ligado ? "Proporción ligada" : "Proporción libre"}
+      </button>
+    </div>
+  );
+}
+
+function Campo({
+  etiqueta,
+  valor,
+  onCambio,
+}: {
+  etiqueta: string;
+  valor: number;
+  onCambio: (v: number) => void;
+}) {
+  return (
+    <label className="block">
+      <span className="block text-[10px] font-bold tracking-[0.12em] text-muted-foreground uppercase">
+        {etiqueta}
+      </span>
+      <input
+        type="number"
+        inputMode="decimal"
+        min={MINIMO_CM}
+        step={0.1}
+        value={valor}
+        onChange={(e) => onCambio(Number(e.target.value))}
+        aria-label={`${etiqueta} en centímetros`}
+        data-testid={`medida-${etiqueta.toLowerCase()}`}
+        /* 44 px DE ALTO, como todo lo que se toca aquí. El piso global de
+         * `styles.css` cubre `button` y `select` — no `input`. Y el borde va a
+         * 2 px porque el de 1 px daba 1.34:1 contra el papel, muy lejos del
+         * 3:1 que WCAG pide para la frontera de un control. */
+        className="mt-1 h-11 w-20 rounded-xl border-2 border-input bg-card px-2 text-center font-mono text-sm outline-none focus:border-azure focus:ring-4 focus:ring-ring/20"
+      />
+    </label>
+  );
+}
+
+/* ── El pie de cada acto ────────────────────────────────────────────────── */
+function PieDelActo({
+  acto,
+  onActo,
+  onFinalizar,
+  huerfanas,
+}: {
+  acto: Acto;
+  onActo: (a: Acto) => void;
+  onFinalizar: () => void;
+  huerfanas: number;
+}) {
+  if (acto === "donde") {
+    return (
+      <div className="mt-6 border-t border-border pt-4">
+        <button
+          type="button"
+          onClick={() => onActo("hilos")}
+          data-testid="continuar-donde"
+          className="touch press cta-primario inline-flex w-full items-center justify-center gap-2.5 rounded-xl py-3.5 text-[15px] font-bold text-primary-foreground sm:w-auto sm:px-8"
+        >
+          Ahora los colores
+          <ArrowRight className="flecha size-5" aria-hidden />
+        </button>
+      </div>
+    );
+  }
+
+  if (acto === "hilos") {
+    return (
+      <div className="mt-6 border-t border-border pt-4">
+        <div className="flex flex-wrap items-center gap-3">
+          <button
+            type="button"
+            onClick={() => onActo("resumen")}
+            data-testid="continuar-hilos"
+            className="touch press cta-primario inline-flex items-center justify-center gap-2.5 rounded-xl px-8 py-3.5 text-[15px] font-bold text-primary-foreground"
+          >
+            Ver lo que quedó
+            <ArrowRight className="flecha size-5" aria-hidden />
+          </button>
+          {huerfanas > 0 && (
+            <p className="flex items-center gap-2 text-[13px] font-semibold text-destructive">
+              <TriangleAlert className="size-4 shrink-0" aria-hidden />
+              Faltan {huerfanas} {huerfanas === 1 ? "hilo" : "hilos"} por elegir.
+            </p>
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="mt-6 border-t border-border pt-4">
+      <button
+        type="button"
+        onClick={onFinalizar}
+        data-testid="finalizar-bordado"
+        className="touch press cta-primario inline-flex w-full items-center justify-center gap-2.5 rounded-xl py-3.5 text-[15px] font-bold text-primary-foreground sm:w-auto sm:px-8"
+      >
+        <Sparkles className="size-5" aria-hidden />
+        Listo, este bordado ya quedó
+      </button>
+    </div>
+  );
+}

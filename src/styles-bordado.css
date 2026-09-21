@@ -1,0 +1,593 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+ * EL TALLER · la capa de movimiento del ajuste del bordado
+ * ═══════════════════════════════════════════════════════════════════════════
+ *
+ * POR QUÉ UN ARCHIVO PROPIO. El ajuste del bordado es la única pantalla del
+ * sistema donde la persona que atiende y el cliente miran LA MISMA cosa al
+ * mismo tiempo, sobre el mostrador: un logotipo que acaba de llegar de un
+ * celular y que hay que dejar listo para una máquina. Esa pantalla tiene que
+ * explicarse sola y tiene que verse viva, porque lo que está pasando adentro
+ * —se lee el archivo, se separa del fondo, se traza el contorno, se mide, se
+ * elige el bastidor, se cotiza— de verdad está pasando, y hasta ahora se
+ * contaba con un `Loader2` girando.
+ *
+ * LAS REGLAS QUE SE HEREDAN, y no se rompen (ver `styles-motion.css:7-9`):
+ *
+ *   1. Solo se animan `transform`, `opacity`, `clip-path`, `box-shadow`,
+ *      `color`, `stroke-*` y propiedades registradas con `@property`. Nada de
+ *      `width`, `height`, `top` ni `margin` en un keyframe.
+ *   2. Las duraciones y las curvas salen de los tokens de `styles.css`
+ *      (`--duration-*`, `--ease-*`). Si un tiempo no está ahí, se escribe con
+ *      su razón al lado.
+ *   3. Los colores salen de los tokens. Aquí no se inventa ninguno: navy,
+ *      azure, brand, success y warning son los que ya existen.
+ *   4. Todo lo infinito se apaga en `prefers-reduced-motion`, al final.
+ *
+ * LAS DOS VOCES DE LA TIPOGRAFÍA se respetan igual: Playfair (`font-marca`)
+ * dice DÓNDE ESTÁS y QUÉ QUEDÓ; Geist dice qué tocar. Ninguna cifra va en
+ * serif.
+ */
+
+/* ── 1 · EL CÓDIGO QR, QUE SE LEE CON LA CÁMARA ────────────────────────────
+ *
+ * El QR estaba dentro de un cuadro blanco de 208 px con un borde de 1 px, en
+ * un modal de 384 px, y debajo un `Loader2` girando. Nada en la pantalla decía
+ * "apunta la cámara aquí": había que leerlo en un párrafo.
+ *
+ * Las cuatro escuadras son el lenguaje universal del visor de cámara, y
+ * respiran para pedir el gesto. La línea de barrido baja por el código como la
+ * baja un lector: es la señal de que algo está esperando del otro lado.
+ */
+
+@keyframes escuadras-respiran {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 0.75;
+  }
+  50% {
+    transform: scale(1.035);
+    opacity: 1;
+  }
+}
+
+.qr-escuadra {
+  animation: escuadras-respiran 2.8s var(--ease-in-out-quart) infinite;
+}
+
+@keyframes barre-el-codigo {
+  0% {
+    transform: translateY(-8%) scaleX(0.82);
+    opacity: 0;
+  }
+  12% {
+    opacity: 1;
+  }
+  50% {
+    transform: translateY(100%) scaleX(1);
+    opacity: 1;
+  }
+  62% {
+    opacity: 0;
+  }
+  100% {
+    transform: translateY(100%) scaleX(0.82);
+    opacity: 0;
+  }
+}
+
+/* El barrido vive en un pseudoelemento para no agregar un nodo que los
+ * lectores de pantalla tendrían que ignorar. */
+.qr-lector {
+  position: relative;
+  overflow: hidden;
+}
+
+.qr-lector::after {
+  content: "";
+  position: absolute;
+  inset-inline: 6%;
+  top: 0;
+  height: 14%;
+  border-radius: 999px;
+  background: linear-gradient(
+    to bottom,
+    transparent,
+    color-mix(in oklab, var(--azure) 34%, transparent),
+    transparent
+  );
+  animation: barre-el-codigo 2.6s var(--ease-in-out-quart) infinite;
+  pointer-events: none;
+}
+
+/* ── 2 · LA ESPERA QUE SE VE ───────────────────────────────────────────────
+ *
+ * Mientras el cliente busca la foto en su galería pasan quince, veinte
+ * segundos. Ahí había un spinner de 14 px. Tres puntos que orbitan un anillo
+ * dicen lo mismo y además dicen "hay alguien del otro lado", que es la
+ * pregunta real de quien está esperando junto al mostrador.
+ */
+
+@keyframes orbita {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.orbita {
+  animation: orbita 3.4s linear infinite;
+  transform-origin: 50% 50%;
+}
+
+.orbita-lenta {
+  animation: orbita 8s linear infinite reverse;
+  transform-origin: 50% 50%;
+}
+
+/* ── 3 · LA CUENTA DE LOS DIEZ MINUTOS ─────────────────────────────────────
+ *
+ * El enlace del celular vence a los diez minutos —`TTL_MS` en
+ * `relay-logo.ts`— y hasta ahora eso se decía en un renglón de 11 px y
+ * NUNCA PASABA NADA al vencer: el almacén del servidor borraba la sesión y la
+ * tablet seguía preguntando para siempre, con el mismo "Esperando la imagen…"
+ * puesto. Un dato real que la pantalla no honraba.
+ *
+ * El anillo se vacía de verdad. `--vuelta` se anima porque está registrada;
+ * sin `@property` un `conic-gradient` no se puede interpolar.
+ */
+
+@property --vuelta {
+  syntax: "<percentage>";
+  inherits: false;
+  initial-value: 100%;
+}
+
+.anillo-de-tiempo {
+  background: conic-gradient(
+      from -90deg,
+      color-mix(in oklab, var(--azure) 82%, transparent) var(--vuelta),
+      color-mix(in oklab, var(--foreground) 12%, transparent) 0
+    )
+    border-box;
+  transition: --vuelta 1s linear;
+}
+
+/* Cuando quedan menos de sesenta segundos el anillo deja de ser informativo y
+ * pasa a ser un aviso: late, y se tiñe del warning que ya existe. */
+@keyframes apremia {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.06);
+  }
+}
+
+.anillo-de-tiempo[data-apremia="true"] {
+  background: conic-gradient(
+      from -90deg,
+      color-mix(in oklab, var(--warning) 92%, transparent) var(--vuelta),
+      color-mix(in oklab, var(--foreground) 12%, transparent) 0
+    )
+    border-box;
+  animation: apremia 1.1s var(--ease-in-out-quart) infinite;
+}
+
+/* ── 4 · EL ARTE QUE ATERRIZA ──────────────────────────────────────────────
+ *
+ * El momento que el cliente está mirando: su logotipo aparece en la pantalla
+ * de la sucursal. Aparecía con un `opacity` de 240 ms. Ahora llega: entra
+ * grande y desenfocado —como una foto que acaba de cargar— y se asienta.
+ *
+ * `filter` no está en la lista blanca de propiedades animables del proyecto, y
+ * es a propósito: es lo único de este archivo que compone en la GPU con costo.
+ * Se usa UNA VEZ, en un keyframe que corre una sola vez, sobre un nodo, y
+ * dura 700 ms. Ese es el trato.
+ */
+
+@keyframes aterriza {
+  0% {
+    transform: scale(1.14) translateY(-10px);
+    opacity: 0;
+    filter: blur(14px);
+  }
+  55% {
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1) translateY(0);
+    opacity: 1;
+    filter: blur(0);
+  }
+}
+
+.aterriza {
+  animation: aterriza var(--duration-slower) var(--ease-out-expo) both;
+}
+
+/* El destello que acompaña el aterrizaje: un halo que se abre y se apaga.
+ * Es la única celebración de la pantalla y dura medio segundo. */
+@keyframes halo-llega {
+  0% {
+    transform: scale(0.4);
+    opacity: 0.55;
+  }
+  100% {
+    transform: scale(1.9);
+    opacity: 0;
+  }
+}
+
+.halo-llega {
+  animation: halo-llega 620ms var(--ease-out-expo) both;
+}
+
+/* ── 5 · LA AGUJA QUE COSE ─────────────────────────────────────────────────
+ *
+ * El trabajo que el sistema hace de verdad mientras la pantalla espera:
+ * separar del fondo, trazar el contorno, medir. Tarda lo que tarda un canvas
+ * de 350 px, y se contaba con un spinner genérico que igual habría servido
+ * para cargar una tabla.
+ *
+ * Aquí es una puntada que avanza: el trazo se dibuja, se detiene y vuelve. Es
+ * el oficio de la casa dibujado con `stroke-dashoffset`, que es exactamente
+ * para lo que sirve.
+ */
+
+@keyframes cose {
+  0% {
+    stroke-dashoffset: var(--largo, 120);
+  }
+  55%,
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+
+.puntada-corre {
+  stroke-dasharray: 6 7;
+  animation: cose 1.9s var(--ease-in-out-quart) infinite;
+}
+
+/* ── 6 · LAS OPCIONES QUE BROTAN ───────────────────────────────────────────
+ *
+ * Los hilos detectados, las medidas rápidas, los lugares de la prenda: listas
+ * cortas que aparecen de golpe, todas iguales, y cuesta ver que son varias.
+ * Brotando una tras otra se cuentan solas. `--i` es el índice, igual que en
+ * `.stagger`, pero con muelle y desde abajo: aquí lo que entra son fichas que
+ * se ponen sobre la mesa, no renglones de una lista.
+ */
+
+@keyframes brota {
+  0% {
+    transform: translateY(10px) scale(0.92);
+    opacity: 0;
+  }
+  100% {
+    transform: translateY(0) scale(1);
+    opacity: 1;
+  }
+}
+
+.brota {
+  animation: brota var(--duration-base) var(--ease-spring) both;
+  animation-delay: calc(var(--i, 0) * 45ms);
+}
+
+/* ── 7 · EL HILO QUE SE PRESENTA ───────────────────────────────────────────
+ *
+ * Un color detectado en el arte no es un renglón: es un hilo que la máquina va
+ * a enhebrar. Entra por la izquierda con su mancha de color al frente, que es
+ * el orden en que se lee.
+ */
+
+@keyframes hilo-entra {
+  0% {
+    transform: translateX(-14px);
+    opacity: 0;
+  }
+  100% {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}
+
+.hilo-entra {
+  animation: hilo-entra var(--duration-base) var(--ease-out-expo) both;
+  animation-delay: calc(var(--i, 0) * 70ms);
+}
+
+/* La mancha de color crece desde el centro: el dato que importa del renglón
+ * es ese cuadro, y llega el último para que la vista caiga ahí. */
+@keyframes mancha-crece {
+  0% {
+    transform: scale(0);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.mancha-crece {
+  animation: mancha-crece var(--duration-base) var(--ease-spring) both;
+  animation-delay: calc(var(--i, 0) * 70ms + 90ms);
+}
+
+/* ── 8 · EL BASTIDOR QUE RESPIRA ───────────────────────────────────────────
+ *
+ * El aro dibujado a escala es el dato central del ajuste y era un círculo
+ * punteado quieto. Respirando se distingue del rectángulo del logotipo sin
+ * necesidad de un rótulo, y se lee como lo que es: la tela tensada.
+ *
+ * Amplitud mínima a propósito —1.5 %—: si el aro se moviera de verdad, la
+ * comparación de tamaños que esta pantalla existe para hacer dejaría de ser
+ * fiable a simple vista.
+ */
+
+@keyframes aro-respira {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 0.85;
+  }
+  50% {
+    transform: scale(1.015);
+    opacity: 1;
+  }
+}
+
+.aro-respira {
+  animation: aro-respira 4.6s var(--ease-in-out-quart) infinite;
+  transform-origin: 50% 50%;
+}
+
+/* El aro cuando el logotipo NO CABE. Deja de respirar y vibra: el cambio de
+ * carácter del movimiento dice el problema antes que el color, que es la regla
+ * de accesibilidad del proyecto —el color solo confirma la forma—. */
+@keyframes aro-alerta {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  20% {
+    transform: translateX(-2px);
+  }
+  40% {
+    transform: translateX(2px);
+  }
+  60% {
+    transform: translateX(-1px);
+  }
+  80% {
+    transform: translateX(1px);
+  }
+}
+
+.aro-alerta {
+  animation: aro-alerta 520ms var(--ease-in-out-quart);
+}
+
+/* ── 9 · LA CIFRA QUE CAMBIA ───────────────────────────────────────────────
+ *
+ * La franja de respuesta —cuánto mide, qué bastidor, qué tamaño, cuánto
+ * cuesta— cambia cada vez que se mueve la rueda. Cambiaba en silencio, y el
+ * cliente que está mirando no sabía qué número se movió.
+ *
+ * `.cifra-salta` se dispara con una `key` que cambia (ver `useLlaveDeCambio`),
+ * igual que `.flip-num`, pero hacia arriba y con muelle: sube el número nuevo.
+ */
+
+@keyframes cifra-sube {
+  0% {
+    transform: translateY(60%);
+    opacity: 0;
+  }
+  100% {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+.cifra-sube {
+  animation: cifra-sube var(--duration-base) var(--ease-spring) both;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── 10 · EL INDICADOR QUE SE DESLIZA ─────────────────────────────────────
+ *
+ * Mismo patrón que la barra de categorías de `Paso2Prendas`: una sola pastilla
+ * que se mide en JS y se mueve, en vez de repintar cada botón. Aquí sirve para
+ * los tres actos del ajuste y para los chips de medida.
+ *
+ * Se anima `transform` y `width`/`height` van por `transition-[width,height]`
+ * desde la clase de Tailwind, que es donde el proyecto ya lo hace.
+ */
+
+.deslizador {
+  transition:
+    transform var(--duration-base) var(--ease-out-expo),
+    width var(--duration-base) var(--ease-out-expo),
+    height var(--duration-base) var(--ease-out-expo);
+  will-change: transform;
+}
+
+/* ── 11 · LA TARJETA QUE INVITA ────────────────────────────────────────────
+ *
+ * Las tres maneras de traer un logotipo eran dos botones con borde punteado de
+ * 11 px de letra y un campo de búsqueda suelto arriba. Ahora son tres
+ * tarjetas, y una tarjeta que se puede tocar tiene que decirlo: se levanta al
+ * pasar por encima y se hunde al tocarla.
+ */
+
+.tarjeta-invita {
+  transition:
+    transform var(--duration-fast) var(--ease-out-expo),
+    box-shadow var(--duration-base) var(--ease-out-expo),
+    border-color var(--duration-base) var(--ease-out-expo);
+}
+
+@media (hover: hover) {
+  .tarjeta-invita:hover {
+    transform: translateY(-3px);
+    box-shadow: var(--shadow-lift);
+  }
+}
+
+.tarjeta-invita:active {
+  transform: translateY(0) scale(0.985);
+}
+
+/* El destello que recorre el borde de la tarjeta recomendada. Una sola vez al
+ * entrar, para señalar por dónde empieza casi todo el mundo. */
+@keyframes recorre-el-borde {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(200%);
+  }
+}
+
+.borde-destella {
+  position: relative;
+  overflow: hidden;
+}
+
+.borde-destella::before {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  left: 0;
+  width: 45%;
+  background: linear-gradient(
+    100deg,
+    transparent,
+    color-mix(in oklab, var(--azure) 16%, transparent),
+    transparent
+  );
+  animation: recorre-el-borde 1.5s var(--ease-in-out-quart) 1 both;
+  animation-delay: 420ms;
+  pointer-events: none;
+}
+
+/* ── 12 · EL PASO RESUELTO ─────────────────────────────────────────────────
+ *
+ * La palomita de un acto terminado no aparece: se dibuja. Es medio segundo y
+ * es la diferencia entre una pantalla que informa y una que acompaña.
+ */
+
+@keyframes palomea {
+  0% {
+    stroke-dashoffset: 24;
+    transform: scale(0.7);
+  }
+  60% {
+    transform: scale(1.12);
+  }
+  100% {
+    stroke-dashoffset: 0;
+    transform: scale(1);
+  }
+}
+
+.palomea path,
+.palomea polyline {
+  stroke-dasharray: 24;
+  animation: palomea 520ms var(--ease-out-expo) both;
+}
+
+/* ── 13 · LA PRENDA QUE SE ASOMA ───────────────────────────────────────────
+ *
+ * En el resumen, la prenda con el bordado puesto entra desde abajo con una
+ * cortina: es el "así va a quedar" y merece una entrada.
+ */
+
+@keyframes cortina-sube {
+  0% {
+    clip-path: inset(100% 0 0 0);
+    transform: translateY(12px);
+  }
+  100% {
+    clip-path: inset(0 0 0 0);
+    transform: translateY(0);
+  }
+}
+
+.cortina-sube {
+  animation: cortina-sube var(--duration-slower) var(--ease-out-expo) both;
+}
+
+/* ── 14 · EL LIENZO QUE SE PUEDE MOVER ────────────────────────────────────
+ *
+ * La rueda sobre el bastidor cambia la medida real. Nada en la pantalla lo
+ * decía salvo un renglón de 10 px. El cursor lo dice ahora, y el lienzo se
+ * marca mientras se está usando.
+ */
+
+.lienzo-vivo {
+  cursor: ns-resize;
+  transition:
+    box-shadow var(--duration-base) var(--ease-out-expo),
+    border-color var(--duration-base) var(--ease-out-expo);
+}
+
+.lienzo-vivo:focus-visible,
+.lienzo-vivo[data-tocando="true"] {
+  box-shadow: 0 0 0 4px color-mix(in oklab, var(--azure) 22%, transparent);
+}
+
+/* ── 15 · MOVIMIENTO REDUCIDO ─────────────────────────────────────────────
+ *
+ * Todo lo infinito se apaga y todo lo que entra, entra puesto. Lo que NO se
+ * apaga son las transiciones de color y de borde: ahí el movimiento no es
+ * decoración, es la única señal de que un control respondió al toque.
+ */
+
+@media (prefers-reduced-motion: reduce) {
+  .qr-escuadra,
+  .qr-lector::after,
+  .orbita,
+  .orbita-lenta,
+  .aro-respira,
+  .aro-alerta,
+  .puntada-corre,
+  .borde-destella::before,
+  .anillo-de-tiempo[data-apremia="true"] {
+    animation: none !important;
+  }
+
+  .qr-lector::after {
+    opacity: 0;
+  }
+
+  .aterriza,
+  .halo-llega,
+  .brota,
+  .hilo-entra,
+  .mancha-crece,
+  .cifra-sube,
+  .cortina-sube {
+    animation-duration: 1ms !important;
+    animation-delay: 0ms !important;
+  }
+
+  .aterriza {
+    filter: none;
+  }
+
+  .palomea path,
+  .palomea polyline {
+    animation: none !important;
+    stroke-dashoffset: 0;
+  }
+
+  .tarjeta-invita:hover,
+  .tarjeta-invita:active {
+    transform: none;
+  }
+
+  .anillo-de-tiempo {
+    transition: none;
+  }
+}

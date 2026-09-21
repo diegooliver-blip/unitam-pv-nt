@@ -3,6 +3,7 @@
 @import "tw-animate-css";
 @import "./styles-motion.css";
 @import "./styles-escena.css";
+@import "./styles-bordado.css";
 
 @custom-variant dark (&:is(.dark *));
 

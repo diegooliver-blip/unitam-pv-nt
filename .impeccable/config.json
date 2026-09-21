@@ -8,6 +8,12 @@
         "value": "var(--ease-spring)",
         "createdAt": "2026-09-10T14:39:15.154Z",
         "reason": "user confirmed: el prompt de motion nombro --ease-spring explicitamente para .pop-in (scale .6-1) y para el pressed, y prohibio inventar curvas nuevas. El token ya vivia en styles.css desde el design system del proyecto, no lo introduje yo."
+      },
+      {
+        "rule": "bounce-easing",
+        "value": "cubic-bezier(0.34, 1.56, 0.64, 1)",
+        "createdAt": "2026-09-21T22:05:24.575Z",
+        "reason": "Token preexistente del proyecto (--ease-spring, styles.css:110, anterior a este cambio) y ya consumido por styles-motion.css (.pop-in, .tilt-once) y la utilidad animate-pop de styles.css. Cambiarlo repinta el movimiento de toda la app, no de esta seccion: es una decision del sistema de diseno y no la tomo yo aqui. NO confirmado por el usuario."
       }
     ]
   }

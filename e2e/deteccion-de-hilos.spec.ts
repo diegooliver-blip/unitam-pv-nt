@@ -40,6 +40,14 @@ async function hastaElPaso3(page: Page) {
    * —el bloque abierto lo decide el primer hueco del pedido, y con prendas
    * dentro ese hueco es el bordado—, así que el botón intermedio que antes
    * había que oprimir aquí ya no existe. */
+  await expect(page.getByRole("heading", { name: /personaliza el bordado/i })).toBeVisible();
+
+  /* Y SE ELIGE EL LUGAR ANTES DE SUBIR EL ARTE. La posición ya no viene puesta
+   * —decisión de producto, con su razón escrita en `Paso3Bordado.tsx`— y sin
+   * posición no hay `Eleccion`, así que la pregunta «¿qué va?» no se pinta y no
+   * existe el campo de archivo donde este archivo lo buscaba. */
+  await page.getByTestId("parte-Pecho-izquierdo").click();
+  await expect(page.getByTestId("de-donde-sale")).toBeVisible();
 }
 
 /** Dibuja el arte en el navegador: así el antialiasing es el de verdad, que es
@@ -53,7 +61,7 @@ async function subirArte(page: Page, dibujo: string) {
     new Function("x", "c", d)(x, c);
     return c.toDataURL("image/png");
   }, dibujo);
-  await page.setInputFiles('input[type="file"]', {
+  await page.setInputFiles('[data-testid="de-donde-sale"] input[type="file"]', {
     name: "arte.png",
     mimeType: "image/png",
     buffer: Buffer.from(png.split(",")[1]!, "base64"),

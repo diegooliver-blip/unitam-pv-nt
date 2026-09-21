@@ -48,6 +48,13 @@ test("el panel de hilos abre del tamaño de la pantalla, no de la tarjeta", asyn
    * había que oprimir aquí ya no existe. */
   await expect(page.getByRole("heading", { name: /personaliza el bordado/i })).toBeVisible();
 
+  /* SE ELIGE EL LUGAR ANTES DE SUBIR EL ARTE. La posición ya no viene puesta
+   * —decisión de producto, con su razón escrita en `Paso3Bordado.tsx`— y sin
+   * posición no hay `Eleccion`, así que la pregunta «¿qué va?» no se pinta y no
+   * existe el campo de archivo. */
+  await page.getByTestId("parte-Pecho-izquierdo").click();
+  await expect(page.getByTestId("de-donde-sale")).toBeVisible();
+
   const png = await page.evaluate(() => {
     const c = document.createElement("canvas");
     c.width = 300;
@@ -61,16 +68,30 @@ test("el panel de hilos abre del tamaño de la pantalla, no de la tarjeta", asyn
     x.fillRect(200, 0, 100, 100);
     return c.toDataURL("image/png");
   });
-  await page.setInputFiles('input[type="file"]', {
+  await page.setInputFiles('[data-testid="de-donde-sale"] input[type="file"]', {
     name: "arte.png",
     mimeType: "image/png",
     buffer: Buffer.from(png.split(",")[1]!, "base64"),
   });
 
-  /* Subir el arte abre solo el compilador. Se cierra con su propia X: el
-   * nombre "Cerrar" a secas también caza el paso 4 del encabezado. */
-  await page.getByRole("button", { name: "Cerrar", exact: true }).click();
+  /* SUBIR EL ARTE ABRE «¡RECIBIMOS TU LOGO!», no el compilador — y este
+   * comentario decía lo contrario porque describía el flujo de dos rediseños
+   * atrás. Se cierra con su propia X.
+   *
+   * Cerrarla suelta la entrevista, que avanza al paso 4; para volver al
+   * logotipo se toca su pastilla en la tira, que es un toque. Eso es lo que
+   * hace falta para llegar a AJUSTAR LOGOTIPO, que es lo que esta prueba mide. */
+  /* SE ESPERA A QUE ACABE DE LEER LOS COLORES ANTES DE CERRAR. No es cortesía
+   * con la prueba: el mapa de hilos que el estudio abre en el acto 2 es el que
+   * esta pantalla leyó. Cerrar la recepción a los dos segundos de subir el arte
+   * deja el mapa sin leer, y entonces el acto 2 pide leerlo a mano —que es lo
+   * correcto, pero no es lo que esta prueba mide—. */
+  await expect(page.getByTestId("hilos-detectados").locator("li").first()).toBeVisible();
 
+  await page.getByTestId("recibimos-tu-logo").getByRole("button", { name: "Cerrar" }).click();
+  await expect(page.getByTestId("recibimos-tu-logo")).toHaveCount(0);
+
+  await page.getByTestId("paso-3").click();
   await page.getByTestId("abrir-hilos").click();
   const panel = page.getByTestId("hilos-pantalla-completa");
   await expect(panel).toBeVisible();

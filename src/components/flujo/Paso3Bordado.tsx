@@ -1,31 +1,23 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowLeft,
-  ArrowRight,
   BadgeCheck,
+  ArrowRight,
   Check,
-  CopyPlus,
-  History,
   Image as IconoImagen,
   ImageOff,
-  Loader2,
   Maximize2,
   PenLine,
-  Palette,
-  QrCode,
-  Search,
-  Smartphone,
   Sparkles,
   Trash2,
   Minus,
   Plus,
+  Search,
   Type,
-  Upload,
   Wand2,
   X,
   Zap,
 } from "lucide-react";
-import QRCode from "qrcode";
 import { servicioLogo } from "@/lib/catalogo-oficial";
 import { formatoMXN, listaValida, type Lista } from "@/lib/precios";
 import { fotoDe } from "@/lib/fotos";
@@ -35,8 +27,6 @@ import {
   CARGO_EXPRESS,
   cmDeTamano,
   FUENTES_TEXTO,
-  guardarReciente,
-  leerRecientes,
   AVISA_PASANDO_CARACTERES,
   enMostrador,
   encuadreEnVista,
@@ -49,23 +39,27 @@ import {
 import {
   bordadosDe,
   bordadosDeRenglon,
-  cargosDe,
   ELECCION_INICIAL,
   usePedido,
   type Eleccion,
   type Partida,
 } from "@/lib/pedido-erp";
-import { consultarLogo, nuevaSesion } from "@/lib/relay-logo";
 import { urlArteLogo, nombreDeLogo } from "@/lib/logos-norte-url";
-import { PASOS_GENERANDO, useContador, useTextoRotando } from "@/lib/motion";
+import { PASOS_GENERANDO, useTextoRotando } from "@/lib/motion";
 import { EstudioLogo } from "@/components/erp/EstudioLogo";
 import { AjustarLogotipo } from "@/components/erp/AjustarLogotipo";
-import { MapaDeHilos } from "@/components/erp/MapaDeHilos";
 import { SobreLaPantalla } from "@/components/SobreLaPantalla";
-import { RecibimosTuLogo } from "@/components/erp/RecibimosTuLogo";
-import { EstudioDeBordado } from "@/components/erp/EstudioDeBordado";
+/* EL AJUSTE DEL BORDADO, REDISEÑADO · `components/erp/bordado/`.
+ *
+ * Los cuatro momentos de la cadena del logotipo viven ahora en su propia
+ * carpeta y con su propia capa de movimiento (`styles-bordado.css`): de dónde
+ * sale, cómo llega del celular, qué recibimos y cómo se ajusta. Lo que
+ * cambió de cada uno está contado en la cabecera de su archivo. */
+import { DeDondeSale } from "@/components/erp/bordado/DeDondeSale";
+import { LlegaDelCelular } from "@/components/erp/bordado/LlegaDelCelular";
+import { AsiLlego } from "@/components/erp/bordado/AsiLlego";
+import { AjusteDelBordado } from "@/components/erp/bordado/AjusteDelBordado";
 import { clavePosicion, posicionesDelModelo, type AjusteDeLogotipo } from "@/lib/ajuste-logo";
-import { hayNombreParaBuscar } from "@/lib/logos-busqueda";
 import type { PosicionPrevia } from "@/lib/bordado";
 import { HILOS_DISPONIBLES, AVISO_BUSQUEDA } from "@/lib/catalogo-hilos";
 import { anchoTextoPct, TextoEnLaPrenda } from "@/components/erp/TextoEnLaPrenda";
@@ -83,7 +77,6 @@ import {
   revisarTexto,
 } from "@/lib/texto-bordado";
 import type { MapaDeHilos as Mapa } from "@/lib/hilos-mapa";
-import type { FilaLogo } from "@/lib/logos-norte";
 import type { ArteAjustado } from "@/lib/calculo";
 import { useNivelAtras } from "@/lib/atras";
 import {
@@ -770,8 +763,45 @@ function Editor({
   const preguntarPrenda = partidas.length > 1;
   const [prendaLista, setPrendaLista] = useState(!preguntarPrenda);
   const [aMano, setAMano] = useState<number | null>(null);
+  /* ── LA ENTREVISTA SE ESTABA COMIENDO LA RECEPCIÓN DEL LOGOTIPO ───────────
+   *
+   * EL DEFECTO, tal cual: se sube el arte del cliente → `onElegir` lo escribe
+   * en la partida → `contestado3` pasa a `true` → `primerPendiente` salta al 4
+   * → el paso 3 se cierra → `Bloque` no pinta lo cerrado → `Logo` se DESMONTA
+   * → y con él se van «¡Recibimos tu logo!» y el ajuste del bordado, que son
+   * hijos suyos.
+   *
+   * Consecuencia: el cliente sube su logotipo y NO LO VE. La pantalla salta a
+   * «¿de qué tamaño?» sin haber enseñado nunca el arte que acaba de llegar, ni
+   * los hilos que el sistema leyó solo, ni haberle pedido a nadie que confirme
+   * que esos son. La cadena entera —recibir, enseñar, confirmar, ajustar— era
+   * inalcanzable desde el pedido; el único sitio donde todavía se veía era la
+   * ruta suelta `/logotipo`.
+   *
+   * Así se explica también que los dieciséis casos de `recepcion-logo.spec.ts`
+   * estuvieran en rojo: no es que la recepción se rompiera, es que ya no había
+   * manera de llegar a ella.
+   *
+   * LA REGLA: mientras el sistema está recibiendo un logotipo o hay una
+   * pantalla suya encima, la entrevista NO AVANZA. Avanzar es lo correcto en
+   * cuanto una pregunta se contesta; recibir un arte no es contestar una
+   * pregunta, es abrir otra conversación. */
+  const [reteniendo, setReteniendo] = useState(false);
+  /* EN QUÉ VA EL LOGOTIPO, subido desde `Logo`. Con la posición a la que
+   * pertenece, porque la misma prenda lleva varias y el renglón de una no dice
+   * nada de la otra. */
+  const [enQueVa, setEnQueVa] = useState<{ pos: string; texto: string } | null>(null);
+  /* QUÉ ARTES YA SE SALUDARON. Vive aquí y no en `Logo` porque `Logo` se monta
+   * y se desmonta con la pregunta 3: en una ref suya, la memoria nacía vacía
+   * cada vez que se volvía al paso y el mismo logotipo se recibía otra vez. */
+  const saludados = useRef<Set<string>>(new Set());
+  /* LOS HILOS LEÍDOS, POR POSICIÓN. Vive aquí y no en `Logo` por lo mismo:
+   * `Logo` se desmonta con la pregunta 3 y se llevaba la lectura consigo. Por
+   * posición porque la misma prenda lleva varios bordados y el mapa de uno no
+   * dice nada del otro. */
+  const [mapas, setMapas] = useState<Record<string, Mapa | null>>({});
   const primerPendiente = !prendaLista ? 1 : !el ? 2 : !contestado3 ? 3 : 4;
-  const paso = aMano ?? primerPendiente;
+  const paso = reteniendo ? 3 : (aMano ?? primerPendiente);
   /* Contestar avanza: se suelta el paso abierto a mano para que mande otra vez
    * el primero que falte. */
   const contestado = () => setAMano(null);
@@ -802,9 +832,17 @@ function Editor({
       corto: "Prenda",
       hecho: prendaLista,
       resumen: partida.descripcion,
+      detalle: null as string | null,
       salta: !preguntarPrenda,
     },
-    { n: 2, corto: "Lugar", hecho: Boolean(el), resumen: el ? pos.nombre : null, salta: false },
+    {
+      n: 2,
+      corto: "Lugar",
+      hecho: Boolean(el),
+      resumen: el ? pos.nombre : null,
+      detalle: null as string | null,
+      salta: false,
+    },
     {
       n: 3,
       corto: "Qué va",
@@ -816,6 +854,12 @@ function Editor({
           : el.arteDelCliente
             ? "Arte del cliente"
             : nombreDeLogo(el.logo, el.logoNombre),
+      /* EN QUÉ VA, que es el dato que se perdía al cerrarse el bloque: cuántos
+       * hilos trae el arte del cliente y cuánto cuesta digitalizarlo. Vivía
+       * dentro de `Logo`, que se desmonta en cuanto la pregunta se contesta, así
+       * que para saberlo había que volver a abrir el paso. Lo sube `onEstado` y
+       * aquí se ve siempre, sin abrir nada. */
+      detalle: (enQueVa && enQueVa.pos === enfocada ? enQueVa.texto : null) as string | null,
       salta: false,
     },
     {
@@ -823,6 +867,7 @@ function Editor({
       corto: "Tamaño",
       hecho: contestado3 && paso !== 4,
       resumen: el ? NOMBRE_TAMANO[el.tamano] : null,
+      detalle: null as string | null,
       salta: false,
     },
   ].filter((x) => !x.salta);
@@ -975,6 +1020,7 @@ function Editor({
                 <button
                   type="button"
                   onClick={() => setAMano(p.n)}
+                  data-testid={`paso-${p.n}`}
                   aria-current={act ? "step" : undefined}
                   className={`press flex min-h-16 w-full flex-col justify-center gap-0.5 rounded-xl border-2 px-3 py-2 text-left transition-colors ${
                     act
@@ -1023,6 +1069,19 @@ function Editor({
                      * la pantalla afirmaba respuestas que el cliente no dio. */}
                     {p.hecho ? (p.resumen ?? "—") : "—"}
                   </span>
+                  {/* EN QUÉ VA, cuando el paso lo sabe. Un renglón más bajo la
+                   * respuesta: no compite con ella y contesta la pregunta de
+                   * media captura —«¿ya leyó los hilos?»— sin abrir nada. */}
+                  {p.hecho && p.detalle && (
+                    <span
+                      data-testid="estado-logo"
+                      className={`truncate text-[11px] leading-tight ${
+                        act ? "text-primary-foreground/70" : "text-muted-foreground"
+                      }`}
+                    >
+                      {p.detalle}
+                    </span>
+                  )}
                 </button>
               </li>
             );
@@ -1137,6 +1196,10 @@ function Editor({
                     contestado();
                   }}
                   aria-pressed={act}
+                  /* El gancho de prueba lleva el NOMBRE de mostrador, no la
+                   * clave del catálogo: lo que una prueba afirma es «se toca
+                   * pecho izquierdo», no «se toca 08014C». */
+                  data-testid={`parte-${p.nombre.replace(/\s+/g, "-")}`}
                   style={{ ["--i" as string]: String(i) }}
                   className={`press stagger relative flex min-h-14 flex-col justify-center gap-0.5 overflow-hidden rounded-xl border pl-3.5 pr-2.5 py-2 text-left text-xs font-bold ${
                     act
@@ -1241,6 +1304,11 @@ function Editor({
                   <Logo
                     el={el}
                     cliente={encabezado.cliente}
+                    onRetener={setReteniendo}
+                    saludados={saludados}
+                    mapaLeido={mapas[enfocada] ?? null}
+                    setMapaLeido={(m) => setMapas((p) => ({ ...p, [enfocada]: m }))}
+                    onEstado={(texto) => setEnQueVa(texto ? { pos: enfocada, texto } : null)}
                     cmDestino={cmDeTamano(pos, el.tamano)}
                     onElegir={(logo, logoNombre, arteDelCliente, arte) =>
                       setEleccion(partida.id, renglon.sku, enfocada, {
@@ -1389,6 +1457,14 @@ function Editor({
                     key={t}
                     type="button"
                     onClick={() => setEleccion(partida.id, renglon.sku, enfocada, { tipo: t })}
+                    /* LA TÉCNICA ELEGIDA TIENE QUE ANUNCIARSE, y no lo hacía.
+                     * Siete botones donde uno está seleccionado y la única
+                     * señal era el color: para un lector de pantalla los siete
+                     * eran idénticos, y ninguna prueba podía afirmar cuál está
+                     * puesta sin mirarle las clases de Tailwind. Es el mismo
+                     * `aria-pressed` que ya llevan los chips de tamaño, de
+                     * lugar y de talla. */
+                    aria-pressed={el.tipo === t}
                     className={`press rounded-xl border px-2.5 py-1.5 text-[11px] font-bold ${
                       el.tipo === t
                         ? "border-primary bg-brand-50 text-primary"
@@ -1881,11 +1957,36 @@ function Logo({
   cliente,
   cmDestino,
   onElegir,
+  onEstado,
+  onRetener,
+  saludados,
+  mapaLeido,
+  setMapaLeido,
 }: {
   el: Eleccion;
   cliente: string;
   cmDestino: number | null;
   onElegir: (clave: string, nombre: string, arteDelCliente: boolean, arte?: ArteAjustado) => void;
+  /** EN QUÉ VA EL LOGOTIPO, en un renglón, hacia arriba.
+   *
+   * Los hilos que se leyeron y el cargo de digitalización viven en el estado de
+   * este componente, y este componente se desmonta en cuanto la entrevista pasa
+   * al paso 4. El dato se iba con él: para saber cuántos hilos trae el logotipo
+   * había que volver a abrir el paso 3, o el estudio. Se sube a la tira de
+   * pasos, que es lo único de esta pantalla que siempre está a la vista. */
+  onEstado: (texto: string | null) => void;
+  /** Qué artes ya se saludaron, incluido lo que preparamos nosotros. Lo tiene
+   *  `Editor` porque sobrevive al desmontaje de este componente. */
+  saludados: React.RefObject<Set<string>>;
+  /** Los hilos que el sistema leyó de este arte, y cómo avisar que cambiaron.
+   *  También los guarda `Editor`, por la misma razón. */
+  mapaLeido: Mapa | null;
+  setMapaLeido: (m: Mapa | null) => void;
+  /** Hay una pantalla de este componente encima, o un arte a medio preparar:
+   *  la entrevista de arriba tiene que quedarse quieta hasta que se suelte. Sin
+   *  esto, contestar la pregunta 3 desmonta este componente y se lleva consigo
+   *  la recepción del logotipo y el ajuste del bordado. */
+  onRetener: (reteniendo: boolean) => void;
 }) {
   /* La sucursal decide la tasa de IVA, y la tasa decide lo que se le dice al
    * cliente que cuesta la digitalización. 16 % nacional, 8 % en frontera. */
@@ -1902,11 +2003,10 @@ function Logo({
   const [medidaAMano, setMedidaAMano] = useState<{ ancho: number; alto: number } | null>(null);
   const anchoDelArte = medidaAMano?.ancho ?? derivada.anchoCm;
   const altoDelArte = medidaAMano?.alto ?? derivada.altoCm;
-  const [q, setQ] = useState("");
-  const [filas, setFilas] = useState<FilaLogo[]>([]);
-  const [suyos, setSuyos] = useState<FilaLogo[] | null>(null);
-  const [cargando, setCargando] = useState(false);
-  const [recientes, setRecientes] = useState<string[]>([]);
+  /* LA BÚSQUEDA Y LOS LOGOTIPOS DEL CLIENTE YA NO VIVEN AQUÍ. Los tiene
+   * `DeDondeSale`, que es la pantalla que los enseña: tenerlos también en este
+   * componente significaba dos copias del mismo estado y dos importaciones
+   * dinámicas del índice de 28 000 logotipos por cada render de la pregunta 3. */
   const [qr, setQr] = useState(false);
   const [estudio, setEstudio] = useState(false);
   /* El mapa de hilos por área. Se abre desde aquí porque es donde ya está el
@@ -1917,26 +2017,34 @@ function Logo({
    * falta es que una persona diga que sí. */
   const [recepcion, setRecepcion] = useState(false);
   /* El mapa que salió de esa lectura. Se pasa al estudio para no volver a
-   * leer lo mismo ni pedirle a nadie que toque un botón para repetirlo. */
-  const [mapaLeido, setMapaLeido] = useState<Mapa | null>(null);
-  /* El último arte que ya se saludó. Existe para que la recepción se dispare
-   * por el ARTE y no por el botón que lo trajo: hay cuatro caminos —tablet,
-   * celular por QR, el compilador de medidas y el estudio de diseño— y cablear
-   * cada uno era garantía de olvidar alguno. De hecho se olvidó el del celular.
-   * Lo que cambia es el logotipo; eso es lo que hay que escuchar.
+   * leer lo mismo ni pedirle a nadie que toque un botón para repetirlo.
+   *
+   * VIVE EN `Editor`, no aquí, y por la misma razón que `saludados`: este
+   * componente se desmonta al contestar la pregunta 3, así que como estado
+   * propio los hilos leídos se perdían al cerrar la recepción y el ajuste
+   * abría el acto de los colores en blanco. */
+  /* QUÉ ARTE YA SE SALUDÓ. Existe para que la recepción se dispare por el ARTE
+   * y no por el botón que lo trajo: hay cuatro caminos —tablet, celular por QR,
+   * el compilador de medidas y el estudio de diseño— y cablear cada uno era
+   * garantía de olvidar alguno. De hecho se olvidó el del celular. Lo que
+   * cambia es el logotipo; eso es lo que hay que escuchar.
    *
    * ES UNA REF Y NO UN ESTADO a propósito. Como estado entraba en las
    * dependencias del efecto, y anotarlo ahí mismo hacía que el efecto se
    * limpiara y volviera a correr: la segunda pasada salía por la guarda y la
    * primera quedaba cancelada a media preparación, con la recepción sin abrir
-   * nunca. No es un dato que la pantalla dibuje; es memoria del efecto. */
-  const arteSaludado = useRef("");
-  /* El arte que preparamos NOSOTROS —el recorte, el aplanado, el contorno— no
-   * es arte nuevo del cliente: es el mismo logotipo listo para bordar. Sin esta
-   * distinción, retocarlo dentro del estudio volvía a abrir "¡Recibimos tu
-   * logo!" encima del estudio y tiraba la medida que el retoque acababa de
-   * fijar, porque el aviso de arte nuevo no sabe distinguir quién lo trajo. */
-  const artePropio = useRef("");
+   * nunca. No es un dato que la pantalla dibuje; es memoria del efecto.
+   *
+   * Y NO VIVE AQUÍ, VIVE EN `Editor`: una ref nace vacía en cada montaje, y
+   * este componente se monta y se desmonta con la pregunta 3. Al volver a ella
+   * la memoria estaba en blanco y el mismo logotipo se recibía otra vez, con su
+   * preparación entera y su «¡Recibimos tu logo!» encima.
+   *
+   * El conjunto guarda también el arte que preparamos NOSOTROS —el recorte, el
+   * aplanado, el contorno—, porque tampoco es arte nuevo del cliente: es el
+   * mismo logotipo listo para bordar. Sin eso, retocarlo dentro del estudio
+   * reabría la recepción encima y tiraba la medida que el retoque acababa de
+   * fijar. */
   /* El arte COMO LLEGÓ, guardado aparte para poder enseñar el antes y el
    * después dentro del bastidor. `el.logoNombre` solo guarda uno, y el que
    * guarda es el que se va a bordar. */
@@ -1971,12 +2079,11 @@ function Logo({
   /* Arte nuevo = colores nuevos. El sistema abre a decir qué recibió y qué vio,
    * sin que nadie se lo pida, venga por donde venga. */
   useEffect(() => {
-    if (!arteSrc || arteSrc === arteSaludado.current) return;
-    arteSaludado.current = arteSrc;
-    /* Lo que salió de nuestro propio retoque no se vuelve a saludar: ni se
-     * reabre la recepción encima del estudio, ni se tira la medida que ese
-     * mismo retoque acaba de fijar. */
-    if (arteSrc === artePropio.current) return;
+    /* Lo que ya se saludó no se vuelve a saludar, venga de donde venga: ni el
+     * arte que el cliente subió y ya confirmamos, ni lo que salió de nuestro
+     * propio retoque. */
+    if (!arteSrc || saludados.current.has(arteSrc)) return;
+    saludados.current.add(arteSrc);
 
     let vivo = true;
     setArteComoLlego(arteSrc);
@@ -1997,7 +2104,7 @@ function Logo({
         if (!vivo) return;
         if (listo) {
           setPreparado(listo);
-          artePropio.current = listo.png;
+          saludados.current.add(listo.png);
           onElegir("ARTE-CLIENTE", listo.png, true, arteAjustadoDe(listo));
         }
       })
@@ -2012,50 +2119,73 @@ function Logo({
   }, [arteSrc]);
   /* El compilador es el camino normal; el estudio manual es la excepcion. */
   const [compilador, setCompilador] = useState(false);
-  const archivo = useRef<HTMLInputElement | null>(null);
 
-  useEffect(() => setRecientes(leerRecientes()), []);
-
-  /* Camino 1: los logotipos que ya existen a nombre de este cliente.
+  /* ── LA REJA DE LA ENTREVISTA ─────────────────────────────────────────────
    *
-   * Lo único que se pregunta es si hay un nombre que buscar. Que el cliente
-   * venga o no de la base del ERP no cambia el resultado —el emparejamiento es
-   * por nombre exacto— y durante mucho tiempo sí cambió la pantalla: el mismo
-   * cliente capturado como nuevo no veía sus propios logotipos. */
-  useEffect(() => {
-    if (!hayNombreParaBuscar(cliente)) {
-      setSuyos(null);
-      return;
-    }
-    let vivo = true;
-    import("@/lib/logos-busqueda").then((m) => {
-      if (vivo) setSuyos(m.logotiposANombreDe(cliente));
-    });
-    return () => {
-      vivo = false;
-    };
-  }, [cliente]);
+   * Mientras haya una pantalla de este componente encima, la entrevista de
+   * arriba no avanza. Ver el comentario de `reteniendo` en `Editor`: sin esto,
+   * contestar la pregunta 3 desmonta este componente y se lleva consigo la
+   * recepción del logotipo y el ajuste del bordado.
+   *
+   * SE CIERRA Y SE SUELTA A MANO, NO CON UN EFECTO, y la primera versión de
+   * esto lo intentó con un efecto: no funciona. `onElegir` desmonta este
+   * componente en el mismo commit, y los efectos de lo que se desmonta NO
+   * CORREN, así que la reja se ponía cuando ya no había nada que retener. Desde
+   * el manejador, las dos actualizaciones del padre entran en el mismo lote y
+   * el paso se queda abierto. */
+  const retener = () => onRetener(true);
+  const soltar = () => onRetener(false);
+  const hayAlgoEncima = recepcion || hilos || compilador || estudio || qr;
+  /* Y por si acaso: al desmontarse se suelta. Un cambio de talla o de posición
+   * con una pantalla abierta dejaría la entrevista clavada en el paso 3. */
+  const avisar = useRef(onRetener);
+  avisar.current = onRetener;
+  useEffect(() => () => avisar.current(false), []);
 
-  useEffect(() => {
-    if (q.trim().length < 2) {
-      setFilas([]);
-      return;
-    }
-    let vivo = true;
-    setCargando(true);
-    const id = setTimeout(() => {
-      import("@/lib/logos-norte")
-        .then((m) => vivo && setFilas(m.buscarLogos(q, 30)))
-        .finally(() => vivo && setCargando(false));
-    }, 170);
-    return () => {
-      vivo = false;
-      clearTimeout(id);
-    };
-  }, [q]);
+  const avisarEstado = useRef(onEstado);
+  avisarEstado.current = onEstado;
 
+  /** En qué va el logotipo, en un renglón. Es el texto que se sube a la tira de
+   *  pasos: cuántos hilos trae y cuánto cuesta digitalizarlo, o el nombre del
+   *  logotipo del catálogo. */
+  const enQueVa = !el.logo
+    ? null
+    : el.arteDelCliente
+      ? `${
+          mapaLeido
+            ? `${mapaLeido.areas.length} ${mapaLeido.areas.length === 1 ? "hilo" : "hilos"}`
+            : "leyendo los hilos…"
+        } · digitalización ${formatoMXN(cargoDigitalizacionConIva(sucursalDelPedido))}`
+      : nombreDeLogo(el.logo, el.logoNombre, "Sin descripción");
+  useEffect(() => {
+    avisarEstado.current(enQueVa);
+  }, [enQueVa]);
+
+  /* ── ATRÁS CIERRA LA PANTALLA QUE ESTÁ ENCIMA ──────────────────────────────
+   *
+   * Hace falta por la reja de arriba. Mientras hay una pantalla abierta la
+   * entrevista se queda clavada en el paso 3, así que el nivel de la entrevista
+   * —profundidad 3— dejaba de tener efecto visible y la flecha se sentía
+   * muerta justo donde más se usa: dentro del ajuste del bordado.
+   *
+   * Profundidad 4 porque estas capas están MÁS ADENTRO que la entrevista, y el
+   * registro de `atras.tsx` contesta del número más alto al más bajo. Se
+   * cierran en el orden en que se abrieron una sobre otra. */
+  useNivelAtras({
+    profundidad: 4,
+    puede: () => hayAlgoEncima,
+    volver: () => {
+      if (hilos) setHilos(false);
+      else if (compilador) setCompilador(false);
+      else if (estudio) setEstudio(false);
+      else if (recepcion) setRecepcion(false);
+      else if (qr) setQr(false);
+    },
+  });
+
+  /* Elegir del catálogo: `DeDondeSale` se encarga de recordar la clave en esta
+   * tablet, así que aquí solo queda escribirla en la partida. */
   function elegirCatalogo(clave: string, nombre: string) {
-    setRecientes(guardarReciente(clave));
     onElegir(clave, nombre, false);
   }
 
@@ -2063,6 +2193,9 @@ function Logo({
     if (!f) return;
     const lector = new FileReader();
     lector.onload = () => {
+      /* PRIMERO SE RETIENE, DESPUÉS SE CONTESTA. Al revés, `onElegir` cierra el
+       * paso 3 y desmonta esta pantalla antes de que el arte se enseñe. */
+      retener();
       onElegir("ARTE-CLIENTE", String(lector.result), true);
     };
     lector.readAsDataURL(f);
@@ -2098,17 +2231,11 @@ function Logo({
             {/* UN RENGLÓN QUE DICE EN QUÉ VA, no tres datos sueltos. Los hilos
              * ya se leyeron y la digitalización ya se sabe: decirlo aquí evita
              * abrir el estudio solo para enterarse. */}
-            <p className="truncate text-[11px] text-muted-foreground" data-testid="estado-logo">
-              {el.arteDelCliente ? (
-                <>
-                  {mapaLeido
-                    ? `${mapaLeido.areas.length} ${mapaLeido.areas.length === 1 ? "hilo" : "hilos"}`
-                    : "leyendo los hilos…"}{" "}
-                  · digitalización {formatoMXN(cargoDigitalizacionConIva(sucursalDelPedido))}
-                </>
-              ) : (
-                nombreDeLogo(el.logo, el.logoNombre, "Sin descripción")
-              )}
+            <p
+              className="truncate text-[11px] text-muted-foreground"
+              data-testid="estado-logo-detalle"
+            >
+              {enQueVa}
             </p>
           </div>
           <button
@@ -2127,7 +2254,10 @@ function Logo({
         {src && (
           <button
             type="button"
-            onClick={() => setHilos(true)}
+            onClick={() => {
+              retener();
+              setHilos(true);
+            }}
             data-testid="abrir-hilos"
             className="touch press cta-primario mt-2 inline-flex w-full items-center justify-center gap-2 rounded-xl py-3 text-sm font-bold text-primary-foreground"
           >
@@ -2139,7 +2269,10 @@ function Logo({
         {!el.arteDelCliente && (
           <button
             type="button"
-            onClick={() => setEstudio(true)}
+            onClick={() => {
+              retener();
+              setEstudio(true);
+            }}
             className="press mt-1.5 inline-flex w-full items-center justify-center gap-2 rounded-xl border-2 border-dashed border-primary/50 bg-brand-50 py-2.5 text-[11px] font-bold text-primary"
           >
             <Wand2 className="size-3.5" />
@@ -2148,7 +2281,7 @@ function Logo({
         )}
 
         {recepcion && src && (
-          <RecibimosTuLogo
+          <AsiLlego
             /* ESTE COMENTARIO DECIA LO CONTRARIO, Y SE QUEDO VIEJO.
              *
              * Decia que los colores se leen del arte como llego "porque el
@@ -2173,6 +2306,7 @@ function Logo({
             onConfirmar={(m) => {
               setMapaLeido(m);
               setRecepcion(false);
+              soltar();
             }}
             onAjustarHilos={(m) => {
               setMapaLeido(m);
@@ -2183,7 +2317,10 @@ function Logo({
               setRecepcion(false);
               setHilos(true);
             }}
-            onCerrar={() => setRecepcion(false)}
+            onCerrar={() => {
+              setRecepcion(false);
+              soltar();
+            }}
           />
         )}
 
@@ -2204,7 +2341,10 @@ function Logo({
                 </div>
                 <button
                   type="button"
-                  onClick={() => setHilos(false)}
+                  onClick={() => {
+                    setHilos(false);
+                    soltar();
+                  }}
                   className="touch press inline-flex items-center gap-2 rounded-xl border border-border bg-card px-4 py-2.5 text-xs font-bold text-foreground"
                 >
                   <X className="size-4" />
@@ -2212,7 +2352,7 @@ function Logo({
                 </button>
               </header>
               <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-10">
-                <EstudioDeBordado
+                <AjusteDelBordado
                   src={src}
                   srcOriginal={arteComoLlego}
                   /* La vista con puntada la calculo el pipeline al ajustar, asi
@@ -2240,10 +2380,13 @@ function Logo({
                   onMapa={setMapaLeido}
                   onMedida={(a, b) => setMedidaAMano({ ancho: a, alto: b })}
                   onArte={(d) => {
-                    artePropio.current = d;
+                    saludados.current.add(d);
                     onElegir("ARTE-CLIENTE", d, true);
                   }}
-                  onFinalizar={() => setHilos(false)}
+                  onFinalizar={() => {
+                    setHilos(false);
+                    soltar();
+                  }}
                 />
               </div>
             </div>
@@ -2260,7 +2403,10 @@ function Logo({
                   </h3>
                   <button
                     type="button"
-                    onClick={() => setCompilador(false)}
+                    onClick={() => {
+                      setCompilador(false);
+                      soltar();
+                    }}
                     aria-label="Cerrar"
                     /* BLANCO DE DEDO: 40 px, bajo el mínimo de 44 px. */
                     className="press grid size-11 place-items-center rounded-xl border border-border bg-card text-muted-foreground"
@@ -2272,9 +2418,14 @@ function Logo({
                   src={src}
                   onUsar={(r) => {
                     /* Lo que se guarda en la partida es el JPG listo para el
-                     * sistema, no el arte como llego. */
-                    if (r.lista) onElegir("ARTE-CLIENTE", r.lista.png, true);
+                     * sistema, no el arte como llego. Y es arte NUESTRO: se
+                     * anota como saludado para que no reabra la recepción. */
+                    if (r.lista) {
+                      saludados.current.add(r.lista.png);
+                      onElegir("ARTE-CLIENTE", r.lista.png, true);
+                    }
                     setCompilador(false);
+                    soltar();
                   }}
                   onAjustarAMano={() => {
                     setCompilador(false);
@@ -2291,10 +2442,15 @@ function Logo({
             src={src || urlArteLogo(el.logo)}
             nombre={el.arteDelCliente ? "Arte del cliente" : el.logo}
             cmDestino={cmDestino}
-            onCerrar={() => setEstudio(false)}
+            onCerrar={() => {
+              setEstudio(false);
+              soltar();
+            }}
             onAplicar={(dataUrl) => {
+              saludados.current.add(dataUrl);
               onElegir("ARTE-CLIENTE", dataUrl, true);
               setEstudio(false);
+              soltar();
             }}
           />
         )}
@@ -2302,280 +2458,44 @@ function Logo({
     );
   }
 
+  /* ═══ EL ESTADO VACÍO · ¿DE DÓNDE SALE EL LOGOTIPO? ══════════════════════
+   *
+   * Los tres caminos —los que ya son suyos, el celular del cliente y esta
+   * tablet— y el índice de la casa viven en `DeDondeSale`. Se sacaron de aquí
+   * porque eran 190 líneas de marcado dentro de un componente que además
+   * orquesta el recorte automático, la recepción, el estudio y el retoque: la
+   * pregunta «¿de dónde sale?» es una pantalla propia y ahora lo es.
+   *
+   * Lo que este componente conserva es lo que de verdad es suyo: qué hacer con
+   * el arte cuando llega, venga por donde venga. */
   return (
-    <div>
-      {/* Camino 1 · el mismo para todos: basta con que haya un nombre. */}
-      {hayNombreParaBuscar(cliente) && (
-        <div className="mb-2.5 rounded-xl border border-success/40 bg-success/8 px-3 py-2.5">
-          <p className="flex items-center gap-1.5 text-[11px] font-bold text-success">
-            <BadgeCheck className="size-3.5" />
-            {suyos === null
-              ? "Buscando sus logotipos…"
-              : suyos.length > 0
-                ? `${cliente} ya tiene ${suyos.length} logotipo${suyos.length > 1 ? "s" : ""} digitalizado${suyos.length > 1 ? "s" : ""}`
-                : "Este cliente aún no tiene logotipos digitalizados"}
-          </p>
-          {suyos && suyos.length > 0 && (
-            <ul
-              /* La celda manda, no el número de columnas: con `grid-cols-3`,
-               * al ensancharse el contenedor cada logotipo pasó de 180 px a
-               * 260 y la reja se comió la pantalla. */
-              className="mt-2 grid grid-cols-[repeat(auto-fill,minmax(104px,1fr))] gap-2"
-            >
-              {suyos.slice(0, 9).map((f) => (
-                <li key={f[0]}>
-                  <button
-                    type="button"
-                    onClick={() => elegirCatalogo(f[0], f[1])}
-                    title={`${f[0]} · ${f[1]}`}
-                    className="press w-full rounded-xl border border-border bg-card p-1 active:border-primary"
-                  >
-                    {f[3] ? (
-                      <img
-                        src={urlArteLogo(f[0])}
-                        alt={f[1]}
-                        loading="lazy"
-                        onError={(ev) => {
-                          (ev.currentTarget as HTMLImageElement).style.visibility = "hidden";
-                        }}
-                        className="aspect-square w-full rounded bg-white object-contain"
-                      />
-                    ) : (
-                      <span className="grid aspect-square w-full place-items-center rounded bg-secondary">
-                        <ImageOff className="size-3.5 text-muted-foreground" />
-                      </span>
-                    )}
-                    <span className="mt-0.5 block truncate font-mono text-[11px] font-bold text-primary">
-                      {f[0]}
-                    </span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-          {suyos && suyos.length === 0 && (
-            <p className="mt-0.5 text-[11px] leading-snug text-muted-foreground">
-              Búscalo abajo o pídele su arte: se digitaliza una vez y queda guardado.
-            </p>
-          )}
-        </div>
-      )}
-
-      {/* Camino 2 */}
-      <label className="relative block">
-        <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
-        <input
-          value={q}
-          onChange={(e) => setQ(e.target.value)}
-          placeholder="IMSS, PEMEX, TELCEL, clave…"
-          className="w-full rounded-xl border border-input bg-card py-2.5 pr-3 pl-9 text-sm outline-none focus:border-primary focus:ring-4 focus:ring-ring/20"
-        />
-      </label>
-
-      {recientes.length > 0 && q.trim().length < 2 && (
-        <div className="mt-2">
-          <p className="mb-1.5 flex items-center gap-1 text-[11px] font-bold tracking-[0.14em] text-muted-foreground uppercase">
-            <History className="size-3" />
-            Recientes en esta tablet
-          </p>
-          <div className="flex flex-wrap gap-1.5">
-            {recientes.map((c) => (
-              <button
-                key={c}
-                type="button"
-                onClick={() => elegirCatalogo(c, "")}
-                className="rounded-xl border border-border bg-card px-2 py-1.5 font-mono text-[11px] font-bold text-foreground"
-              >
-                {c}
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {cargando && (
-        <p className="mt-2 flex items-center gap-1.5 text-xs text-muted-foreground">
-          <Loader2 className="size-3.5 animate-spin" />
-          Buscando…
-        </p>
-      )}
-
-      {filas.length > 0 && (
-        <ul className="mt-2 max-h-56 divide-y divide-border overflow-y-auto rounded-xl border border-border">
-          {filas.map((f, iF) => (
-            <li
-              key={f[0]}
-              className="stagger"
-              style={{ ["--i" as string]: String(Math.min(iF, 8)) }}
-            >
-              <button
-                type="button"
-                onClick={() => elegirCatalogo(f[0], f[1])}
-                className="press flex w-full items-center gap-2.5 px-2.5 py-2 text-left active:bg-brand-50"
-              >
-                {f[3] ? (
-                  <img
-                    src={urlArteLogo(f[0])}
-                    alt=""
-                    loading="lazy"
-                    onError={(ev) => {
-                      (ev.currentTarget as HTMLImageElement).style.visibility = "hidden";
-                    }}
-                    className="size-9 shrink-0 rounded border border-border bg-white object-contain p-0.5"
-                  />
-                ) : (
-                  <span
-                    title="Este logotipo aún no tiene arte publicado"
-                    className="grid size-9 shrink-0 place-items-center rounded border border-dashed border-border bg-secondary"
-                  >
-                    <ImageOff className="size-3.5 text-muted-foreground" />
-                  </span>
-                )}
-                <span className="min-w-0 flex-1">
-                  <span className="block font-mono text-[11px] font-bold text-primary">{f[0]}</span>
-                  <span className="line-clamp-1 block text-[11px] font-semibold text-foreground">
-                    {f[1] || "—"}
-                  </span>
-                  {f[2] && (
-                    <span className="line-clamp-1 block text-[11px] text-muted-foreground">
-                      {f[2]}
-                    </span>
-                  )}
-                </span>
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
-
-      {q.trim().length >= 2 && !cargando && filas.length === 0 && (
-        <p className="mt-2 text-xs text-muted-foreground">Sin resultados en el índice.</p>
-      )}
-
-      <div className="mt-3 grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-2">
-        <button
-          type="button"
-          onClick={() => setQr(true)}
-          className="inline-flex flex-col items-center gap-1 rounded-xl border-2 border-dashed border-primary/50 bg-brand-50 px-2 py-3 text-[11px] font-bold text-primary"
-        >
-          <Smartphone className="size-4" />
-          Desde el celular
-        </button>
-        <button
-          type="button"
-          onClick={() => archivo.current?.click()}
-          className="inline-flex flex-col items-center gap-1 rounded-xl border border-border bg-card px-2 py-3 text-[11px] font-bold text-foreground"
-        >
-          <Upload className="size-4" />
-          Desde esta tablet
-        </button>
-      </div>
-      <p className="mt-1.5 text-[11px] leading-snug text-muted-foreground">
-        Si el cliente trae su arte se cobran{" "}
-        {formatoMXN(cargoDigitalizacionConIva(sucursalDelPedido))} de digitalización (IVA incluido),
-        una sola vez por tamaño de logotipo, aunque el mismo logo vaya en varias prendas.
-      </p>
-      <input
-        ref={archivo}
-        type="file"
-        accept="image/png,image/jpeg,image/webp"
-        hidden
-        onChange={(e) => desdeArchivo(e.target.files?.[0])}
+    <>
+      <DeDondeSale
+        cliente={cliente}
+        sucursal={sucursalDelPedido}
+        onDelCatalogo={elegirCatalogo}
+        onDelCelular={() => {
+          retener();
+          setQr(true);
+        }}
+        onDeLaTablet={desdeArchivo}
       />
 
       {qr && (
-        <SubirPorQR
-          onCerrar={() => setQr(false)}
+        <LlegaDelCelular
+          onCerrar={() => {
+            setQr(false);
+            soltar();
+          }}
           onRecibido={(dataUrl) => {
+            /* La reja ya está cerrada desde que se abrió el código: lo que pasa
+             * aquí es el relevo, no la apertura. */
             onElegir("ARTE-CLIENTE", dataUrl, true);
             setQr(false);
           }}
         />
       )}
-    </div>
-  );
-}
-
-function SubirPorQR({
-  onCerrar,
-  onRecibido,
-}: {
-  onCerrar: () => void;
-  onRecibido: (dataUrl: string) => void;
-}) {
-  const [sesion] = useState(() => nuevaSesion());
-  const [png, setPng] = useState<string | null>(null);
-  const [url, setUrl] = useState("");
-
-  useEffect(() => {
-    const u = `${window.location.origin}/subir/${sesion}`;
-    setUrl(u);
-    QRCode.toDataURL(u, { width: 340, margin: 1, color: { dark: "#081d3e", light: "#ffffff" } })
-      .then(setPng)
-      .catch(() => setPng(null));
-  }, [sesion]);
-
-  useEffect(() => {
-    let vivo = true;
-    const id = setInterval(() => {
-      consultarLogo({ data: { sesion } })
-        .then((r) => {
-          if (vivo && r.listo) {
-            clearInterval(id);
-            onRecibido(r.dataUrl);
-          }
-        })
-        .catch(() => {
-          /* red intermitente: se vuelve a preguntar en el siguiente ciclo */
-        });
-    }, 2000);
-    return () => {
-      vivo = false;
-      clearInterval(id);
-    };
-  }, [sesion, onRecibido]);
-
-  return (
-    <div className="fixed inset-0 z-50 grid place-items-center bg-navy/55 p-4 backdrop-blur-sm">
-      <div className="animate-fade w-full max-w-sm rounded-2xl bg-card p-5 shadow-2xl">
-        <div className="flex items-start justify-between gap-3">
-          <h3 className="flex items-center gap-2 font-display text-base font-semibold text-foreground">
-            <QrCode className="size-4 text-primary" />
-            Sube tu logotipo
-          </h3>
-          <button
-            type="button"
-            onClick={onCerrar}
-            aria-label="Cerrar"
-            /* BLANCO DE DEDO: 32 px, bajo el mínimo de 44 px, y sin la misma
-             * respuesta al toque que el resto de los botones de cerrar. */
-            className="press grid size-11 shrink-0 place-items-center rounded-xl border border-border bg-card text-muted-foreground"
-          >
-            <X className="size-4" />
-          </button>
-        </div>
-        <p className="mt-1.5 text-sm text-muted-foreground">
-          Pídele al cliente que apunte la cámara de su celular a este código.
-        </p>
-
-        <div className="mx-auto mt-4 grid size-52 place-items-center rounded-xl border border-border bg-white p-2">
-          {png ? (
-            <img src={png} alt={`Código para subir el logotipo: ${url}`} className="size-full" />
-          ) : (
-            <Loader2 className="size-6 animate-spin text-muted-foreground" />
-          )}
-        </div>
-
-        <p className="mt-3 flex items-center justify-center gap-1.5 text-xs font-semibold text-muted-foreground">
-          <Loader2 className="size-3.5 animate-spin" />
-          Esperando la imagen…
-        </p>
-        <p className="mt-2 text-center text-[11px] leading-snug text-muted-foreground">
-          El enlace vence en 10 minutos y solo sirve para este pedido. En cuanto suba la foto, el
-          logotipo aparece solo en la prenda.
-        </p>
-      </div>
-    </div>
+    </>
   );
 }
 
