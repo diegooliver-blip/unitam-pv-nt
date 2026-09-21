@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useCallback, useEffect, useRef, useState } from "react";
-import { Check, QrCode, Smartphone } from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Camera, Check, ImageUp, RefreshCw, Smartphone, Upload } from "lucide-react";
 import QRCode from "qrcode";
 import { AjustarLogotipo } from "@/components/erp/AjustarLogotipo";
 import { consultarLogo, nuevaSesion } from "@/lib/relay-logo";
@@ -16,22 +16,38 @@ import type { AjusteDeLogotipo } from "@/lib/ajuste-logo";
 import type { MapaDeHilos as Mapa } from "@/lib/hilos-mapa";
 import type { Resultado } from "@/lib/logo-imagen";
 
-/* /logotipo · el compilador de logotipos, de punta a punta.
+/* ═══════════════════════════════════════════════════════════════════════════
+ * /logotipo · AJUSTE DEL BORDADO, de punta a punta
+ * ═══════════════════════════════════════════════════════════════════════════
  *
- * EL CAMINO COMPLETO: el cliente escanea el código desde su celular y sube el
- * logotipo como lo tenga. Aparece aquí solo. Quien atiende escribe lo que haya
- * que hacerle, pica AJUSTAR LOGOTIPO, revisa, y listo.
+ * ESTA ES LA PANTALLA. No la de dentro del pedido: ESTA. Es la que se abre
+ * directo, la que se llama «Ajustar logotipo», y la que se usa para dejar listo
+ * el arte de un cliente nuevo. El camino completo: el cliente escanea el código
+ * desde su celular y sube el logotipo como lo tenga, aparece aquí solo, y quien
+ * atiende lo ajusta, le pone hilos y lo manda al sistema.
  *
- * QUÉ REEMPLAZA. Hoy, cuando llega un logotipo nuevo: se pide por WhatsApp, se
- * toma captura de pantalla, se abre Paint, se pega, se recorta al contorno, se
- * guarda respaldo, se convierte a JPG, se entra a Solicitud de logotipos, se
- * sube, se elige técnica, se abre el Manual de medidas, se ajusta dentro del
- * círculo, se marcan los puntos a mano, se recorta, se define la medida y se
- * captura la clave.
+ * QUÉ ERA. Una columna de 768 px con DOCE bloques apilados uno debajo de otro
+ * —el QR arrinconado en una esquina de 160 px, un `input file` nativo, el panel
+ * del compilador, el ajuste con dos desplegables grises de 34 px, el corte en
+ * el aro, la vista bordada, el mapa de hilos, la ficha, el envío al sistema— y
+ * todos del mismo tamaño, del mismo color y con el mismo peso. Para llegar al
+ * final había que bajar cinco pantallas, y nada decía por dónde empezar.
  *
- * ESTÁ AISLADA A PROPÓSITO. El mismo panel corre dentro del paso 3 del pedido;
- * aquí vive suelto para poder probarlo con logotipos reales sin levantar un
- * pedido de mentiras.
+ * QUÉ ES AHORA. Dos columnas con un reparto que no cambia:
+ *
+ *   · A LA IZQUIERDA, EL ARTE, y se queda ahí. Cuando no hay nada, es el código
+ *     para que el cliente lo mande —grande, con las cuatro escuadras del visor
+ *     de cámara, porque el gesto se provoca y no se explica en un párrafo— más
+ *     los tres pasos escritos PARA EL CLIENTE, que es quien tiene que hacerlos.
+ *     Cuando ya llegó, es el logotipo, grande y aterrizando.
+ *   · A LA DERECHA, EL TRABAJO. Los mismos bloques, con aire entre ellos, con
+ *     un título en Playfair que dice de qué va cada uno, y con lo que casi
+ *     nunca se toca —la tabla comparativa, la cobertura de la matriz— cerrado
+ *     hasta que se pide.
+ *
+ * El movimiento sale de `styles-bordado.css`, que es la capa de esta sección.
+ * Ninguna tipografía ni color nuevos: Playfair dice dónde estás, Geist dice qué
+ * tocar, y navy/azure/success/warning son los tokens que ya existían.
  */
 
 export const Route = createFileRoute("/logotipo")({
@@ -78,6 +94,18 @@ function Logotipo() {
     lector.readAsDataURL(f);
   }
 
+  /* EL NÚMERO SE CUENTA SOBRE LO QUE DE VERDAD SE PINTA. Cuatro de los seis
+   * apartados son condicionales —no hay bastidor que acomodar sin arte
+   * recortado, ni vista bordada sin corte confirmado—, así que con los números
+   * escritos a mano la pantalla abría enseñando «2» y «5» y saltándose el 1, el
+   * 3 y el 4. Un número que brinca es peor que no tener número: dice que falta
+   * algo y no dice qué.
+   *
+   * Se cuenta en el orden del marcado, y los apartados que no se pintan no
+   * gastan número porque `&&` ni evalúa su elemento. */
+  let cuenta = 0;
+  const paso = () => String(++cuenta);
+
   const desdeElCelular = useCallback((dataUrl: string, n: string) => {
     setSrc(dataUrl);
     setNombre(n);
@@ -86,86 +114,229 @@ function Logotipo() {
   }, []);
 
   return (
-    <main className="mx-auto w-full max-w-3xl px-4 py-8">
-      <h1 className="font-display text-2xl font-semibold text-foreground">Logotipo del cliente</h1>
-      <p className="mt-1 text-sm text-muted-foreground">
-        Que lo suba desde su celular con el código, o súbelo tú. No hace falta recortarlo, ni
-        convertirlo, ni saber de qué tamaño va.
-      </p>
+    <main className="mx-auto w-full max-w-[1400px] px-5 py-7 sm:px-8">
+      {/* ── La cabecera ──────────────────────────────────────────────────
+       * El rótulo dice en qué sección estás; el título, de qué es la pantalla.
+       * Antes el título iba en Geist a 24 px, igual que cualquier otro texto de
+       * la página, y no se distinguía de los seis encabezados de abajo. */}
+      <header>
+        <p className="flex items-center gap-1.5 text-[11px] font-bold tracking-[0.18em] text-azure uppercase">
+          <Smartphone className="size-3.5" aria-hidden />
+          Ajuste del bordado
+        </p>
+        <h1 className="mt-1.5 font-marca text-[30px] leading-none font-semibold text-foreground sm:text-[40px]">
+          Logotipo del cliente
+        </h1>
+        <p className="mt-2.5 max-w-[62ch] text-[15px] leading-relaxed text-muted-foreground">
+          Que lo suba desde su celular con el código, o súbelo tú. No hace falta recortarlo, ni
+          convertirlo, ni saber de qué tamaño va: eso lo hace el sistema y te dice qué hizo.
+        </p>
+      </header>
 
-      {/* ── De dónde llega ─────────────────────────────────────────────── */}
-      <section className="mt-6 rounded-2xl border border-border bg-card p-4">
-        <div className="grid gap-5 sm:grid-cols-[auto_1fr]">
-          <DesdeElCelular onRecibido={desdeElCelular} />
-
-          <div className="min-w-0">
-            <p className="text-[11px] font-bold tracking-[0.14em] text-muted-foreground uppercase">
-              O súbelo tú
-            </p>
-            {/* AQUI SE ACEPTA MAS DE LO QUE EL ERP ACEPTA, Y ES A PROPOSITO.
-             *
-             * El ERP solo admite JPG en la subida (`reglas-del-erp.md`, grupo
-             * SolicitudLogotipos). Aqui entra cualquier imagen, incluido PNG
-             * con transparencia y WEBP, porque es lo que de verdad manda un
-             * cliente por WhatsApp — y el PNG con alfa es ademas el mejor
-             * material que puede llegar: trae el recorte ya hecho.
-             *
-             * Rechazar aqui lo que despues vamos a convertir seria pasarle al
-             * cliente una limitacion que ya resolvimos: entre cualquier imagen
-             * y el compilador la normaliza al formato de salida.
-             *
-             * ESE FORMATO DE SALIDA YA NO ES JPG. Se midieron 210 logotipos
-             * REALES del blob de produccion y los 210 son PNG con canal alfa.
-             * Lo que sale de aqui ahora es eso.
-             *
-             * Y hay que decirlo bien: el ERP guarda DOS archivos por logotipo
-             * -el crudo de mostrador, que si va a JPG de 350 px, y la muestra ya
-             * digitalizada que deposita diseno/bordados, que es la del alfa-.
-             * Estamos produciendo la segunda. No es que antes estuviera mal el
-             * formato: es que antes haciamos el archivo crudo y ahora hacemos el
-             * digitalizado, que es el trabajo que de verdad ahorra tiempo.
-             *
-             * Si alguien "corrige" esto para parecerse mas al ERP, estara
-             * quitando una capacidad, no arreglando un incumplimiento. */}
-            <input
-              ref={archivo}
-              type="file"
-              accept="image/*"
-              aria-label="Subir el logotipo"
-              onChange={(e) => recibir(e.target.files?.[0])}
-              className="mt-2 block w-full text-sm file:mr-3 file:rounded-xl file:border-0 file:bg-primary file:px-4 file:py-2.5 file:text-sm file:font-bold file:text-primary-foreground"
+      <div className="mt-7 grid items-start gap-6 lg:grid-cols-[minmax(0,440px)_minmax(0,1fr)] xl:gap-9">
+        {/* ═══ IZQUIERDA · EL ARTE, Y SE QUEDA AHÍ ═══════════════════════
+         * Pegado arriba en pantalla grande: es contra esto que se decide todo
+         * lo de la derecha, y bajaba de la vista justo mientras se ajustaba. */}
+        <div className="lg:sticky lg:top-6">
+          {src ? (
+            <ElArteQueLlego
+              src={src}
+              nombre={nombre}
+              onOtro={() => archivo.current?.click()}
+              onQuitar={() => {
+                setSrc(null);
+                setNombre("");
+                setListo(false);
+                setResultado(null);
+              }}
             />
+          ) : (
+            <TraeElLogotipo onRecibido={desdeElCelular} onSubir={() => archivo.current?.click()} />
+          )}
 
-            {src && (
-              <div className="mt-4">
-                <img
-                  src={src}
-                  alt="Logotipo recibido"
-                  className="max-h-40 rounded-xl border border-border bg-[repeating-conic-gradient(#e5e7eb_0_25%,transparent_0_50%)] bg-[length:16px_16px] object-contain p-2"
-                />
-                <p className="mt-2 flex items-center gap-1.5 text-sm font-semibold text-success">
-                  <Check className="size-4" strokeWidth={3} />
-                  Logo recibido correctamente
-                  {nombre && <span className="font-normal text-muted-foreground">· {nombre}</span>}
-                </p>
-              </div>
-            )}
-          </div>
-        </div>
-      </section>
-
-      {src && (
-        <div className="mt-4">
-          <AjustarLogotipo
-            src={src}
-            onUsar={(r) => {
-              setResultado(r);
-              setListo(true);
-            }}
-            onAjustarAMano={() => setEstudio(true)}
+          {/* EL CAMPO DE ARCHIVO, ESCONDIDO Y CON SU BOTÓN DE VERDAD.
+           *
+           * Era un `input type=file` nativo suelto en medio de la página, con su
+           * «Seleccionar archivo · Sin archivos seleccionados» del sistema
+           * operativo. Es el único control de toda la pantalla que no se podía
+           * estilar y el único que no decía qué acepta.
+           *
+           * AQUI SE ACEPTA MAS DE LO QUE EL ERP ACEPTA, Y ES A PROPOSITO. El
+           * ERP solo admite JPG en la subida (`reglas-del-erp.md`, grupo
+           * SolicitudLogotipos). Aqui entra cualquier imagen, incluido PNG con
+           * transparencia y WEBP, porque es lo que de verdad manda un cliente
+           * por WhatsApp — y el PNG con alfa es ademas el mejor material que
+           * puede llegar: trae el recorte ya hecho. Rechazar aqui lo que
+           * despues vamos a convertir seria pasarle al cliente una limitacion
+           * que ya resolvimos.
+           *
+           * ESE FORMATO DE SALIDA YA NO ES JPG. Se midieron 210 logotipos
+           * REALES del blob de produccion y los 210 son PNG con canal alfa. El
+           * ERP guarda DOS archivos por logotipo —el crudo de mostrador, que si
+           * va a JPG de 350 px, y la muestra ya digitalizada que deposita
+           * diseno/bordados, que es la del alfa—. Estamos produciendo la
+           * segunda: el trabajo que de verdad ahorra tiempo. Si alguien
+           * «corrige» esto para parecerse mas al ERP, estara quitando una
+           * capacidad, no arreglando un incumplimiento. */}
+          <input
+            ref={archivo}
+            type="file"
+            accept="image/*"
+            aria-label="Subir el logotipo"
+            onChange={(e) => recibir(e.target.files?.[0])}
+            className="sr-only"
           />
         </div>
-      )}
+
+        {/* ═══ DERECHA · EL TRABAJO ══════════════════════════════════════ */}
+        <div className="min-w-0 grid gap-7">
+          {src && (
+            <Apartado titulo="Prepáralo para bordar" n={paso()}>
+              <AjustarLogotipo
+                src={src}
+                onUsar={(r) => {
+                  setResultado(r);
+                  setListo(true);
+                }}
+                onAjustarAMano={() => setEstudio(true)}
+              />
+            </Apartado>
+          )}
+
+          {listo && (
+            <p className="pop-in flex items-center gap-2.5 rounded-2xl border-2 border-success bg-success/10 px-4 py-3.5 text-[15px] font-bold text-success">
+              <Check className="palomea size-5 shrink-0" strokeWidth={3} aria-hidden />
+              Listo. Este logotipo ya se puede usar en el pedido.
+            </p>
+          )}
+
+          <Apartado titulo="De qué tamaño queda, y dónde" n={paso()}>
+            <AjusteDelLogotipo
+              anchoCm={resultado?.anchoCm ?? null}
+              altoCm={resultado?.altoCm ?? null}
+              onAjuste={setAjuste}
+              /* EL ARTE, NO SOLO LA MEDIDA. `resultado` ya trae el PNG
+               * recortado y preparado (`lista.png`, lo que de verdad se va a
+               * bordar) y el original tal como llegó (`original`). Sin
+               * mandarlos, «Cómo entra en el bastidor» solo podía dibujar un
+               * rectángulo gris: recortaba bien pero no enseñaba nada. */
+              src={resultado?.lista?.png ?? null}
+              srcOriginal={resultado?.original ?? null}
+              /* EL PIPELINE YA ELIGIÓ EL ARO (ver comentario en PreviaDelAro):
+               * se manda tal cual para que esta pantalla no lo recalcule por su
+               * cuenta y termine diciendo un bastidor distinto al que se usó. */
+              aroDecidido={resultado?.aro ?? null}
+              /* Cuánto tuvo que achicar el pipeline el arte para que cupiera. */
+              encaje={resultado?.encaje ?? null}
+            />
+          </Apartado>
+
+          {/* EL CORTE FINAL DENTRO DEL BASTIDOR. Solo existe cuando ya hay un
+           * arte recortado que encuadrar: antes de eso no hay nada que
+           * confirmar. */}
+          {resultado?.lista && resultado.anchoCm != null && resultado.altoCm != null && (
+            <Apartado titulo="Acomódalo en el bastidor" n={paso()}>
+              <CorteEnElAro
+                arte={{
+                  src: resultado.lista.png,
+                  anchoCm: resultado.anchoCm,
+                  altoCm: resultado.altoCm,
+                }}
+                aroCm={resultado.aro ?? 13}
+                onConfirmar={setCorte}
+              />
+
+              {/* LA CONFIRMACION TIENE QUE TENER CONSECUENCIA VISIBLE.
+               *
+               * Un boton que se oprime y no cambia nada en pantalla ensena que
+               * oprimirlo da igual. Aqui la medida confirmada se escribe: es la
+               * que va a mandar de los hilos en adelante, y la que el cliente
+               * va a firmar. */}
+              {corte && (
+                <p
+                  className="pop-in mt-3 flex gap-2.5 rounded-2xl border-2 border-success bg-success/10 px-4 py-3 text-[13px] leading-relaxed text-foreground"
+                  data-testid="corte-confirmado"
+                >
+                  <Check
+                    className="mt-0.5 size-4 shrink-0 text-success"
+                    strokeWidth={3}
+                    aria-hidden
+                  />
+                  <span>
+                    Corte confirmado:{" "}
+                    <b>
+                      {corte.anchoCm.toFixed(1)} × {corte.altoCm.toFixed(1)} cm
+                    </b>{" "}
+                    dentro del bastidor de {resultado?.aro ?? 13} cm. Esta es la medida que sigue al
+                    bordado.
+                  </span>
+                </p>
+              )}
+            </Apartado>
+          )}
+
+          {/* EL ESTILO DE BORDADO, SOBRE EL CORTE YA CONFIRMADO.
+           *
+           * Este es el eslabon que cierra la cadena: el arte recortado por los
+           * puntos, encuadrado en el aro y confirmado por una persona, es el
+           * que recibe la textura de puntada. No el original, y no el que
+           * estaba antes de confirmar.
+           *
+           * AQUI NO HAY PRENDA, y no es un descuido: esta ruta existe para
+           * probar el compilador con logotipos reales sin levantar un pedido de
+           * mentiras, asi que no hay modelo ni talla de donde sacar una foto. El
+           * componente lo dice y ensena el bordado solo. Sobre la prenda se
+           * monta en el paso 3 del pedido, que es donde si hay prenda elegida. */}
+          {corte && resultado?.lista && (
+            <Apartado titulo="Así se va a ver bordado" n={paso()}>
+              <div className="cortina-sube max-w-sm">
+                <BordadoEnLaPrenda
+                  arte={resultado.lista}
+                  anchoLogoCm={corte.anchoCm}
+                  aro={resultado.aro}
+                  confianza={resultado.confianza}
+                  dudas={resultado.dudas}
+                  foto={null}
+                  fotoEsGenerica={false}
+                  posicion={{ xPct: 50, yPct: 50 }}
+                  anchoPrendaCm={null}
+                  generando={false}
+                />
+              </div>
+            </Apartado>
+          )}
+
+          {/* LOS COLORES SALEN DEL ARTE RECORTADO, NO DEL ORIGINAL.
+           *
+           * Este era el defecto de fondo: `MapaDeHilos` leia la imagen como la
+           * subio el cliente, con su fondo puesto, asi que proponia hilos
+           * sacados de pixeles que el recorte acababa de quitar —un logotipo
+           * azul sobre fondo verde proponia hilo verde—. Los colores de un
+           * logotipo son los del logotipo. */}
+          <Apartado titulo="De qué color va" n={paso()}>
+            <MapaDeHilos
+              src={src}
+              srcAjustado={resultado?.lista?.png ?? null}
+              /* Y AQUI SE VE BORDADO. La vista con puntada la calcula el
+               * pipeline al ajustar, asi que llega hecha: elegir los hilos
+               * mirando un recorte plano es decidir sobre algo que no se parece
+               * al resultado. Los colores se siguen leyendo del arte limpio
+               * —ver `srcBordado`. */
+              srcBordado={resultado?.bordado?.png ?? null}
+              onMapa={setMapa}
+            />
+          </Apartado>
+
+          <Apartado titulo="Lo que queda registrado" n={paso()}>
+            {listo && resultado && (
+              <div className="mb-4">
+                <EnvioAlSistema r={resultado} />
+              </div>
+            )}
+            <FichaDelLogotipo codigo={resultado?.descripcion ?? null} mapa={mapa} ajuste={ajuste} />
+          </Apartado>
+        </div>
+      </div>
 
       {estudio && src && (
         <EstudioLogo
@@ -182,118 +353,191 @@ function Logotipo() {
           }}
         />
       )}
-
-      {listo && (
-        <p className="mt-4 rounded-2xl border-2 border-success bg-success/10 px-4 py-3 text-sm font-bold text-success">
-          Listo. Este logotipo ya se puede usar en el pedido.
-        </p>
-      )}
-
-      {listo && resultado && <EnvioAlSistema r={resultado} />}
-
-      <AjusteDelLogotipo
-        anchoCm={resultado?.anchoCm ?? null}
-        altoCm={resultado?.altoCm ?? null}
-        onAjuste={setAjuste}
-        /* EL ARTE, NO SOLO LA MEDIDA.
-         * `resultado` ya trae el JPG recortado y preparado (`lista.jpeg`, lo
-         * que de verdad se va a bordar) y el original tal como llegó
-         * (`original`). Sin mandarlos, "Cómo entra en el bastidor" solo podía
-         * dibujar un rectángulo gris: recortaba bien pero no enseñaba nada. */
-        src={resultado?.lista?.png ?? null}
-        srcOriginal={resultado?.original ?? null}
-        /* EL PIPELINE YA ELIGIÓ EL ARO (ver comentario en PreviaDelAro): se
-         * manda tal cual para que esta pantalla no lo recalcule por su cuenta
-         * y termine diciendo un bastidor distinto al que de verdad se usó. */
-        aroDecidido={resultado?.aro ?? null}
-        /* Cuánto tuvo que achicar el pipeline el arte para que cupiera. */
-        encaje={resultado?.encaje ?? null}
-      />
-      {/* EL CORTE FINAL DENTRO DEL BASTIDOR. Solo existe cuando ya hay un arte
-       * recortado que encuadrar: antes de eso no hay nada que confirmar. */}
-      {resultado?.lista && resultado.anchoCm != null && resultado.altoCm != null && (
-        <CorteEnElAro
-          arte={{
-            src: resultado.lista.png,
-            anchoCm: resultado.anchoCm,
-            altoCm: resultado.altoCm,
-          }}
-          aroCm={resultado.aro ?? 13}
-          onConfirmar={setCorte}
-        />
-      )}
-
-      {/* LA CONFIRMACION TIENE QUE TENER CONSECUENCIA VISIBLE.
-       *
-       * Un boton que se oprime y no cambia nada en pantalla ensena que oprimirlo
-       * da igual. Aqui la medida confirmada se escribe: es la que va a mandar de
-       * los hilos en adelante, y la que el cliente va a firmar. */}
-      {corte && (
-        <p
-          className="entra-escena mt-3 rounded-2xl border border-success bg-success/10 px-4 py-3 text-sm text-foreground"
-          data-testid="corte-confirmado"
-        >
-          Corte confirmado:{" "}
-          <b>
-            {corte.anchoCm.toFixed(1)} × {corte.altoCm.toFixed(1)} cm
-          </b>{" "}
-          dentro del bastidor de {resultado?.aro ?? 13} cm. Esta es la medida que sigue al bordado.
-        </p>
-      )}
-
-      {/* EL ESTILO DE BORDADO, SOBRE EL CORTE YA CONFIRMADO.
-       *
-       * Este es el eslabon que cierra la cadena: el arte recortado por los
-       * puntos, encuadrado en el aro y confirmado por una persona, es el que
-       * recibe la textura de puntada. No el original, y no el que estaba antes
-       * de confirmar.
-       *
-       * AQUI NO HAY PRENDA, y no es un descuido: esta ruta existe para probar el
-       * compilador con logotipos reales sin levantar un pedido de mentiras, asi
-       * que no hay modelo ni talla de donde sacar una foto. El componente lo
-       * dice y ensena el bordado solo. Sobre la prenda se monta en el paso 3 del
-       * pedido, que es donde si hay prenda elegida. */}
-      {corte && resultado?.lista && (
-        <section className="mt-4">
-          <h2 className="text-[11px] font-bold tracking-[0.14em] text-muted-foreground uppercase">
-            Asi se va a ver bordado
-          </h2>
-          <div className="mt-2 max-w-sm">
-            <BordadoEnLaPrenda
-              arte={resultado.lista}
-              anchoLogoCm={corte.anchoCm}
-              aro={resultado.aro}
-              confianza={resultado.confianza}
-              dudas={resultado.dudas}
-              foto={null}
-              fotoEsGenerica={false}
-              posicion={{ xPct: 50, yPct: 50 }}
-              anchoPrendaCm={null}
-              generando={false}
-            />
-          </div>
-        </section>
-      )}
-
-      {/* LOS COLORES SALEN DEL ARTE RECORTADO, NO DEL ORIGINAL.
-       *
-       * Este era el defecto de fondo: `MapaDeHilos` leia la imagen como la subio
-       * el cliente, con su fondo puesto, asi que proponia hilos sacados de
-       * pixeles que el recorte acababa de quitar -un logotipo azul sobre fondo
-       * verde proponia hilo verde-. Los colores de un logotipo son los del
-       * logotipo. */}
-      <MapaDeHilos
-        src={src}
-        srcAjustado={resultado?.lista?.png ?? null}
-        /* Y AQUI SE VE BORDADO. La vista con puntada la calcula el pipeline al
-         * ajustar, asi que llega hecha: elegir los hilos mirando un recorte
-         * plano es decidir sobre algo que no se parece al resultado. Los
-         * colores se siguen leyendo del arte limpio -ver `srcBordado`. */
-        srcBordado={resultado?.bordado?.png ?? null}
-        onMapa={setMapa}
-      />
-      <FichaDelLogotipo codigo={resultado?.descripcion ?? null} mapa={mapa} ajuste={ajuste} />
     </main>
+  );
+}
+
+/** Un apartado del trabajo, con su número y su título.
+ *
+ *  POR QUÉ LLEVA NÚMERO. Los seis bloques de la derecha son una secuencia —se
+ *  prepara el arte, se le da tamaño, se acomoda en el aro, se eligen los hilos—
+ *  y antes eran seis encabezados del mismo tamaño sin nada que dijera el orden.
+ *  El número lo dice sin gastar un renglón.
+ *
+ *  LO QUE SEPARA UN APARTADO DEL SIGUIENTE ES AIRE, no un marco: los propios
+ *  componentes ya traen su borde y su papel, y meterlos en otra tarjeta sería
+ *  una caja dentro de una caja, que es el ruido que esta pantalla vino a quitar.
+ */
+function Apartado({
+  n,
+  titulo,
+  children,
+}: {
+  n: string;
+  titulo: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <section>
+      <h2 className="flex items-center gap-2.5">
+        <span
+          aria-hidden
+          className="grid size-7 shrink-0 place-items-center rounded-full bg-navy font-display text-[13px] font-bold text-white"
+        >
+          {n}
+        </span>
+        <span className="font-marca text-[21px] leading-tight font-semibold text-foreground">
+          {titulo}
+        </span>
+      </h2>
+      <div className="mt-3">{children}</div>
+    </section>
+  );
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+ * «TRAE EL LOGOTIPO» · el estado vacío, que es casi toda la vida de la pantalla
+ * ═══════════════════════════════════════════════════════════════════════════
+ *
+ * El QR vivía en una celda de 160 px con un borde de 1 px, a la izquierda de un
+ * `input file` nativo, los dos del mismo tamaño. Es el camino por el que llega
+ * casi todo arte nuevo —el cliente trae su logo en el teléfono, no en una USB—
+ * y estaba empatado con el explorador de archivos.
+ *
+ * Ahora es el protagonista del estado vacío: las cuatro escuadras del visor de
+ * cámara —el lenguaje que todo el mundo reconoce—, la línea que barre el código
+ * como lo barre un lector, el punto que orbita para decir que hay alguien
+ * escuchando del otro lado, y los tres pasos escritos para el cliente, que es
+ * quien tiene que hacerlos.
+ */
+function TraeElLogotipo({
+  onRecibido,
+  onSubir,
+}: {
+  onRecibido: (dataUrl: string, nombre: string) => void;
+  onSubir: () => void;
+}) {
+  return (
+    <div>
+      <DesdeElCelular onRecibido={onRecibido} />
+
+      {/* Y la otra manera, que existe y no se esconde, pero no pesa igual. */}
+      <button
+        type="button"
+        onClick={onSubir}
+        data-testid="subir-a-mano"
+        className="tarjeta-invita press mt-3 flex w-full items-center gap-3.5 rounded-2xl border-2 border-border bg-card px-4 py-3.5 text-left"
+      >
+        <span
+          aria-hidden
+          className="grid size-12 shrink-0 place-items-center rounded-xl bg-secondary text-muted-foreground"
+        >
+          <Upload className="size-5" />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block font-marca text-[17px] leading-tight font-semibold text-foreground">
+            O súbelo tú
+          </span>
+          <span className="mt-0.5 block text-[13px] leading-snug text-muted-foreground">
+            Si el archivo ya está en esta tablet o llegó por correo. PNG, JPG o WEBP.
+          </span>
+        </span>
+      </button>
+
+      {/* Los tres pasos, del lado del cliente. */}
+      <ol className="mt-4 grid gap-2" data-testid="pasos-del-cliente">
+        {(
+          [
+            [Camera, "Apunta la cámara al código"],
+            [ImageUp, "Elige el logotipo de tu galería"],
+            [Check, "Aparece aquí solo"],
+          ] as const
+        ).map(([Icono, texto], i) => (
+          <li
+            key={texto}
+            style={{ ["--i" as string]: String(i) }}
+            className="brota flex items-center gap-3 rounded-xl border border-border bg-card px-3.5 py-2.5"
+          >
+            <span
+              aria-hidden
+              className={`grid size-8 shrink-0 place-items-center rounded-lg ${
+                i === 0 ? "bg-navy text-white" : "bg-secondary text-muted-foreground"
+              }`}
+            >
+              <Icono className="size-4" />
+            </span>
+            <span className="min-w-0 flex-1 text-[13px] leading-snug font-semibold text-foreground">
+              <span aria-hidden className="mr-1.5 font-mono text-[11px] text-muted-foreground">
+                {i + 1}
+              </span>
+              {texto}
+            </span>
+          </li>
+        ))}
+      </ol>
+    </div>
+  );
+}
+
+/** El arte que ya llegó: grande, aterrizando, con su nombre de archivo.
+ *
+ *  Era una miniatura de 160 px de alto metida en la mitad derecha de la caja de
+ *  entrada, debajo del `input file`. Es lo único que el cliente está mirando
+ *  sobre el mostrador. */
+function ElArteQueLlego({
+  src,
+  nombre,
+  onOtro,
+  onQuitar,
+}: {
+  src: string;
+  nombre: string;
+  onOtro: () => void;
+  onQuitar: () => void;
+}) {
+  return (
+    <div>
+      <p className="text-[11px] font-bold tracking-[0.16em] text-muted-foreground uppercase">
+        El arte del cliente
+      </p>
+      <div className="mt-2 grid aspect-square w-full place-items-center overflow-hidden rounded-3xl border border-border bg-[repeating-conic-gradient(#0000_0_25%,#8881_0_50%)_50%/18px_18px] p-6 shadow-[var(--shadow-soft)]">
+        <img
+          src={src}
+          alt="Logotipo recibido"
+          className="aterriza max-h-full max-w-full object-contain"
+        />
+      </div>
+
+      {/* El texto exacto que la pantalla decía antes, porque es el acuse que
+       * quien atiende busca con la vista: «Logo recibido correctamente». */}
+      <p className="mt-3 flex items-center gap-2 text-[15px] font-bold text-success">
+        <Check className="palomea size-5 shrink-0" strokeWidth={3} aria-hidden />
+        Logo recibido correctamente
+      </p>
+      {nombre && (
+        <p className="mt-0.5 truncate font-mono text-[12px] text-muted-foreground">{nombre}</p>
+      )}
+
+      <div className="mt-3 flex flex-wrap gap-2">
+        <button
+          type="button"
+          onClick={onOtro}
+          className="touch press inline-flex items-center gap-2 rounded-xl border-2 border-border bg-card px-3.5 text-[13px] font-bold text-foreground"
+        >
+          <Upload className="size-4" aria-hidden />
+          Cambiar el archivo
+        </button>
+        <button
+          type="button"
+          onClick={onQuitar}
+          data-testid="empezar-de-nuevo"
+          className="touch press inline-flex items-center gap-2 rounded-xl border-2 border-dashed border-border bg-background px-3.5 text-[13px] font-bold text-muted-foreground"
+        >
+          <RefreshCw className="size-4" aria-hidden />
+          Empezar de nuevo
+        </button>
+      </div>
+    </div>
   );
 }
 
@@ -301,57 +545,207 @@ function Logotipo() {
  * La tablet abre una sesión, muestra el código, y el celular publica contra
  * esa misma sesión. El id es aleatorio y de un solo uso, con diez minutos de
  * vida: la imagen no puede filtrarse a la tablet de otra sucursal.
+ *
+ * Y ESOS DIEZ MINUTOS AHORA SE VEN. `TTL_MS` en `relay-logo.ts` los aplica de
+ * verdad —el servidor barre la sesión— y esta pantalla los contaba en ningún
+ * lado: el sondeo seguía preguntando para siempre por una sesión muerta. El
+ * anillo se vacía, el sondeo se detiene y se ofrece otro código.
  */
+const VIVE_SEGUNDOS = 10 * 60;
+
 function DesdeElCelular({ onRecibido }: { onRecibido: (dataUrl: string, nombre: string) => void }) {
-  const [sesion] = useState(() => nuevaSesion());
+  const [sesion, setSesion] = useState(() => nuevaSesion());
   const [png, setPng] = useState<string | null>(null);
+  const [url, setUrl] = useState("");
+  const [restan, setRestan] = useState(VIVE_SEGUNDOS);
+  const vencido = restan <= 0;
+
+  /* El relevo por ref: con `onRecibido` en las dependencias, un padre que
+   * recrea la función reinicia el intervalo en cada render y el sondeo nunca
+   * llega a completar un ciclo. */
+  const relevo = useRef(onRecibido);
+  relevo.current = onRecibido;
 
   useEffect(() => {
-    QRCode.toDataURL(`${window.location.origin}/subir/${sesion}`, {
-      width: 320,
-      margin: 1,
+    const u = `${window.location.origin}/subir/${sesion}`;
+    setUrl(u);
+    let vivo = true;
+    /* 420 px de lienzo para el PNG, no 320: se pinta a más resolución de la
+     * que se enseña para que una cámara de gama baja a medio metro no tenga
+     * que adivinar los módulos. */
+    QRCode.toDataURL(u, {
+      width: 420,
+      margin: 0,
+      errorCorrectionLevel: "M",
       color: { dark: "#081d3e", light: "#ffffff" },
     })
-      .then(setPng)
-      .catch(() => setPng(null));
+      .then((d) => vivo && setPng(d))
+      .catch(() => vivo && setPng(null));
+    return () => {
+      vivo = false;
+    };
   }, [sesion]);
 
   useEffect(() => {
+    if (vencido) return;
+    const id = window.setInterval(() => setRestan((s) => Math.max(0, s - 1)), 1000);
+    return () => window.clearInterval(id);
+  }, [vencido, sesion]);
+
+  useEffect(() => {
+    /* Al vencer se PARA el sondeo: seguir preguntando por una sesión que el
+     * servidor ya barrió es gastar una petición cada segundo y medio para
+     * siempre. */
+    if (vencido) return;
     let vivo = true;
-    const t = setInterval(() => {
+    const t = window.setInterval(() => {
       consultarLogo({ data: { sesion } })
         .then((r) => {
           if (!vivo || !r.listo) return;
-          clearInterval(t);
-          onRecibido(r.dataUrl, r.nombre);
+          window.clearInterval(t);
+          relevo.current(r.dataUrl, r.nombre);
         })
-        .catch(() => {});
+        .catch(() => {
+          /* Red intermitente: se vuelve a preguntar en el siguiente ciclo. */
+        });
     }, 1500);
     return () => {
       vivo = false;
-      clearInterval(t);
+      window.clearInterval(t);
     };
-  }, [sesion, onRecibido]);
+  }, [sesion, vencido]);
+
+  const vuelta = useMemo(
+    () => `${Math.max(0, Math.min(100, (restan / VIVE_SEGUNDOS) * 100)).toFixed(2)}%`,
+    [restan],
+  );
+  const minutos = Math.floor(restan / 60);
+  const segundos = restan % 60;
+  const apremia = restan <= 60 && restan > 0;
 
   return (
-    <div className="text-center">
-      <p className="flex items-center justify-center gap-1.5 text-[11px] font-bold tracking-[0.14em] text-primary uppercase">
-        <QrCode className="size-3.5" />
+    <div>
+      <p className="flex items-center gap-1.5 text-[11px] font-bold tracking-[0.16em] text-azure uppercase">
+        <Camera className="size-3.5" aria-hidden />
         Que lo mande el cliente
       </p>
-      {png ? (
-        <img
-          src={png}
-          alt="Código para subir el logotipo desde el celular"
-          className="mx-auto mt-2 size-40 rounded-xl border border-border"
-        />
+
+      {vencido ? (
+        <div
+          className="mt-2 grid aspect-square w-full place-items-center rounded-3xl border-2 border-dashed border-warning bg-warning/8 p-8 text-center"
+          data-testid="codigo-vencido"
+        >
+          <div>
+            <p className="font-marca text-xl leading-tight font-semibold text-foreground">
+              Este código ya venció
+            </p>
+            <p className="mx-auto mt-2 max-w-[30ch] text-[13px] leading-relaxed text-muted-foreground">
+              Cada código sirve diez minutos. Saca otro y vuelve a apuntar la cámara; no se pierde
+              nada de lo que ya hiciste.
+            </p>
+            <button
+              type="button"
+              onClick={() => {
+                setSesion(nuevaSesion());
+                setPng(null);
+                setRestan(VIVE_SEGUNDOS);
+              }}
+              data-testid="otro-codigo"
+              className="touch press mt-5 inline-flex items-center gap-2 rounded-xl bg-navy px-5 text-sm font-bold text-white"
+            >
+              <RefreshCw className="size-4" aria-hidden />
+              Sacar otro código
+            </button>
+          </div>
+        </div>
       ) : (
-        <div className="mx-auto mt-2 size-40 animate-pulse rounded-xl bg-muted" />
+        <div className="relative mt-2 aspect-square w-full rounded-3xl border border-border bg-card p-5 shadow-[var(--shadow-lift)] sm:p-7">
+          {/* LAS CUATRO ESCUADRAS. El visor de cámara que todo el mundo
+           * reconoce: no son decoración, son la instrucción. */}
+          {(
+            [
+              ["top-3 left-3", "border-t-[3px] border-l-[3px] rounded-tl-xl"],
+              ["top-3 right-3", "border-t-[3px] border-r-[3px] rounded-tr-xl"],
+              ["bottom-3 left-3", "border-b-[3px] border-l-[3px] rounded-bl-xl"],
+              ["bottom-3 right-3", "border-b-[3px] border-r-[3px] rounded-br-xl"],
+            ] as const
+          ).map(([sitio, lados]) => (
+            <span
+              key={sitio}
+              aria-hidden
+              className={`qr-escuadra pointer-events-none absolute size-9 border-azure ${sitio} ${lados}`}
+            />
+          ))}
+
+          <div className="qr-lector grid size-full place-items-center overflow-hidden rounded-xl bg-white">
+            {png ? (
+              <img
+                src={png}
+                alt={`Código para subir el logotipo desde el celular: ${url}`}
+                className="pop-in size-full object-contain"
+              />
+            ) : (
+              /* Mientras se pinta: la aguja, no un spinner. Es el oficio de la
+               * casa y dura medio segundo. */
+              <svg viewBox="0 0 120 60" className="w-2/3 text-azure" aria-hidden>
+                <title>Preparando el código</title>
+                <path
+                  d="M4 44 C 24 8, 44 52, 60 30 S 96 8, 116 44"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="3"
+                  strokeLinecap="round"
+                  className="puntada-corre"
+                  style={{ ["--largo" as string]: "160" }}
+                />
+              </svg>
+            )}
+          </div>
+
+          {/* El punto que orbita: hay alguien del otro lado escuchando. */}
+          <span
+            aria-hidden
+            className="pointer-events-none absolute -right-1 -bottom-1 grid size-12 place-items-center"
+          >
+            <span className="orbita absolute inset-0">
+              <span className="absolute top-0 left-1/2 size-2 -translate-x-1/2 rounded-full bg-azure" />
+            </span>
+            <span className="orbita-lenta absolute inset-1.5">
+              <span className="absolute top-0 left-1/2 size-1.5 -translate-x-1/2 rounded-full bg-azure/45" />
+            </span>
+            <span className="size-2 rounded-full bg-navy" />
+          </span>
+        </div>
       )}
-      <p className="mx-auto mt-2 flex max-w-40 items-center justify-center gap-1 text-[11px] leading-snug text-muted-foreground">
-        <Smartphone className="size-3 shrink-0" />
-        Que lo escanee y suba su logotipo. Aparece aquí solo.
-      </p>
+
+      {!vencido && (
+        <div className="mt-3 flex items-center gap-3">
+          <span
+            aria-hidden
+            data-apremia={apremia}
+            style={{ ["--vuelta" as string]: vuelta }}
+            className="anillo-de-tiempo grid size-9 shrink-0 place-items-center rounded-full"
+          >
+            <span className="grid size-6 place-items-center rounded-full bg-background">
+              <span className={`size-2 rounded-full ${apremia ? "bg-warning" : "bg-azure"}`} />
+            </span>
+          </span>
+          <p
+            className="text-[13px] leading-snug text-muted-foreground"
+            aria-live="polite"
+            data-testid="vence-el-codigo"
+          >
+            Que lo escanee y suba su logotipo. Aparece aquí solo.{" "}
+            <span className="whitespace-nowrap">
+              Sirve{" "}
+              <b className="text-foreground tabular-nums">
+                {minutos}:{String(segundos).padStart(2, "0")}
+              </b>{" "}
+              más.
+            </span>
+          </p>
+        </div>
+      )}
     </div>
   );
 }
