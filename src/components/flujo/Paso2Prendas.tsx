@@ -72,8 +72,11 @@ export function Paso2Prendas({
     const t = consulta.texto.trim().toLowerCase();
     return PRENDAS.filter((m) => {
       if (clase !== "Todas" && m.clase !== clase) return false;
-      // Solo se ofrece lo que sí tiene precio en la lista del pedido.
-      if (!rangoPrenda(m.sku, lista)) return false;
+      /* Lo que la lista del pedido no cotiza no se ofrece. Pero la prenda que
+       * la Lista de Precios OFICIAL no cotiza en NINGUNA lista sí se muestra:
+       * tiene foto real y existe en el almacén, y esconderla haría creer que
+       * no existe. Se ve, se declara y no se puede pedir. */
+      if (m.cotizable && !rangoPrenda(m.sku, lista)) return false;
       if (!t) return true;
       return (
         m.sku.toLowerCase().includes(t) ||
@@ -88,8 +91,12 @@ export function Paso2Prendas({
         (/manga\s*corta|^mc$/.test(t) &&
           (/corta/i.test(m.manga) || /\bMC\b|M\/CORTA|MANGA CORTA/i.test(m.descripcion)))
       );
-      // Las que tienen foto real van primero: en mostrador se compra viendo.
-    }).sort((x, y) => (y.foto ? 1 : 0) - (x.foto ? 1 : 0));
+      /* Primero lo que se puede vender, y dentro de eso lo que tiene foto:
+       * en mostrador se compra viendo, pero no se ofrece lo que no se cobra. */
+    }).sort(
+      (x, y) =>
+        (y.cotizable ? 1 : 0) - (x.cotizable ? 1 : 0) || (y.foto ? 1 : 0) - (x.foto ? 1 : 0),
+    );
   }, [consulta.texto, clase, lista]);
 
   useEffect(() => setPagina(0), [q, clase, lista]);
@@ -240,7 +247,7 @@ export function Paso2Prendas({
                 <li key={p.id} className="flex items-center gap-3 rounded-xl bg-card px-3 py-2.5">
                   {foto ? (
                     <img
-                      src={foto.principal}
+                      src={foto.mini}
                       alt=""
                       loading="lazy"
                       className="size-11 shrink-0 rounded-lg border border-border object-cover"
@@ -312,7 +319,7 @@ export function Paso2Prendas({
                   <span className="relative block aspect-[4/5] overflow-hidden bg-secondary">
                     {foto ? (
                       <img
-                        src={foto.principal}
+                        src={foto.mini}
                         alt={m.descripcion}
                         loading={i < 8 ? "eager" : "lazy"}
                         decoding="async"
@@ -338,9 +345,12 @@ export function Paso2Prendas({
                         </span>
                       </span>
                     )}
-                    {m.vistas >= 4 && (
-                      <span className="absolute top-2 left-2 rounded bg-primary px-2 py-1 text-[10px] font-medium text-white">
-                        4 vistas
+                    {/* Las cuatro vistas ya son la norma (261 modelos), así que
+                     * dejaron de ser noticia. Lo que sí hay que avisar desde la
+                     * reja es la prenda que no se puede cobrar. */}
+                    {!m.cotizable && (
+                      <span className="absolute top-2 left-2 rounded bg-warning px-2 py-1 text-[10px] font-medium text-warning-foreground">
+                        Sin precio
                       </span>
                     )}
                   </span>
@@ -352,11 +362,17 @@ export function Paso2Prendas({
                       {m.color || m.genero || "—"}
                     </span>
                     <span className="mt-auto pt-1 text-[13px] font-semibold text-foreground">
-                      {rango
-                        ? rango.max > rango.min
-                          ? `desde ${formatoMXN(rango.min)}`
-                          : formatoMXN(rango.min)
-                        : "sin precio en esta lista"}
+                      {!m.cotizable ? (
+                        <span className="text-warning-foreground">Sin precio confirmado</span>
+                      ) : rango ? (
+                        rango.max > rango.min ? (
+                          `desde ${formatoMXN(rango.min)}`
+                        ) : (
+                          formatoMXN(rango.min)
+                        )
+                      ) : (
+                        "sin precio en esta lista"
+                      )}
                     </span>
                   </span>
                 </button>
@@ -712,6 +728,17 @@ function FichaPrenda({
               )}
             </div>
 
+            {/* La prenda que la Lista OFICIAL no cotiza llega hasta aquí con sus
+             * cuatro vistas, pero sin un solo renglón de talla: el precio no
+             * existe, y un precio que no existe no se estima. Se dice por qué. */}
+            {!prenda.cotizable && (
+              <p className="mb-3 rounded-lg border border-warning bg-warning/12 px-3 py-2.5 text-[12px] leading-snug text-warning-foreground">
+                {prenda.motivoSinPrecio || "Sin precio en la Lista de Precios OFICIAL"}. La foto es
+                real; el monto no. No se puede agregar al pedido hasta que el precio entre a la
+                lista.
+              </p>
+            )}
+
             {/* Sin marco: el tinte de cada renglón marcado ya dice cuál
              * lleva piezas, no hace falta encerrarlas a todas en una caja. */}
             <ul className="divide-y divide-border">
@@ -862,7 +889,9 @@ function FichaPrenda({
               })}
             </ul>
 
-            <div className="mt-2 flex flex-wrap items-center gap-1">
+            {/* Sin un solo renglón de talla no hay curva que cargar: los atajos
+             * se esconden en vez de quedarse ahí sin hacer nada. */}
+            <div className="mt-2 flex flex-wrap items-center gap-1" hidden={skus.length === 0}>
               <span className="mr-0.5 text-[10px] font-bold tracking-wider text-muted-foreground uppercase">
                 Curva
               </span>

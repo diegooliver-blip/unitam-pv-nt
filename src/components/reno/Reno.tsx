@@ -598,9 +598,12 @@ export function Reno({
    * chatbox ya sabe renderizar. */
   function aAccionDelChat(a: AccionPropuesta): Accion | undefined {
     if (a.tipo === "opciones") {
+      /* RENO no propone lo que no se puede cobrar: una prenda fuera de la
+       * Lista de Precios OFICIAL no tiene monto, y ofrecerla en mostrador
+       * termina en una promesa que el pedido no puede cumplir. */
       const prendas = a.skus
         .map((s) => PRENDAS.find((p) => p.sku === s))
-        .filter((p): p is Prenda => Boolean(p));
+        .filter((p): p is Prenda => Boolean(p?.cotizable));
       return prendas.length > 0 ? { tipo: "opciones", prendas } : undefined;
     }
     if (a.tipo === "pedirLogo") {

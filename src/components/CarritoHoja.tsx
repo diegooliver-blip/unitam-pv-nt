@@ -117,7 +117,7 @@ export function CarritoHoja({ abierto, onCerrar }: { abierto: boolean; onCerrar:
                       <div className="flex items-start gap-3">
                         {foto ? (
                           <img
-                            src={foto.principal}
+                            src={foto.mini}
                             alt=""
                             loading="lazy"
                             className="size-12 shrink-0 rounded-lg border border-border object-cover"

@@ -10,7 +10,7 @@ import {
   type Lista,
   type Producto,
 } from "@/lib/precios";
-import { fotoDe } from "@/lib/fotos";
+import { fotoDe, FOTOS } from "@/lib/fotos";
 
 /* Adaptador entre la Lista de Precios OFICIAL y las pantallas.
  *
@@ -44,7 +44,8 @@ export function tallasDeModelo(modelo: string): string[] {
 export type Prenda = {
   /** Modelo real, con color: PLCSCCHD1002C. Es lo que lleva la foto. */
   sku: string;
-  /** Prefijo de 10 con el que el Excel oficial cotiza: PLCSCCHD10. */
+  /** Prefijo de 10 con el que el Excel oficial cotiza: PLCSCCHD10.
+   *  Vacío cuando ninguna clave de la lista oficial cotiza este modelo. */
   skuPrecio: string;
   clase: string;
   descripcion: string;
@@ -55,71 +56,137 @@ export type Prenda = {
   foto: string;
   tallas: string[];
   vistas: number;
+  /** false = la Lista de Precios OFICIAL no cotiza este modelo. No se puede
+   *  agregar al pedido: no hay monto real que cobrar. */
+  cotizable: boolean;
+  /** Por qué no se puede cotizar. Vacío cuando sí se puede. */
+  motivoSinPrecio: string;
 };
 
-/* El Excel de precios cotiza por modelo SIN color (10 caracteres), pero la
- * foto y la corrida son por modelo CON color (13 o 14). Una prenda del Excel
- * cubre así hasta ocho variantes reales.
+/* Los 261 modelos de 13 caracteres (modelo + color) que tienen fotografía real
+ * de producto con sus cuatro vistas.
  *
- * El catálogo se arma por variante: cada tarjeta es un modelo con su color y
- * su foto, y toma el precio del tramo de su prefijo. Las variantes que el ERP
- * no desglosa quedan como una sola tarjeta con el SKU de precio.
+ * La lista NO se copia aquí: son las llaves de `FOTOS` (`src/lib/fotos.ts`),
+ * que es archivo generado desde las carpetas de fotos reales de marketing. Una
+ * copia se desincronizaría en silencio la próxima vez que lleguen fotos; esto
+ * no puede. Y por eso el catálogo sabe que estos 261 modelos EXISTEN aunque la
+ * Lista de Precios OFICIAL no los cotice: hay una foto de la prenda. */
+export const MODELOS_FOTOGRAFIADOS: readonly string[] = Object.keys(FOTOS);
+
+/** Clase de las tarjetas cuya familia no resuelve a una sola clase real.
+ *  No es un código del ERP a propósito: es un hueco declarado, no una
+ *  clasificación silenciosa. */
+export const CLASE_PENDIENTE = "SIN_CLASE";
+
+/** Lo que se le dice al mostrador cuando el modelo no tiene precio.
+ *  La pantalla la usa como primera mitad de la frase, sin punto final. */
+const MOTIVO_SIN_PRECIO = "Sin precio en la Lista de Precios OFICIAL";
+
+/* Clase de un modelo que la Lista de Precios OFICIAL no cotiza.
+ *
+ * No se adivina por la descripción ni por el código de color. Se deriva de la
+ * FAMILIA —las dos primeras letras del SKU, que es como agrupa el ERP— contra
+ * los productos de la lista oficial que empiezan con esas mismas dos letras:
+ * si los 27 productos «BL…» son todos PT_BLUSA, un modelo «BL…» es una blusa.
+ * Eso es dato derivado de fuente real, no una corazonada.
+ *
+ * Si la familia NO resuelve a una sola clase, no se elige ninguna: «BA…» son
+ * batas, uniformes de hospital Y de restaurante a la vez. Esos quedan en
+ * CLASE_PENDIENTE y se declaran como pendientes. */
+const claseDeFamilia = new Map<string, string>();
+function clasePorFamilia(sku: string): string {
+  const fam = sku.slice(0, 2);
+  const visto = claseDeFamilia.get(fam);
+  if (visto) return visto;
+  const clases = new Set(PRODUCTOS.filter((p) => p.sku.startsWith(fam)).map((p) => p.clase));
+  const clase = clases.size === 1 ? [...clases][0]! : CLASE_PENDIENTE;
+  claseDeFamilia.set(fam, clase);
+  return clase;
+}
+
+/* Arma la tarjeta de un modelo. Cada campo sale del ERP o de la Lista de
+ * Precios OFICIAL; lo que no está en ninguno de los dos queda en cadena vacía,
+ * que es el hueco declarado. El color NO se deduce del código de color del
+ * SKU: «…03D» no dice qué color es sin la tabla del ERP.
+ *
+ * La descripción es la excepción a la cadena vacía: cuando no hay ni ERP ni
+ * producto (los 50 sin precio), la tarjeta se queda con su propio modelo como
+ * nombre. Es el único identificador verdadero que existe de esa prenda; un
+ * nombre comercial ahí sería invención. */
+function tarjeta(modelo: string): Prenda {
+  const s = SKUS_ERP.find((x) => x.modelo === modelo);
+  const p =
+    PRODUCTOS.find((x) => x.sku === modelo) ?? PRODUCTOS.find((x) => x.sku === modelo.slice(0, 10));
+  const art = articuloPorSku(modelo) ?? articuloPorSku(modelo.slice(0, 10));
+  const f = fotoDe(modelo);
+  return {
+    sku: modelo,
+    skuPrecio: art ? art.sku : "",
+    // El ERP no trae clase en sus SKUs: la clase sale del producto de la lista
+    // oficial, y si no hay producto, de la familia.
+    clase: p?.clase ?? clasePorFamilia(modelo),
+    descripcion: s?.descripcion || p?.descripcion || modelo,
+    genero: s?.genero || p?.genero || "",
+    color: s?.color ?? "",
+    material: s?.material ?? "",
+    manga: s?.manga ?? "",
+    foto: f ? modelo : "",
+    tallas: tallasDeModelo(modelo),
+    vistas: f ? f.vistas.length : 0,
+    cotizable: Boolean(art),
+    motivoSinPrecio: art ? "" : MOTIVO_SIN_PRECIO,
+  };
+}
+
+/* El Excel de precios cotiza por modelo SIN color (10 caracteres), pero la
+ * foto y la corrida son por modelo CON color (13). Una prenda del Excel cubre
+ * así hasta ocho variantes reales.
+ *
+ * El catálogo se arma en dos pasadas, y ninguna borra a la otra:
+ *
+ *  1. La Lista de Precios OFICIAL: por cada uno de sus 212 productos, una
+ *     tarjeta por variante del ERP; y si el ERP no desglosa ese producto, una
+ *     sola tarjeta con el SKU de 10, sin color. Es el catálogo que ya existía
+ *     y no pierde una sola tarjeta.
+ *  2. Las fotos: cada uno de los 261 modelos fotografiados que la pasada 1 no
+ *     haya sacado ya, con su color y sus cuatro vistas. La mayoría vivía
+ *     colapsada dentro de una tarjeta de 10 caracteres; ahora cada color es su
+ *     propia tarjeta. Los que la lista oficial no cotiza entran igual —la foto
+ *     y la prenda son reales— pero marcados `cotizable: false`.
  */
 export const PRENDAS: readonly Prenda[] = (() => {
   const out: Prenda[] = [];
-  const cubiertos = new Set<string>();
+  const hechos = new Set<string>();
+  const mete = (modelo: string) => {
+    if (hechos.has(modelo)) return;
+    hechos.add(modelo);
+    out.push(tarjeta(modelo));
+  };
 
   for (const p of PRODUCTOS) {
     // Variantes reales del ERP que cuelgan de este SKU de precio.
     const variantes = [
       ...new Set(SKUS_ERP.filter((x) => x.modelo.startsWith(p.sku)).map((x) => x.modelo)),
     ];
-
-    for (const modelo of variantes) {
-      const s = SKUS_ERP.find((x) => x.modelo === modelo)!;
-      const f = fotoDe(modelo);
-      out.push({
-        sku: modelo,
-        skuPrecio: p.sku,
-        clase: p.clase,
-        descripcion: s.descripcion || p.descripcion,
-        genero: s.genero || p.genero,
-        color: s.color ?? "",
-        material: s.material ?? "",
-        manga: s.manga ?? "",
-        foto: f ? modelo : "",
-        tallas: tallasDeModelo(modelo),
-        vistas: f ? f.vistas.length : 0,
-      });
-      cubiertos.add(p.sku);
-    }
-
-    if (!cubiertos.has(p.sku)) {
-      out.push({
-        sku: p.sku,
-        skuPrecio: p.sku,
-        clase: p.clase,
-        descripcion: p.descripcion,
-        genero: p.genero,
-        color: "",
-        material: "",
-        manga: "",
-        foto: fotoDe(p.sku) ? p.sku : "",
-        tallas: tallasDeModelo(p.sku),
-        vistas: 0,
-      });
-    }
+    for (const modelo of variantes) mete(modelo);
+    if (variantes.length === 0) mete(p.sku);
   }
 
-  /* Orden: primero la prenda con las cuatro vistas fotográficas, que es la
-   * única que se puede personalizar completa; luego el resto con foto; al
-   * final las que todavía no tienen. */
-  return out.sort(
-    (x, y) =>
-      y.vistas - x.vistas ||
-      (y.foto ? 1 : 0) - (x.foto ? 1 : 0) ||
-      x.descripcion.localeCompare(y.descripcion),
-  );
+  for (const modelo of MODELOS_FOTOGRAFIADOS) mete(modelo);
+
+  /* Orden: en mostrador, primero lo que se puede vender.
+   *
+   * El criterio viejo —primero la de cuatro vistas— dejó de distinguir el día
+   * que 261 modelos llegaron con sus cuatro vistas. Ahora manda si se cobra:
+   *
+   *  1. cotizable CON foto  — se ve y se cobra: es lo que se ofrece.
+   *  2. cotizable SIN foto  — se cobra aunque todavía no se vea.
+   *  3. no cotizable        — aunque tenga las cuatro vistas: enseñarla
+   *                           primero sería prometer un precio que no existe.
+   *
+   * Dentro de cada grupo, por descripción, que es como se busca de memoria. */
+  const grupo = (p: Prenda) => (!p.cotizable ? 2 : p.foto ? 0 : 1);
+  return out.sort((x, y) => grupo(x) - grupo(y) || x.descripcion.localeCompare(y.descripcion));
 })();
 
 /** Precio real de una talla en una lista. `null` = no se vende en esa lista. */
@@ -148,6 +215,9 @@ export const NOMBRE_CLASE: Record<string, string> = {
   PT_GORRA: "Gorras",
   PT_CALZADO: "Calzado",
   PT_ACCESOR: "Accesorios",
+  /* Hueco declarado: la familia del SKU no resuelve a una sola clase y no hay
+   * producto en la lista oficial del que tomarla. Va al final a propósito. */
+  [CLASE_PENDIENTE]: "Sin clasificar",
 };
 
 export const clasesConPrendas = (): Array<{ clase: string; nombre: string; n: number }> => {

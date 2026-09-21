@@ -394,7 +394,7 @@ export function Paso4Cerrar({ onAtras }: { onAtras: () => void }) {
                     <span className="block aspect-[3/4]">
                       {foto ? (
                         <img
-                          src={foto.principal}
+                          src={foto.mini}
                           alt=""
                           ref={(el) => {
                             if (el?.complete) el.dataset["cargada"] = "true";
