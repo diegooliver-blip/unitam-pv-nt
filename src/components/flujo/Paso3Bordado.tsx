@@ -44,6 +44,7 @@ import {
   encuadreDe,
   POSICIONES_PREVIA,
   precioBordado,
+  claveLogotipo,
 } from "@/lib/bordado";
 import {
   bordadosDe,
@@ -83,6 +84,7 @@ import {
 } from "@/lib/texto-bordado";
 import type { MapaDeHilos as Mapa } from "@/lib/hilos-mapa";
 import type { FilaLogo } from "@/lib/logos-norte";
+import type { ArteAjustado } from "@/lib/calculo";
 import {
   articulosDe,
   opcionesTamanoDe,
@@ -918,11 +920,15 @@ function Editor({ partida, generando }: { partida: Partida; generando: boolean }
                     el={el}
                     cliente={encabezado.cliente}
                     cmDestino={cmDeTamano(pos, el.tamano)}
-                    onElegir={(logo, logoNombre, arteDelCliente) =>
+                    onElegir={(logo, logoNombre, arteDelCliente, arte) =>
                       setEleccion(partida.id, renglon.sku, enfocada, {
                         logo,
                         logoNombre,
                         arteDelCliente,
+                        /* El contorno solo se escribe cuando de verdad hubo uno.
+                         * Un logotipo del catálogo no lo trae, y sobrescribir
+                         * con `undefined` borraría el del arte anterior. */
+                        ...(arte ? { arte } : {}),
                       })
                     }
                   />
@@ -993,22 +999,57 @@ function Editor({ partida, generando }: { partida: Partida; generando: boolean }
               )}
 
               {/* Tecnica x tamano NO identifica el articulo: hay combinaciones
-               * con dos y tres articulos distintos, con precios distintos, y
-               * la plataforma cobra el primero. Se dice cual, en vez de
-               * cobrarlo en silencio. Ver variantesAmbiguas(). */}
-              {varianteAmbigua(el.tipo, NOMBRE_TAMANO[el.tamano]) && (
-                <p className="mt-2 rounded-lg border border-warning bg-warning/10 px-2.5 py-1.5 text-[10px] leading-snug text-warning-foreground">
-                  {el.tipo} {NOMBRE_TAMANO[el.tamano]} son{" "}
-                  <span className="font-bold">
-                    {articulosDe(el.tipo, NOMBRE_TAMANO[el.tamano]).length} artículos distintos
-                  </span>{" "}
-                  en la lista de precios y se está cobrando{" "}
-                  <span className="font-bold">
-                    {articulosDe(el.tipo, NOMBRE_TAMANO[el.tamano])[0]?.descripcion}
-                  </span>
-                  . Confírmalo con tu asesor antes de cerrar.
-                </p>
-              )}
+               * con dos y tres articulos distintos y precios distintos. Se dice
+               * cual se esta cobrando, en vez de cobrarlo en silencio.
+               *
+               * ESTE AVISO MENTIA, y mentia hacia el lado peor.
+               *
+               * Decia "se esta cobrando LOGOTIPO BORDADO CUBREBOCAS PAQ/5"
+               * sobre un logo de pecho en una bata. No era verdad: pintaba
+               * `articulosDe(...)[0]` —el primero de una lista sin ordenar—
+               * mientras el cobro sale de `claveLogotipo`/`precioBordado`
+               * (`bordado.ts`), que resuelven por `servicioLogo` y aciertan con
+               * LOGOTIPO BORDADO CHICO, $29.31. Pasaba en las seis
+               * combinaciones ambiguas del catalogo.
+               *
+               * El daño no es el texto: es que mandaba a la vendedora a
+               * corregir un precio que estaba bien. Si le hacia caso, rompia un
+               * cobro correcto.
+               *
+               * Ahora el aviso pregunta por la MISMA clave que se cobra, y las
+               * otras candidatas se enseñan como lo que son -las otras
+               * opciones-, no como el cargo. */}
+              {varianteAmbigua(el.tipo, NOMBRE_TAMANO[el.tamano]) &&
+                (() => {
+                  const tam = NOMBRE_TAMANO[el.tamano];
+                  const todas = articulosDe(el.tipo, tam);
+                  const cobrada = claveLogotipo(el.tipo, el.tamano);
+                  const cobrado = todas.find((a) => a.sku === cobrada);
+                  const otras = todas.filter((a) => a.sku !== cobrada);
+                  return (
+                    <p className="mt-2 rounded-lg border border-warning bg-warning/10 px-2.5 py-1.5 text-[10px] leading-snug text-warning-foreground">
+                      {el.tipo} {tam} son{" "}
+                      <span className="font-bold">{todas.length} artículos distintos</span> en la
+                      lista de precios. Se está cobrando{" "}
+                      <span className="font-bold">
+                        {cobrado ? `${cobrado.sku} · ${cobrado.descripcion}` : cobrada || "—"}
+                      </span>
+                      {otras.length > 0 && (
+                        <>
+                          {" "}
+                          y no{" "}
+                          {otras.map((a, i) => (
+                            <span key={a.sku}>
+                              {i > 0 ? " ni " : ""}
+                              {a.descripcion}
+                            </span>
+                          ))}
+                        </>
+                      )}
+                      . Confírmalo con tu asesor antes de cerrar.
+                    </p>
+                  );
+                })()}
 
               <p className="mt-3 mb-1.5 text-[10px] font-bold tracking-wider text-muted-foreground uppercase">
                 Técnica
@@ -1288,6 +1329,15 @@ function Bloque({
  * que después se enseña como desglose. */
 export type ArtePreparado = {
   png: string;
+  /* EL RESULTADO COMPLETO, no solo la imagen.
+   *
+   * Aquí se devolvían el PNG, sus píxeles y la bitácora, y el resto del trabajo
+   * del compilador —contorno, aro, clave de tamaño, confianza— se perdía en
+   * cuanto la función devolvía. Ese contorno es lo que el ERP exige recibir, y
+   * es lo que arma el XML del alta: sin él no hay nada que mandar. Ahora viaja
+   * entero, y de aquí lo toman la partida (`Eleccion.arte`) y la pantalla de
+   * envío al sistema. */
+  resultado: import("@/lib/logo-imagen").Resultado;
   /** El mismo arte con efecto de bordado, para ENSEÑARLO. Nunca para medirlo:
    *  la puntada agrega luces y sombras por diseño. `null` si no se pudo
    *  calcular. Ver `conTexturaDeBordado` en `logo-imagen.ts`. */
@@ -1319,12 +1369,31 @@ async function prepararElArte(src: string, posicionClave: string): Promise<ArteP
   });
   if (!r.lista) return null;
   return {
+    resultado: r,
     png: r.lista.png,
     bordado: r.bordado?.png ?? null,
     anchoPx: r.lista.ancho,
     altoPx: r.lista.alto,
     bitacora: r.bitacora,
     puntos: r.vertices.length,
+  };
+}
+
+/** Lo que de todo el resultado del compilador tiene que sobrevivir al cierre de
+ *  la pantalla: lo que el ERP exige para dar de alta el logotipo. Ver
+ *  `ArteAjustado` en `calculo.ts`. */
+function arteAjustadoDe(p: ArtePreparado): ArteAjustado {
+  const r = p.resultado;
+  return {
+    aro: r.aro,
+    anchoCm: r.anchoCm,
+    altoCm: r.altoCm,
+    vertices: r.vertices,
+    segmentos: r.segmentos,
+    claveTamano: r.claveTamano?.clave ?? "",
+    confianza: r.confianza,
+    anchoPx: p.anchoPx,
+    altoPx: p.altoPx,
   };
 }
 
@@ -1361,7 +1430,7 @@ function Logo({
   el: Eleccion;
   cliente: string;
   cmDestino: number | null;
-  onElegir: (clave: string, nombre: string, arteDelCliente: boolean) => void;
+  onElegir: (clave: string, nombre: string, arteDelCliente: boolean, arte?: ArteAjustado) => void;
 }) {
   /* La sucursal decide la tasa de IVA, y la tasa decide lo que se le dice al
    * cliente que cuesta la digitalización. 16 % nacional, 8 % en frontera. */
@@ -1474,7 +1543,7 @@ function Logo({
         if (listo) {
           setPreparado(listo);
           artePropio.current = listo.png;
-          onElegir("ARTE-CLIENTE", listo.png, true);
+          onElegir("ARTE-CLIENTE", listo.png, true, arteAjustadoDe(listo));
         }
       })
       .finally(() => {
@@ -1703,6 +1772,11 @@ function Logo({
                    * el bastidor. En cuanto alguien fija una medida, manda esa. */
                   alMaximo={medidaAMano == null}
                   preparacion={preparado}
+                  /* Para el renglón que se le mandaría al sistema: sucursal,
+                   * agente y cliente del pedido, no valores de relleno. */
+                  sucursal={encabezado.sucursal}
+                  agente={encabezado.agente}
+                  cliente={encabezado.clienteClave || encabezado.cliente}
                   posicion={posEstudio}
                   talla={tallaEstudio}
                   onPosicion={setPosEstudio}

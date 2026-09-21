@@ -34,12 +34,50 @@ export const CARGO_RECORTE_MANGA = 120;
 
 export type Manga = "Original" | "Larga" | "Corta";
 
+/* LO QUE EL AJUSTE DEL ARTE DEJA LISTO PARA EL ERP, y por qué vive en la
+ * partida y no en el estado de una pantalla.
+ *
+ * EL DEFECTO QUE ESTO CIERRA. `logo-imagen.ts` traza el contorno del arte en
+ * píxeles, lo encaja en el aro y entrega vértices, segmentos, aro, clave de
+ * tamaño y confianza. Hasta aquí el estudio se quedaba con DOS cosas —el PNG y
+ * el ancho/alto en cm— y tiraba el resto al cerrar la pantalla. El contorno que
+ * se acababa de trazar no llegaba nunca al pedido.
+ *
+ * Y el ERP lo exige: el logotipo debe traer contorno capturado, y si el aro
+ * guardado es 0 o mayor al de la posición, allá se borra el contorno
+ * (`conocimiento/negocio/reglas-del-erp.md:176`). Sin esto no había nada que
+ * mandar, y no se notaba porque el envío al sistema tampoco se armaba nunca en
+ * una venta real.
+ *
+ * Opcional a propósito: un logotipo del catálogo que ya está digitalizado no
+ * vuelve a pasar por el compilador, y ahí no hay contorno nuestro que guardar
+ * —lo tiene el ERP—. `undefined` es "este arte no pasó por aquí", que es
+ * distinto de un contorno vacío. */
+export type ArteAjustado = {
+  /** El bastidor con el que se midió. */
+  aro: number | null;
+  anchoCm: number | null;
+  altoCm: number | null;
+  /** El contorno trazado, en coordenadas del lienzo de trabajo del ERP. */
+  vertices: readonly import("@/lib/logo-compilador").Punto[];
+  segmentos: readonly import("@/lib/logo-compilador").Segmento[];
+  /** La clave de la variante, vacía si todavía hay que elegirla. */
+  claveTamano: string;
+  /** El eslabón más débil del ajuste, 0 a 1. Viaja para poder revisarlo. */
+  confianza: number;
+  /** Píxeles del PNG que se preparó para el sistema. */
+  anchoPx: number;
+  altoPx: number;
+};
+
 export type Eleccion = {
   modo: ModoBordado;
   logo: string;
   logoNombre: string;
   /** true cuando el arte lo sube el cliente: dispara la digitalización. */
   arteDelCliente: boolean;
+  /** Lo que el compilador dejó listo para el ERP. Ver `ArteAjustado`. */
+  arte?: ArteAjustado;
   tamano: TamanoBordado;
   tipo: string;
   texto: TextoBordado;

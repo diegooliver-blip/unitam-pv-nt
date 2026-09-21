@@ -18,8 +18,9 @@ import { PreviaDelAro } from "@/components/erp/PreviaDelAro";
 import { aroParaLaPosicion, topeDeLaPosicionElegida } from "@/lib/aro-posicion";
 import { MapaDeHilos } from "@/components/erp/MapaDeHilos";
 import { AjustarLogotipo, tecnicaDelCompilador } from "@/components/erp/AjustarLogotipo";
+import { EnvioAlSistema } from "@/components/erp/EnvioAlSistema";
 import { ResumenDelBordado } from "@/components/erp/ResumenDelBordado";
-import { areasHuerfanas, type MapaDeHilos as Mapa } from "@/lib/hilos-mapa";
+import { areasHuerfanas, hilosParaElNt, type MapaDeHilos as Mapa } from "@/lib/hilos-mapa";
 
 /* El estudio del bordado.
  *
@@ -96,7 +97,14 @@ type Props = {
     readonly puntos: number;
     readonly anchoPx: number;
     readonly altoPx: number;
+    /** El resultado completo del compilador: de aquí sale lo que viaja al ERP. */
+    readonly resultado: import("@/lib/logo-imagen").Resultado;
   } | null;
+  /** Para el renglón que se le mandaría al sistema. Con sus valores por
+   *  omisión mientras no haya puerta al ERP. */
+  sucursal?: string;
+  agente?: string;
+  cliente?: string;
 };
 
 export function EstudioDeBordado({
@@ -119,6 +127,9 @@ export function EstudioDeBordado({
   onFinalizar,
   alMaximo,
   preparacion = null,
+  sucursal = "PRUEBAS",
+  agente = "MOSTRADOR",
+  cliente = "",
 }: Props) {
   const [pestana, setPestana] = useState<Pestana>("donde");
 
@@ -136,6 +147,33 @@ export function EstudioDeBordado({
     });
     return esFallo(r) ? null : r;
   }, [anchoCm, altoCm, posicion, talla, modelo, lista, alMaximo]);
+
+  /* EL BASTIDOR DE LA RESPUESTA, CALCULADO UNA VEZ. Lo comparten la franja de
+   * arriba y el renglón que viajaría al sistema: si cada uno lo calculara por
+   * su lado, un día dejarían de coincidir —que es exactamente el defecto que
+   * esta pantalla ya tuvo—. */
+  const aroDeLaRespuesta = useMemo(() => {
+    if (!ajuste) return null;
+    const diagonal = Math.hypot(ajuste.final.anchoCm, ajuste.final.altoCm);
+    return aroParaLaPosicion(topeDeLaPosicionElegida(ajuste.posicion.clave), diagonal).aro;
+  }, [ajuste]);
+
+  const paraElSistema = useMemo(() => {
+    if (!preparacion) return null;
+    const r = preparacion.resultado;
+    if (!ajuste) return r;
+    const hilos = mapa ? hilosParaElNt(mapa) : r.hilos;
+    return {
+      ...r,
+      anchoCm: ajuste.final.anchoCm,
+      altoCm: ajuste.final.altoCm,
+      aro: aroDeLaRespuesta,
+      hilos,
+      claveTamano: ajuste.tamano.clave
+        ? { ...(r.claveTamano ?? {}), clave: ajuste.tamano.clave }
+        : r.claveTamano,
+    } as typeof r;
+  }, [preparacion, ajuste, mapa, aroDeLaRespuesta]);
 
   /* QUÉ PASO ESTÁ DE VERDAD RESUELTO. Son las dos cosas que producción
    * necesita: una medida que quepa, y un hilo por cada área del logotipo. */
@@ -272,7 +310,7 @@ export function EstudioDeBordado({
        * control más su aire. Van juntas: son el encabezado de la pantalla. */}
       {ajuste && (
         <div className="sticky top-[60px] z-10 -mx-4 px-4 pb-1">
-          <Respuesta ajuste={ajuste} lista={listaValida(lista)} />
+          <Respuesta ajuste={ajuste} lista={listaValida(lista)} aro={aroDeLaRespuesta} />
         </div>
       )}
 
@@ -327,8 +365,82 @@ export function EstudioDeBordado({
       )}
 
       {pestana === "resumen" && (
-        <div className="mt-4 rounded-2xl border border-border bg-card p-4 shadow-[var(--shadow-soft)] sm:p-6">
-          <ResumenDelBordado ajuste={ajuste} mapa={mapa} tecnica={tecnica} />
+        <div className="mt-4 space-y-4">
+          <div className="rounded-2xl border border-border bg-card p-4 shadow-[var(--shadow-soft)] sm:p-6">
+            <ResumenDelBordado ajuste={ajuste} mapa={mapa} tecnica={tecnica} />
+          </div>
+
+          {/* ── EL ARCHIVO, Y LO QUE SE LE MANDARÍA AL SISTEMA ──────────────
+           * Este paso cerraba el estudio diciendo medida, bastidor, tamaño,
+           * clave, precio e hilos — y ni una palabra del ARCHIVO. Ni el
+           * formato, ni los píxeles, ni que lleva canal alfa, ni qué viaja al
+           * ERP. Para el encargo eso es media respuesta: "asegurándonos que es
+           * el formato que el punto de venta necesita" se contesta aquí o no
+           * se contesta.
+           *
+           * `EnvioAlSistema` ya existía y ya reproducía los tres
+           * procedimientos del NT leídos de su T-SQL (`nt-simulacro.ts`), pero
+           * vivía SOLO en la ruta suelta `/logotipo`. Un pedido de tablet
+           * nunca corría las reglas de rechazo del ERP contra la medida que sí
+           * se cobra. Ahora se corren donde se levanta el pedido. */}
+          {preparacion && paraElSistema && (
+            <>
+              <div className="rounded-2xl border border-border bg-card p-4 shadow-[var(--shadow-soft)] sm:p-6">
+                <h3 className="font-display text-lg font-semibold text-foreground">
+                  El archivo que sale
+                </h3>
+                <div className="mt-3 flex flex-wrap items-start gap-4">
+                  <img
+                    src={src}
+                    alt="El arte ya preparado para el sistema"
+                    data-testid="arte-final"
+                    className="w-40 rounded-xl border border-border bg-[repeating-conic-gradient(#0000_0_25%,#8881_0_50%)_50%/16px_16px]"
+                  />
+                  <dl className="min-w-56 flex-1 overflow-hidden rounded-xl border border-border text-[12px]">
+                    {(
+                      [
+                        ["Formato", `PNG ${preparacion.anchoPx} × ${preparacion.altoPx} px`],
+                        ["Fondo", "transparente, con canal alfa y margen cero"],
+                        [
+                          "Contorno",
+                          `${preparacion.puntos} ${preparacion.puntos === 1 ? "punto" : "puntos"}, ${preparacion.resultado.segmentos.length} segmentos`,
+                        ],
+                        /* AQUÍ NO VA EL BASTIDOR. Esta tarjeta habla del
+                         * ARCHIVO —formato, fondo, contorno—, y el aro no es
+                         * una propiedad del archivo: es del bordado, lo
+                         * deciden la posición y el tamaño, y ya lo dice la
+                         * franja de arriba. Poner aquí el aro con el que el
+                         * compilador midió los píxeles dejaba "Bastidor
+                         * medido 11 cm" a un palmo de "BASTIDOR 13 cm". */
+                      ] as const
+                    ).map(([k, v]) => (
+                      <div
+                        key={k}
+                        className="flex items-baseline gap-2 bg-secondary/40 px-2.5 py-1.5 odd:bg-card"
+                      >
+                        <dt className="w-32 shrink-0 text-[11px] font-semibold text-muted-foreground">
+                          {k}
+                        </dt>
+                        <dd className="min-w-0 flex-1 font-semibold text-foreground">{v}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                </div>
+                <p className="mt-2 text-[11px] leading-relaxed text-muted-foreground">
+                  Este es el arte con canal alfa, que es como está el logotipo ya digitalizado que
+                  el ERP tiene en producción. Falta confirmar con UNITAM si mostrador además debe
+                  subir el JPG aplanado a 350 px — ver la auditoría del bordado.
+                </p>
+              </div>
+
+              <EnvioAlSistema
+                r={paraElSistema}
+                sucursal={sucursal}
+                agente={agente}
+                cliente={cliente}
+              />
+            </>
+          )}
         </div>
       )}
 
@@ -418,7 +530,17 @@ function PieDelPaso({
 /** Lo que contesta la pregunta de la clienta: de qué tamaño queda y cuánto
  *  cuesta. Va arriba de todo y en las tres pestañas, porque es lo que cambia
  *  cuando se toca cualquier cosa. */
-function Respuesta({ ajuste, lista }: { ajuste: AjusteDeLogotipo; lista: Lista }) {
+function Respuesta({
+  ajuste,
+  lista,
+  aro,
+}: {
+  ajuste: AjusteDeLogotipo;
+  lista: Lista;
+  /** Ya calculado arriba: la franja y el renglón del sistema dicen el mismo
+   *  número porque salen de la misma cuenta, no de dos. */
+  aro: number | null;
+}) {
   /* El bastidor sale de la MISMA cuenta que el dibujo de al lado. Tenerlo en
    * dos lados con dos cuentas distintas producía lo peor que puede hacer una
    * pantalla: contradecirse a sí misma —"sin aro" arriba y "bastidor de 11 cm"
@@ -426,10 +548,7 @@ function Respuesta({ ajuste, lista }: { ajuste: AjusteDeLogotipo; lista: Lista }
    * decir que se borde sin bastidor: se monta igual, y cuál se monta lo decide
    * `aroParaLaPosicion`. */
   const diagonal = Math.sqrt(ajuste.final.anchoCm ** 2 + ajuste.final.altoCm ** 2);
-  const { aro, motivo } = aroParaLaPosicion(
-    topeDeLaPosicionElegida(ajuste.posicion.clave),
-    diagonal,
-  );
+  const { motivo } = aroParaLaPosicion(topeDeLaPosicionElegida(ajuste.posicion.clave), diagonal);
 
   /* LA FRANJA NO PUEDE DECIR «CABE SIN CAMBIOS» MIENTRAS EL BASTIDOR DE AL LADO
    * AVISA QUE NO CABE, y hasta aquí lo decía.
@@ -597,6 +716,7 @@ function DondeVa({
     readonly puntos: number;
     readonly anchoPx: number;
     readonly altoPx: number;
+    readonly resultado: import("@/lib/logo-imagen").Resultado;
   } | null;
   anchoCm: number | null;
   altoCm: number | null;
@@ -676,6 +796,21 @@ function DondeVa({
 
   /** El que manda en el dibujo: el de la previa si hay una, el del pedido si no. */
   const ajusteEnElAro = ajusteDeLaPrevia ?? ajuste;
+
+  /* EL RENGLÓN QUE VIAJARÍA AL SISTEMA, ARMADO CON LA VERDAD DE ESTA PANTALLA.
+   *
+   * `preparacion.resultado` trae la medida con la que el compilador midió el
+   * ARCHIVO —4.30 × 3.40 cm en un aro de 11, en la prueba— y esa no es la
+   * medida del bordado: la del bordado la deciden la posición, la talla y el
+   * tamaño que se eligió aquí, y son las que se cobran y se firman.
+   *
+   * Montar el envío tal cual dejaba la pantalla contradiciéndose sola: la
+   * franja de arriba decía 10.2 × 8.0 cm en aro 13 y el renglón de abajo 4.30
+   * × 3.40 en aro 11, del mismo logotipo y a dos dedos de distancia. Lo que
+   * viaja tiene que ser lo que se cobró.
+   *
+   * Del compilador se conserva lo que solo él sabe —el contorno, sus
+   * segmentos, la confianza— y se reemplaza lo que esta pantalla decide. */
 
   const todas = useMemo(
     () => posicionesDelModelo(modelo).filter((p) => p.sublinea !== "05" && p.sublinea !== "09"),
