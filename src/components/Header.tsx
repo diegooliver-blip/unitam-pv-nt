@@ -29,6 +29,7 @@ export function Header({
   onAtras,
   onInicio,
   sobreEscena = false,
+  flotante = false,
 }: {
   /** Hay algo atrás a donde volver. En la bienvenida, no. */
   puedeVolver: boolean;
@@ -39,6 +40,12 @@ export function Header({
    * blanca sería un tajo horizontal: se vuelve vidrio. R1 protege el
    * contenido del header, no su superficie. */
   sobreEscena?: boolean;
+  /* BARRA BLANCA SOBRE LA ESCENA OSCURA. No es lo mismo que `!sobreEscena`:
+   * en la bienvenida el fondo ya es claro y la barra se apoya en él, aquí
+   * flota sobre el navy y necesita su sombra desde el primer frame para
+   * leerse como una barra y no como un corte. El logo se queda navy —sin
+   * invertir— porque abajo hay blanco, que es justo el contraste que pide. */
+  flotante?: boolean;
 }) {
   const { encabezado, totales, folio } = usePedido();
   const suc = SUCURSALES.find((s) => s.clave === encabezado.sucursal);
@@ -61,9 +68,17 @@ export function Header({
       className={`sticky top-0 z-30 border-b backdrop-blur transition-shadow duration-200 ${
         sobreEscena
           ? "border-[var(--escena-linea)] bg-[color-mix(in_oklab,var(--escena-tinta)_72%,transparent)]"
-          : "border-border bg-card/95"
+          : flotante
+            ? "border-transparent bg-white"
+            : "border-border bg-card/95"
       }`}
-      style={{ boxShadow: conSombra ? "var(--shadow-soft)" : "none" }}
+      style={{
+        boxShadow: conSombra
+          ? "var(--shadow-soft)"
+          : flotante
+            ? "0 10px 30px -18px rgb(5 15 34 / 55%)"
+            : "none",
+      }}
     >
       <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center gap-x-6 gap-y-3 px-4 py-3 sm:px-6">
         <div className="flex shrink-0 items-center gap-2.5">

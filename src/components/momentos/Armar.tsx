@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ArrowRight } from "lucide-react";
 import { usePedido } from "@/lib/pedido-erp";
 import { huecosDe, huecoVivo, listoParaCerrar, type Hueco } from "@/lib/momentos";
@@ -45,6 +45,7 @@ export function Armar({
   modo,
   onCerrar,
   onClienteNuevo,
+  onBloque,
 }: {
   modo: "registrado" | "nuevo";
   onCerrar: () => void;
@@ -54,6 +55,12 @@ export function Armar({
    * pantalla ofrece darlo de alta y el boton no lleva a ningun lado, que es
    * peor que no ofrecerlo. */
   onClienteNuevo: () => void;
+  /* QUÉ BLOQUE ESTÁ ABIERTO, HACIA ARRIBA. El encabezado vive en la ruta, no
+   * aquí, y necesita saberlo: sobre la búsqueda de cliente la barra es blanca
+   * y la escena respira; en el catálogo y en el estudio de bordado vuelve a
+   * ser vidrio sobre navy. Es lo único que sube: la decisión de qué bloque se
+   * abre se sigue tomando aquí y en `momentos.ts`. */
+  onBloque?: (b: "cliente" | "prendas" | "bordado") => void;
 }) {
   const { encabezado, partidas, totales, entrega, opciones, firma, pagos, setEncabezado } =
     usePedido();
@@ -81,6 +88,10 @@ export function Armar({
     abiertoAMano ??
     (modo === "nuevo" && !clienteListo ? "cliente" : vivo ? BLOQUE_DE[vivo.bloque] : "bordado");
   const puedeCerrar = listoParaCerrar(estado);
+
+  /* Se avisa en un efecto y no durante el render: cambiar el estado del padre
+   * mientras se pinta el hijo es justo lo que React prohíbe. */
+  useEffect(() => onBloque?.(bloque), [bloque, onBloque]);
 
   /* R4 · Una propuesta de voz entra al pedido SOLO aquí, y solo porque alguien
    * la confirmó con un toque. */
@@ -182,6 +193,16 @@ export function Armar({
     );
   }
 
+  /* EL ORBE, DEL TAMAÑO DEL INICIO, MIENTRAS SE RECONOCE AL CLIENTE.
+   *
+   * En el catálogo y en el estudio de bordado el orbe es una firma pequeña: lo
+   * que importa es la prenda. Aquí no hay todavía nada que mirar salvo un
+   * campo, y es el primer momento de la atención —el mismo en el que el
+   * cliente acaba de llegar al mostrador—, así que RENO vuelve a tener el
+   * tamaño con el que saludó en la pantalla de inicio. Mismo componente y
+   * mismo azure: no hay un segundo orbe que mantener. */
+  const orbeGrande = bloque === "cliente" && modo === "registrado";
+
   const taller =
     bloque === "cliente" && modo === "registrado" ? (
       <Paso1Cliente
@@ -207,7 +228,12 @@ export function Armar({
   return (
     <div className="mx-auto grid w-full max-w-[1500px] gap-7 xl:grid-cols-[minmax(0,1fr)_380px]">
       <div className="min-w-0 space-y-7">
-        <PanelReno huecos={huecos} cambio={ultimo} onProponer={aceptarPropuesta} />
+        <PanelReno
+          huecos={huecos}
+          cambio={ultimo}
+          onProponer={aceptarPropuesta}
+          orbe={orbeGrande ? "grande" : "normal"}
+        />
         {/* La mesa de trabajo, sobre papel. `key` por bloque para que cada
          * superficie entre animada en vez de reemplazarse en seco. */}
         <div

@@ -147,6 +147,48 @@ body:has(.escena) {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='0.5'/%3E%3C/svg%3E");
 }
 
+/* ── LA ESCENA QUE RESPIRA · el momento de reconocer al cliente ───────────
+ *
+ * MISMO AZUL, OTRO ALIENTO. La escena base deriva: las manchas se desplazan
+ * de una esquina a otra en 26 segundos y vuelven. Eso da profundidad, pero no
+ * da presencia —el fondo se mueve de lado, no respira—.
+ *
+ * Aquí el mismo fondo, con los mismos tres focos de azure y sin un color
+ * nuevo, hace otra cosa: se hincha y se deshincha desde el centro, y la luz
+ * sube y baja con él. Un ciclo de 11 segundos —el ritmo de una respiración
+ * lenta, no el de una animación— y el desenfoque sube de 30 a 64 px para que
+ * lo que se vea sea luz y no tres círculos.
+ *
+ * POR QUÉ UNA SOLA ANIMACIÓN Y NO DOS. `transform` lo escribe una sola
+ * declaración: dos animaciones sobre el mismo pseudo-elemento y la última se
+ * lo lleva entera —el mismo defecto que ya costó ver en `.umbral-flota`—. El
+ * vaivén y el aliento van en los mismos fotogramas, a propósito.
+ *
+ * DÓNDE SE USA. En la pantalla del cliente ya registrado, que es la única con
+ * una barra blanca encima: con el fondo quieto, el navy detrás de una barra
+ * blanca se lee como un bloque plano. Respirando se lee como una escena.
+ */
+
+.escena-respira::before {
+  filter: blur(64px);
+  animation: escena-respiro 11s var(--ease-in-out-quart) infinite;
+}
+
+@keyframes escena-respiro {
+  0% {
+    transform: translate3d(-2%, -1%, 0) scale(1.12);
+    opacity: 0.52;
+  }
+  50% {
+    transform: translate3d(2%, 2%, 0) scale(1.34);
+    opacity: 0.82;
+  }
+  100% {
+    transform: translate3d(-2%, -1%, 0) scale(1.12);
+    opacity: 0.52;
+  }
+}
+
 /* ── LA ESCENA CLARA · solo la bienvenida ─────────────────────────────────
  *
  * La bienvenida es la única pantalla que no tiene un pedido que armar. No hay
@@ -607,6 +649,7 @@ html {
 @media (prefers-reduced-motion: reduce) {
   .escena::before,
   .escena-clara::before,
+  .escena-respira::before,
   .orbe-nucleo,
   .orbe-anillo-a,
   .orbe-anillo-b,

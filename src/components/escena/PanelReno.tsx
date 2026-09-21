@@ -41,12 +41,19 @@ export function PanelReno({
   huecos,
   cambio,
   onProponer,
+  /* CUÁNTO PESA EL ORBE EN ESTA PANTALLA. En una mesa de trabajo —catálogo,
+   * estudio de bordado— es una firma pequeña: lo que se mira es la prenda. En
+   * el primer momento de la atención, cuando todavía no hay nada más que un
+   * campo, vuelve al tamaño con el que saludó en el inicio. Mismo componente,
+   * mismo azure; solo cambia la escala. */
+  orbe = "normal",
   /** Lo que se contesta con el dedo, montado bajo la pregunta. */
   children,
 }: {
   huecos: Hueco[];
   cambio?: { titulo: string; valor: string } | undefined;
   onProponer: (campos: { id: string; titulo: string; valor: string }[]) => void;
+  orbe?: "normal" | "grande";
   children?: React.ReactNode;
 }) {
   const [propuesta, setPropuesta] = useState<
@@ -84,13 +91,13 @@ export function PanelReno({
         <OrbeReno
           estado={escucha.estado === "escuchando" ? "escuchando" : "quieto"}
           pulso={narracion.peticion}
-          tam={64}
+          tam={orbe === "grande" ? 104 : 64}
           className="mt-1 sm:hidden"
         />
         <OrbeReno
           estado={escucha.estado === "escuchando" ? "escuchando" : "quieto"}
           pulso={narracion.peticion}
-          tam={88}
+          tam={orbe === "grande" ? 168 : 88}
           className="mt-1 hidden sm:inline-grid"
         />
 

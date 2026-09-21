@@ -45,6 +45,8 @@ function Flujo() {
   /** Direccion del ultimo cambio. Viste la transicion; no decide nada. */
   const [dir, setDir] = useState<1 | -1>(1);
   const [confirmando, setConfirmando] = useState(false);
+  /** Qué bloque tiene abierto el momento de armar. Lo reporta `Armar`. */
+  const [bloque, setBloque] = useState<"cliente" | "prendas" | "bordado">("cliente");
 
   /* EL UMBRAL · la pantalla en reposo, delante de todo lo demás.
    *
@@ -91,6 +93,23 @@ function Flujo() {
    * hay una segunda version de la bienvenida que mantener. */
   const enLaBienvenida = momento === null && !folio;
 
+  /* LA PANTALLA DEL CLIENTE YA REGISTRADO, Y POR QUÉ SE VE DISTINTA.
+   *
+   * Es el primer momento de la atención: el cliente acaba de llegar, todavía
+   * no hay pedido, y lo único que hay que hacer es reconocerlo. Ahí la escena
+   * hace tres cosas que no hace en ninguna otra pantalla:
+   *
+   *   · el encabezado es una BARRA BLANCA —el logo se queda navy, que es como
+   *     está hecho, en vez de invertirse a blanco sobre el vidrio—;
+   *   · el fondo RESPIRA en lugar de derivar: mismo navy, mismos tres focos de
+   *     azure, otro aliento (ver `.escena-respira`);
+   *   · y el orbe vuelve al tamaño con el que saludó en el inicio.
+   *
+   * En cuanto se pasa al catálogo la escena vuelve a ser la de siempre: ahí ya
+   * hay un pedido que armar y el fondo tiene que quitarse de en medio. */
+  const enElCliente =
+    momento === "armar" && !folio && modo === "registrado" && bloque === "cliente";
+
   /** Todo cambio de momento pasa por aqui: direccion y scroll dichos una vez. */
   function irA(m: Momento | null) {
     setDir(m === "cerrar" || (m === "armar" && momento === null) ? 1 : -1);
@@ -103,6 +122,7 @@ function Flujo() {
     setDir(-1);
     setMomento(null);
     setModo(null);
+    setBloque("cliente");
     setConfirmando(false);
     /* Y DE VUELTA AL UMBRAL, no a la bienvenida.
      *
@@ -123,7 +143,11 @@ function Flujo() {
      * aquí y no en cada pantalla porque atravesar el pedido no debe sentirse
      * como cambiar de sitio -el fondo no parpadea entre momentos, solo cambia
      * lo que flota encima-. Ver src/styles-escena.css. */
-    <div className={`escena flex min-h-screen flex-col ${enLaBienvenida ? "escena-clara" : ""}`}>
+    <div
+      className={`escena flex min-h-screen flex-col ${
+        enLaBienvenida ? "escena-clara" : enElCliente ? "escena-respira" : ""
+      }`}
+    >
       {/* TODO EL SISTEMA, DEBAJO DEL UMBRAL.
        *
        * Se monta desde el primer frame aunque no se vea: de aquí sale la
@@ -140,7 +164,8 @@ function Flujo() {
         }`}
       >
         <Header
-          sobreEscena={!enLaBienvenida}
+          sobreEscena={!enLaBienvenida && !enElCliente}
+          flotante={enElCliente}
           puedeVolver={momento !== null}
           onAtras={() => irA(momento === "cerrar" ? "armar" : null)}
           onInicio={() => (hayCaptura && !folio ? setConfirmando(true) : volverAlInicio())}
@@ -174,6 +199,7 @@ function Flujo() {
                * cambia de camino sin volver a la bienvenida y sin perder lo que
                * ya se hubiera tecleado. */
               onClienteNuevo={() => setModo("nuevo")}
+              onBloque={setBloque}
             />
           ) : (
             <Cerrar onAtras={() => irA("armar")} />
