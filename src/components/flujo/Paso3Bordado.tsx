@@ -767,7 +767,7 @@ function Editor({
   /* Con una sola prenda y una sola talla no hay nada que preguntar: el paso 1
    * nace contestado y se queda encogido diciendo cuál es. Preguntar lo que no
    * tiene alternativa es el ruido que esta pantalla vino a quitar. */
-  const preguntarPrenda = partidas.length > 1 || renglones.length > 1;
+  const preguntarPrenda = partidas.length > 1;
   const [prendaLista, setPrendaLista] = useState(!preguntarPrenda);
   const [aMano, setAMano] = useState<number | null>(null);
   const primerPendiente = !prendaLista ? 1 : !el ? 2 : !contestado3 ? 3 : 4;
@@ -775,6 +775,7 @@ function Editor({
   /* Contestar avanza: se suelta el paso abierto a mano para que mande otra vez
    * el primero que falte. */
   const contestado = () => setAMano(null);
+  const piezasDeRenglones = renglones.reduce((a, r) => a + r.cantidad, 0);
 
   /* LA FLECHA RETROCEDE EN LA ENTREVISTA. Estando en el paso 3, atrás abre el
    * 2; estando en el 2, abre el 1. Desde el 1 ya no hay nada que deshacer aquí
@@ -797,6 +798,92 @@ function Editor({
       {/* El espaciado entre bloques ya lo pone cada Bloque (borde superior +
        * relleno): un space-y aquí encima lo duplicaría. */}
       <div className="[&>section]:stagger">
+        {/* ═══ LAS TALLAS, SIEMPRE A LA VISTA Y DICIENDO LA VERDAD ═══════
+         *
+         * REPORTADO: "no sé cuándo estoy escogiendo las de cierta talla, y por
+         * default me las pone las dos como una sola".
+         *
+         * Las dos mitades del reclamo eran ciertas, y la segunda destapó algo
+         * peor que un problema de diseño:
+         *
+         *   · La talla vivía DENTRO del paso 1, así que al contestarlo el paso
+         *     se encogía y la talla desaparecía de la pantalla. Seguías
+         *     eligiendo posición, logotipo y tamaño sin nada que dijera para
+         *     cuál, y el botón de cambiarla quedaba detrás de un "Cambiar" que
+         *     hablaba de la prenda.
+         *
+         *   · Y LA PANTALLA MENTÍA. Decía "cada talla lleva sus propios
+         *     bordados", contaba bordados por talla y ofrecía un botón para
+         *     "poner lo mismo en las demás". Nada de eso era verdad:
+         *     `setEleccion` (`pedido-erp.tsx`) escribe el bordado en TODOS los
+         *     renglones de la partida salvo que se le pida lo contrario. Poner
+         *     un logotipo en la 44 lo ponía también en la 48, y el contador de
+         *     la 48 se encendía solo. Quien atendía veía aparecer un bordado
+         *     que no había puesto: exactamente lo que se reportó.
+         *
+         * Se corrige diciendo lo que el sistema hace: el bordado va en todas
+         * las tallas de esta prenda. Las tallas siguen aquí, visibles y
+         * tocables, pero para lo que de verdad cambia entre ellas —cómo se ve
+         * y cuántas piezas son—, no como cajones de bordados separados.
+         *
+         * Con una sola talla no se pinta: no hay nada que aclarar. */}
+        {renglones.length > 1 && (
+          <div
+            data-testid="barra-de-tallas"
+            className="mb-4 rounded-2xl border-2 border-primary/25 bg-brand-50 p-3"
+          >
+            <p className="text-[10px] font-bold tracking-wider text-primary uppercase">
+              Este bordado va en las {renglones.length} tallas
+            </p>
+            <p className="mt-0.5 text-[12px] leading-snug text-muted-foreground">
+              Lo que elijas aquí se aplica a las {piezasDeRenglones} piezas de esta prenda. Toca una
+              talla para verla.
+            </p>
+
+            <div className="mt-2 flex flex-wrap gap-2">
+              {renglones.map((r) => {
+                const act = r.sku === renglon.sku;
+                return (
+                  <button
+                    key={r.sku}
+                    type="button"
+                    onClick={() => {
+                      setSku(r.sku);
+                      const prim = POSICIONES_PREVIA.find((p) => r.elecciones[p.clave]);
+                      setEnfocada(prim?.clave ?? enfocada);
+                      setAMano(null);
+                    }}
+                    aria-pressed={act}
+                    className={`press min-h-14 min-w-[5.5rem] rounded-xl border-2 px-3.5 py-2 text-left ${
+                      act
+                        ? "border-primary bg-primary text-primary-foreground shadow-[var(--shadow-soft)]"
+                        : "border-border bg-card"
+                    }`}
+                  >
+                    <span className="block font-marca text-lg leading-none font-semibold">
+                      {r.talla}
+                    </span>
+                    <span
+                      className={`mt-1 block text-[11px] leading-tight font-semibold ${
+                        act ? "text-primary-foreground/85" : "text-muted-foreground"
+                      }`}
+                    >
+                      {r.cantidad} pzas
+                    </span>
+                    <span
+                      className={`block text-[10px] leading-tight ${
+                        act ? "text-primary-foreground/75" : "text-muted-foreground/80"
+                      }`}
+                    >
+                      {act ? "viéndola" : "ver"}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
         {/* RESUMEN: la ayuda que traía este bloque ("cada talla puede llevar
          * logotipos distintos") ya la dice cada botón de abajo —"N
          * logotipos" / "sin logotipos" por talla—; repetirla arriba era el
@@ -804,15 +891,11 @@ function Editor({
         <Bloque
           n={1}
           titulo="¿Qué prenda vas a bordar?"
-          ayuda={
-            partidas.length > 1
-              ? "Cada prenda del pedido lleva sus propios bordados."
-              : "Cada talla puede llevar logotipos distintos."
-          }
+          ayuda="Cada prenda del pedido lleva sus propios bordados."
           abierto={paso === 1}
           hecho={prendaLista}
           onAbrir={() => setAMano(1)}
-          resumen={`${partida.descripcion} · ${renglon.cantidad} × talla ${renglon.talla}`}
+          resumen={partida.descripcion}
         >
           {/* LA PRENDA, CON SU FOTO. Estaba arriba en chips de miniatura, fuera
            * de la secuencia; aquí es la primera pregunta y se contesta
@@ -860,58 +943,10 @@ function Editor({
             </div>
           )}
 
-          <p className="mb-1.5 text-[10px] font-bold tracking-wider text-muted-foreground uppercase">
-            Para qué talla
-          </p>
-          <div className="flex flex-wrap gap-1.5">
-            {renglones.map((r) => {
-              const n = bordadosDeRenglon(r).length;
-              const act = r.sku === renglon.sku;
-              return (
-                <button
-                  key={r.sku}
-                  type="button"
-                  onClick={() => {
-                    setSku(r.sku);
-                    const prim = POSICIONES_PREVIA.find((p) => r.elecciones[p.clave]);
-                    setEnfocada(prim?.clave ?? POSICION_DEFAULT.clave);
-                    setPrendaLista(true);
-                    contestado();
-                  }}
-                  className={`press rounded-xl border px-3 py-2 text-left ${
-                    act
-                      ? "border-primary bg-primary text-primary-foreground"
-                      : n > 0
-                        ? "border-success bg-success/10 text-success"
-                        : "border-border bg-card text-muted-foreground"
-                  }`}
-                >
-                  <span className="block text-sm leading-none font-bold">
-                    {r.cantidad} × {r.talla}
-                  </span>
-                  <span className="block text-[10px] leading-tight opacity-80">
-                    {n > 0 ? `${n} logotipo${n > 1 ? "s" : ""}` : "sin logotipos"}
-                    {r.recorte && " · recortada"}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-          {renglones.length > 1 && bordadosDeRenglon(renglon).length > 0 && (
-            <button
-              type="button"
-              onClick={() =>
-                copiarBordadosA(
-                  partida.id,
-                  renglon.sku,
-                  renglones.filter((r) => r.sku !== renglon.sku).map((r) => r.sku),
-                )
-              }
-              className="mt-2 inline-flex items-center gap-1.5 rounded-lg border border-border bg-card px-2.5 py-1.5 text-[11px] font-bold text-foreground"
-            >
-              <CopyPlus className="size-3.5" />
-              Poner lo mismo en las demás tallas
-            </button>
+          {partidas.length === 1 && (
+            <p className="text-sm text-muted-foreground">
+              Es la única prenda del pedido. La talla se elige en la barra de arriba.
+            </p>
           )}
         </Bloque>
 
@@ -922,7 +957,7 @@ function Editor({
         <Bloque
           n={2}
           titulo="¿En qué parte va?"
-          ayuda={`Toca la parte de la prenda. Puedes poner varios logotipos en las ${renglon.talla}.`}
+          ayuda="Toca la parte de la prenda. Puedes poner varios logotipos en la misma prenda."
           abierto={paso === 2}
           hecho={Boolean(el)}
           onAbrir={() => setAMano(2)}
@@ -1464,6 +1499,7 @@ function Editor({
             <>
               Así se va a ver el bordado en las {renglon.talla}
               {vistaAMano ? ` · viendo ${vistaMostrada.toLowerCase()}` : ""}.
+              {renglones.length > 1 ? " Va igual en las demás tallas." : ""}
             </>
           )}
         </p>
