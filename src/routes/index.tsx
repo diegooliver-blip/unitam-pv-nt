@@ -9,6 +9,7 @@ import { Cerrar } from "@/components/momentos/Cerrar";
 import type { Momento } from "@/lib/momentos";
 import { Paso0Bienvenida } from "@/components/flujo/Paso0Bienvenida";
 import { REVELA_MS, Umbral, type EstadoUmbral } from "@/components/escena/Umbral";
+import { ProveedorAtras, useRegistroAtras } from "@/lib/atras";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -136,6 +137,20 @@ function Flujo() {
     window.scrollTo({ top: 0 });
   }
 
+  /* LA FLECHA RETROCEDE UN PASO, NO HASTA LA BIENVENIDA.
+   *
+   * `irA(momento === "cerrar" ? "armar" : null)` era TODO lo que hacía: desde
+   * cualquier punto de armar —eligiendo el tamaño del tercer bordado, por
+   * ejemplo— un toque te dejaba en la pantalla de entrada. El pedido nunca se
+   * perdía, pero volver a entrar y rehacer los mismos toques se siente como
+   * empezar de cero, y en mostrador se paga en tiempo delante del cliente.
+   *
+   * Ahora eso es solo EL FONDO: lo que pasa cuando ya no queda ningún paso que
+   * deshacer adentro. Cada pantalla con pasos propios —los bloques de armar,
+   * la entrevista del bordado, el modelado— dice cómo retroceder en los suyos,
+   * y la flecha usa el más profundo que pueda. Ver `src/lib/atras.tsx`. */
+  const atras = useRegistroAtras(() => irA(momento === "cerrar" ? "armar" : null));
+
   return (
     /* LA ESCENA ENVUELVE TODO EL FLUJO.
      *
@@ -143,118 +158,128 @@ function Flujo() {
      * aquí y no en cada pantalla porque atravesar el pedido no debe sentirse
      * como cambiar de sitio -el fondo no parpadea entre momentos, solo cambia
      * lo que flota encima-. Ver src/styles-escena.css. */
-    <div
-      className={`escena flex min-h-screen flex-col ${
-        enLaBienvenida ? "escena-clara" : enElCliente ? "escena-respira" : ""
-      }`}
-    >
-      {/* TODO EL SISTEMA, DEBAJO DEL UMBRAL.
-       *
-       * Se monta desde el primer frame aunque no se vea: de aquí sale la
-       * medida a la que el orbe tiene que llegar, y una medida solo existe si
-       * el contenido ya ocupó su sitio. `umbral-espera` lo esconde con
-       * `visibility`, que quita la vista sin quitar el espacio.
-       *
-       * El fondo se queda FUERA de este envoltorio —vive en `.escena`—, así
-       * que el umbral hereda el mismo blanco con sus manchas derivando, que es
-       * justo lo que se pidió: la misma pantalla, sin nada encima. */}
+    <ProveedorAtras value={atras}>
       <div
-        className={`flex flex-1 flex-col ${
-          umbral === "fin" ? "" : revelada ? "umbral-revela" : "umbral-espera"
+        className={`escena flex min-h-screen flex-col ${
+          enLaBienvenida ? "escena-clara" : enElCliente ? "escena-respira" : ""
         }`}
       >
-        <Header
-          sobreEscena={!enLaBienvenida && !enElCliente}
-          flotante={enElCliente}
-          puedeVolver={momento !== null}
-          onAtras={() => irA(momento === "cerrar" ? "armar" : null)}
-          onInicio={() => (hayCaptura && !folio ? setConfirmando(true) : volverAlInicio())}
-        />
-
-        <main
-          key={folio ? "folio" : (momento ?? "bienvenida")}
-          className={`flex-1 px-4 py-8 sm:px-6 sm:py-12 ${
-            dir === 1 ? "slide-in-right" : "slide-in-left"
+        {/* TODO EL SISTEMA, DEBAJO DEL UMBRAL.
+         *
+         * Se monta desde el primer frame aunque no se vea: de aquí sale la
+         * medida a la que el orbe tiene que llegar, y una medida solo existe si
+         * el contenido ya ocupó su sitio. `umbral-espera` lo esconde con
+         * `visibility`, que quita la vista sin quitar el espacio.
+         *
+         * El fondo se queda FUERA de este envoltorio —vive en `.escena`—, así
+         * que el umbral hereda el mismo blanco con sus manchas derivando, que es
+         * justo lo que se pidió: la misma pantalla, sin nada encima. */}
+        <div
+          className={`flex flex-1 flex-col ${
+            umbral === "fin" ? "" : revelada ? "umbral-revela" : "umbral-espera"
           }`}
         >
-          {folio ? (
-            <Cerrar onAtras={() => irA("armar")} />
-          ) : momento === null ? (
-            <Paso0Bienvenida
-              refOrbe={huecoDelOrbe}
-              orbeEnCamino={umbral !== "fin"}
-              onElegir={(m) => {
-                setModo(m);
-                irA("armar");
-              }}
-              /* Al retomar un borrador se entra por armar, que es donde se
-               * confirma con quien se esta atendiendo. */
-              onRetomar={() => irA("armar")}
-            />
-          ) : momento === "armar" ? (
-            <Armar
-              modo={modo ?? "nuevo"}
-              onCerrar={() => irA("cerrar")}
-              /* Buscar y no encontrar es un desenlace legitimo, no un error: se
-               * cambia de camino sin volver a la bienvenida y sin perder lo que
-               * ya se hubiera tecleado. */
-              onClienteNuevo={() => setModo("nuevo")}
-              onBloque={setBloque}
-            />
-          ) : (
-            <Cerrar onAtras={() => irA("armar")} />
-          )}
-        </main>
+          <Header
+            sobreEscena={!enLaBienvenida && !enElCliente}
+            flotante={enElCliente}
+            puedeVolver={momento !== null}
+            onAtras={atras.volver}
+            onInicio={() => (hayCaptura && !folio ? setConfirmando(true) : volverAlInicio())}
+          />
 
-        {confirmando && (
-          <div className="backdrop-in fixed inset-0 z-50 grid place-items-center bg-[color-mix(in_oklab,var(--escena-tinta)_70%,transparent)] p-4 backdrop-blur-sm">
-            <div className="sheet-up hoja w-full max-w-sm rounded-2xl p-5">
-              <h2 className="font-display text-base font-semibold text-foreground">
-                ¿Empezar un pedido nuevo?
-              </h2>
-              <p className="mt-1.5 text-sm text-muted-foreground">
-                Se pierde lo capturado
-                {partidas.length > 0 &&
-                  `: ${totales.prendas} piezas en ${partidas.length} partida${partidas.length > 1 ? "s" : ""}`}
-                .
-              </p>
-              <div className="mt-4 flex gap-2">
-                <button
-                  type="button"
-                  onClick={() => setConfirmando(false)}
-                  className="touch press flex-1 rounded-xl border border-border bg-card px-4 text-sm font-bold text-foreground"
-                >
-                  Seguir aquí
-                </button>
-                <button
-                  type="button"
-                  onClick={volverAlInicio}
-                  className="touch press flex-1 rounded-xl bg-destructive px-4 text-sm font-bold text-destructive-foreground"
-                >
-                  Empezar de nuevo
-                </button>
+          <main
+            key={folio ? "folio" : (momento ?? "bienvenida")}
+            className={`flex-1 px-4 py-8 sm:px-6 sm:py-12 ${
+              dir === 1 ? "slide-in-right" : "slide-in-left"
+            }`}
+          >
+            {folio ? (
+              <Cerrar onAtras={() => irA("armar")} />
+            ) : momento === null ? (
+              <Paso0Bienvenida
+                refOrbe={huecoDelOrbe}
+                orbeEnCamino={umbral !== "fin"}
+                onElegir={(m) => {
+                  setModo(m);
+                  irA("armar");
+                }}
+                /* Al retomar un borrador se entra por armar, que es donde se
+                 * confirma con quien se esta atendiendo. Y se recupera el
+                 * CAMINO —registrado o alta nueva— porque de eso depende qué
+                 * bloque es el de cliente: sin esto, un borrador de cliente
+                 * registrado entraba por la ficha de alta, que se cierra sola
+                 * cuando ya está completa, y al regresar con la flecha la
+                 * pantalla rebotaba otra vez al bordado. */
+                onRetomar={(registrado) => {
+                  setModo(registrado ? "registrado" : "nuevo");
+                  irA("armar");
+                }}
+              />
+            ) : momento === "armar" ? (
+              <Armar
+                modo={modo ?? "nuevo"}
+                onCerrar={() => irA("cerrar")}
+                /* Buscar y no encontrar es un desenlace legitimo, no un error: se
+                 * cambia de camino sin volver a la bienvenida y sin perder lo que
+                 * ya se hubiera tecleado. */
+                onClienteNuevo={() => setModo("nuevo")}
+                onBloque={setBloque}
+              />
+            ) : (
+              <Cerrar onAtras={() => irA("armar")} />
+            )}
+          </main>
+
+          {confirmando && (
+            <div className="backdrop-in fixed inset-0 z-50 grid place-items-center bg-[color-mix(in_oklab,var(--escena-tinta)_70%,transparent)] p-4 backdrop-blur-sm">
+              <div className="sheet-up hoja w-full max-w-sm rounded-2xl p-5">
+                <h2 className="font-display text-base font-semibold text-foreground">
+                  ¿Empezar un pedido nuevo?
+                </h2>
+                <p className="mt-1.5 text-sm text-muted-foreground">
+                  Se pierde lo capturado
+                  {partidas.length > 0 &&
+                    `: ${totales.prendas} piezas en ${partidas.length} partida${partidas.length > 1 ? "s" : ""}`}
+                  .
+                </p>
+                <div className="mt-4 flex gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setConfirmando(false)}
+                    className="touch press flex-1 rounded-xl border border-border bg-card px-4 text-sm font-bold text-foreground"
+                  >
+                    Seguir aquí
+                  </button>
+                  <button
+                    type="button"
+                    onClick={volverAlInicio}
+                    className="touch press flex-1 rounded-xl bg-destructive px-4 text-sm font-bold text-destructive-foreground"
+                  >
+                    Empezar de nuevo
+                  </button>
+                </div>
               </div>
             </div>
-          </div>
-        )}
+          )}
 
-        <footer className="border-t border-[var(--escena-linea)] px-4 py-3 text-[11px] text-[var(--escena-tenue)] sm:px-6">
-          <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center gap-x-4 gap-y-1">
-            <span>
-              IVA {(totales.tasaIva * 100).toFixed(0)} % · lista {encabezado.lista}
-            </span>
-            <span>Serie {suc?.serie}</span>
-            <span className="ml-auto">Captura: USUARIO DE PRUEBAS</span>
-          </div>
-        </footer>
+          <footer className="border-t border-[var(--escena-linea)] px-4 py-3 text-[11px] text-[var(--escena-tenue)] sm:px-6">
+            <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center gap-x-4 gap-y-1">
+              <span>
+                IVA {(totales.tasaIva * 100).toFixed(0)} % · lista {encabezado.lista}
+              </span>
+              <span>Serie {suc?.serie}</span>
+              <span className="ml-auto">Captura: USUARIO DE PRUEBAS</span>
+            </div>
+          </footer>
+        </div>
+
+        <Umbral
+          estado={umbral}
+          destino={huecoDelOrbe}
+          onTocar={() => setUmbral("viajando")}
+          onLlegar={llegoElOrbe}
+        />
       </div>
-
-      <Umbral
-        estado={umbral}
-        destino={huecoDelOrbe}
-        onTocar={() => setUmbral("viajando")}
-        onLlegar={llegoElOrbe}
-      />
-    </div>
+    </ProveedorAtras>
   );
 }

@@ -35,7 +35,12 @@ export function Paso0Bienvenida({
   orbeEnCamino = false,
 }: {
   onElegir: (modo: "registrado" | "nuevo") => void;
-  onRetomar: () => void;
+  /* Se avisa si ese borrador traía un cliente YA REGISTRADO. Sin ese dato el
+   * flujo lo trataba como alta nueva, y el bloque de cliente —que en alta es
+   * una ficha que se cierra sola cuando ya está completa— rebotaba hacia
+   * adelante: al regresar con la flecha, la pantalla saltaba otra vez al
+   * bordado en vez de quedarse en el cliente. */
+  onRetomar: (registrado: boolean) => void;
   /** El hueco del orbe, para que el umbral sepa a dónde tiene que llegar. */
   refOrbe?: React.Ref<HTMLSpanElement>;
   /** Mientras el orbe del umbral está en camino, este queda vacío: dos orbes a
@@ -144,7 +149,7 @@ export function Paso0Bienvenida({
               type="button"
               onClick={() => {
                 retomarBorrador();
-                onRetomar();
+                onRetomar(borrador.encabezado.registrado);
               }}
               className="touch press inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-azure px-5 text-sm font-bold text-white"
             >

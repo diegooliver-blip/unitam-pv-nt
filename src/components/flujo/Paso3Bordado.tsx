@@ -85,6 +85,7 @@ import {
 import type { MapaDeHilos as Mapa } from "@/lib/hilos-mapa";
 import type { FilaLogo } from "@/lib/logos-norte";
 import type { ArteAjustado } from "@/lib/calculo";
+import { useNivelAtras } from "@/lib/atras";
 import {
   articulosDe,
   opcionesTamanoDe,
@@ -113,6 +114,14 @@ export function Paso3Bordado({
   const [generando, setGenerando] = useState(false);
   const textoGenerando = useTextoRotando(generando, PASOS_GENERANDO);
   const partida = partidas.find((p) => p.id === activa) ?? partidas[0];
+
+  /* Del modelado se vuelve al editor, no al momento anterior: el modelado es
+   * un paso de esta pantalla, no una pantalla aparte. */
+  useNivelAtras({
+    profundidad: 2,
+    puede: () => vista === "modelado",
+    volver: () => setVista("editor"),
+  });
 
   const conBordado = partidas.filter((p) => bordadosDe(p).length > 0);
   const listos = conBordado.length > 0 && bordadosDe(partida ?? partidas[0]!).length > 0;
@@ -766,6 +775,19 @@ function Editor({
   /* Contestar avanza: se suelta el paso abierto a mano para que mande otra vez
    * el primero que falte. */
   const contestado = () => setAMano(null);
+
+  /* LA FLECHA RETROCEDE EN LA ENTREVISTA. Estando en el paso 3, atrás abre el
+   * 2; estando en el 2, abre el 1. Desde el 1 ya no hay nada que deshacer aquí
+   * y manda el bloque de arriba, que lleva al catálogo de prendas.
+   *
+   * Retroceder NO borra: el paso al que se vuelve se abre con su respuesta
+   * puesta, y los de abajo siguen contestados. Es moverse por la escalera, no
+   * deshacer lo hecho. */
+  useNivelAtras({
+    profundidad: 3,
+    puede: () => paso > 1,
+    volver: () => setAMano(paso - 1),
+  });
 
   if (!renglon) return null;
 

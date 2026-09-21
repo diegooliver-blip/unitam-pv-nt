@@ -9,6 +9,7 @@ import { Paso1Cliente } from "@/components/flujo/Paso1Cliente";
 import { Paso2Prendas } from "@/components/flujo/Paso2Prendas";
 import { Paso3Bordado } from "@/components/flujo/Paso3Bordado";
 import { DetalleDeBordados } from "@/components/flujo/DetalleDeBordados";
+import { useNivelAtras } from "@/lib/atras";
 
 /* MOMENTO 1 · ARMAR.
  *
@@ -88,6 +89,20 @@ export function Armar({
     abiertoAMano ??
     (modo === "nuevo" && !clienteListo ? "cliente" : vivo ? BLOQUE_DE[vivo.bloque] : "bordado");
   const puedeCerrar = listoParaCerrar(estado);
+
+  /* LA FLECHA RETROCEDE ENTRE BLOQUES. El orden del trabajo es cliente →
+   * prendas → bordado, así que atrás es el bloque de la izquierda. Desde
+   * "cliente" ya no hay nada que deshacer aquí y manda el fondo de la ruta:
+   * salir a la bienvenida. */
+  const ANTERIOR: Partial<Record<Bloque, Bloque>> = { bordado: "prendas", prendas: "cliente" };
+  useNivelAtras({
+    profundidad: 1,
+    puede: () => ANTERIOR[bloque] !== undefined,
+    volver: () => {
+      const previo = ANTERIOR[bloque];
+      if (previo) setAbiertoAMano(previo);
+    },
+  });
 
   /* Se avisa en un efecto y no durante el render: cambiar el estado del padre
    * mientras se pinta el hijo es justo lo que React prohíbe. */
