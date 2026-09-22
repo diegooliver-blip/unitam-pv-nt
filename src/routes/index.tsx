@@ -194,7 +194,7 @@ function Flujo() {
             }`}
           >
             {folio ? (
-              <Cerrar onAtras={() => irA("armar")} />
+              <Cerrar onAtras={() => irA("armar")} onSiguienteCliente={volverAlInicio} />
             ) : momento === null ? (
               <Paso0Bienvenida
                 refOrbe={huecoDelOrbe}
@@ -226,7 +226,7 @@ function Flujo() {
                 onBloque={setBloque}
               />
             ) : (
-              <Cerrar onAtras={() => irA("armar")} />
+              <Cerrar onAtras={() => irA("armar")} onSiguienteCliente={volverAlInicio} />
             )}
           </main>
 

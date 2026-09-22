@@ -62,7 +62,26 @@ import {
   type Pago,
 } from "@/lib/pago";
 
-export function Paso4Cerrar({ onAtras }: { onAtras: () => void }) {
+export function Paso4Cerrar({
+  onAtras,
+  onSiguienteCliente,
+}: {
+  onAtras: () => void;
+  /** Volver al principio de la atención después de levantar el pedido.
+   *
+   *  ES OBLIGATORIA A PROPÓSITO. Antes este botón llamaba directo a
+   *  `reiniciar()` del pedido, que limpia el documento pero no sabe nada de en
+   *  qué momento está la pantalla. El folio se iba a null y el momento seguía
+   *  siendo «cerrar», así que la tablet volvía a pintar el cierre —el de un
+   *  pedido vacío, encima del que se acababa de mandar—. Reportado así: «le
+   *  pongo nuevo pedido y me manda a seguir haciendo otro cierre del pedido
+   *  que acaba de mandarse».
+   *
+   *  Limpiar el pedido y reponer la navegación son dos cosas, y quien sabe
+   *  hacer las dos es `volverAlInicio()` en la ruta. Pedirla por prop —y no
+   *  opcional— es lo que impide que el atajo vuelva a colarse. */
+  onSiguienteCliente: () => void;
+}) {
   const {
     encabezado: e,
     partidas,
@@ -80,7 +99,6 @@ export function Paso4Cerrar({ onAtras }: { onAtras: () => void }) {
     setPagos,
     folio,
     confirmar,
-    reiniciar,
   } = usePedido();
   const [verObs, setVerObs] = useState(false);
   const [cambio, setCambio] = useState(0);
@@ -341,7 +359,7 @@ export function Paso4Cerrar({ onAtras }: { onAtras: () => void }) {
             )}
             <button
               type="button"
-              onClick={reiniciar}
+              onClick={onSiguienteCliente}
               className="touch press cta-primario inline-flex w-full items-center justify-center gap-2 rounded-xl px-5 text-base font-bold text-primary-foreground"
             >
               <Home className="size-5" />

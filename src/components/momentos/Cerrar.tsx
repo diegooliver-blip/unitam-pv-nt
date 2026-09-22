@@ -15,7 +15,15 @@ import { PanelReno } from "@/components/escena/PanelReno";
  * Volver a armar no destruye nada: la ficha es la misma, solo cambia lo que
  * se está haciendo con ella.
  */
-export function Cerrar({ onAtras }: { onAtras: () => void }) {
+export function Cerrar({
+  onAtras,
+  onSiguienteCliente,
+}: {
+  onAtras: () => void;
+  /** Se pasa tal cual a `Paso4Cerrar`: después de levantar el pedido hay que
+   *  reponer la navegación, no solo limpiar el documento. */
+  onSiguienteCliente: () => void;
+}) {
   const { encabezado, partidas, totales, entrega, opciones, firma, pagos, folio } = usePedido();
 
   const huecos = huecosDe(
@@ -29,7 +37,7 @@ export function Cerrar({ onAtras }: { onAtras: () => void }) {
   if (folio)
     return (
       <div className="entra-escena hoja mx-auto w-full max-w-5xl rounded-3xl p-4 sm:p-6">
-        <Paso4Cerrar onAtras={onAtras} />
+        <Paso4Cerrar onAtras={onAtras} onSiguienteCliente={onSiguienteCliente} />
       </div>
     );
 
@@ -52,7 +60,7 @@ export function Cerrar({ onAtras }: { onAtras: () => void }) {
       <PanelReno huecos={huecos} onProponer={() => {}} />
       <div className="grid gap-7 xl:grid-cols-[minmax(0,1fr)_380px]">
         <div className="entra-escena hoja min-w-0 rounded-3xl p-4 sm:p-6">
-          <Paso4Cerrar onAtras={onAtras} />
+          <Paso4Cerrar onAtras={onAtras} onSiguienteCliente={onSiguienteCliente} />
         </div>
         <aside
           className="entra-escena min-w-0 xl:sticky xl:top-24 xl:self-start"

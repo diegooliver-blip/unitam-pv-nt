@@ -26,6 +26,7 @@ import {
   AVISO_SUGERENCIA,
   CUANTOS_DISPONIBLES,
 } from "@/lib/catalogo-hilos";
+import { familiaDeHilo, posicionEnLaCarta } from "@/lib/familia-de-hilo";
 
 /* El mapa de hilos: lo que el sistema propone y lo que la trabajadora corrige.
  *
@@ -605,26 +606,49 @@ export function MapaDeHilos({
                             : "border-border"
                         }`}
                       >
+                        {/* ── LA PREVIA DE CADA OPCIÓN ────────────────────
+                         * Sin RGB no se dibuja un cuadrito de color inventado
+                         * —los 298 hilos del catálogo IRIS traen Pantone, no
+                         * valor de color—. Lo que se enseña es lo impreso en la
+                         * carta: la referencia Pantone en grande y DÓNDE está
+                         * el parche, porque la carta física está en el
+                         * mostrador y verla es la única previa verdadera. */}
                         {h.rgb ? (
                           <span
-                            className="size-5 shrink-0 rounded border border-border"
+                            className="size-9 shrink-0 rounded-lg border border-border"
                             style={{ background: h.rgb }}
                             aria-hidden
                           />
                         ) : (
-                          /* Sin RGB no se dibuja un cuadrito de color inventado:
-                           * se enseña el Pantone impreso, que es el dato real. */
-                          <span className="w-12 shrink-0 text-[9px] leading-tight text-muted-foreground">
-                            {h.pantone ?? "sin Pantone"}
+                          <span
+                            className="grid size-9 shrink-0 place-items-center rounded-lg border border-border bg-secondary px-0.5 text-center font-mono text-[10px] leading-none font-bold text-muted-foreground"
+                            title={h.pantone ? `Pantone ${h.pantone}` : "sin Pantone en la carta"}
+                          >
+                            {h.pantone || "—"}
                           </span>
                         )}
-                        <span className="truncate">{h.nombre}</span>
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate">{h.nombre}</span>
+                          <span className="block truncate text-[11px] text-muted-foreground">
+                            {[
+                              familiaDeHilo(h.nombre),
+                              posicionEnLaCarta(h.posicionCarta)?.texto,
+                              /* Los 12 hilos que la carta imprime como (HI)
+                               * ORIGINAL no traen Pantone. El chip solo puede
+                               * poner un guion, y en tablet no hay hover que
+                               * descubra el `title`: se dice aqui. */
+                              h.pantone ? null : "sin Pantone",
+                            ]
+                              .filter(Boolean)
+                              .join(" · ")}
+                          </span>
+                        </span>
                         {!h.disponible && (
                           <span className="shrink-0 text-[9px] font-bold text-destructive">
                             NO HAY
                           </span>
                         )}
-                        <span className="ml-auto font-mono text-xs text-muted-foreground">
+                        <span className="shrink-0 font-mono text-xs text-muted-foreground">
                           {h.clave}
                         </span>
                       </button>

@@ -18,6 +18,7 @@ import {
   type MapaDeHilos as Mapa,
 } from "@/lib/hilos-mapa";
 import { AVISO_SUGERENCIA, CATALOGO_PARA_BUSCAR } from "@/lib/catalogo-hilos";
+import { familiaDeHilo, posicionEnLaCarta } from "@/lib/familia-de-hilo";
 import {
   LADO_COMODO,
   leerFichaDelArchivo,
@@ -480,18 +481,40 @@ export function AsiLlego({
                                     data-testid={`elegir-${h.clave}`}
                                     className="press flex min-h-11 w-full items-center gap-2.5 rounded-xl px-2 text-left text-sm hover:bg-secondary"
                                   >
+                                    {/* La misma previa que en el mapa de hilos:
+                                     * el Pantone impreso y dónde está el parche
+                                     * en la carta física. Sin RGB no se pinta un
+                                     * color inventado. */}
                                     {h.rgb ? (
                                       <span
-                                        className="size-7 shrink-0 rounded-lg border border-border"
+                                        className="size-9 shrink-0 rounded-lg border border-border"
                                         style={{ background: h.rgb }}
                                         aria-hidden
                                       />
                                     ) : (
-                                      <span className="w-7 shrink-0 text-[9px] leading-tight text-muted-foreground">
-                                        {h.pantone ?? "sin Pantone"}
+                                      <span
+                                        className="grid size-9 shrink-0 place-items-center rounded-lg border border-border bg-secondary px-0.5 text-center font-mono text-[10px] leading-none font-bold text-muted-foreground"
+                                        title={
+                                          h.pantone
+                                            ? `Pantone ${h.pantone}`
+                                            : "sin Pantone en la carta"
+                                        }
+                                      >
+                                        {h.pantone || "—"}
                                       </span>
                                     )}
-                                    <span className="min-w-0 flex-1 truncate">{h.nombre}</span>
+                                    <span className="min-w-0 flex-1">
+                                      <span className="block truncate">{h.nombre}</span>
+                                      <span className="block truncate text-[11px] text-muted-foreground">
+                                        {[
+                                          familiaDeHilo(h.nombre),
+                                          posicionEnLaCarta(h.posicionCarta)?.texto,
+                                          h.pantone ? null : "sin Pantone",
+                                        ]
+                                          .filter(Boolean)
+                                          .join(" · ")}
+                                      </span>
+                                    </span>
                                     <span className="shrink-0 font-mono text-[11px] font-bold text-muted-foreground">
                                       {h.clave}
                                     </span>
