@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 
 import { sesionValida } from "./destino-de-subida";
+import { FORMATOS_QUE_ENTRAN } from "./formato-para-el-erp";
 
 /* Relevo del arte que el cliente sube desde su celular.
  *
@@ -16,7 +17,10 @@ import { sesionValida } from "./destino-de-subida";
 
 const TTL_MS = 10 * 60 * 1000;
 const MAX_BYTES = 4 * 1024 * 1024;
-const MIME_PERMITIDOS = ["image/png", "image/jpeg", "image/webp"] as const;
+/* La lista vive en `formato-para-el-erp.ts`: es la misma pregunta que se hacen
+ * el selector del celular y el de mostrador, y tres copias de la respuesta es
+ * como se cuela un HEIC que despues nadie puede abrir. */
+const MIME_PERMITIDOS = FORMATOS_QUE_ENTRAN;
 
 type Guardado = { dataUrl: string; nombre: string; en: number };
 

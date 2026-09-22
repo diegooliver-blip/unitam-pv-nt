@@ -13,12 +13,14 @@ import {
   Minus,
   Plus,
   Search,
+  TriangleAlert,
   Type,
   Wand2,
   X,
   Zap,
 } from "lucide-react";
 import { servicioLogo } from "@/lib/catalogo-oficial";
+import { motivoNoSePudoLeer } from "@/lib/formato-para-el-erp";
 import { formatoMXN, listaValida, type Lista } from "@/lib/precios";
 import { fotoDe } from "@/lib/fotos";
 import {
@@ -1817,9 +1819,16 @@ function Bloque({
  * Paint, recortar al contorno, marcar los puntos del manual de medidas— y eso
  * es justo lo que aquí tiene que pasar solo, en cuanto entra la imagen.
  *
- * Lo que devuelve es el JPG del sistema, sus píxeles —de donde sale la
- * proporción real, ya sin margen— y la bitácora de lo que se le hizo, que es lo
- * que después se enseña como desglose. */
+ * Lo que devuelve es el PNG con alfa, sus píxeles —de donde sale la proporción
+ * real, ya sin margen— y la bitácora de lo que se le hizo, que es lo que
+ * después se enseña como desglose.
+ *
+ * DECIA «EL JPG DEL SISTEMA» Y HACE TIEMPO QUE NO LO ES. El pipeline entrega
+ * PNG con canal alfa desde que se midieron los 210 logotipos reales del blob
+ * (`logo-imagen.ts:140-199`). Dejar escrito «JPG» aquí hacía creer que el
+ * formato que el ERP recibe ya estaba resuelto, y no lo está: el archivo que
+ * sube mostrador es un JPG de 350 px y lo arma `formato-para-el-erp.ts`, que
+ * todavía no tiene a dónde mandarlo. */
 export type ArtePreparado = {
   png: string;
   /* EL RESULTADO COMPLETO, no solo la imagen.
@@ -1978,6 +1987,9 @@ function Logo({
   /* El arte recién recibido: el sistema ya leyó sus colores y lo único que
    * falta es que una persona diga que sí. */
   const [recepcion, setRecepcion] = useState(false);
+  /* Por que el arte del cliente no se pudo preparar, cuando pasa. `null` es
+   * lo normal. Ver el `.catch` de `prepararElArte` mas abajo. */
+  const [noSePudoPreparar, setNoSePudoPreparar] = useState<string | null>(null);
   /* El mapa que salió de esa lectura. Se pasa al estudio para no volver a
    * leer lo mismo ni pedirle a nadie que toque un botón para repetirlo.
    *
@@ -2069,6 +2081,16 @@ function Logo({
           saludados.current.add(listo.png);
           onElegir("ARTE-CLIENTE", listo.png, true, arteAjustadoDe(listo));
         }
+      })
+      .catch(() => {
+        /* NO SE PUDO ABRIR EL ARCHIVO. Antes esto no existia y la promesa
+         * quedaba rechazada sin que nadie la atrapara: la recepcion se abria
+         * igual, con el arte crudo, y la pantalla no decia por que el recorte
+         * no habia pasado. El caso de todos los dias es un HEIC de iPhone.
+         *
+         * Se sigue con el arte como llego —eso ya era la decision correcta— y
+         * ahora ADEMAS se dice. */
+        if (vivo) setNoSePudoPreparar(motivoNoSePudoLeer());
       })
       .finally(() => {
         if (vivo) setRecepcion(true);
@@ -2240,6 +2262,17 @@ function Logo({
             <Wand2 className="size-3.5" />
             Ver por qué no se puede retocar
           </button>
+        )}
+
+        {noSePudoPreparar && (
+          <p
+            role="alert"
+            data-testid="no-se-pudo-preparar"
+            className="mb-3 flex items-start gap-2 rounded-xl border border-warning/45 bg-warning/10 px-3 py-2.5 text-[13px] leading-relaxed text-foreground"
+          >
+            <TriangleAlert className="mt-0.5 size-4 shrink-0 text-warning-foreground" aria-hidden />
+            <span>{noSePudoPreparar} Se sigue con el arte tal como llegó, sin recortar.</span>
+          </p>
         )}
 
         {recepcion && src && (

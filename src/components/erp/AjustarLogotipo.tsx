@@ -7,6 +7,7 @@ import {
   MessageSquare,
   PencilRuler,
   Sparkles,
+  TriangleAlert,
 } from "lucide-react";
 import { ajustarLogotipo, LADO_DEL_ERP, type Resultado } from "@/lib/logo-imagen";
 import { CONFIANZA_MINIMA, NOMBRE_ID_TAMANO, type TipoLogotipo } from "@/lib/logo-compilador";
@@ -17,6 +18,7 @@ import { describirTope, topeDeLaPosicionElegida } from "@/lib/aro-posicion";
 import { formatoMXN } from "@/lib/datos-reales";
 import { PASOS_GENERANDO, useContador, useTextoRotando } from "@/lib/motion";
 import { porqueDe } from "@/lib/porque-del-ajuste";
+import { motivoNoSePudoLeer } from "@/lib/formato-para-el-erp";
 import { PreviaDelAro } from "@/components/erp/PreviaDelAro";
 
 /** El damero de "esto es transparencia", con los tokens de siempre. Si el
@@ -175,8 +177,20 @@ export function AjustarLogotipo({
    * Sin el tamaño real no hay con qué reconstruir esa proporción. */
   const [medidaOriginal, setMedidaOriginal] = useState<{ w: number; h: number } | null>(null);
 
+  /* POR QUE ESTE ESTADO EXISTE.
+   *
+   * `ajustarLogotipo` LANZA cuando el navegador no puede decodificar el
+   * archivo, y el caso de todos los dias es un HEIC: es como el iPhone guarda
+   * las fotos de fabrica, y Chrome no lo abre. Aqui habia un `try/finally` sin
+   * `catch`, asi que el error se perdia, el boton volvia a decir AJUSTAR
+   * LOGOTIPO y la pantalla se quedaba EXACTAMENTE IGUAL. Quien atiende lo
+   * vuelve a oprimir, pasa lo mismo, y no hay nada que leer: ni un error, ni un
+   * aviso, ni una pista. Un sistema que no puede hacer algo tiene que decirlo. */
+  const [noSePudo, setNoSePudo] = useState<string | null>(null);
+
   async function ajustar() {
     setTrabajando(true);
+    setNoSePudo(null);
     setMedidaOriginal(null);
     try {
       const hecho = await ajustarLogotipo(src, {
@@ -190,6 +204,12 @@ export function AjustarLogotipo({
       });
       setR(hecho);
       onResultado?.(hecho);
+    } catch {
+      /* No se nombra el archivo porque aqui ya solo hay un data URL: el nombre
+       * se perdio al leerlo. `motivoNoSePudoLeer` sin datos sigue diciendo que
+       * se acepta y que hacer, que es lo minimo que se le debe a quien esta
+       * parada frente al cliente. */
+      setNoSePudo(motivoNoSePudoLeer());
     } finally {
       setTrabajando(false);
     }
@@ -385,6 +405,19 @@ export function AjustarLogotipo({
           )}
           {trabajando ? "Procesando…" : "AJUSTAR LOGOTIPO"}
         </button>
+
+        {/* NO SE PUDO ABRIR. Va pegado al boton que lo intento, no arriba en
+         * una franja: es la respuesta a ESE toque. */}
+        {noSePudo && (
+          <p
+            role="alert"
+            data-testid="no-se-pudo-leer"
+            className="mt-3 flex items-start gap-2 rounded-xl border border-destructive/40 bg-destructive/8 px-3 py-2.5 text-[13px] leading-relaxed text-foreground"
+          >
+            <TriangleAlert className="mt-0.5 size-4 shrink-0 text-destructive" aria-hidden />
+            <span>{noSePudo}</span>
+          </p>
+        )}
       </section>
 
       {/* ── Mientras trabaja ───────────────────────────────────────────── */}

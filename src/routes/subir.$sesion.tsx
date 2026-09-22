@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useRef, useState } from "react";
 import { Check, ImageUp, Loader2, TriangleAlert } from "lucide-react";
 import { publicarLogo } from "@/lib/relay-logo";
+import { ACCEPT_DE_ARCHIVO } from "@/lib/formato-para-el-erp";
 
 export const Route = createFileRoute("/subir/$sesion")({
   head: () => ({
@@ -144,7 +145,7 @@ function Subir() {
         <input
           ref={input}
           type="file"
-          accept="image/png,image/jpeg,image/webp"
+          accept={ACCEPT_DE_ARCHIVO}
           hidden
           onChange={(e) => manejar(e.target.files?.[0])}
         />
