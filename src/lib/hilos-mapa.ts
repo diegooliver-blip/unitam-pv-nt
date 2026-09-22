@@ -183,9 +183,15 @@ export type Sugerencia = {
   poblacion: number;
 };
 
-/** El catálogo real no está cargado: `datos-reales/negocio/colores-hilo.json`
- *  tiene esquema y cero filas. Quien llame con un catálogo de prueba tiene que
- *  decirlo en pantalla; esta constante es el texto. */
+/** ESTE COMENTARIO TAMBIÉN DECÍA «cero filas», Y YA NO ES CIERTO.
+ *
+ *  `colores-hilo.json` trae 301 filas desde el 2026-09-15 (carta física IRIS).
+ *  Lo que no trae es el VALOR DE COLOR, y sin él la sugerencia automática no
+ *  puede correr sobre el catálogo real: eso es lo que sigue saliendo de un
+ *  catálogo de prueba, no la búsqueda manual.
+ *
+ *  Quien use claves de prueba tiene que decirlo en pantalla; esta constante es
+ *  el texto. */
 export const MOTIVO_CATALOGO_DEMO =
   "El catálogo real de hilos de UNITAM no está cargado. Estas claves son de un catálogo de prueba y no se pueden mandar a producción.";
 

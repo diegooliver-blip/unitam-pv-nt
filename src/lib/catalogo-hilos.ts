@@ -152,6 +152,62 @@ export const CATALOGO_SUGERENCIA: readonly Hilo[] = SE_PUEDE_EMPAREJAR
   ? CATALOGO_PARA_EMPAREJAR
   : CATALOGO_DEMO;
 
+/* ═══════════════════════════════════════════════════════════════════════════
+ * LAS CLAVES DE PRUEBA QUE SE PARECEN A CLAVES REALES
+ * ═══════════════════════════════════════════════════════════════════════════
+ *
+ * `hilos-demo.ts` inventa doce hilos para que el emparejamiento automático
+ * pueda correr mientras la carta no traiga los RGB. Eso está bien y está
+ * declarado. Lo que NO estaba dicho es que sus claves no son claves libres:
+ * SIETE de las doce existen en la carta IRIS real y ahí significan otro color.
+ *
+ *   1000  el demo la llama «Negro»    · la carta dice SPECIAL PINK
+ *   1005  el demo la llama «Blanco»   · la carta dice SOFT TAN
+ *   1147  el demo la llama «Verde»    · la carta dice SOFT CHOCOLATE
+ *
+ * Esas tres son las caras. Las otras cuatro (1018, 1254, 1026, 1218) casi
+ * aciertan el tono —1018 es FOXY RED y el demo la llama «Rojo 1018»— porque los
+ * dos primeros renglones reproducen a propósito el caso real de proceso-02.
+ *
+ * POR QUÉ IMPORTA. Una sugerencia demo aceptada escribe su clave en el pedido,
+ * y esa clave es la que el taller va a pedir. «Bordar con el 1000» es negro
+ * para quien leyó la pantalla y rosa para quien tiene la carta en la mano.
+ *
+ * ESTO NO CAMBIA NINGUNA CLAVE. Renombrarlas rompería la reproducción del caso
+ * de proceso-02, que es la prueba que importa. Lo que hace es permitir que
+ * quien las use lo diga. */
+
+/** Las claves del catálogo de prueba que TAMBIÉN existen en la carta IRIS, con
+ *  lo que cada una significa en cada lado. Se calcula: si algún día se corrigen
+ *  las claves demo, esto se vacía solo. */
+export const COLISIONES_CON_LA_CARTA: readonly {
+  clave: string;
+  enElDemo: string;
+  enLaCarta: string;
+}[] = CATALOGO_DEMO.flatMap((d) => {
+  const real = FILAS.find((f) => f.clave === d.clave);
+  return real ? [{ clave: d.clave, enElDemo: d.nombre, enLaCarta: real.nombre }] : [];
+});
+
+/** Las claves de prueba que NO existen en la carta: si una de estas llega al
+ *  taller, no hay hilo que pedir. */
+export const CLAVES_DEMO_FANTASMA: readonly string[] = CATALOGO_DEMO.filter(
+  (d) => !FILAS.some((f) => f.clave === d.clave),
+).map((d) => d.clave);
+
+/** Qué significa esta clave en la carta real, si el nombre que trae viene del
+ *  catálogo de prueba y NO coincide. `null` cuando no hay nada que advertir. */
+export function avisoDeClaveDemo(clave: string): string | null {
+  const c = COLISIONES_CON_LA_CARTA.find((x) => x.clave === clave);
+  if (c) {
+    return `La clave ${c.clave} sale del catálogo de prueba como «${c.enElDemo}», pero en la carta IRIS real es ${c.enLaCarta}. No la mandes al taller sin verificarla en la carta.`;
+  }
+  if (CLAVES_DEMO_FANTASMA.includes(clave)) {
+    return `La clave ${clave} sale del catálogo de prueba y no existe en la carta IRIS real: no hay hilo que pedir con ese número.`;
+  }
+  return null;
+}
+
 export const CUANTOS_HILOS_REALES = CATALOGO_PARA_BUSCAR.length;
 export const CUANTOS_DISPONIBLES = HILOS_DISPONIBLES.length;
 export const CUANTOS_CON_COLOR = CATALOGO_PARA_EMPAREJAR.length;
