@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { ArrowRight, Store } from "lucide-react";
+import { ArrowRight, Store, TriangleAlert } from "lucide-react";
 import {
   Aviso,
   CampoTexto,
@@ -13,6 +13,7 @@ import { formatoTelefono } from "@/lib/momentos";
 import type { Hueco } from "@/lib/momentos";
 import { usePedido } from "@/lib/pedido-erp";
 import { ivaDeSucursal, SUCURSALES } from "@/lib/datos-reales";
+import { avisoDeTasa } from "@/lib/iva-frontera";
 import { LISTAS } from "@/lib/precios";
 import { MAX_CLAVE, motivoClave, revisarClave, sugerirClave } from "@/lib/clave-cliente";
 import {
@@ -197,6 +198,8 @@ export function BloqueCliente({ onListo }: { onListo: () => void }) {
 
   const suc = SUCURSALES.find((s) => s.clave === e.sucursal);
   const iva = ivaDeSucursal(e.sucursal);
+  /* La misma tasa, mas de donde salio. Ver `iva-frontera.ts`. */
+  const tasa = avisoDeTasa(e.sucursal);
 
   /* Ocho sucursales de las 102 reales, filtrables. El catálogo llega ordenado
    * por volumen de renglones, así que sin escribir nada ya están arriba las
@@ -753,6 +756,28 @@ export function BloqueCliente({ onListo }: { onListo: () => void }) {
             {cambiandoTablet ? "Listo" : "Cambiar"}
           </button>
         </div>
+
+        {/* LA TASA ESTA INFERIDA, Y ESO SE DICE ANTES DE FACTURAR.
+         *
+         * Las dos tasas son reales y medidas sobre el export del ERP; lo que
+         * no tiene fuente es el REPARTO —que sucursal va en cual—.
+         * `MASTER §8 #3` declara que el mapa oficial no existe y que la lista
+         * se infirio del nombre de la ciudad. Una factura con la tasa
+         * equivocada no se arregla despues, asi que se avisa aqui.
+         *
+         * No cambia ninguna tasa: `avisoDeTasa` devuelve exactamente lo mismo
+         * que `ivaDeSucursal`, y hay un eval que lo fija. */}
+        {tasa.aviso && (
+          <p
+            data-testid="aviso-tasa-inferida"
+            className={`mt-2 flex items-start gap-1.5 text-[11px] leading-snug ${
+              tasa.dudosa ? "text-destructive" : "text-muted-foreground"
+            }`}
+          >
+            <TriangleAlert className="mt-px size-3.5 shrink-0" aria-hidden />
+            <span>{tasa.aviso}</span>
+          </p>
+        )}
         {/* Un default invisible es una trampa: el día que la tablet esté mal
          * configurada, el pedido sale con el IVA de otra plaza y nadie lo vio.
          * Un default explicado es cortesía. */}

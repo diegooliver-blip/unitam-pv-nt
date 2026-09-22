@@ -146,6 +146,24 @@ export const CENSO: readonly DatoDeNegocio[] = [
 
   // ── PENDIENTE ───────────────────────────────────────────────────────────
   {
+    /* NO ESTABA EN EL CENSO, Y ES EL QUE MAS CARO SALE.
+     *
+     * Las dos TASAS son REAL y estan medidas (1 783 185 renglones al 16 % y
+     * 264 070 al 8 %). Lo que no tiene fuente es el REPARTO: `MASTER §8 #3`
+     * declara que el mapa oficial sucursal → tasa no existe y que la lista de
+     * `SUCURSALES_FRONTERA` se infirio del nombre de la ciudad.
+     *
+     * Cotejada contra las 102 sucursales reales, la inferencia mete a `CABOS`
+     * (Los Cabos, BCS — no es franja fronteriza) y a `FORTLAUDER` (Florida —
+     * no causa IVA mexicano), y nombra dos claves que ni siquiera existen.
+     * Ver `src/lib/iva-frontera.ts`, que lo marca sin cambiar ninguna tasa. */
+    dato: "Mapa oficial de sucursal → tasa de IVA (el reparto, no las tasas)",
+    donde: "src/lib/datos-reales.ts (SUCURSALES_FRONTERA) · marcado en src/lib/iva-frontera.ts",
+    estado: "PENDIENTE",
+    fuente: "",
+    bloquea: "13 sucursales facturan al 8 % por inferencia geográfica, sin confirmar",
+  },
+  {
     dato: "Equivalencia de tallas (dama, unisex, resto)",
     donde: "negocio/tallas-equivalencias.json",
     estado: "PENDIENTE",

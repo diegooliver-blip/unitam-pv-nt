@@ -16,20 +16,31 @@ negocio ya verificadas en producción, pero **no su código**.
 
 1. **`datos-reales/MASTER-DATOS-REALES.md`** — todo dato, catálogo, precio y cifra real.
    Si necesitas un número, sale de aquí. No lo estimes ni lo re-investigues.
-2. **`docs/PROMPT MAESTRO.md`** — funcionalidad exacta a replicar del ERP actual (campos,
+2. **`conocimiento/`** — **las reglas del ERP leídas de su código fuente**, no de
+   entrevistas: SVN `UnitamCode`, cada regla con su `Archivo.cs:línea`. 142 reglas
+   confirmadas tras una pasada adversarial que refutó 27 de 169.
+   `negocio/reglas-del-erp.md` es el índice; `negocio/contrato-logotipo-nt.md` es lo que el
+   NT exige para dar de alta un logotipo; `logotipo/07-formato-del-arte.md` es el formato
+   real del arte, medido sobre 210 archivos de producción.
+   **Si una regla del ERP no está aquí, no la supongas: búscala aquí primero.**
+   Esta carpeta estuvo sin declarar hasta el 2026-09-22, y por eso el contrato de formato
+   del NT se buscó a ciegas más de una vez.
+3. **`docs/PROMPT MAESTRO.md`** — funcionalidad exacta a replicar del ERP actual (campos,
    botones, columnas, validaciones, pantalla por pantalla).
-3. **`docs/ESTRUCTURA INCIAL PV-NT.md`** — captura literal de las pantallas del ERP actual.
-4. **`docs/AUDITORIA GENERAL.md`** — auditoría de PRUEBA 1: los 6 taps intocables, los
+4. **`docs/ESTRUCTURA INCIAL PV-NT.md`** — captura literal de las pantallas del ERP actual.
+5. **`docs/AUDITORIA GENERAL.md`** — auditoría de PRUEBA 1: los 6 taps intocables, los
    bloqueadores heredados, los tokens de marca reales.
-5. **`docs/PROMPT ARRANQUE.md`** — prompt v27 del rediseño en 4 pasos (aplica a PRUEBA 1;
+6. **`docs/PROMPT ARRANQUE.md`** — prompt v27 del rediseño en 4 pasos (aplica a PRUEBA 1;
    sus reglas de eficiencia y sus intocables siguen vigentes aquí).
-6. **`docs/referencia-prueba1/`** — decisiones de producto, arquitectura, fuentes de datos
+7. **`docs/referencia-prueba1/`** — decisiones de producto, arquitectura, fuentes de datos
    externas y lecciones aprendidas de PRUEBA 1.
-7. **`docs/referencias-claude.md`** — biblioteca de skills, agentes y MCP
+8. **`docs/referencias-claude.md`** — biblioteca de skills, agentes y MCP
    clonada en `~/Documents/referencias-claude`. Antes de escribir un agente
    nuevo, mina esos repos en vez de inventar el prompt desde cero.
-8. **`graphify-out/`** — MASTER GRAFO del proyecto. Ante una pregunta sobre el código o el
+9. **`graphify-out/`** — MASTER GRAFO del proyecto. Ante una pregunta sobre el código o el
    contenido, consúltalo primero (`graphify query "<pregunta>"`) antes de leer archivos.
+   Ojo: el grafo indexa `src/`, `evals/`, `docs/` y `datos-reales/`; **`conocimiento/` hay
+   que leerla directo.**
 
 ## Reglas duras
 
