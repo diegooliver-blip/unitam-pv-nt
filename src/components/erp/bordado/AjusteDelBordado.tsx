@@ -321,11 +321,36 @@ export function AjusteDelBordado({
        * 130 px cada una, con los nombres de los hilos partidos en tres
        * renglones. Elegir un color de hilo contra una carta de 301 es la tarea
        * más fina de esta pantalla y necesita el ancho. */}
+      {/* ── DOS COLUMNAS SOLO CUANDO DE VERDAD CABEN ──────────────────────
+       *
+       * EL DEFECTO, y era de los caros. Estas columnas se pedían con `lg:` y
+       * `xl:`, que son medias consultas de VIEWPORT, no de contenedor. En la
+       * tablet de mostrador el viewport mide 1 080 px SIEMPRE, así que se
+       * partían en dos aunque este panel viviera dentro de la hoja del pedido,
+       * que da 516 px: la primera columna se llevaba sus 420 fijos y a la
+       * segunda —la de «¿De qué tamaño?», «¿Dónde va en la prenda?» y el botón
+       * AJUSTAR LOGOTIPO— le quedaban 76 px. Su contenido se desbordaba hasta
+       * x=821 y aterrizaba DEBAJO de la ficha del pedido, que es `sticky` y se
+       * comía el toque.
+       *
+       * Lo que eso significa en mostrador: la vendedora no podía tocar «Pecho
+       * derecho» ni generar el ajuste. No fallaba nada —la lógica responde
+       * perfecta si el clic llega—, simplemente el dedo no alcanzaba el botón.
+       * Tres pruebas de interfaz llevaban días en rojo diciendo exactamente
+       * esto y se leían como si fueran pruebas viejas.
+       *
+       * QUIEN MONTA EL PANEL ES EL ÚNICO QUE SABE CUÁNTO ESPACIO LE ESTÁ
+       * DANDO, y por eso se decide con `enLinea` y no con el ancho de la
+       * ventana — el mismo criterio que ya usa `amplio` en `MapaDeHilos`. En
+       * línea se apila: el escenario arriba, lo que se toca abajo, a todo lo
+       * ancho de la hoja. */}
       <div
         className={
           acto === "hilos"
             ? "mt-4"
-            : "mt-4 grid items-start gap-5 lg:grid-cols-[minmax(0,420px)_minmax(0,1fr)] xl:grid-cols-[minmax(0,470px)_minmax(0,1fr)]"
+            : enLinea
+              ? "mt-4 grid items-start gap-5"
+              : "mt-4 grid items-start gap-5 lg:grid-cols-[minmax(0,420px)_minmax(0,1fr)] xl:grid-cols-[minmax(0,470px)_minmax(0,1fr)]"
         }
       >
         {/* ═══ EL ESCENARIO · lo que se comprueba ═══════════════════════ */}

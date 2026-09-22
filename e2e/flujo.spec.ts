@@ -40,7 +40,15 @@ test("del cliente al catálogo, con RENO acompañando", async ({ page }) => {
   await bienvenidaLista(page);
   await page.getByRole("button", { name: /ya es cliente/i }).click();
 
-  await expect(page.getByRole("heading", { name: /nuevo pedido/i })).toBeVisible();
+  /* EL TÍTULO «Nuevo pedido» YA NO EXISTE, Y ES A PROPÓSITO.
+   *
+   * `Paso1Cliente.tsx:83-86` lo dejó escrito: el logo se repetía tres veces en
+   * la misma pantalla y «Nuevo pedido» decía lo mismo que la pregunta grande
+   * que RENO ya hace arriba. Esta prueba describía la pantalla anterior.
+   *
+   * Lo que se comprueba ahora es lo que SÍ tiene que estar: el campo por el que
+   * empieza el pedido. Un título es decoración; este campo es el trabajo. */
+  await expect(page.getByRole("textbox", { name: /a nombre de qui/i })).toBeVisible();
   /* RENO acompaña desde este momento, pero no se presenta por nombre: desde
    * el rediseño en dos momentos (src/lib/voz/narracion.ts) "RENO no finge ser
    * humano" y no dice su propio nombre en la narración. Lo que se comprueba
@@ -48,10 +56,15 @@ test("del cliente al catálogo, con RENO acompañando", async ({ page }) => {
    * autopresentación que el rediseño quitó a propósito. */
   await expect(page.getByRole("region", { name: "RENO" })).toBeVisible();
 
-  await page
-    .getByPlaceholder(/nombre|cliente/i)
-    .first()
-    .fill("DIEGO CARTAGENA");
+  /* Y SE ESCRIBE EN EL CAMPO DEL CLIENTE, NO EN EL DE QUIEN ATIENDE.
+   *
+   * `getByPlaceholder(/nombre|cliente/i).first()` ya no daba con el campo del
+   * cliente —su placeholder es «Tres letras bastan» (`Paso1Cliente.tsx:264`)—
+   * sino con el de QUIÉN ATIENDE, «Tu nombre o número de nómina»
+   * (`Paso1Cliente.tsx:630`). Escribía el nombre del cliente en el campo del
+   * agente, sin error y sin aviso, y por eso la sugerencia no aparecía nunca.
+   * Se busca por su nombre accesible, que es lo que la vendedora lee. */
+  await page.getByRole("textbox", { name: /a nombre de qui/i }).fill("DIEGO CARTAGENA");
   // Dentro del formulario: el checklist de cierre tambien muestra el nombre.
   await page
     .locator("form")
