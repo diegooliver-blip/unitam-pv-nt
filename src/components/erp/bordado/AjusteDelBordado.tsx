@@ -195,9 +195,22 @@ export function AjusteDelBordado({
     altoCm: number | null;
   } | null>(null);
 
-  const ajuste = useMemo(() => {
+  /* EL FALLO SE GUARDA, NO SE TIRA.
+   *
+   * Aquí había `return esFallo(r) ? null : r`, y ese `null` era un agujero:
+   * `ajustarLogotipo` devuelve un `motivo` escrito para leerse —«la posición X
+   * no tiene medida capturada para la talla 4L; tiene para: CH, 0M, 0L, XL,
+   * 2L»— y se descartaba entero. Con `ajuste === null` el bastidor se queda sin
+   * número Y el renglón que viaja al sistema sale con la medida cruda del
+   * archivo, sin posición ni talla. Un pedido mal medido y ni una palabra.
+   *
+   * No saltaba nunca porque la talla arrancaba clavada en 0L, que todas las
+   * posiciones cubren. Al conectar la talla real del pedido, 311 de las 1 179
+   * combinaciones (posición × talla) se quedan sin medida tabulada: una de
+   * cada cuatro. Ahora se dicen. */
+  const resultado = useMemo(() => {
     if (anchoCm == null || altoCm == null || !posicion) return null;
-    const r = ajustarLogotipo({
+    return ajustarLogotipo({
       anchoCm,
       altoCm,
       posicion,
@@ -207,8 +220,11 @@ export function AjusteDelBordado({
       lista: listaValida(lista),
       alMaximo,
     });
-    return esFallo(r) ? null : r;
   }, [anchoCm, altoCm, posicion, talla, modelo, lista, alMaximo]);
+
+  const ajuste = resultado && !esFallo(resultado) ? resultado : null;
+  /** Por qué no se pudo ajustar, cuando no se pudo. `null` es lo normal. */
+  const motivoDelFallo = resultado && esFallo(resultado) ? resultado.motivo : null;
 
   /* EL BASTIDOR DE LA RESPUESTA, CALCULADO UNA VEZ. Lo comparten la franja de
    * arriba y el renglón que viajaría al sistema: si cada uno lo calculara por
@@ -409,6 +425,7 @@ export function AjusteDelBordado({
           <Escenario
             enLinea={enLinea}
             ajuste={ajusteEnElAro}
+            motivoDelFallo={motivoDelFallo}
             src={previa?.png ?? src}
             srcOriginal={previa ? src : (srcOriginal ?? null)}
             previa={previa}
@@ -836,6 +853,7 @@ function Pregunta({ children, className = "" }: { children: React.ReactNode; cla
 function Escenario({
   enLinea,
   ajuste,
+  motivoDelFallo,
   src,
   srcOriginal,
   previa,
@@ -846,6 +864,9 @@ function Escenario({
 }: {
   enLinea: boolean;
   ajuste: AjusteDeLogotipo | null;
+  /** Por qué no se pudo medir, cuando no se pudo. Viene escrito desde
+   *  `ajuste-logo.ts` con la talla y las que sí tienen medida. */
+  motivoDelFallo: string | null;
   src: string;
   srcOriginal: string | null;
   previa: { png: string; anchoCm: number | null; altoCm: number | null } | null;
@@ -863,6 +884,19 @@ function Escenario({
             a escala
           </span>
         </div>
+
+        {/* NO SE PUDO MEDIR, Y SE DICE POR QUÉ. El motivo viene escrito desde
+         * `ajuste-logo.ts` con la talla y las tallas que sí tienen medida. */}
+        {motivoDelFallo && (
+          <p
+            role="alert"
+            data-testid="no-se-pudo-medir"
+            className="mt-3 flex items-start gap-2 rounded-xl border border-warning border-l-[5px] border-l-warning bg-warning/10 px-3 py-2.5 text-[12px] leading-relaxed font-medium text-warning-foreground"
+          >
+            <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
+            <span>{motivoDelFallo}</span>
+          </p>
+        )}
 
         <div className="mt-3">
           {ajuste ? (

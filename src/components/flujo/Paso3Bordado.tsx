@@ -1204,6 +1204,7 @@ function Editor({
                   <Logo
                     el={el}
                     sku={renglon.sku}
+                    talla={renglon.talla}
                     cliente={encabezado.cliente}
                     onRetener={setReteniendo}
                     saludados={saludados}
@@ -1951,6 +1952,7 @@ function useMedidaDelArte(src: string, cmDestino: number | null) {
 function Logo({
   el,
   sku,
+  talla,
   cliente,
   cmDestino,
   onElegir,
@@ -1974,6 +1976,18 @@ function Logo({
    *  regresión: es el hueco que estaba tapado. `posicionesDeLaPrenda` lo
    *  declara y la pantalla lo enseña. */
   sku: string;
+  /** LA TALLA REAL DE LA PARTIDA, no una de ejemplo.
+   *
+   *  Aquí el estudio arrancaba en `"0L"` escrito a mano y nada lo sincronizaba
+   *  con la talla vendida. El máximo de bordado está tabulado TALLA POR TALLA,
+   *  así que un pedido de 4L se medía, se encajaba, se le derivaba el tamaño y
+   *  se le ponía precio con la regla de 0L —y el precio del logotipo va de
+   *  $38.79 a $111.21 según el tamaño que salga—.
+   *
+   *  Se notaba poco porque 0L es una de las cinco tallas que TODAS las
+   *  posiciones cubren: el camino de error nunca fallaba, solo contestaba la
+   *  pregunta equivocada. */
+  talla: string;
   cliente: string;
   cmDestino: number | null;
   onElegir: (clave: string, nombre: string, arteDelCliente: boolean, arte?: ArteAjustado) => void;
@@ -2088,7 +2102,10 @@ function Logo({
     const elegida = izquierdo ?? deBordado[0];
     return elegida ? clavePosicion(elegida) : POSICION_DEFAULT.clave;
   });
-  const [tallaEstudio, setTallaEstudio] = useState("0L");
+  /* LA TALLA VENDIDA, no una de ejemplo. Ver la prop `talla`. Sigue siendo
+   * estado porque el estudio permite mirar otra talla sin cambiar el pedido,
+   * pero ARRANCA en la que se está vendiendo. */
+  const [tallaEstudio, setTallaEstudio] = useState(talla);
   const [ajusteEstudio, setAjusteEstudio] = useState<AjusteDeLogotipo | null>(null);
 
   /* Arte nuevo = colores nuevos. El sistema abre a decir qué recibió y qué vio,
