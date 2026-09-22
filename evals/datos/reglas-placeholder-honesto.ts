@@ -1,0 +1,116 @@
+import { PRENDAS, CLASE_PENDIENTE } from "@/lib/catalogo-oficial";
+import { CENSO } from "@/lib/procedencia";
+
+/* LA REGLA DURA DEL PLACEHOLDER HONESTO, FIJADA · `CLAUDE.md`.
+ *
+ * «Un dato incompleto siempre se marca en UI y en código, nunca en silencio.»
+ *
+ * ── POR QUE ESTA BATERIA EXISTE ────────────────────────────────────────────
+ *
+ * Una auditoría de procedencia reportó que las dos marcas que `CLAUDE.md`
+ * nombra —`esPrecioEstimado` y `fotoEsGenerica`— no existen en el código vivo,
+ * y que por tanto la regla dura estaba incumplida. Lo primero es cierto; lo
+ * segundo NO.
+ *
+ * Esos dos nombres vienen de `datos-reales/seeds/`, el catálogo curado de
+ * PRUEBA 1: sus SKUs son `BC-001` y `PANT-005`. PRUEBA 2 no usa ese catálogo —
+ * usa los 512 modelos reales del ERP— y por eso ningún archivo de `src/`
+ * importa los seeds. La regla se reimplementó con los nombres del dato real:
+ * `cotizable` y `motivoSinPrecio`.
+ *
+ * Lo que hacía falta no era implementar la regla otra vez: era FIJARLA, para
+ * que la próxima auditoría no tenga que deducirla leyendo tres archivos, y para
+ * que nadie pueda dejar un dato incompleto sin decir por qué. Eso es esto. */
+
+let fallas = 0;
+function comprobar(que: string, ok: boolean, detalle = "") {
+  console.log(`${ok ? "  ok  " : " FALLA"}  ${que}${detalle ? ` — ${detalle}` : ""}`);
+  if (!ok) fallas += 1;
+}
+
+const p = PRENDAS as readonly {
+  sku: string;
+  foto: string;
+  clase: string;
+  cotizable: boolean;
+  motivoSinPrecio: string;
+}[];
+
+console.log("\nEl catalogo vivo es el real, no el seed de PRUEBA 1");
+comprobar("512 prendas", p.length === 512, String(p.length));
+comprobar(
+  "y ninguna trae un SKU del seed viejo (BC-001, PANT-005…)",
+  !p.some((x) => /^[A-Z]{2,4}-\d{3}$/.test(x.sku)),
+);
+
+console.log("\nEL INVARIANTE: lo que no se puede cobrar, dice por que");
+const sinPrecio = p.filter((x) => !x.cotizable);
+comprobar("hay 50 prendas sin precio", sinPrecio.length === 50, String(sinPrecio.length));
+comprobar(
+  "y las 50 declaran su motivo — ninguna en silencio",
+  sinPrecio.every((x) => x.motivoSinPrecio.trim().length > 0),
+  `sin motivo: ${sinPrecio.filter((x) => !x.motivoSinPrecio.trim()).length}`,
+);
+comprobar(
+  "el motivo nombra la fuente que falta, no dice «error»",
+  sinPrecio.every((x) => x.motivoSinPrecio.includes("Lista de Precios OFICIAL")),
+  String(sinPrecio[0]?.motivoSinPrecio),
+);
+
+console.log("\nY AL REVES: lo que si se cobra NO arrastra un motivo vacio de ruido");
+comprobar(
+  "ninguna prenda cotizable trae motivo",
+  p.filter((x) => x.cotizable).every((x) => x.motivoSinPrecio === ""),
+);
+
+console.log("\nLa foto que falta se declara como hueco, no se rellena");
+/* 251 de 512 no tienen foto: el acervo de marketing cubre 261 modelos de 401.
+ * Lo que la regla exige no es tener la foto, es no fingirla. */
+const sinFoto = p.filter((x) => !x.foto);
+comprobar("251 modelos sin foto", sinFoto.length === 251, String(sinFoto.length));
+comprobar(
+  "y su campo queda VACIO, no con una imagen de relleno",
+  sinFoto.every((x) => x.foto === ""),
+);
+comprobar(
+  "ninguna foto apunta a un placeholder generico",
+  !p.some((x) => /placeholder|genseerica|generica|default|dummy/i.test(x.foto)),
+);
+
+console.log("\nUna clase que no resuelve es un hueco declarado, no una etiqueta inventada");
+comprobar("SIN_CLASE no es un codigo del ERP", CLASE_PENDIENTE === "SIN_CLASE");
+comprobar(
+  "y se usa poco: solo donde de verdad no resuelve",
+  p.filter((x) => x.clase === CLASE_PENDIENTE).length <= 5,
+  String(p.filter((x) => x.clase === CLASE_PENDIENTE).length),
+);
+
+console.log("\nEl censo de procedencia respalda la regla");
+comprobar("el censo tiene entradas", CENSO.length > 0, String(CENSO.length));
+comprobar(
+  "todo REAL declara su fuente",
+  CENSO.filter((c) => c.estado === "REAL").every((c) => c.fuente.trim().length > 0),
+  `sin fuente: ${CENSO.filter((c) => c.estado === "REAL" && !c.fuente.trim()).length}`,
+);
+comprobar(
+  "todo PENDIENTE declara que bloquea",
+  CENSO.filter((c) => c.estado === "PENDIENTE").every((c) => c.bloquea.trim().length > 0),
+  `sin bloqueo: ${CENSO.filter((c) => c.estado === "PENDIENTE" && !c.bloquea.trim()).length}`,
+);
+comprobar(
+  "todo DEMO declara que bloquea tambien",
+  CENSO.filter((c) => c.estado === "DEMO").every((c) => c.bloquea.trim().length > 0),
+);
+comprobar(
+  "y ningun PENDIENTE finge tener fuente",
+  CENSO.filter((c) => c.estado === "PENDIENTE").every((c) => c.fuente.trim() === ""),
+);
+
+console.log("\nEl hueco del IVA quedo censado: era el que faltaba");
+comprobar(
+  "hay entrada para el mapa de sucursal a tasa",
+  CENSO.some((c) => c.dato.toLowerCase().includes("tasa de iva")),
+);
+
+console.log(fallas === 0 ? "\nTodo en orden.\n" : `\n${fallas} falla(s).\n`);
+process.exit(fallas === 0 ? 0 : 1);

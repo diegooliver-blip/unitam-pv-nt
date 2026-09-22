@@ -49,8 +49,16 @@ negocio ya verificadas en producción, pero **no su código**.
 - **No se inventan datos.** Si un dato no está en `datos-reales/`, es un hueco declarado
   (§8 de MASTER-DATOS-REALES.md): se marca como pendiente, no se rellena a ojo.
 - **Placeholder honesto.** Un dato incompleto siempre se marca en UI y en código, nunca en
-  silencio: 17 fotos genéricas (`fotoEsGenerica`), 20 precios estimados (`esPrecioEstimado`),
-  sobreprecio por talla extra, cargos de digitalización/express, aviso de medida pendiente.
+  silencio. Los nombres vivos son `cotizable` + `motivoSinPrecio` (`catalogo-oficial.ts`):
+  de las 512 prendas reales, **50 no se pueden cobrar y las 50 dicen por qué**, y
+  `Paso2Prendas.tsx` las marca en pantalla. Los 251 modelos sin foto dejan el campo
+  **vacío**, nunca una imagen de relleno. Lo inventado va con `<MarcaDemo>` (cargo express,
+  recorte de manga) y todo dato de negocio está censado en `procedencia.ts`.
+  `reglas-placeholder-honesto.ts` fija el invariante.
+  *Ojo con los nombres viejos:* `fotoEsGenerica` (17) y `esPrecioEstimado` (20) son de
+  `datos-reales/seeds/`, el catálogo curado de PRUEBA 1 con SKUs tipo `BC-001`. **PRUEBA 2
+  no usa esos seeds** y ningún archivo de `src/` los importa. La regla sigue viva; esos dos
+  nombres, no.
 - **Los 6 taps intocables** del flujo con bordado no se fusionan, preseleccionan ni vuelven
   implícitos: consentimiento → activar bordado → elegir logo/texto → generar → firmar →
   confirmar. Es la cadena de evidencia legal, no deuda de interacción.

@@ -324,7 +324,12 @@ export const CENSO: readonly DatoDeNegocio[] = [
     donde: "Paso1Cliente.tsx (localStorage)",
     estado: "DEMO",
     fuente: "",
-    bloquea: "",
+    /* ESTABA VACIO, Y UN DEMO SIN BLOQUEO NO SE PUEDE REVISAR: es justo el
+     * renglon que se queda ahi para siempre porque nadie sabe que le falta.
+     * Lo encontro `reglas-placeholder-honesto.ts`. */
+    bloquea:
+      "El contacto sale del localStorage de ESTA tablet, no del cliente del ERP: " +
+      "otra tablet no lo ve y un cliente registrado puede traer otro dato distinto",
   },
 
   // ── v33 · leído del ERP el 2026-09-15 ───────────────────────────────────
