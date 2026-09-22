@@ -27,6 +27,18 @@ async function hastaElPaso3(page: Page) {
   await page.getByPlaceholder(/nombre, empresa/i).fill("CLIENTE DE PRUEBA");
   await page.getByPlaceholder("833 123 4567").fill("8331234567");
   await page.getByRole("button", { name: /venta de mostrador/i }).click();
+  /* SE ELIGE UN POLO A PROPOSITO, Y ESO ES NUEVO.
+   *
+   * Antes daba igual cual: el estudio del bordado montaba `modelo` con un Polo
+   * Caballero ESCRITO A MANO, asi que cualquier prenda se media contra el
+   * mismo. Ahora usa el SKU real de la partida, y el catalogo de posiciones del
+   * ERP solo cubre Polo Caballero: 13 de las 261 prendas con foto.
+   *
+   * La primera del catalogo es una BATA, que no tiene ni una posicion. Estas
+   * pruebas comprueban el AJUSTE, asi que necesitan una prenda con posiciones
+   * reales. Que las otras 248 no las tengan es el hueco declarado (§8 #1), y lo
+   * cubre la prueba «una prenda sin posiciones lo dice antes de firmar». */
+  await page.getByPlaceholder(/Buscar: playera, polo/i).fill("POLO UNITAM");
   await page.locator("img[src*='/prendas/']").first().click();
   /* La cantidad por talla ya no son burbujas: es un campo por talla. */
   await page
@@ -451,4 +463,54 @@ test("cada paso del estudio se cierra con su propio botón", async ({ page }) =>
   await page.getByTestId("finalizar-bordado").click();
   await expect(page.getByTestId("hilos-pantalla-completa")).toHaveCount(0);
   await expect(page.getByRole("heading", { name: /personaliza el bordado/i })).toBeVisible();
+});
+
+test("una prenda sin posiciones en el catálogo lo dice antes de que nadie firme", async ({
+  page,
+}) => {
+  /* EL DEFECTO QUE ESTA PRUEBA FIJA, y era de los caros.
+   *
+   * El estudio del bordado montaba `modelo="PLCGCCFJ62"` escrito a mano: un
+   * Polo Caballero. Daba igual que el cliente hubiera pedido una bata clínica
+   * —la medida máxima, el aro, la clave de tamaño y EL PRECIO salían de las
+   * posiciones de ese polo, y nada en pantalla lo decía—.
+   *
+   * El catálogo de posiciones del ERP cubre un tipo de prenda de ocho: alcanza
+   * para 18 de las 512 del catálogo. Con el SKU real, las otras 494 se quedan
+   * sin posiciones propias, y eso NO es una regresión: es el hueco que estaba
+   * tapado. Lo que esta prueba exige es que se vea. */
+  await entrar(page);
+  await expect(async () => {
+    await page.getByRole("button", { name: /es la primera vez/i }).click();
+    await expect(page.getByRole("button", { name: /es la primera vez/i })).toHaveCount(0, {
+      timeout: 2000,
+    });
+  }).toPass({ timeout: 20000 });
+  await page.getByPlaceholder(/nombre, empresa/i).fill("CLIENTE DE PRUEBA");
+  await page.getByPlaceholder("833 123 4567").fill("8331234567");
+  await page.getByRole("button", { name: /venta de mostrador/i }).click();
+
+  /* Una BATA: el catálogo del ERP no tiene ni una posición para ella. */
+  await page.getByPlaceholder(/Buscar: playera, polo/i).fill("BATA");
+  await page.locator("img[src*='/prendas/']").first().click();
+  await page
+    .getByLabel(/Cantidad exacta talla/i)
+    .first()
+    .fill("1");
+  await page.getByRole("button", { name: "Al carrito" }).click();
+  await expect(page.getByRole("heading", { name: /personaliza el bordado/i })).toBeVisible();
+
+  /* SE COMPRUEBA ANTES DE ELEGIR LA PARTE, y no después, por dos razones: al
+   * elegirla el bloque se contrae —el aviso sigue en el DOM pero deja de
+   * verse—, y sobre todo porque es AL ELEGIR DÓNDE VA cuando importa saber que
+   * el máximo con el que se va a medir no sale de esta prenda. Después ya es
+   * tarde: la medida ya se calculó.
+   *
+   * Y SE DICE con la prenda por su nombre. No «faltan datos»: qué prenda es,
+   * qué está cargado, y que esa medida no está verificada. */
+  const aviso = page.getByTestId("prenda-sin-posiciones");
+  await expect(aviso).toBeVisible();
+  await expect(aviso).toContainText(/Polo Caballero/);
+  await expect(aviso).toContainText(/no está verificada|NO está verificada/);
+  await expect(aviso).toContainText(/confírmala antes de cerrar/);
 });

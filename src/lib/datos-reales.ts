@@ -1231,6 +1231,8 @@ export const POSICIONES_BORDADO = [
     diametro: 11.0,
     ancho: null,
     alto: null,
+    variaPorTalla: false,
+    tallas: ["0L", "0M", "0S", "2L", "3L", "4L", "CH", "XL", "XS"],
   },
   {
     sublinea: "03",
@@ -1240,6 +1242,8 @@ export const POSICIONES_BORDADO = [
     diametro: null,
     ancho: 28.0,
     alto: 27.0,
+    variaPorTalla: false,
+    tallas: ["0L", "0M", "0S", "2L", "3L", "4L", "CH", "XL", "XS"],
   },
   {
     sublinea: "03",
@@ -1249,6 +1253,8 @@ export const POSICIONES_BORDADO = [
     diametro: null,
     ancho: 27.0,
     alto: 27.0,
+    variaPorTalla: false,
+    tallas: ["0L", "0M", "0S", "2L", "3L", "4L", "CH", "XL", "XS"],
   },
   {
     sublinea: "05",
@@ -1259,6 +1265,8 @@ export const POSICIONES_BORDADO = [
     diametro: null,
     ancho: 58.0,
     alto: 35.0,
+    variaPorTalla: false,
+    tallas: ["0L", "0M", "0S", "2L", "3L", "4L", "CH", "XL", "XS"],
   },
   {
     sublinea: "05",
@@ -1269,15 +1277,19 @@ export const POSICIONES_BORDADO = [
     diametro: null,
     ancho: 58.0,
     alto: 58.0,
+    variaPorTalla: false,
+    tallas: ["0L", "0M", "0S", "2L", "3L", "4L", "CH", "XL", "XS"],
   },
   {
     sublinea: "05",
     clave: "B2",
     descripcion: "LOGOTIPO IMPRESO MANGA DERECHA",
     usos: 99,
-    diametro: 11.0,
+    diametro: null,
     ancho: 11.0,
     alto: 13.0,
+    variaPorTalla: false,
+    tallas: ["0L", "0M", "0S", "2L", "3L", "4L", "CH", "XL", "XS"],
   },
   {
     sublinea: "05",
@@ -1285,8 +1297,10 @@ export const POSICIONES_BORDADO = [
     descripcion: "LOGOTIPO IMPRESO EN TODO LO LARGO DEL CUELLO A 1/2 CM DE LA ORILLA HACIA ARRIBA",
     usos: 99,
     diametro: null,
-    ancho: 13.0,
+    ancho: 2.0,
     alto: 58.0,
+    variaPorTalla: false,
+    tallas: ["0L", "0M", "0S", "2L", "3L", "4L", "CH", "XL", "XS"],
   },
   {
     sublinea: "05",
@@ -1297,6 +1311,8 @@ export const POSICIONES_BORDADO = [
     diametro: null,
     ancho: 35.0,
     alto: 38.0,
+    variaPorTalla: false,
+    tallas: ["0L", "0M", "0S", "2L", "3L", "4L", "CH", "XL", "XS"],
   },
   {
     sublinea: "05",
@@ -1306,6 +1322,8 @@ export const POSICIONES_BORDADO = [
     diametro: null,
     ancho: 36.0,
     alto: 58.0,
+    variaPorTalla: false,
+    tallas: ["0L", "0M", "0S", "2L", "3L", "4L", "CH", "XL", "XS"],
   },
   {
     sublinea: "05",
@@ -1315,6 +1333,8 @@ export const POSICIONES_BORDADO = [
     diametro: null,
     ancho: 35.0,
     alto: 1.5,
+    variaPorTalla: false,
+    tallas: ["0L", "0M", "0S", "2L", "3L", "4L", "CH", "XL", "XS"],
   },
   {
     sublinea: "05",
@@ -1324,6 +1344,8 @@ export const POSICIONES_BORDADO = [
     diametro: null,
     ancho: 13.0,
     alto: 13.0,
+    variaPorTalla: false,
+    tallas: ["0L", "0M", "0S", "2L", "3L", "4L", "CH", "XL", "XS"],
   },
   {
     sublinea: "05",
@@ -1333,6 +1355,8 @@ export const POSICIONES_BORDADO = [
     diametro: null,
     ancho: 30.0,
     alto: 35.0,
+    variaPorTalla: false,
+    tallas: ["0L", "0M", "0S", "2L", "3L", "4L", "CH", "XL", "XS"],
   },
   {
     sublinea: "05",
@@ -1342,6 +1366,8 @@ export const POSICIONES_BORDADO = [
     diametro: null,
     ancho: 35.0,
     alto: 30.0,
+    variaPorTalla: false,
+    tallas: ["0L", "0M", "0S", "2L", "3L", "4L", "CH", "XL", "XS"],
   },
   {
     sublinea: "05",
@@ -1351,6 +1377,8 @@ export const POSICIONES_BORDADO = [
     diametro: null,
     ancho: 35.0,
     alto: 38.0,
+    variaPorTalla: false,
+    tallas: ["0L", "0M", "0S", "2L", "3L", "4L", "CH", "XL", "XS"],
   },
   {
     sublinea: "05",
@@ -1360,6 +1388,8 @@ export const POSICIONES_BORDADO = [
     diametro: null,
     ancho: 13.0,
     alto: 58.0,
+    variaPorTalla: false,
+    tallas: ["0L", "0M", "0S", "2L", "3L", "4L", "CH", "XL", "XS"],
   },
   {
     sublinea: "09",
@@ -1369,6 +1399,8 @@ export const POSICIONES_BORDADO = [
     diametro: null,
     ancho: 13.0,
     alto: 13.0,
+    variaPorTalla: false,
+    tallas: ["0L", "0M", "0S", "2L", "3L", "4L", "CH", "XL", "XS"],
   },
   {
     sublinea: "09",
@@ -1378,6 +1410,8 @@ export const POSICIONES_BORDADO = [
     diametro: null,
     ancho: 11.0,
     alto: 11.0,
+    variaPorTalla: false,
+    tallas: ["0L", "0M", "0S", "2L", "3L", "4L", "CH", "XL", "XS"],
   },
   {
     sublinea: "09",
@@ -1387,6 +1421,8 @@ export const POSICIONES_BORDADO = [
     diametro: null,
     ancho: 30.0,
     alto: 27.0,
+    variaPorTalla: false,
+    tallas: ["0L", "0M", "0S", "2L", "3L", "4L", "CH", "XL", "XS"],
   },
   {
     sublinea: "09",
@@ -1396,6 +1432,8 @@ export const POSICIONES_BORDADO = [
     diametro: null,
     ancho: 13.0,
     alto: 13.0,
+    variaPorTalla: false,
+    tallas: ["0L", "0M", "0S", "2L", "3L", "4L", "CH", "XL", "XS"],
   },
   {
     sublinea: "09",
@@ -1405,6 +1443,8 @@ export const POSICIONES_BORDADO = [
     diametro: null,
     ancho: 13.0,
     alto: 13.0,
+    variaPorTalla: false,
+    tallas: ["0L", "0M", "0S", "2L", "3L", "4L", "CH", "XL", "XS"],
   },
   {
     sublinea: "01",
@@ -1414,6 +1454,8 @@ export const POSICIONES_BORDADO = [
     diametro: 13.0,
     ancho: null,
     alto: null,
+    variaPorTalla: false,
+    tallas: ["0L", "0M", "0S", "2L", "3L", "CH", "XL", "XS"],
   },
   {
     sublinea: "01",
@@ -1423,6 +1465,8 @@ export const POSICIONES_BORDADO = [
     diametro: null,
     ancho: 27.0,
     alto: 27.0,
+    variaPorTalla: false,
+    tallas: ["0L", "0M", "2L", "3L", "4L", "CH", "XL", "XS"],
   },
   {
     sublinea: "01",
@@ -1432,6 +1476,8 @@ export const POSICIONES_BORDADO = [
     diametro: null,
     ancho: 24.0,
     alto: 27.0,
+    variaPorTalla: false,
+    tallas: ["0L", "0M", "2L", "3L", "4L", "CH", "XL", "XS"],
   },
   {
     sublinea: "01",
@@ -1442,6 +1488,8 @@ export const POSICIONES_BORDADO = [
     diametro: 13.0,
     ancho: null,
     alto: null,
+    variaPorTalla: false,
+    tallas: ["0L", "0M", "2L", "3L", "4L", "CH", "XL", "XS"],
   },
   {
     sublinea: "01",
@@ -1451,6 +1499,8 @@ export const POSICIONES_BORDADO = [
     diametro: 13.0,
     ancho: null,
     alto: null,
+    variaPorTalla: false,
+    tallas: ["0L", "0M", "0S", "2L", "3L", "CH", "XL", "XS"],
   },
   {
     sublinea: "03",
@@ -1460,6 +1510,8 @@ export const POSICIONES_BORDADO = [
     diametro: null,
     ancho: 28.0,
     alto: 27.0,
+    variaPorTalla: false,
+    tallas: ["0L", "0M", "0S", "2L", "3L", "CH", "XL", "XS"],
   },
   {
     sublinea: "03",
@@ -1469,6 +1521,8 @@ export const POSICIONES_BORDADO = [
     diametro: 13.0,
     ancho: null,
     alto: null,
+    variaPorTalla: false,
+    tallas: ["0L", "0M", "0S", "2L", "3L", "CH", "XL", "XS"],
   },
   {
     sublinea: "03",
@@ -1478,6 +1532,8 @@ export const POSICIONES_BORDADO = [
     diametro: null,
     ancho: 27.0,
     alto: 27.0,
+    variaPorTalla: false,
+    tallas: ["0L", "0M", "2L", "3L", "4L", "CH", "XL", "XS"],
   },
   {
     sublinea: "05",
@@ -1487,6 +1543,8 @@ export const POSICIONES_BORDADO = [
     diametro: null,
     ancho: 13.0,
     alto: 58.0,
+    variaPorTalla: false,
+    tallas: ["0L", "0M", "0S", "2L", "3L", "CH", "XL", "XS"],
   },
   {
     sublinea: "05",
@@ -1496,24 +1554,30 @@ export const POSICIONES_BORDADO = [
     diametro: null,
     ancho: 38.0,
     alto: 1.5,
+    variaPorTalla: false,
+    tallas: ["0L", "0M", "2L", "3L", "4L", "CH", "XL", "XS"],
   },
   {
     sublinea: "05",
     clave: "A1",
     descripcion: "LOGOTIPO IMPRESO LADO IZQUIERDO ARRIBA.",
     usos: 88,
-    diametro: 13.0,
+    diametro: null,
     ancho: 13.0,
     alto: 13.0,
+    variaPorTalla: false,
+    tallas: ["0L", "0M", "2L", "3L", "4L", "CH", "XL", "XS"],
   },
   {
     sublinea: "05",
     clave: "A2",
     descripcion: "LOGOTIPO LADO DERECHO",
     usos: 88,
-    diametro: 13.0,
+    diametro: null,
     ancho: 13.0,
     alto: 13.0,
+    variaPorTalla: false,
+    tallas: ["0L", "0M", "0S", "2L", "3L", "CH", "XL", "XS"],
   },
   {
     sublinea: "05",
@@ -1523,6 +1587,8 @@ export const POSICIONES_BORDADO = [
     diametro: null,
     ancho: 10.0,
     alto: 40.0,
+    variaPorTalla: false,
+    tallas: ["0L", "0M", "2L", "3L", "4L", "CH", "XL", "XS"],
   },
   {
     sublinea: "05",
@@ -1532,6 +1598,8 @@ export const POSICIONES_BORDADO = [
     diametro: null,
     ancho: 15.0,
     alto: 15.0,
+    variaPorTalla: false,
+    tallas: ["0L", "0M", "2L", "3L", "4L", "CH", "XL", "XS"],
   },
   {
     sublinea: "05",
@@ -1541,6 +1609,8 @@ export const POSICIONES_BORDADO = [
     diametro: null,
     ancho: 30.0,
     alto: 40.0,
+    variaPorTalla: false,
+    tallas: ["0L", "0M", "0S", "2L", "3L", "CH", "XL", "XS"],
   },
   {
     sublinea: "05",
@@ -1550,15 +1620,19 @@ export const POSICIONES_BORDADO = [
     diametro: null,
     ancho: 36.0,
     alto: 35.0,
+    variaPorTalla: false,
+    tallas: ["0L", "0M", "2L", "3L", "4L", "CH", "XL", "XS"],
   },
   {
     sublinea: "05",
     clave: "DZ",
     descripcion: "LOGOTIPO IMPRESO VERTICAL EN COSTADO IZQUIERDO A 12 CM DEL CUELLO HACIA ABAJO",
     usos: 88,
-    diametro: 13.0,
+    diametro: null,
     ancho: 6.0,
     alto: 36.0,
+    variaPorTalla: false,
+    tallas: ["0L", "0M", "2L", "3L", "4L", "CH", "XL", "XS"],
   },
   {
     sublinea: "05",
@@ -1568,6 +1642,8 @@ export const POSICIONES_BORDADO = [
     diametro: null,
     ancho: 13.0,
     alto: 13.0,
+    variaPorTalla: false,
+    tallas: ["0L", "0M", "2L", "3L", "4L", "CH", "XL", "XS"],
   },
   {
     sublinea: "05",
@@ -1578,6 +1654,8 @@ export const POSICIONES_BORDADO = [
     diametro: null,
     ancho: 38.0,
     alto: 6.0,
+    variaPorTalla: false,
+    tallas: ["0L", "0M", "2L", "3L", "4L", "CH", "XL", "XS"],
   },
   {
     sublinea: "05",
@@ -1587,6 +1665,8 @@ export const POSICIONES_BORDADO = [
     diametro: null,
     ancho: 28.0,
     alto: 27.0,
+    variaPorTalla: false,
+    tallas: ["0L", "0M", "2L", "3L", "4L", "CH", "XL", "XS"],
   },
   {
     sublinea: "06",
@@ -1596,6 +1676,8 @@ export const POSICIONES_BORDADO = [
     diametro: 11.0,
     ancho: null,
     alto: null,
+    variaPorTalla: false,
+    tallas: ["0L", "0M", "0S", "2L", "3L", "CH", "XL", "XS"],
   },
   {
     sublinea: "07",
@@ -1605,6 +1687,8 @@ export const POSICIONES_BORDADO = [
     diametro: 13.0,
     ancho: null,
     alto: null,
+    variaPorTalla: false,
+    tallas: ["0L", "0M", "0S", "2L", "3L", "CH", "XL", "XS"],
   },
   {
     sublinea: "09",
@@ -1614,6 +1698,8 @@ export const POSICIONES_BORDADO = [
     diametro: null,
     ancho: 28.0,
     alto: 27.0,
+    variaPorTalla: false,
+    tallas: ["0L", "0M", "0S", "2L", "3L", "CH", "XL", "XS"],
   },
   {
     sublinea: "09",
@@ -1623,6 +1709,8 @@ export const POSICIONES_BORDADO = [
     diametro: null,
     ancho: 40.0,
     alto: 5.0,
+    variaPorTalla: false,
+    tallas: ["0L", "0M", "2L", "3L", "4L", "CH", "XL", "XS"],
   },
   {
     sublinea: "09",
@@ -1632,15 +1720,19 @@ export const POSICIONES_BORDADO = [
     diametro: null,
     ancho: 27.0,
     alto: 27.0,
+    variaPorTalla: false,
+    tallas: ["0L", "0M", "0S", "2L", "3L", "CH", "XL", "XS"],
   },
   {
     sublinea: "01",
     clave: "4C",
     descripcion: "BORDAR LOGOTIPO MANGA DERECHA A 2CM DE COSTURA DE BASTILLA PARA ARRIBA..",
     usos: 77,
-    diametro: 13.0,
+    diametro: 11.0,
     ancho: null,
     alto: null,
+    variaPorTalla: false,
+    tallas: ["0L", "0M", "2L", "3L", "4L", "CH", "XL"],
   },
   {
     sublinea: "01",
@@ -1648,8 +1740,10 @@ export const POSICIONES_BORDADO = [
     descripcion: "BORDAR LOGOTIPO LADO IZQUIERDO DE LA PLAQUETA HACIA ABAJO",
     usos: 77,
     diametro: 13.0,
-    ancho: 6.0,
-    alto: 36.0,
+    ancho: null,
+    alto: null,
+    variaPorTalla: false,
+    tallas: ["0L", "0M", "2L", "3L", "CH", "XL", "XS"],
   },
   {
     sublinea: "01",
@@ -1660,6 +1754,8 @@ export const POSICIONES_BORDADO = [
     diametro: null,
     ancho: 27.0,
     alto: 27.0,
+    variaPorTalla: false,
+    tallas: ["0L", "0M", "2L", "3L", "CH", "XL", "XS"],
   },
   {
     sublinea: "01",
@@ -1670,6 +1766,8 @@ export const POSICIONES_BORDADO = [
     diametro: null,
     ancho: 27.0,
     alto: 27.0,
+    variaPorTalla: false,
+    tallas: ["0L", "0M", "2L", "3L", "CH", "XL", "XS"],
   },
   {
     sublinea: "03",
@@ -1679,6 +1777,8 @@ export const POSICIONES_BORDADO = [
     diametro: 13.0,
     ancho: null,
     alto: null,
+    variaPorTalla: false,
+    tallas: ["0L", "0M", "2L", "3L", "4L", "CH", "XL"],
   },
   {
     sublinea: "03",
@@ -1686,8 +1786,10 @@ export const POSICIONES_BORDADO = [
     descripcion: "LOGOTIPO LADO IZQUIERDO ARRIBA",
     usos: 77,
     diametro: 13.0,
-    ancho: 13.0,
-    alto: 13.0,
+    ancho: null,
+    alto: null,
+    variaPorTalla: false,
+    tallas: ["0L", "0M", "2L", "3L", "4L", "CH", "XL"],
   },
   {
     sublinea: "03",
@@ -1695,8 +1797,10 @@ export const POSICIONES_BORDADO = [
     descripcion: "LOGOTIPO LADO DERECHO",
     usos: 77,
     diametro: 13.0,
-    ancho: 13.0,
-    alto: 13.0,
+    ancho: null,
+    alto: null,
+    variaPorTalla: false,
+    tallas: ["0L", "0M", "2L", "3L", "4L", "CH", "XL"],
   },
   {
     sublinea: "03",
@@ -1706,6 +1810,8 @@ export const POSICIONES_BORDADO = [
     diametro: 13.0,
     ancho: null,
     alto: null,
+    variaPorTalla: false,
+    tallas: ["0L", "0M", "0S", "2L", "CH", "XL", "XS"],
   },
   {
     sublinea: "03",
@@ -1715,6 +1821,8 @@ export const POSICIONES_BORDADO = [
     diametro: 11.0,
     ancho: null,
     alto: null,
+    variaPorTalla: false,
+    tallas: ["0L", "0M", "2L", "3L", "4L", "CH", "XL"],
   },
   {
     sublinea: "03",
@@ -1722,8 +1830,10 @@ export const POSICIONES_BORDADO = [
     descripcion: "LOGOTIPO MANGA DERECHA",
     usos: 77,
     diametro: 11.0,
-    ancho: 11.0,
-    alto: 13.0,
+    ancho: null,
+    alto: null,
+    variaPorTalla: false,
+    tallas: ["0L", "0M", "2L", "3L", "4L", "CH", "XL"],
   },
   {
     sublinea: "03",
@@ -1733,6 +1843,8 @@ export const POSICIONES_BORDADO = [
     diametro: 11.0,
     ancho: null,
     alto: null,
+    variaPorTalla: false,
+    tallas: ["0L", "0M", "0S", "2L", "CH", "XL", "XS"],
   },
   {
     sublinea: "05",
@@ -1743,6 +1855,8 @@ export const POSICIONES_BORDADO = [
     diametro: null,
     ancho: 27.0,
     alto: 40.0,
+    variaPorTalla: false,
+    tallas: ["0L", "0M", "2L", "3L", "CH", "XL", "XS"],
   },
   {
     sublinea: "06",
@@ -1752,6 +1866,8 @@ export const POSICIONES_BORDADO = [
     diametro: 13.0,
     ancho: null,
     alto: null,
+    variaPorTalla: false,
+    tallas: ["0L", "0M", "2L", "3L", "CH", "XL", "XS"],
   },
   {
     sublinea: "07",
@@ -1761,6 +1877,8 @@ export const POSICIONES_BORDADO = [
     diametro: null,
     ancho: 8.5,
     alto: 2.5,
+    variaPorTalla: false,
+    tallas: ["0L", "0M", "2L", "3L", "CH", "XL", "XS"],
   },
   {
     sublinea: "07",
@@ -1770,6 +1888,8 @@ export const POSICIONES_BORDADO = [
     diametro: null,
     ancho: 8.5,
     alto: 2.5,
+    variaPorTalla: false,
+    tallas: ["0L", "0M", "2L", "3L", "CH", "XL", "XS"],
   },
   {
     sublinea: "08",
@@ -1779,6 +1899,8 @@ export const POSICIONES_BORDADO = [
     diametro: 13.0,
     ancho: null,
     alto: null,
+    variaPorTalla: false,
+    tallas: ["0L", "0M", "0S", "2L", "CH", "XL", "XS"],
   },
   {
     sublinea: "08",
@@ -1788,6 +1910,8 @@ export const POSICIONES_BORDADO = [
     diametro: 13.0,
     ancho: null,
     alto: null,
+    variaPorTalla: false,
+    tallas: ["0L", "0M", "2L", "3L", "4L", "CH", "XL"],
   },
   {
     sublinea: "09",
@@ -1797,6 +1921,8 @@ export const POSICIONES_BORDADO = [
     diametro: null,
     ancho: 40.0,
     alto: 5.0,
+    variaPorTalla: false,
+    tallas: ["0L", "0M", "2L", "3L", "CH", "XL", "XS"],
   },
   {
     sublinea: "01",
@@ -1806,6 +1932,8 @@ export const POSICIONES_BORDADO = [
     diametro: 11.0,
     ancho: null,
     alto: null,
+    variaPorTalla: false,
+    tallas: ["0L", "0M", "2L", "3L", "CH", "XL"],
   },
   {
     sublinea: "01",
@@ -1815,6 +1943,8 @@ export const POSICIONES_BORDADO = [
     diametro: 11.0,
     ancho: null,
     alto: null,
+    variaPorTalla: false,
+    tallas: ["0L", "0M", "2L", "3L", "CH", "XL"],
   },
   {
     sublinea: "01",
@@ -1824,6 +1954,8 @@ export const POSICIONES_BORDADO = [
     diametro: 11.0,
     ancho: null,
     alto: null,
+    variaPorTalla: false,
+    tallas: ["0L", "0M", "2L", "3L", "CH", "XL"],
   },
   {
     sublinea: "01",
@@ -1833,6 +1965,8 @@ export const POSICIONES_BORDADO = [
     diametro: 11.0,
     ancho: null,
     alto: null,
+    variaPorTalla: false,
+    tallas: ["0L", "0M", "2L", "3L", "CH", "XL"],
   },
   {
     sublinea: "01",
@@ -1843,6 +1977,8 @@ export const POSICIONES_BORDADO = [
     diametro: 13.0,
     ancho: null,
     alto: null,
+    variaPorTalla: false,
+    tallas: ["0L", "0M", "2L", "CH", "XL", "XS"],
   },
   {
     sublinea: "01",
@@ -1852,6 +1988,8 @@ export const POSICIONES_BORDADO = [
     diametro: 13.0,
     ancho: null,
     alto: null,
+    variaPorTalla: false,
+    tallas: ["0L", "0M", "2L", "CH", "XL", "XS"],
   },
   {
     sublinea: "01",
@@ -1861,6 +1999,8 @@ export const POSICIONES_BORDADO = [
     diametro: 11.0,
     ancho: null,
     alto: null,
+    variaPorTalla: false,
+    tallas: ["0L", "0M", "2L", "3L", "CH", "XL"],
   },
   {
     sublinea: "01",
@@ -1870,6 +2010,8 @@ export const POSICIONES_BORDADO = [
     diametro: 13.0,
     ancho: null,
     alto: null,
+    variaPorTalla: false,
+    tallas: ["0L", "0M", "2L", "CH", "XL", "XS"],
   },
   {
     sublinea: "01",
@@ -1879,6 +2021,8 @@ export const POSICIONES_BORDADO = [
     diametro: 11.0,
     ancho: null,
     alto: null,
+    variaPorTalla: false,
+    tallas: ["0L", "0M", "2L", "3L", "CH", "XL"],
   },
   {
     sublinea: "01",
@@ -1888,6 +2032,8 @@ export const POSICIONES_BORDADO = [
     diametro: 11.0,
     ancho: null,
     alto: null,
+    variaPorTalla: false,
+    tallas: ["0L", "0M", "2L", "3L", "CH", "XL"],
   },
   {
     sublinea: "03",
@@ -1897,6 +2043,8 @@ export const POSICIONES_BORDADO = [
     diametro: 13.0,
     ancho: null,
     alto: null,
+    variaPorTalla: false,
+    tallas: ["0L", "0M", "2L", "3L", "CH", "XL"],
   },
   {
     sublinea: "03",
@@ -1906,6 +2054,8 @@ export const POSICIONES_BORDADO = [
     diametro: null,
     ancho: 28.0,
     alto: 27.0,
+    variaPorTalla: false,
+    tallas: ["0L", "0M", "2L", "CH", "XL", "XS"],
   },
   {
     sublinea: "03",
@@ -1915,15 +2065,19 @@ export const POSICIONES_BORDADO = [
     diametro: 13.0,
     ancho: null,
     alto: null,
+    variaPorTalla: false,
+    tallas: ["0L", "0M", "2L", "CH", "XL", "XS"],
   },
   {
     sublinea: "03",
     clave: "CV",
     descripcion: "BORDAR LOGOTIPO CENTRADO A LO LARGO DE LA MANGA DERECHA",
     usos: 66,
-    diametro: 13.0,
+    diametro: 11.0,
     ancho: null,
     alto: null,
+    variaPorTalla: true,
+    tallas: ["0L", "0M", "2L", "3L", "CH", "XL"],
   },
   {
     sublinea: "03",
@@ -1933,6 +2087,8 @@ export const POSICIONES_BORDADO = [
     diametro: 11.0,
     ancho: null,
     alto: null,
+    variaPorTalla: false,
+    tallas: ["0L", "0M", "2L", "3L", "CH", "XL"],
   },
   {
     sublinea: "05",
@@ -1942,6 +2098,8 @@ export const POSICIONES_BORDADO = [
     diametro: null,
     ancho: 20.0,
     alto: 20.0,
+    variaPorTalla: false,
+    tallas: ["0L", "0M", "2L", "CH", "XL", "XS"],
   },
   {
     sublinea: "05",
@@ -1951,6 +2109,8 @@ export const POSICIONES_BORDADO = [
     diametro: null,
     ancho: 20.0,
     alto: 20.0,
+    variaPorTalla: false,
+    tallas: ["0L", "0M", "2L", "CH", "XL", "XS"],
   },
   {
     sublinea: "05",
@@ -1960,6 +2120,8 @@ export const POSICIONES_BORDADO = [
     diametro: null,
     ancho: 6.0,
     alto: 40.0,
+    variaPorTalla: false,
+    tallas: ["0L", "0M", "2L", "CH", "XL", "XS"],
   },
   {
     sublinea: "05",
@@ -1969,6 +2131,8 @@ export const POSICIONES_BORDADO = [
     diametro: null,
     ancho: 11.0,
     alto: 11.0,
+    variaPorTalla: false,
+    tallas: ["0L", "0M", "2L", "3L", "CH", "XL"],
   },
   {
     sublinea: "06",
@@ -1978,6 +2142,8 @@ export const POSICIONES_BORDADO = [
     diametro: 11.0,
     ancho: null,
     alto: null,
+    variaPorTalla: false,
+    tallas: ["0L", "0M", "2L", "3L", "CH", "XL"],
   },
   {
     sublinea: "07",
@@ -1987,6 +2153,8 @@ export const POSICIONES_BORDADO = [
     diametro: 11.0,
     ancho: null,
     alto: null,
+    variaPorTalla: false,
+    tallas: ["0L", "0M", "2L", "3L", "CH", "XL"],
   },
   {
     sublinea: "08",
@@ -1996,6 +2164,8 @@ export const POSICIONES_BORDADO = [
     diametro: 11.0,
     ancho: null,
     alto: null,
+    variaPorTalla: false,
+    tallas: ["0L", "0M", "2L", "3L", "CH", "XL"],
   },
   {
     sublinea: "01",
@@ -2005,6 +2175,8 @@ export const POSICIONES_BORDADO = [
     diametro: null,
     ancho: 28.0,
     alto: 27.0,
+    variaPorTalla: false,
+    tallas: ["0L", "0M", "2L", "CH", "XL"],
   },
   {
     sublinea: "01",
@@ -2014,6 +2186,8 @@ export const POSICIONES_BORDADO = [
     diametro: 13.0,
     ancho: null,
     alto: null,
+    variaPorTalla: false,
+    tallas: ["0L", "0M", "2L", "CH", "XL"],
   },
   {
     sublinea: "01",
@@ -2023,6 +2197,8 @@ export const POSICIONES_BORDADO = [
     diametro: 11.0,
     ancho: null,
     alto: null,
+    variaPorTalla: false,
+    tallas: ["0L", "0M", "2L", "CH", "XL"],
   },
   {
     sublinea: "01",
@@ -2032,6 +2208,8 @@ export const POSICIONES_BORDADO = [
     diametro: 13.0,
     ancho: null,
     alto: null,
+    variaPorTalla: false,
+    tallas: ["0L", "0M", "2L", "CH", "XL"],
   },
   {
     sublinea: "01",
@@ -2041,6 +2219,8 @@ export const POSICIONES_BORDADO = [
     diametro: 13.0,
     ancho: null,
     alto: null,
+    variaPorTalla: false,
+    tallas: ["0L", "0M", "2L", "CH", "XL"],
   },
   {
     sublinea: "03",
@@ -2050,6 +2230,8 @@ export const POSICIONES_BORDADO = [
     diametro: 13.0,
     ancho: null,
     alto: null,
+    variaPorTalla: false,
+    tallas: ["0L", "0M", "2L", "CH", "XL"],
   },
   {
     sublinea: "03",
@@ -2059,6 +2241,8 @@ export const POSICIONES_BORDADO = [
     diametro: null,
     ancho: 2.0,
     alto: 2.0,
+    variaPorTalla: false,
+    tallas: ["0L", "0M", "2L", "CH", "XL"],
   },
   {
     sublinea: "03",
@@ -2068,6 +2252,8 @@ export const POSICIONES_BORDADO = [
     diametro: null,
     ancho: 2.0,
     alto: 2.0,
+    variaPorTalla: false,
+    tallas: ["0L", "0M", "2L", "CH", "XL"],
   },
   {
     sublinea: "03",
@@ -2077,6 +2263,8 @@ export const POSICIONES_BORDADO = [
     diametro: 13.0,
     ancho: null,
     alto: null,
+    variaPorTalla: false,
+    tallas: ["0L", "0M", "2L", "CH", "XL"],
   },
   {
     sublinea: "03",
@@ -2086,6 +2274,8 @@ export const POSICIONES_BORDADO = [
     diametro: 13.0,
     ancho: null,
     alto: null,
+    variaPorTalla: false,
+    tallas: ["0L", "0M", "2L", "CH", "XL"],
   },
   {
     sublinea: "03",
@@ -2095,6 +2285,8 @@ export const POSICIONES_BORDADO = [
     diametro: null,
     ancho: 8.0,
     alto: 25.0,
+    variaPorTalla: false,
+    tallas: ["0L", "0M", "2L", "CH", "XL"],
   },
   {
     sublinea: "03",
@@ -2104,6 +2296,8 @@ export const POSICIONES_BORDADO = [
     diametro: 13.0,
     ancho: null,
     alto: null,
+    variaPorTalla: false,
+    tallas: ["0L", "0M", "2L", "CH", "XL"],
   },
   {
     sublinea: "03",
@@ -2113,6 +2307,8 @@ export const POSICIONES_BORDADO = [
     diametro: 13.0,
     ancho: null,
     alto: null,
+    variaPorTalla: false,
+    tallas: ["0L", "0M", "2L", "CH", "XL"],
   },
   {
     sublinea: "03",
@@ -2122,6 +2318,8 @@ export const POSICIONES_BORDADO = [
     diametro: 13.0,
     ancho: null,
     alto: null,
+    variaPorTalla: false,
+    tallas: ["0L", "0M", "2L", "CH", "XL"],
   },
   {
     sublinea: "03",
@@ -2131,6 +2329,8 @@ export const POSICIONES_BORDADO = [
     diametro: 13.0,
     ancho: null,
     alto: null,
+    variaPorTalla: false,
+    tallas: ["0L", "0M", "2L", "CH", "XL"],
   },
   {
     sublinea: "03",
@@ -2140,6 +2340,8 @@ export const POSICIONES_BORDADO = [
     diametro: 13.0,
     ancho: null,
     alto: null,
+    variaPorTalla: false,
+    tallas: ["0L", "0M", "2L", "CH", "XL"],
   },
   {
     sublinea: "03",
@@ -2149,6 +2351,8 @@ export const POSICIONES_BORDADO = [
     diametro: 13.0,
     ancho: null,
     alto: null,
+    variaPorTalla: false,
+    tallas: ["0L", "0M", "2L", "CH", "XL"],
   },
   {
     sublinea: "03",
@@ -2158,6 +2362,8 @@ export const POSICIONES_BORDADO = [
     diametro: 11.0,
     ancho: null,
     alto: null,
+    variaPorTalla: false,
+    tallas: ["0L", "0M", "2L", "CH", "XL"],
   },
   {
     sublinea: "03",
@@ -2167,6 +2373,8 @@ export const POSICIONES_BORDADO = [
     diametro: 13.0,
     ancho: null,
     alto: null,
+    variaPorTalla: false,
+    tallas: ["0L", "0M", "2L", "CH", "XL"],
   },
   {
     sublinea: "03",
@@ -2176,6 +2384,8 @@ export const POSICIONES_BORDADO = [
     diametro: 13.0,
     ancho: null,
     alto: null,
+    variaPorTalla: false,
+    tallas: ["0L", "0M", "2L", "CH", "XL"],
   },
   {
     sublinea: "03",
@@ -2185,6 +2395,8 @@ export const POSICIONES_BORDADO = [
     diametro: 13.0,
     ancho: null,
     alto: null,
+    variaPorTalla: false,
+    tallas: ["0L", "0M", "2L", "CH", "XL"],
   },
   {
     sublinea: "03",
@@ -2194,6 +2406,8 @@ export const POSICIONES_BORDADO = [
     diametro: 13.0,
     ancho: null,
     alto: null,
+    variaPorTalla: false,
+    tallas: ["0L", "0M", "2L", "CH", "XL"],
   },
   {
     sublinea: "03",
@@ -2203,6 +2417,8 @@ export const POSICIONES_BORDADO = [
     diametro: 13.0,
     ancho: null,
     alto: null,
+    variaPorTalla: false,
+    tallas: ["0L", "0M", "2L", "CH", "XL"],
   },
   {
     sublinea: "03",
@@ -2212,6 +2428,8 @@ export const POSICIONES_BORDADO = [
     diametro: null,
     ancho: 8.5,
     alto: 2.0,
+    variaPorTalla: false,
+    tallas: ["0L", "0M", "2L", "CH", "XL"],
   },
   {
     sublinea: "03",
@@ -2221,6 +2439,8 @@ export const POSICIONES_BORDADO = [
     diametro: null,
     ancho: 8.5,
     alto: 2.0,
+    variaPorTalla: false,
+    tallas: ["0L", "0M", "2L", "CH", "XL"],
   },
   {
     sublinea: "03",
@@ -2229,7 +2449,9 @@ export const POSICIONES_BORDADO = [
     usos: 55,
     diametro: null,
     ancho: 13.0,
-    alto: 58.0,
+    alto: 2.0,
+    variaPorTalla: false,
+    tallas: ["0L", "0M", "2L", "CH", "XL"],
   },
   {
     sublinea: "03",
@@ -2239,6 +2461,8 @@ export const POSICIONES_BORDADO = [
     diametro: null,
     ancho: 28.0,
     alto: 27.0,
+    variaPorTalla: false,
+    tallas: ["0L", "0M", "2L", "CH", "XL"],
   },
   {
     sublinea: "03",
@@ -2248,6 +2472,8 @@ export const POSICIONES_BORDADO = [
     diametro: 13.0,
     ancho: null,
     alto: null,
+    variaPorTalla: false,
+    tallas: ["0L", "0M", "2L", "CH", "XL"],
   },
   {
     sublinea: "03",
@@ -2257,6 +2483,8 @@ export const POSICIONES_BORDADO = [
     diametro: 13.0,
     ancho: null,
     alto: null,
+    variaPorTalla: false,
+    tallas: ["0L", "0M", "2L", "CH", "XL"],
   },
   {
     sublinea: "03",
@@ -2264,8 +2492,10 @@ export const POSICIONES_BORDADO = [
     descripcion: "BORDAR TEXTO CENTRADO A 4 CM DEL CUELLO HACIA ABAJO",
     usos: 55,
     diametro: null,
-    ancho: 36.0,
-    alto: 35.0,
+    ancho: 27.0,
+    alto: 27.0,
+    variaPorTalla: false,
+    tallas: ["0L", "0M", "2L", "CH", "XL"],
   },
   {
     sublinea: "03",
@@ -2276,6 +2506,8 @@ export const POSICIONES_BORDADO = [
     diametro: null,
     ancho: 28.0,
     alto: 27.0,
+    variaPorTalla: false,
+    tallas: ["0L", "0M", "2L", "CH", "XL"],
   },
   {
     sublinea: "03",
@@ -2285,6 +2517,8 @@ export const POSICIONES_BORDADO = [
     diametro: null,
     ancho: 28.0,
     alto: 27.0,
+    variaPorTalla: false,
+    tallas: ["0L", "0M", "2L", "CH", "XL"],
   },
   {
     sublinea: "03",
@@ -2294,6 +2528,8 @@ export const POSICIONES_BORDADO = [
     diametro: 13.0,
     ancho: null,
     alto: null,
+    variaPorTalla: false,
+    tallas: ["0L", "0M", "2L", "CH", "XL"],
   },
   {
     sublinea: "03",
@@ -2303,6 +2539,8 @@ export const POSICIONES_BORDADO = [
     diametro: 13.0,
     ancho: null,
     alto: null,
+    variaPorTalla: false,
+    tallas: ["0L", "0M", "2L", "CH", "XL"],
   },
   {
     sublinea: "03",
@@ -2312,6 +2550,8 @@ export const POSICIONES_BORDADO = [
     diametro: null,
     ancho: 28.0,
     alto: 27.0,
+    variaPorTalla: false,
+    tallas: ["0L", "0M", "2L", "CH", "XL"],
   },
   {
     sublinea: "03",
@@ -2321,6 +2561,8 @@ export const POSICIONES_BORDADO = [
     diametro: 13.0,
     ancho: null,
     alto: null,
+    variaPorTalla: false,
+    tallas: ["0L", "0M", "2L", "CH", "XL"],
   },
   {
     sublinea: "03",
@@ -2330,6 +2572,8 @@ export const POSICIONES_BORDADO = [
     diametro: 11.0,
     ancho: null,
     alto: null,
+    variaPorTalla: false,
+    tallas: ["0L", "0M", "2L", "CH", "XL"],
   },
   {
     sublinea: "03",
@@ -2339,6 +2583,8 @@ export const POSICIONES_BORDADO = [
     diametro: 13.0,
     ancho: null,
     alto: null,
+    variaPorTalla: false,
+    tallas: ["0L", "0M", "2L", "CH", "XL"],
   },
   {
     sublinea: "03",
@@ -2348,6 +2594,8 @@ export const POSICIONES_BORDADO = [
     diametro: 13.0,
     ancho: null,
     alto: null,
+    variaPorTalla: false,
+    tallas: ["0L", "0M", "2L", "CH", "XL"],
   },
   {
     sublinea: "03",
@@ -2357,6 +2605,8 @@ export const POSICIONES_BORDADO = [
     diametro: null,
     ancho: 8.0,
     alto: 25.0,
+    variaPorTalla: false,
+    tallas: ["0L", "0M", "2L", "CH", "XL"],
   },
   {
     sublinea: "03",
@@ -2366,6 +2616,8 @@ export const POSICIONES_BORDADO = [
     diametro: null,
     ancho: 28.0,
     alto: 27.0,
+    variaPorTalla: false,
+    tallas: ["0L", "0M", "2L", "CH", "XL"],
   },
   {
     sublinea: "05",
@@ -2375,6 +2627,8 @@ export const POSICIONES_BORDADO = [
     diametro: null,
     ancho: 30.0,
     alto: 5.0,
+    variaPorTalla: false,
+    tallas: ["0L", "0M", "2L", "CH", "XL"],
   },
   {
     sublinea: "05",
@@ -2385,6 +2639,8 @@ export const POSICIONES_BORDADO = [
     diametro: null,
     ancho: 35.0,
     alto: 27.0,
+    variaPorTalla: false,
+    tallas: ["0L", "0M", "2L", "CH", "XL"],
   },
   {
     sublinea: "07",
@@ -2394,6 +2650,8 @@ export const POSICIONES_BORDADO = [
     diametro: 11.0,
     ancho: null,
     alto: null,
+    variaPorTalla: false,
+    tallas: ["0L", "0M", "2L", "CH", "XL"],
   },
   {
     sublinea: "08",
@@ -2403,6 +2661,8 @@ export const POSICIONES_BORDADO = [
     diametro: 11.0,
     ancho: null,
     alto: null,
+    variaPorTalla: false,
+    tallas: ["0L", "0M", "2L", "CH", "XL"],
   },
   {
     sublinea: "08",
@@ -2412,6 +2672,5139 @@ export const POSICIONES_BORDADO = [
     diametro: 13.0,
     ancho: null,
     alto: null,
+    variaPorTalla: false,
+    tallas: ["0L", "0M", "2L", "CH", "XL"],
+  },
+] as const;
+
+/** La medida de cada posicion TALLA POR TALLA. POSICIONES_BORDADO trae la menor,
+ *  que es la unica que se puede prometer sin saber la talla; esta es la completa. */
+export const MEDIDAS_POR_TALLA = [
+  {
+    sublinea: "01",
+    clave: "4C",
+    tallas: {
+      "0L": {
+        diametro: 11.0,
+        ancho: null,
+        alto: null,
+      },
+      "0M": {
+        diametro: 11.0,
+        ancho: null,
+        alto: null,
+      },
+      "2L": {
+        diametro: 11.0,
+        ancho: null,
+        alto: null,
+      },
+      "3L": {
+        diametro: 11.0,
+        ancho: null,
+        alto: null,
+      },
+      "4L": {
+        diametro: 11.0,
+        ancho: null,
+        alto: null,
+      },
+      CH: {
+        diametro: 11.0,
+        ancho: null,
+        alto: null,
+      },
+      XL: {
+        diametro: 11.0,
+        ancho: null,
+        alto: null,
+      },
+    },
+  },
+  {
+    sublinea: "01",
+    clave: "95",
+    tallas: {
+      "0L": {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      "0M": {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      "0S": {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      "2L": {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      "3L": {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      CH: {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      XL: {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      XS: {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+    },
+  },
+  {
+    sublinea: "01",
+    clave: "98",
+    tallas: {
+      "0L": {
+        diametro: null,
+        ancho: 27.0,
+        alto: 27.0,
+      },
+      "0M": {
+        diametro: null,
+        ancho: 27.0,
+        alto: 27.0,
+      },
+      "2L": {
+        diametro: null,
+        ancho: 27.0,
+        alto: 27.0,
+      },
+      "3L": {
+        diametro: null,
+        ancho: 27.0,
+        alto: 27.0,
+      },
+      "4L": {
+        diametro: null,
+        ancho: 27.0,
+        alto: 27.0,
+      },
+      CH: {
+        diametro: null,
+        ancho: 27.0,
+        alto: 27.0,
+      },
+      XL: {
+        diametro: null,
+        ancho: 27.0,
+        alto: 27.0,
+      },
+      XS: {
+        diametro: null,
+        ancho: 27.0,
+        alto: 27.0,
+      },
+    },
+  },
+  {
+    sublinea: "01",
+    clave: "BX",
+    tallas: {
+      "0L": {
+        diametro: null,
+        ancho: 28.0,
+        alto: 27.0,
+      },
+      "0M": {
+        diametro: null,
+        ancho: 28.0,
+        alto: 27.0,
+      },
+      "2L": {
+        diametro: null,
+        ancho: 28.0,
+        alto: 27.0,
+      },
+      CH: {
+        diametro: null,
+        ancho: 28.0,
+        alto: 27.0,
+      },
+      XL: {
+        diametro: null,
+        ancho: 28.0,
+        alto: 27.0,
+      },
+    },
+  },
+  {
+    sublinea: "01",
+    clave: "DZ",
+    tallas: {
+      "0L": {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      "0M": {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      "2L": {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      "3L": {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      CH: {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      XL: {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      XS: {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+    },
+  },
+  {
+    sublinea: "01",
+    clave: "E1",
+    tallas: {
+      "0L": {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      "0M": {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      "2L": {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      CH: {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      XL: {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+    },
+  },
+  {
+    sublinea: "01",
+    clave: "ES",
+    tallas: {
+      "0L": {
+        diametro: 11.0,
+        ancho: null,
+        alto: null,
+      },
+      "0M": {
+        diametro: 11.0,
+        ancho: null,
+        alto: null,
+      },
+      "2L": {
+        diametro: 11.0,
+        ancho: null,
+        alto: null,
+      },
+      CH: {
+        diametro: 11.0,
+        ancho: null,
+        alto: null,
+      },
+      XL: {
+        diametro: 11.0,
+        ancho: null,
+        alto: null,
+      },
+    },
+  },
+  {
+    sublinea: "01",
+    clave: "EU",
+    tallas: {
+      "0L": {
+        diametro: 11.0,
+        ancho: null,
+        alto: null,
+      },
+      "0M": {
+        diametro: 11.0,
+        ancho: null,
+        alto: null,
+      },
+      "2L": {
+        diametro: 11.0,
+        ancho: null,
+        alto: null,
+      },
+      "3L": {
+        diametro: 11.0,
+        ancho: null,
+        alto: null,
+      },
+      CH: {
+        diametro: 11.0,
+        ancho: null,
+        alto: null,
+      },
+      XL: {
+        diametro: 11.0,
+        ancho: null,
+        alto: null,
+      },
+    },
+  },
+  {
+    sublinea: "01",
+    clave: "EW",
+    tallas: {
+      "0L": {
+        diametro: 11.0,
+        ancho: null,
+        alto: null,
+      },
+      "0M": {
+        diametro: 11.0,
+        ancho: null,
+        alto: null,
+      },
+      "2L": {
+        diametro: 11.0,
+        ancho: null,
+        alto: null,
+      },
+      "3L": {
+        diametro: 11.0,
+        ancho: null,
+        alto: null,
+      },
+      CH: {
+        diametro: 11.0,
+        ancho: null,
+        alto: null,
+      },
+      XL: {
+        diametro: 11.0,
+        ancho: null,
+        alto: null,
+      },
+    },
+  },
+  {
+    sublinea: "01",
+    clave: "EX",
+    tallas: {
+      "0L": {
+        diametro: 11.0,
+        ancho: null,
+        alto: null,
+      },
+      "0M": {
+        diametro: 11.0,
+        ancho: null,
+        alto: null,
+      },
+      "0S": {
+        diametro: 11.0,
+        ancho: null,
+        alto: null,
+      },
+      "2L": {
+        diametro: 11.0,
+        ancho: null,
+        alto: null,
+      },
+      "3L": {
+        diametro: 11.0,
+        ancho: null,
+        alto: null,
+      },
+      "4L": {
+        diametro: 11.0,
+        ancho: null,
+        alto: null,
+      },
+      CH: {
+        diametro: 11.0,
+        ancho: null,
+        alto: null,
+      },
+      XL: {
+        diametro: 11.0,
+        ancho: null,
+        alto: null,
+      },
+      XS: {
+        diametro: 11.0,
+        ancho: null,
+        alto: null,
+      },
+    },
+  },
+  {
+    sublinea: "01",
+    clave: "G9",
+    tallas: {
+      "0L": {
+        diametro: null,
+        ancho: 24.0,
+        alto: 27.0,
+      },
+      "0M": {
+        diametro: null,
+        ancho: 24.0,
+        alto: 27.0,
+      },
+      "2L": {
+        diametro: null,
+        ancho: 24.0,
+        alto: 27.0,
+      },
+      "3L": {
+        diametro: null,
+        ancho: 24.0,
+        alto: 27.0,
+      },
+      "4L": {
+        diametro: null,
+        ancho: 24.0,
+        alto: 27.0,
+      },
+      CH: {
+        diametro: null,
+        ancho: 24.0,
+        alto: 27.0,
+      },
+      XL: {
+        diametro: null,
+        ancho: 24.0,
+        alto: 27.0,
+      },
+      XS: {
+        diametro: null,
+        ancho: 24.0,
+        alto: 27.0,
+      },
+    },
+  },
+  {
+    sublinea: "01",
+    clave: "GY",
+    tallas: {
+      "0L": {
+        diametro: 11.0,
+        ancho: null,
+        alto: null,
+      },
+      "0M": {
+        diametro: 11.0,
+        ancho: null,
+        alto: null,
+      },
+      "2L": {
+        diametro: 11.0,
+        ancho: null,
+        alto: null,
+      },
+      "3L": {
+        diametro: 11.0,
+        ancho: null,
+        alto: null,
+      },
+      CH: {
+        diametro: 11.0,
+        ancho: null,
+        alto: null,
+      },
+      XL: {
+        diametro: 11.0,
+        ancho: null,
+        alto: null,
+      },
+    },
+  },
+  {
+    sublinea: "01",
+    clave: "H8",
+    tallas: {
+      "0L": {
+        diametro: 11.0,
+        ancho: null,
+        alto: null,
+      },
+      "0M": {
+        diametro: 11.0,
+        ancho: null,
+        alto: null,
+      },
+      "2L": {
+        diametro: 11.0,
+        ancho: null,
+        alto: null,
+      },
+      "3L": {
+        diametro: 11.0,
+        ancho: null,
+        alto: null,
+      },
+      CH: {
+        diametro: 11.0,
+        ancho: null,
+        alto: null,
+      },
+      XL: {
+        diametro: 11.0,
+        ancho: null,
+        alto: null,
+      },
+    },
+  },
+  {
+    sublinea: "01",
+    clave: "I2",
+    tallas: {
+      "0L": {
+        diametro: null,
+        ancho: 27.0,
+        alto: 27.0,
+      },
+      "0M": {
+        diametro: null,
+        ancho: 27.0,
+        alto: 27.0,
+      },
+      "2L": {
+        diametro: null,
+        ancho: 27.0,
+        alto: 27.0,
+      },
+      "3L": {
+        diametro: null,
+        ancho: 27.0,
+        alto: 27.0,
+      },
+      CH: {
+        diametro: null,
+        ancho: 27.0,
+        alto: 27.0,
+      },
+      XL: {
+        diametro: null,
+        ancho: 27.0,
+        alto: 27.0,
+      },
+      XS: {
+        diametro: null,
+        ancho: 27.0,
+        alto: 27.0,
+      },
+    },
+  },
+  {
+    sublinea: "01",
+    clave: "IY",
+    tallas: {
+      "0L": {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      "0M": {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      "2L": {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      CH: {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      XL: {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      XS: {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+    },
+  },
+  {
+    sublinea: "01",
+    clave: "JY",
+    tallas: {
+      "0L": {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      "0M": {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      "2L": {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      CH: {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      XL: {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      XS: {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+    },
+  },
+  {
+    sublinea: "01",
+    clave: "KG",
+    tallas: {
+      "0L": {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      "0M": {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      "2L": {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      "3L": {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      "4L": {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      CH: {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      XL: {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      XS: {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+    },
+  },
+  {
+    sublinea: "01",
+    clave: "ME",
+    tallas: {
+      "0L": {
+        diametro: 11.0,
+        ancho: null,
+        alto: null,
+      },
+      "0M": {
+        diametro: 11.0,
+        ancho: null,
+        alto: null,
+      },
+      "2L": {
+        diametro: 11.0,
+        ancho: null,
+        alto: null,
+      },
+      "3L": {
+        diametro: 11.0,
+        ancho: null,
+        alto: null,
+      },
+      CH: {
+        diametro: 11.0,
+        ancho: null,
+        alto: null,
+      },
+      XL: {
+        diametro: 11.0,
+        ancho: null,
+        alto: null,
+      },
+    },
+  },
+  {
+    sublinea: "01",
+    clave: "N1",
+    tallas: {
+      "0L": {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      "0M": {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      "2L": {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      CH: {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      XL: {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      XS: {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+    },
+  },
+  {
+    sublinea: "01",
+    clave: "PU",
+    tallas: {
+      "0L": {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      "0M": {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      "0S": {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      "2L": {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      "3L": {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      CH: {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      XL: {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      XS: {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+    },
+  },
+  {
+    sublinea: "01",
+    clave: "PV",
+    tallas: {
+      "0L": {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      "0M": {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      "2L": {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      CH: {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      XL: {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+    },
+  },
+  {
+    sublinea: "01",
+    clave: "PW",
+    tallas: {
+      "0L": {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      "0M": {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      "2L": {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      CH: {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      XL: {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+    },
+  },
+  {
+    sublinea: "01",
+    clave: "RP",
+    tallas: {
+      "0L": {
+        diametro: null,
+        ancho: 27.0,
+        alto: 27.0,
+      },
+      "0M": {
+        diametro: null,
+        ancho: 27.0,
+        alto: 27.0,
+      },
+      "2L": {
+        diametro: null,
+        ancho: 27.0,
+        alto: 27.0,
+      },
+      "3L": {
+        diametro: null,
+        ancho: 27.0,
+        alto: 27.0,
+      },
+      CH: {
+        diametro: null,
+        ancho: 27.0,
+        alto: 27.0,
+      },
+      XL: {
+        diametro: null,
+        ancho: 27.0,
+        alto: 27.0,
+      },
+      XS: {
+        diametro: null,
+        ancho: 27.0,
+        alto: 27.0,
+      },
+    },
+  },
+  {
+    sublinea: "01",
+    clave: "XJ",
+    tallas: {
+      "0L": {
+        diametro: 11.0,
+        ancho: null,
+        alto: null,
+      },
+      "0M": {
+        diametro: 11.0,
+        ancho: null,
+        alto: null,
+      },
+      "2L": {
+        diametro: 11.0,
+        ancho: null,
+        alto: null,
+      },
+      "3L": {
+        diametro: 11.0,
+        ancho: null,
+        alto: null,
+      },
+      CH: {
+        diametro: 11.0,
+        ancho: null,
+        alto: null,
+      },
+      XL: {
+        diametro: 11.0,
+        ancho: null,
+        alto: null,
+      },
+    },
+  },
+  {
+    sublinea: "01",
+    clave: "XN",
+    tallas: {
+      "0L": {
+        diametro: 11.0,
+        ancho: null,
+        alto: null,
+      },
+      "0M": {
+        diametro: 11.0,
+        ancho: null,
+        alto: null,
+      },
+      "2L": {
+        diametro: 11.0,
+        ancho: null,
+        alto: null,
+      },
+      "3L": {
+        diametro: 11.0,
+        ancho: null,
+        alto: null,
+      },
+      CH: {
+        diametro: 11.0,
+        ancho: null,
+        alto: null,
+      },
+      XL: {
+        diametro: 11.0,
+        ancho: null,
+        alto: null,
+      },
+    },
+  },
+  {
+    sublinea: "03",
+    clave: "2J",
+    tallas: {
+      "0L": {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      "0M": {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      "2L": {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      "3L": {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      CH: {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      XL: {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+    },
+  },
+  {
+    sublinea: "03",
+    clave: "2K",
+    tallas: {
+      "0L": {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      "0M": {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      "2L": {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      CH: {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      XL: {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+    },
+  },
+  {
+    sublinea: "03",
+    clave: "2U",
+    tallas: {
+      "0L": {
+        diametro: null,
+        ancho: 2.0,
+        alto: 2.0,
+      },
+      "0M": {
+        diametro: null,
+        ancho: 2.0,
+        alto: 2.0,
+      },
+      "2L": {
+        diametro: null,
+        ancho: 2.0,
+        alto: 2.0,
+      },
+      CH: {
+        diametro: null,
+        ancho: 2.0,
+        alto: 2.0,
+      },
+      XL: {
+        diametro: null,
+        ancho: 2.0,
+        alto: 2.0,
+      },
+    },
+  },
+  {
+    sublinea: "03",
+    clave: "2V",
+    tallas: {
+      "0L": {
+        diametro: null,
+        ancho: 2.0,
+        alto: 2.0,
+      },
+      "0M": {
+        diametro: null,
+        ancho: 2.0,
+        alto: 2.0,
+      },
+      "2L": {
+        diametro: null,
+        ancho: 2.0,
+        alto: 2.0,
+      },
+      CH: {
+        diametro: null,
+        ancho: 2.0,
+        alto: 2.0,
+      },
+      XL: {
+        diametro: null,
+        ancho: 2.0,
+        alto: 2.0,
+      },
+    },
+  },
+  {
+    sublinea: "03",
+    clave: "3B",
+    tallas: {
+      "0L": {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      "0M": {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      "2L": {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      CH: {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      XL: {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+    },
+  },
+  {
+    sublinea: "03",
+    clave: "3C",
+    tallas: {
+      "0L": {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      "0M": {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      "2L": {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      CH: {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      XL: {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+    },
+  },
+  {
+    sublinea: "03",
+    clave: "3K",
+    tallas: {
+      "0L": {
+        diametro: null,
+        ancho: 8.0,
+        alto: 25.0,
+      },
+      "0M": {
+        diametro: null,
+        ancho: 8.0,
+        alto: 25.0,
+      },
+      "2L": {
+        diametro: null,
+        ancho: 8.0,
+        alto: 25.0,
+      },
+      CH: {
+        diametro: null,
+        ancho: 8.0,
+        alto: 25.0,
+      },
+      XL: {
+        diametro: null,
+        ancho: 8.0,
+        alto: 25.0,
+      },
+    },
+  },
+  {
+    sublinea: "03",
+    clave: "3X",
+    tallas: {
+      "0L": {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      "0M": {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      "2L": {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      CH: {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      XL: {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+    },
+  },
+  {
+    sublinea: "03",
+    clave: "4C",
+    tallas: {
+      "0L": {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      "0M": {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      "2L": {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      CH: {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      XL: {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+    },
+  },
+  {
+    sublinea: "03",
+    clave: "4D",
+    tallas: {
+      "0L": {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      "0M": {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      "2L": {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      CH: {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      XL: {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+    },
+  },
+  {
+    sublinea: "03",
+    clave: "4J",
+    tallas: {
+      "0L": {
+        diametro: null,
+        ancho: 28.0,
+        alto: 27.0,
+      },
+      "0M": {
+        diametro: null,
+        ancho: 28.0,
+        alto: 27.0,
+      },
+      "2L": {
+        diametro: null,
+        ancho: 28.0,
+        alto: 27.0,
+      },
+      CH: {
+        diametro: null,
+        ancho: 28.0,
+        alto: 27.0,
+      },
+      XL: {
+        diametro: null,
+        ancho: 28.0,
+        alto: 27.0,
+      },
+      XS: {
+        diametro: null,
+        ancho: 28.0,
+        alto: 27.0,
+      },
+    },
+  },
+  {
+    sublinea: "03",
+    clave: "5I",
+    tallas: {
+      "0L": {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      "0M": {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      "2L": {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      CH: {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      XL: {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+    },
+  },
+  {
+    sublinea: "03",
+    clave: "5J",
+    tallas: {
+      "0L": {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      "0M": {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      "2L": {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      CH: {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      XL: {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+    },
+  },
+  {
+    sublinea: "03",
+    clave: "9F",
+    tallas: {
+      "0L": {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      "0M": {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      "2L": {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      CH: {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      XL: {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+    },
+  },
+  {
+    sublinea: "03",
+    clave: "9Z",
+    tallas: {
+      "0L": {
+        diametro: 11.0,
+        ancho: null,
+        alto: null,
+      },
+      "0M": {
+        diametro: 11.0,
+        ancho: null,
+        alto: null,
+      },
+      "2L": {
+        diametro: 11.0,
+        ancho: null,
+        alto: null,
+      },
+      CH: {
+        diametro: 11.0,
+        ancho: null,
+        alto: null,
+      },
+      XL: {
+        diametro: 11.0,
+        ancho: null,
+        alto: null,
+      },
+    },
+  },
+  {
+    sublinea: "03",
+    clave: "A0",
+    tallas: {
+      "0L": {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      "0M": {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      "2L": {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      "3L": {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      "4L": {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      CH: {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      XL: {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+    },
+  },
+  {
+    sublinea: "03",
+    clave: "A1",
+    tallas: {
+      "0L": {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      "0M": {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      "2L": {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      "3L": {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      "4L": {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      CH: {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      XL: {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+    },
+  },
+  {
+    sublinea: "03",
+    clave: "A2",
+    tallas: {
+      "0L": {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      "0M": {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      "2L": {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      "3L": {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      "4L": {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      CH: {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      XL: {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+    },
+  },
+  {
+    sublinea: "03",
+    clave: "A3",
+    tallas: {
+      "0L": {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      "0M": {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      "2L": {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      CH: {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      XL: {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+    },
+  },
+  {
+    sublinea: "03",
+    clave: "A5",
+    tallas: {
+      "0L": {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      "0M": {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      "2L": {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      CH: {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      XL: {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+    },
+  },
+  {
+    sublinea: "03",
+    clave: "A7",
+    tallas: {
+      "0L": {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      "0M": {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      "2L": {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      CH: {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      XL: {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+    },
+  },
+  {
+    sublinea: "03",
+    clave: "A8",
+    tallas: {
+      "0L": {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      "0M": {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      "0S": {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      "2L": {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      CH: {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      XL: {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      XS: {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+    },
+  },
+  {
+    sublinea: "03",
+    clave: "A9",
+    tallas: {
+      "0L": {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      "0M": {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      "2L": {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      CH: {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      XL: {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+    },
+  },
+  {
+    sublinea: "03",
+    clave: "AM",
+    tallas: {
+      "0L": {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      "0M": {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      "2L": {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      CH: {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      XL: {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+    },
+  },
+  {
+    sublinea: "03",
+    clave: "B0",
+    tallas: {
+      "0L": {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      "0M": {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      "2L": {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      CH: {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      XL: {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      XS: {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+    },
+  },
+  {
+    sublinea: "03",
+    clave: "B1",
+    tallas: {
+      "0L": {
+        diametro: 11.0,
+        ancho: null,
+        alto: null,
+      },
+      "0M": {
+        diametro: 11.0,
+        ancho: null,
+        alto: null,
+      },
+      "2L": {
+        diametro: 11.0,
+        ancho: null,
+        alto: null,
+      },
+      "3L": {
+        diametro: 11.0,
+        ancho: null,
+        alto: null,
+      },
+      "4L": {
+        diametro: 11.0,
+        ancho: null,
+        alto: null,
+      },
+      CH: {
+        diametro: 11.0,
+        ancho: null,
+        alto: null,
+      },
+      XL: {
+        diametro: 11.0,
+        ancho: null,
+        alto: null,
+      },
+    },
+  },
+  {
+    sublinea: "03",
+    clave: "B2",
+    tallas: {
+      "0L": {
+        diametro: 11.0,
+        ancho: null,
+        alto: null,
+      },
+      "0M": {
+        diametro: 11.0,
+        ancho: null,
+        alto: null,
+      },
+      "2L": {
+        diametro: 11.0,
+        ancho: null,
+        alto: null,
+      },
+      "3L": {
+        diametro: 11.0,
+        ancho: null,
+        alto: null,
+      },
+      "4L": {
+        diametro: 11.0,
+        ancho: null,
+        alto: null,
+      },
+      CH: {
+        diametro: 11.0,
+        ancho: null,
+        alto: null,
+      },
+      XL: {
+        diametro: 11.0,
+        ancho: null,
+        alto: null,
+      },
+    },
+  },
+  {
+    sublinea: "03",
+    clave: "B3",
+    tallas: {
+      "0L": {
+        diametro: null,
+        ancho: 8.5,
+        alto: 2.0,
+      },
+      "0M": {
+        diametro: null,
+        ancho: 8.5,
+        alto: 2.0,
+      },
+      "2L": {
+        diametro: null,
+        ancho: 8.5,
+        alto: 2.0,
+      },
+      CH: {
+        diametro: null,
+        ancho: 8.5,
+        alto: 2.0,
+      },
+      XL: {
+        diametro: null,
+        ancho: 8.5,
+        alto: 2.0,
+      },
+    },
+  },
+  {
+    sublinea: "03",
+    clave: "B4",
+    tallas: {
+      "0L": {
+        diametro: null,
+        ancho: 8.5,
+        alto: 2.0,
+      },
+      "0M": {
+        diametro: null,
+        ancho: 8.5,
+        alto: 2.0,
+      },
+      "2L": {
+        diametro: null,
+        ancho: 8.5,
+        alto: 2.0,
+      },
+      CH: {
+        diametro: null,
+        ancho: 8.5,
+        alto: 2.0,
+      },
+      XL: {
+        diametro: null,
+        ancho: 8.5,
+        alto: 2.0,
+      },
+    },
+  },
+  {
+    sublinea: "03",
+    clave: "B6",
+    tallas: {
+      "0L": {
+        diametro: null,
+        ancho: 13.0,
+        alto: 2.0,
+      },
+      "0M": {
+        diametro: null,
+        ancho: 13.0,
+        alto: 2.0,
+      },
+      "2L": {
+        diametro: null,
+        ancho: 13.0,
+        alto: 2.0,
+      },
+      CH: {
+        diametro: null,
+        ancho: 13.0,
+        alto: 2.0,
+      },
+      XL: {
+        diametro: null,
+        ancho: 13.0,
+        alto: 2.0,
+      },
+    },
+  },
+  {
+    sublinea: "03",
+    clave: "B7",
+    tallas: {
+      "0L": {
+        diametro: null,
+        ancho: 28.0,
+        alto: 27.0,
+      },
+      "0M": {
+        diametro: null,
+        ancho: 28.0,
+        alto: 27.0,
+      },
+      "2L": {
+        diametro: null,
+        ancho: 28.0,
+        alto: 27.0,
+      },
+      CH: {
+        diametro: null,
+        ancho: 28.0,
+        alto: 27.0,
+      },
+      XL: {
+        diametro: null,
+        ancho: 28.0,
+        alto: 27.0,
+      },
+    },
+  },
+  {
+    sublinea: "03",
+    clave: "B8",
+    tallas: {
+      "0L": {
+        diametro: null,
+        ancho: 28.0,
+        alto: 27.0,
+      },
+      "0M": {
+        diametro: null,
+        ancho: 28.0,
+        alto: 27.0,
+      },
+      "0S": {
+        diametro: null,
+        ancho: 28.0,
+        alto: 27.0,
+      },
+      "2L": {
+        diametro: null,
+        ancho: 28.0,
+        alto: 27.0,
+      },
+      "3L": {
+        diametro: null,
+        ancho: 28.0,
+        alto: 27.0,
+      },
+      "4L": {
+        diametro: null,
+        ancho: 28.0,
+        alto: 27.0,
+      },
+      CH: {
+        diametro: null,
+        ancho: 28.0,
+        alto: 27.0,
+      },
+      XL: {
+        diametro: null,
+        ancho: 28.0,
+        alto: 27.0,
+      },
+      XS: {
+        diametro: null,
+        ancho: 28.0,
+        alto: 27.0,
+      },
+    },
+  },
+  {
+    sublinea: "03",
+    clave: "C0",
+    tallas: {
+      "0L": {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      "0M": {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      "2L": {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      CH: {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      XL: {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+    },
+  },
+  {
+    sublinea: "03",
+    clave: "C1",
+    tallas: {
+      "0L": {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      "0M": {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      "2L": {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      CH: {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      XL: {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+    },
+  },
+  {
+    sublinea: "03",
+    clave: "C2",
+    tallas: {
+      "0L": {
+        diametro: null,
+        ancho: 27.0,
+        alto: 27.0,
+      },
+      "0M": {
+        diametro: null,
+        ancho: 27.0,
+        alto: 27.0,
+      },
+      "2L": {
+        diametro: null,
+        ancho: 27.0,
+        alto: 27.0,
+      },
+      CH: {
+        diametro: null,
+        ancho: 27.0,
+        alto: 27.0,
+      },
+      XL: {
+        diametro: null,
+        ancho: 27.0,
+        alto: 27.0,
+      },
+    },
+  },
+  {
+    sublinea: "03",
+    clave: "C3",
+    tallas: {
+      "0L": {
+        diametro: null,
+        ancho: 28.0,
+        alto: 27.0,
+      },
+      "0M": {
+        diametro: null,
+        ancho: 28.0,
+        alto: 27.0,
+      },
+      "2L": {
+        diametro: null,
+        ancho: 28.0,
+        alto: 27.0,
+      },
+      CH: {
+        diametro: null,
+        ancho: 28.0,
+        alto: 27.0,
+      },
+      XL: {
+        diametro: null,
+        ancho: 28.0,
+        alto: 27.0,
+      },
+    },
+  },
+  {
+    sublinea: "03",
+    clave: "CV",
+    tallas: {
+      "0L": {
+        diametro: 11.0,
+        ancho: null,
+        alto: null,
+      },
+      "0M": {
+        diametro: 11.0,
+        ancho: null,
+        alto: null,
+      },
+      "2L": {
+        diametro: 11.0,
+        ancho: null,
+        alto: null,
+      },
+      "3L": {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      CH: {
+        diametro: 11.0,
+        ancho: null,
+        alto: null,
+      },
+      XL: {
+        diametro: 11.0,
+        ancho: null,
+        alto: null,
+      },
+    },
+  },
+  {
+    sublinea: "03",
+    clave: "CW",
+    tallas: {
+      "0L": {
+        diametro: 11.0,
+        ancho: null,
+        alto: null,
+      },
+      "0M": {
+        diametro: 11.0,
+        ancho: null,
+        alto: null,
+      },
+      "0S": {
+        diametro: 11.0,
+        ancho: null,
+        alto: null,
+      },
+      "2L": {
+        diametro: 11.0,
+        ancho: null,
+        alto: null,
+      },
+      CH: {
+        diametro: 11.0,
+        ancho: null,
+        alto: null,
+      },
+      XL: {
+        diametro: 11.0,
+        ancho: null,
+        alto: null,
+      },
+      XS: {
+        diametro: 11.0,
+        ancho: null,
+        alto: null,
+      },
+    },
+  },
+  {
+    sublinea: "03",
+    clave: "GD",
+    tallas: {
+      "0L": {
+        diametro: null,
+        ancho: 28.0,
+        alto: 27.0,
+      },
+      "0M": {
+        diametro: null,
+        ancho: 28.0,
+        alto: 27.0,
+      },
+      "0S": {
+        diametro: null,
+        ancho: 28.0,
+        alto: 27.0,
+      },
+      "2L": {
+        diametro: null,
+        ancho: 28.0,
+        alto: 27.0,
+      },
+      "3L": {
+        diametro: null,
+        ancho: 28.0,
+        alto: 27.0,
+      },
+      CH: {
+        diametro: null,
+        ancho: 28.0,
+        alto: 27.0,
+      },
+      XL: {
+        diametro: null,
+        ancho: 28.0,
+        alto: 27.0,
+      },
+      XS: {
+        diametro: null,
+        ancho: 28.0,
+        alto: 27.0,
+      },
+    },
+  },
+  {
+    sublinea: "03",
+    clave: "H2",
+    tallas: {
+      "0L": {
+        diametro: null,
+        ancho: 28.0,
+        alto: 27.0,
+      },
+      "0M": {
+        diametro: null,
+        ancho: 28.0,
+        alto: 27.0,
+      },
+      "2L": {
+        diametro: null,
+        ancho: 28.0,
+        alto: 27.0,
+      },
+      CH: {
+        diametro: null,
+        ancho: 28.0,
+        alto: 27.0,
+      },
+      XL: {
+        diametro: null,
+        ancho: 28.0,
+        alto: 27.0,
+      },
+    },
+  },
+  {
+    sublinea: "03",
+    clave: "NF",
+    tallas: {
+      "0L": {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      "0M": {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      "0S": {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      "2L": {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      "3L": {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      CH: {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      XL: {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      XS: {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+    },
+  },
+  {
+    sublinea: "03",
+    clave: "NU",
+    tallas: {
+      "0L": {
+        diametro: null,
+        ancho: 27.0,
+        alto: 27.0,
+      },
+      "0M": {
+        diametro: null,
+        ancho: 27.0,
+        alto: 27.0,
+      },
+      "0S": {
+        diametro: null,
+        ancho: 27.0,
+        alto: 27.0,
+      },
+      "2L": {
+        diametro: null,
+        ancho: 27.0,
+        alto: 27.0,
+      },
+      "3L": {
+        diametro: null,
+        ancho: 27.0,
+        alto: 27.0,
+      },
+      "4L": {
+        diametro: null,
+        ancho: 27.0,
+        alto: 27.0,
+      },
+      CH: {
+        diametro: null,
+        ancho: 27.0,
+        alto: 27.0,
+      },
+      XL: {
+        diametro: null,
+        ancho: 27.0,
+        alto: 27.0,
+      },
+      XS: {
+        diametro: null,
+        ancho: 27.0,
+        alto: 27.0,
+      },
+    },
+  },
+  {
+    sublinea: "03",
+    clave: "P1",
+    tallas: {
+      "0L": {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      "0M": {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      "2L": {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      CH: {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      XL: {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+    },
+  },
+  {
+    sublinea: "03",
+    clave: "PA",
+    tallas: {
+      "0L": {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      "0M": {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      "2L": {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      CH: {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      XL: {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+    },
+  },
+  {
+    sublinea: "03",
+    clave: "QE",
+    tallas: {
+      "0L": {
+        diametro: null,
+        ancho: 28.0,
+        alto: 27.0,
+      },
+      "0M": {
+        diametro: null,
+        ancho: 28.0,
+        alto: 27.0,
+      },
+      "2L": {
+        diametro: null,
+        ancho: 28.0,
+        alto: 27.0,
+      },
+      CH: {
+        diametro: null,
+        ancho: 28.0,
+        alto: 27.0,
+      },
+      XL: {
+        diametro: null,
+        ancho: 28.0,
+        alto: 27.0,
+      },
+    },
+  },
+  {
+    sublinea: "03",
+    clave: "RJ",
+    tallas: {
+      "0L": {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      "0M": {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      "2L": {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      CH: {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      XL: {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+    },
+  },
+  {
+    sublinea: "03",
+    clave: "RX",
+    tallas: {
+      "0L": {
+        diametro: 11.0,
+        ancho: null,
+        alto: null,
+      },
+      "0M": {
+        diametro: 11.0,
+        ancho: null,
+        alto: null,
+      },
+      "2L": {
+        diametro: 11.0,
+        ancho: null,
+        alto: null,
+      },
+      CH: {
+        diametro: 11.0,
+        ancho: null,
+        alto: null,
+      },
+      XL: {
+        diametro: 11.0,
+        ancho: null,
+        alto: null,
+      },
+    },
+  },
+  {
+    sublinea: "03",
+    clave: "TT",
+    tallas: {
+      "0L": {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      "0M": {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      "2L": {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      CH: {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      XL: {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+    },
+  },
+  {
+    sublinea: "03",
+    clave: "UU",
+    tallas: {
+      "0L": {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      "0M": {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      "2L": {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      CH: {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      XL: {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+    },
+  },
+  {
+    sublinea: "03",
+    clave: "VR",
+    tallas: {
+      "0L": {
+        diametro: null,
+        ancho: 27.0,
+        alto: 27.0,
+      },
+      "0M": {
+        diametro: null,
+        ancho: 27.0,
+        alto: 27.0,
+      },
+      "2L": {
+        diametro: null,
+        ancho: 27.0,
+        alto: 27.0,
+      },
+      "3L": {
+        diametro: null,
+        ancho: 27.0,
+        alto: 27.0,
+      },
+      "4L": {
+        diametro: null,
+        ancho: 27.0,
+        alto: 27.0,
+      },
+      CH: {
+        diametro: null,
+        ancho: 27.0,
+        alto: 27.0,
+      },
+      XL: {
+        diametro: null,
+        ancho: 27.0,
+        alto: 27.0,
+      },
+      XS: {
+        diametro: null,
+        ancho: 27.0,
+        alto: 27.0,
+      },
+    },
+  },
+  {
+    sublinea: "03",
+    clave: "WT",
+    tallas: {
+      "0L": {
+        diametro: 11.0,
+        ancho: null,
+        alto: null,
+      },
+      "0M": {
+        diametro: 11.0,
+        ancho: null,
+        alto: null,
+      },
+      "2L": {
+        diametro: 11.0,
+        ancho: null,
+        alto: null,
+      },
+      "3L": {
+        diametro: 11.0,
+        ancho: null,
+        alto: null,
+      },
+      CH: {
+        diametro: 11.0,
+        ancho: null,
+        alto: null,
+      },
+      XL: {
+        diametro: 11.0,
+        ancho: null,
+        alto: null,
+      },
+    },
+  },
+  {
+    sublinea: "03",
+    clave: "YC",
+    tallas: {
+      "0L": {
+        diametro: null,
+        ancho: 8.0,
+        alto: 25.0,
+      },
+      "0M": {
+        diametro: null,
+        ancho: 8.0,
+        alto: 25.0,
+      },
+      "2L": {
+        diametro: null,
+        ancho: 8.0,
+        alto: 25.0,
+      },
+      CH: {
+        diametro: null,
+        ancho: 8.0,
+        alto: 25.0,
+      },
+      XL: {
+        diametro: null,
+        ancho: 8.0,
+        alto: 25.0,
+      },
+    },
+  },
+  {
+    sublinea: "03",
+    clave: "ZR",
+    tallas: {
+      "0L": {
+        diametro: null,
+        ancho: 28.0,
+        alto: 27.0,
+      },
+      "0M": {
+        diametro: null,
+        ancho: 28.0,
+        alto: 27.0,
+      },
+      "2L": {
+        diametro: null,
+        ancho: 28.0,
+        alto: 27.0,
+      },
+      CH: {
+        diametro: null,
+        ancho: 28.0,
+        alto: 27.0,
+      },
+      XL: {
+        diametro: null,
+        ancho: 28.0,
+        alto: 27.0,
+      },
+    },
+  },
+  {
+    sublinea: "05",
+    clave: "2N",
+    tallas: {
+      "0L": {
+        diametro: null,
+        ancho: 13.0,
+        alto: 58.0,
+      },
+      "0M": {
+        diametro: null,
+        ancho: 13.0,
+        alto: 58.0,
+      },
+      "0S": {
+        diametro: null,
+        ancho: 13.0,
+        alto: 58.0,
+      },
+      "2L": {
+        diametro: null,
+        ancho: 13.0,
+        alto: 58.0,
+      },
+      "3L": {
+        diametro: null,
+        ancho: 13.0,
+        alto: 58.0,
+      },
+      CH: {
+        diametro: null,
+        ancho: 13.0,
+        alto: 58.0,
+      },
+      XL: {
+        diametro: null,
+        ancho: 13.0,
+        alto: 58.0,
+      },
+      XS: {
+        diametro: null,
+        ancho: 13.0,
+        alto: 58.0,
+      },
+    },
+  },
+  {
+    sublinea: "05",
+    clave: "2Z",
+    tallas: {
+      "0L": {
+        diametro: null,
+        ancho: 58.0,
+        alto: 35.0,
+      },
+      "0M": {
+        diametro: null,
+        ancho: 58.0,
+        alto: 35.0,
+      },
+      "0S": {
+        diametro: null,
+        ancho: 58.0,
+        alto: 35.0,
+      },
+      "2L": {
+        diametro: null,
+        ancho: 58.0,
+        alto: 35.0,
+      },
+      "3L": {
+        diametro: null,
+        ancho: 58.0,
+        alto: 35.0,
+      },
+      "4L": {
+        diametro: null,
+        ancho: 58.0,
+        alto: 35.0,
+      },
+      CH: {
+        diametro: null,
+        ancho: 58.0,
+        alto: 35.0,
+      },
+      XL: {
+        diametro: null,
+        ancho: 58.0,
+        alto: 35.0,
+      },
+      XS: {
+        diametro: null,
+        ancho: 58.0,
+        alto: 35.0,
+      },
+    },
+  },
+  {
+    sublinea: "05",
+    clave: "6L",
+    tallas: {
+      "0L": {
+        diametro: null,
+        ancho: 58.0,
+        alto: 58.0,
+      },
+      "0M": {
+        diametro: null,
+        ancho: 58.0,
+        alto: 58.0,
+      },
+      "0S": {
+        diametro: null,
+        ancho: 58.0,
+        alto: 58.0,
+      },
+      "2L": {
+        diametro: null,
+        ancho: 58.0,
+        alto: 58.0,
+      },
+      "3L": {
+        diametro: null,
+        ancho: 58.0,
+        alto: 58.0,
+      },
+      "4L": {
+        diametro: null,
+        ancho: 58.0,
+        alto: 58.0,
+      },
+      CH: {
+        diametro: null,
+        ancho: 58.0,
+        alto: 58.0,
+      },
+      XL: {
+        diametro: null,
+        ancho: 58.0,
+        alto: 58.0,
+      },
+      XS: {
+        diametro: null,
+        ancho: 58.0,
+        alto: 58.0,
+      },
+    },
+  },
+  {
+    sublinea: "05",
+    clave: "6T",
+    tallas: {
+      "0L": {
+        diametro: null,
+        ancho: 38.0,
+        alto: 1.5,
+      },
+      "0M": {
+        diametro: null,
+        ancho: 38.0,
+        alto: 1.5,
+      },
+      "2L": {
+        diametro: null,
+        ancho: 38.0,
+        alto: 1.5,
+      },
+      "3L": {
+        diametro: null,
+        ancho: 38.0,
+        alto: 1.5,
+      },
+      "4L": {
+        diametro: null,
+        ancho: 38.0,
+        alto: 1.5,
+      },
+      CH: {
+        diametro: null,
+        ancho: 38.0,
+        alto: 1.5,
+      },
+      XL: {
+        diametro: null,
+        ancho: 38.0,
+        alto: 1.5,
+      },
+      XS: {
+        diametro: null,
+        ancho: 38.0,
+        alto: 1.5,
+      },
+    },
+  },
+  {
+    sublinea: "05",
+    clave: "A1",
+    tallas: {
+      "0L": {
+        diametro: null,
+        ancho: 13.0,
+        alto: 13.0,
+      },
+      "0M": {
+        diametro: null,
+        ancho: 13.0,
+        alto: 13.0,
+      },
+      "2L": {
+        diametro: null,
+        ancho: 13.0,
+        alto: 13.0,
+      },
+      "3L": {
+        diametro: null,
+        ancho: 13.0,
+        alto: 13.0,
+      },
+      "4L": {
+        diametro: null,
+        ancho: 13.0,
+        alto: 13.0,
+      },
+      CH: {
+        diametro: null,
+        ancho: 13.0,
+        alto: 13.0,
+      },
+      XL: {
+        diametro: null,
+        ancho: 13.0,
+        alto: 13.0,
+      },
+      XS: {
+        diametro: null,
+        ancho: 13.0,
+        alto: 13.0,
+      },
+    },
+  },
+  {
+    sublinea: "05",
+    clave: "A2",
+    tallas: {
+      "0L": {
+        diametro: null,
+        ancho: 13.0,
+        alto: 13.0,
+      },
+      "0M": {
+        diametro: null,
+        ancho: 13.0,
+        alto: 13.0,
+      },
+      "0S": {
+        diametro: null,
+        ancho: 13.0,
+        alto: 13.0,
+      },
+      "2L": {
+        diametro: null,
+        ancho: 13.0,
+        alto: 13.0,
+      },
+      "3L": {
+        diametro: null,
+        ancho: 13.0,
+        alto: 13.0,
+      },
+      CH: {
+        diametro: null,
+        ancho: 13.0,
+        alto: 13.0,
+      },
+      XL: {
+        diametro: null,
+        ancho: 13.0,
+        alto: 13.0,
+      },
+      XS: {
+        diametro: null,
+        ancho: 13.0,
+        alto: 13.0,
+      },
+    },
+  },
+  {
+    sublinea: "05",
+    clave: "AE",
+    tallas: {
+      "0L": {
+        diametro: null,
+        ancho: 10.0,
+        alto: 40.0,
+      },
+      "0M": {
+        diametro: null,
+        ancho: 10.0,
+        alto: 40.0,
+      },
+      "2L": {
+        diametro: null,
+        ancho: 10.0,
+        alto: 40.0,
+      },
+      "3L": {
+        diametro: null,
+        ancho: 10.0,
+        alto: 40.0,
+      },
+      "4L": {
+        diametro: null,
+        ancho: 10.0,
+        alto: 40.0,
+      },
+      CH: {
+        diametro: null,
+        ancho: 10.0,
+        alto: 40.0,
+      },
+      XL: {
+        diametro: null,
+        ancho: 10.0,
+        alto: 40.0,
+      },
+      XS: {
+        diametro: null,
+        ancho: 10.0,
+        alto: 40.0,
+      },
+    },
+  },
+  {
+    sublinea: "05",
+    clave: "AU",
+    tallas: {
+      "0L": {
+        diametro: null,
+        ancho: 15.0,
+        alto: 15.0,
+      },
+      "0M": {
+        diametro: null,
+        ancho: 15.0,
+        alto: 15.0,
+      },
+      "2L": {
+        diametro: null,
+        ancho: 15.0,
+        alto: 15.0,
+      },
+      "3L": {
+        diametro: null,
+        ancho: 15.0,
+        alto: 15.0,
+      },
+      "4L": {
+        diametro: null,
+        ancho: 15.0,
+        alto: 15.0,
+      },
+      CH: {
+        diametro: null,
+        ancho: 15.0,
+        alto: 15.0,
+      },
+      XL: {
+        diametro: null,
+        ancho: 15.0,
+        alto: 15.0,
+      },
+      XS: {
+        diametro: null,
+        ancho: 15.0,
+        alto: 15.0,
+      },
+    },
+  },
+  {
+    sublinea: "05",
+    clave: "B2",
+    tallas: {
+      "0L": {
+        diametro: null,
+        ancho: 11.0,
+        alto: 13.0,
+      },
+      "0M": {
+        diametro: null,
+        ancho: 11.0,
+        alto: 13.0,
+      },
+      "0S": {
+        diametro: null,
+        ancho: 11.0,
+        alto: 13.0,
+      },
+      "2L": {
+        diametro: null,
+        ancho: 11.0,
+        alto: 13.0,
+      },
+      "3L": {
+        diametro: null,
+        ancho: 11.0,
+        alto: 13.0,
+      },
+      "4L": {
+        diametro: null,
+        ancho: 11.0,
+        alto: 13.0,
+      },
+      CH: {
+        diametro: null,
+        ancho: 11.0,
+        alto: 13.0,
+      },
+      XL: {
+        diametro: null,
+        ancho: 11.0,
+        alto: 13.0,
+      },
+      XS: {
+        diametro: null,
+        ancho: 11.0,
+        alto: 13.0,
+      },
+    },
+  },
+  {
+    sublinea: "05",
+    clave: "B6",
+    tallas: {
+      "0L": {
+        diametro: null,
+        ancho: 2.0,
+        alto: 58.0,
+      },
+      "0M": {
+        diametro: null,
+        ancho: 2.0,
+        alto: 58.0,
+      },
+      "0S": {
+        diametro: null,
+        ancho: 2.0,
+        alto: 58.0,
+      },
+      "2L": {
+        diametro: null,
+        ancho: 2.0,
+        alto: 58.0,
+      },
+      "3L": {
+        diametro: null,
+        ancho: 2.0,
+        alto: 58.0,
+      },
+      "4L": {
+        diametro: null,
+        ancho: 2.0,
+        alto: 58.0,
+      },
+      CH: {
+        diametro: null,
+        ancho: 2.0,
+        alto: 58.0,
+      },
+      XL: {
+        diametro: null,
+        ancho: 2.0,
+        alto: 58.0,
+      },
+      XS: {
+        diametro: null,
+        ancho: 2.0,
+        alto: 58.0,
+      },
+    },
+  },
+  {
+    sublinea: "05",
+    clave: "B9",
+    tallas: {
+      "0L": {
+        diametro: null,
+        ancho: 30.0,
+        alto: 40.0,
+      },
+      "0M": {
+        diametro: null,
+        ancho: 30.0,
+        alto: 40.0,
+      },
+      "0S": {
+        diametro: null,
+        ancho: 30.0,
+        alto: 40.0,
+      },
+      "2L": {
+        diametro: null,
+        ancho: 30.0,
+        alto: 40.0,
+      },
+      "3L": {
+        diametro: null,
+        ancho: 30.0,
+        alto: 40.0,
+      },
+      CH: {
+        diametro: null,
+        ancho: 30.0,
+        alto: 40.0,
+      },
+      XL: {
+        diametro: null,
+        ancho: 30.0,
+        alto: 40.0,
+      },
+      XS: {
+        diametro: null,
+        ancho: 30.0,
+        alto: 40.0,
+      },
+    },
+  },
+  {
+    sublinea: "05",
+    clave: "C2",
+    tallas: {
+      "0L": {
+        diametro: null,
+        ancho: 36.0,
+        alto: 35.0,
+      },
+      "0M": {
+        diametro: null,
+        ancho: 36.0,
+        alto: 35.0,
+      },
+      "2L": {
+        diametro: null,
+        ancho: 36.0,
+        alto: 35.0,
+      },
+      "3L": {
+        diametro: null,
+        ancho: 36.0,
+        alto: 35.0,
+      },
+      "4L": {
+        diametro: null,
+        ancho: 36.0,
+        alto: 35.0,
+      },
+      CH: {
+        diametro: null,
+        ancho: 36.0,
+        alto: 35.0,
+      },
+      XL: {
+        diametro: null,
+        ancho: 36.0,
+        alto: 35.0,
+      },
+      XS: {
+        diametro: null,
+        ancho: 36.0,
+        alto: 35.0,
+      },
+    },
+  },
+  {
+    sublinea: "05",
+    clave: "DZ",
+    tallas: {
+      "0L": {
+        diametro: null,
+        ancho: 6.0,
+        alto: 36.0,
+      },
+      "0M": {
+        diametro: null,
+        ancho: 6.0,
+        alto: 36.0,
+      },
+      "2L": {
+        diametro: null,
+        ancho: 6.0,
+        alto: 36.0,
+      },
+      "3L": {
+        diametro: null,
+        ancho: 6.0,
+        alto: 36.0,
+      },
+      "4L": {
+        diametro: null,
+        ancho: 6.0,
+        alto: 36.0,
+      },
+      CH: {
+        diametro: null,
+        ancho: 6.0,
+        alto: 36.0,
+      },
+      XL: {
+        diametro: null,
+        ancho: 6.0,
+        alto: 36.0,
+      },
+      XS: {
+        diametro: null,
+        ancho: 6.0,
+        alto: 36.0,
+      },
+    },
+  },
+  {
+    sublinea: "05",
+    clave: "GQ",
+    tallas: {
+      "0L": {
+        diametro: null,
+        ancho: 30.0,
+        alto: 5.0,
+      },
+      "0M": {
+        diametro: null,
+        ancho: 30.0,
+        alto: 5.0,
+      },
+      "2L": {
+        diametro: null,
+        ancho: 30.0,
+        alto: 5.0,
+      },
+      CH: {
+        diametro: null,
+        ancho: 30.0,
+        alto: 5.0,
+      },
+      XL: {
+        diametro: null,
+        ancho: 30.0,
+        alto: 5.0,
+      },
+    },
+  },
+  {
+    sublinea: "05",
+    clave: "HP",
+    tallas: {
+      "0L": {
+        diametro: null,
+        ancho: 35.0,
+        alto: 38.0,
+      },
+      "0M": {
+        diametro: null,
+        ancho: 35.0,
+        alto: 38.0,
+      },
+      "0S": {
+        diametro: null,
+        ancho: 35.0,
+        alto: 38.0,
+      },
+      "2L": {
+        diametro: null,
+        ancho: 35.0,
+        alto: 38.0,
+      },
+      "3L": {
+        diametro: null,
+        ancho: 35.0,
+        alto: 38.0,
+      },
+      "4L": {
+        diametro: null,
+        ancho: 35.0,
+        alto: 38.0,
+      },
+      CH: {
+        diametro: null,
+        ancho: 35.0,
+        alto: 38.0,
+      },
+      XL: {
+        diametro: null,
+        ancho: 35.0,
+        alto: 38.0,
+      },
+      XS: {
+        diametro: null,
+        ancho: 35.0,
+        alto: 38.0,
+      },
+    },
+  },
+  {
+    sublinea: "05",
+    clave: "JI",
+    tallas: {
+      "0L": {
+        diametro: null,
+        ancho: 20.0,
+        alto: 20.0,
+      },
+      "0M": {
+        diametro: null,
+        ancho: 20.0,
+        alto: 20.0,
+      },
+      "2L": {
+        diametro: null,
+        ancho: 20.0,
+        alto: 20.0,
+      },
+      CH: {
+        diametro: null,
+        ancho: 20.0,
+        alto: 20.0,
+      },
+      XL: {
+        diametro: null,
+        ancho: 20.0,
+        alto: 20.0,
+      },
+      XS: {
+        diametro: null,
+        ancho: 20.0,
+        alto: 20.0,
+      },
+    },
+  },
+  {
+    sublinea: "05",
+    clave: "JP",
+    tallas: {
+      "0L": {
+        diametro: null,
+        ancho: 13.0,
+        alto: 13.0,
+      },
+      "0M": {
+        diametro: null,
+        ancho: 13.0,
+        alto: 13.0,
+      },
+      "2L": {
+        diametro: null,
+        ancho: 13.0,
+        alto: 13.0,
+      },
+      "3L": {
+        diametro: null,
+        ancho: 13.0,
+        alto: 13.0,
+      },
+      "4L": {
+        diametro: null,
+        ancho: 13.0,
+        alto: 13.0,
+      },
+      CH: {
+        diametro: null,
+        ancho: 13.0,
+        alto: 13.0,
+      },
+      XL: {
+        diametro: null,
+        ancho: 13.0,
+        alto: 13.0,
+      },
+      XS: {
+        diametro: null,
+        ancho: 13.0,
+        alto: 13.0,
+      },
+    },
+  },
+  {
+    sublinea: "05",
+    clave: "KE",
+    tallas: {
+      "0L": {
+        diametro: null,
+        ancho: 36.0,
+        alto: 58.0,
+      },
+      "0M": {
+        diametro: null,
+        ancho: 36.0,
+        alto: 58.0,
+      },
+      "0S": {
+        diametro: null,
+        ancho: 36.0,
+        alto: 58.0,
+      },
+      "2L": {
+        diametro: null,
+        ancho: 36.0,
+        alto: 58.0,
+      },
+      "3L": {
+        diametro: null,
+        ancho: 36.0,
+        alto: 58.0,
+      },
+      "4L": {
+        diametro: null,
+        ancho: 36.0,
+        alto: 58.0,
+      },
+      CH: {
+        diametro: null,
+        ancho: 36.0,
+        alto: 58.0,
+      },
+      XL: {
+        diametro: null,
+        ancho: 36.0,
+        alto: 58.0,
+      },
+      XS: {
+        diametro: null,
+        ancho: 36.0,
+        alto: 58.0,
+      },
+    },
+  },
+  {
+    sublinea: "05",
+    clave: "MN",
+    tallas: {
+      "0L": {
+        diametro: null,
+        ancho: 35.0,
+        alto: 1.5,
+      },
+      "0M": {
+        diametro: null,
+        ancho: 35.0,
+        alto: 1.5,
+      },
+      "0S": {
+        diametro: null,
+        ancho: 35.0,
+        alto: 1.5,
+      },
+      "2L": {
+        diametro: null,
+        ancho: 35.0,
+        alto: 1.5,
+      },
+      "3L": {
+        diametro: null,
+        ancho: 35.0,
+        alto: 1.5,
+      },
+      "4L": {
+        diametro: null,
+        ancho: 35.0,
+        alto: 1.5,
+      },
+      CH: {
+        diametro: null,
+        ancho: 35.0,
+        alto: 1.5,
+      },
+      XL: {
+        diametro: null,
+        ancho: 35.0,
+        alto: 1.5,
+      },
+      XS: {
+        diametro: null,
+        ancho: 35.0,
+        alto: 1.5,
+      },
+    },
+  },
+  {
+    sublinea: "05",
+    clave: "N4",
+    tallas: {
+      "0L": {
+        diametro: null,
+        ancho: 38.0,
+        alto: 6.0,
+      },
+      "0M": {
+        diametro: null,
+        ancho: 38.0,
+        alto: 6.0,
+      },
+      "2L": {
+        diametro: null,
+        ancho: 38.0,
+        alto: 6.0,
+      },
+      "3L": {
+        diametro: null,
+        ancho: 38.0,
+        alto: 6.0,
+      },
+      "4L": {
+        diametro: null,
+        ancho: 38.0,
+        alto: 6.0,
+      },
+      CH: {
+        diametro: null,
+        ancho: 38.0,
+        alto: 6.0,
+      },
+      XL: {
+        diametro: null,
+        ancho: 38.0,
+        alto: 6.0,
+      },
+      XS: {
+        diametro: null,
+        ancho: 38.0,
+        alto: 6.0,
+      },
+    },
+  },
+  {
+    sublinea: "05",
+    clave: "NE",
+    tallas: {
+      "0L": {
+        diametro: null,
+        ancho: 27.0,
+        alto: 40.0,
+      },
+      "0M": {
+        diametro: null,
+        ancho: 27.0,
+        alto: 40.0,
+      },
+      "2L": {
+        diametro: null,
+        ancho: 27.0,
+        alto: 40.0,
+      },
+      "3L": {
+        diametro: null,
+        ancho: 27.0,
+        alto: 40.0,
+      },
+      CH: {
+        diametro: null,
+        ancho: 27.0,
+        alto: 40.0,
+      },
+      XL: {
+        diametro: null,
+        ancho: 27.0,
+        alto: 40.0,
+      },
+      XS: {
+        diametro: null,
+        ancho: 27.0,
+        alto: 40.0,
+      },
+    },
+  },
+  {
+    sublinea: "05",
+    clave: "QZ",
+    tallas: {
+      "0L": {
+        diametro: null,
+        ancho: 20.0,
+        alto: 20.0,
+      },
+      "0M": {
+        diametro: null,
+        ancho: 20.0,
+        alto: 20.0,
+      },
+      "2L": {
+        diametro: null,
+        ancho: 20.0,
+        alto: 20.0,
+      },
+      CH: {
+        diametro: null,
+        ancho: 20.0,
+        alto: 20.0,
+      },
+      XL: {
+        diametro: null,
+        ancho: 20.0,
+        alto: 20.0,
+      },
+      XS: {
+        diametro: null,
+        ancho: 20.0,
+        alto: 20.0,
+      },
+    },
+  },
+  {
+    sublinea: "05",
+    clave: "SB",
+    tallas: {
+      "0L": {
+        diametro: null,
+        ancho: 6.0,
+        alto: 40.0,
+      },
+      "0M": {
+        diametro: null,
+        ancho: 6.0,
+        alto: 40.0,
+      },
+      "2L": {
+        diametro: null,
+        ancho: 6.0,
+        alto: 40.0,
+      },
+      CH: {
+        diametro: null,
+        ancho: 6.0,
+        alto: 40.0,
+      },
+      XL: {
+        diametro: null,
+        ancho: 6.0,
+        alto: 40.0,
+      },
+      XS: {
+        diametro: null,
+        ancho: 6.0,
+        alto: 40.0,
+      },
+    },
+  },
+  {
+    sublinea: "05",
+    clave: "U4",
+    tallas: {
+      "0L": {
+        diametro: null,
+        ancho: 13.0,
+        alto: 13.0,
+      },
+      "0M": {
+        diametro: null,
+        ancho: 13.0,
+        alto: 13.0,
+      },
+      "0S": {
+        diametro: null,
+        ancho: 13.0,
+        alto: 13.0,
+      },
+      "2L": {
+        diametro: null,
+        ancho: 13.0,
+        alto: 13.0,
+      },
+      "3L": {
+        diametro: null,
+        ancho: 13.0,
+        alto: 13.0,
+      },
+      "4L": {
+        diametro: null,
+        ancho: 13.0,
+        alto: 13.0,
+      },
+      CH: {
+        diametro: null,
+        ancho: 13.0,
+        alto: 13.0,
+      },
+      XL: {
+        diametro: null,
+        ancho: 13.0,
+        alto: 13.0,
+      },
+      XS: {
+        diametro: null,
+        ancho: 13.0,
+        alto: 13.0,
+      },
+    },
+  },
+  {
+    sublinea: "05",
+    clave: "V1",
+    tallas: {
+      "0L": {
+        diametro: null,
+        ancho: 11.0,
+        alto: 11.0,
+      },
+      "0M": {
+        diametro: null,
+        ancho: 11.0,
+        alto: 11.0,
+      },
+      "2L": {
+        diametro: null,
+        ancho: 11.0,
+        alto: 11.0,
+      },
+      "3L": {
+        diametro: null,
+        ancho: 11.0,
+        alto: 11.0,
+      },
+      CH: {
+        diametro: null,
+        ancho: 11.0,
+        alto: 11.0,
+      },
+      XL: {
+        diametro: null,
+        ancho: 11.0,
+        alto: 11.0,
+      },
+    },
+  },
+  {
+    sublinea: "05",
+    clave: "V3",
+    tallas: {
+      "0L": {
+        diametro: null,
+        ancho: 30.0,
+        alto: 35.0,
+      },
+      "0M": {
+        diametro: null,
+        ancho: 30.0,
+        alto: 35.0,
+      },
+      "0S": {
+        diametro: null,
+        ancho: 30.0,
+        alto: 35.0,
+      },
+      "2L": {
+        diametro: null,
+        ancho: 30.0,
+        alto: 35.0,
+      },
+      "3L": {
+        diametro: null,
+        ancho: 30.0,
+        alto: 35.0,
+      },
+      "4L": {
+        diametro: null,
+        ancho: 30.0,
+        alto: 35.0,
+      },
+      CH: {
+        diametro: null,
+        ancho: 30.0,
+        alto: 35.0,
+      },
+      XL: {
+        diametro: null,
+        ancho: 30.0,
+        alto: 35.0,
+      },
+      XS: {
+        diametro: null,
+        ancho: 30.0,
+        alto: 35.0,
+      },
+    },
+  },
+  {
+    sublinea: "05",
+    clave: "V5",
+    tallas: {
+      "0L": {
+        diametro: null,
+        ancho: 35.0,
+        alto: 30.0,
+      },
+      "0M": {
+        diametro: null,
+        ancho: 35.0,
+        alto: 30.0,
+      },
+      "0S": {
+        diametro: null,
+        ancho: 35.0,
+        alto: 30.0,
+      },
+      "2L": {
+        diametro: null,
+        ancho: 35.0,
+        alto: 30.0,
+      },
+      "3L": {
+        diametro: null,
+        ancho: 35.0,
+        alto: 30.0,
+      },
+      "4L": {
+        diametro: null,
+        ancho: 35.0,
+        alto: 30.0,
+      },
+      CH: {
+        diametro: null,
+        ancho: 35.0,
+        alto: 30.0,
+      },
+      XL: {
+        diametro: null,
+        ancho: 35.0,
+        alto: 30.0,
+      },
+      XS: {
+        diametro: null,
+        ancho: 35.0,
+        alto: 30.0,
+      },
+    },
+  },
+  {
+    sublinea: "05",
+    clave: "V6",
+    tallas: {
+      "0L": {
+        diametro: null,
+        ancho: 35.0,
+        alto: 38.0,
+      },
+      "0M": {
+        diametro: null,
+        ancho: 35.0,
+        alto: 38.0,
+      },
+      "0S": {
+        diametro: null,
+        ancho: 35.0,
+        alto: 38.0,
+      },
+      "2L": {
+        diametro: null,
+        ancho: 35.0,
+        alto: 38.0,
+      },
+      "3L": {
+        diametro: null,
+        ancho: 35.0,
+        alto: 38.0,
+      },
+      "4L": {
+        diametro: null,
+        ancho: 35.0,
+        alto: 38.0,
+      },
+      CH: {
+        diametro: null,
+        ancho: 35.0,
+        alto: 38.0,
+      },
+      XL: {
+        diametro: null,
+        ancho: 35.0,
+        alto: 38.0,
+      },
+      XS: {
+        diametro: null,
+        ancho: 35.0,
+        alto: 38.0,
+      },
+    },
+  },
+  {
+    sublinea: "05",
+    clave: "VA",
+    tallas: {
+      "0L": {
+        diametro: null,
+        ancho: 28.0,
+        alto: 27.0,
+      },
+      "0M": {
+        diametro: null,
+        ancho: 28.0,
+        alto: 27.0,
+      },
+      "2L": {
+        diametro: null,
+        ancho: 28.0,
+        alto: 27.0,
+      },
+      "3L": {
+        diametro: null,
+        ancho: 28.0,
+        alto: 27.0,
+      },
+      "4L": {
+        diametro: null,
+        ancho: 28.0,
+        alto: 27.0,
+      },
+      CH: {
+        diametro: null,
+        ancho: 28.0,
+        alto: 27.0,
+      },
+      XL: {
+        diametro: null,
+        ancho: 28.0,
+        alto: 27.0,
+      },
+      XS: {
+        diametro: null,
+        ancho: 28.0,
+        alto: 27.0,
+      },
+    },
+  },
+  {
+    sublinea: "05",
+    clave: "WL",
+    tallas: {
+      "0L": {
+        diametro: null,
+        ancho: 35.0,
+        alto: 27.0,
+      },
+      "0M": {
+        diametro: null,
+        ancho: 35.0,
+        alto: 27.0,
+      },
+      "2L": {
+        diametro: null,
+        ancho: 35.0,
+        alto: 27.0,
+      },
+      CH: {
+        diametro: null,
+        ancho: 35.0,
+        alto: 27.0,
+      },
+      XL: {
+        diametro: null,
+        ancho: 35.0,
+        alto: 27.0,
+      },
+    },
+  },
+  {
+    sublinea: "05",
+    clave: "X5",
+    tallas: {
+      "0L": {
+        diametro: null,
+        ancho: 13.0,
+        alto: 58.0,
+      },
+      "0M": {
+        diametro: null,
+        ancho: 13.0,
+        alto: 58.0,
+      },
+      "0S": {
+        diametro: null,
+        ancho: 13.0,
+        alto: 58.0,
+      },
+      "2L": {
+        diametro: null,
+        ancho: 13.0,
+        alto: 58.0,
+      },
+      "3L": {
+        diametro: null,
+        ancho: 13.0,
+        alto: 58.0,
+      },
+      "4L": {
+        diametro: null,
+        ancho: 13.0,
+        alto: 58.0,
+      },
+      CH: {
+        diametro: null,
+        ancho: 13.0,
+        alto: 58.0,
+      },
+      XL: {
+        diametro: null,
+        ancho: 13.0,
+        alto: 58.0,
+      },
+      XS: {
+        diametro: null,
+        ancho: 13.0,
+        alto: 58.0,
+      },
+    },
+  },
+  {
+    sublinea: "06",
+    clave: "16",
+    tallas: {
+      "0L": {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      "0M": {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      "2L": {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      "3L": {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      CH: {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      XL: {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      XS: {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+    },
+  },
+  {
+    sublinea: "06",
+    clave: "21",
+    tallas: {
+      "0L": {
+        diametro: 11.0,
+        ancho: null,
+        alto: null,
+      },
+      "0M": {
+        diametro: 11.0,
+        ancho: null,
+        alto: null,
+      },
+      "0S": {
+        diametro: 11.0,
+        ancho: null,
+        alto: null,
+      },
+      "2L": {
+        diametro: 11.0,
+        ancho: null,
+        alto: null,
+      },
+      "3L": {
+        diametro: 11.0,
+        ancho: null,
+        alto: null,
+      },
+      CH: {
+        diametro: 11.0,
+        ancho: null,
+        alto: null,
+      },
+      XL: {
+        diametro: 11.0,
+        ancho: null,
+        alto: null,
+      },
+      XS: {
+        diametro: 11.0,
+        ancho: null,
+        alto: null,
+      },
+    },
+  },
+  {
+    sublinea: "06",
+    clave: "22",
+    tallas: {
+      "0L": {
+        diametro: 11.0,
+        ancho: null,
+        alto: null,
+      },
+      "0M": {
+        diametro: 11.0,
+        ancho: null,
+        alto: null,
+      },
+      "2L": {
+        diametro: 11.0,
+        ancho: null,
+        alto: null,
+      },
+      "3L": {
+        diametro: 11.0,
+        ancho: null,
+        alto: null,
+      },
+      CH: {
+        diametro: 11.0,
+        ancho: null,
+        alto: null,
+      },
+      XL: {
+        diametro: 11.0,
+        ancho: null,
+        alto: null,
+      },
+    },
+  },
+  {
+    sublinea: "07",
+    clave: "13",
+    tallas: {
+      "0L": {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      "0M": {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      "0S": {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      "2L": {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      "3L": {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      CH: {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      XL: {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      XS: {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+    },
+  },
+  {
+    sublinea: "07",
+    clave: "19",
+    tallas: {
+      "0L": {
+        diametro: 11.0,
+        ancho: null,
+        alto: null,
+      },
+      "0M": {
+        diametro: 11.0,
+        ancho: null,
+        alto: null,
+      },
+      "2L": {
+        diametro: 11.0,
+        ancho: null,
+        alto: null,
+      },
+      CH: {
+        diametro: 11.0,
+        ancho: null,
+        alto: null,
+      },
+      XL: {
+        diametro: 11.0,
+        ancho: null,
+        alto: null,
+      },
+    },
+  },
+  {
+    sublinea: "07",
+    clave: "20",
+    tallas: {
+      "0L": {
+        diametro: 11.0,
+        ancho: null,
+        alto: null,
+      },
+      "0M": {
+        diametro: 11.0,
+        ancho: null,
+        alto: null,
+      },
+      "2L": {
+        diametro: 11.0,
+        ancho: null,
+        alto: null,
+      },
+      "3L": {
+        diametro: 11.0,
+        ancho: null,
+        alto: null,
+      },
+      CH: {
+        diametro: 11.0,
+        ancho: null,
+        alto: null,
+      },
+      XL: {
+        diametro: 11.0,
+        ancho: null,
+        alto: null,
+      },
+    },
+  },
+  {
+    sublinea: "07",
+    clave: "KZ",
+    tallas: {
+      "0L": {
+        diametro: null,
+        ancho: 8.5,
+        alto: 2.5,
+      },
+      "0M": {
+        diametro: null,
+        ancho: 8.5,
+        alto: 2.5,
+      },
+      "2L": {
+        diametro: null,
+        ancho: 8.5,
+        alto: 2.5,
+      },
+      "3L": {
+        diametro: null,
+        ancho: 8.5,
+        alto: 2.5,
+      },
+      CH: {
+        diametro: null,
+        ancho: 8.5,
+        alto: 2.5,
+      },
+      XL: {
+        diametro: null,
+        ancho: 8.5,
+        alto: 2.5,
+      },
+      XS: {
+        diametro: null,
+        ancho: 8.5,
+        alto: 2.5,
+      },
+    },
+  },
+  {
+    sublinea: "07",
+    clave: "MY",
+    tallas: {
+      "0L": {
+        diametro: null,
+        ancho: 8.5,
+        alto: 2.5,
+      },
+      "0M": {
+        diametro: null,
+        ancho: 8.5,
+        alto: 2.5,
+      },
+      "2L": {
+        diametro: null,
+        ancho: 8.5,
+        alto: 2.5,
+      },
+      "3L": {
+        diametro: null,
+        ancho: 8.5,
+        alto: 2.5,
+      },
+      CH: {
+        diametro: null,
+        ancho: 8.5,
+        alto: 2.5,
+      },
+      XL: {
+        diametro: null,
+        ancho: 8.5,
+        alto: 2.5,
+      },
+      XS: {
+        diametro: null,
+        ancho: 8.5,
+        alto: 2.5,
+      },
+    },
+  },
+  {
+    sublinea: "08",
+    clave: "9P",
+    tallas: {
+      "0L": {
+        diametro: 11.0,
+        ancho: null,
+        alto: null,
+      },
+      "0M": {
+        diametro: 11.0,
+        ancho: null,
+        alto: null,
+      },
+      "2L": {
+        diametro: 11.0,
+        ancho: null,
+        alto: null,
+      },
+      CH: {
+        diametro: 11.0,
+        ancho: null,
+        alto: null,
+      },
+      XL: {
+        diametro: 11.0,
+        ancho: null,
+        alto: null,
+      },
+    },
+  },
+  {
+    sublinea: "08",
+    clave: "D4",
+    tallas: {
+      "0L": {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      "0M": {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      "0S": {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      "2L": {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      CH: {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      XL: {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      XS: {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+    },
+  },
+  {
+    sublinea: "08",
+    clave: "D6",
+    tallas: {
+      "0L": {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      "0M": {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      "2L": {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      CH: {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      XL: {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+    },
+  },
+  {
+    sublinea: "08",
+    clave: "M4",
+    tallas: {
+      "0L": {
+        diametro: 11.0,
+        ancho: null,
+        alto: null,
+      },
+      "0M": {
+        diametro: 11.0,
+        ancho: null,
+        alto: null,
+      },
+      "2L": {
+        diametro: 11.0,
+        ancho: null,
+        alto: null,
+      },
+      "3L": {
+        diametro: 11.0,
+        ancho: null,
+        alto: null,
+      },
+      CH: {
+        diametro: 11.0,
+        ancho: null,
+        alto: null,
+      },
+      XL: {
+        diametro: 11.0,
+        ancho: null,
+        alto: null,
+      },
+    },
+  },
+  {
+    sublinea: "08",
+    clave: "TJ",
+    tallas: {
+      "0L": {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      "0M": {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      "2L": {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      "3L": {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      "4L": {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      CH: {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+      XL: {
+        diametro: 13.0,
+        ancho: null,
+        alto: null,
+      },
+    },
+  },
+  {
+    sublinea: "09",
+    clave: "2Q",
+    tallas: {
+      "0L": {
+        diametro: null,
+        ancho: 28.0,
+        alto: 27.0,
+      },
+      "0M": {
+        diametro: null,
+        ancho: 28.0,
+        alto: 27.0,
+      },
+      "0S": {
+        diametro: null,
+        ancho: 28.0,
+        alto: 27.0,
+      },
+      "2L": {
+        diametro: null,
+        ancho: 28.0,
+        alto: 27.0,
+      },
+      "3L": {
+        diametro: null,
+        ancho: 28.0,
+        alto: 27.0,
+      },
+      CH: {
+        diametro: null,
+        ancho: 28.0,
+        alto: 27.0,
+      },
+      XL: {
+        diametro: null,
+        ancho: 28.0,
+        alto: 27.0,
+      },
+      XS: {
+        diametro: null,
+        ancho: 28.0,
+        alto: 27.0,
+      },
+    },
+  },
+  {
+    sublinea: "09",
+    clave: "40",
+    tallas: {
+      "0L": {
+        diametro: null,
+        ancho: 13.0,
+        alto: 13.0,
+      },
+      "0M": {
+        diametro: null,
+        ancho: 13.0,
+        alto: 13.0,
+      },
+      "0S": {
+        diametro: null,
+        ancho: 13.0,
+        alto: 13.0,
+      },
+      "2L": {
+        diametro: null,
+        ancho: 13.0,
+        alto: 13.0,
+      },
+      "3L": {
+        diametro: null,
+        ancho: 13.0,
+        alto: 13.0,
+      },
+      "4L": {
+        diametro: null,
+        ancho: 13.0,
+        alto: 13.0,
+      },
+      CH: {
+        diametro: null,
+        ancho: 13.0,
+        alto: 13.0,
+      },
+      XL: {
+        diametro: null,
+        ancho: 13.0,
+        alto: 13.0,
+      },
+      XS: {
+        diametro: null,
+        ancho: 13.0,
+        alto: 13.0,
+      },
+    },
+  },
+  {
+    sublinea: "09",
+    clave: "7A",
+    tallas: {
+      "0L": {
+        diametro: null,
+        ancho: 40.0,
+        alto: 5.0,
+      },
+      "0M": {
+        diametro: null,
+        ancho: 40.0,
+        alto: 5.0,
+      },
+      "2L": {
+        diametro: null,
+        ancho: 40.0,
+        alto: 5.0,
+      },
+      "3L": {
+        diametro: null,
+        ancho: 40.0,
+        alto: 5.0,
+      },
+      "4L": {
+        diametro: null,
+        ancho: 40.0,
+        alto: 5.0,
+      },
+      CH: {
+        diametro: null,
+        ancho: 40.0,
+        alto: 5.0,
+      },
+      XL: {
+        diametro: null,
+        ancho: 40.0,
+        alto: 5.0,
+      },
+      XS: {
+        diametro: null,
+        ancho: 40.0,
+        alto: 5.0,
+      },
+    },
+  },
+  {
+    sublinea: "09",
+    clave: "C5",
+    tallas: {
+      "0L": {
+        diametro: null,
+        ancho: 27.0,
+        alto: 27.0,
+      },
+      "0M": {
+        diametro: null,
+        ancho: 27.0,
+        alto: 27.0,
+      },
+      "0S": {
+        diametro: null,
+        ancho: 27.0,
+        alto: 27.0,
+      },
+      "2L": {
+        diametro: null,
+        ancho: 27.0,
+        alto: 27.0,
+      },
+      "3L": {
+        diametro: null,
+        ancho: 27.0,
+        alto: 27.0,
+      },
+      CH: {
+        diametro: null,
+        ancho: 27.0,
+        alto: 27.0,
+      },
+      XL: {
+        diametro: null,
+        ancho: 27.0,
+        alto: 27.0,
+      },
+      XS: {
+        diametro: null,
+        ancho: 27.0,
+        alto: 27.0,
+      },
+    },
+  },
+  {
+    sublinea: "09",
+    clave: "IO",
+    tallas: {
+      "0L": {
+        diametro: null,
+        ancho: 40.0,
+        alto: 5.0,
+      },
+      "0M": {
+        diametro: null,
+        ancho: 40.0,
+        alto: 5.0,
+      },
+      "2L": {
+        diametro: null,
+        ancho: 40.0,
+        alto: 5.0,
+      },
+      "3L": {
+        diametro: null,
+        ancho: 40.0,
+        alto: 5.0,
+      },
+      CH: {
+        diametro: null,
+        ancho: 40.0,
+        alto: 5.0,
+      },
+      XL: {
+        diametro: null,
+        ancho: 40.0,
+        alto: 5.0,
+      },
+      XS: {
+        diametro: null,
+        ancho: 40.0,
+        alto: 5.0,
+      },
+    },
+  },
+  {
+    sublinea: "09",
+    clave: "IS",
+    tallas: {
+      "0L": {
+        diametro: null,
+        ancho: 11.0,
+        alto: 11.0,
+      },
+      "0M": {
+        diametro: null,
+        ancho: 11.0,
+        alto: 11.0,
+      },
+      "0S": {
+        diametro: null,
+        ancho: 11.0,
+        alto: 11.0,
+      },
+      "2L": {
+        diametro: null,
+        ancho: 11.0,
+        alto: 11.0,
+      },
+      "3L": {
+        diametro: null,
+        ancho: 11.0,
+        alto: 11.0,
+      },
+      "4L": {
+        diametro: null,
+        ancho: 11.0,
+        alto: 11.0,
+      },
+      CH: {
+        diametro: null,
+        ancho: 11.0,
+        alto: 11.0,
+      },
+      XL: {
+        diametro: null,
+        ancho: 11.0,
+        alto: 11.0,
+      },
+      XS: {
+        diametro: null,
+        ancho: 11.0,
+        alto: 11.0,
+      },
+    },
+  },
+  {
+    sublinea: "09",
+    clave: "JM",
+    tallas: {
+      "0L": {
+        diametro: null,
+        ancho: 30.0,
+        alto: 27.0,
+      },
+      "0M": {
+        diametro: null,
+        ancho: 30.0,
+        alto: 27.0,
+      },
+      "0S": {
+        diametro: null,
+        ancho: 30.0,
+        alto: 27.0,
+      },
+      "2L": {
+        diametro: null,
+        ancho: 30.0,
+        alto: 27.0,
+      },
+      "3L": {
+        diametro: null,
+        ancho: 30.0,
+        alto: 27.0,
+      },
+      "4L": {
+        diametro: null,
+        ancho: 30.0,
+        alto: 27.0,
+      },
+      CH: {
+        diametro: null,
+        ancho: 30.0,
+        alto: 27.0,
+      },
+      XL: {
+        diametro: null,
+        ancho: 30.0,
+        alto: 27.0,
+      },
+      XS: {
+        diametro: null,
+        ancho: 30.0,
+        alto: 27.0,
+      },
+    },
+  },
+  {
+    sublinea: "09",
+    clave: "NX",
+    tallas: {
+      "0L": {
+        diametro: null,
+        ancho: 13.0,
+        alto: 13.0,
+      },
+      "0M": {
+        diametro: null,
+        ancho: 13.0,
+        alto: 13.0,
+      },
+      "0S": {
+        diametro: null,
+        ancho: 13.0,
+        alto: 13.0,
+      },
+      "2L": {
+        diametro: null,
+        ancho: 13.0,
+        alto: 13.0,
+      },
+      "3L": {
+        diametro: null,
+        ancho: 13.0,
+        alto: 13.0,
+      },
+      "4L": {
+        diametro: null,
+        ancho: 13.0,
+        alto: 13.0,
+      },
+      CH: {
+        diametro: null,
+        ancho: 13.0,
+        alto: 13.0,
+      },
+      XL: {
+        diametro: null,
+        ancho: 13.0,
+        alto: 13.0,
+      },
+      XS: {
+        diametro: null,
+        ancho: 13.0,
+        alto: 13.0,
+      },
+    },
+  },
+  {
+    sublinea: "09",
+    clave: "PJ",
+    tallas: {
+      "0L": {
+        diametro: null,
+        ancho: 13.0,
+        alto: 13.0,
+      },
+      "0M": {
+        diametro: null,
+        ancho: 13.0,
+        alto: 13.0,
+      },
+      "0S": {
+        diametro: null,
+        ancho: 13.0,
+        alto: 13.0,
+      },
+      "2L": {
+        diametro: null,
+        ancho: 13.0,
+        alto: 13.0,
+      },
+      "3L": {
+        diametro: null,
+        ancho: 13.0,
+        alto: 13.0,
+      },
+      "4L": {
+        diametro: null,
+        ancho: 13.0,
+        alto: 13.0,
+      },
+      CH: {
+        diametro: null,
+        ancho: 13.0,
+        alto: 13.0,
+      },
+      XL: {
+        diametro: null,
+        ancho: 13.0,
+        alto: 13.0,
+      },
+      XS: {
+        diametro: null,
+        ancho: 13.0,
+        alto: 13.0,
+      },
+    },
   },
 ] as const;
 

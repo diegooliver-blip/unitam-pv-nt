@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 import { servicioLogo } from "@/lib/catalogo-oficial";
 import { motivoNoSePudoLeer } from "@/lib/formato-para-el-erp";
+import { genericoDeSku, posicionesDeLaPrenda } from "@/lib/posiciones-de-la-prenda";
 import { formatoMXN, listaValida, type Lista } from "@/lib/precios";
 import { fotoDe } from "@/lib/fotos";
 import {
@@ -648,6 +649,10 @@ function Editor({
   const renglones = partida.renglones.filter((r) => r.cantidad > 0);
   const [sku, setSku] = useState(renglones[0]?.sku ?? "");
   const renglon = renglones.find((r) => r.sku === sku) ?? renglones[0];
+  /* QUÉ POSICIONES ADMITE ESTA PRENDA, y si su medida está respaldada por el
+   * catálogo del ERP. Ver `posiciones-de-la-prenda.ts`: hasta hoy el estudio
+   * medía toda prenda contra un Polo Caballero escrito a mano. */
+  const cobertura = useMemo(() => posicionesDeLaPrenda(sku, { soloBordado: true }), [sku]);
 
   const [enfocada, setEnfocada] = useState<string>(
     () =>
@@ -1049,6 +1054,25 @@ function Editor({
            * pantalla parecía cambiar sola. Con la entrevista paso a paso lo
            * dice el título del paso 3 —"¿Qué va en pecho izquierdo?"— y el
            * resumen de este cuando se encoge. Decirlo tres veces era ruido. */}
+          {/* ── ESTA PRENDA NO TIENE POSICIONES PROPIAS ─────────────────────
+           * Va AQUI, pegado a las opciones de parte, y no mas adentro: es
+           * justo al elegir dónde va el bordado cuando importa saber que el
+           * maximo con el que se va a medir no sale de esta prenda.
+           *
+           * El catalogo del ERP cubre un tipo de prenda de ocho —alcanza para
+           * 18 de las 512—, y hasta hoy las otras 494 se median contra un Polo
+           * Caballero escrito a mano, en silencio. */}
+          {cobertura.medidaSinVerificar && (
+            <p
+              role="alert"
+              data-testid="prenda-sin-posiciones"
+              className="mb-2.5 flex items-start gap-2 rounded-xl border border-warning border-l-[5px] border-l-warning bg-warning/10 px-3 py-2.5 text-[12px] leading-relaxed font-medium text-warning-foreground"
+            >
+              <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
+              <span>{cobertura.aviso}</span>
+            </p>
+          )}
+
           <div className="grid grid-cols-[repeat(auto-fit,minmax(168px,1fr))] gap-2">
             {POSICIONES_PREVIA.map((p, i) => {
               const act = p.clave === enfocada;
@@ -1179,6 +1203,7 @@ function Editor({
                 {el.modo === "imagen" ? (
                   <Logo
                     el={el}
+                    sku={renglon.sku}
                     cliente={encabezado.cliente}
                     onRetener={setReteniendo}
                     saludados={saludados}
@@ -1925,6 +1950,7 @@ function useMedidaDelArte(src: string, cmDestino: number | null) {
 
 function Logo({
   el,
+  sku,
   cliente,
   cmDestino,
   onElegir,
@@ -1935,6 +1961,19 @@ function Logo({
   setMapaLeido,
 }: {
   el: Eleccion;
+  /** EL SKU REAL DE LA PARTIDA, no un modelo de ejemplo.
+   *
+   *  Aquí iba `modelo="PLCGCCFJ62"` escrito a mano —un Polo Caballero— y el
+   *  ajuste del bordado salía SIEMPRE de las posiciones de ese polo: daba igual
+   *  que el cliente hubiera pedido una bata, una filipina o una gorra. La
+   *  medida máxima, el aro, la clave de tamaño y el PRECIO se calculaban contra
+   *  la prenda equivocada, y nada en pantalla lo decía.
+   *
+   *  El catálogo del ERP solo cubre Polo Caballero —18 de 512 prendas—, así que
+   *  con el SKU real la mayoría se queda sin posiciones. Eso no es una
+   *  regresión: es el hueco que estaba tapado. `posicionesDeLaPrenda` lo
+   *  declara y la pantalla lo enseña. */
+  sku: string;
   cliente: string;
   cmDestino: number | null;
   onElegir: (clave: string, nombre: string, arteDelCliente: boolean, arte?: ArteAjustado) => void;
@@ -2038,9 +2077,11 @@ function Logo({
      * salía de la sublínea 05 —Impreso DTF—, así que el estudio abría con una
      * posición de impreso mientras la técnica era bordado, y el propio motor
      * avisaba de la incompatibilidad. */
-    const deBordado = posicionesDelModelo("PLCGCCFJ62").filter(
-      (x) => x.sublinea !== "05" && x.sublinea !== "09",
-    );
+    /* DE LA PRENDA DE LA PARTIDA, no de un polo escrito a mano. Si esta prenda
+     * no tiene posiciones en el catálogo del ERP, `deBordado` viene vacío y se
+     * cae a `POSICION_DEFAULT` — que es lo honesto: no hay posición propia que
+     * proponer, y el aviso de abajo lo dice. */
+    const deBordado = posicionesDeLaPrenda(sku, { soloBordado: true }).posiciones;
     const izquierdo = deBordado.find(
       (x) => encuadreDe(x.descripcion).nombre === POSICION_DEFAULT.nombre,
     );
@@ -2355,7 +2396,7 @@ function Logo({
                 /* La vista con puntada la calculo el pipeline al ajustar, asi
                  * que llega hecha y no hay que recalcularla por pantalla. */
                 srcBordado={preparado?.bordado ?? null}
-                modelo="PLCGCCFJ62"
+                modelo={genericoDeSku(sku)}
                 tecnica={el.tipo}
                 lista={listaDelPedido}
                 anchoCm={anchoDelArte}

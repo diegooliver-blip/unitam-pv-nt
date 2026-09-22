@@ -1,0 +1,204 @@
+import { POSICIONES, posicionesDelModelo, type PosicionDelCatalogo } from "@/lib/ajuste-logo";
+import { PRENDAS } from "@/lib/catalogo-oficial";
+
+/* QUÉ POSICIONES ADMITE ESTA PRENDA · la puerta única.
+ *
+ * ── EL DEFECTO QUE ESTO CIERRA ─────────────────────────────────────────────
+ *
+ * `Paso3Bordado.tsx` montaba el estudio del bordado con el modelo ESCRITO A
+ * MANO: `modelo="PLCGCCFJ62"`, un Polo Caballero concreto. Daba igual que el
+ * cliente hubiera pedido una bata clínica, una filipina o una gorra: la medida
+ * máxima, el aro, la clave de tamaño y EL PRECIO salían de las posiciones de
+ * ese polo.
+ *
+ * El mismo valor existe en la ruta de demostración, y allá sí se llama
+ * `MODELO_DEMO` (`AjusteDelLogotipo.tsx:70`). En el flujo real del pedido iba
+ * sin etiqueta, así que nadie podía saber que estaba ahí.
+ *
+ * ── LO QUE NO SE PUEDE ARREGLAR DESDE AQUÍ, Y HAY QUE DECIRLO ──────────────
+ *
+ * El volcado de posiciones del ERP cubre UN tipo de prenda: «Polo Caballero»,
+ * 9 548 filas de 9 548. Medido contra el catálogo de producto, eso alcanza
+ * para 18 de las 512 prendas — el 3.5 %. Las otras 494 no tienen ni una
+ * posición real.
+ *
+ * Este módulo NO las inventa. Lo que hace es dejar de mentir: cuando la prenda
+ * no tiene posiciones propias lo dice, nombra la prenda, y marca la medida
+ * como no verificada para que la pantalla la enseñe así. El hueco está
+ * declarado en `MASTER-DATOS-REALES.md §8 #1` y lo cierra el vaciado de
+ * `pvuPosicionPrenda` para los demás tipos de prenda.
+ *
+ * ── Y LA TALLA IMPORTA ─────────────────────────────────────────────────────
+ *
+ * La medida de una posición no es un número: es un número POR TALLA. `03-CV`
+ * (manga derecha a lo largo) admite aro de 11 cm en CH, 0M, 0L, XL y 2L, y de
+ * 13 solo en 3L. Preguntar por la posición sin decir la talla solo puede
+ * contestar con la menor —la única que se puede prometer sin saberla—, y eso
+ * es lo que hace `POSICIONES_BORDADO`. Aquí, cuando la talla se conoce, se
+ * contesta con la de verdad.
+ */
+
+/** El genérico con el que el catálogo de posiciones indexa: los primeros 10
+ *  caracteres del SKU. Los 11 genéricos del volcado miden exactamente 10, y el
+ *  SKU real mide 13 (modelo + color). */
+export function genericoDeSku(sku: string): string {
+  return sku.trim().toUpperCase().slice(0, 10);
+}
+
+/** De dónde salieron las posiciones que se están ofreciendo. */
+export type OrigenDeLasPosiciones =
+  /** Del catálogo real del ERP, para ESTA prenda. Es el único caso confiable. */
+  | "catalogo-de-la-prenda"
+  /** El ERP no tiene posiciones cargadas para esta prenda. No se ofrece
+   *  ninguna medida como verificada. */
+  | "sin-datos";
+
+export type PosicionesDeLaPrenda = {
+  posiciones: readonly PosicionDelCatalogo[];
+  origen: OrigenDeLasPosiciones;
+  /** Qué hay que saber antes de prometerle una medida al cliente. `null`
+   *  cuando no hay nada que advertir. */
+  aviso: string | null;
+  /** `true` si la medida que salga de aquí NO está respaldada por el catálogo
+   *  de esta prenda. La pantalla tiene que enseñarlo. */
+  medidaSinVerificar: boolean;
+  generico: string;
+  /** La clase de prenda del catálogo (PT_PLAYERA, PT_BATA…), si se conoce. */
+  clase: string | null;
+  descripcion: string | null;
+};
+
+/** Las sublíneas que no son bordado: 05 es Impreso DTF y 09 Vinil Reflejante.
+ *  `UscPosicionesEdit.cs:583-591` — «la sublinea Impreso DTF y Vinil
+ *  Reflejante no acepta medidas en Diametros». No hay bastidor que montar. */
+export const SUBLINEAS_QUE_NO_SE_BORDAN = ["05", "09"] as const;
+
+/** La técnica de Gorra en el ERP. `UscManualMedidas.cs:615-635` exige que un
+ *  logotipo de esta técnica lleve al menos una posición de clase PT_GORRA. */
+export const TECNICA_GORRA = 5;
+
+/** Qué posiciones admite esta prenda, dicho con todas sus letras.
+ *
+ *  `sku` es el SKU real de la partida, no un genérico ni un modelo de
+ *  ejemplo. Si llega vacío se contesta «sin datos», que es la verdad. */
+export function posicionesDeLaPrenda(
+  sku: string,
+  opciones: { soloBordado?: boolean } = {},
+): PosicionesDeLaPrenda {
+  const generico = genericoDeSku(sku);
+  const prenda = (PRENDAS as readonly { sku: string; clase: string; descripcion: string }[]).find(
+    (p) => p.sku.trim().toUpperCase() === sku.trim().toUpperCase(),
+  );
+  const clase = prenda?.clase ?? null;
+  const descripcion = prenda?.descripcion ?? null;
+
+  const base = generico ? posicionesDelModelo(generico) : [];
+  const posiciones = opciones.soloBordado
+    ? base.filter((p) => !(SUBLINEAS_QUE_NO_SE_BORDAN as readonly string[]).includes(p.sublinea))
+    : base;
+
+  if (posiciones.length === 0) {
+    return {
+      posiciones: [],
+      origen: "sin-datos",
+      medidaSinVerificar: true,
+      generico,
+      clase,
+      descripcion,
+      aviso:
+        `El catálogo de posiciones del ERP todavía no cubre ${descripcion ?? `el modelo ${generico || "(sin SKU)"}`}` +
+        `. Hoy solo está cargado «Polo Caballero», que alcanza para 18 de las 512 prendas. ` +
+        `La medida que se calcule aquí NO está verificada contra esta prenda: confírmala antes de cerrar.`,
+    };
+  }
+
+  return {
+    posiciones,
+    origen: "catalogo-de-la-prenda",
+    medidaSinVerificar: false,
+    generico,
+    clase,
+    descripcion,
+    aviso: null,
+  };
+}
+
+/** La medida de una posición EN ESA TALLA, que es la que de verdad manda.
+ *
+ *  `null` cuando esa posición no tiene medida tabulada para esa talla — pasa:
+ *  de las 131 posiciones, solo 20 están tabuladas en las nueve tallas, y 46
+ *  solo en cinco. Devolver la de otra talla sería inventar. */
+export function medidaEnTalla(
+  posicion: PosicionDelCatalogo,
+  talla: string,
+): { anchoCm: number | null; altoCm: number | null; diametroCm: number | null } | null {
+  const m = (posicion.medidas as Record<string, unknown>)[talla.trim().toUpperCase()] as
+    { ancho?: number | null; alto?: number | null; diametro?: number | null } | undefined;
+  if (!m) return null;
+  return {
+    anchoCm: m.ancho ?? null,
+    altoCm: m.alto ?? null,
+    diametroCm: m.diametro ?? null,
+  };
+}
+
+/** `true` si esta posición cambia de medida según la talla. Solo 1 de las 131
+ *  lo hace hoy (`03-CV`), pero el ERP modela la medida por talla y el día que
+ *  llegue el vaciado completo serán muchas más. */
+export function variaPorTalla(posicion: PosicionDelCatalogo): boolean {
+  const vals = Object.values(posicion.medidas as Record<string, Record<string, number | null>>);
+  if (vals.length < 2) return false;
+  return (["ancho", "alto", "diametro"] as const).some(
+    (c) => new Set(vals.map((v) => v[c] ?? null)).size > 1,
+  );
+}
+
+/** Lo que el ERP rechazaría de esta elección de posiciones.
+ *
+ *  Hoy solo cubre la regla de gorra, que es la única del código del ERP que se
+ *  puede comprobar con lo que tenemos. `UscManualMedidas.cs:615-635`. */
+export function reparosDeLaEleccion(
+  tecnica: number,
+  elegidas: readonly PosicionDelCatalogo[],
+): string[] {
+  const reparos: string[] = [];
+  if (tecnica === TECNICA_GORRA) {
+    /* NO HAY UNA SOLA POSICIÓN DE GORRA EN EL CATÁLOGO, y eso no es un detalle:
+     * el ERP exige al menos una para esta técnica, así que un logotipo de gorra
+     * levantado hoy sería rechazado del otro lado. Hasta que llegue el vaciado
+     * de PT_GORRA, lo único honesto es decirlo antes de cobrar. */
+    const hayGorra = elegidas.some((p) => /GORRA/i.test(p.descripcion));
+    if (!hayGorra) {
+      reparos.push(
+        "El ERP exige al menos una posición de gorra para un logotipo de esta técnica, y el " +
+          "catálogo cargado no tiene ninguna: todas las posiciones que hay son de prenda. " +
+          "Este logotipo se rechazaría al darlo de alta.",
+      );
+    }
+  }
+  return reparos;
+}
+
+/** Cuánto del catálogo de producto está cubierto por posiciones reales. Se
+ *  calcula, no se escribe: el día que llegue el vaciado de las demás prendas,
+ *  este número sube solo. */
+export function coberturaDePosiciones(): {
+  prendasConPosiciones: number;
+  prendasTotales: number;
+  posicionesEnElCatalogo: number;
+  tiposDePrendaCubiertos: string[];
+} {
+  const prendas = PRENDAS as readonly { sku: string }[];
+  const conPos = prendas.filter((p) => posicionesDelModelo(genericoDeSku(p.sku)).length > 0);
+  const tipos = new Set(
+    (POSICIONES as readonly { tipoPrenda?: string }[])
+      .map((p) => p.tipoPrenda ?? "")
+      .filter(Boolean),
+  );
+  return {
+    prendasConPosiciones: conPos.length,
+    prendasTotales: prendas.length,
+    posicionesEnElCatalogo: POSICIONES.length,
+    tiposDePrendaCubiertos: [...tipos].sort(),
+  };
+}
