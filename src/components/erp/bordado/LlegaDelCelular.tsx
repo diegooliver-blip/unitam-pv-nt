@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Camera, Check, ImageUp, RefreshCw, Smartphone, X } from "lucide-react";
+import { Camera, Check, ImageUp, RefreshCw, Smartphone, TriangleAlert, X } from "lucide-react";
 import QRCode from "qrcode";
-import { consultarLogo, nuevaSesion } from "@/lib/relay-logo";
+import { consultarLogo, destinoDeSubida, nuevaSesion } from "@/lib/relay-logo";
 import { SobreLaPantalla } from "@/components/SobreLaPantalla";
 
 /* ═══════════════════════════════════════════════════════════════════════════
@@ -59,7 +59,11 @@ type Estado = "esperando" | "llegando" | "vencido";
 export function LlegaDelCelular({
   onCerrar,
   onRecibido,
+  enLinea = false,
 }: {
+  /** Dentro del formulario, sin portal ni pantalla completa: es un paso de la
+   *  entrevista del bordado, no una ventana encima de ella. */
+  enLinea?: boolean;
   onCerrar: () => void;
   /** El arte, ya como data URL. El nombre del archivo viaja aparte porque es
    *  lo que se le enseña al cliente como acuse: reconoce su archivo. */
@@ -71,6 +75,9 @@ export function LlegaDelCelular({
   const [sesion, setSesion] = useState(() => nuevaSesion());
   const [png, setPng] = useState<string | null>(null);
   const [url, setUrl] = useState("");
+  /* Hasta dónde llega la dirección que lleva el código. `null` = llega a
+   * cualquier celular. */
+  const [aviso, setAviso] = useState<string | null>(null);
   const [estado, setEstado] = useState<Estado>("esperando");
   const [restan, setRestan] = useState(VIVE_SEGUNDOS);
   const [recibido, setRecibido] = useState<{ dataUrl: string; nombre: string } | null>(null);
@@ -99,8 +106,12 @@ export function LlegaDelCelular({
    * que se enseña para que una cámara de gama baja a medio metro de distancia
    * no tenga que adivinar los módulos. */
   useEffect(() => {
-    const u = `${window.location.origin}/subir/${sesion}`;
+    /* NO SE CODIFICA LA BARRA DE DIRECCIONES A CIEGAS. Ver `destinoDeSubida`
+     * en `relay-logo.ts`: `localhost` en el QR manda al celular a sí mismo. */
+    const d = destinoDeSubida(sesion);
+    const u = d.url;
     setUrl(u);
+    setAviso(d.aviso);
     let vivo = true;
     QRCode.toDataURL(u, {
       width: 420,
@@ -175,186 +186,227 @@ export function LlegaDelCelular({
   const segundos = restan % 60;
   const apremia = restan <= APREMIA_DESDE && restan > 0;
 
-  return (
-    <SobreLaPantalla>
-      <div
-        className="fixed inset-0 z-50 flex flex-col bg-background"
-        data-testid="llega-del-celular"
+  const cuerpo = (
+    <div
+      className={enLinea ? "flex flex-col" : "fixed inset-0 z-50 flex flex-col bg-background"}
+      data-testid="llega-del-celular"
+      data-en-linea={enLinea}
+    >
+      {/* ── La cabecera ────────────────────────────────────────────────
+       * Playfair para el título porque dice DÓNDE ESTÁS, que es el trabajo
+       * que el sistema le asigna a la serif. El botón de cerrar es de 44 px
+       * como todo lo que se toca. */}
+      <header
+        className={`flex shrink-0 items-start justify-between gap-4 ${
+          enLinea ? "" : "border-b border-border px-5 py-4 sm:px-8"
+        }`}
       >
-        {/* ── La cabecera ────────────────────────────────────────────────
-         * Playfair para el título porque dice DÓNDE ESTÁS, que es el trabajo
-         * que el sistema le asigna a la serif. El botón de cerrar es de 44 px
-         * como todo lo que se toca. */}
-        <header className="flex shrink-0 items-start justify-between gap-4 border-b border-border px-5 py-4 sm:px-8">
-          <div className="min-w-0">
-            <p className="flex items-center gap-1.5 text-[11px] font-bold tracking-[0.16em] text-azure uppercase">
-              <Smartphone className="size-3.5" aria-hidden />
-              Del celular del cliente
-            </p>
+        <div className="min-w-0">
+          <p className="flex items-center gap-1.5 text-[11px] font-bold tracking-[0.16em] text-azure uppercase">
+            <Smartphone className="size-3.5" aria-hidden />
+            Del celular del cliente
+          </p>
+          {!enLinea && (
             <h2 className="mt-1 font-marca text-2xl leading-tight font-semibold text-foreground sm:text-[32px]">
               Sube tu logotipo
             </h2>
-          </div>
-          <button
-            type="button"
-            onClick={onCerrar}
-            aria-label="Cerrar sin subir el logotipo"
-            className="press grid size-11 shrink-0 place-items-center rounded-xl border border-border bg-card text-muted-foreground"
-          >
-            <X className="size-4.5" aria-hidden />
-          </button>
-        </header>
+          )}
+        </div>
+        <button
+          type="button"
+          onClick={onCerrar}
+          aria-label={
+            enLinea
+              ? "Volver a las otras maneras de traer el logotipo"
+              : "Cerrar sin subir el logotipo"
+          }
+          className="press inline-flex min-h-11 shrink-0 items-center gap-2 rounded-xl border border-border bg-card px-3 text-[13px] font-bold text-muted-foreground"
+        >
+          <X className="size-4" aria-hidden />
+          {enLinea ? "Otra manera" : ""}
+        </button>
+      </header>
 
-        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-5 py-6 sm:px-8">
-          <div className="m-auto grid w-full max-w-5xl items-center gap-8 lg:grid-cols-[minmax(0,420px)_minmax(0,1fr)] lg:gap-12">
-            {/* ═══ EL CÓDIGO, O EL LOGOTIPO QUE YA LLEGÓ ═══════════════ */}
-            <div className="mx-auto w-full max-w-sm lg:mx-0">
-              <ElVisor
-                estado={estado}
-                png={png}
-                url={url}
-                recibido={recibido}
-                onOtroCodigo={otroCodigo}
-              />
+      <div
+        className={
+          enLinea ? "mt-3" : "flex min-h-0 flex-1 flex-col overflow-y-auto px-5 py-6 sm:px-8"
+        }
+      >
+        <div
+          className={`grid w-full items-center gap-5 ${
+            enLinea
+              ? "sm:grid-cols-[minmax(0,240px)_minmax(0,1fr)]"
+              : "m-auto max-w-5xl gap-8 lg:grid-cols-[minmax(0,420px)_minmax(0,1fr)] lg:gap-12"
+          }`}
+        >
+          {/* ═══ EL CÓDIGO, O EL LOGOTIPO QUE YA LLEGÓ ═══════════════ */}
+          <div className="mx-auto w-full max-w-sm lg:mx-0">
+            <ElVisor
+              estado={estado}
+              png={png}
+              url={url}
+              recibido={recibido}
+              onOtroCodigo={otroCodigo}
+            />
 
-              {/* El reloj va debajo del código y no encima: lo primero que se
-               * mira es el código. */}
-              {estado === "esperando" && (
-                <div className="mt-4 flex items-center justify-center gap-3">
-                  <span
-                    aria-hidden
-                    data-apremia={apremia}
-                    style={{ ["--vuelta" as string]: vuelta }}
-                    className="anillo-de-tiempo grid size-9 shrink-0 place-items-center rounded-full"
-                  >
-                    <span className="grid size-6 place-items-center rounded-full bg-background">
-                      <span
-                        className={`size-2 rounded-full ${apremia ? "bg-warning" : "bg-azure"}`}
-                      />
-                    </span>
+            {/* El reloj va debajo del código y no encima: lo primero que se
+             * mira es el código. */}
+            {estado === "esperando" && (
+              <div className="mt-4 flex items-center justify-center gap-3">
+                <span
+                  aria-hidden
+                  data-apremia={apremia}
+                  style={{ ["--vuelta" as string]: vuelta }}
+                  className="anillo-de-tiempo grid size-9 shrink-0 place-items-center rounded-full"
+                >
+                  <span className="grid size-6 place-items-center rounded-full bg-background">
+                    <span
+                      className={`size-2 rounded-full ${apremia ? "bg-warning" : "bg-azure"}`}
+                    />
                   </span>
-                  <p
-                    className="text-[13px] leading-snug text-muted-foreground"
-                    aria-live="polite"
-                    data-testid="vence-el-codigo"
-                  >
-                    {apremia ? (
-                      <>
-                        <b className="text-warning-foreground">
-                          Este código vence en {segundos} s.
-                        </b>{" "}
-                        Después se saca otro.
-                      </>
-                    ) : (
-                      <>
-                        Sirve{" "}
-                        <b className="text-foreground tabular-nums">
-                          {minutos}:{String(segundos).padStart(2, "0")}
-                        </b>{" "}
-                        más, y solo para este pedido.
-                      </>
-                    )}
-                  </p>
-                </div>
-              )}
-            </div>
+                </span>
+                <p
+                  className="text-[13px] leading-snug text-muted-foreground"
+                  aria-live="polite"
+                  data-testid="vence-el-codigo"
+                >
+                  {apremia ? (
+                    <>
+                      <b className="text-warning-foreground">Este código vence en {segundos} s.</b>{" "}
+                      Después se saca otro.
+                    </>
+                  ) : (
+                    <>
+                      Sirve{" "}
+                      <b className="text-foreground tabular-nums">
+                        {minutos}:{String(segundos).padStart(2, "0")}
+                      </b>{" "}
+                      más, y solo para este pedido.
+                    </>
+                  )}
+                </p>
+              </div>
+            )}
 
-            {/* ═══ LOS TRES PASOS, DEL LADO DEL CLIENTE ════════════════ */}
-            <div className="min-w-0">
-              <p className="text-[11px] font-bold tracking-[0.16em] text-muted-foreground uppercase">
-                {estado === "llegando" ? "Ya está" : "Son tres pasos"}
+            {/* ── HASTA DÓNDE LLEGA ESTE CÓDIGO ────────────────────────────
+             * Un código que el celular no puede abrir no se enseña como si
+             * pudiera. Cuando la dirección no sale de la tablet —o solo sale a
+             * la Wi-Fi de la sucursal— se dice, y la dirección se deja a la
+             * vista para poder teclearla o dictarla. Ver `destinoDeSubida`. */}
+            {aviso && (
+              <p
+                className="mt-3 flex gap-2.5 rounded-xl border border-warning border-l-[5px] border-l-warning bg-warning/10 px-3.5 py-2.5 text-[12px] leading-relaxed font-medium text-warning-foreground"
+                data-testid="alcance-del-codigo"
+              >
+                <TriangleAlert className="mt-0.5 size-3.5 shrink-0" aria-hidden />
+                <span>{aviso}</span>
               </p>
+            )}
+            {url && (
+              <p className="mt-2 text-[11px] leading-snug break-all text-muted-foreground">
+                <span className="font-bold tracking-[0.12em] uppercase">La dirección: </span>
+                <span className="font-mono">{url}</span>
+              </p>
+            )}
+          </div>
 
-              <ol className="mt-3 grid gap-2.5" data-testid="pasos-del-celular">
-                {(
+          {/* ═══ LOS TRES PASOS, DEL LADO DEL CLIENTE ════════════════ */}
+          <div className="min-w-0">
+            <p className="text-[11px] font-bold tracking-[0.16em] text-muted-foreground uppercase">
+              {estado === "llegando" ? "Ya está" : "Son tres pasos"}
+            </p>
+
+            <ol className="mt-3 grid gap-2.5" data-testid="pasos-del-celular">
+              {(
+                [
                   [
-                    [
-                      Camera,
-                      "Apunta la cámara a este código",
-                      "Con la cámara normal del teléfono. No hace falta instalar nada.",
-                    ],
-                    [
-                      ImageUp,
-                      "Elige el logotipo de tu galería",
-                      "Una foto o una imagen: PNG, JPG o WEBP, hasta 4 MB.",
-                    ],
-                    [
-                      Check,
-                      "Aparece aquí solo",
-                      "En esta pantalla, sin tocar nada más. Así lo vamos a bordar.",
-                    ],
-                  ] as const
-                ).map(([Icono, titulo, detalle], i) => {
-                  const hecho = estado === "llegando";
-                  return (
-                    <li
-                      key={titulo}
-                      style={{ ["--i" as string]: String(i) }}
-                      className={`brota flex items-start gap-3.5 rounded-2xl border-2 px-4 py-3.5 transition-colors duration-300 ${
+                    Camera,
+                    "Apunta la cámara a este código",
+                    "Con la cámara normal del teléfono. No hace falta instalar nada.",
+                  ],
+                  [
+                    ImageUp,
+                    "Elige el logotipo de tu galería",
+                    "Una foto o una imagen: PNG, JPG o WEBP, hasta 4 MB.",
+                  ],
+                  [
+                    Check,
+                    "Aparece aquí solo",
+                    "En esta pantalla, sin tocar nada más. Así lo vamos a bordar.",
+                  ],
+                ] as const
+              ).map(([Icono, titulo, detalle], i) => {
+                const hecho = estado === "llegando";
+                return (
+                  <li
+                    key={titulo}
+                    style={{ ["--i" as string]: String(i) }}
+                    className={`brota flex items-start gap-3.5 rounded-2xl border-2 px-4 py-3.5 transition-colors duration-300 ${
+                      hecho
+                        ? "border-success/45 bg-success/8"
+                        : i === 0
+                          ? "border-azure/45 bg-azure-soft"
+                          : "border-border bg-card"
+                    }`}
+                  >
+                    <span
+                      aria-hidden
+                      className={`grid size-10 shrink-0 place-items-center rounded-xl transition-colors duration-300 ${
                         hecho
-                          ? "border-success/45 bg-success/8"
+                          ? "bg-success text-white"
                           : i === 0
-                            ? "border-azure/45 bg-azure-soft"
-                            : "border-border bg-card"
+                            ? "bg-navy text-white"
+                            : "bg-secondary text-muted-foreground"
                       }`}
                     >
-                      <span
-                        aria-hidden
-                        className={`grid size-10 shrink-0 place-items-center rounded-xl transition-colors duration-300 ${
-                          hecho
-                            ? "bg-success text-white"
-                            : i === 0
-                              ? "bg-navy text-white"
-                              : "bg-secondary text-muted-foreground"
-                        }`}
-                      >
-                        {hecho ? (
-                          <Check className="palomea size-5" strokeWidth={3} />
-                        ) : (
-                          <Icono className="size-5" />
-                        )}
-                      </span>
-                      <span className="min-w-0 flex-1">
-                        <span className="flex items-baseline gap-2">
-                          <span
-                            aria-hidden
-                            className="font-mono text-[11px] font-bold text-muted-foreground"
-                          >
-                            {i + 1}
-                          </span>
-                          <span className="font-marca text-[17px] leading-tight font-semibold text-foreground">
-                            {titulo}
-                          </span>
+                      {hecho ? (
+                        <Check className="palomea size-5" strokeWidth={3} />
+                      ) : (
+                        <Icono className="size-5" />
+                      )}
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="flex items-baseline gap-2">
+                        <span
+                          aria-hidden
+                          className="font-mono text-[11px] font-bold text-muted-foreground"
+                        >
+                          {i + 1}
                         </span>
-                        <span className="mt-0.5 block text-[13px] leading-snug text-muted-foreground">
-                          {detalle}
+                        <span className="font-marca text-[17px] leading-tight font-semibold text-foreground">
+                          {titulo}
                         </span>
                       </span>
-                    </li>
-                  );
-                })}
-              </ol>
+                      <span className="mt-0.5 block text-[13px] leading-snug text-muted-foreground">
+                        {detalle}
+                      </span>
+                    </span>
+                  </li>
+                );
+              })}
+            </ol>
 
-              {/* ── LO QUE CUESTA, DICHO ANTES Y NO DESPUÉS ──────────────
-               * El cargo de digitalización aparecía en un renglón de 11 px
-               * bajo los botones de la pantalla anterior, gris sobre blanco.
-               * Es un cargo real que el cliente va a ver en su ticket: se dice
-               * aquí, donde el cliente está mirando, y con su condición —una
-               * sola vez por tamaño de logotipo—. El monto exacto lo pone
-               * quien nos monta, porque depende de la tasa de IVA de la
-               * sucursal y eso no se puede saber desde aquí. */}
-              <p className="mt-5 flex gap-2.5 rounded-xl border border-border border-l-[5px] border-l-azure bg-azure-soft px-3.5 py-3 text-[13px] leading-relaxed font-medium text-foreground">
-                <span>
-                  Tu logotipo se digitaliza <b>una sola vez</b> y queda guardado a tu nombre: la
-                  próxima vez que pidas uniformes ya no se cobra, y va idéntico.
-                </span>
-              </p>
-            </div>
+            {/* ── LO QUE CUESTA, DICHO ANTES Y NO DESPUÉS ──────────────
+             * El cargo de digitalización aparecía en un renglón de 11 px
+             * bajo los botones de la pantalla anterior, gris sobre blanco.
+             * Es un cargo real que el cliente va a ver en su ticket: se dice
+             * aquí, donde el cliente está mirando, y con su condición —una
+             * sola vez por tamaño de logotipo—. El monto exacto lo pone
+             * quien nos monta, porque depende de la tasa de IVA de la
+             * sucursal y eso no se puede saber desde aquí. */}
+            <p className="mt-5 flex gap-2.5 rounded-xl border border-border border-l-[5px] border-l-azure bg-azure-soft px-3.5 py-3 text-[13px] leading-relaxed font-medium text-foreground">
+              <span>
+                Tu logotipo se digitaliza <b>una sola vez</b> y queda guardado a tu nombre: la
+                próxima vez que pidas uniformes ya no se cobra, y va idéntico.
+              </span>
+            </p>
           </div>
         </div>
       </div>
-    </SobreLaPantalla>
+    </div>
   );
+
+  return enLinea ? cuerpo : <SobreLaPantalla>{cuerpo}</SobreLaPantalla>;
 }
 
 /* ── El visor ───────────────────────────────────────────────────────────────

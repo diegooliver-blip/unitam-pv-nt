@@ -58,7 +58,8 @@
     "datos:probar:voz": "tsx evals/datos/reglas-voz.ts",
     "datos:probar:arte-logotipo": "tsx evals/datos/reglas-arte-logotipo.ts",
     "datos:probar:texto": "tsx evals/datos/reglas-texto-bordado.ts",
-    "datos:probar:logosuniformes": "tsx evals/datos/reglas-logos-uniformes.ts"
+    "datos:probar:logosuniformes": "tsx evals/datos/reglas-logos-uniformes.ts",
+    "datos:probar:destino": "tsx evals/datos/reglas-destino-de-subida.ts"
   },
   "overrides": {
     "rolldown": "1.2.1"

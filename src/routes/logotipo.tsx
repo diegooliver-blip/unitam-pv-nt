@@ -1,9 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Camera, Check, ImageUp, RefreshCw, Smartphone, Upload } from "lucide-react";
+import { Camera, Check, ImageUp, RefreshCw, Smartphone, TriangleAlert, Upload } from "lucide-react";
 import QRCode from "qrcode";
 import { AjustarLogotipo } from "@/components/erp/AjustarLogotipo";
-import { consultarLogo, nuevaSesion } from "@/lib/relay-logo";
+import { consultarLogo, destinoDeSubida, nuevaSesion } from "@/lib/relay-logo";
 import { EstudioLogo } from "@/components/erp/EstudioLogo";
 import { EnvioAlSistema } from "@/components/erp/EnvioAlSistema";
 import { MapaDeHilos } from "@/components/erp/MapaDeHilos";
@@ -557,6 +557,9 @@ function DesdeElCelular({ onRecibido }: { onRecibido: (dataUrl: string, nombre: 
   const [sesion, setSesion] = useState(() => nuevaSesion());
   const [png, setPng] = useState<string | null>(null);
   const [url, setUrl] = useState("");
+  /* Hasta dónde llega la dirección que lleva el código. `null` = llega a
+   * cualquier celular. */
+  const [aviso, setAviso] = useState<string | null>(null);
   const [restan, setRestan] = useState(VIVE_SEGUNDOS);
   const vencido = restan <= 0;
 
@@ -567,8 +570,12 @@ function DesdeElCelular({ onRecibido }: { onRecibido: (dataUrl: string, nombre: 
   relevo.current = onRecibido;
 
   useEffect(() => {
-    const u = `${window.location.origin}/subir/${sesion}`;
+    /* NO SE CODIFICA LA BARRA DE DIRECCIONES A CIEGAS. Ver `destinoDeSubida`
+     * en `relay-logo.ts`: `localhost` en el QR manda al celular a sí mismo. */
+    const d = destinoDeSubida(sesion);
+    const u = d.url;
     setUrl(u);
+    setAviso(d.aviso);
     let vivo = true;
     /* 420 px de lienzo para el PNG, no 320: se pinta a más resolución de la
      * que se enseña para que una cámara de gama baja a medio metro no tenga
@@ -745,6 +752,27 @@ function DesdeElCelular({ onRecibido }: { onRecibido: (dataUrl: string, nombre: 
             </span>
           </p>
         </div>
+      )}
+
+      {/* ── HASTA DÓNDE LLEGA ESTE CÓDIGO ──────────────────────────────────
+       * Un código que el celular no puede abrir no se enseña como si pudiera.
+       * Cuando la dirección no sale de la tablet —o solo sale a la Wi-Fi de la
+       * sucursal— se dice, y la dirección se deja a la vista para poder
+       * teclearla o dictarla. Ver `destinoDeSubida` en `relay-logo.ts`. */}
+      {aviso && (
+        <p
+          className="mt-3 flex gap-2.5 rounded-xl border border-warning border-l-[5px] border-l-warning bg-warning/10 px-3.5 py-2.5 text-[12px] leading-relaxed font-medium text-warning-foreground"
+          data-testid="alcance-del-codigo"
+        >
+          <TriangleAlert className="mt-0.5 size-3.5 shrink-0" aria-hidden />
+          <span>{aviso}</span>
+        </p>
+      )}
+      {url && (
+        <p className="mt-2 text-[11px] leading-snug break-all text-muted-foreground">
+          <span className="font-bold tracking-[0.12em] uppercase">La dirección: </span>
+          <span className="font-mono">{url}</span>
+        </p>
       )}
     </div>
   );

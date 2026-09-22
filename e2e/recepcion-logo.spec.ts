@@ -91,11 +91,26 @@ test("al subir el arte, el sistema saluda y ya trae los colores leídos", async 
   expect(await detectados.count()).toBeGreaterThanOrEqual(3);
   await expect(detectados.first()).toContainText(/confianza (alta|media|baja)/);
 
-  /* Ocupa la pantalla, no una tarjeta. */
+  /* ── Y NO TAPA EL PEDIDO ──────────────────────────────────────────────
+   *
+   * ESTO AFIRMABA LO CONTRARIO: que el panel medía exactamente la pantalla. Era
+   * cierto y era la decisión de entonces —«ocupa la pantalla, no una tarjeta»—.
+   *
+   * La decisión cambió, y la pidió mostrador con estas palabras: «no me gusta
+   * que todo se haga en una ventana completamente externa al proceso del
+   * bordado, ¿por qué no puedo hacer todo en el mismo formulario pero
+   * presentado poco a poco?». Una pantalla completa encima tapa el cliente, las
+   * prendas y el total justo cuando hay que enseñárselos al cliente que está
+   * enfrente.
+   *
+   * Lo que se comprueba ahora es lo inverso: la recepción es un paso DENTRO del
+   * formulario, y la ficha del pedido sigue a la vista mientras se contesta. */
+  await expect(panel).toHaveAttribute("data-en-linea", "true");
+
   const vp = page.viewportSize()!;
   const caja = (await panel.boundingBox())!;
-  expect(caja.width).toBe(vp.width);
-  expect(caja.height).toBe(vp.height);
+  expect(caja.width).toBeLessThan(vp.width);
+  await expect(page.getByTestId("ticket-del-pedido")).toBeVisible();
 });
 
 test("confirmar cierra; ajustar abre el estudio con el mapa ya puesto", async ({ page }) => {

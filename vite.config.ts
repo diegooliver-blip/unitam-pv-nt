@@ -1,3 +1,4 @@
+import { networkInterfaces } from "node:os";
 import { defineConfig } from "vite";
 import { tanstackStart } from "@tanstack/react-start/plugin/vite";
 import viteReact from "@vitejs/plugin-react";
@@ -7,7 +8,32 @@ import { nitro } from "nitro/vite";
 
 // Configuración propia de UNITAM PV-NT — sin wrappers de terceros: cada plugin
 // queda declarado aquí para que el build sea auditable y reproducible.
-export default defineConfig({
+
+/** La dirección de red de esta máquina, para que el QR del logotipo funcione en
+ *  desarrollo.
+ *
+ *  EL DEFECTO QUE CIERRA. El código QR se pinta con `window.location.origin`, y
+ *  en `npm run dev` eso es `http://localhost:8080`. El celular del cliente
+ *  escanea, resuelve `localhost` A SÍ MISMO y abre una página en blanco: «el
+ *  código no me manda a la pantalla para subir la imagen». Reportado desde
+ *  mostrador.
+ *
+ *  Vite ya sabe la dirección buena —la imprime como `Network:` al arrancar—,
+ *  así que se inyecta como `VITE_URL_PUBLICA` y el QR la usa. Con eso, un
+ *  celular en la misma Wi-Fi entra directo.
+ *
+ *  SOLO EN DESARROLLO Y SOLO SI NADIE LA DEFINIÓ: en producción manda la
+ *  variable del entorno, que es la dirección pública de verdad. */
+function direccionDeRed(): string | null {
+  for (const nic of Object.values(networkInterfaces())) {
+    for (const d of nic ?? []) {
+      if (d.family === "IPv4" && !d.internal) return `http://${d.address}:8080`;
+    }
+  }
+  return null;
+}
+
+export default defineConfig(({ command }) => ({
   plugins: [
     tsConfigPaths({ projects: ["./tsconfig.json"] }),
     tailwindcss(),
@@ -25,4 +51,8 @@ export default defineConfig({
     host: true,
     port: 8080,
   },
-});
+  define:
+    command === "serve" && !process.env["VITE_URL_PUBLICA"] && direccionDeRed()
+      ? { "import.meta.env.VITE_URL_PUBLICA": JSON.stringify(direccionDeRed()) }
+      : {},
+}));

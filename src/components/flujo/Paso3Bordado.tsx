@@ -48,7 +48,6 @@ import { urlArteLogo, nombreDeLogo } from "@/lib/logos-norte-url";
 import { PASOS_GENERANDO, useTextoRotando } from "@/lib/motion";
 import { EstudioLogo } from "@/components/erp/EstudioLogo";
 import { AjustarLogotipo } from "@/components/erp/AjustarLogotipo";
-import { SobreLaPantalla } from "@/components/SobreLaPantalla";
 /* EL AJUSTE DEL BORDADO, REDISEÑADO · `components/erp/bordado/`.
  *
  * Los cuatro momentos de la cadena del logotipo viven ahora en su propia
@@ -822,56 +821,6 @@ function Editor({
 
   if (!renglon) return null;
 
-  /* LOS CUATRO PASOS, PARA LA TIRA DE ARRIBA. Uno por pregunta, con su
-   * respuesta ya contestada: la tira es el "dónde estoy" y el "qué llevo" a la
-   * vez, y sustituye a los cuatro renglones encogidos que antes ocupaban media
-   * columna. */
-  const pasos = [
-    {
-      n: 1,
-      corto: "Prenda",
-      hecho: prendaLista,
-      resumen: partida.descripcion,
-      detalle: null as string | null,
-      salta: !preguntarPrenda,
-    },
-    {
-      n: 2,
-      corto: "Lugar",
-      hecho: Boolean(el),
-      resumen: el ? pos.nombre : null,
-      detalle: null as string | null,
-      salta: false,
-    },
-    {
-      n: 3,
-      corto: "Qué va",
-      hecho: contestado3,
-      resumen: !el
-        ? null
-        : el.modo === "texto"
-          ? el.texto.texto.trim() || null
-          : el.arteDelCliente
-            ? "Arte del cliente"
-            : nombreDeLogo(el.logo, el.logoNombre),
-      /* EN QUÉ VA, que es el dato que se perdía al cerrarse el bloque: cuántos
-       * hilos trae el arte del cliente y cuánto cuesta digitalizarlo. Vivía
-       * dentro de `Logo`, que se desmonta en cuanto la pregunta se contesta, así
-       * que para saberlo había que volver a abrir el paso. Lo sube `onEstado` y
-       * aquí se ve siempre, sin abrir nada. */
-      detalle: (enQueVa && enQueVa.pos === enfocada ? enQueVa.texto : null) as string | null,
-      salta: false,
-    },
-    {
-      n: 4,
-      corto: "Tamaño",
-      hecho: contestado3 && paso !== 4,
-      resumen: el ? NOMBRE_TAMANO[el.tamano] : null,
-      detalle: null as string | null,
-      salta: false,
-    },
-  ].filter((x) => !x.salta);
-
   return (
     /* ═══ UNA SOLA COLUMNA, Y LA PRENDA AL CENTRO ══════════════════════════
      *
@@ -995,98 +944,14 @@ function Editor({
           </div>
         )}
 
-        {/* ── LA TIRA DE PASOS ────────────────────────────────────────────
-         * Dónde vas y qué llevas, en un renglón. Sustituye a los cuatro
-         * bloques encogidos que antes se apilaban en vertical: decían lo mismo
-         * y costaban media pantalla. Cada pastilla es tocable, así que volver
-         * a un paso sigue siendo un toque. */}
-        {/* LA REGLA DE LA SOLA OSCURIDAD. Dentro de una hoja hay UNA
-         * superficie oscura como maximo: si dos franjas navy compiten,
-         * ninguna de las dos es la respuesta. Llegaron a ser siete —talla
-         * activa, paso activo, posicion activa, tecnica activa, la galleta
-         * sobre la foto, AJUSTAR LOGOTIPO y GENERAR—, y el entrecerrado
-         * devolvia una constelacion de manchas en vez de una jerarquia.
+        {/* LA TIRA DE PASTILLAS SE FUE, y el acordeón ocupa su lugar.
          *
-         * Se queda esta: la pastilla del paso en el que vas, que es
-         * exactamente lo que DESIGN.md le asigna al navy —"este es el paso en
-         * el que vas"—. Todo lo demas que esta SELECCIONADO pasa al lavado de
-         * marca con borde primario, que es el patron de seleccion del
-         * sistema. */}
-        <ol className="mb-5 flex flex-wrap items-stretch gap-2" data-testid="tira-de-pasos">
-          {pasos.map((p) => {
-            const act = paso === p.n;
-            return (
-              <li key={p.n} className="min-w-0 flex-1 basis-36">
-                <button
-                  type="button"
-                  onClick={() => setAMano(p.n)}
-                  data-testid={`paso-${p.n}`}
-                  aria-current={act ? "step" : undefined}
-                  className={`press flex min-h-16 w-full flex-col justify-center gap-0.5 rounded-xl border-2 px-3 py-2 text-left transition-colors ${
-                    act
-                      ? "border-primary bg-primary text-primary-foreground shadow-[var(--shadow-soft)]"
-                      : p.hecho
-                        ? "border-success/45 bg-success/8"
-                        : "border-dashed border-border bg-card"
-                  }`}
-                >
-                  <span className="flex items-center gap-1.5">
-                    {p.hecho && !act ? (
-                      <Check className="size-3.5 shrink-0 text-success" strokeWidth={3.5} />
-                    ) : (
-                      <span
-                        className={`grid size-4 shrink-0 place-items-center rounded-full text-[11px] font-bold ${
-                          act ? "bg-primary-foreground/25" : "bg-secondary text-muted-foreground"
-                        }`}
-                      >
-                        {p.n}
-                      </span>
-                    )}
-                    <span
-                      className={`truncate text-[11px] font-bold tracking-[0.14em] uppercase ${
-                        act
-                          ? "text-primary-foreground/90"
-                          : p.hecho
-                            ? "text-success"
-                            : "text-muted-foreground"
-                      }`}
-                    >
-                      {p.corto}
-                    </span>
-                  </span>
-                  <span
-                    className={`truncate text-[13px] leading-tight font-semibold ${
-                      act
-                        ? "text-primary-foreground"
-                        : p.hecho
-                          ? "text-foreground"
-                          : "text-muted-foreground/70"
-                    }`}
-                  >
-                    {/* Solo se enseña la respuesta de un paso CONTESTADO. Sin
-                     * esto la tira decía "Arte del cliente" y "Chico" —los
-                     * valores por omisión— en pasos que nadie había tocado, y
-                     * la pantalla afirmaba respuestas que el cliente no dio. */}
-                    {p.hecho ? (p.resumen ?? "—") : "—"}
-                  </span>
-                  {/* EN QUÉ VA, cuando el paso lo sabe. Un renglón más bajo la
-                   * respuesta: no compite con ella y contesta la pregunta de
-                   * media captura —«¿ya leyó los hilos?»— sin abrir nada. */}
-                  {p.hecho && p.detalle && (
-                    <span
-                      data-testid="estado-logo"
-                      className={`truncate text-[11px] leading-tight ${
-                        act ? "text-primary-foreground/70" : "text-muted-foreground"
-                      }`}
-                    >
-                      {p.detalle}
-                    </span>
-                  )}
-                </button>
-              </li>
-            );
-          })}
-        </ol>
+         * Existía para decir «dónde estoy» y «qué llevo» mientras los pasos
+         * contestados desaparecían de la pantalla. Ahora cada pregunta
+         * contestada se queda en su sitio, con su respuesta y su «cambiar»,
+         * así que la tira repetía el mismo dato en una pastilla de 120 px
+         * —y era el ÚNICO lugar donde se podía corregir, lejos de donde se
+         * había contestado—. El formulario es el mapa. */}
 
         {/* RESUMEN: la ayuda que traía este bloque ("cada talla puede llevar
          * logotipos distintos") ya la dice cada botón de abajo —"N
@@ -1095,6 +960,7 @@ function Editor({
         <Bloque
           n={1}
           titulo="¿Qué prenda vas a bordar?"
+          corto="Prenda"
           ayuda="Cada prenda del pedido lleva sus propios bordados."
           abierto={paso === 1}
           hecho={prendaLista}
@@ -1161,6 +1027,7 @@ function Editor({
         <Bloque
           n={2}
           titulo="¿En qué parte va?"
+          corto="Lugar"
           ayuda="Toca la parte de la prenda. Puedes poner varios logotipos en la misma prenda."
           abierto={paso === 2}
           hecho={Boolean(el)}
@@ -1264,6 +1131,7 @@ function Editor({
             <Bloque
               n={3}
               titulo={`¿Qué va en ${pos.nombre.toLowerCase()}?`}
+              corto="Qué va"
               ayuda="Un logotipo —del catálogo o el que traiga el cliente— o un texto bordado."
               abierto={paso === 3}
               hecho={contestado3}
@@ -1275,6 +1143,12 @@ function Editor({
                     ? "Arte del cliente"
                     : nombreDeLogo(el.logo, el.logoNombre)
               }
+              /* EN QUÉ VA, en el propio renglón contestado: cuántos hilos trae
+               * el arte y cuánto cuesta digitalizarlo. Vivía dentro de `Logo`,
+               * que se desmonta al contestar, así que para saberlo había que
+               * volver a abrir el paso. */
+              detalle={enQueVa && enQueVa.pos === enfocada ? enQueVa.texto : null}
+              detalleTestId="estado-logo"
             >
               <div className="flex gap-1.5">
                 {(
@@ -1340,6 +1214,7 @@ function Editor({
             <Bloque
               n={4}
               titulo="¿De qué tamaño?"
+              corto="Tamaño"
               ayuda="La técnica y, si hace falta, una instrucción escrita para el taller."
               abierto={paso === 4}
               hecho={paso !== 4 && contestado3}
@@ -1778,45 +1653,132 @@ function Editor({
  * volver a cualquier paso con un toque, sin perder lo que viene después: el
  * orden es una sugerencia, no un riel.
  */
+/* UN RENGLÓN DE LA ENTREVISTA · tres estados, y los tres se ven
+ * ═══════════════════════════════════════════════════════════════════════════
+ *
+ * QUÉ ERA, y por qué se rehace. `if (!abierto) return null`: un paso contestado
+ * DESAPARECÍA. La idea era que la tira de pastillas de arriba dijera «dónde
+ * estoy» y «qué llevo», y que la pregunta abierta se quedara sola con la
+ * prenda. Dos consecuencias, y las dos se reportaron:
+ *
+ *   · Para corregir una respuesta había que reconocerla en una pastilla de
+ *     120 px, arriba, fuera del sitio donde se contestó.
+ *   · Y lo que quedaba en pantalla no era el formulario: era un hueco con una
+ *     pregunta flotando. No se veía cuánto falta ni qué se lleva.
+ *
+ * QUÉ ES AHORA. Un renglón por pregunta, siempre, y su forma dice en qué estado
+ * está — que es la petición literal: todo en el mismo formulario, presentado
+ * poco a poco.
+ *
+ *   CONTESTADO   ✓  Lugar        Pecho izquierdo          [cambiar]
+ *   ABIERTO      la pregunta grande, con sus controles
+ *   PENDIENTE    ○  De qué color
+ *
+ * El contestado es un botón entero, así que corregir es un toque sobre la
+ * respuesta misma. El pendiente NO es tocable a propósito: enseña el camino que
+ * viene sin invitar a saltárselo, porque las preguntas de abajo dependen de las
+ * de arriba —el bastidor depende del lugar, el precio del tamaño—.
+ */
 function Bloque({
   n,
   titulo,
+  corto,
   ayuda,
   children,
   abierto = true,
   hecho = false,
   resumen,
+  detalle,
+  detalleTestId,
   onAbrir,
 }: {
   n: number;
   titulo: string;
+  /** El nombre corto, para el renglón ya contestado. La pregunta entera no cabe
+   *  en la columna de la etiqueta y empuja la respuesta. */
+  corto: string;
   ayuda?: string;
   children: React.ReactNode;
   /** El único que se pinta entero. */
   abierto?: boolean;
-  /** Ya tiene respuesta: se encoge en vez de apagarse. */
+  /** Ya tiene respuesta: se encoge a un renglón con ella. */
   hecho?: boolean;
   /** La respuesta, en una línea, para el estado encogido. */
   resumen?: React.ReactNode;
+  /** Un segundo renglón del encogido, para lo que el sistema averiguó solo
+   *  —cuántos hilos trae el arte, cuánto cuesta digitalizarlo—. */
+  detalle?: React.ReactNode;
+  /** Su gancho de prueba, cuando ese detalle es un dato que se comprueba desde
+   *  fuera. Sin esto llevaría uno genérico por número de paso. */
+  detalleTestId?: string;
   onAbrir?: () => void;
 }) {
-  /* CERRADO NO SE PINTA. Antes cada paso contestado dejaba un renglón con su
-   * palomita y su "Cambiar"; cuatro de esos, apilados, eran media pantalla
-   * diciendo lo que la tira de pasos de arriba ahora dice en un renglón. La
-   * pregunta abierta se queda sola con la prenda, que es lo que el cliente
-   * mira. */
-  if (!abierto) return null;
+  /* ── CONTESTADO ─────────────────────────────────────────────────────── */
+  if (!abierto && hecho) {
+    return (
+      <button
+        type="button"
+        onClick={onAbrir}
+        data-testid={`paso-${n}`}
+        data-estado="hecho"
+        className="press flex w-full items-center gap-3 rounded-2xl border-2 border-success/40 bg-success/8 px-3.5 py-3 text-left transition-colors duration-200"
+      >
+        <Check className="palomea size-4 shrink-0 text-success" strokeWidth={3.5} aria-hidden />
+        <span className="w-20 shrink-0 text-[11px] font-bold tracking-[0.12em] text-success uppercase">
+          {corto}
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-[14px] font-semibold text-foreground">
+            {resumen ?? "—"}
+          </span>
+          {detalle && (
+            <span
+              className="block truncate text-[12px] text-muted-foreground"
+              data-testid={detalleTestId ?? `detalle-paso-${n}`}
+            >
+              {detalle}
+            </span>
+          )}
+        </span>
+        <span className="shrink-0 text-[11px] font-bold tracking-[0.12em] text-azure uppercase">
+          cambiar
+        </span>
+      </button>
+    );
+  }
 
-  /* LA PREGUNTA ABIERTA, SOLA Y GRANDE.
+  /* ── PENDIENTE ──────────────────────────────────────────────────────── */
+  if (!abierto) {
+    return (
+      <div
+        data-testid={`paso-${n}`}
+        data-estado="pendiente"
+        className="flex items-center gap-3 rounded-2xl border border-dashed border-border px-3.5 py-3"
+      >
+        <span
+          aria-hidden
+          className="size-4 shrink-0 rounded-full border-2 border-dashed border-muted-foreground/50"
+        />
+        <span className="text-[13px] font-semibold text-muted-foreground/80">{corto}</span>
+      </div>
+    );
+  }
+
+  /* ── ABIERTO · la pregunta, sola y grande ────────────────────────────
    *
-   * Sin el círculo del número —la tira de arriba ya dice en cuál vas— y con el
-   * título al tamaño que le toca a lo único que hay que contestar. La
-   * tipografía de marca (Playfair) separa la PREGUNTA de las opciones y del
-   * resto de la pantalla, que van en Geist: el contraste entre las dos es la
-   * señal de jerarquía, no el tamaño solo. */
+   * Sin el círculo del número —el renglón de arriba ya dice cuántas van— y con
+   * el título al tamaño que le toca a lo único que hay que contestar. La
+   * tipografía de marca (Playfair) separa la PREGUNTA de las opciones, que van
+   * en Geist: el contraste entre las dos es la señal de jerarquía, no el tamaño
+   * solo. */
   return (
-    <section className="entra-escena" data-paso={n}>
-      <h3 className="font-marca text-[17px] leading-tight font-semibold text-balance text-foreground">
+    <section
+      className="entra-escena rounded-2xl border-2 border-azure/45 bg-card p-4 shadow-[var(--shadow-soft)] sm:p-5"
+      data-paso={n}
+      data-testid={`paso-${n}`}
+      data-estado="abierto"
+    >
+      <h3 className="font-marca text-[19px] leading-tight font-semibold text-balance text-foreground sm:text-[22px]">
         {titulo}
       </h3>
       {/* La ayuda se topa en 64 caracteres: heredaba el ancho de la hoja y
@@ -2282,6 +2244,7 @@ function Logo({
 
         {recepcion && src && (
           <AsiLlego
+            enLinea
             /* ESTE COMENTARIO DECIA LO CONTRARIO, Y SE QUEDO VIEJO.
              *
              * Decia que los colores se leen del arte como llego "porque el
@@ -2325,116 +2288,117 @@ function Logo({
         )}
 
         {hilos && src && (
-          <SobreLaPantalla>
-            <div
-              className="fixed inset-0 z-50 flex flex-col bg-background"
-              data-testid="hilos-pantalla-completa"
-            >
-              <header className="flex shrink-0 items-center justify-between gap-3 border-b border-border px-4 py-3">
-                <div className="min-w-0">
-                  <h3 className="font-display text-base font-semibold text-foreground">
-                    Ajuste del bordado
-                  </h3>
-                  <p className="truncate text-[11px] text-muted-foreground">
-                    {nombreDeLogo(el.logo, el.logoNombre, "Arte del cliente")}
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setHilos(false);
-                    soltar();
-                  }}
-                  className="touch press inline-flex items-center gap-2 rounded-xl border border-border bg-card px-4 py-2.5 text-xs font-bold text-foreground"
-                >
-                  <X className="size-4" />
-                  Listo
-                </button>
-              </header>
-              <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-10">
-                <AjusteDelBordado
-                  src={src}
-                  srcOriginal={arteComoLlego}
-                  /* La vista con puntada la calculo el pipeline al ajustar, asi
-                   * que llega hecha y no hay que recalcularla por pantalla. */
-                  srcBordado={preparado?.bordado ?? null}
-                  modelo="PLCGCCFJ62"
-                  tecnica={el.tipo}
-                  lista={listaDelPedido}
-                  anchoCm={anchoDelArte}
-                  altoCm={altoDelArte}
-                  /* Sin medida escrita a mano, el arte arranca encuadrado en
-                   * el bastidor. En cuanto alguien fija una medida, manda esa. */
-                  alMaximo={medidaAMano == null}
-                  preparacion={preparado}
-                  /* Para el renglón que se le mandaría al sistema: sucursal,
-                   * agente y cliente del pedido, no valores de relleno. */
-                  sucursal={encabezado.sucursal}
-                  agente={encabezado.agente}
-                  cliente={encabezado.clienteClave || encabezado.cliente}
-                  posicion={posEstudio}
-                  talla={tallaEstudio}
-                  onPosicion={setPosEstudio}
-                  onTalla={setTallaEstudio}
-                  mapa={mapaLeido}
-                  onMapa={setMapaLeido}
-                  onMedida={(a, b) => setMedidaAMano({ ancho: a, alto: b })}
-                  onArte={(d) => {
-                    saludados.current.add(d);
-                    onElegir("ARTE-CLIENTE", d, true);
-                  }}
-                  onFinalizar={() => {
-                    setHilos(false);
-                    soltar();
-                  }}
-                />
+          <section
+            className="entra-escena mt-3 rounded-2xl border-2 border-azure/45 bg-card p-4 shadow-[var(--shadow-soft)]"
+            data-testid="hilos-pantalla-completa"
+            data-en-linea="true"
+          >
+            <header className="flex shrink-0 items-start justify-between gap-3">
+              <div className="min-w-0">
+                <p className="text-[11px] font-bold tracking-[0.16em] text-azure uppercase">
+                  Ajuste del bordado
+                </p>
+                <p className="truncate text-[13px] font-semibold text-foreground">
+                  {nombreDeLogo(el.logo, el.logoNombre, "Arte del cliente")}
+                </p>
               </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setHilos(false);
+                  soltar();
+                }}
+                className="touch press inline-flex shrink-0 items-center gap-2 rounded-xl border border-border bg-card px-4 text-[13px] font-bold text-foreground"
+              >
+                <X className="size-4" />
+                Listo
+              </button>
+            </header>
+            <div className="mt-3">
+              <AjusteDelBordado
+                enLinea
+                src={src}
+                srcOriginal={arteComoLlego}
+                /* La vista con puntada la calculo el pipeline al ajustar, asi
+                 * que llega hecha y no hay que recalcularla por pantalla. */
+                srcBordado={preparado?.bordado ?? null}
+                modelo="PLCGCCFJ62"
+                tecnica={el.tipo}
+                lista={listaDelPedido}
+                anchoCm={anchoDelArte}
+                altoCm={altoDelArte}
+                /* Sin medida escrita a mano, el arte arranca encuadrado en
+                 * el bastidor. En cuanto alguien fija una medida, manda esa. */
+                alMaximo={medidaAMano == null}
+                preparacion={preparado}
+                /* Para el renglón que se le mandaría al sistema: sucursal,
+                 * agente y cliente del pedido, no valores de relleno. */
+                sucursal={encabezado.sucursal}
+                agente={encabezado.agente}
+                cliente={encabezado.clienteClave || encabezado.cliente}
+                posicion={posEstudio}
+                talla={tallaEstudio}
+                onPosicion={setPosEstudio}
+                onTalla={setTallaEstudio}
+                mapa={mapaLeido}
+                onMapa={setMapaLeido}
+                onMedida={(a, b) => setMedidaAMano({ ancho: a, alto: b })}
+                onArte={(d) => {
+                  saludados.current.add(d);
+                  onElegir("ARTE-CLIENTE", d, true);
+                }}
+                onFinalizar={() => {
+                  setHilos(false);
+                  soltar();
+                }}
+              />
             </div>
-          </SobreLaPantalla>
+          </section>
         )}
 
         {compilador && src && (
-          <SobreLaPantalla>
-            <div className="fixed inset-0 z-50 overflow-y-auto bg-black/50 p-4">
-              <div className="mx-auto w-full max-w-2xl rounded-2xl bg-background p-4 shadow-xl">
-                <div className="mb-3 flex items-center justify-between">
-                  <h3 className="font-display text-base font-semibold text-foreground">
-                    Ajustar el logotipo
-                  </h3>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setCompilador(false);
-                      soltar();
-                    }}
-                    aria-label="Cerrar"
-                    /* BLANCO DE DEDO: 40 px, bajo el mínimo de 44 px. */
-                    className="press grid size-11 place-items-center rounded-xl border border-border bg-card text-muted-foreground"
-                  >
-                    <X className="size-4" />
-                  </button>
-                </div>
-                <AjustarLogotipo
-                  src={src}
-                  onUsar={(r) => {
-                    /* Lo que se guarda en la partida es el JPG listo para el
-                     * sistema, no el arte como llego. Y es arte NUESTRO: se
-                     * anota como saludado para que no reabra la recepción. */
-                    if (r.lista) {
-                      saludados.current.add(r.lista.png);
-                      onElegir("ARTE-CLIENTE", r.lista.png, true);
-                    }
+          <section
+            className="entra-escena mt-3 rounded-2xl border-2 border-azure/45 bg-card p-4 shadow-[var(--shadow-soft)]"
+            data-testid="retoque-en-linea"
+          >
+            <div className="w-full">
+              <div className="mb-3 flex items-center justify-between">
+                <h3 className="font-marca text-[17px] font-semibold text-foreground">
+                  Ajustar el logotipo
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => {
                     setCompilador(false);
                     soltar();
                   }}
-                  onAjustarAMano={() => {
-                    setCompilador(false);
-                    setEstudio(true);
-                  }}
-                />
+                  aria-label="Cerrar"
+                  /* BLANCO DE DEDO: 40 px, bajo el mínimo de 44 px. */
+                  className="press grid size-11 place-items-center rounded-xl border border-border bg-card text-muted-foreground"
+                >
+                  <X className="size-4" />
+                </button>
               </div>
+              <AjustarLogotipo
+                src={src}
+                onUsar={(r) => {
+                  /* Lo que se guarda en la partida es el JPG listo para el
+                   * sistema, no el arte como llego. Y es arte NUESTRO: se
+                   * anota como saludado para que no reabra la recepción. */
+                  if (r.lista) {
+                    saludados.current.add(r.lista.png);
+                    onElegir("ARTE-CLIENTE", r.lista.png, true);
+                  }
+                  setCompilador(false);
+                  soltar();
+                }}
+                onAjustarAMano={() => {
+                  setCompilador(false);
+                  setEstudio(true);
+                }}
+              />
             </div>
-          </SobreLaPantalla>
+          </section>
         )}
 
         {estudio && (
@@ -2468,34 +2432,46 @@ function Logo({
    *
    * Lo que este componente conserva es lo que de verdad es suyo: qué hacer con
    * el arte cuando llega, venga por donde venga. */
-  return (
-    <>
-      <DeDondeSale
-        cliente={cliente}
-        sucursal={sucursalDelPedido}
-        onDelCatalogo={elegirCatalogo}
-        onDelCelular={() => {
-          retener();
-          setQr(true);
+  /* ═══ EL ESTADO VACÍO · ¿DE DÓNDE SALE EL LOGOTIPO? ══════════════════════
+   *
+   * EL CÓDIGO DEL CELULAR YA NO ABRE UNA VENTANA ENCIMA. Se pidió expresamente:
+   * nada externo al proceso del bordado, todo en el mismo formulario y
+   * presentado poco a poco. Así que el código SUSTITUYE a las tres maneras de
+   * traer el logotipo, aquí mismo, y «Otra manera» las devuelve. Es el mismo
+   * sitio de la pantalla contestando la misma pregunta, no un salto a otra.
+   *
+   * Antes era `fixed inset-0`: tapaba el pedido entero —el cliente, las
+   * prendas, el total— justo en el momento en que hay que enseñárselo al
+   * cliente que está enfrente esperando para escanear. */
+  if (qr) {
+    return (
+      <LlegaDelCelular
+        enLinea
+        onCerrar={() => {
+          setQr(false);
+          soltar();
         }}
-        onDeLaTablet={desdeArchivo}
+        onRecibido={(dataUrl) => {
+          /* La reja ya está cerrada desde que se abrió el código: lo que pasa
+           * aquí es el relevo, no la apertura. */
+          onElegir("ARTE-CLIENTE", dataUrl, true);
+          setQr(false);
+        }}
       />
+    );
+  }
 
-      {qr && (
-        <LlegaDelCelular
-          onCerrar={() => {
-            setQr(false);
-            soltar();
-          }}
-          onRecibido={(dataUrl) => {
-            /* La reja ya está cerrada desde que se abrió el código: lo que pasa
-             * aquí es el relevo, no la apertura. */
-            onElegir("ARTE-CLIENTE", dataUrl, true);
-            setQr(false);
-          }}
-        />
-      )}
-    </>
+  return (
+    <DeDondeSale
+      cliente={cliente}
+      sucursal={sucursalDelPedido}
+      onDelCatalogo={elegirCatalogo}
+      onDelCelular={() => {
+        retener();
+        setQr(true);
+      }}
+      onDeLaTablet={desdeArchivo}
+    />
   );
 }
 

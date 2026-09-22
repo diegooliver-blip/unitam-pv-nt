@@ -1,21 +1,27 @@
 import { expect, test } from "@playwright/test";
 import { entrar } from "./entrar";
 
-/* El panel de hilos ocupa la PANTALLA, no la tarjeta.
+/* NADA DEL BORDADO SE ABRE ENCIMA DEL PEDIDO.
  *
- * Esta prueba existe por un defecto que no se ve leyendo el código: en el paso 3
- * cada <section> lleva la animación `stagger`, y `animation-fill-mode: both`
- * deja pegado el transform del keyframe. Un ancestro con transform convierte a
- * ese ancestro en el bloque contenedor de todo `position: fixed` que cuelgue
- * debajo. El panel, declarado `fixed inset-0`, abría de 410 × 430 dentro de la
- * tarjeta en vez de los 1080 × 810 de la pantalla.
+ * ESTE ARCHIVO AFIRMABA LO CONTRARIO, y era su razón de ser: «el panel de hilos
+ * ocupa la PANTALLA, no la tarjeta». Existía por un defecto real —la utilidad
+ * `stagger` deja pegado un `transform`, y un ancestro transformado se vuelve el
+ * bloque contenedor de todo `position: fixed`, así que el panel abría de
+ * 410 × 430 px dentro de la tarjeta—. Se arregló sacándolo al `<body>` con un
+ * portal, y esta prueba cuidaba que nadie lo volviera a meter al árbol.
  *
- * Se arregló sacando la capa al <body> con un portal. Lo que esta prueba cuida
- * es que nadie la vuelva a meter al árbol: mide contra el viewport, que es lo
- * único que no miente.
+ * LA DECISIÓN CAMBIÓ, y la pidió mostrador: «no me gusta que todo se haga en
+ * una ventana completamente externa al proceso del bordado, ¿por qué no puedo
+ * hacer todo en el mismo formulario pero presentado poco a poco?». Una pantalla
+ * completa encima tapa el cliente, las prendas y el total justo en el momento
+ * en que hay que enseñárselos al cliente que está enfrente.
+ *
+ * Así que ya no hay portal ni `fixed` que cuidar: hay que cuidar lo inverso.
+ * Lo que esta prueba mide ahora es que el ajuste del bordado ocurre DENTRO del
+ * formulario y que la ficha del pedido nunca se pierde de vista.
  */
 
-test("el panel de hilos abre del tamaño de la pantalla, no de la tarjeta", async ({ page }) => {
+test("el ajuste del bordado pasa dentro del formulario, sin tapar el pedido", async ({ page }) => {
   await entrar(page);
   /* EL TOQUE SE REINTENTA. El clic entra mientras React todavia hidrata: el
    * boton ya existe en el HTML que sirve el servidor, asi que Playwright lo
@@ -74,13 +80,11 @@ test("el panel de hilos abre del tamaño de la pantalla, no de la tarjeta", asyn
     buffer: Buffer.from(png.split(",")[1]!, "base64"),
   });
 
-  /* SUBIR EL ARTE ABRE «¡RECIBIMOS TU LOGO!», no el compilador — y este
-   * comentario decía lo contrario porque describía el flujo de dos rediseños
-   * atrás. Se cierra con su propia X.
+  /* SUBIR EL ARTE ABRE «¡RECIBIMOS TU LOGO!», en línea. Se cierra con su propia
+   * X, y al cerrarla la entrevista avanza; para volver al logotipo se toca su
+   * renglón ya contestado, que es un toque. Eso es lo que hace falta para
+   * llegar a AJUSTAR LOGOTIPO, que es lo que esta prueba mide.
    *
-   * Cerrarla suelta la entrevista, que avanza al paso 4; para volver al
-   * logotipo se toca su pastilla en la tira, que es un toque. Eso es lo que
-   * hace falta para llegar a AJUSTAR LOGOTIPO, que es lo que esta prueba mide. */
   /* SE ESPERA A QUE ACABE DE LEER LOS COLORES ANTES DE CERRAR. No es cortesía
    * con la prueba: el mapa de hilos que el estudio abre en el acto 2 es el que
    * esta pantalla leyó. Cerrar la recepción a los dos segundos de subir el arte
@@ -96,17 +100,21 @@ test("el panel de hilos abre del tamaño de la pantalla, no de la tarjeta", asyn
   const panel = page.getByTestId("hilos-pantalla-completa");
   await expect(panel).toBeVisible();
 
+  /* LA MEDIDA ES LA PRUEBA, y ahora prueba lo contrario: el ajuste es un
+   * apartado del formulario, no una capa sobre él. */
+  await expect(panel).toHaveAttribute("data-en-linea", "true");
   const vp = page.viewportSize()!;
   const caja = (await panel.boundingBox())!;
-  /* La medida es la prueba: si un ancestro transformado lo vuelve a atrapar,
-   * esto cae de inmediato. */
-  expect(caja.width).toBe(vp.width);
-  expect(caja.height).toBe(vp.height);
-  expect(caja.x).toBe(0);
-  expect(caja.y).toBe(0);
+  expect(caja.width).toBeLessThan(vp.width);
+  expect(caja.x).toBeGreaterThan(0);
 
-  /* Y con la pantalla entera, las columnas caben sin colapsar ni encimarse.
-   * Los hilos viven en su propia pestaña desde que el estudio se reestructuró. */
+  /* Y el pedido nunca se pierde de vista mientras se ajusta: es lo que se le
+   * está enseñando al cliente que está enfrente. */
+  await expect(page.getByTestId("ticket-del-pedido")).toBeVisible();
+
+  /* Y las tres columnas del mapa de hilos caben sin colapsar ni encimarse: el
+   * acto 2 se queda con todo el ancho del formulario, sin el escenario al lado,
+   * porque `MapaDeHilos` ya trae su propio dibujo del logotipo. */
   await page.getByTestId("pestana-hilos").click();
   await expect(page.getByTestId("areas").locator("li").first()).toBeVisible();
   await page.getByTestId("buscar-hilo").fill("rojo");

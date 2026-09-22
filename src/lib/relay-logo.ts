@@ -1,5 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 
+import { sesionValida } from "./destino-de-subida";
+
 /* Relevo del arte que el cliente sube desde su celular.
  *
  * La tablet abre una sesión, muestra el QR, y el celular publica la imagen
@@ -43,7 +45,7 @@ export const publicarLogo = createServerFn({ method: "POST" })
   .inputValidator((d: { sesion: string; dataUrl: string; nombre: string }) => d)
   .handler(({ data }) => {
     limpiar();
-    if (!/^[a-z0-9]{6,32}$/.test(data.sesion)) return { ok: false, error: "Sesión inválida." };
+    if (!sesionValida(data.sesion)) return { ok: false, error: "Sesión inválida." };
     const error = validar(data.dataUrl);
     if (error) return { ok: false, error };
     almacen.set(data.sesion, {
@@ -63,10 +65,16 @@ export const consultarLogo = createServerFn({ method: "GET" })
     return { listo: true as const, dataUrl: g.dataUrl, nombre: g.nombre };
   });
 
-export function nuevaSesion(): string {
-  const b = new Uint8Array(8);
-  crypto.getRandomValues(b);
-  return Array.from(b, (n) => n.toString(36).padStart(2, "0"))
-    .join("")
-    .slice(0, 14);
-}
+/* La forma del id de sesión, cómo se genera uno, y a dónde manda el código que
+ * lo lleva, viven en `destino-de-subida.ts`: es aritmética sobre texto, y
+ * separada de este archivo —que abre funciones de servidor— por fin se deja
+ * probar. Se vuelven a exportar aquí para que nadie tenga que cambiar su
+ * import. */
+export {
+  destinoDeSubida,
+  nuevaSesion,
+  PATRON_SESION,
+  sesionValida,
+  type Alcance,
+  type DestinoDeSubida,
+} from "./destino-de-subida";

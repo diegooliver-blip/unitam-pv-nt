@@ -150,6 +150,10 @@ type Props = {
   sucursal?: string;
   agente?: string;
   cliente?: string;
+  /** Dentro del formulario del pedido. Quita todo lo `sticky`: pegado al
+   *  viewport de la página, el encabezado del ajuste se sienta encima de sus
+   *  propios controles y los clics no llegan. */
+  enLinea?: boolean;
 };
 
 export function AjusteDelBordado({
@@ -175,6 +179,7 @@ export function AjusteDelBordado({
   sucursal = "PRUEBAS",
   agente = "MOSTRADOR",
   cliente = "",
+  enLinea = false,
 }: Props) {
   const [acto, setActo] = useState<Acto>("donde");
 
@@ -292,7 +297,13 @@ export function AjusteDelBordado({
        * quedó. Antes solo el camino era `sticky` y la franja se iba de la
        * pantalla justo mientras se teclea el ancho o se rueda el aro —el
        * momento en que el cliente pregunta «¿y si lo hago más chico?»—. */}
-      <div className="sticky top-0 z-20 -mx-4 bg-background/94 px-4 pt-1.5 pb-2 backdrop-blur-md">
+      <div
+        className={
+          enLinea
+            ? "pb-2"
+            : "sticky top-0 z-20 -mx-4 bg-background/94 px-4 pt-1.5 pb-2 backdrop-blur-md"
+        }
+      >
         <Rail acto={acto} onActo={setActo} resuelto={resuelto} />
         {ajuste && <Respuesta ajuste={ajuste} lista={listaValida(lista)} aro={aroDeLaRespuesta} />}
       </div>
@@ -320,6 +331,7 @@ export function AjusteDelBordado({
         {/* ═══ EL ESCENARIO · lo que se comprueba ═══════════════════════ */}
         {acto !== "hilos" && (
           <Escenario
+            enLinea={enLinea}
             ajuste={ajusteEnElAro}
             src={previa?.png ?? src}
             srcOriginal={previa ? src : (srcOriginal ?? null)}
@@ -746,6 +758,7 @@ function Pregunta({ children, className = "" }: { children: React.ReactNode; cla
  * bajaba de la vista justo mientras se tocaba la medida.
  */
 function Escenario({
+  enLinea,
   ajuste,
   src,
   srcOriginal,
@@ -755,6 +768,7 @@ function Escenario({
   cambios,
   pendientes,
 }: {
+  enLinea: boolean;
   ajuste: AjusteDeLogotipo | null;
   src: string;
   srcOriginal: string | null;
@@ -765,7 +779,7 @@ function Escenario({
   pendientes: AjusteDeLogotipo["pendientes"];
 }) {
   return (
-    <div className="lg:sticky lg:top-[172px]">
+    <div className={enLinea ? "" : "lg:sticky lg:top-[172px]"}>
       <div className="rounded-2xl border border-border bg-card p-4 shadow-[var(--shadow-soft)] sm:p-5">
         <div className="flex items-baseline justify-between gap-3">
           <Pregunta>Cómo entra en el bastidor</Pregunta>
