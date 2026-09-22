@@ -7,6 +7,7 @@ import {
   Maximize2,
   Minus,
   Palette,
+  PencilRuler,
   Plus,
   Ruler,
   Sparkles,
@@ -26,6 +27,7 @@ import {
   type PosicionDelCatalogo,
 } from "@/lib/ajuste-logo";
 import { encuadreDe } from "@/lib/bordado";
+import { fotoDe } from "@/lib/fotos";
 import { formatoMXN } from "@/lib/datos-reales";
 import { listaValida, type Lista } from "@/lib/precios";
 import { aroParaLaPosicion, topeDeLaPosicionElegida } from "@/lib/aro-posicion";
@@ -34,6 +36,7 @@ import { useLlaveDeCambio } from "@/lib/motion";
 import { PreviaDelAro } from "@/components/erp/PreviaDelAro";
 import { MapaDeHilos } from "@/components/erp/MapaDeHilos";
 import { AjustarLogotipo, tecnicaDelCompilador } from "@/components/erp/AjustarLogotipo";
+import { ElRecorte, EnLaPrenda, ProcesoEnImagenes } from "@/components/erp/bordado/PasosDelAjuste";
 import { EnvioAlSistema } from "@/components/erp/EnvioAlSistema";
 import { ResumenDelBordado } from "@/components/erp/ResumenDelBordado";
 
@@ -274,6 +277,23 @@ export function AjusteDelBordado({
     return esFallo(r) ? null : r;
   }, [previa, posicion, talla, modelo, lista, alMaximo]);
 
+  /* LA PRENDA Y EL LUGAR, PARA LA PREVIA DE «ASÍ VA A QUEDAR». La foto es la
+   * real del modelo cuando existe; el encuadre son los mismos porcentajes que
+   * usa la previa del paso 3, de `encuadreDe`. Ninguno de los dos se inventa:
+   * si el modelo no tiene fotografía, `fotoDe` devuelve null y la previa lo
+   * dice en vez de pintar una tela imaginaria. */
+  const fotoDelModelo = useMemo(() => fotoDe(modelo) ?? null, [modelo]);
+  const encuadreDelLugar = useMemo(() => {
+    const p = buscarPosicion(posicion);
+    if (!p) return null;
+    const e = encuadreDe(p.descripcion);
+    return { x: e.x, y: e.y, ancho: e.ancho };
+  }, [posicion]);
+  const nombreDelLugar = useMemo(() => {
+    const p = buscarPosicion(posicion);
+    return p ? encuadreDe(p.descripcion).nombre : null;
+  }, [posicion]);
+
   const ajusteEnElAro = ajusteDeLaPrevia ?? ajuste;
 
   /** Agrandar o achicar desde el bastidor, con la rueda o con los dos botones.
@@ -321,6 +341,37 @@ export function AjusteDelBordado({
        * 130 px cada una, con los nombres de los hilos partidos en tres
        * renglones. Elegir un color de hilo contra una carta de 301 es la tarea
        * más fina de esta pantalla y necesita el ancho. */}
+      {/* ── PRIMERO LO QUE EL SISTEMA YA HIZO ──────────────────────────────
+       * Va ANTES de la rejilla a propósito, no dentro de una de sus columnas.
+       * Apilado —que es como se ve dentro del pedido— la columna del escenario
+       * cae primero, así que meter esto ahí lo dejaba DEBAJO del bastidor. Y lo
+       * que se pidió es lo contrario: al oprimir AJUSTAR LOGOTIPO lo primero
+       * que se ve es el recorte, y el bastidor va abajo.
+       *
+       * Solo en el acto 1: en «de qué color» manda el mapa de hilos, y en «lo
+       * que quedó» ya está el resumen. */}
+      {acto === "donde" && (
+        <div className="mt-4 grid gap-7">
+          <ElRecorte
+            original={preparacion?.resultado.original ?? null}
+            recortado={preparacion?.resultado.lista?.png ?? null}
+          />
+
+          <EnLaPrenda
+            bordado={preparacion?.resultado.bordado?.png ?? null}
+            recorte={preparacion?.resultado.lista?.png ?? null}
+            foto={fotoDelModelo}
+            nombreDeLaPosicion={nombreDelLugar ?? "sin lugar elegido"}
+            anchoCm={ajuste?.final.anchoCm ?? anchoCm}
+            anchoMaxPct={encuadreDelLugar?.ancho ?? 15}
+            xPct={encuadreDelLugar?.x ?? 50}
+            yPct={encuadreDelLugar?.y ?? 35}
+          />
+
+          {preparacion && <ProcesoEnImagenes resultado={preparacion.resultado} />}
+        </div>
+      )}
+
       {/* ── DOS COLUMNAS SOLO CUANDO DE VERDAD CABEN ──────────────────────
        *
        * EL DEFECTO, y era de los caros. Estas columnas se pedían con `lg:` y
@@ -851,46 +902,24 @@ function Escenario({
         )}
       </div>
 
-      {/* ── LA CADENA DE EVIDENCIA ─────────────────────────────────────────
-       * Todo lo que se le hizo al logotipo, en el orden en que pasó: primero
-       * lo que se le hizo al ARCHIVO —contorno, límites, recorte, PNG— y
-       * después lo que se le hizo a la MEDIDA —encuadre en el bastidor, tope
-       * de la posición, talla—. Van juntos porque son una sola cadena: el
-       * recorte cambia la proporción, la proporción cambia el encuadre, el
-       * encuadre cambia el tamaño cobrable y el tamaño cambia el precio.
+      {/* ── LA CADENA DE EVIDENCIA, AHORA EN IMÁGENES ──────────────────────
+       * Aquí vivía «Qué se le hizo al arte»: seis renglones de texto —«imagen
+       * recibida, 300 × 100 px», «se le quitó el fondo siguiéndolo desde las
+       * orillas», «contorno trazado con 4 puntos»…— y un pie con los píxeles
+       * del recorte.
        *
-       * NO VA DETRÁS DE UN DESPLEGABLE. Es lo que respalda el número que el
-       * cliente firma; esconderlo para ganar espacio sería ahorrar en el único
-       * sitio donde no se puede. */}
-      {preparacion && preparacion.bitacora.length > 0 && (
-        <section className="mt-3.5 rounded-2xl border border-border bg-background p-4">
-          <p className="text-[11px] font-bold tracking-[0.14em] text-muted-foreground uppercase">
-            Qué se le hizo al arte
-          </p>
-          <ol className="mt-2 grid gap-1.5" data-testid="desglose-del-arte">
-            {preparacion.bitacora.map((paso, i) => (
-              <li
-                key={`${i}-${paso}`}
-                style={{ ["--i" as string]: String(Math.min(i, 9)) }}
-                className="brota flex gap-2 text-[12px] leading-snug"
-              >
-                <span className="mt-px grid size-4 shrink-0 place-items-center rounded-full bg-secondary font-mono text-[9px] font-bold text-muted-foreground">
-                  {i + 1}
-                </span>
-                <span className="text-foreground">{paso}</span>
-              </li>
-            ))}
-          </ol>
-          <p
-            className="mt-2 text-[11px] leading-relaxed text-muted-foreground"
-            data-testid="limites-del-arte"
-          >
-            Los límites del logotipo se marcaron con {preparacion.puntos}{" "}
-            {preparacion.puntos === 1 ? "punto" : "puntos"} de contorno, y de ahí salió el recorte
-            de {preparacion.anchoPx} × {preparacion.altoPx} px con el que se mide.
-          </p>
-        </section>
-      )}
+       * Era cierto y era ilegible. Nadie lee seis renglones de pie frente a un
+       * cliente para convencerse de que un recorte salió bien, y el cliente,
+       * que está del otro lado del mostrador, menos. Se convence VIÉNDOLO.
+       *
+       * Lo cuenta ahora `ProcesoEnImagenes`, arriba del todo, con las
+       * miniaturas de cada paso que el compilador ya producía. No se perdió
+       * nada: la bitácora sigue viva en `Resultado.bitacora` y la sigue
+       * consumiendo la ficha del logotipo, que es papel y ahí sí se lee.
+       *
+       * LO QUE SÍ SE QUEDA es lo de abajo —qué hizo el sistema con la MEDIDA—
+       * porque eso no es un paso del archivo: es el porqué del número que el
+       * cliente firma, y ese no se puede enseñar con una miniatura. */}
 
       {cambios.length > 0 && (
         <section className="mt-3.5 rounded-2xl border border-border bg-background p-4">
@@ -986,6 +1015,11 @@ function TamanoYLugar({
    * caso normal, y el caso normal —el recorte automático— ya corrió antes de
    * que esta pantalla abriera. */
   const [retocar, setRetocar] = useState(false);
+  /* LAS TRES PREGUNTAS ARRANCAN PLEGADAS. Tamaño, lugar y talla se contestaron
+   * en pasos anteriores del pedido; el sistema ya resolvió el ajuste con esas
+   * respuestas. Ponerlas otra vez delante es cobrar dos veces la misma
+   * decisión. Siguen a un toque para el día que haya que enmendar. */
+  const [corregir, setCorregir] = useState(false);
 
   const cerrarRetoque = () => {
     setRetocar(false);
@@ -1054,258 +1088,308 @@ function TamanoYLugar({
 
   return (
     <div className="grid gap-7">
-      {/* ── 1 · DE QUÉ TAMAÑO ──────────────────────────────────────────── */}
+      {/* ── CORREGIR ALGO · las tres preguntas, plegadas ────────────────── */}
       <section>
-        <Pregunta>¿De qué tamaño lo quieres?</Pregunta>
-        <p className="mt-1 text-[13px] leading-snug text-muted-foreground">
-          Es la pregunta del mostrador. Si te pasas del máximo de esta posición, el sistema lo
-          reduce y te lo dice ahí al lado.
-        </p>
+        <button
+          type="button"
+          onClick={() => setCorregir((v) => !v)}
+          data-testid="corregir-el-ajuste"
+          aria-expanded={corregir}
+          className={`tarjeta-invita press flex w-full items-center gap-3.5 rounded-2xl border-2 px-4 py-3.5 text-left ${
+            corregir ? "border-azure bg-azure-soft" : "border-dashed border-border bg-card"
+          }`}
+        >
+          <span
+            aria-hidden
+            className={`grid size-11 shrink-0 place-items-center rounded-xl ${
+              corregir ? "bg-navy text-white" : "bg-secondary text-muted-foreground"
+            }`}
+          >
+            <PencilRuler className="size-5" />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block font-marca text-[15px] font-semibold text-foreground">
+              ¿Hay que corregir el tamaño o el lugar?
+            </span>
+            <span className="block text-[12px] leading-snug text-muted-foreground">
+              El sistema ya lo resolvió con lo que se eligió antes. Aquí se cambia a mano.
+            </span>
+          </span>
+          <span className="flex shrink-0 items-center gap-1.5 text-[12px] font-bold text-azure">
+            {corregir ? "Cerrar" : "Abrir"}
+            <ChevronRight
+              className={`size-5 transition-transform duration-200 ${corregir ? "rotate-90" : ""}`}
+              aria-hidden
+            />
+          </span>
+        </button>
 
-        {ajuste || (anchoCm != null && altoCm != null) ? (
-          <>
-            {/* EL DIAL. Un número enorme entre dos blancos de dedo de 56 px.
-             * La medida estaba en dos campos numéricos de 80 px con rótulos de
-             * 10 px, que es la forma de un formulario y no la de un control
-             * que se usa cien veces al día con el dedo. */}
-            <div className="mt-3 flex items-stretch gap-2.5">
-              <BotonDial
-                etiqueta="Achicar el logotipo"
-                onClick={() =>
-                  fijarAncho(conLaRueda(ajuste?.final.anchoCm ?? anchoCm ?? 0, 1 / 1.08))
-                }
-              >
-                <Minus className="size-6" aria-hidden />
-              </BotonDial>
-
-              <div className="min-w-0 flex-1 rounded-2xl border-2 border-border bg-card px-3 py-2.5 text-center">
-                <p
-                  key={`${ajuste?.final.anchoCm ?? anchoCm}x${ajuste?.final.altoCm ?? altoCm}`}
-                  className="cifra-sube font-display text-[30px] leading-none font-bold text-foreground sm:text-[34px]"
-                >
-                  {(ajuste?.final.anchoCm ?? anchoCm ?? 0).toFixed(1)}
-                  <span className="mx-1.5 text-[20px] font-semibold text-muted-foreground">×</span>
-                  {(ajuste?.final.altoCm ?? altoCm ?? 0).toFixed(1)}
-                  <span className="ml-1.5 text-[16px] font-semibold text-muted-foreground">cm</span>
+        <div className="disclose" data-abierto={corregir}>
+          <div className="min-h-0 overflow-hidden">
+            <div className="grid gap-7 pt-4">
+              {/* ── 1 · DE QUÉ TAMAÑO ──────────────────────────────────────────── */}
+              <section>
+                <Pregunta>¿De qué tamaño lo quieres?</Pregunta>
+                <p className="mt-1 text-[13px] leading-snug text-muted-foreground">
+                  Es la pregunta del mostrador. Si te pasas del máximo de esta posición, el sistema
+                  lo reduce y te lo dice ahí al lado.
                 </p>
-                <p className="mt-1 text-[11px] leading-tight text-muted-foreground">
-                  la proporción del logotipo se conserva siempre
-                </p>
-              </div>
 
-              <BotonDial
-                etiqueta="Agrandar el logotipo"
-                onClick={() => fijarAncho(conLaRueda(ajuste?.final.anchoCm ?? anchoCm ?? 0, 1.08))}
-              >
-                <Plus className="size-6" aria-hidden />
-              </BotonDial>
-            </div>
+                {ajuste || (anchoCm != null && altoCm != null) ? (
+                  <>
+                    {/* EL DIAL. Un número enorme entre dos blancos de dedo de 56 px.
+                     * La medida estaba en dos campos numéricos de 80 px con rótulos de
+                     * 10 px, que es la forma de un formulario y no la de un control
+                     * que se usa cien veces al día con el dedo. */}
+                    <div className="mt-3 flex items-stretch gap-2.5">
+                      <BotonDial
+                        etiqueta="Achicar el logotipo"
+                        onClick={() =>
+                          fijarAncho(conLaRueda(ajuste?.final.anchoCm ?? anchoCm ?? 0, 1 / 1.08))
+                        }
+                      >
+                        <Minus className="size-6" aria-hidden />
+                      </BotonDial>
 
-            {/* Las medidas de siempre, de un toque. */}
-            <div className="mt-2.5 flex flex-wrap gap-1.5" data-testid="medidas-rapidas">
-              {[4, 6, 8, 10, 13].map((cm, i) => (
-                <button
-                  key={cm}
-                  type="button"
-                  onClick={() => fijarAncho(cm)}
-                  data-testid={`ancho-${cm}`}
-                  style={{ ["--i" as string]: String(i) }}
-                  className="brota press min-h-11 rounded-xl border border-border bg-card px-3 text-[13px] font-bold text-foreground tabular-nums"
-                >
-                  {cm} cm
-                </button>
-              ))}
-              <button
-                type="button"
-                onClick={() => {
-                  if (!ajuste) return;
-                  const m = escalarAlMaximo(
-                    ajuste.maximo,
-                    ajuste.final.anchoCm / ajuste.final.altoCm,
-                  );
-                  if (m) onMedida(m.anchoCm, m.altoCm);
-                }}
-                data-testid="al-maximo"
-                style={{ ["--i" as string]: "5" }}
-                className="brota press inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-azure bg-azure-soft px-3 text-[13px] font-bold text-azure"
-              >
-                <Maximize2 className="size-3.5" aria-hidden />
-                Al máximo
-              </button>
-            </div>
+                      <div className="min-w-0 flex-1 rounded-2xl border-2 border-border bg-card px-3 py-2.5 text-center">
+                        <p
+                          key={`${ajuste?.final.anchoCm ?? anchoCm}x${ajuste?.final.altoCm ?? altoCm}`}
+                          className="cifra-sube font-display text-[30px] leading-none font-bold text-foreground sm:text-[34px]"
+                        >
+                          {(ajuste?.final.anchoCm ?? anchoCm ?? 0).toFixed(1)}
+                          <span className="mx-1.5 text-[20px] font-semibold text-muted-foreground">
+                            ×
+                          </span>
+                          {(ajuste?.final.altoCm ?? altoCm ?? 0).toFixed(1)}
+                          <span className="ml-1.5 text-[16px] font-semibold text-muted-foreground">
+                            cm
+                          </span>
+                        </p>
+                        <p className="mt-1 text-[11px] leading-tight text-muted-foreground">
+                          la proporción del logotipo se conserva siempre
+                        </p>
+                      </div>
 
-            {/* La medida al décimo, escrita. Cerrada: es la excepción de quien
-             * tiene que igualar dos logotipos de una misma prenda. */}
-            <button
-              type="button"
-              onClick={() => setVerExacta((v) => !v)}
-              aria-expanded={verExacta}
-              data-testid="ver-medida-exacta"
-              className="press mt-2 inline-flex min-h-11 items-center gap-1.5 text-[13px] font-bold text-azure"
-            >
-              <ChevronRight
-                className={`size-4 transition-transform duration-200 ${verExacta ? "rotate-90" : ""}`}
-                aria-hidden
-              />
-              {verExacta ? "Ocultar" : "Escribir la medida exacta"}
-            </button>
-            <div className="disclose" data-abierto={verExacta}>
-              <div className="pt-1.5">
-                <MedidaExacta
-                  anchoCm={ajuste?.final.anchoCm ?? anchoCm}
-                  altoCm={ajuste?.final.altoCm ?? altoCm}
-                  onMedida={onMedida}
-                />
-              </div>
-            </div>
-          </>
-        ) : (
-          <p className="mt-3 rounded-xl border border-dashed border-border bg-background px-3.5 py-4 text-[13px] text-muted-foreground">
-            Sube y prepara el logotipo para poder darle medida.
-          </p>
-        )}
-      </section>
+                      <BotonDial
+                        etiqueta="Agrandar el logotipo"
+                        onClick={() =>
+                          fijarAncho(conLaRueda(ajuste?.final.anchoCm ?? anchoCm ?? 0, 1.08))
+                        }
+                      >
+                        <Plus className="size-6" aria-hidden />
+                      </BotonDial>
+                    </div>
 
-      {/* ── 2 · DÓNDE VA ───────────────────────────────────────────────── */}
-      <section>
-        <Pregunta>¿Dónde va en la prenda?</Pregunta>
-        <p className="mt-1 text-[13px] leading-snug text-muted-foreground">
-          El lugar decide el máximo y el bastidor, y con ellos el precio: el mismo arte cuesta
-          distinto en el pecho que en la espalda.
-        </p>
-        <div className="mt-2.5 flex flex-wrap gap-2" data-testid="lugares">
-          {LUGARES.filter((l) => porLugar.has(l)).map((l, i) => {
-            const es = l === lugarActual;
-            return (
-              <button
-                key={l}
-                type="button"
-                onClick={() => irALugar(l)}
-                data-testid={`lugar-${l.replace(/\s+/g, "-")}`}
-                aria-pressed={es}
-                style={{ ["--i" as string]: String(i) }}
-                className={`brota touch press flex min-h-14 items-center gap-2 rounded-2xl border-2 px-3.5 text-left text-[13px] font-bold transition-colors duration-200 ${
-                  es
-                    ? "border-azure bg-azure-soft text-foreground"
-                    : "border-border bg-card text-muted-foreground"
-                }`}
-              >
-                {es && (
-                  <Check
-                    className="palomea size-4 shrink-0 text-azure"
-                    strokeWidth={3}
-                    aria-hidden
-                  />
+                    {/* Las medidas de siempre, de un toque. */}
+                    <div className="mt-2.5 flex flex-wrap gap-1.5" data-testid="medidas-rapidas">
+                      {[4, 6, 8, 10, 13].map((cm, i) => (
+                        <button
+                          key={cm}
+                          type="button"
+                          onClick={() => fijarAncho(cm)}
+                          data-testid={`ancho-${cm}`}
+                          style={{ ["--i" as string]: String(i) }}
+                          className="brota press min-h-11 rounded-xl border border-border bg-card px-3 text-[13px] font-bold text-foreground tabular-nums"
+                        >
+                          {cm} cm
+                        </button>
+                      ))}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (!ajuste) return;
+                          const m = escalarAlMaximo(
+                            ajuste.maximo,
+                            ajuste.final.anchoCm / ajuste.final.altoCm,
+                          );
+                          if (m) onMedida(m.anchoCm, m.altoCm);
+                        }}
+                        data-testid="al-maximo"
+                        style={{ ["--i" as string]: "5" }}
+                        className="brota press inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-azure bg-azure-soft px-3 text-[13px] font-bold text-azure"
+                      >
+                        <Maximize2 className="size-3.5" aria-hidden />
+                        Al máximo
+                      </button>
+                    </div>
+
+                    {/* La medida al décimo, escrita. Cerrada: es la excepción de quien
+                     * tiene que igualar dos logotipos de una misma prenda. */}
+                    <button
+                      type="button"
+                      onClick={() => setVerExacta((v) => !v)}
+                      aria-expanded={verExacta}
+                      data-testid="ver-medida-exacta"
+                      className="press mt-2 inline-flex min-h-11 items-center gap-1.5 text-[13px] font-bold text-azure"
+                    >
+                      <ChevronRight
+                        className={`size-4 transition-transform duration-200 ${verExacta ? "rotate-90" : ""}`}
+                        aria-hidden
+                      />
+                      {verExacta ? "Ocultar" : "Escribir la medida exacta"}
+                    </button>
+                    <div className="disclose" data-abierto={verExacta}>
+                      <div className="pt-1.5">
+                        <MedidaExacta
+                          anchoCm={ajuste?.final.anchoCm ?? anchoCm}
+                          altoCm={ajuste?.final.altoCm ?? altoCm}
+                          onMedida={onMedida}
+                        />
+                      </div>
+                    </div>
+                  </>
+                ) : (
+                  <p className="mt-3 rounded-xl border border-dashed border-border bg-background px-3.5 py-4 text-[13px] text-muted-foreground">
+                    Sube y prepara el logotipo para poder darle medida.
+                  </p>
                 )}
-                {l}
-              </button>
-            );
-          })}
-        </div>
+              </section>
 
-        {actual && (
-          <>
-            {/* La instrucción literal que recibe producción, y las veintiuna
-             * formas de bordar en el mismo lugar. Las dos cerradas: son el
-             * detalle de una decisión que ya se tomó arriba. */}
-            <button
-              type="button"
-              onClick={() => setVerVariantes((v) => !v)}
-              aria-expanded={verVariantes}
-              data-testid="ver-variantes"
-              className="press mt-2.5 inline-flex min-h-11 items-center gap-1.5 text-[13px] font-bold text-azure"
-            >
-              <ChevronRight
-                className={`size-4 transition-transform duration-200 ${verVariantes ? "rotate-90" : ""}`}
-                aria-hidden
-              />
-              {verVariantes
-                ? "Ocultar el detalle del taller"
-                : hermanas.length > 1
-                  ? `Ver la instrucción del taller y las ${hermanas.length} formas de bordar aquí`
-                  : "Ver la instrucción del taller"}
-            </button>
-
-            <div className="disclose" data-abierto={verVariantes}>
-              <div className="pt-1.5">
-                <p
-                  className="rounded-xl border border-border bg-background px-3.5 py-3 text-[13px] leading-snug text-foreground"
-                  data-testid="instruccion-posicion"
-                >
-                  {actual.especificacion || actual.descripcion}
+              {/* ── 2 · DÓNDE VA ───────────────────────────────────────────────── */}
+              <section>
+                <Pregunta>¿Dónde va en la prenda?</Pregunta>
+                <p className="mt-1 text-[13px] leading-snug text-muted-foreground">
+                  El lugar decide el máximo y el bastidor, y con ellos el precio: el mismo arte
+                  cuesta distinto en el pecho que en la espalda.
                 </p>
-                <p className="mt-1.5 font-mono text-[11px] text-muted-foreground">
-                  {posicion} · máximo {medidaDe(actual)}
-                </p>
+                <div className="mt-2.5 flex flex-wrap gap-2" data-testid="lugares">
+                  {LUGARES.filter((l) => porLugar.has(l)).map((l, i) => {
+                    const es = l === lugarActual;
+                    return (
+                      <button
+                        key={l}
+                        type="button"
+                        onClick={() => irALugar(l)}
+                        data-testid={`lugar-${l.replace(/\s+/g, "-")}`}
+                        aria-pressed={es}
+                        style={{ ["--i" as string]: String(i) }}
+                        className={`brota touch press flex min-h-14 items-center gap-2 rounded-2xl border-2 px-3.5 text-left text-[13px] font-bold transition-colors duration-200 ${
+                          es
+                            ? "border-azure bg-azure-soft text-foreground"
+                            : "border-border bg-card text-muted-foreground"
+                        }`}
+                      >
+                        {es && (
+                          <Check
+                            className="palomea size-4 shrink-0 text-azure"
+                            strokeWidth={3}
+                            aria-hidden
+                          />
+                        )}
+                        {l}
+                      </button>
+                    );
+                  })}
+                </div>
 
-                {hermanas.length > 1 && (
-                  <ul className="mt-2 grid gap-1" data-testid="variantes">
-                    {hermanas.map((p) => {
-                      const c = clavePosicion(p);
-                      const es = c === posicion;
+                {actual && (
+                  <>
+                    {/* La instrucción literal que recibe producción, y las veintiuna
+                     * formas de bordar en el mismo lugar. Las dos cerradas: son el
+                     * detalle de una decisión que ya se tomó arriba. */}
+                    <button
+                      type="button"
+                      onClick={() => setVerVariantes((v) => !v)}
+                      aria-expanded={verVariantes}
+                      data-testid="ver-variantes"
+                      className="press mt-2.5 inline-flex min-h-11 items-center gap-1.5 text-[13px] font-bold text-azure"
+                    >
+                      <ChevronRight
+                        className={`size-4 transition-transform duration-200 ${verVariantes ? "rotate-90" : ""}`}
+                        aria-hidden
+                      />
+                      {verVariantes
+                        ? "Ocultar el detalle del taller"
+                        : hermanas.length > 1
+                          ? `Ver la instrucción del taller y las ${hermanas.length} formas de bordar aquí`
+                          : "Ver la instrucción del taller"}
+                    </button>
+
+                    <div className="disclose" data-abierto={verVariantes}>
+                      <div className="pt-1.5">
+                        <p
+                          className="rounded-xl border border-border bg-background px-3.5 py-3 text-[13px] leading-snug text-foreground"
+                          data-testid="instruccion-posicion"
+                        >
+                          {actual.especificacion || actual.descripcion}
+                        </p>
+                        <p className="mt-1.5 font-mono text-[11px] text-muted-foreground">
+                          {posicion} · máximo {medidaDe(actual)}
+                        </p>
+
+                        {hermanas.length > 1 && (
+                          <ul className="mt-2 grid gap-1" data-testid="variantes">
+                            {hermanas.map((p) => {
+                              const c = clavePosicion(p);
+                              const es = c === posicion;
+                              return (
+                                <li key={c}>
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      onPosicion(c);
+                                      avanzar();
+                                    }}
+                                    data-testid={`variante-${c}`}
+                                    aria-pressed={es}
+                                    className={`press w-full rounded-xl px-2.5 py-2 text-left transition-colors duration-200 ${
+                                      es ? "bg-azure-soft ring-1 ring-azure" : "hover:bg-secondary"
+                                    }`}
+                                  >
+                                    <span className="block text-[12px] leading-snug text-foreground">
+                                      {p.descripcion}
+                                    </span>
+                                    <span className="block font-mono text-[10px] text-muted-foreground">
+                                      {c} · {medidaDe(p)}
+                                    </span>
+                                  </button>
+                                </li>
+                              );
+                            })}
+                          </ul>
+                        )}
+                      </div>
+                    </div>
+                  </>
+                )}
+              </section>
+
+              {/* ── 3 · EN QUÉ TALLA SE MIDE ───────────────────────────────────── */}
+              {actual && (
+                <section>
+                  <Pregunta>¿Con qué talla se mide?</Pregunta>
+                  <p className="mt-1 text-[13px] leading-snug text-muted-foreground">
+                    El máximo está tabulado talla por talla. Cambiarla puede cambiar la medida del
+                    logotipo.
+                  </p>
+                  <div className="mt-2.5 flex flex-wrap gap-1.5" data-testid="tallas">
+                    {tallas.map((t, i) => {
+                      const es = t === talla;
                       return (
-                        <li key={c}>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              onPosicion(c);
-                              avanzar();
-                            }}
-                            data-testid={`variante-${c}`}
-                            aria-pressed={es}
-                            className={`press w-full rounded-xl px-2.5 py-2 text-left transition-colors duration-200 ${
-                              es ? "bg-azure-soft ring-1 ring-azure" : "hover:bg-secondary"
-                            }`}
-                          >
-                            <span className="block text-[12px] leading-snug text-foreground">
-                              {p.descripcion}
-                            </span>
-                            <span className="block font-mono text-[10px] text-muted-foreground">
-                              {c} · {medidaDe(p)}
-                            </span>
-                          </button>
-                        </li>
+                        <button
+                          key={t}
+                          type="button"
+                          onClick={() => onTalla(t)}
+                          data-testid={`talla-${t}`}
+                          aria-pressed={es}
+                          style={{ ["--i" as string]: String(Math.min(i, 9)) }}
+                          className={`brota press min-h-11 min-w-12 rounded-xl border-2 px-2.5 font-mono text-[13px] font-bold transition-colors duration-200 ${
+                            es
+                              ? "border-azure bg-azure-soft text-foreground"
+                              : "border-border bg-card text-muted-foreground"
+                          }`}
+                        >
+                          {t}
+                        </button>
                       );
                     })}
-                  </ul>
-                )}
-              </div>
+                  </div>
+                </section>
+              )}
             </div>
-          </>
-        )}
-      </section>
-
-      {/* ── 3 · EN QUÉ TALLA SE MIDE ───────────────────────────────────── */}
-      {actual && (
-        <section>
-          <Pregunta>¿Con qué talla se mide?</Pregunta>
-          <p className="mt-1 text-[13px] leading-snug text-muted-foreground">
-            El máximo está tabulado talla por talla. Cambiarla puede cambiar la medida del logotipo.
-          </p>
-          <div className="mt-2.5 flex flex-wrap gap-1.5" data-testid="tallas">
-            {tallas.map((t, i) => {
-              const es = t === talla;
-              return (
-                <button
-                  key={t}
-                  type="button"
-                  onClick={() => onTalla(t)}
-                  data-testid={`talla-${t}`}
-                  aria-pressed={es}
-                  style={{ ["--i" as string]: String(Math.min(i, 9)) }}
-                  className={`brota press min-h-11 min-w-12 rounded-xl border-2 px-2.5 font-mono text-[13px] font-bold transition-colors duration-200 ${
-                    es
-                      ? "border-azure bg-azure-soft text-foreground"
-                      : "border-border bg-card text-muted-foreground"
-                  }`}
-                >
-                  {t}
-                </button>
-              );
-            })}
           </div>
-        </section>
-      )}
+        </div>
+      </section>
 
       {/* ── EL RETOQUE DEL ARTE · la excepción, con nombre propio ───────────
        * Al pie y cerrado. El recorte, el fondo y el contorno YA CORRIERON

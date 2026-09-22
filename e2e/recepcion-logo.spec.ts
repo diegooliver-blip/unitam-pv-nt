@@ -203,8 +203,17 @@ test("elegir el lugar pasa solo a los colores", async ({ page }) => {
   await page.getByTestId("ir-a-ajustar-hilos").click();
   await expect(page.getByTestId("pestana-donde")).toHaveAttribute("aria-current", "step");
 
-  /* Elegir el lugar ES terminar ese paso: pedir además un toque en la pestaña
-   * de al lado sería cobrar dos veces la misma decisión. */
+  /* EL LUGAR SE MUDÓ DETRÁS DE «¿HAY QUE CORREGIR…?», Y ES A PROPÓSITO.
+   *
+   * El lugar y la talla se contestan en pasos anteriores del pedido; cuando
+   * este acto abre, el sistema YA resolvió el ajuste con esas respuestas.
+   * Volver a ponerlas delante era cobrar dos veces la misma decisión, así que
+   * ahora el acto abre con lo que el sistema HIZO —el recorte, la previa en la
+   * prenda, la cadena en imágenes— y las tres preguntas quedan a un toque.
+   *
+   * Lo que esta prueba sigue comprobando es lo mismo de siempre: que elegir el
+   * lugar TERMINA el acto. Solo cambia que primero hay que abrir dónde vive. */
+  await page.getByTestId("corregir-el-ajuste").click();
   await page.getByTestId("lugar-Pecho-derecho").click();
   await expect(page.getByTestId("pestana-hilos")).toHaveAttribute("aria-current", "step");
 });
@@ -305,11 +314,26 @@ test("el arte se recorta solo, sin que nadie lo pida", async ({ page }) => {
   await page.getByTestId("ver-antes").click();
   await expect(enElAro).toHaveAttribute("data-version", "antes");
 
-  /* Y se enseña QUÉ se le hizo, paso por paso, con los puntos del contorno. */
-  const desglose = page.getByTestId("desglose-del-arte");
-  await expect(desglose).toBeVisible();
-  await expect(desglose).toContainText(/Recortado a \d+ × \d+ px/);
-  await expect(page.getByTestId("limites-del-arte")).toContainText(/puntos de contorno/i);
+  /* Y SE ENSEÑA QUÉ SE LE HIZO, PERO YA NO SE LEE: SE VE.
+   *
+   * Esto comprobaba una lista de seis renglones de texto —«Recortado a 299 ×
+   * 99 px», «los límites se marcaron con 4 puntos de contorno»—. Era cierto y
+   * era ilegible de pie frente a un cliente, así que la misma cadena se cuenta
+   * ahora con las miniaturas de cada paso que el compilador ya producía:
+   * recibida, sin fondo, recortada, con puntada.
+   *
+   * La bitácora en palabras no se perdió —sigue en `Resultado.bitacora` y la
+   * consume la ficha impresa, que es papel y ahí sí se lee—; lo que cambió es
+   * que dejó de ser lo que se le enseña al cliente en pantalla. */
+  const proceso = page.getByTestId("proceso-en-imagenes");
+  await expect(proceso).toBeVisible();
+  await expect(page.getByTestId("paso-recibida")).toBeVisible();
+  await expect(page.getByTestId("paso-recortada")).toBeVisible();
+
+  /* Y el recorte se enseña enfrentado al original, arriba del todo: es lo
+   * primero que ve quien atiende y lo primero que ve el cliente. */
+  await expect(page.getByTestId("recorte-antes")).toBeVisible();
+  await expect(page.getByTestId("recorte-despues")).toBeVisible();
 });
 
 test("el logotipo arranca escalado al máximo del bastidor", async ({ page }) => {
@@ -343,6 +367,9 @@ test("el máximo cambia con la talla, y el logotipo lo sigue", async ({ page }) 
   /* El máximo está tabulado talla por talla: cambiar de talla puede cambiar el
    * tamaño del logotipo, y el encuadre tiene que recalcularse con el de ESA
    * talla y no heredar el de la anterior. */
+  /* La talla también se plegó: ver la nota de «elegir el lugar pasa solo a los
+   * colores». Se abre y se toca; lo que se mide después es idéntico. */
+  await page.getByTestId("corregir-el-ajuste").click();
   const tallas = page.getByTestId("tallas").locator("button");
   await tallas.first().click();
   await expect(page.getByTestId("respuesta")).toBeVisible();
