@@ -47,14 +47,13 @@ async function banco(): Promise<string> {
   return empaquetado;
 }
 
+type Opciones = { condicion?: string; posicion?: string | null; ancho?: number };
+
 type Banco = {
-  montar: (o: { condicion?: string; posicion?: string | null }) => void;
+  montar: (o: Opciones) => void;
 };
 
-async function abrirPortal(
-  page: Page,
-  opciones: { condicion?: string; posicion?: string | null } = {},
-) {
+async function abrirPortal(page: Page, opciones: Opciones = {}) {
   await page.goto("/logotipo");
   await page.addScriptTag({ content: await banco() });
   await page.evaluate((o) => {
@@ -320,6 +319,59 @@ test.describe("El portal del logotipo", () => {
     await page.getByTestId("elegir-fondo-quitado").click();
     await expect(page.getByTestId("parada-hilos")).toBeVisible({ timeout: 30_000 });
     expect(chicos(await medir())).toEqual([]);
+  });
+
+  /* ── EL PORTAL SE COMPONE POR EL ANCHO QUE TIENE, NO POR EL DE LA PANTALLA ──
+   *
+   * Esta prueba mide PÍXELES, no clases. El defecto que cierra no se veía en
+   * ninguna aserción de contenido: la pantalla decía todo lo que tenía que
+   * decir y respondía a todos los clics; lo único que estaba mal era el ancho.
+   * Con la rejilla partida por `lg:` —media consulta de VIEWPORT— dentro de la
+   * hoja del pedido (516 px), al recorte le quedaban 176 px reales: ahí no se
+   * arrastra la esquina de una caja con el dedo. El viewport del iPad mide
+   * 1 080 px en las dos composiciones, así que encoger la ventana no reproduce
+   * nada: hay que darle al portal una caja estrecha, que es lo que hace
+   * `ancho`. */
+  test("en una hoja estrecha el recorte se queda con el ancho, no con 176 px", async ({
+    page,
+  }, info) => {
+    const HOJA = 516; // lo que da la hoja del pedido en la tablet de mostrador
+
+    await abrirPortal(page, { ancho: HOJA });
+    expect(await page.getByTestId("portal-del-logotipo").evaluate((e) => e.clientWidth)).toBe(HOJA);
+
+    /* La rejilla se apila: una sola columna, aunque el viewport sea de 1 080. */
+    const columnas = await page
+      .getByTestId("portal-composicion")
+      .evaluate((e) => getComputedStyle(e).gridTemplateColumns.split(" ").length);
+    expect(columnas).toBe(1);
+
+    const anchoDe = async (id: string) =>
+      Math.round((await page.getByTestId(id).boundingBox())!.width);
+
+    /* LA CIFRA DEL DEFECTO. 176 px era el ancho con el que se pedía decidir el
+     * recorte; con la rejilla apilada la decisión se queda con la hoja entera
+     * menos su propio marco. Se compara contra 400 y no contra 177 a propósito:
+     * lo que hay que garantizar es que se pueda TOCAR, no que el número haya
+     * cambiado. Medido el 2026-09-23: 516 px en la hoja estrecha (eran 176) y
+     * 640 px suelto en 980. */
+    const recorte = await anchoDe("parada-recorte");
+    expect(recorte).toBeGreaterThan(400);
+    expect(recorte).toBeLessThanOrEqual(HOJA);
+
+    /* Y el comparador cae debajo, entero: no se queda en la rebanada de 320. */
+    const comparador = await anchoDe("portal-antes-y-despues");
+    expect(comparador).toBeGreaterThan(400);
+    await capturar(page, info, "8-hoja-estrecha-apilada");
+
+    /* SUELTO, EN CAMBIO, SÍ SE PARTE EN DOS. Si no, la solución sería «apilar
+     * siempre», que no es medir el contenedor: es rendirse. */
+    await abrirPortal(page, { ancho: 980 });
+    const dos = await page
+      .getByTestId("portal-composicion")
+      .evaluate((e) => getComputedStyle(e).gridTemplateColumns.split(" ").length);
+    expect(dos).toBe(2);
+    expect(await anchoDe("parada-recorte")).toBeGreaterThan(400);
   });
 
   test("el comparador está a la mano desde la primera parada", async ({ page }) => {

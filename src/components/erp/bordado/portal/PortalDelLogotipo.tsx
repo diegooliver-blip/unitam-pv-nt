@@ -344,187 +344,224 @@ export function PortalDelLogotipo({
   const paradaActual = parada === "cargando" || parada === "roto" ? "recorte" : parada;
 
   return (
+    /* ── EL PORTAL MIDE EL ANCHO QUE TIENE, NO EL DE LA PANTALLA ───────────
+     *
+     * Esta raíz declara un CONTEXTO DE CONTENEDOR (`@container`) y la rejilla
+     * de abajo se parte con `@3xl:`, que pregunta por el ancho de ESTA CAJA.
+     *
+     * Antes preguntaba con `lg:`, que es una media consulta de VIEWPORT, y ahí
+     * estaba el defecto: en la tablet de mostrador el viewport mide 1 080 px
+     * SIEMPRE, así que `lg:` se cumplía incluso cuando el portal vivía dentro
+     * de la hoja del pedido, que da 516. La rejilla pedía 1fr + 320 px con
+     * 20 px de hueco y al recorte le quedaban 176 px de ancho real: ahí no se
+     * arrastra la esquina de una caja ni se distingue si el fondo es parte del
+     * emblema, que es justo la decisión que la primera parada existe para
+     * tomar. El mismo error tenía a `MapaDeHilos` montando el buscador encima
+     * de las áreas.
+     *
+     * POR QUÉ CONTENEDOR Y NO UNA PROP. Una prop (`enLinea`/`amplio`) obliga a
+     * quien monta a saber y recordar cuánto espacio está dando, y a
+     * actualizarla cada vez que el panel de al lado cambia de ancho; ya hay dos
+     * parches así en el repo. El contenedor no se puede desincronizar: si el
+     * portal cabe partido, se parte; si no, se apila. Así la compensación
+     * externa de `AjusteDelBordado.tsx` puede desaparecer sin sustituirla por
+     * nada.
+     *
+     * EL CORTE ESTÁ EN 768 px (`@3xl`) porque es donde la columna de la
+     * decisión se queda con 428 px —tamaño en el que la caja del recorte
+     * todavía se arrastra con el dedo— después de pagar el comparador.
+     *
+     * SI EL NAVEGADOR NO SOPORTARA CONSULTAS DE CONTENEDOR, ninguna variante
+     * `@3xl:` se aplica y el portal se queda apilado a una columna: el fallo
+     * cae del lado seguro. (Safari de iPad las trae desde iOS 16.) */
     <div
       data-testid="portal-del-logotipo"
       data-parada={parada}
       data-taps={toques}
       data-marca={marcado ? SIN_VECTORIZAR : ""}
-      className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_320px]"
+      className="@container"
     >
-      <div className="min-w-0 space-y-5">
-        {/* LAS TRES PARADAS, VISIBLES DESDE LA PRIMERA. No es un adorno: quien
-         * atiende necesita poder decirle al cliente «son tres cosas y vamos en
-         * la primera» sin adivinar cuántas faltan. */}
-        <ol className="flex items-center gap-2" data-testid="paradas">
-          {PARADAS.map((p) => {
-            const hecha =
-              (p.id === "recorte" && parada !== "cargando" && parada !== "recorte") ||
-              (p.id === "fondo" && parada === "arte") ||
-              (p.id === "arte" && (confirmado || marcado));
-            const activa = p.id === paradaActual;
-            return (
-              <li
-                key={p.id}
-                data-testid={`parada-${p.id}-estado`}
-                data-estado={hecha ? "hecha" : activa ? "activa" : "pendiente"}
-                className={`flex min-h-11 flex-1 items-center gap-2 rounded-2xl border-2 px-3 ${
-                  activa
-                    ? "border-azure bg-azure-soft"
-                    : hecha
-                      ? "border-success/50 bg-card"
-                      : "border-border bg-card"
-                }`}
-              >
-                <span className="font-marca text-[18px] leading-none font-semibold text-foreground tabular-nums">
-                  {p.n}
-                </span>
-                <span
-                  className={`truncate text-[12px] font-bold ${activa ? "text-azure" : "text-muted-foreground"}`}
+      <div
+        data-testid="portal-composicion"
+        className="grid gap-5 @3xl:grid-cols-[minmax(0,1fr)_320px]"
+      >
+        <div className="min-w-0 space-y-5">
+          {/* LAS TRES PARADAS, VISIBLES DESDE LA PRIMERA. No es un adorno: quien
+           * atiende necesita poder decirle al cliente «son tres cosas y vamos en
+           * la primera» sin adivinar cuántas faltan. */}
+          <ol className="flex items-center gap-2" data-testid="paradas">
+            {PARADAS.map((p) => {
+              const hecha =
+                (p.id === "recorte" && parada !== "cargando" && parada !== "recorte") ||
+                (p.id === "fondo" && parada === "arte") ||
+                (p.id === "arte" && (confirmado || marcado));
+              const activa = p.id === paradaActual;
+              return (
+                <li
+                  key={p.id}
+                  data-testid={`parada-${p.id}-estado`}
+                  data-estado={hecha ? "hecha" : activa ? "activa" : "pendiente"}
+                  className={`flex min-h-11 flex-1 items-center gap-2 rounded-2xl border-2 px-3 ${
+                    activa
+                      ? "border-azure bg-azure-soft"
+                      : hecha
+                        ? "border-success/50 bg-card"
+                        : "border-border bg-card"
+                  }`}
                 >
-                  {p.titulo}
-                </span>
-              </li>
-            );
-          })}
-        </ol>
+                  <span className="font-marca text-[18px] leading-none font-semibold text-foreground tabular-nums">
+                    {p.n}
+                  </span>
+                  <span
+                    className={`truncate text-[12px] font-bold ${activa ? "text-azure" : "text-muted-foreground"}`}
+                  >
+                    {p.titulo}
+                  </span>
+                </li>
+              );
+            })}
+          </ol>
 
-        {parada === "cargando" && (
-          <p data-testid="portal-cargando" className="text-[13px] text-muted-foreground">
-            Abriendo el logotipo…
-          </p>
-        )}
+          {parada === "cargando" && (
+            <p data-testid="portal-cargando" className="text-[13px] text-muted-foreground">
+              Abriendo el logotipo…
+            </p>
+          )}
 
-        {parada === "roto" && (
-          <div
-            data-testid="portal-roto"
-            className="rounded-2xl border-2 border-destructive/50 bg-card p-4"
-          >
-            <p className="text-[14px] font-bold text-destructive">No se pudo leer la imagen</p>
-            <p className="mt-1 text-[12px] leading-snug text-foreground">{fallo}</p>
-          </div>
-        )}
+          {parada === "roto" && (
+            <div
+              data-testid="portal-roto"
+              className="rounded-2xl border-2 border-destructive/50 bg-card p-4"
+            >
+              <p className="text-[14px] font-bold text-destructive">No se pudo leer la imagen</p>
+              <p className="mt-1 text-[12px] leading-snug text-foreground">{fallo}</p>
+            </div>
+          )}
 
-        {parada === "recorte" && pixeles && propuestas?.deteccion && caja && (
-          <EncontreTuLogo
-            src={src}
-            ancho={pixeles.width}
-            alto={pixeles.height}
-            deteccion={propuestas.deteccion}
-            caja={caja}
-            movida={movida}
-            alMover={setCaja}
-            alDeshacer={() => cajaPropuesta && setCaja(cajaPropuesta)}
-            alConfirmar={confirmarRecorte}
-          />
-        )}
+          {parada === "recorte" && pixeles && propuestas?.deteccion && caja && (
+            <EncontreTuLogo
+              src={src}
+              ancho={pixeles.width}
+              alto={pixeles.height}
+              deteccion={propuestas.deteccion}
+              caja={caja}
+              movida={movida}
+              alMover={setCaja}
+              alDeshacer={() => cajaPropuesta && setCaja(cajaPropuesta)}
+              alConfirmar={confirmarRecorte}
+            />
+          )}
 
-        {parada === "fondo" && recortes && propuestas && (
-          <ConFondoOSinFondo
-            conFondo={recortes.conFondo}
-            sinFondo={recortes.sinFondo}
-            propuesta={propuestas.fondo}
-            decision={decision}
-            alDecidir={decidirFondo}
-          />
-        )}
+          {parada === "fondo" && recortes && propuestas && (
+            <ConFondoOSinFondo
+              conFondo={recortes.conFondo}
+              sinFondo={recortes.sinFondo}
+              propuesta={propuestas.fondo}
+              decision={decision}
+              alDecidir={decidirFondo}
+            />
+          )}
 
-        {parada === "arte" && recortes && (
-          <>
-            {vector ? (
-              <AsiQuedaLimpio
-                vector={vector}
-                fidelidad={fidelidad}
-                capaResaltada={capaResaltada}
-                confirmado={confirmado}
-                alConfirmar={confirmarVector}
-              />
-            ) : motivoDelFallo ? (
-              <SinVectorizar
-                motivo={motivoDelFallo}
-                /* EL RECORTE QUE SE ENSEÑA ES EL QUE VIAJA: `conFondo` son los
-                 * píxeles del original tal cual. La versión sin fondo puede ser
-                 * justo la que se quedó vacía y provocó el fallo; enseñarla
-                 * sería un cuadro en blanco donde hace falta ver el arte. */
-                recorte={recortes.conFondo}
-                alSeguir={seguirSinVectorizar}
-                seguido={marcado}
-              />
-            ) : (
-              <Trazando motivo="Mientras tanto, abajo está el original para compararlo." />
-            )}
+          {parada === "arte" && recortes && (
+            <>
+              {vector ? (
+                <AsiQuedaLimpio
+                  vector={vector}
+                  fidelidad={fidelidad}
+                  capaResaltada={capaResaltada}
+                  confirmado={confirmado}
+                  alConfirmar={confirmarVector}
+                />
+              ) : motivoDelFallo ? (
+                <SinVectorizar
+                  motivo={motivoDelFallo}
+                  /* EL RECORTE QUE SE ENSEÑA ES EL QUE VIAJA: `conFondo` son los
+                   * píxeles del original tal cual. La versión sin fondo puede ser
+                   * justo la que se quedó vacía y provocó el fallo; enseñarla
+                   * sería un cuadro en blanco donde hace falta ver el arte. */
+                  recorte={recortes.conFondo}
+                  alSeguir={seguirSinVectorizar}
+                  seguido={marcado}
+                />
+              ) : (
+                <Trazando motivo="Mientras tanto, abajo está el original para compararlo." />
+              )}
 
-            {vector && (
-              <EstosSonLosHilos
-                capas={vector.capas}
-                resaltada={capaResaltada}
-                alResaltar={setCapaResaltada}
-              />
-            )}
-          </>
-        )}
-      </div>
-
-      {/* EL COMPARADOR, SIEMPRE A LA MANO. En la columna de al lado, no dentro
-       * de un paso: la pregunta «¿se le movió algo al logotipo?» se hace en
-       * todas las paradas, no sólo al final. */}
-      <aside className="space-y-3 lg:sticky lg:top-4 lg:self-start">
-        {/* EL «ANTES» SE REENCUADRA EN CUANTO HAY RECORTE, y no es un adorno: un
-         * comparador cuyos dos lados no coinciden no compara nada. El recorte
-         * CON FONDO son los píxeles del original, sin tocar, en el mismo marco
-         * que el resultado; mientras no exista, se usa la foto completa. */}
-        <AntesYDespues
-          antes={recortes?.conFondo ?? src}
-          {...(recortes
-            ? {
-                nota: "El original, en el mismo encuadre del recorte, para que los dos lados coincidan.",
-              }
-            : {})}
-          despues={
-            vector
-              ? `data:image/svg+xml;utf8,${encodeURIComponent(vector.svg)}`
-              : (recortes?.sinFondo ?? null)
-          }
-          rotuloDespues={vector ? "Ya en vectores" : "Recortado"}
-        />
-
-        <div className="rounded-2xl border border-border bg-card p-3">
-          <Rotulo>Toques dados</Rotulo>
-          <p className="mt-1 font-mono text-[22px] font-bold tabular-nums text-foreground">
-            {toques}
-          </p>
-          <p className="mt-1 text-[11px] leading-snug text-muted-foreground">
-            Cada uno es una decisión de una persona sobre el arte del cliente. No se fusionan ni
-            vienen marcados de antemano: son la cadena de evidencia.
-          </p>
+              {vector && (
+                <EstosSonLosHilos
+                  capas={vector.capas}
+                  resaltada={capaResaltada}
+                  alResaltar={setCapaResaltada}
+                />
+              )}
+            </>
+          )}
         </div>
 
-        {correcciones.length > 0 && (
-          <div
-            data-testid="correcciones"
-            className="rounded-2xl border border-border bg-background p-3"
-          >
-            <Rotulo>Lo que cambió una persona</Rotulo>
-            <ul className="mt-1 space-y-1 text-[12px] text-muted-foreground">
-              {correcciones.map((c, i) => (
-                <li key={`${c.paso}-${i}`} data-testid={`correccion-${c.paso}`}>
-                  {c.paso === "recorte"
-                    ? "Movió el recorte propuesto."
-                    : "Cambió la propuesta de fondo."}
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
+        {/* EL COMPARADOR, SIEMPRE A LA MANO. En la columna de al lado, no dentro
+         * de un paso: la pregunta «¿se le movió algo al logotipo?» se hace en
+         * todas las paradas, no sólo al final. */}
+        {/* El pegado también es del ancho del contenedor: apilado, un comparador
+         * pegajoso persigue al dedo por toda la hoja en vez de esperar quieto. */}
+        <aside className="space-y-3 @3xl:sticky @3xl:top-4 @3xl:self-start">
+          {/* EL «ANTES» SE REENCUADRA EN CUANTO HAY RECORTE, y no es un adorno: un
+           * comparador cuyos dos lados no coinciden no compara nada. El recorte
+           * CON FONDO son los píxeles del original, sin tocar, en el mismo marco
+           * que el resultado; mientras no exista, se usa la foto completa. */}
+          <AntesYDespues
+            antes={recortes?.conFondo ?? src}
+            {...(recortes
+              ? {
+                  nota: "El original, en el mismo encuadre del recorte, para que los dos lados coincidan.",
+                }
+              : {})}
+            despues={
+              vector
+                ? `data:image/svg+xml;utf8,${encodeURIComponent(vector.svg)}`
+                : (recortes?.sinFondo ?? null)
+            }
+            rotuloDespues={vector ? "Ya en vectores" : "Recortado"}
+          />
 
-        {marcado && (
-          <p
-            data-testid="marca-sin-vectorizar"
-            className="rounded-2xl border-2 border-warning/60 bg-card p-3 text-[12px] font-bold text-foreground"
-          >
-            Este arte viaja marcado <span className="font-mono">sin-vectorizar</span>.
-          </p>
-        )}
-      </aside>
+          <div className="rounded-2xl border border-border bg-card p-3">
+            <Rotulo>Toques dados</Rotulo>
+            <p className="mt-1 font-mono text-[22px] font-bold tabular-nums text-foreground">
+              {toques}
+            </p>
+            <p className="mt-1 text-[11px] leading-snug text-muted-foreground">
+              Cada uno es una decisión de una persona sobre el arte del cliente. No se fusionan ni
+              vienen marcados de antemano: son la cadena de evidencia.
+            </p>
+          </div>
+
+          {correcciones.length > 0 && (
+            <div
+              data-testid="correcciones"
+              className="rounded-2xl border border-border bg-background p-3"
+            >
+              <Rotulo>Lo que cambió una persona</Rotulo>
+              <ul className="mt-1 space-y-1 text-[12px] text-muted-foreground">
+                {correcciones.map((c, i) => (
+                  <li key={`${c.paso}-${i}`} data-testid={`correccion-${c.paso}`}>
+                    {c.paso === "recorte"
+                      ? "Movió el recorte propuesto."
+                      : "Cambió la propuesta de fondo."}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          {marcado && (
+            <p
+              data-testid="marca-sin-vectorizar"
+              className="rounded-2xl border-2 border-warning/60 bg-card p-3 text-[12px] font-bold text-foreground"
+            >
+              Este arte viaja marcado <span className="font-mono">sin-vectorizar</span>.
+            </p>
+          )}
+        </aside>
+      </div>
     </div>
   );
 }

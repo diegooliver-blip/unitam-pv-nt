@@ -41,7 +41,7 @@ import {
   PortalDelLogotipo,
   type SalidaDelPortal,
 } from "@/components/erp/bordado/portal/PortalDelLogotipo";
-import { SIN_VECTORIZAR } from "@/lib/arte-vectorial";
+import { SIN_VECTORIZAR, type DecisionDeFondo } from "@/lib/arte-vectorial";
 import { EnvioAlSistema } from "@/components/erp/EnvioAlSistema";
 import { ResumenDelBordado } from "@/components/erp/ResumenDelBordado";
 
@@ -135,6 +135,14 @@ type Props = {
   onTalla: (talla: string) => void;
   mapa: Mapa | null;
   onMapa: (m: Mapa) => void;
+  /** QUÉ SE DECIDIÓ DEL FONDO DE ESTE ARTE, decidido donde se haya decidido.
+   *
+   *  Hay dos vías para llegar aquí y las dos preguntan lo mismo: la parada de
+   *  la recepción («¿con fondo o sin fondo?», camino corto) y el portal de este
+   *  estudio. Escriben el mismo campo, arriba, porque dos vías que producen
+   *  fichas distintas del mismo trabajo son peor que no haber preguntado. */
+  fondo?: DecisionDeFondo | null;
+  onFondo?: (f: DecisionDeFondo) => void;
   /** La colaboradora fija la medida a mano. Sin esto, el tamaño lo decidía
    *  siempre el sistema y no había forma de decirle «no, este va de 6 × 4». */
   onMedida: (anchoCm: number, altoCm: number) => void;
@@ -179,6 +187,8 @@ export function AjusteDelBordado({
   onTalla,
   mapa,
   onMapa,
+  fondo = null,
+  onFondo,
   onMedida,
   onArte,
   onFinalizar,
@@ -390,6 +400,9 @@ export function AjusteDelBordado({
    * mirando el vector, así que gana sobre cualquier derivación automática. */
   const recibirDelPortal = (s: SalidaDelPortal) => {
     setArteDelPortal(s);
+    /* Y LA DECISIÓN DEL FONDO SUBE, no se queda en esta pantalla: es de la
+     * ficha del logotipo, y por el camino corto la escribe la recepción. */
+    onFondo?.(s.fondo);
     if (s.anchoMm != null && s.altoMm != null) {
       onMedida(Math.round(s.anchoMm) / 10, Math.round(s.altoMm) / 10);
     }
@@ -509,23 +522,12 @@ export function AjusteDelBordado({
             Son tres decisiones y las tres son de una persona: hasta dónde recorta, si el fondo se
             quita o se queda, y si el trazo quedó fiel. Después se mide y se cobra.
           </p>
-          {/* ── Y EN LA HOJA DEL PEDIDO, EL PORTAL SE APILA ─────────────────
-           * El portal se parte en dos columnas —lo que se decide y el
-           * comparador de 320 px— con una media consulta de VIEWPORT, y aquí
-           * pasa lo de siempre: el viewport de la tablet mide 1 080 px y la
-           * hoja del pedido da 516. Medido en la pantalla real, al recorte le
-           * quedaban 176 px de ancho: ahí no se arrastra una esquina de la caja
-           * ni se distingue si el fondo es parte del emblema, que es
-           * exactamente la decisión que esta parada existe para tomar.
-           *
-           * Apilado, la decisión se queda con los 516 y el comparador cae
-           * debajo, entero. Se hace desde aquí porque quien monta el panel es
-           * el único que sabe cuánto espacio le está dando —el mismo criterio
-           * que `amplio` en `MapaDeHilos` y que `enLinea` en esta pantalla—;
-           * cuando el portal tenga su propia prop para esto, esta línea se va. */}
-          <div
-            className={`mt-3 ${enLinea ? "[&>[data-testid=portal-del-logotipo]]:grid-cols-1" : ""}`}
-          >
+          {/* EL ANCHO YA NO SE COMPENSA DESDE AQUÍ. Esto llevaba una clase que
+           * apilaba el portal cuando iba dentro de la hoja del pedido, porque
+           * su rejilla se partía con una media consulta de VIEWPORT y en la
+           * hoja —516 px de los 1 080 de la tablet— al recorte le quedaban
+           * 176 px. El portal pasó a consultas de CONTENEDOR y se mide solo. */}
+          <div className="mt-3">
             <PortalDelLogotipo
               src={fuenteDelPortal}
               posicion={posicion}
@@ -767,6 +769,46 @@ export function AjusteDelBordado({
                       no hubo trazo y Diseño recibe el recorte plano. La ficha lo lleva impreso.
                     </p>
                   )}
+                </div>
+              )}
+
+              {/* ── EL FONDO, CUANDO SE DECIDIÓ POR EL CAMINO CORTO ──────
+               * El mismo dato, en el mismo sitio y con las mismas palabras que
+               * cuando lo decide el portal. Si sólo se imprimiera la decisión
+               * del portal, el camino corto produciría una ficha muda sobre lo
+               * único que este proyecto no deja que decida el sistema. */}
+              {!arteDelPortal && fondo && (
+                <div
+                  className="rounded-2xl border border-border bg-card p-4 shadow-[var(--shadow-soft)] sm:p-5"
+                  data-testid="fondo-del-arte"
+                  data-decision={fondo.decision}
+                >
+                  <Pregunta>El arte, como quedó</Pregunta>
+                  <ul className="mt-3 flex flex-wrap gap-1.5">
+                    {(
+                      [
+                        [
+                          "Fondo",
+                          `${fondo.decision}${fondo.siguioPropuesta ? "" : " (contra la propuesta)"}`,
+                        ],
+                        ["Quién lo decidió", "una persona, al recibir el arte"],
+                      ] as const
+                    ).map(([k, v], i) => (
+                      <li
+                        key={k}
+                        style={{ ["--i" as string]: String(i) }}
+                        className="brota flex items-baseline gap-1.5 rounded-xl border border-border bg-background px-2.5 py-1.5 text-[12px]"
+                      >
+                        <span className="text-[10px] font-bold tracking-[0.12em] text-muted-foreground uppercase">
+                          {k}
+                        </span>
+                        <span className="font-semibold text-foreground">{v}</span>
+                      </li>
+                    ))}
+                  </ul>
+                  <p className="mt-2.5 text-[12px] leading-relaxed text-muted-foreground">
+                    {fondo.razon}
+                  </p>
                 </div>
               )}
 

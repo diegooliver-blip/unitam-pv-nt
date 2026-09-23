@@ -81,6 +81,11 @@ export function montar(opciones: {
   condicion?: CondicionDePrueba;
   posicion?: string | null;
   src?: string;
+  /** Ancho en píxeles de la CAJA que se le da al portal, para poder reproducir
+   *  la composición estrecha —la hoja del pedido da 516— sin encoger el
+   *  viewport. El portal se compone por el ancho que recibe, no por el de la
+   *  pantalla, y esta opción es lo que permite probarlo. */
+  ancho?: number;
 }): void {
   const anterior = document.getElementById("banco-del-portal");
   anterior?.remove();
@@ -97,9 +102,20 @@ export function montar(opciones: {
   caja.style.cssText = "background:var(--background);padding:16px;min-height:100vh";
   document.body.appendChild(caja);
 
+  /* La caja estrecha se marca con `outline` y no con `border`: el borde se
+   * come píxeles del ancho que se está midiendo, y el ancho es justo lo que
+   * esta caja existe para probar. */
+  let destino = caja;
+  if (opciones.ancho) {
+    destino = document.createElement("div");
+    destino.id = "hoja-estrecha";
+    destino.style.cssText = `width:${opciones.ancho}px;outline:1px dashed var(--border)`;
+    caja.appendChild(destino);
+  }
+
   const w = window as unknown as { SALIDA_DEL_PORTAL?: SalidaDelPortal };
   raiz?.unmount();
-  raiz = createRoot(caja);
+  raiz = createRoot(destino);
   raiz.render(
     <PortalDelLogotipo
       src={opciones.src ?? logoDePrueba(opciones.condicion ?? "normal")}

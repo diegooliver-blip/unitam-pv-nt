@@ -7,6 +7,7 @@ import {
   type OrigenDelHilo,
   type Confianza,
 } from "@/lib/hilos-mapa";
+import type { DecisionDeFondo } from "@/lib/arte-vectorial";
 import { MOTIVO_NO_VALIDADA, MOTIVO_TAMANO_MAXIMO } from "@/lib/limites-bordado";
 import { MOTIVO_CATALOGO_INCOMPLETO, type AdvertenciaDeTela } from "@/lib/telas-muestra";
 
@@ -88,6 +89,16 @@ export type FichaLogotipo = {
   telaMuestra: TelaDeLaFicha | null;
   mapaHilos: readonly RenglonDeMapaHilos[];
   digitalizacion: DigitalizacionDeLaFicha;
+  /** QUÉ SE DECIDIÓ CON EL FONDO, Y SI LO DECIDIÓ ALGUIEN.
+   *
+   * A veces el fondo es parte del emblema y a veces estorba, y desde fuera no
+   * se distingue: por eso lo decide una persona y no el sistema. Pero la
+   * decisión solo sirve si viaja. Diseño tiene que poder ver que el fondo se
+   * quitó **a propósito**, y no suponer que el arte llegó así.
+   *
+   * `null` significa que nadie la tomó —el arte se procesó sin pasar por la
+   * pregunta— y eso levanta un pendiente. No es lo mismo que "se conservó". */
+  fondo: DecisionDeFondo | null;
   /** Obligatorio y honesto. Ver arriba. */
   pendientes: readonly Pendiente[];
 };
@@ -104,6 +115,10 @@ export type EntradaDeFicha = {
   };
   posiciones?: readonly PosicionDeLaFicha[];
   telaMuestra?: TelaDeLaFicha | null;
+  /** La decisión del fondo, venga del portal completo o de la única pregunta
+   *  del camino corto. Las dos vías escriben aquí: si cada una tuviera su
+   *  campo, el mismo trabajo produciría dos fichas distintas. */
+  fondo?: DecisionDeFondo | null;
   mapa?: MapaDeHilos | null;
   digitalizacion?: Partial<DigitalizacionDeLaFicha>;
   /** Si el catálogo real de telas no está cargado. */
@@ -120,7 +135,23 @@ export type EntradaDeFicha = {
 export function armarFicha(e: EntradaDeFicha): FichaLogotipo {
   const posiciones = e.posiciones ?? [];
   const mapa = e.mapa ?? null;
+  const fondo = e.fondo ?? null;
   const pendientes: Pendiente[] = [];
+
+  /* Que nadie haya decidido el fondo NO es que se haya conservado. El arte
+   * llegó como llegó, y quien lo borde tiene derecho a saber que esa decisión
+   * está sin tomar en vez de suponer que alguien la revisó.
+   *
+   * Solo cuando HAY arte: preguntar quién decidió el fondo de un logotipo que
+   * todavía no existe es ruido, y una ficha que inventa pendientes enseña a
+   * ignorarlos —que es exactamente lo que no puede pasar con este campo—. */
+  const hayArte = e.imagen?.original != null || e.imagen?.recortada != null;
+  if (hayArte && fondo === null) {
+    pendientes.push({
+      id: "fondo-sin-decidir",
+      que: "Nadie decidió si el fondo del logotipo se quita o se deja: el arte se procesó sin pasar por esa pregunta.",
+    });
+  }
 
   const sinValidar = posiciones.filter((p) => !p.validada);
   if (sinValidar.length > 0) {
@@ -192,6 +223,7 @@ export function armarFicha(e: EntradaDeFicha): FichaLogotipo {
     },
     posiciones,
     telaMuestra: e.telaMuestra ?? null,
+    fondo,
     mapaHilos: mapa
       ? mapa.areas.map((a) => ({
           area: a.id,
@@ -260,6 +292,17 @@ export function fichaParaImprimir(f: FichaLogotipo): {
     {
       etiqueta: "Tela de muestra",
       valor: f.telaMuestra ? f.telaMuestra.descripcion : "—",
+    },
+    /* Se imprime SIEMPRE, también cuando nadie decidió. Quien borda tiene que
+     * poder distinguir «se dejó el fondo a propósito» de «nadie lo miró», y
+     * esas dos cosas se ven igual en el arte. */
+    {
+      etiqueta: "Fondo",
+      valor:
+        f.fondo == null
+          ? "SIN DECIDIR · nadie pasó por la pregunta"
+          : `${f.fondo.decision === "quitado" ? "quitado" : "se dejó"} · ${f.fondo.razon}` +
+            (f.fondo.siguioPropuesta ? "" : " · la persona cambió lo que proponía el sistema"),
     },
     {
       etiqueta: "Digitalización",

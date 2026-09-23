@@ -27,6 +27,16 @@ import {
   type FichaDelArchivo,
 } from "@/lib/ficha-del-archivo";
 import { SobreLaPantalla } from "@/components/SobreLaPantalla";
+import type { DecisionDeFondo } from "@/lib/arte-vectorial";
+import { ConFondoOSinFondo } from "@/components/erp/bordado/portal/ConFondoOSinFondo";
+import {
+  aPng,
+  cargarPixeles,
+  proponer,
+  recortar,
+  sinFondo as quitarleElFondo,
+  type PropuestaDeFondo,
+} from "@/components/erp/bordado/portal/propuesta";
 
 /* ═══════════════════════════════════════════════════════════════════════════
  * «¡RECIBIMOS TU LOGO!» · lo primero que se ve cuando entra el arte
@@ -60,6 +70,13 @@ import { SobreLaPantalla } from "@/components/SobreLaPantalla";
  *     pesan casi igual: el primero es la respuesta de nueve de cada diez
  *     logotipos.
  *
+ * Y DESDE LA TERCERA VUELTA HAY UNA PARADA, UNA SOLA: el fondo. Este camino
+ * eran dos toques —subir el arte y confirmar los hilos— y el fondo se quitaba
+ * solo, sin que nadie lo mirara, sobre el arte de un cliente. Ahora son tres.
+ * El recorte y el vector siguen automáticos por aquí a propósito: no son la
+ * parte discutida, y quien quiera revisarlo todo entra al estudio, que ya
+ * tiene sus tres paradas.
+ *
  * NO HAY CENTÍMETROS EN ESTA PANTALLA, y es a propósito: un mapa de bits no
  * los tiene. Los centímetros los deciden la posición, el aro y la talla, y
  * salen del ajuste. Lo único del archivo que sobrevive al ajuste es su
@@ -86,6 +103,19 @@ type Props = {
   /** Dentro del formulario, sin portal ni pantalla completa: es un paso de la
    *  entrevista del bordado, no una ventana encima de ella. */
   enLinea?: boolean;
+  /** LA DECISIÓN DEL FONDO, QUE AQUÍ TAMBIÉN ES DE LA PERSONA.
+   *
+   *  Este es el camino corto: se sube el arte y se confirman los hilos. El
+   *  recorte y el vector siguen corriendo solos —no son la parte discutida— y
+   *  quien quiera revisarlos entra al estudio, que tiene sus tres paradas. Pero
+   *  el fondo NO se puede seguir decidiendo solo por esta vía: un cuadro azul
+   *  detrás de unas letras puede ser la cartulina o puede ser el emblema, y
+   *  equivocarse cuesta caro en las dos direcciones.
+   *
+   *  Llega con el recorte CON el fondo puesto, porque si la decisión es
+   *  conservarlo eso es lo que hay que bordar, y quien monta esta pantalla es
+   *  el único que puede cambiar el arte de la partida. */
+  onFondo?: (decision: DecisionDeFondo, conFondoPng: string) => void;
 };
 
 export function AsiLlego({
@@ -97,6 +127,7 @@ export function AsiLlego({
   onAjustarHilos,
   onAjustarMedidas,
   onCerrar,
+  onFondo,
 }: Props) {
   const [mapa, setMapa] = useState<Mapa | null>(null);
   const [fallo, setFallo] = useState(false);
@@ -109,6 +140,20 @@ export function AsiLlego({
   /* El detalle del archivo, cerrado. Las cuatro pastillas de arriba contestan
    * la pregunta normal; esto contesta la de quien va a pelear con el arte. */
   const [verArchivo, setVerArchivo] = useState(false);
+
+  /* ── LA PARADA DEL FONDO ─────────────────────────────────────────────────
+   *
+   * Las dos versiones del arte y la propuesta con su razón, calculadas con el
+   * MISMO módulo del portal (`portal/propuesta.ts`): dos vías que producen
+   * fichas distintas para el mismo trabajo serían peor que no haber preguntado.
+   * `null` mientras se calcula; `sinPropuesta` cuando no se pudo separar. */
+  const [fondo, setFondo] = useState<{
+    propuesta: PropuestaDeFondo;
+    conFondo: string;
+    sinFondo: string;
+  } | null>(null);
+  const [decisionFondo, setDecisionFondo] = useState<"quitado" | "conservado" | null>(null);
+  const [sinPropuesta, setSinPropuesta] = useState<string | null>(null);
 
   /* Corre solo. Es la diferencia entre un sistema que ayuda y uno que espera
    * que le pidan ayuda. */
@@ -143,6 +188,64 @@ export function AsiLlego({
     };
   }, [comoLlego]);
 
+  /* Las dos versiones se generan SIEMPRE, aunque la propuesta sea dejar el
+   * fondo: no se le puede pedir a nadie que imagine la que falta. Se calculan
+   * sobre el arte COMO LLEGÓ, que es donde el fondo todavía existe.
+   *
+   * Y SI NO SE PUEDE SEPARAR, NO SE BLOQUEA: se dice y se sigue. Un archivo que
+   * el sistema no sabe leer no puede dejar a un cliente esperando de pie. */
+  useEffect(() => {
+    let vivo = true;
+    setFondo(null);
+    setDecisionFondo(null);
+    setSinPropuesta(null);
+    cargarPixeles(comoLlego)
+      .then((px) => {
+        if (!vivo) return;
+        const p = proponer(px);
+        if (!p.deteccion) {
+          setSinPropuesta(
+            "No se encontró ni una forma que separar del fondo en esta imagen: se sigue con el arte tal como llegó.",
+          );
+          return;
+        }
+        const trozo = recortar(px, p.deteccion.caja);
+        setFondo({
+          propuesta: p.fondo,
+          conFondo: aPng(trozo),
+          sinFondo: aPng(quitarleElFondo(trozo)),
+        });
+      })
+      .catch((e: unknown) => {
+        if (!vivo) return;
+        setSinPropuesta(
+          e instanceof Error
+            ? `No se pudo separar el fondo de esta imagen: ${e.message} Se sigue con el arte tal como llegó.`
+            : "No se pudo separar el fondo de esta imagen. Se sigue con el arte tal como llegó.",
+        );
+      });
+    return () => {
+      vivo = false;
+    };
+  }, [comoLlego]);
+
+  /** UN TAP PROPIO, y no se fusiona con «sí, son esos hilos»: son dos cosas
+   *  distintas —de qué está hecho el logotipo y qué se borda de él— y juntarlas
+   *  dejaría la decisión del fondo firmada por nadie. */
+  const decidirFondo = (d: "quitado" | "conservado") => {
+    if (!fondo) return;
+    setDecisionFondo(d);
+    onFondo?.(
+      {
+        decision: d,
+        propuesta: fondo.propuesta.propuesta,
+        razon: fondo.propuesta.razon,
+        siguioPropuesta: (d === "quitado") === (fondo.propuesta.propuesta === "quitar"),
+      },
+      fondo.conFondo,
+    );
+  };
+
   const resultados = useMemo(
     () => (termino.trim() === "" ? [] : buscarHilo(CATALOGO_PARA_BUSCAR, termino).slice(0, 6)),
     [termino],
@@ -152,12 +255,28 @@ export function AsiLlego({
   const huerfanas = mapa ? areasHuerfanas(mapa).length : 0;
   const cuantos = areas.length;
   const resolucionCorta = ficha != null && ficha.lado < LADO_COMODO;
+  /** Mientras haya dos versiones que mirar, confirmar los hilos no cierra nada:
+   *  falta decir qué se borda. Si no se pudieron generar, no se bloquea —el
+   *  aviso ya lo dice— porque ahí no hay decisión que tomar. */
+  const faltaElFondo = fondo != null && decisionFondo === null;
 
   const cuerpo = (
     <div
-      className={enLinea ? "flex flex-col" : "fixed inset-0 z-50 flex flex-col bg-background"}
+      /* ── SE PARTE EN DOS POR EL ANCHO QUE HAY, NO POR EL QUE SE QUISIERA ──
+       * Las dos columnas —el arte y los hilos— se pedían con `lg:`, que es una
+       * media consulta de VIEWPORT. En la tablet de mostrador el viewport mide
+       * 1 080 px siempre, así que se partía también dentro de la hoja del
+       * pedido, que da 390: al arte le quedaban 180 px de ancho y la parada del
+       * fondo enseñaba dos versiones del logotipo del tamaño de una uña, que es
+       * justo lo que hay que mirar para decidir. `@container` mide ESTA caja. */
+      className={
+        enLinea
+          ? "@container flex flex-col"
+          : "@container fixed inset-0 z-50 flex flex-col bg-background"
+      }
       data-testid="recibimos-tu-logo"
       data-en-linea={enLinea}
+      data-fondo={decisionFondo ?? ""}
     >
       {/* ── La cabecera ────────────────────────────────────────────────
        * Playfair grande porque es el momento de la pantalla: el logotipo del
@@ -203,8 +322,8 @@ export function AsiLlego({
         <div
           className={`grid w-full items-start gap-5 ${
             enLinea
-              ? "lg:grid-cols-[minmax(0,1fr)_minmax(0,360px)]"
-              : "m-auto max-w-6xl gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,420px)] lg:gap-12"
+              ? "@3xl:grid-cols-[minmax(0,1fr)_minmax(0,360px)]"
+              : "m-auto max-w-6xl gap-8 @3xl:grid-cols-[minmax(0,1fr)_minmax(0,420px)] @3xl:gap-12"
           }`}
         >
           {/* ═══ EL ARTE, GRANDE ═════════════════════════════════════ */}
@@ -309,6 +428,38 @@ export function AsiLlego({
                 </p>
               </div>
             </div>
+
+            {/* ── ¿CON FONDO O SIN FONDO? ─────────────────────────────
+             * LA PARADA QUE GANA ESTE CAMINO, y la única. El recorte y el
+             * vector siguen corriendo solos por esta vía —no son la parte
+             * discutida— y quien quiera revisarlos entra al estudio, que tiene
+             * sus tres. Lo que no puede seguir decidiéndose solo es el fondo.
+             *
+             * Se monta la pantalla del portal, no una copia: es exactamente lo
+             * que hace falta aquí —las dos versiones lado a lado y la razón
+             * escrita— y dos copias de la misma pregunta serían dos fichas del
+             * mismo trabajo. */}
+            {fondo && (
+              <div className="mt-4" data-testid="fondo-en-la-recepcion">
+                <ConFondoOSinFondo
+                  conFondo={fondo.conFondo}
+                  sinFondo={fondo.sinFondo}
+                  propuesta={fondo.propuesta}
+                  decision={decisionFondo}
+                  alDecidir={decidirFondo}
+                />
+              </div>
+            )}
+
+            {sinPropuesta && (
+              <p
+                data-testid="sin-propuesta-de-fondo"
+                className="mt-4 flex gap-2.5 rounded-xl border border-warning border-l-[5px] border-l-warning bg-warning/10 px-3.5 py-3 text-[13px] leading-relaxed font-medium text-warning-foreground"
+              >
+                <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
+                <span>{sinPropuesta}</span>
+              </p>
+            )}
           </section>
 
           {/* ═══ LOS HILOS QUE TRAE ══════════════════════════════════ */}
@@ -576,7 +727,7 @@ export function AsiLlego({
         >
           <button
             type="button"
-            disabled={!mapa || huerfanas > 0}
+            disabled={!mapa || huerfanas > 0 || faltaElFondo}
             onClick={() => mapa && onConfirmar(confirmarMapa(mapa))}
             data-testid="confirmar-hilos-recepcion"
             className="touch press cta-primario inline-flex flex-1 basis-56 items-center justify-center gap-2.5 rounded-xl py-3.5 text-[15px] font-bold text-primary-foreground disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground disabled:shadow-none"
@@ -595,6 +746,17 @@ export function AsiLlego({
             <Sparkles className="size-3.5 text-azure" aria-hidden />
           </button>
         </div>
+
+        {/* UN BOTÓN APAGADO SIN EXPLICACIÓN ES UN CALLEJÓN. Se dice qué falta,
+         * y se dice dónde está. */}
+        {faltaElFondo && (
+          <p
+            data-testid="falta-decidir-el-fondo"
+            className="mt-2 text-[12px] leading-snug font-semibold text-muted-foreground"
+          >
+            Falta una cosa: decir arriba si el logotipo se borda con su fondo o sin él.
+          </p>
+        )}
       </footer>
     </div>
   );

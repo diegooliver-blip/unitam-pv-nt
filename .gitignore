@@ -47,6 +47,10 @@ graphify-out/.graphify_*
 .env*
 .vercel
 test-results
+# Salida de Playwright cuando dos suites corren a la vez: comparten
+# `test-results/` y se borran los trazos entre sí, así que la segunda se manda
+# aquí con --output. Es basura de corrida, igual que la otra.
+test-results-int
 playwright-report
 .tmpaudit/
 

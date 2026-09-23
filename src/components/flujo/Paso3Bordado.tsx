@@ -83,6 +83,7 @@ import {
   revisarTexto,
 } from "@/lib/texto-bordado";
 import type { MapaDeHilos as Mapa } from "@/lib/hilos-mapa";
+import type { DecisionDeFondo } from "@/lib/arte-vectorial";
 import type { ArteAjustado } from "@/lib/calculo";
 import { useNivelAtras } from "@/lib/atras";
 import {
@@ -815,6 +816,14 @@ function Editor({
    * posición porque la misma prenda lleva varios bordados y el mapa de uno no
    * dice nada del otro. */
   const [mapas, setMapas] = useState<Record<string, Mapa | null>>({});
+  /* LO QUE SE DECIDIÓ DEL FONDO, POR POSICIÓN. Vive junto a los hilos y por la
+   * misma razón: es de la ficha del logotipo, no de la pantalla que la preguntó.
+   *
+   * Y ES UN SOLO CAMPO PARA LAS DOS VÍAS. Lo escribe el camino corto —la parada
+   * de «¿con fondo o sin fondo?» de la recepción— y lo escribe el estudio
+   * cuando el portal termina. Dos campos serían dos fichas del mismo trabajo, y
+   * eso es peor que no haber preguntado. */
+  const [fondos, setFondos] = useState<Record<string, DecisionDeFondo | null>>({});
   const primerPendiente = !prendaLista ? 1 : !el ? 2 : !contestado3 ? 3 : 4;
   const paso = reteniendo ? 3 : (aMano ?? primerPendiente);
   /* Contestar avanza: se suelta el paso abierto a mano para que mande otra vez
@@ -1246,6 +1255,8 @@ function Editor({
                     saludados={saludados}
                     mapaLeido={mapas[enfocada] ?? null}
                     setMapaLeido={(m) => setMapas((p) => ({ ...p, [enfocada]: m }))}
+                    fondoDelArte={fondos[enfocada] ?? null}
+                    setFondoDelArte={(f) => setFondos((p) => ({ ...p, [enfocada]: f }))}
                     onEstado={(texto) => setEnQueVa(texto ? { pos: enfocada, texto } : null)}
                     cmDestino={cmDeTamano(pos, el.tamano)}
                     onElegir={(logo, logoNombre, arteDelCliente, arte) =>
@@ -1997,6 +2008,8 @@ function Logo({
   saludados,
   mapaLeido,
   setMapaLeido,
+  fondoDelArte,
+  setFondoDelArte,
 }: {
   el: Eleccion;
   /** EL SKU REAL DE LA PARTIDA, no un modelo de ejemplo.
@@ -2042,6 +2055,13 @@ function Logo({
    *  También los guarda `Editor`, por la misma razón. */
   mapaLeido: Mapa | null;
   setMapaLeido: (m: Mapa | null) => void;
+  /** QUÉ SE DECIDIÓ DEL FONDO DE ESTE ARTE, y cómo avisar que cambió. Lo
+   *  guarda `Editor` por lo mismo que los hilos: es de la ficha del logotipo y
+   *  tiene que sobrevivir a que la entrevista pase al paso 4. Lo escriben las
+   *  dos vías —la parada de la recepción y el portal del estudio— en el mismo
+   *  campo. */
+  fondoDelArte: DecisionDeFondo | null;
+  setFondoDelArte: (f: DecisionDeFondo | null) => void;
   /** Hay una pantalla de este componente encima, o un arte a medio preparar:
    *  la entrevista de arriba tiene que quedarse quieta hasta que se suelte. Sin
    *  esto, contestar la pregunta 3 desmonta este componente y se lleva consigo
@@ -2079,6 +2099,14 @@ function Logo({
   /* Por que el arte del cliente no se pudo preparar, cuando pasa. `null` es
    * lo normal. Ver el `.catch` de `prepararElArte` mas abajo. */
   const [noSePudoPreparar, setNoSePudoPreparar] = useState<string | null>(null);
+  /* EL ARTE CON SU FONDO PUESTO, cuando alguien decidió conservarlo.
+   *
+   * El recorte automático quita el fondo por su cuenta —eso es lo que hace
+   * `prepararElArte`—, así que conservarlo tiene que CAMBIAR el arte o la
+   * pregunta era de adorno: se bordaría igual lo que el sistema decidió solo.
+   * Manda sobre el preparado y se lee desde ahí: los colores de un logotipo con
+   * fondo incluyen el del fondo, que también es un hilo. */
+  const [arteConFondo, setArteConFondo] = useState<string | null>(null);
   /* El mapa que salió de esa lectura. Se pasa al estudio para no volver a
    * leer lo mismo ni pedirle a nadie que toque un botón para repetirlo.
    *
@@ -2158,6 +2186,9 @@ function Logo({
     setMapaLeido(null);
     setMedidaAMano(null);
     setPreparado(null);
+    /* Arte nuevo, fondo por decidir: la decisión era de aquel logotipo. */
+    setFondoDelArte(null);
+    setArteConFondo(null);
 
     /* PRIMERO SE RECORTA, DESPUÉS SE SALUDA. El arte que entra se prepara solo
      * —contorno, límites, recorte al rectángulo, JPG del sistema— y lo que se
@@ -2233,7 +2264,11 @@ function Logo({
           mapaLeido
             ? `${mapaLeido.areas.length} ${mapaLeido.areas.length === 1 ? "hilo" : "hilos"}`
             : "leyendo los hilos…"
-        } · digitalización ${formatoMXN(cargoDigitalizacionConIva(sucursalDelPedido))}`
+        } · digitalización ${formatoMXN(cargoDigitalizacionConIva(sucursalDelPedido))}${
+          /* Y QUÉ SE DECIDIÓ DEL FONDO, en el mismo renglón: es lo que se
+           * borda, y hasta ahora había que abrir una pantalla para saberlo. */
+          fondoDelArte ? ` · fondo ${fondoDelArte.decision}` : ""
+        }`
       : nombreDeLogo(el.logo, el.logoNombre, "Sin descripción");
   useEffect(() => {
     avisarEstado.current(enQueVa);
@@ -2386,7 +2421,7 @@ function Logo({
              * MEJOR material para leer color, porque es justo el logotipo y
              * nada mas. Leer del original es leer tambien el fondo que el
              * recorte acaba de quitar. */
-            src={preparado?.png ?? arteComoLlego ?? src}
+            src={arteConFondo ?? preparado?.png ?? arteComoLlego ?? src}
             /* Y el crudo aparte, para que el "así lo subió el cliente" sea de
              * verdad lo que subió: el recorte ya corrió antes de abrir esta
              * pantalla, así que sin esto el antes y el después eran el mismo
@@ -2410,6 +2445,23 @@ function Logo({
             onCerrar={() => {
               setRecepcion(false);
               soltar();
+            }}
+            /* ── LA DECISIÓN DEL FONDO, Y SU CONSECUENCIA ────────────────
+             *
+             * Se guarda donde se guardan los hilos, que es donde llega la del
+             * estudio: una sola ficha para las dos vías.
+             *
+             * Y SI SE CONSERVA, EL ARTE CAMBIA. El recorte automático ya le
+             * había quitado el fondo; dejar eso puesto después de que alguien
+             * dijo «con fondo» sería preguntar para no hacer caso. Se anota
+             * como saludado antes de escribirlo para que no vuelva a abrirse
+             * la recepción encima de sí misma. */
+            onFondo={(decision, conFondoPng) => {
+              setFondoDelArte(decision);
+              if (decision.decision !== "conservado") return;
+              saludados.current.add(conFondoPng);
+              setArteConFondo(conFondoPng);
+              onElegir("ARTE-CLIENTE", conFondoPng, true);
             }}
           />
         )}
@@ -2469,6 +2521,11 @@ function Logo({
                 onTalla={setTallaEstudio}
                 mapa={mapaLeido}
                 onMapa={setMapaLeido}
+                /* El portal del estudio escribe en el MISMO campo que la parada
+                 * de la recepción, y lo que ya se decidió se enseña aunque el
+                 * portal no haya corrido en esta visita. */
+                fondo={fondoDelArte}
+                onFondo={setFondoDelArte}
                 onMedida={(a, b) => setMedidaAMano({ ancho: a, alto: b })}
                 onArte={(d) => {
                   saludados.current.add(d);
