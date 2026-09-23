@@ -1,0 +1,255 @@
+# Petición a Sistemas — UNITAM PV-NT
+
+**Fecha: 2026-09-23**
+**De:** proyecto PV-NT (plataforma de levantamiento de pedidos en sucursal)
+**Para:** área de Sistemas · con una sección final para el área de Bordado
+
+---
+
+## 1. De qué se trata
+
+PV-NT es la plataforma web que va a sustituir al ERP de escritorio para levantar pedidos en
+sucursal, desde tablet y en mostrador. Ya está construida: el catálogo de producto, los
+precios por lista y talla, el flujo de pedido, el alta de cliente con datos del SAT y el
+ajuste del logotipo funcionan hoy. Lo que la frena no es código: son **filas de catálogo que
+todavía no tenemos**. Todo lo que se pide en este documento son **consultas de lectura sobre
+tablas de catálogo**. No hay datos personales de clientes, no se pide acceso de escritura a
+nada, y no hace falta que Sistemas desarrolle nada: basta con correr la consulta y mandar el
+resultado como CSV o Excel. Nosotros lo cargamos.
+
+**Cómo entregarlo:** un archivo por consulta, con encabezados, en CSV o Excel. Van a la
+carpeta `datos-reales/importar/` del proyecto y entran con un comando. Si un archivo llega
+incompleto, el sistema lo dice y no lo carga a medias.
+
+---
+
+## 2. LO PRIMERO: las posiciones de bordado
+
+**Esto es lo más urgente del documento.** Si solo se puede atender una cosa, que sea esta.
+
+### Por qué urge
+
+El volcado de posiciones que tenemos cubre **un solo tipo de prenda: «Polo Caballero»**.
+Son 9 548 renglones y 131 posiciones, y están completos y bien. El problema es el alcance:
+medido contra el catálogo de producto, eso alcanza para **18 de las 512 prendas — el 3.5 %**.
+
+Las otras 494 prendas no tienen ni una posición real. Una bata clínica, una filipina, una
+gorra o un overol hoy no pueden decir dónde se puede bordar, qué medida máxima admite esa
+posición en esa talla, ni qué aro le toca. **Y de la medida sale el precio del bordado.**
+
+Hoy la plataforma no lo inventa: cuando la prenda no tiene posiciones propias lo dice en
+pantalla y marca la medida como no verificada. Es honesto, pero no sirve para vender.
+
+### 2.1 Consulta de posiciones y sus medidas por talla
+
+Esta es la consulta principal. **Ojo con dos cosas.** Primera: que salga para **todos los
+tipos de prenda**, no solo Polo Caballero. Segunda: que traiga `Id_Region`, `C_Diametro` y
+`V_Diametro`, tres columnas que el volcado anterior no traía. Sin `C_Diametro` y `V_Diametro`
+no se puede distinguir "13 cm de aro" de "13 cm de tela", y la plataforma tiene que declarar
+esa medida como inferida cada vez.
+
+```sql
+SELECT pp.Id_PosicionPrenda, pp.Lin, pp.SubLin, pp.ClavePosic, pp.Id_Clase, pp.Id_TipoPrenda,
+       pp.Id_Region, pp.C_Diametro, pp.V_Diametro, ISNULL(pp.Girado,0) AS Girado, pp.Estatus,
+       pd.Talla, pd.Ancho, pd.Alto, pd.Diametro,
+       lin.descr AS Descripcion, lin.obs AS Especificacion, tp.Descripcion AS TipoPrenda
+FROM pvuPosicionPrenda pp
+INNER JOIN pvuPosicionPrendaDetalle pd ON pd.Id_PosicionPrenda = pp.Id_PosicionPrenda
+LEFT JOIN pvcatloxlin lin ON lin.lin = pp.Lin AND lin.sblin = pp.SubLin
+                         AND lin.posc = pp.ClavePosic AND lin.cve_gpo_gp = pp.Id_Clase
+LEFT JOIN pvuTiposPrenda tp ON tp.Id_TipoPrenda = pp.Id_TipoPrenda AND tp.Id_Clase = pp.Id_Clase;
+```
+
+Encabezado esperado:
+`id_posicionprenda,lin,sublin,claveposic,id_clase,id_tipoprenda,id_region,c_diametro,v_diametro,girado,estatus,talla,ancho,alto,diametro,descripcion,especificacion,tipoprenda`
+
+> **Por qué la necesitamos:** es la única fuente de la medida máxima por posición y talla, y
+> de ahí sale el aro, la clave de tamaño y el precio del bordado.
+> **Qué se rompe sin ella:** 494 de 512 prendas no pueden cotizar un bordado con medida
+> verificada.
+
+### 2.2 Consulta de las casillas del dibujo
+
+Son las **12 posiciones de frente y 3 de espalda** que se ven como puntos tocables sobre el
+dibujo de la prenda. El conteo ya lo tenemos; faltan las coordenadas para dibujarlas donde de
+verdad van.
+
+```sql
+SELECT r.Id_Region, r.vista_nombre, r.Id_Clase, r.NombreRegion, r.PoscTop, r.PoscLeft,
+       v.Descripcion AS vista, v.Id_TipoPrenda
+FROM pvuRegionPrenda r
+LEFT JOIN pvuVistasTiposPrenda v
+  ON v.NombreArchivoVista = r.vista_nombre AND v.Id_Clase = r.Id_Clase;
+```
+
+Encabezado esperado:
+`id_region,vista_nombre,id_clase,nombre_region,posc_top,posc_left,vista,id_tipoprenda`
+
+> **Por qué la necesitamos:** sin `PoscTop` y `PoscLeft` no se puede dibujar la casilla sobre
+> la prenda.
+> **Qué se rompe sin ella:** la colaboradora elige la posición de una lista de texto en vez
+> de señalarla en el dibujo, que es como lo hace hoy en el ERP.
+
+### 2.3 Las imágenes
+
+No son consultas, son archivos. Dos juegos:
+
+| Qué                       | Cómo se llama en el ERP                                | Para qué                                 |
+| ------------------------- | ------------------------------------------------------ | ---------------------------------------- |
+| Dibujos de la prenda      | `GruposSolicitud\<Id_Clase>\<NombreArchivoVista>.jpg`   | el fondo sobre el que van las casillas   |
+| Fotos de cada posición    | `{Lin}{SubLin}{ClavePosic}.jpg`                        | la previsualización al elegir la posición |
+
+> **Qué se rompe sin ellas:** la pantalla de bordado queda sin dibujo. La colaboradora elige
+> a ciegas.
+>
+> No hacen falta todas de golpe. Con los dibujos de los grupos que más se venden y las diez
+> posiciones más usadas ya sirve; el resto puede caer después.
+
+### 2.4 Dos preguntas cortas
+
+**a) El desfase de las coordenadas.** En el ERP, las casillas no se dibujan en `PoscTop` y
+`PoscLeft` tal cual: se dibujan en `PoscLeft − 103` y `PoscTop + 10`, sobre un lienzo de
+**568 × 388 px** (`Unitam.UI/SolicitudLogotipos/UscImagenPrendaPosicion.cs:212` y su
+`.Designer.cs:133`). ¿Ese ajuste corrige el borde de la ventana de Windows, o las coordenadas
+están medidas contra una imagen distinta de la que hoy se muestra? Lo preguntamos para no
+copiar un parche que en web sale sobrando —o para copiarlo bien si hace falta.
+
+**b) El alcance de `NombreRegion`.** ¿Las regiones cubren manga, puño y costado, o solo
+frente y espalda? Lo preguntamos por dos motivos concretos:
+
+- `spu_RegionesPrendaPosic_Sel` filtra explícitamente `NombreRegion NOT LIKE '%Manga%'`,
+  `'%Cuello%'` y `'%Bastilla%'` (líneas 50-52). O sea que esas tres existen.
+- De las 131 posiciones del catálogo que sí tenemos, **35 no son ni frente ni espalda**: 32
+  son laterales (manga, puño, costado) y 3 envuelven de la manga a la espalda. Una cuarta
+  parte del catálogo no cabe en un dibujo de 12 casillas de frente y 3 de espalda.
+
+Lo que nos falta es **la lista completa de nombres de región**, para saber si esas 15
+casillas son todo lo que hay o solo lo que se alcanza a dibujar en la vista de frente y la de
+espalda. De paso: la palabra «puño» no aparece ni una vez en las 131 descripciones —lo que
+hay es «CONTORNO DE LA MANGA SOBRE EL ELASTICO»—, así que también nos sirve saber cómo le
+llaman ustedes a esa región.
+
+---
+
+## 3. Los demás catálogos
+
+Leímos el código del ERP y sacamos 142 reglas confirmadas. 69 ya están implementadas. Las
+otras **73 están bloqueadas por falta de datos**, y esos datos se agrupan en **27 catálogos
+distintos**: un solo catálogo desbloquea varias reglas a la vez. Cinco de esas 73 son las
+posiciones de bordado de arriba, y dos son el IVA de la sección 4. Las **66 restantes** son
+estas, ordenadas por cuántas reglas desbloquea cada catálogo.
+
+| #   | Catálogo                                                     | De dónde sale en el ERP                                          | Reglas | Qué se rompe sin él                                                        | ¿Ya pedido?          |
+| --- | ------------------------------------------------------------ | ---------------------------------------------------------------- | -----: | -------------------------------------------------------------------------- | -------------------- |
+| 1   | **Ficha de parámetros por sucursal**                         | `SucursalBD` — un renglón por sucursal                           |      8 | El documento hereda mal el esquema fiscal, el cliente mostrador, la bandera de descuento y la de timbrado | parcial (§2)         |
+| 2   | **Columnas faltantes del catálogo de productos**             | catálogo de productos + `spu_Pedidos_Restricciones_Cantidad_Productos` |  7 | Se capturan más piezas de las permitidas, se corta manga donde no se debe y se venden artículos descontinuados | parcial (§4)         |
+| 3   | **Tipos y tamaños de logotipo, con sus IDs**                 | `Spu_SolLogObtieneTipoTamanoMedidasLogo` (tablas 0 y 2)           |      5 | No se puede mapear la técnica al precio ni saber qué tamaños habilitan el manual de medidas | no                   |
+| 4   | **Perfiles y puestos de usuario**                            | catálogo de perfiles y de puestos                                 |      5 | No se sabe quién puede autorizar un descuento ni quién es Gerente de Tienda | no                   |
+| 5   | **Columnas faltantes del catálogo de logotipos**             | índice de logotipos (`Cobrado`, `EsDupli`, estatus, sucursal dueña) |    4 | Se vuelve a cobrar una digitalización ya pagada                            | parcial (§7)         |
+| 6   | **Existencia por SKU-talla y sucursal**                      | `Spu_ExistenciaxSuc`, `spu_OpInfo`                                |      3 | Se capturan pedidos de prendas que no hay, y se vende dos veces lo ya asignado | **sí (§1)**          |
+| 7   | **Capacidad y topes de SuperFast**                           | `Spu_TopeSF` tipos `BT`, `IT`, `B`, `I`, `A`                      |      3 | Se promete entrega rápida por encima de la capacidad diaria de bordado      | **sí (§4)**          |
+| 8   | **Plazos de entrega por sucursal**                           | `spu_PlazoEntregaPedido_Lkp`                                      |      3 | La fecha de entrega se captura a mano, sin plazo que proponer               | **sí (§3)**          |
+| 9   | **Paqueterías con sus IDs reales**                           | catálogo de paqueterías                                           |      3 | La guía sale con la paquetería equivocada                                   | no                   |
+| 10  | **Catálogos de estatus** (pedido, cotización, DIS)           | catálogos de estatus                                              |      3 | El código compara contra cadenas literales; cualquier alta rompe el flujo   | no                   |
+| 11  | **Matriz SAT: Uso de CFDI válido por Régimen Fiscal**, y qué valida `spValidaRfc` | `ListarUsosCFDI(reg)`, `spValidaRfc`              |      3 | El alta de cliente acepta combinaciones que el SAT rechaza al timbrar       | no                   |
+| 12  | **Banderas y crédito por cliente** (Distribuidor, Mayoreo, línea de crédito) | catálogo de clientes, `Spu_DatosCreditoCliente`       |      2 | Se aplica precio y anticipo equivocados a distribuidores                    | no                   |
+| 13  | **Precios de logotipo por clave de tamaño × lista**          | catálogo de precios de logotipo                                   |      2 | El bordado se cotiza con precio estimado                                    | no                   |
+| 14  | **Aros y áreas de medida**                                   | `spu_MedidasAros_Lkp`, `spu_MedidasAreas_Lkp`                     |      2 | Los cinco aros están escritos duro en el código; de impreso y vinil no conocemos ni una fila | no                   |
+| 15  | **Telas de muestra por tipo de logotipo**                    | `Spu_SolLogObtineTelaMuestra(idTipoLogo)`                         |      2 | La lista de telas sale a medias (ver también la sección 5)                  | no                   |
+| 16  | **Motivos** (de modificación y de pérdida)                   | `Usp_VerificaModRecos`, `ListarMotivos`                           |      2 | No se puede registrar por qué se modificó un pedido ni por qué se perdió un prospecto | no          |
+| 17  | **Colores de hilo** (`cve_color`, `color`, `rgb`, `activo`)  | `pvcatcolor`                                                      |      1 | Toda sugerencia de hilo sale marcada DEMO; el color se pide por teléfono    | **sí (§6)**          |
+| 18  | **Puntos del contorno por logotipo, con su aro**             | tabla de contorno (`LineaItem.Aro`)                               |      1 | No se puede reproducir un logotipo ya digitalizado                          | no                   |
+| 19  | **Matriz tipo de logo × tipo de prenda × SKU**               | `Spu_ValTipoLogoXTipoPrenda`                                      |      1 | Se acepta una técnica sobre una prenda que no la admite                     | no                   |
+| 20  | **Tope de puntos del contorno**                              | `spu_LimitePuntosManualMed_Sel`                                   |      1 | El manual de medidas no avisa cuántos puntos quedan                         | no                   |
+| 21  | **Pedidos ligados a un logotipo**                            | `spu_PedidosLigadosLogotipo_Sel`                                  |      1 | No se puede bloquear el cambio de tamaño de un logotipo ya usado            | no                   |
+| 22  | **Lista negra de teléfonos** y su criterio de alta           | `Spu_ListaNegra`                                                  |      1 | Se da de alta como prospecto a quien ya está vetado                         | no                   |
+| 23  | **Lista de precios de personalización de texto**             | catálogo de precios                                               |      1 | El texto bordado no se puede cobrar                                         | no                   |
+| 24  | **Días de vigencia de la cotización**                        | `Spu_Cotizaciones_Ins_Upd` (el número vive en la base)            |      1 | La cotización se imprime sin fecha de vencimiento                           | no                   |
+| 25  | **Qué condiciones devuelven `EliImp` / `HabCSE` en 1**       | dentro de `spu_ConsultaPedido`                                    |      1 | No sabemos cuándo se habilita eliminar impresión ni el cambio de estatus    | no                   |
+
+La columna «¿Ya pedido?» marca lo que salió en la petición anterior (`sí`), lo que salió a
+medias (`parcial`) y lo que es nuevo en este documento (`no`). El `§` remite al apartado de
+esa petición anterior, para que nadie la busque dos veces.
+
+**Lo que NO estamos pidiendo:** datos personales de clientes, el CSV de pedidos, ni acceso de
+escritura a nada. Todo lo de arriba es lectura de catálogos.
+
+---
+
+## 4. El mapa oficial sucursal → tasa de IVA
+
+**Esto es dinero fiscal. Va aparte a propósito.**
+
+Las dos tasas son reales y están medidas en el export del ERP: 1 783 185 renglones al 16 % y
+264 070 al 8 %. Lo que **no** es real es el reparto: **qué sucursal va en cuál lista.**
+
+Hoy la plataforma marca **13 claves** como región fronteriza al 8 %, y esa lista **se infirió
+del nombre de la ciudad**. Nadie de UNITAM ni de contabilidad la confirmó. Cotejada contra las
+102 sucursales reales del export, tiene tres problemas comprobables:
+
+| Problema                                                        | Claves                    |
+| --------------------------------------------------------------- | ------------------------- |
+| No existen entre las 102 sucursales del export                  | `MATAMOROS`, `NOGALES`    |
+| Está en el sur de Baja California Sur, no en la franja fronteriza | `CABOS`                   |
+| No está en México (Fort Lauderdale, Florida)                    | `FORTLAUDER`              |
+
+La lista completa que hoy cobra 8 %: `TIJUANA`, `BTIJUANA2`, `2MEXICALI`, `BMEXICALI`,
+`CDJUAREZ`, `JUAREZ2`, `3JUAREZ`, `REYNOSA`, `PIEDRASNEGRAS`, `MATAMOROS`, `NOGALES`,
+`CABOS`, `FORTLAUDER`.
+
+**Lo que pedimos:** el campo `TaxSchid` (esquema de IVA) de cada sucursal, con la tasa que le
+corresponde. Viene en el mismo renglón de sucursal del punto 1 de la sección anterior, pero lo
+separamos porque es lo único de este documento que, si está mal, sale mal en una factura.
+
+> **Por qué lo necesitamos:** la tasa la hereda el documento de la sucursal, no del código
+> postal del cliente.
+> **Qué se rompe sin él:** hay sucursales facturando al 8 % porque alguien dedujo la tasa del
+> nombre de la ciudad. No sabemos cuáles son correctas.
+
+Mientras no llegue, la plataforma **no cambia ninguna tasa**: cobra lo mismo que hoy y avisa
+en pantalla que ese 8 % está inferido. Rellenar el hueco a ojo —quitar `CABOS` de la lista—
+sería el mismo error con signo contrario.
+
+---
+
+## 5. Una pregunta para el área de Bordado, no para Sistemas
+
+**Pregunta: ¿qué telas admiten qué técnica de puntada?**
+
+Esta no la puede contestar Sistemas, y ya lo comprobamos: **no existe como regla en ninguna
+tabla del ERP.** Lo que hay es una columna. `pvuTipoTela` tiene un `Id_TipoLogo` por renglón,
+y la pantalla filtra la tabla por esa columna. Con bordado normal aparecen muchas telas; con
+bordado dry aparecen seis artículos. No hay ninguna regla escrita que justifique la
+diferencia: hay filas cargadas y filas no cargadas. Puede ser una restricción física real, o
+puede ser una tabla que nunca se terminó de llenar.
+
+Eso solo lo sabe quien borda. Para resolverlo en una reunión corta, bastan tres preguntas:
+
+1. **¿En qué telas NO se puede bordar dry action, y por qué?** ¿Se rompe la tela, se deforma
+   la puntada, o simplemente nunca se cargaron esas filas?
+2. **Lo mismo para aplicación, impreso DTF y vinil:** ¿qué tela queda fuera y por qué motivo
+   físico?
+3. **Si hoy alguien pide una técnica sobre una tela que no está en la lista, ¿qué pasa?**
+   ¿Se rechaza, se hace de todos modos, o se manda a preguntar?
+
+De la única técnica con restricción escrita de verdad en el ERP sí tenemos respuesta:
+aplicación (`Id_TipoLogo = 2`) obliga camisa, blusa u overol y excluye las regiones Manga,
+Cuello y Bastilla. Esa sí es una regla. Las demás hay que preguntarlas.
+
+> **Por qué importa:** hoy se elige bordado dry casi siempre porque es la técnica que cubre
+> más prendas; con otra técnica habría que digitalizar logotipos adicionales, a $160 cada uno.
+> Si la restricción no es física, quitarla no pelea contra ninguna regla del ERP y le abre
+> opciones al cliente. Si sí es física, hay que respetarla y decirla en pantalla.
+> **Qué se rompe sin la respuesta:** la lista de telas se ofrece a medias y nadie sabe si eso
+> está bien o mal.
+
+---
+
+## Resumen de una línea
+
+| Prioridad | Qué                                             | A quién  |
+| --------- | ----------------------------------------------- | -------- |
+| 1         | Posiciones de bordado de todos los tipos de prenda | Sistemas |
+| 2         | Mapa oficial sucursal → tasa de IVA              | Sistemas |
+| 3         | Los 25 catálogos de la sección 3, por orden      | Sistemas |
+| 4         | Telas × técnica de puntada                       | Bordado  |

@@ -202,3 +202,92 @@ export function coberturaDePosiciones(): {
     tiposDePrendaCubiertos: [...tipos].sort(),
   };
 }
+
+/* ═══════════════════════════════════════════════════════════════════════════
+ * LAS PARTES QUE LA PANTALLA NO OFRECÍA
+ * ═══════════════════════════════════════════════════════════════════════════
+ *
+ * El flujo rápido ofrece cinco encuadres —pecho izquierdo, pecho derecho,
+ * espalda, manga y frente centrado— sacados por moda de las 131 posiciones
+ * (`POSICIONES_PREVIA` en `bordado.ts`). Esa reducción tenía sentido: nadie
+ * elige entre 131 claves de pie frente a un cliente.
+ *
+ * Pero se llevó por delante cuatro partes enteras de la prenda. CUELLO,
+ * PUÑO, COSTADO y la PARTE BAJA DEL FRENTE existen en el catálogo del ERP, con
+ * su medida y su instrucción de taller, y en la pantalla no se podían ni tocar.
+ * Si alguien pedía un bordado en el cuello, no había dónde decirlo.
+ *
+ * Esto las devuelve, sin tocar las cinco de siempre: se añaden DESPUÉS, cada
+ * una con su posición más usada del catálogo de ESA prenda. Nada se inventa —si
+ * la prenda no tiene posiciones de cuello, no aparece el botón de cuello.
+ */
+
+import {
+  clasificar,
+  NOMBRE_DE_REGION,
+  ORDEN_DE_REGIONES,
+  type IdRegion,
+} from "@/lib/regiones-de-bordado";
+
+/** Las cinco que el flujo rápido ya ofrece por su cuenta. No se repiten. */
+const YA_OFRECIDAS: readonly IdRegion[] = ["pecho", "espalda", "manga"];
+
+export type ParteDeLaPrenda = {
+  region: IdRegion;
+  nombre: string;
+  /** La posición más usada de esa región en esta prenda: la que se elige al
+   *  tocar el botón. Su clave es la del catálogo real. */
+  clave: string;
+  descripcion: string;
+  /** Cuántas posiciones de esa región tiene esta prenda. */
+  cuantas: number;
+  /** La medida representativa, en cm. `null` si no está tabulada. */
+  maxCm: number | null;
+  /** `true` si ninguna de sus posiciones se puede bordar (todas impresas). */
+  soloImpreso: boolean;
+};
+
+/** Las partes de la prenda que el flujo rápido NO ofrece hoy, con su posición
+ *  representativa. Vacío cuando la prenda no tiene posiciones propias. */
+export function partesQueFaltan(sku: string): ParteDeLaPrenda[] {
+  const todas = posicionesDeLaPrenda(sku).posiciones;
+  if (todas.length === 0) return [];
+
+  const porRegion = new Map<IdRegion, PosicionDelCatalogo[]>();
+  for (const p of todas) {
+    const { region } = clasificar(p.descripcion, p.especificacion ?? "");
+    if (YA_OFRECIDAS.includes(region) || region === "sin-region") continue;
+    const lista = porRegion.get(region) ?? [];
+    lista.push(p);
+    porRegion.set(region, lista);
+  }
+
+  const partes: ParteDeLaPrenda[] = [];
+  for (const region of ORDEN_DE_REGIONES) {
+    const lista = porRegion.get(region);
+    if (!lista || lista.length === 0) continue;
+    /* La representativa es la MÁS USADA del catálogo: es la que la sucursal
+     * pide de verdad, no la primera que aparece en el archivo. */
+    /* La representativa se elige por cuántas TALLAS tiene tabuladas: una
+     * posición cubierta en las nueve es la que la sucursal usa de verdad; una
+     * con cinco es un caso de borde. El catálogo derivado no trae el conteo de
+     * usos, así que la cobertura de tallas es el mejor sustituto disponible. */
+    const rep = [...lista].sort(
+      (a, b) => Object.keys(b.medidas).length - Object.keys(a.medidas).length,
+    )[0]!;
+    const medidas = Object.values(rep.medidas as Record<string, Record<string, number | null>>);
+    const primera = medidas[0];
+    partes.push({
+      region,
+      nombre: NOMBRE_DE_REGION[region],
+      clave: `${rep.linea}${rep.sublinea}${rep.clave}`,
+      descripcion: rep.descripcion,
+      cuantas: lista.length,
+      maxCm: primera ? (primera["diametro"] ?? primera["ancho"] ?? null) : null,
+      soloImpreso: lista.every((p) =>
+        (SUBLINEAS_QUE_NO_SE_BORDAN as readonly string[]).includes(p.sublinea),
+      ),
+    });
+  }
+  return partes;
+}

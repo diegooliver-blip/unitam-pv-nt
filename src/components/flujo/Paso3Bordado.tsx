@@ -21,7 +21,11 @@ import {
 } from "lucide-react";
 import { servicioLogo } from "@/lib/catalogo-oficial";
 import { motivoNoSePudoLeer } from "@/lib/formato-para-el-erp";
-import { genericoDeSku, posicionesDeLaPrenda } from "@/lib/posiciones-de-la-prenda";
+import {
+  genericoDeSku,
+  partesQueFaltan,
+  posicionesDeLaPrenda,
+} from "@/lib/posiciones-de-la-prenda";
 import { formatoMXN, listaValida, type Lista } from "@/lib/precios";
 import { fotoDe } from "@/lib/fotos";
 import {
@@ -653,6 +657,11 @@ function Editor({
    * catálogo del ERP. Ver `posiciones-de-la-prenda.ts`: hasta hoy el estudio
    * medía toda prenda contra un Polo Caballero escrito a mano. */
   const cobertura = useMemo(() => posicionesDeLaPrenda(sku, { soloBordado: true }), [sku]);
+  /* LAS PARTES QUE EL FLUJO RAPIDO NO OFRECIA. Cuello, puño, costado y parte
+   * baja existen en el catálogo del ERP con su medida, y en la pantalla no se
+   * podían ni tocar: los cinco encuadres de `POSICIONES_PREVIA` se las comían.
+   * Si alguien pedía un bordado en el cuello, no había dónde decirlo. */
+  const otrasPartes = useMemo(() => partesQueFaltan(sku), [sku]);
 
   const [enfocada, setEnfocada] = useState<string>(
     () =>
@@ -1074,7 +1083,25 @@ function Editor({
           )}
 
           <div className="grid grid-cols-[repeat(auto-fit,minmax(168px,1fr))] gap-2">
-            {POSICIONES_PREVIA.map((p, i) => {
+            {[
+              ...POSICIONES_PREVIA.map((p) => ({
+                clave: p.clave,
+                nombre: p.nombre,
+                nota: p.maxCm != null ? `hasta ${p.maxCm} cm` : "",
+                soloImpreso: false,
+              })),
+              /* Y DETRAS, LAS QUE FALTABAN. Van después a propósito: las cinco
+               * de siempre son las de todos los días y no se mueven de sitio.
+               * Cada una trae cuántas posiciones tiene esta prenda de verdad. */
+              ...otrasPartes.map((p) => ({
+                clave: p.clave,
+                nombre: p.nombre,
+                nota: `${p.cuantas} ${p.cuantas === 1 ? "posición" : "posiciones"}${
+                  p.maxCm != null ? ` · hasta ${p.maxCm} cm` : ""
+                }`,
+                soloImpreso: p.soloImpreso,
+              })),
+            ].map((p, i) => {
               const act = p.clave === enfocada;
               const puesta = Boolean(renglon.elecciones[p.clave]);
               return (
@@ -1120,8 +1147,17 @@ function Editor({
                           : "text-muted-foreground/70"
                     }`}
                   >
-                    {act ? "Editando aquí" : puesta ? "Con logotipo" : "Vacía"}
+                    {act ? "Editando aquí" : puesta ? "Con logotipo" : (p.nota ?? "Vacía")}
                   </span>
+                  {/* SOLO IMPRESO NO ES BORDADO. Las tres posiciones de puño
+                   * son de sublínea 05: se prensan, no llevan bastidor. Quien
+                   * atiende tiene que saberlo ANTES de prometer un bordado
+                   * ahí, no cuando el taller lo rechace. */}
+                  {p.soloImpreso && (
+                    <span className="block text-[10px] font-bold tracking-wide text-warning-foreground uppercase">
+                      solo impreso
+                    </span>
+                  )}
                 </button>
               );
             })}

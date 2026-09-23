@@ -1,5 +1,6 @@
 import {
   coberturaDePosiciones,
+  partesQueFaltan,
   genericoDeSku,
   medidaEnTalla,
   posicionesDeLaPrenda,
@@ -175,6 +176,36 @@ comprobar(
   "la tabla por talla tiene las 131 posiciones",
   (MEDIDAS_POR_TALLA as readonly unknown[]).length === 131,
 );
+
+console.log("\nLAS PARTES QUE LA PANTALLA NO OFRECIA");
+/* El flujo rapido reduce las 131 posiciones a cinco encuadres, y en esa
+ * reduccion se perdian cuatro partes enteras de la prenda: cuello, puño,
+ * costado y la parte baja del frente existen en el catalogo del ERP, con su
+ * medida y su instruccion de taller, y no se podian ni tocar. */
+const partes = partesQueFaltan(POLO);
+comprobar("un polo tiene 4 partes que no se ofrecian", partes.length === 4, String(partes.length));
+const nombres = partes
+  .map((x) => x.region)
+  .sort()
+  .join(",");
+comprobar(
+  "son cuello, costado, puno y parte baja",
+  nombres === "bajo-frente,costado,cuello,puno",
+  nombres,
+);
+const cuello = partes.find((x) => x.region === "cuello");
+comprobar("el cuello trae 10 posiciones reales", cuello?.cuantas === 10, String(cuello?.cuantas));
+comprobar("y su clave sale del catalogo", (cuello?.clave ?? "").length === 6, cuello?.clave);
+
+const puno = partes.find((x) => x.region === "puno");
+comprobar("el puno se marca SOLO IMPRESO", puno?.soloImpreso === true);
+comprobar("y el cuello no", cuello?.soloImpreso === false);
+
+comprobar(
+  "una prenda sin posiciones no ofrece partes inventadas",
+  partesQueFaltan(BATA).length === 0,
+);
+comprobar("ni un SKU que no existe", partesQueFaltan("NOEXISTE12345").length === 0);
 
 console.log(fallas === 0 ? "\nTodo en orden.\n" : `\n${fallas} falla(s).\n`);
 process.exit(fallas === 0 ? 0 : 1);
