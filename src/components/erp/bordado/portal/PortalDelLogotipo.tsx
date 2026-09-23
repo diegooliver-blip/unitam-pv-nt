@@ -1,0 +1,530 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+ * EL PORTAL DEL LOGOTIPO · donde una persona mira lo que el compilador propuso
+ * ═══════════════════════════════════════════════════════════════════════════
+ *
+ * ── QUÉ PROBLEMA RESUELVE ──────────────────────────────────────────────────
+ *
+ * El compilador (`src/lib/vector/`) ya sabe separar el fondo, trazar, medir en
+ * milímetros, limpiar el ruido con acta y advertir lo que no se borda. Lo que
+ * no había era ningún sitio donde alguien pudiera VERLO antes de que se
+ * aplicara. Un compilador sin portal es un sistema que decide solo sobre el
+ * arte de un cliente, y eso es justo lo que este proyecto no hace.
+ *
+ * ── LA REGLA QUE MANDA SOBRE TODA ESTA PANTALLA ────────────────────────────
+ *
+ * NADA SE APLICA POR HABER SIDO CALCULADO. Cada salida automática llega como
+ * propuesta, con su confianza, junto al original, y entra con un toque. Son
+ * tres toques de punta a punta —confirmar el recorte, decidir el fondo,
+ * confirmar el vector— y ninguno se fusiona con otro ni viene preseleccionado.
+ * Se pueden contar en `data-taps`, y la prueba de Playwright los cuenta.
+ *
+ * ── POR QUÉ EL ORDEN ES ÉSTE ───────────────────────────────────────────────
+ *
+ * 1. El recorte primero, porque casi todo lo que sale mal después empieza en un
+ *    recorte que nadie miró, y mirarlo cuesta un toque.
+ * 2. El fondo después, porque el trazo depende de esa decisión
+ *    (`compilarVector` recibe `quitarFondo` como parámetro, no lo adivina).
+ * 3. El vector al final, porque es lo caro: hasta que las dos decisiones
+ *    baratas están tomadas, trazar sería trabajo tirado.
+ *
+ * ── LO QUE TARDA, NO BLOQUEA ───────────────────────────────────────────────
+ *
+ * El trazo se lanza después de pintar, no durante. Mientras corre, la pantalla
+ * ya enseña el recorte, la decisión de fondo y el comparador; cuando termina,
+ * el vector aterriza en su sitio. La fidelidad llega todavía más tarde —hay que
+ * rasterizar el SVG para medirla— y hasta que llega el sello dice «comparando»,
+ * no «fiel».
+ *
+ * ── LA RUTA DE ESCAPE ──────────────────────────────────────────────────────
+ *
+ * Si el trazo falla, el pedido sigue: se puede continuar con el recorte plano
+ * marcado `SIN_VECTORIZAR`, y Diseño lo recibe con esa marca. Cerrar el
+ * mostrador por un trazo fallido sería peor.
+ */
+
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { compilarVector } from "@/lib/vector/compilar";
+import { rasterizarSvg } from "@/lib/vector/rasterizar";
+import { medirFidelidad } from "@/lib/compuerta-fidelidad";
+import {
+  SIN_VECTORIZAR,
+  type Correccion,
+  type DecisionDeFondo,
+  type Fidelidad,
+} from "@/lib/arte-vectorial";
+import {
+  aPng,
+  cargarPixeles,
+  proponer,
+  recortar,
+  sinFondo as quitarleElFondo,
+  type CajaPx,
+  type Pixeles,
+  type Propuestas,
+} from "./propuesta";
+import { EncontreTuLogo } from "./EncontreTuLogo";
+import { ConFondoOSinFondo } from "./ConFondoOSinFondo";
+import { AsiQuedaLimpio, SinVectorizar, Trazando, type Vectorizado } from "./AsiQuedaLimpio";
+import { EstosSonLosHilos } from "./EstosSonLosHilos";
+import { AntesYDespues } from "./AntesYDespues";
+import { Rotulo } from "./piezas";
+
+export type SalidaDelPortal = {
+  svg: string | null;
+  anchoMm: number | null;
+  altoMm: number | null;
+  fondo: DecisionDeFondo;
+  caja: CajaPx;
+  fidelidad: Fidelidad | null;
+  correcciones: readonly Correccion[];
+  /** `SIN_VECTORIZAR` cuando se siguió con el recorte plano. Es la marca que
+   *  viaja a Diseño; no se limpia en el camino. */
+  marca: typeof SIN_VECTORIZAR | null;
+  recortePng: string;
+  toques: number;
+};
+
+type Parada = "cargando" | "recorte" | "fondo" | "arte" | "roto";
+
+const PARADAS = [
+  { id: "recorte", n: 1, titulo: "El recorte" },
+  { id: "fondo", n: 2, titulo: "El fondo" },
+  { id: "arte", n: 3, titulo: "El vector" },
+] as const;
+
+export function PortalDelLogotipo({
+  src,
+  posicion = null,
+  alConfirmar,
+}: {
+  src: string;
+  /** Clave de posición del catálogo. `null` usa el lienzo por omisión y la
+   *  pantalla dice, con todas sus letras, que la medida no está validada. */
+  posicion?: string | null;
+  alConfirmar?: (salida: SalidaDelPortal) => void;
+}) {
+  const [parada, setParada] = useState<Parada>("cargando");
+  const [fallo, setFallo] = useState<string | null>(null);
+  const [pixeles, setPixeles] = useState<Pixeles | null>(null);
+  const [propuestas, setPropuestas] = useState<Propuestas | null>(null);
+  const [caja, setCaja] = useState<CajaPx | null>(null);
+
+  const [recortes, setRecortes] = useState<{
+    pixeles: Pixeles;
+    conFondo: string;
+    sinFondo: string;
+  } | null>(null);
+
+  const [decision, setDecision] = useState<"quitado" | "conservado" | null>(null);
+  const [vector, setVector] = useState<Vectorizado | null>(null);
+  const [motivoDelFallo, setMotivoDelFallo] = useState<string | null>(null);
+  const [fidelidad, setFidelidad] = useState<Fidelidad | null>(null);
+  const [capaResaltada, setCapaResaltada] = useState<string | null>(null);
+  const [confirmado, setConfirmado] = useState(false);
+  const [marcado, setMarcado] = useState(false);
+  const [correcciones, setCorrecciones] = useState<Correccion[]>([]);
+  const [toques, setToques] = useState(0);
+
+  const unToque = useCallback(() => setToques((t) => t + 1), []);
+
+  /* ── 1. Cargar y proponer ─────────────────────────────────────────────── */
+  useEffect(() => {
+    let vivo = true;
+    setParada("cargando");
+    cargarPixeles(src)
+      .then((px) => {
+        if (!vivo) return;
+        const p = proponer(px);
+        setPixeles(px);
+        setPropuestas(p);
+        if (!p.deteccion) {
+          setFallo(
+            "No se encontró ni una forma en la imagen: puede estar en blanco o ser demasiado clara. Suba otra foto o siga con el archivo tal cual.",
+          );
+          setParada("roto");
+          return;
+        }
+        setCaja(p.deteccion.caja);
+        setParada("recorte");
+      })
+      .catch((e: unknown) => {
+        if (!vivo) return;
+        setFallo(e instanceof Error ? e.message : "No se pudo abrir la imagen.");
+        setParada("roto");
+      });
+    return () => {
+      vivo = false;
+    };
+  }, [src]);
+
+  const cajaPropuesta = propuestas?.deteccion?.caja ?? null;
+  const movida = useMemo(() => {
+    if (!caja || !cajaPropuesta) return false;
+    return (
+      caja.x !== cajaPropuesta.x ||
+      caja.y !== cajaPropuesta.y ||
+      caja.w !== cajaPropuesta.w ||
+      caja.h !== cajaPropuesta.h
+    );
+  }, [caja, cajaPropuesta]);
+
+  /* ── 2. Confirmar el recorte · TOQUE 1 ────────────────────────────────── */
+  const confirmarRecorte = useCallback(() => {
+    if (!pixeles || !caja) return;
+    unToque();
+    if (movida && cajaPropuesta) {
+      setCorrecciones((c) => [
+        ...c,
+        { paso: "recorte", antes: cajaPropuesta, despues: caja, en: new Date().toISOString() },
+      ]);
+    }
+    const trozo = recortar(pixeles, caja);
+    setRecortes({
+      pixeles: trozo,
+      conFondo: aPng(trozo),
+      sinFondo: aPng(quitarleElFondo(trozo)),
+    });
+    setParada("fondo");
+  }, [pixeles, caja, movida, cajaPropuesta, unToque]);
+
+  /* ── 3. Decidir el fondo · TOQUE 2 ────────────────────────────────────── */
+  const decidirFondo = useCallback(
+    (d: "quitado" | "conservado") => {
+      if (!propuestas) return;
+      unToque();
+      const seguida =
+        (d === "quitado" && propuestas.fondo.propuesta === "quitar") ||
+        (d === "conservado" && propuestas.fondo.propuesta === "dejar");
+      if (!seguida) {
+        setCorrecciones((c) => [
+          ...c,
+          {
+            paso: "con-fondo",
+            antes: propuestas.fondo.propuesta,
+            despues: d,
+            en: new Date().toISOString(),
+          },
+        ]);
+      }
+      setDecision(d);
+      setParada("arte");
+    },
+    [propuestas, unToque],
+  );
+
+  /* ── 4. Trazar, DESPUÉS de pintar ─────────────────────────────────────── */
+  const trazado = useRef<string | null>(null);
+  useEffect(() => {
+    if (parada !== "arte" || !recortes || decision === null) return;
+    const llave = `${decision}-${recortes.pixeles.width}x${recortes.pixeles.height}`;
+    if (trazado.current === llave) return;
+    trazado.current = llave;
+
+    let vivo = true;
+    /* DOS CUADROS DE ESPERA. El trazo es síncrono y caro; si se lanzara en el
+     * mismo cuadro que el cambio de parada, la pantalla no alcanzaría a pintar
+     * «trazando» y el iPad parecería colgado. */
+    const id = window.setTimeout(() => {
+      requestAnimationFrame(() => {
+        if (!vivo) return;
+        try {
+          const compilado = compilarVector(recortes.pixeles, {
+            posicion,
+            quitarFondo: decision === "quitado",
+          });
+          if (!vivo) return;
+          if (!compilado.resultado || !compilado.encaje) {
+            setMotivoDelFallo(compilado.motivo);
+            return;
+          }
+          const r = compilado.resultado;
+          setVector({
+            svg: r.svg,
+            anchoMm: r.anchoMm,
+            altoMm: r.altoMm,
+            nodos: r.nodos,
+            capas: r.capas,
+            advertencias: r.advertencias,
+            lienzo: compilado.encaje.lienzo,
+            desplazamientoXMm: compilado.encaje.desplazamientoXMm,
+            desplazamientoYMm: compilado.encaje.desplazamientoYMm,
+            motivo: compilado.encaje.motivo,
+          });
+
+          /* LA FIDELIDAD LLEGA DETRÁS. Hay que rasterizar el SVG para medirla y
+           * eso es otro viaje al canvas; hasta que vuelve, el sello dice
+           * «comparando», nunca «fiel». */
+          rasterizarSvg(r.svg, recortes.pixeles.width, recortes.pixeles.height)
+            .then((salida) => {
+              if (!vivo) return;
+              const medicion = medirFidelidad({
+                original: recortes.pixeles,
+                salida,
+                paleta: compilado.trazo.paleta,
+                ...(compilado.mascara ? { mascara: compilado.mascara } : {}),
+              });
+              setFidelidad(medicion.fidelidad);
+            })
+            .catch((e: unknown) => {
+              if (!vivo) return;
+              setFidelidad({
+                texto: { estado: "no-concluyente", motivo: "No se pudo rasterizar el SVG." },
+                iouPorColor: null,
+                perceptual: null,
+                veredicto: "revisar",
+                motivo:
+                  e instanceof Error
+                    ? e.message
+                    : "No se pudo comparar el vector contra el recorte; hay que verlo antes de ofrecerlo.",
+              });
+            });
+        } catch (e: unknown) {
+          if (!vivo) return;
+          setMotivoDelFallo(
+            e instanceof Error
+              ? `El trazo se cayó: ${e.message}`
+              : "El trazo se cayó por una razón que el sistema no supo nombrar.",
+          );
+        }
+      });
+    }, 0);
+
+    return () => {
+      vivo = false;
+      window.clearTimeout(id);
+    };
+  }, [parada, recortes, decision, posicion]);
+
+  /* ── 5. Confirmar el vector · TOQUE 3 ─────────────────────────────────── */
+  const salida = useCallback(
+    (marca: typeof SIN_VECTORIZAR | null, toquesFinales: number): SalidaDelPortal | null => {
+      if (!propuestas || !caja || !recortes) return null;
+      const fondo: DecisionDeFondo = {
+        decision: decision ?? "conservado",
+        propuesta: propuestas.fondo.propuesta,
+        razon: propuestas.fondo.razon,
+        siguioPropuesta:
+          (decision === "quitado" && propuestas.fondo.propuesta === "quitar") ||
+          (decision === "conservado" && propuestas.fondo.propuesta === "dejar"),
+      };
+      return {
+        svg: marca ? null : (vector?.svg ?? null),
+        anchoMm: marca ? null : (vector?.anchoMm ?? null),
+        altoMm: marca ? null : (vector?.altoMm ?? null),
+        fondo,
+        caja,
+        fidelidad,
+        correcciones,
+        marca,
+        recortePng: recortes.conFondo,
+        toques: toquesFinales,
+      };
+    },
+    [propuestas, caja, recortes, decision, vector, fidelidad, correcciones],
+  );
+
+  const confirmarVector = useCallback(() => {
+    const t = toques + 1;
+    setToques(t);
+    setConfirmado(true);
+    const s = salida(null, t);
+    if (s) alConfirmar?.(s);
+  }, [toques, salida, alConfirmar]);
+
+  const seguirSinVectorizar = useCallback(() => {
+    const t = toques + 1;
+    setToques(t);
+    setMarcado(true);
+    const s = salida(SIN_VECTORIZAR, t);
+    if (s) alConfirmar?.(s);
+  }, [toques, salida, alConfirmar]);
+
+  /* ── La pantalla ──────────────────────────────────────────────────────── */
+
+  const paradaActual = parada === "cargando" || parada === "roto" ? "recorte" : parada;
+
+  return (
+    <div
+      data-testid="portal-del-logotipo"
+      data-parada={parada}
+      data-taps={toques}
+      data-marca={marcado ? SIN_VECTORIZAR : ""}
+      className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_320px]"
+    >
+      <div className="min-w-0 space-y-5">
+        {/* LAS TRES PARADAS, VISIBLES DESDE LA PRIMERA. No es un adorno: quien
+         * atiende necesita poder decirle al cliente «son tres cosas y vamos en
+         * la primera» sin adivinar cuántas faltan. */}
+        <ol className="flex items-center gap-2" data-testid="paradas">
+          {PARADAS.map((p) => {
+            const hecha =
+              (p.id === "recorte" && parada !== "cargando" && parada !== "recorte") ||
+              (p.id === "fondo" && parada === "arte") ||
+              (p.id === "arte" && (confirmado || marcado));
+            const activa = p.id === paradaActual;
+            return (
+              <li
+                key={p.id}
+                data-testid={`parada-${p.id}-estado`}
+                data-estado={hecha ? "hecha" : activa ? "activa" : "pendiente"}
+                className={`flex min-h-11 flex-1 items-center gap-2 rounded-2xl border-2 px-3 ${
+                  activa
+                    ? "border-azure bg-azure-soft"
+                    : hecha
+                      ? "border-success/50 bg-card"
+                      : "border-border bg-card"
+                }`}
+              >
+                <span className="font-marca text-[18px] leading-none font-semibold text-foreground tabular-nums">
+                  {p.n}
+                </span>
+                <span
+                  className={`truncate text-[12px] font-bold ${activa ? "text-azure" : "text-muted-foreground"}`}
+                >
+                  {p.titulo}
+                </span>
+              </li>
+            );
+          })}
+        </ol>
+
+        {parada === "cargando" && (
+          <p data-testid="portal-cargando" className="text-[13px] text-muted-foreground">
+            Abriendo el logotipo…
+          </p>
+        )}
+
+        {parada === "roto" && (
+          <div
+            data-testid="portal-roto"
+            className="rounded-2xl border-2 border-destructive/50 bg-card p-4"
+          >
+            <p className="text-[14px] font-bold text-destructive">No se pudo leer la imagen</p>
+            <p className="mt-1 text-[12px] leading-snug text-foreground">{fallo}</p>
+          </div>
+        )}
+
+        {parada === "recorte" && pixeles && propuestas?.deteccion && caja && (
+          <EncontreTuLogo
+            src={src}
+            ancho={pixeles.width}
+            alto={pixeles.height}
+            deteccion={propuestas.deteccion}
+            caja={caja}
+            movida={movida}
+            alMover={setCaja}
+            alDeshacer={() => cajaPropuesta && setCaja(cajaPropuesta)}
+            alConfirmar={confirmarRecorte}
+          />
+        )}
+
+        {parada === "fondo" && recortes && propuestas && (
+          <ConFondoOSinFondo
+            conFondo={recortes.conFondo}
+            sinFondo={recortes.sinFondo}
+            propuesta={propuestas.fondo}
+            decision={decision}
+            alDecidir={decidirFondo}
+          />
+        )}
+
+        {parada === "arte" && recortes && (
+          <>
+            {vector ? (
+              <AsiQuedaLimpio
+                vector={vector}
+                fidelidad={fidelidad}
+                capaResaltada={capaResaltada}
+                confirmado={confirmado}
+                alConfirmar={confirmarVector}
+              />
+            ) : motivoDelFallo ? (
+              <SinVectorizar
+                motivo={motivoDelFallo}
+                /* EL RECORTE QUE SE ENSEÑA ES EL QUE VIAJA: `conFondo` son los
+                 * píxeles del original tal cual. La versión sin fondo puede ser
+                 * justo la que se quedó vacía y provocó el fallo; enseñarla
+                 * sería un cuadro en blanco donde hace falta ver el arte. */
+                recorte={recortes.conFondo}
+                alSeguir={seguirSinVectorizar}
+                seguido={marcado}
+              />
+            ) : (
+              <Trazando motivo="Mientras tanto, abajo está el original para compararlo." />
+            )}
+
+            {vector && (
+              <EstosSonLosHilos
+                capas={vector.capas}
+                resaltada={capaResaltada}
+                alResaltar={setCapaResaltada}
+              />
+            )}
+          </>
+        )}
+      </div>
+
+      {/* EL COMPARADOR, SIEMPRE A LA MANO. En la columna de al lado, no dentro
+       * de un paso: la pregunta «¿se le movió algo al logotipo?» se hace en
+       * todas las paradas, no sólo al final. */}
+      <aside className="space-y-3 lg:sticky lg:top-4 lg:self-start">
+        {/* EL «ANTES» SE REENCUADRA EN CUANTO HAY RECORTE, y no es un adorno: un
+         * comparador cuyos dos lados no coinciden no compara nada. El recorte
+         * CON FONDO son los píxeles del original, sin tocar, en el mismo marco
+         * que el resultado; mientras no exista, se usa la foto completa. */}
+        <AntesYDespues
+          antes={recortes?.conFondo ?? src}
+          {...(recortes
+            ? {
+                nota: "El original, en el mismo encuadre del recorte, para que los dos lados coincidan.",
+              }
+            : {})}
+          despues={
+            vector
+              ? `data:image/svg+xml;utf8,${encodeURIComponent(vector.svg)}`
+              : (recortes?.sinFondo ?? null)
+          }
+          rotuloDespues={vector ? "Ya en vectores" : "Recortado"}
+        />
+
+        <div className="rounded-2xl border border-border bg-card p-3">
+          <Rotulo>Toques dados</Rotulo>
+          <p className="mt-1 font-mono text-[22px] font-bold tabular-nums text-foreground">
+            {toques}
+          </p>
+          <p className="mt-1 text-[11px] leading-snug text-muted-foreground">
+            Cada uno es una decisión de una persona sobre el arte del cliente. No se fusionan ni
+            vienen marcados de antemano: son la cadena de evidencia.
+          </p>
+        </div>
+
+        {correcciones.length > 0 && (
+          <div
+            data-testid="correcciones"
+            className="rounded-2xl border border-border bg-background p-3"
+          >
+            <Rotulo>Lo que cambió una persona</Rotulo>
+            <ul className="mt-1 space-y-1 text-[12px] text-muted-foreground">
+              {correcciones.map((c, i) => (
+                <li key={`${c.paso}-${i}`} data-testid={`correccion-${c.paso}`}>
+                  {c.paso === "recorte"
+                    ? "Movió el recorte propuesto."
+                    : "Cambió la propuesta de fondo."}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+
+        {marcado && (
+          <p
+            data-testid="marca-sin-vectorizar"
+            className="rounded-2xl border-2 border-warning/60 bg-card p-3 text-[12px] font-bold text-foreground"
+          >
+            Este arte viaja marcado <span className="font-mono">sin-vectorizar</span>.
+          </p>
+        )}
+      </aside>
+    </div>
+  );
+}

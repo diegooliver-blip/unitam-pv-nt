@@ -1,0 +1,337 @@
+import { expect, test, type Page, type TestInfo } from "@playwright/test";
+import { build } from "esbuild";
+import { fileURLToPath } from "node:url";
+import path from "node:path";
+
+/* EL PORTAL DEL LOGOTIPO, EN UN NAVEGADOR DE VERDAD.
+ *
+ * QUÉ DEMUESTRA ESTA PRUEBA. Que del recorte al vector confirmado se llega en
+ * TRES TOQUES contados por la propia pantalla, que ninguno viene
+ * preseleccionado, que la razón del fondo está escrita antes de decidir, que
+ * las advertencias salen con su medida real, que el catálogo de hilos declara
+ * su hueco, y que cuando el trazo se queda sin geometría la pantalla ofrece
+ * seguir con el recorte plano marcado en vez de cerrarse.
+ *
+ * POR QUÉ MONTA EL COMPONENTE EN LUGAR DE NAVEGAR A UNA RUTA. El enganche del
+ * portal dentro de `AjusteDelBordado.tsx` es de otro agente y todavía no
+ * existe. Así que la prueba abre el SITIO YA CONSTRUIDO —con sus tokens, su
+ * CSS y sus tipos de letra reales— y monta el portal encima con el banco de
+ * `portal/Demostracion.tsx`, empaquetado al vuelo con esbuild. Lo que se prueba
+ * es el código del repo, no una copia escrita aquí. El día que el enganche
+ * exista, esta prueba se queda igual y se le agrega la de pantalla encima.
+ *
+ * EL LOGOTIPO ES DIBUJADO, no un archivo: el arte de un cliente no entra al
+ * repo, ni siquiera para probar.
+ */
+
+const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+
+let empaquetado: string | null = null;
+async function banco(): Promise<string> {
+  if (empaquetado) return empaquetado;
+  const r = await build({
+    entryPoints: [path.join(RAIZ, "src/components/erp/bordado/portal/Demostracion.tsx")],
+    bundle: true,
+    write: false,
+    format: "iife",
+    globalName: "BANCO",
+    target: "es2022",
+    platform: "browser",
+    jsx: "automatic",
+    define: { "process.env.NODE_ENV": '"production"' },
+    alias: { "@": path.join(RAIZ, "src") },
+    loader: { ".json": "json" },
+    logLevel: "silent",
+  });
+  empaquetado = r.outputFiles[0]!.text;
+  return empaquetado;
+}
+
+type Banco = {
+  montar: (o: { condicion?: string; posicion?: string | null }) => void;
+};
+
+async function abrirPortal(
+  page: Page,
+  opciones: { condicion?: string; posicion?: string | null } = {},
+) {
+  await page.goto("/logotipo");
+  await page.addScriptTag({ content: await banco() });
+  await page.evaluate((o) => {
+    (window as unknown as { BANCO: Banco }).BANCO.montar(o);
+  }, opciones);
+  await expect(page.getByTestId("portal-del-logotipo")).toBeVisible();
+}
+
+/** Las capturas se guardan en disco, no sólo en el reporte: la evidencia de
+ *  esta pantalla es visual y tiene que poder abrirse sin levantar el reporte
+ *  HTML. */
+async function capturar(page: Page, info: TestInfo, nombre: string, completa = true) {
+  const destino = path.join(RAIZ, "test-results/portal", `${nombre}.png`);
+  await page.screenshot({ path: destino, fullPage: completa });
+  await info.attach(nombre, { path: destino, contentType: "image/png" });
+}
+
+const portal = (page: Page) => page.getByTestId("portal-del-logotipo");
+const toques = async (page: Page) => Number(await portal(page).getAttribute("data-taps"));
+
+test.describe("El portal del logotipo", () => {
+  test("del recorte al vector confirmado en tres toques", async ({ page }, info) => {
+    await abrirPortal(page);
+
+    /* PARADA 1 · el recorte ya viene puesto. */
+    await expect(page.getByTestId("parada-recorte")).toBeVisible();
+    await expect(page.getByTestId("caja-del-recorte")).toBeVisible();
+    await expect(page.getByTestId("marca-de-propuesta")).toBeVisible();
+    expect(await toques(page)).toBe(0);
+    await capturar(page, info, "1-encontre-tu-logo");
+
+    /* TOQUE 1. */
+    await page.getByTestId("confirmar-recorte").click();
+    await expect(page.getByTestId("parada-fondo")).toBeVisible();
+    expect(await toques(page)).toBe(1);
+
+    /* LA RAZÓN ESTÁ ESCRITA ANTES DE DECIDIR, y con el porcentaje que la
+     * sostiene: sin eso es una preferencia, no una propuesta. */
+    const razon = await page.getByTestId("razon-del-fondo").innerText();
+    expect(razon).toMatch(/propone (quitarlo|dejarlo)/);
+    expect(razon).toMatch(/\d+\s?%/);
+    await expect(page.getByTestId("version-conservado")).toBeVisible();
+    await expect(page.getByTestId("version-quitado")).toBeVisible();
+    await capturar(page, info, "2-con-fondo-o-sin-fondo");
+
+    /* TOQUE 2. */
+    await page.getByTestId("elegir-fondo-quitado").click();
+    expect(await toques(page)).toBe(2);
+
+    /* EL VECTOR LLEGA DETRÁS, sin bloquear: mientras traza, el comparador
+     * sigue en pantalla. */
+    await expect(page.getByTestId("antes-y-despues")).toBeVisible();
+    await expect(page.getByTestId("parada-vector")).toBeVisible({ timeout: 30_000 });
+
+    const lienzo = page.getByTestId("lienzo-del-vector");
+    const anchoMm = Number(await lienzo.getAttribute("data-ancho-mm"));
+    const altoMm = Number(await lienzo.getAttribute("data-alto-mm"));
+    expect(anchoMm).toBeGreaterThan(0);
+    expect(altoMm).toBeGreaterThan(0);
+    await expect(page.getByTestId("regla-horizontal")).toBeVisible();
+    await expect(page.getByTestId("regla-vertical")).toBeVisible();
+    await expect(page.getByTestId("cifra-colores")).toBeVisible();
+    await expect(page.getByTestId("cifra-nodos")).toBeVisible();
+
+    /* EL SELLO NO DICE «FIEL» POR OMISIÓN: mientras mide, dice que está
+     * midiendo, y sólo cuando la compuerta corre escribe su veredicto. */
+    const sello = page.getByTestId("sello-fidelidad");
+    await expect(sello).toBeVisible();
+    await expect(sello).not.toHaveAttribute("data-veredicto", "midiendo", { timeout: 30_000 });
+    expect(["fiel", "revisar", "descartado", "no-aplica"]).toContain(
+      await sello.getAttribute("data-veredicto"),
+    );
+
+    await capturar(page, info, "3-asi-queda-limpio");
+    /* Y lo mismo sin desplazar: lo que de verdad se ve de pie frente al
+     * mostrador es la primera pantalla, no el documento completo. */
+    await capturar(page, info, "3b-asi-queda-limpio-sin-bajar", false);
+
+    /* TOQUE 3. */
+    await page.getByTestId("confirmar-vector").click();
+    expect(await toques(page)).toBe(3);
+
+    const salida = await page.evaluate(
+      () =>
+        (
+          window as unknown as {
+            SALIDA_DEL_PORTAL?: {
+              svg: string | null;
+              anchoMm: number | null;
+              marca: string | null;
+              toques: number;
+              fondo: {
+                decision: string;
+                propuesta: string;
+                razon: string;
+                siguioPropuesta: boolean;
+              };
+            };
+          }
+        ).SALIDA_DEL_PORTAL,
+    );
+    expect(salida).toBeTruthy();
+    expect(salida!.toques).toBe(3);
+    expect(salida!.marca).toBeNull();
+    expect(salida!.svg).toContain("<svg");
+    expect(salida!.svg).toContain("mm");
+    expect(salida!.anchoMm).toBeCloseTo(anchoMm, 1);
+    /* LA DECISIÓN DE FONDO VIAJA COMPLETA: qué se decidió, qué se proponía, por
+     * qué, y si una siguió a la otra. Eso es lo que se imprime. */
+    expect(salida!.fondo.decision).toBe("quitado");
+    expect(salida!.fondo.razon.length).toBeGreaterThan(20);
+    expect(typeof salida!.fondo.siguioPropuesta).toBe("boolean");
+  });
+
+  test("nada viene preseleccionado ni se aplica solo", async ({ page }) => {
+    await abrirPortal(page);
+    await expect(page.getByTestId("parada-recorte")).toBeVisible();
+
+    /* Antes del primer toque no hay fondo elegido ni vector: el sistema calculó
+     * las dos versiones y no aplicó ninguna. */
+    expect(await toques(page)).toBe(0);
+    await expect(page.getByTestId("parada-fondo")).toHaveCount(0);
+    await expect(page.getByTestId("parada-vector")).toHaveCount(0);
+
+    await page.getByTestId("confirmar-recorte").click();
+    for (const cual of ["conservado", "quitado"]) {
+      await expect(page.getByTestId(`elegir-fondo-${cual}`)).toHaveAttribute("data-elegida", "no");
+    }
+    /* Y la propuesta está marcada como propuesta, no como elegida. */
+    await expect(page.getByText("Propuesta", { exact: true }).first()).toBeVisible();
+  });
+
+  test("los hilos declaran su hueco y resaltan la capa que se toca", async ({ page }, info) => {
+    await abrirPortal(page);
+    await page.getByTestId("confirmar-recorte").click();
+    await page.getByTestId("elegir-fondo-quitado").click();
+    await expect(page.getByTestId("parada-hilos")).toBeVisible({ timeout: 30_000 });
+
+    const capas = page.getByTestId("mapa-de-capas").locator("li");
+    expect(await capas.count()).toBeGreaterThanOrEqual(2);
+
+    /* EL HUECO DECLARADO: los hilos del catálogo real no traen color medible,
+     * así que no hay sugerencia, y la pantalla lo dice con todas sus letras. */
+    await expect(page.getByTestId("aviso-catalogo-sin-color")).toBeVisible();
+    await expect(page.getByTestId("sin-hilo-color-1")).toBeVisible();
+
+    const vector = page.getByTestId("vector-en-el-lienzo");
+    const antes = await vector.getAttribute("src");
+    await page.getByTestId("capa-color-1").click();
+    await expect(page.getByTestId("capa-color-1")).toHaveAttribute("data-activa", "si");
+    const despues = await vector.getAttribute("src");
+    expect(despues).not.toBe(antes);
+    /* Resaltar es APAGAR LAS OTRAS sobre el mismo SVG que se entrega: si
+     * apareciera geometría nueva, la pantalla estaría dibujando algo que el
+     * archivo no tiene. */
+    expect(decodeURIComponent(despues!)).toContain('opacity="0.12"');
+
+    await capturar(page, info, "4-estos-son-los-hilos");
+  });
+
+  test("las advertencias salen con su medida real", async ({ page }) => {
+    await abrirPortal(page);
+    await page.getByTestId("confirmar-recorte").click();
+    await page.getByTestId("elegir-fondo-quitado").click();
+    await expect(page.getByTestId("parada-vector")).toBeVisible({ timeout: 30_000 });
+
+    const lista = page.getByTestId("advertencias");
+    await expect(lista).toBeVisible();
+    const renglones = lista.locator("li");
+    const cuantas = await renglones.count();
+    expect(cuantas).toBeGreaterThan(0);
+
+    /* Al menos una tiene que traer su número en milímetros: una advertencia sin
+     * medida no se puede discutir con el cliente. */
+    const textos = await renglones.allInnerTexts();
+    expect(textos.some((t) => /\d+[.,]\d+ mm/.test(t))).toBe(true);
+
+    /* Y la que declara el hueco del catálogo de hilos tiene que estar: es el
+     * mismo hueco que enseña el mapa de capas, dicho donde se decide. */
+    await expect(page.getByTestId("advertencia-hilos-sin-color")).toBeVisible();
+  });
+
+  test("la medida sin validar se dice en pantalla", async ({ page }) => {
+    /* Sin clave de posición el lienzo es el de omisión, y eso NO se calla. */
+    await abrirPortal(page, { posicion: null });
+    await page.getByTestId("confirmar-recorte").click();
+    await page.getByTestId("elegir-fondo-quitado").click();
+    await expect(page.getByTestId("parada-vector")).toBeVisible({ timeout: 30_000 });
+
+    await expect(page.getByTestId("lienzo-sin-validar")).toBeVisible();
+    await expect(page.getByTestId("advertencia-medida-no-validada")).toBeVisible();
+    await expect(page.getByTestId("motivo-de-la-medida")).toContainText("no está calibrada");
+  });
+
+  test("ruta de escape: si el trazo se queda sin geometría, se sigue marcado", async ({
+    page,
+  }, info) => {
+    /* La condición es real, no simulada: el arte está en una esquina, el
+     * recorte se arrastra a la parte vacía de la hoja y se pide «sin fondo».
+     * Ahí el trazo no encuentra una sola forma y `compilarVector` devuelve el
+     * motivo. Nada de esto está falseado en el banco. */
+    await abrirPortal(page, { condicion: "en-una-esquina" });
+
+    const caja = page.getByTestId("caja-del-recorte");
+    const r = (await caja.boundingBox())!;
+    const marco = (await page.getByTestId("foto-original").boundingBox())!;
+    await page.mouse.move(r.x + r.width / 2, r.y + r.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(marco.x + marco.width - 10, marco.y + marco.height - 10, { steps: 12 });
+    await page.mouse.up();
+
+    await page.getByTestId("confirmar-recorte").click();
+    await page.getByTestId("elegir-fondo-quitado").click();
+
+    await expect(page.getByTestId("sin-vectorizar")).toBeVisible({ timeout: 30_000 });
+    await capturar(page, info, "5-ruta-de-escape");
+
+    await page.getByTestId("seguir-sin-vectorizar").click();
+    await expect(portal(page)).toHaveAttribute("data-marca", "sin-vectorizar");
+    await expect(page.getByTestId("marca-sin-vectorizar")).toBeVisible();
+
+    const salida = await page.evaluate(
+      () =>
+        (window as unknown as { SALIDA_DEL_PORTAL?: { marca: string | null; svg: string | null } })
+          .SALIDA_DEL_PORTAL,
+    );
+    expect(salida!.marca).toBe("sin-vectorizar");
+    expect(salida!.svg).toBeNull();
+
+    /* Y el movimiento del recorte quedó anotado como corrección: es el dato con
+     * el que se mide cuánto acierta la detección. */
+    await expect(page.getByTestId("correccion-recorte")).toBeVisible();
+  });
+
+  test("todo lo que se toca mide 44 px o más", async ({ page }) => {
+    await abrirPortal(page);
+
+    const medir = async () =>
+      page.evaluate(() => {
+        const caja = document.getElementById("banco-del-portal");
+        if (!caja) return [];
+        return [...caja.querySelectorAll("button, input, [role=button]")]
+          .map((el) => {
+            const r = el.getBoundingClientRect();
+            return {
+              que: el.getAttribute("data-testid") ?? el.tagName,
+              alto: Math.round(r.height),
+              ancho: Math.round(r.width),
+            };
+          })
+          .filter((m) => m.alto > 0);
+      });
+
+    const chicos = (m: { alto: number; ancho: number }[]) =>
+      m.filter((x) => x.alto < 44 || x.ancho < 44);
+
+    expect(chicos(await medir())).toEqual([]);
+
+    await page.getByTestId("confirmar-recorte").click();
+    await expect(page.getByTestId("parada-fondo")).toBeVisible();
+    expect(chicos(await medir())).toEqual([]);
+
+    await page.getByTestId("elegir-fondo-quitado").click();
+    await expect(page.getByTestId("parada-hilos")).toBeVisible({ timeout: 30_000 });
+    expect(chicos(await medir())).toEqual([]);
+  });
+
+  test("el comparador está a la mano desde la primera parada", async ({ page }) => {
+    await abrirPortal(page);
+    await expect(page.getByTestId("antes-y-despues")).toBeVisible();
+    await expect(page.getByTestId("comparador-antes")).toBeVisible();
+
+    await page.getByTestId("confirmar-recorte").click();
+    await expect(page.getByTestId("comparador-despues")).toBeVisible();
+
+    const tirador = page.getByTestId("tirador-comparador");
+    await tirador.fill("20");
+    await expect(tirador).toHaveValue("20");
+  });
+});
