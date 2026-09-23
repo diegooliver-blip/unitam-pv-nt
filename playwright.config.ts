@@ -22,7 +22,25 @@ export default defineConfig({
    * minutos a poco más de uno en la máquina de trabajo (16 núcleos), que es
    * la diferencia entre verificar cada cambio y verificar al final. */
   fullyParallel: false,
-  workers: process.env["CI"] ? 1 : 6,
+  /* SEIS WORKERS ERAN DEMASIADOS PARA UN SOLO SERVIDOR, y lo pagaba la
+   * confianza en la suite.
+   *
+   * Con seis, dos corridas seguidas del mismo commit daban fallos DISTINTOS:
+   * una tumbaba cuatro de `recepcion-logo` y dos de `umbral`; la siguiente,
+   * esas pasaban y caían tres de `deteccion-de-hilos`, `cobro`, `ficha` y
+   * `flujo`. Solo una coincidía. Las mismas veintiuna, con dos workers, pasan
+   * todas.
+   *
+   * Un fallo que cambia de sitio entre corridas no es un defecto: es la suite
+   * peleándose consigo misma. Y cuesta caro —no en minutos, en credibilidad—:
+   * una prueba roja que no lo está enseña a ignorar las rojas, y el día que una
+   * sea de verdad nadie la va a creer. Hoy mismo se perdió media hora
+   * comprobando contra el árbol limpio siete fallos que no existían.
+   *
+   * Tres son suficientes: la regresión completa sigue por debajo de los diez
+   * minutos y los resultados se repiten. Si alguien los vuelve a subir, que sea
+   * midiendo esto primero. */
+  workers: process.env["CI"] ? 1 : 3,
   retries: process.env["CI"] ? 1 : 0,
   reporter: [["list"]],
   use: {
