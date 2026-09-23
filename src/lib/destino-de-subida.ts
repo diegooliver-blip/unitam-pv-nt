@@ -114,12 +114,91 @@ function esDeRedLocal(host: string): boolean {
   return false;
 }
 
+/* ═══════════════════════════════════════════════════════════════════════════
+ * EL ALMACÉN DEL RELEVO · la segunda manera de que el código no funcione
+ * ═══════════════════════════════════════════════════════════════════════════
+ *
+ * Que la dirección LLEGUE al celular es la mitad del problema. La otra mitad
+ * es que la imagen que el celular sube tenga dónde caer para que ESTA pantalla
+ * la encuentre. Son dos fallas independientes y ninguna tapa a la otra: con
+ * una dirección pública perfecta y sin almacén compartido, el cliente sube su
+ * logotipo, el celular dice «listo», y la tablet espera para siempre.
+ *
+ * El almacén compartido es la tabla `relevo_logo` de Supabase (ver
+ * `supabase/migrations/…_relevo_logo.sql`). Sin entorno de Supabase,
+ * `relay-logo.ts` cae a un `Map` en la memoria del proceso: sigue funcionando
+ * en desarrollo —una sola máquina, un solo proceso— y no funciona en la
+ * sucursal.
+ *
+ * ── POR QUÉ SE DICE POR AQUÍ Y NO POR OTRO LADO ────────────────────────────
+ *
+ * Esta pantalla ya tiene un sitio donde dice hasta dónde llega el código: el
+ * `aviso`. Un segundo mecanismo de advertencia sería un segundo sitio que
+ * mirar, y el que no se mira es el que miente. Va en el mismo renglón.
+ *
+ * ── LO QUE ESTE ARCHIVO PUEDE Y NO PUEDE SABER ─────────────────────────────
+ *
+ * Esto corre en el navegador de la tablet, así que solo ve las variables
+ * `VITE_*` que Vite incrusta al compilar. La clave con la que el servidor
+ * escribe en la tabla (`SUPABASE_SERVICE_ROLE_KEY`) no se ve desde aquí —ni
+ * debe—. La comprobación de aquí se equivoca SIEMPRE hacia el mismo lado:
+ * avisa de más si el entorno del servidor está completo y el del navegador no,
+ * nunca de menos. La respuesta buena —la del servidor, que sí sabe— viaja en
+ * `almacen` en cada respuesta de `relay-logo.ts`, y la pantalla del celular la
+ * dice con todas sus letras.
+ */
+
+/** Si el arte que suba el celular cae en un almacén que la tablet pueda leer.
+ *
+ *  `"no-se-sabe"` es el caso en que no hay un entorno de compilación del cual
+ *  hablar: un eval sobre Node pelado. La app corriendo —navegador o servidor—
+ *  siempre tiene uno. Existe para que una prueba diga el estado en voz alta en
+ *  lugar de heredar el de la máquina donde corre. */
+export type RelevoCompartido = boolean | "no-se-sabe";
+
+/** Qué almacén va a usar el relevo, hasta donde alcanza a ver el navegador. */
+export function relevoEsCompartido(): RelevoCompartido {
+  const env = import.meta.env as Record<string, string | undefined> | undefined;
+  if (!env) return "no-se-sabe";
+  return Boolean(env["VITE_SUPABASE_URL"]?.trim() && env["VITE_SUPABASE_PUBLISHABLE_KEY"]?.trim());
+}
+
+/** Lo que hay que decir cuando el arte no tiene dónde caer.
+ *
+ *  Nombra las dos variables a propósito: quien lee este aviso en mostrador le
+ *  va a pasar la foto de la pantalla a quien configura el servidor, y «falta
+ *  configurar Supabase» no le sirve a nadie. El build ya avisa de lo mismo por
+ *  su lado, con «[seguridad] Sin SUPABASE_URL/VITE_SUPABASE_URL: connect-src
+ *  queda en 'self'» (`lib/cabeceras-seguridad.ts`). */
+export const AVISO_SIN_ALMACEN_COMPARTIDO =
+  "El arte que suba el celular se queda en la memoria del servidor que lo reciba, así que " +
+  "solo aparece aquí si el sistema corre en esta misma máquina: en la sucursal no va a " +
+  "llegar. Faltan SUPABASE_URL y SUPABASE_SERVICE_ROLE_KEY en el entorno del servidor " +
+  "(VITE_SUPABASE_URL y VITE_SUPABASE_PUBLISHABLE_KEY para el navegador). El build ya lo " +
+  "avisa: «[seguridad] Sin SUPABASE_URL/VITE_SUPABASE_URL: connect-src queda en 'self'».";
+
+/** Junta lo que hay que decir de la dirección con lo que hay que decir del
+ *  almacén. Los dos avisos son ciertos a la vez y se leen de corrido. */
+function componerAviso(deLaDireccion: string | null, relevo: RelevoCompartido): string | null {
+  if (relevo !== false) return deLaDireccion;
+  if (!deLaDireccion) return AVISO_SIN_ALMACEN_COMPARTIDO;
+  return `${deLaDireccion} Y hay algo más: ${AVISO_SIN_ALMACEN_COMPARTIDO}`;
+}
+
 /** A dónde mandar al celular para que suba su logotipo.
  *
  *  `VITE_URL_PUBLICA` manda sobre todo lo demás: es la manera de decirle a una
  *  tablet que corre en `localhost` cuál es su dirección de verdad. Sin ella se
- *  usa la de la barra y se declara hasta dónde llega. */
-export function destinoDeSubida(sesion: string, origen?: string): DestinoDeSubida {
+ *  usa la de la barra y se declara hasta dónde llega.
+ *
+ *  `relevo` dice si el arte va a tener dónde caer. Se detecta solo; se pasa a
+ *  mano cuando quien llama ya lo sabe de mejor fuente —o cuando una prueba
+ *  quiere fijarlo en lugar de heredarlo. */
+export function destinoDeSubida(
+  sesion: string,
+  origen?: string,
+  relevo: RelevoCompartido = relevoEsCompartido(),
+): DestinoDeSubida {
   /* DE DÓNDE SALE LA BASE es una cosa; HASTA DÓNDE LLEGA es otra, y se
    * comprueban por separado. La primera versión daba por pública cualquier
    * dirección que viniera de `VITE_URL_PUBLICA`, y en desarrollo esa variable
@@ -149,10 +228,12 @@ export function destinoDeSubida(sesion: string, origen?: string): DestinoDeSubid
     return {
       url,
       alcance: "sin-direccion",
-      aviso:
+      aviso: componerAviso(
         "Todavía no se sabe por qué dirección se está abriendo el sistema, así que este " +
-        "código no lleva a ningún lado. Define VITE_URL_PUBLICA con la dirección pública " +
-        "de la sucursal.",
+          "código no lleva a ningún lado. Define VITE_URL_PUBLICA con la dirección pública " +
+          "de la sucursal.",
+        relevo,
+      ),
     };
   }
 
@@ -160,10 +241,12 @@ export function destinoDeSubida(sesion: string, origen?: string): DestinoDeSubid
     return {
       url,
       alcance: "no-sale-de-la-tablet",
-      aviso:
+      aviso: componerAviso(
         `Este código lleva a «${base}», que para el celular del cliente es él mismo: ` +
-        `va a abrir una página en blanco. Abre el sistema por su dirección de red o por la ` +
-        `dirección pública de la sucursal, o define VITE_URL_PUBLICA.`,
+          `va a abrir una página en blanco. Abre el sistema por su dirección de red o por la ` +
+          `dirección pública de la sucursal, o define VITE_URL_PUBLICA.`,
+        relevo,
+      ),
     };
   }
 
@@ -171,12 +254,17 @@ export function destinoDeSubida(sesion: string, origen?: string): DestinoDeSubid
     return {
       url,
       alcance: "red-local",
-      aviso:
+      aviso: componerAviso(
         `Este código lleva a «${base}», que es una dirección de la red de la sucursal: ` +
-        `funciona si el celular del cliente está conectado a la misma Wi-Fi. Con datos ` +
-        `móviles no va a abrir.`,
+          `funciona si el celular del cliente está conectado a la misma Wi-Fi. Con datos ` +
+          `móviles no va a abrir.`,
+        relevo,
+      ),
     };
   }
 
-  return { url, alcance: "publica", aviso: null };
+  /* La dirección llega a cualquier celular. Que el arte llegue de vuelta es
+   * otra pregunta, y se contesta aquí mismo: una dirección pública sin almacén
+   * compartido es el caso que más engaña, porque todo se ve bien. */
+  return { url, alcance: "publica", aviso: componerAviso(null, relevo) };
 }

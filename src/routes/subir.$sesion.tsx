@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Check, ImageUp, Loader2, TriangleAlert } from "lucide-react";
-import { publicarLogo } from "@/lib/relay-logo";
+import { estadoDelRelevo, publicarLogo, type EstadoDelAlmacen } from "@/lib/relay-logo";
 import { ACCEPT_DE_ARCHIVO } from "@/lib/formato-para-el-erp";
 
 export const Route = createFileRoute("/subir/$sesion")({
@@ -36,21 +36,76 @@ async function comprimir(file: File): Promise<string> {
   return lienzo.toDataURL(conAlfa ? "image/png" : "image/jpeg", conAlfa ? undefined : 0.86);
 }
 
+/* ── LO QUE SE LE PREGUNTA AL SERVIDOR ANTES DE PEDIRLE NADA AL CLIENTE ─────
+ *
+ * Esta pantalla tenía UN mensaje de error para TODO: «No se pudo leer la
+ * imagen. Intenta con otra.» Y eso hizo perder media hora más de una vez,
+ * porque el mensaje culpa al archivo del cliente cuando el problema era del
+ * servidor: sin las variables de Supabase, `attachSupabaseAuth` —middleware
+ * GLOBAL de funciones de servidor— lanzaba, y NINGUNA función de servidor
+ * llegaba a ejecutarse. El celular decía «prueba con otra foto», el cliente
+ * probaba con otras tres, y las tres fallaban igual.
+ *
+ * Ahora son tres preguntas distintas con tres respuestas distintas:
+ *
+ *   1. ¿Arrancan las funciones de servidor? Se comprueba al abrir, con una
+ *      llamada que no escribe nada. Si no contesta, el problema es de la
+ *      sucursal y se dice así.
+ *   2. ¿Hay almacén compartido? Si no, la imagen se sube pero puede no llegar
+ *      a la pantalla de mostrador. Se dice, antes y después.
+ *   3. ¿Se pudo leer ESTA imagen? Eso —y solo eso— es culpa del archivo.
+ */
+type Servidor = "preguntando" | "vivo" | "no-responde";
+
 function Subir() {
   const { sesion } = Route.useParams();
   const [estado, setEstado] = useState<"inicio" | "subiendo" | "listo" | "error">("inicio");
   const [error, setError] = useState("");
   const [previa, setPrevia] = useState<string | null>(null);
+  const [servidor, setServidor] = useState<Servidor>("preguntando");
+  const [almacen, setAlmacen] = useState<EstadoDelAlmacen | null>(null);
   const input = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    let vivo = true;
+    estadoDelRelevo()
+      .then((e) => {
+        if (!vivo) return;
+        setAlmacen(e);
+        setServidor("vivo");
+      })
+      .catch(() => {
+        /* No contestó. No se sabe por qué —configuración, red, despliegue a
+         * medias—, y da igual: lo que importa es que no es la imagen del
+         * cliente, y que quien atiende tiene que enterarse. */
+        if (vivo) setServidor("no-responde");
+      });
+    return () => {
+      vivo = false;
+    };
+  }, []);
 
   async function manejar(file: File | undefined) {
     if (!file) return;
     setEstado("subiendo");
     setError("");
+
+    /* PRIMERO LA IMAGEN, Y SU ERROR ES SUYO. */
+    let dataUrl: string;
     try {
-      const dataUrl = await comprimir(file);
-      setPrevia(dataUrl);
+      dataUrl = await comprimir(file);
+    } catch {
+      setError("No se pudo leer esta imagen. Intenta con otra.");
+      setEstado("error");
+      return;
+    }
+    setPrevia(dataUrl);
+
+    /* DESPUÉS EL SERVIDOR, Y SU ERROR ES DEL SERVIDOR. */
+    try {
       const r = await publicarLogo({ data: { sesion, dataUrl, nombre: file.name } });
+      setAlmacen(r.almacen);
+      setServidor("vivo");
       if (!r.ok) {
         setError(r.error ?? "No se pudo subir.");
         setEstado("error");
@@ -58,10 +113,24 @@ function Subir() {
       }
       setEstado("listo");
     } catch {
-      setError("No se pudo leer la imagen. Intenta con otra.");
+      setServidor("no-responde");
+      setError(
+        "Tu imagen está bien: es el sistema de la sucursal el que no está recibiendo la " +
+          "subida. Enséñale esta pantalla a quien te atiende.",
+      );
       setEstado("error");
     }
   }
+
+  /* Lo que hay que advertir antes de que el cliente elija su foto. `null`
+   * cuando no hay nada que advertir. */
+  const advertencia =
+    servidor === "no-responde"
+      ? "El sistema de la sucursal no está contestando. No es tu celular ni tu imagen: " +
+        "avísale a quien te atiende antes de subir nada."
+      : almacen && !almacen.compartido
+        ? `Esta subida puede no llegar a la pantalla de la sucursal. ${almacen.motivo ?? ""}`
+        : null;
 
   return (
     <main className="grid min-h-screen place-items-center bg-background px-5 py-10">
@@ -85,6 +154,23 @@ function Subir() {
             <p className="mt-2 text-sm text-muted-foreground">
               Puedes cerrar esta página. Si quieres cambiarlo, sube otra imagen.
             </p>
+            {/* SUBIDA CORRECTA NO ES LO MISMO QUE ARTE ENTREGADO. Cuando el
+             * servidor no tiene almacén compartido, esto se guardó en la
+             * memoria de una instancia que la tablet quizá ni consulta: decir
+             * «listo» y callarse es lo que hace que el cliente se vaya
+             * creyendo que ya quedó. */}
+            {almacen && !almacen.compartido && (
+              <p
+                className="mt-4 flex items-start gap-2 rounded-xl border border-warning bg-warning/10 px-3 py-2.5 text-left text-xs leading-relaxed font-semibold text-warning-foreground"
+                data-testid="relevo-no-compartido"
+              >
+                <TriangleAlert className="mt-0.5 size-4 shrink-0" />
+                <span>
+                  Si en unos segundos no aparece en la pantalla de la sucursal, avísale a quien te
+                  atiende. {almacen.motivo}
+                </span>
+              </p>
+            )}
             {previa && (
               <img
                 src={previa}
@@ -108,6 +194,18 @@ function Subir() {
             <p className="mt-2 text-sm text-muted-foreground">
               Elige la imagen de tu galería. Aparecerá al instante en la pantalla de la sucursal.
             </p>
+
+            {/* LO QUE NO VA A FUNCIONAR SE DICE ANTES, no después de que el
+             * cliente busque su logotipo en la galería. */}
+            {advertencia && (
+              <p
+                className="mt-5 flex items-start gap-2 rounded-xl border border-warning bg-warning/10 px-3 py-2.5 text-left text-xs leading-relaxed font-semibold text-warning-foreground"
+                data-testid="aviso-del-relevo"
+              >
+                <TriangleAlert className="mt-0.5 size-4 shrink-0" />
+                <span>{advertencia}</span>
+              </p>
+            )}
 
             <button
               type="button"
