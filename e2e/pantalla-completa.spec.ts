@@ -112,9 +112,29 @@ test("el ajuste del bordado pasa dentro del formulario, sin tapar el pedido", as
    * está enseñando al cliente que está enfrente. */
   await expect(page.getByTestId("ticket-del-pedido")).toBeVisible();
 
-  /* Y las tres columnas del mapa de hilos caben sin colapsar ni encimarse: el
-   * acto 2 se queda con todo el ancho del formulario, sin el escenario al lado,
-   * porque `MapaDeHilos` ya trae su propio dibujo del logotipo. */
+  /* EL ESTUDIO ABRE EN EL PORTAL, y hasta que el arte no está revisado los tres
+   * actos no se pueden tocar: el recorte y el fondo son decisiones de una
+   * persona sobre el arte de un cliente, no del código. La medida del panel de
+   * arriba se toma igual porque vale para las dos pantallas —el portal también
+   * vive DENTRO del formulario, que es lo que esta prueba defiende—. */
+  await expect(page.getByTestId("portal-del-logotipo")).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByTestId("caja-del-recorte")).toBeVisible({ timeout: 30_000 });
+  await page.getByTestId("confirmar-recorte").click();
+  await expect(page.getByTestId("razon-del-fondo")).toBeVisible();
+  await page.getByTestId("elegir-fondo-quitado").click();
+  const confirmar = page.getByTestId("confirmar-vector");
+  const seguir = page.getByTestId("seguir-sin-vectorizar");
+  await expect(confirmar.or(seguir).first()).toBeVisible({ timeout: 45_000 });
+  await confirmar.or(seguir).first().click();
+  await expect(page.getByTestId("portal-del-logotipo")).toHaveCount(0);
+
+  /* Y LAS COLUMNAS DEL MAPA DE HILOS CABEN SIN COLAPSAR NI ENCIMARSE. Esto era
+   * lo que esta prueba llevaba semanas diciendo en rojo y nadie leyó: el mapa
+   * pedía tres columnas —300 + 1fr + 340 px— con una media consulta de
+   * VIEWPORT, y el viewport de la tablet mide 1 080 px aunque la hoja del
+   * pedido dé 515. La columna del medio, «Las áreas», quedaba en 0 px y el
+   * buscador se le montaba encima: no había forma de tocar un área. En línea
+   * son dos columnas y el buscador debajo; el ancho se decide por el que hay. */
   await page.getByTestId("pestana-hilos").click();
   await expect(page.getByTestId("areas").locator("li").first()).toBeVisible();
   await page.getByTestId("buscar-hilo").fill("rojo");

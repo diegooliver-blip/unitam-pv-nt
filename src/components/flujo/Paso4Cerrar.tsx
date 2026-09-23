@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { useContador, useLlaveDeCambio } from "@/lib/motion";
 import { FirmaCliente } from "@/components/FirmaCliente";
 import { MarcaDemo } from "@/components/MarcaDemo";
@@ -19,12 +19,25 @@ import {
   FileText,
 } from "lucide-react";
 import { fotoDe } from "@/lib/fotos";
+import { Consentimiento } from "@/components/flujo/Consentimiento";
+import { DescargaPdf } from "@/components/flujo/DescargaPdf";
+import type { EntradaDelPdf } from "@/lib/pdf/entrada";
+import { POSICIONES_PREVIA } from "@/lib/bordado";
+import {
+  armarEvidencia,
+  capturarPosicion,
+  paramsDeLaFirma,
+  revisarFirma,
+  type EntradaDeBordado,
+  type EntradaDeCaptura,
+  type EntradaDeParams,
+} from "@/lib/evidencia-preview";
 import { nombreDeLogo, urlArteLogo } from "@/lib/logos-norte-url";
 import { ESTATUS, PAQUETERIAS, SUCURSALES, formatoMXN } from "@/lib/datos-reales";
 import { bordadosDeRenglon, cargosDe, costoBordadoDe, usePedido } from "@/lib/pedido-erp";
 import { precioDeUnBordado } from "@/lib/calculo";
 import { listaValida } from "@/lib/precios";
-import { serviciosDe, subtotalPrendasDe } from "@/lib/calculo";
+import { importeDe, piezasDe, serviciosDe, subtotalPrendasDe } from "@/lib/calculo";
 import { faltanDigitalizaciones, motivoDigitalizacion } from "@/lib/digitalizacion";
 import { faltaExistencia, motivoExistencia, sinVerificar, sucursalEsLibre } from "@/lib/existencia";
 import {
@@ -95,6 +108,15 @@ export function Paso4Cerrar({
     setObservaciones,
     firma,
     setFirma,
+    consentimiento,
+    setConsentimiento,
+    paramsFirmados,
+    setParamsFirmados,
+    capturaFirmada,
+    setCapturaFirmada,
+    evidencia,
+    setEvidencia,
+    setPdfGenerado,
     pagos,
     setPagos,
     folio,
@@ -236,6 +258,161 @@ export function Paso4Cerrar({
     opciones.incluirLogo &&
     partidas.some((p) => p.renglones.some((r) => bordadosDeRenglon(r).length > 0));
 
+  /* ═══ QUÉ SE ESTÁ FIRMANDO ══════════════════════════════════════════════
+   *
+   * El trazo probaba que alguien firmó. Esto prueba QUÉ firmó: los parámetros
+   * del pedido en el instante del trazo, hasheados, y la imagen exacta que el
+   * cliente tenía enfrente. Todo sale del pedido tal como está; lo que no
+   * existe entra en `null` y se declara, nunca se rellena a ojo.
+   *
+   * LOS HILOS VAN VACÍOS Y ESO ES UN HUECO DECLARADO: el mapa de colores vive
+   * hoy dentro del editor del bordado y no se guarda en la partida, así que no
+   * hay nada honesto que hashear. En cuanto la partida lo lleve, entra aquí
+   * sin tocar nada más. */
+  const bordadosParaFirmar = useMemo<EntradaDeBordado[]>(
+    () =>
+      partidas.flatMap((p) =>
+        p.renglones
+          .filter((r) => r.cantidad > 0)
+          .flatMap((r) =>
+            Object.entries(r.elecciones)
+              .filter(([, el]) => el.logo || el.texto.texto.trim())
+              .map(([posicion, el]) => ({
+                partida: p.id,
+                sku: r.sku,
+                talla: r.talla,
+                posicion,
+                logo: el.logo,
+                tipo: el.tipo,
+                tamano: el.arte?.claveTamano ?? "",
+                anchoMm: el.arte?.anchoCm != null ? el.arte.anchoCm * 10 : null,
+                altoMm: el.arte?.altoCm != null ? el.arte.altoCm * 10 : null,
+                hilos: [],
+                ...(el.nota ? { nota: el.nota } : {}),
+                logoNombre: nombreDeLogo(el.logo, el.logoNombre, "Arte del cliente"),
+              })),
+          ),
+      ),
+    [partidas],
+  );
+
+  /** La partida del primer bordado: de ahí salen la tela y la foto que se
+   *  captura. Con varias partidas se dice cuál, no se promedia. */
+  const partidaDelBordado = useMemo(
+    () => partidas.find((p) => p.id === bordadosParaFirmar[0]?.partida) ?? null,
+    [partidas, bordadosParaFirmar],
+  );
+
+  const entradaDeParams = useMemo<EntradaDeParams>(
+    () => ({
+      bordados: bordadosParaFirmar,
+      cantidades: partidas.flatMap((p) =>
+        p.renglones
+          .filter((r) => r.cantidad > 0)
+          .map((r) => ({ sku: r.sku, talla: r.talla, cantidad: r.cantidad })),
+      ),
+      /* LA TELA ES UN HUECO DECLARADO: `datos-reales/negocio/telas.json` sigue
+       * vacío, así que el tipo y el color salen de la partida y la procedencia
+       * dice PENDIENTE en vez de fingir catálogo. */
+      tela: {
+        tipo: partidaDelBordado?.material || null,
+        colorClave: partidaDelBordado?.color || null,
+        colorHex: null,
+        procedencia: "PENDIENTE",
+      },
+      /* LOS MONTOS LOS CALCULA LA TABLET Y SE DICE. La regla dura es que los
+       * calcule el servidor; todavía no hay servidor, y el papel lo imprime. */
+      total: {
+        moneda: "MXN",
+        subtotal: t.subtotal,
+        tasaIva: t.tasaIva,
+        iva: t.iva,
+        total: t.total,
+        origen: "calculado-en-la-tablet",
+      },
+      observaciones,
+      agente: e.agente,
+      fechaEntrega: entrega.fechaEntrega,
+    }),
+    [
+      bordadosParaFirmar,
+      partidas,
+      partidaDelBordado,
+      t,
+      observaciones,
+      e.agente,
+      entrega.fechaEntrega,
+    ],
+  );
+
+  const paramsAhora = useMemo(() => paramsDeLaFirma(entradaDeParams), [entradaDeParams]);
+
+  /** Las mismas piezas que recibe `BordadoEnLaPrenda`: la foto real del modelo
+   *  cuando existe, el arte, el centro de la posición y el ancho en porcentaje.
+   *  Sin medida real, `anchoPct` va en `null` y la captura no dibuja el
+   *  bordado: mejor una captura sin él que una a un tamaño inventado. */
+  const entradaDeCaptura = useMemo<EntradaDeCaptura>(() => {
+    const primero = bordadosParaFirmar[0] ?? null;
+    const pos = POSICIONES_PREVIA.find((x) => x.clave === primero?.posicion) ?? null;
+    /* EL ARTE DEL CLIENTE VIAJA INCRUSTADO EN `logoNombre` —ver `onElegir` en
+     * `Paso3Bordado`—; el del catálogo se pide por URL con su clave. */
+    const eleccion = partidaDelBordado?.renglones
+      .map((r) => r.elecciones[primero?.posicion ?? ""])
+      .find(Boolean);
+    const incrustado = (eleccion?.logoNombre ?? "").startsWith("data:")
+      ? (eleccion?.logoNombre ?? null)
+      : null;
+    const src = incrustado ?? (primero?.logo ? urlArteLogo(primero.logo) : null);
+    return {
+      fotoSrc: partidaDelBordado ? (fotoDe(partidaDelBordado.modelo)?.principal ?? null) : null,
+      bordadoSrc: src,
+      posicion: { xPct: pos?.xPct ?? 50, yPct: pos?.yPct ?? 35 },
+      anchoPct: pos?.anchoMaxPct ?? null,
+    };
+  }, [bordadosParaFirmar, partidaDelBordado]);
+
+  /* ¿LA FIRMA QUE TENGO SIGUE VALIENDO? Se pregunta en cada render, no cuando
+   * alguien se acuerda. Si algo de lo firmado cambió, el trazo se cae solo y la
+   * pantalla dice qué cambió. */
+  const revision = revisarFirma({
+    firmadoCon: paramsFirmados,
+    ahora: paramsAhora,
+    hayTrazo: firma !== null,
+  });
+  const [avisoDeFirma, setAvisoDeFirma] = useState<string | null>(null);
+  if (revision.hayQueVolverAFirmar && avisoDeFirma !== revision.aviso) {
+    /* Durante el render y a propósito: React vuelve a renderizar antes de
+     * pintar, así que el trazo caído nunca llega a verse como válido. Es el
+     * patrón de «derivar estado de props» de la documentación de React. */
+    setAvisoDeFirma(revision.aviso);
+    setFirma(null);
+    setFirmando(false);
+  }
+
+  /** El folio con el que se sella la evidencia mientras el pedido todavía no
+   *  tiene el suyo. Se calcula UNA vez: si cambiara en cada render, el sello
+   *  no valdría para cotejar nada. */
+  const [folioProvisional] = useState(() => folioSugerido("EV"));
+  const [capturando, setCapturando] = useState(false);
+
+  /* FIRMAR ES, PRIMERO, GUARDAR LO QUE SE ESTÁ FIRMANDO. La captura de la
+   * previsualización y el paquete de hashes se arman ANTES de pedir el trazo:
+   * al revés, el cliente firmaría y después se decidiría qué fue lo firmado. */
+  async function firmarElPedido() {
+    setCapturando(true);
+    try {
+      const captura = await capturarPosicion(entradaDeCaptura);
+      setCapturaFirmada(captura);
+      setEvidencia(await armarEvidencia({ folioProvisional, captura, params: paramsAhora }));
+    } finally {
+      setCapturando(false);
+      setFirmando(true);
+      requestAnimationFrame(() =>
+        cajaFirma.current?.scrollIntoView({ behavior: "smooth", block: "center" }),
+      );
+    }
+  }
+
   /* Lo que impide levantar el pedido lo decide cierre.ts, no esta pantalla.
    * Antes eran diez condiciones dentro del `disabled` del botón, y el
    * checklist calculaba lo mismo por su lado: dos verdades del cierre que
@@ -268,6 +445,64 @@ export function Paso4Cerrar({
   const pendienteContado = useContador(pendiente);
   const quedaADeberContado = useContador(Math.max(0, t.total - pagado));
   const cambioContado = useContador(cambio);
+
+  /* ── EL DOCUMENTO QUE SE LLEVA EL CLIENTE ────────────────────────────────
+   *
+   * LO QUE NO EXISTE VA EN `null` Y EL PDF LO IMPRIME COMO PENDIENTE. La ficha
+   * del logotipo y el `ArteVectorial` viven hoy dentro del ajuste del bordado
+   * y no llegan al cierre; el trazo en vectores no existe porque `FirmaCliente`
+   * guarda un PNG. Los cuatro se declaran, no se rellenan a ojo.
+   *
+   * LOS MONTOS LOS CALCULA LA TABLET, y el documento lo dice: `params` lleva
+   * `origen: "calculado-en-la-tablet"`. Cuando haya servidor de cotización,
+   * aquí entra su respuesta y la marca cambia sola. */
+  const entradaDelPdf = useMemo<EntradaDelPdf | null>(() => {
+    if (!folio) return null;
+    return {
+      folio,
+      emitidoEn: new Date().toISOString(),
+      encabezado: e,
+      partidas,
+      opciones,
+      entrega,
+      observaciones,
+      cotizacion: {
+        etiqueta: "Pedido levantado en mostrador",
+        totales: t,
+        partidas: partidas.map((p) => ({
+          modelo: p.modelo,
+          descripcion: p.descripcion,
+          piezas: piezasDe(p),
+          prendas: subtotalPrendasDe(p),
+          bordados: opciones.incluirLogo ? costoBordadoDe(p) : 0,
+          cargos: cargosDe(p).map((c) => ({ concepto: c.concepto, monto: c.monto })),
+          importe: importeDe(p, opciones),
+        })),
+        fallas: [],
+        preciosCorregidos: false,
+      },
+      params: paramsFirmados,
+      ficha: null,
+      arte: null,
+      evidencia,
+      consentimiento,
+      firmaPng: firma,
+      trazoSvg: null,
+      simulacion: null,
+    };
+  }, [
+    folio,
+    e,
+    partidas,
+    opciones,
+    entrega,
+    observaciones,
+    t,
+    paramsFirmados,
+    evidencia,
+    consentimiento,
+    firma,
+  ]);
 
   if (folio) {
     return (
@@ -348,6 +583,24 @@ export function Paso4Cerrar({
               <Printer className="size-4" />
               Imprimir
             </button>
+            {/* IMPRIMIR SACA LA HOJA DE LA SUCURSAL; ESTO ENTREGA EL ARCHIVO
+             * DEL CLIENTE. Son dos cosas distintas y por eso son dos botones.
+             * La huella del PDF se guarda fuera del documento: un archivo no
+             * puede contener su propio hash. */}
+            {entradaDelPdf && (
+              <div className="w-full">
+                <DescargaPdf
+                  entrada={entradaDelPdf}
+                  onGenerado={(pdf) =>
+                    setPdfGenerado({
+                      sha256: pdf.sha256Pdf,
+                      bytes: pdf.bytes,
+                      en: new Date().toISOString(),
+                    })
+                  }
+                />
+              </div>
+            )}
             {e.correo && (
               <button
                 type="button"
@@ -1071,55 +1324,115 @@ export function Paso4Cerrar({
        * ver, firmar, confirmar siguen siendo cuatro actos— solo se acabó la
        * pantalla de tránsito. */}
       {hayBordado && (
-        <section ref={cajaFirma} className="surface mt-5 rounded-2xl px-4 py-4">
-          {!firmando && !firma ? (
-            <div className="text-center">
-              <h3 className="font-display text-base font-semibold text-foreground">
-                ¿Todo correcto?
-              </h3>
-              <p className="mx-auto mt-1 max-w-sm text-sm text-muted-foreground">
-                Al firmar, el cliente aprueba este bordado y este desglose. Si algo cambia después,
-                hay que volver a firmar.
-              </p>
-              <button
-                type="button"
-                onClick={() => {
-                  setFirmando(true);
-                  requestAnimationFrame(() =>
-                    cajaFirma.current?.scrollIntoView({ behavior: "smooth", block: "center" }),
-                  );
-                }}
-                className="touch press sheen-once mt-4 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-navy px-6 text-base font-bold text-white"
+        <>
+          {/* ── EL TAP QUE FALTABA ────────────────────────────────────────
+           * El consentimiento es un acto propio: se acepta ANTES de firmar,
+           * no se fusiona con el trazo ni viene marcado. Sin él, la firma
+           * prueba que alguien firmó, no que se le haya dicho qué aceptaba.
+           * Va fuera del recuadro de la firma para que siga a la vista
+           * mientras el cliente traza —ahí es donde se lee la huella. */}
+          <Consentimiento
+            aceptado={consentimiento !== null}
+            onAceptar={setConsentimiento}
+            resumen={{
+              posiciones: bordadosParaFirmar.length,
+              medida:
+                bordadosParaFirmar[0]?.anchoMm != null && bordadosParaFirmar[0]?.altoMm != null
+                  ? `${(bordadosParaFirmar[0]!.anchoMm! / 10).toFixed(1)} × ${(bordadosParaFirmar[0]!.altoMm! / 10).toFixed(1)} cm`
+                  : null,
+              /* HUECO DECLARADO: el mapa de hilos no se guarda en la partida
+               * todavía, así que aquí no hay ninguno que contar. */
+              hilos: bordadosParaFirmar.reduce((a, b) => a + b.hilos.length, 0),
+              piezas: t.prendas,
+              total: formatoMXN(t.total),
+            }}
+            huellaPreview={capturaFirmada?.hashCorto ?? null}
+          />
+
+          <section ref={cajaFirma} className="surface mt-5 rounded-2xl px-4 py-4">
+            {avisoDeFirma && (
+              <p
+                data-testid="aviso-firma-invalidada"
+                className="mb-3 rounded-xl border-2 border-warning/60 bg-warning/10 px-3 py-2 text-xs leading-snug font-bold text-warning-foreground"
               >
-                <PenLine className="size-5" />
-                FIRMAR EL PEDIDO
-              </button>
-            </div>
-          ) : (
-            <>
-              <h3 className="font-display text-base font-semibold text-foreground">
-                Firma de conformidad
-              </h3>
-              <p className="mt-1 text-sm text-muted-foreground">
-                Pásale la tablet al cliente para que firme.
+                {avisoDeFirma}
               </p>
-              {/* El recuadro y su línea guía viven en FirmaCliente: es quien
-               * sabe si ya hay trazo, no hace falta adivinarlo aquí aparte. */}
-              <div className="mt-3">
-                <FirmaCliente onFirma={setFirma} />
-              </div>
-              {firma && (
-                <p
-                  key={llaveFirma}
-                  className="pop-in mt-2 flex items-center justify-center gap-1.5 text-xs font-bold text-success"
-                >
-                  <Check className="size-3.5" strokeWidth={3} />
-                  Bordado firmado por el cliente
+            )}
+            {!firmando && !firma ? (
+              <div className="text-center">
+                <h3 className="font-display text-base font-semibold text-foreground">
+                  ¿Todo correcto?
+                </h3>
+                <p className="mx-auto mt-1 max-w-sm text-sm text-muted-foreground">
+                  Al firmar, el cliente aprueba este bordado y este desglose. Si algo cambia
+                  después, hay que volver a firmar.
                 </p>
-              )}
-            </>
-          )}
-        </section>
+                <button
+                  type="button"
+                  data-testid="firmar-el-pedido"
+                  disabled={consentimiento === null || capturando}
+                  onClick={() => {
+                    void firmarElPedido();
+                  }}
+                  className="touch press sheen-once mt-4 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-navy px-6 text-base font-bold text-white disabled:opacity-40"
+                >
+                  <PenLine className="size-5" />
+                  {capturando ? "PREPARANDO LA EVIDENCIA…" : "FIRMAR EL PEDIDO"}
+                </button>
+                {consentimiento === null && (
+                  <p className="mt-2 text-xs text-muted-foreground">
+                    Falta que el cliente acepte lo de arriba. Es un toque propio.
+                  </p>
+                )}
+              </div>
+            ) : (
+              <>
+                <h3 className="font-display text-base font-semibold text-foreground">
+                  Firma de conformidad
+                </h3>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  Pásale la tablet al cliente para que firme.
+                </p>
+                {/* El recuadro y su línea guía viven en FirmaCliente: es quien
+                 * sabe si ya hay trazo, no hace falta adivinarlo aquí aparte. */}
+                <div className="mt-3">
+                  {/* `FirmaCliente` NO SE TOCA: sigue entregando el PNG del
+                   * trazo. Lo que se agrega es anotar CON QUÉ parámetros se
+                   * firmó, que es lo que después permite saber si la firma
+                   * todavía vale. */}
+                  <FirmaCliente
+                    onFirma={(png) => {
+                      setFirma(png);
+                      if (png !== null) {
+                        setParamsFirmados(paramsAhora);
+                        setAvisoDeFirma(null);
+                      }
+                    }}
+                  />
+                </div>
+                {firma && (
+                  <>
+                    <p
+                      key={llaveFirma}
+                      className="pop-in mt-2 flex items-center justify-center gap-1.5 text-xs font-bold text-success"
+                    >
+                      <Check className="size-3.5" strokeWidth={3} />
+                      Bordado firmado por el cliente
+                    </p>
+                    {evidencia && (
+                      <p
+                        data-testid="huellas-de-la-firma"
+                        className="mt-1 text-center font-mono text-[10px] tabular-nums text-muted-foreground"
+                      >
+                        imagen {evidencia.hashCortoPosicion} · pedido {evidencia.hashCortoParams}
+                      </p>
+                    )}
+                  </>
+                )}
+              </>
+            )}
+          </section>
+        </>
       )}
 
       {/* La cotizacion, cuando el pedido todavia no se puede levantar. */}

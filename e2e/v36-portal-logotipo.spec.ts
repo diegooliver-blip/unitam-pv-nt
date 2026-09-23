@@ -106,7 +106,7 @@ test.describe("El portal del logotipo", () => {
 
     /* EL VECTOR LLEGA DETRÁS, sin bloquear: mientras traza, el comparador
      * sigue en pantalla. */
-    await expect(page.getByTestId("antes-y-despues")).toBeVisible();
+    await expect(page.getByTestId("portal-antes-y-despues")).toBeVisible();
     await expect(page.getByTestId("parada-vector")).toBeVisible({ timeout: 30_000 });
 
     const lienzo = page.getByTestId("lienzo-del-vector");
@@ -324,7 +324,7 @@ test.describe("El portal del logotipo", () => {
 
   test("el comparador está a la mano desde la primera parada", async ({ page }) => {
     await abrirPortal(page);
-    await expect(page.getByTestId("antes-y-despues")).toBeVisible();
+    await expect(page.getByTestId("portal-antes-y-despues")).toBeVisible();
     await expect(page.getByTestId("comparador-antes")).toBeVisible();
 
     await page.getByTestId("confirmar-recorte").click();

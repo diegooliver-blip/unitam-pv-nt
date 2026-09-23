@@ -3,7 +3,12 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Camera, Check, ImageUp, RefreshCw, Smartphone, TriangleAlert, Upload } from "lucide-react";
 import QRCode from "qrcode";
 import { AjustarLogotipo } from "@/components/erp/AjustarLogotipo";
-import { consultarLogo, destinoDeSubida, nuevaSesion } from "@/lib/relay-logo";
+import {
+  consultarLogo,
+  destinoDeSubida,
+  nuevaSesion,
+  type EstadoDelAlmacen,
+} from "@/lib/relay-logo";
 import { EstudioLogo } from "@/components/erp/EstudioLogo";
 import { EnvioAlSistema } from "@/components/erp/EnvioAlSistema";
 import { MapaDeHilos } from "@/components/erp/MapaDeHilos";
@@ -553,6 +558,11 @@ function ElArteQueLlego({
  */
 const VIVE_SEGUNDOS = 10 * 60;
 
+/** Cuántos sondeos seguidos tienen que fallar antes de decirlo en pantalla.
+ *  Uno no basta —una red pierde peticiones sueltas y un aviso por cada una es
+ *  ruido que se aprende a ignorar—; tres seguidos ya no son la red. */
+const FALLOS_PARA_DECIRLO = 3;
+
 function DesdeElCelular({ onRecibido }: { onRecibido: (dataUrl: string, nombre: string) => void }) {
   const [sesion, setSesion] = useState(() => nuevaSesion());
   const [png, setPng] = useState<string | null>(null);
@@ -560,6 +570,15 @@ function DesdeElCelular({ onRecibido }: { onRecibido: (dataUrl: string, nombre: 
   /* Hasta dónde llega la dirección que lleva el código. `null` = llega a
    * cualquier celular. */
   const [aviso, setAviso] = useState<string | null>(null);
+  /** El mismo aviso pero SOLO de la dirección: la mitad que habla del almacén
+   *  la contesta el servidor en cada sondeo. */
+  const [avisoDireccion, setAvisoDireccion] = useState<string | null>(null);
+  /** Lo que el servidor dice de su propio almacén. Respuesta autoritativa: el
+   *  navegador solo ve las `VITE_*` y avisa de más. */
+  const [almacen, setAlmacen] = useState<EstadoDelAlmacen | null>(null);
+  /** Por qué el sondeo dejó de contestar. `null` es lo normal. */
+  const [sondeoRoto, setSondeoRoto] = useState<string | null>(null);
+  const fallosSeguidos = useRef(0);
   const [restan, setRestan] = useState(VIVE_SEGUNDOS);
   const vencido = restan <= 0;
 
@@ -576,6 +595,9 @@ function DesdeElCelular({ onRecibido }: { onRecibido: (dataUrl: string, nombre: 
     const u = d.url;
     setUrl(u);
     setAviso(d.aviso);
+    /* `relevo = true` silencia la mitad que habla del almacén: esa la contesta
+     * el servidor y llega con el primer sondeo. Ver `componerAviso`. */
+    setAvisoDireccion(destinoDeSubida(sesion, undefined, true).aviso);
     let vivo = true;
     /* 420 px de lienzo para el PNG, no 320: se pinta a más resolución de la
      * que se enseña para que una cámara de gama baja a medio metro no tenga
@@ -608,12 +630,28 @@ function DesdeElCelular({ onRecibido }: { onRecibido: (dataUrl: string, nombre: 
     const t = window.setInterval(() => {
       consultarLogo({ data: { sesion } })
         .then((r) => {
-          if (!vivo || !r.listo) return;
+          if (!vivo) return;
+          /* CONTESTÓ: se limpia la cuenta y se cree lo que dice del almacén. */
+          fallosSeguidos.current = 0;
+          setSondeoRoto(null);
+          setAlmacen(r.almacen);
+          if (!r.listo) return;
           window.clearInterval(t);
           relevo.current(r.dataUrl, r.nombre);
         })
-        .catch(() => {
-          /* Red intermitente: se vuelve a preguntar en el siguiente ciclo. */
+        .catch((err: unknown) => {
+          /* NO SE TIRA EL ERROR. Uno suelto es red intermitente y se vuelve a
+           * preguntar; varios seguidos son un relevo que no funciona, y
+           * callarlo deja la tablet esperando para siempre. */
+          if (!vivo) return;
+          fallosSeguidos.current += 1;
+          if (fallosSeguidos.current < FALLOS_PARA_DECIRLO) return;
+          setSondeoRoto(
+            `La tablet lleva ${fallosSeguidos.current} intentos sin poder preguntarle al sistema si ` +
+              `el logotipo ya llegó, así que aunque el cliente lo haya subido, aquí no va a ` +
+              `aparecer. No es culpa suya. ` +
+              (err instanceof Error ? err.message : "El servidor no contestó."),
+          );
         });
     }, 1500);
     return () => {
@@ -629,6 +667,13 @@ function DesdeElCelular({ onRecibido }: { onRecibido: (dataUrl: string, nombre: 
   const minutos = Math.floor(restan / 60);
   const segundos = restan % 60;
   const apremia = restan <= 60 && restan > 0;
+
+  /* MANDA EL SERVIDOR EN CUANTO CONTESTA: del almacén sabe él, de la dirección
+   * sabe el navegador. Mientras no haya contestado se enseña lo que el build
+   * puede deducir, que se equivoca avisando de más. */
+  const avisoEnPantalla = almacen
+    ? [avisoDireccion, almacen.motivo].filter(Boolean).join(" Y hay algo más: ") || null
+    : aviso;
 
   return (
     <div>
@@ -759,13 +804,27 @@ function DesdeElCelular({ onRecibido }: { onRecibido: (dataUrl: string, nombre: 
        * Cuando la dirección no sale de la tablet —o solo sale a la Wi-Fi de la
        * sucursal— se dice, y la dirección se deja a la vista para poder
        * teclearla o dictarla. Ver `destinoDeSubida` en `relay-logo.ts`. */}
-      {aviso && (
+      {avisoEnPantalla && (
         <p
           className="mt-3 flex gap-2.5 rounded-xl border border-warning border-l-[5px] border-l-warning bg-warning/10 px-3.5 py-2.5 text-[12px] leading-relaxed font-medium text-warning-foreground"
           data-testid="alcance-del-codigo"
+          data-fuente={almacen ? "servidor" : "build"}
         >
           <TriangleAlert className="mt-0.5 size-3.5 shrink-0" aria-hidden />
-          <span>{aviso}</span>
+          <span>{avisoEnPantalla}</span>
+        </p>
+      )}
+
+      {/* ── EL SONDEO DEJÓ DE CONTESTAR ────────────────────────────────────
+       * Aparte del aviso de arriba y en rojo: aquél habla de hasta dónde llega
+       * el código; éste, de que el sistema no está contestando. */}
+      {sondeoRoto && (
+        <p
+          className="mt-3 flex gap-2.5 rounded-xl border border-destructive border-l-[5px] border-l-destructive bg-destructive/10 px-3.5 py-2.5 text-[12px] leading-relaxed font-medium text-foreground"
+          data-testid="sondeo-sin-respuesta"
+        >
+          <TriangleAlert className="mt-0.5 size-3.5 shrink-0 text-destructive" aria-hidden />
+          <span>{sondeoRoto}</span>
         </p>
       )}
       {url && (

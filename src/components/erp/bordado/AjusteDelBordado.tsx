@@ -37,6 +37,11 @@ import { PreviaDelAro } from "@/components/erp/PreviaDelAro";
 import { MapaDeHilos } from "@/components/erp/MapaDeHilos";
 import { AjustarLogotipo, tecnicaDelCompilador } from "@/components/erp/AjustarLogotipo";
 import { ElRecorte, EnLaPrenda, ProcesoEnImagenes } from "@/components/erp/bordado/PasosDelAjuste";
+import {
+  PortalDelLogotipo,
+  type SalidaDelPortal,
+} from "@/components/erp/bordado/portal/PortalDelLogotipo";
+import { SIN_VECTORIZAR } from "@/lib/arte-vectorial";
 import { EnvioAlSistema } from "@/components/erp/EnvioAlSistema";
 import { ResumenDelBordado } from "@/components/erp/ResumenDelBordado";
 
@@ -186,6 +191,59 @@ export function AjusteDelBordado({
 }: Props) {
   const [acto, setActo] = useState<Acto>("donde");
 
+  /* ── EL PORTAL, PARADA OBLIGATORIA ANTES DEL ACTO 1 ──────────────────────
+   *
+   * QUÉ SE ARREGLA AQUÍ. `prepararElArte` recortaba Y QUITABA EL FONDO por su
+   * cuenta, sin que nadie lo mirara, y el estudio abría con esas dos
+   * decisiones ya tomadas sobre el arte de un cliente. El portal las devuelve
+   * a quien le tocan: se ve el recorte, se decide el fondo y se confirma el
+   * vector, tres toques propios que no se fusionan ni vienen marcados.
+   *
+   * POR QUÉ ES PARADA Y NO PUERTA. Esto fue una puerta —una tarjeta que decía
+   * «el recorte y el fondo se aplicaron solos, toca aquí para revisar»— y no
+   * alcanzaba: con una puerta, lo automático sigue siendo el camino por
+   * omisión y el único que no cuesta un toque. Lo que se pidió es que la
+   * PERSONA decida si se quita el fondo o se deja. Un sistema que decide y
+   * luego ofrece revisar no es un sistema que propone y espera. Así que el
+   * acto 1 no existe hasta que el arte pasó por aquí.
+   *
+   * Y NADIE QUEDA ATRAPADO. Si la imagen no se puede leer, el portal lo dice y
+   * el panel se cierra por su propio botón «Listo» —el del encabezado, en
+   * `Paso3Bordado`—: se sale del estudio sin haber fingido una decisión, con
+   * el bordado tal como estaba. Lo que no hay es un atajo que salte la parada
+   * y siga al acto 1, porque eso sería la puerta otra vez.
+   *
+   * Y LA MEDIDA DEJA DE SALIR DE PÍXELES. El portal entrega `anchoMm`/`altoMm`
+   * medidos sobre el vector contra el lienzo de la posición; eso es lo que
+   * entra al ajuste por `onMedida`, en vez de la proporción que se derivaba de
+   * la imagen. Cuando el trazo no salió, `marca` llega en `sin-vectorizar` y
+   * se dice en el acto 3 en vez de perderse en el camino. */
+  const [arteDelPortal, setArteDelPortal] = useState<SalidaDelPortal | null>(null);
+
+  /** El arte tal como llegó del cliente. Es lo que el portal tiene que abrir:
+   *  `src` ya viene recortado y aplanado, y mirar un recorte para decidir el
+   *  recorte no decide nada. */
+  const fuenteDelPortal = srcOriginal || src;
+
+  /* Arte nuevo, portal nuevo. Sin esto, cambiar de logotipo dejaba en pantalla
+   * el vector del anterior con su medida puesta. */
+  useEffect(() => {
+    setArteDelPortal(null);
+    /* Y SE VUELVE AL PRINCIPIO. Con arte nuevo sin revisar, quedarse en «de qué
+     * color» sería mirar los hilos de un logotipo que todavía no existe. */
+    setActo("donde");
+  }, [fuenteDelPortal]);
+
+  /** El vector del portal, listo para pintarse. Se usa como arte del bordado
+   *  en «Así va a quedar»: es el que se va a producir. */
+  const svgDelPortal = useMemo(
+    () =>
+      arteDelPortal?.svg
+        ? `data:image/svg+xml;utf8,${encodeURIComponent(arteDelPortal.svg)}`
+        : null,
+    [arteDelPortal],
+  );
+
   /* Lo que el retoque acaba de generar, todavía sin aplicar. El bastidor lo
    * enseña en cuanto se genera: ver el resultado ANTES de aceptarlo es el
    * punto del paso. Sigue sin aplicarse y la pantalla lo dice. */
@@ -326,8 +384,32 @@ export function AjusteDelBordado({
     onMedida(ancho, Math.max(MINIMO_CM, Math.round((ancho / (a / b)) * 10) / 10));
   };
 
+  /* LO QUE SALE DEL PORTAL ENTRA AL AJUSTE, no se guarda de adorno. La medida
+   * en milímetros se convierte a centímetros —que es la unidad de todo el
+   * ajuste y del precio— y se fija como medida a mano: la decidió una persona
+   * mirando el vector, así que gana sobre cualquier derivación automática. */
+  const recibirDelPortal = (s: SalidaDelPortal) => {
+    setArteDelPortal(s);
+    if (s.anchoMm != null && s.altoMm != null) {
+      onMedida(Math.round(s.anchoMm) / 10, Math.round(s.altoMm) / 10);
+    }
+  };
+
+  /** El portal está ocupando la pantalla, y no sólo el acto 1: mientras el
+   *  arte no esté revisado no hay acto ninguno. Lo demás no se dibuja porque
+   *  el tamaño y el bastidor hablan de un arte que se está decidiendo en ese
+   *  mismo momento, y porque el comparador del portal y el del bastidor son el
+   *  mismo bloque —dos a la vez serían dos respuestas a la pregunta «¿se le
+   *  movió algo al logotipo?»—. */
+  const enElPortal = !arteDelPortal && Boolean(fuenteDelPortal);
+
   return (
-    <div className="mx-auto max-w-[1400px]" data-testid="estudio-de-bordado">
+    <div
+      className="mx-auto max-w-[1400px]"
+      data-testid="estudio-de-bordado"
+      data-portal={arteDelPortal ? "confirmado" : enElPortal ? "abierto" : "sin-revisar"}
+      data-marca={arteDelPortal?.marca ?? ""}
+    >
       {/* ── LOS TRES ACTOS Y LA RESPUESTA, JUNTOS Y PEGADOS ARRIBA ──────
        * Van juntos porque son el encabezado de la pantalla: dónde vas y qué
        * quedó. Antes solo el camino era `sticky` y la franja se iba de la
@@ -340,8 +422,19 @@ export function AjusteDelBordado({
             : "sticky top-0 z-20 -mx-4 bg-background/94 px-4 pt-1.5 pb-2 backdrop-blur-md"
         }
       >
-        <Rail acto={acto} onActo={setActo} resuelto={resuelto} />
-        {ajuste && <Respuesta ajuste={ajuste} lista={listaValida(lista)} aro={aroDeLaRespuesta} />}
+        {/* EL RAIL SE BLOQUEA MIENTRAS EL ARTE NO ESTÁ REVISADO. Sin esto la
+         * parada no sería obligatoria: bastaba tocar «De qué color» para
+         * saltársela y seguir con lo que el sistema decidió solo. Se queda a la
+         * vista —hace falta saber que son tres actos y que empiezan después—
+         * pero no responde. */}
+        <Rail acto={acto} onActo={setActo} resuelto={resuelto} bloqueado={enElPortal} />
+        {/* Y LA FRANJA DE RESPUESTA TAMPOCO: dice de qué tamaño queda y cuánto
+         * cuesta, y las dos cosas salen de una medida que se está decidiendo
+         * en la pantalla de abajo. Afirmar un precio mientras se decide el
+         * arte es la contradicción que esta pantalla ya tuvo una vez. */}
+        {ajuste && !enElPortal && (
+          <Respuesta ajuste={ajuste} lista={listaValida(lista)} aro={aroDeLaRespuesta} />
+        )}
       </div>
 
       {/* ── DOS COLUMNAS, SALVO AL ELEGIR LOS HILOS ──────────────────────────
@@ -366,15 +459,101 @@ export function AjusteDelBordado({
        *
        * Solo en el acto 1: en «de qué color» manda el mapa de hilos, y en «lo
        * que quedó» ya está el resumen. */}
-      {acto === "donde" && (
+      {/* ── LO QUE DEJÓ EL PORTAL, YA PASADA LA PARADA ─────────────────────
+       *
+       * Esta tarjeta era la puerta —«el sistema decidió solo, toca aquí para
+       * revisar»— y ya no lo es: cuando se dibuja, el arte YA pasó por el
+       * portal. Dice qué se decidió y con qué medida se está trabajando, y
+       * deja volver a entrar, que es lo que hace falta cuando el cliente
+       * cambia de opinión sobre el fondo. */}
+      {acto === "donde" && arteDelPortal && (
+        <section
+          className="mt-4 rounded-2xl border-2 border-azure/45 bg-azure-soft p-4"
+          data-testid="revisar-el-arte"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="min-w-0">
+              <p className="text-[11px] font-bold tracking-[0.14em] text-azure uppercase">
+                El arte, revisado
+              </p>
+              <p className="mt-1 max-w-[62ch] text-[13px] leading-snug text-foreground">
+                {arteDelPortal.marca === SIN_VECTORIZAR
+                  ? "El trazo no salió y se siguió con el recorte plano, marcado sin-vectorizar. Diseño lo recibe con esa marca."
+                  : `El recorte y el fondo los confirmó una persona, y la medida sale del vector: ${arteDelPortal.anchoMm?.toFixed(1) ?? "—"} × ${arteDelPortal.altoMm?.toFixed(1) ?? "—"} mm.`}
+              </p>
+            </div>
+            <button
+              type="button"
+              data-testid="abrir-portal"
+              onClick={() => setArteDelPortal(null)}
+              className="touch press inline-flex shrink-0 items-center gap-2 rounded-xl bg-navy px-5 text-[13px] font-bold text-white"
+            >
+              <Wand2 className="size-4" aria-hidden />
+              Volver a revisarlo
+            </button>
+          </div>
+        </section>
+      )}
+
+      {/* ── LA PARADA OBLIGATORIA ──────────────────────────────────────────
+       * El recorte y el fondo son decisiones sobre el arte de un cliente y
+       * ninguna es del código —el compilador recibe `quitarFondo` COMO
+       * PARÁMETRO justamente por eso—. Aquí es donde vuelven a quien le tocan,
+       * antes de que exista una medida que cobrar. */}
+      {enElPortal && (
+        <div className="mt-4" data-testid="parada-del-arte">
+          <p className="text-[11px] font-bold tracking-[0.14em] text-azure uppercase">
+            Antes de medir: el arte se revisa
+          </p>
+          <p className="mt-1 max-w-[70ch] text-[13px] leading-snug text-muted-foreground">
+            Son tres decisiones y las tres son de una persona: hasta dónde recorta, si el fondo se
+            quita o se queda, y si el trazo quedó fiel. Después se mide y se cobra.
+          </p>
+          {/* ── Y EN LA HOJA DEL PEDIDO, EL PORTAL SE APILA ─────────────────
+           * El portal se parte en dos columnas —lo que se decide y el
+           * comparador de 320 px— con una media consulta de VIEWPORT, y aquí
+           * pasa lo de siempre: el viewport de la tablet mide 1 080 px y la
+           * hoja del pedido da 516. Medido en la pantalla real, al recorte le
+           * quedaban 176 px de ancho: ahí no se arrastra una esquina de la caja
+           * ni se distingue si el fondo es parte del emblema, que es
+           * exactamente la decisión que esta parada existe para tomar.
+           *
+           * Apilado, la decisión se queda con los 516 y el comparador cae
+           * debajo, entero. Se hace desde aquí porque quien monta el panel es
+           * el único que sabe cuánto espacio le está dando —el mismo criterio
+           * que `amplio` en `MapaDeHilos` y que `enLinea` en esta pantalla—;
+           * cuando el portal tenga su propia prop para esto, esta línea se va. */}
+          <div
+            className={`mt-3 ${enLinea ? "[&>[data-testid=portal-del-logotipo]]:grid-cols-1" : ""}`}
+          >
+            <PortalDelLogotipo
+              src={fuenteDelPortal}
+              posicion={posicion}
+              alConfirmar={recibirDelPortal}
+            />
+          </div>
+        </div>
+      )}
+
+      {acto === "donde" && !enElPortal && (
         <div className="mt-4 grid gap-7">
           <ElRecorte
             original={preparacion?.resultado.original ?? null}
             recortado={preparacion?.resultado.lista?.png ?? null}
           />
 
+          {/* «ASÍ SE VE EN TU PRENDA» ES ÉSTA, Y NO HAY UNA SEGUNDA. Lo que
+           * cambia es el arte que se dibuja: cuando el portal entregó vector,
+           * se dibuja el VECTOR —que es lo que se va a producir— y no el PNG
+           * con textura de puntada. Si el trazo no salió, se cae al recorte
+           * plano del portal, y de ahí al arte preparado de siempre. */}
           <EnLaPrenda
-            bordado={preparacion?.resultado.bordado?.png ?? null}
+            bordado={
+              svgDelPortal ??
+              arteDelPortal?.recortePng ??
+              preparacion?.resultado.bordado?.png ??
+              null
+            }
             recorte={preparacion?.resultado.lista?.png ?? null}
             foto={fotoDelModelo}
             nombreDeLaPosicion={nombreDelLugar ?? "sin lugar elegido"}
@@ -411,13 +590,20 @@ export function AjusteDelBordado({
        * ventana — el mismo criterio que ya usa `amplio` en `MapaDeHilos`. En
        * línea se apila: el escenario arriba, lo que se toca abajo, a todo lo
        * ancho de la hoja. */}
+      {/* MIENTRAS EL PORTAL ESTÁ ABIERTO, ESTO NO SE DIBUJA. No es un gusto de
+       * composición: el comparador del bastidor y el del portal son el mismo
+       * bloque, y dos a la vez son dos respuestas a la misma pregunta. Se
+       * esconde con la utilidad `hidden` y no con el atributo HTML, porque las
+       * utilidades de display ganan por orden en la hoja. */}
       <div
         className={
-          acto === "hilos"
-            ? "mt-4"
-            : enLinea
-              ? "mt-4 grid items-start gap-5"
-              : "mt-4 grid items-start gap-5 lg:grid-cols-[minmax(0,420px)_minmax(0,1fr)] xl:grid-cols-[minmax(0,470px)_minmax(0,1fr)]"
+          enElPortal
+            ? "hidden"
+            : acto === "hilos"
+              ? "mt-4"
+              : enLinea
+                ? "mt-4 grid items-start gap-5"
+                : "mt-4 grid items-start gap-5 lg:grid-cols-[minmax(0,420px)_minmax(0,1fr)] xl:grid-cols-[minmax(0,470px)_minmax(0,1fr)]"
         }
       >
         {/* ═══ EL ESCENARIO · lo que se comprueba ═══════════════════════ */}
@@ -479,7 +665,26 @@ export function AjusteDelBordado({
                    * resultado es decidir a medias. El color se sigue leyendo
                    * del arte limpio. */
                   srcBordado={srcBordado ?? null}
-                  amplio
+                  /* ── `amplio` SE DECIDE POR EL ANCHO QUE HAY, NO POR EL QUE
+                   * SE QUISIERA ───────────────────────────────────────────
+                   *
+                   * ESTE ERA EL DEFECTO DE `pantalla-completa.spec.ts:24`, que
+                   * llevaba semanas en rojo sin causa encontrada. `amplio`
+                   * pide tres columnas con `lg:`, que es una media consulta de
+                   * VIEWPORT: en la tablet de mostrador el viewport mide
+                   * 1 080 px siempre, así que se pedían 300 + 1fr + 340 px
+                   * dentro de la hoja del pedido, que da 515. La columna del
+                   * medio —«Las áreas»— se quedaba en 0 px de ancho y el
+                   * buscador se le montaba encima: los rótulos salían pisados
+                   * («LaBuscar hilo») y no había forma de tocar un área.
+                   *
+                   * Es exactamente el mismo defecto que ya estaba documentado
+                   * y resuelto cuatro bloques más abajo para la rejilla de dos
+                   * columnas, y la propia `MapaDeHilos` lo dice en su prop:
+                   * quien monta el panel es el único que sabe cuánto espacio le
+                   * está dando. En línea son dos columnas y el buscador debajo,
+                   * a todo lo ancho; suelto, las tres de siempre. */
+                  amplio={!enLinea}
                   inicial={mapa}
                   onMapa={onMapa}
                 />
@@ -495,6 +700,75 @@ export function AjusteDelBordado({
                   <ResumenDelBordado ajuste={ajuste} mapa={mapa} tecnica={tecnica} />
                 </div>
               </div>
+
+              {/* ── LO QUE DECIDIÓ UNA PERSONA EN EL PORTAL ──────────────
+               * La marca `sin-vectorizar` viaja hasta aquí y se imprime. Si se
+               * perdiera en el camino el portal quedaría mintiendo: Diseño
+               * recibiría un recorte plano creyendo que es vector. */}
+              {arteDelPortal && (
+                <div
+                  className="rounded-2xl border border-border bg-card p-4 shadow-[var(--shadow-soft)] sm:p-5"
+                  data-testid="arte-del-portal"
+                  data-marca={arteDelPortal.marca ?? ""}
+                >
+                  <Pregunta>El arte, como quedó</Pregunta>
+                  <ul className="mt-3 flex flex-wrap gap-1.5">
+                    {(
+                      [
+                        [
+                          "Medida del vector",
+                          arteDelPortal.anchoMm != null && arteDelPortal.altoMm != null
+                            ? `${arteDelPortal.anchoMm.toFixed(1)} × ${arteDelPortal.altoMm.toFixed(1)} mm`
+                            : "sin vector: no hay medida en milímetros",
+                        ],
+                        [
+                          "Fondo",
+                          `${arteDelPortal.fondo.decision === "quitado" ? "quitado" : "conservado"}${
+                            arteDelPortal.fondo.siguioPropuesta ? "" : " (contra la propuesta)"
+                          }`,
+                        ],
+                        [
+                          "Fidelidad",
+                          arteDelPortal.fidelidad
+                            ? arteDelPortal.fidelidad.veredicto
+                            : "no se pudo comparar",
+                        ],
+                        [
+                          "Toques de una persona",
+                          `${arteDelPortal.toques}${
+                            arteDelPortal.correcciones.length > 0
+                              ? ` · ${arteDelPortal.correcciones.length} corrección${arteDelPortal.correcciones.length === 1 ? "" : "es"}`
+                              : ""
+                          }`,
+                        ],
+                      ] as const
+                    ).map(([k, v], i) => (
+                      <li
+                        key={k}
+                        style={{ ["--i" as string]: String(i) }}
+                        className="brota flex items-baseline gap-1.5 rounded-xl border border-border bg-background px-2.5 py-1.5 text-[12px]"
+                      >
+                        <span className="text-[10px] font-bold tracking-[0.12em] text-muted-foreground uppercase">
+                          {k}
+                        </span>
+                        <span className="font-semibold text-foreground">{v}</span>
+                      </li>
+                    ))}
+                  </ul>
+                  <p className="mt-2.5 text-[12px] leading-relaxed text-muted-foreground">
+                    {arteDelPortal.fondo.razon}
+                  </p>
+                  {arteDelPortal.marca === SIN_VECTORIZAR && (
+                    <p
+                      data-testid="ficha-sin-vectorizar"
+                      className="mt-3 rounded-xl border-2 border-warning/60 bg-background p-3 text-[12px] font-bold text-foreground"
+                    >
+                      Este arte viaja marcado <span className="font-mono">{SIN_VECTORIZAR}</span>:
+                      no hubo trazo y Diseño recibe el recorte plano. La ficha lo lleva impreso.
+                    </p>
+                  )}
+                </div>
+              )}
 
               {/* ── EL ARCHIVO, Y LO QUE SE LE MANDARÍA AL SISTEMA ────────
                * Este acto cerraba diciendo medida, bastidor, tamaño, clave,
@@ -572,12 +846,14 @@ export function AjusteDelBordado({
        * pestaña de al lado — y en el primero, que trae el lugar de todos los
        * días ya puesto, casi nadie lo tocaba y el avance automático nunca se
        * disparaba. */}
-      <PieDelActo
-        acto={acto}
-        onActo={setActo}
-        onFinalizar={onFinalizar}
-        huerfanas={huerfanas.length}
-      />
+      {!enElPortal && (
+        <PieDelActo
+          acto={acto}
+          onActo={setActo}
+          onFinalizar={onFinalizar}
+          huerfanas={huerfanas.length}
+        />
+      )}
     </div>
   );
 }
@@ -600,10 +876,14 @@ function Rail({
   acto,
   onActo,
   resuelto,
+  bloqueado = false,
 }: {
   acto: Acto;
   onActo: (a: Acto) => void;
   resuelto: Record<Acto, boolean>;
+  /** El arte todavía no pasó por el portal: los tres actos se ven, para saber
+   *  qué viene, pero ninguno se puede tocar. */
+  bloqueado?: boolean;
 }) {
   const caja = useRef<HTMLOListElement | null>(null);
   const [pastilla, setPastilla] = useState<{ x: number; w: number } | null>(null);
@@ -637,8 +917,11 @@ function Rail({
   }, [acto]);
 
   return (
-    <nav aria-label="Actos del ajuste del bordado">
-      <ol ref={caja} className="relative flex items-stretch gap-1.5">
+    <nav aria-label="Actos del ajuste del bordado" data-bloqueado={bloqueado ? "true" : "false"}>
+      <ol
+        ref={caja}
+        className={`relative flex items-stretch gap-1.5 ${bloqueado ? "opacity-55" : ""}`}
+      >
         {/* LA PASTILLA QUE SE DESLIZA. Va detrás de los botones y es la única
          * superficie oscura del rail: la regla de la sola oscuridad del
          * sistema de diseño —navy quiere decir «este es el paso en el que
@@ -658,6 +941,8 @@ function Rail({
               <button
                 type="button"
                 onClick={() => onActo(p.id)}
+                disabled={bloqueado}
+                title={bloqueado ? "Primero se revisa el arte con el cliente" : undefined}
                 data-testid={`pestana-${p.id}`}
                 aria-current={activo ? "step" : undefined}
                 className={`press relative z-10 flex min-h-14 w-full items-center gap-2.5 rounded-2xl border-2 px-3 py-2 text-left transition-colors duration-200 sm:px-3.5 ${

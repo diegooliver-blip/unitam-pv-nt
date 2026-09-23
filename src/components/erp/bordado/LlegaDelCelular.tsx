@@ -1,7 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Camera, Check, ImageUp, RefreshCw, Smartphone, TriangleAlert, X } from "lucide-react";
 import QRCode from "qrcode";
-import { consultarLogo, destinoDeSubida, nuevaSesion } from "@/lib/relay-logo";
+import {
+  consultarLogo,
+  destinoDeSubida,
+  nuevaSesion,
+  type EstadoDelAlmacen,
+} from "@/lib/relay-logo";
 import { SobreLaPantalla } from "@/components/SobreLaPantalla";
 
 /* ═══════════════════════════════════════════════════════════════════════════
@@ -54,6 +59,18 @@ const APREMIA_DESDE = 60;
  *  como para que quien atiende sienta que la pantalla se colgó. */
 const ACUSE_MS = 900;
 
+/** Cuántos sondeos seguidos tienen que fallar antes de decirlo en pantalla.
+ *
+ *  UNO NO BASTA —una red de sucursal pierde peticiones sueltas todo el día y
+ *  un aviso por cada una sería ruido que se aprende a ignorar—. TRES, a dos
+ *  segundos cada uno, son seis segundos sin respuesta: eso ya no es la red,
+ *  es que el relevo no está funcionando. Y entonces hay que decirlo, porque
+ *  el defecto que esto arregla es peor que un error: la tablet se quedaba
+ *  esperando para siempre con «Esperando la imagen…» puesto, y la
+ *  colaboradora acababa echándole la culpa al cliente por no haber subido
+ *  nada. */
+const FALLOS_PARA_DECIRLO = 3;
+
 type Estado = "esperando" | "llegando" | "vencido";
 
 export function LlegaDelCelular({
@@ -78,6 +95,18 @@ export function LlegaDelCelular({
   /* Hasta dónde llega la dirección que lleva el código. `null` = llega a
    * cualquier celular. */
   const [aviso, setAviso] = useState<string | null>(null);
+  /** El mismo aviso pero SOLO de la dirección, sin la mitad que habla del
+   *  almacén. Se usa en cuanto el servidor contesta: de la dirección sabe el
+   *  navegador, del almacén sabe el servidor, y cada uno contesta lo suyo. */
+  const [avisoDireccion, setAvisoDireccion] = useState<string | null>(null);
+  /** LO QUE DICE EL SERVIDOR DE SU PROPIO ALMACÉN. Es la respuesta
+   *  autoritativa: el navegador solo ve las `VITE_*` y se equivoca avisando
+   *  de más cuando el entorno del servidor sí está completo. */
+  const [almacen, setAlmacen] = useState<EstadoDelAlmacen | null>(null);
+  /** Por qué el sondeo dejó de contestar, cuando lleva varios seguidos sin
+   *  hacerlo. `null` es lo normal. */
+  const [sondeoRoto, setSondeoRoto] = useState<string | null>(null);
+  const fallosSeguidos = useRef(0);
   const [estado, setEstado] = useState<Estado>("esperando");
   const [restan, setRestan] = useState(VIVE_SEGUNDOS);
   const [recibido, setRecibido] = useState<{ dataUrl: string; nombre: string } | null>(null);
@@ -97,6 +126,8 @@ export function LlegaDelCelular({
     setEstado("esperando");
     setRestan(VIVE_SEGUNDOS);
     setRecibido(null);
+    setSondeoRoto(null);
+    fallosSeguidos.current = 0;
     setIntento((n) => n + 1);
   }, []);
 
@@ -112,6 +143,9 @@ export function LlegaDelCelular({
     const u = d.url;
     setUrl(u);
     setAviso(d.aviso);
+    /* `relevo = true` silencia la mitad que habla del almacén: esa la contesta
+     * el servidor y llega con el primer sondeo. Ver `componerAviso`. */
+    setAvisoDireccion(destinoDeSubida(sesion, undefined, true).aviso);
     let vivo = true;
     QRCode.toDataURL(u, {
       width: 420,
@@ -153,14 +187,30 @@ export function LlegaDelCelular({
     const id = window.setInterval(() => {
       consultarLogo({ data: { sesion } })
         .then((r) => {
-          if (!vivo || !r.listo) return;
+          if (!vivo) return;
+          /* CONTESTÓ: se limpia la cuenta y se cree lo que dice del almacén. */
+          fallosSeguidos.current = 0;
+          setSondeoRoto(null);
+          setAlmacen(r.almacen);
+          if (!r.listo) return;
           window.clearInterval(id);
           setRecibido({ dataUrl: r.dataUrl, nombre: r.nombre });
           setEstado("llegando");
         })
-        .catch(() => {
-          /* Red intermitente: se vuelve a preguntar en el siguiente ciclo. Un
-           * fallo de un sondeo no es un fallo de la sesión. */
+        .catch((err: unknown) => {
+          /* NO SE TIRA EL ERROR. Red intermitente: se vuelve a preguntar en el
+           * siguiente ciclo, y un fallo suelto no es un fallo de la sesión.
+           * Pero varios seguidos sí, y entonces se dice: esperar callado es
+           * lo que hacía que la culpa acabara siendo del cliente. */
+          if (!vivo) return;
+          fallosSeguidos.current += 1;
+          if (fallosSeguidos.current < FALLOS_PARA_DECIRLO) return;
+          setSondeoRoto(
+            `La tablet lleva ${fallosSeguidos.current} intentos sin poder preguntarle al sistema si ` +
+              `el logotipo ya llegó, así que aunque el cliente lo haya subido, aquí no va a ` +
+              `aparecer. No es culpa suya. ` +
+              (err instanceof Error ? err.message : "El servidor no contestó."),
+          );
         });
     }, 2000);
     return () => {
@@ -185,6 +235,16 @@ export function LlegaDelCelular({
   const minutos = Math.floor(restan / 60);
   const segundos = restan % 60;
   const apremia = restan <= APREMIA_DESDE && restan > 0;
+
+  /* MANDA EL SERVIDOR EN CUANTO CONTESTA. Mientras no lo haya hecho se enseña
+   * lo que el navegador puede deducir de sus variables de build, que se
+   * equivoca siempre hacia el mismo lado —avisa de más—. Al primer sondeo
+   * contestado, la mitad que habla del almacén la dice quien de verdad lo
+   * sabe, y la de la dirección la sigue diciendo el navegador, que es quien
+   * sabe por dónde se está abriendo. */
+  const avisoEnPantalla = almacen
+    ? [avisoDireccion, almacen.motivo].filter(Boolean).join(" Y hay algo más: ") || null
+    : aviso;
 
   const cuerpo = (
     <div
@@ -293,13 +353,29 @@ export function LlegaDelCelular({
              * pudiera. Cuando la dirección no sale de la tablet —o solo sale a
              * la Wi-Fi de la sucursal— se dice, y la dirección se deja a la
              * vista para poder teclearla o dictarla. Ver `destinoDeSubida`. */}
-            {aviso && (
+            {avisoEnPantalla && (
               <p
                 className="mt-3 flex gap-2.5 rounded-xl border border-warning border-l-[5px] border-l-warning bg-warning/10 px-3.5 py-2.5 text-[12px] leading-relaxed font-medium text-warning-foreground"
                 data-testid="alcance-del-codigo"
+                data-fuente={almacen ? "servidor" : "build"}
               >
                 <TriangleAlert className="mt-0.5 size-3.5 shrink-0" aria-hidden />
-                <span>{aviso}</span>
+                <span>{avisoEnPantalla}</span>
+              </p>
+            )}
+
+            {/* ── EL SONDEO DEJÓ DE CONTESTAR ──────────────────────────────
+             * Va en rojo y aparte del aviso de arriba: aquél habla de hasta
+             * dónde llega el código, éste de que el sistema no está
+             * contestando. Son dos problemas distintos y se atienden
+             * distinto. */}
+            {sondeoRoto && (
+              <p
+                className="mt-3 flex gap-2.5 rounded-xl border border-destructive border-l-[5px] border-l-destructive bg-destructive/10 px-3.5 py-2.5 text-[12px] leading-relaxed font-medium text-foreground"
+                data-testid="sondeo-sin-respuesta"
+              >
+                <TriangleAlert className="mt-0.5 size-3.5 shrink-0 text-destructive" aria-hidden />
+                <span>{sondeoRoto}</span>
               </p>
             )}
             {url && (

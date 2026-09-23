@@ -66,6 +66,40 @@ async function hastaElPaso3(page: Page) {
   await expect(page.getByTestId("de-donde-sale")).toBeVisible();
 }
 
+/* LA PARADA OBLIGATORIA DEL ARTE.
+ *
+ * Este archivo afirmaba que AJUSTAR LOGOTIPO abría directo en el acto 1, con
+ * el bastidor ya dibujado. Ese comportamiento quedó superado: el recorte y el
+ * fondo son decisiones sobre el arte de un cliente y ninguna es del código, así
+ * que antes del acto 1 se pasa por el portal y se confirman a mano. Son tres
+ * toques, ninguno preseleccionado, y hasta que se dan no hay medida que cobrar.
+ *
+ * Lo que las pruebas de aquí siguen midiendo —la rueda, los botones del dial,
+ * el encuadre, el retoque, los cierres de cada acto— no cambió ni una coma:
+ * sólo cambió cómo se llega.
+ */
+async function pasarPorElPortal(page: Page) {
+  const portal = page.getByTestId("portal-del-logotipo");
+  await expect(portal).toBeVisible({ timeout: 30_000 });
+
+  await expect(page.getByTestId("caja-del-recorte")).toBeVisible({ timeout: 30_000 });
+  await page.getByTestId("confirmar-recorte").click();
+
+  await expect(page.getByTestId("razon-del-fondo")).toBeVisible();
+  await page.getByTestId("elegir-fondo-quitado").click();
+
+  /* El trazo sale o no sale, y las dos salidas son legítimas: si sale se
+   * confirma el vector; si no, se sigue con el recorte plano marcado
+   * `sin-vectorizar`, que es la ruta de escape que el portal ya trae. Las dos
+   * cuestan un toque y las dos cierran la parada. */
+  const confirmar = page.getByTestId("confirmar-vector");
+  const seguir = page.getByTestId("seguir-sin-vectorizar");
+  await expect(confirmar.or(seguir).first()).toBeVisible({ timeout: 45_000 });
+  await confirmar.or(seguir).first().click();
+
+  await expect(portal).toHaveCount(0);
+}
+
 async function subirArte(page: Page) {
   const png = await page.evaluate(() => {
     const c = document.createElement("canvas");
@@ -133,7 +167,20 @@ test("confirmar cierra; ajustar abre el estudio con el mapa ya puesto", async ({
   await page.getByTestId("ir-a-ajustar-hilos").click();
   await expect(page.getByTestId("hilos-pantalla-completa")).toBeVisible();
 
-  /* Abre en la pestaña 1, con la respuesta de mostrador y el bastidor a escala. */
+  /* ABRE EN EL PORTAL, NO EN EL ACTO 1 — y los tres actos se ven pero no se
+   * pueden tocar: si se pudiera saltar a «De qué color», la parada no sería
+   * parada y lo automático volvería a ser el camino por omisión. */
+  await expect(page.getByTestId("estudio-de-bordado")).toHaveAttribute("data-portal", "abierto");
+  await expect(page.getByTestId("pestana-hilos")).toBeDisabled();
+  /* Y EL BASTIDOR NO ESTORBA MIENTRAS TANTO: el comparador del portal y el del
+   * aro son el mismo bloque, y dos a la vez son dos respuestas a la pregunta
+   * «¿se le movió algo al logotipo?». */
+  await expect(page.getByTestId("previa-del-aro")).toBeHidden();
+
+  await pasarPorElPortal(page);
+
+  /* Y PASADA LA PARADA, el acto 1 de siempre: la respuesta de mostrador y el
+   * bastidor a escala. */
   await expect(page.getByTestId("respuesta")).toBeVisible();
   await expect(page.getByTestId("previa-del-aro")).toBeVisible();
   await expect(page.getByTestId("aro-elegido")).toContainText(/Bastidor de|Sin bastidor/);
@@ -203,6 +250,7 @@ test("el bastidor enseña el arte real adentro, no un rectángulo", async ({ pag
   await subirArte(page);
   await expect(page.getByTestId("hilos-detectados").locator("li").first()).toBeVisible();
   await page.getByTestId("ir-a-ajustar-hilos").click();
+  await pasarPorElPortal(page);
   /* Un aro de 13 cm y un logotipo de 8 × 4 son dos números que no dicen nada
    * hasta que se ve uno dentro del otro. */
   await expect(page.getByTestId("logo-en-el-aro")).toBeVisible();
@@ -213,6 +261,7 @@ test("elegir el lugar pasa solo a los colores", async ({ page }) => {
   await subirArte(page);
   await expect(page.getByTestId("hilos-detectados").locator("li").first()).toBeVisible();
   await page.getByTestId("ir-a-ajustar-hilos").click();
+  await pasarPorElPortal(page);
   await expect(page.getByTestId("pestana-donde")).toHaveAttribute("aria-current", "step");
 
   /* EL LUGAR SE MUDÓ DETRÁS DE «¿HAY QUE CORREGIR…?», Y ES A PROPÓSITO.
@@ -265,6 +314,10 @@ async function abrirElEstudio(page: Page) {
   await subirArte(page);
   await expect(page.getByTestId("hilos-detectados").locator("li").first()).toBeVisible();
   await page.getByTestId("ir-a-ajustar-hilos").click();
+  /* EL ESTUDIO ABRE EN EL PORTAL. Nada de lo que estas pruebas miden ocurre
+   * antes de la parada, así que se recorre aquí, una sola vez, y cada prueba
+   * empieza donde empezaba: en el acto 1, con el bastidor dibujado. */
+  await pasarPorElPortal(page);
   await expect(page.getByTestId("previa-del-aro")).toBeVisible();
 }
 
@@ -348,24 +401,38 @@ test("el arte se recorta solo, sin que nadie lo pida", async ({ page }) => {
   await expect(page.getByTestId("recorte-despues")).toBeVisible();
 });
 
-test("el logotipo arranca escalado al máximo del bastidor", async ({ page }) => {
+test("el logotipo arranca a la medida del vector y llena el bastidor", async ({ page }) => {
   await abrirElEstudio(page);
 
-  /* Un logotipo chico en medio de un bastidor de 13 cm no es prudencia: es una
-   * prenda que se ve mal y una partida que se cobra de menos. El arranque es el
-   * arte encuadrado en el aro, tocándolo sin pasarlo. */
+  /* ESTA PRUEBA CAMBIÓ DE INTENCIÓN, Y HAY QUE DECIRLO.
+   *
+   * Afirmaba que el arte arrancaba «escalado al máximo del bastidor»: el
+   * encuadre lo hacía el sistema solo, midiendo la DIAGONAL contra el aro sobre
+   * la proporción de los píxeles del archivo. Desde que el portal es parada
+   * obligatoria, la medida de arranque ya no se deriva de píxeles: sale del
+   * VECTOR, en milímetros, contra el lienzo de la posición, y la confirma una
+   * persona. Eso es lo que se pidió y esta prueba ya no puede afirmar lo otro.
+   *
+   * LO QUE SÍ SIGUE VALIENDO es lo que motivaba aquella afirmación —un logotipo
+   * chico en medio de un bastidor de 13 cm es una prenda que se ve mal y una
+   * partida que se cobra de menos— y se comprueba con la regla del propio ERP:
+   * el LADO MAYOR contra el diámetro (`ValidaExcedeMedidas`), que es con la que
+   * el sistema acepta o reduce. La diagonal es la otra regla, la geométrica, y
+   * cuál manda es un hueco declarado en `ajuste-logo.ts`: la pantalla lo dice
+   * en la franja («no cabe entero en el bastidor») en vez de elegir a escondidas. */
   const aro = await page.getByTestId("aro-elegido").innerText();
   const cmAro = Number(/([\d.]+)\s*cm/.exec(aro)![1]);
   const texto = await page.getByTestId("previa-del-aro").innerText();
   const [, ancho, alto] = /Logotipo\s+([\d.]+)\s*×\s*([\d.]+)/.exec(texto)!;
-  const diagonal = Math.hypot(Number(ancho), Number(alto));
+  const ladoMayor = Math.max(Number(ancho), Number(alto));
 
-  expect(diagonal).toBeLessThanOrEqual(cmAro + 0.05);
+  expect(ladoMayor).toBeLessThanOrEqual(cmAro + 0.05);
   /* «Al máximo» quiere decir que toca: a menos del 95 % ya no está encuadrado. */
-  expect(diagonal).toBeGreaterThan(cmAro * 0.95);
+  expect(ladoMayor).toBeGreaterThan(cmAro * 0.95);
 
-  /* Y el sistema dice que lo escaló, no lo hace en silencio. */
-  await expect(page.getByTestId("que-hizo")).toContainText(/Se escaló al máximo del bastidor/i);
+  /* Y EL SISTEMA DICE DE DÓNDE SALIÓ ESA MEDIDA, que es el fondo de la
+   * afirmación vieja: no se escala ni se mide en silencio. */
+  await expect(page.getByTestId("revisar-el-arte")).toContainText(/la medida sale del vector/i);
 });
 
 test("el máximo cambia con la talla, y el logotipo lo sigue", async ({ page }) => {

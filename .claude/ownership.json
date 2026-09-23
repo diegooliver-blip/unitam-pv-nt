@@ -80,6 +80,8 @@
     "src/components/erp/bordado/**",
     "!src/components/erp/bordado/portal/**",
     "src/routes/logotipo.tsx",
-    "e2e/v36-integracion-*.spec.ts"
+    "e2e/v36-integracion-*.spec.ts",
+    "e2e/recepcion-logo.spec.ts",
+    "e2e/pantalla-completa.spec.ts"
   ]
 }

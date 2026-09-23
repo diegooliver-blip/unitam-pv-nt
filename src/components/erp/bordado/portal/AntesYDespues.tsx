@@ -32,7 +32,7 @@ export function AntesYDespues({
   const [corte, setCorte] = useState(50);
 
   return (
-    <section data-testid="antes-y-despues" className="space-y-2">
+    <section data-testid="portal-antes-y-despues" className="space-y-2">
       <div className="flex items-center justify-between gap-2">
         <Rotulo>Antes y después</Rotulo>
         <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-muted-foreground">
