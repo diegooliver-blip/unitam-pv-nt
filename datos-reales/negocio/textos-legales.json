@@ -1,0 +1,54 @@
+{
+  "origen": "Recipiente abierto por la etapa de firma. Ningun texto de este archivo ha sido redactado ni revisado por un abogado.",
+  "estado": "PENDIENTE",
+  "fecha": "2026-09-23",
+  "pregunta": "Que texto exacto acepta el cliente al firmar, y que se le dice sobre el trazo de su firma",
+  "paraQueSirve": "Los dos textos que el cliente lee en la pantalla de firma: el consentimiento que acepta al firmar y el aviso sobre el trazo de la firma. Son parte de los 6 taps intocables del flujo con bordado (consentimiento -> activar bordado -> elegir logo/texto -> generar -> firmar -> confirmar): es cadena de evidencia legal, no copy de interfaz.",
+  "porQueEstaPendiente": "El texto definitivo lo tiene que redactar o revisar un abogado. Escribirlo nosotros y presentarlo como aprobado seria fabricar la pieza legal del expediente: exactamente el dato que nadie deberia inventar, porque es el que se cobra en un juicio.",
+  "quienLoPuedeDar": "Abogado o area legal de UNITAM",
+  "comoSeLee": "`textos` es la coleccion de textos APROBADOS y esta vacia a proposito. `provisionalNoRevisado` es un andamio para que la pantalla de firma pueda funcionar hoy, marcado en pantalla como no revisado. Un texto provisional NUNCA se promueve a `textos` sin la revision del abogado: se reemplaza.",
+  "aprobadoPorAbogado": false,
+  "esquema": {
+    "clave": "consentimiento | aviso-trazo-biometrico",
+    "titulo": "encabezado que ve el cliente",
+    "texto": "el texto integro que se muestra y que queda guardado con la firma",
+    "version": "version del texto; la firma guarda con que version se firmo",
+    "vigenteDesde": "fecha en que ese texto empezo a mostrarse",
+    "revisadoPorAbogado": "true solo cuando un abogado lo firmo",
+    "revisadoPor": "quien lo reviso y cuando",
+    "estado": "REAL (revisado y aprobado) | PENDIENTE"
+  },
+  "reglaDeVersionado": "La evidencia de firma tiene que guardar la CLAVE y la VERSION del texto que el cliente acepto, no el texto suelto. Si el texto cambia y la firma no dice que version acepto, la evidencia no prueba nada.",
+  "textos": [],
+  "provisionalNoRevisado": {
+    "advertencia": "TEXTO PROVISIONAL, NO REVISADO POR ABOGADO. Se muestra marcado como tal en pantalla y en cualquier documento impreso. No tiene valor de asesoria legal y no se puede presentar al cliente como texto aprobado.",
+    "consentimiento": {
+      "clave": "consentimiento",
+      "titulo": "Confirmacion del pedido",
+      "texto": "Al firmar confirmo que revise este pedido: las prendas, las tallas, las cantidades, el logotipo y su posicion, y el importe. Entiendo que las prendas personalizadas con logotipo se producen a la medida de este pedido y por eso no admiten cambio ni devolucion una vez iniciada la produccion.",
+      "version": "0.1-provisional",
+      "vigenteDesde": "2026-09-23",
+      "revisadoPorAbogado": false,
+      "revisadoPor": null,
+      "estado": "PENDIENTE"
+    },
+    "avisoTrazoBiometrico": {
+      "clave": "aviso-trazo-biometrico",
+      "titulo": "Sobre tu firma",
+      "texto": "Tu firma se guarda como parte del comprobante de este pedido. Junto con el trazo se guarda la fecha, la hora y la sucursal, para poder demostrar que este pedido se confirmo. El trazo de la firma es un dato personal: se usa solo para acreditar esta operacion y no se comparte con terceros ajenos al pedido.",
+      "version": "0.1-provisional",
+      "vigenteDesde": "2026-09-23",
+      "revisadoPorAbogado": false,
+      "revisadoPor": null,
+      "estado": "PENDIENTE",
+      "nota": "El trazo de una firma manuscrita capturada en pantalla puede tratarse como dato biometrico. Si lo es, el aviso de privacidad y el consentimiento tienen requisitos propios que solo un abogado puede fijar. Esa es la pregunta concreta que hay que llevarle."
+    }
+  },
+  "preguntasParaElAbogado": [
+    "El trazo de la firma capturada en tablet, con presion y tiempos, cuenta como dato biometrico",
+    "Que tiene que decir el aviso de privacidad en la pantalla de firma, y si basta con enlazarlo",
+    "Si la no devolucion de prenda personalizada se le puede oponer al cliente con este texto",
+    "Cuanto tiempo se puede conservar el trazo de la firma y donde",
+    "Si el consentimiento tiene que nombrar a UNITAM con su razon social completa"
+  ]
+}

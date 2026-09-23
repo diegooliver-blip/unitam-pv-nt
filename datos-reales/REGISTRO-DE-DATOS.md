@@ -11,13 +11,51 @@ Tres estados y no hay un cuarto:
 - **DEMO** — valor inventado que hoy está en el código y todavía no se puede quitar porque
   algo depende de él. Se queda, pero marcado en pantalla y listado aquí.
 
-## Conteo al 2026-09-15 (v33)
+Dentro de los archivos de `negocio/` hay además una marca de renglón, `EXTERNO`, que **no
+es un cuarto estado de este registro**: es un valor con documento publicado de un tercero
+detrás, sin confirmar con UNITAM, y aquí se cuenta como el PENDIENTE que es. Ver el cierre
+de este archivo.
 
-| Estado        | Datos  | Cambio desde v31 |
+## Conteo al 2026-09-23 (v34)
+
+| Estado        | Datos  | Cambio desde v33 |
 | ------------- | ------ | ---------------- |
-| **REAL**      | **25** | +8               |
-| **PENDIENTE** | **18** | +5               |
-| **DEMO**      | **10** | +2               |
+| **REAL**      | **25** | =                |
+| **PENDIENTE** | **22** | +4               |
+| **DEMO**      | **10** | =                |
+
+Total: **57** datos censados. El mismo número sale de `CENSO` en `src/lib/procedencia.ts`;
+si las dos cuentas no coinciden, una de las dos miente.
+
+Los PENDIENTE subieron +4 y **ninguno es una regresión**: tres son recipientes nuevos que
+antes no existían ni contados, y el cuarto es el mapa de IVA, que ya estaba en el censo y
+no estaba en este conteo.
+
+**Abrir un recipiente sube el conteo de PENDIENTE, y eso está bien.** Es la diferencia
+entre no tener el dato y no saber que no lo tienes. Los tres nuevos:
+
+- **`negocio/bordabilidad.json`** — los umbrales con los que el portal del logotipo
+  advierte (letra de 7 mm en block y 4 mm en small block, 1 mm de línea, 1.5 mm de contorno
+  satín, 12.5 mm de puntada, 8 colores, 1 mm² de área). El archivo **sí trae los ocho
+  valores**, y salen de documentación publicada de Wilcom y de guías de digitalizadores:
+  fuente externa real y documentada, **no del ERP y no confirmada con el área de Bordado de
+  UNITAM ni con sus máquinas**. Cada renglón lo dice con `"estado": "EXTERNO"` y
+  `"confirmadoConUnitam": false`. Lo PENDIENTE es la confirmación, no el número. Política:
+  **advertir, nunca bloquear**.
+- **`negocio/textos-legales.json`** — el consentimiento que el cliente acepta al firmar y
+  el aviso sobre el trazo de la firma. La colección de textos aprobados está **vacía**; hay
+  un texto provisional en `provisionalNoRevisado`, versión `0.1-provisional`, marcado como
+  no revisado, para que la pantalla de firma funcione sin fingir que un abogado lo aprobó.
+- **`negocio/telas.json`** — el catálogo de telas por tipo y color de un futuro simulador.
+  **Solo esquema, cero valores.** Dentro del archivo queda escrito que `telas-muestra.json`
+  es otra cosa (la prenda física sobre la que se borda la muestra) y que no lo sustituye.
+
+Y un recipiente que no sube el conteo porque el hueco ya estaba censado:
+**`negocio/existencias.json`**, el feed de inventario. Su esquema **reproduce el modelo que
+ya está en `src/lib/existencia.ts`** —`exist` / `asign` / `disponible`, existencia en tienda
+y órdenes de producción en camino—, no inventa uno nuevo. Vacío.
+
+### Qué trajo v33 (2026-09-15)
 
 Los seis datos REAL nuevos salieron de **leer el código del ERP**, no de preguntar: la
 medida del logotipo chico, las claves por tamaño, los cinco aros, las áreas de medida por
@@ -44,13 +82,13 @@ viven** —`pvuTipoTela` y `pvuRegionPrenda`— y antes ni siquiera estaban cont
 Los dos DEMO nuevos (catálogo de hilos de prueba y telas sin artículo) se declaran en
 pantalla **y en la ficha impresa**, y se retiran solos el día que lleguen las filas reales.
 
-### Conteo anterior, al 2026-09-11 (v31)
+### Conteos anteriores
 
-| Estado        | Datos  |
-| ------------- | ------ |
-| **REAL**      | **17** |
-| **PENDIENTE** | **13** |
-| **DEMO**      | **8**  |
+| Estado        | v33 (2026-09-15) | v31 (2026-09-11) |
+| ------------- | ---------------- | ---------------- |
+| **REAL**      | **25**           | **17**           |
+| **PENDIENTE** | **18**           | **13**           |
+| **DEMO**      | **10**           | **8**            |
 
 Verificable con `npm run datos:validar`, que cuenta las filas de este archivo y las coteja
 contra los archivos de `datos-reales/negocio/`.
@@ -81,21 +119,24 @@ contra los archivos de `datos-reales/negocio/`.
 
 ## Datos PENDIENTE
 
-| Dato                                                                   | Dónde vive (recipiente)                         | Quién lo puede dar           | Bloquea                                                          |
-| ---------------------------------------------------------------------- | ----------------------------------------------- | ---------------------------- | ---------------------------------------------------------------- |
-| Equivalencia de tallas letra↔número (dama, unisex, resto de caballero) | `negocio/tallas-equivalencias.json`             | Colaboradoras (cuestionario) | Captura de talla de caballero                                    |
-| Lista completa de posiciones de logotipo, y si cambian por prenda      | `negocio/posiciones-bordado.json`               | Colaboradoras                | Paso 3 ofrece 5 encuadres inventados                             |
-| Lista completa de técnicas y qué prendas habilita cada una             | `negocio/tecnicas.json`                         | Colaboradoras                | R15 no se puede aplicar de verdad                                |
-| Tamaños de logotipo reales y qué los define                            | `negocio/tamanos-logotipo.json`                 | Colaboradoras                | El enum de 3 del prototipo no coincide con nada                  |
-| Catálogo de colores de hilo (nombre + clave)                           | `negocio/colores-hilo.json`                     | Colaboradoras                | No se puede elegir hilo; R8 y R19 imposibles                     |
-| Precio de la digitalización y de qué depende                           | `negocio/servicios.json`                        | Colaboradoras                | Se usa el del Excel, que puede no ser el de mostrador            |
-| Si dos tamaños del mismo logo son dos digitalizaciones                 | `negocio/servicios.json`                        | Colaboradoras                | R25 queda a medias                                               |
-| Catálogo de plazos de entrega por sucursal                             | `negocio/fechas-entrega.json` (esquema del ERP) | UNITAM / sistemas            | R9: la fecha se captura a mano porque no hay plazos que proponer |
-| Si los días de plazo del ERP son naturales o hábiles                   | `negocio/fechas-entrega.json`                   | Colaboradoras                | R9: cambia la fecha que se le promete al cliente                 |
-| Existencia en almacén / tienda / traspaso                              | `src/lib/existencia.ts` (regla lista, sin feed) | UNITAM / sistemas            | R1 y R2. La regla ya muerde; falta el feed de inventario         |
-| Mapa sucursal → SucLib (puede surtir de piso)                          | `src/lib/existencia.ts`                         | UNITAM / sistemas            | R2. Sin esto no se sabe si la sucursal puede tomar de tienda     |
-| Prospecto y autorización de logotipo                                   | — (no hay concepto)                             | Colaboradoras                | R6, R7, R21                                                      |
-| Qué define la compatibilidad de "aplicar estilo"                       | — (no hay concepto)                             | Colaboradoras                | R22                                                              |
+| Dato                                                                    | Dónde vive (recipiente)                                                         | Quién lo puede dar           | Bloquea                                                                                                               |
+| ----------------------------------------------------------------------- | ------------------------------------------------------------------------------- | ---------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| Equivalencia de tallas letra↔número (dama, unisex, resto de caballero)  | `negocio/tallas-equivalencias.json`                                             | Colaboradoras (cuestionario) | Captura de talla de caballero                                                                                         |
+| Lista completa de posiciones de logotipo, y si cambian por prenda       | `negocio/posiciones-bordado.json`                                               | Colaboradoras                | Paso 3 ofrece 5 encuadres inventados                                                                                  |
+| Lista completa de técnicas y qué prendas habilita cada una              | `negocio/tecnicas.json`                                                         | Colaboradoras                | R15 no se puede aplicar de verdad                                                                                     |
+| Tamaños de logotipo reales y qué los define                             | `negocio/tamanos-logotipo.json`                                                 | Colaboradoras                | El enum de 3 del prototipo no coincide con nada                                                                       |
+| Catálogo de colores de hilo (nombre + clave)                            | `negocio/colores-hilo.json`                                                     | Colaboradoras                | No se puede elegir hilo; R8 y R19 imposibles                                                                          |
+| Precio de la digitalización y de qué depende                            | `negocio/servicios.json`                                                        | Colaboradoras                | Se usa el del Excel, que puede no ser el de mostrador                                                                 |
+| Si dos tamaños del mismo logo son dos digitalizaciones                  | `negocio/servicios.json`                                                        | Colaboradoras                | R25 queda a medias                                                                                                    |
+| Catálogo de plazos de entrega por sucursal                              | `negocio/fechas-entrega.json` (esquema del ERP)                                 | UNITAM / sistemas            | R9: la fecha se captura a mano porque no hay plazos que proponer                                                      |
+| Si los días de plazo del ERP son naturales o hábiles                    | `negocio/fechas-entrega.json`                                                   | Colaboradoras                | R9: cambia la fecha que se le promete al cliente                                                                      |
+| Existencia en almacén / tienda / traspaso                               | `src/lib/existencia.ts` (regla) + `negocio/existencias.json` (recipiente vacío) | UNITAM / sistemas            | R1 y R2. La regla ya muerde; falta el feed de inventario                                                              |
+| Mapa sucursal → SucLib (puede surtir de piso)                           | `src/lib/existencia.ts` + `negocio/existencias.json` (`sucursalesLibres`)       | UNITAM / sistemas            | R2. Sin esto no se sabe si la sucursal puede tomar de tienda                                                          |
+| Confirmación de los umbrales de bordabilidad con las máquinas de UNITAM | `negocio/bordabilidad.json`                                                     | Área de Bordado de UNITAM    | Los 8 umbrales que advierten hoy son de Wilcom y de guías de digitalizadores, no de UNITAM. Advierten, nunca bloquean |
+| Texto de consentimiento y aviso de trazo biométrico aprobados           | `negocio/textos-legales.json`                                                   | Abogado / legal de UNITAM    | La firma corre con texto provisional marcado como no revisado. Es la pieza legal de los 6 taps                        |
+| Catálogo de telas por tipo y color (simulador de prenda)                | `negocio/telas.json` (solo esquema)                                             | UNITAM / sistemas + Bordado  | No hay simulador de prenda. `telas-muestra.json` NO lo sustituye                                                      |
+| Prospecto y autorización de logotipo                                    | — (no hay concepto)                                                             | Colaboradoras                | R6, R7, R21                                                                                                           |
+| Qué define la compatibilidad de "aplicar estilo"                        | — (no hay concepto)                                                             | Colaboradoras                | R22                                                                                                                   |
 
 ## Datos DEMO
 
@@ -114,11 +155,18 @@ contra los archivos de `datos-reales/negocio/`.
 
 ## Cómo se lee este archivo
 
-La pregunta que contesta es **"¿qué tan demo sigue siendo esto?"**. Hoy: 17 datos con
-procedencia, 13 huecos declarados y 8 valores inventados que todavía sostienen la pantalla.
-El mismo conteo, sacado del censo en código, se ve en la app corriendo en **`/datos`**.
-De los 17 REAL, solo **3 vienen de las colaboradoras** (talla S = 36, lado izquierdo,
-umbral $3,000); los otros 13 venían ya del ERP y del Excel oficial.
+La pregunta que contesta es **"¿qué tan demo sigue siendo esto?"**. Hoy: **25** datos con
+procedencia, **22** huecos declarados y **10** valores inventados que todavía sostienen la
+pantalla. El mismo conteo, sacado del censo en código, se ve en la app corriendo en
+**`/datos`**. De los 25 REAL, solo **3 vienen de las colaboradoras** (talla S = 36, lado
+izquierdo, umbral $3,000); el resto venía ya del ERP y del Excel oficial.
+
+Hay un cuarto valor que **no es un estado de este registro** y que aparece dentro de
+`bordabilidad.json`: **`EXTERNO`**. Es un dato con documento publicado detrás, pero de un
+tercero (Wilcom, guías de digitalizadores) y no de UNITAM. No es REAL —nadie de UNITAM lo
+confirmó— ni DEMO —no se inventó—. En el censo se cuenta como el PENDIENTE que de verdad
+es: lo que falta es la confirmación. `scripts/validar-datos-negocio.mjs` le exige `fuente`
+y `"confirmadoConUnitam": false`, igual de duro que a un REAL.
 
 Cuando lleguen las respuestas del cuestionario, cargarlas debe ser **editar un JSON de
 `datos-reales/negocio/` y nada más**. Si eso deja de ser cierto, algo se hizo mal.

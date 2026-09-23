@@ -1,0 +1,141 @@
+{
+  "origen": "Documentacion publicada de Wilcom (manuales y guias de digitalizacion) y guias de digitalizadores. NO es fuente de UNITAM.",
+  "estado": "PARCIAL",
+  "fecha": "2026-09-23",
+  "paraQueSirve": "Umbrales con los que el portal del logotipo ADVIERTE que un arte puede no bordarse bien: letras demasiado chicas, lineas demasiado finas, contornos satin por debajo del minimo, puntadas demasiado largas, demasiados colores o areas microscopicas.",
+  "politica": "ADVERTIR, NUNCA BLOQUEAR. Un umbral que no esta confirmado con las maquinas de UNITAM no puede detener una venta. La advertencia se muestra, se deja continuar, y viaja en la ficha del logotipo.",
+  "confirmadoConUnitam": false,
+  "queSignificaQueNoEstaConfirmado": "Estos numeros vienen de fuente externa real y publicada, no de una medicion hecha en UNITAM. No se han cotejado contra las maquinas de bordado de UNITAM, ni contra sus hilos, ni contra sus telas. Una maquina distinta, una aguja distinta o una tela distinta mueven estos limites. Por eso el archivo es PARCIAL y cada umbral dice EXTERNO, no REAL.",
+  "noVieneDelErp": "Ninguno de estos valores esta en el ERP ni en ningun stored procedure de UnitamCode. No se deben presentar como regla del ERP ni citarse como tal. Los limites que SI son del ERP viven en limites-bordado.json (aros, areas de medida, tope de 8 puntos del manual de medidas).",
+  "quienLoPuedeConfirmar": "Area de Bordado de UNITAM, midiendo sobre sus propias maquinas",
+  "queHariaQueFueranREAL": [
+    "Que el area de Bordado confirme o corrija cada umbral con su numero",
+    "Que quede escrito con que maquina, que aguja y que tela se midio",
+    "Que se diga si el umbral cambia por tipo de tela (dry action no se comporta como popelina)"
+  ],
+  "esquema": {
+    "clave": "identificador interno del umbral",
+    "nombre": "como se le dice en la advertencia",
+    "valor": "numero del umbral",
+    "unidad": "mm | mm2 | colores",
+    "comparacion": "minimo = por debajo se advierte; maximo = por encima se advierte",
+    "aplicaA": "que parte del arte mide el umbral",
+    "accion": "advertir | no-bordable",
+    "mensaje": "lo que ve la colaboradora cuando se cruza el umbral",
+    "estado": "EXTERNO (fuente publicada de terceros, sin confirmar con UNITAM) | REAL (confirmado por UNITAM, con fuente) | PENDIENTE",
+    "fuente": "documento externo del que sale el numero",
+    "confirmadoConUnitam": "false mientras el area de Bordado no lo valide"
+  },
+  "umbrales": [
+    {
+      "clave": "altura-minima-letra-block",
+      "nombre": "Altura minima de letra legible en fuente block",
+      "valor": 7,
+      "unidad": "mm",
+      "comparacion": "minimo",
+      "aplicaA": "texto bordado con fuente block",
+      "accion": "advertir",
+      "mensaje": "Las letras miden menos de 7 mm de alto. En fuente block ese es el limite de legibilidad bordada: puede salir cerrado o ilegible.",
+      "estado": "EXTERNO",
+      "fuente": "Documentacion publicada de Wilcom sobre altura minima de letra bordada",
+      "confirmadoConUnitam": false
+    },
+    {
+      "clave": "altura-minima-letra-small-block",
+      "nombre": "Altura minima de letra legible en fuente small block",
+      "valor": 4,
+      "unidad": "mm",
+      "comparacion": "minimo",
+      "aplicaA": "texto bordado con fuente small block",
+      "accion": "advertir",
+      "mensaje": "Por debajo de 7 mm la letra solo se sostiene con fuente small block, y aun asi el minimo es 4 mm.",
+      "estado": "EXTERNO",
+      "fuente": "Documentacion publicada de Wilcom: la fuente small block es la excepcion que baja el minimo de 7 mm a 4 mm",
+      "confirmadoConUnitam": false
+    },
+    {
+      "clave": "altura-letra-no-bordable",
+      "nombre": "Altura de letra por debajo de la cual no se borda",
+      "valor": 4,
+      "unidad": "mm",
+      "comparacion": "minimo",
+      "aplicaA": "texto bordado, cualquier fuente",
+      "accion": "no-bordable",
+      "mensaje": "Por debajo de 4 mm no se borda con ninguna fuente. El texto hay que agrandarlo o quitarlo.",
+      "estado": "EXTERNO",
+      "fuente": "Documentacion publicada de Wilcom y guias de digitalizadores: 4 mm es el piso absoluto de la letra bordada",
+      "confirmadoConUnitam": false
+    },
+    {
+      "clave": "ancho-minimo-linea",
+      "nombre": "Ancho minimo de linea",
+      "valor": 1,
+      "unidad": "mm",
+      "comparacion": "minimo",
+      "aplicaA": "lineas y trazos del arte",
+      "accion": "advertir",
+      "mensaje": "Hay lineas de menos de 1 mm de ancho. Una linea mas fina que eso no se puede bordar y se pierde.",
+      "estado": "EXTERNO",
+      "fuente": "Guias de digitalizadores para bordado: ancho minimo de linea de 1 mm",
+      "confirmadoConUnitam": false
+    },
+    {
+      "clave": "ancho-minimo-contorno-satin",
+      "nombre": "Ancho minimo de contorno satin",
+      "valor": 1.5,
+      "unidad": "mm",
+      "comparacion": "minimo",
+      "aplicaA": "contornos resueltos con puntada satin",
+      "accion": "advertir",
+      "mensaje": "El contorno satin mide menos de 1.5 mm. Por debajo de ese ancho la puntada satin no cubre y se ve la tela.",
+      "estado": "EXTERNO",
+      "fuente": "Guias de digitalizadores para bordado: ancho minimo de columna satin de 1.5 mm",
+      "confirmadoConUnitam": false
+    },
+    {
+      "clave": "puntada-maxima",
+      "nombre": "Longitud maxima de puntada",
+      "valor": 12.5,
+      "unidad": "mm",
+      "comparacion": "maximo",
+      "aplicaA": "puntadas individuales del bordado",
+      "accion": "advertir",
+      "mensaje": "Hay puntadas de mas de 12.5 mm. Una puntada tan larga se engancha y se afloja; normalmente hay que partirla.",
+      "estado": "EXTERNO",
+      "fuente": "Documentacion publicada de Wilcom: longitud maxima de puntada de 12.5 mm",
+      "confirmadoConUnitam": false
+    },
+    {
+      "clave": "colores-para-advertir",
+      "nombre": "Numero de colores por encima del cual se advierte",
+      "valor": 8,
+      "unidad": "colores",
+      "comparacion": "maximo",
+      "aplicaA": "paleta del arte completo",
+      "accion": "advertir",
+      "mensaje": "El arte trae mas de 8 colores. Cada color extra es un cambio de hilo en maquina: encarece y alarga la produccion.",
+      "estado": "EXTERNO",
+      "fuente": "Guias de digitalizadores para bordado: umbral practico de cambios de hilo por diseno",
+      "confirmadoConUnitam": false,
+      "observacion": "Este umbral es operativo, no fisico: no dice que no se pueda, dice que cuesta. El numero real depende de cuantas agujas tienen las maquinas de UNITAM, y eso es justo lo que no esta confirmado."
+    },
+    {
+      "clave": "area-minima-bordable",
+      "nombre": "Area minima bordable",
+      "valor": 1,
+      "unidad": "mm2",
+      "comparacion": "minimo",
+      "aplicaA": "cada region rellena del arte",
+      "accion": "advertir",
+      "mensaje": "Hay detalles de menos de 1 mm2. Un area asi de chica no alcanza a formarse con puntadas y desaparece.",
+      "estado": "EXTERNO",
+      "fuente": "Guias de digitalizadores para bordado: area minima que sostiene puntadas",
+      "confirmadoConUnitam": false
+    }
+  ],
+  "loQueNoCubre": [
+    "Densidad de puntada y compensacion de jalado: dependen de la tela y aqui no hay un solo numero",
+    "Minimos distintos por tecnica (impreso DTF y vinil no tienen estos limites)",
+    "Como cambian los umbrales entre dry action, popelina y mezclilla"
+  ]
+}

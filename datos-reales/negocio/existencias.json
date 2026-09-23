@@ -1,0 +1,56 @@
+{
+  "origen": "Recipiente abierto para el feed de inventario. El modelo es el que ya esta escrito y probado en src/lib/existencia.ts, leido del ERP (Unitam.Core/Pedidos/Models/ValidarInventario.cs y Spu_ExistenciaxSuc). No hay una sola cifra cargada.",
+  "estado": "PENDIENTE",
+  "fecha": "2026-09-23",
+  "pregunta": "Feed de existencias del ERP: Exist, Asign y disponible por SKU y sucursal, existencia en tienda, y las ordenes de produccion en camino",
+  "paraQueSirve": "R1 y R2. La regla ya esta escrita y muerde sola en cuanto haya cifras: hoy `existencia: null` significa 'no sabemos' y la pantalla lo declara en vez de inventarlo.",
+  "porQueEstaPendiente": "El ERP saca estas cifras de su base en vivo. Inventar existencias para que la pantalla se vea completa es vender dos veces la misma prenda. El recipiente existe para que cargar el feed sea llenar este archivo y nada mas.",
+  "quienLoPuedeDar": "UNITAM / sistemas",
+  "elModeloVieneDeCodigo": {
+    "archivo": "src/lib/existencia.ts",
+    "tipos": "Disponibilidad y OrdenProduccion",
+    "advertencia": "Este esquema NO inventa un modelo nuevo: reproduce el que ya esta en codigo. Si el feed llega con otra forma, se traduce a esta; no se abre un segundo modelo que contradiga al primero.",
+    "lasDosCosasQueSeAprendieronLeyendoElErp": [
+      "Existencia no es disponible: Spu_ExistenciaxSuc devuelve Exist, Asign y disponible. Validar contra Exist en vez de contra disponible deja comprometer lo ya comprometido en otros pedidos.",
+      "Hay existencia en TIENDA aparte de la del almacen: PedidoPartida trae ExistenciaAlmacen y ExistenciaTienda, las dos anulables. El propio ERP admite no saber."
+    ]
+  },
+  "esquema": {
+    "existencia": {
+      "sku": "SKU del ERP (modelo + talla), la llave del renglon",
+      "sucursal": "clave de la sucursal a la que corresponden estas cifras",
+      "exist": "Exist de Spu_ExistenciaxSuc: lo que hay fisicamente en almacen. null = no sabemos",
+      "asign": "Asign: de lo anterior, lo ya comprometido en otros pedidos",
+      "disponible": "disponible de Spu_ExistenciaxSuc: exist menos asign. Es contra ESTO que valida el ERP",
+      "enTienda": "ExistenciaTienda: lo que hay en el piso de la sucursal. null = no sabemos",
+      "enProduccion": "arreglo de ordenes de produccion en camino de ese SKU, con la forma de abajo",
+      "cortadoAl": "fecha y hora del corte del feed; una existencia sin corte no se puede interpretar",
+      "estado": "REAL | PENDIENTE",
+      "fuente": "documento y fecha; obligatorio en REAL"
+    },
+    "ordenProduccion": {
+      "op": "folio de la orden de produccion en el ERP",
+      "fecha": "fecha comprometida, yyyy-mm-dd",
+      "cantidad": "piezas que entran en esa fecha"
+    },
+    "sucursalLibre": {
+      "sucursal": "clave de la sucursal",
+      "libre": "SucLib del ERP: true si la sucursal puede surtir del piso. null = no sabemos, y con null la regla de tienda no acusa a nadie",
+      "estado": "REAL | PENDIENTE",
+      "fuente": "documento y fecha; obligatorio en REAL"
+    }
+  },
+  "loQueNoEsEsteArchivo": {
+    "deTienda_deTraspaso_deAlmacen": "No van aqui. Son decisiones de captura de un pedido concreto (cuantas piezas de este renglon se toman del piso o de otra sucursal), no inventario. Viven en el renglon del pedido, en RenglonTalla.disponibilidad.",
+    "porQueImporta": "Mezclarlos convertiria un catalogo de inventario en estado de un pedido, y el feed dejaria de poder recargarse sin tocar pedidos."
+  },
+  "existencias": [],
+  "sucursalesLibres": [],
+  "feedCargado": false,
+  "pendiente": [
+    "Feed de Exist / Asign / disponible por SKU y sucursal, con su corte",
+    "Existencia en tienda por sucursal",
+    "Ordenes de produccion pendientes por SKU, con fecha y cantidad",
+    "Mapa sucursal -> SucLib: que sucursales pueden surtir de piso"
+  ]
+}

@@ -1,0 +1,84 @@
+{
+  "_lee_esto_antes": [
+    "Cada agente que escribe código es dueño de una lista de rutas y de ninguna otra.",
+    "Nadie edita un archivo que no le pertenece: si lo necesita, lo pide al orquestador,",
+    "que es el único que toca los archivos compartidos y lo hace con edición mínima.",
+    "Las rutas son relativas a la raíz del repo, con / como separador.",
+    "Un patrón que empieza con ! es una excepción: le quita al agente algo que su",
+    "propio glob le habría dado.",
+    "Si dos agentes comparten un patrón, scripts/verificar-ownership.mjs falla."
+  ],
+
+  "orquestador-v36": [
+    ".claude/**",
+    "scripts/hook-ownership.mjs",
+    "scripts/verificar-ownership.mjs",
+    "src/lib/arte-vectorial.ts",
+    "src/lib/evidencia-firma.ts",
+    "src/lib/paquete-de-arte.ts",
+    "src/lib/pedido-pdf.ts",
+    "src/lib/pedido-erp.tsx",
+    "docs/decisiones-producto.md",
+    "docs/pruebas-en-dispositivo-v36.md",
+    "CLAUDE.md"
+  ],
+
+  "datos-negocio": [
+    "datos-reales/**",
+    "conocimiento/**",
+    "scripts/validar-datos-negocio.mjs",
+    "src/lib/procedencia.ts"
+  ],
+
+  "qr-de-subida": [
+    "src/lib/relay-logo.ts",
+    "src/lib/destino-de-subida.ts",
+    "src/routes/subir.$sesion.tsx",
+    "supabase/**",
+    "e2e/v36-qr-*.spec.ts",
+    "evals/datos/reglas-relevo-compartido.ts"
+  ],
+
+  "magia-logo": [
+    "src/lib/vector/**",
+    "src/lib/compuerta-fidelidad.ts",
+    "src/lib/proveedores/**",
+    "evals/datos/reglas-vector-*.ts",
+    "evals/logos-de-prueba/**"
+  ],
+
+  "magia-logo-ui": [
+    "src/components/erp/bordado/portal/**",
+    "e2e/v36-portal-*.spec.ts"
+  ],
+
+  "arte-para-diseno": [
+    "src/lib/paquete-arte/**",
+    "docs/paquete-de-arte.md",
+    "evals/datos/reglas-paquete-arte.ts"
+  ],
+
+  "firma-evidencia": [
+    "src/lib/evidencia-preview.ts",
+    "src/components/flujo/Consentimiento.tsx",
+    "e2e/v36-firma-*.spec.ts",
+    "evals/datos/reglas-evidencia-firma.ts"
+  ],
+
+  "pdf-pedido": [
+    "src/lib/pdf/**",
+    "src/components/flujo/DescargaPdf.tsx",
+    "e2e/v36-pdf-*.spec.ts",
+    "evals/datos/reglas-pedido-pdf.ts"
+  ],
+
+  "integrador": [
+    "src/components/flujo/**",
+    "!src/components/flujo/Consentimiento.tsx",
+    "!src/components/flujo/DescargaPdf.tsx",
+    "src/components/momentos/**",
+    "src/components/erp/bordado/**",
+    "!src/components/erp/bordado/portal/**",
+    "e2e/v36-integracion-*.spec.ts"
+  ]
+}

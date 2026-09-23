@@ -235,14 +235,15 @@ export const CENSO: readonly DatoDeNegocio[] = [
   },
   {
     dato: "Existencia en almacén / tienda / traspaso",
-    donde: "src/lib/existencia.ts (regla lista, sin feed)",
+    donde:
+      "src/lib/existencia.ts (regla lista) · datos-reales/negocio/existencias.json (recipiente vacío)",
     estado: "PENDIENTE",
     fuente: "",
     bloquea: "R1 y R2: la regla ya muerde, falta el feed de inventario del ERP",
   },
   {
     dato: "Mapa sucursal -> SucLib (puede surtir de piso)",
-    donde: "src/lib/existencia.ts",
+    donde: "src/lib/existencia.ts · datos-reales/negocio/existencias.json (sucursalesLibres)",
     estado: "PENDIENTE",
     fuente: "",
     bloquea: "R2: sin esto no se sabe si la sucursal puede tomar de tienda",
@@ -423,6 +424,44 @@ export const CENSO: readonly DatoDeNegocio[] = [
     estado: "DEMO",
     fuente: "",
     bloquea: "Declaradas en pantalla y en la ficha; se retiran al cargar pvuTipoTela",
+  },
+
+  // ── v34 · recipientes abiertos el 2026-09-23 ────────────────────────────
+  {
+    /* El archivo SÍ trae los ocho umbrales, y salen de documentación publicada
+     * de Wilcom y de guías de digitalizadores: fuente externa real, no
+     * inventada. Lo que está PENDIENTE es la confirmación, y por eso `fuente`
+     * va vacío: en este censo `fuente` significa fuente de UNITAM. El
+     * documento externo de cada umbral vive en el propio archivo, renglón por
+     * renglón, con `confirmadoConUnitam: false`. */
+    dato: "Umbrales de bordabilidad confirmados con las máquinas de UNITAM",
+    donde: "datos-reales/negocio/bordabilidad.json",
+    estado: "PENDIENTE",
+    fuente: "",
+    bloquea:
+      "Los 8 umbrales que advierten hoy (7 mm de letra block, 4 mm en small block, " +
+      "1 mm de línea, 1.5 mm de satín, 12.5 mm de puntada, 8 colores, 1 mm² de área) " +
+      "son de Wilcom y de guías de digitalizadores, no del área de Bordado de UNITAM: " +
+      "advierten, nunca bloquean",
+  },
+  {
+    dato: "Texto de consentimiento y aviso de trazo biométrico revisados por abogado",
+    donde: "datos-reales/negocio/textos-legales.json",
+    estado: "PENDIENTE",
+    fuente: "",
+    bloquea:
+      "La pantalla de firma corre con un texto provisional marcado como no revisado. " +
+      "Es la pieza legal de los 6 taps intocables: sin revisión de abogado, la evidencia " +
+      "de firma acredita un texto que nadie aprobó",
+  },
+  {
+    dato: "Catálogo de telas por tipo y color (simulador de prenda)",
+    donde: "datos-reales/negocio/telas.json",
+    estado: "PENDIENTE",
+    fuente: "",
+    bloquea:
+      "No hay simulador de prenda sin él, y telas-muestra.json no lo sustituye: " +
+      "son seis playeras de muestra, no un catálogo de telas",
   },
 ];
 

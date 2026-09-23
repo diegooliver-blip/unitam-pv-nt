@@ -1,0 +1,40 @@
+{
+  "origen": "Recipiente abierto por el simulador de prenda. El catalogo de telas por tipo y color NO lo tenemos.",
+  "estado": "PENDIENTE",
+  "fecha": "2026-09-23",
+  "pregunta": "Vaciado del catalogo de telas: que tipos de tela hay, que colores tiene cada uno, y como se llama cada color",
+  "paraQueSirve": "Un futuro simulador que muestre el logotipo sobre la tela y el color reales de la prenda, en vez de sobre un rectangulo de relleno.",
+  "porQueEstaPendiente": "No tenemos el catalogo. Un tipo de tela inventado o un color aproximado es de lo peor que se puede sembrar aqui: decide de que color se ve la prenda en pantalla y contra que fondo se juzga el contraste del hilo. Este archivo se queda con esquema y sin un solo valor hasta que llegue el vaciado.",
+  "quienLoPuedeDar": "UNITAM / sistemas (catalogo del ERP) y area de Bordado",
+  "noConfundirCon": {
+    "archivo": "datos-reales/negocio/telas-muestra.json",
+    "queEsEseArchivo": "La tela de muestra del bordado: la prenda fisica sobre la que el area de Bordado borda la muestra del logotipo y la devuelve a la sucursal. Es un articulo concreto del inventario (ITEMNMBR) que sirve de soporte para ver la muestra.",
+    "queEsEsteArchivo": "El catalogo de telas por TIPO y COLOR con el que se simula la prenda en pantalla.",
+    "porQueNoSirveDeSustituto": "telas-muestra.json trae seis articulos de playera dry action y cinco clases sin articulo. No es un catalogo de tipos de tela, no trae ningun color medible, y no cubre las demas prendas. Usarlo como catalogo de telas del simulador seria presentar seis playeras de muestra como si fueran el universo de telas de UNITAM.",
+    "regla": "Si alguien pide el catalogo de telas del simulador y le entregan telas-muestra.json, la respuesta es que ese dato sigue siendo un hueco."
+  },
+  "esquema": {
+    "tela": {
+      "clave": "clave del tipo de tela en el catalogo de origen",
+      "nombre": "como la nombra la sucursal (el ERP la nombra en pvuTipoTela)",
+      "composicion": "de que esta hecha, si se conoce",
+      "textura": "como se comporta al bordar, en palabras del area de Bordado",
+      "prendasQueLaUsan": "clases de prenda que se fabrican en esta tela",
+      "colores": "arreglo de colores disponibles en esta tela, con la forma de abajo",
+      "estado": "REAL | PENDIENTE",
+      "fuente": "documento y fecha; obligatorio en REAL"
+    },
+    "color": {
+      "clave": "clave del color en el catalogo de origen",
+      "nombre": "como se le dice al color en mostrador",
+      "valorColor": "RGB o hex MEDIDO. null mientras no se mida: no se convierte de memoria ni se estima de una foto",
+      "comoSeMidio": "de donde salio el valorColor (muestra fisica, carta, foto calibrada)",
+      "estado": "REAL | PENDIENTE",
+      "fuente": "documento y fecha; obligatorio en REAL"
+    }
+  },
+  "avisoSobreElValorDeColor": "Mismo problema que el catalogo de hilos IRIS (colores-hilo.json): 301 hilos reales con valorColor vacio en los 301. Un color de tela sin valor medido no se rellena con un hex parecido; se deja en null y la pantalla lo dice.",
+  "telas": [],
+  "catalogoRealCargado": false,
+  "pendiente": "Vaciado del catalogo de telas por tipo y color, con el valor de color medido de cada uno"
+}
