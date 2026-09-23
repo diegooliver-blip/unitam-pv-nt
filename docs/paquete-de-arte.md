@@ -1,0 +1,192 @@
+# El paquete de arte — lo que recibe Diseño
+
+## Qué cambia
+
+Hoy el área de Diseño recibe **una imagen**: el JPEG opaco de 350 px de lado que
+guarda el ERP. Con eso abren Wilcom, se van a 2000 % o 3000 % de zoom para
+encontrar los límites del logotipo y, en la práctica, lo redibujan. Las primeras
+dos horas de su trabajo son recuperar información que el mostrador ya tenía y
+tiró.
+
+A partir de aquí reciben **una carpeta**: el vector a tamaño real con una capa
+por color, sus derivados, el original intacto, la tira de la transformación, la
+ficha completa y una hoja de una página que se puede leer sin abrir nada más.
+
+Lo que **no** cambia: esto no digitaliza el bordado. Ver [Lo que este paquete NO
+hace](#lo-que-este-paquete-no-hace). Está escrito también dentro de la hoja de
+arte, porque la hoja es lo único que llega hasta la máquina.
+
+## La carpeta
+
+El nombre sale de datos, nunca de la hora:
+
+```
+<código>_<cliente>_<técnica>_<ancho>x<alto>mm
+25377_TRANSPORTES-DEL-GOLFO-S-A-DE-C-V_BORDADO_77x76mm
+```
+
+Dos veces el mismo arte producen el mismo nombre. Eso es lo que permite
+encontrar un arte seis meses después sin base de datos, y comparar dos entregas
+para saber si de verdad cambió algo. La medida del nombre es la del **vector**,
+que es la que Wilcom va a leer. Sin nombre de cliente dice `CLIENTE-PENDIENTE` y
+lo levanta como pendiente; no se inventa un cliente para que el nombre se vea
+completo.
+
+El contrato vive en `src/lib/paquete-de-arte.ts` (`PaqueteArte`,
+`ARCHIVOS_DEL_PAQUETE`, `carpetaDelPaquete`). Quien lo cumple es
+`src/lib/paquete-arte/`.
+
+## Qué es cada archivo
+
+| Archivo               | Qué es                                                                                                                                                                                                     | Para qué sirve                                                                                                              |
+| --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `logo.svg`            | **El vector canónico.** En milímetros, ya a la medida final, un `<g>` por color, sin transformaciones, sin trazos, sin degradados, sin bitmaps. El hilo asignado viaja dentro del SVG (`data-hilo-clave`). | Es el archivo que se importa a Wilcom. Todo lo demás es una copia de éste en otro formato.                                  |
+| `logo.pdf`            | El mismo vector, en PDF. La página mide **exactamente** lo que el bordado.                                                                                                                                 | Para Illustrator, CorelDRAW o quien no lea SVG. Impreso al 100 % se mide con una regla.                                     |
+| `logo.eps`            | **Normalmente no está.** Ver [Los huecos declarados](#los-huecos-declarados).                                                                                                                              | —                                                                                                                           |
+| `logo-planos.png`     | El vector rasterizado a 8 px/mm (≈200 dpi), fondo transparente, colores planos.                                                                                                                            | Para ver el arte sin abrir un editor vectorial y para pegarlo en un correo.                                                 |
+| `original.*`          | **El archivo del cliente, intacto**, con su extensión real.                                                                                                                                                | Si algo no cuadra, es contra esto que se compara. No se recorta, no se reencoda.                                            |
+| `transformacion.png`  | La tira: original → recorte → fondo elegido → vector, con rótulos.                                                                                                                                         | Es lo que cuenta la historia. Sin ella, la conversación es «esto no se parece»; con ella es «en el paso 3 se fue tal cosa». |
+| `ficha-logotipo.json` | La Ficha de Logotipo entera, más la carpeta, la lista de archivos y los pendientes.                                                                                                                        | Para leer los mismos datos de la hoja sin confiar en que la hoja se imprimió completa.                                      |
+| `hoja-de-arte.pdf`    | Una página: pendientes en rojo, el logotipo a tamaño real con regla en milímetros, la tabla de hilos con su muestra de color y las advertencias de bordabilidad con su medida.                             | Es lo que se imprime y se lleva a la máquina.                                                                               |
+
+Un archivo que no se pudo generar **no aparece en la lista** y su motivo sube a
+`pendientes`. La lista de `archivos` es la lista real de la carpeta; lo que
+falta se explica, no se disimula dejándolo en la lista.
+
+## La hoja de arte, y por qué está en ese orden
+
+1. **Los pendientes, en rojo, hasta arriba.** Antes del logotipo. Si los hilos
+   salieron de un catálogo de prueba, si la medida no se validó contra el ERP, si
+   la conversión a vector no se pudo declarar fiel: quien va a bordar tiene
+   derecho a saberlo **antes de mirar nada**. Enterarse después de montar el aro
+   es enterarse tarde. Una hoja que calla lo que no sabe es peor que no tener
+   hoja, porque se le cree.
+2. El logotipo **a tamaño real**, con regla en milímetros. Si no cabe a tamaño
+   real, la hoja dice «REDUCIDO AL nn % · NO medir sobre el papel» en rojo, en vez
+   de encoger el logotipo en silencio.
+3. Identificación: carpeta, código, técnica, tamaño, tela de muestra,
+   digitalización, posiciones con su medida y su «NO VALIDADA» cuando aplica.
+4. Hilos por capa, con la muestra de color, el área en mm² y la clave de hilo —o
+   `PENDIENTE` con su razón, que es lo que hay hoy.
+5. Bordabilidad: cada advertencia con la medida real que la disparó («a 7.7 cm de
+   ancho, la parte más delgada queda de 0.5 mm»).
+6. La tira de la transformación.
+7. Lo que este paquete NO hace.
+
+## Cómo se abre en Wilcom
+
+Wilcom EmbroideryStudio trabaja con dos lados: el de gráficos vectoriales
+(CorelDRAW integrado) y el de bordado. El camino es siempre el mismo, aunque los
+nombres exactos de menú cambian entre versiones —e3, e4, e4.5— así que aquí va el
+camino, no el clic:
+
+1. **Entrar por el lado vectorial**, no por el de bordado. Se importa `logo.svg`
+   (o `logo.pdf`) como arte gráfico. Importarlo como imagen de fondo sería volver
+   al problema que este paquete resuelve.
+2. **El texto ya viene en curvas.** No hay fuentes que falten ni texto que se
+   sustituya solo. Lo que era una letra es un contorno.
+3. **Los colores ya vienen separados.** Cada `<g id="color-N">` es una región y
+   una región es un hilo. Sobre píxeles había que adivinar qué mancha era qué;
+   aquí no hay nada que adivinar. El orden de las capas es **por área, de mayor a
+   menor** —los fondos grandes primero—; es un punto de partida razonable, **no**
+   una secuencia de producción.
+4. **Convertir vectores a bordado** con la herramienta de conversión/auto-
+   digitalizado, capa por capa, decidiendo relleno o satín según el área que la
+   hoja de arte ya trae medida en mm².
+5. **No redimensionar después de convertir.** El SVG viene a la medida final a
+   propósito: Wilcom aplica densidades de puntada al convertir, y escalar después
+   multiplica la densidad contra el archivo. Si la medida tiene que cambiar, se
+   cambia **antes** de convertir, o se vuelve a generar el paquete con la medida
+   nueva.
+
+## Lo que este paquete NO hace
+
+Esto es lo que se descubre en la primera entrega si se promete de más, así que va
+escrito aquí y también impreso en la hoja:
+
+- **Underlay.** No se genera. Lo decide el digitalizador según tela y densidad.
+- **Compensación de tirón.** No se aplica. Depende de tela, entretela y máquina.
+- **Secuencia de bordado y trims.** El orden de las capas es por área, no es un
+  orden de producción. Los saltos y cortes no existen en este paquete.
+- **Texto chico.** Las letras por debajo del mínimo bordable se **advierten**, con
+  su medida; no se arreglan ni se agrandan.
+- **Gorras.** La lógica de gorra —dirección de bordado, arranque desde el centro,
+  límites del campo del aro de gorra— no está contemplada en ninguna parte.
+- **Un archivo de bordado terminado.** No hay EMB ni DST. Ninguna herramienta de
+  2026 los resuelve con calidad de producción sin un digitalizador encima.
+
+Lo que se quita es la parte mecánica —redibujar el logotipo, medirlo, separar los
+colores, adivinar la medida—. El oficio se queda donde está.
+
+## Los huecos declarados
+
+Ninguno se rellena a ojo. Todos salen impresos.
+
+- **El EPS nace en `null`.** Escribirlo requiere Ghostscript o Inkscape y en esta
+  máquina no hay ninguno; no se entrega un archivo que nadie pudo abrir para
+  comprobar. En su lugar va `logo.pdf`. Y no se finge un `.ai`: un `.ai` moderno
+  **es** un PDF por dentro, así que renombrar el PDF sería exactamente la clase de
+  mentira pequeña que quema la confianza de Diseño en una sola entrega.
+- **Los hilos no traen clave.** El catálogo real de hilos (los IRIS del NT) tiene
+  el color vacío: no hay un solo RGB con el que emparejar, así que el sistema
+  **no propone hilo**. La tabla de la hoja dice `PENDIENTE · lo elige Diseño` y por
+  qué; no deja la columna en blanco como si nadie hubiera decidido.
+- **Los umbrales de bordabilidad son fuente externa sin confirmar.**
+  `datos-reales/negocio/bordabilidad.json` sale de documentación publicada de
+  Wilcom y de guías de digitalizadores; **nadie los ha medido en las máquinas de
+  UNITAM**. Toda salida lleva esa marca, al pie de la hoja y en las advertencias.
+- **No hay borrador de puntadas.** No hay motor de digitalización ni licencia de
+  uno. `borradorPuntadas` sale en `null` y el paquete lo dice; no se inventa un
+  conteo de puntadas ni un DST que nadie generó. La interfaz
+  (`BorradorDePuntadas`) queda descrita en el contrato para el día que haya motor.
+- **La medida puede no estar validada.** Cuando la posición no tiene máximo
+  capturado en el ERP se usa el lienzo por omisión —el tamaño «chico» real del
+  catálogo, 8 × 7.6 cm— y sale `validado: false`, con su pendiente.
+- **El canal de entrega no está decidido.** Carpeta compartida, correo o un campo
+  del ERP: todavía no se decide. Mientras tanto el paquete se deja en disco y se
+  lista; `EntregaDelPaquete` lo contempla y `zipDelPaquete` produce el zip.
+
+## Cómo se arma, desde código
+
+```ts
+import { prepararPaquete, zipDelPaquete } from "@/lib/paquete-arte";
+
+const listo = await prepararPaquete({
+  ficha, // la Ficha de Logotipo: la ÚNICA fuente
+  arte, // el ArteVectorial que salió del compilador
+  cliente: "TRANSPORTES DEL GOLFO S.A. DE C.V.",
+  original: { nombre: "original.png", bytes },
+  imagenesDeLaTira: { original, recorte, fondo },
+});
+
+listo.paquete.carpeta; // 25377_TRANSPORTES-..._BORDADO_77x76mm
+listo.paquete.pendientes; // lo que va en rojo hasta arriba de la hoja
+listo.contenidos; // [{ nombre, mime, bytes }] — la carpeta real
+await zipDelPaquete(listo);
+```
+
+**Nada se recalcula al empaquetar.** La Ficha es la única fuente de lo que se
+sabe del pedido y el vector es la única fuente de la geometría: aquí no se vuelve
+a medir, no se vuelve a emparejar un hilo y no se vuelve a decidir un fondo. Se
+copia y se declara. Recalcular es como se producen dos verdades del mismo pedido,
+y la segunda siempre aparece cuando ya se bordó con la primera. Lo único que se
+produce al empaquetar son escrituras del mismo dato en otro formato —y la lista
+de las que no se pudieron escribir.
+
+Si la Ficha declara un tamaño y el vector mide más, el paquete **no elige**: sube
+un pendiente que dice que no coinciden y que hay que decidir cuál manda.
+
+## Dónde está cada cosa
+
+| Archivo                                   | Qué resuelve                                                                   |
+| ----------------------------------------- | ------------------------------------------------------------------------------ |
+| `src/lib/paquete-arte/armar.ts`           | Arma el `PaqueteArte`, levanta los pendientes y produce la carpeta completa.   |
+| `src/lib/paquete-arte/hoja.ts`            | La hoja de arte de una página, y el orden de sus bloques.                      |
+| `src/lib/paquete-arte/derivados.ts`       | PDF y PNG del vector; el acta del EPS que no se pudo escribir.                 |
+| `src/lib/paquete-arte/transformacion.ts`  | La tira de cuatro paneles.                                                     |
+| `src/lib/paquete-arte/raster.ts`          | Lee el SVG aplanado y lo vuelve polígonos o píxeles, sin navegador.            |
+| `src/lib/paquete-arte/pdf.ts`             | Escritor de PDF mínimo: sin dependencias nuevas.                               |
+| `src/lib/paquete-arte/png.ts`             | PNG y deflate con `CompressionStream`, el mismo código en Node y en la tablet. |
+| `src/lib/paquete-arte/zip.ts`             | El zip, determinista: sin la hora adentro.                                     |
+| `src/lib/paquete-arte/desde-compilado.ts` | Pega las piezas del compilador en un `ArteVectorial`, sin rellenar huecos.     |
+| `evals/datos/reglas-paquete-arte.ts`      | Las reglas de arriba, probadas. `npm run datos:probar:todo`.                   |
