@@ -111,6 +111,15 @@ type Ctx = {
   setCapturaFirmada: (v: Captura | null) => void;
   evidencia: EvidenciaArmada | null;
   setEvidencia: (v: EvidenciaArmada | null) => void;
+  /* La huella del PDF que se llevó el cliente.
+   *
+   * Vive AQUÍ y no dentro del documento porque un documento no puede contener
+   * su propio hash: calcularlo cambia los bytes que se están calculando. En la
+   * portada va el del `pedido.json` adjunto; este es el del archivo entero, y
+   * es con el que se coteja el PDF que alguien traiga de vuelta dentro de tres
+   * años. Se guarda al generarlo, después de que existe. */
+  pdfGenerado: { sha256: string; bytes: number; en: string } | null;
+  setPdfGenerado: (v: { sha256: string; bytes: number; en: string } | null) => void;
   folio: string | null;
   confirmar: () => string;
   totales: Totales;
@@ -211,6 +220,11 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
   const [paramsFirmados, setParamsFirmados] = useState<ParamsDeFirma | null>(null);
   const [capturaFirmada, setCapturaFirmada] = useState<Captura | null>(null);
   const [evidencia, setEvidencia] = useState<EvidenciaArmada | null>(null);
+  const [pdfGenerado, setPdfGenerado] = useState<{
+    sha256: string;
+    bytes: number;
+    en: string;
+  } | null>(null);
   /* Quitar el trazo tira TODA su evidencia con él.
    *
    * Hay una docena de sitios que hacen `setFirma(null)` cuando algo del pedido
@@ -517,6 +531,8 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
     setCapturaFirmada,
     evidencia,
     setEvidencia,
+    pdfGenerado,
+    setPdfGenerado,
     pagos,
     setPagos,
     folio,

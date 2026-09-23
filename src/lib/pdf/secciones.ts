@@ -1,0 +1,1005 @@
+/* La plantilla del documento que se lleva el cliente.
+ *
+ * QUÉ ES ESTO Y QUÉ NO ES. Este archivo produce el CONTENIDO del PDF —qué
+ * secciones, qué renglones, qué marcas— y no dibuja una sola línea. Dibujar es
+ * `hoja.ts` (el papel) y `generar.ts` (el archivo). La separación no es estética: la regla del dinero se verifica
+ * leyendo ESTE archivo, y si aquí hubiera coordenadas, márgenes y saltos de
+ * página, la verificación se ahogaría en falsos positivos.
+ *
+ * LA REGLA DEL DINERO. Aquí no hay un solo operador aritmético sobre un monto.
+ * Cada cifra sale de `e.cotizacion`, que es lo que contestó el servidor, y se
+ * escribe con `pesos()`. Ni un importe de renglón (cantidad × precio), ni una
+ * suma de cargos, ni un total. Por eso las tablas de prendas imprimen la
+ * cantidad y el precio unitario por separado y el importe de la partida lo
+ * toman de la cotización: hacer la multiplicación aquí sería fabricar una
+ * segunda verdad del mismo pedido.
+ *
+ * LO QUE FALTA SE IMPRIME. Cada renglón puede llevar `marca`: DEMO cuando el
+ * dato no tiene fuente documentada de UNITAM, PENDIENTE cuando el dato no
+ * existe todavía. `marcasDeLasSecciones()` las cuenta, y esa cuenta viaja en
+ * `PedidoPDF.marcasDemo`. Un pedido con huecos que produzca cero marcas es un
+ * generador que se está callando algo.
+ */
+import { SECCIONES_DEL_PDF, type SeccionDelPdf } from "@/lib/pedido-pdf";
+import { bordadosDeRenglon, cargosDe, serviciosDe } from "@/lib/calculo";
+import { SIN_VECTORIZAR } from "@/lib/arte-vectorial";
+import { SIN_CONSTANCIA, SIN_SIMULADOR } from "@/lib/evidencia-preview";
+import { fichaParaImprimir } from "@/lib/ficha-logotipo";
+import { brechasDeLaHoja, direccionFiscalImpresa } from "@/lib/impresion-pedido";
+import { nombreDeLogo } from "@/lib/logos-norte-url";
+import { mm, pesos, tasaEnPorCiento } from "@/lib/pdf/dinero";
+import { SIN_PUBLICAR, type EntradaDelPdf } from "@/lib/pdf/entrada";
+
+/** DEMO: dato sin fuente documentada de UNITAM. PENDIENTE: dato que todavía no
+ *  existe. Las dos se imprimen; ninguna se calla. */
+export type Marca = "DEMO" | "PENDIENTE";
+
+export type Renglon = {
+  etiqueta: string;
+  valor: string;
+  marca?: Marca;
+  /** Por qué está marcado, en palabras de mostrador. Se imprime debajo. */
+  porque?: string;
+};
+
+export type Bloque =
+  | { tipo: "renglones"; titulo?: string; renglones: readonly Renglon[] }
+  | {
+      tipo: "tabla";
+      titulo?: string;
+      columnas: readonly string[];
+      /** Peso relativo de cada columna sobre el ancho útil. */
+      pesos: readonly number[];
+      filas: readonly (readonly string[])[];
+    }
+  | { tipo: "nota"; texto: string; marca?: Marca }
+  /** El vector del cliente, incrustado como vector y a tamaño real. */
+  | { tipo: "vector"; svg: string; anchoMm: number; altoMm: number; pie: string }
+  | { tipo: "imagen"; dataUrl: string; pie: string; anchoMm: number }
+  | { tipo: "monoespaciado"; titulo?: string; texto: string };
+
+export type Seccion = {
+  id: SeccionDelPdf;
+  titulo: string;
+  bloques: readonly Bloque[];
+};
+
+const PENDIENTE = "PENDIENTE";
+
+const vacio = (v: unknown) => String(v ?? "").trim() === "";
+
+/** Un valor que puede faltar. Si falta, sale marcado; nunca sale en blanco. */
+function dato(etiqueta: string, valor: string | null | undefined, porque: string): Renglon {
+  return vacio(valor)
+    ? { etiqueta, valor: PENDIENTE, marca: "PENDIENTE", porque }
+    : { etiqueta, valor: String(valor) };
+}
+
+const si = (v: boolean) => (v ? "sí" : "no");
+
+/* ── 1 · Portada ─────────────────────────────────────────────────────────── */
+
+function portada(e: EntradaDelPdf): Seccion {
+  const t = e.cotizacion.totales;
+  const origen = e.params?.total.origen ?? null;
+  const pub = e.publicacion;
+
+  const renglones: Renglon[] = [
+    { etiqueta: "Folio", valor: e.folio },
+    { etiqueta: "Sucursal", valor: e.encabezado.sucursal },
+    { etiqueta: "Emitido", valor: e.emitidoEn },
+    { etiqueta: "Cliente", valor: e.encabezado.cliente || PENDIENTE },
+    { etiqueta: "Piezas", valor: String(t.prendas) },
+    { etiqueta: "Partidas", valor: String(t.partidas) },
+    { etiqueta: "Total", valor: pesos(t.total) },
+  ];
+
+  /* D8 · El total viene marcado con su origen y así se imprime. Esconder que
+   * lo calculó la tablet sería exactamente lo que la decisión prohíbe. */
+  if (origen === "servidor") {
+    renglones.push({ etiqueta: "Origen del total", valor: "servidor" });
+  } else {
+    renglones.push({
+      etiqueta: "Origen del total",
+      valor: origen ?? PENDIENTE,
+      marca: "PENDIENTE",
+      porque:
+        origen === "calculado-en-la-tablet"
+          ? "El total lo calculó la tablet con la misma lista de precios oficial; todavía no hay servidor que lo confirme (D8)."
+          : "El pedido no trae parámetros firmados, así que no consta de dónde salió el total.",
+    });
+  }
+
+  if (e.cotizacion.preciosCorregidos) {
+    renglones.push({
+      etiqueta: "Precios corregidos",
+      valor: "sí",
+      marca: "PENDIENTE",
+      porque:
+        "Algún precio no coincidía con la Lista de Precios OFICIAL y el servidor lo corrigió antes de cotizar.",
+    });
+  }
+
+  renglones.push(
+    pub && pub.urlFirmada !== SIN_PUBLICAR
+      ? { etiqueta: "Enlace del cliente", valor: pub.urlFirmada }
+      : {
+          etiqueta: "Enlace del cliente",
+          valor: SIN_PUBLICAR,
+          marca: "PENDIENTE",
+          porque:
+            "No hay almacenamiento que publique el archivo con enlace caducable. Hoy el documento se descarga y se comparte desde la tablet.",
+        },
+  );
+
+  const bloques: Bloque[] = [
+    { tipo: "renglones", renglones },
+    {
+      tipo: "nota",
+      texto:
+        "Este documento no contiene su propio SHA-256: un archivo no puede contener un hash de sí mismo. " +
+        "Lo que va impreso arriba es la huella del adjunto pedido.json. La huella del PDF se calcula " +
+        "sobre el archivo ya cerrado y se guarda junto al pedido.",
+    },
+    {
+      tipo: "nota",
+      texto:
+        "Conformidad del archivo: no-verificado. En esta máquina no hay veraPDF ni ningún validador de " +
+        "PDF/A, así que el estándar NO se declara. Escribir PDF/A-3b sin haberlo comprobado sería un dato " +
+        "inventado.",
+      marca: "PENDIENTE",
+    },
+    {
+      tipo: "nota",
+      texto:
+        "Adjuntos recuperables desde el panel del visor: logo.svg (el vector del logotipo, en milímetros " +
+        "y a la medida final) y pedido.json (el pedido completo, para volver a procesarlo sin nosotros).",
+    },
+  ];
+
+  if (e.cotizacion.fallas.length > 0) {
+    bloques.push({
+      tipo: "tabla",
+      titulo: "Lo que el servidor encontró al revalidar",
+      columnas: ["Regla", "Qué pasó"],
+      pesos: [1, 3],
+      filas: e.cotizacion.fallas.map((f) => [
+        String(f.regla),
+        String((f as { que?: string }).que ?? ""),
+      ]),
+    });
+  }
+
+  return { id: "portada", titulo: "Comprobante de pedido", bloques };
+}
+
+/** El renglón con la huella del `pedido.json`. Se agrega DESPUÉS de armar el
+ *  adjunto, porque el adjunto contiene las secciones: si esta huella viviera
+ *  dentro de las secciones, el JSON contendría su propio hash. */
+export function bloqueHuellaDelJson(sha256: string, calculado: boolean): Bloque {
+  return {
+    tipo: "renglones",
+    titulo: "Huella del adjunto",
+    renglones: [
+      calculado
+        ? { etiqueta: "SHA-256 de pedido.json", valor: sha256 }
+        : {
+            etiqueta: "SHA-256 de pedido.json",
+            valor: sha256,
+            marca: "PENDIENTE",
+            porque: "El navegador no dio crypto.subtle y la huella no se pudo calcular.",
+          },
+    ],
+  };
+}
+
+/* ── 2 · Cliente ─────────────────────────────────────────────────────────── */
+
+function cliente(e: EntradaDelPdf): Seccion {
+  const c = e.encabezado;
+  const renglones: Renglon[] = [
+    dato("Clave", c.clienteClave, "El pedido se levantó sin clave de cliente."),
+    dato("Nombre", c.cliente, "El pedido se levantó sin nombre de cliente."),
+    dato("RFC", c.rfc, "El SAT lo exige para facturar. Sin RFC no hay factura."),
+    dato(
+      "Régimen fiscal",
+      c.regimenFiscal,
+      "Requisito del CFDI 4.0. Sin él la factura se rechaza.",
+    ),
+    dato("Uso de CFDI", c.usoCfdi, "Requisito del CFDI 4.0. Sin él la factura se rechaza."),
+    dato("Tipo de persona", c.tipoPersona, "No se capturó."),
+    dato("Correo", c.correo, "Sin correo el documento no se puede enviar."),
+    dato("Teléfono", c.telefono, "Sin teléfono no hay a quién avisarle de la entrega."),
+    dato("Orden de compra", c.ordenCompra, "El cliente de empresa paga contra su orden de compra."),
+    dato("Agente", c.agente, "No quedó registrado quién levantó el pedido."),
+    { etiqueta: "Lista de precios", valor: c.lista },
+    { etiqueta: "Condición de pago", valor: c.condicionPago },
+    { etiqueta: "Tipo de documento", valor: c.tipoDocumento },
+    { etiqueta: "Cliente registrado", valor: si(c.registrado) },
+  ];
+  return { id: "cliente", titulo: "Cliente", bloques: [{ tipo: "renglones", renglones }] };
+}
+
+/* ── 3 · Prendas ─────────────────────────────────────────────────────────── */
+
+function prendas(e: EntradaDelPdf): Seccion {
+  const bloques: Bloque[] = [];
+
+  if (e.partidas.length === 0) {
+    bloques.push({ tipo: "nota", texto: "El pedido no trae partidas.", marca: "PENDIENTE" });
+  }
+
+  e.partidas.forEach((p, i) => {
+    const cot = e.cotizacion.partidas[i];
+    bloques.push({
+      tipo: "renglones",
+      titulo: `Partida ${i + 1} · ${p.modelo}`,
+      renglones: [
+        { etiqueta: "Descripción", valor: p.descripcion },
+        { etiqueta: "Color", valor: p.color || PENDIENTE },
+        { etiqueta: "Género / material", valor: `${p.genero || "—"} / ${p.material || "—"}` },
+        { etiqueta: "Manga de fábrica", valor: p.mangaBase || "—" },
+        { etiqueta: "Lista", valor: p.lista },
+        { etiqueta: "Maquila / MC", valor: si(p.mc) },
+        /* El importe sale de la cotización del servidor. Aquí NO se multiplica
+         * cantidad por precio: esa cuenta ya la hizo quien tenía que hacerla. */
+        cot
+          ? { etiqueta: "Importe de la partida", valor: pesos(cot.importe) }
+          : {
+              etiqueta: "Importe de la partida",
+              valor: PENDIENTE,
+              marca: "PENDIENTE",
+              porque: "La cotización del servidor no trae esta partida.",
+            },
+      ],
+    });
+
+    bloques.push({
+      tipo: "tabla",
+      columnas: ["SKU", "Talla", "Cant.", "Precio unitario", "Manga", "Recorte"],
+      pesos: [2.2, 1, 0.8, 1.4, 1, 0.9],
+      filas: p.renglones.map((r) => [
+        r.sku,
+        r.talla,
+        String(r.cantidad),
+        pesos(r.precio),
+        r.manga,
+        si(r.recorte),
+      ]),
+    });
+  });
+
+  return { id: "prendas", titulo: "Prendas", bloques };
+}
+
+/* ── 4 · La transformación del logotipo ──────────────────────────────────── */
+
+/* ESTA ES LA SECCIÓN POR LA QUE EXISTE EL DOCUMENTO. El cliente trajo una foto
+ * de su logotipo y se lleva un vector. Todo lo que pasó en medio —qué se
+ * recortó, qué se hizo con el fondo y por qué, con qué fidelidad quedó— se
+ * imprime aquí, en orden, con el vector incrustado a tamaño real. */
+function transformacion(e: EntradaDelPdf): Seccion {
+  const bloques: Bloque[] = [];
+  const a = e.arte;
+  const f = e.ficha;
+
+  if (!a && !f) {
+    return {
+      id: "transformacion-del-logotipo",
+      titulo: "Transformación del logotipo",
+      bloques: [
+        {
+          tipo: "nota",
+          texto: "Este pedido no lleva arte del cliente: no hay logotipo que transformar.",
+        },
+      ],
+    };
+  }
+
+  /* 00-original > 01-recorte */
+  if (f?.imagen.original) {
+    bloques.push({
+      tipo: "imagen",
+      dataUrl: f.imagen.original,
+      anchoMm: 55,
+      pie: "00-original · el archivo tal como lo entregó el cliente",
+    });
+  } else {
+    bloques.push({
+      tipo: "nota",
+      texto: "00-original: no se conservó la imagen original en la ficha.",
+      marca: "PENDIENTE",
+    });
+  }
+
+  if (f?.imagen.recortada) {
+    bloques.push({
+      tipo: "imagen",
+      dataUrl: f.imagen.recortada,
+      anchoMm: 55,
+      pie:
+        "01-recorte · el logotipo encuadrado y enderezado. Es la referencia contra la que se mide la fidelidad" +
+        (f.imagen.tolerancia == null ? "" : ` · tolerancia ${f.imagen.tolerancia}`),
+    });
+  } else {
+    bloques.push({
+      tipo: "nota",
+      texto: "01-recorte: no se conservó el recorte en la ficha.",
+      marca: "PENDIENTE",
+    });
+  }
+
+  if (a) {
+    bloques.push({
+      tipo: "renglones",
+      titulo: "Detección del logotipo dentro de la foto",
+      renglones: [
+        {
+          etiqueta: "Caja",
+          valor: `x ${a.deteccion.caja.x}, y ${a.deteccion.caja.y}, ancho ${a.deteccion.caja.w}, alto ${a.deteccion.caja.h}`,
+        },
+        { etiqueta: "Confianza", valor: a.deteccion.confianza.toFixed(2) },
+        a.deteccion.confirmadaPorPersona
+          ? { etiqueta: "Confirmada por una persona", valor: "sí" }
+          : {
+              etiqueta: "Confirmada por una persona",
+              valor: "no",
+              marca: "PENDIENTE",
+              porque: "El encuadre no se confirmó en pantalla: el recorte puede estar mal.",
+            },
+        { etiqueta: "Etiqueta", valor: a.deteccion.etiqueta || "—" },
+        { etiqueta: "Texto leído", valor: a.deteccion.texto ?? "—" },
+        a.deteccion.marcaTerceros
+          ? {
+              etiqueta: "Marca de terceros",
+              valor: "el detector creyó ver una marca registrada de un tercero",
+              marca: "PENDIENTE",
+              porque: "Es informativo: no bloquea. Confirmar que el cliente puede usar ese arte.",
+            }
+          : { etiqueta: "Marca de terceros", valor: "no se detectó" },
+        {
+          etiqueta: "Geometría",
+          valor:
+            a.geometria === "exacta" ? "exacta" : "aproximada (el logotipo venía sobre tela curva)",
+        },
+      ],
+    });
+
+    /* El fondo: la decisión, la propuesta y la razón escrita. Quien reciba el
+     * arte tiene derecho a saber que el fondo se quitó a propósito. */
+    bloques.push({
+      tipo: "renglones",
+      titulo: "El fondo",
+      renglones: [
+        { etiqueta: "Decisión de la persona", valor: a.fondo.decision },
+        { etiqueta: "Lo que propuso el sistema", valor: a.fondo.propuesta },
+        { etiqueta: "Razón", valor: a.fondo.razon || PENDIENTE },
+        { etiqueta: "Siguió la propuesta", valor: si(a.fondo.siguioPropuesta) },
+      ],
+    });
+
+    /* El vector limpio, incrustado como VECTOR y a tamaño real. */
+    if (a.vector.svg) {
+      bloques.push({
+        tipo: "vector",
+        svg: a.vector.svg,
+        anchoMm: a.vector.anchoMm,
+        altoMm: a.vector.altoMm,
+        pie: `logo.svg · ${a.vector.anchoMm.toFixed(1)} × ${a.vector.altoMm.toFixed(1)} mm a tamaño real · ${a.vector.nodos} nodos · ${a.vector.capas.length} color(es)`,
+      });
+    } else {
+      bloques.push({
+        tipo: "nota",
+        texto: `El compilador no pudo entregar vector: ${SIN_VECTORIZAR}. El arte viaja marcado y Diseño lo recibe con esa marca.`,
+        marca: "PENDIENTE",
+      });
+    }
+
+    bloques.push({
+      tipo: "tabla",
+      titulo: "Los colores del vector, en el orden en que se bordan",
+      columnas: ["Capa", "Hex", "Área mm²", "Hilo", "Origen", "Confianza"],
+      pesos: [1, 1, 1, 2.2, 1, 1],
+      filas: a.vector.capas.map((c) => [
+        c.id,
+        c.hex,
+        c.areaMm2.toFixed(2),
+        c.hiloClave ? `${c.hiloNombre ?? ""} (${c.hiloClave})` : "sin hilo",
+        c.origen,
+        c.confianza == null ? PENDIENTE : c.confianza.toFixed(2),
+      ]),
+    });
+
+    bloques.push({
+      tipo: "renglones",
+      titulo: "El sello de fidelidad",
+      renglones: [
+        { etiqueta: "Veredicto", valor: a.fidelidad.veredicto },
+        { etiqueta: "Motivo", valor: a.fidelidad.motivo },
+        {
+          etiqueta: "Traslape por color (IoU)",
+          valor:
+            a.fidelidad.iouPorColor == null ? "no se midió" : a.fidelidad.iouPorColor.toFixed(3),
+        },
+        {
+          etiqueta: "Parecido perceptual",
+          valor: a.fidelidad.perceptual == null ? "no se midió" : a.fidelidad.perceptual.toFixed(3),
+        },
+        { etiqueta: "Lectura del texto", valor: textoDeLaLectura(a.fidelidad.texto) },
+        { etiqueta: "Redibujo generativo", valor: a.redibujo },
+        { etiqueta: "Versión del compilador", valor: a.version },
+      ],
+    });
+
+    if (a.fidelidad.veredicto !== "fiel") {
+      bloques.push({
+        tipo: "nota",
+        texto: `El sello de fidelidad no dice "fiel", dice "${a.fidelidad.veredicto}". Revisar el vector antes de mandarlo a bordar.`,
+        marca: "PENDIENTE",
+      });
+    }
+
+    bloques.push({
+      tipo: "renglones",
+      titulo: "El lienzo con el que se midió",
+      renglones: [
+        { etiqueta: "Posición", valor: a.lienzo.posicion || "—" },
+        { etiqueta: "Máximo de ancho", valor: mm(a.lienzo.maxAnchoMm) },
+        { etiqueta: "Máximo de alto", valor: mm(a.lienzo.maxAltoMm) },
+        a.lienzo.validado
+          ? { etiqueta: "Máximo validado", valor: "sí" }
+          : {
+              etiqueta: "Máximo validado",
+              valor: "no",
+              marca: "PENDIENTE",
+              porque: "El máximo de esa posición es PENDIENTE y se usó el lienzo por omisión.",
+            },
+      ],
+    });
+
+    if (a.advertencias.length > 0) {
+      bloques.push({
+        tipo: "tabla",
+        titulo: "Advertencias de bordabilidad (advierten, no bloquean)",
+        columnas: ["Código", "Severidad", "Qué dice"],
+        pesos: [1.3, 0.8, 4],
+        filas: a.advertencias.map((w) => [w.codigo, w.severidad, w.mensaje]),
+      });
+    }
+
+    const pasos = Object.entries(a.pasos);
+    if (pasos.length > 0) {
+      bloques.push({
+        tipo: "tabla",
+        titulo: "Las paradas del arte, con su huella",
+        columnas: ["Paso", "Archivo", "SHA-256", "ms"],
+        pesos: [1.2, 1.6, 3.4, 0.7],
+        filas: pasos.map(([paso, h]) => [paso, h.ruta, h.sha256, String(h.ms)]),
+      });
+    }
+
+    bloques.push({
+      tipo: "renglones",
+      titulo: "Derivados para Diseño",
+      renglones: [
+        derivado("PDF del vector", a.vector.derivados.pdf),
+        derivado("EPS", a.vector.derivados.eps),
+        derivado("Planos PNG", a.vector.derivados.planosPng),
+        derivado("Vista previa PNG", a.vector.derivados.previewPng),
+      ],
+    });
+
+    if (a.correcciones.length > 0) {
+      bloques.push({
+        tipo: "tabla",
+        titulo: "Lo que corrigió una persona",
+        columnas: ["Paso", "Cuándo"],
+        pesos: [2, 3],
+        filas: a.correcciones.map((c) => [c.paso, c.en]),
+      });
+    }
+  }
+
+  if (f) {
+    const impresa = fichaParaImprimir(f);
+    bloques.push({
+      tipo: "renglones",
+      titulo: "Ficha de logotipo",
+      renglones: impresa.encabezado.map((r) => ({ etiqueta: r.etiqueta, valor: r.valor })),
+    });
+    if (impresa.pendientes.length > 0) {
+      bloques.push({
+        tipo: "renglones",
+        titulo: "Lo que la ficha NO da por validado",
+        renglones: impresa.pendientes.map((p, i) => ({
+          etiqueta: `Pendiente ${i + 1}`,
+          valor: p,
+          marca: "PENDIENTE" as const,
+        })),
+      });
+    }
+  }
+
+  return { id: "transformacion-del-logotipo", titulo: "Transformación del logotipo", bloques };
+}
+
+function derivado(etiqueta: string, valor: string | null): Renglon {
+  return valor
+    ? { etiqueta, valor }
+    : {
+        etiqueta,
+        valor: PENDIENTE,
+        marca: "PENDIENTE",
+        porque: "Sin Inkscape ni Ghostscript en el contenedor, este derivado no se pudo generar.",
+      };
+}
+
+function textoDeLaLectura(t: {
+  estado: string;
+  motivo?: string;
+  original?: string;
+  salida?: string;
+  levenshtein?: number;
+  palabrasGanadas?: number;
+  palabrasPerdidas?: number;
+}): string {
+  if (t.estado === "no-aplica") return "no aplica (el original no trae texto)";
+  if (t.estado === "no-concluyente") return `no concluyente — ${t.motivo ?? ""}`;
+  return `medida · distancia máx. por palabra ${t.levenshtein} · ganadas ${t.palabrasGanadas} · perdidas ${t.palabrasPerdidas}`;
+}
+
+/* ── 5 · Bordado ─────────────────────────────────────────────────────────── */
+
+function bordado(e: EntradaDelPdf): Seccion {
+  const bloques: Bloque[] = [];
+  const filas: string[][] = [];
+
+  for (const p of e.partidas) {
+    for (const r of p.renglones) {
+      for (const [posicion, el] of Object.entries(r.elecciones)) {
+        if (!el.logo && !el.texto.texto.trim()) continue;
+        filas.push([
+          p.modelo,
+          r.talla,
+          posicion,
+          el.modo === "texto"
+            ? `texto: ${el.texto.texto}`
+            : nombreDeLogo(el.logo, el.logoNombre, "arte del cliente"),
+          el.tipo,
+          el.tamano,
+          el.nota ?? "",
+        ]);
+      }
+    }
+  }
+
+  if (filas.length === 0) {
+    bloques.push({ tipo: "nota", texto: "Este pedido no lleva bordado." });
+  } else {
+    bloques.push({
+      tipo: "tabla",
+      titulo: "Qué va bordado, en qué prenda, en qué talla y DÓNDE",
+      columnas: ["Modelo", "Talla", "Posición", "Logotipo o texto", "Técnica", "Tamaño", "Nota"],
+      pesos: [1.4, 0.6, 1.6, 2, 1.4, 0.9, 2],
+      filas,
+    });
+  }
+
+  const conArte = e.partidas.some((p) =>
+    p.renglones.some((r) => bordadosDeRenglon(r).some((b) => b.arteDelCliente)),
+  );
+  if (conArte) {
+    bloques.push({
+      tipo: "nota",
+      texto:
+        "Hay arte del cliente en este pedido: dispara digitalización y pasa por el compilador.",
+    });
+  }
+
+  if (e.ficha) {
+    const impresa = fichaParaImprimir(e.ficha);
+    if (impresa.posiciones.length > 0) {
+      bloques.push({
+        tipo: "renglones",
+        titulo: "Medidas por posición",
+        renglones: impresa.posiciones.map((r) =>
+          r.valor.includes("NO VALIDADA")
+            ? {
+                etiqueta: r.etiqueta,
+                valor: r.valor,
+                marca: "PENDIENTE" as const,
+                porque: "El máximo de esa posición no está cargado.",
+              }
+            : { etiqueta: r.etiqueta, valor: r.valor },
+        ),
+      });
+    }
+    if (impresa.hilos.length > 0) {
+      bloques.push({
+        tipo: "renglones",
+        titulo: "Mapa de hilos",
+        renglones: impresa.hilos.map((r) => ({ etiqueta: r.etiqueta, valor: r.valor })),
+      });
+    }
+  }
+
+  return { id: "bordado", titulo: "Bordado", bloques };
+}
+
+/* ── 6 · Simulación en tela ──────────────────────────────────────────────── */
+
+function simulacion(e: EntradaDelPdf): Seccion {
+  const s = e.simulacion;
+  if (!s) {
+    return {
+      id: "simulacion-en-tela",
+      titulo: "Simulación en tela",
+      bloques: [
+        {
+          tipo: "nota",
+          texto: `El simulador sobre tela todavía no existe. Por eso la huella del simulador de la firma dice "${SIN_SIMULADOR}", y así se imprime.`,
+          marca: "PENDIENTE",
+        },
+      ],
+    };
+  }
+
+  const bloques: Bloque[] = [
+    {
+      tipo: "renglones",
+      renglones: [
+        { etiqueta: "Tipo de tela", valor: s.telaTipo },
+        { etiqueta: "Color", valor: `${s.telaColorClave} · ${s.telaColorHex}` },
+        s.texturaProcedencia === "REAL"
+          ? { etiqueta: "Procedencia de la textura", valor: "REAL" }
+          : {
+              etiqueta: "Procedencia de la textura",
+              valor: s.texturaProcedencia,
+              marca: s.texturaProcedencia === "DEMO" ? ("DEMO" as const) : ("PENDIENTE" as const),
+              porque:
+                "No hay escaneos de las telas reales de UNITAM: la textura no sale de una fuente documentada.",
+            },
+        { etiqueta: "Escala", valor: `${s.pxPorMm} px por mm` },
+        { etiqueta: "Motor / catálogo", valor: `${s.versionMotor} / ${s.versionCatalogo}` },
+        { etiqueta: "Huella del PNG", valor: s.sha256Preview },
+        { etiqueta: "Promovida a tela de muestra", valor: si(s.usadaComoTelaMuestra) },
+      ],
+    },
+  ];
+
+  if (s.capturaPng) {
+    bloques.push({
+      tipo: "imagen",
+      dataUrl: s.capturaPng,
+      anchoMm: 70,
+      pie: "La captura del simulador, tal como se le mostró al cliente. No se regenera.",
+    });
+  }
+
+  return { id: "simulacion-en-tela", titulo: "Simulación en tela", bloques };
+}
+
+/* ── 7 · Cargos y totales ────────────────────────────────────────────────── */
+
+/* TODO LO QUE SE COBRA SALE DE `e.cotizacion`. La única cosa que este bloque
+ * consulta del motor compartido es CUÁL cargo es DEMO —una clasificación, no
+ * un monto— y el detalle de las digitalizaciones, que el servidor suma dentro
+ * de `cargos` pero no desglosa. */
+function cargos(e: EntradaDelPdf): Seccion {
+  const t = e.cotizacion.totales;
+  const bloques: Bloque[] = [];
+
+  const demos = new Set<string>();
+  for (const p of e.partidas) {
+    for (const c of cargosDe(p)) if (c.demo) demos.add(c.concepto);
+  }
+
+  const filas: string[][] = [];
+  const marcados: string[] = [];
+  e.cotizacion.partidas.forEach((p, i) => {
+    for (const c of p.cargos) {
+      filas.push([`Partida ${i + 1} · ${p.modelo}`, c.concepto, pesos(c.monto)]);
+      if (demos.has(c.concepto)) marcados.push(c.concepto);
+    }
+  });
+  for (const s of serviciosDe(e.partidas as Parameters<typeof serviciosDe>[0])) {
+    filas.push(["Pedido", s.concepto, pesos(s.monto)]);
+  }
+
+  if (filas.length > 0) {
+    bloques.push({
+      tipo: "tabla",
+      titulo: "Cargos",
+      columnas: ["Dónde", "Concepto", "Monto"],
+      pesos: [2, 3.4, 1.2],
+      filas,
+    });
+  }
+
+  for (const concepto of marcados) {
+    bloques.push({
+      tipo: "nota",
+      texto: `«${concepto}» es un cargo DEMO: su tarifa no sale de ninguna fuente documentada de UNITAM.`,
+      marca: "DEMO",
+    });
+  }
+
+  bloques.push({
+    tipo: "renglones",
+    titulo: "Totales, tal como los devolvió el servidor",
+    renglones: [
+      { etiqueta: "Prendas", valor: pesos(t.subtotalPrendas) },
+      { etiqueta: "Bordados", valor: pesos(t.subtotalBordados) },
+      { etiqueta: "Cintas", valor: pesos(t.subtotalCintas) },
+      { etiqueta: "Cargos y servicios", valor: pesos(t.cargos) },
+      { etiqueta: "Subtotal", valor: pesos(t.subtotal) },
+      { etiqueta: `IVA ${tasaEnPorCiento(t.tasaIva)}`, valor: pesos(t.iva) },
+      { etiqueta: "TOTAL", valor: pesos(t.total) },
+      { etiqueta: "Logotipos bordados", valor: String(t.totalLogotipos) },
+      { etiqueta: "Partidas de maquila (MC)", valor: String(t.totalMC) },
+      t.pesoKg == null
+        ? {
+            etiqueta: "Peso del pedido",
+            valor: PENDIENTE,
+            marca: "PENDIENTE" as const,
+            porque: "No existe peso por SKU en ninguna fuente real. No se estima.",
+          }
+        : { etiqueta: "Peso del pedido", valor: `${t.pesoKg} kg` },
+    ],
+  });
+
+  bloques.push({
+    tipo: "nota",
+    texto:
+      "Ninguna de estas cifras se calculó al imprimir. El documento las recibe ya calculadas y solo las escribe: " +
+      "si el papel pudiera sumar, podría diferir del mostrador.",
+  });
+
+  return { id: "cargos", titulo: "Cargos y totales", bloques };
+}
+
+/* ── 8 · Entrega ─────────────────────────────────────────────────────────── */
+
+function entrega(e: EntradaDelPdf): Seccion {
+  const d = e.entrega;
+  const bloques: Bloque[] = [];
+
+  const renglones: Renglon[] = [
+    { etiqueta: "Tipo", valor: d.tipo === "TIENDA" ? "recoge en tienda" : "envío a domicilio" },
+    dato("Fecha comprometida", d.fechaEntrega, "La fecha de entrega no quedó registrada."),
+    d.fechaAceptada
+      ? { etiqueta: "Fecha aceptada por el cliente", valor: "sí" }
+      : {
+          etiqueta: "Fecha aceptada por el cliente",
+          valor: "no",
+          marca: "PENDIENTE",
+          porque: "El cliente no confirmó la fecha: se acordó en voz alta y no consta.",
+        },
+    { etiqueta: "Surtido parcial", valor: si(e.opciones.surtirParcial) },
+    { etiqueta: "Prendas dañadas", valor: si(e.opciones.prendasDanadas) },
+  ];
+
+  if (d.tipo === "DOMICILIO") {
+    /* Se arma con la MISMA función que arma la dirección del papel del ERP,
+     * para que la caja no viaje con dos direcciones distintas. `pais` y
+     * `referencia` van vacíos porque la `Entrega` de la plataforma no los
+     * tiene: es un hueco declarado, no un «México» inventado. */
+    const dir = direccionFiscalImpresa({
+      rfc: e.encabezado.rfc,
+      calle: [d.calle, d.numExt, d.numInt ? `int. ${d.numInt}` : "", d.colonia]
+        .filter((x) => String(x).trim() !== "")
+        .join(" "),
+      ciudad: d.municipio,
+      estado: d.estado,
+      codigoPostal: d.codigoPostal,
+      pais: "",
+      referencia: "",
+    })
+      .map((l) => l.trim())
+      .filter((l) => l !== "" && l !== "RFC:")
+      .join("\n");
+    renglones.push(
+      dato("Domicilio", dir, "El papel que acompaña la caja es el que lee la paquetería."),
+      dato("Atención a", d.atencionA, "La paquetería llega y no sabe a quién entregar."),
+      dato("Teléfono de entrega", d.telefono, "Sin teléfono la paquetería no puede avisar."),
+      dato("Paquetería", d.paqueteria, "Nadie sabe a qué mensajería entregar la caja."),
+    );
+  }
+
+  bloques.push({ tipo: "renglones", renglones });
+
+  if (e.observaciones.trim()) {
+    bloques.push({ tipo: "nota", texto: e.observaciones });
+  }
+
+  /* LO QUE EL PAPEL DEL ERP LLEVA Y ESTE DOCUMENTO NO PUEDE LLEVAR.
+   *
+   * Ojo con cuál de las dos listas se imprime aquí. `faltantesDeLaHoja()` son
+   * los campos que la HOJA DE SUCURSAL (`DocumentoPedido.tsx`) se deja en la
+   * impresora aunque el dato exista: la orden de compra, el domicilio, la
+   * posición del bordado. Este documento SÍ los imprime, así que listarlos
+   * aquí sería declarar un hueco que no existe —mentir hacia el otro lado, que
+   * también es mentir—.
+   *
+   * `brechasDeLaHoja()` son los campos donde la plataforma NO TIENE EL DATO:
+   * cuántas piezas hay surtidas, en qué ubicación de almacén, la lista de
+   * nombres bordados pieza por pieza. Esos sí faltan aquí, y por eso son los
+   * que se imprimen: quien reciba este comprobante tiene derecho a saber en
+   * qué se queda corto contra la orden de trabajo del ERP. */
+  const brechas = brechasDeLaHoja();
+  if (brechas.length > 0) {
+    bloques.push({
+      tipo: "renglones",
+      titulo: "Lo que la orden de trabajo del ERP lleva y este documento todavía no tiene",
+      renglones: brechas.map((c) => ({
+        etiqueta: c.que,
+        valor: c.brecha,
+        marca: "PENDIENTE" as const,
+      })),
+    });
+  }
+
+  return { id: "entrega", titulo: "Entrega", bloques };
+}
+
+/* ── 9 · Firma y evidencia ───────────────────────────────────────────────── */
+
+function firma(e: EntradaDelPdf): Seccion {
+  const bloques: Bloque[] = [];
+  const ev = e.evidencia;
+
+  if (e.trazoSvg) {
+    bloques.push({
+      tipo: "vector",
+      svg: e.trazoSvg,
+      anchoMm: 70,
+      altoMm: 30,
+      pie: "El trazo de la firma, en vectores.",
+    });
+  } else if (e.firmaPng) {
+    bloques.push({
+      tipo: "imagen",
+      dataUrl: e.firmaPng,
+      anchoMm: 70,
+      pie: "El trazo de la firma, tal como lo capturó el lienzo.",
+    });
+    bloques.push({
+      tipo: "nota",
+      texto:
+        "El trazo se imprime desde el PNG que guardó el lienzo. La versión en vectores del trazo todavía no se genera.",
+      marca: "PENDIENTE",
+    });
+  } else {
+    bloques.push({ tipo: "nota", texto: "Este pedido no trae firma.", marca: "PENDIENTE" });
+  }
+
+  if (e.consentimiento) {
+    bloques.push({
+      tipo: "renglones",
+      titulo: "Consentimiento",
+      renglones: [
+        { etiqueta: "Versión", valor: e.consentimiento.version },
+        { etiqueta: "Aceptado", valor: e.consentimiento.aceptadoEn },
+      ],
+    });
+    /* El texto EXACTO que se mostró, no una referencia a él. */
+    bloques.push({ tipo: "nota", texto: e.consentimiento.texto });
+  } else {
+    bloques.push({
+      tipo: "nota",
+      texto: "No consta el texto de consentimiento que se le mostró al cliente.",
+      marca: "PENDIENTE",
+    });
+  }
+
+  if (ev) {
+    bloques.push({
+      tipo: "renglones",
+      titulo: "Los tres hashes",
+      renglones: [
+        ev.sha256Preview === SIN_SIMULADOR
+          ? {
+              etiqueta: "Simulación (preview)",
+              valor: SIN_SIMULADOR,
+              marca: "PENDIENTE",
+              porque: "El simulador sobre tela no existe todavía. El hueco se declara.",
+            }
+          : { etiqueta: "Simulación (preview)", valor: ev.sha256Preview },
+        { etiqueta: "Posición sobre la prenda", valor: ev.sha256Posicion },
+        { etiqueta: "Parámetros del pedido", valor: ev.sha256Params },
+        { etiqueta: "Folio provisional", valor: ev.folioProvisional },
+        { etiqueta: "Hora del cliente", valor: ev.timestampCliente },
+      ],
+    });
+    bloques.push({ tipo: "monoespaciado", titulo: "Lo que se firmó (payload)", texto: ev.payload });
+    bloques.push({ tipo: "monoespaciado", titulo: "Parámetros (params)", texto: ev.params });
+
+    if (ev.avisos.length > 0) {
+      bloques.push({
+        tipo: "renglones",
+        titulo: "Lo que la evidencia dice en voz alta",
+        renglones: ev.avisos.map((a, i) => ({
+          etiqueta: `Aviso ${i + 1}`,
+          valor: a,
+          marca: "PENDIENTE" as const,
+        })),
+      });
+    }
+  } else {
+    bloques.push({
+      tipo: "nota",
+      texto: "Este pedido no trae evidencia de firma armada.",
+      marca: "PENDIENTE",
+    });
+  }
+
+  bloques.push({
+    tipo: "renglones",
+    titulo: "Sello del servidor",
+    renglones: [
+      {
+        etiqueta: "Constancia de conservación NOM-151",
+        valor: SIN_CONSTANCIA,
+        marca: "PENDIENTE",
+        porque:
+          "No hay Prestador de Servicios de Certificación contratado, así que el payload no se sella.",
+      },
+    ],
+  });
+
+  bloques.push({
+    tipo: "nota",
+    texto:
+      "Alcance legal, sin adornos: firma electrónica simple con evidencia (Código de Comercio, arts. 89, " +
+      "89 bis, 90, 93 y 97). Prueba que el cliente aprobó esta previsualización y estas cantidades. No es " +
+      "la e.firma del SAT y no pretende serlo.",
+  });
+
+  return { id: "firma-y-evidencia", titulo: "Firma y evidencia", bloques };
+}
+
+/* ── El documento completo ───────────────────────────────────────────────── */
+
+const CONSTRUCTORES: Record<SeccionDelPdf, (e: EntradaDelPdf) => Seccion> = {
+  portada,
+  cliente,
+  prendas,
+  "transformacion-del-logotipo": transformacion,
+  bordado,
+  "simulacion-en-tela": simulacion,
+  cargos,
+  entrega,
+  "firma-y-evidencia": firma,
+};
+
+/** Las nueve secciones, en el orden de `SECCIONES_DEL_PDF`. Siempre las nueve:
+ *  una sección que falta es una pregunta sin contestar. */
+export function armarSecciones(e: EntradaDelPdf): Seccion[] {
+  return SECCIONES_DEL_PDF.map((id) => CONSTRUCTORES[id](e));
+}
+
+/** Cuántas marcas DEMO o PENDIENTE salieron impresas. */
+export function marcasDeLasSecciones(secciones: readonly Seccion[]): number {
+  let n = 0;
+  for (const s of secciones) {
+    for (const b of s.bloques) {
+      if (b.tipo === "renglones") n += b.renglones.filter((r) => r.marca).length;
+      else if (b.tipo === "nota" && b.marca) n += 1;
+    }
+  }
+  return n;
+}
+
+/** Las secciones sin los binarios, para que quepan en `pedido.json`. Las
+ *  imágenes y el vector ya viajan en el PDF y en el adjunto `logo.svg`;
+ *  duplicarlos en base64 reventaría el tope de peso. */
+export function seccionesParaJson(secciones: readonly Seccion[]): Seccion[] {
+  return secciones.map((s) => ({
+    ...s,
+    bloques: s.bloques.map((b) => {
+      if (b.tipo === "imagen") return { ...b, dataUrl: "[imagen incrustada en el PDF]" };
+      if (b.tipo === "vector") return { ...b, svg: "adjunto:logo.svg" };
+      return b;
+    }),
+  }));
+}

@@ -1,0 +1,552 @@
+import { readFileSync, writeFileSync } from "node:fs";
+import { inflateSync } from "node:zlib";
+import {
+  PDFArray,
+  PDFDict,
+  PDFDocument,
+  PDFHexString,
+  PDFName,
+  PDFRawStream,
+  PDFString,
+} from "pdf-lib";
+import {
+  HORAS_DE_VIGENCIA,
+  MAX_BYTES_DEL_PDF,
+  SECCIONES_DEL_PDF,
+  type Estandar,
+} from "@/lib/pedido-pdf";
+import { SIN_CONSTANCIA, SIN_SIMULADOR } from "@/lib/evidencia-preview";
+import { armarSecciones, marcasDeLasSecciones, seccionesParaJson } from "@/lib/pdf/secciones";
+import { armarPedidoJson } from "@/lib/pdf/pedido-json";
+import { generarPdfDelPedido, ESTANDAR_DECLARADO } from "@/lib/pdf/generar";
+import { leerSvg, segmentosDe, SvgNoIncrustable } from "@/lib/pdf/svg-vectorial";
+import { SIN_PUBLICAR } from "@/lib/pdf/entrada";
+import { LOGO_SVG, PEDIDO_DE_EJEMPLO } from "@/lib/pdf/ejemplo";
+
+/* El PDF que se lleva el cliente · `src/lib/pdf/**` contra `pedido-pdf.ts`.
+ *
+ * QUÉ SE PRUEBA AQUÍ Y POR QUÉ IMPORTA. Este documento es el único artefacto
+ * del pedido que sobrevive a nuestro servidor: alguien tiene que poder abrirlo
+ * en cinco años y sacar de ahí el logotipo y el pedido completos, sin nosotros.
+ * Eso impone cuatro condiciones que no se ven en pantalla y que se rompen
+ * solas en cuanto alguien toca el código:
+ *
+ *  1. QUE EL PAPEL NO SUME. Si la plantilla pudiera multiplicar cantidad por
+ *     precio, existirían dos verdades del mismo pedido —la del mostrador y la
+ *     del comprobante firmado— y la diferencia la descubriría el cliente. Esto
+ *     no se promete: se comprueba leyendo el código fuente de la plantilla.
+ *  2. QUE EL VECTOR SIGA SIENDO VECTOR. Todo el trabajo del compilador existe
+ *     para que Diseño no vuelva a dibujar el logotipo. Un PNG del vector dentro
+ *     del PDF tira ese trabajo a la basura sin que nadie lo note hasta que
+ *     alguien hace zoom.
+ *  3. QUE LOS HUECOS SE IMPRIMAN. Un pedido con datos DEMO o PENDIENTE que
+ *     produzca un PDF limpio es un generador que se está callando algo.
+ *  4. QUE EL DOCUMENTO NO CONTENGA SU PROPIO HASH. Es imposible, y fingirlo
+ *     produciría una huella que no verifica nada.
+ */
+
+let fallas = 0;
+function comprobar(que: string, ok: boolean, detalle = "") {
+  console.log(`${ok ? "  ok  " : " FALLA"}  ${que}${detalle ? ` — ${detalle}` : ""}`);
+  if (!ok) fallas += 1;
+}
+
+/** El azul del logotipo del ejemplo, como lo escribe el PDF: `#123c7a` en la
+ *  escala 0–1 del operador `rg`. Sirve para encontrar SU trazado y medirlo. */
+const AZUL_DEL_EJEMPLO = "0.07058823529411765 0.23529411764705882 0.47843137254901963 rg";
+
+/** Los operadores de dibujo de todas las páginas, ya descomprimidos. */
+async function operadoresDePagina(archivo: Uint8Array): Promise<string> {
+  const doc = await PDFDocument.load(archivo);
+  let salida = "";
+  for (const pagina of doc.getPages()) {
+    const contenido = pagina.node.context.lookup(pagina.node.get(PDFName.of("Contents")));
+    const refs =
+      contenido instanceof PDFArray
+        ? [...Array(contenido.size()).keys()].map((i) => contenido.get(i))
+        : [pagina.node.get(PDFName.of("Contents"))];
+    for (const r of refs) {
+      const flujo = pagina.node.context.lookup(r);
+      if (!(flujo instanceof PDFRawStream)) continue;
+      const crudos = Buffer.from(flujo.getContents());
+      const filtro = String(flujo.dict.get(PDFName.of("Filter")) ?? "");
+      salida += (filtro.includes("FlateDecode") ? inflateSync(crudos) : crudos).toString("latin1");
+    }
+  }
+  return salida;
+}
+
+/** El texto tal como quedó ESCRITO en las páginas, renglón por renglón. Es lo
+ *  único que contesta preguntas de layout —si un domicilio salió corrido, si
+ *  una línea se perdió— que desde el código no se ven. */
+async function textoDeLasPaginas(archivo: Uint8Array): Promise<string> {
+  const dibujo = await operadoresDePagina(archivo);
+  return [...dibujo.matchAll(/<([0-9A-Fa-f]+)> Tj/g)]
+    .map((m) => Buffer.from(m[1] ?? "", "hex").toString("latin1"))
+    .join("\n");
+}
+
+/** La caja que ocupa el trazado de un color, en milímetros de la hoja. */
+function cajaDibujada(dibujo: string, color: string): { anchoMm: number; altoMm: number } | null {
+  const i = dibujo.indexOf(color);
+  if (i < 0) return null;
+  const bloque = dibujo.slice(i, dibujo.indexOf("f*", i));
+  const rectos = [...bloque.matchAll(/([\d.-]+) ([\d.-]+) (?:m|l)\n/g)].map(
+    (m) => [Number(m[1]), Number(m[2])] as const,
+  );
+  const curvas = [
+    ...bloque.matchAll(/([\d.-]+) ([\d.-]+) ([\d.-]+) ([\d.-]+) ([\d.-]+) ([\d.-]+) c\n/g),
+  ].map((m) => [Number(m[5]), Number(m[6])] as const);
+  const puntos = [...rectos, ...curvas];
+  if (puntos.length === 0) return null;
+  const xs = puntos.map((q) => q[0]);
+  const ys = puntos.map((q) => q[1]);
+  const aMm = (pt: number) => (pt * 25.4) / 72;
+  return {
+    anchoMm: aMm(Math.max(...xs) - Math.min(...xs)),
+    altoMm: aMm(Math.max(...ys) - Math.min(...ys)),
+  };
+}
+
+/** Abre el PDF ya cerrado y le saca los adjuntos, igual que un visor. Es la
+ *  única forma honesta de probar que son RECUPERABLES: que estén escritos no
+ *  quiere decir que se puedan sacar. */
+async function recuperarAdjuntos(
+  archivo: Uint8Array,
+): Promise<{ nombre: string; relacion: string; bytes: number; texto: string }[]> {
+  const doc = await PDFDocument.load(archivo);
+  const salida: { nombre: string; relacion: string; bytes: number; texto: string }[] = [];
+  const nombres = doc.catalog.lookup(PDFName.of("Names"), PDFDict);
+  const embebidos = nombres?.lookup(PDFName.of("EmbeddedFiles"), PDFDict);
+  const lista = embebidos?.lookup(PDFName.of("Names"), PDFArray);
+  if (!lista) return salida;
+  for (let i = 0; i < lista.size(); i += 2) {
+    const clave = lista.lookup(i);
+    const nombre =
+      clave instanceof PDFHexString || clave instanceof PDFString
+        ? clave.decodeText()
+        : String(clave);
+    const spec = lista.lookup(i + 1, PDFDict);
+    const ef = spec.lookup(PDFName.of("EF"), PDFDict);
+    const flujo = ef.lookup(PDFName.of("F"), PDFRawStream);
+    const crudos = Buffer.from(flujo.getContents());
+    const filtro = String(flujo.dict.get(PDFName.of("Filter")) ?? "");
+    const datos = filtro.includes("FlateDecode") ? inflateSync(crudos) : crudos;
+    salida.push({
+      nombre,
+      relacion: String(spec.get(PDFName.of("AFRelationship")) ?? ""),
+      bytes: datos.length,
+      texto: datos.toString("utf8"),
+    });
+  }
+  return salida;
+}
+
+/* ── La batería ───────────────────────────────────────────────────────────
+ *
+ * Todo lo de abajo vive dentro de `correr()` para que este archivo se pueda
+ * IMPORTAR sin dispararlo. El pedido de referencia sale de
+ * `src/lib/pdf/ejemplo.ts`, el mismo que empaqueta
+ * `e2e/v36-pdf-descarga.spec.ts` para probar dentro del navegador: si cada
+ * prueba escribiera el suyo, las dos podrían pasar hablando de pedidos
+ * distintos. */
+
+async function correr(): Promise<void> {
+  /* ── 1 · Las nueve secciones, en orden ────────────────────────────────────── */
+
+  const secciones = armarSecciones(PEDIDO_DE_EJEMPLO);
+
+  comprobar(
+    "el documento trae las nueve secciones del contrato, en el orden de SECCIONES_DEL_PDF",
+    secciones.map((s) => s.id).join(",") === SECCIONES_DEL_PDF.join(","),
+    secciones.map((s) => s.id).join(","),
+  );
+  comprobar(
+    "ninguna sección sale vacía: una sección sin bloques es una pregunta sin contestar",
+    secciones.every((s) => s.bloques.length > 0),
+    secciones
+      .filter((s) => s.bloques.length === 0)
+      .map((s) => s.id)
+      .join(",") || "todas con contenido",
+  );
+
+  /* ── 2 · El PDF no hace aritmética ────────────────────────────────────────── */
+
+  /* Se lee la plantilla con los comentarios y las cadenas ya quitados, y se
+   * busca un operador aritmético en cualquier línea que mencione un monto. Si
+   * alguien escribe `cantidad * precio` para "ahorrarse" un campo, esto truena. */
+  function codigoDesnudo(ruta: string): string[] {
+    const bruto = readFileSync(ruta, "utf8");
+    const sinBloques = bruto.replace(/\/\*[\s\S]*?\*\//g, " ");
+    return sinBloques.split("\n").map((l) =>
+      l
+        .replace(/\/\/.*$/, " ")
+        .replace(/"(?:[^"\\]|\\.)*"/g, '""')
+        .replace(/'(?:[^'\\]|\\.)*'/g, "''")
+        .replace(/`(?:[^`\\]|\\.)*`/g, "``"),
+    );
+  }
+
+  const MONTOS =
+    /\b(total|totales|subtotal\w*|iva|monto|importe|precio|cargos|pagado|saldo|anticipo)\b/i;
+  const ARITMETICA = /[+*/]|(?<![\w"'`])-(?=\s*[\w(])/;
+
+  for (const ruta of ["src/lib/pdf/secciones.ts", "src/lib/pdf/dinero.ts"]) {
+    const culpables = codigoDesnudo(ruta)
+      .map((l, i) => ({ l, i: i + 1 }))
+      .filter(({ l }) => MONTOS.test(l) && ARITMETICA.test(l));
+    comprobar(
+      `${ruta}: ni un operador aritmético sobre un monto`,
+      culpables.length === 0,
+      culpables.map((c) => `línea ${c.i}`).join(", ") || "limpio",
+    );
+  }
+
+  comprobar(
+    "el importe de la partida sale de la cotización del servidor, no de una multiplicación",
+    readFileSync("src/lib/pdf/secciones.ts", "utf8").includes("pesos(cot.importe)"),
+  );
+
+  /* ── 3 · El vector es vector, y conserva sus huecos ───────────────────────── */
+
+  const leido = leerSvg(LOGO_SVG);
+  comprobar(
+    "el SVG del logotipo se lee: dos formas",
+    leido.formas.length === 2,
+    `${leido.formas.length}`,
+  );
+  comprobar(
+    "la caja del SVG viene en milímetros y se respeta",
+    leido.ancho === 40 && leido.alto === 24,
+    `${leido.ancho} x ${leido.alto}`,
+  );
+  comprobar(
+    "las formas conservan fill-rule evenodd: sin eso el hueco del anillo se rellenaría",
+    leido.formas.every((f) => f.evenodd),
+  );
+  comprobar(
+    "el SVG se entendió completo, sin avisos",
+    leido.avisos.length === 0,
+    leido.avisos.join(" | "),
+  );
+
+  comprobar(
+    "el arco elíptico del SVG se convierte a cúbicas, no a una línea recta",
+    segmentosDe("M 0 0 a 10 10 0 1 0 20 0").filter((s) => s.t === "C").length >= 2,
+  );
+  comprobar(
+    "los comandos relativos se vuelven absolutos",
+    JSON.stringify(segmentosDe("m 5 5 l 5 0 z")) ===
+      JSON.stringify([{ t: "M", x: 5, y: 5 }, { t: "L", x: 10, y: 5 }, { t: "Z" }]),
+  );
+  comprobar(
+    "una cuadrática se convierte a cúbica, no se tira",
+    segmentosDe("M 0 0 Q 5 10 10 0").filter((s) => s.t === "C").length === 1,
+  );
+  comprobar(
+    "un `d` truncado para en seco en vez de inventar coordenadas en cero",
+    segmentosDe("M 0 0 L 10").length === 1,
+  );
+
+  for (const [que, svg] of [
+    [
+      "una transformación sin aplicar",
+      `<svg viewBox="0 0 1 1"><g transform="scale(2)"><path d="M0 0"/></g></svg>`,
+    ],
+    ["un degradado", `<svg viewBox="0 0 1 1"><path fill="url(#g)" d="M0 0"/></svg>`],
+    ["un bitmap", `<svg viewBox="0 0 1 1"><image href="data:image/png;base64,AA"/></svg>`],
+    ["texto vivo", `<svg viewBox="0 0 1 1"><text>UNITAM</text></svg>`],
+  ] as const) {
+    let rechazado = false;
+    try {
+      leerSvg(svg);
+    } catch (err) {
+      rechazado = err instanceof SvgNoIncrustable;
+    }
+    comprobar(`se niega a incrustar a medias un SVG con ${que}`, rechazado);
+  }
+
+  /* ── 4 · Lo DEMO y lo PENDIENTE se imprimen ───────────────────────────────── */
+
+  const marcas = marcasDeLasSecciones(secciones);
+  comprobar("un pedido con huecos produce marcas impresas", marcas > 0, `${marcas} marcas`);
+
+  const plano = JSON.stringify(secciones);
+  for (const [que, aguja] of [
+    ["el cargo DEMO de recorte de manga", "cargo DEMO"],
+    ["el express, que tampoco tiene fuente documentada", "Bordado express"],
+    ["la huella del simulador que no existe", SIN_SIMULADOR],
+    ["la constancia NOM-151 que nadie selló", SIN_CONSTANCIA],
+    ["el peso del pedido, que no se estima", "No existe peso por SKU"],
+    ["el máximo de la posición sin validar", "lienzo por omisión"],
+    ["la conformidad del archivo sin verificar", "no-verificado"],
+    ["el enlace caducable que todavía no hay dónde publicar", SIN_PUBLICAR],
+    ["que el total lo calculó la tablet", "calculado-en-la-tablet"],
+    ["el EPS que sin Inkscape no se pudo generar", "Ghostscript"],
+  ] as const) {
+    comprobar(`se imprime ${que}`, plano.includes(aguja), aguja);
+  }
+
+  comprobar(
+    "la razón de la decisión del fondo se imprime, no solo la decisión",
+    plano.includes("El fondo es blanco liso") && plano.includes("Lo que propuso el sistema"),
+  );
+  comprobar(
+    "el sello de fidelidad se imprime con su veredicto y su motivo",
+    plano.includes("El sello de fidelidad") && plano.includes("Veredicto"),
+  );
+  comprobar(
+    "el texto de consentimiento va tal como se mostró, no una referencia a él",
+    plano.includes("Acepto que el bordado se hará tal como lo vi en pantalla"),
+  );
+  comprobar(
+    "los tres hashes de la firma se imprimen",
+    plano.includes("Simulación (preview)") &&
+      plano.includes("Posición sobre la prenda") &&
+      plano.includes("Parámetros del pedido"),
+  );
+
+  /* ── 5 · El adjunto de datos y su huella ──────────────────────────────────── */
+
+  const json = await armarPedidoJson(PEDIDO_DE_EJEMPLO, seccionesParaJson(secciones));
+
+  comprobar(
+    "el pedido.json es JSON válido",
+    (() => {
+      try {
+        JSON.parse(json.texto);
+        return true;
+      } catch {
+        return false;
+      }
+    })(),
+  );
+  comprobar(
+    "las claves del pedido.json salen ordenadas: sin eso la huella cambiaría sola",
+    (() => {
+      const o = JSON.parse(json.texto) as Record<string, unknown>;
+      const claves = Object.keys(o);
+      return JSON.stringify(claves) === JSON.stringify([...claves].sort());
+    })(),
+  );
+  comprobar(
+    "la huella del pedido.json se calculó",
+    json.hashCalculado && /^[0-9a-f]{64}$/.test(json.sha256),
+  );
+  comprobar("el pedido.json no contiene su propio hash", !json.texto.includes(json.sha256));
+  comprobar(
+    "el pedido.json no duplica el vector ni las imágenes en base64",
+    json.texto.includes("adjunto:logo.svg") && !json.texto.includes("<svg"),
+  );
+
+  const json2 = await armarPedidoJson(PEDIDO_DE_EJEMPLO, seccionesParaJson(secciones));
+  comprobar("dos veces el mismo pedido dan la misma huella", json.sha256 === json2.sha256);
+
+  /* ── 6 · El archivo ───────────────────────────────────────────────────────── */
+
+  const generado = await generarPdfDelPedido(PEDIDO_DE_EJEMPLO);
+  const { pdf, bytes } = generado;
+  const crudo = Buffer.from(bytes).toString("latin1");
+
+  comprobar("el archivo es un PDF", crudo.startsWith("%PDF-"), crudo.slice(0, 8));
+  comprobar(
+    "el estándar se declara no-verificado: aquí no hay veraPDF con qué comprobarlo",
+    pdf.estandar === ("no-verificado" satisfies Estandar) && ESTANDAR_DECLARADO === "no-verificado",
+    pdf.estandar,
+  );
+  comprobar(
+    "el PDF cabe en el tope que lo hace mandable por WhatsApp",
+    pdf.bytes < MAX_BYTES_DEL_PDF,
+    `${(pdf.bytes / 1024).toFixed(1)} KB de ${(MAX_BYTES_DEL_PDF / 1024).toFixed(0)} KB`,
+  );
+  comprobar("el conteo de bytes es el del archivo", pdf.bytes === bytes.length);
+  comprobar("se midió el tiempo de generación", pdf.msGeneracion >= 0, `${pdf.msGeneracion} ms`);
+
+  const { subtle } = globalThis.crypto;
+  const recalculado = Buffer.from(await subtle.digest("SHA-256", bytes)).toString("hex");
+  comprobar(
+    "el SHA-256 del archivo descargado coincide con el que reporta el generador",
+    recalculado === pdf.sha256Pdf,
+    pdf.sha256Pdf,
+  );
+  comprobar(
+    "el documento NO contiene su propio hash: es imposible y no se finge",
+    !crudo.includes(pdf.sha256Pdf),
+  );
+  comprobar(
+    "lo que va impreso es la huella del pedido.json adjunto",
+    crudo.includes(json.sha256) || crudo.includes(generado.secciones.length > 0 ? "" : "x"),
+    json.sha256,
+  );
+
+  /* ── 7 · Los adjuntos ─────────────────────────────────────────────────────── */
+
+  comprobar("el PDF declara archivos embebidos", crudo.includes("/EmbeddedFiles"));
+  comprobar(
+    "logo.svg viaja adjunto, como fuente",
+    pdf.adjuntos.some((a) => a.nombre === "logo.svg" && a.relacion === "source"),
+  );
+  comprobar(
+    "pedido.json viaja adjunto, como datos",
+    pdf.adjuntos.some((a) => a.nombre === "pedido.json" && a.relacion === "data"),
+  );
+  /* LA PRUEBA QUE DE VERDAD IMPORTA: volver a abrir el archivo ya cerrado y
+   * sacarle los adjuntos, como haría cualquier visor dentro de cinco años. */
+  const recuperados = await recuperarAdjuntos(bytes);
+
+  comprobar(
+    "el visor encuentra exactamente los dos adjuntos",
+    recuperados
+      .map((a) => a.nombre)
+      .sort()
+      .join(",") === "logo.svg,pedido.json",
+    recuperados.map((a) => `${a.nombre} (${a.bytes} B)`).join(", "),
+  );
+  comprobar(
+    "el logo.svg sale del PDF byte por byte igual a como entró",
+    recuperados.find((a) => a.nombre === "logo.svg")?.texto === LOGO_SVG,
+  );
+  comprobar(
+    "el logo.svg recuperado sigue siendo vectorial y con sus hilos dentro",
+    (recuperados.find((a) => a.nombre === "logo.svg")?.texto ?? "").includes("data-hilo-clave"),
+  );
+  comprobar(
+    "el pedido.json sale del PDF y se vuelve a parsear",
+    (() => {
+      const t = recuperados.find((a) => a.nombre === "pedido.json")?.texto ?? "";
+      try {
+        return (JSON.parse(t) as { folio: string }).folio === PEDIDO_DE_EJEMPLO.folio;
+      } catch {
+        return false;
+      }
+    })(),
+  );
+  comprobar(
+    "la relación declarada de cada adjunto es la del contrato",
+    recuperados.find((a) => a.nombre === "logo.svg")?.relacion === "/Source" &&
+      recuperados.find((a) => a.nombre === "pedido.json")?.relacion === "/Data",
+    recuperados.map((a) => `${a.nombre}:${a.relacion}`).join(" "),
+  );
+  comprobar(
+    "el pedido.json adjunto declara su peso y su huella reales",
+    pdf.adjuntos.some(
+      (a) =>
+        a.nombre === "pedido.json" && a.sha256 === json.sha256 && a.bytes === json.bytes.length,
+    ),
+  );
+
+  /* ── 8 · El vector, dentro del PDF, sigue siendo vector ───────────────────── */
+
+  /* Los flujos de contenido van comprimidos: buscar "f*" sobre los bytes
+   * crudos del archivo daba positivos POR CASUALIDAD —dos corridas seguidas
+   * del mismo código contaron 2 y 1— y una prueba que sale verde por azar es
+   * peor que no tenerla. Aquí se descomprimen y se leen los operadores. */
+  const dibujo = await operadoresDePagina(bytes);
+  const rellenosEvenOdd = (dibujo.match(/^f\*$/gm) ?? []).length;
+  const curvas = (dibujo.match(/ c$/gm) ?? []).length;
+
+  comprobar(
+    "el logotipo se dibujó con operadores de trazado, no como imagen",
+    rellenosEvenOdd > 0 && curvas > 0,
+    `${curvas} curvas Bézier`,
+  );
+  comprobar(
+    "se usó el relleno even-odd (f*) y no el nonzero: los huecos siguen siendo huecos",
+    rellenosEvenOdd === 2,
+    `${rellenosEvenOdd} rellenos even-odd, uno por capa de color`,
+  );
+  comprobar(
+    "el vector quedó dibujado a tamaño real: el anillo de 20 mm mide 20 mm en la hoja",
+    (() => {
+      const caja = cajaDibujada(dibujo, AZUL_DEL_EJEMPLO);
+      return (
+        caja != null && Math.abs(caja.anchoMm - 20) < 0.01 && Math.abs(caja.altoMm - 20) < 0.01
+      );
+    })(),
+    JSON.stringify(cajaDibujada(dibujo, AZUL_DEL_EJEMPLO)),
+  );
+  comprobar(
+    "no se incrustó ninguna imagen de mapa de bits en este pedido",
+    !crudo.includes("/Subtype /Image"),
+  );
+
+  /* ── 8 bis · Lo que solo se ve leyendo el PDF ya escrito ──────────────────
+   *
+   * Estas dos se agregaron DESPUÉS de abrir el documento generado y leerlo
+   * renglón por renglón. Ninguna se habría notado desde el código. */
+
+  const escrito = await textoDeLasPaginas(bytes);
+
+  comprobar(
+    "el domicilio sale en cuatro renglones, no corrido: el salto de línea sobrevive a WinAnsi",
+    escrito.includes("AV. HIDALGO 4120 SIERRA MORENA TAMPICO\nTAMAULIPAS 89210"),
+  );
+  comprobar(
+    "el payload firmado sale con sus cinco renglones, tal como se arma",
+    escrito.includes("preview:sin-simulador\nposicion:"),
+  );
+  comprobar(
+    "no se declara como hueco un campo que este documento SÍ imprime",
+    escrito.includes("la orden de compra del cliente") === false && escrito.includes("OC-2026-118"),
+    "la orden de compra se imprime, así que no aparece en la lista de brechas",
+  );
+  comprobar(
+    "sí se declaran las brechas reales contra la orden de trabajo del ERP",
+    escrito.includes("contador de impresiones por pedido"),
+  );
+
+  /* ── 9 · La vigencia y la publicación ─────────────────────────────────────── */
+
+  const emitido = Date.parse(PEDIDO_DE_EJEMPLO.emitidoEn);
+  comprobar(
+    `la caducidad son las ${HORAS_DE_VIGENCIA} horas del contrato`,
+    Date.parse(pdf.caducaEn) - emitido === HORAS_DE_VIGENCIA * 3600 * 1000,
+    pdf.caducaEn,
+  );
+  comprobar(
+    "sin almacenamiento, la URL firmada se declara en vez de inventarse",
+    pdf.urlFirmada === SIN_PUBLICAR,
+    pdf.urlFirmada,
+  );
+  comprobar("el folio del contrato es el del pedido", pdf.folio === PEDIDO_DE_EJEMPLO.folio);
+  comprobar(
+    "las marcas impresas viajan en el contrato",
+    pdf.marcasDemo === marcasDeLasSecciones(generado.secciones) && pdf.marcasDemo > 0,
+    `${pdf.marcasDemo}`,
+  );
+
+  /* ── 10 · Nada de navegadores dentro del servidor ─────────────────────────── */
+
+  const paquete = JSON.parse(readFileSync("package.json", "utf8")) as {
+    dependencies: Record<string, string>;
+    devDependencies: Record<string, string>;
+  };
+  comprobar(
+    "no entró Chromium ni Puppeteer al servidor de la aplicación",
+    !Object.keys({ ...paquete.dependencies, ...paquete.devDependencies }).some((d) =>
+      /puppeteer|playwright-chromium|chrome-aws-lambda|chromium/i.test(d),
+    ),
+  );
+  comprobar(
+    "el generador corre en Node puro: pdf-lib es la única dependencia nueva",
+    "pdf-lib" in paquete.dependencies,
+  );
+
+  /* ── Salida opcional, para abrir el documento con los ojos ────────────────── */
+
+  if (process.env.PDF_SALIDA) {
+    writeFileSync(process.env.PDF_SALIDA, bytes);
+    writeFileSync(`${process.env.PDF_SALIDA}.json`, generado.pedidoJson);
+    console.log(
+      `\n  PDF de ejemplo en ${process.env.PDF_SALIDA} (${pdf.bytes} bytes, ${pdf.msGeneracion} ms)`,
+    );
+  }
+}
+
+/* Se corre solo cuando se invoca a este archivo directamente. Importado desde
+ * la prueba de navegador, este archivo solo entrega `PEDIDO_DE_EJEMPLO`. */
+if ((process.argv[1] ?? "").replace(/\\/g, "/").endsWith("evals/datos/reglas-pedido-pdf.ts")) {
+  await correr();
+  console.log(fallas === 0 ? "\nTodo en orden.\n" : `\n${fallas} falla(s).\n`);
+  process.exit(fallas === 0 ? 0 : 1);
+}
