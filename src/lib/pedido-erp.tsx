@@ -9,6 +9,8 @@ import {
   type ReactNode,
 } from "react";
 import { precioPrenda } from "@/lib/catalogo-oficial";
+import type { Consentimiento } from "@/lib/evidencia-firma";
+import type { Captura, EvidenciaArmada, ParamsDeFirma } from "@/lib/evidencia-preview";
 import { SUCURSALES } from "@/lib/datos-reales";
 import { listaValida } from "@/lib/precios";
 import {
@@ -92,6 +94,23 @@ type Ctx = {
   setObservaciones: (v: string) => void;
   firma: string | null;
   setFirma: (v: string | null) => void;
+  /* LA EVIDENCIA QUE ACOMPAÑA AL TRAZO.
+   *
+   * El trazo prueba que alguien firmó. Estos cuatro campos prueban QUÉ firmó:
+   * el consentimiento que aceptó, la imagen exacta que tenía en pantalla, los
+   * parámetros del pedido en ese instante, y el paquete armado con sus hashes.
+   *
+   * Viven aquí y no en la pantalla del cierre porque tienen que sobrevivir a
+   * que alguien se mueva entre momentos, y porque el documento del pedido los
+   * necesita. Se caen solos cuando el trazo se cae: ver `setFirma`. */
+  consentimiento: Consentimiento | null;
+  setConsentimiento: (v: Consentimiento | null) => void;
+  paramsFirmados: ParamsDeFirma | null;
+  setParamsFirmados: (v: ParamsDeFirma | null) => void;
+  capturaFirmada: Captura | null;
+  setCapturaFirmada: (v: Captura | null) => void;
+  evidencia: EvidenciaArmada | null;
+  setEvidencia: (v: EvidenciaArmada | null) => void;
   folio: string | null;
   confirmar: () => string;
   totales: Totales;
@@ -188,6 +207,29 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
   const [entrega, setEnt] = useState<Entrega>(ENTREGA_INICIAL);
   const [observaciones, setObservaciones] = useState(OBSERVACIONES_DEFAULT);
   const [firma, setFirma] = useState<string | null>(null);
+  const [consentimiento, setConsentimiento] = useState<Consentimiento | null>(null);
+  const [paramsFirmados, setParamsFirmados] = useState<ParamsDeFirma | null>(null);
+  const [capturaFirmada, setCapturaFirmada] = useState<Captura | null>(null);
+  const [evidencia, setEvidencia] = useState<EvidenciaArmada | null>(null);
+  /* Quitar el trazo tira TODA su evidencia con él.
+   *
+   * Hay una docena de sitios que hacen `setFirma(null)` cuando algo del pedido
+   * cambia —cantidades, express, lista de precios, bordados—, y cada uno tiene
+   * razón: lo que el cliente aprobó dejó de existir. Si la evidencia
+   * sobreviviera a esa limpieza, quedaría un paquete de hashes describiendo un
+   * pedido que ya no es, listo para amarrarse al siguiente trazo. Eso es peor
+   * que no tener evidencia, porque parece buena.
+   *
+   * Se vigila el trazo desde aquí en vez de envolver `setFirma`: envolverlo
+   * obliga a declararlo como dependencia en los siete `useCallback` que ya lo
+   * usan, y ese ruido acaba silenciándose con un comentario. El consentimiento
+   * NO se cae —lo aceptado se aceptó— pero queda con su hora. */
+  useEffect(() => {
+    if (firma !== null) return;
+    setParamsFirmados(null);
+    setCapturaFirmada(null);
+    setEvidencia(null);
+  }, [firma]);
   const [pagos, setPagos] = useState<Pago[]>([]);
   const [folio, setFolio] = useState<string | null>(null);
   /* Respaldo de una sola jugada. Es lo que hace reversible cada edición que
@@ -467,6 +509,14 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
     setObservaciones,
     firma,
     setFirma,
+    consentimiento,
+    setConsentimiento,
+    paramsFirmados,
+    setParamsFirmados,
+    capturaFirmada,
+    setCapturaFirmada,
+    evidencia,
+    setEvidencia,
     pagos,
     setPagos,
     folio,
