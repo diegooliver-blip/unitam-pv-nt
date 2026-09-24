@@ -24,7 +24,7 @@
 
 import { useSyncExternalStore } from "react";
 import { ajustarLogotipo, describirMaximo, esFallo } from "@/lib/ajuste-logo";
-import type { DecisionDeFondo } from "@/lib/arte-vectorial";
+import type { ArteVectorial, DecisionDeFondo } from "@/lib/arte-vectorial";
 import { claveLogotipo, medidaServicio, POSICIONES_PREVIA } from "@/lib/bordado";
 import type { Eleccion, Partida, RenglonTalla } from "@/lib/calculo";
 import { digitalizacionesDe } from "@/lib/digitalizacion";
@@ -59,7 +59,25 @@ import { CATALOGO_REAL_CARGADO } from "@/lib/telas-muestra";
  *
  * NO ES UNA SEGUNDA VERDAD DEL PEDIDO: aquí no vive ningún dato que el pedido
  * también tenga. Es lo que hoy no tiene dónde vivir. */
-type DecisionesDelArte = { fondo: DecisionDeFondo | null; mapa: MapaDeHilos | null };
+type DecisionesDelArte = {
+  fondo: DecisionDeFondo | null;
+  mapa: MapaDeHilos | null;
+  /** EL ARTE VECTORIAL DEL PORTAL, que es lo que va dentro de la carpeta de
+   *  Diseño. Se guarda aquí por lo mismo que el fondo y los hilos: se produce
+   *  en el momento de armar y se entrega en el de cerrar, y entre los dos el
+   *  estudio se desmonta.
+   *
+   *  LOS TRES ESTADOS SON DISTINTOS Y NO SE COLAPSAN:
+   *   · `undefined` — este arte nunca pasó por el portal (se recibió por el
+   *     camino corto, o es un logotipo del catálogo del ERP).
+   *   · `null` — pasó y se siguió por la ruta de escape: `sin-vectorizar`.
+   *   · un `ArteVectorial` — hay vector y hay carpeta que armar.
+   *
+   *  Colapsar los dos primeros en «no hay vector» haría que la pantalla del
+   *  cierre diera la misma explicación a dos cosas que se arreglan distinto:
+   *  una se arregla abriendo AJUSTAR LOGOTIPO, la otra no se arregla. */
+  arte?: ArteVectorial | null;
+};
 
 const decisiones = new Map<string, DecisionesDelArte>();
 const oyentes = new Set<() => void>();
@@ -92,10 +110,37 @@ export function recordarMapa(partidaId: string, posicion: string, mapa: MapaDeHi
   guardar(claveDelBordado(partidaId, posicion), (d) => ({ ...d, mapa }));
 }
 
+/** El vector que el portal del estudio trazó para el arte de ESTE bordado.
+ *
+ *  `null` es la ruta de escape (`sin-vectorizar`), y se anota igual: que
+ *  alguien decidiera seguir sin vector es un dato, no un silencio.
+ *
+ *  `undefined` es OTRA COSA y por eso borra el campo en vez de escribirlo:
+ *  significa «este bordado volvió a estar antes del portal», que es lo que
+ *  pasa cuando entra un arte nuevo. Escribir `null` ahí haría que el cierre
+ *  dijera que alguien siguió sin vectorizar un logotipo que nadie miró. */
+export function recordarArteVectorial(
+  partidaId: string,
+  posicion: string,
+  arte: ArteVectorial | null | undefined,
+): void {
+  guardar(claveDelBordado(partidaId, posicion), (d) => {
+    if (arte === undefined) {
+      const { arte: _fuera, ...resto } = d;
+      return resto;
+    }
+    return { ...d, arte };
+  });
+}
+
 function guardar(clave: string, f: (d: DecisionesDelArte) => DecisionesDelArte): void {
   const antes = decisiones.get(clave) ?? { fondo: null, mapa: null };
   const ahora = f(antes);
-  if (antes.fondo === ahora.fondo && antes.mapa === ahora.mapa) return;
+  if (antes.fondo === ahora.fondo && antes.mapa === ahora.mapa && antes.arte === ahora.arte) {
+    /* Y el `undefined` no se confunde con el `null`: si el campo se estrenó,
+     * hay cambio aunque los dos valores «no sean nada». */
+    if ("arte" in antes === "arte" in ahora) return;
+  }
   decisiones.delete(clave);
   decisiones.set(clave, ahora);
   while (decisiones.size > MAX_BORDADOS) {
@@ -357,7 +402,47 @@ export function entradaDeFicha(
 /** TODAS las fichas del pedido, una por logotipo. Vacío cuando el pedido no
  *  lleva logotipo de imagen: no hay arte que entregar, y eso no es un error. */
 export function fichasDelPedido(partidas: readonly Partida[]): FichaLogotipo[] {
-  return logotiposDelPedido(partidas).map((l) => armarFicha(entradaDeFicha(l, partidas)));
+  return fichasConArte(partidas).map((f) => f.ficha);
+}
+
+/* ── LA FICHA Y SU ARTE, JUNTOS ────────────────────────────────────────────
+ *
+ * La ficha es lo que se SABE del logotipo; el arte es el logotipo. El paquete
+ * para Diseño necesita los dos y necesita que sean del mismo emblema: por eso
+ * viajan emparejados y no como dos listas que hay que casar por índice.
+ *
+ * POR QUÉ TRES ESTADOS Y NO UN `ArteVectorial | null`. Porque «este arte se
+ * siguió sin vectorizar» y «este arte nunca pasó por el portal» se arreglan
+ * distinto, y la pantalla del cierre tiene que poder decir cuál de las dos es.
+ * Un solo `null` obligaría a contestar las dos con la misma frase, y una de
+ * las dos frases sería mentira. */
+export type ArteParaDiseno =
+  | { estado: "vector"; arte: ArteVectorial }
+  | { estado: "sin-vectorizar" }
+  | { estado: "sin-portal" };
+
+/** El arte del logotipo, tomado del uso que lo haya trazado. Igual que el
+ *  fondo y los hilos: el portal se abre UNA vez por emblema y lo que decidió
+ *  vale para todos sus usos, porque es el mismo archivo. Se prefiere el que
+ *  trae vector: si un uso se vectorizó y otro se dejó a medias, la carpeta se
+ *  puede armar y eso es lo que le sirve a Diseño. */
+function arteDelPedido(logo: LogotipoDelPedido): ArteParaDiseno {
+  const vistos = logo.usos.map((u) => decisionesDe(u.partida.id, u.posicion));
+  const conVector = vistos.find((d) => d.arte != null)?.arte;
+  if (conVector) return { estado: "vector", arte: conVector };
+  if (vistos.some((d) => "arte" in d)) return { estado: "sin-vectorizar" };
+  return { estado: "sin-portal" };
+}
+
+/** Cada logotipo del pedido con su ficha y su arte. Es lo que consume el
+ *  cierre: la ficha se imprime, el arte se empaqueta. */
+export function fichasConArte(
+  partidas: readonly Partida[],
+): { ficha: FichaLogotipo; arte: ArteParaDiseno }[] {
+  return logotiposDelPedido(partidas).map((l) => ({
+    ficha: armarFicha(entradaDeFicha(l, partidas)),
+    arte: arteDelPedido(l),
+  }));
 }
 
 /* ── Los milímetros, que es como los pide Diseño ───────────────────────────

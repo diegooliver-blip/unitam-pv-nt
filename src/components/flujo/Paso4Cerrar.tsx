@@ -22,7 +22,7 @@ import { fotoDe } from "@/lib/fotos";
 import { Consentimiento } from "@/components/flujo/Consentimiento";
 import { DescargaPdf } from "@/components/flujo/DescargaPdf";
 import { EntregaADiseno } from "@/components/flujo/EntregaADiseno";
-import { fichasDelPedido, useDecisionesDelArte } from "@/components/flujo/ficha-del-pedido";
+import { fichasConArte, useDecisionesDelArte } from "@/components/flujo/ficha-del-pedido";
 import type { EntradaDelPdf } from "@/lib/pdf/entrada";
 import { POSICIONES_PREVIA } from "@/lib/bordado";
 import {
@@ -465,7 +465,11 @@ export function Paso4Cerrar({
    * decidir el fondo y regresar dejaba la ficha calculada de antes, porque las
    * partidas no cambian al decidir un fondo. */
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const fichas = useMemo(() => fichasDelPedido(partidas), [partidas, decididoDelArte]);
+  const conArte = useMemo(() => fichasConArte(partidas), [partidas, decididoDelArte]);
+  /* La ficha y su arte salen emparejados de `fichasConArte` y se separan aquí
+   * sólo para pasarlos; no se vuelven a casar por índice en ningún otro lado. */
+  const fichas = useMemo(() => conArte.map((f) => f.ficha), [conArte]);
+  const artes = useMemo(() => conArte.map((f) => f.arte), [conArte]);
 
   /* ── EL DOCUMENTO QUE SE LLEVA EL CLIENTE ────────────────────────────────
    *
@@ -504,10 +508,15 @@ export function Paso4Cerrar({
       },
       params: paramsFirmados,
       /* TODAS las fichas, no la primera: el PDF repite la sección de la
-       * transformación por cada logotipo. El `ArteVectorial` va en `null`
-       * porque hoy se queda en el portal del logotipo y no llega al pedido; el
-       * documento lo imprime como pendiente en vez de callarlo. */
-      logotipos: fichas.map((ficha) => ({ ficha, arte: null })),
+       * transformación por cada logotipo. Y EL ARTE YA VIAJA CON ELLAS: el
+       * vector del portal llega al cierre, así que la sección se imprime con
+       * lo que de verdad se trazó. Sigue en `null` cuando no hubo vector —ruta
+       * de escape, o un arte que no pasó por el portal—, y ahí el documento lo
+       * imprime como pendiente en vez de callarlo. */
+      logotipos: conArte.map(({ ficha, arte }) => ({
+        ficha,
+        arte: arte.estado === "vector" ? arte.arte : null,
+      })),
       evidencia,
       consentimiento,
       firmaPng: firma,
@@ -526,7 +535,7 @@ export function Paso4Cerrar({
     evidencia,
     consentimiento,
     firma,
-    fichas,
+    conArte,
   ]);
 
   if (folio) {
@@ -601,7 +610,7 @@ export function Paso4Cerrar({
            * la pantalla —el último es «Siguiente cliente»— y lo que se lee
            * después de la salida no se lee. Con un pedido sin logotipo no se
            * dibuja nada. */}
-          <EntregaADiseno fichas={fichas} cliente={e.cliente} folio={folio} />
+          <EntregaADiseno fichas={fichas} artes={artes} cliente={e.cliente} folio={folio} />
 
           <div
             className="entra-escena mt-5 flex flex-wrap gap-2"

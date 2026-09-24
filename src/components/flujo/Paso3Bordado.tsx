@@ -65,7 +65,11 @@ import { DeDondeSale } from "@/components/erp/bordado/DeDondeSale";
 import { LlegaDelCelular } from "@/components/erp/bordado/LlegaDelCelular";
 import { AsiLlego } from "@/components/erp/bordado/AsiLlego";
 import { AjusteDelBordado } from "@/components/erp/bordado/AjusteDelBordado";
-import { recordarFondo, recordarMapa } from "@/components/flujo/ficha-del-pedido";
+import {
+  recordarArteVectorial,
+  recordarFondo,
+  recordarMapa,
+} from "@/components/flujo/ficha-del-pedido";
 import { clavePosicion, posicionesDelModelo, type AjusteDeLogotipo } from "@/lib/ajuste-logo";
 import type { PosicionPrevia } from "@/lib/bordado";
 import { HILOS_DISPONIBLES, AVISO_BUSQUEDA } from "@/lib/catalogo-hilos";
@@ -84,7 +88,7 @@ import {
   revisarTexto,
 } from "@/lib/texto-bordado";
 import type { MapaDeHilos as Mapa } from "@/lib/hilos-mapa";
-import type { DecisionDeFondo } from "@/lib/arte-vectorial";
+import type { ArteVectorial, DecisionDeFondo } from "@/lib/arte-vectorial";
 import type { ArteAjustado } from "@/lib/calculo";
 import { useNivelAtras } from "@/lib/atras";
 import {
@@ -1304,6 +1308,12 @@ function Editor({
                       setFondos((p) => ({ ...p, [enfocada]: f }));
                       recordarFondo(partida.id, enfocada, f);
                     }}
+                    /* EL VECTOR TAMBIÉN SE ANOTA CONTRA EL ARTE. Es lo que va
+                     * dentro de la carpeta de Diseño, y sin esto se quedaba en
+                     * el estudio: se trazaba, se enseñaba y se perdía al
+                     * cerrar. No vive en el estado de este componente porque
+                     * nadie de esta pantalla lo pinta —lo pinta el cierre—. */
+                    setArteVectorial={(a) => recordarArteVectorial(partida.id, enfocada, a)}
                     onEstado={(texto) => setEnQueVa(texto ? { pos: enfocada, texto } : null)}
                     cmDestino={cmDeTamano(pos, el.tamano)}
                     onElegir={(logo, logoNombre, arteDelCliente, arte) =>
@@ -2057,6 +2067,7 @@ function Logo({
   setMapaLeido,
   fondoDelArte,
   setFondoDelArte,
+  setArteVectorial,
 }: {
   el: Eleccion;
   /** EL SKU REAL DE LA PARTIDA, no un modelo de ejemplo.
@@ -2109,6 +2120,13 @@ function Logo({
    *  campo. */
   fondoDelArte: DecisionDeFondo | null;
   setFondoDelArte: (f: DecisionDeFondo | null) => void;
+  /** EL ARTE VECTORIAL QUE SALIÓ DEL PORTAL DEL ESTUDIO, hacia el cierre. Sube
+   *  sin pasar por el estado de este componente: aquí no se pinta, y guardarlo
+   *  sólo serviría para tener dos copias del mismo trazo.
+   *
+   *  `null` es la ruta de escape —se siguió sin vectorizar—, y se anota: el
+   *  cierre lo dice con esas palabras en vez de callar que no hay carpeta. */
+  setArteVectorial: (a: ArteVectorial | null | undefined) => void;
   /** Hay una pantalla de este componente encima, o un arte a medio preparar:
    *  la entrevista de arriba tiene que quedarse quieta hasta que se suelte. Sin
    *  esto, contestar la pregunta 3 desmonta este componente y se lleva consigo
@@ -2235,6 +2253,12 @@ function Logo({
     setPreparado(null);
     /* Arte nuevo, fondo por decidir: la decisión era de aquel logotipo. */
     setFondoDelArte(null);
+    /* Y el vector del anterior se olvida ANTES de que el portal trace el
+     * nuevo. Sin esto, cambiar de logotipo dejaba al cierre ofreciendo la
+     * carpeta del arte que ya no está en el pedido. Va `undefined` y no
+     * `null`: esto no es «se siguió sin vectorizar», es «todavía no pasó por
+     * el portal», y el cierre las dice con palabras distintas. */
+    setArteVectorial(undefined);
     setArteConFondo(null);
 
     /* PRIMERO SE RECORTA, DESPUÉS SE SALUDA. El arte que entra se prepara solo
@@ -2573,6 +2597,7 @@ function Logo({
                  * portal no haya corrido en esta visita. */
                 fondo={fondoDelArte}
                 onFondo={setFondoDelArte}
+                onArteVectorial={setArteVectorial}
                 onMedida={(a, b) => setMedidaAMano({ ancho: a, alto: b })}
                 onArte={(d) => {
                   saludados.current.add(d);

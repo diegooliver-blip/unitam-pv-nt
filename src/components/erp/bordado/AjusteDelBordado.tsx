@@ -41,7 +41,12 @@ import {
   PortalDelLogotipo,
   type SalidaDelPortal,
 } from "@/components/erp/bordado/portal/PortalDelLogotipo";
-import { SIN_VECTORIZAR, type DecisionDeFondo } from "@/lib/arte-vectorial";
+import { SIN_VECTORIZAR, type ArteVectorial, type DecisionDeFondo } from "@/lib/arte-vectorial";
+/* Del módulo suelto, no del barril de `@/lib/paquete-arte`: importar el barril
+ * arrastraría el PDF, el rasterizador y el zip al paquete del estudio, y esta
+ * pantalla sólo necesita la constante. */
+import { FIDELIDAD_SIN_MEDIR } from "@/lib/paquete-arte/desde-compilado";
+import { sha256DeDataUrl, SIN_HUELLA } from "@/lib/evidencia-preview";
 import { EnvioAlSistema } from "@/components/erp/EnvioAlSistema";
 import { ResumenDelBordado } from "@/components/erp/ResumenDelBordado";
 
@@ -113,6 +118,102 @@ function conLaRueda(cm: number, factor: number): number {
   return Math.max(MINIMO_CM, movido);
 }
 
+/* ═══════════════════════════════════════════════════════════════════════════
+ * DEL PORTAL AL ARTE QUE RECIBE DISEÑO
+ * ═══════════════════════════════════════════════════════════════════════════
+ *
+ * EL PORTAL ENTREGA `Vectorizado`; el paquete pide `ArteVectorial`. Los dos
+ * describen el mismo trazo, pero `ArteVectorial` es más ancho: trae la cadena
+ * de custodia —la huella del original, las paradas del arte, la fidelidad, lo
+ * que costó— porque es lo que viaja FUERA del mostrador.
+ *
+ * LA REGLA DE ESTA TRADUCCIÓN: lo que el portal produce se copia tal cual; lo
+ * que el portal NO produce no se rellena a ojo. Donde el contrato admite el
+ * hueco, va el hueco (`pasos: {}`, `texto: null`, `derivados` en `null`).
+ * Donde el contrato exige un número, va el número que de verdad corresponde y
+ * la razón queda escrita aquí y en `etiqueta`, que es lo que la hoja de arte
+ * imprime. Los pendientes los levanta `pendientesDelPaquete`, y salen en rojo
+ * hasta arriba de la hoja: este mapeo no tiene que disimular nada. */
+
+/** Quién produjo este arte. Sin esto, dos artes de distinta época parecen
+ *  comparables y no lo son (ver `ArteVectorial.version`). Es el portal de este
+ *  estudio, no el compilador suelto: el trazo pasó por tres confirmaciones de
+ *  una persona antes de salir. */
+const VERSION_DEL_ARTE_DEL_PORTAL = "portal-del-logotipo/1";
+
+/** Lo que se dice de la caja cuando viene del portal. El portal no reenvía el
+ *  puntaje de su detector —`SalidaDelPortal` entrega la caja ya confirmada—,
+ *  así que la etiqueta dice de dónde salió en vez de dejar que el `1.00` de la
+ *  hoja se lea como un puntaje de detección que nadie midió. */
+const ETIQUETA_DE_LA_CAJA =
+  "Caja confirmada en pantalla por quien atendió, en el portal del logotipo. " +
+  "El portal no entrega el puntaje de su detector: la confianza de 1.00 es la confirmación de la persona, no una medición.";
+
+/** El arte del portal, en el contrato que lee el paquete. `null` en la ruta de
+ *  escape: con `marca === SIN_VECTORIZAR` no hubo vector, y un `ArteVectorial`
+ *  con el vector vacío sería un paquete que promete arte y no lo trae.
+ *
+ *  OJO CON EL DISCRIMINANTE: es `marca`, no `vector === null`. Un trazo que
+ *  salga vacío llega con `capas: []` y `nodos: 0`, y ESO SÍ se entrega: es un
+ *  vector real que resultó pobre, y Diseño tiene derecho a verlo. */
+function arteDesdeElPortal(s: SalidaDelPortal, sha256Original: string): ArteVectorial | null {
+  if (s.marca === SIN_VECTORIZAR || !s.vector) return null;
+  const v = s.vector;
+  return {
+    sha256Original,
+    /* El folio del logotipo lo pone el NT al darlo de alta y aquí todavía no
+     * existe. `armarPaquete` cae al código de la ficha; no se inventa uno. */
+    codigoLogotipo: null,
+    /* SIN HUELLAS DE PASO. El portal corre en el navegador y no escribe cada
+     * parada a disco, así que no hay ruta ni sha por paso que declarar. Vacío
+     * es el hueco honesto: el contrato lo admite (`Partial`) y la hoja de arte
+     * simplemente no imprime la tabla. */
+    pasos: {},
+    deteccion: {
+      caja: s.caja,
+      confianza: 1,
+      confirmadaPorPersona: true,
+      /* Nadie corrió OCR sobre este arte en el portal. */
+      texto: null,
+      etiqueta: ETIQUETA_DE_LA_CAJA,
+      /* Nadie buscó marcas de terceros. `false` es «no se detectó ninguna»,
+       * que es literalmente cierto, y es lo único que este campo dispara:
+       * `pendientesDelPaquete` sólo avisa cuando es `true`. */
+      marcaTerceros: false,
+    },
+    /* El portal no corrige perspectiva: el vector es el trazo del recorte tal
+     * como se confirmó, sin transformación que aproxime. */
+    geometria: "exacta",
+    fondo: s.fondo,
+    /* No hay redibujo generativo en este proyecto: no se ofreció. */
+    redibujo: "no-ofrecido",
+    vector: {
+      svg: v.svg,
+      anchoMm: v.anchoMm,
+      altoMm: v.altoMm,
+      nodos: v.nodos,
+      capas: v.capas,
+      /* Los derivados los escribe `prepararPaquete` al armar la carpeta, y
+       * declara en `pendientes` los que no pudo. Aquí van en `null` porque
+       * aquí todavía no existen. */
+      derivados: { pdf: null, eps: null, planosPng: null, previewPng: null },
+    },
+    /* LA FIDELIDAD NO SE PRESUME. Si la compuerta alcanzó a correr, viene
+     * medida; si no, `FIDELIDAD_SIN_MEDIR` dice «revisar» y por qué. */
+    fidelidad: s.fidelidad ?? FIDELIDAD_SIN_MEDIR,
+    advertencias: v.advertencias,
+    lienzo: v.lienzo,
+    correcciones: s.correcciones,
+    /* Todo corrió local, en el navegador de la tablet: no hubo proveedor que
+     * cobrara. El cero es real, no un relleno. */
+    costoUsd: 0,
+    /* El portal no cronometra el trazo. Cero aquí es «sin medir», no «tardó
+     * nada»; no se imprime en ninguna hoja y no decide nada. */
+    msTotal: 0,
+    version: VERSION_DEL_ARTE_DEL_PORTAL,
+  };
+}
+
 type Props = {
   src: string;
   /** El arte como llegó del cliente, cuando el de arriba ya es otro porque se
@@ -143,6 +244,16 @@ type Props = {
    *  fichas distintas del mismo trabajo son peor que no haber preguntado. */
   fondo?: DecisionDeFondo | null;
   onFondo?: (f: DecisionDeFondo) => void;
+  /** EL ARTE VECTORIAL, HACIA ARRIBA. Es lo que el equipo de Diseño recibe en
+   *  la carpeta, y hasta hoy moría aquí: el portal lo trazaba, el estudio lo
+   *  pintaba y al desmontarse la pantalla se perdía. Sube con la MISMA forma
+   *  con la que el empaquetador lo pide (`ArteVectorial`), traducido en
+   *  `arteDesdeElPortal`.
+   *
+   *  `null` NO ES «TODAVÍA NO»: es la ruta de escape. Se emite en cuanto se
+   *  sabe —con `marca === SIN_VECTORIZAR`— para que el cierre pueda decir que
+   *  este arte va sin vector en vez de callarlo. */
+  onArteVectorial?: (a: ArteVectorial | null) => void;
   /** La colaboradora fija la medida a mano. Sin esto, el tamaño lo decidía
    *  siempre el sistema y no había forma de decirle «no, este va de 6 × 4». */
   onMedida: (anchoCm: number, altoCm: number) => void;
@@ -189,6 +300,7 @@ export function AjusteDelBordado({
   onMapa,
   fondo = null,
   onFondo,
+  onArteVectorial,
   onMedida,
   onArte,
   onFinalizar,
@@ -243,6 +355,43 @@ export function AjusteDelBordado({
      * color» sería mirar los hilos de un logotipo que todavía no existe. */
     setActo("donde");
   }, [fuenteDelPortal]);
+
+  /* ── EL ARTE SUBE, CON LA HUELLA DEL ORIGINAL ─────────────────────────────
+   *
+   * Va en un efecto y no dentro de `recibirDelPortal` porque `sha256Original`
+   * es el hash del ARCHIVO del cliente y hashear es asíncrono. La alternativa
+   * —mandar el arte sin huella y corregirlo después— dejaría escrito un
+   * `ArteVectorial` con la cadena de custodia rota durante unos milisegundos,
+   * y ese es justo el dato con el que seis meses después se comprueba que el
+   * vector salió de ESTE archivo.
+   *
+   * SI EL NAVEGADOR NO DA `crypto.subtle` —contexto inseguro— la huella sale
+   * `sin-huella-contexto-inseguro` y viaja así: declarada, no fingida. */
+  useEffect(() => {
+    if (!onArteVectorial) return;
+    if (!arteDelPortal) return;
+    if (arteDelPortal.marca === SIN_VECTORIZAR || !arteDelPortal.vector) {
+      onArteVectorial(null);
+      return;
+    }
+    let vivo = true;
+    void sha256DeDataUrl(fuenteDelPortal)
+      .then((h) => {
+        if (!vivo) return;
+        onArteVectorial(arteDesdeElPortal(arteDelPortal, h.hex));
+      })
+      .catch(() => {
+        if (!vivo) return;
+        onArteVectorial(arteDesdeElPortal(arteDelPortal, SIN_HUELLA));
+      });
+    return () => {
+      vivo = false;
+    };
+    /* `onArteVectorial` se deja fuera a propósito: llega como función en línea
+     * desde el pedido y cambia en cada repintado, así que incluirla volvería a
+     * emitir el mismo arte sin parar. Lo que manda es qué salió del portal. */
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [arteDelPortal, fuenteDelPortal]);
 
   /** El vector del portal, listo para pintarse. Se usa como arte del bordado
    *  en «Así va a quedar»: es el que se va a producir. */

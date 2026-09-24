@@ -2,8 +2,8 @@ import { useState } from "react";
 import { FileDown, Package, TriangleAlert } from "lucide-react";
 import type { ArteVectorial } from "@/lib/arte-vectorial";
 import { fichaParaImprimir, type FichaLogotipo } from "@/lib/ficha-logotipo";
-import { prepararPaquete, zipDelPaquete } from "@/lib/paquete-arte";
-import { medidaEnMm } from "@/components/flujo/ficha-del-pedido";
+import { bytesDeDataUrl, prepararPaquete, zipDelPaquete } from "@/lib/paquete-arte";
+import { medidaEnMm, type ArteParaDiseno } from "@/components/flujo/ficha-del-pedido";
 
 /* LA ENTREGA A DISEÑO · lo que sale del mostrador hacia quien borda.
  *
@@ -22,18 +22,50 @@ import { medidaEnMm } from "@/components/flujo/ficha-del-pedido";
  * LO QUE FALTA SE DICE. Si el vector no llegó al pedido, el zip no se arma y
  * la pantalla explica por qué en vez de ofrecer una carpeta vacía. Una entrega
  * incompleta que parece completa es peor que no tener entrega.
+ *
+ * Y HAY DOS MANERAS DE NO TENER VECTOR, que no se contestan igual:
+ *
+ *   · SIN VECTORIZAR — el portal corrió, el trazo no salió y alguien decidió
+ *     seguir. Se sabe que no hay vector y se sabe por qué. Es la ruta de
+ *     escape del portal y el pedido siguió a propósito.
+ *   · SIN PORTAL — este arte nunca pasó por AJUSTAR LOGOTIPO, así que nadie
+ *     lo trazó. Tiene arreglo: se abre el estudio y se traza.
+ *
+ * EL PAQUETE NO SE OFRECE EN NINGUNA DE LAS DOS, y eso es una decisión, no una
+ * omisión: el paquete ES el arte. Sin `logo.svg` la carpeta sale con nombre
+ * `…_0x0mm`, sin PDF, sin EPS, sin planos y con la hoja de arte en rojo de
+ * arriba abajo. Un botón que entrega eso promete una cosa y descarga otra, que
+ * es exactamente lo que este archivo existe para evitar. Se dice con palabras
+ * cuál de las dos es y qué se puede hacer.
  */
+
+/** El archivo del cliente, con su extensión real. `null` cuando la ficha no
+ *  trae arte incrustado —un logotipo del catálogo del ERP, por ejemplo—: ahí
+ *  no hay archivo que empaquetar y el paquete lo dice. */
+function archivoDelCliente(ficha: FichaLogotipo): { nombre: string; bytes: Uint8Array } | null {
+  const url = ficha.imagen.original;
+  if (!url || !url.startsWith("data:")) return null;
+  const bytes = bytesDeDataUrl(url);
+  if (!bytes || bytes.byteLength === 0) return null;
+  /* La extensión sale del propio tipo declarado en la data URL, no de una
+   * suposición: si entró un JPEG, el archivo se llama `.jpg`. */
+  const tipo = url.slice(5, url.indexOf(";"));
+  const extension = tipo.split("/")[1]?.replace("+xml", "") || "bin";
+  return { nombre: `original.${extension === "jpeg" ? "jpg" : extension}`, bytes };
+}
 
 export function EntregaADiseno({
   fichas,
-  arte = null,
+  artes = [],
   cliente,
   folio,
 }: {
   fichas: readonly FichaLogotipo[];
-  /** El vector del logotipo, cuando el pedido lo trae. Sin él no hay carpeta
-   *  que armar: el paquete es el arte, no la ficha. */
-  arte?: ArteVectorial | null;
+  /** EL ARTE DE CADA FICHA, en el mismo orden: las dos listas salen de
+   *  `fichasConArte`, que las produce emparejadas. Vacía cuando el llamador no
+   *  tiene arte que ofrecer —así entra el PDF de ejemplo y las pruebas que
+   *  sólo miran la ficha—, y entonces todo se lee como «sin portal». */
+  artes?: readonly ArteParaDiseno[];
   cliente: string;
   folio: string;
 }) {
@@ -51,7 +83,23 @@ export function EntregaADiseno({
     setArmando(true);
     setFallo(null);
     try {
-      const listo = await prepararPaquete({ ficha, arte: vector, cliente });
+      /* EL ARCHIVO DEL CLIENTE VA DENTRO, TAL COMO LLEGÓ. Es lo que permite
+       * comparar cuando algo no cuadra: sin él, Diseño tiene el vector y la
+       * palabra del mostrador de que salió de ahí. Sale de la ficha, que es la
+       * única fuente, y sólo cuando de verdad es un archivo incrustado: un
+       * logotipo del catálogo del ERP no trae archivo y el paquete lo declara
+       * en `pendientes` en vez de meter un relleno. */
+      const original = archivoDelCliente(ficha);
+      const listo = await prepararPaquete({
+        ficha,
+        arte: vector,
+        cliente,
+        ...(original ? { original } : {}),
+        /* Y LA MISMA IMAGEN ENCABEZA LA TIRA DE LA TRANSFORMACIÓN: el primer
+         * panel es «como lo mandó el cliente», y sin esto salía vacío con el
+         * motivo escrito adentro. */
+        imagenesDeLaTira: { original: ficha.imagen.original },
+      });
       const zip = await zipDelPaquete(listo);
       const url = URL.createObjectURL(new Blob([new Uint8Array(zip)], { type: "application/zip" }));
       const a = document.createElement("a");
@@ -92,6 +140,7 @@ export function EntregaADiseno({
 
       {fichas.map((ficha, i) => {
         const impresa = fichaParaImprimir(ficha);
+        const suArte: ArteParaDiseno = artes[i] ?? { estado: "sin-portal" };
         return (
           <article
             key={`${ficha.codigo ?? "sin-codigo"}-${i}`}
@@ -192,12 +241,14 @@ export function EntregaADiseno({
             )}
 
             {/* LA CARPETA. Sólo cuando hay vector: el paquete ES el arte. */}
-            {arte ? (
+            {suArte.estado === "vector" ? (
               <button
                 type="button"
                 disabled={armando}
-                onClick={() => void descargar(ficha, arte)}
+                onClick={() => void descargar(ficha, suArte.arte)}
                 data-testid="descargar-paquete"
+                data-nodos={suArte.arte.vector.nodos}
+                data-capas={suArte.arte.vector.capas.length}
                 className="touch press mt-3.5 inline-flex w-full items-center justify-center gap-2 rounded-xl border border-border bg-card px-4 text-sm font-bold text-foreground disabled:opacity-60"
               >
                 {armando ? <Package className="size-4" /> : <FileDown className="size-4" />}
@@ -207,14 +258,24 @@ export function EntregaADiseno({
               <p
                 className="mt-3.5 flex gap-2 rounded-xl border border-warning/40 bg-warning/10 p-3 text-[11px] leading-snug text-warning-foreground"
                 data-testid="sin-paquete"
+                data-motivo={suArte.estado}
               >
                 <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
-                <span>
-                  La carpeta para Wilcom no se puede armar desde este pedido: el vector del logotipo
-                  se queda en el portal del ajuste y no llega al cierre. La ficha sí viaja —va
-                  completa en el PDF y en el impreso—, y el arte hay que pasarlo a mano hasta que el
-                  portal lo entregue con el pedido.
-                </span>
+                {suArte.estado === "sin-vectorizar" ? (
+                  <span>
+                    Este logotipo se siguió <strong>sin vectorizar</strong>: el trazo no salió y en
+                    el portal se decidió continuar con el recorte plano. Sin vector no hay carpeta
+                    para Wilcom —el paquete es el arte—, así que el archivo hay que pasarlo a mano.
+                    La ficha sí viaja completa, en el PDF y en el impreso, y lleva esa marca.
+                  </span>
+                ) : (
+                  <span>
+                    Este logotipo no pasó por el portal del ajuste, así que nadie lo trazó y no hay
+                    vector que empaquetar. La ficha sí viaja completa, en el PDF y en el impreso.
+                    Para que salga la carpeta, hay que abrir <strong>AJUSTAR LOGOTIPO</strong> en el
+                    bordado y confirmar el recorte, el fondo y el vector.
+                  </span>
+                )}
               </p>
             )}
           </article>
