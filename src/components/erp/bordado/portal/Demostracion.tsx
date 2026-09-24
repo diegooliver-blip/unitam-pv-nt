@@ -16,7 +16,8 @@
 import { createRoot, type Root } from "react-dom/client";
 import { PortalDelLogotipo, type SalidaDelPortal } from "./PortalDelLogotipo";
 
-export type CondicionDePrueba = "normal" | "sobre-papel" | "en-blanco" | "en-una-esquina";
+export type CondicionDePrueba =
+  "normal" | "sobre-papel" | "en-blanco" | "en-una-esquina" | "a-sangre";
 
 /** Un logotipo de mentira, dibujado: un escudo de dos colores, una barra de
  *  texto gruesa y un eslogan fino —el eslogan existe para que la advertencia de
@@ -41,6 +42,23 @@ export function logoDePrueba(condicion: CondicionDePrueba = "normal"): string {
   c.fillStyle = papel;
   c.fillRect(0, 0, W, H);
   if (condicion === "en-blanco") return lienzo.toDataURL("image/png");
+
+  /* A SANGRE · el caso en el que el sistema SÍ propone dejar el fondo.
+   *
+   * Tres bandas de color de orilla a orilla: el arte llega ya recortado, sin
+   * margen. La inundación arranca sobre el propio arte y no encuentra fondo que
+   * separar, así que el color de atrás es tan emblema como el de adelante. Es
+   * la condición con la que se comprueba que el arte llega SIN FONDO aunque la
+   * propuesta diga lo contrario, y que «Dejar fondo» lo regresa de un toque. */
+  if (condicion === "a-sangre") {
+    c.fillStyle = "#1f4e79";
+    c.fillRect(0, 0, W, H);
+    c.fillStyle = "#b3252b";
+    c.fillRect(0, 0, Math.round(W / 3), H);
+    c.fillStyle = "#e8b647";
+    c.fillRect(Math.round((W * 2) / 3), 0, Math.round(W / 3), H);
+    return lienzo.toDataURL("image/png");
+  }
 
   if (condicion === "en-una-esquina") {
     c.fillStyle = "#1f4e79";

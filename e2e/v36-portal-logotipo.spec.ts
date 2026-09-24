@@ -90,14 +90,20 @@ test.describe("El portal del logotipo", () => {
     await expect(page.getByTestId("parada-fondo")).toBeVisible();
     expect(await toques(page)).toBe(1);
 
+    /* EL FONDO YA VIENE QUITADO. No por lo que calculó nadie: es la política
+     * del mostrador. El estado inicial es «sin fondo» SIEMPRE, y el botón
+     * visible del otro lado dice «Dejar fondo». */
+    await expect(page.getByTestId("parada-fondo")).toHaveAttribute("data-estado", "quitado");
+    await expect(page.getByTestId("accion-fondo-conservado")).toHaveText(/Dejar fondo/);
+
     /* LA RAZÓN ESTÁ ESCRITA ANTES DE DECIDIR, y con el porcentaje que la
      * sostiene: sin eso es una preferencia, no una propuesta. */
     const razon = await page.getByTestId("razon-del-fondo").innerText();
-    expect(razon).toMatch(/propone (quitarlo|dejarlo)/);
+    expect(razon).toMatch(/El fondo se quita siempre|podría convenir dejarlo/);
     expect(razon).toMatch(/\d+\s?%/);
     await expect(page.getByTestId("version-conservado")).toBeVisible();
     await expect(page.getByTestId("version-quitado")).toBeVisible();
-    await capturar(page, info, "2-con-fondo-o-sin-fondo");
+    await capturar(page, info, "2-el-arte-llega-sin-fondo");
 
     /* TOQUE 2. */
     await page.getByTestId("elegir-fondo-quitado").click();
@@ -168,22 +174,85 @@ test.describe("El portal del logotipo", () => {
     expect(typeof salida!.fondo.siguioPropuesta).toBe("boolean");
   });
 
-  test("nada viene preseleccionado ni se aplica solo", async ({ page }) => {
+  /* CAMBIÓ DE INTENCIÓN, NO SÓLO DE FORMA (2026-09-23). Esta prueba afirmaba
+   * que la parada del fondo llegaba con las dos caras sin marcar. Ya no: por
+   * decisión de producto el fondo se quita por omisión, así que el arte LLEGA
+   * sin fondo. Lo que se sigue exigiendo —y es lo que vale de la prueba— es que
+   * el estado por omisión no se disfrace de decisión tomada: `data-elegida`
+   * sigue en «no» en las dos caras hasta que alguien toque, y nada se traza
+   * hasta entonces. */
+  test("el arte llega sin fondo, y eso no cuenta como decisión tomada", async ({ page }) => {
     await abrirPortal(page);
     await expect(page.getByTestId("parada-recorte")).toBeVisible();
 
-    /* Antes del primer toque no hay fondo elegido ni vector: el sistema calculó
-     * las dos versiones y no aplicó ninguna. */
+    /* Antes del primer toque no hay vector: el sistema calculó las dos
+     * versiones y no trazó ninguna. */
     expect(await toques(page)).toBe(0);
     await expect(page.getByTestId("parada-fondo")).toHaveCount(0);
     await expect(page.getByTestId("parada-vector")).toHaveCount(0);
 
     await page.getByTestId("confirmar-recorte").click();
+
+    /* NADIE HA ELEGIDO NADA: cero toques sobre el fondo. */
     for (const cual of ["conservado", "quitado"]) {
       await expect(page.getByTestId(`elegir-fondo-${cual}`)).toHaveAttribute("data-elegida", "no");
     }
-    /* Y la propuesta está marcada como propuesta, no como elegida. */
+    /* Y SIN EMBARGO EL ARTE YA VA SIN FONDO: es lo que se borda si nadie toca
+     * nada, y la pantalla lo enseña puesto en vez de esconderlo. */
+    await expect(page.getByTestId("elegir-fondo-quitado")).toHaveAttribute("data-estado", "si");
+    await expect(page.getByTestId("elegir-fondo-conservado")).toHaveAttribute("data-estado", "no");
+    await expect(page.getByTestId("parada-vector")).toHaveCount(0);
+
+    /* La propuesta sigue marcada como propuesta, no como elegida. */
     await expect(page.getByText("Propuesta", { exact: true }).first()).toBeVisible();
+  });
+
+  /* EL CASO QUE PONE A PRUEBA LA DECISIÓN. Con el arte a sangre el sistema
+   * propone DEJAR el fondo —no encontró fondo que separar— y el arte llega
+   * igual sin fondo: la propuesta ya no elige el estado inicial. Lo que la
+   * propuesta sí hace es avisar, en palabras, por qué aquí podría convenir
+   * dejarlo; y un toque lo regresa. */
+  test("aunque el sistema proponga dejarlo, el arte llega sin fondo y un toque lo regresa", async ({
+    page,
+  }, info) => {
+    await abrirPortal(page, { condicion: "a-sangre" });
+    await page.getByTestId("confirmar-recorte").click();
+
+    const razon = page.getByTestId("razon-del-fondo");
+    await expect(razon).toHaveAttribute("data-propuesta", "dejar");
+    await expect(razon).toContainText("podría convenir dejarlo");
+    await expect(page.getByTestId("parada-fondo")).toHaveAttribute("data-estado", "quitado");
+    await expect(page.getByTestId("elegir-fondo-quitado")).toHaveAttribute("data-estado", "si");
+    await expect(page.getByTestId("elegir-fondo-quitado")).toHaveAttribute("data-elegida", "no");
+    await capturar(page, info, "6-propone-dejarlo-y-llega-sin-fondo");
+
+    /* UN TOQUE LO REGRESA. */
+    await expect(page.getByTestId("accion-fondo-conservado")).toHaveText(/Dejar fondo/);
+    await page.getByTestId("elegir-fondo-conservado").click();
+    expect(await toques(page)).toBe(2);
+
+    /* Y lo que viaja es lo que se tocó. */
+    await Promise.race([
+      page.getByTestId("confirmar-vector").waitFor({ state: "visible", timeout: 60_000 }),
+      page.getByTestId("seguir-sin-vectorizar").waitFor({ state: "visible", timeout: 60_000 }),
+    ]);
+    const escape = await page.getByTestId("seguir-sin-vectorizar").count();
+    await page.getByTestId(escape ? "seguir-sin-vectorizar" : "confirmar-vector").click();
+    await capturar(page, info, "7-con-el-fondo-de-vuelta");
+
+    const salida = await page.evaluate(
+      () =>
+        (
+          window as unknown as {
+            SALIDA_DEL_PORTAL?: { fondo: { decision: string; siguioPropuesta: boolean } };
+          }
+        ).SALIDA_DEL_PORTAL,
+    );
+    expect(salida!.fondo.decision).toBe("conservado");
+    /* La decisión coincidió con la propuesta, y así se imprime. */
+    expect(salida!.fondo.siguioPropuesta).toBe(true);
+    /* Nadie corrigió nada: el fondo quedó como el sistema lo proponía. */
+    await expect(page.getByTestId("correccion-con-fondo")).toHaveCount(0);
   });
 
   test("los hilos declaran su hueco y resaltan la capa que se toca", async ({ page }, info) => {

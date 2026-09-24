@@ -1,4 +1,4 @@
-/* PARADA 2 · «¿CON FONDO O SIN FONDO?»
+/* PARADA 2 · «EL ARTE LLEGA SIN FONDO»
  * ═══════════════════════════════════════════════════════════════════════════
  *
  * ESTA ES LA DECISIÓN QUE EL SISTEMA NO PUEDE TOMAR, y no por falta de código:
@@ -8,19 +8,35 @@
  * dos direcciones: quitarle el fondo a un escudo lo destruye, dejárselo a un
  * logotipo sobre papel lo convierte en un rectángulo bordado de 8 cm.
  *
- * Así que el sistema genera SIEMPRE LAS DOS VERSIONES —está en
- * `DecisionDeFondo`: se generan las dos, se propone una— las pone lado a lado,
- * escribe su razón en palabras y se calla. Decide la persona.
+ * EL FONDO SE QUITA POR OMISIÓN (decisión de producto, 2026-09-23). La pantalla
+ * ya no arranca en blanco esperando: el arte llega SIN FONDO y el botón visible
+ * dice «Dejar fondo». Lo que cambió es el ESTADO INICIAL, no quién decide:
  *
- * QUÉ SE GUARDA. La decisión, la propuesta, la razón y si una siguió a la otra.
- * Eso viaja a la ficha y se imprime, porque quien reciba el arte tiene derecho
- * a saber que el fondo se quitó a propósito.
+ *  · La propuesta del sistema ya NO elige el estado inicial. Sigue calculada,
+ *    sigue escrita en palabras —ahora para explicar por qué PODRÍA convenir
+ *    dejarlo— y sigue viajando a la ficha.
+ *  · Las dos versiones se siguen enseñando lado a lado: quien decide tiene que
+ *    poder ver la que no está puesta.
+ *  · La decisión sigue siendo de una persona y sigue teniendo su tap propio.
+ *    `data-elegida` significa LO QUE TOCÓ UNA PERSONA; `data-estado` significa
+ *    lo que se va a bordar si nadie toca nada. No son lo mismo y no se
+ *    fusionan: uno es evidencia, el otro es el valor por omisión.
+ *
+ * QUÉ SE GUARDA. La decisión, la propuesta, la razón y si una coincidió con la
+ * otra. Eso viaja a la ficha y se imprime, porque quien reciba el arte tiene
+ * derecho a saber que el fondo se quitó a propósito.
  */
 
-import { Check } from "lucide-react";
+import { Check, Undo2 } from "lucide-react";
 import { MarcaDePropuesta, Rotulo, Titulo } from "./piezas";
 import { DAMERO } from "./estilos";
 import type { PropuestaDeFondo } from "./propuesta";
+
+/** Con fondo o sin fondo, mientras nadie toque nada. No es una preferencia de
+ *  la pantalla: es la política del mostrador, y por eso está escrita una sola
+ *  vez y exportada —el portal la usa para armar la `DecisionDeFondo` cuando la
+ *  persona no cambió nada—. */
+export const FONDO_POR_OMISION = "quitado" as const;
 
 export function ConFondoOSinFondo({
   conFondo,
@@ -32,60 +48,88 @@ export function ConFondoOSinFondo({
   conFondo: string;
   sinFondo: string;
   propuesta: PropuestaDeFondo;
+  /** `null` = nadie ha tocado todavía. El arte va SIN FONDO mientras tanto. */
   decision: "quitado" | "conservado" | null;
   alDecidir: (d: "quitado" | "conservado") => void;
 }) {
+  /* Lo que se borda ahora mismo. Con `decision` en `null` es el valor por
+   * omisión, que es justo lo que hay que enseñar en grande. */
+  const estado = decision ?? FONDO_POR_OMISION;
+  const proponeDejar = propuesta.propuesta === "dejar";
+
   const caras = [
-    {
-      id: "conservado" as const,
-      rotulo: "Con fondo",
-      img: conFondo,
-      damero: false,
-      esPropuesta: propuesta.propuesta === "dejar",
-      pie: "El logotipo se borda tal como está, fondo incluido.",
-    },
     {
       id: "quitado" as const,
       rotulo: "Sin fondo",
       img: sinFondo,
       damero: true,
-      esPropuesta: propuesta.propuesta === "quitar",
+      esPropuesta: !proponeDejar,
+      accion: "Seguir sin fondo",
       pie: "Sólo las formas del logotipo; los cuadros son el vacío.",
+    },
+    {
+      id: "conservado" as const,
+      rotulo: "Con fondo",
+      img: conFondo,
+      damero: false,
+      esPropuesta: proponeDejar,
+      /* EL BOTÓN VISIBLE DE ESTA PANTALLA. Dice lo que pasa al tocarlo, no lo
+       * que sería cierto después: el fondo se regresa con un toque. */
+      accion: "Dejar fondo",
+      pie: "El logotipo se borda tal como está, fondo incluido.",
     },
   ];
 
   return (
-    <section data-testid="parada-fondo" className="space-y-3">
+    <section data-testid="parada-fondo" data-estado={estado} className="space-y-3">
       <header className="flex flex-wrap items-center justify-between gap-2">
-        <Titulo>¿Con fondo o sin fondo?</Titulo>
+        <Titulo>El arte llega sin fondo</Titulo>
         <MarcaDePropuesta confianza={propuesta.confianza} />
       </header>
 
       {/* LA RAZÓN, ESCRITA, ARRIBA DE LOS BOTONES. No en un signo de
        * interrogación que haya que tocar: quien atiende está de pie frente a un
-       * cliente y necesita poder leerla en voz alta. */}
+       * cliente y necesita poder leerla en voz alta. Cuando el sistema sí vería
+       * motivo para dejarlo, eso se dice primero: es el único caso en el que la
+       * omisión puede estar destruyendo un emblema. */}
       <p
         data-testid="razon-del-fondo"
-        className="rounded-2xl border border-border bg-card p-3 text-[13px] leading-snug text-foreground"
+        data-propuesta={propuesta.propuesta}
+        className={`rounded-2xl border p-3 text-[13px] leading-snug text-foreground ${
+          proponeDejar ? "border-warning/60 bg-card" : "border-border bg-card"
+        }`}
       >
         <span className="font-bold">
-          El sistema propone {propuesta.propuesta === "quitar" ? "quitarlo" : "dejarlo"}.{" "}
+          {proponeDejar
+            ? "Ojo: aquí podría convenir dejarlo. "
+            : "El fondo se quita siempre; así llega el arte. "}
         </span>
         {propuesta.razon}
+        {proponeDejar
+          ? " Está quitado de todos modos: si es parte del emblema, regréselo con «Dejar fondo»."
+          : " Si estorba haberlo quitado, un toque lo regresa."}
       </p>
 
       <div className="grid grid-cols-2 gap-3">
         {caras.map((c) => {
           const elegida = decision === c.id;
+          const puesta = estado === c.id;
           return (
             <button
               key={c.id}
               type="button"
               onClick={() => alDecidir(c.id)}
               data-testid={`elegir-fondo-${c.id}`}
+              /* TOCADA POR UNA PERSONA. Es la evidencia, y por eso no se marca
+               * sola: el valor por omisión vive en `data-estado`, aparte. */
               data-elegida={elegida ? "si" : "no"}
+              data-estado={puesta ? "si" : "no"}
               className={`press min-h-11 rounded-2xl border-2 p-2.5 text-left transition-colors duration-200 ${
-                elegida ? "border-azure bg-azure-soft" : "border-border bg-card"
+                elegida
+                  ? "border-azure bg-azure-soft"
+                  : puesta
+                    ? "border-azure/45 bg-card"
+                    : "border-border bg-card"
               }`}
             >
               <div className="flex items-center justify-between gap-2">
@@ -108,6 +152,26 @@ export function ConFondoOSinFondo({
                   className="max-h-full max-w-full object-contain"
                 />
               </div>
+
+              {/* LO QUE PASA AL TOCAR, EN PALABRAS DE MOSTRADOR. «Así llega»
+               * cuando ya es lo que está puesto y nadie lo ha confirmado;
+               * «Dejar fondo» en el otro, que es el toque que lo regresa. */}
+              <span
+                data-testid={`accion-fondo-${c.id}`}
+                className={`mt-2 flex min-h-9 items-center justify-center gap-1.5 rounded-xl px-2 text-center text-[13px] font-bold ${
+                  elegida
+                    ? "bg-azure text-white"
+                    : puesta
+                      ? "border border-azure/45 text-azure"
+                      : "border border-border text-foreground"
+                }`}
+              >
+                {c.id === "conservado" && !elegida && (
+                  <Undo2 className="size-4 shrink-0" aria-hidden />
+                )}
+                {elegida ? "Así queda" : puesta ? "Así llega · seguir así" : c.accion}
+              </span>
+
               <p className="mt-1.5 text-[11px] leading-snug text-muted-foreground">{c.pie}</p>
             </button>
           );

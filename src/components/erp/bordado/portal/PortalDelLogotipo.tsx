@@ -63,7 +63,7 @@ import {
   type Propuestas,
 } from "./propuesta";
 import { EncontreTuLogo } from "./EncontreTuLogo";
-import { ConFondoOSinFondo } from "./ConFondoOSinFondo";
+import { ConFondoOSinFondo, FONDO_POR_OMISION } from "./ConFondoOSinFondo";
 import { AsiQuedaLimpio, SinVectorizar, Trazando, type Vectorizado } from "./AsiQuedaLimpio";
 import { EstosSonLosHilos } from "./EstosSonLosHilos";
 import { AntesYDespues } from "./AntesYDespues";
@@ -187,7 +187,13 @@ export function PortalDelLogotipo({
     setParada("fondo");
   }, [pixeles, caja, movida, cajaPropuesta, unToque]);
 
-  /* ── 3. Decidir el fondo · TOQUE 2 ────────────────────────────────────── */
+  /* ── 3. Decidir el fondo · TOQUE 2 ──────────────────────────────────────
+   *
+   * La parada llega con el fondo YA QUITADO (`FONDO_POR_OMISION`): eso es lo
+   * que se ve en grande y lo que viajaría si no se tocara nada. El toque sigue
+   * existiendo y sigue siendo propio —«seguir sin fondo» y «dejar fondo» son
+   * dos botones distintos—, y sigue anotando corrección cuando lo que queda no
+   * es lo que el sistema proponía. */
   const decidirFondo = useCallback(
     (d: "quitado" | "conservado") => {
       if (!propuestas) return;
@@ -299,13 +305,26 @@ export function PortalDelLogotipo({
   const salida = useCallback(
     (marca: typeof SIN_VECTORIZAR | null, toquesFinales: number): SalidaDelPortal | null => {
       if (!propuestas || !caja || !recortes) return null;
+      /* SIN TOCAR NADA, EL ARTE VA SIN FONDO. Antes el respaldo era
+       * «conservado», que era el lado seguro cuando el estado inicial lo ponía
+       * la propuesta; ahora el estado inicial es la política del mostrador y el
+       * respaldo tiene que ser el mismo que enseña la pantalla, o la ficha
+       * diría una cosa y el bastidor tendría otra. */
+      const quedo = decision ?? FONDO_POR_OMISION;
       const fondo: DecisionDeFondo = {
-        decision: decision ?? "conservado",
+        decision: quedo,
         propuesta: propuestas.fondo.propuesta,
         razon: propuestas.fondo.razon,
+        /* QUÉ SIGNIFICA AHORA `siguioPropuesta`. Antes: «la persona aceptó lo
+         * que el sistema había dejado puesto». Ya no puede significar eso,
+         * porque el estado inicial dejó de salir de la propuesta. Significa
+         * —literal— que el arte salió como el sistema lo proponía. Sigue siendo
+         * verdadero dicho de la persona: para llegar aquí hubo que tocar una de
+         * las dos caras, así que cuando esto es `false` alguien eligió, con la
+         * razón escrita en pantalla, lo contrario de lo que se proponía. */
         siguioPropuesta:
-          (decision === "quitado" && propuestas.fondo.propuesta === "quitar") ||
-          (decision === "conservado" && propuestas.fondo.propuesta === "dejar"),
+          (quedo === "quitado" && propuestas.fondo.propuesta === "quitar") ||
+          (quedo === "conservado" && propuestas.fondo.propuesta === "dejar"),
       };
       return {
         svg: marca ? null : (vector?.svg ?? null),
@@ -545,7 +564,7 @@ export function PortalDelLogotipo({
                   <li key={`${c.paso}-${i}`} data-testid={`correccion-${c.paso}`}>
                     {c.paso === "recorte"
                       ? "Movió el recorte propuesto."
-                      : "Cambió la propuesta de fondo."}
+                      : "El fondo no quedó como lo proponía el sistema."}
                   </li>
                 ))}
               </ul>
