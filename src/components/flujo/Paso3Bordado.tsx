@@ -65,6 +65,7 @@ import { DeDondeSale } from "@/components/erp/bordado/DeDondeSale";
 import { LlegaDelCelular } from "@/components/erp/bordado/LlegaDelCelular";
 import { AsiLlego } from "@/components/erp/bordado/AsiLlego";
 import { AjusteDelBordado } from "@/components/erp/bordado/AjusteDelBordado";
+import { recordarFondo, recordarMapa } from "@/components/flujo/ficha-del-pedido";
 import { clavePosicion, posicionesDelModelo, type AjusteDeLogotipo } from "@/lib/ajuste-logo";
 import type { PosicionPrevia } from "@/lib/bordado";
 import { HILOS_DISPONIBLES, AVISO_BUSQUEDA } from "@/lib/catalogo-hilos";
@@ -1289,9 +1290,20 @@ function Editor({
                     onRetener={setReteniendo}
                     saludados={saludados}
                     mapaLeido={mapas[enfocada] ?? null}
-                    setMapaLeido={(m) => setMapas((p) => ({ ...p, [enfocada]: m }))}
+                    /* Y SE ANOTA CONTRA EL ARTE, no sólo en esta pantalla: al
+                     * pasar a cerrar, este componente se desmonta y con él se
+                     * iban los hilos leídos y la decisión del fondo. Son de la
+                     * Ficha de Logotipo —lo que recibe Diseño—, así que tienen
+                     * que llegar al cierre. Ver `ficha-del-pedido.ts`. */
+                    setMapaLeido={(m) => {
+                      setMapas((p) => ({ ...p, [enfocada]: m }));
+                      recordarMapa(partida.id, enfocada, m);
+                    }}
                     fondoDelArte={fondos[enfocada] ?? null}
-                    setFondoDelArte={(f) => setFondos((p) => ({ ...p, [enfocada]: f }))}
+                    setFondoDelArte={(f) => {
+                      setFondos((p) => ({ ...p, [enfocada]: f }));
+                      recordarFondo(partida.id, enfocada, f);
+                    }}
                     onEstado={(texto) => setEnQueVa(texto ? { pos: enfocada, texto } : null)}
                     cmDestino={cmDeTamano(pos, el.tamano)}
                     onElegir={(logo, logoNombre, arteDelCliente, arte) =>

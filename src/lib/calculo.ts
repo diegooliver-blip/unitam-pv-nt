@@ -1,3 +1,5 @@
+import type { DecisionDeFondo } from "@/lib/arte-vectorial";
+import type { MapaDeHilos } from "@/lib/hilos-mapa";
 import { nombreDeLogo } from "@/lib/logos-norte-url";
 /* Motor de cálculo del pedido. Puro: sin React, sin estado, sin efectos.
  *
@@ -90,6 +92,21 @@ export type Eleccion = {
    * NO CAMBIA NINGÚN CÁLCULO: ni la medida, ni el aro, ni el precio. Es una
    * instrucción para la persona que borda, y así se presenta. */
   nota?: string;
+  /* QUÉ SE DECIDIÓ DEL ARTE, GUARDADO DONDE VIVE EL PEDIDO.
+   *
+   * La decisión del fondo y el mapa de hilos se tomaron en el estudio, y hasta
+   * ahora viajaban en un registro aparte, indexado por partida y posición. Eso
+   * funcionaba y era frágil: dos verdades del mismo bordado, y la de fuera se
+   * pierde en cuanto alguien reordena las partidas o retoma un borrador.
+   *
+   * Viven aquí porque son parte de lo que se pidió, no de cómo se pintó: la
+   * ficha que recibe Diseño y el documento del cliente los necesitan, y los dos
+   * leen del pedido.
+   *
+   * NO CAMBIAN NINGÚN CÁLCULO. Ni la medida, ni el aro, ni el precio. Igual que
+   * `nota`, son datos que acompañan al bordado: quitarlos no movería un peso. */
+  fondo?: DecisionDeFondo | null;
+  mapaHilos?: MapaDeHilos | null;
   generado: boolean;
 };
 

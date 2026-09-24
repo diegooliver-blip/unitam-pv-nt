@@ -1,0 +1,376 @@
+/* EL PUENTE · del pedido vivo a la Ficha de Logotipo.
+ *
+ * QUÉ PROBLEMA CIERRA. `armarFicha` existe y está probada, pero nadie la
+ * llamaba desde un pedido real: el cierre mandaba `ficha: null` al PDF y todo
+ * lo decidido sobre el logotipo —posiciones, medidas, aro, hilos, fondo— se
+ * quedaba dentro de la pantalla del bordado. La ficha sólo se imprimía en la
+ * ruta suelta del ajuste, con los datos de esa pantalla.
+ *
+ * AQUÍ NO SE DECIDE NADA. Se lee el estado del pedido y se traduce a
+ * `EntradaDeFicha`. La única cuenta que se hace es el ajuste contra las reglas
+ * del ERP (`ajustarLogotipo`), que es el MISMO motor que usa el estudio: si
+ * este puente midiera por su cuenta, el papel y la pantalla dirían dos cosas
+ * distintas del mismo logotipo.
+ *
+ * LO QUE EL PEDIDO NO TIENE VA `null`, y `armarFicha` lo levanta como
+ * pendiente. Hoy pasa con la tela de muestra —en mostrador no se pregunta— y
+ * con el fondo cuando el arte no pasó por la parada que lo decide.
+ *
+ * LA FICHA ES DEL LOGOTIPO, NO DE LA PRENDA. Un pedido con el mismo emblema en
+ * cinco modelos tiene UNA ficha con cinco posiciones; uno con dos emblemas
+ * distintos tiene dos fichas. Por eso se agrupa por arte × tamaño × técnica,
+ * que es lo que hace de un logotipo un trabajo distinto para Diseño.
+ */
+
+import { useSyncExternalStore } from "react";
+import { ajustarLogotipo, describirMaximo, esFallo } from "@/lib/ajuste-logo";
+import type { DecisionDeFondo } from "@/lib/arte-vectorial";
+import { claveLogotipo, medidaServicio, POSICIONES_PREVIA } from "@/lib/bordado";
+import type { Eleccion, Partida, RenglonTalla } from "@/lib/calculo";
+import { digitalizacionesDe } from "@/lib/digitalizacion";
+import {
+  armarFicha,
+  type EntradaDeFicha,
+  type FichaLogotipo,
+  type PosicionDeLaFicha,
+} from "@/lib/ficha-logotipo";
+import type { MapaDeHilos } from "@/lib/hilos-mapa";
+import { CLAVE_ARTE_DEL_CLIENTE, esArteIncrustado } from "@/lib/logos-norte-url";
+import { medidaDeTamano } from "@/lib/limites-bordado";
+import { genericoDeSku } from "@/lib/posiciones-de-la-prenda";
+import { listaValida } from "@/lib/precios";
+import { CATALOGO_REAL_CARGADO } from "@/lib/telas-muestra";
+
+/* ── LO QUE SE DECIDIÓ SOBRE UN ARTE ────────────────────────────────────────
+ *
+ * El fondo y el mapa de hilos se deciden en el momento de armar y se imprimen
+ * en el de cerrar, y entre los dos momentos el paso del bordado se desmonta:
+ * `fondos` y `mapas` viven en el estado de `Paso3Bordado` y morían ahí.
+ *
+ * SU SITIO ES EL PEDIDO —un campo en `Eleccion`, junto al contorno que ya
+ * viaja en `arte`— y está pedido al orquestador; mientras tanto se guardan
+ * aquí, keyados por DÓNDE VA EL BORDADO: partida + posición.
+ *
+ * Y NO POR EL ARTE, aunque la decisión sea del arte. El motivo es concreto:
+ * decir «conservar el fondo» CAMBIA el arte en el mismo gesto —se vuelve a la
+ * versión con fondo—, así que una llave sacada de la imagen apuntaría al
+ * archivo que acaba de dejar de existir. La partida y la posición no se mueven
+ * mientras se decide.
+ *
+ * NO ES UNA SEGUNDA VERDAD DEL PEDIDO: aquí no vive ningún dato que el pedido
+ * también tenga. Es lo que hoy no tiene dónde vivir. */
+type DecisionesDelArte = { fondo: DecisionDeFondo | null; mapa: MapaDeHilos | null };
+
+const decisiones = new Map<string, DecisionesDelArte>();
+const oyentes = new Set<() => void>();
+/** Cambia con cada decisión. `useSyncExternalStore` compara esto, no el Map. */
+let version = 0;
+const MAX_BORDADOS = 24;
+
+const avisar = () => {
+  version += 1;
+  for (const o of oyentes) o();
+};
+
+/** Dónde va el bordado del que se está decidiendo algo. Los ids de partida no
+ *  se reciclan entre pedidos, así que una entrada de otra atención no puede
+ *  contestar por ésta. */
+export const claveDelBordado = (partidaId: string, posicion: string): string =>
+  `${partidaId}::${posicion}`;
+
+/** Lo que una persona decidió del fondo del arte de ESTE bordado. */
+export function recordarFondo(
+  partidaId: string,
+  posicion: string,
+  fondo: DecisionDeFondo | null,
+): void {
+  guardar(claveDelBordado(partidaId, posicion), (d) => ({ ...d, fondo }));
+}
+
+/** Los hilos que se leyeron para el arte de ESTE bordado. */
+export function recordarMapa(partidaId: string, posicion: string, mapa: MapaDeHilos | null): void {
+  guardar(claveDelBordado(partidaId, posicion), (d) => ({ ...d, mapa }));
+}
+
+function guardar(clave: string, f: (d: DecisionesDelArte) => DecisionesDelArte): void {
+  const antes = decisiones.get(clave) ?? { fondo: null, mapa: null };
+  const ahora = f(antes);
+  if (antes.fondo === ahora.fondo && antes.mapa === ahora.mapa) return;
+  decisiones.delete(clave);
+  decisiones.set(clave, ahora);
+  while (decisiones.size > MAX_BORDADOS) {
+    const primera = decisiones.keys().next();
+    if (primera.done) break;
+    decisiones.delete(primera.value);
+  }
+  avisar();
+}
+
+export const decisionesDe = (partidaId: string, posicion: string): DecisionesDelArte =>
+  decisiones.get(claveDelBordado(partidaId, posicion)) ?? { fondo: null, mapa: null };
+
+/** Repinta la pantalla del cierre cuando se decide algo del arte. */
+export function useDecisionesDelArte(): number {
+  return useSyncExternalStore(
+    (o) => {
+      oyentes.add(o);
+      return () => oyentes.delete(o);
+    },
+    () => version,
+    () => version,
+  );
+}
+
+/* ── El puente ─────────────────────────────────────────────────────────────*/
+
+/** Dónde se usa un logotipo dentro del pedido: una posición de una talla de
+ *  una partida. Cada uso acaba siendo una posición de la ficha. */
+export type UsoDelLogotipo = {
+  partida: Partida;
+  renglon: RenglonTalla;
+  /** Clave de posición del catálogo del ERP. */
+  posicion: string;
+  eleccion: Eleccion;
+};
+
+export type LogotipoDelPedido = {
+  llave: string;
+  /** El código del catálogo del ERP, o `null` si el arte lo trajo el cliente y
+   *  todavía no tiene folio. No se inventa uno. */
+  codigo: string | null;
+  /** El arte incrustado, cuando lo trajo el cliente. */
+  arte: string | null;
+  eleccion: Eleccion;
+  usos: UsoDelLogotipo[];
+};
+
+/** La identidad del arte, corta. Una data URL de 400 KB no se usa de llave: se
+ *  toma su tamaño y sus puntas, que basta para distinguir dos artes y no
+ *  arrastra el archivo entero a un índice. Se mira `logoNombre` primero porque
+ *  ahí es donde viaja el arte del cliente: `logo` queda en `ARTE-CLIENTE`, que
+ *  es el mismo centinela para todos y agruparía por él dos emblemas
+ *  distintos del mismo pedido. */
+export function claveDeArte(e: Eleccion): string {
+  const v = esArteIncrustado(e.logoNombre)
+    ? e.logoNombre
+    : (e.logo || "").trim() || (e.logoNombre || "").trim();
+  if (!v) return "(arte sin clave)";
+  if (!esArteIncrustado(v)) return v;
+  return `data:${v.length}:${v.slice(22, 54)}:${v.slice(-24)}`;
+}
+
+/** El código del ERP, si lo hay. `ARTE-CLIENTE` y las data URL no son códigos:
+ *  son la marca de un arte que todavía no tiene folio. */
+export function codigoDelLogotipo(e: Eleccion): string | null {
+  const clave = (e.logo || "").trim();
+  if (clave === "" || clave === CLAVE_ARTE_DEL_CLIENTE || esArteIncrustado(clave)) return null;
+  return clave;
+}
+
+/** El arte incrustado del cliente, venga en `logo` o en `logoNombre`. */
+export function arteDelLogotipo(e: Eleccion): string | null {
+  if (esArteIncrustado(e.logo)) return e.logo;
+  if (esArteIncrustado(e.logoNombre)) return e.logoNombre;
+  return null;
+}
+
+/** Los logotipos del pedido, agrupados. Sólo los de imagen: un texto bordado
+ *  no tiene arte, ni hilos leídos, ni fondo que decidir. */
+export function logotiposDelPedido(partidas: readonly Partida[]): LogotipoDelPedido[] {
+  const porLlave = new Map<string, LogotipoDelPedido>();
+  for (const partida of partidas) {
+    for (const renglon of partida.renglones) {
+      if (renglon.cantidad <= 0) continue;
+      for (const [posicion, eleccion] of Object.entries(renglon.elecciones)) {
+        if (eleccion.modo !== "imagen" || !eleccion.logo) continue;
+        const llave = `${claveDeArte(eleccion)}::${eleccion.tamano}::${eleccion.tipo}`;
+        const ya = porLlave.get(llave);
+        if (ya) {
+          ya.usos.push({ partida, renglon, posicion, eleccion });
+          continue;
+        }
+        porLlave.set(llave, {
+          llave,
+          codigo: codigoDelLogotipo(eleccion),
+          arte: arteDelLogotipo(eleccion),
+          eleccion,
+          usos: [{ partida, renglon, posicion, eleccion }],
+        });
+      }
+    }
+  }
+  return [...porLlave.values()];
+}
+
+/** La medida con la que se entra al ajuste. Primero la que dejó el compilador
+ *  en el pedido —esa la midió una persona sobre el arte—; si no hay, la del
+ *  artículo real del tamaño elegido (Lista de Precios OFICIAL). Si tampoco,
+ *  `null`: no se inventa un centímetro. */
+function medidaDeEntrada(e: Eleccion): { ancho: number; alto: number } | null {
+  if (e.arte?.anchoCm != null && e.arte.altoCm != null) {
+    return { ancho: e.arte.anchoCm, alto: e.arte.altoCm };
+  }
+  return medidaDelTamano(e);
+}
+
+/** Cuánto mide el TAMAÑO elegido, que no es lo mismo que cuánto mide el arte.
+ *
+ *  Sale del artículo real de la Lista de Precios OFICIAL; cuando ese artículo
+ *  no trae centímetros —pasa con varias técnicas—, de la tabla de tamaños de
+ *  `limites-bordado`, que es la misma de donde los lee la ficha del estudio.
+ *  Las dos son fuentes reales; ninguna es una estimación. */
+function medidaDelTamano(e: Eleccion): { ancho: number; alto: number } | null {
+  const s = medidaServicio(e.tipo, e.tamano);
+  if (s) return { ancho: s.ancho, alto: s.alto };
+  return medidaDeTamano(e.tamano);
+}
+
+const descripcionDePosicion = (clave: string): string | null =>
+  POSICIONES_PREVIA.find((p) => p.clave === clave)?.descripcion ?? null;
+
+/** Una posición de la ficha por cada uso, ajustada contra las reglas del ERP.
+ *  Lo que el ajuste no puede prometer sale como pendiente, no como medida. */
+function posicionesYPendientes(logo: LogotipoDelPedido): {
+  posiciones: PosicionDeLaFicha[];
+  pendientes: string[];
+} {
+  const posiciones: PosicionDeLaFicha[] = [];
+  const pendientes: string[] = [];
+  const medida = medidaDeEntrada(logo.eleccion);
+
+  for (const uso of logo.usos) {
+    const prenda = uso.partida.descripcion || uso.partida.modelo;
+    const generico = genericoDeSku(uso.renglon.sku);
+    const base = {
+      prenda,
+      grupo: uso.partida.modelo || null,
+      talla: uso.renglon.talla,
+    };
+
+    const resultado = medida
+      ? ajustarLogotipo({
+          anchoCm: medida.ancho,
+          altoCm: medida.alto,
+          posicion: uso.posicion,
+          talla: uso.renglon.talla,
+          modelo: generico,
+          /* 1 = bordado en la numeración del ERP (`Id_TipoLogo`), igual que en
+           * el estudio. La técnica comercial viaja aparte, en `tecnica`. */
+          tipo: 1,
+          lista: listaValida(uso.partida.lista),
+        })
+      : null;
+
+    if (resultado && !esFallo(resultado)) {
+      posiciones.push({
+        ...base,
+        posicion: `${resultado.posicion.clave} · ${resultado.posicion.descripcion}`,
+        tipo: resultado.posicion.tipoPrenda || generico || null,
+        medidaFinal: { ancho: resultado.final.anchoCm, alto: resultado.final.altoCm },
+        maximoAplicado: describirMaximo(resultado.maximo),
+        aro: resultado.aroCm,
+        validada: resultado.maximo.modoConfirmado,
+      });
+      for (const p of resultado.pendientes) pendientes.push(p);
+      continue;
+    }
+
+    /* Sin ajuste no hay medida que prometer. La posición SIGUE saliendo en la
+     * ficha —Diseño tiene que saber que ahí va un bordado— pero sin medida y
+     * marcada como no validada, con el motivo entre los pendientes. */
+    const descripcion = descripcionDePosicion(uso.posicion);
+    posiciones.push({
+      ...base,
+      posicion: descripcion ? `${uso.posicion} · ${descripcion}` : uso.posicion,
+      tipo: generico || null,
+      medidaFinal: null,
+      maximoAplicado: null,
+      aro: null,
+      validada: false,
+    });
+    pendientes.push(
+      resultado && esFallo(resultado)
+        ? `${prenda} · talla ${uso.renglon.talla}: ${resultado.motivo}`
+        : `${prenda} · talla ${uso.renglon.talla}: el logotipo no trae medida capturada, así que no se ajustó contra el máximo de la posición.`,
+    );
+  }
+
+  return { posiciones, pendientes: [...new Set(pendientes)] };
+}
+
+const claveDeDigitalizacion = (logo: string, nombre: string): string =>
+  (logo || "").trim() || (nombre || "").trim() || "(arte sin clave)";
+
+/** La entrada de la ficha de UN logotipo del pedido. */
+export function entradaDeFicha(
+  logo: LogotipoDelPedido,
+  partidas: readonly Partida[],
+): EntradaDeFicha {
+  const e = logo.eleccion;
+  const { posiciones, pendientes } = posicionesYPendientes(logo);
+  const servicio = medidaDelTamano(e);
+  /* La digitalización NO se cuenta aquí: se lee de `digitalizacionesDe`, que
+   * es quien ya la dedujo y la deduplicó por tamaño para TODO el pedido (R25),
+   * y de `serviciosDe`, que es quien la enlaza al cobro. Contarla por nuestra
+   * cuenta es como se acaban cobrando dos digitalizaciones del mismo arte. */
+  const digitalizacion = digitalizacionesDe(partidas as Partida[]).find(
+    (d) =>
+      d.tamano === e.tamano &&
+      claveDeDigitalizacion(d.logo, d.logoNombre) === claveDeDigitalizacion(e.logo, e.logoNombre),
+  );
+  /* El fondo y los hilos se decidieron en UNO de los usos de este arte —la
+   * recepción se abre una vez— y valen para la ficha entera: es el mismo
+   * archivo. Se toma el primero que los tenga en vez de exigirlos en todos,
+   * que sería pedir la misma decisión cinco veces. */
+  const fondo =
+    logo.usos.map((u) => decisionesDe(u.partida.id, u.posicion).fondo).find(Boolean) ?? null;
+  const mapa =
+    logo.usos.map((u) => decisionesDe(u.partida.id, u.posicion).mapa).find(Boolean) ?? null;
+
+  return {
+    codigo: logo.codigo,
+    tecnica: e.tipo,
+    imagen: { original: logo.arte, recortada: null, tolerancia: null },
+    tamano: {
+      nombre: e.tamano,
+      ancho: servicio?.ancho ?? null,
+      alto: servicio?.alto ?? null,
+      clave: claveLogotipo(e.tipo, e.tamano) || null,
+    },
+    posiciones,
+    /* En mostrador no se pregunta sobre qué tela se borda la muestra, y el
+     * catálogo real de telas tampoco está cargado. Las dos cosas se declaran
+     * en vez de rellenarse. */
+    telaMuestra: null,
+    catalogoTelasIncompleto: !CATALOGO_REAL_CARGADO,
+    fondo,
+    mapa,
+    digitalizacion: {
+      requerida: digitalizacion != null,
+      tamanoAmarrado: digitalizacion?.tamano ?? null,
+      enlazadaAlCobro: digitalizacion != null,
+    },
+    pendientesDelAjuste: pendientes,
+  };
+}
+
+/** TODAS las fichas del pedido, una por logotipo. Vacío cuando el pedido no
+ *  lleva logotipo de imagen: no hay arte que entregar, y eso no es un error. */
+export function fichasDelPedido(partidas: readonly Partida[]): FichaLogotipo[] {
+  return logotiposDelPedido(partidas).map((l) => armarFicha(entradaDeFicha(l, partidas)));
+}
+
+/* ── Los milímetros, que es como los pide Diseño ───────────────────────────
+ *
+ * La ficha guarda centímetros —es la unidad del ERP, del catálogo de
+ * posiciones y del precio— y esto es LA MISMA MEDIDA en otra unidad, no una
+ * segunda medida: por eso se deriva al pintar y no se guarda en ningún lado.
+ * Guardarla sería abrir la puerta a que un día los dos números dejen de
+ * coincidir. */
+export const enMm = (cm: number | null | undefined): number | null =>
+  cm == null ? null : Math.round(cm * 100) / 10;
+
+export const medidaEnMm = (
+  m: { ancho: number | null; alto: number | null } | null,
+): string | null =>
+  m == null || m.ancho == null || m.alto == null ? null : `${enMm(m.ancho)} × ${enMm(m.alto)} mm`;

@@ -21,6 +21,8 @@ import {
 import { fotoDe } from "@/lib/fotos";
 import { Consentimiento } from "@/components/flujo/Consentimiento";
 import { DescargaPdf } from "@/components/flujo/DescargaPdf";
+import { EntregaADiseno } from "@/components/flujo/EntregaADiseno";
+import { fichasDelPedido, useDecisionesDelArte } from "@/components/flujo/ficha-del-pedido";
 import type { EntradaDelPdf } from "@/lib/pdf/entrada";
 import { POSICIONES_PREVIA } from "@/lib/bordado";
 import {
@@ -446,12 +448,31 @@ export function Paso4Cerrar({
   const quedaADeberContado = useContador(Math.max(0, t.total - pagado));
   const cambioContado = useContador(cambio);
 
+  /* ── LA FICHA DE LOGOTIPO, ARMADA DESDE ESTE PEDIDO ──────────────────────
+   *
+   * Una por logotipo, no una por prenda: el mismo emblema en cinco modelos es
+   * un solo trabajo para Diseño con cinco posiciones. El puente vive en
+   * `ficha-del-pedido.ts` y no recalcula nada —el ajuste contra el ERP lo hace
+   * el mismo motor del estudio—, así que la ficha que se imprime y la que se
+   * vio en pantalla no pueden decir cosas distintas.
+   *
+   * `useDecisionesDelArte` es lo que hace que la decisión del fondo y los
+   * hilos leídos en el momento de armar lleguen hasta aquí. */
+  const decididoDelArte = useDecisionesDelArte();
+  /* `decididoDelArte` entra en las dependencias a propósito, y el linter no
+   * puede verlo: la ficha SÍ depende de él —el fondo y los hilos salen de ahí—
+   * pero no se lee dentro del cuerpo. Sin esta dependencia, volver a armar,
+   * decidir el fondo y regresar dejaba la ficha calculada de antes, porque las
+   * partidas no cambian al decidir un fondo. */
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const fichas = useMemo(() => fichasDelPedido(partidas), [partidas, decididoDelArte]);
+
   /* ── EL DOCUMENTO QUE SE LLEVA EL CLIENTE ────────────────────────────────
    *
-   * LO QUE NO EXISTE VA EN `null` Y EL PDF LO IMPRIME COMO PENDIENTE. La ficha
-   * del logotipo y el `ArteVectorial` viven hoy dentro del ajuste del bordado
-   * y no llegan al cierre; el trazo en vectores no existe porque `FirmaCliente`
-   * guarda un PNG. Los cuatro se declaran, no se rellenan a ojo.
+   * LO QUE NO EXISTE VA EN `null` Y EL PDF LO IMPRIME COMO PENDIENTE. El
+   * `ArteVectorial` se queda hoy dentro del portal del logotipo y no llega al
+   * pedido; el trazo en vectores no existe porque `FirmaCliente` guarda un
+   * PNG. Los dos se declaran, no se rellenan a ojo.
    *
    * LOS MONTOS LOS CALCULA LA TABLET, y el documento lo dice: `params` lleva
    * `origen: "calculado-en-la-tablet"`. Cuando haya servidor de cotización,
@@ -482,7 +503,10 @@ export function Paso4Cerrar({
         preciosCorregidos: false,
       },
       params: paramsFirmados,
-      ficha: null,
+      /* El PDF lleva UNA ficha. Con dos logotipos distintos en el mismo pedido
+       * va la del primero, y la pantalla del folio las enseña todas: dejarlo
+       * en `null` porque no caben las dos sería no imprimir ninguna. */
+      ficha: fichas[0] ?? null,
       arte: null,
       evidencia,
       consentimiento,
@@ -502,6 +526,7 @@ export function Paso4Cerrar({
     evidencia,
     consentimiento,
     firma,
+    fichas,
   ]);
 
   if (folio) {
@@ -571,9 +596,16 @@ export function Paso4Cerrar({
             </p>
           </div>
 
+          {/* LO QUE SE LLEVA DISEÑO. Va ANTES de los botones porque es parte
+           * de lo que el pedido dejó, no una acción más: los botones cierran
+           * la pantalla —el último es «Siguiente cliente»— y lo que se lee
+           * después de la salida no se lee. Con un pedido sin logotipo no se
+           * dibuja nada. */}
+          <EntregaADiseno fichas={fichas} cliente={e.cliente} folio={folio} />
+
           <div
             className="entra-escena mt-5 flex flex-wrap gap-2"
-            style={{ ["--i" as string]: "2" }}
+            style={{ ["--i" as string]: "3" }}
           >
             <button
               type="button"
@@ -622,7 +654,7 @@ export function Paso4Cerrar({
 
           <p
             className="entra-escena mt-4 text-[11px] leading-snug text-warning-foreground"
-            style={{ ["--i" as string]: "3" }}
+            style={{ ["--i" as string]: "4" }}
           >
             El envío al sistema interno queda pendiente: el contrato de campos del NT sigue sin
             confirmar. El folio y el pedido viven aquí mientras tanto.
