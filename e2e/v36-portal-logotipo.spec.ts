@@ -151,6 +151,12 @@ test.describe("El portal del logotipo", () => {
               anchoMm: number | null;
               marca: string | null;
               toques: number;
+              vector: {
+                nodos: number;
+                capas: unknown[];
+                advertencias: unknown[];
+                lienzo: { maxAnchoMm: number | null };
+              } | null;
               fondo: {
                 decision: string;
                 propuesta: string;
@@ -172,6 +178,18 @@ test.describe("El portal del logotipo", () => {
     expect(salida!.fondo.decision).toBe("quitado");
     expect(salida!.fondo.razon.length).toBeGreaterThan(20);
     expect(typeof salida!.fondo.siguioPropuesta).toBe("boolean");
+
+    /* CAMBIÓ DE FORMA, NO DE INTENCIÓN (2026-09-24). La salida llevaba sólo el
+     * SVG y su medida; ahora lleva TAMBIÉN el vector completo que esta pantalla
+     * ya había calculado —nodos, capas, lienzo, advertencias—, porque sin eso
+     * el paquete para Diseño no se puede armar. Lo que se afirma aquí es que no
+     * viaja una cáscara: las capas son las mismas que la persona vio en el mapa
+     * de hilos, y el lienzo es el que la regla midió. */
+    expect(salida!.vector).toBeTruthy();
+    expect(salida!.vector!.nodos).toBeGreaterThan(0);
+    expect(salida!.vector!.capas.length).toBeGreaterThan(0);
+    expect(Array.isArray(salida!.vector!.advertencias)).toBe(true);
+    expect(salida!.vector!.lienzo).toBeTruthy();
   });
 
   /* CAMBIÓ DE INTENCIÓN, NO SÓLO DE FORMA (2026-09-23). Esta prueba afirmaba
@@ -346,11 +364,23 @@ test.describe("El portal del logotipo", () => {
 
     const salida = await page.evaluate(
       () =>
-        (window as unknown as { SALIDA_DEL_PORTAL?: { marca: string | null; svg: string | null } })
-          .SALIDA_DEL_PORTAL,
+        (
+          window as unknown as {
+            SALIDA_DEL_PORTAL?: {
+              marca: string | null;
+              svg: string | null;
+              vector: unknown | null;
+            };
+          }
+        ).SALIDA_DEL_PORTAL,
     );
     expect(salida!.marca).toBe("sin-vectorizar");
     expect(salida!.svg).toBeNull();
+    /* POR LA RUTA DE ESCAPE NO HAY VECTOR, Y SE DICE CON `null`. Quien reciba
+     * esto distingue «no se vectorizó» de «se vectorizó y salió vacío» por la
+     * marca: aquí van juntos `marca === "sin-vectorizar"` y `vector === null`,
+     * y ésa es la única combinación en la que el vector falta. */
+    expect(salida!.vector).toBeNull();
 
     /* Y el movimiento del recorte quedó anotado como corrección: es el dato con
      * el que se mide cuánto acierta la detección. */

@@ -65,6 +65,11 @@ import {
 import { EncontreTuLogo } from "./EncontreTuLogo";
 import { ConFondoOSinFondo, FONDO_POR_OMISION } from "./ConFondoOSinFondo";
 import { AsiQuedaLimpio, SinVectorizar, Trazando, type Vectorizado } from "./AsiQuedaLimpio";
+
+/** Se reexporta porque ahora viaja DENTRO de `SalidaDelPortal`: quien monta el
+ *  paquete para Diseño tiene que poder nombrar el tipo de lo que recibe sin
+ *  importar una parada de la pantalla. */
+export type { Vectorizado };
 import { EstosSonLosHilos } from "./EstosSonLosHilos";
 import { AntesYDespues } from "./AntesYDespues";
 import { Rotulo } from "./piezas";
@@ -73,6 +78,24 @@ export type SalidaDelPortal = {
   svg: string | null;
   anchoMm: number | null;
   altoMm: number | null;
+  /* ── EL VECTOR COMPLETO SALE DEL PORTAL ───────────────────────────────
+   *
+   * Antes sólo salían `svg`, `anchoMm` y `altoMm`, y el resto de lo que el
+   * compilador había producido —nodos, capas, lienzo, advertencias,
+   * desplazamiento— se quedaba en el estado de esta pantalla y se perdía al
+   * desmontarla. Quien arma el paquete para Diseño necesita eso mismo: sin
+   * capas no hay mapa de hilos en la ficha, sin lienzo no hay medida
+   * declarada y sin advertencias Diseño recibe el arte sin lo que el
+   * mostrador ya sabía de él.
+   *
+   * CÓMO SE LEE EL `null`. Es `null` exactamente cuando NO hubo vector, y eso
+   * pasa en un solo caso: la ruta de escape, que viaja con `marca ===
+   * SIN_VECTORIZAR`. `marca` es el discriminante, no este campo: si
+   * `marca === null` este campo NUNCA es `null`, porque el toque que confirma
+   * el vector sólo existe en pantalla cuando hay vector que confirmar. Un
+   * vector trazado pero vacío —cero capas, cero nodos— llega aquí como objeto
+   * presente con `capas: []`, que es distinto de `null` y se puede afirmar. */
+  vector: Vectorizado | null;
   fondo: DecisionDeFondo;
   caja: CajaPx;
   fidelidad: Fidelidad | null;
@@ -330,6 +353,7 @@ export function PortalDelLogotipo({
         svg: marca ? null : (vector?.svg ?? null),
         anchoMm: marca ? null : (vector?.anchoMm ?? null),
         altoMm: marca ? null : (vector?.altoMm ?? null),
+        vector: marca ? null : vector,
         fondo,
         caja,
         fidelidad,
