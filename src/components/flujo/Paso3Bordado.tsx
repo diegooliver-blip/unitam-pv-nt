@@ -110,6 +110,23 @@ export function Paso3Bordado({
 }) {
   const { partidas, opciones, toggle, marcarGenerado } = usePedido();
   const [activa, setActiva] = useState(partidas[0]?.id ?? "");
+  /* YA SE CONTESTÓ «¿QUÉ PRENDA VAS A BORDAR?», y vive AQUÍ, no en `Editor`.
+   *
+   * EL CALLEJÓN QUE ESTO CIERRA. `Editor` se monta con `key={partida.id}`: cada
+   * vez que se toca otra prenda se desmonta y nace de cero. Su estado
+   * `prendaLista` nacía en `false` siempre que el pedido tuviera más de una
+   * partida —y nada lo ponía nunca en `true`—, así que la entrevista se quedaba
+   * clavada en el paso 1: se elegía la prenda, el paso 1 seguía abierto, y el
+   * paso 2 («¿en qué parte va?») es un renglón pendiente que A PROPÓSITO no se
+   * puede tocar. Resultado: en un pedido de dos prendas o más NO HABÍA MANERA
+   * de ponerle un bordado a ninguna, y el botón de generar se quedaba apagado
+   * para siempre. Con una sola prenda no se notaba, porque entonces no hay
+   * pregunta que hacer y el paso 1 nace contestado.
+   *
+   * Vive en este componente porque tiene que sobrevivir al remonte de `Editor`:
+   * quien ya eligió prenda no vuelve a la casilla de salida por cambiar de
+   * prenda. */
+  const [prendaElegida, setPrendaElegida] = useState(false);
   const [vista, setVista] = useState<"editor" | "modelado">("editor");
   const [generando, setGenerando] = useState(false);
   const textoGenerando = useTextoRotando(generando, PASOS_GENERANDO);
@@ -198,7 +215,11 @@ export function Paso3Bordado({
             key={partida.id}
             partida={partida}
             partidas={partidas}
-            onPartida={setActiva}
+            onPartida={(id) => {
+              setPrendaElegida(true);
+              setActiva(id);
+            }}
+            prendaElegida={prendaElegida}
             generando={generando}
           />
 
@@ -640,12 +661,16 @@ function Editor({
   partida,
   partidas,
   onPartida,
+  prendaElegida,
   generando,
 }: {
   partida: Partida;
   /** Todas las del pedido: la primera pregunta es cuál se va a bordar. */
   partidas: readonly Partida[];
   onPartida: (id: string) => void;
+  /** Alguien ya contestó el paso 1. Llega de arriba porque este componente se
+   *  remonta al cambiar de prenda y perdería la respuesta. */
+  prendaElegida: boolean;
   generando: boolean;
 }) {
   const { encabezado, setEleccion, quitarPosicion, actualizarPartida, copiarBordadosA } =
@@ -777,7 +802,9 @@ function Editor({
    * nace contestado y se queda encogido diciendo cuál es. Preguntar lo que no
    * tiene alternativa es el ruido que esta pantalla vino a quitar. */
   const preguntarPrenda = partidas.length > 1;
-  const [prendaLista, setPrendaLista] = useState(!preguntarPrenda);
+  /* No es estado propio: lo guarda `Paso3Bordado`, que no se remonta al cambiar
+   * de prenda. Ver el comentario de `prendaElegida` allá arriba. */
+  const prendaLista = !preguntarPrenda || prendaElegida;
   const [aMano, setAMano] = useState<number | null>(null);
   /* ── LA ENTREVISTA SE ESTABA COMIENDO LA RECEPCIÓN DEL LOGOTIPO ───────────
    *
@@ -1005,7 +1032,15 @@ function Editor({
                   <button
                     key={pa.id}
                     type="button"
-                    onClick={() => onPartida(pa.id)}
+                    onClick={() => {
+                      onPartida(pa.id);
+                      /* Tocar la prenda CONTESTA el paso, también cuando es la
+                       * que ya estaba activa: ahí `Editor` no se remonta, así
+                       * que si el paso 1 se abrió a mano hay que soltarlo desde
+                       * aquí o la entrevista se queda mirando la misma
+                       * pregunta. */
+                      contestado();
+                    }}
                     aria-pressed={act}
                     className={`press overflow-hidden rounded-xl border text-left ${
                       act ? "border-primary ring-2 ring-primary/35" : "border-border"
