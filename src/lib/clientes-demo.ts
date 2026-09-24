@@ -39,7 +39,7 @@ export const CLIENTES_DEMO: readonly FichaCliente[] = [
   {
     nombre: "DIEGO CARTAGENA",
     clave: "DICA-0417",
-    rfc: "RFC-RETIRADO",
+    rfc: "CADI850312H45",
     tipoPersona: "Persona Física",
     regimenFiscal: "612 · Personas Físicas con Actividades Empresariales",
     usoCfdi: "G03 · Gastos en general",

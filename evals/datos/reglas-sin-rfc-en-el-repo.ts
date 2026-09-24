@@ -36,16 +36,16 @@ const RFC = /(?<![A-ZÑ&0-9])[A-ZÑ&]{3,4}[0-9]{6}[A-Z0-9]{2,3}(?![A-Z0-9])/g;
  * su archivo y dice por que no es el dato de una persona real. */
 const PERMITIDOS = new Map<string, string>([
   [
-    "RFC-RETIRADO",
+    "XAXX010101000",
     "RFC generico del SAT para venta al publico en general. Es publico y no identifica a nadie.",
   ],
-  ["RFC-RETIRADO", "RFC generico del SAT para residentes en el extranjero. Mismo caso."],
+  ["XEXX010101000", "RFC generico del SAT para residentes en el extranjero. Mismo caso."],
   [
-    "RFC-RETIRADO",
+    "CADI850312H45",
     "Cliente DEMO inventado (src/lib/clientes-demo.ts). Censado como DEMO en procedencia.ts.",
   ],
   [
-    "RFC-RETIRADO",
+    "CGO980416TY2",
     "Pedido de ejemplo del PDF (src/lib/pdf/ejemplo.ts). Empresa inventada para la plantilla.",
   ],
 ]);
@@ -124,13 +124,13 @@ comprobar(
 console.log("\nCuando alguien encienda el origen, tiene que funcionar");
 conectarOrigenDeRfc({
   nombre: "prueba:en-memoria",
-  rfcDeClave: (c) => (c === "ZOGAR" ? "RFC-RETIRADO" : null),
+  rfcDeClave: (c) => (c === "ZOGAR" ? "DEM010101AB2" : null),
   claveDeNombre: (n) => (n === "AARON REYNA SALDAÑA" ? "CLAVE-PRIVADA" : null),
 });
 comprobar("el origen se reporta conectado", hayOrigenDeRfc());
 comprobar("y con nombre", origenDeRfcConectado() === "prueba:en-memoria");
-comprobar("devuelve el RFC del origen", rfcDeCliente("ZOGAR") === "RFC-RETIRADO");
-comprobar("respeta espacios alrededor", rfcDeCliente("  ZOGAR  ") === "RFC-RETIRADO");
+comprobar("devuelve el RFC del origen", rfcDeCliente("ZOGAR") === "DEM010101AB2");
+comprobar("respeta espacios alrededor", rfcDeCliente("  ZOGAR  ") === "DEM010101AB2");
 comprobar("un desconocido sigue siendo null", rfcDeCliente("NO-EXISTE-XZ") === null);
 comprobar(
   "y la clave perdida se recupera",

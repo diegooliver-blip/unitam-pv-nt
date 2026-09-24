@@ -242,7 +242,7 @@ export const PEDIDO_DE_EJEMPLO: EntradaDelPdf = {
   encabezado: {
     cliente: "CONSTRUCTORA DEL GOLFO SA DE CV",
     clienteClave: "C-00412",
-    rfc: "RFC-RETIRADO",
+    rfc: "CGO980416TY2",
     correo: "compras@ejemplo.mx",
     telefono: "8331234567",
     ordenCompra: "OC-2026-118",

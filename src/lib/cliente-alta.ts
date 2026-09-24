@@ -160,7 +160,7 @@ export const faxValido = (v: string): boolean => /^[A-ZÑ&]{0,21}$/.test(v.trim(
 /* `UscClientesEdit.cs:204-215`: al abrir un cliente ya existente el ERP no
  * guarda en ningún lado si es física, moral o mostrador — lo deduce del RFC.
  * Es una pregunta menos en el mostrador y una forma menos de equivocarse.
- * El orden importa: RFC-RETIRADO mide 13, así que mostrador se revisa PRIMERO
+ * El orden importa: XAXX010101000 mide 13, así que mostrador se revisa PRIMERO
  * o todo cliente de mostrador se leería como persona física. */
 
 export type TipoCliente = "mostrador" | "fisica" | "moral" | null;

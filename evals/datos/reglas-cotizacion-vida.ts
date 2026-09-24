@@ -39,7 +39,7 @@ function comprobar(que: string, ok: boolean, detalle = "") {
 const ENC: Encabezado = {
   cliente: "UNIFORMES DEL GOLFO SA DE CV",
   clienteClave: "C00123",
-  rfc: "RFC-RETIRADO",
+  rfc: "UGO900101AAA",
   correo: "",
   telefono: "",
   ordenCompra: "",
@@ -143,7 +143,7 @@ function partida(
 }
 
 const COT: CotizacionViva = {
-  folio: "RFC-RETIRADO23456",
+  folio: "CTA00000000123456",
   encabezado: ENC,
   prospecto: PROSPECTO_VACIO,
   partidas: [partida(10, PRECIO_VIGENTE_MENUDEO)],
@@ -342,7 +342,7 @@ comprobar(
 );
 comprobar("sin avisos cuando el articulo sigue vivo", DUP.avisos.length === 0);
 comprobar("la cotizacion original NO se toca", VIEJA.partidas[0]!.renglones[0]!.precio === 200);
-comprobar("ni su folio", VIEJA.folio === "RFC-RETIRADO23456");
+comprobar("ni su folio", VIEJA.folio === "CTA00000000123456");
 comprobar("ni su paqueteria", VIEJA.entrega.paqueteria === "Estafeta");
 
 const DUP_MAYOREO = duplicarCotizacion({
@@ -408,7 +408,7 @@ comprobar("con motivo que se lee", edicionDeCotizacion().motivo.includes("ajusta
 
 console.log("\nEl pedido que nace de una cotizacion");
 const DESDE_COT = edicionDePedido({
-  origenCotizacion: "RFC-RETIRADO23456",
+  origenCotizacion: "CTA00000000123456",
   estatus: "",
   existeDocProspecto: false,
 });
@@ -416,7 +416,7 @@ comprobar("sigue siendo editable en captura", DESDE_COT.editable);
 comprobar("pero llega con el prospecto bloqueado", DESDE_COT.prospectoBloqueado);
 comprobar(
   "y con el vinculo a la cotizacion a la vista",
-  DESDE_COT.vinculo === "Cotización RFC-RETIRADO23456",
+  DESDE_COT.vinculo === "Cotización CTA00000000123456",
 );
 comprobar("con motivo que se lee", DESDE_COT.motivo.includes("cotización"));
 

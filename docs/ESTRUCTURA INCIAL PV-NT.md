@@ -171,11 +171,11 @@ Secciones de menú principal: Ventas (ver Imagen 3), CRM, Distribución, Compras
 - Barra de búsqueda: "Enter text to search..."
 - Tabla de resultados, columnas: Fecha | Pedido | Agente | Clave | Cliente | RFC | Total | Saldo | Estatus | Recibido Tda | Días en Tda | Entregado Cte | Enviar por
 - Filas de ejemplo (5 pedidos reales, todos Estatus "ELABORADO", Saldo $0.00):
-  - 08-sep.-2026 | PB000000000000010509 | USUARIO DE P... | GERMANCASTIL... | GERMAN CASTILLO | RFC-RETIRADO | $852.99 | Entrega Local
-  - 04-sep.-2026 | PB000000000000010508 | USUARIO DE P... | MARTHAU | MARTHA URIBE | RFC-RETIRADO | $310.00 | Estafeta (punto rojo — posible "pendiente de envío")
+  - 08-sep.-2026 | PB000000000000010509 | USUARIO DE P... | GERMANCASTIL... | GERMAN CASTILLO | XAXX010101000 | $852.99 | Entrega Local
+  - 04-sep.-2026 | PB000000000000010508 | USUARIO DE P... | MARTHAU | MARTHA URIBE | XAXX010101000 | $310.00 | Estafeta (punto rojo — posible "pendiente de envío")
   - 04-sep.-2026 | PB000000000000010507 | USUARIO DE P... | MARTHA URIBE | MARTHA URIBE | $1,307.29 | Estafeta (punto verde — posible "enviado/completo")
   - 03-sep.-2026 | PB000000000000010506 | USUARIO DE P... | MARTHA URIBE | MARTHA URIBE | $286.00 | Entrega Local
-  - 01-sep.-2026 | PB000000000000010505 | USUARIO DE P... | F-RFC-RETIRADO | INNOVA SPORT | RFC-RETIRADO | $45,465.10 | Entrega Local
+  - 01-sep.-2026 | PB000000000000010505 | USUARIO DE P... | F-DEM010101AB2 | INNOVA SPORT | XAXX010101000 | $45,465.10 | Entrega Local
 - Nota: columna "Enviar por" usa un semáforo de color (punto rojo/verde/gris) junto al método de envío — patrón de estatus visual a conservar/mejorar en rediseño.
 - Columnas "Recibido Tda", "Días en Tda", "Entregado Cte" vacías en los ejemplos — corresponden al ciclo de vida logístico del pedido (recepción en tienda, días en tienda, entrega al cliente).
 

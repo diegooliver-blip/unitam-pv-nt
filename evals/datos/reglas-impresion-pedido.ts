@@ -48,7 +48,7 @@ function comprobar(que: string, ok: boolean, detalle = "") {
 const ENCABEZADO: Encabezado = {
   cliente: "ESCUELA PRIMARIA BENITO JUAREZ",
   clienteClave: "C0001",
-  rfc: "RFC-RETIRADO",
+  rfc: "EPB980101AB1",
   correo: "compras@primaria.mx",
   telefono: "8331234567",
   ordenCompra: "",
@@ -342,7 +342,7 @@ comprobar("un folio invalido no arma peticion", pedidoParaReimprimir("P", "MATRI
 
 console.log("\nLa direccion fiscal en los cuatro renglones del ERP");
 const dir = direccionFiscalImpresa({
-  rfc: "RFC-RETIRADO",
+  rfc: "EPB980101AB1",
   calle: "AV HIDALGO 1200",
   ciudad: "TAMPICO",
   estado: "TAMAULIPAS",
@@ -351,7 +351,7 @@ const dir = direccionFiscalImpresa({
   referencia: "FRENTE AL PARQUE",
 });
 comprobar("son cuatro renglones", dir.length === 4);
-comprobar("el RFC va en el primero", dir[0] === "RFC: RFC-RETIRADO");
+comprobar("el RFC va en el primero", dir[0] === "RFC: EPB980101AB1");
 comprobar("calle y ciudad juntas", dir[1] === "AV HIDALGO 1200 TAMPICO");
 comprobar("estado y codigo postal juntos", dir[2] === "TAMAULIPAS 89000");
 

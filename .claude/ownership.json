@@ -59,7 +59,9 @@
 
   "magia-logo-ui": [
     "src/components/erp/bordado/portal/**",
-    "e2e/v36-portal-*.spec.ts"
+    "e2e/v36-portal-*.spec.ts",
+    "src/components/erp/reglas/**",
+    "e2e/v37-reglas-*.spec.ts"
   ],
 
   "arte-para-diseno": [

@@ -408,7 +408,7 @@ export function AltaClienteNuevo({ onContinuar }: { onContinuar: () => void }) {
                     autoComplete="off"
                     value={e.rfc}
                     onChange={(ev) => cambiarRfc(ev.target.value)}
-                    placeholder="RFC-RETIRADO"
+                    placeholder="XAXX010101000"
                     className={`${campoChico} font-mono tracking-wider uppercase ${
                       e.rfc && !rfcValido(e.rfc) ? "border-warning" : ""
                     }`}

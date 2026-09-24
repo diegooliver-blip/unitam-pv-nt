@@ -189,7 +189,7 @@ comprobar(
 console.log("\nCorregir el RFC para volver a timbrar");
 /* RFC de prueba, no de una persona real: los datos personales no viven en el repo. */
 const BUENA: CorreccionRfc = {
-  rfc: "RFC-RETIRADO",
+  rfc: "AAA010101AAA",
   codigoPostal: "89000",
   nombre: "Cliente de prueba",
 };
@@ -225,7 +225,7 @@ comprobar(
 
 console.log("\nEl boton del RFC generico");
 const gen = conRfcGenerico({ rfc: "MAL", codigoPostal: "89000", nombre: "Mostrador" });
-comprobar("escribe RFC-RETIRADO", gen.rfc === RFC_MOSTRADOR);
+comprobar("escribe XAXX010101000", gen.rfc === RFC_MOSTRADOR);
 comprobar("y el generico es un RFC valido", faltaCorreccionRfc(gen).length === 0);
 comprobar(
   "no toca nombre ni codigo postal",

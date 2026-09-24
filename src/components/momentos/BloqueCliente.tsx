@@ -636,7 +636,7 @@ export function BloqueCliente({ onListo }: { onListo: () => void }) {
                     valor={e.rfc}
                     onCambio={cambiarRfc}
                     onAvanzar={() => salir("rfc", rfcOk)}
-                    marcador="RFC-RETIRADO"
+                    marcador="XAXX010101000"
                     etiqueta="RFC del cliente"
                     autoFoco
                   />

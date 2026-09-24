@@ -79,7 +79,7 @@ export function regimenesPara(rfc: string): readonly Regimen[] {
  * de cliente y exige que sea EXACTAMENTE este (Unitam.UI/Clientes/UscClientesEdit.cs,
  * leido el 2026-09-11). No es un RFC inventado: es el que publica el SAT para
  * operaciones con el publico en general. */
-export const RFC_MOSTRADOR = "RFC-RETIRADO";
+export const RFC_MOSTRADOR = "XAXX010101000";
 
 export const esMostrador = (rfc: string): boolean => rfc.trim().toUpperCase() === RFC_MOSTRADOR;
 

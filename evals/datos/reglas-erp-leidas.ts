@@ -18,10 +18,10 @@ comprobar("una fecha pasada se rechaza", fechaEntregaInvalida("2020-01-02").incl
 comprobar("sin fecha no se acusa", fechaEntregaInvalida("") === "");
 
 console.log("\nVenta de mostrador · UscClientesEdit del ERP");
-comprobar("el RFC generico es el del SAT", RFC_MOSTRADOR === "RFC-RETIRADO");
+comprobar("el RFC generico es el del SAT", RFC_MOSTRADOR === "XAXX010101000");
 comprobar("se reconoce como mostrador", esMostrador("xaxx010101000"));
 comprobar("y sigue siendo un RFC valido de 13", rfcValido(RFC_MOSTRADOR));
-comprobar("otro RFC no es mostrador", !esMostrador("RFC-RETIRADO"));
+comprobar("otro RFC no es mostrador", !esMostrador("OIMD900101AB1"));
 
 console.log("\nCorreo interno prohibido · UscClientesEdit del ERP");
 comprobar("un correo de unitam se rechaza", correoInterno("ventas@unitam.com"));

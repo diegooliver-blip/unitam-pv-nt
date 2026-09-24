@@ -46,7 +46,7 @@ const COMPLETO: BorradorCliente = {
   clave: "ABASTACEROS-9",
   nombre: "ABASTECEDORA DE ACEROS DE TAMPICO",
   nombreCorto: "ABAST ACEROS",
-  rfc: "RFC-RETIRADO",
+  rfc: "DEM010101AB2",
   telefono1: "8332131845",
   telefono2: "",
   fax: "",
@@ -199,17 +199,17 @@ comprobar("de 22 no pasa", !faxValido("A".repeat(22)));
 /* ── 4 · El tipo se deduce del RFC ────────────────────────────────────────── */
 
 console.log("\nEl tipo de cliente sale del RFC (UscClientesEdit.cs:204-215)");
-comprobar("RFC-RETIRADO es mostrador", tipoPorRfc("RFC-RETIRADO") === "mostrador");
+comprobar("XAXX010101000 es mostrador", tipoPorRfc("XAXX010101000") === "mostrador");
 comprobar(
   "y mostrador gana aunque mida 13 como una persona fisica",
-  tipoPorRfc("RFC-RETIRADO") !== "fisica",
+  tipoPorRfc("XAXX010101000") !== "fisica",
 );
-comprobar("un RFC de 13 es persona fisica", tipoPorRfc("RFC-RETIRADO") === "fisica");
-comprobar("un RFC de 12 es persona moral", tipoPorRfc("RFC-RETIRADO") === "moral");
+comprobar("un RFC de 13 es persona fisica", tipoPorRfc("DEMO010101AB1") === "fisica");
+comprobar("un RFC de 12 es persona moral", tipoPorRfc("DEM010101AB2") === "moral");
 comprobar("un RFC de 11 no es nada", tipoPorRfc("ZZZ010101ZZ") === null);
 comprobar("vacio no es nada", tipoPorRfc("") === null);
 comprobar("en minusculas sigue siendo mostrador", tipoPorRfc("xaxx010101000") === "mostrador");
-comprobar("el nombre se lee", nombreTipoCliente(tipoPorRfc("RFC-RETIRADO")) === "Persona moral");
+comprobar("el nombre se lee", nombreTipoCliente(tipoPorRfc("DEM010101AB2")) === "Persona moral");
 comprobar("sin tipo no se inventa etiqueta", nombreTipoCliente(null) === "");
 
 /* ── 5 · Un cliente es de una sucursal ────────────────────────────────────── */
@@ -323,7 +323,7 @@ comprobar(
 comprobar("uno de 800 001 ya no", revisarConstancia({ nombre: "csf.pdf", bytes: 800001 }) !== null);
 comprobar(
   "un PDF normal del SAT entra",
-  revisarConstancia({ nombre: "Constancia_RFC-RETIRADO.pdf", bytes: 138_402 }) === null,
+  revisarConstancia({ nombre: "Constancia_DEM010101AB2.pdf", bytes: 138_402 }) === null,
 );
 comprobar(
   "un PDF vacio entra (el ERP no lo frena)",
