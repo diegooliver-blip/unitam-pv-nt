@@ -39,6 +39,12 @@
     "evals/datos/reglas-relevo-compartido.ts"
   ],
 
+  "reglas-erp": [
+    "src/lib/erp/**",
+    "evals/datos/reglas-erp-*.ts",
+    "!evals/datos/reglas-erp-leidas.ts"
+  ],
+
   "magia-logo": [
     "src/lib/vector/**",
     "src/lib/compuerta-fidelidad.ts",
