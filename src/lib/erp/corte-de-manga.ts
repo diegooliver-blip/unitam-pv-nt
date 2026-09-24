@@ -256,8 +256,25 @@ export type BordadoColocado = {
   idLogotipo?: string;
 };
 
-export type ConflictoConElCorte = {
+/** Un bordado señalado: lo que se ENSEÑA y con qué se DEVUELVE.
+ *
+ *  La pantalla va a ofrecer «mover» o «quitar» cada uno, y para eso tiene que
+ *  poder decir cuál sin ambigüedad. `descripcionPosicion` no sirve: dos
+ *  logotipos distintos pueden ir en la misma posición —y entonces comparten
+ *  descripción y hasta `clavePosicion`—, así que casar por texto movería el que
+ *  no era. El identificador es `indice`: la posición del bordado dentro del
+ *  arreglo que se pasó. `bordado` es además el MISMO objeto que llegó, así que
+ *  también se puede identificar por referencia. */
+export type BordadoSenalado = {
+  /** El bordado tal cual llegó, sin copiar ni normalizar nada. */
   bordado: BordadoColocado;
+  /** Su posición en el arreglo que se pasó. Con esto se actúa. */
+  indice: number;
+  /** Lo que se le enseña a la colaboradora. Para la vista, no para casar. */
+  etiqueta: string;
+};
+
+export type ConflictoConElCorte = BordadoSenalado & {
   region: IdRegion;
   lado: Lado;
   /** Qué se le dice a la colaboradora de ESTE bordado. */
@@ -267,11 +284,23 @@ export type ConflictoConElCorte = {
 export type RevisionDelCorte = {
   hayConflicto: boolean;
   conflictos: readonly ConflictoConElCorte[];
-  /** Los bordados que el corte no toca. Sirven para proponer a dónde mover. */
-  aSalvo: readonly BordadoColocado[];
+  /** Los bordados que el corte no toca, señalados igual: son los destinos que
+   *  la pantalla propone para mover, y también hay que poder devolverlos. */
+  aSalvo: readonly BordadoSenalado[];
   /** El aviso de la pantalla, ya redactado. Vacío cuando no hay conflicto. */
   aviso: string;
 };
+
+/** La etiqueta de pantalla de un bordado: su posición, y el logotipo cuando se
+ *  sabe cuál es —dos bordados en la misma posición se distinguen por ahí—. */
+const etiquetaDe = (b: BordadoColocado): string => {
+  const posicion = b.descripcionPosicion.trim() || b.clavePosicion.trim();
+  return b.idLogotipo ? `${posicion} · ${b.idLogotipo}` : posicion;
+};
+
+function senalar(bordado: BordadoColocado, indice: number): BordadoSenalado {
+  return { bordado, indice, etiqueta: etiquetaDe(bordado) };
+}
 
 /** Qué bordados quedan en la zona que se va a cortar.
  *
@@ -284,17 +313,17 @@ export function bordadosEnZonaDeCorte(
   corteDeManga: boolean,
 ): RevisionDelCorte {
   if (!corteDeManga || bordados.length === 0) {
-    return { hayConflicto: false, conflictos: [], aSalvo: [...bordados], aviso: "" };
+    return { hayConflicto: false, conflictos: [], aSalvo: bordados.map(senalar), aviso: "" };
   }
 
   const conflictos: ConflictoConElCorte[] = [];
-  const aSalvo: BordadoColocado[] = [];
+  const aSalvo: BordadoSenalado[] = [];
 
-  for (const b of bordados) {
+  for (const [indice, b] of bordados.entries()) {
     const c = clasificar(b.descripcionPosicion, b.especificacion ?? "");
     if (REGIONES_QUE_TOCA_EL_CORTE.includes(c.region)) {
       conflictos.push({
-        bordado: b,
+        ...senalar(b, indice),
         region: c.region,
         lado: c.lado,
         aviso:
@@ -302,7 +331,7 @@ export function bordadosEnZonaDeCorte(
           `justo donde se va a cortar. Si la prenda se corta, ese bordado se pierde o queda partido.`,
       });
     } else {
-      aSalvo.push(b);
+      aSalvo.push(senalar(b, indice));
     }
   }
 
@@ -318,7 +347,7 @@ export function bordadosEnZonaDeCorte(
     aSalvo,
     aviso:
       `${cuantos} en la zona del corte de manga: ` +
-      `${conflictos.map((c) => `«${c.bordado.descripcionPosicion}»`).join(", ")}. ` +
+      `${conflictos.map((c) => `«${c.etiqueta}»`).join(", ")}. ` +
       `Muévelos a otra posición o quita el corte antes de cerrar el pedido.`,
   };
 }

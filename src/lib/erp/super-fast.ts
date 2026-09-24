@@ -237,18 +237,58 @@ export type IdDeCausa =
   | "sucursal-sin-super-fast"
   | "paso-la-hora-de-corte";
 
-export type CausaSuperFast = {
+/** Una pieza señalada por una causa: lo que se ENSEÑA y lo que se DEVUELVE.
+ *
+ *  La etiqueta es para la vista y no identifica nada: dos partidas del mismo
+ *  pedido pueden llamarse igual —mismo modelo en dos colores que comparten
+ *  descripción— y casar por texto quitaría la que no era. Para actuar se usa
+ *  `indice`, y `sku` solo para cotejar que se está tocando lo que se cree. */
+export type PiezaSenalada = {
+  /** Lo que se le enseña a la colaboradora. */
+  etiqueta: string;
+  /** El SKU tal cual llegó en la pieza, sin normalizar: así se puede comparar
+   *  contra los datos de quien llamó sin que el módulo le cambie el dato. */
+  sku: string;
+  /** La posición de la pieza dentro de `pedido.piezas`. Es el identificador
+   *  con el que se actúa: sobrevive a dos piezas con el mismo SKU. */
+  indice: number;
+};
+
+type CausaBase = {
   id: IdDeCausa;
   /** En palabras de mostrador. */
   que: string;
-  /** Los SKU de las piezas que la provocan. Vacío cuando es del pedido entero. */
-  piezas: readonly string[];
   /** `true` cuando la causa NO se pudo evaluar y se contesta por lo seguro. */
   sinDatos: boolean;
   /** El trozo del `MensajeSF` que el NT escribiría por esta causa, para poder
    *  cotejar el veredicto contra el ERP. Vacío cuando no es una causa suya. */
   mensajeDelErp: string;
 };
+
+/** Una causa es de PIEZAS o del PEDIDO, y el tipo lo dice.
+ *
+ *  Antes las causas del pedido entero llevaban `piezas: []`, y un arreglo vacío
+ *  se lee igual que «todavía no las calculé». Aquí no hay campo que interpretar:
+ *  `alcance: "pedido"` ni siquiera tiene `piezas`, así que la pantalla no puede
+ *  ofrecer «quita esta pieza» donde no hay pieza que quitar —el tope del día no
+ *  se arregla quitando una prenda al azar—. */
+export type CausaSuperFast = CausaBase &
+  (
+    | {
+        alcance: "piezas";
+        /** Las piezas que la provocan. Nunca vacío. */
+        piezas: readonly PiezaSenalada[];
+      }
+    | {
+        /** Es del pedido completo: no hay una pieza a la que culpar. */
+        alcance: "pedido";
+      }
+  );
+
+/** Las piezas de una causa, o vacío si es del pedido entero. Azúcar para la
+ *  pantalla, que muchas veces solo quiere pintar la lista. */
+export const piezasDeLaCausa = (c: CausaSuperFast): readonly PiezaSenalada[] =>
+  c.alcance === "piezas" ? c.piezas : [];
 
 export type VeredictoSuperFast = {
   /** `true` cuando nada de lo que SÍ se pudo revisar tumba el express. */
@@ -271,6 +311,15 @@ export type VeredictoSuperFast = {
 const nombre = (p: PiezaDelPedido): string =>
   (p.descripcion ?? "").trim() || p.sku.trim().toUpperCase();
 
+/** La pieza con su índice dentro del pedido, que es lo que la deja accionable. */
+type PiezaUbicada = { pieza: PiezaDelPedido; indice: number };
+
+const senalar = ({ pieza, indice }: PiezaUbicada): PiezaSenalada => ({
+  etiqueta: nombre(pieza),
+  sku: pieza.sku,
+  indice,
+});
+
 const cuantas = (n: number, una: string, varias: string) => (n === 1 ? una : varias);
 
 /** El veredicto completo. Réplica de `ValidaSuperFast()`
@@ -283,7 +332,10 @@ const cuantas = (n: number, una: string, varias: string) => (n === 1 ? una : var
  *  producción lo rebote es peor que pedir que lo confirmen. */
 export function veredictoSuperFast(pedido: PedidoParaSuperFast): VeredictoSuperFast {
   const causas: CausaSuperFast[] = [];
-  const prendas = pedido.piezas.filter((p) => p.esPrenda);
+  /* Se ubica cada pieza ANTES de filtrar: el índice tiene que ser el del pedido
+   * que llegó, no el del arreglo filtrado, o la pantalla quitaría otra. */
+  const ubicadas: PiezaUbicada[] = pedido.piezas.map((pieza, indice) => ({ pieza, indice }));
+  const prendas = ubicadas.filter(({ pieza }) => pieza.esPrenda);
 
   /* La excepción de entrada: pedido de pura digitalización. `:3019-3022` pide
    * que sea UNA sola partida y que su SKU10 sea DIGITALIZA. */
@@ -297,7 +349,7 @@ export function veredictoSuperFast(pedido: PedidoParaSuperFast): VeredictoSuperF
     causas.push({
       id: "sucursal-sin-super-fast",
       que: `La sucursal ${pedido.idSucursal} no trabaja pedidos express.`,
-      piezas: [],
+      alcance: "pedido",
       sinDatos: false,
       mensajeDelErp: "",
     });
@@ -305,7 +357,7 @@ export function veredictoSuperFast(pedido: PedidoParaSuperFast): VeredictoSuperF
     causas.push({
       id: "sucursal-sin-super-fast",
       que: "No sabemos si esta sucursal trabaja pedidos express: confírmalo antes de prometerlo.",
-      piezas: [],
+      alcance: "pedido",
       sinDatos: true,
       mensajeDelErp: "",
     });
@@ -324,12 +376,13 @@ export function veredictoSuperFast(pedido: PedidoParaSuperFast): VeredictoSuperF
   }
 
   /* :3028-3035 — corte de manga en cualquier pieza. */
-  const conMC = pedido.piezas.filter((p) => p.corteDeManga);
+  const conMC = ubicadas.filter(({ pieza }) => pieza.corteDeManga);
   if (conMC.length > 0) {
     causas.push({
       id: "corte-de-manga",
       que: `${cuantas(conMC.length, "Una prenda lleva", `${conMC.length} prendas llevan`)} corte de manga, y eso se hace en taller: el pedido deja de ser express.`,
-      piezas: conMC.map(nombre),
+      alcance: "piezas",
+      piezas: conMC.map(senalar),
       sinDatos: false,
       mensajeDelErp: ", Contiene Manga Corta",
     });
@@ -340,36 +393,43 @@ export function veredictoSuperFast(pedido: PedidoParaSuperFast): VeredictoSuperF
   const exenta = SUCURSALES_SIN_VETO_PROPIEDAD_DE_CLIENTE.includes(sucursal);
   const propCli = exenta
     ? []
-    : prendas.filter((p) => p.sku.trim().toUpperCase().includes(MARCA_PROPIEDAD_DE_CLIENTE));
+    : prendas.filter(({ pieza }) =>
+        pieza.sku.trim().toUpperCase().includes(MARCA_PROPIEDAD_DE_CLIENTE),
+      );
   if (propCli.length > 0) {
     causas.push({
       id: "propiedad-de-cliente",
       que: `El pedido lleva prenda del cliente. En ${pedido.idSucursal} eso no entra al express.`,
-      piezas: propCli.map(nombre),
+      alcance: "piezas",
+      piezas: propCli.map(senalar),
       sinDatos: false,
       mensajeDelErp: ", Contiene Propiedad de Cliente",
     });
   }
 
   /* :3067-3077 — cintas con cantidad > 0. */
-  const conCintas = prendas.filter((p) => p.cintas > 0);
+  const conCintas = prendas.filter(({ pieza }) => pieza.cintas > 0);
   if (conCintas.length > 0) {
     causas.push({
       id: "cintas",
       que: `${cuantas(conCintas.length, "Una prenda lleva cintas", `${conCintas.length} prendas llevan cintas`)}, y las cintas no entran al express.`,
-      piezas: conCintas.map(nombre),
+      alcance: "piezas",
+      piezas: conCintas.map(senalar),
       sinDatos: false,
       mensajeDelErp: ", Contiene Cintas",
     });
   }
 
   /* :3079-3086 — bordado con IdTamano == 0. */
-  const sinTamano = prendas.filter((p) => p.bordados.some((b) => b.idTamano === TAMANO_NO_APTO));
+  const sinTamano = prendas.filter(({ pieza }) =>
+    pieza.bordados.some((b) => b.idTamano === TAMANO_NO_APTO),
+  );
   if (sinTamano.length > 0) {
     causas.push({
       id: "bordado-sin-tamano",
       que: `${cuantas(sinTamano.length, "Un bordado es", `${sinTamano.length} bordados son`)} de un tamaño que el express no alcanza a producir.`,
-      piezas: sinTamano.map(nombre),
+      alcance: "piezas",
+      piezas: sinTamano.map(senalar),
       sinDatos: false,
       mensajeDelErp: ", Contiene Bordados con Tamaño no Permitido",
     });
@@ -398,7 +458,7 @@ export function veredictoSuperFast(pedido: PedidoParaSuperFast): VeredictoSuperF
       causas.push({
         id,
         que: `No sabemos cuánto cupo de ${etiqueta} queda hoy: el tope del día todavía no llega del NT.`,
-        piezas: [],
+        alcance: "pedido",
         sinDatos: true,
         mensajeDelErp: "",
       });
@@ -406,7 +466,7 @@ export function veredictoSuperFast(pedido: PedidoParaSuperFast): VeredictoSuperF
       causas.push({
         id,
         que: `El pedido lleva ${piezasDeEse} ${etiqueta} y hoy el cupo es de ${r.remanente}.`,
-        piezas: [],
+        alcance: "pedido",
         sinDatos: false,
         mensajeDelErp:
           id === "tope-de-bordados"
@@ -419,12 +479,14 @@ export function veredictoSuperFast(pedido: PedidoParaSuperFast): VeredictoSuperF
   /* :3103 — la condición de ENTRADA: tiene que haber al menos una prenda con
    * bordado de tamaño apto, y su cantidad sumada tiene que ser > 0. Sin eso no
    * hay express que dar, aunque nada esté mal. */
-  const aptas = prendas.filter((p) => p.bordados.some((b) => b.idTamano !== TAMANO_NO_APTO));
-  if (aptas.reduce((n, p) => n + p.cantidad, 0) <= 0) {
+  const aptas = prendas.filter(({ pieza }) =>
+    pieza.bordados.some((b) => b.idTamano !== TAMANO_NO_APTO),
+  );
+  if (aptas.reduce((n, { pieza }) => n + pieza.cantidad, 0) <= 0) {
     causas.push({
       id: "sin-bordado-apto",
       que: "El express es para pedidos con bordado; en este no hay ninguno que entre.",
-      piezas: [],
+      alcance: "pedido",
       sinDatos: false,
       mensajeDelErp: "",
     });
@@ -437,7 +499,7 @@ export function veredictoSuperFast(pedido: PedidoParaSuperFast): VeredictoSuperF
     causas.push({
       id: "prendas-danadas",
       que: "Un pedido de prendas dañadas no se puede guardar como express: el NT lo rechaza al grabar.",
-      piezas: [],
+      alcance: "pedido",
       sinDatos: false,
       mensajeDelErp: "",
     });
@@ -449,7 +511,7 @@ export function veredictoSuperFast(pedido: PedidoParaSuperFast): VeredictoSuperF
     causas.push({
       id: "paso-la-hora-de-corte",
       que: `Son más de las ${HORA_DE_CORTE}:00. El NT lo va a aceptar como express, pero el cupo del día ya está en cero: confirma con Bordados antes de prometer la fecha.`,
-      piezas: [],
+      alcance: "pedido",
       sinDatos: false,
       mensajeDelErp: "",
     });

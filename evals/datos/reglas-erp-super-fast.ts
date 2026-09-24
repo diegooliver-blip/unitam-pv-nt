@@ -3,6 +3,7 @@ import {
   HORA_DE_CORTE,
   loQueTumbaElExpress,
   MARCA_PROPIEDAD_DE_CLIENTE,
+  piezasDeLaCausa,
   remanenteDelTope,
   SKU_DIGITALIZACION,
   sucursalOfreceSuperFast,
@@ -87,9 +88,59 @@ console.log("\nCorte de manga · EditorPedido.cs:3028-3035");
     v.mensajeDelErp.includes(", Contiene Manga Corta"),
     v.mensajeDelErp,
   );
+  const causa = v.causas.find((c) => c.id === "corte-de-manga")!;
+  comprobar("la causa dice qué pieza fue", piezasDeLaCausa(causa).length === 1);
+  comprobar("y es una causa de piezas, no del pedido", causa.alcance === "piezas");
+}
+
+console.log("\nLa pieza señalada se puede identificar de vuelta, no solo leer");
+{
+  /* Dos partidas del MISMO modelo y color: la etiqueta es idéntica en las dos.
+   * Si la pantalla casara por texto, quitaría la que no era. */
+  const a = prenda({ descripcion: "CAMISA OXFORD BLANCA", corteDeManga: true });
+  const b = prenda({ descripcion: "CAMISA OXFORD BLANCA" });
+  const v = veredictoSuperFast(pedido({ piezas: [b, a] }));
+  const señaladas = piezasDeLaCausa(v.causas.find((c) => c.id === "corte-de-manga")!);
+  comprobar("se señala una sola pieza", señaladas.length === 1);
   comprobar(
-    "la causa dice qué pieza fue",
-    v.causas.find((c) => c.id === "corte-de-manga")!.piezas.length === 1,
+    "la etiqueta no alcanza para distinguirlas",
+    señaladas[0]!.etiqueta === "CAMISA OXFORD BLANCA",
+  );
+  comprobar("pero el índice apunta a la segunda, que es la del corte", señaladas[0]!.indice === 1);
+  comprobar(
+    "y el índice es el del pedido que llegó, no el de un arreglo filtrado",
+    pedido({ piezas: [b, a] }).piezas[señaladas[0]!.indice] === a,
+  );
+  comprobar("el SKU viaja sin normalizar, tal cual llegó", señaladas[0]!.sku === a.sku);
+}
+
+console.log("\nCon piezas que no son prenda, el índice sigue apuntando bien");
+{
+  const concepto = prenda({ esPrenda: false, descripcion: "CARGO DE ENVÍO", bordados: [] });
+  const conCintas = prenda({ cintas: 2, descripcion: "PLAYERA CON CINTAS" });
+  const v = veredictoSuperFast(pedido({ piezas: [concepto, conCintas] }));
+  const señaladas = piezasDeLaCausa(v.causas.find((c) => c.id === "cintas")!);
+  comprobar("la causa de cintas señala la prenda, no el concepto", señaladas.length === 1);
+  comprobar("y su índice es el del pedido completo", señaladas[0]!.indice === 1);
+  comprobar("con su etiqueta para pantalla", señaladas[0]!.etiqueta === "PLAYERA CON CINTAS");
+}
+
+console.log("\nLas causas del pedido entero lo dicen en el tipo, sin campo vacío");
+{
+  const v = veredictoSuperFast(pedido({ prendasDaniadas: true, hora: 18 }));
+  const delPedido = ["prendas-danadas", "sucursal-sin-super-fast", "paso-la-hora-de-corte"];
+  comprobar(
+    "prendas dañadas, sucursal y hora son del pedido",
+    v.causas.filter((c) => delPedido.includes(c.id)).every((c) => c.alcance === "pedido"),
+    v.causas.map((c) => `${c.id}:${c.alcance}`).join(", "),
+  );
+  comprobar(
+    "y piezasDeLaCausa contesta vacío sin obligar a adivinar",
+    v.causas.filter((c) => c.alcance === "pedido").every((c) => piezasDeLaCausa(c).length === 0),
+  );
+  comprobar(
+    "ninguna causa de piezas viene vacía: si señala, señala algo",
+    v.causas.every((c) => c.alcance === "pedido" || c.piezas.length > 0),
   );
 }
 
@@ -182,6 +233,10 @@ comprobar("impresiones y viniles son 3 y 8", TIPOS_DE_IMPRESION.join(",") === "3
 console.log("\nLa condición de entrada y la excepción de digitalización · :3019-3022, :3103");
 {
   const sinBordado = veredictoSuperFast(pedido({ piezas: [prenda({ bordados: [] })] }));
+  comprobar(
+    "«no hay bordado que entre» es del pedido, no de una pieza",
+    sinBordado.causas.find((c) => c.id === "sin-bordado-apto")!.alcance === "pedido",
+  );
   comprobar("sin un solo bordado apto no hay express", !sinBordado.aplica);
   comprobar(
     "con su causa propia",

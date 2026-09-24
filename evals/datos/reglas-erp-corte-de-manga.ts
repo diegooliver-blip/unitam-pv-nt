@@ -175,16 +175,57 @@ comprobar("el corte toca manga y puño", REGIONES_QUE_TOCA_EL_CORTE.join(",") ==
       .join(",") === "manga,puno",
   );
   comprobar("el aviso nombra las posiciones", r.aviso.includes("MANGA DERECHA"), r.aviso);
+  comprobar(
+    "cada conflicto trae el índice con el que se actúa",
+    r.conflictos.map((c) => c.indice).join(",") === "0,3",
+    r.conflictos.map((c) => c.indice).join(","),
+  );
+  comprobar(
+    "y el bordado es el MISMO objeto que llegó, no una copia",
+    r.conflictos[0]!.bordado === manga && r.conflictos[1]!.bordado === puno,
+  );
+  comprobar(
+    "los que quedan a salvo también se pueden devolver",
+    r.aSalvo.map((b) => b.indice).join(",") === "1,2" &&
+      r.aSalvo[0]!.bordado === espalda &&
+      r.aSalvo[1]!.bordado === pecho,
+  );
   comprobar("y ofrece la salida", r.aviso.includes("Muévelos"));
   comprobar(
     "cada conflicto explica qué se pierde",
     r.conflictos.every((c) => c.aviso.includes("se pierde")),
   );
 
+  /* Dos logotipos en la MISMA posición: misma clave y misma descripción. Es el
+   * caso que rompe casar por texto, y el que obliga a llevar índice. */
+  const mangaLogoA = { ...manga, idLogotipo: "L-001" };
+  const mangaLogoB = { ...manga, idLogotipo: "L-002" };
+  const repetidos = bordadosEnZonaDeCorte([mangaLogoA, mangaLogoB], true);
+  comprobar(
+    "dos bordados en la misma posición son dos conflictos",
+    repetidos.conflictos.length === 2,
+  );
+  comprobar(
+    "y se distinguen por índice, no por descripción",
+    repetidos.conflictos[0]!.indice === 0 && repetidos.conflictos[1]!.indice === 1,
+  );
+  comprobar(
+    "la etiqueta suma el logotipo cuando se sabe cuál es",
+    repetidos.conflictos[0]!.etiqueta.endsWith("L-001") &&
+      repetidos.conflictos[1]!.etiqueta.endsWith("L-002"),
+    repetidos.conflictos[0]!.etiqueta,
+  );
+
   const soloSanos = bordadosEnZonaDeCorte([espalda, pecho], true);
   comprobar("un bordado que no toca la manga no estorba el corte", !soloSanos.hayConflicto);
   comprobar("revisarAntesDeCortar contesta lo mismo", revisarAntesDeCortar([manga]).hayConflicto);
   comprobar("sin bordados no hay nada que revisar", !bordadosEnZonaDeCorte([], true).hayConflicto);
+  comprobar(
+    "sin corte marcado, los bordados salen igual de señalados",
+    bordadosEnZonaDeCorte([manga, espalda], false)
+      .aSalvo.map((b) => b.indice)
+      .join(",") === "0,1",
+  );
 }
 
 console.log(fallas === 0 ? "\nCorte de manga: todas pasan.\n" : `\n${fallas} fallas.\n`);
