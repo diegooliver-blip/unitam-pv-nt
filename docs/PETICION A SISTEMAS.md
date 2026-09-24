@@ -94,10 +94,10 @@ Encabezado esperado:
 
 No son consultas, son archivos. Dos juegos:
 
-| Qué                       | Cómo se llama en el ERP                                | Para qué                                 |
-| ------------------------- | ------------------------------------------------------ | ---------------------------------------- |
-| Dibujos de la prenda      | `GruposSolicitud\<Id_Clase>\<NombreArchivoVista>.jpg`   | el fondo sobre el que van las casillas   |
-| Fotos de cada posición    | `{Lin}{SubLin}{ClavePosic}.jpg`                        | la previsualización al elegir la posición |
+| Qué                    | Cómo se llama en el ERP                               | Para qué                                  |
+| ---------------------- | ----------------------------------------------------- | ----------------------------------------- |
+| Dibujos de la prenda   | `GruposSolicitud\<Id_Clase>\<NombreArchivoVista>.jpg` | el fondo sobre el que van las casillas    |
+| Fotos de cada posición | `{Lin}{SubLin}{ClavePosic}.jpg`                       | la previsualización al elegir la posición |
 
 > **Qué se rompe sin ellas:** la pantalla de bordado queda sin dibujo. La colaboradora elige
 > a ciegas.
@@ -139,33 +139,33 @@ distintos**: un solo catálogo desbloquea varias reglas a la vez. Cinco de esas 
 posiciones de bordado de arriba, y dos son el IVA de la sección 4. Las **66 restantes** son
 estas, ordenadas por cuántas reglas desbloquea cada catálogo.
 
-| #   | Catálogo                                                     | De dónde sale en el ERP                                          | Reglas | Qué se rompe sin él                                                        | ¿Ya pedido?          |
-| --- | ------------------------------------------------------------ | ---------------------------------------------------------------- | -----: | -------------------------------------------------------------------------- | -------------------- |
-| 1   | **Ficha de parámetros por sucursal**                         | `SucursalBD` — un renglón por sucursal                           |      8 | El documento hereda mal el esquema fiscal, el cliente mostrador, la bandera de descuento y la de timbrado | parcial (§2)         |
-| 2   | **Columnas faltantes del catálogo de productos**             | catálogo de productos + `spu_Pedidos_Restricciones_Cantidad_Productos` |  7 | Se capturan más piezas de las permitidas, se corta manga donde no se debe y se venden artículos descontinuados | parcial (§4)         |
-| 3   | **Tipos y tamaños de logotipo, con sus IDs**                 | `Spu_SolLogObtieneTipoTamanoMedidasLogo` (tablas 0 y 2)           |      5 | No se puede mapear la técnica al precio ni saber qué tamaños habilitan el manual de medidas | no                   |
-| 4   | **Perfiles y puestos de usuario**                            | catálogo de perfiles y de puestos                                 |      5 | No se sabe quién puede autorizar un descuento ni quién es Gerente de Tienda | no                   |
-| 5   | **Columnas faltantes del catálogo de logotipos**             | índice de logotipos (`Cobrado`, `EsDupli`, estatus, sucursal dueña) |    4 | Se vuelve a cobrar una digitalización ya pagada                            | parcial (§7)         |
-| 6   | **Existencia por SKU-talla y sucursal**                      | `Spu_ExistenciaxSuc`, `spu_OpInfo`                                |      3 | Se capturan pedidos de prendas que no hay, y se vende dos veces lo ya asignado | **sí (§1)**          |
-| 7   | **Capacidad y topes de SuperFast**                           | `Spu_TopeSF` tipos `BT`, `IT`, `B`, `I`, `A`                      |      3 | Se promete entrega rápida por encima de la capacidad diaria de bordado      | **sí (§4)**          |
-| 8   | **Plazos de entrega por sucursal**                           | `spu_PlazoEntregaPedido_Lkp`                                      |      3 | La fecha de entrega se captura a mano, sin plazo que proponer               | **sí (§3)**          |
-| 9   | **Paqueterías con sus IDs reales**                           | catálogo de paqueterías                                           |      3 | La guía sale con la paquetería equivocada                                   | no                   |
-| 10  | **Catálogos de estatus** (pedido, cotización, DIS)           | catálogos de estatus                                              |      3 | El código compara contra cadenas literales; cualquier alta rompe el flujo   | no                   |
-| 11  | **Matriz SAT: Uso de CFDI válido por Régimen Fiscal**, y qué valida `spValidaRfc` | `ListarUsosCFDI(reg)`, `spValidaRfc`              |      3 | El alta de cliente acepta combinaciones que el SAT rechaza al timbrar       | no                   |
-| 12  | **Banderas y crédito por cliente** (Distribuidor, Mayoreo, línea de crédito) | catálogo de clientes, `Spu_DatosCreditoCliente`       |      2 | Se aplica precio y anticipo equivocados a distribuidores                    | no                   |
-| 13  | **Precios de logotipo por clave de tamaño × lista**          | catálogo de precios de logotipo                                   |      2 | El bordado se cotiza con precio estimado                                    | no                   |
-| 14  | **Aros y áreas de medida**                                   | `spu_MedidasAros_Lkp`, `spu_MedidasAreas_Lkp`                     |      2 | Los cinco aros están escritos duro en el código; de impreso y vinil no conocemos ni una fila | no                   |
-| 15  | **Telas de muestra por tipo de logotipo**                    | `Spu_SolLogObtineTelaMuestra(idTipoLogo)`                         |      2 | La lista de telas sale a medias (ver también la sección 5)                  | no                   |
-| 16  | **Motivos** (de modificación y de pérdida)                   | `Usp_VerificaModRecos`, `ListarMotivos`                           |      2 | No se puede registrar por qué se modificó un pedido ni por qué se perdió un prospecto | no          |
-| 17  | **Colores de hilo** (`cve_color`, `color`, `rgb`, `activo`)  | `pvcatcolor`                                                      |      1 | Toda sugerencia de hilo sale marcada DEMO; el color se pide por teléfono    | **sí (§6)**          |
-| 18  | **Puntos del contorno por logotipo, con su aro**             | tabla de contorno (`LineaItem.Aro`)                               |      1 | No se puede reproducir un logotipo ya digitalizado                          | no                   |
-| 19  | **Matriz tipo de logo × tipo de prenda × SKU**               | `Spu_ValTipoLogoXTipoPrenda`                                      |      1 | Se acepta una técnica sobre una prenda que no la admite                     | no                   |
-| 20  | **Tope de puntos del contorno**                              | `spu_LimitePuntosManualMed_Sel`                                   |      1 | El manual de medidas no avisa cuántos puntos quedan                         | no                   |
-| 21  | **Pedidos ligados a un logotipo**                            | `spu_PedidosLigadosLogotipo_Sel`                                  |      1 | No se puede bloquear el cambio de tamaño de un logotipo ya usado            | no                   |
-| 22  | **Lista negra de teléfonos** y su criterio de alta           | `Spu_ListaNegra`                                                  |      1 | Se da de alta como prospecto a quien ya está vetado                         | no                   |
-| 23  | **Lista de precios de personalización de texto**             | catálogo de precios                                               |      1 | El texto bordado no se puede cobrar                                         | no                   |
-| 24  | **Días de vigencia de la cotización**                        | `Spu_Cotizaciones_Ins_Upd` (el número vive en la base)            |      1 | La cotización se imprime sin fecha de vencimiento                           | no                   |
-| 25  | **Qué condiciones devuelven `EliImp` / `HabCSE` en 1**       | dentro de `spu_ConsultaPedido`                                    |      1 | No sabemos cuándo se habilita eliminar impresión ni el cambio de estatus    | no                   |
+| #   | Catálogo                                                                          | De dónde sale en el ERP                                                | Reglas | Qué se rompe sin él                                                                                            | ¿Ya pedido?  |
+| --- | --------------------------------------------------------------------------------- | ---------------------------------------------------------------------- | -----: | -------------------------------------------------------------------------------------------------------------- | ------------ |
+| 1   | **Ficha de parámetros por sucursal**                                              | `SucursalBD` — un renglón por sucursal                                 |      8 | El documento hereda mal el esquema fiscal, el cliente mostrador, la bandera de descuento y la de timbrado      | parcial (§2) |
+| 2   | **Columnas faltantes del catálogo de productos**                                  | catálogo de productos + `spu_Pedidos_Restricciones_Cantidad_Productos` |      7 | Se capturan más piezas de las permitidas, se corta manga donde no se debe y se venden artículos descontinuados | parcial (§4) |
+| 3   | **Tipos y tamaños de logotipo, con sus IDs**                                      | `Spu_SolLogObtieneTipoTamanoMedidasLogo` (tablas 0 y 2)                |      5 | No se puede mapear la técnica al precio ni saber qué tamaños habilitan el manual de medidas                    | no           |
+| 4   | **Perfiles y puestos de usuario**                                                 | catálogo de perfiles y de puestos                                      |      5 | No se sabe quién puede autorizar un descuento ni quién es Gerente de Tienda                                    | no           |
+| 5   | **Columnas faltantes del catálogo de logotipos**                                  | índice de logotipos (`Cobrado`, `EsDupli`, estatus, sucursal dueña)    |      4 | Se vuelve a cobrar una digitalización ya pagada                                                                | parcial (§7) |
+| 6   | **Existencia por SKU-talla y sucursal**                                           | `Spu_ExistenciaxSuc`, `spu_OpInfo`                                     |      3 | Se capturan pedidos de prendas que no hay, y se vende dos veces lo ya asignado                                 | **sí (§1)**  |
+| 7   | **Capacidad y topes de SuperFast**                                                | `Spu_TopeSF` tipos `BT`, `IT`, `B`, `I`, `A`                           |      3 | Se promete entrega rápida por encima de la capacidad diaria de bordado                                         | **sí (§4)**  |
+| 8   | **Plazos de entrega por sucursal**                                                | `spu_PlazoEntregaPedido_Lkp`                                           |      3 | La fecha de entrega se captura a mano, sin plazo que proponer                                                  | **sí (§3)**  |
+| 9   | **Paqueterías con sus IDs reales**                                                | catálogo de paqueterías                                                |      3 | La guía sale con la paquetería equivocada                                                                      | no           |
+| 10  | **Catálogos de estatus** (pedido, cotización, DIS)                                | catálogos de estatus                                                   |      3 | El código compara contra cadenas literales; cualquier alta rompe el flujo                                      | no           |
+| 11  | **Matriz SAT: Uso de CFDI válido por Régimen Fiscal**, y qué valida `spValidaRfc` | `ListarUsosCFDI(reg)`, `spValidaRfc`                                   |      3 | El alta de cliente acepta combinaciones que el SAT rechaza al timbrar                                          | no           |
+| 12  | **Banderas y crédito por cliente** (Distribuidor, Mayoreo, línea de crédito)      | catálogo de clientes, `Spu_DatosCreditoCliente`                        |      2 | Se aplica precio y anticipo equivocados a distribuidores                                                       | no           |
+| 13  | **Precios de logotipo por clave de tamaño × lista**                               | catálogo de precios de logotipo                                        |      2 | El bordado se cotiza con precio estimado                                                                       | no           |
+| 14  | **Aros y áreas de medida**                                                        | `spu_MedidasAros_Lkp`, `spu_MedidasAreas_Lkp`                          |      2 | Los cinco aros están escritos duro en el código; de impreso y vinil no conocemos ni una fila                   | no           |
+| 15  | **Telas de muestra por tipo de logotipo**                                         | `Spu_SolLogObtineTelaMuestra(idTipoLogo)`                              |      2 | La lista de telas sale a medias (ver también la sección 5)                                                     | no           |
+| 16  | **Motivos** (de modificación y de pérdida)                                        | `Usp_VerificaModRecos`, `ListarMotivos`                                |      2 | No se puede registrar por qué se modificó un pedido ni por qué se perdió un prospecto                          | no           |
+| 17  | **Colores de hilo** (`cve_color`, `color`, `rgb`, `activo`)                       | `pvcatcolor`                                                           |      1 | Toda sugerencia de hilo sale marcada DEMO; el color se pide por teléfono                                       | **sí (§6)**  |
+| 18  | **Puntos del contorno por logotipo, con su aro**                                  | tabla de contorno (`LineaItem.Aro`)                                    |      1 | No se puede reproducir un logotipo ya digitalizado                                                             | no           |
+| 19  | **Matriz tipo de logo × tipo de prenda × SKU**                                    | `Spu_ValTipoLogoXTipoPrenda`                                           |      1 | Se acepta una técnica sobre una prenda que no la admite                                                        | no           |
+| 20  | **Tope de puntos del contorno**                                                   | `spu_LimitePuntosManualMed_Sel`                                        |      1 | El manual de medidas no avisa cuántos puntos quedan                                                            | no           |
+| 21  | **Pedidos ligados a un logotipo**                                                 | `spu_PedidosLigadosLogotipo_Sel`                                       |      1 | No se puede bloquear el cambio de tamaño de un logotipo ya usado                                               | no           |
+| 22  | **Lista negra de teléfonos** y su criterio de alta                                | `Spu_ListaNegra`                                                       |      1 | Se da de alta como prospecto a quien ya está vetado                                                            | no           |
+| 23  | **Lista de precios de personalización de texto**                                  | catálogo de precios                                                    |      1 | El texto bordado no se puede cobrar                                                                            | no           |
+| 24  | **Días de vigencia de la cotización**                                             | `Spu_Cotizaciones_Ins_Upd` (el número vive en la base)                 |      1 | La cotización se imprime sin fecha de vencimiento                                                              | no           |
+| 25  | **Qué condiciones devuelven `EliImp` / `HabCSE` en 1**                            | dentro de `spu_ConsultaPedido`                                         |      1 | No sabemos cuándo se habilita eliminar impresión ni el cambio de estatus                                       | no           |
 
 La columna «¿Ya pedido?» marca lo que salió en la petición anterior (`sí`), lo que salió a
 medias (`parcial`) y lo que es nuevo en este documento (`no`). El `§` remite al apartado de
@@ -187,11 +187,11 @@ Hoy la plataforma marca **13 claves** como región fronteriza al 8 %, y esa list
 del nombre de la ciudad**. Nadie de UNITAM ni de contabilidad la confirmó. Cotejada contra las
 102 sucursales reales del export, tiene tres problemas comprobables:
 
-| Problema                                                        | Claves                    |
-| --------------------------------------------------------------- | ------------------------- |
-| No existen entre las 102 sucursales del export                  | `MATAMOROS`, `NOGALES`    |
-| Está en el sur de Baja California Sur, no en la franja fronteriza | `CABOS`                   |
-| No está en México (Fort Lauderdale, Florida)                    | `FORTLAUDER`              |
+| Problema                                                          | Claves                 |
+| ----------------------------------------------------------------- | ---------------------- |
+| No existen entre las 102 sucursales del export                    | `MATAMOROS`, `NOGALES` |
+| Está en el sur de Baja California Sur, no en la franja fronteriza | `CABOS`                |
+| No está en México (Fort Lauderdale, Florida)                      | `FORTLAUDER`           |
 
 La lista completa que hoy cobra 8 %: `TIJUANA`, `BTIJUANA2`, `2MEXICALI`, `BMEXICALI`,
 `CDJUAREZ`, `JUAREZ2`, `3JUAREZ`, `REYNOSA`, `PIEDRASNEGRAS`, `MATAMOROS`, `NOGALES`,
@@ -245,11 +245,52 @@ Cuello y Bastilla. Esa sí es una regla. Las demás hay que preguntarlas.
 
 ---
 
+## El historial de puntadas · esto NO llena un hueco, abre una capacidad
+
+**Hallazgo del 2026-09-24.** UNITAM ya tiene su propia base de puntadas reales, y nadie la
+está usando fuera de los reportes de pago.
+
+```sql
+-- NT-ventas/BD/Stored Procedures/Spu_BordadosCtdPed.sql:65-74
+SELECT A.Pedido, B.descripcion AS Maquina, D.nombre AS Operario,
+       Cve_logo, Cantidad, Puntadas, Fecha, cabezas, posicion, c.linea
+FROM UNITAMCB..PKV_LOGOS A
+```
+
+Una fila por logotipo bordado, con su **número real de puntadas**, su máquina, su operario,
+su posición, su línea y cuántas cabezas. No es una estimación: es lo que de verdad salió de
+las máquinas.
+
+**Lo que se pide:** un volcado de `UNITAMCB..PKV_LOGOS` —o al menos `Cve_logo`, `Puntadas`,
+`posicion`, `cabezas` y `Fecha`— cruzable con el tamaño y la técnica de cada logotipo.
+
+**Para qué sirve, en concreto:**
+
+- **Cotizar por puntada** con los números de estas máquinas, no con el promedio de la
+  industria (~194 puntadas por cm² de relleno) que anda en la documentación de fuera.
+- **Prometer tiempos que se cumplan.** Hoy la fecha se promete sin saber cuánto tarda de
+  verdad ese logotipo en esa posición.
+- **Saber antes de aceptar** si un pedido cabe en el cupo del día, que es justo lo que hoy
+  hace que Super Fast se caiga en silencio.
+
+**Sin esto** el estimador de puntadas sale de una constante de la industria y hay que
+marcarlo «estimado» para siempre. Con esto, sale de la propia producción de UNITAM.
+
+> **Pregunta suelta, honesta:** en `Spu_BordadosCtdPed.sql:58` hay un filtro `Punt < 1000` en
+> el cálculo de pagos. Algo distingue a los logotipos de menos de mil puntadas y no sabemos
+> qué. Conviene preguntarlo antes de usar esa tabla para cotizar.
+
+---
+
 ## Resumen de una línea
 
-| Prioridad | Qué                                             | A quién  |
-| --------- | ----------------------------------------------- | -------- |
-| 1         | Posiciones de bordado de todos los tipos de prenda | Sistemas |
-| 2         | Mapa oficial sucursal → tasa de IVA              | Sistemas |
-| 3         | Los 25 catálogos de la sección 3, por orden      | Sistemas |
-| 4         | Telas × técnica de puntada                       | Bordado  |
+| Prioridad | Qué                                                         | A quién                            |
+| --------- | ----------------------------------------------------------- | ---------------------------------- |
+| 1         | Posiciones de bordado de todos los tipos de prenda          | Sistemas                           |
+| 2         | Mapa oficial sucursal → tasa de IVA                         | Sistemas                           |
+| 3         | Volcado de `UNITAMCB..PKV_LOGOS` (puntadas reales)          | Sistemas                           |
+| 4         | `sp_helptext 'dbo.fncTelaPrincipal'` y el catálogo de telas | Sistemas                           |
+| 5         | Un valor de color para las claves de `sol_gck00160`         | nadie lo tiene: hay que producirlo |
+| 6         | Los 25 catálogos de la sección 3, por orden                 | Sistemas                           |
+| 7         | Telas × técnica de puntada                                  | Bordado                            |
+| 8         | La carta de hilos Iris (`.TCH`) de su Wilcom                | Diseño                             |
