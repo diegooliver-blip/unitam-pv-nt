@@ -16,6 +16,7 @@ import { ivaDeSucursal, SUCURSALES } from "@/lib/datos-reales";
 import { avisoDeTasa } from "@/lib/iva-frontera";
 import { LISTAS } from "@/lib/precios";
 import { MAX_CLAVE, motivoClave, revisarClave, sugerirClave } from "@/lib/clave-cliente";
+import { CLIENTES_SIN_CLAVE_POR_EL_RFC } from "@/lib/rfc-de-cliente";
 import {
   correoInterno,
   correoValido,
@@ -181,7 +182,7 @@ export function BloqueCliente({ onListo }: { onListo: () => void }) {
     if (!nombreOk) return;
     let vivo = true;
     void import("@/lib/clientes").then((m) => {
-      if (vivo) setClaves(m.CLIENTES.map((c) => c[2]).filter(Boolean));
+      if (vivo) setClaves(m.CLIENTES.map((c) => c[1]).filter(Boolean));
     });
     return () => {
       vivo = false;
@@ -286,6 +287,20 @@ export function BloqueCliente({ onListo }: { onListo: () => void }) {
 
   const revisando = (p: Paso) => intento === p;
 
+  /* HUECO DECLARADO, Y VA DONDE SE VE LA CLAVE PROPUESTA.
+   *
+   * `revisarClave` compara contra las claves que trae `clientes.ts`, y ese
+   * directorio se encogió: al sacar los RFC del repo se fueron con ellos las
+   * claves de los 2 725 clientes que tenían su RFC COMO clave. Quedan 1 604 de
+   * 4 329. Una clave que aquí sale "libre" puede estar ocupada en el ERP, y
+   * esto no hay forma de detectarlo desde el navegador. No se tapa: se dice
+   * junto a la clave, sin frenar el alta. Desaparece cuando se encienda el
+   * origen privado de `src/lib/rfc-de-cliente.ts`. */
+  const avisoClaveSinDirectorio =
+    e.clienteClave && claves.length > 0
+      ? `Se comparó contra ${conMiles(claves.length)} claves de las 4 329 del ERP: a ${conMiles(CLIENTES_SIN_CLAVE_POR_EL_RFC)} clientes su clave les llegaba con el RFC, que ya no se guarda aquí. Confírmala en el ERP.`
+      : undefined;
+
   /* ── Los renglones ya escritos del bloque Cliente ──────────────────────── */
 
   const renglones: Hueco[] = [];
@@ -300,7 +315,7 @@ export function BloqueCliente({ onListo }: { onListo: () => void }) {
     detalle: !nombreOk
       ? FALTA.nombre
       : estadoClave === "ok"
-        ? undefined
+        ? avisoClaveSinDirectorio
         : motivoClave(estadoClave, e.clienteClave) || "Falta la clave con la que queda registrado.",
     patron: "P3.texto",
     motivo: MOTIVO.nombre,
@@ -539,6 +554,21 @@ export function BloqueCliente({ onListo }: { onListo: () => void }) {
                     etiqueta="Clave del cliente"
                     autoFoco
                   />
+                  {/* HUECO DECLARADO. La comprobación de "esta clave ya existe"
+                   * solo alcanza hasta donde llega el directorio, y el directorio
+                   * se encogió: al sacar los RFC del repo se fueron con ellos las
+                   * claves de 2 725 clientes que tenían su RFC COMO clave. Quedan
+                   * 1 604 de 4 329. Así que "libre aquí" ya no quiere decir "libre
+                   * en el ERP", y eso se dice, no se tapa. Se va cuando se encienda
+                   * el origen privado de src/lib/rfc-de-cliente.ts. */}
+                  <div className="mt-2.5">
+                    <Aviso tono="nota">
+                      Solo podemos compararla contra {conMiles(claves.length)} claves de las 4 329
+                      del ERP: a {conMiles(CLIENTES_SIN_CLAVE_POR_EL_RFC)} clientes su clave les
+                      llegaba con el RFC, que ya no se guarda aquí. Confírmala en el ERP antes de
+                      dar de alta.
+                    </Aviso>
+                  </div>
                 </Control>
               )}
 
@@ -934,4 +964,11 @@ function ResueltoDeUnToque({
       </div>
     </section>
   );
+}
+
+/** Miles con espacio, como los escribe este proyecto: «1 604», no «1,604».
+ * En la misma frase conviven con «4 329», y dos cifras separadas de dos formas
+ * distintas hacen dudar de las dos. */
+function conMiles(n: number): string {
+  return n.toLocaleString("es-MX").replace(/,/g, " ");
 }

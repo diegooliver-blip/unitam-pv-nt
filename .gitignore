@@ -56,3 +56,11 @@ playwright-report
 
 # Capturas de verificacion: se generan al vuelo, nunca entran al repo.
 .tmp-shots
+
+# EL EXCEL CON RFC NO VUELVE. logos_norte.xlsx trae 26 861 filas y, en la
+# columna clave_cliente, miles de RFC: 2 396 de persona fisica --que llevan la
+# fecha de nacimiento embebida-- y 3 784 de moral. Salio del repo el 2026-09-23.
+# Vive fuera, y de ahi lo lee scripts/generar-clientes.mjs:
+#   node scripts/generar-clientes.mjs --excel="<ruta fuera del repo>"
+/logos_norte.xlsx
+/datos-reales/excel/logos_norte.xlsx

@@ -20,12 +20,36 @@ de este archivo.
 
 | Estado        | Datos  | Cambio desde v33 |
 | ------------- | ------ | ---------------- |
-| **REAL**      | **25** | =                |
-| **PENDIENTE** | **22** | +4               |
+| **REAL**      | **26** | +1               |
+| **PENDIENTE** | **23** | +5               |
 | **DEMO**      | **10** | =                |
 
-Total: **57** datos censados. El mismo número sale de `CENSO` en `src/lib/procedencia.ts`;
+Total: **59** datos censados. El mismo número sale de `CENSO` en `src/lib/procedencia.ts`;
 si las dos cuentas no coinciden, una de las dos miente.
+
+### El RFC salió del repositorio (2026-09-23)
+
+El RFC de persona física son 13 caracteres y **lleva la fecha de nacimiento embebida**: los
+seis dígitos de en medio son el AAMMDD en que nació esa persona. Había miles en el árbol.
+Salieron todos, y de ahí sale el ±1 de este conteo:
+
+- **`src/lib/clientes.ts` se regeneró sin RFC.** Tenía **2 770 RFC legibles**: 2 217 en su
+  propia columna y **553 más escondidos como clave con sufijo** (`"<RFC> -1"`, `"<RFC> PR"`),
+  que a simple vista pasaban por claves de cliente. La fila ahora es `[nombre, clave]`.
+- **Los 4 329 nombres se quedan** — el autollenado por nombre tiene que seguir funcionando —
+  y de hecho subió a 4 329 desde 4 328: se recuperó un cliente cuyo nombre trae comillas y
+  que el generador viejo se comía.
+- **El precio, dicho en voz alta:** en el ERP, **2 725 de esos clientes tienen su RFC COMO
+  clave**. Sacar el RFC les quitó también la clave, así que su clave viene **vacía**. Vacía
+  significa "no lo sabemos", no "no tiene". Por eso el índice sube a REAL (+1) y el RFC
+  entra como PENDIENTE (+1).
+- **Los dos `logos_norte.xlsx` se borraron del árbol** (raíz y `datos-reales/excel/`) y
+  están en `.gitignore`. Viven fuera del repo; de ahí los lee el generador.
+- **El generador que faltaba existe:** `scripts/generar-clientes.mjs`. `clientes.ts` decía
+  "ARCHIVO GENERADO" desde siempre y el script no estaba en ningún lado.
+- **El invariante:** `evals/datos/reglas-sin-rfc-en-el-repo.ts` (29 aserciones) falla si
+  aparece cualquier cosa con forma de RFC en `src/`, salvo cuatro excepciones nombradas una
+  por una (los dos RFC genéricos del SAT y dos RFC inventados de DEMO).
 
 Los PENDIENTE subieron +4 y **ninguno es una regresión**: tres son recipientes nuevos que
 antes no existían ni contados, y el cuarto es el mapa de IVA, que ya estaba en el censo y
@@ -105,7 +129,8 @@ contra los archivos de `datos-reales/negocio/`.
 | Corrida de tallas por modelo                                        | `src/lib/catalogo-oficial.ts`                                        | SKUs del ERP, MASTER §3                      | UNITAM             | —                                                                              |
 | Reglas de posición de bordado (131 claves)                          | `datos-reales/catalogo-bordado/posiciones_bordado.csv`               | ERP, MASTER §3.1                             | UNITAM             | Solo cubre `Polo Caballero` (MASTER §8 #1)                                     |
 | Tamaños y precios de logotipo (39 renglones, 7 técnicas, 4 tamaños) | `derivados/tamanos-logotipos-precios.json`                           | ERP, MASTER §3.2                             | UNITAM             | Solo MENUDEO (MASTER §8 #2)                                                    |
-| Índice de logotipos (26 859)                                        | `src/lib/logos-norte.ts`, `excel/logos_norte.xlsx`                   | Sucursal Norte, MASTER §3.3                  | UNITAM             | —                                                                              |
+| Índice de logotipos (26 859)                                        | `src/lib/logos-norte.ts` (el Excel salió del repo el 2026-09-23)     | Sucursal Norte, MASTER §3.3                  | UNITAM             | —                                                                              |
+| **Índice de clientes (4 329 nombres, 1 604 con clave)**             | `src/lib/clientes.ts`, `scripts/generar-clientes.mjs`                | Volcado `logos_norte` del ERP, 2026-09-09    | UNITAM             | 2 725 vienen sin clave: en el ERP su clave era su RFC, y el RFC salió del repo |
 | Arte publicado de logotipos (5 085)                                 | `indices-logos/norte.json`                                           | Azure, MASTER §3.3                           | UNITAM             | 21 774 logotipos sin arte                                                      |
 | Las 102 sucursales                                                  | `src/lib/datos-reales.ts`                                            | ERP, MASTER §1.1                             | UNITAM             | —                                                                              |
 | Condiciones de pago (14)                                            | `src/lib/datos-reales.ts`                                            | ERP, MASTER §1.4                             | UNITAM             | —                                                                              |
@@ -119,24 +144,25 @@ contra los archivos de `datos-reales/negocio/`.
 
 ## Datos PENDIENTE
 
-| Dato                                                                    | Dónde vive (recipiente)                                                         | Quién lo puede dar           | Bloquea                                                                                                               |
-| ----------------------------------------------------------------------- | ------------------------------------------------------------------------------- | ---------------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| Equivalencia de tallas letra↔número (dama, unisex, resto de caballero)  | `negocio/tallas-equivalencias.json`                                             | Colaboradoras (cuestionario) | Captura de talla de caballero                                                                                         |
-| Lista completa de posiciones de logotipo, y si cambian por prenda       | `negocio/posiciones-bordado.json`                                               | Colaboradoras                | Paso 3 ofrece 5 encuadres inventados                                                                                  |
-| Lista completa de técnicas y qué prendas habilita cada una              | `negocio/tecnicas.json`                                                         | Colaboradoras                | R15 no se puede aplicar de verdad                                                                                     |
-| Tamaños de logotipo reales y qué los define                             | `negocio/tamanos-logotipo.json`                                                 | Colaboradoras                | El enum de 3 del prototipo no coincide con nada                                                                       |
-| Catálogo de colores de hilo (nombre + clave)                            | `negocio/colores-hilo.json`                                                     | Colaboradoras                | No se puede elegir hilo; R8 y R19 imposibles                                                                          |
-| Precio de la digitalización y de qué depende                            | `negocio/servicios.json`                                                        | Colaboradoras                | Se usa el del Excel, que puede no ser el de mostrador                                                                 |
-| Si dos tamaños del mismo logo son dos digitalizaciones                  | `negocio/servicios.json`                                                        | Colaboradoras                | R25 queda a medias                                                                                                    |
-| Catálogo de plazos de entrega por sucursal                              | `negocio/fechas-entrega.json` (esquema del ERP)                                 | UNITAM / sistemas            | R9: la fecha se captura a mano porque no hay plazos que proponer                                                      |
-| Si los días de plazo del ERP son naturales o hábiles                    | `negocio/fechas-entrega.json`                                                   | Colaboradoras                | R9: cambia la fecha que se le promete al cliente                                                                      |
-| Existencia en almacén / tienda / traspaso                               | `src/lib/existencia.ts` (regla) + `negocio/existencias.json` (recipiente vacío) | UNITAM / sistemas            | R1 y R2. La regla ya muerde; falta el feed de inventario                                                              |
-| Mapa sucursal → SucLib (puede surtir de piso)                           | `src/lib/existencia.ts` + `negocio/existencias.json` (`sucursalesLibres`)       | UNITAM / sistemas            | R2. Sin esto no se sabe si la sucursal puede tomar de tienda                                                          |
-| Confirmación de los umbrales de bordabilidad con las máquinas de UNITAM | `negocio/bordabilidad.json`                                                     | Área de Bordado de UNITAM    | Los 8 umbrales que advierten hoy son de Wilcom y de guías de digitalizadores, no de UNITAM. Advierten, nunca bloquean |
-| Texto de consentimiento y aviso de trazo biométrico aprobados           | `negocio/textos-legales.json`                                                   | Abogado / legal de UNITAM    | La firma corre con texto provisional marcado como no revisado. Es la pieza legal de los 6 taps                        |
-| Catálogo de telas por tipo y color (simulador de prenda)                | `negocio/telas.json` (solo esquema)                                             | UNITAM / sistemas + Bordado  | No hay simulador de prenda. `telas-muestra.json` NO lo sustituye                                                      |
-| Prospecto y autorización de logotipo                                    | — (no hay concepto)                                                             | Colaboradoras                | R6, R7, R21                                                                                                           |
-| Qué define la compatibilidad de "aplicar estilo"                        | — (no hay concepto)                                                             | Colaboradoras                | R22                                                                                                                   |
+| Dato                                                                    | Dónde vive (recipiente)                                                         | Quién lo puede dar           | Bloquea                                                                                                                   |
+| ----------------------------------------------------------------------- | ------------------------------------------------------------------------------- | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| Equivalencia de tallas letra↔número (dama, unisex, resto de caballero)  | `negocio/tallas-equivalencias.json`                                             | Colaboradoras (cuestionario) | Captura de talla de caballero                                                                                             |
+| Lista completa de posiciones de logotipo, y si cambian por prenda       | `negocio/posiciones-bordado.json`                                               | Colaboradoras                | Paso 3 ofrece 5 encuadres inventados                                                                                      |
+| Lista completa de técnicas y qué prendas habilita cada una              | `negocio/tecnicas.json`                                                         | Colaboradoras                | R15 no se puede aplicar de verdad                                                                                         |
+| Tamaños de logotipo reales y qué los define                             | `negocio/tamanos-logotipo.json`                                                 | Colaboradoras                | El enum de 3 del prototipo no coincide con nada                                                                           |
+| Catálogo de colores de hilo (nombre + clave)                            | `negocio/colores-hilo.json`                                                     | Colaboradoras                | No se puede elegir hilo; R8 y R19 imposibles                                                                              |
+| Precio de la digitalización y de qué depende                            | `negocio/servicios.json`                                                        | Colaboradoras                | Se usa el del Excel, que puede no ser el de mostrador                                                                     |
+| Si dos tamaños del mismo logo son dos digitalizaciones                  | `negocio/servicios.json`                                                        | Colaboradoras                | R25 queda a medias                                                                                                        |
+| Catálogo de plazos de entrega por sucursal                              | `negocio/fechas-entrega.json` (esquema del ERP)                                 | UNITAM / sistemas            | R9: la fecha se captura a mano porque no hay plazos que proponer                                                          |
+| Si los días de plazo del ERP son naturales o hábiles                    | `negocio/fechas-entrega.json`                                                   | Colaboradoras                | R9: cambia la fecha que se le promete al cliente                                                                          |
+| Existencia en almacén / tienda / traspaso                               | `src/lib/existencia.ts` (regla) + `negocio/existencias.json` (recipiente vacío) | UNITAM / sistemas            | R1 y R2. La regla ya muerde; falta el feed de inventario                                                                  |
+| Mapa sucursal → SucLib (puede surtir de piso)                           | `src/lib/existencia.ts` + `negocio/existencias.json` (`sucursalesLibres`)       | UNITAM / sistemas            | R2. Sin esto no se sabe si la sucursal puede tomar de tienda                                                              |
+| Confirmación de los umbrales de bordabilidad con las máquinas de UNITAM | `negocio/bordabilidad.json`                                                     | Área de Bordado de UNITAM    | Los 8 umbrales que advierten hoy son de Wilcom y de guías de digitalizadores, no de UNITAM. Advierten, nunca bloquean     |
+| Texto de consentimiento y aviso de trazo biométrico aprobados           | `negocio/textos-legales.json`                                                   | Abogado / legal de UNITAM    | La firma corre con texto provisional marcado como no revisado. Es la pieza legal de los 6 taps                            |
+| Catálogo de telas por tipo y color (simulador de prenda)                | `negocio/telas.json` (solo esquema)                                             | UNITAM / sistemas + Bordado  | No hay simulador de prenda. `telas-muestra.json` NO lo sustituye                                                          |
+| Prospecto y autorización de logotipo                                    | — (no hay concepto)                                                             | Colaboradoras                | R6, R7, R21                                                                                                               |
+| Qué define la compatibilidad de "aplicar estilo"                        | — (no hay concepto)                                                             | Colaboradoras                | R22                                                                                                                       |
+| **RFC del cliente y las 2 725 claves que eran un RFC**                  | `src/lib/rfc-de-cliente.ts` (origen privado, sin conectar)                      | UNITAM / sistemas            | El alta pide el RFC a mano, como con un cliente nuevo. El autollenado por nombre sigue; `cliente-alta.ts` sigue validando |
 
 ## Datos DEMO
 

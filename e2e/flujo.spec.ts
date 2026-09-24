@@ -74,11 +74,19 @@ test("del cliente al catálogo, con RENO acompañando", async ({ page }) => {
 
   /* Y con el cliente identificado el catálogo SE ABRE SOLO.
    *
-   * Un cliente que ya está en la base trae su nombre, su teléfono y su RFC: en
-   * cuanto se le toca, los tres renglones del bloque Cliente quedan escritos y
-   * el hueco vivo pasa a Prendas. No hay nada más que preguntar de él, así que
+   * Un cliente que ya está en la base trae su nombre y su teléfono: en cuanto
+   * se le toca, los renglones del bloque Cliente quedan escritos y el hueco
+   * vivo pasa a Prendas. Ya no hay nada más que PREGUNTARLE a la base, así que
    * pedir un toque de "Continuar" sería cobrar un gesto por un turno que ya
    * terminó.
+   *
+   * Desde el 2026-09-23 el RFC NO viene: salió del repositorio junto con el
+   * Excel del que se derivaba, porque el de persona física lleva la fecha de
+   * nacimiento embebida. El renglón queda vacío a propósito y la pantalla lo
+   * dice con `MOTIVO_SIN_RFC`; lo captura la persona, y `cliente-alta.ts` lo
+   * valida igual que siempre. Las aserciones de esta prueba nunca dependieron
+   * del RFC, así que lo que cambió es lo que el comentario prometía, no lo que
+   * el archivo comprueba.
    *
    * Esta prueba antes clickeaba `/continuar|prendas|siguiente/` con `.first()`,
    * y pasaba por un accidente de orden del DOM: la hoja del pedido estaba en la

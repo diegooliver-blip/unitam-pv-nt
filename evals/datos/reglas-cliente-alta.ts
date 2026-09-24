@@ -37,7 +37,7 @@ function comprobar(que: string, ok: boolean, detalle = "") {
   if (!ok) fallas += 1;
 }
 
-const CLAVES = CLIENTES.map((c) => c[2]).filter(Boolean);
+const CLAVES = CLIENTES.map((c) => c[1]).filter(Boolean);
 console.log(`\nIndice real: ${CLIENTES.length} clientes, ${CLAVES.length} con clave`);
 
 /* Un cliente real del indice: ABASTECEDORA DE ACEROS DE TAMPICO, RFC de 12
@@ -204,9 +204,9 @@ comprobar(
   "y mostrador gana aunque mida 13 como una persona fisica",
   tipoPorRfc("RFC-RETIRADO") !== "fisica",
 );
-comprobar("un RFC real de 13 es persona fisica", tipoPorRfc("RFC-RETIRADO") === "fisica");
-comprobar("un RFC real de 12 es persona moral", tipoPorRfc("RFC-RETIRADO") === "moral");
-comprobar("un RFC de 11 no es nada", tipoPorRfc("AAT99123116") === null);
+comprobar("un RFC de 13 es persona fisica", tipoPorRfc("RFC-RETIRADO") === "fisica");
+comprobar("un RFC de 12 es persona moral", tipoPorRfc("RFC-RETIRADO") === "moral");
+comprobar("un RFC de 11 no es nada", tipoPorRfc("ZZZ010101ZZ") === null);
 comprobar("vacio no es nada", tipoPorRfc("") === null);
 comprobar("en minusculas sigue siendo mostrador", tipoPorRfc("xaxx010101000") === "mostrador");
 comprobar("el nombre se lee", nombreTipoCliente(tipoPorRfc("RFC-RETIRADO")) === "Persona moral");
@@ -248,7 +248,8 @@ comprobar("no bloquea a ciegas", sinDato.puedeGuardar);
 comprobar("pero lo dice en voz alta", sinDato.motivo.includes("todavía no llega del ERP"));
 comprobar(
   "el indice real efectivamente no trae sucursal",
-  CLIENTES.every((c) => c.length === 3),
+  // Desde que el RFC salio del repo, la fila es [nombre, clave] y nada mas.
+  CLIENTES.every((c) => c.length === 2),
 );
 
 /* ── 6 · Destinos de envio ────────────────────────────────────────────────── */

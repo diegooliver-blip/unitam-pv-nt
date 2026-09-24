@@ -81,6 +81,19 @@ export const CENSO: readonly DatoDeNegocio[] = [
     bloquea: "21 774 logotipos sin arte",
   },
   {
+    /* El índice es REAL y completo en NOMBRES: no se perdió ni un cliente al
+     * sacar el RFC del repositorio el 2026-09-23. Lo que sí se perdió son las
+     * claves de 2 725 de ellos, porque en el ERP su clave ES su RFC; eso va
+     * abajo como PENDIENTE, no disimulado aquí. */
+    dato: "Índice de clientes (4 329 nombres, 1 604 con clave)",
+    donde: "src/lib/clientes.ts · scripts/generar-clientes.mjs",
+    estado: "REAL",
+    fuente: "Volcado logos_norte del ERP · 2026-09-09 (el Excel vive fuera del repo)",
+    bloquea:
+      "2 725 clientes vienen sin clave: en el ERP su clave era su RFC, y el RFC " +
+      "salió del repositorio",
+  },
+  {
     dato: "Las 102 sucursales",
     donde: "src/lib/datos-reales.ts",
     estado: "REAL",
@@ -462,6 +475,23 @@ export const CENSO: readonly DatoDeNegocio[] = [
     bloquea:
       "No hay simulador de prenda sin él, y telas-muestra.json no lo sustituye: " +
       "son seis playeras de muestra, no un catálogo de telas",
+  },
+  {
+    /* NO ES UN DATO QUE FALTE: ES UN DATO QUE SACAMOS A PROPÓSITO. El RFC de
+     * persona física lleva la fecha de nacimiento embebida, así que el
+     * 2026-09-23 salieron del repo los 2 770 RFC legibles de `clientes.ts`
+     * —2 217 en su propia columna y 553 más escondidos como clave con sufijo,
+     * tipo "<RFC> -1"— y los dos `logos_norte.xlsx`. `fuente` va vacío porque aquí `fuente`
+     * significa "de dónde lo tomamos", y hoy no lo tomamos de ningún lado.
+     * Lo vigila evals/datos/reglas-sin-rfc-en-el-repo.ts. */
+    dato: "RFC del cliente y las 2 725 claves que eran un RFC",
+    donde: "src/lib/rfc-de-cliente.ts (origen privado, sin conectar)",
+    estado: "PENDIENTE",
+    fuente: "",
+    bloquea:
+      "El alta y la facturación piden el RFC a mano, como con un cliente nuevo: " +
+      "el autollenado por nombre sigue funcionando, pero no rellena el RFC ni la " +
+      "clave de esos 2 725. cliente-alta.ts sigue validando lo que se capture",
   },
 ];
 

@@ -16,6 +16,7 @@ import { ivaDeSucursal, SUCURSALES } from "@/lib/datos-reales";
 import { LISTAS } from "@/lib/precios";
 import { usePedido } from "@/lib/pedido-erp";
 import { motivoClave, revisarClave, sugerirClave, MAX_CLAVE } from "@/lib/clave-cliente";
+import { CLIENTES_SIN_CLAVE_POR_EL_RFC } from "@/lib/rfc-de-cliente";
 import {
   correoInterno,
   correoValido,
@@ -103,7 +104,7 @@ export function AltaClienteNuevo({ onContinuar }: { onContinuar: () => void }) {
     if (!nombreOk) return;
     let vivo = true;
     void import("@/lib/clientes").then((m) => {
-      if (vivo) setClaves(m.CLIENTES.map((c) => c[2]).filter(Boolean));
+      if (vivo) setClaves(m.CLIENTES.map((c) => c[1]).filter(Boolean));
     });
     return () => {
       vivo = false;
@@ -259,6 +260,19 @@ export function AltaClienteNuevo({ onContinuar }: { onContinuar: () => void }) {
                       "Falta la clave con la que queda registrado."}
                   </span>
                 )}
+              </p>
+              {/* HUECO DECLARADO. La comprobación contra "las que ya existen"
+               * dejó de alcanzar a todas: al sacar los RFC del repo se fueron
+               * con ellos las claves de 2 725 clientes que tenían su RFC COMO
+               * clave. Quedan 1 604 de 4 329, así que "libre aquí" ya no
+               * significa "libre en el ERP". Se dice, no se tapa. */}
+              <p className="w-full text-[11px] leading-snug text-muted-foreground">
+                Solo se compara contra {claves.length.toLocaleString("es-MX").replace(/,/g, " ")}{" "}
+                claves de las 4 329 del ERP: a{" "}
+                {CLIENTES_SIN_CLAVE_POR_EL_RFC.toLocaleString("es-MX").replace(/,/g, " ")} clientes
+                su clave les llegaba con el RFC, que ya no se guarda aquí.{" "}
+                <span className="font-semibold text-foreground">Confírmala en el ERP</span> antes de
+                dar de alta.
               </p>
             </div>
           )}

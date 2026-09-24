@@ -16,7 +16,7 @@ function comprobar(que: string, ok: boolean, detalle = "") {
   if (!ok) fallas += 1;
 }
 
-const CLAVES = CLIENTES.map((c) => c[2]).filter(Boolean);
+const CLAVES = CLIENTES.map((c) => c[1]).filter(Boolean);
 console.log(`\nIndice real: ${CLIENTES.length} clientes, ${CLAVES.length} con clave`);
 
 console.log("\nFormato · el ERP acepta letras, numeros, guion y guion bajo, max 15");

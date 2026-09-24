@@ -59,7 +59,9 @@
     "datos:probar:arte-logotipo": "tsx evals/datos/reglas-arte-logotipo.ts",
     "datos:probar:texto": "tsx evals/datos/reglas-texto-bordado.ts",
     "datos:probar:logosuniformes": "tsx evals/datos/reglas-logos-uniformes.ts",
-    "datos:probar:destino": "tsx evals/datos/reglas-destino-de-subida.ts"
+    "datos:probar:destino": "tsx evals/datos/reglas-destino-de-subida.ts",
+    "clientes:generar": "node scripts/generar-clientes.mjs",
+    "datos:probar:sinrfc": "tsx evals/datos/reglas-sin-rfc-en-el-repo.ts"
   },
   "overrides": {
     "rolldown": "1.2.1"

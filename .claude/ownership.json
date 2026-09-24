@@ -27,7 +27,11 @@
     "datos-reales/**",
     "conocimiento/**",
     "scripts/validar-datos-negocio.mjs",
-    "src/lib/procedencia.ts"
+    "scripts/generar-clientes.mjs",
+    "src/lib/procedencia.ts",
+    "src/lib/clientes.ts",
+    "src/lib/rfc-de-cliente.ts",
+    "evals/datos/reglas-sin-rfc-en-el-repo.ts"
   ],
 
   "qr-de-subida": [

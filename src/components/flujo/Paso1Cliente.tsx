@@ -21,6 +21,7 @@ import { usePedido } from "@/lib/pedido-erp";
 import { correoValido, formatoTelefono, soloDigitos, telefonoCompleto } from "@/lib/sat";
 import type { FilaCliente } from "@/lib/clientes";
 import { buscarDemo, fichaDemo, type FichaCliente } from "@/lib/clientes-demo";
+import { MOTIVO_SIN_RFC } from "@/lib/rfc-de-cliente";
 
 const CONTACTO_KEY = "unitam:contacto-clientes";
 
@@ -193,8 +194,8 @@ export function Paso1Cliente({
       const contacto = leerContacto(c[0]);
       setEncabezado({
         cliente: c[0],
-        rfc: c[1] || e.rfc,
-        clienteClave: c[2] || c[1],
+        rfc: e.rfc,
+        clienteClave: c[1] || e.clienteClave,
         registrado: true,
         ...(contacto.telefono ? { telefono: contacto.telefono } : {}),
         ...(contacto.correo ? { correo: contacto.correo } : {}),
@@ -325,7 +326,7 @@ export function Paso1Cliente({
                       </span>
                       <span className="mt-0.5 flex flex-wrap items-baseline gap-x-2 text-[11px]">
                         <span className="font-mono text-muted-foreground">
-                          {c[2] || c[1] || "Sin clave registrada"}
+                          {c[1] || "Sin clave registrada"}
                         </span>
                         <span
                           className={
@@ -435,6 +436,18 @@ export function Paso1Cliente({
               </div>
             ))}
           </dl>
+
+          {/* PLACEHOLDER HONESTO. El RFC salió del repositorio —lleva la fecha
+           * de nacimiento embebida—, así que reconocer al cliente ya no lo
+           * trae. El renglón de arriba diría "por capturar" sin explicar por
+           * qué, y eso parece un campo olvidado. Aquí se dice el motivo, sin
+           * frenar: cliente-alta.ts valida lo que se escriba. */}
+          {!e.rfc && (
+            <p className="mt-2 flex items-start gap-1.5 text-[11px] leading-snug text-muted-foreground">
+              <Tag className="mt-px size-3 shrink-0" />
+              <span>{MOTIVO_SIN_RFC}</span>
+            </p>
+          )}
 
           <div className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[11px]">
             <span className="inline-flex items-center gap-1.5 font-bold text-primary">
