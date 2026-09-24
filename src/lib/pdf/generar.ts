@@ -44,7 +44,7 @@ import {
   type PedidoPDF,
 } from "@/lib/pedido-pdf";
 import { bytesDeDataUrl, sha256Hex } from "@/lib/evidencia-preview";
-import { SIN_PUBLICAR, type EntradaDelPdf } from "@/lib/pdf/entrada";
+import { nombreDelVector, SIN_PUBLICAR, type EntradaDelPdf } from "@/lib/pdf/entrada";
 import {
   armarSecciones,
   bloqueHuellaDelJson,
@@ -434,20 +434,27 @@ export async function generarPdfDelPedido(e: EntradaDelPdf): Promise<PdfDelPedid
   pieDePagina(doc, e.folio, fuentes.normal);
 
   /* 5 · Los adjuntos. Lo que hace de este archivo algo recuperable. */
+  /* UN ADJUNTO POR LOGOTIPO CON VECTOR. Con uno solo se sigue llamando
+   * `logo.svg`, que es el nombre que la pantalla de descarga le promete al
+   * cliente; con varios se numeran igual que sus secciones. Adjuntar solo el
+   * primero dejaría al segundo emblema descrito en el papel pero imposible de
+   * recuperar, que es la mitad peor: parece completo y no lo está. */
   const adjuntos: Adjunto[] = [];
-  const svg = e.arte?.vector.svg ?? "";
-  if (svg) {
+  const cuantosLogos = e.logotipos.length;
+  for (const [i, logo] of e.logotipos.entries()) {
+    const svg = logo.arte?.vector.svg ?? "";
+    if (!svg) continue;
+    const nombreSvg = nombreDelVector(i, cuantosLogos);
     const bytesSvg = new TextEncoder().encode(svg);
-    await doc.attach(bytesSvg, "logo.svg", {
+    await doc.attach(bytesSvg, nombreSvg, {
       mimeType: "image/svg+xml",
-      description:
-        "El logotipo del cliente en vectores, en milímetros y a la medida final. Cada <g> es un color y lleva su hilo en data-hilo-clave.",
+      description: `El logotipo ${i + 1} de ${cuantosLogos} del cliente, en vectores, en milímetros y a la medida final. Cada <g> es un color y lleva su hilo en data-hilo-clave.`,
       creationDate: fecha,
       modificationDate: fecha,
       afRelationship: AFRelationship.Source,
     });
     adjuntos.push({
-      nombre: "logo.svg",
+      nombre: nombreSvg,
       relacion: "source",
       bytes: bytesSvg.length,
       sha256: (await sha256Hex(bytesSvg)).hex,
@@ -456,7 +463,7 @@ export async function generarPdfDelPedido(e: EntradaDelPdf): Promise<PdfDelPedid
   await doc.attach(json.bytes, "pedido.json", {
     mimeType: "application/json",
     description:
-      "El pedido completo y canónico: cliente, partidas, montos del servidor, ficha del logotipo y evidencia de la firma.",
+      "El pedido completo y canónico: cliente, partidas, montos del servidor, la ficha y el arte de CADA logotipo, y la evidencia de la firma.",
     creationDate: fecha,
     modificationDate: fecha,
     afRelationship: AFRelationship.Data,

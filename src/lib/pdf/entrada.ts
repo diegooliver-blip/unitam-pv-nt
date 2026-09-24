@@ -39,6 +39,47 @@ export type Publicacion = {
  *  que publique el archivo. Se imprime tal cual, como `sin-simulador`. */
 export const SIN_PUBLICAR = "sin-publicar";
 
+/* ── UN LOGOTIPO DEL PEDIDO ────────────────────────────────────────────────
+ *
+ * POR QUÉ ES UNA LISTA Y NO UN CAMPO. Un pedido puede llevar dos emblemas
+ * distintos —el de la empresa en el pecho y el de una obra en la manga— y son
+ * dos trabajos distintos para Diseño: dos artes, dos vectores, dos fichas.
+ * Mientras esto fue `ficha: FichaLogotipo | null`, quien cerraba el pedido
+ * mandaba la primera y **las demás se perdían en silencio**: el cliente se
+ * llevaba un documento que describía uno de los dos logotipos que pidió, sin
+ * una sola marca que lo dijera. Un hueco callado es exactamente lo que este
+ * documento no puede tener.
+ *
+ * POR QUÉ LA FICHA Y EL ARTE VIAJAN JUNTOS. Son las dos mitades del MISMO
+ * logotipo: el arte es lo que le pasó al archivo (recorte, fondo, vector) y la
+ * ficha es lo que se decidió con él (posiciones, medidas, aro, hilos). Si
+ * fueran dos listas paralelas, un día tendrían largos distintos y el documento
+ * imprimiría el fondo de un emblema debajo de las medidas de otro.
+ *
+ * LAS DOS MITADES PUEDEN FALTAR POR SEPARADO, y por eso las dos son `null`
+ * y ninguna es opcional. Hoy el cierre en mostrador arma la ficha y NO tiene
+ * el `ArteVectorial` —se queda en el portal del logotipo—, así que manda
+ * `arte: null` y el documento lo imprime como PENDIENTE. */
+export type LogotipoDelPdf = {
+  /** Lo que se decidió con este logotipo. `null` si el arte pasó por el
+   *  compilador pero nadie armó su ficha. */
+  ficha: FichaLogotipo | null;
+  /** Lo que le pasó al archivo. `null` mientras el compilador no llegue al
+   *  pedido: la sección lo imprime como pendiente, no lo omite. */
+  arte: ArteVectorial | null;
+};
+
+/** Cómo se llama el adjunto del vector de ESTE logotipo.
+ *
+ *  Con un solo logotipo sigue siendo `logo.svg`, que es el nombre que la
+ *  pantalla de descarga le promete al cliente. Con varios se numeran en el
+ *  MISMO orden en que salen impresas las secciones, para que quien abra el
+ *  panel de adjuntos sepa cuál vector es de cuál transformación. Lo usan el
+ *  generador (al adjuntar), la plantilla (al nombrarlo en el pie) y el
+ *  `pedido.json` (al apuntarle): un solo lugar decide el nombre. */
+export const nombreDelVector = (indice: number, total: number): string =>
+  total <= 1 ? "logo.svg" : `logo-${indice + 1}.svg`;
+
 export type EntradaDelPdf = {
   folio: string;
   /** Momento de emisión, en ISO. Entra por parámetro para que el mismo pedido
@@ -54,8 +95,10 @@ export type EntradaDelPdf = {
   /** Los parámetros tal como se firmaron. De aquí sale la marca de origen del
    *  total (D8 de `docs/decisiones-producto.md`). */
   params: ParamsDeFirma | null;
-  ficha: FichaLogotipo | null;
-  arte: ArteVectorial | null;
+  /** TODOS los logotipos del pedido, uno por emblema, en el orden en que se
+   *  imprimen. Vacío cuando el pedido no lleva arte del cliente: eso no es un
+   *  error, es que no hay logotipo que describir. */
+  logotipos: readonly LogotipoDelPdf[];
   evidencia: EvidenciaArmada | null;
   consentimiento: Consentimiento | null;
   /** El PNG del trazo, que es lo que hoy guarda `FirmaCliente`. */

@@ -28,7 +28,12 @@ import { fichaParaImprimir } from "@/lib/ficha-logotipo";
 import { brechasDeLaHoja, direccionFiscalImpresa } from "@/lib/impresion-pedido";
 import { nombreDeLogo } from "@/lib/logos-norte-url";
 import { mm, pesos, tasaEnPorCiento } from "@/lib/pdf/dinero";
-import { SIN_PUBLICAR, type EntradaDelPdf } from "@/lib/pdf/entrada";
+import {
+  nombreDelVector,
+  SIN_PUBLICAR,
+  type EntradaDelPdf,
+  type LogotipoDelPdf,
+} from "@/lib/pdf/entrada";
 
 /** DEMO: dato sin fuente documentada de UNITAM. PENDIENTE: dato que todavía no
  *  existe. Las dos se imprimen; ninguna se calla. */
@@ -53,8 +58,19 @@ export type Bloque =
       filas: readonly (readonly string[])[];
     }
   | { tipo: "nota"; texto: string; marca?: Marca }
-  /** El vector del cliente, incrustado como vector y a tamaño real. */
-  | { tipo: "vector"; svg: string; anchoMm: number; altoMm: number; pie: string }
+  /** El vector del cliente, incrustado como vector y a tamaño real.
+   *  `adjunto` es el nombre del archivo embebido donde viaja ESE MISMO vector,
+   *  cuando lo hay: de ahí sale el apuntador del `pedido.json`, que sin esto
+   *  llamaba `logo.svg` a cualquier vector de la hoja —el trazo de la firma
+   *  incluido— y mandaba a buscar un adjunto que no existe. */
+  | {
+      tipo: "vector";
+      svg: string;
+      anchoMm: number;
+      altoMm: number;
+      pie: string;
+      adjunto?: string;
+    }
   | { tipo: "imagen"; dataUrl: string; pie: string; anchoMm: number }
   | { tipo: "monoespaciado"; titulo?: string; texto: string };
 
@@ -151,9 +167,7 @@ function portada(e: EntradaDelPdf): Seccion {
     },
     {
       tipo: "nota",
-      texto:
-        "Adjuntos recuperables desde el panel del visor: logo.svg (el vector del logotipo, en milímetros " +
-        "y a la medida final) y pedido.json (el pedido completo, para volver a procesarlo sin nosotros).",
+      texto: `Adjuntos recuperables desde el panel del visor: ${vectoresAdjuntos(e)}pedido.json (el pedido completo, para volver a procesarlo sin nosotros).`,
     },
   ];
 
@@ -171,6 +185,18 @@ function portada(e: EntradaDelPdf): Seccion {
   }
 
   return { id: "portada", titulo: "Comprobante de pedido", bloques };
+}
+
+/** Qué vectores nombra la portada. Uno por logotipo con vector, con el mismo
+ *  nombre con el que el visor los va a enseñar. Cuando ninguno trajo vector,
+ *  la portada no promete un adjunto que no está. */
+function vectoresAdjuntos(e: EntradaDelPdf): string {
+  const cuantos = e.logotipos.length;
+  const nombres = e.logotipos
+    .map((l, i) => (l.arte?.vector.svg ? nombreDelVector(i, cuantos) : null))
+    .filter((n): n is string => n != null);
+  if (nombres.length === 0) return "";
+  return `${nombres.join(", ")} (el vector de cada logotipo, en milímetros y a la medida final) y `;
 }
 
 /** El renglón con la huella del `pedido.json`. Se agrega DESPUÉS de armar el
@@ -277,22 +303,104 @@ function prendas(e: EntradaDelPdf): Seccion {
 /* ESTA ES LA SECCIÓN POR LA QUE EXISTE EL DOCUMENTO. El cliente trajo una foto
  * de su logotipo y se lleva un vector. Todo lo que pasó en medio —qué se
  * recortó, qué se hizo con el fondo y por qué, con qué fidelidad quedó— se
- * imprime aquí, en orden, con el vector incrustado a tamaño real. */
-function transformacion(e: EntradaDelPdf): Seccion {
+ * imprime aquí, en orden, con el vector incrustado a tamaño real.
+ *
+ * UNA SECCIÓN POR LOGOTIPO, Y CADA UNA DICE CUÁL ES. Un pedido con dos
+ * emblemas distintos lleva dos transformaciones seguidas, y dos
+ * transformaciones sin decir de quién es cada cual son peores que una sola:
+ * quien reciba el arte no sabría qué fondo se quitó de qué archivo. Por eso
+ * cada sección abre con la identidad del logotipo —cuál de cuántos, su código,
+ * su técnica y el nombre del adjunto donde viaja SU vector— y el título lleva
+ * el mismo número. */
+function transformaciones(e: EntradaDelPdf): Seccion[] {
+  /* Sin logotipos la sección SIGUE saliendo, con una sola línea que lo dice.
+   * Omitirla dejaría al lector sin forma de distinguir «este pedido no lleva
+   * bordado» de «el generador se comió la sección». */
+  if (e.logotipos.length === 0) {
+    return [
+      {
+        id: "transformacion-del-logotipo",
+        titulo: "Transformación del logotipo",
+        bloques: [
+          {
+            tipo: "nota",
+            texto: "Este pedido no lleva arte del cliente: no hay logotipo que transformar.",
+          },
+        ],
+      },
+    ];
+  }
+  const cuantos = e.logotipos.length;
+  return e.logotipos.map((l, i) => transformacion(l, i, cuantos));
+}
+
+/** Quién es este logotipo dentro del pedido. Va primero, antes de las
+ *  imágenes: es lo que hace legible un documento con dos transformaciones. */
+function identidad(l: LogotipoDelPdf, i: number, cuantos: number): Renglon[] {
+  const f = l.ficha;
+  const a = l.arte;
+  const codigo = f?.codigo ?? a?.codigoLogotipo ?? null;
+  const renglones: Renglon[] = [{ etiqueta: "Logotipo", valor: `${i + 1} de ${cuantos}` }];
+
+  renglones.push(
+    codigo
+      ? { etiqueta: "Código en el catálogo", valor: codigo }
+      : {
+          etiqueta: "Código en el catálogo",
+          valor: PENDIENTE,
+          marca: "PENDIENTE",
+          porque:
+            "El arte lo trajo el cliente y todavía no tiene folio en el catálogo de logotipos del ERP.",
+        },
+  );
+  renglones.push(dato("Técnica", f?.tecnica, "La ficha de este logotipo no trae técnica."));
+  renglones.push(
+    dato(
+      "Tamaño",
+      f?.tamano.clave ? `${f.tamano.nombre ?? "—"} · ${f.tamano.clave}` : (f?.tamano.nombre ?? ""),
+      "La ficha de este logotipo no trae tamaño.",
+    ),
+  );
+  renglones.push({
+    etiqueta: "Dónde va",
+    valor: `${f?.posiciones.length ?? 0} posición(es) del pedido — el detalle, en la sección Bordado`,
+  });
+  renglones.push(
+    a?.vector.svg
+      ? { etiqueta: "Su vector viaja adjunto como", valor: nombreDelVector(i, cuantos) }
+      : {
+          etiqueta: "Su vector viaja adjunto como",
+          valor: PENDIENTE,
+          marca: "PENDIENTE",
+          porque: "Este logotipo no llegó al documento con vector, así que no hay qué adjuntar.",
+        },
+  );
+  return renglones;
+}
+
+function transformacion(l: LogotipoDelPdf, i: number, cuantos: number): Seccion {
   const bloques: Bloque[] = [];
-  const a = e.arte;
-  const f = e.ficha;
+  const a = l.arte;
+  const f = l.ficha;
+
+  bloques.push({
+    tipo: "renglones",
+    titulo:
+      cuantos > 1 ? `Cuál logotipo es éste (${i + 1} de ${cuantos})` : "Cuál logotipo es éste",
+    renglones: identidad(l, i, cuantos),
+  });
 
   if (!a && !f) {
+    bloques.push({
+      tipo: "nota",
+      texto:
+        "De este logotipo no llegó ni el arte compilado ni la ficha: no hay transformación que contar.",
+      marca: "PENDIENTE",
+    });
     return {
       id: "transformacion-del-logotipo",
-      titulo: "Transformación del logotipo",
-      bloques: [
-        {
-          tipo: "nota",
-          texto: "Este pedido no lleva arte del cliente: no hay logotipo que transformar.",
-        },
-      ],
+      titulo: tituloDeLaTransformacion(i, cuantos),
+      bloques,
     };
   }
 
@@ -385,7 +493,8 @@ function transformacion(e: EntradaDelPdf): Seccion {
         svg: a.vector.svg,
         anchoMm: a.vector.anchoMm,
         altoMm: a.vector.altoMm,
-        pie: `logo.svg · ${a.vector.anchoMm.toFixed(1)} × ${a.vector.altoMm.toFixed(1)} mm a tamaño real · ${a.vector.nodos} nodos · ${a.vector.capas.length} color(es)`,
+        adjunto: nombreDelVector(i, cuantos),
+        pie: `${nombreDelVector(i, cuantos)} · ${a.vector.anchoMm.toFixed(1)} × ${a.vector.altoMm.toFixed(1)} mm a tamaño real · ${a.vector.nodos} nodos · ${a.vector.capas.length} color(es)`,
       });
     } else {
       bloques.push({
@@ -507,12 +616,18 @@ function transformacion(e: EntradaDelPdf): Seccion {
       titulo: "Ficha de logotipo",
       renglones: impresa.encabezado.map((r) => ({ etiqueta: r.etiqueta, valor: r.valor })),
     });
+    /* Los pendientes son DE ESTA FICHA. Juntarlos todos en una sola lista al
+     * final del documento sería volver a perder de cuál logotipo es cada uno,
+     * que es justo el defecto que esta sección repetida viene a cerrar. */
     if (impresa.pendientes.length > 0) {
       bloques.push({
         tipo: "renglones",
-        titulo: "Lo que la ficha NO da por validado",
-        renglones: impresa.pendientes.map((p, i) => ({
-          etiqueta: `Pendiente ${i + 1}`,
+        titulo:
+          cuantos > 1
+            ? `Lo que la ficha del logotipo ${i + 1} NO da por validado`
+            : "Lo que la ficha NO da por validado",
+        renglones: impresa.pendientes.map((p, n) => ({
+          etiqueta: `Pendiente ${n + 1}`,
           valor: p,
           marca: "PENDIENTE" as const,
         })),
@@ -520,8 +635,19 @@ function transformacion(e: EntradaDelPdf): Seccion {
     }
   }
 
-  return { id: "transformacion-del-logotipo", titulo: "Transformación del logotipo", bloques };
+  return {
+    id: "transformacion-del-logotipo",
+    titulo: tituloDeLaTransformacion(i, cuantos),
+    bloques,
+  };
 }
+
+/** Con un logotipo, el título de siempre. Con varios, el número: el índice del
+ *  título es el mismo del adjunto `logo-N.svg`. */
+const tituloDeLaTransformacion = (i: number, cuantos: number): string =>
+  cuantos > 1
+    ? `Transformación del logotipo ${i + 1} de ${cuantos}`
+    : "Transformación del logotipo";
 
 function derivado(etiqueta: string, valor: string | null): Renglon {
   return valor
@@ -596,12 +722,18 @@ function bordado(e: EntradaDelPdf): Seccion {
     });
   }
 
-  if (e.ficha) {
-    const impresa = fichaParaImprimir(e.ficha);
+  /* Las medidas y los hilos son de CADA logotipo, así que se imprimen una vez
+   * por ficha y con su número: dos mapas de hilos seguidos sin decir de quién
+   * es cada uno se bordan mal una sola vez y ya no se olvida. */
+  const cuantos = e.logotipos.length;
+  e.logotipos.forEach((l, i) => {
+    if (!l.ficha) return;
+    const de = cuantos > 1 ? ` · logotipo ${i + 1} de ${cuantos}` : "";
+    const impresa = fichaParaImprimir(l.ficha);
     if (impresa.posiciones.length > 0) {
       bloques.push({
         tipo: "renglones",
-        titulo: "Medidas por posición",
+        titulo: `Medidas por posición${de}`,
         renglones: impresa.posiciones.map((r) =>
           r.valor.includes("NO VALIDADA")
             ? {
@@ -617,11 +749,11 @@ function bordado(e: EntradaDelPdf): Seccion {
     if (impresa.hilos.length > 0) {
       bloques.push({
         tipo: "renglones",
-        titulo: "Mapa de hilos",
+        titulo: `Mapa de hilos${de}`,
         renglones: impresa.hilos.map((r) => ({ etiqueta: r.etiqueta, valor: r.valor })),
       });
     }
-  }
+  });
 
   return { id: "bordado", titulo: "Bordado", bloques };
 }
@@ -960,11 +1092,15 @@ function firma(e: EntradaDelPdf): Seccion {
 
 /* ── El documento completo ───────────────────────────────────────────────── */
 
-const CONSTRUCTORES: Record<SeccionDelPdf, (e: EntradaDelPdf) => Seccion> = {
+/* Un constructor puede devolver VARIAS secciones del mismo id. Hoy solo lo
+ * hace la transformación del logotipo, y por una razón concreta: hay una por
+ * emblema del pedido. El id no es una llave única del documento; es qué
+ * pregunta contesta esa sección. */
+const CONSTRUCTORES: Record<SeccionDelPdf, (e: EntradaDelPdf) => Seccion | Seccion[]> = {
   portada,
   cliente,
   prendas,
-  "transformacion-del-logotipo": transformacion,
+  "transformacion-del-logotipo": transformaciones,
   bordado,
   "simulacion-en-tela": simulacion,
   cargos,
@@ -972,10 +1108,12 @@ const CONSTRUCTORES: Record<SeccionDelPdf, (e: EntradaDelPdf) => Seccion> = {
   "firma-y-evidencia": firma,
 };
 
-/** Las nueve secciones, en el orden de `SECCIONES_DEL_PDF`. Siempre las nueve:
- *  una sección que falta es una pregunta sin contestar. */
+/** Las nueve preguntas del contrato, en el orden de `SECCIONES_DEL_PDF` y
+ *  siempre las nueve: una sección que falta es una pregunta sin contestar.
+ *  Las secciones pueden ser MÁS de nueve —la del logotipo se repite por cada
+ *  logotipo del pedido— pero nunca menos, y nunca en otro orden. */
 export function armarSecciones(e: EntradaDelPdf): Seccion[] {
-  return SECCIONES_DEL_PDF.map((id) => CONSTRUCTORES[id](e));
+  return SECCIONES_DEL_PDF.flatMap((id) => CONSTRUCTORES[id](e));
 }
 
 /** Cuántas marcas DEMO o PENDIENTE salieron impresas. */
@@ -998,7 +1136,9 @@ export function seccionesParaJson(secciones: readonly Seccion[]): Seccion[] {
     ...s,
     bloques: s.bloques.map((b) => {
       if (b.tipo === "imagen") return { ...b, dataUrl: "[imagen incrustada en el PDF]" };
-      if (b.tipo === "vector") return { ...b, svg: "adjunto:logo.svg" };
+      if (b.tipo === "vector") {
+        return { ...b, svg: b.adjunto ? `adjunto:${b.adjunto}` : "[vector incrustado en el PDF]" };
+      }
       return b;
     }),
   }));

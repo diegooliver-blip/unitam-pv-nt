@@ -1,6 +1,12 @@
 /* La puerta del módulo. Quien genere el PDF importa de aquí y de `pedido-pdf.ts`
  * (el contrato); el resto del módulo es interno. */
-export { SIN_PUBLICAR, type EntradaDelPdf, type Publicacion } from "@/lib/pdf/entrada";
+export {
+  nombreDelVector,
+  SIN_PUBLICAR,
+  type EntradaDelPdf,
+  type LogotipoDelPdf,
+  type Publicacion,
+} from "@/lib/pdf/entrada";
 export {
   ESTANDAR_DECLARADO,
   generarPdfDelPedido,

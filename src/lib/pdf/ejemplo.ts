@@ -291,8 +291,7 @@ export const PEDIDO_DE_EJEMPLO: EntradaDelPdf = {
       origen: "calculado-en-la-tablet",
     },
   },
-  ficha: FICHA,
-  arte: ARTE,
+  logotipos: [{ ficha: FICHA, arte: ARTE }],
   evidencia: EVIDENCIA,
   consentimiento: {
     texto:
@@ -303,4 +302,125 @@ export const PEDIDO_DE_EJEMPLO: EntradaDelPdf = {
   firmaPng: null,
   trazoSvg: null,
   simulacion: null,
+};
+
+/* ── Un pedido con DOS logotipos distintos ────────────────────────────────
+ *
+ * PARA QUÉ EXISTE. Mientras el documento llevó `ficha` en singular, el cierre
+ * mandaba la primera y las demás se perdían sin una sola marca. Ese defecto no
+ * se ve con un pedido de un logotipo: hace falta uno de dos para que la prueba
+ * pueda contar dos secciones, dos vectores adjuntos y dos listas de pendientes
+ * separadas.
+ *
+ * EL SEGUNDO EMBLEMA ES DELIBERADAMENTE DISTINTO: otra técnica, otro tamaño,
+ * otro vector y —esto es lo que importa— SIN código de catálogo, porque es el
+ * arte que el cliente acaba de traer y todavía no tiene folio en el ERP. Así
+ * la sección tiene que imprimir ese hueco en vez de inventarle un código. */
+
+/** El vector del segundo logotipo: un rombo sólido, de una sola capa. Distinto
+ *  del primero a propósito: si los dos fueran iguales, una prueba que confunda
+ *  las dos secciones seguiría pasando. */
+export const LOGO_SVG_2 =
+  `<svg xmlns="http://www.w3.org/2000/svg" version="1.1" width="30mm" height="18mm" viewBox="0 0 30 18">` +
+  `<g id="color-1" data-hex="#0e7a3c" data-hilo-clave="IRIS-2350" data-hilo-nombre="VERDE BANDERA" data-origen="manual" data-area-mm2="120">` +
+  `<path fill="#0e7a3c" fill-rule="evenodd" d="M 15 2 L 28 9 L 15 16 L 2 9 Z"/>` +
+  `</g></svg>`;
+
+const ARTE_2: ArteVectorial = {
+  sha256Original: "1".repeat(64),
+  codigoLogotipo: null,
+  pasos: {
+    original: { ruta: "00-original.jpg", sha256: "2".repeat(64), ms: 18 },
+    recorte: { ruta: "01-recorte.png", sha256: "3".repeat(64), ms: 41 },
+    final: { ruta: "logo-2.svg", sha256: "4".repeat(64), ms: 380 },
+  },
+  deteccion: {
+    caja: { x: 12, y: 8, w: 300, h: 180 },
+    confianza: 0.61,
+    confirmadaPorPersona: false,
+    texto: null,
+    etiqueta: "logotipo sobre playera oscura",
+    marcaTerceros: true,
+  },
+  geometria: "aproximada",
+  fondo: {
+    decision: "conservado",
+    propuesta: "quitar",
+    razon: "El verde del fondo es parte del emblema de la obra y el cliente pidió conservarlo.",
+    siguioPropuesta: false,
+  },
+  redibujo: "no-ofrecido",
+  vector: {
+    svg: LOGO_SVG_2,
+    anchoMm: 30,
+    altoMm: 18,
+    nodos: 4,
+    capas: [
+      {
+        id: "color-1",
+        hex: "#0e7a3c",
+        areaMm2: 120,
+        hiloClave: "IRIS-2350",
+        hiloNombre: "VERDE BANDERA",
+        origen: "manual",
+        confianza: null,
+      },
+    ],
+    derivados: { pdf: null, eps: null, planosPng: null, previewPng: null },
+  },
+  fidelidad: {
+    texto: { estado: "no-aplica" },
+    iouPorColor: 0.81,
+    perceptual: 0.88,
+    veredicto: "revisar",
+    motivo: "El contorno del rombo quedó por debajo del umbral de traslape en una esquina.",
+  },
+  advertencias: [],
+  lienzo: { posicion: "Manga derecha", maxAnchoMm: 60, maxAltoMm: 40, validado: false },
+  correcciones: [],
+  costoUsd: 0,
+  msTotal: 439,
+  version: "compilador-1",
+};
+
+const FICHA_2 = armarFicha({
+  codigo: null,
+  tecnica: "Bordado clásico",
+  imagen: { original: null, recortada: null, tolerancia: null },
+  tamano: { nombre: "Mediano", ancho: 3, alto: 1.8, clave: null },
+  posiciones: [
+    {
+      posicion: "Manga derecha",
+      prenda: "PLAYERA DRY ACTION CABALLERO",
+      grupo: "PLAYERAS",
+      tipo: "PLAYERA",
+      talla: "M",
+      medidaFinal: { ancho: 3, alto: 1.8 },
+      maximoAplicado: null,
+      aro: 9,
+      validada: false,
+    },
+  ],
+  digitalizacion: { requerida: true, tamanoAmarrado: "Mediano", enlazadaAlCobro: false },
+});
+
+/** El mismo pedido, con los DOS emblemas. Se deriva del de referencia a
+ *  propósito: lo único que cambia entre los dos es cuántos logotipos lleva, así
+ *  que cualquier diferencia que encuentre una prueba sale de eso y de nada más. */
+export const PEDIDO_DE_DOS_LOGOTIPOS: EntradaDelPdf = {
+  ...PEDIDO_DE_EJEMPLO,
+  folio: "TAM-BO-000000000012346",
+  logotipos: [
+    { ficha: FICHA, arte: ARTE },
+    { ficha: FICHA_2, arte: ARTE_2 },
+  ],
+};
+
+/** Un pedido sin bordado. No es un error: no hay logotipo que describir. La
+ *  sección sigue saliendo, con una línea que lo dice, porque una sección que
+ *  desaparece no se distingue de un generador que se comió una sección. */
+export const PEDIDO_SIN_LOGOTIPO: EntradaDelPdf = {
+  ...PEDIDO_DE_EJEMPLO,
+  folio: "TAM-BO-000000000012347",
+  logotipos: [],
 };

@@ -21,7 +21,13 @@ import { armarPedidoJson } from "@/lib/pdf/pedido-json";
 import { generarPdfDelPedido, ESTANDAR_DECLARADO } from "@/lib/pdf/generar";
 import { leerSvg, segmentosDe, SvgNoIncrustable } from "@/lib/pdf/svg-vectorial";
 import { SIN_PUBLICAR } from "@/lib/pdf/entrada";
-import { LOGO_SVG, PEDIDO_DE_EJEMPLO } from "@/lib/pdf/ejemplo";
+import {
+  LOGO_SVG,
+  LOGO_SVG_2,
+  PEDIDO_DE_DOS_LOGOTIPOS,
+  PEDIDO_DE_EJEMPLO,
+  PEDIDO_SIN_LOGOTIPO,
+} from "@/lib/pdf/ejemplo";
 
 /* El PDF que se lleva el cliente · `src/lib/pdf/**` contra `pedido-pdf.ts`.
  *
@@ -158,8 +164,15 @@ async function correr(): Promise<void> {
 
   comprobar(
     "el documento trae las nueve secciones del contrato, en el orden de SECCIONES_DEL_PDF",
-    secciones.map((s) => s.id).join(",") === SECCIONES_DEL_PDF.join(","),
+    [...new Set(secciones.map((s) => s.id))].join(",") === SECCIONES_DEL_PDF.join(","),
     secciones.map((s) => s.id).join(","),
+  );
+  /* Con UN logotipo no se repite ninguna: la repeticion tiene que salir de que
+   * el pedido lleve mas de un emblema, no de un constructor duplicando papel. */
+  comprobar(
+    "un pedido de un solo logotipo produce exactamente las nueve secciones",
+    secciones.length === SECCIONES_DEL_PDF.length,
+    `${secciones.length}`,
   );
   comprobar(
     "ninguna sección sale vacía: una sección sin bloques es una pregunta sin contestar",
@@ -515,6 +528,143 @@ async function correr(): Promise<void> {
     `${pdf.marcasDemo}`,
   );
 
+  /* ── 9 bis · Varios logotipos en el mismo pedido ───────────────────────
+   *
+   * EL DEFECTO QUE CIERRA ESTA TANDA. El documento llevó `ficha` en singular
+   * mientras el pedido ya podía llevar dos emblemas: el cierre mandaba el
+   * primero y los demás se perdían SIN UNA SOLA MARCA. El cliente se llevaba un
+   * comprobante que describía uno de los dos logotipos que pidió, y nada en el
+   * papel lo decía. Por eso no basta con que las dos secciones existan: tienen
+   * que ser DISTINGUIBLES y cada vector tiene que poder sacarse del archivo. */
+
+  const dos = armarSecciones(PEDIDO_DE_DOS_LOGOTIPOS);
+  const transformaciones = dos.filter((s) => s.id === "transformacion-del-logotipo");
+
+  comprobar(
+    "dos logotipos producen dos secciones de transformación, no una",
+    transformaciones.length === 2,
+    `${transformaciones.length}`,
+  );
+  comprobar(
+    "las nueve preguntas del contrato siguen estando, y en orden",
+    [...new Set(dos.map((s) => s.id))].join(",") === SECCIONES_DEL_PDF.join(","),
+    dos.map((s) => s.id).join(","),
+  );
+  comprobar(
+    "las dos transformaciones se distinguen por el título",
+    transformaciones[0]?.titulo === "Transformación del logotipo 1 de 2" &&
+      transformaciones[1]?.titulo === "Transformación del logotipo 2 de 2",
+    transformaciones.map((s) => s.titulo).join(" | "),
+  );
+  comprobar(
+    "cada transformación abre diciendo cuál logotipo es",
+    JSON.stringify(transformaciones[0]?.bloques[0]).includes(`"1 de 2"`) &&
+      JSON.stringify(transformaciones[1]?.bloques[0]).includes(`"2 de 2"`),
+  );
+  comprobar(
+    "cada sección dice en qué adjunto viaja SU vector",
+    JSON.stringify(transformaciones[0]).includes("logo-1.svg") &&
+      JSON.stringify(transformaciones[1]).includes("logo-2.svg"),
+  );
+  comprobar(
+    "el segundo logotipo trae SU propia razón del fondo, distinta de la del primero",
+    JSON.stringify(transformaciones[1]).includes("parte del emblema de la obra") &&
+      !JSON.stringify(transformaciones[0]).includes("parte del emblema de la obra"),
+  );
+  comprobar(
+    "el arte del cliente sin folio en el ERP se imprime como hueco, no se le inventa un código",
+    JSON.stringify(transformaciones[1]).includes("todavía no tiene folio"),
+  );
+  comprobar(
+    "los pendientes de cada ficha salen bajo su propio logotipo",
+    JSON.stringify(transformaciones[0]).includes("la ficha del logotipo 1 NO da por validado") &&
+      JSON.stringify(transformaciones[1]).includes("la ficha del logotipo 2 NO da por validado"),
+  );
+  comprobar(
+    "el mapa de hilos y las medidas del bordado también se separan por logotipo",
+    (() => {
+      const b = JSON.stringify(dos.find((s) => s.id === "bordado"));
+      return b.includes("logotipo 1 de 2") && b.includes("logotipo 2 de 2");
+    })(),
+  );
+  comprobar(
+    "un pedido con dos logotipos imprime MÁS marcas que el mismo con uno, no las mismas",
+    marcasDeLasSecciones(dos) > marcasDeLasSecciones(secciones),
+    `${marcasDeLasSecciones(dos)} contra ${marcasDeLasSecciones(secciones)}`,
+  );
+
+  const generadoDos = await generarPdfDelPedido(PEDIDO_DE_DOS_LOGOTIPOS);
+  const recuperadosDos = await recuperarAdjuntos(generadoDos.bytes);
+
+  comprobar(
+    "el visor saca TRES adjuntos: un vector por logotipo y el pedido",
+    recuperadosDos
+      .map((a) => a.nombre)
+      .sort()
+      .join(",") === "logo-1.svg,logo-2.svg,pedido.json",
+    recuperadosDos.map((a) => `${a.nombre} (${a.bytes} B)`).join(", "),
+  );
+  comprobar(
+    "cada vector sale del archivo byte por byte igual a como entró, y no son el mismo",
+    recuperadosDos.find((a) => a.nombre === "logo-1.svg")?.texto === LOGO_SVG &&
+      recuperadosDos.find((a) => a.nombre === "logo-2.svg")?.texto === LOGO_SVG_2,
+  );
+  comprobar(
+    "el pedido.json adjunto lleva los DOS logotipos y apunta a sus dos adjuntos",
+    (() => {
+      const t = recuperadosDos.find((a) => a.nombre === "pedido.json")?.texto ?? "";
+      const o = JSON.parse(t) as { logotipos: { arte: { vector: { svg: string } } | null }[] };
+      return (
+        o.logotipos.length === 2 &&
+        o.logotipos[0]?.arte?.vector.svg === "adjunto:logo-1.svg" &&
+        o.logotipos[1]?.arte?.vector.svg === "adjunto:logo-2.svg"
+      );
+    })(),
+  );
+  comprobar(
+    "los dos vectores se dibujaron con trazados: ninguno entró como imagen",
+    !Buffer.from(generadoDos.bytes).toString("latin1").includes("/Subtype /Image"),
+  );
+  const dibujoDos = await operadoresDePagina(generadoDos.bytes);
+  comprobar(
+    "los dos logotipos se dibujaron: tres rellenos even-odd, dos del primero y uno del segundo",
+    (dibujoDos.match(/^f\*$/gm) ?? []).length === 3,
+    `${(dibujoDos.match(/^f\*$/gm) ?? []).length}`,
+  );
+  comprobar(
+    "el SHA-256 del archivo de dos logotipos también coincide con el que reporta el generador",
+    Buffer.from(await subtle.digest("SHA-256", generadoDos.bytes)).toString("hex") ===
+      generadoDos.pdf.sha256Pdf,
+    generadoDos.pdf.sha256Pdf,
+  );
+  comprobar(
+    "el documento de dos logotipos tampoco contiene su propio hash",
+    !Buffer.from(generadoDos.bytes).toString("latin1").includes(generadoDos.pdf.sha256Pdf),
+  );
+  comprobar(
+    "el archivo de dos logotipos sigue cabiendo en el tope de WhatsApp",
+    generadoDos.pdf.bytes < MAX_BYTES_DEL_PDF,
+    `${(generadoDos.pdf.bytes / 1024).toFixed(1)} KB`,
+  );
+
+  /* Y el otro extremo: un pedido sin bordado. */
+  const sinLogo = armarSecciones(PEDIDO_SIN_LOGOTIPO);
+  comprobar(
+    "un pedido sin bordado no pierde la sección: la contesta con una línea",
+    sinLogo.filter((s) => s.id === "transformacion-del-logotipo").length === 1 &&
+      JSON.stringify(sinLogo).includes("no hay logotipo que transformar"),
+  );
+  comprobar(
+    "sin logotipo, la portada no promete un adjunto que no existe",
+    !JSON.stringify(sinLogo.find((s) => s.id === "portada")).includes("logo.svg"),
+  );
+  const generadoSinLogo = await generarPdfDelPedido(PEDIDO_SIN_LOGOTIPO);
+  comprobar(
+    "sin logotipo el único adjunto es el pedido.json, y el archivo se genera igual",
+    generadoSinLogo.pdf.adjuntos.map((a) => a.nombre).join(",") === "pedido.json",
+    generadoSinLogo.pdf.adjuntos.map((a) => a.nombre).join(","),
+  );
+
   /* ── 10 · Nada de navegadores dentro del servidor ─────────────────────────── */
 
   const paquete = JSON.parse(readFileSync("package.json", "utf8")) as {
@@ -537,6 +687,14 @@ async function correr(): Promise<void> {
   if (process.env.PDF_SALIDA) {
     writeFileSync(process.env.PDF_SALIDA, bytes);
     writeFileSync(`${process.env.PDF_SALIDA}.json`, generado.pedidoJson);
+    /* El de dos logotipos se escribe al lado: es el que hay que abrir con los
+     * ojos para ver que las dos transformaciones se distinguen. */
+    const dosRuta = `${process.env.PDF_SALIDA.replace(/\.pdf$/, "")}-dos-logotipos.pdf`;
+    writeFileSync(dosRuta, generadoDos.bytes);
+    writeFileSync(`${dosRuta}.json`, generadoDos.pedidoJson);
+    console.log(
+      `\n  PDF de dos logotipos en ${dosRuta} (${generadoDos.pdf.bytes} bytes, ${generadoDos.pdf.msGeneracion} ms)`,
+    );
     console.log(
       `\n  PDF de ejemplo en ${process.env.PDF_SALIDA} (${pdf.bytes} bytes, ${pdf.msGeneracion} ms)`,
     );

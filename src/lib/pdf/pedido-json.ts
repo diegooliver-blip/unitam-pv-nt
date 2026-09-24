@@ -19,7 +19,7 @@
  */
 import { bytesDeDataUrl, sha256Hex } from "@/lib/evidencia-preview";
 import { SIN_VECTORIZAR } from "@/lib/arte-vectorial";
-import type { EntradaDelPdf } from "@/lib/pdf/entrada";
+import { nombreDelVector, type EntradaDelPdf } from "@/lib/pdf/entrada";
 import type { Seccion } from "@/lib/pdf/secciones";
 
 export const FORMATO_PEDIDO_JSON = "pedido-unitam-1";
@@ -86,32 +86,45 @@ export async function armarPedidoJson(
      * el JSON igual que no se recalculan al imprimir la hoja. */
     cotizacion: e.cotizacion,
     params: e.params,
-    ficha: e.ficha
-      ? {
-          ...e.ficha,
-          imagen: {
-            tolerancia: e.ficha.imagen.tolerancia,
-            original: await referenciaDe(
-              e.ficha.imagen.original,
-              "PDF, transformación, 00-original",
-            ),
-            recortada: await referenciaDe(
-              e.ficha.imagen.recortada,
-              "PDF, transformación, 01-recorte",
-            ),
-          },
-        }
-      : null,
-    arte: e.arte
-      ? {
-          ...e.arte,
-          vector: {
-            ...e.arte.vector,
-            /* El vector completo es el otro adjunto: aquí solo se le apunta. */
-            svg: e.arte.vector.svg ? "adjunto:logo.svg" : SIN_VECTORIZAR,
-          },
-        }
-      : null,
+    /* UNO POR LOGOTIPO, en el mismo orden en que salen impresos. Es una lista
+     * y no un campo porque un pedido puede llevar dos emblemas distintos, y
+     * cuando esto era `ficha` + `arte` sueltos el segundo no llegaba al JSON:
+     * quien reconstruyera el pedido dentro de cinco años reconstruiría medio
+     * pedido sin enterarse. Cada entrada apunta a SU adjunto por nombre. */
+    logotipos: await Promise.all(
+      e.logotipos.map(async (l, i) => ({
+        orden: i + 1,
+        ficha: l.ficha
+          ? {
+              ...l.ficha,
+              imagen: {
+                tolerancia: l.ficha.imagen.tolerancia,
+                original: await referenciaDe(
+                  l.ficha.imagen.original,
+                  `PDF, transformación ${i + 1}, 00-original`,
+                ),
+                recortada: await referenciaDe(
+                  l.ficha.imagen.recortada,
+                  `PDF, transformación ${i + 1}, 01-recorte`,
+                ),
+              },
+            }
+          : null,
+        arte: l.arte
+          ? {
+              ...l.arte,
+              vector: {
+                ...l.arte.vector,
+                /* El vector completo es el otro adjunto: aquí solo se le
+                 * apunta, y con el nombre que de verdad tiene en el panel. */
+                svg: l.arte.vector.svg
+                  ? `adjunto:${nombreDelVector(i, e.logotipos.length)}`
+                  : SIN_VECTORIZAR,
+              },
+            }
+          : null,
+      })),
+    ),
     evidencia: e.evidencia,
     consentimiento: e.consentimiento,
     firma: {

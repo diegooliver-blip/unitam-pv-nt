@@ -503,11 +503,11 @@ export function Paso4Cerrar({
         preciosCorregidos: false,
       },
       params: paramsFirmados,
-      /* El PDF lleva UNA ficha. Con dos logotipos distintos en el mismo pedido
-       * va la del primero, y la pantalla del folio las enseña todas: dejarlo
-       * en `null` porque no caben las dos sería no imprimir ninguna. */
-      ficha: fichas[0] ?? null,
-      arte: null,
+      /* TODAS las fichas, no la primera: el PDF repite la sección de la
+       * transformación por cada logotipo. El `ArteVectorial` va en `null`
+       * porque hoy se queda en el portal del logotipo y no llega al pedido; el
+       * documento lo imprime como pendiente en vez de callarlo. */
+      logotipos: fichas.map((ficha) => ({ ficha, arte: null })),
       evidencia,
       consentimiento,
       firmaPng: firma,
