@@ -1,3 +1,14 @@
+/* LOS TOKENS DE MARCA, en la capa MÁS BAJA (auditoría B30).
+ *
+ * Se importan antes que Tailwind y dentro de `layer(tokens)`, que queda
+ * declarada primero y por eso pierde contra todo lo demás: contra la capa
+ * `theme` de Tailwind (que también define `--color-neutral-*` y `--shadow-*`)
+ * y contra el `:root` de esta hoja, que no vive en ninguna capa. Así solo
+ * aporta lo que nadie más define, y las variables de aquí abajo que tienen EL
+ * MISMO valor que el token lo leen de él en vez de repetirlo. Donde el valor
+ * difiere (rampa brand-*, duraciones, Geist frente a Montserrat) no se toca
+ * nada: esa decisión es de diseño, no de limpieza. */
+@import "../packages/design-system/tokens.css" layer(tokens);
 @import "tailwindcss" source(none);
 @source "../src";
 @import "tw-animate-css";
@@ -54,7 +65,7 @@
    * titulo de etapa, un numero de paso— y sale del mismo token de marca
    * (`--font-family-display` en packages/design-system/tokens.css), leido en
    * vivo de unitam.com. */
-  --font-marca: "Playfair Display", Georgia, serif;
+  --font-marca: var(--font-family-display);
   --font-mono: "Geist Mono", ui-monospace, monospace;
   --animate-rise: rise var(--duration-slow) var(--ease-out-expo) both;
   --animate-fade: fade var(--duration-base) var(--ease-out-expo) both;
@@ -66,8 +77,8 @@
   --radius: 0.375rem;
 
   /* Extraidos en vivo de unitam.com: navy #081d3e, azure #1979c3. */
-  --unitam-navy: #081d3e;
-  --unitam-azure: #1979c3;
+  --unitam-navy: var(--color-unitam-navy);
+  --unitam-azure: var(--color-unitam-azure);
 
   --brand-50: oklch(0.96 0.022 258);
   --brand-100: oklch(0.92 0.032 258);
@@ -75,7 +86,7 @@
   --brand-400: oklch(0.7 0.015 80);
   --brand-600: oklch(0.5 0.02 60);
   --brand-800: oklch(0.31 0.05 250);
-  --brand-950: #081d3e;
+  --brand-950: var(--color-unitam-navy);
 
   --background: oklch(0.975 0.005 258);
   --foreground: oklch(0.21 0.028 258);
@@ -106,9 +117,9 @@
   --duration-base: 240ms;
   --duration-slow: 420ms;
   --duration-slower: 700ms;
-  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
-  --ease-in-out-quart: cubic-bezier(0.76, 0, 0.24, 1);
-  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  /* --ease-out-expo, --ease-in-out-quart y --ease-spring vienen de tokens.css
+   * con los mismos valores que tenían aquí. Las duraciones NO: el token dice
+   * 120/200/320/480 ms y el sistema usa 140/240/420/700. */
 
   --gradient-hero: linear-gradient(var(--background), var(--background));
   --gradient-primary: none;
@@ -383,7 +394,7 @@ input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="
     display: flex;
     align-items: flex-start;
     justify-content: space-between;
-    border-bottom: 2px solid #081d3e;
+    border-bottom: 2px solid var(--color-unitam-navy);
     padding-bottom: 6pt;
   }
   .hoja-logo {
@@ -449,7 +460,7 @@ input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="
     margin-top: 10pt;
   }
   .hoja-tabla th {
-    border-bottom: 1px solid #081d3e;
+    border-bottom: 1px solid var(--color-unitam-navy);
     font-size: 7.5pt;
     text-transform: uppercase;
     letter-spacing: 0.06em;
@@ -495,7 +506,7 @@ input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="
     font-family: monospace;
   }
   .hoja-total {
-    border-top: 1px solid #081d3e;
+    border-top: 1px solid var(--color-unitam-navy);
     margin-top: 3pt;
     padding-top: 3pt;
     font-weight: 700;

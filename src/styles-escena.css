@@ -34,9 +34,9 @@
  */
 
 :root {
-  --escena-tinta: #050f22;
-  --escena-navy: #081d3e;
-  --escena-azure: #1979c3;
+  --escena-tinta: var(--color-unitam-navy-ink);
+  --escena-navy: var(--color-unitam-navy);
+  --escena-azure: var(--color-unitam-azure);
 
   /* Texto sobre la escena. No son grises: son blancos con alfa, para que
    * siempre tengan el tono del fondo por debajo.
