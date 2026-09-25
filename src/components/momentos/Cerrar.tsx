@@ -62,8 +62,12 @@ export function Cerrar({
             onIrBordado={onIrBordado}
           />
         </div>
+        {/* SOLO AL COSTADO, NUNCA ABAJO (auditoria C6). Por debajo de `xl` la
+         * ficha caia debajo del repaso y en el iPad se leia el pedido dos veces.
+         * Lo que la ficha avisa ya esta en el cuerpo del cierre: existencia,
+         * fecha, cobro, quien atiende y la lista de lo que falta para levantar. */}
         <aside
-          className="entra-escena min-w-0 xl:sticky xl:top-24 xl:self-start"
+          className="entra-escena hidden min-w-0 xl:sticky xl:top-24 xl:block xl:self-start"
           style={{ "--i": 1 } as React.CSSProperties}
         >
           <FichaDelPedido huecos={huecos} vivo={vivo} />

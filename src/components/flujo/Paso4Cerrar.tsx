@@ -56,7 +56,7 @@ import { faltaParaCotizar, faltaParaPedido, PROSPECTO_VACIO } from "@/lib/cotiza
 import { folioSugerido } from "@/lib/pedido-erp";
 import { faltaDomicilio, motivoDomicilio } from "@/lib/domicilio";
 import { esMostrador } from "@/lib/sat";
-import { bloqueosParaLevantar } from "@/lib/cierre";
+import { bloqueosParaLevantar, revisarCierre } from "@/lib/cierre";
 import { bordadosImposibles, falta3D, motivo3D } from "@/lib/limites-logo";
 import { logotiposSinPrecio } from "@/lib/cotizacion-vida";
 import {
@@ -436,6 +436,14 @@ export function Paso4Cerrar({
     aCobrar: aCobrarHoy,
   });
 
+  /* QUIÉN ATIENDE. Es un aviso de cierre.ts que solo se leía en la ficha del
+   * costado, y en el iPad esa ficha ya no se pinta (auditoría C6). Se trae el
+   * mismo punto, con su mismo texto, al cuerpo del cierre. */
+  const avisoAgente =
+    revisarCierre(e, partidas, t, entrega, firma, opciones.incluirLogo, pagos).find(
+      (x) => x.id === "agente" && x.estado === "avisa",
+    ) ?? null;
+
   const suc = SUCURSALES.find((s) => s.clave === e.sucursal);
   const inicial = ESTATUS.find((s) => s.codigo === "A1");
 
@@ -700,6 +708,15 @@ export function Paso4Cerrar({
           className="mt-4 rounded-xl border border-warning bg-warning/12 px-3 py-2.5 text-sm leading-snug font-semibold text-warning-foreground"
         >
           {avisoFirmaCaida}
+        </p>
+      )}
+
+      {avisoAgente && (
+        <p
+          role="status"
+          className="mt-4 rounded-xl border border-warning bg-warning/10 px-3 py-2.5 text-[11px] leading-snug text-warning-foreground"
+        >
+          <span className="font-bold">{avisoAgente.titulo}.</span> {avisoAgente.detalle}
         </p>
       )}
 
