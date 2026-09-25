@@ -84,7 +84,8 @@ export type IdProblema =
   | "mucho-ruido"
   | "otras-figuras"
   | "proporcion-aproximada"
-  | "sin-referencia";
+  | "sin-referencia"
+  | "ubicado-por-la-red";
 
 export type Problema = {
   id: IdProblema;
@@ -1241,6 +1242,12 @@ const DEL_PROBLEMA: Record<IdProblema, Omit<Problema, "id">> = {
     volverATomar:
       "Toma la foto de frente, con el celular paralelo a la tela; si puedes, pon una tarjeta junto al logotipo.",
   },
+  "ubicado-por-la-red": {
+    severidad: "aviso",
+    que: "El localizador clásico no encontró el logotipo; lo ubicó el detector de logotipos y el recorte salió de ahí. Revisa que sea el logotipo completo y no otra cosa de la foto.",
+    volverATomar:
+      "Si no es el logotipo, vuelve a tomar la foto de frente, con el logotipo al centro y aire alrededor.",
+  },
   "proporcion-aproximada": {
     severidad: "aviso",
     que: "La perspectiva se corrigió, pero la proporción ancho/alto es aproximada: revisa que el logotipo no se vea estirado.",
@@ -1248,7 +1255,7 @@ const DEL_PROBLEMA: Record<IdProblema, Omit<Problema, "id">> = {
   },
 };
 
-const problema = (id: IdProblema): Problema => ({ id, ...DEL_PROBLEMA[id] });
+export const problema = (id: IdProblema): Problema => ({ id, ...DEL_PROBLEMA[id] });
 
 function sinTocar(
   foto: ImagenRgba,
@@ -1294,16 +1301,51 @@ export type OpcionesDePreAnalisis = {
   /** Para los evals: cuenta los candidatos y las medidas intermedias. */
   depurar?: (mensaje: string) => void;
   inspeccionar?: (etiquetas: Int32Array, ancho: number, alto: number) => void;
+  /** LA CAJA QUE PROPUSO EL DETECTOR (`detector-logotipo.ts`), en px de `foto`.
+   *  No es un recorte: sólo cambia QUÉ grupo de lo encerrado se elige. Sin
+   *  pista se prefiere lo del centro de la foto; con pista, lo que cae dentro
+   *  de ella, y los pedazos del logotipo que la red vio juntos se toman juntos.
+   *  El soporte, la perspectiva, la luz y el veredicto siguen saliendo de la
+   *  foto, igual que sin red. */
+  pista?: Caja;
+  /** Centro óptico y focal de la cámara, en px de `foto`. Hace falta cuando
+   *  `foto` es un pedazo de la foto original: el centro óptico se queda donde
+   *  estaba. Por omisión, el centro de `foto` y la focal de un celular. */
+  camara?: { centro: Punto; focal: number };
 };
+
+/** Qué tanto un grupo de lo encerrado es «lo que la red vio»: que caiga dentro
+ *  de la pista (con 10 % de holgura) y que la llene. Un grupo fuera vale casi
+ *  nada; una mota adentro, poco; el logotipo entero, 1. */
+function coincidenciaConPista(
+  c: { x0: number; y0: number; x1: number; y1: number },
+  p: { x0: number; y0: number; x1: number; y1: number },
+): number {
+  const hx = 0.1 * (p.x1 - p.x0);
+  const hy = 0.1 * (p.y1 - p.y0);
+  const ix = Math.min(c.x1 + 1, p.x1 + hx) - Math.max(c.x0, p.x0 - hx);
+  const iy = Math.min(c.y1 + 1, p.y1 + hy) - Math.max(c.y0, p.y0 - hy);
+  const inter = ix > 0 && iy > 0 ? ix * iy : 0;
+  const areaC = (c.x1 - c.x0 + 1) * (c.y1 - c.y0 + 1);
+  const areaP = Math.max(1, (p.x1 - p.x0) * (p.y1 - p.y0));
+  const dentro = inter / Math.max(1, areaC);
+  const llena = Math.min(1, inter / areaP);
+  return Math.max(0.02, dentro * Math.sqrt(llena));
+}
 
 /** EL PRE-ANÁLISIS. Recibe la foto tal como llegó y devuelve lo que sigue al
  *  pipeline, con su diagnóstico. Nunca lanza por una foto mala: la foto mala es
  *  un resultado, no un error. */
 export function preAnalizar(foto: ImagenRgba, opciones: OpcionesDePreAnalisis = {}): PreAnalisis {
-  const r = analizar(foto, opciones, 0, {
-    centro: { x: foto.width / 2, y: foto.height / 2 },
-    focal: FOCAL_DE_CELULAR * Math.max(foto.width, foto.height),
-  });
+  const r = analizar(
+    foto,
+    opciones,
+    0,
+    opciones.camara ?? {
+      centro: { x: foto.width / 2, y: foto.height / 2 },
+      focal: FOCAL_DE_CELULAR * Math.max(foto.width, foto.height),
+    },
+  );
   if (!r.aplicado && r.veredicto !== "volver-a-tomar") return r;
   /* LO DIGITAL PLANO NO SE TOCA NI SE RECHAZA. Un arte exportado de
    * computadora con colores planos junta casi todos sus píxeles en unos
@@ -1432,6 +1474,15 @@ function analizar(
   const cx = aw / 2;
   const cy = ah / 2;
   const semiDiagonal = Math.hypot(aw, ah) / 2;
+  /* La pista de la red, en px de análisis. */
+  const pistaA = opciones.pista
+    ? {
+        x0: opciones.pista.x * sA,
+        y0: opciones.pista.y * sA,
+        x1: (opciones.pista.x + opciones.pista.ancho) * sA,
+        y1: (opciones.pista.y + opciones.pista.alto) * sA,
+      }
+    : null;
 
   for (const { r, id } of orden) {
     const tocaBorde = r.enElBorde > 0;
@@ -1511,6 +1562,33 @@ function analizar(
       porRaiz.set(k, [...(porRaiz.get(k) ?? []), h]);
     });
     grupos.push(...porRaiz.values());
+    /* CON PISTA, LO QUE LA RED VIO JUNTO VA JUNTO. Un ícono y un texto
+     * separados más que un «hueco» son dos grupos para la proximidad, pero si
+     * los dos caen dentro de la caja de la red son un solo logotipo. */
+    if (pistaA) {
+      const cajaDe = (g: Hueco[]) => ({
+        x0: Math.min(...g.map((h) => h.x0)),
+        y0: Math.min(...g.map((h) => h.y0)),
+        x1: Math.max(...g.map((h) => h.x1)),
+        y1: Math.max(...g.map((h) => h.y1)),
+      });
+      const adentro = grupos.filter((g) => {
+        const c = cajaDe(g);
+        const hx = 0.1 * (pistaA.x1 - pistaA.x0);
+        const hy = 0.1 * (pistaA.y1 - pistaA.y0);
+        return (
+          c.x0 >= pistaA.x0 - hx &&
+          c.y0 >= pistaA.y0 - hy &&
+          c.x1 <= pistaA.x1 + hx &&
+          c.y1 <= pistaA.y1 + hy
+        );
+      });
+      if (adentro.length > 1) {
+        const junto = adentro.flat();
+        for (const g of adentro) grupos.splice(grupos.indexOf(g), 1);
+        grupos.push(junto);
+      }
+    }
 
     let mejor: { grupo: Hueco[]; puntaje: number; caja: Candidato["caja"] } | null = null;
     for (const grupo of grupos) {
@@ -1534,7 +1612,7 @@ function analizar(
       const contraste = Math.hypot(sr / masa - r.r, sg / masa - r.g, sb / masa - r.b);
       const d =
         Math.hypot((caja.x0 + caja.x1) / 2 - cx, (caja.y0 + caja.y1) / 2 - cy) / semiDiagonal;
-      const centro = Math.exp(-((d / 0.5) ** 2));
+      const centro = pistaA ? coincidenciaConPista(caja, pistaA) : Math.exp(-((d / 0.5) ** 2));
       const tamano = Math.min(1, areaCaja / (N * 0.0008)) * (areaCaja > N * 0.8 ? 0.2 : 1);
       const puntaje =
         centro * tamano * Math.min(1, contraste / 40) * Math.sqrt(Math.min(1, masa / (N * 0.002)));
@@ -1750,7 +1828,17 @@ function analizar(
     if (ventana.ancho >= 32 && ventana.alto >= 32 && ventana.ancho * ventana.alto < 0.7 * W * H) {
       /* La ventana es un pedazo de la MISMA foto: el centro óptico se queda
        * donde estaba, no en el centro de la ventana. */
-      const cerca = analizar(recortarVentana(foto, ventana), opciones, 1, {
+      const opcionesCerca: OpcionesDePreAnalisis = opciones.pista
+        ? {
+            ...opciones,
+            pista: {
+              ...opciones.pista,
+              x: opciones.pista.x - ventana.x,
+              y: opciones.pista.y - ventana.y,
+            },
+          }
+        : opciones;
+      const cerca = analizar(recortarVentana(foto, ventana), opcionesCerca, 1, {
         centro: { x: camara.centro.x - ventana.x, y: camara.centro.y - ventana.y },
         focal: camara.focal,
       });

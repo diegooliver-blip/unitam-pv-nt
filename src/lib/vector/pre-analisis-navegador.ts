@@ -10,10 +10,19 @@
  * mide el tiempo igual, porque lo que no se mide no se opera.
  *
  * DÓNDE SE ENGANCHA: al principio de `ajustarLogotipo` (`src/lib/logo-imagen.ts`),
- * antes de las observaciones y del lienzo de 350 px. Ver la nota de la entrega. */
+ * antes de las observaciones y del lienzo de 350 px. Ver la nota de la entrega.
+ *
+ * PRIMERO LA RED, DESPUÉS EL CLÁSICO. Antes del pre-análisis corre el detector
+ * de logotipos (`detector-logotipo.ts`): propone cajas y el pre-análisis refina
+ * la mejor (perspectiva, luz, recorte con margen). Si el detector no carga
+ * —sin modelo, sin wasm, sin red— se sigue con el localizador clásico y el
+ * resultado lo declara en `deteccion`. Nunca bloquea la subida. */
 
 import { cargarImagen } from "@/lib/estudio-logo";
-import { preAnalizar, type PreAnalisis } from "@/lib/vector/pre-analisis";
+import type { PreAnalisis } from "@/lib/vector/pre-analisis";
+import type { DeteccionDeclarada } from "@/lib/vector/detector-logotipo";
+import { localizarYPreAnalizar } from "@/lib/vector/localizar-logotipo";
+import { detectarEnNavegador } from "@/lib/vector/detector-logotipo-navegador";
 
 /** Lado mayor con el que se lee la foto. Un celular entrega 4 000 px; el
  *  recorte que sale no pasa de `LADO_MAXIMO_DE_SALIDA` (2 400), así que leer
@@ -28,8 +37,21 @@ export type FotoPreparada = {
    *  original intacto si no se tocó. */
   src: string;
   preAnalisis: PreAnalisis;
+  /** Qué detector ubicó el logotipo (`red` o `clasico`), con su score, su caja
+   *  y TODAS las cajas que propuso la red, por score. Si ninguno lo encontró
+   *  con confianza, `preAnalisis.veredicto` es «volver-a-tomar» y lo dice. */
+  deteccion: DeteccionDeclarada;
   /** Instrumentación: proveedor, tiempo y costo. Local y gratis, pero medido. */
   medicion: { proveedor: "pre-analisis-local"; ms: number; creditos: 0; dolares: 0 };
+  /** Instrumentación del detector: la carga (modelo + wasm, sólo la primera
+   *  vez) y la inferencia, aparte. Corre en el dispositivo: cero dólares. */
+  medicionDelDetector: {
+    proveedor: "detector-logotipo-local";
+    msCarga: number;
+    msInferencia: number;
+    creditos: 0;
+    dolares: 0;
+  };
 };
 
 export async function prepararFoto(src: string): Promise<FotoPreparada> {
@@ -52,7 +74,18 @@ export async function prepararFoto(src: string): Promise<FotoPreparada> {
   ctx.drawImage(img, 0, 0, ancho, alto);
   const datos = ctx.getImageData(0, 0, ancho, alto);
 
-  const preAnalisis = preAnalizar({ data: datos.data, width: ancho, height: alto });
+  const foto = { data: datos.data, width: ancho, height: alto };
+
+  /* La red, con carga diferida: el runtime y el modelo se piden aquí, en la
+   * subida del logotipo, y no antes. */
+  const red = await detectarEnNavegador(foto);
+  const { preAnalisis, deteccion } = localizarYPreAnalizar(
+    foto,
+    red.ok ? red.detecciones : null,
+    red.ok ? null : red.motivo,
+  );
+  if (preAnalisis.resumen) preAnalisis.resumen = `${deteccion.resumen} ${preAnalisis.resumen}`;
+  else preAnalisis.resumen = deteccion.resumen;
 
   let salida = src;
   if (preAnalisis.aplicado) {
@@ -69,9 +102,17 @@ export async function prepararFoto(src: string): Promise<FotoPreparada> {
   return {
     src: salida,
     preAnalisis,
+    deteccion,
     medicion: {
       proveedor: "pre-analisis-local",
       ms: performance.now() - t0,
+      creditos: 0,
+      dolares: 0,
+    },
+    medicionDelDetector: {
+      proveedor: "detector-logotipo-local",
+      msCarga: red.ok ? red.msCarga : red.ms,
+      msInferencia: red.ok ? red.msInferencia : 0,
       creditos: 0,
       dolares: 0,
     },
