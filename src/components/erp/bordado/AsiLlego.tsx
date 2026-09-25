@@ -742,7 +742,11 @@ export function AsiLlego({
             className="touch press inline-flex items-center justify-center gap-2 rounded-xl border-2 border-border bg-background px-5 py-3.5 text-[13px] font-bold text-foreground"
           >
             <Ruler className="size-4" aria-hidden />
-            AJUSTAR LOGOTIPO
+            {/* DICE ADÓNDE LLEVA. Se llamaba «AJUSTAR LOGOTIPO», igual que el
+             * botón del paso 3, y no hacían lo mismo: éste deja el camino
+             * corto sin confirmar los hilos y lleva al ajuste completo, con
+             * lo que ya se leyó. */}
+            Revisar todo en el ajuste
             <Sparkles className="size-3.5 text-azure" aria-hidden />
           </button>
         </div>
