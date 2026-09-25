@@ -431,31 +431,6 @@ body:has(.escena-clara) {
   animation: tinta-destello 1.1s var(--ease-out-expo) both;
 }
 
-/* ── Entradas de escena ───────────────────────────────────────────────────
- * Lo que entra a la escena no aparece: sube desde abajo con un desenfoque que
- * se resuelve. Es el gesto que separa una transición de una recarga.
- */
-
-/* Sin `filter` en los fotogramas, a propósito: `filter` es una sola propiedad,
- * así que un `blur()` de entrada borra el `invert()` con el que el logo se
- * vuelve blanco sobre la escena. La entrada se hace con opacidad y desplazamiento,
- * que no compiten con nada. */
-@keyframes escena-entra {
-  from {
-    opacity: 0;
-    transform: translate3d(0, 26px, 0);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-
-.entra-escena {
-  animation: escena-entra var(--duration-slower) var(--ease-out-expo) both;
-  animation-delay: calc(var(--i, 0) * 70ms);
-}
-
 /* El hueco de la barra de desplazamiento se reserva SIEMPRE, aparezca o no.
  * Nació con el umbral (ya borrado), pero lo que evita vale para toda la app:
  * que la página salte unos píxeles de lado cuando la barra aparece o se va. */
@@ -478,9 +453,6 @@ html {
   .tinta {
     animation: none !important;
     clip-path: none !important;
-  }
-  .entra-escena {
-    animation: fade var(--duration-base) var(--ease-out-expo) both !important;
   }
 }
 
