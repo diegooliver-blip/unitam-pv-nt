@@ -92,14 +92,14 @@ test.describe("El portal del logotipo", () => {
 
     /* EL FONDO YA VIENE QUITADO. No por lo que calculó nadie: es la política
      * del mostrador. El estado inicial es «sin fondo» SIEMPRE, y el botón
-     * visible del otro lado dice «Dejar fondo». */
+     * visible del otro lado dice «Bordar con fondo». */
     await expect(page.getByTestId("parada-fondo")).toHaveAttribute("data-estado", "quitado");
-    await expect(page.getByTestId("accion-fondo-conservado")).toHaveText(/Dejar fondo/);
+    await expect(page.getByTestId("accion-fondo-conservado")).toHaveText(/Bordar con fondo/);
 
     /* LA RAZÓN ESTÁ ESCRITA ANTES DE DECIDIR, y con el porcentaje que la
      * sostiene: sin eso es una preferencia, no una propuesta. */
     const razon = await page.getByTestId("razon-del-fondo").innerText();
-    expect(razon).toMatch(/El fondo se quita siempre|podría convenir dejarlo/);
+    expect(razon).toMatch(/conviene quitar el fondo|podría convenir dejar/);
     expect(razon).toMatch(/\d+\s?%/);
     await expect(page.getByTestId("version-conservado")).toBeVisible();
     await expect(page.getByTestId("version-quitado")).toBeVisible();
@@ -238,14 +238,14 @@ test.describe("El portal del logotipo", () => {
 
     const razon = page.getByTestId("razon-del-fondo");
     await expect(razon).toHaveAttribute("data-propuesta", "dejar");
-    await expect(razon).toContainText("podría convenir dejarlo");
+    await expect(razon).toContainText("podría convenir dejar el fondo");
     await expect(page.getByTestId("parada-fondo")).toHaveAttribute("data-estado", "quitado");
     await expect(page.getByTestId("elegir-fondo-quitado")).toHaveAttribute("data-estado", "si");
     await expect(page.getByTestId("elegir-fondo-quitado")).toHaveAttribute("data-elegida", "no");
     await capturar(page, info, "6-propone-dejarlo-y-llega-sin-fondo");
 
     /* UN TOQUE LO REGRESA. */
-    await expect(page.getByTestId("accion-fondo-conservado")).toHaveText(/Dejar fondo/);
+    await expect(page.getByTestId("accion-fondo-conservado")).toHaveText(/Bordar con fondo/);
     await page.getByTestId("elegir-fondo-conservado").click();
     expect(await toques(page)).toBe(2);
 

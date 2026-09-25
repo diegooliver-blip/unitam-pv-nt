@@ -9,8 +9,9 @@
  * logotipo sobre papel lo convierte en un rectángulo bordado de 8 cm.
  *
  * EL FONDO SE QUITA POR OMISIÓN (decisión de producto, 2026-09-23). La pantalla
- * ya no arranca en blanco esperando: el arte llega SIN FONDO y el botón visible
- * dice «Dejar fondo». Lo que cambió es el ESTADO INICIAL, no quién decide:
+ * ya no arranca en blanco esperando: el arte llega SIN FONDO y los dos botones
+ * dicen «Bordar sin fondo» y «Bordar con fondo». Cambió el ESTADO INICIAL,
+ * no quién decide:
  *
  *  · La propuesta del sistema ya NO elige el estado inicial. Sigue calculada,
  *    sigue escrita en palabras —ahora para explicar por qué PODRÍA convenir
@@ -27,7 +28,7 @@
  * derecho a saber que el fondo se quitó a propósito.
  */
 
-import { Check, Undo2 } from "lucide-react";
+import { Check } from "lucide-react";
 import { MarcaDePropuesta, Rotulo, Titulo } from "./piezas";
 import { DAMERO } from "./estilos";
 import type { PropuestaDeFondo } from "./propuesta";
@@ -64,7 +65,7 @@ export function ConFondoOSinFondo({
       img: sinFondo,
       damero: true,
       esPropuesta: !proponeDejar,
-      accion: "Seguir sin fondo",
+      accion: "Bordar sin fondo",
       pie: "Sólo las formas del logotipo; los cuadros son el vacío.",
     },
     {
@@ -73,9 +74,10 @@ export function ConFondoOSinFondo({
       img: conFondo,
       damero: false,
       esPropuesta: proponeDejar,
-      /* EL BOTÓN VISIBLE DE ESTA PANTALLA. Dice lo que pasa al tocarlo, no lo
-       * que sería cierto después: el fondo se regresa con un toque. */
-      accion: "Dejar fondo",
+      /* LOS DOS BOTONES SON SIMÉTRICOS: el mismo verbo, la misma forma. Antes
+       * uno decía «Así llega · seguir así» y el otro «Dejar fondo» con un
+       * icono de deshacer, y parecía que sólo uno era una opción. */
+      accion: "Bordar con fondo",
       pie: "El logotipo se borda tal como está, fondo incluido.",
     },
   ];
@@ -83,7 +85,7 @@ export function ConFondoOSinFondo({
   return (
     <section data-testid="parada-fondo" data-estado={estado} className="space-y-3">
       <header className="flex flex-wrap items-center justify-between gap-2">
-        <Titulo>El arte llega sin fondo</Titulo>
+        <Titulo>¿Con fondo o sin fondo?</Titulo>
         <MarcaDePropuesta confianza={propuesta.confianza} />
       </header>
 
@@ -101,13 +103,11 @@ export function ConFondoOSinFondo({
       >
         <span className="font-bold">
           {proponeDejar
-            ? "Ojo: aquí podría convenir dejarlo. "
-            : "El fondo se quita siempre; así llega el arte. "}
+            ? "Ojo: aquí podría convenir dejar el fondo. "
+            : "Aquí conviene quitar el fondo. "}
         </span>
-        {propuesta.razon}
-        {proponeDejar
-          ? " Está quitado de todos modos: si es parte del emblema, regréselo con «Dejar fondo»."
-          : " Si estorba haberlo quitado, un toque lo regresa."}
+        {propuesta.razon} Mientras no elija, el arte va sin fondo. Elija la versión que se va a
+        bordar.
       </p>
 
       <div className="grid grid-cols-2 gap-3">
@@ -153,9 +153,9 @@ export function ConFondoOSinFondo({
                 />
               </div>
 
-              {/* LO QUE PASA AL TOCAR, EN PALABRAS DE MOSTRADOR. «Así llega»
-               * cuando ya es lo que está puesto y nadie lo ha confirmado;
-               * «Dejar fondo» en el otro, que es el toque que lo regresa. */}
+              {/* LO QUE PASA AL TOCAR, EN PALABRAS DE MOSTRADOR, y con la misma
+               * forma en los dos lados. Lo que va por omisión se nota en el
+               * borde de la tarjeta, no en un botón distinto. */}
               <span
                 data-testid={`accion-fondo-${c.id}`}
                 className={`mt-2 flex min-h-9 items-center justify-center gap-1.5 rounded-xl px-2 text-center text-[13px] font-bold ${
@@ -166,10 +166,7 @@ export function ConFondoOSinFondo({
                       : "border border-border text-foreground"
                 }`}
               >
-                {c.id === "conservado" && !elegida && (
-                  <Undo2 className="size-4 shrink-0" aria-hidden />
-                )}
-                {elegida ? "Así queda" : puesta ? "Así llega · seguir así" : c.accion}
+                {elegida ? "Así queda" : c.accion}
               </span>
 
               <p className="mt-1.5 text-[11px] leading-snug text-muted-foreground">{c.pie}</p>

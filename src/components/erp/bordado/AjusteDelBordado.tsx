@@ -859,6 +859,8 @@ export function AjusteDelBordado({
             <PortalDelLogotipo
               src={fuenteDelPortal}
               posicion={posicion}
+              /* Decidido ya en la recepción: el portal no lo vuelve a pedir. */
+              fondoDecidido={fondo?.decision ?? null}
               alConfirmar={recibirDelPortal}
             />
           </div>

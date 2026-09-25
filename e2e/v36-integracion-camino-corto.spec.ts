@@ -206,6 +206,13 @@ test("la decisión del camino corto llega a donde llega la del estudio", async (
   await expect(page.getByTestId("estudio-de-bordado")).toBeVisible();
   await page.getByTestId("portal-del-logotipo").waitFor({ timeout: 30_000 });
   await page.getByTestId("confirmar-recorte").click();
+  /* EL FONDO NO SE PIDE DOS VECES. El portal toma la decisión de la recepción
+   * como hecha y sólo la enseña; corregirla es un «Cambiar» explícito. */
+  await expect(page.getByTestId("fondo-ya-decidido")).toHaveAttribute(
+    "data-decision",
+    "conservado",
+  );
+  await page.getByTestId("cambiar-fondo").click();
   await page.getByTestId("elegir-fondo-quitado").click();
   await expect(page.getByTestId("parada-vector")).toBeVisible({ timeout: 45_000 });
   await page.getByTestId("confirmar-vector").click();

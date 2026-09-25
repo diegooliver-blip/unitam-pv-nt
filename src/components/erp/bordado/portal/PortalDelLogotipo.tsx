@@ -140,9 +140,15 @@ const PARADAS = [
 export function PortalDelLogotipo({
   src,
   posicion = null,
+  fondoDecidido = null,
   alConfirmar,
 }: {
   src: string;
+  /** LA DECISIÓN DEL FONDO QUE YA TOMÓ UNA PERSONA EN LA RECEPCIÓN. Se pedía
+   *  dos veces —en la recepción y aquí— sobre el mismo arte. Si llega, la
+   *  parada 2 se da por hecha: no se vuelve a preguntar, se enseña el cambio
+   *  en el comparador y queda un «Cambiar» por si hace falta corregirla. */
+  fondoDecidido?: "quitado" | "conservado" | null;
   /** Clave de posición del catálogo. `null` usa el lienzo por omisión y la
    *  pantalla dice, con todas sus letras, que la medida no está validada. */
   posicion?: string | null;
@@ -216,6 +222,9 @@ export function PortalDelLogotipo({
     );
   }, [caja, cajaPropuesta]);
 
+  /** La llave de lo último que se trazó: el trazo es caro y no se repite. */
+  const trazado = useRef<string | null>(null);
+
   /* ── 2. Confirmar el recorte · TOQUE 1 ────────────────────────────────── */
   const confirmarRecorte = useCallback(() => {
     if (!pixeles || !caja) return;
@@ -232,8 +241,26 @@ export function PortalDelLogotipo({
       conFondo: aPng(trozo),
       sinFondo: aPng(quitarleElFondo(trozo)),
     });
+    /* YA DECIDIDO EN LA RECEPCIÓN: esa fue la decisión de una persona, con su
+     * propio toque. Aquí no se cuenta otro ni se vuelve a preguntar. */
+    if (fondoDecidido) {
+      setDecision(fondoDecidido);
+      setParada("arte");
+      return;
+    }
     setParada("fondo");
-  }, [pixeles, caja, movida, cajaPropuesta, unToque]);
+  }, [pixeles, caja, movida, cajaPropuesta, unToque, fondoDecidido]);
+
+  /** Volver a la parada 2 desde un fondo que llegó decidido. Lo trazado con la
+   *  decisión anterior se descarta: no se ofrece un vector de otro fondo. */
+  const cambiarFondo = useCallback(() => {
+    trazado.current = null;
+    setVector(null);
+    setFidelidad(null);
+    setConfianza(null);
+    setMotivoDelFallo(null);
+    setParada("fondo");
+  }, []);
 
   /* ── 3. Decidir el fondo · TOQUE 2 ──────────────────────────────────────
    *
@@ -267,7 +294,6 @@ export function PortalDelLogotipo({
   );
 
   /* ── 4. Trazar, DESPUÉS de pintar ─────────────────────────────────────── */
-  const trazado = useRef<string | null>(null);
   useEffect(() => {
     if (parada !== "arte" || !recortes || decision === null) return;
     const llave = `${decision}-${recortes.pixeles.width}x${recortes.pixeles.height}`;
@@ -606,6 +632,27 @@ export function PortalDelLogotipo({
 
           {parada === "arte" && recortes && (
             <>
+              {fondoDecidido && decision === fondoDecidido && !confirmado && !marcado && (
+                <p
+                  data-testid="fondo-ya-decidido"
+                  data-decision={fondoDecidido}
+                  className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-2xl border border-border bg-card p-3 text-[13px] leading-snug text-foreground"
+                >
+                  <span>
+                    El fondo ya se decidió en la recepción: va{" "}
+                    <b>{fondoDecidido === "quitado" ? "sin fondo" : "con fondo"}</b>. El
+                    comparador enseña el cambio.
+                  </span>
+                  <button
+                    type="button"
+                    onClick={cambiarFondo}
+                    data-testid="cambiar-fondo"
+                    className="touch press rounded-xl border border-border bg-background px-3 text-[13px] font-bold text-foreground"
+                  >
+                    Cambiar
+                  </button>
+                </p>
+              )}
               {vector && confianza && alternas ? (
                 <AsiQuedaLimpio
                   vector={vector}
@@ -673,7 +720,9 @@ export function PortalDelLogotipo({
                   : alternas.pasoDos
                 : vector
                   ? `data:image/svg+xml;utf8,${encodeURIComponent(vector.svg)}`
-                  : (recortes?.sinFondo ?? null)
+                  : decision === "conservado"
+                    ? (recortes?.conFondo ?? null)
+                    : (recortes?.sinFondo ?? null)
             }
             rotuloDespues={elegida ? "Sin vectorizar" : vector ? "Ya en vectores" : "Recortado"}
           />
