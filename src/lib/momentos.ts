@@ -1,6 +1,6 @@
 import type { Encabezado, Entrega, Opciones, Partida, Totales } from "@/lib/calculo";
 import { bordadosDeRenglon, piezasDe } from "@/lib/calculo";
-import { bordadosSinGenerar, revisarCierre, type PuntoDeCierre } from "@/lib/cierre";
+import { bordadosSinGenerar, hayBordado, revisarCierre, type PuntoDeCierre } from "@/lib/cierre";
 import { esMostrador } from "@/lib/sat";
 import type { Pago } from "@/lib/pago";
 import { SUCURSALES } from "@/lib/datos-reales";
@@ -330,11 +330,9 @@ export function listoParaCerrar(p: EstadoDelPedido): boolean {
 
 /* ── Utilidades ──────────────────────────────────────────────────────────── */
 
+/** La misma pregunta que `hayBordado` de cierre.ts, con las opciones. */
 export function tieneBordado(partidas: Partida[], opciones: Opciones): boolean {
-  return (
-    opciones.incluirLogo &&
-    partidas.some((x) => x.renglones.some((r) => bordadosDeRenglon(r).length > 0))
-  );
+  return hayBordado(partidas, opciones.incluirLogo);
 }
 
 /** Teléfono agrupado y legible de un vistazo. */

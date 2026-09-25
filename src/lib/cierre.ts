@@ -26,6 +26,18 @@ import { bordadosDeRenglon } from "@/lib/calculo";
  * El único que BLOQUEA por sí solo es lo que ya bloqueaba. Los demás avisan.
  */
 
+/* ── ¿El pedido lleva bordado? ───────────────────────────────────────────
+ *
+ * UNA sola definición. Estaba copiada cuatro veces —aquí dos, en momentos.ts
+ * y en la ruta— y bastaba que una cambiara para que el checklist pidiera
+ * firma y el botón no, o al revés. Con el bordado apagado no hay diseño que
+ * aprobar aunque las partidas conserven sus elecciones. */
+export function hayBordado(partidas: readonly Partida[], incluirLogo: boolean): boolean {
+  return (
+    incluirLogo && partidas.some((p) => p.renglones.some((r) => bordadosDeRenglon(r).length > 0))
+  );
+}
+
 /* ── ¿Falta generar algún bordado? ───────────────────────────────────────
  *
  * «Generar» es el tap 4 de los seis intocables, y es POR BORDADO: con dos
@@ -239,9 +251,7 @@ export function revisarCierre(
   }
 
   /* ── Firma · los 6 taps ──────────────────────────────────────────────── */
-  const hayBordado =
-    incluirLogo && partidas.some((p) => p.renglones.some((r) => bordadosDeRenglon(r).length > 0));
-  if (hayBordado) {
+  if (hayBordado(partidas, incluirLogo)) {
     puntos.push({
       id: "firma",
       titulo: "Firma del bordado",
@@ -327,12 +337,10 @@ export function bloqueosParaLevantar(c: ContextoDeLevantar): string[] {
 
   /* Un pedido con bordado necesita firma; uno sin bordado no tiene diseño que
    * aprobar, y pedirla sería un trámite inventado. */
-  const hayBordado =
-    c.incluirLogo &&
-    c.partidas.some((p) => p.renglones.some((r) => bordadosDeRenglon(r).length > 0));
-  if (hayBordado && !c.firma) motivos.push("Falta la firma de aprobación del bordado.");
+  const conBordado = hayBordado(c.partidas, c.incluirLogo);
+  if (conBordado && !c.firma) motivos.push("Falta la firma de aprobación del bordado.");
   /* Tap 4 · cada bordado se genera y se ve antes de firmarse. */
-  if (hayBordado && bordadosSinGenerar(c.partidas) > 0)
+  if (conBordado && bordadosSinGenerar(c.partidas) > 0)
     motivos.push("Hay un bordado sin generar: el cliente todavía no lo ha visto.");
 
   /* R24 · Sin la línea de digitalización el pedido no recibe seguimiento. */
