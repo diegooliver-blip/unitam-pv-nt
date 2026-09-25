@@ -1341,7 +1341,11 @@ function Rail({
                 </span>
                 <span className="min-w-0 flex-1">
                   <span
-                    className={`block truncate font-marca text-[15px] leading-tight font-semibold ${
+                    /* EN DOS RENGLONES, NO CORTADO. Con `truncate`, a 1024 px
+                     * y dentro de la hoja del pedido las pestañas decían
+                     * «Tam…» y «De q…»: se partía la palabra que dice qué
+                     * es cada acto. Se deja partir por palabras. */
+                    className={`block font-marca text-[14px] leading-[1.15] font-semibold text-balance break-words ${
                       activo ? "" : "hidden sm:block"
                     }`}
                   >
