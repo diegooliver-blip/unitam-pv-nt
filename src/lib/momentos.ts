@@ -197,9 +197,6 @@ function huecosDeArmar(p: EstadoDelPedido): Hueco[] {
 
   /* ── Prendas · P4: una frase llena producto, color, tallas y cantidades ── */
   const piezas = partidas.reduce((a, x) => a + piezasDe(x), 0);
-  const estimados = partidas.flatMap((x) =>
-    x.renglones.filter((r) => r.cantidad > 0 && r.precio > 0),
-  ).length;
   out.push({
     id: "prendas",
     bloque: "Prendas",
@@ -214,7 +211,6 @@ function huecosDeArmar(p: EstadoDelPedido): Hueco[] {
     patron: "P4.compuesta",
     motivo: "Dime la prenda, el color y las tallas; puedes decirlo todo junto.",
   });
-  void estimados;
 
   /* ── Bordado · aquí viven los seis taps intocables ────────────────────── */
   if (partidas.length > 0) {
