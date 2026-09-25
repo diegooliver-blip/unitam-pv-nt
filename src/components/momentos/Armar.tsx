@@ -186,9 +186,7 @@ export function Armar({
   if (enFicha) {
     return (
       <div className="mx-auto w-full max-w-3xl space-y-8">
-        <div className="entra-escena" style={{ "--i": 2 } as React.CSSProperties}>
-          {ficha}
-        </div>
+        <div>{ficha}</div>
       </div>
     );
   }
@@ -239,13 +237,9 @@ export function Armar({
      * mesa cómoda. */
     <div className="mx-auto grid w-full max-w-[1500px] gap-6 lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-7">
       <div className="min-w-0 space-y-7">
-        {/* La mesa de trabajo, sobre papel. `key` por bloque para que cada
-         * superficie entre animada en vez de reemplazarse en seco. */}
-        <div
-          key={bloque}
-          className="entra-escena hoja rounded-3xl p-4 sm:p-6"
-          style={{ "--i": 2 } as React.CSSProperties}
-        >
+        {/* La mesa de trabajo, sobre papel. `key` por bloque: cada superficie
+         * monta limpia, sin entrada escalonada (C14). */}
+        <div key={bloque} className="hoja rounded-3xl p-4 sm:p-6">
           {taller}
         </div>
       </div>
@@ -253,12 +247,7 @@ export function Armar({
       {/* El documento, siempre a la vista: es la prueba de que nada de lo que
        * ya se contestó se perdió, y de que el pedido se arma solo mientras se
        * platica. En tablet vertical baja al pie; nunca desaparece. */}
-      <aside
-        className="entra-escena min-w-0 lg:sticky lg:top-24 lg:self-start"
-        style={{ "--i": 3 } as React.CSSProperties}
-      >
-        {ficha}
-      </aside>
+      <aside className="min-w-0 lg:sticky lg:top-24 lg:self-start">{ficha}</aside>
     </div>
   );
 }
