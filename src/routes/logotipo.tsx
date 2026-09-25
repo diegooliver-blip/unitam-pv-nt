@@ -582,6 +582,9 @@ const FALLOS_PARA_DECIRLO = 3;
 function DesdeElCelular({ onRecibido }: { onRecibido: (dataUrl: string, nombre: string) => void }) {
   const [sesion, setSesion] = useState(() => nuevaSesion());
   const [png, setPng] = useState<string | null>(null);
+  /** El código no se pudo dibujar. Sin esto el recuadro se quedaba con la
+   *  aguja corriendo para siempre, vacío y sin decir por qué. */
+  const [qrRoto, setQrRoto] = useState(false);
   const [url, setUrl] = useState("");
   /* Hasta dónde llega la dirección que lleva el código. `null` = llega a
    * cualquier celular. */
@@ -624,8 +627,16 @@ function DesdeElCelular({ onRecibido }: { onRecibido: (dataUrl: string, nombre: 
       errorCorrectionLevel: "M",
       color: { dark: "#081d3e", light: "#ffffff" },
     })
-      .then((d) => vivo && setPng(d))
-      .catch(() => vivo && setPng(null));
+      .then((d) => {
+        if (!vivo) return;
+        setPng(d);
+        setQrRoto(false);
+      })
+      .catch(() => {
+        if (!vivo) return;
+        setPng(null);
+        setQrRoto(true);
+      });
     return () => {
       vivo = false;
     };
@@ -716,6 +727,7 @@ function DesdeElCelular({ onRecibido }: { onRecibido: (dataUrl: string, nombre: 
               onClick={() => {
                 setSesion(nuevaSesion());
                 setPng(null);
+                setQrRoto(false);
                 setRestan(VIVE_SEGUNDOS);
               }}
               data-testid="otro-codigo"
@@ -746,7 +758,28 @@ function DesdeElCelular({ onRecibido }: { onRecibido: (dataUrl: string, nombre: 
           ))}
 
           <div className="qr-lector grid size-full place-items-center overflow-hidden rounded-xl bg-white">
-            {png ? (
+            {/* SIN SERVIDOR, EL CÓDIGO NO LLEVA A NADA, y el recuadro lo dice
+             * en vez de quedarse vacío. Pasa en desarrollo y en cualquier
+             * instalación sin funciones de servidor: el sondeo no contesta y el
+             * celular no tendría dónde dejar el logotipo. Es un hueco
+             * declarado, no un fallo del cliente. */}
+            {sondeoRoto || qrRoto ? (
+              <div
+                data-testid="qr-sin-servidor"
+                className="grid size-full place-items-center rounded-xl border-2 border-dashed border-warning bg-warning/8 p-4 text-center"
+              >
+                <div>
+                  <p className="font-marca text-lg leading-tight font-semibold text-foreground">
+                    {sondeoRoto ? "Sin servidor de subida" : "El código no se pudo dibujar"}
+                  </p>
+                  <p className="mx-auto mt-2 max-w-[28ch] text-[12px] leading-snug text-muted-foreground">
+                    {sondeoRoto
+                      ? "Esta instalación no tiene el servidor que recibe el logotipo del celular. Súbelo desde la tablet."
+                      : "Súbelo desde la tablet mientras tanto."}
+                  </p>
+                </div>
+              </div>
+            ) : png ? (
               <img
                 src={png}
                 alt={`Código para subir el logotipo desde el celular: ${url}`}
