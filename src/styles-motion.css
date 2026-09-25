@@ -346,6 +346,28 @@
   transform: translateX(4px);
 }
 
+/* APAGADO: UN SOLO ESTADO, EL MISMO DE «FIRMAR EL PEDIDO».
+ *
+ * Esta hoja no vive en ninguna capa de Tailwind, así que el `background-color`
+ * de arriba le ganaba a `disabled:bg-muted`: el fondo se quedaba navy y solo el
+ * texto se volvía gris. Un botón apagado que se ve encendido es un botón que la
+ * vendedora toca y no hace nada. Aquí se fija el apagado de una vez, con los
+ * mismos valores que el botón de firmar (navy al 40 %, texto blanco), y gana a
+ * cualquier `disabled:*` que traiga el botón porque también está fuera de capa. */
+.cta-primario:disabled,
+.cta-primario[aria-disabled="true"] {
+  background-color: var(--unitam-navy);
+  background-image: none;
+  color: #fff;
+  opacity: 0.4;
+  box-shadow: none;
+  cursor: not-allowed;
+}
+.cta-primario:disabled .flecha,
+.cta-primario[aria-disabled="true"] .flecha {
+  transform: none;
+}
+
 /* Entrada por scroll: se anima una sola vez. */
 .al-entrar {
   opacity: 0;
