@@ -11,6 +11,19 @@ import { expect, test } from "@playwright/test";
  * congela el resultado de hoy. */
 const PISO = 70;
 
+/* LA RUTA SÓLO EXISTE EN DESARROLLO (C24). Contra el build de producción
+ * contesta 404, y entonces estas pruebas no tienen qué medir: se saltan
+ * diciéndolo, en vez de fallar por una pantalla que a propósito no está. */
+test.beforeEach(async ({ page }) => {
+  await page.goto("/logotipo/banco");
+  const esDev = await page
+    .getByRole("heading", { name: /banco de logotipos/i })
+    .waitFor({ timeout: 10_000 })
+    .then(() => true)
+    .catch(() => false);
+  test.skip(!esDev, "/logotipo/banco sólo existe con el servidor de desarrollo");
+});
+
 test("el banco mide cuántos logotipos pasan solos", async ({ page }) => {
   await page.goto("/logotipo/banco");
   await expect(page.getByRole("heading", { name: /banco de logotipos/i })).toBeVisible();

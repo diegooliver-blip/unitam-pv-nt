@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, notFound } from "@tanstack/react-router";
 import { useState } from "react";
 import { Check, CircleAlert, Loader2, Play } from "lucide-react";
 import {
@@ -25,7 +25,14 @@ import { CONFIANZA_MINIMA, NOMBRE_ID_TAMANO } from "@/lib/logo-compilador";
  * abajo los acepta y los mide con el mismo criterio.
  */
 
+/* SÓLO EN DESARROLLO. Es una herramienta de medición, no una pantalla de
+ * mostrador: en producción la ruta contesta «esta pantalla no existe». La
+ * sigue usando `e2e/logotipo-banco.spec.ts`, que se salta sola cuando corre
+ * contra el build de producción. */
 export const Route = createFileRoute("/logotipo_/banco")({
+  beforeLoad: () => {
+    if (!import.meta.env.DEV) throw notFound();
+  },
   head: () => ({ meta: [{ title: "UNITAM · Banco de logotipos" }] }),
   component: Banco,
 });
