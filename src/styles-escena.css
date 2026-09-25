@@ -121,17 +121,12 @@ body:has(.escena) {
   background-color: var(--escena-tinta);
   background-repeat: no-repeat;
   filter: blur(30px);
-  animation: escena-deriva 26s var(--ease-in-out-quart) infinite alternate;
-  will-change: transform;
-}
-
-@keyframes escena-deriva {
-  from {
-    transform: translate3d(-2%, -1.5%, 0) scale(1.1);
-  }
-  to {
-    transform: translate3d(3%, 2.5%, 0) scale(1.24);
-  }
+  /* QUIETA (auditoría C12). Derivaba 26 s en bucle infinito: un desenfoque de
+   * 30 px a pantalla completa recompuesto en cada cuadro, toda la jornada, en
+   * una tablet que no tiene ventilador. Se queda en el primer cuadro de la
+   * deriva —mismos focos, mismos colores— y el `scale` sigue ahí para que el
+   * borde desenfocado no asome por las orillas. */
+  transform: translate3d(-2%, -1.5%, 0) scale(1.1);
 }
 
 /* Grano. Una textura SVG en data-uri: no es una petición de red y no depende
@@ -169,24 +164,12 @@ body:has(.escena) {
  * blanca se lee como un bloque plano. Respirando se lee como una escena.
  */
 
+/* QUIETA (auditoría C12): ya no respira. Se queda en el cuadro con el que
+ * empezaba el ciclo, con el mismo desenfoque y los mismos focos. */
 .escena-respira::before {
   filter: blur(64px);
-  animation: escena-respiro 11s var(--ease-in-out-quart) infinite;
-}
-
-@keyframes escena-respiro {
-  0% {
-    transform: translate3d(-2%, -1%, 0) scale(1.12);
-    opacity: 0.52;
-  }
-  50% {
-    transform: translate3d(2%, 2%, 0) scale(1.34);
-    opacity: 0.82;
-  }
-  100% {
-    transform: translate3d(-2%, -1%, 0) scale(1.12);
-    opacity: 0.52;
-  }
+  transform: translate3d(-2%, -1%, 0) scale(1.12);
+  opacity: 0.52;
 }
 
 /* ── LA ESCENA CLARA · solo la bienvenida ─────────────────────────────────
@@ -204,9 +187,9 @@ body:has(.escena) {
  * el mismo esqueleto; y si mañana la bienvenida cambia, no hay dos sitios que
  * mantener sincronizados.
  *
- * EL MOVIMIENTO SE QUEDA. Las manchas de luz siguen derivando, solo que ahora
- * son azure sobre blanco en vez de azure sobre navy: la misma animación de
- * 26 segundos, la misma capa fija, el mismo apagado bajo movimiento reducido.
+ * LAS MANCHAS SE QUEDAN, QUIETAS. Son azure sobre blanco en vez de azure sobre
+ * navy, en la misma capa fija. Derivaban en bucle; desde la auditoría C12 no se
+ * mueven (ver `.escena::before`).
  */
 
 .escena-clara {
@@ -263,17 +246,10 @@ body:has(.escena-clara) {
    * el mismo desplazamiento se pierde -el contraste entre el azure suave y el
    * papel es mucho menor-, y una animacion que no se ve es tiempo de GPU
    * regalado. 16 segundos y mas viaje: sigue siendo un fondo que respira, no
-   * algo que compita con los dos botones que son lo unico que hay que tocar. */
-  animation: escena-deriva-clara 16s var(--ease-in-out-quart) infinite alternate;
-}
-
-@keyframes escena-deriva-clara {
-  from {
-    transform: translate3d(-4%, -3%, 0) scale(1.14) rotate(-1.5deg);
-  }
-  to {
-    transform: translate3d(5%, 4%, 0) scale(1.3) rotate(1.5deg);
-  }
+   * algo que compita con los dos botones que son lo unico que hay que tocar.
+   *
+   * QUIETA desde la auditoría C12: se queda en el primer cuadro de esa deriva. */
+  transform: translate3d(-4%, -3%, 0) scale(1.14) rotate(-1.5deg);
 }
 
 /* El grano se apaga: sobre navy daba profundidad, sobre blanco ensucia. */
@@ -647,9 +623,6 @@ html {
  */
 
 @media (prefers-reduced-motion: reduce) {
-  .escena::before,
-  .escena-clara::before,
-  .escena-respira::before,
   .orbe-nucleo,
   .orbe-anillo-a,
   .orbe-anillo-b,
@@ -668,9 +641,6 @@ html {
   }
   .umbral-revela {
     animation: fade var(--duration-base) var(--ease-out-expo) both !important;
-  }
-  .escena::before {
-    transform: none !important;
   }
   .tinta {
     animation: none !important;
