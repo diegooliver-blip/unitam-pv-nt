@@ -10,6 +10,7 @@ import { esMostrador } from "@/lib/sat";
 import { bordadosImposibles, falta3D, motivo3D } from "@/lib/limites-logo";
 import { logotiposSinPrecio } from "@/lib/cotizacion-vida";
 import { bordadosDeRenglon } from "@/lib/calculo";
+import type { EvidenciaArmada } from "@/lib/evidencia-preview";
 
 /* Qué le falta a este pedido para poder cerrarse.
  *
@@ -317,6 +318,9 @@ export type ContextoDeLevantar = {
   pagos: readonly Pago[];
   /** Lo que se está cobrando hoy: el anticipo mínimo, o lo que se haya subido. */
   aCobrar: number;
+  /** El paquete de hashes que prueba QUÉ se firmó. `null` = no se armó;
+   *  sin la clave, quien llama todavía no lo pasa y la regla no puede juzgar. */
+  evidencia?: EvidenciaArmada | null | undefined;
 };
 
 /* POR QUÉ ESTÁ AQUÍ Y NO EN LA PANTALLA.
@@ -339,6 +343,11 @@ export function bloqueosParaLevantar(c: ContextoDeLevantar): string[] {
    * aprobar, y pedirla sería un trámite inventado. */
   const conBordado = hayBordado(c.partidas, c.incluirLogo);
   if (conBordado && !c.firma) motivos.push("Falta la firma de aprobación del bordado.");
+  /* UN TRAZO SIN EVIDENCIA PRUEBA QUE ALGUIEN FIRMÓ, NO QUÉ FIRMÓ. La
+   * evidencia se arma ANTES del trazo (captura + hashes); si falló o se cayó,
+   * el pedido saldría con una firma que no se puede cotejar contra nada. */
+  if (conBordado && c.firma && c.evidencia === null)
+    motivos.push("Falta la evidencia de la firma: vuelve a firmar para que quede registrada.");
   /* Tap 4 · cada bordado se genera y se ve antes de firmarse. */
   if (conBordado && bordadosSinGenerar(c.partidas) > 0)
     motivos.push("Hay un bordado sin generar: el cliente todavía no lo ha visto.");
