@@ -121,3 +121,30 @@ test("se marca qué lleva bordado, se copia a todas y se paga", async ({ page })
   await page.getByRole("button", { name: /Ver desglose y firmar/i }).click();
   await expect(page.getByRole("heading", { name: /revisa tu bordado y cierra/i })).toBeVisible();
 });
+
+test("un bordado se aplica a todas las familias desde Revisa y cierra", async ({ page }) => {
+  await clienteNuevo(page);
+  for (const p of PEDIDO) await alCarrito(page, p.sku, p.piezas);
+
+  await page.getByRole("button", { name: /Ver carrito y continuar/i }).click();
+  /* Solo la primera lleva bordado: se define y se va al cierre. */
+  await carrito(page).getByRole("radio", { name: "Lleva bordado" }).nth(0).click();
+  await expect(page.getByRole("heading", { name: /personaliza el bordado/i })).toBeVisible();
+  await page.getByTestId("parte-Pecho-izquierdo").click();
+  await page.getByTestId("continuar-posiciones").click();
+  await page.getByRole("button", { name: "Un texto" }).click();
+  await page.getByLabel("Texto que va bordado").fill("UNITAM");
+
+  await page.getByTitle("Ver lo que llevas en el carrito").click();
+  await carrito(page).getByRole("button", { name: "Pagar ahora" }).click();
+  await page.getByRole("button", { name: /GENERAR MI BORDADO/i }).click();
+  await page.getByRole("button", { name: /Ver desglose y firmar/i }).click();
+  await expect(page.getByRole("heading", { name: /revisa tu bordado y cierra/i })).toBeVisible();
+  await expect(page.getByText(`1 de ${PEDIDO.length} prendas llevan bordado`)).toBeVisible();
+
+  await page.getByTestId("aplicar-a-todas-las-familias").click();
+  /* Todas quedan marcadas; las familias sin posición en el catálogo lo dicen. */
+  await expect(
+    page.getByText(`${PEDIDO.length} de ${PEDIDO.length} prendas llevan bordado`),
+  ).toBeVisible();
+});

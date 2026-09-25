@@ -182,6 +182,29 @@ export function BordadoParaTodas({
         )}
       </div>
 
+      {/* A TODAS LAS FAMILIAS: marca todas las prendas del pedido, aunque aún no
+       * lleven bordado, y les copia el juego ya trabajado (1, 3 o 4 posiciones).
+       * Cada familia recibe la posición que le corresponde; la talla y la tela
+       * las resuelve el ajuste de cada renglón. La vista previa y la firma se
+       * vuelven a pedir: ninguno de los 6 toques se salta. */}
+      {origen && partidas.length > 1 && (
+        <div className="mt-2">
+          <button
+            type="button"
+            onClick={() => setReparto(aplicarBordadoATodas(origen.id, { todasLasPrendas: true }))}
+            data-testid="aplicar-a-todas-las-familias"
+            className="touch press cta-primario inline-flex items-center gap-2 rounded-xl px-4 text-xs font-bold text-primary-foreground"
+          >
+            <Copy className="size-4" />
+            Aplicar bordado a todas las familias de prendas
+          </button>
+          <p className="mt-1 text-[11px] leading-snug text-muted-foreground">
+            Copia el bordado de {origen.descripcion} a las {partidas.length} prendas del pedido, con
+            la posición de cada familia.
+          </p>
+        </div>
+      )}
+
       {reparto && reparto.length > 0 && (
         <ul className="mt-2.5 space-y-1 border-t border-border/60 pt-2 text-[11px] leading-snug">
           {reparto.map((r) => (

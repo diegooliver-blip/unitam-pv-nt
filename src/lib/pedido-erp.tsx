@@ -155,7 +155,10 @@ type Ctx = {
   marcarBordado: (id: string, lleva: boolean) => void;
   /** El bordado de `origenId` a todas las marcadas, adaptado por familia.
    *  Ver `bordado-para-todas.ts`. */
-  aplicarBordadoATodas: (origenId: string) => RepartoPorFamilia[];
+  aplicarBordadoATodas: (
+    origenId: string,
+    opciones?: { todasLasPrendas?: boolean },
+  ) => RepartoPorFamilia[];
   marcarGenerado: () => void;
   /** Guarda el estado antes de una escritura, para poder deshacerla. */
   respaldar: (que: string) => void;
@@ -416,14 +419,22 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     partidasRef.current = partidas;
   }, [partidas]);
-  const aplicarBordadoATodas = useCallback((origenId: string) => {
-    const { partidas: nuevas, reparto } = replicarBordado(partidasRef.current, origenId);
-    if (reparto.length > 0) {
-      setPartidas(nuevas);
-      setFirma(null);
-    }
-    return reparto;
-  }, []);
+  const aplicarBordadoATodas = useCallback(
+    (origenId: string, opciones?: { todasLasPrendas?: boolean }) => {
+      /* «A todas las familias»: primero se marcan TODAS las prendas del pedido,
+       * y luego el mismo reparto por familia de siempre adapta las posiciones. */
+      const base = opciones?.todasLasPrendas
+        ? partidasRef.current.map((p) => marcarBordadoEn(p, true))
+        : partidasRef.current;
+      const { partidas: nuevas, reparto } = replicarBordado(base, origenId);
+      if (reparto.length > 0) {
+        setPartidas(nuevas);
+        setFirma(null);
+      }
+      return reparto;
+    },
+    [],
+  );
 
   /** «Generar mi bordado»: produce la vista previa que el cliente ve ANTES de
    * firmar. Es un paso propio y no se fusiona con confirmar. */
