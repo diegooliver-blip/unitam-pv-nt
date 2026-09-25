@@ -714,9 +714,7 @@ export function Paso1Cliente({
               key={listo ? "listo" : "espera"}
               type="submit"
               disabled={!listo}
-              className={`touch press cta-primario inline-flex w-full items-center justify-center gap-2 rounded-xl px-6 text-base font-bold text-primary-foreground shadow-[var(--shadow-glow)] disabled:cursor-not-allowed disabled:bg-muted disabled:bg-none disabled:text-muted-foreground disabled:shadow-none ${
-                listo ? "sheen-once" : ""
-              }`}
+              className="touch press cta-primario inline-flex w-full items-center justify-center gap-2 rounded-xl px-6 text-base font-bold text-primary-foreground shadow-[var(--shadow-glow)] disabled:cursor-not-allowed disabled:bg-muted disabled:bg-none disabled:text-muted-foreground disabled:shadow-none"
             >
               Elegir prendas
               <ArrowRight className="flecha size-5" strokeWidth={2.5} />

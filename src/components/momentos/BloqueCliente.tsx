@@ -857,7 +857,7 @@ export function BloqueCliente({ onListo }: { onListo: () => void }) {
            * explicitos, y el que manda es el que se ve. */
           className={`touch press inline-flex w-full items-center justify-center gap-2 rounded-2xl px-6 text-base font-bold ${
             listo
-              ? "sheen-once bg-primary text-primary-foreground shadow-[var(--shadow-glow)]"
+              ? "bg-primary text-primary-foreground shadow-[var(--shadow-glow)]"
               : "cursor-not-allowed border border-border bg-muted text-muted-foreground"
           }`}
         >

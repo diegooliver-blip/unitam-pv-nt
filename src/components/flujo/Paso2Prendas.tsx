@@ -26,7 +26,7 @@ import { formatoMXN, listaValida } from "@/lib/precios";
 import { SemaforoExistencia } from "@/components/SemaforoExistencia";
 import { estadoDeCantidad, SIN_VERIFICAR } from "@/lib/existencia";
 import { avisoMultiplicador, leerConsulta } from "@/lib/busqueda-rapida";
-import { useContador, useLlaveDeCambio, useSalida, volarAlCarrito } from "@/lib/motion";
+import { useContador, useSalida } from "@/lib/motion";
 import {
   CARGO_RECORTE_MANGA,
   piezasDe,
@@ -432,8 +432,9 @@ export function Paso2Prendas({
           prenda={abierto}
           lista={lista}
           onCerrar={() => setAbierto(null)}
-          onAgregar={(renglones, irABordado, origen) => {
-            volarAlCarrito(origen);
+          /* Sin la foto volando al carrito (C19): el aviso de «agregado» es el
+           * contador del carrito que cambia y el renglón que aparece en él. */
+          onAgregar={(renglones, irABordado) => {
             const id = agregarPartida({
               modelo: abierto.sku,
               descripcion: abierto.descripcion,
@@ -469,7 +470,7 @@ function FichaPrenda({
   prenda: Prenda;
   lista: Lista;
   onCerrar: () => void;
-  onAgregar: (r: RenglonTalla[], irABordado: boolean, origen: HTMLElement | null) => void;
+  onAgregar: (r: RenglonTalla[], irABordado: boolean) => void;
   /** Piezas tecleadas con el multiplicador, listas para la talla que se toque. */
   porAsignar: number | null;
 }) {
@@ -500,7 +501,6 @@ function FichaPrenda({
   /* Salida real de la hoja: el nodo vive lo que dura la animación. */
   const [abierto, setAbierto] = useState(true);
   const { montado, saliendo } = useSalida(abierto);
-  const fotoRef = useRef<HTMLImageElement | null>(null);
   useEffect(() => {
     if (!montado) onCerrar();
   }, [montado, onCerrar]);
@@ -532,7 +532,6 @@ function FichaPrenda({
   const costoRecorte = piezasRecorte * CARGO_RECORTE_MANGA;
   const piezasContadas = useContador(piezas);
   const importeContado = useContador(prendas + costoRecorte);
-  const llaveListo = useLlaveDeCambio(piezas > 0);
 
   const renglones = (): RenglonTalla[] =>
     marcadas.map((s) => {
@@ -584,7 +583,6 @@ function FichaPrenda({
             <div className="relative aspect-[3/4] overflow-hidden rounded-xl border border-border bg-secondary">
               {galeria.length > 0 ? (
                 <img
-                  ref={fotoRef}
                   src={galeria[vista]![1]}
                   alt={`${modelo.descripcion} — ${galeria[vista]![0]}`}
                   className="size-full object-cover"
@@ -877,28 +875,22 @@ function FichaPrenda({
             </p>
           </div>
           <button
-            key={`carrito${llaveListo}`}
             type="button"
             disabled={piezas === 0}
             onClick={() => {
-              onAgregar(renglones(), false, fotoRef.current);
+              onAgregar(renglones(), false);
               cerrar();
             }}
-            className={`touch press inline-flex items-center gap-2 rounded-xl border border-border bg-card px-4 text-sm font-bold text-foreground disabled:cursor-not-allowed disabled:opacity-45 ${
-              piezas > 0 ? "sheen-once" : ""
-            }`}
+            className="touch press inline-flex items-center gap-2 rounded-xl border border-border bg-card px-4 text-sm font-bold text-foreground disabled:cursor-not-allowed disabled:opacity-45"
           >
             <ShoppingCart className="size-4" />
             Al carrito
           </button>
           <button
-            key={`pers${llaveListo}`}
             type="button"
             disabled={piezas === 0}
-            onClick={() => onAgregar(renglones(), true, fotoRef.current)}
-            className={`touch press cta-primario inline-flex items-center gap-2 rounded-xl px-5 text-base font-bold text-primary-foreground disabled:cursor-not-allowed disabled:bg-muted disabled:bg-none disabled:text-muted-foreground ${
-              piezas > 0 ? "sheen-once" : ""
-            }`}
+            onClick={() => onAgregar(renglones(), true)}
+            className="touch press cta-primario inline-flex items-center gap-2 rounded-xl px-5 text-base font-bold text-primary-foreground disabled:cursor-not-allowed disabled:bg-muted disabled:bg-none disabled:text-muted-foreground"
           >
             <Sparkles className="size-5" />
             Personalizar
