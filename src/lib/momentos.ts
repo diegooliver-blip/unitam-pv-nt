@@ -1,6 +1,6 @@
 import type { Encabezado, Entrega, Opciones, Partida, Totales } from "@/lib/calculo";
 import { bordadosDeRenglon, piezasDe } from "@/lib/calculo";
-import { revisarCierre, type PuntoDeCierre } from "@/lib/cierre";
+import { bordadosSinGenerar, revisarCierre, type PuntoDeCierre } from "@/lib/cierre";
 import { esMostrador } from "@/lib/sat";
 import type { Pago } from "@/lib/pago";
 import { SUCURSALES } from "@/lib/datos-reales";
@@ -218,9 +218,8 @@ function huecosDeArmar(p: EstadoDelPedido): Hueco[] {
 
   /* ── Bordado · aquí viven los seis taps intocables ────────────────────── */
   if (partidas.length > 0) {
-    const generado = partidas.some((x) =>
-      x.renglones.some((r) => bordadosDeRenglon(r).some((b) => b.generado)),
-    );
+    /* Todos, no uno: ver `bordadosSinGenerar`. */
+    const generado = bordadosSinGenerar(partidas) === 0;
     out.push({
       id: "bordado",
       bloque: "Bordado",
@@ -325,8 +324,7 @@ export function listoParaCerrar(p: EstadoDelPedido): boolean {
   return (
     p.encabezado.cliente.trim().length > 1 &&
     p.partidas.length > 0 &&
-    (!tieneBordado(p.partidas, p.opciones) ||
-      p.partidas.some((x) => x.renglones.some((r) => bordadosDeRenglon(r).some((b) => b.generado))))
+    (!tieneBordado(p.partidas, p.opciones) || bordadosSinGenerar(p.partidas) === 0)
   );
 }
 

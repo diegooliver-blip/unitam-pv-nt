@@ -26,6 +26,22 @@ import { bordadosDeRenglon } from "@/lib/calculo";
  * El único que BLOQUEA por sí solo es lo que ya bloqueaba. Los demás avisan.
  */
 
+/* ── ¿Falta generar algún bordado? ───────────────────────────────────────
+ *
+ * «Generar» es el tap 4 de los seis intocables, y es POR BORDADO: con dos
+ * bordados y uno solo generado, el cliente todavía no vio el otro. Se contaba
+ * con `some(b => b.generado)` —basta uno— y «Pagar ahora» saltaba al cierre
+ * con un bordado que nadie había visto, listo para firmarse a ciegas.
+ *
+ * Solo cuentan los renglones con piezas: es lo que entra a la firma. */
+export function bordadosSinGenerar(partidas: readonly Partida[]): number {
+  let n = 0;
+  for (const p of partidas)
+    for (const r of p.renglones)
+      if (r.cantidad > 0) for (const b of bordadosDeRenglon(r)) if (!b.generado) n += 1;
+  return n;
+}
+
 export type Severidad = "bloquea" | "avisa" | "listo";
 
 export type PuntoDeCierre = {
@@ -315,6 +331,9 @@ export function bloqueosParaLevantar(c: ContextoDeLevantar): string[] {
     c.incluirLogo &&
     c.partidas.some((p) => p.renglones.some((r) => bordadosDeRenglon(r).length > 0));
   if (hayBordado && !c.firma) motivos.push("Falta la firma de aprobación del bordado.");
+  /* Tap 4 · cada bordado se genera y se ve antes de firmarse. */
+  if (hayBordado && bordadosSinGenerar(c.partidas) > 0)
+    motivos.push("Hay un bordado sin generar: el cliente todavía no lo ha visto.");
 
   /* R24 · Sin la línea de digitalización el pedido no recibe seguimiento. */
   const servicios = serviciosDe(c.partidas);

@@ -8,7 +8,7 @@ import { Armar } from "@/components/momentos/Armar";
 import { Cerrar } from "@/components/momentos/Cerrar";
 import { tieneBordado, type Momento } from "@/lib/momentos";
 import { marcadasSinBordado } from "@/lib/bordado-para-todas";
-import { bordadosDeRenglon } from "@/lib/calculo";
+import { bordadosSinGenerar } from "@/lib/cierre";
 import { Paso0Bienvenida } from "@/components/flujo/Paso0Bienvenida";
 import { ProveedorAtras, useRegistroAtras } from "@/lib/atras";
 
@@ -120,9 +120,9 @@ function Flujo() {
      * salida entre «Revisar y cerrar» y el estudio. */
     const falta = opciones.incluirLogo ? marcadasSinBordado(partidas)[0] : undefined;
     if (falta) return irABordar(falta.id);
-    const sinGenerar =
-      tieneBordado(partidas, opciones) &&
-      !partidas.some((p) => p.renglones.some((r) => bordadosDeRenglon(r).some((b) => b.generado)));
+    /* TODOS generados, no uno: con dos bordados y uno solo generado, el otro
+     * llegaba a la firma sin que el cliente lo hubiera visto. */
+    const sinGenerar = tieneBordado(partidas, opciones) && bordadosSinGenerar(partidas) > 0;
     if (sinGenerar) return irABordar();
     irA("cerrar");
   }
