@@ -23,7 +23,11 @@ import { fotoDe } from "@/lib/fotos";
 import { Consentimiento } from "@/components/flujo/Consentimiento";
 import { DescargaPdf } from "@/components/flujo/DescargaPdf";
 import { EntregaADiseno } from "@/components/flujo/EntregaADiseno";
-import { fichasConArte, useDecisionesDelArte } from "@/components/flujo/ficha-del-pedido";
+import {
+  arteConAjuste,
+  fichasConArte,
+  useDecisionesDelArte,
+} from "@/components/flujo/ficha-del-pedido";
 import type { EntradaDelPdf } from "@/lib/pdf/entrada";
 import { POSICIONES_PREVIA } from "@/lib/bordado";
 import {
@@ -352,6 +356,24 @@ export function Paso4Cerrar({
       entrega.fechaEntrega,
     ],
   );
+
+  /** La elección del primer bordado, tal como la dejó el ajuste. */
+  const eleccionDelPrimero = useMemo(() => {
+    const primero = bordadosParaFirmar[0];
+    if (!primero || !partidaDelBordado) return null;
+    return (
+      partidaDelBordado.renglones.map((r) => r.elecciones[primero.posicion]).find(Boolean) ?? null
+    );
+  }, [bordadosParaFirmar, partidaDelBordado]);
+
+  /* LA MEDIDA QUE FIRMA EL CLIENTE ES LA DEL AJUSTE (auditoría B13). Una sola
+   * fuente —`arte.anchoCm` y `arte.altoCm` de la elección, lo mismo que se
+   * hashea— y el mismo formato que la pantalla del ajuste: «8.0 × 5.6 cm». */
+  const arteDelPrimero = arteConAjuste(eleccionDelPrimero);
+  const medidaQueSeFirma =
+    arteDelPrimero?.anchoCm != null && arteDelPrimero.altoCm != null
+      ? `${arteDelPrimero.anchoCm.toFixed(1)} × ${arteDelPrimero.altoCm.toFixed(1)} cm`
+      : null;
 
   const paramsAhora = useMemo(() => paramsDeLaFirma(entradaDeParams), [entradaDeParams]);
 
@@ -1434,10 +1456,7 @@ export function Paso4Cerrar({
             onAceptar={setConsentimiento}
             resumen={{
               posiciones: bordadosParaFirmar.length,
-              medida:
-                bordadosParaFirmar[0]?.anchoMm != null && bordadosParaFirmar[0]?.altoMm != null
-                  ? `${(bordadosParaFirmar[0]!.anchoMm! / 10).toFixed(1)} × ${(bordadosParaFirmar[0]!.altoMm! / 10).toFixed(1)} cm`
-                  : null,
+              medida: medidaQueSeFirma,
               /* HUECO DECLARADO: el mapa de hilos no se guarda en la partida
                * todavía, así que aquí no hay ninguno que contar. */
               hilos: bordadosParaFirmar.reduce((a, b) => a + b.hilos.length, 0),
