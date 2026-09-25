@@ -574,7 +574,10 @@ export function Paso4Cerrar({
           firma={firma}
           pagos={pagos}
         />
-        <div className="aurora mx-auto w-full max-w-lg text-center">
+        {/* SIN AURORA (auditoría C20): el degradado del folio se animaba en
+         * bucle infinito detrás del comprobante, gastando la tablet y
+         * distrayendo del folio, que es lo que hay que leer aquí. */}
+        <div className="mx-auto w-full max-w-lg text-center">
           {/* El check se DIBUJA, no aparece de golpe: es la prueba visual de
            * que el pedido ya quedó, no un ícono decorativo cualquiera. */}
           <span className="pop-in mx-auto grid size-16 place-items-center rounded-full bg-success/15">
