@@ -2,7 +2,6 @@ import { usePedido } from "@/lib/pedido-erp";
 import { huecosDe, huecoVivo } from "@/lib/momentos";
 import { FichaDelPedido } from "@/components/ficha";
 import { Paso4Cerrar } from "@/components/flujo/Paso4Cerrar";
-import { PanelReno } from "@/components/escena/PanelReno";
 
 /* MOMENTO 2 · CERRAR.
  *
@@ -49,18 +48,12 @@ export function Cerrar({
    * invierte a proposito respecto de armar: aqui lo que manda es el documento
    * completo, asi que la hoja de pendientes va al costado y el repaso ocupa el
    * ancho. */
-  /* RENO NO SE CALLA AL CERRAR.
-   *
-   * Los renglones de este momento SON los puntos de `cierre.ts`, y cada uno ya
-   * trae escrito qué pasó y cómo se arregla. Sin RENO aquí, ese "falta la
-   * conformidad de la fecha" se quedaba dentro de la hoja, del tamaño de una
-   * nota al pie, mientras la escena de arriba quedaba muda -y el cierre es
-   * justo el momento donde un pendiente que no se ve cuesta un pedido mal
-   * levantado-. La misma voz que armó el pedido es la que dice qué le falta
-   * para poder cerrarse. */
+  /* SIN RENO EN EL CIERRE (auditoria C5). Aqui la trabajadora revisa en voz
+   * alta con el cliente enfrente, y un panel mas encima del documento repetia
+   * lo que el propio cierre ya dice junto a cada seccion y bajo «Levantar el
+   * pedido». Los pendientes siguen donde se arreglan, no en otra voz. */
   return (
     <div className="mx-auto w-full max-w-[1500px] space-y-7">
-      <PanelReno huecos={huecos} onProponer={() => {}} />
       <div className="grid gap-7 xl:grid-cols-[minmax(0,1fr)_380px]">
         <div className="entra-escena hoja min-w-0 rounded-3xl p-4 sm:p-6">
           <Paso4Cerrar

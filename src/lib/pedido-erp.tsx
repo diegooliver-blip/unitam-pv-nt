@@ -527,6 +527,19 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
     return f;
   }, [encabezado.sucursal]);
 
+  /* LO QUE LA FIRMA NO SE LLEVA SOLA. El efecto de arriba tira params,
+   * captura y evidencia cuando se cae el trazo, pero el consentimiento se
+   * queda a propósito —lo aceptado se aceptó— y el PDF y el aviso no dependen
+   * del trazo. Dentro del MISMO pedido eso es correcto; entre dos clientes no:
+   * «Siguiente cliente» le entregaba al que llegaba la casilla ya marcada por
+   * el anterior, y la firma quedaba a un toque sin que nadie le leyera el
+   * texto. */
+  const olvidarLoFirmado = useCallback(() => {
+    setConsentimiento(null);
+    setPdfGenerado(null);
+    setAvisoFirmaCaida(null);
+  }, []);
+
   /** Retoma el pedido guardado. La firma NO se restaura: aprobaba un diseño
    * que este cliente todavía no ha visto en esta sesión. */
   const retomarBorrador = useCallback(() => {
@@ -543,8 +556,12 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
     setEnt(b.entrega);
     setObservaciones(b.observaciones);
     setFirma(null);
+    /* Y todo lo que acompañaba a una firma de ESTA tablet: el borrador puede
+     * ser de otro cliente, y un consentimiento marcado sería uno que nadie le
+     * dio. */
+    olvidarLoFirmado();
     setBorrador(null);
-  }, [borrador]);
+  }, [borrador, olvidarLoFirmado]);
 
   const descartarBorrador = useCallback(() => {
     olvidarBorrador();
@@ -575,9 +592,10 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
     setEnt(ENTREGA_INICIAL);
     setObservaciones(OBSERVACIONES_DEFAULT);
     setFirma(null);
+    olvidarLoFirmado();
     setPagos([]);
     setFolio(null);
-  }, []);
+  }, [olvidarLoFirmado]);
 
   const valor: Ctx = {
     encabezado,
