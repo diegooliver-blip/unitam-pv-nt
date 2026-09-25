@@ -52,7 +52,6 @@ import {
   type Partida,
 } from "@/lib/pedido-erp";
 import { urlArteLogo, nombreDeLogo } from "@/lib/logos-norte-url";
-import { PASOS_GENERANDO, useTextoRotando } from "@/lib/motion";
 import { EstudioLogo } from "@/components/erp/EstudioLogo";
 import { AjustarLogotipo } from "@/components/erp/AjustarLogotipo";
 /* EL AJUSTE DEL BORDADO, REDISEÑADO · `components/erp/bordado/`.
@@ -156,8 +155,6 @@ export function Paso3Bordado({
    * elegido: no se vuelve a preguntar. */
   const [prendaElegida, setPrendaElegida] = useState(Boolean(partidaInicial));
   const [vista, setVista] = useState<"editor" | "modelado">("editor");
-  const [generando, setGenerando] = useState(false);
-  const textoGenerando = useTextoRotando(generando, PASOS_GENERANDO);
   const partida = partidas.find((p) => p.id === activa) ?? partidas[0];
 
   /* Del modelado se vuelve al editor, no al momento anterior: el modelado es
@@ -248,7 +245,6 @@ export function Paso3Bordado({
               setActiva(id);
             }}
             prendaElegida={prendaElegida}
-            generando={generando}
           />
 
           <div className="mt-6">
@@ -263,22 +259,19 @@ export function Paso3Bordado({
               </button>
               <button
                 type="button"
-                disabled={!listos || generando}
+                disabled={!listos}
                 onClick={() => {
-                  // Componer el bordado toma su tiempo y se dice en voz alta:
-                  // un spinner solo no explica que esta pasando.
-                  setGenerando(true);
-                  window.setTimeout(() => {
-                    marcarGenerado();
-                    setGenerando(false);
-                    setVista("modelado");
-                    window.scrollTo({ top: 0 });
-                  }, 1500);
+                  // El toque de generar se queda (es uno de los 6 intocables),
+                  // pero ya no finge una espera: la vista bordada se arma al
+                  // instante con lo que ya esta en pantalla.
+                  marcarGenerado();
+                  setVista("modelado");
+                  window.scrollTo({ top: 0 });
                 }}
                 className="touch press cta-primario inline-flex flex-1 items-center justify-center gap-2 rounded-xl px-6 text-base font-bold text-primary-foreground shadow-[var(--shadow-glow)] disabled:cursor-not-allowed disabled:bg-muted disabled:bg-none disabled:text-muted-foreground disabled:shadow-none"
               >
-                <Sparkles className={`size-5 ${generando ? "animate-spin" : ""}`} />
-                {generando ? textoGenerando : "GENERAR MI BORDADO PERSONALIZADO"}
+                <Sparkles className="size-5" />
+                Generar mi bordado personalizado
               </button>
             </div>
             {!listos && (
@@ -690,7 +683,6 @@ function Editor({
   partidas,
   onPartida,
   prendaElegida,
-  generando,
 }: {
   partida: Partida;
   /** Todas las del pedido: la primera pregunta es cuál se va a bordar. */
@@ -699,7 +691,6 @@ function Editor({
   /** Alguien ya contestó el paso 1. Llega de arriba porque este componente se
    *  remonta al cambiar de prenda y perdería la respuesta. */
   prendaElegida: boolean;
-  generando: boolean;
 }) {
   const { encabezado, setEleccion, quitarPosicion, actualizarPartida, copiarBordadosA } =
     usePedido();
@@ -726,9 +717,6 @@ function Editor({
   const pos = POSICIONES_PREVIA.find((p) => p.clave === enfocada) ?? POSICION_DEFAULT;
   const el = renglon?.elecciones[enfocada];
   const foto = fotoDe(partida.modelo);
-  /* Mientras se compone el bordado, un texto que rota dice qué está
-   * pasando encima de la prenda: un shimmer solo no explica nada. */
-  const textoGenerando = useTextoRotando(generando, PASOS_GENERANDO);
 
   /* LA POSICIÓN YA NO SE PONE SOLA, y eso es el rediseño, no un descuido.
    *
@@ -1678,9 +1666,7 @@ function Editor({
            * `56vh × 0.75` el alto queda en 56 vh —la prenda entera, con sus
            * opciones arriba, sin mover la pantalla— y la proporción no se
            * toca, que es lo que mantiene válidas las coordenadas del bordado. */
-          className={`relative mx-auto w-full max-w-[min(560px,calc(70vh*0.75))] overflow-hidden rounded-3xl border border-border bg-secondary shadow-[var(--shadow-soft)] ${
-            generando ? "skeleton" : ""
-          }`}
+          className="relative mx-auto w-full max-w-[min(560px,calc(70vh*0.75))] overflow-hidden rounded-3xl border border-border bg-secondary shadow-[var(--shadow-soft)]"
         >
           <div className="relative aspect-[3/4] w-full">
             {foto ? (
@@ -1781,19 +1767,6 @@ function Editor({
               </button>
             )}
 
-            {/* El shimmer del .skeleton solo dice "algo está pasando"; el
-             * texto que rota dice QUÉ: sin él, esperar 1.5 s viendo brillar
-             * la tela se siente colgado, no ocupado. */}
-            {generando && (
-              <div
-                role="status"
-                className="pointer-events-none absolute inset-x-0 bottom-0 z-10 flex justify-center pb-4"
-              >
-                <p className="rounded-full bg-navy/85 px-3 py-1.5 text-[11px] font-bold text-white">
-                  {textoGenerando}
-                </p>
-              </div>
-            )}
           </div>
         </div>
         {/* LAS CUATRO VISTAS. La que corresponde a la posición viene marcada;
