@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
-import { ArrowRight } from "lucide-react";
 import { usePedido } from "@/lib/pedido-erp";
-import { huecosDe, huecoVivo, listoParaCerrar, type Hueco } from "@/lib/momentos";
+import { huecosDe, huecoVivo, type Hueco } from "@/lib/momentos";
 import { FichaDelPedido } from "@/components/ficha";
 import { BloqueCliente } from "@/components/momentos/BloqueCliente";
 import { Paso1Cliente } from "@/components/flujo/Paso1Cliente";
@@ -106,7 +105,6 @@ export function Armar({
   const bloque: Bloque =
     abiertoAMano ??
     (modo === "nuevo" && !clienteListo ? "cliente" : sugerido === "bordado" ? "prendas" : sugerido);
-  const puedeCerrar = listoParaCerrar(estado);
 
   /* LA FLECHA RETROCEDE ENTRE BLOQUES. El orden del trabajo es cliente →
    * prendas → bordado, así que atrás es el bloque de la izquierda. Desde
@@ -169,25 +167,10 @@ export function Armar({
     <FichaDelPedido huecos={huecos} vivo={vivo} onEditar={editar} />
   );
 
-  /* EL PASO A CERRAR ES UN GESTO EXPLICITO, y solo existe cuando de verdad se
-   * puede dar. Un boton oscuro de ancho completo, apagado, debajo del boton
-   * oscuro de ancho completo que si esta vivo, no informa: compite. Mientras
-   * falte algo, lo que se ve es la frase que dice que falta. */
-  const cerrar = puedeCerrar ? (
-    <div className="entra-escena flex flex-wrap items-center gap-3 border-t border-[var(--escena-linea)] pt-5">
-      <p className="min-w-0 flex-1 text-xs text-[var(--escena-tenue)]">
-        Cuando ya esté completo, se revisa todo junto con el cliente.
-      </p>
-      <button
-        type="button"
-        onClick={onCerrar}
-        className="touch press cta-escena inline-flex items-center justify-center gap-2 rounded-xl px-6 text-base font-bold"
-      >
-        Ya está, vamos a cerrar
-        <ArrowRight className="flecha size-5" strokeWidth={2.5} />
-      </button>
-    </div>
-  ) : null;
+  /* UNA SOLA SALIDA AL CIERRE (B6, C16). Aquí había un renglón «Ya está,
+   * vamos a cerrar» que competía con «Ver carrito y continuar» del catálogo y
+   * con «Pagar ahora» del carrito: tres botones para lo mismo. Queda el
+   * camino del carrito, que es donde se ve el pedido entero antes de pagar. */
 
   /* LAS DOS SUPERFICIES.
    *
@@ -206,7 +189,6 @@ export function Armar({
         <div className="entra-escena" style={{ "--i": 2 } as React.CSSProperties}>
           {ficha}
         </div>
-        {cerrar}
       </div>
     );
   }
@@ -266,7 +248,6 @@ export function Armar({
         >
           {taller}
         </div>
-        {cerrar}
       </div>
 
       {/* El documento, siempre a la vista: es la prueba de que nada de lo que
