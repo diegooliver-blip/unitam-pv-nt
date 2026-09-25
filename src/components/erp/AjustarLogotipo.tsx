@@ -104,6 +104,7 @@ export function AjustarLogotipo({
   onAjustarAMano,
   posicionFijada,
   tecnicaFijada,
+  lugarDeOtraSeccion,
 }: {
   /** El arte tal como llegó. Nunca se sobrescribe (R13). */
   src: string;
@@ -126,6 +127,12 @@ export function AjustarLogotipo({
    * vienen. */
   posicionFijada?: string | undefined;
   tecnicaFijada?: TipoLogotipo | undefined;
+  /** EL LUGAR SE ELIGE EN OTRA SECCIÓN DE LA MISMA PANTALLA (/logotipo). Allí
+   *  se preguntaba dos veces «¿dónde va?»: aquí y en «De qué tamaño queda, y
+   *  dónde». Con esto definido, este panel no pregunta: usa ese lugar —o el
+   *  de siempre mientras no haya uno— y dice de dónde sale. El aro y la
+   *  técnica se siguen eligiendo aquí. `undefined` = pregunta como antes. */
+  lugarDeOtraSeccion?: string | null;
   /** Se llama con el resultado cuando quien atiende lo da por bueno. */
   onUsar: (r: Resultado) => void;
   /** Se llama en cuanto el ajuste termina, ANTES de que nadie lo dé por bueno.
@@ -147,7 +154,9 @@ export function AjustarLogotipo({
 
   /** Lo que de verdad se usa para ajustar. Lo fijado por quien nos monta gana
    *  siempre: es el único que puede saber si hay otra pantalla decidiendo. */
-  const posicion = posicionFijada ?? posicionPropia;
+  const lugarAbajo = lugarDeOtraSeccion !== undefined;
+  const posicion =
+    posicionFijada ?? (lugarAbajo ? (lugarDeOtraSeccion ?? POSICION_DEFAULT.clave) : posicionPropia);
   const tipo = tecnicaFijada ?? tipoPropio;
   /* EL ARO SIGUE A LA POSICIÓN. Con la posición fijada, forzar un bastidor
    * aquí sería reabrir la misma contradicción por otra puerta: el estudio ya
@@ -339,7 +348,17 @@ export function AjustarLogotipo({
             className="min-h-11 w-56 rounded-xl border border-input bg-card px-3 text-sm font-semibold outline-none focus:border-primary"
           />
         </label>
-        {!decideElEstudio && (
+        {!decideElEstudio && lugarAbajo && (
+          <p
+            data-testid="lugar-de-otra-seccion"
+            className="max-w-[34ch] self-center text-[12px] leading-snug text-muted-foreground"
+          >
+            Se prepara para{" "}
+            <span className="font-semibold text-foreground">{nombreDeLaPosicion}</span>. El lugar
+            se elige en «De qué tamaño queda, y dónde».
+          </p>
+        )}
+        {!decideElEstudio && !lugarAbajo && (
           <label className="block">
             <span className="mb-1.5 block text-[11px] font-bold text-foreground">¿Dónde va?</span>
             <select

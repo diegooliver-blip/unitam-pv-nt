@@ -211,6 +211,9 @@ function Logotipo() {
                   setCorte(null);
                 }}
                 onAjustarAMano={() => setEstudio(true)}
+                /* «¿Dónde va?» se pregunta UNA vez, en «De qué tamaño queda,
+                 * y dónde»; este panel sigue esa respuesta. */
+                lugarDeOtraSeccion={ajuste?.posicion.clave ?? null}
               />
             </Apartado>
           )}
