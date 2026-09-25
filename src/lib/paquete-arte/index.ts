@@ -15,6 +15,7 @@ export {
   TECNICA_PENDIENTE,
   type EntradaDelPaquete,
   type PaqueteListo,
+  type PaqueteConEntregables,
   type ArchivoEscrito,
 } from "@/lib/paquete-arte/armar";
 
@@ -48,7 +49,45 @@ export {
   type DatosDelArte,
 } from "@/lib/paquete-arte/desde-compilado";
 
+export {
+  MARGEN_MM,
+  PPP_MINIMO,
+  LADO_LARGO_MINIMO_PX,
+  TOPE_MEGAPIXELES_VECTOR,
+  TOPE_MEGAPIXELES_RASTER,
+  REGLA_DE_RESOLUCION,
+  planearResolucion,
+  encuadrarSvg,
+  cajaDeTinta,
+  pngDesdeVector,
+  type PngEntregado,
+  type SvgEncuadrado,
+  type EntregablesDelPaquete,
+} from "@/lib/paquete-arte/entregable";
+
+export {
+  pngDesdeRaster,
+  escalarLanczosPorPasos,
+  DECLARACION_NO_VECTORIAL,
+  ARCHIVO_PNG_RASTER,
+} from "@/lib/paquete-arte/escalado";
+
+export {
+  prepararPaqueteSinVector,
+  SUFIJO_NO_VECTORIAL,
+  type EntradaSinVector,
+  type PaqueteSinVector,
+  type PaqueteSinVectorListo,
+} from "@/lib/paquete-arte/sin-vector";
+
 export { leerSvg, rasterizarSvgPlano, type LecturaDeSvg } from "@/lib/paquete-arte/raster";
-export { codificarPng, decodificarPng, comoDataUrl, bytesDeDataUrl } from "@/lib/paquete-arte/png";
+export {
+  codificarPng,
+  codificarPngPorFranjas,
+  decodificarPng,
+  metadatosDePng,
+  comoDataUrl,
+  bytesDeDataUrl,
+} from "@/lib/paquete-arte/png";
 export { DocumentoPdf, PaginaPdf } from "@/lib/paquete-arte/pdf";
 export { zipDelPaquete } from "@/lib/paquete-arte/zip";

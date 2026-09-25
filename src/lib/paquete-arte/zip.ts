@@ -48,7 +48,10 @@ const deflateCrudo = async (bytes: Uint8Array): Promise<Uint8Array> => {
 
 /** El zip de un paquete ya preparado. Dentro va la carpeta con su nombre, para
  *  que al descomprimir no se desparramen ocho archivos sueltos. */
-export async function zipDelPaquete(listo: PaqueteListo): Promise<Uint8Array> {
+export async function zipDelPaquete(listo: {
+  paquete: Pick<PaqueteListo["paquete"], "carpeta">;
+  contenidos: PaqueteListo["contenidos"];
+}): Promise<Uint8Array> {
   const partes: Uint8Array[] = [];
   const directorio: Uint8Array[] = [];
   let posicion = 0;
