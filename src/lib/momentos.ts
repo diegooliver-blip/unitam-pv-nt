@@ -180,8 +180,18 @@ function huecosDeArmar(p: EstadoDelPedido): Hueco[] {
   });
 
   if (facturar) {
-    const fiscalOk =
-      e.rfc.trim().length >= 12 && e.regimenFiscal.trim() !== "" && e.usoCfdi.trim() !== "";
+    const faltaRfc = e.rfc.trim().length < 12;
+    const faltaRegimen = e.regimenFiscal.trim() === "";
+    const faltaUso = e.usoCfdi.trim() === "";
+    const fiscalOk = !faltaRfc && !faltaRegimen && !faltaUso;
+    /* El texto nombra SOLO lo que la regla revisa (auditoria A15). Pedía
+     * también «código postal», que `fiscalOk` no mira: el hueco seguía
+     * pendiente con el CP capturado, o se daba por bueno sin él. */
+    const faltan = [
+      faltaRfc && "RFC",
+      faltaRegimen && "régimen fiscal",
+      faltaUso && "uso de CFDI",
+    ].filter(Boolean) as string[];
     out.push({
       id: "cliente.fiscal",
       bloque: "Cliente",
@@ -189,7 +199,9 @@ function huecosDeArmar(p: EstadoDelPedido): Hueco[] {
       titulo: "Datos fiscales",
       estado: fiscalOk ? "confirmado" : "pendiente",
       valor: fiscalOk ? `${e.rfc} · ${e.regimenFiscal} · ${e.usoCfdi}` : e.rfc.trim() || undefined,
-      detalle: fiscalOk ? undefined : "Para facturar faltan RFC, código postal, régimen y uso.",
+      detalle: fiscalOk
+        ? undefined
+        : `Para facturar falta${faltan.length > 1 ? "n" : ""} ${faltan.join(", ").replace(/, ([^,]*)$/, " y $1")}.`,
       patron: "P3.chips",
       motivo: "Con catálogos vigentes del SAT. Sin esto la factura se rechaza.",
     });
