@@ -297,7 +297,7 @@ export async function prepararParaElErp(
   const c = document.createElement("canvas");
   c.width = ancho;
   c.height = alto;
-  const ctx = c.getContext("2d")!;
+  const ctx = c.getContext("2d", { willReadFrequently: true })!;
   /* Nada de pintar fondo antes: el canvas nace transparente (alfa 0 en todos
    * lados) y así se queda donde el dibujo no lo cubra. */
   ctx.imageSmoothingQuality = "high";
