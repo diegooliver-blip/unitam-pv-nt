@@ -23,30 +23,12 @@
     transform: translate3d(-22px, 0, 0);
   }
 }
-@keyframes sale-izq {
-  to {
-    opacity: 0;
-    transform: translate3d(-22px, 0, 0);
-  }
-}
-@keyframes sale-der {
-  to {
-    opacity: 0;
-    transform: translate3d(22px, 0, 0);
-  }
-}
 
 .slide-in-right {
   animation: entra-der var(--duration-slow) var(--ease-out-expo) both;
 }
 .slide-in-left {
   animation: entra-izq var(--duration-slow) var(--ease-out-expo) both;
-}
-.slide-out-left {
-  animation: sale-izq var(--duration-base) var(--ease-out-expo) both;
-}
-.slide-out-right {
-  animation: sale-der var(--duration-base) var(--ease-out-expo) both;
 }
 
 /* ── Hojas, drawers y backdrops ───────────────────────────────────────── */
