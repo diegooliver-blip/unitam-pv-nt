@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useContador, useLlaveDeCambio } from "@/lib/motion";
+import { useLlaveDeCambio } from "@/lib/motion";
 import { FirmaCliente } from "@/components/FirmaCliente";
 import { MarcaDemo } from "@/components/MarcaDemo";
 import { BordadoParaTodas, InterruptorBordado } from "@/components/SeleccionBordado";
@@ -458,20 +458,9 @@ export function Paso4Cerrar({
   const suc = SUCURSALES.find((s) => s.clave === e.sucursal);
   const inicial = ESTATUS.find((s) => s.codigo === "A1");
 
-  /* Todo monto que el cliente ve CUENTA hacia su valor en vez de saltar de
-   * golpe: es la misma cifra, pero se siente calculada en vivo y no pegada.
-   * El total lleva la cuenta de todas formas (incluida la del comprobante
-   * final), el resto solo donde el dato cambia con la interacción. */
-  const totalContado = useContador(t.total);
-  const subtotalPrendasContado = useContador(t.subtotalPrendas);
-  const subtotalBordadosContado = useContador(t.subtotalBordados);
-  const cargosContado = useContador(t.cargos);
-  const subtotalContado = useContador(t.subtotal);
-  const ivaContado = useContador(t.iva);
-  const anticipoMinimoContado = useContador(anticipo.montoMinimo);
-  const pendienteContado = useContador(pendiente);
-  const quedaADeberContado = useContador(Math.max(0, t.total - pagado));
-  const cambioContado = useContador(cambio);
+  /* LOS MONTOS SE MUESTRAN FIJOS (auditoría C10). Antes contaban hacia su
+   * valor; en mostrador eso es una cifra que baila mientras el cliente la
+   * lee en voz alta, y un número a medio contar parece un error de cobro. */
 
   /* ── LA FICHA DE LOGOTIPO, ARMADA DESDE ESTE PEDIDO ──────────────────────
    *
@@ -638,7 +627,7 @@ export function Paso4Cerrar({
               ))}
             </dl>
             <p className="mt-4 border-t-2 border-foreground/15 pt-4 font-display text-4xl font-black tracking-tight tabular-nums text-foreground">
-              {formatoMXN(totalContado)}
+              {formatoMXN(t.total)}
             </p>
           </div>
 
@@ -1114,13 +1103,13 @@ export function Paso4Cerrar({
         <dl className="space-y-1.5 text-sm">
           {(
             [
-              ["Prendas", formatoMXN(subtotalPrendasContado)],
+              ["Prendas", formatoMXN(t.subtotalPrendas)],
               ...(t.subtotalBordados
-                ? [["Bordados", formatoMXN(subtotalBordadosContado)] as const]
+                ? [["Bordados", formatoMXN(t.subtotalBordados)] as const]
                 : []),
-              ...(t.cargos ? [["Cargos", formatoMXN(cargosContado)] as const] : []),
-              ["Sub Total", formatoMXN(subtotalContado)],
-              [`IVA ${(t.tasaIva * 100).toFixed(0)} %`, formatoMXN(ivaContado)],
+              ...(t.cargos ? [["Cargos", formatoMXN(t.cargos)] as const] : []),
+              ["Sub Total", formatoMXN(t.subtotal)],
+              [`IVA ${(t.tasaIva * 100).toFixed(0)} %`, formatoMXN(t.iva)],
             ] as ReadonlyArray<readonly [string, string]>
           ).map(([k, v]) => (
             <div key={k} className="flex justify-between gap-3">
@@ -1134,7 +1123,7 @@ export function Paso4Cerrar({
         <div className="mt-3 flex items-baseline justify-between gap-3 border-t-2 border-foreground/15 pt-4">
           <p className="text-xs font-bold tracking-wider text-muted-foreground uppercase">Total</p>
           <p className="font-display text-4xl font-black tracking-tight tabular-nums text-foreground">
-            {formatoMXN(totalContado)}
+            {formatoMXN(t.total)}
           </p>
         </div>
         <div className="mt-3 grid gap-2 border-t border-border pt-3 text-xs sm:grid-cols-2">
@@ -1212,7 +1201,7 @@ export function Paso4Cerrar({
                 }`}
               >
                 Anticipo 50 %
-                <span className="ml-1.5 tabular-nums">{formatoMXN(anticipoMinimoContado)}</span>
+                <span className="ml-1.5 tabular-nums">{formatoMXN(anticipo.montoMinimo)}</span>
               </button>
               <button
                 type="button"
@@ -1224,7 +1213,7 @@ export function Paso4Cerrar({
                 }`}
               >
                 Pago total
-                <span className="ml-1.5 tabular-nums">{formatoMXN(totalContado)}</span>
+                <span className="ml-1.5 tabular-nums">{formatoMXN(t.total)}</span>
               </button>
             </div>
           )}
@@ -1300,21 +1289,21 @@ export function Paso4Cerrar({
               className="touch press min-h-12 rounded-xl border-2 border-primary bg-brand-50 px-4 text-xs font-bold text-primary"
             >
               {medio === "CR"
-                ? `Dejar a crédito ${formatoMXN(totalContado)}`
+                ? `Dejar a crédito ${formatoMXN(t.total)}`
                 : importeTecleado.trim()
                   ? "Registrar pago"
-                  : `Cobrar ${formatoMXN(pendienteContado)}`}
+                  : `Cobrar ${formatoMXN(pendiente)}`}
             </button>
 
             <p className="text-[11px] text-muted-foreground">
               Falta por cubrir{" "}
               <span className="font-bold tabular-nums text-foreground">
-                {formatoMXN(pendienteContado)}
+                {formatoMXN(pendiente)}
               </span>
               <br />
               Queda a deber{" "}
               <span className="font-bold tabular-nums text-foreground">
-                {formatoMXN(quedaADeberContado)}
+                {formatoMXN(Math.max(0, t.total - pagado))}
               </span>
             </p>
           </div>
@@ -1378,7 +1367,7 @@ export function Paso4Cerrar({
 
           {cambio > 0 && (
             <p className="mt-2 text-[11px] font-bold tabular-nums text-success">
-              Cambio para el cliente: {formatoMXN(cambioContado)}
+              Cambio para el cliente: {formatoMXN(cambio)}
             </p>
           )}
           {cobroInsuficiente && (
