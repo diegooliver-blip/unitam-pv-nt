@@ -1,7 +1,12 @@
 /* Corre TODA la bateria de reglas leidas del ERP, una por archivo.
  *
  * Existe porque ya son demasiadas para acordarse de una por una, y porque una
- * regla que dejo de probarse es una regla que dejo de existir. */
+ * regla que dejo de probarse es una regla que dejo de existir.
+ *
+ * Se descubren solas: todo `evals/datos/reglas-*.ts` entra. Algunas avisan sin
+ * fallar cuando les falta algo que no es del repo; esos avisos se muestran
+ * (p. ej. `reglas-detector-logotipo.ts` sin `public/modelos/detector-logotipo.onnx`
+ * se salta la parte con red). */
 import { readdirSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 
@@ -23,6 +28,9 @@ for (const archivo of archivos) {
   const nombre = archivo.replace(/^reglas-|\.ts$/g, "").padEnd(24);
   if (r.status === 0) {
     console.log(`  ok    ${nombre} ${String(ok).padStart(4)} aserciones`);
+    for (const linea of salida.split("\n").filter((l) => /^\s*AVISO\b/.test(l))) {
+      console.log(`        ${linea.trim()}`);
+    }
   } else {
     fallas += 1;
     console.log(` FALLA  ${nombre}`);

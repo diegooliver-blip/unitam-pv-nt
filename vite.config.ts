@@ -47,6 +47,19 @@ export default defineConfig(({ command }) => ({
   resolve: {
     dedupe: ["react", "react-dom", "@tanstack/react-router", "@tanstack/react-query"],
   },
+  /* EL DETECTOR DE LOGOTIPOS corre en un worker de módulo
+   * (`src/lib/vector/detector-logotipo-worker.ts`). onnxruntime-web no se
+   * pre-empaqueta ni entra al grafo: su JS y su wasm salen como assets con hash
+   * (`?url`), nunca incrustados en base64, y sólo se descargan en la subida
+   * del logotipo. La carga inicial no cambia. */
+  worker: { format: "es" },
+  optimizeDeps: {
+    exclude: ["onnxruntime-web"],
+  },
+  assetsInclude: ["**/*.onnx"],
+  build: {
+    assetsInlineLimit: (archivo: string) => (/\.(wasm|onnx)$/i.test(archivo) ? false : undefined),
+  },
   server: {
     host: true,
     port: 8080,
