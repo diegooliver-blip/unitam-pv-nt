@@ -194,7 +194,8 @@ export function FichaDelLogotipo({ codigo, mapa, ajuste = null }: Props) {
         ))}
 
         <p className="mt-3 text-[11px] text-muted-foreground" data-testid="bitacora">
-          Bitácora: {bitacora.length} elección(es) registradas,{" "}
+          {bitacora.length}{" "}
+          {bitacora.length === 1 ? "elección registrada" : "elecciones registradas"},{" "}
           {bitacora.filter((r) => r.antesRestringida).length} de ellas con una combinación que el
           sistema anterior no permitía.
         </p>
@@ -279,7 +280,7 @@ export function FichaDelLogotipo({ codigo, mapa, ajuste = null }: Props) {
         )}
 
         <details className="mt-4">
-          <summary className="cursor-pointer text-xs font-semibold text-muted-foreground">
+          <summary className="flex min-h-11 cursor-pointer items-center text-xs font-semibold text-muted-foreground">
             Cobertura de los límites de bordado
           </summary>
           <pre
