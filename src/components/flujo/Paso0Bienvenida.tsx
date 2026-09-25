@@ -2,7 +2,6 @@ import { ArrowRight, RotateCcw, Store, Trash2, UserPlus, UserRoundCheck } from "
 import { SUCURSALES } from "@/lib/datos-reales";
 import { usePedido } from "@/lib/pedido-erp";
 import { haceCuanto } from "@/lib/borrador";
-import { OrbeReno } from "@/components/escena/OrbeReno";
 
 /* Bienvenida · la pantalla con la que arranca la tablet, y el primer segundo
  * de la atención.
@@ -14,25 +13,18 @@ import { OrbeReno } from "@/components/escena/OrbeReno";
  * blancos grandes, ahorra a la vendedora entrar a una pantalla y descubrir
  * después cuál de los dos caminos le tocaba.
  *
- * POR QUÉ ES LO ÚNICO DE TODO EL SISTEMA QUE SE PERMITE SER UNA ENTRADA.
+ * SIN ENTRADA ESCALONADA NI ORBE (C3, C14). Lo único que hay que tocar aquí
+ * son las dos burbujas, y en el iPad de mostrador (1194×834) tienen que verse
+ * sin bajar. Por eso no hay orbe, ni lema, ni párrafo de presentación, y la
+ * pantalla aparece entera de una vez.
  *
- * Es la única pantalla donde no hay un pedido que armar todavía: no hay nada
- * que apurar, y sí hay algo que establecer —que esto no es el ERP—. El orbe
- * aparece primero y saluda, el título entra detrás, y las dos burbujas al
- * final. Media docena de fotogramas, no una animación de portada: en cuanto se
- * elige camino, la escena ya no vuelve a hacer una entrada así.
- *
- * Diseñada para dedo, no para cursor: cada burbuja mide más de 15 rem de alto,
- * están separadas para que no se toque una por otra, y no hay nada más tocable
- * en la pantalla. Es la pantalla con menos decisiones de todo el sistema, a
- * propósito.
+ * Diseñada para dedo, no para cursor: cada burbuja mide 13 rem de alto como
+ * mínimo y no hay nada más tocable en la pantalla.
  */
 
 export function Paso0Bienvenida({
   onElegir,
   onRetomar,
-  refOrbe,
-  orbeEnCamino = false,
 }: {
   onElegir: (modo: "registrado" | "nuevo") => void;
   /* Se avisa si ese borrador traía un cliente YA REGISTRADO. Sin ese dato el
@@ -41,10 +33,11 @@ export function Paso0Bienvenida({
    * adelante: al regresar con la flecha, la pantalla saltaba otra vez al
    * bordado en vez de quedarse en el cliente. */
   onRetomar: (registrado: boolean) => void;
-  /** El hueco del orbe, para que el umbral sepa a dónde tiene que llegar. */
+  /* SIN ORBE (C3). El de 208 px empujaba «Ya es cliente» y «Es la primera
+   * vez» debajo del pliegue en el iPad. Sin hueco que medir, el umbral llega
+   * de inmediato (`Umbral.tsx`, «Sin destino medible»). Las dos props se
+   * siguen aceptando mientras `routes/index.tsx` las pase. */
   refOrbe?: React.Ref<HTMLSpanElement>;
-  /** Mientras el orbe del umbral está en camino, este queda vacío: dos orbes a
-   * la vez romperían el plano continuo justo en el último frame. */
   orbeEnCamino?: boolean;
 }) {
   const { encabezado, borrador, retomarBorrador, descartarBorrador } = usePedido();
@@ -53,25 +46,6 @@ export function Paso0Bienvenida({
   return (
     <div className="mx-auto w-full max-w-4xl">
       <header className="flex flex-col items-center text-center">
-        {/* `inline-grid` para que el hueco mida EXACTAMENTE el orbe. Un span
-         * en línea heredaría la altura de renglón y el viaje aterrizaría unos
-         * píxeles arriba de su sitio, que es la clase de error que solo se ve
-         * cuando ya está en la tablet. */}
-        <span
-          ref={refOrbe}
-          className={`entra-escena inline-grid ${orbeEnCamino ? "umbral-hueco" : ""}`}
-        >
-          {/* DOS VECES EL TAMANO ORIGINAL, no tres.
-           *
-           * Se subio de 104 a 312 y se bajo un paso: a 312 el orbe se comia la
-           * pantalla y empujaba el titulo y las dos burbujas —que son lo unico
-           * que hay que tocar aqui— por debajo del pliegue en la tablet. A 208
-           * sigue siendo lo primero que se ve y los anillos se siguen viendo
-           * girar, que era lo que a 104 se perdia, pero el titulo y los dos
-           * caminos vuelven a caber arriba sin bajar. */}
-          <OrbeReno tam={208} />
-        </span>
-
         <img
           src="/logo-unitam.png"
           alt="UNITAM Uniformes"
@@ -83,35 +57,13 @@ export function Paso0Bienvenida({
           /* Tres veces mas alto (44 px a 132), con `max-w-full` para que en una
            * pantalla angosta encoja por ancho en vez de desbordarse: a 132 px
            * de alto el logo mide unos 412 de ancho, mas que un telefono. */
-          className="entra-escena mt-8 h-[8.25rem] w-auto max-w-full object-contain"
-          style={{ "--i": 1 } as React.CSSProperties}
+          className="h-[8.25rem] w-auto max-w-full object-contain"
         />
-        <p
-          className="entra-escena mt-2.5 text-[11px] font-bold tracking-[0.2em] text-[var(--escena-tenue)] uppercase"
-          style={{ "--i": 2 } as React.CSSProperties}
-        >
-          Uniformando a México desde 1956
-        </p>
-
-        <h1
-          className="entra-escena mt-7 max-w-[17ch] font-display text-[2.1rem] leading-[1.08] font-semibold text-balance text-[var(--escena-texto)] sm:text-[3rem]"
-          style={{ "--i": 3 } as React.CSSProperties}
-        >
+        <h1 className="mt-6 max-w-[17ch] font-display text-[2.1rem] leading-[1.08] font-semibold text-balance text-[var(--escena-texto)] sm:text-[3rem]">
           <span className="font-marca">Hola,</span> vamos a levantar tu pedido
         </h1>
-        <p
-          className="entra-escena mt-3.5 max-w-lg text-base leading-relaxed text-[var(--escena-suave)]"
-          style={{ "--i": 4 } as React.CSSProperties}
-        >
-          Te voy a hacer solo las preguntas que hacen falta, una por una, y el pedido se va
-          escribiendo solo mientras platicamos.
-        </p>
-
         {suc && (
-          <p
-            className="entra-escena vidrio mt-5 inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[11px] font-semibold text-[var(--escena-suave)]"
-            style={{ "--i": 5 } as React.CSSProperties}
-          >
+          <p className="vidrio mt-4 inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[11px] font-semibold text-[var(--escena-suave)]">
             <Store className="size-3.5" />
             Sucursal {suc.clave} · serie {suc.serie}
           </p>
@@ -123,10 +75,7 @@ export function Paso0Bienvenida({
        * se pregunta. Retomarlo pide firmar otra vez, y eso es correcto: una
        * firma aprueba un diseño que se vio, no uno que salió del disco. */}
       {borrador && (
-        <section
-          className="entra-escena mt-8 rounded-2xl border border-[color-mix(in_oklab,var(--warning)_55%,transparent)] bg-[color-mix(in_oklab,var(--warning)_14%,transparent)] p-4 backdrop-blur"
-          style={{ "--i": 6 } as React.CSSProperties}
-        >
+        <section className="mt-6 rounded-2xl border border-[color-mix(in_oklab,var(--warning)_55%,transparent)] bg-[color-mix(in_oklab,var(--warning)_14%,transparent)] p-4 backdrop-blur">
           <p className="text-[11px] font-bold tracking-[0.14em] text-[color-mix(in_oklab,var(--warning)_70%,white)] uppercase">
             Quedó un pedido a medias
           </p>
@@ -168,34 +117,23 @@ export function Paso0Bienvenida({
         </section>
       )}
 
-      <div className="mt-10 grid gap-4 sm:grid-cols-2">
+      <div className="mt-7 grid gap-4 sm:grid-cols-2">
         <Burbuja
-          i={7}
           icono={<UserRoundCheck className="size-8" strokeWidth={1.75} />}
           titulo="Ya es cliente"
-          detalle="Está en la base: escribo tres letras de su nombre y se completa solo, con su lista de precios, su crédito y sus logotipos ya digitalizados."
+          detalle="Tres letras de su nombre y trae su lista, su crédito y sus logotipos."
           nota="El camino rápido"
           principal
           onClick={() => onElegir("registrado")}
         />
         <Burbuja
-          i={8}
           icono={<UserPlus className="size-8" strokeWidth={1.75} />}
           titulo="Es la primera vez"
-          detalle="Capturamos sus datos una sola vez —incluido lo que el SAT pide para facturar— y queda listo para la próxima."
+          detalle="Sus datos y lo que pide el SAT, una sola vez."
           nota="Se captura una vez"
           onClick={() => onElegir("nuevo")}
         />
       </div>
-
-      <p
-        className="entra-escena mt-8 text-center text-xs leading-relaxed text-[var(--escena-tenue)]"
-        style={{ "--i": 9 } as React.CSSProperties}
-      >
-        Si te equivocas aquí no pasa nada: puedes cambiar de camino con el botón{" "}
-        <span className="font-semibold text-[var(--escena-suave)]">Atrás</span>, que acompaña todo
-        el proceso.
-      </p>
     </div>
   );
 }
@@ -203,7 +141,6 @@ export function Paso0Bienvenida({
 /** Blanco grande para dedo: todo el bloque es el botón. Sobre la escena es
  * vidrio, no tarjeta: una tarjeta blanca aquí sería un agujero en el fondo. */
 function Burbuja({
-  i,
   icono,
   titulo,
   detalle,
@@ -211,7 +148,6 @@ function Burbuja({
   principal = false,
   onClick,
 }: {
-  i: number;
   icono: React.ReactNode;
   titulo: string;
   detalle: string;
@@ -223,8 +159,7 @@ function Burbuja({
     <button
       type="button"
       onClick={onClick}
-      style={{ "--i": i } as React.CSSProperties}
-      className={`entra-escena press-card vidrio-tocable group flex min-h-[15rem] flex-col items-start gap-3 rounded-2xl p-6 text-left sm:min-h-[17rem] ${
+      className={`press-card vidrio-tocable group flex min-h-[13rem] flex-col items-start gap-3 rounded-2xl p-6 text-left ${
         principal
           ? "border-[color-mix(in_oklab,var(--escena-azure)_58%,transparent)] shadow-[0_28px_60px_-28px_color-mix(in_oklab,var(--escena-azure)_70%,transparent)]"
           : ""
