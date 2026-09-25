@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { SUCURSALES } from "@/lib/datos-reales";
 import { PedidoProvider, usePedido } from "@/lib/pedido-erp";
 import { reducido } from "@/lib/motion";
@@ -10,7 +10,6 @@ import { tieneBordado, type Momento } from "@/lib/momentos";
 import { marcadasSinBordado } from "@/lib/bordado-para-todas";
 import { bordadosDeRenglon } from "@/lib/calculo";
 import { Paso0Bienvenida } from "@/components/flujo/Paso0Bienvenida";
-import { REVELA_MS, Umbral, type EstadoUmbral } from "@/components/escena/Umbral";
 import { ProveedorAtras, useRegistroAtras } from "@/lib/atras";
 
 export const Route = createFileRoute("/")({
@@ -51,34 +50,10 @@ function Flujo() {
   /** Qué bloque tiene abierto el momento de armar. Lo reporta `Armar`. */
   const [bloque, setBloque] = useState<"cliente" | "prendas" | "bordado">("cliente");
 
-  /* EL UMBRAL · la pantalla en reposo, delante de todo lo demás.
-   *
-   * Vive aquí y no dentro de la bienvenida porque tiene que tapar TODO —el
-   * encabezado y el pie incluidos—, y porque el orbe que viaja tiene que poder
-   * medir su destino dentro de la bienvenida ya montada. Ver Umbral.tsx.
-   *
-   * Se muestra al cargar la tablet Y AL VOLVER AL INICIO. La casita no lleva a
-   * la bienvenida: lleva a la pantalla en reposo, que es donde la tablet tiene
-   * que quedarse entre un cliente y el siguiente. Un formulario en blanco
-   * esperando al próximo cliente dice "aquí hay un trámite a medias"; el orbe
-   * respirando dice que el mostrador está libre. El toque para entrar de nuevo
-   * no es un peaje: es el saludo del cliente que llega. */
-  const [umbral, setUmbral] = useState<EstadoUmbral>("esperando");
-  /** Se destapa a mitad del viaje, no al final: ver REVELA_MS. */
-  const [revelada, setRevelada] = useState(false);
-  /** El hueco que la bienvenida le reserva al orbe. Es el destino del viaje. */
-  const huecoDelOrbe = useRef<HTMLSpanElement>(null);
-
-  useEffect(() => {
-    if (umbral !== "viajando") return;
-    const t = window.setTimeout(() => setRevelada(true), REVELA_MS);
-    return () => window.clearTimeout(t);
-  }, [umbral]);
-
-  /* Estable a propósito: el efecto que anima el viaje lo lleva entre sus
-   * dependencias, y una función nueva en cada render reiniciaría la animación
-   * a media pantalla. */
-  const llegoElOrbe = useCallback(() => setUmbral("fin"), []);
+  /* SIN PANTALLA EN REPOSO (auditoria C1). La tablet abre directo en la
+   * bienvenida, y la casita regresa ahi mismo: el toque de «Toca la pantalla»
+   * era un peaje delante de cada cliente, y el viaje del orbe, tiempo muerto
+   * en un mostrador con fila. */
   const { encabezado, totales, partidas, opciones, folio, reiniciar } = usePedido();
   /* El carrito se abre desde el header y desde el catálogo; por eso vive aquí. */
   const [carritoAbierto, setCarritoAbierto] = useState(false);
@@ -161,15 +136,6 @@ function Flujo() {
     setAbrirEnArmar(null);
     setCarritoAbierto(false);
     setConfirmando(false);
-    /* Y DE VUELTA AL UMBRAL, no a la bienvenida.
-     *
-     * Los dos estados se reponen juntos: `revelada` es lo que destapa el
-     * sistema a mitad del viaje, y dejarlo en true mostraría la bienvenida
-     * completa DEBAJO del orbe en reposo —el umbral se vería transparente—.
-     * Volver los dos a su punto de partida deja la tablet exactamente como
-     * estaba al encenderla. */
-    setUmbral("esperando");
-    setRevelada(false);
     window.scrollTo({ top: 0 });
   }
 
@@ -200,21 +166,7 @@ function Flujo() {
           enLaBienvenida ? "escena-clara" : enElCliente ? "escena-respira" : ""
         }`}
       >
-        {/* TODO EL SISTEMA, DEBAJO DEL UMBRAL.
-         *
-         * Se monta desde el primer frame aunque no se vea: de aquí sale la
-         * medida a la que el orbe tiene que llegar, y una medida solo existe si
-         * el contenido ya ocupó su sitio. `umbral-espera` lo esconde con
-         * `visibility`, que quita la vista sin quitar el espacio.
-         *
-         * El fondo se queda FUERA de este envoltorio —vive en `.escena`—, así
-         * que el umbral hereda el mismo blanco con sus manchas derivando, que es
-         * justo lo que se pidió: la misma pantalla, sin nada encima. */}
-        <div
-          className={`flex flex-1 flex-col ${
-            umbral === "fin" ? "" : revelada ? "umbral-revela" : "umbral-espera"
-          }`}
-        >
+        <div className="flex flex-1 flex-col">
           <Header
             sobreEscena={!enLaBienvenida && !enElCliente}
             flotante={enElCliente}
@@ -237,8 +189,6 @@ function Flujo() {
               <Cerrar onAtras={() => irA("armar")} onSiguienteCliente={volverAlInicio} />
             ) : momento === null ? (
               <Paso0Bienvenida
-                refOrbe={huecoDelOrbe}
-                orbeEnCamino={umbral !== "fin"}
                 onElegir={(m) => {
                   setModo(m);
                   irA("armar");
@@ -318,13 +268,6 @@ function Flujo() {
             </div>
           </footer>
         </div>
-
-        <Umbral
-          estado={umbral}
-          destino={huecoDelOrbe}
-          onTocar={() => setUmbral("viajando")}
-          onLlegar={llegoElOrbe}
-        />
       </div>
     </ProveedorAtras>
   );
