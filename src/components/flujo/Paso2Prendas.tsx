@@ -333,7 +333,7 @@ export function Paso2Prendas({
                       {m.descripcion}
                     </span>
                     <span className="text-[11px] text-muted-foreground">
-                      {m.color || m.genero || "—"}
+                      {m.color || m.genero || "Color sin declarar"}
                     </span>
                     <span className="mt-auto pt-1 text-[13px] font-semibold text-foreground">
                       {!m.cotizable ? (
