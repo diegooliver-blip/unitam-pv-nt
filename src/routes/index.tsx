@@ -51,16 +51,8 @@ function Flujo() {
    * bienvenida, y la casita regresa ahi mismo: el toque de «Toca la pantalla»
    * era un peaje delante de cada cliente, y el viaje del orbe, tiempo muerto
    * en un mostrador con fila. */
-  const {
-    encabezado,
-    totales,
-    partidas,
-    opciones,
-    folio,
-    reiniciar,
-    borrador,
-    descartarBorrador,
-  } = usePedido();
+  const { encabezado, totales, partidas, opciones, folio, reiniciar, borrador, descartarBorrador } =
+    usePedido();
   /* El carrito se abre desde el header y desde el catálogo; por eso vive aquí. */
   const [carritoAbierto, setCarritoAbierto] = useState(false);
   /* Un bloque de armar pedido desde fuera (carrito o cierre). */
