@@ -1551,8 +1551,13 @@ export function Paso4Cerrar({
           </p>
           {folioCotizacion ? (
             <p className="mt-3 rounded-xl border border-success/40 bg-success/10 px-3 py-2 text-xs font-bold text-success">
-              Cotización {folioCotizacion} generada. Imprímesela y guárdala: cuando regrese, de aquí
-              sale el pedido sin volver a capturar nada.
+              {/* LO QUE HACE DE VERDAD, no lo que haría (auditoría A6). El folio
+               * se anota en esta pantalla y nada más: todavía no hay dónde
+               * guardar la cotización para retomarla después. */}
+              Cotización {folioCotizacion} generada. Imprímesela al cliente con este folio.{" "}
+              <span className="font-semibold text-warning-foreground">
+                Todavía no se guarda en el sistema: si regresa, el pedido se vuelve a capturar.
+              </span>
             </p>
           ) : (
             <button
