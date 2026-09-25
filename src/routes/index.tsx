@@ -44,8 +44,6 @@ function Flujo() {
    * pedido, es lo que se pregunta antes de empezar. */
   const [momento, setMomento] = useState<Momento | null>(null);
   const [modo, setModo] = useState<"registrado" | "nuevo" | null>(null);
-  /** Direccion del ultimo cambio. Viste la transicion; no decide nada. */
-  const [dir, setDir] = useState<1 | -1>(1);
   const [confirmando, setConfirmando] = useState(false);
   /** Qué bloque tiene abierto el momento de armar. Lo reporta `Armar`. */
   const [bloque, setBloque] = useState<"cliente" | "prendas" | "bordado">("cliente");
@@ -105,9 +103,8 @@ function Flujo() {
   const enElCliente =
     momento === "armar" && !folio && modo === "registrado" && bloque === "cliente";
 
-  /** Todo cambio de momento pasa por aqui: direccion y scroll dichos una vez. */
+  /** Todo cambio de momento pasa por aqui: el scroll dicho una vez. */
   function irA(m: Momento | null) {
-    setDir(m === "cerrar" || (m === "armar" && momento === null) ? 1 : -1);
     setMomento(m);
     window.scrollTo({ top: 0, behavior: reducido() ? "auto" : "smooth" });
   }
@@ -138,7 +135,6 @@ function Flujo() {
 
   function volverAlInicio() {
     reiniciar();
-    setDir(-1);
     setMomento(null);
     setModo(null);
     setBloque("cliente");
@@ -188,11 +184,12 @@ function Flujo() {
             onPersonalizar={irABordar}
           />
 
+          {/* SIN DESLIZAMIENTO ENTRE MOMENTOS (auditoria C15). Los 420 ms de
+           * `slide-in-right/left` eran espera pura en cada cambio de pantalla,
+           * y en mostrador se pagan delante del cliente. */}
           <main
             key={folio ? "folio" : (momento ?? "bienvenida")}
-            className={`flex-1 px-4 py-8 sm:px-6 sm:py-12 ${
-              dir === 1 ? "slide-in-right" : "slide-in-left"
-            }`}
+            className="flex-1 px-4 py-8 sm:px-6 sm:py-12"
           >
             {folio ? (
               <Cerrar onAtras={() => irA("armar")} onSiguienteCliente={volverAlInicio} />
