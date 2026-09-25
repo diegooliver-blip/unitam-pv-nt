@@ -1543,6 +1543,7 @@ export function Paso4Cerrar({
           type="button"
           onClick={confirmar}
           disabled={impedimentos.length > 0}
+          aria-describedby={impedimentos.length > 0 ? "falta-para-levantar" : undefined}
           className="touch press cta-primario inline-flex flex-1 items-center justify-center gap-2 rounded-xl px-6 text-base font-bold text-primary-foreground shadow-[var(--shadow-glow)] disabled:cursor-not-allowed disabled:bg-muted disabled:bg-none disabled:text-muted-foreground"
         >
           <Check className="size-5" strokeWidth={3} />
@@ -1583,10 +1584,27 @@ export function Paso4Cerrar({
           {motivoDigitalizacion(faltaDigi)}
         </p>
       )}
-      {hayBordado && !firma && (
-        <p role="status" className="mt-2 text-center text-xs font-semibold text-muted-foreground">
-          Falta la firma del cliente. Es lo único que queda.
-        </p>
+      {/* LO QUE DE VERDAD FALTA, no un «solo falta la firma» fijo. La lista
+       * sale de `bloqueosParaLevantar` (cierre.ts), la misma que apaga el
+       * botón: si el botón está muerto, aquí se lee por qué. */}
+      {impedimentos.length > 0 && (
+        <div
+          id="falta-para-levantar"
+          role="status"
+          data-testid="falta-para-levantar"
+          className="mt-2 rounded-xl border border-border bg-card px-3 py-2 text-xs text-muted-foreground"
+        >
+          <p className="font-bold text-foreground">
+            {impedimentos.length === 1
+              ? "Para levantar el pedido falta una cosa:"
+              : `Para levantar el pedido faltan ${impedimentos.length} cosas:`}
+          </p>
+          <ul className="mt-1 list-disc space-y-0.5 pl-4">
+            {impedimentos.map((m) => (
+              <li key={m}>{m}</li>
+            ))}
+          </ul>
+        </div>
       )}
     </div>
   );
