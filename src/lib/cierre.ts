@@ -55,6 +55,33 @@ export function bordadosSinGenerar(partidas: readonly Partida[]): number {
   return n;
 }
 
+/* ── Lo que se cobra, tal como se firmó ────────────────────────────────────
+ *
+ * Las huellas de `evidencia-preview` vigilan cada BORDADO. Pero el cliente
+ * firma también un desglose: cuántas piezas, a qué lista y por cuánto. Cambiar
+ * una cantidad, la lista o una opción que mueve el total no tocaba ninguna
+ * huella de bordado, y la firma sobrevivía aprobando un monto que ya no era.
+ *
+ * Texto estable: piezas por renglón en orden fijo, la lista y el total a
+ * centavos. Mismo pedido, misma huella; cualquier cambio de dinero, otra. */
+export function huellaDelCobro(partidas: readonly Partida[], lista: string, total: number): string {
+  const renglones = partidas
+    .flatMap((p) =>
+      p.renglones
+        .filter((r) => r.cantidad > 0)
+        .map((r) => `${p.id}|${r.sku}|${r.cantidad}|${Math.round(r.precio * 100)}`),
+    )
+    .sort();
+  return JSON.stringify({ lista, total: Math.round(total * 100), renglones });
+}
+
+/** Qué decir cuando la firma se cae por dinero, no por diseño. */
+export function avisoDelCobro(firmado: string, ahora: string): string | null {
+  return firmado === ahora
+    ? null
+    : "Cambiaron las cantidades, la lista o el total después de firmar. Que el cliente firme otra vez.";
+}
+
 export type Severidad = "bloquea" | "avisa" | "listo";
 
 export type PuntoDeCierre = {

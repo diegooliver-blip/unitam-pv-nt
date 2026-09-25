@@ -31,6 +31,7 @@ import {
 } from "@/lib/bordado";
 import { marcarBordadoEn, replicarBordado, type RepartoPorFamilia } from "@/lib/bordado-para-todas";
 import { guardarBorrador, leerBorrador, olvidarBorrador, type Borrador } from "@/lib/borrador";
+import { avisoDelCobro, huellaDelCobro } from "@/lib/cierre";
 
 /* Estado único del pedido. Los cuatro pasos leen y escriben aquí.
  *
@@ -488,6 +489,31 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
     () => calcularTotales(partidas, opciones, encabezado.sucursal),
     [partidas, opciones, encabezado.sucursal],
   );
+
+  /* Y SE AMARRA AL DINERO QUE SE FIRMÓ. `actualizarRenglon`,
+   * `cambiarListaGlobal` y `toggle` no tiraban la firma: cambiaban cantidades,
+   * lista o total y el trazo seguía aprobando el desglose anterior. En vez de
+   * sembrar `setFirma(null)` en cada uno, se vigila el resultado —igual que
+   * las huellas del bordado, durante el render—: si la huella del cobro ya no
+   * es la de cuando se firmó, la firma se cae y el aviso dice por qué. Los
+   * bordados no se desgeneran: su diseño no cambió. */
+  const cobroAhora = useMemo(
+    () => huellaDelCobro(partidas, encabezado.lista, totales.total),
+    [partidas, encabezado.lista, totales.total],
+  );
+  const [cobroFirmado, setCobroFirmado] = useState<string | null>(null);
+  if (firma === null) {
+    if (cobroFirmado !== null) setCobroFirmado(null);
+  } else if (cobroFirmado === null) {
+    setCobroFirmado(cobroAhora);
+  } else {
+    const aviso = avisoDelCobro(cobroFirmado, cobroAhora);
+    if (aviso) {
+      setFirma(null);
+      setCobroFirmado(null);
+      setAvisoFirmaCaida(aviso);
+    }
+  }
 
   /* Guardado continuo. Cada cambio del pedido deja el borrador al día: no hay
    * boton de guardar porque en mostrador nadie lo tocaria. */

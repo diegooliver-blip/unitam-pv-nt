@@ -27,6 +27,7 @@ import {
   revisarLoFirmado,
 } from "@/lib/evidencia-preview";
 import { ELECCION_INICIAL, type Eleccion } from "@/lib/calculo";
+import { avisoDelCobro, huellaDelCobro } from "@/lib/cierre";
 
 /* La evidencia de la firma · `evidencia-preview.ts` contra `evidencia-firma.ts`.
  *
@@ -552,6 +553,43 @@ console.log("\nArte, aro, posicion, tamano, hilos y fondo invalidan cada uno");
     const r = revisarLoFirmado(firmadoSobre, huellasDelPedido(pedidoCon(nueva)));
     comprobar(`cambiar ${que} tira la firma y el generado`, r.invalida && !nueva.generado);
   }
+}
+
+console.log("\nCantidades, lista y total tambien son lo firmado (A9)");
+{
+  /* El cliente firma un desglose, no solo un diseño. Cambiar cuántas piezas,
+   * la lista o el total después de firmar tiene que tirar la firma; volver a
+   * calcular lo mismo, no. */
+  type Minimo = Parameters<typeof huellaDelCobro>[0];
+  const renglon = (cantidad: number, precio = 250) => ({
+    id: "p1",
+    renglones: [{ sku: "PL-ROJ-M", cantidad, precio }],
+  });
+  const huella = (ps: unknown[], lista = "MENUDEO", total = 1450) =>
+    huellaDelCobro(ps as unknown as Minimo, lista, total);
+  const firmado = huella([renglon(5)]);
+  comprobar(
+    "el mismo pedido da la misma huella y no hay aviso",
+    avisoDelCobro(firmado, huella([renglon(5)])) === null,
+  );
+  const casos: [string, string][] = [
+    ["la cantidad", huella([renglon(6)])],
+    ["la lista", huella([renglon(5)], "MAYOREO")],
+    ["el precio del renglon", huella([renglon(5, 230)])],
+    ["el total", huella([renglon(5)], "MENUDEO", 1510.5)],
+  ];
+  for (const [que, ahora] of casos) {
+    const aviso = avisoDelCobro(firmado, ahora);
+    comprobar(`cambiar ${que} tira la firma`, aviso !== null && /firme otra vez/.test(aviso));
+  }
+  const conTallaEnCero = {
+    id: "p1",
+    renglones: [...renglon(5).renglones, { sku: "PL-ROJ-XL", cantidad: 0, precio: 270 }],
+  };
+  comprobar(
+    "un renglon en cero no cuenta: no entra a la firma",
+    avisoDelCobro(firmado, huella([conTallaEnCero])) === null,
+  );
 }
 
 console.log(fallas === 0 ? "\nTodo en orden.\n" : `\n${fallas} falla(s).\n`);
