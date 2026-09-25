@@ -213,6 +213,19 @@ const NOMBRE_TECNICA: Record<number, string> = {
  *  nada —la posición no existe, o esa talla no tiene medida capturada—, porque
  *  ahí lo correcto es decirlo, no ajustar contra un número inventado. */
 export function ajustarLogotipo(e: EntradaDeAjuste): AjusteDeLogotipo | FalloDeAjuste {
+  /* El NT busca la posición por coincidencia EXACTA de tipo de prenda y talla:
+   * sin convertir numérica↔letra y sin heredar de otro modelo o talla
+   * (NT-ventas `UscPedidosEdit.cs:2415`, `:2469-2489`, `:2367-2388`). Por eso
+   * primero se distingue «el modelo no tiene ninguna posición» de «la posición
+   * existe pero le falta esa talla»: son dos huecos distintos del catálogo, y
+   * ninguno se rellena con un número de otra prenda. */
+  if (e.modelo && posicionesDelModelo(e.modelo).length === 0) {
+    return {
+      motivo:
+        "Este modelo no tiene posiciones de bordado en el catálogo del ERP. Consulta a Bordados.",
+    };
+  }
+
   const p = buscarPosicion(e.posicion);
   if (!p) return { motivo: `La posición "${e.posicion}" no está en el catálogo del ERP.` };
 
@@ -220,7 +233,7 @@ export function ajustarLogotipo(e: EntradaDeAjuste): AjusteDeLogotipo | FalloDeA
   const max = maximoDe(p, talla);
   if (!max) {
     return {
-      motivo: `La posición ${p.descripcion} no tiene medida capturada para la talla ${talla}. Tiene para: ${tallasDePosicion(p).join(", ")}.`,
+      motivo: `La posición ${p.descripcion} no tiene medida capturada para la talla ${talla}. Tiene para: ${tallasDePosicion(p).join(", ")}. Consulta a Bordados.`,
     };
   }
 

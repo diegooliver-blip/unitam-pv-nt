@@ -41,7 +41,7 @@ async function pedidoLevantado(page: Page) {
     .getByLabel(/Cantidad exacta talla/i)
     .first()
     .fill("25");
-  await page.getByRole("button", { name: "Al carrito" }).click();
+  await page.getByRole("button", { name: "Personalizar", exact: true }).click();
 
   await page.getByText(/este pedido lleva bordado/i).click();
   await page.getByRole("button", { name: "Revisar y cerrar" }).click();

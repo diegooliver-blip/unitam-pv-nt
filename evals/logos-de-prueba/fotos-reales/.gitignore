@@ -1,0 +1,4 @@
+# Las fotos de clientes son datos de un tercero: nunca entran al repo.
+*
+!.gitignore
+!README.md

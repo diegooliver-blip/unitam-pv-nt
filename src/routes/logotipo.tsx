@@ -87,15 +87,26 @@ function Logotipo() {
    * estilo de bordado y sobre lo que el cliente firma. */
   const [corte, setCorte] = useState<EncuadreConfirmado | null>(null);
 
+  /* ARTE NUEVO, TODO NUEVO. Aquí se limpiaban el resultado y la palomita,
+   * pero no el corte, el ajuste ni los hilos: con el archivo B en pantalla
+   * seguía el «Corte confirmado» de A, y la ficha imprimía la medida y los
+   * hilos del logotipo anterior. Todo lo que se decidió sobre un arte se va
+   * con él. (Los paneles además se montan con `key` del arte: su estado
+   * interno tampoco sobrevive al cambio.) */
+  const nuevoArte = useCallback((dataUrl: string | null, n: string) => {
+    setSrc(dataUrl);
+    setNombre(n);
+    setListo(false);
+    setResultado(null);
+    setCorte(null);
+    setAjuste(null);
+    setMapa(null);
+  }, []);
+
   function recibir(f: File | undefined) {
     if (!f) return;
     const lector = new FileReader();
-    lector.onload = () => {
-      setSrc(String(lector.result));
-      setNombre(f.name);
-      setListo(false);
-      setResultado(null);
-    };
+    lector.onload = () => nuevoArte(String(lector.result), f.name);
     lector.readAsDataURL(f);
   }
 
@@ -111,12 +122,10 @@ function Logotipo() {
   let cuenta = 0;
   const paso = () => String(++cuenta);
 
-  const desdeElCelular = useCallback((dataUrl: string, n: string) => {
-    setSrc(dataUrl);
-    setNombre(n);
-    setListo(false);
-    setResultado(null);
-  }, []);
+  const desdeElCelular = useCallback(
+    (dataUrl: string, n: string) => nuevoArte(dataUrl, n),
+    [nuevoArte],
+  );
 
   return (
     <main className="mx-auto w-full max-w-[1400px] px-5 py-7 sm:px-8">
@@ -148,12 +157,7 @@ function Logotipo() {
               src={src}
               nombre={nombre}
               onOtro={() => archivo.current?.click()}
-              onQuitar={() => {
-                setSrc(null);
-                setNombre("");
-                setListo(false);
-                setResultado(null);
-              }}
+              onQuitar={() => nuevoArte(null, "")}
             />
           ) : (
             <TraeElLogotipo onRecibido={desdeElCelular} onSubir={() => archivo.current?.click()} />
@@ -198,10 +202,13 @@ function Logotipo() {
           {src && (
             <Apartado titulo="Prepáralo para bordar" n={paso()}>
               <AjustarLogotipo
+                key={src}
                 src={src}
                 onUsar={(r) => {
                   setResultado(r);
                   setListo(true);
+                  /* Otro resultado, otro corte por confirmar. */
+                  setCorte(null);
                 }}
                 onAjustarAMano={() => setEstudio(true)}
               />
@@ -217,8 +224,10 @@ function Logotipo() {
 
           <Apartado titulo="De qué tamaño queda, y dónde" n={paso()}>
             <AjusteDelLogotipo
-              anchoCm={resultado?.anchoCm ?? null}
-              altoCm={resultado?.altoCm ?? null}
+              /* LA MEDIDA CONFIRMADA EN EL BASTIDOR MANDA, en cuanto existe:
+               * es la que «sigue al bordado», y la ficha se arma de aquí. */
+              anchoCm={corte?.anchoCm ?? resultado?.anchoCm ?? null}
+              altoCm={corte?.altoCm ?? resultado?.altoCm ?? null}
               onAjuste={setAjuste}
               /* EL ARTE, NO SOLO LA MEDIDA. `resultado` ya trae el PNG
                * recortado y preparado (`lista.png`, lo que de verdad se va a
@@ -242,6 +251,7 @@ function Logotipo() {
           {resultado?.lista && resultado.anchoCm != null && resultado.altoCm != null && (
             <Apartado titulo="Acomódalo en el bastidor" n={paso()}>
               <CorteEnElAro
+                key={resultado.lista.png}
                 arte={{
                   src: resultado.lista.png,
                   anchoCm: resultado.anchoCm,
@@ -320,6 +330,7 @@ function Logotipo() {
            * logotipo son los del logotipo. */}
           <Apartado titulo="De qué color va" n={paso()}>
             <MapaDeHilos
+              key={src ?? ""}
               src={src}
               srcAjustado={resultado?.lista?.png ?? null}
               /* Y AQUI SE VE BORDADO. La vista con puntada la calcula el
@@ -335,7 +346,13 @@ function Logotipo() {
           <Apartado titulo="Lo que queda registrado" n={paso()}>
             {listo && resultado && (
               <div className="mb-4">
-                <EnvioAlSistema r={resultado} />
+                <EnvioAlSistema
+                  r={
+                    corte
+                      ? { ...resultado, anchoCm: corte.anchoCm, altoCm: corte.altoCm }
+                      : resultado
+                  }
+                />
               </div>
             )}
             <FichaDelLogotipo codigo={resultado?.descripcion ?? null} mapa={mapa} ajuste={ajuste} />
@@ -352,9 +369,8 @@ function Logotipo() {
           onAplicar={(dataUrl) => {
             /* Lo que sale del estudio vuelve a entrar al compilador: el arte
              * cambio, asi que la medida y el tamano tienen que recalcularse. */
-            setSrc(dataUrl);
+            nuevoArte(dataUrl, nombre);
             setEstudio(false);
-            setListo(false);
           }}
         />
       )}

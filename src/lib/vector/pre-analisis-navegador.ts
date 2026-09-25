@@ -1,0 +1,79 @@
+/* El pre-análisis, del lado del navegador · de un data URL a otro data URL.
+ *
+ * Es la única pieza del pre-análisis que necesita canvas: lee los píxeles de la
+ * foto, llama a `preAnalizar` (puro, probado en Node) y, si hubo recorte,
+ * vuelve a escribir un PNG. Si no lo hubo, devuelve EXACTAMENTE el mismo `src`
+ * que recibió: el resto del pipeline no puede notar la diferencia entre "no
+ * había nada que hacer" y "no existe el pre-análisis".
+ *
+ * COSTO: cero. No llama a ningún servicio; corre en el hilo del navegador. Se
+ * mide el tiempo igual, porque lo que no se mide no se opera.
+ *
+ * DÓNDE SE ENGANCHA: al principio de `ajustarLogotipo` (`src/lib/logo-imagen.ts`),
+ * antes de las observaciones y del lienzo de 350 px. Ver la nota de la entrega. */
+
+import { cargarImagen } from "@/lib/estudio-logo";
+import { preAnalizar, type PreAnalisis } from "@/lib/vector/pre-analisis";
+
+/** Lado mayor con el que se lee la foto. Un celular entrega 4 000 px; el
+ *  recorte que sale no pasa de `LADO_MAXIMO_DE_SALIDA` (2 400), así que leer
+ *  más sólo cuesta memoria y segundos en una tablet. */
+export const LADO_MAXIMO_DE_ENTRADA = 2400;
+
+export const MOTIVO_PDF =
+  "Llegó un PDF, y el pre-análisis trabaja con fotos o imágenes (JPG, PNG, WEBP). Pide al cliente una captura de pantalla del logotipo o expórtalo como imagen.";
+
+export type FotoPreparada = {
+  /** Lo que sigue al pipeline: el recorte corregido como PNG, o el `src`
+   *  original intacto si no se tocó. */
+  src: string;
+  preAnalisis: PreAnalisis;
+  /** Instrumentación: proveedor, tiempo y costo. Local y gratis, pero medido. */
+  medicion: { proveedor: "pre-analisis-local"; ms: number; creditos: 0; dolares: 0 };
+};
+
+export async function prepararFoto(src: string): Promise<FotoPreparada> {
+  if (/^data:application\/pdf/i.test(src)) throw new Error(MOTIVO_PDF);
+  const t0 = performance.now();
+
+  const img = await cargarImagen(src);
+  const escala = Math.min(
+    1,
+    LADO_MAXIMO_DE_ENTRADA / Math.max(img.naturalWidth, img.naturalHeight),
+  );
+  const ancho = Math.max(1, Math.round(img.naturalWidth * escala));
+  const alto = Math.max(1, Math.round(img.naturalHeight * escala));
+  const lienzo = document.createElement("canvas");
+  lienzo.width = ancho;
+  lienzo.height = alto;
+  const ctx = lienzo.getContext("2d", { willReadFrequently: true });
+  if (!ctx) throw new Error("El navegador no dio un lienzo 2D para leer la foto.");
+  ctx.imageSmoothingQuality = "high";
+  ctx.drawImage(img, 0, 0, ancho, alto);
+  const datos = ctx.getImageData(0, 0, ancho, alto);
+
+  const preAnalisis = preAnalizar({ data: datos.data, width: ancho, height: alto });
+
+  let salida = src;
+  if (preAnalisis.aplicado) {
+    const { width, height, data } = preAnalisis.imagen;
+    const c = document.createElement("canvas");
+    c.width = width;
+    c.height = height;
+    const cx = c.getContext("2d");
+    if (!cx) throw new Error("El navegador no dio un lienzo 2D para escribir el recorte.");
+    cx.putImageData(new ImageData(new Uint8ClampedArray(data), width, height), 0, 0);
+    salida = c.toDataURL("image/png");
+  }
+
+  return {
+    src: salida,
+    preAnalisis,
+    medicion: {
+      proveedor: "pre-analisis-local",
+      ms: performance.now() - t0,
+      creditos: 0,
+      dolares: 0,
+    },
+  };
+}

@@ -70,6 +70,12 @@ export type ArteAjustado = {
   /** Píxeles del PNG que se preparó para el sistema. */
   anchoPx: number;
   altoPx: number;
+  /** Clave de posición del catálogo del ERP (`linea+sublinea+clave`) contra la
+   *  que el ajuste del bordado resolvió la medida. Sin ella, la medida no está
+   *  amarrada a ninguna posición. */
+  posicionAjuste?: string;
+  /** Una persona fijó la medida a mano: el ajuste deja de encuadrar al máximo. */
+  medidaFijada?: boolean;
 };
 
 export type Eleccion = {
@@ -143,6 +149,11 @@ export type Partida = {
   renglones: RenglonTalla[];
   express: boolean;
   costoCintas: number;
+  /** Lo que se marcó en el carrito o en el cierre: si esta prenda lleva
+   *  bordado. `undefined` = nadie lo ha dicho; entonces se deduce de si ya
+   *  tiene bordados (`llevaBordado` en `bordado-para-todas.ts`). NO CAMBIA
+   *  NINGÚN CÁLCULO: lo que se cobra sigue saliendo de las elecciones. */
+  llevaBordado?: boolean;
 };
 
 export type Opciones = {

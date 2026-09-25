@@ -305,8 +305,10 @@ console.log("\n— La limpieza quita ruido y SÓLO ruido, y deja acta —");
       res.capas.length === (sinMotas?.capas.length ?? -1),
       `${res.capas.length} contra ${sinMotas?.capas.length}`,
     );
-    const rojoConMotas = res.capas.find((c) => c.hex === "#cc1c2c");
-    const rojoLimpio = sinMotas?.capas.find((c) => c.hex === "#cc1c2c");
+    /* El rojo EXACTO con el que se pintó (200, 30, 40): el color de cada capa es
+     * el del núcleo de su región, ya no el promedio de la caja de MMCQ (#cc1c2c). */
+    const rojoConMotas = res.capas.find((c) => c.hex === "#c81e28");
+    const rojoLimpio = sinMotas?.capas.find((c) => c.hex === "#c81e28");
     comprobar(
       "el punto chico pero intencional sobrevive: el área del rojo no se encogió",
       rojoConMotas !== undefined &&
@@ -404,7 +406,7 @@ console.log("\n— Las advertencias llevan la medida real, y lo que no es real l
     );
     comprobar(
       "el trazo delgado NO se borró: sigue en el SVG",
-      res.capas.some((c) => c.hex === "#cc1c2c"),
+      res.capas.some((c) => c.hex === "#c81e28"),
     );
   }
 

@@ -23,10 +23,18 @@
  */
 
 import { useSyncExternalStore } from "react";
-import { ajustarLogotipo, describirMaximo, esFallo } from "@/lib/ajuste-logo";
+import {
+  ajustarLogotipo,
+  clavePosicion,
+  describirMaximo,
+  esFallo,
+  posicionesDelModelo,
+} from "@/lib/ajuste-logo";
 import type { ArteVectorial, DecisionDeFondo } from "@/lib/arte-vectorial";
+import type { EleccionDelArte } from "@/lib/eleccion-del-arte";
+import type { SalidaDelPortal } from "@/components/erp/bordado/portal/PortalDelLogotipo";
 import { claveLogotipo, medidaServicio, POSICIONES_PREVIA } from "@/lib/bordado";
-import type { Eleccion, Partida, RenglonTalla } from "@/lib/calculo";
+import type { ArteAjustado, Eleccion, Partida, RenglonTalla } from "@/lib/calculo";
 import { digitalizacionesDe } from "@/lib/digitalizacion";
 import {
   armarFicha,
@@ -77,7 +85,39 @@ type DecisionesDelArte = {
    *  cierre diera la misma explicación a dos cosas que se arreglan distinto:
    *  una se arregla abriendo AJUSTAR LOGOTIPO, la otra no se arregla. */
   arte?: ArteVectorial | null;
+  /** QUÉ ARTE SE VA A BORDAR, decidido en la parada 3 del portal: el vector
+   *  aprobado o la alterna que viaja en su lugar, con su declaración. */
+  eleccion?: EleccionDelArte | null;
+  /** Lo que el portal entregó, entero. Sirve para que el ajuste, al volver a
+   *  abrirse, no pida otra vez las tres decisiones que ya se tomaron. Vive en
+   *  memoria: una recarga de la página vuelve a pedir el portal. */
+  salida?: SalidaDelPortal;
 };
+
+/* ── LO QUE DECIDIÓ EL AJUSTE, DENTRO DE LA ELECCIÓN ───────────────────────
+ *
+ * La medida, el aro, la clave, la posición del ERP contra la que se resolvió y
+ * si la medida la fijó una persona se escriben en `Eleccion.arte` —el pedido,
+ * tipo `ArteAjustado` de `calculo.ts`—, no en el estado de la pantalla: de ahí
+ * los leen la prenda, el carrito, la ficha, la firma y el PDF. */
+export const arteConAjuste = (e: Pick<Eleccion, "arte"> | null | undefined): ArteAjustado | null =>
+  e?.arte ?? null;
+
+/** Cuánto mide lo que se va a bordar, si el ajuste ya lo resolvió. */
+export function medidaDelAjuste(
+  e: Pick<Eleccion, "arte"> | null | undefined,
+): { anchoCm: number; altoCm: number; posicion: string } | null {
+  const a = arteConAjuste(e);
+  if (!a?.posicionAjuste || a.anchoCm == null || a.altoCm == null) return null;
+  return { anchoCm: a.anchoCm, altoCm: a.altoCm, posicion: a.posicionAjuste };
+}
+
+/** Lo que se dice cuando la prenda no tiene posiciones en el catálogo del ERP.
+ *  El ERP no hereda la posición de otra prenda ni convierte tallas: sin
+ *  medida no deja guardar y manda a Bordados (UscPedidosEdit.cs:2415,
+ *  :2469-2489). */
+export const SIN_POSICIONES_DEL_MODELO =
+  "Este modelo no tiene posiciones de bordado en el catálogo. Consulta a Bordados.";
 
 const decisiones = new Map<string, DecisionesDelArte>();
 const oyentes = new Set<() => void>();
@@ -133,14 +173,46 @@ export function recordarArteVectorial(
   });
 }
 
+/** La decisión de la parada 3 del portal para ESTE bordado. */
+export function recordarEleccionDelArte(
+  partidaId: string,
+  posicion: string,
+  eleccion: EleccionDelArte | null,
+): void {
+  guardar(claveDelBordado(partidaId, posicion), (d) => ({ ...d, eleccion }));
+}
+
+/** Lo que entregó el portal para ESTE bordado, con su elección del arte.
+ *  `undefined` lo olvida: entró un arte nuevo y el portal se vuelve a
+ *  recorrer. */
+export function recordarSalidaDelPortal(
+  partidaId: string,
+  posicion: string,
+  salida: SalidaDelPortal | undefined,
+): void {
+  guardar(claveDelBordado(partidaId, posicion), (d) => {
+    if (salida === undefined) {
+      const { salida: _s, eleccion: _e, ...resto } = d;
+      return resto;
+    }
+    return { ...d, salida, eleccion: salida.eleccion ?? null };
+  });
+}
+
+const CAMPOS: readonly (keyof DecisionesDelArte)[] = [
+  "fondo",
+  "mapa",
+  "arte",
+  "eleccion",
+  "salida",
+];
+
 function guardar(clave: string, f: (d: DecisionesDelArte) => DecisionesDelArte): void {
   const antes = decisiones.get(clave) ?? { fondo: null, mapa: null };
   const ahora = f(antes);
-  if (antes.fondo === ahora.fondo && antes.mapa === ahora.mapa && antes.arte === ahora.arte) {
-    /* Y el `undefined` no se confunde con el `null`: si el campo se estrenó,
-     * hay cambio aunque los dos valores «no sean nada». */
-    if ("arte" in antes === "arte" in ahora) return;
-  }
+  /* Y el `undefined` no se confunde con el `null`: si el campo se estrenó,
+   * hay cambio aunque los dos valores «no sean nada». */
+  if (CAMPOS.every((k) => antes[k] === ahora[k] && k in antes === k in ahora)) return;
   decisiones.delete(clave);
   decisiones.set(clave, ahora);
   while (decisiones.size > MAX_BORDADOS) {
@@ -153,6 +225,16 @@ function guardar(clave: string, f: (d: DecisionesDelArte) => DecisionesDelArte):
 
 export const decisionesDe = (partidaId: string, posicion: string): DecisionesDelArte =>
   decisiones.get(claveDelBordado(partidaId, posicion)) ?? { fondo: null, mapa: null };
+
+/** El bordado cambió de lugar en la prenda: lo decidido sobre su arte se va
+ *  con él. Sin esto, mover el logotipo del pecho izquierdo al derecho dejaba
+ *  el fondo, los hilos y el vector anotados contra un lugar ya vacío. */
+export function moverDecisiones(partidaId: string, desde: string, hacia: string): void {
+  const d = decisiones.get(claveDelBordado(partidaId, desde));
+  if (!d || desde === hacia) return;
+  decisiones.delete(claveDelBordado(partidaId, desde));
+  guardar(claveDelBordado(partidaId, hacia), () => d);
+}
 
 /** Repinta la pantalla del cierre cuando se decide algo del arte. */
 export function useDecisionesDelArte(): number {
@@ -281,8 +363,6 @@ function posicionesYPendientes(logo: LogotipoDelPedido): {
 } {
   const posiciones: PosicionDeLaFicha[] = [];
   const pendientes: string[] = [];
-  const medida = medidaDeEntrada(logo.eleccion);
-
   for (const uso of logo.usos) {
     const prenda = uso.partida.descripcion || uso.partida.modelo;
     const generico = genericoDeSku(uso.renglon.sku);
@@ -291,12 +371,41 @@ function posicionesYPendientes(logo: LogotipoDelPedido): {
       grupo: uso.partida.modelo || null,
       talla: uso.renglon.talla,
     };
+    /* LA MEDIDA Y LA POSICIÓN SON LAS DE ESTE USO, y si el ajuste del bordado
+     * ya las resolvió, son las suyas: la posición del ERP de ESTA prenda, no
+     * la representativa del flujo rápido. Así el papel y la pantalla hablan
+     * del mismo bordado. */
+    const medida = medidaDeEntrada(uso.eleccion);
+    /* Sólo si esa posición es DE ESTA PRENDA: «el mismo bordado para todas»
+     * copia la elección entera a otras familias, y la posición resuelta en
+     * un polo no es la de una bata. */
+    const delAjuste = medidaDelAjuste(uso.eleccion)?.posicion;
+    const posicionDelUso =
+      delAjuste && posicionesDelModelo(generico).some((p) => clavePosicion(p) === delAjuste)
+        ? delAjuste
+        : uso.posicion;
+
+    /* SIN POSICIONES DEL MODELO NO SE AJUSTA CONTRA LAS DE OTRA PRENDA. */
+    if (generico && posicionesDelModelo(generico).length === 0) {
+      const descripcion = descripcionDePosicion(uso.posicion);
+      posiciones.push({
+        ...base,
+        posicion: descripcion ? `${uso.posicion} · ${descripcion}` : uso.posicion,
+        tipo: generico || null,
+        medidaFinal: null,
+        maximoAplicado: null,
+        aro: null,
+        validada: false,
+      });
+      pendientes.push(`${prenda} · talla ${uso.renglon.talla}: ${SIN_POSICIONES_DEL_MODELO}`);
+      continue;
+    }
 
     const resultado = medida
       ? ajustarLogotipo({
           anchoCm: medida.ancho,
           altoCm: medida.alto,
-          posicion: uso.posicion,
+          posicion: posicionDelUso,
           talla: uso.renglon.talla,
           modelo: generico,
           /* 1 = bordado en la numeración del ERP (`Id_TipoLogo`), igual que en
@@ -367,15 +476,23 @@ export function entradaDeFicha(
    * recepción se abre una vez— y valen para la ficha entera: es el mismo
    * archivo. Se toma el primero que los tenga en vez de exigirlos en todos,
    * que sería pedir la misma decisión cinco veces. */
+  /* Primero lo que el pedido ya guarda en la elección —sobrevive a una
+   * recarga—; después, lo que se anotó en memoria. */
   const fondo =
-    logo.usos.map((u) => decisionesDe(u.partida.id, u.posicion).fondo).find(Boolean) ?? null;
+    logo.usos
+      .map((u) => u.eleccion.fondo ?? decisionesDe(u.partida.id, u.posicion).fondo)
+      .find(Boolean) ?? null;
   const mapa =
-    logo.usos.map((u) => decisionesDe(u.partida.id, u.posicion).mapa).find(Boolean) ?? null;
+    logo.usos
+      .map((u) => u.eleccion.mapaHilos ?? decisionesDe(u.partida.id, u.posicion).mapa)
+      .find(Boolean) ?? null;
+  const eleccionDelArte = eleccionDelArteDe(logo);
 
   return {
     codigo: logo.codigo,
     tecnica: e.tipo,
-    imagen: { original: logo.arte, recortada: null, tolerancia: null },
+    /* Lo que viaja en lugar del vector, cuando una persona lo rechazó. */
+    imagen: { original: logo.arte, recortada: eleccionDelArte?.png ?? null, tolerancia: null },
     tamano: {
       nombre: e.tamano,
       ancho: servicio?.ancho ?? null,
@@ -390,6 +507,7 @@ export function entradaDeFicha(
     catalogoTelasIncompleto: !CATALOGO_REAL_CARGADO,
     fondo,
     mapa,
+    eleccionDelArte,
     digitalizacion: {
       requerida: digitalizacion != null,
       tamanoAmarrado: digitalizacion?.tamano ?? null,
@@ -418,8 +536,17 @@ export function fichasDelPedido(partidas: readonly Partida[]): FichaLogotipo[] {
  * las dos frases sería mentira. */
 export type ArteParaDiseno =
   | { estado: "vector"; arte: ArteVectorial }
-  | { estado: "sin-vectorizar" }
+  /** `eleccion` dice POR QUÉ no hay vector: el trazo no salió, o salió y una
+   *  persona lo rechazó. Son dos cosas distintas y se imprimen distinto. */
+  | { estado: "sin-vectorizar"; eleccion: EleccionDelArte | null }
   | { estado: "sin-portal" };
+
+/** La decisión de la parada 3 del primer uso que la tenga. */
+function eleccionDelArteDe(logo: LogotipoDelPedido): EleccionDelArte | null {
+  return (
+    logo.usos.map((u) => decisionesDe(u.partida.id, u.posicion).eleccion).find(Boolean) ?? null
+  );
+}
 
 /** El arte del logotipo, tomado del uso que lo haya trazado. Igual que el
  *  fondo y los hilos: el portal se abre UNA vez por emblema y lo que decidió
@@ -430,7 +557,9 @@ function arteDelPedido(logo: LogotipoDelPedido): ArteParaDiseno {
   const vistos = logo.usos.map((u) => decisionesDe(u.partida.id, u.posicion));
   const conVector = vistos.find((d) => d.arte != null)?.arte;
   if (conVector) return { estado: "vector", arte: conVector };
-  if (vistos.some((d) => "arte" in d)) return { estado: "sin-vectorizar" };
+  if (vistos.some((d) => "arte" in d)) {
+    return { estado: "sin-vectorizar", eleccion: eleccionDelArteDe(logo) };
+  }
   return { estado: "sin-portal" };
 }
 

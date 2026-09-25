@@ -15,7 +15,10 @@
  * NADA SE APLICA POR HABER SIDO CALCULADO. Cada salida automática llega como
  * propuesta, con su confianza, junto al original, y entra con un toque. Son
  * tres toques de punta a punta —confirmar el recorte, decidir el fondo,
- * confirmar el vector— y ninguno se fusiona con otro ni viene preseleccionado.
+ * aprobar el vector— y ninguno se fusiona con otro ni viene preseleccionado.
+ * Si el vector se RECHAZA son cuatro: el tercero rechaza y el cuarto elige cuál de las dos
+ * imágenes viaja en su lugar (el recorte del paso 1 o el logotipo del paso 2).
+ * Lo elegido sale en `SalidaDelPortal.eleccion`, marcado como no aprobado.
  * Se pueden contar en `data-taps`, y la prueba de Playwright los cuenta.
  *
  * ── POR QUÉ EL ORDEN ES ÉSTE ───────────────────────────────────────────────
@@ -64,12 +67,25 @@ import {
 } from "./propuesta";
 import { EncontreTuLogo } from "./EncontreTuLogo";
 import { ConFondoOSinFondo, FONDO_POR_OMISION } from "./ConFondoOSinFondo";
-import { AsiQuedaLimpio, SinVectorizar, Trazando, type Vectorizado } from "./AsiQuedaLimpio";
+import {
+  AsiQuedaLimpio,
+  SinVectorizar,
+  Trazando,
+  type Alterna,
+  type Vectorizado,
+} from "./AsiQuedaLimpio";
+import {
+  declaracionDelArte,
+  medirConfianzaDelVector,
+  type ArteElegido,
+  type EleccionDelArte,
+  type EstadoDeLaConfianza,
+} from "@/lib/eleccion-del-arte";
 
 /** Se reexporta porque ahora viaja DENTRO de `SalidaDelPortal`: quien monta el
  *  paquete para Diseño tiene que poder nombrar el tipo de lo que recibe sin
  *  importar una parada de la pantalla. */
-export type { Vectorizado };
+export type { Vectorizado, EleccionDelArte };
 import { EstosSonLosHilos } from "./EstosSonLosHilos";
 import { AntesYDespues } from "./AntesYDespues";
 import { Rotulo } from "./piezas";
@@ -104,6 +120,12 @@ export type SalidaDelPortal = {
    *  viaja a Diseño; no se limpia en el camino. */
   marca: typeof SIN_VECTORIZAR | null;
   recortePng: string;
+  /** QUÉ ARTE SE VA A BORDAR, y si es un vector aprobado. Es la decisión de
+   *  la parada 3: aprobar el vector, o rechazarlo y mandar el recorte del
+   *  paso 1 o el logotipo del paso 2. Cuando no es `vector-aprobado`, `marca`
+   *  viene en `SIN_VECTORIZAR` y `eleccion.declaracion` trae la frase que
+   *  tienen que imprimir la ficha, el PDF y la entrega a Diseño. */
+  eleccion: EleccionDelArte;
   toques: number;
 };
 
@@ -142,9 +164,12 @@ export function PortalDelLogotipo({
   const [vector, setVector] = useState<Vectorizado | null>(null);
   const [motivoDelFallo, setMotivoDelFallo] = useState<string | null>(null);
   const [fidelidad, setFidelidad] = useState<Fidelidad | null>(null);
+  const [confianza, setConfianza] = useState<EstadoDeLaConfianza | null>(null);
   const [capaResaltada, setCapaResaltada] = useState<string | null>(null);
   const [confirmado, setConfirmado] = useState(false);
   const [marcado, setMarcado] = useState(false);
+  const [rechazado, setRechazado] = useState(false);
+  const [elegida, setElegida] = useState<Alterna | null>(null);
   const [correcciones, setCorrecciones] = useState<Correccion[]>([]);
   const [toques, setToques] = useState(0);
 
@@ -280,6 +305,14 @@ export function PortalDelLogotipo({
             motivo: compilado.encaje.motivo,
           });
 
+          /* LA CONFIANZA TAMBIÉN LLEGA DETRÁS: rasteriza el SVG y lo compara
+           * contra el recorte (`src/lib/vector/confianza.ts`). Mientras vuelve,
+           * la pantalla dice «midiendo…»; nunca un número de relleno. */
+          setConfianza({ estado: "midiendo" });
+          void medirConfianzaDelVector(recortes.pixeles, compilado).then((c) => {
+            if (vivo) setConfianza(c);
+          });
+
           /* LA FIDELIDAD LLEGA DETRÁS. Hay que rasterizar el SVG para medirla y
            * eso es otro viaje al canvas; hasta que vuelve, el sello dice
            * «comparando», nunca «fiel». */
@@ -324,9 +357,24 @@ export function PortalDelLogotipo({
     };
   }, [parada, recortes, decision, posicion]);
 
-  /* ── 5. Confirmar el vector · TOQUE 3 ─────────────────────────────────── */
+  /** Las dos imágenes que pueden viajar si se rechaza el vector. */
+  const alternas = useMemo(() => {
+    if (!recortes) return null;
+    const fondoDelPasoDos = decision ?? FONDO_POR_OMISION;
+    return {
+      recorteOriginal: recortes.conFondo,
+      pasoDos: fondoDelPasoDos === "quitado" ? recortes.sinFondo : recortes.conFondo,
+      fondoDelPasoDos,
+    };
+  }, [recortes, decision]);
+
+  /* ── 5. Aprobar el vector · TOQUE 3 ───────────────────────────────────── */
   const salida = useCallback(
-    (marca: typeof SIN_VECTORIZAR | null, toquesFinales: number): SalidaDelPortal | null => {
+    (
+      marca: typeof SIN_VECTORIZAR | null,
+      toquesFinales: number,
+      arte: ArteElegido,
+    ): SalidaDelPortal | null => {
       if (!propuestas || !caja || !recortes) return null;
       /* SIN TOCAR NADA, EL ARTE VA SIN FONDO. Antes el respaldo era
        * «conservado», que era el lado seguro cuando el estado inicial lo ponía
@@ -349,6 +397,22 @@ export function PortalDelLogotipo({
           (quedo === "quitado" && propuestas.fondo.propuesta === "quitar") ||
           (quedo === "conservado" && propuestas.fondo.propuesta === "dejar"),
       };
+      const medida = confianza?.estado === "medida" ? confianza.valor : null;
+      const png =
+        arte === "recorte-original" || arte === "trazo-fallido"
+          ? recortes.conFondo
+          : arte === "logotipo-paso-2"
+            ? (alternas?.pasoDos ?? recortes.conFondo)
+            : null;
+      const eleccion: EleccionDelArte = {
+        arte,
+        confianzaDelVector: medida?.confianza ?? null,
+        veredictoDelVector: medida?.veredicto ?? null,
+        vectorRechazado: rechazado,
+        png,
+        declaracion: declaracionDelArte(arte, medida?.confianza ?? null),
+        en: new Date().toISOString(),
+      };
       return {
         svg: marca ? null : (vector?.svg ?? null),
         anchoMm: marca ? null : (vector?.anchoMm ?? null),
@@ -360,25 +424,57 @@ export function PortalDelLogotipo({
         correcciones,
         marca,
         recortePng: recortes.conFondo,
+        eleccion,
         toques: toquesFinales,
       };
     },
-    [propuestas, caja, recortes, decision, vector, fidelidad, correcciones],
+    [
+      propuestas,
+      caja,
+      recortes,
+      decision,
+      vector,
+      fidelidad,
+      correcciones,
+      confianza,
+      alternas,
+      rechazado,
+    ],
   );
 
   const confirmarVector = useCallback(() => {
     const t = toques + 1;
     setToques(t);
     setConfirmado(true);
-    const s = salida(null, t);
+    const s = salida(null, t, "vector-aprobado");
     if (s) alConfirmar?.(s);
   }, [toques, salida, alConfirmar]);
+
+  /* RECHAZAR NO DECIDE NADA TODAVÍA: es un toque propio que abre las dos
+   * alternas. No sale nada del portal hasta que se elige una de ellas o se
+   * aprueba el vector después de todo. */
+  const rechazarVector = useCallback(() => {
+    unToque();
+    setRechazado(true);
+  }, [unToque]);
+
+  const elegirAlterna = useCallback(
+    (a: Alterna) => {
+      const t = toques + 1;
+      setToques(t);
+      setElegida(a);
+      setMarcado(true);
+      const s = salida(SIN_VECTORIZAR, t, a);
+      if (s) alConfirmar?.(s);
+    },
+    [toques, salida, alConfirmar],
+  );
 
   const seguirSinVectorizar = useCallback(() => {
     const t = toques + 1;
     setToques(t);
     setMarcado(true);
-    const s = salida(SIN_VECTORIZAR, t);
+    const s = salida(SIN_VECTORIZAR, t, "trazo-fallido");
     if (s) alConfirmar?.(s);
   }, [toques, salida, alConfirmar]);
 
@@ -422,6 +518,9 @@ export function PortalDelLogotipo({
       data-parada={parada}
       data-taps={toques}
       data-marca={marcado ? SIN_VECTORIZAR : ""}
+      data-arte={
+        confirmado ? "vector-aprobado" : elegida ? elegida : marcado ? "trazo-fallido" : ""
+      }
       className="@container"
     >
       <div
@@ -507,13 +606,19 @@ export function PortalDelLogotipo({
 
           {parada === "arte" && recortes && (
             <>
-              {vector ? (
+              {vector && confianza && alternas ? (
                 <AsiQuedaLimpio
                   vector={vector}
                   fidelidad={fidelidad}
                   capaResaltada={capaResaltada}
+                  confianza={confianza}
+                  alternas={alternas}
                   confirmado={confirmado}
+                  rechazado={rechazado}
+                  elegida={elegida}
                   alConfirmar={confirmarVector}
+                  alRechazar={rechazarVector}
+                  alElegirAlterna={elegirAlterna}
                 />
               ) : motivoDelFallo ? (
                 <SinVectorizar
@@ -558,12 +663,19 @@ export function PortalDelLogotipo({
                   nota: "El original, en el mismo encuadre del recorte, para que los dos lados coincidan.",
                 }
               : {})}
+            /* LO QUE SE COMPARA ES LO QUE VIAJA. Si se rechazó el vector y se
+             * eligió una alterna, el «después» deja de ser el vector: es la
+             * imagen elegida, y el rótulo lo dice. */
             despues={
-              vector
-                ? `data:image/svg+xml;utf8,${encodeURIComponent(vector.svg)}`
-                : (recortes?.sinFondo ?? null)
+              elegida && alternas
+                ? elegida === "recorte-original"
+                  ? alternas.recorteOriginal
+                  : alternas.pasoDos
+                : vector
+                  ? `data:image/svg+xml;utf8,${encodeURIComponent(vector.svg)}`
+                  : (recortes?.sinFondo ?? null)
             }
-            rotuloDespues={vector ? "Ya en vectores" : "Recortado"}
+            rotuloDespues={elegida ? "Sin vectorizar" : vector ? "Ya en vectores" : "Recortado"}
           />
 
           <div className="rounded-2xl border border-border bg-card p-3">
@@ -600,7 +712,12 @@ export function PortalDelLogotipo({
               data-testid="marca-sin-vectorizar"
               className="rounded-2xl border-2 border-warning/60 bg-card p-3 text-[12px] font-bold text-foreground"
             >
-              Este arte viaja marcado <span className="font-mono">sin-vectorizar</span>.
+              Este arte viaja marcado <span className="font-mono">sin-vectorizar</span>
+              {elegida === "recorte-original"
+                ? ": se rechazó el vector y va el recorte original del paso 1."
+                : elegida === "logotipo-paso-2"
+                  ? ": se rechazó el vector y va el logotipo del paso 2."
+                  : "."}
             </p>
           )}
         </aside>

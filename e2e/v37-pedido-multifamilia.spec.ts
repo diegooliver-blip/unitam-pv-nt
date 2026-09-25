@@ -142,7 +142,13 @@ test("un pedido de tres familias llega al bordado y lo termina", async ({ page }
   await capturar(page, info, "1-las-tres-prendas-en-el-carrito");
 
   /* ── AL BORDADO ────────────────────────────────────────────────────────── */
-  await page.getByRole("button", { name: /Personalizar el bordado/i }).click();
+  /* El avance del catálogo es el carrito; desde ahí se abre el estudio. Sin
+   * prendas marcadas, el estudio pregunta cuál se borda. */
+  await page.getByRole("button", { name: /Ver carrito y continuar/i }).click();
+  await page
+    .getByRole("dialog", { name: "Carrito del pedido" })
+    .getByRole("button", { name: /Personalizar el bordado/i })
+    .click();
   await expect(page.getByRole("heading", { name: /personaliza el bordado/i })).toBeVisible();
   await capturar(page, info, "2-el-estudio-abierto-con-tres-prendas");
 

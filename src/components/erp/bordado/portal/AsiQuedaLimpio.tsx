@@ -18,7 +18,7 @@
  * medida que las disparó; aquí no se reescriben, se enseñan.
  */
 
-import { Loader2, Ruler, Shapes } from "lucide-react";
+import { Check, Loader2, Ruler, Shapes, X } from "lucide-react";
 import type { Advertencia, CapaDeColor, Fidelidad, Lienzo } from "@/lib/arte-vectorial";
 import {
   Advertencias,
@@ -28,8 +28,13 @@ import {
   SelloDeFidelidad,
   Titulo,
 } from "./piezas";
-import { aDataUrl, resaltar } from "./estilos";
-import { Check } from "lucide-react";
+import { aDataUrl, DAMERO, resaltar } from "./estilos";
+import {
+  NOMBRE_DEL_ARTE,
+  type ArteElegido,
+  type EstadoDeLaConfianza,
+  type VeredictoDeConfianza,
+} from "@/lib/eleccion-del-arte";
 
 /** Una marca por centímetro a lo largo del lienzo. Diez milímetros es el paso
  *  con el que se habla de bordado en mostrador ("de ocho centímetros"), no el
@@ -85,19 +90,45 @@ export type Vectorizado = {
   motivo: string;
 };
 
+/** Las dos alternas al vector, con la imagen que viajaría si se eligen. */
+export type Alternas = {
+  /** El recorte del paso 1, con su fondo: los píxeles del original. */
+  recorteOriginal: string;
+  /** El logotipo como quedó en el paso 2, con la decisión de fondo aplicada. */
+  pasoDos: string;
+  /** Qué se decidió en el paso 2, para decirlo junto a la miniatura. */
+  fondoDelPasoDos: "quitado" | "conservado";
+};
+
+export type Alterna = Extract<ArteElegido, "recorte-original" | "logotipo-paso-2">;
+
 export function AsiQuedaLimpio({
   vector,
   fidelidad,
   capaResaltada,
+  confianza,
+  alternas,
   confirmado,
+  rechazado,
+  elegida,
   alConfirmar,
+  alRechazar,
+  alElegirAlterna,
 }: {
   vector: Vectorizado;
   fidelidad: Fidelidad | null;
   capaResaltada: string | null;
+  confianza: EstadoDeLaConfianza;
+  alternas: Alternas;
   confirmado: boolean;
+  rechazado: boolean;
+  /** La alterna que ya se eligió, si se eligió. */
+  elegida: Alterna | null;
   alConfirmar: () => void;
+  alRechazar: () => void;
+  alElegirAlterna: (a: Alterna) => void;
 }) {
+  const decidido = confirmado || elegida !== null;
   const maxAncho = vector.lienzo.maxAnchoMm ?? vector.anchoMm;
   const maxAlto = vector.lienzo.maxAltoMm ?? vector.altoMm;
 
@@ -105,7 +136,9 @@ export function AsiQuedaLimpio({
     <section data-testid="parada-vector" className="space-y-3">
       <header className="flex flex-wrap items-center justify-between gap-2">
         <Titulo>Así queda limpio</Titulo>
-        <MarcaDePropuesta confianza={null} />
+        <MarcaDePropuesta
+          confianza={confianza.estado === "medida" ? confianza.valor.confianza : null}
+        />
       </header>
 
       {/* EL LIENZO NO CRECE SIN LÍMITE. Dejarlo al ancho de la columna lo volvía
@@ -201,22 +234,218 @@ export function AsiQuedaLimpio({
       <SelloDeFidelidad fidelidad={fidelidad} />
       <Advertencias lista={vector.advertencias} />
 
-      <div className="flex flex-wrap items-center gap-2">
-        <BotonGrande onClick={alConfirmar} testid="confirmar-vector" disabled={confirmado}>
-          {confirmado ? (
-            <>
-              <Check className="size-5" aria-hidden />
-              Vector confirmado
-            </>
-          ) : (
-            <>
-              <Shapes className="size-5" aria-hidden />
-              Sí, este es el arte
-            </>
-          )}
-        </BotonGrande>
+      <IndicadorDeConfianza confianza={confianza} />
+
+      {/* LA DECISIÓN, DOS BOTONES Y NINGUNO PUESTO. Aprobar es la vía
+       * recomendada y por eso va primero y en azul; rechazar se ve igual de
+       * grande, porque esconderlo sería decidir por quien atiende. Sin una de
+       * las dos no sale nada del portal: no hay decisión por omisión. */}
+      <div
+        data-testid="decision-del-vector"
+        data-estado={
+          confirmado ? "aprobado" : elegida ? elegida : rechazado ? "rechazado" : "sin-decidir"
+        }
+        className="space-y-3 rounded-2xl border-2 border-border bg-card p-3"
+      >
+        <Rotulo>¿Este es el arte que se va a bordar?</Rotulo>
+        {confianza.estado === "medida" && confianza.valor.veredicto === "baja" && !decidido && (
+          <p
+            data-testid="sugerencia-confianza-baja"
+            className="rounded-xl border border-warning/60 bg-background p-2.5 text-[12px] leading-snug text-foreground"
+          >
+            La confianza del vector es baja. Si no se parece al original, puede rechazarlo y mandar
+            el recorte. Aun así, el vector es lo recomendado: Diseño trabaja mucho más rápido con
+            él.
+          </p>
+        )}
+        <div className="flex flex-wrap items-center gap-2">
+          <BotonGrande onClick={alConfirmar} testid="confirmar-vector" disabled={decidido}>
+            {confirmado ? (
+              <>
+                <Check className="size-5" aria-hidden />
+                Vector aprobado
+              </>
+            ) : (
+              <>
+                <Shapes className="size-5" aria-hidden />
+                Aprobar vector
+              </>
+            )}
+          </BotonGrande>
+          <BotonGrande
+            onClick={alRechazar}
+            tono="segundo"
+            testid="rechazar-vector"
+            disabled={decidido || rechazado}
+          >
+            <X className="size-5" aria-hidden />
+            {rechazado ? "Vector rechazado" : "Rechazar vector"}
+          </BotonGrande>
+          <span className="text-[11px] font-bold text-muted-foreground">
+            Lo recomendado: aprobar el vector
+          </span>
+        </div>
+
+        {rechazado && (
+          <div data-testid="alternas-del-arte" className="space-y-2">
+            <p className="text-[12px] leading-snug text-foreground">
+              <span className="font-bold">¿Qué arte se manda entonces?</span> Lo que elija viaja
+              marcado <span className="font-mono">sin-vectorizar</span>: no es un vector aprobado y
+              así se declara.
+              {!decidido && " Si cambia de opinión, todavía puede aprobar el vector."}
+            </p>
+            <div className="grid grid-cols-2 gap-2">
+              {(
+                [
+                  {
+                    id: "recorte-original",
+                    img: alternas.recorteOriginal,
+                    boton: "Usar el recorte original",
+                    nota: "Como quedó en el paso 1, con su fondo.",
+                  },
+                  {
+                    id: "logotipo-paso-2",
+                    img: alternas.pasoDos,
+                    boton: "Usar el logotipo del paso 2",
+                    nota:
+                      alternas.fondoDelPasoDos === "quitado"
+                        ? "Como quedó en el paso 2, sin fondo."
+                        : "Como quedó en el paso 2: ahí se dejó el fondo.",
+                  },
+                ] as const
+              ).map((a) => (
+                <div
+                  key={a.id}
+                  data-testid={`alterna-${a.id}`}
+                  data-elegida={elegida === a.id ? "si" : "no"}
+                  className={`flex flex-col gap-2 rounded-2xl border-2 p-2 ${
+                    elegida === a.id ? "border-azure bg-azure-soft" : "border-border bg-background"
+                  }`}
+                >
+                  <div
+                    className="grid aspect-[4/3] place-items-center overflow-hidden rounded-xl border border-border p-2"
+                    style={DAMERO}
+                  >
+                    <img
+                      src={a.img}
+                      alt={a.nota}
+                      data-testid={`miniatura-${a.id}`}
+                      className="max-h-full max-w-full object-contain"
+                    />
+                  </div>
+                  <p className="text-[11px] leading-snug text-muted-foreground">{a.nota}</p>
+                  <BotonGrande
+                    onClick={() => alElegirAlterna(a.id)}
+                    tono={elegida === a.id ? "principal" : "segundo"}
+                    testid={`usar-${a.id}`}
+                    disabled={decidido}
+                  >
+                    {elegida === a.id ? <Check className="size-5" aria-hidden /> : null}
+                    {a.boton}
+                  </BotonGrande>
+                </div>
+              ))}
+            </div>
+            {elegida && (
+              <p
+                data-testid="arte-elegido"
+                className="rounded-xl border-2 border-warning/60 bg-background p-2.5 text-[12px] font-bold text-foreground"
+              >
+                Viaja: {NOMBRE_DEL_ARTE[elegida]}. No es un vector aprobado.
+              </p>
+            )}
+          </div>
+        )}
       </div>
     </section>
+  );
+}
+
+const VEREDICTO_DE_CONFIANZA: Readonly<
+  Record<VeredictoDeConfianza, { texto: string; clase: string }>
+> = {
+  alta: { texto: "Confianza alta", clase: "border-success/50 text-success" },
+  media: { texto: "Confianza media", clase: "border-warning/60 text-warning-foreground" },
+  baja: { texto: "Confianza baja", clase: "border-destructive/50 text-destructive" },
+};
+
+/** QUÉ TAN SEGURO ESTÁ EL SISTEMA DE ESTE VECTOR. Con número sólo cuando hay
+ *  medición; sin ella dice «sin medir» y por qué, en vez de un porcentaje. */
+function IndicadorDeConfianza({ confianza }: { confianza: EstadoDeLaConfianza }) {
+  if (confianza.estado === "midiendo") {
+    return (
+      <div
+        data-testid="confianza-del-vector"
+        data-estado="midiendo"
+        aria-live="polite"
+        className="rounded-2xl border-2 border-dashed border-border bg-card p-3"
+      >
+        <p className="flex flex-wrap items-center gap-2 text-[13px] font-bold text-foreground">
+          Confianza del vector
+          <span className="font-mono tabular-nums text-muted-foreground">midiendo…</span>
+        </p>
+        <p className="mt-1 text-[12px] leading-snug text-muted-foreground">
+          Se está comparando el vector contra el recorte. Mientras tanto no hay número.
+        </p>
+      </div>
+    );
+  }
+  if (confianza.estado === "pendiente") {
+    return (
+      <div
+        data-testid="confianza-del-vector"
+        data-estado="pendiente"
+        className="rounded-2xl border-2 border-dashed border-warning/60 bg-card p-3"
+      >
+        <p className="flex flex-wrap items-center gap-2 text-[13px] font-bold text-foreground">
+          Confianza del vector
+          <span className="font-mono tabular-nums text-muted-foreground">sin medir</span>
+          <span className="rounded-full border border-warning/60 px-1.5 py-0.5 text-[10px] text-warning-foreground">
+            pendiente
+          </span>
+        </p>
+        <p className="mt-1 text-[12px] leading-snug text-muted-foreground">{confianza.motivo}</p>
+      </div>
+    );
+  }
+  const c = confianza.valor;
+  const v = VEREDICTO_DE_CONFIANZA[c.veredicto];
+  const componentes = Object.entries(c.desglose);
+  return (
+    <div
+      data-testid="confianza-del-vector"
+      data-estado="medida"
+      data-veredicto={c.veredicto}
+      data-confianza={String(Math.round(c.confianza * 100))}
+      className={`rounded-2xl border-2 bg-card p-3 ${v.clase}`}
+    >
+      <p className="flex flex-wrap items-baseline gap-2 text-[13px] font-bold">
+        Confianza del vector
+        <span className="font-mono text-[22px] tabular-nums text-foreground">
+          {Math.round(c.confianza * 100)} %
+        </span>
+        <span>· {v.texto}</span>
+      </p>
+      {c.motivos.length > 0 && (
+        <ul className="mt-1 list-disc space-y-0.5 pl-4 text-[12px] leading-snug text-foreground">
+          {c.motivos.map((m) => (
+            <li key={m}>{m}</li>
+          ))}
+        </ul>
+      )}
+      {componentes.length > 0 && (
+        <dl className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-muted-foreground">
+          {componentes.map(([k, n]) => (
+            <div key={k} className="flex gap-1">
+              <dt>{k}</dt>
+              <dd className="font-mono font-bold tabular-nums text-foreground">
+                {Math.round(n * 100)} %
+              </dd>
+            </div>
+          ))}
+        </dl>
+      )}
+    </div>
   );
 }
 

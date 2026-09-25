@@ -47,9 +47,13 @@ const CLASES = clasesConPrendas();
 
 export function Paso2Prendas({
   onContinuar,
+  onVerCarrito,
   onAtras,
 }: {
-  onContinuar: () => void;
+  /** Al estudio de bordado, con la prenda que se quiere personalizar. */
+  onContinuar: (partida?: string) => void;
+  /** Abre el carrito: ahí se decide qué lleva bordado y se pasa a pagar. */
+  onVerCarrito?: (() => void) | undefined;
   onAtras: () => void;
 }) {
   const { encabezado, partidas, agregarPartida, eliminarPartida } = usePedido();
@@ -438,13 +442,18 @@ export function Paso2Prendas({
           <ArrowLeft className="size-4" />
           Atrás
         </button>
+        {/* EL AVANCE ES EL CARRITO, NO EL BORDADO. Ahí se ve el pedido
+         * completo, se marca qué prendas llevan bordado y se pasa a pagar.
+         * Bordar sigue a un toque —«Personalizar» en la ficha de la prenda o
+         * en el carrito—, pero ya no es el único camino hacia adelante. */}
         <button
           type="button"
-          onClick={onContinuar}
+          onClick={() => (onVerCarrito ? onVerCarrito() : onContinuar())}
           disabled={partidas.length === 0}
           className="touch press cta-primario inline-flex flex-1 items-center justify-center gap-2 rounded-xl px-6 text-base font-bold text-primary-foreground shadow-[var(--shadow-glow)] disabled:cursor-not-allowed disabled:bg-muted disabled:bg-none disabled:text-muted-foreground disabled:shadow-none"
         >
-          Personalizar el bordado
+          <ShoppingCart className="size-5" />
+          Ver carrito y continuar
           <ArrowRight className="flecha size-5" strokeWidth={2.5} />
         </button>
       </div>
@@ -497,7 +506,8 @@ export function Paso2Prendas({
                 }}
                 onIrCerrar={() => {
                   setRenoAbierto(false);
-                  onContinuar();
+                  if (onVerCarrito) onVerCarrito();
+                  else onContinuar();
                 }}
               />
             </div>
@@ -513,7 +523,7 @@ export function Paso2Prendas({
           onCerrar={() => setAbierto(null)}
           onAgregar={(renglones, irABordado, origen) => {
             volarAlCarrito(origen);
-            agregarPartida({
+            const id = agregarPartida({
               modelo: abierto.sku,
               descripcion: abierto.descripcion,
               color: abierto.color,
@@ -526,7 +536,9 @@ export function Paso2Prendas({
               costoCintas: 0,
             });
             setAbierto(null);
-            if (irABordado) onContinuar();
+            /* «Al carrito» se queda en el catálogo para seguir agregando;
+             * solo «Personalizar» abre el estudio, y con ESTA prenda. */
+            if (irABordado) onContinuar(id);
           }}
         />
       )}

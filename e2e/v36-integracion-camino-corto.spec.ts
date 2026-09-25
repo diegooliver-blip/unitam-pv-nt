@@ -97,7 +97,7 @@ async function hastaElArte(page: Page) {
     .getByLabel(/Cantidad exacta talla/i)
     .first()
     .fill("1");
-  await page.getByRole("button", { name: "Al carrito" }).click();
+  await page.getByRole("button", { name: "Personalizar", exact: true }).click();
   await expect(page.getByRole("heading", { name: /personaliza el bordado/i })).toBeVisible();
 
   await page.getByTestId("parte-Pecho-izquierdo").click();

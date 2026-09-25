@@ -1,6 +1,20 @@
-import { ImageOff, ShoppingCart, Trash2, X } from "lucide-react";
-import { bordadosDeRenglon, piezasDe, subtotalPrendasDe } from "@/lib/calculo";
+import { ArrowRight, ImageOff, ShoppingCart, Trash2, X } from "lucide-react";
+import {
+  bordadosDeRenglon,
+  costoBordadoDe,
+  importeDe,
+  piezasDe,
+  subtotalPrendasDe,
+} from "@/lib/calculo";
+import { marcadasSinBordado } from "@/lib/bordado-para-todas";
+import { BordadoParaTodas, InterruptorBordado } from "@/components/SeleccionBordado";
 import { fotoDe } from "@/lib/fotos";
+import {
+  CLAVE_ARTE_DEL_CLIENTE,
+  esArteIncrustado,
+  nombreDeLogo,
+  urlArteLogo,
+} from "@/lib/logos-norte-url";
 import { useSalida } from "@/lib/motion";
 import { usePedido } from "@/lib/pedido-erp";
 import { formatoMXN } from "@/lib/precios";
@@ -19,18 +33,35 @@ import { SobreLaPantalla } from "@/components/SobreLaPantalla";
  * mover el paso en el que se iba. Por eso tampoco tiene un botón de "seguir":
  * se cierra y se sigue donde se estaba.
  *
- * LO QUE ENSEÑA Y LO QUE NO. Enseña lo capturado —partidas, piezas por talla,
- * bordados por renglón y el subtotal de prendas— y el total del pedido con su
- * IVA, que sale del mismo `calcularTotales` que cobra. NO enseña un desglose
- * de cargos ni un botón de cobrar: eso es el cierre, y tiene su pantalla.
+ * LO QUE ENSEÑA. El resumen completo de lo capturado —modelo, descripción,
+ * color, piezas por talla con su precio, bordados, importe de la partida— y
+ * el total del pedido con su IVA, que sale del mismo `calcularTotales` que
+ * cobra (la tasa es la de la sucursal: 16 % u 8 % en frontera). Aquí también
+ * se decide qué prendas llevan bordado y se copia uno solo a todas
+ * (`SeleccionBordado`).
  *
- * El subtotal de cada partida es SOLO PRENDAS —`subtotalPrendasDe`—, así que
- * los renglones nunca suman el total de abajo. Se dice con todas sus letras
- * en la etiqueta para que nadie lea una resta que no existe.
+ * «PAGAR AHORA» NO COBRA AQUÍ: lleva al cierre, que es donde se cobra. Si hay
+ * prendas marcadas con bordado sin definir, la ruta manda primero al estudio
+ * de bordado, sin saltarse ninguno de los seis toques.
+ *
+ * El importe de cada partida es `importeDe` (prendas + bordado + cargos de la
+ * partida). La digitalización es UNA VEZ POR PEDIDO y va en «Cargos», por
+ * eso los renglones no suman exactamente el total de abajo.
  */
 
-export function CarritoHoja({ abierto, onCerrar }: { abierto: boolean; onCerrar: () => void }) {
-  const { partidas, totales, eliminarPartida, folio } = usePedido();
+export function CarritoHoja({
+  abierto,
+  onCerrar,
+  onPagar,
+  onPersonalizar,
+}: {
+  abierto: boolean;
+  onCerrar: () => void;
+  onPagar?: (() => void) | undefined;
+  onPersonalizar?: ((partidaId?: string) => void) | undefined;
+}) {
+  const { partidas, totales, opciones, eliminarPartida, folio } = usePedido();
+  const faltanBordado = marcadasSinBordado(partidas).length;
   /* La hoja vive lo que dura su animación de salida, igual que la ficha de
    * producto: sin esto, cerrar es un corte seco. */
   const { montado, saliendo } = useSalida(abierto);
@@ -103,12 +134,27 @@ export function CarritoHoja({ abierto, onCerrar }: { abierto: boolean; onCerrar:
                    * viven (ver calculo.ts): la misma partida puede llevar IMSS
                    * en las M y CFE en las XL. Se resume por nombre para no
                    * pintar una lista de veinte líneas dentro del carrito. */
-                  const bordados = new Map<string, number>();
+                  /* El NOMBRE se lee y la IMAGEN se dibuja: el arte del
+                   * cliente viaja como data URL en `logoNombre`, y antes se
+                   * imprimía tal cual como nombre (`nombreDeLogo`). */
+                  const bordados = new Map<
+                    string,
+                    { nombre: string; mini: string | null; pzas: number }
+                  >();
                   for (const r of conPiezas) {
                     for (const e of bordadosDeRenglon(r)) {
-                      const nombre =
-                        e.modo === "texto" ? `“${e.texto.texto}”` : e.logoNombre || "Logotipo";
-                      bordados.set(nombre, (bordados.get(nombre) ?? 0) + r.cantidad);
+                      const texto = e.modo === "texto";
+                      const nombre = texto
+                        ? `“${e.texto.texto}”`
+                        : nombreDeLogo(e.logo, e.logoNombre, "Logotipo");
+                      const mini = texto ? null : miniaturaDeLogo(e.logo, e.logoNombre);
+                      const llave = `${nombre}|${mini?.length ?? 0}|${mini?.slice(-24) ?? ""}`;
+                      const ya = bordados.get(llave);
+                      bordados.set(llave, {
+                        nombre,
+                        mini,
+                        pzas: (ya?.pzas ?? 0) + r.cantidad,
+                      });
                     }
                   }
 
@@ -129,30 +175,81 @@ export function CarritoHoja({ abierto, onCerrar }: { abierto: boolean; onCerrar:
                         )}
 
                         <div className="min-w-0 flex-1">
+                          <p className="font-mono text-[10px] font-bold text-primary">{p.modelo}</p>
                           <p className="line-clamp-2 text-sm leading-snug font-bold text-foreground">
                             {p.descripcion}
                           </p>
-                          <p className="mt-0.5 text-xs text-muted-foreground">
-                            {piezasDe(p)} pzas ·{" "}
-                            {conPiezas.map((r) => `${r.cantidad}×${r.talla}`).join("  ")}
+                          <p className="text-[11px] text-muted-foreground">
+                            {p.color || "Color sin declarar"} · lista {p.lista} · {piezasDe(p)} pzas
                           </p>
+                          <ul className="mt-1 space-y-0.5 text-[11px] tabular-nums">
+                            {conPiezas.map((r) => (
+                              <li key={r.sku} className="flex justify-between gap-2">
+                                <span className="text-foreground">
+                                  {r.cantidad} × {r.talla}
+                                  {r.recorte ? " · recorte a manga corta" : ""}
+                                </span>
+                                <span className="text-muted-foreground">
+                                  {formatoMXN(r.precio)} c/u
+                                </span>
+                              </li>
+                            ))}
+                          </ul>
                           {bordados.size > 0 && (
-                            <p className="mt-1 text-[11px] leading-snug text-primary">
-                              {[...bordados].map(([n, pzas]) => `${n} (${pzas} pzas)`).join(" · ")}
-                            </p>
+                            <ul
+                              aria-label="Bordados de la prenda"
+                              className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-[11px] leading-snug text-primary"
+                            >
+                              {[...bordados].map(([llave, b]) => (
+                                <li key={llave} className="flex min-w-0 items-center gap-1.5">
+                                  {b.mini && (
+                                    <img
+                                      src={b.mini}
+                                      alt=""
+                                      loading="lazy"
+                                      onError={(ev) => {
+                                        ev.currentTarget.style.display = "none";
+                                      }}
+                                      className="size-6 shrink-0 rounded border border-border bg-card object-contain"
+                                    />
+                                  )}
+                                  <span className="truncate">
+                                    {b.nombre} ({b.pzas} pzas)
+                                  </span>
+                                </li>
+                              ))}
+                            </ul>
                           )}
                           {p.express && (
                             <p className="mt-1 text-[11px] font-semibold text-warning-foreground">
                               Express
                             </p>
                           )}
+                          <InterruptorBordado
+                            partida={p}
+                            onPersonalizar={
+                              onPersonalizar
+                                ? (id: string) => {
+                                    onCerrar();
+                                    onPersonalizar(id);
+                                  }
+                                : undefined
+                            }
+                          />
                         </div>
 
                         <div className="shrink-0 text-right">
                           <p className="font-display text-base font-bold tabular-nums text-foreground">
-                            {formatoMXN(subtotalPrendasDe(p))}
+                            {formatoMXN(importeDe(p, opciones))}
                           </p>
-                          <p className="text-[10px] text-muted-foreground">solo prendas</p>
+                          <p className="text-[10px] text-muted-foreground tabular-nums">
+                            prendas {formatoMXN(subtotalPrendasDe(p))}
+                          </p>
+                          {opciones.incluirLogo && costoBordadoDe(p) > 0 && (
+                            <p className="text-[10px] text-muted-foreground tabular-nums">
+                              bordado {formatoMXN(costoBordadoDe(p))}
+                            </p>
+                          )}
                           {/* Un pedido confirmado ya no se edita desde aquí:
                            * tiene folio y su corrección es otra ruta del ERP. */}
                           {!folio && (
@@ -171,6 +268,20 @@ export function CarritoHoja({ abierto, onCerrar }: { abierto: boolean; onCerrar:
                   );
                 })}
               </ul>
+            )}
+            {partidas.length > 0 && !folio && (
+              <div className="mt-3">
+                <BordadoParaTodas
+                  onPersonalizar={
+                    onPersonalizar
+                      ? (id?: string) => {
+                          onCerrar();
+                          onPersonalizar(id);
+                        }
+                      : undefined
+                  }
+                />
+              </div>
             )}
           </div>
 
@@ -214,10 +325,51 @@ export function CarritoHoja({ abierto, onCerrar }: { abierto: boolean; onCerrar:
                   </dd>
                 </div>
               </dl>
+              {!folio && (
+                <div className="mt-3 flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={onCerrar}
+                    className="touch press inline-flex items-center justify-center rounded-xl border border-border bg-card px-4 text-sm font-bold text-foreground"
+                  >
+                    Seguir agregando
+                  </button>
+                  {onPagar && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onCerrar();
+                        onPagar();
+                      }}
+                      className="touch press cta-primario inline-flex flex-1 items-center justify-center gap-2 rounded-xl px-5 text-base font-bold text-primary-foreground"
+                    >
+                      Pagar ahora
+                      <ArrowRight className="flecha size-5" strokeWidth={2.5} />
+                    </button>
+                  )}
+                </div>
+              )}
+              {!folio && onPagar && faltanBordado > 0 && (
+                <p className="mt-1.5 text-[11px] leading-snug text-warning-foreground">
+                  Antes del cobro se define el bordado de {faltanBordado}{" "}
+                  {faltanBordado === 1 ? "prenda marcada" : "prendas marcadas"}.
+                </p>
+              )}
             </footer>
           )}
         </div>
       </div>
     </SobreLaPantalla>
   );
+}
+
+/** La imagen del logotipo para la miniatura del carrito: el arte incrustado del
+ *  cliente, o el PNG del catálogo por su clave. Sin arte ni clave, nada: no se
+ *  pinta una imagen de relleno. */
+function miniaturaDeLogo(logo: string, logoNombre: string): string | null {
+  if (esArteIncrustado(logo)) return logo;
+  if (esArteIncrustado(logoNombre)) return logoNombre;
+  const clave = (logo || "").trim();
+  if (clave === "" || clave === CLAVE_ARTE_DEL_CLIENTE) return null;
+  return urlArteLogo(clave);
 }

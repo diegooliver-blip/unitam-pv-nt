@@ -61,7 +61,11 @@
     "datos:probar:logosuniformes": "tsx evals/datos/reglas-logos-uniformes.ts",
     "datos:probar:destino": "tsx evals/datos/reglas-destino-de-subida.ts",
     "clientes:generar": "node scripts/generar-clientes.mjs",
-    "datos:probar:sinrfc": "tsx evals/datos/reglas-sin-rfc-en-el-repo.ts"
+    "datos:probar:sinrfc": "tsx evals/datos/reglas-sin-rfc-en-el-repo.ts",
+    "datos:probar:bordadotodas": "tsx evals/datos/reglas-bordado-para-todas.ts",
+    "datos:probar:fotosmalas": "tsx evals/datos/reglas-vector-fotos-malas.ts",
+    "datos:probar:vectorcalidad": "tsx evals/datos/reglas-vector-calidad.ts",
+    "datos:probar:vectorconfianza": "tsx evals/datos/reglas-vector-confianza.ts"
   },
   "overrides": {
     "rolldown": "1.2.1"

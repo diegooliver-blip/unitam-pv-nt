@@ -10,7 +10,16 @@ import {
 } from "react";
 import { precioPrenda } from "@/lib/catalogo-oficial";
 import type { Consentimiento } from "@/lib/evidencia-firma";
-import type { Captura, EvidenciaArmada, ParamsDeFirma } from "@/lib/evidencia-preview";
+import {
+  cambioLoQueSeVio,
+  huellasDelPedido,
+  llaveDeEleccion,
+  revisarLoFirmado,
+  type Captura,
+  type EvidenciaArmada,
+  type HuellasDelPedido,
+  type ParamsDeFirma,
+} from "@/lib/evidencia-preview";
 import { SUCURSALES } from "@/lib/datos-reales";
 import { listaValida } from "@/lib/precios";
 import {
@@ -20,6 +29,7 @@ import {
   leerAgente,
   guardarAgente,
 } from "@/lib/bordado";
+import { marcarBordadoEn, replicarBordado, type RepartoPorFamilia } from "@/lib/bordado-para-todas";
 import { guardarBorrador, leerBorrador, olvidarBorrador, type Borrador } from "@/lib/borrador";
 
 /* Estado único del pedido. Los cuatro pasos leen y escriben aquí.
@@ -111,6 +121,9 @@ type Ctx = {
   setCapturaFirmada: (v: Captura | null) => void;
   evidencia: EvidenciaArmada | null;
   setEvidencia: (v: EvidenciaArmada | null) => void;
+  /** Por qué se cayó la última firma cuando la tiró un cambio al bordado, en
+   *  lenguaje de mostrador. `null` si no se ha caído ninguna así. */
+  avisoFirmaCaida: string | null;
   /* La huella del PDF que se llevó el cliente.
    *
    * Vive AQUÍ y no dentro del documento porque un documento no puede contener
@@ -137,6 +150,11 @@ type Ctx = {
   quitarPosicion: (id: string, sku: string, posicion: string, soloEsta?: boolean) => void;
   /** Copia el juego de bordados de una talla al resto de la partida. */
   copiarBordadosA: (id: string, desdeSku: string, haciaSkus: string[]) => void;
+  /** Marca si una partida lleva bordado. Desmarcar quita sus bordados. */
+  marcarBordado: (id: string, lleva: boolean) => void;
+  /** El bordado de `origenId` a todas las marcadas, adaptado por familia.
+   *  Ver `bordado-para-todas.ts`. */
+  aplicarBordadoATodas: (origenId: string) => RepartoPorFamilia[];
   marcarGenerado: () => void;
   /** Guarda el estado antes de una escritura, para poder deshacerla. */
   respaldar: (que: string) => void;
@@ -312,14 +330,14 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
   /** Por omisión el bordado va en TODAS las tallas de la partida: es lo que
    * pide el 90 % de los pedidos. `soloEsta` abre el caso especial de una
    * talla con su propio juego de logotipos. */
+  /* QUÉ INVALIDA YA NO LO DICE QUÉ CLAVES TRAE EL PARCHE, sino si cambió lo
+   * que el cliente vio: `cambioLoQueSeVio` compara los textos que entran a
+   * `sha256Posicion` y `sha256Params`. Antes, el ajuste escribía medida, aro y
+   * posición dentro de `arte` —que no estaba en la lista— y la firma
+   * sobrevivía; y volver a elegir el MISMO logotipo la tiraba. La firma no se
+   * tira aquí: la vigila `firmadoSobre`, más abajo. */
   const setEleccion = useCallback(
     (id: string, sku: string, posicion: string, parche: Partial<Eleccion>, soloEsta = false) => {
-      const invalida =
-        "logo" in parche ||
-        "tamano" in parche ||
-        "texto" in parche ||
-        "tipo" in parche ||
-        "modo" in parche;
       setPartidas((ps) =>
         ps.map((p) => {
           if (p.id !== id) return p;
@@ -332,13 +350,13 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
               const espejo = p.renglones.find((x) => x.sku === sku)?.elecciones[posicion];
               const previa = base ?? espejo ?? r.elecciones[posicion] ?? ELECCION_INICIAL;
               const siguiente: Eleccion = { ...previa, ...parche };
-              if (invalida) siguiente.generado = false;
+              if (cambioLoQueSeVio(r.elecciones[posicion], siguiente, posicion))
+                siguiente.generado = false;
               return { ...r, elecciones: { ...r.elecciones, [posicion]: siguiente } };
             }),
           };
         }),
       );
-      if (invalida) setFirma(null);
     },
     [],
   );
@@ -385,6 +403,27 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
     setFirma(null);
   }, []);
 
+  const marcarBordado = useCallback((id: string, lleva: boolean) => {
+    setPartidas((ps) => ps.map((p) => (p.id === id ? marcarBordadoEn(p, lleva) : p)));
+    /* Quitar un bordado cambia lo que se firmó; marcar sin bordado no. */
+    if (!lleva) setFirma(null);
+  }, []);
+
+  /* Se calcula sobre la foto actual de `partidas` para poder devolver el
+   * reparto a la pantalla; la escritura es una sola. */
+  const partidasRef = useRef<Partida[]>([]);
+  useEffect(() => {
+    partidasRef.current = partidas;
+  }, [partidas]);
+  const aplicarBordadoATodas = useCallback((origenId: string) => {
+    const { partidas: nuevas, reparto } = replicarBordado(partidasRef.current, origenId);
+    if (reparto.length > 0) {
+      setPartidas(nuevas);
+      setFirma(null);
+    }
+    return reparto;
+  }, []);
+
   /** «Generar mi bordado»: produce la vista previa que el cliente ve ANTES de
    * firmar. Es un paso propio y no se fusiona con confirmar. */
   const marcarGenerado = useCallback(() => {
@@ -415,6 +454,35 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
       })),
     );
   }, []);
+
+  /* LA FIRMA SE AMARRA A LO QUE HABÍA CUANDO SE PUSO. En cuanto aparece el
+   * trazo se guardan las huellas de cada bordado; si después cambia la huella
+   * de la previsualización o la de los parámetros de cualquiera, la firma se
+   * cae y el "generado" de esos bordados también: hay que volver a generar,
+   * firmar y confirmar. Sin cambio real no se cae nada.
+   *
+   * Durante el render y a propósito, como en `Paso4Cerrar`: React repinta
+   * antes de mostrar, así que una firma vencida nunca se ve como válida. */
+  const huellasAhora = useMemo(() => huellasDelPedido(partidas), [partidas]);
+  const [firmadoSobre, setFirmadoSobre] = useState<HuellasDelPedido | null>(null);
+  const [avisoFirmaCaida, setAvisoFirmaCaida] = useState<string | null>(null);
+  if (firma === null) {
+    if (firmadoSobre !== null) setFirmadoSobre(null);
+  } else if (firmadoSobre === null) {
+    setFirmadoSobre(huellasAhora);
+    if (avisoFirmaCaida !== null) setAvisoFirmaCaida(null);
+  } else if (firmadoSobre !== huellasAhora) {
+    const r = revisarLoFirmado(firmadoSobre, huellasAhora);
+    if (r.invalida) {
+      const cambiadas = new Set(r.llaves);
+      setFirma(null);
+      setFirmadoSobre(null);
+      setAvisoFirmaCaida(r.aviso);
+      setPartidas((ps) => desgenerar(ps, cambiadas));
+    } else {
+      setFirmadoSobre(huellasAhora);
+    }
+  }
 
   const totales = useMemo(
     () => calcularTotales(partidas, opciones, encabezado.sucursal),
@@ -531,6 +599,7 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
     setCapturaFirmada,
     evidencia,
     setEvidencia,
+    avisoFirmaCaida,
     pdfGenerado,
     setPdfGenerado,
     pagos,
@@ -545,6 +614,8 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
     setEleccion,
     quitarPosicion,
     copiarBordadosA,
+    marcarBordado,
+    aplicarBordadoATodas,
     marcarGenerado,
     cambiarListaGlobal,
     reiniciar,
@@ -557,6 +628,26 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
   };
 
   return <Contexto.Provider value={valor}>{children}</Contexto.Provider>;
+}
+
+/** Apaga el "generado" de los bordados cuya huella cambió. Devuelve el mismo
+ *  arreglo si no hay nada que apagar, para no provocar otra vuelta. */
+function desgenerar(ps: Partida[], llaves: ReadonlySet<string>): Partida[] {
+  let tocado = false;
+  const nuevas = ps.map((p) => ({
+    ...p,
+    renglones: p.renglones.map((r) => ({
+      ...r,
+      elecciones: Object.fromEntries(
+        Object.entries(r.elecciones).map(([pos, el]) => {
+          if (!el.generado || !llaves.has(llaveDeEleccion(p.id, r.sku, pos))) return [pos, el];
+          tocado = true;
+          return [pos, { ...el, generado: false }];
+        }),
+      ),
+    })),
+  }));
+  return tocado ? nuevas : ps;
 }
 
 export function usePedido(): Ctx {

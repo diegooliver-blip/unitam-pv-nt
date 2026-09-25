@@ -18,8 +18,11 @@ import { PanelReno } from "@/components/escena/PanelReno";
 export function Cerrar({
   onAtras,
   onSiguienteCliente,
+  onIrBordado,
 }: {
   onAtras: () => void;
+  /** Al estudio de bordado de esa prenda (desde «qué prendas llevan bordado»). */
+  onIrBordado?: ((partidaId?: string) => void) | undefined;
   /** Se pasa tal cual a `Paso4Cerrar`: después de levantar el pedido hay que
    *  reponer la navegación, no solo limpiar el documento. */
   onSiguienteCliente: () => void;
@@ -60,7 +63,11 @@ export function Cerrar({
       <PanelReno huecos={huecos} onProponer={() => {}} />
       <div className="grid gap-7 xl:grid-cols-[minmax(0,1fr)_380px]">
         <div className="entra-escena hoja min-w-0 rounded-3xl p-4 sm:p-6">
-          <Paso4Cerrar onAtras={onAtras} onSiguienteCliente={onSiguienteCliente} />
+          <Paso4Cerrar
+            onAtras={onAtras}
+            onSiguienteCliente={onSiguienteCliente}
+            onIrBordado={onIrBordado}
+          />
         </div>
         <aside
           className="entra-escena min-w-0 xl:sticky xl:top-24 xl:self-start"

@@ -783,3 +783,157 @@ export async function armarEvidencia(e: {
     avisos,
   };
 }
+
+/* ── Lo que vio el cliente, bordado por bordado, para el store ─────────────
+ *
+ * `revisarFirma` compara los parámetros ENTEROS y vive en la pantalla del
+ * cierre: si alguien cambia la medida en el ajuste con esa pantalla
+ * desmontada, nadie pregunta. Estas funciones son las que usa el store
+ * (`pedido-erp.tsx`) para hacer la misma pregunta en el momento de escribir.
+ *
+ * DOS TEXTOS POR BORDADO, UNO POR HASH. `preview` es lo que entra a dibujar la
+ * previsualización (lo que alimenta `sha256Posicion`); `params` es lo que entra
+ * a `sha256Params`. Se compara EL TEXTO QUE SE HASHEA y no el hash: el mismo
+ * texto da el mismo SHA-256 y otro texto da otro, así que la respuesta es la
+ * misma, y no obliga a esperar a `crypto.subtle` dentro de un `setState`.
+ *
+ * NO SE VUELVE A DIBUJAR NADA. La captura se hace una vez; aquí solo se mira si
+ * las ENTRADAS de ese dibujo cambiaron. Si no cambiaron, el PNG guardado sigue
+ * siendo lo que el cliente vio.
+ *
+ * LO QUE QUEDA FUERA, a propósito: la nota para quien borda, el nombre para
+ * mostrar del logotipo, la confianza del ajuste, el contorno trazado, los
+ * píxeles del PNG para el ERP, si la medida la fijó una persona, si el mapa de
+ * hilos se confirmó, y `generado`. Ninguno cambia lo que el cliente tuvo
+ * enfrente; invalidar por ellos enseñaría a mostrador a re-firmar por reflejo. */
+
+type EleccionVista = Pick<
+  import("@/lib/calculo").Eleccion,
+  "modo" | "logo" | "logoNombre" | "arte" | "tamano" | "tipo" | "texto" | "fondo" | "mapaHilos"
+>;
+
+export type HuellaDeBordado = { preview: string; params: string };
+/** Llave `partida \0 sku \0 posición` → sus dos textos. */
+export type HuellasDelPedido = Readonly<Record<string, HuellaDeBordado>>;
+
+const aTexto = (v: unknown) => JSON.stringify(ordenar(v as Valor));
+
+/** Solo cuentan los bordados que el pedido cobra: los mismos que
+ *  `Paso4Cerrar` manda a `paramsDeLaFirma`. */
+export function eleccionCuenta(el: EleccionVista | undefined): boolean {
+  return !!el && (!!el.logo || !!el.texto?.texto?.trim());
+}
+
+export function huellaDeBordado(el: EleccionVista, posicion: string): HuellaDeBordado {
+  const a = (el.arte ?? null) as import("@/lib/calculo").ArteAjustado | null;
+  const mm = (cm: number | null | undefined) => (cm == null ? null : redondear(cm * 10, 1));
+  const medida = {
+    tamano: el.tamano,
+    claveTamano: a?.claveTamano ?? "",
+    anchoMm: mm(a?.anchoCm),
+    altoMm: mm(a?.altoCm),
+    aro: a?.aro ?? null,
+    posicionAjuste: a?.posicionAjuste ?? null,
+  };
+  const hilos = (el.mapaHilos?.areas ?? [])
+    .map((x) => ({ id: x.id, color: x.color, hiloClave: x.hiloClave }))
+    .sort((x, y) => porTexto(x.id, y.id));
+  const fondo = el.fondo?.decision ?? null;
+  /* El arte del cliente viaja incrustado en `logoNombre` como data URL: ESE
+   * es el dibujo. Un nombre para mostrar no lo es. */
+  const imagen = el.logoNombre?.startsWith("data:") ? el.logoNombre : null;
+  return {
+    preview: aTexto({
+      posicion,
+      modo: el.modo,
+      logo: el.logo,
+      imagen,
+      texto: el.modo === "texto" ? el.texto : null,
+      ...medida,
+      fondo,
+      hilos,
+    }),
+    params: aTexto({ posicion, logo: el.logo, tipo: el.tipo, ...medida, fondo, hilos }),
+  };
+}
+
+/** ¿Este cambio a UNA elección altera lo que el cliente vio? */
+export function cambioLoQueSeVio(
+  antes: EleccionVista | undefined,
+  despues: EleccionVista | undefined,
+  posicion: string,
+): boolean {
+  const cuentaAntes = eleccionCuenta(antes);
+  const cuentaDespues = eleccionCuenta(despues);
+  if (!cuentaAntes && !cuentaDespues) return false;
+  if (cuentaAntes !== cuentaDespues) return true;
+  const x = huellaDeBordado(antes!, posicion);
+  const y = huellaDeBordado(despues!, posicion);
+  return x.preview !== y.preview || x.params !== y.params;
+}
+
+type PartidaVista = {
+  id: string;
+  renglones: readonly {
+    sku: string;
+    cantidad: number;
+    elecciones: Readonly<Record<string, EleccionVista>>;
+  }[];
+};
+
+export const llaveDeEleccion = (partida: string, sku: string, posicion: string) =>
+  `${partida}\u0000${sku}\u0000${posicion}`;
+
+export function huellasDelPedido(partidas: readonly PartidaVista[]): HuellasDelPedido {
+  const salida: Record<string, HuellaDeBordado> = {};
+  for (const p of partidas)
+    for (const r of p.renglones) {
+      if (r.cantidad <= 0) continue;
+      for (const [posicion, el] of Object.entries(r.elecciones))
+        if (eleccionCuenta(el))
+          salida[llaveDeEleccion(p.id, r.sku, posicion)] = huellaDeBordado(el, posicion);
+    }
+  return salida;
+}
+
+export type RevisionDeLoFirmado = {
+  invalida: boolean;
+  /** Qué hash dejó de coincidir. */
+  cambioPreview: boolean;
+  cambioParams: boolean;
+  /** Los bordados que cambiaron, aparecieron o desaparecieron. */
+  llaves: string[];
+  /** En lenguaje de mostrador. */
+  aviso: string | null;
+};
+
+export const AVISO_BORDADO_CAMBIO =
+  "Se cambió el bordado después de que el cliente firmó. Esa firma ya no vale: " +
+  "el cliente aprobó otra cosa. Vuelve a generar el bordado y pídele que firme otra vez.";
+
+export function revisarLoFirmado(
+  firmadoSobre: HuellasDelPedido,
+  ahora: HuellasDelPedido,
+): RevisionDeLoFirmado {
+  const llaves = [...new Set([...Object.keys(firmadoSobre), ...Object.keys(ahora)])].sort(porTexto);
+  let cambioPreview = false;
+  let cambioParams = false;
+  const cambiadas: string[] = [];
+  for (const k of llaves) {
+    const a = firmadoSobre[k];
+    const b = ahora[k];
+    const p = a?.preview !== b?.preview;
+    const q = a?.params !== b?.params;
+    if (p) cambioPreview = true;
+    if (q) cambioParams = true;
+    if (p || q) cambiadas.push(k);
+  }
+  const invalida = cambiadas.length > 0;
+  return {
+    invalida,
+    cambioPreview,
+    cambioParams,
+    llaves: cambiadas,
+    aviso: invalida ? AVISO_BORDADO_CAMBIO : null,
+  };
+}

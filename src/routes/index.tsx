@@ -6,7 +6,9 @@ import { reducido } from "@/lib/motion";
 import { Header } from "@/components/Header";
 import { Armar } from "@/components/momentos/Armar";
 import { Cerrar } from "@/components/momentos/Cerrar";
-import type { Momento } from "@/lib/momentos";
+import { tieneBordado, type Momento } from "@/lib/momentos";
+import { marcadasSinBordado } from "@/lib/bordado-para-todas";
+import { bordadosDeRenglon } from "@/lib/calculo";
 import { Paso0Bienvenida } from "@/components/flujo/Paso0Bienvenida";
 import { REVELA_MS, Umbral, type EstadoUmbral } from "@/components/escena/Umbral";
 import { ProveedorAtras, useRegistroAtras } from "@/lib/atras";
@@ -77,7 +79,15 @@ function Flujo() {
    * dependencias, y una función nueva en cada render reiniciaría la animación
    * a media pantalla. */
   const llegoElOrbe = useCallback(() => setUmbral("fin"), []);
-  const { encabezado, totales, partidas, folio, reiniciar } = usePedido();
+  const { encabezado, totales, partidas, opciones, folio, reiniciar } = usePedido();
+  /* El carrito se abre desde el header y desde el catálogo; por eso vive aquí. */
+  const [carritoAbierto, setCarritoAbierto] = useState(false);
+  /* Un bloque de armar pedido desde fuera (carrito o cierre). */
+  const [abrirEnArmar, setAbrirEnArmar] = useState<{
+    bloque: "prendas" | "bordado";
+    partida?: string | undefined;
+    n: number;
+  } | null>(null);
   const suc = SUCURSALES.find((s) => s.clave === encabezado.sucursal);
 
   const hayCaptura = encabezado.cliente.trim().length > 0 || partidas.length > 0;
@@ -118,12 +128,38 @@ function Flujo() {
     window.scrollTo({ top: 0, behavior: reducido() ? "auto" : "smooth" });
   }
 
+  /** Al estudio de bordado, con esa prenda. Desde cualquier momento. */
+  function irABordar(partida?: string) {
+    setAbrirEnArmar((a) => ({ bloque: "bordado", partida, n: (a?.n ?? 0) + 1 }));
+    if (momento !== "armar") irA("armar");
+  }
+
+  /* «PAGAR AHORA» · al cierre, salvo que falte bordar algo.
+   *
+   * Si una prenda está marcada con bordado y no tiene ninguno, o si hay
+   * bordados que todavía no se generan, se va primero al estudio: ahí siguen
+   * en su orden activar, elegir y generar; la firma y la confirmación son del
+   * cierre. Ningún toque se salta ni se da por dado. */
+  function pagar() {
+    /* Con el bordado apagado no se manda a bordar nada: sería un ciclo sin
+     * salida entre «Revisar y cerrar» y el estudio. */
+    const falta = opciones.incluirLogo ? marcadasSinBordado(partidas)[0] : undefined;
+    if (falta) return irABordar(falta.id);
+    const sinGenerar =
+      tieneBordado(partidas, opciones) &&
+      !partidas.some((p) => p.renglones.some((r) => bordadosDeRenglon(r).some((b) => b.generado)));
+    if (sinGenerar) return irABordar();
+    irA("cerrar");
+  }
+
   function volverAlInicio() {
     reiniciar();
     setDir(-1);
     setMomento(null);
     setModo(null);
     setBloque("cliente");
+    setAbrirEnArmar(null);
+    setCarritoAbierto(false);
     setConfirmando(false);
     /* Y DE VUELTA AL UMBRAL, no a la bienvenida.
      *
@@ -185,6 +221,10 @@ function Flujo() {
             puedeVolver={momento !== null}
             onAtras={atras.volver}
             onInicio={() => (hayCaptura && !folio ? setConfirmando(true) : volverAlInicio())}
+            carritoAbierto={carritoAbierto}
+            onCarrito={setCarritoAbierto}
+            onPagar={momento === "cerrar" ? undefined : pagar}
+            onPersonalizar={irABordar}
           />
 
           <main
@@ -218,7 +258,9 @@ function Flujo() {
             ) : momento === "armar" ? (
               <Armar
                 modo={modo ?? "nuevo"}
-                onCerrar={() => irA("cerrar")}
+                onCerrar={pagar}
+                abrir={abrirEnArmar}
+                onVerCarrito={() => setCarritoAbierto(true)}
                 /* Buscar y no encontrar es un desenlace legitimo, no un error: se
                  * cambia de camino sin volver a la bienvenida y sin perder lo que
                  * ya se hubiera tecleado. */
@@ -226,7 +268,11 @@ function Flujo() {
                 onBloque={setBloque}
               />
             ) : (
-              <Cerrar onAtras={() => irA("armar")} onSiguienteCliente={volverAlInicio} />
+              <Cerrar
+                onAtras={() => irA("armar")}
+                onSiguienteCliente={volverAlInicio}
+                onIrBordado={irABordar}
+              />
             )}
           </main>
 

@@ -35,11 +35,9 @@ async function hastaElPaso3(page: Page) {
     .getByLabel(/Cantidad exacta talla/i)
     .first()
     .fill("1");
-  await page.getByRole("button", { name: "Al carrito" }).click();
-  /* Al carrito y ya está en el estudio: en v35 el lienzo se transforma solo
-   * —el bloque abierto lo decide el primer hueco del pedido, y con prendas
-   * dentro ese hueco es el bordado—, así que el botón intermedio que antes
-   * había que oprimir aquí ya no existe. */
+  await page.getByRole("button", { name: "Personalizar", exact: true }).click();
+  /* «Personalizar» agrega la prenda y abre el estudio con ella. «Al carrito»
+   * ya no lo abre: se queda en el catálogo para seguir agregando prendas. */
   await expect(page.getByRole("heading", { name: /personaliza el bordado/i })).toBeVisible();
 
   /* Y SE ELIGE EL LUGAR ANTES DE SUBIR EL ARTE. La posición ya no viene puesta

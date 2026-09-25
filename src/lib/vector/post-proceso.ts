@@ -29,6 +29,7 @@ import type { Advertencia, CapaDeColor } from "@/lib/arte-vectorial";
 import { SE_PUEDE_EMPAREJAR, CUANTOS_CON_COLOR, CUANTOS_HILOS_REALES } from "@/lib/catalogo-hilos";
 import type { Trazo, CapaTrazada, Contorno, Punto } from "@/lib/vector/trazar";
 import type { Encaje } from "@/lib/vector/medida";
+import { anilloEnCurvas, aplanarAnillo, type AnilloEnCurvas } from "@/lib/vector/bezier";
 
 /* ── 1. Los umbrales de la limpieza ──────────────────────────────────────── */
 
@@ -283,6 +284,26 @@ export function simplificarAnillo(puntos: readonly Punto[], tolerancia: number):
   return anillo.length >= 3 ? anillo : [...puntos];
 }
 
+/** La distancia más grande de un punto de `a` al contorno cerrado `b`. */
+function separacionMaxima(a: readonly Punto[], b: readonly Punto[]): number {
+  let peor = 0;
+  for (const p of a) {
+    let mejor = Number.POSITIVE_INFINITY;
+    for (let i = 0; i < b.length; i += 1) {
+      const u = b[i]!;
+      const v = b[(i + 1) % b.length]!;
+      const dx = v.x - u.x;
+      const dy = v.y - u.y;
+      const l2 = dx * dx + dy * dy;
+      const t = l2 === 0 ? 0 : Math.max(0, Math.min(1, ((p.x - u.x) * dx + (p.y - u.y) * dy) / l2));
+      const d = Math.hypot(p.x - (u.x + t * dx), p.y - (u.y + t * dy));
+      if (d < mejor) mejor = d;
+    }
+    if (mejor > peor) peor = mejor;
+  }
+  return peor;
+}
+
 /* ── 4. El resultado ─────────────────────────────────────────────────────── */
 
 export type PiezaRetirada = {
@@ -312,6 +333,11 @@ export type OpcionesDePostProceso = {
   /** Contenido de `datos-reales/negocio/bordabilidad.json` cuando exista. */
   bordabilidad?: unknown;
   toleranciaMm?: number;
+  /** `true` escribe el contorno en cúbicas Bézier (`C`) con esquinas
+   *  conservadas, en vez de polilínea (`L`). Aquí va apagado por omisión, pero
+   *  `compilarVector` lo PRENDE por omisión: el lector del paquete
+   *  (`paquete-arte/raster.ts`) y el del PDF ya leen `C`. */
+  curvas?: boolean;
   /** El acta de una limpieza anterior, para que el reporte salga completo.
    *  `compilar.ts` limpia ANTES de medir —si no, una mota de polvo en la
    *  esquina infla la caja del arte y con ella la medida declarada— y le pasa
@@ -382,7 +408,7 @@ export function limpiarRuido(
   return { trazo: { ...trazo, capas }, retiradas };
 }
 
-type ContornoMm = { puntos: Punto[]; hueco: boolean; areaMm2: number };
+type ContornoMm = { puntos: Punto[]; hueco: boolean; areaMm2: number; curvas?: AnilloEnCurvas };
 
 const redondear = (v: number): string => {
   const r = Number(v.toFixed(DECIMALES_MM));
@@ -460,12 +486,43 @@ export function postProcesar(
     } else porHex.set(capa.hex, { ...capa });
   }
 
-  /* PASO 5 · SIMPLIFICAR. */
+  /* PASO 5 · SIMPLIFICAR. En polilínea, RDP con tolerancia de milímetro; en
+   * curvas, Schneider con la MISMA tolerancia y esquinas conservadas. En curvas
+   * la geometría que sigue (grosor, área) se mide sobre la curva ya ajustada. */
   let nodos = 0;
+  const alcanceDeEsquina = Math.max(0.35, 3 * tolerancia);
   for (const capa of porHex.values()) {
     for (const c of capa.contornos) {
-      c.puntos = simplificarAnillo(c.puntos, tolerancia);
-      nodos += c.puntos.length;
+      if (opciones.curvas) {
+        /* LA CURVA SE COMPRUEBA ANTES DE ENTRAR. Si la curva ajustada se aleja
+         * del contorno trazado más de dos tolerancias en algún punto, o cambia
+         * su área más de 3 %, ese contorno se queda en polilínea: una curva
+         * bonita que mueve una letra es una letra alterada. */
+        const curvas = anilloEnCurvas(c.puntos, tolerancia, alcanceDeEsquina);
+        const plana = aplanarAnillo(curvas, 8);
+        const area0 = Math.abs(areaDeAnillo(c.puntos));
+        const area1 = Math.abs(areaDeAnillo(plana));
+        const fiel =
+          area0 > 0 &&
+          Math.abs(area1 - area0) / area0 <= 0.03 &&
+          separacionMaxima(c.puntos, plana) <= 2 * tolerancia &&
+          separacionMaxima(plana, c.puntos) <= 2 * tolerancia;
+        /* Y SÓLO SI AHORRA NODOS. En el archivo la curva cuesta su `M` más un
+         * comando por tramo (`contarNodos`); un rectángulo en polilínea son 4 y
+         * en curvas serían 5. Curvas que agregan nodos no se escriben. */
+        const recta = simplificarAnillo(c.puntos, tolerancia);
+        if (fiel && curvas.tramos.length + 1 <= recta.length) {
+          c.curvas = curvas;
+          c.puntos = plana;
+          nodos += curvas.tramos.length + 1;
+        } else {
+          c.puntos = recta;
+          nodos += c.puntos.length;
+        }
+      } else {
+        c.puntos = simplificarAnillo(c.puntos, tolerancia);
+        nodos += c.puntos.length;
+      }
     }
   }
 
@@ -496,7 +553,17 @@ export function postProcesar(
   const cuerpo = ordenadas
     .map((capa, i) => {
       const d = capa.contornos
-        .map((c) => `M ${c.puntos.map((p) => `${redondear(p.x)} ${redondear(p.y)}`).join(" L ")} Z`)
+        .map((c) =>
+          c.curvas
+            ? `M ${redondear(c.curvas.inicio.x)} ${redondear(c.curvas.inicio.y)} ${c.curvas.tramos
+                .map((t) =>
+                  t.tipo === "L"
+                    ? `L ${redondear(t.a.x)} ${redondear(t.a.y)}`
+                    : `C ${redondear(t.c1.x)} ${redondear(t.c1.y)} ${redondear(t.c2.x)} ${redondear(t.c2.y)} ${redondear(t.a.x)} ${redondear(t.a.y)}`,
+                )
+                .join(" ")} Z`
+            : `M ${c.puntos.map((p) => `${redondear(p.x)} ${redondear(p.y)}`).join(" L ")} Z`,
+        )
         .join(" ");
       const meta = capas[i];
       return (
@@ -662,5 +729,57 @@ export function esAplanado(svg: string): { ok: boolean; motivos: string[] } {
  *  archivo en disco, no sólo contra la estructura en memoria. */
 export function contarNodos(svg: string): number {
   const ds = svg.match(/\sd="([^"]*)"/g) ?? [];
-  return ds.reduce((s, d) => s + (d.match(/[ML]/g) ?? []).length, 0);
+  return ds.reduce((s, d) => s + (d.match(/[MLC]/g) ?? []).length, 0);
+}
+
+/** EL MISMO SVG, CON LAS CURVAS HECHAS RECTAS. Para quien sólo lee `M L Z`
+ *  —hoy, el lector del paquete de Diseño—: cada `C` se muestrea en `muestras`
+ *  puntos. No es el entregable (el entregable conserva las curvas); es la
+ *  traducción para los lectores que todavía no las entienden. */
+export function aplanarCurvas(svg: string, muestras = 12): string {
+  const NUM = /-?\d*\.?\d+(?:e[-+]?\d+)?/gi;
+  return svg.replace(/(\sd=")([^"]*)(")/g, (_m, a: string, d: string, z: string) => {
+    let actual = { x: 0, y: 0 };
+    let inicio = { x: 0, y: 0 };
+    const salida: string[] = [];
+    for (const parte of d.match(/[A-Za-z][^A-Za-z]*/g) ?? []) {
+      const c = parte[0];
+      const n = (parte.slice(1).match(NUM) ?? []).map(Number);
+      if (c === "M") {
+        actual = { x: n[0] ?? 0, y: n[1] ?? 0 };
+        inicio = actual;
+        salida.push(`M ${redondear(actual.x)} ${redondear(actual.y)}`);
+        for (let i = 2; i + 1 < n.length; i += 2) {
+          actual = { x: n[i]!, y: n[i + 1]! };
+          salida.push(`L ${redondear(actual.x)} ${redondear(actual.y)}`);
+        }
+      } else if (c === "L") {
+        for (let i = 0; i + 1 < n.length; i += 2) {
+          actual = { x: n[i]!, y: n[i + 1]! };
+          salida.push(`L ${redondear(actual.x)} ${redondear(actual.y)}`);
+        }
+      } else if (c === "C") {
+        for (let i = 0; i + 5 < n.length; i += 6) {
+          const tramo = {
+            inicio: actual,
+            tramos: [
+              {
+                tipo: "C" as const,
+                c1: { x: n[i]!, y: n[i + 1]! },
+                c2: { x: n[i + 2]!, y: n[i + 3]! },
+                a: { x: n[i + 4]!, y: n[i + 5]! },
+              },
+            ],
+          };
+          for (const q of aplanarAnillo(tramo, muestras).slice(1))
+            salida.push(`L ${redondear(q.x)} ${redondear(q.y)}`);
+          actual = tramo.tramos[0]!.a;
+        }
+      } else if (c === "Z" || c === "z") {
+        salida.push("Z");
+        actual = inicio;
+      }
+    }
+    return `${a}${salida.join(" ")}${z}`;
+  });
 }

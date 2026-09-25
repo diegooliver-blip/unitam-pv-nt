@@ -125,6 +125,7 @@ export function EnLaPrenda({
   foto,
   nombreDeLaPosicion,
   anchoCm,
+  maxCm = null,
   anchoMaxPct,
   xPct,
   yPct,
@@ -134,6 +135,10 @@ export function EnLaPrenda({
   foto: { principal: string } | null;
   nombreDeLaPosicion: string;
   anchoCm: number | null;
+  /** El máximo de la posición en esta talla, en cm: es lo que mide
+   *  `anchoMaxPct` sobre la foto. Con él, el logotipo se dibuja a la
+   *  proporción de su medida real; sin él, ocupa el máximo y se dice. */
+  maxCm?: number | null;
   anchoMaxPct: number;
   xPct: number;
   yPct: number;
@@ -188,21 +193,41 @@ export function EnLaPrenda({
           />
         )}
 
-        {/* EL LOGOTIPO, a la escala que de verdad va a quedar. El ancho sale
-         * del encuadre real de la posición multiplicado por el zoom: lo que se
-         * ve grande es porque está cerca, no porque se haya agrandado. */}
+        {/* EL LOGOTIPO, a la escala que de verdad va a quedar. El encuadre de
+         * la posición mide su MÁXIMO sobre la foto; el logotipo ocupa de ese
+         * máximo la parte que su medida ocupa del máximo en centímetros. Antes
+         * ocupaba siempre el máximo entero, y el dial movía el número de abajo
+         * pero no el dibujo: 13 cm y 4 cm se veían iguales.
+         *
+         * Y VA DONDE ESTÁ LA POSICIÓN, no al centro del recuadro. El zoom se
+         * hace con origen en ese punto, así que ese punto se queda donde
+         * estaba en la foto: ahí se dibuja el logotipo. Sin foto no hay punto
+         * de referencia y se centra. */}
         <img
           src={arte}
           alt=""
           data-testid="logo-en-la-prenda"
-          className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2"
-          style={{ width: `${Math.max(6, anchoMaxPct * ZOOM)}%` }}
+          data-ancho-cm={anchoCm ?? ""}
+          className="absolute -translate-x-1/2 -translate-y-1/2 transition-[width,left,top] duration-200 ease-out"
+          style={{
+            left: `${foto ? xPct : 50}%`,
+            top: `${foto ? yPct : 50}%`,
+            width: `${Math.max(
+              3,
+              anchoMaxPct *
+                ZOOM *
+                (anchoCm != null && maxCm != null && maxCm > 0 ? Math.min(1, anchoCm / maxCm) : 1),
+            )}%`,
+          }}
         />
       </div>
 
       <p className="mt-2 flex flex-wrap items-center justify-center gap-x-2 gap-y-0.5 text-[11px] text-muted-foreground">
         {anchoCm != null && (
           <span className="font-mono font-bold text-foreground">{anchoCm.toFixed(1)} cm</span>
+        )}
+        {anchoCm != null && maxCm == null && (
+          <span>sin máximo capturado: se dibuja al ancho de la posición, no a escala</span>
         )}
         {!foto && <span>fondo neutro: este modelo todavía no tiene fotografía</span>}
       </p>

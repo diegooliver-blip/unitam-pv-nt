@@ -62,6 +62,10 @@ export type Trazo = {
    *  paleta. Es la curva sobre la que se buscó el codo; se guarda para poder
    *  explicar por qué salió ese `k`. */
   aporte: readonly number[];
+  /** Los colores que el motor propuso y no entraron al vector, con su motivo. */
+  descartes: readonly DescarteDeColor[];
+  /** Cómo se decidieron los colores, en una línea. */
+  motivoDeColor: string;
 };
 
 /* ── 2. El codo ──────────────────────────────────────────────────────────── */
@@ -110,34 +114,152 @@ function sinRepetidos(
   return [...vistos.values()];
 }
 
+export type DescarteDeColor = {
+  color: Rgb;
+  aporte: number;
+  /** "poco": aporta menos del umbral del codo. "mezcla": es la orilla
+   *  suavizada entre otros dos colores (antialias), no un color del arte.
+   *  "repetido": tras afinarlo, quedó igual a otro. "tope": pasó de K_MAXIMO. */
+  motivo: "poco" | "mezcla" | "repetido" | "tope";
+};
+
 export type EleccionDeK = {
   k: number;
   paleta: readonly Rgb[];
-  /** Aporte de cada color de la paleta completa (hasta `K_MAXIMO`), no sólo de
-   *  los `k` elegidos. */
+  /** Aporte de cada color que devolvió el motor del ERP, en su orden. */
   aporte: readonly number[];
+  /** Los que no entraron, y por qué. Nada se descarta sin decirlo. */
+  descartes: readonly DescarteDeColor[];
   motivo: string;
 };
 
-/** Cuántos colores tiene de verdad este logotipo.
+/** Un color que cubre esto de sus píxeles con vecinos del mismo color es una
+ *  región de verdad; por debajo, casi todo es orilla. */
+const NUCLEO_MINIMO_DE_UNA_REGION = 0.3;
+
+const distanciaASegmento = (c: Rgb, a: Rgb, b: Rgb): { d: number; t: number } => {
+  const ab = [b.r - a.r, b.g - a.g, b.b - a.b];
+  const ac = [c.r - a.r, c.g - a.g, c.b - a.b];
+  const l2 = ab[0]! ** 2 + ab[1]! ** 2 + ab[2]! ** 2;
+  const t = l2 === 0 ? 0 : (ac[0]! * ab[0]! + ac[1]! * ab[1]! + ac[2]! * ab[2]!) / l2;
+  const q = { r: a.r + t * ab[0]!, g: a.g + t * ab[1]!, b: a.b + t * ab[2]! };
+  return { d: distanciaRgb(c, q), t };
+};
+
+/** EL COLOR DE UNA REGIÓN ES EL DE SU NÚCLEO, NO EL DE SU ORILLA.
  *
- * La paleta y su ORDEN salen enteros del motor del ERP: lo único que se decide
- * aquí es dónde cortar. Se corta en el primer color, a partir del segundo, que
- * aporta menos de `GANANCIA_MINIMA_DEL_CODO`. */
+ * MMCQ promedia cajas del cubo de color, y una caja junta el azul marino de
+ * la letra con el gris de su orilla suavizada: el "azul" de la paleta sale
+ * deslavado (#677080 en vez de #18243f en «unitam»). Aquí cada color se afina
+ * con los píxeles que tienen sus ocho vecinos del mismo color —el cuerpo de la
+ * letra, no su filo—. Dos vueltas bastan. */
+function afinarAlNucleo(
+  datos: Uint8ClampedArray | readonly number[],
+  ancho: number,
+  alto: number,
+  iniciales: readonly Rgb[],
+  mascara: Mascara | undefined,
+): { colores: Rgb[]; nucleo: number[]; asignados: number[]; idx: Int8Array } {
+  const total = ancho * alto;
+  const idx = new Int8Array(total);
+  let colores = [...iniciales];
+  let nucleo = colores.map(() => 0);
+  let asignados = colores.map(() => 0);
+  for (let vuelta = 0; vuelta < 2; vuelta += 1) {
+    asignados = colores.map(() => 0);
+    const todos = colores.map(() => [0, 0, 0]);
+    for (let p = 0; p < total; p += 1) {
+      if ((mascara && mascara[p] === false) || (datos[p * 4 + 3] ?? 255) < 128) {
+        idx[p] = -1;
+        continue;
+      }
+      const px: Rgb = { r: datos[p * 4] ?? 0, g: datos[p * 4 + 1] ?? 0, b: datos[p * 4 + 2] ?? 0 };
+      let mejor = 0;
+      let mejorD = Number.POSITIVE_INFINITY;
+      for (let c = 0; c < colores.length; c += 1) {
+        const d = distanciaRgb(px, colores[c]!);
+        if (d < mejorD) {
+          mejorD = d;
+          mejor = c;
+        }
+      }
+      idx[p] = mejor;
+      asignados[mejor]! += 1;
+      todos[mejor]![0]! += px.r;
+      todos[mejor]![1]! += px.g;
+      todos[mejor]![2]! += px.b;
+    }
+    const suma = colores.map(() => [0, 0, 0]);
+    nucleo = colores.map(() => 0);
+    for (let y = 1; y < alto - 1; y += 1)
+      for (let x = 1; x < ancho - 1; x += 1) {
+        const p = y * ancho + x;
+        const c = idx[p]!;
+        if (c < 0) continue;
+        let igual = true;
+        for (let dy = -1; dy <= 1 && igual; dy += 1)
+          for (let dx = -1; dx <= 1; dx += 1)
+            if (idx[p + dy * ancho + dx] !== c) {
+              igual = false;
+              break;
+            }
+        if (!igual) continue;
+        nucleo[c]! += 1;
+        suma[c]![0]! += datos[p * 4] ?? 0;
+        suma[c]![1]! += datos[p * 4 + 1] ?? 0;
+        suma[c]![2]! += datos[p * 4 + 2] ?? 0;
+      }
+    /* Una raya de dos píxeles no tiene núcleo: ningún píxel suyo tiene sus
+     * ocho vecinos del mismo color. Ahí vale el promedio de lo que se le
+     * asignó, que en una raya nítida es exactamente su color. */
+    colores = colores.map((c, i) =>
+      nucleo[i]! >= 12
+        ? {
+            r: Math.round(suma[i]![0]! / nucleo[i]!),
+            g: Math.round(suma[i]![1]! / nucleo[i]!),
+            b: Math.round(suma[i]![2]! / nucleo[i]!),
+          }
+        : asignados[i]! > 0
+          ? {
+              r: Math.round(todos[i]![0]! / asignados[i]!),
+              g: Math.round(todos[i]![1]! / asignados[i]!),
+              b: Math.round(todos[i]![2]! / asignados[i]!),
+            }
+          : c,
+    );
+  }
+  return { colores, nucleo, asignados, idx };
+}
+
+/** Cuántos colores tiene de verdad este logotipo, y cuáles.
+ *
+ * LOS CANDIDATOS Y SU ORDEN SALEN DEL MOTOR DEL ERP. Lo que se decide aquí:
+ *
+ *  1. QUÉ ENTRA: todo color que aporte al menos `GANANCIA_MINIMA_DEL_CODO`,
+ *     esté donde esté en la lista. Antes se cortaba en el PRIMER color bajo el
+ *     umbral, pero el orden del ERP es por conteo × volumen, no por población
+ *     (`logo-imagen.ts` lo documenta): en una foto del escudo el azul —60 % del
+ *     arte— venía séptimo, detrás de uno de 0.7 %, y el vector salía sin azul.
+ *  2. DE QUÉ COLOR: el del núcleo de su región (`afinarAlNucleo`).
+ *  3. QUÉ SE VA: un color con poco núcleo que cae en la recta entre otros dos
+ *     es la orilla suavizada entre ellos, no un hilo; y dos que quedaron
+ *     iguales tras afinarse son uno. Cada descarte queda en `descartes`.
+ *
+ * DESVIACIÓN DECLARADA: con esto la paleta del VECTOR ya no es la del ERP. La
+ * sugerencia de hilos que ve mostrador sigue saliendo del motor del ERP sin
+ * tocar (`paletaDelErp` en `logo-imagen.ts`); aquí se decide de qué color se
+ * rellena cada región del vector, y ahí lo que manda es que sea el color del
+ * logotipo. */
 export function elegirK(
   datos: Uint8ClampedArray | readonly number[],
   ancho: number,
   alto: number,
   opciones: { mascara?: Mascara } = {},
 ): EleccionDeK {
-  /* LA ÚNICA DESVIACIÓN DEL ERP, Y ES A SABIENDAS. El ERP le pasa a ColorThief
-   * el bitmap COMPLETO (`AccionesLogotipos.cs:3481-3484`): no tiene máscara, así
-   * que el fondo compite como hilo. Aquí, cuando la persona ya decidió quitar el
-   * fondo, ese fondo no es arte y gastar en él una de las ocho ranuras de la
-   * paleta sería regalar un hilo. `colorthief.ts` dejó `soloLogotipo` escrito
-   * justo para este caso y con esta advertencia: con la máscara puesta, la
-   * paleta YA NO coincide píxel por píxel con la del ERP. Sin máscara —que es lo
-   * que pasa cuando el fondo se conserva— coincide exacto. */
+  /* LA MÁSCARA, A SABIENDAS. El ERP le pasa a ColorThief el bitmap COMPLETO
+   * (`AccionesLogotipos.cs:3481-3484`): el fondo compite como hilo. Cuando la
+   * persona ya decidió quitar el fondo, ese fondo no es arte; `colorthief.ts`
+   * dejó `soloLogotipo` para este caso. */
   const cuantizados = paletaColorThief(datos, ancho, alto, {
     colorCount: COLOR_COUNT_DEL_ERP,
     quality: QUALITY_DEL_ERP,
@@ -145,24 +267,166 @@ export function elegirK(
     ...(opciones.mascara ? { soloLogotipo: mascaraDe(ancho, alto, opciones.mascara) } : {}),
   });
 
-  const unicos = sinRepetidos(cuantizados).slice(0, K_MAXIMO);
+  const unicos = sinRepetidos(cuantizados);
   if (unicos.length === 0) {
-    return { k: 0, paleta: [], aporte: [], motivo: "La imagen no tiene ningún píxel que mirar." };
+    return {
+      k: 0,
+      paleta: [],
+      aporte: [],
+      descartes: [],
+      motivo: "La imagen no tiene ningún píxel que mirar.",
+    };
   }
 
   const total = unicos.reduce((s, c) => s + c.poblacion, 0) || 1;
   const aporte = unicos.map((c) => c.poblacion / total);
+  const descartes: DescarteDeColor[] = [];
 
-  let k = Math.min(K_MINIMO, unicos.length);
-  while (k < unicos.length && (aporte[k] ?? 0) >= GANANCIA_MINIMA_DEL_CODO) k += 1;
+  /* 1 · Qué entra. Con el fondo quitado un logotipo puede ser de UN color; con
+   * el fondo puesto, el fondo es uno de ellos y el mínimo son dos. */
+  const minimo = Math.min(opciones.mascara ? 1 : K_MINIMO, unicos.length);
+  let elegidos = unicos.map((_, i) => i).filter((i) => aporte[i]! >= GANANCIA_MINIMA_DEL_CODO);
+  const porAporte = unicos.map((_, i) => i).sort((a, b) => aporte[b]! - aporte[a]!);
+  for (const i of porAporte) {
+    if (elegidos.length >= minimo) break;
+    if (!elegidos.includes(i)) elegidos.push(i);
+  }
+  if (elegidos.length > K_MAXIMO) {
+    const quedan = new Set(porAporte.filter((i) => elegidos.includes(i)).slice(0, K_MAXIMO));
+    for (const i of elegidos)
+      if (!quedan.has(i))
+        descartes.push({ color: unicos[i]!.color, aporte: aporte[i]!, motivo: "tope" });
+    elegidos = elegidos.filter((i) => quedan.has(i));
+  }
+  elegidos.sort((a, b) => a - b); // el orden del ERP
+  for (let i = 0; i < unicos.length; i += 1)
+    if (!elegidos.includes(i) && aporte[i]! < GANANCIA_MINIMA_DEL_CODO)
+      descartes.push({ color: unicos[i]!.color, aporte: aporte[i]!, motivo: "poco" });
 
-  const siguiente = aporte[k];
+  /* 2 · De qué color. */
+  const afinado = afinarAlNucleo(
+    datos,
+    ancho,
+    alto,
+    elegidos.map((i) => unicos[i]!.color),
+    opciones.mascara,
+  );
+
+  /* 3 · Qué se va. El fondo (lo que la máscara quitó) cuenta como extremo de
+   * una mezcla: la orilla entre la letra y el fondo quitado también es gris. */
+  let fondo: Rgb | null = null;
+  if (opciones.mascara) {
+    let fr = 0;
+    let fg = 0;
+    let fb = 0;
+    let fn = 0;
+    for (let p = 0; p < ancho * alto; p += 1) {
+      if (opciones.mascara[p] !== false) continue;
+      fr += datos[p * 4] ?? 0;
+      fg += datos[p * 4 + 1] ?? 0;
+      fb += datos[p * 4 + 2] ?? 0;
+      fn += 1;
+    }
+    if (fn > 0) fondo = { r: fr / fn, g: fg / fn, b: fb / fn };
+  }
+  const vivos = afinado.colores.map((_, i) => i);
+  const fuera = new Set<number>();
+  // Repetidos: gana el de más núcleo.
+  for (const a of vivos)
+    for (const b of vivos) {
+      if (a >= b || fuera.has(a) || fuera.has(b)) continue;
+      if (distanciaRgb(afinado.colores[a]!, afinado.colores[b]!) < 24) {
+        const pierde = afinado.nucleo[a]! >= afinado.nucleo[b]! ? b : a;
+        fuera.add(pierde);
+        descartes.push({
+          color: afinado.colores[pierde]!,
+          aporte: aporte[elegidos[pierde]!]!,
+          motivo: "repetido",
+        });
+      }
+    }
+  /* Variaciones de un mismo color: un tono que aparece salpicado DENTRO de la
+   * región de otro parecido —el rojo que el JPEG corrió a otro rojo en bloques
+   * de 8×8— es el mismo hilo. Se funde si al menos 70 % de su orilla toca a ese
+   * otro color y están a menos de 60 de distancia. Un punto rojo sobre azul no
+   * se toca: están lejos. */
+  {
+    const toca = afinado.colores.map(() => afinado.colores.map(() => 0));
+    const orilla = afinado.colores.map(() => 0);
+    const { idx } = afinado;
+    for (let y = 0; y < alto; y += 1)
+      for (let x = 0; x < ancho; x += 1) {
+        const p = y * ancho + x;
+        const c = idx[p]!;
+        if (c < 0) continue;
+        for (const q of [x > 0 ? p - 1 : -1, x < ancho - 1 ? p + 1 : -1, p - ancho, p + ancho]) {
+          if (q < 0 || q >= ancho * alto) continue;
+          const d = idx[q]!;
+          if (d === c) continue;
+          orilla[c]! += 1;
+          if (d >= 0) toca[c]![d]! += 1;
+        }
+      }
+    const porTamano = [...vivos].sort((a, b) => afinado.asignados[a]! - afinado.asignados[b]!);
+    for (const c of porTamano) {
+      if (fuera.has(c) || orilla[c]! === 0) continue;
+      for (const d of vivos) {
+        if (d === c || fuera.has(d) || afinado.asignados[d]! <= afinado.asignados[c]!) continue;
+        if (distanciaRgb(afinado.colores[c]!, afinado.colores[d]!) >= 60) continue;
+        if (toca[c]![d]! / orilla[c]! < 0.7) continue;
+        fuera.add(c);
+        descartes.push({
+          color: afinado.colores[c]!,
+          aporte: aporte[elegidos[c]!]!,
+          motivo: "repetido",
+        });
+        break;
+      }
+    }
+  }
+  // Mezclas: poco núcleo y en la recta entre otros dos (o entre otro y el fondo).
+  const fraccionDeNucleo = (i: number) => afinado.nucleo[i]! / Math.max(1, afinado.asignados[i]!);
+  const porNucleo = [...vivos].sort((a, b) => fraccionDeNucleo(a) - fraccionDeNucleo(b));
+  for (const c of porNucleo) {
+    if (fuera.has(c) || fraccionDeNucleo(c) >= NUCLEO_MINIMO_DE_UNA_REGION) continue;
+    const quedan = vivos.filter((i) => i !== c && !fuera.has(i));
+    if (quedan.length === 0) continue;
+    const extremos: Rgb[] = [...quedan.map((i) => afinado.colores[i]!), ...(fondo ? [fondo] : [])];
+    let esMezcla = false;
+    for (let a = 0; a < extremos.length && !esMezcla; a += 1)
+      for (let b = a + 1; b < extremos.length && !esMezcla; b += 1) {
+        const { d, t } = distanciaASegmento(afinado.colores[c]!, extremos[a]!, extremos[b]!);
+        /* Un color casi sin núcleo (menos de 10 %) es orilla aunque quede
+         * pegado a uno de los extremos: la rampa del antialias empieza ahí. */
+        const margen = fraccionDeNucleo(c) < 0.1 ? 0.02 : 0.08;
+        if (
+          t > margen &&
+          t < 1 - margen &&
+          d < 14 + 0.08 * distanciaRgb(extremos[a]!, extremos[b]!)
+        )
+          esMezcla = true;
+      }
+    if (esMezcla) {
+      fuera.add(c);
+      descartes.push({
+        color: afinado.colores[c]!,
+        aporte: aporte[elegidos[c]!]!,
+        motivo: "mezcla",
+      });
+    }
+  }
+
+  const paleta = vivos.filter((i) => !fuera.has(i)).map((i) => afinado.colores[i]!);
+  const mezclas = descartes.filter((d) => d.motivo === "mezcla").length;
   const motivo =
-    siguiente === undefined
-      ? `El motor de color del ERP encontró ${unicos.length} color(es) distintos y se tomaron todos.`
-      : `El color ${k + 1} aporta ${(siguiente * 100).toFixed(1)} % de la imagen, por debajo del ${(GANANCIA_MINIMA_DEL_CODO * 100).toFixed(0)} % del codo: se queda en ${k} colores.`;
+    `El motor de color del ERP propuso ${unicos.length} color(es); ${elegidos.length} aportan al menos ` +
+    `${(GANANCIA_MINIMA_DEL_CODO * 100).toFixed(0)} % del arte` +
+    (mezclas
+      ? `, y ${mezclas} de ésos eran la orilla suavizada entre otros dos (no se bordan)`
+      : "") +
+    `. Quedan ${paleta.length}, cada uno con el color del cuerpo de su región.`;
 
-  return { k, paleta: unicos.slice(0, k).map((c) => c.color), aporte, motivo };
+  return { k: paleta.length, paleta, aporte, descartes, motivo };
 }
 
 /* ── 3. Colores planos ───────────────────────────────────────────────────── */
@@ -224,7 +488,78 @@ export function aplanarAPaleta(
     pixelesPorColor[mejor] = (pixelesPorColor[mejor] ?? 0) + 1;
   }
 
+  quitarRebabas(datos, ancho, alto, paleta, salida, pixelesPorColor);
   return { data: salida, pixelesPorColor, transparentes };
+}
+
+/** SIN REBABAS. En la orilla entre dos colores, el antialias deja píxeles a
+ *  medio camino, y el más cercano de la paleta puede ser un TERCER color: una
+ *  raya de rojo de un píxel entre el oro y el azul del escudo. Eso no es arte,
+ *  es una rebaba, y bordada es un hilo más. Un píxel de orilla cuyo color cae
+ *  en la recta entre dos colores que tiene de vecinos —y que no es ninguno de
+ *  los dos— se reasigna al más cercano de esos dos. Lo que no es mezcla de sus
+ *  vecinos (una raya roja de verdad entre blanco y blanco) no se toca. */
+function quitarRebabas(
+  datos: Uint8ClampedArray | readonly number[],
+  ancho: number,
+  alto: number,
+  paleta: readonly Rgb[],
+  salida: Uint8ClampedArray,
+  pixelesPorColor: number[],
+): void {
+  if (paleta.length < 3) return;
+  const total = ancho * alto;
+  const idx = new Int8Array(total).fill(-1);
+  const llave = (i: number) =>
+    (salida[i * 4]! << 16) | (salida[i * 4 + 1]! << 8) | salida[i * 4 + 2]!;
+  const indice = new Map(paleta.map((c, i) => [(c.r << 16) | (c.g << 8) | c.b, i] as const));
+  for (let p = 0; p < total; p += 1) if (salida[p * 4 + 3]) idx[p] = indice.get(llave(p)) ?? -1;
+  const cambios: [number, number][] = [];
+  for (let y = 1; y < alto - 1; y += 1)
+    for (let x = 1; x < ancho - 1; x += 1) {
+      const p = y * ancho + x;
+      const propio = idx[p]!;
+      if (propio < 0) continue;
+      const vecinos = new Set<number>();
+      for (let dy = -1; dy <= 1; dy += 1)
+        for (let dx = -1; dx <= 1; dx += 1) {
+          const v = idx[p + dy * ancho + dx]!;
+          if (v >= 0 && v !== propio) vecinos.add(v);
+        }
+      if (vecinos.size < 2) continue;
+      const px: Rgb = { r: datos[p * 4] ?? 0, g: datos[p * 4 + 1] ?? 0, b: datos[p * 4 + 2] ?? 0 };
+      const lista = [...vecinos];
+      let mejor = -1;
+      let mejorD = 20;
+      for (let a = 0; a < lista.length; a += 1)
+        for (let b = a + 1; b < lista.length; b += 1) {
+          const A = paleta[lista[a]!]!;
+          const Bc = paleta[lista[b]!]!;
+          const ab = [Bc.r - A.r, Bc.g - A.g, Bc.b - A.b];
+          const l2 = ab[0]! ** 2 + ab[1]! ** 2 + ab[2]! ** 2;
+          if (l2 === 0) continue;
+          const t = ((px.r - A.r) * ab[0]! + (px.g - A.g) * ab[1]! + (px.b - A.b) * ab[2]!) / l2;
+          if (t <= 0 || t >= 1) continue;
+          const d = distanciaRgb(px, {
+            r: A.r + t * ab[0]!,
+            g: A.g + t * ab[1]!,
+            b: A.b + t * ab[2]!,
+          });
+          if (d < mejorD) {
+            mejorD = d;
+            mejor = t < 0.5 ? lista[a]! : lista[b]!;
+          }
+        }
+      if (mejor >= 0) cambios.push([p, mejor]);
+    }
+  for (const [p, c] of cambios) {
+    const color = paleta[c]!;
+    pixelesPorColor[idx[p]!] = (pixelesPorColor[idx[p]!] ?? 0) - 1;
+    pixelesPorColor[c] = (pixelesPorColor[c] ?? 0) + 1;
+    salida[p * 4] = color.r;
+    salida[p * 4 + 1] = color.g;
+    salida[p * 4 + 2] = color.b;
+  }
 }
 
 /* ── 4. El trazo ─────────────────────────────────────────────────────────── */
@@ -282,7 +617,16 @@ export function trazar(
   const paleta = eleccion.paleta.slice(0, k);
 
   if (paleta.length === 0 || ancho === 0 || alto === 0) {
-    return { anchoPx: ancho, altoPx: alto, paleta: [], capas: [], k: 0, aporte: eleccion.aporte };
+    return {
+      anchoPx: ancho,
+      altoPx: alto,
+      paleta: [],
+      capas: [],
+      k: 0,
+      aporte: eleccion.aporte,
+      descartes: eleccion.descartes,
+      motivoDeColor: eleccion.motivo,
+    };
   }
 
   const plano = aplanarAPaleta(datos, ancho, alto, paleta, opciones);
@@ -334,7 +678,16 @@ export function trazar(
     });
   }
 
-  return { anchoPx: ancho, altoPx: alto, paleta, capas, k: paleta.length, aporte: eleccion.aporte };
+  return {
+    anchoPx: ancho,
+    altoPx: alto,
+    paleta,
+    capas,
+    k: paleta.length,
+    aporte: eleccion.aporte,
+    descartes: eleccion.descartes,
+    motivoDeColor: eleccion.motivo,
+  };
 }
 
 /* ── 5. El SVG en píxeles ────────────────────────────────────────────────── */

@@ -1,0 +1,210 @@
+import { useState } from "react";
+import { Copy, Sparkles } from "lucide-react";
+import { usePedido, type Partida } from "@/lib/pedido-erp";
+import {
+  agruparPorFamilia,
+  llevaBordado,
+  marcadasSinBordado,
+  origenDelBordado,
+  tieneBordadoDefinido,
+  type RepartoPorFamilia,
+} from "@/lib/bordado-para-todas";
+
+/* ¿QUÉ PRENDAS LLEVAN BORDADO? · la misma pieza en el carrito y en el cierre.
+ *
+ * Dos partes, porque se montan en sitios distintos de cada pantalla:
+ *
+ *   · `InterruptorBordado` va DENTRO de cada partida: «lleva / no lleva».
+ *   · `BordadoParaTodas` va una vez, debajo de la lista: copiar un solo
+ *     diseño a todas las marcadas, con la posición adaptada por familia, y el
+ *     camino al estudio para las que todavía no tienen bordado.
+ *
+ * Ninguna de las dos genera, firma ni confirma: eso sigue siendo del estudio
+ * y del cierre, en su orden. Copiar un bordado lo deja SIN generar y tira la
+ * firma, así que los seis toques se vuelven a dar completos.
+ *
+ * La lógica vive en `bordado-para-todas.ts`; aquí solo se pinta.
+ */
+
+export function InterruptorBordado({
+  partida,
+  onPersonalizar,
+}: {
+  partida: Partida;
+  /** Lleva a personalizar el bordado de ESTA partida. */
+  onPersonalizar?: ((partidaId: string) => void) | undefined;
+}) {
+  const { marcarBordado, folio, partidas } = usePedido();
+  const lleva = llevaBordado(partida);
+  const definido = tieneBordadoDefinido(partida);
+  const bloqueado = Boolean(folio);
+
+  return (
+    <div className="mt-2 flex flex-wrap items-center gap-2">
+      <div
+        role="radiogroup"
+        aria-label={`¿${partida.descripcion} lleva bordado?`}
+        className="inline-flex rounded-lg border border-border bg-secondary p-0.5"
+      >
+        {(
+          [
+            [true, "Lleva bordado"],
+            [false, "Sin bordado"],
+          ] as const
+        ).map(([valor, texto]) => (
+          <button
+            key={texto}
+            type="button"
+            role="radio"
+            aria-checked={lleva === valor}
+            disabled={bloqueado}
+            onClick={() => {
+              marcarBordado(partida.id, valor);
+              /* Prenderlo manda a personalizar esa prenda. Si otra prenda ya
+               * tiene su bordado, se queda aquí: lo natural es «aplicar el
+               * mismo bordado a todas», y el botón de la línea sigue a mano. */
+              const hayOtroDefinido = partidas.some(
+                (o) => o.id !== partida.id && tieneBordadoDefinido(o),
+              );
+              if (valor && !lleva && !definido && !hayOtroDefinido) onPersonalizar?.(partida.id);
+            }}
+            className={`press min-h-9 rounded-md px-2.5 text-[11px] font-bold transition-colors disabled:opacity-60 ${
+              lleva === valor ? "bg-card text-foreground shadow-sm" : "text-muted-foreground"
+            }`}
+          >
+            {texto}
+          </button>
+        ))}
+      </div>
+      <span
+        className={`text-[11px] leading-snug ${
+          !lleva ? "text-muted-foreground" : definido ? "text-primary" : "text-warning-foreground"
+        }`}
+      >
+        {/* El detalle del bordado ya lo enseña cada pantalla en su renglón;
+         * aquí solo se dice en qué estado va. */}
+        {!lleva ? "Va lisa" : definido ? "Bordado definido" : "Falta definir el bordado"}
+      </span>
+      {lleva && onPersonalizar && !bloqueado && (
+        <button
+          type="button"
+          onClick={() => onPersonalizar(partida.id)}
+          className="touch press ml-auto inline-flex items-center rounded-lg border border-primary/40 bg-card px-3 text-[11px] font-bold text-primary"
+        >
+          {definido ? "Editar bordado" : "Personalizar bordado"}
+        </button>
+      )}
+    </div>
+  );
+}
+
+const COMO: Record<RepartoPorFamilia["como"], string> = {
+  "del-origen": "mismas posiciones",
+  "de-la-familia": "posición de la familia",
+  adaptadas: "posiciones adaptadas a la prenda",
+  "sin-posicion": "sin posición del catálogo · consulta a Bordados",
+};
+
+export function BordadoParaTodas({
+  onPersonalizar,
+}: {
+  /** Abre el estudio de bordado en esa partida; sin id, el estudio pregunta cuál. */
+  onPersonalizar?: ((partidaId?: string) => void) | undefined;
+}) {
+  const { partidas, opciones, folio, aplicarBordadoATodas } = usePedido();
+  const [reparto, setReparto] = useState<RepartoPorFamilia[] | null>(null);
+  if (folio || partidas.length === 0) return null;
+
+  const marcadas = partidas.filter(llevaBordado);
+  const faltan = marcadasSinBordado(partidas);
+  const origen = origenDelBordado(partidas);
+  const familias = agruparPorFamilia(marcadas).length;
+  const puedeCopiar = Boolean(origen) && marcadas.length > 1;
+  /* Sin nada marcado no se elige prenda por ella: el estudio pregunta cuál. */
+  const aPersonalizar = faltan[0] ?? marcadas[0];
+
+  return (
+    <section
+      aria-label="Bordado de las prendas"
+      className="rounded-xl border border-primary/30 bg-brand-50/70 px-3 py-3"
+    >
+      <p className="text-xs font-bold text-foreground">
+        {marcadas.length === 0
+          ? "Ninguna prenda lleva bordado"
+          : `${marcadas.length} de ${partidas.length} ${partidas.length === 1 ? "prenda lleva" : "prendas llevan"} bordado`}
+        {marcadas.length > 1 && familias > 1 && (
+          <span className="font-normal text-muted-foreground"> · {familias} familias</span>
+        )}
+      </p>
+
+      {!opciones.incluirLogo && marcadas.length > 0 && (
+        <p className="mt-1 text-[11px] leading-snug text-warning-foreground">
+          El bordado está apagado en este pedido. Se enciende en el estudio de bordado.
+        </p>
+      )}
+
+      {marcadas.length > 1 && !origen && (
+        <p className="mt-1 text-[11px] leading-snug text-muted-foreground">
+          Define el bordado en una prenda y aquí lo copias a las demás.
+        </p>
+      )}
+      {puedeCopiar && origen && (
+        <p className="mt-1 text-[11px] leading-snug text-muted-foreground">
+          Se copia el de {origen.descripcion}. La posición se adapta a cada familia de prenda; la
+          vista previa y la firma se vuelven a pedir.
+        </p>
+      )}
+
+      <div className="mt-2.5 flex flex-wrap gap-2">
+        {marcadas.length > 1 && (
+          <button
+            type="button"
+            disabled={!puedeCopiar}
+            onClick={() => origen && setReparto(aplicarBordadoATodas(origen.id))}
+            className="touch press inline-flex items-center gap-2 rounded-xl border border-border bg-card px-3.5 text-xs font-bold text-foreground disabled:cursor-not-allowed disabled:opacity-45"
+          >
+            <Copy className="size-4" />
+            Aplicar el mismo bordado a todas las prendas
+          </button>
+        )}
+        {onPersonalizar && (
+          <button
+            type="button"
+            onClick={() => onPersonalizar(aPersonalizar?.id)}
+            className="touch press inline-flex items-center gap-2 rounded-xl border border-primary/40 bg-card px-3.5 text-xs font-bold text-primary"
+          >
+            <Sparkles className="size-4" />
+            {faltan.length > 0
+              ? `Personalizar el bordado (${faltan.length} ${faltan.length === 1 ? "falta" : "faltan"})`
+              : "Personalizar el bordado"}
+          </button>
+        )}
+      </div>
+
+      {reparto && reparto.length > 0 && (
+        <ul className="mt-2.5 space-y-1 border-t border-border/60 pt-2 text-[11px] leading-snug">
+          {reparto.map((r) => (
+            <li key={r.familia.clave} className="text-foreground">
+              <span className="font-bold">{r.familia.nombre}</span> · {r.partidas.length}{" "}
+              {r.partidas.length === 1 ? "prenda" : "prendas"} ·{" "}
+              {r.posiciones.length > 0 ? (
+                <>
+                  {r.posiciones.join(", ")}{" "}
+                  <span className="text-muted-foreground">({COMO[r.como]})</span>
+                </>
+              ) : (
+                <span className="text-warning-foreground">{COMO[r.como]}</span>
+              )}
+              {r.medidaSinVerificar && (
+                <span className="text-warning-foreground">
+                  {" "}
+                  · medida sin verificar contra el catálogo de esta prenda
+                </span>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}

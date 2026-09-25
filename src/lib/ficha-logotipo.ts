@@ -8,6 +8,7 @@ import {
   type Confianza,
 } from "@/lib/hilos-mapa";
 import type { DecisionDeFondo } from "@/lib/arte-vectorial";
+import { NOMBRE_DEL_ARTE, type EleccionDelArte } from "@/lib/eleccion-del-arte";
 import { MOTIVO_NO_VALIDADA, MOTIVO_TAMANO_MAXIMO } from "@/lib/limites-bordado";
 import { MOTIVO_CATALOGO_INCOMPLETO, type AdvertenciaDeTela } from "@/lib/telas-muestra";
 
@@ -99,6 +100,13 @@ export type FichaLogotipo = {
    * `null` significa que nadie la tomó —el arte se procesó sin pasar por la
    * pregunta— y eso levanta un pendiente. No es lo mismo que "se conservó". */
   fondo: DecisionDeFondo | null;
+  /** QUÉ ARTE SE VA A BORDAR, decidido en la parada 3 del portal: el vector
+   *  aprobado o la alterna que viaja en su lugar (recorte original, logotipo
+   *  del paso 2, recorte plano porque el trazo no salió), con su declaración.
+   *  `null` = el arte no pasó por esa parada. Cuando NO es un vector aprobado
+   *  levanta el pendiente `arte-no-es-vector-aprobado`, que sale en el PDF y en
+   *  el paquete para Diseño: un PNG que viaja sin decirlo se le cree. */
+  eleccionDelArte: EleccionDelArte | null;
   /** Obligatorio y honesto. Ver arriba. */
   pendientes: readonly Pendiente[];
 };
@@ -120,6 +128,8 @@ export type EntradaDeFicha = {
    *  campo, el mismo trabajo produciría dos fichas distintas. */
   fondo?: DecisionDeFondo | null;
   mapa?: MapaDeHilos | null;
+  /** La decisión de la parada 3 del portal. Ver `FichaLogotipo.eleccionDelArte`. */
+  eleccionDelArte?: EleccionDelArte | null;
   digitalizacion?: Partial<DigitalizacionDeLaFicha>;
   /** Si el catálogo real de telas no está cargado. */
   catalogoTelasIncompleto?: boolean;
@@ -136,7 +146,19 @@ export function armarFicha(e: EntradaDeFicha): FichaLogotipo {
   const posiciones = e.posiciones ?? [];
   const mapa = e.mapa ?? null;
   const fondo = e.fondo ?? null;
+  const eleccionDelArte = e.eleccionDelArte ?? null;
   const pendientes: Pendiente[] = [];
+
+  /* El arte que viaja NO es un vector aprobado: una persona rechazó el vector
+   * o el trazo no salió. Diseño tiene que trazarlo, y eso se dice primero. */
+  if (eleccionDelArte && eleccionDelArte.arte !== "vector-aprobado") {
+    pendientes.push({
+      id: "arte-no-es-vector-aprobado",
+      que:
+        eleccionDelArte.declaracion ??
+        `El arte NO es un vector aprobado: viaja «${NOMBRE_DEL_ARTE[eleccionDelArte.arte]}». Diseño tiene que trazarlo.`,
+    });
+  }
 
   /* Que nadie haya decidido el fondo NO es que se haya conservado. El arte
    * llegó como llegó, y quien lo borde tiene derecho a saber que esa decisión
@@ -224,6 +246,7 @@ export function armarFicha(e: EntradaDeFicha): FichaLogotipo {
     posiciones,
     telaMuestra: e.telaMuestra ?? null,
     fondo,
+    eleccionDelArte,
     mapaHilos: mapa
       ? mapa.areas.map((a) => ({
           area: a.id,
@@ -304,6 +327,11 @@ export function fichaParaImprimir(f: FichaLogotipo): {
           : `${f.fondo.decision === "quitado" ? "quitado" : "se dejó"} · ${f.fondo.razon}` +
             (f.fondo.siguioPropuesta ? "" : " · la persona cambió lo que proponía el sistema"),
     },
+    /* Sólo cuando el arte pasó por la parada 3: un logotipo del catálogo del
+     * ERP no tiene elección que declarar. */
+    ...(f.eleccionDelArte
+      ? [{ etiqueta: "Arte", valor: NOMBRE_DEL_ARTE[f.eleccionDelArte.arte] }]
+      : []),
     {
       etiqueta: "Digitalización",
       valor: f.digitalizacion.requerida

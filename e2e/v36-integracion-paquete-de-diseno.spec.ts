@@ -100,7 +100,7 @@ async function clienteYPrenda(page: Page) {
     .getByLabel(/Cantidad exacta talla/i)
     .first()
     .fill("25");
-  await page.getByRole("button", { name: "Al carrito" }).click();
+  await page.getByRole("button", { name: "Personalizar", exact: true }).click();
 }
 
 async function firmarYLevantar(page: Page) {

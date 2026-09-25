@@ -114,12 +114,22 @@ comprobar(
   "otro genérico da exactamente el mismo ajuste",
   otroGenerico.final.anchoCm === manga.final.anchoCm,
 );
-const modeloAjeno = debe(
-  ajustarLogotipo({ ...base, anchoCm: 20, altoCm: 15, posicion: "08014C", modelo: "NOEXISTE" }),
-);
+/* Un modelo SIN NINGUNA posición en el catálogo no se ajusta contra las de
+ * otro: el NT busca por tipo de prenda y talla exactos, sin herencia
+ * (UscPedidosEdit.cs:2415, :2469-2489, :2367-2388). */
+const modeloAjeno = ajustarLogotipo({
+  ...base,
+  anchoCm: 20,
+  altoCm: 15,
+  posicion: "08014C",
+  modelo: "NOEXISTE",
+});
 comprobar(
-  "un modelo que no tiene esa posición se avisa, no se calla",
-  modeloAjeno.pendientes.some((p) => /no aparece con esta posición/.test(p)),
+  "un modelo sin posiciones en el catálogo no se ajusta: manda a Bordados",
+  esFallo(modeloAjeno) &&
+    /no tiene posiciones de bordado en el catálogo del ERP\. Consulta a Bordados\./.test(
+      modeloAjeno.motivo,
+    ),
 );
 
 console.log("\nEl aro es del ERP, no inventado");

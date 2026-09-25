@@ -2,6 +2,7 @@ import { useMemo, useRef, useState } from "react";
 import { useContador, useLlaveDeCambio } from "@/lib/motion";
 import { FirmaCliente } from "@/components/FirmaCliente";
 import { MarcaDemo } from "@/components/MarcaDemo";
+import { BordadoParaTodas, InterruptorBordado } from "@/components/SeleccionBordado";
 import { DocumentoPedido } from "@/components/DocumentoPedido";
 import {
   ArrowLeft,
@@ -80,8 +81,12 @@ import {
 export function Paso4Cerrar({
   onAtras,
   onSiguienteCliente,
+  onIrBordado,
 }: {
   onAtras: () => void;
+  /** Al estudio de bordado de esa prenda: la que se marcó con bordado y aún
+   *  no lo tiene. Sin esto el cierre solo deja marcar, no bordar. */
+  onIrBordado?: ((partidaId?: string) => void) | undefined;
   /** Volver al principio de la atención después de levantar el pedido.
    *
    *  ES OBLIGATORIA A PROPÓSITO. Antes este botón llamaba directo a
@@ -123,6 +128,7 @@ export function Paso4Cerrar({
     setPagos,
     folio,
     confirmar,
+    avisoFirmaCaida,
   } = usePedido();
   const [verObs, setVerObs] = useState(false);
   const [cambio, setCambio] = useState(0);
@@ -686,6 +692,17 @@ export function Paso4Cerrar({
         </p>
       </header>
 
+      {/* La firma se cae cuando cambia lo que el cliente vio (store). Se dice
+       * en mostrador para que se vuelva a generar, firmar y confirmar. */}
+      {avisoFirmaCaida && (
+        <p
+          role="status"
+          className="mt-4 rounded-xl border border-warning bg-warning/12 px-3 py-2.5 text-sm leading-snug font-semibold text-warning-foreground"
+        >
+          {avisoFirmaCaida}
+        </p>
+      )}
+
       {/* Desglose por partida y por talla */}
       <ul className="mt-5 space-y-3 [&>li]:stagger">
         {partidas.map((p, iP) => {
@@ -729,6 +746,8 @@ export function Paso4Cerrar({
                     <p className="text-xs text-muted-foreground">
                       {p.color || "—"} · lista {p.lista}
                     </p>
+                    {/* Lleva / no lleva: la misma pieza que en el carrito. */}
+                    <InterruptorBordado partida={p} onPersonalizar={onIrBordado} />
                   </div>
                 </div>
                 <p className="font-display text-lg font-bold tabular-nums text-foreground">
@@ -834,6 +853,12 @@ export function Paso4Cerrar({
           );
         })}
       </ul>
+
+      {/* QUÉ PRENDAS LLEVAN BORDADO, y el mismo para todas, adaptado por
+       * familia. Cambiar cualquiera de las dos cosas tira la firma. */}
+      <div className="mt-4">
+        <BordadoParaTodas onPersonalizar={onIrBordado} />
+      </div>
 
       {/* Servicios del pedido · R24 y R25.
        * No son de la partida: la digitalizacion se cobra una vez por tamano de

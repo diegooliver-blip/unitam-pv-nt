@@ -20,6 +20,7 @@ import { PASOS_GENERANDO, useContador, useTextoRotando } from "@/lib/motion";
 import { porqueDe } from "@/lib/porque-del-ajuste";
 import { motivoNoSePudoLeer } from "@/lib/formato-para-el-erp";
 import { PreviaDelAro } from "@/components/erp/PreviaDelAro";
+import type { PreAnalisis } from "@/lib/vector/pre-analisis";
 
 /** El damero de "esto es transparencia", con los tokens de siempre. Si el
  *  PNG de verdad se quedó sin fondo, aquí se ve a cuadros; si no, se ve liso
@@ -274,6 +275,9 @@ export function AjustarLogotipo({
    * siempre la misma que se trazó: no hace falta ninguna otra cuenta. */
   const trazado = useMemo(() => {
     if (!r || !medidaOriginal || r.verticesTrazados.length < 3) return null;
+    /* Si el pre-análisis recortó o enderezó la foto, el trazo vive en ESE
+     * recorte y no en la foto que se ve: dibujarlo aquí lo pondría chueco. */
+    if (r.preAnalisis?.aplicado) return null;
     const escala = Math.min(1, LADO_DEL_ERP / Math.max(medidaOriginal.w, medidaOriginal.h));
     const ancho = Math.max(1, Math.round(medidaOriginal.w * escala));
     const alto = Math.max(1, Math.round(medidaOriginal.h * escala));
@@ -445,6 +449,8 @@ export function AjustarLogotipo({
           <h3 className="font-marca text-xl font-semibold text-primary">
             {dudoso ? "Hace falta revisarlo" : "Logotipo ajustado"}
           </h3>
+
+          {r.preAnalisis && <DiagnosticoDeLaFoto pre={r.preAnalisis} foto={r.original} />}
 
           {/* Antes y después, para que se valide de un vistazo. El contorno
            * detectado se dibuja ENCIMA del resultado: es la prueba de que el
@@ -827,6 +833,107 @@ export function AjustarLogotipo({
           </div>
         </section>
       )}
+    </div>
+  );
+}
+
+const VEREDICTO_DE_FOTO: Record<PreAnalisis["veredicto"], { texto: string; clase: string }> = {
+  apta: { texto: "Foto apta", clase: "border-success text-success" },
+  "con-reservas": {
+    texto: "Foto con reservas",
+    clase: "border-warning bg-warning/10 text-warning-foreground",
+  },
+  "volver-a-tomar": {
+    texto: "Volver a tomar la foto",
+    clase: "border-destructive bg-destructive/10 text-destructive",
+  },
+};
+
+/** LO QUE EL PRE-ANÁLISIS VIO EN LA FOTO, antes de medir nada: el veredicto,
+ *  lo que corrigió, lo que hay que volver a tomar y dónde encontró el logotipo.
+ *  La caja se dibuja sobre la foto tal como llegó: `diagnostico.logo.caja`
+ *  está en las coordenadas de la foto leída (`anchoPx × altoPx`), y un viewBox
+ *  con esa misma medida encaja igual que el `object-contain` de la imagen. */
+function DiagnosticoDeLaFoto({ pre, foto }: { pre: PreAnalisis; foto: string }) {
+  const v = VEREDICTO_DE_FOTO[pre.veredicto];
+  const d = pre.diagnostico;
+  const caja = d.logo.caja;
+  const volver = pre.problemas.filter((p) => p.volverATomar);
+  const avisos = pre.problemas.filter((p) => !p.volverATomar);
+  const grosor = Math.max(2, Math.max(d.anchoPx, d.altoPx) * 0.006);
+  return (
+    <div
+      data-testid="diagnostico-de-la-foto"
+      data-veredicto={pre.veredicto}
+      className="mt-3 grid gap-3 rounded-xl border border-border bg-background p-3 sm:grid-cols-[9rem_1fr]"
+    >
+      <div className="relative h-36 w-full overflow-hidden rounded-lg border border-border bg-card">
+        <img
+          src={foto}
+          alt="Foto recibida, con la caja del logotipo"
+          className="absolute inset-0 h-full w-full object-contain"
+        />
+        {caja && d.anchoPx > 0 && d.altoPx > 0 && (
+          <svg
+            viewBox={`0 0 ${d.anchoPx} ${d.altoPx}`}
+            className="pointer-events-none absolute inset-0 h-full w-full"
+            aria-hidden
+          >
+            <rect
+              x={caja.x}
+              y={caja.y}
+              width={caja.ancho}
+              height={caja.alto}
+              fill="none"
+              stroke="var(--primary)"
+              strokeWidth={grosor}
+              strokeDasharray={`${grosor * 3} ${grosor * 2}`}
+            />
+          </svg>
+        )}
+      </div>
+      <div className="min-w-0 text-xs">
+        <span
+          className={`inline-flex rounded-full border px-2 py-0.5 text-[11px] font-bold tracking-wide uppercase ${v.clase}`}
+        >
+          {v.texto}
+        </span>
+        <p className="mt-1.5 leading-snug text-muted-foreground">{pre.resumen}</p>
+        {pre.hecho.length > 0 && (
+          <ul className="mt-1.5 space-y-0.5">
+            {pre.hecho.map((h) => (
+              <li key={h.id} className="flex items-start gap-1.5 text-foreground">
+                <Check className="mt-0.5 size-3 shrink-0 text-success" strokeWidth={3} />
+                {h.que}
+              </li>
+            ))}
+          </ul>
+        )}
+        {volver.length > 0 && (
+          <>
+            <p className="mt-2 text-[11px] font-bold tracking-wide text-destructive uppercase">
+              Qué volver a tomar
+            </p>
+            <ul className="mt-0.5 space-y-0.5">
+              {volver.map((p) => (
+                <li key={p.id} className="flex items-start gap-1.5 font-semibold text-foreground">
+                  <TriangleAlert className="mt-0.5 size-3 shrink-0 text-destructive" aria-hidden />
+                  {p.volverATomar}
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+        {avisos.length > 0 && (
+          <ul className="mt-1.5 space-y-0.5">
+            {avisos.map((p) => (
+              <li key={p.id} className="text-warning-foreground">
+                {p.que}
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
     </div>
   );
 }

@@ -66,11 +66,24 @@ import { LlegaDelCelular } from "@/components/erp/bordado/LlegaDelCelular";
 import { AsiLlego } from "@/components/erp/bordado/AsiLlego";
 import { AjusteDelBordado } from "@/components/erp/bordado/AjusteDelBordado";
 import {
+  arteConAjuste,
+  decisionesDe,
+  medidaDelAjuste,
+  moverDecisiones,
   recordarArteVectorial,
+  recordarEleccionDelArte,
   recordarFondo,
   recordarMapa,
+  recordarSalidaDelPortal,
 } from "@/components/flujo/ficha-del-pedido";
-import { clavePosicion, posicionesDelModelo, type AjusteDeLogotipo } from "@/lib/ajuste-logo";
+import type { SalidaDelPortal } from "@/components/erp/bordado/portal/PortalDelLogotipo";
+import type { EleccionDelArte } from "@/lib/eleccion-del-arte";
+import {
+  buscarPosicion,
+  clavePosicion,
+  posicionesDelModelo,
+  type AjusteDeLogotipo,
+} from "@/lib/ajuste-logo";
 import type { PosicionPrevia } from "@/lib/bordado";
 import { HILOS_DISPONIBLES, AVISO_BUSQUEDA } from "@/lib/catalogo-hilos";
 import { anchoTextoPct, TextoEnLaPrenda } from "@/components/erp/TextoEnLaPrenda";
@@ -109,12 +122,20 @@ import { situacion as situacionAutorizacion } from "@/lib/autorizacion-logo";
 export function Paso3Bordado({
   onContinuar,
   onAtras,
+  partidaInicial,
 }: {
   onContinuar: () => void;
   onAtras: () => void;
+  /** La prenda con la que se entra, cuando se llega desde el carrito o el
+   *  cierre a bordar una prenda concreta. */
+  partidaInicial?: string | undefined;
 }) {
   const { partidas, opciones, toggle, marcarGenerado } = usePedido();
-  const [activa, setActiva] = useState(partidas[0]?.id ?? "");
+  const [activa, setActiva] = useState(
+    (partidaInicial && partidas.some((p) => p.id === partidaInicial) ? partidaInicial : null) ??
+      partidas[0]?.id ??
+      "",
+  );
   /* YA SE CONTESTÓ «¿QUÉ PRENDA VAS A BORDAR?», y vive AQUÍ, no en `Editor`.
    *
    * EL CALLEJÓN QUE ESTO CIERRA. `Editor` se monta con `key={partida.id}`: cada
@@ -131,7 +152,9 @@ export function Paso3Bordado({
    * Vive en este componente porque tiene que sobrevivir al remonte de `Editor`:
    * quien ya eligió prenda no vuelve a la casilla de salida por cambiar de
    * prenda. */
-  const [prendaElegida, setPrendaElegida] = useState(false);
+  /* Llegar con la prenda ya dicha (desde el carrito o el cierre) ES haberla
+   * elegido: no se vuelve a preguntar. */
+  const [prendaElegida, setPrendaElegida] = useState(Boolean(partidaInicial));
   const [vista, setVista] = useState<"editor" | "modelado">("editor");
   const [generando, setGenerando] = useState(false);
   const textoGenerando = useTextoRotando(generando, PASOS_GENERANDO);
@@ -349,7 +372,7 @@ function BordadoCompuesto({
             style={{
               left: `${encuadreEnVista(pos, vistaMostrada).xPct}%`,
               top: `${encuadreEnVista(pos, vistaMostrada).yPct}%`,
-              width: `${(anchoTexto ?? anchoPreviaPct(pos, e.tamano, vistaMostrada)) * escala}%`,
+              width: `${(anchoTexto ?? anchoDelBordadoPct(pos, e, vistaMostrada)) * escala}%`,
             }}
           >
             <div className="relative">
@@ -1293,7 +1316,7 @@ function Editor({
                     cliente={encabezado.cliente}
                     onRetener={setReteniendo}
                     saludados={saludados}
-                    mapaLeido={mapas[enfocada] ?? null}
+                    mapaLeido={mapas[enfocada] ?? el.mapaHilos ?? null}
                     /* Y SE ANOTA CONTRA EL ARTE, no sólo en esta pantalla: al
                      * pasar a cerrar, este componente se desmonta y con él se
                      * iban los hilos leídos y la decisión del fondo. Son de la
@@ -1302,11 +1325,38 @@ function Editor({
                     setMapaLeido={(m) => {
                       setMapas((p) => ({ ...p, [enfocada]: m }));
                       recordarMapa(partida.id, enfocada, m);
+                      /* Y EN LA ELECCIÓN, que es el pedido: sobrevive a una
+                       * recarga y la leen la ficha y el PDF. */
+                      setEleccion(partida.id, renglon.sku, enfocada, { mapaHilos: m });
                     }}
-                    fondoDelArte={fondos[enfocada] ?? null}
+                    fondoDelArte={fondos[enfocada] ?? el.fondo ?? null}
                     setFondoDelArte={(f) => {
                       setFondos((p) => ({ ...p, [enfocada]: f }));
                       recordarFondo(partida.id, enfocada, f);
+                      setEleccion(partida.id, renglon.sku, enfocada, { fondo: f });
+                    }}
+                    salidaDelPortal={decisionesDe(partida.id, enfocada).salida ?? null}
+                    setSalidaDelPortal={(s) => recordarSalidaDelPortal(partida.id, enfocada, s)}
+                    setEleccionDelArte={(x) => recordarEleccionDelArte(partida.id, enfocada, x)}
+                    onAjusteDelBordado={(parche) =>
+                      setEleccion(partida.id, renglon.sku, enfocada, parche)
+                    }
+                    /* EL LUGAR QUE SE ELIGE EN EL AJUSTE MUEVE EL BORDADO EN LA
+                     * PRENDA. Antes el ajuste medía contra el pecho derecho y
+                     * el pedido seguía dibujándolo, cobrándolo e imprimiéndolo
+                     * en el izquierdo. Si el lugar de destino ya tiene su
+                     * propio bordado no se pisa: se queda donde está. */
+                    fotoDeLaPrenda={foto ?? null}
+                    onMoverLugar={(hacia, parche) => {
+                      if (hacia === enfocada || renglon.elecciones[hacia]) return false;
+                      setEleccion(partida.id, renglon.sku, hacia, { ...el, ...parche });
+                      quitarPosicion(partida.id, renglon.sku, enfocada);
+                      moverDecisiones(partida.id, enfocada, hacia);
+                      const desde = enfocada;
+                      setMapas((p) => ({ ...p, [hacia]: p[desde] ?? null }));
+                      setFondos((p) => ({ ...p, [hacia]: p[desde] ?? null }));
+                      setEnfocada(hacia);
+                      return true;
                     }}
                     /* EL VECTOR TAMBIÉN SE ANOTA CONTRA EL ARTE. Es lo que va
                      * dentro de la carpeta de Diseño, y sin esto se quedaba en
@@ -1352,7 +1402,11 @@ function Editor({
               hecho={paso !== 4 && contestado3}
               onAbrir={() => setAMano(4)}
               resumen={`${NOMBRE_TAMANO[el.tamano]}${
-                cmDeTamano(pos, el.tamano) != null ? ` · ${cmDeTamano(pos, el.tamano)} cm` : ""
+                medidaDelAjuste(el)
+                  ? ` · ${medidaDelAjuste(el)!.anchoCm.toFixed(1)} × ${medidaDelAjuste(el)!.altoCm.toFixed(1)} cm`
+                  : cmDeTamano(pos, el.tamano) != null
+                    ? ` · ${cmDeTamano(pos, el.tamano)} cm`
+                    : ""
               } · ${el.tipo}${el.nota?.trim() ? " · con nota" : ""}`}
             >
               <p className="mb-1.5 text-[11px] font-bold tracking-[0.14em] text-muted-foreground uppercase">
@@ -1366,7 +1420,16 @@ function Editor({
                       key={t.valor}
                       type="button"
                       onClick={() =>
-                        setEleccion(partida.id, renglon.sku, enfocada, { tamano: t.valor })
+                        setEleccion(partida.id, renglon.sku, enfocada, {
+                          tamano: t.valor,
+                          /* SI EL AJUSTE YA DIO MEDIDA, EL BOTÓN LA MUEVE. Sin
+                           * esto la prenda seguía dibujando la medida del ajuste
+                           * y el botón parecía no hacer nada. Una persona eligió
+                           * un tamaño: queda como medida fijada. */
+                          ...(medidaDelAjuste(el) && cm != null
+                            ? { arte: arteConMedidaDeTamano(el, cm) }
+                            : {}),
+                        })
                       }
                       style={{ ["--i" as string]: String(i) }}
                       className={`touch press stagger rounded-xl border px-1.5 py-3 text-center ${
@@ -1623,7 +1686,7 @@ function Editor({
                    * que midan sus letras, no lo que mida su tamaño. */
                   width: `${
                     (el.modo === "texto" ? anchoTextoPct(pos, el.texto, vistaMostrada) : null) ??
-                    anchoPreviaPct(pos, el.tamano, vistaMostrada)
+                    anchoDelBordadoPct(pos, el, vistaMostrada)
                   }%`,
                 }}
               >
@@ -2029,6 +2092,59 @@ function arteAjustadoDe(p: ArtePreparado): ArteAjustado {
   };
 }
 
+/** El arte de la elección antes de que el compilador deje un contorno: sin
+ *  vértices y con confianza cero, que es lo que de verdad se sabe. */
+const ARTE_SIN_CONTORNO: ArteAjustado = {
+  aro: null,
+  anchoCm: null,
+  altoCm: null,
+  vertices: [],
+  segmentos: [],
+  claveTamano: "",
+  confianza: 0,
+  anchoPx: 0,
+  altoPx: 0,
+};
+
+/** El nombre de tamaño que deriva el ajuste, en el tamaño que cobra el
+ *  pedido. «Extra Grande» no tiene botón en mostrador y no se traduce a otro:
+ *  el tamaño se queda como estaba y el ajuste lo dice con su clave. */
+const TAMANO_DE_NOMBRE: Readonly<Record<string, Eleccion["tamano"]>> = {
+  Chico: "chico",
+  Mediano: "mediano",
+  Grande: "grande",
+};
+
+/** La misma proporción del arte, con el lado mayor a `cm`: lo que hace un
+ *  botón de tamaño sobre un logotipo que el ajuste ya midió. */
+function arteConMedidaDeTamano(e: Eleccion, cm: number): ArteAjustado {
+  const a = arteConAjuste(e) ?? ARTE_SIN_CONTORNO;
+  const prop = a.anchoCm && a.altoCm ? a.anchoCm / a.altoCm : 1;
+  const r = (v: number) => Math.round(v * 10) / 10;
+  return {
+    ...a,
+    anchoCm: prop >= 1 ? r(cm) : r(cm * prop),
+    altoCm: prop >= 1 ? r(cm / prop) : r(cm),
+    medidaFijada: true,
+  };
+}
+
+/** Qué tanto del encuadre de la posición ocupa el bordado sobre la foto.
+ *
+ *  LA MEDIDA DEL AJUSTE MANDA cuando existe: el encuadre mide el máximo de la
+ *  posición, y el bordado ocupa de él lo que su medida ocupa del máximo en
+ *  centímetros. Sin ajuste, el factor del tamaño elegido, como siempre. */
+function anchoDelBordadoPct(pos: PosicionPrevia, e: Eleccion, vistaMostrada: string): number {
+  /* Sin posición del catálogo el ajuste no resuelve, pero la medida que una
+   * persona fijó sí se dibuja: sin validar, y el ajuste lo dice. */
+  const a = arteConAjuste(e);
+  const cm = medidaDelAjuste(e)?.anchoCm ?? (a?.medidaFijada ? a.anchoCm : null);
+  if (cm != null && pos.maxCm != null && pos.maxCm > 0) {
+    return encuadreEnVista(pos, vistaMostrada).anchoMaxPct * Math.min(1, cm / pos.maxCm);
+  }
+  return anchoPreviaPct(pos, e.tamano, vistaMostrada);
+}
+
 function useMedidaDelArte(src: string, cmDestino: number | null) {
   const [prop, setProp] = useState<number | null>(null);
   useEffect(() => {
@@ -2068,7 +2184,27 @@ function Logo({
   fondoDelArte,
   setFondoDelArte,
   setArteVectorial,
+  salidaDelPortal,
+  setSalidaDelPortal,
+  setEleccionDelArte,
+  onAjusteDelBordado,
+  onMoverLugar,
+  fotoDeLaPrenda,
 }: {
+  /** La foto real de la prenda de la partida. */
+  fotoDeLaPrenda: { principal: string } | null;
+  /** El ajuste eligió otro lugar de la prenda: el bordado se muda a él.
+   *  Devuelve `false` si no se pudo (ese lugar ya tiene su bordado). */
+  onMoverLugar: (clavePrevia: string, parche: Partial<Eleccion>) => boolean;
+  /** Lo que el portal ya entregó para este bordado, y cómo anotarlo. Vive
+   *  fuera de `Logo` porque `Logo` se desmonta con la pregunta 3. */
+  salidaDelPortal: SalidaDelPortal | null;
+  setSalidaDelPortal: (s: SalidaDelPortal | undefined) => void;
+  setEleccionDelArte: (e: EleccionDelArte | null) => void;
+  /** ESCRIBE EN LA ELECCIÓN lo que decide el ajuste: medida, aro, clave,
+   *  posición y tamaño. Es la única fuente: la prenda, el carrito, la ficha y
+   *  el PDF lo derivan de ahí. */
+  onAjusteDelBordado: (parche: Partial<Eleccion>) => void;
   el: Eleccion;
   /** EL SKU REAL DE LA PARTIDA, no un modelo de ejemplo.
    *
@@ -2145,9 +2281,22 @@ function Logo({
   const derivada = useMedidaDelArte(arteSrc, cmDestino);
   /* La medida que escribió una persona gana sobre la que deriva el sistema.
    * Se suelta al cambiar de arte: el tamaño era de aquel logotipo. */
-  const [medidaAMano, setMedidaAMano] = useState<{ ancho: number; alto: number } | null>(null);
+  /* NO ES ESTADO DE ESTA PANTALLA: se lee de la elección. Como `useState`
+   * vivía aquí, la medida que se fijaba en el ajuste nunca llegaba a la
+   * partida —la prenda, el precio, la ficha y el PDF seguían con la de
+   * antes— y se perdía en cuanto este componente se desmontaba. */
+  const arteDelBordado = arteConAjuste(el);
+  const medidaAMano =
+    arteDelBordado?.medidaFijada && arteDelBordado.anchoCm != null && arteDelBordado.altoCm != null
+      ? { ancho: arteDelBordado.anchoCm, alto: arteDelBordado.altoCm }
+      : null;
   const anchoDelArte = medidaAMano?.ancho ?? derivada.anchoCm;
   const altoDelArte = medidaAMano?.alto ?? derivada.altoCm;
+  /** Escribe en el arte de la elección, sobre lo que ya tiene. */
+  const escribirArte = (parche: Partial<ArteAjustado>, extra: Partial<Eleccion> = {}) => {
+    const arte: ArteAjustado = { ...(arteDelBordado ?? ARTE_SIN_CONTORNO), ...parche };
+    onAjusteDelBordado({ ...extra, arte });
+  };
   /* LA BÚSQUEDA Y LOS LOGOTIPOS DEL CLIENTE YA NO VIVEN AQUÍ. Los tiene
    * `DeDondeSale`, que es la pantalla que los enseña: tenerlos también en este
    * componente significaba dos copias del mismo estado y dos importaciones
@@ -2215,7 +2364,7 @@ function Logo({
    * primera del catálogo, que resultaba ser una manga. Que la que viene puesta
    * sea la de todos los días es lo que ahorra el toque en la mayoría de los
    * pedidos. */
-  const [posEstudio, setPosEstudio] = useState(() => {
+  const posicionPropuesta = useMemo(() => {
     /* Lado izquierdo (R4) y DE BORDADO. La clave representativa del encuadre
      * salía de la sublínea 05 —Impreso DTF—, así que el estudio abría con una
      * posición de impreso mientras la técnica era bordado, y el propio motor
@@ -2229,13 +2378,38 @@ function Logo({
       (x) => encuadreDe(x.descripcion).nombre === POSICION_DEFAULT.nombre,
     );
     const elegida = izquierdo ?? deBordado[0];
-    return elegida ? clavePosicion(elegida) : POSICION_DEFAULT.clave;
-  });
-  /* LA TALLA VENDIDA, no una de ejemplo. Ver la prop `talla`. Sigue siendo
-   * estado porque el estudio permite mirar otra talla sin cambiar el pedido,
-   * pero ARRANCA en la que se está vendiendo. */
-  const [tallaEstudio, setTallaEstudio] = useState(talla);
-  const [ajusteEstudio, setAjusteEstudio] = useState<AjusteDeLogotipo | null>(null);
+    /* SIN POSICIONES PROPIAS NO HAY POSICIÓN. Aquí se caía a
+     * `POSICION_DEFAULT`, que es una posición de Polo Caballero, y el ajuste
+     * de una bata o de un pantalón talla 44 salía contra ella: «no tiene
+     * medida capturada para la talla 44». El ERP no hereda posiciones ni
+     * convierte tallas (UscPedidosEdit.cs:2415): se deja vacía y se dice. */
+    return elegida ? clavePosicion(elegida) : "";
+  }, [sku]);
+  /* LA POSICIÓN DEL ESTUDIO SE DERIVA: la que ya resolvió el ajuste para esta
+   * prenda, o la propuesta. Como copia en estado no seguía a un cambio de
+   * prenda y se perdía al desmontarse. Una posición ajena —copiada de otra
+   * familia con «el mismo bordado para todas»— no se hereda. */
+  const posicionGuardada = arteDelBordado?.posicionAjuste;
+  const posEstudio = useMemo(() => {
+    const propias = posicionesDeLaPrenda(sku, { soloBordado: true }).posiciones;
+    return posicionGuardada && propias.some((x) => clavePosicion(x) === posicionGuardada)
+      ? posicionGuardada
+      : posicionPropuesta;
+  }, [posicionGuardada, sku, posicionPropuesta]);
+  const setPosEstudio = (clave: string) => {
+    const arte: ArteAjustado = { ...(arteDelBordado ?? ARTE_SIN_CONTORNO), posicionAjuste: clave };
+    const p = buscarPosicion(clave);
+    const lugar = p ? encuadreDe(p.descripcion).nombre : null;
+    const destino = POSICIONES_PREVIA.find((x) => x.nombre === lugar)?.clave;
+    if (destino && onMoverLugar(destino, { arte })) return;
+    onAjusteDelBordado({ arte });
+  };
+  /* LA TALLA VENDIDA, no una de ejemplo. El estudio deja MIRAR otra talla sin
+   * cambiar el pedido; esa mirada se olvida en cuanto cambia la talla vendida,
+   * en vez de quedarse pegada como copia. */
+  const [tallaVista, setTallaVista] = useState<{ de: string; talla: string } | null>(null);
+  const tallaEstudio = tallaVista && tallaVista.de === talla ? tallaVista.talla : talla;
+  const setTallaEstudio = (t: string) => setTallaVista({ de: talla, talla: t });
 
   /* Arte nuevo = colores nuevos. El sistema abre a decir qué recibió y qué vio,
    * sin que nadie se lo pida, venga por donde venga. */
@@ -2249,8 +2423,9 @@ function Logo({
     let vivo = true;
     setArteComoLlego(arteSrc);
     setMapaLeido(null);
-    setMedidaAMano(null);
     setPreparado(null);
+    /* Lo que el portal decidió era de aquel arte. */
+    setSalidaDelPortal(undefined);
     /* Arte nuevo, fondo por decidir: la decisión era de aquel logotipo. */
     setFondoDelArte(null);
     /* Y el vector del anterior se olvida ANTES de que el portal trace el
@@ -2567,6 +2742,7 @@ function Logo({
             <div className="mt-3">
               <AjusteDelBordado
                 enLinea
+                fotoDeLaPrenda={fotoDeLaPrenda}
                 src={src}
                 srcOriginal={arteComoLlego}
                 /* La vista con puntada la calculo el pipeline al ajustar, asi
@@ -2598,7 +2774,41 @@ function Logo({
                 fondo={fondoDelArte}
                 onFondo={setFondoDelArte}
                 onArteVectorial={setArteVectorial}
-                onMedida={(a, b) => setMedidaAMano({ ancho: a, alto: b })}
+                onMedida={(a, b) => escribirArte({ anchoCm: a, altoCm: b, medidaFijada: true })}
+                medidaFijada={medidaAMano != null}
+                onResuelto={(r, aro) => {
+                  /* Sólo si cambió algo: cada escritura repinta el pedido. */
+                  const a = arteDelBordado;
+                  const tamano = TAMANO_DE_NOMBRE[r.tamano.nombre ?? ""];
+                  const clave = r.tamano.clave ?? "";
+                  if (
+                    a &&
+                    a.anchoCm === r.final.anchoCm &&
+                    a.altoCm === r.final.altoCm &&
+                    a.aro === aro &&
+                    a.claveTamano === clave &&
+                    a.posicionAjuste === posEstudio &&
+                    (!tamano || tamano === el.tamano)
+                  ) {
+                    return;
+                  }
+                  escribirArte(
+                    {
+                      anchoCm: r.final.anchoCm,
+                      altoCm: r.final.altoCm,
+                      aro,
+                      claveTamano: clave,
+                      posicionAjuste: posEstudio,
+                    },
+                    tamano && tamano !== el.tamano ? { tamano } : {},
+                  );
+                }}
+                salidaPrevia={salidaDelPortal}
+                onSalidaDelPortal={setSalidaDelPortal}
+                onEleccionDelArte={setEleccionDelArte}
+                /* El original sigue siendo el del cliente aunque se retoque:
+                 * es el «antes» del bastidor. El ajuste avisa que el vector
+                 * quedó del arte de antes. */
                 onArte={(d) => {
                   saludados.current.add(d);
                   onElegir("ARTE-CLIENTE", d, true);

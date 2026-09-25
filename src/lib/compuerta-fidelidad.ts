@@ -108,6 +108,37 @@ function siluetaDe(
   return s;
 }
 
+/** LA ORILLA DE LA MÁSCARA NO SE JUZGA. Sobre la línea donde `mascara.ts`
+ *  separó logotipo de fondo, el píxel es mitad tinta, mitad fondo: el recorte lo
+ *  trae como un gris a medio camino y el vector —con razón— no lo pinta. Juzgar
+ *  esa franja de un píxel castigaba a los logotipos de trazo fino (en «unitam»
+ *  la franja es 14 % de la silueta) por una diferencia que no es de forma. Se
+ *  quita la franja de los DOS lados; la forma se sigue juzgando entera. */
+export function sinLaOrilla(mascara: Mascara, ancho: number, alto: number): Mascara {
+  const fuera = new Array<boolean>(mascara.length);
+  for (let y = 0; y < alto; y += 1)
+    for (let x = 0; x < ancho; x += 1) {
+      const p = y * ancho + x;
+      if (mascara[p] !== true) {
+        fuera[p] = false;
+        continue;
+      }
+      let orilla = false;
+      for (let dy = -1; dy <= 1 && !orilla; dy += 1)
+        for (let dx = -1; dx <= 1; dx += 1) {
+          const xx = x + dx;
+          const yy = y + dy;
+          if (xx < 0 || yy < 0 || xx >= ancho || yy >= alto) continue;
+          if (mascara[yy * ancho + xx] !== true) {
+            orilla = true;
+            break;
+          }
+        }
+      fuera[p] = !orilla;
+    }
+  return fuera;
+}
+
 /* ── 3. IoU por color ────────────────────────────────────────────────────── */
 
 export type IouDeCapa = {
@@ -171,8 +202,9 @@ export function medirIouPorColor(
       ? salida.data
       : reescalarVecino(salida, ancho, alto);
 
-  const silA = siluetaDe(a, total, mascara);
-  const silB = siluetaDe(b, total, mascara);
+  const juicio = mascara ? sinLaOrilla(mascara, ancho, alto) : undefined;
+  const silA = siluetaDe(a, total, juicio);
+  const silB = siluetaDe(b, total, juicio);
 
   const interseccion = paleta.map(() => 0);
   const union = paleta.map(() => 0);
@@ -234,8 +266,9 @@ export function medirPerceptual(
       ? salida.data
       : reescalarVecino(salida, ancho, alto);
 
-  const x = siluetaDe(original.data, total, mascara);
-  const y = siluetaDe(b, total, mascara);
+  const juicio = mascara ? sinLaOrilla(mascara, ancho, alto) : undefined;
+  const x = siluetaDe(original.data, total, juicio);
+  const y = siluetaDe(b, total, juicio);
 
   const C1 = 0.01 ** 2;
   const C2 = 0.03 ** 2;

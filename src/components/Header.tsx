@@ -30,6 +30,10 @@ export function Header({
   onInicio,
   sobreEscena = false,
   flotante = false,
+  carritoAbierto: abiertoDeFuera,
+  onCarrito,
+  onPagar,
+  onPersonalizar,
 }: {
   /** Hay algo atrás a donde volver. En la bienvenida, no. */
   puedeVolver: boolean;
@@ -46,14 +50,24 @@ export function Header({
    * leerse como una barra y no como un corte. El logo se queda navy —sin
    * invertir— porque abajo hay blanco, que es justo el contraste que pide. */
   flotante?: boolean;
+  /* EL CARRITO SE PUEDE ABRIR DESDE FUERA. El catálogo lo abre con su botón
+   * de «Ver carrito»; si la ruta no lo controla, el header lo lleva solo. */
+  carritoAbierto?: boolean;
+  onCarrito?: (abierto: boolean) => void;
+  /** Del carrito al cierre (o al bordado de lo que falte). Lo decide la ruta. */
+  onPagar?: (() => void) | undefined;
+  /** Del carrito al estudio de bordado de esa partida. */
+  onPersonalizar?: ((partidaId?: string) => void) | undefined;
 }) {
   const { encabezado, totales, folio } = usePedido();
   const suc = SUCURSALES.find((s) => s.clave === encabezado.sucursal);
   const llaveCarrito = useLlaveDeCambio(totales.prendas);
   const [conSombra, setConSombra] = useState(false);
-  /* El carrito abierto vive aquí y no en el flujo: se puede consultar desde
-   * cualquier pantalla, y ninguna de ellas tiene por qué enterarse. */
-  const [carritoAbierto, setCarritoAbierto] = useState(false);
+  /* El carrito se consulta desde cualquier pantalla. Si la ruta lo controla
+   * (para abrirlo desde el catálogo), manda la ruta; si no, vive aquí. */
+  const [abiertoPropio, setAbiertoPropio] = useState(false);
+  const carritoAbierto = abiertoDeFuera ?? abiertoPropio;
+  const setCarritoAbierto = (v: boolean) => (onCarrito ? onCarrito(v) : setAbiertoPropio(v));
 
   /* Sombra del header solo con scroll: antes estaba plano siempre. */
   useEffect(() => {
@@ -171,7 +185,12 @@ export function Header({
         </button>
       </div>
 
-      <CarritoHoja abierto={carritoAbierto} onCerrar={() => setCarritoAbierto(false)} />
+      <CarritoHoja
+        abierto={carritoAbierto}
+        onCerrar={() => setCarritoAbierto(false)}
+        onPagar={onPagar}
+        onPersonalizar={onPersonalizar}
+      />
     </header>
   );
 }

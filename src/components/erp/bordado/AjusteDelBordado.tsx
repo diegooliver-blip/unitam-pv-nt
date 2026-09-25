@@ -41,6 +41,7 @@ import {
   PortalDelLogotipo,
   type SalidaDelPortal,
 } from "@/components/erp/bordado/portal/PortalDelLogotipo";
+import type { EleccionDelArte } from "@/lib/eleccion-del-arte";
 import { SIN_VECTORIZAR, type ArteVectorial, type DecisionDeFondo } from "@/lib/arte-vectorial";
 /* Del módulo suelto, no del barril de `@/lib/paquete-arte`: importar el barril
  * arrastraría el PDF, el rasterizador y el zip al paquete del estudio, y esta
@@ -49,6 +50,7 @@ import { FIDELIDAD_SIN_MEDIR } from "@/lib/paquete-arte/desde-compilado";
 import { sha256DeDataUrl, SIN_HUELLA } from "@/lib/evidencia-preview";
 import { EnvioAlSistema } from "@/components/erp/EnvioAlSistema";
 import { ResumenDelBordado } from "@/components/erp/ResumenDelBordado";
+import { SIN_POSICIONES_DEL_MODELO } from "@/components/flujo/ficha-del-pedido";
 
 /* ═══════════════════════════════════════════════════════════════════════════
  * AJUSTE DEL BORDADO · dejar un logotipo listo para la máquina
@@ -156,7 +158,15 @@ const ETIQUETA_DE_LA_CAJA =
  *  OJO CON EL DISCRIMINANTE: es `marca`, no `vector === null`. Un trazo que
  *  salga vacío llega con `capas: []` y `nodos: 0`, y ESO SÍ se entrega: es un
  *  vector real que resultó pobre, y Diseño tiene derecho a verlo. */
-function arteDesdeElPortal(s: SalidaDelPortal, sha256Original: string): ArteVectorial | null {
+function arteDesdeElPortal(
+  s: SalidaDelPortal,
+  sha256Original: string,
+  /** LA MEDIDA QUE SE VA A BORDAR, la del ajuste. El vector no tiene escala
+   *  propia: el portal lo mide contra el lienzo de la posición, y en cuanto
+   *  alguien mueve el dial esa medida deja de ser la del bordado. Sin esto el
+   *  paquete nombraba los archivos a 130 mm mientras la ficha decía 4 cm. */
+  medidaFinal: { anchoCm: number; altoCm: number } | null = null,
+): ArteVectorial | null {
   if (s.marca === SIN_VECTORIZAR || !s.vector) return null;
   const v = s.vector;
   return {
@@ -188,9 +198,16 @@ function arteDesdeElPortal(s: SalidaDelPortal, sha256Original: string): ArteVect
     /* No hay redibujo generativo en este proyecto: no se ofreció. */
     redibujo: "no-ofrecido",
     vector: {
-      svg: v.svg,
-      anchoMm: v.anchoMm,
-      altoMm: v.altoMm,
+      /* El `viewBox` se queda; sólo cambia el tamaño físico que declara la
+       * raíz, para que el archivo que abre Diseño mida lo que dice la ficha. */
+      svg: medidaFinal
+        ? v.svg.replace(
+            /width="[\d.]+mm" height="[\d.]+mm"/,
+            `width="${Math.round(medidaFinal.anchoCm * 100) / 10}mm" height="${Math.round(medidaFinal.altoCm * 100) / 10}mm"`,
+          )
+        : v.svg,
+      anchoMm: medidaFinal ? Math.round(medidaFinal.anchoCm * 100) / 10 : v.anchoMm,
+      altoMm: medidaFinal ? Math.round(medidaFinal.altoCm * 100) / 10 : v.altoMm,
       nodos: v.nodos,
       capas: v.capas,
       /* Los derivados los escribe `prepararPaquete` al armar la carpeta, y
@@ -257,8 +274,25 @@ type Props = {
   /** La colaboradora fija la medida a mano. Sin esto, el tamaño lo decidía
    *  siempre el sistema y no había forma de decirle «no, este va de 6 × 4». */
   onMedida: (anchoCm: number, altoCm: number) => void;
-  /** El arte cambió porque se retocó aquí mismo. */
-  onArte: (dataUrl: string) => void;
+  /** El arte cambió aquí mismo. `nuevoOriginal` cuando es OTRO arte —un
+   *  retoque—, y el portal se tiene que volver a recorrer sobre él; sin eso es
+   *  el mismo arte ya decidido en el portal (el recorte con su fondo, o la
+   *  alterna elegida). */
+  onArte: (dataUrl: string, opciones?: { nuevoOriginal?: boolean }) => void;
+  /** LO QUE EL AJUSTE RESOLVIÓ, HACIA EL PEDIDO, cada vez que cambia: medida
+   *  final, aro, clave, tamaño y posición. Es lo que la prenda, el carrito, la
+   *  ficha y el PDF leen; esta pantalla no se lo guarda para sí. */
+  onResuelto?: (ajuste: AjusteDeLogotipo, aro: number | null) => void;
+  /** Una persona ya fijó la medida. El portal no la pisa al confirmarse. */
+  medidaFijada?: boolean;
+  /** Lo que el portal ya entregó para este bordado, si ya se recorrió. Al
+   *  volver a abrir el ajuste no se piden otra vez las tres decisiones. */
+  salidaPrevia?: SalidaDelPortal | null;
+  /** Lo que entregó el portal, hacia arriba. `undefined` al volver a
+   *  revisarlo: lo de antes ya no vale. */
+  onSalidaDelPortal?: (s: SalidaDelPortal | undefined) => void;
+  /** Qué arte se va a bordar, decidido en la parada 3. */
+  onEleccionDelArte?: (e: EleccionDelArte | null) => void;
   /** Se terminó con este bordado y se vuelve al pedido. */
   onFinalizar: () => void;
   /** Encuadrar el arte en el bastidor: es como arranca todo logotipo, al
@@ -281,6 +315,8 @@ type Props = {
    *  viewport de la página, el encabezado del ajuste se sienta encima de sus
    *  propios controles y los clics no llegan. */
   enLinea?: boolean;
+  /** La foto real de la prenda del pedido, para «Así va a quedar». */
+  fotoDeLaPrenda?: { principal: string } | null;
 };
 
 export function AjusteDelBordado({
@@ -305,11 +341,17 @@ export function AjusteDelBordado({
   onArte,
   onFinalizar,
   alMaximo,
+  onResuelto,
+  medidaFijada = false,
+  salidaPrevia = null,
+  onSalidaDelPortal,
+  onEleccionDelArte,
   preparacion = null,
   sucursal = "PRUEBAS",
   agente = "MOSTRADOR",
   cliente = "",
   enLinea = false,
+  fotoDeLaPrenda = null,
 }: Props) {
   const [acto, setActo] = useState<Acto>("donde");
 
@@ -340,7 +382,15 @@ export function AjusteDelBordado({
    * entra al ajuste por `onMedida`, en vez de la proporción que se derivaba de
    * la imagen. Cuando el trazo no salió, `marca` llega en `sin-vectorizar` y
    * se dice en el acto 3 en vez de perderse en el camino. */
-  const [arteDelPortal, setArteDelPortal] = useState<SalidaDelPortal | null>(null);
+  /* ARRANCA CON LO QUE YA SE DECIDIÓ. Este panel se desmonta al tocar
+   * «Listo», y como estado propio el portal nacía vacío en cada visita: volver
+   * a abrir el ajuste pedía otra vez el recorte, el fondo y el vector de un
+   * arte que ya estaba revisado. Lo decidido vive arriba, junto al bordado. */
+  const [arteDelPortal, setArteDelPortal] = useState<SalidaDelPortal | null>(salidaPrevia);
+  const revisarDeNuevo = () => {
+    setArteDelPortal(null);
+    onSalidaDelPortal?.(undefined);
+  };
 
   /** El arte tal como llegó del cliente. Es lo que el portal tiene que abrir:
    *  `src` ya viene recortado y aplanado, y mirar un recorte para decidir el
@@ -349,7 +399,22 @@ export function AjusteDelBordado({
 
   /* Arte nuevo, portal nuevo. Sin esto, cambiar de logotipo dejaba en pantalla
    * el vector del anterior con su medida puesta. */
+  /* Sólo cuando la fuente CAMBIA, no al montarse: al montarse, lo que trae
+   * `salidaPrevia` es de este mismo arte y es justo lo que hay que conservar. */
+  const fuenteVista = useRef(fuenteDelPortal);
+  /** El último arte que el portal le entregó al pedido. */
+  const delPortal = useRef<string | null>(null);
   useEffect(() => {
+    if (fuenteVista.current === fuenteDelPortal) return;
+    /* Y NO CUANDO EL CAMBIO LO HIZO EL PROPIO PORTAL. Al confirmarse, el
+     * pedido pasa a llevar el arte decidido; si quien monta el panel no tiene
+     * el original aparte, la fuente ES ese arte, y sin esta guarda el portal
+     * se reabría sobre su propio resultado. */
+    if (fuenteDelPortal === delPortal.current) {
+      fuenteVista.current = fuenteDelPortal;
+      return;
+    }
+    fuenteVista.current = fuenteDelPortal;
     setArteDelPortal(null);
     /* Y SE VUELVE AL PRINCIPIO. Con arte nuevo sin revisar, quedarse en «de qué
      * color» sería mirar los hilos de un logotipo que todavía no existe. */
@@ -367,41 +432,49 @@ export function AjusteDelBordado({
    *
    * SI EL NAVEGADOR NO DA `crypto.subtle` —contexto inseguro— la huella sale
    * `sin-huella-contexto-inseguro` y viaja así: declarada, no fingida. */
+  /* LA HUELLA SE CALCULA UNA VEZ POR ARCHIVO, no una por cada muesca del
+   * dial: la medida del vector sigue al ajuste en vivo (ver más abajo), y
+   * volver a hashear el original en cada cambio sería trabajo tirado. */
+  const [huella, setHuella] = useState<{ de: string; hex: string } | null>(null);
   useEffect(() => {
-    if (!onArteVectorial) return;
-    if (!arteDelPortal) return;
-    if (arteDelPortal.marca === SIN_VECTORIZAR || !arteDelPortal.vector) {
-      onArteVectorial(null);
-      return;
-    }
     let vivo = true;
     void sha256DeDataUrl(fuenteDelPortal)
-      .then((h) => {
-        if (!vivo) return;
-        onArteVectorial(arteDesdeElPortal(arteDelPortal, h.hex));
-      })
-      .catch(() => {
-        if (!vivo) return;
-        onArteVectorial(arteDesdeElPortal(arteDelPortal, SIN_HUELLA));
-      });
+      .then((h) => vivo && setHuella({ de: fuenteDelPortal, hex: h.hex }))
+      .catch(() => vivo && setHuella({ de: fuenteDelPortal, hex: SIN_HUELLA }));
     return () => {
       vivo = false;
     };
-    /* `onArteVectorial` se deja fuera a propósito: llega como función en línea
-     * desde el pedido y cambia en cada repintado, así que incluirla volvería a
-     * emitir el mismo arte sin parar. Lo que manda es qué salió del portal. */
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [arteDelPortal, fuenteDelPortal]);
+  }, [fuenteDelPortal]);
 
   /** El vector del portal, listo para pintarse. Se usa como arte del bordado
-   *  en «Así va a quedar»: es el que se va a producir. */
+   *  en «Así va a quedar»: es el que se va a producir.
+   *
+   *  SÓLO SI ALGUIEN LO APROBÓ. Un vector rechazado seguía dibujándose aquí
+   *  porque el `svg` viaja igual en la salida; lo que se va a bordar entonces
+   *  es la alterna elegida, y eso es lo que se enseña. */
+  const vectorAprobado =
+    arteDelPortal?.eleccion == null || arteDelPortal.eleccion.arte === "vector-aprobado";
   const svgDelPortal = useMemo(
     () =>
-      arteDelPortal?.svg
+      arteDelPortal?.svg && vectorAprobado && arteDelPortal.marca !== SIN_VECTORIZAR
         ? `data:image/svg+xml;utf8,${encodeURIComponent(arteDelPortal.svg)}`
         : null,
-    [arteDelPortal],
+    [arteDelPortal, vectorAprobado],
   );
+  /** Lo que se va a bordar cuando NO es el vector: la alterna elegida, o el
+   *  recorte del portal si el trazo no salió. */
+  const pngElegido = arteDelPortal
+    ? (arteDelPortal.eleccion?.png ?? arteDelPortal.recortePng ?? null)
+    : null;
+  const declaracionDelArte = arteDelPortal?.eleccion?.declaracion ?? null;
+
+  /* EL RETOQUE DESPUÉS DEL PORTAL. El arte del pedido cambia y «Así va a
+   * quedar» tiene que enseñar ESE, no el vector que el portal trazó sobre el de
+   * antes. El original del cliente sigue siendo el «antes» del bastidor, y el
+   * vector no se da por bueno para el arte nuevo: se dice, y «Volver a
+   * revisarlo» lo traza otra vez. */
+  const [retocado, setRetocado] = useState<string | null>(null);
+  const retocadoEnPantalla = retocado != null && retocado === src;
 
   /* Lo que el retoque acaba de generar, todavía sin aplicar. El bastidor lo
    * enseña en cuanto se genera: ver el resultado ANTES de aceptarlo es el
@@ -452,6 +525,47 @@ export function AjusteDelBordado({
     const diagonal = Math.hypot(ajuste.final.anchoCm, ajuste.final.altoCm);
     return aroParaLaPosicion(topeDeLaPosicionElegida(ajuste.posicion.clave), diagonal).aro;
   }, [ajuste]);
+
+  /* ── LO RESUELTO SUBE AL PEDIDO, EN VIVO ──────────────────────────────────
+   *
+   * LA CAUSA DEL DEFECTO. El ajuste calculaba medida, aro, clave y tamaño y se
+   * los quedaba: la prenda del pedido, el carrito, la ficha y el PDF seguían
+   * leyendo lo que había en la elección antes de abrir esta pantalla. Ahora
+   * cada resolución se entrega hacia arriba y quien monta el panel la escribe
+   * en la elección; todos los demás la derivan de ahí. `ajuste` sale de un
+   * `useMemo`, así que sólo cambia cuando cambia de verdad. */
+  const avisarResuelto = useRef(onResuelto);
+  avisarResuelto.current = onResuelto;
+  useEffect(() => {
+    if (ajuste) avisarResuelto.current?.(ajuste, aroDeLaRespuesta);
+  }, [ajuste, aroDeLaRespuesta]);
+
+  /* ── EL ARTE SUBE, CON LA HUELLA DEL ORIGINAL Y LA MEDIDA DEL AJUSTE ──────
+   *
+   * Espera a la huella: mandar el arte sin ella y corregirlo después dejaría
+   * escrito un `ArteVectorial` con la cadena de custodia rota, y ese es el
+   * dato con el que seis meses después se comprueba que el vector salió de
+   * ESTE archivo. Si el navegador no da `crypto.subtle` la huella sale
+   * `sin-huella-contexto-inseguro`: declarada, no fingida.
+   *
+   * Y SIGUE AL DIAL: la medida del vector es la del bordado, no la que el
+   * portal midió contra el lienzo. */
+  const finalAncho = ajuste?.final.anchoCm ?? null;
+  const finalAlto = ajuste?.final.altoCm ?? null;
+  const avisarVector = useRef(onArteVectorial);
+  avisarVector.current = onArteVectorial;
+  useEffect(() => {
+    const emitir = avisarVector.current;
+    if (!emitir || !arteDelPortal) return;
+    if (arteDelPortal.marca === SIN_VECTORIZAR || !arteDelPortal.vector) {
+      emitir(null);
+      return;
+    }
+    if (!huella || huella.de !== fuenteDelPortal) return;
+    const medida =
+      finalAncho != null && finalAlto != null ? { anchoCm: finalAncho, altoCm: finalAlto } : null;
+    emitir(arteDesdeElPortal(arteDelPortal, huella.hex, medida));
+  }, [arteDelPortal, huella, fuenteDelPortal, finalAncho, finalAlto]);
 
   /* EL RENGLÓN QUE VIAJARÍA AL SISTEMA, con la verdad de esta pantalla.
    * `preparacion.resultado` trae la medida con la que el compilador midió el
@@ -515,7 +629,13 @@ export function AjusteDelBordado({
    * usa la previa del paso 3, de `encuadreDe`. Ninguno de los dos se inventa:
    * si el modelo no tiene fotografía, `fotoDe` devuelve null y la previa lo
    * dice en vez de pintar una tela imaginaria. */
-  const fotoDelModelo = useMemo(() => fotoDe(modelo) ?? null, [modelo]);
+  /* LA FOTO ES LA DE LA PRENDA DEL PEDIDO cuando quien monta el panel la
+   * tiene: `modelo` es el genérico del SKU, y con él «Así va a quedar» decía
+   * «este modelo no tiene fotografía» debajo de una prenda que sí la tiene. */
+  const fotoDelModelo = useMemo(
+    () => fotoDeLaPrenda ?? fotoDe(modelo) ?? null,
+    [fotoDeLaPrenda, modelo],
+  );
   const encuadreDelLugar = useMemo(() => {
     const p = buscarPosicion(posicion);
     if (!p) return null;
@@ -549,10 +669,36 @@ export function AjusteDelBordado({
    * mirando el vector, así que gana sobre cualquier derivación automática. */
   const recibirDelPortal = (s: SalidaDelPortal) => {
     setArteDelPortal(s);
+    onSalidaDelPortal?.(s);
     /* Y LA DECISIÓN DEL FONDO SUBE, no se queda en esta pantalla: es de la
      * ficha del logotipo, y por el camino corto la escribe la recepción. */
     onFondo?.(s.fondo);
-    if (s.anchoMm != null && s.altoMm != null) {
+    /* QUÉ ARTE SE VA A BORDAR, también hacia arriba: la ficha, el PDF y la
+     * entrega a Diseño imprimen su declaración cuando no es un vector. */
+    onEleccionDelArte?.(s.eleccion ?? null);
+    /* Y EL ARTE DEL PEDIDO PASA A SER EL DECIDIDO. El portal recorta y decide
+     * el fondo sobre el original; si el pedido se quedara con el recorte
+     * automático, la prenda, el carrito y el PDF enseñarían un fondo que una
+     * persona acaba de rechazar. Cuando el vector se rechazó, viaja la alterna
+     * elegida. Es el mismo arte ya revisado: no reabre el portal.
+     *
+     * Con el vector aprobado y el fondo quitado, el arte preparado ya dice lo
+     * mismo —recortado y sin fondo— y se conserva: es el que trae el antes y
+     * el después del bastidor. */
+    const rechazado = s.eleccion != null && s.eleccion.arte !== "vector-aprobado";
+    const decidido = rechazado
+      ? (s.eleccion!.png ?? s.recortePng)
+      : s.fondo.decision === "conservado"
+        ? s.recortePng
+        : null;
+    if (decidido && decidido !== src) {
+      delPortal.current = decidido;
+      onArte(decidido);
+    }
+    /* La medida del vector entra sólo si nadie la fijó a mano: volver a
+     * revisar el fondo no tiene por qué deshacer los 4 cm que pidió el
+     * cliente. */
+    if (!medidaFijada && s.anchoMm != null && s.altoMm != null) {
       onMedida(Math.round(s.anchoMm) / 10, Math.round(s.altoMm) / 10);
     }
   };
@@ -597,6 +743,18 @@ export function AjusteDelBordado({
         {ajuste && !enElPortal && (
           <Respuesta ajuste={ajuste} lista={listaValida(lista)} aro={aroDeLaRespuesta} />
         )}
+        {/* SIN POSICIÓN DEL CATÁLOGO NO HAY AJUSTE, y se dice. Antes se caía a
+         * la posición de otra prenda y el aviso hablaba de una talla que esa
+         * otra prenda no tiene. El ERP no hereda ni convierte tallas. */}
+        {!posicion && !enElPortal && (
+          <p
+            data-testid="sin-posiciones-del-modelo"
+            className="mt-2 flex gap-2 rounded-xl border border-warning/50 bg-warning/10 px-3.5 py-2.5 text-[13px] leading-snug text-foreground"
+          >
+            <TriangleAlert className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden />
+            {SIN_POSICIONES_DEL_MODELO}
+          </p>
+        )}
       </div>
 
       {/* ── DOS COLUMNAS, SALVO AL ELEGIR LOS HILOS ──────────────────────────
@@ -639,15 +797,26 @@ export function AjusteDelBordado({
                 El arte, revisado
               </p>
               <p className="mt-1 max-w-[62ch] text-[13px] leading-snug text-foreground">
-                {arteDelPortal.marca === SIN_VECTORIZAR
-                  ? "El trazo no salió y se siguió con el recorte plano, marcado sin-vectorizar. Diseño lo recibe con esa marca."
-                  : `El recorte y el fondo los confirmó una persona, y la medida sale del vector: ${arteDelPortal.anchoMm?.toFixed(1) ?? "—"} × ${arteDelPortal.altoMm?.toFixed(1) ?? "—"} mm.`}
+                {declaracionDelArte
+                  ? declaracionDelArte
+                  : arteDelPortal.marca === SIN_VECTORIZAR
+                    ? "El trazo no salió y se siguió con el recorte plano, marcado sin-vectorizar. Diseño lo recibe con esa marca."
+                    : `El recorte, el fondo y el vector los confirmó una persona, y la medida sale del vector: ${arteDelPortal.anchoMm?.toFixed(1) ?? "—"} × ${arteDelPortal.altoMm?.toFixed(1) ?? "—"} mm.${ajuste ? ` Va a bordarse a ${ajuste.final.anchoCm.toFixed(1)} × ${ajuste.final.altoCm.toFixed(1)} cm.` : ""}`}
               </p>
+              {retocadoEnPantalla && (
+                <p
+                  data-testid="vector-de-antes-del-retoque"
+                  className="mt-1.5 max-w-[62ch] text-[12px] font-semibold leading-snug text-warning-foreground"
+                >
+                  El arte se retocó después de revisarlo: el vector es del arte de antes. Vuelve a
+                  revisarlo para trazar el nuevo.
+                </p>
+              )}
             </div>
             <button
               type="button"
               data-testid="abrir-portal"
-              onClick={() => setArteDelPortal(null)}
+              onClick={revisarDeNuevo}
               className="touch press inline-flex shrink-0 items-center gap-2 rounded-xl bg-navy px-5 text-[13px] font-bold text-white"
             >
               <Wand2 className="size-4" aria-hidden />
@@ -700,15 +869,15 @@ export function AjusteDelBordado({
            * plano del portal, y de ahí al arte preparado de siempre. */}
           <EnLaPrenda
             bordado={
-              svgDelPortal ??
-              arteDelPortal?.recortePng ??
-              preparacion?.resultado.bordado?.png ??
-              null
+              retocadoEnPantalla
+                ? src
+                : (svgDelPortal ?? pngElegido ?? preparacion?.resultado.bordado?.png ?? null)
             }
-            recorte={preparacion?.resultado.lista?.png ?? null}
+            recorte={preparacion?.resultado.lista?.png ?? src ?? null}
             foto={fotoDelModelo}
             nombreDeLaPosicion={nombreDelLugar ?? "sin lugar elegido"}
             anchoCm={ajuste?.final.anchoCm ?? anchoCm}
+            maxCm={ajuste ? (ajuste.maximo.anchoCm ?? ajuste.maximo.aroCm) : null}
             anchoMaxPct={encuadreDelLugar?.ancho ?? 15}
             xPct={encuadreDelLugar?.x ?? 50}
             yPct={encuadreDelLugar?.y ?? 35}
@@ -789,7 +958,10 @@ export function AjusteDelBordado({
               altoCm={altoCm}
               onMedida={onMedida}
               src={src}
-              onArte={onArte}
+              onArte={(d, o) => {
+                if (o?.nuevoOriginal) setRetocado(d);
+                onArte(d, o);
+              }}
               onPrevia={setPrevia}
             />
           )}
@@ -914,8 +1086,9 @@ export function AjusteDelBordado({
                       data-testid="ficha-sin-vectorizar"
                       className="mt-3 rounded-xl border-2 border-warning/60 bg-background p-3 text-[12px] font-bold text-foreground"
                     >
-                      Este arte viaja marcado <span className="font-mono">{SIN_VECTORIZAR}</span>:
-                      no hubo trazo y Diseño recibe el recorte plano. La ficha lo lleva impreso.
+                      Este arte viaja marcado <span className="font-mono">{SIN_VECTORIZAR}</span>:{" "}
+                      {declaracionDelArte ??
+                        "no hubo trazo y Diseño recibe el recorte plano. La ficha lo lleva impreso."}
                     </p>
                   )}
                 </div>
@@ -1514,7 +1687,7 @@ function TamanoYLugar({
   altoCm: number | null;
   onMedida: (a: number, b: number) => void;
   src: string;
-  onArte: (d: string) => void;
+  onArte: (d: string, opciones?: { nuevoOriginal?: boolean }) => void;
   onPrevia: (p: { png: string; anchoCm: number | null; altoCm: number | null } | null) => void;
 }) {
   const [verVariantes, setVerVariantes] = useState(false);
@@ -1561,15 +1734,6 @@ function TamanoYLugar({
     return m.modo === "diametro" ? `aro ${m.aroCm} cm` : `${m.anchoCm} × ${m.altoCm} cm`;
   };
 
-  /* Se avisa una sola vez por visita: si alguien vuelve a corregir el tamaño,
-   * la pantalla no se le escapa otra vez de las manos. */
-  const [yaAvanzo, setYaAvanzo] = useState(false);
-  const avanzar = () => {
-    if (yaAvanzo) return;
-    setYaAvanzo(true);
-    window.setTimeout(onListo, 550);
-  };
-
   /** Al cambiar de lugar se toma su primera posición: elegir el lugar es la
    *  decisión, la variante exacta es un detalle que casi nunca se toca. */
   const irALugar = (lugar: string) => {
@@ -1577,10 +1741,8 @@ function TamanoYLugar({
     if (!primera) return;
     onPosicion(clavePosicion(primera));
     setVerVariantes(false);
-    /* Elegir el lugar ES terminar este acto. Pedir además un toque en la
-     * pestaña de al lado sería cobrar dos veces la misma decisión. El medio
-     * segundo deja ver cómo cambió la medida antes de mover la pantalla. */
-    avanzar();
+    /* Elegir el lugar NO avanza solo: la colaboradora revisa la medida y la
+     * prenda, y pasa a los colores con «Ahora los colores» cuando ella quiere. */
   };
 
   const proporcion =
@@ -1762,6 +1924,14 @@ function TamanoYLugar({
                   El lugar decide el máximo y el bastidor, y con ellos el precio: el mismo arte
                   cuesta distinto en el pecho que en la espalda.
                 </p>
+                {todas.length === 0 && (
+                  <p
+                    className="mt-2.5 rounded-xl border border-dashed border-warning/60 bg-background px-3.5 py-3 text-[13px] text-foreground"
+                    data-testid="lugares-sin-catalogo"
+                  >
+                    {SIN_POSICIONES_DEL_MODELO}
+                  </p>
+                )}
                 <div className="mt-2.5 flex flex-wrap gap-2" data-testid="lugares">
                   {LUGARES.filter((l) => porLugar.has(l)).map((l, i) => {
                     const es = l === lugarActual;
@@ -1838,7 +2008,6 @@ function TamanoYLugar({
                                     type="button"
                                     onClick={() => {
                                       onPosicion(c);
-                                      avanzar();
                                     }}
                                     data-testid={`variante-${c}`}
                                     aria-pressed={es}
@@ -1969,7 +2138,8 @@ function TamanoYLugar({
                 )
               }
               onUsar={(r) => {
-                if (r.lista) onArte(r.lista.png);
+                /* UN RETOQUE ES OTRO ARTE: lo que se dibuja pasa a ser él. */
+                if (r.lista) onArte(r.lista.png, { nuevoOriginal: true });
                 if (r.anchoCm != null && r.altoCm != null) onMedida(r.anchoCm, r.altoCm);
                 cerrarRetoque();
               }}

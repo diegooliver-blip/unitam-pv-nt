@@ -64,7 +64,7 @@ async function clienteYPrenda(page: Page, piezas: string) {
     .getByLabel(/Cantidad exacta talla/i)
     .first()
     .fill(piezas);
-  await page.getByRole("button", { name: "Al carrito" }).click();
+  await page.getByRole("button", { name: "Personalizar", exact: true }).click();
 }
 
 /** Deja el pedido con una prenda y el arte del cliente ya recibido en el pecho

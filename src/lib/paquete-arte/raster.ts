@@ -6,9 +6,10 @@
  * transformaciones, ni degradados, ni bitmaps. Eso convierte «interpretar SVG»
  * —que es un trabajo enorme— en «leer polígonos», que cabe en este archivo.
  *
- * SI ALGÚN DÍA EL COMPILADOR EMITE CURVAS, esto se entera: lo que no entiende
- * lo devuelve en `noEntendido` y quien llame lo declara. Nunca dibuja de menos
- * en silencio. */
+ * LAS CÚBICAS (`C`) SÍ SE LEEN: el compilador las emite con `curvas: true`, y
+ * aquí cada una se muestrea con `aplanarAnillo` (`vector/bezier.ts`) en
+ * `MUESTRAS_POR_CUBICA` puntos. Lo demás que no entiende lo devuelve en
+ * `noEntendido` y quien llame lo declara. Nunca dibuja de menos en silencio. */
 
 import {
   crearLienzo,
@@ -17,6 +18,7 @@ import {
   type ImagenRgba,
   type Rgba,
 } from "@/lib/paquete-arte/lienzo";
+import { aplanarAnillo } from "@/lib/vector/bezier";
 
 export type Punto = { x: number; y: number };
 
@@ -39,25 +41,49 @@ export type LecturaDeSvg = {
 
 const NUMERO = /-?\d*\.?\d+(?:e[-+]?\d+)?/gi;
 
+/** Puntos por cúbica al leerla como polígono. A 8 px/mm y con curvas de pocos
+ *  milímetros, 16 tramos ya no se distinguen de la curva. */
+export const MUESTRAS_POR_CUBICA = 16;
+
 function anillosDeD(d: string, noEntendido: string[]): Punto[][] {
   const anillos: Punto[][] = [];
   let actual: Punto[] = [];
+  let punta: Punto = { x: 0, y: 0 };
+  const cerrar = () => {
+    if (actual.length >= 3) anillos.push(actual);
+    actual = [];
+  };
   const partes = d.match(/[A-Za-z][^A-Za-z]*/g) ?? [];
   for (const parte of partes) {
     const comando = parte[0] ?? "";
     const numeros = (parte.slice(1).match(NUMERO) ?? []).map(Number);
     if (comando === "M" || comando === "L") {
+      /* Un `M` a media figura abre un anillo nuevo: no se une al anterior. */
+      if (comando === "M") cerrar();
       for (let i = 0; i + 1 < numeros.length; i += 2) {
-        actual.push({ x: numeros[i] ?? 0, y: numeros[i + 1] ?? 0 });
+        punta = { x: numeros[i] ?? 0, y: numeros[i + 1] ?? 0 };
+        actual.push(punta);
+      }
+    } else if (comando === "C") {
+      for (let i = 0; i + 5 < numeros.length; i += 6) {
+        const c1 = { x: numeros[i] ?? 0, y: numeros[i + 1] ?? 0 };
+        const c2 = { x: numeros[i + 2] ?? 0, y: numeros[i + 3] ?? 0 };
+        const a = { x: numeros[i + 4] ?? 0, y: numeros[i + 5] ?? 0 };
+        const tramo = aplanarAnillo(
+          { inicio: punta, tramos: [{ tipo: "C", c1, c2, a }] },
+          MUESTRAS_POR_CUBICA,
+        );
+        if (actual.length === 0) actual.push(punta);
+        actual.push(...tramo.slice(1));
+        punta = a;
       }
     } else if (comando === "Z" || comando === "z") {
-      if (actual.length >= 3) anillos.push(actual);
-      actual = [];
+      cerrar();
     } else {
       noEntendido.push(comando);
     }
   }
-  if (actual.length >= 3) anillos.push(actual);
+  cerrar();
   return anillos;
 }
 

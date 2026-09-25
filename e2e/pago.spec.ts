@@ -42,11 +42,9 @@ async function pedidoHastaElCierre(page: Page) {
     .getByLabel(/Cantidad exacta talla/i)
     .first()
     .fill("25");
-  await page.getByRole("button", { name: "Al carrito" }).click();
-  /* Al carrito y ya está en el estudio: en v35 el lienzo se transforma solo
-   * —el bloque abierto lo decide el primer hueco del pedido, y con prendas
-   * dentro ese hueco es el bordado—, así que el botón intermedio que antes
-   * había que oprimir aquí ya no existe. */
+  await page.getByRole("button", { name: "Personalizar", exact: true }).click();
+  /* «Personalizar» agrega la prenda y abre el estudio con ella. «Al carrito»
+   * ya no lo abre: se queda en el catálogo para seguir agregando prendas. */
   await page.getByText(/este pedido lleva bordado/i).click();
   await page.getByRole("button", { name: "Revisar y cerrar" }).click();
   await expect(

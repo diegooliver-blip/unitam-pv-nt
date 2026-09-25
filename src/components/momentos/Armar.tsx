@@ -47,9 +47,17 @@ export function Armar({
   onCerrar,
   onClienteNuevo,
   onBloque,
+  abrir,
+  onVerCarrito,
 }: {
   modo: "registrado" | "nuevo";
   onCerrar: () => void;
+  /* UN BLOQUE PEDIDO DESDE FUERA: el carrito y el cierre mandan a bordar una
+   * prenda concreta. `n` cambia en cada pedido para que se repita aunque sea
+   * la misma prenda. */
+  abrir?: { bloque: "prendas" | "bordado"; partida?: string | undefined; n: number } | null;
+  /** Abre la hoja del carrito, que vive en el header. */
+  onVerCarrito?: (() => void) | undefined;
   /* La salida de emergencia de la busqueda: el cliente que se buscaba no esta
    * en la base. Esto NO lo puede resolver `Armar` solo -el camino del alta se
    * eligio en la bienvenida y vive arriba-, asi que sube. Sin esta linea, la
@@ -68,7 +76,13 @@ export function Armar({
 
   /* El bloque abierto a mano gana sobre el que sugiere la ficha: si alguien
    * toca "WhatsApp" cuando ya está en bordado, se edita el WhatsApp. */
-  const [abiertoAMano, setAbiertoAMano] = useState<Bloque | null>(null);
+  const [abiertoAMano, setAbiertoAMano] = useState<Bloque | null>(abrir?.bloque ?? null);
+  const [partidaABordar, setPartidaABordar] = useState<string | undefined>(abrir?.partida);
+  useEffect(() => {
+    if (!abrir) return;
+    setAbiertoAMano(abrir.bloque);
+    setPartidaABordar(abrir.partida);
+  }, [abrir]);
   const [ultimo, setUltimo] = useState<{ titulo: string; valor: string } | undefined>(undefined);
   /* El alta de cliente nuevo tiene un turno que `momentos.ts` no ve: la clave
    * con la que el cliente queda registrado en el ERP. Se propone sola casi
@@ -85,9 +99,16 @@ export function Armar({
   const estado = { encabezado, partidas, totales, entrega, opciones, firma, pagos };
   const huecos = huecosDe(estado, "armar");
   const vivo = huecoVivo(huecos);
+  /* EL ESTUDIO DE BORDADO SOLO SE ABRE A PROPÓSITO. Antes, en cuanto entraba
+   * la primera prenda, el hueco vivo pasaba a «Bordado» y el catálogo se
+   * cambiaba solo por el estudio: «Al carrito» terminaba en «Personaliza el
+   * bordado» y no había forma de agregar la segunda prenda. Ahora la ficha
+   * nunca abre el bordado por su cuenta; lo abren «Personalizar», el carrito
+   * o el cierre. */
+  const sugerido: Bloque = vivo ? BLOQUE_DE[vivo.bloque] : "prendas";
   const bloque: Bloque =
     abiertoAMano ??
-    (modo === "nuevo" && !clienteListo ? "cliente" : vivo ? BLOQUE_DE[vivo.bloque] : "bordado");
+    (modo === "nuevo" && !clienteListo ? "cliente" : sugerido === "bordado" ? "prendas" : sugerido);
   const puedeCerrar = listoParaCerrar(estado);
 
   /* LA FLECHA RETROCEDE ENTRE BLOQUES. El orden del trabajo es cliente →
@@ -156,10 +177,9 @@ export function Armar({
         setClienteListo(true);
         /* A "prendas" no, a null: el siguiente bloque lo vuelve a decidir la
          * ficha (`vivo`), igual que decide todos los demás. Fijarlo aquí
-         * -aunque hoy coincida con "prendas"- deja ese valor pegado incluso
-         * después de que las prendas se completen, y el hueco vivo pase a
-         * "Bordado", nunca lo soltaría: el catálogo se quedaría abierto para
-         * siempre en vez de pasar sola a bordar. */
+         * -aunque hoy coincida con "prendas"- deja ese valor pegado y tapa
+         * cualquier otro hueco que la ficha tenga que abrir después. (El
+         * bordado ya no se abre solo: ver `bloque` más arriba.) */
         setAbiertoAMano(null);
       }}
     />
@@ -226,12 +246,21 @@ export function Armar({
       />
     ) : bloque === "prendas" ? (
       <Paso2Prendas
-        onContinuar={() => setAbiertoAMano("bordado")}
+        onContinuar={(partida) => {
+          setPartidaABordar(partida);
+          setAbiertoAMano("bordado");
+        }}
+        onVerCarrito={onVerCarrito}
         onAtras={() => setAbiertoAMano("cliente")}
       />
     ) : (
       <>
-        <Paso3Bordado onContinuar={onCerrar} onAtras={() => setAbiertoAMano("prendas")} />
+        <Paso3Bordado
+          key={partidaABordar ?? "primera"}
+          partidaInicial={partidaABordar}
+          onContinuar={onCerrar}
+          onAtras={() => setAbiertoAMano("prendas")}
+        />
         {/* El desglose de los bordados es una lectura del pedido COMPLETO,
          * no de la partida que se esta editando. Sin el, el cargo de
          * digitalizacion y el sobreprecio por tamano solo aparecen al

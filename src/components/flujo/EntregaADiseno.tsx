@@ -261,7 +261,14 @@ export function EntregaADiseno({
                 data-motivo={suArte.estado}
               >
                 <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
-                {suArte.estado === "sin-vectorizar" ? (
+                {suArte.estado === "sin-vectorizar" && suArte.eleccion?.declaracion ? (
+                  /* LA FRASE ES LA DEL PORTAL. «El trazo no salió» es mentira
+                   * cuando el vector salió y una persona lo rechazó. */
+                  <span data-testid="declaracion-del-arte">
+                    {suArte.eleccion.declaracion} Sin vector no hay carpeta para Wilcom, así que el
+                    archivo hay que pasarlo a mano. La ficha sí viaja completa y lleva esa marca.
+                  </span>
+                ) : suArte.estado === "sin-vectorizar" ? (
                   <span>
                     Este logotipo se siguió <strong>sin vectorizar</strong>: el trazo no salió y en
                     el portal se decidió continuar con el recorte plano. Sin vector no hay carpeta

@@ -21,7 +21,12 @@ import {
   textoLegal,
   type EntradaDeBordado,
   type EntradaDeParams,
+  cambioLoQueSeVio,
+  huellasDelPedido,
+  llaveDeEleccion,
+  revisarLoFirmado,
 } from "@/lib/evidencia-preview";
+import { ELECCION_INICIAL, type Eleccion } from "@/lib/calculo";
 
 /* La evidencia de la firma · `evidencia-preview.ts` contra `evidencia-firma.ts`.
  *
@@ -436,6 +441,118 @@ const conFicha = contextoDeFirma({
   coordenadas: { lat: 22.2553, lng: -97.8686 },
 });
 comprobar("si la ficha trae coordenadas, se usan", conFicha.sucursal.lat === 22.2553);
+
+/* ── El store: firmar y después tocar el bordado ──────────────────────────
+ * `pedido-erp.tsx` guarda `huellasDelPedido` en cuanto aparece el trazo y, en
+ * cada escritura, pregunta `revisarLoFirmado` y `cambioLoQueSeVio`. Aquí se
+ * recorre esa misma secuencia sin React. */
+const ARTE_FIRMADO = {
+  aro: 12,
+  anchoCm: 8,
+  altoCm: 5,
+  vertices: [],
+  segmentos: [],
+  claveTamano: "BO-08",
+  confianza: 0.9,
+  anchoPx: 800,
+  altoPx: 500,
+  posicionAjuste: "R4",
+};
+const ELECCION_FIRMADA: Eleccion = {
+  ...ELECCION_INICIAL,
+  logo: "LOG-0042",
+  logoNombre: "Clinica Norte",
+  arte: ARTE_FIRMADO,
+  generado: true,
+};
+const pedidoCon = (el: Eleccion) => [
+  { id: "p1", renglones: [{ sku: "PL-ROJ-M", cantidad: 5, elecciones: { R4: el } }] },
+];
+/* Lo que hace `setEleccion`: la elección nueva pierde su "generado" si cambió
+ * lo que se vio. */
+const escribir = (previa: Eleccion, parche: Partial<Eleccion>): Eleccion => {
+  const siguiente = { ...previa, ...parche };
+  if (cambioLoQueSeVio(previa, siguiente, "R4")) siguiente.generado = false;
+  return siguiente;
+};
+const firmadoSobre = huellasDelPedido(pedidoCon(ELECCION_FIRMADA));
+const LLAVE = llaveDeEleccion("p1", "PL-ROJ-M", "R4");
+
+console.log("\nFirmar y luego cambiar la medida invalida la firma y su generado");
+{
+  const nueva = escribir(ELECCION_FIRMADA, {
+    arte: { ...ARTE_FIRMADO, anchoCm: 9.5, altoCm: 5.9, medidaFijada: true } as Eleccion["arte"],
+  });
+  const r = revisarLoFirmado(firmadoSobre, huellasDelPedido(pedidoCon(nueva)));
+  comprobar("la firma se cae", r.invalida);
+  comprobar("dejan de coincidir los dos hashes", r.cambioPreview && r.cambioParams);
+  comprobar("se dice cual bordado", r.llaves.length === 1 && r.llaves[0] === LLAVE);
+  comprobar("el generado se apaga: hay que volver a generar", nueva.generado === false);
+  comprobar("el aviso es de mostrador", !!r.aviso && /firme otra vez/.test(r.aviso));
+}
+
+console.log("\nFirmar y volver a abrir el ajuste sin cambiar nada la conserva");
+{
+  /* El ajuste reabre y vuelve a escribir el arte: objeto nuevo, la misma
+   * medida, otra confianza y un contorno recalculado. */
+  const nueva = escribir(ELECCION_FIRMADA, {
+    arte: { ...ARTE_FIRMADO, confianza: 0.87, vertices: [{ x: 1, y: 2 }] } as Eleccion["arte"],
+    logo: "LOG-0042",
+  });
+  const r = revisarLoFirmado(firmadoSobre, huellasDelPedido(pedidoCon(nueva)));
+  comprobar("la firma sigue valiendo", !r.invalida && r.aviso === null);
+  comprobar("el generado se conserva", nueva.generado === true);
+  const conNota = escribir(ELECCION_FIRMADA, { nota: "un dedo mas arriba" });
+  comprobar(
+    "la nota para quien borda tampoco la tira",
+    !revisarLoFirmado(firmadoSobre, huellasDelPedido(pedidoCon(conNota))).invalida &&
+      conNota.generado,
+  );
+}
+
+console.log("\nArte, aro, posicion, tamano, hilos y fondo invalidan cada uno");
+{
+  const casos: [string, Partial<Eleccion>][] = [
+    ["el arte", { logo: "LOG-0099" }],
+    ["el aro", { arte: { ...ARTE_FIRMADO, aro: 15 } as Eleccion["arte"] }],
+    [
+      "la posicion del ajuste",
+      { arte: { ...ARTE_FIRMADO, posicionAjuste: "R3" } as Eleccion["arte"] },
+    ],
+    ["el tamano", { tamano: "grande" }],
+    [
+      "los hilos",
+      {
+        mapaHilos: {
+          areas: [
+            {
+              id: "area-1",
+              color: { r: 0, g: 0, b: 255 },
+              poblacion: 1,
+              hiloClave: "IRIS-1",
+              hiloNombre: null,
+              hiloRgb: null,
+              origen: "manual",
+              confianza: null,
+              deltaE: null,
+            },
+          ],
+          confirmado: true,
+          catalogoDemo: true,
+        } as unknown as Eleccion["mapaHilos"],
+      },
+    ],
+    [
+      "el fondo",
+      { fondo: { decision: "conservado", propuesta: "dejar", razon: "", siguioPropuesta: true } },
+    ],
+  ];
+  for (const [que, parche] of casos) {
+    const nueva = escribir(ELECCION_FIRMADA, parche);
+    const r = revisarLoFirmado(firmadoSobre, huellasDelPedido(pedidoCon(nueva)));
+    comprobar(`cambiar ${que} tira la firma y el generado`, r.invalida && !nueva.generado);
+  }
+}
 
 console.log(fallas === 0 ? "\nTodo en orden.\n" : `\n${fallas} falla(s).\n`);
 process.exit(fallas === 0 ? 0 : 1);

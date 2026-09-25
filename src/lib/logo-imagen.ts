@@ -1,4 +1,5 @@
 import { cargarImagen, componer } from "@/lib/estudio-logo";
+import type { PreAnalisis } from "@/lib/vector/pre-analisis";
 import {
   hayQueComponer,
   leerObservaciones,
@@ -526,6 +527,12 @@ export type Resultado = {
   claveTamano: ResolucionClaveTamano | null;
   /** El indice de la sub-opcion del Mediano, cuando aplica. */
   opcionTamano: number | null;
+  /** Lo que el pre-análisis vio en la foto antes de todo lo demás: veredicto,
+   *  lo que corrigió (`hecho`), lo que hay que volver a tomar (`problemas`) y
+   *  dónde está el logotipo (`diagnostico.logo.caja`, en píxeles de la foto
+   *  ORIGINAL). Con `veredicto === "volver-a-tomar"` no se entrega arte:
+   *  `lista` es `null`. `null` sólo si el pre-análisis no corrió. */
+  preAnalisis: PreAnalisis | null;
 };
 
 /* EL TOPE DE LA POSICION, EN LA FORMA QUE ENTIENDE EL ENCAJE.
@@ -581,14 +588,58 @@ export async function ajustarLogotipo(src: string, encargo: Encargo): Promise<Re
   const original = await cargarImagen(src);
   bitacora.push(`Imagen recibida, ${original.naturalWidth} × ${original.naturalHeight} px`);
 
+  /* EL PRE-ANÁLISIS VA ANTES QUE TODO: una foto de celular trae mesa, sombra,
+   * giro y perspectiva que el lienzo de 350 px mediría como si fueran logotipo.
+   * Si la foto no alcanza, NO se sigue: se devuelve el diagnóstico con lo que
+   * hay que volver a tomar y ningún arte, en vez de un logotipo alterado.
+   * Import dinámico: `pre-analisis.ts` importa `LADO_DEL_ERP` de este archivo,
+   * y uno estático cerraría el ciclo antes de que la constante exista. */
+  const { prepararFoto } = await import("@/lib/vector/pre-analisis-navegador");
+  const prep = await prepararFoto(src);
+  const preAnalisis = prep.preAnalisis;
+  bitacora.push(preAnalisis.resumen);
+  if (preAnalisis.veredicto === "volver-a-tomar") {
+    for (const p of preAnalisis.problemas) {
+      if (p.volverATomar) dudas.push({ id: `foto-${p.id}`, que: p.volverATomar });
+    }
+    if (!dudas.length) {
+      dudas.push({ id: "foto-no-alcanza", que: "Vuelve a tomar la foto del logotipo." });
+    }
+    return {
+      original: src,
+      tipo: encargo.tipo,
+      descripcion: (encargo.descripcion ?? "").trim(),
+      lista: null,
+      vertices: [],
+      segmentos: [],
+      anchoCm: null,
+      altoCm: null,
+      idTamano: null,
+      hilos: [],
+      confianza: 0,
+      dudas,
+      bitacora,
+      encargos: null,
+      ajustado: null,
+      verticesTrazados: [],
+      encaje: null,
+      bordado: null,
+      aro: null,
+      reparos: [],
+      claveTamano: null,
+      opcionTamano: null,
+      preAnalisis,
+    };
+  }
+
   /* Las observaciones primero: lo que pidio quien atiende cambia el arte, y
    * todo lo demas —contorno, medida, tamano, hilos— tiene que salir del arte
    * YA ajustado. Medir antes seria medir algo que nadie va a bordar. */
   const encargos = encargo.observaciones?.trim() ? leerObservaciones(encargo.observaciones) : null;
 
-  let trabajo = src;
+  let trabajo = prep.src;
   if (encargos && hayQueComponer(encargos.ajustes)) {
-    trabajo = (await componer(src, encargos.ajustes)).dataUrl;
+    trabajo = (await componer(trabajo, encargos.ajustes)).dataUrl;
   }
   if (encargos) bitacora.push(resumenDeEncargos(encargos));
 
@@ -687,6 +738,7 @@ export async function ajustarLogotipo(src: string, encargo: Encargo): Promise<Re
       reparos: [],
       claveTamano: null,
       opcionTamano: null,
+      preAnalisis,
     };
   }
 
@@ -955,6 +1007,7 @@ export async function ajustarLogotipo(src: string, encargo: Encargo): Promise<Re
     reparos,
     claveTamano: clave,
     opcionTamano: subOpcion?.indiceErp ?? null,
+    preAnalisis,
   };
 }
 
