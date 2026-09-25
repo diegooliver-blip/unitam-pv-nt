@@ -557,7 +557,10 @@ function FichaPrenda({
       }`}
     >
       <div
-        className={`flex max-h-[94vh] w-full flex-col overflow-hidden rounded-t-2xl bg-card shadow-2xl sm:max-w-4xl sm:rounded-2xl ${
+        /* LA BARRA DE ACCIÓN SIEMPRE A LA VISTA (B5). `dvh` y no `vh`: en el
+         * iPad, 94vh se mide con la barra del navegador escondida y el pie
+         * —«Al carrito» y «Personalizar»— quedaba debajo de ella. */
+        className={`flex max-h-[94dvh] w-full flex-col overflow-hidden rounded-t-2xl bg-card shadow-2xl sm:max-w-4xl sm:rounded-2xl ${
           saliendo ? "sheet-down" : "sheet-up"
         }`}
       >
@@ -580,8 +583,11 @@ function FichaPrenda({
          * mitad derecha, con "Cantidad por talla"— queda completa en la
          * primera pantalla desde que se abre, sin que una galería alta de
          * fotos obligue a bajar para encontrarla. */}
-        <div className="grid min-h-0 flex-1 sm:grid-cols-2">
-          <div className="min-h-0 overflow-y-auto border-b border-border p-4 sm:border-r sm:border-b-0">
+        {/* En una columna (teléfono) el scroll es de las dos mitades juntas;
+         * en dos, cada una el suyo, y la fila mide exactamente lo que queda
+         * entre el encabezado y el pie. */}
+        <div className="grid min-h-0 flex-1 overflow-y-auto sm:grid-cols-2 sm:grid-rows-[minmax(0,1fr)] sm:overflow-hidden">
+          <div className="min-h-0 border-b border-border p-4 sm:overflow-y-auto sm:border-r sm:border-b-0">
             <div className="relative aspect-[3/4] overflow-hidden rounded-xl border border-border bg-secondary">
               {galeria.length > 0 ? (
                 <img
@@ -641,7 +647,7 @@ function FichaPrenda({
             </dl>
           </div>
 
-          <div className="min-h-0 overflow-y-auto p-4">
+          <div className="min-h-0 p-4 sm:overflow-y-auto">
             <div className="mb-2 flex items-baseline justify-between gap-2">
               <p className="text-xs font-bold text-foreground">Cantidad por talla</p>
               {piezas > 0 && (
