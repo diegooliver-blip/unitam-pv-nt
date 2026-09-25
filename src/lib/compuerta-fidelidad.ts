@@ -54,7 +54,7 @@ export const MARGEN_DE_DESCARTE = 0.15;
 export const AREA_MINIMA_PARA_EXIGIR = 0.005;
 
 export const MOTIVO_OCR_PENDIENTE =
-  "OCR no implementado todavía: esta entrega no lee el texto del logotipo, así que la prueba de texto no corrió.";
+  "El sistema todavía no lee las letras del logotipo: compáralas a ojo con el original antes de confirmar.";
 
 /** La única lectura de texto que esta entrega puede escribir con honestidad. */
 export const TEXTO_SIN_MEDIR: LecturaDeTexto = {
@@ -359,7 +359,7 @@ export function medirFidelidad(entrada: EntradaDeLaCompuerta): MedicionDeFidelid
     motivo = `No se puede afirmar que el vector sea fiel porque ${faltantes.join(" y ")}. Hay que verlo antes de ofrecerlo.`;
   } else if (peor >= UMBRAL_IOU_POR_COLOR && perceptual >= UMBRAL_PERCEPTUAL) {
     veredicto = "fiel";
-    motivo = `El color que peor coincide traslapa ${(peor * 100).toFixed(1)} % con el recorte original y la forma se parece ${(perceptual * 100).toFixed(1)} %: por encima de los dos umbrales. El texto no se verificó (${MOTIVO_OCR_PENDIENTE}).`;
+    motivo = `El color que peor coincide traslapa ${(peor * 100).toFixed(1)} % con el recorte original y la forma se parece ${(perceptual * 100).toFixed(1)} %: por encima de los dos umbrales. ${MOTIVO_OCR_PENDIENTE}`;
   } else if (
     peor < UMBRAL_IOU_POR_COLOR - MARGEN_DE_DESCARTE ||
     perceptual < UMBRAL_PERCEPTUAL - MARGEN_DE_DESCARTE

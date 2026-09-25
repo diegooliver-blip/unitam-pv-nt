@@ -94,6 +94,14 @@ const VEREDICTOS = {
   "no-aplica": { texto: "No aplica", clase: "border-border bg-card text-muted-foreground" },
 } as const;
 
+/** LA FORMA PASÓ, LAS LETRAS NO SE LEYERON. «Fiel al original» en verde
+ *  afirmaba las tres pruebas cuando la de texto no corrió: se enseña neutro y
+ *  dice qué falta. */
+const FORMA_FIEL_SIN_TEXTO = {
+  texto: "Sin verificar el texto",
+  clase: "border-border bg-card text-foreground",
+} as const;
+
 export function SelloDeFidelidad({ fidelidad }: { fidelidad: Fidelidad | null }) {
   if (!fidelidad) {
     return (
@@ -113,17 +121,23 @@ export function SelloDeFidelidad({ fidelidad }: { fidelidad: Fidelidad | null })
     );
   }
 
-  const v = VEREDICTOS[fidelidad.veredicto];
+  const textoSinVerificar = fidelidad.veredicto === "fiel" && fidelidad.texto.estado !== "medida";
+  const v = textoSinVerificar ? FORMA_FIEL_SIN_TEXTO : VEREDICTOS[fidelidad.veredicto];
   const cifra = (n: number | null) => (n === null ? "sin medir" : `${(n * 100).toFixed(1)} %`);
   /* EL ICONO TIENE QUE DECIR LO MISMO QUE LA PALABRA. Una palomita junto a «hay
    * que revisarlo» es la clase de detalle que hace que nadie lea el texto: se
    * mira el símbolo, se entiende «aprobado» y se sigue. */
-  const Icono = fidelidad.veredicto === "fiel" ? Check : TriangleAlert;
+  const Icono = textoSinVerificar
+    ? CircleHelp
+    : fidelidad.veredicto === "fiel"
+      ? Check
+      : TriangleAlert;
 
   return (
     <div
       data-testid="sello-fidelidad"
       data-veredicto={fidelidad.veredicto}
+      data-texto={fidelidad.texto.estado}
       className={`rounded-2xl border-2 p-3 ${v.clase}`}
     >
       <p className="flex items-center gap-2 text-[13px] font-bold">

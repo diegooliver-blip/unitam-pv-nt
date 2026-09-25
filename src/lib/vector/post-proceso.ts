@@ -658,7 +658,7 @@ function advertirBordabilidad(
       severidad: "ambar",
       mensaje:
         umbrales.origen === "externo-sin-confirmar"
-          ? `Estas advertencias se midieron con umbrales que todavía no confirma el área de Bordado de UNITAM. Fuente: ${umbrales.fuente}. Advierten, no bloquean.`
+          ? "Límites de bordado parciales: todavía no los confirma el área de Bordado de UNITAM. Estas advertencias avisan, no bloquean."
           : `Las advertencias de bordabilidad se midieron con umbrales de taller, no con los de UNITAM: ${umbrales.fuente}`,
     });
   }
