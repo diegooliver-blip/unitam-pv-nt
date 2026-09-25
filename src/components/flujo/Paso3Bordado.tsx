@@ -1359,6 +1359,7 @@ function Editor({
                      * en el izquierdo. Si el lugar de destino ya tiene su
                      * propio bordado no se pisa: se queda donde está. */
                     fotoDeLaPrenda={foto ?? null}
+                    lugarElegido={pos.nombre}
                     onMoverLugar={(hacia, parche) => {
                       if (hacia === enfocada || renglon.elecciones[hacia]) return false;
                       setEleccion(partida.id, renglon.sku, hacia, { ...el, ...parche });
@@ -2187,7 +2188,10 @@ function Logo({
   onAjusteDelBordado,
   onMoverLugar,
   fotoDeLaPrenda,
+  lugarElegido,
 }: {
+  /** El lugar que ya se confirmó en «¿en qué parte va?». */
+  lugarElegido: string;
   /** La foto real de la prenda de la partida. */
   fotoDeLaPrenda: { principal: string } | null;
   /** El ajuste eligió otro lugar de la prenda: el bordado se muda a él.
@@ -2740,6 +2744,7 @@ function Logo({
               <AjusteDelBordado
                 enLinea
                 fotoDeLaPrenda={fotoDeLaPrenda}
+                lugarElegido={lugarElegido}
                 src={src}
                 srcOriginal={arteComoLlego}
                 /* La vista con puntada la calculo el pipeline al ajustar, asi

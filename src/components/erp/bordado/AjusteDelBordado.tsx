@@ -248,6 +248,11 @@ type Props = {
   anchoCm: number | null;
   altoCm: number | null;
   posicion: string;
+  /** EL LUGAR QUE YA SE CONFIRMÓ en la pregunta «¿en qué parte va?» del
+   *  pedido (p. ej. «Pecho izquierdo»). Existe aunque la prenda no tenga
+   *  posiciones en el catálogo del ERP: sin él, la previa decía «sin lugar
+   *  elegido» debajo de un lugar que la colaboradora acababa de tocar. */
+  lugarElegido?: string | null;
   talla: string;
   onPosicion: (clave: string) => void;
   onTalla: (talla: string) => void;
@@ -329,6 +334,7 @@ export function AjusteDelBordado({
   anchoCm,
   altoCm,
   posicion,
+  lugarElegido = null,
   talla,
   onPosicion,
   onTalla,
@@ -752,7 +758,11 @@ export function AjusteDelBordado({
             className="mt-2 flex gap-2 rounded-xl border border-warning/50 bg-warning/10 px-3.5 py-2.5 text-[13px] leading-snug text-foreground"
           >
             <TriangleAlert className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden />
-            {SIN_POSICIONES_DEL_MODELO}
+            {/* Lo que falta es la MEDIDA del catálogo, no el lugar: si ya se
+             * eligió, se nombra y se dice sólo lo que de verdad falta. */}
+            {lugarElegido
+              ? `${lugarElegido}: este modelo no tiene su medida en el catálogo. El tamaño y el precio los confirma Bordados.`
+              : SIN_POSICIONES_DEL_MODELO}
           </p>
         )}
       </div>
@@ -875,7 +885,7 @@ export function AjusteDelBordado({
             }
             recorte={preparacion?.resultado.lista?.png ?? src ?? null}
             foto={fotoDelModelo}
-            nombreDeLaPosicion={nombreDelLugar ?? "sin lugar elegido"}
+            nombreDeLaPosicion={nombreDelLugar ?? lugarElegido ?? "sin lugar elegido"}
             anchoCm={ajuste?.final.anchoCm ?? anchoCm}
             maxCm={ajuste ? (ajuste.maximo.anchoCm ?? ajuste.maximo.aroCm) : null}
             anchoMaxPct={encuadreDelLugar?.ancho ?? 15}
