@@ -48,7 +48,8 @@ export type PropsConsentimiento = {
     posiciones: number;
     /** Medida del bordado, ya formateada por quien la sabe medir. */
     medida: string | null;
-    hilos: number;
+    /** Hilos del mapa de colores. `null` = el mapa no se registró. */
+    hilos: number | null;
     piezas: number;
     total: string;
   };
@@ -93,8 +94,16 @@ export function Consentimiento({
           </span>
         </li>
         <li>
-          <span className="font-semibold text-foreground">{resumen.hilos}</span>{" "}
-          {resumen.hilos === 1 ? "hilo" : "hilos"} en el mapa de colores
+          {resumen.hilos == null ? (
+            <>
+              Mapa de colores: <span className="font-semibold text-foreground">sin registrar</span>
+            </>
+          ) : (
+            <>
+              <span className="font-semibold text-foreground">{resumen.hilos}</span>{" "}
+              {resumen.hilos === 1 ? "hilo" : "hilos"} en el mapa de colores
+            </>
+          )}
         </li>
         <li>
           <span className="font-semibold text-foreground">{resumen.piezas}</span>{" "}

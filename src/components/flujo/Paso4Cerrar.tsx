@@ -25,6 +25,7 @@ import { DescargaPdf } from "@/components/flujo/DescargaPdf";
 import { EntregaADiseno } from "@/components/flujo/EntregaADiseno";
 import {
   arteConAjuste,
+  decisionesDe,
   fichasConArte,
   useDecisionesDelArte,
 } from "@/components/flujo/ficha-del-pedido";
@@ -374,6 +375,16 @@ export function Paso4Cerrar({
     arteDelPrimero?.anchoCm != null && arteDelPrimero.altoCm != null
       ? `${arteDelPrimero.anchoCm.toFixed(1)} × ${arteDelPrimero.altoCm.toFixed(1)} cm`
       : null;
+
+  /* LOS HILOS QUE SE LEYERON, NO UN CERO FIJO (auditoría B15). `hilos` de la
+   * evidencia sigue vacío —es hueco declarado de la huella—, pero el mapa de
+   * colores sí existe: en la elección o en lo decidido al armar. Sin mapa se
+   * dice «sin registrar»; con mapa, su número real. */
+  const mapaDelPrimero = bordadosParaFirmar[0]
+    ? (eleccionDelPrimero?.mapaHilos ??
+      decisionesDe(bordadosParaFirmar[0].partida, bordadosParaFirmar[0].posicion).mapa)
+    : null;
+  const hilosQueSeFirman = mapaDelPrimero ? mapaDelPrimero.areas.length : null;
 
   const paramsAhora = useMemo(() => paramsDeLaFirma(entradaDeParams), [entradaDeParams]);
 
@@ -1457,9 +1468,7 @@ export function Paso4Cerrar({
             resumen={{
               posiciones: bordadosParaFirmar.length,
               medida: medidaQueSeFirma,
-              /* HUECO DECLARADO: el mapa de hilos no se guarda en la partida
-               * todavía, así que aquí no hay ninguno que contar. */
-              hilos: bordadosParaFirmar.reduce((a, b) => a + b.hilos.length, 0),
+              hilos: hilosQueSeFirman,
               piezas: t.prendas,
               total: formatoMXN(t.total),
             }}
