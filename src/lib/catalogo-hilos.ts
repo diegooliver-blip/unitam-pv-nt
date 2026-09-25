@@ -221,4 +221,4 @@ export const AVISO_BUSQUEDA = `Catálogo real de UNITAM: ${CUANTOS_HILOS_REALES}
  *  cuando ya corre sobre el catálogo real. */
 export const AVISO_SUGERENCIA = SE_PUEDE_EMPAREJAR
   ? ""
-  : `La carta IRIS trae la clave y el Pantone de los ${CUANTOS_HILOS_REALES} hilos, pero no su valor de color, y sin él no se puede emparejar el arte contra el catálogo real. Las sugerencias de abajo salen de un catálogo de prueba: sirven para revisar el flujo, no para mandar a producción. El buscador de la derecha sí trabaja con las claves reales.`;
+  : `Los hilos sugeridos son de prueba: la carta IRIS aún no trae el color de sus ${CUANTOS_HILOS_REALES} hilos. Si buscas un hilo por clave o color, ese sí es real.`;
