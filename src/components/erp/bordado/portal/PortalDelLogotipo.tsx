@@ -640,8 +640,8 @@ export function PortalDelLogotipo({
                 >
                   <span>
                     El fondo ya se decidió en la recepción: va{" "}
-                    <b>{fondoDecidido === "quitado" ? "sin fondo" : "con fondo"}</b>. El
-                    comparador enseña el cambio.
+                    <b>{fondoDecidido === "quitado" ? "sin fondo" : "con fondo"}</b>. El comparador
+                    enseña el cambio.
                   </span>
                   <button
                     type="button"

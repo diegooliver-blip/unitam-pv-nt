@@ -156,7 +156,8 @@ export function AjustarLogotipo({
    *  siempre: es el único que puede saber si hay otra pantalla decidiendo. */
   const lugarAbajo = lugarDeOtraSeccion !== undefined;
   const posicion =
-    posicionFijada ?? (lugarAbajo ? (lugarDeOtraSeccion ?? POSICION_DEFAULT.clave) : posicionPropia);
+    posicionFijada ??
+    (lugarAbajo ? (lugarDeOtraSeccion ?? POSICION_DEFAULT.clave) : posicionPropia);
   const tipo = tecnicaFijada ?? tipoPropio;
   /* EL ARO SIGUE A LA POSICIÓN. Con la posición fijada, forzar un bastidor
    * aquí sería reabrir la misma contradicción por otra puerta: el estudio ya
@@ -354,8 +355,8 @@ export function AjustarLogotipo({
             className="max-w-[34ch] self-center text-[12px] leading-snug text-muted-foreground"
           >
             Se prepara para{" "}
-            <span className="font-semibold text-foreground">{nombreDeLaPosicion}</span>. El lugar
-            se elige en «De qué tamaño queda, y dónde».
+            <span className="font-semibold text-foreground">{nombreDeLaPosicion}</span>. El lugar se
+            elige en «De qué tamaño queda, y dónde».
           </p>
         )}
         {!decideElEstudio && !lugarAbajo && (

@@ -97,7 +97,7 @@ import { SIN_POSICIONES_DEL_MODELO } from "@/components/flujo/ficha-del-pedido";
 /** UN SOLO FORMATO DE MEDIDA en el ajuste y en el estudio: centímetros con un
  *  decimal, «8.0 × 5.6 cm». Convivían mm con dos decimales, cm sin decimal y
  *  cm con uno, y la misma medida parecía tres distintas. */
-export const medidaCm = (anchoCm: number, altoCm: number) =>
+const medidaCm = (anchoCm: number, altoCm: number) =>
   `${anchoCm.toFixed(1)} × ${altoCm.toFixed(1)} cm`;
 
 const ACTOS = [

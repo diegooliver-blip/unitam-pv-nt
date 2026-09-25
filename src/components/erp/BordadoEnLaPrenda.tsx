@@ -207,8 +207,9 @@ export function BordadoEnLaPrenda({
         )}
         {!componiendo && arte && (
           <p className="mt-2 text-center text-[11px] text-muted-foreground">
-            Bordado de {medidaDelBordado}{aro !== null ? ` · aro ${aro}` : ""} — vista
-            para firmar, con textura de puntada; el archivo que va al ERP es otro.
+            Bordado de {medidaDelBordado}
+            {aro !== null ? ` · aro ${aro}` : ""} — vista para firmar, con textura de puntada; el
+            archivo que va al ERP es otro.
           </p>
         )}
         <p className="mt-2 text-center text-[11px] text-muted-foreground">
@@ -262,8 +263,9 @@ export function BordadoEnLaPrenda({
 
       {!componiendo && arte && (
         <p className="mt-2 text-center text-[11px] text-muted-foreground">
-          Bordado de {medidaDelBordado}{aro !== null ? ` · aro ${aro}` : ""} — vista para
-          firmar, con textura de puntada; el archivo que va al ERP es otro.
+          Bordado de {medidaDelBordado}
+          {aro !== null ? ` · aro ${aro}` : ""} — vista para firmar, con textura de puntada; el
+          archivo que va al ERP es otro.
         </p>
       )}
 

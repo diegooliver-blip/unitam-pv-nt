@@ -1780,7 +1780,6 @@ function Editor({
                 <Maximize2 className="size-4" />
               </button>
             )}
-
           </div>
         </div>
         {/* LAS CUATRO VISTAS. La que corresponde a la posición viene marcada;
