@@ -61,7 +61,11 @@ import { faltaParaCotizar, faltaParaPedido, PROSPECTO_VACIO } from "@/lib/cotiza
 import { folioSugerido } from "@/lib/pedido-erp";
 import { faltaDomicilio, motivoDomicilio } from "@/lib/domicilio";
 import { esMostrador } from "@/lib/sat";
-import { bloqueosParaLevantar, revisarCierre } from "@/lib/cierre";
+import {
+  bloqueosParaLevantar,
+  hayBordado as hayBordadoEnPedido,
+  revisarCierre,
+} from "@/lib/cierre";
 import { bordadosImposibles, falta3D, motivo3D } from "@/lib/limites-logo";
 import { logotiposSinPrecio } from "@/lib/cotizacion-vida";
 import {
@@ -267,9 +271,7 @@ export function Paso4Cerrar({
 
   /* Un pedido con bordado necesita firma; uno sin bordado no tiene diseño que
    * aprobar, y pedirla sería un trámite inventado. */
-  const hayBordado =
-    opciones.incluirLogo &&
-    partidas.some((p) => p.renglones.some((r) => bordadosDeRenglon(r).length > 0));
+  const hayBordado = hayBordadoEnPedido(partidas, opciones.incluirLogo);
 
   /* ═══ QUÉ SE ESTÁ FIRMANDO ══════════════════════════════════════════════
    *
@@ -475,6 +477,7 @@ export function Paso4Cerrar({
     totales: t,
     entrega,
     firma,
+    evidencia,
     incluirLogo: opciones.incluirLogo,
     pagos,
     aCobrar: aCobrarHoy,
