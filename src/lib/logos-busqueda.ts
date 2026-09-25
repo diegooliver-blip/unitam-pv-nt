@@ -56,13 +56,10 @@ export function logotiposANombreDe(cliente: string, limite = 24): FilaLogo[] {
   return logosDeCliente(cliente, limite);
 }
 
-/** Con un nombre más corto que esto no hay a quién buscarle logotipos; es el
- *  mismo piso que aplica `logosDeCliente`. No es una regla de negocio: es no
- *  preguntar por un nombre a medio escribir. */
-export const NOMBRE_MINIMO_PARA_BUSCAR = 3;
-
-export const hayNombreParaBuscar = (cliente: string): boolean =>
-  cliente.trim().length >= NOMBRE_MINIMO_PARA_BUSCAR;
+/* El piso vive en `logos-norte-url.ts`, un módulo sin el catálogo: quien
+ * solo pregunta «¿ya hay nombre?» no debe arrastrar 1.4 MB de logotipos a la
+ * primera carga (auditoría A12). */
+export { NOMBRE_MINIMO_PARA_BUSCAR, hayNombreParaBuscar } from "@/lib/logos-norte-url";
 
 export function sugerirLogos(cliente: string, consulta: string | null, limite = 8): Sugerencias {
   const vistos = new Set<string>();

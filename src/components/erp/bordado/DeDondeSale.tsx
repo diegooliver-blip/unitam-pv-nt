@@ -11,8 +11,7 @@ import {
 } from "lucide-react";
 import { formatoMXN } from "@/lib/precios";
 import { cargoDigitalizacionConIva, guardarReciente, leerRecientes } from "@/lib/bordado";
-import { nombreDeLogo, urlArteLogo } from "@/lib/logos-norte-url";
-import { hayNombreParaBuscar } from "@/lib/logos-busqueda";
+import { hayNombreParaBuscar, nombreDeLogo, urlArteLogo } from "@/lib/logos-norte-url";
 import type { FilaLogo } from "@/lib/logos-norte";
 
 /* ═══════════════════════════════════════════════════════════════════════════

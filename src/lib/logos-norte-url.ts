@@ -45,3 +45,11 @@ export function nombreDeLogo(
 
 /** El centinela con el que se guarda el arte que trae el cliente. */
 export const CLAVE_ARTE_DEL_CLIENTE = "ARTE-CLIENTE";
+
+/** Con un nombre más corto que esto no hay a quién buscarle logotipos; es el
+ *  mismo piso que aplica `logosDeCliente`. No es una regla de negocio: es no
+ *  preguntar por un nombre a medio escribir. */
+export const NOMBRE_MINIMO_PARA_BUSCAR = 3;
+
+export const hayNombreParaBuscar = (cliente: string): boolean =>
+  cliente.trim().length >= NOMBRE_MINIMO_PARA_BUSCAR;
