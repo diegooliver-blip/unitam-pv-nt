@@ -467,7 +467,7 @@ test("una vez preparado el arte, el bastidor enseña el antes y el después", as
   await page.getByTestId("retocar-arte").click();
   const compilador = page.getByTestId("compilador-en-linea");
   await compilador.getByPlaceholder(/Mantenimiento/i).fill("PRUEBA");
-  await compilador.getByRole("button", { name: /^AJUSTAR LOGOTIPO$/ }).click();
+  await compilador.getByRole("button", { name: /^Ajustar logotipo$/i }).click();
   /* Con una imagen que llena el cuadro el recorte sale dudoso, que es el caso
    * de todos los dias: el arte preparado se usa igual, con el aviso puesto. */
   const usar = compilador.getByTestId("usar-aunque-dudoso");
@@ -496,7 +496,7 @@ test("al generar el ajuste, el bastidor lo enseña sin tener que aceptarlo", asy
   await page.getByTestId("retocar-arte").click();
   const compilador = page.getByTestId("compilador-en-linea");
   await compilador.getByPlaceholder(/Mantenimiento/i).fill("PRUEBA");
-  await compilador.getByRole("button", { name: /^AJUSTAR LOGOTIPO$/ }).click();
+  await compilador.getByRole("button", { name: /^Ajustar logotipo$/i }).click();
 
   /* Ver el resultado dentro del aro ANTES de aceptarlo es el punto: el paso
    * existe para no tener que decidir a ciegas. */

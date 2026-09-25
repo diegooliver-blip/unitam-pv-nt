@@ -2138,7 +2138,7 @@ function TamanoYLugar({
             </span>
           </span>
           <span className="flex shrink-0 items-center gap-2 text-azure">
-            <span className="hidden text-[11px] font-bold tracking-[0.12em] uppercase sm:inline">
+            <span className="hidden text-[12px] font-bold sm:inline">
               {retocar ? "Cerrar" : "Abrir"}
             </span>
             <ChevronRight

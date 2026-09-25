@@ -733,7 +733,7 @@ export function AsiLlego({
             className="touch press cta-primario inline-flex flex-1 basis-56 items-center justify-center gap-2.5 rounded-xl py-3.5 text-[15px] font-bold text-primary-foreground disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground disabled:shadow-none"
           >
             <Check className="size-5" strokeWidth={3} aria-hidden />
-            SÍ, SON ESOS HILOS
+            Sí, son esos hilos
           </button>
           <button
             type="button"

@@ -425,7 +425,7 @@ export function AjustarLogotipo({
           ) : (
             <Sparkles className="size-5" />
           )}
-          {trabajando ? "Procesando…" : "AJUSTAR LOGOTIPO"}
+          {trabajando ? "Procesando…" : "Ajustar logotipo"}
         </button>
 
         {/* NO SE PUDO ABRIR. Va pegado al boton que lo intento, no arriba en
@@ -836,7 +836,7 @@ export function AjustarLogotipo({
                 className="touch press cta-primario inline-flex min-h-12 items-center gap-2 rounded-xl px-6 text-base font-bold text-primary-foreground disabled:cursor-not-allowed disabled:bg-muted disabled:bg-none disabled:text-muted-foreground"
               >
                 <Check className="size-5" strokeWidth={3} />
-                USAR LOGOTIPO
+                Usar logotipo
               </button>
             )}
             {/* RESUMIDO A UNA LÍNEA: el porqué ("es como lo va a encontrar

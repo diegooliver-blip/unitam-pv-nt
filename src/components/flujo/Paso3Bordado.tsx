@@ -2633,7 +2633,7 @@ function Logo({
             className="touch press cta-primario mt-2 inline-flex w-full items-center justify-center gap-2 rounded-xl py-3 text-sm font-bold text-primary-foreground"
           >
             <Sparkles className="size-4" />
-            AJUSTAR LOGOTIPO
+            Ajustar logotipo
           </button>
         )}
 
