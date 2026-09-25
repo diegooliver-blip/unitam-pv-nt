@@ -221,4 +221,4 @@ export const AVISO_BUSQUEDA = `Catálogo real de UNITAM: ${CUANTOS_HILOS_REALES}
  *  cuando ya corre sobre el catálogo real. */
 export const AVISO_SUGERENCIA = SE_PUEDE_EMPAREJAR
   ? ""
-  : `Los hilos sugeridos son de prueba: la carta IRIS aún no trae el color de sus ${CUANTOS_HILOS_REALES} hilos. Si buscas un hilo por clave o color, ese sí es real.`;
+  : `Los hilos sugeridos son de prueba: la carta IRIS aún no trae el valor de color de sus ${CUANTOS_HILOS_REALES} hilos. Si buscas un hilo por clave o color, ese sí es real.`;
