@@ -295,10 +295,14 @@ export function BloqueCliente({ onListo }: { onListo: () => void }) {
    * 4 329. Una clave que aquí sale "libre" puede estar ocupada en el ERP, y
    * esto no hay forma de detectarlo desde el navegador. No se tapa: se dice
    * junto a la clave, sin frenar el alta. Desaparece cuando se encienda el
-   * origen privado de `src/lib/rfc-de-cliente.ts`. */
+   * origen privado de `src/lib/rfc-de-cliente.ts`.
+   *
+   * BAJO EL NOMBRE, UNA LÍNEA (B28). Aquí iban las tres líneas de cifras del
+   * directorio; esas se leen completas en la pregunta de la clave, que es
+   * donde se decide. Bajo el nombre basta con decir que falta confirmarla. */
   const avisoClaveSinDirectorio =
     e.clienteClave && claves.length > 0
-      ? `Se comparó contra ${conMiles(claves.length)} claves de las 4 329 del ERP: a ${conMiles(CLIENTES_SIN_CLAVE_POR_EL_RFC)} clientes su clave les llegaba con el RFC, que ya no se guarda aquí. Confírmala en el ERP.`
+      ? "Clave sin comprobar contra todo el ERP: confírmala ahí."
       : undefined;
 
   /* ── Los renglones ya escritos del bloque Cliente ──────────────────────── */
