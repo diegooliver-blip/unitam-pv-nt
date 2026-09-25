@@ -187,12 +187,15 @@ export class PaginaPdf {
       const [r, g, b] = hex(figura.hex);
       this.ops.push(`${n3(r)} ${n3(g)} ${n3(b)} rg`);
       const trozos: string[] = [];
-      for (const anillo of figura.anillos) {
-        anillo.forEach((p, i) => {
-          const px = this.x(xMm + p.x * escala);
-          const py = this.y(yMm + p.y * escala);
-          trozos.push(`${n3(px)} ${n3(py)} ${i === 0 ? "m" : "l"}`);
-        });
+      const xy = (p: { x: number; y: number }) =>
+        `${n3(this.x(xMm + p.x * escala))} ${n3(this.y(yMm + p.y * escala))}`;
+      /* LAS CÚBICAS VAN COMO CÚBICAS (`c`), no muestreadas: a 3000 % un
+       * polígono de 16 lados se ve facetado y una curva no. */
+      for (const anillo of figura.trazos) {
+        trozos.push(`${xy(anillo.inicio)} m`);
+        for (const t of anillo.tramos) {
+          trozos.push(t.tipo === "L" ? `${xy(t.a)} l` : `${xy(t.c1)} ${xy(t.c2)} ${xy(t.a)} c`);
+        }
         trozos.push("h");
       }
       /* `f*` es relleno par-impar, el mismo `fill-rule="evenodd"` del SVG: sin

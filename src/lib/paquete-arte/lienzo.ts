@@ -36,16 +36,27 @@ export function crearLienzo(width: number, height: number, fondo: Rgba = BLANCO)
   return { data, width, height };
 }
 
+/** «Encima de», con alfa recto (no premultiplicado), que es lo que guarda un
+ *  PNG. Sobre transparente, una orilla a medio cubrir conserva SU color: no se
+ *  oscurece hacia el negro del fondo vacío, que a 3000 % de zoom se ve como un
+ *  halo gris alrededor de todo el logotipo. */
+export function encima(data: Uint8ClampedArray, i: number, c: Rgba, alfa: number): void {
+  if (alfa <= 0) return;
+  const da = (data[i + 3] ?? 0) / 255;
+  const oa = alfa + da * (1 - alfa);
+  if (oa <= 0) return;
+  const k = (da * (1 - alfa)) / oa;
+  const s = alfa / oa;
+  data[i] = c[0] * s + (data[i] ?? 0) * k;
+  data[i + 1] = c[1] * s + (data[i + 1] ?? 0) * k;
+  data[i + 2] = c[2] * s + (data[i + 2] ?? 0) * k;
+  data[i + 3] = oa * 255;
+}
+
 /** Un píxel encima de otro, respetando el alfa del de arriba. */
 export function mezclar(img: ImagenRgba, x: number, y: number, c: Rgba): void {
   if (x < 0 || y < 0 || x >= img.width || y >= img.height) return;
-  const i = (Math.floor(y) * img.width + Math.floor(x)) * 4;
-  const a = c[3] / 255;
-  if (a <= 0) return;
-  img.data[i] = (c[0] ?? 0) * a + (img.data[i] ?? 0) * (1 - a);
-  img.data[i + 1] = (c[1] ?? 0) * a + (img.data[i + 1] ?? 0) * (1 - a);
-  img.data[i + 2] = (c[2] ?? 0) * a + (img.data[i + 2] ?? 0) * (1 - a);
-  img.data[i + 3] = Math.max(img.data[i + 3] ?? 0, c[3]);
+  encima(img.data, (Math.floor(y) * img.width + Math.floor(x)) * 4, c, c[3] / 255);
 }
 
 export function rellenar(
