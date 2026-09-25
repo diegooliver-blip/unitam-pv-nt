@@ -3,7 +3,6 @@ import { ArrowRight } from "lucide-react";
 import { usePedido } from "@/lib/pedido-erp";
 import { huecosDe, huecoVivo, listoParaCerrar, type Hueco } from "@/lib/momentos";
 import { FichaDelPedido } from "@/components/ficha";
-import { PanelReno } from "@/components/escena/PanelReno";
 import { BloqueCliente } from "@/components/momentos/BloqueCliente";
 import { Paso1Cliente } from "@/components/flujo/Paso1Cliente";
 import { Paso2Prendas } from "@/components/flujo/Paso2Prendas";
@@ -71,8 +70,7 @@ export function Armar({
    * abre se sigue tomando aquí y en `momentos.ts`. */
   onBloque?: (b: "cliente" | "prendas" | "bordado") => void;
 }) {
-  const { encabezado, partidas, totales, entrega, opciones, firma, pagos, setEncabezado } =
-    usePedido();
+  const { encabezado, partidas, totales, entrega, opciones, firma, pagos } = usePedido();
 
   /* El bloque abierto a mano gana sobre el que sugiere la ficha: si alguien
    * toca "WhatsApp" cuando ya está en bordado, se edita el WhatsApp. */
@@ -83,7 +81,6 @@ export function Armar({
     setAbiertoAMano(abrir.bloque);
     setPartidaABordar(abrir.partida);
   }, [abrir]);
-  const [ultimo, setUltimo] = useState<{ titulo: string; valor: string } | undefined>(undefined);
   /* El alta de cliente nuevo tiene un turno que `momentos.ts` no ve: la clave
    * con la que el cliente queda registrado en el ERP. Se propone sola casi
    * siempre, pero cuando el nombre no da para una propuesta hay que teclearla
@@ -128,21 +125,6 @@ export function Armar({
   /* Se avisa en un efecto y no durante el render: cambiar el estado del padre
    * mientras se pinta el hijo es justo lo que React prohíbe. */
   useEffect(() => onBloque?.(bloque), [bloque, onBloque]);
-
-  /* R4 · Una propuesta de voz entra al pedido SOLO aquí, y solo porque alguien
-   * la confirmó con un toque. */
-  function aceptarPropuesta(campos: { id: string; titulo: string; valor: string }[]) {
-    for (const c of campos) {
-      if (c.id === "cliente.nombre") setEncabezado({ cliente: c.valor.toUpperCase() });
-      if (c.id === "cliente.telefono") setEncabezado({ telefono: c.valor.replace(/\D/g, "") });
-    }
-    const primero = campos[0];
-    if (primero) setUltimo({ titulo: primero.titulo, valor: primero.valor });
-    /* Lo que la voz propone sobre prendas o bordado no se puede asentar a
-     * ciegas: abre el bloque para que se termine de decidir a la vista. */
-    const deTaller = campos.find((c) => c.id === "prendas" || c.id === "bordado");
-    if (deTaller) setAbiertoAMano(deTaller.id === "prendas" ? "prendas" : "bordado");
-  }
 
   function editar(id: string) {
     const h = huecos.find((x) => x.id === id);
@@ -209,8 +191,10 @@ export function Armar({
 
   /* LAS DOS SUPERFICIES.
    *
-   * La escena -navy, viva- es donde RENO pregunta. El papel -blanco, con
-   * sombra- es el pedido y la mesa de trabajo. No es decoración que sean dos:
+   * SIN RENO ENCIMA (C4). El panel que preguntaba arriba de la mesa empujaba
+   * el catálogo y la búsqueda hacia abajo; lo que falta ya lo dice la ficha,
+   * renglón por renglón. El papel -blanco, con sombra- es el pedido y la
+   * mesa de trabajo. No es decoración que sean dos:
    * el cliente ve un documento de verdad tomando forma y, alrededor, una
    * atención. Por eso el catálogo y el estudio de bordado se montan DENTRO de
    * una hoja: ahí el texto oscuro y los bordes claros que ya tenían siguen
@@ -219,7 +203,6 @@ export function Armar({
   if (enFicha) {
     return (
       <div className="mx-auto w-full max-w-3xl space-y-8">
-        <PanelReno huecos={huecos} cambio={ultimo} onProponer={aceptarPropuesta} />
         <div className="entra-escena" style={{ "--i": 2 } as React.CSSProperties}>
           {ficha}
         </div>
@@ -227,16 +210,6 @@ export function Armar({
       </div>
     );
   }
-
-  /* EL ORBE, DEL TAMAÑO DEL INICIO, MIENTRAS SE RECONOCE AL CLIENTE.
-   *
-   * En el catálogo y en el estudio de bordado el orbe es una firma pequeña: lo
-   * que importa es la prenda. Aquí no hay todavía nada que mirar salvo un
-   * campo, y es el primer momento de la atención —el mismo en el que el
-   * cliente acaba de llegar al mostrador—, así que RENO vuelve a tener el
-   * tamaño con el que saludó en la pantalla de inicio. Mismo componente y
-   * mismo azure: no hay un segundo orbe que mantener. */
-  const orbeGrande = bloque === "cliente" && modo === "registrado";
 
   const taller =
     bloque === "cliente" && modo === "registrado" ? (
@@ -284,12 +257,6 @@ export function Armar({
      * mesa cómoda. */
     <div className="mx-auto grid w-full max-w-[1500px] gap-6 lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-7">
       <div className="min-w-0 space-y-7">
-        <PanelReno
-          huecos={huecos}
-          cambio={ultimo}
-          onProponer={aceptarPropuesta}
-          orbe={orbeGrande ? "grande" : "normal"}
-        />
         {/* La mesa de trabajo, sobre papel. `key` por bloque para que cada
          * superficie entre animada en vez de reemplazarse en seco. */}
         <div
