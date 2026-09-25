@@ -16,7 +16,7 @@ import { POSICIONES_PREVIA, POSICION_DEFAULT, encuadreDe, enMostrador } from "@/
 import { buscarPosicion } from "@/lib/ajuste-logo";
 import { describirTope, topeDeLaPosicionElegida } from "@/lib/aro-posicion";
 import { formatoMXN } from "@/lib/datos-reales";
-import { PASOS_GENERANDO, useContador, useTextoRotando } from "@/lib/motion";
+import { PASOS_GENERANDO, useTextoRotando } from "@/lib/motion";
 import { porqueDe } from "@/lib/porque-del-ajuste";
 import { motivoNoSePudoLeer } from "@/lib/formato-para-el-erp";
 import { PreviaDelAro } from "@/components/erp/PreviaDelAro";
@@ -223,10 +223,9 @@ export function AjustarLogotipo({
    * mudo—, igual que el resto del sistema (Paso3Bordado). */
   const textoTrabajando = useTextoRotando(trabajando, PASOS_GENERANDO);
 
-  /* LA MEDIDA CUENTA, no aparece de golpe: es la misma señal de "esto se
-   * acaba de calcular" que usa el resto del ERP para los montos. */
-  const anchoAnimado = useContador(r?.anchoCm ?? 0);
-  const altoAnimado = useContador(r?.altoCm ?? 0);
+  /* LA MEDIDA SE ESCRIBE FIJA. Contaba de 0 a su valor: durante medio
+   * segundo la pantalla afirmaba medidas que no eran, justo la cifra que se le
+   * lee al cliente. */
 
   /* EL CONTORNO PARA DIBUJAR ENCIMA DEL RESULTADO.
    *
@@ -631,7 +630,7 @@ export function AjustarLogotipo({
                 </span>
                 <p className="font-mono text-4xl font-bold tabular-nums text-foreground">
                   {r.anchoCm != null && r.altoCm != null
-                    ? `${anchoAnimado.toFixed(1)} × ${altoAnimado.toFixed(1)} cm`
+                    ? `${r.anchoCm.toFixed(1)} × ${r.altoCm.toFixed(1)} cm`
                     : "sin determinar"}
                 </p>
               </div>

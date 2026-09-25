@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { texturaDePuntada } from "@/lib/bordado-render";
 import { escalaDelBordadoEnPx } from "@/lib/bordado-en-prenda";
 import { CONFIANZA_MINIMA } from "@/lib/logo-compilador";
-import { PASOS_GENERANDO, useContador, useTextoRotando } from "@/lib/motion";
+import { PASOS_GENERANDO, useTextoRotando } from "@/lib/motion";
 import { Aviso } from "@/components/ficha/Aviso";
 import type { ImagenLista } from "@/lib/logo-imagen";
 
@@ -160,7 +160,10 @@ export function BordadoEnLaPrenda({
   /* ── 3. Qué tan lista está la vista ──────────────────────────────────── */
   const componiendo = generando || (arte !== null && srcDelBordado === null && !fallaTextura);
   const textoComponiendo = useTextoRotando(componiendo, PASOS_GENERANDO);
-  const anchoAnimado = useContador(anchoLogoCm ?? 0);
+  /* La medida se escribe fija, sin contar desde cero: una cifra que corre
+   * afirma medidas que no son. Sin medida, se dice. */
+  const medidaDelBordado =
+    anchoLogoCm != null ? `${anchoLogoCm.toFixed(1)} cm` : "medida sin determinar";
 
   const dudoso = confianza < CONFIANZA_MINIMA;
   /* Solo se declara "sin escala real" cuando ya se intentó medir la foto:
@@ -204,7 +207,7 @@ export function BordadoEnLaPrenda({
         )}
         {!componiendo && arte && (
           <p className="mt-2 text-center text-[11px] text-muted-foreground">
-            Bordado de {anchoAnimado.toFixed(1)} cm{aro !== null ? ` · aro ${aro}` : ""} — vista
+            Bordado de {medidaDelBordado}{aro !== null ? ` · aro ${aro}` : ""} — vista
             para firmar, con textura de puntada; el archivo que va al ERP es otro.
           </p>
         )}
@@ -259,7 +262,7 @@ export function BordadoEnLaPrenda({
 
       {!componiendo && arte && (
         <p className="mt-2 text-center text-[11px] text-muted-foreground">
-          Bordado de {anchoAnimado.toFixed(1)} cm{aro !== null ? ` · aro ${aro}` : ""} — vista para
+          Bordado de {medidaDelBordado}{aro !== null ? ` · aro ${aro}` : ""} — vista para
           firmar, con textura de puntada; el archivo que va al ERP es otro.
         </p>
       )}
