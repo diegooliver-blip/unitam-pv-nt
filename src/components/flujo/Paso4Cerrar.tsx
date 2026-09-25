@@ -406,18 +406,29 @@ export function Paso4Cerrar({
   /* FIRMAR ES, PRIMERO, GUARDAR LO QUE SE ESTÁ FIRMANDO. La captura de la
    * previsualización y el paquete de hashes se arman ANTES de pedir el trazo:
    * al revés, el cliente firmaría y después se decidiría qué fue lo firmado. */
+  /* SI LA EVIDENCIA NO SE ARMA, NO SE ABRE EL RECUADRO. Antes un `finally`
+   * abría la firma pasara lo que pasara: el cliente firmaba y no quedaba qué
+   * fue lo firmado. Ahora el fallo se dice y el botón queda para reintentar. */
+  const [errorFirma, setErrorFirma] = useState<string | null>(null);
   async function firmarElPedido() {
     setCapturando(true);
+    setErrorFirma(null);
     try {
       const captura = await capturarPosicion(entradaDeCaptura);
+      const armada = await armarEvidencia({ folioProvisional, captura, params: paramsAhora });
       setCapturaFirmada(captura);
-      setEvidencia(await armarEvidencia({ folioProvisional, captura, params: paramsAhora }));
-    } finally {
-      setCapturando(false);
+      setEvidencia(armada);
       setFirmando(true);
       requestAnimationFrame(() =>
         cajaFirma.current?.scrollIntoView({ behavior: "smooth", block: "center" }),
       );
+    } catch (err) {
+      console.error(err);
+      setErrorFirma(
+        "No se pudo preparar la vista que va a firmar el cliente, así que todavía no se abre la firma. Vuelve a tocar el botón; si se repite, avisa a sistemas.",
+      );
+    } finally {
+      setCapturando(false);
     }
   }
 
@@ -1462,6 +1473,15 @@ export function Paso4Cerrar({
                   <PenLine className="size-5" />
                   {capturando ? "PREPARANDO LA EVIDENCIA…" : "FIRMAR EL PEDIDO"}
                 </button>
+                {errorFirma && (
+                  <p
+                    role="alert"
+                    data-testid="error-al-firmar"
+                    className="mt-2 rounded-xl border border-destructive bg-destructive/10 px-3 py-2 text-xs font-semibold text-destructive"
+                  >
+                    {errorFirma}
+                  </p>
+                )}
                 {consentimiento === null && (
                   <p className="mt-2 text-xs text-muted-foreground">
                     Falta que el cliente acepte lo de arriba. Es un toque propio.
