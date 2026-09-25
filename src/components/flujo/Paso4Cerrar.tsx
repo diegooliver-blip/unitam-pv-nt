@@ -1068,67 +1068,74 @@ export function Paso4Cerrar({
           ))}
         </div>
 
-        <div className="disclose mt-3" data-abierto={entrega.tipo === "DOMICILIO"}>
-          <div className="grid gap-3 rounded-xl border border-border bg-card p-4 sm:grid-cols-2">
-            {(
-              [
-                ["calle", "Calle", true],
-                ["numExt", "Núm. Ext.", false],
-                ["numInt", "Núm. Int.", false],
-                ["colonia", "Colonia", false],
-                ["codigoPostal", "C.P. (5 dígitos)", false],
-                ["municipio", "Municipio", false],
-                ["estado", "Estado", false],
-                ["atencionA", "Atención a", false],
-                ["telefono", "Teléfono", false],
-              ] as const
-            ).map(([k, etiqueta, ancho]) => (
-              <label key={k} className={ancho ? "sm:col-span-2" : undefined}>
+        {/* CERRADO NO ASOMA NADA (auditoría B26). El hijo directo de
+         * `.disclose` es el que se colapsa a 0fr; con el borde, el relleno y
+         * el margen puestos en él, su altura mínima dejaba ver la casilla
+         * «CALLE». Van un nivel adentro, como en Paso1Cliente, y cerrado es
+         * `inert` para que el dedo o el tabulador no caigan en un campo oculto. */}
+        <div className="disclose" data-abierto={entrega.tipo === "DOMICILIO"}>
+          <div inert={entrega.tipo !== "DOMICILIO"}>
+            <div className="mt-3 grid gap-3 rounded-xl border border-border bg-card p-4 sm:grid-cols-2">
+              {(
+                [
+                  ["calle", "Calle", true],
+                  ["numExt", "Núm. Ext.", false],
+                  ["numInt", "Núm. Int.", false],
+                  ["colonia", "Colonia", false],
+                  ["codigoPostal", "C.P. (5 dígitos)", false],
+                  ["municipio", "Municipio", false],
+                  ["estado", "Estado", false],
+                  ["atencionA", "Atención a", false],
+                  ["telefono", "Teléfono", false],
+                ] as const
+              ).map(([k, etiqueta, ancho]) => (
+                <label key={k} className={ancho ? "sm:col-span-2" : undefined}>
+                  <span className="mb-1 block text-[10px] font-bold tracking-wider text-muted-foreground uppercase">
+                    {etiqueta}
+                  </span>
+                  <input
+                    value={entrega[k]}
+                    onChange={(ev) => setEntrega({ [k]: ev.target.value })}
+                    className={`w-full rounded-lg border bg-background px-2.5 py-2 text-sm outline-none focus:border-primary ${
+                      faltaDir.some((f) => f.campo === k) ? "border-warning" : "border-input"
+                    }`}
+                  />
+                </label>
+              ))}
+              {faltaDir.length > 0 && (
+                <p
+                  role="alert"
+                  className="sm:col-span-2 rounded-lg border border-warning bg-warning/10 px-2.5 py-2 text-[11px] font-semibold leading-snug text-warning-foreground"
+                >
+                  {motivoDomicilio(faltaDir)}
+                </p>
+              )}
+              <label className="sm:col-span-2">
                 <span className="mb-1 block text-[10px] font-bold tracking-wider text-muted-foreground uppercase">
-                  {etiqueta}
+                  Paquetería
                 </span>
-                <input
-                  value={entrega[k]}
-                  onChange={(ev) => setEntrega({ [k]: ev.target.value })}
-                  className={`w-full rounded-lg border bg-background px-2.5 py-2 text-sm outline-none focus:border-primary ${
-                    faltaDir.some((f) => f.campo === k) ? "border-warning" : "border-input"
-                  }`}
-                />
+                <select
+                  value={entrega.paqueteria}
+                  onChange={(ev) => setEntrega({ paqueteria: ev.target.value })}
+                  className="w-full rounded-lg border border-input bg-background px-2.5 py-2 text-sm outline-none focus:border-primary"
+                >
+                  {PAQUETERIAS.map((p) => (
+                    <option key={p.valor} value={p.valor}>
+                      {p.valor}
+                    </option>
+                  ))}
+                </select>
               </label>
-            ))}
-            {faltaDir.length > 0 && (
-              <p
-                role="alert"
-                className="sm:col-span-2 rounded-lg border border-warning bg-warning/10 px-2.5 py-2 text-[11px] font-semibold leading-snug text-warning-foreground"
-              >
-                {motivoDomicilio(faltaDir)}
-              </p>
-            )}
-            <label className="sm:col-span-2">
-              <span className="mb-1 block text-[10px] font-bold tracking-wider text-muted-foreground uppercase">
-                Paquetería
-              </span>
-              <select
-                value={entrega.paqueteria}
-                onChange={(ev) => setEntrega({ paqueteria: ev.target.value })}
-                className="w-full rounded-lg border border-input bg-background px-2.5 py-2 text-sm outline-none focus:border-primary"
-              >
-                {PAQUETERIAS.map((p) => (
-                  <option key={p.valor} value={p.valor}>
-                    {p.valor}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <div className="rounded-lg border border-dashed border-border bg-secondary/60 px-3 py-2 sm:col-span-2">
-              <p className="flex items-center gap-1.5 text-[10px] font-bold tracking-wider text-muted-foreground uppercase">
-                <Lock className="size-3" />
-                Fletes a cobrar
-              </p>
-              <p className="font-display text-base font-semibold text-foreground">—</p>
-              <p className="text-[11px] leading-snug text-warning-foreground">
-                Pendiente: faltan el peso por prenda y la tarifa de flete por zona.
-              </p>
+              <div className="rounded-lg border border-dashed border-border bg-secondary/60 px-3 py-2 sm:col-span-2">
+                <p className="flex items-center gap-1.5 text-[10px] font-bold tracking-wider text-muted-foreground uppercase">
+                  <Lock className="size-3" />
+                  Fletes a cobrar
+                </p>
+                <p className="font-display text-base font-semibold text-foreground">—</p>
+                <p className="text-[11px] leading-snug text-warning-foreground">
+                  Pendiente: faltan el peso por prenda y la tarifa de flete por zona.
+                </p>
+              </div>
             </div>
           </div>
         </div>
