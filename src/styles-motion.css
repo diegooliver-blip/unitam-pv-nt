@@ -147,20 +147,6 @@
   animation: revela-y var(--duration-slower) var(--ease-in-out-quart) both;
 }
 
-/* ── Resaltado que se apaga solo: "esto acaba de cambiar" ─────────────── */
-
-@keyframes apaga-resalte {
-  from {
-    background-color: color-mix(in oklab, var(--warning) 25%, transparent);
-  }
-  to {
-    background-color: transparent;
-  }
-}
-.highlight-fade {
-  animation: apaga-resalte var(--duration-slower) var(--ease-out-expo) both;
-}
-
 /* ── Despliegue sin animar height ─────────────────────────────────────── */
 
 .disclose {
