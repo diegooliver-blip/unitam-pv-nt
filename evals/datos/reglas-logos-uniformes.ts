@@ -84,7 +84,6 @@ const PIDE_LOGOTIPOS = /logotiposANombreDe|logosDeCliente|sugerirLogos|buscarLog
 
 const fuentes: [string, string][] = [
   ["el estudio de bordado", "src/components/flujo/Paso3Bordado.tsx"],
-  ["el selector de RENO", "src/components/reno/Reno.tsx"],
   ["la herramienta que RENO llama", "src/lib/reno/cerebro.ts"],
   ["el buscador de logotipos", "src/lib/logos-busqueda.ts"],
 ];

@@ -61,7 +61,7 @@ test("tras levantar el pedido, «siguiente cliente» devuelve la tablet al princ
 
   /* LO QUE SE AFIRMA ES EL DESTINO, no el camino. La tablet queda como recién
    * encendida: en reposo, esperando el toque que abre la atención. */
-  await expect(page.getByRole("button", { name: "Toca para empezar el pedido" })).toBeVisible();
+  await expect(page.getByRole("button", { name: /es la primera vez/i })).toBeVisible();
 
   /* Y SOBRE TODO: NO se quedó en el cierre. Esta es la aserción que habría
    * atrapado el defecto —las otras pasaban igual de rotas—. */
@@ -78,7 +78,6 @@ test("y el pedido siguiente arranca en blanco, sin nada del anterior", async ({ 
   /* Se vuelve a entrar: el cliente de antes no puede seguir escrito en ningún
    * lado. Un nombre que sobrevive al cierre es el pedido del cliente anterior
    * levantado a nombre del que sigue. */
-  await page.getByRole("button", { name: "Toca para empezar el pedido" }).click();
   await expect(async () => {
     await page.getByRole("button", { name: /es la primera vez/i }).click();
     await expect(page.getByRole("button", { name: /es la primera vez/i })).toHaveCount(0, {

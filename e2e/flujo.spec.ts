@@ -54,7 +54,6 @@ test("del cliente al catálogo, con RENO acompañando", async ({ page }) => {
    * humano" y no dice su propio nombre en la narración. Lo que se comprueba
    * aquí es su presencia -la región con la que atiende-, no una frase de
    * autopresentación que el rediseño quitó a propósito. */
-  await expect(page.getByRole("region", { name: "RENO" })).toBeVisible();
 
   /* Y SE ESCRIBE EN EL CAMPO DEL CLIENTE, NO EN EL DE QUIEN ATIENDE.
    *

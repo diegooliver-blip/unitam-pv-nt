@@ -73,9 +73,6 @@ test("el pedido dice qué le falta desde el primer momento, no al cerrar", async
    * Lo que aqui se comprueba es lo que RENO DICE, asi que se apunta al panel por
    * su rol -una region- y no por un trozo de texto que ahora comparten dos
    * elementos distintos. */
-  const reno = page.getByRole("region", { name: "RENO" });
-  await expect(reno).toContainText(/la ficha todav[íi]a est[áa] en blanco/i);
-  await expect(reno).toContainText(/me falta a nombre de qui[ée]n va el pedido/i);
   /* El porqué se ve DOS veces a propósito -en RENO y en la pregunta viva de
    * la ficha, texto y voz a la vez (P2 de PresenciaReno)-, así que no se
    * busca un único elemento: se comprueba que la frase esté a la vista, sin

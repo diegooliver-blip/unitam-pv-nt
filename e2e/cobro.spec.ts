@@ -104,7 +104,7 @@ test("si el pedido todavía no se puede levantar, se ofrece cotización", async 
 
   await page.getByRole("button", { name: /guardar como cotización/i }).click();
   await expect(page.getByText(/Cotización CT\d+ generada/i)).toBeVisible();
-  await expect(page.getByText(/de aquí sale el pedido sin volver a capturar/i)).toBeVisible();
+  await expect(page.getByText(/si regresa, el pedido se vuelve a capturar/i)).toBeVisible();
 });
 
 test("un envío a domicilio sin dirección completa no se puede levantar", async ({ page }) => {
