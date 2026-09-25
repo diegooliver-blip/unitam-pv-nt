@@ -38,20 +38,79 @@ El contrato vive en `src/lib/paquete-de-arte.ts` (`PaqueteArte`,
 
 ## Qué es cada archivo
 
-| Archivo               | Qué es                                                                                                                                                                                                     | Para qué sirve                                                                                                              |
-| --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| `logo.svg`            | **El vector canónico.** En milímetros, ya a la medida final, un `<g>` por color, sin transformaciones, sin trazos, sin degradados, sin bitmaps. El hilo asignado viaja dentro del SVG (`data-hilo-clave`). | Es el archivo que se importa a Wilcom. Todo lo demás es una copia de éste en otro formato.                                  |
-| `logo.pdf`            | El mismo vector, en PDF. La página mide **exactamente** lo que el bordado.                                                                                                                                 | Para Illustrator, CorelDRAW o quien no lea SVG. Impreso al 100 % se mide con una regla.                                     |
-| `logo.eps`            | **Normalmente no está.** Ver [Los huecos declarados](#los-huecos-declarados).                                                                                                                              | —                                                                                                                           |
-| `logo-planos.png`     | El vector rasterizado a 8 px/mm (≈200 dpi), fondo transparente, colores planos.                                                                                                                            | Para ver el arte sin abrir un editor vectorial y para pegarlo en un correo.                                                 |
-| `original.*`          | **El archivo del cliente, intacto**, con su extensión real.                                                                                                                                                | Si algo no cuadra, es contra esto que se compara. No se recorta, no se reencoda.                                            |
-| `transformacion.png`  | La tira: original → recorte → fondo elegido → vector, con rótulos.                                                                                                                                         | Es lo que cuenta la historia. Sin ella, la conversación es «esto no se parece»; con ella es «en el paso 3 se fue tal cosa». |
-| `ficha-logotipo.json` | La Ficha de Logotipo entera, más la carpeta, la lista de archivos y los pendientes.                                                                                                                        | Para leer los mismos datos de la hoja sin confiar en que la hoja se imprimió completa.                                      |
-| `hoja-de-arte.pdf`    | Una página: pendientes en rojo, el logotipo a tamaño real con regla en milímetros, la tabla de hilos con su muestra de color y las advertencias de bordabilidad con su medida.                             | Es lo que se imprime y se lleva a la máquina.                                                                               |
+| Archivo               | Qué es                                                                                                                                                                                                                                                | Para qué sirve                                                                                                              |
+| --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `logo.svg`            | **El vector canónico, encuadrado.** Curvas cúbicas del compilador, en milímetros, a la medida del ajuste, un `<g>` por color, sin transformaciones ni bitmaps. `viewBox` = caja de la tinta + 2 mm parejos. El hilo viaja dentro (`data-hilo-clave`). | Es el archivo que se importa a Wilcom. Todo lo demás es una copia de éste en otro formato.                                  |
+| `logo.pdf`            | El mismo vector, en PDF, con las cúbicas como cúbicas (operador `c`). La página mide lo que el SVG: el arte más el margen.                                                                                                                            | Para Illustrator, CorelDRAW o quien no lea SVG. Impreso al 100 % se mide con una regla.                                     |
+| `logo.eps`            | **Normalmente no está.** Ver [Los huecos declarados](#los-huecos-declarados).                                                                                                                                                                         | —                                                                                                                           |
+| `logo-planos.png`     | El vector renderizado **desde las curvas**, fondo transparente, mismo marco y margen que el SVG, ≥ 8000 px de lado largo y ≥ 1200 ppp. Trae `pHYs`, así que se importa a tamaño real.                                                                 | Para ver el arte sin abrir un editor vectorial y para pegarlo en un correo.                                                 |
+| `original.*`          | **El archivo del cliente, intacto**, con su extensión real.                                                                                                                                                                                           | Si algo no cuadra, es contra esto que se compara. No se recorta, no se reencoda.                                            |
+| `transformacion.png`  | La tira: original → recorte → fondo elegido → vector, con rótulos.                                                                                                                                                                                    | Es lo que cuenta la historia. Sin ella, la conversación es «esto no se parece»; con ella es «en el paso 3 se fue tal cosa». |
+| `ficha-logotipo.json` | La Ficha de Logotipo entera, más la carpeta, la lista de archivos y los pendientes.                                                                                                                                                                   | Para leer los mismos datos de la hoja sin confiar en que la hoja se imprimió completa.                                      |
+| `hoja-de-arte.pdf`    | Una página: pendientes en rojo, el logotipo a tamaño real con regla en milímetros, la tabla de hilos con su muestra de color y las advertencias de bordabilidad con su medida.                                                                        | Es lo que se imprime y se lleva a la máquina.                                                                               |
 
 Un archivo que no se pudo generar **no aparece en la lista** y su motivo sube a
 `pendientes`. La lista de `archivos` es la lista real de la carpeta; lo que
 falta se explica, no se disimula dejándolo en la lista.
+
+## El arte para trabajarlo a 3000–4000 %
+
+Diseño abre el arte a 3000 o 4000 % de zoom. A ese zoom se nota todo: un
+lienzo más grande que el logotipo, un margen chueco, un PNG escalado desde
+350 px, un halo gris alrededor de cada color. El paquete quita esas cuatro cosas
+(`src/lib/paquete-arte/entregable.ts`).
+
+**El marco.** `logo.svg`, `logo.pdf` y `logo-planos.png` tienen el **mismo**
+marco: la caja de la tinta, calculada con los extremos exactos de las curvas (no
+con los puntos de control, que se salen), más **2 mm** transparentes en las
+cuatro orillas. El logotipo queda centrado por construcción. El encuadre **no
+toca un solo nodo ni la escala**: sólo cambia el `viewBox` y el `width`/`height`
+en mm de la raíz. La medida de la tinta es la que decidió el ajuste. Si no
+coincide (±0.1 mm), sube un pendiente y no se corrige.
+
+**La regla de resolución del PNG.** En Wilcom, 100 % es tamaño real (≈ 96 ppp
+de pantalla). A 4000 %, un milímetro ocupa ≈ 151 px de pantalla. La regla es:
+
+- lado largo **≥ 8000 px** y **≥ 1200 ppp** al tamaño real, lo que dé más;
+- tope de **64 MP** desde el vector. Se pinta por franjas de 64 renglones y se
+  comprime mientras se pinta, así que la memoria depende del ancho, no del área:
+  cabe en un iPad;
+- si el tope manda (logotipos de más de ~20 cm), la resolución real se
+  **declara** (`topeAplicado`), en el JSON y en la hoja.
+
+Medido en el emblema de prueba (67.4 × 76 mm de tinta, 71.4 × 80 mm con
+margen): **7139 × 8000 px, 2540 ppp, 440 KB, ≈ 2.3 s** de render en Node. A 4000 %
+cada píxel del PNG ocupa ≈ 1.6 px de pantalla.
+
+**Sin halo.** Las orillas se componen con alfa recto (no premultiplicado): un
+píxel a medio cubrir conserva su color en vez de irse al negro del fondo vacío.
+
+**El manifiesto.** `ficha-logotipo.json → entregables` trae el `viewBox`, las
+medidas en mm (con y sin margen), el margen, cúbicas y rectas, y del PNG los
+píxeles, los ppp y los px/mm reales, el origen (`vector` o `raster-escalado`),
+el tope y el peso. La hoja de arte imprime lo mismo debajo del logotipo.
+
+## Cuando no hay vector
+
+Si en la parada 3 del portal se rechazó el vector, o el trazo no salió
+(`eleccion-del-arte.ts`), el arte que viaja es un ráster. Igual se arma carpeta
+(`prepararPaqueteSinVector`, `src/lib/paquete-arte/sin-vector.ts`), pero **no se
+parece a la del vector a propósito**:
+
+- el nombre termina en `_NO-VECTORIAL`;
+- no hay `logo.svg` ni `logo.pdf`. No se envuelve un ráster en un SVG para que
+  parezca vector;
+- el PNG se llama `logo-escalado-NO-VECTORIAL.png`. Se recorta a la tinta (si
+  trae transparencia), se agranda con **Lanczos-3 por pasos de ×2 como máximo**
+  (nunca vecino más cercano), se centra con el mismo margen de 2 mm y lleva
+  `pHYs`. Su tope es de **16 MP**, porque el escalado sí necesita la imagen
+  entera en memoria y agrandar un ráster no le agrega información;
+- la declaración del portal («se rechazó el vector, confianza nn %») es el
+  **primer** pendiente, y «no vectorial, escalado» el segundo. Van en rojo en la
+  hoja y en el JSON va `vectorial: false`.
+
+La medida sale de la ficha: su `tamano` y, si viene vacío, la `medidaFinal` de
+las posiciones. Sin medida, el PNG no declara ppp ni mm, y se dice.
 
 ## La hoja de arte, y por qué está en ese orden
 
@@ -71,6 +130,7 @@ falta se explica, no se disimula dejándolo en la lista.
 5. Bordabilidad: cada advertencia con la medida real que la disparó («a 7.7 cm de
    ancho, la parte más delgada queda de 0.5 mm»).
 6. La tira de la transformación.
+   (Debajo del logotipo, los archivos: marco, margen, px y ppp reales.)
 7. Lo que este paquete NO hace.
 
 ## Cómo se abre en Wilcom
@@ -183,8 +243,11 @@ un pendiente que dice que no coinciden y que hay que decidir cuál manda.
 | `src/lib/paquete-arte/armar.ts`           | Arma el `PaqueteArte`, levanta los pendientes y produce la carpeta completa.   |
 | `src/lib/paquete-arte/hoja.ts`            | La hoja de arte de una página, y el orden de sus bloques.                      |
 | `src/lib/paquete-arte/derivados.ts`       | PDF y PNG del vector; el acta del EPS que no se pudo escribir.                 |
+| `src/lib/paquete-arte/entregable.ts`      | El encuadre del SVG, la regla de resolución y el PNG grande por franjas.       |
+| `src/lib/paquete-arte/escalado.ts`        | Lanczos-3 por pasos para el ráster elegido cuando no hay vector.               |
+| `src/lib/paquete-arte/sin-vector.ts`      | La carpeta `_NO-VECTORIAL`, con su declaración primero.                        |
 | `src/lib/paquete-arte/transformacion.ts`  | La tira de cuatro paneles.                                                     |
-| `src/lib/paquete-arte/raster.ts`          | Lee el SVG aplanado y lo vuelve polígonos o píxeles, sin navegador.            |
+| `src/lib/paquete-arte/raster.ts`          | Lee el SVG con sus cúbicas y a su medida física; lo pinta por franjas.         |
 | `src/lib/paquete-arte/pdf.ts`             | Escritor de PDF mínimo: sin dependencias nuevas.                               |
 | `src/lib/paquete-arte/png.ts`             | PNG y deflate con `CompressionStream`, el mismo código en Node y en la tablet. |
 | `src/lib/paquete-arte/zip.ts`             | El zip, determinista: sin la hora adentro.                                     |
