@@ -142,8 +142,10 @@ export function Paso2Prendas({
     <div className="mx-auto w-full max-w-6xl">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h2 className="mt-1 font-display text-2xl font-semibold text-foreground">
-            ¿Qué lleva {encabezado.cliente.split(" ")[0] || "el cliente"}?
+          {/* El nombre completo (B31): la primera palabra de «CLIENTE DE
+           * PRUEBA» o de «UNIFORMES DEL GOLFO» no nombra a nadie. */}
+          <h2 className="mt-1 font-display text-2xl font-semibold text-balance text-foreground">
+            ¿Qué lleva {encabezado.cliente.trim() || "el cliente"}?
           </h2>
         </div>
       </header>
@@ -199,7 +201,7 @@ export function Paso2Prendas({
             </button>
           ))}
           <span className="ml-auto text-xs text-muted-foreground tabular-nums">
-            {Math.round(prendasContadas)} prendas
+            {Math.round(prendasContadas)} {Math.round(prendasContadas) === 1 ? "prenda" : "prendas"}
           </span>
         </div>
       </div>
@@ -212,7 +214,7 @@ export function Paso2Prendas({
             <ShoppingCart className="size-4 text-primary" />
             Carrito
             <span className="rounded-full bg-primary px-2 py-0.5 text-[10px] font-bold text-primary-foreground tabular-nums">
-              {partidas.length} · {enCarrito} pzas
+              {partidas.length} · {enCarrito} {enCarrito === 1 ? "pza" : "pzas"}
             </span>
           </h3>
           <ul className="space-y-2">
@@ -237,7 +239,7 @@ export function Paso2Prendas({
                       {p.descripcion}
                     </p>
                     <p className="text-xs text-muted-foreground">
-                      {piezasDe(p)} pzas ·{" "}
+                      {piezasDe(p)} {piezasDe(p) === 1 ? "pza" : "pzas"} ·{" "}
                       {p.renglones
                         .filter((r) => r.cantidad > 0)
                         .map((r) => `${r.cantidad}×${r.talla}`)
@@ -644,7 +646,7 @@ function FichaPrenda({
               <p className="text-xs font-bold text-foreground">Cantidad por talla</p>
               {piezas > 0 && (
                 <p className="text-[11px] font-semibold tabular-nums text-muted-foreground">
-                  {piezas} pzas
+                  {piezas} {piezas === 1 ? "pza" : "pzas"}
                 </p>
               )}
             </div>
@@ -853,7 +855,9 @@ function FichaPrenda({
                   <dd className="font-semibold tabular-nums">{formatoMXN(prendas)}</dd>
                 </div>
                 <div className="flex justify-between text-warning-foreground">
-                  <dt>Recorte de manga · {piezasRecorte} pzas</dt>
+                  <dt>
+                    Recorte de manga · {piezasRecorte} {piezasRecorte === 1 ? "pza" : "pzas"}
+                  </dt>
                   <dd className="font-semibold tabular-nums">{formatoMXN(costoRecorte)}</dd>
                 </div>
               </dl>
@@ -868,7 +872,8 @@ function FichaPrenda({
         <footer className="flex shrink-0 flex-wrap items-center gap-2.5 border-t border-border px-5 py-3.5">
           <div className="min-w-0 flex-1">
             <p className="text-[10px] font-bold tracking-wider text-muted-foreground uppercase tabular-nums">
-              {Math.round(piezasContadas)} piezas · {marcadas.length} tallas
+              {Math.round(piezasContadas)} {Math.round(piezasContadas) === 1 ? "pieza" : "piezas"} ·{" "}
+              {marcadas.length} {marcadas.length === 1 ? "talla" : "tallas"}
             </p>
             <p className="font-display text-xl font-bold tabular-nums text-foreground">
               {formatoMXN(importeContado)}

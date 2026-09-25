@@ -99,7 +99,7 @@ export function CarritoHoja({
             <h2 className="font-display text-base font-semibold text-foreground">Carrito</h2>
             {totales.prendas > 0 && (
               <span className="rounded-full bg-primary px-2 py-0.5 text-[10px] font-bold tabular-nums text-primary-foreground">
-                {totales.partidas} · {totales.prendas} pzas
+                {totales.partidas} · {totales.prendas} {totales.prendas === 1 ? "pza" : "pzas"}
               </span>
             )}
             <button
@@ -180,7 +180,8 @@ export function CarritoHoja({
                             {p.descripcion}
                           </p>
                           <p className="text-[11px] text-muted-foreground">
-                            {p.color || "Color sin declarar"} · lista {p.lista} · {piezasDe(p)} pzas
+                            {p.color || "Color sin declarar"} · lista {p.lista} · {piezasDe(p)}{" "}
+                            {piezasDe(p) === 1 ? "pza" : "pzas"}
                           </p>
                           <ul className="mt-1 space-y-0.5 text-[11px] tabular-nums">
                             {conPiezas.map((r) => (
@@ -214,7 +215,7 @@ export function CarritoHoja({
                                     />
                                   )}
                                   <span className="truncate">
-                                    {b.nombre} ({b.pzas} pzas)
+                                    {b.nombre} ({b.pzas} {b.pzas === 1 ? "pza" : "pzas"})
                                   </span>
                                 </li>
                               ))}

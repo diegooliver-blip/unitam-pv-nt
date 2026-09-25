@@ -76,15 +76,16 @@ export function InterruptorBordado({
           </button>
         ))}
       </div>
-      <span
-        className={`text-[11px] leading-snug ${
-          !lleva ? "text-muted-foreground" : definido ? "text-primary" : "text-warning-foreground"
-        }`}
-      >
-        {/* El detalle del bordado ya lo enseña cada pantalla en su renglón;
-         * aquí solo se dice en qué estado va. */}
-        {!lleva ? "Va lisa" : definido ? "Bordado definido" : "Falta definir el bordado"}
-      </span>
+      {/* El detalle del bordado ya lo enseña cada pantalla en su renglón;
+       * aquí solo se dice en qué estado va. Lisa no lleva leyenda (B31): «Va
+       * lisa» repetía el «Sin bordado» que ya está marcado al lado. */}
+      {lleva && (
+        <span
+          className={`text-[11px] leading-snug ${definido ? "text-primary" : "text-warning-foreground"}`}
+        >
+          {definido ? "Bordado definido" : "Falta definir el bordado"}
+        </span>
+      )}
       {lleva && onPersonalizar && !bloqueado && (
         <button
           type="button"
