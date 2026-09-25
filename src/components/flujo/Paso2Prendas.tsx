@@ -107,27 +107,6 @@ export function Paso2Prendas({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [resultados, consulta.texto]);
 
-  /* Entrada por scroll de las tarjetas que caen fuera del primer pliegue.
-   * Se anima una sola vez: al volver a entrar no se re-anima. */
-  const observador = useRef<IntersectionObserver | null>(null);
-  useEffect(() => {
-    observador.current = new IntersectionObserver(
-      (es) => {
-        for (const e of es) {
-          if (e.isIntersecting) {
-            (e.target as HTMLElement).dataset["visible"] = "true";
-            observador.current?.unobserve(e.target);
-          }
-        }
-      },
-      { rootMargin: "0px 0px -10% 0px" },
-    );
-    return () => observador.current?.disconnect();
-  }, []);
-  const registrarRevelado = (el: HTMLElement | null) => {
-    if (el && el.classList.contains("al-entrar")) observador.current?.observe(el);
-  };
-
   const paginas = Math.max(1, Math.ceil(resultados.length / POR_PAGINA));
   const visibles = resultados.slice(pagina * POR_PAGINA, pagina * POR_PAGINA + POR_PAGINA);
   const enCarrito = partidas.reduce((a, p) => a + piezasDe(p), 0);
@@ -297,12 +276,9 @@ export function Paso2Prendas({
             const foto = fotoDe(m.foto);
             const rango = rangoPrenda(m.sku, lista);
             return (
-              <li
-                key={m.sku}
-                className={i < 8 ? "stagger" : "al-entrar"}
-                style={{ ["--i" as string]: String(i) }}
-                ref={(el) => registrarRevelado(el)}
-              >
+              /* Sin aparición por scroll ni escalonada (C7): la tarjeta está
+               * donde está desde el primer fotograma. */
+              <li key={m.sku}>
                 <button
                   type="button"
                   onClick={() => setAbierto(m)}
