@@ -478,7 +478,18 @@ function Modelado({ onVolver, onContinuar }: { onVolver: () => void; onContinuar
                       {r.cantidad} piezas · talla {r.talla}
                       {r.recorte && " · manga recortada"}
                     </p>
-                    <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                    {/* LO QUE APRUEBA EL CLIENTE, A UN TAMAÑO EN QUE SE VE. En
+                     * cuatro columnas cada vista medía 236 px y el logotipo del
+                     * pecho quedaba de una uña. Como sólo salen las vistas que
+                     * llevan algo, casi siempre son una o dos: una va sola y
+                     * grande, y más de una van de dos en dos. */}
+                    <ul
+                      className={`grid gap-4 ${
+                        vistas.length === 1
+                          ? "mx-auto max-w-xl grid-cols-1"
+                          : "grid-cols-1 sm:grid-cols-2"
+                      }`}
+                    >
                       {vistas.map((v, iV) => (
                         <li key={v} className="stagger" style={{ ["--i" as string]: String(iV) }}>
                           <button
@@ -488,7 +499,7 @@ function Modelado({ onVolver, onContinuar }: { onVolver: () => void; onContinuar
                             aria-label={`Ver de cerca ${v}`}
                           >
                             <BordadoCompuesto foto={foto} vista={v} renglon={r} />
-                            <span className="mt-1 block text-center text-[11px] font-semibold text-muted-foreground">
+                            <span className="mt-1.5 block text-center text-[13px] font-semibold text-muted-foreground">
                               {v}
                             </span>
                           </button>
