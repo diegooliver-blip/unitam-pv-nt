@@ -17,7 +17,29 @@ import { bloquesDeLaHoja, renglonesDeHilos, NOTA_HILO_PENDIENTE } from "@/lib/pa
 import { panelesDeLaTira } from "@/lib/paquete-arte/transformacion";
 import { codificarPng, decodificarPng, inflar, bytesDeDataUrl } from "@/lib/paquete-arte/png";
 import { zipDelPaquete } from "@/lib/paquete-arte/zip";
-import { leerSvg } from "@/lib/paquete-arte/raster";
+import { leerSvg, viewBoxDe, aplanarLeido } from "@/lib/paquete-arte/raster";
+import {
+  MARGEN_MM,
+  PPP_MINIMO,
+  LADO_LARGO_MINIMO_PX,
+  TOPE_MEGAPIXELES_VECTOR,
+  TOPE_MEGAPIXELES_RASTER,
+  encuadrarSvg,
+  planearResolucion,
+} from "@/lib/paquete-arte/entregable";
+import {
+  ARCHIVO_PNG_RASTER,
+  DECLARACION_NO_VECTORIAL,
+  escalarLanczosPorPasos,
+} from "@/lib/paquete-arte/escalado";
+import {
+  medidaDeLaFicha,
+  prepararPaqueteSinVector,
+  SUFIJO_NO_VECTORIAL,
+} from "@/lib/paquete-arte/sin-vector";
+import { PaginaPdf } from "@/lib/paquete-arte/pdf";
+import { comoDataUrl, metadatosDePng } from "@/lib/paquete-arte/png";
+import { declaracionDelArte, type EleccionDelArte } from "@/lib/eleccion-del-arte";
 
 /* El paquete que recibe Diseño · de una imagen a una carpeta con la que se
  * puede empezar a digitalizar.
@@ -186,7 +208,8 @@ console.log("\n— El nombre de la carpeta sale de datos, nunca de la hora —")
 
 console.log("\n— Un derivado que no se pudo generar se DECLARA, no se omite —");
 {
-  const { derivados, faltantes } = await generarDerivados(arte.vector);
+  const resultado = await generarDerivados(arte.vector);
+  const { derivados, faltantes } = resultado;
   comprobar("el EPS nace en null: aquí no hay Ghostscript ni Inkscape", derivados.eps === null);
   comprobar(
     "y sale en la lista de faltantes con su motivo",
@@ -200,9 +223,11 @@ console.log("\n— Un derivado que no se pudo generar se DECLARA, no se omite �
     "el PDF del vector sí se generó, en Node puro",
     (derivados.pdf ?? "").startsWith("data:application/pdf;base64,"),
   );
+  /* El PNG grande viaja en bytes, no en base64: pesa megas. En `derivados`
+   * queda el nombre del archivo que sí se escribió. */
   comprobar(
-    "el PNG de colores planos sí se generó",
-    (derivados.planosPng ?? "").startsWith("data:image/png;base64,"),
+    "el PNG de colores planos sí se generó, en bytes y con su nombre de archivo",
+    derivados.planosPng === "logo-planos.png" && (resultado.png?.bytes.length ?? 0) > 0,
   );
   comprobar(
     "y el de previsualización también",
@@ -546,6 +571,509 @@ console.log("\n— Los archivos que se escriben son archivos de verdad —");
   comprobar(
     "dos zips del mismo paquete salen idénticos: sin la hora adentro",
     zip.length === otra.length && zip.every((b, i) => b === otra[i]),
+  );
+}
+
+/* ══ EL ARTE QUE ABRE DISEÑO A 3000–4000 % ═══════════════════════════════════
+ *
+ * A ese zoom cualquier descuido se ve: un lienzo más grande que el logotipo, un
+ * margen chueco, un PNG escalado desde 350 px, un halo gris alrededor de cada
+ * color. Aquí se mide, sobre los archivos que de verdad van en la carpeta:
+ *
+ *  · el SVG lleva las curvas del compilador, el marco ceñido a la tinta y el
+ *    mismo margen en las cuatro orillas, en milímetros reales;
+ *  · el PNG sale del VECTOR, transparente, con la resolución de la regla
+ *    (lado largo ≥ 8000 px y ≥ 1200 ppp, tope de memoria) y la declara;
+ *  · el PNG y el SVG tienen el mismo marco: mismo centro, mismo margen;
+ *  · sin vector, el PNG sale del ráster elegido con Lanczos por pasos, y la
+ *    carpeta dice «no vectorial, escalado» antes que nada. */
+
+type Medida = {
+  ancho: number;
+  alto: number;
+  izq: number;
+  der: number;
+  arriba: number;
+  abajo: number;
+  transparentes: number;
+  opacos: number;
+  esquinasVacias: boolean;
+  alfasDistintos: number;
+};
+
+function medirPng(img: Imagen): Medida {
+  const { width: w, height: h, data } = img;
+  let x0 = w;
+  let y0 = h;
+  let x1 = -1;
+  let y1 = -1;
+  let transparentes = 0;
+  let opacos = 0;
+  const alfas = new Set<number>();
+  for (let y = 0; y < h; y += 1) {
+    for (let x = 0; x < w; x += 1) {
+      const a = data[(y * w + x) * 4 + 3] ?? 0;
+      if (a === 0) {
+        transparentes += 1;
+        continue;
+      }
+      if (a === 255) opacos += 1;
+      else alfas.add(a);
+      if (x < x0) x0 = x;
+      if (y < y0) y0 = y;
+      if (x > x1) x1 = x;
+      if (y > y1) y1 = y;
+    }
+  }
+  const alfa = (x: number, y: number) => data[(y * w + x) * 4 + 3] ?? 255;
+  return {
+    ancho: w,
+    alto: h,
+    izq: x0,
+    der: w - 1 - x1,
+    arriba: y0,
+    abajo: h - 1 - y1,
+    transparentes,
+    opacos,
+    esquinasVacias:
+      alfa(0, 0) === 0 && alfa(w - 1, 0) === 0 && alfa(0, h - 1) === 0 && alfa(w - 1, h - 1) === 0,
+    alfasDistintos: alfas.size,
+  };
+}
+
+/** Centrado ±1 % y margen parejo ±1 %: lo que pidió Diseño, medido. */
+function comprobarEncuadre(nombre: string, m: Medida) {
+  const cx = (m.izq + (m.ancho - 1 - m.der)) / 2;
+  const cy = (m.arriba + (m.alto - 1 - m.abajo)) / 2;
+  comprobar(
+    `${nombre}: el contenido está centrado ±1 % en los dos ejes`,
+    Math.abs(cx - (m.ancho - 1) / 2) <= m.ancho * 0.01 &&
+      Math.abs(cy - (m.alto - 1) / 2) <= m.alto * 0.01,
+    `centro (${cx.toFixed(1)}, ${cy.toFixed(1)}) en ${m.ancho} × ${m.alto}`,
+  );
+  comprobar(
+    `${nombre}: el margen es parejo en las cuatro orillas (±1 % del lado largo)`,
+    Math.max(m.izq, m.der, m.arriba, m.abajo) - Math.min(m.izq, m.der, m.arriba, m.abajo) <=
+      Math.max(m.ancho, m.alto) * 0.01,
+    `izq ${m.izq} · der ${m.der} · arriba ${m.arriba} · abajo ${m.abajo} px`,
+  );
+}
+
+const hexARgb = (hex: string): Color => [
+  parseInt(hex.slice(1, 3), 16),
+  parseInt(hex.slice(3, 5), 16),
+  parseInt(hex.slice(5, 7), 16),
+];
+
+/** La distancia de un color al segmento entre dos colores de la paleta: una
+ *  orilla legítima es la mezcla de dos capas, nunca un color oscurecido. */
+function distanciaALaPaleta(c: Color, paleta: readonly Color[]): number {
+  let mejor = Number.POSITIVE_INFINITY;
+  for (const a of paleta) {
+    for (const b of paleta) {
+      const d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]] as const;
+      const largo = d[0] * d[0] + d[1] * d[1] + d[2] * d[2];
+      const t =
+        largo === 0
+          ? 0
+          : Math.max(
+              0,
+              Math.min(
+                1,
+                ((c[0] - a[0]) * d[0] + (c[1] - a[1]) * d[1] + (c[2] - a[2]) * d[2]) / largo,
+              ),
+            );
+      mejor = Math.min(
+        mejor,
+        Math.hypot(c[0] - a[0] - t * d[0], c[1] - a[1] - t * d[1], c[2] - a[2] - t * d[2]),
+      );
+    }
+  }
+  return mejor;
+}
+
+/** El emblema sobre transparente y CORRIDO del centro: centrarlo es trabajo
+ *  del paquete, no del recorte. */
+function emblemaCorrido(ancho: number, alto: number, dx: number, dy: number): Imagen {
+  const data = new Uint8ClampedArray(ancho * alto * 4);
+  for (let y = 0; y < alto; y += 1) {
+    for (let x = 0; x < ancho; x += 1) {
+      const r = Math.hypot(x - 150 - dx, y - 100 - dy);
+      let c: Color | null = null;
+      if (r < 80) c = AZUL;
+      if (r < 52) c = ORO;
+      if (y - dy >= 200 && y - dy < 224 && x - dx >= 60 && x - dx < 240) c = ROJO;
+      if (!c) continue;
+      const i = (y * ancho + x) * 4;
+      data[i] = c[0];
+      data[i + 1] = c[1];
+      data[i + 2] = c[2];
+      data[i + 3] = 255;
+    }
+  }
+  return { data, width: ancho, height: alto };
+}
+
+const t0Entregable = performance.now();
+const entregado = await prepararPaquete({
+  ...base,
+  original: { nombre: "original.png", bytes: await codificarPng(emblema(40, 40)) },
+});
+const msEntregado = Math.round(performance.now() - t0Entregable);
+const deLaCarpeta = (n: string) => entregado.contenidos.find((c) => c.nombre === n)?.bytes;
+const svgEntregado = new TextDecoder().decode(deLaCarpeta("logo.svg"));
+const eSvg = entregado.paquete.entregables?.svg ?? null;
+const ePng = entregado.paquete.entregables?.png ?? null;
+
+console.log("\n— El SVG: curvas, marco ceñido a la tinta y margen parejo en mm —");
+{
+  comprobar(
+    "las curvas del compilador llegan al archivo empaquetado (`curvas: true`)",
+    / C -?\d/.test(svgEntregado) && (eSvg?.cubicas ?? 0) > 0,
+    `${eSvg?.cubicas ?? 0} cúbicas, ${eSvg?.rectas ?? 0} rectas`,
+  );
+  const dsCompilador = (arte.vector.svg.match(/\sd="[^"]*"/g) ?? []).join("|");
+  const dsCarpeta = (svgEntregado.match(/\sd="[^"]*"/g) ?? []).join("|");
+  comprobar(
+    "el encuadre no toca un solo nodo: los trazados son byte a byte los del compilador",
+    dsCompilador.length > 0 && dsCompilador === dsCarpeta,
+  );
+  comprobar("sin `transform` ni imágenes incrustadas", !/transform=|<image/.test(svgEntregado));
+
+  /* La caja de la tinta, medida aparte y a lo bruto: 2000 puntos por cúbica. */
+  const lectura = leerSvg(arte.vector.svg);
+  let x0 = Infinity;
+  let y0 = Infinity;
+  let x1 = -Infinity;
+  let y1 = -Infinity;
+  for (const f of lectura.figuras) {
+    for (const a of f.trazos) {
+      for (const p of aplanarLeido(a, { muestras: 2000 })) {
+        x0 = Math.min(x0, p.x);
+        y0 = Math.min(y0, p.y);
+        x1 = Math.max(x1, p.x);
+        y1 = Math.max(y1, p.y);
+      }
+    }
+  }
+  const vb = viewBoxDe(svgEntregado) ?? [0, 0, 0, 0];
+  const s = lectura.escala;
+  const tol = 0.005;
+  comprobar(
+    `el viewBox es la caja de la tinta más ${MARGEN_MM} mm en cada orilla (±${tol} mm)`,
+    Math.abs(vb[0] - (x0 - MARGEN_MM) / s) <= tol &&
+      Math.abs(vb[1] - (y0 - MARGEN_MM) / s) <= tol &&
+      Math.abs(vb[2] - (x1 - x0 + 2 * MARGEN_MM) / s) <= tol &&
+      Math.abs(vb[3] - (y1 - y0 + 2 * MARGEN_MM) / s) <= tol,
+    `viewBox ${vb.join(" ")}`,
+  );
+  const empaquetado = leerSvg(svgEntregado);
+  comprobar(
+    "width/height en mm = viewBox × escala: el archivo se abre a su tamaño real",
+    Math.abs(empaquetado.anchoMm - vb[2] * s) < 0.002 &&
+      Math.abs(empaquetado.altoMm - vb[3] * s) < 0.002,
+    `${empaquetado.anchoMm} × ${empaquetado.altoMm} mm`,
+  );
+  comprobar(
+    "la tinta mide lo que decidió el ajuste (±0.1 mm): el marco no reescala",
+    Math.abs((eSvg?.arteAnchoMm ?? 0) - arte.vector.anchoMm) <= 0.1 &&
+      Math.abs((eSvg?.arteAltoMm ?? 0) - arte.vector.altoMm) <= 0.1,
+    `tinta ${eSvg?.arteAnchoMm} × ${eSvg?.arteAltoMm} mm · ajuste ${arte.vector.anchoMm} × ${arte.vector.altoMm} mm`,
+  );
+  comprobar(
+    "el SVG declara su propio margen y la medida del arte",
+    svgEntregado.includes(`data-margen-mm="${MARGEN_MM}"`) &&
+      svgEntregado.includes("data-arte-ancho-mm="),
+  );
+  const pagina = new PaginaPdf(empaquetado.anchoMm, empaquetado.altoMm).figuras(
+    empaquetado,
+    0,
+    0,
+    1,
+  );
+  comprobar(
+    "logo.pdf dibuja las curvas con el operador `c` del PDF, no con polígonos",
+    /\sc$/m.test(pagina.contenido()),
+  );
+}
+
+console.log("\n— La medida del ajuste manda: width/height del SVG, no el viewBox —");
+{
+  /* `AjusteDelBordado` cambia width/height y deja el viewBox. El paquete tiene
+   * que medir lo que dice la raíz. */
+  const ancho = Number((arte.vector.anchoMm * 0.75).toFixed(1));
+  const alto = Number((arte.vector.altoMm * 0.75).toFixed(1));
+  const ajustado = arte.vector.svg.replace(
+    /width="[\d.]+mm" height="[\d.]+mm"/,
+    `width="${ancho}mm" height="${alto}mm"`,
+  );
+  const e = encuadrarSvg(ajustado, { anchoMm: ancho, altoMm: alto });
+  comprobar(
+    "la tinta sale a la medida del ajuste y el margen sigue en 2 mm reales",
+    !!e &&
+      Math.abs(e.arteAnchoMm - ancho) <= 0.1 &&
+      Math.abs(e.anchoMm - (e.arteAnchoMm + 2 * MARGEN_MM)) < 0.01,
+    e ? `${e.arteAnchoMm} × ${e.arteAltoMm} mm de tinta en ${e.anchoMm} × ${e.altoMm} mm` : "",
+  );
+  const chueco = arte.vector.svg.replace(
+    /width="[\d.]+mm" height="[\d.]+mm"/,
+    `width="${ancho}mm" height="${(alto * 1.3).toFixed(1)}mm"`,
+  );
+  comprobar(
+    "una medida sin la proporción del vector se AVISA y sube a pendientes; no se estira",
+    leerSvg(chueco).avisos.length === 1 &&
+      pendientesDelPaquete({
+        ...base,
+        arte: { ...arte, vector: { ...arte.vector, svg: chueco } },
+      }).some((p) => p.includes("no tiene la proporción del vector")),
+  );
+}
+
+console.log("\n— La regla de resolución, medible —");
+{
+  const pecho = planearResolucion(84, 80);
+  comprobar(
+    "pecho (84 × 80 mm con margen): lado largo ≥ 8000 px y ≥ 1200 ppp",
+    Math.max(pecho.anchoPx, pecho.altoPx) >= LADO_LARGO_MINIMO_PX && pecho.ppp >= PPP_MINIMO,
+    `${pecho.anchoPx} × ${pecho.altoPx} px · ${pecho.ppp.toFixed(0)} ppp`,
+  );
+  const espalda = planearResolucion(254, 44);
+  comprobar(
+    "espalda ancha (254 × 44 mm): manda el mínimo de 1200 ppp, no los 8000 px",
+    Math.abs(espalda.ppp - PPP_MINIMO) < 1 && espalda.anchoPx > LADO_LARGO_MINIMO_PX,
+    `${espalda.anchoPx} × ${espalda.altoPx} px · ${espalda.ppp.toFixed(0)} ppp`,
+  );
+  const enorme = planearResolucion(304, 304);
+  comprobar(
+    `enorme (304 × 304 mm): el tope de ${TOPE_MEGAPIXELES_VECTOR} MP manda y se DECLARA`,
+    (enorme.anchoPx * enorme.altoPx) / 1e6 <= TOPE_MEGAPIXELES_VECTOR + 0.1 &&
+      enorme.topeAplicado &&
+      enorme.ppp < PPP_MINIMO,
+    `${enorme.anchoPx} × ${enorme.altoPx} px · ${enorme.ppp.toFixed(0)} ppp`,
+  );
+}
+
+console.log("\n— El PNG sale del vector: transparente, centrado y a la resolución declarada —");
+{
+  const bytes = deLaCarpeta("logo-planos.png");
+  comprobar("logo-planos.png va en la carpeta", !!bytes && bytes.length > 0);
+  if (bytes && ePng && eSvg) {
+    const meta = metadatosDePng(bytes);
+    comprobar(
+      "el manifiesto declara los píxeles que de verdad trae el archivo",
+      meta.ancho === ePng.anchoPx && meta.alto === ePng.altoPx,
+      `${meta.ancho} × ${meta.alto} px`,
+    );
+    comprobar("RGBA de 8 bits (tipo de color 6), con canal alfa", meta.tipoColor === 6);
+    comprobar(
+      "cumple la regla: lado largo ≥ 8000 px y ≥ 1200 ppp",
+      Math.max(meta.ancho, meta.alto) >= LADO_LARGO_MINIMO_PX && (ePng.ppp ?? 0) >= PPP_MINIMO,
+      `${Math.max(meta.ancho, meta.alto)} px · ${ePng.ppp} ppp`,
+    );
+    comprobar(
+      "los ppp declarados son los reales: px ÷ (mm ÷ 25.4)",
+      Math.abs((ePng.ppp ?? 0) - meta.ancho / ((ePng.anchoMm ?? 1) / 25.4)) < 0.5,
+    );
+    comprobar(
+      "el PNG trae `pHYs`: se importa a tamaño real, no a 72 ppp",
+      meta.pxPorMm !== null && Math.abs(meta.pxPorMm - (ePng.pxPorMm ?? 0)) < 0.01,
+      `${meta.pxPorMm} px/mm`,
+    );
+    comprobar("sale del vector y lo dice", ePng.origen === "vector" && ePng.escalado === null);
+    comprobar(
+      "mide en mm lo mismo que el SVG: mismo marco",
+      Math.abs((ePng.anchoMm ?? 0) - eSvg.anchoMm) < 0.01 &&
+        Math.abs((ePng.altoMm ?? 0) - eSvg.altoMm) < 0.01,
+      `${ePng.anchoMm} × ${ePng.altoMm} mm`,
+    );
+    comprobar(
+      "la proporción del PNG es la del viewBox (±0.1 %)",
+      Math.abs(meta.ancho / meta.alto - eSvg.viewBox[2] / eSvg.viewBox[3]) /
+        (eSvg.viewBox[2] / eSvg.viewBox[3]) <
+        0.001,
+    );
+
+    const img = await decodificarPng(bytes);
+    const m = medirPng(img);
+    comprobar("las cuatro esquinas son transparentes", m.esquinasVacias);
+    comprobar(
+      "hay fondo transparente y hay tinta opaca",
+      m.transparentes > 0 && m.opacos > 0,
+      `${((m.transparentes / (m.ancho * m.alto)) * 100).toFixed(1)} % transparente`,
+    );
+    comprobarEncuadre("PNG del vector", m);
+    const margenPx = MARGEN_MM * (ePng.pxPorMm ?? 0);
+    comprobar(
+      `el margen en píxeles es ${MARGEN_MM} mm × px/mm (±2 px)`,
+      [m.izq, m.der, m.arriba, m.abajo].every((v) => Math.abs(v - margenPx) <= 2),
+      `${margenPx.toFixed(1)} px esperados`,
+    );
+    const tintaMm = (m.ancho - m.izq - m.der) / (ePng.pxPorMm ?? 1);
+    comprobar(
+      "la tinta del PNG mide lo que la del SVG (±0.03 mm)",
+      Math.abs(tintaMm - eSvg.arteAnchoMm) <= 0.03,
+      `${tintaMm.toFixed(3)} mm contra ${eSvg.arteAnchoMm} mm`,
+    );
+
+    /* SIN HALO. Una orilla a medio cubrir sobre transparente conserva su
+     * color: con el alfa mal compuesto, el color se va hacia el negro. */
+    const paleta = arte.vector.capas.map((c) => hexARgb(c.hex));
+    let orillas = 0;
+    let sucias = 0;
+    for (let p = 0; p < img.width * img.height; p += 97) {
+      const a = img.data[p * 4 + 3] ?? 0;
+      if (a === 0 || a === 255) continue;
+      orillas += 1;
+      const c: Color = [img.data[p * 4] ?? 0, img.data[p * 4 + 1] ?? 0, img.data[p * 4 + 2] ?? 0];
+      if (distanciaALaPaleta(c, paleta) > 12) sucias += 1;
+    }
+    comprobar(
+      "las orillas son antialias de verdad y sin halo oscuro",
+      orillas > 20 && sucias === 0,
+      `${orillas} orillas muestreadas, ${sucias} fuera de la paleta`,
+    );
+    console.log(
+      `  info  PNG del vector: ${meta.ancho} × ${meta.alto} px (${((meta.ancho * meta.alto) / 1e6).toFixed(1)} MP) · ` +
+        `${ePng.ppp} ppp · ${(bytes.length / 1024).toFixed(0)} KB · render ${entregado.msPng ?? "?"} ms · paquete ${msEntregado} ms`,
+    );
+  }
+}
+
+console.log("\n— El manifiesto y la hoja lo dicen —");
+{
+  comprobar(
+    "ficha-logotipo.json trae los entregables: marco, margen, px y ppp",
+    !!eSvg && !!ePng && typeof ePng.ppp === "number" && eSvg.margenMm === MARGEN_MM,
+  );
+  const json = new TextDecoder().decode(deLaCarpeta("ficha-logotipo.json"));
+  comprobar(
+    "el JSON trae los entregables, sin el PNG en base64 ni el tiempo de render",
+    json.includes('"entregables"') && json.length < 200_000 && !json.includes('"ms"'),
+    `${(json.length / 1024).toFixed(0)} KB`,
+  );
+  const bloque = bloquesDeLaHoja(entregado.paquete).find((b) => b.id === "entregables");
+  comprobar(
+    "la hoja de arte imprime los px, los ppp y el margen",
+    !!bloque &&
+      bloque.renglones.some((r) => r.includes("ppp") && r.includes(" px")) &&
+      bloque.renglones.some((r) => r.includes(`margen de ${MARGEN_MM} mm`)),
+    bloque?.renglones[1],
+  );
+}
+
+console.log("\n— Sin vector: Lanczos por pasos, centrado, y «no vectorial, escalado» primero —");
+{
+  const recorte = emblemaCorrido(360, 300, -20, -15);
+  const eleccion: EleccionDelArte = {
+    arte: "recorte-original",
+    confianzaDelVector: 0.41,
+    veredictoDelVector: null,
+    vectorRechazado: true,
+    png: comoDataUrl(await codificarPng(recorte), "image/png"),
+    declaracion: declaracionDelArte("recorte-original", 0.41),
+    en: "2026-09-25T10:00:00.000Z",
+  };
+  const t1 = performance.now();
+  const sin = await prepararPaqueteSinVector({ ficha: FICHA, eleccion, cliente: CLIENTE });
+  const msSin = Math.round(performance.now() - t1);
+  const p = sin.paquete;
+  comprobar("la carpeta lo dice en el nombre", p.carpeta.endsWith(SUFIJO_NO_VECTORIAL), p.carpeta);
+  comprobar(
+    "no hay logo.svg ni logo.pdf: no se finge un vector",
+    !p.archivos.includes("logo.svg") &&
+      !p.archivos.includes("logo.pdf") &&
+      p.entregables.svg === null,
+    p.archivos.join(", "),
+  );
+  comprobar(
+    "la declaración del portal es el PRIMER pendiente, y la del escalado va enseguida",
+    p.pendientes[0] === eleccion.declaracion && p.pendientes[1] === DECLARACION_NO_VECTORIAL,
+  );
+  const bytes = sin.contenidos.find((c) => c.nombre === ARCHIVO_PNG_RASTER)?.bytes;
+  const e = p.entregables.png;
+  comprobar(`${ARCHIVO_PNG_RASTER} va en la carpeta`, !!bytes && !!e);
+  if (bytes && e) {
+    const meta = metadatosDePng(bytes);
+    comprobar(
+      "el manifiesto lo declara «raster-escalado», con el método",
+      e.origen === "raster-escalado" && /Lanczos/.test(e.escalado ?? ""),
+      e.escalado ?? "",
+    );
+    comprobar(
+      `respeta el tope de ${TOPE_MEGAPIXELES_RASTER} MP del ráster`,
+      (meta.ancho * meta.alto) / 1e6 <= TOPE_MEGAPIXELES_RASTER + 0.05,
+      `${meta.ancho} × ${meta.alto} px`,
+    );
+    comprobar(
+      "con la medida de la ficha declara ppp y trae pHYs",
+      e.ppp !== null && meta.pxPorMm !== null && Math.abs(meta.pxPorMm - (e.pxPorMm ?? 0)) < 0.01,
+      `${e.ppp} ppp`,
+    );
+    const img = await decodificarPng(bytes);
+    const m = medirPng(img);
+    comprobar("las esquinas son transparentes", m.esquinasVacias);
+    comprobarEncuadre("PNG escalado", m);
+    const anchoArte = (m.ancho - m.izq - m.der) / (e.pxPorMm ?? 1);
+    const altoArte = (m.alto - m.arriba - m.abajo) / (e.pxPorMm ?? 1);
+    const deLaFicha = medidaDeLaFicha(FICHA);
+    const anchoFicha = deLaFicha?.anchoMm ?? 0;
+    const altoFicha = deLaFicha?.altoMm ?? 0;
+    comprobar(
+      "el arte cabe en la medida de la ficha sin deformarse y toca un lado (±0.5 mm)",
+      anchoArte <= anchoFicha + 0.5 &&
+        altoArte <= altoFicha + 0.5 &&
+        (Math.abs(anchoArte - anchoFicha) <= 0.5 || Math.abs(altoArte - altoFicha) <= 0.5),
+      `${anchoArte.toFixed(1)} × ${altoArte.toFixed(1)} mm en ${anchoFicha} × ${altoFicha} mm`,
+    );
+    comprobar(
+      "NO es vecino más cercano: la orilla tiene decenas de alfas intermedios",
+      m.alfasDistintos > 50,
+      `${m.alfasDistintos} valores de alfa entre 1 y 254`,
+    );
+    console.log(
+      `  info  PNG escalado: ${meta.ancho} × ${meta.alto} px · ${e.ppp} ppp · ${(bytes.length / 1024).toFixed(0)} KB · ` +
+        `render ${sin.msPng ?? "?"} ms · paquete ${msSin} ms`,
+    );
+  }
+  const json = JSON.parse(
+    new TextDecoder().decode(sin.contenidos.find((c) => c.nombre === "ficha-logotipo.json")?.bytes),
+  ) as { vectorial: boolean; eleccion: { png: string | null } };
+  comprobar(
+    "el JSON dice `vectorial: false` y no duplica el PNG en base64",
+    json.vectorial === false && json.eleccion.png === ARCHIVO_PNG_RASTER,
+  );
+  /* Sin medida en la ficha, no hay ppp que declarar, y el tope se respeta. */
+  const sinMedida = await prepararPaqueteSinVector({
+    ficha: { ...FICHA, posiciones: [], tamano: { ...FICHA.tamano, ancho: null, alto: null } },
+    eleccion,
+    cliente: CLIENTE,
+  });
+  const eSinMedida = sinMedida.paquete.entregables.png;
+  comprobar(
+    "sin medida en la ficha: ppp en null, tope respetado y el pendiente lo dice",
+    !!eSinMedida &&
+      eSinMedida.ppp === null &&
+      (eSinMedida.anchoPx * eSinMedida.altoPx) / 1e6 <= TOPE_MEGAPIXELES_RASTER &&
+      sinMedida.paquete.pendientes.some((x) => x.includes("no declara ppp")),
+    eSinMedida ? `${eSinMedida.anchoPx} × ${eSinMedida.altoPx} px` : "",
+  );
+  const zipSin = await zipDelPaquete(sin);
+  comprobar("la carpeta sin vector también sale en zip", comoTexto(zipSin.slice(0, 2)) === "PK");
+
+  /* Lanczos contra vecino más cercano, en chico: un borde duro agrandado ×8
+   * por pasos deja niveles intermedios; el vecino no deja ninguno. */
+  const duro: Imagen = { data: new Uint8ClampedArray(8 * 8 * 4), width: 8, height: 8 };
+  for (let i = 0; i < 64; i += 1) {
+    duro.data[i * 4] = 200;
+    duro.data[i * 4 + 3] = i % 8 < 4 ? 255 : 0;
+  }
+  const grande = escalarLanczosPorPasos(duro, 64, 64);
+  const niveles = new Set<number>();
+  for (let x = 0; x < 64; x += 1) niveles.add(grande.data[(32 * 64 + x) * 4 + 3] ?? 0);
+  comprobar(
+    "Lanczos por pasos: un borde duro de 8 px sale suave a 64 px",
+    grande.width === 64 && grande.height === 64 && niveles.size > 6,
+    `${niveles.size} niveles de alfa en un renglón`,
   );
 }
 
