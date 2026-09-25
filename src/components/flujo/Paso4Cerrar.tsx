@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useContador, useLlaveDeCambio } from "@/lib/motion";
 import { FirmaCliente } from "@/components/FirmaCliente";
 import { MarcaDemo } from "@/components/MarcaDemo";
@@ -563,6 +563,15 @@ export function Paso4Cerrar({
     conArte,
   ]);
 
+  /* AL LEVANTAR, EL FOLIO SE VE (auditoría B8). «Levantar el pedido» está al
+   * fondo de un cierre largo; al cambiar al comprobante, el scroll se quedaba
+   * abajo y «Pedido levantado» con su folio quedaban fuera de la vista. */
+  const avisoLevantado = useRef<HTMLHeadingElement | null>(null);
+  useEffect(() => {
+    if (!folio) return;
+    avisoLevantado.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, [folio]);
+
   if (folio) {
     return (
       <>
@@ -592,7 +601,10 @@ export function Paso4Cerrar({
               />
             </svg>
           </span>
-          <h2 className="mt-5 font-display text-3xl font-semibold text-foreground">
+          <h2
+            ref={avisoLevantado}
+            className="mt-5 scroll-mt-24 font-display text-3xl font-semibold text-foreground"
+          >
             Pedido levantado
           </h2>
           <p className="mt-2 text-sm text-muted-foreground">
