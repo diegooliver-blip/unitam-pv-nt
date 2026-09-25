@@ -1186,7 +1186,11 @@ function Editor({
                       setEleccion(partida.id, renglon.sku, p.clave, { ...ELECCION_INICIAL });
                     }
                     /* Tocar NO avanza: se pueden marcar varias posiciones a la
-                     * vez. Se pasa a «¿qué va?» con el botón de abajo. */
+                     * vez. Se pasa a «¿qué va?» con el botón de abajo.
+                     * El paso abierto se DERIVA (`primerPendiente`): en cuanto
+                     * existe una elección, saltaría solo al 3. Retenerlo a
+                     * mano en el 2 es lo que deja marcar la segunda. */
+                    setAMano(2);
                   }}
                   aria-pressed={act}
                   /* El gancho de prueba lleva el NOMBRE de mostrador, no la
