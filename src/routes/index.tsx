@@ -1,8 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { SUCURSALES } from "@/lib/datos-reales";
 import { PedidoProvider, usePedido } from "@/lib/pedido-erp";
-import { reducido } from "@/lib/motion";
 import { Header } from "@/components/Header";
 import { Armar } from "@/components/momentos/Armar";
 import { Cerrar } from "@/components/momentos/Cerrar";
@@ -103,11 +102,19 @@ function Flujo() {
   const enElCliente =
     momento === "armar" && !folio && modo === "registrado" && bloque === "cliente";
 
-  /** Todo cambio de momento pasa por aqui: el scroll dicho una vez. */
+  /** Todo cambio de momento pasa por aqui. */
   function irA(m: Momento | null) {
     setMomento(m);
-    window.scrollTo({ top: 0, behavior: reducido() ? "auto" : "smooth" });
   }
+
+  /* CADA PANTALLA NUEVA EMPIEZA ARRIBA (auditoria B8). El scroll solo se
+   * reponía al cambiar de MOMENTO; abrir el estudio desde «Lleva bordado»
+   * cambia de bloque dentro de armar y dejaba la pantalla a media altura,
+   * con lo nuevo fuera de la vista. Se vigila el estado, no cada botón. */
+  const vezQueAbre = abrirEnArmar?.n ?? 0;
+  useEffect(() => {
+    window.scrollTo({ top: 0 });
+  }, [momento, bloque, folio, vezQueAbre]);
 
   /** Al estudio de bordado, con esa prenda. Desde cualquier momento. */
   function irABordar(partida?: string) {
@@ -141,7 +148,6 @@ function Flujo() {
     setAbrirEnArmar(null);
     setCarritoAbierto(false);
     setConfirmando(false);
-    window.scrollTo({ top: 0 });
   }
 
   /* LA FLECHA RETROCEDE UN PASO, NO HASTA LA BIENVENIDA.
