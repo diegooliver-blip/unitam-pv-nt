@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { cruzarUmbral, entrar } from "./entrar";
 
 /* El borrador · que una recarga no borre el trabajo.
@@ -6,6 +6,21 @@ import { cruzarUmbral, entrar } from "./entrar";
  * Es la prueba que más importa de esta suite: el escenario que reproduce es
  * exactamente el que perdía un pedido de veinte renglones en mostrador.
  */
+
+/* UN CLIENTE REAL, ELEGIDO DEL BUSCADOR (A3).
+ *
+ * Antes se escribía con `getByPlaceholder(/nombre|cliente/i).first()`, y ese
+ * selector no daba con el campo del cliente —su placeholder es «Tres letras
+ * bastan»— sino con «Tu nombre o número de nómina», el de QUIÉN ATIENDE. La
+ * prueba guardaba un borrador con el nombre del cliente en el agente y pasaba
+ * igual. Ahora se busca por el nombre accesible del campo y se toca la
+ * sugerencia, como lo hace la vendedora; el catálogo abierto es la prueba de
+ * que el cliente quedó elegido. */
+async function elegirCliente(page: Page, nombre: string) {
+  await page.getByRole("textbox", { name: /a nombre de qui/i }).fill(nombre);
+  await page.locator("form").getByText(new RegExp(nombre, "i")).last().click();
+  await expect(page.getByRole("heading", { name: /qué lleva/i })).toBeVisible();
+}
 
 test("un pedido a medias sobrevive la recarga y se ofrece retomarlo", async ({ page }) => {
   await entrar(page);
@@ -23,10 +38,7 @@ test("un pedido a medias sobrevive la recarga y se ofrece retomarlo", async ({ p
       timeout: 2000,
     });
   }).toPass({ timeout: 20000 });
-  await page
-    .getByPlaceholder(/nombre|cliente/i)
-    .first()
-    .fill("DIEGO CARTAGENA");
+  await elegirCliente(page, "DIEGO CARTAGENA");
   await page.waitForTimeout(600); // el guardado va con cada cambio
 
   await page.reload();
@@ -56,11 +68,13 @@ test("descartar el borrador lo borra de la tablet", async ({ page }) => {
    * servidor y esta ahi desde el primer byte. Lo que si funciona es comprobar
    * el EFECTO y reintentar; un clic de mas es inofensivo, uno de menos cuesta
    * 45 segundos y una prueba roja que no lo esta. */
-  await page.getByRole("button", { name: /ya es cliente/i }).click();
-  await page
-    .getByPlaceholder(/nombre|cliente/i)
-    .first()
-    .fill("CLIENTE PASAJERO");
+  await expect(async () => {
+    await page.getByRole("button", { name: /ya es cliente/i }).click();
+    await expect(page.getByRole("button", { name: /es la primera vez/i })).toHaveCount(0, {
+      timeout: 2000,
+    });
+  }).toPass({ timeout: 20000 });
+  await elegirCliente(page, "DIEGO CARTAGENA");
   await page.waitForTimeout(600);
 
   await page.reload();
