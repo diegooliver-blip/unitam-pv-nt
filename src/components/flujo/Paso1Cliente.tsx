@@ -491,99 +491,102 @@ export function Paso1Cliente({
        * dos respuestas, no como dos campos de un formulario. El teléfono se
        * escribe agrupado mientras se teclea y se palomea solo al décimo
        * dígito; el correo se termina con un toque en el dominio. */}
-      <div className="disclose mt-5" data-abierto={hayNombre}>
-        <div className="pb-px">
-          <p className="font-display text-lg font-semibold text-foreground">
-            ¿Cómo le avisamos cuando esté listo?
-          </p>
-          <div className="mt-3 grid gap-3 sm:grid-cols-2">
-            <label className="block">
-              <span className="mb-1.5 flex items-center gap-1.5">
-                <Phone className="size-3.5 text-muted-foreground" />
-                <span className="text-xs font-bold text-foreground">WhatsApp</span>
-                {telOk ? (
-                  <span className="pop-in inline-flex items-center gap-0.5 rounded-full bg-success/15 px-1.5 text-[10px] font-bold text-success">
-                    <Check className="size-2.5" strokeWidth={3.5} />
-                    listo
-                  </span>
-                ) : (
-                  <span className="text-[10px] font-semibold text-muted-foreground tabular-nums">
-                    {telDigitos.length}/10
-                  </span>
-                )}
-              </span>
-              <input
-                inputMode="numeric"
-                autoComplete="tel-national"
-                value={formatoTelefono(e.telefono)}
-                onChange={(ev) => {
-                  const d = soloDigitos(ev.target.value);
-                  setEncabezado({ telefono: d });
-                  if (reconocido) guardarContacto(e.cliente, { telefono: d });
-                }}
-                placeholder="833 123 4567"
-                className={`min-h-14 w-full rounded-xl border-2 bg-card px-3.5 text-lg font-semibold tabular-nums outline-none transition-colors ${
-                  telOk ? "border-success bg-success/5" : "border-input focus:border-primary"
-                }`}
-              />
-            </label>
-
-            <label className="block">
-              <span className="mb-1.5 flex items-center gap-1.5">
-                <AtSign className="size-3.5 text-muted-foreground" />
-                <span className="text-xs font-bold text-foreground">Correo</span>
-                {correoOk ? (
-                  <span className="pop-in inline-flex items-center gap-0.5 rounded-full bg-success/15 px-1.5 text-[10px] font-bold text-success">
-                    <Check className="size-2.5" strokeWidth={3.5} />
-                    listo
-                  </span>
-                ) : (
-                  <span className="text-[10px] font-semibold text-muted-foreground">opcional</span>
-                )}
-              </span>
-              <input
-                type="email"
-                inputMode="email"
-                autoComplete="email"
-                value={e.correo}
-                onChange={(ev) => {
-                  setEncabezado({ correo: ev.target.value });
-                  if (reconocido) guardarContacto(e.cliente, { correo: ev.target.value });
-                }}
-                placeholder="para enviarle el pedido"
-                className={`min-h-14 w-full rounded-xl border-2 bg-card px-3.5 text-base outline-none transition-colors ${
-                  correoOk ? "border-success bg-success/5" : "border-input focus:border-primary"
-                }`}
-              />
-              {/* El atajo del dominio: aparece en cuanto hay algo escrito y
-               * todavía no hay arroba, y se va solo al elegirlo. */}
-              <span
-                className="disclose"
-                data-abierto={e.correo.length > 1 && !e.correo.includes("@")}
-              >
-                <span className="block">
-                  <span className="flex flex-wrap gap-1.5 pt-2">
-                    {DOMINIOS.map((d) => (
-                      <button
-                        key={d}
-                        type="button"
-                        onClick={() => {
-                          const v = e.correo + d;
-                          setEncabezado({ correo: v });
-                          if (reconocido) guardarContacto(e.cliente, { correo: v });
-                        }}
-                        className="press min-h-9 rounded-lg border border-border bg-secondary px-2.5 text-xs font-semibold text-foreground"
-                      >
-                        {d}
-                      </button>
-                    ))}
-                  </span>
+      {hayNombre && (
+        <div className="mt-5">
+          <div className="pb-px">
+            <p className="font-display text-lg font-semibold text-foreground">
+              ¿Cómo le avisamos cuando esté listo?
+            </p>
+            <div className="mt-3 grid gap-3 sm:grid-cols-2">
+              <label className="block">
+                <span className="mb-1.5 flex items-center gap-1.5">
+                  <Phone className="size-3.5 text-muted-foreground" />
+                  <span className="text-xs font-bold text-foreground">WhatsApp</span>
+                  {telOk ? (
+                    <span className="pop-in inline-flex items-center gap-0.5 rounded-full bg-success/15 px-1.5 text-[10px] font-bold text-success">
+                      <Check className="size-2.5" strokeWidth={3.5} />
+                      listo
+                    </span>
+                  ) : (
+                    <span className="text-[10px] font-semibold text-muted-foreground tabular-nums">
+                      {telDigitos.length}/10
+                    </span>
+                  )}
                 </span>
-              </span>
-            </label>
+                <input
+                  inputMode="numeric"
+                  autoComplete="tel-national"
+                  value={formatoTelefono(e.telefono)}
+                  onChange={(ev) => {
+                    const d = soloDigitos(ev.target.value);
+                    setEncabezado({ telefono: d });
+                    if (reconocido) guardarContacto(e.cliente, { telefono: d });
+                  }}
+                  placeholder="833 123 4567"
+                  className={`min-h-14 w-full rounded-xl border-2 bg-card px-3.5 text-lg font-semibold tabular-nums outline-none transition-colors ${
+                    telOk ? "border-success bg-success/5" : "border-input focus:border-primary"
+                  }`}
+                />
+              </label>
+
+              <label className="block">
+                <span className="mb-1.5 flex items-center gap-1.5">
+                  <AtSign className="size-3.5 text-muted-foreground" />
+                  <span className="text-xs font-bold text-foreground">Correo</span>
+                  {correoOk ? (
+                    <span className="pop-in inline-flex items-center gap-0.5 rounded-full bg-success/15 px-1.5 text-[10px] font-bold text-success">
+                      <Check className="size-2.5" strokeWidth={3.5} />
+                      listo
+                    </span>
+                  ) : (
+                    <span className="text-[10px] font-semibold text-muted-foreground">
+                      opcional
+                    </span>
+                  )}
+                </span>
+                <input
+                  type="email"
+                  inputMode="email"
+                  autoComplete="email"
+                  value={e.correo}
+                  onChange={(ev) => {
+                    setEncabezado({ correo: ev.target.value });
+                    if (reconocido) guardarContacto(e.cliente, { correo: ev.target.value });
+                  }}
+                  placeholder="para enviarle el pedido"
+                  className={`min-h-14 w-full rounded-xl border-2 bg-card px-3.5 text-base outline-none transition-colors ${
+                    correoOk ? "border-success bg-success/5" : "border-input focus:border-primary"
+                  }`}
+                />
+                {/* El atajo del dominio: aparece en cuanto hay algo escrito y
+                 * todavía no hay arroba, y se va solo al elegirlo. */}
+                {e.correo.length > 1 && !e.correo.includes("@") && (
+                  <span>
+                    <span className="block">
+                      <span className="flex flex-wrap gap-1.5 pt-2">
+                        {DOMINIOS.map((d) => (
+                          <button
+                            key={d}
+                            type="button"
+                            onClick={() => {
+                              const v = e.correo + d;
+                              setEncabezado({ correo: v });
+                              if (reconocido) guardarContacto(e.cliente, { correo: v });
+                            }}
+                            className="press min-h-9 rounded-lg border border-border bg-secondary px-2.5 text-xs font-semibold text-foreground"
+                          >
+                            {d}
+                          </button>
+                        ))}
+                      </span>
+                    </span>
+                  </span>
+                )}
+              </label>
+            </div>
           </div>
         </div>
-      </div>
+      )}
 
       {/* ═══ 3 · LO QUE LA TABLET YA SABE ═════════════════════════════════
        * Sucursal, IVA, lista de precios y quién atiende: cuatro datos que no
@@ -626,100 +629,104 @@ export function Paso1Cliente({
           )}
         </button>
 
-        {/* EL RELLENO VA DENTRO, NO EN EL HIJO DIRECTO. Un `.disclose` cierra
-         * su fila a 0fr, pero el relleno vertical del hijo es su altura
-         * mínima: con `pt-1 pb-4` ahí, cerrado seguía midiendo 20 px y la
-         * etiqueta "Quién atiende" asomaba bajo el renglón. */}
-        <div className="disclose" data-abierto={ajustesAbiertos}>
+        {/* CERRADO NO EXISTE (B26). Con `.disclose` la fila cerraba a 0fr, pero
+         * el relleno del hijo le dejaba altura y el campo seguía en el DOM:
+         * «Quién atiende» asomaba bajo el renglón y se podía llenar sin verlo.
+         * Ahora solo se monta abierto. */}
+        {ajustesAbiertos && (
           <div>
-            <div className="space-y-3 px-4 pt-1 pb-4">
-              <label className="block">
-                <span className="mb-1 block text-[11px] font-bold tracking-wide text-muted-foreground uppercase">
-                  Quién atiende
-                </span>
-                <input
-                  value={e.agente}
-                  onChange={(ev) => setEncabezado({ agente: ev.target.value.toUpperCase() })}
-                  placeholder="Tu nombre o número de nómina"
-                  aria-label="Quién atiende"
-                  className={`min-h-12 w-full rounded-xl border-2 bg-card px-3 text-sm font-semibold outline-none ${
-                    faltaAgente ? "border-warning" : "border-input focus:border-primary"
-                  }`}
-                />
-                {faltaAgente && (
-                  <span className="mt-1 block text-[11px] font-semibold text-warning-foreground">
-                    Sin esto el pedido no se puede levantar: el sistema no acepta un pedido sin
-                    vendedor.
+            <div>
+              <div className="space-y-3 px-4 pt-1 pb-4">
+                <label className="block">
+                  <span className="mb-1 block text-[11px] font-bold tracking-wide text-muted-foreground uppercase">
+                    Quién atiende
                   </span>
-                )}
-              </label>
+                  <input
+                    value={e.agente}
+                    onChange={(ev) => setEncabezado({ agente: ev.target.value.toUpperCase() })}
+                    placeholder="Tu nombre o número de nómina"
+                    aria-label="Quién atiende"
+                    className={`min-h-12 w-full rounded-xl border-2 bg-card px-3 text-sm font-semibold outline-none ${
+                      faltaAgente ? "border-warning" : "border-input focus:border-primary"
+                    }`}
+                  />
+                  {faltaAgente && (
+                    <span className="mt-1 block text-[11px] font-semibold text-warning-foreground">
+                      Sin esto el pedido no se puede levantar: el sistema no acepta un pedido sin
+                      vendedor.
+                    </span>
+                  )}
+                </label>
 
-              <div>
-                <span className="mb-1 block text-[11px] font-bold tracking-wide text-muted-foreground uppercase">
-                  Lista de precios
-                </span>
-                <div className="flex flex-wrap gap-1.5">
-                  {LISTAS.map((l) => (
-                    <button
-                      key={l}
-                      type="button"
-                      onClick={() => setEncabezado({ lista: l })}
-                      className={`press min-h-11 rounded-lg border-2 px-3 text-xs font-bold ${
-                        e.lista === l
-                          ? "border-azure bg-azure-soft text-foreground"
-                          : "border-border bg-card text-muted-foreground"
-                      }`}
-                    >
-                      {l}
-                    </button>
-                  ))}
+                <div>
+                  <span className="mb-1 block text-[11px] font-bold tracking-wide text-muted-foreground uppercase">
+                    Lista de precios
+                  </span>
+                  <div className="flex flex-wrap gap-1.5">
+                    {LISTAS.map((l) => (
+                      <button
+                        key={l}
+                        type="button"
+                        onClick={() => setEncabezado({ lista: l })}
+                        className={`press min-h-11 rounded-lg border-2 px-3 text-xs font-bold ${
+                          e.lista === l
+                            ? "border-azure bg-azure-soft text-foreground"
+                            : "border-border bg-card text-muted-foreground"
+                        }`}
+                      >
+                        {l}
+                      </button>
+                    ))}
+                  </div>
                 </div>
-              </div>
 
-              <label className="block">
-                <span className="mb-1 block text-[11px] font-bold tracking-wide text-muted-foreground uppercase">
-                  Sucursal de esta tablet
-                </span>
-                <select
-                  value={e.sucursal}
-                  onChange={(ev) => setEncabezado({ sucursal: ev.target.value })}
-                  aria-label="Cambiar sucursal"
-                  className="min-h-12 w-full rounded-xl border-2 border-input bg-card px-3 text-sm font-semibold outline-none"
-                >
-                  {SUCURSALES.map((sx) => (
-                    <option key={sx.clave} value={sx.clave}>
-                      {sx.clave} · serie {sx.serie}
-                    </option>
-                  ))}
-                </select>
-              </label>
+                <label className="block">
+                  <span className="mb-1 block text-[11px] font-bold tracking-wide text-muted-foreground uppercase">
+                    Sucursal de esta tablet
+                  </span>
+                  <select
+                    value={e.sucursal}
+                    onChange={(ev) => setEncabezado({ sucursal: ev.target.value })}
+                    aria-label="Cambiar sucursal"
+                    className="min-h-12 w-full rounded-xl border-2 border-input bg-card px-3 text-sm font-semibold outline-none"
+                  >
+                    {SUCURSALES.map((sx) => (
+                      <option key={sx.clave} value={sx.clave}>
+                        {sx.clave} · serie {sx.serie}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              </div>
             </div>
           </div>
-        </div>
+        )}
       </div>
 
       {/* ═══ SEGUIR ═══════════════════════════════════════════════════════
        * El botón tampoco está desde el primer frame: mientras no haya nombre
        * no hay nada que confirmar, y un botón apagado esperando es una
        * pregunta más en la pantalla. */}
-      <div className="disclose mt-6" data-abierto={hayNombre}>
-        <div className="pb-px">
-          <button
-            key={listo ? "listo" : "espera"}
-            type="submit"
-            disabled={!listo}
-            className={`touch press cta-primario inline-flex w-full items-center justify-center gap-2 rounded-xl px-6 text-base font-bold text-primary-foreground shadow-[var(--shadow-glow)] disabled:cursor-not-allowed disabled:bg-muted disabled:bg-none disabled:text-muted-foreground disabled:shadow-none ${
-              listo ? "sheen-once" : ""
-            }`}
-          >
-            Elegir prendas
-            <ArrowRight className="flecha size-5" strokeWidth={2.5} />
-          </button>
-          <p className="mt-2.5 text-center text-[11px] text-muted-foreground">
-            Con el nombre basta para seguir: el WhatsApp se puede completar después.
-          </p>
+      {hayNombre && (
+        <div className="mt-6">
+          <div className="pb-px">
+            <button
+              key={listo ? "listo" : "espera"}
+              type="submit"
+              disabled={!listo}
+              className={`touch press cta-primario inline-flex w-full items-center justify-center gap-2 rounded-xl px-6 text-base font-bold text-primary-foreground shadow-[var(--shadow-glow)] disabled:cursor-not-allowed disabled:bg-muted disabled:bg-none disabled:text-muted-foreground disabled:shadow-none ${
+                listo ? "sheen-once" : ""
+              }`}
+            >
+              Elegir prendas
+              <ArrowRight className="flecha size-5" strokeWidth={2.5} />
+            </button>
+            <p className="mt-2.5 text-center text-[11px] text-muted-foreground">
+              Con el nombre basta para seguir: el WhatsApp se puede completar después.
+            </p>
+          </div>
         </div>
-      </div>
+      )}
     </form>
   );
 }

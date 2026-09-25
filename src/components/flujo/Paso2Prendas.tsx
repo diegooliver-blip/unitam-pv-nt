@@ -872,19 +872,6 @@ function FichaPrenda({
               </button>
             </div>
 
-            <div className="disclose mt-3" data-abierto={marcadas.length > 0}>
-              <div className="rounded-xl border border-primary/30 bg-brand-50/70 px-3 py-2.5">
-                <p className="flex items-center gap-1.5 text-[11px] font-bold text-foreground">
-                  <Sparkles className="size-3.5 text-primary" />
-                  Cada talla puede llevar sus propios logotipos
-                </p>
-                <p className="mt-0.5 text-[10px] leading-snug text-muted-foreground">
-                  En el siguiente paso eliges los bordados talla por talla: las{" "}
-                  {marcadas[0]?.talla ?? "primeras"} pueden llevar unos logotipos y las demás otros.
-                </p>
-              </div>
-            </div>
-
             {costoRecorte > 0 && (
               <dl className="mt-2 space-y-1 rounded-xl border border-border bg-secondary/60 px-3 py-2 text-xs">
                 <div className="flex justify-between">

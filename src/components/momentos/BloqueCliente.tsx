@@ -815,28 +815,30 @@ export function BloqueCliente({ onListo }: { onListo: () => void }) {
           Sale de esta tablet. Decide el IVA y la lista de precios.
         </p>
 
-        <div className="disclose" data-abierto={cambiandoTablet}>
-          <div className="space-y-2.5 pt-3">
-            <CampoTexto
-              valor={filtroSucursal}
-              onCambio={setFiltroSucursal}
-              marcador="Buscar sucursal"
-              etiqueta="Buscar sucursal"
-            />
-            <ChipsOpcion
-              etiqueta="Sucursal"
-              valor={e.sucursal}
-              onElegir={(k) => setEncabezado({ sucursal: k })}
-              opciones={opcionesSucursal}
-            />
-            <ChipsOpcion
-              etiqueta="Lista de precios"
-              valor={e.lista}
-              onElegir={(k) => setEncabezado({ lista: k })}
-              opciones={LISTAS.map((l) => ({ clave: l, etiqueta: l }))}
-            />
+        {cambiandoTablet && (
+          <div>
+            <div className="space-y-2.5 pt-3">
+              <CampoTexto
+                valor={filtroSucursal}
+                onCambio={setFiltroSucursal}
+                marcador="Buscar sucursal"
+                etiqueta="Buscar sucursal"
+              />
+              <ChipsOpcion
+                etiqueta="Sucursal"
+                valor={e.sucursal}
+                onElegir={(k) => setEncabezado({ sucursal: k })}
+                opciones={opcionesSucursal}
+              />
+              <ChipsOpcion
+                etiqueta="Lista de precios"
+                valor={e.lista}
+                onElegir={(k) => setEncabezado({ lista: k })}
+                opciones={LISTAS.map((l) => ({ clave: l, etiqueta: l }))}
+              />
+            </div>
           </div>
-        </div>
+        )}
       </section>
 
       {/* ── Seguir · el avance es un gesto ────────────────────────────────── */}
@@ -959,9 +961,11 @@ function ResueltoDeUnToque({
         </button>
       </div>
       <p className="mt-1 max-w-[46ch] text-[11px] leading-snug text-muted-foreground">{porque}</p>
-      <div className="disclose" data-abierto={abierto}>
-        <div className="pt-3">{children}</div>
-      </div>
+      {abierto && (
+        <div>
+          <div className="pt-3">{children}</div>
+        </div>
+      )}
     </section>
   );
 }
