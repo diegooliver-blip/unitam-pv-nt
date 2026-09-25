@@ -46,7 +46,9 @@
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { compilarVector } from "@/lib/vector/compilar";
+import { compilarVector, type Compilado } from "@/lib/vector/compilar";
+import { aplanarAPaleta } from "@/lib/vector/trazar";
+import { texturaDePuntada } from "@/lib/bordado-render";
 import { rasterizarSvg } from "@/lib/vector/rasterizar";
 import { medirFidelidad } from "@/lib/compuerta-fidelidad";
 import {
@@ -89,6 +91,7 @@ export type { Vectorizado, EleccionDelArte };
 import { EstosSonLosHilos } from "./EstosSonLosHilos";
 import { AntesYDespues } from "./AntesYDespues";
 import { Rotulo } from "./piezas";
+import { LoQueSalio, type Producto } from "./LoQueSalio";
 
 export type SalidaDelPortal = {
   svg: string | null;
@@ -127,7 +130,69 @@ export type SalidaDelPortal = {
    *  tienen que imprimir la ficha, el PDF y la entrega a Diseño. */
   eleccion: EleccionDelArte;
   toques: number;
+  /** Productos 2 y 3 del cierre: el recorte aplanado a la paleta y la VISTA con
+   *  efecto de bordado. `null` cuando no se pudieron hacer; el cierre dice por
+   *  qué. Opcionales para no obligar a quien arma una salida a mano. */
+  aplanadoPng?: string | null;
+  bordadoPng?: string | null;
 };
+
+type Productos = {
+  aplanado: Producto;
+  bordado: Producto;
+  colores: number | null;
+  motor: string | null;
+};
+
+const SIN_APLANADO = "Sin el aplanado no hay sobre qué pintar la puntada.";
+
+/** El motor que trazó, SI el compilador lo declara. El contrato actual no trae
+ *  el campo; cuando el cambio de motor lo agregue (`motor` en el compilado o en
+ *  el trazo), la pantalla lo nombra sin tocar esto. Mientras, `null`, y el
+ *  cierre dice que no está declarado en vez de suponerlo. */
+function motorDeclarado(c: Compilado): string | null {
+  const m =
+    (c as unknown as { motor?: unknown }).motor ??
+    (c.trazo as unknown as { motor?: unknown }).motor;
+  return typeof m === "string" && m ? m : null;
+}
+
+/** Productos 2 y 3, desde los mismos píxeles y la misma paleta que trazó el
+ *  compilador. Si la paleta sale vacía no hay nada que aplanar, y se dice. */
+function productosDe(recorte: Pixeles, c: Compilado): Productos {
+  const motor = motorDeclarado(c);
+  const paleta = c.trazo.paleta;
+  const sinNada = (motivo: string): Productos => ({
+    aplanado: { png: null, motivo },
+    bordado: { png: null, motivo: SIN_APLANADO },
+    colores: null,
+    motor,
+  });
+  if (paleta.length === 0) {
+    return sinNada("El trazo no encontró colores en el recorte: no hay nada que aplanar.");
+  }
+  try {
+    const plano = aplanarAPaleta(recorte.data, recorte.width, recorte.height, paleta, {
+      ...(c.mascara ? { mascara: c.mascara } : {}),
+    });
+    const aplanado: Pixeles = { data: plano.data, width: recorte.width, height: recorte.height };
+    const colores = plano.pixelesPorColor.filter((n) => n > 0).length;
+    let bordado: Producto;
+    try {
+      bordado = { png: aPng({ ...aplanado, data: texturaDePuntada(aplanado) }) };
+    } catch (e: unknown) {
+      bordado = {
+        png: null,
+        motivo: `No se pudo pintar la puntada: ${e instanceof Error ? e.message : "razón desconocida"}.`,
+      };
+    }
+    return { aplanado: { png: aPng(aplanado) }, bordado, colores, motor };
+  } catch (e: unknown) {
+    return sinNada(
+      `No se pudo aplanar el recorte: ${e instanceof Error ? e.message : "razón desconocida"}.`,
+    );
+  }
+}
 
 type Parada = "cargando" | "recorte" | "fondo" | "arte" | "roto";
 
@@ -178,6 +243,7 @@ export function PortalDelLogotipo({
   const [elegida, setElegida] = useState<Alterna | null>(null);
   const [correcciones, setCorrecciones] = useState<Correccion[]>([]);
   const [toques, setToques] = useState(0);
+  const [productos, setProductos] = useState<Productos | null>(null);
 
   const unToque = useCallback(() => setToques((t) => t + 1), []);
 
@@ -259,6 +325,7 @@ export function PortalDelLogotipo({
     setFidelidad(null);
     setConfianza(null);
     setMotivoDelFallo(null);
+    setProductos(null);
     setParada("fondo");
   }, []);
 
@@ -313,6 +380,7 @@ export function PortalDelLogotipo({
             quitarFondo: decision === "quitado",
           });
           if (!vivo) return;
+          setProductos(productosDe(recortes.pixeles, compilado));
           if (!compilado.resultado || !compilado.encaje) {
             setMotivoDelFallo(compilado.motivo);
             return;
@@ -368,6 +436,15 @@ export function PortalDelLogotipo({
             });
         } catch (e: unknown) {
           if (!vivo) return;
+          setProductos(
+            (p) =>
+              p ?? {
+                aplanado: { png: null, motivo: "El trazo se cayó antes de aplanar el recorte." },
+                bordado: { png: null, motivo: SIN_APLANADO },
+                colores: null,
+                motor: null,
+              },
+          );
           setMotivoDelFallo(
             e instanceof Error
               ? `El trazo se cayó: ${e.message}`
@@ -450,6 +527,8 @@ export function PortalDelLogotipo({
         correcciones,
         marca,
         recortePng: recortes.conFondo,
+        aplanadoPng: productos?.aplanado.png ?? null,
+        bordadoPng: productos?.bordado.png ?? null,
         eleccion,
         toques: toquesFinales,
       };
@@ -465,6 +544,7 @@ export function PortalDelLogotipo({
       confianza,
       alternas,
       rechazado,
+      productos,
     ],
   );
 
@@ -687,6 +767,23 @@ export function PortalDelLogotipo({
                   capas={vector.capas}
                   resaltada={capaResaltada}
                   alResaltar={setCapaResaltada}
+                />
+              )}
+
+              {/* EL CIERRE: los cuatro productos juntos, en cuanto el trazo
+               * terminó —con vector o sin él—. Se muestra; no decide nada. */}
+              {productos && pixeles && caja && (vector || motivoDelFallo) && (
+                <LoQueSalio
+                  original={src}
+                  ancho={pixeles.width}
+                  alto={pixeles.height}
+                  caja={caja}
+                  aplanado={productos.aplanado}
+                  bordado={productos.bordado}
+                  svg={vector?.svg ?? null}
+                  motivoSinSvg={motivoDelFallo ?? "El vector todavía no está."}
+                  colores={productos.colores}
+                  motor={productos.motor}
                 />
               )}
             </>
