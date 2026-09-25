@@ -245,8 +245,16 @@ export function faltaParaCobrar(c: ContextoCobro): FaltaPago[] {
   if (c.aCobrar <= 0) return out;
 
   // UscVentaMostrador.cs:711 — "Capture la forma de pago"
+  /* Lo que falta aquí no es ELEGIR el medio —el botón de efectivo ya viene
+   * marcado y el importe puede estar tecleado—: es REGISTRAR el pago. Decir
+   * «falta decir cómo se paga» con Efectivo en azul y el monto escrito hacía
+   * buscar un campo que no existe. */
   if (c.pagos.length === 0) {
-    out.push({ id: "sin-forma", que: "Falta decir cómo se está pagando.", bloquea: false });
+    out.push({
+      id: "sin-forma",
+      que: "Todavía no se registra ningún pago: toca «Cobrar» o «Registrar pago».",
+      bloquea: false,
+    });
     return out;
   }
 

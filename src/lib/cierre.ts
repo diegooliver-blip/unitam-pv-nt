@@ -5,7 +5,14 @@ import { faltaExistencia, motivoExistencia, sinVerificar, sucursalEsLibre } from
 import { estadoEntrega, motivoEntrega } from "@/lib/entrega-plazo";
 import { faltaDomicilio, motivoDomicilio } from "@/lib/domicilio";
 import { anticipoDe } from "@/lib/anticipo";
-import { cobroBloqueado, faltaParaCobrar, formaDe, metodoDePago, type Pago } from "@/lib/pago";
+import {
+  cobroBloqueado,
+  faltaParaCobrar,
+  formaDe,
+  metodoDePago,
+  redondear,
+  type Pago,
+} from "@/lib/pago";
 import { esMostrador } from "@/lib/sat";
 import { bordadosImposibles, falta3D, motivo3D } from "@/lib/limites-logo";
 import { logotiposSinPrecio } from "@/lib/cotizacion-vida";
@@ -304,12 +311,19 @@ export function revisarCierre(
           ? anticipo.explicacion
           : cobrado < anticipo.montoMinimo
             ? `No alcanza el mínimo para dejarlo en firme.`
-            : `${medios(pagos)}. Queda a deber ${(totales.total - cobrado).toLocaleString("es-MX", { style: "currency", currency: "MXN" })} · ${metodoDePago(pagos)}.`,
+            : `${medios(pagos)}. Queda a deber ${quedaADeber(totales.total, cobrado).toLocaleString("es-MX", { style: "currency", currency: "MXN" })} · ${metodoDePago(pagos)}.`,
       paso: 3,
     });
   }
 
   return puntos;
+}
+
+/** Lo que queda a deber, a centavos y nunca negativo. Restar dos montos en
+ *  coma flotante deja residuos como -0.0000001, que en pesos se imprimían
+ *  «-$0.00»; y un cobro de más no es deuda, es cambio. */
+export function quedaADeber(total: number, cobrado: number): number {
+  return Math.max(0, redondear(total - cobrado));
 }
 
 /** Con qué se pagó, dicho corto para el renglón del checklist. */
