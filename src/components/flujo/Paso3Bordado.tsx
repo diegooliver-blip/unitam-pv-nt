@@ -465,7 +465,7 @@ function Modelado({ onVolver, onContinuar }: { onVolver: () => void; onContinuar
           <section key={p.id} className="mt-6">
             <h3 className="text-sm font-bold text-foreground">{p.descripcion}</h3>
             <p className="text-xs text-muted-foreground">
-              {p.color || "—"} · {p.material || "—"}
+              {p.color || "sin color capturado"} · {p.material || "sin material capturado"}
             </p>
 
             {p.renglones
@@ -1464,7 +1464,7 @@ function Editor({
                     >
                       <span className="block text-xs font-bold text-foreground">{t.etiqueta}</span>
                       <span className="block text-[11px] tabular-nums text-muted-foreground">
-                        {cm != null ? `${cm} cm` : "—"}
+                        {cm != null ? `${cm} cm` : "sin medida"}
                       </span>
                       <span className="block text-[11px] font-bold tabular-nums text-primary">
                         {sinPrecio(el.tipo, t.etiqueta)
@@ -1523,7 +1523,9 @@ function Editor({
                       <span className="font-bold">{todas.length} artículos distintos</span> en la
                       lista de precios. Se está cobrando{" "}
                       <span className="font-bold">
-                        {cobrado ? `${cobrado.sku} · ${cobrado.descripcion}` : cobrada || "—"}
+                        {cobrado
+                          ? `${cobrado.sku} · ${cobrado.descripcion}`
+                          : cobrada || "ningún artículo todavía"}
                       </span>
                       {otras.length > 0 && (
                         <>
@@ -1933,7 +1935,7 @@ function Bloque({
         </span>
         <span className="min-w-0 flex-1">
           <span className="block truncate text-[14px] font-semibold text-foreground">
-            {resumen ?? "—"}
+            {resumen ?? "sin respuesta"}
           </span>
           {detalle && (
             <span

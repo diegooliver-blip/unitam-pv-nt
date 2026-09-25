@@ -1429,8 +1429,9 @@ function Respuesta({
 
   const medida = medidaCm(ajuste.final.anchoCm, ajuste.final.altoCm);
   const bastidor = aro != null ? `${aro} cm` : "sin bastidor posible";
-  const tamano = ajuste.tamano.nombre ?? "—";
-  const precio = ajuste.tamano.precio != null ? formatoMXN(ajuste.tamano.precio) : "—";
+  const tamano = ajuste.tamano.nombre ?? "sin tamaño de catálogo";
+  const precio =
+    ajuste.tamano.precio != null ? formatoMXN(ajuste.tamano.precio) : "sin precio en la lista";
 
   return (
     <div

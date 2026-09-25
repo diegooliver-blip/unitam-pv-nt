@@ -677,7 +677,7 @@ export function AjustarLogotipo({
             <Dato titulo="Clave del tamaño" valor={r.claveTamano?.clave ?? "hay que elegirla"} />
             <Dato
               titulo="Formato"
-              valor={r.lista ? `PNG ${r.lista.ancho} × ${r.lista.alto}` : "—"}
+              valor={r.lista ? `PNG ${r.lista.ancho} × ${r.lista.alto}` : "sin archivo preparado"}
             />
             {/* EL NOMBRE SALE DE `nombreDeLaPosicion`, que ya está calculado
              * arriba y sí resuelve las claves del catálogo completo.

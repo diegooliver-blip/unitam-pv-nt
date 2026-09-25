@@ -651,7 +651,7 @@ export function AsiLlego({
                                             : "sin Pantone en la carta"
                                         }
                                       >
-                                        {h.pantone || "—"}
+                                        {h.pantone || "sin Pantone"}
                                       </span>
                                     )}
                                     <span className="min-w-0 flex-1">

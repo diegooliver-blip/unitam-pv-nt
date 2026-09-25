@@ -181,7 +181,7 @@ export function DeDondeSale({
                         {f[0]}
                       </span>
                       <span className="block truncate px-0.5 pb-0.5 text-[11px] leading-tight text-muted-foreground">
-                        {nombreDeLogo(f[0], f[1], "—")}
+                        {nombreDeLogo(f[0], f[1], "sin descripción")}
                       </span>
                     </button>
                   </li>
@@ -388,7 +388,7 @@ export function DeDondeSale({
                           {f[0]}
                         </span>
                         <span className="line-clamp-1 block text-[13px] font-semibold text-foreground">
-                          {f[1] || "—"}
+                          {f[1] || "sin descripción"}
                         </span>
                         {f[2] && (
                           <span className="line-clamp-1 block text-[11px] text-muted-foreground">
