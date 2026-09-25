@@ -2522,7 +2522,7 @@ function Logo({
           mapaLeido
             ? `${mapaLeido.areas.length} ${mapaLeido.areas.length === 1 ? "hilo" : "hilos"}`
             : "leyendo los hilos…"
-        } · digitalización ${formatoMXN(cargoDigitalizacionConIva(sucursalDelPedido))}${
+        } · digitalización ${formatoMXN(cargoDigitalizacionConIva(sucursalDelPedido))} con IVA${
           /* Y QUÉ SE DECIDIÓ DEL FONDO, en el mismo renglón: es lo que se
            * borda, y hasta ahora había que abrir una pantalla para saberlo. */
           fondoDelArte ? ` · fondo ${fondoDelArte.decision}` : ""

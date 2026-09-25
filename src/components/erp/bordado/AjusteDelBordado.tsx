@@ -1454,7 +1454,13 @@ function Respuesta({
          * proyecto—. Un monto sin su lista, en la pantalla que el cliente
          * aprueba, era el único dato de aquí que se presentaba como cierto sin
          * serlo. */}
-        <Dato etiqueta="Cuesta" valor={precio} pie={`lista ${lista}`} />
+        {/* La lista de precios va SIN IVA: se dice, porque en otras tarjetas
+         * los montos salen con IVA y parecían precios distintos. */}
+        <Dato
+          etiqueta="Cuesta"
+          valor={precio}
+          pie={ajuste.tamano.precio != null ? `+ IVA · lista ${lista}` : `lista ${lista}`}
+        />
       </div>
     </div>
   );

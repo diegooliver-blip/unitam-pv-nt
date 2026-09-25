@@ -322,7 +322,10 @@ export function serviciosDe(
   partidas: Partida[],
 ): { concepto: string; monto: number; detalle: Digitalizacion }[] {
   return digitalizacionesDe(partidas).map((d) => ({
-    concepto: `Digitalizacion de ${nombreDeLogo(d.logo, d.logoNombre, "arte del cliente")} (${d.tamano})`,
+    /* EL MONTO VA SIN IVA y el concepto lo dice: en otra tarjeta la misma
+     * digitalización sale con IVA ($160.00 = $137.93 × 1.16), y sin la
+     * etiqueta parecían dos precios distintos. */
+    concepto: `Digitalización de ${nombreDeLogo(d.logo, d.logoNombre, "arte del cliente")} (${d.tamano}) · + IVA`,
     monto: CARGO_DIGITALIZACION,
     detalle: d,
   }));

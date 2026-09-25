@@ -693,7 +693,7 @@ export function AjustarLogotipo({
                 {r.claveTamano.candidatas.map((c) => (
                   <li key={c.clave} className="text-xs text-foreground">
                     <span className="font-mono font-bold">{c.clave}</span> · {c.descripcion} ·{" "}
-                    <span className="font-bold tabular-nums">{formatoMXN(c.precio)}</span>
+                    <span className="font-bold tabular-nums">{formatoMXN(c.precio)} + IVA</span>
                   </li>
                 ))}
               </ul>
