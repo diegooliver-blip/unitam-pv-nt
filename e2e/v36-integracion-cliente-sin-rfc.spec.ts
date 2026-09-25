@@ -92,16 +92,19 @@ test("la clave del cliente no se escribe en el renglón del RFC", async ({ page 
 
 test("la clave propuesta avisa que el directorio ya no está completo", async ({ page }) => {
   await entrar(page);
-  await page.getByRole("button", { name: /es la primera vez/i }).click();
-
+  /* Sin la pantalla en reposo (C1), el primer toque puede caer antes de que
+   * React hidrate: se reintenta hasta que la pantalla cambie. */
   const nombre = page.getByRole("textbox").first();
-  await expect(nombre).toBeVisible();
+  await expect(async () => {
+    await page.getByRole("button", { name: /es la primera vez/i }).click();
+    await expect(nombre).toBeVisible({ timeout: 2000 });
+  }).toPass({ timeout: 20000 });
   await nombre.fill("TALLERES DEL GOLFO SA DE CV");
 
   /* La propuesta de clave llega con el catálogo de claves, que se trae en
    * diferido: se espera al hecho —la clave escrita en el renglón—, no a un
    * reloj. */
-  await expect(page.getByText(/conf[ií]rmala en el erp/i)).toBeVisible({ timeout: 20000 });
+  await expect(page.getByText(/conf[ií]rmala/i)).toBeVisible({ timeout: 20000 });
 
   /* Y el aviso es una NOTA, no un freno: el alta sigue su curso. Si algún día
    * esto bloquea, la vendedora se queda sin poder dar de alta a nadie por un

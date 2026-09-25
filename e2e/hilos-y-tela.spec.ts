@@ -68,7 +68,7 @@ test.describe("El mapa de hilos", () => {
     await expect(page.getByTestId("aviso-catalogo-real")).toContainText(/IRIS/);
     await expect(page.getByTestId("aviso-catalogo-demo")).toContainText(/valor de color/i);
     await expect(page.getByTestId("aviso-catalogo-demo")).toContainText(
-      /catálogo de prueba: sirven para revisar el flujo, no para mandar a producción/i,
+      /los hilos sugeridos son de prueba/i,
     );
   });
 
