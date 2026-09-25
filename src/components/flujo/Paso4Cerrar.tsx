@@ -1510,7 +1510,7 @@ export function Paso4Cerrar({
                   className="touch press sheen-once mt-4 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-navy px-6 text-base font-bold text-white disabled:opacity-40"
                 >
                   <PenLine className="size-5" />
-                  {capturando ? "PREPARANDO LA EVIDENCIA…" : "FIRMAR EL PEDIDO"}
+                  {capturando ? "Preparando la evidencia…" : "Firmar el pedido"}
                 </button>
                 {errorFirma && (
                   <p
