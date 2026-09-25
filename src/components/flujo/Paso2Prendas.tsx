@@ -789,7 +789,7 @@ function FichaPrenda({
                             key={op}
                             type="button"
                             onClick={() => setManga((c) => ({ ...c, [s.sku]: op }))}
-                            className={`rounded-md border px-2 py-1 text-[11px] font-semibold ${
+                            className={`min-h-11 rounded-md border px-2 text-[11px] font-semibold ${
                               m === op
                                 ? "border-primary bg-brand-100 text-primary"
                                 : "border-border bg-card text-muted-foreground"
@@ -832,7 +832,7 @@ function FichaPrenda({
                       return out;
                     })
                   }
-                  className="press rounded-md border border-border bg-card px-2 py-1 text-[11px] font-semibold text-foreground active:border-primary active:text-primary"
+                  className="press min-h-11 min-w-11 rounded-md border border-border bg-card px-2 text-[11px] font-semibold text-foreground active:border-primary active:text-primary"
                 >
                   {t as string}
                 </button>
@@ -840,7 +840,7 @@ function FichaPrenda({
               <button
                 type="button"
                 onClick={() => setCant({})}
-                className="ml-auto px-1 py-1 text-[11px] font-semibold text-muted-foreground"
+                className="ml-auto min-h-11 px-2 text-[11px] font-semibold text-muted-foreground"
               >
                 Limpiar
               </button>

@@ -573,7 +573,7 @@ export function Paso1Cliente({
                               setEncabezado({ correo: v });
                               if (reconocido) guardarContacto(e.cliente, { correo: v });
                             }}
-                            className="press min-h-9 rounded-lg border border-border bg-secondary px-2.5 text-xs font-semibold text-foreground"
+                            className="press min-h-11 rounded-lg border border-border bg-secondary px-2.5 text-xs font-semibold text-foreground"
                           >
                             {d}
                           </button>

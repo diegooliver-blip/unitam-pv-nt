@@ -68,7 +68,7 @@ export function InterruptorBordado({
               );
               if (valor && !lleva && !definido && !hayOtroDefinido) onPersonalizar?.(partida.id);
             }}
-            className={`press min-h-9 rounded-md px-2.5 text-[11px] font-bold transition-colors disabled:opacity-60 ${
+            className={`press min-h-11 rounded-md px-2.5 text-[11px] font-bold transition-colors disabled:opacity-60 ${
               lleva === valor ? "bg-card text-foreground shadow-sm" : "text-muted-foreground"
             }`}
           >

@@ -257,7 +257,7 @@ export function CarritoHoja({
                               type="button"
                               onClick={() => eliminarPartida(p.id)}
                               aria-label={`Quitar ${p.descripcion} del carrito`}
-                              className="press mt-1 inline-grid size-9 place-items-center rounded-lg border border-border bg-card text-muted-foreground"
+                              className="press mt-1 inline-grid size-11 place-items-center rounded-lg border border-border bg-card text-muted-foreground"
                             >
                               <Trash2 className="size-4" />
                             </button>
