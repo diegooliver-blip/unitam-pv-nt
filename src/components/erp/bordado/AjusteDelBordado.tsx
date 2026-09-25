@@ -94,6 +94,12 @@ import { SIN_POSICIONES_DEL_MODELO } from "@/components/flujo/ficha-del-pedido";
  * serif, ningún control en serif.
  */
 
+/** UN SOLO FORMATO DE MEDIDA en el ajuste y en el estudio: centímetros con un
+ *  decimal, «8.0 × 5.6 cm». Convivían mm con dos decimales, cm sin decimal y
+ *  cm con uno, y la misma medida parecía tres distintas. */
+export const medidaCm = (anchoCm: number, altoCm: number) =>
+  `${anchoCm.toFixed(1)} × ${altoCm.toFixed(1)} cm`;
+
 const ACTOS = [
   { id: "donde", n: "1", titulo: "Tamaño y lugar", Icono: Ruler },
   { id: "hilos", n: "2", titulo: "De qué color", Icono: Palette },
@@ -811,7 +817,7 @@ export function AjusteDelBordado({
                   ? declaracionDelArte
                   : arteDelPortal.marca === SIN_VECTORIZAR
                     ? "El trazo no salió y se siguió con el recorte plano, marcado sin-vectorizar. Diseño lo recibe con esa marca."
-                    : `El recorte, el fondo y el vector los confirmó una persona, y la medida sale del vector: ${arteDelPortal.anchoMm?.toFixed(1) ?? "—"} × ${arteDelPortal.altoMm?.toFixed(1) ?? "—"} mm.${ajuste ? ` Va a bordarse a ${ajuste.final.anchoCm.toFixed(1)} × ${ajuste.final.altoCm.toFixed(1)} cm.` : ""}`}
+                    : `El recorte, el fondo y el vector los confirmó una persona, y la medida sale del vector: ${arteDelPortal.anchoMm != null && arteDelPortal.altoMm != null ? medidaCm(arteDelPortal.anchoMm / 10, arteDelPortal.altoMm / 10) : "sin medida del vector"}.${ajuste ? ` Va a bordarse a ${medidaCm(ajuste.final.anchoCm, ajuste.final.altoCm)}.` : ""}`}
               </p>
               {retocadoEnPantalla && (
                 <p
@@ -1053,8 +1059,8 @@ export function AjusteDelBordado({
                         [
                           "Medida del vector",
                           arteDelPortal.anchoMm != null && arteDelPortal.altoMm != null
-                            ? `${arteDelPortal.anchoMm.toFixed(1)} × ${arteDelPortal.altoMm.toFixed(1)} mm`
-                            : "sin vector: no hay medida en milímetros",
+                            ? medidaCm(arteDelPortal.anchoMm / 10, arteDelPortal.altoMm / 10)
+                            : "sin vector: no hay medida del vector",
                         ],
                         [
                           "Fondo",
@@ -1421,7 +1427,7 @@ function Respuesta({
       ? "cabe sin cambios"
       : "se redujo para caber";
 
-  const medida = `${ajuste.final.anchoCm.toFixed(1)} × ${ajuste.final.altoCm.toFixed(1)} cm`;
+  const medida = medidaCm(ajuste.final.anchoCm, ajuste.final.altoCm);
   const bastidor = aro != null ? `${aro} cm` : "sin bastidor posible";
   const tamano = ajuste.tamano.nombre ?? "—";
   const precio = ajuste.tamano.precio != null ? formatoMXN(ajuste.tamano.precio) : "—";
@@ -1594,7 +1600,7 @@ function Escenario({
             Así quedó el arte preparado. <b>Todavía no se aplica</b>: con USAR LOGOTIPO se queda
             este
             {previa.anchoCm != null && previa.altoCm != null
-              ? ` y su medida de ${previa.anchoCm.toFixed(1)} × ${previa.altoCm.toFixed(1)} cm`
+              ? ` y su medida de ${medidaCm(previa.anchoCm, previa.altoCm)}`
               : ""}
             .
           </p>
@@ -1747,7 +1753,7 @@ function TamanoYLugar({
   const medidaDe = (p: PosicionDelCatalogo) => {
     const m = maximoDe(p, talla);
     if (m == null) return `sin medida en ${talla}`;
-    return m.modo === "diametro" ? `aro ${m.aroCm} cm` : `${m.anchoCm} × ${m.altoCm} cm`;
+    return m.modo === "diametro" ? `aro ${m.aroCm} cm` : medidaCm(m.anchoCm, m.altoCm);
   };
 
   /** Al cambiar de lugar se toma su primera posición: elegir el lugar es la

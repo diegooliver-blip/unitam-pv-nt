@@ -194,7 +194,7 @@ test("el ajuste del bordado abre en el portal y no en el acto 1", async ({ page 
   await page.getByTestId("pestana-resumen").click();
   const delPortal = page.getByTestId("arte-del-portal");
   await expect(delPortal).toBeVisible();
-  await expect(delPortal).toContainText(/\d+([.,]\d+)?\s?×\s?\d+([.,]\d+)?\s?mm/);
+  await expect(delPortal).toContainText(/\d+\.\d\s×\s\d+\.\d\scm/);
   await expect(delPortal).toHaveAttribute("data-marca", "");
   await capturar(page, info, "3-acto-3-con-la-medida-del-vector");
 });

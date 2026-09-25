@@ -184,7 +184,7 @@ export function AsiQuedaLimpio({
           {
             k: "medida",
             t: "Mide",
-            v: `${vector.anchoMm.toFixed(1)} × ${vector.altoMm.toFixed(1)} mm`,
+            v: `${(vector.anchoMm / 10).toFixed(1)} × ${(vector.altoMm / 10).toFixed(1)} cm`,
           },
           { k: "colores", t: "Colores", v: `${vector.capas.length}` },
           { k: "nodos", t: "Nodos", v: `${vector.nodos}` },
