@@ -111,7 +111,13 @@ function decirEstado(huecos: Hueco[], falta: Hueco | null): string {
   const listos = bloquesListos(huecos);
   if (listos.length > 0) {
     const frase = enumerar(listos.map((b) => DE_BLOQUE[b]));
-    return falta === null ? `Ya tengo ${frase}. La ficha está completa.` : `Ya tengo ${frase}.`;
+    /* «COMPLETA» SOLO SI LO ESTÁ (C9). Antes bastaba con que no quedara un
+     * renglón pendiente, y la frase salía con avisos abiertos —la clave sin
+     * confirmar, la sucursal de pruebas— o con bloques que ni siquiera se
+     * habían empezado. Ahora exige que todos los renglones estén
+     * confirmados; con un aviso vivo se dice lo que se tiene y nada más. */
+    const completa = falta === null && huecos.every((h) => h.estado === "confirmado");
+    return completa ? `Ya tengo ${frase}. La ficha está completa.` : `Ya tengo ${frase}.`;
   }
 
   /* NINGÚN BLOQUE COMPLETO NO ES LA FICHA EN BLANCO.
