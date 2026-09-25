@@ -26,10 +26,6 @@ import {
   type PaqueteArte,
 } from "@/lib/paquete-de-arte";
 import type { EntregablesDelPaquete } from "@/lib/paquete-arte/entregable";
-
-/** El paquete del contrato, más lo que el digitalizador necesita saber de los
- *  archivos antes de abrirlos: marco, margen, píxeles y ppp. */
-export type PaqueteConEntregables = PaqueteArte & { entregables?: EntregablesDelPaquete };
 import { generarDerivados, type DerivadoFaltante } from "@/lib/paquete-arte/derivados";
 import { hojaDeArtePdf } from "@/lib/paquete-arte/hoja";
 import { comoDataUrl, bytesDeDataUrl } from "@/lib/paquete-arte/png";
@@ -190,7 +186,7 @@ export function archivosDelPaquete(e: EntradaDelPaquete): string[] {
 
 /** El paquete, armado. Puro y determinista: los mismos datos dan el mismo
  *  nombre de carpeta y la misma lista, hoy y en seis meses. */
-export function armarPaquete(e: EntradaDelPaquete): PaqueteConEntregables {
+export function armarPaquete(e: EntradaDelPaquete): PaqueteArte {
   const cliente = sinVacios([e.cliente])[0] ?? CLIENTE_PENDIENTE;
   const carpeta = carpetaDelPaquete({
     codigoLogotipo: e.ficha.codigo ?? e.arte.codigoLogotipo ?? "SIN-CODIGO",
@@ -219,7 +215,7 @@ export function armarPaquete(e: EntradaDelPaquete): PaqueteConEntregables {
 export type ArchivoEscrito = { nombre: string; mime: string; bytes: Uint8Array };
 
 export type PaqueteListo = {
-  paquete: PaqueteConEntregables;
+  paquete: PaqueteArte;
   /** El contenido real de la carpeta, listo para escribir a disco o a un zip. */
   contenidos: readonly ArchivoEscrito[];
   /** Cuánto tardó el PNG grande, en ms. Diagnóstico; no entra a la carpeta. */
@@ -310,7 +306,7 @@ function sinCampo<T extends object, K extends keyof T>(o: T, k: K): Omit<T, K> {
 /** Lo que va en `ficha-logotipo.json`. La ficha entera, tal cual, más lo que el
  *  paquete declaró: quien abra el JSON tiene lo mismo que la hoja, sin tener
  *  que confiar en que la hoja se imprimió completa. */
-export function fichaParaElArchivo(p: PaqueteConEntregables): Record<string, unknown> {
+export function fichaParaElArchivo(p: PaqueteArte): Record<string, unknown> {
   return {
     carpeta: p.carpeta,
     codigoLogotipo: p.codigoLogotipo,
@@ -330,7 +326,7 @@ export function fichaParaElArchivo(p: PaqueteConEntregables): Record<string, unk
   };
 }
 
-const nombresDeDerivados = (p: PaqueteConEntregables) => ({
+const nombresDeDerivados = (p: PaqueteArte) => ({
   pdf: p.archivos.includes("logo.pdf") ? "logo.pdf" : null,
   eps: p.archivos.includes("logo.eps") ? "logo.eps" : null,
   planosPng: p.archivos.includes("logo-planos.png") ? "logo-planos.png" : null,

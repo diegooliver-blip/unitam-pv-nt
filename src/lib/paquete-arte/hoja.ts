@@ -19,10 +19,6 @@
 import { fichaParaImprimir } from "@/lib/ficha-logotipo";
 import type { PaqueteArte } from "@/lib/paquete-de-arte";
 import type { EntregablesDelPaquete } from "@/lib/paquete-arte/entregable";
-
-/** La hoja lee los entregables cuando vienen; el paquete del contrato solo
- *  también se puede imprimir. */
-type PaqueteParaLaHoja = PaqueteArte & { entregables?: EntregablesDelPaquete };
 import { bytesDeDataUrl, decodificarPng } from "@/lib/paquete-arte/png";
 import { DocumentoPdf, anchoDeTextoMm, type PaginaPdf } from "@/lib/paquete-arte/pdf";
 import { leerSvg } from "@/lib/paquete-arte/raster";
@@ -132,7 +128,7 @@ export function renglonesDeEntregables(e: EntregablesDelPaquete | undefined): st
   return r;
 }
 
-export function bloquesDeLaHoja(p: PaqueteParaLaHoja): BloqueDeLaHoja[] {
+export function bloquesDeLaHoja(p: PaqueteArte): BloqueDeLaHoja[] {
   const impresa = fichaParaImprimir(p.ficha);
   const bloques: BloqueDeLaHoja[] = [];
 
@@ -282,10 +278,7 @@ export type OpcionesDeHoja = {
   carpeta?: string;
 };
 
-export async function hojaDeArtePdf(
-  p: PaqueteParaLaHoja,
-  o: OpcionesDeHoja = {},
-): Promise<Uint8Array> {
+export async function hojaDeArtePdf(p: PaqueteArte, o: OpcionesDeHoja = {}): Promise<Uint8Array> {
   const doc = new DocumentoPdf({
     titulo: `Hoja de arte · ${p.carpeta}`,
     autor: "UNITAM PV-NT",

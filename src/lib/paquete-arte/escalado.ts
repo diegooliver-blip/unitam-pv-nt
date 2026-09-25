@@ -17,6 +17,7 @@
  * «no vectorial, escalado». No se finge un vector ni se entrega un SVG que sea
  * un `<image>` envuelto. */
 
+import { ARCHIVO_PNG_NO_VECTORIAL } from "@/lib/paquete-de-arte";
 import { decodificarPng, codificarPngPorFranjas } from "@/lib/paquete-arte/png";
 import type { ImagenRgba } from "@/lib/paquete-arte/lienzo";
 import {
@@ -28,7 +29,8 @@ import {
   type PngEntregado,
 } from "@/lib/paquete-arte/entregable";
 
-export const ARCHIVO_PNG_RASTER = "logo-escalado-NO-VECTORIAL.png";
+/** El nombre vive en el contrato; aquí sólo se le da el nombre local. */
+export const ARCHIVO_PNG_RASTER = ARCHIVO_PNG_NO_VECTORIAL;
 export const ESCALADO_USADO = "Lanczos-3 por pasos de ×2 como máximo, alfa recto ponderado";
 
 export const DECLARACION_NO_VECTORIAL =

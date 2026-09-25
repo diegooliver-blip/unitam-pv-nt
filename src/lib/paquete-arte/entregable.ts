@@ -275,8 +275,8 @@ export const ARCHIVO_PNG_VECTOR = "logo-planos.png";
  *  3000 %: cuánto mide, con qué margen, a cuántos ppp y de dónde salió. Va en
  *  `ficha-logotipo.json` y en la hoja de arte.
  *
- *  Vive aquí y no en el contrato (`@/lib/paquete-de-arte`) porque el contrato
- *  no es de este módulo: `PaqueteConEntregables` lo extiende sin tocarlo. */
+ *  El contrato (`@/lib/paquete-de-arte`) lo declara en `PaqueteArte.entregables`;
+ *  la forma se define aquí, junto a quien la produce. */
 export type EntregablesDelPaquete = {
   /** `null` cuando no hay vector: no se entrega un SVG que no lo sea. */
   svg: (Omit<SvgEncuadrado, "svg"> & { archivo: "logo.svg" }) | null;

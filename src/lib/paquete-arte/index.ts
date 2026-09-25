@@ -15,7 +15,6 @@ export {
   TECNICA_PENDIENTE,
   type EntradaDelPaquete,
   type PaqueteListo,
-  type PaqueteConEntregables,
   type ArchivoEscrito,
 } from "@/lib/paquete-arte/armar";
 

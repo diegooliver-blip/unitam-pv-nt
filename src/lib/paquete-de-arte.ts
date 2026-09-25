@@ -1,5 +1,6 @@
 import type { ArteVectorial } from "@/lib/arte-vectorial";
 import type { FichaLogotipo } from "@/lib/ficha-logotipo";
+import type { EntregablesDelPaquete } from "@/lib/paquete-arte/entregable";
 
 /* Lo que recibe el equipo de Diseño.
  *
@@ -66,7 +67,16 @@ export type PaqueteArte = {
    *  derecho a saberlo ANTES de mirar el logotipo. */
   pendientes: readonly string[];
   entrega: EntregaDelPaquete | null;
+  /** Lo que el digitalizador necesita saber de los archivos ANTES de abrirlos:
+   *  marco, margen, píxeles y ppp. Opcional porque un paquete armado sin
+   *  escribir archivos (sólo el nombre y la lista) todavía no los tiene. */
+  entregables?: EntregablesDelPaquete;
 };
+
+/** El PNG de la carpeta SIN vector: el ráster elegido en el portal, escalado.
+ *  No es parte de `ARCHIVOS_DEL_PAQUETE` a propósito —esa es la carpeta del
+ *  vector— y su nombre dice lo que es para que no se confunda con uno. */
+export const ARCHIVO_PNG_NO_VECTORIAL = "logo-escalado-NO-VECTORIAL.png";
 
 /** Los archivos de la carpeta, en el orden en que le sirven a un digitalizador.
  *  Un `null` en `derivados` no se omite en silencio: se escribe en
