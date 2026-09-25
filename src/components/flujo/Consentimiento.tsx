@@ -1,11 +1,6 @@
 import { useId, useState } from "react";
 import { ChevronDown, ScrollText } from "lucide-react";
-import {
-  consentimientoAceptado,
-  PENDIENTE_DE_ABOGADO,
-  textoLegal,
-  SIN_SIMULADOR,
-} from "@/lib/evidencia-preview";
+import { consentimientoAceptado, PENDIENTE_DE_ABOGADO, textoLegal } from "@/lib/evidencia-preview";
 import type { Consentimiento as ConsentimientoFirmado } from "@/lib/evidencia-firma";
 
 /* EL TAP QUE FALTABA.
@@ -146,8 +141,13 @@ export function Consentimiento({
             (huella <span className="font-mono tabular-nums">{huellaPreview}</span>)
           </>
         ) : null}
-        , su posición, su medida, los hilos y las cantidades. Simulación sobre tela: {SIN_SIMULADOR}
-        .
+        , su posición, su medida, los hilos y las cantidades.{" "}
+        {/* HUECO DECLARADO, dicho para mostrador (auditoría B11). La huella del
+         * simulador vale `SIN_SIMULADOR` en la evidencia y en el papel; aquí se
+         * dice en palabras qué significa. */}
+        <span className="text-warning-foreground">
+          La simulación sobre la tela todavía no existe: queda pendiente.
+        </span>
       </p>
 
       {/* SOBRE EL TRAZO. Va plegado porque no es lo que se decide aquí, pero

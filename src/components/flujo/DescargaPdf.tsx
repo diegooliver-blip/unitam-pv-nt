@@ -128,9 +128,11 @@ export function DescargaPdf({
         El documento del cliente
       </h3>
       <p className="mt-1 text-[11px] leading-snug text-muted-foreground">
-        Lleva el pedido completo, la transformación de su logotipo y la firma. El vector va dentro:
-        quien lo abra puede sacar el <span className="font-mono">logo.svg</span> y el{" "}
-        <span className="font-mono">pedido.json</span> del panel de adjuntos.
+        {/* Para mostrador, no para sistemas (auditoría B11): los nombres de los
+         * adjuntos (logo.svg, pedido.json) siguen dentro del PDF y en el
+         * resumen de abajo; aquí se dice para qué le sirven al cliente. */}
+        Lleva el pedido completo, cómo quedó su logotipo y la firma. Adentro van también, como
+        archivos aparte, el dibujo de su logotipo (cuando ya está trazado) y los datos del pedido.
       </p>
 
       <div className="mt-3 flex flex-wrap gap-2">
