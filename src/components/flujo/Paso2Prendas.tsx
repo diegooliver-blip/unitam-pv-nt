@@ -2,7 +2,6 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowLeft,
   ArrowRight,
-  Bot,
   ChevronLeft,
   ChevronRight,
   ImageOff,
@@ -15,7 +14,6 @@ import {
 } from "lucide-react";
 import { TALLAS } from "@/lib/datos-reales";
 import { fotoDe } from "@/lib/fotos";
-import { Reno } from "@/components/reno/Reno";
 import {
   clasesConPrendas,
   precioPrenda,
@@ -62,12 +60,6 @@ export function Paso2Prendas({
   const [pagina, setPagina] = useState(0);
   const [abierto, setAbierto] = useState<Prenda | null>(null);
   const lista = listaValida(encabezado.lista);
-  /* R28 · El catálogo es la puerta de entrada: se ve completo desde que se
-   * llega a este paso, sin tener que elegir un camino primero. RENO no se
-   * fue, se movió a la burbuja flotante de abajo — siempre a un toque, pero
-   * ya no compite por ser lo primero que se ve. */
-  const [renoAbierto, setRenoAbierto] = useState(false);
-
   /* Atajos del ERP: "12*polo blanca" busca la polo blanca y deja 12 piezas
    * listas para la talla que se toque. */
   const consulta = leerConsulta(q);
@@ -457,63 +449,6 @@ export function Paso2Prendas({
           <ArrowRight className="flecha size-5" strokeWidth={2.5} />
         </button>
       </div>
-
-      {/* R28 · Burbuja flotante de RENO: siempre alcanzable con el pulgar,
-       * centrada en el borde derecho para no taparle nada al catálogo ni al
-       * pie de la pantalla (los botones Atrás/Continuar van en el flujo
-       * normal, no fijos). 56 px porque es un control de uso diario. */}
-      <button
-        type="button"
-        onClick={() => setRenoAbierto(true)}
-        aria-label="Pedir a RENO"
-        className="touch press pop-in fixed top-1/2 right-3 z-30 flex -translate-y-1/2 flex-col items-center gap-1 rounded-full bg-primary px-2.5 py-3 text-primary-foreground shadow-[var(--shadow-glow)] sm:right-5"
-      >
-        <Bot className="size-6" />
-        <span className="text-[9px] leading-none font-bold tracking-wide">RENO</span>
-      </button>
-
-      {renoAbierto && (
-        <div
-          role="dialog"
-          aria-label="Pedir a RENO"
-          className="fixed inset-0 z-[60] flex items-end justify-center bg-navy/55 backdrop-blur-sm backdrop-in sm:items-center sm:p-4"
-        >
-          <div className="sheet-up flex max-h-[94vh] w-full flex-col overflow-hidden rounded-t-2xl bg-card shadow-2xl sm:max-w-2xl sm:rounded-2xl">
-            <div className="flex shrink-0 items-center justify-between gap-3 border-b border-border px-4 py-2.5">
-              <button
-                type="button"
-                onClick={() => setRenoAbierto(false)}
-                className="touch press inline-flex items-center gap-2 rounded-xl border border-border bg-card px-3 text-xs font-bold text-foreground"
-              >
-                Ver el catálogo
-              </button>
-              <button
-                type="button"
-                onClick={() => setRenoAbierto(false)}
-                aria-label="Cerrar"
-                className="touch press grid shrink-0 place-items-center rounded-lg border border-border bg-card text-muted-foreground"
-              >
-                <X className="size-5" />
-              </button>
-            </div>
-            <div className="min-h-0 flex-1 overflow-y-auto p-3">
-              <Reno
-                variante="principal"
-                paso={1}
-                onIrBordado={() => {
-                  setRenoAbierto(false);
-                  onContinuar();
-                }}
-                onIrCerrar={() => {
-                  setRenoAbierto(false);
-                  if (onVerCarrito) onVerCarrito();
-                  else onContinuar();
-                }}
-              />
-            </div>
-          </div>
-        </div>
-      )}
 
       {abierto && (
         <FichaPrenda
