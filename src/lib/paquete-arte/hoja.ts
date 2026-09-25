@@ -18,6 +18,11 @@
 
 import { fichaParaImprimir } from "@/lib/ficha-logotipo";
 import type { PaqueteArte } from "@/lib/paquete-de-arte";
+import type { EntregablesDelPaquete } from "@/lib/paquete-arte/entregable";
+
+/** La hoja lee los entregables cuando vienen; el paquete del contrato solo
+ *  también se puede imprimir. */
+type PaqueteParaLaHoja = PaqueteArte & { entregables?: EntregablesDelPaquete };
 import { bytesDeDataUrl, decodificarPng } from "@/lib/paquete-arte/png";
 import { DocumentoPdf, anchoDeTextoMm, type PaginaPdf } from "@/lib/paquete-arte/pdf";
 import { leerSvg } from "@/lib/paquete-arte/raster";
@@ -40,6 +45,7 @@ export type TipoDeBloque =
   | "pendientes"
   | "identificacion"
   | "logotipo"
+  | "entregables"
   | "hilos"
   | "advertencias"
   | "transformacion"
@@ -92,7 +98,41 @@ export function renglonesDeHilos(p: PaqueteArte): RenglonDeHilo[] {
 
 /** Los bloques de la hoja, en el orden en que se imprimen. Es pura a propósito:
  *  el orden —pendientes primero— se puede probar sin leer un PDF. */
-export function bloquesDeLaHoja(p: PaqueteArte): BloqueDeLaHoja[] {
+const mm = (n: number) => n.toFixed(2);
+
+/** Lo que el digitalizador necesita saber de los archivos antes de abrirlos:
+ *  el marco, el margen, los píxeles y los ppp reales. Sale del manifiesto, no
+ *  se recalcula aquí. */
+export function renglonesDeEntregables(e: EntregablesDelPaquete | undefined): string[] {
+  if (!e) return [];
+  const r: string[] = [];
+  if (e.svg) {
+    r.push(
+      `logo.svg · ${mm(e.svg.anchoMm)} × ${mm(e.svg.altoMm)} mm: arte de ${mm(e.svg.arteAnchoMm)} × ${mm(e.svg.arteAltoMm)} mm, ` +
+        `centrado, margen de ${e.svg.margenMm} mm en las cuatro orillas · ${e.svg.cubicas} curvas, ${e.svg.rectas} rectas`,
+    );
+  } else {
+    r.push("Sin logo.svg: el arte de esta carpeta NO es vectorial.");
+  }
+  if (e.png) {
+    const ppp =
+      e.png.ppp === null
+        ? "sin ppp: la ficha no trae medida"
+        : `${e.png.ppp.toFixed(0)} ppp al tamaño real`;
+    r.push(
+      `${e.png.archivo} · ${e.png.anchoPx} × ${e.png.altoPx} px · ${ppp} · fondo transparente · ` +
+        (e.png.origen === "vector"
+          ? "renderizado desde el vector"
+          : `NO VECTORIAL, ESCALADO (${e.png.escalado})`) +
+        (e.png.topeAplicado
+          ? " · la regla pedía más resolución y se aplicó el tope de memoria"
+          : ""),
+    );
+  }
+  return r;
+}
+
+export function bloquesDeLaHoja(p: PaqueteParaLaHoja): BloqueDeLaHoja[] {
   const impresa = fichaParaImprimir(p.ficha);
   const bloques: BloqueDeLaHoja[] = [];
 
@@ -127,6 +167,16 @@ export function bloquesDeLaHoja(p: PaqueteArte): BloqueDeLaHoja[] {
       `${p.arte.vector.anchoMm.toFixed(1)} × ${p.arte.vector.altoMm.toFixed(1)} mm · ${p.arte.vector.capas.length} color(es) · ${p.arte.vector.nodos} nodos`,
     ],
   });
+
+  const entregables = renglonesDeEntregables(p.entregables);
+  if (entregables.length > 0) {
+    bloques.push({
+      id: "entregables",
+      titulo: "Los archivos, para abrirlos a 3000 %",
+      severidad: "normal",
+      renglones: entregables,
+    });
+  }
 
   bloques.push({
     id: "hilos",
@@ -232,7 +282,10 @@ export type OpcionesDeHoja = {
   carpeta?: string;
 };
 
-export async function hojaDeArtePdf(p: PaqueteArte, o: OpcionesDeHoja = {}): Promise<Uint8Array> {
+export async function hojaDeArtePdf(
+  p: PaqueteParaLaHoja,
+  o: OpcionesDeHoja = {},
+): Promise<Uint8Array> {
   const doc = new DocumentoPdf({
     titulo: `Hoja de arte · ${p.carpeta}`,
     autor: "UNITAM PV-NT",
@@ -313,6 +366,9 @@ export async function hojaDeArtePdf(p: PaqueteArte, o: OpcionesDeHoja = {}): Pro
     { tamPt: 7, color: GRIS },
   );
   y += 4;
+  for (const renglon of renglonesDeEntregables(p.entregables)) {
+    y = parrafo(pg, renglon, MARGEN, y, colIzq, { tamPt: 6.5, color: TINTA }) + 0.6;
+  }
 
   /* Columna derecha: identificación y hilos. */
   let yd = yColumnas;
@@ -416,5 +472,101 @@ export async function hojaDeArtePdf(p: PaqueteArte, o: OpcionesDeHoja = {}): Pro
     alinear: "derecha",
   });
 
+  return doc.bytes();
+}
+
+/* ── La hoja de la carpeta SIN vector ─────────────────────────────────────── */
+
+export type HojaSinVector = {
+  carpeta: string;
+  pendientes: readonly string[];
+  identificacion: readonly string[];
+  entregables: EntregablesDelPaquete;
+  /** El ráster elegido, chico, para enseñarlo. `null` si no se pudo leer. */
+  vista: { data: Uint8ClampedArray; width: number; height: number } | null;
+};
+
+/** La misma hoja, con el mismo orden: primero lo que NO es —«no vectorial,
+ *  escalado»— en rojo, luego el arte, luego los datos. Sin regla de medir: un
+ *  ráster agrandado no se mide sobre el papel. */
+export async function hojaSinVectorPdf(h: HojaSinVector): Promise<Uint8Array> {
+  const doc = new DocumentoPdf({
+    titulo: `Hoja de arte · ${h.carpeta}`,
+    autor: "UNITAM PV-NT",
+    asunto: "Arte NO vectorial para digitalización de bordado",
+  });
+  const pg = doc.pagina(ANCHO, ALTO);
+  const ancho = ANCHO - MARGEN * 2;
+  let y = MARGEN;
+
+  pg.texto(MARGEN, y + 3, "HOJA DE ARTE · NO VECTORIAL", { tamPt: 8, negrita: true, color: ROJO });
+  pg.texto(ANCHO - MARGEN, y + 3, h.carpeta, {
+    tamPt: 8,
+    color: GRIS,
+    alinear: "derecha",
+    maxMm: ancho - 50,
+  });
+  y += 5.5;
+  pg.linea(MARGEN, y, ANCHO - MARGEN, y, { color: LINEA, grosorMm: 0.3 });
+  y += 4;
+
+  const lineas = h.pendientes.flatMap((r) => envolver(`• ${r}`, ancho - 6, 7));
+  const altoCaja = 7 + lineas.length * 2.95 + 2;
+  pg.rect(MARGEN, y, ancho, altoCaja, { relleno: "#fdf0f0", borde: ROJO, grosorMm: 0.5 });
+  pg.texto(MARGEN + 3, y + 5, `PENDIENTES · LEER ANTES DE BORDAR (${h.pendientes.length})`, {
+    tamPt: 9.5,
+    negrita: true,
+    color: ROJO,
+  });
+  let cursor = y + 9.5;
+  for (const linea of lineas) {
+    pg.texto(MARGEN + 3, cursor, linea, { tamPt: 7, color: ROJO });
+    cursor += 2.95;
+  }
+  y += altoCaja + 4;
+
+  pg.texto(MARGEN, y + 3, "EL ARTE ELEGIDO (ráster, NO a tamaño real)", {
+    tamPt: 8,
+    negrita: true,
+  });
+  y += 6;
+  if (h.vista) {
+    const escala = Math.min(90 / h.vista.width, 70 / h.vista.height);
+    const w = h.vista.width * escala;
+    const alto = h.vista.height * escala;
+    pg.rect(MARGEN, y, w, alto, { borde: LINEA, grosorMm: 0.2 });
+    pg.imagen(h.vista, MARGEN, y, w, alto);
+    y += alto + 4;
+  } else {
+    pg.texto(MARGEN, y, "El ráster elegido no se pudo leer para enseñarlo aquí.", {
+      tamPt: 7,
+      color: ROJO,
+    });
+    y += 5;
+  }
+
+  pg.texto(MARGEN, y, "LOS ARCHIVOS", { tamPt: 8, negrita: true });
+  y += 4;
+  for (const r of renglonesDeEntregables(h.entregables)) {
+    y = parrafo(pg, r, MARGEN, y, ancho, { tamPt: 7, color: TINTA }) + 0.6;
+  }
+  y += 2;
+  pg.texto(MARGEN, y, "IDENTIFICACIÓN", { tamPt: 8, negrita: true });
+  y += 4;
+  for (const r of h.identificacion) y = parrafo(pg, r, MARGEN, y, ancho, { tamPt: 7 }) + 0.6;
+  y += 3;
+
+  pg.rect(MARGEN, y, ancho, 4 + LO_QUE_NO_AUTOMATIZA.length * 3.1, {
+    relleno: "#f6f6f6",
+    borde: LINEA,
+    grosorMm: 0.2,
+  });
+  y += 3.4;
+  pg.texto(MARGEN + 2.5, y, "LO QUE ESTE PAQUETE NO HACE", { tamPt: 7.5, negrita: true });
+  y += 3.2;
+  for (const linea of LO_QUE_NO_AUTOMATIZA) {
+    pg.texto(MARGEN + 2.5, y, `· ${linea}`, { tamPt: 6.5, color: TINTA, maxMm: ancho - 5 });
+    y += 3.1;
+  }
   return doc.bytes();
 }

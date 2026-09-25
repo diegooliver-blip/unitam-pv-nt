@@ -84,45 +84,193 @@ function trozo(tipo: string, datos: Uint8Array): Uint8Array {
   return salida;
 }
 
-/** RGBA a PNG. Cada renglón sale con el filtro «Up», que sobre colores planos
- *  —que es lo único que este proyecto dibuja— deja casi puros ceros y hace que
- *  el deflate haga su trabajo. */
-export async function codificarPng(img: ImagenRgba): Promise<Uint8Array> {
-  const { width: w, height: h, data } = img;
-  const porRenglon = w * 4;
-  const crudo = new Uint8Array((porRenglon + 1) * h);
-  for (let y = 0; y < h; y += 1) {
-    const destino = y * (porRenglon + 1);
-    crudo[destino] = y === 0 ? 0 : 2;
-    for (let x = 0; x < porRenglon; x += 1) {
-      const actual = data[y * porRenglon + x] ?? 0;
-      const arriba = y === 0 ? 0 : (data[(y - 1) * porRenglon + x] ?? 0);
-      crudo[destino + 1 + x] = (actual - arriba) & 0xff;
-    }
-  }
+/** Lo que el PNG declara de sí mismo, además de los píxeles. */
+export type MetadatosPng = {
+  /** Píxeles por milímetro reales. Se escribe como `pHYs` (píxeles por metro):
+   *  con él, Illustrator, Wilcom y cualquier visor serio abren el PNG a su
+   *  tamaño físico en vez de a 72 ppp. */
+  pxPorMm?: number;
+  /** Pares clave/texto en `tEXt`. Sólo ASCII imprimible: es lo que admite el
+   *  trozo sin compresión. */
+  textos?: Readonly<Record<string, string>>;
+};
 
+const ascii = (s: string): number[] =>
+  [...s.normalize("NFD").replace(/\p{Diacritic}/gu, "")].map((c) => {
+    const n = c.charCodeAt(0);
+    return n >= 32 && n < 127 ? n : 63;
+  });
+
+function trozosDeMetadatos(m: MetadatosPng): Uint8Array[] {
+  const trozos: Uint8Array[] = [];
+  if (m.pxPorMm && m.pxPorMm > 0) {
+    const phys = new Uint8Array(9);
+    const v = new DataView(phys.buffer);
+    const porMetro = Math.round(m.pxPorMm * 1000);
+    v.setUint32(0, porMetro);
+    v.setUint32(4, porMetro);
+    phys[8] = 1; // la unidad es el metro
+    trozos.push(trozo("pHYs", phys));
+  }
+  for (const [clave, valor] of Object.entries(m.textos ?? {})) {
+    trozos.push(trozo("tEXt", new Uint8Array([...ascii(clave).slice(0, 79), 0, ...ascii(valor)])));
+  }
+  return trozos;
+}
+
+const cabecera = (w: number, h: number): Uint8Array => {
   const ihdr = new Uint8Array(13);
   const vi = new DataView(ihdr.buffer);
   vi.setUint32(0, w);
   vi.setUint32(4, h);
   ihdr[8] = 8;
   ihdr[9] = 6;
+  return trozo("IHDR", ihdr);
+};
 
-  const idat = await desinflar(crudo);
-  const partes = [
-    new Uint8Array(FIRMA),
-    trozo("IHDR", ihdr),
-    trozo("IDAT", idat),
-    trozo("IEND", new Uint8Array(0)),
-  ];
+const juntar = (partes: readonly Uint8Array[]): Uint8Array => {
   const total = partes.reduce((s, p) => s + p.length, 0);
-  const png = new Uint8Array(total);
+  const salida = new Uint8Array(total);
   let o = 0;
   for (const p of partes) {
-    png.set(p, o);
+    salida.set(p, o);
     o += p.length;
   }
-  return png;
+  return salida;
+};
+
+/** Filtra renglones RGBA con «Up». `previo` es el renglón anterior al primero
+ *  (o `null` si el primero es el renglón 0 de la imagen). */
+function filtrarRenglones(
+  data: Uint8ClampedArray | Uint8Array,
+  w: number,
+  filas: number,
+  previo: Uint8ClampedArray | Uint8Array | null,
+): Uint8Array {
+  const porRenglon = w * 4;
+  const crudo = new Uint8Array((porRenglon + 1) * filas);
+  for (let y = 0; y < filas; y += 1) {
+    const destino = y * (porRenglon + 1);
+    const base = y * porRenglon;
+    const arriba = y === 0 ? previo : null;
+    const conArriba = y > 0 || arriba !== null;
+    crudo[destino] = conArriba ? 2 : 0;
+    for (let x = 0; x < porRenglon; x += 1) {
+      const actual = data[base + x] ?? 0;
+      const sobre = !conArriba
+        ? 0
+        : y === 0
+          ? (arriba?.[x] ?? 0)
+          : (data[base - porRenglon + x] ?? 0);
+      crudo[destino + 1 + x] = (actual - sobre) & 0xff;
+    }
+  }
+  return crudo;
+}
+
+/** RGBA a PNG. Cada renglón sale con el filtro «Up», que sobre colores planos
+ *  —que es lo único que este proyecto dibuja— deja casi puros ceros y hace que
+ *  el deflate haga su trabajo. */
+export async function codificarPng(img: ImagenRgba, meta: MetadatosPng = {}): Promise<Uint8Array> {
+  const { width: w, height: h, data } = img;
+  const idat = await desinflar(filtrarRenglones(data, w, h, null));
+  return juntar([
+    new Uint8Array(FIRMA),
+    cabecera(w, h),
+    ...trozosDeMetadatos(meta),
+    trozo("IDAT", idat),
+    trozo("IEND", new Uint8Array(0)),
+  ]);
+}
+
+/** Renglones por franja al codificar por franjas. */
+export const RENGLONES_POR_FRANJA = 64;
+
+/** Un PNG grande sin tenerlo entero en memoria.
+ *
+ *  `pintar(y0, filas, destino)` llena la franja `[y0, y0 + filas)` en
+ *  `destino` (RGBA, ya en ceros = transparente). Cada franja se filtra y entra
+ *  al deflate en cuanto se pinta; lo único que crece es el PNG comprimido, que
+ *  en colores planos es una fracción mínima de los píxeles. */
+export async function codificarPngPorFranjas(
+  w: number,
+  h: number,
+  pintar: (y0: number, filas: number, destino: Uint8ClampedArray) => void,
+  meta: MetadatosPng = {},
+  renglonesPorFranja = RENGLONES_POR_FRANJA,
+): Promise<Uint8Array> {
+  const flujo = new CompressionStream("deflate");
+  const escritor = flujo.writable.getWriter();
+  const lector = (flujo.readable as ReadableStream<Uint8Array>).getReader();
+  const trozos: Uint8Array[] = [];
+  /* Se lee a la par que se escribe: si nadie lee, el flujo se llena y la
+   * escritura se queda esperando para siempre. */
+  const leyendo = (async () => {
+    for (;;) {
+      const { done, value } = await lector.read();
+      if (done) break;
+      trozos.push(value);
+    }
+  })();
+
+  const franja = new Uint8ClampedArray(w * 4 * renglonesPorFranja);
+  let ultimo: Uint8ClampedArray | null = null;
+  for (let y0 = 0; y0 < h; y0 += renglonesPorFranja) {
+    const filas = Math.min(renglonesPorFranja, h - y0);
+    const vista = franja.subarray(0, w * 4 * filas);
+    vista.fill(0);
+    pintar(y0, filas, vista);
+    await escritor.ready;
+    await escritor.write(filtrarRenglones(vista, w, filas, ultimo) as Uint8Array<ArrayBuffer>);
+    ultimo = vista.slice((filas - 1) * w * 4);
+  }
+  await escritor.close();
+  await leyendo;
+
+  return juntar([
+    new Uint8Array(FIRMA),
+    cabecera(w, h),
+    ...trozosDeMetadatos(meta),
+    trozo("IDAT", juntar(trozos)),
+    trozo("IEND", new Uint8Array(0)),
+  ]);
+}
+
+/** Lo que el PNG dice de sí mismo: tamaño, `pHYs` y `tEXt`. Sin decodificar. */
+export function metadatosDePng(bytes: Uint8Array): {
+  ancho: number;
+  alto: number;
+  tipoColor: number;
+  pxPorMm: number | null;
+  textos: Record<string, string>;
+} {
+  const v = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  let p = 8;
+  let ancho = 0;
+  let alto = 0;
+  let tipoColor = -1;
+  let pxPorMm: number | null = null;
+  const textos: Record<string, string> = {};
+  while (p + 8 <= bytes.length) {
+    const largo = v.getUint32(p);
+    const tipo = String.fromCharCode(...bytes.subarray(p + 4, p + 8));
+    const i = p + 8;
+    if (tipo === "IHDR") {
+      ancho = v.getUint32(i);
+      alto = v.getUint32(i + 4);
+      tipoColor = bytes[i + 9] ?? -1;
+    } else if (tipo === "pHYs" && bytes[i + 8] === 1) {
+      pxPorMm = v.getUint32(i) / 1000;
+    } else if (tipo === "tEXt") {
+      const cuerpo = bytes.subarray(i, i + largo);
+      const cero = cuerpo.indexOf(0);
+      textos[String.fromCharCode(...cuerpo.subarray(0, cero))] = String.fromCharCode(
+        ...cuerpo.subarray(cero + 1),
+      );
+    } else if (tipo === "IEND") break;
+    p = i + largo + 4;
+  }
+  return { ancho, alto, tipoColor, pxPorMm, textos };
 }
 
 /* ── Leer ────────────────────────────────────────────────────────────────── */

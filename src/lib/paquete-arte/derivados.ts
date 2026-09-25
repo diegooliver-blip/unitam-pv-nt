@@ -13,6 +13,13 @@
  * extensión `.ai` a un PDF para que parezca lo que no es. */
 
 import type { Vector } from "@/lib/arte-vectorial";
+import {
+  ARCHIVO_PNG_VECTOR,
+  encuadrarSvg,
+  pngDesdeVector,
+  type PngEntregado,
+  type SvgEncuadrado,
+} from "@/lib/paquete-arte/entregable";
 import { DocumentoPdf } from "@/lib/paquete-arte/pdf";
 import { codificarPng, comoDataUrl } from "@/lib/paquete-arte/png";
 import { leerSvg, rasterizarFiguras } from "@/lib/paquete-arte/raster";
@@ -23,7 +30,6 @@ export const MOTIVO_SIN_EPS =
   "e Illustrator importan igual. Aclaración para Diseño: un .ai moderno ES un PDF por dentro, así que " +
   "no se finge uno cambiándole la extensión al PDF.";
 
-export const PX_POR_MM_PLANOS = 8;
 export const ANCHO_DE_PREVISUALIZACION_PX = 640;
 
 export type DerivadoFaltante = { archivo: string; motivo: string };
@@ -31,28 +37,38 @@ export type DerivadoFaltante = { archivo: string; motivo: string };
 export type ResultadoDeDerivados = {
   derivados: Vector["derivados"];
   faltantes: readonly DerivadoFaltante[];
+  /** El SVG que va en la carpeta: el canónico con el marco ceñido a la tinta.
+   *  `null` si no traía tinta. */
+  encuadrado: SvgEncuadrado | null;
+  /** El PNG grande, en bytes: no se pasa por base64 porque pesa megas. */
+  png: { bytes: Uint8Array; info: PngEntregado } | null;
 };
 
 /** Genera los derivados que faltan y deja constancia de los que no.
+ *
+ *  TODOS SALEN DEL MISMO SVG ENCUADRADO: el PDF mide lo mismo que el SVG, el
+ *  PNG tiene el mismo marco y el mismo margen. Un derivado con otro encuadre
+ *  que el SVG obliga a Diseño a alinear dos archivos a mano.
  *
  *  Nunca pisa uno que ya venía: si el compilador o el navegador ya produjeron
  *  un derivado, ése es el que vale. Dos versiones del mismo archivo es el mismo
  *  error que dos medidas del mismo logotipo. */
 export async function generarDerivados(vector: Vector): Promise<ResultadoDeDerivados> {
   const faltantes: DerivadoFaltante[] = [];
-  const lectura = leerSvg(vector.svg);
+  const encuadrado = encuadrarSvg(vector.svg, { anchoMm: vector.anchoMm, altoMm: vector.altoMm });
+  const lectura = leerSvg(encuadrado?.svg ?? vector.svg);
 
-  if (lectura.figuras.length === 0) {
+  if (!encuadrado || lectura.figuras.length === 0) {
+    const motivo = "El SVG canónico no trae una sola figura que dibujar.";
     return {
       derivados: { ...vector.derivados, eps: vector.derivados.eps ?? null },
       faltantes: [
-        { archivo: "logo.pdf", motivo: "El SVG canónico no trae una sola figura que dibujar." },
-        {
-          archivo: "logo-planos.png",
-          motivo: "El SVG canónico no trae una sola figura que dibujar.",
-        },
+        { archivo: "logo.pdf", motivo },
+        { archivo: ARCHIVO_PNG_VECTOR, motivo },
         { archivo: "logo.eps", motivo: MOTIVO_SIN_EPS },
       ],
+      encuadrado: null,
+      png: null,
     };
   }
 
@@ -69,33 +85,37 @@ export async function generarDerivados(vector: Vector): Promise<ResultadoDeDeriv
   if (!pdf && lectura.noEntendido.length === 0) {
     const doc = new DocumentoPdf({
       titulo: "Logotipo vectorial",
-      asunto: `${lectura.anchoMm} × ${lectura.altoMm} mm · a tamaño real`,
+      asunto: `${encuadrado.arteAnchoMm} × ${encuadrado.arteAltoMm} mm de arte, margen ${encuadrado.margenMm} mm · a tamaño real`,
     });
-    /* La página mide EXACTAMENTE lo que el bordado: quien lo imprima al 100 %
-     * puede medirlo con una regla y comprobar la medida declarada. */
+    /* La página mide EXACTAMENTE lo que el SVG: el arte más el mismo margen.
+     * Quien lo imprima al 100 % puede medirlo con una regla. */
     doc.pagina(lectura.anchoMm, lectura.altoMm).figuras(lectura, 0, 0, 1);
     pdf = comoDataUrl(await doc.bytes(), "application/pdf");
   }
 
   let planosPng = vector.derivados.planosPng;
+  let png: ResultadoDeDerivados["png"] = null;
   if (!planosPng) {
-    const img = rasterizarFiguras(lectura, { pxPorMm: PX_POR_MM_PLANOS, fondo: null });
-    planosPng = comoDataUrl(await codificarPng(img), "image/png");
+    try {
+      png = await pngDesdeVector(encuadrado.svg);
+      planosPng = ARCHIVO_PNG_VECTOR;
+    } catch (e: unknown) {
+      faltantes.push({
+        archivo: ARCHIVO_PNG_VECTOR,
+        motivo: `El PNG no se pudo renderizar desde el vector (${e instanceof Error ? e.message : "sin motivo"}). Abrir logo.svg o logo.pdf.`,
+      });
+    }
   }
 
   let previewPng = vector.derivados.previewPng;
   if (!previewPng) {
     const pxPorMm = Math.max(2, ANCHO_DE_PREVISUALIZACION_PX / Math.max(1, lectura.anchoMm));
-    const img = rasterizarFiguras(lectura, {
-      pxPorMm,
-      fondo: [255, 255, 255, 255],
-      margenMm: Math.max(1, lectura.anchoMm * 0.04),
-    });
-    previewPng = comoDataUrl(await codificarPng(img), "image/png");
+    const img = rasterizarFiguras(lectura, { pxPorMm, fondo: [255, 255, 255, 255] });
+    previewPng = comoDataUrl(await codificarPng(img, { pxPorMm }), "image/png");
   }
 
   const eps = vector.derivados.eps;
   if (!eps) faltantes.push({ archivo: "logo.eps", motivo: MOTIVO_SIN_EPS });
 
-  return { derivados: { pdf, eps, planosPng, previewPng }, faltantes };
+  return { derivados: { pdf, eps, planosPng, previewPng }, faltantes, encuadrado, png };
 }

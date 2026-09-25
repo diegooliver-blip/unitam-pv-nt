@@ -25,9 +25,15 @@ import {
   type EntregaDelPaquete,
   type PaqueteArte,
 } from "@/lib/paquete-de-arte";
+import type { EntregablesDelPaquete } from "@/lib/paquete-arte/entregable";
+
+/** El paquete del contrato, más lo que el digitalizador necesita saber de los
+ *  archivos antes de abrirlos: marco, margen, píxeles y ppp. */
+export type PaqueteConEntregables = PaqueteArte & { entregables?: EntregablesDelPaquete };
 import { generarDerivados, type DerivadoFaltante } from "@/lib/paquete-arte/derivados";
 import { hojaDeArtePdf } from "@/lib/paquete-arte/hoja";
 import { comoDataUrl, bytesDeDataUrl } from "@/lib/paquete-arte/png";
+import { leerSvg } from "@/lib/paquete-arte/raster";
 import { tiraDeLaTransformacion, type ImagenesDeLaTira } from "@/lib/paquete-arte/transformacion";
 
 export const MOTIVO_SIN_BORRADOR =
@@ -55,7 +61,13 @@ export type EntradaDelPaquete = {
   entrega?: EntregaDelPaquete | null;
   /** Lo que `generarDerivados` no pudo escribir, con su motivo. */
   faltantes?: readonly DerivadoFaltante[];
+  /** Marco, margen, píxeles y ppp de lo que se escribió. */
+  entregables?: EntregablesDelPaquete;
 };
+
+/** Más de una décima de milímetro entre la tinta y lo que declaró el ajuste ya
+ *  no es redondeo. */
+const TOLERANCIA_DE_MEDIDA_MM = 0.1;
 
 const sinVacios = (xs: readonly (string | null | undefined)[]): string[] =>
   xs.filter((x): x is string => typeof x === "string" && x.length > 0);
@@ -127,6 +139,21 @@ export function pendientesDelPaquete(e: EntradaDelPaquete): string[] {
     );
   }
 
+  /* EL MARCO NO CORRIGE LA MEDIDA: si la tinta del vector no mide lo que el
+   * ajuste decidió, se dice aquí y el SVG se entrega con la tinta como está. */
+  const svg = e.entregables?.svg;
+  if (
+    svg &&
+    (Math.abs(svg.diferenciaConLoDeclarado.anchoMm) > TOLERANCIA_DE_MEDIDA_MM ||
+      Math.abs(svg.diferenciaConLoDeclarado.altoMm) > TOLERANCIA_DE_MEDIDA_MM)
+  ) {
+    pendientes.push(
+      `La tinta del vector mide ${svg.arteAnchoMm.toFixed(2)} × ${svg.arteAltoMm.toFixed(2)} mm y el ajuste declaró ` +
+        `${arte.vector.anchoMm.toFixed(2)} × ${arte.vector.altoMm.toFixed(2)} mm. No se reescaló al empaquetar: hay que decidir cuál manda.`,
+    );
+  }
+  for (const aviso of leerSvg(arte.vector.svg).avisos) pendientes.push(aviso);
+
   for (const f of e.faltantes ?? []) pendientes.push(`${f.archivo}: ${f.motivo}`);
   if (!e.transformacionPng) pendientes.push(MOTIVO_SIN_TRANSFORMACION);
   if (!e.archivoOriginal) {
@@ -163,7 +190,7 @@ export function archivosDelPaquete(e: EntradaDelPaquete): string[] {
 
 /** El paquete, armado. Puro y determinista: los mismos datos dan el mismo
  *  nombre de carpeta y la misma lista, hoy y en seis meses. */
-export function armarPaquete(e: EntradaDelPaquete): PaqueteArte {
+export function armarPaquete(e: EntradaDelPaquete): PaqueteConEntregables {
   const cliente = sinVacios([e.cliente])[0] ?? CLIENTE_PENDIENTE;
   const carpeta = carpetaDelPaquete({
     codigoLogotipo: e.ficha.codigo ?? e.arte.codigoLogotipo ?? "SIN-CODIGO",
@@ -183,6 +210,7 @@ export function armarPaquete(e: EntradaDelPaquete): PaqueteArte {
     borradorPuntadas: e.borradorPuntadas ?? null,
     pendientes: pendientesDelPaquete(e),
     entrega: e.entrega ?? null,
+    ...(e.entregables ? { entregables: e.entregables } : {}),
   };
 }
 
@@ -191,9 +219,11 @@ export function armarPaquete(e: EntradaDelPaquete): PaqueteArte {
 export type ArchivoEscrito = { nombre: string; mime: string; bytes: Uint8Array };
 
 export type PaqueteListo = {
-  paquete: PaqueteArte;
+  paquete: PaqueteConEntregables;
   /** El contenido real de la carpeta, listo para escribir a disco o a un zip. */
   contenidos: readonly ArchivoEscrito[];
+  /** Cuánto tardó el PNG grande, en ms. Diagnóstico; no entra a la carpeta. */
+  msPng?: number;
 };
 
 const texto = (s: string): Uint8Array => new TextEncoder().encode(s);
@@ -211,8 +241,17 @@ export async function prepararPaquete(
     original?: { nombre: string; bytes: Uint8Array } | null;
   },
 ): Promise<PaqueteListo> {
-  const { derivados, faltantes } = await generarDerivados(e.arte.vector);
-  const arte: ArteVectorial = { ...e.arte, vector: { ...e.arte.vector, derivados } };
+  const { derivados, faltantes, encuadrado, png } = await generarDerivados(e.arte.vector);
+  /* EL SVG QUE VA EN LA CARPETA ES EL ENCUADRADO: mismos nodos y misma escala,
+   * con el marco ceñido a la tinta. La medida declarada (`anchoMm`) no se toca. */
+  const arte: ArteVectorial = {
+    ...e.arte,
+    vector: { ...e.arte.vector, svg: encuadrado?.svg ?? e.arte.vector.svg, derivados },
+  };
+  const entregables: EntregablesDelPaquete = {
+    svg: encuadrado ? { ...sinCampo(encuadrado, "svg"), archivo: "logo.svg" } : null,
+    png: png ? sinCampo(png.info, "ms") : null,
+  };
 
   let transformacionPng: string | null = null;
   let tiraBytes: Uint8Array | null = null;
@@ -230,6 +269,7 @@ export async function prepararPaquete(
     archivoOriginal: e.original?.nombre ?? e.archivoOriginal ?? null,
     transformacionPng,
     faltantes,
+    entregables,
   };
 
   /* La hoja se arma con el paquete YA completo de pendientes. */
@@ -248,7 +288,7 @@ export async function prepararPaquete(
   agregar("logo.svg", "image/svg+xml", arte.vector.svg ? texto(arte.vector.svg) : null);
   agregar("logo.pdf", "application/pdf", bytesDeDataUrl(derivados.pdf ?? ""));
   agregar("logo.eps", "application/postscript", bytesDeDataUrl(derivados.eps ?? ""));
-  agregar("logo-planos.png", "image/png", bytesDeDataUrl(derivados.planosPng ?? ""));
+  agregar("logo-planos.png", "image/png", png?.bytes ?? bytesDeDataUrl(derivados.planosPng ?? ""));
   if (e.original) agregar(e.original.nombre, "application/octet-stream", e.original.bytes);
   agregar("transformacion.png", "image/png", tiraBytes);
   agregar(
@@ -258,13 +298,19 @@ export async function prepararPaquete(
   );
   agregar("hoja-de-arte.pdf", "application/pdf", hoja);
 
-  return { paquete, contenidos };
+  return { paquete, contenidos, ...(png ? { msPng: png.info.ms } : {}) };
+}
+
+function sinCampo<T extends object, K extends keyof T>(o: T, k: K): Omit<T, K> {
+  const copia = { ...o };
+  delete copia[k];
+  return copia;
 }
 
 /** Lo que va en `ficha-logotipo.json`. La ficha entera, tal cual, más lo que el
  *  paquete declaró: quien abra el JSON tiene lo mismo que la hoja, sin tener
  *  que confiar en que la hoja se imprimió completa. */
-export function fichaParaElArchivo(p: PaqueteArte): Record<string, unknown> {
+export function fichaParaElArchivo(p: PaqueteConEntregables): Record<string, unknown> {
   return {
     carpeta: p.carpeta,
     codigoLogotipo: p.codigoLogotipo,
@@ -279,10 +325,12 @@ export function fichaParaElArchivo(p: PaqueteArte): Record<string, unknown> {
     },
     borradorPuntadas: p.borradorPuntadas,
     entrega: p.entrega,
+    /* Lo que el digitalizador necesita antes de abrir: marco, margen, px, ppp. */
+    entregables: p.entregables ?? null,
   };
 }
 
-const nombresDeDerivados = (p: PaqueteArte) => ({
+const nombresDeDerivados = (p: PaqueteConEntregables) => ({
   pdf: p.archivos.includes("logo.pdf") ? "logo.pdf" : null,
   eps: p.archivos.includes("logo.eps") ? "logo.eps" : null,
   planosPng: p.archivos.includes("logo-planos.png") ? "logo-planos.png" : null,
