@@ -1753,7 +1753,11 @@ function TamanoYLugar({
   const medidaDe = (p: PosicionDelCatalogo) => {
     const m = maximoDe(p, talla);
     if (m == null) return `sin medida en ${talla}`;
-    return m.modo === "diametro" ? `aro ${m.aroCm} cm` : medidaCm(m.anchoCm, m.altoCm);
+    if (m.modo === "diametro") return `aro ${m.aroCm} cm`;
+    /* Un lado sin capturar se dice, no se escribe «null». */
+    return m.anchoCm != null && m.altoCm != null
+      ? medidaCm(m.anchoCm, m.altoCm)
+      : `${m.anchoCm ?? "sin ancho"} × ${m.altoCm ?? "sin alto"} cm`;
   };
 
   /** Al cambiar de lugar se toma su primera posición: elegir el lugar es la
