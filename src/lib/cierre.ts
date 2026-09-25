@@ -133,7 +133,11 @@ export function revisarCierre(
    * AVISA, NO BLOQUEA todavia: alla es rechazo duro, pero convertirlo en
    * bloqueo aqui deja de levantar pedidos hasta que alguien escriba su nombre,
    * y eso es decision de producto. Cambiar "avisa" por "bloquea" es lo unico
-   * que hace falta el dia que se decida. */
+   * que hace falta el dia que se decida.
+   *
+   * Y EL TEXTO DICE ESO MISMO (auditoria B3). Decía «el sistema no lo acepta
+   * sin vendedor» junto a un botón que sí lo aceptaba: o mentía el aviso o
+   * mentía el botón. Lo que pasa es que aquí se levanta y allá se rechaza. */
   const conAgente = encabezado.agente.trim().length > 0;
   puntos.push({
     id: "agente",
@@ -141,7 +145,7 @@ export function revisarCierre(
     estado: conAgente ? "listo" : "avisa",
     detalle: conAgente
       ? encabezado.agente
-      : "Falta decir quién está levantando el pedido. El sistema no lo acepta sin vendedor.",
+      : "Falta decir quién está levantando el pedido. Aquí se puede levantar, pero el ERP lo rechaza al llegar sin vendedor.",
     paso: 0,
   });
 
