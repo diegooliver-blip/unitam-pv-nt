@@ -139,6 +139,8 @@ test("un pedido con el logotipo vectorizado entrega el paquete de Diseño en un 
   await expect(page.getByRole("heading", { name: /personaliza el bordado/i })).toBeVisible();
 
   await page.getByTestId("parte-Pecho-izquierdo").click();
+
+  await page.getByTestId("continuar-posiciones").click();
   await expect(page.getByTestId("de-donde-sale")).toBeVisible();
 
   const png = await artePng(page);
@@ -278,6 +280,8 @@ test("sin pasar por el portal no se ofrece carpeta, y la pantalla dice cómo se 
   await expect(page.getByRole("heading", { name: /personaliza el bordado/i })).toBeVisible();
 
   await page.getByTestId("parte-Pecho-izquierdo").click();
+
+  await page.getByTestId("continuar-posiciones").click();
   const png = await artePng(page);
   await page.setInputFiles('[data-testid="de-donde-sale"] input[type="file"]', {
     name: "arte.png",

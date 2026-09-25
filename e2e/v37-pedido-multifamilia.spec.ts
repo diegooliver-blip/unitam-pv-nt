@@ -120,6 +120,8 @@ async function bordarLaPrenda(page: Page, nombre: RegExp, texto: string) {
   await expect(page.getByTestId("prenda-sin-posiciones")).toBeVisible();
 
   await page.getByTestId("parte-Pecho-izquierdo").click();
+
+  await page.getByTestId("continuar-posiciones").click();
   await page.getByRole("button", { name: "Un texto" }).click();
   await page.getByLabel("Texto que va bordado").fill(texto);
 }

@@ -61,6 +61,7 @@ async function hastaElPaso3(page: Page) {
    * cambio y seguía subiendo el arte a una pantalla que ya no estaba ahí, que
    * es por lo que los dieciséis casos caían en el primer paso. */
   await page.getByTestId("parte-Pecho-izquierdo").click();
+  await page.getByTestId("continuar-posiciones").click();
   await expect(page.getByTestId("de-donde-sale")).toBeVisible();
 }
 
@@ -254,7 +255,7 @@ test("el bastidor enseña el arte real adentro, no un rectángulo", async ({ pag
   await expect(page.getByTestId("logo-en-el-aro")).toBeVisible();
 });
 
-test("elegir el lugar pasa solo a los colores", async ({ page }) => {
+test("elegir el lugar no avanza solo: se pasa a los colores con un toque", async ({ page }) => {
   await hastaElPaso3(page);
   await subirArte(page);
   await expect(page.getByTestId("hilos-detectados").locator("li").first()).toBeVisible();
@@ -270,10 +271,12 @@ test("elegir el lugar pasa solo a los colores", async ({ page }) => {
    * ahora el acto abre con lo que el sistema HIZO —el recorte, la previa en la
    * prenda, la cadena en imágenes— y las tres preguntas quedan a un toque.
    *
-   * Lo que esta prueba sigue comprobando es lo mismo de siempre: que elegir el
-   * lugar TERMINA el acto. Solo cambia que primero hay que abrir dónde vive. */
+   * Elegir el lugar YA NO termina el acto (lo pidió Diego: la pantalla se le
+   * iba sola). Se queda en «dónde» y se pasa a los colores con el botón. */
   await page.getByTestId("corregir-el-ajuste").click();
   await page.getByTestId("lugar-Pecho-derecho").click();
+  await expect(page.getByTestId("pestana-donde")).toHaveAttribute("aria-current", "step");
+  await page.getByTestId("continuar-donde").click();
   await expect(page.getByTestId("pestana-hilos")).toHaveAttribute("aria-current", "step");
 });
 

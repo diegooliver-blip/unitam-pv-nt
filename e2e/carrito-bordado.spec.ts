@@ -90,6 +90,7 @@ test("se marca qué lleva bordado, se copia a todas y se paga", async ({ page })
   await expect(page.getByRole("heading", { name: /personaliza el bordado/i })).toBeVisible();
   await expect(page.getByTestId("paso-1")).toHaveAttribute("data-estado", "hecho");
   await page.getByTestId("parte-Pecho-izquierdo").click();
+  await page.getByTestId("continuar-posiciones").click();
   await page.getByRole("button", { name: "Un texto" }).click();
   await page.getByLabel("Texto que va bordado").fill("UNITAM");
 

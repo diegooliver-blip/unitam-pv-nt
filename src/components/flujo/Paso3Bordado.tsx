@@ -1185,7 +1185,8 @@ function Editor({
                     if (!puesta) {
                       setEleccion(partida.id, renglon.sku, p.clave, { ...ELECCION_INICIAL });
                     }
-                    contestado();
+                    /* Tocar NO avanza: se pueden marcar varias posiciones a la
+                     * vez. Se pasa a «¿qué va?» con el botón de abajo. */
                   }}
                   aria-pressed={act}
                   /* El gancho de prueba lleva el NOMBRE de mostrador, no la
@@ -1249,6 +1250,25 @@ function Editor({
               <Trash2 className="size-3" />
               Quitar el bordado de {pos.nombre.toLowerCase()}
             </button>
+          )}
+          {el && (
+            <div className="mt-3">
+              <button
+                type="button"
+                onClick={contestado}
+                data-testid="continuar-posiciones"
+                className="touch press cta-primario inline-flex items-center justify-center gap-2 rounded-xl px-6 text-sm font-bold text-primary-foreground"
+              >
+                Listo, ¿qué va en{" "}
+                {(() => {
+                  const n = [...POSICIONES_PREVIA, ...otrasPartes].filter(
+                    (x) => renglon.elecciones[x.clave],
+                  ).length;
+                  return n > 1 ? `las ${n} posiciones` : pos.nombre.toLowerCase();
+                })()}
+                ?
+              </button>
+            </div>
           )}
         </Bloque>
 
