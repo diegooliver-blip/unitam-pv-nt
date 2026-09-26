@@ -408,6 +408,22 @@ export function limpiarRuido(
   return { trazo: { ...trazo, capas }, retiradas };
 }
 
+/** Cuánto puede salirse una curva de la caja declarada del arte, en mm.
+ *  La mitad de la tolerancia con que el paquete compara tinta contra medida. */
+export const HOLGURA_DE_CAJA_MM = 0.05;
+
+function dentroDeLaCaja(
+  curva: readonly Punto[],
+  anchoMm: number,
+  altoMm: number,
+  holgura: number,
+): boolean {
+  return curva.every(
+    (p) =>
+      p.x >= -holgura && p.x <= anchoMm + holgura && p.y >= -holgura && p.y <= altoMm + holgura,
+  );
+}
+
 type ContornoMm = { puntos: Punto[]; hueco: boolean; areaMm2: number; curvas?: AnilloEnCurvas };
 
 const redondear = (v: number): string => {
@@ -502,8 +518,14 @@ export function postProcesar(
         const plana = aplanarAnillo(curvas, 8);
         const area0 = Math.abs(areaDeAnillo(c.puntos));
         const area1 = Math.abs(areaDeAnillo(plana));
+        /* NI LA CAJA. La caja del vector es la medida que se declara; una
+         * cúbica que se sale de ella en la orilla de arriba agranda la tinta
+         * sin agrandar la medida (el paquete lo mide a ±0.1 mm). Sólo se
+         * vigila la caja DECLARADA: por dentro, una curva puede rebasar la
+         * caja de su propio polígono sin mover ninguna medida. */
         const fiel =
           area0 > 0 &&
+          dentroDeLaCaja(plana, encaje.anchoMm, encaje.altoMm, HOLGURA_DE_CAJA_MM) &&
           Math.abs(area1 - area0) / area0 <= 0.03 &&
           separacionMaxima(c.puntos, plana) <= 2 * tolerancia &&
           separacionMaxima(plana, c.puntos) <= 2 * tolerancia;
