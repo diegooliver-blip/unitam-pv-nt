@@ -400,6 +400,7 @@ export type MotivoSinRed =
   | "sin-red"
   | "error-de-inferencia"
   | "tiempo-agotado"
+  | "cargando"
   | "sin-detecciones"
   | "desacuerdo"
   | "sin-navegador";
@@ -413,6 +414,8 @@ export const QUE_DICE_EL_MOTIVO: Record<MotivoSinRed, string> = {
   "error-de-inferencia": "La red falló al leer la foto; se usó el localizador clásico.",
   "tiempo-agotado":
     "El detector tardó demasiado en cargar; se usó el localizador clásico (la próxima foto ya lo tendrá).",
+  cargando:
+    "El detector todavía se estaba descargando y el localizador clásico ya había encontrado el logotipo con seguridad: no se le esperó (la próxima foto ya lo tendrá).",
   "sin-detecciones":
     "La red no encontró un logotipo con confianza suficiente; se usó el localizador clásico.",
   desacuerdo:

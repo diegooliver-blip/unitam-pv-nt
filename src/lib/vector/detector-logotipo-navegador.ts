@@ -5,6 +5,9 @@
  * worker se crea la primera vez que se prepara una foto, pide el MODELO y,
  * sólo si existe, el runtime y su wasm. Nada de eso entra a la carga inicial.
  *
+ * PRECARGA. `precargarDetector()` arranca la carga sin esperar; quien recibe la
+ * foto la llama en cuanto llega, y `prepararLogotipo` la llama al entrar.
+ *
  * NUNCA BLOQUEA LA SUBIDA. Sin worker, sin modelo, sin wasm, sin red, con error
  * o con más de `ESPERA_DE_CARGA_MS` de espera, la respuesta es «no hay red, usa
  * el clásico» con el motivo. Si la carga sigue en curso cuando se agota la
@@ -24,14 +27,60 @@ import type { MensajeAlWorker, MensajeDelWorker } from "@/lib/vector/detector-lo
 
 /** Dónde se publica el modelo (`public/modelos/`). */
 export const RUTA_DEL_MODELO = "/modelos/detector-logotipo.onnx";
-/** Cuánto se espera la PRIMERA carga (modelo + wasm) antes de seguir sin red. */
-export const ESPERA_DE_CARGA_MS = 15000;
+/** Cuánto se espera la PRIMERA carga (modelo + wasm) antes de seguir sin red.
+ *
+ *  SÓLO SE ESPERA CUANDO HACE FALTA. `prepararFoto` corre primero el
+ *  localizador clásico; si ya ubicó el logotipo con seguridad, no espera a la
+ *  red (sólo lo confirmaría). La espera larga es para cuando el clásico NO lo
+ *  encontró: ahí la red es la única que lo puede rescatar, y la alternativa es
+ *  «volver a tomar». Medido el 2026-09-25 en producción: el .onnx (8.9 MB)
+ *  baja en 1.2 s por curl y en 12–24 s en un Chromium con iPad emulado desde
+ *  la red de la oficina; 30 s cubren los dos. Con 15 s y la carga empezando
+ *  en la subida, la primera foto de cada tablet salía sin la red. */
+export const ESPERA_DE_CARGA_MS = 30000;
 /** Cuánto se espera una inferencia. SSDlite a 320 en una tablet: ~100–300 ms. */
 export const ESPERA_DE_INFERENCIA_MS = 8000;
 
 type Carga = { ok: true; ejecutar: Ejecutor } | { ok: false; motivo: MotivoSinRed };
 
 let enCurso: Promise<Carga> | null = null;
+
+/** Lo que se sabe de la carga, para instrumentar y para la pantalla. */
+export type EstadoDelDetector =
+  | { estado: "sin-empezar" }
+  | { estado: "cargando"; desdeMs: number }
+  | { estado: "listo"; msCarga: number; desglose: CargaMedida | null }
+  | { estado: "sin-red"; motivo: MotivoSinRed; msCarga: number };
+
+export type CargaMedida = { modelo: number; runtime: number; sesion: number };
+
+let estado: EstadoDelDetector = { estado: "sin-empezar" };
+let desgloseDeCarga: CargaMedida | null = null;
+
+export const estadoDelDetector = (): EstadoDelDetector => estado;
+
+function arrancar(): Promise<Carga> {
+  if (enCurso) return enCurso;
+  const t0 = performance.now();
+  estado = { estado: "cargando", desdeMs: t0 };
+  enCurso = cargar().then((c) => {
+    const msCarga = performance.now() - t0;
+    estado = c.ok
+      ? { estado: "listo", msCarga, desglose: desgloseDeCarga }
+      : { estado: "sin-red", motivo: c.motivo, msCarga };
+    return c;
+  });
+  return enCurso;
+}
+
+/** PRECARGA. Arranca el worker, el modelo y el wasm SIN esperar. Se llama en
+ *  cuanto llega la foto (o antes: al abrir la pantalla de subida), para que
+ *  cuando el pre-análisis pida la red ya esté cargando o lista. Idempotente,
+ *  nunca lanza, no hace nada fuera del navegador. */
+export function precargarDetector(): void {
+  if (typeof window === "undefined" || typeof Worker === "undefined") return;
+  void arrancar();
+}
 
 function cargar(): Promise<Carga> {
   let worker: Worker;
@@ -71,6 +120,7 @@ function cargar(): Promise<Carga> {
             const msg: MensajeAlWorker = { tipo: "correr", id, datos, forma };
             worker.postMessage(msg, [datos.buffer]);
           });
+        desgloseDeCarga = m.ms;
         resolver({ ok: true, ejecutar });
         return;
       }
@@ -97,19 +147,24 @@ export type ResultadoDelDetector =
   | { ok: false; motivo: MotivoSinRed; ms: number };
 
 /** Corre la red sobre la foto ya leída. Nunca lanza. */
-export async function detectarEnNavegador(foto: ImagenRgba): Promise<ResultadoDelDetector> {
+export async function detectarEnNavegador(
+  foto: ImagenRgba,
+  esperaMs: number = ESPERA_DE_CARGA_MS,
+): Promise<ResultadoDelDetector> {
   const t0 = performance.now();
   if (typeof window === "undefined" || typeof Worker === "undefined") {
     return { ok: false, motivo: "sin-navegador", ms: 0 };
   }
-  enCurso ??= cargar();
-  const carga = await conEspera<Carga>(enCurso, ESPERA_DE_CARGA_MS, {
+  const carga = await conEspera<Carga>(arrancar(), esperaMs, {
     ok: false,
     motivo: "tiempo-agotado",
   });
   // Una falla definitiva no se reintenta en cada foto; sin red, sí.
   if (!carga.ok) {
-    if (carga.motivo === "sin-red") enCurso = null;
+    if (carga.motivo === "sin-red") {
+      enCurso = null;
+      estado = { estado: "sin-empezar" };
+    }
     return { ok: false, motivo: carga.motivo, ms: performance.now() - t0 };
   }
   const t1 = performance.now();

@@ -39,41 +39,54 @@ const responder = (m: MensajeDelWorker, transferir: Transferable[] = []) =>
 
 async function cargar(modelo: string, entrada: string | null): Promise<void> {
   const t0 = performance.now();
-  /* 1. El modelo primero. Un servidor de SPA contesta 200 con el index.html a
+  /* EN PARALELO. Se pedían en fila —el modelo, y sólo si existía, el runtime y
+   * su wasm—, y en producción eso sumaba 12.5 s + 6.9 s antes de la primera
+   * inferencia (medido el 2026-09-25, caché fría). Ahora salen juntos; si el
+   * modelo no existe, la descarga del wasm se ABORTA: se sigue sin gastar los
+   * 14 MB en una tablet que no los va a usar.
+   *
+   * El wasm se baja aquí y se le entrega en bytes: el servidor lo sirve como
+   * `application/octet-stream` y la compilación en flujo del navegador lo
+   * rechaza por el tipo (medido en `vite preview`); en bytes compila igual,
+   * con cualquier servidor. */
+  const alto = new AbortController();
+  const runtime = Promise.all([
+    import(/* @vite-ignore */ urlDelRuntime) as Promise<typeof Ort>,
+    fetch(urlDelWasm, { cache: "force-cache", signal: alto.signal }).then((r) => {
+      if (!r.ok) throw new Error(`wasm ${r.status}`);
+      return r.arrayBuffer();
+    }),
+  ]);
+  // Que un rechazo mientras se revisa el modelo no quede sin atrapar.
+  runtime.catch(() => undefined);
+
+  /* 1. El modelo. Un servidor de SPA contesta 200 con el index.html a
    *    cualquier ruta que no existe: se revisa tipo, tamaño y que empiece como
-   *    un protobuf de ONNX (campo 1, `ir_version`). Sin modelo, ni se pide el
-   *    runtime. */
+   *    un protobuf de ONNX (campo 1, `ir_version`). */
   let bytes: Uint8Array;
   try {
     const r = await fetch(modelo, { cache: "force-cache" });
     if (!r.ok || /text\/html/i.test(r.headers.get("content-type") ?? "")) {
+      alto.abort();
       responder({ tipo: "cargado", ok: false, motivo: "sin-modelo" });
       return;
     }
     bytes = new Uint8Array(await r.arrayBuffer());
   } catch {
+    alto.abort();
     responder({ tipo: "cargado", ok: false, motivo: "sin-red" });
     return;
   }
   if (bytes.length < BYTES_MINIMOS_DEL_MODELO || bytes[0] !== 0x08) {
+    alto.abort();
     responder({ tipo: "cargado", ok: false, motivo: "sin-modelo" });
     return;
   }
   const t1 = performance.now();
-  /* 2. El runtime y su wasm. Un solo hilo: con hilos haría falta aislar el
-   *    sitio (COOP/COEP) y eso rompe el QR y Supabase.
-   *    El wasm se baja aquí y se le entrega en bytes: el servidor lo sirve
-   *    como `application/octet-stream` y la compilación en flujo del
-   *    navegador lo rechaza por el tipo (medido en `vite preview`); en bytes
-   *    compila igual, con cualquier servidor. */
+  /* 2. El runtime y su wasm, que ya venían bajando. Un solo hilo: con hilos
+   *    haría falta aislar el sitio (COOP/COEP) y eso rompe el QR y Supabase. */
   try {
-    const [ort, wasm] = await Promise.all([
-      import(/* @vite-ignore */ urlDelRuntime) as Promise<typeof Ort>,
-      fetch(urlDelWasm, { cache: "force-cache" }).then((r) => {
-        if (!r.ok) throw new Error(`wasm ${r.status}`);
-        return r.arrayBuffer();
-      }),
-    ]);
+    const [ort, wasm] = await runtime;
     ort.env.wasm.numThreads = 1;
     ort.env.wasm.proxy = false;
     ort.env.wasm.wasmBinary = wasm;
@@ -88,6 +101,7 @@ async function cargar(modelo: string, entrada: string | null): Promise<void> {
       return;
     }
     lista = { ort, sesion, entrada: nombre };
+    /* `runtime` es lo que se esperó DESPUÉS del modelo: en paralelo, casi 0. */
     responder({
       tipo: "cargado",
       ok: true,

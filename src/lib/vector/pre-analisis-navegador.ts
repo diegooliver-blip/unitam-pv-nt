@@ -22,7 +22,12 @@ import { cargarImagen } from "@/lib/estudio-logo";
 import type { PreAnalisis } from "@/lib/vector/pre-analisis";
 import type { DeteccionDeclarada } from "@/lib/vector/detector-logotipo";
 import { localizarYPreAnalizar } from "@/lib/vector/localizar-logotipo";
-import { detectarEnNavegador } from "@/lib/vector/detector-logotipo-navegador";
+import {
+  detectarEnNavegador,
+  estadoDelDetector,
+  precargarDetector,
+  type ResultadoDelDetector,
+} from "@/lib/vector/detector-logotipo-navegador";
 
 /** Lado mayor con el que se lee la foto. Un celular entrega 4 000 px; el
  *  recorte que sale no pasa de `LADO_MAXIMO_DE_SALIDA` (2 400), así que leer
@@ -56,6 +61,9 @@ export type FotoPreparada = {
 
 export async function prepararFoto(src: string): Promise<FotoPreparada> {
   if (/^data:application\/pdf/i.test(src)) throw new Error(MOTIVO_PDF);
+  /* La red empieza a bajar YA, mientras se decodifica la foto: son segundos
+   * que antes se perdían en fila. */
+  precargarDetector();
   const t0 = performance.now();
 
   const img = await cargarImagen(src);
@@ -76,14 +84,33 @@ export async function prepararFoto(src: string): Promise<FotoPreparada> {
 
   const foto = { data: datos.data, width: ancho, height: alto };
 
-  /* La red, con carga diferida: el runtime y el modelo se piden aquí, en la
-   * subida del logotipo, y no antes. */
-  const red = await detectarEnNavegador(foto);
-  const { preAnalisis, deteccion } = localizarYPreAnalizar(
-    foto,
-    red.ok ? red.detecciones : null,
-    red.ok ? null : red.motivo,
-  );
+  /* PRIMERO EL CLÁSICO SI LA RED NO ESTÁ LISTA. La red sólo confirma o
+   * rescata (`localizar-logotipo.ts`): si el clásico ya ubicó el logotipo con
+   * seguridad y en una sola pieza, esperar la descarga dejaba la recepción en
+   * blanco hasta 15 s sin cambiar el recorte. Se espera a la red sólo cuando
+   * el clásico no lo encontró, que es cuando puede cambiar la respuesta. */
+  let red: ResultadoDelDetector | null = null;
+  let loc: ReturnType<typeof localizarYPreAnalizar> | null = null;
+  if (estadoDelDetector().estado !== "listo") {
+    const clasico = localizarYPreAnalizar(foto, null, "cargando");
+    const p = clasico.preAnalisis;
+    /* Seguro: lo ubicó en una sola pieza, o es arte digital / ya recortado
+     * que no se toca (sin caja, sin problemas). */
+    const seguro =
+      p.veredicto !== "volver-a-tomar" &&
+      (p.diagnostico.logo.caja !== null || (!p.aplicado && p.problemas.length === 0)) &&
+      !p.problemas.some((x) => x.id === "otras-figuras");
+    if (seguro) {
+      loc = clasico;
+      red = { ok: false, motivo: "cargando", ms: 0 };
+    }
+  }
+  if (!loc) {
+    red = await detectarEnNavegador(foto);
+    loc = localizarYPreAnalizar(foto, red.ok ? red.detecciones : null, red.ok ? null : red.motivo);
+  }
+  const { preAnalisis, deteccion } = loc;
+  const r = red!;
   if (preAnalisis.resumen) preAnalisis.resumen = `${deteccion.resumen} ${preAnalisis.resumen}`;
   else preAnalisis.resumen = deteccion.resumen;
 
@@ -111,8 +138,8 @@ export async function prepararFoto(src: string): Promise<FotoPreparada> {
     },
     medicionDelDetector: {
       proveedor: "detector-logotipo-local",
-      msCarga: red.ok ? red.msCarga : red.ms,
-      msInferencia: red.ok ? red.msInferencia : 0,
+      msCarga: r.ok ? r.msCarga : r.ms,
+      msInferencia: r.ok ? r.msInferencia : 0,
       creditos: 0,
       dolares: 0,
     },
