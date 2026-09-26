@@ -49,8 +49,7 @@ import { rasterizarSvg } from "@/lib/vector/rasterizar";
 import { prepararTrazador } from "@/lib/vector/compilar";
 import { medirFidelidad } from "@/lib/compuerta-fidelidad";
 import type { Fidelidad } from "@/lib/arte-vectorial";
-import { texturaDePuntada } from "@/lib/bordado-render";
-import { LADO_DE_LA_VISTA_BORDADA } from "@/lib/logo-imagen";
+import { conTexturaDeBordado } from "@/lib/logo-imagen";
 import type { MapaDeHilos } from "@/lib/hilos-mapa";
 
 export { precargarDetector, estadoDelDetector, MOTIVO_PDF };
@@ -128,36 +127,12 @@ function aPng(img: ImagenRgba): string {
   return c.toDataURL("image/png");
 }
 
-/** La misma vista que `conTexturaDeBordado` (`logo-imagen.ts`): se reduce a
- *  `LADO_DE_LA_VISTA_BORDADA` con suavizado alto y se le aplica `texturaDePuntada`.
- *  Parte de los píxeles del logotipo final, no de un PNG que haya que volver a
- *  decodificar. Si algo falla devuelve `null` y no truena. */
+/** La vista con puntada: `conTexturaDeBordado` de `logo-imagen.ts`, la misma
+ *  que usa el ajuste del ERP, sobre los píxeles del logotipo final (sin volver
+ *  a decodificar un PNG). Si algo falla devuelve `null` y no truena. */
 async function conPuntadaEnNavegador(img: ImagenRgba): Promise<string | null> {
-  try {
-    const origen = document.createElement("canvas");
-    origen.width = img.width;
-    origen.height = img.height;
-    const co = origen.getContext("2d");
-    if (!co) return null;
-    co.putImageData(new ImageData(new Uint8ClampedArray(img.data), img.width, img.height), 0, 0);
-
-    const factor = Math.min(1, LADO_DE_LA_VISTA_BORDADA / Math.max(img.width, img.height, 1));
-    const ancho = Math.max(1, Math.round(img.width * factor));
-    const alto = Math.max(1, Math.round(img.height * factor));
-    const c = document.createElement("canvas");
-    c.width = ancho;
-    c.height = alto;
-    const ctx = c.getContext("2d", { willReadFrequently: true });
-    if (!ctx) return null;
-    ctx.imageSmoothingQuality = "high";
-    ctx.drawImage(origen, 0, 0, ancho, alto);
-    const datos = ctx.getImageData(0, 0, ancho, alto);
-    datos.data.set(texturaDePuntada(datos));
-    ctx.putImageData(datos, 0, 0);
-    return c.toDataURL("image/png");
-  } catch {
-    return null;
-  }
+  const vista = await conTexturaDeBordado(img);
+  return vista?.png ?? null;
 }
 
 /** Un cuadro de animación y luego una tarea: así el navegador pinta de verdad

@@ -402,12 +402,46 @@ export const LADO_DE_LA_VISTA_BORDADA = 1200;
  * Si algo falla —un canvas que no da contexto, una imagen que no decodifica—
  * devuelve `null` y no truena: el resultado sigue siendo válido sin su vista
  * bordada, solo que la pantalla enseñará el recorte plano. */
-async function conTexturaDeBordado(lista: ImagenLista): Promise<ImagenLista | null> {
+/** Píxeles en crudo, como los deja el pipeline (`ImagenRgba`): se aceptan
+ *  para no codificar a PNG y volver a decodificar sólo para texturizar. */
+export type PixelesParaBordar = {
+  data: ArrayLike<number>;
+  width: number;
+  height: number;
+};
+
+/** EXPORTADA: es la única vista con puntada del proyecto. `preparar-logotipo.ts`
+ *  la usa con los píxeles del logotipo final en vez de tener su propia copia;
+ *  dos copias del mismo núcleo acabarían dando dos puntadas distintas. */
+export async function conTexturaDeBordado(
+  entrada: ImagenLista | PixelesParaBordar,
+): Promise<ImagenLista | null> {
   try {
-    const img = await cargarImagen(lista.png);
-    const factor = Math.min(1, LADO_DE_LA_VISTA_BORDADA / Math.max(lista.ancho, lista.alto, 1));
-    const ancho = Math.max(1, Math.round(lista.ancho * factor));
-    const alto = Math.max(1, Math.round(lista.alto * factor));
+    let img: CanvasImageSource;
+    let anchoOrigen: number;
+    let altoOrigen: number;
+    if ("png" in entrada) {
+      img = await cargarImagen(entrada.png);
+      anchoOrigen = entrada.ancho;
+      altoOrigen = entrada.alto;
+    } else {
+      const origen = document.createElement("canvas");
+      origen.width = entrada.width;
+      origen.height = entrada.height;
+      const co = origen.getContext("2d");
+      if (!co) return null;
+      co.putImageData(
+        new ImageData(new Uint8ClampedArray(entrada.data), entrada.width, entrada.height),
+        0,
+        0,
+      );
+      img = origen;
+      anchoOrigen = entrada.width;
+      altoOrigen = entrada.height;
+    }
+    const factor = Math.min(1, LADO_DE_LA_VISTA_BORDADA / Math.max(anchoOrigen, altoOrigen, 1));
+    const ancho = Math.max(1, Math.round(anchoOrigen * factor));
+    const alto = Math.max(1, Math.round(altoOrigen * factor));
 
     const c = document.createElement("canvas");
     c.width = ancho;
