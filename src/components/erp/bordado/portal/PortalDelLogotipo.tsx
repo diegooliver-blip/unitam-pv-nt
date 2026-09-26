@@ -57,9 +57,9 @@ import {
   type DecisionDeFondo,
   type Fidelidad,
 } from "@/lib/arte-vectorial";
+import { prepararLogotipo, type LogotipoPreparado } from "@/lib/vector/preparar-logotipo";
 import {
   aPng,
-  cargarPixeles,
   proponer,
   recortar,
   sinFondo as quitarleElFondo,
@@ -194,6 +194,34 @@ function productosDe(recorte: Pixeles, c: Compilado): Productos {
   }
 }
 
+/** LA PROPUESTA SALE DEL PIPELINE. La caja es la que el pipeline ciñó al
+ *  contorno (con su margen parejo) DENTRO DE LA FOTO YA ENDEREZADA, no la
+ *  máscara de la foto entera. La recomendación de fondo se sigue razonando en
+ *  palabras sobre ese mismo recorte (`proponer`). */
+function proponerDesdeElPipeline(prep: LogotipoPreparado): Propuestas {
+  const px = prep.recorte;
+  const p = proponer(px);
+  const a = prep.alContorno;
+  if (!a) return { ...p, deteccion: null };
+  const m = a.margenPx;
+  const x = Math.max(0, a.cajaEnEntrada.x - m);
+  const y = Math.max(0, a.cajaEnEntrada.y - m);
+  const w = Math.min(px.width - x, a.cajaEnEntrada.ancho + 2 * m);
+  const h = Math.min(px.height - y, a.cajaEnEntrada.alto + 2 * m);
+  const caja: CajaPx = { x, y, w, h };
+  const total = Math.max(1, px.width * px.height);
+  return {
+    ...p,
+    deteccion: {
+      caja,
+      confianza: prep.deteccion.score ?? p.deteccion?.confianza ?? p.separacion.confianza,
+      etiqueta: prep.deteccion.resumen,
+      dudas: p.separacion.dudas,
+      fraccionDeLaFoto: (w * h) / total,
+    },
+  };
+}
+
 type Parada = "cargando" | "recorte" | "fondo" | "arte" | "roto";
 
 const PARADAS = [
@@ -244,6 +272,14 @@ export function PortalDelLogotipo({
   const [correcciones, setCorrecciones] = useState<Correccion[]>([]);
   const [toques, setToques] = useState(0);
   const [productos, setProductos] = useState<Productos | null>(null);
+  /** Lo que dejó el pipeline único (`prepararLogotipo`): la foto enderezada,
+   *  el logotipo ceñido sin fondo y su vector. Todo lo que el portal propone
+   *  sale de aquí, no de la foto entera. */
+  const [preparado, setPreparado] = useState<LogotipoPreparado | null>(null);
+  const [volverATomar, setVolverATomar] = useState<string[]>([]);
+  /** El recorte confirmado es EXACTAMENTE el del pipeline (caja sin mover):
+   *  entonces el PNG sin fondo y el vector son los que el pipeline ya hizo. */
+  const [delPipeline, setDelPipeline] = useState(false);
 
   const unToque = useCallback(() => setToques((t) => t + 1), []);
 
@@ -251,10 +287,23 @@ export function PortalDelLogotipo({
   useEffect(() => {
     let vivo = true;
     setParada("cargando");
-    cargarPixeles(src)
-      .then((px) => {
+    setVolverATomar([]);
+    prepararLogotipo(src, { posicion })
+      .then((prep) => {
         if (!vivo) return;
-        const p = proponer(px);
+        setPreparado(prep);
+        /* LA FOTO NO ALCANZA: se dice qué volver a tomar y no se propone
+         * ningún recorte. Inventarlo sería peor que no tenerlo. */
+        if (prep.estado === "volver-a-tomar" || !prep.alContorno) {
+          setVolverATomar(prep.volverATomar);
+          setFallo(
+            "La foto no alcanza para sacar el logotipo. No se inventa un recorte: hay que volver a tomarla.",
+          );
+          setParada("roto");
+          return;
+        }
+        const px = prep.recorte;
+        const p = proponerDesdeElPipeline(prep);
         setPixeles(px);
         setPropuestas(p);
         if (!p.deteccion) {
@@ -275,6 +324,9 @@ export function PortalDelLogotipo({
     return () => {
       vivo = false;
     };
+    /* `posicion` sólo decide el lienzo del trazo; cambiarla no vuelve a leer
+     * la foto (el trazo con otra posición se hace más abajo). */
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [src]);
 
   const cajaPropuesta = propuestas?.deteccion?.caja ?? null;
@@ -302,10 +354,18 @@ export function PortalDelLogotipo({
       ]);
     }
     const trozo = recortar(pixeles, caja);
+    /* SIN MOVER LA CAJA, EL «SIN FONDO» ES EL DEL PIPELINE: el logotipo ceñido,
+     * sin anillo y con margen parejo. Si una persona movió la caja, se
+     * recalcula sobre lo que ella eligió. */
+    const igual = !movida && Boolean(preparado?.imagenes.final);
+    setDelPipeline(igual);
     setRecortes({
       pixeles: trozo,
       conFondo: aPng(trozo),
-      sinFondo: aPng(quitarleElFondo(trozo)),
+      sinFondo:
+        igual && preparado?.imagenes.final
+          ? preparado.imagenes.final
+          : aPng(quitarleElFondo(trozo)),
     });
     /* YA DECIDIDO EN LA RECEPCIÓN: esa fue la decisión de una persona, con su
      * propio toque. Aquí no se cuenta otro ni se vuelve a preguntar. */
@@ -315,7 +375,7 @@ export function PortalDelLogotipo({
       return;
     }
     setParada("fondo");
-  }, [pixeles, caja, movida, cajaPropuesta, unToque, fondoDecidido]);
+  }, [pixeles, caja, movida, cajaPropuesta, unToque, fondoDecidido, preparado]);
 
   /** Volver a la parada 2 desde un fondo que llegó decidido. Lo trazado con la
    *  decisión anterior se descarta: no se ofrece un vector de otro fondo. */
@@ -375,12 +435,20 @@ export function PortalDelLogotipo({
       requestAnimationFrame(() => {
         if (!vivo) return;
         try {
-          const compilado = compilarVector(recortes.pixeles, {
-            posicion,
-            quitarFondo: decision === "quitado",
-          });
+          /* EL VECTOR DEL PIPELINE, SI APLICA: mismo recorte, sin fondo, y ya
+           * pasó por la compuerta. Si no, se traza sobre lo que se eligió. */
+          const reusar =
+            delPipeline && decision === "quitado" && preparado?.alContorno && preparado.compilado;
+          const base: Pixeles = reusar ? preparado.alContorno!.imagen : recortes.pixeles;
+          const compilado =
+            reusar && preparado.compilado
+              ? preparado.compilado
+              : compilarVector(recortes.pixeles, {
+                  posicion,
+                  quitarFondo: decision === "quitado",
+                });
           if (!vivo) return;
-          setProductos(productosDe(recortes.pixeles, compilado));
+          setProductos(productosDe(base, compilado));
           if (!compilado.resultado || !compilado.encaje) {
             setMotivoDelFallo(compilado.motivo);
             return;
@@ -403,18 +471,22 @@ export function PortalDelLogotipo({
            * contra el recorte (`src/lib/vector/confianza.ts`). Mientras vuelve,
            * la pantalla dice «midiendo…»; nunca un número de relleno. */
           setConfianza({ estado: "midiendo" });
-          void medirConfianzaDelVector(recortes.pixeles, compilado).then((c) => {
+          void medirConfianzaDelVector(base, compilado).then((c) => {
             if (vivo) setConfianza(c);
           });
 
           /* LA FIDELIDAD LLEGA DETRÁS. Hay que rasterizar el SVG para medirla y
            * eso es otro viaje al canvas; hasta que vuelve, el sello dice
            * «comparando», nunca «fiel». */
-          rasterizarSvg(r.svg, recortes.pixeles.width, recortes.pixeles.height)
+          if (reusar && preparado.fidelidad) {
+            setFidelidad(preparado.fidelidad);
+            return;
+          }
+          rasterizarSvg(r.svg, base.width, base.height)
             .then((salida) => {
               if (!vivo) return;
               const medicion = medirFidelidad({
-                original: recortes.pixeles,
+                original: base,
                 salida,
                 paleta: compilado.trazo.paleta,
                 ...(compilado.mascara ? { mascara: compilado.mascara } : {}),
@@ -458,7 +530,7 @@ export function PortalDelLogotipo({
       vivo = false;
       window.clearTimeout(id);
     };
-  }, [parada, recortes, decision, posicion]);
+  }, [parada, recortes, decision, posicion, delPipeline, preparado]);
 
   /** Las dos imágenes que pueden viajar si se rechaza el vector. */
   const alternas = useMemo(() => {
@@ -681,14 +753,28 @@ export function PortalDelLogotipo({
               data-testid="portal-roto"
               className="rounded-2xl border-2 border-destructive/50 bg-card p-4"
             >
-              <p className="text-[14px] font-bold text-destructive">No se pudo leer la imagen</p>
+              <p className="text-[14px] font-bold text-destructive">
+                {volverATomar.length > 0
+                  ? "Hay que volver a tomar la foto"
+                  : "No se pudo leer la imagen"}
+              </p>
               <p className="mt-1 text-[12px] leading-snug text-foreground">{fallo}</p>
+              {volverATomar.length > 0 && (
+                <ul
+                  data-testid="portal-volver-a-tomar"
+                  className="mt-2 list-disc space-y-1 pl-5 text-[13px] leading-snug text-foreground"
+                >
+                  {volverATomar.map((q) => (
+                    <li key={q}>{q}</li>
+                  ))}
+                </ul>
+              )}
             </div>
           )}
 
           {parada === "recorte" && pixeles && propuestas?.deteccion && caja && (
             <EncontreTuLogo
-              src={src}
+              src={preparado?.imagenes.recorte ?? src}
               ancho={pixeles.width}
               alto={pixeles.height}
               deteccion={propuestas.deteccion}
@@ -774,7 +860,7 @@ export function PortalDelLogotipo({
                * terminó —con vector o sin él—. Se muestra; no decide nada. */}
               {productos && pixeles && caja && (vector || motivoDelFallo) && (
                 <LoQueSalio
-                  original={src}
+                  original={preparado?.imagenes.recorte ?? src}
                   ancho={pixeles.width}
                   alto={pixeles.height}
                   caja={caja}
@@ -801,7 +887,7 @@ export function PortalDelLogotipo({
            * CON FONDO son los píxeles del original, sin tocar, en el mismo marco
            * que el resultado; mientras no exista, se usa la foto completa. */}
           <AntesYDespues
-            antes={recortes?.conFondo ?? src}
+            antes={recortes?.conFondo ?? preparado?.imagenes.recorte ?? src}
             {...(recortes
               ? {
                   nota: "El original, en el mismo encuadre del recorte, para que los dos lados coincidan.",

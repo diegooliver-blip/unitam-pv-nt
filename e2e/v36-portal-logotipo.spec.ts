@@ -2,6 +2,35 @@ import { expect, test, type Page, type TestInfo } from "@playwright/test";
 import { build } from "esbuild";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
+import { readdirSync } from "node:fs";
+
+/* EL PORTAL YA PASA POR `prepararLogotipo`, y esa cadena importa el motor de
+ * trazo como `…wasm?url` (convención de Vite). Esbuild no la conoce: aquí se
+ * resuelve al MISMO asset que sirve el sitio construido (`.output/public/
+ * assets`), así el banco traza con el vtracer real y no con un respaldo. */
+const urlDeVite = {
+  name: "url-de-vite",
+  setup(b: import("esbuild").PluginBuild) {
+    b.onResolve({ filter: /\?url$/ }, (a) => ({ path: a.path, namespace: "url-de-vite" }));
+    b.onLoad({ filter: /.*/, namespace: "url-de-vite" }, (a) => {
+      const base = path.basename(a.path.replace(/\?url$/, "")).replace(/\.[^.]+$/, "");
+      const dir = path.join(
+        path.resolve(path.dirname(fileURLToPath(import.meta.url)), ".."),
+        ".output/public/assets",
+      );
+      let hallado = "";
+      try {
+        hallado = readdirSync(dir).find((f) => f.startsWith(`${base}-`)) ?? "";
+      } catch {
+        hallado = "";
+      }
+      return {
+        contents: `export default ${JSON.stringify(hallado ? `/assets/${hallado}` : "")};`,
+        loader: "js",
+      };
+    });
+  },
+};
 
 /* EL PORTAL DEL LOGOTIPO, EN UN NAVEGADOR DE VERDAD.
  *
@@ -41,6 +70,7 @@ async function banco(): Promise<string> {
     define: { "process.env.NODE_ENV": '"production"' },
     alias: { "@": path.join(RAIZ, "src") },
     loader: { ".json": "json" },
+    plugins: [urlDeVite],
     logLevel: "silent",
   });
   empaquetado = r.outputFiles[0]!.text;

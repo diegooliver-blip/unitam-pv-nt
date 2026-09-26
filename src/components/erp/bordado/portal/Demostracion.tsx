@@ -32,11 +32,17 @@ export type CondicionDePrueba =
 export function logoDePrueba(condicion: CondicionDePrueba = "normal"): string {
   const W = 640;
   const H = 480;
+  /* SE DIBUJA A ×3. El portal ya pasa por `prepararLogotipo`, y el
+   * pre-análisis rechaza con «logo-muy-chico» un logotipo de 240 px: no hay
+   * píxeles para distinguir las letras. El dibujo es el mismo, en coordenadas
+   * de 640 × 480; sólo tiene la resolución de una foto de verdad. */
+  const ESCALA = 3;
   const lienzo = document.createElement("canvas");
-  lienzo.width = W;
-  lienzo.height = H;
+  lienzo.width = W * ESCALA;
+  lienzo.height = H * ESCALA;
   const c = lienzo.getContext("2d");
   if (!c) throw new Error("sin canvas");
+  c.scale(ESCALA, ESCALA);
 
   const papel = condicion === "sobre-papel" ? "#efe7d8" : "#ffffff";
   c.fillStyle = papel;
