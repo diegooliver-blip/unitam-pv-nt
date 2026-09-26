@@ -23,6 +23,8 @@
  *      primero sobre la foto entera (conserva la tarjeta y su perspectiva) y
  *      luego sobre la zona de la red con aire alrededor, donde la orilla de la
  *      ventana se vuelve «fondo». El centro óptico sigue siendo el de la foto.
+ *   4b. Si el fondo es una textura (ladrillo), se aprende del anillo que rodea
+ *      la caja de la red y se recorta la tinta (`rescate-por-anillo.ts`).
  *   5. Si tampoco, «volver a tomar». Una caja de la red NUNCA sale como recorte
  *      por sí sola: el recorte lo hace el pre-análisis o no se hace. */
 
@@ -46,6 +48,7 @@ import {
   type DeteccionDeclarada,
   type MotivoSinRed,
 } from "@/lib/vector/detector-logotipo";
+import { rescatarPorElAnillo } from "@/lib/vector/rescate-por-anillo";
 
 /** Aire alrededor de la caja de la red para el segundo intento, en fracción de
  *  su lado mayor. Con menos, la ventana corta la tinta fina que la red no
@@ -259,6 +262,24 @@ export function localizarYPreAnalizar(
         "ubicó el logotipo que el localizador clásico no encontró",
       );
     }
+  }
+
+  /* 4b. EL FONDO ES UNA TEXTURA (ladrillo, mezclilla gruesa): el clásico no
+   *     puede aislar nada, ni con pista. Se aprende el fondo del anillo que
+   *     rodea la caja de la red y se recorta la TINTA que no se le parece.
+   *     Ver `rescate-por-anillo.ts`: se niega si la tinta no está encerrada
+   *     o no coincide con la caja. */
+  for (const guia of guias.filter((g) => g.score >= SCORE_PARA_RESCATAR).slice(0, 3)) {
+    const r = rescatarPorElAnillo(foto, guia.caja, base);
+    const c = r?.diagnostico.logo.caja ?? null;
+    if (!r || !c || !coinciden(c, guia.caja)) continue;
+    return conRed(
+      r,
+      guia,
+      r.aplicado
+        ? "ubicó el logotipo sobre una textura que el localizador clásico no puede separar"
+        : "vio el logotipo, pero la foto no alcanza",
+    );
   }
 
   // 5. Nadie lo confirma: «volver a tomar», con lo que dijo el clásico.

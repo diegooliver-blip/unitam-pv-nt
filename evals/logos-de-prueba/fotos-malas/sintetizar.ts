@@ -42,7 +42,15 @@ export type Caso = {
    *  "intacta": arte digital; no se toca. */
   esperado: "recupera" | "con-reservas" | "rechaza" | "intacta";
   que: string;
-  soporte: "digital" | "tarjeta" | "pantalla" | "tela";
+  /** "natural": el logotipo pintado o impreso DIRECTO sobre la superficie
+   *  (pared, mezclilla, lona, ladrillo), sin tarjeta ni rectángulo que lo
+   *  rodee: la superficie llena la foto. Es la foto que el localizador clásico
+   *  no puede enderezar por el soporte, y donde la red tiene algo que aportar. */
+  soporte: "digital" | "tarjeta" | "pantalla" | "tela" | "natural";
+  textura?: "estuco" | "mezclilla" | "lona" | "ladrillo";
+  /** Sólo el detector de red lo puede ubicar (textura que el clásico no
+   *  separa). Sin red, lo honesto es «volver a tomar», no un recorte malo. */
+  requiereRed?: boolean;
   fondo?: "madera" | "pared" | "escritorio";
   tela?: Rgb;
   /** Grados: cabeceo (arriba/abajo), guiñada (izq/der), giro en el plano. */
@@ -233,6 +241,52 @@ export const CASOS: Caso[] = [
     jpeg: 35,
     logoPx: 760,
   },
+  /* ── Fotos naturales: sin rectángulo alrededor, perspectiva suave ──── */
+  {
+    id: "natural-pared",
+    logo: "unitam",
+    esperado: "con-reservas",
+    que: "logotipo pintado en la pared de estuco del local, de ladito",
+    soporte: "natural",
+    textura: "estuco",
+    rot: { pitch: 12, yaw: -14, roll: 3 },
+    logoPx: 780,
+    desplazar: { x: -60, y: 40 },
+  },
+  {
+    id: "natural-mezclilla",
+    logo: "escudo",
+    esperado: "con-reservas",
+    que: "escudo estampado en una chamarra de mezclilla",
+    soporte: "natural",
+    textura: "mezclilla",
+    rot: { pitch: 8, roll: -6 },
+    logoPx: 520,
+    desplazar: { x: 90, y: -50 },
+  },
+  {
+    id: "natural-lona",
+    logo: "unitam",
+    esperado: "con-reservas",
+    que: "logotipo impreso en una lona beige colgada, poca luz",
+    soporte: "natural",
+    textura: "lona",
+    rot: { yaw: 16, pitch: -6 },
+    luz: 0.7,
+    dominante: [1.05, 1, 0.9],
+    logoPx: 700,
+  },
+  {
+    id: "natural-ladrillo",
+    logo: "escudo",
+    esperado: "con-reservas",
+    que: "escudo pintado sobre un muro de ladrillo encalado",
+    soporte: "natural",
+    textura: "ladrillo",
+    requiereRed: true,
+    rot: { pitch: 10, yaw: 10, roll: -4 },
+    logoPx: 560,
+  },
 ];
 
 /* ── Los logotipos fuente ───────────────────────────────────────────────── */
@@ -376,6 +430,41 @@ function fondoDe(caso: Caso, W: number, H: number) {
   };
 }
 
+/** La superficie de una foto natural, en coordenadas del plano (px del
+ *  logotipo). Determinista: la misma escena siempre da la misma foto. */
+function texturaNatural(
+  t: NonNullable<Caso["textura"]>,
+  u: number,
+  v: number,
+): [number, number, number] {
+  const h = (a: number, b: number) => {
+    const s = Math.sin(a * 12.9898 + b * 78.233) * 43758.5453;
+    return s - Math.floor(s);
+  };
+  if (t === "estuco") {
+    const grumo = (h(Math.floor(u / 3), Math.floor(v / 3)) - 0.5) * 18;
+    const mancha = Math.sin(u * 0.006) * Math.cos(v * 0.008) * 12;
+    return [214 + grumo + mancha, 206 + grumo + mancha, 188 + grumo + mancha];
+  }
+  if (t === "mezclilla") {
+    // Sarga: diagonal de 45° con hilo blanco en la trama.
+    const diag = (Math.abs(Math.floor((u + v) / 3)) % 2 === 0 ? 14 : -10) + (h(u, v) - 0.5) * 16;
+    return [52 + diag * 0.6, 78 + diag * 0.8, 122 + diag];
+  }
+  if (t === "lona") {
+    const tejido = Math.abs(Math.floor(u / 2.5) + Math.floor(v / 2.5)) % 2 === 0 ? 6 : -6;
+    const pliegue = Math.sin(u * 0.012 + v * 0.002) * 14;
+    return [206 + tejido + pliegue, 190 + tejido + pliegue, 152 + tejido + pliegue];
+  }
+  // Ladrillo encalado: hiladas de 40 × 18 con junta gris.
+  const mod = (a: number, n: number) => ((a % n) + n) % n;
+  const fila = Math.floor(v / 18);
+  const uu = u + mod(fila, 2) * 20;
+  const junta = mod(v, 18) < 2.5 || mod(uu, 40) < 2.5;
+  const tono = (h(Math.floor(uu / 40), fila) - 0.5) * 22;
+  return junta ? [168, 164, 158] : [226 + tono, 214 + tono * 0.8, 200 + tono * 0.6];
+}
+
 /** La escena entera y la verdad: caja del logotipo en la foto. */
 export async function sintetizar(
   caso: Caso,
@@ -408,8 +497,9 @@ export async function sintetizar(
   }
 
   /* El soporte en su propio plano, en unidades de píxel del logotipo. */
-  const margenX = caso.soporte === "tela" ? 0 : Math.round(L.width * 0.22);
-  const margenY = caso.soporte === "tela" ? 0 : Math.round(L.height * 0.45);
+  const sinBorde = caso.soporte === "tela" || caso.soporte === "natural";
+  const margenX = sinBorde ? 0 : Math.round(L.width * 0.22);
+  const margenY = sinBorde ? 0 : Math.round(L.height * 0.45);
   const marco = caso.soporte === "pantalla" ? Math.round(L.width * 0.07) : 0;
   const PW = L.width + 2 * margenX + 2 * marco;
   const PH = L.height + 2 * margenY + 2 * marco;
@@ -423,9 +513,11 @@ export async function sintetizar(
     v: number,
   ): { color: [number, number, number]; tinta: number } | null => {
     const dentroSoporte = u >= 0 && v >= 0 && u < PW && v < PH;
-    if (caso.soporte !== "tela" && !dentroSoporte) return null;
+    if (!sinBorde && !dentroSoporte) return null;
     let base: [number, number, number];
-    if (caso.soporte === "tela") {
+    if (caso.soporte === "natural") {
+      base = texturaNatural(caso.textura ?? "estuco", u, v);
+    } else if (caso.soporte === "tela") {
       const trama = (Math.floor(u / 2.2) + Math.floor(v / 2.2)) % 2 === 0 ? 7 : -7;
       const jaspe = Math.sin(u * 0.9 + Math.sin(v * 0.3) * 2) * 5;
       base = [tela[0] + trama + jaspe, tela[1] + trama + jaspe, tela[2] + trama + jaspe];

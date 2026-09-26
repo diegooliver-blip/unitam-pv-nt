@@ -33,6 +33,15 @@ import {
 import { separarDelFondo } from "@/lib/mascara";
 import { medirFidelidad } from "@/lib/compuerta-fidelidad";
 import { LADO_DEL_ERP } from "@/lib/logo-imagen";
+import { localizarYPreAnalizar } from "@/lib/vector/localizar-logotipo";
+import { prepararDesdeLaLocalizacion } from "@/lib/vector/pipeline-logotipo";
+import { margenesDe } from "@/lib/vector/ajuste-al-contorno";
+import {
+  CONTRATO_DEL_DETECTOR,
+  detectarLogotipos,
+  type Ejecutor,
+  type SalidaCruda,
+} from "@/lib/vector/detector-logotipo";
 import {
   CASOS,
   cargarLogos,
@@ -73,6 +82,12 @@ const FRACCION_DEL_PISO_SILUETA = 0.88;
  *  puntos. Por eso el color se exige al 80 % del piso y la silueta al 88 %. */
 const FRACCION_DEL_PISO_COLOR = 0.8;
 const SILUETA_MINIMA = 0.8;
+/** Una foto natural de ladito (sin tarjeta) no se puede enderezar: no hay
+ *  rectángulo que diga cuánto giró. La silueta contra el logotipo de frente
+ *  sale deformada por la perspectiva y el veredicto lo avisa
+ *  (`sin-referencia`); se exige que el logotipo esté entero, no de frente.
+ *  Medido 2026-09-25: natural-pared 0.47, natural-lona 0.48. */
+const SILUETA_SIN_REFERENCIA = 0.4;
 
 /* ── 1. Reglas de las piezas ────────────────────────────────────────────── */
 
@@ -225,6 +240,12 @@ async function aLienzo(img: ImagenRgba, lado: number): Promise<ImagenRgba> {
  *  (`limpiarRuido`, < 0.2 mm²); aquí se cuentan aparte y no mueven la caja, para
  *  que la silueta mida el logotipo y no el polvo. */
 const PIXELES_DE_MOTA = 24;
+/** Un píxel de orilla a menos de esto (RGB) del fondo quitado es halo. */
+const DISTANCIA_DE_HALO = 40;
+/** Medido 2026-09-25: 0.00 en 17 de 18 fotos; 0.08 en la mezclilla, donde el
+ *  azul del escudo queda a ~43 del azul de la tela y la mezcla del antialias
+ *  cae bajo los 40. */
+const HALO_MAXIMO = 0.1;
 
 /** Lo que hace el pipeline de hoy con una imagen: llevarla a escala, separar el
  *  fondo, recortar a la máscara. Devuelve el recorte con alfa, su caja en la
@@ -399,7 +420,10 @@ for (const caso of CASOS) {
   const fidHoy = hoy ? await fidelidad(hoy.recorte, logo) : { color: null, silueta: null };
 
   let ok: boolean;
-  if (caso.esperado === "rechaza") ok = pre.veredicto === "volver-a-tomar" && !pre.aplicado;
+  /* Lo que sólo la red ubica (ladrillo): aquí, sin red, lo honesto es
+   * rechazar. Con la red se mide en `reglas-detector-logotipo.ts` y abajo. */
+  if (caso.esperado === "rechaza" || caso.requiereRed)
+    ok = pre.veredicto === "volver-a-tomar" && !pre.aplicado;
   else if (caso.esperado === "intacta")
     ok = !pre.aplicado && pre.veredicto === "apta" && (silPre ?? 0) >= SILUETA_MINIMA;
   else if (caso.esperado === "con-reservas")
@@ -409,7 +433,7 @@ for (const caso of CASOS) {
       pre.aplicado &&
       pre.veredicto === "con-reservas" &&
       iouPre >= IOU_CAJA_MINIMO &&
-      (silPre ?? 0) >= 0.6;
+      (silPre ?? 0) >= (caso.soporte === "natural" ? SILUETA_SIN_REFERENCIA : 0.6);
   else
     ok =
       pre.aplicado &&
@@ -453,6 +477,159 @@ Resumen: ${filas.filter((f) => f.ok).length}/${filas.length} casos como se esper
   Recuperables (${recuperables.length}): IoU de caja medio ${media(recuperables.map((f) => f.iouPre)).toFixed(3)} con pre-análisis vs ${media(recuperables.map((f) => f.iouHoy)).toFixed(3)} hoy;
   silueta media ${media(recuperables.map((f) => f.silPre ?? 0)).toFixed(3)} vs ${media(recuperables.map((f) => f.silHoy ?? 0)).toFixed(3)} hoy.
   Tiempo del pre-análisis: medio ${media(filas.map((f) => f.ms)).toFixed(0)} ms, máximo ${Math.max(...filas.map((f) => f.ms)).toFixed(0)} ms por foto (Node, un hilo). Costo externo: 0 (no llama a ningún servicio).`);
+
+/* ── 2b. El pipeline entero, de la foto al PNG y al SVG ─────────────────── *
+ *
+ * Lo mismo que corre la pantalla (`preparar-logotipo.ts`), sin canvas:
+ * localizar (con la red de verdad si el modelo está) → pre-análisis → quitar
+ * fondo → recortar al contorno con margen parejo → vectorizar. Se exige:
+ *   · margen parejo: los cuatro márgenes del PNG, iguales (±1 px);
+ *   · alfa binario y sin halo: la orilla opaca no se parece al fondo quitado;
+ *   · vector SIEMPRE, o el motivo declarado;
+ *   · lo que no alcanza, «volver a tomar» con qué volver a tomar y sin arte. */
+
+console.log("\nEl pipeline entero (foto → recorte al contorno → SVG)\n");
+console.log(
+  "caso                 estado          detector margen(i/d/a/b)  halo   alfa   vector            ms",
+);
+{
+  const MODELO = join(AQUI, "..", "..", "public", "modelos", "detector-logotipo.onnx");
+  let ejecutar: Ejecutor | null = null;
+  if (existsSync(MODELO)) {
+    const ort = await import("onnxruntime-node");
+    const sesion = await ort.InferenceSession.create(MODELO);
+    const nombre = CONTRATO_DEL_DETECTOR.entrada ?? sesion.inputNames[0]!;
+    ejecutar = async (entrada, forma) =>
+      (await sesion.run({
+        [nombre]: new ort.Tensor("float32", entrada, forma as number[]),
+      })) as unknown as SalidaCruda;
+  }
+  let conVector = 0;
+  let aptos = 0;
+  for (const caso of CASOS) {
+    const { foto } = await sintetizar(caso, logos);
+    const t0 = performance.now();
+    const dets = ejecutar ? await detectarLogotipos(foto, ejecutar) : null;
+    const loc = localizarYPreAnalizar(foto, dets, dets ? null : "sin-modelo");
+    const r = prepararDesdeLaLocalizacion(loc);
+    const ms = performance.now() - t0;
+
+    const debeSalir = caso.esperado !== "rechaza";
+    let linea = `${caso.id.padEnd(20)} ${r.estado.padEnd(15)} ${loc.deteccion.detector.padEnd(8)}`;
+    if (!debeSalir) {
+      comprobar(
+        `${caso.id}: no alcanza → «volver a tomar», con qué volver a tomar y sin arte`,
+        r.estado === "volver-a-tomar" &&
+          r.volverATomar.length > 0 &&
+          r.alContorno === null &&
+          r.svg === null,
+        r.volverATomar[0] ?? "",
+      );
+      console.log(linea);
+      continue;
+    }
+    aptos += 1;
+    const a = r.alContorno;
+    const m = a ? margenesDe(a.imagen) : null;
+    const parejo = m
+      ? Math.max(m.izq, m.der, m.arriba, m.abajo) - Math.min(m.izq, m.der, m.arriba, m.abajo) <= 1
+      : false;
+    let binario = true;
+    let halo = 1;
+    if (a) {
+      const { data, width: W, height: H } = a.imagen;
+      for (let p = 0; p < W * H; p += 1) {
+        const al = data[p * 4 + 3]!;
+        if (al !== 0 && al !== 255) binario = false;
+      }
+      /* Halo: la orilla opaca que se parece más al fondo quitado que a la
+       * tinta. El fondo quitado se lee del recorte del pre-análisis. */
+      const rec = r.recorte;
+      const ca = a.cajaEnEntrada;
+      const enRec = (x: number, y: number) =>
+        ((y - a.margenPx + ca.y) * rec.width + (x - a.margenPx + ca.x)) * 4;
+      let fr = 0,
+        fg = 0,
+        fb = 0,
+        fn = 0,
+        tr = 0,
+        tg = 0,
+        tb = 0,
+        tn = 0;
+      for (let y = 0; y < H; y += 1)
+        for (let x = 0; x < W; x += 1) {
+          const dentro =
+            x >= a.margenPx && y >= a.margenPx && x < W - a.margenPx && y < H - a.margenPx;
+          if (!dentro) continue;
+          const o = enRec(x, y);
+          if (data[(y * W + x) * 4 + 3]) {
+            tr += rec.data[o]!;
+            tg += rec.data[o + 1]!;
+            tb += rec.data[o + 2]!;
+            tn += 1;
+          } else if (rec.data[o + 3] !== 0) {
+            fr += rec.data[o]!;
+            fg += rec.data[o + 1]!;
+            fb += rec.data[o + 2]!;
+            fn += 1;
+          }
+        }
+      let orilla = 0;
+      let pareceFondo = 0;
+      if (fn && tn) {
+        /* HALO = orilla opaca DEL COLOR DEL FONDO (a menos de
+         * \`DISTANCIA_DE_HALO\` del fondo quitado). Un píxel de mezcla del
+         * antialias no es halo: es la orilla de cualquier letra binarizada. */
+        const F = [fr / fn, fg / fn, fb / fn];
+        for (let y = 1; y < H - 1; y += 1)
+          for (let x = 1; x < W - 1; x += 1) {
+            const p = y * W + x;
+            if (!data[p * 4 + 3]) continue;
+            if (
+              data[(p - 1) * 4 + 3] &&
+              data[(p + 1) * 4 + 3] &&
+              data[(p - W) * 4 + 3] &&
+              data[(p + W) * 4 + 3]
+            )
+              continue;
+            orilla += 1;
+            const dF = Math.hypot(
+              data[p * 4]! - F[0]!,
+              data[p * 4 + 1]! - F[1]!,
+              data[p * 4 + 2]! - F[2]!,
+            );
+            if (dF < DISTANCIA_DE_HALO) pareceFondo += 1;
+          }
+        halo = orilla ? pareceFondo / orilla : 0;
+      } else halo = 0;
+    }
+    if (r.svg) conVector += 1;
+    linea += ` ${m ? `${m.izq}/${m.der}/${m.arriba}/${m.abajo}`.padEnd(17) : "—".padEnd(17)} ${halo.toFixed(2)}   ${binario ? "sí" : "NO"}    ${r.svg ? `${r.anchoMm!.toFixed(0)}×${r.altoMm!.toFixed(0)} mm`.padEnd(17) : "SIN (declarado)  "} ${Math.round(ms).toString().padStart(5)}`;
+    console.log(linea);
+    comprobar(
+      `${caso.id}: sale recortado al contorno, margen parejo y centrado`,
+      r.estado !== "volver-a-tomar" && a !== null && parejo,
+      m ? `márgenes ${m.izq}/${m.der}/${m.arriba}/${m.abajo} px` : r.volverATomar.join(" "),
+    );
+    comprobar(
+      `${caso.id}: fondo transparente de alfa binario, sin halo (≤ ${HALO_MAXIMO * 100} % de la orilla del color del fondo)`,
+      binario && halo <= HALO_MAXIMO,
+      `halo ${halo.toFixed(2)}`,
+    );
+    comprobar(
+      `${caso.id}: vector SIEMPRE, o el motivo declarado`,
+      r.svg !== null || (r.estado === "sin-vector" && Boolean(r.motivoSinVector)),
+      r.svg ? "" : (r.motivoSinVector ?? ""),
+    );
+    if (r.svg) {
+      const mm = /width="([\d.]+)mm"\s+height="([\d.]+)mm"/.exec(r.svg);
+      comprobar(`${caso.id}: el SVG declara su medida en mm`, mm !== null);
+    }
+  }
+  console.log(
+    `\n  Pipeline:${conVector}/${aptos} fotos que alcanzan salieron con vector; ${ejecutar ? "con la red de verdad" : "sin modelo: sólo el clásico"}. Costo externo: 0.`,
+  );
+}
 
 /* ── 3. Fotos reales ────────────────────────────────────────────────────── */
 

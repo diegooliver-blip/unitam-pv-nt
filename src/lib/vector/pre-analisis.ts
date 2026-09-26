@@ -2482,7 +2482,11 @@ function analizar(
     problemas.push(problema("sombra-dura"));
     confianza *= 0.9;
   }
-  if (elegido.soporte === "superficie" && textura > 2) {
+  /* SIN RECTÁNGULO NO HAY REFERENCIA, tenga textura o no. Antes sólo se
+   * avisaba sobre tela (`textura > 2`), y un logotipo impreso en una lona lisa
+   * fotografiada de ladito salía «apta» con la proporción sin verificar
+   * (`natural-lona`, banco de fotos malas, 2026-09-25). */
+  if (elegido.soporte === "superficie") {
     problemas.push(problema("sin-referencia"));
     confianza *= 0.9;
   }

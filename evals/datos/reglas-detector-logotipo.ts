@@ -534,6 +534,42 @@ if (!ejecutorReal) {
     "con la red de verdad, no se pierde ningún caso que el clásico resolvía",
     filas.every((f) => !f.sin.acierto || f.red!.acierto),
   );
+
+  /* FOTOS NATURALES: el logotipo directo sobre pared o tela, sin rectángulo
+   * alrededor. Es donde la red tiene que ganar algo o no vale su carga. */
+  const naturales = CASOS.map((c, i) => ({ c, f: filas[i]! })).filter(
+    ({ c }) => c.soporte === "natural",
+  );
+  const sinN = naturales.filter(({ f }) => f.sin.acierto).length;
+  const redN = naturales.filter(({ f }) => f.red!.acierto).length;
+  console.log(
+    `
+  Fotos naturales (${naturales.length}): sin red ${sinN}/${naturales.length} aciertos, IoU medio ${media(naturales.map(({ f }) => f.sin.iou)).toFixed(3)}; con red ${redN}/${naturales.length}, IoU medio ${media(naturales.map(({ f }) => f.red!.iou)).toFixed(3)}.`,
+  );
+  for (const { c, f } of naturales)
+    console.log(
+      `    ${c.id.padEnd(19)} sin red IoU ${f.sin.iou.toFixed(2)} ${f.sin.veredicto.padEnd(15)} | con red IoU ${f.red!.iou.toFixed(2)} ${f.red!.veredicto}`,
+    );
+  comprobar(
+    "hay al menos 3 fotos naturales en el banco (sin rectángulo alrededor)",
+    naturales.length >= 3,
+    String(naturales.length),
+  );
+  comprobar(
+    "con la red, todas las fotos naturales salen recortadas y con reservas declaradas",
+    naturales.every(({ f }) => f.red!.acierto && f.red!.veredicto === "con-reservas"),
+  );
+  comprobar(
+    "lo que sólo la red puede ubicar, sin red se rechaza honesto (no sale un recorte malo)",
+    naturales
+      .filter(({ c }) => c.requiereRed)
+      .every(({ f }) => f.sin.veredicto === "volver-a-tomar"),
+  );
+  comprobar(
+    "la red gana al menos una foto natural que el clásico solo no resolvía",
+    redN > sinN,
+    `${redN} vs ${sinN}`,
+  );
 }
 
 console.log(fallas === 0 ? "\nTodo en verde.\n" : `\n${fallas} falla(s).\n`);
