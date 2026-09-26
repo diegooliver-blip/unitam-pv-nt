@@ -93,6 +93,16 @@ type Props = {
    *  enseñaba un arte que el sistema ya había trabajado, y AJUSTAR LOGOTIPO
    *  parecía no hacer nada —que es el reporte que llegó de mostrador—. */
   crudo?: string | undefined;
+  /** LO QUE HIZO EL SISTEMA, EN IMAGEN. `original` es la foto como llegó y
+   *  `limpio` el logotipo que dejó el pipeline (`prepararLogotipo`):
+   *  recortado al contorno, sin fondo y centrado. Con los dos, la previa
+   *  enseña el antes contra el después; sin `limpio`, sólo el antes. */
+  original?: string | null;
+  limpio?: string | null;
+  /** QUÉ VOLVER A TOMAR, cuando la foto no alcanza. Si trae algo, va EN
+   *  LUGAR de la foto cruda: no se enseña como recibido un arte que no sirve
+   *  ni se inventa un recorte. */
+  volverATomar?: readonly string[];
   /** Se avisa en cuanto el sistema termina de leer, ANTES de que nadie
    *  confirme: lo que ya se leyó no se tira porque la pantalla se cierre. */
   onLeido?: (mapa: Mapa) => void;
@@ -122,6 +132,9 @@ export function AsiLlego({
   enLinea = false,
   src,
   crudo,
+  original = null,
+  limpio = null,
+  volverATomar = [],
   onLeido,
   onConfirmar,
   onAjustarHilos,
@@ -177,7 +190,8 @@ export function AsiLlego({
   /** Lo que se enseña como «así llegó»: el crudo si lo hay, y si no el mismo
    *  arte del que se leen los colores —quien no nos pase el crudo no se queda
    *  sin previa—. */
-  const comoLlego = crudo ?? src;
+  const comoLlego = original ?? crudo ?? src;
+  const hayQueRepetir = volverATomar.length > 0;
 
   useEffect(() => {
     let vivo = true;
@@ -328,18 +342,65 @@ export function AsiLlego({
         >
           {/* ═══ EL ARTE, GRANDE ═════════════════════════════════════ */}
           <section className="min-w-0">
-            <p className="text-[11px] font-bold tracking-[0.16em] text-muted-foreground uppercase">
-              Así lo subió el cliente
-            </p>
-
-            <div className="mt-2.5 grid aspect-[4/3] w-full place-items-center overflow-hidden rounded-3xl border border-border bg-[repeating-conic-gradient(#0000_0_25%,#8881_0_50%)_50%/18px_18px] p-5 shadow-[var(--shadow-soft)] sm:p-8">
-              <img
-                src={comoLlego}
-                alt="Logotipo que subió el cliente"
-                data-testid="previa-recibida"
-                className="aterriza max-h-full max-w-full object-contain"
-              />
-            </div>
+            {hayQueRepetir ? (
+              /* LA FOTO NO ALCANZA. En lugar de enseñarla cruda, se dice qué
+               * repetir, en palabras para el cliente. Sin recorte inventado. */
+              <div
+                data-testid="volver-a-tomar"
+                role="alert"
+                className="rounded-3xl border-2 border-warning bg-warning/10 p-5 sm:p-6"
+              >
+                <p className="flex items-center gap-2 text-[15px] font-bold text-foreground">
+                  <TriangleAlert className="size-5 shrink-0 text-warning-foreground" aria-hidden />
+                  Hay que volver a tomar la foto
+                </p>
+                <ul className="mt-3 list-disc space-y-1.5 pl-5 text-[14px] leading-relaxed text-foreground">
+                  {volverATomar.map((q) => (
+                    <li key={q} data-testid="volver-a-tomar-motivo">
+                      {q}
+                    </li>
+                  ))}
+                </ul>
+                <p className="mt-3 text-[12px] leading-snug text-muted-foreground">
+                  Con esta foto el sistema no puede sacar el logotipo sin inventarlo.
+                </p>
+              </div>
+            ) : (
+              <div
+                className={`grid gap-3 ${limpio ? "@lg:grid-cols-2" : ""}`}
+                data-testid="antes-y-despues-recepcion"
+                data-con-limpio={limpio ? "si" : "no"}
+              >
+                <figure className="min-w-0">
+                  <figcaption className="text-[11px] font-bold tracking-[0.16em] text-muted-foreground uppercase">
+                    {limpio ? "Así llegó" : "Así lo subió el cliente"}
+                  </figcaption>
+                  <div className="mt-2.5 grid aspect-[4/3] w-full place-items-center overflow-hidden rounded-3xl border border-border bg-[repeating-conic-gradient(#0000_0_25%,#8881_0_50%)_50%/18px_18px] p-5 shadow-[var(--shadow-soft)] sm:p-8">
+                    <img
+                      src={comoLlego}
+                      alt="Logotipo que subió el cliente"
+                      data-testid="previa-recibida"
+                      className="aterriza max-h-full max-w-full object-contain"
+                    />
+                  </div>
+                </figure>
+                {limpio && (
+                  <figure className="min-w-0">
+                    <figcaption className="text-[11px] font-bold tracking-[0.16em] text-success uppercase">
+                      Así lo dejamos
+                    </figcaption>
+                    <div className="mt-2.5 grid aspect-[4/3] w-full place-items-center overflow-hidden rounded-3xl border border-success/50 bg-[repeating-conic-gradient(#0000_0_25%,#8881_0_50%)_50%/18px_18px] p-5 shadow-[var(--shadow-soft)] sm:p-8">
+                      <img
+                        src={limpio}
+                        alt="Logotipo recortado, sin fondo y centrado"
+                        data-testid="previa-limpia"
+                        className="aterriza max-h-full max-w-full object-contain"
+                      />
+                    </div>
+                  </figure>
+                )}
+              </div>
+            )}
 
             {/* ── LAS CUATRO PASTILLAS DEL ARCHIVO ────────────────────
              * Lo que se puede afirmar del arte sin tocarlo. Como pastillas y
