@@ -21,6 +21,7 @@ import { porqueDe } from "@/lib/porque-del-ajuste";
 import { motivoNoSePudoLeer } from "@/lib/formato-para-el-erp";
 import { PreviaDelAro } from "@/components/erp/PreviaDelAro";
 import type { PreAnalisis } from "@/lib/vector/pre-analisis";
+import { prepararLogotipo, type LogotipoPreparado } from "@/lib/vector/preparar-logotipo";
 
 /** El damero de "esto es transparencia", con los tokens de siempre. Si el
  *  PNG de verdad se quedó sin fondo, aquí se ve a cuadros; si no, se ve liso
@@ -198,11 +199,25 @@ export function AjustarLogotipo({
    * vuelve a oprimir, pasa lo mismo, y no hay nada que leer: ni un error, ni un
    * aviso, ni una pista. Un sistema que no puede hacer algo tiene que decirlo. */
   const [noSePudo, setNoSePudo] = useState<string | null>(null);
+  /* EL PIPELINE DE LA FOTO (`prepararLogotipo`): el mismo punto de entrada que
+   * usan el pedido y el portal. Corre junto a la medición del ERP y enseña lo
+   * que hizo con la foto —original contra el recorte limpio y centrado— o, si
+   * la foto no alcanza, qué volver a tomar. Si falla, la medición sigue y se
+   * dice por qué. */
+  const [preparado, setPreparado] = useState<LogotipoPreparado | null>(null);
+  const [pipelineRoto, setPipelineRoto] = useState<string | null>(null);
 
   async function ajustar() {
     setTrabajando(true);
     setNoSePudo(null);
     setMedidaOriginal(null);
+    setPreparado(null);
+    setPipelineRoto(null);
+    const pipeline = prepararLogotipo(src, { posicion })
+      .then((p) => setPreparado(p))
+      .catch((e: unknown) =>
+        setPipelineRoto(e instanceof Error ? e.message : "El pipeline de la foto no terminó."),
+      );
     try {
       const hecho = await ajustarLogotipo(src, {
         tipo,
@@ -222,6 +237,8 @@ export function AjustarLogotipo({
        * parada frente al cliente. */
       setNoSePudo(motivoNoSePudoLeer());
     } finally {
+      /* Los dos corren a la vez; la pantalla enseña los dos juntos. */
+      await pipeline;
       setTrabajando(false);
     }
   }
@@ -470,6 +487,8 @@ export function AjustarLogotipo({
           </h3>
 
           {r.preAnalisis && <DiagnosticoDeLaFoto pre={r.preAnalisis} foto={r.original} />}
+
+          <LoQueHizoElPipeline preparado={preparado} roto={pipelineRoto} />
 
           {/* Antes y después, para que se valide de un vistazo. El contorno
            * detectado se dibuja ENCIMA del resultado: es la prueba de que el
@@ -1042,5 +1061,87 @@ function PasoDeBitacora({ paso, indice }: { paso: string; indice: number }) {
         </div>
       </div>
     </li>
+  );
+}
+
+/** LO QUE HIZO EL PIPELINE CON LA FOTO: la original contra el logotipo solo,
+ *  sin fondo y centrado con margen parejo. Si la foto no alcanzó, no se
+ *  inventa un recorte: se dice qué volver a tomar. */
+function LoQueHizoElPipeline({
+  preparado,
+  roto,
+}: {
+  preparado: LogotipoPreparado | null;
+  roto: string | null;
+}) {
+  if (roto) {
+    return (
+      <p
+        data-testid="pipeline-roto"
+        className="mt-3 rounded-xl border border-warning/60 bg-card p-3 text-xs text-foreground"
+      >
+        El recorte automático no terminó: {roto}
+      </p>
+    );
+  }
+  if (!preparado) return null;
+  if (preparado.estado === "volver-a-tomar" || !preparado.imagenes.final) {
+    return (
+      <section
+        data-testid="pipeline-volver-a-tomar"
+        className="mt-3 rounded-xl border-2 border-warning/60 bg-card p-3"
+      >
+        <h4 className="font-marca text-base font-semibold text-foreground">
+          Hay que volver a tomar la foto
+        </h4>
+        <ul className="mt-1 list-disc space-y-1 pl-5 text-xs text-foreground">
+          {preparado.volverATomar.map((v) => (
+            <li key={v}>{v}</li>
+          ))}
+        </ul>
+      </section>
+    );
+  }
+  return (
+    <section data-testid="pipeline-del-logotipo" data-estado={preparado.estado} className="mt-3">
+      <h4 className="font-marca text-base font-semibold text-foreground">
+        Lo que hizo el sistema con la foto
+      </h4>
+      <div className="mt-2 grid grid-cols-2 gap-4">
+        <figure>
+          <figcaption className="mb-1 text-[11px] font-bold text-muted-foreground uppercase">
+            Como llegó
+          </figcaption>
+          <div className="relative h-40 w-full overflow-hidden rounded-xl border border-border bg-card">
+            <img
+              src={preparado.imagenes.original}
+              alt="La foto como llegó"
+              className="absolute inset-0 h-full w-full object-contain p-2"
+            />
+          </div>
+        </figure>
+        <figure>
+          <figcaption className="mb-1 text-[11px] font-bold text-muted-foreground uppercase">
+            Recortado, sin fondo y centrado
+          </figcaption>
+          <div
+            className="relative h-40 w-full overflow-hidden rounded-xl border border-border"
+            style={DAMERO_TRANSPARENCIA}
+          >
+            <img
+              data-testid="pipeline-final"
+              src={preparado.imagenes.final}
+              alt="El logotipo recortado, sin fondo y centrado"
+              className="absolute inset-0 h-full w-full object-contain p-2"
+            />
+          </div>
+        </figure>
+      </div>
+      {preparado.estado === "sin-vector" && preparado.motivoSinVector && (
+        <p className="mt-1 text-[11px] leading-snug text-warning-foreground">
+          Sin vector: {preparado.motivoSinVector}
+        </p>
+      )}
+    </section>
   );
 }
