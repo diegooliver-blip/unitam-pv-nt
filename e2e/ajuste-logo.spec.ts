@@ -1,5 +1,13 @@
 import { expect, test, type Page } from "@playwright/test";
 
+/* EL CAMINO AUTOMÁTICO VA PRIMERO. Al subir la foto el sistema la prepara
+ * solo (estación → resultado); el compilador manual que prueban estos casos
+ * se abre con «Corregir algo». */
+async function abrirCorreccion(page: Page) {
+  await expect(page.getByTestId("resultado-del-logotipo")).toBeVisible({ timeout: 45_000 });
+  await page.getByRole("button", { name: "Corregir algo" }).click();
+}
+
 /* El ajuste del logotipo contra las reglas del ERP, en el navegador.
  *
  * Lo que se demuestra: el mismo arte del mismo cliente NO queda igual ni cuesta
@@ -34,6 +42,7 @@ async function conLogotipoMedido(page: Page) {
     mimeType: "image/png",
     buffer: Buffer.from(d.split(",")[1]!, "base64"),
   });
+  await abrirCorreccion(page);
   await page.getByLabel("Nombre del logotipo").fill("PRUEBA DE AJUSTE");
   await page.getByRole("button", { name: "AJUSTAR LOGOTIPO" }).click();
   await expect(page.getByText(/logotipo ajustado/i)).toBeVisible({ timeout: 15000 });

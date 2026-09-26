@@ -21,6 +21,19 @@ import { AjusteDelLogotipo } from "@/components/erp/AjusteDelLogotipo";
 import type { AjusteDeLogotipo } from "@/lib/ajuste-logo";
 import type { MapaDeHilos as Mapa } from "@/lib/hilos-mapa";
 import type { Resultado } from "@/lib/logo-imagen";
+import { POSICION_DEFAULT } from "@/lib/bordado";
+import { motivoNoSePudoLeer } from "@/lib/formato-para-el-erp";
+import type { LogotipoPreparado } from "@/lib/vector/preparar-logotipo";
+import { EstacionDeBordado } from "@/components/erp/bordado/portal/automatico/EstacionDeBordado";
+import { ResultadoDelLogotipo } from "@/components/erp/bordado/portal/automatico/ResultadoDelLogotipo";
+import type { EtapaAutomatica } from "@/components/erp/bordado/portal/automatico/tipos";
+import {
+  cerrarPendientes,
+  conAviso,
+  etapasIniciales,
+  resultadoDeUnFallo,
+  resultadoDesdeElPipeline,
+} from "@/components/erp/bordado/portal/automatico/desde-el-pipeline";
 
 /* ═══════════════════════════════════════════════════════════════════════════
  * /logotipo · AJUSTE DEL BORDADO, de punta a punta
@@ -88,6 +101,82 @@ function Logotipo() {
    * estilo de bordado y sobre lo que el cliente firma. */
   const [corte, setCorte] = useState<EncuadreConfirmado | null>(null);
 
+  /* ── EL CAMINO AUTOMÁTICO, que es el de siempre ─────────────────────────
+   *
+   * El cliente sólo sube su logo —aquí mismo o por QR— y el sistema hace todo:
+   * `prepararLogotipo` avisa cada etapa en vivo (la estación la anima), luego
+   * corre el ajuste del ERP sobre el logotipo YA recortado
+   * (`ajustarParaElErpDesde`) y lee los hilos del final. Al terminar, el
+   * resultado queda a la vista por default. El compilador manual de antes
+   * («Prepáralo para bordar») sólo se abre con «Corregir algo». */
+  const [etapas, setEtapas] = useState<EtapaAutomatica[]>(etapasIniciales);
+  const [terminado, setTerminado] = useState(false);
+  const [preparado, setPreparado] = useState<LogotipoPreparado | null>(null);
+  const [fallo, setFallo] = useState<string | null>(null);
+  const [mapaAuto, setMapaAuto] = useState<Mapa | null>(null);
+  const [verResultado, setVerResultado] = useState(false);
+  const [corregir, setCorregir] = useState(false);
+  const alTerminar = useCallback(() => setVerResultado(true), []);
+  /* Si alguien ya usó el resultado del compilador manual, el ajuste
+   * automático que llegue tarde no lo pisa. */
+  const usadoAMano = useRef(false);
+  /* La posición con la que se ajusta sale de «De qué tamaño queda, y dónde»;
+   * se lee de una ref para que moverla no vuelva a correr el pipeline. */
+  const posicionActual = useRef<string>(POSICION_DEFAULT.clave);
+  posicionActual.current = ajuste?.posicion.clave ?? POSICION_DEFAULT.clave;
+
+  useEffect(() => {
+    setEtapas(etapasIniciales());
+    setTerminado(false);
+    setPreparado(null);
+    setFallo(null);
+    setMapaAuto(null);
+    setVerResultado(false);
+    setCorregir(false);
+    usadoAMano.current = false;
+    if (!src) return;
+    let vivo = true;
+    void (async () => {
+      const { prepararLogotipo, ajustarParaElErpDesde, leerHilosDelLogotipo } =
+        await import("@/lib/vector/preparar-logotipo");
+      let logotipo: LogotipoPreparado;
+      try {
+        logotipo = await prepararLogotipo(src, {
+          posicion: posicionActual.current,
+          onEtapa: (a) => {
+            if (vivo) setEtapas((e) => conAviso(e, a));
+          },
+        });
+      } catch (e) {
+        if (!vivo) return;
+        setEtapas((x) => cerrarPendientes(x));
+        setFallo(e instanceof Error && e.message ? e.message : motivoNoSePudoLeer());
+        setTerminado(true);
+        return;
+      }
+      if (!vivo) return;
+      setEtapas((x) => cerrarPendientes(x));
+      setPreparado(logotipo);
+      setTerminado(true);
+      if (logotipo.estado === "volver-a-tomar") return;
+      /* El ajuste del ERP y los hilos, sobre el logotipo final. Lo que salga
+       * alimenta los apartados de abajo como si se hubiera tocado «Usar». */
+      const [r, m] = await Promise.all([
+        ajustarParaElErpDesde(logotipo, posicionActual.current).catch(() => null),
+        leerHilosDelLogotipo(logotipo).catch(() => null),
+      ]);
+      if (!vivo) return;
+      if (r && !usadoAMano.current) {
+        setResultado(r);
+        setListo(true);
+      }
+      setMapaAuto(m);
+    })();
+    return () => {
+      vivo = false;
+    };
+  }, [src]);
+
   /* ARTE NUEVO, TODO NUEVO. Aquí se limpiaban el resultado y la palomita,
    * pero no el corte, el ajuste ni los hilos: con el archivo B en pantalla
    * seguía el «Corte confirmado» de A, y la ficha imprimía la medida y los
@@ -110,6 +199,21 @@ function Logotipo() {
     lector.onload = () => nuevoArte(String(lector.result), f.name);
     lector.readAsDataURL(f);
   }
+
+  const resultadoAuto =
+    !terminado || !src
+      ? null
+      : preparado
+        ? resultadoDesdeElPipeline(preparado, etapas, {
+            medidaCm:
+              resultado?.anchoCm != null && resultado.altoCm != null
+                ? { ancho: resultado.anchoCm, alto: resultado.altoCm }
+                : null,
+            mapa: mapaAuto,
+          })
+        : fallo
+          ? resultadoDeUnFallo(src, etapas, fallo)
+          : null;
 
   /* EL NÚMERO SE CUENTA SOBRE LO QUE DE VERDAD SE PINTA. Cuatro de los seis
    * apartados son condicionales —no hay bastidor que acomodar sin arte
@@ -193,7 +297,11 @@ function Logotipo() {
             type="file"
             accept="image/*"
             aria-label="Subir el logotipo"
-            onChange={(e) => recibir(e.target.files?.[0])}
+            onChange={(e) => {
+              recibir(e.target.files?.[0]);
+              /* Para que «Subir otra foto» acepte también el mismo archivo. */
+              e.target.value = "";
+            }}
             className="sr-only"
           />
         </div>
@@ -201,21 +309,61 @@ function Logotipo() {
         {/* ═══ DERECHA · EL TRABAJO ══════════════════════════════════════ */}
         <div className="min-w-0 grid gap-7">
           {src && (
+            <Apartado titulo="Lo que hizo el sistema" n={paso()}>
+              {verResultado && resultadoAuto ? (
+                <>
+                  <ResultadoDelLogotipo
+                    {...resultadoAuto}
+                    onCorregir={() => setCorregir(true)}
+                    onOtraFoto={() => archivo.current?.click()}
+                  />
+                  {/* «Necesitamos otra foto» no trae «Corregir algo»: aquí, que
+                   * es la mesa de quien atiende, el compilador manual sigue
+                   * siendo la salida cuando no hay otra foto que tomar. */}
+                  {resultadoAuto.estado === "volver-a-tomar" && !corregir && (
+                    <button
+                      type="button"
+                      onClick={() => setCorregir(true)}
+                      className="touch press mt-3 inline-flex items-center gap-2 rounded-xl border-2 border-dashed border-border bg-background px-4 text-[13px] font-bold text-muted-foreground"
+                    >
+                      Corregir algo
+                    </button>
+                  )}
+                </>
+              ) : (
+                <EstacionDeBordado
+                  key={src}
+                  foto={src}
+                  etapas={etapas}
+                  terminado={terminado}
+                  /* Saltar sólo salta la animación: con el trabajo sin
+                   * terminar no hay resultado que enseñar. */
+                  {...(terminado ? { onSaltar: alTerminar } : {})}
+                  onListo={alTerminar}
+                />
+              )}
+            </Apartado>
+          )}
+
+          {src && corregir && (
             <Apartado titulo="Prepáralo para bordar" n={paso()}>
-              <AjustarLogotipo
-                key={src}
-                src={src}
-                onUsar={(r) => {
-                  setResultado(r);
-                  setListo(true);
-                  /* Otro resultado, otro corte por confirmar. */
-                  setCorte(null);
-                }}
-                onAjustarAMano={() => setEstudio(true)}
-                /* «¿Dónde va?» se pregunta UNA vez, en «De qué tamaño queda,
-                 * y dónde»; este panel sigue esa respuesta. */
-                lugarDeOtraSeccion={ajuste?.posicion.clave ?? null}
-              />
+              <div data-testid="compilador-manual">
+                <AjustarLogotipo
+                  key={src}
+                  src={src}
+                  onUsar={(r) => {
+                    usadoAMano.current = true;
+                    setResultado(r);
+                    setListo(true);
+                    /* Otro resultado, otro corte por confirmar. */
+                    setCorte(null);
+                  }}
+                  onAjustarAMano={() => setEstudio(true)}
+                  /* «¿Dónde va?» se pregunta UNA vez, en «De qué tamaño queda,
+                   * y dónde»; este panel sigue esa respuesta. */
+                  lugarDeOtraSeccion={ajuste?.posicion.clave ?? null}
+                />
+              </div>
             </Apartado>
           )}
 

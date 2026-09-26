@@ -1,5 +1,13 @@
 import { expect, test, type Page } from "@playwright/test";
 
+/* EL CAMINO AUTOMÁTICO VA PRIMERO. Al subir la foto el sistema la prepara
+ * solo (estación → resultado); el compilador manual que prueban estos casos
+ * se abre con «Corregir algo». */
+async function abrirCorreccion(page: Page) {
+  await expect(page.getByTestId("resultado-del-logotipo")).toBeVisible({ timeout: 45_000 });
+  await page.getByRole("button", { name: "Corregir algo" }).click();
+}
+
 /* De la foto del cliente al renglón del NT, en el navegador de verdad.
  *
  * Lo que se demuestra aquí, y es lo que hay que poder enseñarle a sistemas
@@ -57,6 +65,7 @@ test("el logotipo ajustado se convierte en un alta que el NT aceptaría", async 
   await lista(page);
   await subir(page, png);
 
+  await abrirCorreccion(page);
   await page.getByLabel("Nombre del logotipo").fill("MANTENIMIENTO Y MONTAJE");
   await page.getByRole("button", { name: "AJUSTAR LOGOTIPO" }).click();
   await expect(page.getByText(/logotipo ajustado/i)).toBeVisible({ timeout: 15000 });
@@ -99,6 +108,7 @@ test("los huecos que faltan se nombran, no se esconden", async ({ page }) => {
   await lista(page);
   await subir(page, png);
 
+  await abrirCorreccion(page);
   await page.getByLabel("Nombre del logotipo").fill("FERRETERIA JIMENEZ");
   await page.getByRole("button", { name: "AJUSTAR LOGOTIPO" }).click();
   await expect(page.getByText(/logotipo ajustado/i)).toBeVisible({ timeout: 15000 });

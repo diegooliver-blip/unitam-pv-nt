@@ -149,10 +149,18 @@ function Subir() {
               <Check className="size-8 text-success" strokeWidth={3} />
             </span>
             <h1 className="mt-4 font-display text-2xl font-semibold text-foreground">
-              Listo, ya se ve en la pantalla
+              {/* «Llegó» sólo cuando el almacén es el que consulta la tablet;
+               * sin almacén compartido se envió, pero no se puede afirmar. */}
+              {almacen && !almacen.compartido
+                ? "Listo, lo enviamos a la tablet"
+                : "Listo, tu logo ya llegó a la tablet"}
             </h1>
+            {/* EN EL CELULAR NO HAY MÁS QUE HACER: el recorte, el fondo, el
+             * vector y la vista bordada los hace la tablet sola, a la vista
+             * del cliente. Aquí sólo se confirma la entrega. */}
             <p className="mt-2 text-sm text-muted-foreground">
-              Puedes cerrar esta página. Si quieres cambiarlo, sube otra imagen.
+              Mira la pantalla de la sucursal: ahí se prepara solo para bordar. Puedes cerrar esta
+              página; si quieres cambiarlo, sube otra imagen.
             </p>
             {/* SUBIDA CORRECTA NO ES LO MISMO QUE ARTE ENTREGADO. Cuando el
              * servidor no tiene almacén compartido, esto se guardó en la

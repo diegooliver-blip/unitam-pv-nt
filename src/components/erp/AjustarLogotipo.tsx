@@ -244,7 +244,10 @@ export function AjustarLogotipo({
   }
 
   const dudoso = r !== null && r.confianza < CONFIANZA_MINIMA;
-  const sinNombre = descripcion.trim().length < 3;
+  /* EL NOMBRE YA NO SE PIDE. El logo del cliente entra sin nombre: el alta
+   * del NT lo lleva en la descripción y, si nadie lo escribe, se va vacía y
+   * así se ve en «Lo que queda registrado». Pedirlo aquí bloqueaba «Usar
+   * logotipo» por un dato que el cliente no trae. */
 
   /* MIENTRAS TRABAJA, un texto que dice QUÉ está pasando —no un spinner
    * mudo—, igual que el resto del sistema (Paso3Bordado). */
@@ -356,7 +359,8 @@ export function AjustarLogotipo({
         )}
         <label className="block">
           <span className="mb-1.5 block text-[11px] font-bold text-foreground">
-            Nombre del logotipo
+            Nombre del logotipo{" "}
+            <span className="font-normal text-muted-foreground">(opcional)</span>
           </span>
           <input
             value={descripcion}
@@ -839,7 +843,6 @@ export function AjustarLogotipo({
                  * reparos de arriba a la vista. Marcado, nunca en silencio. */}
                 <button
                   type="button"
-                  disabled={sinNombre}
                   onClick={() => onUsar(r)}
                   data-testid="usar-aunque-dudoso"
                   className="touch press inline-flex min-h-12 items-center gap-2 rounded-xl border-2 border-warning bg-card px-5 text-sm font-bold text-warning-foreground disabled:cursor-not-allowed disabled:opacity-50"
@@ -851,22 +854,12 @@ export function AjustarLogotipo({
             ) : (
               <button
                 type="button"
-                disabled={sinNombre}
                 onClick={() => onUsar(r)}
                 className="touch press cta-primario inline-flex min-h-12 items-center gap-2 rounded-xl px-6 text-base font-bold text-primary-foreground disabled:cursor-not-allowed disabled:bg-muted disabled:bg-none disabled:text-muted-foreground"
               >
                 <Check className="size-5" strokeWidth={3} />
                 Usar logotipo
               </button>
-            )}
-            {/* RESUMIDO A UNA LÍNEA: el porqué ("es como lo va a encontrar
-             * la próxima vez") ya lo explica el campo "Nombre del logotipo"
-             * de arriba con su placeholder; aquí solo hace falta decir qué
-             * falta para poder usarlo. */}
-            {!dudoso && sinNombre && (
-              <p className="self-center text-xs font-semibold text-warning-foreground">
-                Ponle nombre arriba para poder usarlo.
-              </p>
             )}
           </div>
         </section>

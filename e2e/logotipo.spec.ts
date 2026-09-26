@@ -1,5 +1,13 @@
 import { expect, test, type Page } from "@playwright/test";
 
+/* EL CAMINO AUTOMÁTICO VA PRIMERO. Al subir la foto el sistema la prepara
+ * solo (estación → resultado); el compilador manual que prueban estos casos
+ * se abre con «Corregir algo». */
+async function abrirCorreccion(page: Page) {
+  await expect(page.getByTestId("resultado-del-logotipo")).toBeVisible({ timeout: 45_000 });
+  await page.getByRole("button", { name: "Corregir algo" }).click();
+}
+
 /* NOTA · Las dos pruebas de OBSERVACIONES se retiraron el 2026-09-15.
  *
  * No se rompieron: el campo de observaciones se quitó de la pantalla a pedido
@@ -71,7 +79,8 @@ test("un logo con margen sale recortado, medido y clasificado", async ({ page })
   await subir(page, png);
   await expect(page.getByText(/logo recibido correctamente/i)).toBeVisible();
 
-  // El ERP no da de alta un logotipo sin nombre: es como se vuelve a encontrar.
+  // El nombre ya no se pide, pero si alguien lo escribe viaja en el alta.
+  await abrirCorreccion(page);
   await page.getByLabel("Nombre del logotipo").fill("MANTENIMIENTO Y MONTAJE");
   await page.getByRole("button", { name: "AJUSTAR LOGOTIPO" }).click();
   await expect(page.getByText(/logotipo ajustado/i)).toBeVisible({ timeout: 15000 });
@@ -80,19 +89,23 @@ test("un logo con margen sale recortado, medido y clasificado", async ({ page })
    * de 200x150 mide 199x149 porque el recorrido pasa POR los pixeles del borde.
    * El aro se elige solo —el mas chico donde quepa SIN pasarse del que admite
    * la posicion elegida— y de el sale la escala. */
-  await expect(page.getByText(/^\d+(\.\d)? × \d+(\.\d)? cm$/)).toBeVisible();
+  await expect(
+    page.getByTestId("compilador-manual").getByText(/^\d+(\.\d)? × \d+(\.\d)? cm$/),
+  ).toBeVisible();
   await expect(
     page.getByText(/el mas chico donde el logotipo cabe en esta posicion/i),
   ).toBeVisible();
   // 4 cm es Chico en bordado (tope 13).
-  await expect(page.getByText("Chico", { exact: true })).toBeVisible();
+  await expect(
+    page.getByTestId("compilador-manual").getByText("Chico", { exact: true }),
+  ).toBeVisible();
   /* Y el archivo sale en PNG con canal alfa, que es el formato del arte YA
    * DIGITALIZADO que el ERP tiene en produccion: se midieron 210 muestras del
    * blob y las 210 son PNG colorType 6. Antes esta prueba exigia JPG, y era
    * correcta para OTRO archivo -el crudo que sube mostrador, que alla si se
    * guarda aplanado y reescalado a 350 px-. Ver
    * conocimiento/logotipo/07-formato-del-arte.md. */
-  await expect(page.getByText(/PNG \d+ × \d+/)).toBeVisible();
+  await expect(page.getByTestId("compilador-manual").getByText(/PNG \d+ × \d+/)).toBeVisible();
 
   // La original sigue intacta al lado del resultado.
   await expect(page.getByRole("img", { name: "Original" })).toBeVisible();
@@ -148,6 +161,7 @@ test("un arte que llena el encuadre se encaja solo, no se rechaza", async ({ pag
   await subir(page, png);
   await expect(page.getByText(/logo recibido correctamente/i)).toBeVisible();
 
+  await abrirCorreccion(page);
   await page.getByLabel("Nombre del logotipo").fill("ARTE QUE LLENA EL ENCUADRE");
   await page.getByRole("button", { name: "AJUSTAR LOGOTIPO" }).click();
 
@@ -156,12 +170,16 @@ test("un arte que llena el encuadre se encaja solo, no se rechaza", async ({ pag
    * honestas -y las deja-, asi que el encabezado puede decir "hace falta
    * revisarlo" con toda razon. Lo que esta prueba defiende no es que el
    * resultado sea impecable: es que HAY resultado. */
-  await expect(page.getByText(/^\d+(\.\d)? × \d+(\.\d)? cm$/)).toBeVisible({ timeout: 15000 });
+  await expect(
+    page.getByTestId("compilador-manual").getByText(/^\d+(\.\d)? × \d+(\.\d)? cm$/),
+  ).toBeVisible({ timeout: 15000 });
 
   /* El encogimiento se DICE. Un ajuste que pasa en silencio es el que nadie
    * puede revisar: la vendedora tiene que poder contarle al cliente que su
    * logotipo se va a bordar mas chico de lo que lo mando, y cuanto. */
-  await expect(page.getByText(/se redujo al \d+ %/i)).toBeVisible();
+  await expect(
+    page.getByTestId("compilador-manual").getByText(/se redujo al \d+ %/i),
+  ).toBeVisible();
 
   /* Y el rechazo que motivo todo esto ya no aparece. Se busca la frase del
    * reparo, no el rotulo de la seccion: la seccion puede cambiar de nombre, el
@@ -179,7 +197,9 @@ test("un arte que llena el encuadre se encaja solo, no se rechaza", async ({ pag
   /* El claro de adentro del logotipo no se perforo: si se hubiera ido junto con
    * el margen blanco de afuera, el contorno habria salido partido en pedazos y
    * la bitacora lo diria. */
-  await expect(page.getByText(/sin tocar los claros de adentro/i)).toBeVisible();
+  await expect(
+    page.getByTestId("compilador-manual").getByText(/sin tocar los claros de adentro/i),
+  ).toBeVisible();
 });
 
 test("el tamaño cambia con la técnica, como en el sistema", async ({ page }) => {
@@ -197,6 +217,7 @@ test("el tamaño cambia con la técnica, como en el sistema", async ({ page }) =
   });
   await lista(page);
   await subir(page, png);
+  await abrirCorreccion(page);
   await page.getByLabel("Aro").selectOption("28");
   await page.getByRole("button", { name: "AJUSTAR LOGOTIPO" }).click();
   await expect(page.getByText(/logotipo ajustado|hace falta revisarlo/i)).toBeVisible({
@@ -231,6 +252,7 @@ test("una imagen sin logotipo se frena y se ofrece hacerlo a mano", async ({ pag
   });
   await lista(page);
   await subir(page, png);
+  await abrirCorreccion(page);
   await page.getByRole("button", { name: "AJUSTAR LOGOTIPO" }).click();
 
   await expect(page.getByText(/hace falta revisarlo/i)).toBeVisible({ timeout: 15000 });
@@ -254,13 +276,16 @@ test("el catálogo de hilos vacío se declara, no se inventa un color", async ({
   });
   await lista(page);
   await subir(page, png);
+  await abrirCorreccion(page);
   await page.getByRole("button", { name: "AJUSTAR LOGOTIPO" }).click();
   await expect(page.getByText(/logotipo ajustado/i)).toBeVisible({ timeout: 15000 });
 
   await expect(page.getByText(/todavía no tenemos el catálogo de colores de hilo/i)).toBeVisible();
 });
 
-test("sin nombre no se puede usar, aunque el ajuste haya salido bien", async ({ page }) => {
+/* ESTO AFIRMABA LO CONTRARIO: que sin nombre no se podía usar. Diego lo
+ * quitó: el cliente sólo sube su logo, y no se le pide nombre. */
+test("sin nombre también se puede usar", async ({ page }) => {
   await page.goto("/logotipo");
 
   const png = await pngDePrueba(page, {
@@ -274,15 +299,15 @@ test("sin nombre no se puede usar, aunque el ajuste haya salido bien", async ({ 
   });
   await lista(page);
   await subir(page, png);
+  await abrirCorreccion(page);
   await page.getByRole("button", { name: "AJUSTAR LOGOTIPO" }).click();
   await expect(page.getByText(/logotipo ajustado/i)).toBeVisible({ timeout: 15000 });
 
-  // El ajuste salio bien, pero el logotipo todavia no tiene nombre.
-  await expect(page.getByRole("button", { name: /usar logotipo/i })).toBeDisabled();
-  await expect(page.getByText(/ponle nombre arriba para poder usarlo/i)).toBeVisible();
-
-  await page.getByLabel("Nombre del logotipo").fill("FERRETERIA JIMENEZ");
+  // El ajuste salio bien y el logotipo no tiene nombre: se usa igual.
+  await expect(page.getByText(/ponle nombre arriba para poder usarlo/i)).toHaveCount(0);
   await expect(page.getByRole("button", { name: /usar logotipo/i })).toBeEnabled();
+  await page.getByRole("button", { name: /usar logotipo/i }).click();
+  await expect(page.getByText(/ya se puede usar en el pedido/i)).toBeVisible();
 });
 
 test("el QR está listo para que el cliente suba desde su celular", async ({ page }) => {
@@ -321,6 +346,7 @@ test("una PALABRA no se recorta a su primera letra", async ({ page }) => {
     return c.toDataURL("image/png");
   });
   await subir(page, png, "netflix.png");
+  await abrirCorreccion(page);
   await page.getByLabel("Nombre del logotipo").fill("NETFLIX");
   await page.getByRole("button", { name: "AJUSTAR LOGOTIPO" }).click();
   await expect(page.getByText(/logotipo ajustado|hace falta revisarlo/i)).toBeVisible({
@@ -332,7 +358,10 @@ test("una PALABRA no se recorta a su primera letra", async ({ page }) => {
 
   /* Y la prueba de fondo: la palabra es MUCHO mas ancha que alta. Si el sistema
    * se hubiera quedado con una letra, ancho y alto serian parecidos. */
-  const medida = await page.getByText(/^\d+(\.\d)? × \d+(\.\d)? cm$/).innerText();
+  const medida = await page
+    .getByTestId("compilador-manual")
+    .getByText(/^\d+(\.\d)? × \d+(\.\d)? cm$/)
+    .innerText();
   const [ancho, alto] = medida
     .replace(/ cm/, "")
     .split("×")
