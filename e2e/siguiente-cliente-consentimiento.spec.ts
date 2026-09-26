@@ -65,9 +65,9 @@ async function hastaElCierreConBordado(page: Page, cliente: string) {
     mimeType: "image/png",
     buffer: Buffer.from(png.split(",")[1]!, "base64"),
   });
-  await expect(page.getByTestId("recibimos-tu-logo")).toBeVisible({ timeout: 30_000 });
-  await page.getByTestId("recibimos-tu-logo").getByRole("button", { name: "Cerrar" }).click();
-  await expect(page.getByTestId("recibimos-tu-logo")).toHaveCount(0);
+  await expect(page.getByTestId("resultado-del-logotipo")).toBeVisible({ timeout: 60_000 });
+  await page.getByTestId("resultado-seguir").click();
+  await expect(page.getByTestId("resultado-del-logotipo")).toHaveCount(0);
 
   await page.getByRole("button", { name: /generar mi bordado personalizado/i }).click();
   const seguir = page.getByRole("button", { name: /ver desglose y firmar/i });

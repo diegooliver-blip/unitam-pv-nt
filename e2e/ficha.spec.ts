@@ -48,9 +48,9 @@ async function altaAbierta(page: Page) {
    * segundos de espera y una prueba roja que no lo esta. */
   await expect(async () => {
     await page.getByRole("button", { name: /es la primera vez/i }).click();
-    await expect(
-      page.getByPlaceholder(/nombre, empresa o escuela/i),
-    ).toBeVisible({ timeout: 2000 });
+    await expect(page.getByPlaceholder(/nombre, empresa o escuela/i)).toBeVisible({
+      timeout: 2000,
+    });
   }).toPass({ timeout: 20000 });
 }
 
@@ -77,7 +77,6 @@ test("el pedido dice qué le falta desde el primer momento, no al cerrar", async
    * la ficha, texto y voz a la vez (P2 de PresenciaReno)-, así que no se
    * busca un único elemento: se comprueba que la frase esté a la vista, sin
    * importar en cuál de las dos. */
-
 
   /* Y en cuanto el cliente queda asentado —tres gestos— la hoja enumera lo que
    * falta del PEDIDO, todavía en el momento de armar: que está vacío y que hay

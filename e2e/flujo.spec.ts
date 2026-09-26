@@ -114,9 +114,7 @@ test("ningún control interactivo baja de 44 px", async ({ page }) => {
   await page.getByRole("button", { name: /es la primera vez/i }).click();
   /* El alta ya no es una pantalla con título: es la primera pregunta de la
    * ficha, así que se espera a esa antes de medir. */
-  await expect(
-    page.getByPlaceholder(/nombre, empresa o escuela/i),
-  ).toBeVisible();
+  await expect(page.getByPlaceholder(/nombre, empresa o escuela/i)).toBeVisible();
 
   const chicos = await page.evaluate(() => {
     const fuera: string[] = [];

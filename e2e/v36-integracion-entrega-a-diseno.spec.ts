@@ -85,7 +85,7 @@ async function pedidoConBordado(page: Page, piezas = "25") {
     buffer: Buffer.from(png.split(",")[1]!, "base64"),
   });
 
-  await expect(page.getByTestId("recibimos-tu-logo")).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByTestId("resultado-del-logotipo")).toBeVisible({ timeout: 60_000 });
 }
 
 async function hastaElCierre(page: Page) {
@@ -138,13 +138,14 @@ test("un pedido cerrado con logotipo deja la ficha para Diseño, en milímetros"
    * perdía por el camino y la ficha salía diciendo «nadie pasó por la
    * pregunta» aunque alguien hubiera pasado. Se contesta aquí y se comprueba
    * abajo, en la confirmación del folio. */
-  const parada = page.getByTestId("fondo-en-la-recepcion");
-  await expect(parada).toBeVisible({ timeout: 30_000 });
-  await page.getByTestId("elegir-fondo-quitado").click();
+  /* Ya no hay parada del fondo en el camino: el sistema aplicó su propuesta
+   * y la anotó «por omisión». Lo que se comprueba abajo es que esa decisión
+   * llega a la ficha en vez de salir «nadie pasó por la pregunta». */
+  await expect(page.getByTestId("fondo-en-la-recepcion")).toHaveCount(0);
 
   /* La recepción del arte se cierra por su botón: lo que sigue es el pedido. */
-  await page.getByTestId("recibimos-tu-logo").getByRole("button", { name: "Cerrar" }).click();
-  await expect(page.getByTestId("recibimos-tu-logo")).toHaveCount(0);
+  await page.getByTestId("resultado-seguir").click();
+  await expect(page.getByTestId("resultado-del-logotipo")).toHaveCount(0);
 
   await hastaElCierre(page);
   await capturar(page, info, "1-antes-de-firmar");
@@ -189,9 +190,12 @@ test("un pedido cerrado con logotipo deja la ficha para Diseño, en milímetros"
    * pregunta— la ficha sale con pendientes, y los enseña. */
   await expect(page.getByTestId("pendientes-para-diseno")).toBeVisible();
 
-  /* LA CARPETA PARA WILCOM NO SE FINGE: sin vector no se arma, y la pantalla
-   * dice por qué en vez de ofrecer un zip vacío. */
-  await expect(page.getByTestId("sin-paquete")).toBeVisible();
+  /* LA CARPETA PARA WILCOM NO SE FINGE: con el vector que el camino
+   * automático dejó (pasó la compuerta) se ofrece; sin él no se arma, y la
+   * pantalla dice por qué en vez de ofrecer un zip vacío. */
+  await expect(
+    page.getByTestId("descargar-paquete").or(page.getByTestId("sin-paquete")).first(),
+  ).toBeVisible();
 
   /* Y LO QUE YA ESTABA SIGUE EN SU SITIO: imprimir y el PDF del cliente. */
   await expect(page.getByRole("button", { name: "Imprimir" })).toBeVisible();

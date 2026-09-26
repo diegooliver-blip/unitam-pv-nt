@@ -4,27 +4,21 @@ import { fileURLToPath } from "node:url";
 import { entrar } from "./entrar";
 
 /* ═══════════════════════════════════════════════════════════════════════════
- * EL CAMINO CORTO GANA UNA PARADA: LA DEL FONDO
+ * EL CAMINO CORTO ES UN SOLO TOQUE: SUBIR EL LOGO
  * ═══════════════════════════════════════════════════════════════════════════
  *
- * El camino corto —subir el arte y confirmar los hilos— nunca ve el portal, así
- * que por esa vía el recorte, el fondo y el vector los decidía el sistema solo.
- * De las tres, la que no puede seguir decidiéndose sola es EL FONDO: un cuadro
- * azul detrás de unas letras puede ser la cartulina sobre la que estaba pegado
- * el logotipo o puede ser el emblema entero, y desde los píxeles no se
- * distingue. Quitarle el fondo a un escudo lo destruye; dejárselo a un logotipo
- * sobre papel lo convierte en un rectángulo bordado de 8 cm.
- *
- * El recorte y el vector siguen automáticos por aquí a propósito: no son la
- * parte discutida, y quien quiera revisarlo todo entra al estudio, que ya tiene
- * sus tres paradas.
+ * Esta prueba afirmaba que el camino corto eran TRES toques —subir, decidir el
+ * fondo, «sí, son esos hilos»— con la parada del fondo sin preseleccionar. La
+ * decisión de producto cambió (lo pidió Diego): el cliente sólo sube su logo y
+ * el sistema hace todo. El fondo ya no se pregunta en el camino: se aplica la
+ * propuesta del sistema y se ANOTA como «propuesta aceptada por omisión», que
+ * es lo que la ficha imprime. Una persona lo cambia con «Corregir algo».
  *
  * LO QUE ESTA PRUEBA MIDE, Y NO DA POR SUPUESTO:
- *   1. Que son TRES toques, contados uno por uno, y no dos ni cuatro.
- *   2. Que el tap del fondo es PROPIO: no viene marcado y no se fusiona con
- *      «sí, son esos hilos», que se queda apagado hasta que alguien contesta.
- *   3. Que la decisión llega A DONDE LLEGA LA DEL ESTUDIO. Dos vías que
- *      producen fichas distintas del mismo trabajo son peor que no preguntar.
+ *   1. Que es UN toque, contado a mano: la foto. Ni fondo ni hilos piden nada.
+ *   2. Que la decisión del fondo llega A DONDE LLEGA LA DEL ESTUDIO: el portal
+ *      la enseña como ya decidida y el renglón del logotipo la dice.
+ *   3. Que corregirla sigue siendo posible, y entonces manda la persona.
  */
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -110,7 +104,7 @@ test.beforeEach(() => {
   test.slow();
 });
 
-test("el camino corto son tres toques y el del fondo es propio", async ({ page }, info) => {
+test("el camino corto es un toque y el fondo se decide por omisión", async ({ page }, info) => {
   await hastaElArte(page);
   const toques = contador();
 
@@ -123,58 +117,27 @@ test("el camino corto son tres toques y el del fondo es propio", async ({ page }
     buffer: Buffer.from(png.split(",")[1]!, "base64"),
   });
 
-  const panel = page.getByTestId("recibimos-tu-logo");
-  await expect(panel).toBeVisible({ timeout: 30_000 });
-  /* El sistema llega con el trabajo hecho: los colores salen solos, como antes.
-   * La parada nueva no le quita eso a nadie. */
-  await expect(page.getByTestId("hilos-detectados").locator("li").first()).toBeVisible({
-    timeout: 30_000,
-  });
+  await expect(page.getByTestId("estacion-de-bordado")).toBeVisible({ timeout: 10_000 });
+  await capturar(page, info, "1-la-estacion-trabajando");
+  const resultado = page.getByTestId("resultado-del-logotipo");
+  await expect(resultado).toBeVisible({ timeout: 60_000 });
 
-  /* ── LA PARADA ────────────────────────────────────────────────────────── */
-  const fondo = page.getByTestId("fondo-en-la-recepcion");
-  await expect(fondo).toBeVisible({ timeout: 30_000 });
-  /* LA RAZÓN, ESCRITA Y A LA VISTA: quien atiende está de pie frente a un
-   * cliente y tiene que poder leerla en voz alta. */
-  await expect(page.getByTestId("razon-del-fondo")).toBeVisible();
-  /* LAS DOS VERSIONES, LADO A LADO. No se le pide a nadie que imagine la que
-   * falta. */
-  await expect(page.getByTestId("version-conservado")).toBeVisible();
-  await expect(page.getByTestId("version-quitado")).toBeVisible();
+  /* NINGUNA PARADA: ni la del fondo ni la de los hilos. */
+  await expect(page.getByTestId("fondo-en-la-recepcion")).toHaveCount(0);
+  await expect(page.getByTestId("confirmar-hilos-recepcion")).toHaveCount(0);
 
-  /* NADA PRESELECCIONADO. Si una de las dos viniera marcada, la ficha diría que
-   * una persona decidió algo que nadie le preguntó. */
-  await expect(page.getByTestId("elegir-fondo-quitado")).toHaveAttribute("data-elegida", "no");
-  await expect(page.getByTestId("elegir-fondo-conservado")).toHaveAttribute("data-elegida", "no");
-  await expect(panel).toHaveAttribute("data-fondo", "");
+  /* UNO. El resultado se queda a la vista; seguir no es una confirmación. */
+  expect(toques.total).toBe(1);
 
-  /* Y NO SE FUSIONA CON «SÍ, SON ESOS HILOS»: mientras el fondo no se conteste,
-   * confirmar los hilos no cierra nada, y la pantalla dice qué falta. */
-  const confirmar = page.getByTestId("confirmar-hilos-recepcion");
-  await expect(confirmar).toBeDisabled();
-  await expect(page.getByTestId("falta-decidir-el-fondo")).toBeVisible();
-  await capturar(page, info, "1-la-parada-del-fondo-sin-contestar");
-
-  /* ── TOQUE 2 · DECIDIR EL FONDO ───────────────────────────────────────── */
-  await toques.toque(page.getByTestId("elegir-fondo-quitado"));
-  await expect(panel).toHaveAttribute("data-fondo", "quitado");
-  await expect(confirmar).toBeEnabled();
-  await capturar(page, info, "2-fondo-decidido");
-
-  /* ── TOQUE 3 · SÍ, SON ESOS HILOS ─────────────────────────────────────── */
-  await toques.toque(confirmar);
-  await expect(panel).toHaveCount(0);
-
-  /* TRES. Ni dos —que era decidir el fondo por el cliente— ni las tres paradas
-   * del estudio metidas en una pantalla que no es el estudio. */
-  expect(toques.total).toBe(3);
-
-  /* Y SE DICE SIN ABRIR NADA, en el renglón del logotipo. */
+  /* Y SE DICE SIN ABRIR NADA, en el renglón del logotipo, también después de
+   * seguir con el pedido. */
+  await expect(page.getByTestId("estado-logo-detalle")).toContainText(/fondo quitado/i);
+  await page.getByTestId("resultado-seguir").click();
   await expect(page.getByTestId("estado-logo")).toContainText(/fondo quitado/i);
-  await capturar(page, info, "3-tres-toques-y-el-pedido-sigue");
+  await capturar(page, info, "2-un-toque-y-el-resultado");
 });
 
-test("la decisión del camino corto llega a donde llega la del estudio", async ({ page }, info) => {
+test("la decisión por omisión llega a donde llega la del estudio", async ({ page }, info) => {
   await hastaElArte(page);
 
   const png = await artePng(page);
@@ -183,44 +146,27 @@ test("la decisión del camino corto llega a donde llega la del estudio", async (
     mimeType: "image/png",
     buffer: Buffer.from(png.split(",")[1]!, "base64"),
   });
-  await expect(page.getByTestId("hilos-detectados").locator("li").first()).toBeVisible({
-    timeout: 30_000,
-  });
+  await expect(page.getByTestId("resultado-del-logotipo")).toBeVisible({ timeout: 60_000 });
 
-  /* SE DECIDE CONTRA LA PROPUESTA, a propósito: es el caso que la ficha tiene
-   * que saber contar. El sistema propone quitar el fondo de una hoja blanca;
-   * quien atiende sabe que ese marco es parte del emblema y lo conserva. */
-  await expect(page.getByTestId("fondo-en-la-recepcion")).toBeVisible({ timeout: 30_000 });
-  await page.getByTestId("elegir-fondo-conservado").click();
-  await expect(page.getByTestId("recibimos-tu-logo")).toHaveAttribute("data-fondo", "conservado");
-
-  await page.getByTestId("confirmar-hilos-recepcion").click();
-  await expect(page.getByTestId("recibimos-tu-logo")).toHaveCount(0);
-
-  /* LA MISMA FICHA QUE LA DEL ESTUDIO. El estudio imprime lo que decidió una
-   * persona sobre el fondo en el acto 3; por el camino corto imprime lo mismo,
-   * en el mismo sitio y con las mismas palabras. Si sólo se imprimiera la del
-   * portal, quedarían dos vías con dos fichas del mismo trabajo. */
-  await page.getByTestId("paso-3").click();
-  await page.getByTestId("abrir-hilos").click();
+  /* «CORREGIR ALGO» ABRE EL ESTUDIO DE SIEMPRE, y el portal toma la decisión
+   * del camino automático como hecha: la enseña, no la vuelve a pedir. */
+  await page.getByTestId("resultado-corregir").click();
   await expect(page.getByTestId("estudio-de-bordado")).toBeVisible();
   await page.getByTestId("portal-del-logotipo").waitFor({ timeout: 30_000 });
   await page.getByTestId("confirmar-recorte").click();
-  /* EL FONDO NO SE PIDE DOS VECES. El portal toma la decisión de la recepción
-   * como hecha y sólo la enseña; corregirla es un «Cambiar» explícito. */
-  await expect(page.getByTestId("fondo-ya-decidido")).toHaveAttribute(
-    "data-decision",
-    "conservado",
-  );
+  await expect(page.getByTestId("fondo-ya-decidido")).toHaveAttribute("data-decision", "quitado");
+
+  /* Y CORREGIRLA ES UN «CAMBIAR» EXPLÍCITO: cuando el portal corre, manda la
+   * persona, en el mismo campo. */
   await page.getByTestId("cambiar-fondo").click();
   await page.getByTestId("elegir-fondo-quitado").click();
   await expect(page.getByTestId("parada-vector")).toBeVisible({ timeout: 45_000 });
-  await page.getByTestId("confirmar-vector").click();
+  const confirmar = page.getByTestId("confirmar-vector");
+  const seguir = page.getByTestId("seguir-sin-vectorizar");
+  await confirmar.or(seguir).first().click();
 
-  /* Y CUANDO EL PORTAL SÍ CORRE, MANDA ÉL: es la decisión más reciente sobre el
-   * mismo arte, tomada con el vector delante. Un solo campo, dos vías. */
   await page.getByTestId("pestana-resumen").click();
   await expect(page.getByTestId("arte-del-portal")).toContainText(/fondo/i);
   await expect(page.getByTestId("arte-del-portal")).toContainText(/quitado/i);
-  await capturar(page, info, "4-la-ficha-del-arte-en-el-estudio");
+  await capturar(page, info, "3-la-ficha-del-arte-en-el-estudio");
 });

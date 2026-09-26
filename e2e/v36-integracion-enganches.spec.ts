@@ -84,9 +84,9 @@ async function pedidoConBordado(page: Page, piezas = "25") {
     buffer: Buffer.from(png.split(",")[1]!, "base64"),
   });
 
-  await expect(page.getByTestId("recibimos-tu-logo")).toBeVisible({ timeout: 30_000 });
-  await page.getByTestId("recibimos-tu-logo").getByRole("button", { name: "Cerrar" }).click();
-  await expect(page.getByTestId("recibimos-tu-logo")).toHaveCount(0);
+  await expect(page.getByTestId("resultado-del-logotipo")).toBeVisible({ timeout: 60_000 });
+  await page.getByTestId("resultado-seguir").click();
+  await expect(page.getByTestId("resultado-del-logotipo")).toHaveCount(0);
 }
 
 /** Del bordado ya puesto hasta la pantalla del cierre, que es donde viven el
@@ -159,12 +159,14 @@ test("el ajuste del bordado abre en el portal y no en el acto 1", async ({ page 
   await page.getByTestId("confirmar-recorte").click();
   expect(await toques()).toBe(1);
 
-  await expect(page.getByTestId("razon-del-fondo")).toBeVisible();
-  await page.getByTestId("elegir-fondo-quitado").click();
-  expect(await toques()).toBe(2);
+  /* EL FONDO YA VIENE DECIDIDO: el camino automático aplicó la propuesta y
+   * la anotó por omisión. El portal la enseña con su «Cambiar» y NO la cuenta
+   * como un toque de la persona, porque no lo fue. */
+  await expect(page.getByTestId("fondo-ya-decidido")).toHaveAttribute("data-decision", "quitado");
+  expect(await toques()).toBe(1);
 
   await expect(page.getByTestId("parada-vector")).toBeVisible({ timeout: 45_000 });
-  expect(await toques()).toBe(2);
+  expect(await toques()).toBe(1);
 
   /* TOQUE 3 · y este cierra el portal, así que el contador se va con él: lo
    * que queda en pantalla ya no es el portal, es su resultado. */

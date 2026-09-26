@@ -316,11 +316,11 @@ export function EntregaADiseno({
                     </span>
                   ) : (
                     <span>
-                      Este logotipo no pasó por el portal del ajuste, así que nadie lo trazó y no
-                      hay vector que empaquetar. La ficha sí viaja completa, en el PDF y en el
-                      impreso. Para que salga la carpeta, hay que abrir{" "}
-                      <strong>AJUSTAR LOGOTIPO</strong> en el bordado y confirmar el recorte, el
-                      fondo y el vector.
+                      Este logotipo no tiene vector: no pasó por el camino automático ni por el
+                      portal del ajuste, así que no hay trazo que empaquetar. La ficha sí viaja
+                      completa, en el PDF y en el impreso. Para que salga la carpeta, hay que abrir{" "}
+                      <strong>Corregir algo</strong> en el bordado y confirmar el recorte, el fondo
+                      y el vector.
                     </span>
                   )}
                 </p>

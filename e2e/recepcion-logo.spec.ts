@@ -8,6 +8,12 @@ import { entrar } from "./entrar";
  * estudio de hilos existe para corregir, no para empezar.
  */
 
+/* El camino automático corre el pipeline completo en el hilo de la página:
+ * bajo tres workers, los 45 s por omisión no alcanzan. */
+test.beforeEach(() => {
+  test.slow();
+});
+
 async function hastaElPaso3(page: Page) {
   await entrar(page);
   /* EL TOQUE SE REINTENTA. El clic entra mientras React todavia hidrata: el
@@ -84,8 +90,13 @@ async function pasarPorElPortal(page: Page) {
   await expect(page.getByTestId("caja-del-recorte")).toBeVisible({ timeout: 30_000 });
   await page.getByTestId("confirmar-recorte").click();
 
-  await expect(page.getByTestId("razon-del-fondo")).toBeVisible();
-  await page.getByTestId("elegir-fondo-quitado").click();
+  /* EL FONDO YA VIENE DECIDIDO: el camino automático aplicó la propuesta del
+   * sistema y la anotó «por omisión». El portal la enseña con su «Cambiar»;
+   * si por algo no llegó, se contesta aquí como antes. */
+  const yaDecidido = page.getByTestId("fondo-ya-decidido");
+  const quitar = page.getByTestId("elegir-fondo-quitado");
+  await expect(yaDecidido.or(quitar).first()).toBeVisible();
+  if (!(await yaDecidido.isVisible())) await quitar.click();
 
   /* El trazo sale o no sale, y las dos salidas son legítimas: si sale se
    * confirma el vector; si no, se sigue con el recorte plano marcado
@@ -97,6 +108,24 @@ async function pasarPorElPortal(page: Page) {
   await confirmar.or(seguir).first().click();
 
   await expect(portal).toHaveCount(0);
+}
+
+/* EL CAMINO AUTOMÁTICO · la foto se trabaja sola y el resultado queda a la
+ * vista. Seguir es un toque; corregir abre el ajuste de siempre. */
+async function esperarResultado(page: Page) {
+  const r = page.getByTestId("resultado-del-logotipo");
+  await expect(r).toBeVisible({ timeout: 60_000 });
+  return r;
+}
+async function seguirDesdeElResultado(page: Page) {
+  await esperarResultado(page);
+  await page.getByTestId("resultado-seguir").click();
+  await expect(page.getByTestId("resultado-del-logotipo")).toHaveCount(0);
+}
+async function abrirDesdeElResultado(page: Page) {
+  await esperarResultado(page);
+  await page.getByTestId("resultado-corregir").click();
+  await expect(page.getByTestId("hilos-pantalla-completa")).toBeVisible();
 }
 
 async function subirArte(page: Page) {
@@ -120,53 +149,38 @@ async function subirArte(page: Page) {
   });
 }
 
-test("al subir el arte, el sistema saluda y ya trae los colores leídos", async ({ page }) => {
+test("al subir el arte, el sistema trabaja solo y deja el resultado a la vista", async ({
+  page,
+}) => {
   await hastaElPaso3(page);
   await subirArte(page);
 
-  const panel = page.getByTestId("recibimos-tu-logo");
-  await expect(panel).toBeVisible();
-  await expect(panel).toContainText("¡Recibimos tu logo!");
-  /* Se ve cómo lo subió, sin haberle pedido nada a nadie. */
-  await expect(page.getByTestId("previa-recibida")).toBeVisible();
+  /* LA ESTACIÓN, enseguida: nadie tocó nada después de subir. */
+  await expect(page.getByTestId("estacion-de-bordado")).toBeVisible({ timeout: 10_000 });
 
-  /* Y los colores salen SOLOS: nadie tocó "leer los colores". */
-  await expect(page.getByTestId("cuantos-hilos")).toContainText(/encontró/i);
-  const detectados = page.getByTestId("hilos-detectados").locator("li");
-  expect(await detectados.count()).toBeGreaterThanOrEqual(3);
-  await expect(detectados.first()).toContainText(/confianza (alta|media|baja)/);
+  /* Y AL TERMINAR, EL RESULTADO POR DEFAULT: así llegó, así lo dejamos, así se
+   * va a bordar. Los colores salen SOLOS y ya confirmados: nadie tocó «leer
+   * los colores» ni «sí, son esos hilos». */
+  const r = await esperarResultado(page);
+  await expect(r.locator(".br-tres figure")).toHaveCount(3);
+  expect(await r.locator(".br-muestra").count()).toBeGreaterThanOrEqual(3);
+  await expect(r.getByText("Qué hizo el sistema")).toBeVisible();
 
   /* ── Y NO TAPA EL PEDIDO ──────────────────────────────────────────────
    *
-   * ESTO AFIRMABA LO CONTRARIO: que el panel medía exactamente la pantalla. Era
-   * cierto y era la decisión de entonces —«ocupa la pantalla, no una tarjeta»—.
-   *
-   * La decisión cambió, y la pidió mostrador con estas palabras: «no me gusta
-   * que todo se haga en una ventana completamente externa al proceso del
-   * bordado, ¿por qué no puedo hacer todo en el mismo formulario pero
-   * presentado poco a poco?». Una pantalla completa encima tapa el cliente, las
-   * prendas y el total justo cuando hay que enseñárselos al cliente que está
-   * enfrente.
-   *
-   * Lo que se comprueba ahora es lo inverso: la recepción es un paso DENTRO del
-   * formulario, y la ficha del pedido sigue a la vista mientras se contesta. */
-  await expect(panel).toHaveAttribute("data-en-linea", "true");
-
+   * La recepción es un paso DENTRO del formulario —lo pidió mostrador: «¿por
+   * qué no puedo hacer todo en el mismo formulario pero presentado poco a
+   * poco?»—, y la ficha del pedido sigue a la vista mientras tanto. */
   const vp = page.viewportSize()!;
-  const caja = (await panel.boundingBox())!;
+  const caja = (await r.boundingBox())!;
   expect(caja.width).toBeLessThan(vp.width);
   await expect(page.getByTestId("ticket-del-pedido")).toBeVisible();
 });
 
-test("confirmar cierra; ajustar abre el estudio con el mapa ya puesto", async ({ page }) => {
+test("corregir algo abre el estudio con el mapa ya puesto", async ({ page }) => {
   await hastaElPaso3(page);
   await subirArte(page);
-  await expect(page.getByTestId("hilos-detectados").locator("li").first()).toBeVisible({
-    timeout: 30_000,
-  });
-
-  await page.getByTestId("ir-a-ajustar-hilos").click();
-  await expect(page.getByTestId("hilos-pantalla-completa")).toBeVisible();
+  await abrirDesdeElResultado(page);
 
   /* ABRE EN EL PORTAL, NO EN EL ACTO 1 — y los tres actos se ven pero no se
    * pueden tocar: si se pudiera saltar a «De qué color», la parada no sería
@@ -195,10 +209,7 @@ test("confirmar cierra; ajustar abre el estudio con el mapa ya puesto", async ({
 test("la técnica que viene puesta es bordado dry action", async ({ page }) => {
   await hastaElPaso3(page);
   await subirArte(page);
-  await page
-    .getByTestId("recibimos-tu-logo")
-    .getByRole("button", { name: /Cerrar/ })
-    .click();
+  await seguirDesdeElResultado(page);
   /* 7 de cada 10 pedidos la usan; traer otra obliga a cambiarla siempre.
    *
    * LO QUE SE COMPRUEBA ES QUE ESTÁ ELEGIDA, no de qué color se pinta, y esto
@@ -214,34 +225,26 @@ test("la técnica que viene puesta es bordado dry action", async ({ page }) => {
   await expect(elegida).toHaveAttribute("aria-pressed", "true");
 });
 
-test("el hilo se cambia ahí mismo, sin ir a otra pantalla", async ({ page }) => {
+test("el fondo y los hilos quedan decididos por omisión, y así se dice", async ({ page }) => {
   await hastaElPaso3(page);
   await subirArte(page);
-  const renglon = page.getByTestId("detectado-area-1");
-  await expect(renglon).toBeVisible({ timeout: 30_000 });
-  await expect(renglon).toHaveAttribute("data-origen", "sugerido");
+  await esperarResultado(page);
 
-  /* Corregir el hilo es la acción más común y era la más cara: había que
-   * cerrar, abrir el estudio y buscar. Ahora son dos toques y un término. */
-  await page.getByTestId("cambiar-area-1").click();
-  await page.getByTestId("buscar-area-1").fill("1147");
-  await page.getByTestId("elegir-1147").click();
-
-  await expect(renglon).toHaveAttribute("data-origen", "manual");
-  await expect(renglon).toContainText("1147");
-  await expect(renglon).toContainText(/elegido a mano/i);
+  /* NI LA PARADA DEL FONDO NI «SÍ, SON ESOS HILOS»: el sistema aplicó su
+   * propuesta. El renglón del logotipo lo dice sin abrir nada, y el portal lo
+   * enseña como ya decidido, con su «Cambiar». */
+  await expect(page.getByTestId("elegir-fondo-quitado")).toHaveCount(0);
+  await expect(page.getByTestId("estado-logo-detalle")).toContainText(/fondo/);
+  await page.getByTestId("resultado-corregir").click();
+  await page.getByTestId("portal-del-logotipo").waitFor({ timeout: 30_000 });
+  await page.getByTestId("confirmar-recorte").click();
+  await expect(page.getByTestId("fondo-ya-decidido")).toBeVisible();
 });
 
 test("el paso 3 dice en qué va el logotipo sin abrir nada", async ({ page }) => {
   await hastaElPaso3(page);
   await subirArte(page);
-  await expect(page.getByTestId("hilos-detectados").locator("li").first()).toBeVisible({
-    timeout: 30_000,
-  });
-  await page
-    .getByTestId("recibimos-tu-logo")
-    .getByRole("button", { name: /Cerrar/ })
-    .click();
+  await seguirDesdeElResultado(page);
   /* Cuántos hilos y cuánto cuesta la digitalización, en el renglón del
    * logotipo: antes había que entrar al estudio solo para enterarse. */
   await expect(page.getByTestId("estado-logo")).toContainText(/hilos/);
@@ -251,10 +254,7 @@ test("el paso 3 dice en qué va el logotipo sin abrir nada", async ({ page }) =>
 test("el bastidor enseña el arte real adentro, no un rectángulo", async ({ page }) => {
   await hastaElPaso3(page);
   await subirArte(page);
-  await expect(page.getByTestId("hilos-detectados").locator("li").first()).toBeVisible({
-    timeout: 30_000,
-  });
-  await page.getByTestId("ir-a-ajustar-hilos").click();
+  await abrirDesdeElResultado(page);
   await pasarPorElPortal(page);
   /* Un aro de 13 cm y un logotipo de 8 × 4 son dos números que no dicen nada
    * hasta que se ve uno dentro del otro. */
@@ -264,10 +264,7 @@ test("el bastidor enseña el arte real adentro, no un rectángulo", async ({ pag
 test("elegir el lugar no avanza solo: se pasa a los colores con un toque", async ({ page }) => {
   await hastaElPaso3(page);
   await subirArte(page);
-  await expect(page.getByTestId("hilos-detectados").locator("li").first()).toBeVisible({
-    timeout: 30_000,
-  });
-  await page.getByTestId("ir-a-ajustar-hilos").click();
+  await abrirDesdeElResultado(page);
   await pasarPorElPortal(page);
   await expect(page.getByTestId("pestana-donde")).toHaveAttribute("aria-current", "step");
 
@@ -297,13 +294,7 @@ test("el detalle de los bordados vive al lado de RENO, con el pedido completo", 
   await expect(detalle).toContainText(/Todavía no hay ningún bordado/i);
 
   await subirArte(page);
-  await expect(page.getByTestId("hilos-detectados").locator("li").first()).toBeVisible({
-    timeout: 30_000,
-  });
-  await page
-    .getByTestId("recibimos-tu-logo")
-    .getByRole("button", { name: /Cerrar/ })
-    .click();
+  await seguirDesdeElResultado(page);
 
   await expect(detalle).toContainText(/Bordados del pedido/i);
   await expect(detalle).toContainText(/talla/i);
@@ -323,10 +314,7 @@ async function anchoDibujado(page: Page): Promise<number> {
 async function abrirElEstudio(page: Page) {
   await hastaElPaso3(page);
   await subirArte(page);
-  await expect(page.getByTestId("hilos-detectados").locator("li").first()).toBeVisible({
-    timeout: 30_000,
-  });
-  await page.getByTestId("ir-a-ajustar-hilos").click();
+  await abrirDesdeElResultado(page);
   /* EL ESTUDIO ABRE EN EL PORTAL. Nada de lo que estas pruebas miden ocurre
    * antes de la parada, así que se recorre aquí, una sola vez, y cada prueba
    * empieza donde empezaba: en el acto 1, con el bastidor dibujado. */
@@ -478,7 +466,9 @@ test("una vez preparado el arte, el bastidor enseña el antes y el después", as
   await abrirElEstudio(page);
   await page.getByTestId("retocar-arte").click();
   const compilador = page.getByTestId("compilador-en-linea");
-  await compilador.getByPlaceholder(/Mantenimiento/i).fill("PRUEBA");
+  /* El nombre ya no se pide; si el campo sigue, es opcional. */
+  const nombre = compilador.getByPlaceholder(/Mantenimiento/i);
+  if (await nombre.count()) await nombre.fill("PRUEBA");
   await compilador.getByRole("button", { name: /^Ajustar logotipo$/i }).click();
   /* Con una imagen que llena el cuadro el recorte sale dudoso, que es el caso
    * de todos los dias: el arte preparado se usa igual, con el aviso puesto. */
@@ -495,7 +485,7 @@ test("una vez preparado el arte, el bastidor enseña el antes y el después", as
 
   /* Y el retoque NO es arte nuevo del cliente: no vuelve a saludar encima del
    * estudio ni tira la medida que el propio retoque acaba de fijar. */
-  await expect(page.getByTestId("recibimos-tu-logo")).toHaveCount(0);
+  await expect(page.getByTestId("resultado-del-logotipo")).toHaveCount(0);
 });
 
 test("al generar el ajuste, el bastidor lo enseña sin tener que aceptarlo", async ({ page }) => {
@@ -507,7 +497,9 @@ test("al generar el ajuste, el bastidor lo enseña sin tener que aceptarlo", asy
 
   await page.getByTestId("retocar-arte").click();
   const compilador = page.getByTestId("compilador-en-linea");
-  await compilador.getByPlaceholder(/Mantenimiento/i).fill("PRUEBA");
+  /* El nombre ya no se pide; si el campo sigue, es opcional. */
+  const nombre = compilador.getByPlaceholder(/Mantenimiento/i);
+  if (await nombre.count()) await nombre.fill("PRUEBA");
   await compilador.getByRole("button", { name: /^Ajustar logotipo$/i }).click();
 
   /* Ver el resultado dentro del aro ANTES de aceptarlo es el punto: el paso

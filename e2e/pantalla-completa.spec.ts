@@ -79,20 +79,14 @@ test("el ajuste del bordado pasa dentro del formulario, sin tapar el pedido", as
     buffer: Buffer.from(png.split(",")[1]!, "base64"),
   });
 
-  /* SUBIR EL ARTE ABRE «¡RECIBIMOS TU LOGO!», en línea. Se cierra con su propia
-   * X, y al cerrarla la entrevista avanza; para volver al logotipo se toca su
-   * renglón ya contestado, que es un toque. Eso es lo que hace falta para
-   * llegar a AJUSTAR LOGOTIPO, que es lo que esta prueba mide.
-   *
-  /* SE ESPERA A QUE ACABE DE LEER LOS COLORES ANTES DE CERRAR. No es cortesía
-   * con la prueba: el mapa de hilos que el estudio abre en el acto 2 es el que
-   * esta pantalla leyó. Cerrar la recepción a los dos segundos de subir el arte
-   * deja el mapa sin leer, y entonces el acto 2 pide leerlo a mano —que es lo
-   * correcto, pero no es lo que esta prueba mide—. */
-  await expect(page.getByTestId("hilos-detectados").locator("li").first()).toBeVisible();
+  /* SUBIR EL ARTE ABRE LA ESTACIÓN Y, AL TERMINAR, EL RESULTADO, en línea. Se
+   * sigue con «Listo, seguir» y la entrevista avanza; para volver al logotipo
+   * se toca su renglón ya contestado. Se espera el resultado porque el mapa de
+   * hilos que el estudio abre en el acto 2 es el que el camino automático leyó. */
+  await expect(page.getByTestId("resultado-del-logotipo")).toBeVisible({ timeout: 60_000 });
 
-  await page.getByTestId("recibimos-tu-logo").getByRole("button", { name: "Cerrar" }).click();
-  await expect(page.getByTestId("recibimos-tu-logo")).toHaveCount(0);
+  await page.getByTestId("resultado-seguir").click();
+  await expect(page.getByTestId("resultado-del-logotipo")).toHaveCount(0);
 
   await page.getByTestId("paso-3").click();
   await page.getByTestId("abrir-hilos").click();
@@ -119,8 +113,8 @@ test("el ajuste del bordado pasa dentro del formulario, sin tapar el pedido", as
   await expect(page.getByTestId("portal-del-logotipo")).toBeVisible({ timeout: 30_000 });
   await expect(page.getByTestId("caja-del-recorte")).toBeVisible({ timeout: 30_000 });
   await page.getByTestId("confirmar-recorte").click();
-  await expect(page.getByTestId("razon-del-fondo")).toBeVisible();
-  await page.getByTestId("elegir-fondo-quitado").click();
+  /* El fondo ya viene decidido por omisión desde el camino automático. */
+  await expect(page.getByTestId("fondo-ya-decidido")).toBeVisible();
   const confirmar = page.getByTestId("confirmar-vector");
   const seguir = page.getByTestId("seguir-sin-vectorizar");
   await expect(confirmar.or(seguir).first()).toBeVisible({ timeout: 45_000 });

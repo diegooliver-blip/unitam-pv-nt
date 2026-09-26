@@ -149,12 +149,12 @@ test("un pedido con el logotipo vectorizado entrega el paquete de Diseño en un 
     mimeType: "image/png",
     buffer: Buffer.from(png.split(",")[1]!, "base64"),
   });
-  await expect(page.getByTestId("recibimos-tu-logo")).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByTestId("resultado-del-logotipo")).toBeVisible({ timeout: 60_000 });
 
   /* La recepción se cierra por su botón: el vector NO sale de aquí, sale del
    * portal del estudio, y ese es justo el camino que esta prueba recorre. */
-  await page.getByTestId("recibimos-tu-logo").getByRole("button", { name: "Cerrar" }).click();
-  await expect(page.getByTestId("recibimos-tu-logo")).toHaveCount(0);
+  await page.getByTestId("resultado-seguir").click();
+  await expect(page.getByTestId("resultado-del-logotipo")).toHaveCount(0);
 
   /* ── EL ESTUDIO Y SUS TRES TOQUES ──────────────────────────────────────
    * Recorte, fondo y vector. Ninguno viene preseleccionado y ninguno se
@@ -168,8 +168,9 @@ test("un pedido con el logotipo vectorizado entrega el paquete de Diseño en un 
   await capturar(page, info, "1-portal-el-recorte");
   await page.getByTestId("confirmar-recorte").click();
 
-  await expect(page.getByTestId("parada-fondo")).toBeVisible();
-  await page.getByTestId("elegir-fondo-quitado").click();
+  /* EL FONDO YA VIENE DECIDIDO POR OMISIÓN desde el camino automático: el
+   * portal lo enseña con su «Cambiar» y no lo vuelve a pedir. */
+  await expect(page.getByTestId("fondo-ya-decidido")).toHaveAttribute("data-decision", "quitado");
 
   await expect(page.getByTestId("parada-vector")).toBeVisible({ timeout: 60_000 });
   await capturar(page, info, "2-portal-el-vector");
@@ -273,7 +274,7 @@ test("un pedido con el logotipo vectorizado entrega el paquete de Diseño en un 
  * esas palabras —y con el arreglo— en vez de ofrecer una carpeta que iría sin
  * el arte dentro. */
 
-test("sin pasar por el portal no se ofrece carpeta, y la pantalla dice cómo se arregla", async ({
+test("sin pasar por el portal, el camino automático ya deja arte para la carpeta", async ({
   page,
 }, info) => {
   await clienteYPrenda(page);
@@ -288,10 +289,8 @@ test("sin pasar por el portal no se ofrece carpeta, y la pantalla dice cómo se 
     mimeType: "image/png",
     buffer: Buffer.from(png.split(",")[1]!, "base64"),
   });
-  await expect(page.getByTestId("recibimos-tu-logo")).toBeVisible({ timeout: 30_000 });
-  await expect(page.getByTestId("fondo-en-la-recepcion")).toBeVisible({ timeout: 30_000 });
-  await page.getByTestId("elegir-fondo-quitado").click();
-  await page.getByTestId("recibimos-tu-logo").getByRole("button", { name: "Cerrar" }).click();
+  await expect(page.getByTestId("resultado-del-logotipo")).toBeVisible({ timeout: 60_000 });
+  await page.getByTestId("resultado-seguir").click();
 
   await page.getByRole("button", { name: /generar mi bordado personalizado/i }).click();
   const seguir = page.getByRole("button", { name: /ver desglose y firmar/i });
@@ -299,11 +298,16 @@ test("sin pasar por el portal no se ofrece carpeta, y la pantalla dice cómo se 
   await seguir.click();
   await firmarYLevantar(page);
 
+  /* ESTO AFIRMABA LO CONTRARIO: sin portal no había vector y la pantalla
+   * mandaba a AJUSTAR LOGOTIPO. Ahora el camino automático traza solo: si el
+   * vector pasó la compuerta sale la carpeta; si no, viaja «sin vectorizar» y
+   * se dice. Lo que ya NO puede pasar es el «nadie lo trazó» (sin-portal). */
   const aviso = page.getByTestId("sin-paquete");
-  await expect(aviso).toBeVisible();
-  await expect(aviso).toHaveAttribute("data-motivo", "sin-portal");
-  await expect(aviso).toContainText(/AJUSTAR LOGOTIPO/);
-  await expect(page.getByTestId("descargar-paquete")).toHaveCount(0);
+  const carpeta = page.getByTestId("descargar-paquete");
+  await expect(carpeta.or(aviso).first()).toBeVisible();
+  if (await aviso.isVisible()) {
+    await expect(aviso).not.toHaveAttribute("data-motivo", "sin-portal");
+  }
   /* Y la ficha sigue completa: lo que falta es el arte, no lo que se sabe de
    * él. */
   await expect(page.getByTestId("ficha-para-diseno")).toBeVisible();
