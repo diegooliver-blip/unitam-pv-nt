@@ -29,6 +29,8 @@ import { paletaColorThief, COLOR_COUNT_DEL_ERP, QUALITY_DEL_ERP } from "@/lib/co
 import { distanciaRgb, type Rgb } from "@/lib/logo-compilador";
 import { mascaraDe } from "@/lib/logo-trazo";
 import type { Mascara } from "@/lib/mascara";
+import { trazarConVtracer, type ParametrosVtracer } from "@/lib/vector/trazar-vtracer";
+import { estadoDelVtracer } from "@/lib/vector/vtracer-motor";
 
 /* ── 1. Los tipos ────────────────────────────────────────────────────────── */
 
@@ -66,7 +68,21 @@ export type Trazo = {
   descartes: readonly DescarteDeColor[];
   /** Cómo se decidieron los colores, en una línea. */
   motivoDeColor: string;
+  /** QUÉ MOTOR TRAZÓ. `vtracer` es la ruta base; `imagetracerjs-respaldo` sólo
+   *  entra si el WASM de vtracer no cargó o falló, y entonces
+   *  `motivoDelRespaldo` dice por qué. Nunca en silencio. */
+  motor: MotorDelTrazo;
+  motivoDelRespaldo?: string;
+  /** El motor con sus parámetros, en una línea (p. ej. «vtracer 1.0.0-alpha.4
+   *  (cutout, polygon)»). */
+  motorDetalle: string;
+  /** PRODUCTO (b): la imagen que se trazó, ya aplanada a la paleta de hilos
+   *  (cada píxel es un color de `paleta` o transparente). `null` cuando no
+   *  hubo paleta. Es la entrada exacta del trazador, no un recálculo. */
+  aplanado: { data: Uint8ClampedArray; width: number; height: number } | null;
 };
+
+export type MotorDelTrazo = "vtracer" | "imagetracerjs-respaldo";
 
 /* ── 2. El codo ──────────────────────────────────────────────────────────── */
 
@@ -596,6 +612,10 @@ export type OpcionesDeTrazado = {
   mascara?: Mascara;
   /** Fuerza el número de colores en vez de buscar el codo. */
   k?: number;
+  /** Parámetros de vtracer distintos de `PARAMETROS_VTRACER` (para medir). */
+  vtracer?: Partial<ParametrosVtracer>;
+  /** Fuerza el respaldo (para medir el antes/después). Se marca igual. */
+  soloRespaldo?: boolean;
 };
 
 /** El trazo completo: elegir k, aplanar a esos colores, y sacar los contornos.
@@ -626,10 +646,46 @@ export function trazar(
       aporte: eleccion.aporte,
       descartes: eleccion.descartes,
       motivoDeColor: eleccion.motivo,
+      motor: "vtracer",
+      motorDetalle: "sin trazar: no hubo colores",
+      aplanado: null,
     };
   }
 
   const plano = aplanarAPaleta(datos, ancho, alto, paleta, opciones);
+  const aplanado = { data: plano.data, width: ancho, height: alto };
+  const comun = {
+    anchoPx: ancho,
+    altoPx: alto,
+    paleta,
+    k: paleta.length,
+    aporte: eleccion.aporte,
+    descartes: eleccion.descartes,
+    motivoDeColor: eleccion.motivo,
+    aplanado,
+  };
+
+  /* LA RUTA BASE ES VTRACER, sobre la imagen ya aplanada. Si su WASM no está
+   * cargado o falla, se traza con imagetracerjs y el trazo lo declara. */
+  let motivoDelRespaldo: string;
+  if (opciones.soloRespaldo) {
+    motivoDelRespaldo = "Se pidió el respaldo a propósito (medición).";
+  } else {
+    try {
+      const vt = trazarConVtracer(
+        plano.data,
+        ancho,
+        alto,
+        paleta,
+        plano.pixelesPorColor,
+        opciones.vtracer,
+      );
+      if (vt) return { ...comun, capas: vt.capas, motor: "vtracer", motorDetalle: vt.motor };
+      motivoDelRespaldo = estadoDelVtracer().motivo;
+    } catch (e) {
+      motivoDelRespaldo = `vtracer falló al trazar: ${e instanceof Error ? e.message : String(e)}`;
+    }
+  }
 
   /* La paleta que ve imagetracer lleva, al final, el hueco: el color
    * transparente. Como cada píxel ya vale EXACTAMENTE uno de estos colores, la
@@ -679,14 +735,11 @@ export function trazar(
   }
 
   return {
-    anchoPx: ancho,
-    altoPx: alto,
-    paleta,
+    ...comun,
     capas,
-    k: paleta.length,
-    aporte: eleccion.aporte,
-    descartes: eleccion.descartes,
-    motivoDeColor: eleccion.motivo,
+    motor: "imagetracerjs-respaldo",
+    motivoDelRespaldo,
+    motorDetalle: `imagetracerjs (respaldo): ${motivoDelRespaldo}`,
   };
 }
 
