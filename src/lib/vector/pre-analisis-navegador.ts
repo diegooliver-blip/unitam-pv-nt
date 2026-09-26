@@ -59,7 +59,26 @@ export type FotoPreparada = {
   };
 };
 
-export async function prepararFoto(src: string): Promise<FotoPreparada> {
+/* UNA SOLA CORRIDA POR FOTO. `/logotipo` y Paso3 lanzan a la vez el pipeline
+ * (`prepararLogotipo`) y la medición del ERP (`ajustarLogotipo`), y los dos
+ * empiezan por aquí: sin esto el pre-análisis y el detector corrían dos veces
+ * sobre la misma foto. Se guarda la PROMESA, así que la segunda llamada espera a
+ * la primera en vez de repetirla. Es de sólo lectura: nadie muta el resultado.
+ * Se guardan las dos últimas fotos; un fallo no se guarda. */
+const CORRIDAS = new Map<string, Promise<FotoPreparada>>();
+const CORRIDAS_GUARDADAS = 2;
+
+export function prepararFoto(src: string): Promise<FotoPreparada> {
+  const guardada = CORRIDAS.get(src);
+  if (guardada) return guardada;
+  const corrida = correrPrepararFoto(src);
+  CORRIDAS.set(src, corrida);
+  while (CORRIDAS.size > CORRIDAS_GUARDADAS) CORRIDAS.delete(CORRIDAS.keys().next().value!);
+  corrida.catch(() => CORRIDAS.delete(src));
+  return corrida;
+}
+
+async function correrPrepararFoto(src: string): Promise<FotoPreparada> {
   if (/^data:application\/pdf/i.test(src)) throw new Error(MOTIVO_PDF);
   /* La red empieza a bajar YA, mientras se decodifica la foto: son segundos
    * que antes se perdían en fila. */

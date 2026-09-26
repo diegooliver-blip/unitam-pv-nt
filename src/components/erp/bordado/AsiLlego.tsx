@@ -99,6 +99,10 @@ type Props = {
    *  enseña el antes contra el después; sin `limpio`, sólo el antes. */
   original?: string | null;
   limpio?: string | null;
+  /** El recorte ENDEREZADO del pipeline, con su fondo propio (la tarjeta o el
+   *  papel), sin la mesa alrededor. Es la cara «Con fondo»; `limpio` es la
+   *  cara «Sin fondo». */
+  recorte?: string | null;
   /** QUÉ VOLVER A TOMAR, cuando la foto no alcanza. Si trae algo, va EN
    *  LUGAR de la foto cruda: no se enseña como recibido un arte que no sirve
    *  ni se inventa un recorte. */
@@ -134,6 +138,7 @@ export function AsiLlego({
   crudo,
   original = null,
   limpio = null,
+  recorte = null,
   volverATomar = [],
   onLeido,
   onConfirmar,
@@ -168,24 +173,37 @@ export function AsiLlego({
   const [decisionFondo, setDecisionFondo] = useState<"quitado" | "conservado" | null>(null);
   const [sinPropuesta, setSinPropuesta] = useState<string | null>(null);
 
+  /* LOS HILOS SE LEEN DEL LOGOTIPO, NO DE LA FOTO. Con el resultado del
+   * pipeline a la mano se lee el PNG final —recortado al contorno y sin
+   * fondo—: la foto cruda metía la mesa, y la madera salía como gris y morado
+   * en un logotipo que es sólo azul marino. Sin pipeline, el arte de siempre. */
+  const fuenteDeHilos = limpio ?? src;
+
   /* Corre solo. Es la diferencia entre un sistema que ayuda y uno que espera
    * que le pidan ayuda. */
   useEffect(() => {
     let vivo = true;
     setMapa(null);
     setFallo(false);
-    void leerColoresDelArte(src).then((m) => {
-      if (!vivo) return;
-      if (m) {
-        setMapa(m);
-        onLeido?.(m);
-      } else setFallo(true);
-    });
+    /* Si el PNG final no trae transparencia —un logotipo que llena todo su
+     * recorte—, la máquina de color toma las esquinas como papel y no ve
+     * nada: ahí se lee el arte de siempre en vez de enseñar cero hilos. */
+    void leerColoresDelArte(fuenteDeHilos)
+      .then((m) =>
+        (!m || m.areas.length === 0) && fuenteDeHilos !== src ? leerColoresDelArte(src) : m,
+      )
+      .then((m) => {
+        if (!vivo) return;
+        if (m) {
+          setMapa(m);
+          onLeido?.(m);
+        } else setFallo(true);
+      });
     return () => {
       vivo = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [src]);
+  }, [fuenteDeHilos]);
 
   /** Lo que se enseña como «así llegó»: el crudo si lo hay, y si no el mismo
    *  arte del que se leen los colores —quien no nos pase el crudo no se queda
@@ -208,15 +226,31 @@ export function AsiLlego({
    *
    * Y SI NO SE PUEDE SEPARAR, NO SE BLOQUEA: se dice y se sigue. Un archivo que
    * el sistema no sabe leer no puede dejar a un cliente esperando de pie. */
+  /* CON EL PIPELINE, LAS DOS CARAS SON SUYAS: «Sin fondo» es el PNG final
+   * transparente y «Con fondo» es el recorte enderezado con su fondo propio.
+   * Recortar otra vez la foto cruda enseñaba la mesa entera en las dos. La
+   * propuesta y su razón se calculan sobre ese recorte, que es donde el fondo
+   * que se discute —la tarjeta— todavía existe. */
+  const delPipeline = limpio != null && recorte != null ? { limpio, recorte } : null;
+  const fuenteDelFondo = delPipeline ? delPipeline.recorte : comoLlego;
+
   useEffect(() => {
     let vivo = true;
     setFondo(null);
     setDecisionFondo(null);
     setSinPropuesta(null);
-    cargarPixeles(comoLlego)
+    cargarPixeles(fuenteDelFondo)
       .then((px) => {
         if (!vivo) return;
         const p = proponer(px);
+        if (delPipeline) {
+          setFondo({
+            propuesta: p.fondo,
+            conFondo: delPipeline.recorte,
+            sinFondo: delPipeline.limpio,
+          });
+          return;
+        }
         if (!p.deteccion) {
           setSinPropuesta(
             "No se encontró ni una forma que separar del fondo en esta imagen: se sigue con el arte tal como llegó.",
@@ -241,7 +275,8 @@ export function AsiLlego({
     return () => {
       vivo = false;
     };
-  }, [comoLlego]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [fuenteDelFondo, delPipeline?.limpio]);
 
   /** UN TAP PROPIO, y no se fusiona con «sí, son esos hilos»: son dos cosas
    *  distintas —de qué está hecho el logotipo y qué se borda de él— y juntarlas

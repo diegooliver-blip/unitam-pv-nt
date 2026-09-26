@@ -2727,6 +2727,7 @@ function Logo({
              * alcanza, en lugar de la foto cruda va qué volver a tomar. */
             original={logotipo?.imagenes.original ?? null}
             limpio={logotipo?.imagenes.final ?? null}
+            recorte={logotipo?.imagenes.recorte ?? null}
             volverATomar={volverATomar}
             onLeido={setMapaLeido}
             onConfirmar={(m) => {
