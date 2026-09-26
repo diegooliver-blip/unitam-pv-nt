@@ -77,6 +77,7 @@ import {
 } from "@/components/flujo/ficha-del-pedido";
 import type { SalidaDelPortal } from "@/components/erp/bordado/portal/PortalDelLogotipo";
 import type { EleccionDelArte } from "@/lib/eleccion-del-arte";
+import type { LogotipoPreparado } from "@/lib/vector/preparar-logotipo";
 import {
   buscarPosicion,
   clavePosicion,
@@ -2054,7 +2055,27 @@ export type ArtePreparado = {
   puntos: number;
 };
 
-async function prepararElArte(src: string, posicionClave: string): Promise<ArtePreparado | null> {
+/** Lo que sale de preparar el arte: o el arte listo con las etapas del
+ *  pipeline en imagen, o la lista de qué volver a tomar. En «volver a tomar»
+ *  NO hay arte: no se inventa un recorte de una foto que no alcanza. */
+type ArteRecibido =
+  | { tipo: "listo"; arte: ArtePreparado | null; logotipo: LogotipoPreparado }
+  | { tipo: "volver-a-tomar"; volverATomar: string[]; logotipo: LogotipoPreparado };
+
+async function prepararElArte(src: string, posicionClave: string): Promise<ArteRecibido> {
+  /* EL PUNTO DE ENTRADA ÚNICO primero: pre-análisis, detector, recorte, fondo,
+   * centrado y vector. Si la foto no alcanza, aquí se para y se dice qué
+   * repetir; el ajuste del ERP no corre sobre una foto que no sirve. */
+  const { prepararLogotipo } = await import("@/lib/vector/preparar-logotipo");
+  const logotipo = await prepararLogotipo(src, { posicion: posicionClave || null });
+  if (logotipo.estado === "volver-a-tomar") {
+    return { tipo: "volver-a-tomar", volverATomar: logotipo.volverATomar, logotipo };
+  }
+  return { tipo: "listo", arte: await ajustarParaElErp(src, posicionClave), logotipo };
+}
+
+/** El ajuste del ERP —contorno, aro, clave de tamaño— que arma el alta. */
+async function ajustarParaElErp(src: string, posicionClave: string): Promise<ArtePreparado | null> {
   const m = await import("@/lib/logo-imagen");
   const r = await m.ajustarLogotipo(src, {
     tipo: 1,
@@ -2370,6 +2391,11 @@ function Logo({
   /* El recorte automático y su bitácora: el desglose de lo que se le hizo al
    * arte antes de montarlo en el bastidor. */
   const [preparado, setPreparado] = useState<ArtePreparado | null>(null);
+  /* Lo que devolvió el pipeline de la foto: la original contra el recorte
+   * limpio y centrado, para que la recepción ENSEÑE lo que hizo el sistema. */
+  const [logotipo, setLogotipo] = useState<LogotipoPreparado | null>(null);
+  /* Qué volver a tomar, cuando la foto no alcanza. Vacío es lo normal. */
+  const [volverATomar, setVolverATomar] = useState<string[]>([]);
   /* La posición y la talla del estudio viven aquí porque las comparten dos
    * paneles: el mapa de posiciones del frente y el ajuste. Tocar una posición
    * en el mapa tiene que mover el ajuste, y al revés. */
@@ -2437,6 +2463,9 @@ function Logo({
     setArteComoLlego(arteSrc);
     setMapaLeido(null);
     setPreparado(null);
+    setLogotipo(null);
+    setVolverATomar([]);
+    setNoSePudoPreparar(null);
     /* Lo que el portal decidió era de aquel arte. */
     setSalidaDelPortal(undefined);
     /* Arte nuevo, fondo por decidir: la decisión era de aquel logotipo. */
@@ -2458,8 +2487,15 @@ function Logo({
      * Si no se puede preparar no se inventa un recorte: se sigue con el arte
      * como llegó y el estudio lo dirá. */
     void prepararElArte(arteSrc, posEstudio)
-      .then((listo) => {
+      .then((recibido) => {
         if (!vivo) return;
+        setLogotipo(recibido.logotipo);
+        if (recibido.tipo === "volver-a-tomar") {
+          /* LA FOTO NO ALCANZA: se dice qué repetir y no se monta arte. */
+          setVolverATomar(recibido.volverATomar);
+          return;
+        }
+        const listo = recibido.arte;
         if (listo) {
           setPreparado(listo);
           saludados.current.add(listo.png);
@@ -2686,6 +2722,12 @@ function Logo({
              * pantalla, así que sin esto el antes y el después eran el mismo
              * arte y AJUSTAR LOGOTIPO parecía no hacer nada. */
             crudo={arteComoLlego ?? src}
+            /* EL ANTES Y EL DESPUÉS DEL PIPELINE: la foto original contra el
+             * logotipo recortado, sin fondo y centrado. Y si la foto no
+             * alcanza, en lugar de la foto cruda va qué volver a tomar. */
+            original={logotipo?.imagenes.original ?? null}
+            limpio={logotipo?.imagenes.final ?? null}
+            volverATomar={volverATomar}
             onLeido={setMapaLeido}
             onConfirmar={(m) => {
               setMapaLeido(m);

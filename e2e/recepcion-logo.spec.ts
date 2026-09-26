@@ -161,7 +161,9 @@ test("al subir el arte, el sistema saluda y ya trae los colores leídos", async 
 test("confirmar cierra; ajustar abre el estudio con el mapa ya puesto", async ({ page }) => {
   await hastaElPaso3(page);
   await subirArte(page);
-  await expect(page.getByTestId("hilos-detectados").locator("li").first()).toBeVisible();
+  await expect(page.getByTestId("hilos-detectados").locator("li").first()).toBeVisible({
+    timeout: 30_000,
+  });
 
   await page.getByTestId("ir-a-ajustar-hilos").click();
   await expect(page.getByTestId("hilos-pantalla-completa")).toBeVisible();
@@ -216,7 +218,7 @@ test("el hilo se cambia ahí mismo, sin ir a otra pantalla", async ({ page }) =>
   await hastaElPaso3(page);
   await subirArte(page);
   const renglon = page.getByTestId("detectado-area-1");
-  await expect(renglon).toBeVisible();
+  await expect(renglon).toBeVisible({ timeout: 30_000 });
   await expect(renglon).toHaveAttribute("data-origen", "sugerido");
 
   /* Corregir el hilo es la acción más común y era la más cara: había que
@@ -233,7 +235,9 @@ test("el hilo se cambia ahí mismo, sin ir a otra pantalla", async ({ page }) =>
 test("el paso 3 dice en qué va el logotipo sin abrir nada", async ({ page }) => {
   await hastaElPaso3(page);
   await subirArte(page);
-  await expect(page.getByTestId("hilos-detectados").locator("li").first()).toBeVisible();
+  await expect(page.getByTestId("hilos-detectados").locator("li").first()).toBeVisible({
+    timeout: 30_000,
+  });
   await page
     .getByTestId("recibimos-tu-logo")
     .getByRole("button", { name: /Cerrar/ })
@@ -247,7 +251,9 @@ test("el paso 3 dice en qué va el logotipo sin abrir nada", async ({ page }) =>
 test("el bastidor enseña el arte real adentro, no un rectángulo", async ({ page }) => {
   await hastaElPaso3(page);
   await subirArte(page);
-  await expect(page.getByTestId("hilos-detectados").locator("li").first()).toBeVisible();
+  await expect(page.getByTestId("hilos-detectados").locator("li").first()).toBeVisible({
+    timeout: 30_000,
+  });
   await page.getByTestId("ir-a-ajustar-hilos").click();
   await pasarPorElPortal(page);
   /* Un aro de 13 cm y un logotipo de 8 × 4 son dos números que no dicen nada
@@ -258,7 +264,9 @@ test("el bastidor enseña el arte real adentro, no un rectángulo", async ({ pag
 test("elegir el lugar no avanza solo: se pasa a los colores con un toque", async ({ page }) => {
   await hastaElPaso3(page);
   await subirArte(page);
-  await expect(page.getByTestId("hilos-detectados").locator("li").first()).toBeVisible();
+  await expect(page.getByTestId("hilos-detectados").locator("li").first()).toBeVisible({
+    timeout: 30_000,
+  });
   await page.getByTestId("ir-a-ajustar-hilos").click();
   await pasarPorElPortal(page);
   await expect(page.getByTestId("pestana-donde")).toHaveAttribute("aria-current", "step");
@@ -289,7 +297,9 @@ test("el detalle de los bordados vive al lado de RENO, con el pedido completo", 
   await expect(detalle).toContainText(/Todavía no hay ningún bordado/i);
 
   await subirArte(page);
-  await expect(page.getByTestId("hilos-detectados").locator("li").first()).toBeVisible();
+  await expect(page.getByTestId("hilos-detectados").locator("li").first()).toBeVisible({
+    timeout: 30_000,
+  });
   await page
     .getByTestId("recibimos-tu-logo")
     .getByRole("button", { name: /Cerrar/ })
@@ -313,7 +323,9 @@ async function anchoDibujado(page: Page): Promise<number> {
 async function abrirElEstudio(page: Page) {
   await hastaElPaso3(page);
   await subirArte(page);
-  await expect(page.getByTestId("hilos-detectados").locator("li").first()).toBeVisible();
+  await expect(page.getByTestId("hilos-detectados").locator("li").first()).toBeVisible({
+    timeout: 30_000,
+  });
   await page.getByTestId("ir-a-ajustar-hilos").click();
   /* EL ESTUDIO ABRE EN EL PORTAL. Nada de lo que estas pruebas miden ocurre
    * antes de la parada, así que se recorre aquí, una sola vez, y cada prueba
