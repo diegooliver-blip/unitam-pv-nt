@@ -34,6 +34,9 @@ export type PropsResultadoDelLogotipo = {
   volverATomar?: string[];
   onCorregir?: () => void;
   onOtraFoto?: () => void;
+  /** «Listo»: seguir con el pedido. Sin esta prop no hay botón; el resultado
+   *  no pide confirmar nada, sólo deja seguir. */
+  onSeguir?: () => void;
 };
 
 const QUE_HIZO: Record<IdEtapaAutomatica, string> = {
@@ -251,8 +254,24 @@ export function ResultadoDelLogotipo(p: PropsResultadoDelLogotipo) {
         </div>
       </div>
 
+      {p.onSeguir && (
+        <button
+          type="button"
+          className="br-otra"
+          data-testid="resultado-seguir"
+          onClick={p.onSeguir}
+        >
+          <Check aria-hidden="true" size={22} strokeWidth={3} />
+          Listo, seguir
+        </button>
+      )}
       {p.onCorregir && (
-        <button type="button" className="br-corregir" onClick={p.onCorregir}>
+        <button
+          type="button"
+          className="br-corregir"
+          data-testid="resultado-corregir"
+          onClick={p.onCorregir}
+        >
           Corregir algo
         </button>
       )}

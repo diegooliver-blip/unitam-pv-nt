@@ -62,7 +62,19 @@ import { AjustarLogotipo } from "@/components/erp/AjustarLogotipo";
  * cambió de cada uno está contado en la cabecera de su archivo. */
 import { DeDondeSale } from "@/components/erp/bordado/DeDondeSale";
 import { LlegaDelCelular } from "@/components/erp/bordado/LlegaDelCelular";
-import { AsiLlego } from "@/components/erp/bordado/AsiLlego";
+/* EL CAMINO AUTOMÁTICO · la estación que se ve mientras el sistema trabaja y
+ * el resultado que queda a la vista. Sustituyen a `AsiLlego`: ya no hay nada
+ * que confirmar para seguir; corregir es un enlace. */
+import { EstacionDeBordado } from "@/components/erp/bordado/portal/automatico/EstacionDeBordado";
+import {
+  ResultadoDelLogotipo,
+  type PropsResultadoDelLogotipo,
+} from "@/components/erp/bordado/portal/automatico/ResultadoDelLogotipo";
+import {
+  ORDEN_DE_ETAPAS,
+  type CajaNormalizada,
+  type EtapaAutomatica,
+} from "@/components/erp/bordado/portal/automatico/tipos";
 import { AjusteDelBordado } from "@/components/erp/bordado/AjusteDelBordado";
 import {
   arteConAjuste,
@@ -76,16 +88,21 @@ import {
   recordarSalidaDelPortal,
 } from "@/components/flujo/ficha-del-pedido";
 import type { SalidaDelPortal } from "@/components/erp/bordado/portal/PortalDelLogotipo";
-import type { EleccionDelArte } from "@/lib/eleccion-del-arte";
-import type { LogotipoPreparado } from "@/lib/vector/preparar-logotipo";
+import { declaracionDelArte, type EleccionDelArte } from "@/lib/eleccion-del-arte";
+import type { AvisoDeEtapa, LogotipoPreparado } from "@/lib/vector/preparar-logotipo";
+import { aroParaLaPosicion, topeDeLaPosicionElegida } from "@/lib/aro-posicion";
+import { sha256DeDataUrl } from "@/lib/evidencia-preview";
+import { confirmarMapa } from "@/lib/hilos-mapa";
 import {
+  ajustarLogotipo as ajustarALaPosicion,
   buscarPosicion,
   clavePosicion,
+  esFallo,
   posicionesDelModelo,
   type AjusteDeLogotipo,
 } from "@/lib/ajuste-logo";
 import type { PosicionPrevia } from "@/lib/bordado";
-import { HILOS_DISPONIBLES, AVISO_BUSQUEDA } from "@/lib/catalogo-hilos";
+import { HILOS_DISPONIBLES, AVISO_BUSQUEDA, AVISO_SUGERENCIA } from "@/lib/catalogo-hilos";
 import { anchoTextoPct, TextoEnLaPrenda } from "@/components/erp/TextoEnLaPrenda";
 import {
   altoQueEntra,
@@ -1725,6 +1742,12 @@ function Editor({
                       key={arte}
                       src={arte}
                       alt=""
+                      data-testid="logo-sobre-la-prenda"
+                      data-medida={
+                        el.arte?.anchoCm != null && el.arte.altoCm != null
+                          ? `${el.arte.anchoCm}x${el.arte.altoCm}`
+                          : ""
+                      }
                       className="pop-in w-full drop-shadow-[0_2px_6px_rgba(0,0,0,0.35)]"
                     />
                   ) : el.modo === "texto" && el.texto.texto.trim() ? (
@@ -2056,43 +2079,46 @@ export type ArtePreparado = {
 };
 
 /** Lo que sale de preparar el arte: o el arte listo con las etapas del
- *  pipeline en imagen, o la lista de qué volver a tomar. En «volver a tomar»
- *  NO hay arte: no se inventa un recorte de una foto que no alcanza. */
+ *  pipeline en imagen y los hilos leídos, o la lista de qué volver a tomar. En
+ *  «volver a tomar» NO hay arte: no se inventa un recorte de una foto que no
+ *  alcanza. */
 type ArteRecibido =
-  | { tipo: "listo"; arte: ArtePreparado | null; logotipo: LogotipoPreparado }
+  | {
+      tipo: "listo";
+      arte: ArtePreparado | null;
+      logotipo: LogotipoPreparado;
+      mapa: Mapa | null;
+    }
   | { tipo: "volver-a-tomar"; volverATomar: string[]; logotipo: LogotipoPreparado };
 
-async function prepararElArte(src: string, posicionClave: string): Promise<ArteRecibido> {
+async function prepararElArte(
+  src: string,
+  posicionClave: string,
+  onEtapa?: (a: AvisoDeEtapa) => void,
+): Promise<ArteRecibido> {
   /* EL PUNTO DE ENTRADA ÚNICO primero: pre-análisis, detector, recorte, fondo,
-   * centrado y vector. Si la foto no alcanza, aquí se para y se dice qué
-   * repetir; el ajuste del ERP no corre sobre una foto que no sirve. */
-  const { prepararLogotipo } = await import("@/lib/vector/preparar-logotipo");
-  const logotipo = await prepararLogotipo(src, { posicion: posicionClave || null });
+   * centrado, vector y puntada, avisando cada etapa EN VIVO a la estación. Si
+   * la foto no alcanza, aquí se para y se dice qué repetir. */
+  const m = await import("@/lib/vector/preparar-logotipo");
+  const logotipo = await m.prepararLogotipo(src, {
+    posicion: posicionClave || null,
+    ...(onEtapa ? { onEtapa } : {}),
+  });
   if (logotipo.estado === "volver-a-tomar") {
     return { tipo: "volver-a-tomar", volverATomar: logotipo.volverATomar, logotipo };
   }
-  return { tipo: "listo", arte: await ajustarParaElErp(src, posicionClave), logotipo };
+  /* EL AJUSTE DEL ERP SOBRE EL LOGOTIPO YA RECORTADO, no sobre la foto cruda:
+   * aquí corría `ajustarLogotipo(src)` y volvía a recortar la foto entera. Los
+   * hilos se leen del mismo final, con el catálogo IRIS. */
+  const [r, mapa] = await Promise.all([
+    m.ajustarParaElErpDesde(logotipo, posicionClave),
+    m.leerHilosDelLogotipo(logotipo).catch(() => null),
+  ]);
+  return { tipo: "listo", arte: r ? artePreparadoDe(r) : null, logotipo, mapa };
 }
 
-/** El ajuste del ERP —contorno, aro, clave de tamaño— que arma el alta. */
-async function ajustarParaElErp(src: string, posicionClave: string): Promise<ArtePreparado | null> {
-  const m = await import("@/lib/logo-imagen");
-  const r = await m.ajustarLogotipo(src, {
-    tipo: 1,
-    aro: "auto",
-    /* Sin catálogo de hilos: aquí solo interesa el recorte. Los colores se leen
-     * aparte, con el catálogo IRIS, en la pantalla de recepción. */
-    catalogoHilos: [],
-    observaciones: "",
-    descripcion: "",
-    tecnica: "Bordado",
-    posicionClave,
-    /* Aquí solo interesa el recorte. Los centímetros y el aro los decide el
-     * estudio con la posición, la talla y el tamaño elegido; dejar que esta
-     * corrida los escribiera en la bitácora ponía en la misma pantalla dos
-     * medidas distintas del mismo logotipo. */
-    soloElArte: true,
-  });
+/** El resultado del compilador, en la forma que guarda la pantalla. */
+function artePreparadoDe(r: import("@/lib/logo-imagen").Resultado): ArtePreparado | null {
   if (!r.lista) return null;
   return {
     resultado: r,
@@ -2104,6 +2130,208 @@ async function ajustarParaElErp(src: string, posicionClave: string): Promise<Art
     puntos: r.vertices.length,
   };
 }
+
+/* ═══ EL CAMINO AUTOMÁTICO · lo que el sistema decide solo, y cómo lo dice ══
+ *
+ * El cliente sólo sube su logotipo. Fondo, hilos, vector y medida salen de la
+ * propuesta del sistema y se ANOTAN COMO TALES —«propuesta aceptada por
+ * omisión»—, nunca como si una persona las hubiera revisado. «Corregir algo»
+ * abre el ajuste de siempre y cualquiera de las cuatro se cambia ahí. */
+
+/** El fondo: se aplica lo que propuso el pipeline y se dice que fue así. */
+function fondoPorOmision(l: LogotipoPreparado): DecisionDeFondo {
+  const e = l.etapas.find((x) => x.id === "quitar-fondo");
+  const quitado = e?.estado === "hecha";
+  const que = e?.que || (quitado ? "Se quitó el fondo." : "No había fondo que quitar.");
+  return {
+    decision: quitado ? "quitado" : "conservado",
+    propuesta: quitado ? "quitar" : "dejar",
+    razon: `Propuesta del sistema aceptada por omisión: ${que}`,
+    siguioPropuesta: true,
+  };
+}
+
+/** Lo que el ajuste escribe en la elección: medida, aro, clave, posición y,
+ *  si el ajuste derivó uno de los tres de mostrador, el tamaño. Lo comparten
+ *  el `onResuelto` del ajuste y el camino automático. */
+function parcheDelAjuste(
+  r: AjusteDeLogotipo,
+  aro: number | null,
+  posicion: string,
+): { arte: Partial<ArteAjustado>; tamano: Eleccion["tamano"] | undefined } {
+  return {
+    arte: {
+      anchoCm: r.final.anchoCm,
+      altoCm: r.final.altoCm,
+      aro,
+      claveTamano: r.tamano.clave ?? "",
+      posicionAjuste: posicion,
+    },
+    tamano: TAMANO_DE_NOMBRE[r.tamano.nombre ?? ""],
+  };
+}
+
+/** La medida al máximo de la posición: la MISMA cuenta que hace el ajuste del
+ *  bordado al abrir (`ajustarLogotipo` de `ajuste-logo.ts` con `alMaximo`), y
+ *  el mismo parche que escribe su `onResuelto`. `null` si la posición o la
+ *  talla no tienen medida capturada: la pantalla lo enseña como pendiente. */
+function medidaAlMaximo(e: {
+  proporcion: number;
+  posicion: string;
+  talla: string;
+  modelo: string;
+  lista: Lista;
+}): ReturnType<typeof parcheDelAjuste> | null {
+  if (!e.posicion || !(e.proporcion > 0)) return null;
+  const r = ajustarALaPosicion({
+    anchoCm: 10 * e.proporcion,
+    altoCm: 10,
+    posicion: e.posicion,
+    talla: e.talla,
+    modelo: e.modelo,
+    tipo: 1,
+    lista: e.lista,
+    alMaximo: true,
+  });
+  if (esFallo(r)) return null;
+  const diagonal = Math.hypot(r.final.anchoCm, r.final.altoCm);
+  const aro = aroParaLaPosicion(topeDeLaPosicionElegida(r.posicion.clave), diagonal).aro;
+  return parcheDelAjuste(r, aro, e.posicion);
+}
+
+/** Versión de quien produjo el arte vectorial del camino automático. */
+const VERSION_DEL_ARTE_AUTOMATICO = "preparar-logotipo/1";
+
+/** El vector que pasó la compuerta, como `ArteVectorial` para Diseño. `null`
+ *  si no pasó: entonces viaja «sin vectorizar» y Diseño lo traza. */
+async function arteVectorialPorOmision(
+  l: LogotipoPreparado,
+  fondo: DecisionDeFondo,
+  caja: CajaNormalizada | undefined,
+  medida: { anchoCm?: number | null; altoCm?: number | null } | null,
+): Promise<ArteVectorial | null> {
+  if (!l.vectorOfrecible || !l.compilado) return null;
+  const { arteDesdeCompilado } = await import("@/lib/paquete-arte/desde-compilado");
+  const huella = await sha256DeDataUrl(l.imagenes.original);
+  const arte = arteDesdeCompilado(l.compilado, {
+    sha256Original: huella.hex,
+    codigoLogotipo: null,
+    deteccion: {
+      caja: caja ?? { x: 0, y: 0, w: 1, h: 1 },
+      confianza: l.deteccion.score ?? l.preAnalisis.confianza,
+      /* NADIE LA CONFIRMÓ: la encontró el sistema y se aceptó por omisión. */
+      confirmadaPorPersona: false,
+      texto: null,
+      etiqueta: caja
+        ? `Caja encontrada por el sistema (${l.deteccion.detector === "red" ? "detector de red" : "localizador clásico"}) y aceptada por omisión, sin confirmación en pantalla.`
+        : "El sistema no reportó caja: se declara la foto completa, sin confirmación en pantalla.",
+      marcaTerceros: false,
+    },
+    fondo,
+    ...(l.fidelidad ? { fidelidad: l.fidelidad } : {}),
+    costoUsd: 0,
+    msTotal: Math.round(l.medicion.msTotal),
+    version: VERSION_DEL_ARTE_AUTOMATICO,
+  });
+  const ancho = medida?.anchoCm;
+  const alto = medida?.altoCm;
+  if (!arte || ancho == null || alto == null) return arte;
+  /* La medida del vector es la del bordado, igual que en el portal. */
+  const mm = (cm: number) => Math.round(cm * 100) / 10;
+  return {
+    ...arte,
+    vector: {
+      ...arte.vector,
+      svg: arte.vector.svg.replace(
+        /width="[\d.]+mm" height="[\d.]+mm"/,
+        `width="${mm(ancho)}mm" height="${mm(alto)}mm"`,
+      ),
+      anchoMm: mm(ancho),
+      altoMm: mm(alto),
+    },
+  };
+}
+
+/** La elección del arte que corresponde al vector (o a su falta). */
+function eleccionPorOmision(l: LogotipoPreparado, conVector: boolean): EleccionDelArte {
+  const en = new Date().toISOString();
+  return conVector
+    ? {
+        /* Aprobado POR OMISIÓN: pasó la compuerta de fidelidad y nadie lo
+         * rechazó. «Corregir algo» lo revisa en el portal. */
+        arte: "vector-aprobado",
+        confianzaDelVector: null,
+        veredictoDelVector: null,
+        vectorRechazado: false,
+        png: null,
+        declaracion: null,
+        en,
+      }
+    : {
+        arte: "trazo-fallido",
+        confianzaDelVector: null,
+        veredictoDelVector: null,
+        vectorRechazado: false,
+        png: l.imagenes.final,
+        declaracion: declaracionDelArte("trazo-fallido", null),
+        en,
+      };
+}
+
+const hexDe = (c: { r: number; g: number; b: number }) =>
+  `#${[c.r, c.g, c.b].map((n) => n.toString(16).padStart(2, "0")).join("")}`;
+
+/** Lo que enseña `ResultadoDelLogotipo`, con lo que de verdad se calculó. */
+function resultadoDelLogotipo(
+  l: LogotipoPreparado,
+  etapas: readonly EtapaAutomatica[],
+  mapa: Mapa | null,
+  medida: { anchoCm?: number | null; altoCm?: number | null } | null,
+): ResultadoAutomatico {
+  const hilos = mapa?.areas.map((a) => ({
+    nombre: a.hiloNombre ?? "Sin hilo asignado",
+    clave: a.hiloClave ?? "Sin clave",
+    hex: a.hiloRgb || hexDe(a.color),
+  }));
+  return {
+    recibida: l.imagenes.original,
+    recortada: l.imagenes.final,
+    conPuntada: l.imagenes.conPuntada,
+    vectorUrl: l.imagenes.vector,
+    etapas: [...etapas],
+    ...(medida?.anchoCm != null && medida.altoCm != null
+      ? { medidaCm: { ancho: medida.anchoCm, alto: medida.altoCm } }
+      : {}),
+    ...(hilos?.length ? { hilos } : {}),
+    ...(mapa?.catalogoDemo
+      ? { avisoHilos: AVISO_SUGERENCIA || "Hilos de un catálogo de prueba" }
+      : {}),
+    confianza: {
+      porcentaje: l.preAnalisis.confianza * 100,
+      veredicto: l.preAnalisis.veredicto,
+    },
+    estado:
+      l.estado === "volver-a-tomar" ? "volver-a-tomar" : l.vectorOfrecible ? "listo" : "sin-vector",
+    volverATomar: l.volverATomar,
+  };
+}
+
+/** Lo que enseña la pantalla del camino automático mientras trabaja y al acabar. */
+type ResultadoAutomatico = Omit<
+  PropsResultadoDelLogotipo,
+  "onCorregir" | "onOtraFoto" | "onSeguir"
+>;
+type VistaAutomatica = {
+  foto: string;
+  etapas: EtapaAutomatica[];
+  terminado: boolean;
+  /** Ya se vio el check final (o se tocó «Saltar»): toca el resultado. */
+  alResultado: boolean;
+  resultado: ResultadoAutomatico | null;
+};
+
+const ETAPAS_AL_ARRANCAR = (): EtapaAutomatica[] =>
+  ORDEN_DE_ETAPAS.map((id, i) => ({ id, estado: i === 0 ? "empieza" : "pendiente", que: "" }));
 
 /** Lo que de todo el resultado del compilador tiene que sobrevivir al cierre de
  *  la pantalla: lo que el ERP exige para dar de alta el logotipo. Ver
@@ -2341,20 +2569,23 @@ function Logo({
    * arte del cliente: mandarla a otra pantalla a decir de qué color va el
    * bordado sería partir en dos una sola decisión. */
   const [hilos, setHilos] = useState(false);
-  /* El arte recién recibido: el sistema ya leyó sus colores y lo único que
-   * falta es que una persona diga que sí. */
+  /* La foto recién recibida: la estación trabaja a la vista y, al acabar, el
+   * resultado se queda en pantalla. Nada que confirmar: el sistema ya decidió
+   * fondo, hilos, vector y medida, y «Corregir algo» los cambia. */
   const [recepcion, setRecepcion] = useState(false);
+  const [auto, setAuto] = useState<VistaAutomatica | null>(null);
+  /* Cada foto es una corrida; una más nueva (u «otra foto», o quitar el
+   * logotipo) deja a la anterior sin permiso de escribir en el pedido. */
+  const corrida = useRef(0);
+  useEffect(
+    () => () => {
+      corrida.current += 1;
+    },
+    [],
+  );
   /* Por que el arte del cliente no se pudo preparar, cuando pasa. `null` es
-   * lo normal. Ver el `.catch` de `prepararElArte` mas abajo. */
+   * lo normal. Ver el `catch` de `trabajarLaFoto` mas abajo. */
   const [noSePudoPreparar, setNoSePudoPreparar] = useState<string | null>(null);
-  /* EL ARTE CON SU FONDO PUESTO, cuando alguien decidió conservarlo.
-   *
-   * El recorte automático quita el fondo por su cuenta —eso es lo que hace
-   * `prepararElArte`—, así que conservarlo tiene que CAMBIAR el arte o la
-   * pregunta era de adorno: se bordaría igual lo que el sistema decidió solo.
-   * Manda sobre el preparado y se lee desde ahí: los colores de un logotipo con
-   * fondo incluyen el del fondo, que también es un hilo. */
-  const [arteConFondo, setArteConFondo] = useState<string | null>(null);
   /* El mapa que salió de esa lectura. Se pasa al estudio para no volver a
    * leer lo mismo ni pedirle a nadie que toque un botón para repetirlo.
    *
@@ -2450,17 +2681,26 @@ function Logo({
   const tallaEstudio = tallaVista && tallaVista.de === talla ? tallaVista.talla : talla;
   const setTallaEstudio = (t: string) => setTallaVista({ de: talla, talla: t });
 
-  /* Arte nuevo = colores nuevos. El sistema abre a decir qué recibió y qué vio,
-   * sin que nadie se lo pida, venga por donde venga. */
-  useEffect(() => {
-    /* Lo que ya se saludó no se vuelve a saludar, venga de donde venga: ni el
-     * arte que el cliente subió y ya confirmamos, ni lo que salió de nuestro
-     * propio retoque. */
-    if (!arteSrc || saludados.current.has(arteSrc)) return;
-    saludados.current.add(arteSrc);
-
-    let vivo = true;
-    setArteComoLlego(arteSrc);
+  /* ═══ LA FOTO DEL CLIENTE, DE PUNTA A PUNTA, SOLA ═══════════════════════
+   *
+   * La tablet o el celular entregan la foto y aquí se hace TODO: la estación
+   * enseña cada etapa cuando termina de verdad (`onEtapa`), y al acabar quedan
+   * decididos —por omisión y dicho así— el fondo, los hilos, el vector y la
+   * medida al máximo de la posición. La prenda y el precio se actualizan solos
+   * porque todo se escribe en la elección, que es de donde leen.
+   *
+   * LA FOTO CRUDA NO SE PONE EN LA PRENDA. Desde la tablet y el QR la foto se
+   * trabaja antes de elegirla, así que lo primero que llega a la prenda es el
+   * logotipo recortado. Por el efecto de abajo sólo entra el arte que llegó por
+   * otro camino y nadie saludó.
+   *
+   * Lo que NO se vuelve automático: «Generar mi bordado» y la firma. Son dos de
+   * los seis toques intocables y siguen siendo de la persona. */
+  function trabajarLaFoto(src: string) {
+    const mia = ++corrida.current;
+    const vigente = () => corrida.current === mia;
+    saludados.current.add(src);
+    setArteComoLlego(src);
     setMapaLeido(null);
     setPreparado(null);
     setLogotipo(null);
@@ -2470,57 +2710,161 @@ function Logo({
     setSalidaDelPortal(undefined);
     /* Arte nuevo, fondo por decidir: la decisión era de aquel logotipo. */
     setFondoDelArte(null);
-    /* Y el vector del anterior se olvida ANTES de que el portal trace el
-     * nuevo. Sin esto, cambiar de logotipo dejaba al cierre ofreciendo la
-     * carpeta del arte que ya no está en el pedido. Va `undefined` y no
-     * `null`: esto no es «se siguió sin vectorizar», es «todavía no pasó por
-     * el portal», y el cierre las dice con palabras distintas. */
+    /* `undefined` y no `null`: «todavía no hay vector», no «se siguió sin
+     * vectorizar». El cierre las dice con palabras distintas. */
     setArteVectorial(undefined);
-    setArteConFondo(null);
+    setHilos(false);
 
-    /* PRIMERO SE RECORTA, DESPUÉS SE SALUDA. El arte que entra se prepara solo
-     * —contorno, límites, recorte al rectángulo, JPG del sistema— y lo que se
-     * enseña y se borda es ya el preparado. Saludar antes de recortar habría
-     * enseñado los colores y la medida del arte con su margen, que no es el que
-     * se va a bordar.
-     *
-     * Si no se puede preparar no se inventa un recorte: se sigue con el arte
-     * como llegó y el estudio lo dirá. */
-    void prepararElArte(arteSrc, posEstudio)
-      .then((recibido) => {
-        if (!vivo) return;
-        setLogotipo(recibido.logotipo);
+    const etapas = ETAPAS_AL_ARRANCAR();
+    let caja: CajaNormalizada | undefined;
+    setAuto({
+      foto: src,
+      etapas: [...etapas],
+      terminado: false,
+      alResultado: false,
+      resultado: null,
+    });
+    setRecepcion(true);
+    const onEtapa = (a: AvisoDeEtapa) => {
+      if (!vigente()) return;
+      const i = etapas.findIndex((e) => e.id === a.id);
+      if (i < 0) return;
+      etapas[i] = {
+        id: a.id,
+        estado: a.estado,
+        que: a.que,
+        ...(a.imagen ? { imagen: a.imagen } : {}),
+        ...(a.caja ? { caja: a.caja } : {}),
+      };
+      if (a.caja) caja = a.caja;
+      setAuto((v) => (v ? { ...v, etapas: [...etapas] } : v));
+    };
+    const terminar = (resultado: ResultadoAutomatico) =>
+      setAuto((v) => (v ? { ...v, etapas: [...etapas], terminado: true, resultado } : v));
+
+    void (async () => {
+      try {
+        const recibido = await prepararElArte(src, posEstudio, onEtapa);
+        if (!vigente()) return;
+        const l = recibido.logotipo;
+        setLogotipo(l);
         if (recibido.tipo === "volver-a-tomar") {
           /* LA FOTO NO ALCANZA: se dice qué repetir y no se monta arte. */
           setVolverATomar(recibido.volverATomar);
+          terminar(resultadoDelLogotipo(l, etapas, null, null));
           return;
         }
         const listo = recibido.arte;
-        if (listo) {
-          setPreparado(listo);
-          saludados.current.add(listo.png);
-          onElegir("ARTE-CLIENTE", listo.png, true, arteAjustadoDe(listo));
+        const png = listo?.png ?? l.imagenes.final;
+        const fondo = fondoPorOmision(l);
+        const mapa = recibido.mapa ? confirmarMapa(recibido.mapa) : null;
+        const proporcion = listo ? listo.anchoPx / Math.max(1, listo.altoPx) : 0;
+        const medida = medidaAlMaximo({
+          proporcion,
+          posicion: posEstudio,
+          talla: tallaEstudio,
+          modelo: genericoDeSku(sku),
+          lista: listaDelPedido,
+        });
+        const vector = await arteVectorialPorOmision(l, fondo, caja, medida?.arte ?? null);
+        if (!vigente()) return;
+        if (png) {
+          const proceso =
+            l.imagenes.final != null
+              ? {
+                  recibida: l.imagenes.original,
+                  recortada: l.imagenes.final,
+                  conPuntada: l.imagenes.conPuntada,
+                  etapas: etapas.filter((e) => e.que).map((e) => e.que),
+                  confianza: l.preAnalisis.confianza,
+                }
+              : undefined;
+          if (listo) setPreparado(listo);
+          saludados.current.add(png);
+          setFondoDelArte(fondo);
+          setMapaLeido(mapa);
+          setArteVectorial(vector);
+          setEleccionDelArte(eleccionPorOmision(l, vector != null));
+          onElegir("ARTE-CLIENTE", png, true, {
+            ...(listo ? arteAjustadoDe(listo) : ARTE_SIN_CONTORNO),
+            ...(medida?.arte ?? {}),
+            ...(proceso ? { proceso } : {}),
+          });
+          if (medida?.tamano && medida.tamano !== el.tamano) {
+            onAjusteDelBordado({ tamano: medida.tamano });
+          }
         }
-      })
-      .catch(() => {
-        /* NO SE PUDO ABRIR EL ARCHIVO. Antes esto no existia y la promesa
-         * quedaba rechazada sin que nadie la atrapara: la recepcion se abria
-         * igual, con el arte crudo, y la pantalla no decia por que el recorte
-         * no habia pasado. El caso de todos los dias es un HEIC de iPhone.
-         *
-         * Se sigue con el arte como llego —eso ya era la decision correcta— y
-         * ahora ADEMAS se dice. */
-        if (vivo) setNoSePudoPreparar(motivoNoSePudoLeer());
-      })
-      .finally(() => {
-        if (vivo) setRecepcion(true);
-      });
+        terminar(resultadoDelLogotipo(l, etapas, mapa, medida?.arte ?? null));
+      } catch {
+        /* NO SE PUDO ABRIR EL ARCHIVO. El caso de todos los días es un HEIC de
+         * iPhone. No se inventa un recorte: se dice y se pide otra foto. */
+        if (!vigente()) return;
+        const motivo = motivoNoSePudoLeer();
+        setNoSePudoPreparar(motivo);
+        terminar({
+          recibida: src,
+          recortada: null,
+          conPuntada: null,
+          vectorUrl: null,
+          etapas: [...etapas],
+          estado: "volver-a-tomar",
+          volverATomar: [motivo],
+        });
+      }
+    })();
+  }
 
-    return () => {
-      vivo = false;
-    };
+  /* El arte que llegó por otro camino —un borrador retomado, un arte puesto
+   * desde fuera— y nadie saludó pasa por el mismo camino automático. */
+  useEffect(() => {
+    if (!arteSrc || saludados.current.has(arteSrc)) return;
+    trabajarLaFoto(arteSrc);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [arteSrc]);
+
+  /** Otra foto: se olvida esta corrida y se vuelve a preguntar de dónde sale. */
+  function otraFoto() {
+    corrida.current += 1;
+    setAuto(null);
+    setRecepcion(false);
+    soltar();
+    if (el.logo) onElegir("", "", false);
+  }
+
+  /** La vista del camino automático: la estación y, al terminar, el resultado. */
+  const vistaAutomatica =
+    auto && recepcion ? (
+      <div className="mt-3" data-testid="camino-automatico">
+        {auto.alResultado && auto.resultado ? (
+          <ResultadoDelLogotipo
+            {...auto.resultado}
+            onOtraFoto={otraFoto}
+            {...(el.logo && auto.resultado.estado !== "volver-a-tomar"
+              ? {
+                  /* «Corregir algo» abre el ajuste de siempre: fondo, hilos,
+                   * vector, medida y lugar se cambian ahí. */
+                  onCorregir: () => {
+                    setRecepcion(false);
+                    setHilos(true);
+                  },
+                  onSeguir: () => {
+                    setRecepcion(false);
+                    soltar();
+                  },
+                }
+              : {})}
+          />
+        ) : (
+          <EstacionDeBordado
+            foto={auto.foto}
+            etapas={auto.etapas}
+            terminado={auto.terminado}
+            onSaltar={() => setAuto((v) => (v ? { ...v, alResultado: true } : v))}
+            onListo={() => setAuto((v) => (v ? { ...v, alResultado: true } : v))}
+          />
+        )}
+      </div>
+    ) : null;
   /* El compilador es el camino normal; el estudio manual es la excepcion. */
   const [compilador, setCompilador] = useState(false);
 
@@ -2602,9 +2946,10 @@ function Logo({
     const lector = new FileReader();
     lector.onload = () => {
       /* PRIMERO SE RETIENE, DESPUÉS SE CONTESTA. Al revés, `onElegir` cierra el
-       * paso 3 y desmonta esta pantalla antes de que el arte se enseñe. */
+       * paso 3 y desmonta esta pantalla antes de que el arte se enseñe. La foto
+       * no se elige cruda: la trabaja el camino automático y elige el recorte. */
       retener();
-      onElegir("ARTE-CLIENTE", String(lector.result), true);
+      trabajarLaFoto(String(lector.result));
     };
     lector.readAsDataURL(f);
   }
@@ -2648,7 +2993,12 @@ function Logo({
           </div>
           <button
             type="button"
-            onClick={() => onElegir("", "", false)}
+            onClick={() => {
+              corrida.current += 1;
+              setAuto(null);
+              setRecepcion(false);
+              onElegir("", "", false);
+            }}
             aria-label="Cambiar logotipo"
             className="press grid size-11 shrink-0 place-items-center rounded-xl border border-border bg-card text-muted-foreground"
           >
@@ -2659,7 +3009,25 @@ function Logo({
         {/* UN SOLO BOTÓN. Eran tres, luego dos, y las tres pantallas hablaban
          * del mismo logotipo. Ahora hay una: dentro está la medida a mano, el
          * retoque del arte, el lugar, el bastidor y los hilos. */}
-        {src && (
+        {/* EL ARTE DEL CLIENTE YA NO SE «AJUSTA» PARA SEGUIR: el sistema lo
+         * dejó listo. Lo que queda es un enlace discreto para corregir, el
+         * mismo «Corregir algo» del resultado, y se esconde mientras el
+         * resultado está a la vista (que trae el suyo). Un logotipo del
+         * catálogo conserva su botón: ahí no corrió nada automático. */}
+        {src && el.arteDelCliente && !recepcion && !hilos && (
+          <button
+            type="button"
+            onClick={() => {
+              retener();
+              setHilos(true);
+            }}
+            data-testid="abrir-hilos"
+            className="touch press mt-2 inline-flex w-full items-center justify-center gap-2 rounded-xl py-2 text-[13px] font-semibold text-primary underline underline-offset-4"
+          >
+            Corregir algo
+          </button>
+        )}
+        {src && !el.arteDelCliente && (
           <button
             type="button"
             onClick={() => {
@@ -2699,74 +3067,7 @@ function Logo({
           </p>
         )}
 
-        {recepcion && src && (
-          <AsiLlego
-            enLinea
-            /* ESTE COMENTARIO DECIA LO CONTRARIO, Y SE QUEDO VIEJO.
-             *
-             * Decia que los colores se leen del arte como llego "porque el
-             * preparado viene aplanado sobre blanco y comprimido en JPEG": el
-             * blanco competia como un hilo mas y la compresion inventaba tonos
-             * en los bordes. Era cierto y era buena razon.
-             *
-             * Dejo de serlo cuando el arte preparado paso a ser PNG con canal
-             * alfa, fondo transparente y margen cero -que es como esta el arte
-             * ya digitalizado del ERP, medido sobre 210 muestras-. Ya no hay
-             * blanco que compita ni compresion que invente: el preparado es el
-             * MEJOR material para leer color, porque es justo el logotipo y
-             * nada mas. Leer del original es leer tambien el fondo que el
-             * recorte acaba de quitar. */
-            src={arteConFondo ?? preparado?.png ?? arteComoLlego ?? src}
-            /* Y el crudo aparte, para que el "así lo subió el cliente" sea de
-             * verdad lo que subió: el recorte ya corrió antes de abrir esta
-             * pantalla, así que sin esto el antes y el después eran el mismo
-             * arte y AJUSTAR LOGOTIPO parecía no hacer nada. */
-            crudo={arteComoLlego ?? src}
-            /* EL ANTES Y EL DESPUÉS DEL PIPELINE: la foto original contra el
-             * logotipo recortado, sin fondo y centrado. Y si la foto no
-             * alcanza, en lugar de la foto cruda va qué volver a tomar. */
-            original={logotipo?.imagenes.original ?? null}
-            limpio={logotipo?.imagenes.final ?? null}
-            recorte={logotipo?.imagenes.recorte ?? null}
-            volverATomar={volverATomar}
-            onLeido={setMapaLeido}
-            onConfirmar={(m) => {
-              setMapaLeido(m);
-              setRecepcion(false);
-              soltar();
-            }}
-            onAjustarHilos={(m) => {
-              setMapaLeido(m);
-              setRecepcion(false);
-              setHilos(true);
-            }}
-            onAjustarMedidas={() => {
-              setRecepcion(false);
-              setHilos(true);
-            }}
-            onCerrar={() => {
-              setRecepcion(false);
-              soltar();
-            }}
-            /* ── LA DECISIÓN DEL FONDO, Y SU CONSECUENCIA ────────────────
-             *
-             * Se guarda donde se guardan los hilos, que es donde llega la del
-             * estudio: una sola ficha para las dos vías.
-             *
-             * Y SI SE CONSERVA, EL ARTE CAMBIA. El recorte automático ya le
-             * había quitado el fondo; dejar eso puesto después de que alguien
-             * dijo «con fondo» sería preguntar para no hacer caso. Se anota
-             * como saludado antes de escribirlo para que no vuelva a abrirse
-             * la recepción encima de sí misma. */
-            onFondo={(decision, conFondoPng) => {
-              setFondoDelArte(decision);
-              if (decision.decision !== "conservado") return;
-              saludados.current.add(conFondoPng);
-              setArteConFondo(conFondoPng);
-              onElegir("ARTE-CLIENTE", conFondoPng, true);
-            }}
-          />
-        )}
+        {vistaAutomatica}
 
         {hilos && src && (
           <section
@@ -2836,29 +3137,19 @@ function Logo({
                 onResuelto={(r, aro) => {
                   /* Sólo si cambió algo: cada escritura repinta el pedido. */
                   const a = arteDelBordado;
-                  const tamano = TAMANO_DE_NOMBRE[r.tamano.nombre ?? ""];
-                  const clave = r.tamano.clave ?? "";
+                  const { arte: parche, tamano } = parcheDelAjuste(r, aro, posEstudio);
                   if (
                     a &&
-                    a.anchoCm === r.final.anchoCm &&
-                    a.altoCm === r.final.altoCm &&
-                    a.aro === aro &&
-                    a.claveTamano === clave &&
-                    a.posicionAjuste === posEstudio &&
+                    a.anchoCm === parche.anchoCm &&
+                    a.altoCm === parche.altoCm &&
+                    a.aro === parche.aro &&
+                    a.claveTamano === parche.claveTamano &&
+                    a.posicionAjuste === parche.posicionAjuste &&
                     (!tamano || tamano === el.tamano)
                   ) {
                     return;
                   }
-                  escribirArte(
-                    {
-                      anchoCm: r.final.anchoCm,
-                      altoCm: r.final.altoCm,
-                      aro,
-                      claveTamano: clave,
-                      posicionAjuste: posEstudio,
-                    },
-                    tamano && tamano !== el.tamano ? { tamano } : {},
-                  );
+                  escribirArte(parche, tamano && tamano !== el.tamano ? { tamano } : {});
                 }}
                 salidaPrevia={salidaDelPortal}
                 onSalidaDelPortal={setSalidaDelPortal}
@@ -2966,6 +3257,10 @@ function Logo({
    * Antes era `fixed inset-0`: tapaba el pedido entero —el cliente, las
    * prendas, el total— justo en el momento en que hay que enseñárselo al
    * cliente que está enfrente esperando para escanear. */
+  /* La foto ya llegó y se está trabajando (o no alcanzó): la estación y el
+   * resultado ocupan el lugar de la pregunta. */
+  if (vistaAutomatica) return <div>{vistaAutomatica}</div>;
+
   if (qr) {
     return (
       <LlegaDelCelular
@@ -2976,9 +3271,10 @@ function Logo({
         }}
         onRecibido={(dataUrl) => {
           /* La reja ya está cerrada desde que se abrió el código: lo que pasa
-           * aquí es el relevo, no la apertura. */
-          onElegir("ARTE-CLIENTE", dataUrl, true);
+           * aquí es el relevo, no la apertura. La foto del celular entra por
+           * el mismo camino automático que la de la tablet. */
           setQr(false);
+          trabajarLaFoto(dataUrl);
         }}
       />
     );
