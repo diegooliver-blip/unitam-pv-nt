@@ -39,10 +39,55 @@ export type IdEtapa =
 export type Etapa = {
   id: IdEtapa;
   estado: "hecha" | "sin-cambios" | "fallo" | "no-corrio";
-  /** En palabras de mostrador. */
+  /** En palabras de mostrador, corto (≤ `LARGO_MAXIMO_DE_QUE`): se ve en la
+   *  animación de la pantalla y en el PDF. */
   que: string;
+  /** El texto largo de la bitácora (resumen del pre-análisis, motivo del
+   *  trazo), cuando lo hay. No se pierde: sólo no cabe en la pantalla. */
+  detalle?: string;
   ms: number;
 };
+
+/** Largo máximo de `Etapa.que`: una línea en la tablet y en el PDF. */
+export const LARGO_MAXIMO_DE_QUE = 70;
+
+/** Caja normalizada 0..1 sobre la foto ORIGINAL, para dibujarla encima. */
+export type CajaNormalizada = { x: number; y: number; w: number; h: number };
+
+/** Lo que el pipeline avisa conforme corre. `empieza` sale ANTES del cálculo
+ *  pesado y `termina` DESPUÉS, con la imagen de esa etapa: quien itere puede
+ *  ceder el hilo entre uno y otro para que la animación alcance a pintar. */
+export type AvisoDelPipeline =
+  | { tipo: "empieza"; id: IdEtapa }
+  | {
+      tipo: "termina";
+      etapa: Etapa;
+      /** La imagen que dejó la etapa: recorte, sin fondo o centrado. */
+      imagen?: ImagenRgba;
+      /** Sólo en `identificar`. */
+      caja?: CajaNormalizada | null;
+      /** Sólo en `vectorizar`, si hubo trazo. */
+      svg?: string;
+    };
+
+/** La caja del logotipo sobre la foto original, normalizada 0..1. `null` si
+ *  no se ubicó (o si la foto venía ya recortada y no hubo caja). */
+export function cajaNormalizada(p: PreAnalisis): CajaNormalizada | null {
+  const c = p.diagnostico.logo.caja;
+  const { anchoPx, altoPx } = p.diagnostico;
+  if (!c || anchoPx <= 0 || altoPx <= 0) return null;
+  const a = (v: number) => Math.min(1, Math.max(0, v));
+  const x = a(c.x / anchoPx);
+  const y = a(c.y / altoPx);
+  return { x, y, w: a((c.x + c.ancho) / anchoPx) - x, h: a((c.y + c.alto) / altoPx) - y };
+}
+
+/** El recorte con el fondo TRANSPARENTE según la máscara, para enseñarlo. */
+function conFondoTransparente(img: ImagenRgba, mascara: readonly boolean[]): ImagenRgba {
+  const data = new Uint8ClampedArray(img.data);
+  for (let i = 0; i < mascara.length; i++) if (!mascara[i]) data[i * 4 + 3] = 0;
+  return { data, width: img.width, height: img.height };
+}
 
 export type EstadoDelLogotipo = "listo" | "sin-vector" | "volver-a-tomar";
 
@@ -87,26 +132,71 @@ export function queVolverATomar(p: PreAnalisis): string[] {
   return [...new Set(lista)];
 }
 
-export function prepararDesdeLaLocalizacion(
+/** Garantía de largo: ninguna frase de mostrador pasa de una línea. */
+function corto(s: string): string {
+  return s.length <= LARGO_MAXIMO_DE_QUE ? s : `${s.slice(0, LARGO_MAXIMO_DE_QUE - 1).trimEnd()}…`;
+}
+
+/** Lo que dice el pre-análisis, en palabras de mostrador. */
+function queDelPreAnalisis(p: PreAnalisis): string {
+  if (p.veredicto === "volver-a-tomar") return "La foto no alcanza: hay que volver a tomarla.";
+  if (p.veredicto === "con-reservas") return "La foto sirve, aunque no es la mejor.";
+  return "La foto sirve: se ve el logotipo.";
+}
+
+/** Dónde está el logotipo, en palabras de mostrador. */
+function queDeIdentificar(p: PreAnalisis, d: DeteccionDeclarada): string {
+  if (p.diagnostico.logo.caja)
+    return d.detector === "red"
+      ? "Se encontró el logotipo en la foto (lo confirmó la red)."
+      : "Se encontró el logotipo en la foto.";
+  if (p.veredicto === "volver-a-tomar") return "No se encontró el logotipo en la foto.";
+  return "Ya venía recortado: toda la imagen es el logotipo.";
+}
+
+type Termina = Extract<AvisoDelPipeline, { tipo: "termina" }>;
+
+/** EL PIPELINE, ETAPA POR ETAPA. Es la única implementación: la versión
+ *  síncrona (`prepararDesdeLaLocalizacion`) lo recorre de un jalón, y el
+ *  navegador (`prepararLogotipo`) lo recorre cediendo el hilo entre avisos
+ *  para que la animación enseñe cada etapa cuando de verdad termina. */
+export function* etapasDelPipeline(
   loc: Localizacion,
   opciones: OpcionesDelPipeline = {},
-): LogotipoEnPixeles {
+): Generator<AvisoDelPipeline, LogotipoEnPixeles, void> {
   const { preAnalisis, deteccion } = loc;
   const etapas: Etapa[] = [];
   const quitar = opciones.quitarFondo ?? true;
+  const termina = (etapa: Etapa, extra: Omit<Termina, "tipo" | "etapa"> = {}): Termina => {
+    etapa.que = corto(etapa.que);
+    etapas.push(etapa);
+    return { tipo: "termina", etapa, ...extra };
+  };
 
-  etapas.push({
-    id: "pre-analisis",
-    estado: preAnalisis.veredicto === "volver-a-tomar" ? "fallo" : "hecha",
-    que: preAnalisis.resumen || `Foto ${preAnalisis.veredicto}.`,
-    ms: 0,
-  });
-  etapas.push({
-    id: "identificar",
-    estado: preAnalisis.diagnostico.logo.caja ? "hecha" : "fallo",
-    que: deteccion.resumen,
-    ms: 0,
-  });
+  yield termina(
+    {
+      id: "pre-analisis",
+      estado: preAnalisis.veredicto === "volver-a-tomar" ? "fallo" : "hecha",
+      que: queDelPreAnalisis(preAnalisis),
+      detalle: preAnalisis.resumen || `Foto ${preAnalisis.veredicto}.`,
+      ms: 0,
+    },
+    { imagen: preAnalisis.imagen },
+  );
+  yield termina(
+    {
+      id: "identificar",
+      estado: preAnalisis.diagnostico.logo.caja
+        ? "hecha"
+        : preAnalisis.veredicto === "volver-a-tomar"
+          ? "fallo"
+          : "sin-cambios",
+      que: queDeIdentificar(preAnalisis, deteccion),
+      detalle: deteccion.resumen,
+      ms: 0,
+    },
+    { caja: cajaNormalizada(preAnalisis) },
+  );
 
   const base = {
     preAnalisis,
@@ -117,7 +207,7 @@ export function prepararDesdeLaLocalizacion(
 
   if (preAnalisis.veredicto === "volver-a-tomar") {
     for (const id of ["recortar", "quitar-fondo", "centrar", "vectorizar"] as const)
-      etapas.push({
+      yield termina({
         id,
         estado: "no-corrio",
         que: "La foto no alcanza: no se inventa un recorte.",
@@ -136,49 +226,68 @@ export function prepararDesdeLaLocalizacion(
     };
   }
 
-  etapas.push({
-    id: "recortar",
-    estado: preAnalisis.aplicado ? "hecha" : "sin-cambios",
-    que: preAnalisis.aplicado
-      ? `Recortado y enderezado: ${preAnalisis.imagen.width} × ${preAnalisis.imagen.height} px.`
-      : "Ya venía recortado: no se tocó.",
-    ms: 0,
-  });
-
-  let t = ahora();
   const recorte = preAnalisis.imagen;
+  yield termina(
+    {
+      id: "recortar",
+      estado: preAnalisis.aplicado ? "hecha" : "sin-cambios",
+      que: preAnalisis.aplicado
+        ? `Recortado y enderezado: ${recorte.width} × ${recorte.height} px.`
+        : "Ya venía recortado: no se tocó.",
+      ms: 0,
+    },
+    { imagen: recorte },
+  );
+
+  yield { tipo: "empieza", id: "quitar-fondo" };
+  let t = ahora();
   const separacion = separarDelFondo(recorte);
   const mascara = quitar
     ? sinHalo(recorte, separacion.mascara)
     : new Array<boolean>(recorte.width * recorte.height).fill(true);
-  etapas.push({
-    id: "quitar-fondo",
-    estado: quitar ? "hecha" : "sin-cambios",
-    que: quitar
-      ? separacion.metodo === "alfa"
-        ? "Ya venía sin fondo."
-        : "Se quitó el fondo siguiéndolo desde las orillas, sin tocar los claros de adentro, y sin el anillo del antialias."
-      : "Se conservó el fondo: así lo decidió una persona.",
-    ms: ahora() - t,
-  });
+  const msFondo = ahora() - t;
+  yield termina(
+    {
+      id: "quitar-fondo",
+      estado: quitar ? "hecha" : "sin-cambios",
+      que: quitar
+        ? separacion.metodo === "alfa"
+          ? "Ya venía sin fondo."
+          : "Se quitó el fondo, sin tocar los claros de adentro."
+        : "Se conservó el fondo: así lo decidió una persona.",
+      ...(quitar && separacion.metodo !== "alfa"
+        ? {
+            detalle:
+              "Se quitó el fondo siguiéndolo desde las orillas, sin tocar los claros de adentro, y sin el anillo del antialias.",
+          }
+        : {}),
+      ms: msFondo,
+    },
+    { imagen: quitar ? conFondoTransparente(recorte, mascara) : recorte },
+  );
 
+  yield { tipo: "empieza", id: "centrar" };
   t = ahora();
   const alContorno = ajustarAlContorno(recorte, mascara, opciones.margen ?? MARGEN_PAREJO);
-  etapas.push({
-    id: "centrar",
-    estado: alContorno ? "hecha" : "fallo",
-    que: alContorno
-      ? `Recortado al contorno y centrado, ${alContorno.margenPx} px de margen por lado${
-          alContorno.fragmentosQuitados
-            ? `; se quitaron ${alContorno.fragmentosQuitados} fragmento(s) de 1–2 px`
-            : ""
-        }.`
-      : "Después de quitar el fondo no quedó tinta: no hay logotipo que recortar.",
-    ms: ahora() - t,
-  });
+  const msCentrar = ahora() - t;
+  yield termina(
+    {
+      id: "centrar",
+      estado: alContorno ? "hecha" : "fallo",
+      que: alContorno
+        ? `Centrado con ${alContorno.margenPx} px de margen parejo${
+            alContorno.fragmentosQuitados
+              ? `; sin ${alContorno.fragmentosQuitados} mota(s) de 1–2 px`
+              : ""
+          }.`
+        : "Sin el fondo no quedó tinta: no hay logotipo que recortar.",
+      ms: msCentrar,
+    },
+    alContorno ? { imagen: alContorno.imagen } : {},
+  );
 
   if (!alContorno) {
-    etapas.push({
+    yield termina({
       id: "vectorizar",
       estado: "no-corrio",
       que: "Sin tinta no hay qué trazar.",
@@ -202,6 +311,7 @@ export function prepararDesdeLaLocalizacion(
 
   /* VECTORIZAR SIEMPRE. Si el trazo revienta o sale vacío, se DECLARA: el
    * PNG recortado sigue, marcado sin vector, y el motivo viaja. */
+  yield { tipo: "empieza", id: "vectorizar" };
   t = ahora();
   let compilado: Compilado | null = null;
   let motivoSinVector: string | null = null;
@@ -215,12 +325,19 @@ export function prepararDesdeLaLocalizacion(
     motivoSinVector = `El trazo falló: ${e instanceof Error ? e.message : String(e)}. El arte viaja marcado sin vectorizar.`;
   }
   const r = compilado?.resultado ?? null;
-  etapas.push({
-    id: "vectorizar",
-    estado: r ? "hecha" : "fallo",
-    que: r ? compilado!.motivo : (motivoSinVector ?? "No se pudo vectorizar."),
-    ms: ahora() - t,
-  });
+  const colores = r?.capas.length ?? 0;
+  yield termina(
+    {
+      id: "vectorizar",
+      estado: r ? "hecha" : "fallo",
+      que: r
+        ? `Vector listo: ${colores} ${colores === 1 ? "color" : "colores"}.`
+        : "No se pudo trazar: se entrega el PNG, marcado.",
+      detalle: r ? compilado!.motivo : (motivoSinVector ?? "No se pudo vectorizar."),
+      ms: ahora() - t,
+    },
+    r ? { svg: r.svg } : {},
+  );
 
   return {
     ...base,
@@ -233,4 +350,16 @@ export function prepararDesdeLaLocalizacion(
     motivoSinVector,
     etapas,
   };
+}
+
+/** El pipeline de un jalón (Node y evals): la misma implementación, sin ceder. */
+export function prepararDesdeLaLocalizacion(
+  loc: Localizacion,
+  opciones: OpcionesDelPipeline = {},
+): LogotipoEnPixeles {
+  const it = etapasDelPipeline(loc, opciones);
+  for (;;) {
+    const paso = it.next();
+    if (paso.done) return paso.value;
+  }
 }

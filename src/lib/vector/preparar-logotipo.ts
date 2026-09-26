@@ -5,7 +5,7 @@
  *
  *   recibir → pre-análisis → identificar (detector de red + localizador
  *   clásico) → recortar → quitar el fondo → centrar → vectorizar SIEMPRE →
- *   recortar al contorno con margen parejo → exportar PNG transparente + SVG
+ *   bordar (la vista con puntada) → exportar PNG transparente + SVG
  *
  * La lógica vive en piezas puras y probadas en Node (`pre-analisis.ts`,
  * `localizar-logotipo.ts`, `pipeline-logotipo.ts`, `ajuste-al-contorno.ts`,
@@ -13,30 +13,69 @@
  * escriben los PNG. Devuelve TODAS las etapas en imagen para que la pantalla
  * enseñe la foto original contra lo recortado, sin fondo y centrado.
  *
+ * PROGRESO REAL. `opciones.onEtapa` avisa cada etapa CUANDO TERMINA DE VERDAD
+ * —el pipeline es un generador (`etapasDelPipeline`) y aquí se recorre
+ * cediendo el hilo entre aviso y aviso—, no todo junto al final. Cada etapa
+ * recibe siempre un aviso de cierre, aunque no haya corrido (sale «fallo» y
+ * dice por qué): la animación nunca se queda esperando.
+ *
  * LA COMPUERTA. El SVG se rasteriza y se compara contra el recorte con
  * `medirFidelidad` antes de ofrecerse (regla 1). Si no pasa, `vectorOfrecible`
- * es `false` y se dice por qué; el PNG recortado sigue, marcado.
+ * es `false`, `imagenes.vector` es `null` y se dice por qué; el PNG recortado
+ * sigue, marcado.
  *
  * INSTRUMENTACIÓN (regla 5): pre-análisis y detector por separado, carga y
  * inferencia de la red aparte. Todo corre en el dispositivo: cero dólares. */
 
-import { MOTIVO_PDF, prepararFoto, type FotoPreparada } from "@/lib/vector/pre-analisis-navegador";
+import {
+  MOTIVO_PDF,
+  prepararFoto,
+  sembrarFoto,
+  type FotoPreparada,
+} from "@/lib/vector/pre-analisis-navegador";
 import { precargarDetector, estadoDelDetector } from "@/lib/vector/detector-logotipo-navegador";
 import {
-  prepararDesdeLaLocalizacion,
+  etapasDelPipeline,
+  LARGO_MAXIMO_DE_QUE,
+  type CajaNormalizada,
+  type Etapa,
+  type IdEtapa,
   type LogotipoEnPixeles,
   type OpcionesDelPipeline,
 } from "@/lib/vector/pipeline-logotipo";
 import type { ImagenRgba } from "@/lib/vector/ajuste-al-contorno";
+import type { Mascara } from "@/lib/mascara";
 import { rasterizarSvg } from "@/lib/vector/rasterizar";
 import { prepararTrazador } from "@/lib/vector/compilar";
 import { medirFidelidad } from "@/lib/compuerta-fidelidad";
 import type { Fidelidad } from "@/lib/arte-vectorial";
+import { texturaDePuntada } from "@/lib/bordado-render";
+import { LADO_DE_LA_VISTA_BORDADA } from "@/lib/logo-imagen";
+import type { MapaDeHilos } from "@/lib/hilos-mapa";
 
 export { precargarDetector, estadoDelDetector, MOTIVO_PDF };
 
+export type EstadoDelAviso = "empieza" | "hecha" | "sin-cambios" | "fallo";
+
+/** Un aviso de progreso para la animación de la pantalla. */
+export type AvisoDeEtapa = {
+  id: IdEtapa | "bordar";
+  estado: EstadoDelAviso;
+  /** En palabras de mostrador, ≤ 70 caracteres. */
+  que: string;
+  /** Data URL de lo que dejó la etapa: recorte, sin fondo, centrado, el SVG
+   *  (sólo si pasó la compuerta) o la vista con puntada. */
+  imagen?: string;
+  /** Sólo en `identificar`: la caja del logotipo, 0..1 sobre la foto original. */
+  caja?: CajaNormalizada;
+};
+
+export type OpcionesDePreparar = OpcionesDelPipeline & {
+  onEtapa?: (e: AvisoDeEtapa) => void;
+};
+
 export type LogotipoPreparado = LogotipoEnPixeles & {
-  /** Las etapas EN IMAGEN, para enseñarlas: data URLs PNG. */
+  /** Las etapas EN IMAGEN, para enseñarlas: data URLs. */
   imagenes: {
     /** La foto tal como llegó. */
     original: string;
@@ -45,8 +84,14 @@ export type LogotipoPreparado = LogotipoEnPixeles & {
     /** El logotipo solo: fondo transparente, ceñido, margen parejo. Es el PNG
      *  que se exporta. `null` si la foto no alcanzó. */
     final: string | null;
+    /** `final` con textura de puntada, para ENSEÑARLO y firmarlo; nunca para
+     *  medir ni leer hilos. Sale del logotipo YA recortado y sin fondo, nunca
+     *  de la foto cruda. `null` si no hubo final o la textura falló. */
+    conPuntada: string | null;
+    /** El SVG en data URL, SÓLO si pasó la compuerta de fidelidad. */
+    vector: string | null;
   };
-  /** El SVG en data URL, para `<img>` o descarga. `null` si no hubo vector. */
+  /** El SVG en data URL, pasara o no la compuerta (ver `vectorOfrecible`). */
   svgUrl: string | null;
   fidelidad: Fidelidad | null;
   /** El vector pasó la compuerta y se puede ofrecer. */
@@ -59,6 +104,20 @@ export type LogotipoPreparado = LogotipoEnPixeles & {
   };
 };
 
+/** Todo lo que toca el navegador, aparte, para que el eval corra la misma
+ *  orquestación en Node con `sharp` en vez de canvas. */
+export type EntornoDePreparacion = {
+  prepararFoto: (src: string) => Promise<FotoPreparada>;
+  prepararTrazador: () => Promise<unknown>;
+  aPng: (img: ImagenRgba) => string;
+  /** La vista con puntada de `img` como data URL, o `null` si no se pudo. */
+  conPuntada: (img: ImagenRgba) => Promise<string | null>;
+  rasterizar: (svg: string, ancho: number, alto: number) => Promise<ImagenRgba>;
+  /** Cede el hilo para que la animación alcance a pintar. */
+  ceder: () => Promise<void>;
+  ahora: () => number;
+};
+
 function aPng(img: ImagenRgba): string {
   const c = document.createElement("canvas");
   c.width = img.width;
@@ -69,33 +128,183 @@ function aPng(img: ImagenRgba): string {
   return c.toDataURL("image/png");
 }
 
+/** La misma vista que `conTexturaDeBordado` (`logo-imagen.ts`): se reduce a
+ *  `LADO_DE_LA_VISTA_BORDADA` con suavizado alto y se le aplica `texturaDePuntada`.
+ *  Parte de los píxeles del logotipo final, no de un PNG que haya que volver a
+ *  decodificar. Si algo falla devuelve `null` y no truena. */
+async function conPuntadaEnNavegador(img: ImagenRgba): Promise<string | null> {
+  try {
+    const origen = document.createElement("canvas");
+    origen.width = img.width;
+    origen.height = img.height;
+    const co = origen.getContext("2d");
+    if (!co) return null;
+    co.putImageData(new ImageData(new Uint8ClampedArray(img.data), img.width, img.height), 0, 0);
+
+    const factor = Math.min(1, LADO_DE_LA_VISTA_BORDADA / Math.max(img.width, img.height, 1));
+    const ancho = Math.max(1, Math.round(img.width * factor));
+    const alto = Math.max(1, Math.round(img.height * factor));
+    const c = document.createElement("canvas");
+    c.width = ancho;
+    c.height = alto;
+    const ctx = c.getContext("2d", { willReadFrequently: true });
+    if (!ctx) return null;
+    ctx.imageSmoothingQuality = "high";
+    ctx.drawImage(origen, 0, 0, ancho, alto);
+    const datos = ctx.getImageData(0, 0, ancho, alto);
+    datos.data.set(texturaDePuntada(datos));
+    ctx.putImageData(datos, 0, 0);
+    return c.toDataURL("image/png");
+  } catch {
+    return null;
+  }
+}
+
+/** Un cuadro de animación y luego una tarea: así el navegador pinta de verdad
+ *  antes de seguir. Con la pestaña oculta `requestAnimationFrame` no llega, y
+ *  el tope de 50 ms evita que el pipeline se quede colgado esperándolo. */
+function cederUnCuadro(): Promise<void> {
+  return new Promise((listo) => {
+    if (typeof requestAnimationFrame !== "function") return void setTimeout(listo, 0);
+    const tope = setTimeout(listo, 50);
+    requestAnimationFrame(() => {
+      clearTimeout(tope);
+      setTimeout(listo, 0);
+    });
+  });
+}
+
+const ENTORNO_DEL_NAVEGADOR: EntornoDePreparacion = {
+  prepararFoto,
+  prepararTrazador,
+  aPng,
+  conPuntada: conPuntadaEnNavegador,
+  rasterizar: rasterizarSvg,
+  ceder: cederUnCuadro,
+  ahora: () => performance.now(),
+};
+
+/** La imagen final (y su máscara) recortadas a la caja de la tinta. */
+function alaTinta(
+  arte: NonNullable<LogotipoEnPixeles["alContorno"]>,
+  mascara: Mascara | undefined,
+): { original: ImagenRgba; mascara: Mascara | undefined } {
+  const { imagen, cajaEnSalida: c } = arte;
+  const data = new Uint8ClampedArray(c.ancho * c.alto * 4);
+  const m: Mascara | undefined = mascara ? new Array<boolean>(c.ancho * c.alto) : undefined;
+  for (let y = 0; y < c.alto; y++) {
+    const fila = (c.y + y) * imagen.width + c.x;
+    data.set(imagen.data.subarray(fila * 4, (fila + c.ancho) * 4), y * c.ancho * 4);
+    if (m && mascara) for (let x = 0; x < c.ancho; x++) m[y * c.ancho + x] = mascara[fila + x]!;
+  }
+  return { original: { data, width: c.ancho, height: c.alto }, mascara: m };
+}
+
 const svgADataUrl = (svg: string) => `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+
+/** `no-corrio` no es un estado de la animación: la etapa se cierra en falla y
+ *  su `que` dice que no corrió y por qué. */
+const estadoDelAviso = (e: Etapa["estado"]): EstadoDelAviso => (e === "no-corrio" ? "fallo" : e);
 
 export async function prepararLogotipo(
   src: string,
-  opciones: OpcionesDelPipeline = {},
+  opciones: OpcionesDePreparar = {},
 ): Promise<LogotipoPreparado> {
   precargarDetector();
-  const t0 = performance.now();
+  return prepararLogotipoCon(src, opciones, ENTORNO_DEL_NAVEGADOR);
+}
+
+/** La orquestación, con el entorno inyectado. La pantalla usa
+ *  `prepararLogotipo`; esto existe para que el eval la corra en Node. */
+export async function prepararLogotipoCon(
+  src: string,
+  opciones: OpcionesDePreparar,
+  entorno: EntornoDePreparacion,
+): Promise<LogotipoPreparado> {
+  const { onEtapa, ...delPipeline } = opciones;
+  const t0 = entorno.ahora();
+  const avisar = async (a: AvisoDeEtapa) => {
+    if (onEtapa) {
+      try {
+        onEtapa(a);
+      } catch {
+        /* Una animación que truena no tumba la preparación del logotipo. */
+      }
+    }
+    await entorno.ceder();
+  };
+
+  await avisar({ id: "pre-analisis", estado: "empieza", que: "Revisando la foto…" });
   /* El trazador (vtracer, WASM) se carga junto con la foto: sin él,
    * `compilarVector` traza con el respaldo y lo declara. */
-  const [foto] = await Promise.all([prepararFoto(src), prepararTrazador()]);
-  const px = prepararDesdeLaLocalizacion(
+  let foto: FotoPreparada;
+  try {
+    [foto] = await Promise.all([entorno.prepararFoto(src), entorno.prepararTrazador()]);
+  } catch (e) {
+    const pdf = e instanceof Error && e.message === MOTIVO_PDF;
+    await avisar({
+      id: "pre-analisis",
+      estado: "fallo",
+      que: pdf
+        ? "Llegó un PDF: hace falta una foto o imagen del logotipo."
+        : "No se pudo leer la foto.",
+    });
+    throw e;
+  }
+
+  const it = etapasDelPipeline(
     { preAnalisis: foto.preAnalisis, deteccion: foto.deteccion },
-    opciones,
+    delPipeline,
   );
+  let final: string | null = null;
+  let avisoDelVector: Etapa | null = null;
+  let px: LogotipoEnPixeles;
+  for (;;) {
+    const paso = it.next();
+    if (paso.done) {
+      px = paso.value;
+      break;
+    }
+    const a = paso.value;
+    if (a.tipo === "empieza") {
+      await avisar({ id: a.id, estado: "empieza", que: QUE_AL_EMPEZAR[a.id] });
+      continue;
+    }
+    const { etapa } = a;
+    /* El vector se avisa DESPUÉS de la compuerta: lo que no pasa no se enseña. */
+    if (etapa.id === "vectorizar") {
+      avisoDelVector = etapa;
+      continue;
+    }
+    let imagen: string | undefined;
+    if (etapa.id === "recortar" && a.imagen) imagen = foto.src;
+    else if (etapa.id === "quitar-fondo" && a.imagen) imagen = entorno.aPng(a.imagen);
+    else if (etapa.id === "centrar" && a.imagen) imagen = final = entorno.aPng(a.imagen);
+    await avisar({
+      id: etapa.id,
+      estado: estadoDelAviso(etapa.estado),
+      que: etapa.que,
+      ...(imagen ? { imagen } : {}),
+      ...(a.caja ? { caja: a.caja } : {}),
+    });
+  }
 
   let fidelidad: Fidelidad | null = null;
   let vectorOfrecible = false;
   if (px.svg && px.alContorno && px.compilado) {
     try {
-      const { width, height } = px.alContorno.imagen;
-      const salida = await rasterizarSvg(px.svg, width, height);
+      /* EL SVG VA CEÑIDO A LA TINTA; el PNG final lleva margen parejo. Estirar
+       * el SVG sobre la imagen con margen deformaba el logotipo y la compuerta
+       * descartaba vectores buenos (medido: «limpia», 1110 × 297 px contra un
+       * SVG de proporción 1110 × 232, IoU 52 %). Se comparan los dos sobre la
+       * caja de la tinta. */
+      const { original, mascara } = alaTinta(px.alContorno, px.compilado.mascara);
+      const salida = await entorno.rasterizar(px.svg, original.width, original.height);
       fidelidad = medirFidelidad({
-        original: px.alContorno.imagen,
+        original,
         salida,
         paleta: px.compilado.trazo.paleta,
-        ...(px.compilado.mascara ? { mascara: px.compilado.mascara } : {}),
+        ...(mascara ? { mascara } : {}),
       }).fidelidad;
       vectorOfrecible = fidelidad.veredicto !== "descartado";
     } catch (e) {
@@ -105,22 +314,154 @@ export async function prepararLogotipo(
       }): hay que verlo antes de ofrecerlo.`;
     }
   }
+  const svgUrl = px.svg ? svgADataUrl(px.svg) : null;
+  const vector = vectorOfrecible ? svgUrl : null;
+  if (avisoDelVector) {
+    /* Hubo trazo pero la compuerta no lo dejó pasar (o no se pudo medir): la
+     * etapa se cierra en falla, en el aviso Y en `etapas`, que va al PDF. */
+    if (avisoDelVector.estado === "hecha" && !vectorOfrecible) {
+      avisoDelVector.estado = "fallo";
+      avisoDelVector.detalle = [avisoDelVector.detalle, px.motivoSinVector, fidelidad?.motivo]
+        .filter(Boolean)
+        .join(" ");
+      avisoDelVector.que = fidelidad
+        ? "El vector no quedó fiel al logo: se entrega el PNG."
+        : "No se pudo revisar el vector: se entrega el PNG.";
+    }
+    await avisar({
+      id: "vectorizar",
+      estado: estadoDelAviso(avisoDelVector.estado),
+      que: avisoDelVector.que,
+      ...(vector ? { imagen: vector } : {}),
+    });
+  }
+
+  /* BORDAR: la vista con puntada sale del logotipo YA recortado y sin fondo. */
+  let conPuntada: string | null = null;
+  if (px.alContorno) {
+    await avisar({ id: "bordar", estado: "empieza", que: QUE_AL_EMPEZAR.bordar });
+    conPuntada = await entorno.conPuntada(px.alContorno.imagen);
+    await avisar(
+      conPuntada
+        ? { id: "bordar", estado: "hecha", que: "Así se vería bordado.", imagen: conPuntada }
+        : { id: "bordar", estado: "fallo", que: "No se pudo dibujar la puntada: se ve el PNG." },
+    );
+  } else {
+    await avisar({
+      id: "bordar",
+      estado: "fallo",
+      que: "Sin logotipo no hay puntada que enseñar.",
+    });
+  }
 
   return {
     ...px,
     imagenes: {
       original: src,
       recorte: foto.src,
-      final: px.alContorno ? aPng(px.alContorno.imagen) : null,
+      final,
+      conPuntada,
+      vector,
     },
-    svgUrl: px.svg ? svgADataUrl(px.svg) : null,
+    svgUrl,
     fidelidad,
     vectorOfrecible,
     medicion: {
       preAnalisis: foto.medicion,
       detector: foto.medicionDelDetector,
-      msTotal: performance.now() - t0,
+      msTotal: entorno.ahora() - t0,
       dolares: 0,
     },
   };
 }
+
+/** Lo que dice la pantalla mientras cada etapa corre. */
+export const QUE_AL_EMPEZAR: Record<IdEtapa | "bordar", string> = {
+  "pre-analisis": "Revisando la foto…",
+  identificar: "Buscando el logotipo en la foto…",
+  recortar: "Recortando el logotipo…",
+  "quitar-fondo": "Quitando el fondo…",
+  centrar: "Centrando el logotipo…",
+  vectorizar: "Trazando el vector…",
+  bordar: "Dibujando la puntada…",
+};
+
+/* ── Después de preparar: el ajuste del ERP y los hilos, sobre el logotipo ── */
+
+/** EL AJUSTE DEL ERP SOBRE EL LOGOTIPO RECORTADO, no sobre la foto cruda.
+ *
+ * Corre `ajustarLogotipo` (contorno, aro, clave, vista con puntada) sobre
+ * `imagenes.final`. Para que NO vuelva a correr el pre-análisis ni el detector
+ * sobre el recorte —y arriesgue un recorte del recorte—, siembra la caché de
+ * `prepararFoto` con el final como «ya recortado, no se tocó». El resultado
+ * lleva `original` = la foto tal como llegó (R13) y el `preAnalisis` de esa
+ * foto, con su caja en píxeles de ella. `null` si no hay logotipo final. */
+export async function ajustarParaElErpDesde(
+  logotipo: LogotipoPreparado,
+  posicionClave: string,
+): Promise<import("@/lib/logo-imagen").Resultado | null> {
+  const final = logotipo.imagenes.final;
+  if (logotipo.estado === "volver-a-tomar" || !final || !logotipo.alContorno) return null;
+  const pa = logotipo.preAnalisis;
+  sembrarFoto(final, {
+    src: final,
+    preAnalisis: {
+      ...pa,
+      hecho: [],
+      aplicado: false,
+      imagen: logotipo.alContorno.imagen,
+      cajaEnSalida: null,
+      resumen: "Ya viene recortado y sin fondo del pipeline: no se vuelve a analizar.",
+    },
+    deteccion: logotipo.deteccion,
+    medicion: { proveedor: "pre-analisis-local", ms: 0, creditos: 0, dolares: 0 },
+    medicionDelDetector: {
+      proveedor: "detector-logotipo-local",
+      msCarga: 0,
+      msInferencia: 0,
+      creditos: 0,
+      dolares: 0,
+    },
+  });
+  const { ajustarLogotipo } = await import("@/lib/logo-imagen");
+  const r = await ajustarLogotipo(final, {
+    tipo: 1,
+    aro: "auto",
+    /* Sin catálogo: los hilos se leen aparte con `leerHilosDelLogotipo`. */
+    catalogoHilos: [],
+    observaciones: "",
+    descripcion: "",
+    tecnica: "Bordado",
+    posicionClave,
+    /* La medida la decide el estudio (posición × talla × tamaño), no esta
+     * corrida: ver `soloElArte` en `logo-imagen.ts`. */
+    soloElArte: true,
+  });
+  return { ...r, original: logotipo.imagenes.original, preAnalisis: pa };
+}
+
+/** LOS HILOS DEL LOGOTIPO FINAL, con el catálogo IRIS (`leerColoresDelArte`).
+ *
+ * Se leen del PNG final —recortado y sin fondo—, no de la foto: la mesa salía
+ * como hilos. RESPALDO de bloque sólido (el mismo de `AsiLlego.tsx`): si el
+ * final no trae transparencia —el logotipo llena su recorte—, la máquina de
+ * color toma las esquinas como papel y no ve nada; entonces se lee el recorte
+ * con fondo, y sólo si tampoco, la foto original. */
+export async function leerHilosDelLogotipo(
+  logotipo: LogotipoPreparado,
+): Promise<MapaDeHilos | null> {
+  const { leerColoresDelArte } = await import("@/lib/leer-colores");
+  const fuentes = [logotipo.imagenes.final, logotipo.imagenes.recorte, logotipo.imagenes.original]
+    .filter((x): x is string => Boolean(x))
+    .filter((x, i, todas) => todas.indexOf(x) === i);
+  let ultimo: MapaDeHilos | null = null;
+  for (const f of fuentes) {
+    const m = await leerColoresDelArte(f);
+    if (m && m.areas.length > 0) return m;
+    ultimo = m ?? ultimo;
+  }
+  return ultimo;
+}
+
+/** Para el eval: el largo máximo que se le exige a cada `que`. */
+export { LARGO_MAXIMO_DE_QUE };

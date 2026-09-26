@@ -78,6 +78,16 @@ export function prepararFoto(src: string): Promise<FotoPreparada> {
   return corrida;
 }
 
+/** SIEMBRA una corrida ya hecha para `src`. Lo usa `ajustarParaElErpDesde`:
+ *  el PNG final de `prepararLogotipo` ya salió del pre-análisis de la foto
+ *  original, y volver a analizarlo sería correr el detector dos veces y, peor,
+ *  arriesgar un segundo recorte del recorte. */
+export function sembrarFoto(src: string, foto: FotoPreparada): void {
+  CORRIDAS.delete(src);
+  CORRIDAS.set(src, Promise.resolve(foto));
+  while (CORRIDAS.size > CORRIDAS_GUARDADAS) CORRIDAS.delete(CORRIDAS.keys().next().value!);
+}
+
 async function correrPrepararFoto(src: string): Promise<FotoPreparada> {
   if (/^data:application\/pdf/i.test(src)) throw new Error(MOTIVO_PDF);
   /* La red empieza a bajar YA, mientras se decodifica la foto: son segundos
