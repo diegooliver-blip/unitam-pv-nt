@@ -11,7 +11,14 @@
  * `medirFidelidad`. */
 
 import { separarDelFondo, type Mascara } from "@/lib/mascara";
-import { trazar, type Trazo } from "@/lib/vector/trazar";
+import {
+  trazar,
+  type MotorDelTrazo,
+  type OpcionesDeTrazado,
+  type Trazo,
+} from "@/lib/vector/trazar";
+import { prepararVtracer, type EstadoDelVtracer } from "@/lib/vector/vtracer-motor";
+import { texturaDePuntada } from "@/lib/bordado-render";
 import { medidaDelVector, type Encaje } from "@/lib/vector/medida";
 import {
   limpiarRuido,
@@ -29,6 +36,9 @@ export type OpcionesDeCompilacion = OpcionesDePostProceso & {
    *  parámetro y no se adivina aquí. */
   quitarFondo?: boolean;
   k?: number;
+  /** Ver `OpcionesDeTrazado`: sólo para medir motores y parámetros. */
+  vtracer?: OpcionesDeTrazado["vtracer"];
+  soloRespaldo?: boolean;
 };
 
 export type Compilado = {
@@ -38,6 +48,10 @@ export type Compilado = {
   resultado: ResultadoDePostProceso | null;
   mascara: Mascara | undefined;
   motivo: string;
+  /** Qué motor trazó (copia de `trazo.motor`). */
+  motor: MotorDelTrazo;
+  /** Sólo cuando `motor` es el respaldo: por qué no trazó vtracer. */
+  motivoDelRespaldo?: string;
 };
 
 /** Hasta cuántos píxeles hacia adentro de la máscara se busca el halo. Un halo
@@ -113,7 +127,15 @@ export function compilarVector(
   const trazo = trazar(imagen.data, imagen.width, imagen.height, {
     ...(mascara ? { mascara } : {}),
     ...(opciones.k === undefined ? {} : { k: opciones.k }),
+    ...(opciones.vtracer ? { vtracer: opciones.vtracer } : {}),
+    ...(opciones.soloRespaldo ? { soloRespaldo: true } : {}),
   });
+  const delMotor = {
+    motor: trazo.motor,
+    ...(trazo.motivoDelRespaldo === undefined
+      ? {}
+      : { motivoDelRespaldo: trazo.motivoDelRespaldo }),
+  };
 
   /* SE LIMPIA ANTES DE MEDIR, Y ÉSE ES EL ORDEN QUE IMPORTA. La caja del vector
    * es la medida que se declara; una salpicadura de polvo en una esquina de la
@@ -128,6 +150,7 @@ export function compilarVector(
       encaje: null,
       resultado: null,
       mascara,
+      ...delMotor,
       motivo:
         "No se pudo vectorizar: el trazo no encontró una sola forma. El pedido sigue, pero el arte viaja marcado como sin vectorizar.",
     };
@@ -151,6 +174,92 @@ export function compilarVector(
     encaje,
     resultado,
     mascara,
+    ...delMotor,
     motivo: `${resultado.capas.length} color(es), ${resultado.nodos} nodos, ${resultado.anchoMm.toFixed(1)} × ${resultado.altoMm.toFixed(1)} mm. ${encaje.motivo}`,
   };
+}
+
+/* ── Los cuatro productos del logotipo ──────────────────────────────────────
+ *
+ * Lo que la pantalla del portal muestra al cerrar, todo desde UNA compilación
+ * (nada se recalcula por separado, para que no haya dos verdades):
+ *
+ *  (a) `recorte`  — el recorte del logotipo, tal cual entró a `compilarVector`
+ *                   (el `01-recorte` del pipeline).
+ *  (b) `aplanado` — ese recorte aplanado a la paleta de hilos: la entrada
+ *                   exacta que trazó el motor (`trazo.aplanado`).
+ *  (c) `bordado`  — la VISTA con efecto de bordado: `texturaDePuntada`
+ *                   (`bordado-render.ts`) sobre el aplanado. Es una vista para
+ *                   firmar, no el arte que se manda a digitalizar.
+ *  (d) `svg`      — el vector final a tamaño real: `width`/`height` en mm y
+ *                   `viewBox` en mm (`post-proceso.ts`).
+ *
+ * Todo en píxeles RGBA (o texto SVG): módulo puro, sin canvas. Pasar a PNG es
+ * de quien pinta. Un producto que no se pudo hacer sale `null` con su motivo. */
+
+export type ImagenRgba = { data: Uint8ClampedArray; width: number; height: number };
+
+export type ProductosDelLogotipo = {
+  recorte: ImagenRgba;
+  aplanado: ImagenRgba | null;
+  motivoSinAplanado?: string;
+  bordado: ImagenRgba | null;
+  motivoSinBordado?: string;
+  svg: { svg: string; anchoMm: number; altoMm: number } | null;
+  motivoSinSvg?: string;
+  motor: MotorDelTrazo;
+  motivoDelRespaldo?: string;
+};
+
+export function productosDelLogotipo(
+  recorte: ImagenRgba,
+  compilado: Compilado,
+): ProductosDelLogotipo {
+  const aplanado = compilado.trazo.aplanado;
+  let bordado: ImagenRgba | null = null;
+  let motivoSinBordado: string | undefined;
+  if (!aplanado) motivoSinBordado = "Sin el aplanado no hay sobre qué pintar la puntada.";
+  else {
+    try {
+      bordado = { ...aplanado, data: texturaDePuntada(aplanado) };
+    } catch (e) {
+      motivoSinBordado = `No se pudo pintar la puntada: ${e instanceof Error ? e.message : String(e)}.`;
+    }
+  }
+  const r = compilado.resultado;
+  return {
+    recorte,
+    aplanado,
+    ...(aplanado
+      ? {}
+      : {
+          motivoSinAplanado: "El trazo no encontró colores en el recorte: no hay nada que aplanar.",
+        }),
+    bordado,
+    ...(motivoSinBordado ? { motivoSinBordado } : {}),
+    svg: r ? { svg: r.svg, anchoMm: r.anchoMm, altoMm: r.altoMm } : null,
+    ...(r ? {} : { motivoSinSvg: compilado.motivo }),
+    motor: compilado.motor,
+    ...(compilado.motivoDelRespaldo === undefined
+      ? {}
+      : { motivoDelRespaldo: compilado.motivoDelRespaldo }),
+  };
+}
+
+/** Prepara el trazador (el WASM de vtracer). En el navegador hay que
+ *  esperarlo ANTES de `compilarVector`; si no, el trazo sale con el respaldo
+ *  y lo declara. En Node carga al instante. */
+export function prepararTrazador(): Promise<EstadoDelVtracer> {
+  return prepararVtracer();
+}
+
+/** Las dos cosas en una: espera el trazador, compila, y arma los cuatro
+ *  productos. Es la llamada recomendada para la pantalla. */
+export async function compilarLogotipo(
+  recorte: ImagenRgba,
+  opciones: OpcionesDeCompilacion = {},
+): Promise<{ compilado: Compilado; productos: ProductosDelLogotipo }> {
+  await prepararTrazador();
+  const compilado = compilarVector(recorte, opciones);
+  return { compilado, productos: productosDelLogotipo(recorte, compilado) };
 }
