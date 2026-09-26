@@ -1,5 +1,6 @@
 import type { DecisionDeFondo } from "@/lib/arte-vectorial";
 import type { MapaDeHilos } from "@/lib/hilos-mapa";
+import type { ProcesoDelArte } from "@/lib/pdf/entrada";
 import { nombreDeLogo } from "@/lib/logos-norte-url";
 /* Motor de cálculo del pedido. Puro: sin React, sin estado, sin efectos.
  *
@@ -76,6 +77,12 @@ export type ArteAjustado = {
   posicionAjuste?: string;
   /** Una persona fijó la medida a mano: el ajuste deja de encuadrar al máximo. */
   medidaFijada?: boolean;
+  /** CÓMO SE TRABAJÓ LA FOTO DEL CLIENTE: lo que llegó, el recorte sin fondo,
+   *  la vista con puntada, las etapas en palabras de mostrador y la confianza.
+   *  Lo llena Paso 3 al terminar el camino automático (`prepararLogotipo`) y
+   *  viaja al PDF por `fichasConArte`. NO se guarda en el borrador: son tres
+   *  data URL que no caben en localStorage (ver `borrador.ts`). */
+  proceso?: ProcesoDelArte;
 };
 
 export type Eleccion = {

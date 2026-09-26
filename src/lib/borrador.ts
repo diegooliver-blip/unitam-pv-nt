@@ -17,6 +17,12 @@ import type { Encabezado, Entrega, Opciones, Partida } from "@/lib/calculo";
  *    algo que nadie volvió a mirar. Al recuperar un borrador hay que firmar
  *    otra vez, y eso es correcto, no una molestia.
  *  · El FOLIO. Un pedido ya levantado no es un borrador.
+ *  · EL PROCESO DEL ARTE (`Eleccion.arte.proceso`): la foto recibida, el
+ *    recorte y la vista con puntada, tres data URL por bordado. Juntas pasan
+ *    fácil de la cuota de localStorage, y un borrador que no se puede escribir
+ *    es un borrador perdido entero. Se quitan antes de guardar; el pedido
+ *    retomado llega sin ellas y el PDF lo dice con una línea
+ *    (`LogotipoDelPdf.proceso`), sin imagen de relleno.
  *
  * Cuándo se borra: al confirmar el pedido, al empezar uno nuevo, y solo por
  * caducidad. La tablet es compartida: un borrador de ayer no debe aparecerle
@@ -48,11 +54,32 @@ export function guardarBorrador(b: Omit<Borrador, "v" | "en">): void {
       localStorage.removeItem(LLAVE);
       return;
     }
-    localStorage.setItem(LLAVE, JSON.stringify({ ...b, v: VERSION, en: Date.now() }));
+    localStorage.setItem(
+      LLAVE,
+      JSON.stringify({ ...b, partidas: sinProceso(b.partidas), v: VERSION, en: Date.now() }),
+    );
   } catch {
     /* Sin almacenamiento (modo privado, cuota llena) el pedido sigue vivo en
      * memoria: se pierde la red de seguridad, no la captura. */
   }
+}
+
+/** Las partidas sin `arte.proceso` en ninguna elección: ver arriba por qué no
+ *  se guarda. No toca el pedido vivo; devuelve una copia. */
+function sinProceso(partidas: readonly Partida[]): Partida[] {
+  return partidas.map((p) => ({
+    ...p,
+    renglones: p.renglones.map((r) => ({
+      ...r,
+      elecciones: Object.fromEntries(
+        Object.entries(r.elecciones).map(([pos, e]) => {
+          if (!e.arte?.proceso) return [pos, e];
+          const { proceso: _fuera, ...arte } = e.arte;
+          return [pos, { ...e, arte }];
+        }),
+      ),
+    })),
+  }));
 }
 
 export function leerBorrador(): Borrador | null {

@@ -563,9 +563,12 @@ export function Paso4Cerrar({
        * lo que de verdad se trazó. Sigue en `null` cuando no hubo vector —ruta
        * de escape, o un arte que no pasó por el portal—, y ahí el documento lo
        * imprime como pendiente en vez de callarlo. */
-      logotipos: conArte.map(({ ficha, arte }) => ({
+      logotipos: conArte.map(({ ficha, arte, proceso }) => ({
         ficha,
         arte: arte.estado === "vector" ? arte.arte : null,
+        /* Lo que llegó, cómo quedó y cómo se va a bordar: la sección de la
+         * transformación lo imprime; sin proceso, lo dice con una línea. */
+        proceso,
       })),
       evidencia,
       consentimiento,

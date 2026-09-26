@@ -43,6 +43,7 @@ import {
   type PosicionDeLaFicha,
 } from "@/lib/ficha-logotipo";
 import type { MapaDeHilos } from "@/lib/hilos-mapa";
+import type { ProcesoDelArte } from "@/lib/pdf/entrada";
 import { CLAVE_ARTE_DEL_CLIENTE, esArteIncrustado } from "@/lib/logos-norte-url";
 import { medidaDeTamano } from "@/lib/limites-bordado";
 import { genericoDeSku } from "@/lib/posiciones-de-la-prenda";
@@ -567,10 +568,14 @@ function arteDelPedido(logo: LogotipoDelPedido): ArteParaDiseno {
  *  cierre: la ficha se imprime, el arte se empaqueta. */
 export function fichasConArte(
   partidas: readonly Partida[],
-): { ficha: FichaLogotipo; arte: ArteParaDiseno }[] {
+): { ficha: FichaLogotipo; arte: ArteParaDiseno; proceso: ProcesoDelArte | null }[] {
   return logotiposDelPedido(partidas).map((l) => ({
     ficha: armarFicha(entradaDeFicha(l, partidas)),
     arte: arteDelPedido(l),
+    /* Cómo se trabajó la foto, de cualquiera de sus usos: es el mismo archivo.
+     * `null` en un logotipo del catálogo o en un pedido retomado del borrador,
+     * que no lo guarda; el PDF lo dice con una línea. */
+    proceso: l.usos.map((u) => u.eleccion.arte?.proceso).find(Boolean) ?? null,
   }));
 }
 
