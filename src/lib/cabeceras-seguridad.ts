@@ -67,8 +67,13 @@ export function politicaDeContenido(): string {
      * alimentado desde el contexto de petición. Requiere rehacer el entry de
      * SSR (`src/server.ts`) para generar el nonce antes de renderizar y
      * pasárselo al handler. Es un cambio de arquitectura de SSR, no de
-     * cabeceras, y se deja declarado en `docs/CSP-Y-PERMISOS.md`. */
-    ["script-src", ["'self'", "'unsafe-inline'"]],
+     * cabeceras, y se deja declarado en `docs/CSP-Y-PERMISOS.md`.
+     *
+     * `'wasm-unsafe-eval'` NO abre el eval de JavaScript: solo deja compilar
+     * WebAssembly. Sin él, el navegador no arrancaba el detector de logotipos
+     * (onnxruntime-web) ni vtracer, y en producción todo caía al clásico sin
+     * que nadie lo viera. */
+    ["script-src", ["'self'", "'unsafe-inline'", "'wasm-unsafe-eval'"]],
 
     /* Tres cosas obligan el `'unsafe-inline'`, comprobadas en el HTML servido y
      * en el árbol de dependencias, no supuestas:
