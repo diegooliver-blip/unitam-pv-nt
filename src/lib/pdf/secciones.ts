@@ -72,6 +72,16 @@ export type Bloque =
       adjunto?: string;
     }
   | { tipo: "imagen"; dataUrl: string; pie: string; anchoMm: number }
+  /** Varias imágenes lado a lado, cada una con su pie. `anchoMm` es el ancho
+   *  impreso de CADA una: el generador la reescala a eso antes de incrustarla. */
+  | {
+      tipo: "fila-de-imagenes";
+      titulo?: string;
+      anchoMm: number;
+      imagenes: readonly { dataUrl: string; pie: string }[];
+    }
+  /** Una lista de cosas hechas; cada renglón se dibuja con su palomita. */
+  | { tipo: "hecho"; titulo: string; etapas: readonly string[] }
   | { tipo: "monoespaciado"; titulo?: string; texto: string };
 
 export type Seccion = {
@@ -378,6 +388,78 @@ function identidad(l: LogotipoDelPdf, i: number, cuantos: number): Renglon[] {
   return renglones;
 }
 
+/** La línea que sale cuando el proceso no llegó. Exportada para que el eval
+ *  la busque en el PDF con las mismas palabras. */
+export const SIN_PROCESO_REGISTRADO = "El proceso de la imagen no quedó registrado en este pedido.";
+
+/** Ancho impreso de cada una de las tres imágenes del proceso: tres caben en
+ *  el ancho útil de la hoja A4 con su separación. */
+export const ANCHO_IMAGEN_DEL_PROCESO_MM = 56;
+
+/* LO QUE SE IDENTIFICÓ, CÓMO LO TRABAJÓ EL SISTEMA Y EL RESULTADO.
+ *
+ * El cliente sube su logotipo y el sistema lo procesa solo. Esta fila es la que
+ * se lo enseña: la imagen tal como llegó, el recorte que se hizo y cómo se va a
+ * ver bordado, y debajo la lista de lo que el sistema hizo, en su orden.
+ *
+ * SIN PROCESO NO HAY IMÁGENES, HAY UNA LÍNEA. Nunca una imagen de relleno: un
+ * cuadro gris debajo de «Así llegó» diría que llegó un cuadro gris. Si el arte
+ * es del cliente, la línea va marcada PENDIENTE —el hueco es real—; si es un
+ * logotipo del catálogo del ERP, no pasó por aquí y no se marca. */
+function procesoDeLaImagen(l: LogotipoDelPdf): Bloque[] {
+  const p = l.proceso ?? null;
+  if (!p) {
+    const delCliente = l.arte != null || l.ficha?.imagen.original != null;
+    return [
+      {
+        tipo: "nota",
+        texto: delCliente
+          ? `${SIN_PROCESO_REGISTRADO} Pasa, por ejemplo, cuando el pedido se retomó de un borrador de la tablet: esas imágenes no se guardan en el borrador.`
+          : `${SIN_PROCESO_REGISTRADO} Este logotipo salió del catálogo y no pasó por el procesamiento de imagen.`,
+        ...(delCliente ? { marca: "PENDIENTE" as const } : {}),
+      },
+    ];
+  }
+  const imagenes = [
+    { dataUrl: p.recibida, pie: "Así llegó · la imagen tal como la subió el cliente" },
+    { dataUrl: p.recortada, pie: "Así lo dejamos · el logotipo recortado y limpio" },
+    ...(p.conPuntada
+      ? [{ dataUrl: p.conPuntada, pie: "Así se va a bordar · la simulación con puntada" }]
+      : []),
+  ].filter((x) => x.dataUrl);
+  const bloques: Bloque[] = [
+    {
+      tipo: "fila-de-imagenes",
+      titulo: "Lo que se identificó, cómo lo trabajó el sistema y el resultado",
+      anchoMm: ANCHO_IMAGEN_DEL_PROCESO_MM,
+      imagenes,
+    },
+  ];
+  if (!p.conPuntada) {
+    bloques.push({
+      tipo: "nota",
+      texto: "Así se va a bordar: la simulación con puntada no se generó para este logotipo.",
+      marca: "PENDIENTE",
+    });
+  }
+  if (p.etapas.length > 0) {
+    bloques.push({ tipo: "hecho", titulo: "Qué hizo el sistema", etapas: p.etapas });
+  } else {
+    bloques.push({
+      tipo: "nota",
+      texto: "Qué hizo el sistema: el proceso no registró sus etapas.",
+      marca: "PENDIENTE",
+    });
+  }
+  if (p.confianza != null) {
+    bloques.push({
+      tipo: "renglones",
+      renglones: [{ etiqueta: "Confianza del sistema", valor: p.confianza.toFixed(2) }],
+    });
+  }
+  return bloques;
+}
+
 function transformacion(l: LogotipoDelPdf, i: number, cuantos: number): Seccion {
   const bloques: Bloque[] = [];
   const a = l.arte;
@@ -389,6 +471,8 @@ function transformacion(l: LogotipoDelPdf, i: number, cuantos: number): Seccion 
       cuantos > 1 ? `Cuál logotipo es éste (${i + 1} de ${cuantos})` : "Cuál logotipo es éste",
     renglones: identidad(l, i, cuantos),
   });
+
+  bloques.push(...procesoDeLaImagen(l));
 
   if (!a && !f) {
     bloques.push({
@@ -1136,6 +1220,12 @@ export function seccionesParaJson(secciones: readonly Seccion[]): Seccion[] {
     ...s,
     bloques: s.bloques.map((b) => {
       if (b.tipo === "imagen") return { ...b, dataUrl: "[imagen incrustada en el PDF]" };
+      if (b.tipo === "fila-de-imagenes") {
+        return {
+          ...b,
+          imagenes: b.imagenes.map((im) => ({ ...im, dataUrl: "[imagen incrustada en el PDF]" })),
+        };
+      }
       if (b.tipo === "vector") {
         return { ...b, svg: b.adjunto ? `adjunto:${b.adjunto}` : "[vector incrustado en el PDF]" };
       }

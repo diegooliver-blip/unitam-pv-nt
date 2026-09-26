@@ -15,8 +15,16 @@ import {
   SECCIONES_DEL_PDF,
   type Estandar,
 } from "@/lib/pedido-pdf";
-import { SIN_CONSTANCIA, SIN_SIMULADOR } from "@/lib/evidencia-preview";
-import { armarSecciones, marcasDeLasSecciones, seccionesParaJson } from "@/lib/pdf/secciones";
+import { bytesDeDataUrl, SIN_CONSTANCIA, SIN_SIMULADOR } from "@/lib/evidencia-preview";
+import {
+  ANCHO_IMAGEN_DEL_PROCESO_MM,
+  armarSecciones,
+  marcasDeLasSecciones,
+  seccionesParaJson,
+  SIN_PROCESO_REGISTRADO,
+} from "@/lib/pdf/secciones";
+import { pxParaImprimir, UPNG } from "@/lib/pdf/reescalar";
+import type { EntradaDelPdf, ProcesoDelArte } from "@/lib/pdf/entrada";
 import { armarPedidoJson } from "@/lib/pdf/pedido-json";
 import { generarPdfDelPedido, ESTANDAR_DECLARADO } from "@/lib/pdf/generar";
 import { leerSvg, segmentosDe, SvgNoIncrustable } from "@/lib/pdf/svg-vectorial";
@@ -663,6 +671,173 @@ async function correr(): Promise<void> {
     "sin logotipo el único adjunto es el pedido.json, y el archivo se genera igual",
     generadoSinLogo.pdf.adjuntos.map((a) => a.nombre).join(",") === "pedido.json",
     generadoSinLogo.pdf.adjuntos.map((a) => a.nombre).join(","),
+  );
+
+  /* ── 9b · Lo que el sistema hizo con la imagen ────────────────────────────── */
+
+  /* Tres PNG del tamaño de una foto de celular, con ruido para que no se
+   * compriman a nada: si el generador los incrustara enteros, el peso lo
+   * delataría. Son datos de PRUEBA, no del producto. */
+  const pngDePrueba = (w: number, h: number, semilla: number): string => {
+    const px = new Uint8Array(w * h * 4);
+    let s = semilla;
+    for (let i = 0; i < px.length; i += 4) {
+      s = (s * 1103515245 + 12345) & 0x7fffffff;
+      const x = (i / 4) % w;
+      px[i] = (x * 255) / w + (s & 31);
+      px[i + 1] = ((s >> 5) & 63) + 90;
+      px[i + 2] = 160 - (s & 15);
+      px[i + 3] = 255;
+    }
+    return `data:image/png;base64,${Buffer.from(UPNG.encode([px.buffer], w, h, 0)).toString("base64")}`;
+  };
+  const PROCESO: ProcesoDelArte = {
+    recibida: pngDePrueba(1600, 1200, 1),
+    recortada: pngDePrueba(1200, 1200, 2),
+    conPuntada: pngDePrueba(1000, 1000, 3),
+    etapas: [
+      "Encontró el logotipo dentro de la foto",
+      "Recortó y enderezó el logotipo",
+      "Quitó el fondo",
+      "Simuló la puntada sobre la tela",
+    ],
+    confianza: 0.87,
+  };
+  const pesoCrudo = [PROCESO.recibida, PROCESO.recortada, PROCESO.conPuntada ?? ""].reduce(
+    (t, d) => t + (bytesDeDataUrl(d)?.length ?? 0),
+    0,
+  );
+  const [primerLogo] = PEDIDO_DE_EJEMPLO.logotipos;
+  const CON_PROCESO: EntradaDelPdf = {
+    ...PEDIDO_DE_EJEMPLO,
+    /* También dentro de la elección, como lo va a dejar Paso 3: el JSON no
+     * debe copiar esas imágenes una vez por talla. */
+    partidas: PEDIDO_DE_EJEMPLO.partidas.map((p, i) =>
+      i > 0
+        ? p
+        : {
+            ...p,
+            renglones: p.renglones.map((r) => ({
+              ...r,
+              elecciones: Object.fromEntries(
+                Object.entries(r.elecciones).map(([k, el]) => [
+                  k,
+                  { ...el, arte: { ...(el.arte ?? {}), proceso: PROCESO } as never },
+                ]),
+              ),
+            })),
+          },
+    ),
+    logotipos: primerLogo ? [{ ...primerLogo, proceso: PROCESO }] : [],
+  };
+
+  const seccionesCon = armarSecciones(CON_PROCESO);
+  const fila = seccionesCon.flatMap((s) => s.bloques).find((b) => b.tipo === "fila-de-imagenes");
+  comprobar(
+    "con proceso, la transformación trae la fila de TRES imágenes con su pie",
+    fila?.tipo === "fila-de-imagenes" &&
+      fila.imagenes.length === 3 &&
+      ["Así llegó", "Así lo dejamos", "Así se va a bordar"].every((t, i) =>
+        fila.imagenes[i]?.pie.startsWith(t),
+      ),
+    fila?.tipo === "fila-de-imagenes"
+      ? fila.imagenes.map((x) => x.pie.split(" · ")[0]).join(" | ")
+      : "sin fila",
+  );
+
+  const generadoCon = await generarPdfDelPedido(CON_PROCESO);
+  const textoCon = await textoDeLasPaginas(generadoCon.bytes);
+  comprobar(
+    "los tres pies y la lista «Qué hizo el sistema» quedaron ESCRITOS en la hoja",
+    ["Así llegó", "Así lo dejamos", "Así se va a bordar", "Qué hizo el sistema"].every((t) =>
+      textoCon.includes(t),
+    ),
+  );
+  comprobar(
+    "cada etapa del proceso sale impresa, en orden",
+    PROCESO.etapas.every(
+      (e, i, a) =>
+        textoCon.includes(e) && (i === 0 || textoCon.indexOf(a[i - 1] ?? "") < textoCon.indexOf(e)),
+    ),
+  );
+  comprobar(
+    "la palomita se dibuja: no sale un «?» delante de las etapas",
+    !textoCon.includes("?Quit"),
+  );
+
+  /* Las imágenes incrustadas, leídas del archivo como las leería un visor. */
+  const docCon = await PDFDocument.load(generadoCon.bytes);
+  const anchosIncrustados = docCon.context
+    .enumerateIndirectObjects()
+    .map(([, o]) => o)
+    .filter(
+      (o): o is PDFRawStream =>
+        o instanceof PDFRawStream &&
+        String(o.dict.get(PDFName.of("Subtype"))) === "/Image" &&
+        !o.dict.has(PDFName.of("SMaskInData")) &&
+        String(o.dict.get(PDFName.of("ColorSpace"))) !== "/DeviceGray",
+    )
+    .map((o) => Number(String(o.dict.get(PDFName.of("Width")))));
+  const topePx = pxParaImprimir(ANCHO_IMAGEN_DEL_PROCESO_MM);
+  comprobar(
+    "las tres imágenes entraron al PDF reescaladas a lo que se imprime (≤ 200 ppp)",
+    anchosIncrustados.length === 3 && anchosIncrustados.every((w) => w <= topePx),
+    `${anchosIncrustados.join(", ")} px de ancho, tope ${topePx} px (${ANCHO_IMAGEN_DEL_PROCESO_MM} mm)`,
+  );
+
+  const pesoSin = generado.pdf.bytes;
+  const pesoCon = generadoCon.pdf.bytes;
+  comprobar(
+    "el peso: el PDF con proceso crece MENOS que las imágenes crudas y cabe en el tope",
+    pesoCon - pesoSin < pesoCrudo && pesoCon < MAX_BYTES_DEL_PDF,
+    `sin proceso ${(pesoSin / 1024).toFixed(1)} KB · con proceso ${(pesoCon / 1024).toFixed(1)} KB · las tres imágenes crudas pesaban ${(pesoCrudo / 1024).toFixed(1)} KB`,
+  );
+  comprobar(
+    "el pedido.json no copia las imágenes del proceso: lleva su huella y su peso",
+    !generadoCon.pedidoJson.includes("data:image") &&
+      generadoCon.pedidoJson.includes("Así llegó") &&
+      generadoCon.pedidoJson.length < pesoCrudo / 4,
+    `${(generadoCon.pedidoJson.length / 1024).toFixed(1)} KB`,
+  );
+
+  const textoSin = await textoDeLasPaginas(bytes);
+  comprobar(
+    "sin proceso sale la línea honesta, marcada, y ninguna imagen de relleno",
+    textoSin.includes(SIN_PROCESO_REGISTRADO) &&
+      !textoSin.includes("Así llegó") &&
+      secciones.some((s) =>
+        s.bloques.some(
+          (b) =>
+            b.tipo === "nota" &&
+            b.marca === "PENDIENTE" &&
+            b.texto.startsWith(SIN_PROCESO_REGISTRADO),
+        ),
+      ),
+  );
+  comprobar(
+    "un logotipo del catálogo sin proceso lo dice sin marcarlo como hueco",
+    (() => {
+      const s = armarSecciones({
+        ...PEDIDO_DE_EJEMPLO,
+        logotipos: primerLogo
+          ? [
+              {
+                ficha: primerLogo.ficha
+                  ? {
+                      ...primerLogo.ficha,
+                      imagen: { original: null, recortada: null, tolerancia: null },
+                    }
+                  : null,
+                arte: null,
+              },
+            ]
+          : [],
+      });
+      const nota = s
+        .flatMap((x) => x.bloques)
+        .find((b) => b.tipo === "nota" && b.texto.startsWith(SIN_PROCESO_REGISTRADO));
+      return nota?.tipo === "nota" && nota.marca === undefined && nota.texto.includes("catálogo");
+    })(),
   );
 
   /* ── 10 · Nada de navegadores dentro del servidor ─────────────────────────── */

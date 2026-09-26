@@ -69,6 +69,7 @@ import {
   partirEnRenglones,
 } from "@/lib/pdf/hoja";
 import { dibujarSvg, leerSvg, SvgNoIncrustable } from "@/lib/pdf/svg-vectorial";
+import { pxParaImprimir, reescalarPng } from "@/lib/pdf/reescalar";
 
 /** Mientras no se pueda validar de verdad. Ver el encabezado. */
 export const ESTANDAR_DECLARADO: Estandar = "no-verificado";
@@ -329,6 +330,114 @@ async function bloqueImagen(
   hoja.avanzar(4);
 }
 
+/* LAS TRES IMÁGENES DEL PROCESO, LADO A LADO.
+ *
+ * Cada una se REESCALA a lo que se imprime (su ancho en mm a 200 ppp) antes de
+ * incrustarla: la foto del celular del cliente trae miles de píxeles que en
+ * 56 mm de papel nadie puede ver y que el PDF arrastraría hasta WhatsApp. Si
+ * una no se puede leer, su casilla dice por qué; las demás salen igual. */
+async function bloqueFila(
+  hoja: Hoja,
+  doc: PDFDocument,
+  b: Extract<Bloque, { tipo: "fila-de-imagenes" }>,
+): Promise<void> {
+  if (b.titulo) {
+    hoja.espacio(14);
+    hoja.texto(b.titulo, { font: hoja.fuentes.fuerte, tamano: 9 });
+    hoja.avanzar(3);
+  }
+  const n = Math.max(1, b.imagenes.length);
+  const separacion = 8;
+  const ancho = Math.min(b.anchoMm * PT_POR_MM, (ANCHO_UTIL - separacion * (n - 1)) / n);
+  const anchoPx = pxParaImprimir(ancho / PT_POR_MM);
+
+  type Casilla = { img: PDFImage | null; alto: number; pie: string; falla?: string };
+  const casillas: Casilla[] = [];
+  for (const im of b.imagenes) {
+    const bytes = bytesDeDataUrl(im.dataUrl);
+    if (!bytes) {
+      casillas.push({ img: null, alto: 0, pie: im.pie, falla: "la imagen no se pudo leer" });
+      continue;
+    }
+    try {
+      const esJpg = /^data:image\/jpe?g/i.test(im.dataUrl);
+      const img = esJpg
+        ? await doc.embedJpg(bytes)
+        : await doc.embedPng(reescalarPng(bytes, anchoPx)?.bytes ?? bytes);
+      casillas.push({ img, alto: (img.height / img.width) * ancho, pie: im.pie });
+    } catch {
+      casillas.push({ img: null, alto: 0, pie: im.pie, falla: "el formato no se pudo incrustar" });
+    }
+  }
+
+  const altoImagen = Math.min(Math.max(0, ...casillas.map((c) => c.alto)), 260);
+  const piesPorCasilla = casillas.map((c) =>
+    partirEnRenglones(c.falla ? `${c.pie} · ${c.falla}` : c.pie, hoja.fuentes.normal, 7, ancho),
+  );
+  const altoPie = Math.max(1, ...piesPorCasilla.map((p) => p.length)) * 9;
+  hoja.espacio(altoImagen + altoPie + 10);
+  const arriba = hoja.y;
+  casillas.forEach((c, i) => {
+    const x = MARGEN + i * (ancho + separacion);
+    if (c.img) {
+      /* Alineadas arriba; una imagen muy alta se acota a la caja y conserva
+       * su proporción. */
+      const escala = c.alto > altoImagen ? altoImagen / c.alto : 1;
+      const w = ancho * escala;
+      const h = c.alto * escala;
+      hoja.page.drawImage(c.img, { x, y: arriba - h, width: w, height: h });
+    } else {
+      dibujarMarca(hoja, x, arriba - 9, "PENDIENTE");
+    }
+    hoja.page.drawRectangle({
+      x: x - 1,
+      y: arriba - altoImagen - 1,
+      width: ancho + 2,
+      height: altoImagen + 2,
+      borderColor: LINEA,
+      borderWidth: 0.4,
+    });
+    (piesPorCasilla[i] ?? []).forEach((l, j) => {
+      hoja.escribir(l, x, arriba - altoImagen - 10 - j * 9, {
+        tamano: 7,
+        color: c.falla ? AVISO : TENUE,
+      });
+    });
+  });
+  hoja.avanzar(altoImagen + altoPie + 8);
+}
+
+/* La palomita se DIBUJA: «✓» no existe en WinAnsi y saldría como «?». */
+function bloqueHecho(hoja: Hoja, b: Extract<Bloque, { tipo: "hecho" }>): void {
+  hoja.espacio(14);
+  hoja.texto(b.titulo, { font: hoja.fuentes.fuerte, tamano: 9 });
+  hoja.avanzar(1);
+  const sangria = 14;
+  for (const etapa of b.etapas) {
+    const lineas = partirEnRenglones(etapa, hoja.fuentes.normal, 8.5, ANCHO_UTIL - sangria);
+    hoja.espacio(lineas.length * 11.5 + 1);
+    const y = hoja.y - 8;
+    const verde = rgb(0.13, 0.5, 0.26);
+    hoja.page.drawLine({
+      start: { x: MARGEN + 1, y: y + 3 },
+      end: { x: MARGEN + 3.5, y: y + 0.5 },
+      thickness: 1.1,
+      color: verde,
+    });
+    hoja.page.drawLine({
+      start: { x: MARGEN + 3.5, y: y + 0.5 },
+      end: { x: MARGEN + 8, y: y + 6.5 },
+      thickness: 1.1,
+      color: verde,
+    });
+    lineas.forEach((l, j) => {
+      hoja.escribir(l, MARGEN + sangria, hoja.y - 8.5 - j * 11.5);
+    });
+    hoja.avanzar(lineas.length * 11.5 + 1);
+  }
+  hoja.avanzar(3);
+}
+
 /* ── El documento ────────────────────────────────────────────────────────── */
 
 async function dibujarSeccion(
@@ -351,6 +460,8 @@ async function dibujarSeccion(
     else if (b.tipo === "nota") bloqueNota(hoja, b);
     else if (b.tipo === "monoespaciado") bloqueMono(hoja, b);
     else if (b.tipo === "vector") bloqueVector(hoja, b);
+    else if (b.tipo === "fila-de-imagenes") await bloqueFila(hoja, doc, b);
+    else if (b.tipo === "hecho") bloqueHecho(hoja, b);
     else await bloqueImagen(hoja, doc, b);
   }
   hoja.avanzar(6);

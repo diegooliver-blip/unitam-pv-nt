@@ -19,7 +19,8 @@
  */
 import { bytesDeDataUrl, sha256Hex } from "@/lib/evidencia-preview";
 import { SIN_VECTORIZAR } from "@/lib/arte-vectorial";
-import { nombreDelVector, type EntradaDelPdf } from "@/lib/pdf/entrada";
+import { nombreDelVector, type EntradaDelPdf, type ProcesoDelArte } from "@/lib/pdf/entrada";
+import type { Partida } from "@/lib/calculo";
 import type { Seccion } from "@/lib/pdf/secciones";
 
 export const FORMATO_PEDIDO_JSON = "pedido-unitam-1";
@@ -59,6 +60,52 @@ export async function referenciaDe(dataUrl: string | null, en: string): Promise<
   return { en, sha256: huella.hex, bytes: bytes.length };
 }
 
+/** El proceso de la imagen con sus tres PNG cambiados por su referencia. */
+async function procesoSinBinarios(p: ProcesoDelArte | null | undefined, en: string) {
+  if (!p) return null;
+  return {
+    ...p,
+    recibida: await referenciaDe(p.recibida, `${en}, Así llegó`),
+    recortada: await referenciaDe(p.recortada, `${en}, Así lo dejamos`),
+    conPuntada: await referenciaDe(p.conPuntada, `${en}, Así se va a bordar`),
+  };
+}
+
+/* LAS PARTIDAS, SIN LAS IMÁGENES DEL PROCESO. `Eleccion.arte.proceso` trae tres
+ * data URLs por bordado: copiadas aquí, un pedido de veinte tallas con el
+ * mismo logotipo metería sesenta imágenes al JSON. Se cambian por referencia;
+ * las imágenes viajan una vez, en la sección del logotipo. */
+async function partidasSinBinarios(partidas: readonly Partida[]): Promise<unknown[]> {
+  return Promise.all(
+    partidas.map(async (p) => ({
+      ...p,
+      renglones: await Promise.all(
+        p.renglones.map(async (r) => ({
+          ...r,
+          elecciones: Object.fromEntries(
+            await Promise.all(
+              Object.entries(r.elecciones).map(async ([pos, el]) => {
+                const arte = el.arte as (typeof el.arte & { proceso?: ProcesoDelArte }) | undefined;
+                if (!arte?.proceso) return [pos, el] as const;
+                return [
+                  pos,
+                  {
+                    ...el,
+                    arte: {
+                      ...arte,
+                      proceso: await procesoSinBinarios(arte.proceso, `partida ${p.id}, ${pos}`),
+                    },
+                  },
+                ] as const;
+              }),
+            ),
+          ),
+        })),
+      ),
+    })),
+  );
+}
+
 export type PedidoJson = {
   texto: string;
   bytes: Uint8Array;
@@ -81,7 +128,7 @@ export async function armarPedidoJson(
     opciones: e.opciones,
     entrega: e.entrega,
     observaciones: e.observaciones,
-    partidas: e.partidas,
+    partidas: await partidasSinBinarios(e.partidas),
     /* Los montos, tal cual contestó el servidor. No se recalculan al escribir
      * el JSON igual que no se recalculan al imprimir la hoja. */
     cotizacion: e.cotizacion,
@@ -94,6 +141,7 @@ export async function armarPedidoJson(
     logotipos: await Promise.all(
       e.logotipos.map(async (l, i) => ({
         orden: i + 1,
+        proceso: await procesoSinBinarios(l.proceso, `PDF, transformación ${i + 1}`),
         ficha: l.ficha
           ? {
               ...l.ficha,

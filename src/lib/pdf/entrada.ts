@@ -67,6 +67,33 @@ export type LogotipoDelPdf = {
   /** Lo que le pasó al archivo. `null` mientras el compilador no llegue al
    *  pedido: la sección lo imprime como pendiente, no lo omite. */
   arte: ArteVectorial | null;
+  /** Lo que el sistema hizo con la imagen del cliente: lo que llegó, cómo
+   *  quedó, cómo se va a bordar y la lista de etapas. Ver `ProcesoDelArte`.
+   *
+   *  OPCIONAL A PROPÓSITO, y ausente = `null`: un pedido retomado de un
+   *  borrador llega sin él (no cabe en localStorage) y un logotipo del
+   *  catálogo nunca lo tuvo. En los dos casos la sección lo DICE con una
+   *  línea; nunca pone una imagen de relleno. */
+  proceso?: ProcesoDelArte | null;
+};
+
+/* CÓMO SE TRABAJÓ LA IMAGEN DEL CLIENTE.
+ *
+ * Es la forma exacta de `ArteAjustado.proceso` que llena Paso 3 al preparar el
+ * arte (`calculo.ts`). Se declara aquí, estructuralmente idéntica, porque el
+ * generador tiene que poder compilarse solo; el cauce hasta el PDF es
+ * `Eleccion.arte.proceso` → `fichasConArte` → `LogotipoDelPdf.proceso`. */
+export type ProcesoDelArte = {
+  /** Data URL PNG: la imagen tal como la subió el cliente. */
+  recibida: string;
+  /** Data URL PNG: el logotipo recortado y limpio. */
+  recortada: string;
+  /** Data URL PNG: cómo se va a ver bordado. `null` si no se generó. */
+  conPuntada: string | null;
+  /** Lo que hizo el sistema, en orden y en palabras de mostrador. */
+  etapas: string[];
+  /** 0 a 1, cuando el proceso la reporta. */
+  confianza?: number;
 };
 
 /** Cómo se llama el adjunto del vector de ESTE logotipo.
