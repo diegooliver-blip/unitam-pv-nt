@@ -13,6 +13,7 @@ import { formatoMXN } from "@/lib/precios";
 import { cargoDigitalizacionConIva, guardarReciente, leerRecientes } from "@/lib/bordado";
 import { hayNombreParaBuscar, nombreDeLogo, urlArteLogo } from "@/lib/logos-norte-url";
 import type { FilaLogo } from "@/lib/logos-norte";
+import { precargarDetector } from "@/lib/vector/detector-logotipo-navegador";
 
 /* ═══════════════════════════════════════════════════════════════════════════
  * ¿DE DÓNDE SALE EL LOGOTIPO? · la primera decisión del bordado
@@ -63,6 +64,12 @@ export function DeDondeSale({
   /** El archivo tal como lo entrega el explorador. Quien recibe lo lee. */
   onDeLaTablet: (f: File | undefined) => void;
 }) {
+  /* EL DETECTOR SE PRECARGA AL ABRIR «DE DÓNDE SALE»: el modelo y el wasm
+   * tardan en llegar, y cuando la foto entre ya tienen que estar cargando.
+   * Idempotente y nunca lanza. */
+  useEffect(() => {
+    precargarDetector();
+  }, []);
   const [q, setQ] = useState("");
   const [filas, setFilas] = useState<FilaLogo[]>([]);
   const [suyos, setSuyos] = useState<FilaLogo[] | null>(null);

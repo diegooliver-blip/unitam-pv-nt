@@ -8,6 +8,7 @@ import {
   type EstadoDelAlmacen,
 } from "@/lib/relay-logo";
 import { SobreLaPantalla } from "@/components/SobreLaPantalla";
+import { precargarDetector } from "@/lib/vector/detector-logotipo-navegador";
 
 /* ═══════════════════════════════════════════════════════════════════════════
  * «SUBE TU LOGOTIPO» · el puente entre el celular del cliente y el mostrador
@@ -119,6 +120,12 @@ export function LlegaDelCelular({
    * de la limpieza. */
   const relevo = useRef(onRecibido);
   relevo.current = onRecibido;
+
+  /* Al abrir el relevo se precarga el detector: mientras el cliente escanea,
+   * el modelo ya viene en camino para cuando llegue la foto. */
+  useEffect(() => {
+    precargarDetector();
+  }, []);
 
   const otroCodigo = useCallback(() => {
     setSesion(nuevaSesion());

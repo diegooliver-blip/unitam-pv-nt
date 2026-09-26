@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Camera, Check, ImageUp, RefreshCw, Smartphone, TriangleAlert, Upload } from "lucide-react";
 import QRCode from "qrcode";
 import { AjustarLogotipo } from "@/components/erp/AjustarLogotipo";
+import { precargarDetector } from "@/lib/vector/detector-logotipo-navegador";
 import {
   consultarLogo,
   destinoDeSubida,
@@ -609,6 +610,11 @@ function DesdeElCelular({ onRecibido }: { onRecibido: (dataUrl: string, nombre: 
    * llega a completar un ciclo. */
   const relevo = useRef(onRecibido);
   relevo.current = onRecibido;
+
+  /* Al abrir el relevo por QR se precarga el detector (ver LlegaDelCelular). */
+  useEffect(() => {
+    precargarDetector();
+  }, []);
 
   useEffect(() => {
     /* NO SE CODIFICA LA BARRA DE DIRECCIONES A CIEGAS. Ver `destinoDeSubida`
