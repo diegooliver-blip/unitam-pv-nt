@@ -77,6 +77,19 @@ import {
 } from "@/components/erp/bordado/portal/automatico/tipos";
 import { AjusteDelBordado } from "@/components/erp/bordado/AjusteDelBordado";
 import {
+  PosicionesDelBordado,
+  type FilaDePosicion,
+} from "@/components/erp/bordado/PosicionesDelBordado";
+import {
+  arteConLadoMayor,
+  copiaDelBordado,
+  ladoMayorCm,
+  posicionEnLaTalla,
+  proporcionDelArte,
+  tamanoDeCm,
+  topeDeLaPosicion,
+} from "@/components/erp/bordado/posiciones-del-bordado";
+import {
   arteConAjuste,
   decisionesDe,
   medidaDelAjuste,
@@ -329,16 +342,51 @@ function vistaDePosicion(nombre: string): string {
   return "Frente";
 }
 
+/** El arte que se dibuja de un bordado: el del cliente (data URL) o el del
+ *  índice de UNITAM. `null` para un texto o una posición todavía vacía. */
+function arteDeEleccion(e: Eleccion): string | null {
+  if (e.modo !== "imagen" || !e.logo) return null;
+  if (e.arteDelCliente) return e.logoNombre.startsWith("data:") ? e.logoNombre : null;
+  return urlArteLogo(e.logo);
+}
+
+/** Qué lleva una posición, en palabras de mostrador. */
+function queLlevaDe(e: Eleccion): string {
+  if (e.modo === "texto") {
+    const t = e.texto.texto.trim();
+    return t ? `Texto: “${t}”` : "Texto todavía vacío";
+  }
+  if (!e.logo) return "Todavía sin logotipo";
+  return e.arteDelCliente ? "Arte del cliente" : nombreDeLogo(e.logo, e.logoNombre);
+}
+
+/** La medida que se enseña de un bordado: ancho × alto cuando se conoce la
+ *  proporción real del arte, si no el cm del tamaño. Nunca un alto inventado. */
+function medidaEnTexto(pos: PosicionPrevia, e: Eleccion): string {
+  const a = e.arte;
+  if (a?.anchoCm != null && a.altoCm != null && (a.posicionAjuste || a.medidaFijada)) {
+    return `${a.anchoCm.toFixed(1)} × ${a.altoCm.toFixed(1)} cm`;
+  }
+  const cm = cmDeTamano(pos, e.tamano);
+  return cm != null ? `${cm} cm` : "sin medida";
+}
+
 function BordadoCompuesto({
   foto,
   vista,
   renglon,
   escala = 1,
+  mini = false,
+  ajustar = (p) => p,
 }: {
   foto: { principal: string; vistas: ReadonlyArray<readonly [string, string]> } | null;
   vista: string;
   renglon: { elecciones: Record<string, Eleccion> };
   escala?: number;
+  /** Miniatura de la tira de vistas: sin marco propio ni letrero. */
+  mini?: boolean;
+  /** La posición con el máximo de la talla que se está viendo. */
+  ajustar?: (p: PosicionPrevia) => PosicionPrevia;
 }) {
   const propia = foto?.vistas.find((v) => v[0] === vista)?.[1];
   const src = foto ? (propia ?? foto.principal) : "";
@@ -348,10 +396,15 @@ function BordadoCompuesto({
   const vistaMostrada = propia ? vista : "Frente";
   const enEstaVista = POSICIONES_PREVIA.filter(
     (p) => renglon.elecciones[p.clave] && vistaDePosicion(p.nombre) === vista,
-  );
+  ).map(ajustar);
 
   return (
-    <div className="reveal-y relative aspect-[3/4] w-full overflow-hidden rounded-xl border border-border bg-secondary">
+    <div
+      data-bordados={enEstaVista.length}
+      className={`relative aspect-[3/4] w-full overflow-hidden bg-secondary ${
+        mini ? "" : "reveal-y rounded-xl border border-border"
+      }`}
+    >
       {src ? (
         <img src={src} alt="" className="absolute inset-0 size-full object-cover" />
       ) : (
@@ -379,6 +432,8 @@ function BordadoCompuesto({
         return (
           <div
             key={pos.clave}
+            data-testid={mini ? "bordado-en-miniatura" : undefined}
+            data-posicion={pos.nombre}
             className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2"
             style={{
               left: `${encuadreEnVista(pos, vistaMostrada).xPct}%`,
@@ -427,7 +482,7 @@ function BordadoCompuesto({
         );
       })}
 
-      {enEstaVista.length === 0 && (
+      {enEstaVista.length === 0 && !mini && (
         <span className="absolute right-2 bottom-2 rounded-full bg-navy/70 px-2 py-0.5 text-[11px] font-bold text-white">
           sin bordado en esta vista
         </span>
@@ -768,11 +823,14 @@ function Editor({
   useEffect(() => {
     const ahora = clavesConLogo ? clavesConLogo.split("|") : [];
     const antes = antesConLogo.current ? antesConLogo.current.split("|") : [];
-    if (ahora.length > antes.length) {
+    /* Con «mismo logotipo en todas» encendido, los logotipos que aparecen
+     * son copias, no un dictado nuevo: el foco se queda donde está. */
+    if (ahora.length > antes.length && !mismoLogo) {
       const ultima = ahora[ahora.length - 1];
       if (ultima) setEnfocada(ultima);
     }
     antesConLogo.current = clavesConLogo;
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- el interruptor no mueve el foco al cambiar
   }, [clavesConLogo]);
 
   /* La foto que se muestra y la vista que representa de verdad. Si el modelo
@@ -831,6 +889,160 @@ function Editor({
           : null
         : urlArteLogo(el.logo)
       : null;
+
+  /* ── LAS POSICIONES MARCADAS, TODAS A LA VEZ ─────────────────────────────
+   *
+   * REPORTADO: con dos, tres o cuatro posiciones marcadas, la prenda sólo
+   * pintaba la enfocada; las demás eran un punto verde, y las miniaturas de
+   * las cuatro vistas eran la foto lisa. Tampoco había dónde decir qué tamaño
+   * lleva cada una. Ahora cada posición se dibuja en su vista y a su medida, en
+   * la foto grande y en las miniaturas, y tiene su propia fila de tamaño. */
+  const marcadas = renglon ? POSICIONES_PREVIA.filter((p) => renglon.elecciones[p.clave]) : [];
+  const enTalla = (p: PosicionPrevia) => posicionEnLaTalla(p, renglon?.talla ?? "");
+  /** La vista desde la que se ve una posición en ESTA prenda (sin la vista
+   *  propia, el frente). La misma cuenta que `seVeDesdeAqui`. */
+  const vistaDe = (p: PosicionPrevia) =>
+    foto
+      ? (foto.vistas.find((v) => v[0] === vistaDePosicion(p.nombre))?.[0] ?? "Frente")
+      : "Frente";
+  const enEstaVista = marcadas.filter((p) => vistaDe(p) === vistaMostrada);
+
+  /* LA PROPORCIÓN DE LOS LOGOTIPOS DEL CATÁLOGO. No traen medida: sin saber
+   * cuánto miden de alto por cada cm de ancho, la regla de centímetros no puede
+   * escribir una medida sin inventar el alto. Se mide la imagen real. */
+  const [proporciones, setProporciones] = useState<Record<string, number>>({});
+  const urlsSinMedida = marcadas
+    .map((p) => renglon?.elecciones[p.clave])
+    .filter((e): e is Eleccion => Boolean(e && e.modo === "imagen" && e.logo && !e.arte))
+    .map((e) => arteDeEleccion(e))
+    .filter((u): u is string => Boolean(u))
+    .join("|");
+  useEffect(() => {
+    let vivo = true;
+    for (const u of urlsSinMedida ? urlsSinMedida.split("|") : []) {
+      if (proporciones[u]) continue;
+      const img = new Image();
+      img.onload = () => {
+        if (vivo && img.naturalHeight > 0) {
+          setProporciones((p) => ({ ...p, [u]: img.naturalWidth / img.naturalHeight }));
+        }
+      };
+      img.src = u;
+    }
+    return () => {
+      vivo = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [urlsSinMedida]);
+  const proporcionDe = (e: Eleccion): number | null => {
+    const deArte = proporcionDelArte(e.arte);
+    if (deArte) return deArte;
+    const u = arteDeEleccion(e);
+    return u ? (proporciones[u] ?? null) : null;
+  };
+
+  /* «MISMO LOGOTIPO EN TODAS LAS POSICIONES». Encendido, lo que lleva la
+   * posición enfocada se copia a las demás marcadas —cada una con su tamaño y
+   * su posición—, y se sigue copiando mientras se edite. Si la enfocada todavía
+   * está vacía (se acaba de marcar), manda la primera que ya lleve algo: así la
+   * nueva se llena en vez de vaciar a las otras. La vista previa y la firma se
+   * caen solas en `setEleccion` en cuanto cambia lo que el cliente vio. */
+  const [mismoLogo, setMismoLogo] = useState(false);
+  const conContenido = (e: Eleccion | undefined): e is Eleccion =>
+    Boolean(e && (e.modo === "imagen" ? e.logo : e.texto.texto.trim()));
+  const origenDelLogo = conContenido(el)
+    ? enfocada
+    : marcadas.find((p) => conContenido(renglon?.elecciones[p.clave]))?.clave;
+  const origenEl = origenDelLogo ? renglon?.elecciones[origenDelLogo] : undefined;
+  const textoDelOrigen = JSON.stringify(origenEl?.texto ?? null);
+  const clavesMarcadas = marcadas.map((p) => p.clave).join("|");
+  useEffect(() => {
+    if (!mismoLogo || !renglon || !origenDelLogo || !origenEl) return;
+    for (const p of marcadas) {
+      if (p.clave === origenDelLogo) continue;
+      const d = renglon.elecciones[p.clave];
+      if (!d) continue;
+      const parche = copiaDelBordado(origenEl, d, enTalla(p));
+      if (parche) setEleccion(partida.id, renglon.sku, p.clave, parche);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [
+    mismoLogo,
+    origenDelLogo,
+    origenEl?.modo,
+    origenEl?.logo,
+    origenEl?.logoNombre,
+    origenEl?.arteDelCliente,
+    origenEl?.tipo,
+    textoDelOrigen,
+    clavesMarcadas,
+  ]);
+
+  /** Un tamaño para UNA posición: el precio y la clave salen de `el.tamano`
+   *  (`calculo.ts`); si el arte ya tiene medida, se lleva al cm del tamaño. */
+  const cambiarTamano = (clave: string, t: Eleccion["tamano"]) => {
+    const p = POSICIONES_PREVIA.find((x) => x.clave === clave);
+    const e = renglon?.elecciones[clave];
+    if (!p || !e || !renglon) return;
+    const cm = cmDeTamano(enTalla(p), t);
+    const prop = proporcionDelArte(e.arte);
+    setEleccion(partida.id, renglon.sku, clave, {
+      tamano: t,
+      ...(e.arte && cm != null && prop != null
+        ? {
+            arte: {
+              ...arteConLadoMayor(e.arte, cm, prop),
+              claveTamano: claveLogotipo(e.tipo, t),
+            },
+          }
+        : {}),
+    });
+  };
+  /** Una medida en cm para UNA posición, dentro de su máximo. El tamaño se
+   *  deriva con las mismas bandas que enseñan los botones. */
+  const cambiarCm = (clave: string, cm: number) => {
+    const p = POSICIONES_PREVIA.find((x) => x.clave === clave);
+    const e = renglon?.elecciones[clave];
+    const prop = e ? proporcionDe(e) : null;
+    if (!p || !e || !renglon || prop == null) return;
+    const pt = enTalla(p);
+    const t =
+      tamanoDeCm(
+        pt,
+        cm,
+        opcionesTamanoDe(e.tipo).map((o) => o.valor),
+      ) ?? e.tamano;
+    setEleccion(partida.id, renglon.sku, clave, {
+      tamano: t,
+      arte: {
+        ...arteConLadoMayor(e.arte ?? ARTE_SIN_CONTORNO, cm, prop),
+        claveTamano: claveLogotipo(e.tipo, t),
+      },
+    });
+  };
+  const filasDePosicion: FilaDePosicion[] = marcadas.map((p) => {
+    const e = renglon!.elecciones[p.clave]!;
+    const pt = enTalla(p);
+    const tope = topeDeLaPosicion(p, renglon!.talla);
+    return {
+      clave: p.clave,
+      nombre: p.nombre,
+      enfocada: p.clave === enfocada,
+      tamano: e.tamano,
+      medidaCm: ladoMayorCm(pt, e),
+      topeCm: e.modo === "texto" || proporcionDe(e) == null ? null : tope.cm,
+      topeDeLaTalla: tope.deLaTalla,
+      opciones: opcionesTamanoDe(e.tipo).map((t) => ({
+        valor: t.valor,
+        etiqueta: t.etiqueta,
+        cm: cmDeTamano(pt, t.valor),
+        precio: sinPrecio(e.tipo, t.etiqueta)
+          ? "sin precio"
+          : formatoMXN(precioBordado(e.tipo, t.valor, lista)),
+      })),
+      queLleva: queLlevaDe(e),
+    };
+  });
 
   /* ── LA ENTREVISTA · una pregunta a la vez ───────────────────────────────
    *
@@ -1054,6 +1266,21 @@ function Editor({
          * logotipos distintos") ya la dice cada botón de abajo —"N
          * logotipos" / "sin logotipos" por talla—; repetirla arriba era el
          * mismo dato dos veces. */}
+        {/* CON VARIAS POSICIONES, ARRIBA Y SIEMPRE A LA VISTA: el tamaño de
+         * cada una y el interruptor de «mismo logotipo en todas». Con una sola
+         * posición no se pinta: el paso 4 ya dice su tamaño. */}
+        {marcadas.length > 1 && (
+          <PosicionesDelBordado
+            talla={renglon.talla}
+            filas={filasDePosicion}
+            mismoLogo={mismoLogo}
+            onMismoLogo={setMismoLogo}
+            onEnfocar={setEnfocada}
+            onTamano={cambiarTamano}
+            onCm={cambiarCm}
+          />
+        )}
+
         <Bloque
           n={1}
           titulo="¿Qué prenda vas a bordar?"
@@ -1727,8 +1954,9 @@ function Editor({
                   /* Mismo criterio que la tira de arriba: el texto ocupa lo
                    * que midan sus letras, no lo que mida su tamaño. */
                   width: `${
-                    (el.modo === "texto" ? anchoTextoPct(pos, el.texto, vistaMostrada) : null) ??
-                    anchoDelBordadoPct(pos, el, vistaMostrada)
+                    (el.modo === "texto"
+                      ? anchoTextoPct(enTalla(pos), el.texto, vistaMostrada)
+                      : null) ?? anchoDelBordadoPct(enTalla(pos), el, vistaMostrada)
                   }%`,
                 }}
               >
@@ -1761,37 +1989,89 @@ function Editor({
               </div>
             )}
 
-            {POSICIONES_PREVIA.filter(
-              (p) =>
-                renglon.elecciones[p.clave] &&
-                p.clave !== enfocada &&
-                (foto?.vistas.find((v) => v[0] === vistaDePosicion(p.nombre))?.[0] ?? "Frente") ===
-                  vistaMostrada,
-            ).map((p) => (
-              <button
-                key={p.clave}
-                type="button"
-                onClick={() => setEnfocada(p.clave)}
-                aria-label={`Ver ${p.nombre}`}
-                /* El circulo se ve de 20 px, pero el dedo tiene 44: el blanco
-                 * de toque envuelve al marcador en vez de medir lo mismo que
-                 * el. Eran controles reales por debajo de la mitad del piso. */
-                className="press absolute grid size-11 -translate-x-1/2 -translate-y-1/2 place-items-center"
-                style={{
-                  left: `${encuadreEnVista(p, vistaMostrada).xPct}%`,
-                  top: `${encuadreEnVista(p, vistaMostrada).yPct}%`,
-                }}
-              >
-                <span className="block size-5 rounded-full border-2 border-white bg-success shadow-md" />
-              </button>
-            ))}
+            {/* LAS DEMÁS POSICIONES DE ESTA VISTA, BORDADAS Y A SU MEDIDA. Antes
+             * eran un punto verde: con tres logotipos la prenda enseñaba uno.
+             * Siguen siendo un blanco de toque que enfoca esa posición. */}
+            {enEstaVista
+              .filter((p) => p.clave !== enfocada)
+              .map((p) => {
+                const e = renglon.elecciones[p.clave]!;
+                const pt = enTalla(p);
+                const src = arteDeEleccion(e);
+                const ancho =
+                  (e.modo === "texto" ? anchoTextoPct(pt, e.texto, vistaMostrada) : null) ??
+                  anchoDelBordadoPct(pt, e, vistaMostrada);
+                return (
+                  <button
+                    key={p.clave}
+                    type="button"
+                    onClick={() => setEnfocada(p.clave)}
+                    aria-label={`Ver ${p.nombre}`}
+                    data-testid="bordado-en-la-prenda"
+                    data-posicion={p.nombre}
+                    className="press absolute -translate-x-1/2 -translate-y-1/2"
+                    style={{
+                      left: `${encuadreEnVista(p, vistaMostrada).xPct}%`,
+                      top: `${encuadreEnVista(p, vistaMostrada).yPct}%`,
+                      width: `${ancho}%`,
+                    }}
+                  >
+                    {src ? (
+                      <img
+                        key={src}
+                        src={src}
+                        alt=""
+                        onError={(ev) => {
+                          (ev.currentTarget as HTMLImageElement).style.visibility = "hidden";
+                        }}
+                        className="pop-in w-full drop-shadow-[0_2px_6px_rgba(0,0,0,0.35)]"
+                      />
+                    ) : e.modo === "texto" && e.texto.texto.trim() ? (
+                      <TextoEnLaPrenda texto={e.texto} relieve="fuerte" />
+                    ) : (
+                      <span className="grid aspect-square w-full place-items-center rounded-xl border-2 border-dashed border-white/85 bg-navy/25 px-1 text-center text-[11px] leading-tight font-bold text-white">
+                        aquí
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
 
-            <span
-              key={`${renglon.talla}-${pos.clave}`}
-              className="animate-fade absolute top-2.5 left-2.5 rounded-full bg-navy/85 px-2.5 py-1 text-[11px] font-bold text-white"
-            >
-              {renglon.talla} · {pos.nombre}
-            </span>
+            {/* LA ETIQUETA DICE LO QUE SE VE EN ESTA VISTA. Decía siempre la
+             * posición enfocada, así que en la espalda seguía diciendo «pecho
+             * izquierdo». Ahora nombra los bordados de la vista, y debajo va el
+             * tamaño y la medida de cada uno. */}
+            <div className="absolute top-2.5 left-2.5 flex max-w-[calc(100%-4.5rem)] flex-col items-start gap-1">
+              <span
+                key={`${renglon.talla}-${vistaMostrada}-${enEstaVista.map((p) => p.clave).join()}`}
+                data-testid="etiqueta-de-la-vista"
+                className="animate-fade rounded-full bg-navy/85 px-2.5 py-1 text-[11px] font-bold text-white"
+              >
+                {renglon.talla} ·{" "}
+                {marcadas.length === 0
+                  ? pos.nombre
+                  : enEstaVista.length > 0
+                    ? enEstaVista.map((p) => p.nombre).join(" · ")
+                    : `${vistaMostrada} · sin bordado`}
+              </span>
+              {enEstaVista.length > 0 && (
+                <ul data-testid="datos-de-la-vista" className="flex flex-col items-start gap-1">
+                  {enEstaVista.map((p) => {
+                    const e = renglon.elecciones[p.clave]!;
+                    return (
+                      <li
+                        key={p.clave}
+                        data-posicion={p.nombre}
+                        className="animate-fade rounded-full bg-white/90 px-2.5 py-0.5 text-[11px] font-semibold text-navy tabular-nums shadow-sm"
+                      >
+                        <span className="font-bold">{p.nombre}</span> · {NOMBRE_TAMANO[e.tamano]} ·{" "}
+                        {medidaEnTexto(enTalla(p), e)}
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </div>
             {foto && (
               <button
                 type="button"
@@ -1810,7 +2090,7 @@ function Editor({
          * tocar otra la enseña sin mover el bordado de sitio. */}
         {foto && foto.vistas.length > 1 && (
           <div className="mt-2 flex justify-center gap-1.5" data-testid="vistas-de-la-prenda">
-            {foto.vistas.map(([nombre, url]) => {
+            {foto.vistas.map(([nombre]) => {
               const act = nombre === vistaMostrada;
               return (
                 <button
@@ -1823,7 +2103,20 @@ function Editor({
                     act ? "border-primary" : "border-transparent opacity-65"
                   }`}
                 >
-                  <img src={url} alt={nombre} className="h-20 w-15 object-cover" />
+                  {/* LA MINIATURA TAMBIÉN VA BORDADA: cada vista con los
+                   * bordados que le tocan, a su medida. Era la foto lisa. */}
+                  <span
+                    className="block h-20 w-15"
+                    data-testid={`miniatura-${nombre.replace(/\s+/g, "-")}`}
+                  >
+                    <BordadoCompuesto
+                      foto={foto}
+                      vista={nombre}
+                      renglon={renglon}
+                      mini
+                      ajustar={enTalla}
+                    />
+                  </span>
                   <span className="sr-only">{nombre}</span>
                 </button>
               );
@@ -1831,7 +2124,13 @@ function Editor({
           </div>
         )}
         <p className="mt-2 text-center text-[11px] leading-snug text-muted-foreground">
-          {el && !seVeDesdeAqui ? (
+          {el && !seVeDesdeAqui && enEstaVista.length > 0 ? (
+            <>
+              Desde {vistaMostrada.toLowerCase()} se ve{enEstaVista.length > 1 ? "n" : ""}{" "}
+              {enEstaVista.map((p) => p.nombre.toLowerCase()).join(" y ")}. El de{" "}
+              {pos.nombre.toLowerCase()} sigue puesto.
+            </>
+          ) : el && !seVeDesdeAqui ? (
             <>
               El bordado de {pos.nombre.toLowerCase()} no se ve desde {vistaMostrada.toLowerCase()}.
               Sigue puesto.
