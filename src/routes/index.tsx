@@ -6,7 +6,7 @@ import { Header } from "@/components/Header";
 import { Armar } from "@/components/momentos/Armar";
 import { Cerrar } from "@/components/momentos/Cerrar";
 import { tieneBordado, type Momento } from "@/lib/momentos";
-import { marcadasSinBordado } from "@/lib/bordado-para-todas";
+import { marcadasSinBordado, porVerificar } from "@/lib/bordado-para-todas";
 import { bordadosSinGenerar } from "@/lib/cierre";
 import { Paso0Bienvenida } from "@/components/flujo/Paso0Bienvenida";
 import { ProveedorAtras, useRegistroAtras } from "@/lib/atras";
@@ -128,7 +128,9 @@ function Flujo() {
     /* TODOS generados, no uno: con dos bordados y uno solo generado, el otro
      * llegaba a la firma sin que el cliente lo hubiera visto. */
     const sinGenerar = tieneBordado(partidas, opciones) && bordadosSinGenerar(partidas) > 0;
-    if (sinGenerar) return irABordar();
+    /* Al estudio EN la primera por verificar (una de otra familia tras
+     * «Aplicar a todas»); las de la familia del origen ya generado no paran. */
+    if (sinGenerar) return irABordar(porVerificar(partidas)[0]?.id);
     irA("cerrar");
   }
 

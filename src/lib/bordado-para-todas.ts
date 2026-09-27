@@ -3,6 +3,7 @@ import { bordadosDeRenglon, type Eleccion, type Partida } from "@/lib/calculo";
 import { nombreDeFamilia, normalizarClase, posicionesQueNoCaben } from "@/lib/erp/familia";
 import { POSICIONES_PREVIA } from "@/lib/bordado";
 import { posicionesDeLaPrenda } from "@/lib/posiciones-de-la-prenda";
+import { cambioLoQueSeVio } from "@/lib/evidencia-preview";
 
 /* ¿QUÉ PRENDAS LLEVAN BORDADO, Y EL MISMO BORDADO PARA TODAS? · puro.
  *
@@ -40,8 +41,37 @@ import { posicionesDeLaPrenda } from "@/lib/posiciones-de-la-prenda";
  *      `:2469-2489`, `:2367-2388`); inventarle una aquí sería prometer lo que
  *      el ERP no va a aceptar.
  *
- * Todo lo copiado nace con `generado: false`: la vista previa y la firma se
- * vuelven a pedir. Ninguno de los seis toques se salta.
+ * ── QUÉ QUEDA LISTO Y QUÉ HAY QUE VERIFICAR ────────────────────────────────
+ *
+ *   · MISMA FAMILIA que el origen (misma `Clasificacion` y misma manga): la
+ *     copia HEREDA el `generado` del origen. Queda lista sin volver a pasar
+ *     por el estudio.
+ *   · OTRA FAMILIA: nace con `generado: false` y la pantalla la marca
+ *     «Verifica este bordado», con el camino al estudio en esa prenda.
+ *   · SIN POSICIÓN DEL CATÁLOGO: sin bordado, declarada, como siempre.
+ *
+ * POR QUÉ HEREDAR EL «GENERADO» NO ROMPE LA CADENA DE LOS SEIS TOQUES. El tap
+ * «Generar» existe para que el cliente VEA lo que va a firmar. Dentro de la
+ * misma familia la copia es el MISMO juego de elecciones (mismo logotipo o
+ * texto, mismas posiciones, misma medida, mismo fondo, mismos hilos): las dos
+ * entradas de la huella —`sha256Posicion` y `sha256Params`, ver
+ * `evidencia-preview.ts`— salen idénticas a las del origen, así que la vista
+ * previa que el cliente ya vio es, byte por byte, la de la copia. Pedirle que
+ * la vuelva a generar sería enseñarle otra vez la misma imagen. En otra
+ * familia la posición se adapta (otra prenda, otro sitio): eso SÍ es algo que
+ * el cliente no ha visto, y por eso ahí no se hereda.
+ *
+ * Tres candados:
+ *   1. Solo se hereda si el origen se generó DE VERDAD: todos sus bordados con
+ *      `generado: true` y todas sus tallas con el mismo juego que se copia
+ *      (si una talla tenía otro diseño, lo que vio el cliente no es la copia).
+ *      Origen sin generar ⇒ copias sin generar.
+ *   2. La firma NO se hereda: aplicar tira la firma (`pedido-erp.tsx`), y las
+ *      huellas que se amarran al firmar (`huellasDelPedido`) recorren TODAS las
+ *      partidas, heredadas incluidas. Cambiar después una copia cambia su
+ *      huella y tira la firma y su «generado», como cualquier otro bordado.
+ *   3. El consentimiento, la firma y la confirmación siguen en el cierre, en
+ *      su orden. Ningún toque se fusiona ni se da por dado.
  */
 
 /** ¿Esta partida lleva bordado? La marca explícita manda; sin marca, lleva si
@@ -128,12 +158,43 @@ export type RepartoPorFamilia = {
   como: "del-origen" | "de-la-familia" | "adaptadas" | "sin-posicion";
   /** La medida no está verificada contra el catálogo de esta prenda. */
   medidaSinVerificar: boolean;
+  /** Quedan generadas sin volver al estudio: misma familia que un origen ya
+   *  generado. Si es `false` y hay posiciones, hay que verificarlas. */
+  heredaGenerado: boolean;
 };
 
 export type BordadoReplicado = {
   partidas: Partida[];
   reparto: RepartoPorFamilia[];
 };
+
+/** ¿El origen se generó de verdad, y lo que se va a copiar es exactamente lo
+ *  que el cliente vio? Todos sus bordados generados y, en cada talla con
+ *  piezas, el mismo juego que `juegoDe` (misma huella). */
+export function origenGenerado(p: Partida): boolean {
+  const juego = juegoDe(p);
+  if (!juego) return false;
+  return p.renglones
+    .filter((r) => r.cantidad > 0)
+    .every((r) => {
+      const propias = Object.fromEntries(
+        Object.entries(r.elecciones).filter(([, e]) => e.logo || e.texto.texto.trim()),
+      );
+      if (Object.values(propias).some((e) => !e.generado)) return false;
+      const claves = new Set([...Object.keys(propias), ...Object.keys(juego)]);
+      return [...claves].every((k) => !cambioLoQueSeVio(propias[k], juego[k], k));
+    });
+}
+
+/** ¿Esta partida tiene algún bordado (en tallas con piezas) sin generar? */
+export function tieneBordadoSinGenerar(p: Partida): boolean {
+  return p.renglones.some((r) => r.cantidad > 0 && bordadosDeRenglon(r).some((e) => !e.generado));
+}
+
+/** Las marcadas con bordado definido que todavía hay que ver en el estudio. */
+export function porVerificar(partidas: readonly Partida[]): Partida[] {
+  return partidas.filter((p) => llevaBordado(p) && tieneBordadoSinGenerar(p));
+}
 
 /** Aplica el bordado de `origenId` a todas las partidas marcadas con bordado,
  *  adaptando las posiciones por familia. Las no marcadas no se tocan. */
@@ -143,6 +204,8 @@ export function replicarBordado(partidas: readonly Partida[], origenId: string):
   if (!origen || !juego) return { partidas: [...partidas], reparto: [] };
 
   const famOrigen = familiaDeBordado(origen).clave;
+  /* Candado 1: sin origen generado de verdad, nadie hereda. */
+  const heredable = origenGenerado(origen);
   const principal = Object.values(juego)[0]!;
   const reparto: RepartoPorFamilia[] = [];
   const juegoPorFamilia = new Map<string, Record<string, Eleccion>>();
@@ -198,13 +261,17 @@ export function replicarBordado(partidas: readonly Partida[], origenId: string):
       medidaSinVerificar: marcadas.some(
         (p) => posicionesDeLaPrenda(p.modelo, { soloBordado: true }).medidaSinVerificar,
       ),
+      heredaGenerado: heredable && g.familia.clave === famOrigen,
     });
   }
 
   const nuevas = partidas.map((p) => {
     if (!llevaBordado(p)) return p;
-    const destino = juegoPorFamilia.get(familiaDeBordado(p).clave);
+    const fam = familiaDeBordado(p).clave;
+    const destino = juegoPorFamilia.get(fam);
     if (!destino) return p;
+    /* Misma familia y origen generado: la misma vista previa ya vista. */
+    const generado = heredable && fam === famOrigen;
     return {
       ...p,
       llevaBordado: true,
@@ -213,7 +280,7 @@ export function replicarBordado(partidas: readonly Partida[], origenId: string):
           ? {
               ...r,
               elecciones: Object.fromEntries(
-                Object.entries(destino).map(([k, v]) => [k, { ...v, generado: false }]),
+                Object.entries(destino).map(([k, v]) => [k, { ...v, generado }]),
               ),
             }
           : r,

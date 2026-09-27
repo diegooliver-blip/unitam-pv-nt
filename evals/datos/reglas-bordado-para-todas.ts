@@ -8,8 +8,11 @@ import {
   marcadasSinBordado,
   marcarBordadoEn,
   origenDelBordado,
+  origenGenerado,
+  porVerificar,
   replicarBordado,
 } from "@/lib/bordado-para-todas";
+import { huellasDelPedido, llaveDeEleccion, revisarLoFirmado } from "@/lib/evidencia-preview";
 import { posicionesQueNoCaben } from "@/lib/erp/familia";
 import { posicionesDeLaPrenda } from "@/lib/posiciones-de-la-prenda";
 
@@ -118,10 +121,13 @@ console.log("\nEl mismo bordado para todas");
     Object.keys(h!.renglones[0]!.elecciones).sort().join() === [pecho, espalda].sort().join(),
   );
   comprobar(
-    "lo copiado nace sin generar (la vista previa y la firma se vuelven a pedir)",
-    nuevas.every((p) =>
-      p.renglones.every((r) => Object.values(r.elecciones).every((e) => !e.generado)),
-    ),
+    "misma familia y origen generado: la hermana hereda «generado» (misma vista previa)",
+    Object.values(h!.renglones[0]!.elecciones).every((e) => e.generado) &&
+      reparto.find((r) => r.partidas.includes(h!.id))?.heredaGenerado === true,
+  );
+  comprobar(
+    "el origen sigue generado después de aplicar",
+    Object.values(nuevas[0]!.renglones[0]!.elecciones).every((e) => e.generado),
   );
   comprobar(
     "la bata sin catálogo de posiciones no hereda las del origen (el NT la bloquea)",
@@ -133,6 +139,93 @@ console.log("\nEl mismo bordado para todas");
   comprobar(
     "la bata sin catálogo de posiciones se declara sin verificar",
     reparto.find((r) => r.familia.clase === "PT_BATA")?.medidaSinVerificar === true,
+  );
+}
+
+console.log("\nOtra familia queda por verificar; origen sin generar no hereda");
+{
+  /* Un polo con catálogo SÍ tiene la espalda: recibe la posición, pero en otra
+   * prenda —vista previa que el cliente no ha visto—, así que no hereda. */
+  const polo = PRENDAS.find(
+    (p) =>
+      posicionesDeLaPrenda(p.sku, { soloBordado: true }).origen === "catalogo-de-la-prenda" &&
+      posicionesQueNoCaben({ sku: p.sku, clase: p.clase }, [{ clavePosicion: espalda }]).length ===
+        0,
+  );
+  comprobar("hay un polo con catálogo que admite la espalda", Boolean(polo));
+  if (polo) {
+    const origen = partida(corta[0]!, { [espalda]: logo });
+    const hermana = marcarBordadoEn(partida(corta[1]!), true);
+    const otra = marcarBordadoEn(partida(polo), true);
+    const { partidas: nuevas, reparto } = replicarBordado([origen, hermana, otra], origen.id);
+    const o = nuevas[2]!;
+    const r = reparto.find((x) => x.partidas.includes(otra.id));
+    comprobar(
+      "la de otra familia recibe la posición sin generar",
+      Object.keys(o.renglones[0]!.elecciones).join() === espalda &&
+        Object.values(o.renglones[0]!.elecciones).every((e) => !e.generado),
+    );
+    comprobar("el reparto la declara por verificar", r?.heredaGenerado === false);
+    comprobar(
+      "solo ella queda «Verifica este bordado»",
+      porVerificar(nuevas)
+        .map((p) => p.id)
+        .join() === otra.id,
+    );
+
+    /* Candado 1: sin generar el origen, ninguna copia nace generada. */
+    const crudo = partida(corta[0]!, { [espalda]: { ...logo, generado: false } });
+    const h2 = marcarBordadoEn(partida(corta[1]!), true);
+    comprobar("un origen sin generar no cuenta como generado", !origenGenerado(crudo));
+    const sin = replicarBordado([crudo, h2], crudo.id);
+    comprobar(
+      "origen sin generar: la misma familia NO hereda",
+      sin.partidas.every((p) =>
+        p.renglones.every((x) => Object.values(x.elecciones).every((e) => !e.generado)),
+      ) && sin.reparto.every((x) => !x.heredaGenerado),
+    );
+
+    /* Una talla del origen con otro diseño: lo que se copia no es todo lo que
+     * el cliente vio, así que tampoco se hereda. */
+    const mixto = partida(corta[0]!, { [espalda]: logo });
+    mixto.renglones.push({
+      ...mixto.renglones[0]!,
+      sku: `${mixto.modelo}-OTRA`,
+      elecciones: { [espalda]: { ...logo, logo: "OTRO", logoNombre: "OTRO" } },
+    });
+    comprobar("origen con tallas de distinto diseño no se hereda", !origenGenerado(mixto));
+  }
+}
+
+console.log("\nLa firma cubre también lo heredado");
+{
+  const origen = partida(corta[0]!, { [pecho]: logo });
+  const hermana = marcarBordadoEn(partida(corta[1]!), true);
+  const { partidas: nuevas } = replicarBordado([origen, hermana], origen.id);
+  const h = nuevas[1]!;
+  const llave = llaveDeEleccion(h.id, h.renglones[0]!.sku, pecho);
+  const firmadoSobre = huellasDelPedido(nuevas);
+  comprobar("la huella de la firma incluye el bordado heredado", llave in firmadoSobre);
+  comprobar(
+    "y es la misma que la del origen (misma vista previa)",
+    firmadoSobre[llave]?.preview ===
+      firmadoSobre[llaveDeEleccion(origen.id, origen.renglones[0]!.sku, pecho)]?.preview,
+  );
+  const cambiado = nuevas.map((p) =>
+    p.id !== h.id
+      ? p
+      : {
+          ...p,
+          renglones: p.renglones.map((r) => ({
+            ...r,
+            elecciones: { [pecho]: { ...r.elecciones[pecho]!, logo: "OTRO", logoNombre: "OTRO" } },
+          })),
+        },
+  );
+  const rev = revisarLoFirmado(firmadoSobre, huellasDelPedido(cambiado));
+  comprobar(
+    "cambiar después un heredado invalida la firma, en esa llave",
+    rev.invalida && rev.llaves.includes(llave),
   );
 }
 

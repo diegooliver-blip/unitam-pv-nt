@@ -153,7 +153,8 @@ type Ctx = {
   copiarBordadosA: (id: string, desdeSku: string, haciaSkus: string[]) => void;
   /** Marca si una partida lleva bordado. Desmarcar quita sus bordados. */
   marcarBordado: (id: string, lleva: boolean) => void;
-  /** El bordado de `origenId` a todas las marcadas, adaptado por familia.
+  /** El bordado de `origenId` a todas las marcadas, adaptado por familia. La
+   *  familia del origen hereda su «generado»; las otras quedan por verificar.
    *  Ver `bordado-para-todas.ts`. */
   aplicarBordadoATodas: (
     origenId: string,
@@ -422,7 +423,11 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
   const aplicarBordadoATodas = useCallback(
     (origenId: string, opciones?: { todasLasPrendas?: boolean }) => {
       /* «A todas las familias»: primero se marcan TODAS las prendas del pedido,
-       * y luego el mismo reparto por familia de siempre adapta las posiciones. */
+       * y luego el mismo reparto por familia de siempre adapta las posiciones.
+       * Las de la familia del origen heredan su «generado» si el origen ya se
+       * generó; las demás quedan por verificar. La firma se tira SIEMPRE: se
+       * vuelve a poner sobre las huellas de todo el pedido, heredadas
+       * incluidas (ver `bordado-para-todas.ts`). */
       const base = opciones?.todasLasPrendas
         ? partidasRef.current.map((p) => marcarBordadoEn(p, true))
         : partidasRef.current;

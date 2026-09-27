@@ -6,6 +6,8 @@ import {
   llevaBordado,
   marcadasSinBordado,
   origenDelBordado,
+  origenGenerado,
+  porVerificar,
   tieneBordadoDefinido,
   type RepartoPorFamilia,
 } from "@/lib/bordado-para-todas";
@@ -20,8 +22,10 @@ import {
  *     camino al estudio para las que todavía no tienen bordado.
  *
  * Ninguna de las dos genera, firma ni confirma: eso sigue siendo del estudio
- * y del cierre, en su orden. Copiar un bordado lo deja SIN generar y tira la
- * firma, así que los seis toques se vuelven a dar completos.
+ * y del cierre, en su orden. Copiar un bordado tira la firma. Dentro de la
+ * familia del origen, si el origen ya se generó, la copia queda generada
+ * (misma vista previa que el cliente ya vio; ver `bordado-para-todas.ts`); en
+ * otra familia queda «Verifica este bordado», con su botón al estudio.
  *
  * La lógica vive en `bordado-para-todas.ts`; aquí solo se pinta.
  */
@@ -121,6 +125,12 @@ export function BordadoParaTodas({
   const origen = origenDelBordado(partidas);
   const familias = agruparPorFamilia(marcadas).length;
   const puedeCopiar = Boolean(origen) && marcadas.length > 1;
+  /* Las que hay que ver en el estudio: solo se señalan cuando ya hay alguna
+   * lista con la cual compararlas; si ninguna está generada, el botón de
+   * «Personalizar el bordado» ya dice lo que falta. */
+  const verificar = porVerificar(partidas);
+  const hayLista = marcadas.some((p) => tieneBordadoDefinido(p) && !verificar.includes(p));
+  const origenListo = origen ? origenGenerado(origen) : false;
   /* Sin nada marcado no se elige prenda por ella: el estudio pregunta cuál. */
   const aPersonalizar = faltan[0] ?? marcadas[0];
 
@@ -151,8 +161,10 @@ export function BordadoParaTodas({
       )}
       {puedeCopiar && origen && (
         <p className="mt-1 text-[11px] leading-snug text-muted-foreground">
-          Se copia el de {origen.descripcion}. La posición se adapta a cada familia de prenda; la
-          vista previa y la firma se vuelven a pedir.
+          Se copia el de {origen.descripcion}. La posición se adapta a cada familia de prenda.{" "}
+          {origenListo
+            ? "Las de su misma familia quedan listas; las de otra familia se verifican."
+            : "Falta generarlo: las copias también quedarán por generar."}
         </p>
       )}
 
@@ -200,7 +212,10 @@ export function BordadoParaTodas({
           </button>
           <p className="mt-1 text-[11px] leading-snug text-muted-foreground">
             Copia el bordado de {origen.descripcion} a las {partidas.length} prendas del pedido, con
-            la posición de cada familia.
+            la posición de cada familia.{" "}
+            {origenListo
+              ? "Las de su misma familia quedan listas, sin volver al estudio."
+              : "Genera primero este bordado para que las de su familia queden listas."}
           </p>
         </div>
       )}
@@ -219,11 +234,47 @@ export function BordadoParaTodas({
               ) : (
                 <span className="text-warning-foreground">{COMO[r.como]}</span>
               )}
+              {r.posiciones.length > 0 &&
+                (r.heredaGenerado ? (
+                  <span className="text-primary"> · lista, misma vista previa</span>
+                ) : (
+                  <span className="text-warning-foreground"> · por verificar</span>
+                ))}
               {r.medidaSinVerificar && (
                 <span className="text-warning-foreground">
                   {" "}
                   · medida sin verificar contra el catálogo de esta prenda
                 </span>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {/* VERIFICA ESTE BORDADO · las de otra familia (o cualquiera que quedó
+       * sin generar) no se cobran a ciegas: una línea por prenda, con el camino
+       * al estudio EN esa prenda. «Pagar ahora» también lleva ahí. */}
+      {hayLista && verificar.length > 0 && (
+        <ul
+          aria-label="Bordados por verificar"
+          className="mt-2.5 space-y-1.5 border-t border-border/60 pt-2"
+        >
+          {verificar.map((p) => (
+            <li
+              key={p.id}
+              data-testid="verifica-este-bordado"
+              className="flex flex-wrap items-center gap-2 text-[11px] leading-snug"
+            >
+              <span className="font-bold text-warning-foreground">Verifica este bordado</span>
+              <span className="text-foreground">· {p.descripcion}</span>
+              {onPersonalizar && (
+                <button
+                  type="button"
+                  onClick={() => onPersonalizar(p.id)}
+                  className="touch press ml-auto inline-flex items-center rounded-lg border border-primary/40 bg-card px-3 text-[11px] font-bold text-primary"
+                >
+                  Verificar en el estudio
+                </button>
               )}
             </li>
           ))}
