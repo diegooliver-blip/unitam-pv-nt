@@ -513,8 +513,12 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
   const [firmadoSobre, setFirmadoSobre] = useState<HuellasDelPedido | null>(null);
   const [avisoFirmaCaida, setAvisoFirmaCaida] = useState<string | null>(null);
   useLayoutEffect(() => {
+    /* Solo se escribe cuando cambia. Un `setState(null)` sobre un null ya
+     * puesto, en un efecto de maquetación, cuenta como actualización anidada:
+     * sumado a cualquier re-render seguido, React llegaba al tope de 50 y
+     * tiraba la pantalla entera («La pantalla no cargó», React #185). */
     if (firma === null) {
-      setFirmadoSobre(null);
+      if (firmadoSobre !== null) setFirmadoSobre(null);
       return;
     }
     if (firmadoSobre === null) {
@@ -562,7 +566,7 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
   const [cobroFirmado, setCobroFirmado] = useState<string | null>(null);
   useLayoutEffect(() => {
     if (firma === null) {
-      setCobroFirmado(null);
+      if (cobroFirmado !== null) setCobroFirmado(null);
       return;
     }
     if (cobroFirmado === null) {

@@ -145,21 +145,21 @@ function verProducto(a: Json, lista: Lista) {
 }
 
 async function buscarLogo(a: Json, ctx: Contexto) {
-  const m = await import("@/lib/logos-busqueda");
+  const m = await import("@/server/logotipos/sugerencias.server");
   const consulta = String(a["consulta"] ?? "").trim();
   const soloSuyos = a["soloDelCliente"] === true || consulta.length < 2;
   /* NO SE PREGUNTA SI EL CLIENTE VENÍA DE LA BASE. RENO buscaba los logotipos
    * propios solo para el cliente registrado y al resto le contestaba "no tiene
    * logotipos propios", que además de desigual era falso: el mismo nombre sí
    * los tenía. El emparejamiento es por nombre exacto y vale para todos.
-   * Ver `logotiposANombreDe` en `@/lib/logos-busqueda`. */
+   * Ver `logotiposANombreDe` en `@/server/logotipos/sugerencias.server`. */
   const filas = soloSuyos ? m.logotiposANombreDe(ctx.nombre, 8) : m.buscarLogos(consulta, 8);
-  const { LOGOS_NORTE } = await import("@/lib/logos-norte");
+  const { TOTAL_LOGOS } = await import("@/server/logotipos/indice.server");
   return {
     /* Solo clave y nombre. El dueño se devuelve nada más cuando es el propio
      * cliente que se está atendiendo: los datos de terceros no viajan. */
     logotipos: filas.map((f) => ({ clave: f[0], nombre: f[1], arteDisponible: f[3] === 1 })),
-    total: LOGOS_NORTE.length,
+    total: TOTAL_LOGOS,
     aviso:
       soloSuyos && filas.length === 0
         ? `No hay logotipos a nombre de ${ctx.nombre || "este cliente"} en el índice.`

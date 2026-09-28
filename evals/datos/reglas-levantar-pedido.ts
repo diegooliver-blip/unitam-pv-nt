@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { anticipoDe } from "@/lib/anticipo";
 import { TEXTO_INICIAL } from "@/lib/bordado";
 import { guardarBorrador, leerBorrador, VERSION_BORRADOR } from "@/lib/borrador";
@@ -10,7 +11,7 @@ import {
   type Partida,
 } from "@/lib/calculo";
 import { aCentavos, leerImporte, redondear, sumar } from "@/lib/centavos";
-import { huellaDelCobro } from "@/lib/cierre";
+import { bloqueosParaLevantar, huellaDelCobro } from "@/lib/cierre";
 import { faltaParaCobrar } from "@/lib/pago";
 import { armarSolicitud, nombreParaElServidor } from "@/lib/pedido-solicitud";
 import { conLista, precioOficialDe } from "@/lib/precio-de-partida";
@@ -463,8 +464,76 @@ console.log("\n— El servidor: idempotencia —");
   );
 }
 
+console.log("\n— El servidor: cada renglón guarda SUS bordados —");
+{
+  /* Dos renglones con el MISMO SKU en una partida (misma talla, otra manga):
+   * `pv_guardar_pedido` buscaba por partida + SKU con LIMIT 1 y los dos se
+   * llevaban los bordados del primero. Ahora cada renglón calculado carga su
+   * posición y la función la usa. */
+  const doble = partida(1, MENUDEO);
+  doble.renglones.push({ ...doble.renglones[0]!, cantidad: 2, manga: "Corta" });
+  const { sol } = await solicitud({
+    partidas: [doble],
+    pagos: [{ clave: "EF", importe: calcularTotales([doble], OPCIONES, "EJERCITO").total }],
+  });
+  const repos = repositoriosEnMemoria();
+  const r = await levantarCon(sol, repos, ctx());
+  const reg = await repos.pedidos.porLlave(sol.llaveIdempotencia);
+  const rs = reg?.calculado.renglones ?? [];
+  comprobar(
+    "se levanta con dos renglones del mismo SKU",
+    r.ok && rs.length === 2,
+    JSON.stringify(r),
+  );
+  comprobar(
+    "cada renglón calculado apunta a SU renglón de la solicitud (partida, renglón)",
+    rs.every(
+      (x) =>
+        sol.partidas[x.partidaOrdinal - 1]?.id === x.partidaId &&
+        sol.partidas[x.partidaOrdinal - 1]?.renglones[x.renglonOrdinal - 1]?.sku === x.sku &&
+        sol.partidas[x.partidaOrdinal - 1]?.renglones[x.renglonOrdinal - 1]?.cantidad ===
+          x.cantidad,
+    ) && new Set(rs.map((x) => `${x.partidaOrdinal}/${x.renglonOrdinal}`)).size === rs.length,
+  );
+  const sql = readFileSync(
+    "supabase/migrations/20260927120000_pedidos_folios_bitacora.sql",
+    "utf8",
+  );
+  const guardar = sql.slice(sql.indexOf("FUNCTION public.pv_guardar_pedido"));
+  comprobar(
+    "la función de la base busca por posición, no por partida + SKU con LIMIT 1",
+    /'partidaOrdinal'/.test(guardar) &&
+      /'renglonOrdinal'/.test(guardar) &&
+      !/LIMIT 1/.test(guardar),
+  );
+}
+
 console.log("\n— El servidor: los bloqueos se corren allá también —");
 {
+  /* Regla 101 · `UscPedidosEdit.cs:1474-1479`: apartado <= 0 no se guarda.
+   * Con `aCobrar` en 0 `faltaParaCobrar` calla; la regla tiene que acusarlo
+   * igual, o el CHECK (apartado > 0) de la base lo vuelve INTERNO. */
+  const ceroBase = {
+    encabezado: ENCABEZADO,
+    partidas: [partida(2, MENUDEO)],
+    totales: calcularTotales([partida(2, MENUDEO)], OPCIONES, "EJERCITO"),
+    entrega: ENTREGA,
+    firma: null,
+    incluirLogo: OPCIONES.incluirLogo,
+    pagos: [],
+  };
+  comprobar(
+    "apartado en cero con nada que cobrar → bloquea con el texto del ERP",
+    bloqueosParaLevantar({ ...ceroBase, aCobrar: 0 }).includes(
+      "El monto del apartado debe ser mayor que cero.",
+    ),
+  );
+  comprobar(
+    "y no se duplica cuando ya bloquea «ningún pago»",
+    !bloqueosParaLevantar({ ...ceroBase, aCobrar: 100 }).includes(
+      "El monto del apartado debe ser mayor que cero.",
+    ),
+  );
   const repos = repositoriosEnMemoria();
   const sinPago = await solicitud({ partidas: [partida(2, MENUDEO)], pagos: [] });
   const r1 = await levantarCon(sinPago.sol, repos, ctx());

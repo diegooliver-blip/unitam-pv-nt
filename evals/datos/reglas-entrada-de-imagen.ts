@@ -158,7 +158,9 @@ for (const p of [
   "src/routes/logotipo.tsx",
   "src/routes/logotipo_.banco.tsx",
   "src/routes/subir.$sesion.tsx",
-  "src/components/flujo/Paso3Bordado.tsx",
+  /* La lectura del archivo del estudio de bordado vive en `paso3/Logo.tsx`
+   * desde que `Paso3Bordado.tsx` se partió por piezas. */
+  "src/components/flujo/paso3/Logo.tsx",
   "src/components/erp/bordado/LlegaDelCelular.tsx",
 ]) {
   const t = readFileSync(p, "utf8");

@@ -68,7 +68,7 @@ export const CENSO: readonly DatoDeNegocio[] = [
   },
   {
     dato: "Índice de logotipos (26 859)",
-    donde: "src/lib/logos-norte.ts",
+    donde: "src/server/logotipos/indice.server.ts",
     estado: "REAL",
     fuente: "Sucursal Norte · MASTER §3.3",
     bloquea: "",

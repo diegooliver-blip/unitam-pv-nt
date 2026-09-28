@@ -29,12 +29,27 @@ function createSupabaseFetch(supabaseKey: string): typeof fetch {
   };
 }
 
-function createSupabaseClient() {
+function leerEntorno() {
   // Use import.meta.env for client-side (Vite build-time replacement)
   // Fall back to process.env for SSR (server-side rendering)
   const SUPABASE_URL = import.meta.env["VITE_SUPABASE_URL"] || process.env["SUPABASE_URL"];
   const SUPABASE_PUBLISHABLE_KEY =
     import.meta.env["VITE_SUPABASE_PUBLISHABLE_KEY"] || process.env["SUPABASE_PUBLISHABLE_KEY"];
+  return { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY };
+}
+
+/** ¿Hay Supabase configurado? Pregunta SIN construir el cliente: construirlo
+ *  sin variables escribe un `console.error` y lanza, y quien solo quiere saber
+ *  si hay sesión que adjuntar (el middleware de autenticación, en cada llamada
+ *  al servidor) no tiene por qué hacer ruido en un entorno que a propósito no
+ *  tiene Supabase (`AUTH_MODO=registrar`, desarrollo, CI). */
+export function supabaseConfigurado(): boolean {
+  const { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } = leerEntorno();
+  return Boolean(SUPABASE_URL && SUPABASE_PUBLISHABLE_KEY);
+}
+
+function createSupabaseClient() {
+  const { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } = leerEntorno();
 
   if (!SUPABASE_URL || !SUPABASE_PUBLISHABLE_KEY) {
     const missing = [

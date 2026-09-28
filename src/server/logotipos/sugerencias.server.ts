@@ -1,6 +1,9 @@
-import { buscarLogos, LOGOS_NORTE, logosDeCliente, type FilaLogo } from "@/lib/logos-norte";
+import { buscarLogos, LOGOS_NORTE, logosDeCliente, type FilaLogo } from "./indice.server";
 
 /* Qué logotipos ofrecerle a la vendedora cuando pide un bordado hablando.
+ *
+ * SOLO SERVIDOR (lo usa RENO en `src/lib/reno/cerebro.ts` y las pruebas). La
+ * pantalla no lo importa: pregunta a `src/server/logotipos/catalogo.ts`.
  *
  * El índice real trae 26 859 logotipos y solo 5 085 tienen el PNG publicado.
  * Elegir uno "por nombre" sin verlo sería adivinar: hay decenas de logotipos

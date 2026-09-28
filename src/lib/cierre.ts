@@ -447,6 +447,15 @@ export function bloqueosParaLevantar(c: ContextoDeLevantar): string[] {
   });
   if (cobroBloqueado(faltaCobro))
     motivos.push(...faltaCobro.filter((f) => f.bloquea).map((f) => f.que));
+  /* APARTADO EN CERO: NUNCA SE LEVANTA. `UscPedidosEdit.cs:1474-1479` —
+   * uiMontoApartado <= 0 → "El monto del apartado debe ser mayor que cero",
+   * ok = false, sin excepción por total. `faltaParaCobrar` no dice nada cuando
+   * `aCobrar` es 0 (no hay qué cubrir), así que un pedido de $0.00 —o uno cuyo
+   * mínimo saliera en 0— se colaba hasta la base y el CHECK `apartado > 0`
+   * de `pv_pedidos` lo convertía en INTERNO. Se rechaza aquí, con el texto
+   * del ERP, para que el servidor conteste BLOQUEADO antes de tocar la base. */
+  else if (c.partidas.length > 0 && totalPagado(c.pagos) <= 0)
+    motivos.push("El monto del apartado debe ser mayor que cero.");
 
   /* El apartado no pasa del total. `UscPedidosEdit.cs:1500-1504` —
    * apartado > decimal.Round(Total, 2) → "El apartado no puede exceder el

@@ -1,7 +1,12 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { Check, ImageUp, Loader2, TriangleAlert } from "lucide-react";
-import { estadoDelRelevo, publicarLogo, type EstadoDelAlmacen } from "@/lib/relay-logo";
+import {
+  estadoDelRelevo,
+  MAX_BYTES_DEL_RELEVO,
+  publicarLogo,
+  type EstadoDelAlmacen,
+} from "@/lib/relay-logo";
 import { ACCEPT_DE_ARCHIVO } from "@/lib/formato-para-el-erp";
 
 export const Route = createFileRoute("/subir/$sesion")({
@@ -14,9 +19,11 @@ export const Route = createFileRoute("/subir/$sesion")({
   component: Subir,
 });
 
-/** El tope del relevo (`MAX_BYTES` de `relay-logo.ts`), con 3 % de margen para
- *  que el redondeo del base64 nunca lo rebase. */
-const TOPE_DEL_RELEVO = Math.floor(4 * 1024 * 1024 * 0.97);
+/** El tope del relevo, importado de `relay-logo.ts` (no escrito a mano: antes
+ *  eran dos números que podían separarse), con 3 % de margen para que el
+ *  redondeo del base64 nunca lo rebase. El servidor corta el data URL en
+ *  4 000 000 caracteres para caber en los ~4.5 MB de una función de Vercel. */
+const TOPE_DEL_RELEVO = Math.floor(MAX_BYTES_DEL_RELEVO * 0.97);
 
 /** Prepara la imagen EN EL CELULAR antes de subirla.
  *

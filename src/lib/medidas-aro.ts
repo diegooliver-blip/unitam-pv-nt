@@ -184,7 +184,7 @@ export function motivoLogoDeOtraSucursal(
 }
 
 /** El índice de logotipos que trae la plataforma es, literalmente, el de una
- *  sola sucursal: `src/lib/logos-norte.ts:1` dice «indice de logotipos de
+ *  sola sucursal: `src/server/logotipos/indice.server.ts:1` dice «indice de logotipos de
  *  Sucursal Norte».
  *
  *  HUECO DECLARADO: no hay columna de sucursal por logotipo, así que hoy la

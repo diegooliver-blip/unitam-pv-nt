@@ -177,7 +177,26 @@ const sinComentarios = relay.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.
 
 console.log("\nEl contrato de siempre sigue en pie");
 comprobar("diez minutos de TTL", /TTL_MS\s*=\s*10\s*\*\s*60\s*\*\s*1000/.test(sinComentarios));
-comprobar("cuatro MB de tope", /MAX_BYTES\s*=\s*4\s*\*\s*1024\s*\*\s*1024/.test(sinComentarios));
+/* Vercel corta el cuerpo de una función en ~4.5 MB (413) antes de zod. El tope
+ * es sobre el data URL (4 000 000 caracteres), y el celular codifica contra el
+ * MISMO número importado, no contra una copia. */
+const topeTexto = /MAX_DATA_URL_DEL_RELEVO\s*=\s*([\d_]+)/.exec(sinComentarios);
+const topeTextoN = topeTexto ? Number(topeTexto[1]!.replace(/_/g, "")) : NaN;
+comprobar(
+  "el data URL no pasa de 4.0 MB (cabe en los ~4.5 MB de Vercel con margen)",
+  topeTextoN > 0 && topeTextoN <= 4_000_000,
+);
+comprobar(
+  "zod corta con ese mismo tope",
+  /MAX_DATA_URL\s*=\s*MAX_DATA_URL_DEL_RELEVO/.test(sinComentarios) &&
+    /dataUrl:\s*z\.string\(\)\.max\(MAX_DATA_URL\)/.test(sinComentarios),
+);
+comprobar(
+  "el tope de bytes se deriva del de texto (base64 4/3)",
+  /MAX_BYTES_DEL_RELEVO\s*=\s*Math\.floor\(\(\(MAX_DATA_URL_DEL_RELEVO\s*-\s*64\)\s*\*\s*3\)\s*\/\s*4\)/.test(
+    sinComentarios,
+  ),
+);
 comprobar(
   "el tope se revalida en el servidor, no solo en el celular",
   /bytes\s*>\s*MAX_BYTES/.test(sinComentarios),
@@ -278,6 +297,17 @@ comprobar(
  * ═══════════════════════════════════════════════════════════════════════════ */
 
 const celular = readFileSync("src/routes/subir.$sesion.tsx", "utf8");
+
+console.log("\nEl celular codifica contra el tope del servidor");
+comprobar(
+  "importa MAX_BYTES_DEL_RELEVO de relay-logo",
+  /MAX_BYTES_DEL_RELEVO[\s\S]*?from\s*"@\/lib\/relay-logo"/.test(celular),
+);
+comprobar(
+  "y no escribe un tope a mano",
+  /TOPE_DEL_RELEVO\s*=\s*Math\.floor\(MAX_BYTES_DEL_RELEVO\s*\*\s*0\.9\d\)/.test(celular) &&
+    !/4\s*\*\s*1024\s*\*\s*1024/.test(celular),
+);
 
 console.log("\nEl celular distingue su imagen de un fallo del servidor");
 comprobar(

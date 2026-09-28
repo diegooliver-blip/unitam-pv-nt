@@ -1,0 +1,323 @@
+import { useMemo, useState } from "react";
+import { Maximize2, Search, X } from "lucide-react";
+import { formatoMXN, type Lista } from "@/lib/precios";
+import { FUENTES_TEXTO, AVISA_PASANDO_CARACTERES, enMostrador } from "@/lib/bordado";
+import { type Eleccion } from "@/lib/pedido-erp";
+import type { PosicionPrevia } from "@/lib/bordado";
+import { HILOS_DISPONIBLES, AVISO_BUSQUEDA } from "@/lib/catalogo-hilos";
+import {
+  altoQueEntra,
+  ALTO_LETRA_MAX,
+  ALTO_LETRA_MIN,
+  ALTOS_DE_LETRA,
+  articuloDeTexto,
+  cuantosTextosDe,
+  MAX_RENGLONES_TEXTO,
+  MOTIVO_SIN_ALTO_MINIMO,
+  precioTexto,
+  renglonesDeTexto,
+  revisarTexto,
+} from "@/lib/texto-bordado";
+
+/* LA HERRAMIENTA DE TEXTO · el bordado que no es un logotipo.
+ *
+ * QUÉ ERA. Un campo de 24 caracteres, dos botones de fuente y una rueda de
+ * color. Nada de eso tocaba al ERP: el texto se superponía sobre la foto con
+ * un tamaño fijo, no se medía, no se validaba contra la posición, y —lo más
+ * caro— se cobraba como si fuera un logotipo de imagen, porque el precio
+ * pasaba por la matriz técnica × tamaño y el texto no vive ahí.
+ *
+ * QUÉ ES AHORA, con las reglas reales (ver `src/lib/texto-bordado.ts` para las
+ * citas de cada una):
+ *
+ *   1. SE MIDE. El alto de letra en centímetros es el parámetro que maneja la
+ *      máquina y el único que se elige; el ancho SIEMPRE se deriva del texto.
+ *   2. SE VALIDA CONTRA LA POSICIÓN. El ancho resultante se compara con la
+ *      medida máxima real de esa posición, y si no cabe se dice y se ofrece
+ *      el ajuste —que REDUCE, nunca amplía, como manda el ERP—.
+ *   3. SON HASTA TRES RENGLONES, porque el ERP imprime tres y no hay dónde
+ *      poner un cuarto.
+ *   4. EL HILO SALE DEL CATÁLOGO REAL IRIS, con su clave —que es la misma con
+ *      la que se pide—, no de una rueda de color que no corresponde a ningún
+ *      hilo que exista.
+ *   5. EL PRECIO ES EL DEL ARTÍCULO DE TEXTO, LG006A o LG007A según la
+ *      posición, y se enseña con su SKU para que se pueda rastrear.
+ *
+ * LO QUE SIGUE SIENDO ESTIMADO VA MARCADO. El ancho por carácter lo tabula el
+ * ERP en `CatLetrasTamanios` y ese vaciado no ha llegado; mientras tanto la
+ * medida sale de la tipografía de la vista previa y lo dice en pantalla. No se
+ * afirma que un texto cabe: se afirma que no se encontró impedimento.
+ */
+export function Texto({
+  el,
+  pos,
+  lista,
+  onCambiar,
+}: {
+  el: Eleccion;
+  pos: PosicionPrevia;
+  lista: Lista;
+  onCambiar: (t: Eleccion["texto"]) => void;
+}) {
+  const t = el.texto;
+  const [buscaHilo, setBuscaHilo] = useState("");
+
+  const renglones = renglonesDeTexto(t.texto);
+  const revision = revisarTexto({
+    texto: t.texto,
+    altoLetraCm: t.altoLetraCm,
+    tipoLetra: t.tipoLetra ?? "",
+    anchoDisponibleCm: pos.maxCm,
+  });
+  const cabe = altoQueEntra(renglones, t.altoLetraCm, pos.maxCm ?? 0, t.tipoLetra ?? "");
+  const noCabe = pos.maxCm != null && cabe < t.altoLetraCm;
+
+  const cuantos = cuantosTextosDe(pos.descripcion);
+  const articulo = articuloDeTexto(cuantos);
+  const precio = precioTexto(cuantos, lista);
+
+  const hilo = t.hiloClave ? HILOS_DISPONIBLES.find((h) => h.clave === t.hiloClave) : undefined;
+  const sugeridos = useMemo(() => {
+    const q = buscaHilo.trim().toLowerCase();
+    if (q === "") return [];
+    return HILOS_DISPONIBLES.filter(
+      (h) =>
+        h.clave.toLowerCase().includes(q) ||
+        h.nombre.toLowerCase().includes(q) ||
+        h.alias.some((a) => a.includes(q)),
+    ).slice(0, 6);
+  }, [buscaHilo]);
+
+  const largoDelMasLargo = Math.max(0, ...renglones.map((r) => r.length));
+
+  return (
+    <div>
+      {/* EL CAMPO ES UN TEXTAREA Y NO UN INPUT porque el bordado de un uniforme
+       * casi nunca es una sola línea: es el nombre y debajo el puesto. Con un
+       * input, el segundo renglón no existía y la vendedora lo metía con un
+       * guion en la misma línea, que es lo que después sale mal bordado. */}
+      <textarea
+        value={t.texto}
+        rows={2}
+        onChange={(e) => onCambiar({ ...t, texto: e.target.value })}
+        placeholder={"Nombre\nPuesto"}
+        aria-label="Texto que va bordado"
+        className="w-full resize-none rounded-xl border border-input bg-card px-3 py-2.5 text-base leading-snug font-semibold outline-none focus:border-primary focus:ring-4 focus:ring-ring/20"
+      />
+      <p className="mt-1 flex flex-wrap items-center justify-between gap-2 text-[11px] text-muted-foreground">
+        <span>
+          Enter para otro renglón · hasta {MAX_RENGLONES_TEXTO}
+          {renglones.length > 0 &&
+            ` · ${renglones.length} ${renglones.length === 1 ? "renglón" : "renglones"}`}
+        </span>
+        {/* Los 24 caracteres dejan de ser un candado y pasan a ser lo que
+         * siempre fueron: el punto donde conviene avisar. El tope de verdad lo
+         * decide la posición y la talla, y lo decide el ERP al guardar. */}
+        {largoDelMasLargo > AVISA_PASANDO_CARACTERES && (
+          <span className="font-semibold tabular-nums text-warning-foreground">
+            {largoDelMasLargo} caracteres en un renglón
+          </span>
+        )}
+      </p>
+
+      {/* ── El alto de letra ─────────────────────────────────────────────── */}
+      <p className="mt-3 mb-1.5 text-[11px] font-bold tracking-[0.14em] text-muted-foreground uppercase">
+        Alto de letra
+      </p>
+      <div className="flex flex-wrap items-center gap-1.5">
+        {ALTOS_DE_LETRA.map((cm) => (
+          <button
+            key={cm}
+            type="button"
+            onClick={() => onCambiar({ ...t, altoLetraCm: cm })}
+            className={`press min-h-11 rounded-xl border px-3 text-[13px] font-bold tabular-nums ${
+              Math.abs(t.altoLetraCm - cm) < 0.001
+                ? "border-primary bg-brand-50 text-primary"
+                : "border-border bg-card text-muted-foreground"
+            }`}
+          >
+            {cm} cm
+          </button>
+        ))}
+        <label className="flex items-center gap-1.5">
+          <span className="sr-only">Alto de letra exacto en centímetros</span>
+          <input
+            type="number"
+            inputMode="decimal"
+            step={0.1}
+            min={ALTO_LETRA_MIN}
+            max={ALTO_LETRA_MAX}
+            value={t.altoLetraCm}
+            onChange={(e) => {
+              const v = Number(e.target.value);
+              if (Number.isFinite(v))
+                onCambiar({
+                  ...t,
+                  altoLetraCm: Math.min(ALTO_LETRA_MAX, Math.max(ALTO_LETRA_MIN, v)),
+                });
+            }}
+            aria-label="Alto de letra exacto en centímetros"
+            className="h-11 w-20 rounded-xl border border-border bg-card px-2 text-center text-sm font-bold tabular-nums outline-none focus:border-primary focus:ring-4 focus:ring-ring/20"
+          />
+          <span className="text-[11px] text-muted-foreground">cm</span>
+        </label>
+      </div>
+
+      {/* LA MEDIDA, EN VIVO. Es el dato que el flujo nunca dio: cuánto va a
+       * medir el bordado y cuánto cabe ahí. */}
+      {renglones.length > 0 && (
+        <p className="mt-2 text-[11px] leading-snug text-foreground">
+          <span className="font-bold tabular-nums">
+            {revision.medida.anchoCm.toFixed(1)} × {revision.medida.altoCm.toFixed(1)} cm
+          </span>
+          {pos.maxCm != null && (
+            <span className="text-muted-foreground">
+              {" "}
+              · en {enMostrador(pos.nombre).toLowerCase()} caben {pos.maxCm} cm
+            </span>
+          )}
+        </p>
+      )}
+
+      {/* EL AJUSTE QUE SOLO REDUCE. Regla del ERP: un arte que se pasa se baja;
+       * nunca se amplía para que llene bonito. */}
+      {noCabe && (
+        <button
+          type="button"
+          onClick={() => onCambiar({ ...t, altoLetraCm: cabe })}
+          className="press mt-2 inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-primary bg-brand-50 px-3 text-xs font-bold text-primary"
+        >
+          <Maximize2 className="size-3.5" />
+          Bajar la letra a {cabe.toFixed(2)} cm para que quepa
+        </button>
+      )}
+
+      {/* ── El hilo ──────────────────────────────────────────────────────── */}
+      <p className="mt-3 mb-1.5 text-[11px] font-bold tracking-[0.14em] text-muted-foreground uppercase">
+        Hilo
+      </p>
+      {hilo ? (
+        <div className="flex items-center gap-2 rounded-xl border border-primary bg-brand-50 px-3 py-2">
+          <span className="font-mono text-[11px] font-bold tabular-nums text-primary">
+            {hilo.clave}
+          </span>
+          <span className="min-w-0 flex-1 truncate text-xs font-semibold text-foreground">
+            {hilo.nombre}
+          </span>
+          <button
+            type="button"
+            onClick={() => onCambiar({ ...t, hiloClave: null })}
+            aria-label="Cambiar el hilo"
+            className="press grid size-9 shrink-0 place-items-center rounded-xl text-muted-foreground"
+          >
+            <X className="size-4" />
+          </button>
+        </div>
+      ) : (
+        <>
+          <div className="relative">
+            <Search className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground" />
+            <input
+              value={buscaHilo}
+              onChange={(e) => setBuscaHilo(e.target.value)}
+              placeholder="Busca por clave o color: 1018, rojo, navy…"
+              aria-label="Buscar el hilo en el catálogo"
+              className="h-11 w-full rounded-xl border border-input bg-card pr-3 pl-8 text-sm outline-none focus:border-primary focus:ring-4 focus:ring-ring/20"
+            />
+          </div>
+          {sugeridos.length > 0 && (
+            <ul className="mt-1.5 divide-y divide-border overflow-hidden rounded-xl border border-border">
+              {sugeridos.map((h) => (
+                <li key={h.clave}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onCambiar({ ...t, hiloClave: h.clave });
+                      setBuscaHilo("");
+                    }}
+                    className="press flex min-h-11 w-full items-center gap-2 bg-card px-3 text-left"
+                  >
+                    <span className="font-mono text-[11px] font-bold tabular-nums text-primary">
+                      {h.clave}
+                    </span>
+                    <span className="min-w-0 flex-1 truncate text-xs text-foreground">
+                      {h.nombre}
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </>
+      )}
+      <p className="mt-1 text-[11px] leading-snug text-muted-foreground">{AVISO_BUSQUEDA}</p>
+      {/* EL HILO ELEGIDO NO PINTA LA PREVIA, Y SE DICE. La carta IRIS trae la
+       * clave y el Pantone de cada hilo, no su valor de color, y del Pantone no
+       * se deriva el RGB (`datos-reales/negocio/colores-hilo.json`). Así que el
+       * texto se sigue dibujando en el color de marca: la clave que viaja al
+       * taller es la real, el color de la pantalla es solo para leerlo. */}
+      {hilo && !hilo.rgb && (
+        <p className="mt-1 text-[11px] leading-snug text-warning-foreground">
+          La carta IRIS no trae el valor de color de {hilo.clave}, así que la vista previa no puede
+          pintarlo: el texto se dibuja en el color de marca. Lo que se pide al taller es la clave.
+        </p>
+      )}
+
+      {/* ── Cómo se ve en la previa ──────────────────────────────────────── */}
+      <p className="mt-3 mb-1.5 text-[11px] font-bold tracking-[0.14em] text-muted-foreground uppercase">
+        Letra de la vista previa
+      </p>
+      <div className="flex gap-1.5">
+        {FUENTES_TEXTO.map((f) => (
+          <button
+            key={f}
+            type="button"
+            onClick={() => onCambiar({ ...t, fuente: f })}
+            className={`press min-h-11 flex-1 rounded-xl border text-xs font-bold ${
+              t.fuente === f
+                ? "border-primary bg-brand-50 text-primary"
+                : "border-border bg-card text-muted-foreground"
+            }`}
+            style={f === "Cursiva" ? { fontFamily: "cursive" } : undefined}
+          >
+            {f}
+          </button>
+        ))}
+      </div>
+
+      {/* ── El precio, con su artículo ───────────────────────────────────── */}
+      <p className="mt-3 flex flex-wrap items-baseline gap-x-2 gap-y-0.5 border-t border-border pt-2.5 text-xs">
+        <span className="font-bold tabular-nums text-foreground">
+          {precio != null ? formatoMXN(precio) : "sin precio en esta lista"}
+        </span>
+        <span className="font-mono text-[11px] text-muted-foreground">{articulo.sku}</span>
+        <span className="text-[11px] text-muted-foreground">{articulo.descripcion}</span>
+      </p>
+      {precio == null && (
+        <p className="mt-1 text-[11px] leading-snug text-warning-foreground">
+          El artículo de texto no cotiza en la lista {lista}. No se cobra en cero: hay que
+          confirmarlo con tu asesor antes de cerrar.
+        </p>
+      )}
+
+      {/* ── Lo que hay que corregir y lo que no se puede afirmar ─────────── */}
+      {revision.problemas.length > 0 && (
+        <ul className="mt-2 space-y-1 rounded-xl border border-warning bg-warning/10 px-2.5 py-2">
+          {revision.problemas.map((m) => (
+            <li key={m} className="text-[11px] leading-snug text-warning-foreground">
+              {m}
+            </li>
+          ))}
+        </ul>
+      )}
+      <p className="mt-2 text-[11px] leading-snug text-muted-foreground">
+        {revision.medida.porQueEstimada} {MOTIVO_SIN_ALTO_MINIMO}
+      </p>
+      <p className="mt-1 text-[11px] leading-snug text-muted-foreground">
+        Las dos letras de arriba son las de la vista previa, no las de la máquina: el catálogo de
+        tipos de letra del ERP todavía no llega, así que el bordado se pide con el tipo de letra que
+        confirme Bordados.
+      </p>
+    </div>
+  );
+}

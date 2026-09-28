@@ -7,11 +7,27 @@ import type { SolicitudLevantarPedido, EstadoDelAlmacen, MontosCalculados } from
  *   RepositorioPedidos.porLlave(llave)       ¿esta llave de idempotencia ya
  *                                             levantó un pedido? → el registro
  *   RepositorioPedidos.siguienteFolio(serie)  el folio siguiente de ESA serie,
- *                                             atómico y sin huecos por choque
+ *                                             atómico: dos llamadas nunca
+ *                                             reciben el mismo número. PUEDE
+ *                                             DEJAR HUECOS (ver abajo)
  *   RepositorioPedidos.guardar(registro, ev)  el pedido completo Y su renglón
  *                                             de bitácora, en UNA transacción
  *   BitacoraRepo.anotar(evento)               append-only: qué pasó, cuándo y
  *                                             con qué referencia
+ *
+ * HUECOS EN EL FOLIO, Y EN QUÉ SE APARTA DEL ERP. El folio se toma en su
+ * propia llamada (`pv_siguiente_folio`, que confirma al volver) ANTES de
+ * `guardar`. Un folio tomado que no llega a guardarse —la carrera de
+ * idempotencia de `servicio.ts` (paso 6) o un `guardar` que falla— queda sin
+ * usar y no se recicla: la serie puede tener huecos. En el ERP no: el
+ * consecutivo se lee y se escribe DENTRO de `spu_Pedidos_Ins_Upd`
+ * (`BD/Stored Procedures/spu_Pedidos_Ins_Upd.sql:881-886` — max(consecutivo)+1
+ * de pvCatSucFolio— y `:925` —set consecutivo = @numPedido—), en la
+ * transacción de `UscPedidosEdit.Guardar()` que hace Rollback si algo falla,
+ * así que un guardado fallido no gasta número. Aquí se prefirió no reusar
+ * números a arriesgar dos pedidos con el mismo folio; un hueco es un folio
+ * que nunca se entregó a nadie (no tiene fila en `pv_pedidos` ni evento
+ * `pedido-levantado` en la bitácora).
  *
  * Dos adaptadores:
  *
@@ -53,6 +69,12 @@ export type RegistroDePedido = {
     montos: MontosCalculados;
     renglones: {
       partidaId: string;
+      /** Posición (desde 1) de la partida en `solicitud.partidas` y del renglón
+       *  dentro de ella. Es lo que `pv_guardar_pedido` usa para encontrar los
+       *  bordados de ESTE renglón: por partida + SKU, dos renglones con el
+       *  mismo SKU en una partida se llevaban los bordados del primero. */
+      partidaOrdinal: number;
+      renglonOrdinal: number;
       modelo: string;
       lista: string;
       sku: string;

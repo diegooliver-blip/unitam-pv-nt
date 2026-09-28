@@ -1,4 +1,8 @@
 import { createServerFn } from "@tanstack/react-start";
+import { z } from "zod";
+import { FUENTES_TEXTO } from "@/lib/bordado";
+import { SUCURSALES } from "@/lib/datos-reales";
+import { validarCon } from "@/server/plataforma/errores";
 import {
   calcularTotales,
   cargosDe,
@@ -60,9 +64,22 @@ export type Cotizacion = {
   preciosCorregidos: boolean;
 };
 
+/** Lo que se dice cuando se piden las cintas cobradas: no tienen precio. */
+export const FALLA_CINTAS_SIN_PRECIO: Falla = {
+  donde: "pedido",
+  regla: "cintasSinPrecio",
+  detalle:
+    "Las cintas se pidieron cobradas, pero no tienen precio en la lista oficial: van en $0.00.",
+};
+
 function cotizarUno(e: Escenario): Cotizacion {
   const fallas = validarPedido(e.partidas, e.opciones);
-  const partidas = conPreciosOficiales(e.partidas);
+  /* LAS CINTAS NO TRAEN PRECIO DEL CLIENTE. `costoCintas` era un monto que
+   * llegaba del navegador y se sumaba tal cual. No hay fuente de precio de
+   * cintas en `datos-reales/` (hueco declarado): entran en 0 y, si se piden
+   * cobradas, se dice — lo mismo que hace `server/pedidos/calcular.ts`. */
+  const partidas = conPreciosOficiales(e.partidas).map((p) => ({ ...p, costoCintas: 0 }));
+  if (e.opciones.incluirCinta) fallas.push(FALLA_CINTAS_SIN_PRECIO);
   const preciosCorregidos = fallas.some((f) => f.regla === "precioAlterado");
 
   return {
@@ -86,10 +103,165 @@ function cotizarUno(e: Escenario): Cotizacion {
  * bucle accidental del chat, no. */
 const MAX_ESCENARIOS = 12;
 
+/* LA ENTRADA · solo lo que el cálculo lee, con topes.
+ *
+ * Estricta: una llave que no está aquí rechaza la llamada. Lo que la partida
+ * en memoria trae y el cálculo NO lee —el contorno del arte (`arte`), la
+ * decisión del fondo, el mapa de hilos, la existencia— no entra: son los
+ * campos pesados (miles de vértices) y no mueven un peso. `soloLoQueSeCotiza`
+ * los quita antes de llamar.
+ *
+ * Los topes son holgados respecto de los del negocio (`TOPES` de
+ * `validacion.ts`: 40 partidas, 12 tallas, 6 bordados, 99 piezas) a propósito:
+ * pasarse de un tope del negocio es una FALLA que la cotización reporta, no
+ * una entrada malformada. Lo que se corta aquí es el tamaño del payload. */
+const MAX_RENGLONES = 30;
+const MAX_ELECCIONES = 12;
+/** Renglones sumados de todos los escenarios: 12 × 40 × 30 no cabe. */
+const MAX_RENGLONES_TOTALES = 1_500;
+
+const texto = (max: number) => z.string().max(max);
+const monto = z.number().finite().nonnegative().max(1_000_000);
+
+const EsquemaTexto = z.strictObject({
+  texto: texto(300),
+  fuente: z.enum(FUENTES_TEXTO),
+  colorHex: texto(16),
+  altoLetraCm: z.number().finite().nonnegative().max(50),
+  hiloClave: texto(40).nullable(),
+  tipoLetra: texto(60).nullable(),
+});
+
+const EsquemaEleccion = z.strictObject({
+  modo: z.enum(["imagen", "texto"]),
+  logo: texto(40),
+  logoNombre: texto(200),
+  arteDelCliente: z.boolean(),
+  tamano: z.enum(["chico", "mediano", "grande"]),
+  tipo: texto(60),
+  texto: EsquemaTexto,
+  nota: texto(500).optional(),
+  descripcion: texto(60).optional(),
+  generado: z.boolean(),
+});
+
+const EsquemaRenglon = z.strictObject({
+  sku: texto(60),
+  talla: texto(20),
+  cantidad: z.number().int().min(0).max(9_999),
+  precio: monto,
+  manga: z.enum(["Original", "Larga", "Corta"]),
+  recorte: z.boolean(),
+  elecciones: z
+    .record(texto(60), EsquemaEleccion)
+    .refine((o) => Object.keys(o).length <= MAX_ELECCIONES, "demasiadas posiciones"),
+});
+
+const EsquemaPartida = z.strictObject({
+  id: texto(80),
+  grupo: texto(80),
+  modelo: texto(60),
+  descripcion: texto(200),
+  color: texto(80),
+  genero: texto(40),
+  material: texto(120),
+  mangaBase: texto(40),
+  lista: texto(40),
+  mc: z.boolean(),
+  renglones: z.array(EsquemaRenglon).max(MAX_RENGLONES),
+  express: z.boolean(),
+  /* Sin `costoCintas`: es dinero y no se toma del cliente (ver cotizarUno). */
+  llevaBordado: z.boolean().optional(),
+});
+
+const EsquemaOpciones = z.strictObject({
+  surtirParcial: z.boolean(),
+  prendasDanadas: z.boolean(),
+  todoMC: z.boolean(),
+  ivaDesglosado: z.boolean(),
+  incluirLogo: z.boolean(),
+  incluirCinta: z.boolean(),
+});
+
+const EsquemaEscenario = z.strictObject({
+  etiqueta: texto(80),
+  partidas: z.array(EsquemaPartida).max(40),
+  opciones: EsquemaOpciones,
+  /* Decide la tasa de IVA (16 % u 8 % fronteriza): tiene que ser una sucursal
+   * real de `datos-reales`, no un texto cualquiera que caiga en la tasa por
+   * omisión. */
+  sucursal: texto(40).refine((s) => SUCURSALES.some((x) => x.clave === s), "sucursal desconocida"),
+});
+
+export const SolicitudDeCotizacion = z
+  .strictObject({ escenarios: z.array(EsquemaEscenario).max(MAX_ESCENARIOS) })
+  .refine(
+    (d) =>
+      d.escenarios.reduce(
+        (a, e) => a + e.partidas.reduce((b, p) => b + p.renglones.length, 0),
+        0,
+      ) <= MAX_RENGLONES_TOTALES,
+    "demasiados renglones en total",
+  );
+
+/** Quita de la partida en memoria lo que el cotizador no lee (ver arriba). */
+export function soloLoQueSeCotiza(e: Escenario): z.input<typeof EsquemaEscenario> {
+  return {
+    etiqueta: e.etiqueta,
+    opciones: e.opciones,
+    sucursal: e.sucursal,
+    partidas: e.partidas.map((p) => ({
+      id: p.id,
+      grupo: p.grupo,
+      modelo: p.modelo,
+      descripcion: p.descripcion,
+      color: p.color,
+      genero: p.genero,
+      material: p.material,
+      mangaBase: p.mangaBase,
+      lista: p.lista,
+      mc: p.mc,
+      express: p.express,
+      ...(p.llevaBordado === undefined ? {} : { llevaBordado: p.llevaBordado }),
+      renglones: p.renglones.map((r) => ({
+        sku: r.sku,
+        talla: r.talla,
+        cantidad: r.cantidad,
+        precio: r.precio,
+        manga: r.manga,
+        recorte: r.recorte,
+        elecciones: Object.fromEntries(
+          Object.entries(r.elecciones).map(([k, x]) => [
+            k,
+            {
+              modo: x.modo,
+              logo: x.logo,
+              logoNombre: x.logoNombre,
+              arteDelCliente: x.arteDelCliente,
+              tamano: x.tamano,
+              tipo: x.tipo,
+              texto: x.texto,
+              generado: x.generado,
+              ...(x.nota === undefined ? {} : { nota: x.nota }),
+              ...(x.descripcion === undefined ? {} : { descripcion: x.descripcion }),
+            },
+          ]),
+        ),
+      })),
+    })),
+  };
+}
+
 export const cotizar = createServerFn({ method: "POST" })
-  .inputValidator((d: { escenarios: Escenario[] }) => d)
+  .inputValidator(validarCon(SolicitudDeCotizacion))
   .handler(({ data }) => {
-    const escenarios = (data.escenarios ?? []).slice(0, MAX_ESCENARIOS);
+    /* zod tipa los opcionales como `T | undefined` y el proyecto usa
+     * `exactOptionalPropertyTypes`. Por la red llega JSON, que no tiene
+     * `undefined`: una llave opcional o viene con su tipo o no viene. */
+    const escenarios = data.escenarios.map((e) => ({
+      ...e,
+      partidas: e.partidas.map((p) => ({ ...p, costoCintas: 0 })),
+    })) as Escenario[];
     if (escenarios.length === 0) {
       return { ok: false as const, error: "No llegó ningún escenario que cotizar." };
     }

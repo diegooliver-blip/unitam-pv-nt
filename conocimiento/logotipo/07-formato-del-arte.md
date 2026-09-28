@@ -147,7 +147,7 @@ comparar los dos formatos lado a lado.
 
 ## 6. Metodología, en corto
 
-- Universo: 5 085 logotipos con `arte=1` en `src/lib/logos-norte.ts` (de 26 859 totales).
+- Universo: 5 085 logotipos con `arte=1` en `src/server/logotipos/indice.server.ts` (de 26 859 totales).
 - Muestra: 210 claves, elegidas por zancada sobre todo el arreglo (varios desfases) para no
   quedarse en un solo tramo del catálogo. 210 de 210 se descargaron y midieron sin fallas.
 - Medición: descarga por HTTPS a memoria, decodificación PNG propia (`zlib.inflateSync` +

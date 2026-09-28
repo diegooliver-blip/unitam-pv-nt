@@ -1,6 +1,19 @@
 -- PEDIDOS LEVANTADOS EN MOSTRADOR · folios, pedidos, partidas, pagos, evidencia
 -- de la firma y bitácora.
 --
+-- ── EDITADA EN SITIO EL 2026-09-28, SIN MIGRACIÓN NUEVA ─────────────────────
+--
+-- Esta migración NO se ha aplicado en ninguna base (todavía no hay acceso a
+-- Supabase), así que se corrige aquí en vez de apilar una migración encima:
+--   · pv_partidas lleva partida_ordinal + renglon_ordinal, y pv_guardar_pedido
+--     busca los bordados por esa posición (antes: partida + SKU con LIMIT 1,
+--     que a dos renglones con el mismo SKU en una partida les daba los
+--     bordados del primero).
+--   · `apartado > 0` se queda (regla 101, UscPedidosEdit.cs:1474-1479); lo
+--     que cambió es que `bloqueosParaLevantar` (src/lib/cierre.ts) lo rechaza
+--     antes como BLOQUEADO, así que el CHECK ya no se dispara como INTERNO.
+-- Si algún día ya estuviera aplicada, estos cambios van en una migración nueva.
+--
 -- Lo escribe UNA sola pieza: `src/server/pedidos/repositorio.ts`
 -- (PedidosEnSupabase / BitacoraEnSupabase), llamada por la función de servidor
 -- `levantarPedido` (`src/server/pedidos/levantar.ts`). Nadie más.
@@ -83,6 +96,9 @@ CREATE TABLE IF NOT EXISTS public.pv_pedidos (
   total NUMERIC(14, 2) NOT NULL CHECK (total >= 0),
   total_firmado NUMERIC(14, 2) NOT NULL,
   anticipo_minimo NUMERIC(14, 2) NOT NULL,
+  -- Regla 101 del ERP: el apartado es mayor que cero (UscPedidosEdit.cs:1474-1479)
+  -- y no pasa del total (:1500-1504). El servidor lo rechaza antes como
+  -- BLOQUEADO (cierre.ts); este CHECK es la última red, no el mensaje.
   apartado NUMERIC(14, 2) NOT NULL CHECK (apartado > 0 AND apartado <= total),
   metodo_pago TEXT NOT NULL CHECK (metodo_pago IN ('PUE', 'PPD')),
   entrega JSONB NOT NULL,
@@ -104,6 +120,9 @@ CREATE TABLE IF NOT EXISTS public.pv_partidas (
   id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   pedido_id UUID NOT NULL REFERENCES public.pv_pedidos (id) ON DELETE RESTRICT,
   partida_id TEXT NOT NULL,
+  -- Posición (desde 1) de la partida en la solicitud y del renglón en ella.
+  partida_ordinal INTEGER NOT NULL CHECK (partida_ordinal >= 1),
+  renglon_ordinal INTEGER NOT NULL CHECK (renglon_ordinal >= 1),
   modelo TEXT NOT NULL,
   lista TEXT NOT NULL,
   sku TEXT NOT NULL,
@@ -115,7 +134,8 @@ CREATE TABLE IF NOT EXISTS public.pv_partidas (
   bordados JSONB NOT NULL DEFAULT '[]'::jsonb
 );
 
-CREATE INDEX IF NOT EXISTS pv_partidas_pedido_idx ON public.pv_partidas (pedido_id);
+CREATE UNIQUE INDEX IF NOT EXISTS pv_partidas_pedido_idx
+  ON public.pv_partidas (pedido_id, partida_ordinal, renglon_ordinal);
 
 CREATE TABLE IF NOT EXISTS public.pv_pagos (
   id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
@@ -208,7 +228,7 @@ DECLARE
   v_montos JSONB := p_registro -> 'calculado' -> 'montos';
   v_firma JSONB := v_sol -> 'firma';
   v_existente JSONB;
-  v_partida JSONB;
+  v_renglon_sol JSONB;
   v_renglon JSONB;
 BEGIN
   INSERT INTO public.pv_pedidos (
@@ -256,24 +276,38 @@ BEGIN
     RETURN jsonb_build_object('guardado', false, 'existente', v_existente);
   END IF;
 
-  -- Renglones con el precio que puso el servidor; bordados de la solicitud.
+  -- Renglones con el precio que puso el servidor; bordados de la solicitud,
+  -- del renglón que está EN ESA POSICIÓN (partidaOrdinal/renglonOrdinal, que
+  -- arma servicio.ts desde 1). Por partida + SKU dos renglones con el mismo
+  -- SKU se llevaban los bordados del primero.
   FOR v_renglon IN SELECT * FROM jsonb_array_elements(p_registro -> 'calculado' -> 'renglones') LOOP
-    SELECT r INTO v_partida
-      FROM jsonb_array_elements(v_sol -> 'partidas') AS p,
-           jsonb_array_elements(p -> 'renglones') AS r
-     WHERE p ->> 'id' = v_renglon ->> 'partidaId' AND r ->> 'sku' = v_renglon ->> 'sku'
-     LIMIT 1;
-    INSERT INTO public.pv_partidas (pedido_id, partida_id, modelo, lista, sku, talla, cantidad, precio_unitario, bordados)
+    v_renglon_sol := (v_sol -> 'partidas'
+                    -> ((v_renglon ->> 'partidaOrdinal')::integer - 1)
+                    -> 'renglones'
+                    -> ((v_renglon ->> 'renglonOrdinal')::integer - 1));
+    IF v_renglon_sol IS NULL
+       OR v_sol -> 'partidas' -> ((v_renglon ->> 'partidaOrdinal')::integer - 1) ->> 'id'
+          IS DISTINCT FROM v_renglon ->> 'partidaId'
+       OR v_renglon_sol ->> 'sku' IS DISTINCT FROM v_renglon ->> 'sku' THEN
+      RAISE EXCEPTION 'pv_guardar_pedido: el renglón %/% no corresponde a la solicitud',
+        v_renglon ->> 'partidaOrdinal', v_renglon ->> 'renglonOrdinal';
+    END IF;
+    INSERT INTO public.pv_partidas (
+      pedido_id, partida_id, partida_ordinal, renglon_ordinal,
+      modelo, lista, sku, talla, cantidad, precio_unitario, bordados
+    )
     VALUES (
       v_id,
       v_renglon ->> 'partidaId',
+      (v_renglon ->> 'partidaOrdinal')::integer,
+      (v_renglon ->> 'renglonOrdinal')::integer,
       v_renglon ->> 'modelo',
       v_renglon ->> 'lista',
       v_renglon ->> 'sku',
       v_renglon ->> 'talla',
       (v_renglon ->> 'cantidad')::integer,
       (v_renglon ->> 'precioUnitario')::numeric,
-      COALESCE(v_partida -> 'bordados', '[]'::jsonb)
+      COALESCE(v_renglon_sol -> 'bordados', '[]'::jsonb)
     );
   END LOOP;
 

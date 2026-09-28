@@ -185,8 +185,24 @@ export function MapaDeHilos({
    * disponible para ofrecerlo de vuelta con un toque. */
   const base = historial ? historial.pasos[0] : null;
 
+  /* EL ECO NO ES UN MAPA NUEVO. Quien monta el panel suele guardar lo que
+   * `onMapa` le entrega y devolverlo como `inicial`. Sin distinguir el eco, el
+   * efecto de abajo rehacía el historial con él, eso producía otro `mapa`,
+   * este efecto lo volvía a emitir, y así sin fin: ~1 500 renders por segundo
+   * con la pantalla quieta, y la pantalla entera tirada en cuanto otro efecto
+   * de maquetación escribía estado en la misma vuelta (React #185). */
+  /* Se compara por CONTENIDO, no por identidad: el padre puede guardar una
+   * copia (la elección del pedido se reconstruye en cada cambio) y devolverla
+   * como objeto nuevo con los mismos datos. El mapa es chico —áreas y claves—,
+   * así que serializarlo cuesta menos que un solo render de más. */
+  const ultimoEmitido = useRef<string | null>(null);
   useEffect(() => {
-    if (onMapa && mapa) onMapa(mapa);
+    if (onMapa && mapa) {
+      const firma = JSON.stringify(mapa);
+      if (firma === ultimoEmitido.current) return;
+      ultimoEmitido.current = firma;
+      onMapa(mapa);
+    }
   }, [mapa, onMapa]);
 
   /* ── Leer los colores del arte ─────────────────────────────────────────── */
@@ -208,7 +224,12 @@ export function MapaDeHilos({
     }
   }, [fuente]);
 
+  const fuenteVista = useRef(fuente);
   useEffect(() => {
+    const cambioElArte = fuenteVista.current !== fuente;
+    fuenteVista.current = fuente;
+    if (!cambioElArte && inicial !== null && JSON.stringify(inicial) === ultimoEmitido.current)
+      return;
     setHistorial(inicial ? historialNuevo(inicial) : null);
     setAreaElegida(null);
   }, [fuente, inicial]);

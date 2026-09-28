@@ -26,7 +26,8 @@ export default defineConfig({
    * confianza en la suite.
    *
    * Con seis, dos corridas seguidas del mismo commit daban fallos DISTINTOS:
-   * una tumbaba cuatro de `recepcion-logo` y dos de `umbral`; la siguiente,
+   * una tumbaba cuatro de `recepcion-logo` y dos de `umbral` (spec que ya no
+   * existe: se retiró con la pantalla en reposo, commit 9363a76); la siguiente,
    * esas pasaban y caían tres de `deteccion-de-hilos`, `cobro`, `ficha` y
    * `flujo`. Solo una coincidía. Las mismas veintiuna, con dos workers, pasan
    * todas.

@@ -246,6 +246,10 @@ export type ContextoCobro = {
 
 export function faltaParaCobrar(c: ContextoCobro): FaltaPago[] {
   const out: FaltaPago[] = [];
+  /* Sin nada que cubrir, aquí no falta nada de COBRO. Eso no vuelve levantable
+   * un pedido con apartado en cero: `bloqueosParaLevantar` (cierre.ts) lo
+   * rechaza aparte con la regla 101 (`UscPedidosEdit.cs:1474-1479`), y la
+   * base lo exige con `CHECK (apartado > 0)`. */
   if (c.aCobrar <= 0) return out;
 
   /* SIN PAGO REGISTRADO, EL PEDIDO NO SE LEVANTA. Esto AVISABA y el botón

@@ -1,11 +1,11 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import {
   hayNombreParaBuscar,
   logotiposANombreDe,
   NOMBRE_MINIMO_PARA_BUSCAR,
   sugerirLogos,
-} from "@/lib/logos-busqueda";
-import { LOGOS_NORTE, logosDeCliente } from "@/lib/logos-norte";
+} from "@/server/logotipos/sugerencias.server";
+import { LOGOS_NORTE, logosDeCliente } from "@/server/logotipos/indice.server";
 
 /* UN MISMO CLIENTE, UNA MISMA PLATAFORMA.
  *
@@ -82,10 +82,15 @@ console.log("\nEl candado no volvió a aparecer en ninguna de las cuatro pantall
  * necesita saberlo para el crédito—; atar la BÚSQUEDA a ella, sí. */
 const PIDE_LOGOTIPOS = /logotiposANombreDe|logosDeCliente|sugerirLogos|buscarLogo\b/;
 
+/* El estudio de bordado es `Paso3Bordado.tsx` y sus piezas en `paso3/`. */
+const ESTUDIO = [
+  "src/components/flujo/Paso3Bordado.tsx",
+  ...readdirSync("src/components/flujo/paso3").map((f) => `src/components/flujo/paso3/${f}`),
+];
 const fuentes: [string, string][] = [
-  ["el estudio de bordado", "src/components/flujo/Paso3Bordado.tsx"],
+  ...ESTUDIO.map((ruta): [string, string] => ["el estudio de bordado", ruta]),
   ["la herramienta que RENO llama", "src/lib/reno/cerebro.ts"],
-  ["el buscador de logotipos", "src/lib/logos-busqueda.ts"],
+  ["el buscador de logotipos", "src/server/logotipos/sugerencias.server.ts"],
 ];
 for (const [donde, ruta] of fuentes) {
   const lineas = readFileSync(ruta, "utf8").split("\n");
@@ -107,7 +112,9 @@ for (const [donde, ruta] of fuentes) {
 comprobar(
   "y el estudio de bordado ya ni conoce la bandera",
   !/\bregistrado\b/.test(
-    readFileSync("src/components/flujo/Paso3Bordado.tsx", "utf8").replace(/\/\*[\s\S]*?\*\//g, ""),
+    ESTUDIO.map((r) => readFileSync(r, "utf8"))
+      .join("\n")
+      .replace(/\/\*[\s\S]*?\*\//g, ""),
   ),
 );
 

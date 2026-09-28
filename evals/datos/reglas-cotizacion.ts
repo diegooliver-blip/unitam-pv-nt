@@ -7,6 +7,7 @@ import {
   type Cotizacion,
 } from "@/lib/cotizacion";
 import { calcularTotales, type Encabezado, type Entrega, type Partida } from "@/lib/calculo";
+import { cotizarLocal, FALLA_CINTAS_SIN_PRECIO, SolicitudDeCotizacion } from "@/lib/reno/cotizar";
 
 /* Cotizacion vs pedido · modulo Cotizaciones del ERP. */
 
@@ -200,6 +201,40 @@ comprobar(
   "y editar el pedido NO toca la cotizacion",
   cot.partidas[0]!.renglones[0]!.cantidad === 10,
 );
+
+console.log("\nRENO · cotizar no toma dinero del cliente ni sucursales inventadas");
+{
+  /* `costoCintas` era un monto del navegador que se sumaba tal cual; y la
+   * sucursal, texto libre que decidía el IVA. */
+  const esc = (p: Record<string, unknown>, sucursal = "EJERCITO") => ({
+    escenarios: [{ etiqueta: "x", partidas: [p], opciones: OPC, sucursal }],
+  });
+  const { costoCintas: _c, ...sinCintas } = partida(2);
+  comprobar(
+    "la partida sin costoCintas pasa el esquema",
+    SolicitudDeCotizacion.safeParse(esc(sinCintas)).success,
+  );
+  comprobar(
+    "con costoCintas (dinero del cliente) se rechaza",
+    !SolicitudDeCotizacion.safeParse(esc({ ...sinCintas, costoCintas: 500 })).success,
+  );
+  comprobar(
+    "una sucursal fuera de datos-reales se rechaza",
+    !SolicitudDeCotizacion.safeParse(esc(sinCintas, "SUCURSAL INVENTADA")).success,
+  );
+  const cot = cotizarLocal({
+    etiqueta: "x",
+    partidas: [{ ...partida(2), costoCintas: 500 }],
+    opciones: OPC,
+    sucursal: "EJERCITO",
+  });
+  comprobar(
+    "aun en memoria, las cintas entran en $0 y se dice por qué",
+    cot.totales.subtotalCintas === 0 &&
+      cot.fallas.some((f) => f.regla === FALLA_CINTAS_SIN_PRECIO.regla),
+    JSON.stringify(cot.totales),
+  );
+}
 
 console.log(fallas === 0 ? "\nCotizacion: todas pasan.\n" : `\n${fallas} fallas.\n`);
 process.exit(fallas === 0 ? 0 : 1);

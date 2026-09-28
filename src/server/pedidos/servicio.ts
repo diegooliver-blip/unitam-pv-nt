@@ -154,9 +154,14 @@ export async function levantarCon(
     solicitud: sol,
     calculado: {
       montos: calc.montos,
-      renglones: calc.partidas.flatMap((p) =>
-        p.renglones.map((r) => ({
+      /* `calc.partidas` conserva el orden de `sol.partidas` y de sus renglones
+       * (`partidasDelServidor` es un map), así que la posición aquí ES la de
+       * la solicitud. */
+      renglones: calc.partidas.flatMap((p, ip) =>
+        p.renglones.map((r, ir) => ({
           partidaId: p.id,
+          partidaOrdinal: ip + 1,
+          renglonOrdinal: ir + 1,
           modelo: p.modelo,
           lista: p.lista,
           sku: r.sku,

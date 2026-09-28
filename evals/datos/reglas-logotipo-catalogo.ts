@@ -26,7 +26,7 @@ import {
   type RenglonCatalogo,
   type SolicitudDeLogotipo,
 } from "@/lib/logotipo-catalogo";
-import { LOGOS_NORTE } from "@/lib/logos-norte";
+import { LOGOS_NORTE } from "@/server/logotipos/indice.server";
 
 /* El catálogo del logotipo · Logotipos, LogosSinContorno y LogosDiseniadora
  * del ERP. La última sección mide las reglas contra el índice real de 26 859

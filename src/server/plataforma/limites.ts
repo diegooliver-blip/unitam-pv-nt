@@ -123,6 +123,22 @@ export const almacenDeLimites = (): AlmacenDeLimites => almacen;
  *                   sobra y cierra el grifo de escrituras de 4 MB (M7).
  *  · pensar         RENO: cada turno puede ser una llamada pagada.
  *  · buscarClientes se dispara con cada pausa al teclear (200 ms de espera).
+ *  · buscarLogotipos igual, con 170 ms de espera: una palabra de 8 letras son
+ *                   ~4 llamadas; 90/min alcanza para varias tablets buscando a
+ *                   la vez y hace que recorrer el índice cueste horas, no una
+ *                   descarga.
+ *  · logotiposDelCliente una llamada por cliente elegido (y al corregir el
+ *                   nombre); 60/min. Es por nombre EXACTO, así que adivinar
+ *                   nombres a ciegas se topa rápido con el tope.
+ *  · levantarPedido una tablet levanta un pedido cada varios minutos; con
+ *                   reintentos por red caída (misma llave de idempotencia) y
+ *                   5–6 tablets tras la IP de una sucursal, 30/min es de sobra.
+ *                   Cada llamada consume folio y escribe en la base: el tope
+ *                   bajo corta un bucle antes de que queme folios.
+ *  · cotizar        RENO cotiza al hablar («¿y si fueran 20?») y cada llamada
+ *                   trae hasta 12 escenarios, así que el costo va en el tamaño
+ *                   y no en el número; 60/min por sucursal cubre el chat de
+ *                   varias tablets y frena un bucle del modelo.
  */
 const MINUTO = 60_000;
 
@@ -136,6 +152,10 @@ export const LIMITES: Readonly<Record<string, ReglaDeLimite>> = {
   enviarAltaAlNT: { maximo: 10, ventanaMs: MINUTO },
   buscarClientesDelERP: { maximo: 90, ventanaMs: MINUTO },
   revisarClaveEnDirectorio: { maximo: 90, ventanaMs: MINUTO },
+  buscarLogotipos: { maximo: 90, ventanaMs: MINUTO },
+  logotiposDelCliente: { maximo: 60, ventanaMs: MINUTO },
+  levantarPedido: { maximo: 30, ventanaMs: MINUTO },
+  cotizar: { maximo: 60, ventanaMs: MINUTO },
 };
 
 export const reglaPara = (funcion: string): ReglaDeLimite => LIMITES[funcion] ?? POR_OMISION;

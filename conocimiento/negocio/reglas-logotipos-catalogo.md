@@ -100,7 +100,7 @@ Lo que NO se puede cerrar leyendo este grupo de modulos:
 
 ## Lo que esto le destapa a la plataforma
 
-Medido contra el indice real (`src/lib/logos-norte.ts`, 26 859 logotipos), no contra suposiciones:
+Medido contra el indice real (`src/server/logotipos/indice.server.ts`, 26 859 logotipos), no contra suposiciones:
 
 - **9 592 logotipos (36 %) no traen nombre de cliente.** `logosDeCliente()` de
   `logos-busqueda.ts` nunca los va a alcanzar: para mas de un tercio del catalogo el primer

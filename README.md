@@ -21,11 +21,27 @@ información** existentes a una interfaz moderna, rápida y usable en tablet de 
 
 ```
 src/
-  components/        Paso1Cliente · Paso2Productos · Paso3Bordado · Paso4Confirmar · Pasos · FirmaCliente
-  components/ui/     shadcn/ui
+  routes/            __root · index (el pedido) · logotipo (AJUSTE DEL BORDADO) ·
+                     logotipo_.banco · subir.$sesion (celular del QR) · datos (solo dev)
+  components/
+    momentos/        Armar · Cerrar · BloqueCliente — las dos escenas del pedido
+    flujo/           Paso0Bienvenida · Paso1Cliente · Paso2Prendas · Paso3Bordado ·
+                     Paso4Cerrar · Consentimiento · EntregaADiseno · DescargaPdf
+      paso3/         piezas del bordado: Editor · Logo · TextoBordado · Bloque · Modelado …
+      cierre/        piezas del cierre: SeccionCobro · SeccionFirma · SeccionEntrega ·
+                     SeccionTotales · ComprobanteLevantado · useCobro · useEvidenciaFirma …
+    erp/             ajuste del logotipo (AjustarLogotipo, MapaDeHilos, EnvioAlSistema…)
+    ficha/           la ficha del pedido
   integrations/supabase/   cliente browser + SSR, middleware de auth
-  lib/               catalogo · pedido-store (estado único del pedido) · reporte-errores
-  routes/            __root.tsx · index.tsx (una sola ruta, 4 pasos internos)
+  lib/               reglas puras compartidas por tablet y servidor: calculo · cierre ·
+                     pago · centavos · precio-de-partida · pedido-erp (estado del pedido) …
+    alta-nt/         alta de logotipo para el NT: contrato · armar · entrada · enviar · puerto
+    vector/ pdf/ paquete-arte/ reno/ voz/ heic/ erp/
+  server/            solo servidor
+    pedidos/         levantarPedido: contrato zod · calcular · servicio · repositorio
+    plataforma/      contexto (request-id, JWT) · errores · limites
+    logotipos/       índice y sugerencias de logotipos
+    clientes/        directorio de clientes (sin RFC ni teléfonos)
   server.ts          wrapper de errores de SSR
   start.ts           middlewares de request y de server functions
 datos-reales/        fuente de verdad de datos (ver MASTER-DATOS-REALES.md)
@@ -34,6 +50,14 @@ packages/design-system/  tokens de marca reales de UNITAM
 supabase/            migraciones
 graphify-out/        grafo de conocimiento del proyecto (MASTER GRAFO)
 ```
+
+## Arquitectura
+
+[`docs/ARQUITECTURA.md`](docs/ARQUITECTURA.md) describe el sistema tal como está en el código:
+rutas, funciones de servidor (entrada, auth, límites, efectos), tablas, los tres flujos
+(imagen → alta de logotipo, levantar pedido, relevo por QR), contratos y errores, el contrato
+con el NT y los endpoints que el ERP tiene que exponer, seguridad hecha y pendiente, y las
+decisiones abiertas para el backend en AWS. Es la entrada para una revisión de arquitectura.
 
 ## Arrancar en local
 

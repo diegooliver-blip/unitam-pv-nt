@@ -102,12 +102,21 @@ export class PuertoSimulado implements PuertoNT {
 export type ConfigHttp = {
   url: string;
   token: string;
+  /** Esquema de `Authorization` («Bearer», …). Vacío u omitido: el token
+   *  solo, `Authorization: <token de servicio>`, como lo documenta
+   *  `conocimiento/negocio/contrato-logotipo-nt.md` §2. Sale de
+   *  `NT_ALTA_ESQUEMA` (`entorno-servidor.ts`). */
+  esquema?: string;
   /** 20 s por omisión: la fachada confirma la transacción con la imagen. */
   timeoutMs?: number;
   fetch?: typeof fetch;
 };
 
 export const TIEMPO_LIMITE_MS = 20_000;
+
+/** `Authorization` del alta: el token solo (lo documentado) o `<esquema> <token>`. */
+export const cabeceraDeAutorizacion = (token: string, esquema?: string): string =>
+  esquema?.trim() ? `${esquema.trim()} ${token}` : token;
 
 /** Mañana. Esqueleto: no está enganchado a ninguna URL real. */
 export class PuertoHttp implements PuertoNT {
@@ -159,7 +168,10 @@ export class PuertoHttp implements PuertoNT {
     try {
       res = await (this.config.fetch ?? fetch)(url, {
         method: "POST",
-        headers: { Authorization: token, "Idempotency-Key": a.contexto.idempotencia },
+        headers: {
+          Authorization: cabeceraDeAutorizacion(token, this.config.esquema),
+          "Idempotency-Key": a.contexto.idempotencia,
+        },
         body: form,
         signal: control.signal,
       });

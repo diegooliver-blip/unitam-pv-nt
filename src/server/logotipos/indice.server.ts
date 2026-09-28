@@ -2,7 +2,17 @@
  * Fuente: datos-reales/excel/logos_norte.xlsx (26859 logotipos unicos).
  * Formato compacto [clave, descripcion, cliente, arte] donde arte = 1 si el
  * PNG ya esta publicado en el blob (5085 de 26859). El arte se resuelve con
- * urlArteLogo() de logos-norte-url.ts: URL base + clave + ".png".
+ * urlArteLogo() de src/lib/logos-norte-url.ts: URL base + clave + ".png".
+ *
+ * SOLO SERVIDOR. Vivía en `src/lib/logos-norte.ts` y la pantalla lo traía con
+ * `import()` diferido: un archivo de 1.4 MB en la URL pública con el NOMBRE DEL
+ * CLIENTE de cada logotipo —muchos, personas físicas—. El sufijo `.server.ts`
+ * hace que el build falle si algo del navegador lo importa. La pantalla consulta
+ * `buscarLogotipos` y `logotiposDelCliente` (src/server/logotipos/catalogo.ts),
+ * que devuelven como mucho 30 filas SIN el nombre del cliente.
+ *
+ * No hay RFC en este archivo, y no puede haberlo
+ * (evals/datos/reglas-sin-rfc-en-el-repo.ts).
  */
 export type FilaLogo = readonly [clave: string, descripcion: string, cliente: string, arte: 0 | 1];
 
@@ -28896,9 +28906,6 @@ export const LOGOS_NORTE: readonly FilaLogo[] = [
 export const TOTAL_LOGOS = 26859;
 export const LOGOS_CON_ARTE = 5085;
 
-/** Busca por clave, descripcion o nombre de cliente. Primero la clave exacta
- * (es como pregunta quien ya sabe su numero) y, dentro de cada grupo, los que
- * ya tienen arte publicado: los demas no se pueden previsualizar. */
 /** Normaliza para buscar: sin acentos, sin mayusculas, sin puntuacion.
  *
  * R14 (proceso-02, 2026-09-11): el nombre que le pone una companera decide si
@@ -28909,12 +28916,21 @@ export const LOGOS_CON_ARTE = 5085;
 const normaliza = (v: string): string =>
   v
     .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[̀-ͯ]/g, "")
     .toLowerCase()
     .replace(/[^a-z0-9\s]/g, " ")
     .replace(/\s+/g, " ")
     .trim();
 
+/** Busca por clave o descripcion. Primero la clave exacta (es como pregunta
+ * quien ya sabe su numero) y, dentro de cada grupo, los que ya tienen arte
+ * publicado: los demas no se pueden previsualizar.
+ *
+ * EL NOMBRE DEL CLIENTE NO ES UN CAMPO DE BUSQUEDA. Si lo fuera, escribir un
+ * apellido devolveria los logotipos —y por tanto la relacion comercial— de
+ * cualquier persona del indice. Los logotipos de un cliente se piden solo con
+ * su nombre exacto (`logosDeCliente`), que es el que la vendedora ya tiene en
+ * pantalla. */
 export function buscarLogos(q: string, limite = 40): FilaLogo[] {
   const t = normaliza(q);
   if (t.length < 2) return [];
@@ -28928,7 +28944,7 @@ export function buscarLogos(q: string, limite = 40): FilaLogo[] {
   const contienen: FilaLogo[] = [];
   for (const f of LOGOS_NORTE) {
     const clave = normaliza(f[0]);
-    const heno = `${clave} ${normaliza(f[1])} ${normaliza(f[2])}`;
+    const heno = `${clave} ${normaliza(f[1])}`;
     if (clave === t) exactos.push(f);
     else if (heno.startsWith(t) || clave.startsWith(t)) empiezan.push(f);
     else if (palabras.every((w) => heno.includes(w))) contienen.push(f);
@@ -28943,7 +28959,7 @@ export function buscarLogos(q: string, limite = 40): FilaLogo[] {
 
 /** Logotipos ya digitalizados de un cliente. Es el primer camino del paso de
  * bordado: si el cliente ya está registrado, sus logos ya existen y no hay que
- * buscarlos ni volver a digitalizarlos. */
+ * buscarlos ni volver a digitalizarlos. Nombre EXACTO, nunca parcial. */
 export function logosDeCliente(nombreCliente: string, limite = 24): FilaLogo[] {
   const t = nombreCliente.trim().toLowerCase();
   if (t.length < 3) return [];

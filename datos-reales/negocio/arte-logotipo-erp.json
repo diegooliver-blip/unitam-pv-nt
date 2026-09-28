@@ -1,5 +1,5 @@
 {
-  "origen": "Medicion directa de 210 archivos PNG reales, bajados del blob publico de produccion (https://azureblobunitamadmin.blob.core.windows.net/unitamblobcontaineraz/<CLAVE>.png), resuelto por src/lib/logos-norte-url.ts sobre las claves de src/lib/logos-norte.ts (5085 logotipos con arte=1, de 26859 totales). Medicion hecha el 2026-09-17.",
+  "origen": "Medicion directa de 210 archivos PNG reales, bajados del blob publico de produccion (https://azureblobunitamadmin.blob.core.windows.net/unitamblobcontaineraz/<CLAVE>.png), resuelto por src/lib/logos-norte-url.ts sobre las claves de src/server/logotipos/indice.server.ts (5085 logotipos con arte=1, de 26859 totales). Medicion hecha el 2026-09-17.",
   "estado": "REAL",
   "fecha": "2026-09-17",
   "porQueExiste": "El pipeline de ajuste de logotipos (src/lib/estudio-logo.ts) hoy produce JPEG aplanado sobre blanco, topado a 350 px de lado mayor, dando por hecho que asi es el arte que el ERP ya tiene guardado. Nadie habia bajado y medido una muestra grande de ese arte real. Este archivo es esa medicion: pone los numeros que el pipeline, los evals y el reporte de conocimiento tienen que respetar, y desmiente o confirma con evidencia — no a ojo — la suposicion del formato de 350 px.",

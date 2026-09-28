@@ -58,10 +58,26 @@ import { FORMATOS_QUE_VIAJAN } from "./formato-para-el-erp";
  */
 
 const TTL_MS = 10 * 60 * 1000;
-const MAX_BYTES = 4 * 1024 * 1024;
-/** Tope del TEXTO que llega (base64 + cabecera `data:`), para que zod lo
- * corte antes de cualquier trabajo: 4 MB en base64 son ~5.6 M caracteres. */
-const MAX_DATA_URL = Math.ceil((MAX_BYTES * 4) / 3) + 64;
+/* ── EL TOPE CABE EN LA PETICIÓN DE UNA FUNCIÓN DE VERCEL ────────────────────
+ *
+ * Una función de Vercel rechaza CUALQUIER cuerpo de petición de más de ~4.5 MB
+ * (413 FUNCTION_PAYLOAD_TOO_LARGE), antes de que llegue a zod. Antes el tope
+ * era 4 MB de imagen, que en base64 son ~5.6 M caracteres: una subida grande
+ * moría en la plataforma con un error que nadie de aquí escribió.
+ *
+ * Ahora el tope se fija sobre lo que VIAJA: el data URL completo no pasa de
+ * 4 000 000 caracteres (ASCII: un byte cada uno). Con el sobre JSON de la
+ * función de servidor (sesión ≤64, nombre ≤255, llaves y comillas: <1 KB) la
+ * petición queda en ~4.0 MB, medio mega por debajo del límite. El tope de
+ * bytes de imagen se deriva de ese número, no al revés, y el celular codifica
+ * contra el MISMO número (`subir.$sesion.tsx` importa `MAX_BYTES_DEL_RELEVO`). */
+export const MAX_DATA_URL_DEL_RELEVO = 4_000_000;
+/** Bytes de imagen que caben en ese texto (base64: 4 caracteres por 3 bytes),
+ *  descontando 64 caracteres de cabecera `data:…;base64,`. ~2.86 MiB. */
+export const MAX_BYTES_DEL_RELEVO = Math.floor(((MAX_DATA_URL_DEL_RELEVO - 64) * 3) / 4);
+const MAX_BYTES = MAX_BYTES_DEL_RELEVO;
+/** Tope del TEXTO que llega, para que zod lo corte antes de cualquier trabajo. */
+const MAX_DATA_URL = MAX_DATA_URL_DEL_RELEVO;
 /* La lista vive en `formato-para-el-erp.ts`. Es la de lo que VIAJA, no la de
  * lo que entra: el celular ya normalizó el HEIC, el PDF o el SVG del cliente
  * (`entrada-de-imagen.ts`) y manda solo PNG, WEBP o JPEG. El servidor se queda
@@ -123,11 +139,10 @@ type RespuestaPg<T> = { data: T | null; error: { message: string } | null };
 
 /** La forma MÍNIMA del cliente que este archivo usa.
  *
- *  `integrations/supabase/types.ts` lo genera Supabase y solo declara
- *  `pedidos`; no es de este agente y regenerarlo con la tabla nueva queda
- *  pedido al orquestador. Mientras tanto, describir aquí las cuatro llamadas
- *  que se hacen es más honesto que un `any`: si mañana se le cambia el nombre
- *  a una columna, esto no compila. */
+ *  `integrations/supabase/types.ts` ya declara `relevo_logo` (escrito a mano
+ *  desde la migración, sin CLI). Describir aquí las cuatro llamadas que se
+ *  hacen sigue siendo más honesto que un `any`: si mañana se le cambia el
+ *  nombre a una columna, esto no compila. */
 type ClienteDelRelevo = {
   from(tabla: string): {
     upsert(
@@ -285,7 +300,9 @@ function validar(dataUrl: string): string | null {
   }
   const base64 = dataUrl.slice(m[0].length);
   const bytes = Math.floor((base64.length * 3) / 4);
-  if (bytes > MAX_BYTES) return "La imagen pesa más de 4 MB.";
+  if (bytes > MAX_BYTES) {
+    return `La imagen pesa más de ${(MAX_BYTES / (1024 * 1024)).toFixed(1)} MB.`;
+  }
   return null;
 }
 

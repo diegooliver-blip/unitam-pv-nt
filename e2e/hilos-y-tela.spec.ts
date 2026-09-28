@@ -174,7 +174,10 @@ test.describe("La Ficha de Logotipo", () => {
   test("los pendientes son visibles y dicen lo que no se validó", async ({ page }) => {
     await conElMapaLeido(page);
     const pendientes = page.getByTestId("ficha-pendientes");
-    await expect(pendientes).toContainText(/catálogo de prueba/i);
+    /* El aviso se reescribió (2026-09-27): las claves y nombres SÍ son reales
+     * (carta IRIS); lo que falta es el RGB de pvcatcolor, y por eso se propone
+     * contra un «muestrario de prueba». */
+    await expect(pendientes).toContainText(/muestrario de prueba/i);
     await expect(pendientes).toContainText(/todavía no lo confirmó una persona/i);
   });
 

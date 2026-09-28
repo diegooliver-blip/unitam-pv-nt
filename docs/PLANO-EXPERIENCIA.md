@@ -1,5 +1,28 @@
 # PLANO DE LA EXPERIENCIA — lectura profunda y estructura nueva
 
+> **Actualización 2026-09-28.** El resto del documento se deja como se escribió el
+> 2026-09-27 (base `a6d6219`); esto es lo que cambió desde entonces, por fase de la §7:
+>
+> - **Fase 1 (P0 de dinero y SAT) — hecha** en `5c270f2`: centavos con redondeo de .NET
+>   (`centavos.ts`), lectura de «1.500,50», el pedido no se levanta sin apartado
+>   (`UscPedidosEdit.cs:1474-1479`), re-precio al cambiar de lista, precio del bordado por
+>   la lista del renglón, borrador v2 con pagos. Pruebas en `evals/datos/reglas-levantar-pedido.ts`.
+> - **Fase 2 (rendimiento) — parcial.**
+> - **Fase 3 (partir los gigantes) — hecha:** `Paso3Bordado` quedó en 186 líneas con sus
+>   piezas en `src/components/flujo/paso3/`, y `Paso4Cerrar` en 561 con las suyas en
+>   `src/components/flujo/cierre/`. Los índices de logotipos pasaron de `src/lib/logos-*`
+>   a `src/server/logotipos/`.
+> - **Fase 6 (backend) — parcial.** **La §5 ya no es cierta en su primera frase:**
+>   `levantarPedido` (`src/server/pedidos/`) RECALCULA en el servidor todo el dinero con el
+>   mismo código de la tablet, lo compara con lo firmado, corre los bloqueos, da folio
+>   atómico por serie y escribe bitácora append-only. Toda función de servidor pasa por
+>   `src/server/plataforma/` (request-id, errores tipados, JWT verificado, límites). Falta:
+>   Supabase configurado y la migración `pv_*` aplicada — sin eso el almacén es memoria y
+>   lo dice en cada respuesta.
+> - Corrección de la §4.3: el detector no pesa ~23 MB sino **8.9 MB de modelo**
+>   (`public/modelos/detector-logotipo.onnx`) **+ 14 MB de wasm** del runtime
+>   (`ort-wasm-simd-threaded.wasm`).
+
 Fecha: 2026-09-27 · Base: commit `a6d6219` · Grafo actualizado: 5 679 nodos, 12 165 aristas.
 
 Este documento es el mapa para rediseñar la experiencia **sin cambiar lo que el sistema
@@ -126,14 +149,14 @@ el carrito**, y además serializa el pedido entero a `localStorage`.
 | Pipeline de vector | que `AjustarLogotipo` y `PortalDelLogotipo` lo importen dinámico (hoy anulan el `import()` de `logotipo.tsx:141`) | ~300 kB |
 | Supabase | importarlo solo desde `relay-logo.ts` por `import()` | ~580 kB fuente del entry |
 | `qrcode`, `paquete-arte` | dinámicos al abrir QR / entrega a diseño | ~130 kB |
-| Detector ONNX (~23 MB) | precargar solo cuando se elige "foto del cliente", no al abrir la ficha | datos móviles de la tablet |
+| Detector ONNX (8.9 MB de modelo + 14 MB de wasm) | precargar solo cuando se elige "foto del cliente", no al abrir la ficha | datos móviles de la tablet |
 | Pipeline en hilo principal | mover `pre-analisis` + `mascara` + trazo a un Worker (ya existe el patrón en `detector-logotipo-navegador.ts`) | la animación deja de trabarse |
 
 ---
 
 ## 5. Backend a nivel internacional
 
-**La realidad hoy:** ningún monto se calcula en el servidor. `confirmar`
+**La realidad hoy (2026-09-27; ver la actualización al inicio):** ningún monto se calcula en el servidor. `confirmar`
 (`pedido-erp.tsx:557`) arma el folio en la tablet con `Date.now()` y no manda nada a
 ningún lado. `cotizar` (`reno/cotizar.ts:89`) existe y nadie lo llama. `supabase/` solo
 tiene `config.toml`. Los `inputValidator` son la identidad `(d) => d`.

@@ -1,4 +1,4 @@
-import { buscarLogos, LOGOS_NORTE } from "@/lib/logos-norte";
+import { buscarLogos, LOGOS_NORTE } from "@/server/logotipos/indice.server";
 import {
   digitalizacionesDe,
   faltanDigitalizaciones,
@@ -31,10 +31,10 @@ console.log("\nR14 · búsqueda tolerante de logotipo");
 const sinAcentos = (v: string) => v.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 const objetivo = LOGOS_NORTE.find(
   (f) =>
-    sinAcentos(`${f[1]} ${f[2]}`).includes("mantenimiento") &&
-    sinAcentos(`${f[1]} ${f[2]}`).includes("montaje"),
+    /* Solo la descripción: el nombre del cliente ya no es campo de búsqueda. */
+    sinAcentos(f[1]).includes("mantenimiento") && sinAcentos(f[1]).includes("montaje"),
 );
-comprobar("el índice real trae el logotipo del caso documentado", Boolean(objetivo), objetivo?.[2]);
+comprobar("el índice real trae el logotipo del caso documentado", Boolean(objetivo), objetivo?.[1]);
 if (objetivo) {
   for (const q of [
     "mantenimiento",

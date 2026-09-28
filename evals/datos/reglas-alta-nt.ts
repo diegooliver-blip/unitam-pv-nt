@@ -3,6 +3,8 @@ import {
   armarAltaDelLogotipo,
   entradaDesdeEleccion,
   entradaDesdeResultado,
+  MOTIVO_QGENERA_SIN_SESION,
+  qgeneraDe,
   xmlDeHilos,
   type ContextoDelAlta,
 } from "@/lib/alta-nt/armar";
@@ -17,6 +19,13 @@ import {
   type ImagenDelAlta,
 } from "@/lib/alta-nt/contrato";
 import {
+  altaDelServidor,
+  contornoDelXml,
+  EntradaDeAlta,
+  reglasDelServidor,
+} from "@/lib/alta-nt/entrada";
+import {
+  cabeceraDeAutorizacion,
   MENSAJE_NO_CONECTADO,
   PuertoHttp,
   PuertoSimulado,
@@ -630,8 +639,10 @@ comprobar(
   (await new PuertoHttp({ url: "", token: "" }).alta(desdePedido)).estado === "error",
 );
 
-/** Un alta con los catálogos ya cargados: es la forma del día que existan. */
+/** Un alta con los catálogos ya cargados y la sesión del NT: es la forma del
+ *  día que existan. `qgenera` lo pone el servidor con el usuario verificado. */
 const completa = con((a) => {
+  a.parametros.qgenera = qgeneraDe("MRAMIREZ");
   a.parametros.tipologo = conValor("Bordado");
   a.parametros.tamano = conValor("Chico");
   a.parametros.agente = conValor("AG01");
@@ -684,6 +695,29 @@ comprobar(
   "y el payload de la parte 1 no lleva cve_logotipo con valor",
   JSON.parse(String(cuerpo?.get("alta")))["cve_logotipo"] === null,
 );
+{
+  /* NT_ALTA_ESQUEMA: por omisión el token solo (lo documentado, §2); con
+   * esquema, «<esquema> <token>». */
+  let cab: Record<string, string> | undefined;
+  await new PuertoHttp({
+    url: "http://nt.invalid/alta",
+    token: "SECRETO",
+    esquema: "Bearer",
+    fetch: (async (_u: string, init: RequestInit) => {
+      cab = init.headers as Record<string, string>;
+      return new Response(JSON.stringify({ cveLogotipo: "1", imagenGuardada: true }));
+    }) as unknown as typeof fetch,
+  }).alta(completa);
+  comprobar(
+    "con NT_ALTA_ESQUEMA=Bearer, Authorization: Bearer <token>",
+    cab?.["Authorization"] === "Bearer SECRETO",
+  );
+  comprobar(
+    "sin esquema, el token solo",
+    cabeceraDeAutorizacion("SECRETO") === "SECRETO" &&
+      cabeceraDeAutorizacion("SECRETO", "  ") === "SECRETO",
+  );
+}
 const http500 = await new PuertoHttp({
   url: "http://nt.invalid/alta",
   token: "t",
@@ -720,6 +754,90 @@ comprobar(
   "si el NT no contesta, tiempo agotado",
   lenta.estado === "error" && lenta.error.tipo === "tiempo-agotado",
 );
+
+console.log("\n— Lo que llega al servidor se parsea y lo declarado se recalcula —");
+{
+  const plano = JSON.parse(JSON.stringify({ alta: desdePedido }));
+  comprobar("el alta del armador pasa el esquema estricto", EntradaDeAlta.safeParse(plano).success);
+  const conExtra = JSON.parse(JSON.stringify({ alta: desdePedido }));
+  conExtra.alta.contexto.colado = "x";
+  comprobar("un campo de más se rechaza (strict)", !EntradaDeAlta.safeParse(conExtra).success);
+  const conExtraImg = JSON.parse(JSON.stringify({ alta: desdePedido }));
+  conExtraImg.alta.imagen.otro = 1;
+  comprobar("y dentro de un campo, también", !EntradaDeAlta.safeParse(conExtraImg).success);
+  const sinCampo = JSON.parse(JSON.stringify({ alta: desdePedido }));
+  delete sinCampo.alta.parametros.qgenera;
+  comprobar(
+    "faltar un parámetro del contrato se rechaza",
+    !EntradaDeAlta.safeParse(sinCampo).success,
+  );
+
+  /* El navegador miente: dice «no es mostrador» con la clave genérica y
+   * manda las reglas vacías con un logotipo sin nombre. */
+  const mentira = JSON.parse(JSON.stringify({ alta: desdePedido }));
+  mentira.alta.parametros.cve_cte = { valor: "XAXX010101000" };
+  mentira.alta.parametros.descripcion = { valor: "" };
+  mentira.alta.contexto.clienteEsMostrador = false;
+  mentira.alta.contexto.reglasDelErp = [];
+  const leida = altaDelServidor(EntradaDeAlta.parse(mentira), { usuarioId: null });
+  comprobar(
+    "cve_cte = RFC genérico → mostrador aunque el navegador diga que no",
+    leida.contexto.clienteEsMostrador &&
+      validarAlta(leida).errores.some((e) => e.tipo === "cliente-mostrador"),
+  );
+  comprobar(
+    "las reglas del ERP las recalcula el servidor (sin nombre → sin-nombre)",
+    leida.contexto.reglasDelErp.some((f) => f.id === "sin-nombre" && f.bloquea),
+  );
+  const honesta = altaDelServidor(EntradaDeAlta.parse(plano), { usuarioId: null });
+  comprobar(
+    "sobre un alta honesta, el servidor llega a las mismas reglas que el armador",
+    JSON.stringify(honesta.contexto.reglasDelErp) ===
+      JSON.stringify(desdePedido.contexto.reglasDelErp),
+    JSON.stringify(honesta.contexto.reglasDelErp),
+  );
+  const xml = desdePedido.parametros.xmlContorno;
+  const c = contornoDelXml(esPendiente(xml) ? "" : xml.valor);
+  comprobar(
+    "el contorno se lee del XML: aro y vértices",
+    c.aro === 5.5 && c.vertices.length === vertices.length,
+  );
+  comprobar(
+    "reglasDelServidor no depende de lo que dijo el navegador",
+    JSON.stringify(
+      reglasDelServidor({
+        ...desdePedido,
+        contexto: { ...desdePedido.contexto, reglasDelErp: [] },
+      }),
+    ) === JSON.stringify(desdePedido.contexto.reglasDelErp),
+  );
+
+  /* qgenera · usuario de la sesión, varchar(15). */
+  comprobar(
+    "el armador ya no llena qgenera con el nombre del agente: va pendiente con motivo",
+    esPendiente(desdePedido.parametros.qgenera) &&
+      desdePedido.parametros.qgenera.motivo === MOTIVO_QGENERA_SIN_SESION,
+  );
+  const conSesion = altaDelServidor(EntradaDeAlta.parse(plano), { usuarioId: "MRAMIREZ" });
+  comprobar(
+    "con usuario verificado que cabe, el servidor lo pone en qgenera",
+    !esPendiente(conSesion.parametros.qgenera) && conSesion.parametros.qgenera.valor === "MRAMIREZ",
+  );
+  const uuid = altaDelServidor(EntradaDeAlta.parse(plano), {
+    usuarioId: "3f1c2b9a-0000-4000-8000-000000000000",
+  });
+  comprobar(
+    "un id de 36 caracteres no se corta a 15: va pendiente con motivo",
+    esPendiente(uuid.parametros.qgenera) && /No se corta/.test(uuid.parametros.qgenera.motivo),
+  );
+  const agenteLargo = armarAltaDelLogotipo(
+    entradaDesdeEleccion(eleccion, { ...ctx, tipo: 1, usuario: "A".repeat(80) }),
+  );
+  comprobar(
+    "un agente de 80 caracteres no llega a qgenera",
+    esPendiente(agenteLargo.parametros.qgenera),
+  );
+}
 
 console.log(fallas === 0 ? "\nTodo en orden.\n" : `\n${fallas} falla(s).\n`);
 process.exit(fallas === 0 ? 0 : 1);

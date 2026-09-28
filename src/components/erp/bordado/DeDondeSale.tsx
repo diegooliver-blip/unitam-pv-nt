@@ -12,7 +12,11 @@ import {
 import { formatoMXN } from "@/lib/precios";
 import { cargoDigitalizacionConIva, guardarReciente, leerRecientes } from "@/lib/bordado";
 import { hayNombreParaBuscar, nombreDeLogo, urlArteLogo } from "@/lib/logos-norte-url";
-import type { FilaLogo } from "@/lib/logos-norte";
+import {
+  buscarLogotipos,
+  logotiposDelCliente,
+  type LogotipoDelIndice,
+} from "@/server/logotipos/catalogo";
 import { precargarDetector } from "@/lib/vector/detector-logotipo-navegador";
 import { ACCEPT_DE_ARCHIVO } from "@/lib/formato-para-el-erp";
 
@@ -75,9 +79,12 @@ export function DeDondeSale({
     precargarDetector();
   }, []);
   const [q, setQ] = useState("");
-  const [filas, setFilas] = useState<FilaLogo[]>([]);
-  const [suyos, setSuyos] = useState<FilaLogo[] | null>(null);
+  const [filas, setFilas] = useState<LogotipoDelIndice[]>([]);
+  const [suyos, setSuyos] = useState<LogotipoDelIndice[] | null>(null);
   const [cargando, setCargando] = useState(false);
+  /* El índice vive en el servidor: si no contesta, se dice que no se pudo
+   * consultar, no «sin resultados» —serían dos cosas distintas—. */
+  const [sinIndice, setSinIndice] = useState(false);
   const [recientes, setRecientes] = useState<string[]>([]);
   /* El índice de la casa arranca cerrado. Son 28 000 logotipos y en mostrador
    * se abre cuando alguien ya sabe qué clave busca; tenerlo abierto ponía un
@@ -97,9 +104,10 @@ export function DeDondeSale({
       return;
     }
     let vivo = true;
-    import("@/lib/logos-busqueda").then((m) => {
-      if (vivo) setSuyos(m.logotiposANombreDe(cliente));
-    });
+    logotiposDelCliente({ data: { cliente: cliente.slice(0, 200) } })
+      .then((r) => vivo && setSuyos(r.filas))
+      /* Sin servidor no se sabe si tiene: no se afirma que no tiene. */
+      .catch(() => vivo && setSuyos(null));
     return () => {
       vivo = false;
     };
@@ -108,20 +116,31 @@ export function DeDondeSale({
   useEffect(() => {
     if (q.trim().length < 2) {
       setFilas([]);
+      setSinIndice(false);
       return;
     }
     let vivo = true;
     setCargando(true);
     const id = window.setTimeout(() => {
-      import("@/lib/logos-norte")
-        .then((m) => vivo && setFilas(m.buscarLogos(q, 30)))
+      const propio = hayNombreParaBuscar(cliente) ? cliente.slice(0, 200) : undefined;
+      buscarLogotipos({ data: { q: q.slice(0, 80), cliente: propio, limite: 30 } })
+        .then((r) => {
+          if (!vivo) return;
+          setFilas(r.filas);
+          setSinIndice(false);
+        })
+        .catch(() => {
+          if (!vivo) return;
+          setFilas([]);
+          setSinIndice(true);
+        })
         .finally(() => vivo && setCargando(false));
     }, 170);
     return () => {
       vivo = false;
       window.clearTimeout(id);
     };
-  }, [q]);
+  }, [q, cliente]);
 
   const elegirDelCatalogo = (clave: string, nombre: string) => {
     setRecientes(guardarReciente(clave));
@@ -162,20 +181,20 @@ export function DeDondeSale({
               <ul className="mt-2.5 grid grid-cols-[repeat(auto-fill,minmax(112px,1fr))] gap-2.5">
                 {suyos.slice(0, 10).map((f, i) => (
                   <li
-                    key={f[0]}
+                    key={f.clave}
                     style={{ ["--i" as string]: String(Math.min(i, 9)) }}
                     className="brota"
                   >
                     <button
                       type="button"
-                      onClick={() => elegirDelCatalogo(f[0], f[1])}
-                      title={`${f[0]} · ${f[1]}`}
+                      onClick={() => elegirDelCatalogo(f.clave, f.descripcion)}
+                      title={`${f.clave} · ${f.descripcion}`}
                       className="tarjeta-invita press w-full overflow-hidden rounded-2xl border-2 border-border bg-card p-1.5 text-left active:border-azure"
                     >
-                      {f[3] ? (
+                      {f.arte ? (
                         <img
-                          src={urlArteLogo(f[0])}
-                          alt={f[1]}
+                          src={urlArteLogo(f.clave)}
+                          alt={f.descripcion}
                           loading="lazy"
                           onError={(ev) => {
                             (ev.currentTarget as HTMLImageElement).style.visibility = "hidden";
@@ -188,10 +207,10 @@ export function DeDondeSale({
                         </span>
                       )}
                       <span className="mt-1 block truncate px-0.5 font-mono text-[11px] font-bold text-azure">
-                        {f[0]}
+                        {f.clave}
                       </span>
                       <span className="block truncate px-0.5 pb-0.5 text-[11px] leading-tight text-muted-foreground">
-                        {nombreDeLogo(f[0], f[1], "sin descripción")}
+                        {nombreDeLogo(f.clave, f.descripcion, "sin descripción")}
                       </span>
                     </button>
                   </li>
@@ -381,18 +400,18 @@ export function DeDondeSale({
               <ul className="mt-2.5 max-h-64 divide-y divide-border overflow-y-auto rounded-xl border border-border">
                 {filas.map((f, i) => (
                   <li
-                    key={f[0]}
+                    key={f.clave}
                     className="brota"
                     style={{ ["--i" as string]: String(Math.min(i, 8)) }}
                   >
                     <button
                       type="button"
-                      onClick={() => elegirDelCatalogo(f[0], f[1])}
+                      onClick={() => elegirDelCatalogo(f.clave, f.descripcion)}
                       className="press flex w-full items-center gap-3 px-3 py-2.5 text-left active:bg-azure-soft"
                     >
-                      {f[3] ? (
+                      {f.arte ? (
                         <img
-                          src={urlArteLogo(f[0])}
+                          src={urlArteLogo(f.clave)}
                           alt=""
                           loading="lazy"
                           onError={(ev) => {
@@ -410,14 +429,16 @@ export function DeDondeSale({
                       )}
                       <span className="min-w-0 flex-1">
                         <span className="block font-mono text-[11px] font-bold text-azure">
-                          {f[0]}
+                          {f.clave}
                         </span>
                         <span className="line-clamp-1 block text-[13px] font-semibold text-foreground">
-                          {f[1] || "sin descripción"}
+                          {f.descripcion || "sin descripción"}
                         </span>
-                        {f[2] && (
+                        {/* El dueño solo se enseña cuando es el cliente que se está
+                         * atendiendo: el servidor no manda nombres de terceros. */}
+                        {f.delCliente && (
                           <span className="line-clamp-1 block text-[11px] text-muted-foreground">
-                            {f[2]}
+                            {cliente}
                           </span>
                         )}
                       </span>
@@ -427,7 +448,14 @@ export function DeDondeSale({
               </ul>
             )}
 
-            {q.trim().length >= 2 && !cargando && filas.length === 0 && (
+            {sinIndice && !cargando && (
+              <p role="alert" className="mt-2.5 text-[13px] text-muted-foreground">
+                No se pudo consultar el índice ahora. Vuelve a intentarlo, o sube el arte con el
+                código de arriba.
+              </p>
+            )}
+
+            {q.trim().length >= 2 && !cargando && !sinIndice && filas.length === 0 && (
               <p className="mt-2.5 text-[13px] text-muted-foreground">
                 Sin resultados en el índice. Si el cliente trae su arte, súbelo con el código de
                 arriba.

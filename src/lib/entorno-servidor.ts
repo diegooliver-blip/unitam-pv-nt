@@ -35,7 +35,10 @@ export type EntornoServidor = {
   /** Clave publicable de Supabase, respaldo SSR de `VITE_SUPABASE_PUBLISHABLE_KEY`. */
   supabaseClavePublicable: string | undefined;
   /** Endpoint real del alta de logotipos en el NT. Ambos o ninguno. */
-  nt: { url: string; token: string } | null;
+  /** Endpoint real del alta de logotipos en el NT. `esquema` (NT_ALTA_ESQUEMA,
+   *  opcional) antecede al token en `Authorization`; vacío = el token solo,
+   *  que es lo que documenta `contrato-logotipo-nt.md` (§2). */
+  nt: { url: string; token: string; esquema: string } | null;
   /** RENO con modelo; sin llave contesta el motor local. */
   openai: { llave: string; modelo: string | undefined } | null;
   /** `AUTH_MODO`: qué hace el servidor con una llamada sin sesión válida.
@@ -123,7 +126,13 @@ function construir(): EntornoServidor {
   return {
     supabase: sb ? { url: urlValida("SUPABASE_URL", sb[0]), claveServicio: sb[1] } : null,
     supabaseClavePublicable: leer("SUPABASE_PUBLISHABLE_KEY"),
-    nt: nt ? { url: urlValida("NT_ALTA_URL", nt[0]), token: nt[1] } : null,
+    nt: nt
+      ? {
+          url: urlValida("NT_ALTA_URL", nt[0]),
+          token: nt[1],
+          esquema: (leer("NT_ALTA_ESQUEMA") ?? "").trim(),
+        }
+      : null,
     openai: llave ? { llave, modelo: leer("RENO_MODEL") } : null,
     authModo: leerAuthModo(),
   };

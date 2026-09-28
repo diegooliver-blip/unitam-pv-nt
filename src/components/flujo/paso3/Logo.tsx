@@ -1,0 +1,945 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Image as IconoImagen, Sparkles, TriangleAlert, Wand2, X } from "lucide-react";
+import { motivoNoSePudoLeer } from "@/lib/formato-para-el-erp";
+import { genericoDeSku, posicionesDeLaPrenda } from "@/lib/posiciones-de-la-prenda";
+import { formatoMXN, listaValida } from "@/lib/precios";
+import {
+  cargoDigitalizacionConIva,
+  POSICION_DEFAULT,
+  encuadreDe,
+  POSICIONES_PREVIA,
+} from "@/lib/bordado";
+import { usePedido, type Eleccion } from "@/lib/pedido-erp";
+import { urlArteLogo, nombreDeLogo } from "@/lib/logos-norte-url";
+import { EstudioLogo } from "@/components/erp/EstudioLogo";
+import { AjustarLogotipo } from "@/components/erp/AjustarLogotipo";
+/* EL AJUSTE DEL BORDADO, REDISEÑADO · `components/erp/bordado/`.
+ *
+ * Los cuatro momentos de la cadena del logotipo viven ahora en su propia
+ * carpeta y con su propia capa de movimiento (`styles-bordado.css`): de dónde
+ * sale, cómo llega del celular, qué recibimos y cómo se ajusta. Lo que
+ * cambió de cada uno está contado en la cabecera de su archivo. */
+import { DeDondeSale } from "@/components/erp/bordado/DeDondeSale";
+import { LlegaDelCelular } from "@/components/erp/bordado/LlegaDelCelular";
+/* EL CAMINO AUTOMÁTICO · la estación que se ve mientras el sistema trabaja y
+ * el resultado que queda a la vista. Sustituyen a `AsiLlego`: ya no hay nada
+ * que confirmar para seguir; corregir es un enlace. */
+import { EstacionDeBordado } from "@/components/erp/bordado/portal/automatico/EstacionDeBordado";
+import { ResultadoDelLogotipo } from "@/components/erp/bordado/portal/automatico/ResultadoDelLogotipo";
+import { type CajaNormalizada } from "@/components/erp/bordado/portal/automatico/tipos";
+import { AjusteDelBordado } from "@/components/erp/bordado/AjusteDelBordado";
+import { arteConAjuste } from "@/components/flujo/ficha-del-pedido";
+import type { SalidaDelPortal } from "@/components/erp/bordado/portal/PortalDelLogotipo";
+import type { EleccionDelArte } from "@/lib/eleccion-del-arte";
+import type { AvisoDeEtapa, LogotipoPreparado } from "@/lib/vector/preparar-logotipo";
+import {
+  arteVectorialPorOmision,
+  eleccionPorOmision,
+  fondoPorOmision,
+} from "@/lib/vector/vector-por-omision";
+import { confirmarMapa } from "@/lib/hilos-mapa";
+import { buscarPosicion, clavePosicion } from "@/lib/ajuste-logo";
+import type { MapaDeHilos as Mapa } from "@/lib/hilos-mapa";
+import type { ArteVectorial, DecisionDeFondo } from "@/lib/arte-vectorial";
+import type { ArteAjustado } from "@/lib/calculo";
+import { useNivelAtras } from "@/lib/atras";
+import {
+  type ArtePreparado,
+  prepararElArte,
+  parcheDelAjuste,
+  medidaAlMaximo,
+  resultadoDelLogotipo,
+  type ResultadoAutomatico,
+  type VistaAutomatica,
+  ETAPAS_AL_ARRANCAR,
+  arteAjustadoDe,
+  ARTE_SIN_CONTORNO,
+} from "./camino-automatico";
+import { useMedidaDelArte } from "./useMedidaDelArte";
+
+/* ── Logotipo: dos caminos, IGUALES PARA TODO EL MUNDO ─────────────────────
+ * 1. Los logotipos que ya existen a nombre de ese cliente: se listan.
+ * 2. El índice completo, o el arte que trae (celular o tablet).
+ *
+ * El primer camino ya no depende de por dónde se capturó al cliente. Ver
+ * `logotiposANombreDe` en `@/server/logotipos/sugerencias.server`, que es donde está contado
+ * por qué esa diferencia era un defecto y no una regla.
+ */
+
+export function Logo({
+  el,
+  sku,
+  talla,
+  cliente,
+  cmDestino,
+  onElegir,
+  onEstado,
+  onRetener,
+  saludados,
+  mapaLeido,
+  setMapaLeido,
+  fondoDelArte,
+  setFondoDelArte,
+  setArteVectorial,
+  salidaDelPortal,
+  setSalidaDelPortal,
+  setEleccionDelArte,
+  onAjusteDelBordado,
+  onMoverLugar,
+  fotoDeLaPrenda,
+  lugarElegido,
+}: {
+  /** El lugar que ya se confirmó en «¿en qué parte va?». */
+  lugarElegido: string;
+  /** La foto real de la prenda de la partida. */
+  fotoDeLaPrenda: { principal: string } | null;
+  /** El ajuste eligió otro lugar de la prenda: el bordado se muda a él.
+   *  Devuelve `false` si no se pudo (ese lugar ya tiene su bordado). */
+  onMoverLugar: (clavePrevia: string, parche: Partial<Eleccion>) => boolean;
+  /** Lo que el portal ya entregó para este bordado, y cómo anotarlo. Vive
+   *  fuera de `Logo` porque `Logo` se desmonta con la pregunta 3. */
+  salidaDelPortal: SalidaDelPortal | null;
+  setSalidaDelPortal: (s: SalidaDelPortal | undefined) => void;
+  setEleccionDelArte: (e: EleccionDelArte | null) => void;
+  /** ESCRIBE EN LA ELECCIÓN lo que decide el ajuste: medida, aro, clave,
+   *  posición y tamaño. Es la única fuente: la prenda, el carrito, la ficha y
+   *  el PDF lo derivan de ahí. */
+  onAjusteDelBordado: (parche: Partial<Eleccion>) => void;
+  el: Eleccion;
+  /** EL SKU REAL DE LA PARTIDA, no un modelo de ejemplo.
+   *
+   *  Aquí iba `modelo="PLCGCCFJ62"` escrito a mano —un Polo Caballero— y el
+   *  ajuste del bordado salía SIEMPRE de las posiciones de ese polo: daba igual
+   *  que el cliente hubiera pedido una bata, una filipina o una gorra. La
+   *  medida máxima, el aro, la clave de tamaño y el PRECIO se calculaban contra
+   *  la prenda equivocada, y nada en pantalla lo decía.
+   *
+   *  El catálogo del ERP solo cubre Polo Caballero —18 de 512 prendas—, así que
+   *  con el SKU real la mayoría se queda sin posiciones. Eso no es una
+   *  regresión: es el hueco que estaba tapado. `posicionesDeLaPrenda` lo
+   *  declara y la pantalla lo enseña. */
+  sku: string;
+  /** LA TALLA REAL DE LA PARTIDA, no una de ejemplo.
+   *
+   *  Aquí el estudio arrancaba en `"0L"` escrito a mano y nada lo sincronizaba
+   *  con la talla vendida. El máximo de bordado está tabulado TALLA POR TALLA,
+   *  así que un pedido de 4L se medía, se encajaba, se le derivaba el tamaño y
+   *  se le ponía precio con la regla de 0L —y el precio del logotipo va de
+   *  $38.79 a $111.21 según el tamaño que salga—.
+   *
+   *  Se notaba poco porque 0L es una de las cinco tallas que TODAS las
+   *  posiciones cubren: el camino de error nunca fallaba, solo contestaba la
+   *  pregunta equivocada. */
+  talla: string;
+  cliente: string;
+  cmDestino: number | null;
+  onElegir: (clave: string, nombre: string, arteDelCliente: boolean, arte?: ArteAjustado) => void;
+  /** EN QUÉ VA EL LOGOTIPO, en un renglón, hacia arriba.
+   *
+   * Los hilos que se leyeron y el cargo de digitalización viven en el estado de
+   * este componente, y este componente se desmonta en cuanto la entrevista pasa
+   * al paso 4. El dato se iba con él: para saber cuántos hilos trae el logotipo
+   * había que volver a abrir el paso 3, o el estudio. Se sube a la tira de
+   * pasos, que es lo único de esta pantalla que siempre está a la vista. */
+  onEstado: (texto: string | null) => void;
+  /** Qué artes ya se saludaron, incluido lo que preparamos nosotros. Lo tiene
+   *  `Editor` porque sobrevive al desmontaje de este componente. */
+  saludados: React.RefObject<Set<string>>;
+  /** Los hilos que el sistema leyó de este arte, y cómo avisar que cambiaron.
+   *  También los guarda `Editor`, por la misma razón. */
+  mapaLeido: Mapa | null;
+  setMapaLeido: (m: Mapa | null) => void;
+  /** QUÉ SE DECIDIÓ DEL FONDO DE ESTE ARTE, y cómo avisar que cambió. Lo
+   *  guarda `Editor` por lo mismo que los hilos: es de la ficha del logotipo y
+   *  tiene que sobrevivir a que la entrevista pase al paso 4. Lo escriben las
+   *  dos vías —la parada de la recepción y el portal del estudio— en el mismo
+   *  campo. */
+  fondoDelArte: DecisionDeFondo | null;
+  setFondoDelArte: (f: DecisionDeFondo | null) => void;
+  /** EL ARTE VECTORIAL QUE SALIÓ DEL PORTAL DEL ESTUDIO, hacia el cierre. Sube
+   *  sin pasar por el estado de este componente: aquí no se pinta, y guardarlo
+   *  sólo serviría para tener dos copias del mismo trazo.
+   *
+   *  `null` es la ruta de escape —se siguió sin vectorizar—, y se anota: el
+   *  cierre lo dice con esas palabras en vez de callar que no hay carpeta. */
+  setArteVectorial: (a: ArteVectorial | null | undefined) => void;
+  /** Hay una pantalla de este componente encima, o un arte a medio preparar:
+   *  la entrevista de arriba tiene que quedarse quieta hasta que se suelte. Sin
+   *  esto, contestar la pregunta 3 desmonta este componente y se lleva consigo
+   *  la recepción del logotipo y el ajuste del bordado. */
+  onRetener: (reteniendo: boolean) => void;
+}) {
+  /* La sucursal decide la tasa de IVA, y la tasa decide lo que se le dice al
+   * cliente que cuesta la digitalización. 16 % nacional, 8 % en frontera. */
+  const { encabezado } = usePedido();
+  const sucursalDelPedido = encabezado.sucursal;
+  /* La lista del pedido, no una constante: el estudio cotizaba siempre en
+   * MENUDEO y enseñaba el monto sin decir de cuál de las cuatro listas reales
+   * salía, en la pantalla que el cliente aprueba sobre el mostrador. */
+  const listaDelPedido = listaValida(encabezado.lista);
+  const arteSrc = el.arteDelCliente && el.logoNombre.startsWith("data:") ? el.logoNombre : "";
+  const derivada = useMedidaDelArte(arteSrc, cmDestino);
+  /* La medida que escribió una persona gana sobre la que deriva el sistema.
+   * Se suelta al cambiar de arte: el tamaño era de aquel logotipo. */
+  /* NO ES ESTADO DE ESTA PANTALLA: se lee de la elección. Como `useState`
+   * vivía aquí, la medida que se fijaba en el ajuste nunca llegaba a la
+   * partida —la prenda, el precio, la ficha y el PDF seguían con la de
+   * antes— y se perdía en cuanto este componente se desmontaba. */
+  const arteDelBordado = arteConAjuste(el);
+  const medidaAMano =
+    arteDelBordado?.medidaFijada && arteDelBordado.anchoCm != null && arteDelBordado.altoCm != null
+      ? { ancho: arteDelBordado.anchoCm, alto: arteDelBordado.altoCm }
+      : null;
+  const anchoDelArte = medidaAMano?.ancho ?? derivada.anchoCm;
+  const altoDelArte = medidaAMano?.alto ?? derivada.altoCm;
+  /** Escribe en el arte de la elección, sobre lo que ya tiene. */
+  const escribirArte = (parche: Partial<ArteAjustado>, extra: Partial<Eleccion> = {}) => {
+    const arte: ArteAjustado = { ...(arteDelBordado ?? ARTE_SIN_CONTORNO), ...parche };
+    onAjusteDelBordado({ ...extra, arte });
+  };
+  /* LA BÚSQUEDA Y LOS LOGOTIPOS DEL CLIENTE YA NO VIVEN AQUÍ. Los tiene
+   * `DeDondeSale`, que es la pantalla que los enseña: tenerlos también en este
+   * componente significaba dos copias del mismo estado y dos importaciones
+   * dinámicas del índice de 28 000 logotipos por cada render de la pregunta 3. */
+  const [qr, setQr] = useState(false);
+  const [estudio, setEstudio] = useState(false);
+  /* El mapa de hilos por área. Se abre desde aquí porque es donde ya está el
+   * arte del cliente: mandarla a otra pantalla a decir de qué color va el
+   * bordado sería partir en dos una sola decisión. */
+  const [hilos, setHilos] = useState(false);
+  /* La foto recién recibida: la estación trabaja a la vista y, al acabar, el
+   * resultado se queda en pantalla. Nada que confirmar: el sistema ya decidió
+   * fondo, hilos, vector y medida, y «Corregir algo» los cambia. */
+  const [recepcion, setRecepcion] = useState(false);
+  const [auto, setAuto] = useState<VistaAutomatica | null>(null);
+  /* Cada foto es una corrida; una más nueva (u «otra foto», o quitar el
+   * logotipo) deja a la anterior sin permiso de escribir en el pedido. */
+  const corrida = useRef(0);
+  useEffect(
+    () => () => {
+      corrida.current += 1;
+    },
+    [],
+  );
+  /* Por que el arte del cliente no se pudo preparar, cuando pasa. `null` es
+   * lo normal. Ver el `catch` de `trabajarLaFoto` mas abajo. */
+  const [noSePudoPreparar, setNoSePudoPreparar] = useState<string | null>(null);
+  /* El mapa que salió de esa lectura. Se pasa al estudio para no volver a
+   * leer lo mismo ni pedirle a nadie que toque un botón para repetirlo.
+   *
+   * VIVE EN `Editor`, no aquí, y por la misma razón que `saludados`: este
+   * componente se desmonta al contestar la pregunta 3, así que como estado
+   * propio los hilos leídos se perdían al cerrar la recepción y el ajuste
+   * abría el acto de los colores en blanco. */
+  /* QUÉ ARTE YA SE SALUDÓ. Existe para que la recepción se dispare por el ARTE
+   * y no por el botón que lo trajo: hay cuatro caminos —tablet, celular por QR,
+   * el compilador de medidas y el estudio de diseño— y cablear cada uno era
+   * garantía de olvidar alguno. De hecho se olvidó el del celular. Lo que
+   * cambia es el logotipo; eso es lo que hay que escuchar.
+   *
+   * ES UNA REF Y NO UN ESTADO a propósito. Como estado entraba en las
+   * dependencias del efecto, y anotarlo ahí mismo hacía que el efecto se
+   * limpiara y volviera a correr: la segunda pasada salía por la guarda y la
+   * primera quedaba cancelada a media preparación, con la recepción sin abrir
+   * nunca. No es un dato que la pantalla dibuje; es memoria del efecto.
+   *
+   * Y NO VIVE AQUÍ, VIVE EN `Editor`: una ref nace vacía en cada montaje, y
+   * este componente se monta y se desmonta con la pregunta 3. Al volver a ella
+   * la memoria estaba en blanco y el mismo logotipo se recibía otra vez, con su
+   * preparación entera y su «¡Recibimos tu logo!» encima.
+   *
+   * El conjunto guarda también el arte que preparamos NOSOTROS —el recorte, el
+   * aplanado, el contorno—, porque tampoco es arte nuevo del cliente: es el
+   * mismo logotipo listo para bordar. Sin eso, retocarlo dentro del estudio
+   * reabría la recepción encima y tiraba la medida que el retoque acababa de
+   * fijar. */
+  /* El arte COMO LLEGÓ, guardado aparte para poder enseñar el antes y el
+   * después dentro del bastidor. `el.logoNombre` solo guarda uno, y el que
+   * guarda es el que se va a bordar. */
+  const [arteComoLlego, setArteComoLlego] = useState("");
+  /* El recorte automático y su bitácora: el desglose de lo que se le hizo al
+   * arte antes de montarlo en el bastidor. */
+  const [preparado, setPreparado] = useState<ArtePreparado | null>(null);
+  /* Lo que devolvió el pipeline de la foto: la original contra el recorte
+   * limpio y centrado, para que la recepción ENSEÑE lo que hizo el sistema. */
+  const [logotipo, setLogotipo] = useState<LogotipoPreparado | null>(null);
+  /* Qué volver a tomar, cuando la foto no alcanza. Vacío es lo normal. */
+  const [volverATomar, setVolverATomar] = useState<string[]>([]);
+  /* La posición y la talla del estudio viven aquí porque las comparten dos
+   * paneles: el mapa de posiciones del frente y el ajuste. Tocar una posición
+   * en el mapa tiene que mover el ajuste, y al revés. */
+  /* Arranca en la posición más común de UNITAM —lado izquierdo, R4— y no en la
+   * primera del catálogo, que resultaba ser una manga. Que la que viene puesta
+   * sea la de todos los días es lo que ahorra el toque en la mayoría de los
+   * pedidos. */
+  const posicionPropuesta = useMemo(() => {
+    /* Lado izquierdo (R4) y DE BORDADO. La clave representativa del encuadre
+     * salía de la sublínea 05 —Impreso DTF—, así que el estudio abría con una
+     * posición de impreso mientras la técnica era bordado, y el propio motor
+     * avisaba de la incompatibilidad. */
+    /* DE LA PRENDA DE LA PARTIDA, no de un polo escrito a mano. Si esta prenda
+     * no tiene posiciones en el catálogo del ERP, `deBordado` viene vacío y se
+     * cae a `POSICION_DEFAULT` — que es lo honesto: no hay posición propia que
+     * proponer, y el aviso de abajo lo dice. */
+    const deBordado = posicionesDeLaPrenda(sku, { soloBordado: true }).posiciones;
+    const izquierdo = deBordado.find(
+      (x) => encuadreDe(x.descripcion).nombre === POSICION_DEFAULT.nombre,
+    );
+    const elegida = izquierdo ?? deBordado[0];
+    /* SIN POSICIONES PROPIAS NO HAY POSICIÓN. Aquí se caía a
+     * `POSICION_DEFAULT`, que es una posición de Polo Caballero, y el ajuste
+     * de una bata o de un pantalón talla 44 salía contra ella: «no tiene
+     * medida capturada para la talla 44». El ERP no hereda posiciones ni
+     * convierte tallas (UscPedidosEdit.cs:2415): se deja vacía y se dice. */
+    return elegida ? clavePosicion(elegida) : "";
+  }, [sku]);
+  /* LA POSICIÓN DEL ESTUDIO SE DERIVA: la que ya resolvió el ajuste para esta
+   * prenda, o la propuesta. Como copia en estado no seguía a un cambio de
+   * prenda y se perdía al desmontarse. Una posición ajena —copiada de otra
+   * familia con «el mismo bordado para todas»— no se hereda. */
+  const posicionGuardada = arteDelBordado?.posicionAjuste;
+  const posEstudio = useMemo(() => {
+    const propias = posicionesDeLaPrenda(sku, { soloBordado: true }).posiciones;
+    return posicionGuardada && propias.some((x) => clavePosicion(x) === posicionGuardada)
+      ? posicionGuardada
+      : posicionPropuesta;
+  }, [posicionGuardada, sku, posicionPropuesta]);
+  const setPosEstudio = (clave: string) => {
+    const arte: ArteAjustado = { ...(arteDelBordado ?? ARTE_SIN_CONTORNO), posicionAjuste: clave };
+    const p = buscarPosicion(clave);
+    const lugar = p ? encuadreDe(p.descripcion).nombre : null;
+    const destino = POSICIONES_PREVIA.find((x) => x.nombre === lugar)?.clave;
+    if (destino && onMoverLugar(destino, { arte })) return;
+    onAjusteDelBordado({ arte });
+  };
+  /* LA TALLA VENDIDA, no una de ejemplo. El estudio deja MIRAR otra talla sin
+   * cambiar el pedido; esa mirada se olvida en cuanto cambia la talla vendida,
+   * en vez de quedarse pegada como copia. */
+  const [tallaVista, setTallaVista] = useState<{ de: string; talla: string } | null>(null);
+  const tallaEstudio = tallaVista && tallaVista.de === talla ? tallaVista.talla : talla;
+  const setTallaEstudio = (t: string) => setTallaVista({ de: talla, talla: t });
+
+  /* ═══ LA FOTO DEL CLIENTE, DE PUNTA A PUNTA, SOLA ═══════════════════════
+   *
+   * La tablet o el celular entregan la foto y aquí se hace TODO: la estación
+   * enseña cada etapa cuando termina de verdad (`onEtapa`), y al acabar quedan
+   * decididos —por omisión y dicho así— el fondo, los hilos, el vector y la
+   * medida al máximo de la posición. La prenda y el precio se actualizan solos
+   * porque todo se escribe en la elección, que es de donde leen.
+   *
+   * LA FOTO CRUDA NO SE PONE EN LA PRENDA. Desde la tablet y el QR la foto se
+   * trabaja antes de elegirla, así que lo primero que llega a la prenda es el
+   * logotipo recortado. Por el efecto de abajo sólo entra el arte que llegó por
+   * otro camino y nadie saludó.
+   *
+   * Lo que NO se vuelve automático: «Generar mi bordado» y la firma. Son dos de
+   * los seis toques intocables y siguen siendo de la persona. */
+  function trabajarLaFoto(src: string) {
+    const mia = ++corrida.current;
+    const vigente = () => corrida.current === mia;
+    saludados.current.add(src);
+    setArteComoLlego(src);
+    setMapaLeido(null);
+    setPreparado(null);
+    setLogotipo(null);
+    setVolverATomar([]);
+    setNoSePudoPreparar(null);
+    /* Lo que el portal decidió era de aquel arte. */
+    setSalidaDelPortal(undefined);
+    /* Arte nuevo, fondo por decidir: la decisión era de aquel logotipo. */
+    setFondoDelArte(null);
+    /* `undefined` y no `null`: «todavía no hay vector», no «se siguió sin
+     * vectorizar». El cierre las dice con palabras distintas. */
+    setArteVectorial(undefined);
+    setHilos(false);
+
+    const etapas = ETAPAS_AL_ARRANCAR();
+    let caja: CajaNormalizada | undefined;
+    setAuto({
+      foto: src,
+      etapas: [...etapas],
+      terminado: false,
+      alResultado: false,
+      resultado: null,
+    });
+    setRecepcion(true);
+    const onEtapa = (a: AvisoDeEtapa) => {
+      if (!vigente()) return;
+      const i = etapas.findIndex((e) => e.id === a.id);
+      if (i < 0) return;
+      etapas[i] = {
+        id: a.id,
+        estado: a.estado,
+        que: a.que,
+        ...(a.imagen ? { imagen: a.imagen } : {}),
+        ...(a.caja ? { caja: a.caja } : {}),
+      };
+      if (a.caja) caja = a.caja;
+      setAuto((v) => (v ? { ...v, etapas: [...etapas] } : v));
+    };
+    const terminar = (resultado: ResultadoAutomatico) =>
+      setAuto((v) => (v ? { ...v, etapas: [...etapas], terminado: true, resultado } : v));
+
+    void (async () => {
+      try {
+        const recibido = await prepararElArte(src, posEstudio, onEtapa);
+        if (!vigente()) return;
+        const l = recibido.logotipo;
+        setLogotipo(l);
+        if (recibido.tipo === "volver-a-tomar") {
+          /* LA FOTO NO ALCANZA: se dice qué repetir y no se monta arte. */
+          setVolverATomar(recibido.volverATomar);
+          terminar(resultadoDelLogotipo(l, etapas, null, null));
+          return;
+        }
+        const listo = recibido.arte;
+        const png = listo?.png ?? l.imagenes.final;
+        const fondo = fondoPorOmision(l);
+        const mapa = recibido.mapa ? confirmarMapa(recibido.mapa) : null;
+        const proporcion = listo ? listo.anchoPx / Math.max(1, listo.altoPx) : 0;
+        const medida = medidaAlMaximo({
+          proporcion,
+          posicion: posEstudio,
+          talla: tallaEstudio,
+          modelo: genericoDeSku(sku),
+          lista: listaDelPedido,
+        });
+        const vector = await arteVectorialPorOmision(l, fondo, caja, medida?.arte ?? null);
+        if (!vigente()) return;
+        if (png) {
+          const proceso =
+            l.imagenes.final != null
+              ? {
+                  recibida: l.imagenes.original,
+                  recortada: l.imagenes.final,
+                  conPuntada: l.imagenes.conPuntada,
+                  etapas: etapas.filter((e) => e.que).map((e) => e.que),
+                  confianza: l.preAnalisis.confianza,
+                }
+              : undefined;
+          if (listo) setPreparado(listo);
+          saludados.current.add(png);
+          setFondoDelArte(fondo);
+          setMapaLeido(mapa);
+          setArteVectorial(vector);
+          setEleccionDelArte(eleccionPorOmision(l, vector != null));
+          onElegir("ARTE-CLIENTE", png, true, {
+            ...(listo ? arteAjustadoDe(listo) : ARTE_SIN_CONTORNO),
+            ...(medida?.arte ?? {}),
+            ...(proceso ? { proceso } : {}),
+          });
+          if (medida?.tamano && medida.tamano !== el.tamano) {
+            onAjusteDelBordado({ tamano: medida.tamano });
+          }
+        }
+        terminar(resultadoDelLogotipo(l, etapas, mapa, medida?.arte ?? null));
+      } catch {
+        /* NO SE PUDO ABRIR EL ARCHIVO. El caso de todos los días es un HEIC de
+         * iPhone. No se inventa un recorte: se dice y se pide otra foto. */
+        if (!vigente()) return;
+        const motivo = motivoNoSePudoLeer();
+        setNoSePudoPreparar(motivo);
+        terminar({
+          recibida: src,
+          recortada: null,
+          conPuntada: null,
+          vectorUrl: null,
+          etapas: [...etapas],
+          estado: "volver-a-tomar",
+          volverATomar: [motivo],
+        });
+      }
+    })();
+  }
+
+  /* El arte que llegó por otro camino —un borrador retomado, un arte puesto
+   * desde fuera— y nadie saludó pasa por el mismo camino automático. */
+  useEffect(() => {
+    if (!arteSrc || saludados.current.has(arteSrc)) return;
+    trabajarLaFoto(arteSrc);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [arteSrc]);
+
+  /** Otra foto: se olvida esta corrida y se vuelve a preguntar de dónde sale. */
+  function otraFoto() {
+    corrida.current += 1;
+    setAuto(null);
+    setRecepcion(false);
+    soltar();
+    if (el.logo) onElegir("", "", false);
+  }
+
+  /** La vista del camino automático: la estación y, al terminar, el resultado. */
+  const vistaAutomatica =
+    auto && recepcion ? (
+      <div className="mt-3" data-testid="camino-automatico">
+        {auto.alResultado && auto.resultado ? (
+          <ResultadoDelLogotipo
+            {...auto.resultado}
+            onOtraFoto={otraFoto}
+            {...(el.logo && auto.resultado.estado !== "volver-a-tomar"
+              ? {
+                  /* «Corregir algo» abre el ajuste de siempre: fondo, hilos,
+                   * vector, medida y lugar se cambian ahí. */
+                  onCorregir: () => {
+                    setRecepcion(false);
+                    setHilos(true);
+                  },
+                  onSeguir: () => {
+                    setRecepcion(false);
+                    soltar();
+                  },
+                }
+              : {})}
+          />
+        ) : (
+          <EstacionDeBordado
+            foto={auto.foto}
+            etapas={auto.etapas}
+            terminado={auto.terminado}
+            onSaltar={() => setAuto((v) => (v ? { ...v, alResultado: true } : v))}
+            onListo={() => setAuto((v) => (v ? { ...v, alResultado: true } : v))}
+          />
+        )}
+      </div>
+    ) : null;
+  /* El compilador es el camino normal; el estudio manual es la excepcion. */
+  const [compilador, setCompilador] = useState(false);
+
+  /* ── LA REJA DE LA ENTREVISTA ─────────────────────────────────────────────
+   *
+   * Mientras haya una pantalla de este componente encima, la entrevista de
+   * arriba no avanza. Ver el comentario de `reteniendo` en `Editor`: sin esto,
+   * contestar la pregunta 3 desmonta este componente y se lleva consigo la
+   * recepción del logotipo y el ajuste del bordado.
+   *
+   * SE CIERRA Y SE SUELTA A MANO, NO CON UN EFECTO, y la primera versión de
+   * esto lo intentó con un efecto: no funciona. `onElegir` desmonta este
+   * componente en el mismo commit, y los efectos de lo que se desmonta NO
+   * CORREN, así que la reja se ponía cuando ya no había nada que retener. Desde
+   * el manejador, las dos actualizaciones del padre entran en el mismo lote y
+   * el paso se queda abierto. */
+  const retener = () => onRetener(true);
+  const soltar = () => onRetener(false);
+  const hayAlgoEncima = recepcion || hilos || compilador || estudio || qr;
+  /* Y por si acaso: al desmontarse se suelta. Un cambio de talla o de posición
+   * con una pantalla abierta dejaría la entrevista clavada en el paso 3. */
+  const avisar = useRef(onRetener);
+  avisar.current = onRetener;
+  useEffect(() => () => avisar.current(false), []);
+
+  const avisarEstado = useRef(onEstado);
+  avisarEstado.current = onEstado;
+
+  /** En qué va el logotipo, en un renglón. Es el texto que se sube a la tira de
+   *  pasos: cuántos hilos trae y cuánto cuesta digitalizarlo, o el nombre del
+   *  logotipo del catálogo. */
+  const enQueVa = !el.logo
+    ? null
+    : el.arteDelCliente
+      ? `${
+          mapaLeido
+            ? `${mapaLeido.areas.length} ${mapaLeido.areas.length === 1 ? "hilo" : "hilos"}`
+            : "leyendo los hilos…"
+        } · digitalización ${formatoMXN(cargoDigitalizacionConIva(sucursalDelPedido))} con IVA${
+          /* Y QUÉ SE DECIDIÓ DEL FONDO, en el mismo renglón: es lo que se
+           * borda, y hasta ahora había que abrir una pantalla para saberlo. */
+          fondoDelArte ? ` · fondo ${fondoDelArte.decision}` : ""
+        }`
+      : nombreDeLogo(el.logo, el.logoNombre, "Sin descripción");
+  useEffect(() => {
+    avisarEstado.current(enQueVa);
+  }, [enQueVa]);
+
+  /* ── ATRÁS CIERRA LA PANTALLA QUE ESTÁ ENCIMA ──────────────────────────────
+   *
+   * Hace falta por la reja de arriba. Mientras hay una pantalla abierta la
+   * entrevista se queda clavada en el paso 3, así que el nivel de la entrevista
+   * —profundidad 3— dejaba de tener efecto visible y la flecha se sentía
+   * muerta justo donde más se usa: dentro del ajuste del bordado.
+   *
+   * Profundidad 4 porque estas capas están MÁS ADENTRO que la entrevista, y el
+   * registro de `atras.tsx` contesta del número más alto al más bajo. Se
+   * cierran en el orden en que se abrieron una sobre otra. */
+  useNivelAtras({
+    profundidad: 4,
+    puede: () => hayAlgoEncima,
+    volver: () => {
+      if (hilos) setHilos(false);
+      else if (compilador) setCompilador(false);
+      else if (estudio) setEstudio(false);
+      else if (recepcion) setRecepcion(false);
+      else if (qr) setQr(false);
+    },
+  });
+
+  /* Elegir del catálogo: `DeDondeSale` se encarga de recordar la clave en esta
+   * tablet, así que aquí solo queda escribirla en la partida. */
+  function elegirCatalogo(clave: string, nombre: string) {
+    onElegir(clave, nombre, false);
+  }
+
+  /* LA MISMA PUERTA QUE /logotipo Y EL CELULAR (`normalizarImagen`): HEIC,
+   * PDF, SVG, TIFF y la rotación EXIF llegan al camino automático como el
+   * mismo PNG. Lo que no abre se dice en «De dónde sale», con su motivo. */
+  const [noSeLeyoArchivo, setNoSeLeyoArchivo] = useState<string | null>(null);
+  async function desdeArchivo(f: File | undefined) {
+    if (!f) return;
+    setNoSeLeyoArchivo(null);
+    try {
+      const { normalizarImagen } = await import("@/lib/entrada-de-imagen");
+      const n = await normalizarImagen(f);
+      /* PRIMERO SE RETIENE, DESPUÉS SE CONTESTA. Al revés, `onElegir` cierra el
+       * paso 3 y desmonta esta pantalla antes de que el arte se enseñe. La foto
+       * no se elige cruda: la trabaja el camino automático y elige el recorte. */
+      retener();
+      trabajarLaFoto(n.dataUrl);
+    } catch (e) {
+      setNoSeLeyoArchivo(
+        e instanceof Error && e.name === "ImagenQueNoEntra"
+          ? e.message
+          : motivoNoSePudoLeer(f.name, f.type),
+      );
+    }
+  }
+
+  if (el.logo) {
+    const src = el.arteDelCliente
+      ? el.logoNombre.startsWith("data:")
+        ? el.logoNombre
+        : ""
+      : urlArteLogo(el.logo);
+    return (
+      <div>
+        <div className="pop-in flex items-center gap-2.5 rounded-xl border border-success bg-success/10 px-3 py-2.5">
+          {src ? (
+            <img
+              src={src}
+              alt=""
+              onError={(ev) => {
+                (ev.currentTarget as HTMLImageElement).style.visibility = "hidden";
+              }}
+              className="size-11 shrink-0 rounded-xl border border-border bg-white object-contain p-0.5"
+            />
+          ) : (
+            <span className="grid size-11 shrink-0 place-items-center rounded-xl border border-border bg-white">
+              <IconoImagen className="size-4 text-muted-foreground" />
+            </span>
+          )}
+          <div className="min-w-0 flex-1">
+            <p className="font-mono text-[11px] font-bold text-foreground">
+              {el.arteDelCliente ? "Arte del cliente" : el.logo}
+            </p>
+            {/* UN RENGLÓN QUE DICE EN QUÉ VA, no tres datos sueltos. Los hilos
+             * ya se leyeron y la digitalización ya se sabe: decirlo aquí evita
+             * abrir el estudio solo para enterarse. */}
+            <p
+              className="truncate text-[11px] text-muted-foreground"
+              data-testid="estado-logo-detalle"
+            >
+              {enQueVa}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              corrida.current += 1;
+              setAuto(null);
+              setRecepcion(false);
+              onElegir("", "", false);
+            }}
+            aria-label="Cambiar logotipo"
+            className="press grid size-11 shrink-0 place-items-center rounded-xl border border-border bg-card text-muted-foreground"
+          >
+            <X className="size-4" />
+          </button>
+        </div>
+
+        {/* UN SOLO BOTÓN. Eran tres, luego dos, y las tres pantallas hablaban
+         * del mismo logotipo. Ahora hay una: dentro está la medida a mano, el
+         * retoque del arte, el lugar, el bastidor y los hilos. */}
+        {/* EL ARTE DEL CLIENTE YA NO SE «AJUSTA» PARA SEGUIR: el sistema lo
+         * dejó listo. Lo que queda es un enlace discreto para corregir, el
+         * mismo «Corregir algo» del resultado, y se esconde mientras el
+         * resultado está a la vista (que trae el suyo). Un logotipo del
+         * catálogo conserva su botón: ahí no corrió nada automático. */}
+        {src && el.arteDelCliente && !recepcion && !hilos && (
+          <button
+            type="button"
+            onClick={() => {
+              retener();
+              setHilos(true);
+            }}
+            data-testid="abrir-hilos"
+            className="touch press mt-2 inline-flex w-full items-center justify-center gap-2 rounded-xl py-2 text-[13px] font-semibold text-primary underline underline-offset-4"
+          >
+            Corregir algo
+          </button>
+        )}
+        {src && !el.arteDelCliente && (
+          <button
+            type="button"
+            onClick={() => {
+              retener();
+              setHilos(true);
+            }}
+            data-testid="abrir-hilos"
+            className="touch press cta-primario mt-2 inline-flex w-full items-center justify-center gap-2 rounded-xl py-3 text-sm font-bold text-primary-foreground"
+          >
+            <Sparkles className="size-4" />
+            Ajustar logotipo
+          </button>
+        )}
+
+        {!el.arteDelCliente && (
+          <button
+            type="button"
+            onClick={() => {
+              retener();
+              setEstudio(true);
+            }}
+            className="press mt-1.5 inline-flex w-full items-center justify-center gap-2 rounded-xl border-2 border-dashed border-primary/50 bg-brand-50 py-2.5 text-[11px] font-bold text-primary"
+          >
+            <Wand2 className="size-3.5" />
+            Ver por qué no se puede retocar
+          </button>
+        )}
+
+        {noSePudoPreparar && (
+          <p
+            role="alert"
+            data-testid="no-se-pudo-preparar"
+            className="mb-3 flex items-start gap-2 rounded-xl border border-warning/45 bg-warning/10 px-3 py-2.5 text-[13px] leading-relaxed text-foreground"
+          >
+            <TriangleAlert className="mt-0.5 size-4 shrink-0 text-warning-foreground" aria-hidden />
+            <span>{noSePudoPreparar} Se sigue con el arte tal como llegó, sin recortar.</span>
+          </p>
+        )}
+
+        {vistaAutomatica}
+
+        {hilos && src && (
+          <section
+            className="entra-escena mt-3 rounded-2xl border-2 border-azure/45 bg-card p-4 shadow-[var(--shadow-soft)]"
+            data-testid="hilos-pantalla-completa"
+            data-en-linea="true"
+          >
+            <header className="flex shrink-0 items-start justify-between gap-3">
+              <div className="min-w-0">
+                <p className="text-[11px] font-bold tracking-[0.16em] text-azure uppercase">
+                  Ajuste del bordado
+                </p>
+                <p className="truncate text-[13px] font-semibold text-foreground">
+                  {nombreDeLogo(el.logo, el.logoNombre, "Arte del cliente")}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setHilos(false);
+                  soltar();
+                }}
+                className="touch press inline-flex shrink-0 items-center gap-2 rounded-xl border border-border bg-card px-4 text-[13px] font-bold text-foreground"
+              >
+                <X className="size-4" />
+                Listo
+              </button>
+            </header>
+            <div className="mt-3">
+              <AjusteDelBordado
+                enLinea
+                fotoDeLaPrenda={fotoDeLaPrenda}
+                lugarElegido={lugarElegido}
+                src={src}
+                srcOriginal={arteComoLlego}
+                /* La vista con puntada la calculo el pipeline al ajustar, asi
+                 * que llega hecha y no hay que recalcularla por pantalla. */
+                srcBordado={preparado?.bordado ?? null}
+                modelo={genericoDeSku(sku)}
+                tecnica={el.tipo}
+                lista={listaDelPedido}
+                anchoCm={anchoDelArte}
+                altoCm={altoDelArte}
+                /* Sin medida escrita a mano, el arte arranca encuadrado en
+                 * el bastidor. En cuanto alguien fija una medida, manda esa. */
+                alMaximo={medidaAMano == null}
+                preparacion={preparado}
+                /* Para el renglón que se le mandaría al sistema: sucursal,
+                 * agente y cliente del pedido, no valores de relleno. */
+                sucursal={encabezado.sucursal}
+                agente={encabezado.agente}
+                cliente={encabezado.clienteClave || encabezado.cliente}
+                posicion={posEstudio}
+                talla={tallaEstudio}
+                onPosicion={setPosEstudio}
+                onTalla={setTallaEstudio}
+                mapa={mapaLeido}
+                onMapa={setMapaLeido}
+                /* El portal del estudio escribe en el MISMO campo que la parada
+                 * de la recepción, y lo que ya se decidió se enseña aunque el
+                 * portal no haya corrido en esta visita. */
+                fondo={fondoDelArte}
+                onFondo={setFondoDelArte}
+                onArteVectorial={setArteVectorial}
+                onMedida={(a, b) => escribirArte({ anchoCm: a, altoCm: b, medidaFijada: true })}
+                medidaFijada={medidaAMano != null}
+                onResuelto={(r, aro) => {
+                  /* Sólo si cambió algo: cada escritura repinta el pedido. */
+                  const a = arteDelBordado;
+                  const { arte: parche, tamano } = parcheDelAjuste(r, aro, posEstudio);
+                  if (
+                    a &&
+                    a.anchoCm === parche.anchoCm &&
+                    a.altoCm === parche.altoCm &&
+                    a.aro === parche.aro &&
+                    a.claveTamano === parche.claveTamano &&
+                    a.posicionAjuste === parche.posicionAjuste &&
+                    (!tamano || tamano === el.tamano)
+                  ) {
+                    return;
+                  }
+                  escribirArte(parche, tamano && tamano !== el.tamano ? { tamano } : {});
+                }}
+                salidaPrevia={salidaDelPortal}
+                onSalidaDelPortal={setSalidaDelPortal}
+                onEleccionDelArte={setEleccionDelArte}
+                /* El original sigue siendo el del cliente aunque se retoque:
+                 * es el «antes» del bastidor. El ajuste avisa que el vector
+                 * quedó del arte de antes. */
+                onArte={(d) => {
+                  saludados.current.add(d);
+                  onElegir("ARTE-CLIENTE", d, true);
+                }}
+                onFinalizar={() => {
+                  setHilos(false);
+                  soltar();
+                }}
+              />
+            </div>
+          </section>
+        )}
+
+        {compilador && src && (
+          <section
+            className="entra-escena mt-3 rounded-2xl border-2 border-azure/45 bg-card p-4 shadow-[var(--shadow-soft)]"
+            data-testid="retoque-en-linea"
+          >
+            <div className="w-full">
+              <div className="mb-3 flex items-center justify-between">
+                <h3 className="font-marca text-[17px] font-semibold text-foreground">
+                  Ajustar el logotipo
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCompilador(false);
+                    soltar();
+                  }}
+                  aria-label="Cerrar"
+                  /* BLANCO DE DEDO: 40 px, bajo el mínimo de 44 px. */
+                  className="press grid size-11 place-items-center rounded-xl border border-border bg-card text-muted-foreground"
+                >
+                  <X className="size-4" />
+                </button>
+              </div>
+              <AjustarLogotipo
+                src={src}
+                onUsar={(r) => {
+                  /* Lo que se guarda en la partida es el JPG listo para el
+                   * sistema, no el arte como llego. Y es arte NUESTRO: se
+                   * anota como saludado para que no reabra la recepción. */
+                  if (r.lista) {
+                    saludados.current.add(r.lista.png);
+                    onElegir("ARTE-CLIENTE", r.lista.png, true);
+                  }
+                  setCompilador(false);
+                  soltar();
+                }}
+                onAjustarAMano={() => {
+                  setCompilador(false);
+                  setEstudio(true);
+                }}
+              />
+            </div>
+          </section>
+        )}
+
+        {estudio && (
+          <EstudioLogo
+            src={src || urlArteLogo(el.logo)}
+            nombre={el.arteDelCliente ? "Arte del cliente" : el.logo}
+            cmDestino={cmDestino}
+            onCerrar={() => {
+              setEstudio(false);
+              soltar();
+            }}
+            onAplicar={(dataUrl) => {
+              saludados.current.add(dataUrl);
+              onElegir("ARTE-CLIENTE", dataUrl, true);
+              setEstudio(false);
+              soltar();
+            }}
+          />
+        )}
+      </div>
+    );
+  }
+
+  /* ═══ EL ESTADO VACÍO · ¿DE DÓNDE SALE EL LOGOTIPO? ══════════════════════
+   *
+   * Los tres caminos —los que ya son suyos, el celular del cliente y esta
+   * tablet— y el índice de la casa viven en `DeDondeSale`. Se sacaron de aquí
+   * porque eran 190 líneas de marcado dentro de un componente que además
+   * orquesta el recorte automático, la recepción, el estudio y el retoque: la
+   * pregunta «¿de dónde sale?» es una pantalla propia y ahora lo es.
+   *
+   * Lo que este componente conserva es lo que de verdad es suyo: qué hacer con
+   * el arte cuando llega, venga por donde venga. */
+  /* ═══ EL ESTADO VACÍO · ¿DE DÓNDE SALE EL LOGOTIPO? ══════════════════════
+   *
+   * EL CÓDIGO DEL CELULAR YA NO ABRE UNA VENTANA ENCIMA. Se pidió expresamente:
+   * nada externo al proceso del bordado, todo en el mismo formulario y
+   * presentado poco a poco. Así que el código SUSTITUYE a las tres maneras de
+   * traer el logotipo, aquí mismo, y «Otra manera» las devuelve. Es el mismo
+   * sitio de la pantalla contestando la misma pregunta, no un salto a otra.
+   *
+   * Antes era `fixed inset-0`: tapaba el pedido entero —el cliente, las
+   * prendas, el total— justo en el momento en que hay que enseñárselo al
+   * cliente que está enfrente esperando para escanear. */
+  /* La foto ya llegó y se está trabajando (o no alcanzó): la estación y el
+   * resultado ocupan el lugar de la pregunta. */
+  if (vistaAutomatica) return <div>{vistaAutomatica}</div>;
+
+  if (qr) {
+    return (
+      <LlegaDelCelular
+        enLinea
+        onCerrar={() => {
+          setQr(false);
+          soltar();
+        }}
+        onRecibido={(dataUrl) => {
+          /* La reja ya está cerrada desde que se abrió el código: lo que pasa
+           * aquí es el relevo, no la apertura. La foto del celular entra por
+           * el mismo camino automático que la de la tablet. */
+          setQr(false);
+          trabajarLaFoto(dataUrl);
+        }}
+      />
+    );
+  }
+
+  return (
+    <DeDondeSale
+      cliente={cliente}
+      sucursal={sucursalDelPedido}
+      onDelCatalogo={elegirCatalogo}
+      onDelCelular={() => {
+        retener();
+        setQr(true);
+      }}
+      onDeLaTablet={(f) => void desdeArchivo(f)}
+      noSePudoLeer={noSeLeyoArchivo}
+    />
+  );
+}

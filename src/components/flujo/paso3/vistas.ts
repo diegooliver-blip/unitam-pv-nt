@@ -1,0 +1,63 @@
+import { anchoPreviaPct, cmDeTamano, encuadreEnVista } from "@/lib/bordado";
+import { type Eleccion } from "@/lib/pedido-erp";
+import { urlArteLogo, nombreDeLogo } from "@/lib/logos-norte-url";
+import { arteConAjuste, medidaDelAjuste } from "@/components/flujo/ficha-del-pedido";
+import type { PosicionPrevia } from "@/lib/bordado";
+import { Texto } from "./TextoBordado";
+
+export const VISTAS_ORDEN = ["Frente", "Espalda", "Lateral derecho", "Lateral izquierdo"] as const;
+
+export function vistaDePosicion(nombre: string): string {
+  if (nombre === "Espalda") return "Espalda";
+  if (nombre === "Manga") return "Lateral derecho";
+  return "Frente";
+}
+
+/** El arte que se dibuja de un bordado: el del cliente (data URL) o el del
+ *  índice de UNITAM. `null` para un texto o una posición todavía vacía. */
+export function arteDeEleccion(e: Eleccion): string | null {
+  if (e.modo !== "imagen" || !e.logo) return null;
+  if (e.arteDelCliente) return e.logoNombre.startsWith("data:") ? e.logoNombre : null;
+  return urlArteLogo(e.logo);
+}
+
+/** Qué lleva una posición, en palabras de mostrador. */
+export function queLlevaDe(e: Eleccion): string {
+  if (e.modo === "texto") {
+    const t = e.texto.texto.trim();
+    return t ? `Texto: “${t}”` : "Texto todavía vacío";
+  }
+  if (!e.logo) return "Todavía sin logotipo";
+  return e.arteDelCliente ? "Arte del cliente" : nombreDeLogo(e.logo, e.logoNombre);
+}
+
+/** La medida que se enseña de un bordado: ancho × alto cuando se conoce la
+ *  proporción real del arte, si no el cm del tamaño. Nunca un alto inventado. */
+export function medidaEnTexto(pos: PosicionPrevia, e: Eleccion): string {
+  const a = e.arte;
+  if (a?.anchoCm != null && a.altoCm != null && (a.posicionAjuste || a.medidaFijada)) {
+    return `${a.anchoCm.toFixed(1)} × ${a.altoCm.toFixed(1)} cm`;
+  }
+  const cm = cmDeTamano(pos, e.tamano);
+  return cm != null ? `${cm} cm` : "sin medida";
+}
+
+/** Qué tanto del encuadre de la posición ocupa el bordado sobre la foto.
+ *
+ *  LA MEDIDA DEL AJUSTE MANDA cuando existe: el encuadre mide el máximo de la
+ *  posición, y el bordado ocupa de él lo que su medida ocupa del máximo en
+ *  centímetros. Sin ajuste, el factor del tamaño elegido, como siempre. */
+export function anchoDelBordadoPct(
+  pos: PosicionPrevia,
+  e: Eleccion,
+  vistaMostrada: string,
+): number {
+  /* Sin posición del catálogo el ajuste no resuelve, pero la medida que una
+   * persona fijó sí se dibuja: sin validar, y el ajuste lo dice. */
+  const a = arteConAjuste(e);
+  const cm = medidaDelAjuste(e)?.anchoCm ?? (a?.medidaFijada ? a.anchoCm : null);
+  if (cm != null && pos.maxCm != null && pos.maxCm > 0) {
+    return encuadreEnVista(pos, vistaMostrada).anchoMaxPct * Math.min(1, cm / pos.maxCm);
+  }
+  return anchoPreviaPct(pos, e.tamano, vistaMostrada);
+}

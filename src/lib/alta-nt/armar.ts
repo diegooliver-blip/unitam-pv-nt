@@ -11,6 +11,7 @@ import {
 } from "@/lib/logo-compilador";
 import {
   faltaParaSolicitar,
+  LARGOS,
   NOMBRE_TAMANO_ERP,
   xmlDePosiciones,
   type SolicitudLogotipo,
@@ -44,8 +45,13 @@ export type EntradaDelAlta = {
   descripcion: string;
   cliente: { clave: string; esMostrador: boolean };
   sucursal: string;
-  /** El usuario de la sesión: `qgenera` y el candidato de `agente`. */
+  /** Quien atiende (el agente): candidato de `agente` y `Usuario` del contorno. */
   usuario: string;
+  /** El usuario VERIFICADO de la sesión, que es lo que pide `qgenera`
+   *  (`varchar(15)`). En el navegador no se tiene: lo pone el servidor
+   *  (`entrada.ts`). Sin él, `qgenera` va pendiente — antes se llenaba con el
+   *  nombre del agente, texto libre de hasta 80 caracteres. */
+  usuarioDeSesion?: string | null;
   /** El texto de la técnica, como la nombra la plataforma. */
   tecnica: string;
   tipo: TipoLogotipo;
@@ -93,6 +99,23 @@ function huella(texto: string): string {
     h = (h * primo) & mascara;
   }
   return h.toString(16).padStart(16, "0");
+}
+
+export const MOTIVO_QGENERA_SIN_SESION =
+  "qgenera es el usuario de la sesión (varchar(15)) y no hay usuario verificado: " +
+  "no se llena con el nombre del agente.";
+
+/** `qgenera` con el usuario verificado de la sesión, o pendiente con su
+ *  motivo. Nunca se corta a 15. */
+export function qgeneraDe(usuarioDeSesion: string | null | undefined): Campo<string> {
+  const id = (usuarioDeSesion ?? "").trim();
+  if (!id) return pendiente(MOTIVO_QGENERA_SIN_SESION);
+  if (id.length > LARGOS.qgenera)
+    return pendiente(
+      `El usuario de la sesión tiene ${id.length} caracteres y qgenera admite ${LARGOS.qgenera} ` +
+        "(varchar(15)); falta el usuario del NT que le corresponde. No se corta.",
+    );
+  return conValor(id);
 }
 
 export function armarAltaDelLogotipo(e: EntradaDelAlta): AltaDeLogotipoNT {
@@ -153,7 +176,7 @@ export function armarAltaDelLogotipo(e: EntradaDelAlta): AltaDeLogotipoNT {
     cve_tipotela: pendiente("Falta el catálogo de telas de muestra del NT."),
     art: pendiente("El par (art, clave) tiene que existir en el catálogo del NT, que no tenemos."),
     num_hilos: conValor(String(e.hilos.length)),
-    qgenera: conValor(usuario),
+    qgenera: qgeneraDe(e.usuarioDeSesion),
     observacion: conValor((e.observacion ?? "").trim()),
     cvetamano,
     cve_logotipo: null,

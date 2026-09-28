@@ -31,7 +31,7 @@ export type FilaCliente = readonly [nombre: string, clave: string];
 
 const MAX_FILAS = 20;
 
-const EntradaDeBusqueda = z.object({
+const EntradaDeBusqueda = z.strictObject({
   q: z.string().max(80),
   limite: z.number().int().min(1).max(MAX_FILAS).optional(),
 });
@@ -51,7 +51,7 @@ export const buscarClientesDelERP = createServerFn({ method: "GET" })
     return { filas, total: indice.TOTAL_CLIENTES };
   });
 
-const EntradaDeClave = z.object({
+const EntradaDeClave = z.strictObject({
   /** Para proponer una clave a partir del nombre. */
   nombre: z.string().max(200).optional(),
   /** Para saber si esa clave ya está ocupada. */

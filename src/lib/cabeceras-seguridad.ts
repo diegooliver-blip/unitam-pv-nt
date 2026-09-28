@@ -129,8 +129,11 @@ export function politicaDeContenido(): string {
 
 /** Permisos de API del navegador.
  *
- * El micrófono se queda abierto para el propio origen porque RENO dicta con la
- * Web Speech API (`src/components/reno/Reno.tsx:151` y `:283`). Cámara,
+ * El micrófono se queda abierto para el propio origen porque el dictado usa la
+ * Web Speech API (`src/lib/voz/escucha.ts`, `SpeechRecognition`). Al
+ * 2026-09-28 ninguna pantalla monta ese dictado (el `Reno.tsx` que antes se
+ * citaba aquí ya no existe); si se retira del todo, esto pasa a
+ * `microphone=()`. Cámara,
  * geolocalización y pagos no los usa nadie en esta app, y en un mostrador con
  * datos de clientes lo que no se usa se cierra. */
 export const POLITICA_DE_PERMISOS = "microphone=(self), camera=(), geolocation=(), payment=()";
