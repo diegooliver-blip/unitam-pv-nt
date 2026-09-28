@@ -74,7 +74,9 @@ jobs:
     # bloquea el merge.
     name: e2e (Playwright, opcional)
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    # La suite completa tarda ~30 min con 2 procesos en una PC de mostrador; con
+    # 45 min y un solo proceso el runner la cortaba siempre (cancelled).
+    timeout-minutes: 75
     continue-on-error: true
     env:
       CI: "1"
@@ -88,7 +90,7 @@ jobs:
       - name: Instalar Chromium
         run: npx playwright install --with-deps chromium
       - name: Correr e2e
-        run: npm run e2e
+        run: npm run e2e -- --workers=2
       - name: Guardar trazos de las fallas
         if: failure()
         uses: actions/upload-artifact@v4
