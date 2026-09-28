@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useLlaveDeCambio } from "@/lib/motion";
 import { FirmaCliente } from "@/components/FirmaCliente";
 import { MarcaDemo } from "@/components/MarcaDemo";
@@ -69,6 +69,8 @@ import {
 import { anticipoDe, UMBRAL_ANTICIPO_MXN } from "@/lib/anticipo";
 import { faltaParaCotizar, faltaParaPedido, PROSPECTO_VACIO } from "@/lib/cotizacion";
 import { folioSugerido } from "@/lib/pedido-erp";
+import { leerImporte } from "@/lib/centavos";
+import { textoDelError } from "@/lib/pedido-solicitud";
 import { faltaDomicilio, motivoDomicilio } from "@/lib/domicilio";
 import { esMostrador } from "@/lib/sat";
 import {
@@ -95,6 +97,11 @@ import {
   type ClaveFormaPago,
   type Pago,
 } from "@/lib/pago";
+
+/** Id de un pago capturado: único en la vida de la pantalla. */
+let pagosCapturados = 0;
+const nuevoIdDePago = (medio: string): string =>
+  `pg-${medio}-${Date.now().toString(36)}-${++pagosCapturados}`;
 
 /** El cierre está (o va a estar) volviendo a trazar el vector de este arte. */
 const esperandoVector = (a: ArteParaDiseno): boolean =>
@@ -150,7 +157,11 @@ export function Paso4Cerrar({
     setPagos,
     folio,
     confirmar,
+    levantando,
+    errorAlLevantar,
+    levantado,
     avisoFirmaCaida,
+    setEleccion,
   } = usePedido();
   const [verObs, setVerObs] = useState(false);
   const [cambio, setCambio] = useState(0);
@@ -218,9 +229,15 @@ export function Paso4Cerrar({
   const anticipo = anticipoDe(t.total);
   const pagado = totalPagado(pagos);
   /* Lo que se esta cobrando HOY. Por omision el anticipo minimo; los atajos lo
-   * suben al total. No es lo mismo que lo ya capturado en formas de pago. */
-  const [objetivo, setObjetivo] = useState<number | null>(null);
-  const aCobrarHoy = objetivo ?? anticipo.montoMinimo;
+   * suben al total. No es lo mismo que lo ya capturado en formas de pago.
+   *
+   * SE GUARDA LA ELECCIÓN, NO EL MONTO. Antes se guardaba el número del botón
+   * (`setObjetivo(t.total)`): si después cambiaba una cantidad, «Pago total»
+   * seguía cobrando el total VIEJO y el pedido quedaba con un cobro que no era
+   * ni el anticipo ni el total. Ahora el monto se deriva cada vez del total
+   * vigente. */
+  const [cobrarTotal, setCobrarTotal] = useState(false);
+  const aCobrarHoy = cobrarTotal && anticipo.admiteAnticipo ? t.total : anticipo.montoMinimo;
   const pendiente = pendienteDe(aCobrarHoy, pagos);
   const cobroInsuficiente = pagado > 0 && pagado < anticipo.montoMinimo;
 
@@ -256,9 +273,15 @@ export function Paso4Cerrar({
     /* Campo vacio = se cobra exactamente lo que falta. Es el caso comun en
      * mostrador y evita que un redondeo deje tres centavos pendientes
      * bloqueando el pedido. */
-    const tecleado = importeTecleado.trim()
-      ? Number(importeTecleado.replace(/[^\d.]/g, "")) || 0
-      : pendiente;
+    /* «1.500,50» y «1,500.50» son mil quinientos cincuenta los dos. Antes el
+     * primero se leía como $1.50 (`replace(/[^\d.]/g, "")`). Lo que no se
+     * puede leer no se adivina: se dice. Ver `leerImporte` en centavos.ts. */
+    const leido = importeTecleado.trim() ? leerImporte(importeTecleado) : pendiente;
+    if (leido === null) {
+      setRechazoPago("No se entiende ese importe. Escríbelo como 1500.50 o 1,500.50.");
+      return;
+    }
+    const tecleado = leido;
     // El credito entra por el total, nunca por una parte (UscGridPagos.cs:62).
     const monto = medio === "CR" ? t.total : tecleado;
     const revision = revisarPago(medio, monto, medio === "CR" ? t.total : pendiente);
@@ -270,7 +293,9 @@ export function Paso4Cerrar({
     setCambio(revision.cambio);
     asentarPagos(
       agregarPago(pagos, {
-        id: `pg${pagos.length + 1}-${medio}`,
+        /* Único aunque se quite y se vuelva a agregar: `pg${n + 1}` repetía
+         * el id de un pago quitado y React confundía los renglones. */
+        id: nuevoIdDePago(medio),
         clave: medio,
         importe: revision.aplica,
         referencia: referencia.trim(),
@@ -435,14 +460,21 @@ export function Paso4Cerrar({
     hayTrazo: firma !== null,
   });
   const [avisoDeFirma, setAvisoDeFirma] = useState<string | null>(null);
-  if (revision.hayQueVolverAFirmar && avisoDeFirma !== revision.aviso) {
-    /* Durante el render y a propósito: React vuelve a renderizar antes de
-     * pintar, así que el trazo caído nunca llega a verse como válido. Es el
-     * patrón de «derivar estado de props» de la documentación de React. */
-    setAvisoDeFirma(revision.aviso);
+  /* EN UN EFECTO DE MAQUETACIÓN, NO EN EL RENDER. Esto llamaba `setFirma` —el
+   * estado de OTRO componente, el proveedor del pedido— en pleno render, que
+   * React marca como error («Cannot update a component while rendering a
+   * different component»). `useLayoutEffect` corre antes de pintar: el trazo
+   * caído sigue sin llegar a verse como válido. Y mientras ese efecto no
+   * corre, la firma ya vale como caída para el botón (`firmaVigente`). */
+  const hayQueVolverAFirmar = revision.hayQueVolverAFirmar;
+  const avisoDeLaRevision = revision.aviso;
+  useLayoutEffect(() => {
+    if (!hayQueVolverAFirmar) return;
+    setAvisoDeFirma(avisoDeLaRevision);
     setFirma(null);
     setFirmando(false);
-  }
+  }, [hayQueVolverAFirmar, avisoDeLaRevision, setFirma]);
+  const firmaVigente = hayQueVolverAFirmar ? null : firma;
 
   /** El folio con el que se sella la evidencia mientras el pedido todavía no
    *  tiene el suyo. Se calcula UNA vez: si cambiara en cada render, el sello
@@ -488,7 +520,7 @@ export function Paso4Cerrar({
     partidas,
     totales: t,
     entrega,
-    firma,
+    firma: firmaVigente,
     evidencia,
     incluirLogo: opciones.incluirLogo,
     pagos,
@@ -624,6 +656,11 @@ export function Paso4Cerrar({
         const notas = [
           ...new Set(logotipo.usos.map((u) => (u.eleccion.nota ?? "").trim()).filter(Boolean)),
         ];
+        /* El nombre para el NT lo teclea quien atiende (`ListoParaElNT`) y se
+         * guarda en cada uso del logotipo. Sin nombre no se inventa uno: el
+         * alta lo reporta como error. */
+        const descripcion =
+          logotipo.usos.map((u) => (u.eleccion.descripcion ?? "").trim()).find(Boolean) ?? "";
         return armarAltaDelLogotipo(
           entradaDesdeEleccion(logotipo.eleccion, {
             cliente: {
@@ -637,6 +674,7 @@ export function Paso4Cerrar({
             motivoSinImagen:
               jpg?.fallo ?? "El pedido no guarda el arte trabajado de este logotipo.",
             ...(notas.length ? { observacion: notas.join(" · ") } : {}),
+            descripcion,
           }),
         );
       }),
@@ -793,9 +831,20 @@ export function Paso4Cerrar({
                 </div>
               ))}
             </dl>
+            {/* EL TOTAL DEL SERVIDOR, no el de la tablet: es el que quedó
+             * guardado con el folio. Coinciden al centavo o no habría folio. */}
             <p className="mt-4 border-t-2 border-foreground/15 pt-4 font-display text-4xl font-black tracking-tight tabular-nums text-foreground">
-              {formatoMXN(t.total)}
+              {formatoMXN(levantado?.montos.total ?? t.total)}
             </p>
+            {levantado && !levantado.almacen.durable && (
+              <p
+                role="status"
+                data-testid="almacen-no-durable"
+                className="mt-3 rounded-xl border border-warning bg-warning/10 px-3 py-2 text-[11px] leading-snug font-semibold text-warning-foreground"
+              >
+                Folio de prueba. {levantado.almacen.motivo}
+              </p>
+            )}
           </div>
 
           {/* LO QUE SE LLEVA DISEÑO. Va ANTES de los botones porque es parte
@@ -809,6 +858,17 @@ export function Paso4Cerrar({
             altas={altasNT}
             cliente={e.cliente}
             folio={folio}
+            descripciones={conArte.map(
+              ({ logotipo }) =>
+                logotipo.usos.map((u) => (u.eleccion.descripcion ?? "").trim()).find(Boolean) ?? "",
+            )}
+            onDescripcion={(i, valor) => {
+              /* En CADA uso del logotipo: es un solo arte en varias prendas y
+               * un solo nombre en el NT. `soloEsta` para no tocar otras tallas
+               * que lleven otro logotipo en la misma posición. */
+              for (const u of conArte[i]?.logotipo.usos ?? [])
+                setEleccion(u.partida.id, u.renglon.sku, u.posicion, { descripcion: valor }, true);
+            }}
           />
 
           <div
@@ -864,8 +924,11 @@ export function Paso4Cerrar({
             className="entra-escena mt-4 text-[11px] leading-snug text-warning-foreground"
             style={{ ["--i" as string]: "4" }}
           >
-            El envío al sistema interno queda pendiente: el contrato de campos del NT sigue sin
-            confirmar. El folio y el pedido viven aquí mientras tanto.
+            El envío al sistema interno (NT) queda pendiente: el contrato de campos del NT sigue sin
+            confirmar.{" "}
+            {levantado?.almacen.durable
+              ? "El pedido y su folio ya quedaron guardados en el servidor."
+              : "El pedido quedó en el servidor de prueba, que no lo conserva."}
           </p>
         </div>
       </>
@@ -1020,7 +1083,11 @@ export function Paso4Cerrar({
                                     : ` · ${bo.tipo} ${bo.tamano}`}{" "}
                                   ·{" "}
                                   <span className="font-semibold">
-                                    {formatoMXN(precioDeUnBordado(bo, clave, e.lista) * r.cantidad)}
+                                    {/* LA LISTA DE LA PARTIDA, no la del encabezado: es
+                                     * con la que cobra `costoBordadoDe`. Con dos
+                                     * partidas en listas distintas, el renglón decía
+                                     * un precio y el subtotal sumaba otro. */}
+                                    {formatoMXN(precioDeUnBordado(bo, clave, p.lista) * r.cantidad)}
                                   </span>
                                 </span>
                               </li>
@@ -1373,7 +1440,7 @@ export function Paso4Cerrar({
             <div className="mt-3 flex gap-1.5">
               <button
                 type="button"
-                onClick={() => setObjetivo(anticipo.montoMinimo)}
+                onClick={() => setCobrarTotal(false)}
                 className={`touch press rounded-xl border-2 px-3.5 text-xs font-bold ${
                   Math.abs(aCobrarHoy - anticipo.montoMinimo) < 0.01
                     ? "border-primary bg-brand-50 text-primary"
@@ -1385,7 +1452,7 @@ export function Paso4Cerrar({
               </button>
               <button
                 type="button"
-                onClick={() => setObjetivo(t.total)}
+                onClick={() => setCobrarTotal(true)}
                 className={`touch press rounded-xl border-2 px-3.5 text-xs font-bold ${
                   Math.abs(aCobrarHoy - t.total) < 0.01
                     ? "border-primary bg-brand-50 text-primary"
@@ -1759,15 +1826,36 @@ export function Paso4Cerrar({
         </button>
         <button
           type="button"
-          onClick={confirmar}
-          disabled={impedimentos.length > 0}
+          onClick={() => void confirmar()}
+          disabled={impedimentos.length > 0 || levantando}
+          aria-busy={levantando}
           aria-describedby={impedimentos.length > 0 ? "falta-para-levantar" : undefined}
           className="touch press cta-primario inline-flex flex-1 items-center justify-center gap-2 rounded-xl px-6 text-base font-bold text-primary-foreground shadow-[var(--shadow-glow)] disabled:cursor-not-allowed disabled:bg-muted disabled:bg-none disabled:text-muted-foreground"
         >
           <Check className="size-5" strokeWidth={3} />
-          Levantar el pedido
+          {levantando ? "Levantando el pedido…" : "Levantar el pedido"}
         </button>
       </div>
+      {/* LO QUE CONTESTÓ EL SERVIDOR CUANDO NO LEVANTÓ. Cada código con su
+       * frase (`QUE_HACER` en server/pedidos/contrato.ts): qué pasó y qué
+       * hacer. Sin conexión no hay folio provisional: el ERP tampoco lo da. */}
+      {errorAlLevantar && !levantando && (
+        <div
+          role="alert"
+          data-testid="error-al-levantar"
+          data-codigo={errorAlLevantar.codigo}
+          className="mt-2 rounded-xl border border-destructive bg-destructive/10 px-3 py-2 text-xs text-destructive"
+        >
+          <p className="font-bold">{textoDelError(errorAlLevantar).titulo}</p>
+          {textoDelError(errorAlLevantar).detalle.length > 0 && (
+            <ul className="mt-1 list-disc space-y-0.5 pl-4 font-semibold">
+              {textoDelError(errorAlLevantar).detalle.map((m) => (
+                <li key={m}>{m}</li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
       {faltaStock.length > 0 && (
         <p
           role="alert"

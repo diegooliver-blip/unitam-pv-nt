@@ -3,6 +3,7 @@ import { createStart, createCsrfMiddleware, createMiddleware } from "@tanstack/r
 import { renderErrorPage } from "./lib/error-page";
 import { aplicarCabecerasDeSeguridad } from "./lib/cabeceras-seguridad";
 import { attachSupabaseAuth } from "@/integrations/supabase/auth-attacher";
+import { contextoDePlataforma } from "@/server/plataforma/contexto";
 
 /* CSP, Permissions-Policy e higiene sobre CADA respuesta que sale de la app.
  * Va el primero de la cadena a propósito: así también firma la página de error
@@ -37,7 +38,12 @@ const csrfMiddleware = createCsrfMiddleware({
   filter: (ctx) => ctx.handlerType === "serverFn",
 });
 
+/* Funciones de servidor: `attachSupabaseAuth` pone el bearer en el navegador;
+ * `contextoDePlataforma` lo VERIFICA en el servidor, asigna el request id,
+ * aplica el límite de frecuencia, escribe la línea de log y tipa los errores.
+ * El CSRF de arriba frena a navegadores de otros sitios, no a scripts: la
+ * autenticación es la de `contextoDePlataforma` (ver AUTH_MODO allí). */
 export const startInstance = createStart(() => ({
-  functionMiddleware: [attachSupabaseAuth],
+  functionMiddleware: [attachSupabaseAuth, contextoDePlataforma],
   requestMiddleware: [securityHeadersMiddleware, errorMiddleware, csrfMiddleware],
 }));

@@ -3,7 +3,7 @@ import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { PDFDocument, PDFName, PDFNumber, PDFRawStream } from "pdf-lib";
-import { entrar } from "./entrar";
+import { entrar, cobrarLoDeHoy } from "./entrar";
 
 /* ═══════════════════════════════════════════════════════════════════════════
  * EL CLIENTE SÓLO SUBE SU LOGO, Y EL SISTEMA HACE TODO
@@ -135,6 +135,7 @@ test("sube la foto, el sistema hace todo, la prenda la lleva y el PDF trae el pr
   await page.mouse.move(caja.x + caja.width - 40, caja.y + caja.height / 2 - 18, { steps: 12 });
   await page.mouse.up();
   await expect(page.getByText(/bordado firmado por el cliente/i)).toBeVisible();
+  await cobrarLoDeHoy(page);
   await page.getByRole("button", { name: "Levantar el pedido", exact: true }).click();
   await expect(page.getByRole("heading", { name: /pedido levantado/i })).toBeVisible();
 

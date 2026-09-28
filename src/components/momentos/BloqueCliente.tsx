@@ -15,7 +15,8 @@ import { usePedido } from "@/lib/pedido-erp";
 import { ivaDeSucursal, SUCURSALES } from "@/lib/datos-reales";
 import { avisoDeTasa } from "@/lib/iva-frontera";
 import { LISTAS } from "@/lib/precios";
-import { MAX_CLAVE, motivoClave, revisarClave, sugerirClave } from "@/lib/clave-cliente";
+import { MAX_CLAVE, motivoClave, revisarClave } from "@/lib/clave-cliente";
+import { revisarClaveEnDirectorio } from "@/server/clientes/directorio";
 import { CLIENTES_SIN_CLAVE_POR_EL_RFC } from "@/lib/rfc-de-cliente";
 import {
   correoInterno,
@@ -102,9 +103,20 @@ export function BloqueCliente({ onListo }: { onListo: () => void }) {
   /* null = todavía no se pregunta. Se deduce del RFC al volver al bloque: si
    * ya hay datos fiscales capturados, es que dijo que sí. Igual que el alta. */
   const [factura, setFactura] = useState<boolean | null>(() => (e.rfc ? true : null));
-  /* Las 4 329 claves reales se traen en diferido: pesan 231 KB y solo hacen
-   * falta cuando ya hay nombre que convertir en clave. */
-  const [claves, setClaves] = useState<string[]>([]);
+  /* Las claves reales del ERP ya NO viajan al navegador (auditoría H4): el
+   * servidor propone la clave para el nombre y contesta si una clave ya está
+   * ocupada (`revisarClaveEnDirectorio`). Aquí solo se guarda cuántas hay para
+   * comparar y las que el servidor dijo que están ocupadas. `null` = todavía
+   * no contestó, que es lo mismo que antes «las claves no han cargado». */
+  const [directorio, setDirectorio] = useState<{
+    comparadas: number;
+    repetidas: string[];
+  } | null>(null);
+  const claves = directorio?.repetidas ?? [];
+  /* La última clave que el servidor ya comprobó. Mientras la del campo no sea
+   * esa, la clave NO está «ok»: si lo estuviera, el alta se completaría —y
+   * pasaría sola a prendas— antes de saber si está repetida. */
+  const [revisada, setRevisada] = useState<string | null>(null);
   const [tocoClave, setTocoClave] = useState(false);
   /** Turno que se reabrió a mano tocando un renglón ya escrito. */
   const [editando, setEditando] = useState<Paso | null>(null);
@@ -123,7 +135,10 @@ export function BloqueCliente({ onListo }: { onListo: () => void }) {
   const cpOk = CP_VALIDO(entrega.codigoPostal);
   const persona = personaDeRfc(e.rfc);
   const fiscalOk = rfcOk && cpOk && !!e.regimenFiscal && !!e.usoCfdi;
-  const estadoClave = revisarClave(e.clienteClave, claves);
+  const claveEnCampo = e.clienteClave.trim().toUpperCase();
+  const estadoBase = revisarClave(e.clienteClave, claves);
+  const comprobandoClave = estadoBase === "ok" && revisada !== claveEnCampo;
+  const estadoClave = comprobandoClave ? "vacia" : estadoBase;
 
   /* MISMO criterio que AltaClienteNuevo. Si aquí se relajara, habría dos
    * verdades sobre cuándo un cliente está completo y el ERP recibiría altas
@@ -171,7 +186,7 @@ export function BloqueCliente({ onListo }: { onListo: () => void }) {
                 ? "regimen"
                 : !correoOk
                   ? "correo"
-                  : estadoClave !== "ok" && claves.length > 0
+                  : estadoClave !== "ok" && directorio !== null
                     ? "clave"
                     : "cierre");
 
@@ -181,21 +196,60 @@ export function BloqueCliente({ onListo }: { onListo: () => void }) {
   useEffect(() => {
     if (!nombreOk) return;
     let vivo = true;
-    void import("@/lib/clientes").then((m) => {
-      if (vivo) setClaves(m.CLIENTES.map((c) => c[1]).filter(Boolean));
-    });
+    const id = setTimeout(() => {
+      revisarClaveEnDirectorio({ data: tocoClave ? {} : { nombre } })
+        .then((r) => {
+          if (!vivo) return;
+          setDirectorio((d) => ({ comparadas: r.comparadas, repetidas: d?.repetidas ?? [] }));
+          if (!tocoClave && r.propuesta && r.propuesta !== e.clienteClave) {
+            /* La propuesta ya viene comprobada: no choca con ninguna. */
+            setRevisada(r.propuesta.toUpperCase());
+            setEncabezado({ clienteClave: r.propuesta });
+          }
+        })
+        /* Sin servidor, la clave se captura a mano y no se compara: el mismo
+         * hueco declarado de siempre. */
+        .catch(() => undefined);
+    }, 250);
     return () => {
       vivo = false;
+      clearTimeout(id);
     };
-  }, [nombreOk]);
-
-  useEffect(() => {
-    if (tocoClave || !nombreOk || claves.length === 0) return;
-    const propuesta = sugerirClave(nombre, claves);
-    if (propuesta && propuesta !== e.clienteClave) setEncabezado({ clienteClave: propuesta });
     // Solo al cambiar el nombre: si ya la editaron a mano, no se pisa.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [nombre, claves, tocoClave]);
+  }, [nombre, nombreOk, tocoClave]);
+
+  /* ¿La clave que hay en el campo ya existe en el ERP? Se pregunta al
+   * servidor al dejar de teclear; si dice que sí, entra a `repetidas` y
+   * `revisarClave` la marca como repetida igual que antes. */
+  useEffect(() => {
+    const clave = e.clienteClave.trim();
+    if (!nombreOk || revisarClave(clave, []) !== "ok") return;
+    if (revisada === clave.toUpperCase()) return;
+    let vivo = true;
+    const id = setTimeout(() => {
+      revisarClaveEnDirectorio({ data: { clave } })
+        .then((r) => {
+          if (!vivo) return;
+          setRevisada(clave.toUpperCase());
+          setDirectorio((d) => {
+            const repetidas = d?.repetidas ?? [];
+            const nueva = r.repetida && !repetidas.includes(clave.toUpperCase());
+            return {
+              comparadas: r.comparadas,
+              repetidas: nueva ? [...repetidas, clave.toUpperCase()] : repetidas,
+            };
+          });
+        })
+        /* Sin servidor no se puede comprobar: no se frena el alta (el aviso
+         * de «confírmala en el ERP» sigue a la vista), igual que antes. */
+        .catch(() => vivo && setRevisada(clave.toUpperCase()));
+    }, 150);
+    return () => {
+      vivo = false;
+      clearTimeout(id);
+    };
+  }, [e.clienteClave, nombreOk, revisada]);
 
   const suc = SUCURSALES.find((s) => s.clave === e.sucursal);
   const iva = ivaDeSucursal(e.sucursal);
@@ -289,7 +343,7 @@ export function BloqueCliente({ onListo }: { onListo: () => void }) {
 
   /* HUECO DECLARADO, Y VA DONDE SE VE LA CLAVE PROPUESTA.
    *
-   * `revisarClave` compara contra las claves que trae `clientes.ts`, y ese
+   * `revisarClave` compara contra las claves del índice del servidor, y ese
    * directorio se encogió: al sacar los RFC del repo se fueron con ellos las
    * claves de los 2 725 clientes que tenían su RFC COMO clave. Quedan 1 604 de
    * 4 329. Una clave que aquí sale "libre" puede estar ocupada en el ERP, y
@@ -301,7 +355,7 @@ export function BloqueCliente({ onListo }: { onListo: () => void }) {
    * directorio; esas se leen completas en la pregunta de la clave, que es
    * donde se decide. Bajo el nombre basta con decir que falta confirmarla. */
   const avisoClaveSinDirectorio =
-    e.clienteClave && claves.length > 0
+    e.clienteClave && directorio !== null
       ? "Clave sin comprobar contra todo el ERP: confírmala ahí."
       : undefined;
 
@@ -543,8 +597,10 @@ export function BloqueCliente({ onListo }: { onListo: () => void }) {
                   aviso={
                     estadoClave === "ok"
                       ? null
-                      : motivoClave(estadoClave, e.clienteClave) ||
-                        "Falta la clave con la que queda registrado."
+                      : comprobandoClave
+                        ? "Comprobando la clave contra el ERP…"
+                        : motivoClave(estadoClave, e.clienteClave) ||
+                          "Falta la clave con la que queda registrado."
                   }
                 >
                   <CampoTexto
@@ -567,10 +623,10 @@ export function BloqueCliente({ onListo }: { onListo: () => void }) {
                    * el origen privado de src/lib/rfc-de-cliente.ts. */}
                   <div className="mt-2.5">
                     <Aviso tono="nota">
-                      Solo podemos compararla contra {conMiles(claves.length)} claves de las 4 329
-                      del ERP: a {conMiles(CLIENTES_SIN_CLAVE_POR_EL_RFC)} clientes su clave les
-                      llegaba con el RFC, que ya no se guarda aquí. Confírmala en el ERP antes de
-                      dar de alta.
+                      Solo podemos compararla contra {conMiles(directorio?.comparadas ?? 0)} claves
+                      de las 4 329 del ERP: a {conMiles(CLIENTES_SIN_CLAVE_POR_EL_RFC)} clientes su
+                      clave les llegaba con el RFC, que ya no se guarda aquí. Confírmala en el ERP
+                      antes de dar de alta.
                     </Aviso>
                   </div>
                 </Control>

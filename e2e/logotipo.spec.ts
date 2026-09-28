@@ -321,7 +321,7 @@ test("el QR está listo para que el cliente suba desde su celular", async ({ pag
 
 test("la pagina del celular acepta el logotipo", async ({ page }) => {
   // La ruta que abre el QR. La sesion es aleatoria y de un solo uso.
-  await page.goto("/subir/abc123def456");
+  await page.goto("/subir/abc123def456ghi789");
   await expect(page.locator('input[type="file"]')).toHaveCount(1);
 });
 

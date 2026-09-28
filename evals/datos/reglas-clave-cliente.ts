@@ -1,4 +1,4 @@
-import { CLIENTES } from "@/lib/clientes";
+import { CLIENTES } from "@/server/clientes/indice.server";
 import {
   claveExiste,
   claveValida,

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { entrar } from "./entrar";
+import { entrar, cobrarLoDeHoy } from "./entrar";
 
 /* «APLICAR BORDADO A TODAS LAS FAMILIAS» · lo que se hereda y lo que no.
  *
@@ -93,6 +93,7 @@ async function firmarYLevantar(page: Page) {
   await page.mouse.up();
   await expect(page.getByText(/bordado firmado por el cliente/i)).toBeVisible();
 
+  await cobrarLoDeHoy(page);
   await page.getByRole("button", { name: "Levantar el pedido", exact: true }).click();
   await expect(page.getByRole("heading", { name: /pedido levantado/i })).toBeVisible();
 }

@@ -1,6 +1,10 @@
 import { nombreDeLogo } from "@/lib/logos-norte-url";
 import { TEXTO_INICIAL } from "@/lib/bordado";
 import { createServerFn } from "@tanstack/react-start";
+import { z } from "zod";
+import { entornoServidor } from "@/lib/entorno-servidor";
+import { contextoDePlataforma } from "@/server/plataforma/contexto";
+import { validarCon } from "@/server/plataforma/errores";
 import { PRENDAS, precioPrenda, rangoPrenda, type Lista } from "@/lib/catalogo-oficial";
 import { buscarPrendas, extraer } from "@/lib/reno";
 import { POSICIONES_PREVIA, cmDeTamano, precioBordado } from "@/lib/bordado";
@@ -39,8 +43,11 @@ const MAX_HISTORIAL = 14;
 export type Mensaje = { rol: "cliente" | "reno"; texto: string };
 
 export type Contexto = {
-  /** Id de la conversación. Solo sirve para llevarle la cuenta al
-   * presupuesto: no identifica a nadie y muere con la sesión. */
+  /** Id de la conversación. Solo sirve para correlacionar las líneas de log de
+   * una misma conversación: no identifica a nadie y muere con la sesión.
+   * YA NO LLEVA EL PRESUPUESTO: lo manda el navegador, y una clave que el
+   * navegador elige es una clave que el navegador rota (auditoría H2). El
+   * presupuesto se cuenta por usuario autenticado o, sin él, por IP. */
   sesion: string;
   /** Nombre de pila nada más. Sin RFC, sin WhatsApp, sin datos de terceros. */
   nombre: string;
@@ -399,19 +406,27 @@ export type Peticion = { mensajes: Mensaje[]; contexto: Contexto };
 
 /* El turno, como funcion pura de su entrada. Se exporta aparte del server
  * function para poder probarlo de verdad contra el modelo desde un script
- * (evals/reno/vivo.ts) sin levantar el navegador. */
-export async function turno(data: Peticion): Promise<Pensamiento> {
+ * (evals/reno/vivo.ts) sin levantar el navegador.
+ *
+ * `presupuesto` es la clave con la que se cobra. Desde `pensar` es SIEMPRE
+ * `context.actor` del servidor (usuario verificado o IP); el valor por
+ * omisión solo existe para el script de pruebas, que no pasa por HTTP. */
+export async function turno(
+  data: Peticion,
+  presupuesto: string = `script:${data.contexto.sesion}`,
+): Promise<Pensamiento> {
   {
     const arranque = Date.now();
-    const llave = process.env["OPENAI_API_KEY"];
-    if (!llave) return { modo: "local", razon: "sin llave configurada" };
+    const openai = entornoServidor().openai;
+    if (!openai) return { modo: "local", razon: "sin llave configurada" };
+    const llave = openai.llave;
 
     /* Un chat sin tope es una factura sin tope. Al agotarse no se corta en
      * seco: contesta el motor local, que sigue atendiendo igual. */
-    const agotado = presupuestoAgotado(data.contexto.sesion);
+    const agotado = presupuestoAgotado(presupuesto);
     if (agotado) return { modo: "local", razon: agotado };
 
-    const modelo = process.env["RENO_MODEL"] ?? MODELO_DEFAULT;
+    const modelo = openai.modelo ?? MODELO_DEFAULT;
     const ctx = data.contexto;
     const lista = listaValida(ctx.lista);
 
@@ -565,7 +580,7 @@ export async function turno(data: Peticion): Promise<Pensamiento> {
           primeraOpciones === ultimaOpciones
             ? acciones
             : acciones.filter((x, i) => x.tipo !== "opciones" || i === ultimaOpciones);
-        cobrar(ctx.sesion, entrada + salida);
+        cobrar(presupuesto, entrada + salida);
         registrar({
           sesion: ctx.sesion,
           modo: "modelo",
@@ -674,11 +689,47 @@ export async function turno(data: Peticion): Promise<Pensamiento> {
   }
 }
 
+/* ── La entrada, con topes ─────────────────────────────────────────────────
+ *
+ * El historial que se usa son los últimos MAX_HISTORIAL (14); se aceptan 30
+ * para no romper una conversación larga, y ni uno más. Cada texto ≤ 4 000
+ * caracteres. `partidas` y `opciones` son del motor de dinero (`calculo.ts`)
+ * y se validan de forma, no de contenido: el precio lo recalcula el servidor
+ * (`conPreciosOficiales`) y nunca se cree el del navegador. Todo el contexto
+ * junto no pasa de 256 KB. */
+const MAX_MENSAJES = 30;
+const MAX_TEXTO = 4_000;
+const MAX_CONTEXTO = 256 * 1024;
+
+const esObjeto = (v: unknown) => typeof v === "object" && v !== null && !Array.isArray(v);
+
+const EntradaDePensar = z.object({
+  mensajes: z
+    .array(z.object({ rol: z.enum(["cliente", "reno"]), texto: z.string().max(MAX_TEXTO) }))
+    .max(MAX_MENSAJES),
+  contexto: z
+    .object({
+      sesion: z
+        .string()
+        .max(64)
+        .regex(/^[A-Za-z0-9_-]*$/),
+      nombre: z.string().max(120),
+      registrado: z.boolean(),
+      sucursal: z.string().max(16),
+      lista: z.string().max(16),
+      paso: z.number().int().min(0).max(10),
+      partidas: z.array(z.custom<Partida>(esObjeto)).max(50),
+      opciones: z.custom<Opciones>(esObjeto),
+    })
+    .refine((c) => JSON.stringify(c).length <= MAX_CONTEXTO, "contexto demasiado grande"),
+});
+
 export const pensar = createServerFn({ method: "POST" })
-  .inputValidator((d: Peticion) => d)
-  .handler(async ({ data }) => {
+  .middleware([contextoDePlataforma])
+  .inputValidator(validarCon(EntradaDePensar))
+  .handler(async ({ data, context }) => {
     const t0 = Date.now();
-    const p = await turno(data);
+    const p = await turno(data, context.actor);
     /* Las caidas al motor local tambien se registran: son la senal de que
      * falta llave, se acabo el credito o el proveedor esta mal, y sin
      * registrarlas se ven como "RENO contesta raro". */
@@ -686,7 +737,7 @@ export const pensar = createServerFn({ method: "POST" })
       registrar({
         sesion: data.contexto.sesion,
         modo: "local",
-        modelo: process.env["RENO_MODEL"] ?? MODELO_DEFAULT,
+        modelo: entornoServidor().openai?.modelo ?? MODELO_DEFAULT,
         razon: p.razon,
         ttftMs: 0,
         duracionMs: Date.now() - t0,

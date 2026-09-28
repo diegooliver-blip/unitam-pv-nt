@@ -1,4 +1,5 @@
 import type { Encabezado, Entrega, Opciones, Partida } from "@/lib/calculo";
+import type { Pago } from "@/lib/pago";
 
 /* El borrador del pedido, guardado en la tablet.
  *
@@ -9,7 +10,10 @@ import type { Encabezado, Entrega, Opciones, Partida } from "@/lib/calculo";
  *
  * Qué se guarda: lo que se puede volver a capturar sin consecuencias —el
  * cliente, las partidas con sus tallas y bordados, las opciones, la entrega y
- * las observaciones.
+ * las observaciones— Y LOS PAGOS YA RECIBIDOS. Estos no son «recapturables»:
+ * son dinero que ya está en caja. Sin ellos (auditoría §2.7) un pedido con
+ * $1,500 cobrados se retomaba en cero, el checklist decía «Recibido» y el
+ * siguiente paso natural era cobrar otra vez.
  *
  * Qué NO se guarda, y es deliberado:
  *  · La FIRMA. Una firma aprueba un diseño concreto que el cliente vio en
@@ -31,9 +35,11 @@ import type { Encabezado, Entrega, Opciones, Partida } from "@/lib/calculo";
  */
 
 const LLAVE = "unitam:borrador";
-/** Sube cuando cambie la forma del pedido: un borrador viejo con otra forma
- * se descarta en vez de restaurarse a medias. */
-const VERSION = 1;
+/** Sube cuando cambie la forma del pedido. Un borrador de una versión que se
+ * sabe migrar se migra (v1 → v2: no traía pagos, entra con `[]`); cualquier
+ * otra se descarta en vez de restaurarse a medias. */
+export const VERSION_BORRADOR = 2;
+const VERSION = VERSION_BORRADOR;
 const HORAS_DE_VIDA = 8;
 
 export type Borrador = {
@@ -44,6 +50,8 @@ export type Borrador = {
   partidas: Partida[];
   entrega: Entrega;
   observaciones: string;
+  /** Lo ya cobrado. Desde la v2. */
+  pagos: Pago[];
 };
 
 export function guardarBorrador(b: Omit<Borrador, "v" | "en">): void {
@@ -86,8 +94,14 @@ export function leerBorrador(): Borrador | null {
   try {
     const raw = localStorage.getItem(LLAVE);
     if (!raw) return null;
-    const b = JSON.parse(raw) as Borrador;
-    if (b.v !== VERSION) {
+    const leido = JSON.parse(raw) as Omit<Borrador, "pagos"> & { pagos?: unknown };
+    const b: Borrador | null =
+      leido.v === VERSION && Array.isArray(leido.pagos)
+        ? (leido as Borrador)
+        : leido.v === 1
+          ? { ...leido, v: VERSION, pagos: [] }
+          : null;
+    if (!b) {
       localStorage.removeItem(LLAVE);
       return null;
     }

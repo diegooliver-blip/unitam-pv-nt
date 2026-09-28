@@ -1,5 +1,8 @@
 import { createServerFn } from "@tanstack/react-start";
+import { z } from "zod";
 
+import { contextoDePlataforma } from "@/server/plataforma/contexto";
+import { ErrorDePlataforma, validarCon } from "@/server/plataforma/errores";
 import { sesionValida } from "./destino-de-subida";
 import { FORMATOS_QUE_VIAJAN } from "./formato-para-el-erp";
 
@@ -32,11 +35,33 @@ import { FORMATOS_QUE_VIAJAN } from "./formato-para-el-erp";
  *
  * El contrato no cambió en nada: misma sesión, mismo TTL, mismo tope, misma
  * lista de formatos, y volver a subir desde el mismo celular sigue
- * reemplazando el arte anterior.
+ * reemplazando el arte anterior MIENTRAS la tablet no lo haya recogido.
+ *
+ * ── UN SOLO USO, DE VERDAD (auditoría M6) ──────────────────────────────────
+ *
+ * Al recogerlo, la fila SE BORRA. La tablet ya trataba la recogida como final
+ * —deja de preguntar en cuanto contesta `listo`—, así que lo único que
+ * cambia es que el arte deja de quedarse diez minutos en la tabla al alcance
+ * de quien conozca el id. Si el cliente vuelve a subir después, esa segunda
+ * imagen ya no tiene quién la recoja y vence sola a los diez minutos: es el
+ * mismo comportamiento que había (la tablet ya no preguntaba), ahora sin copia
+ * de sobra. `consultarLogo` además valida la forma de la sesión, igual que
+ * `publicarLogo`.
+ *
+ * ── QUIÉN PUEDE LLAMAR ─────────────────────────────────────────────────────
+ *
+ * `publicarLogo` y `estadoDelRelevo` las llama el CELULAR DEL CLIENTE, que no
+ * tiene cuenta: están en `SIN_CUENTA` (`src/server/plataforma/contexto.ts`) y
+ * las protege el id de sesión (≥16 caracteres aleatorios) más el límite por
+ * IP (`limites.ts`: 20 publicaciones por minuto). `consultarLogo` la llama la
+ * tablet y sigue la regla general de `AUTH_MODO`.
  */
 
 const TTL_MS = 10 * 60 * 1000;
 const MAX_BYTES = 4 * 1024 * 1024;
+/** Tope del TEXTO que llega (base64 + cabecera `data:`), para que zod lo
+ * corte antes de cualquier trabajo: 4 MB en base64 son ~5.6 M caracteres. */
+const MAX_DATA_URL = Math.ceil((MAX_BYTES * 4) / 3) + 64;
 /* La lista vive en `formato-para-el-erp.ts`. Es la de lo que VIAJA, no la de
  * lo que entra: el celular ya normalizó el HEIC, el PDF o el SVG del cliente
  * (`entrada-de-imagen.ts`) y manda solo PNG, WEBP o JPEG. El servidor se queda
@@ -121,7 +146,10 @@ type ClienteDelRelevo = {
         limit(n: number): PromiseLike<RespuestaPg<FilaDelRelevo[]>>;
       };
     };
-    delete(): { lt(columna: string, valor: string): PromiseLike<RespuestaPg<unknown>> };
+    delete(): {
+      lt(columna: string, valor: string): PromiseLike<RespuestaPg<unknown>>;
+      eq(columna: string, valor: string): PromiseLike<RespuestaPg<unknown>>;
+    };
   };
 };
 
@@ -180,14 +208,17 @@ async function guardar(sesion: string, g: Guardado): Promise<EstadoDelAlmacen> {
   }
 }
 
-/** Busca el arte de esa sesión. Lo vencido no existe. */
+/** Busca el arte de esa sesión y, si estaba, LO BORRA: la recogida es de un
+ *  solo uso. Lo vencido no existe. */
 async function recoger(
   sesion: string,
 ): Promise<{ guardado: Guardado | null; estado: EstadoDelAlmacen }> {
   const cliente = await abrirCliente();
   if (!cliente) {
     limpiar();
-    return { guardado: almacen.get(sesion) ?? null, estado: SIN_ENTORNO };
+    const g = almacen.get(sesion) ?? null;
+    if (g) almacen.delete(sesion);
+    return { guardado: g, estado: SIN_ENTORNO };
   }
   try {
     const { data, error } = await cliente
@@ -198,6 +229,11 @@ async function recoger(
       .maybeSingle();
     if (error) throw new Error(error.message);
     if (!data) return { guardado: null, estado: COMPARTIDO };
+    /* Si el borrado falla, el arte se entrega igual (la tablet no tiene la
+     * culpa) y lo barre el TTL; se deja constancia en el log. */
+    const borrado = await cliente.from(TABLA).delete().eq("sesion", sesion);
+    if (borrado.error)
+      console.error("[relevo] no se pudo borrar tras recoger:", borrado.error.message);
     return {
       guardado: {
         dataUrl: data.data_url,
@@ -208,8 +244,10 @@ async function recoger(
     };
   } catch (e) {
     limpiar();
+    const g = almacen.get(sesion) ?? null;
+    if (g) almacen.delete(sesion);
     return {
-      guardado: almacen.get(sesion) ?? null,
+      guardado: g,
       estado: sinTabla(e instanceof Error ? e.message : "error desconocido"),
     };
   }
@@ -262,8 +300,20 @@ export type ResultadoDePublicar = {
   almacen: EstadoDelAlmacen;
 };
 
+/* La forma de la sesión se revisa DENTRO del handler (y no en el esquema)
+ * para que el celular reciba «Sesión inválida.» como respuesta y no como
+ * falla del sistema. El esquema solo pone topes de tamaño. */
+const EntradaDePublicar = z.object({
+  sesion: z.string().max(64),
+  dataUrl: z.string().max(MAX_DATA_URL),
+  nombre: z.string().max(255),
+});
+
+const EntradaDeConsultar = z.object({ sesion: z.string().max(64) });
+
 export const publicarLogo = createServerFn({ method: "POST" })
-  .inputValidator((d: { sesion: string; dataUrl: string; nombre: string }) => d)
+  .middleware([contextoDePlataforma])
+  .inputValidator(validarCon(EntradaDePublicar))
   .handler(async ({ data }): Promise<ResultadoDePublicar> => {
     if (!sesionValida(data.sesion)) {
       return { ok: false, error: "Sesión inválida.", almacen: await revisarAlmacen() };
@@ -279,8 +329,12 @@ export const publicarLogo = createServerFn({ method: "POST" })
   });
 
 export const consultarLogo = createServerFn({ method: "GET" })
-  .inputValidator((d: { sesion: string }) => d)
+  .middleware([contextoDePlataforma])
+  .inputValidator(validarCon(EntradaDeConsultar))
   .handler(async ({ data }) => {
+    if (!sesionValida(data.sesion)) {
+      throw new ErrorDePlataforma("ENTRADA_INVALIDA", "Sesión inválida.");
+    }
     const { guardado, estado } = await recoger(data.sesion);
     if (!guardado) return { listo: false as const, almacen: estado };
     return {
@@ -302,9 +356,9 @@ export const consultarLogo = createServerFn({ method: "GET" })
  *  petición (`integrations/supabase/auth-attacher.ts`), pero la pantalla del
  *  celular no da por hecho que arrancó: lo comprueba y, si no, lo dice —y no
  *  culpa a la imagen del cliente, que es lo que hacía antes. */
-export const estadoDelRelevo = createServerFn({ method: "GET" }).handler(
-  async (): Promise<EstadoDelAlmacen> => await revisarAlmacen(),
-);
+export const estadoDelRelevo = createServerFn({ method: "GET" })
+  .middleware([contextoDePlataforma])
+  .handler(async (): Promise<EstadoDelAlmacen> => await revisarAlmacen());
 
 /* La forma del id de sesión, cómo se genera uno, y a dónde manda el código que
  * lo lleva, viven en `destino-de-subida.ts`: es aritmética sobre texto, y

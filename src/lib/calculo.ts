@@ -18,6 +18,7 @@ import { nombreDeLogo } from "@/lib/logos-norte-url";
  * duplicar la prenda. Los cargos (digitalización, express) siguen siendo UNA
  * VEZ POR PARTIDA.
  */
+import { redondear, sumar } from "@/lib/centavos";
 import { ivaDeSucursal } from "@/lib/datos-reales";
 import { digitalizacionesDe, type Digitalizacion } from "@/lib/digitalizacion";
 import { listaValida } from "@/lib/precios";
@@ -120,6 +121,13 @@ export type Eleccion = {
    * `nota`, son datos que acompañan al bordado: quitarlos no movería un peso. */
   fondo?: DecisionDeFondo | null;
   mapaHilos?: MapaDeHilos | null;
+  /* EL NOMBRE CON QUE EL LOGOTIPO SE DA DE ALTA EN EL NT. Es el parámetro 1
+   * del alta, `descripcion` varchar(60), requerido (`alta-nt/contrato.ts:67`).
+   * Lo teclea quien atiende en el cierre (`ListoParaElNT`); NO HAY VALOR POR
+   * OMISIÓN: un nombre inventado entraría al catálogo del NT como si alguien
+   * lo hubiera decidido. Vacío o ausente = el alta lo reporta como error.
+   * No cambia ningún cálculo. */
+  descripcion?: string;
   generado: boolean;
 };
 
@@ -389,22 +397,30 @@ export function calcularTotales(
   const servicios = serviciosDe(partidas).reduce((a, x) => a + x.monto, 0);
   cargos += servicios;
 
-  const subtotalBordados = opciones.incluirLogo ? bordados : 0;
-  const subtotal = subtotalPrendas + subtotalBordados + subtotalCintas + cargos;
+  /* A CENTAVOS, CADA RENGLÓN DEL DESGLOSE. Antes nada se redondeaba: el IVA
+   * salía con doce decimales, el total los heredaba y la comparación contra lo
+   * que el cliente firmó —y contra lo que calcula el servidor— veía residuos
+   * que la pantalla escondía al formatear. Cada monto se lleva a centavos y el
+   * total es la suma EXACTA de los dos que se imprimen (subtotal + IVA): lo
+   * que el cliente lee arriba suma lo que lee abajo. El porqué del redondeo
+   * «al par» y la diferencia con el IVA por renglón del ERP viven en
+   * `centavos.ts`. */
+  const subtotalBordados = redondear(opciones.incluirLogo ? bordados : 0);
+  const subtotal = sumar(subtotalPrendas, subtotalBordados, subtotalCintas, cargos);
   const tasaIva = ivaDeSucursal(sucursal);
-  const iva = subtotal * tasaIva;
+  const iva = redondear(subtotal * tasaIva);
 
   return {
     prendas,
     partidas: partidas.length,
-    subtotalPrendas,
+    subtotalPrendas: redondear(subtotalPrendas),
     subtotalBordados,
-    cargos,
-    subtotalCintas,
+    cargos: redondear(cargos),
+    subtotalCintas: redondear(subtotalCintas),
     subtotal,
     tasaIva,
     iva,
-    total: subtotal + iva,
+    total: sumar(subtotal, iva),
     totalLogotipos,
     totalMC,
     pesoKg: null,

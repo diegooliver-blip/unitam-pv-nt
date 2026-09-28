@@ -1,4 +1,4 @@
-import { CLIENTES } from "@/lib/clientes";
+import { CLIENTES } from "@/server/clientes/indice.server";
 import { SUCURSALES } from "@/lib/datos-reales";
 import {
   botonesConstancia,

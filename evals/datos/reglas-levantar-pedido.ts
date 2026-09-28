@@ -1,0 +1,548 @@
+import { anticipoDe } from "@/lib/anticipo";
+import { TEXTO_INICIAL } from "@/lib/bordado";
+import { guardarBorrador, leerBorrador, VERSION_BORRADOR } from "@/lib/borrador";
+import {
+  calcularTotales,
+  ELECCION_INICIAL,
+  type Encabezado,
+  type Entrega,
+  type Opciones,
+  type Partida,
+} from "@/lib/calculo";
+import { aCentavos, leerImporte, redondear, sumar } from "@/lib/centavos";
+import { huellaDelCobro } from "@/lib/cierre";
+import { faltaParaCobrar } from "@/lib/pago";
+import { armarSolicitud, nombreParaElServidor } from "@/lib/pedido-solicitud";
+import { conLista, precioOficialDe } from "@/lib/precio-de-partida";
+import { calcularPedido } from "@/server/pedidos/calcular";
+import { SolicitudLevantarPedido } from "@/server/pedidos/contrato";
+import {
+  BitacoraEnMemoria,
+  PedidosEnMemoria,
+  repositoriosEnMemoria,
+} from "@/server/pedidos/repositorio";
+import { levantarCon } from "@/server/pedidos/servicio";
+
+/* LEVANTAR EL PEDIDO · lo que el servidor recalcula, rechaza y guarda.
+ *
+ * Corre el caso de uso (`server/pedidos/servicio.ts`) con el adaptador en
+ * memoria: mismo código que sirve `levantarPedido`, sin red ni base. Y las
+ * piezas de dinero que la tablet comparte con el servidor: centavos, lectura
+ * de importes, recotizar al cambiar de lista, la huella del cobro que tira la
+ * firma y el borrador con sus pagos.
+ *
+ * Datos REALES: el modelo BAISTCBA6830U talla 44 cuesta $344.83 en MENUDEO y
+ * $318.10 en MAYOREO en la Lista de Precios OFICIAL, y no se vende en PLATINO.
+ * TIJUANA es sucursal fronteriza (IVA 8 %). */
+
+let fallas = 0;
+function comprobar(que: string, ok: boolean, detalle = "") {
+  console.log(`${ok ? "  ok  " : " FALLA"}  ${que}${detalle ? ` — ${detalle}` : ""}`);
+  if (!ok) fallas += 1;
+}
+
+const MODELO = "BAISTCBA6830U";
+const TALLA = "44";
+const MENUDEO = precioOficialDe(MODELO, TALLA, "MENUDEO");
+const MAYOREO = precioOficialDe(MODELO, TALLA, "MAYOREO");
+
+const OPCIONES: Opciones = {
+  surtirParcial: true,
+  prendasDanadas: false,
+  todoMC: false,
+  ivaDesglosado: true,
+  incluirLogo: true,
+  incluirCinta: false,
+};
+const ENTREGA: Entrega = {
+  tipo: "TIENDA",
+  calle: "",
+  numExt: "",
+  numInt: "",
+  colonia: "",
+  codigoPostal: "",
+  municipio: "",
+  estado: "",
+  atencionA: "",
+  telefono: "",
+  paqueteria: "TIENDA",
+  fechaEntrega: "2026-12-24",
+  fechaAceptada: true,
+};
+const ENCABEZADO: Encabezado = {
+  cliente: "CLIENTE DE PRUEBA",
+  clienteClave: "",
+  rfc: "",
+  correo: "",
+  telefono: "8331234567",
+  ordenCompra: "",
+  agente: "AGENTE PRUEBA",
+  sucursal: "EJERCITO",
+  lista: "MENUDEO",
+  condicionPago: "CONTADO",
+  tipoDocumento: "BO",
+  montoApartado: 0,
+  registrado: false,
+  regimenFiscal: "",
+  usoCfdi: "",
+  tipoPersona: "",
+};
+
+function partida(cantidad: number, precio: number, conBordado = false, id = "par1"): Partida {
+  return {
+    id,
+    grupo: id,
+    modelo: MODELO,
+    descripcion: "PRENDA REAL",
+    color: "",
+    genero: "",
+    material: "",
+    mangaBase: "",
+    lista: "MENUDEO",
+    mc: false,
+    express: false,
+    costoCintas: 0,
+    renglones: [
+      {
+        sku: `${MODELO}-${TALLA}`,
+        talla: TALLA,
+        cantidad,
+        precio,
+        manga: "Original",
+        recorte: false,
+        elecciones: conBordado
+          ? {
+              PECHOIZQ: {
+                ...ELECCION_INICIAL,
+                logo: "LG-PRUEBA",
+                logoNombre: "LOGO DE PRUEBA",
+                tamano: "chico",
+                tipo: "Bordado dry action",
+                texto: { ...TEXTO_INICIAL },
+                generado: true,
+              },
+            }
+          : {},
+      },
+    ],
+  };
+}
+
+const HEX = (c: string) => c.repeat(64);
+
+/** Una solicitud como la arma la tablet, con el total que ELLA calculó. */
+async function solicitud(o: {
+  partidas: Partida[];
+  sucursal?: string;
+  pagos?: { clave: "EF" | "TA"; importe: number }[];
+  llave?: string;
+  firmada?: boolean;
+  totalMostrado?: number;
+}) {
+  const enc = { ...ENCABEZADO, sucursal: o.sucursal ?? ENCABEZADO.sucursal };
+  const tablet = calcularTotales(o.partidas, OPCIONES, enc.sucursal);
+  const pagos = (o.pagos ?? [{ clave: "EF", importe: anticipoDe(tablet.total).montoMinimo }]).map(
+    (p, i) => ({
+      id: `p${i}`,
+      clave: p.clave,
+      importe: p.importe,
+      referencia: "",
+      autorizacion: "",
+    }),
+  );
+  const sol = await armarSolicitud(
+    {
+      encabezado: enc,
+      opciones: OPCIONES,
+      partidas: o.partidas,
+      entrega: ENTREGA,
+      observaciones: "",
+      pagos,
+      firma: o.firmada ? "data:image/png;base64,iVBORw0KGgo=" : null,
+      evidencia: o.firmada
+        ? {
+            folioProvisional: "EV000000000000001",
+            sha256Preview: "SIN_SIMULADOR",
+            sha256Posicion: HEX("a"),
+            sha256Params: HEX("b"),
+            params: "{}",
+            payload: "{}",
+            timestampCliente: "2026-09-27T12:00:00.000Z",
+            hashCortoPosicion: "aaaaaaaa",
+            hashCortoParams: "bbbbbbbb",
+            avisos: [],
+          }
+        : null,
+      consentimiento: o.firmada
+        ? { texto: "Acepto el diseño.", version: "v1", aceptadoEn: "2026-09-27T11:59:00.000Z" }
+        : null,
+      totalMostrado: o.totalMostrado ?? tablet.total,
+    },
+    o.llave ?? crypto.randomUUID(),
+  );
+  return { sol: SolicitudLevantarPedido.parse(sol), tablet };
+}
+
+const ctx = () => ({
+  requestId: "req-prueba",
+  usuarioId: null,
+  ahora: new Date("2026-09-27T12:00:00Z"),
+});
+
+/* ═══════════════════════════════════════════════════════════════════════ */
+console.log("\n— Centavos: redondeo al par, como decimal.Round del ERP —");
+
+comprobar("1.005 → 1.00 (el ruido de coma flotante no decide)", redondear(1.005) === 1);
+comprobar("1500.505 → 1500.50 (punto medio, al par)", redondear(1500.505) === 1500.5);
+comprobar("1500.515 → 1500.52 (punto medio, al par)", redondear(1500.515) === 1500.52);
+comprobar("0.1 + 0.2 suma 0.30 exactos", sumar(0.1, 0.2) === 0.3);
+comprobar(
+  "el anticipo de $3,001.01 es $1,500.50 (UscPedidosEdit.cs:1483)",
+  anticipoDe(3001.01).montoMinimo === 1500.5,
+  String(anticipoDe(3001.01).montoMinimo),
+);
+{
+  const t = calcularTotales([partida(3, MENUDEO)], OPCIONES, "EJERCITO");
+  comprobar(
+    "IVA y total salen a centavos exactos",
+    aCentavos(t.iva) / 100 === t.iva && aCentavos(t.total) / 100 === t.total,
+    `iva ${t.iva} total ${t.total}`,
+  );
+  comprobar("total = subtotal + IVA, al centavo", t.total === sumar(t.subtotal, t.iva));
+  comprobar("IVA 16 % en sucursal nacional", t.iva === redondear(t.subtotal * 0.16));
+}
+
+console.log("\n— Leer lo que se teclea en caja —");
+for (const [texto, esperado] of [
+  ["1.500,50", 1500.5],
+  ["1,500.50", 1500.5],
+  ["1,500", 1500],
+  ["1500,5", 1500.5],
+  ["$ 2,000.00", 2000],
+  ["1.500.000", 1500000],
+  ["1.5", 1.5],
+  ["abc", null],
+  ["1,50,0", null],
+  ["-5", null],
+  ["", null],
+] as const)
+  comprobar(
+    `«${texto}» → ${esperado}`,
+    leerImporte(texto) === esperado,
+    String(leerImporte(texto)),
+  );
+
+console.log("\n— Cambiar de lista vuelve a cotizar lo capturado —");
+{
+  const base = [partida(2, MENUDEO)];
+  const may = conLista(base, "MAYOREO");
+  comprobar(
+    "MENUDEO → MAYOREO cambia el precio del renglón",
+    may[0]!.renglones[0]!.precio === MAYOREO,
+    `${MENUDEO} → ${may[0]!.renglones[0]!.precio}`,
+  );
+  comprobar("y la partida queda en la lista nueva", may[0]!.lista === "MAYOREO");
+  const plat = conLista(base, "PLATINO");
+  comprobar(
+    "a una lista donde no se vende queda en 0 (lo frena el cierre), no con el precio viejo",
+    plat[0]!.renglones[0]!.precio === 0,
+  );
+  comprobar(
+    "la huella del cobro cambia con la lista: la firma se cae",
+    huellaDelCobro(base, "MENUDEO", 1) !== huellaDelCobro(may, "MAYOREO", 1),
+  );
+}
+
+console.log("\n— La firma se cae con cualquier cambio de dinero (auditoría §2.4) —");
+{
+  const p = [partida(2, MENUDEO, true)];
+  const t = (ps: Partida[], o = OPCIONES) => calcularTotales(ps, o, "EJERCITO").total;
+  const h = (ps: Partida[], o = OPCIONES) => huellaDelCobro(ps, "MENUDEO", t(ps, o));
+  const firmada = h(p);
+  comprobar("actualizarRenglon (cantidad)", h([partida(3, MENUDEO, true)]) !== firmada);
+  comprobar("eliminarPartida", h([]) !== firmada);
+  comprobar("agregarPartida con piezas", h([...p, partida(1, MENUDEO, false, "par2")]) !== firmada);
+  comprobar(
+    "toggle que mueve el total (quitar el bordado)",
+    h(p, { ...OPCIONES, incluirLogo: false }) !== firmada,
+  );
+  comprobar(
+    "un toggle que no mueve dinero NO la tira (IVA aparte)",
+    h(p, { ...OPCIONES, ivaDesglosado: false }) === firmada,
+  );
+}
+
+console.log("\n— Sin pago registrado no se levanta (UscPedidosEdit.cs:1474) —");
+{
+  const f = faltaParaCobrar({
+    aCobrar: 100,
+    pagos: [],
+    hayDigitalizacion: false,
+    logosRelacionados: 0,
+    regimenFiscal: "",
+    facturar: false,
+  });
+  comprobar(
+    "«sin-forma» bloquea",
+    f.some((x) => x.id === "sin-forma" && x.bloquea),
+  );
+}
+
+/* ═══════════════════════════════════════════════════════════════════════ */
+console.log("\n— El servidor: contrato —");
+{
+  const { sol } = await solicitud({ partidas: [partida(2, MENUDEO)] });
+  const texto = JSON.stringify(sol);
+  comprobar(
+    "la solicitud que arma la tablet no lleva precios",
+    !/"precio"|"importe":\s*\d+\.?\d*,"subtotal"/.test(texto) && !texto.includes('"precio"'),
+  );
+  const colado = structuredClone(sol) as unknown as {
+    partidas: { renglones: Record<string, unknown>[] }[];
+  };
+  colado.partidas[0]!.renglones[0]!["precio"] = 1;
+  const r = SolicitudLevantarPedido.safeParse(colado);
+  comprobar(
+    "un `precio` colado en un renglón se RECHAZA (no se ignora)",
+    !r.success && r.error.issues.some((i) => i.code === "unrecognized_keys"),
+  );
+  comprobar(
+    "una lista de precios inventada no entra",
+    !SolicitudLevantarPedido.safeParse({ ...sol, lista: "REGALO" }).success,
+  );
+  comprobar(
+    "una sucursal que no existe no entra",
+    !SolicitudLevantarPedido.safeParse({ ...sol, sucursal: "NARNIA" }).success,
+  );
+  comprobar(
+    "el arte del cliente viaja por nombre, no como imagen",
+    nombreParaElServidor("data:image/png;base64,AAAA").startsWith("arte:"),
+  );
+}
+
+console.log("\n— El servidor: recalcula y compara con lo firmado —");
+{
+  const repos = repositoriosEnMemoria();
+  const { sol, tablet } = await solicitud({ partidas: [partida(2, MENUDEO)] });
+  const r = await levantarCon(sol, repos, ctx());
+  comprobar("un pedido correcto se levanta", r.ok, r.ok ? r.folio : JSON.stringify(r.error));
+  if (r.ok) {
+    comprobar(
+      "folio con la serie real de la sucursal (EJERCITO = A-)",
+      r.folio.startsWith("A-"),
+      r.folio,
+    );
+    comprobar("folio de 17 caracteres, como el ERP", r.folio.length === 17);
+    comprobar(
+      "los montos son del servidor",
+      r.montos.origen === "servidor" && r.montos.total === tablet.total,
+    );
+    comprobar(
+      "y el almacén en memoria se declara no durable",
+      !r.almacen.durable && r.avisos.some((a) => /memoria/.test(a)),
+    );
+  }
+
+  /* Precio alterado en el navegador: la tablet cobró $1.00 la pieza. */
+  const alterado = await solicitud({ partidas: [partida(2, 1)] });
+  const r2 = await levantarCon(alterado.sol, repos, ctx());
+  comprobar(
+    "precio alterado en la tablet → MONTO_DISTINTO_AL_FIRMADO",
+    !r2.ok && r2.error.codigo === "MONTO_DISTINTO_AL_FIRMADO",
+    !r2.ok && r2.error.codigo === "MONTO_DISTINTO_AL_FIRMADO"
+      ? `firmado ${r2.error.firmado} vs ${r2.error.calculado}`
+      : "",
+  );
+  const servidor = calcularPedido(alterado.sol);
+  comprobar(
+    "el servidor cobró la lista oficial, no el precio de la tablet",
+    servidor.partidas[0]!.renglones[0]!.precio === MENUDEO,
+  );
+
+  /* Un centavo de diferencia ya no es lo firmado; medio centavo, sí. */
+  const casi = await solicitud({
+    partidas: [partida(2, MENUDEO)],
+    totalMostrado: tablet.total + 0.004,
+  });
+  comprobar(
+    "dentro de la tolerancia (0.004) se acepta",
+    (await levantarCon(casi.sol, repos, ctx())).ok,
+  );
+  const centavo = await solicitud({
+    partidas: [partida(2, MENUDEO)],
+    totalMostrado: tablet.total + 0.01,
+  });
+  const r3 = await levantarCon(centavo.sol, repos, ctx());
+  comprobar(
+    "un centavo de diferencia se rechaza",
+    !r3.ok && r3.error.codigo === "MONTO_DISTINTO_AL_FIRMADO",
+  );
+}
+
+console.log("\n— El servidor: IVA por sucursal —");
+{
+  const repos = repositoriosEnMemoria();
+  const { sol } = await solicitud({ partidas: [partida(2, MENUDEO)], sucursal: "TIJUANA" });
+  const r = await levantarCon(sol, repos, ctx());
+  comprobar(
+    "TIJUANA se levanta con IVA 8 %",
+    r.ok && r.montos.tasaIva === 0.08,
+    r.ok ? String(r.montos.iva) : "",
+  );
+  if (r.ok)
+    comprobar(
+      "y el IVA es el 8 % del subtotal, a centavos",
+      r.montos.iva === redondear(r.montos.subtotal * 0.08),
+    );
+  /* La tablet mal configurada firmó con 16 % en una sucursal fronteriza. */
+  const con16 = calcularTotales([partida(2, MENUDEO)], OPCIONES, "EJERCITO").total;
+  const mal = await solicitud({
+    partidas: [partida(2, MENUDEO)],
+    sucursal: "TIJUANA",
+    totalMostrado: con16,
+  });
+  const r2 = await levantarCon(mal.sol, repos, ctx());
+  comprobar(
+    "16 % firmado en frontera → rechazado",
+    !r2.ok && r2.error.codigo === "MONTO_DISTINTO_AL_FIRMADO",
+  );
+}
+
+console.log("\n— El servidor: idempotencia —");
+{
+  const bitacora = new BitacoraEnMemoria();
+  const pedidos = new PedidosEnMemoria(bitacora);
+  const repos = { pedidos, bitacora };
+  const llave = crypto.randomUUID();
+  const { sol } = await solicitud({ partidas: [partida(2, MENUDEO)], llave });
+  const a = await levantarCon(sol, repos, ctx());
+  const b = await levantarCon(sol, repos, ctx());
+  comprobar(
+    "mismo pedido, misma llave → el MISMO folio",
+    a.ok && b.ok && a.folio === b.folio,
+    a.ok && b.ok ? `${a.folio} / ${b.folio}` : "",
+  );
+  comprobar("el reintento se marca como repetido", b.ok && b.repetido && a.ok && !a.repetido);
+  comprobar("y se guardó UN pedido, no dos", pedidos.cuantos() === 1);
+  /* Carrera de verdad: una llave NUEVA mandada dos veces a la vez. Las dos
+   * pasan `porLlave` en vacío; la segunda pierde en `guardar` y contesta con
+   * el pedido que quedó. */
+  const carrera = await solicitud({ partidas: [partida(4, MENUDEO)] });
+  const [x, y] = await Promise.all([
+    levantarCon(carrera.sol, repos, ctx()),
+    levantarCon(carrera.sol, repos, ctx()),
+  ]);
+  comprobar(
+    "dos envíos simultáneos de un pedido nuevo, un solo folio",
+    x.ok && y.ok && x.folio === y.folio && pedidos.cuantos() === 2,
+    x.ok && y.ok ? `${x.folio} / ${y.folio}` : "",
+  );
+  const otro = await solicitud({ partidas: [partida(5, MENUDEO)], llave });
+  const c = await levantarCon(otro.sol, repos, ctx());
+  comprobar(
+    "otra solicitud con la misma llave → DUPLICADO",
+    !c.ok && c.error.codigo === "DUPLICADO",
+  );
+  const nuevo = await solicitud({ partidas: [partida(2, MENUDEO)] });
+  const d = await levantarCon(nuevo.sol, repos, ctx());
+  comprobar(
+    "otra llave → folio posterior de la serie (si la carrera tomó uno, queda como hueco)",
+    d.ok && a.ok && BigInt(d.folio.slice(2)) > BigInt(a.folio.slice(2)),
+    d.ok ? d.folio : "",
+  );
+  const ev = bitacora.leer();
+  comprobar(
+    "la bitácora anotó levantados y reintentos",
+    ev.filter((e) => e.tipo === "pedido-levantado").length === 3 &&
+      ev.some((e) => e.tipo === "reintento-idempotente") &&
+      ev.some((e) => e.tipo === "llave-reusada"),
+  );
+  comprobar(
+    "y no guarda datos personales",
+    !JSON.stringify(ev).includes("CLIENTE DE PRUEBA") && !JSON.stringify(ev).includes("8331234567"),
+  );
+}
+
+console.log("\n— El servidor: los bloqueos se corren allá también —");
+{
+  const repos = repositoriosEnMemoria();
+  const sinPago = await solicitud({ partidas: [partida(2, MENUDEO)], pagos: [] });
+  const r1 = await levantarCon(sinPago.sol, repos, ctx());
+  comprobar(
+    "sin pago → BLOQUEADO con el motivo del ERP",
+    !r1.ok &&
+      r1.error.codigo === "BLOQUEADO" &&
+      r1.error.motivos.some((m) => /ningún pago/.test(m)),
+  );
+  const poco = await solicitud({
+    partidas: [partida(2, MENUDEO)],
+    pagos: [{ clave: "EF", importe: 10 }],
+  });
+  const r2 = await levantarCon(poco.sol, repos, ctx());
+  comprobar(
+    "apartado menor al mínimo → BLOQUEADO",
+    !r2.ok && r2.error.codigo === "BLOQUEADO" && r2.error.motivos.some((m) => /Faltan/.test(m)),
+  );
+  const total = calcularTotales([partida(2, MENUDEO)], OPCIONES, "EJERCITO").total;
+  const demas = await solicitud({
+    partidas: [partida(2, MENUDEO)],
+    pagos: [{ clave: "TA", importe: total + 50 }],
+  });
+  const r3 = await levantarCon(demas.sol, repos, ctx());
+  comprobar(
+    "apartado mayor al total → BLOQUEADO (UscPedidosEdit.cs:1500)",
+    !r3.ok && r3.error.codigo === "BLOQUEADO" && r3.error.motivos.some((m) => /exceder/.test(m)),
+  );
+  const sinFirma = await solicitud({ partidas: [partida(2, MENUDEO, true)] });
+  const r4 = await levantarCon(sinFirma.sol, repos, ctx());
+  comprobar(
+    "bordado sin firma → BLOQUEADO",
+    !r4.ok && r4.error.codigo === "BLOQUEADO" && r4.error.motivos.some((m) => /firma/.test(m)),
+  );
+  const firmado = await solicitud({ partidas: [partida(2, MENUDEO, true)], firmada: true });
+  const r5 = await levantarCon(firmado.sol, repos, ctx());
+  comprobar(
+    "bordado firmado y con evidencia → se levanta",
+    r5.ok,
+    r5.ok ? r5.folio : JSON.stringify(r5.error),
+  );
+  comprobar(
+    "ningún rechazo consumió folio",
+    repos.pedidos instanceof PedidosEnMemoria && repos.pedidos.cuantos() === 1,
+  );
+}
+
+console.log("\n— El borrador guarda los pagos y su versión (auditoría §2.7) —");
+{
+  const disco = new Map<string, string>();
+  (globalThis as { localStorage?: unknown }).localStorage = {
+    getItem: (k: string) => disco.get(k) ?? null,
+    setItem: (k: string, v: string) => void disco.set(k, v),
+    removeItem: (k: string) => void disco.delete(k),
+  };
+  const pagos = [
+    { id: "p1", clave: "EF" as const, importe: 1500, referencia: "", autorizacion: "" },
+  ];
+  guardarBorrador({
+    encabezado: ENCABEZADO,
+    opciones: OPCIONES,
+    partidas: [partida(2, MENUDEO)],
+    entrega: ENTREGA,
+    observaciones: "",
+    pagos,
+  });
+  const b = leerBorrador();
+  comprobar("los pagos vuelven al retomar", b?.pagos.length === 1 && b.pagos[0]!.importe === 1500);
+  comprobar("con la versión del esquema", b?.v === VERSION_BORRADOR && VERSION_BORRADOR === 2);
+  const viejo = JSON.parse(disco.get("unitam:borrador")!) as Record<string, unknown>;
+  delete viejo["pagos"];
+  disco.set("unitam:borrador", JSON.stringify({ ...viejo, v: 1 }));
+  const migrado = leerBorrador();
+  comprobar(
+    "un borrador v1 se migra (sin pagos → []) en vez de perderse",
+    migrado?.v === 2 && migrado.pagos.length === 0,
+  );
+}
+
+console.log(fallas === 0 ? "\nTodo en orden.\n" : `\n${fallas} falla(s).\n`);
+process.exit(fallas === 0 ? 0 : 1);

@@ -79,7 +79,7 @@ import { expect, test } from "@playwright/test";
  */
 
 /** Una sesión con la forma que el servidor acepta (`PATRON_SESION`). */
-const SESION = "e2eqr01234567";
+const SESION = "e2eqr0123456789abc";
 
 /** Un PNG de 1×1 de verdad: el celular lo decodifica con `createImageBitmap`
  *  antes de subirlo, así que tiene que ser una imagen real, no un texto. */

@@ -121,8 +121,12 @@ comprobar(
 );
 
 const sinForma = faltaParaCobrar({ ...base, pagos: [] });
-comprobar("sin forma de pago se avisa, pero no bloquea", sinForma.length === 1);
-comprobar("y no bloquea el pedido", !cobroBloqueado(sinForma));
+/* Antes esto AVISABA y no bloqueaba. La pantalla de pedidos del ERP no guarda
+ * un pedido sin apartado: `UscPedidosEdit.cs:1474-1479` ("El monto del
+ * apartado debe ser mayor que cero", ok = false), y Venta Mostrador tampoco
+ * sin forma de pago (`UscVentaMostrador.cs:711-715`). */
+comprobar("sin forma de pago se dice una sola cosa", sinForma.length === 1);
+comprobar("y BLOQUEA el pedido, como el ERP", cobroBloqueado(sinForma));
 
 const incompleto = faltaParaCobrar({ ...base, pagos: [pago("EF", 500)] });
 comprobar(

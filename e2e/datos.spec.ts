@@ -6,6 +6,18 @@ import { expect, test } from "@playwright/test";
  * ve quien abre la plataforma sale del mismo censo que usa el código.
  */
 
+/* LA RUTA SÓLO EXISTE EN DESARROLLO (M8). Contra el build de producción
+ * contesta 404: la prueba se salta diciéndolo, igual que la del banco. */
+test.beforeEach(async ({ page }) => {
+  await page.goto("/datos");
+  const esDev = await page
+    .getByRole("heading", { name: /procedencia de los datos/i })
+    .waitFor({ timeout: 10_000 })
+    .then(() => true)
+    .catch(() => false);
+  test.skip(!esDev, "/datos sólo existe con el servidor de desarrollo");
+});
+
 test("el tablero de procedencia abre con el conteo REAL / PENDIENTE / DEMO", async ({ page }) => {
   await page.goto("/datos");
 

@@ -73,3 +73,14 @@ export async function entrar(page: Page): Promise<void> {
   await page.goto("/");
   await cruzarUmbral(page);
 }
+
+/** Registra el apartado de hoy en efectivo, por lo que falta.
+ *
+ *  SIN PAGO EL PEDIDO NO SE LEVANTA, como en el ERP: la pantalla de pedidos
+ *  no guarda un apartado en cero (`UscPedidosEdit.cs:1474-1479`). Antes estas
+ *  pruebas levantaban pedidos sin un peso cobrado porque la tablet solo
+ *  avisaba; ahora el botón lo frena y el servidor también. */
+export async function cobrarLoDeHoy(page: Page): Promise<void> {
+  await page.getByRole("button", { name: /^Cobrar \$/ }).click();
+  await expect(page.getByText(/falta por cubrir \$0\.00/i)).toBeVisible();
+}

@@ -49,22 +49,38 @@
  *  convierte en un rechazo silencioso: el celular sube la imagen, el servidor
  *  la descarta por «Sesión inválida», y la tablet se queda esperando para
  *  siempre. Una sola fuente, y un eval que comprueba que siguen de acuerdo. */
-export const PATRON_SESION = /^[a-z0-9]{6,32}$/;
+export const PATRON_SESION = /^[a-z0-9]{16,32}$/;
 
 /** `true` si el id tiene la forma que el servidor acepta. */
 export const sesionValida = (sesion: string): boolean => PATRON_SESION.test(sesion);
 
+/** Largo del id que se genera. */
+export const LARGO_SESION = 20;
+
+const ALFABETO = "0123456789abcdefghijklmnopqrstuvwxyz";
+
 /** Un id de sesión nuevo, aleatorio y de un solo uso.
  *
- *  14 caracteres de base 36 en minúsculas. El aislamiento de la subida depende
- *  de que sea imposible de adivinar: es lo único que separa el arte que sube
- *  un cliente de la tablet de otra sucursal. */
+ *  20 caracteres de base 36 en minúsculas, cada uno uniforme (muestreo por
+ *  rechazo: sin el sesgo de `byte % 36`) → log2(36^20) ≈ 103 bits. El
+ *  aislamiento de la subida depende de que sea imposible de adivinar: es lo
+ *  único que separa el arte que sube un cliente de la tablet de otra sucursal,
+ *  y lo único que autoriza al celular —que no tiene cuenta— a escribir (ver
+ *  `SIN_CUENTA` en `src/server/plataforma/contexto.ts`).
+ *
+ *  ANTES eran 14 caracteres y el patrón aceptaba 6: un id de 6 caracteres se
+ *  adivina por fuerza bruta. El piso de 16 del patrón es el contrato. */
 export function nuevaSesion(): string {
-  const b = new Uint8Array(8);
-  crypto.getRandomValues(b);
-  return Array.from(b, (n) => n.toString(36).padStart(2, "0"))
-    .join("")
-    .slice(0, 14);
+  let id = "";
+  while (id.length < LARGO_SESION) {
+    const b = new Uint8Array(32);
+    crypto.getRandomValues(b);
+    for (const n of b) {
+      /* 252 = 36 × 7: lo que cae arriba se descarta para no sesgar. */
+      if (n < 252 && id.length < LARGO_SESION) id += ALFABETO[n % 36];
+    }
+  }
+  return id;
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════

@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 import { execFileSync } from "node:child_process";
-import { CLIENTES, TOTAL_CLIENTES, CLIENTES_SIN_CLAVE } from "@/lib/clientes";
+import { CLIENTES, TOTAL_CLIENTES, CLIENTES_SIN_CLAVE } from "@/server/clientes/indice.server";
 import {
   MOTIVO_SIN_RFC,
   claveDeCliente,
@@ -105,9 +105,10 @@ comprobar(
 comprobar("y no es todo el indice: quedan claves reales", sinClave < CLIENTES.length);
 comprobar(
   "el archivo dice que fue generado y por quien",
-  readFileSync(join(process.cwd(), "src", "lib", "clientes.ts"), "utf8").includes(
-    "scripts/generar-clientes.mjs",
-  ),
+  readFileSync(
+    join(process.cwd(), "src", "server", "clientes", "indice.server.ts"),
+    "utf8",
+  ).includes("scripts/generar-clientes.mjs"),
 );
 
 console.log("\nEl origen privado · hoy PENDIENTE, y lo dice");

@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, notFound } from "@tanstack/react-router";
 import { CENSO, CONTEO, DE_LAS_COLABORADORAS, type Estado } from "@/lib/procedencia";
 
 /* /datos · el tablero de procedencia, en la app corriendo.
@@ -9,7 +9,16 @@ import { CENSO, CONTEO, DE_LAS_COLABORADORAS, type Estado } from "@/lib/proceden
  * mismo censo que usa el resto del código, no de un documento aparte.
  */
 
+/* SÓLO EN DESARROLLO (auditoría M8), igual que `/logotipo/banco`. Es un
+ * tablero interno —qué es real, qué es demo, dónde vive cada dato— y no tiene
+ * por qué estar abierto en la URL pública. En producción contesta «esta
+ * pantalla no existe». Cuando haya login, puede volver detrás de un rol en vez
+ * de desaparecer. `e2e/datos.spec.ts` se salta sola contra el build de
+ * producción. */
 export const Route = createFileRoute("/datos")({
+  beforeLoad: () => {
+    if (!import.meta.env.DEV) throw notFound();
+  },
   head: () => ({ meta: [{ title: "UNITAM · Procedencia de los datos" }] }),
   component: Datos,
 });

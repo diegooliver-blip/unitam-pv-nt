@@ -1,3 +1,5 @@
+import { redondear, sumar } from "@/lib/centavos";
+
 /* Formas de pago · módulo Facturas / Venta Mostrador del ERP (2026-09-11).
  *
  * LO QUE FALTABA AQUÍ. La plataforma cobraba con un solo campo: "monto
@@ -152,15 +154,17 @@ export function explicacionMetodo(metodo: MetodoPago): string {
 }
 
 export const totalPagado = (pagos: readonly Pago[]): number =>
-  pagos.reduce((a, p) => a + p.importe, 0);
+  sumar(...pagos.map((p) => p.importe));
 
 /** Lo que todavía falta por cubrir de lo que se cobra hoy. */
 export const pendienteDe = (aCobrar: number, pagos: readonly Pago[]): number =>
   Math.max(0, redondear(aCobrar - totalPagado(pagos)));
 
 /** El ERP redondea a 2 decimales en cada paso; aquí igual, para que la suma
- *  cuadre exactamente con el total y no falle por un centavo flotante. */
-export const redondear = (n: number): number => Math.round(n * 100) / 100;
+ *  cuadre exactamente con el total y no falle por un centavo flotante. Vive en
+ *  `centavos.ts` (al par, como `decimal.Round`); se re-exporta aquí porque
+ *  medio sistema ya lo importa de este archivo. */
+export { redondear };
 
 export type RechazoPago = { motivo: string };
 
@@ -244,16 +248,31 @@ export function faltaParaCobrar(c: ContextoCobro): FaltaPago[] {
   const out: FaltaPago[] = [];
   if (c.aCobrar <= 0) return out;
 
-  // UscVentaMostrador.cs:711 — "Capture la forma de pago"
-  /* Lo que falta aquí no es ELEGIR el medio —el botón de efectivo ya viene
-   * marcado y el importe puede estar tecleado—: es REGISTRAR el pago. Decir
-   * «falta decir cómo se paga» con Efectivo en azul y el monto escrito hacía
-   * buscar un campo que no existe. */
+  /* SIN PAGO REGISTRADO, EL PEDIDO NO SE LEVANTA. Esto AVISABA y el botón
+   * dejaba levantar un pedido sin un peso de apartado. Lo que dice el ERP:
+   *
+   *   · La pantalla de PEDIDOS (la que esta plataforma sustituye) no guarda un
+   *     pedido con apartado en cero —
+   *     `UscPedidosEdit.cs:1474-1479`: if (uiMontoApartado <= 0M) →
+   *     "El monto del apartado debe ser mayor que cero", ok = false—, y ese
+   *     `ValidateControlData` corre dentro de `Guardar()` (:1274) antes de la
+   *     transacción. Regla 101 de `conocimiento/negocio/reglas-del-erp.md`.
+   *   · Venta Mostrador dice lo mismo con otras palabras:
+   *     `UscVentaMostrador.cs:711-715` — FormasPagos.Count() == 0 →
+   *     "Capture la forma de pago", ok = false.
+   *
+   * Las dos pantallas rechazan; ninguna solo advierte. Aquí el apartado ES la
+   * suma de los pagos (`asentarPagos` en Paso4Cerrar), así que «ningún pago»
+   * y «apartado en cero» son la misma condición.
+   *
+   * Lo que falta no es ELEGIR el medio —el botón de efectivo ya viene marcado
+   * y el importe puede estar tecleado—: es REGISTRAR el pago. El texto lo dice
+   * así para no mandar a buscar un campo que no existe. */
   if (c.pagos.length === 0) {
     out.push({
       id: "sin-forma",
-      que: "Todavía no se registra ningún pago: toca «Cobrar» o «Registrar pago».",
-      bloquea: false,
+      que: "Todavía no se registra ningún pago: toca «Cobrar» o «Registrar pago». Sin apartado el pedido no se levanta.",
+      bloquea: true,
     });
     return out;
   }

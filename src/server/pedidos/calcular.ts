@@ -1,0 +1,224 @@
+import { anticipoDe } from "@/lib/anticipo";
+import { TEXTO_INICIAL } from "@/lib/bordado";
+import {
+  calcularTotales,
+  ELECCION_INICIAL,
+  type Eleccion,
+  type Encabezado,
+  type Entrega,
+  type Opciones,
+  type Partida,
+  type RenglonTalla,
+  type Totales,
+} from "@/lib/calculo";
+import { mismoMonto, redondear } from "@/lib/centavos";
+import { bloqueosParaLevantar, quedaADeber } from "@/lib/cierre";
+import {
+  AVISO_CREDITO_SIN_VALIDAR,
+  esCredito,
+  metodoDePago,
+  totalPagado,
+  type Pago,
+} from "@/lib/pago";
+import { precioOficialDe } from "@/lib/precio-de-partida";
+import { esMostrador, rfcValido } from "@/lib/sat";
+import type {
+  BordadoSolicitado,
+  MontosCalculados,
+  PartidaSolicitada,
+  SolicitudLevantarPedido,
+} from "./contrato";
+
+/* EL DINERO DEL PEDIDO, RECALCULADO DEL LADO DEL SERVIDOR · puro.
+ *
+ * Sin I/O, sin reloj, sin azar: misma solicitud, mismo resultado. Por eso se
+ * prueba sin levantar nada (`evals/datos/reglas-levantar-pedido.ts`).
+ *
+ * NO HAY UN MOTOR NUEVO AQUÍ. Lo que hace este archivo es TRADUCIR la
+ * solicitud a las formas que ya usa la tablet (`Partida`, `Encabezado`,
+ * `Opciones`) y correr sobre ellas las MISMAS funciones:
+ *
+ *   precio del renglón   `precio-de-partida.ts`  lista × SKU × talla
+ *   importes y totales   `calculo.ts`            calcularTotales
+ *   IVA por sucursal     `datos-reales.ts`       ivaDeSucursal (16 % / 8 %)
+ *   anticipo (R26)       `anticipo.ts`           anticipoDe
+ *   lo que impide cerrar `cierre.ts`             bloqueosParaLevantar
+ *   formas de pago       `pago.ts`
+ *
+ * Si la tablet y el servidor dan totales distintos, no es porque haya dos
+ * cuentas: es porque la tablet cotizó con otro precio del que dice la lista
+ * oficial —y eso es exactamente lo que se quiere atrapar.
+ *
+ * LO QUE EL SERVIDOR NO SABE Y SE DECLARA:
+ *  · Existencia. No hay feed de inventario (`existencia.ts`): las tallas entran
+ *    SIN `disponibilidad` y la regla no acusa a nadie. La disponibilidad que la
+ *    tablet haya pintado no se cree —no viene de ningún sistema—.
+ *  · Cintas. `costoCintas` no tiene fuente de precio en `datos-reales/`: entra
+ *    en 0 y, si el pedido pide cobrarlas, se avisa.
+ */
+
+/** Tolerancia contra lo firmado, después de redondear los dos a centavos. */
+export const TOLERANCIA_FIRMADO = 0.005;
+
+function eleccionDe(b: BordadoSolicitado): Eleccion {
+  return {
+    ...ELECCION_INICIAL,
+    modo: b.modo,
+    logo: b.logo,
+    logoNombre: b.logoNombre,
+    arteDelCliente: b.arteDelCliente,
+    tamano: b.tamano,
+    tipo: b.tipo,
+    texto: { ...TEXTO_INICIAL, ...b.texto },
+    generado: b.generado,
+    ...(b.nota ? { nota: b.nota } : {}),
+  };
+}
+
+/** Las partidas como las entiende el motor, CON EL PRECIO DE LA LISTA OFICIAL.
+ *  Ningún precio de aquí salió de la solicitud: no trae. */
+export function partidasDelServidor(partidas: readonly PartidaSolicitada[]): Partida[] {
+  return partidas.map((p) => ({
+    id: p.id,
+    grupo: p.id,
+    modelo: p.modelo,
+    descripcion: p.descripcion,
+    color: p.color,
+    genero: "",
+    material: "",
+    mangaBase: "",
+    lista: p.lista,
+    mc: p.mc,
+    express: p.express,
+    costoCintas: 0,
+    renglones: p.renglones.map((r): RenglonTalla => ({
+      sku: r.sku,
+      talla: r.talla,
+      cantidad: r.cantidad,
+      precio: precioOficialDe(p.modelo, r.talla, p.lista),
+      manga: r.manga,
+      recorte: r.recorte,
+      elecciones: Object.fromEntries(r.bordados.map((b) => [b.posicion, eleccionDe(b)])),
+    })),
+  }));
+}
+
+/** Los pagos, a centavos y con id del servidor. El importe es lo único de
+ *  dinero que se toma de la solicitud: lo contó la cajera, no se calcula. */
+export function pagosDelServidor(sol: SolicitudLevantarPedido): Pago[] {
+  return sol.pagos.map((p, i) => ({
+    id: `pg${i + 1}-${p.clave}`,
+    clave: p.clave,
+    importe: redondear(p.importe),
+    referencia: p.referencia.trim(),
+    autorizacion: p.autorizacion.trim(),
+  }));
+}
+
+export function encabezadoDelServidor(
+  sol: SolicitudLevantarPedido,
+  pagos: readonly Pago[],
+): Encabezado {
+  return {
+    cliente: sol.cliente.nombre,
+    clienteClave: sol.cliente.clave,
+    rfc: sol.cliente.rfc,
+    correo: sol.cliente.correo,
+    telefono: sol.cliente.telefono,
+    ordenCompra: sol.cliente.ordenCompra,
+    agente: sol.agente,
+    sucursal: sol.sucursal,
+    lista: sol.lista,
+    condicionPago: sol.condicionPago,
+    tipoDocumento: sol.tipoDocumento,
+    montoApartado: totalPagado(pagos),
+    registrado: sol.cliente.registrado,
+    regimenFiscal: sol.cliente.regimenFiscal,
+    usoCfdi: sol.cliente.usoCfdi,
+    tipoPersona: sol.cliente.tipoPersona,
+  };
+}
+
+export type PedidoCalculado = {
+  encabezado: Encabezado;
+  partidas: Partida[];
+  opciones: Opciones;
+  entrega: Entrega;
+  pagos: Pago[];
+  totales: Totales;
+  montos: MontosCalculados;
+  /** Vacío = se puede levantar. Mismos textos que ve la tablet. */
+  bloqueos: string[];
+  avisos: string[];
+};
+
+/** Recalcula TODO el pedido a partir de lo pedido. Puro. */
+export function calcularPedido(sol: SolicitudLevantarPedido): PedidoCalculado {
+  const partidas = partidasDelServidor(sol.partidas);
+  const pagos = pagosDelServidor(sol);
+  const encabezado = encabezadoDelServidor(sol, pagos);
+  const opciones: Opciones = { ...sol.opciones };
+  const entrega: Entrega = { ...sol.entrega };
+  const totales = calcularTotales(partidas, opciones, sol.sucursal);
+  const anticipo = anticipoDe(totales.total);
+  const apartado = totalPagado(pagos);
+
+  const bloqueos = bloqueosParaLevantar({
+    encabezado,
+    partidas,
+    totales,
+    entrega,
+    firma: sol.firma ? sol.firma.sha256Trazo : null,
+    evidencia: sol.firma
+      ? { sha256Posicion: sol.firma.sha256Posicion, sha256Params: sol.firma.sha256Params }
+      : null,
+    incluirLogo: opciones.incluirLogo,
+    pagos,
+    /* Lo que el servidor exige hoy es el MÍNIMO del apartado (R26). Que la
+     * tablet haya elegido cobrar el total es decisión de caja, no regla. */
+    aCobrar: anticipo.montoMinimo,
+  });
+
+  /* SAT · un RFC para facturar tiene que ser un RFC. La tablet ya lo valida en
+   * el alta del cliente; el servidor no confía en que la tablet lo haya hecho. */
+  const facturar = Boolean(sol.cliente.rfc.trim()) && !esMostrador(sol.cliente.rfc);
+  if (facturar && !rfcValido(sol.cliente.rfc))
+    bloqueos.push("El RFC del cliente no tiene formato válido del SAT: no se puede facturar así.");
+
+  const avisos: string[] = [];
+  if (sol.sucursal === "PRUEBAS")
+    avisos.push("Levantado en la sucursal PRUEBAS: el folio sale con la serie de pruebas.");
+  if (esCredito(pagos)) avisos.push(AVISO_CREDITO_SIN_VALIDAR);
+  if (opciones.incluirCinta)
+    avisos.push(
+      "Las cintas se pidieron cobradas, pero no tienen precio en la lista oficial: van en $0.00.",
+    );
+  if (partidas.some((p) => p.express || p.renglones.some((r) => r.recorte)))
+    avisos.push(
+      "El cargo express y el recorte de manga son montos de demostración, sin fuente de UNITAM.",
+    );
+
+  const montos: MontosCalculados = {
+    moneda: "MXN",
+    subtotalPrendas: totales.subtotalPrendas,
+    subtotalBordados: totales.subtotalBordados,
+    cargos: totales.cargos,
+    subtotal: totales.subtotal,
+    tasaIva: totales.tasaIva,
+    iva: totales.iva,
+    total: totales.total,
+    anticipoMinimo: anticipo.montoMinimo,
+    apartado,
+    quedaADeber: quedaADeber(totales.total, apartado),
+    metodoPago: metodoDePago(pagos),
+    origen: "servidor",
+  };
+
+  return { encabezado, partidas, opciones, entrega, pagos, totales, montos, bloqueos, avisos };
+}
+
+/** ¿Lo que el cliente firmó es lo que el servidor cobra? A centavos, con
+ *  tolerancia de medio centavo. */
+export function coincideConLoFirmado(totalMostrado: number, calculado: number): boolean {
+  return mismoMonto(totalMostrado, calculado, TOLERANCIA_FIRMADO);
+}

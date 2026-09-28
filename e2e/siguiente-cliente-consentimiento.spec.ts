@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { cruzarUmbral, entrar } from "./entrar";
+import { cruzarUmbral, entrar, cobrarLoDeHoy } from "./entrar";
 
 /* EL CONSENTIMIENTO ES DE UN CLIENTE, NO DE LA TABLET.
  *
@@ -107,6 +107,7 @@ test("el siguiente cliente no hereda el consentimiento del anterior", async ({ p
   await page.mouse.up();
   await expect(page.getByText(/bordado firmado por el cliente/i)).toBeVisible();
 
+  await cobrarLoDeHoy(page);
   await page.getByRole("button", { name: "Levantar el pedido", exact: true }).click();
   await expect(page.getByRole("heading", { name: /pedido levantado/i })).toBeVisible();
 

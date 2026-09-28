@@ -11,6 +11,7 @@ import {
   formaDe,
   metodoDePago,
   redondear,
+  totalPagado,
   type Pago,
 } from "@/lib/pago";
 import { esMostrador } from "@/lib/sat";
@@ -309,7 +310,9 @@ export function revisarCierre(
     puntos.push({
       id: "cobro",
       titulo: "Cobro",
-      estado: cobrado === 0 ? "avisa" : cobrado < anticipo.montoMinimo ? "bloquea" : "listo",
+      /* Sin apartado BLOQUEA, igual que `bloqueosParaLevantar` (pago.ts,
+       * «sin-forma»): el checklist y el botón no pueden decir cosas distintas. */
+      estado: cobrado === 0 ? "bloquea" : cobrado < anticipo.montoMinimo ? "bloquea" : "listo",
       detalle:
         cobrado === 0
           ? anticipo.explicacion
@@ -364,8 +367,10 @@ export type ContextoDeLevantar = {
   /** Lo que se está cobrando hoy: el anticipo mínimo, o lo que se haya subido. */
   aCobrar: number;
   /** El paquete de hashes que prueba QUÉ se firmó. `null` = no se armó;
-   *  sin la clave, quien llama todavía no lo pasa y la regla no puede juzgar. */
-  evidencia?: EvidenciaArmada | null | undefined;
+   *  sin la clave, quien llama todavía no lo pasa y la regla no puede juzgar.
+   *  Basta con las dos huellas: es lo único que la regla mira, y es lo que el
+   *  servidor recibe (`server/pedidos/contrato.ts`), no el paquete entero. */
+  evidencia?: Pick<EvidenciaArmada, "sha256Posicion" | "sha256Params"> | null | undefined;
 };
 
 /* POR QUÉ ESTÁ AQUÍ Y NO EN LA PANTALLA.
@@ -442,6 +447,14 @@ export function bloqueosParaLevantar(c: ContextoDeLevantar): string[] {
   });
   if (cobroBloqueado(faltaCobro))
     motivos.push(...faltaCobro.filter((f) => f.bloquea).map((f) => f.que));
+
+  /* El apartado no pasa del total. `UscPedidosEdit.cs:1500-1504` —
+   * apartado > decimal.Round(Total, 2) → "El apartado no puede exceder el
+   * monto total". En la tablet no se llega aquí (el efectivo de más se vuelve
+   * cambio y los demás medios no admiten cobrar de más, `pago.ts`), pero el
+   * servidor recibe los importes de la red y no de ese botón. */
+  if (c.totales.total > 0 && totalPagado(c.pagos) > redondear(c.totales.total) + 0.005)
+    motivos.push("El apartado no puede exceder el monto total del pedido.");
 
   return motivos;
 }

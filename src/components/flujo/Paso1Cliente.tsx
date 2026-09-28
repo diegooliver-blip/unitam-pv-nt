@@ -19,7 +19,7 @@ import { ivaDeSucursal, SUCURSALES } from "@/lib/datos-reales";
 import { LISTAS } from "@/lib/precios";
 import { usePedido } from "@/lib/pedido-erp";
 import { correoValido, formatoTelefono, soloDigitos, telefonoCompleto } from "@/lib/sat";
-import type { FilaCliente } from "@/lib/clientes";
+import { buscarClientesDelERP, type FilaCliente } from "@/server/clientes/directorio";
 import { buscarDemo, fichaDemo, type FichaCliente } from "@/lib/clientes-demo";
 import { MOTIVO_SIN_RFC } from "@/lib/rfc-de-cliente";
 
@@ -50,7 +50,7 @@ function guardarContacto(nombre: string, parche: Contacto): void {
   }
 }
 
-/** El índice real (`clientes.ts`) no trae lista de precios por cliente: solo
+/** El índice real (`indice.server.ts`) no trae lista de precios por cliente: solo
  * los expedientes de demo la tienen. Nunca se inventa una lista para los
  * 4 329 restantes —se dice que está por confirmar, que es la verdad—. */
 function listaDe(nombre: string): string | null {
@@ -133,8 +133,10 @@ export function Paso1Cliente({
   const sinResultados = abierto && !buscando && intentoBusqueda && sugerencias.length === 0;
   const esUnico = sugerencias.length === 1;
 
-  /* La base de clientes real se consulta de forma diferida mientras se
-   * escribe: 4 329 clientes no deben pesar en el primer render. */
+  /* La base de clientes real se consulta EN EL SERVIDOR mientras se escribe
+   * (`buscarClientesDelERP`): el directorio de 4 329 clientes ya no viaja al
+   * navegador, solo las ≤ 8 coincidencias de lo tecleado. Misma espera de
+   * 200 ms y mismo umbral de tres letras que antes. */
   useEffect(() => {
     const q = e.cliente;
     if (reconocido || q.trim().length < 3) {
@@ -144,14 +146,17 @@ export function Paso1Cliente({
     let vivo = true;
     setBuscando(true);
     const id = setTimeout(() => {
-      import("@/lib/clientes")
-        .then((m) => {
+      buscarClientesDelERP({ data: { q } })
+        .then((r) => {
           if (!vivo) return;
-          setTotal(m.TOTAL_CLIENTES);
+          setTotal(r.total);
           // Los clientes con expediente completo salen primero.
-          setSugerencias([...buscarDemo(q), ...m.buscarClientes(q)] as FilaCliente[]);
+          setSugerencias([...buscarDemo(q), ...r.filas] as FilaCliente[]);
           setAbierto(true);
         })
+        /* Sin servidor no hay directorio: se queda sin sugerencias, como
+         * antes cuando el archivo no cargaba. La captura a mano sigue. */
+        .catch(() => undefined)
         .finally(() => vivo && setBuscando(false));
     }, 200);
     return () => {

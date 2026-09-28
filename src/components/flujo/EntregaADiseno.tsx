@@ -79,6 +79,8 @@ export function EntregaADiseno({
   altas = [],
   cliente,
   folio,
+  descripciones = [],
+  onDescripcion,
 }: {
   fichas: readonly FichaLogotipo[];
   /** EL ARTE DE CADA FICHA, en el mismo orden: las dos listas salen de
@@ -92,6 +94,12 @@ export function EntregaADiseno({
   altas?: readonly (AltaDeLogotipoNT | null | "catalogo")[];
   cliente: string;
   folio: string;
+  /** EL NOMBRE PARA EL NT DE CADA FICHA, en el mismo orden. Lo teclea quien
+   *  atiende; vacío = todavía no se dice. */
+  descripciones?: readonly string[];
+  /** Escribe el nombre en el pedido (en cada uso del logotipo). Sin esto, la
+   *  línea del NT se pinta sin campo. */
+  onDescripcion?: (indice: number, valor: string) => void;
 }) {
   const [armando, setArmando] = useState(false);
   const [fallo, setFallo] = useState<string | null>(null);
@@ -389,7 +397,17 @@ export function EntregaADiseno({
             {/* LISTO PARA EL NT. Un logotipo del catálogo ya está dado de alta
              * allá: no hay alta que armar y no se dice nada. */}
             {altas.length > 0 && altas[i] !== "catalogo" && suArte.estado !== "catalogo" && (
-              <ListoParaElNT alta={altas[i] ?? null} />
+              <ListoParaElNT
+                alta={altas[i] ?? null}
+                {...(onDescripcion
+                  ? {
+                      descripcion: {
+                        valor: descripciones[i] ?? "",
+                        onCambiar: (v: string) => onDescripcion(i, v),
+                      },
+                    }
+                  : {})}
+              />
             )}
           </article>
         );

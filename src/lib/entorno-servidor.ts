@@ -38,7 +38,24 @@ export type EntornoServidor = {
   nt: { url: string; token: string } | null;
   /** RENO con modelo; sin llave contesta el motor local. */
   openai: { llave: string; modelo: string | undefined } | null;
+  /** `AUTH_MODO`: qué hace el servidor con una llamada sin sesión válida.
+   *  Ver `src/server/plataforma/contexto.ts`. Por omisión "registrar" porque
+   *  todavía no hay pantalla de login; producción pasa a "obligatorio" en
+   *  cuanto la haya. */
+  authModo: "obligatorio" | "registrar";
 };
+
+function leerAuthModo(): "obligatorio" | "registrar" {
+  const v = leer("AUTH_MODO")?.toLowerCase();
+  if (v === undefined || v === "registrar") return "registrar";
+  if (v === "obligatorio") return "obligatorio";
+  /* Un valor mal escrito NO abre la puerta: se cierra. Es preferible una
+   * tablet que pide sesión a un servidor que creyó estar protegido. */
+  console.error(
+    `[entorno] AUTH_MODO="${v.slice(0, 20)}" no es "obligatorio" ni "registrar": se usa "obligatorio".`,
+  );
+  return "obligatorio";
+}
 
 export class ErrorDeEntorno extends Error {
   override name = "ErrorDeEntorno";
@@ -108,6 +125,7 @@ function construir(): EntornoServidor {
     supabaseClavePublicable: leer("SUPABASE_PUBLISHABLE_KEY"),
     nt: nt ? { url: urlValida("NT_ALTA_URL", nt[0]), token: nt[1] } : null,
     openai: llave ? { llave, modelo: leer("RENO_MODEL") } : null,
+    authModo: leerAuthModo(),
   };
 }
 
@@ -130,6 +148,7 @@ export function requerida<K extends keyof EntornoServidor>(
       supabaseClavePublicable: "SUPABASE_PUBLISHABLE_KEY",
       nt: "NT_ALTA_URL y NT_ALTA_TOKEN",
       openai: "OPENAI_API_KEY",
+      authModo: "AUTH_MODO",
     };
     throw new ErrorDeEntorno(
       `Falta configurar ${variables[clave]} en el entorno del servidor ` +
@@ -139,7 +158,19 @@ export function requerida<K extends keyof EntornoServidor>(
   return valor as NonNullable<EntornoServidor[K]>;
 }
 
+let modoMemorizado: EntornoServidor["authModo"] | undefined;
+
+/** Solo `AUTH_MODO`, sin construir lo demás. El middleware global lo lee en
+ * CADA llamada: si dependiera de `entornoServidor()`, un par de Supabase mal
+ * configurado tumbaría todas las funciones de servidor, no solo las que usan
+ * Supabase. */
+export const authModo = createServerOnlyFn((): EntornoServidor["authModo"] => {
+  modoMemorizado ??= leerAuthModo();
+  return modoMemorizado;
+});
+
 /** Solo para pruebas: olvida lo memorizado para releer `process.env`. */
 export function reiniciarEntornoParaPruebas(): void {
   memoria = undefined;
+  modoMemorizado = undefined;
 }

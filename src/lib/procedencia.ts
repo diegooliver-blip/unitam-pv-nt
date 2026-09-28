@@ -83,15 +83,17 @@ export const CENSO: readonly DatoDeNegocio[] = [
   {
     /* El índice es REAL y completo en NOMBRES: no se perdió ni un cliente al
      * sacar el RFC del repositorio el 2026-09-23. Lo que sí se perdió son las
-     * claves de 2 725 de ellos, porque en el ERP su clave ES su RFC; eso va
-     * abajo como PENDIENTE, no disimulado aquí. */
-    dato: "Índice de clientes (4 329 nombres, 1 604 con clave)",
-    donde: "src/lib/clientes.ts · scripts/generar-clientes.mjs",
+     * claves de 2 847 de ellos, porque en el ERP su clave ES su RFC (o su
+     * teléfono, que también se vacía desde el 2026-09-27); eso va abajo como
+     * PENDIENTE, no disimulado aquí. Vive SOLO en el servidor: la pantalla
+     * pregunta por `buscarClientesDelERP` y recibe ≤ 20 filas. */
+    dato: "Índice de clientes (4 329 nombres, 1 482 con clave)",
+    donde: "src/server/clientes/indice.server.ts · scripts/generar-clientes.mjs",
     estado: "REAL",
     fuente: "Volcado logos_norte del ERP · 2026-09-09 (el Excel vive fuera del repo)",
     bloquea:
-      "2 725 clientes vienen sin clave: en el ERP su clave era su RFC, y el RFC " +
-      "salió del repositorio",
+      "2 847 clientes vienen sin clave: en el ERP su clave era su RFC o su teléfono, " +
+      "y ninguno de los dos se guarda en el repositorio",
   },
   {
     dato: "Las 102 sucursales",

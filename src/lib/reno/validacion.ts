@@ -97,13 +97,6 @@ export function validarPedido(partidas: Partida[], _opciones: Opciones): Falla[]
 }
 
 /** Precios corregidos contra la lista oficial. Lo que el servidor cotiza
- * siempre es esto, no lo que traía el renglón. */
-export function conPreciosOficiales(partidas: Partida[]): Partida[] {
-  return partidas.map((p) => ({
-    ...p,
-    renglones: p.renglones.map((r) => ({
-      ...r,
-      precio: precioPrenda(p.modelo, r.talla, listaValida(p.lista)) ?? 0,
-    })),
-  }));
-}
+ * siempre es esto, no lo que traía el renglón. Vive en `precio-de-partida.ts`
+ * para que la tablet, la cotización y el levantamiento usen la misma cuenta. */
+export { conPreciosOficiales } from "@/lib/precio-de-partida";

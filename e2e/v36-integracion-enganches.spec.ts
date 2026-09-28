@@ -1,7 +1,7 @@
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { entrar } from "./entrar";
+import { entrar, cobrarLoDeHoy } from "./entrar";
 
 /* ═══════════════════════════════════════════════════════════════════════════
  * LOS CUATRO ENGANCHES, EN LA PANTALLA DE VERDAD
@@ -292,6 +292,7 @@ test("el pedido levantado ofrece el documento del cliente junto a Imprimir", asy
   await expect(page.getByTestId("huellas-de-la-firma")).toBeVisible();
   await capturar(page, info, "5-firmado-con-evidencia");
 
+  await cobrarLoDeHoy(page);
   await page.getByRole("button", { name: "Levantar el pedido", exact: true }).click();
   await expect(page.getByRole("heading", { name: /pedido levantado/i })).toBeVisible();
 

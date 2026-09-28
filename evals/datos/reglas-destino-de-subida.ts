@@ -115,8 +115,12 @@ console.log("\nEl id de sesion que se genera es el que el servidor acepta");
 const sesiones = Array.from({ length: 500 }, () => nuevaSesion());
 comprobar("las 500 pasan el validador del servidor", sesiones.every(sesionValida));
 comprobar(
-  "miden 14 caracteres",
-  sesiones.every((s) => s.length === 14),
+  "miden 20 caracteres",
+  sesiones.every((s) => s.length === 20),
+);
+comprobar(
+  "y nunca menos de 16: por debajo de eso se adivina",
+  sesiones.every((s) => s.length >= 16),
 );
 comprobar(
   "y son todas distintas: el aislamiento depende de eso",
@@ -127,13 +131,18 @@ comprobar(
 console.log("\nEl validador rechaza lo que no tiene la forma");
 comprobar("vacia no pasa", !sesionValida(""));
 comprobar("cinco caracteres no pasan", !sesionValida("abc12"));
-comprobar("seis si", sesionValida("abc123"));
+comprobar("seis ya no pasan: se adivinan", !sesionValida("abc123"));
+comprobar("quince no pasan", !sesionValida("a".repeat(15)));
+comprobar("dieciseis si", sesionValida("a".repeat(16)));
 comprobar("33 no pasan", !sesionValida("a".repeat(33)));
 comprobar("32 si", sesionValida("a".repeat(32)));
-comprobar("mayusculas no pasan", !sesionValida("ABC123"));
-comprobar("con guion no pasa", !sesionValida("abc-123"));
-comprobar("con barra no pasa: es lo que evita salirse de la ruta", !sesionValida("abc/123"));
-comprobar("el patron es el mismo objeto que se exporta", PATRON_SESION.test("abc123"));
+comprobar("mayusculas no pasan", !sesionValida("ABC123DEF456GHI789"));
+comprobar("con guion no pasa", !sesionValida("abc-123def456ghi78"));
+comprobar(
+  "con barra no pasa: es lo que evita salirse de la ruta",
+  !sesionValida("abc/123def456ghi78"),
+);
+comprobar("el patron es el mismo objeto que se exporta", PATRON_SESION.test("abc123def456ghi7"));
 
 console.log(fallas === 0 ? "\nTodo en orden.\n" : `\n${fallas} falla(s).\n`);
 process.exit(fallas === 0 ? 0 : 1);

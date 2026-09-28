@@ -56,12 +56,20 @@ export function registrar(t: Turno): void {
   console.log(JSON.stringify(linea));
 }
 
-/* ── Presupuesto por conversación ─────────────────────────────────────────
+/* ── Presupuesto por actor ────────────────────────────────────────────────
  *
- * Un chat sin tope es una factura sin tope. Los límites son por sesión y
- * viven en memoria del servidor: si la función se recicla se pierden, y eso
- * está bien — el objetivo es cortar una conversación que se fue de las manos,
- * no llevar contabilidad.
+ * Un chat sin tope es una factura sin tope. La CLAVE del presupuesto es el
+ * `actor` que calcula el servidor (`src/server/plataforma/contexto.ts`):
+ * `u:<id>` con usuario verificado, `ip:<ip>` sin él. ANTES era
+ * `contexto.sesion`, que manda el navegador: bastaba con rotarla en cada
+ * turno para no topar nunca (auditoría H2). Mientras no haya login, todas las
+ * tablets de una sucursal comparten IP y por lo tanto este presupuesto.
+ *
+ * Viven en memoria del servidor, POR INSTANCIA: si la función se recicla se
+ * pierden, y con varias instancias el tope efectivo se multiplica. Sirve para
+ * cortar una conversación que se fue de las manos, no para llevar
+ * contabilidad; el tope duro de gasto es el límite mensual en la cuenta del
+ * proveedor. El almacén compartido de `limites.ts` es donde esto debe acabar.
  *
  * Al agotarse no se corta en seco: se devuelve al motor local, que sigue
  * atendiendo, y RENO ofrece al asesor. El cliente nunca queda sin respuesta
@@ -69,11 +77,11 @@ export function registrar(t: Turno): void {
  */
 
 const TOPES = {
-  /** Turnos con modelo en una misma conversación. */
+  /** Turnos con modelo por actor en la ventana. */
   turnos: 40,
-  /** Tokens totales de una conversación, entrada más salida. */
+  /** Tokens totales por actor en la ventana, entrada más salida. */
   tokens: 200_000,
-  /** Cuánto vive el contador de una sesión sin actividad. */
+  /** Cuánto vive el contador de un actor sin actividad. */
   minutosDeVida: 90,
 };
 
@@ -86,16 +94,16 @@ function limpiar() {
   for (const [k, c] of cuentas) if (c.visto < limite) cuentas.delete(k);
 }
 
-export function cuentaDe(sesion: string): Cuenta {
+export function cuentaDe(actor: string): Cuenta {
   limpiar();
-  const c = cuentas.get(sesion) ?? { turnos: 0, tokens: 0, visto: Date.now() };
-  cuentas.set(sesion, c);
+  const c = cuentas.get(actor) ?? { turnos: 0, tokens: 0, visto: Date.now() };
+  cuentas.set(actor, c);
   return c;
 }
 
 /** `null` si hay presupuesto; el motivo si ya se agotó. */
-export function presupuestoAgotado(sesion: string): string | null {
-  const c = cuentaDe(sesion);
+export function presupuestoAgotado(actor: string): string | null {
+  const c = cuentaDe(actor);
   if (c.turnos >= TOPES.turnos)
     return `presupuesto de la conversación agotado (${c.turnos} turnos)`;
   if (c.tokens >= TOPES.tokens)
@@ -103,8 +111,8 @@ export function presupuestoAgotado(sesion: string): string | null {
   return null;
 }
 
-export function cobrar(sesion: string, tokens: number): void {
-  const c = cuentaDe(sesion);
+export function cobrar(actor: string, tokens: number): void {
+  const c = cuentaDe(actor);
   c.turnos += 1;
   c.tokens += tokens;
   c.visto = Date.now();

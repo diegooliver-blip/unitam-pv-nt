@@ -1,0 +1,202 @@
+import type { Encabezado, Entrega, Opciones, Partida } from "@/lib/calculo";
+import type { Consentimiento } from "@/lib/evidencia-firma";
+import type { EvidenciaArmada } from "@/lib/evidencia-preview";
+import { sha256DeDataUrl, sha256Hex } from "@/lib/evidencia-preview";
+import { redondear } from "@/lib/centavos";
+import type { Pago } from "@/lib/pago";
+import { leerError } from "@/server/plataforma/errores";
+import {
+  QUE_HACER,
+  type BordadoSolicitado,
+  type ErrorLevantar,
+  type PartidaSolicitada,
+  type SolicitudLevantarPedido,
+} from "@/server/pedidos/contrato";
+
+/* DEL ESTADO DE LA TABLET A LA SOLICITUD DEL SERVIDOR · y de vuelta el error.
+ *
+ * Lo que sale de aquí es EXACTAMENTE `SolicitudLevantarPedido`: lo que se
+ * pidió, sin un solo precio. `r.precio`, los importes de partida y los totales
+ * del navegador se quedan en el navegador; el servidor los vuelve a buscar y a
+ * calcular. El único total que viaja es `totalMostrado`, que es lo que el
+ * cliente leyó al firmar —y sirve para comprobar, no para cobrar—.
+ */
+
+export type EstadoParaLevantar = {
+  encabezado: Encabezado;
+  opciones: Opciones;
+  partidas: readonly Partida[];
+  entrega: Entrega;
+  observaciones: string;
+  pagos: readonly Pago[];
+  firma: string | null;
+  evidencia: EvidenciaArmada | null;
+  consentimiento: Consentimiento | null;
+  /** El total que el cliente tiene enfrente. */
+  totalMostrado: number;
+};
+
+/** FNV-1a de 32 bits, en hex. No es seguridad: es un NOMBRE estable para el
+ *  arte del cliente, que viaja incrustado como data URL en `logoNombre` y pesa
+ *  megas. Al servidor le basta saber que dos bordados son el MISMO arte (R25:
+ *  una digitalización por arte y tamaño); la imagen va en el PDF y al NT. */
+function fnv1a(texto: string): string {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < texto.length; i += 1) {
+    h ^= texto.charCodeAt(i);
+    h = Math.imul(h, 0x01000193) >>> 0;
+  }
+  return h.toString(16).padStart(8, "0");
+}
+
+export const nombreParaElServidor = (logoNombre: string): string =>
+  logoNombre.startsWith("data:")
+    ? `arte:${fnv1a(logoNombre)}:${logoNombre.length}`
+    : logoNombre.slice(0, 120);
+
+function partidaSolicitada(p: Partida): PartidaSolicitada {
+  return {
+    id: p.id,
+    modelo: p.modelo,
+    descripcion: p.descripcion.slice(0, 200),
+    color: p.color.slice(0, 80),
+    lista: p.lista as PartidaSolicitada["lista"],
+    express: p.express,
+    mc: p.mc,
+    renglones: p.renglones
+      .filter((r) => r.cantidad > 0)
+      .map((r) => ({
+        sku: r.sku,
+        talla: r.talla,
+        cantidad: r.cantidad,
+        manga: r.manga,
+        recorte: r.recorte,
+        bordados: Object.entries(r.elecciones)
+          .filter(([, e]) => e.logo || e.texto.texto.trim())
+          .map(([posicion, e]): BordadoSolicitado => ({
+            posicion,
+            modo: e.modo,
+            logo: e.logo,
+            logoNombre: nombreParaElServidor(e.logoNombre),
+            arteDelCliente: e.arteDelCliente,
+            tamano: e.tamano,
+            tipo: e.tipo,
+            texto: { ...e.texto },
+            generado: e.generado,
+            ...(e.nota ? { nota: e.nota.slice(0, 500) } : {}),
+          })),
+      })),
+  };
+}
+
+/** Arma la solicitud. Asíncrona por las huellas del trazo y del texto
+ *  aceptado, que se calculan aquí y no viajan como imagen. */
+export async function armarSolicitud(
+  s: EstadoParaLevantar,
+  llaveIdempotencia: string,
+): Promise<SolicitudLevantarPedido> {
+  const e = s.encabezado;
+  let firma: SolicitudLevantarPedido["firma"] = null;
+  if (s.firma && s.evidencia && s.consentimiento) {
+    const [trazo, textoAceptado] = await Promise.all([
+      sha256DeDataUrl(s.firma),
+      sha256Hex(s.consentimiento.texto),
+    ]);
+    firma = {
+      sha256Trazo: trazo.hex,
+      sha256Posicion: s.evidencia.sha256Posicion,
+      sha256Params: s.evidencia.sha256Params,
+      sha256Preview: s.evidencia.sha256Preview,
+      timestampCliente: s.evidencia.timestampCliente,
+      folioProvisional: s.evidencia.folioProvisional,
+      consentimiento: {
+        version: s.consentimiento.version,
+        aceptadoEn: s.consentimiento.aceptadoEn,
+        sha256Texto: textoAceptado.hex,
+      },
+    };
+  }
+  return {
+    version: 1,
+    llaveIdempotencia,
+    sucursal: e.sucursal,
+    agente: e.agente,
+    cliente: {
+      nombre: e.cliente,
+      clave: e.clienteClave,
+      registrado: e.registrado,
+      rfc: e.rfc,
+      regimenFiscal: e.regimenFiscal,
+      usoCfdi: e.usoCfdi,
+      tipoPersona: e.tipoPersona,
+      correo: e.correo,
+      telefono: e.telefono,
+      ordenCompra: e.ordenCompra,
+    },
+    lista: e.lista as SolicitudLevantarPedido["lista"],
+    condicionPago: e.condicionPago,
+    tipoDocumento: e.tipoDocumento,
+    opciones: { ...s.opciones },
+    partidas: s.partidas.map(partidaSolicitada).filter((p) => p.renglones.length > 0),
+    entrega: { ...s.entrega },
+    observaciones: s.observaciones,
+    pagos: s.pagos.map((p) => ({
+      clave: p.clave,
+      importe: redondear(p.importe),
+      referencia: p.referencia,
+      autorizacion: p.autorizacion,
+    })),
+    firma,
+    totalMostrado: redondear(s.totalMostrado),
+  };
+}
+
+/** Lo que llegó cuando la llamada LANZÓ en vez de contestar. Los errores de
+ *  plataforma traen su código en el mensaje (`leerError`); lo que no trae
+ *  código es que no se llegó al servidor. */
+export function falloDeLlamada(e: unknown): ErrorLevantar {
+  const t = leerError(e);
+  if (!t) return { codigo: "SIN_CONEXION", mensaje: QUE_HACER.SIN_CONEXION };
+  if (t.codigo === "ENTRADA_INVALIDA")
+    return {
+      codigo: "ENTRADA_INVALIDA",
+      mensaje: QUE_HACER.ENTRADA_INVALIDA,
+      campos: /\(([^)]*)\)\s*$/.exec(t.mensaje)?.[1]?.split("; ") ?? [],
+      referencia: t.requestId,
+    };
+  /* NO_AUTENTICADO, DEMASIADAS_PETICIONES, SERVICIO_NO_CONFIGURADO, INTERNO:
+   * el servidor ya dice en español qué pasó; aquí se le suma que el pedido
+   * no se levantó, que es lo que importa en caja. */
+  return {
+    codigo: "INTERNO",
+    mensaje: `${t.mensaje.trim()} El pedido no se levantó y no hay folio.`,
+    referencia: t.requestId,
+  };
+}
+
+/** El texto completo que se pinta en el cierre para un error. */
+export function textoDelError(e: ErrorLevantar): { titulo: string; detalle: string[] } {
+  switch (e.codigo) {
+    case "BLOQUEADO":
+      return { titulo: e.mensaje, detalle: e.motivos };
+    case "MONTO_DISTINTO_AL_FIRMADO":
+      return {
+        titulo: e.mensaje,
+        detalle: [
+          `Firmado: ${e.firmado.toLocaleString("es-MX", { style: "currency", currency: "MXN" })}. ` +
+            `Servidor: ${e.calculado.toLocaleString("es-MX", { style: "currency", currency: "MXN" })}.`,
+        ],
+      };
+    case "DUPLICADO":
+      return { titulo: e.mensaje, detalle: e.folio ? [`Folio de ese pedido: ${e.folio}.`] : [] };
+    case "ENTRADA_INVALIDA":
+      return {
+        titulo: e.mensaje,
+        detalle: [...e.campos, ...(e.referencia ? [`Referencia: ${e.referencia}`] : [])],
+      };
+    case "INTERNO":
+      return { titulo: e.mensaje, detalle: e.referencia ? [`Referencia: ${e.referencia}`] : [] };
+    case "SIN_CONEXION":
+      return { titulo: e.mensaje, detalle: [] };
+  }
+}

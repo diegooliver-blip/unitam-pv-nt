@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { entrar } from "./entrar";
+import { entrar, cobrarLoDeHoy } from "./entrar";
 
 /* R26 y R9 · Lo que se cobra hoy y la fecha acordada, en la pantalla real.
  *
@@ -74,6 +74,7 @@ test("el documento que el cliente se lleva sale completo al imprimir", async ({ 
 
   await page.locator('input[type="date"]').fill("2026-12-24");
   await page.getByText(/el cliente aceptó esta fecha/i).click();
+  await cobrarLoDeHoy(page);
   await page.getByRole("button", { name: "Levantar el pedido", exact: true }).click();
   await expect(page.getByRole("heading", { name: /pedido levantado/i })).toBeVisible();
 

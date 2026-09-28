@@ -3,12 +3,12 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useLayoutEffect,
   useRef,
   useMemo,
   useState,
   type ReactNode,
 } from "react";
-import { precioPrenda } from "@/lib/catalogo-oficial";
 import type { Consentimiento } from "@/lib/evidencia-firma";
 import {
   cambioLoQueSeVio,
@@ -20,8 +20,10 @@ import {
   type HuellasDelPedido,
   type ParamsDeFirma,
 } from "@/lib/evidencia-preview";
-import { SUCURSALES } from "@/lib/datos-reales";
-import { listaValida } from "@/lib/precios";
+import { conLista } from "@/lib/precio-de-partida";
+import { armarSolicitud, falloDeLlamada } from "@/lib/pedido-solicitud";
+import type { ErrorLevantar, PedidoLevantado } from "@/server/pedidos/contrato";
+import { levantarPedido } from "@/server/pedidos/levantar";
 import {
   leerSucursal,
   guardarSucursal,
@@ -82,7 +84,11 @@ import {
 } from "@/lib/calculo";
 import type { Pago } from "@/lib/pago";
 
-/** Folio con el formato real del ERP: serie de la sucursal + 15 dígitos. */
+/** Un número PROVISIONAL con la forma del folio del ERP: serie + 15 dígitos
+ *  del reloj de la tablet. Se repite cada ~11.6 días y dos tablets lo pueden
+ *  dar igual, así que NO ES EL FOLIO DE NINGÚN PEDIDO: solo sella la evidencia
+ *  antes de que exista folio («EV…») y nombra una cotización impresa («CT…»).
+ *  El folio del pedido lo da el servidor (`server/pedidos/levantar.ts`). */
 export function folioSugerido(serie: string): string {
   return serie + String(Number(String(Date.now()).slice(-9))).padStart(15, "0");
 }
@@ -134,8 +140,17 @@ type Ctx = {
    * años. Se guarda al generarlo, después de que existe. */
   pdfGenerado: { sha256: string; bytes: number; en: string } | null;
   setPdfGenerado: (v: { sha256: string; bytes: number; en: string } | null) => void;
+  /** El folio que DIO EL SERVIDOR. Nunca uno de la tablet. */
   folio: string | null;
-  confirmar: () => string;
+  /** Manda el pedido al servidor. Resuelve con el pedido levantado o con el
+   *  error tipado; no lanza. Dos toques seguidos no mandan dos pedidos. */
+  confirmar: () => Promise<{ ok: true; folio: string } | { ok: false; error: ErrorLevantar }>;
+  /** Mientras el servidor contesta. */
+  levantando: boolean;
+  /** Por qué no se levantó el último intento, si no se levantó. */
+  errorAlLevantar: ErrorLevantar | null;
+  /** Lo que contestó el servidor: montos calculados allá, avisos y almacén. */
+  levantado: PedidoLevantado | null;
   totales: Totales;
   agregarPartida: (p: Omit<Partida, "id" | "grupo" | "express">) => string;
   eliminarPartida: (id: string) => void;
@@ -278,13 +293,33 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
     null,
   );
 
+  /* CAMBIAR LA LISTA VUELVE A COTIZAR LO YA CAPTURADO. El encabezado
+   * (Paso1Cliente, BloqueCliente) cambia la lista con `setEncabezado({lista})`,
+   * y hasta hoy eso solo cambiaba la etiqueta: las partidas seguían con el
+   * precio de la lista anterior, y el total firmado era de otra lista. Existía
+   * `cambiarListaGlobal`, que sí recotizaba, y no la llamaba nadie. Ahora el
+   * setter del encabezado es el único camino y recotiza él (`conLista`, la
+   * misma cuenta que usa el servidor). La firma se cae sola: la huella del
+   * cobro incluye la lista y los precios. */
+  const listaActual = useRef(ENCABEZADO_INICIAL.lista);
   const setEncabezado = useCallback((p: Partial<Encabezado>) => {
+    if (p.lista !== undefined && p.lista !== listaActual.current) {
+      const lista = p.lista;
+      listaActual.current = lista;
+      setPartidas((ps) => conLista(ps, lista));
+    }
     setEnc((e) => {
       if (p.sucursal && p.sucursal !== e.sucursal) guardarSucursal(p.sucursal);
       if (p.agente !== undefined && p.agente !== e.agente) guardarAgente(p.agente);
       return { ...e, ...p };
     });
   }, []);
+
+  /* Retomar un borrador o reiniciar escriben el encabezado sin pasar por el
+   * setter: la lista vigente se relee de ahí. */
+  useEffect(() => {
+    listaActual.current = encabezado.lista;
+  }, [encabezado.lista]);
 
   const setEntrega = useCallback((p: Partial<Entrega>) => setEnt((e) => ({ ...e, ...p })), []);
   const toggle = useCallback((k: keyof Opciones) => setOpciones((o) => ({ ...o, [k]: !o[k] })), []);
@@ -457,20 +492,11 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
     );
   }, []);
 
-  const cambiarListaGlobal = useCallback((lista: string) => {
-    setEnc((e) => ({ ...e, lista }));
-    setPartidas((ps) =>
-      ps.map((p) => ({
-        ...p,
-        lista,
-        renglones: p.renglones.map((r) => {
-          // El precio se recalcula con el tramo de talla de la lista nueva.
-          const nuevo = precioPrenda(p.modelo, r.talla, listaValida(lista));
-          return nuevo != null ? { ...r, precio: nuevo } : r;
-        }),
-      })),
-    );
-  }, []);
+  /* Se conserva por quien la importe; es el mismo camino que el encabezado. */
+  const cambiarListaGlobal = useCallback(
+    (lista: string) => setEncabezado({ lista }),
+    [setEncabezado],
+  );
 
   /* LA FIRMA SE AMARRA A LO QUE HABÍA CUANDO SE PUSO. En cuanto aparece el
    * trazo se guardan las huellas de cada bordado; si después cambia la huella
@@ -478,17 +504,25 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
    * cae y el "generado" de esos bordados también: hay que volver a generar,
    * firmar y confirmar. Sin cambio real no se cae nada.
    *
-   * Durante el render y a propósito, como en `Paso4Cerrar`: React repinta
-   * antes de mostrar, así que una firma vencida nunca se ve como válida. */
+   * EN UN EFECTO DE MAQUETACIÓN, NO DURANTE EL RENDER. Esto se hacía con
+   * `setState` en pleno render; `useLayoutEffect` corre después de montar el
+   * cambio y ANTES de pintar, así que se conserva lo que importaba —una firma
+   * vencida nunca se ve como válida— sin escribir estado a media pasada de
+   * render (que en modo concurrente se puede repetir o descartar). */
   const huellasAhora = useMemo(() => huellasDelPedido(partidas), [partidas]);
   const [firmadoSobre, setFirmadoSobre] = useState<HuellasDelPedido | null>(null);
   const [avisoFirmaCaida, setAvisoFirmaCaida] = useState<string | null>(null);
-  if (firma === null) {
-    if (firmadoSobre !== null) setFirmadoSobre(null);
-  } else if (firmadoSobre === null) {
-    setFirmadoSobre(huellasAhora);
-    if (avisoFirmaCaida !== null) setAvisoFirmaCaida(null);
-  } else if (firmadoSobre !== huellasAhora) {
+  useLayoutEffect(() => {
+    if (firma === null) {
+      setFirmadoSobre(null);
+      return;
+    }
+    if (firmadoSobre === null) {
+      setFirmadoSobre(huellasAhora);
+      setAvisoFirmaCaida(null);
+      return;
+    }
+    if (firmadoSobre === huellasAhora) return;
     const r = revisarLoFirmado(firmadoSobre, huellasAhora);
     if (r.invalida) {
       const cambiadas = new Set(r.llaves);
@@ -499,7 +533,7 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
     } else {
       setFirmadoSobre(huellasAhora);
     }
-  }
+  }, [firma, firmadoSobre, huellasAhora]);
 
   const totales = useMemo(
     () => calcularTotales(partidas, opciones, encabezado.sucursal),
@@ -510,26 +544,38 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
    * `cambiarListaGlobal` y `toggle` no tiraban la firma: cambiaban cantidades,
    * lista o total y el trazo seguía aprobando el desglose anterior. En vez de
    * sembrar `setFirma(null)` en cada uno, se vigila el resultado —igual que
-   * las huellas del bordado, durante el render—: si la huella del cobro ya no
-   * es la de cuando se firmó, la firma se cae y el aviso dice por qué. Los
-   * bordados no se desgeneran: su diseño no cambió. */
+   * las huellas del bordado, en un efecto de maquetación—: si la huella del
+   * cobro ya no es la de cuando se firmó, la firma se cae y el aviso dice por
+   * qué. Los bordados no se desgeneran: su diseño no cambió.
+   *
+   * CUBRE LOS CINCO CAMINOS DE LA AUDITORÍA §2.4 (2026-09-21): `toggle` (una
+   * opción que mueve el total, como cobrar la cinta), `actualizarRenglon`
+   * (cantidad o precio), `eliminarPartida` y `agregarPartida` (cambian los
+   * renglones con piezas) y el cambio de lista (lista + precios). Lo prueba
+   * `evals/datos/reglas-levantar-pedido.ts`. Un toggle que NO mueve dinero
+   * (mostrar el IVA aparte) no la tira, y está bien: el cliente firmó lo
+   * mismo. */
   const cobroAhora = useMemo(
     () => huellaDelCobro(partidas, encabezado.lista, totales.total),
     [partidas, encabezado.lista, totales.total],
   );
   const [cobroFirmado, setCobroFirmado] = useState<string | null>(null);
-  if (firma === null) {
-    if (cobroFirmado !== null) setCobroFirmado(null);
-  } else if (cobroFirmado === null) {
-    setCobroFirmado(cobroAhora);
-  } else {
+  useLayoutEffect(() => {
+    if (firma === null) {
+      setCobroFirmado(null);
+      return;
+    }
+    if (cobroFirmado === null) {
+      setCobroFirmado(cobroAhora);
+      return;
+    }
     const aviso = avisoDelCobro(cobroFirmado, cobroAhora);
     if (aviso) {
       setFirma(null);
       setCobroFirmado(null);
       setAvisoFirmaCaida(aviso);
     }
-  }
+  }, [firma, cobroFirmado, cobroAhora]);
 
   /* Guardado continuo. Cada cambio del pedido deja el borrador al día: no hay
    * boton de guardar porque en mostrador nadie lo tocaria. */
@@ -551,23 +597,104 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
      * el peor posible: la tarjeta decía "retomar" y al tocarla no restauraba
      * nada. Lo encontró la prueba de interfaz, no el mostrador. */
     if (borrador) return;
-    guardarBorrador({ encabezado, opciones, partidas, entrega, observaciones });
-  }, [encabezado, opciones, partidas, entrega, observaciones, folio, borrador]);
+    guardarBorrador({ encabezado, opciones, partidas, entrega, observaciones, pagos });
+  }, [encabezado, opciones, partidas, entrega, observaciones, pagos, folio, borrador]);
 
-  const confirmar = useCallback(() => {
-    /* El folio arranca con la SERIE REAL de la sucursal, no con una inventada:
-     * los dos primeros caracteres son como el ERP sabe de donde salio el pedido
-     * (ConsultaPedido: serie + folio). Hasta hoy usabamos "PB", que no es la
-     * serie de ninguna de las 102 sucursales reales. */
-    const serie = SUCURSALES.find((x) => x.clave === encabezado.sucursal)?.serie ?? "A-";
-    const f = folioSugerido(serie);
-    setFolio(f);
-    // Pedido levantado: el borrador ya cumplió y no debe aparecerle al
-    // siguiente cliente de esta tablet.
-    olvidarBorrador();
-    setBorrador(null);
-    return f;
-  }, [encabezado.sucursal]);
+  /* ═══ LEVANTAR EL PEDIDO · lo decide el servidor ══════════════════════════
+   *
+   * Antes: el folio salía de `Date.now()` en esta tablet (se repetía cada ~11.6
+   * días y dos tablets podían dar el mismo), no se guardaba nada y no se
+   * llamaba a nadie; los montos eran los del navegador. Ahora `confirmar`
+   * manda LO PEDIDO —sin un precio— a `levantarPedido`, que recalcula, compara
+   * contra lo firmado, corre los bloqueos, da el folio y guarda.
+   *
+   * SIN SERVIDOR NO HAY FOLIO. La pantalla de pedidos del ERP no tiene modo
+   * sin conexión: el folio lo pone la base al guardar y, si la transacción
+   * falla, hace Rollback y enseña el error (`UscPedidosEdit.cs:1348-1363`;
+   * `EditorPedido.cs:2283-2289`). Aquí igual: si la red falla, el pedido sigue
+   * en la tablet (borrador incluido), la pantalla dice que NO se levantó, y el
+   * mismo botón lo reintenta con la misma llave.
+   *
+   * LA LLAVE DE IDEMPOTENCIA se acuña cuando se pone la firma y se reusa en
+   * cada reintento del MISMO pedido: dos toques, un reintento tras un corte de
+   * red o una respuesta perdida dan el mismo folio. Si el pedido cambia (otra
+   * firma, u otro contenido en un pedido sin bordado) la llave cambia con él. */
+  const intento = useRef<{ llave: string; huella: string | null } | null>(null);
+  useEffect(() => {
+    intento.current = firma ? { llave: nuevaLlave(), huella: null } : null;
+  }, [firma]);
+  const [levantando, setLevantando] = useState(false);
+  const [errorAlLevantar, setErrorAlLevantar] = useState<ErrorLevantar | null>(null);
+  const [levantado, setLevantado] = useState<PedidoLevantado | null>(null);
+  const vuelo = useRef<Promise<ResultadoDeConfirmar> | null>(null);
+
+  const confirmar = useCallback((): Promise<ResultadoDeConfirmar> => {
+    /* Dos toques seguidos comparten la MISMA llamada: el segundo no sale. */
+    if (vuelo.current) return vuelo.current;
+    const llamada = (async (): Promise<ResultadoDeConfirmar> => {
+      setLevantando(true);
+      setErrorAlLevantar(null);
+      try {
+        const base = await armarSolicitud(
+          {
+            encabezado,
+            opciones,
+            partidas,
+            entrega,
+            observaciones,
+            pagos,
+            firma,
+            evidencia,
+            consentimiento,
+            totalMostrado: totales.total,
+          },
+          LLAVE_PENDIENTE,
+        );
+        const huella = JSON.stringify(base);
+        let it = intento.current;
+        if (!it || (it.huella !== null && it.huella !== huella))
+          it = { llave: nuevaLlave(), huella };
+        else if (it.huella === null) it = { ...it, huella };
+        intento.current = it;
+
+        let r;
+        try {
+          r = await levantarPedido({ data: { ...base, llaveIdempotencia: it.llave } });
+        } catch (e) {
+          const error = falloDeLlamada(e);
+          setErrorAlLevantar(error);
+          return { ok: false, error };
+        }
+        if (!r.ok) {
+          setErrorAlLevantar(r.error);
+          return r;
+        }
+        setLevantado(r);
+        setFolio(r.folio);
+        // Pedido levantado: el borrador ya cumplió y no debe aparecerle al
+        // siguiente cliente de esta tablet.
+        olvidarBorrador();
+        setBorrador(null);
+        return { ok: true, folio: r.folio };
+      } finally {
+        setLevantando(false);
+        vuelo.current = null;
+      }
+    })();
+    vuelo.current = llamada;
+    return llamada;
+  }, [
+    encabezado,
+    opciones,
+    partidas,
+    entrega,
+    observaciones,
+    pagos,
+    firma,
+    evidencia,
+    consentimiento,
+    totales.total,
+  ]);
 
   /* LO QUE LA FIRMA NO SE LLEVA SOLA. El efecto de arriba tira params,
    * captura y evidencia cuando se cae el trazo, pero el consentimiento se
@@ -597,6 +724,10 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
     setPartidas(b.partidas);
     setEnt(b.entrega);
     setObservaciones(b.observaciones);
+    /* LOS PAGOS VUELVEN CON EL PEDIDO (auditoría §2.7). Sin ellos, un pedido
+     * con $1,500 ya cobrados se retomaba en cero y el checklist decía
+     * «Recibido»: el camino directo a cobrar dos veces. */
+    setPagos(b.pagos);
     setFirma(null);
     /* Y todo lo que acompañaba a una firma de ESTA tablet: el borrador puede
      * ser de otro cliente, y un consentimiento marcado sería uno que nadie le
@@ -637,6 +768,9 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
     olvidarLoFirmado();
     setPagos([]);
     setFolio(null);
+    setLevantado(null);
+    setErrorAlLevantar(null);
+    intento.current = null;
   }, [olvidarLoFirmado]);
 
   const valor: Ctx = {
@@ -666,6 +800,9 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
     setPagos,
     folio,
     confirmar,
+    levantando,
+    errorAlLevantar,
+    levantado,
     totales,
     agregarPartida,
     eliminarPartida,
@@ -688,6 +825,24 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
   };
 
   return <Contexto.Provider value={valor}>{children}</Contexto.Provider>;
+}
+
+type ResultadoDeConfirmar = { ok: true; folio: string } | { ok: false; error: ErrorLevantar };
+
+/** La llave con que se arma la solicitud mientras se calcula su huella. */
+const LLAVE_PENDIENTE = "00000000-0000-4000-8000-000000000000";
+
+/** UUID v4. `crypto.randomUUID` solo existe en contexto seguro; la tablet va
+ *  por https, pero el respaldo con `getRandomValues` no cuesta nada. */
+function nuevaLlave(): string {
+  const c = globalThis.crypto;
+  if (typeof c.randomUUID === "function") return c.randomUUID();
+  const b = new Uint8Array(16);
+  c.getRandomValues(b);
+  b[6] = (b[6]! & 0x0f) | 0x40;
+  b[8] = (b[8]! & 0x3f) | 0x80;
+  const h = [...b].map((x) => x.toString(16).padStart(2, "0")).join("");
+  return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
 }
 
 /** Apaga el "generado" de los bordados cuya huella cambió. Devuelve el mismo
