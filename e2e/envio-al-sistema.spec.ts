@@ -89,6 +89,17 @@ test("el logotipo ajustado se convierte en un alta que el NT aceptaría", async 
   const puntos = page.getByRole("definition").filter({ hasText: /^\d+$/ });
   await expect(puntos.first()).toBeVisible();
 
+  /* El JPG del NT sale del MISMO armador que el cierre del pedido: image/jpeg,
+   * lado mayor de 350 px como tope, y la validación no le encuentra reparo. */
+  const nt = page.getByTestId("listo-para-el-nt");
+  await expect(nt).toHaveAttribute("data-imagen", /^image\/jpeg \d+x\d+$/, { timeout: 15_000 });
+  const [w, h] = ((await nt.getAttribute("data-imagen")) ?? "")
+    .split(" ")[1]!
+    .split("x")
+    .map(Number);
+  expect(Math.max(w!, h!)).toBeLessThanOrEqual(350);
+  await expect(nt).not.toContainText(/JPG mide|no son JPG|transparencia/);
+
   // Se dice, sin adornos, que no se mandó a ningún lado.
   await expect(page.getByText(/no se mandó a ningún lado/i)).toBeVisible();
 });

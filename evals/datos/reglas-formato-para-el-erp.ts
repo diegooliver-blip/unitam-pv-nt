@@ -108,15 +108,16 @@ comprobar(
 );
 
 console.log("\nQue entra: una sola lista, y la del selector sale de ella");
-comprobar("son tres formatos", FORMATOS_QUE_ENTRAN.length === 3);
 comprobar("PNG entra", puedeEntrar("image/png"));
 comprobar("JPEG entra", puedeEntrar("image/jpeg"));
 comprobar("WEBP entra", puedeEntrar("image/webp"));
 comprobar("no importan mayusculas ni espacios", puedeEntrar("  IMAGE/PNG  "));
-comprobar("HEIC no entra", !puedeEntrar("image/heic"));
-comprobar("SVG no entra: el bordado se mide en pixeles", !puedeEntrar("image/svg+xml"));
-comprobar("TIFF no entra", !puedeEntrar("image/tiff"));
-comprobar("PDF no entra", !puedeEntrar("application/pdf"));
+/* Desde `entrada-de-imagen.ts` estos ya se normalizan al PNG de trabajo. */
+comprobar("HEIC entra (se convierte)", puedeEntrar("image/heic") && puedeEntrar("image/heif"));
+comprobar("SVG entra (se dibuja a pixeles)", puedeEntrar("image/svg+xml"));
+comprobar("TIFF entra", puedeEntrar("image/tiff"));
+comprobar("PDF entra (primera pagina)", puedeEntrar("application/pdf"));
+comprobar("un video no entra", !puedeEntrar("video/mp4"));
 comprobar("vacio no entra", !puedeEntrar("") && !puedeEntrar(null) && !puedeEntrar(undefined));
 comprobar(
   "el accept del selector sale de la misma lista",
@@ -129,19 +130,31 @@ const heic = motivoNoSePudoLeer("foto.HEIC");
 comprobar("el HEIC se nombra por su nombre", heic.includes("HEIC"));
 comprobar("se dice que es cosa del iPhone", heic.includes("iPhone"));
 comprobar(
+  "y ya no dice que el formato no se acepta: dice que ESTE archivo falla",
+  /dañado|variante/.test(heic),
+);
+comprobar(
   "y se dice como arreglarlo",
   heic.includes("Más compatible") || heic.includes("WhatsApp"),
 );
 comprobar("por MIME tambien se reconoce", motivoNoSePudoLeer("x", "image/heif").includes("HEIC"));
+comprobar(
+  "los bytes mandan sobre el nombre",
+  motivoNoSePudoLeer("foto.jpg", "image/jpeg", "heic").includes("HEIC"),
+);
 
 const svg = motivoNoSePudoLeer("logo.svg");
-comprobar("el SVG explica que el bordado se mide en pixeles", svg.includes("píxeles"));
+comprobar("el SVG dañado se dice como dañado", svg.includes("SVG") && svg.includes("dañado"));
 comprobar("el PDF se reconoce", motivoNoSePudoLeer("arte.pdf").includes("PDF"));
 comprobar("el TIFF se reconoce", motivoNoSePudoLeer("arte.tiff").includes("TIFF"));
+comprobar("el JPG en CMYK se nombra", motivoNoSePudoLeer("arte.jpg").includes("CMYK"));
 
 const raro = motivoNoSePudoLeer("arte.xyz");
 comprobar("un formato desconocido nombra la extension", raro.includes(".xyz"), raro);
-comprobar("y dice cuales si acepta", raro.includes("PNG") && raro.includes("JPG"));
+comprobar(
+  "y dice cuales si acepta",
+  ["PNG", "JPG", "HEIC", "PDF", "SVG"].every((f) => raro.includes(f)),
+);
 const sinNada = motivoNoSePudoLeer();
 comprobar("sin nombre ni tipo sigue diciendo algo util", sinNada.includes("PNG"), sinNada);
 comprobar(

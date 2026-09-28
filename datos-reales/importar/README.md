@@ -98,6 +98,20 @@ Encabezado esperado:
 
 (el importador tolera `clavepnosic` o `clavepposic`; compara sin acentos y sin mayúsculas)
 
+### 4.bis · `tipos-prenda-detalle.csv` — obligatorio junto con `posiciones.csv`
+
+Sin esta tabla ninguna posición sabe a qué modelo aplica, y el importador **se niega a
+escribir** (antes escribía la matriz con `genericos: []` y borraba las posiciones del
+Polo Caballero). Es la misma tabla con la que el ERP cruza la clave del pedido
+(`spu_ValMedLogoXPedido.sql:40`: `h.SKU = substring(d.clave,1,10)`).
+
+```sql
+SELECT SKU, Id_TipoPrenda FROM pvuTiposPrendaDetalle;
+```
+
+Encabezado esperado: `sku,id_tipoprenda`. Si algún tipo de prenda de `posiciones.csv`
+no tiene ningún SKU aquí, el importador no escribe nada y dice cuál falta.
+
 ---
 
 ## 5 · Las imágenes de posición · pendiente #29

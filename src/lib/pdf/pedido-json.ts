@@ -142,6 +142,25 @@ export async function armarPedidoJson(
       e.logotipos.map(async (l, i) => ({
         orden: i + 1,
         proceso: await procesoSinBinarios(l.proceso, `PDF, transformación ${i + 1}`),
+        /* El alta para el NT, con el JPG cambiado por su huella: los bytes
+         * se vuelven a sacar del arte cuando haya endpoint. */
+        altaNT: l.altaNT
+          ? {
+              ...l.altaNT,
+              imagen:
+                "valor" in l.altaNT.imagen
+                  ? {
+                      valor: {
+                        ...l.altaNT.imagen.valor,
+                        base64: await referenciaDe(
+                          `data:${l.altaNT.imagen.valor.mime};base64,${l.altaNT.imagen.valor.base64}`,
+                          `alta para el NT ${i + 1}, JPG`,
+                        ),
+                      },
+                    }
+                  : l.altaNT.imagen,
+            }
+          : null,
         ficha: l.ficha
           ? {
               ...l.ficha,

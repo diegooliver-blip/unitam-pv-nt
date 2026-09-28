@@ -193,7 +193,7 @@ console.log("\nLa lista de formatos sigue siendo UNA");
  * la lista blanca se queda, pero se queda en un solo sitio. */
 comprobar(
   "se importa de formato-para-el-erp",
-  /import\s*\{[^}]*FORMATOS_QUE_ENTRAN[^}]*\}\s*from\s*"\.\/formato-para-el-erp"/.test(relay),
+  /import\s*\{[^}]*FORMATOS_QUE_VIAJAN[^}]*\}\s*from\s*"\.\/formato-para-el-erp"/.test(relay),
 );
 comprobar(
   "y no se vuelve a escribir a mano",

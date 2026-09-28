@@ -1,0 +1,98 @@
+# Verificación de cada push y PR a main.
+#
+# Node 24: es la versión que usa el proyecto en Vercel (Settings → Node.js
+# Version = 24.x). El repo no fija `engines` ni `.nvmrc`; si algún día se fija,
+# esta línea debe seguirlo.
+#
+# Ningún paso necesita secretos. Sin variables de Supabase el build compila
+# igual (el cliente se construye perezoso y la CSP avisa por consola), y sin
+# NT_ALTA_URL / NT_ALTA_TOKEN el alta usa el puerto simulado. Las únicas
+# variables que se fijan aquí son inofensivas: `CI=1` (Playwright: 1 worker,
+# 1 reintento) y `VITE_URL_PUBLICA`, que solo decide a dónde apunta el QR.
+name: verificar
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: verificar-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  NODE_VERSION: "24"
+  VITE_URL_PUBLICA: "http://localhost:4173"
+
+jobs:
+  estatico:
+    name: tipos, lint, datos y build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - run: npm ci
+      - name: Tipos
+        run: npx tsc --noEmit -p .
+      - name: Lint
+        run: npm run lint
+      - name: Validar datos de negocio
+        run: npm run datos:validar
+      - name: Build de producción
+        run: npx vite build
+
+  reglas:
+    # Va aparte porque tarda ~14 min: así no retiene el resultado del job
+    # estático y los dos corren en paralelo.
+    name: reglas del ERP (datos:probar:todo)
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - run: npm ci
+      - run: npm run datos:probar:todo
+
+  e2e:
+    # OPCIONAL (continue-on-error). Motivo: hay specs inestables conocidas
+    # —ver el comentario de `workers` en playwright.config.ts: con varios
+    # workers los fallos cambian de sitio entre corridas del mismo commit— y
+    # algunas dependen de un entorno que CI no tiene (p. ej.
+    # e2e/v36-qr-relevo.spec.ts necesita Supabase real para el relevo
+    # compartido). Mientras eso no se estabilice, un rojo aquí informa pero no
+    # bloquea el merge.
+    name: e2e (Playwright, opcional)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    continue-on-error: true
+    env:
+      CI: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - run: npm ci
+      - name: Instalar Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Correr e2e
+        run: npm run e2e
+      - name: Guardar trazos de las fallas
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-test-results
+          path: test-results/
+          retention-days: 7

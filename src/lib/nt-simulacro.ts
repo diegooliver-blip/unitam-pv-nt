@@ -1,4 +1,6 @@
 import { LARGOS, type SolicitudLogotipo } from "@/lib/logo-alta";
+import { aSolicitudLogotipo } from "@/lib/alta-nt/armar";
+import type { AltaDeLogotipoNT } from "@/lib/alta-nt/contrato";
 
 /* El doble del NT · qué haría el servidor con lo que le mandamos
  * (2026-09-15).
@@ -492,6 +494,12 @@ export function ejecutarAlta(
     folio: { ...folio, consecutivo },
   };
 }
+
+/** El alta del contrato (`alta-nt/armar.ts`), corrida por el procedimiento.
+ *  Es la puerta que usan /logotipo y el pedido: los dos arman con el mismo
+ *  `armarAltaDelLogotipo` y simulan con esto. */
+export const simularAlta = (alta: AltaDeLogotipoNT, base: BaseSimulada) =>
+  ejecutarAlta(aSolicitudLogotipo(alta), base);
 
 export const fueRechazado = (
   r: ReturnType<typeof ejecutarAlta>,

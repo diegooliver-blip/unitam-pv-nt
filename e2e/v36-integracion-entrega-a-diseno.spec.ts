@@ -197,6 +197,19 @@ test("un pedido cerrado con logotipo deja la ficha para Diseño, en milímetros"
     page.getByTestId("descargar-paquete").or(page.getByTestId("sin-paquete")).first(),
   ).toBeVisible();
 
+  /* EL ALTA PARA EL NT SALE DEL CIERRE, con su JPG ya hecho: opaco, image/jpeg
+   * y con el lado mayor en 350 px como tope (nunca se amplía). Los catálogos
+   * que el NT no nos ha dado van como pendientes, no rellenos. */
+  const nt = page.getByTestId("listo-para-el-nt");
+  await expect(nt).toHaveAttribute("data-imagen", /^image\/jpeg \d+x\d+$/, { timeout: 30_000 });
+  const [w, h] = ((await nt.getAttribute("data-imagen")) ?? "")
+    .split(" ")[1]!
+    .split("x")
+    .map(Number);
+  expect(Math.max(w!, h!)).toBeLessThanOrEqual(350);
+  await expect(nt).not.toContainText(/JPG mide|no son JPG|transparencia/);
+  await expect(page.getByTestId("pendientes-del-alta")).toContainText(/cve_tipotela/);
+
   /* Y LO QUE YA ESTABA SIGUE EN SU SITIO: imprimir y el PDF del cliente. */
   await expect(page.getByRole("button", { name: "Imprimir" })).toBeVisible();
   await expect(page.getByTestId("descargar-pdf")).toBeVisible();

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { FileDown, Package, TriangleAlert } from "lucide-react";
+import { FileDown, Info, LoaderCircle, Package, TriangleAlert } from "lucide-react";
 import type { ArteVectorial } from "@/lib/arte-vectorial";
 import { fichaParaImprimir, type FichaLogotipo } from "@/lib/ficha-logotipo";
 import type { EleccionDelArte } from "@/lib/eleccion-del-arte";
@@ -11,6 +11,8 @@ import {
   type ArchivoEscrito,
 } from "@/lib/paquete-arte";
 import { medidaEnMm, type ArteParaDiseno } from "@/components/flujo/ficha-del-pedido";
+import { ListoParaElNT } from "@/components/erp/ListoParaElNT";
+import type { AltaDeLogotipoNT } from "@/lib/alta-nt/contrato";
 
 /* LA ENTREGA A DISEÑO · lo que sale del mostrador hacia quien borda.
  *
@@ -35,8 +37,13 @@ import { medidaEnMm, type ArteParaDiseno } from "@/components/flujo/ficha-del-pe
  *   · SIN VECTORIZAR — el portal corrió, el trazo no salió y alguien decidió
  *     seguir. Se sabe que no hay vector y se sabe por qué. Es la ruta de
  *     escape del portal y el pedido siguió a propósito.
- *   · SIN PORTAL — este arte nunca pasó por AJUSTAR LOGOTIPO, así que nadie
- *     lo trazó. Tiene arreglo: se abre el estudio y se traza.
+ *   · SIN PORTAL — no hay nada anotado y no hay de dónde volver a trazar: el
+ *     pedido no guarda la foto. Se dice por qué (`motivo`).
+ *
+ * Y DOS QUE NO SON FALTA: PREPARANDO —el vector se perdió de la memoria y el
+ * cierre lo está volviendo a trazar con el camino automático— y CATÁLOGO —un
+ * logotipo del ERP, ya digitalizado en el NT, que no trae arte nuestro—. A
+ * ninguna de las dos se le pide a la trabajadora que abra nada.
  *
  * EL PAQUETE DEL VECTOR NO SE OFRECE EN NINGUNA DE LAS DOS, y eso es una
  * decisión, no una omisión: el paquete ES el arte. Sin `logo.svg` la carpeta
@@ -69,6 +76,7 @@ function archivoDelCliente(ficha: FichaLogotipo): { nombre: string; bytes: Uint8
 export function EntregaADiseno({
   fichas,
   artes = [],
+  altas = [],
   cliente,
   folio,
 }: {
@@ -78,6 +86,10 @@ export function EntregaADiseno({
    *  tiene arte que ofrecer —así entra el PDF de ejemplo y las pruebas que
    *  sólo miran la ficha—, y entonces todo se lee como «sin portal». */
   artes?: readonly ArteParaDiseno[];
+  /** EL ALTA PARA EL NT DE CADA FICHA, en el mismo orden (`alta-nt/armar.ts`).
+   *  `null` mientras se prepara —el vector se está volviendo a trazar o el JPG
+   *  se está haciendo— y `"catalogo"` en un logotipo que ya está en el NT. */
+  altas?: readonly (AltaDeLogotipoNT | null | "catalogo")[];
   cliente: string;
   folio: string;
 }) {
@@ -175,7 +187,11 @@ export function EntregaADiseno({
 
       {fichas.map((ficha, i) => {
         const impresa = fichaParaImprimir(ficha);
-        const suArte: ArteParaDiseno = artes[i] ?? { estado: "sin-portal" };
+        const suArte: ArteParaDiseno = artes[i] ?? {
+          estado: "sin-portal",
+          reconstruible: false,
+          motivo: "no llegó el arte de este logotipo a la entrega.",
+        };
         return (
           <article
             key={`${ficha.codigo ?? "sin-codigo"}-${i}`}
@@ -276,7 +292,33 @@ export function EntregaADiseno({
             )}
 
             {/* LA CARPETA. Sólo cuando hay vector: el paquete ES el arte. */}
-            {suArte.estado === "vector" ? (
+            {/* Una foto reconstruible todavía no es un fallo: el efecto del cierre
+             * la vuelve a trazar en el siguiente cuadro. Decir «no hay vector»
+             * ese instante sería mentir un frame. */}
+            {suArte.estado === "preparando" ||
+            (suArte.estado === "sin-portal" && suArte.reconstruible) ? (
+              <p
+                className="mt-3.5 flex gap-2 rounded-xl border border-border bg-muted/40 p-3 text-[11px] leading-snug text-muted-foreground"
+                data-testid="preparando-vector"
+                data-motivo="preparando"
+                role="status"
+              >
+                <LoaderCircle className="mt-0.5 size-4 shrink-0 animate-spin" aria-hidden />
+                <span>Preparando el vector…</span>
+              </p>
+            ) : suArte.estado === "catalogo" ? (
+              <p
+                className="mt-3.5 flex gap-2 rounded-xl border border-border bg-muted/40 p-3 text-[11px] leading-snug text-muted-foreground"
+                data-testid="logotipo-del-catalogo"
+                data-motivo="catalogo"
+              >
+                <Info className="mt-0.5 size-4 shrink-0" aria-hidden />
+                <span>
+                  Logotipo del catálogo del ERP: ya está digitalizado en el NT; no hay arte nuestro
+                  que vectorizar.
+                </span>
+              </p>
+            ) : suArte.estado === "vector" ? (
               <button
                 type="button"
                 disabled={armando}
@@ -308,19 +350,17 @@ export function EntregaADiseno({
                     </span>
                   ) : suArte.estado === "sin-vectorizar" ? (
                     <span>
-                      Este logotipo se siguió <strong>sin vectorizar</strong>: el trazo no salió y
-                      en el portal se decidió continuar con el recorte plano. Sin vector no hay
-                      carpeta para Wilcom —el paquete es el arte—, así que el archivo hay que
-                      pasarlo a mano. La ficha sí viaja completa, en el PDF y en el impreso, y lleva
-                      esa marca.
+                      Este logotipo se siguió <strong>sin vectorizar</strong>: el trazo automático
+                      no salió con la calidad para bordar, así que viaja el recorte plano. Sin
+                      vector no hay carpeta para Wilcom —el paquete es el arte—, así que el archivo
+                      hay que pasarlo a mano. La ficha sí viaja completa, en el PDF y en el impreso,
+                      y lleva esa marca.
                     </span>
                   ) : (
+                    /* SÓLO CUANDO NO SE PUDO VOLVER A TRAZAR, y dice por qué. */
                     <span>
-                      Este logotipo no tiene vector: no pasó por el camino automático ni por el
-                      portal del ajuste, así que no hay trazo que empaquetar. La ficha sí viaja
-                      completa, en el PDF y en el impreso. Para que salga la carpeta, hay que abrir{" "}
-                      <strong>Corregir algo</strong> en el bordado y confirmar el recorte, el fondo
-                      y el vector.
+                      Este logotipo no tiene vector: {suArte.motivo} La ficha sí viaja completa, en
+                      el PDF y en el impreso.
                     </span>
                   )}
                 </p>
@@ -344,6 +384,12 @@ export function EntregaADiseno({
                   </button>
                 )}
               </>
+            )}
+
+            {/* LISTO PARA EL NT. Un logotipo del catálogo ya está dado de alta
+             * allá: no hay alta que armar y no se dice nada. */}
+            {altas.length > 0 && altas[i] !== "catalogo" && suArte.estado !== "catalogo" && (
+              <ListoParaElNT alta={altas[i] ?? null} />
             )}
           </article>
         );

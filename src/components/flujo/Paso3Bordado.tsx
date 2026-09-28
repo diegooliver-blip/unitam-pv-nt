@@ -100,10 +100,14 @@ import {
   recordarSalidaDelPortal,
 } from "@/components/flujo/ficha-del-pedido";
 import type { SalidaDelPortal } from "@/components/erp/bordado/portal/PortalDelLogotipo";
-import { declaracionDelArte, type EleccionDelArte } from "@/lib/eleccion-del-arte";
+import type { EleccionDelArte } from "@/lib/eleccion-del-arte";
 import type { AvisoDeEtapa, LogotipoPreparado } from "@/lib/vector/preparar-logotipo";
 import { aroParaLaPosicion, topeDeLaPosicionElegida } from "@/lib/aro-posicion";
-import { sha256DeDataUrl } from "@/lib/evidencia-preview";
+import {
+  arteVectorialPorOmision,
+  eleccionPorOmision,
+  fondoPorOmision,
+} from "@/lib/vector/vector-por-omision";
 import { confirmarMapa } from "@/lib/hilos-mapa";
 import {
   ajustarLogotipo as ajustarALaPosicion,
@@ -2435,18 +2439,9 @@ function artePreparadoDe(r: import("@/lib/logo-imagen").Resultado): ArtePreparad
  * omisión»—, nunca como si una persona las hubiera revisado. «Corregir algo»
  * abre el ajuste de siempre y cualquiera de las cuatro se cambia ahí. */
 
-/** El fondo: se aplica lo que propuso el pipeline y se dice que fue así. */
-function fondoPorOmision(l: LogotipoPreparado): DecisionDeFondo {
-  const e = l.etapas.find((x) => x.id === "quitar-fondo");
-  const quitado = e?.estado === "hecha";
-  const que = e?.que || (quitado ? "Se quitó el fondo." : "No había fondo que quitar.");
-  return {
-    decision: quitado ? "quitado" : "conservado",
-    propuesta: quitado ? "quitar" : "dejar",
-    razon: `Propuesta del sistema aceptada por omisión: ${que}`,
-    siguioPropuesta: true,
-  };
-}
+/* `fondoPorOmision`, `arteVectorialPorOmision` y `eleccionPorOmision` viven en
+ * `@/lib/vector/vector-por-omision`: el cierre los corre también, para volver a
+ * trazar un vector que se perdió en memoria. */
 
 /** Lo que el ajuste escribe en la elección: medida, aro, clave, posición y,
  *  si el ajuste derivó uno de los tres de mostrador, el tamaño. Lo comparten
@@ -2494,85 +2489,6 @@ function medidaAlMaximo(e: {
   const diagonal = Math.hypot(r.final.anchoCm, r.final.altoCm);
   const aro = aroParaLaPosicion(topeDeLaPosicionElegida(r.posicion.clave), diagonal).aro;
   return parcheDelAjuste(r, aro, e.posicion);
-}
-
-/** Versión de quien produjo el arte vectorial del camino automático. */
-const VERSION_DEL_ARTE_AUTOMATICO = "preparar-logotipo/1";
-
-/** El vector que pasó la compuerta, como `ArteVectorial` para Diseño. `null`
- *  si no pasó: entonces viaja «sin vectorizar» y Diseño lo traza. */
-async function arteVectorialPorOmision(
-  l: LogotipoPreparado,
-  fondo: DecisionDeFondo,
-  caja: CajaNormalizada | undefined,
-  medida: { anchoCm?: number | null; altoCm?: number | null } | null,
-): Promise<ArteVectorial | null> {
-  if (!l.vectorOfrecible || !l.compilado) return null;
-  const { arteDesdeCompilado } = await import("@/lib/paquete-arte/desde-compilado");
-  const huella = await sha256DeDataUrl(l.imagenes.original);
-  const arte = arteDesdeCompilado(l.compilado, {
-    sha256Original: huella.hex,
-    codigoLogotipo: null,
-    deteccion: {
-      caja: caja ?? { x: 0, y: 0, w: 1, h: 1 },
-      confianza: l.deteccion.score ?? l.preAnalisis.confianza,
-      /* NADIE LA CONFIRMÓ: la encontró el sistema y se aceptó por omisión. */
-      confirmadaPorPersona: false,
-      texto: null,
-      etiqueta: caja
-        ? `Caja encontrada por el sistema (${l.deteccion.detector === "red" ? "detector de red" : "localizador clásico"}) y aceptada por omisión, sin confirmación en pantalla.`
-        : "El sistema no reportó caja: se declara la foto completa, sin confirmación en pantalla.",
-      marcaTerceros: false,
-    },
-    fondo,
-    ...(l.fidelidad ? { fidelidad: l.fidelidad } : {}),
-    costoUsd: 0,
-    msTotal: Math.round(l.medicion.msTotal),
-    version: VERSION_DEL_ARTE_AUTOMATICO,
-  });
-  const ancho = medida?.anchoCm;
-  const alto = medida?.altoCm;
-  if (!arte || ancho == null || alto == null) return arte;
-  /* La medida del vector es la del bordado, igual que en el portal. */
-  const mm = (cm: number) => Math.round(cm * 100) / 10;
-  return {
-    ...arte,
-    vector: {
-      ...arte.vector,
-      svg: arte.vector.svg.replace(
-        /width="[\d.]+mm" height="[\d.]+mm"/,
-        `width="${mm(ancho)}mm" height="${mm(alto)}mm"`,
-      ),
-      anchoMm: mm(ancho),
-      altoMm: mm(alto),
-    },
-  };
-}
-
-/** La elección del arte que corresponde al vector (o a su falta). */
-function eleccionPorOmision(l: LogotipoPreparado, conVector: boolean): EleccionDelArte {
-  const en = new Date().toISOString();
-  return conVector
-    ? {
-        /* Aprobado POR OMISIÓN: pasó la compuerta de fidelidad y nadie lo
-         * rechazó. «Corregir algo» lo revisa en el portal. */
-        arte: "vector-aprobado",
-        confianzaDelVector: null,
-        veredictoDelVector: null,
-        vectorRechazado: false,
-        png: null,
-        declaracion: null,
-        en,
-      }
-    : {
-        arte: "trazo-fallido",
-        confianzaDelVector: null,
-        veredictoDelVector: null,
-        vectorRechazado: false,
-        png: l.imagenes.final,
-        declaracion: declaracionDelArte("trazo-fallido", null),
-        en,
-      };
 }
 
 const hexDe = (c: { r: number; g: number; b: number }) =>
@@ -3238,17 +3154,28 @@ function Logo({
     onElegir(clave, nombre, false);
   }
 
-  function desdeArchivo(f: File | undefined) {
+  /* LA MISMA PUERTA QUE /logotipo Y EL CELULAR (`normalizarImagen`): HEIC,
+   * PDF, SVG, TIFF y la rotación EXIF llegan al camino automático como el
+   * mismo PNG. Lo que no abre se dice en «De dónde sale», con su motivo. */
+  const [noSeLeyoArchivo, setNoSeLeyoArchivo] = useState<string | null>(null);
+  async function desdeArchivo(f: File | undefined) {
     if (!f) return;
-    const lector = new FileReader();
-    lector.onload = () => {
+    setNoSeLeyoArchivo(null);
+    try {
+      const { normalizarImagen } = await import("@/lib/entrada-de-imagen");
+      const n = await normalizarImagen(f);
       /* PRIMERO SE RETIENE, DESPUÉS SE CONTESTA. Al revés, `onElegir` cierra el
        * paso 3 y desmonta esta pantalla antes de que el arte se enseñe. La foto
        * no se elige cruda: la trabaja el camino automático y elige el recorte. */
       retener();
-      trabajarLaFoto(String(lector.result));
-    };
-    lector.readAsDataURL(f);
+      trabajarLaFoto(n.dataUrl);
+    } catch (e) {
+      setNoSeLeyoArchivo(
+        e instanceof Error && e.name === "ImagenQueNoEntra"
+          ? e.message
+          : motivoNoSePudoLeer(f.name, f.type),
+      );
+    }
   }
 
   if (el.logo) {
@@ -3586,7 +3513,8 @@ function Logo({
         retener();
         setQr(true);
       }}
-      onDeLaTablet={desdeArchivo}
+      onDeLaTablet={(f) => void desdeArchivo(f)}
+      noSePudoLeer={noSeLeyoArchivo}
     />
   );
 }

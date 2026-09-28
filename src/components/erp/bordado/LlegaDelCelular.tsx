@@ -229,10 +229,24 @@ export function LlegaDelCelular({
   /* ── El relevo, después del acuse ───────────────────────────────────── */
   useEffect(() => {
     if (estado !== "llegando" || !recibido) return;
+    /* LA MISMA PUERTA QUE UN ARCHIVO DE LA TABLET. El celular ya normalizó,
+     * pero lo que viaja puede ser WEBP o JPEG (para caber en el relevo): aquí
+     * se vuelve al PNG de trabajo, para que el pipeline reciba lo mismo venga
+     * de donde venga. Si por algo no se puede, se pasa tal cual llegó. */
+    let vivo = true;
+    const normalizado = import("@/lib/entrada-de-imagen")
+      .then(({ normalizarImagen }) => normalizarImagen(recibido.dataUrl, recibido.nombre))
+      .then((n) => n.dataUrl)
+      .catch(() => recibido.dataUrl);
     const id = window.setTimeout(() => {
-      relevo.current(recibido.dataUrl, recibido.nombre);
+      void normalizado.then((dataUrl) => {
+        if (vivo) relevo.current(dataUrl, recibido.nombre);
+      });
     }, ACUSE_MS);
-    return () => window.clearTimeout(id);
+    return () => {
+      vivo = false;
+      window.clearTimeout(id);
+    };
   }, [estado, recibido]);
 
   const vuelta = useMemo(

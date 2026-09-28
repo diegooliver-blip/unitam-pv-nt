@@ -19,6 +19,7 @@
  * de firma lo imprime como PENDIENTE. Un campo opcional se olvida; un `null`
  * obligatorio hay que contestarlo.
  */
+import type { AltaDeLogotipoNT } from "@/lib/alta-nt/contrato";
 import type { Encabezado, Entrega, Opciones, Partida } from "@/lib/calculo";
 import type { ArteVectorial } from "@/lib/arte-vectorial";
 import type { FichaLogotipo } from "@/lib/ficha-logotipo";
@@ -75,6 +76,10 @@ export type LogotipoDelPdf = {
    *  catálogo nunca lo tuvo. En los dos casos la sección lo DICE con una
    *  línea; nunca pone una imagen de relleno. */
   proceso?: ProcesoDelArte | null;
+  /** EL ALTA PARA EL NT de este logotipo (`alta-nt/armar.ts`): lista para
+   *  mandarse cuando el endpoint exista. Ausente = `null`: un logotipo del
+   *  catálogo ya está en el NT, o el cierre todavía la está preparando. */
+  altaNT?: AltaDeLogotipoNT | null;
 };
 
 /* CÓMO SE TRABAJÓ LA IMAGEN DEL CLIENTE.

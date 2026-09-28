@@ -64,3 +64,6 @@ playwright-report
 #   node scripts/generar-clientes.mjs --excel="<ruta fuera del repo>"
 /logos_norte.xlsx
 /datos-reales/excel/logos_norte.xlsx
+
+# Buzón del ERP: los CSV crudos no se versionan; lo que entra es el JSON que escribe `npm run datos:importar`.
+datos-reales/importar/*.csv

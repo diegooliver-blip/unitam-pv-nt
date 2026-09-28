@@ -25,11 +25,22 @@ import { DescargaPdf } from "@/components/flujo/DescargaPdf";
 import { EntregaADiseno } from "@/components/flujo/EntregaADiseno";
 import {
   arteConAjuste,
+  arteDelLogotipo,
+  claveDeArte,
   decisionesDe,
   fichasConArte,
+  marcarReconstruccion,
+  podarDecisiones,
+  recordarArteVectorial,
+  recordarEleccionDelArte,
   useDecisionesDelArte,
+  type ArteParaDiseno,
 } from "@/components/flujo/ficha-del-pedido";
 import type { EntradaDelPdf } from "@/lib/pdf/entrada";
+import { armarAltaDelLogotipo, entradaDesdeEleccion } from "@/lib/alta-nt/armar";
+import type { AltaDeLogotipoNT, ImagenDelAlta } from "@/lib/alta-nt/contrato";
+import { imagenParaElNT } from "@/lib/alta-nt/imagen";
+import { tecnicaDelCompilador } from "@/components/erp/AjustarLogotipo";
 import { POSICIONES_PREVIA } from "@/lib/bordado";
 import {
   armarEvidencia,
@@ -84,6 +95,10 @@ import {
   type ClaveFormaPago,
   type Pago,
 } from "@/lib/pago";
+
+/** El cierre está (o va a estar) volviendo a trazar el vector de este arte. */
+const esperandoVector = (a: ArteParaDiseno): boolean =>
+  a.estado === "preparando" || (a.estado === "sin-portal" && a.reconstruible);
 
 export function Paso4Cerrar({
   onAtras,
@@ -518,6 +533,116 @@ export function Paso4Cerrar({
   const fichas = useMemo(() => conArte.map((f) => f.ficha), [conArte]);
   const artes = useMemo(() => conArte.map((f) => f.arte), [conArte]);
 
+  /* ── EL VECTOR QUE SE PERDIÓ, SE VUELVE A TRAZAR ─────────────────────────
+   *
+   * El vector del camino automático vive en memoria (`ficha-del-pedido.ts`)
+   * y una recarga o un borrador retomado lo pierden aunque la foto siga en el
+   * pedido. Aquí se vuelve a correr LA MISMA cuenta del camino automático
+   * (`vectorAutomatico`) sobre esa foto, sin pedirle nada a nadie: el cierre
+   * dice «preparando el vector» mientras tanto. Si el trazo no sale, se anota
+   * `null` y la pantalla dice «sin vectorizar» con su motivo, que es la
+   * verdad.
+   *
+   * UNA VEZ POR ARTE: la clave es la del arte, no la del lugar, y el mismo
+   * emblema a dos tamaños se traza una sola vez —el otro lo toma por arte—.
+   * El pipeline entra con `import()`: el cierre no lo carga si no hace falta. */
+  const retrazados = useRef<Set<string>>(new Set());
+  useEffect(() => {
+    podarDecisiones(partidas.map((p) => p.id));
+  }, [partidas]);
+  useEffect(() => {
+    for (const { arte, logotipo } of conArte) {
+      if (arte.estado !== "sin-portal" || !arte.reconstruible) continue;
+      const clave = claveDeArte(logotipo.eleccion);
+      const uso = logotipo.usos[0];
+      const foto =
+        logotipo.usos.map((u) => u.eleccion.arte?.proceso?.recibida).find(Boolean) ??
+        arteDelLogotipo(logotipo.eleccion);
+      if (retrazados.current.has(clave) || !uso || !foto) continue;
+      retrazados.current.add(clave);
+      marcarReconstruccion(clave, true);
+      const medida = arteConAjuste(logotipo.eleccion);
+      void (async () => {
+        try {
+          const { vectorAutomatico } = await import("@/lib/vector/vector-por-omision");
+          const r = await vectorAutomatico(foto, uso.posicion, medida);
+          if (r.eleccion) recordarEleccionDelArte(uso.partida.id, uso.posicion, r.eleccion);
+          recordarArteVectorial(uso.partida.id, uso.posicion, r.vector);
+        } catch {
+          /* La foto no se pudo leer: «sin vectorizar», dicho, no un silencio. */
+          recordarArteVectorial(uso.partida.id, uso.posicion, null);
+        } finally {
+          marcarReconstruccion(clave, false);
+        }
+      })();
+    }
+  }, [conArte]);
+
+  /* ── EL ALTA PARA EL NT, DE CADA LOGOTIPO ────────────────────────────────
+   *
+   * Todo logotipo con arte sale del cierre con su alta armada: el JPG de 350
+   * px del arte trabajado, la medida, el aro, la clave de tamaño, los hilos y
+   * el contorno, con las reglas del ERP ya corridas. Es el MISMO armador que
+   * /logotipo (`alta-nt/armar.ts`), así que el mismo arte da la misma alta en
+   * los dos lados. Se arma DESPUÉS de que el vector se vuelve a trazar: un
+   * logotipo que todavía está «preparando» no se da por listo a medias.
+   *
+   * Viaja con el pedido (`entradaDelPdf.logotipos[].altaNT`) para mandarse el
+   * día que el endpoint exista; hoy no se manda a ningún lado. */
+  const [jpgs, setJpgs] = useState<Record<string, { img: ImagenDelAlta | null; fallo?: string }>>(
+    {},
+  );
+  const jpgPedidos = useRef<Set<string>>(new Set());
+  useEffect(() => {
+    for (const { arte, logotipo } of conArte) {
+      if (arte.estado === "catalogo" || esperandoVector(arte)) continue;
+      const png = arteDelLogotipo(logotipo.eleccion);
+      const clave = claveDeArte(logotipo.eleccion);
+      if (!png || jpgPedidos.current.has(clave)) continue;
+      jpgPedidos.current.add(clave);
+      imagenParaElNT(png).then(
+        (img) => setJpgs((m) => ({ ...m, [clave]: { img } })),
+        (err: unknown) =>
+          setJpgs((m) => ({
+            ...m,
+            [clave]: {
+              img: null,
+              fallo: `No se pudo preparar el JPG del NT: ${err instanceof Error ? err.message : String(err)}`,
+            },
+          })),
+      );
+    }
+  }, [conArte]);
+  const altasNT = useMemo<(AltaDeLogotipoNT | null | "catalogo")[]>(
+    () =>
+      conArte.map(({ arte, logotipo }) => {
+        if (arte.estado === "catalogo") return "catalogo";
+        if (esperandoVector(arte)) return null;
+        const png = arteDelLogotipo(logotipo.eleccion);
+        const jpg = jpgs[claveDeArte(logotipo.eleccion)];
+        if (png && !jpg) return null;
+        const notas = [
+          ...new Set(logotipo.usos.map((u) => (u.eleccion.nota ?? "").trim()).filter(Boolean)),
+        ];
+        return armarAltaDelLogotipo(
+          entradaDesdeEleccion(logotipo.eleccion, {
+            cliente: {
+              clave: e.clienteClave,
+              esMostrador: esMostrador(e.rfc) || e.tipoPersona === "mostrador",
+            },
+            sucursal: e.sucursal,
+            usuario: e.agente,
+            tipo: tecnicaDelCompilador(logotipo.eleccion.tipo),
+            imagen: jpg?.img ?? null,
+            motivoSinImagen:
+              jpg?.fallo ?? "El pedido no guarda el arte trabajado de este logotipo.",
+            ...(notas.length ? { observacion: notas.join(" · ") } : {}),
+          }),
+        );
+      }),
+    [conArte, jpgs, e],
+  );
+
   /* ── EL DOCUMENTO QUE SE LLEVA EL CLIENTE ────────────────────────────────
    *
    * LO QUE NO EXISTE VA EN `null` Y EL PDF LO IMPRIME COMO PENDIENTE. El
@@ -560,8 +685,10 @@ export function Paso4Cerrar({
        * lo que de verdad se trazó. Sigue en `null` cuando no hubo vector —ruta
        * de escape, o un arte que no pasó por el portal—, y ahí el documento lo
        * imprime como pendiente en vez de callarlo. */
-      logotipos: conArte.map(({ ficha, arte, proceso }) => ({
+      logotipos: conArte.map(({ ficha, arte, proceso }, i) => ({
         ficha,
+        /* El alta para el NT, lista para mandarse cuando haya endpoint. */
+        altaNT: typeof altasNT[i] === "object" ? altasNT[i] : null,
         arte: arte.estado === "vector" ? arte.arte : null,
         /* Lo que llegó, cómo quedó y cómo se va a bordar: la sección de la
          * transformación lo imprime; sin proceso, lo dice con una línea. */
@@ -586,6 +713,7 @@ export function Paso4Cerrar({
     consentimiento,
     firma,
     conArte,
+    altasNT,
   ]);
 
   /* AL LEVANTAR, EL FOLIO SE VE (auditoría B8). «Levantar el pedido» está al
@@ -675,7 +803,13 @@ export function Paso4Cerrar({
            * la pantalla —el último es «Siguiente cliente»— y lo que se lee
            * después de la salida no se lee. Con un pedido sin logotipo no se
            * dibuja nada. */}
-          <EntregaADiseno fichas={fichas} artes={artes} cliente={e.cliente} folio={folio} />
+          <EntregaADiseno
+            fichas={fichas}
+            artes={artes}
+            altas={altasNT}
+            cliente={e.cliente}
+            folio={folio}
+          />
 
           <div
             className="entra-escena mt-5 flex flex-wrap gap-2"

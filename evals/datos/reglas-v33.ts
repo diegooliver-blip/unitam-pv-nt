@@ -5,10 +5,14 @@ import {
   asignarHilo,
   buscarHilo,
   confianzaDe,
+  deltaE2000,
+  deltaE2000Lab,
+  fundirMezclas,
+  DELTA_E_MEZCLA,
+  type Lab,
   confirmarMapa,
   conPaso,
   deshacer,
-  distanciaPerceptual,
   faltaParaConfirmar,
   hilosParaElNt,
   historialNuevo,
@@ -89,9 +93,11 @@ comprobar(
   sugerirHilos(tresColores, []).every((s) => s.hilo == null),
 );
 
-/* El emparejamiento tiene que dar EL MISMO hilo que daría el ERP
- * (`ColorHilo.FindClosestColorByRGB`: euclidiana en RGB crudo). Si algún día
- * deja de coincidir, esta prueba es la que avisa. */
+/* CAMBIO INTENCIONAL (2026-09-27). Antes esta prueba exigía que la propuesta
+ * fuera la del ERP (`ColorHilo.FindClosestColorByRGB`, RGB crudo). Ahora se
+ * propone en ΔE00 y lo que se exige es que la elección del ERP se siga
+ * calculando y quede auditable: en `hiloErp` siempre, y en el área como
+ * `claveErp` cuando no coincide. */
 const masCercanoEnRgbCrudo = (c: Rgb) =>
   [...CATALOGO_DEMO].sort((a, b) => {
     const p = (h: string) => {
@@ -101,9 +107,84 @@ const masCercanoEnRgbCrudo = (c: Rgb) =>
     return distanciaRgb(p(a.rgb), c) - distanciaRgb(p(b.rgb), c);
   })[0]!;
 comprobar(
-  "la sugerencia coincide con la del ERP (RGB crudo), no con una 'mejor'",
-  sugeridos.every((s, i) => s.hilo!.clave === masCercanoEnRgbCrudo(tresColores[i]!.color).clave),
+  "la elección del ERP (RGB crudo) se sigue calculando junto a la propuesta",
+  sugeridos.every((s, i) => s.hiloErp?.clave === masCercanoEnRgbCrudo(tresColores[i]!.color).clave),
 );
+/* Un azul marino oscuro: el ERP lo manda a Negro 1000; en ΔE00 queda más cerca
+ * del Azul 1026. */
+const marino = sugerirHilos([tono({ r: 0, g: 32, b: 64 })], CATALOGO_DEMO);
+comprobar(
+  "se propone el hilo más cercano en ΔE00, no el del RGB crudo",
+  marino[0]!.hilo?.clave === "1026" && marino[0]!.hiloErp?.clave === "1000",
+  `${marino[0]!.hilo?.clave} / ERP ${marino[0]!.hiloErp?.clave}`,
+);
+const areaMarino = mapaDesdeSugerencias(marino, true).areas[0]!;
+comprobar(
+  "cuando difieren, el área anota la clave del ERP",
+  areaMarino.hiloClave === "1026" && areaMarino.claveErp === "1000",
+);
+comprobar(
+  "cuando coinciden, no se anota nada",
+  mapaDesdeSugerencias(sugeridos, true).areas.every((a) => a.claveErp === undefined),
+);
+
+/* ── CIEDE2000 · los pares de prueba publicados ─────────────────────────────
+ * Sharma, Wu y Dalal, Color Res. Appl. 30 (2005), tabla 1 (pares 1, 2, 3, 7,
+ * 8, 13, 14, 15, 17, 19, 20, 24, 25, 26, 34). Cubren las ramas delicadas: el
+ * promedio de matiz que cruza 0°/360°, croma cero y luminosidad casi negra. */
+console.log("\nCIEDE2000 contra Sharma 2005");
+const paresSharma: [Lab, Lab, number][] = [
+  [[50, 2.6772, -79.7751], [50, 0, -82.7485], 2.0425],
+  [[50, 3.1571, -77.2803], [50, 0, -82.7485], 2.8615],
+  [[50, 2.8361, -74.02], [50, 0, -82.7485], 3.4412],
+  [[50, 0, 0], [50, -1, 2], 2.3669],
+  [[50, -1, 2], [50, 0, 0], 2.3669],
+  [[50, 2.49, -0.001], [50, -2.49, 0.0009], 7.1792],
+  [[50, 2.49, -0.001], [50, -2.49, 0.001], 7.1792],
+  [[50, 2.49, -0.001], [50, -2.49, 0.0011], 7.2195],
+  [[50, -0.001, 2.49], [50, 0.0009, -2.49], 4.8045],
+  [[50, 2.5, 0], [50, 0, -2.5], 4.3065],
+  [[50, 2.5, 0], [73, 25, -18], 27.1492],
+  [[50, 2.5, 0], [50, 3.1736, 0.5854], 1.0],
+  [[60.2574, -34.0099, 36.2677], [60.4626, -34.1751, 39.4387], 1.2644],
+  [[63.0109, -31.0961, -5.8663], [62.8187, -29.7946, -4.0864], 1.263],
+  [[2.0776, 0.0795, -1.135], [0.9033, -0.0636, -0.5514], 0.9082],
+];
+for (const [p, q, esperado] of paresSharma) {
+  const d = deltaE2000Lab(p, q);
+  comprobar(
+    `ΔE00 (${p.join(", ")}) · (${q.join(", ")}) = ${esperado}`,
+    Math.abs(d - esperado) <= 1e-4,
+    d.toFixed(5),
+  );
+}
+
+/* ── El antialiasing no es un color ───────────────────────────────────────── */
+console.log("\nMezclas de antialiasing");
+const rojoAzulYFranja = fundirMezclas([
+  tono({ r: 196, g: 30, b: 42 }, 1000),
+  tono({ r: 28, g: 58, b: 122 }, 800),
+  tono({ r: 112, g: 44, b: 82 }, 60),
+]);
+comprobar(
+  "la franja morada entre un rojo y un azul se suma a uno de los dos",
+  rojoAzulYFranja.length === 2 && rojoAzulYFranja.reduce((s, t) => s + t.poblacion, 0) === 1860,
+  rojoAzulYFranja.map((t) => t.poblacion).join(", "),
+);
+comprobar(
+  "un tercer color que no es mezcla de los otros dos se queda",
+  fundirMezclas([
+    tono({ r: 196, g: 30, b: 42 }, 1000),
+    tono({ r: 28, g: 58, b: 122 }, 800),
+    tono({ r: 28, g: 122, b: 66 }, 60),
+  ]).length === 3,
+);
+comprobar(
+  "los dos tonos más poblados nunca se funden",
+  fundirMezclas([tono({ r: 196, g: 30, b: 42 }, 1000), tono({ r: 112, g: 44, b: 82 }, 900)])
+    .length === 2,
+);
+comprobar("el umbral de mezcla es una constante con nombre", DELTA_E_MEZCLA > 0);
 
 /* ── Agrupación de tonos: un degradado no son cuarenta hilos ─────────────── */
 console.log("\nAgrupación de tonos");
@@ -182,12 +263,12 @@ const rojo = { r: 196, g: 30, b: 42 };
 const naranja = { r: 232, g: 119, b: 34 };
 comprobar(
   "rojo contra naranja queda por encima del umbral de 'otro color'",
-  distanciaPerceptual(rojo, naranja) > DELTA_E_OTRO_COLOR,
-  `ΔE ${distanciaPerceptual(rojo, naranja).toFixed(1)}`,
+  deltaE2000(rojo, naranja) > DELTA_E_OTRO_COLOR,
+  `ΔE00 ${deltaE2000(rojo, naranja).toFixed(1)}`,
 );
 comprobar(
   "esa distancia se clasifica como baja confianza",
-  confianzaDe(distanciaPerceptual(rojo, naranja)) === "baja",
+  confianzaDe(deltaE2000(rojo, naranja)) === "baja",
 );
 
 /* ── R50 · la herramienta manual ────────────────────────────────────────── */
@@ -436,6 +517,53 @@ comprobar(
   fichaLimpia.pendientes.map((p) => p.id).join(", "),
 );
 comprobar("las áreas a revisar se detectan por confianza", areasARevisar(mapa).length >= 0);
+
+/* Con el muestrario de prueba, «lejos del color del arte» va DENTRO del aviso
+ * del catálogo; con el catálogo real, es su propio pendiente. */
+const lejano = confirmarMapa(
+  mapaDesdeSugerencias(
+    sugerirHilos(
+      [tono({ r: 0, g: 200, b: 0 }, 900), tono({ r: 196, g: 30, b: 42 }, 100)],
+      CATALOGO_DEMO,
+    ),
+    true,
+  ),
+);
+comprobar("un verde puro queda lejos del muestrario", areasARevisar(lejano).length === 1);
+const fichaDemo = armarFicha({ codigo: "1", tecnica: "bordado", posiciones: [], mapa: lejano });
+const avisoDemo = fichaDemo.pendientes.find((p) => p.id === "catalogo-hilos-demo");
+comprobar(
+  "con el muestrario de prueba, las áreas lejanas se cuentan en el aviso del catálogo",
+  !!avisoDemo &&
+    /1 área\(s\)/.test(avisoDemo.que) &&
+    !fichaDemo.pendientes.some((p) => p.id === "hilos-de-baja-confianza"),
+  avisoDemo?.que ?? "",
+);
+comprobar(
+  "el aviso del catálogo dice que claves y nombres son reales y que falta el RGB",
+  !!avisoDemo && /reales/.test(avisoDemo.que) && /RGB de pvcatcolor/.test(avisoDemo.que),
+);
+comprobar(
+  "con el catálogo real, las áreas lejanas vuelven a ser su propio pendiente",
+  armarFicha({
+    codigo: "1",
+    tecnica: "bordado",
+    posiciones: [],
+    mapa: { ...lejano, catalogoDemo: false },
+  }).pendientes.some((p) => p.id === "hilos-de-baja-confianza"),
+);
+comprobar(
+  "un área lejana de menos del 5 % de la tinta no sube como pendiente",
+  areasARevisar(
+    mapaDesdeSugerencias(
+      sugerirHilos(
+        [tono({ r: 196, g: 30, b: 42 }, 990), tono({ r: 0, g: 200, b: 0 }, 10)],
+        CATALOGO_DEMO,
+      ),
+      true,
+    ),
+  ).length === 0,
+);
 
 /* ── El cargo de digitalización: dos números, uno correcto por sitio ─────── */
 

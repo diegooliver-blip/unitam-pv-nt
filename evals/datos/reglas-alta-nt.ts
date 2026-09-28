@@ -1,0 +1,725 @@
+import sharp from "sharp";
+import {
+  armarAltaDelLogotipo,
+  entradaDesdeEleccion,
+  entradaDesdeResultado,
+  xmlDeHilos,
+  type ContextoDelAlta,
+} from "@/lib/alta-nt/armar";
+import {
+  CONTRATO_DEL_ALTA,
+  conValor,
+  esPendiente,
+  leerCabecera,
+  nombreDelArchivo,
+  validarAlta,
+  type AltaDeLogotipoNT,
+  type ImagenDelAlta,
+} from "@/lib/alta-nt/contrato";
+import {
+  MENSAJE_NO_CONECTADO,
+  PuertoHttp,
+  PuertoSimulado,
+  payloadDelAlta,
+} from "@/lib/alta-nt/puerto";
+import { SE_PUEDE_EMPAREJAR } from "@/lib/catalogo-hilos";
+import { ELECCION_INICIAL, type Eleccion } from "@/lib/calculo";
+import {
+  CALIDAD_JPEG,
+  FONDO_AL_APLANAR,
+  LADO_DEL_ARCHIVO_DEL_ERP,
+  medidaParaElErp,
+} from "@/lib/formato-para-el-erp";
+import { LARGOS } from "@/lib/logo-alta";
+import type { Hilo, Punto, Segmento } from "@/lib/logo-compilador";
+import type { Resultado } from "@/lib/logo-imagen";
+import { fueRechazado, simularAlta, type BaseSimulada } from "@/lib/nt-simulacro";
+
+/* EL ALTA PARA EL NT · un contrato, un armador, dos caminos que convergen.
+ *
+ * Prueba `src/lib/alta-nt/`: que cada campo respete su tipo y su largo del
+ * T-SQL (`contrato-logotipo-nt.md` §2), que el JPG sea JPG opaco de 350 px de
+ * lado mayor, que /logotipo y el pedido den LA MISMA alta del mismo arte, que
+ * lo pendiente nunca llegue relleno y que el cliente mostrador se rechace. */
+
+let fallas = 0;
+function comprobar(que: string, ok: boolean, detalle = "") {
+  console.log(`${ok ? "  ok  " : " FALLA"}  ${que}${detalle ? ` — ${detalle}` : ""}`);
+  if (!ok) fallas += 1;
+}
+
+/* ── El mismo arte, dicho de las dos maneras ─────────────────────────────── */
+
+const vertices: Punto[] = [
+  { x: 0, y: 0 },
+  { x: 100, y: 0 },
+  { x: 100, y: 80 },
+  { x: 0, y: 80 },
+];
+const segmentos: Segmento[] = vertices.map((ini, i) => ({ ini, fin: vertices[(i + 1) % 4]! }));
+const hilos: Hilo[] = [
+  { clave: "1018", nombre: "Rojo", rgb: "rgb(200, 20, 20)" },
+  { clave: "1002", nombre: "Blanco", rgb: "rgb(250, 250, 250)" },
+];
+
+/** Un JPG real, hecho como lo hace `aArchivoDelErp`: aplanado sobre blanco,
+ *  reducido a 350 sin ampliar, calidad 0.92. */
+async function jpgDesde(ancho: number, alto: number, lado?: number): Promise<ImagenDelAlta> {
+  const png = await sharp({
+    create: {
+      width: ancho,
+      height: alto,
+      channels: 4,
+      background: { r: 200, g: 20, b: 20, alpha: 0.5 },
+    },
+  })
+    .png()
+    .toBuffer();
+  const m = lado
+    ? { ancho: lado, alto: Math.round((alto * lado) / ancho) }
+    : medidaParaElErp(ancho, alto);
+  const jpg = await sharp(png)
+    .flatten({ background: FONDO_AL_APLANAR })
+    .resize(m.ancho, m.alto)
+    .jpeg({ quality: Math.round(CALIDAD_JPEG * 100) })
+    .toBuffer();
+  return {
+    mime: "image/jpeg",
+    base64: jpg.toString("base64"),
+    anchoPx: m.ancho,
+    altoPx: m.alto,
+    origen: { anchoPx: ancho, altoPx: alto },
+  };
+}
+
+const imagen = await jpgDesde(800, 640);
+
+const resultado = {
+  original: "data:image/png;base64,AAAA",
+  tipo: 1,
+  descripcion: "MANTENIMIENTO Y MONTAJE",
+  lista: null,
+  vertices,
+  segmentos,
+  anchoCm: 4,
+  altoCm: 3,
+  idTamano: 4,
+  hilos,
+  confianza: 0.9,
+  dudas: [],
+  bitacora: [],
+  encargos: null,
+  ajustado: null,
+  verticesTrazados: vertices,
+  encaje: null,
+  bordado: null,
+  aro: 5.5,
+  reparos: [],
+  claveTamano: null,
+  opcionTamano: null,
+  preAnalisis: null,
+} as unknown as Resultado;
+
+const eleccion: Eleccion = {
+  ...ELECCION_INICIAL,
+  logo: "ARTE-CLIENTE",
+  logoNombre: "data:image/png;base64,AAAA",
+  arteDelCliente: true,
+  tipo: "Bordado",
+  arte: {
+    aro: 5.5,
+    anchoCm: 4,
+    altoCm: 3,
+    vertices,
+    segmentos,
+    claveTamano: "",
+    confianza: 0.9,
+    anchoPx: 800,
+    altoPx: 640,
+  },
+  mapaHilos: {
+    confirmado: true,
+    catalogoDemo: !SE_PUEDE_EMPAREJAR,
+    areas: hilos.map((h, i) => ({
+      id: `area-${i + 1}`,
+      color: { r: 0, g: 0, b: 0 },
+      poblacion: 0.5,
+      hiloClave: h.clave,
+      hiloNombre: h.nombre,
+      hiloRgb: h.rgb,
+      origen: "sugerido" as const,
+      confianza: null,
+      deltaE: null,
+    })),
+  },
+};
+
+const ctx: ContextoDelAlta = {
+  cliente: { clave: "C01234", esMostrador: false },
+  sucursal: "PRUEBAS",
+  usuario: "MOSTRADOR",
+  imagen,
+  descripcion: "MANTENIMIENTO Y MONTAJE",
+};
+
+const desdeLogotipo = armarAltaDelLogotipo(
+  entradaDesdeResultado(resultado, { ...ctx, tecnica: "Bordado" }),
+);
+const desdePedido = armarAltaDelLogotipo(entradaDesdeEleccion(eleccion, { ...ctx, tipo: 1 }));
+
+console.log("\n— Los dos caminos convergen —");
+comprobar(
+  "el mismo arte da la MISMA alta desde /logotipo y desde el pedido",
+  JSON.stringify(desdeLogotipo) === JSON.stringify(desdePedido),
+);
+comprobar(
+  "y la misma llave de idempotencia",
+  desdeLogotipo.contexto.idempotencia === desdePedido.contexto.idempotencia &&
+    /^[0-9a-f]{16}$/.test(desdeLogotipo.contexto.idempotencia),
+);
+comprobar(
+  "armar es determinista: dos veces, lo mismo",
+  JSON.stringify(
+    armarAltaDelLogotipo(entradaDesdeResultado(resultado, { ...ctx, tecnica: "Bordado" })),
+  ) === JSON.stringify(desdeLogotipo),
+);
+const otraImagen = await jpgDesde(700, 640);
+comprobar(
+  "otra imagen, otra llave",
+  armarAltaDelLogotipo(
+    entradaDesdeResultado(resultado, { ...ctx, tecnica: "Bordado", imagen: otraImagen }),
+  ).contexto.idempotencia !== desdeLogotipo.contexto.idempotencia,
+);
+const conClave = armarAltaDelLogotipo(
+  entradaDesdeEleccion(
+    { ...eleccion, arte: { ...eleccion.arte!, claveTamano: "LGX" } },
+    { ...ctx, tipo: 1 },
+  ),
+);
+comprobar(
+  "una clave de tamaño ya elegida se respeta tal cual",
+  !esPendiente(conClave.parametros.cvetamano) && conClave.parametros.cvetamano.valor === "LGX",
+);
+comprobar(
+  "y sin clave elegida, el armador la resuelve con clave-tamano.ts o la deja pendiente con su motivo",
+  esPendiente(desdeLogotipo.parametros.cvetamano)
+    ? desdeLogotipo.parametros.cvetamano.motivo.length > 0
+    : desdeLogotipo.parametros.cvetamano.valor.length > 0,
+);
+
+console.log("\n— Cada campo, contra su tipo y su largo del T-SQL —");
+const nombres = CONTRATO_DEL_ALTA.map((r) => r.campo);
+comprobar("el contrato tiene los 25 parámetros de Spu_SolLogInsertaNvoLog", nombres.length === 25);
+comprobar(
+  "y el alta trae exactamente esos 25, ni uno más",
+  JSON.stringify(Object.keys(desdeLogotipo.parametros).sort()) ===
+    JSON.stringify([...nombres].sort()),
+);
+comprobar(
+  "numerados 1..25 en el orden del contrato",
+  CONTRATO_DEL_ALTA.every((r, i) => r.n === i + 1),
+);
+const largoDe = (c: string) => {
+  const r = CONTRATO_DEL_ALTA.find((x) => x.campo === c)!;
+  return r.sql.tipo === "varchar" ? r.sql.largo : null;
+};
+const esperados: Record<string, number> = {
+  descripcion: 60,
+  cve_cte: 15,
+  cve_sucursal: 15,
+  tipologo: 50,
+  tamano: 80,
+  agente: 15,
+  ancho: 15,
+  alto: 15,
+  cve_tipotela: 16,
+  art: 17,
+  num_hilos: 2,
+  qgenera: 15,
+  observacion: 8000,
+  cvetamano: 15,
+  cve_logotipo: 15,
+  tipo: 1,
+  correo: 100,
+  duplica: 15,
+  colorRibete: 8,
+};
+for (const [c, n] of Object.entries(esperados)) {
+  comprobar(`${c} es varchar(${n})`, largoDe(c) === n);
+}
+comprobar(
+  "tieneImagen int, celular numeric(18,0), opcionTamano int nulo, idTipoVinil tinyint, los dos XML",
+  JSON.stringify(
+    ["tieneImagen", "celular", "opcionTamano", "idTipoVinil", "xmlPosiciones", "xmlContorno"].map(
+      (c) => CONTRATO_DEL_ALTA.find((r) => r.campo === c)!.sql,
+    ),
+  ) ===
+    JSON.stringify([
+      { tipo: "int" },
+      { tipo: "numeric", precision: 18, escala: 0 },
+      { tipo: "int", nulo: true },
+      { tipo: "tinyint" },
+      { tipo: "xml" },
+      { tipo: "xml" },
+    ]),
+);
+comprobar(
+  "los largos del contrato y los de logo-alta.ts no se separan",
+  Object.entries(LARGOS).every(([k, n]) => largoDe(k === "Observacion" ? "observacion" : k) === n),
+);
+comprobar(
+  "cve_logotipo es de SALIDA y viaja en null: la clave la genera el servidor",
+  desdeLogotipo.parametros.cve_logotipo === null &&
+    CONTRATO_DEL_ALTA.find((r) => r.campo === "cve_logotipo")!.direccion === "salida",
+);
+comprobar(
+  "ancho y alto con dos decimales, como texto",
+  !esPendiente(desdeLogotipo.parametros.ancho) &&
+    desdeLogotipo.parametros.ancho.valor === "4.00" &&
+    !esPendiente(desdeLogotipo.parametros.alto) &&
+    desdeLogotipo.parametros.alto.valor === "3.00",
+);
+comprobar(
+  "num_hilos es el CONTEO",
+  !esPendiente(desdeLogotipo.parametros.num_hilos) &&
+    desdeLogotipo.parametros.num_hilos.valor === "2",
+);
+comprobar(
+  "tipo es la constante N",
+  !esPendiente(desdeLogotipo.parametros.tipo) && desdeLogotipo.parametros.tipo.valor === "N",
+);
+comprobar(
+  "el contorno viaja como Partidas con puntos",
+  !esPendiente(desdeLogotipo.parametros.xmlContorno) &&
+    (desdeLogotipo.parametros.xmlContorno.valor.match(/<Partida /g) ?? []).length === 4,
+);
+comprobar(
+  "los hilos como <Hilos><Hilo ClaveHilo NumeroHilo/></Hilos>",
+  xmlDeHilos(hilos) ===
+    '<Hilos><Hilo ClaveHilo="1018" NumeroHilo="1" /><Hilo ClaveHilo="1002" NumeroHilo="2" /></Hilos>',
+);
+
+const v0 = validarAlta(desdeLogotipo);
+comprobar(
+  "un alta bien armada no trae errores",
+  v0.errores.length === 0,
+  JSON.stringify(v0.errores),
+);
+
+const con = (f: (a: AltaDeLogotipoNT) => void): AltaDeLogotipoNT => {
+  const a = structuredClone(desdeLogotipo);
+  f(a);
+  return a;
+};
+const errores = (a: AltaDeLogotipoNT) => validarAlta(a).errores;
+
+comprobar(
+  "61 caracteres de descripción desbordan varchar(60)",
+  errores(con((a) => (a.parametros.descripcion = conValor("X".repeat(61))))).some(
+    (e) => e.tipo === "desborda" && e.campo === "descripcion" && e.largo === 60 && e.tiene === 61,
+  ),
+);
+comprobar(
+  "60 caben",
+  !errores(con((a) => (a.parametros.descripcion = conValor("X".repeat(60))))).some(
+    (e) => e.tipo === "desborda",
+  ),
+);
+comprobar(
+  "una observación de 8001 desborda varchar(8000)",
+  errores(con((a) => (a.parametros.observacion = conValor("o".repeat(8001))))).some(
+    (e) => e.tipo === "desborda" && e.campo === "observacion",
+  ),
+);
+const cien = Array.from({ length: 100 }, (_, i) => ({ clave: `H${i}`, nombre: "", rgb: "" }));
+comprobar(
+  "100 hilos no caben en num_hilos varchar(2): lo dice el armador, no lo trunca",
+  errores(
+    armarAltaDelLogotipo(
+      entradaDesdeResultado({ ...resultado, hilos: cien }, { ...ctx, tecnica: "Bordado" }),
+    ),
+  ).some((e) => e.tipo === "desborda" && e.campo === "num_hilos"),
+);
+comprobar(
+  "una clave de sucursal de 16 desborda varchar(15)",
+  errores(con((a) => (a.parametros.cve_sucursal = conValor("S".repeat(16))))).some(
+    (e) => e.tipo === "desborda" && e.campo === "cve_sucursal",
+  ),
+);
+comprobar(
+  "celular fuera de numeric(18,0) es error de tipo",
+  errores(con((a) => (a.parametros.celular = conValor(1e19)))).some(
+    (e) => e.tipo === "tipo-sql" && e.campo === "celular",
+  ),
+);
+comprobar(
+  "idTipoVinil 256 no cabe en tinyint",
+  errores(con((a) => (a.parametros.idTipoVinil = conValor(256)))).some(
+    (e) => e.tipo === "tipo-sql" && e.campo === "idTipoVinil",
+  ),
+);
+comprobar(
+  "opcionTamano acepta null",
+  !errores(con((a) => (a.parametros.opcionTamano = conValor(null)))).some(
+    (e) => e.campo === "opcionTamano",
+  ),
+);
+comprobar(
+  "mandar una cve_logotipo es error: es de salida",
+  errores(
+    con(
+      (a) =>
+        ((a.parametros as unknown as Record<string, unknown>)["cve_logotipo"] = conValor("25377")),
+    ),
+  ).some((e) => e.campo === "cve_logotipo"),
+);
+comprobar(
+  "sin descripción falta, y no se repite como regla del ERP",
+  (() => {
+    const es = errores(
+      armarAltaDelLogotipo(entradaDesdeEleccion(eleccion, { ...ctx, tipo: 1, descripcion: "" })),
+    );
+    return (
+      es.some((e) => e.tipo === "falta" && e.campo === "descripcion") &&
+      !es.some((e) => e.tipo === "regla-erp" && e.id === "sin-nombre")
+    );
+  })(),
+);
+comprobar(
+  "sin cliente falta cve_cte",
+  errores(
+    armarAltaDelLogotipo(
+      entradaDesdeEleccion(eleccion, {
+        ...ctx,
+        tipo: 1,
+        cliente: { clave: "", esMostrador: false },
+      }),
+    ),
+  ).some((e) => e.tipo === "falta" && e.campo === "cve_cte"),
+);
+comprobar(
+  "sin contorno no pasa",
+  errores(
+    armarAltaDelLogotipo(
+      entradaDesdeEleccion(
+        { ...eleccion, arte: { ...eleccion.arte!, segmentos: [] } },
+        { ...ctx, tipo: 1 },
+      ),
+    ),
+  ).some((e) => e.campo === "xmlContorno"),
+);
+comprobar(
+  "sin hilos no pasa en bordado, sí en vinil",
+  errores(
+    armarAltaDelLogotipo(
+      entradaDesdeEleccion({ ...eleccion, mapaHilos: null }, { ...ctx, tipo: 1 }),
+    ),
+  ).some((e) => e.tipo === "hilos") &&
+    !errores(
+      armarAltaDelLogotipo(
+        entradaDesdeEleccion({ ...eleccion, mapaHilos: null }, { ...ctx, tipo: 8 }),
+      ),
+    ).some((e) => e.tipo === "hilos"),
+);
+comprobar(
+  "las reglas del ERP corren: un aro que no existe bloquea",
+  errores(
+    armarAltaDelLogotipo(
+      entradaDesdeResultado({ ...resultado, aro: 9 }, { ...ctx, tecnica: "Bordado" }),
+    ),
+  ).some((e) => e.tipo === "regla-erp" && e.id === "aro-desconocido"),
+);
+
+console.log("\n— El cliente mostrador no puede ser titular —");
+const mostrador = armarAltaDelLogotipo(
+  entradaDesdeEleccion(eleccion, {
+    ...ctx,
+    tipo: 1,
+    cliente: { clave: "MOSTR01", esMostrador: true },
+  }),
+);
+comprobar(
+  "se rechaza con su frase",
+  errores(mostrador).some((e) => e.tipo === "cliente-mostrador" && /mostrador/i.test(e.que)),
+);
+comprobar(
+  "y el puerto simulado lo rechaza, sin payload",
+  (await new PuertoSimulado().alta(mostrador)).estado === "rechazado",
+);
+
+console.log("\n— La imagen: JPG, opaca, 350 de lado mayor —");
+const cab = leerCabecera(Buffer.from(imagen.base64, "base64"));
+comprobar("el tipo es image/jpeg", imagen.mime === "image/jpeg");
+comprobar(
+  "los bytes son JPEG y opacos (3 canales, sin alfa)",
+  cab.formato === "jpeg" && cab.componentes === 3,
+);
+comprobar(
+  `de 800 × 640 queda en ${LADO_DEL_ARCHIVO_DEL_ERP} × 280`,
+  cab.formato === "jpeg" && cab.ancho === 350 && cab.alto === 280,
+);
+comprobar("y pasa la validación", !v0.errores.some((e) => e.campo === "imagen"));
+const chica = await jpgDesde(200, 100);
+comprobar(
+  "un arte de 200 px se queda en 200: nunca se amplía, y pasa",
+  chica.anchoPx === 200 &&
+    !errores(
+      armarAltaDelLogotipo(
+        entradaDesdeResultado(resultado, { ...ctx, tecnica: "Bordado", imagen: chica }),
+      ),
+    ).some((e) => e.campo === "imagen"),
+);
+const grande = await jpgDesde(800, 640, 400);
+comprobar(
+  "un JPG de 400 de lado mayor se rechaza",
+  errores(
+    armarAltaDelLogotipo(
+      entradaDesdeResultado(resultado, { ...ctx, tecnica: "Bordado", imagen: grande }),
+    ),
+  ).some((e) => e.tipo === "imagen-lado"),
+);
+const ampliada = await jpgDesde(200, 100, 350);
+comprobar(
+  "y uno ampliado de 200 a 350 también: no era lo que tenía que salir",
+  errores(
+    armarAltaDelLogotipo(
+      entradaDesdeResultado(resultado, { ...ctx, tecnica: "Bordado", imagen: ampliada }),
+    ),
+  ).some((e) => e.tipo === "imagen-lado"),
+);
+const pngConAlfa = await sharp({
+  create: { width: 350, height: 280, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } },
+})
+  .png()
+  .toBuffer();
+const comoPng: ImagenDelAlta = {
+  ...imagen,
+  base64: pngConAlfa.toString("base64"),
+};
+const esPng = errores(
+  armarAltaDelLogotipo(
+    entradaDesdeResultado(resultado, { ...ctx, tecnica: "Bordado", imagen: comoPng }),
+  ),
+);
+comprobar(
+  "un PNG con la etiqueta de JPG se detecta por sus bytes",
+  esPng.some((e) => e.tipo === "imagen-no-jpg"),
+);
+comprobar(
+  "y su transparencia también",
+  esPng.some((e) => e.tipo === "imagen-transparente"),
+);
+comprobar(
+  "sin imagen, falta: el NT confirma la transacción con ella",
+  errores(
+    armarAltaDelLogotipo(
+      entradaDesdeResultado(resultado, { ...ctx, tecnica: "Bordado", imagen: null }),
+    ),
+  ).some((e) => e.tipo === "falta" && e.campo === "imagen"),
+);
+comprobar(
+  "el archivo se llama {cve_sucursal}\\{cve_logo}.jpg cuando el servidor da la clave",
+  nombreDelArchivo(desdeLogotipo, "25377") === "PRUEBAS\\25377.jpg",
+);
+comprobar(
+  "el formulario de la imagen: Sucursal, y NombreLogo en null hasta que haya clave",
+  desdeLogotipo.formularioDeImagen.Sucursal === "PRUEBAS" &&
+    desdeLogotipo.formularioDeImagen.NombreLogo === null &&
+    desdeLogotipo.formularioDeImagen.sucursalLogo === "",
+);
+
+console.log("\n— Lo pendiente nunca llega relleno —");
+const PENDIENTES = [
+  "tipologo",
+  "tamano",
+  "agente",
+  "cve_tipotela",
+  "art",
+  "xmlPosiciones",
+] as const;
+for (const a of [desdeLogotipo, desdePedido, mostrador, conClave]) {
+  for (const c of PENDIENTES) {
+    const campo = a.parametros[c];
+    if (!esPendiente(campo) || "valor" in campo || campo.motivo.trim() === "") {
+      comprobar(`${c} pendiente, con motivo y sin valor`, false);
+    }
+  }
+}
+comprobar(
+  "tipologo, tamano, agente, cve_tipotela, art y xmlPosiciones van pendientes y con motivo",
+  true,
+);
+comprobar(
+  "cve_tipotela y art ni siquiera traen candidato: no hay de dónde leerlos",
+  !("candidato" in desdeLogotipo.parametros.cve_tipotela) &&
+    !("candidato" in desdeLogotipo.parametros.art),
+);
+comprobar(
+  "colorRibete es pendiente solo en tipo 4; idTipoVinil solo en tipo 8",
+  esPendiente(
+    armarAltaDelLogotipo(entradaDesdeEleccion(eleccion, { ...ctx, tipo: 4 })).parametros
+      .colorRibete,
+  ) &&
+    esPendiente(
+      armarAltaDelLogotipo(entradaDesdeEleccion(eleccion, { ...ctx, tipo: 8 })).parametros
+        .idTipoVinil,
+    ) &&
+    !esPendiente(desdeLogotipo.parametros.colorRibete),
+);
+comprobar(
+  "en el payload que viaja, un pendiente es null",
+  PENDIENTES.every((c) => payloadDelAlta(desdeLogotipo).parametros[c] === null),
+);
+comprobar(
+  "si las claves de hilo son del catálogo de prueba, la parte 2 queda pendiente",
+  esPendiente(
+    armarAltaDelLogotipo(
+      entradaDesdeEleccion(
+        { ...eleccion, mapaHilos: { ...eleccion.mapaHilos!, catalogoDemo: true } },
+        { ...ctx, tipo: 1 },
+      ),
+    ).hilos.xml,
+  ),
+);
+comprobar(
+  "con pendientes, el alta no está «lista»",
+  !v0.lista && v0.pendientes.length >= PENDIENTES.length,
+);
+
+console.log("\n— El simulacro corre sobre la misma alta —");
+const BASE: BaseSimulada = {
+  folios: [{ cve_sucursal: "PRUEBAS", tipo_docto: "L", serie: "PB", consecutivo: 4328 }],
+  codigos: [],
+};
+const corrida = simularAlta(desdePedido, BASE);
+comprobar(
+  "da la clave que devolvería el servidor y los 4 puntos del contorno",
+  !fueRechazado(corrida) && corrida.cveLogotipo === "PB4329" && corrida.contorno.length === 4,
+);
+comprobar(
+  "y dice que va sin posiciones: el pendiente se ve, no se esconde",
+  !fueRechazado(corrida) && corrida.reparos.some((r) => r.campo === "xmlPosiciones"),
+);
+
+console.log("\n— El puerto —");
+const simulado = await new PuertoSimulado().alta(desdePedido);
+comprobar(
+  "el simulado dice «no conectado», devuelve el payload y NO inventa clave",
+  simulado.estado === "no-conectado" &&
+    simulado.mensaje === MENSAJE_NO_CONECTADO &&
+    !("cveLogotipo" in simulado) &&
+    simulado.payload.parametros["cve_logotipo"] === null,
+);
+
+let llamadas = 0;
+const fetchQueNoDebe = (async () => {
+  llamadas += 1;
+  return new Response("{}");
+}) as typeof fetch;
+const conPendientes = await new PuertoHttp({
+  url: "http://nt.invalid/alta",
+  token: "t",
+  fetch: fetchQueNoDebe,
+}).alta(desdePedido);
+comprobar(
+  "el HTTP se niega a mandar un alta con pendientes, sin tocar la red",
+  conPendientes.estado === "error" && conPendientes.error.tipo === "pendientes" && llamadas === 0,
+);
+comprobar(
+  "sin URL o token, error de configuración",
+  (await new PuertoHttp({ url: "", token: "" }).alta(desdePedido)).estado === "error",
+);
+
+/** Un alta con los catálogos ya cargados: es la forma del día que existan. */
+const completa = con((a) => {
+  a.parametros.tipologo = conValor("Bordado");
+  a.parametros.tamano = conValor("Chico");
+  a.parametros.agente = conValor("AG01");
+  a.parametros.cve_tipotela = conValor("T01");
+  a.parametros.art = conValor("ART01");
+  a.parametros.cvetamano = conValor("LG014A");
+  a.parametros.xmlPosiciones = conValor("<Partidas></Partidas>");
+  a.hilos.xml = conValor(xmlDeHilos(hilos));
+});
+comprobar(
+  "con los catálogos, el alta queda lista",
+  validarAlta(completa).lista,
+  JSON.stringify(validarAlta(completa)),
+);
+let visto: { url: string; init: RequestInit } | null = null;
+const fetchBueno = (async (url: string, init: RequestInit) => {
+  visto = { url, init };
+  return new Response(JSON.stringify({ cveLogotipo: "25377", imagenGuardada: true }), {
+    status: 200,
+  });
+}) as unknown as typeof fetch;
+const bien = await new PuertoHttp({
+  url: "http://nt.invalid/alta",
+  token: "SECRETO",
+  fetch: fetchBueno,
+}).alta(completa);
+comprobar(
+  "el HTTP devuelve la clave del servidor",
+  bien.estado === "dado-de-alta" && bien.cveLogotipo === "25377",
+);
+const cabeceras = (visto as { init: RequestInit } | null)?.init.headers as
+  Record<string, string> | undefined;
+comprobar(
+  "con token de servicio y llave de idempotencia",
+  cabeceras?.["Authorization"] === "SECRETO" &&
+    cabeceras?.["Idempotency-Key"] === completa.contexto.idempotencia,
+);
+const cuerpo = (visto as { init: RequestInit } | null)?.init.body as FormData | undefined;
+const archivo = cuerpo?.get("fileToUpload");
+comprobar(
+  "multipart: alta, hilos, Sucursal y fileToUpload en JPG",
+  cuerpo instanceof FormData &&
+    typeof cuerpo.get("alta") === "string" &&
+    cuerpo.get("hilos") === xmlDeHilos(hilos) &&
+    cuerpo.get("Sucursal") === "PRUEBAS" &&
+    archivo instanceof Blob &&
+    archivo.type === "image/jpeg",
+);
+comprobar(
+  "y el payload de la parte 1 no lleva cve_logotipo con valor",
+  JSON.parse(String(cuerpo?.get("alta")))["cve_logotipo"] === null,
+);
+const http500 = await new PuertoHttp({
+  url: "http://nt.invalid/alta",
+  token: "t",
+  fetch: (async () =>
+    new Response(JSON.stringify({ mensaje: "Sucursal sin folio" }), {
+      status: 500,
+    })) as typeof fetch,
+}).alta(completa);
+comprobar(
+  "un error del NT llega con su estado y su mensaje",
+  http500.estado === "error" &&
+    http500.error.tipo === "http" &&
+    http500.error.mensaje === "Sucursal sin folio",
+);
+const rara = await new PuertoHttp({
+  url: "http://nt.invalid/alta",
+  token: "t",
+  fetch: (async () => new Response(JSON.stringify({ ok: true }), { status: 200 })) as typeof fetch,
+}).alta(completa);
+comprobar(
+  "una respuesta sin clave es respuesta inválida",
+  rara.estado === "error" && rara.error.tipo === "respuesta-invalida",
+);
+const lenta = await new PuertoHttp({
+  url: "http://nt.invalid/alta",
+  token: "t",
+  timeoutMs: 30,
+  fetch: ((_u: string, init: RequestInit) =>
+    new Promise((_bien, mal) => {
+      init.signal?.addEventListener("abort", () => mal(new Error("abortado")));
+    })) as unknown as typeof fetch,
+}).alta(completa);
+comprobar(
+  "si el NT no contesta, tiempo agotado",
+  lenta.estado === "error" && lenta.error.tipo === "tiempo-agotado",
+);
+
+console.log(fallas === 0 ? "\nTodo en orden.\n" : `\n${fallas} falla(s).\n`);
+process.exit(fallas === 0 ? 0 : 1);

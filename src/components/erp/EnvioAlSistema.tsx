@@ -1,8 +1,15 @@
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { AlertTriangle, Check, X } from "lucide-react";
-import { armarSolicitud } from "@/lib/logo-alta";
-import { ejecutarAlta, fueRechazado, veredicto, type BaseSimulada } from "@/lib/nt-simulacro";
+import {
+  aSolicitudLogotipo,
+  armarAltaDelLogotipo,
+  entradaDesdeResultado,
+} from "@/lib/alta-nt/armar";
+import type { ImagenDelAlta } from "@/lib/alta-nt/contrato";
+import { imagenParaElNT } from "@/lib/alta-nt/imagen";
+import { simularAlta, fueRechazado, veredicto, type BaseSimulada } from "@/lib/nt-simulacro";
 import { TECNICAS } from "@/components/erp/AjustarLogotipo";
+import { ListoParaElNT } from "@/components/erp/ListoParaElNT";
 import type { Resultado } from "@/lib/logo-imagen";
 
 /* Lo que se le mandaría al sistema · la prueba antes de la conexión.
@@ -33,33 +40,59 @@ export function EnvioAlSistema({
   sucursal = "PRUEBAS",
   agente = "MOSTRADOR",
   cliente = "",
+  clienteEsMostrador = false,
 }: {
   r: Resultado;
   sucursal?: string;
   agente?: string;
   cliente?: string;
+  clienteEsMostrador?: boolean;
 }) {
-  const { solicitud, corrida, v } = useMemo(() => {
+  /* LA PARTE 3: el arte trabajado, como JPG de 350 px. Es la misma función
+   * que usa el cierre del pedido (`alta-nt/imagen.ts`). */
+  const png = r.lista?.png ?? null;
+  const [imagen, setImagen] = useState<{ de: string; img: ImagenDelAlta | null; fallo?: string }>();
+  useEffect(() => {
+    if (!png) return;
+    let vigente = true;
+    imagenParaElNT(png).then(
+      (img) => vigente && setImagen({ de: png, img }),
+      (err: unknown) =>
+        vigente &&
+        setImagen({
+          de: png,
+          img: null,
+          fallo: `No se pudo preparar el JPG: ${err instanceof Error ? err.message : String(err)}`,
+        }),
+    );
+    return () => {
+      vigente = false;
+    };
+  }, [png]);
+  const suImagen = imagen?.de === png ? imagen : undefined;
+
+  /* EL MISMO ARMADOR QUE EL PEDIDO. Sin catálogo de posiciones no hay
+   * posición que mandar: va pendiente, no inventada. */
+  const { alta, solicitud, corrida, v } = useMemo(() => {
     const tecnica = TECNICAS.find((t) => t.valor === r.tipo)?.nombre ?? "";
-    const solicitud = armarSolicitud({
-      descripcion: r.descripcion,
-      cliente,
-      sucursal,
-      agente,
-      tecnica,
-      tipo: r.tipo,
-      anchoCm: r.anchoCm ?? 0,
-      altoCm: r.altoCm ?? 0,
-      aro: r.aro ?? 0,
-      segmentos: r.segmentos,
-      hilos: r.hilos,
-      // Sin catálogo de posiciones no hay posición que mandar. No se inventa.
-      posiciones: [],
-      claveTamano: r.claveTamano?.clave ?? "",
-    });
-    const corrida = ejecutarAlta(solicitud, BASE_DE_PRUEBA);
-    return { solicitud, corrida, v: veredicto(corrida) };
-  }, [r, sucursal, agente, cliente]);
+    const alta = armarAltaDelLogotipo(
+      entradaDesdeResultado(r, {
+        cliente: { clave: cliente, esMostrador: clienteEsMostrador },
+        sucursal,
+        usuario: agente,
+        tecnica,
+        imagen: suImagen?.img ?? null,
+        ...(suImagen?.fallo
+          ? { motivoSinImagen: suImagen.fallo }
+          : !png
+            ? { motivoSinImagen: "El compilador no dejó arte recortado del que sacar el JPG." }
+            : {}),
+      }),
+    );
+    const corrida = simularAlta(alta, BASE_DE_PRUEBA);
+    return { alta, solicitud: aSolicitudLogotipo(alta), corrida, v: veredicto(corrida) };
+  }, [r, sucursal, agente, cliente, clienteEsMostrador, suImagen, png]);
+  const preparandoImagen = png != null && !suImagen;
 
   const rechazado = fueRechazado(corrida);
 
@@ -116,6 +149,8 @@ export function EnvioAlSistema({
           ))}
         </ul>
       )}
+
+      <ListoParaElNT alta={alta} preparando={preparandoImagen} conConexion={false} />
 
       <p className="mt-3 text-xs text-muted-foreground">
         Esto no se mandó a ningún lado: todavía no hay conexión con el sistema. Lo que se ve es lo

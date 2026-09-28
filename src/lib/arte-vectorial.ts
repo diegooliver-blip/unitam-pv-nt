@@ -279,3 +279,25 @@ export type ArteVectorial = {
  *  mostrador por un trazo fallido sería peor— pero el arte viaja MARCADO, y
  *  Diseño lo recibe con esa marca. */
 export const SIN_VECTORIZAR = "sin-vectorizar";
+
+/** EL MISMO VECTOR A OTRA MEDIDA. El `viewBox` se queda —es el trazo, y el
+ *  trazo no cambia—; sólo cambia el tamaño físico que declara la raíz del SVG
+ *  y los milímetros del campo, para que el archivo que abre Diseño mida lo
+ *  que dice la ficha. Lo usan el camino automático, al trazar, y el cierre,
+ *  cuando un logotipo toma el vector de otro uso del mismo arte que se borda a
+ *  otro tamaño. */
+export function arteALaMedida(arte: ArteVectorial, anchoCm: number, altoCm: number): ArteVectorial {
+  const mm = (cm: number) => Math.round(cm * 100) / 10;
+  return {
+    ...arte,
+    vector: {
+      ...arte.vector,
+      svg: arte.vector.svg.replace(
+        /width="[\d.]+mm" height="[\d.]+mm"/,
+        `width="${mm(anchoCm)}mm" height="${mm(altoCm)}mm"`,
+      ),
+      anchoMm: mm(anchoCm),
+      altoMm: mm(altoCm),
+    },
+  };
+}

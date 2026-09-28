@@ -16,10 +16,11 @@ import type { ColorCuantizado } from "@/lib/colorthief";
  * QUÉ ES NUEVO Y QUÉ ES DEL ERP, porque la diferencia importa para el área de
  * diseño:
  *
- *  - Del ERP: la paleta (ColorThief con sus tres constantes), el emparejamiento
- *    por distancia euclidiana en RGB crudo, el tope de 12 hilos, y la forma en
- *    que se guardan: `pvcatlogohil (cve_sucursal, cve_logo, cve_color, num)`,
- *    una LISTA NUMERADA.
+ *  - Del ERP: la paleta (ColorThief con sus tres constantes), el tope de 12
+ *    hilos, y la forma en que se guardan: `pvcatlogohil (cve_sucursal,
+ *    cve_logo, cve_color, num)`, una LISTA NUMERADA. Su emparejamiento por
+ *    distancia euclidiana en RGB crudo ya NO propone: se calcula y se anota
+ *    como `claveErp` cuando difiere (ver abajo).
  *  - Nuestro: el área. El ERP no guarda a qué parte del dibujo va cada hilo —no
  *    existe esa tabla—. El mapa por área es la función que pidió Diego (R50,
  *    R51), y por eso no se está replicando nada aquí: se está agregando.
@@ -32,11 +33,14 @@ import type { ColorCuantizado } from "@/lib/colorthief";
  * POR QUÉ LA CONFIANZA NO SE CALCULA EN RGB. El ERP propone con RGB crudo y se
  * equivoca —propuso naranja 1254 donde el logo llevaba rojo 1018 (R19)—. Si
  * copiáramos también su medida de "qué tan cerca quedó", copiaríamos el error
- * completo: la distancia RGB no sabe que se equivocó. La sugerencia se conserva
- * tal cual —paridad con el ERP, misma clave que propondría el sistema actual—
- * y la confianza se mide aparte, en un espacio perceptual, que sí distingue
- * "quedó igual" de "quedó en otro color". Eso es lo que manda un área a
- * revisión.
+ * completo: la distancia RGB no sabe que se equivocó.
+ *
+ * POR QUÉ TAMPOCO SE ELIGE EN RGB (cambio del 2026-09-27). Sobre 60 logotipos
+ * reales de producción, el 27 % de los tonos caía en otro hilo al elegir en un
+ * espacio perceptual en vez de RGB crudo: la paridad con el ERP era paridad con
+ * su error. Ahora la propuesta y la confianza salen de ΔE00 (`deltaE2000`), y
+ * la elección del ERP queda anotada en el área (`claveErp`) cuando no coincide,
+ * para que se pueda auditar contra el sistema actual.
  */
 
 /* ── 1. Agrupar los tonos del arte ───────────────────────────────────────── */
@@ -128,11 +132,107 @@ export function tonosQueImportan(
   return grandes.length > 0 ? grandes : [tonos[0]!];
 }
 
+/** Qué tan cerca de la mezcla de otros dos tiene que quedar un tono para ser
+ *  esa mezcla, en ΔE00.
+ *
+ *  DE DÓNDE SALE: del error de la propia paleta, no de los logotipos. ColorThief
+ *  reporta el CENTRO del cubo de 5 bits (`colorthief.ts`, rareza 3), así que un
+ *  píxel que cae justo sobre la mezcla puede salir hasta ±4 por canal de ella.
+ *  Medido sobre una rejilla de todo el cubo RGB, esa peor esquina da ΔE00 2.1
+ *  en la mediana y 4.0 en el percentil 90. 3 queda entre las dos: más chico,
+ *  la mitad de las mezclas reales se escaparía por puro redondeo de la paleta;
+ *  más grande, empieza a tragarse colores que de verdad están entre otros dos. */
+export const DELTA_E_MEZCLA = 3;
+
+/** Una mezcla ocupa, a lo más, la mitad de cada uno de los dos colores que la
+ *  forman.
+ *
+ *  DE DÓNDE SALE: de la geometría, no de los logotipos. El antialiasing es una
+ *  franja de 1-2 px a lo largo de la frontera; su área, como mucho, es ese
+ *  ancho por el perímetro del color. Un trazo de grosor g tiene un área de
+ *  ≈ perímetro × g / 2, así que la franja es ≤ 4 / g de él: con trazos de 8 px o
+ *  más al tamaño del ERP (700 px), no pasa de la mitad. Un tono que pesa más
+ *  que eso NO es la franja entre dos colores: es un paso de un degradado o un
+ *  color de verdad, y se queda. Sin este tope, en los 60 logotipos reales se
+ *  fundían sombreados enteros (un dorado del 21 % de la tinta). */
+export const MEZCLA_MAXIMA_DEL_PADRE = 0.5;
+
+/** La mezcla más cercana de A y B al color c: el punto del segmento A→B (en
+ *  sRGB de 8 bits, que es donde el navegador y el JPG mezclan el antialiasing)
+ *  con menor ΔE00. Se proyecta en RGB y se afina alrededor en pasos de 1 %. */
+function distanciaAMezcla(c: Rgb, a: Rgb, b: Rgb): number {
+  const ab = [b.r - a.r, b.g - a.g, b.b - a.b] as const;
+  const largo2 = ab[0] ** 2 + ab[1] ** 2 + ab[2] ** 2;
+  if (largo2 === 0) return deltaE2000(c, a);
+  const t0 = ((c.r - a.r) * ab[0] + (c.g - a.g) * ab[1] + (c.b - a.b) * ab[2]) / largo2;
+  const lab = aLab(c);
+  let mejor = Infinity;
+  for (let k = -10; k <= 10; k += 1) {
+    const t = Math.min(1, Math.max(0, t0 + k / 100));
+    const mezcla = { r: a.r + ab[0] * t, g: a.g + ab[1] * t, b: a.b + ab[2] * t };
+    mejor = Math.min(mejor, deltaE2000Lab(lab, aLab(mezcla)));
+  }
+  return mejor;
+}
+
+/** El antialiasing entre dos colores NO es un tercer color.
+ *
+ *  Donde el rojo toca al azul, el arte trae una franja de morados que no pidió
+ *  nadie. En 60 logotipos reales de producción, el 19 % de los tonos que
+ *  sobrevivían a la agrupación eran eso: la mezcla de otros dos más poblados. Y
+ *  cada uno pedía su hilo.
+ *
+ *  REGLA: un tono que queda a menos de `DELTA_E_MEZCLA` de alguna mezcla de dos
+ *  tonos que lo doblan en población (`MEZCLA_MAXIMA_DEL_PADRE`) se suma al más
+ *  cercano de los dos. El más poblado nunca es mezcla. El orden de salida es el
+ *  de entrada (el del ERP).
+ *
+ *  LO QUE PUEDE SALIR MAL, dicho: un color real y chico que cae entre otros dos
+ *  —un naranja de acento entre un rojo y un amarillo grandes— se funde también.
+ *  Lo que lo protege es que la trabajadora ve el mapa entero y lo corrige a
+ *  mano; lo que no se hace es dejar que cada franja de antialiasing pida un
+ *  cono. */
+export function fundirMezclas(
+  tonos: readonly TonoDelArte[],
+  deltaE = DELTA_E_MEZCLA,
+): TonoDelArte[] {
+  const copia = tonos.map((t) => ({ ...t }));
+  const orden = copia
+    .map((t, i) => ({ t, i }))
+    .sort((x, y) => y.t.poblacion - x.t.poblacion || x.i - y.i);
+  const fundidos = new Set<number>();
+  const quedan: TonoDelArte[] = [];
+  for (const { t, i } of orden) {
+    const padres = quedan.filter((p) => t.poblacion <= p.poblacion * MEZCLA_MAXIMA_DEL_PADRE);
+    let padre: TonoDelArte | null = null;
+    for (let x = 0; x < padres.length && !padre; x += 1) {
+      for (let y = x + 1; y < padres.length; y += 1) {
+        const a = padres[x]!;
+        const b = padres[y]!;
+        if (distanciaAMezcla(t.color, a.color, b.color) <= deltaE) {
+          padre = deltaE2000(t.color, a.color) <= deltaE2000(t.color, b.color) ? a : b;
+          break;
+        }
+      }
+    }
+    if (padre) {
+      padre.poblacion += t.poblacion;
+      padre.tonosFundidos += t.tonosFundidos;
+      fundidos.add(i);
+      continue;
+    }
+    quedan.push(t);
+  }
+  return copia.filter((_, i) => !fundidos.has(i));
+}
+
 /* ── 2. Qué tan seguro está el sistema ───────────────────────────────────── */
 
+export type Lab = readonly [number, number, number];
+
 /** sRGB → Lab D65. Solo para medir distancia perceptual; el color que se dibuja
- *  y la clave que se propone siguen saliendo del RGB del catálogo. */
-function aLab(c: Rgb): [number, number, number] {
+ *  sigue saliendo del RGB del catálogo. */
+export function aLab(c: Rgb): Lab {
   const lin = (v: number) => {
     const s = v / 255;
     return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
@@ -146,21 +246,113 @@ function aLab(c: Rgb): [number, number, number] {
   return [116 * fy - 16, 500 * (fx - fy), 200 * (fy - fz)];
 }
 
-/** CIE76. Es la más simple de las perceptuales y basta para lo que se usa aquí:
- *  separar "quedó igual" de "quedó en otro color". */
+/** CIE76. Se queda para AGRUPAR tonos y quitar el fondo: `DELTA_E_MISMO_HILO`
+ *  y `DELTA_E_ES_FONDO` están medidos en esta escala. Para elegir el hilo y
+ *  medir la confianza se usa `deltaE2000`. */
 export function distanciaPerceptual(a: Rgb, b: Rgb): number {
   const [l1, a1, b1] = aLab(a);
   const [l2, a2, b2] = aLab(b);
   return Math.sqrt((l1 - l2) ** 2 + (a1 - a2) ** 2 + (b1 - b2) ** 2);
 }
 
-/** Debajo de esto la diferencia es de matiz y nadie la va a notar sobre tela. */
-export const DELTA_E_IMPERCEPTIBLE = 2.3;
+/** CIEDE2000 (kL = kC = kH = 1), sobre Lab.
+ *
+ *  POR QUÉ NO CIE76 PARA ELEGIR EL HILO. CIE76 exagera las diferencias en los
+ *  colores saturados y las subestima en neutros y azules; con un catálogo de
+ *  pocos hilos eso cambia CUÁL gana. ΔE00 corrige justo eso (pesos de croma y
+ *  de matiz, y la rotación de la zona azul).
+ *
+ *  Literal de Sharma, Wu y Dalal, «The CIEDE2000 Color-Difference Formula:
+ *  Implementation Notes, Supplementary Test Data, and Mathematical
+ *  Observations», Color Res. Appl. 30 (2005), ec. 1-22, incluidas las ramas del
+ *  promedio de matiz. Sus pares de prueba están en `evals/datos/reglas-v33.ts`. */
+export function deltaE2000Lab(p: Lab, q: Lab): number {
+  const [L1, a1, b1] = p;
+  const [L2, a2, b2] = q;
+  const rad = Math.PI / 180;
+  const C1 = Math.hypot(a1, b1);
+  const C2 = Math.hypot(a2, b2);
+  const Cm7 = ((C1 + C2) / 2) ** 7;
+  const G = 0.5 * (1 - Math.sqrt(Cm7 / (Cm7 + 25 ** 7)));
+  const a1p = (1 + G) * a1;
+  const a2p = (1 + G) * a2;
+  const C1p = Math.hypot(a1p, b1);
+  const C2p = Math.hypot(a2p, b2);
+  const matiz = (b: number, a: number) => {
+    if (a === 0 && b === 0) return 0;
+    const h = Math.atan2(b, a) / rad;
+    return h < 0 ? h + 360 : h;
+  };
+  const h1p = matiz(b1, a1p);
+  const h2p = matiz(b2, a2p);
+
+  const dLp = L2 - L1;
+  const dCp = C2p - C1p;
+  let dhp = 0;
+  if (C1p * C2p !== 0) {
+    dhp = h2p - h1p;
+    if (dhp > 180) dhp -= 360;
+    else if (dhp < -180) dhp += 360;
+  }
+  const dHp = 2 * Math.sqrt(C1p * C2p) * Math.sin((dhp / 2) * rad);
+
+  const Lpm = (L1 + L2) / 2;
+  const Cpm = (C1p + C2p) / 2;
+  let hpm = h1p + h2p;
+  if (C1p * C2p !== 0) {
+    if (Math.abs(h1p - h2p) <= 180) hpm = (h1p + h2p) / 2;
+    else if (h1p + h2p < 360) hpm = (h1p + h2p + 360) / 2;
+    else hpm = (h1p + h2p - 360) / 2;
+  }
+  const T =
+    1 -
+    0.17 * Math.cos((hpm - 30) * rad) +
+    0.24 * Math.cos(2 * hpm * rad) +
+    0.32 * Math.cos((3 * hpm + 6) * rad) -
+    0.2 * Math.cos((4 * hpm - 63) * rad);
+  const dTheta = 30 * Math.exp(-(((hpm - 275) / 25) ** 2));
+  const Cpm7 = Cpm ** 7;
+  const RC = 2 * Math.sqrt(Cpm7 / (Cpm7 + 25 ** 7));
+  const SL = 1 + (0.015 * (Lpm - 50) ** 2) / Math.sqrt(20 + (Lpm - 50) ** 2);
+  const SC = 1 + 0.045 * Cpm;
+  const SH = 1 + 0.015 * Cpm * T;
+  const RT = -Math.sin(2 * dTheta * rad) * RC;
+  const l = dLp / SL;
+  const c = dCp / SC;
+  const h = dHp / SH;
+  return Math.sqrt(l * l + c * c + h * h + RT * c * h);
+}
+
+/** ΔE00 entre dos colores RGB. */
+export const deltaE2000 = (a: Rgb, b: Rgb): number => deltaE2000Lab(aLab(a), aLab(b));
+
+/** Las dos fronteras de la confianza, en ΔE00.
+ *
+ *  DE DÓNDE SALEN, sin adornarlo: NO están calibradas contra correcciones reales
+ *  de sucursal, porque todavía no hay ninguna —no existe el RGB de `pvcatcolor`
+ *  y todo se propone contra un muestrario de prueba—.
+ *
+ *   · 2 · alrededor de dos diferencias apenas perceptibles: en ΔE00 una JND
+ *     ronda 1 (para eso se escaló la fórmula), y 2 es el orden de las
+ *     tolerancias de aceptación que se usan en textil. Debajo, sobre tela, nadie
+ *     lo nota.
+ *   · 10 · la frontera, en la escala de uso común para ΔE00, entre «se nota a
+ *     simple vista pero es el mismo color» (2-10) y «es otro color» (11 en
+ *     adelante). Es una escala orientativa, no una medición. Se eligió la más
+ *     estricta que se puede defender sin datos: conservar el 12 de CIE76
+ *     habría callado revisiones, porque ΔE00 comprime las diferencias grandes
+ *     entre colores saturados.
+ *
+ *  PENDIENTE DE CALIBRAR contra `areasCorregidasAMano`: cuando la sucursal
+ *  corrija hilos sobre el catálogo real, el umbral bueno es el ΔE00 a partir del
+ *  cual una persona cambia la propuesta. No se mueve antes, ni a ojo. */
+export const DELTA_E_IMPERCEPTIBLE = 2;
 /** Arriba de esto ya es otro color, y el área se manda a revisión. */
-export const DELTA_E_OTRO_COLOR = 12;
+export const DELTA_E_OTRO_COLOR = 10;
 
 export type Confianza = "alta" | "media" | "baja";
 
+/** Recibe un ΔE00. */
 export function confianzaDe(deltaE: number): Confianza {
   if (deltaE <= DELTA_E_IMPERCEPTIBLE) return "alta";
   if (deltaE <= DELTA_E_OTRO_COLOR) return "media";
@@ -169,15 +361,40 @@ export function confianzaDe(deltaE: number): Confianza {
 
 export const requiereRevision = (c: Confianza): boolean => c === "baja";
 
+/** El hilo más cercano EN ΔE00. Con el catálogo vacío, null: no se inventa.
+ *
+ *  YA NO ES LA REGLA DEL ERP, y se hace a sabiendas: el ERP elige por RGB crudo
+ *  (`hiloMasCercano`, `ColorHilo.FindClosestColorByRGB`) y así propuso naranja
+ *  1254 donde iba rojo 1018 (R19). Su elección se sigue calculando y queda en
+ *  el área como `claveErp` cuando difiere, para que se pueda auditar. */
+export function hiloMasCercanoPerceptual(color: Rgb, catalogo: readonly Hilo[]): Hilo | null {
+  const lab = aLab(color);
+  let mejor: Hilo | null = null;
+  let mejorD = Infinity;
+  for (const h of catalogo) {
+    const rgb = leerRgb(h.rgb);
+    if (!rgb) continue;
+    const d = deltaE2000Lab(lab, aLab(rgb));
+    if (d < mejorD) {
+      mejorD = d;
+      mejor = h;
+    }
+  }
+  return mejor;
+}
+
 /* ── 3. La sugerencia ────────────────────────────────────────────────────── */
 
 export type Sugerencia = {
   /** El color tal como está en el arte. */
   colorDelArte: Rgb;
-  /** El hilo que propone el sistema, con la MISMA regla que el ERP. `null`
-   *  cuando el catálogo está vacío: ahí no se inventa nada. */
+  /** El hilo que propone el sistema: el más cercano en ΔE00. `null` cuando el
+   *  catálogo está vacío: ahí no se inventa nada. */
   hilo: Hilo | null;
-  /** Distancia perceptual entre el color del arte y el hilo propuesto. */
+  /** El que propondría el ERP con su regla (RGB crudo). Se guarda para
+   *  auditar; no se usa para proponer. */
+  hiloErp: Hilo | null;
+  /** ΔE00 entre el color del arte y el hilo propuesto. */
   deltaE: number;
   confianza: Confianza;
   poblacion: number;
@@ -206,12 +423,13 @@ export function sugerirHilos(
 ): Sugerencia[] {
   const n = Math.min(Math.max(1, Math.trunc(cuantos)), HILOS_SUGERIDOS_MAX);
   return tonos.slice(0, n).map((t) => {
-    const hilo = hiloMasCercano(t.color, catalogo);
+    const hilo = hiloMasCercanoPerceptual(t.color, catalogo);
     const rgb = hilo ? leerRgb(hilo.rgb) : null;
-    const deltaE = rgb ? distanciaPerceptual(t.color, rgb) : Infinity;
+    const deltaE = rgb ? deltaE2000(t.color, rgb) : Infinity;
     return {
       colorDelArte: t.color,
       hilo,
+      hiloErp: hiloMasCercano(t.color, catalogo),
       deltaE,
       confianza: confianzaDe(deltaE),
       poblacion: t.poblacion,
@@ -246,6 +464,10 @@ export type AreaDelLogo = {
   /** Solo tiene sentido cuando `origen` es "sugerido". */
   confianza: Confianza | null;
   deltaE: number | null;
+  /** La clave que habría propuesto el ERP (RGB crudo) para el color de esta
+   *  área, SOLO cuando difiere de la que propuso el sistema. Es del color, no
+   *  de la asignación: sobrevive a una corrección a mano. */
+  claveErp?: string;
 };
 
 export type MapaDeHilos = {
@@ -291,10 +513,16 @@ export function mapaDesdeSugerencias(
     if (ya) {
       /* Se suma lo que ocupa y se conserva el color del tono DOMINANTE: es el
        * que la colaboradora va a reconocer al mirar el dibujo. */
-      if (s.poblacion > ya.poblacion) ya.color = s.colorDelArte;
+      if (s.poblacion > ya.poblacion) {
+        ya.color = s.colorDelArte;
+        const erp = claveErpDe(s);
+        if (erp) ya.claveErp = erp;
+        else delete ya.claveErp;
+      }
       ya.poblacion += s.poblacion;
       continue;
     }
+    const claveErp = claveErpDe(s);
     porHilo.set(s.hilo.clave, {
       id: `area-${porHilo.size + sinHilo.length + 1}`,
       color: s.colorDelArte,
@@ -305,6 +533,7 @@ export function mapaDesdeSugerencias(
       origen: "sugerido",
       confianza: s.confianza,
       deltaE: s.deltaE,
+      ...(claveErp ? { claveErp } : {}),
     });
   }
 
@@ -316,6 +545,10 @@ export function mapaDesdeSugerencias(
     catalogoDemo,
   };
 }
+
+/** La clave del ERP solo se anota cuando no coincide con la propuesta. */
+const claveErpDe = (s: Sugerencia): string | undefined =>
+  s.hiloErp && s.hiloErp.clave !== s.hilo?.clave ? s.hiloErp.clave : undefined;
 
 /** Asigna un hilo A MANO a un área. Varias áreas pueden llevar el mismo hilo.
  *
@@ -468,8 +701,26 @@ export function hilosParaElNt(mapa: MapaDeHilos): HiloNumerado[] {
 export const areasCorregidasAMano = (mapa: MapaDeHilos): number =>
   mapa.areas.filter((a) => a.origen === "manual").length;
 
-/** Áreas cuya sugerencia quedó lejos del color del arte. */
-export const areasARevisar = (mapa: MapaDeHilos): AreaDelLogo[] =>
-  mapa.areas.filter(
-    (a) => a.origen === "sugerido" && a.confianza != null && requiereRevision(a.confianza),
+/** Desde qué parte de la tinta un área lejana se sube como pendiente.
+ *
+ *  5 %, y es una ELECCIÓN DECLARADA, no una medición. Por debajo, el área es un
+ *  detalle —un contorno, un acento— cuyo hilo equivocado no cambia cómo se lee
+ *  el logotipo; sigue en el mapa con su confianza «baja» a la vista, solo no
+ *  suma al aviso de la ficha. Es 2.5 veces `MINIMO_DEL_DIBUJO` (lo que decide
+ *  que un tono es color) para no avisar por lo mismo que apenas pasó ese filtro.
+ *  PENDIENTE DE CALIBRAR contra `areasCorregidasAMano`, igual que la confianza. */
+export const PORCION_MINIMA_PARA_REVISAR = 0.05;
+
+/** Áreas cuya sugerencia quedó lejos del color del arte y que pesan en el
+ *  dibujo (ver `PORCION_MINIMA_PARA_REVISAR`). */
+export function areasARevisar(mapa: MapaDeHilos): AreaDelLogo[] {
+  const total = mapa.areas.reduce((s, a) => s + a.poblacion, 0);
+  return mapa.areas.filter(
+    (a) =>
+      a.origen === "sugerido" &&
+      a.confianza != null &&
+      requiereRevision(a.confianza) &&
+      /* Sin poblaciones (una ficha rearmada) no se puede medir: se avisa. */
+      (total === 0 || a.poblacion / total >= PORCION_MINIMA_PARA_REVISAR),
   );
+}

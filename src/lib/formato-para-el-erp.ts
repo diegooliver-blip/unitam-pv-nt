@@ -49,66 +49,138 @@
 
 /** Los tipos de archivo que la plataforma acepta del cliente.
  *
- *  UNA SOLA LISTA, Y AQUÍ. Estaba repetida en `relay-logo.ts` (la validación
- *  del servidor) y en el `accept` del selector del celular, mientras la subida
- *  de mostrador aceptaba `image/*` a secas. Tres puertas con tres criterios
- *  distintos para la misma pregunta —«¿esto se puede bordar?»— es cómo se
- *  cuela un HEIC que después nadie puede abrir. */
-export const FORMATOS_QUE_ENTRAN = ["image/png", "image/jpeg", "image/webp"] as const;
+ *  UNA SOLA LISTA, Y AQUÍ. Estaba repetida en `relay-logo.ts`, en el `accept`
+ *  del celular y en la subida de mostrador (que aceptaba `image/*` a secas):
+ *  tres puertas con tres criterios distintos para la misma pregunta.
+ *
+ *  YA NO SON TRES FORMATOS. Desde `entrada-de-imagen.ts` todo lo que entra se
+ *  normaliza al mismo PNG de trabajo, así que se acepta lo que de verdad
+ *  manda un cliente: la foto HEIC del iPhone, el PDF que exportó su
+ *  diseñador, el SVG de su página web, el TIFF de la imprenta. Lo que no se
+ *  pueda abrir se dice con `motivoNoSePudoLeer`. */
+export const FORMATOS_QUE_ENTRAN = [
+  "image/png",
+  "image/jpeg",
+  "image/webp",
+  "image/gif",
+  "image/bmp",
+  "image/avif",
+  "image/x-icon",
+  "image/vnd.microsoft.icon",
+  "image/heic",
+  "image/heif",
+  "image/tiff",
+  "image/svg+xml",
+  "application/pdf",
+] as const;
 
 export type FormatoQueEntra = (typeof FORMATOS_QUE_ENTRAN)[number];
 
-/** El valor de `accept` para un `<input type="file">`, derivado de la lista
- *  de arriba para que no se puedan separar. */
-export const ACCEPT_DE_ARCHIVO = FORMATOS_QUE_ENTRAN.join(",");
+/** Las extensiones que acompañan a la lista: hay selectores de archivo (el de
+ *  Windows, el de Android con ciertos gestores) que filtran por extensión y
+ *  no por MIME, y un `.heic` sin MIME registrado quedaría escondido. */
+export const EXTENSIONES_QUE_ENTRAN = [
+  ".png",
+  ".jpg",
+  ".jpeg",
+  ".jfif",
+  ".webp",
+  ".gif",
+  ".bmp",
+  ".avif",
+  ".ico",
+  ".heic",
+  ".heif",
+  ".tif",
+  ".tiff",
+  ".svg",
+  ".pdf",
+] as const;
+
+/** El valor de `accept` para un `<input type="file">`, derivado de las listas
+ *  de arriba para que no se puedan separar. TODA puerta de archivo lo usa. */
+export const ACCEPT_DE_ARCHIVO = [...FORMATOS_QUE_ENTRAN, ...EXTENSIONES_QUE_ENTRAN].join(",");
+
+/** Lo que VIAJA por el relevo del celular a la tablet. Es más corto que lo
+ *  que entra a propósito: el celular ya normalizó (`entrada-de-imagen.ts`) y
+ *  manda solo PNG, WEBP o JPEG. El servidor se queda estricto con esos tres:
+ *  aceptar un SVG en el relevo sería aceptar un archivo con script. */
+export const FORMATOS_QUE_VIAJAN = ["image/png", "image/jpeg", "image/webp"] as const;
 
 /** `true` si la plataforma puede trabajar con este tipo de archivo. */
 export function puedeEntrar(mime: string | null | undefined): boolean {
   return (FORMATOS_QUE_ENTRAN as readonly string[]).includes((mime ?? "").trim().toLowerCase());
 }
 
+const LISTA_EN_PALABRAS = "JPG, PNG, HEIC, WEBP, GIF, BMP, AVIF, TIFF, SVG o PDF";
+
 /** Qué decirle a quien atiende cuando el archivo no se pudo abrir.
  *
- *  ESTO EXISTE PORQUE ANTES NO SE DECÍA NADA. El pipeline se invocaba sin
- *  `catch`, así que un archivo que el navegador no sabe decodificar —el caso
- *  de todos los días es un HEIC de iPhone, y también un JPEG en CMYK salido de
- *  Illustrator— hacía que el botón AJUSTAR simplemente no produjera nada. Sin
- *  error, sin aviso, sin explicación: la pantalla se quedaba igual y la
- *  vendedora volvía a oprimir.
+ *  ESTO EXISTE PORQUE ANTES NO SE DECÍA NADA: un archivo que el navegador no
+ *  sabía decodificar hacía que la pantalla se quedara igual, sin error.
  *
- *  El mensaje nombra el formato cuando se conoce, porque «no se pudo leer la
- *  imagen» no le dice a nadie qué hacer, y «tu iPhone la mandó en HEIC» sí. */
-export function motivoNoSePudoLeer(nombreArchivo?: string, mime?: string): string {
+ *  HEIC, SVG, PDF y TIFF YA ENTRAN (`entrada-de-imagen.ts`). Si llegan aquí es
+ *  porque ESE archivo está dañado o es una variante rara, y eso es lo que se
+ *  dice —ya no «ese formato no se acepta», que sería mentira—. El mensaje
+ *  nombra el formato porque «no se pudo leer» no le dice a nadie qué hacer.
+ *
+ *  `formato` es lo que dijeron los BYTES (manda sobre el nombre y el MIME). */
+export function motivoNoSePudoLeer(
+  nombreArchivo?: string,
+  mime?: string,
+  formato?: string,
+): string {
   const ext = (nombreArchivo ?? "").toLowerCase().match(/\.([a-z0-9]+)$/)?.[1] ?? "";
   const tipo = (mime ?? "").toLowerCase();
+  const f = (formato ?? "").toLowerCase();
+  const es = (fs: string[], exts: string[], tipos: string[]) =>
+    f ? fs.includes(f) : exts.includes(ext) || tipos.some((t) => tipo.includes(t));
 
-  if (ext === "heic" || ext === "heif" || tipo.includes("heic") || tipo.includes("heif")) {
+  if (es(["heic"], ["heic", "heif"], ["heic", "heif"])) {
     return (
-      "Esta imagen viene en HEIC, el formato con el que el iPhone guarda las fotos, y el " +
-      "sistema no puede abrirlo. En el celular: Ajustes › Cámara › Formatos › «Más compatible», " +
-      "o mándala por WhatsApp, que la convierte sola."
+      "Esta foto viene en HEIC, el formato del iPhone, pero el archivo está dañado o es una " +
+      "variante que el sistema no sabe abrir. En el celular: Ajustes › Cámara › Formatos › " +
+      "«Más compatible», o mándala por WhatsApp, que la convierte sola."
     );
   }
-  if (ext === "svg" || tipo.includes("svg")) {
+  if (es(["svg"], ["svg", "svgz"], ["svg"])) {
     return (
-      "Esta imagen es un SVG (dibujo vectorial). El bordado se mide sobre píxeles, así que " +
-      "hace falta exportarla como PNG o JPG antes de subirla."
+      "Este dibujo vectorial (SVG) está dañado o usa algo que el sistema no puede dibujar " +
+      "(fuentes o imágenes externas). Expórtalo como PNG o PDF y vuelve a subirlo."
     );
   }
-  if (ext === "pdf" || tipo.includes("pdf")) {
-    return "Esto es un PDF, no una imagen. Exporta la página como PNG o JPG y vuelve a subirla.";
+  if (es(["pdf"], ["pdf"], ["pdf"])) {
+    return (
+      "Este PDF no se pudo abrir: puede estar dañado o protegido con contraseña. Ábrelo, " +
+      "exporta la página del logotipo como PNG o JPG y vuelve a subirla."
+    );
   }
-  if (ext === "tif" || ext === "tiff" || tipo.includes("tiff")) {
-    return "Esta imagen viene en TIFF y el sistema no puede abrirlo. Conviértela a PNG o JPG.";
+  if (es(["tiff"], ["tif", "tiff"], ["tiff"])) {
+    return (
+      "Este TIFF está dañado o usa una compresión que el sistema no conoce. Conviértelo a " +
+      "PNG o JPG y vuelve a subirlo."
+    );
+  }
+  if (es(["jpeg"], ["jpg", "jpeg", "jfif"], ["jpeg"])) {
+    return (
+      "Este JPG no se pudo abrir: puede estar dañado o venir en CMYK (salido de Illustrator " +
+      "o Photoshop). Expórtalo en RGB, o como PNG, y vuelve a subirlo."
+    );
+  }
+  if (f && f !== "desconocido") {
+    return (
+      `Este archivo ${f.toUpperCase()} está dañado o incompleto y el sistema no pudo abrirlo. ` +
+      "Pide que te lo manden otra vez, o prueba con una captura de pantalla del logotipo."
+    );
   }
   if (ext || tipo) {
     return (
       `El sistema no pudo abrir este archivo${ext ? ` (.${ext})` : ""}. ` +
-      "Acepta PNG, JPG y WEBP; si lo tienes en otro formato, conviértelo antes de subirlo."
+      `Acepta ${LISTA_EN_PALABRAS}; si lo tienes en otro formato, conviértelo antes de subirlo.`
     );
   }
   return (
-    "El sistema no pudo abrir esta imagen. Acepta PNG, JPG y WEBP; si la tienes en otro " +
+    `El sistema no pudo abrir esta imagen. Acepta ${LISTA_EN_PALABRAS}; si la tienes en otro ` +
     "formato, conviértela antes de subirla."
   );
 }

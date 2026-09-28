@@ -22,7 +22,7 @@ import type { AjusteDeLogotipo } from "@/lib/ajuste-logo";
 import type { MapaDeHilos as Mapa } from "@/lib/hilos-mapa";
 import type { Resultado } from "@/lib/logo-imagen";
 import { POSICION_DEFAULT } from "@/lib/bordado";
-import { motivoNoSePudoLeer } from "@/lib/formato-para-el-erp";
+import { ACCEPT_DE_ARCHIVO, motivoNoSePudoLeer } from "@/lib/formato-para-el-erp";
 import type { LogotipoPreparado } from "@/lib/vector/preparar-logotipo";
 import { EstacionDeBordado } from "@/components/erp/bordado/portal/automatico/EstacionDeBordado";
 import { ResultadoDelLogotipo } from "@/components/erp/bordado/portal/automatico/ResultadoDelLogotipo";
@@ -193,11 +193,28 @@ function Logotipo() {
     setMapa(null);
   }, []);
 
-  function recibir(f: File | undefined) {
+  /* LA MISMA PUERTA PARA TODO. Era un `FileReader` sin `onerror`: un HEIC, un
+   * PDF o un JPG en CMYK se leían como data URL, y la falla aparecía después,
+   * muda, en el pipeline. Ahora el archivo pasa por `normalizarImagen` —la
+   * misma que usan el pedido y el celular— y lo que no se pueda abrir se dice
+   * aquí, con el motivo, antes de tocar el arte que ya había. */
+  const [noSeLeyo, setNoSeLeyo] = useState<string | null>(null);
+  const [avisosDeEntrada, setAvisosDeEntrada] = useState<string[]>([]);
+  async function recibir(f: File | undefined) {
     if (!f) return;
-    const lector = new FileReader();
-    lector.onload = () => nuevoArte(String(lector.result), f.name);
-    lector.readAsDataURL(f);
+    setNoSeLeyo(null);
+    try {
+      const { normalizarImagen } = await import("@/lib/entrada-de-imagen");
+      const n = await normalizarImagen(f);
+      setAvisosDeEntrada(n.avisos);
+      nuevoArte(n.dataUrl, f.name);
+    } catch (e) {
+      setNoSeLeyo(
+        e instanceof Error && e.name === "ImagenQueNoEntra"
+          ? e.message
+          : motivoNoSePudoLeer(f.name, f.type),
+      );
+    }
   }
 
   const resultadoAuto =
@@ -228,7 +245,11 @@ function Logotipo() {
   const paso = () => String(++cuenta);
 
   const desdeElCelular = useCallback(
-    (dataUrl: string, n: string) => nuevoArte(dataUrl, n),
+    (dataUrl: string, n: string) => {
+      setNoSeLeyo(null);
+      setAvisosDeEntrada([]);
+      nuevoArte(dataUrl, n);
+    },
     [nuevoArte],
   );
 
@@ -295,15 +316,35 @@ function Logotipo() {
           <input
             ref={archivo}
             type="file"
-            accept="image/*"
+            accept={ACCEPT_DE_ARCHIVO}
             aria-label="Subir el logotipo"
             onChange={(e) => {
-              recibir(e.target.files?.[0]);
+              void recibir(e.target.files?.[0]);
               /* Para que «Subir otra foto» acepte también el mismo archivo. */
               e.target.value = "";
             }}
             className="sr-only"
           />
+          {noSeLeyo && (
+            <p
+              role="alert"
+              data-testid="no-se-pudo-leer"
+              className="mt-3 flex items-start gap-2 rounded-xl border border-destructive/40 bg-destructive/8 px-3 py-2.5 text-[13px] leading-relaxed font-semibold text-destructive"
+            >
+              <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
+              <span>{noSeLeyo}</span>
+            </p>
+          )}
+          {src && avisosDeEntrada.length > 0 && (
+            <ul
+              data-testid="avisos-de-entrada"
+              className="mt-2 grid gap-1 text-[12px] text-muted-foreground"
+            >
+              {avisosDeEntrada.map((a) => (
+                <li key={a}>{a}</li>
+              ))}
+            </ul>
+          )}
         </div>
 
         {/* ═══ DERECHA · EL TRABAJO ══════════════════════════════════════ */}

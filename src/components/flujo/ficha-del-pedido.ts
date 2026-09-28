@@ -30,7 +30,7 @@ import {
   esFallo,
   posicionesDelModelo,
 } from "@/lib/ajuste-logo";
-import type { ArteVectorial, DecisionDeFondo } from "@/lib/arte-vectorial";
+import { arteALaMedida, type ArteVectorial, type DecisionDeFondo } from "@/lib/arte-vectorial";
 import type { EleccionDelArte } from "@/lib/eleccion-del-arte";
 import type { SalidaDelPortal } from "@/components/erp/bordado/portal/PortalDelLogotipo";
 import { claveLogotipo, medidaServicio, POSICIONES_PREVIA } from "@/lib/bordado";
@@ -124,7 +124,14 @@ const decisiones = new Map<string, DecisionesDelArte>();
 const oyentes = new Set<() => void>();
 /** Cambia con cada decisión. `useSyncExternalStore` compara esto, no el Map. */
 let version = 0;
-const MAX_BORDADOS = 24;
+/* EL TOPE NO PUEDE TIRAR EL VECTOR DEL PEDIDO QUE SE ESTÁ ATENDIENDO. Eran 24,
+ * y un pedido con «el mismo logotipo en todas» y «aplicar a todas las
+ * familias» pasa de 24 bordados sin esfuerzo: los primeros —los que tenían el
+ * vector— se caían, y el cierre decía que el logotipo nunca pasó por el camino
+ * automático. Ahora el tope es holgado y lo que de verdad libera la memoria es
+ * `podarDecisiones`, que el cierre llama con las partidas vivas: se va lo de
+ * atenciones anteriores, nunca lo de ésta. */
+const MAX_BORDADOS = 400;
 
 const avisar = () => {
   version += 1;
@@ -222,6 +229,21 @@ function guardar(clave: string, f: (d: DecisionesDelArte) => DecisionesDelArte):
     decisiones.delete(primera.value);
   }
   avisar();
+}
+
+/** Olvida lo decidido sobre bordados de partidas que ya no están en el pedido
+ *  —de una atención anterior, o una partida que se quitó—. Lo de las partidas
+ *  vivas no se toca, sea cuanto sea. */
+export function podarDecisiones(partidasVivas: Iterable<string>): void {
+  const vivas = new Set(partidasVivas);
+  let cambio = false;
+  for (const clave of [...decisiones.keys()]) {
+    const partida = clave.slice(0, clave.lastIndexOf("::"));
+    if (vivas.has(partida)) continue;
+    decisiones.delete(clave);
+    cambio = true;
+  }
+  if (cambio) avisar();
 }
 
 export const decisionesDe = (partidaId: string, posicion: string): DecisionesDelArte =>
@@ -530,17 +552,26 @@ export function fichasDelPedido(partidas: readonly Partida[]): FichaLogotipo[] {
  * para Diseño necesita los dos y necesita que sean del mismo emblema: por eso
  * viajan emparejados y no como dos listas que hay que casar por índice.
  *
- * POR QUÉ TRES ESTADOS Y NO UN `ArteVectorial | null`. Porque «este arte se
- * siguió sin vectorizar» y «este arte nunca pasó por el portal» se arreglan
- * distinto, y la pantalla del cierre tiene que poder decir cuál de las dos es.
- * Un solo `null` obligaría a contestar las dos con la misma frase, y una de
- * las dos frases sería mentira. */
+ * POR QUÉ VARIOS ESTADOS Y NO UN `ArteVectorial | null`. Porque «este arte se
+ * siguió sin vectorizar», «se está volviendo a trazar», «es del catálogo del
+ * ERP» y «no hay de dónde trazarlo» se contestan distinto, y la pantalla del
+ * cierre tiene que poder decir cuál es. Un solo `null` obligaría a contestar
+ * todas con la misma frase, y casi todas serían mentira. */
 export type ArteParaDiseno =
   | { estado: "vector"; arte: ArteVectorial }
   /** `eleccion` dice POR QUÉ no hay vector: el trazo no salió, o salió y una
    *  persona lo rechazó. Son dos cosas distintas y se imprimen distinto. */
   | { estado: "sin-vectorizar"; eleccion: EleccionDelArte | null }
-  | { estado: "sin-portal" };
+  /** El cierre está volviendo a trazar el vector con el camino automático,
+   *  porque se perdió de la memoria y la foto sigue en el pedido. */
+  | { estado: "preparando" }
+  /** Un logotipo del catálogo del ERP: ya está digitalizado en el NT y no
+   *  trae arte nuestro. No es una falta y no se arregla abriendo nada. */
+  | { estado: "catalogo"; codigo: string }
+  /** No hay vector y no hay nada anotado. `reconstruible` dice si la foto
+   *  sigue en el pedido —entonces el cierre la vuelve a trazar—; `motivo`,
+   *  en palabras de mostrador, por qué no hay vector. */
+  | { estado: "sin-portal"; reconstruible: boolean; motivo: string };
 
 /** La decisión de la parada 3 del primer uso que la tenga. */
 function eleccionDelArteDe(logo: LogotipoDelPedido): EleccionDelArte | null {
@@ -549,33 +580,106 @@ function eleccionDelArteDe(logo: LogotipoDelPedido): EleccionDelArte | null {
   );
 }
 
-/** El arte del logotipo, tomado del uso que lo haya trazado. Igual que el
- *  fondo y los hilos: el portal se abre UNA vez por emblema y lo que decidió
- *  vale para todos sus usos, porque es el mismo archivo. Se prefiere el que
- *  trae vector: si un uso se vectorizó y otro se dejó a medias, la carpeta se
- *  puede armar y eso es lo que le sirve a Diseño. */
-function arteDelPedido(logo: LogotipoDelPedido): ArteParaDiseno {
+/** Lo anotado sobre el vector en los usos de UN logotipo: el vector, si
+ *  alguno lo tiene, y si alguno pasó por el trazo aunque no saliera. */
+function vectorDe(logo: LogotipoDelPedido): { arte: ArteVectorial | null; paso: boolean } {
   const vistos = logo.usos.map((u) => decisionesDe(u.partida.id, u.posicion));
-  const conVector = vistos.find((d) => d.arte != null)?.arte;
-  if (conVector) return { estado: "vector", arte: conVector };
-  if (vistos.some((d) => "arte" in d)) {
-    return { estado: "sin-vectorizar", eleccion: eleccionDelArteDe(logo) };
+  return {
+    arte: vistos.find((d) => d.arte != null)?.arte ?? null,
+    paso: vistos.some((d) => "arte" in d),
+  };
+}
+
+/** El vector de otro logotipo, a la medida de ÉSTE. El trazo es el mismo —es
+ *  el mismo archivo—; lo que cambia es cuánto mide bordado aquí. Sin medida
+ *  capturada no se inventa una: se queda la que trae. */
+function aLaMedidaDe(logo: LogotipoDelPedido, arte: ArteVectorial): ArteVectorial {
+  const a = arteConAjuste(logo.eleccion);
+  if (a?.anchoCm == null || a.altoCm == null) return arte;
+  return arteALaMedida(arte, a.anchoCm, a.altoCm);
+}
+
+/** El arte del logotipo, BUSCADO POR EL ARTE Y NO POR EL LUGAR.
+ *
+ *  Primero en sus propios usos: el portal se abre UNA vez por emblema y lo
+ *  que decidió vale para todos, porque es el mismo archivo. Se prefiere el que
+ *  trae vector: si un uso se vectorizó y otro se dejó a medias, la carpeta se
+ *  puede armar y eso es lo que le sirve a Diseño.
+ *
+ *  Después, en los OTROS logotipos del pedido con el mismo arte. «El mismo
+ *  logotipo en todas» copia el arte a una posición que conserva su tamaño, y
+ *  como la ficha agrupa por arte × tamaño × técnica, la copia sale como otro
+ *  logotipo cuyos lugares nunca pasaron por el trazo: la foto ya estaba
+ *  trabajada y no se vuelve a correr. El vector es el mismo; se reescala a la
+ *  medida de éste. */
+function arteDelPedido(
+  logo: LogotipoDelPedido,
+  todos: readonly LogotipoDelPedido[],
+): ArteParaDiseno {
+  const clave = claveDeArte(logo.eleccion);
+  const hermanos = todos.filter((o) => o !== logo && claveDeArte(o.eleccion) === clave);
+  const propio = vectorDe(logo);
+  if (propio.arte) return { estado: "vector", arte: propio.arte };
+  for (const h of hermanos) {
+    const suyo = vectorDe(h).arte;
+    if (suyo) return { estado: "vector", arte: aLaMedidaDe(logo, suyo) };
   }
-  return { estado: "sin-portal" };
+  if (propio.paso) return { estado: "sin-vectorizar", eleccion: eleccionDelArteDe(logo) };
+  const hermanoQuePaso = hermanos.find((h) => vectorDe(h).paso);
+  if (hermanoQuePaso) {
+    return { estado: "sin-vectorizar", eleccion: eleccionDelArteDe(hermanoQuePaso) };
+  }
+  if (reconstruyendo.has(clave)) return { estado: "preparando" };
+  const foto = arteDelLogotipo(logo.eleccion);
+  if (logo.codigo != null && foto == null) return { estado: "catalogo", codigo: logo.codigo };
+  return foto
+    ? {
+        estado: "sin-portal",
+        reconstruible: true,
+        motivo:
+          "el vector se trazó al armar el pedido y se perdió de la memoria de la tablet (una recarga o un borrador retomado). La foto sigue en el pedido y se vuelve a trazar sola en el cierre.",
+      }
+    : {
+        estado: "sin-portal",
+        reconstruible: false,
+        motivo:
+          "el pedido no guarda el archivo del cliente de este logotipo, así que no hay de dónde volver a trazar el vector.",
+      };
+}
+
+/* ── LO QUE EL CIERRE ESTÁ VOLVIENDO A TRAZAR ──────────────────────────────
+ *
+ * Por clave de arte: un arte se traza una vez aunque vaya a tres tamaños. Vive
+ * junto a las decisiones porque es lo que decide si la pantalla dice
+ * «preparando» o «no hay vector». */
+const reconstruyendo = new Set<string>();
+
+/** Marca (o desmarca) que el vector de este arte se está volviendo a trazar. */
+export function marcarReconstruccion(claveArte: string, activa: boolean): void {
+  if (reconstruyendo.has(claveArte) === activa) return;
+  if (activa) reconstruyendo.add(claveArte);
+  else reconstruyendo.delete(claveArte);
+  avisar();
 }
 
 /** Cada logotipo del pedido con su ficha y su arte. Es lo que consume el
- *  cierre: la ficha se imprime, el arte se empaqueta. */
-export function fichasConArte(
-  partidas: readonly Partida[],
-): { ficha: FichaLogotipo; arte: ArteParaDiseno; proceso: ProcesoDelArte | null }[] {
-  return logotiposDelPedido(partidas).map((l) => ({
+ *  cierre: la ficha se imprime, el arte se empaqueta. `logotipo` viaja para
+ *  que el cierre sepa dónde anotar el vector cuando lo vuelve a trazar. */
+export function fichasConArte(partidas: readonly Partida[]): {
+  ficha: FichaLogotipo;
+  arte: ArteParaDiseno;
+  proceso: ProcesoDelArte | null;
+  logotipo: LogotipoDelPedido;
+}[] {
+  const logos = logotiposDelPedido(partidas);
+  return logos.map((l) => ({
     ficha: armarFicha(entradaDeFicha(l, partidas)),
-    arte: arteDelPedido(l),
+    arte: arteDelPedido(l, logos),
     /* Cómo se trabajó la foto, de cualquiera de sus usos: es el mismo archivo.
      * `null` en un logotipo del catálogo o en un pedido retomado del borrador,
      * que no lo guarda; el PDF lo dice con una línea. */
     proceso: l.usos.map((u) => u.eleccion.arte?.proceso).find(Boolean) ?? null,
+    logotipo: l,
   }));
 }
 

@@ -15,6 +15,13 @@ import {
 import { huellasDelPedido, llaveDeEleccion, revisarLoFirmado } from "@/lib/evidencia-preview";
 import { posicionesQueNoCaben } from "@/lib/erp/familia";
 import { posicionesDeLaPrenda } from "@/lib/posiciones-de-la-prenda";
+import {
+  fichasConArte,
+  podarDecisiones,
+  recordarArteVectorial,
+} from "@/components/flujo/ficha-del-pedido";
+import type { ArteVectorial } from "@/lib/arte-vectorial";
+import type { Eleccion } from "@/lib/calculo";
 
 /* Qué prendas llevan bordado, y el mismo bordado para todas, adaptado por
  * familia. La familia es la Clasificacion del ERP (erp/familia.ts) más la manga. */
@@ -295,6 +302,72 @@ console.log("\nSin origen no se copia nada");
   const a = marcarBordadoEn(partida(corta[0]!), true);
   const r = replicarBordado([a], a.id);
   comprobar("sin bordado definido el reparto sale vacío", r.reparto.length === 0);
+}
+
+console.log("\nEl vector del cierre se busca por el arte, no por el lugar");
+{
+  /* «El mismo logotipo en todas» deja la copia con SU tamaño: la ficha la
+   * agrupa aparte (arte × tamaño × técnica) y sus lugares nunca pasaron por el
+   * trazo. El cierre tiene que encontrar el vector del origen y reescalarlo. */
+  const foto = `data:image/png;base64,${"iVBORw0KGgo".padEnd(400, "A")}`;
+  const medida = (anchoCm: number, altoCm: number) =>
+    ({ anchoCm, altoCm, posicionAjuste: "" }) as unknown as Eleccion["arte"];
+  const delCliente = { ...logo, logo: "ARTE-CLIENTE", logoNombre: foto, arteDelCliente: true };
+  const origen = { ...delCliente, tamano: "chico" as const, arte: medida(8, 4) };
+  const copia = { ...delCliente, tamano: "grande" as const, arte: medida(20, 10) };
+  const p = partida(corta[0]!, { [pecho]: origen, [espalda]: copia });
+  const vector = {
+    vector: {
+      svg: '<svg width="80mm" height="40mm" viewBox="0 0 80 40"></svg>',
+      anchoMm: 80,
+      altoMm: 40,
+      nodos: 1,
+      capas: [],
+    },
+  } as unknown as ArteVectorial;
+  recordarArteVectorial(p.id, pecho, vector);
+  const conArte = fichasConArte([p]);
+  comprobar("la copia a otro tamaño sale como otro logotipo", conArte.length === 2);
+  const deLaCopia = conArte.find((f) => f.logotipo.eleccion.tamano === "grande")?.arte;
+  comprobar(
+    "la copia encuentra el vector del origen",
+    deLaCopia?.estado === "vector",
+    deLaCopia?.estado,
+  );
+  comprobar(
+    "y lo declara a SU medida (200 × 100 mm), no a la del origen",
+    deLaCopia?.estado === "vector" &&
+      deLaCopia.arte.vector.anchoMm === 200 &&
+      deLaCopia.arte.vector.altoMm === 100 &&
+      deLaCopia.arte.vector.svg.includes('width="200mm" height="100mm"'),
+  );
+  const delOrigen = conArte.find((f) => f.logotipo.eleccion.tamano === "chico")?.arte;
+  comprobar(
+    "el origen conserva su vector a su medida",
+    delOrigen?.estado === "vector" && delOrigen.arte.vector.anchoMm === 80,
+  );
+  podarDecisiones([p.id]);
+  comprobar(
+    "podar con la partida viva no tira su vector",
+    fichasConArte([p]).every((f) => f.arte.estado === "vector"),
+  );
+
+  /* Sin nada anotado y con la foto en el pedido: el cierre la vuelve a trazar. */
+  const retomada = partida(corta[0]!, { [pecho]: origen });
+  const perdido = fichasConArte([retomada])[0]?.arte;
+  comprobar(
+    "sin vector anotado y con foto, es reconstruible",
+    perdido?.estado === "sin-portal" && perdido.reconstruible,
+  );
+
+  /* Un logotipo del catálogo del ERP no es «sin vector»: ya está en el NT. */
+  const catalogo = partida(corta[0]!, { [pecho]: { ...logo, generado: false } });
+  const delErp = fichasConArte([catalogo])[0]?.arte;
+  comprobar(
+    "el logotipo del catálogo sale como catálogo, con su código",
+    delErp?.estado === "catalogo" && delErp.codigo === "IMSS",
+    delErp?.estado,
+  );
 }
 
 console.log(fallas === 0 ? "\nBordado para todas: todas pasan.\n" : `\n${fallas} fallas.\n`);

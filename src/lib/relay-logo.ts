@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 
 import { sesionValida } from "./destino-de-subida";
-import { FORMATOS_QUE_ENTRAN } from "./formato-para-el-erp";
+import { FORMATOS_QUE_VIAJAN } from "./formato-para-el-erp";
 
 /* Relevo del arte que el cliente sube desde su celular.
  *
@@ -37,10 +37,11 @@ import { FORMATOS_QUE_ENTRAN } from "./formato-para-el-erp";
 
 const TTL_MS = 10 * 60 * 1000;
 const MAX_BYTES = 4 * 1024 * 1024;
-/* La lista vive en `formato-para-el-erp.ts`: es la misma pregunta que se hacen
- * el selector del celular y el de mostrador, y tres copias de la respuesta es
- * como se cuela un HEIC que despues nadie puede abrir. */
-const MIME_PERMITIDOS = FORMATOS_QUE_ENTRAN;
+/* La lista vive en `formato-para-el-erp.ts`. Es la de lo que VIAJA, no la de
+ * lo que entra: el celular ya normalizó el HEIC, el PDF o el SVG del cliente
+ * (`entrada-de-imagen.ts`) y manda solo PNG, WEBP o JPEG. El servidor se queda
+ * estricto con esos tres: un SVG aquí sería un archivo con script. */
+const MIME_PERMITIDOS = FORMATOS_QUE_VIAJAN;
 
 const TABLA = "relevo_logo";
 

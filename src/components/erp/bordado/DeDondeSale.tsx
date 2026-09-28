@@ -14,6 +14,7 @@ import { cargoDigitalizacionConIva, guardarReciente, leerRecientes } from "@/lib
 import { hayNombreParaBuscar, nombreDeLogo, urlArteLogo } from "@/lib/logos-norte-url";
 import type { FilaLogo } from "@/lib/logos-norte";
 import { precargarDetector } from "@/lib/vector/detector-logotipo-navegador";
+import { ACCEPT_DE_ARCHIVO } from "@/lib/formato-para-el-erp";
 
 /* ═══════════════════════════════════════════════════════════════════════════
  * ¿DE DÓNDE SALE EL LOGOTIPO? · la primera decisión del bordado
@@ -54,6 +55,7 @@ export function DeDondeSale({
   onDelCatalogo,
   onDelCelular,
   onDeLaTablet,
+  noSePudoLeer = null,
 }: {
   /** El nombre con el que se buscan los logotipos que ya son suyos. */
   cliente: string;
@@ -63,6 +65,8 @@ export function DeDondeSale({
   onDelCelular: () => void;
   /** El archivo tal como lo entrega el explorador. Quien recibe lo lee. */
   onDeLaTablet: (f: File | undefined) => void;
+  /** Por qué no se pudo abrir el último archivo elegido, si no se pudo. */
+  noSePudoLeer?: string | null;
 }) {
   /* EL DETECTOR SE PRECARGA AL ABRIR «DE DÓNDE SALE»: el modelo y el wasm
    * tardan en llegar, y cuando la foto entre ya tienen que estar cargando.
@@ -276,10 +280,25 @@ export function DeDondeSale({
         <input
           ref={archivo}
           type="file"
-          accept="image/png,image/jpeg,image/webp"
+          accept={ACCEPT_DE_ARCHIVO}
           hidden
-          onChange={(e) => onDeLaTablet(e.target.files?.[0])}
+          onChange={(e) => {
+            onDeLaTablet(e.target.files?.[0]);
+            /* Para que se pueda volver a elegir el mismo archivo. */
+            e.target.value = "";
+          }}
         />
+        {/* Lo que no se pudo abrir se dice AQUÍ, donde se eligió: todavía no
+         * hay arte en pantalla que pueda llevar el aviso. */}
+        {noSePudoLeer && (
+          <p
+            role="alert"
+            data-testid="no-se-pudo-leer"
+            className="mt-2.5 rounded-xl border border-destructive/40 bg-destructive/8 px-3.5 py-2.5 text-[13px] leading-relaxed font-semibold text-destructive"
+          >
+            {noSePudoLeer}
+          </p>
+        )}
       </section>
 
       {/* ═══ CAMINO 3 · EL ÍNDICE DE LA CASA ═══════════════════════════════

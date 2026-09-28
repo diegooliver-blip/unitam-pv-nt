@@ -11,6 +11,8 @@ import type { DecisionDeFondo } from "@/lib/arte-vectorial";
 import { NOMBRE_DEL_ARTE, type EleccionDelArte } from "@/lib/eleccion-del-arte";
 import { MOTIVO_NO_VALIDADA, MOTIVO_TAMANO_MAXIMO } from "@/lib/limites-bordado";
 import { MOTIVO_CATALOGO_INCOMPLETO, type AdvertenciaDeTela } from "@/lib/telas-muestra";
+import { CUANTOS_HILOS_REALES, NOMBRE_DEL_CATALOGO } from "@/lib/catalogo-hilos";
+import { CATALOGO_DEMO } from "@/lib/hilos-demo";
 
 /* La Ficha de Logotipo.
  *
@@ -66,6 +68,8 @@ export type RenglonDeMapaHilos = {
   hiloRgb: string | null;
   origen: OrigenDelHilo;
   confianza: Confianza | null;
+  /** Lo que habría propuesto el ERP (RGB crudo), solo si difiere. */
+  claveErp?: string;
 };
 
 export type DigitalizacionDeLaFicha = {
@@ -187,10 +191,21 @@ export function armarFicha(e: EntradaDeFicha): FichaLogotipo {
     pendientes.push({ id: "tamano-fijo-o-maximo", que: MOTIVO_TAMANO_MAXIMO });
   }
 
+  /* Con el muestrario de prueba, «quedó lejos del color del arte» no dice nada
+   * del arte: dice que doce hilos inventados no cubren sus colores. Por eso ahí
+   * no es un aviso aparte —en 58 de 60 logotipos reales salía siempre, y un
+   * aviso que sale siempre deja de leerse—: su cuenta va dentro del aviso del
+   * catálogo. Con el catálogo real vuelve a ser su propio pendiente. */
+  const revisar = mapa ? areasARevisar(mapa) : [];
+
   if (mapa?.catalogoDemo) {
+    const lejos =
+      revisar.length > 0
+        ? ` En ese muestrario, ${revisar.length} área(s) no tienen un hilo cercano.`
+        : "";
     pendientes.push({
       id: "catalogo-hilos-demo",
-      que: "Las claves de hilo salieron de un catálogo de prueba: el catálogo real de UNITAM (pvcatcolor) no está cargado. No mandar a producción sin confirmarlas.",
+      que: `Las claves y nombres de hilo son reales (carta ${NOMBRE_DEL_CATALOGO}, ${CUANTOS_HILOS_REALES} pedibles), pero sus colores no están cargados: falta el RGB de pvcatcolor. Por eso el sistema propone contra un muestrario de prueba de ${CATALOGO_DEMO.length} hilos, y las claves que propone salen de ese muestrario, no de la carta. No mandar a producción sin confirmarlas.${lejos}`,
     });
   }
 
@@ -202,8 +217,7 @@ export function armarFicha(e: EntradaDeFicha): FichaLogotipo {
         que: `${huerfanas.length} área(s) del logotipo sin hilo asignado.`,
       });
     }
-    const revisar = areasARevisar(mapa);
-    if (revisar.length > 0) {
+    if (!mapa.catalogoDemo && revisar.length > 0) {
       pendientes.push({
         id: "hilos-de-baja-confianza",
         que: `${revisar.length} hilo(s) propuestos por el sistema quedaron lejos del color del arte. Revisar antes de bordar.`,
@@ -255,6 +269,7 @@ export function armarFicha(e: EntradaDeFicha): FichaLogotipo {
           hiloRgb: a.hiloRgb,
           origen: a.origen,
           confianza: a.confianza,
+          ...(a.claveErp ? { claveErp: a.claveErp } : {}),
         }))
       : [],
     digitalizacion: {
@@ -342,7 +357,7 @@ export function fichaParaImprimir(f: FichaLogotipo): {
 
   const hilos: RenglonImpreso[] = f.mapaHilos.map((r) => ({
     etiqueta: r.area,
-    valor: `${r.hiloNombre ?? "sin hilo"}${r.hiloClave ? ` (${r.hiloClave})` : ""} · ${r.origen === "manual" ? "elegido a mano" : `propuesto por el sistema${r.confianza ? `, confianza ${r.confianza}` : ""}`}`,
+    valor: `${r.hiloNombre ?? "sin hilo"}${r.hiloClave ? ` (${r.hiloClave})` : ""} · ${r.origen === "manual" ? "elegido a mano" : `propuesto por el sistema${r.confianza ? `, confianza ${r.confianza}` : ""}`}${r.claveErp ? ` · el ERP habría propuesto ${r.claveErp}` : ""}`,
   }));
 
   const posiciones: RenglonImpreso[] = f.posiciones.map((p) => ({

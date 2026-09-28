@@ -9,6 +9,7 @@ import {
   type Medicion,
   type Resumen,
 } from "@/lib/logo-banco";
+import { ACCEPT_DE_ARCHIVO } from "@/lib/formato-para-el-erp";
 import { ajustarLogotipo, type Resultado } from "@/lib/logo-imagen";
 import { CONFIANZA_MINIMA, NOMBRE_ID_TAMANO } from "@/lib/logo-compilador";
 
@@ -72,13 +73,12 @@ function Banco() {
     setCorriendo(true);
     const out: { nombre: string; r: Resultado | null; ok: boolean }[] = [];
     for (const f of Array.from(archivos)) {
-      const src = await new Promise<string>((res) => {
-        const l = new FileReader();
-        l.onload = () => res(String(l.result));
-        l.readAsDataURL(f);
-      });
+      /* La misma puerta que el resto: un HEIC o un PDF se miden igual que un
+       * PNG, y uno que no abre cuenta como «no se pudo procesar», no cuelga. */
       let r: Resultado | null = null;
       try {
+        const { normalizarImagen } = await import("@/lib/entrada-de-imagen");
+        const src = (await normalizarImagen(f)).dataUrl;
         r = await ajustarLogotipo(src, ENCARGO);
       } catch {
         r = null;
@@ -208,7 +208,7 @@ function Banco() {
         </p>
         <input
           type="file"
-          accept="image/*"
+          accept={ACCEPT_DE_ARCHIVO}
           multiple
           aria-label="Logotipos reales"
           onChange={(e) => medirReales(e.target.files)}

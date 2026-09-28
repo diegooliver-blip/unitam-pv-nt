@@ -50,7 +50,7 @@ export type Revision = {
   descripcion: string;
 };
 
-const NOMBRE_TAMANO_ERP: Record<number, string> = {
+export const NOMBRE_TAMANO_ERP: Record<number, string> = {
   4: "Chico",
   3: "Mediano",
   2: "Grande",

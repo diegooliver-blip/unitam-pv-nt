@@ -295,6 +295,28 @@ function importarPosiciones() {
   if (!existsSync(ruta))
     return informe.push(["posiciones.csv", "no está", "pendientes #30 y #31 siguen abiertos"]);
   const filas = leerCsv(ruta);
+
+  /* SKU → tipo de prenda. Sin esta tabla ninguna posición sabe a qué modelos
+   * aplica: el ERP la cruza por los primeros 10 caracteres de la clave
+   * (`pvuTiposPrendaDetalle.SKU`, `spu_ValMedLogoXPedido.sql:40`) y la
+   * pantalla busca por ese mismo genérico (`posiciones-de-la-prenda.ts:44`).
+   * Escribir la matriz sin ella dejaría `genericos: []` en TODAS las
+   * posiciones y el Polo Caballero, que hoy sí funciona, perdería las suyas. */
+  const rutaTipos = join(DIR, "tipos-prenda-detalle.csv");
+  if (!existsSync(rutaTipos))
+    return informe.push([
+      "posiciones.csv",
+      "NO se importó",
+      "falta tipos-prenda-detalle.csv (sku,id_tipoprenda): sin él ninguna posición sabría a qué modelo aplica",
+    ]);
+  const genericosPorTipo = new Map();
+  for (const f of leerCsv(rutaTipos)) {
+    const sku = (f["sku"] ?? "").trim().slice(0, 10);
+    const tipo = (f["id_tipoprenda"] ?? "").trim();
+    if (!sku || !tipo) continue;
+    (genericosPorTipo.get(tipo) ?? genericosPorTipo.set(tipo, new Set()).get(tipo)).add(sku);
+  }
+
   const pos = new Map();
   for (const f of filas) {
     const clave = f["clavepnosic"] ?? f["clavepposic"] ?? f["claveposic"];
@@ -320,6 +342,7 @@ function importarPosiciones() {
           vDiametro: (f["v_diametro"] ?? "").trim(),
           girado: verdadero(f["girado"]),
           estatus: num(f["estatus"]),
+          idTipoPrenda: (f["id_tipoprenda"] ?? "").trim(),
           genericos: [],
           medidas: {},
         })
@@ -330,12 +353,22 @@ function importarPosiciones() {
       diametro: num(f["diametro"]),
     };
   }
-  const lista = [...pos.values()].map((p) => ({
+  const lista = [...pos.values()].map(({ idTipoPrenda, ...p }) => ({
     ...p,
+    genericos: [...(genericosPorTipo.get(idTipoPrenda) ?? [])].sort(),
     variaPorTalla: new Set(Object.values(p.medidas).map((m) => JSON.stringify(m))).size > 1,
   }));
   if (lista.length === 0)
     return informe.push(["posiciones.csv", `${filas.length} filas, ninguna usable`, ""]);
+  /* Candado: una posición sin modelos es invisible para la pantalla. Si
+   * alguna quedó así, el volcado viene incompleto y NO se escribe nada. */
+  const huerfanas = lista.filter((p) => p.genericos.length === 0);
+  if (huerfanas.length > 0)
+    return informe.push([
+      "posiciones.csv",
+      `NO se importó: ${huerfanas.length} de ${lista.length} posiciones sin ningún SKU`,
+      `tipos de prenda sin SKU en tipos-prenda-detalle.csv: ${[...new Set(huerfanas.map((p) => p.tipoPrenda || "?"))].join(", ")}`,
+    ]);
   const conModo = lista.filter((p) => p.cDiametro !== "").length;
   const doc = {
     origen:

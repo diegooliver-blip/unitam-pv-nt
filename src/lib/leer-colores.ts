@@ -1,8 +1,9 @@
-import { paletaColorThief } from "@/lib/colorthief";
+import { paletaColorThief, tamanoParaDetectar } from "@/lib/colorthief";
 import { colorDeEsquinas, mascaraDeImagen } from "@/lib/logo-imagen";
 import { mascaraDe, type Mascara } from "@/lib/logo-trazo";
 import {
   agruparTonos,
+  fundirMezclas,
   mapaDesdeSugerencias,
   sugerirHilos,
   tonosQueImportan,
@@ -31,13 +32,23 @@ export async function leerColoresDelArte(src: string): Promise<MapaDeHilos | nul
      * es un archivo que no sirve, y quien llama lo dice en pantalla. */
     return null;
   }
+  if (img.naturalWidth === 0 || img.naturalHeight === 0) return null;
+  /* Se lee al MISMO tamaño que el ERP: arriba de 1200 px encoge para caber en
+   * 700 (`ImageColorDetector.cs:29-32`, `tamanoParaDetectar`). Leer a tamaño
+   * completo cambia el muestreo de `quality` y con él la paleta, y además deja
+   * más franjas de antialiasing enteras de las que el ERP ve. El bicúbico de
+   * GDI+ no es el del navegador (pendiente declarado en `colorthief.ts`); lo más
+   * cercano que ofrece un canvas es el suavizado de calidad alta. */
+  const { ancho, alto } = tamanoParaDetectar(img.naturalWidth, img.naturalHeight);
   const c = document.createElement("canvas");
-  c.width = img.naturalWidth;
-  c.height = img.naturalHeight;
+  c.width = ancho;
+  c.height = alto;
   if (c.width === 0 || c.height === 0) return null;
   const ctx = c.getContext("2d", { willReadFrequently: true });
   if (!ctx) return null;
-  ctx.drawImage(img, 0, 0);
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = "high";
+  ctx.drawImage(img, 0, 0, ancho, alto);
   const datos = ctx.getImageData(0, 0, c.width, c.height);
   /* El fondo no es un hilo. La máscara del compilador ya sabe distinguir la
    * tinta del papel, y sin ella el blanco de alrededor competía como color del
@@ -55,7 +66,9 @@ export async function leerColoresDelArte(src: string): Promise<MapaDeHilos | nul
    * quitar. Sin ella, el fondo es el color de las esquinas, y lo que se le
    * parezca es borde, no hilo. */
   const fondo = usoAlfa ? null : colorDeEsquinas(datos.data, c.width, c.height);
-  const tonos = tonosQueImportan(sinElFondo(agruparTonos(paleta), fondo));
+  /* El antialiasing entre dos colores se suma a uno de ellos ANTES de decidir
+   * qué tonos importan: si no, la franja pedía su propio hilo. */
+  const tonos = tonosQueImportan(fundirMezclas(sinElFondo(agruparTonos(paleta), fondo)));
   const sugerencias = sugerirHilos(tonos, CATALOGO_SUGERENCIA);
   return mapaDesdeSugerencias(sugerencias, !SE_PUEDE_EMPAREJAR);
 }

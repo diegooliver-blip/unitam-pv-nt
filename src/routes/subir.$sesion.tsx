@@ -14,26 +14,23 @@ export const Route = createFileRoute("/subir/$sesion")({
   component: Subir,
 });
 
-const MAX_LADO = 1400;
+/** El tope del relevo (`MAX_BYTES` de `relay-logo.ts`), con 3 % de margen para
+ *  que el redondeo del base64 nunca lo rebase. */
+const TOPE_DEL_RELEVO = Math.floor(4 * 1024 * 1024 * 0.97);
 
-/** Reduce la imagen en el propio celular antes de subirla: una foto de galería
- * moderna pesa varios MB y el tope del servidor es 4. */
-async function comprimir(file: File): Promise<string> {
-  const bitmap = await createImageBitmap(file);
-  const escala = Math.min(1, MAX_LADO / Math.max(bitmap.width, bitmap.height));
-  const w = Math.round(bitmap.width * escala);
-  const h = Math.round(bitmap.height * escala);
-  const lienzo = document.createElement("canvas");
-  lienzo.width = w;
-  lienzo.height = h;
-  const ctx = lienzo.getContext("2d");
-  if (!ctx) throw new Error("No se pudo procesar la imagen");
-  ctx.drawImage(bitmap, 0, 0, w, h);
-  bitmap.close?.();
-  // PNG conserva la transparencia del arte; si el archivo original es una foto
-  // sin canal alfa, JPG pesa mucho menos.
-  const conAlfa = file.type === "image/png" || file.type === "image/webp";
-  return lienzo.toDataURL(conAlfa ? "image/png" : "image/jpeg", conAlfa ? undefined : 0.86);
+/** Prepara la imagen EN EL CELULAR antes de subirla.
+ *
+ *  Antes la reducía a 1 400 px y la mandaba en PNG, que con una foto de
+ *  galería rebasaba los 4 MB del servidor sin avisar, y con un HEIC ni
+ *  siquiera abría. Ahora pasa por la MISMA puerta que la tablet
+ *  (`normalizarImagen`: HEIC, PDF, SVG, TIFF, rotación EXIF…) y después se
+ *  codifica para caber: PNG si cabe, si no WEBP o JPEG según tenga o no
+ *  transparencia, bajando de tamaño hasta que quepa. */
+async function prepararParaSubir(file: File): Promise<{ dataUrl: string; nombre: string }> {
+  const { normalizarImagen, codificarParaViajar } = await import("@/lib/entrada-de-imagen");
+  const n = await normalizarImagen(file);
+  const viaje = await codificarParaViajar(n, TOPE_DEL_RELEVO);
+  return { dataUrl: viaje.dataUrl, nombre: file.name };
 }
 
 /* ── LO QUE SE LE PREGUNTA AL SERVIDOR ANTES DE PEDIRLE NADA AL CLIENTE ─────
@@ -93,9 +90,15 @@ function Subir() {
     /* PRIMERO LA IMAGEN, Y SU ERROR ES SUYO. */
     let dataUrl: string;
     try {
-      dataUrl = await comprimir(file);
-    } catch {
-      setError("No se pudo leer esta imagen. Intenta con otra.");
+      dataUrl = (await prepararParaSubir(file)).dataUrl;
+    } catch (e) {
+      /* `ImagenQueNoEntra` ya trae la frase para el cliente (pesa de más, está
+       * dañada, es un HEIC raro…). Cualquier otra cosa es la genérica. */
+      setError(
+        e instanceof Error && e.name === "ImagenQueNoEntra"
+          ? e.message
+          : "No se pudo leer esta imagen. Intenta con otra.",
+      );
       setEstado("error");
       return;
     }
@@ -242,8 +245,8 @@ function Subir() {
             )}
 
             <p className="mt-5 text-[11px] leading-snug text-muted-foreground">
-              PNG, JPG o WEBP, hasta 4 MB. El enlace vence en 10 minutos y solo funciona en esta
-              sucursal.
+              Foto o archivo: JPG, PNG, HEIC, WEBP, PDF, SVG y más, hasta 25 MB. El enlace vence en
+              10 minutos y solo funciona en esta sucursal.
             </p>
           </>
         )}
@@ -253,7 +256,11 @@ function Subir() {
           type="file"
           accept={ACCEPT_DE_ARCHIVO}
           hidden
-          onChange={(e) => manejar(e.target.files?.[0])}
+          onChange={(e) => {
+            void manejar(e.target.files?.[0]);
+            /* Para que «Subir otra imagen» acepte también el mismo archivo. */
+            e.target.value = "";
+          }}
         />
       </div>
     </main>
