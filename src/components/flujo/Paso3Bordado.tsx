@@ -19,7 +19,6 @@ import {
   X,
   Zap,
 } from "lucide-react";
-import { servicioLogo } from "@/lib/catalogo-oficial";
 import { motivoNoSePudoLeer } from "@/lib/formato-para-el-erp";
 import {
   genericoDeSku,
@@ -111,7 +110,6 @@ import {
   buscarPosicion,
   clavePosicion,
   esFallo,
-  posicionesDelModelo,
   type AjusteDeLogotipo,
 } from "@/lib/ajuste-logo";
 import type { PosicionPrevia } from "@/lib/bordado";
@@ -3893,28 +3891,5 @@ function Texto({
         confirme Bordados.
       </p>
     </div>
-  );
-}
-
-/** Un bloque del estudio: número, título y por qué existe.
- *
- * El estudio tenía tres cosas distintas apiladas sin jerarquía y se leía como
- * un muro. Numerarlas y decir para qué sirve cada una es la diferencia entre
- * una pantalla que se recorre y una que se entiende. */
-function Paso({
-  titulo,
-  ayuda,
-  children,
-}: {
-  titulo: string;
-  ayuda: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <section className="mt-5 first:mt-3 rounded-2xl border border-border bg-card p-4">
-      <h3 className="font-display text-base font-semibold text-foreground">{titulo}</h3>
-      <p className="mt-0.5 mb-3 text-xs text-muted-foreground">{ayuda}</p>
-      {children}
-    </section>
   );
 }

@@ -42,9 +42,8 @@ import {
 } from "@/lib/evidencia-preview";
 import { nombreDeLogo, urlArteLogo } from "@/lib/logos-norte-url";
 import { ESTATUS, PAQUETERIAS, SUCURSALES, formatoMXN } from "@/lib/datos-reales";
-import { bordadosDeRenglon, cargosDe, costoBordadoDe, usePedido } from "@/lib/pedido-erp";
+import { cargosDe, costoBordadoDe, usePedido } from "@/lib/pedido-erp";
 import { precioDeUnBordado } from "@/lib/calculo";
-import { listaValida } from "@/lib/precios";
 import { importeDe, piezasDe, serviciosDe, subtotalPrendasDe } from "@/lib/calculo";
 import { faltanDigitalizaciones, motivoDigitalizacion } from "@/lib/digitalizacion";
 import { faltaExistencia, motivoExistencia, sinVerificar, sucursalEsLibre } from "@/lib/existencia";
@@ -71,7 +70,6 @@ import { logotiposSinPrecio } from "@/lib/cotizacion-vida";
 import {
   agregarPago,
   AVISO_CREDITO_SIN_VALIDAR,
-  cobroBloqueado,
   creditoImposible,
   esCredito,
   faltaParaCobrar,
@@ -209,7 +207,6 @@ export function Paso4Cerrar({
   const [objetivo, setObjetivo] = useState<number | null>(null);
   const aCobrarHoy = objetivo ?? anticipo.montoMinimo;
   const pendiente = pendienteDe(aCobrarHoy, pagos);
-  const aCobrar = pagado > 0 ? pagado : anticipo.montoMinimo;
   const cobroInsuficiente = pagado > 0 && pagado < anticipo.montoMinimo;
 
   /* Digitalizacion: el ERP exige logos relacionados y prohibe el credito

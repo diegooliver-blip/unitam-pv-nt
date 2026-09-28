@@ -9,28 +9,6 @@
  * Los despliegues de altura usan .disclose (grid-template-rows 0fr → 1fr).
  */
 
-/* ── Dirección del cambio de paso ─────────────────────────────────────── */
-
-@keyframes entra-der {
-  from {
-    opacity: 0;
-    transform: translate3d(22px, 0, 0);
-  }
-}
-@keyframes entra-izq {
-  from {
-    opacity: 0;
-    transform: translate3d(-22px, 0, 0);
-  }
-}
-
-.slide-in-right {
-  animation: entra-der var(--duration-slow) var(--ease-out-expo) both;
-}
-.slide-in-left {
-  animation: entra-izq var(--duration-slow) var(--ease-out-expo) both;
-}
-
 /* ── Hojas, drawers y backdrops ───────────────────────────────────────── */
 
 @keyframes sube-hoja {
@@ -181,49 +159,6 @@
   animation: dibuja var(--duration-slower) var(--ease-in-out-quart) both;
 }
 
-/* ── Aurora: activa --gradient-hero, opacidad 8 % ─────────────────────── */
-
-@property --aurora-a {
-  syntax: "<percentage>";
-  inherits: false;
-  initial-value: 18%;
-}
-@property --aurora-b {
-  syntax: "<percentage>";
-  inherits: false;
-  initial-value: 74%;
-}
-
-@keyframes corre-aurora {
-  50% {
-    --aurora-a: 62%;
-    --aurora-b: 34%;
-  }
-}
-
-.aurora {
-  position: relative;
-  isolation: isolate;
-}
-.aurora::before {
-  content: "";
-  position: absolute;
-  /* Full-bleed: el degradado no se corta con el contenedor de lectura,
-   * cruza todo el ancho de la pantalla. */
-  top: -12%;
-  left: 50%;
-  width: 100vw;
-  translate: -50% 0;
-  height: 72vh;
-  z-index: -1;
-  pointer-events: none;
-  opacity: 0.16;
-  background-image:
-    radial-gradient(62vw 40vh at var(--aurora-a) 10%, var(--unitam-azure), transparent 72%),
-    radial-gradient(58vw 36vh at var(--aurora-b) 2%, var(--unitam-navy), transparent 74%);
-  animation: corre-aurora 18s var(--ease-in-out-quart) infinite alternate;
-}
-
 /* ── Reacción táctil: la tablet no tiene cursor ───────────────────────── */
 
 .press {
@@ -290,13 +225,6 @@
   opacity: 1;
 }
 
-/* Indicador que se desliza entre pasos o chips. */
-.slider-pill {
-  transition:
-    transform var(--duration-slow) var(--ease-out-expo),
-    width var(--duration-slow) var(--ease-out-expo);
-}
-
 /* CTA primario con --gradient-primary activo. */
 /* Acción primaria: navy plano. El degradado y la sombra de color son de
  * página de aterrizaje, no de herramienta de trabajo. */
@@ -336,14 +264,6 @@
   transform: none;
 }
 
-/* Entrada por scroll: se anima una sola vez. */
-.al-entrar {
-  opacity: 0;
-}
-.al-entrar[data-visible="true"] {
-  animation: rise var(--duration-slow) var(--ease-out-expo) both;
-}
-
 /* ── Movimiento reducido ──────────────────────────────────────────────────
  * La regla global de styles.css ya lleva toda animación y transición a
  * 0.001ms. Aquí se apaga además lo que necesita quedarse quieto: los
@@ -352,8 +272,7 @@
 @media (prefers-reduced-motion: reduce) {
   .pulse-ring::before,
   .skeleton::after,
-  .sheen-once::after,
-  .aurora::before {
+  .sheen-once::after {
     animation: none !important;
   }
   .pulse-ring::before {
@@ -370,22 +289,9 @@
   .disclose {
     transition: none !important;
   }
-  .al-entrar {
-    opacity: 1;
-  }
   .press:active,
   .press-card:active,
   .cta-primario:active .flecha {
     transform: none !important;
-  }
-}
-
-/* Apertura del track del eyebrow del hero. */
-@keyframes abre-track {
-  from {
-    letter-spacing: 0.2em;
-  }
-  to {
-    letter-spacing: 0.28em;
   }
 }

@@ -247,14 +247,6 @@ input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="
   }
 }
 
-@utility btn-hero {
-  background: var(--primary);
-  color: var(--primary-foreground);
-  box-shadow: var(--shadow-glow);
-  font-weight: 700;
-  letter-spacing: 0;
-}
-
 @utility stagger {
   animation: rise var(--duration-slow) var(--ease-out-expo) both;
   animation-delay: calc(var(--i, 0) * 55ms);

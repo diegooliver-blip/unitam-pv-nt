@@ -495,25 +495,6 @@ html {
     0 26px 50px -22px rgb(0 0 0 / 45%);
 }
 
-/* El renglón del ticket: etiqueta a la izquierda, valor a la derecha, y entre
- * los dos los puntos que en un recibo unen las dos columnas. */
-.ticket-linea {
-  display: flex;
-  align-items: baseline;
-  gap: 0.5rem;
-}
-.ticket-linea::after {
-  content: "";
-  order: 1;
-  flex: 1 1 auto;
-  min-width: 1.5rem;
-  translate: 0 -0.2em;
-  border-bottom: 1px dotted color-mix(in oklab, var(--foreground) 28%, transparent);
-}
-.ticket-linea > :last-child {
-  order: 2;
-}
-
 /* La separación entre apartados es una línea de guiones, como el corte de un
  * recibo, no un borde sólido de tarjeta. */
 .ticket-corte {
