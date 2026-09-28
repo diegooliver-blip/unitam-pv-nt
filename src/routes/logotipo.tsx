@@ -34,6 +34,10 @@ import {
   resultadoDeUnFallo,
   resultadoDesdeElPipeline,
 } from "@/components/erp/bordado/portal/automatico/desde-el-pipeline";
+import {
+  notaDeReconstruccion,
+  type ProcedenciaReconstruida,
+} from "@/lib/vector/reconstruir-logotipo";
 
 /* ═══════════════════════════════════════════════════════════════════════════
  * /logotipo · AJUSTE DEL BORDADO, de punta a punta
@@ -76,6 +80,7 @@ export const Route = createFileRoute("/logotipo")({
 
 function Logotipo() {
   const [src, setSrc] = useState<string | null>(null);
+  const [vuelta, setVuelta] = useState(0);
   const [nombre, setNombre] = useState("");
   const [listo, setListo] = useState(false);
   /* El resultado se conserva para poder enseñar QUÉ se le mandaría al ERP.
@@ -116,6 +121,20 @@ function Logotipo() {
   const [mapaAuto, setMapaAuto] = useState<Mapa | null>(null);
   const [verResultado, setVerResultado] = useState(false);
   const [corregir, setCorregir] = useState(false);
+  /* LA RECONSTRUCCIÓN POR IA, sólo tras «volver a tomar». `reconstruyendo`:
+   * se le está pidiendo al modelo. `propuesta`: regresó, pasó la compuerta y
+   * el pipeline, y espera el «Usar este» del cliente. `procedencia`: ya la
+   * aceptó; viaja a la ficha y al alta. `notaReconstruccion`: se intentó y no
+   * salió igual. */
+  const [reconstruyendo, setReconstruyendo] = useState(false);
+  const [propuesta, setPropuesta] = useState<{
+    reconstruida: string;
+    preparado: LogotipoPreparado;
+    etapas: EtapaAutomatica[];
+    procedencia: ProcedenciaReconstruida;
+  } | null>(null);
+  const [procedencia, setProcedencia] = useState<ProcedenciaReconstruida | null>(null);
+  const [notaReconstruccion, setNotaReconstruccion] = useState<string | null>(null);
   const alTerminar = useCallback(() => setVerResultado(true), []);
   /* Si alguien ya usó el resultado del compilador manual, el ajuste
    * automático que llegue tarde no lo pisa. */
@@ -133,12 +152,15 @@ function Logotipo() {
     setMapaAuto(null);
     setVerResultado(false);
     setCorregir(false);
+    setReconstruyendo(false);
+    setPropuesta(null);
+    setProcedencia(null);
+    setNotaReconstruccion(null);
     usadoAMano.current = false;
     if (!src) return;
     let vivo = true;
     void (async () => {
-      const { prepararLogotipo, ajustarParaElErpDesde, leerHilosDelLogotipo } =
-        await import("@/lib/vector/preparar-logotipo");
+      const { prepararLogotipo } = await import("@/lib/vector/preparar-logotipo");
       let logotipo: LogotipoPreparado;
       try {
         logotipo = await prepararLogotipo(src, {
@@ -157,25 +179,79 @@ function Logotipo() {
       if (!vivo) return;
       setEtapas((x) => cerrarPendientes(x));
       setPreparado(logotipo);
-      setTerminado(true);
-      if (logotipo.estado === "volver-a-tomar") return;
-      /* El ajuste del ERP y los hilos, sobre el logotipo final. Lo que salga
-       * alimenta los apartados de abajo como si se hubiera tocado «Usar». */
-      const [r, m] = await Promise.all([
-        ajustarParaElErpDesde(logotipo, posicionActual.current).catch(() => null),
-        leerHilosDelLogotipo(logotipo).catch(() => null),
-      ]);
-      if (!vivo) return;
-      if (r && !usadoAMano.current) {
-        setResultado(r);
-        setListo(true);
+      if (logotipo.estado === "volver-a-tomar") {
+        /* LA FOTO NO ALCANZÓ: se intenta reconstruir (nunca antes). La estación
+         * se queda esperando con «Reconstruyendo tu logotipo…». Apagado, falla
+         * o rechazo: «Necesitamos otra foto», como siempre. */
+        setReconstruyendo(true);
+        setTerminado(true);
+        const { reconstruirEnElNavegador } =
+          await import("@/lib/vector/reconstruir-en-el-navegador");
+        let etapasDeLaReconstruccion = etapasIniciales();
+        const d = await reconstruirEnElNavegador(logotipo, src, async (s) => {
+          const l = await prepararLogotipo(s, {
+            posicion: posicionActual.current,
+            onEtapa: (a) => {
+              etapasDeLaReconstruccion = conAviso(etapasDeLaReconstruccion, a);
+            },
+          });
+          return { aceptado: l.estado !== "volver-a-tomar", valor: l };
+        }).catch((e: unknown) => {
+          console.error("[reconstruccion-ia]", e);
+          return { tipo: "fallo" as const, motivo: "" };
+        });
+        if (!vivo) return;
+        if (d.tipo === "aceptada")
+          setPropuesta({
+            reconstruida: d.reconstruida,
+            preparado: d.preparado,
+            etapas: cerrarPendientes(etapasDeLaReconstruccion),
+            procedencia: d.procedencia,
+          });
+        else if (d.tipo === "rechazada") setNotaReconstruccion(d.nota);
+        setReconstruyendo(false);
+        return;
       }
-      setMapaAuto(m);
+      setTerminado(true);
+      await ajustarYLeer(logotipo, () => vivo);
     })();
     return () => {
       vivo = false;
     };
-  }, [src]);
+  }, [src, vuelta]);
+
+  /** El ajuste del ERP y los hilos, sobre el logotipo final. Lo que salga
+   *  alimenta los apartados de abajo como si se hubiera tocado «Usar». */
+  async function ajustarYLeer(logotipo: LogotipoPreparado, vigente: () => boolean) {
+    const { ajustarParaElErpDesde, leerHilosDelLogotipo } =
+      await import("@/lib/vector/preparar-logotipo");
+    const [r, m] = await Promise.all([
+      ajustarParaElErpDesde(logotipo, posicionActual.current).catch(() => null),
+      leerHilosDelLogotipo(logotipo).catch(() => null),
+    ]);
+    if (!vigente()) return;
+    if (r && !usadoAMano.current) {
+      setResultado(r);
+      setListo(true);
+    }
+    setMapaAuto(m);
+  }
+
+  /** «Usar este»: el cliente dijo que la reconstrucción ES su logotipo. Recién
+   *  aquí se vuelve el arte; la procedencia queda anotada para Diseño y el NT.
+   *  Es ANTES de «generar» y «firmar», y no sustituye a ninguno. */
+  const srcActual = useRef<string | null>(null);
+  srcActual.current = src;
+  function usarLaReconstruccion() {
+    if (!propuesta) return;
+    const p = propuesta;
+    const arteDe = src;
+    setPropuesta(null);
+    setProcedencia(p.procedencia);
+    setPreparado(p.preparado);
+    setEtapas(p.etapas);
+    void ajustarYLeer(p.preparado, () => arteDe === srcActual.current);
+  }
 
   /* ARTE NUEVO, TODO NUEVO. Aquí se limpiaban el resultado y la palomita,
    * pero no el corte, el ajuste ni los hilos: con el archivo B en pantalla
@@ -184,6 +260,10 @@ function Logotipo() {
    * con él. (Los paneles además se montan con `key` del arte: su estado
    * interno tampoco sobrevive al cambio.) */
   const nuevoArte = useCallback((dataUrl: string | null, n: string) => {
+    /* El MISMO archivo otra vez también vuelve a correr el pipeline: sin esta
+     * vuelta, `src` no cambiaba y el efecto no corría con lo de arriba ya
+     * limpio (sin medida ni hilos). */
+    setVuelta((v) => v + 1);
     setSrc(dataUrl);
     setNombre(n);
     setListo(false);
@@ -217,7 +297,7 @@ function Logotipo() {
     }
   }
 
-  const resultadoAuto =
+  const resultadoBase =
     !terminado || !src
       ? null
       : preparado
@@ -231,6 +311,26 @@ function Logotipo() {
         : fallo
           ? resultadoDeUnFallo(src, etapas, fallo)
           : null;
+  const resultadoAuto =
+    resultadoBase && src
+      ? {
+          ...resultadoBase,
+          /* «Así llegó» es SIEMPRE la foto del cliente, aunque el arte salga
+           * de la reconstrucción. */
+          ...(procedencia ? { recibida: src, reconstruidoPorIA: true } : {}),
+          ...(notaReconstruccion ? { notaReconstruccion } : {}),
+          ...(propuesta
+            ? {
+                reconstruccion: {
+                  original: src,
+                  reconstruida: propuesta.preparado.imagenes.final ?? propuesta.reconstruida,
+                  onUsar: usarLaReconstruccion,
+                  onOtraFoto: () => archivo.current?.click(),
+                },
+              }
+            : {}),
+        }
+      : null;
 
   /* EL NÚMERO SE CUENTA SOBRE LO QUE DE VERDAD SE PINTA. Cuatro de los seis
    * apartados son condicionales —no hay bastidor que acomodar sin arte
@@ -243,6 +343,15 @@ function Logotipo() {
    * gastan número porque `&&` ni evalúa su elemento. */
   let cuenta = 0;
   const paso = () => String(++cuenta);
+
+  /** Quitar este arte: todo lo que era de él se va, y vuelve la entrada
+   *  (el QR se monta de nuevo con una sesión nueva). */
+  function quitarArte() {
+    setNoSeLeyo(null);
+    setAvisosDeEntrada([]);
+    if (archivo.current) archivo.current.value = "";
+    nuevoArte(null, "");
+  }
 
   const desdeElCelular = useCallback(
     (dataUrl: string, n: string) => {
@@ -283,7 +392,7 @@ function Logotipo() {
               src={src}
               nombre={nombre}
               onOtro={() => archivo.current?.click()}
-              onQuitar={() => nuevoArte(null, "")}
+              onQuitar={quitarArte}
             />
           ) : (
             <TraeElLogotipo onRecibido={desdeElCelular} onSubir={() => archivo.current?.click()} />
@@ -357,19 +466,22 @@ function Logotipo() {
                     {...resultadoAuto}
                     onCorregir={() => setCorregir(true)}
                     onOtraFoto={() => archivo.current?.click()}
+                    onQuitar={quitarArte}
                   />
                   {/* «Necesitamos otra foto» no trae «Corregir algo»: aquí, que
                    * es la mesa de quien atiende, el compilador manual sigue
                    * siendo la salida cuando no hay otra foto que tomar. */}
-                  {resultadoAuto.estado === "volver-a-tomar" && !corregir && (
-                    <button
-                      type="button"
-                      onClick={() => setCorregir(true)}
-                      className="touch press mt-3 inline-flex items-center gap-2 rounded-xl border-2 border-dashed border-border bg-background px-4 text-[13px] font-bold text-muted-foreground"
-                    >
-                      Corregir algo
-                    </button>
-                  )}
+                  {resultadoAuto.estado === "volver-a-tomar" &&
+                    !resultadoAuto.reconstruccion &&
+                    !corregir && (
+                      <button
+                        type="button"
+                        onClick={() => setCorregir(true)}
+                        className="touch press mt-3 inline-flex items-center gap-2 rounded-xl border-2 border-dashed border-border bg-background px-4 text-[13px] font-bold text-muted-foreground"
+                      >
+                        Corregir algo
+                      </button>
+                    )}
                 </>
               ) : (
                 <EstacionDeBordado
@@ -377,6 +489,7 @@ function Logotipo() {
                   foto={src}
                   etapas={etapas}
                   terminado={terminado}
+                  reconstruyendo={reconstruyendo}
                   /* Saltar sólo salta la animación: con el trabajo sin
                    * terminar no hay resultado que enseñar. */
                   {...(terminado ? { onSaltar: alTerminar } : {})}
@@ -540,6 +653,7 @@ function Logotipo() {
             {listo && resultado && (
               <div className="mb-4">
                 <EnvioAlSistema
+                  {...(procedencia ? { observacion: notaDeReconstruccion(procedencia) } : {})}
                   r={
                     corte
                       ? { ...resultado, anchoCm: corte.anchoCm, altoCm: corte.altoCm }
@@ -548,7 +662,12 @@ function Logotipo() {
                 />
               </div>
             )}
-            <FichaDelLogotipo codigo={resultado?.descripcion ?? null} mapa={mapa} ajuste={ajuste} />
+            <FichaDelLogotipo
+              codigo={resultado?.descripcion ?? null}
+              mapa={mapa}
+              ajuste={ajuste}
+              reconstruccion={procedencia}
+            />
           </Apartado>
         </div>
       </div>
@@ -748,7 +867,7 @@ function ElArteQueLlego({
           className="touch press inline-flex items-center gap-2 rounded-xl border-2 border-dashed border-border bg-background px-3.5 text-[13px] font-bold text-muted-foreground"
         >
           <RefreshCw className="size-4" aria-hidden />
-          Empezar de nuevo
+          Quitar este arte
         </button>
       </div>
     </div>

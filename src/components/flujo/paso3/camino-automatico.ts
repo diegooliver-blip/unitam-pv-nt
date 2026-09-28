@@ -62,7 +62,7 @@ export type ArtePreparado = {
  *  pipeline en imagen y los hilos leídos, o la lista de qué volver a tomar. En
  *  «volver a tomar» NO hay arte: no se inventa un recorte de una foto que no
  *  alcanza. */
-type ArteRecibido =
+export type ArteRecibido =
   | {
       tipo: "listo";
       arte: ArtePreparado | null;
@@ -220,6 +220,20 @@ export type VistaAutomatica = {
   /** Ya se vio el check final (o se tocó «Saltar»): toca el resultado. */
   alResultado: boolean;
   resultado: ResultadoAutomatico | null;
+  /** La foto no alcanzó y se está pidiendo la reconstrucción por IA. */
+  reconstruyendo?: boolean;
+  /** La reconstrucción pasó la compuerta y el pipeline: espera «Usar este». */
+  propuesta?: PropuestaReconstruida | undefined;
+};
+
+/** Lo que espera el «Usar este» del cliente: el arte ya preparado sobre la
+ *  reconstrucción, sus etapas y la procedencia que se anotará. */
+export type PropuestaReconstruida = {
+  reconstruida: string;
+  recibido: Extract<ArteRecibido, { tipo: "listo" }>;
+  etapas: EtapaAutomatica[];
+  caja?: import("@/components/erp/bordado/portal/automatico/tipos").CajaNormalizada;
+  procedencia: import("@/lib/vector/reconstruir-logotipo").ProcedenciaReconstruida;
 };
 
 export const ETAPAS_AL_ARRANCAR = (): EtapaAutomatica[] =>

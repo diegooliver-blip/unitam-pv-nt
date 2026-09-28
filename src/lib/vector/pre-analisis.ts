@@ -85,7 +85,9 @@ export type IdProblema =
   | "otras-figuras"
   | "proporcion-aproximada"
   | "sin-referencia"
-  | "ubicado-por-la-red";
+  | "ubicado-por-la-red"
+  | "ubicado-por-contraste"
+  | "oscura-con-grano";
 
 export type Problema = {
   id: IdProblema;
@@ -196,14 +198,50 @@ export const LADO_MINIMO_DEL_LOGO_PX = 90;
 export const LADO_JUSTO_DEL_LOGO_PX = 300;
 /** Ancho de borde (px del lienzo de 350) a partir del cual la foto está suave. */
 export const SIGMA_BORDE_SUAVE = 1.15;
-/** A partir de éste, borrosa: las letras delgadas ya se fundieron. */
-export const SIGMA_BORDE_BORROSO = 1.9;
+/** A partir de éste, borrosa: las letras delgadas ya se fundieron.
+ *  Era 1.9 hasta el 2026-09-28. Medido en el banco de 120 fotos sintéticas de
+ *  logotipos de producción: 6 de cada 7 rechazos por «borrosa» medían 1.94–2.31
+ *  y el logotipo se recuperaba entero (IoU de caja 0.80–0.94); la foto
+ *  realmente inservible (σ 16 px, `muy-borrosa`) mide 2.79 y las movidas
+ *  extremas 5.7–8.9. Entre `SIGMA_BORDE_SUAVE` y éste se trabaja «con
+ *  reservas». */
+export const SIGMA_BORDE_BORROSO = 2.5;
+/** Por debajo de este p98 de luminancia la foto no tiene señal que aclarar. */
+export const P98_SIN_SENAL = 18;
+/** Con p98 bajo, se exige al menos este rango (p98 − p2) para aclararla: con
+ *  él, la ganancia de la búsqueda (×5 a lo más) deja un contraste de ~60. */
+export const RANGO_MINIMO_EN_LO_OSCURO = 12;
+/** Por debajo de este p98 (en la caja del logotipo) el recorte se aclara con
+ *  una ganancia pareja antes de quitar el fondo. */
+export const P98_PARA_ACLARAR = 70;
+/** Una «caja del logotipo» que llena la foto en los dos sentidos no es un
+ *  logotipo: es el revoltijo de la escena agrupado (medido: la mesa con
+ *  lápices sin logotipo, y un logotipo de 40 px perdido en ella). */
+export const PARTE_DE_LA_FOTO_QUE_NO_ES_LOGO = 0.97;
 /** Margen del recorte alrededor del logotipo, en fracción de su lado mayor. */
 export const MARGEN_DEL_RECORTE = 0.08;
 /** Por debajo, el soporte se considera parejo y no se corrige la luz. */
 export const ILUMINACION_PAREJA = 1.12;
 /** Debajo de esto la foto no se ofrece como recorte: se pide otra. */
 export const CONFIANZA_PARA_APLICAR = 0.35;
+/** Con menos fondo en migajas que esto, la tinta pegada al grupo se busca
+ *  también en las migajas (letras finas partidas por la segmentación). */
+export const FONDO_PARA_JUNTAR_MIGAJAS = 0.2;
+/** Lo más que la tinta pegada puede estirar la caja del grupo, en área. */
+export const CRECIMIENTO_MAXIMO_DE_LA_CAJA = 12;
+/** Px de análisis que una migaja puede estar lejos del soporte en cada dirección. */
+export const ALCANCE_DEL_SOPORTE = 24;
+/** Veces el umbral de tinta que una migaja tiene que despegarse del soporte. */
+export const CONTRASTE_DE_LA_MIGAJA = 2.5;
+/** Holgura de la franja (fila o columna) del grupo por donde se juntan las migajas. */
+export const FRANJA_DEL_GRUPO = 0.25;
+/** Grados entre la orilla de una superficie y los trazos para no creerle a la orilla. */
+export const DESACUERDO_DE_GIRO = 10;
+/** Veces el umbral del margen que una mancha se despega del soporte para contar
+ *  como letra al completar la caja (la sombra y el pliegue no llegan). */
+export const CONTRASTE_DE_LETRA_COMPLETA = 2.5;
+/** Guarda entre la caja del logotipo y el barrido del margen, en fracción del lado mayor. */
+export const GUARDA_DEL_RECORTE = 0.04;
 
 /* ── 3. Utilidades de píxel ─────────────────────────────────────────────── */
 
@@ -1248,6 +1286,18 @@ const DEL_PROBLEMA: Record<IdProblema, Omit<Problema, "id">> = {
     volverATomar:
       "Si no es el logotipo, vuelve a tomar la foto de frente, con el logotipo al centro y aire alrededor.",
   },
+  "oscura-con-grano": {
+    severidad: "alto",
+    que: "La foto está oscura y con grano: el recorte puede no ser el logotipo completo, y un recorte equivocado es peor que volver a tomarla.",
+    volverATomar:
+      "Tómala con más luz: junto a una ventana o bajo una lámpara, sin flash directo ni zoom digital.",
+  },
+  "ubicado-por-contraste": {
+    severidad: "aviso",
+    que: "Ni el localizador clásico ni el detector encontraron el logotipo; se ubicó por lo que se distingue del fondo que lo rodea. Revisa que sea el logotipo completo y no otra cosa de la foto.",
+    volverATomar:
+      "Si no es el logotipo, vuelve a tomar la foto de frente, con el logotipo al centro y aire alrededor.",
+  },
   "proporcion-aproximada": {
     severidad: "aviso",
     que: "La perspectiva se corrigió, pero la proporción ancho/alto es aproximada: revisa que el logotipo no se vea estirado.",
@@ -1726,7 +1776,72 @@ function analizar(
 
   const cajaA = { ...elegido.caja };
   const tintaFina: number[] = [];
-  {
+  /* LA PALABRA JUNTO AL ÍCONO. En una foto real de celular las letras finas
+   * no quedan encerradas por el soporte: la segmentación las parte en migajas
+   * de uno o dos píxeles que se tocan con el reflejo o la orilla y así dejan de
+   * ser «hueco». Sólo el ícono sólido llegaba al grupo (foto de caja con logo
+   * de 8 % del cuadro: se recortaba el ícono y la palabra se perdía). Por eso
+   * la tinta que sigue pegada a la caja se busca también en las migajas, y se
+   * repite mientras la caja crezca: la palabra se junta letra por letra. Nunca
+   * con fondo revuelto (ahí las migajas son la textura), sólo sobre una
+   * superficie (una tarjeta ya encierra sus letras) y nunca más allá de
+   * `CRECIMIENTO_MAXIMO_DE_LA_CAJA` veces el área del grupo. */
+  /* Migaja suelta: su región es diminuta y no toca otra superficie grande
+   * que no sea el soporte (la orla de una figura vecina también es migaja,
+   * pero es de esa figura, no del logotipo). */
+  const esMigaja = (p: number) => {
+    if (regiones[etiquetas[p]!]!.area >= N * 0.001) return false;
+    const x = p % aw;
+    const y = (p - x) / aw;
+    for (let dy = -2; dy <= 2; dy += 1)
+      for (let dx = -2; dx <= 2; dx += 1) {
+        const qx = x + dx;
+        const qy = y + dy;
+        if (qx < 0 || qy < 0 || qx >= aw || qy >= ah) continue;
+        const e = etiquetas[qy * aw + qx]!;
+        if (e !== elegido.id && regiones[e]!.area >= N * 0.001) return false;
+      }
+    return true;
+  };
+  /* Y rodeada por el soporte: de las cuatro direcciones, al menos tres llegan
+   * al soporte a menos de `ALCANCE_DEL_SOPORTE` px, y dos de ellas son
+   * opuestas (lo ya juntado en la caja cuenta como soporte: la palabra sigue
+   * al ícono). La orilla de la tarjeta contra la mano también es migaja, pero
+   * del otro lado no hay tarjeta. */
+  const rodeadaPorElSoporte = (x: number, y: number) => {
+    const llega: boolean[] = [];
+    for (const [ux, uy] of [
+      [1, 0],
+      [-1, 0],
+      [0, 1],
+      [0, -1],
+    ] as const) {
+      let lados = 0;
+      for (let k = 1; k <= ALCANCE_DEL_SOPORTE; k += 1) {
+        const qx = x + ux * k;
+        const qy = y + uy * k;
+        if (qx < 0 || qy < 0 || qx >= aw || qy >= ah) break;
+        const enLaCaja = qx >= cajaA.x0 && qx <= cajaA.x1 && qy >= cajaA.y0 && qy <= cajaA.y1;
+        if (etiquetas[qy * aw + qx] === elegido.id || enLaCaja) {
+          lados = 1;
+          break;
+        }
+      }
+      llega.push(lados === 1);
+    }
+    const [der, izq, abajo, arriba] = llega;
+    return llega.filter(Boolean).length >= 3 && ((der && izq) || (abajo && arriba));
+  };
+  const conMigajas =
+    nivel === 0 &&
+    elegido.soporte === "superficie" &&
+    diag.fondoComplejo < FONDO_PARA_JUNTAR_MIGAJAS;
+  const areaGrupo = (cajaA.x1 - cajaA.x0 + 1) * (cajaA.y1 - cajaA.y0 + 1);
+  const diagGrupo = Math.hypot(cajaA.x1 - cajaA.x0, cajaA.y1 - cajaA.y0);
+  const grupo0 = { ...cajaA };
+  const yaEsTinta = new Uint8Array(N);
+  for (let pasada = 0; pasada < (conMigajas ? 16 : 1); pasada += 1) {
+    const antes = cajaA.x0 - cajaA.y0 * 7919 + cajaA.x1 * 31 + cajaA.y1 * 131;
     const ext = Math.round(0.25 * Math.max(cajaA.x1 - cajaA.x0, cajaA.y1 - cajaA.y0)) + 2;
     const x0 = Math.max(0, cajaA.x0 - ext);
     const y0 = Math.max(0, cajaA.y0 - ext);
@@ -1736,7 +1851,12 @@ function analizar(
     for (let y = y0; y <= y1; y += 1) {
       for (let x = x0; x <= x1; x += 1) {
         const p = y * aw + x;
-        if (etiquetas[p] !== elegido.id) continue; // sólo lo que se atribuyó al soporte
+        if (yaEsTinta[p]) continue;
+        // la primera pasada, lo que se atribuyó al soporte; las demás, las migajas
+        if (
+          pasada === 0 ? etiquetas[p] !== elegido.id : !(esMigaja(p) && rodeadaPorElSoporte(x, y))
+        )
+          continue;
         const e = luzLocal(x, y);
         const d = Math.hypot(
           An.r[p]! - e * regionSoporte.r,
@@ -1744,6 +1864,9 @@ function analizar(
           An.b[p]! - e * regionSoporte.b,
         );
         if (d < umbral) continue;
+        /* En una migaja, tinta de verdad: el pliegue o la sombra de la caja
+         * también se despegan del soporte, pero no tanto como una letra. */
+        if (etiquetas[p] !== elegido.id && d < CONTRASTE_DE_LA_MIGAJA * umbral) continue;
         /* Y que sea un rasgo, no luz: una tinta —por delgada que sea— se
          * despega de su propio vecindario; una sombra no, cambia parejo. */
         const dLocal = Math.hypot(An.r[p]! - B.r[p]!, An.g[p]! - B.g[p]!, An.b[p]! - B.b[p]!);
@@ -1763,16 +1886,37 @@ function analizar(
         // Y que esté pegado a la caja actual (a un "hueco" de distancia).
         const dx = Math.max(0, cajaA.x0 - x, x - cajaA.x1);
         const dy = Math.max(0, cajaA.y0 - y, y - cajaA.y1);
-        if (Math.hypot(dx, dy) > 0.06 * Math.hypot(cajaA.x1 - cajaA.x0, cajaA.y1 - cajaA.y0) + 3)
-          continue;
-        if (x < cajaA.x0) cajaA.x0 = x;
-        if (x > cajaA.x1) cajaA.x1 = x;
-        if (y < cajaA.y0) cajaA.y0 = y;
-        if (y > cajaA.y1) cajaA.y1 = y;
+        /* Las migajas se juntan de letra en letra: el alcance es el del grupo
+         * original, no el de la caja ya estirada. */
+        const diagDelAlcance =
+          pasada === 0 ? Math.hypot(cajaA.x1 - cajaA.x0, cajaA.y1 - cajaA.y0) : diagGrupo;
+        if (Math.hypot(dx, dy) > 0.06 * diagDelAlcance + 3) continue;
+        /* Y en la franja del grupo: la palabra va a un lado del ícono o debajo,
+         * no en diagonal (así se colaba la orilla de otra figura). */
+        if (pasada > 0) {
+          const my = FRANJA_DEL_GRUPO * (grupo0.y1 - grupo0.y0 + 1);
+          const mx = FRANJA_DEL_GRUPO * (grupo0.x1 - grupo0.x0 + 1);
+          const enFila = y >= grupo0.y0 - my && y <= grupo0.y1 + my;
+          const enColumna = x >= grupo0.x0 - mx && x <= grupo0.x1 + mx;
+          if (!enFila && !enColumna) continue;
+        }
+        const nx0 = Math.min(cajaA.x0, x);
+        const nx1 = Math.max(cajaA.x1, x);
+        const ny0 = Math.min(cajaA.y0, y);
+        const ny1 = Math.max(cajaA.y1, y);
+        if ((nx1 - nx0 + 1) * (ny1 - ny0 + 1) > CRECIMIENTO_MAXIMO_DE_LA_CAJA * areaGrupo) continue;
+        cajaA.x0 = nx0;
+        cajaA.x1 = nx1;
+        cajaA.y0 = ny0;
+        cajaA.y1 = ny1;
+        yaEsTinta[p] = 1;
         tintaFina.push(p);
       }
     }
+    if (cajaA.x0 - cajaA.y0 * 7919 + cajaA.x1 * 31 + cajaA.y1 * 131 === antes && pasada > 0) break;
   }
+  if (tintaFina.length)
+    depurar(`tinta junto a la caja: ${tintaFina.length} px, caja ${JSON.stringify(cajaA)}`);
 
   const cajaFoto: Caja = {
     x: cajaA.x0 / sA,
@@ -1780,6 +1924,20 @@ function analizar(
     ancho: (cajaA.x1 - cajaA.x0 + 1) / sA,
     alto: (cajaA.y1 - cajaA.y0 + 1) / sA,
   };
+  if (
+    nivel === 0 &&
+    elegido.soporte === "superficie" &&
+    cajaFoto.ancho >= PARTE_DE_LA_FOTO_QUE_NO_ES_LOGO * W &&
+    cajaFoto.alto >= PARTE_DE_LA_FOTO_QUE_NO_ES_LOGO * H
+  ) {
+    return sinTocar(foto, diag, {
+      veredicto: "volver-a-tomar",
+      confianza: 0,
+      problemas: [problema("logo-no-encontrado")],
+      resumen:
+        "Lo único que se encontró llena la foto de orilla a orilla: es la escena, no un logotipo.",
+    });
+  }
   diag.logo = {
     caja: cajaFoto,
     ladoMayorPx: Math.max(cajaFoto.ancho, cajaFoto.alto),
@@ -1882,7 +2040,15 @@ function analizar(
     ruidoFoto < 1.5 &&
     diag.iluminacion < 1.03 &&
     diag.sombraDura < 0.02 &&
-    elegido.otras.length === 0;
+    elegido.otras.length === 0 &&
+    /* Un arte digital tiene orillas nítidas. Una foto MUY movida también sale
+     * sin grano y con luz pareja —el desenfoque se come el ruido— y pasaba
+     * por «arte digital limpio» sin veredicto (medido: σ 18 px sobre tela
+     * blanca, «apta» con confianza 1). */
+    (() => {
+      const s = anchoDelBorde(foto);
+      return s !== null && s < SIGMA_BORDE_SUAVE;
+    })();
   if (esDigital) {
     diag.ruido = ruidoFoto;
     return sinTocar(foto, diag, {
@@ -2032,11 +2198,23 @@ function analizar(
     const dirSoporte = conOrilla
       ? direccionDominante(Ln, aw, { x0: 0, y0: 0, x1: aw - 1, y1: ah - 1 }, orillaDelSoporte)
       : null;
-    const porSoporte = dirSoporte !== null && dirSoporte.fuerza >= 3;
     /* Los trazos se leen a resolución NATIVA: a 512 px un logotipo de 300 px
      * de ancho da un pico de orientación con error de un grado, y un grado en
      * un logotipo ancho ya mueve las letras de la orilla medio trazo. */
-    const dir = porSoporte ? dirSoporte : direccionEnFoto(foto, cajaFoto);
+    const dirTrazos = direccionEnFoto(foto, cajaFoto);
+    /* UNA SUPERFICIE NO ES UNA TARJETA. Sin cuatro esquinas, la orilla del
+     * soporte es lo que la rodea (los dedos, el pliegue de una caja, la figura
+     * vecina) y puede dar un pico fuerte que no es el giro. Si los trazos del
+     * logotipo dicen otra cosa con la misma fuerza, mandan los trazos. Medido:
+     * caja de cartón en la mano, orilla a 36°, «Kingston» a 2°; se acostaba. */
+    const soporteContradicho =
+      elegido.soporte === "superficie" &&
+      dirSoporte !== null &&
+      dirTrazos !== null &&
+      dirTrazos.fuerza >= 3 &&
+      Math.abs(dirSoporte.grados - dirTrazos.grados) > DESACUERDO_DE_GIRO;
+    const porSoporte = dirSoporte !== null && dirSoporte.fuerza >= 3 && !soporteContradicho;
+    const dir = porSoporte ? dirSoporte : dirTrazos;
     if (dir) {
       diag.giroGrados = dir.grados;
       diag.fuenteDelGiro = porSoporte ? "soporte" : "trazos";
@@ -2050,7 +2228,11 @@ function analizar(
     if (
       dir &&
       Math.abs(dir.grados) >= (porSoporte ? 1 : 2) &&
-      Math.abs(dir.grados) <= 30 &&
+      /* Por las orillas del soporte, hasta 45°: la foto de mostrador se toma
+       * más o menos derecha, así que de las dos lecturas módulo 90 la menor es
+       * la verdadera. Medido: una tarjeta girada 29° y vista de ladito da 40°
+       * en sus orillas, y con el tope de 30° salía sin enderezar. */
+      Math.abs(dir.grados) <= (porSoporte ? 45 : 30) &&
       dir.fuerza >= 3
     ) {
       const c = {
@@ -2206,6 +2388,28 @@ function analizar(
         id: "niveles",
         que: `Se aclaró la foto (×${nivel.toFixed(2)}, igual en los tres canales) hasta dejar el soporte en blanco.`,
       });
+  }
+  /* LO OSCURO SE ACLARA PAREJO, aunque el soporte sea de color. Una playera
+   * verde de noche no se vuelve gris (eso sería inventar su color), pero sí
+   * se lleva su zona más clara a un nivel útil con UNA ganancia para los tres
+   * canales: sin esto el recorte llegaba a `mascara.ts` con toda la tinta
+   * comprimida en 40 niveles. SÓLO EN LO MUY OSCURO (p98 de la caja < 70):
+   * medido en el banco, aclarar fotos de p98 80–130 hacía que `mascara.ts`
+   * se comiera la tinta gris sobre tela (IoU de silueta 0.35–0.65 → 0.01–0.03);
+   * en las de p98 ~40 la recupera (0.01 → 0.35). */
+  {
+    const p98Caja = lumsCaja.length ? percentil(lumsCaja, 0.98) : 255;
+    const actual = p98Caja * Math.max(...ganancia);
+    if (actual < P98_PARA_ACLARAR) {
+      const g = acotar(200 / Math.max(1, actual), 1, 4);
+      if (g > 1.05) {
+        ganancia = ganancia.map((v) => acotar(v * g, 0.25, 6));
+        hecho.push({
+          id: "exposicion",
+          que: `La foto estaba oscura: se aclaró ×${g.toFixed(2)}, igual en los tres canales.`,
+        });
+      }
+    }
   }
   if (corregirLuz)
     hecho.push({
@@ -2373,6 +2577,96 @@ function analizar(
         x1: Math.ceil((cajaMarco.x1 - cajaSalida.x0) * k),
         y1: Math.ceil((cajaMarco.y1 - cajaSalida.y0) * k),
       };
+      /* LA CAJA ABARCA LETRAS ENTERAS. La caja se estimó a 512 px; la cola de
+       * una «n» o el ® pueden asomar unos píxeles fuera, y el barrido de abajo
+       * los tomaba por basura del margen y cortaba ahí (foto real: «Kingston»
+       * sin su última «n»). Se completa por ejes: a lo ancho, con la tinta de
+       * la franja central de filas de la caja; a lo alto, con la de la franja
+       * central de columnas. Así el pliegue o la figura vecina que tocan la
+       * punta de una letra por arriba no arrastran la caja. Una mancha que
+       * llega a la orilla del recorte entra desde afuera y no se sigue. Y el
+       * barrido nunca entra a la guarda: `GUARDA_DEL_RECORTE` del lado mayor. */
+      const antes = { ...caja };
+      {
+        const T2 = CONTRASTE_DE_LETRA_COMPLETA * T;
+        const fuerte = (u: number, v: number) => {
+          const o = (v * W0 + u) * 4;
+          return (
+            Math.hypot(
+              salida.data[o]! - S[0]!,
+              salida.data[o + 1]! - S[1]!,
+              salida.data[o + 2]! - S[2]!,
+            ) > T2
+          );
+        };
+        const w = antes.x1 - antes.x0;
+        const h = antes.y1 - antes.y0;
+        // a lo ancho: columnas fuera de la caja con tinta en la franja central, contiguas
+        const fv0 = Math.max(0, Math.round(antes.y0 + 0.15 * h));
+        const fv1 = Math.min(H0 - 1, Math.round(antes.y1 - 0.15 * h));
+        const conTintaCol = (u: number) => {
+          for (let v = fv0; v <= fv1; v += 1) if (fuerte(u, v)) return true;
+          return false;
+        };
+        const fu0 = Math.max(0, Math.round(antes.x0 + 0.15 * w));
+        const fu1 = Math.min(W0 - 1, Math.round(antes.x1 - 0.15 * w));
+        const conTintaFila = (v: number) => {
+          for (let u = fu0; u <= fu1; u += 1) if (fuerte(u, v)) return true;
+          return false;
+        };
+        const avanzar = (
+          desde: number,
+          paso: 1 | -1,
+          fin: number,
+          tiene: (i: number) => boolean,
+        ) => {
+          let i = desde;
+          while (i + paso !== fin + paso && tiene(i + paso)) i += paso;
+          // Llegó a la orilla del recorte: viene de afuera, no se sigue.
+          return i === fin ? desde : i;
+        };
+        caja.x1 = Math.max(caja.x1, avanzar(Math.min(W0 - 1, antes.x1), 1, W0 - 1, conTintaCol));
+        caja.x0 = Math.min(caja.x0, avanzar(Math.max(0, antes.x0), -1, 0, conTintaCol));
+        caja.y1 = Math.max(caja.y1, avanzar(Math.min(H0 - 1, antes.y1), 1, H0 - 1, conTintaFila));
+        caja.y0 = Math.min(caja.y0, avanzar(Math.max(0, antes.y0), -1, 0, conTintaFila));
+        if (
+          caja.x0 !== antes.x0 ||
+          caja.y0 !== antes.y0 ||
+          caja.x1 !== antes.x1 ||
+          caja.y1 !== antes.y1
+        ) {
+          const dx0 = (caja.x0 - antes.x0) / k;
+          const dy0 = (caja.y0 - antes.y0) / k;
+          const dx1 = (caja.x1 - antes.x1) / k;
+          const dy1 = (caja.y1 - antes.y1) / k;
+          cajaMarco.x0 += dx0;
+          cajaMarco.y0 += dy0;
+          cajaMarco.x1 += dx1;
+          cajaMarco.y1 += dy1;
+          /* En la foto, la misma corrección (aproximada si quedó giro; el
+           * recorte es el exacto). */
+          if (diag.logo.caja) {
+            const c = diag.logo.caja;
+            diag.logo.caja = {
+              x: c.x + dx0,
+              y: c.y + dy0,
+              ancho: c.ancho - dx0 + dx1,
+              alto: c.alto - dy0 + dy1,
+            };
+            diag.logo.ladoMayorPx = Math.max(diag.logo.caja.ancho, diag.logo.caja.alto);
+            diag.logo.parteDeLaFoto = (diag.logo.caja.ancho * diag.logo.caja.alto) / (W * H);
+          }
+          depurar(`letras completas: caja ${JSON.stringify(antes)} → ${JSON.stringify(caja)}`);
+        }
+        const guarda = Math.max(
+          6,
+          GUARDA_DEL_RECORTE * Math.max(caja.x1 - caja.x0, caja.y1 - caja.y0),
+        );
+        caja.x0 = Math.max(0, Math.floor(caja.x0 - guarda));
+        caja.y0 = Math.max(0, Math.floor(caja.y0 - guarda));
+        caja.x1 = Math.min(W0, Math.ceil(caja.x1 + guarda));
+        caja.y1 = Math.min(H0, Math.ceil(caja.y1 + guarda));
+      }
       const sucia = (n: number) => n >= 3;
       let arriba = 0;
       for (let v = 0; v < Math.min(H0, caja.y0); v += 1) {
@@ -2452,7 +2746,14 @@ function analizar(
     problemas.push(problema("algo-borrosa"));
     confianza *= 0.85;
   }
-  if (diag.exposicion.p98 < 45) {
+  /* MUY OSCURA ES SIN SEÑAL, no «poca luz». Antes bastaba p98 < 45; medido en
+   * el banco: 4 fotos de noche con p98 41–44 y rango 30 se ubicaban y
+   * recuperaban (IoU de caja 0.57–0.91) y se rechazaban. Con la ganancia
+   * pareja de abajo salen «con reservas» (`oscura`). */
+  if (
+    diag.exposicion.p98 < P98_SIN_SENAL ||
+    (diag.exposicion.p98 < 45 && diag.contraste < RANGO_MINIMO_EN_LO_OSCURO)
+  ) {
     problemas.push(problema("muy-oscura"));
     confianza *= 0.3;
   } else if (diag.exposicion.p98 < 120 || diag.exposicion.media < 55) {

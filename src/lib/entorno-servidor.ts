@@ -46,7 +46,52 @@ export type EntornoServidor = {
    *  todavía no hay pantalla de login; producción pasa a "obligatorio" en
    *  cuanto la haya. */
   authModo: "obligatorio" | "registrar";
+  /** La reconstrucción del logotipo por un modelo de imagen, cuando la foto
+   *  no alcanza. Ver `src/server/logotipos/reconstruir.ts`. Nunca lanza: un
+   *  proveedor sin su llave se registra y se contesta «no disponible». */
+  imagenIA: ConfigDeImagenIA;
 };
+
+export type ProveedorDeImagenIA = "gemini" | "openai" | "simulado" | "apagado";
+
+export type ConfigDeImagenIA = {
+  /** `IMAGEN_IA_PROVEEDOR`. Por omisión "apagado": sin él, todo sigue como
+   *  antes («Necesitamos otra foto»). Un valor desconocido también apaga. */
+  proveedor: ProveedorDeImagenIA;
+  /** `GEMINI_API_KEY` + `IMAGEN_IA_MODELO_GEMINI` (opcional). */
+  gemini: { llave: string; modelo: string | undefined } | null;
+  /** `OPENAI_API_KEY` (la misma de RENO) + `IMAGEN_IA_MODELO_OPENAI`. */
+  openai: { llave: string; modelo: string | undefined } | null;
+  /** `IMAGEN_IA_TIMEOUT_MS`, por intento. Por omisión 90 s: un modelo de
+   *  imagen tarda de 10 a 40 s, y una tablet esperando es mejor que un corte
+   *  a medio generar que igual se cobra. Acotado a 5–280 s. */
+  timeoutMs: number;
+  /** `IMAGEN_IA_SIMULADO_DIR`: sólo pruebas (proveedor "simulado"). */
+  simuladoDir: string | undefined;
+};
+
+export function leerConfigDeImagenIA(
+  env: Record<string, string | undefined> = process.env,
+): ConfigDeImagenIA {
+  const v = (n: string) => env[n]?.trim() || undefined;
+  const bruto = v("IMAGEN_IA_PROVEEDOR")?.toLowerCase();
+  let proveedor: ProveedorDeImagenIA = "apagado";
+  if (bruto === "gemini" || bruto === "openai" || bruto === "simulado") proveedor = bruto;
+  else if (bruto && bruto !== "apagado")
+    console.error(
+      `[entorno] IMAGEN_IA_PROVEEDOR="${bruto.slice(0, 20)}" no es gemini|openai|apagado: se apaga.`,
+    );
+  const ms = Number(v("IMAGEN_IA_TIMEOUT_MS"));
+  const gemini = v("GEMINI_API_KEY");
+  const openai = v("OPENAI_API_KEY");
+  return {
+    proveedor,
+    gemini: gemini ? { llave: gemini, modelo: v("IMAGEN_IA_MODELO_GEMINI") } : null,
+    openai: openai ? { llave: openai, modelo: v("IMAGEN_IA_MODELO_OPENAI") } : null,
+    timeoutMs: Number.isFinite(ms) && ms > 0 ? Math.min(280_000, Math.max(5_000, ms)) : 90_000,
+    simuladoDir: v("IMAGEN_IA_SIMULADO_DIR"),
+  };
+}
 
 function leerAuthModo(): "obligatorio" | "registrar" {
   const v = leer("AUTH_MODO")?.toLowerCase();
@@ -135,6 +180,7 @@ function construir(): EntornoServidor {
       : null,
     openai: llave ? { llave, modelo: leer("RENO_MODEL") } : null,
     authModo: leerAuthModo(),
+    imagenIA: leerConfigDeImagenIA(),
   };
 }
 
@@ -158,6 +204,7 @@ export function requerida<K extends keyof EntornoServidor>(
       nt: "NT_ALTA_URL y NT_ALTA_TOKEN",
       openai: "OPENAI_API_KEY",
       authModo: "AUTH_MODO",
+      imagenIA: "IMAGEN_IA_PROVEEDOR",
     };
     throw new ErrorDeEntorno(
       `Falta configurar ${variables[clave]} en el entorno del servidor ` +

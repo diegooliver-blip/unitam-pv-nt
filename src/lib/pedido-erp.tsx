@@ -34,6 +34,7 @@ import {
 import { marcarBordadoEn, replicarBordado, type RepartoPorFamilia } from "@/lib/bordado-para-todas";
 import { guardarBorrador, leerBorrador, olvidarBorrador, type Borrador } from "@/lib/borrador";
 import { avisoDelCobro, huellaDelCobro } from "@/lib/cierre";
+import { conCorteDeManga } from "@/lib/manga-del-renglon";
 
 /* Estado único del pedido. Los cuatro pasos leen y escriben aquí.
  *
@@ -156,6 +157,9 @@ type Ctx = {
   eliminarPartida: (id: string) => void;
   actualizarPartida: (id: string, p: Partial<Partida>) => void;
   actualizarRenglon: (id: string, sku: string, p: Partial<RenglonTalla>) => void;
+  /** «Cortar manga» desde el cierre: lo mismo que «Recortar a corta» del paso
+   *  2, en las tallas `skus` (`null` = todas). Solo prendas de manga larga. */
+  cambiarMangaDeRenglon: (id: string, skus: readonly string[] | null, cortar: boolean) => void;
   setEleccion: (
     id: string,
     sku: string,
@@ -361,6 +365,14 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
             : p,
         ),
       );
+    },
+    [],
+  );
+
+  /* El recorte mueve dinero: la firma la tira la huella del cobro (abajo). */
+  const cambiarMangaDeRenglon = useCallback(
+    (id: string, skus: readonly string[] | null, cortar: boolean) => {
+      setPartidas((ps) => ps.map((p) => (p.id === id ? conCorteDeManga(p, skus, cortar) : p)));
     },
     [],
   );
@@ -812,6 +824,7 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
     eliminarPartida,
     actualizarPartida,
     actualizarRenglon,
+    cambiarMangaDeRenglon,
     setEleccion,
     quitarPosicion,
     copiarBordadosA,

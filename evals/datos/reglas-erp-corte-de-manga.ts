@@ -14,6 +14,15 @@ import {
   TIPOS_PRENDA_SIN_CORTE,
   type PrendaParaCortar,
 } from "@/lib/erp/corte-de-manga";
+import { esMangaLarga, ofreceRecorteDeManga } from "@/lib/manga-de-la-prenda";
+import {
+  AVISO_CORTE_EN_POSICION,
+  avisoDeCorteDeManga,
+  posicionEnZonaDeCorte,
+  tallasConCorteEnConflicto,
+} from "@/lib/manga-del-renglon";
+import { POSICIONES_PREVIA } from "@/lib/bordado";
+import { ELECCION_INICIAL, type Eleccion, type Partida, type RenglonTalla } from "@/lib/calculo";
 
 /* Corte de manga.
  * spu_Productos_Pedidos_Grd.sql:24-30 · PedidoItem.cs:618-624
@@ -225,6 +234,95 @@ comprobar("el corte toca manga y puño", REGIONES_QUE_TOCA_EL_CORTE.join(",") ==
     bordadosEnZonaDeCorte([manga, espalda], false)
       .aSalvo.map((b) => b.indice)
       .join(",") === "0,1",
+  );
+}
+
+/* LA FICHA DEL PASO 2 · dónde sale «Recortar a corta» (manga-de-la-prenda.ts).
+ * Reportado: la opción salía en playeras (que el NT prohíbe) y faltaba en las
+ * camisas ML, porque solo se miraba el campo `manga`. */
+{
+  const largas = PRENDAS.filter(esMangaLarga);
+  const ofrecidas = PRENDAS.filter(ofreceRecorteDeManga);
+  comprobar(
+    "ninguna playera ofrece recorte (spu_Productos_Pedidos_Grd.sql:27)",
+    !ofrecidas.some((p) => p.clase.trim().toUpperCase() === "PT_PLAYERA"),
+  );
+  comprobar(
+    "toda prenda que ofrece recorte pasa el CASE y el filtro por clase",
+    ofrecidas.every((p) => puedeCortarLaManga(p).sePuedeCortar),
+  );
+  comprobar(
+    "la manga larga escrita solo en la descripción (ML) también cuenta",
+    largas.some((p) => p.manga === "" && p.descripcion.split(" ").includes("ML")),
+  );
+  comprobar(
+    "una camisa ML de catálogo ofrece el recorte",
+    ofrecidas.some((p) => p.clase.trim().toUpperCase() === "PT_CAMISA"),
+    `${ofrecidas.length} prendas lo ofrecen`,
+  );
+  comprobar(
+    "ninguna de manga corta ofrece recorte",
+    !ofrecidas.some((p) => /corta/i.test(p.manga)),
+  );
+}
+
+/* EL PASO 3 · avisoDeCorteDeManga (corte-de-manga.ts). Avisa, no bloquea:
+ * el ERP no bloquea ni avisa (EditorPedido.cs:2112-2130). */
+console.log("\nEl paso 3 avisa del bordado en la manga que se corta");
+{
+  const mangaP = POSICIONES_PREVIA.find((p) => p.nombre === "Manga")!;
+  const pechoP = POSICIONES_PREVIA.find((p) => p.nombre === "Pecho izquierdo")!;
+  comprobar("hay posición de manga en el flujo rápido", Boolean(mangaP), mangaP?.descripcion);
+  comprobar("la manga está en la zona del corte", posicionEnZonaDeCorte(mangaP.clave));
+  comprobar("el pecho no", !posicionEnZonaDeCorte(pechoP.clave));
+  const logo: Eleccion = { ...ELECCION_INICIAL, logo: "L-001" };
+  const vacia: Eleccion = { ...ELECCION_INICIAL };
+  const r = (recorte: boolean, elecciones: Record<string, Eleccion>) =>
+    ({ recorte, elecciones }) as Pick<RenglonTalla, "recorte" | "elecciones">;
+
+  const con = avisoDeCorteDeManga(r(true, { [mangaP.clave]: logo, [pechoP.clave]: logo }));
+  comprobar(
+    "recorte + logo en manga: avisa",
+    con.hayConflicto && con.aviso === AVISO_CORTE_EN_POSICION,
+  );
+  comprobar("señala solo la manga", con.claves.join(",") === mangaP.clave, con.claves.join(","));
+  comprobar("y no bloquea: el ERP tampoco", con.bloquea === false);
+  comprobar(
+    "sin recorte no avisa",
+    !avisoDeCorteDeManga(r(false, { [mangaP.clave]: logo })).hayConflicto,
+  );
+  comprobar(
+    "posición de manga marcada pero vacía no cuenta como bordado",
+    !avisoDeCorteDeManga(r(true, { [mangaP.clave]: vacia })).hayConflicto,
+  );
+  comprobar(
+    "un texto en la manga sí cuenta",
+    avisoDeCorteDeManga(
+      r(true, { [mangaP.clave]: { ...vacia, texto: { ...vacia.texto, texto: "ANA" } } }),
+    ).hayConflicto,
+  );
+  comprobar(
+    "recorte con bordado solo en pecho: nada que avisar",
+    !avisoDeCorteDeManga(r(true, { [pechoP.clave]: logo })).hayConflicto,
+  );
+  comprobar(
+    "las elecciones se pueden pasar aparte del renglón",
+    avisoDeCorteDeManga(r(true, {}), { [mangaP.clave]: logo }).hayConflicto,
+  );
+  const partida = {
+    id: "p1",
+    modelo: "M1",
+    renglones: [
+      { talla: "M", cantidad: 2, recorte: true, elecciones: { [mangaP.clave]: logo } },
+      { talla: "G", cantidad: 0, recorte: true, elecciones: { [mangaP.clave]: logo } },
+      { talla: "XL", cantidad: 1, recorte: false, elecciones: { [mangaP.clave]: logo } },
+    ],
+  } as unknown as Partida;
+  const t = tallasConCorteEnConflicto([partida]);
+  comprobar(
+    "el pedido nombra solo las tallas con piezas y recorte",
+    t.length === 1 && t[0]!.talla === "M",
+    t.map((x) => x.talla).join(","),
   );
 }
 

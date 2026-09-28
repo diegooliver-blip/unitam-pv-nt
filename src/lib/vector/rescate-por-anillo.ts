@@ -97,17 +97,27 @@ const distancia = (centros: V3[], r: number, g: number, b: number) => {
 /** `null` si no se puede rescatar con honestidad. `base` es el pre-análisis que
  *  no encontró el logotipo: se hereda su diagnóstico de la foto (luz, ruido)
  *  y se le corrige lo que el rescate sí sabe. */
+export type OpcionesDelRescate = {
+  /** Sin red: la «caja» es la foto sin su orilla. Lo que toca la orilla de la
+   *  FOTO es escena (la mesa, un lápiz), no logotipo: no cuenta. */
+  soloLoEncerrado?: boolean;
+  /** Tinta mínima, en fracción de la caja (por omisión
+   *  `TINTA_MINIMA_EN_LA_CAJA`). */
+  tintaMinima?: number;
+};
+
 export function rescatarPorElAnillo(
   foto: ImagenRgba,
   caja: Caja,
   base: PreAnalisis,
+  opciones: OpcionesDelRescate = {},
 ): PreAnalisis | null {
   /* LA RED CORTA ORILLAS. Si una pieza de tinta llega a la orilla de la
    * ventana, lo más probable es que el logotipo siga afuera: se agranda la
    * zona y se vuelve a intentar, dos veces a lo más. */
   let zona = caja;
   for (let intento = 0; intento < 3; intento += 1) {
-    const r = unIntento(foto, zona, caja, base);
+    const r = unIntento(foto, zona, caja, base, opciones);
     if (r !== "crecer") return r;
     const g = 0.2 * Math.max(zona.ancho, zona.alto);
     zona = { x: zona.x - g, y: zona.y - g, ancho: zona.ancho + 2 * g, alto: zona.alto + 2 * g };
@@ -120,6 +130,7 @@ function unIntento(
   caja: Caja,
   cajaDeLaRed: Caja,
   base: PreAnalisis,
+  opciones: OpcionesDelRescate = {},
 ): PreAnalisis | null | "crecer" {
   const { width: FW, height: FH, data } = foto;
   const lado = Math.max(caja.ancho, caja.alto);
@@ -227,7 +238,7 @@ function unIntento(
     info.push(f);
   }
   const grande = PIEZA_GRANDE * N;
-  const grandes = info.filter((f) => f.area >= grande);
+  const grandes = info.filter((f) => f.area >= grande && !(opciones.soloLoEncerrado && f.borde));
   if (grandes.length === 0) return null;
   // Toca la orilla de la ventana, y la orilla no es la de la foto: no está encerrado.
   const tocaOrillaInterior = (f: (typeof info)[number]) =>
@@ -254,7 +265,11 @@ function unIntento(
     area += f.area;
   }
   const cajaTinta: Caja = { x: x0 + vx, y: y0 + vy, ancho: x1 - x0 + 1, alto: y1 - y0 + 1 };
-  if (area < TINTA_MINIMA_EN_LA_CAJA * cajaDeLaRed.ancho * cajaDeLaRed.alto) return null;
+  if (
+    area <
+    (opciones.tintaMinima ?? TINTA_MINIMA_EN_LA_CAJA) * cajaDeLaRed.ancho * cajaDeLaRed.alto
+  )
+    return null;
 
   /* La tinta puede salirse de la caja de la red —la red corta orillas—, pero
    * no de la ventana (eso ya se rechazó arriba), y quien llama exige que las

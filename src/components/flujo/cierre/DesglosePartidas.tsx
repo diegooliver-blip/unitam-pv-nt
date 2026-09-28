@@ -1,12 +1,14 @@
 import { MarcaDemo } from "@/components/MarcaDemo";
 import { InterruptorBordado } from "@/components/SeleccionBordado";
-import { ImageOff } from "lucide-react";
+import { useState } from "react";
+import { ImageOff, Scissors, TriangleAlert } from "lucide-react";
 import { fotoDe } from "@/lib/fotos";
 import { nombreDeLogo, urlArteLogo } from "@/lib/logos-norte-url";
 import { formatoMXN } from "@/lib/datos-reales";
 import { cargosDe, costoBordadoDe, usePedido } from "@/lib/pedido-erp";
 import { precioDeUnBordado } from "@/lib/calculo";
-import { subtotalPrendasDe } from "@/lib/calculo";
+import { CARGO_RECORTE_MANGA, subtotalPrendasDe, type Partida } from "@/lib/calculo";
+import { bordaLaManga, seRecortaLaManga } from "@/lib/manga-del-renglon";
 
 /* Desglose por partida y por talla */
 export function DesglosePartidas({
@@ -146,6 +148,8 @@ export function DesglosePartidas({
                 })}
             </ul>
 
+            {seRecortaLaManga(p.modelo) && <CortarManga partida={p} />}
+
             {bordado > 0 && (
               <p className="mt-2 flex justify-between border-t border-border pt-2 text-xs">
                 <span className="text-muted-foreground">Bordados de esta partida</span>
@@ -169,5 +173,72 @@ export function DesglosePartidas({
         );
       })}
     </ul>
+  );
+}
+
+/* «CORTAR MANGA» EN EL RESUMEN · solo donde el paso 2 ofrece «Recortar a corta».
+ *
+ * Hace exactamente lo que «Recortar a corta» del paso 2: escribe `manga` y
+ * `recorte` del renglón (`conCorteDeManga`), y de ahí salen el cargo, el
+ * carrito, el PDF, la ficha y lo que recalcula el servidor. Con varias tallas,
+ * un chip por talla; el botón grande las cambia todas. El cargo es DEMO. La
+ * firma la tira la huella del cobro, como cualquier cambio de dinero. */
+function CortarManga({ partida: p }: { partida: Partida }) {
+  const { cambiarMangaDeRenglon } = usePedido();
+  const [tocada, setTocada] = useState(false);
+  const rs = p.renglones.filter((r) => r.cantidad > 0);
+  if (rs.length === 0) return null;
+  const todas = rs.every((r) => r.recorte);
+  const alguna = rs.some((r) => r.recorte);
+  const cambiar = (skus: string[] | null, cortar: boolean) => {
+    setTocada(true);
+    cambiarMangaDeRenglon(p.id, skus, cortar);
+  };
+  const chip = (activo: boolean) =>
+    `press inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-lg border px-3 text-xs font-semibold ${
+      activo
+        ? "border-primary bg-brand-100 text-primary"
+        : "border-border bg-card text-muted-foreground"
+    }`;
+  return (
+    <div className="mt-2 border-t border-border pt-2">
+      <div className="flex flex-wrap items-center gap-1.5">
+        <button
+          type="button"
+          aria-pressed={todas}
+          onClick={() => cambiar(null, !todas)}
+          className={chip(todas)}
+        >
+          <Scissors className="size-3.5" />
+          Cortar manga{rs.length > 1 ? " · todas" : ""}
+        </button>
+        {rs.length > 1 &&
+          rs.map((r) => (
+            <button
+              key={r.sku}
+              type="button"
+              aria-pressed={r.recorte}
+              aria-label={`Cortar manga de la talla ${r.talla}`}
+              onClick={() => cambiar([r.sku], !r.recorte)}
+              className={chip(r.recorte)}
+            >
+              {r.talla}
+            </button>
+          ))}
+        <span className="text-[11px] font-semibold text-warning-foreground">
+          +{formatoMXN(CARGO_RECORTE_MANGA)} × pza
+          <MarcaDemo que="Recorte de manga" />
+        </span>
+      </div>
+      {bordaLaManga(p) && (tocada || alguna) && (
+        <p
+          role="status"
+          className="mt-1.5 flex items-start gap-1.5 text-[11px] font-semibold text-warning-foreground"
+        >
+          <TriangleAlert className="mt-px size-3.5 shrink-0" />
+          Lleva bordado en la manga: revisa su posición en el paso 3.
+        </p>
+      )}
+    </div>
   );
 }

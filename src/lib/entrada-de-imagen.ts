@@ -318,9 +318,24 @@ export async function normalizarImagen(
 
 /* ── Los decodificadores ─────────────────────────────────────────────────── */
 
+/* SIN `fetch`. La CSP del sitio (`connect-src`, `cabeceras-seguridad.ts`) no
+ * admite `data:`, así que `fetch(dataUrl)` fallaba con «Failed to fetch» en
+ * producción: la foto que llega del celular al paso 3 (`LlegaDelCelular`) y la
+ * reconstrucción por IA se caían a «no se pudo leer» sin decir por qué. Se
+ * decodifica aquí mismo, que no pasa por la red ni por la CSP. */
 async function deDataUrl(dataUrl: string): Promise<Blob> {
-  const r = await fetch(dataUrl);
-  return await r.blob();
+  const coma = dataUrl.indexOf(",");
+  if (!dataUrl.startsWith("data:") || coma < 0) throw new Error("no es un data URL");
+  const cabecera = dataUrl.slice(5, coma);
+  const cuerpo = dataUrl.slice(coma + 1);
+  const mime = cabecera.split(";")[0] || "application/octet-stream";
+  if (!/;base64$/i.test(cabecera)) {
+    return new Blob([decodeURIComponent(cuerpo)], { type: mime });
+  }
+  const binario = atob(cuerpo);
+  const bytes = new Uint8Array(binario.length);
+  for (let i = 0; i < binario.length; i++) bytes[i] = binario.charCodeAt(i);
+  return new Blob([bytes], { type: mime });
 }
 
 function lienzoDe(ancho: number, alto: number): HTMLCanvasElement {

@@ -69,5 +69,14 @@ export default defineConfig({
     port: 4173,
     reuseExistingServer: true,
     timeout: 240_000,
+    /* La reconstrucción por IA con el proveedor SIMULADO: sin red y sin costo.
+     * Sólo contesta para fotos con fixture en esa carpeta (por medidas); para
+     * cualquier otra dice «no disponible», que es lo mismo que apagado, así
+     * que las demás pruebas ven el comportamiento de siempre. Ver
+     * e2e/reconstruccion-ia.spec.ts. */
+    env: {
+      IMAGEN_IA_PROVEEDOR: "simulado",
+      IMAGEN_IA_SIMULADO_DIR: "e2e/fixtures/reconstruccion",
+    },
   },
 });

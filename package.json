@@ -70,7 +70,9 @@
     "datos:probar:vectorconfianza": "tsx evals/datos/reglas-vector-confianza.ts",
     "datos:probar:detector": "tsx evals/datos/reglas-detector-logotipo.ts",
     "datos:probar:entrada": "tsx evals/datos/reglas-entrada-de-imagen.ts",
-    "fixtures:formatos": "node scripts/generar-formatos-de-entrada.mjs"
+    "fixtures:formatos": "node scripts/generar-formatos-de-entrada.mjs",
+    "datos:probar:reconstruccion": "tsx evals/datos/reglas-reconstruccion-ia.ts",
+    "datos:probar:sinreflejo": "tsx evals/datos/reglas-sin-reflejo.ts"
   },
   "overrides": {
     "rolldown": "1.2.1"

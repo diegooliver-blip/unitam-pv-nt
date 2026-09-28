@@ -1,3 +1,4 @@
+import { recorteDeMangaPara } from "@/lib/manga-de-la-prenda";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowLeft,
@@ -507,7 +508,11 @@ function FichaPrenda({
     if (!montado) onCerrar();
   }, [montado, onCerrar]);
   const cerrar = () => setAbierto(false);
-  const esLarga = /larga/i.test(prenda.manga);
+  /* Manga larga (campo O descripción) Y que el ERP la deje cortar: antes solo
+   * se miraba el campo, y la opción salía en 8 playeras que el NT prohíbe y
+   * faltaba en 170 camisas/blusas/batas/overoles. `manga-de-la-prenda.ts`. */
+  const veredictoManga = recorteDeMangaPara(prenda);
+  const esLarga = veredictoManga?.sePuedeCortar ?? false;
 
   const set = (sku: string, v: number) =>
     setCant((c) => ({ ...c, [sku]: Math.max(0, Math.min(99, v)) }));
@@ -806,6 +811,11 @@ function FichaPrenda({
                             {op === "Original" ? "Larga (fábrica)" : "Recortar a corta"}
                           </button>
                         ))}
+                        {m === "Corta" && veredictoManga?.pideConfirmacion && (
+                          <span className="basis-full text-[10px] leading-snug text-warning-foreground">
+                            {veredictoManga.motivo}
+                          </span>
+                        )}
                         {m === "Corta" && (
                           <span className="inline-flex items-center gap-1 text-[10px] font-bold text-warning-foreground">
                             <Scissors className="size-3" />+{formatoMXN(CARGO_RECORTE_MANGA)} × pza

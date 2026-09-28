@@ -12,6 +12,7 @@ import {
   Zap,
 } from "lucide-react";
 import { partesQueFaltan, posicionesDeLaPrenda } from "@/lib/posiciones-de-la-prenda";
+import { AVISO_CORTE_EN_POSICION, posicionEnZonaDeCorte } from "@/lib/manga-del-renglon";
 import { formatoMXN, listaValida } from "@/lib/precios";
 import { fotoDe } from "@/lib/fotos";
 import {
@@ -801,10 +802,34 @@ export function Editor({
                       solo impreso
                     </span>
                   )}
+                  {/* LA MANGA DE ESTA TALLA SE RECORTA y esta posición cae en
+                   * la parte que se corta (`manga-del-renglon.ts`). Se avisa; no
+                   * se mueve el logotipo: no hay posiciones de manga corta en
+                   * los datos reales. */}
+                  {renglon.recorte && posicionEnZonaDeCorte(p.clave) && (
+                    <span
+                      data-testid="posicion-en-corte-de-manga"
+                      className="flex items-center gap-1 text-[10px] font-bold tracking-wide text-warning-foreground uppercase"
+                    >
+                      <TriangleAlert className="size-3 shrink-0" aria-hidden />
+                      se recorta
+                    </span>
+                  )}
                 </button>
               );
             })}
           </div>
+          {renglon.recorte &&
+            [enfocada, ...Object.keys(renglon.elecciones)].some(posicionEnZonaDeCorte) && (
+              <p
+                role="alert"
+                data-testid="aviso-corte-de-manga-posicion"
+                className="mt-2.5 flex items-start gap-2 rounded-xl border border-warning border-l-[5px] border-l-warning bg-warning/10 px-3 py-2.5 text-[12px] leading-relaxed font-medium text-warning-foreground"
+              >
+                <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
+                <span>{AVISO_CORTE_EN_POSICION}</span>
+              </p>
+            )}
           {el && (
             <button
               type="button"

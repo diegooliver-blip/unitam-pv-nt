@@ -510,9 +510,14 @@ export function entradaDeFicha(
       .map((u) => u.eleccion.mapaHilos ?? decisionesDe(u.partida.id, u.posicion).mapa)
       .find(Boolean) ?? null;
   const eleccionDelArte = eleccionDelArteDe(logo);
+  /* Si el arte lo reconstruyó un modelo de imagen, se dice en la ficha: es el
+   * mismo archivo en todos sus usos. */
+  const reconstruccion =
+    logo.usos.map((u) => u.eleccion.arte?.reconstruccion).find(Boolean) ?? null;
 
   return {
     codigo: logo.codigo,
+    reconstruccion,
     tecnica: e.tipo,
     /* Lo que viaja en lugar del vector, cuando una persona lo rechazó. */
     imagen: { original: logo.arte, recortada: eleccionDelArte?.png ?? null, tolerancia: null },

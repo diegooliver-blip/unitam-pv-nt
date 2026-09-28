@@ -77,7 +77,10 @@ export function huellaDelCobro(partidas: readonly Partida[], lista: string, tota
     .flatMap((p) =>
       p.renglones
         .filter((r) => r.cantidad > 0)
-        .map((r) => `${p.id}|${r.sku}|${r.cantidad}|${Math.round(r.precio * 100)}`),
+        .map(
+          (r) =>
+            `${p.id}|${r.sku}|${r.cantidad}|${Math.round(r.precio * 100)}|${r.recorte ? "MC" : ""}`,
+        ),
     )
     .sort();
   return JSON.stringify({ lista, total: Math.round(total * 100), renglones });
@@ -87,7 +90,7 @@ export function huellaDelCobro(partidas: readonly Partida[], lista: string, tota
 export function avisoDelCobro(firmado: string, ahora: string): string | null {
   return firmado === ahora
     ? null
-    : "Cambiaron las cantidades, la lista o el total después de firmar. Que el cliente firme otra vez.";
+    : "Cambiaron las cantidades, el corte de manga, la lista o el total después de firmar. Que el cliente firme otra vez.";
 }
 
 export type Severidad = "bloquea" | "avisa" | "listo";

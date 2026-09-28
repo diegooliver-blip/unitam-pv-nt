@@ -9,8 +9,9 @@
  * por qué; nunca una imagen de relleno. Lo que no se calculó se ve como
  * pendiente, y un catálogo de hilos de prueba se declara (`avisoHilos`). */
 
-import { ArrowRight, Camera, Check, CircleAlert, Info, Minus } from "lucide-react";
+import { ArrowRight, Camera, Check, CircleAlert, Info, Minus, Sparkles } from "lucide-react";
 import "./automatico.css";
+import { ETIQUETA_RECONSTRUIDO } from "@/lib/vector/reconstruir-logotipo";
 import type { EtapaAutomatica, IdEtapaAutomatica } from "./tipos";
 
 export type HiloDelResultado = { nombre: string; clave: string; hex: string };
@@ -34,9 +35,24 @@ export type PropsResultadoDelLogotipo = {
   volverATomar?: string[];
   onCorregir?: () => void;
   onOtraFoto?: () => void;
+  /** Quitar este arte para subir otro (también cuando salió bien). */
+  onQuitar?: () => void;
   /** «Listo»: seguir con el pedido. Sin esta prop no hay botón; el resultado
    *  no pide confirmar nada, sólo deja seguir. */
   onSeguir?: () => void;
+  /** LA FOTO NO ALCANZÓ Y UN MODELO RECONSTRUYÓ EL LOGOTIPO: antes de todo lo
+   *  demás, la foto contra la reconstrucción, y el cliente decide. Mientras
+   *  esté, la pantalla es SÓLO esa pregunta: nada se usa sin «Usar este». */
+  reconstruccion?: {
+    original: string;
+    reconstruida: string;
+    onUsar: () => void;
+    onOtraFoto: () => void;
+  };
+  /** En «Necesitamos otra foto»: se intentó reconstruir y no salió igual. */
+  notaReconstruccion?: string;
+  /** El arte que se enseña lo reconstruyó un modelo (ya aceptado): se dice. */
+  reconstruidoPorIA?: boolean;
 };
 
 const QUE_HIZO: Record<IdEtapaAutomatica, string> = {
@@ -62,6 +78,72 @@ const cm = (n: number) =>
   n.toLocaleString("es-MX", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
 export function ResultadoDelLogotipo(p: PropsResultadoDelLogotipo) {
+  if (p.reconstruccion) {
+    const r = p.reconstruccion;
+    return (
+      <section
+        className="br-resultado"
+        data-testid="comparacion-reconstruida"
+        data-estado="reconstruido-por-confirmar"
+      >
+        <header>
+          <h2 className="br-titulo">¿Es tu logotipo?</h2>
+          <p className="br-sub">
+            Tu foto no alcanzó para sacarlo bien, así que lo reconstruimos a partir de ella. Míralo
+            con calma: sólo se usa si tú dices que sí.
+          </p>
+        </header>
+        <div className="br-dos">
+          <figure className="br-panel">
+            <div className="br-marco">
+              <img src={r.original} alt="La foto que subiste" />
+            </div>
+            <figcaption className="br-pie-panel">Tu foto</figcaption>
+          </figure>
+          <span className="br-flecha" aria-hidden="true">
+            <ArrowRight size={28} />
+          </span>
+          <figure className="br-panel">
+            <div className="br-marco br-damero">
+              <img src={r.reconstruida} alt="El logotipo reconstruido a partir de tu foto" />
+            </div>
+            <figcaption className="br-pie-panel">
+              Reconstruido
+              <span className="br-nota-panel">a partir de tu foto</span>
+            </figcaption>
+          </figure>
+        </div>
+        <p className="br-aviso br-aviso-ia" data-testid="etiqueta-reconstruido">
+          <Sparkles aria-hidden="true" size={20} />
+          <span>
+            <b>{ETIQUETA_RECONSTRUIDO}</b>. Fíjate en las letras, los colores y la forma. Si algo no
+            es igual, toma otra foto.
+          </span>
+        </p>
+        <div className="br-botones">
+          <button
+            type="button"
+            className="br-otra"
+            data-testid="reconstruccion-usar"
+            onClick={r.onUsar}
+          >
+            <Check aria-hidden="true" size={22} strokeWidth={3} />
+            Usar este
+          </button>
+          <button
+            type="button"
+            className="br-otra br-otra-secundaria"
+            data-testid="reconstruccion-otra-foto"
+            onClick={r.onOtraFoto}
+          >
+            <Camera aria-hidden="true" size={22} />
+            Tomar otra foto
+          </button>
+        </div>
+      </section>
+    );
+  }
+
   if (p.estado === "volver-a-tomar") {
     const lista = p.volverATomar?.length
       ? p.volverATomar
@@ -70,6 +152,11 @@ export function ResultadoDelLogotipo(p: PropsResultadoDelLogotipo) {
       <section className="br-resultado" data-testid="resultado-del-logotipo" data-estado={p.estado}>
         <div className="br-otra-foto">
           <h2 className="br-titulo">Necesitamos otra foto</h2>
+          {p.notaReconstruccion && (
+            <p className="br-sub" data-testid="nota-reconstruccion">
+              {p.notaReconstruccion}
+            </p>
+          )}
           <p className="br-sub">
             Con esta no alcanzamos a sacar bien tu logotipo. Para la próxima:
           </p>
@@ -159,6 +246,16 @@ export function ResultadoDelLogotipo(p: PropsResultadoDelLogotipo) {
           </figcaption>
         </figure>
       </div>
+
+      {p.reconstruidoPorIA && (
+        <p className="br-aviso br-aviso-ia" data-testid="marca-reconstruido">
+          <Sparkles aria-hidden="true" size={20} />
+          <span>
+            <b>{ETIQUETA_RECONSTRUIDO}</b>. Lo aceptaste tú; Diseño lo compara con tu foto antes de
+            bordarlo.
+          </span>
+        </p>
+      )}
 
       {sinVector && (
         <p className="br-aviso" data-testid="aviso-sin-vector">
@@ -273,6 +370,17 @@ export function ResultadoDelLogotipo(p: PropsResultadoDelLogotipo) {
           onClick={p.onCorregir}
         >
           Corregir algo
+        </button>
+      )}
+      {/* Quitar este arte y subir otro, también cuando salió bien. */}
+      {p.onQuitar && (
+        <button
+          type="button"
+          className="br-corregir"
+          data-testid="resultado-quitar-arte"
+          onClick={p.onQuitar}
+        >
+          Quitar este arte
         </button>
       )}
     </section>

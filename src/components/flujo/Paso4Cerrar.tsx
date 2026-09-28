@@ -15,6 +15,7 @@ import {
 } from "@/components/flujo/ficha-del-pedido";
 import type { EntradaDelPdf } from "@/lib/pdf/entrada";
 import { armarAltaDelLogotipo, entradaDesdeEleccion } from "@/lib/alta-nt/armar";
+import { notaDeReconstruccion } from "@/lib/vector/reconstruir-logotipo";
 import type { AltaDeLogotipoNT, ImagenDelAlta } from "@/lib/alta-nt/contrato";
 import { imagenParaElNT } from "@/lib/alta-nt/imagen";
 import { tecnicaDelCompilador } from "@/components/erp/AjustarLogotipo";
@@ -32,6 +33,7 @@ import {
   revisarCierre,
 } from "@/lib/cierre";
 import { bordadosImposibles, falta3D } from "@/lib/limites-logo";
+import { AVISO_CORTE_EN_POSICION, tallasConCorteEnConflicto } from "@/lib/manga-del-renglon";
 import { logotiposSinPrecio } from "@/lib/cotizacion-vida";
 import { useCobro } from "./cierre/useCobro";
 import { useEvidenciaFirma } from "./cierre/useEvidenciaFirma";
@@ -272,7 +274,13 @@ export function Paso4Cerrar({
         const png = arteDelLogotipo(logotipo.eleccion);
         const jpg = jpgs[claveDeArte(logotipo.eleccion)];
         if (png && !jpg) return null;
+        /* Si el arte lo reconstruyó un modelo de imagen, el NT lo recibe dicho
+         * en `observacion`, antes de las notas de mostrador. */
+        const reconstruccion = logotipo.usos
+          .map((u) => u.eleccion.arte?.reconstruccion)
+          .find(Boolean);
         const notas = [
+          ...(reconstruccion ? [notaDeReconstruccion(reconstruccion)] : []),
           ...new Set(logotipo.usos.map((u) => (u.eleccion.nota ?? "").trim()).filter(Boolean)),
         ];
         /* El nombre para el NT lo teclea quien atiende (`ListoParaElNT`) y se
@@ -420,6 +428,24 @@ export function Paso4Cerrar({
           className="mt-4 rounded-xl border border-warning bg-warning/10 px-3 py-2.5 text-[11px] leading-snug text-warning-foreground"
         >
           <span className="font-bold">{avisoAgente.titulo}.</span> {avisoAgente.detalle}
+        </p>
+      )}
+
+      {/* BORDADO EN LA MANGA QUE SE RECORTA. Llega al cierre como AVISO, no
+       * como bloqueo: el ERP no lo bloquea (`EditorPedido.cs:2112-2130`,
+       * `spu_RegionesPrendaPosic_Sel.sql:49-52`). `manga-del-renglon.ts`. */}
+      {tallasConCorteEnConflicto(partidas).length > 0 && (
+        <p
+          role="status"
+          data-testid="aviso-corte-de-manga-cierre"
+          className="mt-4 rounded-xl border border-warning bg-warning/10 px-3 py-2.5 text-[11px] leading-snug text-warning-foreground"
+        >
+          <span className="font-bold">Bordado en la manga que se recorta.</span>{" "}
+          {AVISO_CORTE_EN_POSICION} (
+          {tallasConCorteEnConflicto(partidas)
+            .map((x) => `${x.modelo} talla ${x.talla}`)
+            .join(", ")}
+          )
         </p>
       )}
 

@@ -99,6 +99,11 @@ export type ProcesoDelArte = {
   etapas: string[];
   /** 0 a 1, cuando el proceso la reporta. */
   confianza?: number;
+  /** Data URL PNG: la versión que reconstruyó un modelo de imagen, cuando la
+   *  foto no alcanzó y el cliente la aceptó. `recortada` sale de ella. */
+  reconstruida?: string | null;
+  /** La nota declarada de esa reconstrucción (`notaDeReconstruccion`). */
+  notaReconstruccion?: string;
 };
 
 /** Cómo se llama el adjunto del vector de ESTE logotipo.

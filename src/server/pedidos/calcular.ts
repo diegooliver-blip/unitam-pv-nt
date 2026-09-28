@@ -11,7 +11,9 @@ import {
   type RenglonTalla,
   type Totales,
 } from "@/lib/calculo";
+import { PRENDAS } from "@/lib/catalogo-oficial";
 import { mismoMonto, redondear } from "@/lib/centavos";
+import { recorteDelServidor } from "@/lib/manga-del-renglon";
 import { bloqueosParaLevantar, quedaADeber } from "@/lib/cierre";
 import {
   AVISO_CREDITO_SIN_VALIDAR,
@@ -75,32 +77,41 @@ function eleccionDe(b: BordadoSolicitado): Eleccion {
   };
 }
 
+/** La manga de fábrica del modelo, del catálogo oficial. "" = sin dato. */
+function mangaDeCatalogo(modelo: string): string {
+  return PRENDAS.find((x) => x.sku === modelo)?.manga ?? "";
+}
+
 /** Las partidas como las entiende el motor, CON EL PRECIO DE LA LISTA OFICIAL.
  *  Ningún precio de aquí salió de la solicitud: no trae. */
 export function partidasDelServidor(partidas: readonly PartidaSolicitada[]): Partida[] {
-  return partidas.map((p) => ({
-    id: p.id,
-    grupo: p.id,
-    modelo: p.modelo,
-    descripcion: p.descripcion,
-    color: p.color,
-    genero: "",
-    material: "",
-    mangaBase: "",
-    lista: p.lista,
-    mc: p.mc,
-    express: p.express,
-    costoCintas: 0,
-    renglones: p.renglones.map((r): RenglonTalla => ({
-      sku: r.sku,
-      talla: r.talla,
-      cantidad: r.cantidad,
-      precio: precioOficialDe(p.modelo, r.talla, p.lista),
-      manga: r.manga,
-      recorte: r.recorte,
-      elecciones: Object.fromEntries(r.bordados.map((b) => [b.posicion, eleccionDe(b)])),
-    })),
-  }));
+  return partidas.map((p) => {
+    const mangaBase = mangaDeCatalogo(p.modelo);
+    return {
+      id: p.id,
+      grupo: p.id,
+      modelo: p.modelo,
+      descripcion: p.descripcion,
+      color: p.color,
+      genero: "",
+      material: "",
+      mangaBase,
+      lista: p.lista,
+      mc: p.mc,
+      express: p.express,
+      costoCintas: 0,
+      renglones: p.renglones.map((r): RenglonTalla => ({
+        sku: r.sku,
+        talla: r.talla,
+        cantidad: r.cantidad,
+        precio: precioOficialDe(p.modelo, r.talla, p.lista),
+        manga: r.manga,
+        /* EL RECORTE NO SE CREE: sale de la manga pedida y la de catálogo. */
+        recorte: recorteDelServidor(p.modelo, r.manga),
+        elecciones: Object.fromEntries(r.bordados.map((b) => [b.posicion, eleccionDe(b)])),
+      })),
+    };
+  });
 }
 
 /** Los pagos, a centavos y con id del servidor. El importe es lo único de

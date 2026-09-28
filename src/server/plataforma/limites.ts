@@ -139,6 +139,11 @@ export const almacenDeLimites = (): AlmacenDeLimites => almacen;
  *                   trae hasta 12 escenarios, así que el costo va en el tamaño
  *                   y no en el número; 60/min por sucursal cubre el chat de
  *                   varias tablets y frena un bucle del modelo.
+ *  · reconstruirLogotipo  cada llamada es UNA IMAGEN PAGADA ($0.03–0.13 con
+ *                   Gemini, `COSTO_ESTIMADO_USD`). Sólo se dispara cuando el
+ *                   pipeline dijo «volver a tomar», una vez por foto; 6/min
+ *                   por sucursal cubre dos o tres tablets con fotos malas a
+ *                   la vez y pone techo de ~$0.80/min por instancia a un bucle.
  */
 const MINUTO = 60_000;
 
@@ -156,6 +161,7 @@ export const LIMITES: Readonly<Record<string, ReglaDeLimite>> = {
   logotiposDelCliente: { maximo: 60, ventanaMs: MINUTO },
   levantarPedido: { maximo: 30, ventanaMs: MINUTO },
   cotizar: { maximo: 60, ventanaMs: MINUTO },
+  reconstruirLogotipo: { maximo: 6, ventanaMs: MINUTO },
 };
 
 export const reglaPara = (funcion: string): ReglaDeLimite => LIMITES[funcion] ?? POR_OMISION;

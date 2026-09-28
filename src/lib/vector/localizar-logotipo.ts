@@ -67,6 +67,119 @@ export const CONFIANZA_PARA_RESCATAR = 0.6;
 
 export type Localizacion = { preAnalisis: PreAnalisis; deteccion: DeteccionDeclarada };
 
+/** El último recurso sin red: la foto sin esta parte de cada orilla es la
+ *  «caja», y el fondo se aprende de la orilla. */
+export const ORILLA_DEL_CONTRASTE = 0.1;
+/** Tinta mínima en esa caja: un logotipo de trazo delgado que ocupa el 8 % de
+ *  la foto deja ~1.5 % de tinta en ella. */
+export const TINTA_MINIMA_DEL_CONTRASTE = 0.012;
+/** La caja de lo que se distingue no pasa de esta parte de la foto. */
+export const PARTE_MAXIMA_DEL_CONTRASTE = 0.4;
+/** Y su tinta llena entre tanto y tanto de su caja (ni revoltijo ni bloque). */
+export const LLENADO_DEL_CONTRASTE: readonly [number, number] = [0.08, 0.85];
+/** Parte de la tinta que es orilla o cambio fuerte de color por dentro. */
+export const ESTRUCTURA_MINIMA_DEL_CONTRASTE = 0.04;
+
+/** 6. NADIE LO UBICÓ: se busca lo que se distingue del fondo. El fondo se
+ *  aprende de la orilla de la foto (k-medias, `rescate-por-anillo.ts`) y es
+ *  logotipo lo que no se le parece Y no toca la orilla. Si lo hay, se le da
+ *  al pre-análisis como pista (para enderezar con soporte si lo hay); si el
+ *  pre-análisis tampoco lo toma, sale el recorte de la tinta. Siempre «con
+ *  reservas» y con el aviso `ubicado-por-contraste`. `null` si no hay nada
+ *  encerrado que se distinga: entonces sí, «volver a tomar». */
+function porContraste(
+  foto: ImagenRgba,
+  base: PreAnalisis,
+  opciones: OpcionesDePreAnalisis,
+): PreAnalisis | null {
+  const o = ORILLA_DEL_CONTRASTE;
+  const caja: Caja = {
+    x: o * foto.width,
+    y: o * foto.height,
+    ancho: (1 - 2 * o) * foto.width,
+    alto: (1 - 2 * o) * foto.height,
+  };
+  const r = rescatarPorElAnillo(foto, caja, base, {
+    soloLoEncerrado: true,
+    tintaMinima: TINTA_MINIMA_DEL_CONTRASTE,
+  });
+  const c = r?.diagnostico.logo.caja ?? null;
+  if (!r || !c) return null;
+  if (r.veredicto === "volver-a-tomar") return r;
+  /* LO QUE SE DISTINGUE NO SIEMPRE ES UN LOGOTIPO. Medido en el banco: sobre
+   * una mesa sin logotipo, los lápices sueltos se juntaban en una «caja» de
+   * 974 × 480 con 3 % de tinta; una tarjeta lisa sale como un bloque lleno. Un
+   * logotipo es compacto: ni ocupa media foto ni es un rectángulo macizo, y su
+   * tinta llena una parte razonable de su caja. */
+  const { data, width, height } = r.imagen;
+  let tinta = 0;
+  /* Estructura: orilla de la tinta más cambios fuertes de color DENTRO de
+   * ella. Un logotipo tiene trazos o letras; una tarjeta en blanco o una
+   * mancha lisa, casi nada. */
+  let estructura = 0;
+  const op = (x: number, y: number) =>
+    x >= 0 && y >= 0 && x < width && y < height && data[(y * width + x) * 4 + 3]! > 0;
+  for (let y = 0; y < height; y += 1)
+    for (let x = 0; x < width; x += 1) {
+      if (!op(x, y)) continue;
+      tinta += 1;
+      if (!op(x - 1, y) || !op(x + 1, y) || !op(x, y - 1) || !op(x, y + 1)) {
+        estructura += 1;
+        continue;
+      }
+      const o = (y * width + x) * 4;
+      for (const q of [o + 4, o + width * 4]) {
+        const d = Math.max(
+          Math.abs(data[o]! - data[q]!),
+          Math.abs(data[o + 1]! - data[q + 1]!),
+          Math.abs(data[o + 2]! - data[q + 2]!),
+        );
+        if (d > 40) {
+          estructura += 1;
+          break;
+        }
+      }
+    }
+  const conEstructura = estructura / Math.max(1, tinta);
+  const cs = r.cajaEnSalida;
+  const llena = cs ? tinta / Math.max(1, cs.ancho * cs.alto) : 0;
+  const parte = (c.ancho * c.alto) / (foto.width * foto.height);
+  opciones.depurar?.(
+    `por contraste: caja ${Math.round(c.ancho)}×${Math.round(c.alto)} (${(parte * 100).toFixed(1)} % de la foto), tinta ${(llena * 100).toFixed(1)} % de su caja, estructura ${(conEstructura * 100).toFixed(1)} %`,
+  );
+  if (
+    parte > PARTE_MAXIMA_DEL_CONTRASTE ||
+    llena < LLENADO_DEL_CONTRASTE[0] ||
+    llena > LLENADO_DEL_CONTRASTE[1] ||
+    conEstructura < ESTRUCTURA_MINIMA_DEL_CONTRASTE
+  )
+    return null;
+  const aviso = (x: PreAnalisis): PreAnalisis => ({
+    ...x,
+    veredicto: "con-reservas",
+    confianza: Math.min(x.confianza, 0.6),
+    problemas: [
+      ...x.problemas.filter((p) => p.id !== "ubicado-por-la-red"),
+      problema("ubicado-por-contraste"),
+    ],
+  });
+  const conPista = preAnalizar(foto, { ...opciones, pista: c });
+  const cp = conPista.diagnostico.logo.caja;
+  if (encontro(conPista) && conPista.aplicado && cp && coinciden(cp, c)) return aviso(conPista);
+  return aviso({
+    ...r,
+    hecho: [
+      {
+        id: "por-contraste",
+        que: `Se aprendió el fondo de la orilla de la foto y se recortó lo que se distingue de él, ${Math.round(c.ancho)} × ${Math.round(c.alto)} px.`,
+      },
+      ...r.hecho.filter((h) => h.id !== "zona-de-la-red"),
+    ],
+    resumen:
+      "Nadie ubicó el logotipo; se recortó lo que se distingue del fondo aprendido en la orilla de la foto.",
+  });
+}
+
 function coinciden(a: Caja, b: Caja): boolean {
   return (
     iou(a, b) >= IOU_DE_ACUERDO ||
@@ -164,10 +277,66 @@ export function localizarYPreAnalizar(
   motivo: MotivoSinRed | null,
   opciones: OpcionesDePreAnalisis = {},
 ): Localizacion {
+  const loc = localizar(foto, detecciones, motivo, opciones);
+  return { ...loc, preAnalisis: guardaDeLoOscuroConGrano(loc.preAnalisis) };
+}
+
+/* LO OSCURO CON GRANO NO SE ENTREGA COMO BUENO. Medido en el banco duro (30) y
+ * en el subconjunto de regresión (30): las 3 fotos «poca luz + ruido» salían
+ * `listo` con el recorte EQUIVOCADO (IoU contra la verdad 0.35–0.66): el grano
+ * se lee como orilla nítida (σ del borde 0.56–0.58) y el localizador se pega a
+ * él. Ni la caja de la red las separa (IoU recorte↔red 0.15–0.35 también en
+ * fotos buenas). Lo que sí las separa es el grano medido: σ 2.3–8.7 en las 3
+ * contra ≤ 0.58 en las 13 fotos oscuras que salen bien (y 0.2 en la foto real
+ * de Kingston, que además no es oscura). El umbral queda en medio, con margen
+ * ×2.6 sobre las buenas y ×1.5 bajo las malas. Un recorte equivocado
+ * presentado como bueno es peor que pedir otra: «volver a tomar», y la
+ * reconstrucción por IA la toma de ahí. */
+export const RUIDO_QUE_ENGANA_EN_LO_OSCURO = 1.5;
+/** Lo mismo que el pre-análisis llama `oscura` (p98 < 120 o media < 55). */
+const esOscura = (p: PreAnalisis): boolean =>
+  p.diagnostico.exposicion.p98 < 120 || p.diagnostico.exposicion.media < 55;
+
+export function guardaDeLoOscuroConGrano(p: PreAnalisis): PreAnalisis {
+  if (p.veredicto === "volver-a-tomar" || !p.diagnostico.logo.caja) return p;
+  if (!esOscura(p) || !(p.diagnostico.ruido > RUIDO_QUE_ENGANA_EN_LO_OSCURO)) return p;
+  return {
+    ...p,
+    veredicto: "volver-a-tomar",
+    confianza: Math.min(p.confianza, 0.3),
+    problemas: [...p.problemas, problema("oscura-con-grano")],
+  };
+}
+
+function localizar(
+  foto: ImagenRgba,
+  detecciones: Deteccion[] | null,
+  motivo: MotivoSinRed | null,
+  opciones: OpcionesDePreAnalisis,
+): Localizacion {
   const cajas = detecciones ?? [];
   const guias = cajas.filter((d) => d.score >= SCORE_PARA_GUIAR);
   if (!detecciones || guias.length === 0) {
-    return clasico(foto, detecciones ? "sin-detecciones" : (motivo ?? "sin-red"), cajas, opciones);
+    const sinRed = clasico(
+      foto,
+      detecciones ? "sin-detecciones" : (motivo ?? "sin-red"),
+      cajas,
+      opciones,
+    );
+    const p = sinRed.preAnalisis;
+    if (
+      !p.problemas.every((x) => x.id === "logo-no-encontrado") ||
+      p.veredicto !== "volver-a-tomar"
+    )
+      return sinRed;
+    const r = porContraste(foto, p, opciones);
+    return r
+      ? {
+          ...sinRed,
+          preAnalisis: r,
+          deteccion: { ...sinRed.deteccion, caja: r.diagnostico.logo.caja },
+        }
+      : sinRed;
   }
 
   const conRed = (preAnalisis: PreAnalisis, guia: Deteccion, como: string): Localizacion => ({
@@ -282,6 +451,8 @@ export function localizarYPreAnalizar(
     );
   }
 
-  // 5. Nadie lo confirma: «volver a tomar», con lo que dijo el clásico.
-  return clasico(foto, "desacuerdo", cajas, opciones, base);
+  // 5. Nadie lo confirma: se busca por contraste; si tampoco, «volver a tomar».
+  const r = porContraste(foto, base, opciones);
+  const final = clasico(foto, "desacuerdo", cajas, opciones, r ?? base);
+  return final;
 }

@@ -68,6 +68,9 @@ async function procesoSinBinarios(p: ProcesoDelArte | null | undefined, en: stri
     recibida: await referenciaDe(p.recibida, `${en}, Así llegó`),
     recortada: await referenciaDe(p.recortada, `${en}, Así lo dejamos`),
     conPuntada: await referenciaDe(p.conPuntada, `${en}, Así se va a bordar`),
+    ...(p.reconstruida !== undefined
+      ? { reconstruida: await referenciaDe(p.reconstruida, `${en}, Reconstruido por IA`) }
+      : {}),
   };
 }
 

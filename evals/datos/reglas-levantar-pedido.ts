@@ -3,7 +3,9 @@ import { anticipoDe } from "@/lib/anticipo";
 import { TEXTO_INICIAL } from "@/lib/bordado";
 import { guardarBorrador, leerBorrador, VERSION_BORRADOR } from "@/lib/borrador";
 import {
+  CARGO_RECORTE_MANGA,
   calcularTotales,
+  costoRecorteDe,
   ELECCION_INICIAL,
   type Encabezado,
   type Entrega,
@@ -15,6 +17,7 @@ import { bloqueosParaLevantar, huellaDelCobro } from "@/lib/cierre";
 import { faltaParaCobrar } from "@/lib/pago";
 import { armarSolicitud, nombreParaElServidor } from "@/lib/pedido-solicitud";
 import { conLista, precioOficialDe } from "@/lib/precio-de-partida";
+import { bordaLaManga, conCorteDeManga, esPosicionDeManga } from "@/lib/manga-del-renglon";
 import { calcularPedido } from "@/server/pedidos/calcular";
 import { SolicitudLevantarPedido } from "@/server/pedidos/contrato";
 import {
@@ -471,7 +474,8 @@ console.log("\n— El servidor: cada renglón guarda SUS bordados —");
    * llevaban los bordados del primero. Ahora cada renglón calculado carga su
    * posición y la función la usa. */
   const doble = partida(1, MENUDEO);
-  doble.renglones.push({ ...doble.renglones[0]!, cantidad: 2, manga: "Corta" });
+  /* La bata es ML y se corta: el renglón corto lleva su recorte (paso 2). */
+  doble.renglones.push({ ...doble.renglones[0]!, cantidad: 2, manga: "Corta", recorte: true });
   const { sol } = await solicitud({
     partidas: [doble],
     pagos: [{ clave: "EF", importe: calcularTotales([doble], OPCIONES, "EJERCITO").total }],
@@ -610,6 +614,120 @@ console.log("\n— El borrador guarda los pagos y su versión (auditoría §2.7)
   comprobar(
     "un borrador v1 se migra (sin pagos → []) en vez de perderse",
     migrado?.v === 2 && migrado.pagos.length === 0,
+  );
+}
+
+console.log("\n— «Cortar manga» en el resumen: mismo camino que el paso 2 —");
+{
+  /* Datos REALES: BAISTCBA6830U es una bata «ML» (manga larga en la
+   * descripción) que el ERP deja cortar. PLCCRMLA3710U dice «Larga» pero es
+   * PT_PLAYERA, y a una playera el ERP no le corta la manga. */
+  const LARGA = "BAISTCBA6830U";
+  const PLAYERA = "PLCCRMLA3710U";
+  const renglon = (talla: string, cantidad: number) => ({
+    sku: `${LARGA}-${talla}`,
+    talla,
+    cantidad,
+    precio: precioOficialDe(LARGA, talla, "MENUDEO"),
+    manga: "Original" as const,
+    recorte: false,
+    elecciones: {},
+  });
+  const larga: Partida = {
+    ...partida(1, MENUDEO, false, "parL"),
+    modelo: LARGA,
+    mangaBase: "Larga",
+    renglones: [renglon("44", 2), renglon("48", 3)],
+  };
+  const t = (ps: Partida[]) => calcularTotales(ps, OPCIONES, "EJERCITO");
+
+  const todas = conCorteDeManga(larga, null, true);
+  comprobar(
+    "cortar todas: el cargo es CARGO_RECORTE_MANGA × cada pieza (5 pzas)",
+    costoRecorteDe(todas) === CARGO_RECORTE_MANGA * 5 &&
+      todas.renglones.every((r) => r.manga === "Corta" && r.recorte),
+    String(costoRecorteDe(todas)),
+  );
+  const una = conCorteDeManga(larga, [`${LARGA}-48`], true);
+  comprobar(
+    "cortar una talla: solo esas piezas pagan (3 pzas)",
+    costoRecorteDe(una) === CARGO_RECORTE_MANGA * 3 && !una.renglones[0]!.recorte,
+  );
+  const deVuelta = conCorteDeManga(todas, null, false);
+  comprobar(
+    "apagarlo regresa a manga de fábrica y sin cargo",
+    costoRecorteDe(deVuelta) === 0 && deVuelta.renglones.every((r) => r.manga === "Original"),
+  );
+  comprobar(
+    "el total sube exactamente el cargo (+ su IVA)",
+    Math.abs(t([todas]).subtotal - t([larga]).subtotal - CARGO_RECORTE_MANGA * 5) < 0.005,
+  );
+
+  const corta: Partida = {
+    ...partida(2, MENUDEO, false, "parP"),
+    modelo: PLAYERA,
+    mangaBase: "Larga",
+    renglones: [
+      {
+        ...renglon("CH", 2),
+        sku: `${PLAYERA}-CH`,
+        precio: precioOficialDe(PLAYERA, "CH", "MENUDEO"),
+      },
+    ],
+  };
+  comprobar(
+    "una playera (manga «Larga», pero el ERP no la corta) no se recorta",
+    conCorteDeManga(corta, null, true) === corta,
+  );
+
+  /* El servidor recalcula el cargo desde la MANGA pedida y la de catálogo. */
+  const repos = repositoriosEnMemoria();
+  const { sol, tablet } = await solicitud({ partidas: [una] });
+  const calc = calcularPedido(sol);
+  comprobar(
+    "el servidor cobra el mismo recorte que la tablet",
+    Math.abs(calc.totales.total - tablet.total) < 0.005 &&
+      calc.totales.cargos === tablet.cargos &&
+      tablet.cargos >= CARGO_RECORTE_MANGA * 3,
+    `${calc.totales.cargos} vs ${tablet.cargos}`,
+  );
+  const r = await levantarCon(sol, repos, ctx());
+  comprobar("y el pedido con recorte se levanta", r.ok, r.ok ? "" : JSON.stringify(r.error));
+
+  /* El `recorte` de la solicitud no se cree: si viene falso con manga corta,
+   * el servidor cobra igual, y el total firmado ya no coincide. */
+  const trampa = structuredClone(sol);
+  trampa.partidas[0]!.renglones.forEach((x) => (x.recorte = false));
+  comprobar(
+    "un `recorte: false` alterado no quita el cargo en el servidor",
+    calcularPedido(trampa).totales.cargos === calc.totales.cargos,
+  );
+  const inventado = await solicitud({
+    partidas: [
+      { ...corta, renglones: [{ ...corta.renglones[0]!, manga: "Corta", recorte: true }] },
+    ],
+  });
+  comprobar(
+    "un recorte inventado sobre una prenda que no se corta no se cobra en el servidor",
+    calcularPedido(inventado.sol).totales.cargos === 0,
+  );
+
+  /* La firma se cae: la huella del cobro cambia al cortar. */
+  const h = (ps: Partida[]) => huellaDelCobro(ps, "MENUDEO", t(ps).total);
+  comprobar("cortar la manga tira la firma", h([todas]) !== h([larga]));
+  comprobar("quitar el corte también la tira", h([deVuelta]) !== h([todas]));
+
+  /* Aviso de bordado en la manga: la clave EX es «BORDADO LOGO MANGA DERECHA». */
+  const conManga: Partida = {
+    ...larga,
+    renglones: larga.renglones.map((x) => ({
+      ...x,
+      elecciones: { EX: { ...ELECCION_INICIAL, logo: "LG-PRUEBA", logoNombre: "LOGO" } },
+    })),
+  };
+  comprobar(
+    "una manga bordada se reconoce (hay que revisar la posición)",
+    esPosicionDeManga("EX") && bordaLaManga(conManga) && !bordaLaManga(larga),
   );
 }
 

@@ -19,6 +19,7 @@
  * que no se toque; si se recupera, que entregue recorte con IoU ≥ 0.5. */
 
 import { existsSync } from "node:fs";
+import sharp from "sharp";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { Caja, ImagenRgba, PreAnalisis } from "@/lib/vector/pre-analisis";
@@ -40,6 +41,7 @@ import {
   type SalidaCruda,
 } from "@/lib/vector/detector-logotipo";
 import { localizarYPreAnalizar, type Localizacion } from "@/lib/vector/localizar-logotipo";
+import { prepararDesdeLaLocalizacion } from "@/lib/vector/pipeline-logotipo";
 import {
   CASOS,
   cargarLogos,
@@ -559,16 +561,81 @@ if (!ejecutorReal) {
     "con la red, todas las fotos naturales salen recortadas y con reservas declaradas",
     naturales.every(({ f }) => f.red!.acierto && f.red!.veredicto === "con-reservas"),
   );
+  /* CAMBIO INTENCIONAL (2026-09-28). Antes, sin red, el ladrillo se rechazaba
+   * y la red era la única que lo ubicaba. Desde el respaldo «por contraste»
+   * (`localizar-logotipo.ts`, paso 6) el fondo se aprende de la orilla de la
+   * foto y la textura también se resuelve sin red. Lo que se exige ahora es
+   * que ese recorte sea BUENO (acierto de IoU) y que se declare con reservas,
+   * no que se rechace; y que la red no pierda ninguna foto natural. */
   comprobar(
-    "lo que sólo la red puede ubicar, sin red se rechaza honesto (no sale un recorte malo)",
+    "lo que antes sólo la red ubicaba, sin red sale bien recortado y con reservas (o se rechaza honesto; nunca un recorte malo)",
     naturales
       .filter(({ c }) => c.requiereRed)
-      .every(({ f }) => f.sin.veredicto === "volver-a-tomar"),
+      .every(
+        ({ f }) =>
+          f.sin.veredicto === "volver-a-tomar" ||
+          (f.sin.acierto && f.sin.veredicto === "con-reservas"),
+      ),
   );
   comprobar(
-    "la red gana al menos una foto natural que el clásico solo no resolvía",
-    redN > sinN,
+    "la red no pierde ninguna foto natural que el clásico (con el respaldo por contraste) resuelve",
+    redN >= sinN,
     `${redN} vs ${sinN}`,
+  );
+}
+
+/* FOTO REAL (2026-09-28): caja de cartón en la mano, logotipo de ~8 % del
+ * cuadro, dedos alrededor, reflejo sobre «NOLOGY» y una figura gris al lado.
+ * Antes se recortaba sólo el ícono (86 × 118 px) y salía «borrosa»; y con la
+ * palabra junta, la orilla de la superficie lo acostaba 36°. Tiene que salir
+ * «listo» con el ícono, la palabra y la línea de abajo en la caja.
+ * La foto NO se versiona (fotos-reales/.gitignore: dato de un tercero); sin
+ * ella el bloque se omite y lo dice. */
+const FOTO_REAL = join(AQUI, "..", "logos-de-prueba", "fotos-reales", "caja-en-la-mano.jpeg");
+if (!existsSync(FOTO_REAL)) {
+  console.log("\nFoto real: caja en la mano — omitida (la foto no está en esta máquina)\n");
+} else {
+  console.log("\nFoto real: caja en la mano\n");
+  const ruta = FOTO_REAL;
+  const { data, info } = await sharp(ruta)
+    .ensureAlpha()
+    .raw()
+    .toBuffer({ resolveWithObject: true });
+  const foto: ImagenRgba = {
+    data: new Uint8ClampedArray(data.buffer, data.byteOffset, data.length),
+    width: info.width,
+    height: info.height,
+  };
+  const loc = ejecutorReal
+    ? await correrConEjecutor(foto, ejecutorReal)
+    : localizarYPreAnalizar(foto, null, "sin-red");
+  const r = prepararDesdeLaLocalizacion(loc);
+  const caja = loc.preAnalisis.diagnostico.logo.caja;
+  const verdad: Caja = { x: 580, y: 565, ancho: 580, alto: 115 };
+  const i = caja ? iou(caja, verdad) : 0;
+  comprobar("la foto real de la caja en la mano sale «listo»", r.estado === "listo", r.estado);
+  comprobar("y el recorte abarca el logotipo entero (IoU ≥ 0.7)", i >= 0.7, i.toFixed(2));
+  /* Ninguna letra cortada: en la máscara final, ni un píxel de tinta a
+   * menos de 2 px de la orilla (antes la «n» final y el ® quedaban cortados). */
+  let tocaOrilla = -1;
+  if (r.alContorno) {
+    const m = r.alContorno.imagen;
+    tocaOrilla = 0;
+    for (let y = 0; y < m.height; y += 1)
+      for (let x = 0; x < m.width; x += 1) {
+        const orilla = x < 2 || y < 2 || x >= m.width - 2 || y >= m.height - 2;
+        if (orilla && m.data[(y * m.width + x) * 4 + 3]! > 128) tocaOrilla += 1;
+      }
+  }
+  comprobar(
+    "y ninguna tinta toca la orilla del recorte (≥ 2 px de aire)",
+    tocaOrilla === 0,
+    String(tocaOrilla),
+  );
+  comprobar(
+    "y no se acuesta: el giro aplicado es chico",
+    Math.abs(loc.preAnalisis.diagnostico.giroGrados ?? 0) <= 10,
+    String(loc.preAnalisis.diagnostico.giroGrados?.toFixed(1)),
   );
 }
 

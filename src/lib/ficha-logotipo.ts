@@ -13,6 +13,10 @@ import { MOTIVO_NO_VALIDADA, MOTIVO_TAMANO_MAXIMO } from "@/lib/limites-bordado"
 import { MOTIVO_CATALOGO_INCOMPLETO, type AdvertenciaDeTela } from "@/lib/telas-muestra";
 import { CUANTOS_HILOS_REALES, NOMBRE_DEL_CATALOGO } from "@/lib/catalogo-hilos";
 import { CATALOGO_DEMO } from "@/lib/hilos-demo";
+import {
+  notaDeReconstruccion,
+  type ProcedenciaReconstruida,
+} from "@/lib/vector/reconstruir-logotipo";
 
 /* La Ficha de Logotipo.
  *
@@ -111,6 +115,9 @@ export type FichaLogotipo = {
    *  levanta el pendiente `arte-no-es-vector-aprobado`, que sale en el PDF y en
    *  el paquete para Diseño: un PNG que viaja sin decirlo se le cree. */
   eleccionDelArte: EleccionDelArte | null;
+  /** El arte lo reconstruyó un modelo de imagen (ver `ArteAjustado`). `null`
+   *  = salió de la foto del cliente. Levanta `arte-reconstruido-por-ia`. */
+  reconstruccion: ProcedenciaReconstruida | null;
   /** Obligatorio y honesto. Ver arriba. */
   pendientes: readonly Pendiente[];
 };
@@ -134,6 +141,8 @@ export type EntradaDeFicha = {
   mapa?: MapaDeHilos | null;
   /** La decisión de la parada 3 del portal. Ver `FichaLogotipo.eleccionDelArte`. */
   eleccionDelArte?: EleccionDelArte | null;
+  /** Ver `FichaLogotipo.reconstruccion`. */
+  reconstruccion?: ProcedenciaReconstruida | null;
   digitalizacion?: Partial<DigitalizacionDeLaFicha>;
   /** Si el catálogo real de telas no está cargado. */
   catalogoTelasIncompleto?: boolean;
@@ -152,6 +161,13 @@ export function armarFicha(e: EntradaDeFicha): FichaLogotipo {
   const fondo = e.fondo ?? null;
   const eleccionDelArte = e.eleccionDelArte ?? null;
   const pendientes: Pendiente[] = [];
+  const reconstruccion = e.reconstruccion ?? null;
+
+  /* EL ARTE NO SALIÓ DE LA FOTO: lo dibujó un modelo de imagen y el cliente lo
+   * aceptó. Va primero porque cambia cómo se lee todo lo demás. */
+  if (reconstruccion) {
+    pendientes.push({ id: "arte-reconstruido-por-ia", que: notaDeReconstruccion(reconstruccion) });
+  }
 
   /* El arte que viaja NO es un vector aprobado: una persona rechazó el vector
    * o el trazo no salió. Diseño tiene que trazarlo, y eso se dice primero. */
@@ -261,6 +277,7 @@ export function armarFicha(e: EntradaDeFicha): FichaLogotipo {
     telaMuestra: e.telaMuestra ?? null,
     fondo,
     eleccionDelArte,
+    reconstruccion,
     mapaHilos: mapa
       ? mapa.areas.map((a) => ({
           area: a.id,

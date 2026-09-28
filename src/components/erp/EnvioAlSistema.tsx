@@ -41,8 +41,12 @@ export function EnvioAlSistema({
   agente = "MOSTRADOR",
   cliente = "",
   clienteEsMostrador = false,
+  observacion,
 }: {
   r: Resultado;
+  /** Lo que viaja en `observacion` del alta (p. ej. la nota de un arte
+   *  reconstruido por IA). */
+  observacion?: string;
   sucursal?: string;
   agente?: string;
   cliente?: string;
@@ -82,6 +86,7 @@ export function EnvioAlSistema({
         usuario: agente,
         tecnica,
         imagen: suImagen?.img ?? null,
+        ...(observacion ? { observacion } : {}),
         ...(suImagen?.fallo
           ? { motivoSinImagen: suImagen.fallo }
           : !png
@@ -91,7 +96,7 @@ export function EnvioAlSistema({
     );
     const corrida = simularAlta(alta, BASE_DE_PRUEBA);
     return { alta, solicitud: aSolicitudLogotipo(alta), corrida, v: veredicto(corrida) };
-  }, [r, sucursal, agente, cliente, clienteEsMostrador, suImagen, png]);
+  }, [r, sucursal, agente, cliente, clienteEsMostrador, suImagen, png, observacion]);
   const preparandoImagen = png != null && !suImagen;
 
   const rechazado = fueRechazado(corrida);

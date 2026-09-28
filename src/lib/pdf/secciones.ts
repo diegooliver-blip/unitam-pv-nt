@@ -422,6 +422,9 @@ function procesoDeLaImagen(l: LogotipoDelPdf): Bloque[] {
   }
   const imagenes = [
     { dataUrl: p.recibida, pie: "Así llegó · la imagen tal como la subió el cliente" },
+    ...(p.reconstruida
+      ? [{ dataUrl: p.reconstruida, pie: "Reconstruido por IA a partir de esa foto" }]
+      : []),
     { dataUrl: p.recortada, pie: "Así lo dejamos · el logotipo recortado y limpio" },
     ...(p.conPuntada
       ? [{ dataUrl: p.conPuntada, pie: "Así se va a bordar · la simulación con puntada" }]
@@ -435,6 +438,11 @@ function procesoDeLaImagen(l: LogotipoDelPdf): Bloque[] {
       imagenes,
     },
   ];
+  if (p.notaReconstruccion) {
+    /* Placeholder honesto: el arte no salió de la foto, lo dibujó un modelo.
+     * PENDIENTE porque Diseño tiene que compararlo con la foto original. */
+    bloques.push({ tipo: "nota", texto: p.notaReconstruccion, marca: "PENDIENTE" });
+  }
   if (!p.conPuntada) {
     bloques.push({
       tipo: "nota",

@@ -84,6 +84,12 @@ export type ArteAjustado = {
    *  viaja al PDF por `fichasConArte`. NO se guarda en el borrador: son tres
    *  data URL que no caben en localStorage (ver `borrador.ts`). */
   proceso?: ProcesoDelArte;
+  /** EL ARTE LO RECONSTRUYÓ UN MODELO DE IMAGEN a partir de la foto del
+   *  cliente, que no alcanzaba, y el cliente lo aceptó con «Usar este». Quién,
+   *  con qué modelo, las huellas y cuánto se parece. Sólo textos y números: SÍ
+   *  sobrevive al borrador, porque Diseño y el NT tienen que saberlo siempre.
+   *  Ver `reconstruir-logotipo.ts`. Ausente = el arte salió de la foto. */
+  reconstruccion?: import("@/lib/vector/reconstruir-logotipo").ProcedenciaReconstruida;
 };
 
 export type Eleccion = {

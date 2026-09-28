@@ -1077,3 +1077,39 @@
     animation: none !important;
   }
 }
+
+/* LA RECONSTRUCCIÓN POR IA · la foto contra lo reconstruido, y la pregunta.
+ * Mismos tokens que el resto del resultado; el aviso usa los colores de
+ * «estimado» porque eso es: un arte que no salió de la foto. */
+.br-dos {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-2);
+}
+.br-aviso-ia {
+  border-color: var(--color-estimado-border);
+  background: var(--color-estimado-bg);
+  color: var(--color-estimado-text);
+}
+.br-aviso-ia svg {
+  color: var(--color-estimado-text);
+}
+.br-botones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+.br-otra-secundaria {
+  border: 2px solid var(--border);
+  background: var(--card);
+  color: var(--foreground);
+}
+@media (max-width: 640px) {
+  .br-dos {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .br-dos .br-flecha {
+    display: none;
+  }
+}

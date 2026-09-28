@@ -26,7 +26,10 @@ import { LlegaDelCelular } from "@/components/erp/bordado/LlegaDelCelular";
  * que confirmar para seguir; corregir es un enlace. */
 import { EstacionDeBordado } from "@/components/erp/bordado/portal/automatico/EstacionDeBordado";
 import { ResultadoDelLogotipo } from "@/components/erp/bordado/portal/automatico/ResultadoDelLogotipo";
-import { type CajaNormalizada } from "@/components/erp/bordado/portal/automatico/tipos";
+import {
+  type CajaNormalizada,
+  type EtapaAutomatica,
+} from "@/components/erp/bordado/portal/automatico/tipos";
 import { AjusteDelBordado } from "@/components/erp/bordado/AjusteDelBordado";
 import { arteConAjuste } from "@/components/flujo/ficha-del-pedido";
 import type { SalidaDelPortal } from "@/components/erp/bordado/portal/PortalDelLogotipo";
@@ -43,8 +46,11 @@ import type { MapaDeHilos as Mapa } from "@/lib/hilos-mapa";
 import type { ArteVectorial, DecisionDeFondo } from "@/lib/arte-vectorial";
 import type { ArteAjustado } from "@/lib/calculo";
 import { useNivelAtras } from "@/lib/atras";
+import { notaDeReconstruccion } from "@/lib/vector/reconstruir-logotipo";
 import {
   type ArtePreparado,
+  type ArteRecibido,
+  type PropuestaReconstruida,
   prepararElArte,
   parcheDelAjuste,
   medidaAlMaximo,
@@ -377,8 +383,148 @@ export function Logo({
       if (a.caja) caja = a.caja;
       setAuto((v) => (v ? { ...v, etapas: [...etapas] } : v));
     };
-    const terminar = (resultado: ResultadoAutomatico) =>
-      setAuto((v) => (v ? { ...v, etapas: [...etapas], terminado: true, resultado } : v));
+    const terminar = (resultado: ResultadoAutomatico, finales: EtapaAutomatica[] = etapas) =>
+      setAuto((v) =>
+        v
+          ? {
+              ...v,
+              etapas: [...finales],
+              terminado: true,
+              reconstruyendo: false,
+              resultado,
+            }
+          : v,
+      );
+
+    /* EL ARTE LISTO, a la prenda. Lo mismo venga de la foto o de la
+     * reconstrucción que el cliente aceptó («Usar este»); en ese caso la
+     * procedencia se anota en el arte y en su proceso. */
+    const continuar = async (
+      recibido: Extract<ArteRecibido, { tipo: "listo" }>,
+      desdeIA: PropuestaReconstruida | null,
+    ) => {
+      const l = recibido.logotipo;
+      setLogotipo(l);
+      const listo = recibido.arte;
+      const png = listo?.png ?? l.imagenes.final;
+      const fondo = fondoPorOmision(l);
+      const mapa = recibido.mapa ? confirmarMapa(recibido.mapa) : null;
+      const proporcion = listo ? listo.anchoPx / Math.max(1, listo.altoPx) : 0;
+      const medida = medidaAlMaximo({
+        proporcion,
+        posicion: posEstudio,
+        talla: tallaEstudio,
+        modelo: genericoDeSku(sku),
+        lista: listaDelPedido,
+      });
+      const vector = await arteVectorialPorOmision(
+        l,
+        fondo,
+        desdeIA ? desdeIA.caja : caja,
+        medida?.arte ?? null,
+      );
+      if (!vigente()) return;
+      if (png) {
+        const proceso =
+          l.imagenes.final != null
+            ? {
+                /* «Así llegó» es SIEMPRE la foto del cliente. */
+                recibida: desdeIA ? src : l.imagenes.original,
+                recortada: l.imagenes.final,
+                conPuntada: l.imagenes.conPuntada,
+                etapas: (desdeIA?.etapas ?? etapas).filter((e) => e.que).map((e) => e.que),
+                confianza: l.preAnalisis.confianza,
+                ...(desdeIA
+                  ? {
+                      reconstruida: desdeIA.reconstruida,
+                      notaReconstruccion: notaDeReconstruccion(desdeIA.procedencia),
+                    }
+                  : {}),
+              }
+            : undefined;
+        if (listo) setPreparado(listo);
+        saludados.current.add(png);
+        setFondoDelArte(fondo);
+        setMapaLeido(mapa);
+        setArteVectorial(vector);
+        setEleccionDelArte(eleccionPorOmision(l, vector != null));
+        onElegir("ARTE-CLIENTE", png, true, {
+          ...(listo ? arteAjustadoDe(listo) : ARTE_SIN_CONTORNO),
+          ...(medida?.arte ?? {}),
+          ...(proceso ? { proceso } : {}),
+          ...(desdeIA ? { reconstruccion: desdeIA.procedencia } : {}),
+        });
+        if (medida?.tamano && medida.tamano !== el.tamano) {
+          onAjusteDelBordado({ tamano: medida.tamano });
+        }
+      }
+      const r = resultadoDelLogotipo(l, desdeIA?.etapas ?? etapas, mapa, medida?.arte ?? null);
+      terminar(
+        desdeIA ? { ...r, recibida: src, reconstruidoPorIA: true } : r,
+        desdeIA?.etapas ?? etapas,
+      );
+    };
+
+    /* LA FOTO NO ALCANZÓ: sólo entonces se intenta reconstruir. Apagado,
+     * falla o rechazo → «Necesitamos otra foto», como siempre (con la nota si
+     * se intentó y no salió igual). */
+    const reconstruir = async (l: LogotipoPreparado) => {
+      setAuto((v) =>
+        v ? { ...v, etapas: [...etapas], terminado: true, reconstruyendo: true } : v,
+      );
+      const { reconstruirEnElNavegador } = await import("@/lib/vector/reconstruir-en-el-navegador");
+      const etapasIA = ETAPAS_AL_ARRANCAR();
+      let cajaIA: CajaNormalizada | undefined;
+      const d = await reconstruirEnElNavegador(l, src, async (s) => {
+        const rec = await prepararElArte(s, posEstudio, (a) => {
+          const i = etapasIA.findIndex((e) => e.id === a.id);
+          if (i < 0) return;
+          etapasIA[i] = {
+            id: a.id,
+            estado: a.estado,
+            que: a.que,
+            ...(a.imagen ? { imagen: a.imagen } : {}),
+            ...(a.caja ? { caja: a.caja } : {}),
+          };
+          if (a.caja) cajaIA = a.caja;
+        });
+        return { aceptado: rec.tipo === "listo", valor: rec };
+      }).catch(() => ({ tipo: "fallo" as const, motivo: "" }));
+      if (!vigente()) return;
+      const base = resultadoDelLogotipo(l, etapas, null, null);
+      if (d.tipo === "aceptada" && d.preparado.tipo === "listo") {
+        const propuesta: PropuestaReconstruida = {
+          reconstruida: d.reconstruida,
+          recibido: d.preparado,
+          etapas: etapasIA.map((e) => (e.estado === "empieza" ? { ...e, estado: "fallo" } : e)),
+          ...(cajaIA ? { caja: cajaIA } : {}),
+          procedencia: d.procedencia,
+        };
+        setAuto((v) => (v ? { ...v, reconstruyendo: false, resultado: base, propuesta } : v));
+        return;
+      }
+      terminar(d.tipo === "rechazada" ? { ...base, notaReconstruccion: d.nota } : base);
+    };
+    usarReconstruccion.current = (p: PropuestaReconstruida) => {
+      if (!vigente()) return;
+      /* El cliente dijo que SÍ es su logotipo. Recién aquí es el arte. La
+       * estación vuelve a enseñar lo que el pipeline hizo con él. */
+      setAuto((v) =>
+        v
+          ? {
+              ...v,
+              propuesta: undefined,
+              alResultado: false,
+              terminado: false,
+              etapas: [...p.etapas],
+            }
+          : v,
+      );
+      void continuar(p.recibido, p).catch(() => {
+        if (!vigente()) return;
+        terminar(resultadoDelLogotipo(p.recibido.logotipo, p.etapas, null, null), p.etapas);
+      });
+    };
 
     void (async () => {
       try {
@@ -389,50 +535,10 @@ export function Logo({
         if (recibido.tipo === "volver-a-tomar") {
           /* LA FOTO NO ALCANZA: se dice qué repetir y no se monta arte. */
           setVolverATomar(recibido.volverATomar);
-          terminar(resultadoDelLogotipo(l, etapas, null, null));
+          await reconstruir(l);
           return;
         }
-        const listo = recibido.arte;
-        const png = listo?.png ?? l.imagenes.final;
-        const fondo = fondoPorOmision(l);
-        const mapa = recibido.mapa ? confirmarMapa(recibido.mapa) : null;
-        const proporcion = listo ? listo.anchoPx / Math.max(1, listo.altoPx) : 0;
-        const medida = medidaAlMaximo({
-          proporcion,
-          posicion: posEstudio,
-          talla: tallaEstudio,
-          modelo: genericoDeSku(sku),
-          lista: listaDelPedido,
-        });
-        const vector = await arteVectorialPorOmision(l, fondo, caja, medida?.arte ?? null);
-        if (!vigente()) return;
-        if (png) {
-          const proceso =
-            l.imagenes.final != null
-              ? {
-                  recibida: l.imagenes.original,
-                  recortada: l.imagenes.final,
-                  conPuntada: l.imagenes.conPuntada,
-                  etapas: etapas.filter((e) => e.que).map((e) => e.que),
-                  confianza: l.preAnalisis.confianza,
-                }
-              : undefined;
-          if (listo) setPreparado(listo);
-          saludados.current.add(png);
-          setFondoDelArte(fondo);
-          setMapaLeido(mapa);
-          setArteVectorial(vector);
-          setEleccionDelArte(eleccionPorOmision(l, vector != null));
-          onElegir("ARTE-CLIENTE", png, true, {
-            ...(listo ? arteAjustadoDe(listo) : ARTE_SIN_CONTORNO),
-            ...(medida?.arte ?? {}),
-            ...(proceso ? { proceso } : {}),
-          });
-          if (medida?.tamano && medida.tamano !== el.tamano) {
-            onAjusteDelBordado({ tamano: medida.tamano });
-          }
-        }
-        terminar(resultadoDelLogotipo(l, etapas, mapa, medida?.arte ?? null));
+        await continuar(recibido, null);
       } catch {
         /* NO SE PUDO ABRIR EL ARCHIVO. El caso de todos los días es un HEIC de
          * iPhone. No se inventa un recorte: se dice y se pide otra foto. */
@@ -460,13 +566,54 @@ export function Logo({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [arteSrc]);
 
+  /** «Usar este» de la reconstrucción; lo arma la corrida vigente. */
+  const usarReconstruccion = useRef<(p: PropuestaReconstruida) => void>(() => {});
+
   /** Otra foto: se olvida esta corrida y se vuelve a preguntar de dónde sale. */
   function otraFoto() {
+    quitarElArte();
+  }
+
+  /* QUITAR ESTE ARTE, DE VERDAD. La «X» y «Otra foto» sólo vaciaban `logo`:
+   * el vector, el fondo, los hilos, la salida del portal, la elección del arte
+   * y el `arte` (con su `proceso` y su reconstrucción) seguían siendo los del
+   * logotipo anterior, y si después se elegía uno del catálogo —que no pasa
+   * por `trabajarLaFoto`— la ficha y el NT recibían el arte que se quitó. Aquí
+   * se va todo lo que era de ese arte. `logo` vacío invalida la vista previa
+   * (`cambioLoQueSeVio` → `generado=false`), así que la firma se repite. */
+  function quitarElArte() {
+    if (
+      el.generado &&
+      !window.confirm(
+        "Este bordado ya se generó. Si quitas el arte habrá que generarlo y firmarlo otra vez. ¿Quitarlo?",
+      )
+    )
+      return;
     corrida.current += 1;
+    saludados.current.delete(arteComoLlego);
+    if (el.logoNombre) saludados.current.delete(el.logoNombre);
     setAuto(null);
     setRecepcion(false);
+    setHilos(false);
+    setArteComoLlego("");
+    setPreparado(null);
+    setLogotipo(null);
+    setVolverATomar([]);
+    setNoSePudoPreparar(null);
+    setNoSeLeyoArchivo(null);
+    setSalidaDelPortal(undefined);
+    setArteVectorial(undefined);
+    setEleccionDelArte(null);
+    if (fondoDelArte) setFondoDelArte(null);
+    if (mapaLeido) setMapaLeido(null);
     soltar();
-    if (el.logo) onElegir("", "", false);
+    if (el.logo || el.logoNombre)
+      onAjusteDelBordado({
+        logo: "",
+        logoNombre: "",
+        arteDelCliente: false,
+        arte: ARTE_SIN_CONTORNO,
+      });
   }
 
   /** La vista del camino automático: la estación y, al terminar, el resultado. */
@@ -476,7 +623,20 @@ export function Logo({
         {auto.alResultado && auto.resultado ? (
           <ResultadoDelLogotipo
             {...auto.resultado}
+            {...(auto.propuesta
+              ? {
+                  reconstruccion: {
+                    original: auto.foto,
+                    reconstruida:
+                      auto.propuesta.recibido.logotipo.imagenes.final ??
+                      auto.propuesta.reconstruida,
+                    onUsar: () => auto.propuesta && usarReconstruccion.current(auto.propuesta),
+                    onOtraFoto: otraFoto,
+                  },
+                }
+              : {})}
             onOtraFoto={otraFoto}
+            onQuitar={quitarElArte}
             {...(el.logo && auto.resultado.estado !== "volver-a-tomar"
               ? {
                   /* «Corregir algo» abre el ajuste de siempre: fondo, hilos,
@@ -497,6 +657,7 @@ export function Logo({
             foto={auto.foto}
             etapas={auto.etapas}
             terminado={auto.terminado}
+            reconstruyendo={auto.reconstruyendo ?? false}
             onSaltar={() => setAuto((v) => (v ? { ...v, alResultado: true } : v))}
             onListo={() => setAuto((v) => (v ? { ...v, alResultado: true } : v))}
           />
@@ -642,16 +803,13 @@ export function Logo({
           </div>
           <button
             type="button"
-            onClick={() => {
-              corrida.current += 1;
-              setAuto(null);
-              setRecepcion(false);
-              onElegir("", "", false);
-            }}
-            aria-label="Cambiar logotipo"
-            className="press grid size-11 shrink-0 place-items-center rounded-xl border border-border bg-card text-muted-foreground"
+            onClick={quitarElArte}
+            data-testid="quitar-arte"
+            /* CON TEXTO: una «X» sola no decía que ahí se quita el arte. */
+            className="touch press inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl border border-border bg-card px-3 text-[13px] font-bold text-foreground"
           >
-            <X className="size-4" />
+            <X className="size-4" aria-hidden />
+            {el.arteDelCliente ? "Quitar este arte" : "Cambiar logotipo"}
           </button>
         </div>
 

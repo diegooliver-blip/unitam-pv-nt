@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { ArrowLeft, ArrowRight, Sparkles } from "lucide-react";
+import { ArrowLeft, ArrowRight, Sparkles, TriangleAlert } from "lucide-react";
+import { AVISO_CORTE_EN_POSICION, tallasConCorteEnConflicto } from "@/lib/manga-del-renglon";
 import { bordadosDe, usePedido } from "@/lib/pedido-erp";
 import { useNivelAtras } from "@/lib/atras";
 import { Modelado } from "./paso3/Modelado";
@@ -56,6 +57,9 @@ export function Paso3Bordado({
     volver: () => setVista("editor"),
   });
 
+  /* Un bordado en la manga que se va a recortar: se avisa UNA vez junto a
+   * «Generar». Avisa, no bloquea: el ERP tampoco (`EditorPedido.cs:2112-2130`). */
+  const enCorte = tallasConCorteEnConflicto(partidas);
   const conBordado = partidas.filter((p) => bordadosDe(p).length > 0);
   const listos = conBordado.length > 0 && bordadosDe(partida ?? partidas[0]!).length > 0;
 
@@ -139,6 +143,19 @@ export function Paso3Bordado({
           />
 
           <div className="mt-6">
+            {enCorte.length > 0 && (
+              <p
+                role="alert"
+                data-testid="aviso-corte-de-manga"
+                className="mb-3 flex items-start gap-2 rounded-xl border border-warning border-l-[5px] border-l-warning bg-warning/10 px-3 py-2.5 text-[12px] leading-relaxed font-medium text-warning-foreground"
+              >
+                <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
+                <span>
+                  {AVISO_CORTE_EN_POSICION} (
+                  {enCorte.map((x) => `${x.modelo} talla ${x.talla}`).join(", ")})
+                </span>
+              </p>
+            )}
             <div className="flex flex-wrap gap-3">
               <button
                 type="button"

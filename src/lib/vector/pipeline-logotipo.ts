@@ -22,9 +22,10 @@
  * el motivo y el PNG recortado, marcado: el vector no se finge. */
 
 import { separarDelFondo } from "@/lib/mascara";
+import { sinRayaDeLaOrilla, sinReflejo } from "@/lib/vector/sin-reflejo";
 import { compilarVector, sinHalo, type Compilado } from "@/lib/vector/compilar";
 import type { Localizacion } from "@/lib/vector/localizar-logotipo";
-import type { PreAnalisis } from "@/lib/vector/pre-analisis";
+import type { IdProblema, PreAnalisis } from "@/lib/vector/pre-analisis";
 import type { DeteccionDeclarada } from "@/lib/vector/detector-logotipo";
 import {
   ajustarAlContorno,
@@ -91,6 +92,56 @@ function conFondoTransparente(img: ImagenRgba, mascara: readonly boolean[]): Ima
 
 export type EstadoDelLogotipo = "listo" | "sin-vector" | "volver-a-tomar";
 
+/** POR QUÉ «VOLVER A TOMAR», para máquinas (el respaldo de reconstrucción, la
+ *  bitácora). Las frases para el cliente siguen en `volverATomar`.
+ *    · `logo-no-encontrado`: nada en la foto se pudo ubicar como logotipo.
+ *    · `logo-muy-chico`: se ubicó, pero mide menos de `LADO_MINIMO_DEL_LOGO_PX`.
+ *    · `borrosa`: orilla más ancha que `SIGMA_BORDE_BORROSO` (movida o sin foco).
+ *    · `muy-oscura`: sin señal que aclarar.
+ *    · `quemada`, `reflejo`: la luz se comió parte del logotipo.
+ *    · `sin-tinta`: se recortó, pero al quitar el fondo no quedó logotipo.
+ *    · `confianza-baja`: ningún problema grave solo, pero juntos no alcanzan. */
+export type MotivoVolverATomar =
+  | "logo-no-encontrado"
+  | "logo-muy-chico"
+  | "borrosa"
+  | "muy-oscura"
+  | "quemada"
+  | "reflejo"
+  | "sin-tinta"
+  | "confianza-baja";
+
+const MOTIVO_DEL_PROBLEMA: Partial<Record<IdProblema, MotivoVolverATomar>> = {
+  "logo-no-encontrado": "logo-no-encontrado",
+  "logo-muy-chico": "logo-muy-chico",
+  borrosa: "borrosa",
+  "muy-oscura": "muy-oscura",
+  quemada: "quemada",
+  reflejo: "reflejo",
+};
+
+/** Los motivos del pre-análisis, en orden de gravedad (el primero manda).
+ *  Vacío si la foto alcanzó. */
+export function motivosDeVolverATomar(p: PreAnalisis): MotivoVolverATomar[] {
+  if (p.veredicto !== "volver-a-tomar") return [];
+  const orden: MotivoVolverATomar[] = [
+    "logo-no-encontrado",
+    "muy-oscura",
+    "borrosa",
+    "logo-muy-chico",
+    "quemada",
+    "reflejo",
+  ];
+  const hay = new Set(
+    p.problemas
+      .filter((x) => x.severidad === "alto")
+      .map((x) => MOTIVO_DEL_PROBLEMA[x.id])
+      .filter((x): x is MotivoVolverATomar => Boolean(x)),
+  );
+  const lista = orden.filter((m) => hay.has(m));
+  return lista.length ? lista : ["confianza-baja"];
+}
+
 export type LogotipoEnPixeles = {
   estado: EstadoDelLogotipo;
   preAnalisis: PreAnalisis;
@@ -108,6 +159,10 @@ export type LogotipoEnPixeles = {
   motivoSinVector: string | null;
   /** Qué volver a tomar, en palabras para el cliente. Vacío si alcanzó. */
   volverATomar: string[];
+  /** Por qué «volver a tomar», en código (el primero manda). `null` y `[]` si
+   *  el estado no es `volver-a-tomar`. */
+  motivoVolverATomar: MotivoVolverATomar | null;
+  motivosVolverATomar: MotivoVolverATomar[];
   etapas: Etapa[];
 };
 
@@ -203,6 +258,8 @@ export function* etapasDelPipeline(
     deteccion,
     recorte: preAnalisis.imagen,
     volverATomar: queVolverATomar(preAnalisis),
+    motivoVolverATomar: null as MotivoVolverATomar | null,
+    motivosVolverATomar: [] as MotivoVolverATomar[],
   };
 
   if (preAnalisis.veredicto === "volver-a-tomar") {
@@ -213,9 +270,12 @@ export function* etapasDelPipeline(
         que: "La foto no alcanza: no se inventa un recorte.",
         ms: 0,
       });
+    const motivos = motivosDeVolverATomar(preAnalisis);
     return {
       ...base,
       estado: "volver-a-tomar",
+      motivoVolverATomar: motivos[0]!,
+      motivosVolverATomar: motivos,
       alContorno: null,
       compilado: null,
       svg: null,
@@ -226,25 +286,33 @@ export function* etapasDelPipeline(
     };
   }
 
-  const recorte = preAnalisis.imagen;
+  const recorteOriginal = preAnalisis.imagen;
   yield termina(
     {
       id: "recortar",
       estado: preAnalisis.aplicado ? "hecha" : "sin-cambios",
       que: preAnalisis.aplicado
-        ? `Recortado y enderezado: ${recorte.width} × ${recorte.height} px.`
+        ? `Recortado y enderezado: ${recorteOriginal.width} × ${recorteOriginal.height} px.`
         : "Ya venía recortado: no se tocó.",
       ms: 0,
     },
-    { imagen: recorte },
+    { imagen: recorteOriginal },
   );
 
   yield { tipo: "empieza", id: "quitar-fondo" };
   let t = ahora();
-  const separacion = separarDelFondo(recorte);
-  const mascara = quitar
-    ? sinHalo(recorte, separacion.mascara)
-    : new Array<boolean>(recorte.width * recorte.height).fill(true);
+  const separacion = separarDelFondo(recorteOriginal);
+  const conHalo = quitar
+    ? sinHalo(recorteOriginal, separacion.mascara)
+    : new Array<boolean>(recorteOriginal.width * recorteOriginal.height).fill(true);
+  /* Solo cuando se separó un fondo de verdad (no alfa, no «conservar»): se
+   * quita la raya fina que entra por la orilla y se repinta el reflejo que
+   * cruza las letras. Criterios y mediciones en `sin-reflejo.ts`. */
+  const limpiar = quitar && separacion.metodo !== "alfa";
+  const mascara = limpiar
+    ? sinRayaDeLaOrilla(recorteOriginal.width, recorteOriginal.height, conHalo).mascara
+    : conHalo;
+  const recorte = limpiar ? sinReflejo(recorteOriginal, mascara).imagen : recorteOriginal;
   const msFondo = ahora() - t;
   yield termina(
     {
@@ -296,6 +364,8 @@ export function* etapasDelPipeline(
     return {
       ...base,
       estado: "volver-a-tomar",
+      motivoVolverATomar: "sin-tinta",
+      motivosVolverATomar: ["sin-tinta"],
       volverATomar: base.volverATomar.length
         ? base.volverATomar
         : ["No se distingue el logotipo del fondo. Vuelve a tomar la foto con más contraste."],

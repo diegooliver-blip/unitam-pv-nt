@@ -43,6 +43,10 @@ export type PropsEstacionDeBordado = {
   onSaltar?: () => void;
   /** Se llama cuando el check final ya se vio. */
   onListo?: () => void;
+  /** LA FOTO NO ALCANZÓ y se está pidiendo la reconstrucción: la estación se
+   *  queda esperando (sin check final, sin «Saltar») y lo dice. Es una espera
+   *  real —la del modelo de imagen—, no una animación de relleno. */
+  reconstruyendo?: boolean;
 };
 
 const ahora = () => (typeof performance !== "undefined" ? performance.now() : Date.now());
@@ -130,6 +134,7 @@ export function EstacionDeBordado({
   terminado,
   onSaltar,
   onListo,
+  reconstruyendo = false,
 }: PropsEstacionDeBordado) {
   const porId = useMemo(() => new Map(etapas.map((e) => [e.id, e])), [etapas]);
   const secuencia = useMemo(() => ORDEN_DE_ETAPAS.filter((id) => porId.has(id)), [porId]);
@@ -167,7 +172,7 @@ export function EstacionDeBordado({
     return () => clearTimeout(t);
   }, [indice, secuencia, porId, terminado]);
 
-  const final = terminado && indice >= secuencia.length;
+  const final = !reconstruyendo && terminado && indice >= secuencia.length;
   useEffect(() => {
     if (!final || !onListo) return;
     const t = setTimeout(onListo, CHECK_A_LA_VISTA_MS);
@@ -177,7 +182,7 @@ export function EstacionDeBordado({
   const faseId: IdEtapaAutomatica =
     secuencia[Math.min(indice, secuencia.length - 1)] ?? "pre-analisis";
   const actual = porId.get(faseId);
-  const esperando = !final && (!actual || !esTerminal(actual.estado));
+  const esperando = reconstruyendo || (!final && (!actual || !esTerminal(actual.estado)));
   const nivel = final ? ORDEN_DE_ETAPAS.length : ORDEN_DE_ETAPAS.indexOf(faseId);
   const huboFallo = etapas.some((e) => e.estado === "fallo");
 
@@ -223,24 +228,37 @@ export function EstacionDeBordado({
   else if (vector) clases.push("ba-con-vector");
   if (conPuntada) clases.push("ba-con-puntada");
 
-  const titulo = final
-    ? huboFallo
-      ? "Terminamos: revisa el resultado"
-      : "¡Listo! Así quedó tu logotipo"
-    : TEXTO_DE_ETAPA[faseId].titulo;
-  const detalle = final ? "" : actual && esTerminal(actual.estado) ? actual.que : "";
+  const titulo = reconstruyendo
+    ? "Reconstruyendo tu logotipo…"
+    : final
+      ? huboFallo
+        ? "Terminamos: revisa el resultado"
+        : "¡Listo! Así quedó tu logotipo"
+      : TEXTO_DE_ETAPA[faseId].titulo;
+  const detalle = reconstruyendo
+    ? "Tu foto no alcanzó: le pedimos a un modelo de imagen una versión limpia del mismo logotipo."
+    : final
+      ? ""
+      : actual && esTerminal(actual.estado)
+        ? actual.que
+        : "";
   const mascara = sinFondo;
 
   return (
     <section
       className="ba-estacion"
       data-testid="estacion-de-bordado"
-      data-fase={final ? "listo" : faseId}
+      data-fase={reconstruyendo ? "reconstruyendo" : final ? "listo" : faseId}
       aria-label="El sistema está preparando tu logotipo"
     >
       <header className="ba-cabeza">
         <p className="ba-sobre">Preparando tu logotipo</p>
-        {onSaltar && !final && (
+        {reconstruyendo && (
+          <span className="ba-sobre" data-testid="reconstruyendo" role="status">
+            Reconstruyendo…
+          </span>
+        )}
+        {onSaltar && !final && !reconstruyendo && (
           <button type="button" className="ba-saltar" onClick={onSaltar}>
             <FastForward aria-hidden="true" size={18} />
             Saltar

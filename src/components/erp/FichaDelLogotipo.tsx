@@ -1,3 +1,4 @@
+import type { ProcedenciaReconstruida } from "@/lib/vector/reconstruir-logotipo";
 import { useMemo, useState } from "react";
 import { TriangleAlert } from "lucide-react";
 import {
@@ -40,9 +41,11 @@ type Props = {
   /** El ajuste contra las reglas del ERP. Cuando existe, la ficha toma de ahí
    *  la medida final, el tamaño, la clave y la posición: **no los recalcula**. */
   ajuste?: AjusteDeLogotipo | null;
+  /** El arte lo reconstruyó un modelo de imagen y el cliente lo aceptó. */
+  reconstruccion?: ProcedenciaReconstruida | null;
 };
 
-export function FichaDelLogotipo({ codigo, mapa, ajuste = null }: Props) {
+export function FichaDelLogotipo({ codigo, mapa, ajuste = null, reconstruccion = null }: Props) {
   const [tecnica, setTecnica] = useState<string>(TECNICAS[0]);
   const [tela, setTela] = useState<TelaDeMuestra | null>(null);
   const [bitacora, setBitacora] = useState(() => leerBitacora());
@@ -97,8 +100,9 @@ export function FichaDelLogotipo({ codigo, mapa, ajuste = null }: Props) {
         digitalizacion: { requerida: true, tamanoAmarrado: "chico", enlazadaAlCobro: true },
         catalogoTelasIncompleto: !CATALOGO_REAL_CARGADO,
         pendientesDelAjuste: ajuste?.pendientes ?? [],
+        reconstruccion,
       }),
-    [codigo, tecnica, chico, tela, advertencias, mapa, ajuste],
+    [codigo, tecnica, chico, tela, advertencias, mapa, ajuste, reconstruccion],
   );
 
   const impresa = fichaParaImprimir(ficha);

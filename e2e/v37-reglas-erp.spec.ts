@@ -86,12 +86,15 @@ async function montar(page: Page, cual: "express" | "corte", opciones: object = 
    * con «execution context was destroyed» —pasó una de once corridas—, así que
    * se espera a que la página se calme y, si aun así se cae, se reintenta. No
    * es tolerar un defecto del banco: es que el sitio real tarda. */
+  /* `networkidle` CON TOPE: /logotipo sondea el relevo del QR cada 1.5 s y
+   * precarga el detector, así que la red nunca se queda quieta; sin tope, la
+   * espera se comía los 45 s de la prueba y moría en `addScriptTag`. */
   await page.goto("/logotipo", { waitUntil: "load" });
-  await page.waitForLoadState("networkidle").catch(() => {});
+  await page.waitForLoadState("networkidle", { timeout: 4000 }).catch(() => {});
   try {
     await page.addScriptTag({ content: guion });
   } catch {
-    await page.waitForLoadState("networkidle").catch(() => {});
+    await page.waitForLoadState("networkidle", { timeout: 4000 }).catch(() => {});
     await page.addScriptTag({ content: guion });
   }
   await page.evaluate(
