@@ -21,7 +21,7 @@ param(
   [string]$Servidor = "172.16.0.17",
   [string]$Base = "UNITAM",
   [switch]$Integrada,
-  [ValidateSet("todo", "hilos", "telas", "regiones", "posiciones")]
+  [ValidateSet("todo", "hilos", "telas", "regiones", "posiciones", "tallas")]
   [string]$Solo = "todo"
 )
 
@@ -73,6 +73,21 @@ LEFT JOIN pvuTiposPrenda tp ON tp.Id_TipoPrenda = pp.Id_TipoPrenda AND tp.Id_Cla
   "tipos-prenda-detalle.csv" = @{
     grupo = "posiciones"
     sql = "SELECT SKU AS sku, Id_TipoPrenda AS id_tipoprenda FROM pvuTiposPrendaDetalle;"
+  }
+  # LA CORRIDA REAL DE TALLAS POR MODELO. El articulo del ERP es clave de 13 +
+  # talla de 2 en UNITA..IV00101 (spu_BuscaArticulo_Pedido_Mostrador_Sel.sql:36,
+  # c.itemnmbr = rtrim(d.clave) + rtrim(d.talla)). Sin esto, 348 prendas se
+  # ensenan con la corrida armada hasta el tope de precio y marcada «sin
+  # confirmar con el ERP» (src/lib/catalogo-oficial.ts, corridaSinConfirmar).
+  "tallas-por-modelo.csv" = @{
+    grupo = "tallas"
+    sql = @"
+SELECT LEFT(RTRIM(i.ITEMNMBR), 13) AS modelo,
+       SUBSTRING(RTRIM(i.ITEMNMBR), 14, 2) AS talla,
+       RTRIM(i.ITMCLSCD) AS clase
+FROM UNITA..IV00101 i
+WHERE LEN(RTRIM(i.ITEMNMBR)) = 15 AND RTRIM(i.ITMCLSCD) LIKE 'PT[_]%';
+"@
   }
 }
 

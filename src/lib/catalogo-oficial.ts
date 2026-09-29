@@ -24,13 +24,66 @@ export { LISTAS, type Lista };
 
 const ORDEN = new Map(TALLAS.map((t) => [t.codigo, t.orden]));
 
+/* LA CORRIDA CUANDO EL ERP NO LA TRAE.
+ *
+ * Los tramos del Excel de precios son TOPES: «hasta 44» un precio, «hasta 52»
+ * otro (`MASTER-DATOS-REALES.md` §2.3: CACSML0B55 se vende 32…44 a $276.72 y
+ * 46…52 a $293.97). Antes, sin SKUs del ERP, la prenda enseñaba sólo los topes
+ * —«44 y 52»— como si fueran las únicas tallas: 374 de 462 prendas cotizables.
+ *
+ * Decisión del negocio (2026-09-29): enseñar la corrida completa del sistema
+ * de tallas de la prenda HASTA su último tope, cada talla con el precio real de
+ * su tramo, y MARCADA como sin confirmar (`corridaSinConfirmar`): qué tallas
+ * existen de ese modelo lo sabe el ERP, no nosotros. Se cierra cuando
+ * `scripts/exportar-del-erp.ps1` traiga las tallas por modelo.
+ *   · números: pares desde 28 (lo decidido) hasta el tope mayor
+ *   · letras: XS, CH, 0M, 0L, XL, 2L, 3L, 4L hasta el tope mayor (CH, no 0S:
+ *     es el código de «chico» que usa el ERP en 100 de 104 variantes)
+ *   · UN y cualquier otro tope se quedan tal cual */
+const PRIMERA_TALLA_NUMERICA = 28;
+const CORRIDA_DE_LETRAS = ["XS", "CH", "0M", "0L", "XL", "2L", "3L", "4L"] as const;
+
+function corridaHastaElTope(topes: readonly string[]): string[] | null {
+  if (topes.length === 0) return null;
+  if (topes.every((t) => /^\d{2,3}$/.test(t))) {
+    const tope = Math.max(...topes.map(Number));
+    if (tope < PRIMERA_TALLA_NUMERICA) return null;
+    const out: string[] = [];
+    for (let n = PRIMERA_TALLA_NUMERICA; n <= tope; n += 2) out.push(String(n));
+    /* Un tope impar (p. ej. 45) también es talla de ese modelo. */
+    for (const t of topes) if (!out.includes(t)) out.push(t);
+    return out.sort((a, b) => Number(a) - Number(b));
+  }
+  const idx = topes.map((t) =>
+    (CORRIDA_DE_LETRAS as readonly string[]).indexOf(t === "0S" ? "CH" : t),
+  );
+  /* Un solo tramo no es un tope: todas las tallas pagan ese precio (precioDe
+   * toma el último tramo para cualquier talla mayor). Filipinas y chamarras
+   * con un único «XS»: la corrida entera de letras. */
+  if (idx.every((i) => i >= 0))
+    return topes.length === 1
+      ? [...CORRIDA_DE_LETRAS]
+      : CORRIDA_DE_LETRAS.slice(0, Math.max(...idx) + 1);
+  return null;
+}
+
+/** ¿La corrida de este modelo salió de los SKUs del ERP (confirmada) o se
+ *  armó hasta el tope de precio (sin confirmar)? */
+export function corridaSinConfirmar(modelo: string, clase = ""): boolean {
+  if (SKUS_ERP.some((s) => s.modelo === modelo || s.modelo.startsWith(modelo))) return false;
+  const art = articuloPorSku(modelo) ?? articuloPorSku(modelo.slice(0, 10));
+  if (!art) return false;
+  /* Calzado: sus topes se enseñan tal cual, pero tampoco están confirmados. */
+  if (clase === "PT_CALZADO") return true;
+  return corridaHastaElTope(art.tramos.map((t) => t.talla).filter(Boolean)) !== null;
+}
+
 /** Tallas que se pueden pedir de un modelo.
  *
- * El Excel de precios solo trae los TOPES de tramo (XL, 2L), no la corrida
- * completa: con eso no se puede capturar una curva. La corrida sale de los
- * SKUs del ERP cuando existe; si no, se usan los topes, que es lo único
- * confirmado para ese modelo. */
-export function tallasDeModelo(modelo: string): string[] {
+ * La corrida sale de los SKUs del ERP cuando existe (confirmada). Si no, se
+ * arma hasta el último tope de precio y se marca sin confirmar (ver arriba).
+ * Si ni eso se puede, quedan los topes, que es lo único confirmado. */
+export function tallasDeModelo(modelo: string, clase = ""): string[] {
   const delErp = SKUS_ERP.filter((s) => s.modelo === modelo || s.modelo.startsWith(modelo)).map(
     (s) => s.talla,
   );
@@ -38,7 +91,13 @@ export function tallasDeModelo(modelo: string): string[] {
     return [...new Set(delErp)].sort((a, b) => (ORDEN.get(a) ?? 99) - (ORDEN.get(b) ?? 99));
   }
   const art = articuloPorSku(modelo) ?? articuloPorSku(modelo.slice(0, 10));
-  return art ? [...new Set(art.tramos.map((t) => t.talla).filter(Boolean))] : [];
+  if (!art) return [];
+  const topes = [...new Set(art.tramos.map((t) => t.talla).filter(Boolean))];
+  /* CALZADO NO: el zapato se mide en otra escala (23, 24, 25…, con medios), y
+   * la corrida de pares desde 28 de la ropa la inventaría. Se quedan sus topes,
+   * marcados sin confirmar, hasta que el ERP traiga la corrida real. */
+  if (clase === "PT_CALZADO") return topes;
+  return corridaHastaElTope(topes) ?? topes;
 }
 
 export type Prenda = {
@@ -61,6 +120,9 @@ export type Prenda = {
   cotizable: boolean;
   /** Por qué no se puede cotizar. Vacío cuando sí se puede. */
   motivoSinPrecio: string;
+  /** La corrida de tallas se armó hasta el tope de precio porque el ERP no la
+   *  trae: se enseña marcada «sin confirmar con el ERP». */
+  corridaSinConfirmar: boolean;
 };
 
 /* Los 261 modelos de 13 caracteres (modelo + color) que tienen fotografía real
@@ -131,7 +193,8 @@ function tarjeta(modelo: string): Prenda {
     material: s?.material ?? "",
     manga: s?.manga ?? "",
     foto: f ? modelo : "",
-    tallas: tallasDeModelo(modelo),
+    tallas: tallasDeModelo(modelo, p?.clase ?? clasePorFamilia(modelo)),
+    corridaSinConfirmar: corridaSinConfirmar(modelo, p?.clase ?? clasePorFamilia(modelo)),
     vistas: f ? f.vistas.length : 0,
     cotizable: Boolean(art),
     motivoSinPrecio: art ? "" : MOTIVO_SIN_PRECIO,

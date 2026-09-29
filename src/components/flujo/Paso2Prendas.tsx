@@ -673,6 +673,21 @@ function FichaPrenda({
               </p>
             )}
 
+            {/* CORRIDA SIN CONFIRMAR (placeholder honesto). El ERP no trajo las
+             * tallas de este modelo: se enseñan todas hasta su último tope de
+             * precio, cada una con el precio real de su tramo, y se dice que
+             * la existencia de cada talla la confirma el ERP. Ver
+             * `corridaSinConfirmar` en catalogo-oficial.ts. */}
+            {prenda.corridaSinConfirmar && skus.length > 0 && (
+              <p
+                data-testid="corrida-sin-confirmar"
+                className="mb-2 rounded-lg border border-warning/60 bg-warning/10 px-3 py-2 text-[11px] leading-snug text-warning-foreground"
+              >
+                <span className="font-bold">Corrida sin confirmar con el ERP.</span> El precio de
+                cada talla es real; que el modelo exista en esa talla, revísalo en existencia.
+              </p>
+            )}
+
             {/* Sin marco: el tinte de cada renglón marcado ya dice cuál
              * lleva piezas, no hace falta encerrarlas a todas en una caja. */}
             <ul className="divide-y divide-border">
