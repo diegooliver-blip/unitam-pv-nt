@@ -9,7 +9,18 @@
  * por qué; nunca una imagen de relleno. Lo que no se calculó se ve como
  * pendiente, y un catálogo de hilos de prueba se declara (`avisoHilos`). */
 
-import { ArrowRight, Camera, Check, CircleAlert, Info, Minus, Sparkles } from "lucide-react";
+import { useState } from "react";
+import {
+  ArrowRight,
+  Camera,
+  Check,
+  CircleAlert,
+  Info,
+  Minus,
+  Sparkles,
+  ZoomIn,
+} from "lucide-react";
+import { ZoomExtremo } from "../ZoomExtremo";
 import "./automatico.css";
 import { ETIQUETA_RECONSTRUIDO } from "@/lib/vector/reconstruir-logotipo";
 import type { EtapaAutomatica, IdEtapaAutomatica } from "./tipos";
@@ -78,6 +89,8 @@ const cm = (n: number) =>
   n.toLocaleString("es-MX", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
 export function ResultadoDelLogotipo(p: PropsResultadoDelLogotipo) {
+  /* La lupa no es un paso: se abre y se cierra sin tocar el pedido. */
+  const [deCerca, setDeCerca] = useState(false);
   if (p.reconstruccion) {
     const r = p.reconstruccion;
     return (
@@ -246,6 +259,25 @@ export function ResultadoDelLogotipo(p: PropsResultadoDelLogotipo) {
           </figcaption>
         </figure>
       </div>
+
+      {(p.vectorUrl || p.recortada) && (
+        <button
+          type="button"
+          className="zx-abrir"
+          data-testid="abrir-zoom-extremo"
+          onClick={() => setDeCerca(true)}
+        >
+          <ZoomIn aria-hidden="true" size={20} />
+          Ver de cerca (hasta 2500 %)
+        </button>
+      )}
+      {deCerca && (
+        <ZoomExtremo
+          vectorUrl={p.vectorUrl}
+          raster={p.recortada}
+          onCerrar={() => setDeCerca(false)}
+        />
+      )}
 
       {p.reconstruidoPorIA && (
         <p className="br-aviso br-aviso-ia" data-testid="marca-reconstruido">

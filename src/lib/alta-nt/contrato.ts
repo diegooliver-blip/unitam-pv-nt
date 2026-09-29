@@ -176,6 +176,9 @@ export type ImagenDelAlta = {
   /** El tamaño del arte del que salió: decide si tenía que quedar en 350
    *  exactos o si se quedó más chico porque nunca se amplía. */
   origen: { anchoPx: number; altoPx: number };
+  /** De dónde salió este JPG: del vector limpio o del recorte de la foto, y
+   *  por qué (`imagenParaElNTDesde`, `alta-nt/imagen.ts`). */
+  fuenteDelJpg?: { fuente: "vector" | "foto"; motivo: string };
 };
 
 /** Los demás campos del formulario de la imagen (`AccionesLogotipos.cs:151-163`,

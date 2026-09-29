@@ -282,6 +282,10 @@ export type EntregablesDelPaquete = {
   svg: (Omit<SvgEncuadrado, "svg"> & { archivo: "logo.svg" }) | null;
   /** `null` cuando no se pudo generar; el motivo va en `pendientes`. */
   png: Omit<PngEntregado, "ms"> | null;
+  /** Qué archivo manda para Diseño. «original» cuando el vector no pasó la
+   *  compuerta de fidelidad (`salidas.ts`, `fuenteDelArte`): el vector viaja
+   *  como referencia técnica y se dice por qué. */
+  fuente?: { fuente: "vector" | "original"; motivo: string };
 };
 
 const ahora = () => (typeof performance !== "undefined" ? performance.now() : Date.now());

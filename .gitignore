@@ -67,3 +67,6 @@ playwright-report
 
 # Buzón del ERP: los CSV crudos no se versionan; lo que entra es el JSON que escribe `npm run datos:importar`.
 datos-reales/importar/*.csv
+
+# Salidas que generan las evals de vectorizacion (se regeneran al correrlas)
+evals/logos-de-prueba/contraformas/salida/

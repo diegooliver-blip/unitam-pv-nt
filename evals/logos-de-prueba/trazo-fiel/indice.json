@@ -1,0 +1,57 @@
+[
+ {
+  "id": "bordado-sans",
+  "texto": "BORDADO",
+  "familia": "sans",
+  "colores": [
+   "#1a1a1a"
+  ],
+  "nodosIdeal": 155
+ },
+ {
+  "id": "obra808-sans",
+  "texto": "OBRA 808",
+  "familia": "sans",
+  "colores": [
+   "#0b3d91"
+  ],
+  "nodosIdeal": 183
+ },
+ {
+  "id": "texas-serif",
+  "texto": "TEXAS",
+  "familia": "serif",
+  "colores": [
+   "#1a1a1a"
+  ],
+  "nodosIdeal": 215
+ },
+ {
+  "id": "apego-serif",
+  "texto": "apego",
+  "familia": "serif",
+  "colores": [
+   "#b01c2e"
+  ],
+  "nodosIdeal": 230
+ },
+ {
+  "id": "bordado-serif",
+  "texto": "BORDADO",
+  "familia": "serif",
+  "colores": [
+   "#0b3d91"
+  ],
+  "nodosIdeal": 271
+ },
+ {
+  "id": "escudo",
+  "texto": "escudo",
+  "familia": "forma",
+  "colores": [
+   "#0b3d91",
+   "#e3b21b"
+  ],
+  "nodosIdeal": 15
+ }
+]

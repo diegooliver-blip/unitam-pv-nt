@@ -1211,6 +1211,8 @@ export function AjusteDelBordado({
 
                   <EnvioAlSistema
                     r={paraElSistema}
+                    svg={vectorAprobado ? (arteDelPortal?.svg ?? null) : null}
+                    fidelidad={arteDelPortal?.fidelidad ?? null}
                     sucursal={sucursal}
                     agente={agente}
                     cliente={cliente}

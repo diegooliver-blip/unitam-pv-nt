@@ -29,7 +29,7 @@ import type { Advertencia, CapaDeColor } from "@/lib/arte-vectorial";
 import { SE_PUEDE_EMPAREJAR, CUANTOS_CON_COLOR, CUANTOS_HILOS_REALES } from "@/lib/catalogo-hilos";
 import type { Trazo, CapaTrazada, Contorno, Punto } from "@/lib/vector/trazar";
 import type { Encaje } from "@/lib/vector/medida";
-import { anilloEnCurvas, aplanarAnillo, type AnilloEnCurvas } from "@/lib/vector/bezier";
+import { anilloEnCurvas, aplanarAnillo, esquinasDe, type AnilloEnCurvas } from "@/lib/vector/bezier";
 
 /* ── 1. Los umbrales de la limpieza ──────────────────────────────────────── */
 
@@ -58,6 +58,14 @@ export const TOLERANCIA_RDP_MM_MAXIMA = 0.2;
  *  que el digitalizador trabaje cómodo. Pasarse no invalida el vector: dispara
  *  una advertencia con el conteo real. */
 export const META_DE_NODOS = 300;
+
+/** Tolerancia del ajuste de curvas en píxeles de la imagen de ENTRADA (ver
+ *  `postProcesar`, paso 5). */
+export const TOLERANCIA_DE_CURVA_PX = 0; // 0 = sólo los 0.15 mm (medido: sin ganancia a 0.5-0.75 px)
+
+/** A qué distancia de orilla, en píxeles de la foto, se mide el giro que hace
+ *  esquina: más corto que el ruido de la orilla y cada ondita es «esquina». */
+export const ALCANCE_DE_ESQUINA_PX = 0; // 0 = el alcance de siempre (medido: 4-6 px no bajó las rectas)
 
 /** Decimales de milímetro en las coordenadas del SVG. Tres = una micra: más
  *  sería peso muerto en el archivo, menos se notaría en el contorno. */
@@ -304,6 +312,39 @@ function separacionMaxima(a: readonly Punto[], b: readonly Punto[]): number {
   return peor;
 }
 
+/** Pasadas del suavizado de orilla antes del ajuste de curvas. */
+export const PASADAS_DE_SUAVIZADO = 0; // apagado: medido sin ganancia (Kingston 818 → 744 L)
+
+/** SUAVIZAR LA ORILLA, NO LA IMAGEN, Y SIN TOCAR ESQUINAS. El ruido de la
+ *  rejilla de la foto hace que Schneider parta cada tramo hasta dejarlo en
+ *  rectas de dos puntos. Aquí cada vértice que NO es esquina (`esquinasDe`, el
+ *  mismo criterio del ajuste) se promedia con sus vecinos (núcleo 1-2-1), unas
+ *  pocas pasadas: la escalera se vuelve curva, la esquina de la «E» queda
+ *  fija. La curva resultante se sigue comprobando contra el contorno ORIGINAL
+ *  (separación ≤ 2 tolerancias y área ±3 %): si el suavizado movió la forma,
+ *  el contorno se queda en polilínea. */
+export function suavizarOrilla(
+  puntos: readonly Punto[],
+  alcance: number,
+  pasadas: number,
+): Punto[] {
+  const n = puntos.length;
+  if (n < 8 || pasadas <= 0) return [...puntos];
+  const fijo = new Uint8Array(n);
+  for (const i of esquinasDe(puntos, alcance)) fijo[i] = 1;
+  let a = puntos.map((p) => ({ x: p.x, y: p.y }));
+  for (let k = 0; k < pasadas; k += 1) {
+    const b = a.map((p, i) => {
+      if (fijo[i]) return p;
+      const u = a[(i - 1 + n) % n]!;
+      const v = a[(i + 1) % n]!;
+      return { x: 0.25 * u.x + 0.5 * p.x + 0.25 * v.x, y: 0.25 * u.y + 0.5 * p.y + 0.25 * v.y };
+    });
+    a = b;
+  }
+  return a;
+}
+
 /* ── 4. El resultado ─────────────────────────────────────────────────────── */
 
 export type PiezaRetirada = {
@@ -506,7 +547,14 @@ export function postProcesar(
    * curvas, Schneider con la MISMA tolerancia y esquinas conservadas. En curvas
    * la geometría que sigue (grosor, área) se mide sobre la curva ya ajustada. */
   let nodos = 0;
-  const alcanceDeEsquina = Math.max(0.35, 3 * tolerancia);
+  /* LA TOLERANCIA DE LA CURVA TAMBIÉN SE MIDE EN PÍXELES DE LA FOTO. En una
+   * foto la orilla trae medio píxel de ruido; a 0.3 mm/px eso ya pasa los
+   * 0.15 mm y el ajuste de Schneider parte cada tramo hasta dejarlo en rectas
+   * de dos puntos (medido: Kingston 922 rectas contra 142 cúbicas). La curva
+   * se ajusta con lo mayor de los 0.15 mm y `TOLERANCIA_DE_CURVA_PX` píxeles
+   * de la foto: el ruido de la rejilla no es forma del cliente. */
+  const tolCurva = Math.max(tolerancia, TOLERANCIA_DE_CURVA_PX * escala);
+  const alcanceDeEsquina = Math.max(0.35, 3 * tolerancia, ALCANCE_DE_ESQUINA_PX * escala);
   for (const capa of porHex.values()) {
     for (const c of capa.contornos) {
       if (opciones.curvas) {
@@ -514,7 +562,11 @@ export function postProcesar(
          * del contorno trazado más de dos tolerancias en algún punto, o cambia
          * su área más de 3 %, ese contorno se queda en polilínea: una curva
          * bonita que mueve una letra es una letra alterada. */
-        const curvas = anilloEnCurvas(c.puntos, tolerancia, alcanceDeEsquina);
+        const curvas = anilloEnCurvas(
+          suavizarOrilla(c.puntos, alcanceDeEsquina, PASADAS_DE_SUAVIZADO),
+          tolCurva,
+          alcanceDeEsquina,
+        );
         const plana = aplanarAnillo(curvas, 8);
         const area0 = Math.abs(areaDeAnillo(c.puntos));
         const area1 = Math.abs(areaDeAnillo(plana));
@@ -527,8 +579,8 @@ export function postProcesar(
           area0 > 0 &&
           dentroDeLaCaja(plana, encaje.anchoMm, encaje.altoMm, HOLGURA_DE_CAJA_MM) &&
           Math.abs(area1 - area0) / area0 <= 0.03 &&
-          separacionMaxima(c.puntos, plana) <= 2 * tolerancia &&
-          separacionMaxima(plana, c.puntos) <= 2 * tolerancia;
+          separacionMaxima(c.puntos, plana) <= 2 * tolCurva &&
+          separacionMaxima(plana, c.puntos) <= 2 * tolCurva;
         /* Y SÓLO SI AHORRA NODOS. En el archivo la curva cuesta su `M` más un
          * comando por tramo (`contarNodos`); un rectángulo en polilínea son 4 y
          * en curvas serían 5. Curvas que agregan nodos no se escriben. */

@@ -94,8 +94,10 @@ console.log("\n— Colores planos y fieles —");
     `${hexes.join(", ")} (el arte: #182440)`,
   );
   comprobar(
-    "y en dos capas: el azul y el hueco blanco de la «a»; ninguna capa gris de orilla",
-    hexes.length === 2,
+    /* El ojo de la «a» es CONTRAFORMA (reglas-vector-contraformas): sale
+     * transparente, así que queda UNA capa, el azul, sin capa gris de orilla. */
+    "y en una capa: el azul; el hueco de la «a» es transparente y no hay capa gris de orilla",
+    hexes.length === 1,
     `${hexes.length} capas`,
   );
 }
@@ -137,13 +139,13 @@ console.log("\n— Sin halo, y sin comerse lo encerrado —");
     (k) => distanciaRgb(hexARgb(k.hex), { r: 255, g: 255, b: 255 }) < 20,
   );
   comprobar(
-    "el hueco blanco ENCERRADO de la «a» sigue siendo logotipo",
-    blanco !== undefined && blanco.areaMm2 > 1,
-    blanco ? `${blanco.areaMm2} mm²` : "no hay capa blanca",
+    "el hueco ENCERRADO de la «a» es contraforma: no hay capa blanca que lo rellene",
+    blanco === undefined,
+    blanco ? `${blanco.areaMm2} mm² de blanco` : "sin capa blanca",
   );
   comprobar(
-    "y no queda un anillo claro alrededor de las letras: la capa blanca es chica",
-    blanco !== undefined && blanco.areaMm2 < 0.1 * (c.resultado?.capas[0]?.areaMm2 ?? 0),
+    "y no queda un anillo claro alrededor de las letras: la capa blanca, si la hay, es chica",
+    blanco === undefined || blanco.areaMm2 < 0.1 * (c.resultado?.capas[0]?.areaMm2 ?? 0),
     blanco ? `${blanco.areaMm2} contra ${c.resultado?.capas[0]?.areaMm2} mm² del azul` : "",
   );
   // sinHalo solo, sobre un caso armado: letra negra con halo gris claro sobre blanco.
@@ -164,7 +166,14 @@ console.log("\n— Sin halo, y sin comerse lo encerrado —");
     "sinHalo quita el anillo gris claro pegado al fondo",
     limpio[8 * W + 8] === false && limpio[9 * W + 20] === false,
   );
-  comprobar("y deja el blanco encerrado", limpio[20 * W + 20] === true);
+  /* Un marco negro de pared pareja alrededor de un blanco es una «O»: su
+   * centro es CONTRAFORMA y sale (`abrirContraformas`, reglas-vector-contraformas).
+   * Sin esa pasada, el blanco encerrado se queda como antes. */
+  comprobar("y el blanco encerrado por pared pareja sale como contraforma", limpio[20 * W + 20] === false);
+  comprobar(
+    "con { contraformas: false } el blanco encerrado se queda (comportamiento anterior)",
+    sinHalo({ data, width: W, height: W }, mascara, { contraformas: false })[20 * W + 20] === true,
+  );
   comprobar("y no toca la tinta", limpio[12 * W + 12] === true);
 }
 

@@ -16,6 +16,7 @@
  * carpeta. Lo que falta no se disimula dejándolo en la lista: se quita de la
  * lista y se explica en `pendientes`. */
 
+import { fuenteDelArte, pendienteDeFuente } from "@/lib/paquete-arte/salidas";
 import type { ArteVectorial } from "@/lib/arte-vectorial";
 import type { FichaLogotipo } from "@/lib/ficha-logotipo";
 import {
@@ -89,8 +90,14 @@ export function pendientesDelPaquete(e: EntradaDelPaquete): string[] {
     );
   }
 
-  /* La fidelidad no se presume. «fiel» sólo si la compuerta lo midió y lo dijo. */
-  if (arte.fidelidad.veredicto !== "fiel") {
+  /* La fidelidad no se presume. «fiel» sólo si la compuerta lo midió y lo dijo.
+   * Si el vector no es la fuente, ESO va primero: decide qué archivo abre
+   * Diseño, antes que cualquier otra cosa del paquete. */
+  const fuente = fuenteDelArte(arte.fidelidad);
+  if (fuente.fuente === "original") {
+    pendientes.unshift(pendienteDeFuente(fuente, e.archivoOriginal ?? null));
+  }
+  if (arte.fidelidad.veredicto !== "fiel" && arte.fidelidad.veredicto !== "no-aplica") {
     pendientes.push(
       `La conversión a vector NO está declarada fiel (${arte.fidelidad.veredicto}): ${arte.fidelidad.motivo}`,
     );
@@ -247,6 +254,7 @@ export async function prepararPaquete(
   const entregables: EntregablesDelPaquete = {
     svg: encuadrado ? { ...sinCampo(encuadrado, "svg"), archivo: "logo.svg" } : null,
     png: png ? sinCampo(png.info, "ms") : null,
+    fuente: fuenteDelArte(e.arte.fidelidad),
   };
 
   let transformacionPng: string | null = null;

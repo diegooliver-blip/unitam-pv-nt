@@ -1,15 +1,24 @@
-import { aArchivoDelErp, MIME_DEL_ERP } from "@/lib/formato-para-el-erp";
+import { aArchivoDelErp, CALIDAD_JPEG, MIME_DEL_ERP } from "@/lib/formato-para-el-erp";
 import type { ImagenDelAlta } from "@/lib/alta-nt/contrato";
+import type { Fidelidad } from "@/lib/arte-vectorial";
+import type { ImagenRgba } from "@/lib/paquete-arte/lienzo";
 
 /* LA PARTE 3 DEL ALTA · el arte trabajado, como JPG de 350 px.
  *
- * No convierte por su cuenta: llama a `aArchivoDelErp` (`formato-para-el-erp.ts`,
- * «QUÉ SALE»), que aplana sobre blanco, reduce a 350 px de lado mayor sin
- * ampliar nunca y codifica con `CALIDAD_JPEG`. Aquí solo se anota el tamaño
- * del arte de origen —para que `validarAlta` pueda comprobar que el lado es el
- * que tenía que ser— y se quita el prefijo `data:`.
+ * DOS FUENTES, Y SE DICE CUÁL. Si el vector pasó la compuerta de fidelidad
+ * (`fuenteDelArte`, `paquete-arte/salidas.ts`), los 350 px se pintan DESDE LAS
+ * CURVAS con `rgbaDelErpDesdeVector`: opaco, sobre blanco, sin el halo que
+ * arrastra un recorte de foto reducido. Si no, sale como antes: del PNG
+ * trabajado vía `aArchivoDelErp` (`formato-para-el-erp.ts`, «QUÉ SALE»), que
+ * aplana sobre blanco, reduce sin ampliar nunca y codifica con `CALIDAD_JPEG`.
+ * `fuenteDelJpg` guarda cuál de las dos fue y por qué.
  *
- * Necesita DOM: corre en el navegador, y lo usan igual /logotipo y el cierre. */
+ * EL ORIGEN. `validarAlta` compara el JPG contra `medidaParaElErp(origen)`. El
+ * vector no tiene tamaño en px: su origen es su propia medida a 350 px de lado
+ * mayor, que `medidaParaElErp` deja igual (nunca amplía, ya cabe).
+ *
+ * El camino del vector es puro salvo el codificador: se le inyecta, y así el
+ * eval lo corre en Node con sharp. En el navegador, canvas a `CALIDAD_JPEG`. */
 
 function medir(src: string): Promise<{ anchoPx: number; altoPx: number }> {
   return new Promise((bien, mal) => {
@@ -31,4 +40,80 @@ export async function imagenParaElNT(pngTrabajado: string): Promise<ImagenDelAlt
     altoPx: archivo.alto,
     origen,
   };
+}
+
+/** RGBA opaco → bytes JPG en base64, sin prefijo `data:`. */
+export type CodificarJpg = (rgba: ImagenRgba) => Promise<string>;
+
+/** El codificador del navegador: el mismo `toDataURL` de `aArchivoDelErp`. */
+export const jpgDelNavegador: CodificarJpg = async (rgba) => {
+  const lienzo = document.createElement("canvas");
+  lienzo.width = rgba.width;
+  lienzo.height = rgba.height;
+  const ctx = lienzo.getContext("2d");
+  if (!ctx) throw new Error("El navegador no dio un lienzo para convertir el vector.");
+  ctx.putImageData(new ImageData(new Uint8ClampedArray(rgba.data), rgba.width, rgba.height), 0, 0);
+  const url = lienzo.toDataURL(MIME_DEL_ERP, CALIDAD_JPEG);
+  return url.slice(url.indexOf(",") + 1);
+};
+
+/** Acepta el SVG como texto o como data URL (`svgUrl` del pipeline). */
+function textoDelSvg(svg: string): string {
+  if (!svg.startsWith("data:")) return svg;
+  const coma = svg.indexOf(",");
+  const cuerpo = svg.slice(coma + 1);
+  if (!/;base64/i.test(svg.slice(0, coma))) return decodeURIComponent(cuerpo);
+  return new TextDecoder().decode(Uint8Array.from(atob(cuerpo), (c) => c.charCodeAt(0)));
+}
+
+export type ArteParaElNT = {
+  /** El PNG trabajado: el camino de siempre y el respaldo. */
+  png: string | null;
+  /** El SVG limpio, texto o data URL. */
+  svg?: string | null;
+  /** El veredicto de `compuerta-fidelidad.ts` sobre ESE svg. */
+  fidelidad?: Fidelidad | null;
+};
+
+/** El JPG desde el vector, o `null` con el porqué si no se puede. Puro salvo
+ *  `codificar`. */
+export async function imagenDesdeElVector(
+  svg: string | null | undefined,
+  fidelidad: Fidelidad | null | undefined,
+  codificar: CodificarJpg,
+): Promise<{ img: ImagenDelAlta | null; motivo: string }> {
+  const { fuenteDelArte, rgbaDelErpDesdeVector } = await import("@/lib/paquete-arte/salidas");
+  const f = fuenteDelArte(fidelidad);
+  if (!svg) return { img: null, motivo: "No llegó vector: el JPG sale del recorte de la foto." };
+  if (f.fuente !== "vector") return { img: null, motivo: f.motivo };
+  const r = rgbaDelErpDesdeVector(textoDelSvg(svg));
+  if (!r) return { img: null, motivo: "El vector no trae tinta que pintar." };
+  const { width, height } = r.imagen;
+  return {
+    img: {
+      mime: MIME_DEL_ERP,
+      base64: await codificar(r.imagen),
+      anchoPx: width,
+      altoPx: height,
+      origen: { anchoPx: width, altoPx: height },
+      fuenteDelJpg: {
+        fuente: "vector",
+        motivo: `Pintado desde las curvas del vector, que pasó la compuerta (${fidelidad?.veredicto}): ${f.motivo}`,
+      },
+    },
+    motivo: f.motivo,
+  };
+}
+
+/** LA ENTRADA DE LOS DOS ARMADORES (/logotipo y el cierre). Vector si la
+ *  compuerta lo deja; si no, la foto, y el objeto dice por qué. */
+export async function imagenParaElNTDesde(
+  arte: ArteParaElNT,
+  codificar: CodificarJpg = jpgDelNavegador,
+): Promise<ImagenDelAlta> {
+  const v = await imagenDesdeElVector(arte.svg, arte.fidelidad, codificar);
+  if (v.img) return v.img;
+  if (!arte.png) throw new Error(`No hay arte del que sacar el JPG. ${v.motivo}`);
+  const img = await imagenParaElNT(arte.png);
+  return { ...img, fuenteDelJpg: { fuente: "foto", motivo: v.motivo } };
 }

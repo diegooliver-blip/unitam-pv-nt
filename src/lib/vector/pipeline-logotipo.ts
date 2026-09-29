@@ -21,7 +21,7 @@
  * que volver a tomar y NINGÚN arte. Si el trazo falla, sale `sin-vector` con
  * el motivo y el PNG recortado, marcado: el vector no se finge. */
 
-import { separarDelFondo } from "@/lib/mascara";
+import { separarDelFondoRobusto } from "@/lib/vector/contraformas";
 import { sinRayaDeLaOrilla, sinReflejo } from "@/lib/vector/sin-reflejo";
 import { compilarVector, sinHalo, type Compilado } from "@/lib/vector/compilar";
 import type { Localizacion } from "@/lib/vector/localizar-logotipo";
@@ -301,7 +301,10 @@ export function* etapasDelPipeline(
 
   yield { tipo: "empieza", id: "quitar-fondo" };
   let t = ahora();
-  const separacion = separarDelFondo(recorteOriginal);
+  /* Con ruido en la foto, la inundación decide sobre una copia con mediana
+   * (los colores trazados siguen siendo los originales). Ver
+   * `separarDelFondoRobusto` en contraformas.ts. */
+  const separacion = separarDelFondoRobusto(recorteOriginal);
   const conHalo = quitar
     ? sinHalo(recorteOriginal, separacion.mascara)
     : new Array<boolean>(recorteOriginal.width * recorteOriginal.height).fill(true);

@@ -90,6 +90,27 @@ medidas en mm (con y sin margen), el margen, cúbicas y rectas, y del PNG los
 píxeles, los ppp y los px/mm reales, el origen (`vector` o `raster-escalado`),
 el tope y el peso. La hoja de arte imprime lo mismo debajo del logotipo.
 
+## De dónde sale cada imagen, y cuál aguanta el zoom
+
+`src/lib/paquete-arte/salidas.ts`. Dos salidas, y ninguna sale del recorte ruidoso de la foto
+si hay un vector que pasó la compuerta de fidelidad (`fuenteDelArte`: «fiel» o «no-aplica»).
+
+- **Diseño.** `logo.svg` (evenodd, sólo `M L C Z`, una capa por color, sin metadatos) y
+  `logo-planos.png` renderizado desde las curvas, transparente, margen de 2 mm parejo. La regla
+  pedida era ≥ 600 ppp y ≥ 4000 px; la del módulo es más alta (≥ 1200 ppp y ≥ 8000 px, tope
+  64 MP) y se queda: un pecho de 8 cm sale a ≈ 7100 × 8000 px, ≈ 2500 ppp.
+- **Si el vector NO es fiel**, el primer pendiente dice `FUENTE PARA DISEÑO: EL ORIGINAL` y
+  `entregables.fuente` = `original`: el vector va como referencia técnica, no para calcar.
+- **ERP.** `rgbaDelErpDesdeVector`: 350 px de lado mayor, opaco sobre blanco, 1 px parejo por
+  orilla (07-formato-del-arte.md: el arte real viene recortado al píxel, tolerancia 1 px).
+  *Pendiente:* `alta-nt/imagen.ts` y las pantallas que la llaman todavía reducen el recorte; hay
+  que pasarles el SVG y la fidelidad. Está fuera de este módulo.
+- **Zoom (`pruebaDeZoom`).** Ventana de 256 × 256 px en el borde de una letra: el PNG ampliado por
+  vecino más cercano contra el SVG pintado a la escala de pantalla (Wilcom 100 % ≈ 96 ppp). Un
+  pecho de 8 cm aguanta 2500 % (0.95 px de pantalla por px del PNG). A 4000 %, o en una espalda
+  de 30 cm a 2500 % (el tope de 64 MP deja 672 ppp → 3.6 px por px), ya no. **Para zoom extremo,
+  la fuente es el SVG.** El PNG es su render.
+
 ## Cuando no hay vector
 
 Si en la parada 3 del portal se rechazó el vector, o el trazo no salió

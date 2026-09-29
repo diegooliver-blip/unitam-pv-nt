@@ -22,6 +22,8 @@
     "datos:probar:cierre": "tsx evals/datos/reglas-cierre.ts",
     "datos:probar:erp": "tsx evals/datos/reglas-erp-leidas.ts",
     "datos:probar:pedido-nt": "tsx evals/datos/reglas-erp-pedido-nt.ts",
+    "datos:probar:contraformas": "tsx evals/datos/reglas-vector-contraformas.ts",
+    "datos:probar:trazo-fiel": "tsx evals/datos/reglas-vector-trazo-fiel.ts",
     "datos:probar:clave": "tsx evals/datos/reglas-clave-cliente.ts",
     "datos:probar:busqueda": "tsx evals/datos/reglas-busqueda-rapida.ts",
     "datos:probar:autorizacion": "tsx evals/datos/reglas-autorizacion.ts",

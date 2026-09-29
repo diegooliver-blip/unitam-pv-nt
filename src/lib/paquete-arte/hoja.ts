@@ -102,6 +102,11 @@ const mm = (n: number) => n.toFixed(2);
 export function renglonesDeEntregables(e: EntregablesDelPaquete | undefined): string[] {
   if (!e) return [];
   const r: string[] = [];
+  if (e.fuente?.fuente === "original") {
+    r.push("FUENTE PARA DISEÑO: EL ORIGINAL. El vector no pasó la compuerta de fidelidad; va como referencia técnica.");
+  } else if (e.fuente?.fuente === "vector") {
+    r.push("Fuente para zoom extremo: logo.svg (se vuelve a pintar a cualquier escala). El PNG es su render.");
+  }
   if (e.svg) {
     r.push(
       `logo.svg · ${mm(e.svg.anchoMm)} × ${mm(e.svg.altoMm)} mm: arte de ${mm(e.svg.arteAnchoMm)} × ${mm(e.svg.arteAltoMm)} mm, ` +

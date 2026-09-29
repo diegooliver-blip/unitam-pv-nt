@@ -29,8 +29,13 @@ import { paletaColorThief, COLOR_COUNT_DEL_ERP, QUALITY_DEL_ERP } from "@/lib/co
 import { distanciaRgb, type Rgb } from "@/lib/logo-compilador";
 import { mascaraDe } from "@/lib/logo-trazo";
 import type { Mascara } from "@/lib/mascara";
-import { trazarConVtracer, type ParametrosVtracer } from "@/lib/vector/trazar-vtracer";
+import {
+  PARAMETROS_VTRACER,
+  trazarConVtracer,
+  type ParametrosVtracer,
+} from "@/lib/vector/trazar-vtracer";
 import { estadoDelVtracer } from "@/lib/vector/vtracer-motor";
+import { factorDeSupermuestreo, supermuestrearYAplanar } from "@/lib/vector/supermuestreo";
 
 /* ── 1. Los tipos ────────────────────────────────────────────────────────── */
 
@@ -608,6 +613,21 @@ function puntosDeSegmentos(segmentos: readonly SegmentoTrazado[]): Punto[] {
   return puntos;
 }
 
+/** LOS UMBRALES DE VTRACER VAN EN PÍXELES DE LA IMAGEN QUE TRAZA. Se midieron
+ *  sobre la foto agrandada ×`sobremuestreo` (×2): `lengthThreshold` 4 son 2 px
+ *  de la foto. Sobre la foto agrandada ×f el mismo número sería 4/f px de la
+ *  foto, y vtracer seguiría cada ondita del antialias: nodos de más. Aquí se
+ *  llevan a la escala nueva para que signifiquen lo mismo en la foto. */
+export function umbralesAEscala(
+  f: number,
+  p: ParametrosVtracer,
+): Pick<ParametrosVtracer, "lengthThreshold"> {
+  const k = f / Math.max(1, p.sobremuestreo);
+  return { lengthThreshold: p.lengthThreshold * k * ESCALA_DE_LARGO };
+}
+/** Ajuste medido sobre `reglas-vector-vtracer` (ver el reporte del eval). */
+export const ESCALA_DE_LARGO = 1;
+
 export type OpcionesDeTrazado = {
   mascara?: Mascara;
   /** Fuerza el número de colores en vez de buscar el codo. */
@@ -616,6 +636,12 @@ export type OpcionesDeTrazado = {
   vtracer?: Partial<ParametrosVtracer>;
   /** Fuerza el respaldo (para medir el antes/después). Se marca igual. */
   soloRespaldo?: boolean;
+  /** `true` traza con `supermuestreo.ts`. APAGADO POR OMISIÓN — MEDIDO el
+   *  2026-09-29 en `reglas-vector-trazo-fiel`, CON y SIN en la misma ventana:
+   *  SIN gana en texto limpio (bordado-sans IoU 0.961 contra 0.945) y en el
+   *  degradado de 120 px (0.824 contra 0.791; nodos 186 contra 374). Sólo el
+   *  escudo mejora (Hausdorff 2.25 → 1.03). No se enciende hasta ganar. */
+  supermuestreo?: boolean;
 };
 
 /** El trazo completo: elegir k, aplanar a esos colores, y sacar los contornos.
@@ -672,14 +698,50 @@ export function trazar(
     motivoDelRespaldo = "Se pidió el respaldo a propósito (medición).";
   } else {
     try {
-      const vt = trazarConVtracer(
-        plano.data,
-        ancho,
-        alto,
-        paleta,
-        plano.pixelesPorColor,
-        opciones.vtracer,
-      );
+      /* SÚPER-MUESTREO (`supermuestreo.ts`): vtracer traza la foto agrandada
+       * ×f con bilineal y aplanada DESPUÉS, no el aplanado agrandado por
+       * vecino. La orilla queda en el 50 % real del antialias, no en la
+       * rejilla de la foto. `sobremuestreo` de vtracer va en 1: ya está. */
+      const f =
+        opciones.supermuestreo !== true ||
+        /* Quien fija el ×N por vecino de vtracer está midiendo ESE trazo
+         * (`reglas-vector-vtracer`): se le respeta, sin súper-muestreo. */
+        opciones.vtracer?.sobremuestreo !== undefined
+          ? 1
+          : factorDeSupermuestreo(ancho, alto, datos, opciones.mascara);
+      const sm =
+        f > 1 ? supermuestrearYAplanar(datos, ancho, alto, paleta, f, opciones.mascara) : null;
+      const vt = sm
+        ? trazarConVtracer(sm.data, sm.ancho, sm.alto, paleta, sm.pixelesPorColor, {
+            ...opciones.vtracer,
+            ...umbralesAEscala(sm.factor, { ...PARAMETROS_VTRACER, ...opciones.vtracer }),
+            sobremuestreo: 1,
+          })
+        : trazarConVtracer(
+            plano.data,
+            ancho,
+            alto,
+            paleta,
+            plano.pixelesPorColor,
+            opciones.vtracer,
+          );
+      if (vt && sm) {
+        const k2 = sm.factor * sm.factor;
+        const capas = vt.capas.map((c) => ({
+          ...c,
+          pixeles: c.pixeles / k2,
+          contornos: c.contornos.map((o) => ({
+            ...o,
+            puntos: o.puntos.map((q) => ({ x: q.x / sm.factor, y: q.y / sm.factor })),
+          })),
+        }));
+        return {
+          ...comun,
+          capas,
+          motor: "vtracer",
+          motorDetalle: `${vt.motor}; súper-muestreo bilineal ×${sm.factor}${sm.mediana ? ` con mediana 3×3 (grano ${sm.ruido.toFixed(1)})` : ""}, ${sm.ms.toFixed(0)} ms`,
+        };
+      }
       if (vt) return { ...comun, capas: vt.capas, motor: "vtracer", motorDetalle: vt.motor };
       motivoDelRespaldo = estadoDelVtracer().motivo;
     } catch (e) {

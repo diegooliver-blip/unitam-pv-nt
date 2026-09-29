@@ -85,6 +85,9 @@ export const EntradaDeAlta = z.strictObject({
           anchoPx: z.number().int().min(1).max(50_000),
           altoPx: z.number().int().min(1).max(50_000),
         }),
+        fuenteDelJpg: z
+          .strictObject({ fuente: z.enum(["vector", "foto"]), motivo: z.string().max(500) })
+          .optional(),
       }),
     ),
     formularioDeImagen: z.strictObject({

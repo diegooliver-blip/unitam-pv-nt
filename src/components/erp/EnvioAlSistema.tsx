@@ -6,7 +6,8 @@ import {
   entradaDesdeResultado,
 } from "@/lib/alta-nt/armar";
 import type { ImagenDelAlta } from "@/lib/alta-nt/contrato";
-import { imagenParaElNT } from "@/lib/alta-nt/imagen";
+import { imagenParaElNTDesde } from "@/lib/alta-nt/imagen";
+import type { Fidelidad } from "@/lib/arte-vectorial";
 import { simularAlta, fueRechazado, veredicto, type BaseSimulada } from "@/lib/nt-simulacro";
 import { TECNICAS } from "@/components/erp/AjustarLogotipo";
 import { ListoParaElNT } from "@/components/erp/ListoParaElNT";
@@ -42,8 +43,14 @@ export function EnvioAlSistema({
   cliente = "",
   clienteEsMostrador = false,
   observacion,
+  svg = null,
+  fidelidad = null,
 }: {
   r: Resultado;
+  /** El vector limpio (texto o data URL) y su veredicto de fidelidad: si
+   *  pasó, el JPG del NT se pinta desde las curvas, no desde la foto. */
+  svg?: string | null;
+  fidelidad?: Fidelidad | null;
   /** Lo que viaja en `observacion` del alta (p. ej. la nota de un arte
    *  reconstruido por IA). */
   observacion?: string;
@@ -56,15 +63,16 @@ export function EnvioAlSistema({
    * que usa el cierre del pedido (`alta-nt/imagen.ts`). */
   const png = r.lista?.png ?? null;
   const [imagen, setImagen] = useState<{ de: string; img: ImagenDelAlta | null; fallo?: string }>();
+  const de = `${png ?? ""}|${svg ?? ""}|${fidelidad?.veredicto ?? ""}`;
   useEffect(() => {
     if (!png) return;
     let vigente = true;
-    imagenParaElNT(png).then(
-      (img) => vigente && setImagen({ de: png, img }),
+    imagenParaElNTDesde({ png, svg, fidelidad }).then(
+      (img) => vigente && setImagen({ de, img }),
       (err: unknown) =>
         vigente &&
         setImagen({
-          de: png,
+          de,
           img: null,
           fallo: `No se pudo preparar el JPG: ${err instanceof Error ? err.message : String(err)}`,
         }),
@@ -72,8 +80,8 @@ export function EnvioAlSistema({
     return () => {
       vigente = false;
     };
-  }, [png]);
-  const suImagen = imagen?.de === png ? imagen : undefined;
+  }, [png, svg, fidelidad, de]);
+  const suImagen = imagen?.de === de ? imagen : undefined;
 
   /* EL MISMO ARMADOR QUE EL PEDIDO. Sin catálogo de posiciones no hay
    * posición que mandar: va pendiente, no inventada. */

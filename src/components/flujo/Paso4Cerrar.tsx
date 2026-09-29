@@ -17,7 +17,7 @@ import type { EntradaDelPdf } from "@/lib/pdf/entrada";
 import { armarAltaDelLogotipo, entradaDesdeEleccion } from "@/lib/alta-nt/armar";
 import { notaDeReconstruccion } from "@/lib/vector/reconstruir-logotipo";
 import type { AltaDeLogotipoNT, ImagenDelAlta } from "@/lib/alta-nt/contrato";
-import { imagenParaElNT } from "@/lib/alta-nt/imagen";
+import { imagenParaElNTDesde } from "@/lib/alta-nt/imagen";
 import { tecnicaDelCompilador } from "@/components/erp/AjustarLogotipo";
 import { formatoMXN } from "@/lib/datos-reales";
 import { cargosDe, costoBordadoDe, usePedido } from "@/lib/pedido-erp";
@@ -254,7 +254,14 @@ export function Paso4Cerrar({
       const clave = claveDeArte(logotipo.eleccion);
       if (!png || jpgPedidos.current.has(clave)) continue;
       jpgPedidos.current.add(clave);
-      imagenParaElNT(png).then(
+      /* DESDE EL VECTOR si pasó la compuerta de fidelidad; si no, de la foto
+       * (`imagenParaElNTDesde` dice cuál en `fuenteDelJpg`). */
+      const vec = arte.estado === "vector" ? arte.arte : null;
+      imagenParaElNTDesde({
+        png,
+        svg: vec?.vector.svg ?? null,
+        fidelidad: vec?.fidelidad ?? null,
+      }).then(
         (img) => setJpgs((m) => ({ ...m, [clave]: { img } })),
         (err: unknown) =>
           setJpgs((m) => ({

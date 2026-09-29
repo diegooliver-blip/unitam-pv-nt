@@ -10,7 +10,14 @@
  * (`rasterizar.ts`); quien tenga canvas la corre después con
  * `medirFidelidad`. */
 
-import { separarDelFondo, type Mascara } from "@/lib/mascara";
+import type { Mascara } from "@/lib/mascara";
+import {
+  abrirContraformas,
+  criterioDeHalo,
+  fondoLocal,
+  separarDelFondoRobusto,
+  sinIslasDeFondo,
+} from "@/lib/vector/contraformas";
 import {
   trazar,
   type MotorDelTrazo,
@@ -70,29 +77,54 @@ export const PARECIDO_AL_FONDO = 55;
  *  Aquí se le quita a la máscara, y sólo eso: se camina desde AFUERA de la
  *  máscara hacia adentro, hasta `PROFUNDIDAD_DEL_HALO` píxeles, por píxeles que
  *  se parecen al fondo. Un claro ENCERRADO por el logotipo —el hueco de la «a»,
- *  un círculo blanco— no se alcanza porque para llegar habría que cruzar tinta. */
+ *  un círculo blanco— no se alcanza porque para llegar habría que cruzar tinta:
+ *  ése lo resuelve después `abrirContraformas` (contraforma vs blanco de
+ *  diseño). `{ contraformas: false }` deja el comportamiento anterior, sólo
+ *  para medir el antes/después. */
 export function sinHalo(
   imagen: { data: Uint8ClampedArray; width: number; height: number },
   mascara: Mascara,
+  opciones: { contraformas?: boolean; halo50?: boolean } = {},
 ): Mascara {
   const { data, width: ancho, height: alto } = imagen;
   const N = ancho * alto;
-  let fr = 0;
-  let fg = 0;
-  let fb = 0;
-  let fn = 0;
+  /* FONDO LOCAL, no promedio global: con degradado, sombra o tela el fondo
+   * junto a una letra no es el promedio de toda la imagen (`fondoLocal`). */
+  const F = fondoLocal(imagen, mascara);
+  if (!F) return mascara;
+  /* EL CORTE AL 50 %: halo es lo que queda más cerca del fondo local que de
+   * la tinta (`criterioDeHalo`). `{ halo50: false }` deja el umbral fijo. */
+  /* Y EL FONDO GLOBAL, como en la versión anterior (2026-09-28). Con sombra,
+   * viñeta o mancha junto a la letra, el fondo LOCAL es el color de la sombra
+   * y la orilla clara del antialias —que sí es del color del fondo quitado—
+   * no se le parece: sobrevivía como halo (todo-junto: 0.00 → 0.19). Halo es
+   * lo que se parece al fondo local O al fondo global; el corte al 50 %
+   * sigue decidiendo contra la tinta vecina. */
+  let gr = 0;
+  let gg = 0;
+  let gb = 0;
+  let gn = 0;
   for (let p = 0; p < N; p += 1) {
     if (mascara[p] === true) continue;
-    fr += data[p * 4]!;
-    fg += data[p * 4 + 1]!;
-    fb += data[p * 4 + 2]!;
-    fn += 1;
+    gr += data[p * 4]!;
+    gg += data[p * 4 + 1]!;
+    gb += data[p * 4 + 2]!;
+    gn += 1;
   }
-  if (fn === 0) return mascara;
-  const F = [fr / fn, fg / fn, fb / fn];
-  const pareceFondo = (p: number) =>
-    Math.hypot(data[p * 4]! - F[0]!, data[p * 4 + 1]! - F[1]!, data[p * 4 + 2]! - F[2]!) <
+  const G = [gr / gn, gg / gn, gb / gn];
+  const pareceGlobal = (p: number) =>
+    Math.hypot(data[p * 4]! - G[0]!, data[p * 4 + 1]! - G[1]!, data[p * 4 + 2]! - G[2]!) <
     PARECIDO_AL_FONDO;
+  const pareceLocal =
+    opciones.halo50 === false
+      ? (p: number) =>
+          Math.hypot(
+            data[p * 4]! - F[p * 3]!,
+            data[p * 4 + 1]! - F[p * 3 + 1]!,
+            data[p * 4 + 2]! - F[p * 3 + 2]!,
+          ) < PARECIDO_AL_FONDO
+      : criterioDeHalo(imagen, mascara, F);
+  const pareceFondo = (p: number) => pareceLocal(p) || pareceGlobal(p);
   const salida = [...mascara];
   let frente: number[] = [];
   for (let p = 0; p < N; p += 1) if (mascara[p] !== true) frente.push(p);
@@ -113,7 +145,12 @@ export function sinHalo(
     }
     frente = siguiente;
   }
-  return salida;
+  /* Y LUEGO HACIA ADENTRO. El hueco de la O, de la A, del 8 no se alcanza
+   * desde afuera; `abrirContraformas` decide cuál claro encerrado es
+   * contraforma (sale, con su halo) y cuál es blanco de diseño (se queda). */
+  if (opciones.contraformas === false) return salida;
+  /* Y AL FINAL, las islas sueltas que son fondo (un pliegue, una sombra). */
+  return sinIslasDeFondo(imagen, abrirContraformas(imagen, salida).mascara);
 }
 
 export function compilarVector(
@@ -121,7 +158,7 @@ export function compilarVector(
   opciones: OpcionesDeCompilacion = {},
 ): Compilado {
   const mascara = opciones.quitarFondo
-    ? sinHalo(imagen, separarDelFondo(imagen).mascara)
+    ? sinHalo(imagen, separarDelFondoRobusto(imagen).mascara)
     : undefined;
 
   const trazo = trazar(imagen.data, imagen.width, imagen.height, {

@@ -39,6 +39,13 @@ import {
 } from "@/lib/paquete-arte/sin-vector";
 import { PaginaPdf } from "@/lib/paquete-arte/pdf";
 import { comoDataUrl, metadatosDePng } from "@/lib/paquete-arte/png";
+import {
+  fuenteDelArte,
+  pruebaDeZoom,
+  rgbaDelErpDesdeVector,
+  MARGEN_DEL_ERP_PX,
+} from "@/lib/paquete-arte/salidas";
+import { LADO_DEL_ARCHIVO_DEL_ERP, medidaParaElErp } from "@/lib/formato-para-el-erp";
 import { declaracionDelArte, type EleccionDelArte } from "@/lib/eleccion-del-arte";
 
 /* El paquete que recibe Diseño · de una imagen a una carpeta con la que se
@@ -1074,6 +1081,290 @@ console.log("\n— Sin vector: Lanczos por pasos, centrado, y «no vectorial, es
     "Lanczos por pasos: un borde duro de 8 px sale suave a 64 px",
     grande.width === 64 && grande.height === 64 && niveles.size > 6,
     `${niveles.size} niveles de alfa en un renglón`,
+  );
+}
+
+/* ═══ LAS DOS SALIDAS: el JPG del ERP y el PNG + SVG de Diseño ═══════════════
+ *
+ *  · Las dos salen DEL VECTOR cuando el vector pasó la compuerta (`salidas.ts`).
+ *  · PNG de Diseño: transparente, colores planos exactos (los hilos), margen
+ *    parejo, ≥ 600 ppp y ≥ 4000 px (la regla del módulo es más alta: 1200 ppp
+ *    y 8000 px, `entregable.ts`).
+ *  · JPG del ERP: 350 px de lado mayor, opaco, blanco, margen parejo, sin halo.
+ *  · A 2500 % de zoom el PNG no se pixela más que el vector, o se dice que la
+ *    fuente para zoom es el SVG.
+ *  · Si el vector no es fiel, la fuente para Diseño es el original. */
+{
+  const conLetra = () => {
+    const ancho = 300;
+    const alto = 240;
+    const data = new Uint8ClampedArray(ancho * alto * 4).fill(255);
+    const pintar = (x: number, y: number, c: Color) => {
+      const i = (y * ancho + x) * 4;
+      data[i] = c[0];
+      data[i + 1] = c[1];
+      data[i + 2] = c[2];
+    };
+    for (let y = 0; y < alto; y += 1) {
+      for (let x = 0; x < ancho; x += 1) {
+        const r = Math.hypot(x - 150, y - 100);
+        if (r < 80) pintar(x, y, AZUL);
+        if (r < 52) pintar(x, y, ORO);
+        const enT =
+          (y >= 70 && y < 84 && x >= 125 && x < 175) || (y >= 84 && y < 135 && x >= 143 && x < 157);
+        if (enT) pintar(x, y, AZUL);
+      }
+    }
+    for (let y = 200; y < 224; y += 1) for (let x = 60; x < 240; x += 1) pintar(x, y, ROJO);
+    return { data, width: ancho, height: alto };
+  };
+  const crudo = arteDesdeCompilado(
+    compilarVector(conLetra(), { posicion: null, quitarFondo: true }),
+    {
+      sha256Original: "b".repeat(64),
+      codigoLogotipo: "25377",
+      deteccion: arte.deteccion,
+      fondo: arte.fondo,
+      version: "compilador-arte/1.0.0",
+    },
+  );
+  if (!crudo) throw new Error("el compilador no entregó el vector con letra");
+  const FIEL: ArteVectorial = {
+    ...crudo,
+    fidelidad: { ...crudo.fidelidad, veredicto: "fiel", motivo: "Medido en la prueba." },
+  };
+  const hilos = FIEL.vector.capas.map((c) => c.hex.toLowerCase());
+  const hex = (r: number, g: number, b: number) =>
+    `#${[r, g, b].map((v) => v.toString(16).padStart(2, "0")).join("")}`;
+  const original = { nombre: "original.png", bytes: await codificarPng(emblema(40, 40)) };
+  const t0 = performance.now();
+  const listo = await prepararPaquete({ ...base, arte: FIEL, original });
+  const msPaquete = Math.round(performance.now() - t0);
+  const deAqui = (n: string) => listo.contenidos.find((c) => c.nombre === n)?.bytes;
+  const svg = new TextDecoder().decode(deAqui("logo.svg"));
+  const pngBytes = deAqui("logo-planos.png");
+  const e = listo.paquete.entregables;
+
+  console.log("\n— Salida a Diseño · el PNG sale del vector, transparente, colores planos —");
+  comprobar("hay PNG y declara que salió del vector", !!pngBytes && e?.png?.origen === "vector");
+  comprobar("la fuente para Diseño es el vector (compuerta: fiel)", e?.fuente?.fuente === "vector");
+  const ppp = e?.png?.ppp ?? 0;
+  const mayor = Math.max(e?.png?.anchoPx ?? 0, e?.png?.altoPx ?? 0);
+  comprobar(
+    "≥ 600 ppp a la medida real y ≥ 4000 px de lado mayor",
+    ppp >= 600 && mayor >= 4000,
+    `${e?.png?.anchoPx} × ${e?.png?.altoPx} px, ${ppp} ppp, ${e?.png?.anchoMm} × ${e?.png?.altoMm} mm · paquete en ${msPaquete} ms`,
+  );
+  const img = await decodificarPng(pngBytes ?? new Uint8Array());
+  let transparentes = 0;
+  let parciales = 0;
+  const opacos = new Map<string, number>();
+  let x0 = img.width;
+  let y0 = img.height;
+  let x1 = -1;
+  let y1 = -1;
+  for (let y = 0; y < img.height; y += 1) {
+    for (let x = 0; x < img.width; x += 1) {
+      const i = (y * img.width + x) * 4;
+      const a = img.data[i + 3] ?? 0;
+      if (a === 0) {
+        transparentes += 1;
+        continue;
+      }
+      if (x < x0) x0 = x;
+      if (x > x1) x1 = x;
+      if (y < y0) y0 = y;
+      if (y > y1) y1 = y;
+      if (a === 255) {
+        const h = hex(img.data[i] ?? 0, img.data[i + 1] ?? 0, img.data[i + 2] ?? 0);
+        opacos.set(h, (opacos.get(h) ?? 0) + 1);
+      } else parciales += 1;
+    }
+  }
+  const total = img.width * img.height;
+  comprobar(
+    "fondo transparente",
+    transparentes > 0,
+    `${((100 * transparentes) / total).toFixed(1)} % con alfa 0`,
+  );
+  const ajenos = [...opacos.keys()].filter((h) => !hilos.includes(h));
+  const pixAjenos = ajenos.reduce((s, h) => s + (opacos.get(h) ?? 0), 0);
+  comprobar(
+    "los píxeles opacos son los colores de las capas: ≤ hilos + costura de antialias",
+    pixAjenos / total < 0.001,
+    `${hilos.length} capas (${hilos.join(" ")}); opacos distintos ${opacos.size}, ajenos ${ajenos.length} (${pixAjenos} px, ${((100 * pixAjenos) / total).toFixed(3)} %)`,
+  );
+  comprobar(
+    "el antialias vive sólo en la orilla: < 2 % de píxeles parciales",
+    parciales / total < 0.02,
+    `${parciales} parciales (${((100 * parciales) / total).toFixed(2)} %)`,
+  );
+  const m = [x0, img.width - 1 - x1, y0, img.height - 1 - y1];
+  const esperadoPx = (e?.png?.pxPorMm ?? 0) * (e?.png?.margenMm ?? 0);
+  comprobar(
+    "margen parejo en las cuatro orillas (±2 px) y del tamaño declarado",
+    Math.max(...m) - Math.min(...m) <= 2 && Math.abs(Math.min(...m) - esperadoPx) <= 2,
+    `izq ${m[0]} der ${m[1]} arr ${m[2]} abj ${m[3]} px · declarado ${esperadoPx.toFixed(1)} px`,
+  );
+
+  console.log("\n— Salida a Diseño · el SVG técnico, limpio —");
+  const paths = (svg.match(/<path\b/g) ?? []).length;
+  comprobar(
+    "relleno par-impar",
+    paths > 0 && /fill-rule="evenodd"/.test(svg),
+    `${paths} paths, ${(svg.match(/fill-rule="evenodd"/g) ?? []).length} con evenodd`,
+  );
+  comprobar(
+    "sin capas de antialias: sin trazos, opacidades, filtros, degradados ni bitmaps",
+    !/stroke=|opacity=|<filter|Gradient|<image|transform=/.test(svg),
+  );
+  comprobar(
+    "sin metadatos de terceros (inkscape, sodipodi, adobe, <metadata>, comentarios)",
+    !/inkscape|sodipodi|adobe|illustrator|<metadata|<!--/i.test(svg),
+  );
+  const ds = (svg.match(/\sd="([^"]*)"/g) ?? []).map((s) => s.slice(4, -1)).join(" ");
+  comprobar(
+    "los trazados sólo usan M, L, C, Z absolutos",
+    ds.length > 0 && !/[HVSQTAmlhvcsqtaz]/.test(ds),
+  );
+  const colores = new Set(
+    (svg.match(/fill="(#[0-9a-fA-F]{6})"/g) ?? []).map((s) => s.slice(6, 13).toLowerCase()),
+  );
+  comprobar(
+    "cada capa es un color plano exacto de la paleta",
+    colores.size > 0 && [...colores].every((c) => hilos.includes(c)),
+    [...colores].join(" "),
+  );
+
+  console.log("\n— Salida al ERP · 350 px, opaco, desde el vector, margen parejo, sin halo —");
+  const erp = rgbaDelErpDesdeVector(FIEL.vector.svg);
+  comprobar("el JPG del ERP se pinta desde el vector", erp !== null);
+  if (erp) {
+    const { width: w, height: h, data } = erp.imagen;
+    comprobar(
+      `lado mayor exacto de ${LADO_DEL_ARCHIVO_DEL_ERP} px`,
+      Math.max(w, h) === LADO_DEL_ARCHIVO_DEL_ERP,
+      `${w} × ${h} px a ${erp.pxPorMm.toFixed(2)} px/mm`,
+    );
+    const med = medidaParaElErp(w, h);
+    comprobar(
+      "`medidaParaElErp` no lo cambia: `validarAlta` lo acepta",
+      med.ancho === w && med.alto === h,
+    );
+    const pal: Color[] = hilos.map((c) => [
+      parseInt(c.slice(1, 3), 16),
+      parseInt(c.slice(3, 5), 16),
+      parseInt(c.slice(5, 7), 16),
+    ]);
+    const B: Color = [255, 255, 255];
+    const segs: [Color, Color][] = [];
+    for (const a of pal) segs.push([B, a]);
+    for (const a of pal) for (const b of pal) if (a !== b) segs.push([a, b]);
+    const aSegmento = (p: Color, a: Color, b: Color) => {
+      const ab = [b[0] - a[0], b[1] - a[1], b[2] - a[2]] as const;
+      const ap = [p[0] - a[0], p[1] - a[1], p[2] - a[2]] as const;
+      const l = ab[0] ** 2 + ab[1] ** 2 + ab[2] ** 2 || 1;
+      const t = Math.max(0, Math.min(1, (ap[0] * ab[0] + ap[1] * ab[1] + ap[2] * ab[2]) / l));
+      return Math.hypot(ap[0] - t * ab[0], ap[1] - t * ab[1], ap[2] - t * ab[2]);
+    };
+    let opaco = true;
+    let halo = 0;
+    let ex0 = w;
+    let ey0 = h;
+    let ex1 = -1;
+    let ey1 = -1;
+    for (let y = 0; y < h; y += 1) {
+      for (let x = 0; x < w; x += 1) {
+        const i = (y * w + x) * 4;
+        if (data[i + 3] !== 255) opaco = false;
+        const p: Color = [data[i] ?? 0, data[i + 1] ?? 0, data[i + 2] ?? 0];
+        if (p[0] === 255 && p[1] === 255 && p[2] === 255) continue;
+        if (x < ex0) ex0 = x;
+        if (x > ex1) ex1 = x;
+        if (y < ey0) ey0 = y;
+        if (y > ey1) ey1 = y;
+        /* Blanco, un hilo, o la mezcla de a lo más dos hilos con el blanco (la
+         * orilla donde dos capas y el fondo caen en el mismo píxel). */
+        let dmin = Math.min(...segs.map(([a, b]) => aSegmento(p, a, b)));
+        for (let ia = 0; ia < pal.length && dmin > 12; ia += 1) {
+          for (let ib = ia + 1; ib < pal.length && dmin > 12; ib += 1) {
+            const A = pal[ia] as Color;
+            const Bb = pal[ib] as Color;
+            for (let u = 0; u <= 1.0001 && dmin > 12; u += 0.05) {
+              for (let v = 0; u + v <= 1.0001 && dmin > 12; v += 0.05) {
+                const q = [0, 1, 2].map((k) => u * A[k] + v * Bb[k] + (1 - u - v) * 255);
+                dmin = Math.min(dmin, Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]));
+              }
+            }
+          }
+        }
+        if (dmin > 12) halo += 1;
+      }
+    }
+    comprobar("opaco: alfa 255 en todo el archivo, fondo blanco", opaco);
+    const em = [ex0, w - 1 - ex1, ey0, h - 1 - ey1];
+    comprobar(
+      `margen parejo (±1 px) y ≥ ${MARGEN_DEL_ERP_PX - 1} px: la tinta no se corta ni se corre`,
+      Math.abs((em[0] ?? 0) - (em[1] ?? 0)) <= 1 &&
+        Math.abs((em[2] ?? 0) - (em[3] ?? 0)) <= 1 &&
+        Math.min(...em) >= MARGEN_DEL_ERP_PX - 1,
+      `izq ${em[0]} der ${em[1]} arr ${em[2]} abj ${em[3]} px`,
+    );
+    comprobar(
+      "sin halo: todo píxel es blanco, un hilo o la mezcla de hilos con blanco (±12 RGB)",
+      halo === 0,
+      `${halo} px fuera de la mezcla`,
+    );
+  }
+
+  console.log("\n— La compuerta · un vector no fiel no se entrega como bueno —");
+  const revisar = await prepararPaquete({ ...base, arte: crudo, original });
+  comprobar(
+    "fuente = original cuando la compuerta dice «revisar»",
+    revisar.paquete.entregables?.fuente?.fuente === "original",
+  );
+  comprobar(
+    "y es el PRIMER pendiente, nombrando el original",
+    (revisar.paquete.pendientes[0] ?? "").startsWith(
+      "FUENTE PARA DISEÑO: EL ORIGINAL (original.png)",
+    ),
+    (revisar.paquete.pendientes[0] ?? "").slice(0, 80),
+  );
+  comprobar(
+    "el original va en la carpeta, intacto",
+    revisar.contenidos.some((c) => c.nombre === "original.png" && c.bytes === original.bytes),
+  );
+  comprobar(
+    "el JPG del ERP tampoco sale de un vector no fiel",
+    fuenteDelArte(crudo.fidelidad).fuente === "original",
+  );
+  comprobar(
+    "un vector traído por el cliente (no-aplica) sí es fuente",
+    fuenteDelArte({ ...crudo.fidelidad, veredicto: "no-aplica" }).fuente === "vector",
+  );
+
+  console.log("\n— Zoom extremo · PNG ampliado contra el SVG, ventana 256 × 256 del borde —");
+  const z = pruebaDeZoom(svg, 2500);
+  comprobar(
+    "pecho (8 cm) a 2500 %: el PNG no se pixela más que el vector",
+    z.aguanta,
+    `PNG ${z.pxPngPorMm} px/mm vs pantalla ${z.pxPantallaPorMm} px/mm → ${z.pantallaPorPixelPng} px de pantalla por px; error en orilla ${z.errorEnOrilla} (máx ${z.errorMaximo}, ${z.pixelesDeOrilla} px)`,
+  );
+  const z4 = pruebaDeZoom(svg, 4000);
+  console.log(
+    `   info  pecho a 4000 %: ${z4.pantallaPorPixelPng} px de pantalla por px, error ${z4.errorEnOrilla} → ${z4.aguanta ? "el PNG aguanta" : "el SVG es la fuente"}`,
+  );
+  const grande = svg.replace(
+    /width="([\d.]+)mm" height="([\d.]+)mm"/,
+    (_s, a: string, b: string) => `width="${Number(a) * 4}mm" height="${Number(b) * 4}mm"`,
+  );
+  const lg = leerSvg(grande);
+  const plan = planearResolucion(lg.anchoMm, lg.altoMm);
+  const zg = pruebaDeZoom(grande, 2500);
+  comprobar(
+    "espalda (×4) a 2500 %: el PNG topado a 64 MP ya no aguanta y la prueba lo detecta",
+    !zg.aguanta && plan.topeAplicado,
+    `${plan.anchoPx} × ${plan.altoPx} px (${plan.ppp.toFixed(0)} ppp) → ${zg.pantallaPorPixelPng} px de pantalla por px, error ${zg.errorEnOrilla}: EL SVG ES LA FUENTE PARA ZOOM`,
   );
 }
 

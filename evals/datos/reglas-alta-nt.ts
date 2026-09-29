@@ -34,6 +34,8 @@ import {
   payloadDelAlta,
 } from "@/lib/alta-nt/puerto";
 import { SE_PUEDE_EMPAREJAR } from "@/lib/catalogo-hilos";
+import type { Fidelidad } from "@/lib/arte-vectorial";
+import { imagenDesdeElVector, type CodificarJpg } from "@/lib/alta-nt/imagen";
 import { ELECCION_INICIAL, type Eleccion } from "@/lib/calculo";
 import {
   CALIDAD_JPEG,
@@ -847,6 +849,71 @@ console.log("\n— Lo que llega al servidor se parsea y lo declarado se recalcul
   comprobar(
     "un agente de 80 caracteres no llega a qgenera",
     esPendiente(agenteLargo.parametros.qgenera),
+  );
+}
+
+/* ── El JPG del NT, desde el vector cuando la compuerta lo deja ─────────── */
+{
+  console.log("\n— El JPG del NT: del vector si es fiel, de la foto si no —");
+  const svgFiel =
+    '<svg xmlns="http://www.w3.org/2000/svg" width="80mm" height="40mm" viewBox="0 0 80 40">' +
+    '<path d="M0 0 L80 0 L80 40 L0 40 Z" fill="#C81414"/><path d="M10 10 L30 10 L30 30 L10 30 Z" fill="#FFFFFF"/></svg>';
+  const fiel: Fidelidad = {
+    texto: { estado: "no-concluyente", motivo: "sin OCR" },
+    iouPorColor: 0.97,
+    perceptual: 0.96,
+    veredicto: "fiel",
+    motivo: "El vector coincide con el recorte.",
+  };
+  const conSharp: CodificarJpg = async (rgba) =>
+    (
+      await sharp(Buffer.from(rgba.data), {
+        raw: { width: rgba.width, height: rgba.height, channels: 4 },
+      })
+        .flatten({ background: FONDO_AL_APLANAR })
+        .jpeg({ quality: Math.round(CALIDAD_JPEG * 100) })
+        .toBuffer()
+    ).toString("base64");
+  const desdeVector = await imagenDesdeElVector(svgFiel, fiel, conSharp);
+  const iv = desdeVector.img;
+  const cv = iv ? leerCabecera(Buffer.from(iv.base64, "base64")) : null;
+  comprobar(
+    "con vector fiel, el JPG sale del vector y lo dice",
+    iv?.fuenteDelJpg?.fuente === "vector",
+  );
+  comprobar(
+    "mide 350 de lado mayor, es JPEG opaco de 3 canales",
+    cv?.formato === "jpeg" && cv.componentes === 3 && Math.max(cv.ancho, cv.alto) === 350,
+    cv ? `${cv.ancho} × ${cv.alto}` : "sin imagen",
+  );
+  comprobar(
+    "y validarAlta lo acepta (origen = su medida a 350)",
+    iv != null &&
+      !errores(
+        armarAltaDelLogotipo(
+          entradaDesdeResultado(resultado, { ...ctx, tecnica: "Bordado", imagen: iv }),
+        ),
+      ).some((e) => e.campo === "imagen"),
+  );
+  const noFiel = await imagenDesdeElVector(
+    svgFiel,
+    { ...fiel, veredicto: "revisar", motivo: "IoU bajo." },
+    conSharp,
+  );
+  comprobar(
+    "con fidelidad «revisar» no hay JPG del vector: sale de la foto, con el porqué",
+    noFiel.img === null && /revisar/.test(noFiel.motivo),
+  );
+  const sinVeredicto = await imagenDesdeElVector(svgFiel, null, conSharp);
+  comprobar("sin veredicto de fidelidad, tampoco", sinVeredicto.img === null);
+  const comoDataUrl = await imagenDesdeElVector(
+    `data:image/svg+xml;base64,${Buffer.from(svgFiel).toString("base64")}`,
+    fiel,
+    conSharp,
+  );
+  comprobar(
+    "el SVG en data URL (svgUrl del pipeline) da el mismo tamaño",
+    comoDataUrl.img?.anchoPx === iv?.anchoPx && comoDataUrl.img?.altoPx === iv?.altoPx,
   );
 }
 

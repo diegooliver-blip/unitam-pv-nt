@@ -654,6 +654,8 @@ function Logotipo() {
               <div className="mb-4">
                 <EnvioAlSistema
                   {...(procedencia ? { observacion: notaDeReconstruccion(procedencia) } : {})}
+                  svg={preparado?.svgUrl ?? null}
+                  fidelidad={preparado?.fidelidad ?? null}
                   r={
                     corte
                       ? { ...resultado, anchoCm: corte.anchoCm, altoCm: corte.altoCm }
