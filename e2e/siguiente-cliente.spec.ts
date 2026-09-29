@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { entrar, cobrarLoDeHoy } from "./entrar";
+import { entrar, cobrarLoDeHoy, abrirTalla } from "./entrar";
 
 /* «SIGUIENTE CLIENTE» TIENE QUE LLEVAR AL SIGUIENTE CLIENTE.
  *
@@ -37,10 +37,7 @@ async function pedidoLevantado(page: Page) {
   await page.getByRole("button", { name: /venta de mostrador/i }).click();
 
   await page.locator("img[src*='/prendas/']").first().click();
-  await page
-    .getByLabel(/Cantidad exacta talla/i)
-    .first()
-    .fill("25");
+  await (await abrirTalla(page)).fill("25");
   await page.getByRole("button", { name: "Personalizar", exact: true }).click();
 
   await page.getByText(/este pedido lleva bordado/i).click();

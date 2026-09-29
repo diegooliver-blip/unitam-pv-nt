@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { entrar } from "./entrar";
+import { entrar, abrirTalla } from "./entrar";
 
 /* NADA DEL BORDADO SE ABRE ENCIMA DEL PEDIDO.
  *
@@ -43,10 +43,7 @@ test("el ajuste del bordado pasa dentro del formulario, sin tapar el pedido", as
   await page.getByRole("button", { name: /venta de mostrador/i }).click();
   await page.locator("img[src*='/prendas/']").first().click();
   /* La cantidad por talla ya no son burbujas: es un campo por talla. */
-  await page
-    .getByLabel(/Cantidad exacta talla/i)
-    .first()
-    .fill("1");
+  await (await abrirTalla(page)).fill("1");
   await page.getByRole("button", { name: "Personalizar", exact: true }).click();
   /* «Personalizar» agrega la prenda y abre el estudio con ella. «Al carrito»
    * ya no lo abre: se queda en el catálogo para seguir agregando prendas. */

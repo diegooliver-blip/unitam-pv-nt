@@ -70,3 +70,7 @@ datos-reales/importar/*.csv
 
 # Salidas que generan las evals de vectorizacion (se regeneran al correrlas)
 evals/logos-de-prueba/contraformas/salida/
+
+# Fotos reales de clientes para el entrenamiento del logotipo: NO se suben
+evals/logos-de-prueba/entrenamiento-herramienta-logo/fotos/
+evals/logos-de-prueba/entrenamiento-herramienta-logo/salida/

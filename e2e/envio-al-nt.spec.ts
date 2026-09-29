@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { entrar, cobrarLoDeHoy } from "./entrar";
+import { entrar, cobrarLoDeHoy, abrirTalla } from "./entrar";
 
 /* EL PEDIDO LEVANTADO SE ARMA SOLO PARA EL NT.
  *
@@ -25,10 +25,7 @@ test("tras levantar el pedido, el envío al NT se arma solo y dice que no hay en
   await page.getByRole("button", { name: /venta de mostrador/i }).click();
 
   await page.locator("img[src*='/prendas/']").first().click();
-  await page
-    .getByLabel(/Cantidad exacta talla/i)
-    .first()
-    .fill("25");
+  await (await abrirTalla(page)).fill("25");
   await page.getByRole("button", { name: "Personalizar", exact: true }).click();
   await page.getByText(/este pedido lleva bordado/i).click();
   await page.getByRole("button", { name: "Revisar y cerrar" }).click();

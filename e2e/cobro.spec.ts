@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { entrar, cobrarLoDeHoy } from "./entrar";
+import { entrar, cobrarLoDeHoy, abrirTalla } from "./entrar";
 
 /* R26 y R9 · Lo que se cobra hoy y la fecha acordada, en la pantalla real.
  *
@@ -31,10 +31,7 @@ async function pedidoHastaElCierre(page: Page) {
   await page.locator("img[src*='/prendas/']").first().click();
   /* Veinticinco piezas en un solo gesto: la cantidad por talla ya no son
    * burbujas que suman, es un campo donde se escribe el número. */
-  await page
-    .getByLabel(/Cantidad exacta talla/i)
-    .first()
-    .fill("25");
+  await (await abrirTalla(page)).fill("25");
   await page.getByRole("button", { name: "Personalizar", exact: true }).click();
   /* «Personalizar» agrega la prenda y abre el estudio con ella. «Al carrito»
    * ya no lo abre: se queda en el catálogo para seguir agregando prendas. */

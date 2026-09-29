@@ -530,6 +530,31 @@ function FichaPrenda({
       set(sku, (cant[sku] ?? 0) === valor ? 0 : valor);
     }
   };
+  /* LAS TALLAS SE ELIGEN, LUEGO SE ESCRIBEN. Con la corrida completa (28…52)
+   * trece renglones con su campo obligaban a bajar hasta la 52. Ahora arriba
+   * va una rejilla compacta de tallas y sólo la que se toca despliega su
+   * renglón para la cantidad. Una talla con piezas se queda abierta sola; con
+   * una sola talla (unitalla) el renglón nace abierto. */
+  const [abiertas, setAbiertas] = useState<ReadonlySet<string>>(() =>
+    skus.length === 1 ? new Set([skus[0]!.sku]) : new Set(),
+  );
+  const [recienAbierta, setRecienAbierta] = useState<string | null>(null);
+  const visible = (sku: string) => abiertas.has(sku) || (cant[sku] ?? 0) > 0;
+  const conmutarTalla = (sku: string) => {
+    if (visible(sku)) {
+      setAbiertas((a) => {
+        const b = new Set(a);
+        b.delete(sku);
+        return b;
+      });
+      set(sku, 0);
+      return;
+    }
+    setAbiertas((a) => new Set(a).add(sku));
+    setRecienAbierta(sku);
+    /* «12*polo» en el buscador: la primera talla que se toca se lleva las 12. */
+    if (porAsignar != null && !usado) elegir(sku, porAsignar);
+  };
   const marcadas = skus.filter((s) => (cant[s.sku] ?? 0) > 0);
   const piezas = marcadas.reduce((a, s) => a + (cant[s.sku] ?? 0), 0);
   const prendas = marcadas.reduce((a, s) => a + (cant[s.sku] ?? 0) * s.precio, 0);
@@ -688,159 +713,215 @@ function FichaPrenda({
               </p>
             )}
 
+            {/* LA REJILLA DE TALLAS: compacta, toda a la vista. El precio va
+             * chico debajo de cada talla porque cambia por tramo. */}
+            {skus.length > 1 && (
+              <div
+                role="group"
+                aria-label="Tallas"
+                className="grid grid-cols-[repeat(auto-fill,minmax(64px,1fr))] gap-1.5"
+              >
+                {skus.map((s) => {
+                  const n = cant[s.sku] ?? 0;
+                  const on = visible(s.sku);
+                  return (
+                    <button
+                      key={s.sku}
+                      type="button"
+                      data-testid="chip-talla"
+                      aria-pressed={on}
+                      aria-label={`Talla ${s.talla}${n > 0 ? `, ${n} piezas` : ""}`}
+                      onClick={() => conmutarTalla(s.sku)}
+                      className={`press relative flex min-h-11 flex-col items-center justify-center rounded-lg border px-1 py-1 leading-none transition-colors ${
+                        on
+                          ? "border-primary bg-primary text-primary-foreground"
+                          : "border-border bg-card text-foreground"
+                      }`}
+                    >
+                      <span className="text-sm font-bold">{s.talla}</span>
+                      <span
+                        className={`mt-0.5 text-[9px] tabular-nums ${on ? "text-primary-foreground/80" : "text-muted-foreground"}`}
+                      >
+                        {formatoMXN(s.precio)}
+                      </span>
+                      {n > 0 && (
+                        <span className="absolute -top-1.5 -right-1.5 grid min-w-5 place-items-center rounded-full bg-success px-1 text-[10px] font-bold tabular-nums text-white">
+                          {n}
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+            {skus.length > 1 && !skus.some((s) => visible(s.sku)) && (
+              <p className="mt-2 text-[11px] text-muted-foreground">
+                Toca una talla para escribir cuántas piezas lleva.
+              </p>
+            )}
+
             {/* Sin marco: el tinte de cada renglón marcado ya dice cuál
              * lleva piezas, no hace falta encerrarlas a todas en una caja. */}
-            <ul className="divide-y divide-border">
-              {skus.map((s) => {
-                const n = cant[s.sku] ?? 0;
-                const m = manga[s.sku] ?? "Original";
-                return (
-                  <li
-                    key={s.sku}
-                    className={`transition-colors duration-200 ${n > 0 ? "bg-brand-50/70" : "bg-card"}`}
-                  >
-                    <div className="flex items-center gap-3 px-3 py-2">
-                      <span className="w-16 shrink-0">
-                        <span className="block text-sm leading-none font-bold text-foreground">
-                          {s.talla}
+            <ul className="mt-2 divide-y divide-border">
+              {skus
+                .filter((s) => visible(s.sku))
+                .map((s) => {
+                  const n = cant[s.sku] ?? 0;
+                  const m = manga[s.sku] ?? "Original";
+                  return (
+                    <li
+                      key={s.sku}
+                      className={`transition-colors duration-200 ${n > 0 ? "bg-brand-50/70" : "bg-card"}`}
+                    >
+                      <div className="flex items-center gap-3 px-3 py-2">
+                        <span className="w-16 shrink-0">
+                          <span className="block text-sm leading-none font-bold text-foreground">
+                            {s.talla}
+                          </span>
+                          <span className="block text-[10px] leading-tight text-muted-foreground">
+                            {ETIQUETA.get(s.talla)}
+                          </span>
                         </span>
-                        <span className="block text-[10px] leading-tight text-muted-foreground">
-                          {ETIQUETA.get(s.talla)}
-                        </span>
-                      </span>
-                      <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-0.5">
-                        <span className="text-[11px] tabular-nums text-muted-foreground">
-                          {formatoMXN(s.precio)}
-                        </span>
-                        {/* R1 · La existencia se ve MIENTRAS se captura, no al
-                         * intentar guardar como en el ERP.
-                         *
-                         * El separador va DENTRO de la condición: sin conexión
-                         * al inventario el semáforo no dibuja nada, y un punto
-                         * medio suelto después del precio era basura visual en
-                         * las siete tallas de cada partida. */}
-                        {estadoDeCantidad(n, undefined, null) !== "sin-verificar" && (
-                          <>
-                            <span className="text-[11px] text-muted-foreground/50" aria-hidden>
-                              ·
+                        <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-0.5">
+                          <span className="text-[11px] tabular-nums text-muted-foreground">
+                            {formatoMXN(s.precio)}
+                          </span>
+                          {/* R1 · La existencia se ve MIENTRAS se captura, no al
+                           * intentar guardar como en el ERP.
+                           *
+                           * El separador va DENTRO de la condición: sin conexión
+                           * al inventario el semáforo no dibuja nada, y un punto
+                           * medio suelto después del precio era basura visual en
+                           * las siete tallas de cada partida. */}
+                          {estadoDeCantidad(n, undefined, null) !== "sin-verificar" && (
+                            <>
+                              <span className="text-[11px] text-muted-foreground/50" aria-hidden>
+                                ·
+                              </span>
+                              <SemaforoExistencia estado={estadoDeCantidad(n, undefined, null)} />
+                            </>
+                          )}
+                          {n > 0 && (
+                            <span
+                              key={`${s.sku}-${n}`}
+                              aria-live="polite"
+                              className="flip-num text-[11px] font-bold tabular-nums text-primary"
+                            >
+                              {n} pza{n === 1 ? "" : "s"}
                             </span>
-                            <SemaforoExistencia estado={estadoDeCantidad(n, undefined, null)} />
-                          </>
-                        )}
-                        {n > 0 && (
-                          <span
-                            key={`${s.sku}-${n}`}
-                            aria-live="polite"
-                            className="flip-num text-[11px] font-bold tabular-nums text-primary"
-                          >
-                            {n} pza{n === 1 ? "" : "s"}
+                          )}
+                        </span>
+                      </div>
+
+                      {/* LA CANTIDAD SE ESCRIBE. Antes eran diez burbujas del
+                       * 1 al 10 más un botón "Más de 10" que abría un campo:
+                       * once controles por talla, siete tallas por prenda,
+                       * setenta y siete círculos en la misma pantalla. La ficha
+                       * se leía como un tablero de bingo y la cantidad —el dato
+                       * que de verdad importa— se perdía dentro del ruido.
+                       *
+                       * Queda un solo campo por talla. `inputMode="numeric"`
+                       * abre el teclado grande de la tablet, no el completo, así
+                       * que escribir 3 sigue siendo un toque y un número; y 47,
+                       * que con burbujas era imposible, ahora cuesta lo mismo.
+                       *
+                       * El campo mide 44 px de alto porque es la regla dura de
+                       * área de toque del proyecto: equivocar la cantidad de una
+                       * talla es mandar a bordar piezas de más. */}
+                      <div className="flex flex-wrap items-center gap-2 px-3 pb-2.5">
+                        <label className="flex items-center gap-2">
+                          <span className="text-[11px] font-semibold text-muted-foreground">
+                            Piezas
                           </span>
-                        )}
-                      </span>
-                    </div>
-
-                    {/* LA CANTIDAD SE ESCRIBE. Antes eran diez burbujas del
-                     * 1 al 10 más un botón "Más de 10" que abría un campo:
-                     * once controles por talla, siete tallas por prenda,
-                     * setenta y siete círculos en la misma pantalla. La ficha
-                     * se leía como un tablero de bingo y la cantidad —el dato
-                     * que de verdad importa— se perdía dentro del ruido.
-                     *
-                     * Queda un solo campo por talla. `inputMode="numeric"`
-                     * abre el teclado grande de la tablet, no el completo, así
-                     * que escribir 3 sigue siendo un toque y un número; y 47,
-                     * que con burbujas era imposible, ahora cuesta lo mismo.
-                     *
-                     * El campo mide 44 px de alto porque es la regla dura de
-                     * área de toque del proyecto: equivocar la cantidad de una
-                     * talla es mandar a bordar piezas de más. */}
-                    <div className="flex flex-wrap items-center gap-2 px-3 pb-2.5">
-                      <label className="flex items-center gap-2">
-                        <span className="text-[11px] font-semibold text-muted-foreground">
-                          Piezas
-                        </span>
-                        <input
-                          type="text"
-                          inputMode="numeric"
-                          pattern="[0-9]*"
-                          value={n || ""}
-                          placeholder="0"
-                          onChange={(e) =>
-                            set(s.sku, Number(e.target.value.replace(/\D/g, "")) || 0)
-                          }
-                          onFocus={(e) => e.currentTarget.select()}
-                          aria-label={`Cantidad exacta talla ${s.talla}`}
-                          className={`h-11 w-20 rounded-lg border-2 bg-card px-2 text-center text-base font-bold tabular-nums outline-none focus:border-primary focus:ring-4 focus:ring-ring/20 ${
-                            n > 0
-                              ? "border-primary text-foreground"
-                              : "border-border text-foreground"
-                          }`}
-                        />
-                      </label>
-
-                      {/* EL MULTIPLICADOR SIGUE VIVO. Cuando se tecleó
-                       * "12*polo" en el buscador hay doce piezas esperando
-                       * talla: este es el único atajo que queda, y solo
-                       * aparece mientras esas piezas no se han colocado.
-                       * Es un botón, no una burbuja permanente. */}
-                      {porAsignar != null && !usado && n === 0 && (
-                        <button
-                          type="button"
-                          onClick={() => elegir(s.sku, porAsignar)}
-                          aria-label={`Agregar pieza talla ${s.talla}, cantidad ${porAsignar}`}
-                          className="press min-h-11 rounded-lg border border-primary bg-brand-50 px-3 text-[13px] font-bold tabular-nums text-primary"
-                        >
-                          Poner {porAsignar} aquí
-                        </button>
-                      )}
-
-                      {n > 0 && (
-                        <button
-                          type="button"
-                          onClick={() => set(s.sku, 0)}
-                          aria-label={`Quitar las piezas de la talla ${s.talla}`}
-                          className="press min-h-11 rounded-lg px-2 text-[12px] font-semibold text-muted-foreground underline underline-offset-2"
-                        >
-                          Quitar
-                        </button>
-                      )}
-                    </div>
-
-                    {/* Manga por talla: aparece solo si esa talla lleva piezas */}
-                    {n > 0 && esLarga && (
-                      <div className="flex flex-wrap items-center gap-1.5 px-3 pb-2">
-                        <span className="text-[10px] font-bold tracking-wider text-muted-foreground uppercase">
-                          Manga
-                        </span>
-                        {(["Original", "Corta"] as const).map((op) => (
-                          <button
-                            key={op}
-                            type="button"
-                            onClick={() => setManga((c) => ({ ...c, [s.sku]: op }))}
-                            className={`min-h-11 rounded-md border px-2 text-[11px] font-semibold ${
-                              m === op
-                                ? "border-primary bg-brand-100 text-primary"
-                                : "border-border bg-card text-muted-foreground"
+                          <input
+                            type="text"
+                            inputMode="numeric"
+                            pattern="[0-9]*"
+                            value={n || ""}
+                            placeholder="0"
+                            onChange={(e) =>
+                              set(s.sku, Number(e.target.value.replace(/\D/g, "")) || 0)
+                            }
+                            onFocus={(e) => e.currentTarget.select()}
+                            ref={(el) => {
+                              if (el && recienAbierta === s.sku) {
+                                el.focus();
+                                setRecienAbierta(null);
+                              }
+                            }}
+                            aria-label={`Cantidad exacta talla ${s.talla}`}
+                            className={`h-11 w-20 rounded-lg border-2 bg-card px-2 text-center text-base font-bold tabular-nums outline-none focus:border-primary focus:ring-4 focus:ring-ring/20 ${
+                              n > 0
+                                ? "border-primary text-foreground"
+                                : "border-border text-foreground"
                             }`}
+                          />
+                        </label>
+
+                        {/* EL MULTIPLICADOR SIGUE VIVO. Cuando se tecleó
+                         * "12*polo" en el buscador hay doce piezas esperando
+                         * talla: este es el único atajo que queda, y solo
+                         * aparece mientras esas piezas no se han colocado.
+                         * Es un botón, no una burbuja permanente. */}
+                        {porAsignar != null && !usado && n === 0 && (
+                          <button
+                            type="button"
+                            onClick={() => elegir(s.sku, porAsignar)}
+                            aria-label={`Agregar pieza talla ${s.talla}, cantidad ${porAsignar}`}
+                            className="press min-h-11 rounded-lg border border-primary bg-brand-50 px-3 text-[13px] font-bold tabular-nums text-primary"
                           >
-                            {op === "Original" ? "Larga (fábrica)" : "Recortar a corta"}
+                            Poner {porAsignar} aquí
                           </button>
-                        ))}
-                        {m === "Corta" && veredictoManga?.pideConfirmacion && (
-                          <span className="basis-full text-[10px] leading-snug text-warning-foreground">
-                            {veredictoManga.motivo}
-                          </span>
                         )}
-                        {m === "Corta" && (
-                          <span className="inline-flex items-center gap-1 text-[10px] font-bold text-warning-foreground">
-                            <Scissors className="size-3" />+{formatoMXN(CARGO_RECORTE_MANGA)} × pza
-                          </span>
+
+                        {n > 0 && (
+                          <button
+                            type="button"
+                            onClick={() => conmutarTalla(s.sku)}
+                            aria-label={`Quitar las piezas de la talla ${s.talla}`}
+                            className="press min-h-11 rounded-lg px-2 text-[12px] font-semibold text-muted-foreground underline underline-offset-2"
+                          >
+                            Quitar
+                          </button>
                         )}
                       </div>
-                    )}
-                  </li>
-                );
-              })}
+
+                      {/* Manga por talla: aparece solo si esa talla lleva piezas */}
+                      {n > 0 && esLarga && (
+                        <div className="flex flex-wrap items-center gap-1.5 px-3 pb-2">
+                          <span className="text-[10px] font-bold tracking-wider text-muted-foreground uppercase">
+                            Manga
+                          </span>
+                          {(["Original", "Corta"] as const).map((op) => (
+                            <button
+                              key={op}
+                              type="button"
+                              onClick={() => setManga((c) => ({ ...c, [s.sku]: op }))}
+                              className={`min-h-11 rounded-md border px-2 text-[11px] font-semibold ${
+                                m === op
+                                  ? "border-primary bg-brand-100 text-primary"
+                                  : "border-border bg-card text-muted-foreground"
+                              }`}
+                            >
+                              {op === "Original" ? "Larga (fábrica)" : "Recortar a corta"}
+                            </button>
+                          ))}
+                          {m === "Corta" && veredictoManga?.pideConfirmacion && (
+                            <span className="basis-full text-[10px] leading-snug text-warning-foreground">
+                              {veredictoManga.motivo}
+                            </span>
+                          )}
+                          {m === "Corta" && (
+                            <span className="inline-flex items-center gap-1 text-[10px] font-bold text-warning-foreground">
+                              <Scissors className="size-3" />+{formatoMXN(CARGO_RECORTE_MANGA)} ×
+                              pza
+                            </span>
+                          )}
+                        </div>
+                      )}
+                    </li>
+                  );
+                })}
             </ul>
 
             {/* Sin un solo renglón de talla no hay curva que cargar: los atajos
@@ -859,8 +940,12 @@ function FichaPrenda({
                   type="button"
                   onClick={() =>
                     setCant((c) => {
+                      /* A las tallas elegidas; sin ninguna, a toda la corrida. */
+                      const destino = skus.some((s) => visible(s.sku))
+                        ? skus.filter((s) => visible(s.sku))
+                        : skus;
                       const out = { ...c };
-                      for (const s of skus)
+                      for (const s of destino)
                         out[s.sku] = Math.min(99, (out[s.sku] ?? 0) + (n as number));
                       return out;
                     })
@@ -872,7 +957,10 @@ function FichaPrenda({
               ))}
               <button
                 type="button"
-                onClick={() => setCant({})}
+                onClick={() => {
+                  setCant({});
+                  setAbiertas(new Set());
+                }}
                 className="ml-auto min-h-11 px-2 text-[11px] font-semibold text-muted-foreground"
               >
                 Limpiar

@@ -2,7 +2,7 @@ import { expect, test, type Download, type Page, type TestInfo } from "@playwrig
 import fs from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { entrar, cobrarLoDeHoy } from "./entrar";
+import { entrar, cobrarLoDeHoy, abrirTalla } from "./entrar";
 
 /* ═══════════════════════════════════════════════════════════════════════════
  * EL PAQUETE PARA DISEÑO, DESCARGADO DE VERDAD
@@ -96,10 +96,7 @@ async function clienteYPrenda(page: Page) {
   await page.getByRole("button", { name: /venta de mostrador/i }).click();
 
   await page.locator("img[src*='/prendas/']").first().click();
-  await page
-    .getByLabel(/Cantidad exacta talla/i)
-    .first()
-    .fill("25");
+  await (await abrirTalla(page)).fill("25");
   await page.getByRole("button", { name: "Personalizar", exact: true }).click();
 }
 

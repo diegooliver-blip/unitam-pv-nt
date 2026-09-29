@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { cruzarUmbral, entrar, cobrarLoDeHoy } from "./entrar";
+import { cruzarUmbral, entrar, cobrarLoDeHoy, abrirTalla } from "./entrar";
 
 /* EL CONSENTIMIENTO ES DE UN CLIENTE, NO DE LA TABLET.
  *
@@ -48,10 +48,7 @@ async function hastaElCierreConBordado(page: Page, cliente: string) {
   await page.getByRole("button", { name: /venta de mostrador/i }).click();
 
   await page.locator("img[src*='/prendas/']").first().click();
-  await page
-    .getByLabel(/Cantidad exacta talla/i)
-    .first()
-    .fill("25");
+  await (await abrirTalla(page)).fill("25");
   await page.getByRole("button", { name: "Personalizar", exact: true }).click();
   await expect(page.getByRole("heading", { name: /personaliza el bordado/i })).toBeVisible();
 

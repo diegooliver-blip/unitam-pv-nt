@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { entrar } from "./entrar";
+import { entrar, abrirTalla } from "./entrar";
 
 /* Lo que pasa cuando el cliente sube su logotipo.
  *
@@ -47,10 +47,7 @@ async function hastaElPaso3(page: Page) {
   await page.getByPlaceholder(/Buscar: playera, polo/i).fill("POLO UNITAM");
   await page.locator("img[src*='/prendas/']").first().click();
   /* La cantidad por talla ya no son burbujas: es un campo por talla. */
-  await page
-    .getByLabel(/Cantidad exacta talla/i)
-    .first()
-    .fill("1");
+  await (await abrirTalla(page)).fill("1");
   await page.getByRole("button", { name: "Personalizar", exact: true }).click();
   /* «Personalizar» agrega la prenda y abre el estudio con ella. «Al carrito»
    * ya no lo abre: se queda en el catálogo para seguir agregando prendas. */
@@ -565,10 +562,7 @@ test("una prenda sin posiciones en el catálogo lo dice antes de que nadie firme
   /* Una BATA: el catálogo del ERP no tiene ni una posición para ella. */
   await page.getByPlaceholder(/Buscar: playera, polo/i).fill("BATA");
   await page.locator("img[src*='/prendas/']").first().click();
-  await page
-    .getByLabel(/Cantidad exacta talla/i)
-    .first()
-    .fill("1");
+  await (await abrirTalla(page)).fill("1");
   await page.getByRole("button", { name: "Personalizar", exact: true }).click();
   await expect(page.getByRole("heading", { name: /personaliza el bordado/i })).toBeVisible();
 

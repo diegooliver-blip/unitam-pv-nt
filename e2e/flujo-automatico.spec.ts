@@ -3,7 +3,7 @@ import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { PDFDocument, PDFName, PDFNumber, PDFRawStream } from "pdf-lib";
-import { entrar, cobrarLoDeHoy } from "./entrar";
+import { entrar, cobrarLoDeHoy, abrirTalla } from "./entrar";
 
 /* ═══════════════════════════════════════════════════════════════════════════
  * EL CLIENTE SÓLO SUBE SU LOGO, Y EL SISTEMA HACE TODO
@@ -65,10 +65,7 @@ test("sube la foto, el sistema hace todo, la prenda la lleva y el PDF trae el pr
    * medida al máximo de la posición necesita una posición real. */
   await page.getByPlaceholder(/Buscar: playera, polo/i).fill("POLO UNITAM");
   await page.locator("img[src*='/prendas/']").first().click();
-  await page
-    .getByLabel(/Cantidad exacta talla/i)
-    .first()
-    .fill("1");
+  await (await abrirTalla(page)).fill("1");
   await page.getByRole("button", { name: "Personalizar", exact: true }).click();
   await page.getByTestId("parte-Pecho-izquierdo").click();
   await page.getByTestId("continuar-posiciones").click();

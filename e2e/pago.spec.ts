@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { entrar } from "./entrar";
+import { entrar, abrirTalla } from "./entrar";
 
 /* Formas de pago · Facturas / Venta Mostrador del ERP, en la pantalla real.
  *
@@ -38,10 +38,7 @@ async function pedidoHastaElCierre(page: Page) {
    * El numero importa: estas pruebas cobran 500 y 100 sobre el total, y con una
    * sola pieza el primer pago ya lo cubriria -entonces el segundo se rechaza
    * por cobrar de mas, que es otra regla y se prueba aparte-. */
-  await page
-    .getByLabel(/Cantidad exacta talla/i)
-    .first()
-    .fill("25");
+  await (await abrirTalla(page)).fill("25");
   await page.getByRole("button", { name: "Personalizar", exact: true }).click();
   /* «Personalizar» agrega la prenda y abre el estudio con ella. «Al carrito»
    * ya no lo abre: se queda en el catálogo para seguir agregando prendas. */

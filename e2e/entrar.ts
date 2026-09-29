@@ -100,3 +100,17 @@ export async function pasarPrendas(page: Page): Promise<void> {
   await paso1.getByRole("button", { name: "Seguir", exact: true }).click();
   await expect(page.getByTestId("paso-2")).toHaveAttribute("data-estado", "abierto");
 }
+
+/** LAS TALLAS SE ELIGEN ANTES DE ESCRIBIR. La hoja de la prenda enseña una
+ *  rejilla de tallas (`chip-talla`) y solo la que se toca despliega su campo
+ *  «Cantidad exacta talla …». Toca la talla `indice` si todavía no hay ningún
+ *  campo a la vista, y devuelve el primer campo. Con una sola talla (unitalla)
+ *  el campo ya está abierto y no se toca nada. */
+export async function abrirTalla(page: Page, indice = 0) {
+  const campo = page.getByLabel(/Cantidad exacta talla/i).first();
+  const chips = page.getByTestId("chip-talla");
+  await expect(chips.first().or(campo)).toBeVisible();
+  if ((await campo.count()) === 0 && (await chips.count()) > 0) await chips.nth(indice).click();
+  await expect(campo).toBeVisible();
+  return campo;
+}

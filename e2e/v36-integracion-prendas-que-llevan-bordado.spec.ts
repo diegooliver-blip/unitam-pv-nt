@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { entrar } from "./entrar";
+import { entrar, abrirTalla } from "./entrar";
 
 /* ¿QUÉ PRENDAS VAN A LLEVAR BORDADO? · la primera pregunta del estudio.
  *
@@ -39,12 +39,13 @@ async function alCarrito(page: Page, sku: string, piezas: number) {
   await buscador(page).fill(sku);
   const talla = page.getByLabel(/Cantidad exacta talla/i).first();
   await page.waitForTimeout(900);
-  if ((await talla.count()) === 0) {
+  if ((await talla.count()) === 0 && (await page.getByTestId("chip-talla").count()) === 0) {
     const tarjeta = page.locator("ul.grid > li button").first();
     await expect(tarjeta).toBeVisible();
     await page.waitForTimeout(700);
     await tarjeta.click();
   }
+  await abrirTalla(page);
   await expect(talla).toBeVisible();
   await talla.fill(String(piezas));
   await page.getByRole("button", { name: "Al carrito" }).click();

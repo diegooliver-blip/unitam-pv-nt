@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { entrar } from "./entrar";
+import { entrar, abrirTalla } from "./entrar";
 
 /* Cuántos hilos ve el sistema en un logotipo.
  *
@@ -31,10 +31,7 @@ async function hastaElPaso3(page: Page) {
   await page.getByRole("button", { name: /venta de mostrador/i }).click();
   await page.locator("img[src*='/prendas/']").first().click();
   /* La cantidad por talla ya no son burbujas: es un campo por talla. */
-  await page
-    .getByLabel(/Cantidad exacta talla/i)
-    .first()
-    .fill("1");
+  await (await abrirTalla(page)).fill("1");
   await page.getByRole("button", { name: "Personalizar", exact: true }).click();
   /* «Personalizar» agrega la prenda y abre el estudio con ella. «Al carrito»
    * ya no lo abre: se queda en el catálogo para seguir agregando prendas. */

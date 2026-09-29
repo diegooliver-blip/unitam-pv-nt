@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { entrar, pasarPrendas } from "./entrar";
+import { entrar, pasarPrendas, abrirTalla } from "./entrar";
 
 /* «APLICAR LOGOTIPO A TODAS LAS FAMILIAS» · el interruptor del cierre.
  *
@@ -19,10 +19,11 @@ async function alCarrito(page: Page, sku: string) {
   await buscador(page).fill(sku);
   const talla = page.getByLabel(/Cantidad exacta talla/i).first();
   await page.waitForTimeout(900);
-  if ((await talla.count()) === 0) {
+  if ((await talla.count()) === 0 && (await page.getByTestId("chip-talla").count()) === 0) {
     await page.waitForTimeout(700);
     await page.locator("ul.grid > li button").first().click();
   }
+  await abrirTalla(page);
   await expect(talla).toBeVisible();
   await talla.fill("2");
   await page.getByRole("button", { name: "Al carrito" }).click();

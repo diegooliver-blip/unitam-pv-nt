@@ -1,6 +1,6 @@
 import path from "node:path";
 import { expect, test, type Page } from "@playwright/test";
-import { entrar } from "./entrar";
+import { entrar, abrirTalla } from "./entrar";
 
 /* VARIAS POSICIONES EN LA MISMA PRENDA · cada una con su tamaño, todas a la
  * vista.
@@ -41,10 +41,7 @@ test("tres posiciones, un tamaño cada una, el mismo logotipo y todas en sus vis
   /* Un polo: es la prenda que el catálogo de posiciones del ERP cubre. */
   await page.getByPlaceholder(/Buscar: playera, polo/i).fill("POLO UNITAM");
   await page.locator("img[src*='/prendas/']").first().click();
-  await page
-    .getByLabel(/Cantidad exacta talla/i)
-    .first()
-    .fill("1");
+  await (await abrirTalla(page)).fill("1");
   await page.getByRole("button", { name: "Personalizar", exact: true }).click();
   await expect(page.getByRole("heading", { name: /personaliza el bordado/i })).toBeVisible();
 

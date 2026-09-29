@@ -1,7 +1,7 @@
 import { expect, test, type Locator, type Page, type TestInfo } from "@playwright/test";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { entrar } from "./entrar";
+import { entrar, abrirTalla } from "./entrar";
 
 /* ═══════════════════════════════════════════════════════════════════════════
  * EL CAMINO CORTO ES UN SOLO TOQUE: SUBIR EL LOGO
@@ -87,10 +87,7 @@ async function hastaElArte(page: Page) {
   await page.getByRole("button", { name: /venta de mostrador/i }).click();
 
   await page.locator("img[src*='/prendas/']").first().click();
-  await page
-    .getByLabel(/Cantidad exacta talla/i)
-    .first()
-    .fill("1");
+  await (await abrirTalla(page)).fill("1");
   await page.getByRole("button", { name: "Personalizar", exact: true }).click();
   await expect(page.getByRole("heading", { name: /personaliza el bordado/i })).toBeVisible();
 

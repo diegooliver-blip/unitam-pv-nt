@@ -1,7 +1,7 @@
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { entrar, cobrarLoDeHoy } from "./entrar";
+import { entrar, cobrarLoDeHoy, abrirTalla } from "./entrar";
 
 /* ═══════════════════════════════════════════════════════════════════════════
  * LA ENTREGA A DISEÑO, EN LA PANTALLA DE VERDAD
@@ -60,10 +60,7 @@ async function clienteYPrenda(page: Page, piezas: string) {
   await page.getByRole("button", { name: /venta de mostrador/i }).click();
 
   await page.locator("img[src*='/prendas/']").first().click();
-  await page
-    .getByLabel(/Cantidad exacta talla/i)
-    .first()
-    .fill(piezas);
+  await (await abrirTalla(page)).fill(piezas);
   await page.getByRole("button", { name: "Personalizar", exact: true }).click();
 }
 
