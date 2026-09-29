@@ -118,6 +118,17 @@ export function qgeneraDe(usuarioDeSesion: string | null | undefined): Campo<str
   return conValor(id);
 }
 
+/** Centímetros como los guarda el ERP: truncados a un decimal, sin redondear
+ *  (`00-REPORTE.md:65`). 12.96 → "12.9". */
+export const cmDelErp = (cm: number): string => (Math.trunc(cm * 10 + 1e-9) / 10).toFixed(1);
+
+/** Reescribe el `Usuario` de cada `<Partida>` del contorno. */
+export const conUsuarioEnContorno = (xml: string, usuario: string): string =>
+  xml.replace(
+    /Usuario="[^"]*"/g,
+    `Usuario="${usuario.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;")}"`,
+  );
+
 export function armarAltaDelLogotipo(e: EntradaDelAlta): AltaDeLogotipoNT {
   const medida = e.anchoCm != null && e.altoCm != null;
   const idTamano = medida ? derivarTamano(e.anchoCm!, e.altoCm!, e.tipo) : null;
@@ -171,8 +182,8 @@ export function armarAltaDelLogotipo(e: EntradaDelAlta): AltaDeLogotipoNT {
       idTamano ? NOMBRE_TAMANO_ERP[idTamano] : undefined,
     ),
     agente: pendiente("Falta el catálogo de agentes por sucursal del NT.", usuario || undefined),
-    ancho: conValor(medida ? e.anchoCm!.toFixed(2) : ""),
-    alto: conValor(medida ? e.altoCm!.toFixed(2) : ""),
+    ancho: conValor(medida ? cmDelErp(e.anchoCm!) : ""),
+    alto: conValor(medida ? cmDelErp(e.altoCm!) : ""),
     cve_tipotela: pendiente("Falta el catálogo de telas de muestra del NT."),
     art: pendiente("El par (art, clave) tiene que existir en el catálogo del NT, que no tenemos."),
     num_hilos: conValor(String(e.hilos.length)),
@@ -198,7 +209,12 @@ export function armarAltaDelLogotipo(e: EntradaDelAlta): AltaDeLogotipoNT {
       "Depende del catálogo de posiciones por tipo de prenda del NT (spu_PosicionesPorTipoPrenda_Sel).",
       xmlDePosiciones([]),
     ),
-    xmlContorno: conValor(xmlDeContorno(e.segmentos, "", e.aro ?? 0, usuario)),
+    /* `Usuario` del contorno es el que GENERA (`cve_usuario`, el mismo que
+     * `qgenera`), no el agente: `06-alta-y-uso-en-pedido.md:67`. El servidor
+     * lo vuelve a poner con el usuario de sesión (`entrada.ts`). */
+    xmlContorno: conValor(
+      xmlDeContorno(e.segmentos, "", e.aro ?? 0, (e.usuarioDeSesion ?? "").trim()),
+    ),
   };
 
   const reglasDelErp =

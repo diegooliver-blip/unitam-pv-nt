@@ -3,6 +3,7 @@ import { DocumentoPedido } from "@/components/DocumentoPedido";
 import { Home, Mail, Printer } from "lucide-react";
 import { DescargaPdf } from "@/components/flujo/DescargaPdf";
 import { EntregaADiseno } from "@/components/flujo/EntregaADiseno";
+import { EnvioAlNT } from "@/components/flujo/cierre/EnvioAlNT";
 import { fichasConArte } from "@/components/flujo/ficha-del-pedido";
 import type { EntradaDelPdf } from "@/lib/pdf/entrada";
 import type { AltaDeLogotipoNT } from "@/lib/alta-nt/contrato";
@@ -31,6 +32,7 @@ export function ComprobanteLevantado({
     firma,
     pagos,
     levantado,
+    llaveLevantada,
     setEleccion,
     setPdfGenerado,
   } = usePedido();
@@ -157,6 +159,11 @@ export function ComprobanteLevantado({
           }}
         />
 
+        {/* EL PEDIDO SALE SOLO AL NT: logotipos primero, luego el pedido con
+         * sus claves (`EnvioAlNT`). Va después del nombre del logotipo, que
+         * es lo único que falta teclear para que el alta pase. */}
+        <EnvioAlNT llave={llaveLevantada} conArte={conArte} altasNT={altasNT} />
+
         <div className="entra-escena mt-5 flex flex-wrap gap-2" style={{ ["--i" as string]: "3" }}>
           <button
             type="button"
@@ -207,8 +214,6 @@ export function ComprobanteLevantado({
           className="entra-escena mt-4 text-[11px] leading-snug text-warning-foreground"
           style={{ ["--i" as string]: "4" }}
         >
-          El envío al sistema interno (NT) queda pendiente: el contrato de campos del NT sigue sin
-          confirmar.{" "}
           {levantado?.almacen.durable
             ? "El pedido y su folio ya quedaron guardados en el servidor."
             : "El pedido quedó en el servidor de prueba, que no lo conserva."}

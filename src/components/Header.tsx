@@ -79,7 +79,7 @@ export function Header({
 
   return (
     <header
-      className={`sticky top-0 z-30 border-b backdrop-blur transition-shadow duration-200 ${
+      className={`encabezado-app sticky top-0 z-30 border-b backdrop-blur transition-shadow duration-200 ${
         sobreEscena
           ? "border-[var(--escena-linea)] bg-[color-mix(in_oklab,var(--escena-tinta)_72%,transparent)]"
           : flotante

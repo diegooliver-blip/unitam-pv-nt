@@ -9,6 +9,10 @@ falta para implementarla aqui; **ninguno** significa que se puede hacer ya.
 
 Las que estan marcadas IMPLEMENTADA ya viven en la plataforma.
 
+Contratos hacia el NT: `contrato-logotipo-nt.md` (alta de logotipo), `contrato-pedido-nt.md`
+(los 51 parametros de `spu_Pedidos_Ins_Upd`, el endpoint `POST /pedidos/alta` y sus
+pendientes) y `contrato-existencia.md` (existencias, lectura).
+
 ## Pedidos (13 reglas)
 
 | Regla                                                                                                                                                                                                                                                                                                                                                | Impacto | Qué falta para implementarla                                                                                        | Evidencia                                                                                                                                                                              |

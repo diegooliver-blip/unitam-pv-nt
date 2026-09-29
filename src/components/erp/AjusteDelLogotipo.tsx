@@ -250,7 +250,7 @@ export function AjusteDelLogotipo({
                     aria-pressed={es}
                     data-testid={`lugar-${l.replace(/\s+/g, "-")}`}
                     style={{ ["--i" as string]: String(i) }}
-                    className={`brota touch press min-h-14 rounded-2xl border-2 px-3.5 text-[13px] font-bold transition-colors duration-200 ${
+                    className={`pildora brota touch press min-h-14 rounded-2xl border-2 px-3.5 text-[13px] font-bold transition-colors duration-200 ${
                       es
                         ? "border-azure bg-azure-soft text-foreground"
                         : "border-border bg-card text-muted-foreground"

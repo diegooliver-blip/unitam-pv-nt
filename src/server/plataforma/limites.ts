@@ -155,6 +155,7 @@ export const LIMITES: Readonly<Record<string, ReglaDeLimite>> = {
   estadoDelRelevo: { maximo: 30, ventanaMs: MINUTO },
   pensar: { maximo: 30, ventanaMs: MINUTO },
   enviarAltaAlNT: { maximo: 10, ventanaMs: MINUTO },
+  enviarPedidoAlNT: { maximo: 40, ventanaMs: MINUTO },
   buscarClientesDelERP: { maximo: 90, ventanaMs: MINUTO },
   revisarClaveEnDirectorio: { maximo: 90, ventanaMs: MINUTO },
   buscarLogotipos: { maximo: 90, ventanaMs: MINUTO },

@@ -711,7 +711,7 @@ function Apartado({
   children: React.ReactNode;
 }) {
   return (
-    <section>
+    <section className="apartado-tarjeta">
       <h2 className="flex items-center gap-2.5">
         <span
           aria-hidden

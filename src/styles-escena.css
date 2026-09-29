@@ -475,30 +475,47 @@ html {
  * justo el detalle que delata a una interfaz que imita un objeto sin mirarlo.
  */
 @utility ticket {
-  background-color: #fffdf8;
+  /* Refresh 2026-09-29: el papel deja de ser una caja plana. Arriba lleva el
+   * mismo radio que las tarjetas (16 px) y se alinea con la mesa; abajo
+   * conserva el dentado del recibo, que es lo que lo hace leer como papel. */
+  background-color: color-mix(in oklab, var(--card) 94%, var(--warning));
   color: var(--foreground);
-  border-radius: 0;
-  /* El dentado de arriba y abajo, con el corte hecho por la máscara: así el
-   * papel se recorta de verdad en vez de dibujarse un triangulito encima. */
-  --diente: 11px;
-  padding-block: calc(var(--diente) * 0.7);
+  border-radius: 16px 16px 0 0;
+  --diente: 10px;
+  padding-top: var(--space-4);
+  padding-bottom: calc(var(--diente) * 1.2);
   mask-image:
-    radial-gradient(var(--diente) at 50% 0, #0000 98%, #000 101%) 0 0 / calc(var(--diente) * 2) 100%
-      repeat-x,
     radial-gradient(var(--diente) at 50% 100%, #0000 98%, #000 101%) 0 100% /
-      calc(var(--diente) * 2) 100% repeat-x,
-    linear-gradient(#000 0 0);
-  mask-composite: intersect;
-  -webkit-mask-composite: source-in;
+      calc(var(--diente) * 2) calc(var(--diente) * 2) repeat-x,
+    linear-gradient(#000 0 0) 0 0 / 100% calc(100% - var(--diente)) no-repeat;
+  -webkit-mask-image:
+    radial-gradient(var(--diente) at 50% 100%, #0000 98%, #000 101%) 0 100% /
+      calc(var(--diente) * 2) calc(var(--diente) * 2) repeat-x,
+    linear-gradient(#000 0 0) 0 0 / 100% calc(100% - var(--diente)) no-repeat;
   box-shadow:
-    0 2px 4px rgb(0 0 0 / 14%),
-    0 26px 50px -22px rgb(0 0 0 / 45%);
+    inset 0 1px 0 color-mix(in oklab, white 80%, transparent),
+    0 1px 2px rgb(0 0 0 / 12%),
+    0 12px 24px -12px rgb(0 0 0 / 30%),
+    0 32px 64px -28px rgb(0 0 0 / 45%);
 }
 
 /* La separación entre apartados es una línea de guiones, como el corte de un
- * recibo, no un borde sólido de tarjeta. */
+ * recibo, no un borde sólido de tarjeta. Más fina que antes: es un corte, no
+ * una pared. */
 .ticket-corte {
-  border-top: 1px dashed color-mix(in oklab, var(--foreground) 24%, transparent);
+  border-top: 1px dashed color-mix(in oklab, var(--foreground) 13%, transparent);
+  margin-inline: var(--space-4);
+}
+.ticket-corte > h3,
+.ticket > section > h3 {
+  padding-top: var(--space-6);
+  padding-bottom: var(--space-2);
+  letter-spacing: 0.18em;
+  color: color-mix(in oklab, var(--muted-foreground) 85%, var(--primary));
+}
+.ticket-corte > div,
+.ticket-corte > h3 {
+  margin-inline: calc(var(--space-4) * -1);
 }
 
 @media (prefers-reduced-motion: reduce) {

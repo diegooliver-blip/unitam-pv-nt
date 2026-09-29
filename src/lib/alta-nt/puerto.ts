@@ -150,6 +150,9 @@ export class PuertoHttp implements PuertoNT {
     form.append("Sucursal", a.formularioDeImagen.Sucursal);
     form.append("sucursalLogo", a.formularioDeImagen.sucursalLogo);
     form.append("logosOriginal", a.formularioDeImagen.logosOriginal);
+    /* `NombreLogo` es parte del formulario de la fachada
+     * (`contrato-logotipo-nt.md:98`); la clave aún no existe, va vacío. */
+    form.append("NombreLogo", "");
     if (!esPendiente(a.imagen)) {
       const bytes = bytesDeBase64(a.imagen.valor.base64);
       /* La fachada lo renombra a `{cve_sucursal}\{cve_logo}.jpg` cuando el

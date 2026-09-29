@@ -191,14 +191,14 @@ export function Paso2Prendas({
               }}
               type="button"
               onClick={() => setClase(c.clase)}
-              className={`press relative z-10 min-h-11 rounded-full px-3.5 py-2 text-xs font-bold transition-colors duration-300 ${
+              className={`chip-clase press relative z-10 min-h-11 rounded-full px-3.5 py-2 text-xs font-bold transition-colors duration-300 ${
                 clase === c.clase
                   ? "text-white"
                   : "border border-border bg-card text-muted-foreground"
               }`}
             >
               {c.nombre}
-              <span className="ml-1 opacity-60 tabular-nums">{c.n}</span>
+              <span className="chip-conteo ml-1 opacity-60 tabular-nums">{c.n}</span>
             </button>
           ))}
           <span className="ml-auto text-xs text-muted-foreground tabular-nums">
@@ -274,7 +274,7 @@ export function Paso2Prendas({
           palabra o toca "Todas".
         </p>
       ) : (
-        <ul className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+        <ul className="rejilla-prendas mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
           {visibles.map((m, i) => {
             const foto = fotoDe(m.foto);
             const rango = rangoPrenda(m.sku, lista);
@@ -288,10 +288,10 @@ export function Paso2Prendas({
                   /* Sin marco ni sombra en reposo: la prenda ya va sobre la
                    * hoja, que trae su propio encuadre. La tarjeta solo se
                    * eleva al tocarla (press-card), no antes. */
-                  className="press press-card group flex h-full w-full flex-col overflow-hidden rounded-lg text-left"
+                  className="tarjeta-prenda press press-card group flex h-full w-full flex-col overflow-hidden rounded-lg text-left"
                 >
                   {/* La prenda es lo que se compra: la foto manda. */}
-                  <span className="relative block aspect-[4/5] overflow-hidden bg-secondary">
+                  <span className="tarjeta-prenda-foto relative block aspect-[4/5] overflow-hidden bg-secondary">
                     {foto ? (
                       <img
                         src={foto.mini}
@@ -329,14 +329,14 @@ export function Paso2Prendas({
                       </span>
                     )}
                   </span>
-                  <span className="flex flex-1 flex-col gap-0.5 px-3 py-2.5">
+                  <span className="tarjeta-prenda-info flex flex-1 flex-col gap-0.5 px-3 py-2.5">
                     <span className="line-clamp-2 text-[13px] leading-snug font-medium text-foreground">
                       {m.descripcion}
                     </span>
                     <span className="text-[11px] text-muted-foreground">
                       {m.color || m.genero || "Color sin declarar"}
                     </span>
-                    <span className="mt-auto pt-1 text-[13px] font-semibold text-foreground">
+                    <span className="tarjeta-prenda-precio mt-auto pt-1 text-[13px] font-semibold text-foreground">
                       {!m.cotizable ? (
                         <span className="text-warning-foreground">Sin precio confirmado</span>
                       ) : rango ? (

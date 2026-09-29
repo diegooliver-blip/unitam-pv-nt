@@ -6,7 +6,7 @@ import {
   type AltaDeLogotipoNT,
   type Campo,
 } from "@/lib/alta-nt/contrato";
-import { qgeneraDe } from "@/lib/alta-nt/armar";
+import { conUsuarioEnContorno, qgeneraDe } from "@/lib/alta-nt/armar";
 import { faltaParaSolicitar, type FaltaAlta } from "@/lib/logo-alta";
 import type { Punto, TipoLogotipo } from "@/lib/logo-compilador";
 import { esMostrador } from "@/lib/sat";
@@ -88,7 +88,7 @@ export const EntradaDeAlta = z.strictObject({
       }),
     ),
     formularioDeImagen: z.strictObject({
-      Sucursal: z.string().max(16),
+      Sucursal: z.string().max(15),
       sucursalLogo: z.literal(""),
       NombreLogo: z.null(),
       logosOriginal: z.literal(""),
@@ -166,7 +166,18 @@ export function altaDelServidor(
   /* La estructura ya la comprobó zod y los parámetros son exactamente los del
    * contrato; el contenido lo revisa `validarAlta`. */
   const a = entrada.alta as unknown as AltaDeLogotipoNT;
-  const parametros = { ...a.parametros, qgenera: qgeneraDe(ctx.usuarioId) };
+  const qgenera = qgeneraDe(ctx.usuarioId);
+  const xml = a.parametros.xmlContorno;
+  const parametros = {
+    ...a.parametros,
+    qgenera,
+    /* El contorno lleva el mismo usuario que `qgenera`: lo que declaró el
+     * navegador no cuenta. */
+    xmlContorno:
+      xml && !esPendiente(xml)
+        ? { ...xml, valor: conUsuarioEnContorno(xml.valor, valorDe(qgenera) ?? "") }
+        : xml,
+  };
   const base: AltaDeLogotipoNT = {
     ...a,
     parametros,

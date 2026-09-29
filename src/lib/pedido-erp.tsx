@@ -152,6 +152,9 @@ type Ctx = {
   errorAlLevantar: ErrorLevantar | null;
   /** Lo que contestó el servidor: montos calculados allá, avisos y almacén. */
   levantado: PedidoLevantado | null;
+  /** La llave con la que se levantó `levantado`: la misma sirve para mandarlo
+   *  al NT (`enviarPedidoAlNT`), que lee el pedido GUARDADO por ella. */
+  llaveLevantada: string | null;
   totales: Totales;
   agregarPartida: (p: Omit<Partida, "id" | "grupo" | "express">) => string;
   eliminarPartida: (id: string) => void;
@@ -642,6 +645,7 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
   const [levantando, setLevantando] = useState(false);
   const [errorAlLevantar, setErrorAlLevantar] = useState<ErrorLevantar | null>(null);
   const [levantado, setLevantado] = useState<PedidoLevantado | null>(null);
+  const [llaveLevantada, setLlaveLevantada] = useState<string | null>(null);
   const vuelo = useRef<Promise<ResultadoDeConfirmar> | null>(null);
 
   const confirmar = useCallback((): Promise<ResultadoDeConfirmar> => {
@@ -686,6 +690,7 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
           return r;
         }
         setLevantado(r);
+        setLlaveLevantada(it.llave);
         setFolio(r.folio);
         // Pedido levantado: el borrador ya cumplió y no debe aparecerle al
         // siguiente cliente de esta tablet.
@@ -785,6 +790,7 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
     setPagos([]);
     setFolio(null);
     setLevantado(null);
+    setLlaveLevantada(null);
     setErrorAlLevantar(null);
     intento.current = null;
   }, [olvidarLoFirmado]);
@@ -819,6 +825,7 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
     levantando,
     errorAlLevantar,
     levantado,
+    llaveLevantada,
     totales,
     agregarPartida,
     eliminarPartida,

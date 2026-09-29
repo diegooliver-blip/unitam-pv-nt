@@ -231,7 +231,8 @@ export const FUENTE_DEL_FORMATO = {
  *  —`NuevoTamanoImg` calcula una proporción para CABER—. Así que esto solo
  *  reduce.
  *
- *  Redondea al entero más cercano y nunca baja de 1 px, porque un canvas de 0
+ *  TRUNCA como el ERP (`(int)Math.Floor`, `ManualMedidasEditor.cs:1901-1906`)
+ *  y nunca baja de 1 px, porque un canvas de 0
  *  de ancho lanza y un arte muy apaisado (14.93:1 es la proporción máxima
  *  medida en el arte real) puede dar menos de medio píxel de alto. */
 export function medidaParaElErp(
@@ -245,8 +246,8 @@ export function medidaParaElErp(
   const mayor = Math.max(ancho, alto);
   const escala = mayor > lado ? lado / mayor : 1;
   return {
-    ancho: Math.max(1, Math.round(ancho * escala)),
-    alto: Math.max(1, Math.round(alto * escala)),
+    ancho: Math.max(1, Math.floor(ancho * escala + 1e-9)),
+    alto: Math.max(1, Math.floor(alto * escala + 1e-9)),
     escala,
   };
 }

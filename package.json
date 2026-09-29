@@ -21,6 +21,7 @@
     "datos:probar:variantes": "tsx evals/datos/reglas-variantes.ts",
     "datos:probar:cierre": "tsx evals/datos/reglas-cierre.ts",
     "datos:probar:erp": "tsx evals/datos/reglas-erp-leidas.ts",
+    "datos:probar:pedido-nt": "tsx evals/datos/reglas-erp-pedido-nt.ts",
     "datos:probar:clave": "tsx evals/datos/reglas-clave-cliente.ts",
     "datos:probar:busqueda": "tsx evals/datos/reglas-busqueda-rapida.ts",
     "datos:probar:autorizacion": "tsx evals/datos/reglas-autorizacion.ts",

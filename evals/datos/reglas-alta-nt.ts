@@ -7,6 +7,8 @@ import {
   qgeneraDe,
   xmlDeHilos,
   type ContextoDelAlta,
+  cmDelErp,
+  conUsuarioEnContorno,
 } from "@/lib/alta-nt/armar";
 import {
   CONTRATO_DEL_ALTA,
@@ -282,11 +284,20 @@ comprobar(
     CONTRATO_DEL_ALTA.find((r) => r.campo === "cve_logotipo")!.direccion === "salida",
 );
 comprobar(
-  "ancho y alto con dos decimales, como texto",
+  "ancho y alto con UN decimal, truncado como el ERP (Truncate(x, 1)), como texto",
   !esPendiente(desdeLogotipo.parametros.ancho) &&
-    desdeLogotipo.parametros.ancho.valor === "4.00" &&
+    desdeLogotipo.parametros.ancho.valor === "4.0" &&
     !esPendiente(desdeLogotipo.parametros.alto) &&
-    desdeLogotipo.parametros.alto.valor === "3.00",
+    desdeLogotipo.parametros.alto.valor === "3.0",
+);
+comprobar("12.96 cm viaja como 12.9, nunca 13.0", cmDelErp(12.96) === "12.9");
+comprobar("6.89 cm viaja como 6.8", cmDelErp(6.89) === "6.8");
+comprobar(
+  "el servidor pone el usuario de sesión en el Usuario del contorno",
+  conUsuarioEnContorno(
+    '<Partidas><Partida Usuario="agente x"/><Partida Usuario=""/></Partidas>',
+    "u1",
+  ) === '<Partidas><Partida Usuario="u1"/><Partida Usuario="u1"/></Partidas>',
 );
 comprobar(
   "num_hilos es el CONTEO",

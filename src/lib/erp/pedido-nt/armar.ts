@@ -1,0 +1,323 @@
+import type { RegistroDePedido } from "@/server/pedidos/repositorio";
+import {
+  conValor,
+  pendiente,
+  type Campo,
+  type LogoDelPedido,
+  type ParametrosDelPedido,
+  type PedidoNT,
+  type ValorSql,
+} from "./contrato";
+
+/* ARMAR EL PEDIDO PARA EL NT · RegistroDePedido (+ claves de logo) → PedidoNT.
+ *
+ * Todo lo que se deriva, se deriva; lo demás sale pendiente con su motivo.
+ * LOS MONTOS SALEN SOLO DE `registro.calculado` (lo que recalculó el
+ * servidor), nunca de `registro.solicitud`: la solicitud no trae precios y
+ * `totalMostrado` es evidencia de firma, no un monto a cobrar.
+ *
+ * HUECO DEL ERP, REPORTADO Y NO REPLICADO EN SILENCIO: el SP ya no recalcula
+ * el precio unitario de las partidas —la línea que lo hacía está comentada,
+ *   spu_Pedidos_Ins_Upd.sql:239   set --PrecioUnitario = prc.UOMPRICE,
+ * así que el NT guarda el precio que le mande el cliente de escritorio. Por
+ * eso aquí solo viaja el del servidor. */
+
+/** Clave de logotipo del NT indexada por `llaveDeLogo(bordado)`
+ *  (`referencia::tamano::tipo`), tal como la devolvió el alta
+ *  (`ResultadoAlta.cveLogotipo`). NO por la referencia sola: el mismo arte en
+ *  dos tamaños o dos técnicas son dos altas distintas en el NT. */
+export type ClavesDeLogo = Readonly<Record<string, string>>;
+
+/** Llave de un logotipo del pedido: arte + tamaño + técnica. La tablet agrupa
+ *  así las altas (el mismo arte «chico» en pecho y «grande» en espalda son dos
+ *  logotipos del NT, cada uno con su clave). La referencia es `logo` para el
+ *  catálogo y `logoNombre` (`arte:<huella>`) para arte del cliente. Estable:
+ *  mismos datos, misma llave. */
+export function llaveDeLogo(b: {
+  arteDelCliente: boolean;
+  logo: string;
+  logoNombre: string;
+  tamano: string;
+  tipo: string;
+}): string {
+  const referencia = b.arteDelCliente || !b.logo ? b.logoNombre : b.logo;
+  return `${referencia}::${b.tamano}::${b.tipo}`;
+}
+
+const sn = (b: boolean): "S" | "N" => (b ? "S" : "N");
+const esc = (s: string): string =>
+  s.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+const attrs = (o: Record<string, string | number>): string =>
+  Object.entries(o)
+    .map(([k, v]) => `${k}="${esc(String(v))}"`)
+    .join(" ");
+const r2 = (n: number): number => Math.round(n * 100) / 100;
+
+/* La clave de posición del PV-NT es `linea+sublinea+clave`
+ * (server/pedidos/contrato.ts, EsquemaBordado.posicion); el NT la pide en
+ * tres campos de 2 (spu_Pedidos_Ins_Upd.sql:624-626). */
+const POSICION = /^(\d{2})(\d{2})([A-Z0-9]{2})$/;
+
+/** SKU del NT: clave de 13 + talla de 2 (spu_Pedidos_Ins_Upd.sql:244-245,
+ *  `Clave = substring(SKU, 1, 13)`, `Talla = substring(SKU, 14, 2)`). */
+function skuDelNt(modelo: string, sku: string, talla: string): string | null {
+  const junto = sku.replace(/[-\s]/g, "");
+  if (
+    modelo.length === 13 &&
+    junto.length === 15 &&
+    junto.startsWith(modelo) &&
+    junto.endsWith(talla)
+  ) {
+    return junto;
+  }
+  return null;
+}
+
+export function armarPedidoNT(registro: RegistroDePedido, claves: ClavesDeLogo = {}): PedidoNT {
+  const sol = registro.solicitud;
+  const m = registro.calculado.montos;
+  const e = sol.entrega;
+  const domicilio = e.tipo === "DOMICILIO";
+  const ivaDesglosado = sol.opciones.ivaDesglosado;
+  const tasa = m.tasaIva;
+
+  /* ── Partidas y logotipos, renglón por renglón ─────────────────────────── */
+  const partidas: string[] = [];
+  const logos: LogoDelPedido[] = [];
+  const faltaPartidas: string[] = [];
+  const faltaLogos = new Set<string>();
+  let hayBordado = false;
+  let hayArteNuevo = false;
+
+  for (const rc of registro.calculado.renglones) {
+    const ren = sol.partidas[rc.partidaOrdinal - 1]?.renglones[rc.renglonOrdinal - 1];
+    const bordados = ren?.bordados ?? [];
+    const sku = skuDelNt(rc.modelo, rc.sku, rc.talla);
+    if (!sku) faltaPartidas.push(`«${rc.sku}» no tiene la forma clave(13)+talla(2) del NT`);
+    if (bordados.length > 0) hayBordado = true;
+
+    /* EditorPedido.cs:2066-2082: IVA = pct × cant × precio; con IVA
+     * desglosado PrecioCIVA = 0 e Importe sin IVA; si no, con IVA. El
+     * `decimal.Round` sin decimales de la línea 2077 redondea a PESOS
+     * enteros: se replica tal cual y queda reportado. */
+    const cant = rc.cantidad;
+    const precio = rc.precioUnitario;
+    const iva = r2(tasa * cant * precio);
+    const importe = ivaDesglosado ? r2(precio * cant) : r2(precio * cant * (1 + tasa));
+    const precioCIVA = ivaDesglosado ? 0 : Math.round(precio * (1 + tasa));
+
+    partidas.push(
+      `<Partida ${attrs({
+        POS: rc.partidaOrdinal,
+        SKU: sku ?? "",
+        SkuRelacionado: "",
+        TallaRelacionado: rc.talla,
+        /* Talla nueva: todo de almacén, nada de tienda (EditorPedido.cs:2590-2591). */
+        Tienda: 0,
+        Almacen: cant,
+        ListaPrecios: rc.lista,
+        PrecioUnitario: precio,
+        IVA: iva,
+        Importe: importe,
+        PrecioCIVA: precioCIVA,
+        /* EditorPedido.cs:2056-2063: CostoLogo = suma de precios de los
+         * bordados del renglón; 0 solo si no tiene. Con bordado el valor no se
+         * conoce (ver faltaPartidas abajo) y pPartidas sale pendiente. */
+        CostoLogo: 0,
+        /* EditorPedido.cs:2065-2072: CostoCinta = suma de sus cintas; 0 si no
+         * hay. La tablet no captura cintas: con «incluir cinta» sale pendiente. */
+        CostoCinta: 0,
+        /* El ERP también manda 0: PedidoItemBD.Peso (PedidoItemBD.cs:26, int)
+         * nunca se asigna al armar las partidas (EditorPedido.cs:2045-2087) y
+         * PedidosCRUDRepository.cs:296 lo escribe tal cual. El peso real viaja
+         * aparte, en pPesoCalculado. */
+        Peso: 0,
+        Surtido: 0,
+      })} />`,
+    );
+
+    for (const b of bordados) {
+      const llave = llaveDeLogo(b);
+      if (b.arteDelCliente) hayArteNuevo = true;
+      if (b.modo === "imagen") {
+        /* Catálogo: su clave del NT es `b.logo` si el alta no dio otra. */
+        const cve = claves[llave] ?? (b.arteDelCliente ? null : b.logo || null);
+        if (!logos.some((l) => l.referencia === llave))
+          logos.push({ referencia: llave, cveLogotipo: cve });
+        if (cve == null)
+          faltaLogos.add(
+            `el logotipo «${b.logoNombre || llave}» (${b.tamano}, ${b.tipo}) no tiene clave en el NT: primero el alta del logotipo, luego el pedido`,
+          );
+      }
+      if (!POSICION.test(b.posicion))
+        faltaLogos.add(`la posición «${b.posicion}» no se parte en linea+sublinea+clave`);
+    }
+  }
+
+  if (sol.opciones.incluirCinta)
+    faltaPartidas.push(
+      "CostoCinta por renglón sale de la suma de precios de sus cintas, que la tablet no captura",
+    );
+
+  if (hayBordado) {
+    /* PedidosCRUDRepository.cs:369-383 y EditorPedido.cs:2177-2190: cada
+     * bordado lleva su precio, la clasificación de la prenda (ITMCLSCD) y la
+     * clave de tamaño del catálogo (LG018A…). */
+    faltaLogos.add(
+      "el servidor guarda solo el subtotal de bordados, no el precio de cada bordado (calcular.ts)",
+    );
+    faltaLogos.add("falta la clasificación de la prenda del NT (IV00101.ITMCLSCD) por modelo");
+    faltaLogos.add(
+      "falta el catálogo de tamaños del NT: chico/mediano/grande no es una clave LGxxxx",
+    );
+    faltaPartidas.push(
+      "CostoLogo por renglón sale de la suma de precios de sus bordados, que el servidor no guarda",
+    );
+  }
+
+  const hayTexto = sol.partidas.some((p) =>
+    p.renglones.some((x) => x.bordados.some((b) => b.modo === "texto")),
+  );
+  const hayMangaCorta = sol.partidas.some((p) =>
+    p.renglones.some((x) => x.manga === "Corta" || x.recorte),
+  );
+  const hayExpress = sol.partidas.some((p) => p.express);
+
+  /* ── Campos del encabezado ─────────────────────────────────────────────── */
+  const v = <T extends ValorSql>(x: T): Campo<ValorSql> => conValor(x);
+  const cte = sol.cliente;
+  const direccion = [e.calle, e.numExt, e.numInt, e.colonia, e.codigoPostal, e.municipio, e.estado]
+    .filter((s) => s.trim() !== "")
+    .join(", ");
+  const sinDomicilio = (campo: string) =>
+    pendiente(
+      `Entrega en tienda: falta saber qué manda el ERP en ${campo} cuando no hay domicilio (EditorPedido.cs:2012-2034 copia la dirección tal cual).`,
+    );
+  const deDomicilio = (x: string, campo: string): Campo<ValorSql> =>
+    domicilio ? v(x) : sinDomicilio(campo);
+
+  const parametros: ParametrosDelPedido = {
+    /* spu_Pedidos_Ins_Upd.sql:860: alta nueva = serie y folio en null. */
+    pSerie: v(null),
+    pFolio: v(null),
+    pCve_Sucursal: v(sol.sucursal),
+    pCve_Cte:
+      cte.registrado && cte.clave.trim()
+        ? v(cte.clave.trim())
+        : pendiente(
+            "El cliente no tiene clave en el NT: hay que darlo de alta primero (el SP rechaza cliente vacío, línea 111).",
+          ),
+    /* EditorPedido.cs:1988-1991: solo si hay prospecto; el PV-NT no liga prospectos. */
+    pProspecto: v(0),
+    pAgente: pendiente(
+      "Falta el catálogo de agentes por sucursal: el NT pide Agente.ID (varchar 15), la tablet manda el nombre.",
+      sol.agente || undefined,
+    ),
+    pCve_Usuario: pendiente(
+      "Falta el mapeo usuario de la plataforma → usuario del NT (EditorPedido.cs:2281, usuario.ID).",
+      registro.usuarioId ?? undefined,
+    ),
+    pOrd_Compra: v(cte.ordenCompra),
+    pFechaEnt: e.fechaEntrega ? v(e.fechaEntrega) : pendiente("Sin fecha de entrega capturada."),
+    pCotizacion: v(""),
+    pCve_Entrega: pendiente(
+      "Falta el catálogo de plazos de entrega (spu_PlazoEntregaPedido_Lkp): la tablet no captura PlazoEntrega.Clave.",
+    ),
+    pMontoApartado: v(m.apartado),
+    pSurtirParcial: v(sn(sol.opciones.surtirParcial)),
+    /* PedidosCRUDRepository.cs:32: IVAIncluido = IVADesglosado ? "N" : "S". */
+    pIVAIncluido: v(ivaDesglosado ? "N" : "S"),
+    pPrendasDaniadas: v(sn(sol.opciones.prendasDanadas)),
+    pIncluirCostoLogo: v(sn(sol.opciones.incluirLogo)),
+    pIncluirCostoCinta: v(sn(sol.opciones.incluirCinta)),
+    pSubtotal: v(m.subtotal),
+    pIVA: v(m.iva),
+    pTotal: v(m.total),
+    pMangaCorta: v(sn(sol.opciones.todoMC)),
+    /* UscPedidosEdit.cs:1322-1329: sin el interruptor, false. */
+    pPersonalizaPeso: v("N"),
+    pFletesCalculados: pendiente(
+      "El cálculo de fletes del NT (direccion.Fletes, EditorPedido.cs:2006) no está replicado.",
+    ),
+    pPesoCalculado: pendiente(
+      "Falta el peso por SKU (EditorPedido.cs:2007, TotalPeso): no está en datos-reales.",
+    ),
+    /* Valor por omisión del propio SP (línea 35); el PV-NT no hace envío directo. */
+    pEnvioDirecto: v("N"),
+    pObservaciones: v(sol.observaciones),
+    pDir_entrega: pendiente(
+      "Falta el formato exacto de direccion.ToString() del ERP (EditorPedido.cs:2031).",
+      domicilio ? direccion : undefined,
+    ),
+    pCodigoPostal: deDomicilio(e.codigoPostal, "pCodigoPostal"),
+    pCalle1: deDomicilio(e.calle, "pCalle1"),
+    pCalle2: pendiente(
+      "La tablet no captura Linea2 del domicilio del ERP (PedidosCRUDRepository.cs:49).",
+    ),
+    pNumExt: deDomicilio(e.numExt, "pNumExt"),
+    pNumInt: deDomicilio(e.numInt, "pNumInt"),
+    pCiudad: deDomicilio(e.municipio, "pCiudad"),
+    pColonia: deDomicilio(e.colonia, "pColonia"),
+    pEstado: deDomicilio(e.estado, "pEstado"),
+    pTelefono: deDomicilio(e.telefono, "pTelefono"),
+    pCelular: pendiente(
+      "La tablet no distingue celular de teléfono (PedidosCRUDRepository.cs:56).",
+      cte.telefono || undefined,
+    ),
+    pAtencionA: deDomicilio(e.atencionA, "pAtencionA"),
+    pId_Paqueteria: pendiente(
+      "Falta el catálogo de paqueterías del NT (spu_Pedidos_Paqueteria_Sel): la tablet manda el nombre, el NT el ID tinyint.",
+      e.paqueteria || undefined,
+    ),
+    pRecogeEnSucural: pendiente(
+      "Faltan los valores de direccion.TipoEnvio del ERP (EditorPedido.cs:2033).",
+    ),
+    pPartidas:
+      faltaPartidas.length === 0
+        ? v(`<Partidas>${partidas.join("")}</Partidas>`)
+        : pendiente(`Partidas: ${faltaPartidas.join("; ")}.`),
+    /* PedidosCRUDRepository.cs:74-84: sin nombres no se manda el XML. */
+    pNombres:
+      hayTexto || hayMangaCorta
+        ? pendiente(
+            "Nombres y manga corta: faltan los catálogos de color y letra del NT (ids varchar 4) y la regla «MANGA CORTA» de EditorPedido.cs:2111-2135.",
+          )
+        : v(null),
+    pNombresPartidas:
+      hayTexto || hayMangaCorta
+        ? pendiente("Depende de pNombres (EditorPedido.cs:2137-2163).")
+        : v(null),
+    pLogotipos: !hayBordado ? v(null) : pendiente(`Logotipos: ${[...faltaLogos].join("; ")}.`),
+    /* La tablet no captura cintas por renglón; sin cintas, sin XML (PedidosCRUDRepository.cs:92-96). */
+    pCintas: sol.opciones.incluirCinta
+      ? pendiente("La tablet marca «incluir cinta» pero no captura cintas por renglón.")
+      : v(null),
+    pDigitalizaciones: hayArteNuevo
+      ? pendiente(
+          "Arte nuevo: falta saber si el NT exige la digitalización (SKU DIGIT*) amarrada al logo (spu_Pedidos_Ins_Upd.sql:421-439).",
+        )
+      : v(null),
+    pPedidoComplemento: v(""),
+    /* Valor por omisión del SP (línea 61). */
+    pSucursalEnvia: v(""),
+    pComplementoPropCli: v(0),
+    /* Super Fast no es el «express» de la tablet (cargo de demostración). */
+    pSuperFast: hayExpress
+      ? pendiente(
+          "La partida va «express»: no se sabe si equivale al Super Fast del NT (spu_Pedidos_Ins_Upd.sql:63, 675-729).",
+        )
+      : v("N"),
+    /* Valor por omisión del SP (línea 64). */
+    pRecuperar: v("N"),
+  };
+
+  return {
+    parametros,
+    contexto: {
+      folioPvNt: registro.folio,
+      idempotencia: registro.llaveIdempotencia,
+      sucursal: sol.sucursal,
+      logos,
+    },
+  };
+}

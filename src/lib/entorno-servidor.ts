@@ -39,6 +39,10 @@ export type EntornoServidor = {
    *  opcional) antecede al token en `Authorization`; vacío = el token solo,
    *  que es lo que documenta `contrato-logotipo-nt.md` (§2). */
   nt: { url: string; token: string; esquema: string } | null;
+  /** Endpoint real del pedido en el NT (`POST /pedidos/alta`,
+   *  `contrato-pedido-nt.md`): NT_PEDIDO_URL + NT_PEDIDO_TOKEN, ambos o
+   *  ninguno; NT_PEDIDO_ESQUEMA opcional, igual que el del alta. */
+  ntPedido: { url: string; token: string; esquema: string } | null;
   /** RENO con modelo; sin llave contesta el motor local. */
   openai: { llave: string; modelo: string | undefined } | null;
   /** `AUTH_MODO`: qué hace el servidor con una llamada sin sesión válida.
@@ -166,6 +170,7 @@ function construir(): EntornoServidor {
 
   const sb = par("SUPABASE_URL", "SUPABASE_SERVICE_ROLE_KEY");
   const nt = par("NT_ALTA_URL", "NT_ALTA_TOKEN");
+  const ntPedido = par("NT_PEDIDO_URL", "NT_PEDIDO_TOKEN");
   const llave = leer("OPENAI_API_KEY");
 
   return {
@@ -176,6 +181,13 @@ function construir(): EntornoServidor {
           url: urlValida("NT_ALTA_URL", nt[0]),
           token: nt[1],
           esquema: (leer("NT_ALTA_ESQUEMA") ?? "").trim(),
+        }
+      : null,
+    ntPedido: ntPedido
+      ? {
+          url: urlValida("NT_PEDIDO_URL", ntPedido[0]),
+          token: ntPedido[1],
+          esquema: (leer("NT_PEDIDO_ESQUEMA") ?? "").trim(),
         }
       : null,
     openai: llave ? { llave, modelo: leer("RENO_MODEL") } : null,
@@ -202,6 +214,7 @@ export function requerida<K extends keyof EntornoServidor>(
       supabase: "SUPABASE_URL y SUPABASE_SERVICE_ROLE_KEY",
       supabaseClavePublicable: "SUPABASE_PUBLISHABLE_KEY",
       nt: "NT_ALTA_URL y NT_ALTA_TOKEN",
+      ntPedido: "NT_PEDIDO_URL y NT_PEDIDO_TOKEN",
       openai: "OPENAI_API_KEY",
       authModo: "AUTH_MODO",
       imagenIA: "IMAGEN_IA_PROVEEDOR",
