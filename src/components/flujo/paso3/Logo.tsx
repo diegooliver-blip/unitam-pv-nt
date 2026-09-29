@@ -31,7 +31,7 @@ import {
   type EtapaAutomatica,
 } from "@/components/erp/bordado/portal/automatico/tipos";
 import { AjusteDelBordado } from "@/components/erp/bordado/AjusteDelBordado";
-import { arteConAjuste } from "@/components/flujo/ficha-del-pedido";
+import { arteConAjuste, claveDeArte } from "@/components/flujo/ficha-del-pedido";
 import type { SalidaDelPortal } from "@/components/erp/bordado/portal/PortalDelLogotipo";
 import type { EleccionDelArte } from "@/lib/eleccion-del-arte";
 import type { AvisoDeEtapa, LogotipoPreparado } from "@/lib/vector/preparar-logotipo";
@@ -177,7 +177,7 @@ export function Logo({
 }) {
   /* La sucursal decide la tasa de IVA, y la tasa decide lo que se le dice al
    * cliente que cuesta la digitalización. 16 % nacional, 8 % en frontera. */
-  const { encabezado } = usePedido();
+  const { encabezado, quitarArteDelPedido } = usePedido();
   const sucursalDelPedido = encabezado.sucursal;
   /* La lista del pedido, no una constante: el estudio cotizaba siempre en
    * MENUDEO y enseñaba el monto sin decir de cuál de las cuatro listas reales
@@ -607,13 +607,21 @@ export function Logo({
     if (fondoDelArte) setFondoDelArte(null);
     if (mapaLeido) setMapaLeido(null);
     soltar();
-    if (el.logo || el.logoNombre)
-      onAjusteDelBordado({
+    if (el.logo || el.logoNombre) {
+      const vacio = {
         logo: "",
         logoNombre: "",
         arteDelCliente: false,
         arte: ARTE_SIN_CONTORNO,
-      });
+        generado: false,
+      };
+      onAjusteDelBordado(vacio);
+      /* Y DE TODO EL PEDIDO: las demás posiciones y prendas que llevan este
+       * mismo arte (mismo logotipo en varias posiciones, o «Aplicar a
+       * todas»). Solo el arte que se quita; otro logotipo no se toca. */
+      const este = claveDeArte(el);
+      quitarArteDelPedido((e) => (e.logo || e.logoNombre ? claveDeArte(e) === este : false), vacio);
+    }
   }
 
   /** La vista del camino automático: la estación y, al terminar, el resultado. */

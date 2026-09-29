@@ -171,6 +171,10 @@ type Ctx = {
     soloEsta?: boolean,
   ) => void;
   quitarPosicion: (id: string, sku: string, posicion: string, soloEsta?: boolean) => void;
+  /** «Quitar este arte»: le aplica `parche` a TODA elección del pedido que
+   *  lleve ese arte (`esEste`), en cualquier prenda, talla y posición. Las
+   *  posiciones se quedan; el arte se va de todas. Tira la firma. */
+  quitarArteDelPedido: (esEste: (e: Eleccion) => boolean, parche: Partial<Eleccion>) => void;
   /** Copia el juego de bordados de una talla al resto de la partida. */
   copiarBordadosA: (id: string, desdeSku: string, haciaSkus: string[]) => void;
   /** Marca si una partida lleva bordado. Desmarcar quita sus bordados. */
@@ -433,6 +437,33 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
               }
             : p,
         ),
+      );
+      setFirma(null);
+    },
+    [],
+  );
+
+  /* QUITAR ESTE ARTE, DE TODO EL PEDIDO. Antes se quitaba solo de la posición
+   * abierta: con el mismo logotipo en otras posiciones, o copiado a otras
+   * prendas con «Aplicar a todas», el arte seguía ahí y «Pagar» lo volvía a
+   * repartir a la prenda vaciada. Se veía como un botón que no hacía nada. */
+  const quitarArteDelPedido = useCallback(
+    (esEste: (e: Eleccion) => boolean, parche: Partial<Eleccion>) => {
+      setPartidas((ps) =>
+        ps.map((p) => {
+          let toco = false;
+          const renglones = p.renglones.map((r) => {
+            const elecciones = Object.fromEntries(
+              Object.entries(r.elecciones).map(([k, e]) => {
+                if (!esEste(e)) return [k, e];
+                toco = true;
+                return [k, { ...e, ...parche }];
+              }),
+            );
+            return toco ? { ...r, elecciones } : r;
+          });
+          return toco ? { ...p, renglones } : p;
+        }),
       );
       setFirma(null);
     },
@@ -836,6 +867,7 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
     cambiarMangaDeRenglon,
     setEleccion,
     quitarPosicion,
+    quitarArteDelPedido,
     copiarBordadosA,
     marcarBordado,
     aplicarBordadoATodas,
