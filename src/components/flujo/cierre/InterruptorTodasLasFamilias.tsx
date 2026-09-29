@@ -7,18 +7,17 @@ import { llevaBordado, origenDelBordado, type RepartoPorFamilia } from "@/lib/bo
  *
  * No trae lógica propia de copia: ENCENDER llama a `aplicarBordadoATodas` del
  * store, que usa `replicarBordado` (`bordado-para-todas.ts`, commit a6d6219):
- * mismo diseño, posiciones adaptadas por familia, la familia del origen
- * hereda su «generado» y las otras quedan por verificar. Solo toca las
- * prendas YA marcadas con bordado; no marca ninguna.
+ * el mismo logotipo en las mismas posiciones en TODAS las prendas del
+ * carrito, de cualquier familia, y todas heredan el «generado» del origen. Lo
+ * que el catálogo de una prenda no confirma se avisa, no se bloquea.
  *
  * APAGAR quita solo lo que puso el interruptor: al encender se guarda cómo
- * estaba cada prenda marcada (salvo el origen) y al apagar se le devuelve ese
- * juego. Quitar bordados tira la firma (`marcarBordado(id, false)`), igual que
+ * estaba cada prenda (salvo el origen) y al apagar se le devuelve ese juego. Quitar bordados tira la firma (`marcarBordado(id, false)`), igual que
  * cualquier otro cambio de bordado.
  *
  * El estado del interruptor NO es un booleano guardado: se lee del pedido.
- * Está encendido si todas las marcadas que admiten una posición llevan el
- * mismo diseño que el origen. Así refleja lo que de verdad va a bordarse.
+ * Está encendido si todas las prendas llevan bordado con el mismo diseño que
+ * el origen. Así refleja lo que de verdad va a bordarse.
  *
  * Ninguno de los 6 toques se toca: no consiente, no genera, no firma. */
 
@@ -39,10 +38,13 @@ function disenosDe(p: Partida): Set<string> {
   return new Set(bordadosDe(conPiezas).map(disenoDe));
 }
 
-const NOTA: Partial<Record<RepartoPorFamilia["como"], string>> = {
-  adaptadas: "solo",
-  "sin-posicion": "sin posición del catálogo · consulta a Bordados",
-};
+/** Lo que se avisa por familia después de encender. No bloquea nada. */
+const avisoDe = (x: RepartoPorFamilia): string | null =>
+  x.posicionSinValidar
+    ? "mismo logotipo y posiciones · posición sin confirmar en su catálogo, la confirma Bordados"
+    : x.como === "adaptadas"
+      ? `solo ${x.posiciones.join(", ")}`
+      : null;
 
 export function InterruptorTodasLasFamilias() {
   const { partidas, folio, aplicarBordadoATodas, marcarBordado, actualizarPartida } = usePedido();
@@ -54,30 +56,28 @@ export function InterruptorTodasLasFamilias() {
   };
 
   const origen = origenDelBordado(partidas);
-  const marcadas = partidas.filter(llevaBordado);
-  if (folio || !origen || marcadas.length < 2) return null;
+  /* A TODAS LAS PRENDAS DEL CARRITO, no solo a las marcadas: basta con que
+   * haya un bordado ya hecho y otra prenda en el pedido. */
+  if (folio || !origen || partidas.length < 2) return null;
 
   const disenoOrigen = [...disenosDe(origen)].join("|");
   const sinPosicion = new Set(memoria?.sinPosicion ?? []);
-  const encendido = marcadas
+  const encendido = partidas
     .filter((p) => !sinPosicion.has(p.id))
-    .every((p) => [...disenosDe(p)].join("|") === disenoOrigen);
+    .every((p) => llevaBordado(p) && [...disenosDe(p)].join("|") === disenoOrigen);
 
   const encender = () => {
     const fotos: Record<string, Foto> = {};
-    for (const p of marcadas) {
+    for (const p of partidas) {
       if (p.id === origen.id) continue;
       fotos[p.id] = {
         llevaBordado: p.llevaBordado,
         elecciones: Object.fromEntries(p.renglones.map((r) => [r.sku, r.elecciones])),
       };
     }
-    const r = aplicarBordadoATodas(origen.id);
+    const r = aplicarBordadoATodas(origen.id, { todasLasPrendas: true });
     setReparto(r);
-    setMemoria({
-      fotos,
-      sinPosicion: r.filter((x) => x.como === "sin-posicion").flatMap((x) => x.partidas),
-    });
+    setMemoria({ fotos, sinPosicion: [] });
   };
 
   const apagar = () => {
@@ -96,7 +96,7 @@ export function InterruptorTodasLasFamilias() {
   };
 
   const sinQueQuitar = encendido && !memoria;
-  const avisos = (reparto ?? []).filter((x) => NOTA[x.como]);
+  const avisos = (reparto ?? []).filter((x) => avisoDe(x));
 
   return (
     <div className="flex shrink-0 flex-col items-end gap-1">
@@ -135,8 +135,7 @@ export function InterruptorTodasLasFamilias() {
             data-testid="familia-sin-posicion"
             className="max-w-60 text-right text-[11px] leading-snug text-warning-foreground"
           >
-            {x.familia.nombre}:{" "}
-            {x.como === "adaptadas" ? `solo ${x.posiciones.join(", ")}` : NOTA[x.como]}
+            {x.familia.nombre}: {avisoDe(x)}
           </p>
         ))}
     </div>

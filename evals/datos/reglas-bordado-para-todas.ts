@@ -136,11 +136,21 @@ console.log("\nEl mismo bordado para todas");
     "el origen sigue generado después de aplicar",
     Object.values(nuevas[0]!.renglones[0]!.elecciones).every((e) => e.generado),
   );
+  /* DECISIÓN DEL NEGOCIO (2026-09-29): el mismo logotipo va a TODAS las
+   * prendas. La bata sin catálogo recibe las mismas posiciones, lista, y se
+   * avisa que su posición no está confirmada (antes quedaba sin bordado). */
+  const rBata = reparto.find((r) => r.familia.clase === "PT_BATA");
   comprobar(
-    "la bata sin catálogo de posiciones no hereda las del origen (el NT la bloquea)",
-    Object.keys(o!.renglones[0]!.elecciones).length === 0 &&
-      reparto.find((r) => r.familia.clase === "PT_BATA")?.como === "sin-posicion",
+    "la bata sin catálogo recibe las mismas posiciones del origen",
+    Object.keys(o!.renglones[0]!.elecciones).sort().join() === [pecho, espalda].sort().join() &&
+      rBata?.como === "misma-posicion",
   );
+  comprobar(
+    "y queda lista (generada), sin «verifica este bordado»",
+    Object.values(o!.renglones[0]!.elecciones).every((e) => e.generado) &&
+      !porVerificar(nuevas).some((p) => p.id === o!.id),
+  );
+  comprobar("y se avisa que su posición está sin confirmar", rBata?.posicionSinValidar === true);
   comprobar("la no marcada no se toca", l === lisa);
   comprobar("el reparto dice una línea por familia marcada", reparto.length === 2);
   comprobar(
@@ -151,8 +161,8 @@ console.log("\nEl mismo bordado para todas");
 
 console.log("\nOtra familia queda por verificar; origen sin generar no hereda");
 {
-  /* Un polo con catálogo SÍ tiene la espalda: recibe la posición, pero en otra
-   * prenda —vista previa que el cliente no ha visto—, así que no hereda. */
+  /* Un polo con catálogo SÍ tiene la espalda: recibe la posición y, como es el
+   * mismo logotipo ya generado, queda listo (decisión del negocio 2026-09-29). */
   const polo = PRENDAS.find(
     (p) =>
       posicionesDeLaPrenda(p.sku, { soloBordado: true }).origen === "catalogo-de-la-prenda" &&
@@ -168,17 +178,16 @@ console.log("\nOtra familia queda por verificar; origen sin generar no hereda");
     const o = nuevas[2]!;
     const r = reparto.find((x) => x.partidas.includes(otra.id));
     comprobar(
-      "la de otra familia recibe la posición sin generar",
+      "la de otra familia recibe la posición ya generada",
       Object.keys(o.renglones[0]!.elecciones).join() === espalda &&
-        Object.values(o.renglones[0]!.elecciones).every((e) => !e.generado),
+        Object.values(o.renglones[0]!.elecciones).every((e) => e.generado),
     );
-    comprobar("el reparto la declara por verificar", r?.heredaGenerado === false);
+    comprobar("el reparto la declara heredada", r?.heredaGenerado === true);
     comprobar(
-      "solo ella queda «Verifica este bordado»",
-      porVerificar(nuevas)
-        .map((p) => p.id)
-        .join() === otra.id,
+      "su catálogo confirma la espalda: sin aviso de posición",
+      r?.posicionSinValidar === false,
     );
+    comprobar("nadie queda «Verifica este bordado»", porVerificar(nuevas).length === 0);
 
     /* Candado 1: sin generar el origen, ninguna copia nace generada. */
     const crudo = partida(corta[0]!, { [espalda]: { ...logo, generado: false } });
@@ -282,19 +291,47 @@ console.log("\nSin posición en el catálogo de la prenda, no se hereda ni se in
     const destino = marcarBordadoEn(partida(polo), true);
     const { partidas: nuevas, reparto } = replicarBordado([origen, destino], origen.id);
     const r = reparto.find((x) => x.partidas.includes(destino.id));
+    /* El NT busca la posición exacta por tipo de prenda y la rechazaría: por
+     * eso se AVISA. Pero el pedido ya no deja al polo sin bordado. */
     comprobar(
-      "el polo queda sin posición (no hereda la de la bata ni la de por omisión)",
-      Object.keys(nuevas[1]!.renglones[0]!.elecciones).length === 0,
+      "el polo recibe el mismo logotipo en las mismas posiciones",
+      Object.keys(nuevas[1]!.renglones[0]!.elecciones).sort().join() ===
+        [pecho, derecho].sort().join(),
     );
     comprobar(
-      "el reparto lo declara «sin posición»",
-      r?.como === "sin-posicion" && r.posiciones.length === 0,
+      "el reparto lo declara «misma posición» y sin confirmar en su catálogo",
+      r?.como === "misma-posicion" && r.posicionSinValidar === true,
     );
     comprobar(
-      "y el polo sigue marcado como pendiente de bordado",
-      marcadasSinBordado(nuevas).some((p) => p.id === destino.id),
+      "y el polo ya no queda pendiente de bordado",
+      !marcadasSinBordado(nuevas).some((p) => p.id === destino.id),
     );
   }
+}
+
+console.log("\nPagar llena solo las vacías (soloVacias)");
+{
+  /* «Pagar ahora» con un bordado generado y prendas marcadas sin bordado: las
+   * vacías reciben el logotipo del origen; una que ya lleva OTRO logotipo no se
+   * pisa (`routes/index.tsx`, `pagar`). */
+  const origen = partida(corta[0]!, { [pecho]: logo });
+  const otroLogo = { ...logo, logo: "PEMEX", logoNombre: "PEMEX" };
+  const conSuyo = partida(corta[1]!, { [espalda]: otroLogo });
+  const vacia = marcarBordadoEn(partida(bata), true);
+  const { partidas: nuevas } = replicarBordado([origen, conSuyo, vacia], origen.id, {
+    soloVacias: true,
+  });
+  comprobar(
+    "la que ya llevaba otro logotipo lo conserva",
+    Object.values(nuevas[1]!.renglones[0]!.elecciones).every((e) => e.logo === "PEMEX"),
+  );
+  comprobar(
+    "la vacía recibe el logotipo del origen, lista",
+    Object.values(nuevas[2]!.renglones[0]!.elecciones).length > 0 &&
+      Object.values(nuevas[2]!.renglones[0]!.elecciones).every(
+        (e) => e.logo === "IMSS" && e.generado,
+      ),
+  );
 }
 
 console.log("\nSin origen no se copia nada");

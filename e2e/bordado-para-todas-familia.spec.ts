@@ -1,12 +1,13 @@
 import { expect, test, type Page } from "@playwright/test";
-import { entrar, cobrarLoDeHoy } from "./entrar";
+import { entrar, cobrarLoDeHoy, pasarPrendas } from "./entrar";
 
 /* «APLICAR BORDADO A TODAS LAS FAMILIAS» · lo que se hereda y lo que no.
  *
  * Dentro de la familia del origen (misma clasificación ERP y misma manga) la
  * copia es la misma vista previa que el cliente ya vio: hereda el «generado»
  * y «Pagar ahora» va directo al cierre, sin volver al estudio. Una prenda de
- * otra familia queda «Verifica este bordado» y «Pagar ahora» lleva al estudio.
+ * otra familia recibe el MISMO logotipo en las MISMAS posiciones y también
+ * queda lista: ya no hay «Verifica este bordado».
  * La firma sigue en el cierre, sobre todo el pedido. Ver
  * `src/lib/bordado-para-todas.ts`. */
 
@@ -61,6 +62,7 @@ async function bordarGenerarYAplicar(page: Page, parte: string) {
   await page.getByRole("button", { name: /Ver carrito y continuar/i }).click();
   await carrito(page).getByRole("radio", { name: "Lleva bordado" }).nth(0).click();
   await expect(estudio(page)).toBeVisible();
+  await pasarPrendas(page);
   await page.getByTestId(`parte-${parte}`).click();
   await page.getByTestId("continuar-posiciones").click();
   await page.getByRole("button", { name: "Un texto" }).click();
@@ -124,7 +126,9 @@ test("misma familia: se genera una vez, se aplica a todas y se paga sin volver a
   await firmarYLevantar(page);
 });
 
-test("otra familia: queda «Verifica este bordado» y pagar lleva al estudio", async ({ page }) => {
+test("otra familia: recibe el mismo bordado, sin «Verifica este bordado», y se paga sin volver al estudio", async ({
+  page,
+}) => {
   await clienteNuevo(page);
   await alCarrito(page, CAMISAS[0], 2);
   await alCarrito(page, CAMISAS[1], 2);
@@ -132,20 +136,13 @@ test("otra familia: queda «Verifica este bordado» y pagar lleva al estudio", a
 
   await bordarGenerarYAplicar(page, "Espalda");
   const hoja = carrito(page);
+  /* El polo —otra familia— lleva el mismo logotipo en la misma posición. */
   await expect(hoja.getByText(`3 de 3 prendas llevan bordado`)).toBeVisible();
-  /* Solo el polo —otra familia— pide verificarse, con su botón al estudio. */
-  const verifica = hoja.getByTestId("verifica-este-bordado");
-  await expect(verifica).toHaveCount(1);
-  await expect(verifica).toContainText("Verifica este bordado");
-  await expect(verifica.getByRole("button", { name: "Verificar en el estudio" })).toBeVisible();
+  await expect(hoja.getByText("Falta definir el bordado")).toHaveCount(0);
+  await expect(hoja.getByTestId("verifica-este-bordado")).toHaveCount(0);
 
-  /* «Pagar ahora» no se salta la vista previa del polo: va al estudio. */
+  /* «Pagar ahora» llega a Revisa y cierra, sin pasar por el estudio. */
   await hoja.getByRole("button", { name: "Pagar ahora" }).click();
-  await expect(estudio(page)).toBeVisible();
-  await page.getByRole("button", { name: /GENERAR MI BORDADO/i }).click();
-  await expect(page.getByRole("heading", { name: /as[ií] van a quedar/i })).toBeVisible({
-    timeout: 20_000,
-  });
-  await page.getByRole("button", { name: /Ver desglose y firmar/i }).click();
   await expect(cierre(page)).toBeVisible();
+  await expect(estudio(page)).toHaveCount(0);
 });

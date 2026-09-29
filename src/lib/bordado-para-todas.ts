@@ -155,11 +155,15 @@ export type RepartoPorFamilia = {
   partidas: string[];
   posiciones: string[];
   /** De dónde salieron las posiciones de esta familia. */
-  como: "del-origen" | "de-la-familia" | "adaptadas" | "sin-posicion";
+  como: "del-origen" | "de-la-familia" | "adaptadas" | "misma-posicion";
+  /** Alguna posición no está confirmada en el catálogo de posiciones de
+   *  esta prenda (o la prenda no tiene catálogo cargado). NO bloquea: el
+   *  logotipo se aplica igual; se avisa para que Bordados lo confirme. */
+  posicionSinValidar: boolean;
   /** La medida no está verificada contra el catálogo de esta prenda. */
   medidaSinVerificar: boolean;
-  /** Quedan generadas sin volver al estudio: misma familia que un origen ya
-   *  generado. Si es `false` y hay posiciones, hay que verificarlas. */
+  /** Quedan generadas sin volver al estudio: el origen ya se generó y es el
+   *  mismo logotipo. Si es `false`, falta generar el origen. */
   heredaGenerado: boolean;
 };
 
@@ -198,7 +202,11 @@ export function porVerificar(partidas: readonly Partida[]): Partida[] {
 
 /** Aplica el bordado de `origenId` a todas las partidas marcadas con bordado,
  *  adaptando las posiciones por familia. Las no marcadas no se tocan. */
-export function replicarBordado(partidas: readonly Partida[], origenId: string): BordadoReplicado {
+export function replicarBordado(
+  partidas: readonly Partida[],
+  origenId: string,
+  opciones: { soloVacias?: boolean } = {},
+): BordadoReplicado {
   const origen = partidas.find((p) => p.id === origenId);
   const juego = origen ? juegoDe(origen) : null;
   if (!origen || !juego) return { partidas: [...partidas], reparto: [] };
@@ -214,6 +222,7 @@ export function replicarBordado(partidas: readonly Partida[], origenId: string):
     const marcadas = g.partidas.filter(llevaBordado);
     if (marcadas.length === 0) continue;
     let como: RepartoPorFamilia["como"];
+    let sinValidar = false;
     let destino: Record<string, Eleccion>;
 
     if (g.familia.clave === famOrigen) {
@@ -228,28 +237,27 @@ export function replicarBordado(partidas: readonly Partida[], origenId: string):
           Object.keys(propio).map((clave) => [clave, { ...(juego[clave] ?? principal) }]),
         );
       } else {
+        /* EL MISMO LOGOTIPO EN LAS MISMAS POSICIONES, en cualquier familia
+         * (decisión del negocio, 2026-09-29: «debería aplicarse el bordado del
+         * mismo logotipo a todas las prendas»). Las claves de posición de la
+         * vista previa son las mismas en todas las familias. Lo que NO se sabe
+         * —la prenda no tiene catálogo de posiciones del ERP cargado, o su
+         * catálogo no trae alguna de estas— se dice en pantalla y queda para
+         * que Bordados lo confirme; ya no deja la prenda sin bordado. */
         const muestra = marcadas[0]!;
-        const conCatalogo = posicionesDeLaPrenda(muestra.modelo, { soloBordado: true }).origen;
-        const quedan =
-          conCatalogo === "catalogo-de-la-prenda"
-            ? Object.keys(juego).filter(
-                (clave) =>
-                  posicionesQueNoCaben({ sku: muestra.modelo, clase: g.familia.clase }, [
-                    { clavePosicion: clave },
-                  ]).length === 0,
-              )
-            : /* Sin catálogo de posiciones cargado no hay de dónde validar: el NT
-               * bloquea el guardado, así que aquí tampoco se hereda nada. */
-              [];
-        if (quedan.length > 0) {
-          como = quedan.length === Object.keys(juego).length ? "del-origen" : "adaptadas";
-          destino = Object.fromEntries(quedan.map((c) => [c, { ...juego[c]! }]));
-        } else {
-          /* Ninguna posición del origen existe en esta prenda: se declara, no
-           * se rellena. Queda marcada y sin bordado, y el pendiente lo dice. */
-          como = "sin-posicion";
-          destino = {};
-        }
+        const conCatalogo =
+          posicionesDeLaPrenda(muestra.modelo, { soloBordado: true }).origen ===
+          "catalogo-de-la-prenda";
+        sinValidar =
+          !conCatalogo ||
+          Object.keys(juego).some(
+            (clave) =>
+              posicionesQueNoCaben({ sku: muestra.modelo, clase: g.familia.clase }, [
+                { clavePosicion: clave },
+              ]).length > 0,
+          );
+        como = "misma-posicion";
+        destino = Object.fromEntries(Object.entries(juego).map(([c, e]) => [c, { ...e }]));
       }
     }
     juegoPorFamilia.set(g.familia.clave, destino);
@@ -258,20 +266,27 @@ export function replicarBordado(partidas: readonly Partida[], origenId: string):
       partidas: marcadas.map((p) => p.id),
       posiciones: Object.keys(destino).map(nombrePos),
       como,
+      posicionSinValidar: sinValidar,
       medidaSinVerificar: marcadas.some(
         (p) => posicionesDeLaPrenda(p.modelo, { soloBordado: true }).medidaSinVerificar,
       ),
-      heredaGenerado: heredable && g.familia.clave === famOrigen,
+      heredaGenerado: heredable,
     });
   }
 
   const nuevas = partidas.map((p) => {
     if (!llevaBordado(p)) return p;
+    /* `soloVacias`: llenar las marcadas que no tienen bordado, sin pisar una
+     * que ya lleva el suyo (otro logotipo del mismo pedido). */
+    if (opciones.soloVacias && p.id !== origenId && tieneBordadoDefinido(p)) return p;
     const fam = familiaDeBordado(p).clave;
     const destino = juegoPorFamilia.get(fam);
     if (!destino) return p;
-    /* Misma familia y origen generado: la misma vista previa ya vista. */
-    const generado = heredable && fam === famOrigen;
+    /* Origen generado: es el mismo logotipo ya visto y aprobado; la copia
+     * queda lista en todas las familias, sin «verifica este bordado». Cada
+     * prenda lo enseña en el cierre sobre su tela (`MuestraEnTela`) antes de
+     * la firma. */
+    const generado = heredable;
     return {
       ...p,
       llevaBordado: true,

@@ -6,7 +6,12 @@ import { Header } from "@/components/Header";
 import { Armar } from "@/components/momentos/Armar";
 import { Cerrar } from "@/components/momentos/Cerrar";
 import { tieneBordado, type Momento } from "@/lib/momentos";
-import { marcadasSinBordado, porVerificar } from "@/lib/bordado-para-todas";
+import {
+  marcadasSinBordado,
+  origenDelBordado,
+  origenGenerado,
+  porVerificar,
+} from "@/lib/bordado-para-todas";
 import { bordadosSinGenerar } from "@/lib/cierre";
 import { Paso0Bienvenida } from "@/components/flujo/Paso0Bienvenida";
 import { ProveedorAtras, useRegistroAtras } from "@/lib/atras";
@@ -51,8 +56,17 @@ function Flujo() {
    * bienvenida, y la casita regresa ahi mismo: el toque de «Toca la pantalla»
    * era un peaje delante de cada cliente, y el viaje del orbe, tiempo muerto
    * en un mostrador con fila. */
-  const { encabezado, totales, partidas, opciones, folio, reiniciar, borrador, descartarBorrador } =
-    usePedido();
+  const {
+    encabezado,
+    totales,
+    partidas,
+    opciones,
+    folio,
+    reiniciar,
+    borrador,
+    descartarBorrador,
+    aplicarBordadoATodas,
+  } = usePedido();
   /* El carrito se abre desde el header y desde el catálogo; por eso vive aquí. */
   const [carritoAbierto, setCarritoAbierto] = useState(false);
   /* Un bloque de armar pedido desde fuera (carrito o cierre). */
@@ -124,6 +138,18 @@ function Flujo() {
     /* Con el bordado apagado no se manda a bordar nada: sería un ciclo sin
      * salida entre «Revisar y cerrar» y el estudio. */
     const falta = opciones.incluirLogo ? marcadasSinBordado(partidas)[0] : undefined;
+    /* EL MISMO LOGOTIPO EN TODAS LAS MARCADAS (decisión del negocio,
+     * 2026-09-29). Si ya hay un bordado generado —el cliente ya vio ese
+     * logotipo— las demás prendas marcadas lo reciben en las mismas
+     * posiciones, de cualquier familia, y se va al cierre. Antes se mandaba al
+     * estudio a definir cada una: «me pide que falta definir el bordado en las
+     * prendas que no son de la misma familia». Sin un origen generado, sí hay
+     * que ir al estudio: no hay nada visto que copiar. */
+    const origen = falta ? origenDelBordado(partidas) : null;
+    if (falta && origen && origenGenerado(origen)) {
+      aplicarBordadoATodas(origen.id, { soloVacias: true });
+      return irA("cerrar");
+    }
     if (falta) return irABordar(falta.id);
     /* TODOS generados, no uno: con dos bordados y uno solo generado, el otro
      * llegaba a la firma sin que el cliente lo hubiera visto. */

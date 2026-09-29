@@ -175,12 +175,13 @@ type Ctx = {
   copiarBordadosA: (id: string, desdeSku: string, haciaSkus: string[]) => void;
   /** Marca si una partida lleva bordado. Desmarcar quita sus bordados. */
   marcarBordado: (id: string, lleva: boolean) => void;
-  /** El bordado de `origenId` a todas las marcadas, adaptado por familia. La
-   *  familia del origen hereda su «generado»; las otras quedan por verificar.
+  /** El bordado de `origenId` a todas las marcadas (o a todas las prendas),
+   *  el mismo logotipo en las mismas posiciones en cualquier familia; todas
+   *  heredan su «generado». `soloVacias` no pisa las que ya llevan bordado.
    *  Ver `bordado-para-todas.ts`. */
   aplicarBordadoATodas: (
     origenId: string,
-    opciones?: { todasLasPrendas?: boolean },
+    opciones?: { todasLasPrendas?: boolean; soloVacias?: boolean },
   ) => RepartoPorFamilia[];
   marcarGenerado: () => void;
   /** Guarda el estado antes de una escritura, para poder deshacerla. */
@@ -471,17 +472,18 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
     partidasRef.current = partidas;
   }, [partidas]);
   const aplicarBordadoATodas = useCallback(
-    (origenId: string, opciones?: { todasLasPrendas?: boolean }) => {
+    (origenId: string, opciones?: { todasLasPrendas?: boolean; soloVacias?: boolean }) => {
       /* «A todas las familias»: primero se marcan TODAS las prendas del pedido,
-       * y luego el mismo reparto por familia de siempre adapta las posiciones.
-       * Las de la familia del origen heredan su «generado» si el origen ya se
-       * generó; las demás quedan por verificar. La firma se tira SIEMPRE: se
+       * y luego el reparto por familia pone el mismo logotipo en las mismas
+       * posiciones. Todas heredan el «generado» si el origen ya se generó. La firma se tira SIEMPRE: se
        * vuelve a poner sobre las huellas de todo el pedido, heredadas
        * incluidas (ver `bordado-para-todas.ts`). */
       const base = opciones?.todasLasPrendas
         ? partidasRef.current.map((p) => marcarBordadoEn(p, true))
         : partidasRef.current;
-      const { partidas: nuevas, reparto } = replicarBordado(base, origenId);
+      const { partidas: nuevas, reparto } = replicarBordado(base, origenId, {
+        soloVacias: opciones?.soloVacias ?? false,
+      });
       if (reparto.length > 0) {
         setPartidas(nuevas);
         setFirma(null);

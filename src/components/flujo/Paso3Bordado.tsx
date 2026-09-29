@@ -45,16 +45,24 @@ export function Paso3Bordado({
    * Vive en este componente porque tiene que sobrevivir al remonte de `Editor`:
    * quien ya eligió prenda no vuelve a la casilla de salida por cambiar de
    * prenda. */
-  /* Llegar con la prenda ya dicha (desde el carrito o el cierre) ES haberla
-   * elegido: no se vuelve a preguntar. */
-  const [prendaElegida, setPrendaElegida] = useState(Boolean(partidaInicial));
+  /* CON VARIAS PRENDAS SE PREGUNTA SIEMPRE, también al llegar desde el
+   * carrito: «¿qué prendas van a llevar bordado?» es la primera pregunta
+   * (pedido del negocio, 2026-09-29). Antes, llegar con la prenda dicha daba
+   * el paso por contestado y la selección múltiple nunca se veía. La prenda
+   * con la que se llegó ya viene marcada y es la que se ve; un «Seguir» basta.
+   * Con una sola prenda no hay nada que preguntar. */
+  const [prendaElegida, setPrendaElegida] = useState(partidas.length <= 1);
   /* EN QUÉ ORDEN SE MARCARON. La marca en sí es la del pedido
    * (`llevaBordado` / `marcarBordado`, la misma del carrito y del cierre); aquí
    * solo se recuerda el orden de los toques, porque la PRIMERA marcada es la
    * prenda activa y, si se desmarca, pasa a la siguiente. */
-  const [orden, setOrden] = useState<string[]>(() =>
-    partidas.filter(llevaBordado).map((p) => p.id),
-  );
+  const [orden, setOrden] = useState<string[]>(() => {
+    const marcadas = partidas.filter(llevaBordado).map((p) => p.id);
+    /* La prenda con la que se llegó va primero: es la que se está viendo. */
+    return partidaInicial && marcadas.includes(partidaInicial)
+      ? [partidaInicial, ...marcadas.filter((x) => x !== partidaInicial)]
+      : marcadas;
+  });
   const conmutar = (id: string) => {
     const pa = partidas.find((p) => p.id === id);
     if (!pa) return;

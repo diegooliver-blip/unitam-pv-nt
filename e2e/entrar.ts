@@ -84,3 +84,19 @@ export async function cobrarLoDeHoy(page: Page): Promise<void> {
   await page.getByRole("button", { name: /^Cobrar \$/ }).click();
   await expect(page.getByText(/falta por cubrir \$0\.00/i)).toBeVisible();
 }
+
+/**
+ * «¿QUÉ PRENDAS VAN A LLEVAR BORDADO?» · con más de una prenda en el pedido es
+ * la primera pregunta del estudio, también al llegar desde el carrito. La
+ * prenda con la que se llegó ya viene marcada: basta «Seguir». Con una sola
+ * prenda el paso nace contestado y aquí no se toca nada.
+ */
+export async function pasarPrendas(page: Page): Promise<void> {
+  const paso1 = page.getByTestId("paso-1");
+  await expect(paso1).toBeVisible();
+  const abierto = (await paso1.getAttribute("data-estado")) === "abierto";
+  if (!abierto) return;
+  await expect(paso1.getByText("¿Qué prendas van a llevar bordado?")).toBeVisible();
+  await paso1.getByRole("button", { name: "Seguir", exact: true }).click();
+  await expect(page.getByTestId("paso-2")).toHaveAttribute("data-estado", "abierto");
+}

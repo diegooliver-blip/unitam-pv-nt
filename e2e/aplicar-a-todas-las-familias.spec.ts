@@ -1,10 +1,10 @@
 import { expect, test, type Page } from "@playwright/test";
-import { entrar } from "./entrar";
+import { entrar, pasarPrendas } from "./entrar";
 
 /* «APLICAR LOGOTIPO A TODAS LAS FAMILIAS» · el interruptor del cierre.
  *
- * Encenderlo copia el bordado ya trabajado a las demás prendas MARCADAS
- * (misma lógica que `bordado-para-todas.ts`); apagarlo les devuelve lo que
+ * Encenderlo copia el bordado ya trabajado a TODAS las prendas del carrito,
+ * de cualquier familia (misma lógica que `bordado-para-todas.ts`); apagarlo les devuelve lo que
  * tenían. El estado se lee del pedido, no de un booleano guardado. Ver
  * `src/components/flujo/cierre/InterruptorTodasLasFamilias.tsx`. */
 
@@ -33,7 +33,7 @@ test.beforeEach(() => {
   test.slow();
 });
 
-test("encender copia el logotipo a las marcadas; apagar las deja como estaban", async ({
+test("encender copia el logotipo a todas las prendas; apagar las deja como estaban", async ({
   page,
 }) => {
   await entrar(page);
@@ -55,6 +55,7 @@ test("encender copia el logotipo a las marcadas; apagar las deja como estaban", 
   /* Toques 2 a 4 en UNA prenda: activar, elegir, generar. */
   await page.getByRole("button", { name: /Ver carrito y continuar/i }).click();
   await carrito(page).getByRole("radio", { name: "Lleva bordado" }).nth(0).click();
+  await pasarPrendas(page);
   await page.getByTestId("parte-Pecho-izquierdo").click();
   await page.getByTestId("continuar-posiciones").click();
   await page.getByRole("button", { name: "Un texto" }).click();
@@ -80,11 +81,14 @@ test("encender copia el logotipo a las marcadas; apagar las deja como estaban", 
 
   await interruptor.click();
   await expect(interruptor).toHaveAttribute("aria-checked", "true");
-  /* La otra camisa lo lleva; el polo no tiene el pecho izquierdo en su
-   * catálogo: se dice en pantalla y no se le inventa una posición. */
-  await expect(page.getByText("Bordado definido")).toHaveCount(2);
-  await expect(page.getByTestId("familia-sin-posicion")).toContainText(/consulta a Bordados/);
-  await expect(page.getByText("Falta definir el bordado")).toHaveCount(1);
+  /* Las tres lo llevan, el polo también. Su catálogo no confirma el pecho
+   * izquierdo: se dice en pantalla, y la posición la confirma Bordados. */
+  await expect(page.getByText("Bordado definido")).toHaveCount(3);
+  await expect(page.getByText("Falta definir el bordado")).toHaveCount(0);
+  await expect(page.getByTestId("familia-sin-posicion")).toContainText(
+    /posición sin confirmar en su catálogo, la confirma Bordados/,
+  );
+  await expect(page.getByText(/sin posición del catálogo/)).toHaveCount(0);
   /* La firma no se da por puesta: el consentimiento sigue sin marcar. */
   await expect(page.getByTestId("consentimiento-casilla")).not.toBeChecked();
   if (CAPTURAS) {

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { entrar } from "./entrar";
+import { entrar, pasarPrendas } from "./entrar";
 
 /* EL CARRITO ES EL CENTRO DEL PEDIDO, no el estudio de bordado.
  *
@@ -88,7 +88,8 @@ test("se marca qué lleva bordado, se copia a todas y se paga", async ({ page })
   /* Prender la primera prenda manda directo a personalizarla. */
   await radios.nth(0).click();
   await expect(page.getByRole("heading", { name: /personaliza el bordado/i })).toBeVisible();
-  await expect(page.getByTestId("paso-1")).toHaveAttribute("data-estado", "hecho");
+  /* Con varias prendas, la primera pregunta es cuáles llevan bordado. */
+  await pasarPrendas(page);
   await page.getByTestId("parte-Pecho-izquierdo").click();
   await page.getByTestId("continuar-posiciones").click();
   await page.getByRole("button", { name: "Un texto" }).click();
@@ -100,25 +101,34 @@ test("se marca qué lleva bordado, se copia a todas y se paga", async ({ page })
   await expect(carrito(page)).toBeVisible();
   await expect(carrito(page).getByText("Falta definir el bordado")).toHaveCount(1);
 
-  /* Un solo diseño a todas las marcadas. La bata no tiene catálogo de
-   * posiciones: no hereda las de la camisa, se declara (regla del NT). */
+  /* Un solo diseño a todas las marcadas, de cualquier familia. La bata recibe
+   * el mismo logotipo en la misma posición; su catálogo no la confirma y se
+   * dice en pantalla (la confirma Bordados), no se le inventa otra. */
   await carrito(page)
     .getByRole("button", { name: "Aplicar el mismo bordado a todas las prendas" })
     .click();
-  await expect(carrito(page).getByText(/consulta a Bordados/)).toBeVisible();
-  await expect(carrito(page).getByText("“UNITAM”")).toHaveCount(1);
-  /* Sin posición posible, la bata se deja lisa para poder cerrar. */
-  await carrito(page).getByRole("radio", { name: "Sin bordado" }).nth(1).click();
+  await expect(
+    carrito(page).getByText(/posición sin confirmar en el catálogo de esta prenda/),
+  ).toBeVisible();
+  await expect(carrito(page).getByText(/“UNITAM”/)).toHaveCount(2);
   await expect(carrito(page).getByText("Falta definir el bordado")).toHaveCount(0);
 
-  /* Aún sin generar: pagar regresa al estudio para generar (toque 4). */
+  /* Aún sin generar: pagar regresa al estudio para generar (toque 4), una
+   * vez por cada bordado que el cliente todavía no ha visto. */
   await carrito(page).getByRole("button", { name: "Pagar ahora" }).click();
-  await expect(page.getByRole("heading", { name: /personaliza el bordado/i })).toBeVisible();
-  await page.getByRole("button", { name: /GENERAR MI BORDADO/i }).click();
-  await expect(page.getByRole("heading", { name: /as[ií] van a quedar/i })).toBeVisible({
-    timeout: 20_000,
-  });
-  await page.getByRole("button", { name: /Ver desglose y firmar/i }).click();
+  const cierre = page.getByRole("heading", { name: /revisa tu bordado y cierra/i });
+  const estudio = page.getByRole("heading", { name: /personaliza el bordado/i });
+  await expect(estudio).toBeVisible();
+  for (let i = 0; i < 3 && (await cierre.count()) === 0; i++) {
+    await expect(estudio).toBeVisible();
+    await pasarPrendas(page);
+    await page.getByRole("button", { name: /GENERAR MI BORDADO/i }).click();
+    await expect(page.getByRole("heading", { name: /as[ií] van a quedar/i })).toBeVisible({
+      timeout: 20_000,
+    });
+    await page.getByRole("button", { name: /Ver desglose y firmar/i }).click();
+    await expect(cierre.or(estudio)).toBeVisible();
+  }
   await expect(page.getByRole("heading", { name: /revisa tu bordado y cierra/i })).toBeVisible();
 });
 
@@ -130,6 +140,7 @@ test("un bordado se aplica a todas las familias desde Revisa y cierra", async ({
   /* Solo la primera lleva bordado: se define y se va al cierre. */
   await carrito(page).getByRole("radio", { name: "Lleva bordado" }).nth(0).click();
   await expect(page.getByRole("heading", { name: /personaliza el bordado/i })).toBeVisible();
+  await pasarPrendas(page);
   await page.getByTestId("parte-Pecho-izquierdo").click();
   await page.getByTestId("continuar-posiciones").click();
   await page.getByRole("button", { name: "Un texto" }).click();

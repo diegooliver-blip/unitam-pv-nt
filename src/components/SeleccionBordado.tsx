@@ -107,7 +107,7 @@ const COMO: Record<RepartoPorFamilia["como"], string> = {
   "del-origen": "mismas posiciones",
   "de-la-familia": "posición de la familia",
   adaptadas: "posiciones adaptadas a la prenda",
-  "sin-posicion": "sin posición del catálogo · consulta a Bordados",
+  "misma-posicion": "mismas posiciones",
 };
 
 export function BordadoParaTodas({
@@ -240,7 +240,13 @@ export function BordadoParaTodas({
                 ) : (
                   <span className="text-warning-foreground"> · por verificar</span>
                 ))}
-              {r.medidaSinVerificar && (
+              {r.posicionSinValidar && (
+                <span className="text-warning-foreground">
+                  {" "}
+                  · posición sin confirmar en el catálogo de esta prenda (la confirma Bordados)
+                </span>
+              )}
+              {r.medidaSinVerificar && !r.posicionSinValidar && (
                 <span className="text-warning-foreground">
                   {" "}
                   · medida sin verificar contra el catálogo de esta prenda
