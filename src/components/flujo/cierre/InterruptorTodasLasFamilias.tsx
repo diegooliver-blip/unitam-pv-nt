@@ -81,7 +81,15 @@ export function InterruptorTodasLasFamilias() {
   };
 
   const apagar = () => {
-    for (const [id, foto] of Object.entries(memoria?.fotos ?? {})) {
+    /* Sin memoria (lo aplicó «Ver desglose y firmar», o se llegó así): apagar
+     * deja el bordado solo en la prenda original y lo quita de las demás. */
+    if (!memoria) {
+      for (const p of partidas)
+        if (p.id !== origen.id && llevaBordado(p)) marcarBordado(p.id, false);
+      setReparto(null);
+      return;
+    }
+    for (const [id, foto] of Object.entries(memoria.fotos)) {
       const p = partidas.find((x) => x.id === id);
       if (!p) continue;
       /* Tira la firma y limpia; luego se devuelve el juego que tenía. */
@@ -95,7 +103,6 @@ export function InterruptorTodasLasFamilias() {
     setReparto(null);
   };
 
-  const sinQueQuitar = encendido && !memoria;
   const avisos = (reparto ?? []).filter((x) => avisoDe(x));
 
   return (
@@ -104,7 +111,6 @@ export function InterruptorTodasLasFamilias() {
         type="button"
         role="switch"
         aria-checked={encendido}
-        disabled={sinQueQuitar}
         onClick={encendido ? apagar : encender}
         data-testid="interruptor-todas-las-familias"
         className="touch press inline-flex min-h-11 items-center gap-2.5 rounded-xl border border-border bg-card px-3 text-xs font-bold text-foreground disabled:cursor-not-allowed disabled:opacity-60"
@@ -123,11 +129,6 @@ export function InterruptorTodasLasFamilias() {
         </span>
         Aplicar logotipo a todas las familias
       </button>
-      {sinQueQuitar && (
-        <p className="max-w-60 text-right text-[11px] leading-snug text-muted-foreground">
-          Ya llevan el mismo logotipo. Para quitarlo, edítalo en cada prenda.
-        </p>
-      )}
       {encendido &&
         avisos.map((x) => (
           <p

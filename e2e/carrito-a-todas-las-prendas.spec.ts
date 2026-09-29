@@ -105,4 +105,13 @@ test("carrito → estudio con las tres marcadas → cierre → aplicar a todas l
   await expect(page.getByText("Bordado definido")).toHaveCount(PEDIDO.length);
   await expect(page.getByTestId("verifica-este-bordado")).toHaveCount(0);
   await expect(page.getByText(/falta definir/i)).toHaveCount(0);
+
+  /* Y SE PUEDE APAGAR: el bordado se queda solo en la prenda original. */
+  await interruptor.click();
+  await expect(interruptor).toHaveAttribute("aria-checked", "false");
+  await expect(page.getByText("Bordado definido")).toHaveCount(1);
+  /* Y volver a encender lo pone otra vez en las tres. */
+  await interruptor.click();
+  await expect(interruptor).toHaveAttribute("aria-checked", "true");
+  await expect(page.getByText("Bordado definido")).toHaveCount(PEDIDO.length);
 });
