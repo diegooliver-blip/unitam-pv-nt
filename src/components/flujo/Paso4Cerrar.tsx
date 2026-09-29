@@ -44,6 +44,7 @@ import { SeccionTotales } from "./cierre/SeccionTotales";
 import { SeccionCobro } from "./cierre/SeccionCobro";
 import { SeccionFirma } from "./cierre/SeccionFirma";
 import { BarraCierre } from "./cierre/BarraCierre";
+import { InterruptorTodasLasFamilias } from "./cierre/InterruptorTodasLasFamilias";
 
 /** El cierre está (o va a estar) volviendo a trazar el vector de este arte. */
 const esperandoVector = (a: ArteParaDiseno): boolean =>
@@ -401,9 +402,14 @@ export function Paso4Cerrar({
   return (
     <div className="mx-auto w-full max-w-3xl">
       <header>
-        <h2 className="mt-1 font-display text-3xl font-semibold text-foreground sm:text-4xl">
-          {hayBordado ? "Revisa tu bordado y cierra" : "Revisa y cierra"}
-        </h2>
+        {/* El interruptor va en la fila del título, a la derecha, solo con
+         * bordado. Copia con la lógica de siempre (`bordado-para-todas.ts`). */}
+        <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
+          <h2 className="mt-1 font-display text-3xl font-semibold text-foreground sm:text-4xl">
+            {hayBordado ? "Revisa tu bordado y cierra" : "Revisa y cierra"}
+          </h2>
+          {hayBordado && <InterruptorTodasLasFamilias />}
+        </div>
         <p className="mt-1.5 max-w-lg text-sm text-muted-foreground">
           {hayBordado
             ? "Todo en una sola pantalla: lo que se va a bordar, la entrega, la firma y el cierre. Lo que firma el cliente es exactamente esto."

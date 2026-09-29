@@ -1,4 +1,5 @@
 import { MarcaDemo } from "@/components/MarcaDemo";
+import { MuestraEnTela } from "@/components/erp/bordado/portal/MuestraEnTela";
 import { InterruptorBordado } from "@/components/SeleccionBordado";
 import { useState } from "react";
 import { ImageOff, Scissors, TriangleAlert } from "lucide-react";
@@ -23,6 +24,21 @@ export function DesglosePartidas({
         const prendas = subtotalPrendasDe(p);
         const bordado = costoBordadoDe(p);
         const foto = fotoDe(p.modelo);
+        /* LA MUESTRA EN TELA: un retazo del color de ESTA prenda con cada
+         * logotipo distinto ya bordado encima. El mismo logo en varias
+         * posiciones o tallas es una sola muestra. */
+        const artes = new Map<string, string>();
+        for (const r of p.renglones)
+          for (const bo of Object.values(r.elecciones)) {
+            if (bo.modo !== "imagen" || !(bo.logo || bo.logoNombre)) continue;
+            const src =
+              bo.arteDelCliente && bo.logoNombre.startsWith("data:")
+                ? bo.logoNombre
+                : bo.logo.trim()
+                  ? urlArteLogo(bo.logo)
+                  : "";
+            if (src && !artes.has(src)) artes.set(src, nombreDeLogo(bo.logo, bo.logoNombre));
+          }
         return (
           <li
             key={p.id}
@@ -68,6 +84,20 @@ export function DesglosePartidas({
                 {formatoMXN(prendas)}
               </p>
             </div>
+
+            {artes.size > 0 && (
+              <div className="mt-3 flex flex-wrap gap-3" data-testid="muestras-en-tela">
+                {[...artes].map(([src, nombre]) => (
+                  <MuestraEnTela
+                    key={src}
+                    arte={src}
+                    nombreLogo={nombre}
+                    colorPrenda={p.color}
+                    fotoPrenda={foto?.mini ?? null}
+                  />
+                ))}
+              </div>
+            )}
 
             <ul className="mt-3 space-y-1.5">
               {p.renglones

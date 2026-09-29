@@ -15,9 +15,10 @@ import type { TamanoBordado } from "@/lib/bordado";
  * de digitalización son del PEDIDO y no de la partida: cobrarlas por partida
  * —como se hacía hasta v30— le cobraba cinco veces al cliente lo mismo.
  *
- * PENDIENTE #5: si el mismo logo en DOS tamaños distintos son dos
- * digitalizaciones. La lógica lo implica y así está implementado, pero nadie lo
- * confirmó todavía. Está en conocimiento/negocio/pendientes.md.
+ * El mismo logo en DOS tamaños distintos son DOS digitalizaciones: confirmado
+ * por el negocio el 2026-09-29 («tamaño chico cuesta 160 pesos y el mismo
+ * logotipo en mediano se cobra como una segunda digitalización»). Era el
+ * pendiente #5 de conocimiento/negocio/pendientes.md.
  */
 
 /** Una digitalización a cobrar: un arte del cliente, a un tamaño. */

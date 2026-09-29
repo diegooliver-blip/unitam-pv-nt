@@ -107,7 +107,24 @@ async function alCarrito(page: Page, sku: string, piezas: number) {
 async function bordarLaPrenda(page: Page, nombre: RegExp, texto: string) {
   const paso1 = page.getByTestId("paso-1");
   if ((await paso1.getAttribute("data-estado")) === "hecho") await paso1.click();
-  await page.getByRole("button", { name: nombre }).first().click();
+
+  /* «¿QUÉ PRENDAS VAN A LLEVAR BORDADO?» es de selección múltiple: tocar la
+   * prenda la MARCA; la primera marcada es la que se ve, y «Bordar esta» cambia
+   * a otra marcada. Cualquiera de los dos caminos contesta el paso 1. */
+  const tarjeta = page.getByTestId("prenda-a-bordar").filter({ hasText: nombre });
+  const conmutar = tarjeta.getByRole("button").first();
+  /* El paso reabierto se pinta después del toque: se espera a la tarjeta
+   * antes de leer su estado, o se lee la pantalla de antes. */
+  await expect(conmutar).toBeVisible();
+  if ((await conmutar.getAttribute("aria-pressed")) !== "true") {
+    await conmutar.click();
+    await expect(conmutar).toHaveAttribute("aria-pressed", "true");
+  }
+  const bordarEsta = tarjeta.getByRole("button", { name: "Bordar esta" });
+  const activa = /viéndola/.test(await tarjeta.innerText());
+  if (!activa) await bordarEsta.click();
+  if ((await paso1.getAttribute("data-estado")) !== "hecho")
+    await page.getByRole("button", { name: "Seguir", exact: true }).click();
 
   /* ELEGIR LA PRENDA CONTESTA EL PASO 1. Si la entrevista se queda aquí, no hay
    * manera de llegar a «¿en qué parte va?»: el paso 2 pendiente es un renglón

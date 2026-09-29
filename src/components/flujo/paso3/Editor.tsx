@@ -31,6 +31,7 @@ import {
   type Eleccion,
   type Partida,
 } from "@/lib/pedido-erp";
+import { llevaBordado } from "@/lib/bordado-para-todas";
 import { urlArteLogo, nombreDeLogo } from "@/lib/logos-norte-url";
 import {
   PosicionesDelBordado,
@@ -89,12 +90,19 @@ export function Editor({
   partida,
   partidas,
   onPartida,
+  onConmutar,
+  onSeguir,
   prendaElegida,
 }: {
   partida: Partida;
-  /** Todas las del pedido: la primera pregunta es cuál se va a bordar. */
+  /** Todas las del pedido: la primera pregunta es cuáles llevan bordado. */
   partidas: readonly Partida[];
+  /** Cambia la prenda activa entre las ya marcadas, sin tocar la marca. */
   onPartida: (id: string) => void;
+  /** Marca o desmarca «lleva bordado» (la marca del pedido, no una propia). */
+  onConmutar: (id: string) => void;
+  /** Se contestó el paso 1: hay al menos una marcada y se tocó «Seguir». */
+  onSeguir: () => void;
   /** Alguien ya contestó el paso 1. Llega de arriba porque este componente se
    *  remonta al cambiar de prenda y perdería la respuesta. */
   prendaElegida: boolean;
@@ -385,6 +393,7 @@ export function Editor({
   /* No es estado propio: lo guarda `Paso3Bordado`, que no se remonta al cambiar
    * de prenda. Ver el comentario de `prendaElegida` allá arriba. */
   const prendaLista = !preguntarPrenda || prendaElegida;
+  const prendasMarcadas = partidas.filter(llevaBordado);
   const [aMano, setAMano] = useState<number | null>(null);
   /* ── LA ENTREVISTA SE ESTABA COMIENDO LA RECEPCIÓN DEL LOGOTIPO ───────────
    *
@@ -606,66 +615,106 @@ export function Editor({
 
         <Bloque
           n={1}
-          titulo="¿Qué prenda vas a bordar?"
-          corto="Prenda"
-          ayuda="Cada prenda del pedido lleva sus propios bordados."
+          titulo="¿Qué prendas van a llevar bordado?"
+          corto="Prendas"
+          ayuda="Marca todas las que llevan bordado. Empiezas por la primera que marques."
           abierto={paso === 1}
           hecho={prendaLista}
           onAbrir={() => setAMano(1)}
-          resumen={partida.descripcion}
+          resumen={
+            prendasMarcadas.length > 1
+              ? `${prendasMarcadas.length} prendas · ahora ${partida.descripcion}`
+              : partida.descripcion
+          }
         >
-          {/* LA PRENDA, CON SU FOTO. Estaba arriba en chips de miniatura, fuera
-           * de la secuencia; aquí es la primera pregunta y se contesta
-           * reconociendo la prenda, que es como la reconoce quien atiende. */}
+          {/* LAS PRENDAS, CON SU FOTO, Y SE MARCAN VARIAS. Cada tarjeta conmuta
+           * «lleva bordado» del pedido —la misma marca del carrito y del
+           * cierre—; la activa (la que se ve abajo) es la primera que se marcó
+           * y la decide `Paso3Bordado`. «Bordar esta» cambia de activa entre
+           * las marcadas sin tocar la marca. */}
           {partidas.length > 1 && (
-            <div className="mb-3 grid grid-cols-[repeat(auto-fill,minmax(132px,1fr))] gap-2">
-              {partidas.map((pa) => {
-                const n = bordadosDe(pa).length;
-                const f = fotoDe(pa.modelo);
-                const act = pa.id === partida.id;
-                return (
-                  <button
-                    key={pa.id}
-                    type="button"
-                    onClick={() => {
-                      onPartida(pa.id);
-                      /* Tocar la prenda CONTESTA el paso, también cuando es la
-                       * que ya estaba activa: ahí `Editor` no se remonta, así
-                       * que si el paso 1 se abrió a mano hay que soltarlo desde
-                       * aquí o la entrevista se queda mirando la misma
-                       * pregunta. */
-                      contestado();
-                    }}
-                    aria-pressed={act}
-                    className={`press overflow-hidden rounded-xl border text-left ${
-                      act ? "border-primary ring-2 ring-primary/35" : "border-border"
-                    }`}
-                  >
-                    <span className="block aspect-[3/4] w-full bg-secondary">
-                      {f ? (
-                        <img src={f.mini} alt="" className="size-full object-cover" />
-                      ) : (
-                        <span className="grid size-full place-items-center">
-                          <ImageOff className="size-5 text-muted-foreground/60" />
-                        </span>
-                      )}
-                    </span>
-                    <span className="block px-2 py-1.5">
-                      <span className="line-clamp-2 text-[11px] leading-tight font-bold text-foreground">
-                        {pa.descripcion}
-                      </span>
-                      <span
-                        className={`mt-0.5 block text-[11px] font-semibold ${
-                          n > 0 ? "text-success" : "text-muted-foreground"
+            <>
+              <div className="mb-3 grid grid-cols-[repeat(auto-fill,minmax(132px,1fr))] gap-2">
+                {partidas.map((pa) => {
+                  const n = bordadosDe(pa).length;
+                  const f = fotoDe(pa.modelo);
+                  const lleva = llevaBordado(pa);
+                  const act = lleva && pa.id === partida.id;
+                  return (
+                    <div key={pa.id} data-testid="prenda-a-bordar" className="flex flex-col gap-1">
+                      <button
+                        type="button"
+                        onClick={() => onConmutar(pa.id)}
+                        aria-pressed={lleva}
+                        className={`press relative overflow-hidden rounded-xl border text-left ${
+                          lleva ? "border-primary ring-2 ring-primary/35" : "border-border"
                         }`}
                       >
-                        {n > 0 ? `${n} bordado${n > 1 ? "s" : ""}` : "sin bordados"}
-                      </span>
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
+                        {lleva && (
+                          <span className="absolute top-1.5 right-1.5 grid size-6 place-items-center rounded-full bg-primary text-primary-foreground shadow-sm">
+                            <Check className="size-3.5" strokeWidth={3} aria-hidden />
+                          </span>
+                        )}
+                        <span className="block aspect-[3/4] w-full bg-secondary">
+                          {f ? (
+                            <img src={f.mini} alt="" className="size-full object-cover" />
+                          ) : (
+                            <span className="grid size-full place-items-center">
+                              <ImageOff className="size-5 text-muted-foreground/60" />
+                            </span>
+                          )}
+                        </span>
+                        <span className="block px-2 py-1.5">
+                          <span className="line-clamp-2 text-[11px] leading-tight font-bold text-foreground">
+                            {pa.descripcion}
+                          </span>
+                          <span
+                            className={`mt-0.5 block text-[11px] font-semibold ${
+                              n > 0 ? "text-success" : "text-muted-foreground"
+                            }`}
+                          >
+                            {act
+                              ? "viéndola"
+                              : n > 0
+                                ? `${n} bordado${n > 1 ? "s" : ""}`
+                                : lleva
+                                  ? "lleva bordado"
+                                  : "sin bordado"}
+                          </span>
+                        </span>
+                      </button>
+                      {lleva && !act && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            onPartida(pa.id);
+                            /* Elegir cuál se borda ahora también contesta el
+                             * paso: sigue a «¿en qué parte va?» de esa prenda. */
+                            contestado();
+                          }}
+                          className="press min-h-11 rounded-lg border border-border bg-card px-2 text-[12px] font-bold text-primary"
+                        >
+                          Bordar esta
+                        </button>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+              <button
+                type="button"
+                disabled={prendasMarcadas.length === 0}
+                onClick={() => {
+                  onSeguir();
+                  /* Contestar suelta el paso abierto a mano; si no, la
+                   * entrevista se queda mirando la misma pregunta. */
+                  contestado();
+                }}
+                className="touch press cta-primario inline-flex items-center justify-center gap-2 rounded-xl px-5 text-sm font-bold text-primary-foreground disabled:cursor-not-allowed disabled:bg-muted disabled:bg-none disabled:text-muted-foreground"
+              >
+                Seguir
+              </button>
+            </>
           )}
 
           {partidas.length === 1 && (
@@ -1272,6 +1321,9 @@ export function Editor({
            * `56vh × 0.75` el alto queda en 56 vh —la prenda entera, con sus
            * opciones arriba, sin mover la pantalla— y la proporción no se
            * toca, que es lo que mantiene válidas las coordenadas del bordado. */
+          data-testid="prenda-activa"
+          data-partida={partida.id}
+          data-descripcion={partida.descripcion}
           className="relative mx-auto w-full max-w-[min(560px,calc(70vh*0.75))] overflow-hidden rounded-3xl border border-border bg-secondary shadow-[var(--shadow-soft)]"
         >
           <div className="relative aspect-[3/4] w-full">

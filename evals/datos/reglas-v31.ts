@@ -6,7 +6,10 @@ import {
 } from "@/lib/digitalizacion";
 import { anticipoDe, UMBRAL_ANTICIPO_MXN } from "@/lib/anticipo";
 import { serviciosDe, type Partida, type RenglonTalla } from "@/lib/calculo";
-import { TEXTO_INICIAL } from "@/lib/bordado";
+import { cargoDigitalizacionConIva, TEXTO_INICIAL } from "@/lib/bordado";
+import { ivaDeSucursal, SUCURSALES } from "@/lib/datos-reales";
+
+const SUCURSAL_16 = SUCURSALES.find((x) => ivaDeSucursal(x.clave) === 0.16)!.clave;
 
 /* Pruebas de las reglas que v31 volvió código.
  *
@@ -115,8 +118,27 @@ const dosTamanos = [
   partida("p1", [renglon("CH", "LOGO-A", "chico"), renglon("M", "LOGO-A", "grande")]),
 ];
 comprobar(
-  "el mismo logo en dos tamaños son dos (implicado, PENDIENTE #5)",
+  "el mismo logo en dos tamaños son dos (confirmado por el negocio 2026-09-29, ex PENDIENTE #5)",
   digitalizacionesDe(dosTamanos).length === 2,
+);
+/* Confirmado por Diego (2026-09-29): «digitalizar un logotipo tamaño chico
+ * cuesta 160 pesos y si busca digitalizar el mismo logotipo pero tamaño
+ * mediano, se cobra como una segunda digitalización por el tamaño». */
+const chicoYMediano = [
+  partida("p1", [renglon("CH", "LOGO-A", "chico"), renglon("M", "LOGO-A", "mediano")]),
+];
+comprobar(
+  "chico + mediano del mismo logo: dos líneas de digitalización",
+  serviciosDe(chicoYMediano).length === 2,
+);
+comprobar(
+  "cada una a $160.00 con IVA 16 % en menudeo ($137.93 + IVA)",
+  cargoDigitalizacionConIva(SUCURSAL_16) === 160,
+  `${cargoDigitalizacionConIva(SUCURSAL_16)}`,
+);
+comprobar(
+  "y el mismo logo chico en cinco prendas sigue siendo UNA sola",
+  serviciosDe(mismoLogo).length === 1,
 );
 
 const servicios = serviciosDe(mismoLogo);

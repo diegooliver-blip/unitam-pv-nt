@@ -10,7 +10,7 @@ contestar al 2026-09-11). Hasta que se conteste: **recipiente vacío, no relleno
 | 2   | Lista completa de posiciones de logotipo, y si cambian por tipo de prenda                                                                      | datos-reales/negocio/posiciones-bordado.json   |
 | 3   | Lista completa de técnicas y qué prendas habilita cada una                                                                                     | datos-reales/negocio/tecnicas.json             |
 | 4   | Si los tamaños de logotipo son solo chico y grande, o hay más, y qué los define                                                                | datos-reales/negocio/tamanos-logotipo.json     |
-| 5   | Si el mismo logo en dos tamaños son dos digitalizaciones                                                                                       | datos-reales/negocio/servicios.json            |
+| 5   | ~~Si el mismo logo en dos tamaños son dos digitalizaciones~~ **CERRADO 2026-09-29**: sí, confirmado por el negocio (Diego): chico $160 y el mismo logo en mediano es una segunda digitalización. `evals/datos/reglas-v31.ts` | datos-reales/negocio/servicios.json            |
 | 6   | Catálogo de colores de hilo (solo sabemos que tienen nombre + clave numérica)                                                                  | datos-reales/negocio/colores-hilo.json         |
 | 7   | De dónde sale la fecha de entrega y cuánto tarda cada tipo de pedido                                                                           | datos-reales/negocio/fechas-entrega.json       |
 | 8   | Qué define la compatibilidad de "aplicar estilo"                                                                                               | no hay concepto en el repo                     |

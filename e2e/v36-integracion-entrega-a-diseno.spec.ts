@@ -149,6 +149,14 @@ test("un pedido cerrado con logotipo deja la ficha para Diseño, en milímetros"
   await expect(page.getByTestId("resultado-del-logotipo")).toHaveCount(0);
 
   await hastaElCierre(page);
+  /* LA MUESTRA EN TELA: el logotipo bordado sobre un retazo del color de la
+   * prenda, en el resumen de la prenda (`MuestraEnTela`). */
+  const muestra = page.getByTestId("muestras-en-tela").first();
+  await expect(muestra).toBeVisible();
+  await muestra.scrollIntoViewIfNeeded();
+  await page.screenshot({
+    path: path.join(RAIZ, "test-results/entrega-a-diseno/0-muestra-en-tela.png"),
+  });
   await capturar(page, info, "1-antes-de-firmar");
   await firmarYLevantar(page);
 

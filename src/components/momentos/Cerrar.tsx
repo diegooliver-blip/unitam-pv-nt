@@ -67,7 +67,7 @@ export function Cerrar({
          * Lo que la ficha avisa ya esta en el cuerpo del cierre: existencia,
          * fecha, cobro, quien atiende y la lista de lo que falta para levantar. */}
         <aside
-          className="entra-escena hidden min-w-0 xl:sticky xl:top-24 xl:block xl:self-start"
+          className="entra-escena hidden min-w-0 xl:rollo-ticket xl:sticky xl:top-24 xl:block xl:self-start"
           style={{ "--i": 1 } as React.CSSProperties}
         >
           <FichaDelPedido huecos={huecos} vivo={vivo} />

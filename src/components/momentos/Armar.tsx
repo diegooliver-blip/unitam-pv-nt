@@ -247,7 +247,7 @@ export function Armar({
       {/* El documento, siempre a la vista: es la prueba de que nada de lo que
        * ya se contestó se perdió, y de que el pedido se arma solo mientras se
        * platica. En tablet vertical baja al pie; nunca desaparece. */}
-      <aside className="min-w-0 lg:sticky lg:top-24 lg:self-start">{ficha}</aside>
+      <aside className="min-w-0 lg:rollo-ticket lg:sticky lg:top-24 lg:self-start">{ficha}</aside>
     </div>
   );
 }

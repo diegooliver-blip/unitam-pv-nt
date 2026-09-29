@@ -499,6 +499,42 @@ html {
     0 32px 64px -28px rgb(0 0 0 / 45%);
 }
 
+/* EL ROLLO DEL TICKET · scroll propio, lado a lado.
+ *
+ * Con muchas partidas el ticket crecía más que la ventana y, pegado con
+ * `sticky`, su pie (total, dentado) solo se alcanzaba desplazando la página
+ * entera, que a su vez se llevaba la mesa. Ahora el envoltorio —no el papel—
+ * es el que desplaza: el `mask-image` del dentado vive en el papel y el
+ * recorte del scroll en el envoltorio, así que el radio de arriba y los
+ * dientes de abajo se siguen viendo. `overscroll-behavior: contain` evita que
+ * al llegar al fondo el gesto arrastre la página. El margen negativo con su
+ * relleno deja respirar la sombra del papel dentro del recorte.
+ *
+ * Se aplica con variante (`lg:rollo-ticket`, `xl:rollo-ticket`): debajo de
+ * esa anchura el ticket baja al pie y no debe tener un scroll anidado. */
+@utility rollo-ticket {
+  max-height: calc(100dvh - 6rem - var(--space-4));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  scroll-behavior: smooth;
+  margin-inline: calc(var(--space-2) * -1);
+  padding-inline: var(--space-2);
+  padding-bottom: var(--space-6);
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in oklab, var(--muted-foreground) 35%, transparent) transparent;
+  &::-webkit-scrollbar {
+    width: 6px;
+  }
+  &::-webkit-scrollbar-thumb {
+    border-radius: 999px;
+    background: color-mix(in oklab, var(--muted-foreground) 35%, transparent);
+  }
+  &::-webkit-scrollbar-track {
+    background: transparent;
+  }
+}
+
 /* La separación entre apartados es una línea de guiones, como el corte de un
  * recibo, no un borde sólido de tarjeta. Más fina que antes: es un corte, no
  * una pared. */
