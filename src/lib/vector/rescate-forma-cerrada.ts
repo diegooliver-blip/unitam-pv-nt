@@ -75,6 +75,15 @@ export const FONDO_DOMINANTE = 0.5;
 const dist = (d: Uint8ClampedArray, o: number, c: readonly number[]) =>
   Math.hypot(d[o]! - c[0]!, d[o + 1]! - c[1]!, d[o + 2]! - c[2]!);
 
+/** Claro y sin color: blanco, gris claro. El amarillo de «SUPER COOL!» (07)
+ *  es claro pero no neutro, y no es una placa: son las letras. */
+export const LUZ_DE_LO_CLARO = 150;
+export const CROMA_DE_LO_NEUTRO = 40;
+function esClaroNeutro(c: readonly number[]): boolean {
+  const luz = (c[0]! + c[1]! + c[2]!) / 3;
+  return luz >= LUZ_DE_LO_CLARO && Math.max(c[0]!, c[1]!, c[2]!) - Math.min(c[0]!, c[1]!, c[2]!) <= CROMA_DE_LO_NEUTRO;
+}
+
 function mediana(v: number[][]): number[] {
   return [0, 1, 2].map((k) => {
     const s = v.map((p) => p[k]!).sort((a, b) => a - b);
@@ -179,7 +188,7 @@ export function formaCerradaAlrededor(foto: ImagenRgba, caja: Caja): Caja | null
     }
   const color = mediana(enCaja);
   // Clara: la forma es lo claro que contrasta (placa, círculo blanco).
-  if ((color[0]! + color[1]! + color[2]!) / 3 < 150) return null;
+  if (!esClaroNeutro(color)) return null;
   const m = new Uint8Array(w * h);
   for (let i = 0; i < w * h; i += 1) m[i] = dist(data, i * 4, color) < DISTANCIA_A_LA_FORMA ? 1 : 0;
   const e = Math.max(1, Math.round(EROSION_DE_LA_FORMA * Math.max(w, h)));
@@ -319,6 +328,10 @@ export function cajaALaTinta(foto: ImagenRgba, caja: Caja): Caja | null {
   const fondo = mediana(muestra);
   const cerca = muestra.filter((p) => Math.hypot(p[0]! - fondo[0]!, p[1]! - fondo[1]!, p[2]! - fondo[2]!) < DISTANCIA_DE_TINTA / 2).length;
   if (cerca < FONDO_DOMINANTE * muestra.length) return null;
+  /* Sólo sobre fondo claro y neutro (cartón, papel, placa blanca): en 05
+   * (venado sobre azul marino) el salto de luz de los cuernos finos no llega
+   * y la caja se comía la punta (19/20 → 2/20). */
+  if (!esClaroNeutro(fondo)) return null;
   /* La tinta de un renglón es CAMBIO HORIZONTAL fuerte (el trazo de una
    * letra); la sombra del doblez y el reflejo de la orilla son franjas
    * horizontales: cambian en vertical, no en horizontal. Y al revés para las
@@ -382,7 +395,6 @@ export function refinarLaCajaGanadora(
 ): PreAnalisis {
   const caja = p.diagnostico.logo.caja;
   if (!caja || p.veredicto === "volver-a-tomar") return p;
-  if (process.env["SIN_REFINAR_TMP"]) return p;
   /* La forma se busca primero alrededor de la caja ganadora y luego alrededor
    * de cada caja segura de la red: en las variaciones de 02 el clásico se
    * queda con la etiqueta negra o con el lema, y sólo la red ve el círculo.
