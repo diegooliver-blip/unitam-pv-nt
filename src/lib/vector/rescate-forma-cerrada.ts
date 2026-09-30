@@ -1,0 +1,428 @@
+/* Refinar la caja ganadora · la forma cerrada entera, y la caja a la tinta.
+ *
+ * Corre AL FINAL de `localizar` (localizar-logotipo.ts), sobre la caja que ya
+ * ganó. No busca el logotipo: sólo corrige dos errores medidos en ENTRENAMIENTO
+ * HERRAMIENTA LOGO que la cadena de decisión deja pasar. Módulo puro.
+ *
+ * 1. LA TINTA DENTRO DE UNA FORMA CERRADA (foto 02, Svetia en bolsa verde).
+ *    El logotipo es un círculo BLANCO sobre la bolsa verde, con la palabra
+ *    «Svetia», la hoja que le cuelga arriba a la derecha y la curva con el lema
+ *    abajo. El clásico se quedaba con la palabra (IoU 0.30): lo «encerrado»
+ *    que ve es la tinta verde sobre blanco, no el círculo. Regla: si la caja
+ *    ganadora cae dentro de una forma clara, grande, cerrada (no toca la orilla
+ *    de la foto) y que contrasta con lo que la rodea, el logotipo es la forma
+ *    entera MÁS lo que la toca o cuelga de ella — sin que eso se salga de la
+ *    forma más de `SALIENTE_MAXIMA` (así no entran la etiqueta negra de arriba,
+ *    «metco» ni la ventana de la bolsa, que sí la tocan de lejos).
+ *    El recorte sale derecho (0°): si la forma es un círculo o placa con
+ *    renglones horizontales, el «giro de 45°» que a veces proponían los trazos
+ *    de la palabra es falso.
+ *
+ * 2. LA CAJA A LA TINTA (foto 01, Kingston en la caja). La caja salía ~18 px
+ *    más alta arriba y ~7 abajo: tomaba la sombra del doblez del cartón y el
+ *    reflejo de la orilla. Se recortan los renglones y columnas de la orilla de
+ *    la caja que no tienen tinta (lo que se aleja del fondo dominante de la
+ *    caja). Sólo recorta, nunca agranda, y a lo más `RECORTE_MAXIMO` por lado:
+ *    «TECHNOLOGY» gris claro sigue siendo tinta contra el cartón blanco. */
+
+import { MARGEN_DEL_RECORTE, type Caja, type ImagenRgba, type PreAnalisis } from "@/lib/vector/pre-analisis";
+
+/** Lado mayor al que se reduce la foto para buscar la forma. */
+export const LADO_DE_LA_FORMA = 480;
+/** Distancia RGB al color de la forma para contar como forma. */
+export const DISTANCIA_A_LA_FORMA = 48;
+/** Erosión (fracción del lado mayor reducido) que corta los brillos delgados
+ *  del plástico que tocan la forma. */
+export const EROSION_DE_LA_FORMA = 0.012;
+/** La forma es «grande» si su caja es al menos esto de la caja ganadora… */
+export const FORMA_CONTRA_LA_CAJA = 1.3;
+/** …y a lo más esto de la foto (la foto entera ya es fondo, no forma). */
+export const FORMA_MAXIMA_DE_LA_FOTO = 0.45;
+/** Llenado mínimo de su caja (un círculo llena 0.785; las letras son huecos). */
+export const LLENADO_DE_LA_FORMA = 0.5;
+/** Por encima de esto la forma es un rectángulo lleno: soporte, no emblema. */
+export const LLENADO_DEL_SOPORTE = 0.9;
+/** Contraste mínimo (RGB) entre la forma y el anillo que la rodea. */
+export const CONTRASTE_DE_LA_FORMA = 60;
+/** Parte de la caja ganadora que debe caer en la caja de la forma. */
+export const CONTENCION_EN_LA_FORMA = 0.85;
+/** Distancia RGB al fondo que rodea la forma para ser tinta que «cuelga». */
+export const DISTANCIA_DE_LO_QUE_CUELGA = 55;
+/** Alcance para tocar la forma (o algo que ya cuelga), fracción de su lado. */
+export const ALCANCE_DE_LO_QUE_CUELGA = 0.05;
+/** Una pieza que sale de la caja de la forma más que esto de su lado mayor no
+ *  cuelga de ella: es otra cosa (la etiqueta de arriba, la ventana de abajo). */
+export const SALIENTE_MAXIMA = 0.22;
+/** Aire que se devuelve a la caja de la forma (lo delgado que se perdió al reducir). */
+export const AIRE_DE_LA_FORMA = 0.02;
+/** Pieza mínima (px reducidos) para contar. */
+const PIEZA_MINIMA = 6;
+
+/** Tinta de la caja a la tinta: distancia RGB al fondo dominante. */
+export const DISTANCIA_DE_TINTA = 60;
+/** Un renglón/columna de la orilla sin tinta: menos de esta parte de su largo. */
+export const RENGLON_VACIO = 0.004;
+/** Aire que se le devuelve a la caja ya pegada a la tinta. */
+export const AIRE_DE_LA_TINTA = 0.02;
+/** Salto de luminancia (entre vecinos a 2 px) que es orilla de un trazo. */
+export const SALTO_DE_TINTA = 40;
+/** Lo más que se recorta por lado, en fracción de ese lado. */
+export const RECORTE_MAXIMO = 0.25;
+/** El fondo dominante debe cubrir al menos esto de la caja (si no, no es un
+ *  logotipo sobre fondo liso y no se toca). */
+export const FONDO_DOMINANTE = 0.5;
+
+const dist = (d: Uint8ClampedArray, o: number, c: readonly number[]) =>
+  Math.hypot(d[o]! - c[0]!, d[o + 1]! - c[1]!, d[o + 2]! - c[2]!);
+
+function mediana(v: number[][]): number[] {
+  return [0, 1, 2].map((k) => {
+    const s = v.map((p) => p[k]!).sort((a, b) => a - b);
+    return s[Math.floor(s.length / 2)] ?? 0;
+  });
+}
+
+function reducir(foto: ImagenRgba, lado: number): { img: ImagenRgba; s: number } {
+  const s = Math.min(1, lado / Math.max(foto.width, foto.height));
+  const w = Math.max(1, Math.round(foto.width * s));
+  const h = Math.max(1, Math.round(foto.height * s));
+  const out = new Uint8ClampedArray(w * h * 4);
+  for (let y = 0; y < h; y += 1)
+    for (let x = 0; x < w; x += 1) {
+      // promedio de la celda (no vecino más cercano: el JPEG meterían ruido)
+      const X0 = Math.floor(x / s);
+      const Y0 = Math.floor(y / s);
+      const X1 = Math.min(foto.width, Math.max(X0 + 1, Math.floor((x + 1) / s)));
+      const Y1 = Math.min(foto.height, Math.max(Y0 + 1, Math.floor((y + 1) / s)));
+      let r = 0, g = 0, b = 0, n = 0;
+      for (let Y = Y0; Y < Y1; Y += 1)
+        for (let X = X0; X < X1; X += 1) {
+          const o = (Y * foto.width + X) * 4;
+          r += foto.data[o]!; g += foto.data[o + 1]!; b += foto.data[o + 2]!; n += 1;
+        }
+      const d = (y * w + x) * 4;
+      out[d] = r / n; out[d + 1] = g / n; out[d + 2] = b / n; out[d + 3] = 255;
+    }
+  return { img: { data: out, width: w, height: h }, s };
+}
+
+/** Dilata (o erosiona, con `erosion`) una máscara binaria con un cuadrado. */
+function morfologia(m: Uint8Array, w: number, h: number, r: number, erosion: boolean): Uint8Array {
+  const pasar = (src: Uint8Array, horiz: boolean) => {
+    const out = new Uint8Array(w * h);
+    for (let y = 0; y < h; y += 1)
+      for (let x = 0; x < w; x += 1) {
+        let v = erosion ? 1 : 0;
+        for (let k = -r; k <= r && v === (erosion ? 1 : 0); k += 1) {
+          const X = horiz ? x + k : x;
+          const Y = horiz ? y : y + k;
+          const dentro = X >= 0 && Y >= 0 && X < w && Y < h;
+          const p = dentro ? src[Y * w + X]! : 0;
+          if (erosion && !p) v = 0;
+          if (!erosion && p) v = 1;
+        }
+        out[y * w + x] = v;
+      }
+    return out;
+  };
+  return pasar(pasar(m, true), false);
+}
+
+/** Piezas conexas (4-vecinos). Devuelve la etiqueta de cada píxel y la caja de cada pieza. */
+function piezas(m: Uint8Array, w: number, h: number) {
+  const eti = new Int32Array(w * h).fill(-1);
+  const info: { x0: number; y0: number; x1: number; y1: number; n: number }[] = [];
+  const pila: number[] = [];
+  for (let i = 0; i < w * h; i += 1) {
+    if (!m[i] || eti[i]! >= 0) continue;
+    const id = info.length;
+    const c = { x0: w, y0: h, x1: 0, y1: 0, n: 0 };
+    eti[i] = id;
+    pila.push(i);
+    while (pila.length) {
+      const p = pila.pop()!;
+      const x = p % w;
+      const y = (p - x) / w;
+      c.n += 1;
+      if (x < c.x0) c.x0 = x; if (x > c.x1) c.x1 = x;
+      if (y < c.y0) c.y0 = y; if (y > c.y1) c.y1 = y;
+      for (const q of [x > 0 ? p - 1 : -1, x < w - 1 ? p + 1 : -1, y > 0 ? p - w : -1, y < h - 1 ? p + w : -1])
+        if (q >= 0 && m[q] && eti[q]! < 0) {
+          eti[q] = id;
+          pila.push(q);
+        }
+    }
+    info.push(c);
+  }
+  return { eti, info };
+}
+
+/** La caja de la forma cerrada que contiene a `caja`, con lo que le cuelga, en
+ *  px de la foto; `null` si no hay tal forma. Exportada para los evals. */
+export function formaCerradaAlrededor(foto: ImagenRgba, caja: Caja): Caja | null {
+  const { img, s } = reducir(foto, LADO_DE_LA_FORMA);
+  const { width: w, height: h, data } = img;
+  const bx0 = Math.max(0, Math.floor(caja.x * s));
+  const by0 = Math.max(0, Math.floor(caja.y * s));
+  const bx1 = Math.min(w - 1, Math.ceil((caja.x + caja.ancho) * s));
+  const by1 = Math.min(h - 1, Math.ceil((caja.y + caja.alto) * s));
+  if (bx1 - bx0 < 4 || by1 - by0 < 4) return null;
+  // El color de la forma: la mediana de la caja ganadora (la tinta es delgada).
+  const enCaja: number[][] = [];
+  // Del centro de la caja (la mitad): si la caja es el logotipo entero, ahí
+  // está la forma; si es la palabra, ahí está el fondo de la palabra.
+  const qx = Math.round((bx1 - bx0) / 4), qy = Math.round((by1 - by0) / 4);
+  for (let y = by0 + qy; y <= by1 - qy; y += 1)
+    for (let x = bx0 + qx; x <= bx1 - qx; x += 1) {
+      const o = (y * w + x) * 4;
+      enCaja.push([data[o]!, data[o + 1]!, data[o + 2]!]);
+    }
+  const color = mediana(enCaja);
+  // Clara: la forma es lo claro que contrasta (placa, círculo blanco).
+  if ((color[0]! + color[1]! + color[2]!) / 3 < 150) return null;
+  const m = new Uint8Array(w * h);
+  for (let i = 0; i < w * h; i += 1) m[i] = dist(data, i * 4, color) < DISTANCIA_A_LA_FORMA ? 1 : 0;
+  const e = Math.max(1, Math.round(EROSION_DE_LA_FORMA * Math.max(w, h)));
+  /* Primero se CIERRA (las letras de la tinta dejan de partir la forma en
+   * franjas) y luego se ABRE (los brillos delgados del plástico se sueltan). */
+  const cerrada = morfologia(morfologia(m, w, h, e, false), w, h, e, true);
+  const er = morfologia(cerrada, w, h, e, true);
+  const { eti, info } = piezas(er, w, h);
+  // La pieza con más píxeles dentro de la caja ganadora.
+  const votos = new Map<number, number>();
+  for (let y = by0; y <= by1; y += 1)
+    for (let x = bx0; x <= bx1; x += 1) {
+      const id = eti[y * w + x]!;
+      if (id >= 0) votos.set(id, (votos.get(id) ?? 0) + 1);
+    }
+  let id = -1;
+  let mejor = 0;
+  for (const [k, v] of votos) if (v > mejor) [id, mejor] = [k, v];
+  if (id < 0) return null;
+  const f = info[id]!;
+  // Caja de la forma devuelta a su tamaño (se deshace la erosión).
+  const fx0 = f.x0 - e, fy0 = f.y0 - e, fx1 = f.x1 + e, fy1 = f.y1 + e;
+  const fw = fx1 - fx0 + 1, fh = fy1 - fy0 + 1;
+  // Cerrada: no toca la orilla de la foto.
+  if (fx0 <= 1 || fy0 <= 1 || fx1 >= w - 2 || fy1 >= h - 2) return null;
+  const fArea = fw * fh;
+  const cArea = (bx1 - bx0 + 1) * (by1 - by0 + 1);
+  if (fArea > FORMA_MAXIMA_DE_LA_FOTO * w * h) return null;
+  // Llenado: la forma (dilatada de vuelta) más sus huecos cerrados por renglón.
+  const forma = new Uint8Array(w * h);
+  for (let i = 0; i < w * h; i += 1) forma[i] = eti[i] === id ? 1 : 0;
+  const formaD = morfologia(forma, w, h, e, false);
+  let llenos = 0;
+  for (let y = fy0; y <= fy1; y += 1) {
+    let a = -1, b = -1;
+    for (let x = fx0; x <= fx1; x += 1) if (formaD[y * w + x]) { if (a < 0) a = x; b = x; }
+    if (a >= 0) llenos += b - a + 1;
+  }
+  /* Un rectángulo lleno (> `LLENADO_DEL_SOPORTE`) es el SOPORTE —la tarjeta,
+   * la pantalla, la hoja—, no un emblema: el logotipo va encima, no es él.
+   * Medido: sin esta guarda, «tarjeta-perspectiva» y «pantalla» del banco
+   * caían de IoU 0.9 a 0.23–0.32. */
+  if (llenos / fArea < LLENADO_DE_LA_FORMA || llenos / fArea > LLENADO_DEL_SOPORTE) return null;
+  // Contiene a la caja ganadora.
+  const ix = Math.max(0, Math.min(bx1, fx1) - Math.max(bx0, fx0) + 1);
+  const iy = Math.max(0, Math.min(by1, fy1) - Math.max(by0, fy0) + 1);
+  /* O la caja cae en la forma (la palabra dentro del círculo) y la forma es
+   * más grande, o la forma cae en la caja (la red vio el logotipo entero). */
+  const contiene = (ix * iy) / cArea >= CONTENCION_EN_LA_FORMA && fArea >= FORMA_CONTRA_LA_CAJA * cArea;
+  const dentro = (ix * iy) / fArea >= CONTENCION_EN_LA_FORMA && fArea >= 0.3 * cArea;
+  if (!contiene && !dentro) return null;
+  // Contraste con el anillo que la rodea.
+  const lado = Math.max(fw, fh);
+  const aire = Math.round(0.08 * lado);
+  const anillo: number[][] = [];
+  for (let y = Math.max(0, fy0 - aire); y <= Math.min(h - 1, fy1 + aire); y += 1)
+    for (let x = Math.max(0, fx0 - aire); x <= Math.min(w - 1, fx1 + aire); x += 1) {
+      if (formaD[y * w + x]) continue;
+      if (x >= fx0 && x <= fx1 && y >= fy0 && y <= fy1) continue;
+      const o = (y * w + x) * 4;
+      anillo.push([data[o]!, data[o + 1]!, data[o + 2]!]);
+    }
+  if (anillo.length < 20) return null;
+  const fondo = mediana(anillo);
+  if (Math.hypot(fondo[0]! - color[0]!, fondo[1]! - color[1]!, fondo[2]! - color[2]!) < CONTRASTE_DE_LA_FORMA)
+    return null;
+  /* LO QUE CUELGA: tinta que se aleja del fondo que rodea la forma, en piezas;
+   * se juntan las que quedan al alcance de lo ya juntado, y se descarta la
+   * pieza que sale de la forma más que `SALIENTE_MAXIMA`. */
+  const sal = Math.round(SALIENTE_MAXIMA * lado);
+  const vx0 = Math.max(0, fx0 - sal), vy0 = Math.max(0, fy0 - sal);
+  const vx1 = Math.min(w - 1, fx1 + sal), vy1 = Math.min(h - 1, fy1 + sal);
+  const tinta = new Uint8Array(w * h);
+  for (let y = vy0; y <= vy1; y += 1)
+    for (let x = vx0; x <= vx1; x += 1) {
+      const i = y * w + x;
+      if (!formaD[i] && dist(data, i * 4, fondo) >= DISTANCIA_DE_LO_QUE_CUELGA) tinta[i] = 1;
+    }
+  const pz = piezas(tinta, w, h);
+  let u = { x0: fx0, y0: fy0, x1: fx1, y1: fy1 };
+  const alcance = Math.max(1, Math.round(ALCANCE_DE_LO_QUE_CUELGA * lado));
+  const vivas = pz.info
+    .map((p, k) => ({ ...p, k }))
+    .filter(
+      (p) =>
+        p.n >= PIEZA_MINIMA &&
+        p.x0 > vx0 && p.y0 > vy0 && p.x1 < vx1 && p.y1 < vy1 && // no se sale de la ventana
+        p.x0 >= fx0 - sal && p.y0 >= fy0 - sal && p.x1 <= fx1 + sal && p.y1 <= fy1 + sal,
+    );
+  // La forma engordada por el alcance: tocarla es tener un píxel ahí.
+  const formaA = morfologia(formaD, w, h, alcance, false);
+  const tomadas: typeof vivas = [];
+  for (let vuelta = 0; vuelta < 6; vuelta += 1) {
+    let crecio = false;
+    for (const p of vivas) {
+      if (tomadas.includes(p)) continue;
+      let toca = tomadas.some(
+        (q) => p.x1 >= q.x0 - alcance && p.x0 <= q.x1 + alcance && p.y1 >= q.y0 - alcance && p.y0 <= q.y1 + alcance,
+      );
+      for (let y = p.y0; y <= p.y1 && !toca; y += 1)
+        for (let x = p.x0; x <= p.x1 && !toca; x += 1) {
+          const i = y * w + x;
+          if (pz.eti[i] === p.k && formaA[i]) toca = true;
+        }
+      if (!toca) continue;
+      tomadas.push(p);
+      u = { x0: Math.min(u.x0, p.x0), y0: Math.min(u.y0, p.y0), x1: Math.max(u.x1, p.x1), y1: Math.max(u.y1, p.y1) };
+      crecio = true;
+    }
+    if (!crecio) break;
+  }
+  /* Lo delgado (el tallo de la hoja) se pierde al reducir: se devuelve un
+   * aire de `AIRE_DE_LA_FORMA` del lado, medido en 02 (faltaban 17 px de 810). */
+  const g = AIRE_DE_LA_FORMA * lado;
+  const x0 = Math.max(0, (u.x0 - g) / s), y0 = Math.max(0, (u.y0 - g) / s);
+  const x1 = Math.min(foto.width, (u.x1 + 1 + g) / s), y1 = Math.min(foto.height, (u.y1 + 1 + g) / s);
+  return { x: Math.round(x0), y: Math.round(y0), ancho: Math.round(x1 - x0), alto: Math.round(y1 - y0) };
+}
+
+/** La caja recortada a la tinta, en px de la foto; `null` si no cambia o no
+ *  aplica (fondo no dominante). Exportada para los evals. */
+export function cajaALaTinta(foto: ImagenRgba, caja: Caja): Caja | null {
+  const { width: W, data } = foto;
+  const x0 = Math.max(0, Math.round(caja.x));
+  const y0 = Math.max(0, Math.round(caja.y));
+  const x1 = Math.min(foto.width, Math.round(caja.x + caja.ancho));
+  const y1 = Math.min(foto.height, Math.round(caja.y + caja.alto));
+  const cw = x1 - x0, ch = y1 - y0;
+  if (cw < 16 || ch < 16) return null;
+  const paso = Math.max(1, Math.floor(Math.sqrt((cw * ch) / 40000)));
+  const muestra: number[][] = [];
+  for (let y = y0; y < y1; y += paso)
+    for (let x = x0; x < x1; x += paso) {
+      const o = (y * W + x) * 4;
+      muestra.push([data[o]!, data[o + 1]!, data[o + 2]!]);
+    }
+  const fondo = mediana(muestra);
+  const cerca = muestra.filter((p) => Math.hypot(p[0]! - fondo[0]!, p[1]! - fondo[1]!, p[2]! - fondo[2]!) < DISTANCIA_DE_TINTA / 2).length;
+  if (cerca < FONDO_DOMINANTE * muestra.length) return null;
+  /* La tinta de un renglón es CAMBIO HORIZONTAL fuerte (el trazo de una
+   * letra); la sombra del doblez y el reflejo de la orilla son franjas
+   * horizontales: cambian en vertical, no en horizontal. Y al revés para las
+   * columnas. Así «TECHNOLOGY» gris claro cuenta y el doblez no. */
+  const L = (x: number, y: number) => {
+    const o = (y * W + x) * 4;
+    return 0.299 * data[o]! + 0.587 * data[o + 1]! + 0.114 * data[o + 2]!;
+  };
+  const xa = Math.max(1, x0), xb = Math.min(foto.width - 1, x1);
+  const ya = Math.max(1, y0), yb = Math.min(foto.height - 1, y1);
+  const fila = (y: number) => { let n = 0; for (let x = xa; x < xb - 1; x += 1) if (Math.abs(L(x + 1, y) - L(x - 1, y)) >= SALTO_DE_TINTA) n += 1; return n; };
+  const col = (x: number) => { let n = 0; for (let y = ya; y < yb - 1; y += 1) if (Math.abs(L(x, y + 1) - L(x, y - 1)) >= SALTO_DE_TINTA) n += 1; return n; };
+  const minF = Math.max(2, RENGLON_VACIO * cw), minC = Math.max(2, RENGLON_VACIO * ch);
+  const tope = (n: number) => Math.floor(RECORTE_MAXIMO * n);
+  let a = y0, b = y1 - 1, l = x0, r = x1 - 1;
+  while (a < y0 + tope(ch) && fila(a) < minF) a += 1;
+  while (b > y1 - 1 - tope(ch) && fila(b) < minF) b -= 1;
+  while (l < x0 + tope(cw) && col(l) < minC) l += 1;
+  while (r > x1 - 1 - tope(cw) && col(r) < minC) r -= 1;
+  if (a === y0 && b === y1 - 1 && l === x0 && r === x1 - 1) return null;
+  /* Un aire de `AIRE_DE_LA_TINTA` del lado mayor, sin pasar de la caja
+   * original: el antialias y la orilla gris de «TECHNOLOGY» caen bajo el
+   * salto y la caja pegada al trazo cortaba el logotipo (cobertura 0.89). */
+  const g = Math.round(AIRE_DE_LA_TINTA * Math.max(r - l, b - a));
+  l = Math.max(x0, l - g); r = Math.min(x1 - 1, r + g);
+  a = Math.max(y0, a - g); b = Math.min(y1 - 1, b + g);
+  if (a === y0 && b === y1 - 1 && l === x0 && r === x1 - 1) return null;
+  return { x: l, y: a, ancho: r - l + 1, alto: b - a + 1 };
+}
+
+function recorteDe(img: ImagenRgba, c: Caja): { imagen: ImagenRgba; cajaEnSalida: Caja } {
+  const m = Math.round(MARGEN_DEL_RECORTE * Math.max(c.ancho, c.alto));
+  const rx = Math.max(0, Math.floor(c.x - m));
+  const ry = Math.max(0, Math.floor(c.y - m));
+  const rw = Math.min(img.width, Math.ceil(c.x + c.ancho + m)) - rx;
+  const rh = Math.min(img.height, Math.ceil(c.y + c.alto + m)) - ry;
+  const out = new Uint8ClampedArray(rw * rh * 4);
+  for (let y = 0; y < rh; y += 1)
+    out.set(img.data.subarray(((y + ry) * img.width + rx) * 4, ((y + ry) * img.width + rx + rw) * 4), y * rw * 4);
+  return {
+    imagen: { data: out, width: rw, height: rh },
+    cajaEnSalida: { x: c.x - rx, y: c.y - ry, ancho: c.ancho, alto: c.alto },
+  };
+}
+
+const conLaCaja = (p: PreAnalisis, c: Caja): PreAnalisis["diagnostico"] => ({
+  ...p.diagnostico,
+  logo: {
+    caja: c,
+    ladoMayorPx: Math.max(c.ancho, c.alto),
+    parteDeLaFoto: (c.ancho * c.alto) / (p.diagnostico.anchoPx * p.diagnostico.altoPx),
+  },
+});
+
+/** EL REFINAMIENTO. Devuelve el pre-análisis con la caja corregida, o el mismo
+ *  si nada aplica. Nunca cambia un «volver a tomar». */
+export function refinarLaCajaGanadora(
+  foto: ImagenRgba,
+  p: PreAnalisis,
+  cajasDeLaRed: readonly Caja[] = [],
+): PreAnalisis {
+  const caja = p.diagnostico.logo.caja;
+  if (!caja || p.veredicto === "volver-a-tomar") return p;
+  if (process.env["SIN_REFINAR_TMP"]) return p;
+  /* La forma se busca primero alrededor de la caja ganadora y luego alrededor
+   * de cada caja segura de la red: en las variaciones de 02 el clásico se
+   * queda con la etiqueta negra o con el lema, y sólo la red ve el círculo.
+   * La red no manda sola: la forma tiene que pasar todas sus pruebas
+   * (cerrada, clara, llena, con contraste). */
+  let forma: Caja | null = null;
+  // Si ya hay un soporte rectangular (tarjeta enderezada), la forma es él.
+  if (p.diagnostico.soporte.tipo !== "rectangulo")
+    for (const c of [caja, ...cajasDeLaRed]) if ((forma = formaCerradaAlrededor(foto, c))) break;
+  if (forma) {
+    const r = recorteDe(foto, forma);
+    return {
+      ...p,
+      diagnostico: { ...conLaCaja(p, forma), giroGrados: 0, fuenteDelGiro: "ninguna", soporte: { tipo: "superficie", esquinas: null } },
+      hecho: [
+        { id: "forma-cerrada", que: `La tinta está dentro de una forma clara y cerrada: el logotipo es la forma entera con lo que le cuelga, ${forma.ancho} × ${forma.alto} px, derecho.` },
+        { id: "recorte", que: "Se recortó la forma con su margen." },
+      ],
+      problemas: p.problemas.filter((x) => x.id !== "otras-figuras"),
+      aplicado: true,
+      imagen: r.imagen,
+      cajaEnSalida: r.cajaEnSalida,
+    };
+  }
+  // A la tinta: sólo si el recorte de salida es la foto sin girar ni deformar.
+  if (p.hecho.some((h) => h.id === "giro" || h.id === "perspectiva")) return p;
+  const t = cajaALaTinta(foto, caja);
+  if (!t) return p;
+  const s = p.cajaEnSalida && p.aplicado ? p.cajaEnSalida.ancho / caja.ancho : 1;
+  const base = p.aplicado ? p.imagen : foto;
+  const enSalida: Caja = p.aplicado && p.cajaEnSalida
+    ? { x: p.cajaEnSalida.x + (t.x - caja.x) * s, y: p.cajaEnSalida.y + (t.y - caja.y) * s, ancho: t.ancho * s, alto: t.alto * s }
+    : t;
+  const r = recorteDe(base, enSalida);
+  return {
+    ...p,
+    diagnostico: conLaCaja(p, t),
+    hecho: [...p.hecho, { id: "a-la-tinta", que: `La caja se ajustó a la tinta: ${Math.round(caja.alto - t.alto)} px de alto y ${Math.round(caja.ancho - t.ancho)} de ancho eran orilla o reflejo.` }],
+    aplicado: true,
+    imagen: r.imagen,
+    cajaEnSalida: r.cajaEnSalida,
+  };
+}

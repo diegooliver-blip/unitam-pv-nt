@@ -26,6 +26,9 @@ import {
 } from "@/lib/vector/trazar";
 import { prepararVtracer, type EstadoDelVtracer } from "@/lib/vector/vtracer-motor";
 import { texturaDePuntada } from "@/lib/bordado-render";
+import { RUIDO_DE_TEXTURA, suavizarTextura } from "@/lib/vector/suavizado";
+import { RUIDO_TOLERABLE, ruidoDelMarco, sinFondoEncerrado } from "@/lib/vector/contraformas";
+import { deltaE2000 } from "@/lib/hilos-mapa";
 import { medidaDelVector, type Encaje } from "@/lib/vector/medida";
 import {
   limpiarRuido,
@@ -46,6 +49,9 @@ export type OpcionesDeCompilacion = OpcionesDePostProceso & {
   /** Ver `OpcionesDeTrazado`: sólo para medir motores y parámetros. */
   vtracer?: OpcionesDeTrazado["vtracer"];
   soloRespaldo?: boolean;
+  /** `false` apaga el aplanado de textura (`suavizado.ts`); sólo para medir
+   *  el antes/después. Por omisión va prendido en la ruta de foto. */
+  suavizar?: boolean;
 };
 
 export type Compilado = {
@@ -154,12 +160,37 @@ export function sinHalo(
 }
 
 export function compilarVector(
-  imagen: { data: Uint8ClampedArray; width: number; height: number },
+  entrada: { data: Uint8ClampedArray; width: number; height: number },
   opciones: OpcionesDeCompilacion = {},
 ): Compilado {
-  const mascara = opciones.quitarFondo
-    ? sinHalo(imagen, separarDelFondoRobusto(imagen).mascara)
+  /* LA TEXTURA NO ES COLOR. En la ruta de foto (fondo quitado) se aplana la
+   * puntada, la arruga y el grano con un bilateral que no cruza orillas, ANTES
+   * de cuantizar (`suavizado.ts`). La MÁSCARA se decide sobre la foto tal
+   * cual: con el bilateral antes, `separarDelFondoRobusto` medía menos ruido
+   * en el marco, hacía menos pasadas de mediana y tiraba el azul de 07 y el
+   * verde de 03 (medido 2026-09-30). */
+  /* Sólo si el marco trae ALGO de textura (ruido > RUIDO_DE_TEXTURA): en un
+   * marco de ruido 0 el bilateral no tiene textura que aplanar y sí mueve la
+   * orilla de un degradado —el escudo degradado de reglas-vector-trazo-fiel
+   * pasó de Hausdorff 10 a 11.65 px—, mientras que el plástico de Svetia
+   * (02, ruido 1.7) sin aplanar sale con 197 huecos y 5277 nodos (medido
+   * 2026-09-30). */
+  const ruido = opciones.quitarFondo === true ? ruidoDelMarco(entrada) : 0;
+  const texturizada = ruido > RUIDO_DE_TEXTURA;
+  const imagen =
+    texturizada && opciones.suavizar !== false ? suavizarTextura(entrada) : entrada;
+  const mascaraCruda = opciones.quitarFondo
+    ? sinHalo(entrada, separarDelFondoRobusto(entrada).mascara)
     : undefined;
+  /* Y EL FONDO ENCERRADO se decide sobre la suavizada (`sinFondoEncerrado`):
+   * la tela en el hueco de la letra es fondo aunque su textura no lo parezca. */
+  const mascara =
+    /* Sólo con marco TEXTURIZADO (tela, 03: ruido 24): en marco liso (01,
+     * ruido 0) un color a ΔE < 12 del fondo es tinta clara de verdad —el gris
+     * de TECHNOLOGY— y quitarlo lo borró (medido 2026-09-30). */
+    mascaraCruda && imagen !== entrada && ruido > RUIDO_TOLERABLE
+      ? sinFondoEncerrado(imagen, mascaraCruda, deltaE2000).mascara
+      : mascaraCruda;
 
   const trazo = trazar(imagen.data, imagen.width, imagen.height, {
     ...(mascara ? { mascara } : {}),

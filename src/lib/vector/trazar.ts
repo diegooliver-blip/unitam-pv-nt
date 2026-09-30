@@ -28,6 +28,7 @@ import ImageTracer, { type ColorRgba, type SegmentoTrazado } from "imagetracerjs
 import { paletaColorThief, COLOR_COUNT_DEL_ERP, QUALITY_DEL_ERP } from "@/lib/colorthief";
 import { distanciaRgb, type Rgb } from "@/lib/logo-compilador";
 import { mascaraDe } from "@/lib/logo-trazo";
+import { aLab, deltaE2000 } from "@/lib/hilos-mapa";
 import type { Mascara } from "@/lib/mascara";
 import {
   PARAMETROS_VTRACER,
@@ -107,6 +108,35 @@ export const K_MAXIMO = 8;
  *  de ancho, una región de unos 19 mm²: por encima de eso una mancha se ve a
  *  simple vista, por debajo es orilla. */
 export const GANANCIA_MINIMA_DEL_CODO = 0.03;
+/** Si los colores que pasan el codo no cubren ni la mitad del arte, la paleta
+ *  está fragmentada (foto de bordado, textura): se agrupa antes del codo. */
+export const COBERTURA_MINIMA_DEL_CODO = 0.5;
+/** Qué tan cerca tienen que estar dos tonos para ser el mismo hilo fragmentado.
+ *  60 junta los tonos de relieve y sombra de un hilo y no junta el verde con
+ *  el azul claro (≈ 110) ni el naranja con el blanco. */
+export const RADIO_DE_FRAGMENTO = 60;
+/** Dos capas a menos de este ΔE2000 son el mismo hilo (sombra, arruga, relieve).
+ *  10 está por debajo de la distancia entre dos hilos distintos de catálogo que
+ *  un logotipo usa juntos (rojo/naranja ≈ 20, azul/azul marino ≈ 25). */
+export const FUSION_DELTA_E = 10;
+
+/** EL MISMO HILO CON OTRA LUZ (entrenamiento 03, 2026-09-30). En una foto de
+ *  bordado cada letra salía en dos tonos —azul claro y azul pálido—: es el
+ *  mismo hilo con más o menos luz. Mismo tono (Δh < 20°) y croma parecido
+ *  (el menor ≥ 45 % del mayor), con cualquier ΔL, es un hilo. Sólo con
+ *  croma ≥ 10 en los dos: el blanco o gris de CONSULTORÍA/TECHNOLOGY (croma
+ *  casi 0) no tiene tono y es otro hilo. Sólo se usa con la paleta
+ *  fragmentada: en arte limpio un azul marino y un azul cielo SÍ son dos. */
+export function mismoHiloConOtraLuz(a: Rgb, b: Rgb): boolean {
+  const la = aLab(a);
+  const lb = aLab(b);
+  const ca = Math.hypot(la[1], la[2]);
+  const cb = Math.hypot(lb[1], lb[2]);
+  if (Math.min(ca, cb) < 10 || Math.min(ca, cb) < 0.45 * Math.max(ca, cb)) return false;
+  let dh = Math.abs(Math.atan2(la[2], la[1]) - Math.atan2(lb[2], lb[1])) * (180 / Math.PI);
+  if (dh > 180) dh = 360 - dh;
+  return dh < 20;
+}
 
 const aHex = (c: Rgb): string =>
   `#${[c.r, c.g, c.b]
@@ -152,6 +182,8 @@ export type EleccionDeK = {
   /** Los que no entraron, y por qué. Nada se descarta sin decirlo. */
   descartes: readonly DescarteDeColor[];
   motivo: string;
+  /** La paleta llegó fragmentada (bordado, textura): ver `COBERTURA_MINIMA_DEL_CODO`. */
+  fragmentada?: boolean;
 };
 
 /** Un color que cubre esto de sus píxeles con vecinos del mismo color es una
@@ -307,7 +339,40 @@ export function elegirK(
    * el fondo puesto, el fondo es uno de ellos y el mínimo son dos. */
   const minimo = Math.min(opciones.mascara ? 1 : K_MINIMO, unicos.length);
   let elegidos = unicos.map((_, i) => i).filter((i) => aporte[i]! >= GANANCIA_MINIMA_DEL_CODO);
-  const porAporte = unicos.map((_, i) => i).sort((a, b) => aporte[b]! - aporte[a]!);
+  /* PALETA FRAGMENTADA (entrenamiento 03, bordado real en tela, 2026-09-29).
+   * En una foto de puntadas, con relieve y sombra, el motor del ERP reparte
+   * cada hilo en decenas de tonos de menos del 1 %: ninguno llega al codo del
+   * 3 % y el logotipo de cuatro hilos salía de UNO (gris). Si lo que pasa el
+   * codo no cubre ni `COBERTURA_MINIMA_DEL_CODO` del arte, se juntan los
+   * tonos vecinos (a menos de `RADIO_DE_FRAGMENTO`) sumando su aporte, y el
+   * codo se aplica a los grupos. Cada grupo entra con su tono más poblado;
+   * `afinarAlNucleo` le pone después el color del cuerpo de su región. No
+   * inventa color: sólo suma lo que el motor ya propuso. */
+  const cubierto = elegidos.reduce((s, i) => s + aporte[i]!, 0);
+  const aporteDeGrupo = [...aporte];
+  const fragmentada = cubierto < COBERTURA_MINIMA_DEL_CODO;
+  if (fragmentada) {
+    const orden = unicos.map((_, i) => i).sort((a, b) => aporte[b]! - aporte[a]!);
+    const grupos: { rep: number; suma: number; r: number; g: number; b: number }[] = [];
+    for (const i of orden) {
+      const c = unicos[i]!.color;
+      const a = aporte[i]!;
+      const g = grupos.find(
+        (x) => Math.hypot(x.r / x.suma - c.r, x.g / x.suma - c.g, x.b / x.suma - c.b) < RADIO_DE_FRAGMENTO,
+      );
+      if (g && g.suma > 0) {
+        g.suma += a;
+        g.r += c.r * a;
+        g.g += c.g * a;
+        g.b += c.b * a;
+      } else grupos.push({ rep: i, suma: a || 1e-9, r: c.r * (a || 1e-9), g: c.g * (a || 1e-9), b: c.b * (a || 1e-9) });
+    }
+    for (const g of grupos) aporteDeGrupo[g.rep] = g.suma;
+    const deGrupo = new Set(grupos.map((g) => g.rep));
+    for (let i = 0; i < aporteDeGrupo.length; i += 1) if (!deGrupo.has(i)) aporteDeGrupo[i] = 0;
+    elegidos = grupos.filter((g) => g.suma >= GANANCIA_MINIMA_DEL_CODO).map((g) => g.rep);
+  }
+  const porAporte = unicos.map((_, i) => i).sort((a, b) => aporteDeGrupo[b]! - aporteDeGrupo[a]!);
   for (const i of porAporte) {
     if (elegidos.length >= minimo) break;
     if (!elegidos.includes(i)) elegidos.push(i);
@@ -356,7 +421,14 @@ export function elegirK(
   for (const a of vivos)
     for (const b of vivos) {
       if (a >= b || fuera.has(a) || fuera.has(b)) continue;
-      if (distanciaRgb(afinado.colores[a]!, afinado.colores[b]!) < 24) {
+      /* Repetido es ΔE2000 < FUSION_DELTA_E, no sólo RGB < 24: el blanco
+       * del círculo de Svetia con sombra de arruga (#dcddd8 / #c8cbc6) está a
+       * 34 en RGB y a ≈ 7 en ΔE, y salía como dos hilos. */
+      if (
+        distanciaRgb(afinado.colores[a]!, afinado.colores[b]!) < 24 ||
+        (fragmentada && deltaE2000(afinado.colores[a]!, afinado.colores[b]!) < FUSION_DELTA_E) ||
+        (fragmentada && mismoHiloConOtraLuz(afinado.colores[a]!, afinado.colores[b]!))
+      ) {
         const pierde = afinado.nucleo[a]! >= afinado.nucleo[b]! ? b : a;
         fuera.add(pierde);
         descartes.push({
@@ -447,7 +519,76 @@ export function elegirK(
       : "") +
     `. Quedan ${paleta.length}, cada uno con el color del cuerpo de su región.`;
 
-  return { k: paleta.length, paleta, aporte, descartes, motivo };
+  return { k: paleta.length, paleta, aporte, descartes, motivo, fragmentada };
+}
+
+/** ORILLAS DENTADAS (entrenamiento 03, bordado). Con la paleta fragmentada
+ *  cada puntada deja un diente en la orilla y un poro dentro de la letra. Se
+ *  reasigna cada píxel al color que domina su vecindad (moda, contando lo
+ *  transparente como un color más), dos pasadas: cierra los poros y lima los
+ *  dientes; una esquina de verdad tiene mayoría de su propio color y se
+ *  queda. Radio 1 por cada 400 px del lado menor, entre 1 y 2, para no
+ *  cerrar el hueco de una letra chica. Sólo con la paleta fragmentada. */
+export function filtroModal(
+  plano: { data: Uint8ClampedArray; pixelesPorColor: number[] },
+  ancho: number,
+  alto: number,
+  paleta: readonly Rgb[],
+  pasadas = 2,
+): void {
+  const N = ancho * alto;
+  const r = Math.max(1, Math.min(2, Math.round(Math.min(ancho, alto) / 400)));
+  const idx = new Int16Array(N);
+  const d = plano.data;
+  for (let p = 0; p < N; p += 1) {
+    if (d[p * 4 + 3]! < 128) {
+      idx[p] = -1;
+      continue;
+    }
+    let m = 0;
+    for (let c = 0; c < paleta.length; c += 1) {
+      const q = paleta[c]!;
+      if (q.r === d[p * 4] && q.g === d[p * 4 + 1] && q.b === d[p * 4 + 2]) m = c;
+    }
+    idx[p] = m;
+  }
+  let cur = idx;
+  const cuenta = new Int32Array(paleta.length + 1);
+  for (let pasada = 0; pasada < pasadas; pasada += 1) {
+    const sig = new Int16Array(N);
+    for (let y = 0; y < alto; y += 1)
+      for (let x = 0; x < ancho; x += 1) {
+        cuenta.fill(0);
+        for (let dy = -r; dy <= r; dy += 1) {
+          const yy = y + dy;
+          if (yy < 0 || yy >= alto) continue;
+          for (let dx = -r; dx <= r; dx += 1) {
+            const xx = x + dx;
+            if (xx < 0 || xx >= ancho) continue;
+            cuenta[cur[yy * ancho + xx]! + 1]! += 1;
+          }
+        }
+        const p = y * ancho + x;
+        let mejor = cur[p]! + 1;
+        for (let c = 0; c < cuenta.length; c += 1) if (cuenta[c]! > cuenta[mejor]!) mejor = c;
+        sig[p] = mejor - 1;
+      }
+    cur = sig;
+  }
+  plano.pixelesPorColor.fill(0);
+  for (let p = 0; p < N; p += 1) {
+    const c = cur[p]!;
+    if (c < 0) {
+      d[p * 4] = d[p * 4 + 1] = d[p * 4 + 2] = d[p * 4 + 3] = 0;
+      continue;
+    }
+    const q = paleta[c]!;
+    d[p * 4] = q.r;
+    d[p * 4 + 1] = q.g;
+    d[p * 4 + 2] = q.b;
+    d[p * 4 + 3] = 255;
+    plano.pixelesPorColor[c] = (plano.pixelesPorColor[c] ?? 0) + 1;
+  }
 }
 
 /* ── 3. Colores planos ───────────────────────────────────────────────────── */
@@ -468,8 +609,14 @@ export function aplanarAPaleta(
   alto: number,
   paleta: readonly Rgb[],
   opciones: { mascara?: Mascara } = {},
+  porCroma = false,
 ): { data: Uint8ClampedArray; pixelesPorColor: number[]; transparentes: number } {
   const total = ancho * alto;
+  /* EL HILO SE DISTINGUE POR CROMA, NO POR LUZ (entrenamiento 03): con la
+   * paleta fragmentada, el brillo de un hilo blanco (KIN) lo acercaba en RGB
+   * al azul claro (ENERGY) y las letras salían revueltas. En Lab, con la
+   * luminosidad a la mitad de peso, un blanco con luz sigue siendo blanco. */
+  const labs = porCroma ? paleta.map((c) => aLab(c)) : [];
   const salida = new Uint8ClampedArray(total * 4);
   const pixelesPorColor = paleta.map(() => 0);
   let transparentes = 0;
@@ -494,7 +641,12 @@ export function aplanarAPaleta(
     for (let c = 0; c < paleta.length; c += 1) {
       const color = paleta[c];
       if (!color) continue;
-      const d = distanciaRgb(pixel, color);
+      let d: number;
+      if (porCroma) {
+        const q = aLab(pixel);
+        const l = labs[c]!;
+        d = Math.hypot(0.5 * (q[0] - l[0]), q[1] - l[1], q[2] - l[2]);
+      } else d = distanciaRgb(pixel, color);
       if (d < mejorD) {
         mejorD = d;
         mejor = c;
@@ -678,7 +830,8 @@ export function trazar(
     };
   }
 
-  const plano = aplanarAPaleta(datos, ancho, alto, paleta, opciones);
+  const plano = aplanarAPaleta(datos, ancho, alto, paleta, opciones, eleccion.fragmentada === true);
+  if (eleccion.fragmentada) filtroModal(plano, ancho, alto, paleta);
   const aplanado = { data: plano.data, width: ancho, height: alto };
   const comun = {
     anchoPx: ancho,

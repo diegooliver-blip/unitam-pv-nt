@@ -674,3 +674,66 @@ export function sinIslasDeFondo(imagen: Imagen, mascara: Mascara): Mascara {
   }
   return salida;
 }
+
+/* ── Fondo encerrado ─────────────────────────────────────────────────────
+ *
+ * EL FONDO DENTRO DEL LOGOTIPO (entrenamiento 03, 2026-09-30). La tela negra
+ * rellenaba los huecos de K, N, E, R, G y el centro del triángulo: sobre la
+ * foto original la textura hace que el claro encerrado no se parezca al fondo
+ * local y se queda como tinta. Aquí se decide sobre la imagen SUAVIZADA
+ * (`suavizado.ts`): el fondo dominante es la mediana de lo que la máscara ya
+ * dejó fuera en el marco, y todo píxel de la máscara a ΔE2000 <
+ * `FONDO_DELTA_E` de ese color es fondo. Si eso se llevara más de
+ * `FONDO_ENCERRADO_MAXIMO` de la tinta, el logotipo ES del color del fondo
+ * (un venado azul marino sobre azul marino): no se toca, y queda para la
+ * persona. */
+export const FONDO_DELTA_E = 12;
+export const FONDO_ENCERRADO_MAXIMO = 0.35;
+
+export function sinFondoEncerrado(
+  suavizada: Imagen,
+  mascara: Mascara,
+  deltaE: (a: { r: number; g: number; b: number }, b: { r: number; g: number; b: number }) => number,
+): { mascara: Mascara; quitados: number } {
+  const { data, width: W, height: H } = suavizada;
+  const N = W * H;
+  const borde = Math.max(2, Math.round(Math.min(W, H) * 0.04));
+  const rs: number[] = [];
+  const gs: number[] = [];
+  const bs: number[] = [];
+  for (let y = 0; y < H; y += 1)
+    for (let x = 0; x < W; x += 1) {
+      if (x >= borde && y >= borde && x < W - borde && y < H - borde) continue;
+      const p = y * W + x;
+      if (mascara[p] === true) continue;
+      rs.push(data[p * 4]!);
+      gs.push(data[p * 4 + 1]!);
+      bs.push(data[p * 4 + 2]!);
+    }
+  if (rs.length < 20) return { mascara, quitados: 0 };
+  const med = (v: number[]) => v.sort((a, b) => a - b)[v.length >> 1]!;
+  const F = { r: med(rs), g: med(gs), b: med(bs) };
+  const cache = new Map<number, boolean>();
+  const salida = [...mascara];
+  let tinta = 0;
+  let quitados = 0;
+  for (let p = 0; p < N; p += 1) {
+    if (mascara[p] !== true) continue;
+    tinta += 1;
+    const r = data[p * 4]!;
+    const g = data[p * 4 + 1]!;
+    const b = data[p * 4 + 2]!;
+    const clave = ((r >> 2) << 12) | ((g >> 2) << 6) | (b >> 2);
+    let es = cache.get(clave);
+    if (es === undefined) {
+      es = deltaE({ r, g, b }, F) < FONDO_DELTA_E;
+      cache.set(clave, es);
+    }
+    if (es) {
+      salida[p] = false;
+      quitados += 1;
+    }
+  }
+  if (quitados > FONDO_ENCERRADO_MAXIMO * tinta) return { mascara, quitados: 0 };
+  return { mascara: salida, quitados };
+}

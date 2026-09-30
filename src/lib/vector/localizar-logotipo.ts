@@ -31,6 +31,7 @@
 import {
   preAnalizar,
   problema,
+  MARGEN_DEL_RECORTE,
   FOCAL_DE_CELULAR,
   type Caja,
   type Esquinas,
@@ -49,6 +50,7 @@ import {
   type MotivoSinRed,
 } from "@/lib/vector/detector-logotipo";
 import { rescatarPorElAnillo } from "@/lib/vector/rescate-por-anillo";
+import { refinarLaCajaGanadora } from "@/lib/vector/rescate-forma-cerrada";
 
 /** Aire alrededor de la caja de la red para el segundo intento, en fracción de
  *  su lado mayor. Con menos, la ventana corta la tinta fina que la red no
@@ -64,6 +66,92 @@ export const CONTENCION_DE_ACUERDO = 0.8;
  *  así sale «con reservas» y con el aviso `ubicado-por-la-red`. */
 export const SCORE_PARA_RESCATAR = 0.6;
 export const CONFIANZA_PARA_RESCATAR = 0.6;
+
+/** La caja del clásico que ocupa menos que esto de una caja segura de la red
+ *  que la contiene es un pedazo (el hueco de una letra, una palabra dentro
+ *  del emblema). El pedazo de «SUPER COOL!» ocupó 0.02 de la caja de la red;
+ *  el umbral queda holgado para no tocar logotipos bien ubicados. */
+export const PARTE_MINIMA_DE_LA_RED = 0.35;
+const area = (c: Caja) => c.ancho * c.alto;
+/** Lo que sale con la pista de la red se toma sólo si se parece a ella de
+ *  verdad. Con «mejor que el pedazo» bastaba y en Svetia salía una caja de
+ *  997 × 553 que se comía la bolsa (IoU 0.52 con la red, peor que antes). */
+export const IOU_DEL_ENTERO = 0.6;
+
+/* EL LOGOTIPO LLENA LA FOTO. Un arte descargado («SUPER COOL!», 1024 × 791)
+ * llega hasta 10 px de la orilla: no hay anillo alrededor para aprender el
+ * fondo (el rescate por el anillo se niega) y el clásico se queda con el hueco
+ * de una letra, porque lo único «encerrado» que ve es eso. Si la red lo ve
+ * con una caja que ocupa al menos `PARTE_DE_FOTO_LLENA` de la foto y la
+ * orilla de la foto es un fondo liso (`ORILLA_LISA` de sus píxeles a menos de
+ * `DISTANCIA_DE_ORILLA_LISA` de su mediana), se EXTIENDE ese fondo alrededor
+ * de la foto y se aprende del anillo como siempre: la tinta sale entera, con
+ * las puntas, y la caja nunca cae fuera de la foto. */
+export const PARTE_DE_FOTO_LLENA = 0.5;
+export const ORILLA_LISA = 0.8;
+export const DISTANCIA_DE_ORILLA_LISA = 30;
+function rescateDeLaFotoLlena(foto: ImagenRgba, caja: Caja, base: PreAnalisis): PreAnalisis | null {
+  const { width: W, height: H, data } = foto;
+  if (area(caja) < PARTE_DE_FOTO_LLENA * W * H) return null;
+  const franja = Math.max(2, Math.round(0.01 * Math.max(W, H)));
+  const orilla: number[][] = [];
+  for (let y = 0; y < H; y += 1)
+    for (let x = 0; x < W; x += 1) {
+      if (x >= franja && y >= franja && x < W - franja && y < H - franja) continue;
+      const o = (y * W + x) * 4;
+      orilla.push([data[o]!, data[o + 1]!, data[o + 2]!]);
+    }
+  const mediana = [0, 1, 2].map((c) => {
+    const v = orilla.map((p) => p[c]!).sort((a, b) => a - b);
+    return v[Math.floor(v.length / 2)]!;
+  });
+  const lisos = orilla.filter(
+    (p) =>
+      Math.hypot(p[0]! - mediana[0]!, p[1]! - mediana[1]!, p[2]! - mediana[2]!) <
+      DISTANCIA_DE_ORILLA_LISA,
+  ).length;
+  if (lisos < ORILLA_LISA * orilla.length) return null;
+  const pad = Math.round(0.4 * Math.max(W, H));
+  const PW = W + 2 * pad;
+  const PH = H + 2 * pad;
+  const pd = new Uint8ClampedArray(PW * PH * 4);
+  for (let i = 0; i < PW * PH; i += 1) {
+    pd[i * 4] = mediana[0]!;
+    pd[i * 4 + 1] = mediana[1]!;
+    pd[i * 4 + 2] = mediana[2]!;
+    pd[i * 4 + 3] = 255;
+  }
+  for (let y = 0; y < H; y += 1)
+    pd.set(data.subarray(y * W * 4, (y + 1) * W * 4), ((y + pad) * PW + pad) * 4);
+  const r = rescatarPorElAnillo(
+    { data: pd, width: PW, height: PH },
+    { ...caja, x: caja.x + pad, y: caja.y + pad },
+    base,
+  );
+  const c = r?.diagnostico.logo.caja ?? null;
+  if (!r || !c || !r.aplicado) return null;
+  const x0 = Math.max(0, c.x - pad);
+  const y0 = Math.max(0, c.y - pad);
+  const x1 = Math.min(W, c.x - pad + c.ancho);
+  const y1 = Math.min(H, c.y - pad + c.alto);
+  const cf: Caja = { x: x0, y: y0, ancho: x1 - x0, alto: y1 - y0 };
+  return {
+    ...r,
+    diagnostico: {
+      ...r.diagnostico,
+      anchoPx: W,
+      altoPx: H,
+      logo: { ...r.diagnostico.logo, caja: cf, parteDeLaFoto: area(cf) / (W * H) },
+    },
+    hecho: [
+      {
+        id: "foto-llena",
+        que: `El logotipo llena la foto: se extendió el fondo liso de la orilla para aprenderlo y se recortó la tinta entera, ${Math.round(cf.ancho)} × ${Math.round(cf.alto)} px.`,
+      },
+      ...r.hecho.filter((h) => h.id !== "zona-de-la-red"),
+    ],
+  };
+}
 
 export type Localizacion = { preAnalisis: PreAnalisis; deteccion: DeteccionDeclarada };
 
@@ -247,6 +335,38 @@ function enLaVentana(
   return r.aplicado ? r : { ...r, imagen: foto, cajaEnSalida: null };
 }
 
+/* UN PEDAZO NO ES EL LOGOTIPO. `coinciden` acepta que una caja caiga entera
+ * dentro de la otra, y eso deja pasar al clásico cuando se queda con un
+ * pedazo. Medido en ENTRENAMIENTO HERRAMIENTA LOGO: en «SUPER COOL!» (el
+ * logotipo llena la foto) el clásico tomó el hueco de una O, 109 × 127 px,
+ * dentro de la caja de la red de 978 × 724 (score 0.91): IoU 0.02 contra la
+ * verdad. Si la caja del clásico ocupa menos de `PARTE_MINIMA_DE_LA_RED` de
+ * una caja segura de la red, se prueba (1) la caja de la red como pista, (2)
+ * su ventana, (3) la foto llena; se toma lo primero que se parezca de verdad
+ * a la caja de la red (`IOU_DEL_ENTERO`). Si nada, se queda lo del clásico. */
+function elEntero(
+  foto: ImagenRgba,
+  cajaBase: Caja,
+  guia: Deteccion,
+  base: PreAnalisis,
+  opciones: OpcionesDePreAnalisis,
+): { r: PreAnalisis; como: string } | null {
+  if (guia.score < SCORE_PARA_RESCATAR) return null;
+  if (area(cajaBase) >= PARTE_MINIMA_DE_LA_RED * area(guia.caja)) return null;
+  const vale = (r: PreAnalisis | null): r is PreAnalisis => {
+    const c = r?.diagnostico.logo.caja ?? null;
+    return r !== null && encontro(r) && c !== null && iou(c, guia.caja) >= IOU_DEL_ENTERO;
+  };
+  const como = "juntó el logotipo entero, no sólo un pedazo";
+  const entero = preAnalizar(foto, { ...opciones, pista: guia.caja });
+  if (vale(entero)) return { r: entero, como };
+  const ventana = enLaVentana(foto, guia.caja, opciones);
+  if (vale(ventana)) return { r: ventana, como };
+  const lleno = rescateDeLaFotoLlena(foto, guia.caja, base);
+  if (vale(lleno)) return { r: lleno, como: "vio un logotipo que llena la foto y se recortó entero" };
+  return null;
+}
+
 function clasico(
   foto: ImagenRgba,
   motivo: MotivoSinRed,
@@ -278,7 +398,13 @@ export function localizarYPreAnalizar(
   opciones: OpcionesDePreAnalisis = {},
 ): Localizacion {
   const loc = localizar(foto, detecciones, motivo, opciones);
-  return { ...loc, preAnalisis: guardaDeLoOscuroConGrano(loc.preAnalisis) };
+  // Refina la caja ganadora: forma cerrada entera o caja a la tinta (rescate-forma-cerrada.ts).
+  const refinado = refinarLaCajaGanadora(
+    foto,
+    loc.preAnalisis,
+    (detecciones ?? []).filter((d) => d.score >= SCORE_PARA_RESCATAR).slice(0, 3).map((d) => d.caja),
+  );
+  return { ...loc, preAnalisis: guardaDeLoOscuroConGrano(refinado) };
 }
 
 /* LO OSCURO CON GRANO NO SE ENTREGA COMO BUENO. Medido en el banco duro (30) y
@@ -360,6 +486,17 @@ function localizar(
   if (encontro(base) && cajaBase) {
     const confirma = guias.find((g) => coinciden(cajaBase, g.caja));
     if (!confirma) return clasico(foto, "desacuerdo", cajas, opciones, base);
+    /* AL REVÉS DEL PEDAZO: la caja de la red cae dentro de una del clásico
+     * que la triplica o más (media mochila en la foto 03). Si la tela es
+     * oscura, se junta la tinta alrededor de la caja de la red y se endereza
+     * por su eje (`rescateGiradoEnTela`). Se toma si su caja sigue cubriendo
+     * la mayor parte de la de la red y es mucho menor que la del clásico. */
+    if (area(cajaBase) > 3 * area(confirma.caja)) {
+      const t = rescateGiradoEnTela(foto, confirma.caja, base);
+      const ct = t?.diagnostico.logo.caja ?? null;
+      if (t && ct && contencion(confirma.caja, ct) >= 0.6 && area(ct) < area(cajaBase) / 2)
+        return conRed(t, confirma, "juntó la tinta del bordado alrededor de su caja y la enderezó");
+    }
     /* VARIOS LOGOTIPOS: si el clásico eligió uno que la red ve con menos score,
      * se le pide el de más score. Sólo se toma si el pre-análisis lo confirma
      * ahí mismo; si no, se queda el que el clásico ya había encontrado. */
@@ -371,6 +508,17 @@ function localizar(
         return conRed(otro, mejor, "vio varios logotipos y se tomó el de más confianza");
       }
     }
+    /* UN PEDAZO NO ES EL LOGOTIPO. `coinciden` acepta que una caja caiga
+     * entera dentro de la otra, y eso deja pasar al clásico cuando se queda
+     * con un pedazo. Medido en ENTRENAMIENTO HERRAMIENTA LOGO: en «SUPER
+     * COOL!» (el logotipo llena la foto) el clásico tomó el hueco de una O,
+     * 109 × 127 px, dentro de la caja de la red de 978 × 724 (score 0.91):
+     * IoU 0.02 contra la verdad. En la bolsa Svetia tomó sólo la palabra
+     * dentro del círculo (score 0.95). Si la caja del clásico ocupa menos de
+     * `PARTE_MINIMA_DE_LA_RED` de una caja segura de la red, se le da la de la
+     * red como pista y se toma lo que salga si se parece más a ella. */
+    const entero = elEntero(foto, cajaBase, confirma, base, opciones);
+    if (entero) return conRed(entero.r, confirma, entero.como);
     /* Pedazos del logotipo fuera del recorte: la caja de la red los junta, si
      * el pre-análisis con esa pista los toma sin dejar ninguno afuera. */
     if (base.problemas.some((p) => p.id === "otras-figuras")) {
@@ -392,6 +540,12 @@ function localizar(
   const soloNoLoEncontro = base.problemas.every((p) => p.id === "logo-no-encontrado");
   if (!soloNoLoEncontro) {
     const confirma = cajaBase ? guias.find((g) => coinciden(cajaBase, g.caja)) : undefined;
+    /* «No alcanza» por un PEDAZO no es de la foto: el hueco de una O sale
+     * «logo-chico» aunque el logotipo llene la foto. OJO: en las variaciones
+     * de «SUPER COOL!» que siguen saliendo «volver a tomar» esto todavía no
+     * alcanza (4/10); la causa no está aislada. */
+    const entero = confirma && cajaBase ? elEntero(foto, cajaBase, confirma, base, opciones) : null;
+    if (confirma && entero) return conRed(entero.r, confirma, entero.como);
     return confirma
       ? conRed(base, confirma, "vio el logotipo, pero la foto no alcanza")
       : clasico(foto, "desacuerdo", cajas, opciones, base);
@@ -451,8 +605,375 @@ function localizar(
     );
   }
 
+  /* 4c. EL LOGOTIPO LLENA LA FOTO y el clásico no vio nada (ni un pedazo):
+   *     medido en «SUPER COOL!» girado 2–4° y reescalado, el clásico da
+   *     «no encontrado» y el anillo no existe. Mismo rescate que en el paso 2. */
+  for (const guia of guias.filter((g) => g.score >= SCORE_PARA_RESCATAR).slice(0, 3)) {
+    const r = rescateDeLaFotoLlena(foto, guia.caja, base);
+    const c = r?.diagnostico.logo.caja ?? null;
+    if (r && c && iou(c, guia.caja) >= IOU_DEL_ENTERO)
+      return conRed(r, guia, "vio un logotipo que llena la foto y se recortó entero");
+  }
+
   // 5. Nadie lo confirma: se busca por contraste; si tampoco, «volver a tomar».
   const r = porContraste(foto, base, opciones);
   const final = clasico(foto, "desacuerdo", cajas, opciones, r ?? base);
   return final;
+}
+
+/* ── EL BORDADO GIRADO SOBRE TELA OSCURA ─────────────────────────────────
+ *
+ * EL CASO (ENTRENAMIENTO HERRAMIENTA LOGO, foto 03): Kinenergy bordado en una
+ * mochila negra, girado ~75°. El clásico toma media mochila (1175 × 1150 px) y
+ * la red, con poca seguridad (0.31), la caja del triángulo y «ENERGY». Como la
+ * caja de la red cae DENTRO de la del clásico, `coinciden` los daba por
+ * acuerdo. El rescate por el anillo separa bien la tinta, pero se queda con
+ * lo que la red encuadró: deja fuera «KIN» y el renglón blanco de abajo. Y
+ * el enderezado del pre-análisis se detiene en ±30°.
+ *
+ * CÓMO: (1) el fondo es la mediana de un anillo ancho alrededor de la caja de
+ * la red, y es tinta lo que se aleja de él; (2) la caja CRECE uniendo las
+ * piezas de tinta que quedan a menos de `ALCANCE_DE_UNION` del lado mayor de
+ * lo ya unido, y se niega si lo unido llega a la orilla de la ventana (eso ya
+ * es escena, no bordado); (3) la orientación sale de los momentos de la tinta
+ * (eje mayor, como el rectángulo mínimo) y sólo se usa si la tinta es
+ * alargada; (4) de los dos sentidos del eje, se toma el que deja el símbolo
+ * de color ANTES o ENCIMA del texto. Si no se distinguen, se declara
+ * la duda en la bitácora y baja la confianza. */
+export const ALCANCE_DE_UNION = 0.12;
+export const DISTANCIA_DE_TINTA_EN_TELA = 70;
+/** Medido en 03: la tinta sin color (el texto) da ×1.63. */
+export const ALARGAMIENTO_PARA_GIRAR = 1.5;
+export const PIEZA_MINIMA_EN_TELA = 12;
+export const FRANJA_TENUE = 0.08;
+/** Medido en 03: con 40, IoU 0.85 y cobertura 0.95 (crece por el lado que no
+ *  falta); con 60, igual que sin orla (0.90 / 0.92). Queda en 60 hasta medir
+ *  la orla por lado; NO resuelve todavía la cobertura de 03. */
+export const DISTANCIA_TENUE = 60;
+/** En fracción del largo de la fila/columna: con 3 puntos fijos la textura
+ *  de la tela empujaba la orilla hasta el tope (IoU 0.73 en 03). */
+export const PUNTOS_TENUES = 0.03;
+
+export function rescateGiradoEnTela(
+  foto: ImagenRgba,
+  caja: Caja,
+  base: PreAnalisis,
+): PreAnalisis | null {
+  const { width: W, height: H, data } = foto;
+  const lado = Math.max(caja.ancho, caja.alto);
+  const aire = 0.7 * lado;
+  const vx = Math.max(0, Math.floor(caja.x - aire));
+  const vy = Math.max(0, Math.floor(caja.y - aire));
+  const vw = Math.min(W, Math.ceil(caja.x + caja.ancho + aire)) - vx;
+  const vh = Math.min(H, Math.ceil(caja.y + caja.alto + aire)) - vy;
+  // 1. Fondo: mediana del anillo (la ventana menos la caja de la red con holgura).
+  const h = 0.25 * lado;
+  const anillo: number[][] = [];
+  for (let y = vy; y < vy + vh; y += 2)
+    for (let x = vx; x < vx + vw; x += 2) {
+      if (
+        x > caja.x - h &&
+        x < caja.x + caja.ancho + h &&
+        y > caja.y - h &&
+        y < caja.y + caja.alto + h
+      )
+        continue;
+      const o = (y * W + x) * 4;
+      anillo.push([data[o]!, data[o + 1]!, data[o + 2]!]);
+    }
+  if (anillo.length < 1000) return null;
+  const fondo = [0, 1, 2].map((c) => {
+    const v = anillo.map((p) => p[c]!).sort((a, b) => a - b);
+    return v[Math.floor(v.length / 2)]!;
+  });
+  // Tela OSCURA: es el caso medido. Sobre fondo claro este rescate no se usa.
+  if (0.299 * fondo[0]! + 0.587 * fondo[1]! + 0.114 * fondo[2]! > 90) return null;
+  const N = vw * vh;
+  const tinta = new Uint8Array(N);
+  for (let y = 0; y < vh; y += 1)
+    for (let x = 0; x < vw; x += 1) {
+      const o = ((y + vy) * W + x + vx) * 4;
+      if (
+        Math.hypot(data[o]! - fondo[0]!, data[o + 1]! - fondo[1]!, data[o + 2]! - fondo[2]!) >
+        DISTANCIA_DE_TINTA_EN_TELA
+      )
+        tinta[y * vw + x] = 1;
+    }
+  // Piezas conexas (4-vecinos).
+  const pieza = new Int32Array(N).fill(-1);
+  const info: { area: number; x0: number; y0: number; x1: number; y1: number }[] = [];
+  const pila: number[] = [];
+  for (let s = 0; s < N; s += 1) {
+    if (!tinta[s] || pieza[s] !== -1) continue;
+    const f = { area: 0, x0: vw, y0: vh, x1: -1, y1: -1 };
+    const id = info.length;
+    pieza[s] = id;
+    pila.push(s);
+    while (pila.length) {
+      const p = pila.pop()!;
+      const x = p % vw;
+      const y = (p - x) / vw;
+      f.area += 1;
+      if (x < f.x0) f.x0 = x;
+      if (x > f.x1) f.x1 = x;
+      if (y < f.y0) f.y0 = y;
+      if (y > f.y1) f.y1 = y;
+      const vecinos = [x > 0 ? p - 1 : -1, x < vw - 1 ? p + 1 : -1, p - vw, p + vw];
+      for (const q of vecinos) {
+        if (q < 0 || q >= N) continue;
+        if (tinta[q] && pieza[q] === -1) {
+          pieza[q] = id;
+          pila.push(q);
+        }
+      }
+    }
+    info.push(f);
+  }
+  // 2. Semilla: piezas cuyo centro cae en la caja de la red; luego, crecer.
+  const cx0 = caja.x - vx;
+  const cy0 = caja.y - vy;
+  const cx1 = cx0 + caja.ancho;
+  const cy1 = cy0 + caja.alto;
+  const unidas = new Set<number>();
+  info.forEach((f, i) => {
+    if (f.area < PIEZA_MINIMA_EN_TELA) return;
+    const mx = (f.x0 + f.x1) / 2;
+    const my = (f.y0 + f.y1) / 2;
+    if (mx >= cx0 && mx <= cx1 && my >= cy0 && my <= cy1) unidas.add(i);
+  });
+  if (unidas.size === 0) return null;
+  let b = { x0: vw, y0: vh, x1: -1, y1: -1 };
+  const recalcular = () => {
+    b = { x0: vw, y0: vh, x1: -1, y1: -1 };
+    for (const i of unidas) {
+      const f = info[i]!;
+      b = {
+        x0: Math.min(b.x0, f.x0),
+        y0: Math.min(b.y0, f.y0),
+        x1: Math.max(b.x1, f.x1),
+        y1: Math.max(b.y1, f.y1),
+      };
+    }
+  };
+  recalcular();
+  for (let vuelta = 0; vuelta < 6; vuelta += 1) {
+    const alcance = ALCANCE_DE_UNION * Math.max(b.x1 - b.x0, b.y1 - b.y0);
+    let crecio = false;
+    info.forEach((f, i) => {
+      if (unidas.has(i) || f.area < PIEZA_MINIMA_EN_TELA) return;
+      const dx = Math.max(0, b.x0 - f.x1, f.x0 - b.x1);
+      const dy = Math.max(0, b.y0 - f.y1, f.y0 - b.y1);
+      if (Math.hypot(dx, dy) <= alcance) {
+        unidas.add(i);
+        crecio = true;
+      }
+    });
+    if (!crecio) break;
+    recalcular();
+    if (b.x0 <= 0 || b.y0 <= 0 || b.x1 >= vw - 1 || b.y1 >= vh - 1) return null;
+  }
+  /* 2b. LA ORLA TENUE. El hilo gris claro de «CONSULTORÍA · INGENIERÍA» y
+   *     la orilla de «KIN» quedan bajo `DISTANCIA_DE_TINTA_EN_TELA` (medido en
+   *     03: cobertura 0.92, faltaban ~16 px arriba y ~12 a la derecha). Bajar
+   *     el umbral para todo hace que la unión se coma la tela (con 55 y 45 lo
+   *     unido llegó a la orilla y el rescate se negó). Así que sólo en una
+   *     franja de `FRANJA_TENUE` alrededor de lo ya unido, cada orilla se
+   *     empuja hacia afuera mientras la fila/columna vecina tenga al menos
+   *     `PUNTOS_TENUES` de su largo en puntos a más de `DISTANCIA_TENUE` del fondo, y se
+   *     detiene en el primer hueco de 3. */
+  const lb = Math.max(b.x1 - b.x0, b.y1 - b.y0);
+  const franja = Math.round(FRANJA_TENUE * lb);
+  /* El fondo de la franja se mide EN la franja: junto al bordado la tela
+   * es más clara que en el anillo lejano (con la mediana del anillo, toda la
+   * franja salía «tenue» y la caja crecía hasta el tope: IoU 0.73). */
+  const lum = (x: number, y: number) => {
+    const o = ((y + vy) * W + x + vx) * 4;
+    return 0.299 * data[o]! + 0.587 * data[o + 1]! + 0.114 * data[o + 2]!;
+  };
+  const enFranja: number[] = [];
+  for (let y = Math.max(0, b.y0 - franja); y <= Math.min(vh - 1, b.y1 + franja); y += 2)
+    for (let x = Math.max(0, b.x0 - franja); x <= Math.min(vw - 1, b.x1 + franja); x += 2)
+      if (x < b.x0 || x > b.x1 || y < b.y0 || y > b.y1) enFranja.push(lum(x, y));
+  enFranja.sort((a, c) => a - c);
+  const fondoDeFranja = enFranja[Math.floor(enFranja.length / 2)] ?? 0;
+  const tenue = (x: number, y: number) =>
+    x >= 0 && y >= 0 && x < vw && y < vh && lum(x, y) > fondoDeFranja + DISTANCIA_TENUE;
+  const empujar = (lado: "x0" | "x1" | "y0" | "y1") => {
+    const paso = lado === "x0" || lado === "y0" ? -1 : 1;
+    const inicio = b[lado];
+    let ultimo = inicio;
+    let hueco = 0;
+    for (let k = 1; k <= franja && hueco < 3; k += 1) {
+      const v = inicio + paso * k;
+      let cuenta = 0;
+      if (lado === "x0" || lado === "x1") {
+        for (let y = b.y0; y <= b.y1; y += 1) if (tenue(v, y)) cuenta += 1;
+      } else {
+        for (let x = b.x0; x <= b.x1; x += 1) if (tenue(x, v)) cuenta += 1;
+      }
+      const largo = lado === "x0" || lado === "x1" ? b.y1 - b.y0 + 1 : b.x1 - b.x0 + 1;
+      if (cuenta >= Math.max(3, PUNTOS_TENUES * largo)) {
+        ultimo = v;
+        hueco = 0;
+      } else hueco += 1;
+    }
+    return ultimo;
+  };
+  const antes = { ...b };
+  const nuevo = { x0: empujar("x0"), y0: empujar("y0"), x1: empujar("x1"), y1: empujar("y1") };
+  b = {
+    x0: Math.max(0, nuevo.x0),
+    y0: Math.max(0, nuevo.y0),
+    x1: Math.min(vw - 1, nuevo.x1),
+    y1: Math.min(vh - 1, nuevo.y1),
+  };
+  const enOrla = (x: number, y: number) =>
+    (x < antes.x0 || x > antes.x1 || y < antes.y0 || y > antes.y1) && tenue(x, y);
+  // 3. Orientación por los momentos de la tinta unida.
+  let n = 0;
+  let sx = 0;
+  let sy = 0;
+  let sxx = 0;
+  let syy = 0;
+  let sxy = 0;
+  let cn = 0;
+  let csx = 0;
+  let csy = 0; // la tinta de COLOR (saturada): el símbolo
+  let todo = 0;
+  let tsx = 0;
+  let tsy = 0;
+  for (let y = b.y0; y <= b.y1; y += 1)
+    for (let x = b.x0; x <= b.x1; x += 1) {
+      const p = y * vw + x;
+      if (!tinta[p] || !unidas.has(pieza[p]!)) continue;
+      todo += 1;
+      tsx += x;
+      tsy += y;
+      const o = ((y + vy) * W + x + vx) * 4;
+      const ma = Math.max(data[o]!, data[o + 1]!, data[o + 2]!);
+      const mi = Math.min(data[o]!, data[o + 1]!, data[o + 2]!);
+      if (ma - mi > 0.45 * ma && ma > 80) {
+        cn += 1;
+        csx += x;
+        csy += y;
+        continue;
+      }
+      /* El EJE se mide sobre la tinta sin color (el texto): el símbolo es
+       * compacto y, junto con el texto, da una mancha casi redonda. Medido en
+       * 03: con toda la tinta, eje a 94° y alargamiento 1.37 (no se giraba). */
+      n += 1;
+      sx += x;
+      sy += y;
+      sxx += x * x;
+      syy += y * y;
+      sxy += x * y;
+    }
+  if (n < 200) return null;
+  const mx = sx / n;
+  const my = sy / n;
+  const a = sxx / n - mx * mx;
+  const c = syy / n - my * my;
+  const bxy = sxy / n - mx * my;
+  const tr = a + c;
+  const det = a * c - bxy * bxy;
+  const raiz = Math.sqrt(Math.max(0, (tr * tr) / 4 - det));
+  const l1 = tr / 2 + raiz;
+  const l2 = tr / 2 - raiz;
+  const alarg = Math.sqrt(l1 / Math.max(1e-6, l2));
+  let theta = (0.5 * Math.atan2(2 * bxy, a - c) * 180) / Math.PI; // eje mayor, y hacia abajo
+  // 4. Sentido: el símbolo de color va antes (a la izquierda) del texto.
+  let duda = true;
+  if (cn > 0.05 * todo && cn < 0.9 * todo) {
+    const t = (theta * Math.PI) / 180;
+    const ex = csx / cn - tsx / todo;
+    const ey = csy / cn - tsy / todo;
+    /* Derecho, el símbolo va ANTES del texto (a lo largo del eje) o ENCIMA
+     * de él (perpendicular, hacia abajo es +). Manda la componente mayor.
+     * Medido en 03: el triángulo queda encima de «KINENERGY», no a su izquierda. */
+    const alo = ex * Math.cos(t) + ey * Math.sin(t);
+    const per = -ex * Math.sin(t) + ey * Math.cos(t);
+    const proy = Math.abs(alo) > Math.abs(per) ? alo : per;
+    if (Math.abs(proy) > 0.15 * Math.sqrt(l1)) {
+      duda = false;
+      if (proy > 0) theta += 180;
+    }
+  }
+  theta = ((theta + 540) % 360) - 180;
+  /* Sólo los giros grandes: hasta ±30° ya los endereza el pre-análisis. */
+  const girar = alarg >= ALARGAMIENTO_PARA_GIRAR && Math.abs(theta) > 30;
+  const cajaTinta: Caja = {
+    x: b.x0 + vx,
+    y: b.y0 + vy,
+    ancho: b.x1 - b.x0 + 1,
+    alto: b.y1 - b.y0 + 1,
+  };
+  // 5. El recorte, girado alrededor del centro de la tinta, DESPUÉS de juntarla.
+  const g = girar ? (-theta * Math.PI) / 180 : 0;
+  const cos = Math.cos(g);
+  const sin = Math.sin(g);
+  const ccx = cajaTinta.x + cajaTinta.ancho / 2;
+  const ccy = cajaTinta.y + cajaTinta.alto / 2;
+  const esq = [
+    [cajaTinta.x, cajaTinta.y],
+    [cajaTinta.x + cajaTinta.ancho, cajaTinta.y],
+    [cajaTinta.x, cajaTinta.y + cajaTinta.alto],
+    [cajaTinta.x + cajaTinta.ancho, cajaTinta.y + cajaTinta.alto],
+  ].map(([x, y]) => [(x! - ccx) * cos - (y! - ccy) * sin, (x! - ccx) * sin + (y! - ccy) * cos]);
+  const ladoT = Math.max(cajaTinta.ancho, cajaTinta.alto);
+  const m = Math.round(MARGEN_DEL_RECORTE * ladoT);
+  const ox = Math.min(...esq.map((p) => p[0]!)) - m;
+  const oy = Math.min(...esq.map((p) => p[1]!)) - m;
+  const rw = Math.ceil(Math.max(...esq.map((p) => p[0]!)) - ox + m);
+  const rh = Math.ceil(Math.max(...esq.map((p) => p[1]!)) - oy + m);
+  const out = new Uint8ClampedArray(rw * rh * 4);
+  for (let y = 0; y < rh; y += 1)
+    for (let x = 0; x < rw; x += 1) {
+      const u = x + ox;
+      const v = y + oy;
+      const X = Math.round(u * cos + v * sin + ccx);
+      const Y = Math.round(-u * sin + v * cos + ccy);
+      if (X < 0 || Y < 0 || X >= W || Y >= H) continue;
+      const o = (Y * W + X) * 4;
+      const d = (y * rw + x) * 4;
+      out[d] = data[o]!;
+      out[d + 1] = data[o + 1]!;
+      out[d + 2] = data[o + 2]!;
+      const wx = X - vx;
+      const wy = Y - vy;
+      const p = wy * vw + wx;
+      const dentro = wx >= b.x0 && wy >= b.y0 && wx <= b.x1 && wy <= b.y1;
+      out[d + 3] = dentro && ((tinta[p] && unidas.has(pieza[p]!)) || enOrla(wx, wy)) ? 255 : 0;
+    }
+  const hecho = [
+    {
+      id: "tinta-en-tela",
+      que: `El detector ubicó el logotipo sobre tela oscura; se aprendió el fondo alrededor y la caja creció uniendo ${unidas.size} piezas de tinta cercanas, ${cajaTinta.ancho} × ${cajaTinta.alto} px.`,
+    },
+  ];
+  if (girar)
+    hecho.push({
+      id: "giro",
+      que: `Se enderezó ${theta.toFixed(0)}° siguiendo el eje de la tinta (alargada ×${alarg.toFixed(1)})${duda ? "; el sentido (0° o 180°) no se pudo distinguir: revisa que no quede de cabeza" : ", con el símbolo de color antes o encima del texto"}.`,
+    });
+  return {
+    diagnostico: {
+      ...base.diagnostico,
+      logo: {
+        caja: cajaTinta,
+        ladoMayorPx: ladoT,
+        parteDeLaFoto: (cajaTinta.ancho * cajaTinta.alto) / (W * H),
+      },
+      soporte: { tipo: "superficie", esquinas: null },
+      giroGrados: girar ? theta : 0,
+    },
+    veredicto: "con-reservas",
+    confianza: duda ? 0.45 : 0.6,
+    hecho,
+    problemas: [problema("ubicado-por-la-red"), problema("sin-referencia")],
+    aplicado: true,
+    imagen: { data: out, width: rw, height: rh },
+    cajaEnSalida: { x: m, y: m, ancho: rw - 2 * m, alto: rh - 2 * m },
+    resumen:
+      "Bordado sobre tela oscura: lo ubicó la red, se juntó la tinta cercana y se enderezó por su eje.",
+  };
 }
