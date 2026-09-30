@@ -95,7 +95,7 @@ test("el pedido dice qué le falta desde el primer momento, no al cerrar", async
   await expect(reno).toContainText(/dime qu[ée] prendas llevas/i);
 
   // Se está armando, no cerrando: el catálogo es lo que está abierto.
-  await expect(page.getByRole("heading", { name: /qué lleva/i })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /qué (prendas )?lleva/i })).toBeVisible();
 
   /* El bordado NO se enumera con el pedido vacío: un hueco por un dato que
    * todavía no tiene de qué colgar es ruido, no honestidad. */
@@ -179,5 +179,5 @@ test("una clave que el ERP rechazaría no deja cerrar el alta", async ({ page })
    * prueba de que "todo listo" es justo que el catálogo se abre. */
   await clave.fill("CLAVEDEPRUEBA");
   await expect(page.getByText(/solo admite letras, n[úu]meros/i)).toHaveCount(0);
-  await expect(page.getByRole("heading", { name: /qué lleva/i })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /qué (prendas )?lleva/i })).toBeVisible();
 });

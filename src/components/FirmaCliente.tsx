@@ -81,10 +81,11 @@ export function FirmaCliente({ onFirma }: Props) {
 
   return (
     <div className="space-y-3">
-      <div className="relative overflow-hidden rounded-lg border border-border bg-brand-50">
+      <div className="relative overflow-hidden rounded-2xl border border-border bg-brand-50 shadow-[var(--tela-sombra-1)]">
         <canvas
           ref={canvasRef}
-          className="h-44 w-full touch-none"
+          data-testid="lienzo-firma"
+          className="h-56 w-full touch-none"
           onPointerDown={empezar}
           onPointerMove={mover}
           onPointerUp={terminar}

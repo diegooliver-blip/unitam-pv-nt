@@ -18,9 +18,10 @@ import { CircleAlert, Info, TriangleAlert } from "lucide-react";
  *
  * TRES TONOS, TRES SILUETAS.
  *
- * El color solo confirma lo que ya dice la forma: el error trae la barra
- * gruesa y el círculo, el aviso el triángulo, la nota la línea azul. A un
- * metro se distinguen sin leer.
+ * El color solo confirma lo que ya dice la forma: el error trae el borde
+ * sólido y el círculo, el aviso el triángulo y la puntada punteada (la misma
+ * del pie «sin confirmar», --tela-aviso), la nota el borde azul. Sin franja
+ * lateral: el borde completo de 1 px. A un metro se distinguen sin leer.
  */
 
 export type TonoAviso = "aviso" | "error" | "nota";
@@ -29,19 +30,19 @@ const TONOS: Record<TonoAviso, { caja: string; texto: string; icono: typeof Info
   /* Algo se puede seguir, pero alguien tiene que saberlo: precio estimado,
    * foto genérica, existencia sin verificar. */
   aviso: {
-    caja: "border-warning border-l-[5px] border-l-warning bg-warning/10",
+    caja: "border-dashed border-[color:var(--tela-aviso)] bg-warning/10",
     texto: "text-warning-foreground",
     icono: TriangleAlert,
   },
   /* Esto no avanza hasta que se arregle. */
   error: {
-    caja: "border-destructive/50 border-l-[5px] border-l-destructive bg-destructive/10",
+    caja: "border-destructive bg-destructive/10",
     texto: "text-destructive",
     icono: CircleAlert,
   },
   /* Ni falla ni frena: contexto que evita una pregunta. */
   nota: {
-    caja: "border-border border-l-[5px] border-l-azure bg-azure-soft",
+    caja: "border-azure/40 bg-azure-soft",
     texto: "text-foreground",
     icono: Info,
   },

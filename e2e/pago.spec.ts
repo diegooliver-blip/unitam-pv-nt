@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { entrar, abrirTalla } from "./entrar";
+import { clienteNuevo, abrirTalla, irAlCierre } from "./entrar";
 
 /* Formas de pago · Facturas / Venta Mostrador del ERP, en la pantalla real.
  *
@@ -8,24 +8,7 @@ import { entrar, abrirTalla } from "./entrar";
  */
 
 async function pedidoHastaElCierre(page: Page) {
-  await entrar(page);
-  /* EL TOQUE SE REINTENTA. El clic entra mientras React todavia hidrata: el
-   * boton ya existe en el HTML que sirve el servidor, asi que Playwright lo
-   * encuentra y lo oprime, pero aun no tiene manejador y el clic se pierde EN
-   * SILENCIO -y solo bajo carga, que es como se ve un flake y no un error-.
-   * Esperar el titulo de la bienvenida no sirve: ese titulo lo pinta el
-   * servidor y esta ahi desde el primer byte. Lo que si funciona es comprobar
-   * el EFECTO y reintentar; un clic de mas es inofensivo, uno de menos cuesta
-   * 45 segundos y una prueba roja que no lo esta. */
-  await expect(async () => {
-    await page.getByRole("button", { name: /es la primera vez/i }).click();
-    await expect(page.getByRole("button", { name: /es la primera vez/i })).toHaveCount(0, {
-      timeout: 2000,
-    });
-  }).toPass({ timeout: 20000 });
-  await page.getByPlaceholder(/nombre, empresa/i).fill("CLIENTE DE PRUEBA");
-  await page.getByPlaceholder("833 123 4567").fill("8331234567");
-  await page.getByRole("button", { name: /venta de mostrador/i }).click();
+  await clienteNuevo(page, "CLIENTE DE PRUEBA");
 
   await page.locator("img[src*='/prendas/']").first().click();
   /* VEINTICINCO PIEZAS, EN UN SOLO CAMPO.
@@ -47,6 +30,7 @@ async function pedidoHastaElCierre(page: Page) {
   await expect(
     page.getByRole("heading", { name: /revisa y cierra|revisa tu bordado y cierra/i }),
   ).toBeVisible();
+  await irAlCierre(page, "cobro");
 }
 
 const importe = (page: Page) => page.getByLabel("Importe del pago");
@@ -109,6 +93,7 @@ test("un cobro a medias frena el pedido y dice cuánto falta", async ({ page }) 
   await expect(
     page.getByText(/faltan .* por cubrir de lo que se cobra hoy/i).first(),
   ).toBeVisible();
+  await irAlCierre(page, "levantar");
   await expect(
     page.getByRole("button", { name: "Levantar el pedido", exact: true }),
   ).toBeDisabled();
@@ -134,11 +119,14 @@ test("lo pagado sale en la hoja que se lleva el cliente", async ({ page }) => {
   // un importe redondeado dejaba centavos pendientes y frenaba el pedido.
   await importe(page).fill("");
   await page.getByLabel("Referencia del pago").fill("4417");
+  await irAlCierre(page, "cobro");
   await page.getByRole("button", { name: /^Cobrar \$/ }).click();
   await expect(page.getByText(/falta por cubrir \$0\.00/i)).toBeVisible();
 
+  await irAlCierre(page, "entrega");
   await page.locator('input[type="date"]').fill("2026-12-24");
   await page.getByText(/el cliente aceptó esta fecha/i).click();
+  await irAlCierre(page, "levantar");
   await page.getByRole("button", { name: "Levantar el pedido", exact: true }).click();
   await expect(page.getByRole("heading", { name: /pedido levantado/i })).toBeVisible();
 

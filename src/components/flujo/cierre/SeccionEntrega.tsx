@@ -114,11 +114,8 @@ export function SeccionEntrega() {
             key={tipo}
             type="button"
             onClick={() => setEntrega({ tipo })}
-            className={`press inline-flex flex-1 items-center justify-center gap-2 rounded-xl border py-3.5 text-sm font-bold ${
-              entrega.tipo === tipo
-                ? "border-primary bg-primary text-primary-foreground"
-                : "border-border bg-card text-muted-foreground"
-            }`}
+            data-variante={entrega.tipo === tipo ? undefined : "suave"}
+            className="tela-boton-hilo flex-1 px-4 text-base"
           >
             <Icono className="size-4" />
             {etiqueta}
@@ -148,7 +145,7 @@ export function SeccionEntrega() {
               ] as const
             ).map(([k, etiqueta, ancho]) => (
               <label key={k} className={ancho ? "sm:col-span-2" : undefined}>
-                <span className="mb-1 block text-[10px] font-bold tracking-wider text-muted-foreground uppercase">
+                <span className="mb-1 block text-[12px] font-semibold text-muted-foreground">
                   {etiqueta}
                 </span>
                 <input
@@ -169,7 +166,7 @@ export function SeccionEntrega() {
               </p>
             )}
             <label className="sm:col-span-2">
-              <span className="mb-1 block text-[10px] font-bold tracking-wider text-muted-foreground uppercase">
+              <span className="mb-1 block text-[12px] font-semibold text-muted-foreground">
                 Paquetería
               </span>
               <select
@@ -185,7 +182,7 @@ export function SeccionEntrega() {
               </select>
             </label>
             <div className="rounded-lg border border-dashed border-border bg-secondary/60 px-3 py-2 sm:col-span-2">
-              <p className="flex items-center gap-1.5 text-[10px] font-bold tracking-wider text-muted-foreground uppercase">
+              <p className="flex items-center gap-1.5 text-[12px] font-semibold text-muted-foreground">
                 <Lock className="size-3" />
                 Fletes a cobrar
               </p>

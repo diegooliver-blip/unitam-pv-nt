@@ -156,7 +156,7 @@ export function AjusteDelLogotipo({
     <section className="grid gap-5" data-testid="ajuste-del-logotipo">
       {(anchoCm == null || altoCm == null) && (
         <p
-          className="flex gap-2.5 rounded-2xl border border-border border-l-[5px] border-l-azure bg-azure-soft px-4 py-3 text-[13px] leading-relaxed font-medium text-foreground"
+          className="flex gap-2.5 rounded-2xl border border-dashed border-[color:var(--tela-azure)] bg-azure-soft px-4 py-3 text-[13px] leading-relaxed font-medium text-foreground"
           data-testid="ajuste-sin-medida"
         >
           <Ruler className="mt-0.5 size-4 shrink-0 text-azure" aria-hidden />
@@ -169,7 +169,7 @@ export function AjusteDelLogotipo({
 
       {resultado && esFallo(resultado) && (
         <p
-          className="flex gap-2.5 rounded-2xl border border-warning border-l-[5px] border-l-warning bg-warning/10 px-4 py-3 text-[13px] leading-relaxed font-medium text-warning-foreground"
+          className="flex gap-2.5 rounded-2xl border border-dashed border-[color:var(--tela-aviso)] bg-warning/10 px-4 py-3 text-[13px] leading-relaxed font-medium text-warning-foreground"
           data-testid="ajuste-fallo"
         >
           <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
@@ -376,7 +376,7 @@ export function AjusteDelLogotipo({
                 {ajuste.pendientes.map((p) => (
                   <li
                     key={p}
-                    className="flex gap-2.5 rounded-xl border border-warning border-l-[5px] border-l-warning bg-warning/10 px-3.5 py-2.5 text-[12px] leading-relaxed font-medium text-warning-foreground"
+                    className="flex gap-2.5 rounded-xl border border-dashed border-[color:var(--tela-aviso)] bg-warning/10 px-3.5 py-2.5 text-[12px] leading-relaxed font-medium text-warning-foreground"
                   >
                     <TriangleAlert className="mt-0.5 size-3.5 shrink-0" aria-hidden />
                     <span>{p}</span>

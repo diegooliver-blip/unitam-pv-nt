@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { ArrowLeft, Home, ShoppingCart } from "lucide-react";
+import { useState, type ReactNode } from "react";
+import { ArrowLeft, Home } from "lucide-react";
 import { SUCURSALES } from "@/lib/datos-reales";
 import { usePedido } from "@/lib/pedido-erp";
 import { useLlaveDeCambio } from "@/lib/motion";
@@ -28,27 +28,21 @@ export function Header({
   puedeVolver,
   onAtras,
   onInicio,
-  sobreEscena = false,
-  flotante = false,
   carritoAbierto: abiertoDeFuera,
   onCarrito,
   onPagar,
   onPersonalizar,
+  enMedio,
 }: {
   /** Hay algo atrás a donde volver. En la bienvenida, no. */
   puedeVolver: boolean;
   onAtras: () => void;
   onInicio: () => void;
-  /* El cromo es el mismo -mismos botones, mismo orden, mismo logo-; lo único
-   * que cambia es sobre qué está apoyado. Encima de la escena navy, una barra
-   * blanca sería un tajo horizontal: se vuelve vidrio. R1 protege el
-   * contenido del header, no su superficie. */
+  /* `sobreEscena` y `flotante` eran la piel de la escena navy (vidrio o barra
+   * blanca). En «El pedido se cose» el fondo es siempre tela blanca y el
+   * encabezado flota igual en todas las pantallas: se aceptan para no romper
+   * a quien los pase, y ya no cambian nada. */
   sobreEscena?: boolean;
-  /* BARRA BLANCA SOBRE LA ESCENA OSCURA. No es lo mismo que `!sobreEscena`:
-   * en la bienvenida el fondo ya es claro y la barra se apoya en él, aquí
-   * flota sobre el navy y necesita su sombra desde el primer frame para
-   * leerse como una barra y no como un corte. El logo se queda navy —sin
-   * invertir— porque abajo hay blanco, que es justo el contraste que pide. */
   flotante?: boolean;
   /* EL CARRITO SE PUEDE ABRIR DESDE FUERA. El catálogo lo abre con su botón
    * de «Ver carrito»; si la ruta no lo controla, el header lo lleva solo. */
@@ -58,125 +52,77 @@ export function Header({
   onPagar?: (() => void) | undefined;
   /** Del carrito al estudio de bordado de esa partida. */
   onPersonalizar?: ((partidaId?: string) => void) | undefined;
+  /* Lo que cuelga entre la marca y el carrete: el hilo del pedido. En
+   * horizontal va en medio de la banda; en vertical baja a su propia fila. */
+  enMedio?: ReactNode;
 }) {
   const { encabezado, totales, folio } = usePedido();
   const suc = SUCURSALES.find((s) => s.clave === encabezado.sucursal);
   const llaveCarrito = useLlaveDeCambio(totales.prendas);
-  const [conSombra, setConSombra] = useState(false);
   /* El carrito se consulta desde cualquier pantalla. Si la ruta lo controla
    * (para abrirlo desde el catálogo), manda la ruta; si no, vive aquí. */
   const [abiertoPropio, setAbiertoPropio] = useState(false);
   const carritoAbierto = abiertoDeFuera ?? abiertoPropio;
   const setCarritoAbierto = (v: boolean) => (onCarrito ? onCarrito(v) : setAbiertoPropio(v));
 
-  /* Sombra del header solo con scroll: antes estaba plano siempre. */
-  useEffect(() => {
-    const on = () => setConSombra(window.scrollY > 4);
-    on();
-    window.addEventListener("scroll", on, { passive: true });
-    return () => window.removeEventListener("scroll", on);
-  }, []);
-
   return (
-    <header
-      className={`encabezado-app sticky top-0 z-30 border-b backdrop-blur transition-shadow duration-200 ${
-        sobreEscena
-          ? "border-[var(--escena-linea)] bg-[color-mix(in_oklab,var(--escena-tinta)_72%,transparent)]"
-          : flotante
-            ? "border-transparent bg-white"
-            : "border-border bg-card/95"
-      }`}
-      style={{
-        boxShadow: conSombra
-          ? "var(--shadow-soft)"
-          : flotante
-            ? "0 10px 30px -18px rgb(5 15 34 / 55%)"
-            : "none",
-      }}
-    >
-      <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center gap-x-6 gap-y-3 px-4 py-3 sm:px-6">
-        <div className="flex shrink-0 items-center gap-2.5">
-          <button
-            type="button"
-            onClick={onInicio}
-            title="Empezar un pedido nuevo"
-            className={`press grid size-11 place-items-center rounded-xl border ${
-              sobreEscena
-                ? "vidrio-tocable text-[var(--escena-suave)]"
-                : "border-border bg-card text-muted-foreground"
-            }`}
-          >
-            <Home className="size-4" />
-            <span className="sr-only">Volver al inicio</span>
-          </button>
-          {/* Atras global: acompana todo el proceso, no solo los pasos que
-           * traen su propio boton al pie. En tablet es el gesto que la
-           * vendedora busca primero cuando se equivoco de pantalla. */}
-          <button
-            type="button"
-            disabled={!puedeVolver || Boolean(folio)}
-            onClick={onAtras}
-            title="Regresar un paso"
-            className={`press grid size-11 place-items-center rounded-xl border disabled:opacity-35 ${
-              sobreEscena
-                ? "vidrio-tocable text-[var(--escena-texto)]"
-                : "border-border bg-card text-foreground"
-            }`}
-          >
-            <ArrowLeft className="size-5" />
-            <span className="sr-only">Atras</span>
-          </button>
-          <img
-            src="/logo-unitam.png"
-            alt={`UNITAM · sucursal ${suc?.clave ?? ""}`}
-            width={132}
-            height={42}
-            className={`h-8 w-auto ${sobreEscena ? "brightness-0 invert" : ""}`}
-          />
-        </div>
+    <header className="armazon-cabeza encabezado-app">
+      <div className="armazon-cabeza__marca">
+        <button
+          type="button"
+          onClick={onInicio}
+          title="Empezar un pedido nuevo"
+          className="armazon-boton"
+        >
+          <Home className="size-5" aria-hidden />
+          <span className="sr-only">Volver al inicio</span>
+        </button>
+        {/* Atrás global: acompaña todo el proceso. En tablet es el gesto que
+         * la vendedora busca primero cuando se equivocó de pantalla. */}
+        <button
+          type="button"
+          disabled={!puedeVolver || Boolean(folio)}
+          onClick={onAtras}
+          title="Regresar un paso"
+          className="armazon-boton"
+        >
+          <ArrowLeft className="size-5" aria-hidden />
+          <span className="sr-only">Atras</span>
+        </button>
+        <img
+          src="/logo-unitam.png"
+          alt={`UNITAM · sucursal ${suc?.clave ?? ""}`}
+          width={132}
+          height={42}
+          className="armazon-marca"
+        />
+      </div>
 
-        {/* EL CARRITO SE TOCA.
-         *
-         * Era un `span` con un globito: decía cuántas piezas hay y no dejaba
-         * ver cuáles. Ahora es un botón —el mismo cromo, mismo orden, mismo
-         * tamaño— que abre la hoja del carrito encima de lo que se esté
-         * haciendo. `#icono-carrito` sigue siendo el destino del vuelo de la
-         * prenda (`volarAlCarrito`), así que esa animación no se entera. */}
+      {enMedio && <div className="armazon-cabeza__hilo">{enMedio}</div>}
+
+      {/* EL CARRITO ES UN CARRETE. Abre la hoja del carrito encima de lo que
+       * se esté haciendo; `#icono-carrito` sigue siendo el destino del vuelo
+       * de la prenda (`volarAlCarrito`), así que esa animación no se entera. */}
+      <div className="armazon-cabeza__carrete">
         <button
           type="button"
           onClick={() => setCarritoAbierto(true)}
           aria-haspopup="dialog"
           aria-expanded={carritoAbierto}
           title="Ver lo que llevas en el carrito"
-          className="press ml-auto flex items-center gap-2"
+          className="armazon-carrete"
         >
-          <span
-            id="icono-carrito"
-            className={`relative grid size-9 place-items-center rounded-xl border ${
-              sobreEscena ? "vidrio text-white" : "border-border bg-card text-primary"
-            }`}
-          >
+          <span id="icono-carrito" className="armazon-carrete__bobina">
             <span key={`t${llaveCarrito}`} className={llaveCarrito > 0 ? "tilt-once" : undefined}>
-              <ShoppingCart className="size-4" />
+              <Carrete />
             </span>
             {totales.prendas > 0 && (
-              <span
-                key={`b${llaveCarrito}`}
-                className={`pop-in absolute -top-1.5 -right-1.5 grid min-w-4 place-items-center rounded-full px-1 text-[9px] font-bold tabular-nums ${
-                  sobreEscena ? "bg-azure text-white" : "bg-primary text-primary-foreground"
-                }`}
-              >
+              <span key={`b${llaveCarrito}`} className="armazon-carrete__cuenta pop-in">
                 {totales.prendas}
               </span>
             )}
           </span>
-          <span
-            className={`text-[10px] font-bold tracking-[0.16em] uppercase ${
-              sobreEscena ? "text-[var(--escena-suave)]" : "text-foreground"
-            }`}
-          >
-            Carrito
-          </span>
+          <span className="armazon-carrete__rotulo">Carrito</span>
           <span className="sr-only">
             {totales.prendas === 0
               ? "vacío"
@@ -192,6 +138,30 @@ export function Header({
         onPersonalizar={onPersonalizar}
       />
     </header>
+  );
+}
+
+/** Un carrete de hilo: dos tapas y el hilo enrollado, con la punta suelta. */
+function Carrete() {
+  return (
+    <svg viewBox="0 0 32 32" fill="none" aria-hidden>
+      <rect x="7" y="3" width="18" height="4" rx="1.5" fill="var(--tela-navy)" />
+      <rect x="7" y="25" width="18" height="4" rx="1.5" fill="var(--tela-navy)" />
+      <rect x="10" y="7" width="12" height="18" fill="var(--tela-azure-suave)" />
+      <path
+        d="M10 10h12M10 13.5h12M10 17h12M10 20.5h12"
+        stroke="var(--tela-azure)"
+        strokeWidth="1.6"
+        strokeLinecap="round"
+      />
+      <path
+        d="M22 20.5c3 0 4 2 4.5 5"
+        stroke="var(--tela-azure)"
+        strokeWidth="1.4"
+        strokeLinecap="round"
+        strokeDasharray="2 2"
+      />
+    </svg>
   );
 }
 

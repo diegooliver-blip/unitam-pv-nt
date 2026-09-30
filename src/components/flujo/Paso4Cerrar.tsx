@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { BordadoParaTodas } from "@/components/SeleccionBordado";
 import { FileText } from "lucide-react";
+import { Escena, Espera, Pregunta } from "@/components/tela";
+import { useNivelAtras } from "@/lib/atras";
 import {
   arteConAjuste,
   arteDelLogotipo,
@@ -45,6 +47,7 @@ import { SeccionCobro } from "./cierre/SeccionCobro";
 import { SeccionFirma } from "./cierre/SeccionFirma";
 import { BarraCierre } from "./cierre/BarraCierre";
 import { InterruptorTodasLasFamilias } from "./cierre/InterruptorTodasLasFamilias";
+import "./cierre/cierre-tela.css";
 
 /** El cierre está (o va a estar) volviendo a trazar el vector de este arte. */
 const esperandoVector = (a: ArteParaDiseno): boolean =>
@@ -89,8 +92,13 @@ export function Paso4Cerrar({
     pagos,
     folio,
     avisoFirmaCaida,
+    levantando,
   } = usePedido();
   const [verObs, setVerObs] = useState(false);
+  /* EL CIERRE EN SUB-PASOS, una pregunta por pantalla. Solo cambia qué se
+   * enseña: el store, las reglas y los montos son los mismos de siempre. */
+  const [paso, setPaso] = useState<PasoCierre>("pedido");
+  const [direccion, setDireccion] = useState<"adelante" | "atras">("adelante");
   /* La cotizacion es un pedido SIN COMPROMISO: no pide anticipo ni fecha, y
    * puede ir a nombre de un prospecto. En mostrador mucha gente entra solo a
    * preguntar precios, y hasta hoy la plataforma los obligaba a levantar un
@@ -394,6 +402,28 @@ export function Paso4Cerrar({
     altasNT,
   ]);
 
+  const pasos = PASOS_DEL_CIERRE.filter(
+    (p) => (p.id !== "cobro" || t.total > 0) && (p.id !== "firma" || hayBordado),
+  );
+  const iPaso = Math.max(
+    0,
+    pasos.findIndex((p) => p.id === paso),
+  );
+  const vivo = pasos[iPaso]!;
+  const siguiente = pasos[iPaso + 1];
+  const ir = (id: PasoCierre) => {
+    const destino = pasos.findIndex((p) => p.id === id);
+    setDireccion(destino < iPaso ? "atras" : "adelante");
+    setPaso(id);
+  };
+
+  /* Atrás del header: dentro del cierre, primero regresa de sub-paso. */
+  useNivelAtras({
+    profundidad: 5,
+    puede: () => !folio && iPaso > 0,
+    volver: () => ir(pasos[iPaso - 1]!.id),
+  });
+
   if (folio) {
     return (
       <ComprobanteLevantado
@@ -407,194 +437,247 @@ export function Paso4Cerrar({
   }
 
   return (
-    <div className="mx-auto w-full max-w-3xl">
-      <header>
-        {/* El interruptor va en la fila del título, a la derecha, solo con
-         * bordado. Copia con la lógica de siempre (`bordado-para-todas.ts`). */}
-        <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
-          <h2 className="mt-1 font-display text-3xl font-semibold text-foreground sm:text-4xl">
-            {hayBordado ? "Revisa tu bordado y cierra" : "Revisa y cierra"}
-          </h2>
-          {hayBordado && <InterruptorTodasLasFamilias />}
-        </div>
-        <p className="mt-1.5 max-w-lg text-sm text-muted-foreground">
-          {hayBordado
-            ? "Todo en una sola pantalla: lo que se va a bordar, la entrega, la firma y el cierre. Lo que firma el cliente es exactamente esto."
-            : "Revisa el desglose con el cliente, define la entrega y levanta el pedido."}
-        </p>
+    <div className="cierre-tela mx-auto flex w-full max-w-3xl flex-col">
+      <header className="cierre-tela__cabeza">
+        {/* El encabezado del momento: las pruebas y el lector de pantalla lo
+         * usan para saber que se llegó al cierre. La pregunta de cada sub-paso
+         * va debajo, en Playfair. */}
+        <h2 className="sr-only">{hayBordado ? "Revisa tu bordado y cierra" : "Revisa y cierra"}</h2>
+        {/* LAS ETIQUETAS DEL CIERRE: cada sub-paso es una etiqueta chica de papel
+         * (ojal y puntada azure, sin cordón propio: el hilo es el del pedido) que se
+         * puede tocar para volver o saltar. Saltar no se salta nada: el botón
+         * final sigue apagado con su lista de lo que falta. No es un
+         * `nav[aria-label="Pasos del pedido"]` (flujo:36 exige que no exista). */}
+        <ol className="cierre-tela__hilo" aria-label="Partes del cierre">
+          {pasos.map((p, i) => (
+            <li key={p.id}>
+              <button
+                type="button"
+                data-testid={`cierre-ir-${p.id}`}
+                aria-current={p.id === vivo.id ? "step" : undefined}
+                data-hecho={i < iPaso ? "" : undefined}
+                onClick={() => ir(p.id)}
+                className="cierre-tela__etiqueta"
+              >
+                <span className="cierre-tela__ojal" aria-hidden="true" />
+                {p.nombre}
+              </button>
+            </li>
+          ))}
+        </ol>
       </header>
 
-      {/* La firma se cae cuando cambia lo que el cliente vio (store). Se dice
-       * en mostrador para que se vuelva a generar, firmar y confirmar. */}
       {avisoFirmaCaida && (
-        <p
-          role="status"
-          className="mt-4 rounded-xl border border-warning bg-warning/12 px-3 py-2.5 text-sm leading-snug font-semibold text-warning-foreground"
-        >
+        <p role="status" className="cierre-tela__aviso" data-tono="fuerte">
           {avisoFirmaCaida}
         </p>
       )}
 
-      {avisoAgente && (
-        <p
-          role="status"
-          className="mt-4 rounded-xl border border-warning bg-warning/10 px-3 py-2.5 text-[11px] leading-snug text-warning-foreground"
-        >
-          <span className="font-bold">{avisoAgente.titulo}.</span> {avisoAgente.detalle}
-        </p>
-      )}
+      <Escena clave={vivo.id} direccion={direccion} className="cierre-tela__escena">
+        <div className="cierre-tela__paso">
+          <Pregunta texto={vivo.pregunta} como="h2" />
 
-      {/* BORDADO EN LA MANGA QUE SE RECORTA. Llega al cierre como AVISO, no
-       * como bloqueo: el ERP no lo bloquea (`EditorPedido.cs:2112-2130`,
-       * `spu_RegionesPrendaPosic_Sel.sql:49-52`). `manga-del-renglon.ts`. */}
-      {tallasConCorteEnConflicto(partidas).length > 0 && (
-        <p
-          role="status"
-          data-testid="aviso-corte-de-manga-cierre"
-          className="mt-4 rounded-xl border border-warning bg-warning/10 px-3 py-2.5 text-[11px] leading-snug text-warning-foreground"
-        >
-          <span className="font-bold">Bordado en la manga que se recorta.</span>{" "}
-          {AVISO_CORTE_EN_POSICION} (
-          {tallasConCorteEnConflicto(partidas)
-            .map((x) => `${x.modelo} talla ${x.talla}`)
-            .join(", ")}
-          )
-        </p>
-      )}
-
-      {/* Desglose por partida y por talla */}
-      <DesglosePartidas onIrBordado={onIrBordado} />
-
-      {/* QUÉ PRENDAS LLEVAN BORDADO, y el mismo para todas, adaptado por
-       * familia. Cambiar cualquiera de las dos cosas tira la firma. */}
-      <div className="mt-4">
-        <BordadoParaTodas onPersonalizar={onIrBordado} />
-      </div>
-
-      {/* Servicios del pedido · R24 y R25.
-       * No son de la partida: la digitalizacion se cobra una vez por tamano de
-       * logotipo en todo el pedido, aunque el mismo logo vaya en cinco prendas. */}
-      {servicios.length > 0 && (
-        <section className="mt-5 rounded-xl border border-border bg-card p-3.5">
-          <h3 className="text-[11px] font-bold tracking-[0.14em] text-primary uppercase">
-            Servicios del pedido
-          </h3>
-          <ul className="mt-2 space-y-1.5">
-            {servicios.map((x) => (
-              <li key={x.concepto} className="flex justify-between gap-3 text-xs">
-                <span className="min-w-0">
-                  <span className="font-semibold text-foreground">{x.concepto}</span>
-                  {x.detalle.prendas > 1 && (
-                    <span className="block text-[11px] text-muted-foreground">
-                      Va en {x.detalle.prendas} prendas y se cobra una sola vez: la digitalización
-                      es por tamaño de logotipo, no por prenda.
-                    </span>
-                  )}
-                </span>
-                <span className="shrink-0 font-bold tabular-nums">{formatoMXN(x.monto)}</span>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-
-      {/* R1 · Existencia sin verificar: se declara en el pedido que el cliente
-       * revisa, no se descubre al intentar guardar como en el ERP. */}
-      {renglonesSinVerificar > 0 && (
-        <p className="mt-3 rounded-xl border border-warning bg-warning/10 px-3.5 py-2.5 text-[11px] leading-relaxed text-warning-foreground">
-          <span className="font-bold">Existencia sin verificar.</span> No hay conexión con el
-          inventario del ERP, así que la disponibilidad de{" "}
-          {renglonesSinVerificar === 1 ? "una talla" : `${renglonesSinVerificar} tallas`} de este
-          pedido no se pudo consultar. Confírmala con almacén antes de prometer la entrega.
-        </p>
-      )}
-
-      {/* Entrega */}
-      <SeccionEntrega />
-
-      {/* Totales */}
-      <SeccionTotales />
-
-      {/* R26 y Facturas/Venta Mostrador · Lo que se cobra hoy y CON QUÉ.
-       *
-       * Antes aquí había un solo campo, "monto recibido", que no decía cómo se
-       * pagó. El ticket del ERP admite varias formas de pago a la vez, cada una
-       * con su referencia, y el método de pago (PUE/PPD) no se elige: lo pone
-       * el crédito. Ver src/lib/pago.ts */}
-      {t.total > 0 && <SeccionCobro cobro={cobro} />}
-
-      {/* Observaciones */}
-      <section className="mt-4">
-        <button
-          type="button"
-          onClick={() => setVerObs((v) => !v)}
-          className="text-sm font-bold text-primary"
-        >
-          {verObs ? "Ocultar" : "Ver"} observaciones y aviso legal
-        </button>
-        {verObs && (
-          <textarea
-            rows={4}
-            value={observaciones}
-            onChange={(ev) => setObservaciones(ev.target.value)}
-            className="mt-2 w-full resize-y rounded-xl border border-input bg-card px-3 py-2.5 text-sm leading-relaxed outline-none focus:border-primary"
-          />
-        )}
-      </section>
-
-      {/* ── Firma · aquí mismo, no en otra pantalla ──────────────────────
-       * Antes el cliente firmaba en una pantalla previa y luego tenía que
-       * leer este desglose otra vez y volver a confirmar. Dos lecturas del
-       * mismo pedido y dos toques finales, para nada: lo que se firma es
-       * exactamente lo que está arriba. La cadena no se comprime —generar,
-       * ver, firmar, confirmar siguen siendo cuatro actos— solo se acabó la
-       * pantalla de tránsito. */}
-      {hayBordado && <SeccionFirma evidenciaFirma={evidenciaFirma} />}
-
-      {/* La cotizacion, cuando el pedido todavia no se puede levantar. */}
-      {faltaPedir.length > 0 && faltaCotizar.length === 0 && t.total > 0 && (
-        <section className="mt-5 rounded-2xl border border-azure bg-azure-soft p-4">
-          <h3 className="flex items-center gap-1.5 text-[11px] font-bold tracking-[0.14em] text-azure uppercase">
-            <FileText className="size-3.5" />
-            Todavía no es pedido, pero sí es cotización
-          </h3>
-          <p className="mt-1 text-xs leading-relaxed text-foreground">
-            {faltaPedir[0]!.que} Una cotización no pide anticipo ni fecha, y el cliente se la lleva
-            con los precios en firme.
-          </p>
-          {folioCotizacion ? (
-            <p className="mt-3 rounded-xl border border-success/40 bg-success/10 px-3 py-2 text-xs font-bold text-success">
-              {/* LO QUE HACE DE VERDAD, no lo que haría (auditoría A6). El folio
-               * se anota en esta pantalla y nada más: todavía no hay dónde
-               * guardar la cotización para retomarla después. */}
-              Cotización {folioCotizacion} generada. Imprímesela al cliente con este folio.{" "}
-              <span className="font-semibold text-warning-foreground">
-                Todavía no se guarda en el sistema: si regresa, el pedido se vuelve a capturar.
-              </span>
-            </p>
-          ) : (
-            <button
-              type="button"
-              onClick={() => setFolioCotizacion(folioSugerido("CT"))}
-              className="touch press mt-3 inline-flex items-center gap-2 rounded-xl border-2 border-azure bg-card px-4 text-sm font-bold text-azure"
-            >
-              <FileText className="size-4" />
-              Guardar como cotización
-            </button>
+          {vivo.id === "pedido" && (
+            <div className="cierre-tela__cuerpo cierre-tela__cuerpo--pedido">
+              {hayBordado && (
+                <div className="flex justify-end">
+                  <InterruptorTodasLasFamilias />
+                </div>
+              )}
+              {tallasConCorteEnConflicto(partidas).length > 0 && (
+                <p
+                  role="status"
+                  data-testid="aviso-corte-de-manga-cierre"
+                  className="cierre-tela__aviso"
+                >
+                  <span className="font-bold">Bordado en la manga que se recorta.</span>{" "}
+                  {AVISO_CORTE_EN_POSICION} (
+                  {tallasConCorteEnConflicto(partidas)
+                    .map((x) => `${x.modelo} talla ${x.talla}`)
+                    .join(", ")}
+                  )
+                </p>
+              )}
+              <div className="cierre-tela__lista">
+                <DesglosePartidas onIrBordado={onIrBordado} />
+                <div className="mt-4">
+                  <BordadoParaTodas onPersonalizar={onIrBordado} />
+                </div>
+                {servicios.length > 0 && (
+                  <section className="tela-tarjeta mt-4">
+                    <h3 className="text-[13px] font-semibold text-primary">Servicios del pedido</h3>
+                    <ul className="mt-2 space-y-1.5">
+                      {servicios.map((x) => (
+                        <li key={x.concepto} className="flex justify-between gap-3 text-sm">
+                          <span className="min-w-0">
+                            <span className="font-semibold text-foreground">{x.concepto}</span>
+                            {x.detalle.prendas > 1 && (
+                              <span className="block text-xs text-muted-foreground">
+                                Va en {x.detalle.prendas} prendas y se cobra una sola vez: la
+                                digitalización es por tamaño de logotipo, no por prenda.
+                              </span>
+                            )}
+                          </span>
+                          <span className="shrink-0 font-bold tabular-nums">
+                            {formatoMXN(x.monto)}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  </section>
+                )}
+                {renglonesSinVerificar > 0 && (
+                  <p className="cierre-tela__aviso mt-3">
+                    <span className="font-bold">Existencia sin verificar.</span> No hay conexión con
+                    el inventario del ERP, así que la disponibilidad de{" "}
+                    {renglonesSinVerificar === 1 ? "una talla" : `${renglonesSinVerificar} tallas`}{" "}
+                    de este pedido no se pudo consultar. Confírmala con almacén antes de prometer la
+                    entrega.
+                  </p>
+                )}
+                <details className="cierre-tela__mas mt-3">
+                  <summary>Más opciones del total</summary>
+                  <SeccionTotales />
+                </details>
+              </div>
+              {/* EL TOTAL GRANDE, FIJO: lo calcula el servidor y no se anima. */}
+              <div className="cierre-tela__total" data-testid="total-del-cierre">
+                <span>Total</span>
+                <strong className="tabular-nums">{formatoMXN(t.total)}</strong>
+              </div>
+            </div>
           )}
-        </section>
-      )}
 
-      <BarraCierre
-        onAtras={onAtras}
-        impedimentos={impedimentos}
-        faltaStock={faltaStock}
-        sinPrecioLogo={sinPrecioLogo}
-        regaladas={regaladas}
-        bordadoImposible={bordadoImposible}
-        sin3D={sin3D}
-        faltaDigi={faltaDigi}
-      />
+          {vivo.id === "entrega" && (
+            <div className="cierre-tela__cuerpo cierre-tela__lista">
+              {avisoAgente && (
+                <p role="status" className="cierre-tela__aviso">
+                  <span className="font-bold">{avisoAgente.titulo}.</span> {avisoAgente.detalle}
+                </p>
+              )}
+              <SeccionEntrega />
+            </div>
+          )}
+
+          {vivo.id === "cobro" && (
+            <div className="cierre-tela__cuerpo cierre-tela__lista">
+              <SeccionCobro cobro={cobro} />
+            </div>
+          )}
+
+          {vivo.id === "firma" && (
+            <div className="cierre-tela__cuerpo cierre-tela__lista">
+              <SeccionFirma evidenciaFirma={evidenciaFirma} />
+            </div>
+          )}
+
+          {vivo.id === "levantar" && (
+            <div className="cierre-tela__cuerpo cierre-tela__lista">
+              <div className="cierre-tela__total">
+                <span>Total</span>
+                <strong className="tabular-nums">{formatoMXN(t.total)}</strong>
+              </div>
+              <div className="mt-3">
+                <button
+                  type="button"
+                  onClick={() => setVerObs((v) => !v)}
+                  className="touch text-sm font-bold text-primary"
+                >
+                  {verObs ? "Ocultar" : "Ver"} observaciones y aviso legal
+                </button>
+                {verObs && (
+                  <textarea
+                    rows={4}
+                    value={observaciones}
+                    onChange={(ev) => setObservaciones(ev.target.value)}
+                    className="mt-2 w-full resize-y rounded-xl border border-input bg-card px-3 py-2.5 text-sm leading-relaxed outline-none focus:border-primary"
+                  />
+                )}
+              </div>
+              {levantando && <Espera etapa="Levantando el pedido…" />}
+              <BarraCierre
+                onAtras={onAtras}
+                impedimentos={impedimentos}
+                faltaStock={faltaStock}
+                sinPrecioLogo={sinPrecioLogo}
+                regaladas={regaladas}
+                bordadoImposible={bordadoImposible}
+                sin3D={sin3D}
+                faltaDigi={faltaDigi}
+              />
+              {/* «SOLO COTIZAR», la salida discreta: cuando el pedido todavía
+               * no se puede levantar, se ofrece la cotización. */}
+              {faltaPedir.length > 0 && faltaCotizar.length === 0 && t.total > 0 && (
+                <section className="cierre-tela__cotizar mt-4">
+                  <h3 className="flex items-center gap-1.5 text-[13px] font-semibold text-azure">
+                    <FileText className="size-3.5" />
+                    Todavía no es pedido, pero sí es cotización
+                  </h3>
+                  <p className="mt-1 text-xs leading-relaxed text-foreground">
+                    {faltaPedir[0]!.que} Una cotización no pide anticipo ni fecha, y el cliente se
+                    la lleva con los precios en firme.
+                  </p>
+                  {folioCotizacion ? (
+                    <p className="mt-3 rounded-xl border border-success/40 bg-success/10 px-3 py-2 text-xs font-bold text-success">
+                      {/* LO QUE HACE DE VERDAD (auditoría A6): el folio se anota
+                       * aquí y nada más; todavía no hay dónde guardarla. */}
+                      Cotización {folioCotizacion} generada. Imprímesela al cliente con este folio.{" "}
+                      <span className="font-semibold text-warning-foreground">
+                        Todavía no se guarda en el sistema: si regresa, el pedido se vuelve a
+                        capturar.
+                      </span>
+                    </p>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setFolioCotizacion(folioSugerido("CT"))}
+                      className="tela-boton-hilo mt-3"
+                      data-variante="suave"
+                    >
+                      <FileText className="size-4" />
+                      Guardar como cotización
+                    </button>
+                  )}
+                </section>
+              )}
+            </div>
+          )}
+
+          {siguiente && (
+            <div className="cierre-tela__pie">
+              {iPaso > 0 && (
+                <button
+                  type="button"
+                  className="tela-boton-hilo"
+                  data-variante="suave"
+                  onClick={() => ir(pasos[iPaso - 1]!.id)}
+                >
+                  Atrás
+                </button>
+              )}
+              <button
+                type="button"
+                data-testid="cierre-continuar"
+                className="tela-boton-hilo"
+                onClick={() => ir(siguiente.id)}
+              >
+                {vivo.id === "pedido" ? "Sí, así va" : "Continuar"}
+              </button>
+            </div>
+          )}
+        </div>
+      </Escena>
     </div>
   );
 }
+
+type PasoCierre = "pedido" | "entrega" | "cobro" | "firma" | "levantar";
+/* UNA PREGUNTA POR PANTALLA. El orden es el de los 6 taps: la firma
+ * (consentimiento → firmar) va antes de levantar (confirmar). */
+const PASOS_DEL_CIERRE: { id: PasoCierre; nombre: string; pregunta: string }[] = [
+  { id: "pedido", nombre: "Pedido", pregunta: "¿Así va tu pedido?" },
+  { id: "entrega", nombre: "Entrega", pregunta: "¿Cuándo lo entregamos?" },
+  { id: "cobro", nombre: "Cobro", pregunta: "¿Cuánto deja hoy?" },
+  { id: "firma", nombre: "Firma", pregunta: "Lee, acepta y firma" },
+  { id: "levantar", nombre: "Levantar", pregunta: "¿Levantamos el pedido?" },
+];

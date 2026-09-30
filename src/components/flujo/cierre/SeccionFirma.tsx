@@ -35,7 +35,7 @@ export function SeccionFirma({
     firmarElPedido,
   } = evidenciaFirma;
   return (
-    <>
+    <div className="cierre-tela__firma" data-firmando={firmando || firma ? "" : undefined}>
       {/* ── EL TAP QUE FALTABA ────────────────────────────────────────
        * El consentimiento es un acto propio: se acepta ANTES de firmar,
        * no se fusiona con el trazo ni viene marcado. Sin él, la firma
@@ -147,6 +147,6 @@ export function SeccionFirma({
           </>
         )}
       </section>
-    </>
+    </div>
   );
 }

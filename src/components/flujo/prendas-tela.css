@@ -1,0 +1,349 @@
+/* «El pedido se cose» · catálogo, hoja de la prenda y carrito.
+ * Solo piel: colores y letras salen de `--tela-*` (styles-tela.css → tokens.css).
+ * Movimiento con transform/opacity; sin blur ni backdrop-filter (tablet). */
+
+/* La pregunta del catálogo habla con la misma voz que las demás
+ * (.tela-pregunta__texto, clamp(2.2rem, 1.2rem + 3.4vw, 4.2rem)), un escalón
+ * abajo porque debajo va el catálogo entero. El carrusel mide el espacio que
+ * queda al montar y al redimensionar (Paso2Prendas.tsx). OJO: en vertical
+ * esa medida ya dejaba el botón del pie 2 % fuera de la pantalla con la
+ * pregunta chica; con esta escala, 4 %. El arreglo va en la medida, no aquí. */
+.prendas-pregunta {
+  margin: 0 auto;
+  max-width: 22ch;
+  font-family: var(--tela-letra-pregunta);
+  font-weight: 600;
+  font-size: clamp(1.9rem, 1rem + 2.6vw, 3.2rem);
+  line-height: 1.08;
+  /* Dos renglones de alto fijos: la medida del carrusel no cambia si la
+   * pregunta se reacomoda al cargar la fuente. */
+  min-height: calc(2em * 1.08);
+  letter-spacing: -0.02em;
+  text-align: center;
+  color: var(--tela-tinta);
+  text-wrap: balance;
+}
+
+/* Buscador grande con la lupa adentro. */
+.prendas-buscador {
+  position: relative;
+  display: block;
+}
+.prendas-buscador > svg {
+  position: absolute;
+  top: 50%;
+  left: 20px;
+  width: 22px;
+  height: 22px;
+  transform: translateY(-50%);
+  color: var(--tela-azure);
+  pointer-events: none;
+}
+.prendas-buscador > .tela-campo {
+  padding-left: 56px;
+  min-height: 60px;
+  font-size: 1.2rem;
+}
+
+/* Las categorías como carretes: una fila que se desliza, no que se envuelve. */
+.prendas-carretes {
+  display: flex;
+  gap: 10px;
+  overflow-x: auto;
+  padding: 10px 4px 12px;
+  scrollbar-width: none;
+}
+.prendas-carretes::-webkit-scrollbar {
+  display: none;
+}
+.prendas-carrete {
+  flex: none;
+  min-height: 48px;
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+.prendas-carrete::before {
+  /* El carrete: un disco de hilo azure antes del nombre. */
+  content: "";
+  width: 12px;
+  height: 12px;
+  border-radius: 999px;
+  background: repeating-linear-gradient(
+    0deg,
+    var(--tela-azure) 0 2px,
+    var(--tela-azure-suave) 2px 3px
+  );
+  box-shadow: 0 0 0 1.5px var(--tela-azure);
+}
+.prendas-carrete[aria-pressed="true"]::before {
+  background: var(--tela-fondo);
+  box-shadow: 0 0 0 1.5px var(--tela-fondo);
+}
+.prendas-carrete .chip-conteo {
+  font-size: 0.75rem;
+  opacity: 0.6;
+  font-variant-numeric: tabular-nums;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .prendas-carrete {
+    animation: prendas-flota 6s ease-in-out infinite;
+    animation-delay: calc(var(--i, 0) * -0.7s);
+  }
+}
+@keyframes prendas-flota {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -4px, 0);
+  }
+}
+
+/* El carrusel: la rejilla mide lo que cabe; la página no baja. */
+.prendas-carrusel {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr) 56px;
+  align-items: center;
+  gap: 10px;
+}
+.prendas-flecha {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 999px;
+  border: 1.5px solid var(--tela-borde);
+  background: var(--tela-fondo);
+  color: var(--tela-navy);
+  box-shadow: var(--tela-sombra-1);
+  cursor: pointer;
+  transition:
+    transform 160ms var(--tela-ease),
+    opacity 160ms var(--tela-ease);
+}
+.prendas-flecha:active {
+  transform: scale(0.94);
+}
+.prendas-flecha:disabled {
+  opacity: 0.3;
+  cursor: default;
+  box-shadow: none;
+}
+.prendas-rejilla {
+  display: grid;
+  grid-template-columns: repeat(var(--cols, 4), minmax(0, 1fr));
+  gap: 14px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .prendas-rejilla[data-direccion="adelante"] {
+    animation: tela-entra-der 420ms var(--tela-ease) both;
+  }
+  .prendas-rejilla[data-direccion="atras"] {
+    animation: tela-entra-izq 420ms var(--tela-ease) both;
+  }
+}
+
+/* La tarjeta de la prenda: etiqueta de papel con la foto arriba. */
+.prendas-tarjeta {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: var(--alto-tarjeta, 250px);
+  overflow: hidden;
+  text-align: left;
+  border: 1px solid var(--tela-borde);
+  border-radius: var(--tela-radio-m);
+  background: var(--tela-fondo);
+  box-shadow: var(--tela-sombra-1);
+  cursor: pointer;
+  transition:
+    transform 200ms var(--tela-ease),
+    box-shadow 200ms var(--tela-ease),
+    border-color 200ms var(--tela-ease);
+}
+@media (hover: hover) {
+  .prendas-tarjeta:hover {
+    transform: translate3d(0, -3px, 0);
+    box-shadow: var(--tela-sombra-2);
+    border-color: var(--tela-azure);
+  }
+}
+.prendas-tarjeta:active {
+  transform: scale(0.98);
+}
+.prendas-tarjeta:focus-visible {
+  outline: 3px solid var(--tela-azure);
+  outline-offset: 3px;
+}
+.prendas-tarjeta__foto {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--tela-navy-suave);
+}
+.prendas-tarjeta__foto > img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.prendas-tarjeta__info {
+  flex: none;
+  display: grid;
+  gap: 2px;
+  padding: 9px 12px 10px;
+  border-top: 1.5px dashed var(--tela-papel-borde);
+  background: var(--tela-papel);
+}
+.prendas-tarjeta__nombre {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-size: 0.8rem;
+  line-height: 1.25;
+  font-weight: 500;
+  color: var(--tela-tinta);
+  min-height: 2.5em;
+}
+.prendas-tarjeta__precio {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--tela-navy);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Las páginas del carrusel como puntadas. */
+.prendas-puntadas {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 0.8rem;
+  color: var(--tela-texto-2);
+  font-variant-numeric: tabular-nums;
+}
+.prendas-puntada {
+  width: 14px;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--tela-borde);
+  transition:
+    width 240ms var(--tela-ease),
+    background-color 240ms var(--tela-ease);
+}
+.prendas-puntada[data-activa] {
+  width: 28px;
+  background: var(--tela-azure);
+}
+
+/* ── Hoja de la prenda y carrito: velo sin blur ─────────────────────────── */
+.prendas-velo {
+  background: color-mix(in oklab, var(--tela-navy) 42%, transparent);
+}
+.prendas-hoja {
+  background: var(--tela-fondo);
+  border: 1px solid var(--tela-borde);
+  box-shadow: var(--tela-sombra-3);
+  color: var(--tela-tinta);
+  font-family: var(--tela-letra-trabajo);
+}
+.prendas-hoja__titulo {
+  font-family: var(--tela-letra-pregunta);
+  font-weight: 600;
+  color: var(--tela-tinta);
+}
+.prendas-hoja .tela-boton-hilo {
+  min-height: 56px;
+}
+.prendas-talla {
+  min-height: 52px;
+  border-radius: var(--tela-radio-s);
+  border: 1.5px solid var(--tela-borde);
+  background: var(--tela-fondo);
+  color: var(--tela-tinta);
+  transition:
+    background-color 160ms var(--tela-ease),
+    border-color 160ms var(--tela-ease),
+    transform 160ms var(--tela-ease);
+}
+.prendas-talla[aria-pressed="true"] {
+  background: var(--tela-navy);
+  border-color: var(--tela-navy);
+  color: var(--tela-fondo);
+}
+.prendas-talla:active {
+  transform: scale(0.96);
+}
+.prendas-renglon {
+  border-radius: var(--tela-radio-s);
+  background: var(--tela-papel);
+  border: 1px solid var(--tela-papel-borde);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .prendas-renglon {
+    animation: tela-aparece 280ms var(--tela-ease) both;
+  }
+}
+.prendas-aviso {
+  font-size: 0.72rem;
+  line-height: 1.35;
+  color: var(--color-estimado-text);
+  border: 1px dashed var(--tela-aviso);
+  border-radius: var(--tela-radio-s);
+  padding: 2px 8px;
+}
+
+/* Carrito: la hoja sube, cada prenda cuelga de un hilo como etiqueta. */
+.prendas-carrito-hilo {
+  position: relative;
+  padding-top: 8px;
+}
+.prendas-carrito-hilo::before {
+  content: "";
+  position: absolute;
+  left: 22px;
+  top: 0;
+  bottom: 12px;
+  border-left: 1.5px solid var(--tela-navy);
+}
+.prendas-colgante {
+  position: relative;
+  margin-left: 36px;
+}
+.prendas-colgante::before {
+  /* El cordón que une la etiqueta al hilo. */
+  content: "";
+  position: absolute;
+  left: -14px;
+  top: 24px;
+  width: 14px;
+  border-top: 1.5px solid var(--tela-navy);
+}
+.prendas-colgante__papel {
+  position: relative;
+  padding: 12px 14px 12px 22px;
+  background: var(--tela-papel);
+  border: 1px solid var(--tela-papel-borde);
+  border-radius: 4px var(--tela-radio-s) var(--tela-radio-s) 4px;
+  box-shadow: var(--tela-sombra-1);
+  clip-path: polygon(12px 0, 100% 0, 100% 100%, 12px 100%, 0 calc(100% - 12px), 0 12px);
+}
+.prendas-colgante__ojal {
+  position: absolute;
+  left: 5px;
+  top: 19px;
+  width: 9px;
+  height: 9px;
+  border-radius: 999px;
+  background: var(--tela-fondo);
+  box-shadow: 0 0 0 1.5px var(--tela-navy);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .prendas-colgante {
+    transform-origin: 0 24px;
+    animation: tela-cae 700ms var(--ease-spring) both;
+    animation-delay: calc(var(--i, 0) * 70ms);
+  }
+}

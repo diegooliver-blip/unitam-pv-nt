@@ -31,11 +31,7 @@ export function BarraCierre({
   return (
     <>
       <div className="mt-6 flex flex-wrap gap-3">
-        <button
-          type="button"
-          onClick={onAtras}
-          className="touch press inline-flex items-center gap-2 rounded-xl border border-border bg-card px-4 text-sm font-bold text-foreground"
-        >
+        <button type="button" onClick={onAtras} data-variante="suave" className="tela-boton-hilo">
           <ArrowLeft className="size-4" />
           Atrás
         </button>
@@ -45,7 +41,7 @@ export function BarraCierre({
           disabled={impedimentos.length > 0 || levantando}
           aria-busy={levantando}
           aria-describedby={impedimentos.length > 0 ? "falta-para-levantar" : undefined}
-          className="touch press cta-primario inline-flex flex-1 items-center justify-center gap-2 rounded-xl px-6 text-base font-bold text-primary-foreground shadow-[var(--shadow-glow)] disabled:cursor-not-allowed disabled:bg-muted disabled:bg-none disabled:text-muted-foreground"
+          className="tela-boton-hilo flex-1"
         >
           <Check className="size-5" strokeWidth={3} />
           {levantando ? "Levantando el pedido…" : "Levantar el pedido"}

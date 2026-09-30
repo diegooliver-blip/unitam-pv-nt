@@ -1,7 +1,7 @@
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { entrar, cobrarLoDeHoy, abrirTalla } from "./entrar";
+import { clienteNuevo, firmarYLevantar, cobrarLoDeHoy, abrirTalla, irAlCierre } from "./entrar";
 
 /* ═══════════════════════════════════════════════════════════════════════════
  * LA ENTREGA A DISEÑO, EN LA PANTALLA DE VERDAD
@@ -48,16 +48,7 @@ async function artePng(page: Page): Promise<string> {
 }
 
 async function clienteYPrenda(page: Page, piezas: string) {
-  await entrar(page);
-  await expect(async () => {
-    await page.getByRole("button", { name: /es la primera vez/i }).click();
-    await expect(page.getByRole("button", { name: /es la primera vez/i })).toHaveCount(0, {
-      timeout: 2000,
-    });
-  }).toPass({ timeout: 20000 });
-  await page.getByPlaceholder(/nombre, empresa/i).fill("CLIENTE DE PRUEBA");
-  await page.getByPlaceholder("833 123 4567").fill("8331234567");
-  await page.getByRole("button", { name: /venta de mostrador/i }).click();
+  await clienteNuevo(page, "CLIENTE DE PRUEBA");
 
   await page.locator("img[src*='/prendas/']").first().click();
   await (await abrirTalla(page)).fill(piezas);
@@ -93,29 +84,6 @@ async function hastaElCierre(page: Page) {
   await expect(
     page.getByRole("heading", { name: /revisa y cierra|revisa tu bordado y cierra/i }),
   ).toBeVisible();
-}
-
-/** Consentimiento, firma y folio. La cadena de evidencia no se salta. */
-async function firmarYLevantar(page: Page) {
-  await page.locator('input[type="date"]').fill("2026-12-24");
-  await page.getByText(/el cliente aceptó esta fecha/i).click();
-
-  await page.getByTestId("consentimiento-casilla").check();
-  await page.getByTestId("firmar-el-pedido").click();
-  await expect(page.getByText(/huella\s+[0-9a-f]{8}/i)).toBeVisible({ timeout: 20_000 });
-
-  const lienzo = page.locator("canvas.touch-none").first();
-  await lienzo.scrollIntoViewIfNeeded();
-  const caja = (await lienzo.boundingBox())!;
-  await page.mouse.move(caja.x + 30, caja.y + caja.height / 2);
-  await page.mouse.down();
-  await page.mouse.move(caja.x + caja.width - 40, caja.y + caja.height / 2 - 18, { steps: 12 });
-  await page.mouse.up();
-  await expect(page.getByText(/bordado firmado por el cliente/i)).toBeVisible();
-
-  await cobrarLoDeHoy(page);
-  await page.getByRole("button", { name: "Levantar el pedido", exact: true }).click();
-  await expect(page.getByRole("heading", { name: /pedido levantado/i })).toBeVisible();
 }
 
 test.beforeEach(() => {
@@ -233,9 +201,11 @@ test("un pedido sin bordado no inventa una entrega a Diseño", async ({ page }, 
   await page.getByRole("button", { name: "Revisar y cerrar" }).click();
   await expect(page.getByRole("heading", { name: /revisa y cierra/i })).toBeVisible();
 
+  await irAlCierre(page, "entrega");
   await page.locator('input[type="date"]').fill("2026-12-24");
   await page.getByText(/el cliente aceptó esta fecha/i).click();
   await cobrarLoDeHoy(page);
+  await irAlCierre(page, "levantar");
   await page.getByRole("button", { name: "Levantar el pedido", exact: true }).click();
   await expect(page.getByRole("heading", { name: /pedido levantado/i })).toBeVisible();
 

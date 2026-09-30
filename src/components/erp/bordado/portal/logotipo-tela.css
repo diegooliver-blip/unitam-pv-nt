@@ -1,0 +1,615 @@
+/* EL LOGOTIPO EN «EL PEDIDO SE COSE» · piel del portal.
+ *
+ * La estación que descose y vuelve a coser, el resultado sobre una muestra de
+ * tela y los hilos como carretes. Todo color sale de los --tela-* (que salen
+ * de tokens.css); el color de un hilo es dato de producto y llega por
+ * `style`. Cada animación tiene su versión quieta al final. */
+
+/* ── La estación: la foto se descose y se vuelve a coser ───────────────── */
+.lt-estacion .tela-espera {
+  margin-top: 6px;
+}
+.lt-estacion .ba-lienzo {
+  outline: 2px dashed var(--tela-azure);
+  outline-offset: 6px;
+  animation: lt-descose 1.6s linear infinite;
+}
+.lt-estacion .ba-f-listo .ba-lienzo {
+  outline-style: solid;
+  outline-color: var(--tela-exito);
+  animation: none;
+}
+@keyframes lt-descose {
+  0%,
+  100% {
+    outline-offset: 6px;
+  }
+  50% {
+    outline-offset: 11px;
+  }
+}
+
+/* ── El resultado: sobre tela, con carretes ────────────────────────────── */
+.lt-muestra-tela {
+  background-color: var(--tela-navy-suave);
+  background-image:
+    repeating-linear-gradient(
+      45deg,
+      color-mix(in oklab, var(--tela-navy) 7%, transparent) 0 1px,
+      transparent 1px 5px
+    ),
+    repeating-linear-gradient(
+      -45deg,
+      color-mix(in oklab, var(--tela-navy) 7%, transparent) 0 1px,
+      transparent 1px 5px
+    );
+  box-shadow: inset 0 0 0 2px var(--tela-borde);
+}
+.lt-carrete {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 18px;
+  height: 24px;
+  flex-shrink: 0;
+}
+.lt-carrete::before,
+.lt-carrete::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--tela-tinta);
+}
+.lt-carrete::before {
+  top: 0;
+}
+.lt-carrete::after {
+  bottom: 0;
+}
+.lt-carrete__hilo {
+  width: 13px;
+  height: 16px;
+  border-radius: 3px;
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--tela-navy) 22%, transparent);
+}
+.lt-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+.lt-acciones > * {
+  min-height: 56px;
+}
+.lt-acciones .br-otra {
+  flex: 1 1 260px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lt-estacion .ba-lienzo {
+    animation: none;
+  }
+}
+
+/* ── Bastidor y lupa, al mundo nuevo (cotas y avisos intactos) ─────────── */
+.lt-bastidor {
+  padding: 16px 18px;
+}
+.zx-abrir {
+  min-height: 56px;
+  border-radius: var(--tela-radio-burbuja);
+  border-color: var(--tela-papel-borde);
+  background: var(--tela-papel);
+  color: var(--tela-navy);
+  box-shadow: var(--tela-sombra-1);
+  padding-inline: 22px;
+}
+.zx-caja {
+  background: var(--tela-fondo);
+  border-radius: var(--tela-radio-l);
+}
+
+/* ── «Qué hizo el sistema», plegado ───────────────────────────────────── */
+.lt-plegado__rotulo {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  cursor: pointer;
+  list-style: none;
+}
+.lt-plegado__rotulo::-webkit-details-marker {
+  display: none;
+}
+.lt-plegado__rotulo::after {
+  content: "+";
+  margin-inline-start: auto;
+  color: var(--tela-azure);
+  font-weight: 700;
+}
+.lt-plegado[open] .lt-plegado__rotulo::after {
+  content: "–";
+}
+
+/* ── ¿Cómo nos pasa su logotipo? · tres burbujas ───────────────────────── */
+.lt-burbujas {
+  justify-content: center;
+}
+
+/* ── El QR, etiqueta colgante: la costura es la cuenta regresiva ───────── */
+.lt-etiqueta-qr {
+  position: relative;
+  padding-top: 28px;
+  animation: lt-mece 5.5s var(--tela-ease) infinite;
+  transform-origin: 50% 0;
+}
+.lt-etiqueta-qr__cordon {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 2px;
+  height: 22px;
+  translate: -50% 0;
+  background: var(--tela-navy);
+}
+.lt-etiqueta-qr__ojal {
+  position: absolute;
+  top: 16px;
+  left: 50%;
+  z-index: 1;
+  width: 14px;
+  height: 14px;
+  translate: -50% 0;
+  border: 2px solid var(--tela-navy);
+  border-radius: 999px;
+  background: var(--tela-papel);
+}
+.lt-etiqueta-qr__costura {
+  position: absolute;
+  inset: 28px 0 0 0;
+  z-index: 1;
+  width: 100%;
+  height: calc(100% - 28px);
+  pointer-events: none;
+}
+.lt-costura-rastro,
+.lt-costura-hilo {
+  fill: none;
+  stroke-width: 0.8;
+  stroke-dasharray: 2 1.6;
+  vector-effect: non-scaling-stroke;
+}
+.lt-costura-rastro {
+  stroke: var(--tela-borde);
+  stroke-width: 1.5;
+}
+.lt-costura-hilo {
+  stroke: var(--tela-azure);
+  stroke-width: 2.5;
+  transition: stroke 300ms var(--tela-ease);
+}
+.lt-etiqueta-qr[data-apremia="true"] .lt-costura-hilo {
+  stroke: var(--tela-aviso);
+}
+@keyframes lt-mece {
+  0%,
+  100% {
+    rotate: -0.6deg;
+  }
+  50% {
+    rotate: 0.6deg;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lt-etiqueta-qr {
+    animation: none;
+  }
+}
+
+/* ══ /logotipo dentro del armazón: una pregunta por sub-paso, sin scroll ══
+ * La ventana es `.armazon` (100dvh, sin scroll de página); lo que no quepa se
+ * desplaza sólo dentro de `.armazon__momento`. */
+.lt-cabeza__titulo {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  margin-top: 0;
+  padding-top: 6px;
+}
+.lt-titulo {
+  margin: 0;
+  font-family: var(--tela-letra-pregunta);
+  font-size: 1.5rem;
+  font-weight: 600;
+  line-height: 1.1;
+  color: var(--tela-tinta);
+}
+.lt-rotulo {
+  margin: 0;
+  font-size: 0.9375rem;
+  color: var(--tela-texto-2);
+}
+.lt-momento {
+  display: flex;
+  flex-direction: column;
+}
+.lt-momento > .armazon__escena {
+  flex: 1 0 auto;
+  min-height: 0;
+}
+.lt-paso {
+  display: grid;
+  gap: 18px;
+  justify-items: center;
+  width: 100%;
+  max-width: 1080px;
+  margin-inline: auto;
+}
+.lt-paso--ancho {
+  justify-items: stretch;
+}
+.lt-paso .tela-pregunta__texto,
+.lt-mesa .tela-pregunta__texto {
+  font-size: clamp(1.9rem, 1rem + 2.2vw, 2.9rem);
+}
+.lt-paso .tela-pregunta__ayuda,
+.lt-mesa .tela-pregunta__ayuda {
+  font-size: 1rem;
+}
+
+/* ── Entrada: el QR como etiqueta y «O súbelo tú» a su lado ── */
+.lt-entrada {
+  display: grid;
+  grid-template-columns: auto minmax(0, 340px);
+  align-items: center;
+  justify-content: center;
+  gap: 28px;
+  width: 100%;
+}
+.lt-celular {
+  width: min(40dvh, 380px);
+  max-width: 100%;
+}
+.lt-qr {
+  width: 100%;
+}
+.lt-rotulo-qr {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: var(--tela-navy);
+}
+.lt-entrada__lado {
+  display: grid;
+  gap: 14px;
+}
+.lt-subir {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 88px;
+  width: 100%;
+  text-align: start;
+  cursor: pointer;
+  border-radius: var(--tela-radio-l);
+  transition: transform 160ms var(--tela-ease);
+}
+.lt-subir:active {
+  transform: scale(0.98);
+}
+.lt-subir__icono {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  flex-shrink: 0;
+  border-radius: 999px;
+  background: var(--tela-navy);
+  color: var(--tela-fondo);
+}
+.lt-subir__titulo {
+  display: block;
+  font-family: var(--tela-letra-pregunta);
+  font-size: 1.3rem;
+  font-weight: 600;
+  line-height: 1.15;
+  color: var(--tela-tinta);
+}
+.lt-subir__sub {
+  display: block;
+  margin-top: 2px;
+  font-size: 0.875rem;
+  line-height: 1.35;
+  color: var(--tela-texto-2);
+}
+.lt-pasos {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.lt-pasos > li {
+  cursor: default;
+  justify-content: flex-start;
+  font-size: 0.9375rem;
+}
+.lt-pasos__n {
+  margin-inline-end: 6px;
+  color: var(--tela-azure);
+  font-weight: 700;
+}
+
+/* ── El arte recibido, en la banda de arriba ── */
+.lt-arte {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.lt-arte__marco {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  flex-shrink: 0;
+  padding: 6px;
+  border: 1px solid var(--tela-papel-borde);
+  border-radius: var(--tela-radio-m);
+  background: repeating-conic-gradient(#0000 0 25%, #8881 0 50%) 50% / 12px 12px;
+  background-color: var(--tela-papel);
+}
+.lt-arte__marco img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+.lt-arte__acuse {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: var(--tela-exito);
+}
+.lt-arte__nombre {
+  margin: 0;
+  max-width: 26ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--font-family-mono, monospace);
+  font-size: 0.75rem;
+  color: var(--tela-texto-2);
+}
+.lt-arte__botones {
+  display: flex;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+/* ── Botones secundarios: píldora de contorno ── */
+.lt-secundario {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 56px;
+  padding: 0 22px;
+  border: 1.5px solid var(--tela-borde);
+  border-radius: var(--tela-radio-burbuja);
+  background: var(--tela-fondo);
+  color: var(--tela-navy);
+  font: 600 0.9375rem/1 var(--tela-letra-trabajo);
+  cursor: pointer;
+}
+.lt-secundario--chico {
+  min-height: 44px;
+  padding: 0 14px;
+  font-size: 0.8125rem;
+}
+.lt-botones {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+}
+
+/* ── Avisos: borde completo punteado, sin franja lateral ── */
+.lt-alerta {
+  display: flex;
+  gap: 10px;
+  margin: 10px 0 0;
+  padding: 10px 14px;
+  border: 1px dashed var(--tela-aviso);
+  border-radius: var(--tela-radio-m);
+  background: color-mix(in oklab, var(--tela-aviso) 8%, var(--tela-papel));
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  color: var(--tela-tinta);
+}
+.lt-alerta--error {
+  border-color: var(--destructive);
+  background: color-mix(in oklab, var(--destructive) 7%, var(--tela-papel));
+}
+.lt-avisos-entrada {
+  display: grid;
+  gap: 4px;
+  margin: 0 auto 8px;
+  font-size: 0.8125rem;
+  color: var(--tela-texto-2);
+}
+.lt-listo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  padding: 12px 18px;
+  border: 1.5px solid var(--tela-exito);
+  border-radius: var(--tela-radio-m);
+  background: color-mix(in oklab, var(--tela-exito) 9%, var(--tela-papel));
+  font-weight: 700;
+  color: var(--tela-exito);
+}
+.lt-listo--chico {
+  align-items: flex-start;
+  margin-top: 12px;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--tela-tinta);
+}
+.lt-listo--chico svg {
+  color: var(--tela-exito);
+}
+
+/* ── La mesa de trabajo ── */
+.lt-mesa {
+  display: grid;
+  gap: 18px;
+  width: 100%;
+  max-width: 1180px;
+  margin-inline: auto;
+  padding-bottom: 12px;
+}
+.lt-mesa[hidden] {
+  display: none;
+}
+.lt-mesa__rejilla {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 460px), 1fr));
+  align-items: start;
+  gap: 16px;
+}
+.lt-tarjeta {
+  min-width: 0;
+}
+.lt-seccion__titulo {
+  margin: 0;
+  font-family: var(--tela-letra-pregunta);
+  font-size: 1.3rem;
+  font-weight: 600;
+  color: var(--tela-tinta);
+}
+
+/* ── La estación y el resultado, al alto de la ventana ── */
+.lt-momento .ba-estacion {
+  margin-inline: auto;
+}
+.lt-momento .br-resultado {
+  gap: 14px;
+}
+.lt-momento .br-titulo {
+  font-family: var(--tela-letra-pregunta);
+  font-size: clamp(1.9rem, 1rem + 2.2vw, 2.9rem);
+  font-weight: 600;
+  color: var(--tela-tinta);
+  text-align: center;
+}
+.lt-momento .br-resultado > header .br-sub {
+  text-align: center;
+}
+.lt-momento .br-tres .br-marco {
+  aspect-ratio: auto;
+  height: clamp(120px, 22dvh, 240px);
+}
+.lt-momento .lt-acciones {
+  position: sticky;
+  bottom: -12px;
+  z-index: 2;
+  padding: 10px 0 12px;
+  background: linear-gradient(to top, var(--tela-fondo) 70%, transparent);
+}
+
+@media (max-width: 1023px) {
+  .lt-cabeza__titulo {
+    padding-top: 0;
+  }
+  .lt-entrada {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 20px;
+  }
+  .lt-celular {
+    width: min(36dvh, 380px);
+    justify-self: end;
+  }
+}
+@media (max-width: 640px) {
+  .lt-entrada {
+    grid-template-columns: 1fr;
+  }
+  .lt-celular {
+    justify-self: center;
+  }
+}
+.lt-momento .ba-escena {
+  height: min(44dvh, 460px);
+  min-height: 220px;
+}
+
+/* Sin kickers: rótulos en Geist, minúscula normal. Primarios: píldora de
+ * hilo de 56 px, como `tela-boton-hilo`. */
+.ba-sobre.ba-sobre,
+.br-h3.br-h3 {
+  text-transform: none;
+  letter-spacing: normal;
+  font-size: 0.9375rem;
+  color: var(--tela-texto-2);
+}
+.br-otra.br-otra:not(.br-otra-secundaria) {
+  min-height: 56px;
+  padding: 0 28px;
+  border: 0;
+  border-radius: var(--tela-radio-burbuja);
+  background: var(--tela-navy);
+  color: var(--tela-fondo);
+  text-transform: none;
+  box-shadow: var(--tela-sombra-2);
+}
+.br-otra-secundaria.br-otra-secundaria,
+.br-corregir.br-corregir {
+  min-height: 56px;
+  border-radius: var(--tela-radio-burbuja);
+  text-transform: none;
+}
+
+/* «Hasta dónde llega este código», plegado: el aviso entero sigue ahí. */
+.lt-plegable {
+  margin-top: 10px;
+  border: 1px dashed var(--tela-aviso);
+  border-radius: var(--tela-radio-m);
+  background: color-mix(in oklab, var(--tela-aviso) 8%, var(--tela-papel));
+}
+.lt-plegable > summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 14px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--tela-tinta);
+  cursor: pointer;
+  list-style: none;
+}
+.lt-plegable > summary::-webkit-details-marker {
+  display: none;
+}
+.lt-plegable > summary::after {
+  content: "+";
+  margin-inline-start: auto;
+  color: var(--tela-azure);
+  font-weight: 700;
+}
+.lt-plegable[open] > summary::after {
+  content: "–";
+}
+.lt-plegable > .lt-alerta {
+  margin: 0;
+  border: 0;
+  background: none;
+}

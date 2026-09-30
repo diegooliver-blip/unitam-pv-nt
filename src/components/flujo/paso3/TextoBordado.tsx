@@ -121,9 +121,7 @@ export function Texto({
       </p>
 
       {/* ── El alto de letra ─────────────────────────────────────────────── */}
-      <p className="mt-3 mb-1.5 text-[11px] font-bold tracking-[0.14em] text-muted-foreground uppercase">
-        Alto de letra
-      </p>
+      <p className="mt-3 mb-1.5 text-[13px] font-semibold text-muted-foreground">Alto de letra</p>
       <div className="flex flex-wrap items-center gap-1.5">
         {ALTOS_DE_LETRA.map((cm) => (
           <button
@@ -193,9 +191,7 @@ export function Texto({
       )}
 
       {/* ── El hilo ──────────────────────────────────────────────────────── */}
-      <p className="mt-3 mb-1.5 text-[11px] font-bold tracking-[0.14em] text-muted-foreground uppercase">
-        Hilo
-      </p>
+      <p className="mt-3 mb-1.5 text-[13px] font-semibold text-muted-foreground">Hilo</p>
       {hilo ? (
         <div className="flex items-center gap-2 rounded-xl border border-primary bg-brand-50 px-3 py-2">
           <span className="font-mono text-[11px] font-bold tabular-nums text-primary">
@@ -264,7 +260,7 @@ export function Texto({
       )}
 
       {/* ── Cómo se ve en la previa ──────────────────────────────────────── */}
-      <p className="mt-3 mb-1.5 text-[11px] font-bold tracking-[0.14em] text-muted-foreground uppercase">
+      <p className="mt-3 mb-1.5 text-[13px] font-semibold text-muted-foreground">
         Letra de la vista previa
       </p>
       <div className="flex gap-1.5">

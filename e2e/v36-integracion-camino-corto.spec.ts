@@ -1,7 +1,7 @@
 import { expect, test, type Locator, type Page, type TestInfo } from "@playwright/test";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { entrar, abrirTalla } from "./entrar";
+import { clienteNuevo, abrirTalla } from "./entrar";
 
 /* ═══════════════════════════════════════════════════════════════════════════
  * EL CAMINO CORTO ES UN SOLO TOQUE: SUBIR EL LOGO
@@ -75,16 +75,7 @@ async function artePng(page: Page): Promise<string> {
 /** Hasta la pregunta 3 con el bordado puesto y la caja del arte abierta, sin
  *  haber subido nada todavía: el conteo empieza en el arte. */
 async function hastaElArte(page: Page) {
-  await entrar(page);
-  await expect(async () => {
-    await page.getByRole("button", { name: /es la primera vez/i }).click();
-    await expect(page.getByRole("button", { name: /es la primera vez/i })).toHaveCount(0, {
-      timeout: 2000,
-    });
-  }).toPass({ timeout: 20000 });
-  await page.getByPlaceholder(/nombre, empresa/i).fill("CLIENTE DE PRUEBA");
-  await page.getByPlaceholder("833 123 4567").fill("8331234567");
-  await page.getByRole("button", { name: /venta de mostrador/i }).click();
+  await clienteNuevo(page, "CLIENTE DE PRUEBA");
 
   await page.locator("img[src*='/prendas/']").first().click();
   await (await abrirTalla(page)).fill("1");

@@ -19,6 +19,7 @@ import { useSalida } from "@/lib/motion";
 import { usePedido } from "@/lib/pedido-erp";
 import { formatoMXN } from "@/lib/precios";
 import { SobreLaPantalla } from "@/components/SobreLaPantalla";
+import "@/components/flujo/prendas-tela.css";
 
 /* EL CARRITO, ABIERTO DESDE EL HEADER.
  *
@@ -78,7 +79,7 @@ export function CarritoHoja({
   return (
     <SobreLaPantalla>
       <div
-        className={`fixed inset-0 z-[70] flex items-end justify-center bg-navy/55 backdrop-blur-sm sm:items-center sm:p-4 ${
+        className={`prendas-velo fixed inset-0 z-[70] flex items-end justify-center sm:p-4 sm:pb-0 ${
           saliendo ? "backdrop-out" : "backdrop-in"
         }`}
         /* El fondo cierra. Es el gesto que ya se aprendió con la ficha de
@@ -90,15 +91,15 @@ export function CarritoHoja({
           aria-modal="true"
           aria-label="Carrito del pedido"
           onClick={(ev) => ev.stopPropagation()}
-          className={`flex max-h-[88vh] w-full flex-col overflow-hidden rounded-t-2xl bg-card shadow-2xl sm:max-w-lg sm:rounded-2xl ${
+          className={`prendas-hoja flex max-h-[88dvh] w-full flex-col overflow-hidden rounded-t-[28px] sm:max-w-xl ${
             saliendo ? "sheet-down" : "sheet-up"
           }`}
         >
-          <header className="flex shrink-0 items-center gap-2.5 border-b border-border px-5 py-3.5">
-            <ShoppingCart className="size-4 shrink-0 text-primary" />
-            <h2 className="font-display text-base font-semibold text-foreground">Carrito</h2>
+          <header className="flex shrink-0 items-center gap-2.5 border-b border-dashed border-[var(--tela-papel-borde)] px-5 py-3.5">
+            <ShoppingCart className="size-5 shrink-0 text-[var(--tela-azure)]" />
+            <h2 className="prendas-hoja__titulo text-xl">Carrito</h2>
             {totales.prendas > 0 && (
-              <span className="rounded-full bg-primary px-2 py-0.5 text-[10px] font-bold tabular-nums text-primary-foreground">
+              <span className="rounded-full bg-[var(--tela-navy)] px-2.5 py-0.5 text-xs font-bold tabular-nums text-white">
                 {totales.partidas} · {totales.prendas} {totales.prendas === 1 ? "pza" : "pzas"}
               </span>
             )}
@@ -106,7 +107,8 @@ export function CarritoHoja({
               type="button"
               onClick={onCerrar}
               aria-label="Cerrar el carrito"
-              className="touch ml-auto grid shrink-0 place-items-center rounded-lg border border-border bg-card text-muted-foreground"
+              className="prendas-flecha ml-auto shrink-0"
+              style={{ width: 48, height: 48 }}
             >
               <X className="size-5" />
             </button>
@@ -126,8 +128,8 @@ export function CarritoHoja({
                 </p>
               </div>
             ) : (
-              <ul className="space-y-2">
-                {partidas.map((p) => {
+              <ul className="prendas-carrito-hilo space-y-3">
+                {partidas.map((p, i) => {
                   const foto = fotoDe(p.modelo);
                   const conPiezas = p.renglones.filter((r) => r.cantidad > 0);
                   /* Los bordados se cuentan por RENGLÓN DE TALLA, que es donde
@@ -159,8 +161,13 @@ export function CarritoHoja({
                   }
 
                   return (
-                    <li key={p.id} className="rounded-xl border border-border bg-card px-3 py-2.5">
-                      <div className="flex items-start gap-3">
+                    <li
+                      key={p.id}
+                      className="prendas-colgante"
+                      style={{ "--i": i } as React.CSSProperties}
+                    >
+                      <div className="prendas-colgante__papel flex items-start gap-3">
+                        <span aria-hidden className="prendas-colgante__ojal" />
                         {foto ? (
                           <img
                             src={foto.mini}
@@ -240,7 +247,7 @@ export function CarritoHoja({
                         </div>
 
                         <div className="shrink-0 text-right">
-                          <p className="font-display text-base font-bold tabular-nums text-foreground">
+                          <p className="text-base font-bold tabular-nums text-[var(--tela-tinta)]">
                             {formatoMXN(importeDe(p, opciones))}
                           </p>
                           <p className="text-[10px] text-muted-foreground tabular-nums">
@@ -287,7 +294,7 @@ export function CarritoHoja({
           </div>
 
           {partidas.length > 0 && (
-            <footer className="shrink-0 border-t border-border px-5 py-3">
+            <footer className="shrink-0 border-t border-dashed border-[var(--tela-papel-borde)] bg-[var(--tela-papel)] px-5 py-3">
               <dl className="space-y-1 text-xs">
                 <div className="flex justify-between gap-3">
                   <dt className="text-muted-foreground">Prendas</dt>
@@ -321,7 +328,7 @@ export function CarritoHoja({
                 </div>
                 <div className="flex items-baseline justify-between gap-3 border-t border-border pt-1.5">
                   <dt className="text-sm font-bold text-foreground">Total</dt>
-                  <dd className="font-display text-xl font-bold tabular-nums text-foreground">
+                  <dd className="prendas-hoja__titulo text-2xl tabular-nums">
                     {formatoMXN(totales.total)}
                   </dd>
                 </div>
@@ -331,7 +338,8 @@ export function CarritoHoja({
                   <button
                     type="button"
                     onClick={onCerrar}
-                    className="touch press inline-flex items-center justify-center rounded-xl border border-border bg-card px-4 text-sm font-bold text-foreground"
+                    className="tela-boton-hilo"
+                    data-variante="suave"
                   >
                     Seguir agregando
                   </button>
@@ -342,10 +350,10 @@ export function CarritoHoja({
                         onCerrar();
                         onPagar();
                       }}
-                      className="touch press cta-primario inline-flex flex-1 items-center justify-center gap-2 rounded-xl px-5 text-base font-bold text-primary-foreground"
+                      className="tela-boton-hilo flex-1"
                     >
                       Pagar ahora
-                      <ArrowRight className="flecha size-5" strokeWidth={2.5} />
+                      <ArrowRight className="size-5" strokeWidth={2.5} />
                     </button>
                   )}
                 </div>

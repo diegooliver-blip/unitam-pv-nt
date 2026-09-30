@@ -1,6 +1,6 @@
 import path from "node:path";
 import { expect, test, type Page } from "@playwright/test";
-import { entrar, abrirTalla } from "./entrar";
+import { clienteNuevo, abrirTalla } from "./entrar";
 
 /* VARIAS POSICIONES EN LA MISMA PRENDA · cada una con su tamaño, todas a la
  * vista.
@@ -28,16 +28,7 @@ test.beforeEach(() => {
 test("tres posiciones, un tamaño cada una, el mismo logotipo y todas en sus vistas", async ({
   page,
 }) => {
-  await entrar(page);
-  await expect(async () => {
-    await page.getByRole("button", { name: /es la primera vez/i }).click();
-    await expect(page.getByRole("button", { name: /es la primera vez/i })).toHaveCount(0, {
-      timeout: 2000,
-    });
-  }).toPass({ timeout: 20000 });
-  await page.getByPlaceholder(/nombre, empresa/i).fill("CLIENTE DE PRUEBA");
-  await page.getByPlaceholder("833 123 4567").fill("8331234567");
-  await page.getByRole("button", { name: /venta de mostrador/i }).click();
+  await clienteNuevo(page, "CLIENTE DE PRUEBA");
   /* Un polo: es la prenda que el catálogo de posiciones del ERP cubre. */
   await page.getByPlaceholder(/Buscar: playera, polo/i).fill("POLO UNITAM");
   await page.locator("img[src*='/prendas/']").first().click();
@@ -86,6 +77,9 @@ test("tres posiciones, un tamaño cada una, el mismo logotipo y todas en sus vis
   await capturar(page, "1-panel");
 
   /* ── LAS MINIATURAS VAN BORDADAS, cada vista con lo suyo ──────────────── */
+  /* Rediseño 2026-09-30: la prenda grande se pinta solo en «¿Dónde va el
+   * bordado?». Se reabre ese paso desde su etiqueta para mirarla. */
+  await page.getByTestId("paso-2").click();
   const vistas = page.getByTestId("vistas-de-la-prenda");
   const mini = (v: string) =>
     vistas.getByTestId(`miniatura-${v}`).getByTestId("bordado-en-miniatura");

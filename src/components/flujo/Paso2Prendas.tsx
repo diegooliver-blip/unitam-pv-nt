@@ -9,8 +9,6 @@ import {
   Scissors,
   Search,
   ShoppingCart,
-  Sparkles,
-  Trash2,
   X,
 } from "lucide-react";
 import { TALLAS } from "@/lib/datos-reales";
@@ -27,11 +25,11 @@ import { formatoMXN, listaValida } from "@/lib/precios";
 import { SemaforoExistencia } from "@/components/SemaforoExistencia";
 import { estadoDeCantidad, SIN_VERIFICAR } from "@/lib/existencia";
 import { avisoMultiplicador, leerConsulta } from "@/lib/busqueda-rapida";
-import { useContador, useSalida } from "@/lib/motion";
+import { useContador, useSalida, volarAlCarrito } from "@/lib/motion";
+import "./prendas-tela.css";
 import {
   CARGO_RECORTE_MANGA,
   piezasDe,
-  subtotalPrendasDe,
   usePedido,
   type Manga,
   type RenglonTalla,
@@ -41,7 +39,6 @@ const ORDEN = new Map<string, number>(TALLAS.map((t) => [t.codigo as string, t.o
 const ETIQUETA = new Map<string, string>(
   TALLAS.map((t) => [t.codigo as string, t.etiqueta as string]),
 );
-const POR_PAGINA = 15;
 const CLASES = clasesConPrendas();
 
 export function Paso2Prendas({
@@ -55,7 +52,7 @@ export function Paso2Prendas({
   onVerCarrito?: (() => void) | undefined;
   onAtras: () => void;
 }) {
-  const { encabezado, partidas, agregarPartida, eliminarPartida } = usePedido();
+  const { encabezado, partidas, agregarPartida } = usePedido();
   const [q, setQ] = useState("");
   const [clase, setClase] = useState("Todas");
   const [pagina, setPagina] = useState(0);
@@ -108,335 +105,61 @@ export function Paso2Prendas({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [resultados, consulta.texto]);
 
-  const paginas = Math.max(1, Math.ceil(resultados.length / POR_PAGINA));
-  const visibles = resultados.slice(pagina * POR_PAGINA, pagina * POR_PAGINA + POR_PAGINA);
   const enCarrito = partidas.reduce((a, p) => a + piezasDe(p), 0);
   const prendasContadas = useContador(resultados.length);
 
-  /* Indicador de chip que SE DESLIZA en vez de saltar de color: se mide el
-   * chip activo contra su contenedor y se mueve un rectángulo detrás, no se
-   * repinta cada botón. Se vuelve a medir si cambia la categoría o el ancho
-   * disponible (la tablet gira, los chips se envuelven distinto). */
-  const chipsWrapRef = useRef<HTMLDivElement | null>(null);
-  const chipRefs = useRef(new Map<string, HTMLButtonElement>());
-  const [indicador, setIndicador] = useState<{
-    left: number;
-    top: number;
-    width: number;
-    height: number;
-  } | null>(null);
+  /* EL CARRUSEL CABE EN EL ALTO. La página no baja (regla 1 del rediseño):
+   * se mide cuánto espacio queda entre la rejilla y el pie, y de ahí salen
+   * las filas, las columnas y el alto de cada tarjeta. Se vuelve a medir si
+   * la tablet gira. Solo en efecto: en render no hay `window`. */
+  const rejillaRef = useRef<HTMLDivElement | null>(null);
+  const pieRef = useRef<HTMLDivElement | null>(null);
+  const [medida, setMedida] = useState({ cols: 5, filas: 2, alto: 250 });
   useLayoutEffect(() => {
     const medir = () => {
-      const wrap = chipsWrapRef.current;
-      const btn = chipRefs.current.get(clase);
-      if (!wrap || !btn) return;
-      const w = wrap.getBoundingClientRect();
-      const b = btn.getBoundingClientRect();
-      setIndicador({ left: b.left - w.left, top: b.top - w.top, width: b.width, height: b.height });
+      const caja = rejillaRef.current;
+      if (!caja) return;
+      const r = caja.getBoundingClientRect();
+      const pie = pieRef.current?.getBoundingClientRect().height ?? 72;
+      const gap = 14;
+      // El paso vive dentro de `.armazon__momento`, que termina antes que la
+      // ventana (encima del pie del armazón): se mide contra su fondo.
+      const fondo =
+        caja.closest(".armazon__momento")?.getBoundingClientRect().bottom ?? window.innerHeight;
+      const disponible = Math.max(220, fondo - r.top - pie - 28);
+      const cols = Math.max(2, Math.floor((r.width + gap) / (150 + gap)));
+      const filas = Math.max(1, Math.floor((disponible + gap) / (230 + gap)));
+      const alto = Math.min(330, Math.floor((disponible - gap * (filas - 1)) / filas));
+      setMedida((m) =>
+        m.cols === cols && m.filas === filas && m.alto === alto ? m : { cols, filas, alto },
+      );
     };
     medir();
     window.addEventListener("resize", medir);
     return () => window.removeEventListener("resize", medir);
-  }, [clase]);
+  }, [consulta.cantidad, abierto]);
+  const porPagina = medida.cols * medida.filas;
+  const paginas = Math.max(1, Math.ceil(resultados.length / porPagina));
+  const paginaViva = Math.min(pagina, paginas - 1);
+  const visibles = resultados.slice(paginaViva * porPagina, paginaViva * porPagina + porPagina);
+  const [direccion, setDireccion] = useState<"adelante" | "atras">("adelante");
+  const puntadaViva = paginas <= 9 ? paginaViva : Math.round((paginaViva / (paginas - 1)) * 8);
+  const irAPagina = (p: number) => {
+    setDireccion(p >= paginaViva ? "adelante" : "atras");
+    setPagina(Math.max(0, Math.min(paginas - 1, p)));
+  };
 
-  return (
-    <div className="mx-auto w-full max-w-6xl">
-      <header className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          {/* El nombre completo (B31): la primera palabra de «CLIENTE DE
-           * PRUEBA» o de «UNIFORMES DEL GOLFO» no nombra a nadie. */}
-          <h2 className="mt-1 font-display text-2xl font-semibold text-balance text-foreground">
-            ¿Qué lleva {encabezado.cliente.trim() || "el cliente"}?
-          </h2>
-        </div>
-      </header>
-
-      <div className="sticky top-[4.5rem] z-20 -mx-1 mt-5 bg-background/95 px-1 py-2 backdrop-blur">
-        <label className="relative block">
-          <Search className="pointer-events-none absolute top-1/2 left-4 size-5 -translate-y-1/2 text-muted-foreground" />
-          <input
-            autoFocus
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
-            placeholder="Buscar: playera, polo, filipina, color, modelo…"
-            className="w-full rounded-2xl border border-input bg-card py-4 pr-4 pl-12 text-base font-medium outline-none focus:border-primary focus:ring-4 focus:ring-ring/20"
-          />
-        </label>
-        {consulta.cantidad != null && (
-          <p className="animate-rise mt-1.5 rounded-lg border border-primary/40 bg-brand-50 px-2.5 py-1.5 text-[11px] font-bold text-primary">
-            {avisoMultiplicador(consulta.cantidad)}
-          </p>
-        )}
-        <div ref={chipsWrapRef} className="relative mt-2 flex flex-wrap items-center gap-1.5">
-          {/* El fondo activo se DESLIZA hacia el chip elegido: no hay salto
-           * de color, hay un solo rectángulo navy que viaja. */}
-          {indicador && (
-            <span
-              aria-hidden
-              className="pointer-events-none absolute rounded-full bg-navy transition-[left,top,width,height] duration-300 ease-out"
-              style={{
-                left: indicador.left,
-                top: indicador.top,
-                width: indicador.width,
-                height: indicador.height,
-              }}
-            />
-          )}
-          {[{ clase: "Todas", nombre: "Todas", n: PRENDAS.length }, ...CLASES].map((c) => (
-            <button
-              key={c.clase}
-              ref={(el) => {
-                if (el) chipRefs.current.set(c.clase, el);
-                else chipRefs.current.delete(c.clase);
-              }}
-              type="button"
-              onClick={() => setClase(c.clase)}
-              className={`chip-clase press relative z-10 min-h-11 rounded-full px-3.5 py-2 text-xs font-bold transition-colors duration-300 ${
-                clase === c.clase
-                  ? "text-white"
-                  : "border border-border bg-card text-muted-foreground"
-              }`}
-            >
-              {c.nombre}
-              <span className="chip-conteo ml-1 opacity-60 tabular-nums">{c.n}</span>
-            </button>
-          ))}
-          <span className="ml-auto text-xs text-muted-foreground tabular-nums">
-            {Math.round(prendasContadas)} {Math.round(prendasContadas) === 1 ? "prenda" : "prendas"}
-          </span>
-        </div>
-      </div>
-
-      {partidas.length > 0 && (
-        /* Sin marco propio: el tinte de fondo ya la separa del catálogo,
-         * y va dentro de la hoja, que ya trae su encuadre. */
-        <section className="mt-4 rounded-2xl bg-brand-50/70 p-3 sm:p-4">
-          <h3 className="mb-2 flex items-center gap-2 text-sm font-bold text-foreground">
-            <ShoppingCart className="size-4 text-primary" />
-            Carrito
-            <span className="rounded-full bg-primary px-2 py-0.5 text-[10px] font-bold text-primary-foreground tabular-nums">
-              {partidas.length} · {enCarrito} {enCarrito === 1 ? "pza" : "pzas"}
-            </span>
-          </h3>
-          <ul className="space-y-2">
-            {partidas.map((p) => {
-              const foto = fotoDe(p.modelo);
-              return (
-                <li key={p.id} className="flex items-center gap-3 rounded-xl bg-card px-3 py-2.5">
-                  {foto ? (
-                    <img
-                      src={foto.mini}
-                      alt=""
-                      loading="lazy"
-                      className="size-11 shrink-0 rounded-lg border border-border object-cover"
-                    />
-                  ) : (
-                    <span className="grid size-11 shrink-0 place-items-center rounded-lg border border-border bg-secondary">
-                      <ImageOff className="size-4 text-muted-foreground" />
-                    </span>
-                  )}
-                  <div className="min-w-0 flex-1">
-                    <p className="line-clamp-1 text-sm font-bold text-foreground">
-                      {p.descripcion}
-                    </p>
-                    <p className="text-xs text-muted-foreground">
-                      {piezasDe(p)} {piezasDe(p) === 1 ? "pza" : "pzas"} ·{" "}
-                      {p.renglones
-                        .filter((r) => r.cantidad > 0)
-                        .map((r) => `${r.cantidad}×${r.talla}`)
-                        .join("  ")}
-                    </p>
-                  </div>
-                  <p className="font-display text-base font-bold tabular-nums text-foreground">
-                    {formatoMXN(subtotalPrendasDe(p))}
-                  </p>
-                  <button
-                    type="button"
-                    onClick={() => eliminarPartida(p.id)}
-                    aria-label={`Quitar ${p.modelo}`}
-                    className="press grid size-11 shrink-0 place-items-center rounded-lg border border-border bg-card text-destructive"
-                  >
-                    <Trash2 className="size-4" />
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-        </section>
-      )}
-
-      {/* ESTADO VACÍO: Paso1 y Paso3 ya dicen "sin resultados" cuando la
-       * búsqueda no encuentra nada; este catálogo se quedaba mudo y
-       * dejaba una cuadrícula en blanco sin explicar por qué. */}
-      {resultados.length === 0 ? (
-        <p className="mt-6 px-5 py-10 text-center text-sm text-muted-foreground">
-          Sin prendas para esa búsqueda{clase !== "Todas" ? ` en ${clase}` : ""}. Prueba con otra
-          palabra o toca "Todas".
-        </p>
-      ) : (
-        <ul className="rejilla-prendas mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-          {visibles.map((m, i) => {
-            const foto = fotoDe(m.foto);
-            const rango = rangoPrenda(m.sku, lista);
-            return (
-              /* Sin aparición por scroll ni escalonada (C7): la tarjeta está
-               * donde está desde el primer fotograma. */
-              <li key={m.sku}>
-                <button
-                  type="button"
-                  onClick={() => setAbierto(m)}
-                  /* Sin marco ni sombra en reposo: la prenda ya va sobre la
-                   * hoja, que trae su propio encuadre. La tarjeta solo se
-                   * eleva al tocarla (press-card), no antes. */
-                  className="tarjeta-prenda press press-card group flex h-full w-full flex-col overflow-hidden rounded-lg text-left"
-                >
-                  {/* La prenda es lo que se compra: la foto manda. */}
-                  <span className="tarjeta-prenda-foto relative block aspect-[4/5] overflow-hidden bg-secondary">
-                    {foto ? (
-                      <img
-                        src={foto.mini}
-                        alt={m.descripcion}
-                        loading={i < 8 ? "eager" : "lazy"}
-                        decoding="async"
-                        ref={(el) => {
-                          // Si venia en cache ya esta completa: se marca de una.
-                          if (el?.complete) el.dataset["cargada"] = "true";
-                        }}
-                        onLoad={(ev) => {
-                          (ev.currentTarget as HTMLImageElement).dataset["cargada"] = "true";
-                        }}
-                        className="foto-lazy size-full object-cover"
-                      />
-                    ) : (
-                      <span className="grid size-full place-items-center px-3 text-center">
-                        <span>
-                          <ImageOff
-                            className="mx-auto size-7 text-muted-foreground/50"
-                            strokeWidth={1.3}
-                          />
-                          <span className="mt-1.5 block text-[10px] leading-tight text-muted-foreground">
-                            Foto pendiente
-                          </span>
-                        </span>
-                      </span>
-                    )}
-                    {/* Las cuatro vistas ya son la norma (261 modelos), así que
-                     * dejaron de ser noticia. Lo que sí hay que avisar desde la
-                     * reja es la prenda que no se puede cobrar. */}
-                    {!m.cotizable && (
-                      <span className="absolute top-2 left-2 rounded bg-warning px-2 py-1 text-[10px] font-medium text-warning-foreground">
-                        Sin precio
-                      </span>
-                    )}
-                  </span>
-                  <span className="tarjeta-prenda-info flex flex-1 flex-col gap-0.5 px-3 py-2.5">
-                    <span className="line-clamp-2 text-[13px] leading-snug font-medium text-foreground">
-                      {m.descripcion}
-                    </span>
-                    <span className="text-[11px] text-muted-foreground">
-                      {m.color || m.genero || "Color sin declarar"}
-                    </span>
-                    <span className="tarjeta-prenda-precio mt-auto pt-1 text-[13px] font-semibold text-foreground">
-                      {!m.cotizable ? (
-                        <span className="text-warning-foreground">Sin precio confirmado</span>
-                      ) : rango ? (
-                        rango.max > rango.min ? (
-                          `desde ${formatoMXN(rango.min)}`
-                        ) : (
-                          formatoMXN(rango.min)
-                        )
-                      ) : (
-                        "sin precio en esta lista"
-                      )}
-                    </span>
-                  </span>
-                </button>
-              </li>
-            );
-          })}
-        </ul>
-      )}
-
-      {paginas > 1 && (
-        <nav
-          aria-label="Páginas de prendas"
-          className="mt-5 flex items-center justify-center gap-1.5"
-        >
-          <button
-            type="button"
-            onClick={() => setPagina((p) => Math.max(0, p - 1))}
-            disabled={pagina === 0}
-            aria-label="Página anterior"
-            className="press grid size-11 place-items-center rounded-xl border border-border bg-card text-foreground disabled:opacity-40"
-          >
-            <ChevronLeft className="size-5" />
-          </button>
-          {Array.from({ length: paginas }, (_, i) => i)
-            .filter((i) => i === 0 || i === paginas - 1 || Math.abs(i - pagina) <= 1)
-            .map((i, idx, arr) => (
-              <span key={i} className="flex items-center gap-1.5">
-                {idx > 0 && arr[idx - 1] !== i - 1 && (
-                  <span className="px-1 text-muted-foreground">…</span>
-                )}
-                <button
-                  type="button"
-                  onClick={() => setPagina(i)}
-                  aria-current={i === pagina ? "page" : undefined}
-                  className={`press size-11 rounded-xl text-sm font-bold tabular-nums ${
-                    i === pagina
-                      ? "bg-primary text-primary-foreground"
-                      : "border border-border bg-card text-foreground"
-                  }`}
-                >
-                  {i + 1}
-                </button>
-              </span>
-            ))}
-          <button
-            type="button"
-            onClick={() => setPagina((p) => Math.min(paginas - 1, p + 1))}
-            disabled={pagina === paginas - 1}
-            aria-label="Página siguiente"
-            className="press grid size-11 place-items-center rounded-xl border border-border bg-card text-foreground disabled:opacity-40"
-          >
-            <ChevronRight className="size-5" />
-          </button>
-        </nav>
-      )}
-
-      <div className="mt-8 flex flex-wrap gap-3">
-        <button
-          type="button"
-          onClick={onAtras}
-          className="touch press inline-flex items-center gap-2 rounded-xl border border-border bg-card px-4 text-sm font-bold text-foreground"
-        >
-          <ArrowLeft className="size-4" />
-          Atrás
-        </button>
-        {/* EL AVANCE ES EL CARRITO, NO EL BORDADO. Ahí se ve el pedido
-         * completo, se marca qué prendas llevan bordado y se pasa a pagar.
-         * Bordar sigue a un toque —«Personalizar» en la ficha de la prenda o
-         * en el carrito—, pero ya no es el único camino hacia adelante. */}
-        <button
-          type="button"
-          onClick={() => (onVerCarrito ? onVerCarrito() : onContinuar())}
-          disabled={partidas.length === 0}
-          className="touch press cta-primario inline-flex flex-1 items-center justify-center gap-2 rounded-xl px-6 text-base font-bold text-primary-foreground shadow-[var(--shadow-glow)] disabled:cursor-not-allowed disabled:bg-muted disabled:bg-none disabled:text-muted-foreground disabled:shadow-none"
-        >
-          <ShoppingCart className="size-5" />
-          Ver carrito y continuar
-          <ArrowRight className="flecha size-5" strokeWidth={2.5} />
-        </button>
-      </div>
-
-      {abierto && (
+  /* LA HOJA DE LA PRENDA OCUPA EL PASO: el catálogo no se ve detrás (medido
+   * en producción: con la hoja encima, la rejilla de atrás competía con las
+   * tallas). Se vuelve al catálogo con la misma búsqueda y la misma página. */
+  if (abierto) {
+    return (
+      <div className="mx-auto w-full max-w-6xl">
         <FichaPrenda
           porAsignar={consulta.cantidad}
           prenda={abierto}
           lista={lista}
           onCerrar={() => setAbierto(null)}
-          /* Sin la foto volando al carrito (C19): el aviso de «agregado» es el
-           * contador del carrito que cambia y el renglón que aparece en él. */
           onAgregar={(renglones, irABordado) => {
             const id = agregarPartida({
               modelo: abierto.sku,
@@ -456,7 +179,206 @@ export function Paso2Prendas({
             if (irABordado) onContinuar(id);
           }}
         />
-      )}
+      </div>
+    );
+  }
+
+  return (
+    <div className="mx-auto flex w-full max-w-6xl flex-col">
+      {/* El nombre completo (B31): la primera palabra de «CLIENTE DE PRUEBA»
+       * o de «UNIFORMES DEL GOLFO» no nombra a nadie. */}
+      <h2 className="prendas-pregunta">
+        ¿Qué prendas lleva {encabezado.cliente.trim() || "el cliente"}?
+      </h2>
+
+      <div className="mt-4">
+        <label className="prendas-buscador">
+          <Search aria-hidden />
+          <input
+            autoFocus
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            placeholder="Buscar: playera, polo, filipina, color, modelo…"
+            className="tela-campo"
+          />
+        </label>
+        {consulta.cantidad != null && (
+          <p className="prendas-aviso mt-2 font-semibold">
+            {avisoMultiplicador(consulta.cantidad)}
+          </p>
+        )}
+        <div role="group" aria-label="Categorías" className="prendas-carretes mt-1">
+          {[{ clase: "Todas", nombre: "Todas", n: PRENDAS.length }, ...CLASES].map((c, i) => (
+            <button
+              key={c.clase}
+              type="button"
+              aria-pressed={clase === c.clase}
+              onClick={() => setClase(c.clase)}
+              style={{ "--i": i } as React.CSSProperties}
+              className="tela-chip prendas-carrete"
+            >
+              {c.nombre}
+              <span className="chip-conteo">{c.n}</span>
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div ref={rejillaRef} className="mt-2 min-w-0">
+        {/* ESTADO VACÍO: Paso1 y Paso3 ya dicen "sin resultados" cuando la
+         * búsqueda no encuentra nada; este catálogo se quedaba mudo. */}
+        {resultados.length === 0 ? (
+          <p
+            className="grid place-items-center px-5 text-center text-base text-[var(--tela-texto-2)]"
+            style={{ minHeight: medida.alto }}
+          >
+            Sin prendas para esa búsqueda{clase !== "Todas" ? ` en ${clase}` : ""}. Prueba con otra
+            palabra o toca «Todas».
+          </p>
+        ) : (
+          <div className="prendas-carrusel">
+            <button
+              type="button"
+              onClick={() => irAPagina(paginaViva - 1)}
+              disabled={paginaViva === 0}
+              aria-label="Página anterior"
+              className="prendas-flecha"
+            >
+              <ChevronLeft className="size-6" />
+            </button>
+            <ul
+              key={`${paginaViva}-${clase}-${consulta.texto}`}
+              data-direccion={direccion}
+              className="grid prendas-rejilla"
+              style={
+                {
+                  "--cols": medida.cols,
+                  "--alto-tarjeta": `${medida.alto}px`,
+                } as React.CSSProperties
+              }
+            >
+              {visibles.map((m, i) => {
+                const foto = fotoDe(m.foto);
+                const rango = rangoPrenda(m.sku, lista);
+                return (
+                  <li key={m.sku}>
+                    <button
+                      type="button"
+                      data-testid="tarjeta-prenda"
+                      onClick={() => setAbierto(m)}
+                      className="prendas-tarjeta"
+                    >
+                      {/* La prenda es lo que se compra: la foto manda. Sin foto
+                       * el campo queda vacío y lo dice (placeholder honesto). */}
+                      <span className="prendas-tarjeta__foto">
+                        {foto ? (
+                          <img
+                            src={foto.mini}
+                            alt={m.descripcion}
+                            loading={i < 12 ? "eager" : "lazy"}
+                            decoding="async"
+                            ref={(el) => {
+                              if (el?.complete) el.dataset["cargada"] = "true";
+                            }}
+                            onLoad={(ev) => {
+                              (ev.currentTarget as HTMLImageElement).dataset["cargada"] = "true";
+                            }}
+                            className="foto-lazy"
+                          />
+                        ) : (
+                          <span className="grid size-full place-items-center px-3 text-center">
+                            <span>
+                              <ImageOff
+                                className="mx-auto size-7 text-[var(--tela-texto-2)] opacity-50"
+                                strokeWidth={1.3}
+                              />
+                              <span className="mt-1.5 block text-[11px] leading-tight text-[var(--tela-texto-2)]">
+                                Foto pendiente
+                              </span>
+                            </span>
+                          </span>
+                        )}
+                        {!m.cotizable && (
+                          <span className="absolute top-2 left-2 rounded bg-warning px-2 py-1 text-[10px] font-medium text-warning-foreground">
+                            Sin precio
+                          </span>
+                        )}
+                      </span>
+                      <span className="prendas-tarjeta__info">
+                        <span className="prendas-tarjeta__nombre">{m.descripcion}</span>
+                        <span className="prendas-tarjeta__precio">
+                          {!m.cotizable ? (
+                            <span className="text-warning-foreground">Sin precio confirmado</span>
+                          ) : rango ? (
+                            rango.max > rango.min ? (
+                              `desde ${formatoMXN(rango.min)}`
+                            ) : (
+                              formatoMXN(rango.min)
+                            )
+                          ) : (
+                            "sin precio en esta lista"
+                          )}
+                        </span>
+                      </span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+            <button
+              type="button"
+              onClick={() => irAPagina(paginaViva + 1)}
+              disabled={paginaViva === paginas - 1}
+              aria-label="Página siguiente"
+              className="prendas-flecha"
+            >
+              <ChevronRight className="size-6" />
+            </button>
+          </div>
+        )}
+      </div>
+
+      <div ref={pieRef} className="mt-4 flex flex-wrap items-center gap-3">
+        <button type="button" onClick={onAtras} className="tela-boton-hilo" data-variante="suave">
+          <ArrowLeft className="size-5" />
+          Atrás
+        </button>
+        {paginas > 1 && (
+          <nav aria-label="Páginas de prendas" className="prendas-puntadas flex-1">
+            {Array.from({ length: Math.min(paginas, 9) }, (_, i) => (
+              <span
+                key={i}
+                aria-hidden
+                className="prendas-puntada"
+                data-activa={i === puntadaViva ? "" : undefined}
+              />
+            ))}
+            <span className="ml-2 whitespace-nowrap">
+              {paginaViva + 1} de {paginas} · {Math.round(prendasContadas)}{" "}
+              {Math.round(prendasContadas) === 1 ? "prenda" : "prendas"}
+            </span>
+          </nav>
+        )}
+        {/* EL AVANCE ES EL CARRITO, NO EL BORDADO. Ahí se ve el pedido
+         * completo, se marca qué prendas llevan bordado y se pasa a pagar.
+         * Bordar sigue a un toque —«Personalizar» en la hoja de la prenda o
+         * en el carrito—, pero ya no es el único camino hacia adelante. */}
+        <button
+          type="button"
+          onClick={() => (onVerCarrito ? onVerCarrito() : onContinuar())}
+          disabled={partidas.length === 0}
+          className="tela-boton-hilo ml-auto"
+        >
+          <ShoppingCart className="size-5" />
+          Ver carrito y continuar
+          {enCarrito > 0 && (
+            <span className="rounded-full bg-[var(--tela-azure)] px-2 py-0.5 text-xs tabular-nums">
+              {enCarrito}
+            </span>
+          )}
+          <ArrowRight className="size-5" strokeWidth={2.5} />
+        </button>
+      </div>
     </div>
   );
 }
@@ -563,7 +485,6 @@ function FichaPrenda({
     .reduce((a, s) => a + (cant[s.sku] ?? 0), 0);
   const costoRecorte = piezasRecorte * CARGO_RECORTE_MANGA;
   const piezasContadas = useContador(piezas);
-  const importeContado = useContador(prendas + costoRecorte);
 
   const renglones = (): RenglonTalla[] =>
     marcadas.map((s) => {
@@ -580,258 +501,200 @@ function FichaPrenda({
       };
     });
 
+  /* LA PRENDA VUELA AL HILO: al agregar, un clon de la foto viaja al
+   * `#icono-carrito` del Header (`volarAlCarrito`, lib/motion.ts). Con
+   * movimiento reducido no vuela nada. */
+  const fotoRef = useRef<HTMLDivElement | null>(null);
+  /* LA BARRA DE ACCIÓN SIEMPRE A LA VISTA (B5): la hoja mide lo que queda
+   * del alto de la pantalla bajo el armazón; cada columna hace su scroll. */
+  const hojaRef = useRef<HTMLElement | null>(null);
+  const [alto, setAlto] = useState<number | null>(null);
+  useLayoutEffect(() => {
+    const medir = () => {
+      const el = hojaRef.current;
+      if (!el) return;
+      setAlto(Math.max(420, Math.floor(window.innerHeight - el.getBoundingClientRect().top - 20)));
+    };
+    medir();
+    window.addEventListener("resize", medir);
+    return () => window.removeEventListener("resize", medir);
+  }, []);
+
   return (
-    <div
-      className={`fixed inset-0 z-[60] flex items-end justify-center bg-navy/55 backdrop-blur-sm sm:items-center sm:p-4 ${
-        saliendo ? "backdrop-out" : "backdrop-in"
-      }`}
-    >
-      <div
-        /* LA BARRA DE ACCIÓN SIEMPRE A LA VISTA (B5). `dvh` y no `vh`: en el
-         * iPad, 94vh se mide con la barra del navegador escondida y el pie
-         * —«Al carrito» y «Personalizar»— quedaba debajo de ella. */
-        className={`flex max-h-[94dvh] w-full flex-col overflow-hidden rounded-t-2xl bg-card shadow-2xl sm:max-w-4xl sm:rounded-2xl ${
-          saliendo ? "sheet-down" : "sheet-up"
-        }`}
-      >
-        <header className="flex shrink-0 items-start justify-between gap-3 border-b border-border px-5 py-3.5">
-          <h3 className="line-clamp-2 font-display text-base leading-snug font-semibold text-foreground">
-            {modelo.descripcion}
-          </h3>
-          <button
-            type="button"
-            onClick={cerrar}
-            aria-label="Cerrar"
-            className="touch grid shrink-0 place-items-center rounded-lg border border-border bg-card text-muted-foreground"
-          >
-            <X className="size-5" />
-          </button>
-        </header>
-
-        {/* R28 · Cada columna hace su propio scroll (min-h-0 + overflow-y-auto
-         * por columna, no en el grid entero): así la ficha del producto —la
-         * mitad derecha, con "Cantidad por talla"— queda completa en la
-         * primera pantalla desde que se abre, sin que una galería alta de
-         * fotos obligue a bajar para encontrarla. */}
-        {/* En una columna (teléfono) el scroll es de las dos mitades juntas;
-         * en dos, cada una el suyo, y la fila mide exactamente lo que queda
-         * entre el encabezado y el pie. */}
-        <div className="grid min-h-0 flex-1 overflow-y-auto sm:grid-cols-2 sm:grid-rows-[minmax(0,1fr)] sm:overflow-hidden">
-          <div className="min-h-0 border-b border-border p-4 sm:overflow-y-auto sm:border-r sm:border-b-0">
-            <div className="relative aspect-[3/4] overflow-hidden rounded-xl border border-border bg-secondary">
-              {galeria.length > 0 ? (
-                <img
-                  src={galeria[vista]![1]}
-                  alt={`${modelo.descripcion} — ${galeria[vista]![0]}`}
-                  className="size-full object-cover"
-                />
-              ) : (
-                <div className="grid size-full place-items-center px-6 text-center">
-                  <div>
-                    <ImageOff
-                      className="mx-auto size-8 text-muted-foreground/60"
-                      strokeWidth={1.3}
-                    />
-                    <p className="mt-2 text-xs text-muted-foreground">Foto real pendiente</p>
-                  </div>
-                </div>
-              )}
-            </div>
-
-            {galeria.length > 1 && (
-              <div className="mt-2 flex gap-2">
-                {galeria.map((v, i) => (
-                  <button
-                    key={v[0]}
-                    type="button"
-                    onClick={() => setVista(i)}
-                    aria-label={v[0]}
-                    className={`press aspect-[3/4] w-16 overflow-hidden rounded-lg border-2 ${
-                      i === vista ? "border-primary" : "border-border"
-                    }`}
-                  >
-                    <img src={v[1]} alt="" loading="lazy" className="size-full object-cover" />
-                  </button>
-                ))}
-              </div>
-            )}
-
-            {/* Sin marco propio: el renglón divisorio ya distingue cada dato,
-             * y esto vive dentro de la ficha, que ya es su propia hoja. */}
-            <dl className="mt-3 divide-y divide-border text-xs">
-              {(
-                [
-                  ["SKU", prenda.sku],
-                  ["Color", prenda.color || "Sin registrar"],
-                  ["Género", prenda.genero || "Unisex"],
-                  ["Material", prenda.material || "Sin registrar"],
-                  ["Manga de fábrica", prenda.manga || "Sin registrar"],
-                  ["Lista de precios", lista],
-                ] as const
-              ).map(([k, v]) => (
-                <div key={k} className="flex justify-between gap-3 px-3 py-2">
-                  <dt className="text-muted-foreground">{k}</dt>
-                  <dd className="truncate font-semibold text-foreground">{v}</dd>
-                </div>
-              ))}
-            </dl>
-          </div>
-
-          <div className="min-h-0 p-4 sm:overflow-y-auto">
-            <div className="mb-2 flex items-baseline justify-between gap-2">
-              <p className="text-xs font-bold text-foreground">Cantidad por talla</p>
-              {piezas > 0 && (
-                <p className="text-[11px] font-semibold tabular-nums text-muted-foreground">
-                  {piezas} {piezas === 1 ? "pza" : "pzas"}
-                </p>
-              )}
-            </div>
-
-            {/* La prenda que la Lista OFICIAL no cotiza llega hasta aquí con sus
-             * cuatro vistas, pero sin un solo renglón de talla: el precio no
-             * existe, y un precio que no existe no se estima. Se dice por qué. */}
-            {!prenda.cotizable && (
-              <p className="mb-3 rounded-lg border border-warning bg-warning/12 px-3 py-2.5 text-[12px] leading-snug text-warning-foreground">
-                {prenda.motivoSinPrecio || "Sin precio en la Lista de Precios OFICIAL"}. La foto es
-                real; el monto no. No se puede agregar al pedido hasta que el precio entre a la
-                lista.
-              </p>
-            )}
-
-            {/* CORRIDA SIN CONFIRMAR (placeholder honesto). El ERP no trajo las
-             * tallas de este modelo: se enseñan todas hasta su último tope de
-             * precio, cada una con el precio real de su tramo, y se dice que
-             * la existencia de cada talla la confirma el ERP. Ver
-             * `corridaSinConfirmar` en catalogo-oficial.ts. */}
-            {prenda.corridaSinConfirmar && skus.length > 0 && (
-              <p
-                data-testid="corrida-sin-confirmar"
-                className="mb-2 rounded-lg border border-warning/60 bg-warning/10 px-3 py-2 text-[11px] leading-snug text-warning-foreground"
-              >
-                <span className="font-bold">Corrida sin confirmar con el ERP.</span> El precio de
-                cada talla es real; que el modelo exista en esa talla, revísalo en existencia.
-              </p>
-            )}
-
-            {/* LA REJILLA DE TALLAS: compacta, toda a la vista. El precio va
-             * chico debajo de cada talla porque cambia por tramo. */}
-            {skus.length > 1 && (
+    <>
+      <div>
+        <section
+          ref={hojaRef}
+          aria-label={modelo.descripcion}
+          style={alto ? { height: alto } : undefined}
+          className={`prendas-hoja flex w-full flex-col overflow-hidden rounded-[28px] ${
+            saliendo ? "sheet-down" : "sheet-up"
+          }`}
+        >
+          {/* Cada columna hace su propio scroll (R28): la rejilla de tallas
+           * queda completa desde que se abre, sin que la foto empuje. */}
+          <div className="grid min-h-0 flex-1 overflow-y-auto sm:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] sm:grid-rows-[minmax(0,1fr)] sm:overflow-hidden">
+            <div className="flex min-h-0 flex-col gap-2 bg-[var(--tela-navy-suave)] p-4 sm:overflow-y-auto">
               <div
-                role="group"
-                aria-label="Tallas"
-                className="grid grid-cols-[repeat(auto-fill,minmax(64px,1fr))] gap-1.5"
+                ref={fotoRef}
+                className="relative aspect-[3/4] w-full overflow-hidden rounded-[18px] bg-[var(--tela-fondo)] sm:aspect-auto sm:min-h-0 sm:flex-1"
               >
-                {skus.map((s) => {
-                  const n = cant[s.sku] ?? 0;
-                  const on = visible(s.sku);
-                  return (
+                {galeria.length > 0 ? (
+                  <img
+                    src={galeria[vista]![1]}
+                    alt={`${modelo.descripcion} — ${galeria[vista]![0]}`}
+                    className="size-full object-cover"
+                  />
+                ) : (
+                  <div className="grid size-full place-items-center px-6 text-center">
+                    <div>
+                      <ImageOff
+                        className="mx-auto size-8 text-[var(--tela-texto-2)] opacity-60"
+                        strokeWidth={1.3}
+                      />
+                      <p className="mt-2 text-xs text-[var(--tela-texto-2)]">Foto real pendiente</p>
+                    </div>
+                  </div>
+                )}
+              </div>
+              {galeria.length > 1 && (
+                <div className="flex shrink-0 gap-2">
+                  {galeria.map((v, i) => (
                     <button
-                      key={s.sku}
+                      key={v[0]}
                       type="button"
-                      data-testid="chip-talla"
-                      aria-pressed={on}
-                      aria-label={`Talla ${s.talla}${n > 0 ? `, ${n} piezas` : ""}`}
-                      onClick={() => conmutarTalla(s.sku)}
-                      className={`press relative flex min-h-11 flex-col items-center justify-center rounded-lg border px-1 py-1 leading-none transition-colors ${
-                        on
-                          ? "border-primary bg-primary text-primary-foreground"
-                          : "border-border bg-card text-foreground"
+                      onClick={() => setVista(i)}
+                      aria-label={v[0]}
+                      aria-pressed={i === vista}
+                      className={`press h-16 w-12 overflow-hidden rounded-lg border-2 ${
+                        i === vista ? "border-[var(--tela-azure)]" : "border-[var(--tela-borde)]"
                       }`}
                     >
-                      <span className="text-sm font-bold">{s.talla}</span>
-                      <span
-                        className={`mt-0.5 text-[9px] tabular-nums ${on ? "text-primary-foreground/80" : "text-muted-foreground"}`}
-                      >
-                        {formatoMXN(s.precio)}
-                      </span>
-                      {n > 0 && (
-                        <span className="absolute -top-1.5 -right-1.5 grid min-w-5 place-items-center rounded-full bg-success px-1 text-[10px] font-bold tabular-nums text-white">
-                          {n}
-                        </span>
-                      )}
+                      <img src={v[1]} alt="" loading="lazy" className="size-full object-cover" />
                     </button>
-                  );
-                })}
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <div className="flex min-h-0 flex-col p-5 sm:overflow-y-auto">
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <h3 className="prendas-hoja__titulo line-clamp-2 text-xl leading-snug">
+                    {modelo.descripcion}
+                  </h3>
+                  <p className="mt-0.5 text-xs text-[var(--tela-texto-2)]">
+                    {prenda.sku} · {prenda.color || "Color sin registrar"} · lista {lista}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={cerrar}
+                  aria-label="Cerrar"
+                  className="prendas-flecha shrink-0"
+                  style={{ width: 48, height: 48 }}
+                >
+                  <X className="size-5" />
+                </button>
               </div>
-            )}
-            {skus.length > 1 && !skus.some((s) => visible(s.sku)) && (
-              <p className="mt-2 text-[11px] text-muted-foreground">
-                Toca una talla para escribir cuántas piezas lleva.
+
+              {/* Los datos de ficha se ofrecen plegados: no se preguntan. */}
+              <details className="mt-2 text-xs">
+                <summary className="inline-flex min-h-11 cursor-pointer items-center font-semibold text-[var(--tela-azure)]">
+                  Datos de la prenda
+                </summary>
+                <dl className="divide-y divide-[var(--tela-borde)]">
+                  {(
+                    [
+                      ["Género", prenda.genero || "Unisex"],
+                      ["Material", prenda.material || "Sin registrar"],
+                      ["Manga de fábrica", prenda.manga || "Sin registrar"],
+                    ] as const
+                  ).map(([k, v]) => (
+                    <div key={k} className="flex justify-between gap-3 py-1.5">
+                      <dt className="text-[var(--tela-texto-2)]">{k}</dt>
+                      <dd className="truncate font-semibold">{v}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </details>
+
+              {/* La prenda que la Lista OFICIAL no cotiza llega hasta aquí con
+               * sus vistas, pero sin un solo renglón de talla: el precio no
+               * existe, y un precio que no existe no se estima. */}
+              {!prenda.cotizable && (
+                <p className="mt-2 rounded-lg border border-warning bg-warning/12 px-3 py-2.5 text-[12px] leading-snug text-warning-foreground">
+                  {prenda.motivoSinPrecio || "Sin precio en la Lista de Precios OFICIAL"}. La foto
+                  es real; el monto no. No se puede agregar al pedido hasta que el precio entre a la
+                  lista.
+                </p>
+              )}
+
+              <p className="mt-3 mb-2 text-sm font-semibold">
+                {skus.length > 1 ? "¿Qué tallas y cuántas?" : skus.length === 1 ? "¿Cuántas?" : ""}
               </p>
-            )}
 
-            {/* Sin marco: el tinte de cada renglón marcado ya dice cuál
-             * lleva piezas, no hace falta encerrarlas a todas en una caja. */}
-            <ul className="mt-2 divide-y divide-border">
-              {skus
-                .filter((s) => visible(s.sku))
-                .map((s) => {
-                  const n = cant[s.sku] ?? 0;
-                  const m = manga[s.sku] ?? "Original";
-                  return (
-                    <li
-                      key={s.sku}
-                      className={`transition-colors duration-200 ${n > 0 ? "bg-brand-50/70" : "bg-card"}`}
-                    >
-                      <div className="flex items-center gap-3 px-3 py-2">
-                        <span className="w-16 shrink-0">
-                          <span className="block text-sm leading-none font-bold text-foreground">
-                            {s.talla}
-                          </span>
-                          <span className="block text-[10px] leading-tight text-muted-foreground">
-                            {ETIQUETA.get(s.talla)}
-                          </span>
+              {/* LA REJILLA DE TALLAS: compacta, toda a la vista. El precio va
+               * chico debajo de cada talla porque cambia por tramo. */}
+              {skus.length > 1 && (
+                <div
+                  role="group"
+                  aria-label="Tallas"
+                  className="grid grid-cols-[repeat(auto-fill,minmax(68px,1fr))] gap-2"
+                >
+                  {skus.map((s) => {
+                    const n = cant[s.sku] ?? 0;
+                    const on = visible(s.sku);
+                    return (
+                      <button
+                        key={s.sku}
+                        type="button"
+                        data-testid="chip-talla"
+                        aria-pressed={on}
+                        aria-label={`Talla ${s.talla}${n > 0 ? `, ${n} piezas` : ""}`}
+                        onClick={() => conmutarTalla(s.sku)}
+                        className="prendas-talla relative flex flex-col items-center justify-center px-1 py-1 leading-none"
+                      >
+                        <span className="text-base font-bold">{s.talla}</span>
+                        <span className="mt-1 text-[10px] tabular-nums opacity-75">
+                          {formatoMXN(s.precio)}
                         </span>
-                        <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-0.5">
-                          <span className="text-[11px] tabular-nums text-muted-foreground">
-                            {formatoMXN(s.precio)}
+                        {n > 0 && (
+                          <span className="absolute -top-2 -right-2 grid min-w-6 place-items-center rounded-full bg-[var(--tela-azure)] px-1 text-[11px] font-bold tabular-nums text-white">
+                            {n}
                           </span>
-                          {/* R1 · La existencia se ve MIENTRAS se captura, no al
-                           * intentar guardar como en el ERP.
-                           *
-                           * El separador va DENTRO de la condición: sin conexión
-                           * al inventario el semáforo no dibuja nada, y un punto
-                           * medio suelto después del precio era basura visual en
-                           * las siete tallas de cada partida. */}
-                          {estadoDeCantidad(n, undefined, null) !== "sin-verificar" && (
-                            <>
-                              <span className="text-[11px] text-muted-foreground/50" aria-hidden>
-                                ·
-                              </span>
-                              <SemaforoExistencia estado={estadoDeCantidad(n, undefined, null)} />
-                            </>
-                          )}
-                          {n > 0 && (
-                            <span
-                              key={`${s.sku}-${n}`}
-                              aria-live="polite"
-                              className="flip-num text-[11px] font-bold tabular-nums text-primary"
-                            >
-                              {n} pza{n === 1 ? "" : "s"}
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+              {skus.length > 1 && !skus.some((s) => visible(s.sku)) && (
+                <p className="mt-2 text-xs text-[var(--tela-texto-2)]">
+                  Toca una talla para escribir cuántas piezas lleva.
+                </p>
+              )}
+
+              <ul className="mt-3 space-y-2">
+                {skus
+                  .filter((s) => visible(s.sku))
+                  .map((s) => {
+                    const n = cant[s.sku] ?? 0;
+                    const m = manga[s.sku] ?? "Original";
+                    return (
+                      <li key={s.sku} className="prendas-renglon px-3 py-2">
+                        {/* LA CANTIDAD SE ESCRIBE: un solo campo por talla con
+                         * teclado numérico; 44 px de alto como mínimo. */}
+                        <div className="flex flex-wrap items-center gap-3">
+                          <span className="w-16 shrink-0">
+                            <span className="block text-base leading-none font-bold">
+                              {s.talla}
                             </span>
-                          )}
-                        </span>
-                      </div>
-
-                      {/* LA CANTIDAD SE ESCRIBE. Antes eran diez burbujas del
-                       * 1 al 10 más un botón "Más de 10" que abría un campo:
-                       * once controles por talla, siete tallas por prenda,
-                       * setenta y siete círculos en la misma pantalla. La ficha
-                       * se leía como un tablero de bingo y la cantidad —el dato
-                       * que de verdad importa— se perdía dentro del ruido.
-                       *
-                       * Queda un solo campo por talla. `inputMode="numeric"`
-                       * abre el teclado grande de la tablet, no el completo, así
-                       * que escribir 3 sigue siendo un toque y un número; y 47,
-                       * que con burbujas era imposible, ahora cuesta lo mismo.
-                       *
-                       * El campo mide 44 px de alto porque es la regla dura de
-                       * área de toque del proyecto: equivocar la cantidad de una
-                       * talla es mandar a bordar piezas de más. */}
-                      <div className="flex flex-wrap items-center gap-2 px-3 pb-2.5">
-                        <label className="flex items-center gap-2">
-                          <span className="text-[11px] font-semibold text-muted-foreground">
-                            Piezas
+                            <span className="block text-[10px] leading-tight text-[var(--tela-texto-2)]">
+                              {[ETIQUETA.get(s.talla), formatoMXN(s.precio)]
+                                .filter(Boolean)
+                                .join(" · ")}
+                            </span>
                           </span>
                           <input
                             type="text"
@@ -850,177 +713,199 @@ function FichaPrenda({
                               }
                             }}
                             aria-label={`Cantidad exacta talla ${s.talla}`}
-                            className={`h-11 w-20 rounded-lg border-2 bg-card px-2 text-center text-base font-bold tabular-nums outline-none focus:border-primary focus:ring-4 focus:ring-ring/20 ${
-                              n > 0
-                                ? "border-primary text-foreground"
-                                : "border-border text-foreground"
-                            }`}
+                            className="tela-campo !min-h-12 !w-24 !px-2 text-center !text-lg font-bold tabular-nums"
                           />
-                        </label>
-
-                        {/* EL MULTIPLICADOR SIGUE VIVO. Cuando se tecleó
-                         * "12*polo" en el buscador hay doce piezas esperando
-                         * talla: este es el único atajo que queda, y solo
-                         * aparece mientras esas piezas no se han colocado.
-                         * Es un botón, no una burbuja permanente. */}
-                        {porAsignar != null && !usado && n === 0 && (
-                          <button
-                            type="button"
-                            onClick={() => elegir(s.sku, porAsignar)}
-                            aria-label={`Agregar pieza talla ${s.talla}, cantidad ${porAsignar}`}
-                            className="press min-h-11 rounded-lg border border-primary bg-brand-50 px-3 text-[13px] font-bold tabular-nums text-primary"
-                          >
-                            Poner {porAsignar} aquí
-                          </button>
-                        )}
-
-                        {n > 0 && (
-                          <button
-                            type="button"
-                            onClick={() => conmutarTalla(s.sku)}
-                            aria-label={`Quitar las piezas de la talla ${s.talla}`}
-                            className="press min-h-11 rounded-lg px-2 text-[12px] font-semibold text-muted-foreground underline underline-offset-2"
-                          >
-                            Quitar
-                          </button>
-                        )}
-                      </div>
-
-                      {/* Manga por talla: aparece solo si esa talla lleva piezas */}
-                      {n > 0 && esLarga && (
-                        <div className="flex flex-wrap items-center gap-1.5 px-3 pb-2">
-                          <span className="text-[10px] font-bold tracking-wider text-muted-foreground uppercase">
-                            Manga
-                          </span>
-                          {(["Original", "Corta"] as const).map((op) => (
-                            <button
-                              key={op}
-                              type="button"
-                              onClick={() => setManga((c) => ({ ...c, [s.sku]: op }))}
-                              className={`min-h-11 rounded-md border px-2 text-[11px] font-semibold ${
-                                m === op
-                                  ? "border-primary bg-brand-100 text-primary"
-                                  : "border-border bg-card text-muted-foreground"
-                              }`}
-                            >
-                              {op === "Original" ? "Larga (fábrica)" : "Recortar a corta"}
-                            </button>
-                          ))}
-                          {m === "Corta" && veredictoManga?.pideConfirmacion && (
-                            <span className="basis-full text-[10px] leading-snug text-warning-foreground">
-                              {veredictoManga.motivo}
-                            </span>
+                          {/* R1 · La existencia se ve MIENTRAS se captura. Sin
+                           * conexión al inventario el semáforo no dibuja nada. */}
+                          {estadoDeCantidad(n, undefined, null) !== "sin-verificar" && (
+                            <SemaforoExistencia estado={estadoDeCantidad(n, undefined, null)} />
                           )}
-                          {m === "Corta" && (
-                            <span className="inline-flex items-center gap-1 text-[10px] font-bold text-warning-foreground">
-                              <Scissors className="size-3" />+{formatoMXN(CARGO_RECORTE_MANGA)} ×
-                              pza
-                            </span>
+                          {/* EL MULTIPLICADOR SIGUE VIVO («12*polo»). */}
+                          {porAsignar != null && !usado && n === 0 && (
+                            <button
+                              type="button"
+                              onClick={() => elegir(s.sku, porAsignar)}
+                              aria-label={`Agregar pieza talla ${s.talla}, cantidad ${porAsignar}`}
+                              className="tela-chip"
+                            >
+                              Poner {porAsignar} aquí
+                            </button>
+                          )}
+                          {n > 0 && (
+                            <button
+                              type="button"
+                              onClick={() => conmutarTalla(s.sku)}
+                              aria-label={`Quitar las piezas de la talla ${s.talla}`}
+                              className="ml-auto min-h-11 px-2 text-xs font-semibold text-[var(--tela-texto-2)] underline underline-offset-2"
+                            >
+                              Quitar
+                            </button>
                           )}
                         </div>
-                      )}
-                    </li>
-                  );
-                })}
-            </ul>
 
-            {/* Sin un solo renglón de talla no hay curva que cargar: los atajos
-             * se esconden en vez de quedarse ahí sin hacer nada. */}
-            <div className="mt-2 flex flex-wrap items-center gap-1" hidden={skus.length === 0}>
-              <span className="mr-0.5 text-[10px] font-bold tracking-wider text-muted-foreground uppercase">
-                Curva
-              </span>
-              {[
-                ["+1", 1],
-                ["+6", 6],
-                ["Docena", 12],
-              ].map(([t, n]) => (
-                <button
-                  key={t as string}
-                  type="button"
-                  onClick={() =>
-                    setCant((c) => {
-                      /* A las tallas elegidas; sin ninguna, a toda la corrida. */
-                      const destino = skus.some((s) => visible(s.sku))
-                        ? skus.filter((s) => visible(s.sku))
-                        : skus;
-                      const out = { ...c };
-                      for (const s of destino)
-                        out[s.sku] = Math.min(99, (out[s.sku] ?? 0) + (n as number));
-                      return out;
-                    })
-                  }
-                  className="press min-h-11 min-w-11 rounded-md border border-border bg-card px-2 text-[11px] font-semibold text-foreground active:border-primary active:text-primary"
-                >
-                  {t as string}
-                </button>
-              ))}
-              <button
-                type="button"
-                onClick={() => {
-                  setCant({});
-                  setAbiertas(new Set());
-                }}
-                className="ml-auto min-h-11 px-2 text-[11px] font-semibold text-muted-foreground"
+                        {/* Manga por talla: aparece solo si esa talla lleva piezas */}
+                        {n > 0 && esLarga && (
+                          <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                            <span className="text-[12px] font-semibold text-[var(--tela-texto-2)]">
+                              Manga
+                            </span>
+                            {(["Original", "Corta"] as const).map((op) => (
+                              <button
+                                key={op}
+                                type="button"
+                                aria-pressed={m === op}
+                                onClick={() => setManga((c) => ({ ...c, [s.sku]: op }))}
+                                className="tela-chip !text-xs"
+                              >
+                                {op === "Original" ? "Larga (fábrica)" : "Recortar a corta"}
+                              </button>
+                            ))}
+                            {m === "Corta" && veredictoManga?.pideConfirmacion && (
+                              <span className="basis-full text-[10px] leading-snug text-warning-foreground">
+                                {veredictoManga.motivo}
+                              </span>
+                            )}
+                            {m === "Corta" && (
+                              <span className="inline-flex items-center gap-1 text-[10px] font-bold text-warning-foreground">
+                                <Scissors className="size-3" />+{formatoMXN(CARGO_RECORTE_MANGA)} ×
+                                pza
+                              </span>
+                            )}
+                          </div>
+                        )}
+                      </li>
+                    );
+                  })}
+              </ul>
+
+              {/* Sin un solo renglón de talla no hay curva que cargar. */}
+              <details className="mt-2" hidden={skus.length === 0}>
+                <summary className="inline-flex min-h-11 cursor-pointer items-center text-xs font-semibold text-[var(--tela-azure)]">
+                  Más opciones
+                </summary>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="mr-0.5 text-[12px] font-semibold text-[var(--tela-texto-2)]">
+                    Curva
+                  </span>
+                  {[
+                    ["+1", 1],
+                    ["+6", 6],
+                    ["Docena", 12],
+                  ].map(([t, n]) => (
+                    <button
+                      key={t as string}
+                      type="button"
+                      onClick={() =>
+                        setCant((c) => {
+                          /* A las tallas elegidas; sin ninguna, a toda la corrida. */
+                          const destino = skus.some((s) => visible(s.sku))
+                            ? skus.filter((s) => visible(s.sku))
+                            : skus;
+                          const out = { ...c };
+                          for (const s of destino)
+                            out[s.sku] = Math.min(99, (out[s.sku] ?? 0) + (n as number));
+                          return out;
+                        })
+                      }
+                      className="tela-chip !px-3 !text-xs"
+                    >
+                      {t as string}
+                    </button>
+                  ))}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setCant({});
+                      setAbiertas(new Set());
+                    }}
+                    className="ml-auto min-h-11 px-2 text-xs font-semibold text-[var(--tela-texto-2)]"
+                  >
+                    Limpiar
+                  </button>
+                </div>
+              </details>
+
+              {costoRecorte > 0 && (
+                <dl className="mt-2 space-y-1 rounded-xl bg-[var(--tela-navy-suave)] px-3 py-2 text-xs">
+                  <div className="flex justify-between">
+                    <dt className="text-[var(--tela-texto-2)]">Prendas</dt>
+                    <dd className="font-semibold tabular-nums">{formatoMXN(prendas)}</dd>
+                  </div>
+                  <div className="flex justify-between text-warning-foreground">
+                    <dt>
+                      Recorte de manga · {piezasRecorte} {piezasRecorte === 1 ? "pza" : "pzas"}
+                    </dt>
+                    <dd className="font-semibold tabular-nums">{formatoMXN(costoRecorte)}</dd>
+                  </div>
+                </dl>
+              )}
+
+              {/* Placeholders honestos en UNA línea discreta; el porqué, plegado. */}
+              <details
+                className="mt-auto pt-3"
+                data-testid={
+                  prenda.corridaSinConfirmar && skus.length > 0
+                    ? "corrida-sin-confirmar"
+                    : undefined
+                }
               >
-                Limpiar
-              </button>
+                <summary className="prendas-aviso inline-flex min-h-11 cursor-pointer items-center">
+                  {prenda.corridaSinConfirmar && skus.length > 0
+                    ? "Corrida sin confirmar con el ERP · existencias sin verificar"
+                    : "Existencias sin verificar con el ERP"}
+                </summary>
+                <p className="prendas-aviso mt-1">
+                  {prenda.corridaSinConfirmar && skus.length > 0 && (
+                    <>
+                      El ERP no trajo las tallas de este modelo: el precio de cada talla es real;
+                      que el modelo exista en esa talla, revísalo en existencia.{" "}
+                    </>
+                  )}
+                  Las existencias en vivo están pendientes de conectar al ERP.
+                </p>
+              </details>
             </div>
-
-            {costoRecorte > 0 && (
-              <dl className="mt-2 space-y-1 rounded-xl border border-border bg-secondary/60 px-3 py-2 text-xs">
-                <div className="flex justify-between">
-                  <dt className="text-muted-foreground">Prendas</dt>
-                  <dd className="font-semibold tabular-nums">{formatoMXN(prendas)}</dd>
-                </div>
-                <div className="flex justify-between text-warning-foreground">
-                  <dt>
-                    Recorte de manga · {piezasRecorte} {piezasRecorte === 1 ? "pza" : "pzas"}
-                  </dt>
-                  <dd className="font-semibold tabular-nums">{formatoMXN(costoRecorte)}</dd>
-                </div>
-              </dl>
-            )}
-
-            <p className="mt-2 rounded-lg border border-warning bg-warning/12 px-2.5 py-2 text-[11px] leading-snug text-warning-foreground">
-              Existencias en vivo pendientes de conectar al ERP.
-            </p>
           </div>
-        </div>
 
-        <footer className="flex shrink-0 flex-wrap items-center gap-2.5 border-t border-border px-5 py-3.5">
-          <div className="min-w-0 flex-1">
-            <p className="text-[10px] font-bold tracking-wider text-muted-foreground uppercase tabular-nums">
-              {Math.round(piezasContadas)} {Math.round(piezasContadas) === 1 ? "pieza" : "piezas"} ·{" "}
-              {marcadas.length} {marcadas.length === 1 ? "talla" : "tallas"}
-            </p>
-            <p className="font-display text-xl font-bold tabular-nums text-foreground">
-              {formatoMXN(importeContado)}
-            </p>
-          </div>
-          <button
-            type="button"
-            disabled={piezas === 0}
-            onClick={() => {
-              onAgregar(renglones(), false);
-              cerrar();
-            }}
-            className="touch press inline-flex items-center gap-2 rounded-xl border border-border bg-card px-4 text-sm font-bold text-foreground disabled:cursor-not-allowed disabled:opacity-45"
-          >
-            <ShoppingCart className="size-4" />
-            Al carrito
-          </button>
-          <button
-            type="button"
-            disabled={piezas === 0}
-            onClick={() => onAgregar(renglones(), true)}
-            className="touch press cta-primario inline-flex items-center gap-2 rounded-xl px-5 text-base font-bold text-primary-foreground disabled:cursor-not-allowed disabled:bg-muted disabled:bg-none disabled:text-muted-foreground"
-          >
-            <Sparkles className="size-5" />
-            Personalizar
-          </button>
-        </footer>
+          <footer className="flex shrink-0 flex-wrap items-center gap-3 border-t border-dashed border-[var(--tela-papel-borde)] bg-[var(--tela-papel)] px-5 py-3.5">
+            <div className="min-w-0 flex-1">
+              <p
+                key={piezas}
+                className="flip-num text-[13px] font-semibold text-[var(--tela-texto-2)] tabular-nums"
+              >
+                {Math.round(piezasContadas)} {Math.round(piezasContadas) === 1 ? "pieza" : "piezas"}{" "}
+                · {marcadas.length} {marcadas.length === 1 ? "talla" : "tallas"}
+              </p>
+              {/* El monto NO se anima (04-camino-rapido): se lee tal cual. */}
+              <p className="prendas-hoja__titulo text-2xl tabular-nums">
+                {formatoMXN(prendas + costoRecorte)}
+              </p>
+            </div>
+            <button
+              type="button"
+              disabled={piezas === 0}
+              onClick={() => {
+                volarAlCarrito(fotoRef.current);
+                onAgregar(renglones(), false);
+                cerrar();
+              }}
+              className="tela-boton-hilo"
+              data-variante="suave"
+            >
+              <ShoppingCart className="size-5" />
+              Al carrito
+            </button>
+            <button
+              type="button"
+              disabled={piezas === 0}
+              onClick={() => onAgregar(renglones(), true)}
+              className="tela-boton-hilo"
+            >
+              Personalizar
+            </button>
+          </footer>
+        </section>
       </div>
-    </div>
+    </>
   );
 }

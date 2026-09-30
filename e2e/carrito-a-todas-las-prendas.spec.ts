@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { entrar, abrirTalla } from "./entrar";
+import { clienteNuevo, alCarrito } from "./entrar";
 
 /* EL CAMINO QUE REPORTÓ EL USUARIO, TAL CUAL.
  *
@@ -14,42 +14,7 @@ import { entrar, abrirTalla } from "./entrar";
 /** Camisa casual (PT_CAMISA), polo (PT_PLAYERA) y bata corta: tres familias. */
 const PEDIDO = ["CACSML0A2203C", "PLCSTPCJ6316C", "BAHSMCCC4202D"] as const;
 
-const buscador = (page: Page) => page.getByPlaceholder(/Buscar: playera, polo/i);
 const carrito = (page: Page) => page.getByRole("dialog", { name: "Carrito del pedido" });
-
-async function clienteNuevo(page: Page) {
-  await entrar(page);
-  await expect(async () => {
-    await page.getByRole("button", { name: /es la primera vez/i }).click();
-    await expect(page.getByRole("button", { name: /es la primera vez/i })).toHaveCount(0, {
-      timeout: 2000,
-    });
-  }).toPass({ timeout: 20000 });
-  await page.getByPlaceholder(/nombre, empresa/i).fill("CLIENTE TODAS LAS PRENDAS");
-  await page.getByPlaceholder("833 123 4567").fill("8331234567");
-  const mostrador = page.getByRole("button", { name: /venta de mostrador/i });
-  await expect(async () => {
-    if ((await mostrador.count()) > 0) await mostrador.click({ timeout: 2000 });
-    await expect(buscador(page)).toBeVisible({ timeout: 2000 });
-  }).toPass({ timeout: 25_000 });
-}
-
-async function alCarrito(page: Page, sku: string) {
-  await buscador(page).fill(sku);
-  const talla = page.getByLabel(/Cantidad exacta talla/i).first();
-  await page.waitForTimeout(900);
-  if ((await talla.count()) === 0 && (await page.getByTestId("chip-talla").count()) === 0) {
-    const tarjeta = page.locator("ul.grid > li button").first();
-    await expect(tarjeta).toBeVisible();
-    await page.waitForTimeout(700);
-    await tarjeta.click();
-  }
-  await abrirTalla(page);
-  await expect(talla).toBeVisible();
-  await talla.fill("2");
-  await page.getByRole("button", { name: "Al carrito" }).click();
-  await expect(page.getByRole("button", { name: "Al carrito" })).toHaveCount(0);
-}
 
 test.beforeEach(() => {
   test.slow();
@@ -58,7 +23,7 @@ test.beforeEach(() => {
 test("carrito → estudio con las tres marcadas → cierre → aplicar a todas las familias", async ({
   page,
 }) => {
-  await clienteNuevo(page);
+  await clienteNuevo(page, "CLIENTE TODAS LAS PRENDAS");
   for (const sku of PEDIDO) await alCarrito(page, sku);
 
   await page.getByRole("button", { name: /Ver carrito y continuar/i }).click();

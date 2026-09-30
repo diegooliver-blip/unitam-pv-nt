@@ -10,18 +10,10 @@
  * pendiente, y un catálogo de hilos de prueba se declara (`avisoHilos`). */
 
 import { useState } from "react";
-import {
-  ArrowRight,
-  Camera,
-  Check,
-  CircleAlert,
-  Info,
-  Minus,
-  Sparkles,
-  ZoomIn,
-} from "lucide-react";
+import { ArrowRight, Camera, Check, CircleAlert, Info, Minus, ZoomIn } from "lucide-react";
 import { ZoomExtremo } from "../ZoomExtremo";
 import "./automatico.css";
+import "../logotipo-tela.css";
 import { ETIQUETA_RECONSTRUIDO } from "@/lib/vector/reconstruir-logotipo";
 import type { EtapaAutomatica, IdEtapaAutomatica } from "./tipos";
 
@@ -127,7 +119,7 @@ export function ResultadoDelLogotipo(p: PropsResultadoDelLogotipo) {
           </figure>
         </div>
         <p className="br-aviso br-aviso-ia" data-testid="etiqueta-reconstruido">
-          <Sparkles aria-hidden="true" size={20} />
+          <Aguja />
           <span>
             <b>{ETIQUETA_RECONSTRUIDO}</b>. Fíjate en las letras, los colores y la forma. Si algo no
             es igual, toma otra foto.
@@ -196,13 +188,11 @@ export function ResultadoDelLogotipo(p: PropsResultadoDelLogotipo) {
   return (
     <section className="br-resultado" data-testid="resultado-del-logotipo" data-estado={p.estado}>
       <header>
-        <h2 className="br-titulo">
-          {sinVector ? "Tu logotipo ya está recortado" : "Tu logotipo quedó listo"}
-        </h2>
+        <h2 className="br-titulo">¿Así está bien?</h2>
         <p className="br-sub">
           {sinVector
-            ? "Va sin fondo y centrado. El trazo final para la máquina lo hace Diseño."
-            : "Lo recortamos, le quitamos el fondo y lo preparamos para bordar."}
+            ? "Tu logotipo ya está recortado: va sin fondo y centrado. El trazo final para la máquina lo hace Diseño."
+            : "Tu logotipo quedó listo: lo recortamos, le quitamos el fondo y lo preparamos para bordar."}
         </p>
       </header>
 
@@ -234,7 +224,8 @@ export function ResultadoDelLogotipo(p: PropsResultadoDelLogotipo) {
         </span>
         <figure className="br-panel">
           {bordado ? (
-            <div className="br-marco">
+            /* Sobre una muestra de tela: así se ve en la prenda, no en papel. */
+            <div className="br-marco lt-muestra-tela">
               <img
                 src={bordado}
                 alt={p.conPuntada ? "Así se verá bordado" : "El contorno que va a la máquina"}
@@ -281,7 +272,7 @@ export function ResultadoDelLogotipo(p: PropsResultadoDelLogotipo) {
 
       {p.reconstruidoPorIA && (
         <p className="br-aviso br-aviso-ia" data-testid="marca-reconstruido">
-          <Sparkles aria-hidden="true" size={20} />
+          <Aguja />
           <span>
             <b>{ETIQUETA_RECONSTRUIDO}</b>. Lo aceptaste tú; Diseño lo compara con tu foto antes de
             bordarlo.
@@ -300,8 +291,9 @@ export function ResultadoDelLogotipo(p: PropsResultadoDelLogotipo) {
       )}
 
       <div className="br-abajo">
-        <div className="br-caja">
-          <h3 className="br-h3">Qué hizo el sistema</h3>
+        {/* Lo técnico, plegado: la pregunta es «¿así está bien?», no el registro. */}
+        <details className="br-caja lt-plegado">
+          <summary className="br-h3 lt-plegado__rotulo">Qué hizo el sistema</summary>
           <ul className="br-lista">
             {hechas.map((e) => (
               <li key={e.id}>
@@ -334,7 +326,7 @@ export function ResultadoDelLogotipo(p: PropsResultadoDelLogotipo) {
               </li>
             ))}
           </ul>
-        </div>
+        </details>
 
         <div className="br-caja">
           <div className="br-grupo">
@@ -365,7 +357,10 @@ export function ResultadoDelLogotipo(p: PropsResultadoDelLogotipo) {
               {p.hilos?.length ? (
                 p.hilos.map((h) => (
                   <span key={`${h.clave}-${h.hex}`} className="br-chip" title={h.nombre}>
-                    <span className="br-muestra" style={{ background: h.hex }} />
+                    {/* El carrete: el color del hilo es dato de producto y se pinta tal cual. */}
+                    <span className="lt-carrete" aria-hidden="true">
+                      <span className="br-muestra lt-carrete__hilo" style={{ background: h.hex }} />
+                    </span>
                     <span className="br-clave">{h.clave}</span>
                     <span className="br-nombre">{h.nombre}</span>
                   </span>
@@ -383,38 +378,64 @@ export function ResultadoDelLogotipo(p: PropsResultadoDelLogotipo) {
         </div>
       </div>
 
-      {p.onSeguir && (
-        <button
-          type="button"
-          className="br-otra"
-          data-testid="resultado-seguir"
-          onClick={p.onSeguir}
-        >
-          <Check aria-hidden="true" size={22} strokeWidth={3} />
-          Listo, seguir
-        </button>
-      )}
-      {p.onCorregir && (
-        <button
-          type="button"
-          className="br-corregir"
-          data-testid="resultado-corregir"
-          onClick={p.onCorregir}
-        >
-          Corregir algo
-        </button>
-      )}
-      {/* Quitar este arte y subir otro, también cuando salió bien. */}
-      {p.onQuitar && (
-        <button
-          type="button"
-          className="br-corregir"
-          data-testid="resultado-quitar-arte"
-          onClick={p.onQuitar}
-        >
-          Quitar este arte
-        </button>
-      )}
+      <div className="lt-acciones">
+        {p.onSeguir && (
+          <button
+            type="button"
+            className="br-otra"
+            data-testid="resultado-seguir"
+            onClick={p.onSeguir}
+          >
+            <Check aria-hidden="true" size={22} strokeWidth={3} />
+            Listo, seguir
+          </button>
+        )}
+        {p.onCorregir && (
+          <button
+            type="button"
+            className="br-corregir"
+            data-testid="resultado-corregir"
+            onClick={p.onCorregir}
+          >
+            Corregir algo
+          </button>
+        )}
+        {/* Quitar este arte y subir otro, también cuando salió bien. */}
+        {p.onQuitar && (
+          <button
+            type="button"
+            className="br-corregir"
+            data-testid="resultado-quitar-arte"
+            onClick={p.onQuitar}
+          >
+            Quitar este arte
+          </button>
+        )}
+      </div>
     </section>
+  );
+}
+
+/** La aguja con su hilo: el icono de lo que se rehízo (en lugar de destellos). */
+function Aguja() {
+  return (
+    <svg viewBox="0 0 24 24" width={20} height={20} fill="none" aria-hidden="true">
+      <path d="M19 3 6 16" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+      <ellipse
+        cx="17.6"
+        cy="4.4"
+        rx="0.9"
+        ry="1.8"
+        transform="rotate(45 17.6 4.4)"
+        fill="currentColor"
+      />
+      <path
+        d="M17 6c-6 2-12 4-13 9s5 5 7 2"
+        stroke="currentColor"
+        strokeWidth="1.4"
+        strokeLinecap="round"
+        strokeDasharray="2 2"
+      />
+    </svg>
   );
 }

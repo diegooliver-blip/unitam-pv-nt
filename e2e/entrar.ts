@@ -1,77 +1,170 @@
 import { expect, type Page } from "@playwright/test";
 
-/* ENTRAR · la única puerta por la que las pruebas llegan a la bienvenida.
+/* ENTRAR · la única puerta por la que las pruebas llegan a la bienvenida, y
+ * el único lugar donde vive la navegación del pedido.
  *
- * POR QUÉ EXISTE.
+ * POR QUÉ EXISTE. Cada vez que el rediseño mueve una pantalla, las pruebas que
+ * la cruzan para llegar a lo que de verdad comprueban (un monto, un bloqueo,
+ * la firma) se caían todas a la vez, cada una con su propia copia del camino.
+ * Ahora el camino está aquí y se cambia en un solo lugar.
  *
- * Desde el umbral, `/` ya no abre en la bienvenida: abre en la pantalla en
- * reposo —blanco y el orbe— y la bienvenida espera debajo, montada pero
- * escondida con `visibility: hidden` (ver src/components/escena/Umbral.tsx: se
- * esconde así, y no con `opacity`, justo para que nadie —ni un lector de
- * pantalla ni una prueba— pueda tocar lo que el cliente no ve).
+ * «El pedido se cose» (2026-09-30): ya no hay umbral «Toca para empezar el
+ * pedido». `/` abre directo en la pregunta «¿Ya es cliente o es la primera
+ * vez?» con dos burbujas.
  *
- * Esa decisión de diseño es correcta y es exactamente lo que rompe una prueba
- * que entra con `goto("/")` y toca: el botón existe en el DOM, pero Playwright
- * lo ve oculto y se queda esperándolo hasta agotar los 45 s. Doce pruebas se
- * caían así, cada una con su propia forma de abrir la puerta. Ahora la puerta
- * es una sola y está aquí.
- *
- * QUÉ SE ROMPE SIN ESTE ARCHIVO. Todo lo que arranque en `/`: el alta, el
- * catálogo, el bordado, el cierre, el borrador. No con un fallo que explique
- * nada —diría "elemento oculto"—, sino con una suite en rojo que parece hablar
- * del formulario cuando en realidad habla de la pantalla de antes.
- *
- * POR QUÉ NO BASTA CON ESPERAR EL TIEMPO DEL VIAJE. El viaje dura VIAJE_MS y
- * la bienvenida se destapa a REVELA_MS, pero esos números son decisiones de
- * animación: el día que se afinen, una espera de reloj queda o corta —y la
- * prueba falla sin que nada esté mal— o larga —y la suite entera paga el
- * margen—. Lo que aquí se espera es el HECHO: que un elemento real de la
- * bienvenida esté a la vista. Es la misma señal que ve la vendedora.
- */
+ * LA HIDRATACIÓN. El HTML del servidor trae las burbujas, pero sin manejador
+ * hasta que React hidrata: un clic en ese hueco se pierde EN SILENCIO (en dev
+ * pasa siempre; en preview, bajo carga). `src/routes/__root.tsx` pone
+ * `data-hidratado` en <html> desde un efecto, y aquí se espera ese HECHO, no
+ * un reloj. Aun así los toques de puerta se reintentan con `toPass`: se
+ * afirma el destino, no el clic. */
 
-/** El botón que la bienvenida siempre tiene, y por el que se sabe que la
- * bienvenida ya está de verdad en pantalla. */
+/** El botón que la bienvenida siempre tiene. */
 const puertaAbierta = (page: Page) => page.getByRole("button", { name: /es la primera vez/i });
 
-/** El toque que despierta la tablet. Nombrado por su nombre accesible porque
- * la superficie del umbral es un botón sin texto: no hay nada que leer en
- * pantalla, a propósito. */
-const puertaDelUmbral = (page: Page) =>
-  page.getByRole("button", { name: "Toca para empezar el pedido" });
+const buscador = (page: Page) => page.getByPlaceholder(/Buscar: playera, polo/i);
 
-/**
- * Cruza el umbral y no devuelve el control hasta que la bienvenida se pueda
- * tocar. Vale igual después de un `reload()`, que es donde vuelve a aparecer:
- * la tablet recargada es una tablet en reposo otra vez.
- */
-export async function cruzarUmbral(page: Page): Promise<void> {
-  /* EL TOQUE SE REINTENTA, Y SE COMPRUEBA ANTES QUE EL UMBRAL SIGA AHÍ.
-   *
-   * Lo primero, por lo mismo que ya documentan los demás specs: el clic entra
-   * mientras React todavía hidrata —el botón viene en el HTML del servidor,
-   * así que se encuentra y se oprime, pero aún no tiene manejador y el clic se
-   * pierde EN SILENCIO, y solo bajo carga—. `toPass` no confía en ninguna
-   * señal: oprime, mira si la pantalla cambió, y si no cambió vuelve a oprimir.
-   *
-   * Lo segundo porque el umbral es una pantalla, no una ley: si un día se
-   * quita, este helper tiene que seguir llevando a la bienvenida en vez de
-   * quedarse esperando un botón que ya no existe. Por eso se pregunta si está
-   * antes de tocarlo, y lo que se afirma siempre es el destino. */
-  await expect(async () => {
-    if ((await puertaDelUmbral(page).count()) > 0) {
-      await puertaDelUmbral(page).click({ timeout: 2000 });
-    }
-    await expect(puertaAbierta(page)).toBeVisible({ timeout: 2000 });
-  }).toPass({ timeout: 20000 });
+/** Espera a que React haya hidratado la página (ver `__root.tsx`). */
+export async function esperarHidratado(page: Page): Promise<void> {
+  await page.waitForFunction(() => document.documentElement.hasAttribute("data-hidratado"), null, {
+    timeout: 30_000,
+  });
 }
 
-/**
- * Abre la tablet en la bienvenida: navega a `/`, cruza el umbral y espera a que
- * la bienvenida esté visible y tocable. Es el `goto("/")` de esta suite.
- */
+/** Deja la bienvenida tocable. Vale igual después de un `reload()`. Conserva
+ *  el nombre de cuando había umbral para no tocar a quien lo usa. */
+export async function cruzarUmbral(page: Page): Promise<void> {
+  await esperarHidratado(page);
+  await expect(puertaAbierta(page)).toBeVisible({ timeout: 20_000 });
+}
+
+/** Abre la tablet en la bienvenida. Es el `goto("/")` de esta suite. */
 export async function entrar(page: Page): Promise<void> {
   await page.goto("/");
   await cruzarUmbral(page);
+}
+
+/** Toca una burbuja de la bienvenida y espera a que la pantalla cambie. La
+ *  burbuja «vuela» antes de avanzar; con movimiento reducido es inmediato. */
+export async function elegirCamino(page: Page, camino: "nuevo" | "registrado"): Promise<void> {
+  const burbuja = page.getByRole("button", {
+    name: camino === "nuevo" ? /es la primera vez/i : /ya es cliente/i,
+  });
+  await expect(async () => {
+    if ((await burbuja.count()) > 0) await burbuja.click({ timeout: 2000 });
+    await expect(burbuja).toHaveCount(0, { timeout: 2000 });
+  }).toPass({ timeout: 20_000 });
+}
+
+/**
+ * EL ALTA RÁPIDA · desde la bienvenida hasta el catálogo, venta de mostrador.
+ * El alta es un turno por escena (`momentos/BloqueCliente.tsx`): nombre →
+ * WhatsApp → «¿Lleva factura?». El nombre sale con Enter (también con
+ * «Seguir» o 1.4 s sin teclear); el WhatsApp avanza solo al décimo dígito; la
+ * burbuja «Venta de mostrador» abre el catálogo.
+ */
+export async function altaRapida(
+  page: Page,
+  nombre = "CLIENTE DE PRUEBA",
+  telefono = "8331234567",
+): Promise<void> {
+  await elegirCamino(page, "nuevo");
+  const campoNombre = page.getByPlaceholder(/nombre, empresa/i);
+  await campoNombre.fill(nombre);
+  await campoNombre.press("Enter");
+  const tel = page.getByPlaceholder("833 123 4567");
+  await expect(tel).toBeVisible();
+  await tel.fill(telefono);
+  const mostrador = page.getByRole("button", { name: /venta de mostrador/i });
+  await expect(async () => {
+    if ((await mostrador.count()) > 0) await mostrador.click({ timeout: 2000 });
+    await expect(buscador(page)).toBeVisible({ timeout: 2000 });
+  }).toPass({ timeout: 25_000 });
+}
+
+/** Entra y da de alta un cliente nuevo de mostrador: deja el catálogo abierto. */
+export async function clienteNuevo(page: Page, nombre = "CLIENTE DE PRUEBA"): Promise<void> {
+  await entrar(page);
+  await altaRapida(page, nombre);
+}
+
+/** Busca `sku` en el catálogo, abre su hoja, pone `piezas` en la primera
+ *  talla y lo manda al carrito. */
+export async function alCarrito(page: Page, sku: string, piezas = 2): Promise<void> {
+  await buscador(page).fill(sku);
+  const talla = page.getByLabel(/Cantidad exacta talla/i).first();
+  await page.waitForTimeout(900);
+  if ((await talla.count()) === 0 && (await page.getByTestId("chip-talla").count()) === 0) {
+    const tarjeta = page.locator("ul.grid > li button").first();
+    await expect(tarjeta).toBeVisible();
+    await page.waitForTimeout(700);
+    await tarjeta.click();
+  }
+  await abrirTalla(page);
+  await expect(talla).toBeVisible();
+  await talla.fill(String(piezas));
+  await page.getByRole("button", { name: "Al carrito" }).click();
+  await expect(page.getByRole("button", { name: "Al carrito" })).toHaveCount(0);
+}
+
+/** Los sub-pasos del cierre (`PASOS_DEL_CIERRE` en Paso4Cerrar.tsx). «cobro»
+ *  solo existe con total > 0 y «firma» solo con bordado. */
+export type PasoDelCierre = "pedido" | "entrega" | "cobro" | "firma" | "levantar";
+
+/** El encabezado por el que se sabe que se está en el cierre. */
+export const encabezadoDelCierre = (page: Page) =>
+  page.getByRole("heading", { name: /revisa y cierra|revisa tu bordado y cierra/i });
+
+/** Salta a un sub-paso del cierre por su etiqueta del hilo (`cierre-ir-…`).
+ *  Saltar no se salta nada: «Levantar el pedido» sigue frenado por lo que
+ *  falte. Devuelve si ese sub-paso existe en este pedido. */
+export async function irAlCierre(page: Page, paso: PasoDelCierre): Promise<boolean> {
+  await expect(encabezadoDelCierre(page)).toBeVisible({ timeout: 20_000 });
+  const etiqueta = page.getByTestId(`cierre-ir-${paso}`);
+  if ((await etiqueta.count()) === 0) return false;
+  await etiqueta.click();
+  await expect(etiqueta).toHaveAttribute("aria-current", "step");
+  return true;
+}
+
+/** Fecha aceptada (sub-paso «entrega»). */
+export async function aceptarFecha(page: Page, fecha = "2026-12-24"): Promise<void> {
+  await irAlCierre(page, "entrega");
+  await page.locator('input[type="date"]').fill(fecha);
+  await page.getByText(/el cliente aceptó esta fecha/i).click();
+}
+
+/** Consentimiento → firmar → trazo (sub-paso «firma»). Tres toques separados
+ *  de la cadena de evidencia; no se fusionan. */
+export async function firmarElBordado(page: Page): Promise<void> {
+  await irAlCierre(page, "firma");
+  await page.getByTestId("consentimiento-casilla").check();
+  await page.getByTestId("firmar-el-pedido").click();
+  await expect(page.getByText(/huella\s+[0-9a-f]{8}/i)).toBeVisible({ timeout: 20_000 });
+  const lienzo = page.locator("canvas.touch-none").first();
+  await lienzo.scrollIntoViewIfNeeded();
+  const caja = (await lienzo.boundingBox())!;
+  await page.mouse.move(caja.x + 30, caja.y + caja.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(caja.x + caja.width - 40, caja.y + caja.height / 2 - 18, { steps: 12 });
+  await page.mouse.up();
+  await expect(page.getByText(/bordado firmado por el cliente/i)).toBeVisible();
+}
+
+/** Del cierre al folio: fecha, firma (si hay bordado), cobro de hoy (si hay
+ *  total) y «Levantar el pedido». */
+export async function firmarYLevantar(
+  page: Page,
+  opciones: { fecha?: string } = {},
+): Promise<void> {
+  await aceptarFecha(page, opciones.fecha);
+  if ((await page.getByTestId("cierre-ir-firma").count()) > 0) await firmarElBordado(page);
+  if (await irAlCierre(page, "cobro")) await cobrarLoDeHoy(page);
+  await irAlCierre(page, "levantar");
+  await page.getByRole("button", { name: "Levantar el pedido", exact: true }).click();
+  await expect(page.getByRole("heading", { name: /pedido levantado/i })).toBeVisible({
+    timeout: 20_000,
+  });
 }
 
 /** Registra el apartado de hoy en efectivo, por lo que falta.
@@ -81,6 +174,7 @@ export async function entrar(page: Page): Promise<void> {
  *  pruebas levantaban pedidos sin un peso cobrado porque la tablet solo
  *  avisaba; ahora el botón lo frena y el servidor también. */
 export async function cobrarLoDeHoy(page: Page): Promise<void> {
+  if ((await page.getByTestId("cierre-ir-cobro").count()) > 0) await irAlCierre(page, "cobro");
   await page.getByRole("button", { name: /^Cobrar \$/ }).click();
   await expect(page.getByText(/falta por cubrir \$0\.00/i)).toBeVisible();
 }

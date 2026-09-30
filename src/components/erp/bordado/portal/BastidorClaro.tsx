@@ -196,7 +196,7 @@ export function BastidorClaro({
     .join(" · ");
 
   return (
-    <div className="grid gap-2.5" data-testid="previa-del-aro">
+    <div className="tela-tarjeta grid gap-2.5" data-testid="previa-del-aro">
       <p
         className="text-[12px] leading-snug font-medium text-muted-foreground tabular-nums"
         data-testid="de-donde-sale-la-medida"

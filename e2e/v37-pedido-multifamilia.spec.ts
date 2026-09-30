@@ -1,7 +1,7 @@
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { entrar, abrirTalla } from "./entrar";
+import { clienteNuevo, alCarrito } from "./entrar";
 
 /* ═══════════════════════════════════════════════════════════════════════════
  * EL PEDIDO DE TRES FAMILIAS · el que «truena y no continúa»
@@ -51,57 +51,6 @@ function escucharLaConsola(page: Page) {
 }
 
 /** Cliente nuevo, sin tocar la base real: el pedido es lo que se está probando. */
-async function clienteNuevo(page: Page) {
-  await entrar(page);
-  await expect(async () => {
-    await page.getByRole("button", { name: /es la primera vez/i }).click();
-    await expect(page.getByRole("button", { name: /es la primera vez/i })).toHaveCount(0, {
-      timeout: 2000,
-    });
-  }).toPass({ timeout: 20000 });
-  await page.getByPlaceholder(/nombre, empresa/i).fill("CLIENTE MULTIFAMILIA");
-  await page.getByPlaceholder("833 123 4567").fill("8331234567");
-  /* EL TOQUE DEL COMPROBANTE SE REINTENTA CONTRA SU DESTINO, no contra el
-   * botón. Con la suite en tres workers, el clic entra mientras React todavía
-   * hidrata: el chip se encuentra y se oprime, pero aún no tiene manejador y el
-   * clic se pierde EN SILENCIO. Es el mismo remedio que documenta `entrar.ts`,
-   * y lo que se afirma es el destino —el catálogo abierto—, no el gesto. */
-  const mostrador = page.getByRole("button", { name: /venta de mostrador/i });
-  await expect(mostrador).toBeVisible();
-  await expect(async () => {
-    if ((await mostrador.count()) > 0) await mostrador.click({ timeout: 2000 });
-    await expect(buscador(page)).toBeVisible({ timeout: 2000 });
-  }).toPass({ timeout: 25_000 });
-}
-
-const buscador = (page: Page) => page.getByPlaceholder(/Buscar: playera, polo/i);
-
-/** Mete una prenda al carrito por su SKU real, desde el catálogo. */
-async function alCarrito(page: Page, sku: string, piezas: number) {
-  /* Si venimos del bordado, el catálogo está detrás del «Atrás» del estudio. */
-  if ((await buscador(page).count()) === 0) {
-    await page.getByRole("button", { name: "Atrás", exact: true }).first().click();
-  }
-  await expect(buscador(page)).toBeVisible();
-  await buscador(page).fill(sku);
-  /* CON UN SOLO RESULTADO, EL CATÁLOGO ABRE LA PRENDA SOLO —es la regla de la
-   * búsqueda rápida del ERP (`busqueda-rapida.ts`)—, así que aquí no se toca
-   * la tarjeta: se espera la ficha abierta. Si algún día hay más de un
-   * resultado para el SKU, se toca la primera. */
-  const talla = page.getByLabel(/Cantidad exacta talla/i).first();
-  await page.waitForTimeout(900);
-  if ((await talla.count()) === 0 && (await page.getByTestId("chip-talla").count()) === 0) {
-    const tarjeta = page.locator("ul.grid > li button").first();
-    await expect(tarjeta).toBeVisible();
-    await page.waitForTimeout(700);
-    await tarjeta.click();
-  }
-  await abrirTalla(page);
-  await expect(talla).toBeVisible();
-  await talla.fill(String(piezas));
-  await page.getByRole("button", { name: "Al carrito" }).click();
-  await expect(page.getByRole("button", { name: "Al carrito" })).toHaveCount(0);
-}
 
 /** Elige una prenda del pedido en el paso 1 de la entrevista y le pone un
  *  texto bordado en el pecho izquierdo. Es el recorrido que se reportó roto. */
@@ -151,7 +100,7 @@ test.beforeEach(() => {
 test("un pedido de tres familias llega al bordado y lo termina", async ({ page }, info) => {
   const errores = escucharLaConsola(page);
 
-  await clienteNuevo(page);
+  await clienteNuevo(page, "CLIENTE MULTIFAMILIA");
 
   for (const p of PEDIDO) {
     await alCarrito(page, p.sku, p.piezas);

@@ -43,6 +43,8 @@ async function enLaPantalla(page: Page) {
 async function conElMapaLeido(page: Page) {
   await enLaPantalla(page);
   await subir(page, await pngDeTresColores(page));
+  // Rediseño: la lectura de colores vive en la mesa de trabajo, tras «Listo, seguir».
+  await page.getByTestId("resultado-seguir").click();
   await page.getByTestId("leer-colores").click();
   await expect(page.getByTestId("areas").locator("li")).not.toHaveCount(0);
 }

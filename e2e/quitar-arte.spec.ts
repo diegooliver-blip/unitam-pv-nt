@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { entrar, abrirTalla } from "./entrar";
+import { clienteNuevo, abrirTalla } from "./entrar";
 
 /* «NO ME DEJA ELIMINAR EL ARTE DEL CLIENTE PARA SUBIR OTRO».
  *
@@ -56,16 +56,7 @@ test("/logotipo: subir A, quitarlo, subir B y ver B", async ({ page }) => {
 });
 
 async function hastaElPaso3(page: Page) {
-  await entrar(page);
-  await expect(async () => {
-    await page.getByRole("button", { name: /es la primera vez/i }).click();
-    await expect(page.getByRole("button", { name: /es la primera vez/i })).toHaveCount(0, {
-      timeout: 2000,
-    });
-  }).toPass({ timeout: 20000 });
-  await page.getByPlaceholder(/nombre, empresa/i).fill("CLIENTE DE PRUEBA");
-  await page.getByPlaceholder("833 123 4567").fill("8331234567");
-  await page.getByRole("button", { name: /venta de mostrador/i }).click();
+  await clienteNuevo(page, "CLIENTE DE PRUEBA");
   await page.getByPlaceholder(/Buscar: playera, polo/i).fill("POLO UNITAM");
   await page.locator("img[src*='/prendas/']").first().click();
   await (await abrirTalla(page)).fill("1");

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { entrar, cobrarLoDeHoy, abrirTalla } from "./entrar";
+import { clienteNuevo, cobrarLoDeHoy, abrirTalla, irAlCierre, elegirCamino } from "./entrar";
 
 /* «SIGUIENTE CLIENTE» TIENE QUE LLEVAR AL SIGUIENTE CLIENTE.
  *
@@ -23,18 +23,7 @@ import { entrar, cobrarLoDeHoy, abrirTalla } from "./entrar";
  */
 
 async function pedidoLevantado(page: Page) {
-  await entrar(page);
-  /* El toque se reintenta mientras React hidrata; el porqué está escrito en
-   * `entrar.ts` y en los demás specs. */
-  await expect(async () => {
-    await page.getByRole("button", { name: /es la primera vez/i }).click();
-    await expect(page.getByRole("button", { name: /es la primera vez/i })).toHaveCount(0, {
-      timeout: 2000,
-    });
-  }).toPass({ timeout: 20000 });
-  await page.getByPlaceholder(/nombre, empresa/i).fill("CLIENTE DE PRUEBA");
-  await page.getByPlaceholder("833 123 4567").fill("8331234567");
-  await page.getByRole("button", { name: /venta de mostrador/i }).click();
+  await clienteNuevo(page, "CLIENTE DE PRUEBA");
 
   await page.locator("img[src*='/prendas/']").first().click();
   await (await abrirTalla(page)).fill("25");
@@ -43,9 +32,12 @@ async function pedidoLevantado(page: Page) {
   await page.getByText(/este pedido lleva bordado/i).click();
   await page.getByRole("button", { name: "Revisar y cerrar" }).click();
 
+  await irAlCierre(page, "entrega");
   await page.locator('input[type="date"]').fill("2026-12-24");
   await page.getByText(/el cliente aceptó esta fecha/i).click();
+  await irAlCierre(page, "cobro");
   await cobrarLoDeHoy(page);
+  await irAlCierre(page, "levantar");
   await page.getByRole("button", { name: "Levantar el pedido", exact: true }).click();
   await expect(page.getByRole("heading", { name: /pedido levantado/i })).toBeVisible();
 }
@@ -76,12 +68,7 @@ test("y el pedido siguiente arranca en blanco, sin nada del anterior", async ({ 
   /* Se vuelve a entrar: el cliente de antes no puede seguir escrito en ningún
    * lado. Un nombre que sobrevive al cierre es el pedido del cliente anterior
    * levantado a nombre del que sigue. */
-  await expect(async () => {
-    await page.getByRole("button", { name: /es la primera vez/i }).click();
-    await expect(page.getByRole("button", { name: /es la primera vez/i })).toHaveCount(0, {
-      timeout: 2000,
-    });
-  }).toPass({ timeout: 20000 });
+  await elegirCamino(page, "nuevo");
 
   await expect(page.getByPlaceholder(/nombre, empresa/i)).toHaveValue("");
   await expect(page.getByText("CLIENTE DE PRUEBA")).toHaveCount(0);

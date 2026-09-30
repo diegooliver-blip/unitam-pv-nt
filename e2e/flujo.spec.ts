@@ -11,7 +11,9 @@ import { entrar } from "./entrar";
 
 async function bienvenidaLista(page: Page) {
   await entrar(page);
-  await expect(page.getByRole("heading", { name: /vamos a levantar tu pedido/i })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: /ya es cliente o es la primera vez/i }),
+  ).toBeVisible();
 }
 
 test("la bienvenida ofrece los dos caminos, con blancos de dedo", async ({ page }) => {
@@ -93,14 +95,14 @@ test("del cliente al catálogo, con RENO acompañando", async ({ page }) => {
    * "Prendas" de la ficha, no un botón de avanzar. Al pasar la hoja al costado
    * quedó a la vista que nunca hizo falta ese toque. Se comprueba el avance,
    * que es lo que la prueba siempre quiso decir. */
-  await expect(page.getByRole("heading", { name: /qué lleva/i })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /qué (prendas )?lleva/i })).toBeVisible();
 });
 
 test("el catálogo muestra prendas con precio y la de 4 vistas primero", async ({ page }) => {
   await bienvenidaLista(page);
   await altaRapida(page, "CLIENTE DE PRUEBA");
 
-  await expect(page.getByRole("heading", { name: /qué lleva/i })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /qué (prendas )?lleva/i })).toBeVisible();
   // Catálogo con contenido: el defecto que ya pasó fue quedarse vacío.
   const tarjetas = page.locator("img[src*='/prendas/']");
   await expect(tarjetas.first()).toBeVisible();

@@ -1,13 +1,7 @@
-import { useEffect, useMemo, useState } from "react";
-import { ArrowRight, Store, TriangleAlert } from "lucide-react";
-import {
-  Aviso,
-  CampoTexto,
-  ChipsOpcion,
-  HuecoVivo,
-  RenglonFicha,
-  TecladoNumerico,
-} from "@/components/ficha";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { ArrowRight, ReceiptText, Store, TriangleAlert } from "lucide-react";
+import { Aviso, CampoTexto, ChipsOpcion, TecladoNumerico } from "@/components/ficha";
+import { BurbujaOpcion, Escena, Espera, Pregunta } from "@/components/tela";
 import type { OpcionChip } from "@/components/ficha";
 import { formatoTelefono } from "@/lib/momentos";
 import type { Hueco } from "@/lib/momentos";
@@ -68,6 +62,19 @@ import {
  * orden en que se dicen en mostrador. */
 type Paso = "nombre" | "tel" | "factura" | "rfc" | "cp" | "regimen" | "correo" | "clave";
 
+/** El orden de los turnos en pantalla: decide si la escena va o vuelve. */
+const ORDEN: (Paso | "cierre")[] = [
+  "nombre",
+  "tel",
+  "factura",
+  "rfc",
+  "cp",
+  "regimen",
+  "correo",
+  "clave",
+  "cierre",
+];
+
 const MOTIVO = {
   nombre: "Es el nombre que va impreso en el pedido.",
   tel: "Es para mandarle el logo a autorizar antes de bordarlo.",
@@ -126,6 +133,11 @@ export function BloqueCliente({ onListo }: { onListo: () => void }) {
   const [intento, setIntento] = useState<Paso | null>(null);
   const [cambiandoTablet, setCambiandoTablet] = useState(false);
   const [filtroSucursal, setFiltroSucursal] = useState("");
+  /* Presentación: la pregunta del nombre se queda mientras se teclea. */
+  const [tecleandoNombre, setTecleandoNombre] = useState(false);
+  const relojNombre = useRef(0);
+  const indiceAnterior = useRef(0);
+  useEffect(() => () => window.clearTimeout(relojNombre.current), []);
 
   const nombre = e.cliente.trim();
   const nombreOk = nombre.length > 1;
@@ -517,429 +529,457 @@ export function BloqueCliente({ onListo }: { onListo: () => void }) {
     };
   }
 
-  /* ── La pantalla ──────────────────────────────────────────────────────── */
+  /* ── La pantalla · un turno por escena ────────────────────────────────── */
 
-  /* TODO EL ALTA ES UNA HOJA. Sobre la escena navy, las piezas sueltas de esta
-   * pantalla -la hoja, la pregunta, la sucursal, el uso de CFDI- se veían como
-   * cuatro papelitos flotando. Son una sola cosa: el alta del cliente. Van
-   * sobre un solo papel, y ahí dentro el texto oscuro y los bordes claros que
-   * ya tenían siguen leyéndose igual que siempre. */
+  /* El turno que SE VE. Es el mismo `paso` de arriba —la lógica no cambia—
+   * con una sola cortesía de presentación: mientras la colaboradora sigue
+   * tecleando el nombre, la pregunta no se le va de las manos al segundo
+   * carácter. Se va al dejar de teclear (1.4 s), con Enter o con «Seguir». */
+  const visible: Paso | "cierre" =
+    tecleandoNombre && editando === null && paso !== "nombre" && paso !== "clave" ? "nombre" : paso;
+  const indice = ORDEN.indexOf(visible);
+  const direccion = indice >= indiceAnterior.current ? "adelante" : "atras";
+  useEffect(() => {
+    indiceAnterior.current = indice;
+  }, [indice]);
+
+  function teclearNombre(v: string) {
+    setEncabezado({ cliente: v });
+    setTecleandoNombre(true);
+    window.clearTimeout(relojNombre.current);
+    relojNombre.current = window.setTimeout(() => setTecleandoNombre(false), 1400);
+  }
+  function salirDelNombre() {
+    window.clearTimeout(relojNombre.current);
+    setTecleandoNombre(false);
+    salir("nombre", nombreOk);
+  }
+
+  /* Lo ya cosido: los renglones contestados, como etiquetas pequeñas bajo la
+   * pregunta. Tocar una reabre su turno (P7). La del turno visible no sale:
+   * esa se está contestando. */
+  const cosidos = renglones.filter(
+    (h) => h.estado !== "pendiente" && h.id !== (visible === "cierre" ? "" : idDePaso[visible]),
+  );
+  const avisoCosido = cosidos.find((h) => h.detalle)?.detalle;
+
+  const PREGUNTA: Record<Paso | "cierre", string> = {
+    nombre: "¿A nombre de quién va el pedido?",
+    tel: "¿A qué WhatsApp le avisamos?",
+    factura: "¿Lleva factura?",
+    rfc: "¿Cuál es su RFC?",
+    cp: "¿Qué código postal trae su constancia?",
+    regimen: "¿En qué régimen fiscal está?",
+    correo: "¿Cuál es su correo?",
+    clave: "¿Con qué clave queda en el ERP?",
+    cierre: listo ? "Listo, ya está cosido." : "Un momento…",
+  };
+  const AYUDA: Record<Paso | "cierre", string> = {
+    nombre: MOTIVO.nombre,
+    tel: MOTIVO.tel,
+    factura: MOTIVO.factura,
+    rfc: MOTIVO.fiscal,
+    cp: "Va en la factura y tiene que ser el de la constancia, no el de la entrega.",
+    regimen: MOTIVO.fiscal,
+    correo: MOTIVO.correo,
+    clave: MOTIVO.clave,
+    cierre: listo ? "Seguimos con las prendas." : "Comprobando la clave contra el ERP.",
+  };
+
   return (
-    <div className="hoja mx-auto w-full max-w-2xl rounded-3xl p-3.5 sm:p-5">
-      {/* La hoja está SIEMPRE, desde antes de que haya un solo dato escrito.
-       * Es la promesa del formato: el cliente ve su pedido tomando forma, y
-       * entiende cuánto falta porque ve el documento incompleto —no porque un
-       * contador se lo diga—.
-       *
-       * El renglón que se está preguntando ahora TAMBIÉN se queda en la hoja
-       * -atenuado como los demás, no retirado-: si se sacara del documento
-       * mientras se captura, la ficha dejaría de tener "A nombre de" en
-       * pantalla justo en el momento en que más hace falta verlo. Se dibuja
-       * de más contraste (prop `vivo`) y su control aparece pegado debajo, en
-       * `HuecoVivo`; es el mismo patrón que usa `FichaDelPedido`. */}
-      <article className="overflow-hidden rounded-xl border border-border bg-card">
-        <h3 className="px-4 pt-3.5 pb-1 text-[10px] font-bold tracking-[0.14em] text-muted-foreground uppercase">
-          Cliente
-        </h3>
-        <div className="pb-2">
-          {renglones.map((h) => {
-            const esVivo = h.id === vivo?.id;
-            return (
-              <RenglonFicha
-                key={h.id}
-                hueco={h}
-                vivo={esVivo}
-                atenuado={vivo !== null && !esVivo}
-                onEditar={(id) => {
-                  const destino = pasoDeId[id];
-                  if (destino) {
-                    setEditando(destino);
-                    setIntento(null);
-                  }
-                }}
-              />
-            );
-          })}
-        </div>
-      </article>
+    <div className="mx-auto flex w-full max-w-3xl flex-col gap-5 px-4">
+      <Escena clave={visible} direccion={direccion}>
+        <div className="flex flex-col items-center gap-6 pt-2">
+          <Pregunta id={`turno-${visible}`} texto={PREGUNTA[visible]} ayuda={AYUDA[visible]} />
 
-      {vivo && (
-        <div className="mt-3">
-          <HuecoVivo hueco={vivo}>
-            {/* La llave por turno remonta el control: así el teclado se abre
-             * en el campo que toca sin que nadie lo busque con el dedo. */}
-            <div key={paso}>
-              {paso === "nombre" && (
-                <Control
-                  onSeguir={() => salir("nombre", nombreOk)}
-                  puede={nombreOk}
-                  aviso={
-                    revisando("nombre") && !nombreOk
-                      ? "Con una letra no alcanza para imprimirlo en el pedido — escribe el nombre completo."
-                      : null
-                  }
-                >
-                  <CampoTexto
-                    valor={e.cliente}
-                    onCambio={(v) => setEncabezado({ cliente: v })}
-                    onAvanzar={() => salir("nombre", nombreOk)}
-                    marcador="Nombre, empresa o escuela"
-                    etiqueta="Nombre del cliente"
-                    autoFoco
-                  />
-                </Control>
-              )}
+          <div className="w-full max-w-xl">
+            {visible === "nombre" && (
+              <Control
+                onSeguir={salirDelNombre}
+                puede={nombreOk}
+                aviso={
+                  revisando("nombre") && !nombreOk
+                    ? "Con una letra no alcanza para imprimirlo en el pedido — escribe el nombre completo."
+                    : null
+                }
+              >
+                <input
+                  type="text"
+                  autoFocus
+                  autoComplete="off"
+                  autoCapitalize="words"
+                  aria-label="Nombre del cliente"
+                  placeholder="Nombre, empresa o escuela"
+                  value={e.cliente}
+                  onChange={(ev) => teclearNombre(ev.target.value)}
+                  onKeyDown={(ev) => {
+                    if (ev.key !== "Enter") return;
+                    ev.preventDefault();
+                    salirDelNombre();
+                  }}
+                  className="tela-campo"
+                />
+              </Control>
+            )}
 
-              {paso === "clave" && (
-                <Control
-                  onSeguir={() => salir("clave", estadoClave === "ok")}
-                  puede={estadoClave === "ok"}
-                  aviso={
-                    estadoClave === "ok"
-                      ? null
-                      : comprobandoClave
-                        ? "Comprobando la clave contra el ERP…"
-                        : motivoClave(estadoClave, e.clienteClave) ||
-                          "Falta la clave con la que queda registrado."
-                  }
-                >
-                  <CampoTexto
-                    valor={e.clienteClave}
-                    onCambio={(v) => {
-                      setTocoClave(true);
-                      setEncabezado({ clienteClave: v.toUpperCase().slice(0, MAX_CLAVE) });
-                    }}
-                    onAvanzar={() => salir("clave", estadoClave === "ok")}
-                    marcador="Clave en el ERP"
-                    etiqueta="Clave del cliente"
-                    autoFoco
-                  />
-                  {/* HUECO DECLARADO. La comprobación de "esta clave ya existe"
-                   * solo alcanza hasta donde llega el directorio, y el directorio
-                   * se encogió: al sacar los RFC del repo se fueron con ellos las
-                   * claves de 2 725 clientes que tenían su RFC COMO clave. Quedan
-                   * 1 604 de 4 329. Así que "libre aquí" ya no quiere decir "libre
-                   * en el ERP", y eso se dice, no se tapa. Se va cuando se encienda
-                   * el origen privado de src/lib/rfc-de-cliente.ts. */}
+            {visible === "clave" && (
+              <Control
+                onSeguir={() => salir("clave", estadoClave === "ok")}
+                puede={estadoClave === "ok"}
+                aviso={
+                  estadoClave === "ok"
+                    ? null
+                    : comprobandoClave
+                      ? "Comprobando la clave contra el ERP…"
+                      : motivoClave(estadoClave, e.clienteClave) ||
+                        "Falta la clave con la que queda registrado."
+                }
+              >
+                <input
+                  type="text"
+                  autoFocus
+                  autoComplete="off"
+                  aria-label="Clave del cliente"
+                  placeholder="Clave en el ERP"
+                  value={e.clienteClave}
+                  onChange={(ev) => {
+                    setTocoClave(true);
+                    setEncabezado({
+                      clienteClave: ev.target.value.toUpperCase().slice(0, MAX_CLAVE),
+                    });
+                  }}
+                  onKeyDown={(ev) => {
+                    if (ev.key !== "Enter") return;
+                    ev.preventDefault();
+                    salir("clave", estadoClave === "ok");
+                  }}
+                  className="tela-campo font-mono tracking-wide uppercase"
+                />
+                {/* HUECO DECLARADO. «Libre aquí» ya no quiere decir «libre en el
+                 * ERP»: el directorio perdió las claves que eran el RFC. Se
+                 * dice, no se tapa (src/lib/rfc-de-cliente.ts). */}
+                <div className="mt-2.5">
+                  <Aviso tono="nota">
+                    Solo podemos compararla contra {conMiles(directorio?.comparadas ?? 0)} claves de
+                    las 4 329 del ERP: a {conMiles(CLIENTES_SIN_CLAVE_POR_EL_RFC)} clientes su clave
+                    les llegaba con el RFC, que ya no se guarda aquí. Confírmala en el ERP antes de
+                    dar de alta.
+                  </Aviso>
+                </div>
+              </Control>
+            )}
+
+            {visible === "tel" && (
+              <Control
+                onSeguir={() => salir("tel", telOk)}
+                puede={telOk}
+                aviso={
+                  revisando("tel") && !telOk
+                    ? e.telefono.replace(/\D/g, "").length === 0
+                      ? "Sin el WhatsApp no hay por dónde mandarle el logo — van diez dígitos."
+                      : `Ese teléfono va con 10 dígitos — te faltan ${enLetras(10 - e.telefono.replace(/\D/g, "").length)}.`
+                    : null
+                }
+                /* Diez dígitos es el único dato del alta donde el sistema sabe
+                 * con certeza que ya terminó: el teclado avanza solo. */
+                sinSeguir
+              >
+                <TecladoNumerico
+                  valor={e.telefono}
+                  onCambio={(v) => setEncabezado({ telefono: v })}
+                  onCompleto={() => salir("tel", true)}
+                  etiqueta="WhatsApp del cliente"
+                />
+              </Control>
+            )}
+
+            {visible === "factura" && (
+              /* Venta de mostrador va primera: es la respuesta de casi todos
+               * los pedidos, y el primer lugar es el toque más barato. */
+              <div role="group" aria-labelledby="turno-factura" className="tela-burbujas">
+                <BurbujaOpcion
+                  desfase={0}
+                  icono={Store}
+                  etiqueta="Venta de mostrador"
+                  subtitulo="Sin datos fiscales."
+                  id="factura-mostrador"
+                  onElegir={() => responder(false)}
+                />
+                <BurbujaOpcion
+                  desfase={1}
+                  icono={ReceiptText}
+                  etiqueta="Con factura"
+                  subtitulo="RFC, código postal y régimen."
+                  id="factura-si"
+                  onElegir={() => responder(true)}
+                />
+              </div>
+            )}
+
+            {visible === "rfc" && (
+              <Control
+                onSeguir={() => salir("rfc", rfcOk)}
+                puede={rfcOk}
+                aviso={
+                  revisando("rfc") && !rfcOk
+                    ? "Ese RFC todavía no tiene forma de RFC — son 12 caracteres para empresa y 13 para persona."
+                    : null
+                }
+              >
+                <input
+                  type="text"
+                  autoFocus
+                  autoComplete="off"
+                  aria-label="RFC del cliente"
+                  placeholder="XAXX010101000"
+                  value={e.rfc}
+                  onChange={(ev) => cambiarRfc(ev.target.value)}
+                  onKeyDown={(ev) => {
+                    if (ev.key !== "Enter") return;
+                    ev.preventDefault();
+                    salir("rfc", rfcOk);
+                  }}
+                  className="tela-campo font-mono tracking-wide uppercase"
+                />
+                {persona && (
+                  <p className="mt-1.5 text-sm font-semibold text-[var(--tela-azure)]">
+                    {nombrePersona(persona)}
+                  </p>
+                )}
+                {/* Público en general: se ofrece como atajo, no como campo. */}
+                {!rfcOk && (
                   <div className="mt-2.5">
-                    <Aviso tono="nota">
-                      Solo podemos compararla contra {conMiles(directorio?.comparadas ?? 0)} claves
-                      de las 4 329 del ERP: a {conMiles(CLIENTES_SIN_CLAVE_POR_EL_RFC)} clientes su
-                      clave les llegaba con el RFC, que ya no se guarda aquí. Confírmala en el ERP
-                      antes de dar de alta.
+                    <Aviso
+                      tono="nota"
+                      accion={{
+                        etiqueta: "Usar el genérico del SAT",
+                        onAccion: () => {
+                          setEncabezado({
+                            rfc: RFC_MOSTRADOR,
+                            tipoPersona: "Venta mostrador",
+                            regimenFiscal: "616 · Sin obligaciones fiscales",
+                          });
+                          setIntento(null);
+                        },
+                      }}
+                    >
+                      Si el cliente quiere factura pero no trae su RFC, va el genérico de público en
+                      general.
                     </Aviso>
                   </div>
-                </Control>
-              )}
+                )}
+              </Control>
+            )}
 
-              {paso === "tel" && (
-                <Control
-                  onSeguir={() => salir("tel", telOk)}
-                  puede={telOk}
-                  aviso={
-                    revisando("tel") && !telOk
-                      ? e.telefono.replace(/\D/g, "").length === 0
-                        ? "Sin el WhatsApp no hay por dónde mandarle el logo — van diez dígitos."
-                        : `Ese teléfono va con 10 dígitos — te faltan ${enLetras(10 - e.telefono.replace(/\D/g, "").length)}.`
-                      : null
+            {visible === "cp" && (
+              <Control
+                onSeguir={() => salir("cp", cpOk)}
+                puede={cpOk}
+                aviso={
+                  revisando("cp") && !cpOk
+                    ? "El código postal va con cinco dígitos, el de la constancia de situación fiscal."
+                    : null
+                }
+              >
+                <input
+                  autoFocus
+                  inputMode="numeric"
+                  autoComplete="postal-code"
+                  aria-label="Código postal del domicilio fiscal"
+                  placeholder="89000"
+                  value={entrega.codigoPostal}
+                  onChange={(ev) =>
+                    setEntrega({ codigoPostal: ev.target.value.replace(/\D/g, "").slice(0, 5) })
                   }
-                  /* Diez dígitos es el único dato de todo el alta donde el
-                   * sistema sabe con certeza que ya terminó. Por eso aquí, y
-                   * solo aquí, el "Seguir" sobra: el teclado avanza solo. */
-                  sinSeguir
-                >
-                  <TecladoNumerico
-                    valor={e.telefono}
-                    onCambio={(v) => setEncabezado({ telefono: v })}
-                    onCompleto={() => salir("tel", true)}
-                    etiqueta="WhatsApp del cliente"
-                  />
-                </Control>
-              )}
-
-              {paso === "factura" && (
-                /* El orden NO es decorativo: venta de mostrador va primera
-                 * porque es la respuesta de casi todos los pedidos, y el
-                 * primer lugar del primer renglón es el tap más barato que
-                 * hay. Ponerla segunda le cobraría a la mayoría el recorrido
-                 * que debería pagar la minoría. */
-                <ChipsOpcion
-                  etiqueta="Tipo de comprobante"
-                  valor={factura === null ? null : factura ? "factura" : "mostrador"}
-                  onElegir={(k) => responder(k === "factura")}
-                  opciones={[
-                    {
-                      clave: "mostrador",
-                      etiqueta: "Venta de mostrador",
-                      nota: "Se lleva su pedido impreso. Sin datos fiscales.",
-                    },
-                    {
-                      clave: "factura",
-                      etiqueta: "Con factura",
-                      nota: "El SAT pide RFC, código postal, régimen y uso.",
-                    },
-                  ]}
-                />
-              )}
-
-              {paso === "rfc" && (
-                <Control
-                  onSeguir={() => salir("rfc", rfcOk)}
-                  puede={rfcOk}
-                  aviso={
-                    revisando("rfc") && !rfcOk
-                      ? "Ese RFC todavía no tiene forma de RFC — son 12 caracteres para empresa y 13 para persona."
-                      : null
-                  }
-                >
-                  <CampoTexto
-                    valor={e.rfc}
-                    onCambio={cambiarRfc}
-                    onAvanzar={() => salir("rfc", rfcOk)}
-                    marcador="XAXX010101000"
-                    etiqueta="RFC del cliente"
-                    autoFoco
-                  />
-                  {persona && (
-                    <p className="mt-1.5 text-[12px] font-semibold text-azure">
-                      {nombrePersona(persona)}
-                    </p>
-                  )}
-                  {/* Público en general: el ERP escribe solo este RFC y exige
-                   * que sea exactamente este. Se ofrece como atajo, no como
-                   * campo, porque es una respuesta y no un dato que teclear. */}
-                  {!rfcOk && (
-                    <div className="mt-2.5">
-                      <Aviso
-                        tono="nota"
-                        accion={{
-                          etiqueta: "Usar el genérico del SAT",
-                          onAccion: () => {
-                            setEncabezado({
-                              rfc: RFC_MOSTRADOR,
-                              tipoPersona: "Venta mostrador",
-                              regimenFiscal: "616 · Sin obligaciones fiscales",
-                            });
-                            setIntento(null);
-                          },
-                        }}
-                      >
-                        Si el cliente quiere factura pero no trae su RFC, va el genérico de público
-                        en general.
-                      </Aviso>
-                    </div>
-                  )}
-                </Control>
-              )}
-
-              {paso === "cp" && (
-                <Control
-                  onSeguir={() => salir("cp", cpOk)}
-                  puede={cpOk}
-                  aviso={
-                    revisando("cp") && !cpOk
-                      ? "El código postal va con cinco dígitos, el de la constancia de situación fiscal."
-                      : null
-                  }
-                >
-                  {/* Cinco dígitos, no diez: la variante teléfono agruparía
-                   * 3-3-4 y le dejaría teclear de más. Aquí el recorte es del
-                   * campo; quien dice si sirve sigue siendo CP_VALIDO. */}
-                  <input
-                    autoFocus
-                    inputMode="numeric"
-                    autoComplete="postal-code"
-                    aria-label="Código postal del domicilio fiscal"
-                    placeholder="89000"
-                    value={entrega.codigoPostal}
-                    onChange={(ev) =>
-                      setEntrega({ codigoPostal: ev.target.value.replace(/\D/g, "").slice(0, 5) })
-                    }
-                    onKeyDown={(ev) => {
-                      if (ev.key !== "Enter") return;
-                      ev.preventDefault();
-                      salir("cp", cpOk);
-                    }}
-                    className="h-14 w-40 rounded-xl border-2 border-input bg-card px-3.5 text-lg font-semibold tracking-[0.12em] text-foreground tabular-nums outline-none placeholder:font-normal placeholder:text-muted-foreground/70 focus:border-azure"
-                  />
-                </Control>
-              )}
-
-              {paso === "regimen" && (
-                <ChipsOpcion
-                  etiqueta="Régimen fiscal"
-                  columnas={1}
-                  valor={e.regimenFiscal || null}
-                  onElegir={(k) => {
-                    setEncabezado({ regimenFiscal: k });
-                    setEditando(null);
-                    setIntento(null);
+                  onKeyDown={(ev) => {
+                    if (ev.key !== "Enter") return;
+                    ev.preventDefault();
+                    salir("cp", cpOk);
                   }}
-                  opciones={opcionesRegimen}
+                  className="tela-campo mx-auto block max-w-[14rem] text-center tracking-[0.2em] tabular-nums"
                 />
-              )}
+              </Control>
+            )}
 
-              {paso === "correo" && (
-                <Control
-                  onSeguir={() => salir("correo", correoOk)}
-                  puede={correoOk}
-                  aviso={
-                    correoOk
-                      ? null
-                      : correoInterno(e.correo)
-                        ? "Ese es un correo de UNITAM. Aquí va el del cliente: por ahí se le manda la autorización del logotipo."
-                        : "Ese correo no se ve completo. Déjalo en blanco si no lo tienes."
-                  }
-                >
-                  <CampoTexto
-                    valor={e.correo}
-                    onCambio={(v) => setEncabezado({ correo: v })}
-                    onAvanzar={() => salir("correo", correoOk)}
-                    marcador="correo@delcliente.com"
-                    etiqueta="Correo del cliente"
-                    autoFoco
+            {visible === "regimen" && (
+              <div role="group" aria-labelledby="turno-regimen" className="tela-burbujas">
+                {opcionesRegimen.map((o, i) => (
+                  <BurbujaOpcion
+                    key={o.clave}
+                    desfase={i}
+                    etiqueta={o.etiqueta}
+                    {...(o.nota ? { subtitulo: o.nota } : {})}
+                    id={`regimen-${i}`}
+                    aria-pressed={e.regimenFiscal === o.clave}
+                    onElegir={() => {
+                      setEncabezado({ regimenFiscal: o.clave });
+                      setEditando(null);
+                      setIntento(null);
+                    }}
                   />
-                </Control>
-              )}
+                ))}
+              </div>
+            )}
+
+            {visible === "correo" && (
+              <Control
+                onSeguir={() => salir("correo", correoOk)}
+                puede={correoOk}
+                aviso={
+                  correoOk
+                    ? null
+                    : correoInterno(e.correo)
+                      ? "Ese es un correo de UNITAM. Aquí va el del cliente: por ahí se le manda la autorización del logotipo."
+                      : "Ese correo no se ve completo. Déjalo en blanco si no lo tienes."
+                }
+              >
+                <input
+                  type="email"
+                  autoFocus
+                  inputMode="email"
+                  autoComplete="email"
+                  aria-label="Correo del cliente"
+                  placeholder="correo@delcliente.com"
+                  value={e.correo}
+                  onChange={(ev) => setEncabezado({ correo: ev.target.value })}
+                  onKeyDown={(ev) => {
+                    if (ev.key !== "Enter") return;
+                    ev.preventDefault();
+                    salir("correo", correoOk);
+                  }}
+                  className="tela-campo"
+                />
+              </Control>
+            )}
+
+            {visible === "cierre" &&
+              (listo ? (
+                <div className="flex justify-center">
+                  <button type="button" onClick={onListo} className="tela-boton-hilo">
+                    Elegir prendas
+                    <ArrowRight className="size-5" strokeWidth={2.5} aria-hidden />
+                  </button>
+                </div>
+              ) : (
+                <div className="flex justify-center">
+                  <Espera etapa="Comprobando la clave contra el ERP…" />
+                </div>
+              ))}
+          </div>
+
+          {/* Uso de CFDI · P5 · resuelto y explicado, no preguntado. */}
+          {factura === true && (visible === "regimen" || visible === "cierre") && (
+            <div className="w-full max-w-xl">
+              <ResueltoDeUnToque
+                rotulo="Uso de CFDI"
+                valor={e.usoCfdi || USO_CFDI_DEFAULT}
+                porque="Uniformes es compra de mercancía: G01 es el uso que corresponde en mostrador."
+              >
+                <ChipsOpcion
+                  etiqueta="Uso de CFDI"
+                  columnas={1}
+                  valor={e.usoCfdi || USO_CFDI_DEFAULT}
+                  onElegir={(k) => setEncabezado({ usoCfdi: k })}
+                  opciones={opcionesUso}
+                />
+              </ResueltoDeUnToque>
             </div>
-          </HuecoVivo>
-        </div>
-      )}
-
-      {/* ── Uso de CFDI · P5 · resuelto y explicado, no preguntado ────────── */}
-      {factura === true && (
-        <ResueltoDeUnToque
-          rotulo="Uso de CFDI"
-          valor={e.usoCfdi || USO_CFDI_DEFAULT}
-          porque="Uniformes es compra de mercancía: G01 es el uso que corresponde en mostrador."
-        >
-          <ChipsOpcion
-            etiqueta="Uso de CFDI"
-            columnas={1}
-            valor={e.usoCfdi || USO_CFDI_DEFAULT}
-            onElegir={(k) => setEncabezado({ usoCfdi: k })}
-            opciones={opcionesUso}
-          />
-        </ResueltoDeUnToque>
-      )}
-
-      {/* ── Sucursal y lista · P5 · salen de la tablet ────────────────────── */}
-      <section className="mt-3 rounded-xl border border-border bg-brand-50 px-3.5 py-3">
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          <Store className="size-4 shrink-0 text-azure" strokeWidth={2.2} aria-hidden />
-          <span className="text-[13px] font-bold text-navy">{suc?.clave ?? e.sucursal}</span>
-          <span className="text-[12px] text-muted-foreground tabular-nums">
-            IVA {(iva * 100).toFixed(0)} %
-          </span>
-          {iva === 0.08 && (
-            <span className="rounded bg-warning/25 px-1.5 text-[11px] font-bold text-warning-foreground">
-              frontera
-            </span>
           )}
-          <span className="text-[13px] font-bold text-azure">{e.lista}</span>
-          <button
-            type="button"
-            onClick={() => setCambiandoTablet((v) => !v)}
-            aria-expanded={cambiandoTablet}
-            className="press ml-auto min-h-11 rounded-lg px-2 text-[13px] font-bold text-azure underline decoration-dotted"
-          >
-            {cambiandoTablet ? "Listo" : "Cambiar"}
-          </button>
         </div>
+      </Escena>
 
-        {/* LA TASA ESTA INFERIDA, Y ESO SE DICE ANTES DE FACTURAR.
-         *
-         * Las dos tasas son reales y medidas sobre el export del ERP; lo que
-         * no tiene fuente es el REPARTO —que sucursal va en cual—.
-         * `MASTER §8 #3` declara que el mapa oficial no existe y que la lista
-         * se infirio del nombre de la ciudad. Una factura con la tasa
-         * equivocada no se arregla despues, asi que se avisa aqui.
-         *
-         * No cambia ninguna tasa: `avisoDeTasa` devuelve exactamente lo mismo
-         * que `ivaDeSucursal`, y hay un eval que lo fija. */}
-        {tasa.aviso && (
+      {/* ── Lo ya cosido · etiquetas que reabren su turno ─────────────────── */}
+      {cosidos.length > 0 && (
+        <div className="flex flex-col items-center gap-2">
+          <ul className="flex flex-wrap justify-center gap-2" aria-label="Lo que ya contestó">
+            {cosidos.map((h) => (
+              <li key={h.id}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const destino = pasoDeId[h.id];
+                    if (destino) {
+                      setEditando(destino);
+                      setIntento(null);
+                    }
+                  }}
+                  className="tela-chip max-w-[22rem] text-sm"
+                  data-estado={h.estado}
+                >
+                  <span className="text-[11px] font-semibold tracking-wide text-[var(--tela-azure)] uppercase">
+                    {h.titulo}
+                  </span>
+                  <span className="truncate font-semibold">{h.valor}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+          {avisoCosido && (
+            <p className="max-w-[52ch] text-center text-xs leading-snug text-[var(--tela-texto-2)]">
+              {avisoCosido}
+            </p>
+          )}
+        </div>
+      )}
+
+      {/* ── Sucursal y lista · P5 · salen de la tablet (más opciones) ──────── */}
+      <section className="mx-auto w-full max-w-xl text-center">
+        <button
+          type="button"
+          onClick={() => setCambiandoTablet((v) => !v)}
+          aria-expanded={cambiandoTablet}
+          className="press inline-flex min-h-11 items-center gap-2 rounded-full px-3 text-[13px] text-[var(--tela-texto-2)]"
+        >
+          <Store className="size-4 shrink-0 text-[var(--tela-azure)]" aria-hidden />
+          <span className="font-semibold text-[var(--tela-navy)]">{suc?.clave ?? e.sucursal}</span>
+          <span className="tabular-nums">IVA {(iva * 100).toFixed(0)} %</span>
+          {iva === 0.08 && <span className="font-semibold">frontera</span>}
+          <span className="font-semibold text-[var(--tela-azure)]">{e.lista}</span>
+          <span className="font-semibold text-[var(--tela-azure)] underline decoration-dotted">
+            {cambiandoTablet ? "Listo" : "Más opciones"}
+          </span>
+        </button>
+
+        {/* LA TASA ESTÁ INFERIDA, Y ESO SE DICE ANTES DE FACTURAR (MASTER §8
+         * #3). `avisoDeTasa` devuelve lo mismo que `ivaDeSucursal`. */}
+        {tasa.aviso && (factura === true || cambiandoTablet) && (
           <p
             data-testid="aviso-tasa-inferida"
-            className={`mt-2 flex items-start gap-1.5 text-[11px] leading-snug ${
-              tasa.dudosa ? "text-destructive" : "text-muted-foreground"
+            className={`mt-1 flex items-start justify-center gap-1.5 text-[11px] leading-snug ${
+              tasa.dudosa ? "text-destructive" : "text-[var(--tela-texto-2)]"
             }`}
           >
             <TriangleAlert className="mt-px size-3.5 shrink-0" aria-hidden />
             <span>{tasa.aviso}</span>
           </p>
         )}
-        {/* Un default invisible es una trampa: el día que la tablet esté mal
-         * configurada, el pedido sale con el IVA de otra plaza y nadie lo vio.
-         * Un default explicado es cortesía. */}
-        <p className="mt-1 max-w-[46ch] text-[11px] leading-snug text-muted-foreground">
-          Sale de esta tablet. Decide el IVA y la lista de precios.
-        </p>
 
         {cambiandoTablet && (
-          <div>
-            <div className="space-y-2.5 pt-3">
-              <CampoTexto
-                valor={filtroSucursal}
-                onCambio={setFiltroSucursal}
-                marcador="Buscar sucursal"
-                etiqueta="Buscar sucursal"
-              />
-              <ChipsOpcion
-                etiqueta="Sucursal"
-                valor={e.sucursal}
-                onElegir={(k) => setEncabezado({ sucursal: k })}
-                opciones={opcionesSucursal}
-              />
-              <ChipsOpcion
-                etiqueta="Lista de precios"
-                valor={e.lista}
-                onElegir={(k) => setEncabezado({ lista: k })}
-                opciones={LISTAS.map((l) => ({ clave: l, etiqueta: l }))}
-              />
-            </div>
+          <div className="space-y-2.5 pt-3 text-left">
+            <p className="text-center text-[11px] text-[var(--tela-texto-2)]">
+              Sale de esta tablet. Decide el IVA y la lista de precios.
+            </p>
+            <CampoTexto
+              valor={filtroSucursal}
+              onCambio={setFiltroSucursal}
+              marcador="Buscar sucursal"
+              etiqueta="Buscar sucursal"
+            />
+            <ChipsOpcion
+              etiqueta="Sucursal"
+              valor={e.sucursal}
+              onElegir={(k) => setEncabezado({ sucursal: k })}
+              opciones={opcionesSucursal}
+            />
+            <ChipsOpcion
+              etiqueta="Lista de precios"
+              valor={e.lista}
+              onElegir={(k) => setEncabezado({ lista: k })}
+              opciones={LISTAS.map((l) => ({ clave: l, etiqueta: l }))}
+            />
           </div>
         )}
       </section>
-
-      {/* ── Seguir · el avance es un gesto ────────────────────────────────── */}
-      <div className="mt-5">
-        <button
-          type="button"
-          disabled={!listo}
-          onClick={() => {
-            if (listo) onListo();
-          }}
-          /* SIN `.cta-primario`, A PROPOSITO. Esa clase vive fuera de las capas
-           * de Tailwind, asi que le ganaba a `disabled:bg-muted` sin importar
-           * la especificidad: el boton apagado se seguia pintando navy y se
-           * leia como disponible. Un boton que parece vivo y no responde es
-           * peor que uno que se ve apagado. Los dos estados se escriben aqui,
-           * explicitos, y el que manda es el que se ve. */
-          className={`touch press inline-flex w-full items-center justify-center gap-2 rounded-2xl px-6 text-base font-bold ${
-            listo
-              ? "bg-primary text-primary-foreground shadow-[var(--shadow-glow)]"
-              : "cursor-not-allowed border border-border bg-muted text-muted-foreground"
-          }`}
-        >
-          Elegir prendas
-          <ArrowRight className="flecha size-5" strokeWidth={2.5} />
-        </button>
-        <p className="mt-2.5 text-center text-[11px] text-muted-foreground">
-          {!nombreOk
-            ? "Empieza por el nombre."
-            : !telOk
-              ? FALTA.tel
-              : factura === null
-                ? "Contesta si va a facturar."
-                : factura && !fiscalOk
-                  ? FALTA.fiscal
-                  : !correoOk
-                    ? "Arregla el correo o déjalo en blanco."
-                    : estadoClave !== "ok"
-                      ? "Falta la clave con la que queda registrado."
-                      : "Todo listo."}
-        </p>
-      </div>
     </div>
   );
 }
@@ -972,18 +1012,19 @@ function Control({
         </div>
       )}
       {/* El "Seguir" existe donde el sistema NO puede saber que el dato ya
-       * está completo —un nombre no tiene largo correcto—. Donde sí puede
-       * saberlo, poner el botón es cobrar un toque por nada. */}
+       * está completo —un nombre no tiene largo correcto—. */}
       {!sinSeguir && (
-        <button
-          type="button"
-          onClick={onSeguir}
-          className={`touch press mt-2.5 w-full rounded-xl border-2 text-[15px] font-bold ${
-            puede ? "border-azure bg-azure-soft text-navy" : "border-input bg-card text-foreground"
-          }`}
-        >
-          Seguir
-        </button>
+        <div className="mt-4 flex justify-center">
+          <button
+            type="button"
+            onClick={onSeguir}
+            className="tela-boton-hilo min-w-[12rem]"
+            data-variante={puede ? undefined : "suave"}
+          >
+            Seguir
+            <ArrowRight className="size-5" strokeWidth={2.5} aria-hidden />
+          </button>
+        </div>
       )}
     </div>
   );

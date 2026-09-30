@@ -71,7 +71,7 @@ export function Consentimiento({
 
   return (
     <section className="surface mt-5 rounded-2xl px-4 py-4">
-      <h3 className="flex items-center gap-1.5 text-[11px] font-bold tracking-[0.14em] text-primary uppercase">
+      <h3 className="flex items-center gap-1.5 text-[13px] font-semibold text-primary">
         <ScrollText className="size-3.5" />
         {consentimiento.titulo}
       </h3>

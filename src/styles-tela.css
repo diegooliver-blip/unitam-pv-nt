@@ -1,0 +1,757 @@
+/* EL PEDIDO SE COSE · el mundo del rediseño inmersivo.
+ *
+ * Todo color sale de packages/design-system/tokens.css (navy, azure,
+ * brand-*, success, warning); los intermedios se mezclan con color-mix, no se
+ * inventan. Los componentes viven en src/components/tela/ y solo usan las
+ * clases `tela-*` de aquí. Cada animación tiene su versión quieta al final.
+ */
+
+:root {
+  --tela-fondo: var(--color-neutral-0);
+  --tela-navy: var(--color-unitam-navy);
+  --tela-tinta: var(--color-unitam-navy-ink);
+  --tela-azure: var(--color-unitam-azure);
+  --tela-azure-suave: color-mix(in oklab, var(--color-unitam-azure) 14%, var(--color-neutral-0));
+  --tela-navy-suave: color-mix(in oklab, var(--color-unitam-navy) 8%, var(--color-neutral-0));
+  --tela-texto-2: color-mix(in oklab, var(--color-unitam-navy) 72%, var(--color-neutral-0));
+  --tela-borde: color-mix(in oklab, var(--color-unitam-navy) 14%, var(--color-neutral-0));
+  --tela-papel: color-mix(in oklab, var(--color-brand-50) 60%, var(--color-neutral-0));
+  --tela-papel-borde: color-mix(in oklab, var(--color-brand-200) 70%, var(--color-neutral-0));
+  --tela-exito: var(--color-success-500);
+  --tela-aviso: var(--color-warning-500);
+
+  --tela-radio-s: 10px;
+  --tela-radio-m: 18px;
+  --tela-radio-l: 28px;
+  --tela-radio-burbuja: 999px;
+
+  /* Sombras por capas, teñidas del navy de marca (no gris neutro). */
+  --tela-sombra-1:
+    0 1px 2px color-mix(in oklab, var(--color-unitam-navy) 10%, transparent),
+    0 2px 6px color-mix(in oklab, var(--color-unitam-navy) 6%, transparent);
+  --tela-sombra-2:
+    0 2px 4px color-mix(in oklab, var(--color-unitam-navy) 8%, transparent),
+    0 10px 24px color-mix(in oklab, var(--color-unitam-navy) 10%, transparent),
+    0 24px 48px -12px color-mix(in oklab, var(--color-unitam-navy) 14%, transparent);
+  --tela-sombra-3:
+    0 4px 8px color-mix(in oklab, var(--color-unitam-navy) 10%, transparent),
+    0 18px 36px color-mix(in oklab, var(--color-unitam-navy) 14%, transparent),
+    0 40px 80px -20px color-mix(in oklab, var(--color-unitam-navy) 22%, transparent);
+
+  --tela-letra-pregunta: var(--font-family-display);
+  --tela-letra-trabajo: "Geist", ui-sans-serif, system-ui, sans-serif;
+  --tela-ease: var(--ease-out-expo);
+  --tela-escena-ms: 620ms;
+}
+
+/* ---- Superficie ---- */
+.tela-mundo {
+  position: relative;
+  min-height: 100dvh;
+  background: var(--tela-fondo);
+  color: var(--tela-tinta);
+  font-family: var(--tela-letra-trabajo);
+  isolation: isolate;
+}
+.tela-mundo ::selection {
+  background: var(--tela-azure-suave);
+  color: var(--tela-tinta);
+}
+.tela-mundo :focus-visible {
+  outline: 3px solid var(--tela-azure);
+  outline-offset: 4px;
+}
+
+.tela-viva {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  /* La trama de la tela, sin imagen: una sarga (diagonal suave, como la
+   * gabardina de un uniforme) sobre urdimbre y trama de hilos desiguales
+   * —un hilo grueso, uno fino, separación que no se repite a 5 px— para que
+   * se lea como tejido y no como papel milimétrico. Fondo estático: se pinta
+   * una vez; sin blur ni backdrop-filter. */
+  background-color: var(--tela-fondo);
+  background-image:
+    repeating-linear-gradient(
+      63deg,
+      color-mix(in oklab, var(--tela-navy) 3%, transparent) 0 1.5px,
+      transparent 1.5px 4px,
+      color-mix(in oklab, var(--tela-navy) 1.5%, transparent) 4px 5px,
+      transparent 5px 9px
+    ),
+    repeating-linear-gradient(
+      0deg,
+      color-mix(in oklab, var(--tela-navy) 2%, transparent) 0 1px,
+      transparent 1px 4px,
+      color-mix(in oklab, var(--tela-navy) 1.2%, transparent) 4px 4.6px,
+      transparent 4.6px 11px
+    ),
+    repeating-linear-gradient(
+      90deg,
+      color-mix(in oklab, var(--tela-navy) 1.4%, transparent) 0 0.8px,
+      transparent 0.8px 7px,
+      color-mix(in oklab, var(--tela-navy) 1%, transparent) 7px 8.2px,
+      transparent 8.2px 13px
+    );
+}
+.tela-viva canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* ---- Escena: el paso que sale y el que llega ---- */
+.tela-escena {
+  display: grid;
+  width: 100%;
+}
+.tela-escena__paso {
+  grid-area: 1 / 1;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  min-width: 0;
+}
+.tela-escena__paso[data-fase="entra"][data-direccion="adelante"] {
+  animation: tela-entra-der var(--tela-escena-ms) var(--tela-ease) both;
+}
+.tela-escena__paso[data-fase="entra"][data-direccion="atras"] {
+  animation: tela-entra-izq var(--tela-escena-ms) var(--tela-ease) both;
+}
+.tela-escena__paso[data-fase="sale"] {
+  pointer-events: none;
+}
+.tela-escena__paso[data-fase="sale"][data-direccion="adelante"] {
+  animation: tela-sale-izq calc(var(--tela-escena-ms) * 0.8) var(--tela-ease) both;
+}
+.tela-escena__paso[data-fase="sale"][data-direccion="atras"] {
+  animation: tela-sale-der calc(var(--tela-escena-ms) * 0.8) var(--tela-ease) both;
+}
+/* Ya quieto: sin transform residual (un fill-mode pegado rompería los
+ * `position: fixed` de adentro; ver SobreLaPantalla.tsx). */
+.tela-escena__paso[data-fase="quieto"] {
+  animation: none;
+  transform: none;
+}
+@keyframes tela-entra-der {
+  from {
+    opacity: 0;
+    transform: translate3d(14vw, 0, 0) scale(0.97);
+  }
+}
+@keyframes tela-entra-izq {
+  from {
+    opacity: 0;
+    transform: translate3d(-14vw, 0, 0) scale(0.97);
+  }
+}
+@keyframes tela-sale-izq {
+  to {
+    opacity: 0;
+    transform: translate3d(-18vw, 0, 0) scale(0.96);
+  }
+}
+@keyframes tela-sale-der {
+  to {
+    opacity: 0;
+    transform: translate3d(18vw, 0, 0) scale(0.96);
+  }
+}
+
+/* ---- Pregunta ---- */
+.tela-pregunta {
+  display: grid;
+  gap: 14px;
+  text-align: center;
+  justify-items: center;
+}
+.tela-pregunta__texto {
+  margin: 0;
+  font-family: var(--tela-letra-pregunta);
+  font-weight: 600;
+  font-size: clamp(2.2rem, 1.2rem + 3.4vw, 4.2rem);
+  line-height: 1.08;
+  letter-spacing: -0.02em;
+  color: var(--tela-tinta);
+  text-wrap: balance;
+  max-width: 18ch;
+}
+.tela-pregunta__palabra {
+  display: inline-block;
+  animation: tela-palabra 700ms var(--tela-ease) both;
+  animation-delay: calc(var(--i, 0) * 55ms + 120ms);
+}
+@keyframes tela-palabra {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 0.45em, 0);
+    filter: blur(6px);
+  }
+}
+.tela-pregunta__ayuda {
+  margin: 0;
+  max-width: 52ch;
+  font-size: 1.125rem;
+  line-height: 1.5;
+  color: var(--tela-texto-2);
+  text-wrap: pretty;
+  animation: tela-aparece 600ms var(--tela-ease) both;
+  animation-delay: calc(var(--palabras, 4) * 55ms + 260ms);
+}
+@keyframes tela-aparece {
+  from {
+    opacity: 0;
+  }
+}
+
+/* ---- Burbuja de opción ---- */
+.tela-burbujas {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: clamp(20px, 4vw, 48px);
+}
+.tela-burbuja {
+  --inclina-x: 0deg;
+  --inclina-y: 0deg;
+  position: relative;
+  appearance: none;
+  border: 0;
+  padding: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  border-radius: var(--tela-radio-l);
+  /* Fuera de una pantalla de pregunta el bamboleo da dos vueltas y descansa
+   * (0 % y 100 % del keyframe son la pose quieta). */
+  animation: tela-bamboleo 6.5s ease-in-out 2;
+  animation-delay: calc(var(--desfase, 0) * -1.9s);
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.tela-escena__paso:has(.tela-pregunta) .tela-burbuja {
+  animation-iteration-count: infinite;
+}
+/* La que se está por tocar se queda quieta: no se le escapa al dedo. */
+.tela-burbuja:hover,
+.tela-burbuja:focus-visible,
+.tela-burbuja:focus-within {
+  animation-play-state: paused;
+}
+.tela-burbuja__cuerpo {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 56px;
+  padding: 12px 24px;
+  border-radius: inherit;
+  background: var(--tela-fondo);
+  border: 1.5px solid var(--tela-borde);
+  box-shadow: var(--tela-sombra-2);
+  transform: perspective(700px) rotateX(var(--inclina-x)) rotateY(var(--inclina-y));
+  transition:
+    transform 260ms var(--tela-ease),
+    box-shadow 260ms var(--tela-ease),
+    border-color 200ms var(--tela-ease),
+    background-color 200ms var(--tela-ease);
+  text-align: left;
+}
+.tela-burbuja[data-tamano="grande"] .tela-burbuja__cuerpo {
+  flex-direction: column;
+  justify-content: center;
+  gap: 12px;
+  /* Redonda de verdad: el alto sigue al ancho (≥ 236 px, flujo:17 pide
+   * > 200) y crece si el texto no cabe. */
+  width: clamp(236px, 27vw, 290px);
+  aspect-ratio: 1;
+  padding: 28px 24px;
+  border-radius: 44% 56% 52% 48% / 48% 44% 56% 52%;
+  text-align: center;
+}
+.tela-burbuja__icono {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 999px;
+  background: var(--tela-azure-suave);
+  color: var(--tela-azure);
+}
+.tela-burbuja[data-tamano="grande"] .tela-burbuja__icono {
+  width: 64px;
+  height: 64px;
+}
+.tela-burbuja__texto {
+  display: grid;
+  gap: 4px;
+}
+.tela-burbuja__etiqueta {
+  font-size: 1.25rem;
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--tela-tinta);
+}
+.tela-burbuja[data-tamano="grande"] .tela-burbuja__etiqueta {
+  font-size: 1.5rem;
+}
+.tela-burbuja__sub {
+  font-size: 0.95rem;
+  line-height: 1.35;
+  color: var(--tela-texto-2);
+}
+@media (hover: hover) {
+  .tela-burbuja:hover .tela-burbuja__cuerpo {
+    border-color: color-mix(in oklab, var(--tela-azure) 55%, var(--tela-fondo));
+    box-shadow: var(--tela-sombra-3);
+  }
+}
+.tela-burbuja:focus-visible {
+  outline: none;
+}
+.tela-burbuja:focus-visible .tela-burbuja__cuerpo {
+  outline: 3px solid var(--tela-azure);
+  outline-offset: 5px;
+}
+.tela-burbuja:active .tela-burbuja__cuerpo,
+.tela-burbuja[data-estado="hundida"] .tela-burbuja__cuerpo {
+  transform: perspective(700px) scale(0.95);
+  box-shadow: var(--tela-sombra-1);
+  transition-duration: 110ms;
+}
+.tela-burbuja[data-estado="vuela"] {
+  animation: tela-vuelo 440ms cubic-bezier(0.5, 0, 0.75, 0) forwards;
+  pointer-events: none;
+}
+.tela-burbuja[data-estado="vuela"] .tela-burbuja__cuerpo {
+  background: var(--tela-navy);
+  border-color: var(--tela-navy);
+}
+.tela-burbuja[data-estado="vuela"] .tela-burbuja__etiqueta,
+.tela-burbuja[data-estado="vuela"] .tela-burbuja__sub {
+  color: var(--tela-fondo);
+}
+.tela-burbuja:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+  animation: none;
+}
+@keyframes tela-bamboleo {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+  33% {
+    transform: translate3d(0, -9px, 0) rotate(0.8deg);
+  }
+  66% {
+    transform: translate3d(0, 5px, 0) rotate(-0.6deg);
+  }
+}
+@keyframes tela-vuelo {
+  from {
+    transform: scale(0.95);
+    opacity: 1;
+  }
+  to {
+    transform: scale(1.6) translate3d(0, -4%, 0);
+    opacity: 0;
+  }
+}
+
+/* ---- Hilo del pedido y etiquetas colgantes ---- */
+.tela-hilo {
+  position: relative;
+  width: 100%;
+  min-height: 132px;
+  padding: 0 16px;
+}
+.tela-hilo__cuerda {
+  position: absolute;
+  inset: 18px 0 auto 0;
+  width: 100%;
+  height: 24px;
+  overflow: visible;
+  pointer-events: none;
+}
+.tela-hilo__etiquetas {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  gap: clamp(6px, 1.2vw, 16px);
+  margin: 0;
+  padding: 26px 0 0;
+  list-style: none;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.tela-hilo__vacio {
+  position: absolute;
+  top: 50px;
+  left: 0;
+  right: 0;
+  text-align: center;
+  font-size: 0.9rem;
+  color: var(--tela-texto-2);
+}
+.tela-etiqueta {
+  --giro: 0deg;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  flex: none;
+  appearance: none;
+  border: 0;
+  background: none;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  transform-origin: 50% 0;
+}
+.tela-etiqueta__cordon {
+  width: 1.5px;
+  height: 18px;
+  background: var(--tela-navy);
+  transform-origin: 50% 0;
+}
+.tela-etiqueta__papel {
+  position: relative;
+  display: grid;
+  gap: 2px;
+  min-width: 108px;
+  max-width: 172px;
+  min-height: 56px;
+  padding: 18px 14px 10px;
+  background: var(--tela-papel);
+  border: 1px solid var(--tela-papel-borde);
+  box-shadow: var(--tela-sombra-1);
+  text-align: left;
+  /* Etiqueta de papel: esquinas superiores cortadas. */
+  clip-path: polygon(14px 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 0 100%, 0 14px);
+  border-radius: 2px 2px var(--tela-radio-s) var(--tela-radio-s);
+}
+.tela-etiqueta__ojal {
+  position: absolute;
+  top: 5px;
+  left: 50%;
+  width: 9px;
+  height: 9px;
+  margin-left: -4.5px;
+  border-radius: 999px;
+  background: var(--tela-fondo);
+  box-shadow:
+    0 0 0 1.5px var(--tela-navy),
+    inset 0 1px 1px color-mix(in oklab, var(--tela-navy) 30%, transparent);
+}
+.tela-etiqueta__titulo {
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--tela-azure);
+}
+.tela-etiqueta__valor {
+  font-size: 0.95rem;
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--tela-tinta);
+  /* Dos renglones antes de recortar: «2 modelos · 3 pzas» se lee entero. */
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+.tela-etiqueta__ejemplo {
+  justify-self: start;
+  margin-top: 2px;
+  padding: 0 5px;
+  border: 1px dashed var(--tela-aviso);
+  border-radius: 4px;
+  font-size: 0.66rem;
+  font-weight: 600;
+  color: var(--color-estimado-text);
+  background: var(--color-estimado-bg);
+}
+@media (hover: hover) {
+  .tela-etiqueta:hover .tela-etiqueta__papel {
+    border-color: var(--tela-azure);
+  }
+}
+.tela-etiqueta:focus-visible {
+  outline: none;
+}
+.tela-etiqueta:focus-visible .tela-etiqueta__papel {
+  outline: 3px solid var(--tela-azure);
+  outline-offset: 3px;
+}
+.tela-etiqueta[data-nueva] {
+  /* Cae, se mece dos veces y se queda quieta (el balanceo termina en 0°,
+   * la misma pose que sin data-nueva: quitarlo no da salto). */
+  animation:
+    tela-cae 900ms var(--ease-spring) both,
+    tela-balanceo 1.4s ease-in-out 900ms 2;
+}
+.tela-etiqueta[data-nueva] .tela-etiqueta__cordon {
+  animation: tela-cordon 420ms var(--tela-ease) both;
+}
+.tela-etiqueta[data-nueva] .tela-etiqueta__papel::after {
+  /* La puntada que cose la etiqueta: una línea discontinua que se dibuja. */
+  content: "";
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: 5px;
+  height: 0;
+  border-top: 1.5px dashed var(--tela-azure);
+  transform-origin: 0 50%;
+  animation: tela-puntada 700ms var(--tela-ease) 300ms both;
+}
+@keyframes tela-balanceo {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  25% {
+    transform: rotate(1.6deg);
+  }
+  75% {
+    transform: rotate(-1.6deg);
+  }
+}
+@keyframes tela-cae {
+  0% {
+    transform: translate3d(0, -40px, 0) rotate(-10deg);
+    opacity: 0;
+  }
+  45% {
+    opacity: 1;
+  }
+  70% {
+    transform: rotate(5deg);
+  }
+  100% {
+    transform: rotate(0deg);
+  }
+}
+@keyframes tela-cordon {
+  from {
+    transform: scaleY(0);
+  }
+}
+@keyframes tela-puntada {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+    opacity: 0.8;
+  }
+}
+
+/* ---- Espera ---- */
+.tela-espera {
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  color: var(--tela-texto-2);
+}
+.tela-espera svg {
+  width: 220px;
+  height: 64px;
+  overflow: visible;
+}
+.tela-espera__hilo {
+  fill: none;
+  stroke: var(--tela-azure);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-dasharray: 10 8;
+  animation: tela-corre 900ms linear infinite;
+}
+.tela-espera__rastro {
+  fill: none;
+  stroke: var(--tela-borde);
+  stroke-width: 1.5;
+}
+.tela-espera__aguja-quieta {
+  display: none;
+}
+.tela-espera__texto {
+  font-size: 1.125rem;
+  font-weight: 500;
+  color: var(--tela-tinta);
+}
+.tela-espera__detalle {
+  font-size: 0.95rem;
+}
+@keyframes tela-corre {
+  to {
+    stroke-dashoffset: -18;
+  }
+}
+
+/* ---- Celebración ----
+ * Con folio a la vista (comprobante) el lienzo solo cubre la banda de
+ * arriba hasta la etiqueta del folio (su alto lo pone Celebracion.tsx): el
+ * folio, los montos y «Siguiente cliente» quedan siempre descubiertos. */
+.tela-celebracion {
+  position: fixed;
+  inset: 0 0 auto 0;
+  height: 100%;
+  z-index: 60;
+  pointer-events: none;
+}
+
+/* ---- Utilidades para las pantallas ---- */
+.tela-tarjeta {
+  background: var(--tela-papel);
+  border: 1px solid var(--tela-papel-borde);
+  border-radius: var(--tela-radio-m);
+  box-shadow: var(--tela-sombra-2);
+  padding: 20px 24px;
+}
+.tela-boton-hilo {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 56px;
+  padding: 0 28px;
+  border: 0;
+  border-radius: var(--tela-radio-burbuja);
+  background: var(--tela-navy);
+  color: var(--tela-fondo);
+  font: 600 1.125rem/1 var(--tela-letra-trabajo);
+  cursor: pointer;
+  box-shadow: var(--tela-sombra-2);
+  position: relative;
+  transition:
+    transform 160ms var(--tela-ease),
+    box-shadow 200ms var(--tela-ease),
+    background-color 200ms var(--tela-ease);
+}
+.tela-boton-hilo::after {
+  /* La puntada del botón: hilo azure corrido bajo el texto. */
+  content: "";
+  position: absolute;
+  left: 22px;
+  right: 22px;
+  bottom: 9px;
+  border-top: 1.5px dashed color-mix(in oklab, var(--tela-azure) 70%, var(--tela-fondo));
+  opacity: 0.7;
+}
+@media (hover: hover) {
+  .tela-boton-hilo:hover {
+    background: color-mix(in oklab, var(--tela-navy) 88%, var(--tela-azure));
+    box-shadow: var(--tela-sombra-3);
+  }
+}
+.tela-boton-hilo:active {
+  transform: scale(0.97);
+}
+.tela-boton-hilo:disabled {
+  cursor: not-allowed;
+  background: var(--tela-borde);
+  color: var(--tela-texto-2);
+  box-shadow: none;
+}
+.tela-boton-hilo[data-variante="suave"] {
+  background: var(--tela-fondo);
+  color: var(--tela-navy);
+  border: 1.5px solid var(--tela-borde);
+  box-shadow: var(--tela-sombra-1);
+}
+.tela-boton-hilo[data-variante="suave"]::after {
+  display: none;
+}
+.tela-campo {
+  width: 100%;
+  min-height: 64px;
+  padding: 0 22px;
+  border: 1.5px solid var(--tela-borde);
+  border-radius: var(--tela-radio-m);
+  background: var(--tela-fondo);
+  color: var(--tela-tinta);
+  font: 500 1.375rem/1.2 var(--tela-letra-trabajo);
+  caret-color: var(--tela-azure);
+  box-shadow: var(--tela-sombra-1);
+  transition:
+    border-color 180ms var(--tela-ease),
+    box-shadow 180ms var(--tela-ease);
+}
+.tela-campo::placeholder {
+  color: color-mix(in oklab, var(--tela-navy) 50%, var(--tela-fondo));
+}
+.tela-campo:focus {
+  outline: none;
+  border-color: var(--tela-azure);
+  box-shadow:
+    0 0 0 4px var(--tela-azure-suave),
+    var(--tela-sombra-2);
+}
+.tela-campo[aria-invalid="true"] {
+  border-color: var(--color-danger-500);
+}
+.tela-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 18px;
+  border: 1.5px solid var(--tela-borde);
+  border-radius: 999px;
+  background: var(--tela-fondo);
+  color: var(--tela-tinta);
+  font: 500 1rem/1 var(--tela-letra-trabajo);
+  cursor: pointer;
+  transition:
+    background-color 160ms var(--tela-ease),
+    border-color 160ms var(--tela-ease);
+}
+.tela-chip[aria-pressed="true"],
+.tela-chip[aria-checked="true"] {
+  background: var(--tela-navy);
+  border-color: var(--tela-navy);
+  color: var(--tela-fondo);
+}
+
+/* ---- Movimiento reducido: todo quieto, solo cambios de opacidad ---- */
+@media (prefers-reduced-motion: reduce) {
+  .tela-burbuja,
+  .tela-etiqueta,
+  .tela-etiqueta[data-nueva],
+  .tela-pregunta__palabra,
+  .tela-pregunta__ayuda,
+  .tela-espera__hilo {
+    animation: none !important;
+  }
+  .tela-escena__paso[data-fase="entra"] {
+    animation: tela-aparece 200ms linear both !important;
+  }
+  .tela-escena__paso[data-fase="sale"] {
+    animation: none !important;
+    opacity: 0;
+  }
+  .tela-etiqueta[data-nueva] .tela-etiqueta__cordon,
+  .tela-etiqueta[data-nueva] .tela-etiqueta__papel::after {
+    animation: none !important;
+  }
+  .tela-burbuja__cuerpo {
+    transform: none !important;
+  }
+  .tela-espera__aguja {
+    display: none;
+  }
+  .tela-espera__aguja-quieta {
+    display: inline;
+  }
+}

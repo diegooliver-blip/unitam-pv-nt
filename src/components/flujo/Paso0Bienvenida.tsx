@@ -1,25 +1,23 @@
-import { ArrowRight, RotateCcw, Store, Trash2, UserPlus, UserRoundCheck } from "lucide-react";
-import { SUCURSALES } from "@/lib/datos-reales";
+import { RotateCcw, Trash2, UserPlus, UserRoundCheck } from "lucide-react";
 import { usePedido } from "@/lib/pedido-erp";
 import { haceCuanto } from "@/lib/borrador";
+import { BurbujaOpcion, Pregunta } from "@/components/tela";
 
-/* Bienvenida · la pantalla con la que arranca la tablet, y el primer segundo
- * de la atención.
+/* Bienvenida · el primer viewport de «El pedido se cose».
  *
- * POR QUÉ EXISTE ANTES DEL PASO 1. El camino del cliente que ya está en la
- * base y el del que se captura por primera vez no son el mismo trabajo. El
- * registrado se resuelve escribiendo tres letras y tocando su nombre; el nuevo
- * hay que capturarlo con lo que el SAT exige. Preguntarlo aquí, con dos
- * blancos grandes, ahorra a la vendedora entrar a una pantalla y descubrir
- * después cuál de los dos caminos le tocaba.
+ * POR QUÉ EXISTE ANTES DEL PASO 1. El cliente que ya está en la base y el que
+ * se captura por primera vez no son el mismo trabajo: el registrado se
+ * resuelve con tres letras y un toque; el nuevo, con lo que pide el SAT.
+ * Preguntarlo aquí ahorra entrar a una pantalla y descubrir después cuál de
+ * los dos caminos tocaba.
  *
- * SIN ENTRADA ESCALONADA NI ORBE (C3, C14). Lo único que hay que tocar aquí
- * son las dos burbujas, y en el iPad de mostrador (1194×834) tienen que verse
- * sin bajar. Por eso no hay orbe, ni lema, ni párrafo de presentación, y la
- * pantalla aparece entera de una vez.
+ * UNA PREGUNTA, DOS BURBUJAS (contrato `.impeccable/surfaces/src-routes-
+ * index-tsx.md`, FIRST VIEWPORT). La pregunta en Playfair al centro y las dos
+ * respuestas flotando como burbujas grandes (≥ 216 px; `flujo:27` pide > 200).
+ * Al tocar, la burbuja «vuela» y SOLO ENTONCES se avanza (`BurbujaOpcion`).
+ * Nada más es tocable salvo el pedido a medias, que cuelga como etiqueta.
  *
- * Diseñada para dedo, no para cursor: cada burbuja mide 13 rem de alto como
- * mínimo y no hay nada más tocable en la pantalla.
+ * Aquí no se monta `TelaViva`: el fondo vivo lo pone el armazón.
  */
 
 export function Paso0Bienvenida({
@@ -27,172 +25,100 @@ export function Paso0Bienvenida({
   onRetomar,
 }: {
   onElegir: (modo: "registrado" | "nuevo") => void;
-  /* Se avisa si ese borrador traía un cliente YA REGISTRADO. Sin ese dato el
-   * flujo lo trataba como alta nueva, y el bloque de cliente —que en alta es
-   * una ficha que se cierra sola cuando ya está completa— rebotaba hacia
-   * adelante: al regresar con la flecha, la pantalla saltaba otra vez al
-   * bordado en vez de quedarse en el cliente. */
+  /* Se avisa si ese borrador traía un cliente YA REGISTRADO: sin ese dato el
+   * flujo lo trataba como alta nueva y el bloque de cliente rebotaba hacia
+   * adelante al regresar con la flecha. */
   onRetomar: (registrado: boolean) => void;
-  /* SIN ORBE (C3). El de 208 px empujaba «Ya es cliente» y «Es la primera
-   * vez» debajo del pliegue en el iPad. Sin hueco que medir, el umbral llega
-   * de inmediato (`Umbral.tsx`, «Sin destino medible»). Las dos props se
-   * siguen aceptando mientras `routes/index.tsx` las pase. */
+  /* Sin orbe (C3). Las dos props se siguen aceptando mientras
+   * `routes/index.tsx` las pase. */
   refOrbe?: React.Ref<HTMLSpanElement>;
   orbeEnCamino?: boolean;
 }) {
-  const { encabezado, borrador, retomarBorrador, descartarBorrador } = usePedido();
-  const suc = SUCURSALES.find((s) => s.clave === encabezado.sucursal);
+  const { borrador, retomarBorrador, descartarBorrador } = usePedido();
 
   return (
-    <div className="mx-auto w-full max-w-4xl">
-      <header className="flex flex-col items-center text-center">
-        <img
-          src="/logo-unitam.png"
-          alt="UNITAM Uniformes"
-          width={200}
-          height={64}
-          /* Sin invertir: esta pantalla es clara y el logo ya es navy sobre
-           * blanco, que es como esta hecho. El del encabezado si se invierte,
-           * pero solo cuando va sobre la escena oscura. */
-          /* Tres veces mas alto (44 px a 132), con `max-w-full` para que en una
-           * pantalla angosta encoja por ancho en vez de desbordarse: a 132 px
-           * de alto el logo mide unos 412 de ancho, mas que un telefono. */
-          className="h-[8.25rem] w-auto max-w-full object-contain"
-        />
-        <h1 className="mt-6 max-w-[17ch] font-display text-[2.1rem] leading-[1.08] font-semibold text-balance text-[var(--escena-texto)] sm:text-[3rem]">
-          <span className="font-marca">Hola,</span> vamos a levantar tu pedido
-        </h1>
-        {suc && (
-          <p className="vidrio mt-4 inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[11px] font-semibold text-[var(--escena-suave)]">
-            <Store className="size-3.5" />
-            Sucursal {suc.clave} · serie {suc.serie}
-          </p>
-        )}
-      </header>
+    <div className="relative mx-auto flex w-full max-w-4xl flex-col items-center px-4 pt-2 pb-6 text-center">
+      {/* La marca y la sucursal ya las pone el armazón (Header y pie): aquí
+       * no se repiten. */}
 
-      {/* Pedido a medias que quedó en esta tablet. No se restaura solo: el
-       * cliente que está enfrente puede no ser el de hace una hora, así que
-       * se pregunta. Retomarlo pide firmar otra vez, y eso es correcto: una
-       * firma aprueba un diseño que se vio, no uno que salió del disco. */}
+      {/* El pedido a medias que quedó en esta tablet. No se restaura solo: el
+       * cliente de enfrente puede no ser el de hace una hora. Cuelga del hilo
+       * como una etiqueta que se ofrece, no como una caja que interrumpe.
+       * Retomarlo pide firmar otra vez: la firma aprueba un diseño que se
+       * vio, no uno que salió del disco. */}
       {borrador && (
-        <section className="mt-6 rounded-2xl border border-[color-mix(in_oklab,var(--warning)_55%,transparent)] bg-[color-mix(in_oklab,var(--warning)_14%,transparent)] p-4 backdrop-blur">
-          <p className="text-[11px] font-bold tracking-[0.14em] text-[color-mix(in_oklab,var(--warning)_70%,white)] uppercase">
-            Quedó un pedido a medias
-          </p>
-          <p className="mt-1 text-sm text-[var(--escena-texto)]">
-            <span className="font-semibold">
+        <div className="tela-etiqueta mt-1 cursor-default" style={{ ["--i" as string]: 0 }}>
+          <span className="tela-etiqueta__cordon" aria-hidden="true" />
+          <div
+            role="group"
+            aria-label="Pedido a medias"
+            className="tela-etiqueta__papel"
+            style={{ maxWidth: "min(26rem, 88vw)", padding: "20px 18px 14px" }}
+          >
+            <span className="tela-etiqueta__ojal" aria-hidden="true" />
+            <span className="tela-etiqueta__titulo">Quedó un pedido a medias</span>
+            <span className="text-[0.95rem] font-semibold text-[var(--tela-tinta)]">
               {borrador.encabezado.cliente || "Sin cliente capturado"}
+              <span className="font-normal text-[var(--tela-texto-2)]">
+                {" · "}
+                {borrador.partidas.length} {borrador.partidas.length === 1 ? "partida" : "partidas"}
+                {" · "}
+                {haceCuanto(borrador.en)}
+              </span>
             </span>
-            {" · "}
-            {borrador.partidas.length} {borrador.partidas.length === 1 ? "partida" : "partidas"}
-            {" · guardado "}
-            {haceCuanto(borrador.en)}
-          </p>
-          <p className="mt-1 text-xs leading-relaxed text-[var(--escena-tenue)]">
-            Se guarda solo mientras se captura, por si la tablet se recarga o se cierra. Si lo
-            retomas habrá que volver a firmar: la firma aprueba un diseño que el cliente vio, y eso
-            se hace de nuevo.
-          </p>
-          <div className="mt-3 flex flex-wrap gap-2">
-            <button
-              type="button"
-              onClick={() => {
-                retomarBorrador();
-                onRetomar(borrador.encabezado.registrado);
-              }}
-              className="touch press inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-azure px-5 text-sm font-bold text-white"
-            >
-              <RotateCcw className="size-4" />
-              Retomar ese pedido
-            </button>
-            <button
-              type="button"
-              onClick={descartarBorrador}
-              className="touch press vidrio-tocable inline-flex items-center justify-center gap-2 rounded-xl px-4 text-sm font-bold text-[var(--escena-suave)]"
-            >
-              <Trash2 className="size-4" />
-              Descartarlo
-            </button>
+            <span className="text-xs leading-snug text-[var(--tela-texto-2)]">
+              Si lo retomas habrá que volver a firmar.
+            </span>
+            <span className="mt-2 flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  retomarBorrador();
+                  onRetomar(borrador.encabezado.registrado);
+                }}
+                className="tela-chip"
+                aria-pressed="true"
+              >
+                <RotateCcw className="size-4" aria-hidden />
+                Retomar ese pedido
+              </button>
+              <button type="button" onClick={descartarBorrador} className="tela-chip">
+                <Trash2 className="size-4" aria-hidden />
+                Descartarlo
+              </button>
+            </span>
           </div>
-        </section>
+        </div>
       )}
 
-      <div className="mt-7 grid gap-4 sm:grid-cols-2">
-        <Burbuja
-          icono={<UserRoundCheck className="size-8" strokeWidth={1.75} />}
-          titulo="Ya es cliente"
-          detalle="Tres letras de su nombre y trae su lista, su crédito y sus logotipos."
-          nota="El camino rápido"
-          principal
-          onClick={() => onElegir("registrado")}
+      <div className={borrador ? "mt-5" : "mt-[clamp(1rem,6vh,4rem)]"}>
+        <Pregunta id="pregunta-bienvenida" texto="¿Ya es cliente o es la primera vez?" />
+      </div>
+
+      <div
+        role="group"
+        aria-labelledby="pregunta-bienvenida"
+        className="tela-burbujas mt-[clamp(1.75rem,6vh,3.5rem)]"
+      >
+        <BurbujaOpcion
+          tamano="grande"
+          desfase={0}
+          icono={UserRoundCheck}
+          etiqueta="Ya es cliente"
+          subtitulo="Tres letras de su nombre y trae su lista y sus logotipos."
+          id="burbuja-registrado"
+          onElegir={() => onElegir("registrado")}
         />
-        <Burbuja
-          icono={<UserPlus className="size-8" strokeWidth={1.75} />}
-          titulo="Es la primera vez"
-          detalle="Sus datos y lo que pide el SAT, una sola vez."
-          nota="Se captura una vez"
-          onClick={() => onElegir("nuevo")}
+        <BurbujaOpcion
+          tamano="grande"
+          desfase={1}
+          icono={UserPlus}
+          etiqueta="Es la primera vez"
+          subtitulo="Cliente nuevo: sus datos, una sola vez."
+          id="burbuja-nuevo"
+          onElegir={() => onElegir("nuevo")}
         />
       </div>
     </div>
-  );
-}
-
-/** Blanco grande para dedo: todo el bloque es el botón. Sobre la escena es
- * vidrio, no tarjeta: una tarjeta blanca aquí sería un agujero en el fondo. */
-function Burbuja({
-  icono,
-  titulo,
-  detalle,
-  nota,
-  principal = false,
-  onClick,
-}: {
-  icono: React.ReactNode;
-  titulo: string;
-  detalle: string;
-  nota: string;
-  principal?: boolean;
-  onClick: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={`press-card vidrio-tocable group flex min-h-[13rem] flex-col items-start gap-3 rounded-2xl p-6 text-left ${
-        principal
-          ? "border-[color-mix(in_oklab,var(--escena-azure)_58%,transparent)] shadow-[0_28px_60px_-28px_color-mix(in_oklab,var(--escena-azure)_70%,transparent)]"
-          : ""
-      }`}
-    >
-      <span
-        className={`grid size-16 shrink-0 place-items-center rounded-2xl ${
-          principal
-            ? "bg-azure text-white"
-            : "bg-[var(--escena-velo-alto)] text-[var(--escena-texto)]"
-        }`}
-      >
-        {icono}
-      </span>
-      <span className="mt-1 block text-[10px] font-bold tracking-[0.16em] text-[color-mix(in_oklab,var(--escena-azure)_45%,white)] uppercase">
-        {nota}
-      </span>
-      <span className="block font-display text-2xl leading-tight font-semibold text-[var(--escena-texto)]">
-        {titulo}
-      </span>
-      <span className="block flex-1 text-sm leading-relaxed text-[var(--escena-suave)]">
-        {detalle}
-      </span>
-      <span
-        className={`mt-1 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl px-5 text-base font-bold ${
-          principal
-            ? "cta-escena"
-            : "border border-[var(--escena-linea)] text-[var(--escena-texto)]"
-        }`}
-      >
-        Empezar
-        <ArrowRight className="flecha size-5" strokeWidth={2.5} />
-      </span>
-    </button>
   );
 }

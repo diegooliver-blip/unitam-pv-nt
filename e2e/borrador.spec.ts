@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { cruzarUmbral, entrar } from "./entrar";
+import { entrar, cruzarUmbral, elegirCamino } from "./entrar";
 
 /* El borrador · que una recarga no borre el trabajo.
  *
@@ -19,25 +19,12 @@ import { cruzarUmbral, entrar } from "./entrar";
 async function elegirCliente(page: Page, nombre: string) {
   await page.getByRole("textbox", { name: /a nombre de qui/i }).fill(nombre);
   await page.locator("form").getByText(new RegExp(nombre, "i")).last().click();
-  await expect(page.getByRole("heading", { name: /qué lleva/i })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /qué (prendas )?lleva/i })).toBeVisible();
 }
 
 test("un pedido a medias sobrevive la recarga y se ofrece retomarlo", async ({ page }) => {
   await entrar(page);
-  /* EL TOQUE SE REINTENTA. El clic entra mientras React todavia hidrata: el
-   * boton ya existe en el HTML que sirve el servidor, asi que Playwright lo
-   * encuentra y lo oprime, pero aun no tiene manejador y el clic se pierde EN
-   * SILENCIO -y solo bajo carga, que es como se ve un flake y no un error-.
-   * Esperar el titulo de la bienvenida no sirve: ese titulo lo pinta el
-   * servidor y esta ahi desde el primer byte. Lo que si funciona es comprobar
-   * el EFECTO y reintentar; un clic de mas es inofensivo, uno de menos cuesta
-   * 45 segundos y una prueba roja que no lo esta. */
-  await expect(async () => {
-    await page.getByRole("button", { name: /ya es cliente/i }).click();
-    await expect(page.getByRole("button", { name: /es la primera vez/i })).toHaveCount(0, {
-      timeout: 2000,
-    });
-  }).toPass({ timeout: 20000 });
+  await elegirCamino(page, "registrado");
   await elegirCliente(page, "DIEGO CARTAGENA");
   await page.waitForTimeout(600); // el guardado va con cada cambio
 
@@ -60,20 +47,7 @@ test("un pedido a medias sobrevive la recarga y se ofrece retomarlo", async ({ p
 
 test("descartar el borrador lo borra de la tablet", async ({ page }) => {
   await entrar(page);
-  /* EL TOQUE SE REINTENTA. El clic entra mientras React todavia hidrata: el
-   * boton ya existe en el HTML que sirve el servidor, asi que Playwright lo
-   * encuentra y lo oprime, pero aun no tiene manejador y el clic se pierde EN
-   * SILENCIO -y solo bajo carga, que es como se ve un flake y no un error-.
-   * Esperar el titulo de la bienvenida no sirve: ese titulo lo pinta el
-   * servidor y esta ahi desde el primer byte. Lo que si funciona es comprobar
-   * el EFECTO y reintentar; un clic de mas es inofensivo, uno de menos cuesta
-   * 45 segundos y una prueba roja que no lo esta. */
-  await expect(async () => {
-    await page.getByRole("button", { name: /ya es cliente/i }).click();
-    await expect(page.getByRole("button", { name: /es la primera vez/i })).toHaveCount(0, {
-      timeout: 2000,
-    });
-  }).toPass({ timeout: 20000 });
+  await elegirCamino(page, "registrado");
   await elegirCliente(page, "DIEGO CARTAGENA");
   await page.waitForTimeout(600);
 

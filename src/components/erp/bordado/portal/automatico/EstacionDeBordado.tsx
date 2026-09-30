@@ -19,6 +19,9 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { Check, CircleAlert, FastForward, Minus } from "lucide-react";
 import "./automatico.css";
+import "../logotipo-tela.css";
+import { Celebracion } from "@/components/tela/Celebracion";
+import { Espera } from "@/components/tela/Espera";
 import {
   ORDEN_DE_ETAPAS,
   TEXTO_DE_ETAPA,
@@ -246,7 +249,7 @@ export function EstacionDeBordado({
 
   return (
     <section
-      className="ba-estacion"
+      className="ba-estacion lt-estacion"
       data-testid="estacion-de-bordado"
       data-fase={reconstruyendo ? "reconstruyendo" : final ? "listo" : faseId}
       aria-label="El sistema está preparando tu logotipo"
@@ -353,7 +356,23 @@ export function EstacionDeBordado({
           {titulo}
         </h2>
         <p className="ba-detalle">{detalle || " "}</p>
+        {/* La aguja de la casa acompaña la espera REAL: sólo mientras una
+         * etapa sigue corriendo; al terminar se va y llega el festejo. */}
+        {!final && (
+          <Espera
+            etapa={
+              reconstruyendo
+                ? "Reconstruyendo"
+                : `Paso ${Math.min(indice + 1, secuencia.length)} de ${secuencia.length} · ${TEXTO_DE_ETAPA[faseId].corto}`
+            }
+          />
+        )}
       </div>
+      <Celebracion
+        disparo={final && !huboFallo ? 1 : null}
+        motivo="logotipo"
+        mensaje="Tu logotipo quedó listo"
+      />
 
       <ol className="ba-tira" aria-label="Pasos">
         {secuencia.map((id, i) => {

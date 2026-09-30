@@ -67,7 +67,7 @@ export function PosicionesDelBordado({
       className="mb-4 rounded-2xl border border-border bg-card p-3 shadow-[var(--shadow-soft)]"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-[11px] font-bold tracking-[0.14em] text-muted-foreground uppercase">
+        <p className="text-[13px] font-semibold text-muted-foreground">
           {filas.length} posiciones · talla {talla}
         </p>
         <button

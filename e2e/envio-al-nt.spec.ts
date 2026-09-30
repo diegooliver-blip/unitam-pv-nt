@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { entrar, cobrarLoDeHoy, abrirTalla } from "./entrar";
+import { clienteNuevo, cobrarLoDeHoy, abrirTalla, irAlCierre } from "./entrar";
 
 /* EL PEDIDO LEVANTADO SE ARMA SOLO PARA EL NT.
  *
@@ -13,16 +13,7 @@ import { entrar, cobrarLoDeHoy, abrirTalla } from "./entrar";
 test("tras levantar el pedido, el envío al NT se arma solo y dice que no hay endpoint", async ({
   page,
 }) => {
-  await entrar(page);
-  await expect(async () => {
-    await page.getByRole("button", { name: /es la primera vez/i }).click();
-    await expect(page.getByRole("button", { name: /es la primera vez/i })).toHaveCount(0, {
-      timeout: 2000,
-    });
-  }).toPass({ timeout: 20000 });
-  await page.getByPlaceholder(/nombre, empresa/i).fill("CLIENTE DE PRUEBA");
-  await page.getByPlaceholder("833 123 4567").fill("8331234567");
-  await page.getByRole("button", { name: /venta de mostrador/i }).click();
+  await clienteNuevo(page, "CLIENTE DE PRUEBA");
 
   await page.locator("img[src*='/prendas/']").first().click();
   await (await abrirTalla(page)).fill("25");
@@ -30,9 +21,12 @@ test("tras levantar el pedido, el envío al NT se arma solo y dice que no hay en
   await page.getByText(/este pedido lleva bordado/i).click();
   await page.getByRole("button", { name: "Revisar y cerrar" }).click();
 
+  await irAlCierre(page, "entrega");
   await page.locator('input[type="date"]').fill("2026-12-24");
   await page.getByText(/el cliente aceptó esta fecha/i).click();
+  await irAlCierre(page, "cobro");
   await cobrarLoDeHoy(page);
+  await irAlCierre(page, "levantar");
   await page.getByRole("button", { name: "Levantar el pedido", exact: true }).click();
   await expect(page.getByRole("heading", { name: /pedido levantado/i })).toBeVisible();
 

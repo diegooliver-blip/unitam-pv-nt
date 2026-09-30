@@ -90,7 +90,7 @@ export function ElRecorte({
               />
             </div>
             <figcaption
-              className={`mt-1.5 text-center text-[11px] font-bold tracking-[0.1em] uppercase ${
+              className={`mt-1.5 text-center text-[13px] font-semibold ${
                 c.ok ? "text-success" : "text-muted-foreground"
               }`}
             >
@@ -157,7 +157,7 @@ export function EnLaPrenda({
       <div className="flex items-baseline justify-between gap-3">
         <Titulo>Así va a quedar</Titulo>
         <span
-          className="shrink-0 text-[10px] font-bold tracking-[0.12em] text-muted-foreground uppercase"
+          className="shrink-0 text-[12px] font-semibold text-muted-foreground"
           data-testid="posicion-de-la-previa"
         >
           {nombreDeLaPosicion}
@@ -260,9 +260,7 @@ export function ProcesoEnImagenes({ resultado }: { resultado: Resultado }) {
 
   return (
     <section className="rounded-2xl border border-border bg-background p-4">
-      <p className="text-[11px] font-bold tracking-[0.14em] text-muted-foreground uppercase">
-        Qué hizo el sistema
-      </p>
+      <p className="text-[13px] font-semibold text-muted-foreground">Qué hizo el sistema</p>
       <ol className="mt-3 flex items-start gap-1.5" data-testid="proceso-en-imagenes">
         {pasos.map((p, i) => (
           <li

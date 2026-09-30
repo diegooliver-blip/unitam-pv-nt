@@ -1,14 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import {
-  BadgeCheck,
-  History,
-  ImageOff,
-  Library,
-  QrCode,
-  Search,
-  Smartphone,
-  Upload,
-} from "lucide-react";
+import { BadgeCheck, History, ImageOff, Library, QrCode, Search, Upload } from "lucide-react";
 import { formatoMXN } from "@/lib/precios";
 import { cargoDigitalizacionConIva, guardarReciente, leerRecientes } from "@/lib/bordado";
 import { hayNombreParaBuscar, nombreDeLogo, urlArteLogo } from "@/lib/logos-norte-url";
@@ -19,6 +10,8 @@ import {
 } from "@/server/logotipos/catalogo";
 import { precargarDetector } from "@/lib/vector/detector-logotipo-navegador";
 import { ACCEPT_DE_ARCHIVO } from "@/lib/formato-para-el-erp";
+import { BurbujaOpcion } from "@/components/tela";
+import "./portal/logotipo-tela.css";
 
 /* ═══════════════════════════════════════════════════════════════════════════
  * ¿DE DÓNDE SALE EL LOGOTIPO? · la primera decisión del bordado
@@ -148,19 +141,22 @@ export function DeDondeSale({
   };
 
   const yaTiene = suyos !== null && suyos.length > 0;
+  const pregunta = "¿Cómo nos pasa su logotipo?";
 
   return (
     <div data-testid="de-donde-sale">
-      <p className="font-marca text-xl leading-tight font-semibold text-foreground sm:text-[26px]">
-        ¿De dónde sale el logotipo?
-      </p>
+      {/* SUBTÍTULO, NO SEGUNDA PREGUNTA: la pregunta en Playfair es la del
+       * paso («¿Qué va en …?»); esta es cómo se contesta. */}
+      <h3 className="font-[family-name:var(--tela-letra-trabajo)] text-[1.125rem] leading-snug font-semibold text-foreground">
+        {pregunta}
+      </h3>
 
       {/* ═══ CAMINO 1 · LOS QUE YA SON SUYOS ═══════════════════════════════
        * Primero porque es el más rápido: un toque, ya digitalizado, sin cargo
        * nuevo y con la puntada idéntica a la del pedido anterior. */}
       {suyos !== null && (
         <section className="mt-3.5">
-          <p className="flex items-center gap-1.5 text-[11px] font-bold tracking-[0.16em] uppercase">
+          <p className="flex items-center gap-1.5 text-[13px] font-semibold">
             <BadgeCheck
               className={`size-3.5 ${yaTiene ? "text-success" : "text-muted-foreground"}`}
               aria-hidden
@@ -225,69 +221,47 @@ export function DeDondeSale({
         </section>
       )}
 
-      {/* ═══ CAMINO 2 · EL ARTE QUE TRAE ═══════════════════════════════════
-       * Dos tarjetas, no dos botones, y no pesan igual: el celular es por
-       * donde llega casi todo. */}
+      {/* ═══ CAMINO 2 · LAS TRES BURBUJAS ═══════════════════════════════════
+       * «El pedido se cose»: una sola pregunta y tres burbujas que flotan.
+       * No pesan igual: el celular va primero porque por ahí llega casi todo;
+       * «Del catálogo» abre el índice de la casa (plegado abajo) y «Subir
+       * archivo» abre el explorador de la tablet. Los testids de siempre
+       * (`abrir-qr`, `ver-indice`, `abrir-archivo`) viven en las burbujas. */}
       <section className="mt-5">
-        <p className="text-[11px] font-bold tracking-[0.16em] text-muted-foreground uppercase">
-          {yaTiene ? "O trae uno nuevo" : "El arte que trae el cliente"}
-        </p>
-        <div className="mt-2.5 grid gap-2.5 sm:grid-cols-[1.35fr_1fr]">
-          {/* LA RUTA PRINCIPAL. Navy, que es lo que el sistema de diseño
-           * reserva para «por aquí vas», y el único borde que destella. */}
-          <button
-            type="button"
-            onClick={onDelCelular}
+        <div className="tela-burbujas lt-burbujas" role="group" aria-label={pregunta}>
+          <BurbujaOpcion
             data-testid="abrir-qr"
-            className="tarjeta-invita borde-destella press relative flex items-center gap-4 overflow-hidden rounded-2xl bg-navy px-4 py-4 text-left shadow-[var(--shadow-glow)]"
-          >
-            <span
-              aria-hidden
-              className="grid size-14 shrink-0 place-items-center rounded-xl bg-white/12 text-white"
-            >
-              <QrCode className="size-7" />
-            </span>
-            <span className="min-w-0 flex-1">
-              <span className="flex items-center gap-1.5">
-                <Smartphone className="size-3.5 text-white/70" aria-hidden />
-                <span className="text-[10px] font-bold tracking-[0.16em] text-white/70 uppercase">
-                  Lo más rápido
-                </span>
-              </span>
-              <span className="mt-0.5 block font-marca text-[19px] leading-tight font-semibold text-white">
-                Del celular del cliente
-              </span>
-              <span className="mt-0.5 block text-[13px] leading-snug text-white/75">
-                Sale un código, el cliente le apunta la cámara y su logotipo aparece aquí solo.
-              </span>
-            </span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => archivo.current?.click()}
+            icono={QrCode}
+            etiqueta="Desde su celular (QR)"
+            subtitulo="Le apunta la cámara y llega solo"
+            desfase={0}
+            onElegir={onDelCelular}
+          />
+          <BurbujaOpcion
+            data-testid="ver-indice"
+            icono={Library}
+            etiqueta="Del catálogo"
+            subtitulo={
+              recientes.length > 0
+                ? `Índice de UNITAM · ${recientes.length} reciente${recientes.length > 1 ? "s" : ""}`
+                : "Índice de UNITAM, por nombre o clave"
+            }
+            aria-expanded={verIndice}
+            desfase={1}
+            onElegir={() => setVerIndice((v) => !v)}
+          />
+          <BurbujaOpcion
             data-testid="abrir-archivo"
-            className="tarjeta-invita press flex items-center gap-3.5 rounded-2xl border-2 border-border bg-card px-4 py-4 text-left"
-          >
-            <span
-              aria-hidden
-              className="grid size-14 shrink-0 place-items-center rounded-xl bg-secondary text-muted-foreground"
-            >
-              <Upload className="size-6" />
-            </span>
-            <span className="min-w-0 flex-1">
-              <span className="block font-marca text-[19px] leading-tight font-semibold text-foreground">
-                De esta tablet
-              </span>
-              <span className="mt-0.5 block text-[13px] leading-snug text-muted-foreground">
-                Si el archivo ya está aquí o llegó por correo.
-              </span>
-            </span>
-          </button>
+            icono={Upload}
+            etiqueta="Subir archivo"
+            subtitulo="Si ya está en esta tablet o llegó por correo"
+            desfase={2}
+            onElegir={() => archivo.current?.click()}
+          />
         </div>
 
         {/* EL CARGO, ANTES DE ELEGIR Y NO DESPUÉS. */}
-        <p className="mt-2.5 flex gap-2.5 rounded-xl border border-border border-l-[5px] border-l-azure bg-azure-soft px-3.5 py-2.5 text-[13px] leading-relaxed font-medium text-foreground">
+        <p className="mt-2.5 flex gap-2.5 rounded-xl border border-dashed border-[var(--tela-azure)] bg-azure-soft px-3.5 py-2.5 text-[13px] leading-relaxed font-medium text-foreground">
           <span>
             Un logotipo nuevo lleva{" "}
             <b className="tabular-nums">{formatoMXN(cargoDigitalizacionConIva(sucursal))}</b> de
@@ -320,27 +294,11 @@ export function DeDondeSale({
         )}
       </section>
 
-      {/* ═══ CAMINO 3 · EL ÍNDICE DE LA CASA ═══════════════════════════════
+      {/* ═══ CAMINO 3 · EL ÍNDICE DE LA CASA (lo abre «Del catálogo») ═══════
        * Cerrado. Es el camino de quien ya sabe la clave, no el de quien está
        * empezando: tenerlo abierto ponía un campo de texto vacío como primera
        * cosa de la pantalla. */}
       <section className="mt-5">
-        <button
-          type="button"
-          onClick={() => setVerIndice((v) => !v)}
-          aria-expanded={verIndice}
-          data-testid="ver-indice"
-          className="press inline-flex min-h-11 items-center gap-2 rounded-xl border border-border bg-card px-3.5 text-[13px] font-bold text-foreground"
-        >
-          <Library className="size-4 text-muted-foreground" aria-hidden />
-          {verIndice ? "Cerrar el índice de UNITAM" : "Buscar en el índice de UNITAM"}
-          {recientes.length > 0 && !verIndice && (
-            <span className="rounded-md bg-secondary px-1.5 py-0.5 font-mono text-[11px] font-bold text-muted-foreground">
-              {recientes.length} reciente{recientes.length > 1 ? "s" : ""}
-            </span>
-          )}
-        </button>
-
         <div className="disclose mt-2" data-abierto={verIndice}>
           <div>
             <label className="relative block">
@@ -359,7 +317,7 @@ export function DeDondeSale({
 
             {recientes.length > 0 && q.trim().length < 2 && (
               <div className="mt-2.5">
-                <p className="mb-1.5 flex items-center gap-1.5 text-[11px] font-bold tracking-[0.14em] text-muted-foreground uppercase">
+                <p className="mb-1.5 flex items-center gap-1.5 text-[13px] font-semibold text-muted-foreground">
                   <History className="size-3" aria-hidden />
                   Recientes en esta tablet
                 </p>

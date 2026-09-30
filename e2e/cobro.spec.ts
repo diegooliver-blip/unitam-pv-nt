@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { entrar, cobrarLoDeHoy, abrirTalla } from "./entrar";
+import { clienteNuevo, cobrarLoDeHoy, abrirTalla, irAlCierre } from "./entrar";
 
 /* R26 y R9 · Lo que se cobra hoy y la fecha acordada, en la pantalla real.
  *
@@ -8,24 +8,7 @@ import { entrar, cobrarLoDeHoy, abrirTalla } from "./entrar";
  */
 
 async function pedidoHastaElCierre(page: Page) {
-  await entrar(page);
-  /* EL TOQUE SE REINTENTA. El clic entra mientras React todavia hidrata: el
-   * boton ya existe en el HTML que sirve el servidor, asi que Playwright lo
-   * encuentra y lo oprime, pero aun no tiene manejador y el clic se pierde EN
-   * SILENCIO -y solo bajo carga, que es como se ve un flake y no un error-.
-   * Esperar el titulo de la bienvenida no sirve: ese titulo lo pinta el
-   * servidor y esta ahi desde el primer byte. Lo que si funciona es comprobar
-   * el EFECTO y reintentar; un clic de mas es inofensivo, uno de menos cuesta
-   * 45 segundos y una prueba roja que no lo esta. */
-  await expect(async () => {
-    await page.getByRole("button", { name: /es la primera vez/i }).click();
-    await expect(page.getByRole("button", { name: /es la primera vez/i })).toHaveCount(0, {
-      timeout: 2000,
-    });
-  }).toPass({ timeout: 20000 });
-  await page.getByPlaceholder(/nombre, empresa/i).fill("CLIENTE DE PRUEBA");
-  await page.getByPlaceholder("833 123 4567").fill("8331234567");
-  await page.getByRole("button", { name: /venta de mostrador/i }).click();
+  await clienteNuevo(page, "CLIENTE DE PRUEBA");
 
   // Primera prenda del catalogo, con piezas suficientes para pasar el umbral.
   await page.locator("img[src*='/prendas/']").first().click();
@@ -47,6 +30,7 @@ async function pedidoHastaElCierre(page: Page) {
 test("el cobro de hoy se calcula con el umbral real de $3,000", async ({ page }) => {
   await pedidoHastaElCierre(page);
 
+  await irAlCierre(page, "cobro");
   const seccion = page.getByText(/qué se cobra hoy/i);
   await expect(seccion).toBeVisible();
   // El umbral real tiene que estar dicho en pantalla, no escondido en el codigo.
@@ -56,6 +40,7 @@ test("el cobro de hoy se calcula con el umbral real de $3,000", async ({ page })
 test("una fecha de entrega sin conformidad del cliente se avisa", async ({ page }) => {
   await pedidoHastaElCierre(page);
 
+  await irAlCierre(page, "entrega");
   await page.locator('input[type="date"]').fill("2026-12-24");
   // Sin marcar la conformidad, la plataforma lo dice y explica por que importa.
   // El aviso sale en el paso 4 y tambien en el checklist de cierre: basta uno.
@@ -69,9 +54,12 @@ test("una fecha de entrega sin conformidad del cliente se avisa", async ({ page 
 test("el documento que el cliente se lleva sale completo al imprimir", async ({ page }) => {
   await pedidoHastaElCierre(page);
 
+  await irAlCierre(page, "entrega");
   await page.locator('input[type="date"]').fill("2026-12-24");
   await page.getByText(/el cliente aceptó esta fecha/i).click();
+  await irAlCierre(page, "cobro");
   await cobrarLoDeHoy(page);
+  await irAlCierre(page, "levantar");
   await page.getByRole("button", { name: "Levantar el pedido", exact: true }).click();
   await expect(page.getByRole("heading", { name: /pedido levantado/i })).toBeVisible();
 
@@ -96,6 +84,7 @@ test("el documento que el cliente se lleva sale completo al imprimir", async ({ 
 test("si el pedido todavía no se puede levantar, se ofrece cotización", async ({ page }) => {
   await pedidoHastaElCierre(page);
 
+  await irAlCierre(page, "levantar");
   // Sin anticipo capturado, el pedido no se levanta pero la cotizacion si.
   await expect(page.getByText(/todavía no es pedido, pero sí es cotización/i)).toBeVisible();
   await expect(page.getByText(/no pide anticipo ni fecha/i)).toBeVisible();
@@ -108,11 +97,13 @@ test("si el pedido todavía no se puede levantar, se ofrece cotización", async 
 test("un envío a domicilio sin dirección completa no se puede levantar", async ({ page }) => {
   await pedidoHastaElCierre(page);
 
+  await irAlCierre(page, "entrega");
   await page.getByRole("button", { name: /envío a domicilio/i }).click();
   // Con la direccion en blanco, el pedido se frena y se dice que falta.
   // Sale en el bloque de la direccion y tambien en el checklist de cierre.
   await expect(page.getByText(/para mandarlo a domicilio falta/i).first()).toBeVisible();
   await expect(page.getByText(/se va y regresa/i).first()).toBeVisible();
+  await irAlCierre(page, "levantar");
   await expect(
     page.getByRole("button", { name: "Levantar el pedido", exact: true }),
   ).toBeDisabled();

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Image as IconoImagen, Sparkles, TriangleAlert, Wand2, X } from "lucide-react";
+import { Image as IconoImagen, TriangleAlert, Wand2, X } from "lucide-react";
 import { motivoNoSePudoLeer } from "@/lib/formato-para-el-erp";
 import { genericoDeSku, posicionesDeLaPrenda } from "@/lib/posiciones-de-la-prenda";
 import { formatoMXN, listaValida } from "@/lib/precios";
@@ -850,9 +850,8 @@ export function Logo({
               setHilos(true);
             }}
             data-testid="abrir-hilos"
-            className="touch press cta-primario mt-2 inline-flex w-full items-center justify-center gap-2 rounded-xl py-3 text-sm font-bold text-primary-foreground"
+            className="tela-boton-hilo mt-2 w-full"
           >
-            <Sparkles className="size-4" />
             Ajustar logotipo
           </button>
         )}
@@ -892,9 +891,7 @@ export function Logo({
           >
             <header className="flex shrink-0 items-start justify-between gap-3">
               <div className="min-w-0">
-                <p className="text-[11px] font-bold tracking-[0.16em] text-azure uppercase">
-                  Ajuste del bordado
-                </p>
+                <p className="text-[13px] font-semibold text-azure">Ajuste del bordado</p>
                 <p className="truncate text-[13px] font-semibold text-foreground">
                   {nombreDeLogo(el.logo, el.logoNombre, "Arte del cliente")}
                 </p>

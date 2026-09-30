@@ -1,0 +1,318 @@
+/* El cierre en la tela · «El pedido se cose».
+ * Cada sub-paso cabe en la pantalla: la pregunta arriba, el cuerpo en medio
+ * (si una lista es larga, se recorre DENTRO del cuerpo, nunca la página) y el
+ * botón-hilo abajo. Solo tokens --tela-*; movimiento solo transform/opacity. */
+
+.cierre-tela {
+  --cierre-alto: calc(100dvh - 250px);
+  color: var(--tela-tinta);
+  font-family: var(--tela-letra-trabajo);
+}
+/* En vertical el hilo del pedido del armazón cuelga más abajo. */
+@media (orientation: portrait) {
+  .cierre-tela {
+    --cierre-alto: calc(100dvh - 400px);
+  }
+}
+
+.cierre-tela__cabeza {
+  display: flex;
+  justify-content: center;
+}
+
+/* Las etiquetas del cierre: papel chico con ojal y puntada azure. No llevan
+ * cordón propio: el único hilo es el del pedido, arriba en el armazón. */
+.cierre-tela__hilo {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.cierre-tela__etiqueta {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--tela-papel-borde);
+  border-radius: var(--tela-radio-s);
+  background: var(--tela-papel);
+  color: var(--tela-texto-2);
+  font: 500 0.875rem/1 var(--tela-letra-trabajo);
+  cursor: pointer;
+  transition:
+    color 200ms var(--tela-ease),
+    border-color 200ms var(--tela-ease);
+}
+.cierre-tela__etiqueta::after {
+  /* La puntada: aparece bajo la etiqueta viva. */
+  content: "";
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: 7px;
+  border-top: 1.5px dashed var(--tela-azure);
+  opacity: 0;
+  transform: scaleX(0.4);
+  transition:
+    opacity 200ms var(--tela-ease),
+    transform 240ms var(--tela-ease);
+}
+.cierre-tela__etiqueta[aria-current="step"] {
+  border-color: var(--tela-navy);
+  color: var(--tela-navy);
+  font-weight: 600;
+}
+.cierre-tela__etiqueta[aria-current="step"]::after {
+  opacity: 1;
+  transform: scaleX(1);
+}
+.cierre-tela__etiqueta[data-hecho] {
+  color: var(--tela-navy);
+}
+.cierre-tela__ojal {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  border: 1.5px solid currentColor;
+  opacity: 0.55;
+}
+.cierre-tela__etiqueta[data-hecho] .cierre-tela__ojal {
+  background: var(--tela-azure);
+  border-color: var(--tela-azure);
+  opacity: 1;
+}
+.cierre-tela__etiqueta:focus-visible {
+  outline: 3px solid var(--tela-azure);
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .cierre-tela__etiqueta,
+  .cierre-tela__etiqueta::after {
+    transition: none;
+  }
+}
+
+.cierre-tela__escena {
+  margin-top: 12px;
+}
+.cierre-tela__paso {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  height: var(--cierre-alto);
+  min-height: 460px;
+}
+.cierre-tela__paso .tela-pregunta {
+  margin: 0;
+}
+.cierre-tela__cuerpo {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+}
+.cierre-tela__lista {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 2px 4px 8px;
+}
+
+/* El total grande. Fijo: los montos son del servidor y no se animan. */
+.cierre-tela__total {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 22px;
+  border: 1px solid var(--tela-papel-borde);
+  border-radius: var(--tela-radio-m);
+  background: var(--tela-papel);
+  box-shadow: var(--tela-sombra-2);
+}
+.cierre-tela__total span {
+  font: 500 0.9375rem/1 var(--tela-letra-trabajo);
+  color: var(--tela-texto-2);
+}
+.cierre-tela__total strong {
+  font: 600 clamp(2rem, 4vw, 2.75rem) / 1 var(--tela-letra-pregunta);
+  color: var(--tela-navy);
+}
+
+.cierre-tela__aviso {
+  margin: 0;
+  padding: 10px 14px;
+  border: 1px dashed var(--tela-aviso);
+  border-radius: var(--tela-radio-s);
+  background: color-mix(in oklab, var(--tela-aviso) 10%, var(--tela-fondo));
+  font-size: 0.8125rem;
+  line-height: 1.4;
+}
+.cierre-tela__aviso[data-tono="fuerte"] {
+  margin-top: 10px;
+  font-weight: 600;
+}
+
+.cierre-tela__mas > summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  font-weight: 700;
+  color: var(--tela-navy);
+}
+
+/* «Solo cotizar»: la salida discreta, sin competir con el botón-hilo. */
+.cierre-tela__cotizar {
+  padding: 14px 16px;
+  border: 1px dashed var(--tela-azure);
+  border-radius: var(--tela-radio-m);
+  background: var(--tela-azure-suave);
+}
+
+.cierre-tela__pie {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  padding-top: 4px;
+}
+
+/* El folio cosido: la etiqueta grande del comprobante. */
+.cierre-tela__folio {
+  position: relative;
+  display: inline-block;
+  margin-top: 12px;
+  padding: 18px 28px 16px;
+  border: 1px solid var(--tela-papel-borde);
+  border-radius: var(--tela-radio-m);
+  background: var(--tela-papel);
+  box-shadow: var(--tela-sombra-3);
+  transform: rotate(-1.5deg);
+}
+.cierre-tela__folio::before {
+  content: "";
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  width: 12px;
+  height: 12px;
+  margin-left: -6px;
+  border-radius: 999px;
+  border: 2px solid var(--tela-navy);
+  opacity: 0.5;
+}
+.cierre-tela__folio::after {
+  content: "";
+  position: absolute;
+  inset: 6px;
+  border: 1.5px dashed color-mix(in oklab, var(--tela-azure) 60%, var(--tela-fondo));
+  border-radius: calc(var(--tela-radio-m) - 4px);
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cierre-tela__etiqueta {
+    transition: none;
+  }
+}
+
+/* Comprobante levantado: recibo y lo de Diseño lado a lado en horizontal; la
+ * salida («Siguiente cliente») pegada al pie del momento, que es quien hace
+ * scroll, para que se vea sin bajar en ninguna orientación. */
+.comprobante-tela {
+  display: grid;
+  gap: 12px;
+  max-width: 32rem;
+}
+.comprobante-tela__recibo,
+.comprobante-tela__lado {
+  min-width: 0;
+}
+.comprobante-tela__lado > :first-child {
+  margin-top: 0;
+}
+@media (min-width: 960px) and (orientation: landscape) {
+  .comprobante-tela {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    column-gap: 32px;
+    align-items: start;
+    max-width: 64rem;
+  }
+  .comprobante-tela__acciones {
+    grid-column: 1 / -1;
+  }
+}
+.comprobante-tela__acciones {
+  position: sticky;
+  bottom: -12px;
+  z-index: 6;
+  margin-inline: -16px;
+  padding: 10px 16px 12px;
+  background: var(--tela-fondo);
+  border-top: 1.5px dashed color-mix(in oklab, var(--tela-azure) 45%, var(--tela-fondo));
+}
+
+/* En horizontal la pregunta del cierre se achica un poco: el cuerpo es lo que
+ * se lee en este momento. */
+@media (orientation: landscape) and (max-height: 900px) {
+  .cierre-tela__paso {
+    gap: 10px;
+  }
+  .cierre-tela__paso .tela-pregunta {
+    font-size: clamp(2rem, 4.2vw, 2.75rem);
+  }
+}
+
+/* Pedido · en horizontal, la lista de partidas a la izquierda con todo el
+ * alto (es el resumen largo que sí puede tener scroll propio) y el total y el
+ * interruptor a la derecha, siempre a la vista. */
+@media (min-width: 960px) and (orientation: landscape) {
+  .cierre-tela__cuerpo--pedido {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(260px, 320px);
+    grid-template-rows: auto auto minmax(0, 1fr);
+    grid-auto-flow: row dense;
+    align-content: stretch;
+    align-items: start;
+    column-gap: 20px;
+    row-gap: 10px;
+    overflow: hidden;
+  }
+  .cierre-tela__cuerpo--pedido > .cierre-tela__lista {
+    grid-column: 1;
+    grid-row: 1 / -1;
+    align-self: stretch;
+    min-height: 0;
+    overflow-y: auto;
+  }
+  .cierre-tela__cuerpo--pedido > :not(.cierre-tela__lista) {
+    grid-column: 2;
+  }
+  .cierre-tela__cuerpo--pedido > .cierre-tela__total {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  /* Firma · el consentimiento a la izquierda, el recuadro a la derecha. El
+   * botón de firmar se asienta abajo de su columna: sigue quedando DESPUÉS de
+   * la casilla, en la pantalla y en el orden. */
+  .cierre-tela__firma {
+    display: grid;
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+    gap: 16px;
+    align-items: end;
+  }
+  .cierre-tela__firma[data-firmando] {
+    align-items: start;
+  }
+  .cierre-tela__firma > section {
+    margin-top: 0;
+  }
+}

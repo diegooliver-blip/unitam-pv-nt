@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { entrar, abrirTalla } from "./entrar";
+import { clienteNuevo, abrirTalla } from "./entrar";
 
 /* Lo que pasa cuando el cliente sube su logotipo.
  *
@@ -15,24 +15,7 @@ test.beforeEach(() => {
 });
 
 async function hastaElPaso3(page: Page) {
-  await entrar(page);
-  /* EL TOQUE SE REINTENTA. El clic entra mientras React todavia hidrata: el
-   * boton ya existe en el HTML que sirve el servidor, asi que Playwright lo
-   * encuentra y lo oprime, pero aun no tiene manejador y el clic se pierde EN
-   * SILENCIO -y solo bajo carga, que es como se ve un flake y no un error-.
-   * Esperar el titulo de la bienvenida no sirve: ese titulo lo pinta el
-   * servidor y esta ahi desde el primer byte. Lo que si funciona es comprobar
-   * el EFECTO y reintentar; un clic de mas es inofensivo, uno de menos cuesta
-   * 45 segundos y una prueba roja que no lo esta. */
-  await expect(async () => {
-    await page.getByRole("button", { name: /es la primera vez/i }).click();
-    await expect(page.getByRole("button", { name: /es la primera vez/i })).toHaveCount(0, {
-      timeout: 2000,
-    });
-  }).toPass({ timeout: 20000 });
-  await page.getByPlaceholder(/nombre, empresa/i).fill("CLIENTE DE PRUEBA");
-  await page.getByPlaceholder("833 123 4567").fill("8331234567");
-  await page.getByRole("button", { name: /venta de mostrador/i }).click();
+  await clienteNuevo(page, "CLIENTE DE PRUEBA");
   /* SE ELIGE UN POLO A PROPOSITO, Y ESO ES NUEVO.
    *
    * Antes daba igual cual: el estudio del bordado montaba `modelo` con un Polo
@@ -217,7 +200,14 @@ test("la técnica que viene puesta es bordado dry action", async ({ page }) => {
    * siete manchas navy en la misma pantalla.
    *
    * `aria-pressed` es lo que de verdad hay que afirmar: es el estado, no su
-   * pintura, y no se rompe la próxima vez que cambie la paleta. */
+   * pintura, y no se rompe la próxima vez que cambie la paleta.
+   *
+   * La técnica vive plegada en «Más opciones» (rediseño): solo se abre el
+   * plegado para mirarla; la afirmación no cambia. */
+  await page
+    .getByText(/^Más opciones · tamaño, técnica y nota/)
+    .first()
+    .click();
   const elegida = page.getByRole("button", { name: "Bordado dry action", exact: true });
   await expect(elegida).toHaveAttribute("aria-pressed", "true");
 });
@@ -287,8 +277,8 @@ test("el detalle de los bordados vive al lado de RENO, con el pedido completo", 
 }) => {
   await hastaElPaso3(page);
   const detalle = page.getByTestId("detalle-bordados");
-  await expect(detalle).toBeVisible();
-  await expect(detalle).toContainText(/Todavía no hay ningún bordado/i);
+  /* Rediseño 2026-09-30: vacío no se pinta; con bordados, plegado. */
+  await expect(detalle).toHaveCount(0);
 
   await subirArte(page);
   await seguirDesdeElResultado(page);
@@ -548,16 +538,7 @@ test("una prenda sin posiciones en el catálogo lo dice antes de que nadie firme
    * para 18 de las 512 del catálogo. Con el SKU real, las otras 494 se quedan
    * sin posiciones propias, y eso NO es una regresión: es el hueco que estaba
    * tapado. Lo que esta prueba exige es que se vea. */
-  await entrar(page);
-  await expect(async () => {
-    await page.getByRole("button", { name: /es la primera vez/i }).click();
-    await expect(page.getByRole("button", { name: /es la primera vez/i })).toHaveCount(0, {
-      timeout: 2000,
-    });
-  }).toPass({ timeout: 20000 });
-  await page.getByPlaceholder(/nombre, empresa/i).fill("CLIENTE DE PRUEBA");
-  await page.getByPlaceholder("833 123 4567").fill("8331234567");
-  await page.getByRole("button", { name: /venta de mostrador/i }).click();
+  await clienteNuevo(page, "CLIENTE DE PRUEBA");
 
   /* Una BATA: el catálogo del ERP no tiene ni una posición para ella. */
   await page.getByPlaceholder(/Buscar: playera, polo/i).fill("BATA");

@@ -39,21 +39,9 @@ export function DetalleDeBordados() {
     p.renglones.some((r) => r.cantidad > 0 && bordadosDeRenglon(r).length > 0),
   );
 
-  if (conBordado.length === 0) {
-    return (
-      /* SIN CAJA PROPIA: esto ya vive dentro de la hoja de papel del pedido,
-       * justo debajo del editor de bordado; un borde superior alcanza para
-       * separarlo sin apilar otra tarjeta encima. */
-      <section className="mt-6 border-t border-border pt-4" data-testid="detalle-bordados">
-        <h3 className="text-[11px] font-bold tracking-[0.14em] text-muted-foreground uppercase">
-          Bordados del pedido
-        </h3>
-        <p className="mt-1.5 text-xs text-muted-foreground">
-          Todavía no hay ningún bordado. En cuanto pongas el primero, aquí se listan todos.
-        </p>
-      </section>
-    );
-  }
+  /* REDISEÑO: vacío no se pinta (era una caja que solo decía «todavía no
+   * hay»). Con bordados va plegado como etiqueta que se abre. */
+  if (conBordado.length === 0) return null;
 
   const total = conBordado.reduce(
     (a, p) =>
@@ -81,16 +69,14 @@ export function DetalleDeBordados() {
   const totalServicios = servicios.reduce((a, s) => a + s.monto, 0);
 
   return (
-    <section className="mt-6 border-t border-border pt-4" data-testid="detalle-bordados">
-      <div className="flex items-baseline justify-between gap-2">
-        <h3 className="text-[11px] font-bold tracking-[0.14em] text-muted-foreground uppercase">
-          Bordados del pedido
-        </h3>
+    <details className="estudio-detalle mt-4" data-testid="detalle-bordados">
+      <summary className="estudio-detalle__etiqueta">
+        <h3 className="text-[13px] font-semibold text-muted-foreground">Bordados del pedido</h3>
         <ImporteAnimado
           valor={total}
           className="font-display text-sm font-semibold tabular-nums text-foreground"
         />
-      </div>
+      </summary>
 
       {totalServicios > 0 && (
         <p className="mt-1.5 flex items-center justify-between gap-2 text-[11px] font-semibold text-warning-foreground">
@@ -203,6 +189,6 @@ export function DetalleDeBordados() {
           </div>
         ))}
       </div>
-    </section>
+    </details>
   );
 }

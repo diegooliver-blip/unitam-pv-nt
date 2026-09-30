@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { entrar, pasarPrendas, abrirTalla } from "./entrar";
+import { clienteNuevo, alCarrito, pasarPrendas, irAlCierre } from "./entrar";
 
 /* «APLICAR LOGOTIPO A TODAS LAS FAMILIAS» · el interruptor del cierre.
  *
@@ -12,23 +12,7 @@ const CAMISAS = ["CACSML0A2203C", "CACSML0A2245C"] as const;
 const POLO = "PLCSTPCJ6316C";
 const CAPTURAS = process.env.CAPTURAS;
 
-const buscador = (page: Page) => page.getByPlaceholder(/Buscar: playera, polo/i);
 const carrito = (page: Page) => page.getByRole("dialog", { name: "Carrito del pedido" });
-
-async function alCarrito(page: Page, sku: string) {
-  await buscador(page).fill(sku);
-  const talla = page.getByLabel(/Cantidad exacta talla/i).first();
-  await page.waitForTimeout(900);
-  if ((await talla.count()) === 0 && (await page.getByTestId("chip-talla").count()) === 0) {
-    await page.waitForTimeout(700);
-    await page.locator("ul.grid > li button").first().click();
-  }
-  await abrirTalla(page);
-  await expect(talla).toBeVisible();
-  await talla.fill("2");
-  await page.getByRole("button", { name: "Al carrito" }).click();
-  await expect(page.getByRole("button", { name: "Al carrito" })).toHaveCount(0);
-}
 
 test.beforeEach(() => {
   test.slow();
@@ -37,20 +21,7 @@ test.beforeEach(() => {
 test("encender copia el logotipo a todas las prendas; apagar las deja como estaban", async ({
   page,
 }) => {
-  await entrar(page);
-  await expect(async () => {
-    await page.getByRole("button", { name: /es la primera vez/i }).click();
-    await expect(page.getByRole("button", { name: /es la primera vez/i })).toHaveCount(0, {
-      timeout: 2000,
-    });
-  }).toPass({ timeout: 20000 });
-  await page.getByPlaceholder(/nombre, empresa/i).fill("CLIENTE INTERRUPTOR");
-  await page.getByPlaceholder("833 123 4567").fill("8331234567");
-  const mostrador = page.getByRole("button", { name: /venta de mostrador/i });
-  await expect(async () => {
-    if ((await mostrador.count()) > 0) await mostrador.click({ timeout: 2000 });
-    await expect(buscador(page)).toBeVisible({ timeout: 2000 });
-  }).toPass({ timeout: 25_000 });
+  await clienteNuevo(page, "CLIENTE INTERRUPTOR");
   for (const sku of [...CAMISAS, POLO]) await alCarrito(page, sku);
 
   /* Toques 2 a 4 en UNA prenda: activar, elegir, generar. */
@@ -91,6 +62,7 @@ test("encender copia el logotipo a todas las prendas; apagar las deja como estab
   );
   await expect(page.getByText(/sin posición del catálogo/)).toHaveCount(0);
   /* La firma no se da por puesta: el consentimiento sigue sin marcar. */
+  await irAlCierre(page, "firma");
   await expect(page.getByTestId("consentimiento-casilla")).not.toBeChecked();
   if (CAPTURAS) {
     await page.screenshot({ path: `${CAPTURAS}/cierre-interruptor-encendido.png` });

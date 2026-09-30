@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Copy, Sparkles } from "lucide-react";
+import { Copy } from "lucide-react";
 import { usePedido, type Partida } from "@/lib/pedido-erp";
 import {
   agruparPorFamilia,
@@ -48,7 +48,8 @@ export function InterruptorBordado({
       <div
         role="radiogroup"
         aria-label={`¿${partida.descripcion} lleva bordado?`}
-        className="inline-flex rounded-lg border border-border bg-secondary p-0.5"
+        /* Rediseño: dos chips de tela, el elegido en navy (`.tela-chip`). */
+        className="inline-flex gap-1.5"
       >
         {(
           [
@@ -72,9 +73,7 @@ export function InterruptorBordado({
               );
               if (valor && !lleva && !definido && !hayOtroDefinido) onPersonalizar?.(partida.id);
             }}
-            className={`press min-h-11 rounded-md px-2.5 text-[11px] font-bold transition-colors disabled:opacity-60 ${
-              lleva === valor ? "bg-card text-foreground shadow-sm" : "text-muted-foreground"
-            }`}
+            className="press tela-chip text-[13px] font-semibold disabled:opacity-60"
           >
             {texto}
           </button>
@@ -135,10 +134,7 @@ export function BordadoParaTodas({
   const aPersonalizar = faltan[0] ?? marcadas[0];
 
   return (
-    <section
-      aria-label="Bordado de las prendas"
-      className="rounded-xl border border-primary/30 bg-brand-50/70 px-3 py-3"
-    >
+    <section aria-label="Bordado de las prendas" className="tela-tarjeta px-4 py-3">
       <p className="text-xs font-bold text-foreground">
         {marcadas.length === 0
           ? "Ninguna prenda lleva bordado"
@@ -186,7 +182,6 @@ export function BordadoParaTodas({
             onClick={() => onPersonalizar(aPersonalizar?.id)}
             className="touch press inline-flex items-center gap-2 rounded-xl border border-primary/40 bg-card px-3.5 text-xs font-bold text-primary"
           >
-            <Sparkles className="size-4" />
             {faltan.length > 0
               ? `Personalizar el bordado (${faltan.length} ${faltan.length === 1 ? "falta" : "faltan"})`
               : "Personalizar el bordado"}
@@ -205,7 +200,7 @@ export function BordadoParaTodas({
             type="button"
             onClick={() => setReparto(aplicarBordadoATodas(origen.id, { todasLasPrendas: true }))}
             data-testid="aplicar-a-todas-las-familias"
-            className="touch press cta-primario inline-flex items-center gap-2 rounded-xl px-4 text-xs font-bold text-primary-foreground"
+            className="touch press cta-primario inline-flex items-center gap-2 rounded-full px-5 text-xs font-bold text-primary-foreground"
           >
             <Copy className="size-4" />
             Aplicar bordado a todas las familias de prendas

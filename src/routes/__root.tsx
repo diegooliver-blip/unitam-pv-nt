@@ -149,6 +149,13 @@ function RootShell({ children }: { children: ReactNode }) {
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
 
+  /* LA MARCA DE HIDRATADO. El HTML del servidor trae los botones, pero hasta
+   * que React hidrata no tienen manejador: un toque en ese hueco se pierde en
+   * silencio. `e2e/entrar.ts` espera este atributo antes del primer toque. */
+  useEffect(() => {
+    document.documentElement.setAttribute("data-hidratado", "");
+  }, []);
+
   return (
     <QueryClientProvider client={queryClient}>
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}

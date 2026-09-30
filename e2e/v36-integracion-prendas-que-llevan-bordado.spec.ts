@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { entrar, abrirTalla } from "./entrar";
+import { clienteNuevo, alCarrito } from "./entrar";
 
 /* ¿QUÉ PRENDAS VAN A LLEVAR BORDADO? · la primera pregunta del estudio.
  *
@@ -15,43 +15,6 @@ const PEDIDO = [
   { sku: "PAISCR0A19", piezas: 3, nombre: /PANT C.RECTO/i },
 ] as const;
 
-const buscador = (page: Page) => page.getByPlaceholder(/Buscar: playera, polo/i);
-
-async function clienteNuevo(page: Page) {
-  await entrar(page);
-  await expect(async () => {
-    await page.getByRole("button", { name: /es la primera vez/i }).click();
-    await expect(page.getByRole("button", { name: /es la primera vez/i })).toHaveCount(0, {
-      timeout: 2000,
-    });
-  }).toPass({ timeout: 20000 });
-  await page.getByPlaceholder(/nombre, empresa/i).fill("CLIENTE VARIAS PRENDAS");
-  await page.getByPlaceholder("833 123 4567").fill("8331234567");
-  const mostrador = page.getByRole("button", { name: /venta de mostrador/i });
-  await expect(mostrador).toBeVisible();
-  await expect(async () => {
-    if ((await mostrador.count()) > 0) await mostrador.click({ timeout: 2000 });
-    await expect(buscador(page)).toBeVisible({ timeout: 2000 });
-  }).toPass({ timeout: 25_000 });
-}
-
-async function alCarrito(page: Page, sku: string, piezas: number) {
-  await buscador(page).fill(sku);
-  const talla = page.getByLabel(/Cantidad exacta talla/i).first();
-  await page.waitForTimeout(900);
-  if ((await talla.count()) === 0 && (await page.getByTestId("chip-talla").count()) === 0) {
-    const tarjeta = page.locator("ul.grid > li button").first();
-    await expect(tarjeta).toBeVisible();
-    await page.waitForTimeout(700);
-    await tarjeta.click();
-  }
-  await abrirTalla(page);
-  await expect(talla).toBeVisible();
-  await talla.fill(String(piezas));
-  await page.getByRole("button", { name: "Al carrito" }).click();
-  await expect(page.getByRole("button", { name: "Al carrito" })).toHaveCount(0);
-}
-
 /** Capturas de evidencia, solo si se pide una carpeta. */
 async function capturar(page: Page, nombre: string) {
   const dir = process.env["CAPTURAS_DIR"];
@@ -63,7 +26,7 @@ test.beforeEach(() => {
 });
 
 test("se marcan 2 de 3 prendas y la primera marcada es la que se ve", async ({ page }) => {
-  await clienteNuevo(page);
+  await clienteNuevo(page, "CLIENTE VARIAS PRENDAS");
   for (const p of PEDIDO) await alCarrito(page, p.sku, p.piezas);
 
   await page.getByRole("button", { name: /Ver carrito y continuar/i }).click();

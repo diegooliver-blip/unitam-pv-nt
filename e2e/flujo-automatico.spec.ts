@@ -3,7 +3,7 @@ import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { PDFDocument, PDFName, PDFNumber, PDFRawStream } from "pdf-lib";
-import { entrar, cobrarLoDeHoy, abrirTalla } from "./entrar";
+import { clienteNuevo, cobrarLoDeHoy, abrirTalla, irAlCierre } from "./entrar";
 
 /* ═══════════════════════════════════════════════════════════════════════════
  * EL CLIENTE SÓLO SUBE SU LOGO, Y EL SISTEMA HACE TODO
@@ -51,16 +51,7 @@ test("sube la foto, el sistema hace todo, la prenda la lleva y el PDF trae el pr
   test.skip(!existsSync(FOTO), `Falta la foto sintética (${FOTO}); se genera con el eval.`);
   test.setTimeout(240_000);
 
-  await entrar(page);
-  await expect(async () => {
-    await page.getByRole("button", { name: /es la primera vez/i }).click();
-    await expect(page.getByRole("button", { name: /es la primera vez/i })).toHaveCount(0, {
-      timeout: 2000,
-    });
-  }).toPass({ timeout: 20000 });
-  await page.getByPlaceholder(/nombre, empresa/i).fill("CLIENTE DE PRUEBA");
-  await page.getByPlaceholder("833 123 4567").fill("8331234567");
-  await page.getByRole("button", { name: /venta de mostrador/i }).click();
+  await clienteNuevo(page, "CLIENTE DE PRUEBA");
   /* Un polo: el catálogo de posiciones del ERP sólo cubre Polo Caballero, y la
    * medida al máximo de la posición necesita una posición real. */
   await page.getByPlaceholder(/Buscar: playera, polo/i).fill("POLO UNITAM");
@@ -116,11 +107,13 @@ test("sube la foto, el sistema hace todo, la prenda la lleva y el PDF trae el pr
   await capturar(page, info, "5-revisa-y-cierra");
 
   /* La firma, a mano: consentimiento → firmar → trazo → levantar. */
+  await irAlCierre(page, "entrega");
   const fecha = page.locator('input[type="date"]');
   if (await fecha.count()) {
     await fecha.fill("2026-12-24");
     await page.getByText(/el cliente aceptó esta fecha/i).click();
   }
+  await irAlCierre(page, "firma");
   await page.getByTestId("consentimiento-casilla").check();
   await page.getByTestId("firmar-el-pedido").click();
   await expect(page.getByText(/huella\s+[0-9a-f]{8}/i)).toBeVisible({ timeout: 20_000 });
@@ -133,6 +126,7 @@ test("sube la foto, el sistema hace todo, la prenda la lleva y el PDF trae el pr
   await page.mouse.up();
   await expect(page.getByText(/bordado firmado por el cliente/i)).toBeVisible();
   await cobrarLoDeHoy(page);
+  await irAlCierre(page, "levantar");
   await page.getByRole("button", { name: "Levantar el pedido", exact: true }).click();
   await expect(page.getByRole("heading", { name: /pedido levantado/i })).toBeVisible();
 

@@ -34,12 +34,8 @@ export function Modelado({
   return (
     <div className="mx-auto w-full max-w-5xl">
       <header className="text-center">
-        <p className="text-[11px] font-bold tracking-[0.14em] text-primary uppercase">
-          Tu bordado, generado
-        </p>
-        <h2 className="mt-1 font-display text-3xl font-semibold text-foreground sm:text-4xl">
-          Así van a quedar tus prendas
-        </h2>
+        <p className="text-[13px] font-semibold text-primary">Tu bordado, generado</p>
+        <h2 className="estudio-pregunta__texto mt-1">Así van a quedar tus prendas</h2>
         <p className="mx-auto mt-2 max-w-lg text-sm text-muted-foreground">
           Cada vista muestra los bordados que le tocan. Enséñaselo al cliente antes de seguir.
         </p>
@@ -66,7 +62,7 @@ export function Modelado({
           return filtradas.length > 0 ? filtradas : (["Frente"] as const);
         };
         return (
-          <section key={p.id} className="mt-6">
+          <section key={p.id} className="mt-3">
             <h3 className="text-sm font-bold text-foreground">{p.descripcion}</h3>
             <p className="text-xs text-muted-foreground">
               {p.color || "sin color capturado"} · {p.material || "sin material capturado"}
@@ -88,11 +84,9 @@ export function Modelado({
                      * llevan algo, casi siempre son una o dos: una va sola y
                      * grande, y más de una van de dos en dos. */}
                     <ul
-                      className={`grid gap-4 ${
-                        vistas.length === 1
-                          ? "mx-auto max-w-xl grid-cols-1"
-                          : "grid-cols-1 sm:grid-cols-2"
-                      }`}
+                      /* Rediseño, sin scroll de página: las vistas van en
+                       * una tira horizontal a una altura que cabe. */
+                      className="estudio-vistas"
                     >
                       {vistas.map((v, iV) => (
                         <li key={v} className="stagger" style={{ ["--i" as string]: String(iV) }}>
@@ -129,20 +123,12 @@ export function Modelado({
         el taller.
       </p>
 
-      <div className="mt-6 flex flex-wrap gap-3">
-        <button
-          type="button"
-          onClick={onVolver}
-          className="touch press inline-flex items-center gap-2 rounded-xl border border-border bg-card px-4 text-sm font-bold text-foreground"
-        >
+      <div className="mt-4 flex flex-wrap gap-3">
+        <button type="button" onClick={onVolver} data-variante="suave" className="tela-boton-hilo">
           <ArrowLeft className="size-4" />
           Cambiar algo
         </button>
-        <button
-          type="button"
-          onClick={onContinuar}
-          className="touch press cta-primario inline-flex flex-1 items-center justify-center gap-2 rounded-xl px-6 text-base font-bold text-primary-foreground shadow-[var(--shadow-glow)]"
-        >
+        <button type="button" onClick={onContinuar} className="tela-boton-hilo flex-1">
           Ver desglose y firmar
           <ArrowRight className="flecha size-5" strokeWidth={2.5} />
         </button>

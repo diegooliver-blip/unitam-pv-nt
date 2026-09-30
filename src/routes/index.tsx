@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { SUCURSALES } from "@/lib/datos-reales";
 import { PedidoProvider, usePedido } from "@/lib/pedido-erp";
 import { Header } from "@/components/Header";
@@ -15,6 +15,9 @@ import {
 import { bordadosSinGenerar } from "@/lib/cierre";
 import { Paso0Bienvenida } from "@/components/flujo/Paso0Bienvenida";
 import { ProveedorAtras, useRegistroAtras } from "@/lib/atras";
+import { Escena, HiloDelPedido, TelaViva, type PasoDelHilo } from "@/components/tela";
+import { useDireccion } from "@/components/tela/useDireccion";
+import { SobreLaPantalla } from "@/components/SobreLaPantalla";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -71,42 +74,13 @@ function Flujo() {
   const [carritoAbierto, setCarritoAbierto] = useState(false);
   /* Un bloque de armar pedido desde fuera (carrito o cierre). */
   const [abrirEnArmar, setAbrirEnArmar] = useState<{
-    bloque: "prendas" | "bordado";
+    bloque: "cliente" | "prendas" | "bordado";
     partida?: string | undefined;
     n: number;
   } | null>(null);
   const suc = SUCURSALES.find((s) => s.clave === encabezado.sucursal);
 
   const hayCaptura = encabezado.cliente.trim().length > 0 || partidas.length > 0;
-
-  /* LA BIENVENIDA ES LA UNICA PANTALLA CLARA, y no es un capricho de estilo.
-   *
-   * Es la unica donde todavia no hay un pedido que armar: no hay documento que
-   * iluminar sobre un fondo oscuro, hay una marca, dos caminos y una decision.
-   * En blanco se lee como lo que es -una entrada-, y el salto a la escena navy
-   * al elegir camino marca el momento en que empieza el trabajo.
-   *
-   * Cambia la piel, no el esqueleto: `.escena-clara` redefine los mismos
-   * tokens que ya usan los componentes (ver src/styles-escena.css), asi que no
-   * hay una segunda version de la bienvenida que mantener. */
-  const enLaBienvenida = momento === null && !folio;
-
-  /* LA PANTALLA DEL CLIENTE YA REGISTRADO, Y POR QUÉ SE VE DISTINTA.
-   *
-   * Es el primer momento de la atención: el cliente acaba de llegar, todavía
-   * no hay pedido, y lo único que hay que hacer es reconocerlo. Ahí la escena
-   * hace tres cosas que no hace en ninguna otra pantalla:
-   *
-   *   · el encabezado es una BARRA BLANCA —el logo se queda navy, que es como
-   *     está hecho, en vez de invertirse a blanco sobre el vidrio—;
-   *   · el fondo RESPIRA en lugar de derivar: mismo navy, mismos tres focos de
-   *     azure, otro aliento (ver `.escena-respira`);
-   *   · y el orbe vuelve al tamaño con el que saludó en el inicio.
-   *
-   * En cuanto se pasa al catálogo la escena vuelve a ser la de siempre: ahí ya
-   * hay un pedido que armar y el fondo tiene que quitarse de en medio. */
-  const enElCliente =
-    momento === "armar" && !folio && modo === "registrado" && bloque === "cliente";
 
   /** Todo cambio de momento pasa por aqui. */
   function irA(m: Momento | null) {
@@ -118,8 +92,10 @@ function Flujo() {
    * cambia de bloque dentro de armar y dejaba la pantalla a media altura,
    * con lo nuevo fuera de la vista. Se vigila el estado, no cada botón. */
   const vezQueAbre = abrirEnArmar?.n ?? 0;
+  const lienzo = useRef<HTMLElement>(null);
   useEffect(() => {
     window.scrollTo({ top: 0 });
+    lienzo.current?.scrollTo({ top: 0 });
   }, [momento, bloque, folio, vezQueAbre]);
 
   /** Al estudio de bordado, con esa prenda. Desde cualquier momento. */
@@ -184,39 +160,48 @@ function Flujo() {
    * y la flecha usa el más profundo que pueda. Ver `src/lib/atras.tsx`. */
   const atras = useRegistroAtras(() => irA(momento === "cerrar" ? "armar" : null));
 
-  return (
-    /* LA ESCENA ENVUELVE TODO EL FLUJO.
-     *
-     * No es un fondo bonito: es la superficie sobre la que RENO pregunta. Vive
-     * aquí y no en cada pantalla porque atravesar el pedido no debe sentirse
-     * como cambiar de sitio -el fondo no parpadea entre momentos, solo cambia
-     * lo que flota encima-. Ver src/styles-escena.css. */
-    <ProveedorAtras value={atras}>
-      <div
-        className={`escena flex min-h-screen flex-col ${
-          enLaBienvenida ? "escena-clara" : enElCliente ? "escena-respira" : ""
-        }`}
-      >
-        <div className="flex flex-1 flex-col">
-          <Header
-            sobreEscena={!enLaBienvenida && !enElCliente}
-            flotante={enElCliente}
-            puedeVolver={momento !== null}
-            onAtras={atras.volver}
-            onInicio={() => (hayCaptura && !folio ? setConfirmando(true) : volverAlInicio())}
-            carritoAbierto={carritoAbierto}
-            onCarrito={setCarritoAbierto}
-            onPagar={momento === "cerrar" ? undefined : pagar}
-            onPersonalizar={irABordar}
-          />
+  /* EL HILO LLEVA AL PASO de cada etiqueta con los mismos caminos de
+   * siempre: cliente y prendas abren ese bloque de armar; bordado va por
+   * `irABordar`; entrega y total, por `pagar` (que decide si falta bordar).
+   * En la bienvenida y con folio el hilo solo se lee. */
+  function alHilo(paso: PasoDelHilo) {
+    if (paso === "bordado") return irABordar();
+    if (paso === "cliente" || paso === "prendas") {
+      setAbrirEnArmar((a) => ({ bloque: paso, n: (a?.n ?? 0) + 1 }));
+      if (momento !== "armar") irA("armar");
+      return;
+    }
+    if (momento !== "cerrar") pagar();
+  }
 
-          {/* SIN DESLIZAMIENTO ENTRE MOMENTOS (auditoria C15). Los 420 ms de
-           * `slide-in-right/left` eran espera pura en cada cambio de pantalla,
-           * y en mostrador se pagan delante del cliente. */}
-          <main
-            key={folio ? "folio" : (momento ?? "bienvenida")}
-            className="flex-1 px-4 py-8 sm:px-6 sm:py-12"
-          >
+  /* CADA MOMENTO AVANZA. La Escena remonta el contenido al cambiar de clave
+   * (lo mismo que hacía el `key` del <main>) y lo desliza: a la izquierda al
+   * avanzar, a la derecha al volver. */
+  const claveMomento = folio ? "folio" : (momento ?? "bienvenida");
+  const direccion = useDireccion(
+    { bienvenida: 0, armar: 1, cerrar: 2, folio: 3 }[claveMomento] ?? 0,
+  );
+
+  return (
+    /* EL MUNDO ENVUELVE TODO EL FLUJO: una sola tela viva de fondo, el hilo
+     * del pedido arriba y el momento en medio. El fondo no parpadea entre
+     * momentos; solo cambia lo que flota encima. Ver src/styles-armazon.css. */
+    <ProveedorAtras value={atras}>
+      <div className="tela-mundo armazon">
+        <TelaViva />
+        <Header
+          puedeVolver={momento !== null}
+          onAtras={atras.volver}
+          onInicio={() => (hayCaptura && !folio ? setConfirmando(true) : volverAlInicio())}
+          carritoAbierto={carritoAbierto}
+          onCarrito={setCarritoAbierto}
+          onPagar={momento === "cerrar" ? undefined : pagar}
+          onPersonalizar={irABordar}
+          enMedio={<HiloDelPedido onIrA={folio || momento === null ? undefined : alHilo} />}
+        />
+
+        <main ref={lienzo} className="armazon__momento">
+          <Escena clave={claveMomento} direccion={direccion} className="armazon__escena">
             {folio ? (
               <Cerrar onAtras={() => irA("armar")} onSiguienteCliente={volverAlInicio} />
             ) : momento === null ? (
@@ -261,50 +246,64 @@ function Flujo() {
                 onIrBordado={irABordar}
               />
             )}
-          </main>
+          </Escena>
+        </main>
 
-          {confirmando && (
-            <div className="backdrop-in fixed inset-0 z-50 grid place-items-center bg-[color-mix(in_oklab,var(--escena-tinta)_70%,transparent)] p-4 backdrop-blur-sm">
-              <div className="sheet-up hoja w-full max-w-sm rounded-2xl p-5">
-                <h2 className="font-display text-base font-semibold text-foreground">
+        {confirmando && (
+          <SobreLaPantalla>
+            <div
+              className="armazon-modal"
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="empezar-de-nuevo"
+            >
+              <div className="armazon-modal__hoja tela-tarjeta">
+                <h2 id="empezar-de-nuevo" className="armazon-modal__pregunta">
                   ¿Empezar un pedido nuevo?
                 </h2>
-                <p className="mt-1.5 text-sm text-muted-foreground">
+                <p className="armazon-modal__texto">
                   Se pierde lo capturado
                   {partidas.length > 0 &&
                     `: ${totales.prendas} piezas en ${partidas.length} partida${partidas.length > 1 ? "s" : ""}`}
                   .
                 </p>
-                <div className="mt-4 flex gap-2">
+                <div className="armazon-modal__botones">
                   <button
                     type="button"
                     onClick={() => setConfirmando(false)}
-                    className="touch press flex-1 rounded-xl border border-border bg-card px-4 text-sm font-bold text-foreground"
+                    className="tela-boton-hilo"
+                    data-variante="suave"
                   >
                     Seguir aquí
                   </button>
                   <button
                     type="button"
                     onClick={volverAlInicio}
-                    className="touch press flex-1 rounded-xl bg-destructive px-4 text-sm font-bold text-destructive-foreground"
+                    className="tela-boton-hilo armazon-modal__perder"
                   >
                     Empezar de nuevo
                   </button>
                 </div>
               </div>
             </div>
-          )}
+          </SobreLaPantalla>
+        )}
 
-          <footer className="border-t border-[var(--escena-linea)] px-4 py-3 text-[11px] text-[var(--escena-tenue)] sm:px-6">
-            <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center gap-x-4 gap-y-1">
-              <span>
-                IVA {(totales.tasaIva * 100).toFixed(0)} % · lista {encabezado.lista}
-              </span>
-              <span>Serie {suc?.serie}</span>
-              <span className="ml-auto">Captura: USUARIO DE PRUEBAS</span>
-            </div>
-          </footer>
-        </div>
+        {/* El pie, cosido: lo que el servidor va a usar para calcular. */}
+        <footer className="armazon__pie">
+          <span>
+            IVA {(totales.tasaIva * 100).toFixed(0)} % · lista {encabezado.lista}
+          </span>
+          <span>Serie {suc?.serie}</span>
+          {/* Los avisos de la tablet viven UNA vez, aquí, no en cada pantalla. */}
+          {encabezado.sucursal === "PRUEBAS" && (
+            <span className="armazon__pie-aviso">Sucursal PRUEBAS · sin confirmar</span>
+          )}
+          {!encabezado.agente.trim() && (
+            <span className="armazon__pie-aviso">Quién atiende · sin capturar</span>
+          )}
+          <span>Captura: USUARIO DE PRUEBAS</span>
+        </footer>
       </div>
     </ProveedorAtras>
   );

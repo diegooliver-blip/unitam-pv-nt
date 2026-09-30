@@ -40,7 +40,7 @@ export function SeccionCobro({ cobro }: { cobro: ReturnType<typeof useCobro> }) 
   } = cobro;
   return (
     <section className="mt-5 rounded-2xl border border-border bg-card p-4">
-      <h3 className="flex items-center gap-1.5 text-[11px] font-bold tracking-[0.14em] text-primary uppercase">
+      <h3 className="flex items-center gap-1.5 text-[13px] font-semibold text-primary">
         <Wallet className="size-3.5" />
         Qué se cobra hoy
       </h3>
@@ -225,10 +225,14 @@ export function SeccionCobro({ cobro }: { cobro: ReturnType<typeof useCobro> }) 
       {faltaCobro.map((f) => (
         <p
           key={f.id}
-          role={f.bloquea ? "alert" : "status"}
+          /* INDICACIÓN, NO ERROR: al llegar aquí nadie ha intentado nada
+           * todavía. La regla de bloqueo no cambia —la barra del cierre es la
+           * que avisa en rojo si se intenta levantar—; aquí solo se indica. */
+          role="status"
+          data-bloquea={f.bloquea ? "" : undefined}
           className={`mt-2 rounded-xl px-3 py-2 text-[11px] font-semibold ${
             f.bloquea
-              ? "border border-destructive bg-destructive/10 text-destructive"
+              ? "border border-dashed border-[var(--tela-aviso)] text-foreground"
               : "text-muted-foreground"
           }`}
         >

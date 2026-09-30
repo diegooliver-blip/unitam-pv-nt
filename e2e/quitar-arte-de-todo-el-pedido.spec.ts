@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { entrar, abrirTalla } from "./entrar";
+import { clienteNuevo, alCarrito } from "./entrar";
 
 /* «QUITAR ESTE ARTE» QUITA EL ARTE DE TODO EL PEDIDO.
  *
@@ -12,25 +12,7 @@ import { entrar, abrirTalla } from "./entrar";
  * (`quitarArteDelPedido` en `pedido-erp.tsx`). */
 
 const PEDIDO = ["CACSML0A2203C", "CACSML0A2245C"] as const;
-const buscador = (page: Page) => page.getByPlaceholder(/Buscar: playera, polo/i);
 const carrito = (page: Page) => page.getByRole("dialog", { name: "Carrito del pedido" });
-
-async function alCarrito(page: Page, sku: string) {
-  await buscador(page).fill(sku);
-  const talla = page.getByLabel(/Cantidad exacta talla/i).first();
-  await page.waitForTimeout(900);
-  if ((await talla.count()) === 0 && (await page.getByTestId("chip-talla").count()) === 0) {
-    const tarjeta = page.locator("ul.grid > li button").first();
-    await expect(tarjeta).toBeVisible();
-    await page.waitForTimeout(700);
-    await tarjeta.click();
-  }
-  await abrirTalla(page);
-  await expect(talla).toBeVisible();
-  await talla.fill("2");
-  await page.getByRole("button", { name: "Al carrito" }).click();
-  await expect(page.getByRole("button", { name: "Al carrito" })).toHaveCount(0);
-}
 
 async function png(page: Page) {
   return page.evaluate(() => {
@@ -49,20 +31,7 @@ async function png(page: Page) {
 test("quitar el arte lo quita de las dos prendas y no vuelve al pagar", async ({ page }) => {
   test.slow();
   page.on("dialog", (d) => void d.accept());
-  await entrar(page);
-  await expect(async () => {
-    await page.getByRole("button", { name: /es la primera vez/i }).click();
-    await expect(page.getByRole("button", { name: /es la primera vez/i })).toHaveCount(0, {
-      timeout: 2000,
-    });
-  }).toPass({ timeout: 20000 });
-  await page.getByPlaceholder(/nombre, empresa/i).fill("CLIENTE QUITAR ARTE");
-  await page.getByPlaceholder("833 123 4567").fill("8331234567");
-  const mostrador = page.getByRole("button", { name: /venta de mostrador/i });
-  await expect(async () => {
-    if ((await mostrador.count()) > 0) await mostrador.click({ timeout: 2000 });
-    await expect(buscador(page)).toBeVisible({ timeout: 2000 });
-  }).toPass({ timeout: 25_000 });
+  await clienteNuevo(page, "CLIENTE QUITAR ARTE");
   for (const sku of PEDIDO) await alCarrito(page, sku);
 
   /* Las dos marcadas; arte del cliente en la primera. */

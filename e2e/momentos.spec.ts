@@ -12,7 +12,9 @@ import { entrar } from "./entrar";
 
 async function bienvenida(page: Page) {
   await entrar(page);
-  await expect(page.getByRole("heading", { name: /vamos a levantar tu pedido/i })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: /ya es cliente o es la primera vez/i }),
+  ).toBeVisible();
 }
 
 test("no existe ningún contador de pasos, en ninguna parte del recorrido", async ({ page }) => {

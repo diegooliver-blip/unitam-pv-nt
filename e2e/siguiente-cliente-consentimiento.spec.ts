@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { cruzarUmbral, entrar, cobrarLoDeHoy, abrirTalla } from "./entrar";
+import { entrar, altaRapida, cobrarLoDeHoy, abrirTalla, cruzarUmbral, irAlCierre } from "./entrar";
 
 /* EL CONSENTIMIENTO ES DE UN CLIENTE, NO DE LA TABLET.
  *
@@ -35,17 +35,7 @@ async function artePng(page: Page): Promise<string> {
 
 /** Desde la bienvenida hasta el cierre de un pedido con bordado generado. */
 async function hastaElCierreConBordado(page: Page, cliente: string) {
-  /* El toque se reintenta: entra mientras React hidrata y se pierde en
-   * silencio. Se comprueba el efecto, no una señal. */
-  await expect(async () => {
-    await page.getByRole("button", { name: /es la primera vez/i }).click();
-    await expect(page.getByRole("button", { name: /es la primera vez/i })).toHaveCount(0, {
-      timeout: 2000,
-    });
-  }).toPass({ timeout: 20000 });
-  await page.getByPlaceholder(/nombre, empresa/i).fill(cliente);
-  await page.getByPlaceholder("833 123 4567").fill("8331234567");
-  await page.getByRole("button", { name: /venta de mostrador/i }).click();
+  await altaRapida(page, cliente);
 
   await page.locator("img[src*='/prendas/']").first().click();
   await (await abrirTalla(page)).fill("25");
@@ -86,9 +76,11 @@ test("el siguiente cliente no hereda el consentimiento del anterior", async ({ p
 
   /* ── Cliente 1: acepta, firma y se levanta ─────────────────────────────── */
   await hastaElCierreConBordado(page, "CLIENTE UNO");
+  await irAlCierre(page, "entrega");
   await page.locator('input[type="date"]').fill("2026-12-24");
   await page.getByText(/el cliente aceptó esta fecha/i).click();
 
+  await irAlCierre(page, "firma");
   const casilla = page.getByTestId("consentimiento-casilla");
   await casilla.check();
   await expect(casilla).toBeChecked();
@@ -105,6 +97,7 @@ test("el siguiente cliente no hereda el consentimiento del anterior", async ({ p
   await expect(page.getByText(/bordado firmado por el cliente/i)).toBeVisible();
 
   await cobrarLoDeHoy(page);
+  await irAlCierre(page, "levantar");
   await page.getByRole("button", { name: "Levantar el pedido", exact: true }).click();
   await expect(page.getByRole("heading", { name: /pedido levantado/i })).toBeVisible();
 
@@ -115,6 +108,7 @@ test("el siguiente cliente no hereda el consentimiento del anterior", async ({ p
 
   /* LO QUE SE AFIRMA: el tap 1 está por dar. La casilla sin marcar y la firma
    * sin poderse pedir hasta que ESTE cliente la marque. */
+  await irAlCierre(page, "firma");
   await expect(page.getByTestId("consentimiento-casilla")).toBeVisible();
   await expect(page.getByTestId("consentimiento-casilla")).not.toBeChecked();
   await expect(page.getByTestId("firmar-el-pedido")).toBeDisabled();

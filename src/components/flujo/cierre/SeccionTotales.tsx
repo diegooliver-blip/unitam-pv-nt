@@ -24,7 +24,7 @@ export function SeccionTotales() {
       {/* El total no es un renglón más: lleva su propio peso tipográfico
        * y un divisor marcado, para que la vista aterrice ahí. */}
       <div className="mt-3 flex items-baseline justify-between gap-3 border-t-2 border-foreground/15 pt-4">
-        <p className="text-xs font-bold tracking-wider text-muted-foreground uppercase">Total</p>
+        <p className="text-xs font-semibold text-muted-foreground">Total</p>
         <p className="font-display text-4xl font-black tracking-tight tabular-nums text-foreground">
           {formatoMXN(t.total)}
         </p>

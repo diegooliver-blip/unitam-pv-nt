@@ -1,3 +1,4 @@
+import { createContext, useContext, useEffect, useState } from "react";
 import { Check } from "lucide-react";
 
 /* UN PASO DE LA ENTREVISTA · abierto cuando toca, encogido cuando ya se
@@ -44,6 +45,55 @@ import { Check } from "lucide-react";
  * viene sin invitar a saltárselo, porque las preguntas de abajo dependen de las
  * de arriba —el bastidor depende del lugar, el precio del tamaño—.
  */
+/* REDISEÑO «El pedido se cose» · UNA PREGUNTA POR PANTALLA.
+ * Lo contestado ya no se apila como renglón: se vuelve una etiqueta-chip en la
+ * tira de arriba (`.estudio-entrevista` las manda al principio con `order`),
+ * sigue siendo el mismo botón con `data-estado="hecho"` y se reabre con un
+ * toque. Lo pendiente es un punto discreto. Lo abierto entra de lado, como
+ * `Escena`: hacia adelante desde la derecha, hacia atrás desde la izquierda.
+ * No se usa `Escena` tal cual porque congela y vuelve a montar al hijo que
+ * sale, y el paso 3 monta `Logo` (QR, sesiones): dos Logos a la vez no. */
+export const DireccionDelEstudio = createContext<"adelante" | "atras">("adelante");
+
+function useFaseDeEntrada() {
+  const [fase, setFase] = useState<"entra" | "quieto">("entra");
+  useEffect(() => {
+    // Sin transform residual al terminar: rompería los `fixed` de adentro.
+    const id = window.setTimeout(() => setFase("quieto"), 640);
+    return () => window.clearTimeout(id);
+  }, []);
+  return fase;
+}
+
+function Abierto({
+  n,
+  titulo,
+  ayuda,
+  children,
+}: {
+  n: number;
+  titulo: string;
+  ayuda?: string | undefined;
+  children: React.ReactNode;
+}) {
+  const dir = useContext(DireccionDelEstudio);
+  const fase = useFaseDeEntrada();
+  return (
+    <section
+      className="tela-escena__paso estudio-pregunta"
+      data-fase={fase}
+      data-direccion={dir}
+      data-paso={n}
+      data-testid={`paso-${n}`}
+      data-estado="abierto"
+    >
+      <h3 className="estudio-pregunta__texto">{titulo}</h3>
+      {ayuda && <p className="estudio-pregunta__ayuda">{ayuda}</p>}
+      <div className="estudio-pregunta__cuerpo">{children}</div>
+    </section>
+  );
+}
+
 export function Bloque({
   n,
   titulo,
@@ -62,7 +112,7 @@ export function Bloque({
   /** El nombre corto, para el renglón ya contestado. La pregunta entera no cabe
    *  en la columna de la etiqueta y empuja la respuesta. */
   corto: string;
-  ayuda?: string;
+  ayuda?: string | undefined;
   children: React.ReactNode;
   /** El único que se pinta entero. */
   abierto?: boolean;
@@ -78,7 +128,7 @@ export function Bloque({
   detalleTestId?: string;
   onAbrir?: () => void;
 }) {
-  /* ── CONTESTADO ─────────────────────────────────────────────────────── */
+  /* ── CONTESTADO · una etiqueta en la tira, se reabre con un toque ── */
   if (!abierto && hecho) {
     return (
       <button
@@ -86,74 +136,39 @@ export function Bloque({
         onClick={onAbrir}
         data-testid={`paso-${n}`}
         data-estado="hecho"
-        className="press flex w-full items-center gap-3 rounded-2xl border-2 border-success/40 bg-success/8 px-3.5 py-3 text-left transition-colors duration-200"
+        className="press estudio-hecho"
       >
-        <Check className="palomea size-4 shrink-0 text-success" strokeWidth={3.5} aria-hidden />
-        <span className="w-20 shrink-0 text-[11px] font-bold tracking-[0.12em] text-success uppercase">
-          {corto}
-        </span>
-        <span className="min-w-0 flex-1">
-          <span className="block truncate text-[14px] font-semibold text-foreground">
-            {resumen ?? "sin respuesta"}
-          </span>
+        <Check className="palomea size-4 shrink-0" strokeWidth={3.5} aria-hidden />
+        <span className="estudio-hecho__corto">{corto}</span>
+        <span className="min-w-0">
+          <span className="estudio-hecho__resumen">{resumen ?? "sin respuesta"}</span>
           {detalle && (
             <span
-              className="block truncate text-[12px] text-muted-foreground"
+              className="estudio-hecho__detalle"
               data-testid={detalleTestId ?? `detalle-paso-${n}`}
             >
               {detalle}
             </span>
           )}
         </span>
-        <span className="shrink-0 text-[11px] font-bold tracking-[0.12em] text-azure uppercase">
-          cambiar
-        </span>
+        <span className="estudio-hecho__cambiar">cambiar</span>
       </button>
     );
   }
 
-  /* ── PENDIENTE ──────────────────────────────────────────────────────── */
+  /* ── PENDIENTE · un punto: enseña cuánto falta, no invita a saltar ── */
   if (!abierto) {
     return (
-      <div
-        data-testid={`paso-${n}`}
-        data-estado="pendiente"
-        className="flex items-center gap-3 rounded-2xl border border-dashed border-border px-3.5 py-3"
-      >
-        <span
-          aria-hidden
-          className="size-4 shrink-0 rounded-full border-2 border-dashed border-muted-foreground/50"
-        />
-        <span className="text-[13px] font-semibold text-muted-foreground/80">{corto}</span>
+      <div data-testid={`paso-${n}`} data-estado="pendiente" className="estudio-pendiente">
+        <span aria-hidden className="estudio-pendiente__punto" />
+        <span>{corto}</span>
       </div>
     );
   }
 
-  /* ── ABIERTO · la pregunta, sola y grande ────────────────────────────
-   *
-   * Sin el círculo del número —el renglón de arriba ya dice cuántas van— y con
-   * el título al tamaño que le toca a lo único que hay que contestar. La
-   * tipografía de marca (Playfair) separa la PREGUNTA de las opciones, que van
-   * en Geist: el contraste entre las dos es la señal de jerarquía, no el tamaño
-   * solo. */
   return (
-    <section
-      className="entra-escena rounded-2xl border-2 border-azure/45 bg-card p-4 shadow-[var(--shadow-soft)] sm:p-5"
-      data-paso={n}
-      data-testid={`paso-${n}`}
-      data-estado="abierto"
-    >
-      <h3 className="font-marca text-[19px] leading-tight font-semibold text-balance text-foreground sm:text-[22px]">
-        {titulo}
-      </h3>
-      {/* La ayuda se topa en 64 caracteres: heredaba el ancho de la hoja y
-       * llegaba a 176 por renglon, casi el triple del limite de lectura. */}
-      {ayuda && (
-        <p className="mt-1 max-w-[64ch] text-[13px] leading-relaxed text-muted-foreground">
-          {ayuda}
-        </p>
-      )}
-      <div className="mt-4">{children}</div>
-    </section>
+    <Abierto n={n} titulo={titulo} ayuda={ayuda}>
+      {children}
+    </Abierto>
   );
 }

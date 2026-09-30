@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { entrar, pasarPrendas, abrirTalla } from "./entrar";
+import { clienteNuevo, alCarrito, pasarPrendas } from "./entrar";
 
 /* EL CARRITO ES EL CENTRO DEL PEDIDO, no el estudio de bordado.
  *
@@ -17,47 +17,12 @@ const PEDIDO = [
 const buscador = (page: Page) => page.getByPlaceholder(/Buscar: playera, polo/i);
 const carrito = (page: Page) => page.getByRole("dialog", { name: "Carrito del pedido" });
 
-async function clienteNuevo(page: Page) {
-  await entrar(page);
-  await expect(async () => {
-    await page.getByRole("button", { name: /es la primera vez/i }).click();
-    await expect(page.getByRole("button", { name: /es la primera vez/i })).toHaveCount(0, {
-      timeout: 2000,
-    });
-  }).toPass({ timeout: 20000 });
-  await page.getByPlaceholder(/nombre, empresa/i).fill("CLIENTE CARRITO");
-  await page.getByPlaceholder("833 123 4567").fill("8331234567");
-  const mostrador = page.getByRole("button", { name: /venta de mostrador/i });
-  await expect(mostrador).toBeVisible();
-  await expect(async () => {
-    if ((await mostrador.count()) > 0) await mostrador.click({ timeout: 2000 });
-    await expect(buscador(page)).toBeVisible({ timeout: 2000 });
-  }).toPass({ timeout: 25_000 });
-}
-
-async function alCarrito(page: Page, sku: string, piezas: number) {
-  await buscador(page).fill(sku);
-  const talla = page.getByLabel(/Cantidad exacta talla/i).first();
-  await page.waitForTimeout(900);
-  if ((await talla.count()) === 0 && (await page.getByTestId("chip-talla").count()) === 0) {
-    const tarjeta = page.locator("ul.grid > li button").first();
-    await expect(tarjeta).toBeVisible();
-    await page.waitForTimeout(700);
-    await tarjeta.click();
-  }
-  await abrirTalla(page);
-  await expect(talla).toBeVisible();
-  await talla.fill(String(piezas));
-  await page.getByRole("button", { name: "Al carrito" }).click();
-  await expect(page.getByRole("button", { name: "Al carrito" })).toHaveCount(0);
-}
-
 test.beforeEach(() => {
   test.slow();
 });
 
 test("Al carrito se queda en el catálogo, y el carrito lleva a pagar", async ({ page }) => {
-  await clienteNuevo(page);
+  await clienteNuevo(page, "CLIENTE CARRITO");
   for (const p of PEDIDO) {
     await alCarrito(page, p.sku, p.piezas);
     /* Ni una sola vez salta al estudio. */
@@ -80,7 +45,7 @@ test("Al carrito se queda en el catálogo, y el carrito lleva a pagar", async ({
 });
 
 test("se marca qué lleva bordado, se copia a todas y se paga", async ({ page }) => {
-  await clienteNuevo(page);
+  await clienteNuevo(page, "CLIENTE CARRITO");
   for (const p of PEDIDO) await alCarrito(page, p.sku, p.piezas);
 
   await page.getByRole("button", { name: /Ver carrito y continuar/i }).click();
@@ -134,7 +99,7 @@ test("se marca qué lleva bordado, se copia a todas y se paga", async ({ page })
 });
 
 test("un bordado se aplica a todas las familias desde Revisa y cierra", async ({ page }) => {
-  await clienteNuevo(page);
+  await clienteNuevo(page, "CLIENTE CARRITO");
   for (const p of PEDIDO) await alCarrito(page, p.sku, p.piezas);
 
   await page.getByRole("button", { name: /Ver carrito y continuar/i }).click();

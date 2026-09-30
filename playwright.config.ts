@@ -49,6 +49,11 @@ export default defineConfig({
     trace: "retain-on-failure",
     screenshot: "only-on-failure",
     locale: "es-MX",
+    /* EL MUNDO NUEVO FLOTA (rediseño 2026-09-30): las burbujas y el hilo se
+     * mueven sin parar y Playwright no puede tocar algo que nunca queda quieto.
+     * Las pruebas corren con «movimiento reducido», la misma preferencia real de
+     * accesibilidad: la interfaz pinta su estado final y quieto. */
+    reducedMotion: "reduce",
   },
   projects: [
     {

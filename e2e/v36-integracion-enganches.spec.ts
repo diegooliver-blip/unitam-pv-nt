@@ -1,7 +1,7 @@
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { entrar, cobrarLoDeHoy, abrirTalla } from "./entrar";
+import { clienteNuevo, cobrarLoDeHoy, abrirTalla, irAlCierre } from "./entrar";
 
 /* ═══════════════════════════════════════════════════════════════════════════
  * LOS CUATRO ENGANCHES, EN LA PANTALLA DE VERDAD
@@ -51,18 +51,7 @@ async function artePng(page: Page): Promise<string> {
 /** Deja el pedido con una prenda, un bordado en el pecho izquierdo y el arte
  *  del cliente ya recibido. Es el camino que ya usaba `pantalla-completa`. */
 async function pedidoConBordado(page: Page, piezas = "25") {
-  await entrar(page);
-  /* El toque se reintenta: entra mientras React hidrata y se pierde en
-   * silencio. Se comprueba el efecto, no una señal. */
-  await expect(async () => {
-    await page.getByRole("button", { name: /es la primera vez/i }).click();
-    await expect(page.getByRole("button", { name: /es la primera vez/i })).toHaveCount(0, {
-      timeout: 2000,
-    });
-  }).toPass({ timeout: 20000 });
-  await page.getByPlaceholder(/nombre, empresa/i).fill("CLIENTE DE PRUEBA");
-  await page.getByPlaceholder("833 123 4567").fill("8331234567");
-  await page.getByRole("button", { name: /venta de mostrador/i }).click();
+  await clienteNuevo(page, "CLIENTE DE PRUEBA");
 
   await page.locator("img[src*='/prendas/']").first().click();
   await (await abrirTalla(page)).fill(piezas);
@@ -208,6 +197,7 @@ test("el consentimiento es un tap propio y sin él no se firma", async ({ page }
   await hastaElCierre(page);
 
   /* EL TAP QUE FALTABA, Y ESTÁ ARRIBA DEL BOTÓN. */
+  await irAlCierre(page, "firma");
   const casilla = page.getByTestId("consentimiento-casilla");
   await expect(casilla).toBeVisible();
   /* NO VIENE PRESELECCIONADO. Si se marcara solo, la evidencia diría que el
@@ -261,9 +251,11 @@ test("el pedido levantado ofrece el documento del cliente junto a Imprimir", asy
   await pedidoConBordado(page);
 
   await hastaElCierre(page);
+  await irAlCierre(page, "entrega");
   await page.locator('input[type="date"]').fill("2026-12-24");
   await page.getByText(/el cliente aceptó esta fecha/i).click();
 
+  await irAlCierre(page, "firma");
   await page.getByTestId("consentimiento-casilla").check();
   await page.getByTestId("firmar-el-pedido").click();
   await expect(page.getByText(/huella\s+[0-9a-f]{8}/i)).toBeVisible({ timeout: 20_000 });
@@ -289,7 +281,9 @@ test("el pedido levantado ofrece el documento del cliente junto a Imprimir", asy
   await expect(page.getByTestId("huellas-de-la-firma")).toBeVisible();
   await capturar(page, info, "5-firmado-con-evidencia");
 
+  await irAlCierre(page, "cobro");
   await cobrarLoDeHoy(page);
+  await irAlCierre(page, "levantar");
   await page.getByRole("button", { name: "Levantar el pedido", exact: true }).click();
   await expect(page.getByRole("heading", { name: /pedido levantado/i })).toBeVisible();
 

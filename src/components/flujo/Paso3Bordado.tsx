@@ -1,11 +1,12 @@
 import { useState } from "react";
-import { ArrowLeft, ArrowRight, Sparkles, TriangleAlert } from "lucide-react";
+import { ArrowLeft, ArrowRight, TriangleAlert } from "lucide-react";
 import { AVISO_CORTE_EN_POSICION, tallasConCorteEnConflicto } from "@/lib/manga-del-renglon";
 import { bordadosDe, usePedido } from "@/lib/pedido-erp";
 import { llevaBordado } from "@/lib/bordado-para-todas";
 import { useNivelAtras } from "@/lib/atras";
 import { Modelado } from "./paso3/Modelado";
 import { Editor } from "./paso3/Editor";
+import { Celebracion } from "@/components/tela";
 
 /* Estructura: todas las opciones a la izquierda, la prenda grande a la
  * derecha. El bordado se elige TALLA POR TALLA: las 5 M pueden llevar IMSS,
@@ -97,6 +98,7 @@ export function Paso3Bordado({
 
   /* Un bordado en la manga que se va a recortar: se avisa UNA vez junto a
    * «Generar». Avisa, no bloquea: el ERP tampoco (`EditorPedido.cs:2112-2130`). */
+  const [generados, setGenerados] = useState(0);
   const enCorte = tallasConCorteEnConflicto(partidas);
   const conBordado = partidas.filter((p) => bordadosDe(p).length > 0);
   const listos = conBordado.length > 0 && bordadosDe(partida ?? partidas[0]!).length > 0;
@@ -109,25 +111,34 @@ export function Paso3Bordado({
    * dos toques finales. Ahora el desglose, la entrega, la firma y el confirmar
    * viven juntos en una sola pantalla. La cadena de aprobación no se comprime:
    * los seis toques siguen ahí, solo que sin una pantalla de tránsito. */
+  /* GENERAR ES EL MOMENTO GRANDE (rediseño): la prenda se revela bordada y
+   * estallan puntadas. La celebración va por portal, así que sobrevive al
+   * cambio de vista; con movimiento reducido solo se anuncia. */
+  const festejo = (
+    <Celebracion disparo={generados || null} motivo="logotipo" mensaje="Tu bordado está listo" />
+  );
   if (vista === "modelado") {
-    return <Modelado onVolver={() => setVista("editor")} onContinuar={onContinuar} />;
+    return (
+      <>
+        {festejo}
+        <Modelado onVolver={() => setVista("editor")} onContinuar={onContinuar} />
+      </>
+    );
   }
 
   return (
-    <div className="mx-auto w-full max-w-6xl">
+    <div className="estudio-editor-y-acciones mx-auto w-full max-w-6xl">
       {/* TIPOGRAFÍA DE MARCA EN EL TÍTULO: font-marca es Playfair Display, el
        * mismo token --font-family-display leído en vivo de unitam.com. El
        * contraste con el Geist de todo lo demás es la señal de "esto es un
        * título", sin depender solo del tamaño. El texto de apoyo que había
        * aquí ("sigue los cuatro puntos...") se quita: los números 1,2,3,4 de
        * abajo, ahora grandes, ya dicen por sí solos que hay una secuencia. */}
-      <header className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h2 className="mt-1 font-marca text-[28px] leading-[1.15] font-semibold tracking-[-0.01em] text-foreground sm:text-[32px]">
-            Personaliza el bordado
-          </h2>
-        </div>
-        <label className="flex cursor-pointer items-center gap-2.5 rounded-xl border border-border bg-card px-3.5 py-2.5">
+      {/* El encabezado se vuelve un renglón chico: la pregunta grande es la
+       * del paso abierto, no el nombre de la pantalla. */}
+      <header className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="text-[12px] font-semibold text-muted-foreground">Personaliza el bordado</h2>
+        <label className="tela-chip cursor-pointer">
           <input
             type="checkbox"
             checked={opciones.incluirLogo}
@@ -147,16 +158,13 @@ export function Paso3Bordado({
             <button
               type="button"
               onClick={onAtras}
-              className="touch press inline-flex items-center gap-2 rounded-xl border border-border bg-card px-4 text-sm font-bold text-foreground"
+              data-variante="suave"
+              className="tela-boton-hilo"
             >
               <ArrowLeft className="size-4" />
               Atrás
             </button>
-            <button
-              type="button"
-              onClick={onContinuar}
-              className="touch press cta-primario inline-flex flex-1 items-center justify-center gap-2 rounded-xl px-6 text-base font-bold text-primary-foreground shadow-[var(--shadow-glow)]"
-            >
+            <button type="button" onClick={onContinuar} className="tela-boton-hilo flex-1">
               Revisar y cerrar
               <ArrowRight className="flecha size-5" strokeWidth={2.5} />
             </button>
@@ -182,12 +190,15 @@ export function Paso3Bordado({
             prendaElegida={prendaElegida}
           />
 
-          <div className="mt-6">
+          {/* LA ACCIÓN VIVE PEGADA AL PIE del momento: con «Más opciones» abierto
+           * o el índice de logos desplegado, «Atrás» y «Generar» siguen a la
+           * vista sin que la colaboradora tenga que buscarlos. */}
+          <div className="estudio-acciones mt-4">
             {enCorte.length > 0 && (
               <p
                 role="alert"
                 data-testid="aviso-corte-de-manga"
-                className="mb-3 flex items-start gap-2 rounded-xl border border-warning border-l-[5px] border-l-warning bg-warning/10 px-3 py-2.5 text-[12px] leading-relaxed font-medium text-warning-foreground"
+                className="mb-3 flex items-start gap-2 rounded-xl border border-dashed border-[var(--tela-aviso)] bg-warning/10 px-3 py-2.5 text-[12px] leading-relaxed font-medium text-warning-foreground"
               >
                 <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
                 <span>
@@ -196,36 +207,42 @@ export function Paso3Bordado({
                 </span>
               </p>
             )}
-            <div className="flex flex-wrap gap-3">
+            <div className="flex flex-wrap items-center gap-3">
               <button
                 type="button"
                 onClick={onAtras}
-                className="touch press inline-flex items-center gap-2 rounded-xl border border-border bg-card px-4 text-sm font-bold text-foreground"
+                data-variante="suave"
+                className="tela-boton-hilo"
               >
                 <ArrowLeft className="size-4" />
                 Atrás
               </button>
-              <button
-                type="button"
-                disabled={!listos}
-                onClick={() => {
-                  // El toque de generar se queda (es uno de los 6 intocables),
-                  // pero ya no finge una espera: la vista bordada se arma al
-                  // instante con lo que ya esta en pantalla.
-                  marcarGenerado();
-                  setVista("modelado");
-                  window.scrollTo({ top: 0 });
-                }}
-                className="touch press cta-primario inline-flex flex-1 items-center justify-center gap-2 rounded-xl px-6 text-base font-bold text-primary-foreground shadow-[var(--shadow-glow)] disabled:cursor-not-allowed disabled:bg-muted disabled:bg-none disabled:text-muted-foreground disabled:shadow-none"
-              >
-                <Sparkles className="size-5" />
-                Generar mi bordado personalizado
-              </button>
+              {/* «Generar» aparece solo cuando ya hay qué generar (rediseño). */}
+              {listos && (
+                <button
+                  type="button"
+                  disabled={!listos}
+                  onClick={() => {
+                    // El toque de generar se queda (es uno de los 6 intocables),
+                    // pero ya no finge una espera: la vista bordada se arma al
+                    // instante con lo que ya esta en pantalla.
+                    marcarGenerado();
+                    setGenerados((g) => g + 1);
+                    setVista("modelado");
+                    /* El que hace scroll es el momento del armazón, no la
+                     * ventana (html va con overflow hidden). */
+                    document.querySelector(".armazon__momento")?.scrollTo({ top: 0 });
+                  }}
+                  className="tela-boton-hilo estudio-generar flex-1"
+                >
+                  Generar mi bordado personalizado
+                </button>
+              )}
             </div>
             {!listos && (
               <p
                 role="status"
-                className="mt-2 text-center text-xs font-semibold text-muted-foreground"
+                className="estudio-acciones__ayuda mt-2 text-center text-xs font-semibold text-muted-foreground"
               >
                 Elige al menos un logotipo o escribe un texto para continuar.
               </p>

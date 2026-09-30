@@ -1,13 +1,14 @@
 import { useEffect, useState } from "react";
 import { usePedido } from "@/lib/pedido-erp";
 import { huecosDe, huecoVivo, type Hueco } from "@/lib/momentos";
-import { FichaDelPedido } from "@/components/ficha";
 import { BloqueCliente } from "@/components/momentos/BloqueCliente";
 import { Paso1Cliente } from "@/components/flujo/Paso1Cliente";
 import { Paso2Prendas } from "@/components/flujo/Paso2Prendas";
 import { Paso3Bordado } from "@/components/flujo/Paso3Bordado";
 import { DetalleDeBordados } from "@/components/flujo/DetalleDeBordados";
 import { useNivelAtras } from "@/lib/atras";
+import { Escena } from "@/components/tela";
+import { useDireccion } from "@/components/tela/useDireccion";
 
 /* MOMENTO 1 · ARMAR.
  *
@@ -53,7 +54,11 @@ export function Armar({
   /* UN BLOQUE PEDIDO DESDE FUERA: el carrito y el cierre mandan a bordar una
    * prenda concreta. `n` cambia en cada pedido para que se repita aunque sea
    * la misma prenda. */
-  abrir?: { bloque: "prendas" | "bordado"; partida?: string | undefined; n: number } | null;
+  abrir?: {
+    bloque: "cliente" | "prendas" | "bordado";
+    partida?: string | undefined;
+    n: number;
+  } | null;
   /** Abre la hoja del carrito, que vive en el header. */
   onVerCarrito?: (() => void) | undefined;
   /* La salida de emergencia de la busqueda: el cliente que se buscaba no esta
@@ -124,130 +129,58 @@ export function Armar({
    * mientras se pinta el hijo es justo lo que React prohíbe. */
   useEffect(() => onBloque?.(bloque), [bloque, onBloque]);
 
-  function editar(id: string) {
-    const h = huecos.find((x) => x.id === id);
-    if (h) setAbiertoAMano(BLOQUE_DE[h.bloque]);
-  }
-
-  /* EL LIENZO SE TRANSFORMA, no cambia de pantalla.
+  /* EL LIENZO AVANZA: cada bloque es una escena. Al pasar de cliente a
+   * prendas a bordado la pregunta vieja se va a la izquierda; al volver, a la
+   * derecha. El resumen ya no es una columna de cajas al costado: es el hilo
+   * del pedido que cuelga arriba (lo monta la ruta).
    *
-   * Cuando lo que falta es un dato corto —un nombre, un teléfono, si factura—
-   * la ficha ocupa el centro y la pregunta se monta pegada al renglón que va a
-   * llenar. Cuando lo que toca es una superficie de taller —el catálogo, el
-   * estudio de bordado— la ficha se retira a un costado y sigue a la vista. Es
-   * el mismo documento en los dos casos: lo único que cambia es cuánto espacio
-   * necesita lo que se está haciendo.
-   *
-   * La búsqueda de cliente registrado trae su propia superficie —lista de
-   * resultados contra la base real— y no cabe en un renglón, así que va al
-   * costado como las de taller. Solo el alta de cliente nuevo es la ficha. */
+   * El alta de cliente nuevo (`BloqueCliente`) dibuja su propia hoja con sus
+   * renglones y su pregunta viva; la búsqueda del registrado, el catálogo y
+   * el estudio son superficies de taller. Las dos van en la misma escena. */
+  const direccion = useDireccion({ cliente: 0, prendas: 1, bordado: 2 }[bloque]);
   const enFicha = bloque === "cliente" && modo === "nuevo";
 
-  /* El alta del cliente ES la ficha mientras dura.
-   *
-   * `BloqueCliente` ya dibuja su propia hoja con sus renglones y su pregunta
-   * viva pegada debajo, y es el único que sabe si alguien contestó todavía lo
-   * de la factura —ese dato vive en su estado, no en el pedido—. Montarlo
-   * dentro de otra ficha pintaba dos veces el rótulo CLIENTE, dejaba una
-   * sección vacía en medio y mandaba la pregunta abajo del documento en vez de
-   * pegada a su renglón. Una hoja, una verdad. */
-  const ficha = enFicha ? (
+  const taller = enFicha ? (
     <BloqueCliente
       onListo={() => {
         setClienteListo(true);
-        /* A "prendas" no, a null: el siguiente bloque lo vuelve a decidir la
-         * ficha (`vivo`), igual que decide todos los demás. Fijarlo aquí
-         * -aunque hoy coincida con "prendas"- deja ese valor pegado y tapa
-         * cualquier otro hueco que la ficha tenga que abrir después. (El
-         * bordado ya no se abre solo: ver `bloque` más arriba.) */
+        /* A null, no a "prendas": el siguiente bloque lo vuelve a decidir la
+         * ficha (`vivo`), igual que todos los demás. */
         setAbiertoAMano(null);
       }}
     />
+  ) : bloque === "cliente" && modo === "registrado" ? (
+    <Paso1Cliente onContinuar={() => setAbiertoAMano("prendas")} onClienteNuevo={onClienteNuevo} />
+  ) : bloque === "prendas" ? (
+    <Paso2Prendas
+      onContinuar={(partida) => {
+        setPartidaABordar(partida);
+        setAbiertoAMano("bordado");
+      }}
+      onVerCarrito={onVerCarrito}
+      onAtras={() => setAbiertoAMano("cliente")}
+    />
   ) : (
-    <FichaDelPedido huecos={huecos} vivo={vivo} onEditar={editar} />
+    <>
+      <Paso3Bordado
+        key={partidaABordar ?? "primera"}
+        partidaInicial={partidaABordar}
+        onContinuar={onCerrar}
+        onAtras={() => setAbiertoAMano("prendas")}
+      />
+      {/* El desglose de los bordados es una lectura del pedido COMPLETO,
+       * no de la partida que se esta editando. Sin el, el cargo de
+       * digitalizacion y el sobreprecio por tamano solo aparecen al
+       * final -que es justo el defecto del ERP que se vino a quitar. */}
+      <DetalleDeBordados />
+    </>
   );
 
-  /* UNA SOLA SALIDA AL CIERRE (B6, C16). Aquí había un renglón «Ya está,
-   * vamos a cerrar» que competía con «Ver carrito y continuar» del catálogo y
-   * con «Pagar ahora» del carrito: tres botones para lo mismo. Queda el
-   * camino del carrito, que es donde se ve el pedido entero antes de pagar. */
-
-  /* LAS DOS SUPERFICIES.
-   *
-   * SIN RENO ENCIMA (C4). El panel que preguntaba arriba de la mesa empujaba
-   * el catálogo y la búsqueda hacia abajo; lo que falta ya lo dice la ficha,
-   * renglón por renglón. El papel -blanco, con sombra- es el pedido y la
-   * mesa de trabajo. No es decoración que sean dos:
-   * el cliente ve un documento de verdad tomando forma y, alrededor, una
-   * atención. Por eso el catálogo y el estudio de bordado se montan DENTRO de
-   * una hoja: ahí el texto oscuro y los bordes claros que ya tenían siguen
-   * leyéndose como siempre, sin repintar una sola pantalla de taller.
-   */
-  if (enFicha) {
-    return (
-      <div className="mx-auto w-full max-w-3xl space-y-8">
-        <div>{ficha}</div>
-      </div>
-    );
-  }
-
-  const taller =
-    bloque === "cliente" && modo === "registrado" ? (
-      <Paso1Cliente
-        onContinuar={() => setAbiertoAMano("prendas")}
-        onClienteNuevo={onClienteNuevo}
-      />
-    ) : bloque === "prendas" ? (
-      <Paso2Prendas
-        onContinuar={(partida) => {
-          setPartidaABordar(partida);
-          setAbiertoAMano("bordado");
-        }}
-        onVerCarrito={onVerCarrito}
-        onAtras={() => setAbiertoAMano("cliente")}
-      />
-    ) : (
-      <>
-        <Paso3Bordado
-          key={partidaABordar ?? "primera"}
-          partidaInicial={partidaABordar}
-          onContinuar={onCerrar}
-          onAtras={() => setAbiertoAMano("prendas")}
-        />
-        {/* El desglose de los bordados es una lectura del pedido COMPLETO,
-         * no de la partida que se esta editando. Sin el, el cargo de
-         * digitalizacion y el sobreprecio por tamano solo aparecen al
-         * final -que es justo el defecto del ERP que se vino a quitar. */}
-        <DetalleDeBordados />
-      </>
-    );
-
   return (
-    /* EL DOCUMENTO AL LADO EMPIEZA EN `lg`, NO EN `xl`, y esto no es un ajuste
-     * de gusto: era la diferencia entre que el ticket exista o no en el
-     * aparato real.
-     *
-     * `xl` es 1280 px. El iPad de mostrador mide 1194 en horizontal y 834 en
-     * vertical. O sea que la rejilla de dos columnas —mesa y documento— que
-     * DESIGN.md describe NUNCA se activaba en la tablet: en las dos
-     * orientaciones el ticket caía al pie, fuera de la vista, durante todo el
-     * bordado. Se cumplía la letra de la regla y se incumplía su motivo.
-     *
-     * A 1024 sí entra, y a 360 px de ancho el ticket sigue cabiendo con la
-     * mesa cómoda. */
-    <div className="mx-auto grid w-full max-w-[1500px] gap-6 lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-7">
-      <div className="min-w-0 space-y-7">
-        {/* La mesa de trabajo, sobre papel. `key` por bloque: cada superficie
-         * monta limpia, sin entrada escalonada (C14). */}
-        <div key={bloque} className="hoja rounded-3xl p-4 sm:p-6">
-          {taller}
-        </div>
-      </div>
-
-      {/* El documento, siempre a la vista: es la prueba de que nada de lo que
-       * ya se contestó se perdió, y de que el pedido se arma solo mientras se
-       * platica. En tablet vertical baja al pie; nunca desaparece. */}
-      <aside className="min-w-0 lg:rollo-ticket lg:sticky lg:top-24 lg:self-start">{ficha}</aside>
+    <div className="mx-auto w-full max-w-[1180px] min-w-0">
+      <Escena clave={bloque} direccion={direccion}>
+        <div className="w-full min-w-0">{taller}</div>
+      </Escena>
     </div>
   );
 }

@@ -1572,7 +1572,7 @@ function Escenario({
           <p
             role="alert"
             data-testid="no-se-pudo-medir"
-            className="mt-3 flex items-start gap-2 rounded-xl border border-warning border-l-[5px] border-l-warning bg-warning/10 px-3 py-2.5 text-[12px] leading-relaxed font-medium text-warning-foreground"
+            className="mt-3 flex items-start gap-2 rounded-xl border border-dashed border-[color:var(--tela-aviso)] bg-warning/10 px-3 py-2.5 text-[12px] leading-relaxed font-medium text-warning-foreground"
           >
             <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
             <span>{motivoDelFallo}</span>
@@ -1614,7 +1614,7 @@ function Escenario({
          * el arte que se creyó aplicado. */}
         {previa && (
           <p
-            className="mt-3 rounded-xl border border-azure/45 border-l-[5px] border-l-azure bg-azure-soft px-3 py-2.5 text-[12px] leading-relaxed font-medium text-foreground"
+            className="mt-3 rounded-xl border border-dashed border-[color:var(--tela-azure)] bg-azure-soft px-3 py-2.5 text-[12px] leading-relaxed font-medium text-foreground"
             data-testid="previa-sin-aplicar"
           >
             Así quedó el arte preparado. <b>Todavía no se aplica</b>: con USAR LOGOTIPO se queda
@@ -1676,7 +1676,7 @@ function Escenario({
               <li
                 key={p}
                 style={{ ["--i" as string]: String(Math.min(i, 9)) }}
-                className="brota flex gap-2.5 rounded-xl border border-warning border-l-[5px] border-l-warning bg-warning/10 px-3 py-2.5 text-[12px] leading-relaxed font-medium text-warning-foreground"
+                className="brota flex gap-2.5 rounded-xl border border-dashed border-[color:var(--tela-aviso)] bg-warning/10 px-3 py-2.5 text-[12px] leading-relaxed font-medium text-warning-foreground"
               >
                 <TriangleAlert className="mt-0.5 size-3.5 shrink-0" aria-hidden />
                 <span>{p}</span>

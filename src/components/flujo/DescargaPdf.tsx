@@ -141,7 +141,7 @@ export function DescargaPdf({
           onClick={descargar}
           disabled={trabajando}
           data-testid="descargar-pdf"
-          className="touch press cta-primario inline-flex flex-1 items-center justify-center gap-2 rounded-xl px-4 text-sm font-bold text-primary-foreground disabled:opacity-60"
+          className="tela-boton-hilo flex-1"
         >
           {trabajando ? (
             <Loader2 className="size-4 animate-spin" />

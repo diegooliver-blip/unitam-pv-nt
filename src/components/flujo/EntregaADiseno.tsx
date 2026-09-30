@@ -182,9 +182,7 @@ export function EntregaADiseno({
       data-fichas={fichas.length}
     >
       <div className="flex items-baseline justify-between gap-2">
-        <p className="text-[10px] font-bold tracking-wider text-muted-foreground uppercase">
-          La entrega a Diseño
-        </p>
+        <p className="text-[12px] font-semibold text-muted-foreground">La entrega a Diseño</p>
         <p className="font-mono text-[10px] text-muted-foreground">{folio}</p>
       </div>
       <p className="mt-1 text-xs text-muted-foreground">
@@ -231,7 +229,7 @@ export function EntregaADiseno({
 
             {ficha.posiciones.length > 0 && (
               <>
-                <h4 className="mt-3.5 text-[10px] font-bold tracking-[0.14em] text-muted-foreground uppercase">
+                <h4 className="mt-3.5 text-[12px] font-semibold text-muted-foreground">
                   Posiciones ({ficha.posiciones.length})
                 </h4>
                 <ul className="mt-1.5 grid gap-1.5 text-sm" data-testid="posiciones-para-diseno">
@@ -263,7 +261,7 @@ export function EntregaADiseno({
 
             {impresa.hilos.length > 0 && (
               <>
-                <h4 className="mt-3.5 text-[10px] font-bold tracking-[0.14em] text-muted-foreground uppercase">
+                <h4 className="mt-3.5 text-[12px] font-semibold text-muted-foreground">
                   Mapa de hilos
                 </h4>
                 <ul className="mt-1.5 grid gap-1 text-xs" data-testid="hilos-para-diseno">
@@ -281,7 +279,7 @@ export function EntregaADiseno({
 
             {/* LOS PENDIENTES SE IMPRIMEN. Una ficha que calla lo que no sabe
              * es peor que no tener ficha, porque se le cree. */}
-            <h4 className="mt-3.5 text-[10px] font-bold tracking-[0.14em] text-muted-foreground uppercase">
+            <h4 className="mt-3.5 text-[12px] font-semibold text-muted-foreground">
               Pendientes ({ficha.pendientes.length})
             </h4>
             {ficha.pendientes.length === 0 ? (

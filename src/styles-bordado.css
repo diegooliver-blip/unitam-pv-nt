@@ -591,3 +591,382 @@
     transition: none;
   }
 }
+
+/* ═══ Rediseño «El pedido se cose» · el estudio de bordado ═══════════════
+ * Una pregunta por pantalla: lo contestado sube a una tira de etiquetas
+ * (order: -1), lo pendiente es un punto, lo abierto ocupa el ancho. */
+.estudio-entrevista {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.estudio-entrevista > * {
+  flex-basis: 100%;
+}
+.estudio-entrevista > [data-estado="hecho"],
+.estudio-entrevista > [data-estado="pendiente"] {
+  flex-basis: auto;
+  order: -1;
+}
+.estudio-hecho {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  max-width: 100%;
+  padding: 6px 16px 6px 12px;
+  border: 1.5px solid var(--tela-borde);
+  border-radius: var(--tela-radio-burbuja);
+  background: var(--tela-papel);
+  color: var(--tela-tinta);
+  text-align: left;
+  font-family: var(--tela-letra-trabajo);
+}
+.estudio-hecho svg {
+  color: var(--tela-exito);
+}
+.estudio-hecho__corto {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--tela-navy);
+}
+.estudio-hecho__resumen,
+.estudio-hecho__detalle {
+  display: block;
+  max-width: 28ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+  font-weight: 600;
+}
+.estudio-hecho__detalle {
+  font-size: 11px;
+  font-weight: 500;
+  opacity: 0.75;
+}
+.estudio-hecho__cambiar {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--tela-azure);
+}
+.estudio-hecho:focus-visible,
+.estudio-prenda:focus-visible,
+.estudio-que-va__burbuja:focus-visible,
+.estudio-mas__abrir:focus-visible {
+  outline: 3px solid var(--tela-azure);
+  outline-offset: 3px;
+}
+.estudio-pendiente {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 10px;
+  font-size: 12px;
+  font-weight: 600;
+  color: color-mix(in oklab, var(--tela-tinta) 55%, transparent);
+}
+.estudio-pendiente__punto {
+  width: 10px;
+  height: 10px;
+  border-radius: 999px;
+  border: 2px dashed currentColor;
+}
+.tela-escena__paso.estudio-pregunta {
+  display: block;
+  margin-top: 8px;
+  padding: 20px 0 8px;
+}
+.estudio-pregunta__texto {
+  font-family: var(--tela-letra-pregunta);
+  font-weight: 600;
+  font-size: clamp(1.75rem, 1.2rem + 1.6vw, 2.5rem);
+  line-height: 1.12;
+  letter-spacing: -0.01em;
+  color: var(--tela-tinta);
+  text-wrap: balance;
+}
+.estudio-pregunta__ayuda {
+  margin-top: 6px;
+  max-width: 60ch;
+  font-size: 15px;
+  line-height: 1.5;
+  color: color-mix(in oklab, var(--tela-tinta) 70%, transparent);
+}
+.estudio-pregunta__cuerpo {
+  margin-top: 18px;
+}
+
+/* Paso 1 · las prendas como burbujas con foto */
+.estudio-prendas {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 14px;
+  margin-bottom: 16px;
+}
+.estudio-prenda {
+  position: relative;
+  display: block;
+  padding: 10px;
+  border: 2px solid var(--tela-borde);
+  border-radius: var(--tela-radio-l);
+  background: var(--tela-fondo);
+  box-shadow: var(--tela-sombra-1);
+  animation: estudio-flota 5.5s ease-in-out infinite;
+  animation-delay: calc(var(--i, 0) * -1.3s);
+  transition:
+    border-color 160ms var(--tela-ease),
+    transform 160ms var(--tela-ease);
+}
+.estudio-prenda[aria-pressed="true"] {
+  border-color: var(--tela-navy);
+  background: var(--tela-azure-suave);
+}
+.estudio-prenda__foto {
+  display: block;
+  aspect-ratio: 1;
+  width: 100%;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--tela-navy-suave);
+}
+.estudio-prenda__marca {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  background: var(--tela-navy);
+  color: var(--tela-fondo);
+}
+@keyframes estudio-flota {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-5px);
+  }
+}
+
+/* Paso 2 · la parte se ilumina como puntada */
+.estudio-parte {
+  border-style: dashed;
+  border-width: 2px;
+}
+.estudio-parte[aria-pressed="true"],
+.estudio-parte[data-puesta] {
+  border-style: solid;
+}
+.estudio-parte[aria-pressed="true"]::after {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  border: 1.5px dashed var(--tela-azure);
+  border-radius: 8px;
+  pointer-events: none;
+}
+
+/* Paso 3 · «Un logotipo» / «Un texto» como burbujas */
+.estudio-que-va {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.estudio-que-va__burbuja {
+  display: inline-flex;
+  flex: 1 1 200px;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 64px;
+  padding: 0 24px;
+  border: 2px solid var(--tela-borde);
+  border-radius: var(--tela-radio-burbuja);
+  background: var(--tela-fondo);
+  color: var(--tela-tinta);
+  font: 600 1.05rem/1 var(--tela-letra-trabajo);
+}
+.estudio-que-va__burbuja[aria-pressed="true"] {
+  border-color: var(--tela-navy);
+  background: var(--tela-navy);
+  color: var(--tela-fondo);
+}
+
+/* Paso 4 · más opciones, plegado */
+.estudio-mas__abrir {
+  display: inline-flex;
+  align-items: center;
+  min-height: 48px;
+  padding: 0 20px;
+  border: 1.5px dashed var(--tela-borde);
+  border-radius: var(--tela-radio-burbuja);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--tela-navy);
+  cursor: pointer;
+  list-style: none;
+}
+.estudio-mas__abrir::-webkit-details-marker {
+  display: none;
+}
+.estudio-mas[open] > .estudio-mas__abrir {
+  margin-bottom: 14px;
+  border-style: solid;
+}
+
+/* Generar · el momento grande */
+.estudio-generar {
+  min-height: 72px;
+  font-size: 1.15rem;
+  letter-spacing: 0.02em;
+  border-radius: var(--tela-radio-burbuja);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .estudio-prenda {
+    animation: none;
+  }
+}
+
+/* Bordados del pedido · etiqueta plegada */
+.estudio-detalle__etiqueta {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 12px;
+  min-height: 44px;
+  padding: 12px 18px;
+  border: 1.5px solid var(--tela-papel-borde);
+  border-radius: var(--tela-radio-burbuja);
+  background: var(--tela-papel);
+  cursor: pointer;
+  list-style: none;
+}
+.estudio-detalle__etiqueta::-webkit-details-marker {
+  display: none;
+}
+.estudio-detalle__etiqueta:focus-visible {
+  outline: 3px solid var(--tela-azure);
+  outline-offset: 3px;
+}
+.estudio-detalle[open] {
+  padding: 0 0 12px;
+}
+
+/* Sin scroll: la pregunta ocupa el ancho; en «¿Dónde va?» las partes y la
+ * prenda van lado a lado en horizontal y apiladas en vertical. */
+.estudio-editor,
+.estudio-entrevista,
+.tela-escena__paso.estudio-pregunta {
+  width: 100%;
+}
+.tela-escena__paso.estudio-pregunta {
+  padding: 4px 0 0;
+}
+.estudio-pregunta__cuerpo {
+  margin-top: 12px;
+}
+.estudio-partes {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.estudio-prenda-grande {
+  margin-top: 12px;
+}
+@media (min-width: 768px) {
+  .estudio-editor[data-paso-abierto="2"] {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: 24px;
+    align-items: start;
+  }
+  .estudio-editor[data-paso-abierto="2"] .estudio-partes {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .estudio-editor[data-paso-abierto="2"] .estudio-prenda-grande {
+    margin-top: 0;
+    width: min(calc(56vh * 0.75), 40vw);
+  }
+  .estudio-editor[data-paso-abierto="2"] .estudio-prenda-grande [data-testid="prenda-activa"] {
+    max-width: 100%;
+  }
+}
+
+/* «Así van a quedar» · tira de vistas a una altura que cabe */
+.estudio-vistas {
+  display: flex;
+  justify-content: center;
+  gap: 16px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+}
+.estudio-vistas > li {
+  flex: 0 0 auto;
+  width: min(calc(32vh * 0.75), 80vw);
+}
+
+/* El índice de UNITAM dentro de «¿Qué va?»: la lista (de DeDondeSale, del
+ * portal) se acorta aquí para que el paso no desborde; se desplaza dentro. */
+.estudio-pregunta [data-testid="de-donde-sale"] ul.overflow-y-auto {
+  max-height: 8.5rem;
+}
+
+/* Más opciones · en horizontal, tamaño a la izquierda y técnica/nota a la
+ * derecha: el panel abierto cabe en la pantalla con la acción debajo. */
+.estudio-mas__cuerpo {
+  display: grid;
+  gap: 16px;
+}
+@media (min-width: 960px) {
+  .estudio-mas__cuerpo {
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    gap: 24px;
+    align-items: start;
+  }
+}
+
+/* La acción del editor, pegada al pie del momento (que es quien hace scroll). */
+.estudio-acciones {
+  position: sticky;
+  bottom: -12px;
+  z-index: 6;
+  margin-inline: -16px;
+  padding: 10px 16px 12px;
+  background: var(--tela-fondo);
+  border-top: 1.5px dashed color-mix(in oklab, var(--tela-azure) 45%, var(--tela-fondo));
+}
+.estudio-acciones .estudio-generar {
+  min-height: 64px;
+}
+/* La ayuda «elige al menos un logotipo…» es del paso 3 en adelante: en
+ * «¿Qué prendas?» y «¿Dónde va?» todavía no toca. */
+.estudio-editor-y-acciones:has(
+    [data-testid="paso-1"][data-estado="abierto"],
+    [data-testid="paso-2"][data-estado="abierto"]
+  )
+  .estudio-acciones__ayuda {
+  display: none;
+}
+/* Barra de una sola línea mientras no hay «Generar»: Atrás + la ayuda al lado. */
+.estudio-acciones:not(:has(.estudio-generar)) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  padding-block: 8px;
+}
+.estudio-acciones:not(:has(.estudio-generar)) > [role="alert"] {
+  flex-basis: 100%;
+}
+.estudio-acciones:not(:has(.estudio-generar)) > .estudio-acciones__ayuda {
+  margin: 0;
+  flex: 1 1 200px;
+  text-align: left;
+}

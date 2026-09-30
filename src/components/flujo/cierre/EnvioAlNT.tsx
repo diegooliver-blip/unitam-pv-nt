@@ -150,16 +150,10 @@ export function EnvioAlNT({
       data-estado={r ? (r.ok ? r.pedido.estado : "no-encontrado") : estado.fase}
       aria-live="polite"
     >
-      <h3 className="text-[11px] font-bold tracking-[0.14em] text-primary uppercase">
-        Envío al sistema interno (NT)
-      </h3>
+      <h3 className="text-[13px] font-semibold text-primary">Envío al sistema interno (NT)</h3>
       <Cuerpo estado={estado} />
       {puedeMandar && (
-        <button
-          type="button"
-          onClick={() => llamar("mandar")}
-          className="touch press cta-primario mt-3 inline-flex min-h-11 items-center gap-2 rounded-xl px-4 text-sm font-bold text-primary-foreground"
-        >
+        <button type="button" onClick={() => llamar("mandar")} className="tela-boton-hilo mt-3">
           <Send className="size-4" aria-hidden />
           {r.mandado ? "Volver a mandar al NT" : "Mandar al NT"}
         </button>

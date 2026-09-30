@@ -25,6 +25,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Minus, Plus, X, Info } from "lucide-react";
 import "./zoom-extremo.css";
+import "./logotipo-tela.css";
 
 export const ZOOM_MIN = 1;
 export const ZOOM_MAX = 25;

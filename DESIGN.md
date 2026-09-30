@@ -1,352 +1,445 @@
 ---
 name: UNITAM PV-NT
-description: El mostrador de papel — levantamiento de pedidos en tablet para las 102 sucursales de Uniformes de Tampico.
+description: El pedido se cose — levantamiento de pedidos en tablet de mostrador para las sucursales de Uniformes de Tampico.
 colors:
   navy: "#081d3e"
-  azure: "oklch(0.52 0.162 258)"
-  primary: "oklch(0.29 0.072 258)"
-  primary-foreground: "oklch(1 0 0)"
-  background: "oklch(0.975 0.005 258)"
-  foreground: "oklch(0.21 0.028 258)"
-  card: "oklch(1 0 0)"
-  muted: "oklch(0.945 0.007 258)"
-  muted-foreground: "oklch(0.45 0.022 258)"
-  border: "oklch(0.92 0.008 258)"
-  input: "oklch(0.88 0.01 258)"
-  brand-50: "oklch(0.96 0.022 258)"
-  brand-100: "oklch(0.92 0.032 258)"
-  success: "oklch(0.5 0.118 158)"
-  warning: "oklch(0.8 0.135 70)"
-  warning-foreground: "oklch(0.53 0.14 55)"
-  destructive: "oklch(0.5 0.175 27)"
+  navy-ink: "#050f22"
+  azure: "#1979c3"
+  tela-blanca: "hsl(0 0% 100%)"
+  brand-50: "hsl(217 77% 97%)"
+  brand-200: "hsl(217 77% 85%)"
+  success: "hsl(152 55% 40%)"
+  warning: "hsl(38 92% 50%)"
+  danger: "hsl(4 74% 52%)"
+  estimado-bg: "hsl(38 92% 95%)"
+  estimado-text: "hsl(30 80% 30%)"
 typography:
-  display:
+  pregunta:
     fontFamily: "Playfair Display, Georgia, serif"
-    fontSize: "1.5rem"
+    fontSize: "clamp(2.2rem, 1.2rem + 3.4vw, 4.2rem)"
     fontWeight: 600
-    lineHeight: 1.15
-    letterSpacing: "-0.01em"
-  headline:
+    lineHeight: 1.08
+    letterSpacing: "-0.02em"
+  pregunta-taller:
+    fontFamily: "Playfair Display, Georgia, serif"
+    fontSize: "clamp(1.9rem, 1rem + 2.6vw, 3.2rem)"
+    fontWeight: 600
+    lineHeight: 1.08
+    letterSpacing: "-0.02em"
+  monto:
+    fontFamily: "Playfair Display, Georgia, serif"
+    fontSize: "clamp(2rem, 4vw, 2.75rem)"
+    fontWeight: 600
+    lineHeight: 1
+  opcion:
     fontFamily: "Geist, ui-sans-serif, system-ui, sans-serif"
-    fontSize: "1.5rem"
+    fontSize: "1.25rem"
     fontWeight: 600
     lineHeight: 1.2
-    letterSpacing: "-0.026em"
-  title:
-    fontFamily: "Playfair Display, Georgia, serif"
-    fontSize: "0.9375rem"
-    fontWeight: 600
+  campo:
+    fontFamily: "Geist, ui-sans-serif, system-ui, sans-serif"
+    fontSize: "1.375rem"
+    fontWeight: 500
     lineHeight: 1.2
-    letterSpacing: "normal"
+  ayuda:
+    fontFamily: "Geist, ui-sans-serif, system-ui, sans-serif"
+    fontSize: "1.125rem"
+    fontWeight: 400
+    lineHeight: 1.5
   body:
     fontFamily: "Geist, ui-sans-serif, system-ui, sans-serif"
-    fontSize: "0.875rem"
+    fontSize: "0.95rem"
     fontWeight: 400
-    lineHeight: 1.45
-    letterSpacing: "normal"
-  label:
+    lineHeight: 1.35
+  etiqueta-valor:
     fontFamily: "Geist, ui-sans-serif, system-ui, sans-serif"
-    fontSize: "0.625rem"
-    fontWeight: 700
-    lineHeight: 1.2
-    letterSpacing: "0.14em"
-  data:
-    fontFamily: "Geist Mono, ui-monospace, monospace"
-    fontSize: "0.6875rem"
+    fontSize: "0.95rem"
+    fontWeight: 600
+    lineHeight: 1.25
+  etiqueta-campo:
+    fontFamily: "Geist, ui-sans-serif, system-ui, sans-serif"
+    fontSize: "0.72rem"
+    fontWeight: 600
+    letterSpacing: "0.06em"
+  pie:
+    fontFamily: "Geist, ui-sans-serif, system-ui, sans-serif"
+    fontSize: "0.72rem"
     fontWeight: 400
-    lineHeight: 1.3
-    letterSpacing: "normal"
 rounded:
-  sm: "0.125rem"
-  md: "0.25rem"
-  lg: "0.375rem"
-  xl: "0.5rem"
-  2xl: "0.625rem"
-  3xl: "0.875rem"
-  full: "9999px"
+  s: "10px"
+  m: "18px"
+  l: "28px"
+  burbuja: "999px"
 spacing:
-  xs: "4px"
-  sm: "8px"
-  md: "16px"
-  lg: "24px"
-  xl: "32px"
+  space-1: "4px"
+  space-2: "8px"
+  space-3: "12px"
+  space-4: "16px"
+  space-6: "24px"
 components:
-  button-primary:
-    backgroundColor: "{colors.primary}"
-    textColor: "{colors.primary-foreground}"
-    rounded: "{rounded.xl}"
-    padding: "0 32px"
-    height: "48px"
-  button-secondary:
-    backgroundColor: "{colors.card}"
-    textColor: "{colors.foreground}"
-    rounded: "{rounded.xl}"
-    padding: "0 16px"
-    height: "44px"
-  button-selected:
-    backgroundColor: "{colors.brand-50}"
-    textColor: "{colors.primary}"
-    rounded: "{rounded.xl}"
-    padding: "0 16px"
-    height: "44px"
-  card:
-    backgroundColor: "{colors.card}"
-    textColor: "{colors.foreground}"
-    rounded: "{rounded.2xl}"
-    padding: "16px"
-  input:
-    backgroundColor: "{colors.card}"
-    textColor: "{colors.foreground}"
-    rounded: "{rounded.xl}"
-    padding: "10px 12px"
-    height: "44px"
-  chip:
-    backgroundColor: "{colors.card}"
-    textColor: "{colors.muted-foreground}"
-    rounded: "{rounded.full}"
-    padding: "8px 14px"
-  answer-strip:
+  boton-hilo:
     backgroundColor: "{colors.navy}"
-    textColor: "{colors.primary-foreground}"
-    rounded: "{rounded.2xl}"
-    padding: "12px 14px"
+    textColor: "{colors.tela-blanca}"
+    typography: "{typography.opcion}"
+    rounded: "{rounded.burbuja}"
+    padding: "0 28px"
+    height: "56px"
+  boton-hilo-suave:
+    backgroundColor: "{colors.tela-blanca}"
+    textColor: "{colors.navy}"
+    rounded: "{rounded.burbuja}"
+    padding: "0 28px"
+    height: "56px"
+  burbuja:
+    backgroundColor: "{colors.tela-blanca}"
+    textColor: "{colors.navy-ink}"
+    typography: "{typography.opcion}"
+    rounded: "{rounded.l}"
+    padding: "12px 24px"
+    height: "56px"
+  burbuja-grande:
+    backgroundColor: "{colors.tela-blanca}"
+    textColor: "{colors.navy-ink}"
+    padding: "28px 24px"
+    width: "clamp(236px, 27vw, 290px)"
+  etiqueta-colgante:
+    backgroundColor: "{colors.brand-50}"
+    textColor: "{colors.navy-ink}"
+    typography: "{typography.etiqueta-valor}"
+    padding: "18px 14px 10px"
+    height: "56px"
+  campo:
+    backgroundColor: "{colors.tela-blanca}"
+    textColor: "{colors.navy-ink}"
+    typography: "{typography.campo}"
+    rounded: "{rounded.m}"
+    padding: "0 22px"
+    height: "64px"
+  chip:
+    backgroundColor: "{colors.tela-blanca}"
+    textColor: "{colors.navy-ink}"
+    rounded: "{rounded.burbuja}"
+    padding: "0 18px"
+    height: "44px"
+  chip-activo:
+    backgroundColor: "{colors.navy}"
+    textColor: "{colors.tela-blanca}"
+    rounded: "{rounded.burbuja}"
+    padding: "0 18px"
+    height: "44px"
+  tarjeta:
+    backgroundColor: "{colors.brand-50}"
+    textColor: "{colors.navy-ink}"
+    rounded: "{rounded.m}"
+    padding: "20px 24px"
+  boton-de-camisa:
+    backgroundColor: "{colors.tela-blanca}"
+    textColor: "{colors.navy}"
+    rounded: "{rounded.burbuja}"
+    size: "48px"
+  marca-sin-confirmar:
+    backgroundColor: "{colors.estimado-bg}"
+    textColor: "{colors.estimado-text}"
+    rounded: "{rounded.burbuja}"
+    padding: "1px 8px"
 ---
 
 # Design System: UNITAM PV-NT
 
 ## Overview
 
-**Creative North Star: "El mostrador de papel"**
+**Creative North Star: "El pedido se cose"**
 
-Una escena navy, viva y con manchas de luz derivando despacio, y encima hojas de papel
-blanco. Eso es todo el sistema. La escena es donde RENO pregunta y donde se está atendiendo;
-el papel es el pedido y la mesa de trabajo. No es decoración que sean dos: el cliente, del
-otro lado del mostrador, ve un documento de verdad tomando forma y, alrededor, una atención.
+Cada pregunta flota sola sobre una tela blanca viva, y cada respuesta se cose como una etiqueta
+de papel colgada del hilo del pedido que cruza la parte alta de la pantalla. La colaboradora ve
+una sola pregunta grande en Playfair, toca una burbuja, la pregunta se va hacia un lado, la
+respuesta cae y se mece en el hilo, y llega la siguiente. El cliente, del otro lado del
+mostrador, ve el pedido armarse como un tendedero de etiquetas: cliente, prendas, bordado,
+entrega, total.
 
-Por eso ninguna pantalla de taller —el catálogo, el estudio de bordado, el cierre— se repintó
-para el fondo oscuro: se montan DENTRO de una hoja, donde el texto oscuro y los bordes claros
-que ya tenían siguen leyéndose como siempre. La hoja es lo que hace que una pantalla densa de
-mostrador no se sienta una terminal.
+El mundo se dibuja entero en el navegador. La trama de sarga del suelo es CSS; los hilos que se
+cosen solos, los botones de camisa y las agujas que flotan despacio son canvas; las puntadas son
+bordes discontinuos. Los únicos rasters que se publican son las fotos del catálogo y la marca
+UNITAM. Es un mundo claro y de un solo acento: navy para lo que ya se decidió, azure para el
+hilo, la puntada y lo tocable.
 
-La densidad es alta y deliberada: esto se usa de pie, con el cliente enfrente y prisa
-alrededor. El adorno se paga con tiempo de captura, así que la marca vive en el detalle
-—la palabra en Playfair sobre un renglón de control en Geist, el orbe que respira, la franja
-navy que contesta— y nunca en el volumen.
+La densidad es de mostrador, no de revista: una pregunta por pantalla, sin scroll de página, con
+el trabajo (campos, tallas, cobro) en Geist y a tamaño de dedo. El movimiento cuenta la costura y
+se apaga completo con movimiento reducido.
 
 **Key Characteristics:**
 
-- Escena navy continua; el fondo no parpadea entre pasos, solo cambia lo que flota encima.
-- Hoja blanca `rounded-3xl` como contenedor de todo trabajo real.
-- Un solo acento, el azure, y se gasta poco.
-- Área de toque mínima de 44 px en todo control; 56 px en los del flujo principal.
-- Números tabulares en todo el sistema: los precios y las medidas no bailan al cambiar.
-- Lo estimado o incompleto va marcado en pantalla, siempre.
+- Suelo de tela blanca con trama de sarga dibujada en CSS; encima, un canvas vivo que deja libre
+  la columna de lectura.
+- Hilo del pedido navy arriba, con etiquetas de papel con ojal, cordón y puntada azure.
+- Opciones como burbujas-carrete que flotan; la grande es redonda de verdad.
+- Pregunta en Playfair, trabajo en Geist. Nunca al revés.
+- Una pregunta por pantalla, sin scroll de documento, con 56 px en todo control de avance.
+- Lo incompleto se dice en pantalla: «sin confirmar», «Foto pendiente», `MarcaDemo`.
 
 ## Colors
 
-Un azul de marca leído en vivo de unitam.com, sobre papel casi blanco con una gota de azul.
-No hay una segunda familia de color: lo que no es navy, azure o papel, es estado.
+Un navy y un azure de marca leídos de unitam.com, sobre tela blanca pura; todo intermedio es una
+mezcla `color-mix(in oklab, …)` de esos tokens, nunca un color nuevo. Fuente única:
+`packages/design-system/tokens.css`; los alias `--tela-*` viven en `src/styles-tela.css`.
 
 ### Primary
 
-- **Navy de mostrador** (`#081d3e`): el color de la marca. Es el fondo de la escena, el relleno
-  de lo que ya se decidió y la superficie de la franja que contesta. Cuando una superficie se
-  pone navy, está diciendo «esto es la respuesta» o «este es el paso en el que vas».
-- **Azure** (`oklch(0.52 0.162 258)`): lo tocable y lo vivo. Bordes de selección, texto de
-  acción, el anillo de foco, el cursor de escritura, la selección de texto. Nunca decora.
-- **Primario** (`oklch(0.29 0.072 258)`): el navy operativo de los botones y los estados
-  activos. Es más claro que `#081d3e` a propósito: sobre papel, el navy puro se ve un agujero.
+- **Navy de hilo** (`navy`): el hilo del pedido, los cordones y ojales de las etiquetas, el
+  relleno del botón-hilo, el chip o la talla ya elegidos, y la burbuja en el instante en que se
+  toca. Navy quiere decir «esto ya se decidió» o «esto hace avanzar».
+- **Tinta** (`navy-ink`): todo el texto de pregunta y de trabajo. Azulada, no negra.
+
+### Secondary
+
+- **Azure de puntada** (`azure`): la puntada discontinua bajo el botón-hilo y bajo cada etiqueta
+  que llega, el nombre de campo de la etiqueta, los íconos de burbuja, la puntada activa del
+  carrusel, el anillo de foco (3 px) y el cursor de los campos. Dibuja hilo y señala lo tocable;
+  no rellena superficies grandes.
 
 ### Neutral
 
-- **Papel** (`oklch(1 0 0)`): la hoja. Todo trabajo real pasa aquí.
-- **Fondo** (`oklch(0.975 0.005 258)`): el papel de la app fuera de la escena. No es gris: lleva
-  la misma gota de azul que todo lo demás.
-- **Tinta** (`oklch(0.21 0.028 258)`): el texto. Azulado, no negro.
-- **Tinta tenue** (`oklch(0.45 0.022 258)`): lo secundario, siempre derivado del mismo tono.
-- **Línea** (`oklch(0.92 0.008 258)`) y **borde de campo** (`oklch(0.88 0.01 258)`).
-- **Lavado de marca** (`brand-50`, `oklch(0.96 0.022 258)`): el tinte de lo seleccionado y de lo
-  ya hecho. Es lo que evita tener que rellenar de azure todo lo que está activo.
+- **Tela blanca** (`tela-blanca`, `--tela-fondo`): el suelo y el cuerpo de burbujas, campos,
+  chips y botones de camisa.
+- **Papel de etiqueta** (`--tela-papel` = `brand-50` 60 % sobre blanco): etiquetas colgantes,
+  tarjetas, el pie de la tarjeta de prenda, el total y el folio. Su borde es `--tela-papel-borde`
+  (`brand-200` 70 % sobre blanco).
+- **Texto secundario** (`--tela-texto-2` = navy 72 % sobre blanco): ayudas y subtítulos, teñidos
+  del navy, nunca un gris de paleta.
+- **Borde de tela** (`--tela-borde` = navy 14 % sobre blanco): el contorno de 1.5 px de todo
+  control en reposo, y el relleno del botón-hilo deshabilitado.
+- **Lavados** (`--tela-azure-suave` = azure 14 %; `--tela-navy-suave` = navy 8 %): el disco del
+  ícono de burbuja, el halo de foco del campo, la selección de texto; el fondo de una foto que
+  todavía no carga.
 
 ### Estado
 
-- **Éxito** (`oklch(0.5 0.118 158)`) · **Aviso** (`oklch(0.8 0.135 70)`, texto en
-  `oklch(0.53 0.14 55)`) · **Destructivo** (`oklch(0.5 0.175 27)`).
+- **Aviso** (`warning`, `--tela-aviso`): el borde discontinuo de todo lo pendiente o sin
+  confirmar. Va con `estimado-bg` de fondo y `estimado-text` de texto.
+- **Éxito** (`success`): el contorno del lienzo de la estación cuando el logotipo quedó listo.
+- **Error** (`danger`): el borde del campo inválido y el botón que pierde un pedido.
 
 ### Named Rules
 
-**La regla del ancla y la señal.** El navy ANCLA: lo lleva la superficie que carga una respuesta
-o una decisión ya tomada. El azure SEÑALA: lo lleva lo que se puede tocar y lo que está vivo. Un
-elemento que ni contesta ni se toca no lleva ninguno de los dos.
+**La regla del hilo y la decisión.** El navy es lo decidido y lo que avanza; el azure es hilo,
+puntada y foco. Una superficie que ni se decidió ni se toca no lleva ninguno de los dos: es tela
+o papel.
 
-**La regla de la sola oscuridad.** Dentro de una hoja hay UNA superficie oscura como máximo. Si
-dos franjas navy compiten en la misma pantalla, ninguna de las dos es la respuesta.
-
-**La regla del tinte.** Sobre una superficie de color, el texto secundario se tiñe de esa
-superficie (blanco a opacidad parcial sobre el navy), nunca de un gris de paleta. Un gris neutro
-sobre azul se ve sucio y deja de seguir al fondo si el fondo cambia.
+**La regla de la mezcla.** Ningún color se escribe a mano. Si hace falta un intermedio, se mezcla
+de un token con `color-mix(in oklab, …)`. El único literal tolerado es el tablero de
+transparencia del resultado del logotipo.
 
 ## Typography
 
-**Display Font:** Playfair Display (fallback Georgia, serif) — `--font-marca`
-**Body Font:** Geist (fallback ui-sans-serif, system-ui) — `--font-sans` / `--font-display`
-**Mono Font:** Geist Mono — claves, SKUs y todo lo que se teclea igual a como se produce
+**Display Font:** Playfair Display 600 (fallback Georgia, serif) — `--tela-letra-pregunta`,
+declarada en `tokens.css` como `--font-family-display`.
+**Body Font:** Geist 400–700 (fallback ui-sans-serif, system-ui) — `--tela-letra-trabajo`.
 
-**Character:** una serif editorial diciendo dónde estás parado y una grotesca neutra operando
-todo lo demás. El contraste es la jerarquía: si algo está en Playfair es un mapa o un título;
-si está en Geist, es trabajo.
+**Character:** la pregunta habla en una serif de voz alta, con balance de renglón y a no más de
+18 caracteres por línea; todo lo que se toca, se teclea o se cobra habla en una grotesca neutra.
+El cambio de voz es la jerarquía.
 
 ### Hierarchy
 
-- **Display** (Playfair 600, 24–32 px, 1.15): el título de una pantalla de taller —«Personaliza
-  el bordado», «Lo que quedó»—.
-- **Headline** (Geist 600, 24–30 px, `-0.026em`): la pregunta que hace RENO en la escena.
-- **Title** (Playfair 600, 15–18 px): el título de un apartado dentro de una pantalla, y el
-  nombre de cada paso del ajuste.
-- **Body** (Geist 400, 13–14 px, 1.45): texto de control y de ayuda.
-- **Label** (Geist 700, 10 px, `0.14em`, MAYÚSCULAS): rótulos de dato. Nunca un párrafo.
-- **Data** (Geist Mono 400, 11 px): claves de posición, SKUs, folios.
+- **Pregunta** (Playfair 600, `clamp(2.2rem, 1.2rem + 3.4vw, 4.2rem)`, 1.08, `-0.02em`,
+  `max-width: 18ch`): la pregunta de cada momento. Entra palabra por palabra.
+- **Pregunta de taller** (Playfair 600, `clamp(1.9rem, 1rem + 2.6vw, 3.2rem)`, dos renglones
+  reservados): un escalón abajo cuando debajo va un catálogo o una herramienta. En horizontal
+  bajo 900 px de alto, el cierre la baja a `clamp(2rem, 4.2vw, 2.75rem)`.
+- **Monto** (Playfair 600, `clamp(2rem, 4vw, 2.75rem)`, 1): el total del cierre, en navy. Es la
+  única cifra en Playfair, y no se anima.
+- **Opción** (Geist 600, 20 px; 24 px en la burbuja grande): la etiqueta de una burbuja; el
+  botón-hilo va a 18 px.
+- **Campo** (Geist 500, 22 px): lo que se teclea; el buscador del catálogo, 19 px.
+- **Ayuda** (Geist 400, 18 px, 1.5, 52ch): la línea bajo la pregunta.
+- **Body** (Geist 400, 15 px, 1.35): subtítulos de burbuja, textos de modal y avisos (13 px).
+- **Etiqueta** (Geist 600, 15 px valor · 11.5 px nombre de campo en mayúsculas, `0.06em`,
+  azure): el nombre del dato y su valor dentro del papel colgante.
+- **Pie** (Geist 400, 11.5 px, tabular): IVA, lista, serie y quién captura.
 
 ### Named Rules
 
-**La regla de las dos voces.** Playfair solo en títulos y en el mapa de la pantalla. Un botón, una
-etiqueta de campo o una cifra JAMÁS van en Playfair: son controles, y un control con voz
-editorial se lee como adorno.
+**La regla de las dos voces.** Playfair solo para la pregunta, el título de una hoja o un modal,
+y el monto total. Un botón, un campo, un chip o una cifra de renglón jamás van en Playfair.
 
-**La regla del número quieto.** Todo el sistema va en `font-variant-numeric: tabular-nums`. Un
-precio que cambia de ancho al recalcularse hace parpadear la fila entera.
+**La regla de las mayúsculas de etiqueta.** Las mayúsculas solo existen como nombre de campo
+dentro de una etiqueta de papel (con su valor debajo) y en el rótulo del carrete. Nunca encima de
+una pregunta ni de un título: aquí no hay rótulos de sección.
+
+**La regla del número quieto.** Todo valor, cuenta y precio va en `tabular-nums`.
 
 ## Layout
 
-Contenedor de trabajo a `max-w-6xl`; las superficies de taller llegan a `max-w-[1500px]` cuando
-llevan el documento al costado. La rejilla de trabajo es de dos columnas —mesa y documento— y
-colapsa a una sola por debajo de `xl`, con el documento al pie: nunca desaparece.
+Un armazón del alto exacto de la ventana (`100dvh`) y sin scroll de página, en tres filas: la
+banda de arriba (botones de camisa y marca · hilo del pedido · carrete del carrito), el momento
+(la Escena, lo que queda) y el pie cosido por una puntada azure. En horizontal el hilo va en
+medio de la banda; por debajo de 1024 px de ancho baja a su propia fila.
 
-El ritmo vertical es de 4 px. Los apartados se separan con AIRE (`mt-6` / `mt-7`), nunca con una
-línea ni con un marco nuevo: ya hay bastantes cajas. Sobre cada título va más espacio que
-debajo, para que el título pertenezca a lo que sigue y no a lo que terminó.
+El momento centra su contenido en vertical (`align-content: safe center`). La pregunta va arriba,
+el cuerpo en medio y el botón-hilo abajo a la derecha, con «Atrás» en variante suave a su lado.
+El cierre fija el alto de cada sub-paso (`100dvh − 250 px`; `− 400 px` en vertical) y en
+horizontal abre dos columnas: lista a la izquierda, total y acciones a la derecha. El catálogo
+es un carrusel que mide lo que cabe (`--cols`, `--alto-tarjeta`) en lugar de crecer.
 
-La orientación de la tablet cambia en las dos direcciones, así que ninguna medida crítica se
-ata al ancho de la ventana: lo que tiene que medir centímetros se calcula en centímetros y se
-convierte a porcentaje de la foto.
-
-Breakpoints: `sm` 640 · `md` 768 · `lg` 1024 · `xl` 1280.
-
-## Elevation & Depth
-
-Sistema de sombras, no de líneas. Tres pasos, que son los tres estados que de verdad tiene una
-superficie aquí: **apoyada** sobre el fondo, **levantada** de la mesa y **flotando** encima de
-todo. Todas llevan desplazamiento vertical y desenfoque suave, y todas se tiñen del mismo navy
-de la tinta —nunca de un negro neutro—.
-
-### Shadow Vocabulary
-
-- **Apoyada** (`--shadow-soft`: `0 1px 2px oklch(0.21 0.028 258 / 7%), 0 6px 16px -4px oklch(0.21 0.028 258 / 10%)`):
-  la hoja de trabajo, las tarjetas de un paso, la cabecera de una herramienta cerrada.
-- **Levantada** (`--shadow-lift`: `0 2px 4px oklch(0.21 0.028 258 / 8%), 0 14px 28px -8px oklch(0.21 0.028 258 / 16%)`):
-  lo que se está tocando o lo que pide la mirada primero dentro de una pantalla.
-- **Flotando** (`--shadow-glow`: `0 2px 4px oklch(0.21 0.028 258 / 10%), 0 28px 56px -14px oklch(0.21 0.028 258 / 22%)`):
-  hojas modales, la franja navy de respuesta, el botón principal de un cierre.
+Rejilla de 4 px (`space-1`…`space-6`); los huecos de trabajo son de 8 a 16 px, los de las
+burbujas `clamp(20px, 4vw, 48px)`. Se revisa a 1180×820 y a 820×1180.
 
 ### Named Rules
 
-**La regla del halo prohibido.** Una sombra sin desplazamiento es decoración, no profundidad.
-Si una superficie no está más arriba que otra, no lleva sombra: lleva borde.
+**La regla de una pregunta sin scroll.** Cada momento cabe entero en la ventana, en las dos
+orientaciones, con su botón de avance visible. Cuando el contenido no cabe, el scroll se muda a
+un panel interno acotado y la página no se mueve. Excepciones medidas (`.impeccable/review/INDICE.md`):
+el momento del bordado (1.08–1.17; el QR llega a 1.59 en horizontal y 1.14 en vertical), la
+lista de partidas del pedido (2.01 H / 1.44 V, con total y botón a la vista), la lista del
+consentimiento (1.07–1.28), el carrito (1.03) y la caja de 10 px del envío al NT en el
+comprobante. Una excepción nueva se mide y se escribe aquí; no se da por buena en silencio.
+
+## Elevation & Depth
+
+La profundidad es de tela: papel que cuelga, burbujas que flotan, botones cosidos encima. Tres
+sombras por capas, todas teñidas del navy y todas con desplazamiento vertical. No hay blur ni
+`backdrop-filter` en ningún lado: el velo de las hojas es navy al 42 %, sin desenfoque.
+
+### Shadow Vocabulary
+
+- **Cosida** (`--tela-sombra-1`): etiquetas, campos, chips, botones de camisa, tarjeta de prenda,
+  botón-hilo suave; y la burbuja mientras se hunde.
+- **Flotando** (`--tela-sombra-2`): burbujas en reposo, botón-hilo, tarjetas, el total.
+- **Levantada** (`--tela-sombra-3`): la burbuja o el botón bajo el dedo, la hoja de prenda y del
+  carrito, el folio cosido.
+
+### Named Rules
+
+**La regla del tacto.** La sombra cambia con el dedo: flotando en reposo, levantada al pasar, cosida
+al hundirse (escala 0.95–0.97). Una superficie que no se toca no sube de nivel.
 
 ## Shapes
 
-Radios grandes y consistentes, sin esquinas vivas en ningún lado. La hoja de trabajo va a
-`rounded-3xl`; las tarjetas y las franjas de dato a `rounded-2xl`; los controles a `rounded-xl`;
-las fichas numeradas y los chips de filtro a `rounded-full`.
+Radios de tela: 10 px para tallas, renglones y avisos; 18 px para tarjetas, campos y el total;
+28 px para la burbuja; píldora completa para botón-hilo, chips, carretes y botones de camisa. La
+burbuja grande es un círculo blando e irregular (`44% 56% 52% 48% / 48% 44% 56% 52%`), del mismo
+alto que ancho.
 
-El borde es de 1 px y del color `--border` salvo cuando marca selección, y entonces es del
-primario. **Nunca un borde lateral de color de más de 1 px**: una barra vertical tintada al lado
-de una tarjeta es un recurso que este sistema no usa.
+La etiqueta colgante tiene las dos esquinas superiores cortadas en chaflán de 14 px y un ojal de
+9 px; la del carrito, el chaflán a la izquierda. El contorno de todo control en reposo es de
+1.5 px; el de papel, de 1 px. Las puntadas son `1.5px dashed` azure. Un aviso lleva el borde
+completo alrededor, nunca una franja lateral.
 
 ## Components
 
 ### Buttons
 
-- **Shape:** `rounded-xl` (0.5 rem); los de acción principal de un cierre, `rounded-xl` con
-  48 px de alto.
-- **Primary:** relleno `--primary`, texto blanco, `.cta-primario`, sombra flotando.
-- **Secondary:** papel con borde `--border`, texto tinta.
-- **Selected / activo:** borde primario sobre `brand-50`, texto primario. Es el estado que más
-  se usa en todo el sistema: seleccionar sin gritar.
-- **Hover / Focus:** `:focus-visible` dibuja un anillo azure de 2 px con 2 px de separación. El
-  resalte gris del tap va apagado: la respuesta la da `.press`.
-- **Active:** `.press` baja la escala a 0.97 en 140 ms; `.touch` a 0.965. Todo control del flujo
-  principal mide 56 px; el mínimo absoluto de cualquier control es 44 px.
+- **Botón-hilo** (primario): píldora navy de 56 px de alto, `0 28px`, Geist 600 18 px en blanco,
+  sombra flotando. Una puntada azure discontinua corre bajo el texto (22 px de margen, 9 px del
+  borde). Al pasar se mezcla 12 % de azure y sube a levantada; al hundirse, escala 0.97.
+  Deshabilitado: relleno de borde de tela, texto secundario, sin sombra.
+- **Botón-hilo suave**: tela blanca, texto navy, contorno de 1.5 px, sombra cosida, sin puntada.
+  Es «Atrás» y toda salida secundaria.
+- **Botón de camisa**: círculo de 48 px (flechas del carrusel, 56 px), inicio y atrás en la
+  banda. Contorno azure al pasar, escala 0.94 al hundirse.
+- **Foco**: anillo azure de 3 px con 3–5 px de separación en todo control.
 
 ### Chips
 
-- **Style:** `rounded-full`, papel con borde, texto tenue.
-- **State:** el seleccionado se rellena del primario con texto blanco, o se tiñe de `brand-50`
-  con borde primario cuando conviven muchos en la misma fila.
+- **Style:** píldora de 44 px (48 px en los carretes de categoría), tela blanca, contorno de
+  1.5 px, Geist 500.
+- **State:** elegido = relleno navy, texto blanco. El carrete de categoría lleva un disco de hilo
+  azure de 12 px antes del nombre y su conteo en tabular al 60 %.
 
 ### Cards / Containers
 
-- **Corner Style:** `rounded-2xl`; la hoja mayor, `rounded-3xl`.
-- **Background:** `--card` blanco puro sobre el fondo azulado.
-- **Shadow Strategy:** apoyada por omisión; levantada solo si pide la mirada primero.
-- **Border:** 1 px `--border`, siempre.
-- **Internal Padding:** 16 px, 20–24 px desde `sm`.
-- **Nunca una tarjeta dentro de otra tarjeta.** Si un panel ya dibuja sus propias secciones con
-  borde y papel, lo que lo introduce es una CABECERA, no un marco que lo encierre.
+- **Tarjeta de papel**: papel de etiqueta, borde de papel, 18 px de radio, sombra flotando,
+  `20px 24px`.
+- **Tarjeta de prenda**: foto arriba sobre lavado navy, pie de papel separado por una puntada
+  discontinua, nombre a dos renglones y precio navy tabular. Al pasar sube 3 px y toma contorno
+  azure. Sin foto, el hueco queda vacío con «Foto pendiente»; nunca una imagen de relleno.
+- **Hoja** (prenda, carrito): tela blanca, sombra levantada, título en Playfair.
+- **Modal**: hoja de 440 px que cae girando 1.5° en 420 ms, pregunta en Playfair 1.6 rem, dos
+  botones-hilo iguales.
 
 ### Inputs / Fields
 
-- **Style:** papel, borde `--input` de 1 px (2 px en los campos de cantidad, que se tocan con el
-  dedo), `rounded-xl`, 44 px de alto.
-- **Focus:** el borde pasa a primario y se agrega `ring-4` del `--ring` al 20 %.
-- **Caret:** azure. **Selección de texto:** lavado de azure al 26 %, translúcido para que
-  funcione igual sobre papel y sobre la escena navy.
+- **Style:** 64 px de alto, tela blanca, contorno de 1.5 px, radio de 18 px, Geist 500 22 px,
+  cursor azure, sombra cosida.
+- **Focus:** contorno azure más un halo de 4 px de lavado azure, y sube a flotando.
+- **Error:** contorno `danger`.
 
-### Navigation (pasos)
+### Navigation
 
-Un camino, no un menú. Cada paso lleva una ficha numerada con tres estados: **hecho** (ficha
-rellena de primario con palomita), **en el que vas** (tarjeta navy rellena, ficha invertida) y
-**por hacer** (ficha en contorno sobre papel). Una línea de 2 px enlaza los pasos y se tiñe
-conforme se avanza. En pantalla angosta solo crece el paso actual; los demás se reducen a su
-ficha y conservan su nombre para lectores de pantalla.
+- **Hilo del pedido**: una cuerda navy de lado a lado; vacío dice «Aquí se irá cosiendo el
+  pedido». Cada respuesta cuelga como etiqueta con cordón de 18 px, ojal y nombre de campo
+  azure. Tocar una etiqueta regresa a esa pregunta.
+- **Pasos del cierre**: etiquetas chicas de 44 px con ojal; la actual toma borde navy y su
+  puntada azure; las hechas rellenan el ojal de azure.
+- **Carrete del carrito**: píldora de 48 px con bobina, rótulo «CARRITO» y cuenta azure.
+- **Puntadas del carrusel**: guiones de 14 px; el activo, 28 px en azure.
 
-### Signature: la franja de respuesta
+### Burbuja-carrete (signature)
 
-La única superficie oscura dentro de una hoja. Rejilla de datos sobre navy con separadores de
-1 px en blanco al 12 %, esquinas `rounded-2xl` y sombra flotando. El dato que contesta la
-pregunta de mostrador va al doble de tamaño que los demás; los secundarios se tiñen del propio
-navy. Existe para que cuatro cifras dejen de leerse como cuatro cajas más.
+La opción. Tela blanca, contorno de 1.5 px, sombra flotando, ícono en disco azure de 44 px (64 px
+en la grande). Se bambolea (6.5 s, 9 px arriba, 0.8°) con desfase entre hermanas, sin fin solo
+mientras hay una pregunta a la vista y dos vueltas fuera de ella; se queda quieta bajo el dedo o
+con foco. Al tocarse se hunde, se vuelve navy y vuela (440 ms, escala 1.6, se desvanece).
 
-### Signature: el orbe
+### Etiqueta colgante (signature)
 
-La presencia de RENO. Respira en reposo y viaja —con un FLIP medido, no una transición
-declarativa— desde el centro de la pantalla en reposo hasta su hueco en la bienvenida. No se
-desmonta nunca: es el mismo elemento del DOM, porque dos orbes con un fundido se ven como un
-corte de edición y no como un plano continuo.
+Papel con chaflán, ojal, nombre de campo y valor a dos renglones. Cuando llega cae con resorte
+(900 ms), se mece dos veces (1.4 s) y descansa en 0°; el cordón se estira (420 ms) y una puntada
+azure se dibuja debajo (700 ms). Se mece solo al llegar: en reposo no se mueve.
+
+### Movimiento
+
+- **Escena**: el paso que llega entra 14vw desde el lado de la dirección, escala 0.97 → 1, en
+  620 ms con `--ease-out-expo`; el que sale se va al lado contrario en el 80 % de ese tiempo. Ya
+  quieto, sin transform residual.
+- **Pregunta**: palabra por palabra, 700 ms, 55 ms entre palabras.
+- **Espera**: un hilo azure discontinuo que corre (900 ms, lineal) sobre su rastro; con
+  movimiento reducido, una aguja quieta.
+- **Celebración**: puntadas y botones de camisa en canvas propio, 2.4 s con gravedad
+  (110 pedido · 70 logotipo · 55 firma). Sin toques (`pointer-events: none`). Con el folio a la
+  vista, el lienzo solo cubre la banda que hay encima de él: el folio, los montos y «Siguiente
+  cliente» nunca quedan tapados. Los montos no se animan.
+- **Tela viva**: 2–6 hilos y 6–22 flotantes según el área, DPR ≤ 2, en pausa con la pestaña
+  oculta, la mitad menos si el cuadro pasa de 22 ms, y casi transparente en la columna de lectura
+  (x 20–80 %, y 25–85 %).
+- **Movimiento reducido**: todo se apaga. La tela pinta un solo cuadro quieto, la escena solo
+  cambia de opacidad (200 ms), las burbujas, etiquetas, palabras y esperas no se mueven, la
+  celebración no lanza partículas y solo anuncia su mensaje al lector de pantalla.
+
+### Placeholders honestos
+
+- **Sin confirmar**: píldora de fondo `estimado-bg`, borde `1px dashed` de aviso y texto
+  `estimado-text` (pie: «Sucursal · sin confirmar», «Quién atiende · sin capturar»). En una
+  etiqueta colgante, la misma marca en chico dice que el valor es de ejemplo.
+- **Aviso**: borde completo de 1 px discontinuo de aviso con triángulo; el error lleva borde
+  sólido y círculo; la nota, borde azul. La forma dice el tono antes que el color.
+- **Foto pendiente**: el hueco de la foto queda vacío y lo dice.
+- **`MarcaDemo`**: el sello «demo» que acompaña a todo dato inventado, con su motivo en `title`.
 
 ## Do's and Don'ts
 
 ### Do:
 
-- **Do** montar toda pantalla de taller dentro de una hoja blanca sobre la escena navy.
-- **Do** usar `brand-50` con borde primario para lo seleccionado; el relleno primario se reserva
-  para lo que manda en esa pantalla.
-- **Do** separar apartados con aire (`mt-6`/`mt-7`), y dejar más espacio arriba del título que
-  debajo.
-- **Do** teñir el texto secundario de la superficie sobre la que vive.
-- **Do** marcar en pantalla todo dato estimado, genérico o pendiente, con el motivo escrito.
-- **Do** mantener 44 px de área de toque como piso absoluto, aunque el círculo visible sea de 28.
-- **Do** dibujar los íconos con Lucide, en un solo grosor de trazo.
+- **Do** sacar todo color de `packages/design-system/tokens.css`, por sus alias `--tela-*`, y
+  mezclar con `color-mix(in oklab, …)` cuando haga falta un intermedio.
+- **Do** dibujar el mundo con CSS y canvas: trama, hilos, puntadas, botones de camisa, agujas.
+- **Do** publicar como raster solo fotos de catálogo (`public/prendas/`) y la marca
+  (`public/logo-unitam.png`, íconos de la app), cada uno con su procedencia registrada.
+- **Do** dar a cada momento una sola pregunta en Playfair y hacer que quepa sin scroll de página;
+  si no cabe, un panel interno acotado y medido.
+- **Do** coser cada respuesta al hilo como etiqueta y dejar que regrese a su pregunta al tocarla.
+- **Do** medir 56 px en todo control de avance y 44 px como mínimo absoluto.
+- **Do** darle a cada animación su versión quieta en `prefers-reduced-motion`.
+- **Do** marcar en pantalla lo pendiente, lo de ejemplo y lo inventado, con el motivo.
 
 ### Don't:
 
-- **Don't** poner una tarjeta dentro de otra tarjeta.
-- **Don't** usar Playfair en un botón, una etiqueta de campo o una cifra.
-- **Don't** meter dos superficies navy en la misma hoja.
-- **Don't** separar apartados con marcos o líneas nuevas cuando el aire alcanza.
-- **Don't** usar un gris neutro para el texto secundario sobre una superficie de color.
-- **Don't** poner una sombra sin desplazamiento vertical.
-- **Don't** usar un borde lateral de color de más de 1 px como recurso de énfasis.
-- **Don't** bloquear el zoom de la página: una colaboradora con la vista cansada tiene derecho a
-  acercar la pantalla.
-- **Don't** inventar un color o una tipografía fuera de `packages/design-system/tokens.css`.
+- **Don't** poner un rótulo en mayúsculas encima de una pregunta o de un título.
+- **Don't** usar una franja lateral de color como aviso o énfasis: el borde va completo.
+- **Don't** usar Playfair en un botón, un campo, un chip o una cifra de renglón.
+- **Don't** usar blur ni `backdrop-filter`; el velo es navy translúcido.
+- **Don't** animar un monto ni dejar que una celebración pase por encima de montos o del folio.
+- **Don't** poner una imagen de relleno donde falta una foto.
+- **Don't** dejar que la tela viva se mueva en la columna de lectura, ni que una etiqueta se meza
+  en reposo.
+- **Don't** bloquear el zoom de la página.

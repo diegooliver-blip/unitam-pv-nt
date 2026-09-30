@@ -1,355 +1,169 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-09-18T00:00:00.000Z",
+  "generatedAt": "2026-09-30T00:00:00.000Z",
   "title": "Design System: UNITAM PV-NT",
   "extensions": {
     "colorMeta": {
-      "navy": {
-        "role": "primary",
-        "displayName": "Navy de mostrador",
-        "canonical": "#081d3e",
-        "tonalRamp": [
-          "oklch(0.18 0.05 258)",
-          "oklch(0.26 0.06 258)",
-          "oklch(0.34 0.07 258)",
-          "oklch(0.45 0.07 258)",
-          "oklch(0.56 0.07 258)",
-          "oklch(0.68 0.05 258)",
-          "oklch(0.82 0.035 258)",
-          "oklch(0.95 0.015 258)"
-        ]
-      },
-      "azure": {
-        "role": "secondary",
-        "displayName": "Azure",
-        "canonical": "oklch(0.52 0.162 258)",
-        "tonalRamp": [
-          "oklch(0.2 0.09 258)",
-          "oklch(0.29 0.12 258)",
-          "oklch(0.38 0.145 258)",
-          "oklch(0.52 0.162 258)",
-          "oklch(0.64 0.14 258)",
-          "oklch(0.76 0.1 258)",
-          "oklch(0.87 0.06 258)",
-          "oklch(0.96 0.022 258)"
-        ]
-      },
-      "primary": {
-        "role": "primary",
-        "displayName": "Navy operativo",
-        "canonical": "oklch(0.29 0.072 258)",
-        "tonalRamp": [
-          "oklch(0.17 0.05 258)",
-          "oklch(0.23 0.062 258)",
-          "oklch(0.29 0.072 258)",
-          "oklch(0.4 0.07 258)",
-          "oklch(0.52 0.06 258)",
-          "oklch(0.66 0.045 258)",
-          "oklch(0.82 0.03 258)",
-          "oklch(0.95 0.015 258)"
-        ]
-      },
-      "background": {
-        "role": "neutral",
-        "displayName": "Papel de la app",
-        "canonical": "oklch(0.975 0.005 258)",
-        "tonalRamp": [
-          "oklch(0.21 0.028 258)",
-          "oklch(0.35 0.02 258)",
-          "oklch(0.45 0.022 258)",
-          "oklch(0.62 0.015 258)",
-          "oklch(0.78 0.01 258)",
-          "oklch(0.88 0.008 258)",
-          "oklch(0.945 0.007 258)",
-          "oklch(1 0 0)"
-        ]
-      },
-      "foreground": {
-        "role": "neutral",
-        "displayName": "Tinta azulada",
-        "canonical": "oklch(0.21 0.028 258)",
-        "tonalRamp": [
-          "oklch(0.14 0.03 258)",
-          "oklch(0.21 0.028 258)",
-          "oklch(0.32 0.025 258)",
-          "oklch(0.45 0.022 258)",
-          "oklch(0.6 0.016 258)",
-          "oklch(0.75 0.012 258)",
-          "oklch(0.88 0.008 258)",
-          "oklch(0.97 0.004 258)"
-        ]
-      },
-      "brand-50": {
-        "role": "tertiary",
-        "displayName": "Lavado de marca",
-        "canonical": "oklch(0.96 0.022 258)",
-        "tonalRamp": [
-          "oklch(0.31 0.05 250)",
-          "oklch(0.5 0.02 60)",
-          "oklch(0.7 0.015 80)",
-          "oklch(0.89 0.01 90)",
-          "oklch(0.92 0.032 258)",
-          "oklch(0.96 0.022 258)",
-          "oklch(0.98 0.012 258)",
-          "oklch(1 0 0)"
-        ]
-      },
-      "success": {
-        "role": "neutral",
-        "displayName": "Verde de confirmado",
-        "canonical": "oklch(0.5 0.118 158)",
-        "tonalRamp": [
-          "oklch(0.24 0.07 158)",
-          "oklch(0.37 0.1 158)",
-          "oklch(0.5 0.118 158)",
-          "oklch(0.62 0.11 158)",
-          "oklch(0.73 0.09 158)",
-          "oklch(0.83 0.06 158)",
-          "oklch(0.91 0.035 158)",
-          "oklch(0.97 0.015 158)"
-        ]
-      },
-      "warning": {
-        "role": "neutral",
-        "displayName": "Ámbar de pendiente",
-        "canonical": "oklch(0.8 0.135 70)",
-        "tonalRamp": [
-          "oklch(0.33 0.08 70)",
-          "oklch(0.44 0.1 70)",
-          "oklch(0.53 0.14 55)",
-          "oklch(0.65 0.14 70)",
-          "oklch(0.8 0.135 70)",
-          "oklch(0.88 0.1 70)",
-          "oklch(0.94 0.06 70)",
-          "oklch(0.98 0.025 70)"
-        ]
-      },
-      "destructive": {
-        "role": "neutral",
-        "displayName": "Rojo de quitar",
-        "canonical": "oklch(0.5 0.175 27)",
-        "tonalRamp": [
-          "oklch(0.24 0.1 27)",
-          "oklch(0.37 0.15 27)",
-          "oklch(0.5 0.175 27)",
-          "oklch(0.62 0.16 27)",
-          "oklch(0.73 0.13 27)",
-          "oklch(0.84 0.09 27)",
-          "oklch(0.92 0.05 27)",
-          "oklch(0.97 0.02 27)"
-        ]
-      }
+      "navy": { "role": "primary", "displayName": "Navy de hilo", "canonical": "var(--color-unitam-navy)", "tonalRamp": ["hsl(217 77% 11%)", "hsl(217 77% 18%)", "hsl(217 77% 26%)", "hsl(217 77% 34%)", "hsl(217 77% 50%)", "hsl(217 77% 74%)", "hsl(217 77% 85%)", "hsl(217 77% 97%)"] },
+      "navy-ink": { "role": "primary", "displayName": "Tinta", "canonical": "var(--color-unitam-navy-ink)", "tonalRamp": ["hsl(220 28% 5%)", "hsl(220 24% 9%)", "hsl(220 20% 15%)", "hsl(220 16% 24%)", "hsl(220 12% 34%)", "hsl(220 9% 46%)", "hsl(220 12% 78%)", "hsl(220 20% 98%)"] },
+      "azure": { "role": "secondary", "displayName": "Azure de puntada", "canonical": "var(--color-unitam-azure)", "tonalRamp": ["oklch(0.25 0.08 250)", "oklch(0.35 0.11 250)", "oklch(0.45 0.14 250)", "oklch(0.55 0.15 250)", "oklch(0.65 0.12 250)", "oklch(0.75 0.09 250)", "oklch(0.85 0.05 250)", "oklch(0.95 0.02 250)"] },
+      "tela-blanca": { "role": "neutral", "displayName": "Tela blanca", "canonical": "var(--color-neutral-0)" },
+      "brand-50": { "role": "neutral", "displayName": "Papel de etiqueta (base)", "canonical": "color-mix(in oklab, var(--color-brand-50) 60%, var(--color-neutral-0))" },
+      "brand-200": { "role": "neutral", "displayName": "Borde de papel (base)", "canonical": "color-mix(in oklab, var(--color-brand-200) 70%, var(--color-neutral-0))" },
+      "success": { "role": "status", "displayName": "Listo", "canonical": "var(--color-success-500)" },
+      "warning": { "role": "status", "displayName": "Aviso (--tela-aviso)", "canonical": "var(--color-warning-500)" },
+      "danger": { "role": "status", "displayName": "Error", "canonical": "var(--color-danger-500)" },
+      "estimado-bg": { "role": "status", "displayName": "Fondo de sin confirmar", "canonical": "var(--color-estimado-bg)" },
+      "estimado-text": { "role": "status", "displayName": "Texto de sin confirmar", "canonical": "var(--color-estimado-text)" }
     },
+    "derivedColors": [
+      { "name": "--tela-texto-2", "value": "color-mix(in oklab, var(--color-unitam-navy) 72%, var(--color-neutral-0))", "purpose": "Texto secundario teñido del navy." },
+      { "name": "--tela-borde", "value": "color-mix(in oklab, var(--color-unitam-navy) 14%, var(--color-neutral-0))", "purpose": "Contorno de 1.5 px de todo control en reposo." },
+      { "name": "--tela-azure-suave", "value": "color-mix(in oklab, var(--color-unitam-azure) 14%, var(--color-neutral-0))", "purpose": "Disco de ícono, halo de foco, selección." },
+      { "name": "--tela-navy-suave", "value": "color-mix(in oklab, var(--color-unitam-navy) 8%, var(--color-neutral-0))", "purpose": "Fondo de la foto de prenda." }
+    ],
     "typographyMeta": {
-      "display": {
-        "displayName": "Display · Playfair",
-        "purpose": "El título de una pantalla de taller. Nunca en un control."
-      },
-      "headline": {
-        "displayName": "Headline · Geist",
-        "purpose": "La pregunta que RENO hace sobre la escena navy."
-      },
-      "title": {
-        "displayName": "Title · Playfair",
-        "purpose": "Título de apartado y nombre de cada paso del ajuste."
-      },
-      "body": {
-        "displayName": "Body · Geist",
-        "purpose": "Texto de control y de ayuda. 65–75ch cuando es prosa."
-      },
-      "label": {
-        "displayName": "Label · Geist versalita",
-        "purpose": "Rótulo de dato en mayúsculas. Nunca un párrafo."
-      },
-      "data": {
-        "displayName": "Data · Geist Mono",
-        "purpose": "Claves de posición, SKUs y folios: lo que se teclea igual a como se produce."
-      }
+      "pregunta": { "displayName": "Pregunta", "purpose": "La única pregunta de cada momento; entra palabra por palabra." },
+      "pregunta-taller": { "displayName": "Pregunta de taller", "purpose": "Un escalón abajo cuando debajo va un catálogo o una herramienta." },
+      "monto": { "displayName": "Monto", "purpose": "El total del cierre; la única cifra en Playfair; no se anima." },
+      "opcion": { "displayName": "Opción", "purpose": "Etiqueta de burbuja; el botón-hilo va a 1.125rem." },
+      "campo": { "displayName": "Campo", "purpose": "Lo que se teclea." },
+      "ayuda": { "displayName": "Ayuda", "purpose": "La línea bajo la pregunta, 52ch." },
+      "body": { "displayName": "Body", "purpose": "Subtítulos, modales, avisos." },
+      "etiqueta-valor": { "displayName": "Valor de etiqueta", "purpose": "El dato cosido, dos renglones, tabular." },
+      "etiqueta-campo": { "displayName": "Nombre de campo", "purpose": "Mayúsculas azure solo dentro de la etiqueta de papel." },
+      "pie": { "displayName": "Pie", "purpose": "IVA, lista, serie, captura." }
     },
     "shadows": [
-      {
-        "name": "apoyada",
-        "value": "0 1px 2px oklch(0.21 0.028 258 / 7%), 0 6px 16px -4px oklch(0.21 0.028 258 / 10%)",
-        "purpose": "La hoja de trabajo y las tarjetas de un paso. Es el reposo del sistema."
-      },
-      {
-        "name": "levantada",
-        "value": "0 2px 4px oklch(0.21 0.028 258 / 8%), 0 14px 28px -8px oklch(0.21 0.028 258 / 16%)",
-        "purpose": "Lo que se está tocando o lo que pide la mirada primero dentro de una pantalla."
-      },
-      {
-        "name": "flotando",
-        "value": "0 2px 4px oklch(0.21 0.028 258 / 10%), 0 28px 56px -14px oklch(0.21 0.028 258 / 22%)",
-        "purpose": "Hojas modales, la franja navy de respuesta y el botón principal de un cierre."
-      }
+      { "name": "--tela-sombra-1", "value": "0 1px 2px color-mix(in oklab, var(--color-unitam-navy) 10%, transparent), 0 2px 6px color-mix(in oklab, var(--color-unitam-navy) 6%, transparent)", "purpose": "Cosida: etiquetas, campos, chips, botones de camisa, burbuja hundida." },
+      { "name": "--tela-sombra-2", "value": "0 2px 4px color-mix(in oklab, var(--color-unitam-navy) 8%, transparent), 0 10px 24px color-mix(in oklab, var(--color-unitam-navy) 10%, transparent), 0 24px 48px -12px color-mix(in oklab, var(--color-unitam-navy) 14%, transparent)", "purpose": "Flotando: burbujas en reposo, botón-hilo, tarjetas, total." },
+      { "name": "--tela-sombra-3", "value": "0 4px 8px color-mix(in oklab, var(--color-unitam-navy) 10%, transparent), 0 18px 36px color-mix(in oklab, var(--color-unitam-navy) 14%, transparent), 0 40px 80px -20px color-mix(in oklab, var(--color-unitam-navy) 22%, transparent)", "purpose": "Levantada: bajo el dedo, hojas, folio." }
     ],
     "motion": [
-      {
-        "name": "duration-fast",
-        "value": "140ms",
-        "purpose": "La respuesta al toque: .press y .touch bajan la escala en este tiempo."
-      },
-      {
-        "name": "duration-base",
-        "value": "240ms",
-        "purpose": "Cambios de estado: color, borde, sombra."
-      },
-      {
-        "name": "duration-slow",
-        "value": "420ms",
-        "purpose": "Entradas de sección y revelados."
-      },
-      {
-        "name": "ease-out-expo",
-        "value": "cubic-bezier(0.16, 1, 0.3, 1)",
-        "purpose": "La curva por omisión: sale rápido y se asienta sin rebotar."
-      },
-      {
-        "name": "ease-in-out-quart",
-        "value": "cubic-bezier(0.76, 0, 0.24, 1)",
-        "purpose": "Movimientos que salen y llegan, como el reencuadre del bordado en la prenda."
-      },
-      {
-        "name": "ease-spring",
-        "value": "cubic-bezier(0.34, 1.56, 0.64, 1)",
-        "purpose": "Reservada al micro-rebote del toque. PENDIENTE DE REVISIÓN: el detector la marca como curva fechada; cambiarla mueve la respuesta táctil de toda la app, así que es una decisión de producto, no de archivo."
-      }
+      { "name": "--tela-ease", "value": "var(--ease-out-expo) = cubic-bezier(0.16, 1, 0.3, 1)", "purpose": "Curva de toda la tela." },
+      { "name": "--tela-escena-ms", "value": "620ms", "purpose": "Entrada del paso (14vw, 0.97); la salida dura el 80 %." },
+      { "name": "tela-palabra", "value": "700ms, 55ms entre palabras", "purpose": "La pregunta entra palabra por palabra." },
+      { "name": "tela-bamboleo", "value": "6.5s ease-in-out, -9px / 0.8deg", "purpose": "Burbujas flotando; infinito solo con pregunta a la vista; pausa bajo el dedo." },
+      { "name": "tela-vuelo", "value": "440ms cubic-bezier(0.5, 0, 0.75, 0)", "purpose": "La burbuja elegida se vuelve navy y vuela." },
+      { "name": "tela-cae + tela-balanceo", "value": "900ms var(--ease-spring) + 1.4s x2", "purpose": "La etiqueta llega, se mece dos veces y descansa en 0 grados." },
+      { "name": "tela-puntada", "value": "700ms, 300ms de retraso", "purpose": "La puntada azure se dibuja bajo la etiqueta nueva." },
+      { "name": "tela-corre", "value": "900ms linear infinite", "purpose": "Espera: el hilo corre." },
+      { "name": "celebracion", "value": "2400ms, gravedad 980 px/s2", "purpose": "Puntadas y botones; banda sobre el folio; nunca sobre montos." },
+      { "name": "reduced-motion", "value": "prefers-reduced-motion: reduce", "purpose": "Todo quieto; escena solo opacidad 200ms; tela un cuadro; celebración solo anuncio." }
     ],
     "breakpoints": [
-      { "name": "sm", "value": "640px" },
-      { "name": "md", "value": "768px" },
-      { "name": "lg", "value": "1024px" },
-      { "name": "xl", "value": "1280px" }
+      { "name": "banda-en-dos-filas", "value": "max-width: 1023px" },
+      { "name": "cierre-dos-columnas", "value": "min-width: 960px and orientation: landscape" },
+      { "name": "cierre-compacto", "value": "orientation: landscape and max-height: 900px" },
+      { "name": "revision-h", "value": "1180x820" },
+      { "name": "revision-v", "value": "820x1180" }
     ]
   },
   "components": [
     {
-      "name": "Botón primario",
+      "name": "Botón-hilo",
       "kind": "button",
-      "refersTo": "button-primary",
-      "description": "La acción que cierra un paso. Uno por pantalla.",
-      "html": "<button class=\"ds-btn-primary\">GENERAR MI BORDADO</button>",
-      "css": ".ds-btn-primary { background: oklch(0.29 0.072 258); color: #fff; font-family: Geist, ui-sans-serif, system-ui, sans-serif; font-size: 14px; font-weight: 700; min-height: 48px; padding: 0 32px; border: none; border-radius: 0.5rem; box-shadow: 0 2px 4px oklch(0.21 0.028 258 / 10%), 0 28px 56px -14px oklch(0.21 0.028 258 / 22%); transition: transform 140ms cubic-bezier(0.34,1.56,0.64,1), background-color 240ms cubic-bezier(0.16,1,0.3,1); cursor: pointer; } .ds-btn-primary:hover { background: oklch(0.34 0.08 258); } .ds-btn-primary:active { transform: scale(0.97); } .ds-btn-primary:focus-visible { outline: 2px solid oklch(0.52 0.162 258); outline-offset: 2px; }"
+      "refersTo": "boton-hilo",
+      "description": "El control de avance: píldora navy de 56 px con puntada azure bajo el texto.",
+      "html": "<button class=\"ds-boton-hilo\">Continuar</button>",
+      "css": ".ds-boton-hilo{position:relative;display:inline-flex;align-items:center;justify-content:center;min-height:56px;padding:0 28px;border:0;border-radius:999px;background:var(--color-unitam-navy);color:var(--color-neutral-0);font:600 1.125rem/1 Geist,ui-sans-serif,system-ui,sans-serif;cursor:pointer;box-shadow:0 2px 4px color-mix(in oklab,var(--color-unitam-navy) 8%,transparent),0 10px 24px color-mix(in oklab,var(--color-unitam-navy) 10%,transparent);transition:transform 160ms cubic-bezier(0.16,1,0.3,1),background-color 200ms}.ds-boton-hilo::after{content:'';position:absolute;left:22px;right:22px;bottom:9px;border-top:1.5px dashed color-mix(in oklab,var(--color-unitam-azure) 70%,var(--color-neutral-0));opacity:.7}.ds-boton-hilo:hover{background:color-mix(in oklab,var(--color-unitam-navy) 88%,var(--color-unitam-azure))}.ds-boton-hilo:active{transform:scale(.97)}.ds-boton-hilo:focus-visible{outline:3px solid var(--color-unitam-azure);outline-offset:4px}"
     },
     {
-      "name": "Botón seleccionado",
+      "name": "Botón-hilo suave",
       "kind": "button",
-      "refersTo": "button-selected",
-      "description": "El estado más usado del sistema: elegido, sin gritar.",
-      "html": "<button class=\"ds-btn-selected\">Pecho izquierdo</button>",
-      "css": ".ds-btn-selected { background: oklch(0.96 0.022 258); color: oklch(0.29 0.072 258); font-family: Geist, ui-sans-serif, system-ui, sans-serif; font-size: 13px; font-weight: 700; min-height: 44px; padding: 0 16px; border: 1px solid oklch(0.29 0.072 258); border-radius: 0.5rem; transition: background-color 240ms cubic-bezier(0.16,1,0.3,1); cursor: pointer; } .ds-btn-selected:active { transform: scale(0.97); } .ds-btn-selected:focus-visible { outline: 2px solid oklch(0.52 0.162 258); outline-offset: 2px; }"
+      "refersTo": "boton-hilo-suave",
+      "description": "Atrás y salidas secundarias: tela blanca, contorno de 1.5 px, sin puntada.",
+      "html": "<button class=\"ds-boton-suave\">Atrás</button>",
+      "css": ".ds-boton-suave{display:inline-flex;align-items:center;min-height:56px;padding:0 28px;border:1.5px solid color-mix(in oklab,var(--color-unitam-navy) 14%,var(--color-neutral-0));border-radius:999px;background:var(--color-neutral-0);color:var(--color-unitam-navy);font:600 1.125rem/1 Geist,ui-sans-serif,system-ui,sans-serif;cursor:pointer;box-shadow:0 1px 2px color-mix(in oklab,var(--color-unitam-navy) 10%,transparent);transition:transform 160ms cubic-bezier(0.16,1,0.3,1)}.ds-boton-suave:active{transform:scale(.97)}.ds-boton-suave:focus-visible{outline:3px solid var(--color-unitam-azure);outline-offset:4px}"
     },
     {
-      "name": "Tarjeta de trabajo",
-      "kind": "card",
-      "refersTo": "card",
-      "description": "El contenedor de todo apartado de taller. Nunca se anida.",
-      "html": "<div class=\"ds-card\"><p class=\"ds-card-title\">De qué tamaño lo quieres</p><p class=\"ds-card-body\">Si te pasas del máximo de la posición, el sistema lo reduce y te lo dice.</p></div>",
-      "css": ".ds-card { background: #fff; border: 1px solid oklch(0.92 0.008 258); border-radius: 0.625rem; padding: 20px; box-shadow: 0 1px 2px oklch(0.21 0.028 258 / 7%), 0 6px 16px -4px oklch(0.21 0.028 258 / 10%); } .ds-card-title { margin: 0; font-family: 'Playfair Display', Georgia, serif; font-size: 15px; font-weight: 600; line-height: 1.2; color: oklch(0.21 0.028 258); } .ds-card-body { margin: 6px 0 0; font-family: Geist, ui-sans-serif, system-ui, sans-serif; font-size: 11px; line-height: 1.45; color: oklch(0.45 0.022 258); }"
+      "name": "Burbuja-carrete",
+      "kind": "custom",
+      "refersTo": "burbuja",
+      "description": "La opción que flota; al pasar se levanta, al tocarse se hunde.",
+      "html": "<button class=\"ds-burbuja\"><span class=\"ds-burbuja__icono\"><svg width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><circle cx=\"12\" cy=\"8\" r=\"4\"/><path d=\"M4 21a8 8 0 0 1 16 0\"/></svg></span><span>Ya es cliente</span></button>",
+      "css": ".ds-burbuja{display:flex;align-items:center;gap:14px;min-height:56px;padding:12px 24px;border-radius:28px;border:1.5px solid color-mix(in oklab,var(--color-unitam-navy) 14%,var(--color-neutral-0));background:var(--color-neutral-0);color:var(--color-unitam-navy-ink);font:600 1.25rem/1.2 Geist,ui-sans-serif,system-ui,sans-serif;cursor:pointer;box-shadow:0 2px 4px color-mix(in oklab,var(--color-unitam-navy) 8%,transparent),0 10px 24px color-mix(in oklab,var(--color-unitam-navy) 10%,transparent);transition:transform 260ms cubic-bezier(0.16,1,0.3,1),border-color 200ms}.ds-burbuja__icono{display:grid;place-items:center;width:44px;height:44px;border-radius:999px;background:color-mix(in oklab,var(--color-unitam-azure) 14%,var(--color-neutral-0));color:var(--color-unitam-azure)}.ds-burbuja:hover{border-color:color-mix(in oklab,var(--color-unitam-azure) 55%,var(--color-neutral-0))}.ds-burbuja:active{transform:scale(.95)}.ds-burbuja:focus-visible{outline:3px solid var(--color-unitam-azure);outline-offset:5px}"
     },
     {
-      "name": "Campo de captura",
+      "name": "Etiqueta colgante",
+      "kind": "custom",
+      "refersTo": "etiqueta-colgante",
+      "description": "La respuesta cosida al hilo del pedido: papel con chaflán, ojal, nombre de campo y valor.",
+      "html": "<div class=\"ds-etiqueta\"><span class=\"ds-etiqueta__cordon\"></span><span class=\"ds-etiqueta__papel\"><span class=\"ds-etiqueta__ojal\"></span><span class=\"ds-etiqueta__campo\">Total</span><span class=\"ds-etiqueta__valor\">$1,185.01</span></span></div>",
+      "css": ".ds-etiqueta{display:inline-flex;flex-direction:column;align-items:center}.ds-etiqueta__cordon{width:1.5px;height:18px;background:var(--color-unitam-navy)}.ds-etiqueta__papel{position:relative;display:grid;gap:2px;min-width:108px;min-height:56px;padding:18px 14px 10px;background:color-mix(in oklab,var(--color-brand-50) 60%,var(--color-neutral-0));border:1px solid color-mix(in oklab,var(--color-brand-200) 70%,var(--color-neutral-0));clip-path:polygon(14px 0,calc(100% - 14px) 0,100% 14px,100% 100%,0 100%,0 14px);border-radius:2px 2px 10px 10px;font-family:Geist,ui-sans-serif,system-ui,sans-serif}.ds-etiqueta__ojal{position:absolute;top:5px;left:50%;width:9px;height:9px;margin-left:-4.5px;border-radius:999px;background:var(--color-neutral-0);box-shadow:0 0 0 1.5px var(--color-unitam-navy)}.ds-etiqueta__campo{font-size:.72rem;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--color-unitam-azure)}.ds-etiqueta__valor{font-size:.95rem;font-weight:600;color:var(--color-unitam-navy-ink);font-variant-numeric:tabular-nums}.ds-etiqueta__papel::after{content:'';position:absolute;left:10px;right:10px;bottom:5px;border-top:1.5px dashed var(--color-unitam-azure);opacity:.8}"
+    },
+    {
+      "name": "Campo",
       "kind": "input",
-      "refersTo": "input",
-      "description": "Todo dato que se teclea. 44 px de alto, cursor azure.",
-      "html": "<input class=\"ds-input\" value=\"12.3\" aria-label=\"Ancho en centímetros\" />",
-      "css": ".ds-input { background: #fff; color: oklch(0.21 0.028 258); font-family: Geist, ui-sans-serif, system-ui, sans-serif; font-size: 14px; font-variant-numeric: tabular-nums; min-height: 44px; padding: 10px 12px; border: 1px solid oklch(0.88 0.01 258); border-radius: 0.5rem; caret-color: oklch(0.52 0.162 258); outline: none; transition: border-color 240ms cubic-bezier(0.16,1,0.3,1), box-shadow 240ms cubic-bezier(0.16,1,0.3,1); } .ds-input:focus { border-color: oklch(0.29 0.072 258); box-shadow: 0 0 0 4px oklch(0.52 0.162 258 / 20%); } .ds-input::selection { background: color-mix(in oklab, oklch(0.52 0.162 258) 26%, transparent); }"
+      "refersTo": "campo",
+      "description": "Campo de 64 px con cursor azure y halo de foco.",
+      "html": "<input class=\"ds-campo\" placeholder=\"Nombre del cliente\">",
+      "css": ".ds-campo{width:100%;min-height:64px;padding:0 22px;border:1.5px solid color-mix(in oklab,var(--color-unitam-navy) 14%,var(--color-neutral-0));border-radius:18px;background:var(--color-neutral-0);color:var(--color-unitam-navy-ink);font:500 1.375rem/1.2 Geist,ui-sans-serif,system-ui,sans-serif;caret-color:var(--color-unitam-azure);transition:border-color 180ms,box-shadow 180ms}.ds-campo::placeholder{color:color-mix(in oklab,var(--color-unitam-navy) 50%,var(--color-neutral-0))}.ds-campo:focus{outline:none;border-color:var(--color-unitam-azure);box-shadow:0 0 0 4px color-mix(in oklab,var(--color-unitam-azure) 14%,var(--color-neutral-0))}"
     },
     {
-      "name": "Chip de filtro",
+      "name": "Chip / carrete de categoría",
       "kind": "chip",
       "refersTo": "chip",
-      "description": "Filtros del catálogo y atajos. Píldora completa.",
-      "html": "<button class=\"ds-chip\">Playeras <span class=\"ds-chip-n\">24</span></button>",
-      "css": ".ds-chip { background: #fff; color: oklch(0.45 0.022 258); font-family: Geist, ui-sans-serif, system-ui, sans-serif; font-size: 12px; font-weight: 700; min-height: 44px; padding: 8px 14px; border: 1px solid oklch(0.92 0.008 258); border-radius: 9999px; transition: color 300ms cubic-bezier(0.16,1,0.3,1), background-color 300ms cubic-bezier(0.16,1,0.3,1); cursor: pointer; } .ds-chip-n { margin-left: 4px; opacity: 0.6; font-variant-numeric: tabular-nums; } .ds-chip:active { transform: scale(0.97); } .ds-chip:focus-visible { outline: 2px solid oklch(0.52 0.162 258); outline-offset: 2px; }"
+      "description": "Píldora de 44 px; elegida = navy lleno.",
+      "html": "<button class=\"ds-chip\" aria-pressed=\"false\">Camisas</button><button class=\"ds-chip\" aria-pressed=\"true\">Todas</button>",
+      "css": ".ds-chip{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 18px;margin-right:8px;border:1.5px solid color-mix(in oklab,var(--color-unitam-navy) 14%,var(--color-neutral-0));border-radius:999px;background:var(--color-neutral-0);color:var(--color-unitam-navy-ink);font:500 1rem/1 Geist,ui-sans-serif,system-ui,sans-serif;cursor:pointer;transition:background-color 160ms,border-color 160ms}.ds-chip[aria-pressed=true]{background:var(--color-unitam-navy);border-color:var(--color-unitam-navy);color:var(--color-neutral-0)}.ds-chip:focus-visible{outline:3px solid var(--color-unitam-azure);outline-offset:3px}"
     },
     {
-      "name": "Camino de pasos",
-      "kind": "nav",
-      "refersTo": "button-selected",
-      "description": "Los tres pasos del ajuste, con sus estados hecho / actual / por hacer.",
-      "html": "<ol class=\"ds-steps\"><li><button class=\"ds-step ds-step-done\"><span class=\"ds-tok ds-tok-done\"><svg viewBox=\"0 0 24 24\" width=\"14\" height=\"14\" fill=\"none\"><path d=\"M4 12.5 9.5 18 20 6.5\" stroke=\"currentColor\" stroke-width=\"3.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg></span><span class=\"ds-step-t\">Medida y lugar</span></button></li><li><span class=\"ds-rail\"></span><button class=\"ds-step ds-step-now\"><span class=\"ds-tok ds-tok-now\">2</span><span class=\"ds-step-t\">De qué color</span></button></li><li><span class=\"ds-rail ds-rail-off\"></span><button class=\"ds-step ds-step-todo\"><span class=\"ds-tok ds-tok-todo\">3</span><span class=\"ds-step-t\">Lo que quedó</span></button></li></ol>",
-      "css": ".ds-steps { display: flex; align-items: center; list-style: none; margin: 0; padding: 0; } .ds-steps li { display: flex; align-items: center; flex: 1; min-width: 0; } .ds-rail { height: 2px; width: 20px; flex: none; border-radius: 9999px; background: oklch(0.29 0.072 258 / 55%); } .ds-rail-off { background: oklch(0.92 0.008 258); } .ds-step { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0; min-height: 44px; padding: 8px 12px; border-radius: 0.5rem; border: 1px solid oklch(0.92 0.008 258); background: #fff; text-align: left; cursor: pointer; transition: background-color 200ms cubic-bezier(0.16,1,0.3,1), border-color 200ms cubic-bezier(0.16,1,0.3,1); } .ds-step-done { background: oklch(0.96 0.022 258); border-color: oklch(0.29 0.072 258 / 35%); } .ds-step-now { background: oklch(0.29 0.072 258); border-color: oklch(0.29 0.072 258); color: #fff; box-shadow: 0 1px 2px oklch(0.21 0.028 258 / 7%), 0 6px 16px -4px oklch(0.21 0.028 258 / 10%); } .ds-tok { display: grid; place-items: center; width: 28px; height: 28px; flex: none; border-radius: 9999px; font-family: Geist, ui-sans-serif, system-ui, sans-serif; font-size: 13px; font-weight: 700; } .ds-tok-done { background: oklch(0.29 0.072 258); color: #fff; } .ds-tok-now { background: #fff; color: oklch(0.29 0.072 258); } .ds-tok-todo { border: 1px solid oklch(0.92 0.008 258); background: oklch(0.975 0.005 258); color: oklch(0.45 0.022 258); } .ds-step-t { font-family: 'Playfair Display', Georgia, serif; font-size: 15px; font-weight: 600; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .ds-step:focus-visible { outline: 2px solid oklch(0.52 0.162 258); outline-offset: 2px; }"
+      "name": "Tarjeta de papel",
+      "kind": "card",
+      "refersTo": "tarjeta",
+      "description": "Contenedor de trabajo: papel de etiqueta, 18 px de radio, sombra flotando.",
+      "html": "<div class=\"ds-tarjeta\">Qué se cobra hoy</div>",
+      "css": ".ds-tarjeta{padding:20px 24px;background:color-mix(in oklab,var(--color-brand-50) 60%,var(--color-neutral-0));border:1px solid color-mix(in oklab,var(--color-brand-200) 70%,var(--color-neutral-0));border-radius:18px;color:var(--color-unitam-navy-ink);font-family:Geist,ui-sans-serif,system-ui,sans-serif;box-shadow:0 2px 4px color-mix(in oklab,var(--color-unitam-navy) 8%,transparent),0 10px 24px color-mix(in oklab,var(--color-unitam-navy) 10%,transparent)}"
     },
     {
-      "name": "Franja de respuesta",
-      "kind": "custom",
-      "refersTo": "answer-strip",
-      "description": "La única superficie oscura dentro de una hoja. Contesta la pregunta de mostrador.",
-      "html": "<div class=\"ds-answer\"><div class=\"ds-a-cell ds-a-lead\"><p class=\"ds-a-k\">QUEDA DE</p><p class=\"ds-a-v ds-a-big\">12.3 × 4.0 cm</p><p class=\"ds-a-p\">cabe sin cambios</p></div><div class=\"ds-a-cell\"><p class=\"ds-a-k\">BASTIDOR</p><p class=\"ds-a-v\">13 cm</p><p class=\"ds-a-p\">la posición se mide con aro</p></div><div class=\"ds-a-cell\"><p class=\"ds-a-k\">CUESTA</p><p class=\"ds-a-v\">$38.79</p><p class=\"ds-a-p\">lo decide la posición</p></div></div>",
-      "css": ".ds-answer { display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: 1px; background: rgb(255 255 255 / 12%); border-radius: 0.625rem; overflow: hidden; box-shadow: 0 2px 4px oklch(0.21 0.028 258 / 10%), 0 28px 56px -14px oklch(0.21 0.028 258 / 22%); font-family: Geist, ui-sans-serif, system-ui, sans-serif; font-variant-numeric: tabular-nums; } .ds-a-cell { background: #081d3e; padding: 10px 14px; } .ds-a-lead { padding: 12px 14px; } .ds-a-k { margin: 0; font-size: 10px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: rgb(255 255 255 / 70%); } .ds-a-v { margin: 2px 0 0; font-size: 16px; font-weight: 600; line-height: 1.15; color: #fff; } .ds-a-big { font-size: 24px; letter-spacing: -0.01em; } .ds-a-p { margin: 2px 0 0; font-size: 10px; line-height: 1.35; color: rgb(255 255 255 / 60%); }"
-    },
-    {
-      "name": "Cabecera de herramienta",
-      "kind": "custom",
-      "refersTo": "card",
-      "description": "Introduce un panel que dibuja sus propias secciones, sin encerrarlo en otra caja.",
-      "html": "<button class=\"ds-tool\"><span class=\"ds-tool-ico\"><svg viewBox=\"0 0 24 24\" width=\"20\" height=\"20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3Z\"/></svg></span><span class=\"ds-tool-txt\"><span class=\"ds-tool-t\">Retoca el arte</span><span class=\"ds-tool-s\">Recorte, fondo y contorno. De aquí sale la proporción con la que se calculan la medida, el bastidor y el precio.</span></span><span class=\"ds-tool-cta\">ABRIR</span></button>",
-      "css": ".ds-tool { display: flex; align-items: center; gap: 14px; width: 100%; padding: 14px 16px; text-align: left; background: #fff; border: 1px solid oklch(0.92 0.008 258); border-radius: 0.625rem; box-shadow: 0 1px 2px oklch(0.21 0.028 258 / 7%), 0 6px 16px -4px oklch(0.21 0.028 258 / 10%); cursor: pointer; transition: background-color 200ms cubic-bezier(0.16,1,0.3,1); } .ds-tool:hover { background: oklch(0.96 0.022 258); } .ds-tool:active { transform: scale(0.99); } .ds-tool:focus-visible { outline: 2px solid oklch(0.52 0.162 258); outline-offset: 2px; } .ds-tool-ico { display: grid; place-items: center; width: 44px; height: 44px; flex: none; border-radius: 0.5rem; background: oklch(0.29 0.072 258); color: #fff; } .ds-tool-txt { flex: 1; min-width: 0; } .ds-tool-t { display: block; font-family: 'Playfair Display', Georgia, serif; font-size: 18px; font-weight: 600; line-height: 1.15; color: oklch(0.21 0.028 258); } .ds-tool-s { display: block; margin-top: 2px; font-family: Geist, ui-sans-serif, system-ui, sans-serif; font-size: 12px; line-height: 1.4; color: oklch(0.45 0.022 258); } .ds-tool-cta { flex: none; font-family: Geist, ui-sans-serif, system-ui, sans-serif; font-size: 11px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: oklch(0.29 0.072 258); }"
+      "name": "Sin confirmar",
+      "kind": "chip",
+      "refersTo": "marca-sin-confirmar",
+      "description": "Placeholder honesto: borde discontinuo de aviso, borde completo.",
+      "html": "<span class=\"ds-sin-confirmar\">Sucursal PRUEBAS · sin confirmar</span>",
+      "css": ".ds-sin-confirmar{display:inline-block;padding:1px 8px;border:1px dashed var(--color-warning-500);border-radius:999px;background:var(--color-estimado-bg);color:var(--color-estimado-text);font:600 .72rem/1.4 Geist,ui-sans-serif,system-ui,sans-serif}"
     }
   ],
   "narrative": {
-    "northStar": "El mostrador de papel",
-    "overview": "Una escena navy, viva y con manchas de luz derivando despacio, y encima hojas de papel blanco. Eso es todo el sistema. La escena es donde RENO pregunta y donde se está atendiendo; el papel es el pedido y la mesa de trabajo. No es decoración que sean dos: el cliente, del otro lado del mostrador, ve un documento de verdad tomando forma y, alrededor, una atención.\n\nPor eso ninguna pantalla de taller —el catálogo, el estudio de bordado, el cierre— se repintó para el fondo oscuro: se montan DENTRO de una hoja, donde el texto oscuro y los bordes claros que ya tenían siguen leyéndose como siempre. La hoja es lo que hace que una pantalla densa de mostrador no se sienta una terminal.\n\nLa densidad es alta y deliberada: esto se usa de pie, con el cliente enfrente y prisa alrededor. El adorno se paga con tiempo de captura, así que la marca vive en el detalle —la palabra en Playfair sobre un renglón de control en Geist, el orbe que respira, la franja navy que contesta— y nunca en el volumen.",
+    "northStar": "El pedido se cose",
+    "overview": "Cada pregunta flota sola sobre una tela blanca viva, y cada respuesta se cose como una etiqueta de papel colgada del hilo del pedido que cruza la parte alta de la pantalla. La colaboradora ve una sola pregunta grande en Playfair, toca una burbuja, la pregunta se va hacia un lado, la respuesta cae y se mece en el hilo, y llega la siguiente. El cliente, del otro lado del mostrador, ve el pedido armarse como un tendedero de etiquetas: cliente, prendas, bordado, entrega, total.\n\nEl mundo se dibuja entero en el navegador. La trama de sarga del suelo es CSS; los hilos que se cosen solos, los botones de camisa y las agujas que flotan despacio son canvas; las puntadas son bordes discontinuos. Los únicos rasters que se publican son las fotos del catálogo y la marca UNITAM. Es un mundo claro y de un solo acento: navy para lo que ya se decidió, azure para el hilo, la puntada y lo tocable.\n\nLa densidad es de mostrador, no de revista: una pregunta por pantalla, sin scroll de página, con el trabajo (campos, tallas, cobro) en Geist y a tamaño de dedo. El movimiento cuenta la costura y se apaga completo con movimiento reducido.",
     "keyCharacteristics": [
-      "Escena navy continua; el fondo no parpadea entre pasos, solo cambia lo que flota encima.",
-      "Hoja blanca rounded-3xl como contenedor de todo trabajo real.",
-      "Un solo acento, el azure, y se gasta poco.",
-      "Área de toque mínima de 44 px en todo control; 56 px en los del flujo principal.",
-      "Números tabulares en todo el sistema: los precios y las medidas no bailan al cambiar.",
-      "Lo estimado o incompleto va marcado en pantalla, siempre."
+      "Suelo de tela blanca con trama de sarga dibujada en CSS; encima, un canvas vivo que deja libre la columna de lectura.",
+      "Hilo del pedido navy arriba, con etiquetas de papel con ojal, cordón y puntada azure.",
+      "Opciones como burbujas-carrete que flotan; la grande es redonda de verdad.",
+      "Pregunta en Playfair, trabajo en Geist. Nunca al revés.",
+      "Una pregunta por pantalla, sin scroll de documento, con 56 px en todo control de avance.",
+      "Lo incompleto se dice en pantalla: «sin confirmar», «Foto pendiente», `MarcaDemo`."
     ],
     "rules": [
-      {
-        "name": "La regla del ancla y la señal",
-        "body": "El navy ANCLA: lo lleva la superficie que carga una respuesta o una decisión ya tomada. El azure SEÑALA: lo lleva lo que se puede tocar y lo que está vivo. Un elemento que ni contesta ni se toca no lleva ninguno de los dos.",
-        "section": "colors"
-      },
-      {
-        "name": "La regla de la sola oscuridad",
-        "body": "Dentro de una hoja hay UNA superficie oscura como máximo. Si dos franjas navy compiten en la misma pantalla, ninguna de las dos es la respuesta.",
-        "section": "colors"
-      },
-      {
-        "name": "La regla del tinte",
-        "body": "Sobre una superficie de color, el texto secundario se tiñe de esa superficie (blanco a opacidad parcial sobre el navy), nunca de un gris de paleta. Un gris neutro sobre azul se ve sucio y deja de seguir al fondo si el fondo cambia.",
-        "section": "colors"
-      },
-      {
-        "name": "La regla de las dos voces",
-        "body": "Playfair solo en títulos y en el mapa de la pantalla. Un botón, una etiqueta de campo o una cifra JAMÁS van en Playfair: son controles, y un control con voz editorial se lee como adorno.",
-        "section": "typography"
-      },
-      {
-        "name": "La regla del número quieto",
-        "body": "Todo el sistema va en font-variant-numeric: tabular-nums. Un precio que cambia de ancho al recalcularse hace parpadear la fila entera.",
-        "section": "typography"
-      },
-      {
-        "name": "La regla del halo prohibido",
-        "body": "Una sombra sin desplazamiento es decoración, no profundidad. Si una superficie no está más arriba que otra, no lleva sombra: lleva borde.",
-        "section": "elevation"
-      }
+      { "name": "La regla del hilo y la decisión", "body": "El navy es lo decidido y lo que avanza; el azure es hilo, puntada y foco. Una superficie que ni se decidió ni se toca no lleva ninguno de los dos: es tela o papel.", "section": "colors" },
+      { "name": "La regla de la mezcla", "body": "Ningún color se escribe a mano. Si hace falta un intermedio, se mezcla de un token con `color-mix(in oklab, …)`. El único literal tolerado es el tablero de transparencia del resultado del logotipo.", "section": "colors" },
+      { "name": "La regla de las dos voces", "body": "Playfair solo para la pregunta, el título de una hoja o un modal, y el monto total. Un botón, un campo, un chip o una cifra de renglón jamás van en Playfair.", "section": "typography" },
+      { "name": "La regla de las mayúsculas de etiqueta", "body": "Las mayúsculas solo existen como nombre de campo dentro de una etiqueta de papel (con su valor debajo) y en el rótulo del carrete. Nunca encima de una pregunta ni de un título: aquí no hay rótulos de sección.", "section": "typography" },
+      { "name": "La regla del número quieto", "body": "Todo valor, cuenta y precio va en `tabular-nums`.", "section": "typography" },
+      { "name": "La regla de una pregunta sin scroll", "body": "Cada momento cabe entero en la ventana, en las dos orientaciones, con su botón de avance visible. Cuando el contenido no cabe, el scroll se muda a un panel interno acotado y la página no se mueve. Excepciones medidas (`.impeccable/review/INDICE.md`): el momento del bordado (1.08–1.17; el QR llega a 1.59 en horizontal y 1.14 en vertical), la lista de partidas del pedido (2.01 H / 1.44 V, con total y botón a la vista), la lista del consentimiento (1.07–1.28), el carrito (1.03) y la caja de 10 px del envío al NT en el comprobante. Una excepción nueva se mide y se escribe aquí; no se da por buena en silencio.", "section": "layout" },
+      { "name": "La regla del tacto", "body": "La sombra cambia con el dedo: flotando en reposo, levantada al pasar, cosida al hundirse (escala 0.95–0.97). Una superficie que no se toca no sube de nivel.", "section": "elevation" }
     ],
     "dos": [
-      "Do montar toda pantalla de taller dentro de una hoja blanca sobre la escena navy.",
-      "Do usar brand-50 con borde primario para lo seleccionado; el relleno primario se reserva para lo que manda en esa pantalla.",
-      "Do separar apartados con aire (mt-6/mt-7), y dejar más espacio arriba del título que debajo.",
-      "Do teñir el texto secundario de la superficie sobre la que vive.",
-      "Do marcar en pantalla todo dato estimado, genérico o pendiente, con el motivo escrito.",
-      "Do mantener 44 px de área de toque como piso absoluto, aunque el círculo visible sea de 28.",
-      "Do dibujar los íconos con Lucide, en un solo grosor de trazo."
+      "Do sacar todo color de `packages/design-system/tokens.css`, por sus alias `--tela-*`, y mezclar con `color-mix(in oklab, …)` cuando haga falta un intermedio.",
+      "Do dibujar el mundo con CSS y canvas: trama, hilos, puntadas, botones de camisa, agujas.",
+      "Do publicar como raster solo fotos de catálogo (`public/prendas/`) y la marca (`public/logo-unitam.png`, íconos de la app), cada uno con su procedencia registrada.",
+      "Do dar a cada momento una sola pregunta en Playfair y hacer que quepa sin scroll de página; si no cabe, un panel interno acotado y medido.",
+      "Do coser cada respuesta al hilo como etiqueta y dejar que regrese a su pregunta al tocarla.",
+      "Do medir 56 px en todo control de avance y 44 px como mínimo absoluto.",
+      "Do darle a cada animación su versión quieta en `prefers-reduced-motion`.",
+      "Do marcar en pantalla lo pendiente, lo de ejemplo y lo inventado, con el motivo."
     ],
     "donts": [
-      "Don't poner una tarjeta dentro de otra tarjeta.",
-      "Don't usar Playfair en un botón, una etiqueta de campo o una cifra.",
-      "Don't meter dos superficies navy en la misma hoja.",
-      "Don't separar apartados con marcos o líneas nuevas cuando el aire alcanza.",
-      "Don't usar un gris neutro para el texto secundario sobre una superficie de color.",
-      "Don't poner una sombra sin desplazamiento vertical.",
-      "Don't usar un borde lateral de color de más de 1 px como recurso de énfasis.",
-      "Don't bloquear el zoom de la página: una colaboradora con la vista cansada tiene derecho a acercar la pantalla.",
-      "Don't inventar un color o una tipografía fuera de packages/design-system/tokens.css."
+      "Don't poner un rótulo en mayúsculas encima de una pregunta o de un título.",
+      "Don't usar una franja lateral de color como aviso o énfasis: el borde va completo.",
+      "Don't usar Playfair en un botón, un campo, un chip o una cifra de renglón.",
+      "Don't usar blur ni `backdrop-filter`; el velo es navy translúcido.",
+      "Don't animar un monto ni dejar que una celebración pase por encima de montos o del folio.",
+      "Don't poner una imagen de relleno donde falta una foto.",
+      "Don't dejar que la tela viva se mueva en la columna de lectura, ni que una etiqueta se meza en reposo.",
+      "Don't bloquear el zoom de la página."
     ]
   }
 }
