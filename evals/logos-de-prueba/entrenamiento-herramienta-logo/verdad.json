@@ -1,0 +1,69 @@
+{
+  "_que_es": "ENTRENAMIENTO HERRAMIENTA LOGO. La verdad de las 7 fotos reales que mandó el negocio (2026-09-29). Las fotos NO se suben al repo (fotos/ está en .gitignore); esta verdad sí. caja = [x0, y0, x1, y1] en píxeles de la foto ORIGINAL, alrededor de TODO el logotipo (con su texto), sin margen. giroGrados = cuánto hay que girar la foto (sentido horario +) para que el logotipo quede derecho. Las cajas se anotaron a ojo sobre la foto: tolerancia ±3 % del lado mayor de la caja; si una corrida demuestra que la caja está mal anotada, se corrige aquí con el porqué.",
+  "_meta": "De 100 subidas de cada foto con variaciones reales (recompresión tipo WhatsApp, giro ±4°, brillo ±25 %, recorte distinto, reescala, PNG/WEBP/HEIC), 99 o más salen bien ajustadas.",
+  "fotos": [
+    {
+      "archivo": "01.jpeg",
+      "nombre": "Kingston en la caja, en la mano",
+      "logotipo": "Cabeza roja + «Kingston» negro + «TECHNOLOGY» gris abajo",
+      "caja": [578, 562, 1162, 684],
+      "giroGrados": 0,
+      "colores": ["rojo", "negro"],
+      "dificultad": ["logotipo chico en la foto (36 % del ancho)", "dedos y piel alrededor", "reflejo en la orilla de la caja", "TECHNOLOGY gris claro y delgado", "huecos de o, g, n"]
+    },
+    {
+      "archivo": "02.jpeg",
+      "nombre": "Svetia en bolsa de plástico",
+      "logotipo": "Círculo blanco con «Svetia» verde, la hoja verde arriba a la derecha y el lema «Lo Bueno De Lo Dulce» con la curva verde abajo",
+      "caja": [232, 430, 875, 1240],
+      "giroGrados": 0,
+      "colores": ["blanco", "verde", "verde claro", "amarillo"],
+      "dificultad": ["plástico arrugado con brillos blancos que parecen tinta", "el logotipo es blanco sobre verde: el fondo NO es blanco", "hoja con degradado", "otros textos de la bolsa alrededor (metco, EMPRESA 100%, CONTIENE EDULCORANTES) que NO son el logotipo"]
+    },
+    {
+      "archivo": "03.jpeg",
+      "nombre": "Kinenergy bordado en mochila negra",
+      "logotipo": "Triángulo (azul claro, verde, naranja) + «KINENERGY» blanco/azul + «CONSULTORÍA · INGENIERÍA» blanco",
+      "caja": [508, 792, 772, 1202],
+      "giroGrados": 75,
+      "colores": ["azul claro", "verde", "naranja", "blanco"],
+      "dificultad": ["girado ~75° (el texto sube de abajo hacia arriba)", "bordado real: puntadas, relieve", "tela negra con textura y manchas claras", "piso de azulejo claro arriba que NO es el logotipo", "cierre y costuras"]
+    },
+    {
+      "archivo": "04.jpeg",
+      "nombre": "Gorila con lentes",
+      "logotipo": "La cabeza del gorila completa, con lentes y el pelo",
+      "caja": [85, 58, 420, 440],
+      "giroGrados": 0,
+      "colores": ["morado", "magenta", "azul petróleo", "naranja", "amarillo", "negro"],
+      "dificultad": ["ilustración con degradados: hay que reducir a pocos hilos sin perder la cara", "pelo con puntas finas en el contorno", "fondo turquesa sólido"]
+    },
+    {
+      "archivo": "05.jpeg",
+      "nombre": "Venado con luna",
+      "logotipo": "Venado azul con cuernos blancos sobre círculo amarillo",
+      "caja": [152, 100, 650, 700],
+      "giroGrados": 0,
+      "colores": ["blanco", "amarillo", "azul", "azul marino"],
+      "dificultad": ["fondo azul marino casi del mismo color que la silueta del venado", "marca de agua «dreamstime» cruzando la cara, que NO es parte del logotipo", "cuernos con puntas finas"]
+    },
+    {
+      "archivo": "06.jpeg",
+      "nombre": "Burger King",
+      "logotipo": "Pan amarillo + «BURGER KING» rojo + arco azul + ™",
+      "caja": [205, 95, 466, 358],
+      "giroGrados": 0,
+      "colores": ["rojo", "amarillo", "azul"],
+      "dificultad": ["huecos de la R, G, B", "fondo blanco con el pan crema claro", "™ chico"]
+    },
+    {
+      "archivo": "07.jpeg",
+      "nombre": "SUPER COOL!",
+      "logotipo": "«SUPER COOL!» amarillo con contorno negro sobre la explosión roja y azul",
+      "caja": [10, 16, 1016, 785],
+      "giroGrados": 0,
+      "colores": ["amarillo", "negro", "rojo", "azul"],
+      "dificultad": ["llena casi toda la foto: el recorte no debe cortar las puntas de la explosión", "marca de agua repetida «depositphotos» encima", "huecos de O, P, R", "contorno negro grueso"]
+    }
+  ]
+}

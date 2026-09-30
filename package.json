@@ -24,6 +24,8 @@
     "datos:probar:pedido-nt": "tsx evals/datos/reglas-erp-pedido-nt.ts",
     "datos:probar:contraformas": "tsx evals/datos/reglas-vector-contraformas.ts",
     "datos:probar:trazo-fiel": "tsx evals/datos/reglas-vector-trazo-fiel.ts",
+    "datos:probar:entrenamiento-recorte": "tsx evals/datos/reglas-vector-entrenamiento-recorte.ts",
+    "datos:probar:entrenamiento": "tsx evals/datos/reglas-vector-entrenamiento.ts",
     "datos:probar:clave": "tsx evals/datos/reglas-clave-cliente.ts",
     "datos:probar:busqueda": "tsx evals/datos/reglas-busqueda-rapida.ts",
     "datos:probar:autorizacion": "tsx evals/datos/reglas-autorizacion.ts",

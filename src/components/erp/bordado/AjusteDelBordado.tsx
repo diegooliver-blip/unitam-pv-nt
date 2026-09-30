@@ -33,7 +33,8 @@ import { listaValida, type Lista } from "@/lib/precios";
 import { aroParaLaPosicion, topeDeLaPosicionElegida } from "@/lib/aro-posicion";
 import { areasHuerfanas, hilosParaElNt, type MapaDeHilos as Mapa } from "@/lib/hilos-mapa";
 import { useLlaveDeCambio } from "@/lib/motion";
-import { PreviaDelAro } from "@/components/erp/PreviaDelAro";
+import { BastidorClaro } from "@/components/erp/bordado/portal/BastidorClaro";
+import { posicionesDeLaPrenda } from "@/lib/posiciones-de-la-prenda";
 import { MapaDeHilos } from "@/components/erp/MapaDeHilos";
 import { AjustarLogotipo, tecnicaDelCompilador } from "@/components/erp/AjustarLogotipo";
 import { ElRecorte, EnLaPrenda, ProcesoEnImagenes } from "@/components/erp/bordado/PasosDelAjuste";
@@ -1580,16 +1581,26 @@ function Escenario({
 
         <div className="mt-3">
           {ajuste ? (
-            <PreviaDelAro
+            /* EL BASTIDOR, CLARO: aro a escala, área máxima de ESTA posición en
+             * ESTA talla, el logotipo con sus cotas en cm y de dónde sale cada
+             * medida (`BastidorClaro`). Mientras hay un ajuste recién generado,
+             * el aro enseña ESE; el «antes» es el arte que hoy tiene el pedido. */
+            <BastidorClaro
               posicion={ajuste.posicion.clave}
               anchoCm={ajuste.final.anchoCm}
               altoCm={ajuste.final.altoCm}
-              /* Mientras hay un ajuste recién generado, el aro enseña ESE: es
-               * lo que se está decidiendo. El «antes» pasa a ser el arte que
-               * hoy tiene el pedido, que es contra lo que se compara. */
               src={src}
               srcOriginal={srcOriginal}
               onEscalar={onEscalar}
+              maximo={ajuste.maximo}
+              origen={{
+                prenda: ajuste.posicion.tipoPrenda || null,
+                talla: ajuste.talla,
+                posicion: ajuste.posicion.descripcion,
+                tamano: ajuste.tamano.nombre,
+                medidaSinVerificar: posicionesDeLaPrenda(ajuste.modelo ?? "", { soloBordado: true })
+                  .medidaSinVerificar,
+              }}
             />
           ) : (
             <p className="rounded-xl border border-dashed border-border bg-background px-3.5 py-6 text-center text-[13px] text-muted-foreground">

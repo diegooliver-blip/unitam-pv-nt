@@ -13,7 +13,8 @@ import {
   type AjusteDeLogotipo,
 } from "@/lib/ajuste-logo";
 import { formatoMXN } from "@/lib/datos-reales";
-import { PreviaDelAro } from "@/components/erp/PreviaDelAro";
+import { BastidorClaro } from "@/components/erp/bordado/portal/BastidorClaro";
+import { posicionesDeLaPrenda } from "@/lib/posiciones-de-la-prenda";
 import { encuadreDe } from "@/lib/bordado";
 import { useLlaveDeCambio } from "@/lib/motion";
 import type { Encaje } from "@/lib/encajar";
@@ -308,7 +309,7 @@ export function AjusteDelLogotipo({
           <div>
             <Pregunta>Cómo entra en el bastidor</Pregunta>
             <div className="mt-2.5 rounded-2xl border border-border bg-card p-4">
-              <PreviaDelAro
+              <BastidorClaro
                 posicion={ajuste.posicion.clave}
                 anchoCm={ajuste.final.anchoCm}
                 altoCm={ajuste.final.altoCm}
@@ -316,6 +317,16 @@ export function AjusteDelLogotipo({
                 srcOriginal={srcOriginal}
                 aroDecidido={aroDecidido}
                 encaje={encaje}
+                maximo={ajuste.maximo}
+                origen={{
+                  prenda: ajuste.posicion.tipoPrenda || null,
+                  talla: ajuste.talla,
+                  posicion: ajuste.posicion.descripcion,
+                  tamano: ajuste.tamano.nombre,
+                  medidaSinVerificar: posicionesDeLaPrenda(ajuste.modelo ?? MODELO_DEMO, {
+                    soloBordado: true,
+                  }).medidaSinVerificar,
+                }}
               />
             </div>
           </div>
