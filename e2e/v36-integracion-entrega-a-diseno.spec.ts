@@ -201,9 +201,6 @@ test("un pedido sin bordado no inventa una entrega a Diseño", async ({ page }, 
   await page.getByRole("button", { name: "Revisar y cerrar" }).click();
   await expect(page.getByRole("heading", { name: /revisa y cierra/i })).toBeVisible();
 
-  await irAlCierre(page, "entrega");
-  await page.locator('input[type="date"]').fill("2026-12-24");
-  await page.getByText(/el cliente aceptó esta fecha/i).click();
   await cobrarLoDeHoy(page);
   await irAlCierre(page, "levantar");
   await page.getByRole("button", { name: "Levantar el pedido", exact: true }).click();

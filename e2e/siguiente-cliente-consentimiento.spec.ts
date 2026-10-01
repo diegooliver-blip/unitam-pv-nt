@@ -76,9 +76,6 @@ test("el siguiente cliente no hereda el consentimiento del anterior", async ({ p
 
   /* ── Cliente 1: acepta, firma y se levanta ─────────────────────────────── */
   await hastaElCierreConBordado(page, "CLIENTE UNO");
-  await irAlCierre(page, "entrega");
-  await page.locator('input[type="date"]').fill("2026-12-24");
-  await page.getByText(/el cliente aceptó esta fecha/i).click();
 
   await irAlCierre(page, "firma");
   const casilla = page.getByTestId("consentimiento-casilla");

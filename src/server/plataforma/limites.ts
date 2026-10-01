@@ -117,8 +117,11 @@ export const almacenDeLimites = (): AlmacenDeLimites => almacen;
  * La clave es el nombre de la función de servidor (`serverFnMeta.name`). Lo
  * que no aparece aquí usa `POR_OMISION`. Los números salen del uso real:
  *
- *  · consultarLogo  la tablet pregunta cada 1.5–2 s → ~40/min por tablet; se
- *                   dejan 240 para varias tablets tras la IP de una sucursal.
+ *  · consultarLogo  la tablet pregunta cada 800 ms mientras espera
+ *                   (`SONDEO_MS`, `LlegaDelCelular.tsx`: la meta es ≤5 s del
+ *                   celular a la pantalla) → ~75/min por tablet; se dejan 600
+ *                   para ocho tablets tras la IP de una sucursal. Una pregunta
+ *                   vacía es una lectura por llave primaria.
  *  · publicarLogo   un cliente sube una, dos, tres veces; 20/min por IP es de
  *                   sobra y cierra el grifo de escrituras de 4 MB (M7).
  *  · pensar         RENO: cada turno puede ser una llamada pagada.
@@ -150,7 +153,7 @@ const MINUTO = 60_000;
 export const POR_OMISION: ReglaDeLimite = { maximo: 120, ventanaMs: MINUTO };
 
 export const LIMITES: Readonly<Record<string, ReglaDeLimite>> = {
-  consultarLogo: { maximo: 240, ventanaMs: MINUTO },
+  consultarLogo: { maximo: 600, ventanaMs: MINUTO },
   publicarLogo: { maximo: 20, ventanaMs: MINUTO },
   estadoDelRelevo: { maximo: 30, ventanaMs: MINUTO },
   pensar: { maximo: 30, ventanaMs: MINUTO },

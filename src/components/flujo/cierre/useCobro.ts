@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { usePedido } from "@/lib/pedido-erp";
 import { serviciosDe } from "@/lib/calculo";
 import { anticipoDe } from "@/lib/anticipo";
@@ -14,6 +14,9 @@ import {
   type ClaveFormaPago,
   type Pago,
 } from "@/lib/pago";
+
+/** El único medio que se registra desde la tablet; el definitivo, en el NT. */
+export const MEDIO_POR_OMISION: ClaveFormaPago = "TA";
 
 /** Id de un pago capturado: único en la vida de la pantalla. */
 let pagosCapturados = 0;
@@ -79,6 +82,43 @@ export function useCobro(servicios: ReturnType<typeof serviciosDe>) {
     setPagos(siguientes);
     setEncabezado({ montoApartado: totalPagado(siguientes) });
   }
+
+  /* ── TARJETA POR OMISIÓN, Y EL PAGO YA REGISTRADO (Diego, 2026-09-30) ────
+   *
+   * REPORTADO: «batallé mucho en levantar el pedido porque me decía todavía no
+   * se registra ningún pago: toca COBRAR o REGISTRAR PAGO; está muy confuso.
+   * Déjalo default en tarjeta solamente y que se mande al NT; allá deciden el
+   * método de pago».
+   *
+   * La regla del ERP no se afloja: sin apartado el pedido no se levanta
+   * (regla 101, `UscPedidosEdit.cs:1474-1479`). Lo que se quita es el paso a
+   * mano. Lo que se cobra hoy —el anticipo o el total— queda asentado solo,
+   * como un único pago con tarjeta, y se vuelve a asentar si cambia el monto.
+   * El medio definitivo lo captura caja en el NT; aquí no se elige. */
+  const pagoPorOmision = aCobrarHoy > 0 ? Math.round(aCobrarHoy * 100) / 100 : 0;
+  const yaAsentado =
+    pagoPorOmision > 0
+      ? pagos.length === 1 &&
+        pagos[0]!.clave === MEDIO_POR_OMISION &&
+        Math.abs(pagos[0]!.importe - pagoPorOmision) < 0.005
+      : pagos.length === 0;
+  useEffect(() => {
+    if (yaAsentado) return;
+    asentarPagos(
+      pagoPorOmision > 0
+        ? [
+            {
+              id: nuevoIdDePago(MEDIO_POR_OMISION),
+              clave: MEDIO_POR_OMISION,
+              importe: pagoPorOmision,
+              referencia: "",
+              autorizacion: "",
+            },
+          ]
+        : [],
+    );
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- asentar solo cuando cambia el monto
+  }, [yaAsentado, pagoPorOmision]);
 
   function capturarPago() {
     /* Campo vacio = se cobra exactamente lo que falta. Es el caso comun en

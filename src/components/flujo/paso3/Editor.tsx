@@ -91,6 +91,7 @@ export function Editor({
   partidas,
   onPartida,
   onConmutar,
+  onMarcarTodas,
   onSeguir,
   prendaElegida,
 }: {
@@ -101,6 +102,8 @@ export function Editor({
   onPartida: (id: string) => void;
   /** Marca o desmarca «lleva bordado» (la marca del pedido, no una propia). */
   onConmutar: (id: string) => void;
+  /** Marca «lleva bordado» en todas las partidas del pedido (solo marca). */
+  onMarcarTodas: () => void;
   /** Se contestó el paso 1: hay al menos una marcada y se tocó «Seguir». */
   onSeguir: () => void;
   /** Alguien ya contestó el paso 1. Llega de arriba porque este componente se
@@ -470,6 +473,31 @@ export function Editor({
 
   if (!renglon) return null;
 
+  /* EL PANEL DE POSICIONES, Y POR QUÉ EN «¿DÓNDE VA?» VA ABAJO.
+   *
+   * REPORTADO (tablet): «solo me deja seleccionar 2 posiciones; cuando escojo
+   * la segunda me pasa a la siguiente sección». La entrevista NO avanzaba —el
+   * paso seguía en 2—: al marcar la SEGUNDA parte, este panel (que solo existe
+   * con más de una) se montaba ENCIMA de la pregunta, con dos tarjetas de
+   * tamaño de ~240 px cada una, y empujaba «¿Dónde va el bordado?» y su rejilla
+   * de partes por debajo del borde de la pantalla. Lo que quedaba a la vista
+   * eran botones de Chico/Mediano/Grande: parecía el paso de tamaño, y ya no
+   * había ninguna parte que tocar sin desplazarse. Cada parte más lo empeoraba.
+   *
+   * El panel baja DETRÁS de la pregunta abierta en todos los pasos: la
+   * pregunta es lo que se contesta; el panel es un complemento. */
+  const panelPosiciones = (
+    <PosicionesDelBordado
+      talla={renglon.talla}
+      filas={filasDePosicion}
+      mismoLogo={mismoLogo}
+      onMismoLogo={setMismoLogo}
+      onEnfocar={setEnfocada}
+      onTamano={cambiarTamano}
+      onCm={cambiarCm}
+    />
+  );
+
   return (
     /* ═══ UNA SOLA COLUMNA, Y LA PRENDA AL CENTRO ══════════════════════════
      *
@@ -487,7 +515,11 @@ export function Editor({
      * qué llevas contestado, de un vistazo— y debajo SOLO la pregunta abierta,
      * en horizontal. Al contestar, esa pregunta se va y entra la siguiente: las
      * opciones aparecen y desaparecen sobre la prenda, que no se mueve. */
-    <div className="estudio-editor mt-2" data-paso-abierto={paso}>
+    <div
+      className="estudio-editor mt-2"
+      data-paso-abierto={paso}
+      data-con-prenda={paso >= 2 ? "si" : undefined}
+    >
       {/* EL TOPE DE ALTO SE FUE, Y ERA MIO.
        *
        * Puse `lg:max-h-[46vh] overflow-y-auto` para que las opciones no
@@ -607,20 +639,6 @@ export function Editor({
            * logotipos distintos") ya la dice cada botón de abajo —"N
            * logotipos" / "sin logotipos" por talla—; repetirla arriba era el
            * mismo dato dos veces. */}
-          {/* CON VARIAS POSICIONES, ARRIBA Y SIEMPRE A LA VISTA: el tamaño de
-           * cada una y el interruptor de «mismo logotipo en todas». Con una sola
-           * posición no se pinta: el paso 4 ya dice su tamaño. */}
-          {marcadas.length > 1 && (
-            <PosicionesDelBordado
-              talla={renglon.talla}
-              filas={filasDePosicion}
-              mismoLogo={mismoLogo}
-              onMismoLogo={setMismoLogo}
-              onEnfocar={setEnfocada}
-              onTamano={cambiarTamano}
-              onCm={cambiarCm}
-            />
-          )}
 
           <Bloque
             n={1}
@@ -643,6 +661,28 @@ export function Editor({
              * las marcadas sin tocar la marca. */}
             {partidas.length > 1 && (
               <>
+                {/* «BORDAR EN TODAS» · un toque marca todas las prendas. Con
+                 * todas ya marcadas se apaga y lo dice: no desmarca, porque
+                 * desmarcar borra los bordados de cada prenda. Para quitar una,
+                 * se toca su tarjeta. */}
+                {(() => {
+                  const todas = prendasMarcadas.length === partidas.length;
+                  return (
+                    <button
+                      type="button"
+                      onClick={onMarcarTodas}
+                      disabled={todas}
+                      data-testid="bordar-en-todas"
+                      data-variante="suave"
+                      className="tela-boton-hilo mb-3"
+                    >
+                      <Check className="size-4" strokeWidth={3} aria-hidden />
+                      {todas
+                        ? `Las ${partidas.length} prendas llevan bordado`
+                        : `Bordar en todas (${partidas.length})`}
+                    </button>
+                  );
+                })()}
                 <div className="estudio-prendas">
                   {partidas.map((pa) => {
                     const n = bordadosDe(pa).length;
@@ -1336,6 +1376,12 @@ export function Editor({
                 })()}
             </>
           )}
+
+          {/* CON VARIAS POSICIONES: el tamaño de cada una y el interruptor de
+           * «mismo logotipo en todas», DEBAJO de la pregunta abierta (ver
+           * `panelPosiciones`). Con una sola posición no se pinta: el paso 4 ya
+           * dice su tamaño. */}
+          {marcadas.length > 1 && paso >= 2 && panelPosiciones}
         </div>
       </DireccionDelEstudio.Provider>
 
@@ -1347,10 +1393,16 @@ export function Editor({
        * preguntas. Ahora las preguntas van arriba, una a la vez, y la prenda
        * se queda con el centro entero.
        *
-       * REDISEÑO: la prenda grande se pinta SOLO en «¿Dónde va el bordado?»,
-       * donde es el control. En los demás pasos queda en el DOM (`hidden`) para
-       * no perder su estado ni sus ganchos de prueba, pero no ocupa pantalla. */}
-      <div className="estudio-prenda-grande" hidden={paso !== 2}>
+       * LA VISTA PREVIA VIVA EXISTE DESDE «¿DÓNDE VA?» HASTA «TAMAÑO».
+       * El rediseño «El pedido se cose» la había dejado SOLO en el paso 2
+       * (`hidden={paso !== 2}`): reportado desde tablet, «antes de GENERAR no se
+       * muestra la prenda, sus 4 vistas ni los logos actualizados». Al elegir el
+       * logotipo (3) y el tamaño (4) es justo cuando el cliente necesita verlo
+       * sobre la prenda. Ahora se pinta en los pasos 2, 3 y 4, junto a la
+       * pregunta, con todas las posiciones marcadas y sus miniaturas bordadas.
+       * En el paso 1 (elegir prendas) se queda oculta: ahí la pregunta es otra.
+       * «Generar» sigue siendo su propio toque en `Paso3Bordado`. */}
+      <div className="estudio-prenda-grande" hidden={paso < 2}>
         <div
           /* EL ANCHO SALE DEL ALTO DE LA PANTALLA, no al revés.
            *

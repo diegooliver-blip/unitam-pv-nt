@@ -251,9 +251,6 @@ test("el pedido levantado ofrece el documento del cliente junto a Imprimir", asy
   await pedidoConBordado(page);
 
   await hastaElCierre(page);
-  await irAlCierre(page, "entrega");
-  await page.locator('input[type="date"]').fill("2026-12-24");
-  await page.getByText(/el cliente aceptó esta fecha/i).click();
 
   await irAlCierre(page, "firma");
   await page.getByTestId("consentimiento-casilla").check();

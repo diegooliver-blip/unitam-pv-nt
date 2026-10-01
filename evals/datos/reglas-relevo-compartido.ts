@@ -331,5 +331,37 @@ comprobar(
   /data-testid="relevo-no-compartido"/.test(celular),
 );
 
+console.log("\nDel celular a la pantalla en 5 s o menos");
+/* El cuello medido era el celular: un PNG de 12 MP para tirarlo, re-codificado
+ * a JPEG de 4 000 px (5.7 s con CPU de celular emulada) y 2.8 MB por datos
+ * móviles. Viaja lo que el pipeline lee, ni un píxel más. */
+{
+  const lado = (ruta: string, nombre: string) =>
+    Number(new RegExp(`export const ${nombre} = (\\d+)`).exec(readFileSync(ruta, "utf8"))?.[1]);
+  const delRelevo = lado("src/lib/entrada-de-imagen.ts", "LADO_DEL_RELEVO");
+  const entrada = lado("src/lib/vector/pre-analisis-navegador.ts", "LADO_MAXIMO_DE_ENTRADA");
+  const salida = lado("src/lib/vector/pre-analisis.ts", "LADO_MAXIMO_DE_SALIDA");
+  comprobar(
+    "lo que viaja mide lo que el pipeline lee (pre-analisis entrada y salida)",
+    delRelevo > 0 && delRelevo === entrada && delRelevo === salida,
+    `${delRelevo} / ${entrada} / ${salida}`,
+  );
+  comprobar("el celular prepara en una sola pasada", /prepararParaElRelevo\(/.test(celular));
+  const tablet = readFileSync("src/components/erp/bordado/LlegaDelCelular.tsx", "utf8");
+  const sondeo = Number(/const SONDEO_MS = (\d+)/.exec(tablet)?.[1]);
+  comprobar("la tablet pregunta cada segundo o menos", sondeo > 0 && sondeo <= 1000, `${sondeo}`);
+  comprobar(
+    "y el sondeo no se encima (setTimeout encadenado, no setInterval)",
+    !/setInterval\(\(\) => \{\s*consultarLogo/.test(tablet),
+  );
+  const limites = readFileSync("src/server/plataforma/limites.ts", "utf8");
+  const limite = Number(/consultarLogo: \{ maximo: (\d+)/.exec(limites)?.[1]);
+  comprobar(
+    "el limite por IP aguanta ocho tablets sondeando a ese ritmo",
+    limite >= Math.ceil((8 * 60_000) / sondeo),
+    `${limite}/min`,
+  );
+}
+
 console.log(fallas === 0 ? "\nTodo en orden.\n" : `\n${fallas} falla(s).\n`);
 process.exit(fallas === 0 ? 0 : 1);

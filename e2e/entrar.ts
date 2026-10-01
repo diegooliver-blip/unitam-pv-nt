@@ -109,7 +109,7 @@ export async function alCarrito(page: Page, sku: string, piezas = 2): Promise<vo
 
 /** Los sub-pasos del cierre (`PASOS_DEL_CIERRE` en Paso4Cerrar.tsx). «cobro»
  *  solo existe con total > 0 y «firma» solo con bordado. */
-export type PasoDelCierre = "pedido" | "entrega" | "cobro" | "firma" | "levantar";
+export type PasoDelCierre = "pedido" | "cobro" | "firma" | "levantar";
 
 /** El encabezado por el que se sabe que se está en el cierre. */
 export const encabezadoDelCierre = (page: Page) =>
@@ -127,12 +127,9 @@ export async function irAlCierre(page: Page, paso: PasoDelCierre): Promise<boole
   return true;
 }
 
-/** Fecha aceptada (sub-paso «entrega»). */
-export async function aceptarFecha(page: Page, fecha = "2026-12-24"): Promise<void> {
-  await irAlCierre(page, "entrega");
-  await page.locator('input[type="date"]').fill(fecha);
-  await page.getByText(/el cliente aceptó esta fecha/i).click();
-}
+/** «¿Cuándo lo entregamos?» salió del cierre (2026-09-30): la fecha la acuerda
+ *  el NT. Se conserva la firma para no tocar cada llamada; no hace nada. */
+export async function aceptarFecha(_page: Page, _fecha = "2026-12-24"): Promise<void> {}
 
 /** Consentimiento → firmar → trazo (sub-paso «firma»). Tres toques separados
  *  de la cadena de evidencia; no se fusionan. */
@@ -167,7 +164,7 @@ export async function firmarYLevantar(
   });
 }
 
-/** Registra el apartado de hoy en efectivo, por lo que falta.
+/** Comprueba el apartado de hoy: ya viene asentado con tarjeta, sin tocar nada.
  *
  *  SIN PAGO EL PEDIDO NO SE LEVANTA, como en el ERP: la pantalla de pedidos
  *  no guarda un apartado en cero (`UscPedidosEdit.cs:1474-1479`). Antes estas
@@ -175,8 +172,7 @@ export async function firmarYLevantar(
  *  avisaba; ahora el botón lo frena y el servidor también. */
 export async function cobrarLoDeHoy(page: Page): Promise<void> {
   if ((await page.getByTestId("cierre-ir-cobro").count()) > 0) await irAlCierre(page, "cobro");
-  await page.getByRole("button", { name: /^Cobrar \$/ }).click();
-  await expect(page.getByText(/falta por cubrir \$0\.00/i)).toBeVisible();
+  await expect(page.getByTestId("cobro").getByText("Con tarjeta")).toBeVisible();
 }
 
 /**

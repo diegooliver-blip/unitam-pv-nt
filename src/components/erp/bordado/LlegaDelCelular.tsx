@@ -59,19 +59,26 @@ const APREMIA_DESDE = 60;
 /** Cuánto se queda el logotipo en pantalla antes de pasar el relevo. Es el
  *  acuse de recibo del cliente: lo suficiente para verlo aterrizar, no tanto
  *  como para que quien atiende sienta que la pantalla se colgó. */
-const ACUSE_MS = 900;
+const ACUSE_MS = 500;
+
+/** Cada cuánto se pregunta si ya llegó. Era 2 000 ms: en promedio un segundo
+ *  de espera muerta y hasta dos, contra una meta de 5 s de punta a punta. La
+ *  pregunta vacía es una lectura de una fila por llave primaria —barata—, y el
+ *  siguiente sondeo no sale hasta que contesta el anterior (no se enciman ni
+ *  con una red lenta). */
+const SONDEO_MS = 800;
 
 /** Cuántos sondeos seguidos tienen que fallar antes de decirlo en pantalla.
  *
  *  UNO NO BASTA —una red de sucursal pierde peticiones sueltas todo el día y
- *  un aviso por cada una sería ruido que se aprende a ignorar—. TRES, a dos
- *  segundos cada uno, son seis segundos sin respuesta: eso ya no es la red,
+ *  un aviso por cada una sería ruido que se aprende a ignorar—. Los que quepan
+ *  en SEIS SEGUNDOS sin respuesta (a `SONDEO_MS` cada uno): eso ya no es la red,
  *  es que el relevo no está funcionando. Y entonces hay que decirlo, porque
  *  el defecto que esto arregla es peor que un error: la tablet se quedaba
  *  esperando para siempre con «Esperando la imagen…» puesto, y la
  *  colaboradora acababa echándole la culpa al cliente por no haber subido
  *  nada. */
-const FALLOS_PARA_DECIRLO = 3;
+const FALLOS_PARA_DECIRLO = Math.ceil(6000 / SONDEO_MS);
 
 type Estado = "esperando" | "llegando" | "vencido";
 
@@ -170,8 +177,8 @@ export function LlegaDelCelular({
 
   /* ── El reloj ───────────────────────────────────────────────────────────
    * Cuenta hacia atrás y, al llegar a cero, PARA EL SONDEO. Seguir preguntando
-   * por una sesión que el servidor ya barrió es gastar una petición cada dos
-   * segundos para siempre. */
+   * por una sesión que el servidor ya barrió es gastar una petición cada
+   * `SONDEO_MS` para siempre. */
   useEffect(() => {
     if (estado !== "esperando") return;
     const id = window.setInterval(() => {
@@ -187,12 +194,13 @@ export function LlegaDelCelular({
   }, [estado, intento]);
 
   /* ── El sondeo ──────────────────────────────────────────────────────────
-   * Cada dos segundos, igual que antes. Lo que cambia es que al recibir no se
-   * pasa el relevo de inmediato: primero se enseña. */
+   * Cada `SONDEO_MS`, y el siguiente sólo cuando contestó el anterior. Al
+   * recibir no se pasa el relevo de inmediato: primero se enseña. */
   useEffect(() => {
     if (estado !== "esperando") return;
     let vivo = true;
-    const id = window.setInterval(() => {
+    let id = 0;
+    const preguntar = () => {
       consultarLogo({ data: { sesion } })
         .then((r) => {
           if (!vivo) return;
@@ -201,7 +209,6 @@ export function LlegaDelCelular({
           setSondeoRoto(null);
           setAlmacen(r.almacen);
           if (!r.listo) return;
-          window.clearInterval(id);
           setRecibido({ dataUrl: r.dataUrl, nombre: r.nombre });
           setEstado("llegando");
         })
@@ -219,11 +226,16 @@ export function LlegaDelCelular({
               `aparecer. No es culpa suya. ` +
               (err instanceof Error ? err.message : "El servidor no contestó."),
           );
+        })
+        .finally(() => {
+          /* `vivo` cae al recibir (el estado pasa a «llegando») o al cerrar. */
+          if (vivo) id = window.setTimeout(preguntar, SONDEO_MS);
         });
-    }, 2000);
+    };
+    id = window.setTimeout(preguntar, SONDEO_MS);
     return () => {
       vivo = false;
-      window.clearInterval(id);
+      window.clearTimeout(id);
     };
   }, [sesion, estado]);
 

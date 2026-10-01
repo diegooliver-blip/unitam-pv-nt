@@ -235,6 +235,36 @@ export async function normalizarImagen(
   entrada: File | Blob | string,
   nombreDado?: string,
 ): Promise<ImagenNormalizada> {
+  const a = await abrirFuente(entrada, nombreDado);
+  try {
+    const { lienzo, ancho, alto } = dibujarA(a, LADO_MAXIMO);
+    return {
+      dataUrl: lienzo.toDataURL("image/png"),
+      ancho,
+      alto,
+      formatoOriginal: a.formato,
+      nombre: a.nombre,
+      avisos: a.avisos,
+    };
+  } finally {
+    a.soltar();
+  }
+}
+
+type FuenteAbierta = {
+  fuente: Fuente;
+  soltar: () => void;
+  formato: FormatoDeEntrada;
+  nombre: string;
+  avisos: string[];
+};
+
+/** Lo que `normalizarImagen` y `prepararParaElRelevo` comparten: validar el
+ *  peso, saber qué es por sus bytes y decodificarlo. Una sola puerta. */
+async function abrirFuente(
+  entrada: File | Blob | string,
+  nombreDado?: string,
+): Promise<FuenteAbierta> {
   const blob = typeof entrada === "string" ? await deDataUrl(entrada) : entrada;
   const nombre = nombreDado ?? (entrada instanceof File ? entrada.name : "");
 
@@ -288,32 +318,32 @@ export async function normalizarImagen(
     );
   }
 
-  try {
-    const w0 = fuente.width;
-    const h0 = fuente.height;
-    if (!w0 || !h0) throw new ImagenQueNoEntra(motivoNoSePudoLeer(nombre, blob.type), formato);
-    const escala = Math.min(1, LADO_MAXIMO / Math.max(w0, h0));
-    const ancho = Math.max(1, Math.round(w0 * escala));
-    const alto = Math.max(1, Math.round(h0 * escala));
-    if (escala < 1) {
-      avisos.push(`Se redujo de ${w0} × ${h0} px a ${ancho} × ${alto} px.`);
-    }
-    const lienzo = lienzoDe(ancho, alto);
-    const ctx = contexto(lienzo);
-    ctx.imageSmoothingEnabled = true;
-    ctx.imageSmoothingQuality = "high";
-    ctx.drawImage(fuente, 0, 0, ancho, alto);
-    return {
-      dataUrl: lienzo.toDataURL("image/png"),
-      ancho,
-      alto,
-      formatoOriginal: formato,
-      nombre,
-      avisos,
-    };
-  } finally {
+  if (!fuente.width || !fuente.height) {
     soltar();
+    throw new ImagenQueNoEntra(motivoNoSePudoLeer(nombre, blob.type), formato);
   }
+  return { fuente, soltar, formato, nombre, avisos };
+}
+
+/** Dibuja la fuente con el lado mayor a lo más `lado` px (nunca amplía). */
+function dibujarA(
+  a: FuenteAbierta,
+  lado: number,
+): { lienzo: HTMLCanvasElement; ancho: number; alto: number } {
+  const w0 = a.fuente.width;
+  const h0 = a.fuente.height;
+  const escala = Math.min(1, lado / Math.max(w0, h0));
+  const ancho = Math.max(1, Math.round(w0 * escala));
+  const alto = Math.max(1, Math.round(h0 * escala));
+  if (escala < 1) {
+    a.avisos.push(`Se redujo de ${w0} × ${h0} px a ${ancho} × ${alto} px.`);
+  }
+  const lienzo = lienzoDe(ancho, alto);
+  const ctx = contexto(lienzo);
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = "high";
+  ctx.drawImage(a.fuente, 0, 0, ancho, alto);
+  return { lienzo, ancho, alto };
 }
 
 /* ── Los decodificadores ─────────────────────────────────────────────────── */
@@ -599,7 +629,7 @@ export async function codificarParaViajar(
   if (pesa(normalizada.dataUrl) <= tope) {
     return {
       dataUrl: normalizada.dataUrl,
-      mime: "image/png",
+      mime: normalizada.dataUrl.slice(5, normalizada.dataUrl.indexOf(";")) || "image/png",
       ancho: normalizada.ancho,
       alto: normalizada.alto,
     };
@@ -640,6 +670,80 @@ export async function codificarParaViajar(
     "La imagen es demasiado pesada para mandarla desde el celular aun reducida. " +
       "Haz una captura de pantalla del logotipo y súbela.",
   );
+}
+
+/** El lado mayor de lo que viaja del celular a la tablet.
+ *
+ *  ES EL MISMO QUE LEE EL PIPELINE, NO UNO DE DISEÑO: el pre-análisis de la
+ *  tablet lee la foto a 2 400 px (`LADO_MAXIMO_DE_ENTRADA`,
+ *  `vector/pre-analisis-navegador.ts`) y el recorte que sale no pasa de 2 400
+ *  (`LADO_MAXIMO_DE_SALIDA`, `vector/pre-analisis.ts`). Mandar 4 000 px era
+ *  mandar 2.8× los píxeles para que la tablet los tirara: segundos de
+ *  codificación en el celular, de subida por datos móviles, de almacén y de
+ *  bajada. Se escribe aquí y no se importa para no meter el detector en el
+ *  paquete de la página del celular; `reglas-relevo-compartido.ts` vigila que
+ *  los tres números sigan siendo el mismo. */
+export const LADO_DEL_RELEVO = 2400;
+
+/** Formatos que ya llegan con pérdida (foto de cámara): re-codificarlos en
+ *  JPEG no les quita nada que no hubieran perdido ya. Lo demás —capturas,
+ *  PNG, SVG, PDF— va sin pérdida, porque un borde con eco de JPEG es un borde
+ *  que el vector mide mal. */
+const LLEGA_CON_PERDIDA: readonly FormatoDeEntrada[] = ["jpeg", "heic", "webp", "avif"];
+
+/** Lo que manda el celular, en UNA pasada: decodifica, reduce a
+ *  `LADO_DEL_RELEVO` y codifica directo en el formato de viaje.
+ *
+ *  Antes era `normalizarImagen` (PNG de 12 MP, el paso más caro que hay en un
+ *  celular) seguido de `codificarParaViajar`, que volvía a decodificar ese PNG
+ *  para convertirlo en JPEG de 4 000 px. Medido con una foto de 12 MP y CPU de
+ *  celular emulada (×4): 5.7 s solo en preparar y 2.8 MB para subir. La
+ *  tablet vuelve a pasar lo que llega por `normalizarImagen`, así que el
+ *  pipeline recibe el mismo PNG de trabajo que antes. Si por algo no cabe, se
+ *  cae a `codificarParaViajar`, que sigue bajando hasta que quepa. */
+export async function prepararParaElRelevo(
+  entrada: File | Blob,
+  tope: number,
+): Promise<{ dataUrl: string; mime: string; ancho: number; alto: number }> {
+  const a = await abrirFuente(entrada);
+  let dibujo: { lienzo: HTMLCanvasElement; ancho: number; alto: number };
+  try {
+    dibujo = dibujarA(a, LADO_DEL_RELEVO);
+  } finally {
+    a.soltar();
+  }
+  const { lienzo, ancho, alto } = dibujo;
+  const pesa = (d: string) => Math.floor(((d.length - d.indexOf(",") - 1) * 3) / 4);
+  let dataUrl: string;
+  if (LLEGA_CON_PERDIDA.includes(a.formato) && !lienzoConTransparencia(lienzo)) {
+    /* Foto opaca: JPEG directo, sobre blanco por si acaso. */
+    const plano = lienzoDe(ancho, alto);
+    const ctx = contexto(plano);
+    ctx.fillStyle = "#FFFFFF";
+    ctx.fillRect(0, 0, ancho, alto);
+    ctx.drawImage(lienzo, 0, 0);
+    dataUrl = plano.toDataURL("image/jpeg", 0.92);
+  } else {
+    dataUrl = lienzo.toDataURL("image/png");
+  }
+  if (pesa(dataUrl) <= tope) {
+    return { dataUrl, mime: dataUrl.slice(5, dataUrl.indexOf(";")), ancho, alto };
+  }
+  return codificarParaViajar({ dataUrl, ancho, alto }, tope);
+}
+
+/** `tieneTransparencia` sobre un lienzo ya dibujado. */
+function lienzoConTransparencia(l: HTMLCanvasElement): boolean {
+  const lado = 256;
+  const e = Math.min(1, lado / Math.max(l.width, l.height));
+  const w = Math.max(1, Math.round(l.width * e));
+  const h = Math.max(1, Math.round(l.height * e));
+  const c = lienzoDe(w, h);
+  const ctx = contexto(c);
+  ctx.drawImage(l, 0, 0, w, h);
+  const d = ctx.getImageData(0, 0, w, h).data;
+  for (let i = 3; i < d.length; i += 4) if (d[i]! < 255) return true;
+  return false;
 }
 
 /** `true` si algún píxel no es opaco. Se mira sobre una copia chica: basta

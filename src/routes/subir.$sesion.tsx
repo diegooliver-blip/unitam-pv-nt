@@ -30,13 +30,15 @@ const TOPE_DEL_RELEVO = Math.floor(MAX_BYTES_DEL_RELEVO * 0.97);
  *  Antes la reducía a 1 400 px y la mandaba en PNG, que con una foto de
  *  galería rebasaba los 4 MB del servidor sin avisar, y con un HEIC ni
  *  siquiera abría. Ahora pasa por la MISMA puerta que la tablet
- *  (`normalizarImagen`: HEIC, PDF, SVG, TIFF, rotación EXIF…) y después se
+ *  (la de `normalizarImagen`: HEIC, PDF, SVG, TIFF, rotación EXIF…) y después se
  *  codifica para caber: PNG si cabe, si no WEBP o JPEG según tenga o no
  *  transparencia, bajando de tamaño hasta que quepa. */
 async function prepararParaSubir(file: File): Promise<{ dataUrl: string; nombre: string }> {
-  const { normalizarImagen, codificarParaViajar } = await import("@/lib/entrada-de-imagen");
-  const n = await normalizarImagen(file);
-  const viaje = await codificarParaViajar(n, TOPE_DEL_RELEVO);
+  /* Una sola pasada a `LADO_DEL_RELEVO` (2 400 px, lo que lee el pipeline):
+   * antes se hacía un PNG de 12 MP para tirarlo enseguida. Ver
+   * `prepararParaElRelevo` para los tiempos medidos. */
+  const { prepararParaElRelevo } = await import("@/lib/entrada-de-imagen");
+  const viaje = await prepararParaElRelevo(file, TOPE_DEL_RELEVO);
   return { dataUrl: viaje.dataUrl, nombre: file.name };
 }
 

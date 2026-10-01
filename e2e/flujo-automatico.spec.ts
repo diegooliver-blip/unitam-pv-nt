@@ -107,12 +107,6 @@ test("sube la foto, el sistema hace todo, la prenda la lleva y el PDF trae el pr
   await capturar(page, info, "5-revisa-y-cierra");
 
   /* La firma, a mano: consentimiento → firmar → trazo → levantar. */
-  await irAlCierre(page, "entrega");
-  const fecha = page.locator('input[type="date"]');
-  if (await fecha.count()) {
-    await fecha.fill("2026-12-24");
-    await page.getByText(/el cliente aceptó esta fecha/i).click();
-  }
   await irAlCierre(page, "firma");
   await page.getByTestId("consentimiento-casilla").check();
   await page.getByTestId("firmar-el-pedido").click();

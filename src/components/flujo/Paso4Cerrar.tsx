@@ -41,7 +41,6 @@ import { useCobro } from "./cierre/useCobro";
 import { useEvidenciaFirma } from "./cierre/useEvidenciaFirma";
 import { ComprobanteLevantado } from "./cierre/ComprobanteLevantado";
 import { DesglosePartidas } from "./cierre/DesglosePartidas";
-import { SeccionEntrega } from "./cierre/SeccionEntrega";
 import { SeccionTotales } from "./cierre/SeccionTotales";
 import { SeccionCobro } from "./cierre/SeccionCobro";
 import { SeccionFirma } from "./cierre/SeccionFirma";
@@ -548,19 +547,19 @@ export function Paso4Cerrar({
             </div>
           )}
 
-          {vivo.id === "entrega" && (
+          {/* «¿CUÁNDO LO ENTREGAMOS?» SE FUE DEL CIERRE (Diego, 2026-09-30):
+           * en mostrador la fecha la acuerda el NT, no la tablet. Sin fecha el
+           * pedido no se bloquea (R9, `entrega-plazo.ts`: «hay pedidos que se
+           * llevan en el momento»), y la entrega nace en TIENDA, así que no hay
+           * domicilio que exigir. El aviso del agente que vivía en ese paso
+           * pasa al cobro para no perderse. */}
+          {vivo.id === "cobro" && (
             <div className="cierre-tela__cuerpo cierre-tela__lista">
               {avisoAgente && (
                 <p role="status" className="cierre-tela__aviso">
                   <span className="font-bold">{avisoAgente.titulo}.</span> {avisoAgente.detalle}
                 </p>
               )}
-              <SeccionEntrega />
-            </div>
-          )}
-
-          {vivo.id === "cobro" && (
-            <div className="cierre-tela__cuerpo cierre-tela__lista">
               <SeccionCobro cobro={cobro} />
             </div>
           )}
@@ -671,12 +670,11 @@ export function Paso4Cerrar({
   );
 }
 
-type PasoCierre = "pedido" | "entrega" | "cobro" | "firma" | "levantar";
+type PasoCierre = "pedido" | "cobro" | "firma" | "levantar";
 /* UNA PREGUNTA POR PANTALLA. El orden es el de los 6 taps: la firma
  * (consentimiento → firmar) va antes de levantar (confirmar). */
 const PASOS_DEL_CIERRE: { id: PasoCierre; nombre: string; pregunta: string }[] = [
   { id: "pedido", nombre: "Pedido", pregunta: "¿Así va tu pedido?" },
-  { id: "entrega", nombre: "Entrega", pregunta: "¿Cuándo lo entregamos?" },
   { id: "cobro", nombre: "Cobro", pregunta: "¿Cuánto deja hoy?" },
   { id: "firma", nombre: "Firma", pregunta: "Lee, acepta y firma" },
   { id: "levantar", nombre: "Levantar", pregunta: "¿Levantamos el pedido?" },

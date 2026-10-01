@@ -85,6 +85,24 @@ export function Paso3Bordado({
     const sigueLaActiva = activa !== id && nuevo.includes(activa);
     if (!sigueLaActiva && nuevo[0]) setActiva(nuevo[0]);
   };
+  /* «BORDAR EN TODAS» · marca de un toque todas las prendas del pedido con la
+   * misma marca del carrito y del cierre (`marcarBordado`). Solo marca: no
+   * copia ningún diseño —eso es «Aplicar el mismo bordado a todas» del
+   * carrito—, y no tiene contraparte de «desmarcar todas» porque desmarcar
+   * BORRA los bordados de la prenda (`marcarBordadoEn`). Las que se marcan
+   * entran detrás, en el orden del pedido; la activa no cambia si ya lo era. */
+  const marcarTodas = () => {
+    const previas = [
+      ...orden.filter((x) => partidas.some((p) => p.id === x && llevaBordado(p))),
+      ...partidas.filter((p) => llevaBordado(p) && !orden.includes(p.id)).map((p) => p.id),
+    ];
+    const faltan = partidas.filter((p) => !llevaBordado(p)).map((p) => p.id);
+    if (faltan.length === 0) return;
+    for (const id of faltan) marcarBordado(id, true);
+    const nuevo = [...previas, ...faltan];
+    setOrden(nuevo);
+    if (!previas.includes(activa) && nuevo[0]) setActiva(nuevo[0]);
+  };
   const [vista, setVista] = useState<"editor" | "modelado">("editor");
   const partida = partidas.find((p) => p.id === activa) ?? partidas[0];
 
@@ -186,6 +204,7 @@ export function Paso3Bordado({
               setActiva(id);
             }}
             onConmutar={conmutar}
+            onMarcarTodas={marcarTodas}
             onSeguir={() => setPrendaElegida(true)}
             prendaElegida={prendaElegida}
           />

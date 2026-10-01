@@ -164,8 +164,20 @@ for (const p of [
   "src/components/erp/bordado/LlegaDelCelular.tsx",
 ]) {
   const t = readFileSync(p, "utf8");
-  comprobar(`${p} pasa por normalizarImagen`, /normalizarImagen\(/.test(t));
+  /* El celular entra por `prepararParaElRelevo`, que abre el archivo con la
+   * MISMA `abrirFuente` que `normalizarImagen` (se comprueba abajo). */
+  comprobar(`${p} pasa por normalizarImagen`, /normalizarImagen\(|prepararParaElRelevo\(/.test(t));
   comprobar(`${p} ya no lee con FileReader`, !/new FileReader\(/.test(t));
+}
+{
+  const e = readFileSync("src/lib/entrada-de-imagen.ts", "utf8");
+  const cuerpo = (f: string) =>
+    e.slice(e.indexOf(`export async function ${f}(`)).split(String.fromCharCode(10) + "}")[0]!;
+  comprobar(
+    "normalizarImagen y prepararParaElRelevo abren con la misma abrirFuente",
+    /abrirFuente\(/.test(cuerpo("normalizarImagen")) &&
+      /abrirFuente\(/.test(cuerpo("prepararParaElRelevo")),
+  );
 }
 const todo = (dir: string): string[] =>
   readdirSync(dir, { withFileTypes: true }).flatMap((d) =>
