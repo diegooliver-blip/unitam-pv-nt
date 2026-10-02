@@ -1,8 +1,17 @@
 # Lógica de tratamiento de fotos — de la foto al logotipo listo para bordar
 
-**Versión:** v4 · **Fecha:** 2026-10-02
+**Versión:** v5 · **Fecha:** 2026-10-02
 
-> **Qué cambió en v4** (`CAMBIO_DE_LA_VERSION`): la caja a la tinta (§3.4) devuelve su aire por eje —2 % del ancho a los lados, 2 % del alto arriba y abajo, con piso de 2 px— y no 2 % del lado mayor en los cuatro: un logotipo ancho ya no gana alto de más. Iteración 4 del laboratorio.
+> **Qué cambió en v5** (`CAMBIO_DE_LA_VERSION`): `elegirK` agrupa los tonos de la paleta
+> (ΔE ≤ `DELTA_E_GRUPO_DEL_CODO` = 10) y funde las mezclas de borde ANTES del umbral de ganancia;
+> k = grupos que pesan, no cajas de ColorThief (iteración 2). El fondo quitado entra a
+> `fundirMezclas` como padre virtual con su color REAL: `colorDelFondoQuitado` lo mide sobre la
+> imagen de antes del recorte (píxeles de fondo con alfa ≥ `ALFA_MINIMA_DEL_FONDO_REAL` = 128) y
+> el pipeline lo pasa a `compilarVector` → `trazar` → `elegirK` (`fondoReal`). En el recorte
+> final el fondo es transparente con RGB (0,0,0): la it2 lo promediaba como negro y el halo
+> logo↔papel quedaba sin padre y contaba como color propio (iteración 2b).
+>
+> **v4**: la caja a la tinta (§3.4) devuelve su aire por eje —2 % del ancho a los lados, 2 % del alto arriba y abajo, con piso de 2 px— y no 2 % del lado mayor en los cuatro: un logotipo ancho ya no gana alto de más. Iteración 4 del laboratorio.
 >
 > **v3**: compuerta «¿hay logo?» (§3.3): rechaza renglones de texto chico y superficies lisas y lo dice en el mostrador. Iteración 3 del laboratorio.
 >
@@ -305,7 +314,9 @@ El polígono de puntos que el ERP guarda (`01-marcado-de-puntos.md`: un `<Partid
   imagetracerjs, declarado en `motor`) → `post-proceso.ts:postProcesar` (curvas, RDP en mm,
   sin motas). JPG del ERP: `formato-para-el-erp.ts:aArchivoDelErp`. Derivados (PDF, planos,
   vista): `paquete-arte/derivados.ts:generarDerivados`.
-- **Constantes:** `K_MINIMO` = 2 · `K_MAXIMO` = 8 · `GANANCIA_MINIMA_DEL_CODO` = 0.03 ·
+- **Constantes:** `K_MINIMO` = 2 · `K_MAXIMO` = 8 · `GANANCIA_MINIMA_DEL_CODO` = 0.03 (sobre
+  grupos, no sobre tonos) · `DELTA_E_GRUPO_DEL_CODO` = 10 (= `DELTA_E_MISMO_HILO`, CIE76; v4) ·
+  `DELTA_E_MEZCLA` = 3 · `MEZCLA_MAXIMA_DEL_PADRE` = 0.5 · `ALFA_MINIMA_DEL_FONDO_REAL` = 128 (v4) ·
   `TOLERANCIA_RDP_MM` = 0.15 (0.1–0.2) · `META_DE_NODOS` = 300 · `AREA_DE_MOTA_MM2` = 0.2 ·
   `DECIMALES_MM` = 3 · `LADO_DEL_ARCHIVO_DEL_ERP` = 350 · `MIME_DEL_ERP` = image/jpeg ·
   `CALIDAD_JPEG` = 0.92 · `FONDO_AL_APLANAR` = #FFFFFF.
