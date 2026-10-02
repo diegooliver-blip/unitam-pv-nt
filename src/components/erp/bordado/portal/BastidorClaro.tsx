@@ -9,6 +9,8 @@ import {
 import { AROS_CONOCIDOS } from "@/lib/medidas-aro";
 import type { Tope } from "@/lib/posicion-talla";
 import type { Maximo } from "@/lib/ajuste-logo";
+import type { Encaje } from "@/lib/encajar";
+import { conTexturaDeBordado } from "@/lib/logo-imagen";
 
 /* EL BASTIDOR, CLARO DE UN VISTAZO (2026-09-29).
  *
@@ -32,6 +34,14 @@ import type { Maximo } from "@/lib/ajuste-logo";
  * LA REGLA. Con aro manda la DIAGONAL contra el diámetro (`aroParaLaPosicion`);
  * con área de ancho × alto, cada lado contra el suyo. La rueda y los botones
  * cambian el TAMAÑO REAL del logotipo, no el zoom del dibujo.
+ *
+ * CÓMO QUEDA BORDADO (2026-10-02). Dentro del aro no va el arte plano ni un
+ * rectángulo: va el recorte sin fondo con la textura de puntada de
+ * `bordado-render.ts` (vía `conTexturaDeBordado`, la única vista con puntada
+ * del proyecto) y un contorno que sigue la silueta del alfa, al tamaño final.
+ * Es una VISTA: el archivo que viaja al ERP es el recorte limpio, y la
+ * pantalla lo dice debajo del aro. Si la textura no se puede calcular, se
+ * enseña el recorte plano y también se dice.
  */
 
 const PASO_RUEDA = 1.04;
@@ -44,6 +54,54 @@ export type OrigenDeLaMedida = {
   medidaSinVerificar?: boolean;
 };
 
+/** Lo que el bastidor lee del encaje (`encajar.ts`): cuánto se escaló, contra
+ *  qué tope, si agrandó y el aviso de baja resolución del arte de origen. */
+type EncajeVisto = Pick<Encaje, "factor" | "tope" | "agrandado" | "avisoDeResolucion">;
+
+function avisoDeResolucion(e: EncajeVisto | null): string | null {
+  return e?.avisoDeResolucion ?? null;
+}
+
+/** El recorte con puntada, calculado en el navegador. `null` mientras se
+ *  calcula o si falló (entonces `fallo` es true). */
+function useConPuntada(src: string | null): { src: string | null; fallo: boolean } {
+  const [estado, setEstado] = useState<{ de: string; src: string | null; fallo: boolean } | null>(
+    null,
+  );
+  useEffect(() => {
+    if (!src) return;
+    let cancelado = false;
+    const img = new Image();
+    img.onload = async () => {
+      const r = await conTexturaDeBordado({
+        png: src,
+        ancho: img.naturalWidth,
+        alto: img.naturalHeight,
+      });
+      if (!cancelado) setEstado({ de: src, src: r?.png ?? null, fallo: !r });
+    };
+    img.onerror = () => {
+      if (!cancelado) setEstado({ de: src, src: null, fallo: true });
+    };
+    img.src = src;
+    return () => {
+      cancelado = true;
+    };
+  }, [src]);
+  if (!src || estado?.de !== src) return { src: null, fallo: false };
+  return { src: estado.src, fallo: estado.fallo };
+}
+
+/** Contorno que sigue la silueta del logotipo (no su caja): sombras sin
+ *  desenfoque en cuatro direcciones, del color de texto de los tokens. */
+const CONTORNO_BORDADO = [
+  "drop-shadow(0.75px 0 0 color-mix(in oklab, var(--foreground) 55%, transparent))",
+  "drop-shadow(-0.75px 0 0 color-mix(in oklab, var(--foreground) 55%, transparent))",
+  "drop-shadow(0 0.75px 0 color-mix(in oklab, var(--foreground) 55%, transparent))",
+  "drop-shadow(0 -0.75px 0 color-mix(in oklab, var(--foreground) 55%, transparent))",
+  "drop-shadow(0 1.5px 1.5px color-mix(in oklab, var(--foreground) 30%, transparent))",
+].join(" ");
+
 export type PropsBastidorClaro = {
   posicion: string;
   anchoCm: number;
@@ -52,7 +110,7 @@ export type PropsBastidorClaro = {
   srcOriginal?: string | null;
   onEscalar?: (factor: number) => void;
   aroDecidido?: number | null;
-  encaje?: { factor: number; tope: "aro" | "posicion" | null } | null;
+  encaje?: EncajeVisto | null;
   maximo?: Pick<Maximo, "modo" | "aroCm" | "anchoCm" | "altoCm"> | null;
   origen?: OrigenDeLaMedida | null;
 };
@@ -135,7 +193,10 @@ export function BastidorClaro({
 
   const hayDosVersiones = Boolean(src && srcOriginal && srcOriginal !== src);
   const [verOriginal, setVerOriginal] = useState(false);
-  const alAro = hayDosVersiones && verOriginal ? srcOriginal : src;
+  const viendoAntes = hayDosVersiones && verOriginal;
+  const puntada = useConPuntada(src);
+  const alAro = viendoAntes ? srcOriginal : (puntada.src ?? src);
+  const bordadoVisible = !viendoAntes && puntada.src != null;
 
   const lienzo = useRef<HTMLDivElement | null>(null);
   const escalar = useRef(onEscalar);
@@ -266,14 +327,18 @@ export function BastidorClaro({
                   data-testid="dibujo-area-maxima"
                 />
               )}
-              <rect
-                x={x0}
-                y={y0}
-                width={wLogo}
-                height={hLogo}
-                className={`fill-none ${excede ? "stroke-destructive" : "stroke-foreground/45"}`}
-                strokeWidth={excede ? 2 : 1}
-              />
+              {/* La caja del logotipo solo se dibuja cuando se pasa: si cabe,
+                  lo que se ve es el bordado, no un rectángulo. */}
+              {(excede || !alAro) && (
+                <rect
+                  x={x0}
+                  y={y0}
+                  width={wLogo}
+                  height={hLogo}
+                  className={`fill-none ${excede ? "stroke-destructive" : "stroke-foreground/45"}`}
+                  strokeWidth={excede ? 2 : 1}
+                />
+              )}
               <Cota x1={x0} y1={y0 + hLogo + 12} x2={x0 + wLogo} y2={y0 + hLogo + 12} />
               <Cota x1={x0 + wLogo + 12} y1={y0} x2={x0 + wLogo + 12} y2={y0 + hLogo} />
             </svg>
@@ -284,9 +349,16 @@ export function BastidorClaro({
                 alt=""
                 aria-hidden
                 data-testid="logo-en-el-aro"
-                data-version={hayDosVersiones && verOriginal ? "antes" : "despues"}
+                data-version={viendoAntes ? "antes" : "despues"}
+                data-bordado={bordadoVisible ? "si" : "no"}
                 className="aterriza absolute object-contain"
-                style={{ width: wLogo, height: hLogo, left: x0, top: y0 }}
+                style={{
+                  width: wLogo,
+                  height: hLogo,
+                  left: x0,
+                  top: y0,
+                  filter: viendoAntes ? undefined : CONTORNO_BORDADO,
+                }}
               />
             ) : (
               <span
@@ -333,6 +405,21 @@ export function BastidorClaro({
               </span>
             )}
           </div>
+
+          {alAro && (
+            <p
+              className="mt-1.5 max-w-[340px] text-[12px] leading-snug text-muted-foreground"
+              data-testid="es-una-vista"
+            >
+              {viendoAntes
+                ? "Así llegó el arte, antes de recortarlo."
+                : bordadoVisible
+                  ? "Vista de cómo quedará bordado. No es el archivo que se manda al sistema: ese va limpio, sin esta textura."
+                  : puntada.fallo
+                    ? "No se pudo pintar la puntada: se enseña el recorte plano. Al sistema se manda el recorte limpio."
+                    : "Preparando la vista bordada…"}
+            </p>
+          )}
 
           {onEscalar && (
             <div className="mt-1.5 flex items-center gap-1.5" data-testid="escalar-en-el-aro">
@@ -393,10 +480,42 @@ export function BastidorClaro({
           <p className="font-semibold text-foreground" data-testid="aro-elegido">
             {aro != null ? `Bastidor de ${aro} cm` : "Sin bastidor posible"}
           </p>
-          <p className="mt-0.5 text-muted-foreground tabular-nums">
-            Logotipo {anchoCm.toFixed(1)} × {altoCm.toFixed(1)} cm · diagonal {diagonal.toFixed(1)}{" "}
-            cm
+          <p
+            className="mt-1 text-[15px] font-bold text-foreground tabular-nums"
+            data-testid="medida-final"
+          >
+            Queda de {anchoCm.toFixed(1)} × {altoCm.toFixed(1)} cm
           </p>
+          <p className="mt-0.5 text-muted-foreground tabular-nums" data-testid="aro-de-la-posicion">
+            {aro != null
+              ? `Aro de esta posición: ${aro} cm de diámetro`
+              : "Esta posición no admite aro"}{" "}
+            · diagonal del logo {diagonal.toFixed(1)} cm
+          </p>
+          {encaje && (
+            <p
+              className="mt-1 font-medium text-foreground tabular-nums"
+              data-testid="encaje-del-aro"
+              data-sentido={encaje.agrandado ? "agrando" : encaje.factor < 1 ? "achico" : "igual"}
+            >
+              {encaje.agrandado
+                ? `El sistema lo agrandó al ${Math.round(encaje.factor * 100)}% para llevarlo al máximo.`
+                : encaje.factor < 1
+                  ? `El sistema lo achicó al ${Math.round(encaje.factor * 100)}% para que cupiera${
+                      encaje.tope === "aro" ? ` en el aro de ${aro ?? "—"} cm` : ""
+                    }.`
+                  : "Quedó a su tamaño: no hizo falta agrandarlo ni achicarlo."}
+            </p>
+          )}
+          {avisoDeResolucion(encaje) && (
+            <p
+              className="mt-1.5 flex gap-1.5 rounded-lg border border-warning/60 bg-warning/10 px-2.5 py-1.5 text-[12px] font-medium text-warning-foreground"
+              data-testid="baja-resolucion-en-el-aro"
+            >
+              <TriangleAlert className="mt-0.5 size-3.5 shrink-0" aria-hidden />
+              <span>{avisoDeResolucion(encaje)}</span>
+            </p>
+          )}
           <p className="mt-0.5 text-muted-foreground tabular-nums">
             {area
               ? `Área máxima ${origen?.talla ? `en talla ${origen.talla}` : "de la posición"}: ${textoDelArea(area)}`
@@ -428,12 +547,6 @@ export function BastidorClaro({
             </div>
           )}
 
-          {encaje && encaje.factor < 1 && (
-            <p className="mt-1.5 text-muted-foreground" data-testid="encaje-del-aro">
-              Se achicó al {Math.round(encaje.factor * 100)}% de su tamaño para caber
-              {encaje.tope === "aro" ? ` en el aro de ${aro ?? "—"} cm` : ""}.
-            </p>
-          )}
           {(motivo || noCabe) && (
             <p
               className="mt-2 flex gap-1.5 rounded-lg border border-destructive/50 bg-destructive/10 p-2 text-[12px] text-destructive"

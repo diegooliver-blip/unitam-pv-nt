@@ -140,6 +140,41 @@ const REGLAS: readonly Regla[] = [
     },
   },
 
+  /* 8b · «Se monta en el aro de 13 cm, el mas grande que admite esta
+   * posicion». Con posición conocida ya no se busca el más chico: se monta el
+   * más grande que la posición admite, para que el encaje lo llene. */
+  {
+    patron: /^Se monta en el aro de .+ cm, el mas grande que admite/,
+    respaldo: {
+      clase: "decision-nuestra",
+      porque:
+        "No hay tamaño fijo de logotipo: la posición pone el tope —pecho, aro de 13 cm; manga, 11; espalda, el aro 28 del ERP— y el logotipo va lo más grande posible dentro de él. Por eso se monta el bastidor más grande que esa posición admite. Lo decidió Diego el 2026-10-02 (conocimiento/negocio/pendientes.md, «Contestado por Diego»). El tope por posición sí es del ERP (listArosPosc.Min); llenarlo es decisión de UNITAM.",
+    },
+  },
+
+  /* 9b · «Se agrandó al 294 % para llenar el aro de 13 cm: queda en 9.1 ×
+   * 9.1 cm.» — la nota de `encajar.ts` cuando el arte llegó chico. */
+  {
+    patron: /^Se agrandó al \d+ ?% para llenar/,
+    respaldo: {
+      clase: "decision-nuestra",
+      porque:
+        "El arte llegó más chico que el tope de su posición y se agrandó hasta llenarlo, conservando la proporción: el logotipo va siempre lo más grande posible dentro del tope (decisión de Diego, 2026-10-02). El ERP no agranda ni achica: solo rechaza lo que se pasa.",
+    },
+  },
+
+  /* 9c · «El arte llegó con poca resolución para este tamaño...». */
+  {
+    patron: /^El arte llegó con poca resolución/,
+    respaldo: {
+      clase: "decision-nuestra",
+      porque:
+        "Al agrandar, cada píxel del archivo original se estira sobre más tela. Se agranda igual —así lo decidió Diego el 2026-10-02— pero se avisa cuando quedan menos de 30 píxeles del original por centímetro bordado.",
+      pendiente:
+        "El umbral de 30 px/cm (≈ 76 ppp) es criterio nuestro, derivado de la línea más fina bordable (1 mm, bordabilidad.json): falta que el área de Bordado de UNITAM diga desde cuánto un arte les sirve. Está censado como PENDIENTE en src/lib/procedencia.ts.",
+    },
+  },
+
   /* 10 · «Medido: 9.1 × 9.1 cm en el aro 13». */
   {
     patron: /^Medido: /,

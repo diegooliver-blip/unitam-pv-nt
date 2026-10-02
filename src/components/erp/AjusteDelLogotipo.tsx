@@ -62,7 +62,7 @@ type Props = {
   aroDecidido?: number | null;
   /** Cuánto tuvo que achicar el pipeline el arte para que cupiera
    *  (`Resultado.encaje`). `null` cuando no hizo falta tocarlo. */
-  encaje?: Pick<Encaje, "factor" | "tope"> | null;
+  encaje?: Pick<Encaje, "factor" | "tope" | "agrandado" | "avisoDeResolucion"> | null;
 };
 
 /* El modelo de ejemplo es un genérico REAL del catálogo. El catálogo de

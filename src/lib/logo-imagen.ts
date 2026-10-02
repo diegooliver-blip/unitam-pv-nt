@@ -611,6 +611,13 @@ function maximoDelTope(tope: Tope | null, talla: string): Maximo | null {
   }
 }
 
+/** ¿El arte llego como SVG? Solo se puede saber por el data URL o por la
+ *  extension; un blob: sin tipo se trata como raster (avisa de mas, nunca de
+ *  menos). */
+function esSvg(src: string): boolean {
+  return /^data:image\/svg\+xml/i.test(src) || /\.svg(?:[?#]|$)/i.test(src);
+}
+
 /** AJUSTAR LOGOTIPO.
  *
  * Todo lo que hoy se hace a mano entre WhatsApp, Paint y el Manual de medidas.
@@ -805,7 +812,13 @@ export async function ajustarLogotipo(src: string, encargo: Encargo): Promise<Re
       aro = null;
     } else {
       const elegido = aroParaLaPosicion(tope, Math.hypot(conElGrande.anchoCm, conElGrande.altoCm));
-      aro = elegido.aro;
+      /* CON POSICION CONOCIDA, EL ARO MAS GRANDE QUE ELLA ADMITE (decision de
+       * Diego, 2026-10-02, `conocimiento/negocio/pendientes.md`): no hay tamano
+       * fijo, la posicion pone el tope y el logotipo va lo mas grande posible
+       * dentro de el. «El mas chico donde cabe» montaba un logo chico de pecho
+       * en el aro de 5.5 y el encaje lo llenaba a 5.5, no a 13. Sin posicion no
+       * hay tope que llenar y se queda la regla de siempre. */
+      aro = tope ? (aroMaximoDe(tope) ?? elegido.aro) : elegido.aro;
       /* EL MOTIVO SE GUARDA, NO SE DICE TODAVIA.
        *
        * `aroParaLaPosicion` mide el arte TAL COMO LLEGO y, si pide mas de lo
@@ -822,7 +835,7 @@ export async function ajustarLogotipo(src: string, encargo: Encargo): Promise<Re
       if (aro && !encargo.soloElArte) {
         bitacora.push(
           tope
-            ? `Se monta en el aro de ${aro} cm, el mas chico donde el logotipo cabe en esta posicion`
+            ? `Se monta en el aro de ${aro} cm, el mas grande que admite esta posicion`
             : `Se monta en el aro de ${aro} cm, el mas chico donde cabe`,
         );
       }
@@ -882,10 +895,19 @@ export async function ajustarLogotipo(src: string, encargo: Encargo): Promise<Re
   const maximoDePosicion = maximoDelTope(tope, "—");
   const encaje: Encaje | null =
     aro !== null
-      ? encajarEnElAro({ vertices: trazo.vertices, aro, maximo: maximoDePosicion })
+      ? encajarEnElAro({
+          vertices: trazo.vertices,
+          aro,
+          maximo: maximoDePosicion,
+          /* Cuantos pixeles del archivo hay en cada pixel del lienzo de 350:
+           * con eso el encaje sabe si, al agrandar, el arte se queda corto de
+           * resolucion. Un SVG no tiene pixeles que perder: no se manda. */
+          ...(esSvg(src) ? {} : { pxDeOrigenPorPxDelLienzo: 1 / escala }),
+        })
       : null;
 
   if (encaje?.nota) bitacora.push(encaje.nota);
+  if (encaje?.avisoDeResolucion) bitacora.push(encaje.avisoDeResolucion);
   if (encaje?.imposible) dudas.push({ id: "no-se-pudo-encajar", que: encaje.imposible });
 
   /* Y ahora si: el aviso de que el arte pedia mas de lo que la posicion admite

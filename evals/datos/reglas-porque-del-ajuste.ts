@@ -98,6 +98,25 @@ console.log("\n— Paso 9: el encaje que achica el arte, decisión nuestra (el E
     comprobar("dice que el ERP nunca achica", r.porque.includes("nunca achica"));
 }
 
+console.log(
+  "\n— Pasos 8b, 9b, 9c: aro máximo de la posición, agrandar y aviso de resolución (decisión del 2026-10-02) —",
+);
+for (const linea of [
+  "Se monta en el aro de 13 cm, el mas grande que admite esta posicion",
+  "Se agrandó al 294 % para llenar el aro de 13 cm: queda en 9.1 × 9.1 cm.",
+  "El arte llegó con poca resolución para este tamaño (11 px por cm; se recomiendan al menos 30): se agrandó igual, pero puede verse borroso al bordar.",
+]) {
+  const r = porqueDe(linea);
+  comprobar(`«${linea.slice(0, 40)}…» es decision-nuestra`, r.clase === "decision-nuestra", linea);
+}
+{
+  const r = porqueDe("El arte llegó con poca resolución para este tamaño (11 px por cm)");
+  comprobar(
+    "el umbral de resolución se declara pendiente",
+    r.clase === "decision-nuestra" && !!r.pendiente,
+  );
+}
+
 console.log("\n— Paso 10: medida truncada a un decimal, regla del ERP —");
 {
   const r = porqueDe("Medido: 9.1 × 9.1 cm en el aro 13");

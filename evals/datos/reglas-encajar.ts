@@ -1,6 +1,6 @@
-import { encajarEnElAro } from "@/lib/encajar";
+import { encajarEnElAro, PX_POR_CM_MINIMO_DE_ORIGEN } from "@/lib/encajar";
 import type { Maximo } from "@/lib/ajuste-logo";
-import type { Punto } from "@/lib/logo-compilador";
+import { cabeEnElAro, type Punto } from "@/lib/logo-compilador";
 
 let fallas = 0;
 function comprobar(que: string, ok: boolean, detalle = "") {
@@ -38,18 +38,101 @@ comprobar(
 comprobar("la nota da la medida final", !!r1.nota && r1.nota.includes("9.1"));
 comprobar("el contorno conserva sus 4 vértices", r1.vertices.length === 4);
 
-console.log("\n— Un arte que ya cabe no se toca: factor 1 —");
+console.log("\n— Un arte chico se AGRANDA hasta llenar el aro (decisión de Diego, 2026-10-02) —");
 
 const original = cuadrado(100);
 const r2 = encajarEnElAro({ vertices: original, aro: 13 });
-comprobar("factor 1", r2.factor === 1);
-comprobar("sin tope", r2.tope === null);
-comprobar("sin nota: no se tocó nada", r2.nota === null);
-comprobar("sin imposible", r2.imposible === null);
-comprobar("mide 3.1 × 3.1 cm", r2.anchoCm === 3.1 && r2.altoCm === 3.1);
+comprobar("se agrandó: factor > 1", r2.factor > 1, String(r2.factor));
+comprobar("al 294 % del original", Math.round(r2.factor * 100) === 294, String(r2.factor));
 comprobar(
-  "los vértices no cambiaron de valor",
-  r2.vertices.every((p, i) => p.x === original[i]!.x && p.y === original[i]!.y),
+  "queda en 9.1 × 9.1 cm, no en los 3.1 × 3.1 con que llegó",
+  r2.anchoCm === 9.1 && r2.altoCm === 9.1,
+  `${r2.anchoCm} x ${r2.altoCm}`,
+);
+comprobar(
+  "su diagonal (≈12.87 cm) cabe en el diámetro de 13",
+  Math.abs(Math.hypot(r2.anchoCm, r2.altoCm) - 12.87) < 0.01 &&
+    Math.hypot(r2.anchoCm, r2.altoCm) <= 13,
+  Math.hypot(r2.anchoCm, r2.altoCm).toFixed(3),
+);
+comprobar(
+  "cabeEnElAro no lo rechaza por redondeo al quedar justo en el borde",
+  cabeEnElAro(r2.vertices, 13),
+);
+comprobar("el tope fue el aro", r2.tope === "aro");
+comprobar(
+  "declara cuánto se agrandó y desde qué medida",
+  !!r2.agrandado &&
+    r2.agrandado.porcentaje === 294 &&
+    r2.agrandado.deAnchoCm === 3.1 &&
+    r2.agrandado.deAltoCm === 3.1,
+  JSON.stringify(r2.agrandado),
+);
+comprobar(
+  "la nota dice que se agrandó, no que se redujo",
+  !!r2.nota && r2.nota.includes("agrandó") && r2.nota.includes("aro de 13"),
+  r2.nota ?? "",
+);
+comprobar("sin imposible", r2.imposible === null);
+comprobar("al encoger no hay dato de agrandado", r1.agrandado === null);
+
+console.log("\n— En la espalda (aro 28, tela 28 × 27) un arte ancho topa a 28 de ancho —");
+
+const maximoEspalda: Maximo = {
+  modo: "ancho-y-alto",
+  aroCm: null,
+  anchoCm: 28,
+  altoCm: 27,
+  talla: "—",
+  modoConfirmado: true,
+};
+const rEspalda = encajarEnElAro({
+  vertices: [
+    { x: 0, y: 0 },
+    { x: 200, y: 0 },
+    { x: 200, y: 100 },
+    { x: 0, y: 100 },
+  ],
+  aro: 28,
+  maximo: maximoEspalda,
+});
+comprobar("se agrandó", rEspalda.factor > 1, String(rEspalda.factor));
+comprobar("el ancho topa en 28 cm", rEspalda.anchoCm === 28, String(rEspalda.anchoCm));
+comprobar("el alto conserva la proporción: 14 cm", rEspalda.altoCm === 14, String(rEspalda.altoCm));
+comprobar("cabe en el aro 28", cabeEnElAro(rEspalda.vertices, 28));
+
+console.log("\n— Agrandar un raster chico se hace igual, pero AVISA; un SVG no —");
+
+// Un PNG de 100 px de lado, que en el lienzo de trabajo queda a 1:1.
+const rRaster = encajarEnElAro({ vertices: cuadrado(100), aro: 13, pxDeOrigenPorPxDelLienzo: 1 });
+comprobar("se agrandó igual", rRaster.factor > 1 && rRaster.anchoCm === 9.1);
+comprobar(
+  `quedan menos de ${PX_POR_CM_MINIMO_DE_ORIGEN} px del origen por cm`,
+  rRaster.pxPorCmDeOrigen !== null && rRaster.pxPorCmDeOrigen < PX_POR_CM_MINIMO_DE_ORIGEN,
+  String(rRaster.pxPorCmDeOrigen),
+);
+comprobar(
+  "trae aviso de resolución",
+  !!rRaster.avisoDeResolucion && rRaster.avisoDeResolucion.includes("borroso"),
+  rRaster.avisoDeResolucion ?? "",
+);
+comprobar("el aviso no lo vuelve imposible", rRaster.imposible === null);
+
+const rSvg = encajarEnElAro({ vertices: cuadrado(100), aro: 13 });
+comprobar("un SVG (sin px de origen) no mide resolución", rSvg.pxPorCmDeOrigen === null);
+comprobar("ni avisa", rSvg.avisoDeResolucion === null);
+
+// Una foto de 3000 px llevada al lienzo de 350: le sobran píxeles.
+const rGrande = encajarEnElAro({
+  vertices: cuadrado(350),
+  aro: 13,
+  pxDeOrigenPorPxDelLienzo: 3000 / 350,
+});
+comprobar(
+  "un origen grande no avisa",
+  rGrande.avisoDeResolucion === null &&
+    (rGrande.pxPorCmDeOrigen ?? 0) >= PX_POR_CM_MINIMO_DE_ORIGEN,
+  String(rGrande.pxPorCmDeOrigen),
 );
 
 console.log("\n— El aro de 28 es un rectángulo, no un círculo: ancho y alto por separado —");
@@ -123,10 +206,16 @@ comprobar(
 );
 comprobar("sin imposible no hay nota encima", r5.nota === null);
 
-console.log("\n— Por debajo del mínimo no pasa nada si no hubo que encoger —");
+console.log("\n— El mínimo legible se revisa SIEMPRE, también ya agrandado al máximo —");
 
 const r5b = encajarEnElAro({ vertices: cuadrado(100), aro: 13, minimoCm: 10 });
-comprobar("una medida chica que ya cabía tal cual no se declara imposible", r5b.imposible === null);
+comprobar(
+  "llevado al máximo del aro de 13 queda en 9.1: bajo un mínimo de 10 es imposible",
+  r5b.imposible !== null && r5b.imposible.includes("9.1"),
+  r5b.imposible ?? "",
+);
+const r5c = encajarEnElAro({ vertices: cuadrado(100), aro: 13, minimoCm: 5 });
+comprobar("con un mínimo de 5 cm, el mismo arte agrandado sí pasa", r5c.imposible === null);
 
 console.log("\n— Un contorno o un aro que no se pueden procesar se declaran, nunca truenan —");
 

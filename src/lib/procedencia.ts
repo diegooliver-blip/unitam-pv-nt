@@ -460,6 +460,21 @@ export const CENSO: readonly DatoDeNegocio[] = [
       "advierten, nunca bloquean",
   },
   {
+    /* CRITERIO PROPIO, NO DEL ERP. El 2026-10-02 Diego decidió que el logotipo
+     * va siempre lo más grande posible dentro del tope de su posición, y que si
+     * el origen es de baja resolución se agranda igual y se avisa. El "desde
+     * cuánto es baja" no lo dio nadie: se derivó de la línea más fina bordable
+     * (1 mm, `bordabilidad.json`, que a su vez es EXTERNO) y de que una foto
+     * comprimida pide ~3 px por milímetro. Advierte, nunca bloquea. */
+    dato: "Resolución mínima del arte de origen (30 px por cm bordado, ≈ 76 ppp)",
+    donde: "src/lib/encajar.ts (PX_POR_CM_MINIMO_DE_ORIGEN)",
+    estado: "PENDIENTE",
+    fuente: "",
+    bloquea:
+      "El aviso de «puede verse borroso» al agrandar un logotipo sale de un umbral " +
+      "propio, no del área de Bordado de UNITAM: avisa, nunca bloquea",
+  },
+  {
     dato: "Texto de consentimiento y aviso de trazo biométrico revisados por abogado",
     donde: "datos-reales/negocio/textos-legales.json",
     estado: "PENDIENTE",

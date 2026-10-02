@@ -16,16 +16,26 @@ es un cuarto estado de este registro**: es un valor con documento publicado de u
 detrás, sin confirmar con UNITAM, y aquí se cuenta como el PENDIENTE que es. Ver el cierre
 de este archivo.
 
-## Conteo al 2026-09-23 (v34)
+## Conteo al 2026-10-02
 
-| Estado        | Datos  | Cambio desde v33 |
-| ------------- | ------ | ---------------- |
-| **REAL**      | **26** | +1               |
-| **PENDIENTE** | **23** | +5               |
-| **DEMO**      | **10** | =                |
+| Estado        | Datos  | Cambio desde v34 (2026-09-23) |
+| ------------- | ------ | ----------------------------- |
+| **REAL**      | **26** | =                             |
+| **PENDIENTE** | **24** | +1                            |
+| **DEMO**      | **10** | =                             |
 
-Total: **59** datos censados. El mismo número sale de `CENSO` en `src/lib/procedencia.ts`;
+Total: **60** datos censados. El mismo número sale de `CENSO` en `src/lib/procedencia.ts`;
 si las dos cuentas no coinciden, una de las dos miente.
+
+### El umbral de resolución del arte (2026-10-02)
+
+Diego decidió (`conocimiento/negocio/pendientes.md`, «Contestado por Diego») que el logotipo va
+siempre lo más grande posible dentro del tope de su posición, agrandando si hace falta, y que
+un origen de baja resolución **se agranda igual y se avisa**. Para avisar hace falta un umbral,
+y ese nadie lo dio: **30 px del archivo original por centímetro bordado (≈ 76 ppp)** es
+criterio propio —la línea más fina bordable es 1 mm (`bordabilidad.json`, EXTERNO) y una foto
+comprimida pide ~3 px por milímetro—. Entra como PENDIENTE (+1). Vive en
+`src/lib/encajar.ts` (`PX_POR_CM_MINIMO_DE_ORIGEN`). Avisa, nunca bloquea.
 
 ### El RFC salió del repositorio (2026-09-23)
 
@@ -108,11 +118,11 @@ pantalla **y en la ficha impresa**, y se retiran solos el día que lleguen las f
 
 ### Conteos anteriores
 
-| Estado        | v33 (2026-09-15) | v31 (2026-09-11) |
-| ------------- | ---------------- | ---------------- |
-| **REAL**      | **25**           | **17**           |
-| **PENDIENTE** | **18**           | **13**           |
-| **DEMO**      | **10**           | **8**            |
+| Estado        | v34 (2026-09-23) | v33 (2026-09-15) | v31 (2026-09-11) |
+| ------------- | ---------------- | ---------------- | ---------------- |
+| **REAL**      | **26**           | **25**           | **17**           |
+| **PENDIENTE** | **23**           | **18**           | **13**           |
+| **DEMO**      | **10**           | **10**           | **8**            |
 
 Verificable con `npm run datos:validar`, que cuenta las filas de este archivo y las coteja
 contra los archivos de `datos-reales/negocio/`.
@@ -121,26 +131,26 @@ contra los archivos de `datos-reales/negocio/`.
 
 ## Datos REAL
 
-| Dato                                                                | Dónde vive                                                           | Fuente                                       | Quién lo puede dar | Bloquea                                                                        |
-| ------------------------------------------------------------------- | -------------------------------------------------------------------- | -------------------------------------------- | ------------------ | ------------------------------------------------------------------------------ |
-| Catálogo de prendas (212 en 13 clases)                              | `src/lib/datos-reales.ts`, `datos-reales/seeds/`                     | Lista de Precios OFICIAL (Excel), MASTER §2  | UNITAM             | —                                                                              |
-| Precio por lista × SKU × talla                                      | `src/lib/precios.ts`, `derivados/skus-precios.json`                  | Excel oficial, MASTER §2.3                   | UNITAM             | —                                                                              |
-| Las 7 listas de precios                                             | `src/lib/precios.ts:14`                                              | ERP, MASTER §1.3                             | UNITAM             | —                                                                              |
-| Corrida de tallas por modelo                                        | `src/lib/catalogo-oficial.ts`                                        | SKUs del ERP, MASTER §3                      | UNITAM             | —                                                                              |
-| Reglas de posición de bordado (131 claves)                          | `datos-reales/catalogo-bordado/posiciones_bordado.csv`               | ERP, MASTER §3.1                             | UNITAM             | Solo cubre `Polo Caballero` (MASTER §8 #1)                                     |
-| Tamaños y precios de logotipo (39 renglones, 7 técnicas, 4 tamaños) | `derivados/tamanos-logotipos-precios.json`                           | ERP, MASTER §3.2                             | UNITAM             | Solo MENUDEO (MASTER §8 #2)                                                    |
-| Índice de logotipos (26 859)                                        | `src/server/logotipos/indice.server.ts` (el Excel salió del repo el 2026-09-23)     | Sucursal Norte, MASTER §3.3                  | UNITAM             | —                                                                              |
-| **Índice de clientes (4 329 nombres, 1 604 con clave)**             | `src/lib/clientes.ts`, `scripts/generar-clientes.mjs`                | Volcado `logos_norte` del ERP, 2026-09-09    | UNITAM             | 2 725 vienen sin clave: en el ERP su clave era su RFC, y el RFC salió del repo |
-| Arte publicado de logotipos (5 085)                                 | `indices-logos/norte.json`                                           | Azure, MASTER §3.3                           | UNITAM             | 21 774 logotipos sin arte                                                      |
-| Las 102 sucursales                                                  | `src/lib/datos-reales.ts`                                            | ERP, MASTER §1.1                             | UNITAM             | —                                                                              |
-| Condiciones de pago (14)                                            | `src/lib/datos-reales.ts`                                            | ERP, MASTER §1.4                             | UNITAM             | —                                                                              |
-| Estatus del ciclo de pedido (27)                                    | `datos-reales/erp/`                                                  | ERP, MASTER §1.2                             | UNITAM             | —                                                                              |
-| Cargo de digitalización (SKU LG012A / LG013A)                       | `src/lib/precios.ts:82`                                              | Excel oficial                                | UNITAM             | —                                                                              |
-| **Matriz variante = técnica × tamaño (7 × 4, asimétrica)**          | `src/lib/variantes-logo.ts`                                          | SKUsPosicionesTamanosLogos.xlsx, MASTER §3.2 | UNITAM             | Hay combinaciones que existen y la Lista de Precios no cotiza                  |
-| Catálogos SAT (régimen, uso de CFDI)                                | `src/lib/sat.ts`                                                     | Catálogos oficiales del SAT vigentes         | SAT                | Subconjunto de mostrador; el completo llega del ERP                            |
-| **Talla caballero S = 36**                                          | `datos-reales/negocio/tallas-equivalencias.json`                     | **proceso-02, 2026-09-11**                   | Colaboradoras      | El resto de la tabla es PENDIENTE                                              |
-| **Posición más común = lado izquierdo**                             | `datos-reales/negocio/posiciones-bordado.json`, `src/lib/bordado.ts` | **proceso-01, 2026-09-11**                   | Colaboradoras      | —                                                                              |
-| **Umbral de anticipo = $3,000 (> 3 000 → 50 %)**                    | `datos-reales/negocio/servicios.json`, `src/lib/anticipo.ts`         | **proceso-01 + proceso-02, 2026-09-11**      | Colaboradoras      | **No hay paso de pago en el flujo** → la regla existe y nadie la puede aplicar |
+| Dato                                                                | Dónde vive                                                                      | Fuente                                       | Quién lo puede dar | Bloquea                                                                        |
+| ------------------------------------------------------------------- | ------------------------------------------------------------------------------- | -------------------------------------------- | ------------------ | ------------------------------------------------------------------------------ |
+| Catálogo de prendas (212 en 13 clases)                              | `src/lib/datos-reales.ts`, `datos-reales/seeds/`                                | Lista de Precios OFICIAL (Excel), MASTER §2  | UNITAM             | —                                                                              |
+| Precio por lista × SKU × talla                                      | `src/lib/precios.ts`, `derivados/skus-precios.json`                             | Excel oficial, MASTER §2.3                   | UNITAM             | —                                                                              |
+| Las 7 listas de precios                                             | `src/lib/precios.ts:14`                                                         | ERP, MASTER §1.3                             | UNITAM             | —                                                                              |
+| Corrida de tallas por modelo                                        | `src/lib/catalogo-oficial.ts`                                                   | SKUs del ERP, MASTER §3                      | UNITAM             | —                                                                              |
+| Reglas de posición de bordado (131 claves)                          | `datos-reales/catalogo-bordado/posiciones_bordado.csv`                          | ERP, MASTER §3.1                             | UNITAM             | Solo cubre `Polo Caballero` (MASTER §8 #1)                                     |
+| Tamaños y precios de logotipo (39 renglones, 7 técnicas, 4 tamaños) | `derivados/tamanos-logotipos-precios.json`                                      | ERP, MASTER §3.2                             | UNITAM             | Solo MENUDEO (MASTER §8 #2)                                                    |
+| Índice de logotipos (26 859)                                        | `src/server/logotipos/indice.server.ts` (el Excel salió del repo el 2026-09-23) | Sucursal Norte, MASTER §3.3                  | UNITAM             | —                                                                              |
+| **Índice de clientes (4 329 nombres, 1 604 con clave)**             | `src/lib/clientes.ts`, `scripts/generar-clientes.mjs`                           | Volcado `logos_norte` del ERP, 2026-09-09    | UNITAM             | 2 725 vienen sin clave: en el ERP su clave era su RFC, y el RFC salió del repo |
+| Arte publicado de logotipos (5 085)                                 | `indices-logos/norte.json`                                                      | Azure, MASTER §3.3                           | UNITAM             | 21 774 logotipos sin arte                                                      |
+| Las 102 sucursales                                                  | `src/lib/datos-reales.ts`                                                       | ERP, MASTER §1.1                             | UNITAM             | —                                                                              |
+| Condiciones de pago (14)                                            | `src/lib/datos-reales.ts`                                                       | ERP, MASTER §1.4                             | UNITAM             | —                                                                              |
+| Estatus del ciclo de pedido (27)                                    | `datos-reales/erp/`                                                             | ERP, MASTER §1.2                             | UNITAM             | —                                                                              |
+| Cargo de digitalización (SKU LG012A / LG013A)                       | `src/lib/precios.ts:82`                                                         | Excel oficial                                | UNITAM             | —                                                                              |
+| **Matriz variante = técnica × tamaño (7 × 4, asimétrica)**          | `src/lib/variantes-logo.ts`                                                     | SKUsPosicionesTamanosLogos.xlsx, MASTER §3.2 | UNITAM             | Hay combinaciones que existen y la Lista de Precios no cotiza                  |
+| Catálogos SAT (régimen, uso de CFDI)                                | `src/lib/sat.ts`                                                                | Catálogos oficiales del SAT vigentes         | SAT                | Subconjunto de mostrador; el completo llega del ERP                            |
+| **Talla caballero S = 36**                                          | `datos-reales/negocio/tallas-equivalencias.json`                                | **proceso-02, 2026-09-11**                   | Colaboradoras      | El resto de la tabla es PENDIENTE                                              |
+| **Posición más común = lado izquierdo**                             | `datos-reales/negocio/posiciones-bordado.json`, `src/lib/bordado.ts`            | **proceso-01, 2026-09-11**                   | Colaboradoras      | —                                                                              |
+| **Umbral de anticipo = $3,000 (> 3 000 → 50 %)**                    | `datos-reales/negocio/servicios.json`, `src/lib/anticipo.ts`                    | **proceso-01 + proceso-02, 2026-09-11**      | Colaboradoras      | **No hay paso de pago en el flujo** → la regla existe y nadie la puede aplicar |
 
 ## Datos PENDIENTE
 
@@ -163,6 +173,7 @@ contra los archivos de `datos-reales/negocio/`.
 | Prospecto y autorización de logotipo                                    | — (no hay concepto)                                                             | Colaboradoras                | R6, R7, R21                                                                                                               |
 | Qué define la compatibilidad de "aplicar estilo"                        | — (no hay concepto)                                                             | Colaboradoras                | R22                                                                                                                       |
 | **RFC del cliente y las 2 725 claves que eran un RFC**                  | `src/lib/rfc-de-cliente.ts` (origen privado, sin conectar)                      | UNITAM / sistemas            | El alta pide el RFC a mano, como con un cliente nuevo. El autollenado por nombre sigue; `cliente-alta.ts` sigue validando |
+| **Resolución mínima del arte de origen (30 px/cm ≈ 76 ppp)**            | `src/lib/encajar.ts` (`PX_POR_CM_MINIMO_DE_ORIGEN`)                             | Área de Bordado de UNITAM    | El aviso de «puede verse borroso» al agrandar sale de un umbral propio, no de Bordado. Avisa, nunca bloquea               |
 
 ## Datos DEMO
 

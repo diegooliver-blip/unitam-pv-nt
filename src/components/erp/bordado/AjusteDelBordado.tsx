@@ -1592,6 +1592,7 @@ function Escenario({
               src={src}
               srcOriginal={srcOriginal}
               onEscalar={onEscalar}
+              encaje={preparacion?.resultado.encaje ?? null}
               maximo={ajuste.maximo}
               origen={{
                 prenda: ajuste.posicion.tipoPrenda || null,

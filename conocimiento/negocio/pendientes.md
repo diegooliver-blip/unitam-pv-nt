@@ -1,5 +1,15 @@
 # Lo que NO sabemos todavía
 
+## Contestado por Diego el 2026-10-02 — manda sobre todo lo de abajo
+
+| #           | Pregunta                                  | Respuesta                                                                                                                                                                                                                                                                                                                      |
+| ----------- | ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 22 / D2     | ¿8 × 7.6 es fijo o máximo?                | **No hay ningún tamaño fijo.** Hay medidas por tamaño (chico, mediano, grande) y sus dimensiones. Tela, talla y modelo deciden la posición, y la posición decide los tamaños permitidos. Topes en **diámetro de aro**: pecho 13 cm; espalda la del ERP (aro 28, tela 28 × 27). El logo se lleva **siempre al máximo** que admite la posición, aunque haya que agrandarlo, y se avisa si la foto de origen es de baja resolución |
+| 25 / D4     | ¿Qué es un "área" para las colaboradoras? | **La posición donde se va a bordar.** No es una zona de color ni una capa del dibujo                                                                                                                                                                                                                                            |
+| 26          | ¿Por qué se restringió la tela de muestra? | Porque en **dry action** caben más estilos de bordado: más puntadas y más detalle                                                                                                                                                                                                                                            |
+| D3          | ¿Hilo por RGB del ERP o perceptual?       | **El sistema propone su propio hilo, aunque no coincida con el del ERP**, porque el ERP se equivoca mucho. Sigue saliendo del RGB del catálogo, comparado por ΔE00 (ya implementado en `hilos-mapa.ts` desde el 2026-09-27). Sigue dependiendo del RGB de los hilos (#19)                                                      |
+| 27, 1–13    | Cuestionario a colaboradoras (108)        | **No se va a hacer.** Sus huecos se cierran con el ERP y con Diego, o quedan declarados                                                                                                                                                                                                                                        |
+
 Esto entra al cuestionario de las colaboradoras
 (`procesos-sucursal/cuestionario-colaboradora-barrido-completo-pedidos.md`, 108 preguntas, sin
 contestar al 2026-09-11). Hasta que se conteste: **recipiente vacío, no relleno**.

@@ -458,7 +458,11 @@ export function maximoParaElArte(
 
 /** Reduce el arte hasta que quepa, conservando su proporción. **Nunca amplía**:
  *  un logotipo más chico que el máximo es válido —el ERP solo marca por
- *  exceso— y agrandarlo sería decidir por el cliente. */
+ *  exceso—. Esto es el VALIDADOR del ERP sobre una medida ya dada, y por eso
+ *  no cambia con la decisión del 2026-10-02 («el logotipo va lo más grande
+ *  posible dentro del tope de su posición»): esa decisión la aplica
+ *  `encajarEnElAro` (`encajar.ts`), que es quien ESCOGE la medida al ajustar
+ *  el arte. Aquí agrandar sería mover una medida que alguien ya tecleó. */
 function encajar(m: Medida, max: Maximo): { final: Medida; factor: number } {
   const factores: number[] = [];
   if (max.modo === "diametro") {
