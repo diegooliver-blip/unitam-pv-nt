@@ -293,7 +293,7 @@ test("el detalle de los bordados vive al lado de RENO, con el pedido completo", 
 /** La medida que el bastidor dice tener, en centímetros de ancho. */
 async function anchoDibujado(page: Page): Promise<number> {
   const t = await page.getByTestId("previa-del-aro").innerText();
-  const m = /Logotipo\s+([\d.]+)\s*×/.exec(t);
+  const m = /Queda de\s+([\d.]+)\s*×/.exec(t);
   if (!m) throw new Error(`No se pudo leer la medida de: ${t}`);
   return Number(m[1]);
 }
@@ -411,7 +411,7 @@ test("el logotipo arranca a la medida del vector y llena el bastidor", async ({ 
   const aro = await page.getByTestId("aro-elegido").innerText();
   const cmAro = Number(/([\d.]+)\s*cm/.exec(aro)![1]);
   const texto = await page.getByTestId("previa-del-aro").innerText();
-  const [, ancho, alto] = /Logotipo\s+([\d.]+)\s*×\s*([\d.]+)/.exec(texto)!;
+  const [, ancho, alto] = /Queda de\s+([\d.]+)\s*×\s*([\d.]+)/.exec(texto)!;
   const ladoMayor = Math.max(Number(ancho), Number(alto));
 
   expect(ladoMayor).toBeLessThanOrEqual(cmAro + 0.05);
@@ -427,7 +427,7 @@ test("el máximo cambia con la talla, y el logotipo lo sigue", async ({ page }) 
   await abrirElEstudio(page);
   const medida = async () => {
     const t = await page.getByTestId("previa-del-aro").innerText();
-    return /Logotipo\s+([\d.]+)/.exec(t)![1];
+    return /Queda de\s+([\d.]+)/.exec(t)![1];
   };
   const enGrande = await medida();
 
