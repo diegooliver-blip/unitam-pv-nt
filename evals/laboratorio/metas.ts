@@ -6,6 +6,8 @@ export const META_HAY_LOGO = 0.97;
 export const META_INVENTADOS_EN_SIN_LOGO = 0;
 /** IoU de caja que cuenta como acierto, y en qué parte de los casos con logo. */
 export const IOU_CAJA_ACIERTO = 0.85;
+/** Los colores cuentan como «del logotipo» solo si la caja lo tocó de verdad: IoU >= 0.5, el criterio estándar de detección. Por debajo, atinar el número de colores es casualidad. */
+export const IOU_CAJA_PARA_COLORES = 0.5;
 export const META_IOU_CAJA = 0.95;
 /** IoU de máscara que cuenta como acierto, y en qué parte de los casos con máscara. */
 export const IOU_MASCARA_ACIERTO = 0.9;

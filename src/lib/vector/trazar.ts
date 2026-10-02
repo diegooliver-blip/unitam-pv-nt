@@ -26,6 +26,7 @@
 
 import ImageTracer, { type ColorRgba, type SegmentoTrazado } from "imagetracerjs";
 import { paletaColorThief, COLOR_COUNT_DEL_ERP, QUALITY_DEL_ERP } from "@/lib/colorthief";
+import { agruparTonos, DELTA_E_MISMO_HILO, fundirMezclas } from "@/lib/hilos-mapa";
 import { distanciaRgb, type Rgb } from "@/lib/logo-compilador";
 import { mascaraDe } from "@/lib/logo-trazo";
 import type { Mascara } from "@/lib/mascara";
@@ -107,6 +108,16 @@ export const K_MAXIMO = 8;
  *  de ancho, una región de unos 19 mm²: por encima de eso una mancha se ve a
  *  simple vista, por debajo es orilla. */
 export const GANANCIA_MINIMA_DEL_CODO = 0.03;
+
+/** LOS TONOS SE AGRUPAN ANTES DEL UMBRAL (lógica v2). La paleta de ColorThief
+ *  (255 cajas) parte un mismo hilo fotografiado en decenas de tonos de <3 %
+ *  cada uno, y el umbral los tiraba todos: un bordado de 4 colores salía de 1.
+ *  Por eso, antes de medir la ganancia, los tonos a menos de este ΔE (CIE76)
+ *  se suman en un grupo (`agruparTonos`) y las mezclas de borde se funden con
+ *  sus padres (`fundirMezclas`). k = grupos que pesan, no cajas. Reutiliza el
+ *  umbral de «mismo cono» del mapa de hilos para que vector y hilos cuenten
+ *  igual. */
+export const DELTA_E_GRUPO_DEL_CODO = DELTA_E_MISMO_HILO;
 
 const aHex = (c: Rgb): string =>
   `#${[c.r, c.g, c.b]
@@ -288,7 +299,34 @@ export function elegirK(
     ...(opciones.mascara ? { soloLogotipo: mascaraDe(ancho, alto, opciones.mascara) } : {}),
   });
 
-  const unicos = sinRepetidos(cuantizados);
+  const crudos = sinRepetidos(cuantizados);
+  /* El fondo (lo que la máscara quitó) cuenta como extremo de una mezcla: la
+   * orilla entre la letra y el fondo quitado también es un tono intermedio. */
+  let fondo: Rgb | null = null;
+  if (opciones.mascara) {
+    let fr = 0;
+    let fg = 0;
+    let fb = 0;
+    let fn = 0;
+    for (let p = 0; p < ancho * alto; p += 1) {
+      if (opciones.mascara[p] !== false) continue;
+      fr += datos[p * 4] ?? 0;
+      fg += datos[p * 4 + 1] ?? 0;
+      fb += datos[p * 4 + 2] ?? 0;
+      fn += 1;
+    }
+    if (fn > 0) fondo = { r: fr / fn, g: fg / fn, b: fb / fn };
+  }
+  /* 0 · Tonos → grupos, y fuera las mezclas de borde, ANTES del umbral. El
+   * fondo entra a `fundirMezclas` como padre virtual (nunca es mezcla: pesa
+   * más que todos) y sale al final con lo que se haya fundido en él. */
+  const tonos = agruparTonos(crudos, DELTA_E_GRUPO_DEL_CODO);
+  const fondoVirtual = fondo
+    ? { color: fondo, poblacion: Number.MAX_SAFE_INTEGER, tonosFundidos: 0 }
+    : null;
+  const unicos = fundirMezclas(fondoVirtual ? [...tonos, fondoVirtual] : tonos)
+    .filter((t) => t.color !== fondo)
+    .map((t) => ({ color: t.color, poblacion: t.poblacion }));
   if (unicos.length === 0) {
     return {
       k: 0,
@@ -333,23 +371,7 @@ export function elegirK(
     opciones.mascara,
   );
 
-  /* 3 · Qué se va. El fondo (lo que la máscara quitó) cuenta como extremo de
-   * una mezcla: la orilla entre la letra y el fondo quitado también es gris. */
-  let fondo: Rgb | null = null;
-  if (opciones.mascara) {
-    let fr = 0;
-    let fg = 0;
-    let fb = 0;
-    let fn = 0;
-    for (let p = 0; p < ancho * alto; p += 1) {
-      if (opciones.mascara[p] !== false) continue;
-      fr += datos[p * 4] ?? 0;
-      fg += datos[p * 4 + 1] ?? 0;
-      fb += datos[p * 4 + 2] ?? 0;
-      fn += 1;
-    }
-    if (fn > 0) fondo = { r: fr / fn, g: fg / fn, b: fb / fn };
-  }
+  /* 3 · Qué se va. El fondo (calculado arriba) sigue contando como extremo. */
   const vivos = afinado.colores.map((_, i) => i);
   const fuera = new Set<number>();
   // Repetidos: gana el de más núcleo.
@@ -440,7 +462,8 @@ export function elegirK(
   const paleta = vivos.filter((i) => !fuera.has(i)).map((i) => afinado.colores[i]!);
   const mezclas = descartes.filter((d) => d.motivo === "mezcla").length;
   const motivo =
-    `El motor de color del ERP propuso ${unicos.length} color(es); ${elegidos.length} aportan al menos ` +
+    `El motor de color del ERP propuso ${crudos.length} color(es), agrupados en ${unicos.length} tono(s); ` +
+    `${elegidos.length} aportan al menos ` +
     `${(GANANCIA_MINIMA_DEL_CODO * 100).toFixed(0)} % del arte` +
     (mezclas
       ? `, y ${mezclas} de ésos eran la orilla suavizada entre otros dos (no se bordan)`
