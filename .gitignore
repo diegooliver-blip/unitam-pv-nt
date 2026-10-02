@@ -74,3 +74,8 @@ evals/logos-de-prueba/contraformas/salida/
 # Fotos reales de clientes para el entrenamiento del logotipo: NO se suben
 evals/logos-de-prueba/entrenamiento-herramienta-logo/fotos/
 evals/logos-de-prueba/entrenamiento-herramienta-logo/salida/
+
+# Laboratorio foto->logotipo: imagenes del banco y corridas se regeneran (banco.json si va al repo)
+evals/laboratorio/banco/
+evals/laboratorio/resultados/
+e2e/capturas/

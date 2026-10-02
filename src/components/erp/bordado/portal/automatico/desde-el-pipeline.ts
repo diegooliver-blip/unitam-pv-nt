@@ -14,6 +14,7 @@ import type { AvisoDeEtapa, LogotipoPreparado } from "@/lib/vector/preparar-logo
 import type { MapaDeHilos } from "@/lib/hilos-mapa";
 import type { HiloDelResultado, PropsResultadoDelLogotipo } from "./ResultadoDelLogotipo";
 import { ORDEN_DE_ETAPAS, type EtapaAutomatica } from "./tipos";
+import { corridaDelLogotipo } from "../asi-lo-hice";
 
 /** Las siete etapas antes de que llegue nada: la primera ya empezó. */
 export const etapasIniciales = (): EtapaAutomatica[] =>
@@ -91,6 +92,10 @@ export function resultadoDesdeElPipeline(
           ? "listo"
           : "sin-vector",
     volverATomar: logotipo.volverATomar,
+    /* «Así lo hice»: la corrida real, paso por paso. */
+    ...(logotipo.estado !== "volver-a-tomar"
+      ? { corrida: corridaDelLogotipo(logotipo, etapas) }
+      : {}),
   };
 }
 

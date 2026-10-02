@@ -1,0 +1,54 @@
+/* «Así lo hice» · sólo movimiento. Los colores salen de las clases de tokens
+ * (text-azure, bg-card…); aquí no se declara ninguno. */
+
+@keyframes asi-caja {
+  from {
+    opacity: 0;
+    transform: scale(1.18);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes asi-trazo {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes asi-aparece {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.asi-caja {
+  animation: asi-caja 700ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  transform-origin: center;
+}
+
+.asi-trazo {
+  stroke-dasharray: 1;
+  animation: asi-trazo 2400ms ease-in-out both;
+}
+
+.asi-relleno {
+  animation: asi-aparece 600ms ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .asi-caja,
+  .asi-trazo,
+  .asi-relleno {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
+}

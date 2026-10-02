@@ -1,0 +1,454 @@
+# Lógica de tratamiento de fotos — de la foto al logotipo listo para bordar
+
+**Versión:** v1 · **Fecha:** 2026-10-02
+
+> Fuente de verdad del proceso foto → logotipo. Su contraparte en código es
+> `src/lib/vector/logica-de-fotos.ts` (`LOGICA_DE_FOTOS_VERSION`, `PASOS_DE_LA_LOGICA`), y
+> `evals/datos/reglas-logica-de-fotos.ts` falla si los dos dejan de decir lo mismo: ids, orden,
+> versión, y que cada `archivo:función` citado exista. **Si cambias un paso, cambia los tres.**
+>
+> No es una regla del ERP: el ERP no trata fotos, Diseño lo hace a mano en Wilcom. Lo que viene
+> del ERP (lienzo de 350 px, JPG, polígono de puntos, hilos numerados) está en `00-REPORTE.md`,
+> `01-` … `07-`; aquí sólo se cita.
+>
+> Todo lo que se describe corre **en el dispositivo, sin APIs de pago**. La única excepción es
+> la reconstrucción por IA del servidor (§7), que es un respaldo fuera del proceso.
+
+---
+
+## 1. Propósito
+
+> «Llegue como llegue la foto… el sistema encuentra el logo, lo saca limpio y listo para bordar,
+> siempre de la misma manera, y le enseña al cliente y a Diseño exactamente qué le hizo, paso por
+> paso.»
+
+Tres compromisos se desprenden de esa frase y ordenan el documento:
+
+1. **Llegue como llegue** — §2 dice qué entra hoy y qué no.
+2. **Siempre de la misma manera** — §5 dice qué es determinista y qué hoy NO lo es.
+3. **Enseña qué le hizo** — cada paso de §3 tiene su línea de mostrador; hoy el pipeline la
+   emite por etapa (`Etapa.que`, ≤ `LARGO_MAXIMO_DE_QUE` = 70 caracteres) y el pre-análisis
+   deja su bitácora en `PreAnalisis.hecho`.
+
+## 2. Entrada aceptada (lo que hace el código HOY)
+
+Puerta única: `src/lib/entrada-de-imagen.ts:normalizarImagen`. La usan la subida de
+`/logotipo`, el banco, «De esta tablet» en el pedido, el celular por QR (`/subir/$sesion`) y
+la reconstrucción. El formato se decide **por los primeros bytes** (`formatoPorBytes`), no por
+el nombre ni el MIME; éstos sólo cuentan si los bytes no dicen nada.
+
+| Entrada                              | Hoy                                                                                               | Constante                       |
+| ------------------------------------ | ------------------------------------------------------------------------------------------------- | ------------------------------- |
+| PNG, JPEG, WEBP, GIF, BMP, AVIF, ICO | El navegador los decodifica; salen PNG sRGB con alfa, derechos según EXIF.                        | `LADO_MAXIMO` = 4000 px         |
+| HEIC/HEIF (iPhone)                   | `libheif-js` en worker propio (`heic/decodificar-heic-worker.ts`); aviso «venía en HEIC».         | —                               |
+| TIFF                                 | `utif2`.                                                                                          | —                               |
+| SVG                                  | Se dibuja a un lado mayor fijo.                                                                   | `LADO_DEL_SVG` = 2000 px        |
+| PDF                                  | `pdfjs-dist`, **sólo la primera página**, con aviso «Se usó la primera página del PDF (tiene N)». | `DPI_DEL_PDF` = 300             |
+| Capturas de pantalla                 | Entran como PNG/JPEG normales; no hay rama propia (ver árbol §4, «pantalla»).                     | —                               |
+| Tamaño                               | Más de 25 MB se rechaza con `mensajeDeArchivoGrande`.                                             | `MAX_BYTES_DE_ENTRADA` = 25 MB  |
+| Lectura para el análisis             | `pre-analisis-navegador.ts` lee a lado mayor ≤ 2400 px.                                           | `LADO_MAXIMO_DE_ENTRADA` = 2400 |
+
+**FALTA:**
+
+- PDF multipágina: no se deja elegir la página; siempre la primera.
+- Si un `data:application/pdf` llega a `prepararFoto` sin pasar por `normalizarImagen`, se
+  rechaza con `MOTIVO_PDF` en lugar de rasterizarse.
+- Varias fotos del mismo logotipo (frente + detalle) no se combinan: cada subida es una foto.
+
+## 3. El proceso — tabla de pasos
+
+Los 15 pasos de v38, en este orden. El id es estable: lo usan el código, la prueba y la
+bitácora. **Ojo con el orden real:** en el código, los pasos 2, 5, 6, 10 (ruido) y 11 corren
+**dentro** de una sola función (`pre-analisis.ts:preAnalizar` → `analizar`) y la luz/color
+(11) se aplica ANTES de recortar (7), no después. El orden de aquí es el lógico; §3.x dice
+dónde vive cada uno.
+
+| #   | id                    | Implementa hoy (`archivo:función`)                                                                                                                                                | Estado       |
+| --- | --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------ |
+| 1   | `recibir-normalizar`  | `src/lib/entrada-de-imagen.ts:normalizarImagen`                                                                                                                                   | parcial      |
+| 2   | `diagnostico`         | `src/lib/vector/pre-analisis.ts:preAnalizar`                                                                                                                                      | implementado |
+| 3   | `hay-logo`            | `src/lib/vector/localizar-logotipo.ts:localizarYPreAnalizar`, `src/lib/vector/pipeline-logotipo.ts:motivosDeVolverATomar`                                                         | parcial      |
+| 4   | `delimitar`           | `src/lib/vector/detector-logotipo.ts:detectarLogotipos`, `src/lib/vector/localizar-logotipo.ts:localizarYPreAnalizar`, `src/lib/vector/rescate-por-anillo.ts:rescatarPorElAnillo` | parcial      |
+| 5   | `geometria`           | `src/lib/vector/pre-analisis.ts:homografia`, `src/lib/vector/pre-analisis.ts:proporcionReal`                                                                                      | parcial      |
+| 6   | `bordes`              | `src/lib/vector/pre-analisis.ts:analizar`                                                                                                                                         | parcial      |
+| 7   | `extraer`             | `src/lib/vector/pipeline-logotipo.ts:etapasDelPipeline`                                                                                                                           | implementado |
+| 8   | `recorte-por-puntos`  | `src/lib/logo-trazo.ts:contornoDe`, `src/lib/logo-imagen.ts:contornoParaElErp`                                                                                                    | parcial      |
+| 9   | `quitar-fondo`        | `src/lib/vector/contraformas.ts:separarDelFondoRobusto`, `src/lib/vector/compilar.ts:sinHalo`, `src/lib/vector/sin-reflejo.ts:sinRayaDeLaOrilla`                                  | parcial      |
+| 10  | `limpieza-resolucion` | `src/lib/vector/sin-reflejo.ts:sinReflejo`, `src/lib/vector/ajuste-al-contorno.ts:sinFragmentos`, `src/lib/vector/supermuestreo.ts:supermuestrearYAplanar`                        | parcial      |
+| 11  | `luz-color`           | `src/lib/vector/pre-analisis.ts:analizar`                                                                                                                                         | implementado |
+| 12  | `centrar-dimensionar` | `src/lib/vector/ajuste-al-contorno.ts:ajustarAlContorno`, `src/lib/vector/medida.ts:medidaDelVector`, `src/lib/logo-imagen.ts:ajustarLogotipo`                                    | implementado |
+| 13  | `formatos`            | `src/lib/vector/compilar.ts:compilarVector`, `src/lib/formato-para-el-erp.ts:aArchivoDelErp`, `src/lib/paquete-arte/derivados.ts:generarDerivados`                                | parcial      |
+| 14  | `hilos`               | `src/lib/leer-colores.ts:leerColoresDelArte`, `src/lib/hilos-mapa.ts:sugerirHilos`                                                                                                | parcial      |
+| 15  | `compuerta-fidelidad` | `src/lib/compuerta-fidelidad.ts:medirFidelidad`                                                                                                                                   | parcial      |
+
+**Cuenta v1:** 4 implementado · 11 parcial · 0 falta. Ningún paso falta del todo; ninguno de
+los parciales está terminado contra las 7 fotos reales (§8).
+
+**Etapas que ve la pantalla hoy.** El generador `etapasDelPipeline` (tipo `IdEtapa`) emite seis
+etapas, que agrupan los 15 pasos así: `pre-analisis` = 1–2, 5, 6, 11 · `identificar` = 3–4 ·
+`recortar` = 7 · `quitar-fondo` = 9–10 · `centrar` = 12 · `vectorizar` = 13 (y 15 en
+`preparar-logotipo.ts`). 8 y 14 corren después, en `ajustarParaElErpDesde` y
+`leerHilosDelLogotipo`. **FALTA:** que la pantalla hable en los 15 ids de este documento.
+
+### 3.1 `recibir-normalizar`
+
+- **Recibe:** el archivo tal cual (bytes, nombre, MIME). **Entrega:** PNG sRGB data URL, lado
+  ≤ 4000 px, derecho según EXIF, más `avisos` (HEIC convertido, página del PDF).
+- **Motor:** `entrada-de-imagen.ts:normalizarImagen` (`formatoPorBytes`, `detectarFormato`).
+- **Constantes:** `MAX_BYTES_DE_ENTRADA` = 25 MB · `LADO_MAXIMO` = 4000 · `LADO_DEL_SVG` = 2000 ·
+  `DPI_DEL_PDF` = 300.
+- **Éxito:** sale una imagen decodificada. **Si falla:** `ImagenQueNoEntra` con
+  `motivoNoSePudoLeer`; la pantalla lo dice y no sigue.
+- **Mostrador:** «La foto venía en HEIC (el formato del iPhone) y se convirtió.» / «Se usó la
+  primera página del PDF.»
+- **Estado:** parcial — multipágina sin elegir página (§2).
+
+### 3.2 `diagnostico`
+
+- **Recibe:** la foto en RGBA (≤ 2400 px). **Entrega:** `Diagnostico` (exposición, contraste,
+  ruido Immerkær, σ del borde, dominante, iluminación, sombra dura, reflejo, fondo complejo,
+  tamaño del logo, soporte, giro, perspectiva) y `veredicto` `apta | con-reservas | volver-a-tomar`
+  con `problemas` (cada uno con su `volverATomar`).
+- **Motor:** `pre-analisis.ts:preAnalizar` (análisis a `LADO_DE_ANALISIS` = 512). Arte digital
+  plano (≥ `COBERTURA_DE_ARTE_PLANO` = 0.95 en `COLORES_DE_ARTE_PLANO` = 16 colores y σ <
+  `SIGMA_DE_ARCHIVO_DIGITAL` = 1.2) **no se toca**.
+- **Constantes:** `SIGMA_BORDE_SUAVE` = 1.15 · `SIGMA_BORDE_BORROSO` = 2.5 · `P98_SIN_SENAL` = 18 ·
+  `RANGO_MINIMO_EN_LO_OSCURO` = 12 · `ILUMINACION_PAREJA` = 1.12 · `CONFIANZA_PARA_APLICAR` = 0.35 ·
+  `RUIDO_QUE_ENGANA_EN_LO_OSCURO` = 1.5 (`localizar-logotipo.ts:guardaDeLoOscuroConGrano`).
+- **Éxito:** veredicto distinto de `volver-a-tomar`. **Si falla:** `volver-a-tomar` con los
+  motivos ordenados por `motivosDeVolverATomar` (`logo-no-encontrado`, `muy-oscura`, `borrosa`,
+  `logo-muy-chico`, `quemada`, `reflejo`, o `confianza-baja`) y NINGÚN arte.
+- **Mostrador:** «La foto sirve: se ve el logotipo.» / «La foto sirve, aunque no es la mejor.» /
+  «La foto no alcanza: hay que volver a tomarla.»
+- **Estado:** implementado. Umbrales calibrados con el banco sintético
+  (`evals/logos-de-prueba/fotos-malas/`), no con fotos de mostrador: dato de partida declarado.
+
+### 3.3 `hay-logo`
+
+- **Recibe:** foto + cajas de la red (o `null` con su `MotivoSinRed`). **Entrega:** sí/no, y
+  si no, `logo-no-encontrado` / `logo-muy-chico`.
+- **Motor:** `localizar-logotipo.ts:localizarYPreAnalizar` — la red sólo confirma o rescata; el
+  clásico decide. Una caja de la red **nunca** sale como recorte por sí sola.
+- **Constantes:** `SCORE_PARA_GUIAR` = 0.3 · `SCORE_PARA_RESCATAR` = 0.6 ·
+  `CONFIANZA_PARA_RESCATAR` = 0.6 · `LADO_MINIMO_DEL_LOGO_PX` = 90 · `LADO_JUSTO_DEL_LOGO_PX` = 300 ·
+  `PARTE_DE_LA_FOTO_QUE_NO_ES_LOGO` = 0.97.
+- **Éxito:** hay caja, o la imagen ya venía recortada (sin caja, sin problemas). **Si falla:**
+  `volver-a-tomar`; después puede ofrecerse la reconstrucción (§7).
+- **Mostrador:** «Se encontró el logotipo en la foto (lo confirmó la red).» / «No se encontró el
+  logotipo en la foto.» / «Ya venía recortado: toda la imagen es el logotipo.»
+- **Estado:** parcial — con varias marcas no se pregunta cuál (`otras-figuras` sólo avisa); en la
+  foto 02 se queda con otro texto de la bolsa (§8).
+
+### 3.4 `delimitar`
+
+- **Recibe:** la foto y la decisión de 3.3. **Entrega:** `diagnostico.logo.caja` (px de la foto
+  original) y `cajaNormalizada` 0..1 para dibujarla.
+- **Motor:** red SSDlite-MobileNetV3 ONNX agnóstica de clase (`detector-logotipo.ts:detectarLogotipos`,
+  procedencia en `09-detector-de-logotipos.md`) → clásico por conexión (superficie que encierra
+  algo) → ventana con aire alrededor de la caja de la red → rescate por contraste → rescate por
+  anillo en fondos de textura (`rescate-por-anillo.ts:rescatarPorElAnillo`).
+- **Constantes:** `SCORE_MINIMO_DE_PROPUESTA` = 0.05 · `IOU_DE_SUPRESION` = 0.45 ·
+  `MAXIMO_DE_CAJAS` = 20 · `IOU_DE_FUSION` = 0.6 · `CONTENCION_DE_PEDAZO` = 0.85 ·
+  `AIRE_DE_LA_VENTANA` = 0.35 · `IOU_DE_ACUERDO` = 0.3 · `CONTENCION_DE_ACUERDO` = 0.8 ·
+  `TINTA_MINIMA_DEL_CONTRASTE` = 0.012 · `PARTE_MAXIMA_DEL_CONTRASTE` = 0.4 ·
+  `CONFIANZA_DEL_RESCATE` (anillo).
+- **Éxito (contra verdad.json):** IoU ≥ 0.85, cobertura ≥ 0.97 (`reglas-vector-entrenamiento.ts`).
+- **Si falla:** hoy NO se detecta solo: una caja equivocada sale `listo` (fotos 02, 03, 07).
+  **FALTA** una señal que distinga «caja equivocada» de «caja buena».
+- **Mostrador:** el rectángulo sobre la foto + «Buscando el logotipo en la foto…».
+- **Estado:** parcial — 3 de 7 fotos reales pasan (§8).
+
+### 3.5 `geometria`
+
+- **Recibe:** caja + soporte. **Entrega:** recorte enderezado con la proporción real.
+- **Motor:** cuadrilátero del soporte → `pre-analisis.ts:homografia` → proporción real por Zhang y
+  He (`proporcionReal`, focal estimada o `FOCAL_DE_CELULAR` = 1.05 × lado mayor). Giro fino por
+  orillas del soporte o, si no hay, por la dirección dominante de los trazos.
+- **Constantes:** `DESACUERDO_DE_GIRO` = 10 · `ALCANCE_DEL_SOPORTE` = 24.
+- **Éxito:** giro resuelto ±8° del verdadero. **Si falla:** problema `proporcion-aproximada` /
+  `sin-referencia` como aviso.
+- **Mostrador:** «Se enderezó X° siguiendo las orillas rectas del soporte.» (`hecho` id `giro`,
+  `perspectiva`).
+- **Estado:** parcial — **a propósito** no gira 90°/180° ni voltea (sin leer texto no sabe cuál
+  es el derecho); la foto 03 (75°) sale con −37°.
+
+### 3.6 `bordes`
+
+Que la orilla del recorte **no corte tinta**: el último trazo fino, las puntas, el ™.
+
+- **Recibe:** la caja de 3.4. **Entrega:** la caja crecida lo justo.
+- **Motor:** dentro de `pre-analisis.ts:analizar`: juntar migajas cercanas al grupo, barrido de
+  letra completa, guarda del recorte.
+- **Constantes:** `FONDO_PARA_JUNTAR_MIGAJAS` = 0.2 · `CRECIMIENTO_MAXIMO_DE_LA_CAJA` = 12 ·
+  `CONTRASTE_DE_LA_MIGAJA` = 2.5 · `FRANJA_DEL_GRUPO` = 0.25 · `CONTRASTE_DE_LETRA_COMPLETA` = 2.5 ·
+  `GUARDA_DEL_RECORTE` = 0.04 · `MARGEN_DEL_RECORTE` = 0.08.
+- **Éxito:** cobertura ≥ 0.97. **Si falla:** sin señal propia (mismo hueco que 3.4).
+- **Mostrador:** no tiene línea propia hoy. **FALTA.**
+- **Estado:** parcial — sin línea de mostrador y calibrado con fotos sintéticas.
+
+### 3.7 `extraer`
+
+- **Recibe:** `preAnalisis.imagen` (enderezado, recortado, con fondo). **Entrega:** el recorte
+  (`LogotipoEnPixeles.recorte`), el `01-recorte` contra el que mide la compuerta.
+- **Motor:** `pipeline-logotipo.ts:etapasDelPipeline`, etapa `recortar`.
+- **Constantes:** `LADO_MAXIMO_DE_SALIDA` = 2400 · `LADO_MINIMO_DE_SALIDA` = `LADO_DEL_ERP` = 350.
+- **Éxito:** `preAnalisis.aplicado` o «ya venía recortado». **Si falla:** con `volver-a-tomar`
+  la etapa sale `no-corrio`: «La foto no alcanza: no se inventa un recorte.»
+- **Mostrador:** «Recortado y enderezado: W × H px.» / «Ya venía recortado: no se tocó.»
+- **Estado:** implementado.
+
+### 3.8 `recorte-por-puntos`
+
+El polígono de puntos que el ERP guarda (`01-marcado-de-puntos.md`: un `<Partida>` por segmento).
+
+- **Recibe:** la máscara del logotipo ya en el lienzo de 350 px. **Entrega:** `vertices`,
+  `segmentos` y el XML (`contornoParaElErp` → `xmlDeContorno`).
+- **Motor:** `logo-trazo.ts:contornoDe` — una figura se recorre por su borde; varias se rodean con
+  envolvente; sube la tolerancia hasta caber.
+- **Constantes:** `MAX_VERTICES` = 30 (decisión nuestra, PENDIENTE DE CONFIRMAR en el ERP).
+- **Éxito:** polígono cerrado ≤ 30 vértices que rodea todas las figuras. **Si falla:** sin
+  vértices no hay alta (`faltaParaSolicitar`).
+- **Mostrador:** la animación «recorte por puntos» del portal (`asi-lo-hice.ts`) dibuja los
+  vértices del SVG final.
+- **Estado:** parcial — no hay en `src/lib` edición manual de los puntos por la colaboradora.
+
+### 3.9 `quitar-fondo`
+
+- **Recibe:** el recorte. **Entrega:** máscara + PNG con fondo transparente.
+- **Motor:** inundación desde las orillas sobre copia con mediana si hay ruido
+  (`contraformas.ts:separarDelFondoRobusto`), sin el anillo de antialias (`compilar.ts:sinHalo`),
+  sin contraformas falsas (`abrirContraformas`, `sinIslasDeFondo`), sin la raya fina de la orilla
+  (`sin-reflejo.ts:sinRayaDeLaOrilla`). Alfa existente se respeta (`metodo: "alfa"`). La
+  decisión es de una persona: `quitarFondo` (por omisión sí).
+- **Constantes:** `RUIDO_TOLERABLE` = 6 · `PARECIDO_AL_FONDO_LOCAL` = 55 · `PARECIDO_AL_FONDO` = 55 ·
+  `PROFUNDIDAD_DEL_HALO` = 3 · `SOLIDEZ_DE_CONTRAFORMA` = 0.75 · `ISLA_MAXIMA` = 0.05.
+- **Éxito:** queda tinta. **Si falla:** `sin-tinta` → `volver-a-tomar` «No se distingue el
+  logotipo del fondo…».
+- **Mostrador:** «Se quitó el fondo, sin tocar los claros de adentro.» / «Ya venía sin fondo.» /
+  «Se conservó el fondo: así lo decidió una persona.»
+- **Estado:** parcial — las marcas de agua encima del logotipo (05 «dreamstime», 07
+  «depositphotos») no se quitan.
+
+### 3.10 `limpieza-resolucion`
+
+- **Recibe:** recorte + máscara. **Entrega:** recorte sin reflejo, sin motas, y (al trazar) a
+  resolución útil.
+- **Motor:** reflejo repintado (`sin-reflejo.ts:sinReflejo`); motas de 1–2 px
+  (`ajuste-al-contorno.ts:sinFragmentos`); filtro bilateral y ampliación al lienzo dentro de
+  `analizar` (`hecho` `ruido`, `ampliado`); supermuestreo y aplanado antes del trazo
+  (`supermuestreo.ts:supermuestrearYAplanar`).
+- **Constantes:** `PIXELES_DE_RUIDO` = 2 · `LADO_OBJETIVO` = 960 · `FACTOR_MAXIMO` = 4 ·
+  `RUIDO_PARA_MEDIANA` = 3 · `CORRER_MEDIANA` = false · `SUAVIZAR_ESCALERA` = true ·
+  `TINTA_COMO_EL_FONDO` = 60 · `LADO_GRANDE` = 640.
+- **Si falla:** no falla solo; lo detecta la compuerta (15).
+- **Mostrador:** «…sin N mota(s) de 1–2 px.» / «El recorte medía N px… Ampliar no agrega detalle.»
+- **Estado:** parcial — no hay superresolución: un logotipo chico (foto 01, 36 % del ancho)
+  sigue chico.
+
+### 3.11 `luz-color`
+
+- **Recibe:** la foto y el soporte. **Entrega:** la misma imagen con la luz pareja y sin dominante.
+- **Motor:** dentro de `pre-analisis.ts:analizar`: una superficie cuadrática ajustada sólo sobre el
+  soporte, **misma ganancia en los tres canales**; dominante quitada sólo si el soporte es neutro
+  (blanco/gris); aclarado si p98 < `P98_PARA_ACLARAR` = 70. **No** usa CLAHE (partiría una tinta
+  en dos capas).
+- **Constantes:** `ILUMINACION_PAREJA` = 1.12 · `P98_PARA_ACLARAR` = 70 · `P98_SIN_SENAL` = 18.
+- **Mostrador:** «Se quitó la dominante de color de la luz, tomando el soporte como blanco o gris.»
+  / «Se aclaró la foto (×k, igual en los tres canales)…» / «Se emparejó la luz del soporte…»
+- **Estado:** implementado (corre antes de 7; ver §5.2 sobre la regla del color).
+
+### 3.12 `centrar-dimensionar`
+
+- **Recibe:** imagen sin fondo + máscara. **Entrega:** el logotipo solo, margen parejo, centrado;
+  y su medida en mm/cm según posición, aro y talla.
+- **Motor:** `ajuste-al-contorno.ts:ajustarAlContorno`; medida del vector
+  `medida.ts:medidaDelVector` (`encajarEnLienzo`, `LIENZO_POR_OMISION`); encaje en el aro y clave
+  de tamaño en `logo-imagen.ts:ajustarLogotipo` (lienzo de `LADO_DEL_ERP` = 350 px,
+  `UscManualMedidas.cs:202`; `encajarEnElAro`). Con `soloElArte` la medida la decide el estudio
+  (posición × talla × tamaño).
+- **Constantes:** `MARGEN_PAREJO` = 0.04 · `MARGEN_MINIMO_PX` = 4 · `LADO_DEL_ERP` = 350.
+- **Si falla:** sin tinta → `sin-tinta`; sin aro → `aro: null` y `reparos`.
+- **Mostrador:** «Centrado con N px de margen parejo.»
+- **Estado:** implementado.
+
+### 3.13 `formatos`
+
+- **Recibe:** el logotipo centrado. **Entrega:** SVG a tamaño real (mm), PNG transparente, JPG
+  del ERP, paquete de Diseño.
+- **Motor:** `compilar.ts:compilarVector` → `trazar.ts:trazar` (vtracer WASM; respaldo
+  imagetracerjs, declarado en `motor`) → `post-proceso.ts:postProcesar` (curvas, RDP en mm,
+  sin motas). JPG del ERP: `formato-para-el-erp.ts:aArchivoDelErp`. Derivados (PDF, planos,
+  vista): `paquete-arte/derivados.ts:generarDerivados`.
+- **Constantes:** `K_MINIMO` = 2 · `K_MAXIMO` = 8 · `GANANCIA_MINIMA_DEL_CODO` = 0.03 ·
+  `TOLERANCIA_RDP_MM` = 0.15 (0.1–0.2) · `META_DE_NODOS` = 300 · `AREA_DE_MOTA_MM2` = 0.2 ·
+  `DECIMALES_MM` = 3 · `LADO_DEL_ARCHIVO_DEL_ERP` = 350 · `MIME_DEL_ERP` = image/jpeg ·
+  `CALIDAD_JPEG` = 0.92 · `FONDO_AL_APLANAR` = #FFFFFF.
+- **Si falla:** `sin-vector`: el PNG recortado viaja marcado; el vector no se finge.
+- **Mostrador:** «Vector listo: N colores.» / «No se pudo trazar: se entrega el PNG, marcado.»
+- **Estado:** parcial — `logo.eps` no se genera (`MOTIVO_SIN_EPS`). El arte real del ERP es PNG
+  de mediana 1 440 px, no JPG de 350 (`07-formato-del-arte.md`): contradicción abierta.
+
+### 3.14 `hilos`
+
+- **Recibe:** el PNG final. **Entrega:** `MapaDeHilos` (área → hilo) y la lista numerada para el NT
+  (`hilosParaElNt`).
+- **Motor:** `leer-colores.ts:leerColoresDelArte` (ColorThief del ERP a su tamaño, orilla
+  encogida `RADIO_DE_BORDE` = 2, sin el fondo) → `hilos-mapa.ts:sugerirHilos` con ΔE2000.
+- **Constantes:** `DELTA_E_MISMO_HILO` = 10 · `DELTA_E_ES_FONDO` = 22 · `DELTA_E_MEZCLA` = 3 ·
+  `MEZCLA_MAXIMA_DEL_PADRE` = 0.5 · `MINIMO_DEL_DIBUJO` = 0.02 · `DELTA_E_IMPERCEPTIBLE` = 2 ·
+  `DELTA_E_OTRO_COLOR` = 10 · `PORCION_MINIMA_PARA_REVISAR` = 0.05.
+- **Si falla:** sin áreas → se lee el recorte, luego la foto original.
+- **Mostrador:** `MOTIVO_CATALOGO_DEMO`: «El catálogo real de hilos de UNITAM no está cargado…»
+- **Estado:** parcial — el catálogo IRIS (301 filas) **no trae RGB**: `SE_PUEDE_EMPAREJAR` es
+  falso y la sugerencia sale de un catálogo de prueba, marcado.
+
+### 3.15 `compuerta-fidelidad`
+
+- **Recibe:** el SVG rasterizado y el `01-recorte`. **Entrega:** `fiel | revisar | descartado`
+  con motivo.
+- **Motor:** `compuerta-fidelidad.ts:medirFidelidad` — IoU por color (peor capa) + parecido
+  perceptual por bloques. Lo llama `preparar-logotipo.ts:prepararLogotipoCon` antes de enseñar
+  el vector (`vectorOfrecible`).
+- **Constantes:** `UMBRAL_IOU_POR_COLOR` = 0.9 · `UMBRAL_PERCEPTUAL` = 0.9 · `MARGEN_DE_DESCARTE` = 0.15 ·
+  `AREA_MINIMA_PARA_EXIGIR` = 0.005 · `LADO_DEL_BLOQUE` = 8 · `UMBRAL_DE_ALFA` = 128.
+- **Si falla:** `revisar` lo ve una persona; `descartado` no se ofrece. Una prueba que no corrió
+  nunca da «fiel».
+- **Mostrador:** `MOTIVO_OCR_PENDIENTE`: «El sistema todavía no lee las letras del logotipo:
+  compáralas a ojo…»
+- **Estado:** parcial — sin OCR (`TEXTO_SIN_MEDIR`). Además existe `confianza.ts`
+  (`CONFIANZA_ALTA` = 0.85, `CONFIANZA_MEDIA` = 0.65) para elegir entre artes; no es la compuerta.
+
+## 4. Árbol de decisión por tipo de foto
+
+El código **no clasifica** la foto por tipo: no existe un paso «qué clase de foto es». La ruta
+sale de lo que mide el diagnóstico. **FALTA** el clasificador, si se quiere que el árbol sea
+explícito.
+
+| Tipo                          | Ruta real hoy                                                                                                             | Lo que falta                                                  |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| Arte digital / captura limpia | `preAnalizar` lo reconoce como arte plano y **no lo toca**; fondo por inundación; vector. Fotos 04, 05, 06 identificadas. | Capturas con barras de la app o marco: sin rama propia.       |
+| Pantalla (foto a un monitor)  | Soporte rectangular → homografía; el marco negro es «fondo». Moiré: sin tratamiento.                                      | Quitar moiré y brillo de pantalla.                            |
+| Tarjeta / papel               | Soporte rectangular → homografía + Zhang-He + luz pareja con el papel como blanco.                                        | Calibrar con fotos reales (hoy sintéticas).                   |
+| Prenda bordada                | Superficie de tela; red como pista; rescate por anillo si hay textura. Foto 03: caja equivocada y giro −37° vs 75°.       | Giros grandes; tratar la puntada como textura, no como tinta. |
+| Prenda estampada              | Igual que bordada; la dominante sólo se quita si la tela es neutra.                                                       | Arrugas y pliegues: sin desarrugado.                          |
+| Letrero                       | Como tarjeta si se ve el rectángulo; si no, perspectiva sin corregir (`proporcion-aproximada`).                           | Perspectiva sin soporte.                                      |
+| Varias marcas                 | Se toma una (`otras-figuras` sólo avisa). Foto 02: escoge otro texto de la bolsa (IoU 0.30).                              | Preguntar cuál; enseñar las cajas candidatas.                 |
+| Sin logo                      | `logo-no-encontrado` → «volver a tomar», ningún arte; luego la reconstrucción del servidor puede proponer una (§7).       | —                                                             |
+
+## 5. Reglas de determinismo y de color
+
+### 5.1 Misma foto + misma versión = mismo resultado
+
+La parte pura (`pre-analisis.ts`, `localizar-logotipo.ts`, `pipeline-logotipo.ts`, `trazar.ts`,
+`post-proceso.ts`, `hilos-mapa.ts`, `compuerta-fidelidad.ts`) **no usa `Math.random`** (buscado en
+todo `src/lib`; sólo aparece en comentarios que dicen que no se usa). Los evals usan semilla
+fija. Lo que hoy **NO es determinista**:
+
+1. **Si la red ya cargó o no.** `pre-analisis-navegador.ts` corre sólo el clásico cuando
+   `estadoDelDetector()` ≠ `listo` y el clásico quedó «seguro»; si la red ya estaba lista, corre
+   red + clásico. La misma foto puede salir por dos rutas según cuánto tardó en bajar el `.onnx`.
+2. **Esperas con `Promise.race` + `setTimeout`** (`detector-logotipo-navegador.ts:conEspera`):
+   `ESPERA_DE_CARGA_MS` = 30 000 y `ESPERA_DE_INFERENCIA_MS` = 8 000. Si se agotan, la foto sigue
+   «sin red» (`tiempo-agotado`): el resultado depende de la tablet y de la red.
+3. **El trazador.** Si el WASM de vtracer no carga, `trazar` usa el respaldo imagetracerjs: otro
+   vector. Se declara (`motor`, `motivoDelRespaldo`) pero no se iguala.
+4. **Decodificar y reescalar en canvas** (`drawImage` con `imageSmoothingQuality = "high"`): el
+   remuestreo es del navegador, no del código; dos navegadores pueden dar píxeles distintos.
+   `colorthief.ts` ya declara que el bicúbico de GDI+ del ERP no es el del navegador.
+5. **Caché por `src`** (`CORRIDAS` en `pre-analisis-navegador.ts`, sembrada por `sembrarFoto`):
+   la segunda corrida devuelve la primera, aunque la red haya cargado entre tanto.
+6. **Marcas de tiempo en el resultado:** `vector-por-omision.ts` (`new Date().toISOString()`) y
+   `reconstruir-logotipo.ts` (`fecha`). No cambian píxeles, sí el objeto; cualquier hash del
+   resultado completo cambia. `performance.now()`/`Date.now()` en el resto sólo miden `ms`.
+7. **La reconstrucción por IA del servidor** (§7): proveedor externo, no determinista por
+   naturaleza. Sólo tras `volver-a-tomar` y sólo con «Usar este» del cliente.
+
+**FALTA:** fijar la ruta (esperar siempre la red o nunca, con una versión del modelo anotada) y
+anotar en la bitácora `motor`, ruta del detector y versión de esta lógica, para que «mismo
+resultado» se pueda comprobar.
+
+### 5.2 Color: los hilos se toman de la versión con balance neutral, no de la «bonita»
+
+- Hoy **no hay versión «bonita»**: el pipeline produce una sola imagen. El balance (`hecho`
+  `balance`, `niveles`, `iluminacion`) se aplica en el pre-análisis con la misma ganancia en los
+  tres canales, y todo lo que sigue —incluido el PNG final del que se leen los hilos— sale de
+  esa imagen. En ese sentido **se cumple**.
+- **No se cumple del todo:** (a) la dominante sólo se quita si el soporte es neutro; sobre tela de
+  color no hay balance; (b) `sinReflejo` repinta píxeles antes de leer color; (c) el respaldo de
+  `leerHilosDelLogotipo` cae a `imagenes.original` —la foto sin balance— si el final y el
+  recorte no dieron áreas; (d) `conTexturaDeBordado` (la vista con puntada) es sólo vista y no se
+  usa para hilos: correcto.
+- El emparejamiento a claves IRIS está apagado (catálogo sin RGB), así que la regla hoy sólo
+  afecta a los tonos leídos, no a claves reales.
+
+## 6. Qué se guarda de cada foto y con qué nombre
+
+| Qué                         | Dónde / nombre                                                                                                                                                                                                                                                                                                                       |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| La foto tal como llegó      | `imagenes.original` (data URL) en `LogotipoPreparado`; viaja como `original` (R13) en el ajuste y como `original` en el paquete.                                                                                                                                                                                                     |
+| Recorte / sin fondo / final | `imagenes.recorte`, `imagenes.final` (PNG data URL) en memoria del pedido.                                                                                                                                                                                                                                                           |
+| Vector                      | `logo.svg` (mm) en el paquete; `null` + motivo si la compuerta no lo dejó pasar.                                                                                                                                                                                                                                                     |
+| Paquete de Diseño           | Carpeta `carpetaDelPaquete`: `<CODIGO>_<CLIENTE>_<TECNICA>_<ancho>x<alto>mm`, con `ARCHIVOS_DEL_PAQUETE` (`logo.svg`, `logo.pdf`, `logo.eps`, `logo-planos.png`, `original`, `transformacion.png`, `ficha-logotipo.json`, `hoja-de-arte.pdf`); sin vector, `logo-escalado-NO-VECTORIAL.png`. El nombre sale de datos, no de la hora. |
+| Archivo al ERP              | `nombreDelArchivoDelErp`: `<sucursal>\<clave>.jpg`, 350 px, JPEG 0.92, fondo blanco.                                                                                                                                                                                                                                                 |
+| Bitácora                    | `etapas[]` (id, estado, que, detalle, ms) y `preAnalisis.hecho[]`.                                                                                                                                                                                                                                                                   |
+| Fotos de calibración        | `evals/logos-de-prueba/entrenamiento-herramienta-logo/fotos/` — **fuera del repo** (`.gitignore`); sólo `verdad.json` se versiona.                                                                                                                                                                                                   |
+
+**FALTA:** un identificador estable de la foto (hash de bytes) junto a la versión de esta lógica
+en la bitácora; hoy no hay manera de decir «esta foto ya pasó por v1».
+
+## 7. Fuera del proceso: la reconstrucción por IA
+
+`reconstruir-logotipo.ts:reconstruirSiHaceFalta` → servidor (`src/server/logotipos/`), proveedor
+de imagen externo. Sólo tras `volver-a-tomar`; el resultado vuelve a pasar por
+`normalizarImagen` y por **el mismo pipeline**, con leyenda `ETIQUETA_RECONSTRUIDO`. No es parte
+de los 15 pasos ni del costo cero.
+
+## 8. Historial de calibración
+
+### Verdad (`evals/logos-de-prueba/entrenamiento-herramienta-logo/verdad.json`, 2026-09-29)
+
+7 fotos reales del negocio, caja anotada a ojo (±3 % del lado mayor), giro esperado. Meta
+declarada: de 100 variaciones por foto (WhatsApp, giro ±4°, brillo ±25 %, recorte, reescala,
+PNG/WEBP/HEIC), ≥ 99 bien ajustadas.
+
+| Foto | Qué es                       | Dificultad principal                                  |
+| ---- | ---------------------------- | ----------------------------------------------------- |
+| 01   | Kingston en caja, en la mano | logo chico (36 % del ancho), dedos, reflejo           |
+| 02   | Svetia en bolsa de plástico  | blanco sobre verde, brillos, otros textos de la bolsa |
+| 03   | Kinenergy bordado en mochila | girado ~75°, puntada real, tela negra                 |
+| 04   | Gorila con lentes            | degradados, pelo fino                                 |
+| 05   | Venado con luna              | fondo casi del color de la silueta, marca de agua     |
+| 06   | Burger King                  | huecos de letras, pan crema sobre blanco              |
+| 07   | SUPER COOL!                  | llena la foto, marca de agua repetida                 |
+
+### Rama `origin/wip-entrenamiento-logo` — **NO fusionada**
+
+`git log main..origin/wip-entrenamiento-logo`:
+
+- `63fa3f8` — entrenamiento en curso (NO producción): suavizado de textura, fusión de colores,
+  rescates de localización (tela girada, forma cerrada), penalización por nitidez. Rompe
+  `reglas-vector-preparar-logotipo` y `reglas-detector-logotipo` y trae lecturas de
+  `process.env` de depuración.
+- `8800dcc` — estado al 2026-09-30: nitidez en confianza, rescate de forma cerrada, orla tenue,
+  Lab con luminosidad a medio peso.
+
+Nada de esto está en `main`; los números de §9 son de `main`.
+
+## 9. Casos que fallan hoy
+
+Corrida del 2026-10-02 sobre `main`, sólo las fotos originales (sin variaciones):
+`ENTRENAMIENTO_N=0 npx tsx evals/datos/reglas-vector-entrenamiento.ts` (criterio: IoU ≥ 0.85,
+cobertura ≥ 0.97, giro ±8°).
+
+| Foto | Estado | IoU  | Cobertura | Giro (res/ver) | Resultado                      |
+| ---- | ------ | ---- | --------- | -------------- | ------------------------------ |
+| 01   | listo  | 0.81 | 0.98      | 0 / 0          | FALLA (caja holgada)           |
+| 02   | listo  | 0.30 | 0.30      | −2 / 0         | FALLA (otra marca de la bolsa) |
+| 03   | listo  | 0.08 | 1.00      | −37 / 75       | FALLA (caja enorme, giro mal)  |
+| 04   | listo  | 0.98 | 1.00      | 0 / 0          | ok                             |
+| 05   | listo  | 0.98 | 1.00      | 0 / 0          | ok                             |
+| 06   | listo  | 0.95 | 1.00      | 0 / 0          | ok                             |
+| 07   | listo  | 0.02 | 0.02      | 0 / 0          | FALLA (sólo un pedazo)         |
+
+**4 de 7 fallan, y las 4 salen `listo`**: el sistema no sabe que se equivocó. Ése es el hueco más
+grave de v1 (pasos 3, 4 y 6). Las variaciones (meta 99/100) no se corrieron en esta versión.

@@ -16,6 +16,8 @@ import "./automatico.css";
 import "../logotipo-tela.css";
 import { ETIQUETA_RECONSTRUIDO } from "@/lib/vector/reconstruir-logotipo";
 import type { EtapaAutomatica, IdEtapaAutomatica } from "./tipos";
+import { AsiLoHice } from "../AsiLoHice";
+import type { PasoDeLaCorrida } from "../asi-lo-hice";
 
 export type HiloDelResultado = { nombre: string; clave: string; hex: string };
 
@@ -56,6 +58,8 @@ export type PropsResultadoDelLogotipo = {
   notaReconstruccion?: string;
   /** El arte que se enseña lo reconstruyó un modelo (ya aceptado): se dice. */
   reconstruidoPorIA?: boolean;
+  /** «Así lo hice»: la corrida real de esta foto, paso por paso. */
+  corrida?: PasoDeLaCorrida[];
 };
 
 const QUE_HIZO: Record<IdEtapaAutomatica, string> = {
@@ -412,6 +416,8 @@ export function ResultadoDelLogotipo(p: PropsResultadoDelLogotipo) {
           </button>
         )}
       </div>
+
+      {p.corrida && p.corrida.length > 0 && <AsiLoHice pasos={p.corrida} />}
     </section>
   );
 }
