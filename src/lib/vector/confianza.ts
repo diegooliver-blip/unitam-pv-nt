@@ -108,6 +108,12 @@ export const AREA_MINIMA_DE_PIEZA = 0.0005;
 /** Un píxel del original más lejos que esto de todo color del vector no está
  *  representado por ninguno. */
 export const DISTANCIA_SIN_COLOR = 60;
+/** Debajo de esta nitidez (`nitidezDe`) la foto está demasiado desenfocada
+ *  para confiar en el vector: tope en "baja". Medido 2026-09-30 sobre
+ *  reglas-vector-confianza: la foto útil más borrosa («foto:borrosa») da 0.21,
+ *  las demás fotos 0.38–0.73, el arte digital 0.8–1; la «muy borrosa» que el
+ *  pre-análisis rechaza da 0.12. 0.16 queda en medio de 0.12 y 0.21. */
+export const NITIDEZ_MINIMA = 0.16;
 
 /* ── 3. Etiquetas por color ─────────────────────────────────────────────── */
 
@@ -410,6 +416,48 @@ const SIN_VECTOR = (motivo: string, fidelidad: Fidelidad): ConfianzaDelVectoriza
   },
 });
 
+/* ── Nitidez de la foto de entrada ─────────────────────────────────────────
+ *
+ * UNA FOTO MUY BORROSA NO DA UN VECTOR CONFIABLE, aunque el aplanado de
+ * textura (`suavizado.ts`) lo deje limpio. La confianza compara el vector
+ * contra la foto; si la foto ya perdió las letras, el vector que también las
+ * perdió "coincide" y salía al 100 % (reglas-vector-confianza, caso «foto muy
+ * borrosa, sin pre-análisis», 2026-09-30). Aquí se mide la nitidez del recorte
+ * ORIGINAL, sin suavizar: el escalón de luz más empinado entre dos píxeles
+ * vecinos (percentil 99.5) dividido entre el contraste del recorte (p98 − p2).
+ * Una orilla nítida sube casi todo el contraste en uno o dos píxeles; una
+ * desenfocada lo reparte en muchos. Es adimensional: no depende del tamaño ni
+ * del contraste de la foto. */
+export function nitidezDe(img: ImagenComparable): number {
+  const { data, width: W, height: H } = img;
+  const L = new Float32Array(W * H);
+  for (let p = 0; p < W * H; p += 1)
+    L[p] = 0.299 * data[p * 4]! + 0.587 * data[p * 4 + 1]! + 0.114 * data[p * 4 + 2]!;
+  const hl = new Uint32Array(256);
+  const hg = new Uint32Array(256);
+  let n = 0;
+  for (let y = 0; y < H; y += 1)
+    for (let x = 0; x < W; x += 1) {
+      const p = y * W + x;
+      hl[Math.min(255, Math.round(L[p]!))]! += 1;
+      if (x + 1 >= W || y + 1 >= H) continue;
+      const g = Math.max(Math.abs(L[p + 1]! - L[p]!), Math.abs(L[p + W]! - L[p]!));
+      hg[Math.min(255, Math.round(g))]! += 1;
+      n += 1;
+    }
+  const pct = (h: Uint32Array, total: number, q: number) => {
+    let a = 0;
+    for (let i = 0; i < 256; i += 1) {
+      a += h[i]!;
+      if (a >= q * total) return i;
+    }
+    return 255;
+  };
+  const contraste = pct(hl, W * H, 0.98) - pct(hl, W * H, 0.02);
+  if (n === 0 || contraste < 16) return 1;
+  return Math.min(1, pct(hg, n, 0.995) / contraste);
+}
+
 /** LA CONFIANZA DEL VECTORIZADO. */
 export function medirConfianzaDelVectorizado(e: EntradaDeConfianza): ConfianzaDelVectorizado {
   const { compilado } = e;
@@ -433,6 +481,7 @@ export function medirConfianzaDelVectorizado(e: EntradaDeConfianza): ConfianzaDe
 
   /* Los dos lados, alineados sobre la caja del arte. */
   const original = recortar(e.original, x0, y0, ancho, alto);
+  const nitidez = nitidezDe(original);
   let mascara: Mascara | undefined;
   if (compilado.mascara) {
     mascara = new Array<boolean>(ancho * alto);
@@ -598,9 +647,16 @@ export function medirConfianzaDelVectorizado(e: EntradaDeConfianza): ConfianzaDe
   if (perdidos.length > 0 || fraccionSinColor > 0.1)
     confianza = Math.min(confianza, TOPE_SI_FALTA_UN_COLOR);
   if (fidelidad.veredicto === "descartado") confianza = Math.min(confianza, CONFIANZA_MEDIA - 0.01);
+  /* Foto desenfocada: el vector puede coincidir con ella y aun así no ser el
+   * logotipo. Ver `nitidezDe` y `NITIDEZ_MINIMA`. */
+  if (nitidez < NITIDEZ_MINIMA) confianza = Math.min(confianza, CONFIANZA_MEDIA - 0.01);
   confianza = acotar01(confianza);
 
   const motivos: string[] = [];
+  if (nitidez < NITIDEZ_MINIMA)
+    motivos.push(
+      `La foto está desenfocada (nitidez ${nitidez.toFixed(2)}, mínimo ${NITIDEZ_MINIMA}): el vector copia la foto, no necesariamente el logotipo. Pide una foto enfocada o que Diseño lo revise.`,
+    );
   if (peor !== null && sColor < 0.85)
     motivos.push(`El color que peor coincide traslapa ${pct(peor)} con el original.`);
   if (sPixeles < 0.85)
