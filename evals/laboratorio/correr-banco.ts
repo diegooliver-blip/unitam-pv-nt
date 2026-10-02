@@ -28,7 +28,7 @@ import {
 } from "@/lib/vector/detector-logotipo";
 import type { ImagenRgba } from "@/lib/vector/pre-analisis";
 import { type CasoDelBanco, type Caja4, iouCaja, leerMascara } from "./comun";
-import * as M from "./metas";
+import { type Resultado, calcular, resumenMd } from "./metricas";
 
 const AQUI = dirname(fileURLToPath(import.meta.url));
 const RESULTADOS = join(AQUI, "resultados");
@@ -45,14 +45,7 @@ const SPLIT = arg("split");
 const REPS = Number(arg("repeticiones") ?? 2);
 const SOLO = arg("solo");
 
-type Resultado = {
-  id: string; split: string; categoria: string; tipo: string;
-  hayLogoRef: boolean; nLogosRef: number; nColoresRef: number | null;
-  hayLogo: boolean; nLogos: number; caja: Caja4 | null;
-  iouCaja: number | null; iouMascara: number | null; motivoSinIouMascara: string | null;
-  nColores: number | null; estado: string; detector: string;
-  ms: number; sha256: string[]; determinista: boolean; fallo: string | null;
-};
+
 
 async function aRgba(ruta: string): Promise<ImagenRgba> {
   const { data, info } = await sharp(ruta).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
@@ -82,11 +75,14 @@ async function una(foto: ImagenRgba) {
   /* nLogos: con la red, sus cajas que guían (score ≥ SCORE_PARA_GUIAR); sin
    * red, el pipeline sólo sabe de uno. Así lo dice el resultado. */
   const nLogos = !hayLogo ? 0 : loc.deteccion.detector === "red" ? Math.max(1, loc.deteccion.cajas.filter((d) => d.score >= SCORE_PARA_GUIAR).length) : 1;
+  /* Todas las cajas que guían (para el recall en varios logos); sin red, la única. */
+  const guias = loc.deteccion.detector === "red" ? loc.deteccion.cajas.filter((d) => d.score >= SCORE_PARA_GUIAR) : [];
+  const cajas: Caja4[] = !hayLogo ? [] : guias.length ? guias.map((d) => [d.caja.x, d.caja.y, d.caja.x + d.caja.ancho, d.caja.y + d.caja.alto] as Caja4) : [caja!];
   const nColores = r.compilado?.resultado?.capas.length ?? null;
   const huella = createHash("sha256")
     .update(JSON.stringify({ caja, estado: r.estado, svg: r.svg, hayLogo, nLogos }))
     .digest("hex");
-  return { loc, r, caja, hayLogo, nLogos, nColores, huella };
+  return { loc, r, caja, cajas, hayLogo, nLogos, nColores, huella };
 }
 
 /** La máscara del vector llevada a la foto. Sólo se puede cuando el
@@ -145,8 +141,9 @@ async function correrCaso(c: CasoDelBanco): Promise<Resultado> {
       } else motivo = pm.motivo;
     }
     return {
-      ...base, hayLogo: x.hayLogo, nLogos: x.nLogos, caja: x.caja,
-      iouCaja: c.ref.caja ? (x.caja ? iouCaja(x.caja, c.ref.caja) : 0) : null,
+      ...base, hayLogo: x.hayLogo, nLogos: x.nLogos, caja: x.caja, cajas: x.cajas,
+      /* crudo y viejo (envolvente); el resumen recalcula con metricas.ts */
+      iouCaja: c.ref.caja ? (x.hayLogo && x.caja ? iouCaja(x.caja, c.ref.caja) : 0) : null,
       iouMascara, motivoSinIouMascara: motivo, nColores: x.nColores, estado: x.r.estado,
       detector: `${x.loc.deteccion.detector}/${x.loc.deteccion.score?.toFixed(2) ?? "-"}`,
       ms: Math.round(ms), sha256: shas, determinista: shas.every((s) => s === shas[0]), fallo: null,
@@ -160,60 +157,24 @@ async function correrCaso(c: CasoDelBanco): Promise<Resultado> {
   }
 }
 
-const pct = (a: number, b: number) => (b ? a / b : NaN);
-const f = (x: number) => (Number.isNaN(x) ? "—" : `${(x * 100).toFixed(1)} %`);
-
-function resumir() {
+/** Junta los shards y resume con las definiciones de metricas.ts. */
+function leerFilas(etiqueta: string): Resultado[] {
   const filas: Resultado[] = [];
   const vistos = new Set<string>();
-  for (const a of readdirSync(RESULTADOS).filter((n) => n.startsWith(`${ETIQUETA}.shard-`) && n.endsWith(".jsonl")))
+  for (const a of readdirSync(RESULTADOS).filter((n) => n.startsWith(`${etiqueta}.shard-`) && n.endsWith(".jsonl")))
     for (const l of readFileSync(join(RESULTADOS, a), "utf8").split("\n").filter(Boolean)) {
       const r = JSON.parse(l) as Resultado;
       if (!vistos.has(r.id)) { vistos.add(r.id); filas.push(r); }
     }
+  return filas;
+}
+function resumir() {
   const banco = JSON.parse(readFileSync(join(AQUI, "banco.json"), "utf8")) as { casos: CasoDelBanco[] };
-  const total = banco.casos.filter((c) => !SPLIT || c.split === SPLIT).length;
-  const ok = filas.filter((r) => !r.fallo);
-  const sinLogo = ok.filter((r) => !r.hayLogoRef);
-  const conCaja = ok.filter((r) => r.iouCaja !== null);
-  const conMasc = ok.filter((r) => r.iouMascara !== null);
-  const conCol = ok.filter((r) => r.nColoresRef !== null);
-  const tiempos = ok.map((r) => r.ms).sort((a, b) => a - b);
-  const p95 = tiempos.length ? tiempos[Math.min(tiempos.length - 1, Math.floor(tiempos.length * 0.95))]! : NaN;
-  const med = tiempos.length ? tiempos[tiempos.length >> 1]! : NaN;
-  const m = {
-    hayLogo: pct(ok.filter((r) => r.hayLogo === r.hayLogoRef).length, ok.length),
-    inventadosEnSinLogo: sinLogo.filter((r) => r.hayLogo).length,
-    iouCaja: pct(conCaja.filter((r) => r.iouCaja! >= M.IOU_CAJA_ACIERTO).length, conCaja.length),
-    iouMascara: pct(conMasc.filter((r) => r.iouMascara! >= M.IOU_MASCARA_ACIERTO).length, conMasc.length),
-    nColores: pct(conCol.filter((r) => r.nColores === r.nColoresRef).length, conCol.length),
-    determinismo: pct(ok.filter((r) => r.determinista).length, ok.length),
-    p95Ms: p95, medianaMs: med,
-  };
-  const metas = [
-    ["hayLogo correcto", f(m.hayLogo), `≥ ${M.META_HAY_LOGO * 100} %`, m.hayLogo >= M.META_HAY_LOGO],
-    ["inventados en sin-logo", `${m.inventadosEnSinLogo} de ${sinLogo.length}`, `${M.META_INVENTADOS_EN_SIN_LOGO}`, m.inventadosEnSinLogo <= M.META_INVENTADOS_EN_SIN_LOGO],
-    [`IoU caja ≥ ${M.IOU_CAJA_ACIERTO}`, `${f(m.iouCaja)} (n=${conCaja.length})`, `≥ ${M.META_IOU_CAJA * 100} %`, m.iouCaja >= M.META_IOU_CAJA],
-    [`IoU máscara ≥ ${M.IOU_MASCARA_ACIERTO}`, `${f(m.iouMascara)} (n=${conMasc.length})`, `≥ ${M.META_IOU_MASCARA * 100} %`, m.iouMascara >= M.META_IOU_MASCARA],
-    ["nColores correcto", `${f(m.nColores)} (n=${conCol.length})`, `≥ ${M.META_N_COLORES * 100} %`, m.nColores >= M.META_N_COLORES],
-    ["determinismo", f(m.determinismo), "100 %", m.determinismo >= M.META_DETERMINISMO],
-    ["p95 por caso", `${(p95 / 1000).toFixed(1)} s (mediana ${(med / 1000).toFixed(1)} s)`, `≤ ${M.META_P95_MS / 1000} s`, p95 <= M.META_P95_MS],
-    ["texto", "HUECO DECLARADO: sin OCR en el repo", "—", null],
-  ] as const;
-  const porCat = [...new Set(ok.map((r) => r.categoria))].map((c) => {
-    const g = ok.filter((r) => r.categoria === c);
-    const gc = g.filter((r) => r.iouCaja !== null);
-    return `| ${c} | ${g.length} | ${f(pct(g.filter((r) => r.hayLogo === r.hayLogoRef).length, g.length))} | ${f(pct(gc.filter((r) => r.iouCaja! >= M.IOU_CAJA_ACIERTO).length, gc.length))} |`;
-  });
-  const md = [
-    `# Laboratorio · ${ETIQUETA}`, "",
-    `Casos medidos: ${filas.length} de ${total}${filas.length < total ? " (CORRIDA PARCIAL)" : ""}; fallos del pipeline: ${filas.length - ok.length}.`, "",
-    "| métrica | medido | meta | cumple |", "|---|---|---|---|",
-    ...metas.map(([a, b, c, d]) => `| ${a} | ${b} | ${c} | ${d === null ? "—" : d ? "sí" : "NO"} |`), "",
-    "| categoría | n | hayLogo | IoU caja ≥ 0.85 |", "|---|---|---|---|", ...porCat, "",
-    `Máscara sin medir (motivo): ${Object.entries(ok.filter((r) => r.iouMascara === null && r.motivoSinIouMascara).reduce<Record<string, number>>((a, r) => ((a[r.motivoSinIouMascara!] = (a[r.motivoSinIouMascara!] ?? 0) + 1), a), {})).map(([k, v]) => `${k}: ${v}`).join("; ")}`,
-  ].join("\n");
-  writeFileSync(join(RESULTADOS, `${ETIQUETA}.json`), `${JSON.stringify({ etiqueta: ETIQUETA, medidos: filas.length, total, metricas: m, casos: filas }, null, 1)}\n`);
+  const casos = banco.casos.filter((c) => !SPLIT || c.split === SPLIT);
+  const filas = leerFilas(ETIQUETA).filter((r) => casos.some((c) => c.id === r.id));
+  const m = calcular(filas, casos);
+  const md = resumenMd(ETIQUETA, m, casos.length);
+  writeFileSync(join(RESULTADOS, `${ETIQUETA}.json`), `${JSON.stringify({ etiqueta: ETIQUETA, medidos: filas.length, total: casos.length, metricas: m, casos: filas }, null, 1)}\n`);
   writeFileSync(join(RESULTADOS, `${ETIQUETA}.md`), `${md}\n`);
   console.log(md);
 }

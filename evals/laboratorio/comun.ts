@@ -41,6 +41,11 @@ export type CasoDelBanco = {
     nLogos: number;
     /** Envolvente de todos los logotipos; null si no hay. */
     caja: Caja4 | null;
+    /** COTA INFERIOR de la caja (generar-banco.ts:cotaInferior, supuesto: el logo llena su elipse inscrita). Igual a `caja`
+     *  cuando la referencia es ajustada (originales, sintéticos); más chica en
+     *  rotadas y en perspectiva, donde `caja` es sólo la cota superior. Puede
+     *  faltar en bancos viejos (entonces se usa `caja`). */
+    cajaMin?: Caja4 | null;
     cajas: Caja4[];
     nColores: number | null;
     /** null = no se sabe (no se inventa). */

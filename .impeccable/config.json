@@ -1,7 +1,10 @@
 {
   "detector": {
     "ignoreRules": [],
-    "ignoreFiles": [],
+    "ignoreFiles": [
+      "evals/laboratorio/generar-banco.ts",
+      "evals/laboratorio/**"
+    ],
     "ignoreValues": [
       {
         "rule": "bounce-easing",

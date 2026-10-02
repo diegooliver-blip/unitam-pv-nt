@@ -1,6 +1,6 @@
 /* LABORATORIO · el banco de pruebas del pipeline foto → logotipo.
  *
- *   npx tsx evals/laboratorio/generar-banco.ts
+ *   npx tsx evals/laboratorio/generar-banco.ts [--salida <carpeta temporal>]
  *
  * Determinista: semilla fija; mismo comando = mismos bytes (cada caso guarda
  * su sha256 en `banco.json`). Las imágenes van a `banco/` (fuera de git, se
@@ -48,7 +48,12 @@ import {
 const AQUI = dirname(fileURLToPath(import.meta.url));
 const LOGOS = join(AQUI, "..", "logos-de-prueba");
 const ENTRENA = join(LOGOS, "entrenamiento-herramienta-logo");
-const BANCO = join(AQUI, "banco");
+/* `--salida <dir>` escribe imágenes y banco.json en otra carpeta (para
+ * comprobar la reproducibilidad sin pisar el banco que otros están corriendo).
+ * Las rutas DENTRO de banco.json no cambian: siguen siendo `banco/<id>.jpg`. */
+const iSalida = process.argv.indexOf("--salida");
+const SALIDA = iSalida < 0 ? AQUI : process.argv[iSalida + 1]!;
+const BANCO = join(SALIDA, "banco");
 const SEMILLA = 0x1ab0_2026;
 mkdirSync(BANCO, { recursive: true });
 
@@ -198,13 +203,33 @@ const VARIANTES: Record<string, Hacer> = {
   },
 };
 
+/** Marca en la máscara de la caja (bit 2) la ELIPSE inscrita; el interior es 1.
+ *  Viaja con la misma deformación que la foto (deformarMascara copia el valor). */
+function marcarElipse(m: Mask, c: Caja4) {
+  const cx = (c[0] + c[2]) / 2, cy = (c[1] + c[3]) / 2, rx = (c[2] - c[0]) / 2, ry = (c[3] - c[1]) / 2;
+  for (let y = Math.max(0, c[1]); y < Math.min(m.h, c[3]); y += 1)
+    for (let x = Math.max(0, c[0]); x < Math.min(m.w, c[2]); x += 1)
+      if (((x + 0.5 - cx) / rx) ** 2 + ((y + 0.5 - cy) / ry) ** 2 <= 1) m.m[y * m.w + x] = 3;
+}
+/** COTA INFERIOR de la caja del logotipo tras la deformación (`cajaMin`).
+ *  Por qué: tras rotar o poner en perspectiva, la envolvente de la caja
+ *  deformada (`caja`) es sólo la COTA SUPERIOR; un logotipo redondo girado 45°
+ *  ocupa ~70 % de ella y el IoU tenía techo de ~0.65 aunque el pipeline
+ *  acertara exacto (var-06-rotada-1). La cota estricta (un punto de cada lado)
+ *  degenera a un punto con 45°, así que se usa un SUPUESTO DECLARADO: el
+ *  logotipo llena al menos la elipse inscrita en su caja ajustada. La caja
+ *  real queda en [cajaMin, caja]; sin deformación ambas coinciden (±1 px). */
+function cotaInferior(m: Mask): Caja4 | null {
+  return cajaDeMascara({ ...m, m: m.m.map((v) => (v & 2 ? 1 : 0)) });
+}
+
 const fotosPresentes = verdades.every((v) => existsSync(join(ENTRENA, "fotos", v.archivo)));
 if (!fotosPresentes) console.log("  AVISO  sin las 7 fotos del negocio: se omiten validación y variantes.");
 else
   for (const v of verdades) {
     const id = v.archivo.replace(/\.\w+$/, "");
     const tipo = TIPO_DE_FOTO[v.archivo]!;
-    const ref = { hayLogo: true, nLogos: 1, caja: v.caja, cajas: [v.caja], nColores: v.colores.length, texto: null };
+    const ref = { hayLogo: true, nLogos: 1, caja: v.caja, cajaMin: v.caja, cajas: [v.caja], nColores: v.colores.length, texto: null };
     const ruta = join(ENTRENA, "fotos", v.archivo);
     casos.push({
       id: `val-${id}`, split: "validacion", categoria: "original", tipo,
@@ -213,6 +238,7 @@ else
     });
     const img = await leerImg(ruta);
     const cajaM = mascaraDeCaja(img.w, img.h, v.caja);
+    marcarElipse(cajaM, v.caja);
     let k = 0;
     for (const [nombre, hacer] of Object.entries(VARIANTES))
       for (const nivel of [0, 1]) {
@@ -221,7 +247,7 @@ else
         const c = cajaDeMascara(r.caja);
         await guardar({
           id: `var-${id}-${nombre}-${nivel}`, split: "calibracion", categoria: "variante", tipo,
-          ref: { ...ref, caja: c, cajas: c ? [c] : [] }, que: r.que,
+          ref: { ...ref, caja: c, cajaMin: cotaInferior(r.caja), cajas: c ? [c] : [] }, que: r.que,
         }, r.img, null, r.q ?? 88);
       }
     console.log(`  ${id}: original + ${k} variantes`);
@@ -382,7 +408,7 @@ for (const [i, l] of logos.entries())
     const c = cajaDeMascara(mask)!;
     await guardar({
       id: `sin-${l.id}-${tipo}`, split: "calibracion", categoria: "sintetico", tipo,
-      ref: { hayLogo: true, nLogos: 1, caja: c, cajas: [c], nColores: l.colores, texto: l.texto },
+      ref: { hayLogo: true, nLogos: 1, caja: c, cajaMin: c, cajas: [c], nColores: l.colores, texto: l.texto },
       que: `${l.id} ${ancho}px sobre ${tipo}`,
     }, await terminar(img, rnd), mask);
     n += 1;
@@ -408,7 +434,7 @@ for (let i = 0; i < 28; i += 1) {
   img = await terminar(img, rnd);
   await guardar({
     id: `nada-${String(i).padStart(2, "0")}`, split: "calibracion", categoria: "sin-logo", tipo: "sin-logo",
-    ref: { hayLogo: false, nLogos: 0, caja: null, cajas: [], nColores: null, texto: null }, que,
+    ref: { hayLogo: false, nLogos: 0, caja: null, cajaMin: null, cajas: [], nColores: null, texto: null }, que,
   }, img, null);
   s += 1;
 }
@@ -441,7 +467,7 @@ for (let i = 0; i < 22; i += 1) {
   const env = cajaDeMascara(mask)!;
   await guardar({
     id: `varios-${String(i).padStart(2, "0")}`, split: "calibracion", categoria: "varios", tipo: "varias-marcas",
-    ref: { hayLogo: true, nLogos: k, caja: env, cajas, nColores: null, texto: null },
+    ref: { hayLogo: true, nLogos: k, caja: env, cajaMin: env, cajas, nColores: null, texto: null },
     que: `${k} logotipos (${usados.join(", ")}) sobre ${tipo}`,
   }, await terminar(img, rnd), mask);
   v += 1;
@@ -454,7 +480,7 @@ const conteo = {
   porTipo: Object.fromEntries(TIPOS.map((t) => [t, casos.filter((c) => c.tipo === t).length])),
 };
 writeFileSync(
-  join(AQUI, "banco.json"),
+  join(SALIDA, "banco.json"),
   `${JSON.stringify({ _que_es: "Banco del laboratorio foto→logotipo. Lo escribe generar-banco.ts (semilla fija). Sin imágenes: las fotos viven en banco/ (fuera de git) y las 7 del negocio en su carpeta fuera del repo.", semilla: SEMILLA, total: casos.length, conteo, casos }, null, 1)}\n`,
 );
 console.log(`\nBANCO: ${casos.length} casos`, JSON.stringify(conteo));

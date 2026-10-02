@@ -20,3 +20,25 @@ export const META_P95_MS = 20_000;
  *  referencia cuando se sabe, pero el pipeline no lee texto y no se inventa
  *  una métrica. Se mide cuando exista el lector. */
 export const META_TEXTO: null = null;
+/** Varios logos: IoU con el que una caja del pipeline cuenta como «encontró ese logotipo». */
+export const IOU_EMPAREJAR = 0.5;
+
+/* ── TOLERANCIAS del juez (juez.ts). Un candidato se RECHAZA si rompe una. ── */
+/** Caída máxima de una métrica global (tasa), en puntos porcentuales. */
+export const TOL_CAIDA_GLOBAL_PP = 1;
+/** Caída máxima de una métrica dentro de una categoría o un tipo, en pp. Con
+ *  grupos chicos (n=7) un solo caso ya la rompe: es a propósito, el pipeline
+ *  es determinista y todo cambio es real. */
+export const TOL_CAIDA_GRUPO_PP = 3;
+/** El p95 del tiempo por caso puede subir a lo más esta fracción (0.2 = +20 %). */
+export const TOL_SUBIDA_P95 = 0.2;
+/** Logotipos inventados en sin-logo: cuántos más que la base se toleran. */
+export const TOL_INVENTADOS_EXTRA = 0;
+/** El determinismo no puede bajar NADA (tolerancia 0 pp). */
+export const TOL_CAIDA_DETERMINISMO_PP = 0;
+/** Validación: ningún chequeo (hayLogo, caja, nColores) de las 7 fotos del
+ *  negocio que pasaba en la base puede dejar de pasar. */
+export const VALIDACION_SIN_REGRESION = true;
+/** Con --objetivo, la métrica objetivo debe mejorar al menos esto (pp; para
+ *  p95, fracción de baja; para inventados, casos). */
+export const MEJORA_MINIMA_OBJETIVO_PP = 0.1;
