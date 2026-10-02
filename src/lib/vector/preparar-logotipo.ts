@@ -51,6 +51,8 @@ import { medirFidelidad } from "@/lib/compuerta-fidelidad";
 import type { Fidelidad } from "@/lib/arte-vectorial";
 import { conTexturaDeBordado } from "@/lib/logo-imagen";
 import type { MapaDeHilos } from "@/lib/hilos-mapa";
+import { LOGICA_DE_FOTOS_VERSION, type SelloDeLaLogica } from "@/lib/vector/logica-de-fotos";
+import { sha256Hex } from "@/lib/evidencia-preview";
 
 export { precargarDetector, estadoDelDetector, MOTIVO_PDF };
 
@@ -95,6 +97,9 @@ export type LogotipoPreparado = LogotipoEnPixeles & {
   fidelidad: Fidelidad | null;
   /** El vector pasó la compuerta y se puede ofrecer. */
   vectorOfrecible: boolean;
+  /** Versión de la lógica de fotos, sha256 de la entrada y ruta (detector +
+   *  motor del trazo). Ver `conocimiento/logotipo/10-…` §5.1. */
+  logica: SelloDeLaLogica;
   medicion: {
     preAnalisis: FotoPreparada["medicion"];
     detector: FotoPreparada["medicionDelDetector"];
@@ -341,6 +346,11 @@ export async function prepararLogotipoCon(
     svgUrl,
     fidelidad,
     vectorOfrecible,
+    logica: {
+      version: LOGICA_DE_FOTOS_VERSION,
+      huellaDeEntrada: foto.logica?.huellaDeEntrada ?? (await sha256Hex(src)).hex,
+      ruta: `${foto.logica?.ruta ?? (foto.deteccion.motivo ? `clasico:${foto.deteccion.motivo}` : "red")}+${px.compilado?.motor ?? "sin-trazo"}`,
+    },
     medicion: {
       preAnalisis: foto.medicion,
       detector: foto.medicionDelDetector,
@@ -378,7 +388,7 @@ export async function ajustarParaElErpDesde(
   const final = logotipo.imagenes.final;
   if (logotipo.estado === "volver-a-tomar" || !final || !logotipo.alContorno) return null;
   const pa = logotipo.preAnalisis;
-  sembrarFoto(final, {
+  await sembrarFoto(final, {
     src: final,
     preAnalisis: {
       ...pa,
@@ -396,6 +406,10 @@ export async function ajustarParaElErpDesde(
       msInferencia: 0,
       creditos: 0,
       dolares: 0,
+    },
+    logica: {
+      ...logotipo.logica,
+      ruta: logotipo.logica.ruta.split("+")[0] ?? logotipo.logica.ruta,
     },
   });
   const { ajustarLogotipo } = await import("@/lib/logo-imagen");

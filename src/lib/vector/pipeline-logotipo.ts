@@ -399,14 +399,23 @@ export function* etapasDelPipeline(
   }
   const r = compilado?.resultado ?? null;
   const colores = r?.capas.length ?? 0;
+  /* EL RESPALDO DEL TRAZO SE DICE EN LA LÍNEA DE MOSTRADOR (v2 de la lógica
+   * de fotos): vtracer se espera antes de trazar; si de verdad no cargó, el
+   * vector es de otro motor y la pantalla lo nombra, no sólo la bitácora. */
+  const respaldo =
+    compilado?.motor === "imagetracerjs-respaldo"
+      ? `Trazo con el motor de respaldo: ${compilado.motivoDelRespaldo ?? "vtracer no cargó"}. `
+      : "";
   yield termina(
     {
       id: "vectorizar",
       estado: r ? "hecha" : "fallo",
       que: r
-        ? `Vector listo: ${colores} ${colores === 1 ? "color" : "colores"}.`
+        ? respaldo
+          ? `Vector de respaldo (vtracer no cargó): ${colores} ${colores === 1 ? "color" : "colores"}.`
+          : `Vector listo: ${colores} ${colores === 1 ? "color" : "colores"}.`
         : "No se pudo trazar: se entrega el PNG, marcado.",
-      detalle: r ? compilado!.motivo : (motivoSinVector ?? "No se pudo vectorizar."),
+      detalle: respaldo + (r ? compilado!.motivo : (motivoSinVector ?? "No se pudo vectorizar.")),
       ms: ahora() - t,
     },
     r ? { svg: r.svg } : {},

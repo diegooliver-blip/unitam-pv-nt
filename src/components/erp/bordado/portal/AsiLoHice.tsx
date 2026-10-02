@@ -3,8 +3,8 @@
  *
  * Recorre la corrida REAL (`asi-lo-hice.ts`): las imágenes que el pipeline
  * produjo, la caja de la detección con su seguridad, el contorno del vector
- * dibujándose y los puntos del trazo apareciendo uno a uno hasta cerrar la
- * curva. Un paso sin imagen lo dice («sin imagen todavía»). Se navega a mano
+ * dibujándose y los puntos del trazo apareciendo uno a uno, unidos por la
+ * curva real del SVG (con sus puntos de control), hasta cerrarla. Un paso sin imagen lo dice («sin imagen todavía»). Se navega a mano
  * (atrás, adelante, tocar un paso) o se reproduce solo. Con
  * `prefers-reduced-motion` no hay animación: todo aparece de una vez. */
 
@@ -12,7 +12,7 @@ import { useEffect, useMemo, useState } from "react";
 import { ChevronLeft, ChevronRight, ImageOff, Pause, Play } from "lucide-react";
 import { AntesYDespues } from "./AntesYDespues";
 import { DAMERO } from "./estilos";
-import type { PasoDeLaCorrida, SvgEnPuntos } from "./asi-lo-hice";
+import type { ContornoTrazado, PasoDeLaCorrida, SvgEnPuntos } from "./asi-lo-hice";
 import "./asi-lo-hice.css";
 
 const DURACION: Record<string, number> = { contorno: 3200, puntos: 4600 };
@@ -236,17 +236,21 @@ function Contorno({ svg }: { svg: SvgEnPuntos }) {
   );
 }
 
-/** EL RECORTE POR PUNTOS: los vértices reales del trazo, uno a uno; cada
- *  contorno se cierra cuando llega su último punto, y al final entra el
- *  relleno de su color. */
+/** EL RECORTE POR PUNTOS: los vértices reales del trazo, uno a uno, unidos
+ *  por la CURVA REAL del SVG (sus `C`/`Q`/`A`), no por rectas: una recta entre
+ *  dos vértices de una curva se mete dentro del borde. El contorno crece tramo
+ *  a tramo y, mientras crece, el tramo nuevo enseña sus puntos de control
+ *  (cuadritos con su asa). Cada contorno se cierra cuando llega su último
+ *  punto, y al final entra el relleno de su color. Con
+ *  `prefers-reduced-motion`, todo aparece de una vez y sin asas. */
 function Puntos({ svg }: { svg: SvgEnPuntos }) {
   const planos = useMemo(() => {
     let base = 0;
-    const out: { hex: string; puntos: { x: number; y: number }[]; desde: number }[] = [];
+    const out: { hex: string; trazo: ContornoTrazado; desde: number }[] = [];
     for (const c of svg.capas)
-      for (const p of c.contornos) {
-        out.push({ hex: c.hex, puntos: p, desde: base });
-        base += p.length;
+      for (const t of c.trazos) {
+        out.push({ hex: c.hex, trazo: t, desde: base });
+        base += t.tramos.length + 1;
       }
     return out;
   }, [svg]);
@@ -271,6 +275,10 @@ function Puntos({ svg }: { svg: SvgEnPuntos }) {
 
   const r = Math.max(svg.ancho, svg.alto) / 160;
   const completo = cuantos >= total;
+  const curvos = useMemo(
+    () => planos.reduce((n, p) => n + p.trazo.tramos.filter((t) => t.d[0] !== "L").length, 0),
+    [planos],
+  );
 
   return (
     <div className={MARCO}>
@@ -278,6 +286,7 @@ function Puntos({ svg }: { svg: SvgEnPuntos }) {
         data-testid="asi-puntos"
         data-puntos-pintados={cuantos}
         data-puntos-total={total}
+        data-tramos-curvos={curvos}
         viewBox={`${-r * 2} ${-r * 2} ${svg.ancho + r * 4} ${svg.alto + r * 4}`}
         className="p-4 text-azure"
         style={{ height: "100%", width: "100%" }}
@@ -294,31 +303,61 @@ function Puntos({ svg }: { svg: SvgEnPuntos }) {
             />
           ))}
         {planos.map((c, n) => {
-          const visibles = Math.max(0, Math.min(c.puntos.length, cuantos - c.desde));
+          const { inicio, tramos } = c.trazo;
+          const visibles = Math.max(0, Math.min(tramos.length + 1, cuantos - c.desde));
           if (!visibles) return null;
-          const pts = c.puntos.slice(0, visibles);
-          const cerrado = visibles === c.puntos.length;
-          const lista = pts.map((p) => `${p.x},${p.y}`).join(" ");
+          const hechos = tramos.slice(0, visibles - 1);
+          const cerrado = visibles === tramos.length + 1;
+          const d = `M${inicio.x} ${inicio.y} ${hechos.map((t) => t.d).join(" ")}${
+            cerrado && c.trazo.cerrado ? " Z" : ""
+          }`;
+          /* Las asas sólo del tramo que acaba de entrar, mientras el contorno
+           * crece: enseñan de dónde sale la curva sin tapar el dibujo. */
+          const nuevo = !cerrado && hechos.length ? hechos[hechos.length - 1]! : null;
+          const previo =
+            nuevo && hechos.length > 1 ? hechos[hechos.length - 2]!.fin : nuevo ? inicio : null;
+          const vertices = [inicio, ...hechos.map((t) => t.fin)];
           return (
             <g key={n}>
-              {cerrado ? (
-                <polygon
-                  points={lista}
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth={1.5}
-                  vectorEffect="non-scaling-stroke"
-                />
-              ) : (
-                <polyline
-                  points={lista}
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth={1.5}
-                  vectorEffect="non-scaling-stroke"
-                />
+              <path
+                d={d}
+                fill="none"
+                stroke="currentColor"
+                strokeWidth={1.5}
+                vectorEffect="non-scaling-stroke"
+                data-contorno-cerrado={cerrado ? "si" : "no"}
+              />
+              {nuevo && previo && nuevo.control.length > 0 && (
+                <g data-testid="asi-control" className="text-accent" opacity={0.9}>
+                  {[
+                    [previo, nuevo.control[0]!],
+                    [nuevo.control[nuevo.control.length - 1]!, nuevo.fin],
+                  ].map(([a, b], k) => (
+                    <line
+                      key={`l${k}`}
+                      x1={a!.x}
+                      y1={a!.y}
+                      x2={b!.x}
+                      y2={b!.y}
+                      stroke="currentColor"
+                      strokeWidth={1}
+                      strokeDasharray="3 2"
+                      vectorEffect="non-scaling-stroke"
+                    />
+                  ))}
+                  {nuevo.control.map((p, k) => (
+                    <rect
+                      key={`c${k}`}
+                      x={p.x - r * 0.7}
+                      y={p.y - r * 0.7}
+                      width={r * 1.4}
+                      height={r * 1.4}
+                      fill="currentColor"
+                    />
+                  ))}
+                </g>
               )}
-              {pts.map((p, k) => (
+              {vertices.map((p, k) => (
                 <circle
                   key={k}
                   cx={p.x}

@@ -8,10 +8,15 @@
  * PRECARGA. `precargarDetector()` arranca la carga sin esperar; quien recibe la
  * foto la llama en cuanto llega, y `prepararLogotipo` la llama al entrar.
  *
- * NUNCA BLOQUEA LA SUBIDA. Sin worker, sin modelo, sin wasm, sin red, con error
- * o con más de `ESPERA_DE_CARGA_MS` de espera, la respuesta es «no hay red, usa
- * el clásico» con el motivo. Si la carga sigue en curso cuando se agota la
- * espera, se deja terminar: la foto siguiente ya la encuentra lista.
+ * SE LE ESPERA (v2 de la lógica de fotos, C18). Antes, si la red no había
+ * terminado de bajar, la foto salía sólo con el localizador clásico, y una
+ * espera de 30 s / 8 s que se agotaba también la mandaba sin red: la MISMA foto
+ * salía por dos rutas según la tablet y la red. Ahora el pre-análisis ESPERA a
+ * que la carga termine —bien o mal—. Sólo si FALLA de verdad (sin modelo, sin
+ * wasm, sin red, error, o colgada más de `ESPERA_DE_CARGA_MS`, que ya no es
+ * una espera corta sino el umbral de «se colgó») se sigue con el clásico, y el
+ * resultado lo declara con su motivo. La espera casi no se nota porque la
+ * carga se precarga al abrir /logotipo y el estudio de bordado.
  *
  * COSTO: cero dólares; se miden la carga y la inferencia en milisegundos. */
 
@@ -27,19 +32,18 @@ import type { MensajeAlWorker, MensajeDelWorker } from "@/lib/vector/detector-lo
 
 /** Dónde se publica el modelo (`public/modelos/`). */
 export const RUTA_DEL_MODELO = "/modelos/detector-logotipo.onnx";
-/** Cuánto se espera la PRIMERA carga (modelo + wasm) antes de seguir sin red.
+/** A partir de cuánto la PRIMERA carga (modelo + wasm) se da por COLGADA.
  *
- *  SÓLO SE ESPERA CUANDO HACE FALTA. `prepararFoto` corre primero el
- *  localizador clásico; si ya ubicó el logotipo con seguridad, no espera a la
- *  red (sólo lo confirmaría). La espera larga es para cuando el clásico NO lo
- *  encontró: ahí la red es la única que lo puede rescatar, y la alternativa es
- *  «volver a tomar». Medido el 2026-09-25 en producción: el .onnx (8.9 MB)
- *  baja en 1.2 s por curl y en 12–24 s en un Chromium con iPad emulado desde
- *  la red de la oficina; 30 s cubren los dos. Con 15 s y la carga empezando
- *  en la subida, la primera foto de cada tablet salía sin la red. */
-export const ESPERA_DE_CARGA_MS = 30000;
-/** Cuánto se espera una inferencia. SSDlite a 320 en una tablet: ~100–300 ms. */
-export const ESPERA_DE_INFERENCIA_MS = 8000;
+ *  No es una espera que decida la ruta: es el umbral de falla. Medido el
+ *  2026-09-25 en producción: el .onnx (8.9 MB) baja en 1.2 s por curl y en
+ *  12–24 s en un Chromium con iPad emulado desde la red de la oficina. Hasta
+ *  v1 eran 30 s y, agotados, la foto seguía sin red (no determinista). En v2
+ *  son 180 s: una carga que no termina en tres minutos está rota, y así se
+ *  declara (`tiempo-agotado`). */
+export const ESPERA_DE_CARGA_MS = 180_000;
+/** A partir de cuánto una inferencia se da por colgada. SSDlite a 320 en una
+ *  tablet: ~100–300 ms. Hasta v1 eran 8 s; en v2, 60 s (sólo un worker roto). */
+export const ESPERA_DE_INFERENCIA_MS = 60_000;
 
 type Carga = { ok: true; ejecutar: Ejecutor } | { ok: false; motivo: MotivoSinRed };
 
@@ -75,10 +79,16 @@ function arrancar(): Promise<Carga> {
 
 /** PRECARGA. Arranca el worker, el modelo y el wasm SIN esperar. Se llama en
  *  cuanto llega la foto (o antes: al abrir la pantalla de subida), para que
- *  cuando el pre-análisis pida la red ya esté cargando o lista. Idempotente,
+ *  cuando el pre-análisis pida la red ya esté cargando o lista. También
+ *  arranca vtracer. Idempotente,
  *  nunca lanza, no hace nada fuera del navegador. */
 export function precargarDetector(): void {
-  if (typeof window === "undefined" || typeof Worker === "undefined") return;
+  if (typeof window === "undefined") return;
+  /* El trazador (vtracer, WASM) también se precarga: el trazo lo espera antes
+   * de trazar (v2), y así la espera casi nunca se nota. Import diferido: no
+   * entra a la carga inicial. */
+  void import("@/lib/vector/vtracer-motor").then((m) => m.prepararVtracer()).catch(() => undefined);
+  if (typeof Worker === "undefined") return;
   void arrancar();
 }
 
@@ -145,6 +155,22 @@ const conEspera = <T>(p: Promise<T>, ms: number, siNo: T): Promise<T> =>
 export type ResultadoDelDetector =
   | { ok: true; detecciones: Deteccion[]; msCarga: number; msInferencia: number }
   | { ok: false; motivo: MotivoSinRed; ms: number };
+
+/** Por dónde va a salir la foto: con la red o sin ella, y por qué. Es parte
+ *  de la llave de la caché del pre-análisis y del sello del resultado. */
+export type RutaDelDetector = "red" | `clasico:${MotivoSinRed}`;
+
+/** ESPERA a que la carga del detector termine (lista o fallida) y dice la
+ *  ruta. No corre la red; nunca lanza. Arranca la carga si no había empezado. */
+export async function esperarDetector(): Promise<RutaDelDetector> {
+  if (typeof window === "undefined" || typeof Worker === "undefined")
+    return "clasico:sin-navegador";
+  const carga = await conEspera<Carga>(arrancar(), ESPERA_DE_CARGA_MS, {
+    ok: false,
+    motivo: "tiempo-agotado",
+  });
+  return carga.ok ? "red" : `clasico:${carga.motivo}`;
+}
 
 /** Corre la red sobre la foto ya leída. Nunca lanza. */
 export async function detectarEnNavegador(

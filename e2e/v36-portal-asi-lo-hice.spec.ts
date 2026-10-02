@@ -89,7 +89,14 @@ test("así lo hice: la corrida real, paso por paso, con el recorte por puntos", 
   expect(total).toBeGreaterThan(3);
   await expect(puntos).toHaveAttribute("data-puntos-pintados", String(total), { timeout: 8_000 });
   expect(await puntos.locator("circle").count()).toBe(total);
-  expect(await puntos.locator("polygon").count()).toBeGreaterThan(0);
+  /* T2 · el contorno es la CURVA REAL del SVG, no rectas entre vértices. */
+  const cerrados = puntos.locator('path[data-contorno-cerrado="si"]');
+  expect(await cerrados.count()).toBeGreaterThan(0);
+  expect(await puntos.locator("polyline, polygon").count()).toBe(0);
+  if (Number(await puntos.getAttribute("data-tramos-curvos")) > 0) {
+    const ds = await cerrados.evaluateAll((ps) => ps.map((p) => p.getAttribute("d") ?? ""));
+    expect(ds.some((d) => /[CQA]/.test(d))).toBe(true);
+  }
   await capturar("5-puntos-cerrado");
 
   await asi.getByTestId("asi-paso-colores").click();

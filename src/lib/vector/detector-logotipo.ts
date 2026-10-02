@@ -413,7 +413,7 @@ export const QUE_DICE_EL_MOTIVO: Record<MotivoSinRed, string> = {
   "sin-red": "No hubo red para descargar el detector; se usó el localizador clásico.",
   "error-de-inferencia": "La red falló al leer la foto; se usó el localizador clásico.",
   "tiempo-agotado":
-    "El detector tardó demasiado en cargar; se usó el localizador clásico (la próxima foto ya lo tendrá).",
+    "El detector no terminó de cargar (se dio por colgado): esta foto salió sólo con el localizador clásico.",
   cargando:
     "El detector todavía se estaba descargando y el localizador clásico ya había encontrado el logotipo con seguridad: no se le esperó (la próxima foto ya lo tendrá).",
   "sin-detecciones":

@@ -27,6 +27,7 @@ import {
   type PosicionDelCatalogo,
 } from "@/lib/ajuste-logo";
 import { encuadreDe } from "@/lib/bordado";
+import { precargarDetector } from "@/lib/vector/detector-logotipo-navegador";
 import { fotoDe } from "@/lib/fotos";
 import { formatoMXN } from "@/lib/datos-reales";
 import { listaValida, type Lista } from "@/lib/precios";
@@ -415,6 +416,12 @@ export function AjusteDelBordado({
   /* Sólo cuando la fuente CAMBIA, no al montarse: al montarse, lo que trae
    * `salidaPrevia` es de este mismo arte y es justo lo que hay que conservar. */
   const fuenteVista = useRef(fuenteDelPortal);
+  /* AL ABRIR EL ESTUDIO SE PRECARGAN EL DETECTOR Y VTRACER: el pre-análisis y
+   * el trazo los ESPERAN (v2 de la lógica de fotos), así que mientras antes
+   * empiecen a bajar, menos se nota. Idempotente y nunca lanza. */
+  useEffect(() => {
+    precargarDetector();
+  }, []);
   /** El último arte que el portal le entregó al pedido. */
   const delPortal = useRef<string | null>(null);
   useEffect(() => {

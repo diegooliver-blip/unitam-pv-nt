@@ -46,7 +46,7 @@
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { compilarVector, type Compilado } from "@/lib/vector/compilar";
+import { compilarVector, prepararTrazador, type Compilado } from "@/lib/vector/compilar";
 import { aplanarAPaleta } from "@/lib/vector/trazar";
 import { texturaDePuntada } from "@/lib/bordado-render";
 import { rasterizarSvg } from "@/lib/vector/rasterizar";
@@ -431,99 +431,104 @@ export function PortalDelLogotipo({
     /* DOS CUADROS DE ESPERA. El trazo es síncrono y caro; si se lanzara en el
      * mismo cuadro que el cambio de parada, la pantalla no alcanzaría a pintar
      * «trazando» y el iPad parecería colgado. */
+    /* vtracer SE ESPERA antes de trazar (v2 de la lógica de fotos): si no, el
+     * primer trazo salía con el motor de respaldo sólo por llegar antes que el
+     * WASM. Sólo una falla real de carga lo cambia, y el trazo lo declara. */
     const id = window.setTimeout(() => {
-      requestAnimationFrame(() => {
-        if (!vivo) return;
-        try {
-          /* EL VECTOR DEL PIPELINE, SI APLICA: mismo recorte, sin fondo, y ya
-           * pasó por la compuerta. Si no, se traza sobre lo que se eligió. */
-          const reusar =
-            delPipeline && decision === "quitado" && preparado?.alContorno && preparado.compilado;
-          const base: Pixeles = reusar ? preparado.alContorno!.imagen : recortes.pixeles;
-          const compilado =
-            reusar && preparado.compilado
-              ? preparado.compilado
-              : compilarVector(recortes.pixeles, {
-                  posicion,
-                  quitarFondo: decision === "quitado",
-                });
+      void prepararTrazador().then(() =>
+        requestAnimationFrame(() => {
           if (!vivo) return;
-          setProductos(productosDe(base, compilado));
-          if (!compilado.resultado || !compilado.encaje) {
-            setMotivoDelFallo(compilado.motivo);
-            return;
-          }
-          const r = compilado.resultado;
-          setVector({
-            svg: r.svg,
-            anchoMm: r.anchoMm,
-            altoMm: r.altoMm,
-            nodos: r.nodos,
-            capas: r.capas,
-            advertencias: r.advertencias,
-            lienzo: compilado.encaje.lienzo,
-            desplazamientoXMm: compilado.encaje.desplazamientoXMm,
-            desplazamientoYMm: compilado.encaje.desplazamientoYMm,
-            motivo: compilado.encaje.motivo,
-          });
-
-          /* LA CONFIANZA TAMBIÉN LLEGA DETRÁS: rasteriza el SVG y lo compara
-           * contra el recorte (`src/lib/vector/confianza.ts`). Mientras vuelve,
-           * la pantalla dice «midiendo…»; nunca un número de relleno. */
-          setConfianza({ estado: "midiendo" });
-          void medirConfianzaDelVector(base, compilado).then((c) => {
-            if (vivo) setConfianza(c);
-          });
-
-          /* LA FIDELIDAD LLEGA DETRÁS. Hay que rasterizar el SVG para medirla y
-           * eso es otro viaje al canvas; hasta que vuelve, el sello dice
-           * «comparando», nunca «fiel». */
-          if (reusar && preparado.fidelidad) {
-            setFidelidad(preparado.fidelidad);
-            return;
-          }
-          rasterizarSvg(r.svg, base.width, base.height)
-            .then((salida) => {
-              if (!vivo) return;
-              const medicion = medirFidelidad({
-                original: base,
-                salida,
-                paleta: compilado.trazo.paleta,
-                ...(compilado.mascara ? { mascara: compilado.mascara } : {}),
-              });
-              setFidelidad(medicion.fidelidad);
-            })
-            .catch((e: unknown) => {
-              if (!vivo) return;
-              setFidelidad({
-                texto: { estado: "no-concluyente", motivo: "No se pudo rasterizar el SVG." },
-                iouPorColor: null,
-                perceptual: null,
-                veredicto: "revisar",
-                motivo:
-                  e instanceof Error
-                    ? e.message
-                    : "No se pudo comparar el vector contra el recorte; hay que verlo antes de ofrecerlo.",
-              });
+          try {
+            /* EL VECTOR DEL PIPELINE, SI APLICA: mismo recorte, sin fondo, y ya
+             * pasó por la compuerta. Si no, se traza sobre lo que se eligió. */
+            const reusar =
+              delPipeline && decision === "quitado" && preparado?.alContorno && preparado.compilado;
+            const base: Pixeles = reusar ? preparado.alContorno!.imagen : recortes.pixeles;
+            const compilado =
+              reusar && preparado.compilado
+                ? preparado.compilado
+                : compilarVector(recortes.pixeles, {
+                    posicion,
+                    quitarFondo: decision === "quitado",
+                  });
+            if (!vivo) return;
+            setProductos(productosDe(base, compilado));
+            if (!compilado.resultado || !compilado.encaje) {
+              setMotivoDelFallo(compilado.motivo);
+              return;
+            }
+            const r = compilado.resultado;
+            setVector({
+              svg: r.svg,
+              anchoMm: r.anchoMm,
+              altoMm: r.altoMm,
+              nodos: r.nodos,
+              capas: r.capas,
+              advertencias: r.advertencias,
+              lienzo: compilado.encaje.lienzo,
+              desplazamientoXMm: compilado.encaje.desplazamientoXMm,
+              desplazamientoYMm: compilado.encaje.desplazamientoYMm,
+              motivo: compilado.encaje.motivo,
             });
-        } catch (e: unknown) {
-          if (!vivo) return;
-          setProductos(
-            (p) =>
-              p ?? {
-                aplanado: { png: null, motivo: "El trazo se cayó antes de aplanar el recorte." },
-                bordado: { png: null, motivo: SIN_APLANADO },
-                colores: null,
-                motor: null,
-              },
-          );
-          setMotivoDelFallo(
-            e instanceof Error
-              ? `El trazo se cayó: ${e.message}`
-              : "El trazo se cayó por una razón que el sistema no supo nombrar.",
-          );
-        }
-      });
+
+            /* LA CONFIANZA TAMBIÉN LLEGA DETRÁS: rasteriza el SVG y lo compara
+             * contra el recorte (`src/lib/vector/confianza.ts`). Mientras vuelve,
+             * la pantalla dice «midiendo…»; nunca un número de relleno. */
+            setConfianza({ estado: "midiendo" });
+            void medirConfianzaDelVector(base, compilado).then((c) => {
+              if (vivo) setConfianza(c);
+            });
+
+            /* LA FIDELIDAD LLEGA DETRÁS. Hay que rasterizar el SVG para medirla y
+             * eso es otro viaje al canvas; hasta que vuelve, el sello dice
+             * «comparando», nunca «fiel». */
+            if (reusar && preparado.fidelidad) {
+              setFidelidad(preparado.fidelidad);
+              return;
+            }
+            rasterizarSvg(r.svg, base.width, base.height)
+              .then((salida) => {
+                if (!vivo) return;
+                const medicion = medirFidelidad({
+                  original: base,
+                  salida,
+                  paleta: compilado.trazo.paleta,
+                  ...(compilado.mascara ? { mascara: compilado.mascara } : {}),
+                });
+                setFidelidad(medicion.fidelidad);
+              })
+              .catch((e: unknown) => {
+                if (!vivo) return;
+                setFidelidad({
+                  texto: { estado: "no-concluyente", motivo: "No se pudo rasterizar el SVG." },
+                  iouPorColor: null,
+                  perceptual: null,
+                  veredicto: "revisar",
+                  motivo:
+                    e instanceof Error
+                      ? e.message
+                      : "No se pudo comparar el vector contra el recorte; hay que verlo antes de ofrecerlo.",
+                });
+              });
+          } catch (e: unknown) {
+            if (!vivo) return;
+            setProductos(
+              (p) =>
+                p ?? {
+                  aplanado: { png: null, motivo: "El trazo se cayó antes de aplanar el recorte." },
+                  bordado: { png: null, motivo: SIN_APLANADO },
+                  colores: null,
+                  motor: null,
+                },
+            );
+            setMotivoDelFallo(
+              e instanceof Error
+                ? `El trazo se cayó: ${e.message}`
+                : "El trazo se cayó por una razón que el sistema no supo nombrar.",
+            );
+          }
+        }),
+      );
     }, 0);
 
     return () => {

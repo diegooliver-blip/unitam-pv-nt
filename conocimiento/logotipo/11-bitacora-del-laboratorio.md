@@ -38,3 +38,25 @@ más fallos que estos.
 
 | #   | Hipótesis | Cambio | Métrica objetivo | Antes | Después | Veredicto | Lógica |
 | --- | --------- | ------ | ---------------- | ----- | ------- | --------- | ------ |
+| 0   | El entrenamiento sin fusionar (`origin/wip-entrenamiento-logo`) mejora el pipeline | Merge completo, 7 archivos de `src/lib/vector` | Localización en las 7 | 3/7 fotos, 70/140 variaciones | 6/7, 85/140 | **RECHAZADO en bloque**: el trazo nuevo funde hilos en la 02 (3→2 de 4) y la localización sube la 02 de 6 a 57 s. Además se calibró con las 7 de validación, así que su mejora ahí no cuenta (C19). `localizar-logotipo.ts` pasa a la iteración 1, medida en calibración | v1 |
+| 1   | El localizador de wip, solo, mejora la caja sin dañar lo demás | `localizar-logotipo.ts` + `rescate-forma-cerrada.ts` de wip (rama `it1`, `a43f4c1`) | IoU caja ≥ 0.85 | 44.3 % (validación 3/7) | 57.4 % (validación 7/7); p95 75.8→40.2 s | **RECHAZADO** por el juez: máscara −1.3 pp, prenda bordada máscara −7.7 pp y colores −5.9 pp, y val-03 deja de acertar colores. Pasa a 1b: mismo localizador + arreglo de prenda bordada | v1 |
+| D1  | C18: misma foto + misma versión = mismo resultado también en el navegador | El pipeline espera al detector y a vtracer (precarga al abrir); caché por sha256 + versión + ruta; fecha y tiempos fuera de lo que se hashea; lógica v2 | Determinismo | Node 100 %; navegador dependía de si la red ya había cargado | Banco idéntico en las 8 métricas; 10 corridas = 10 sha256 iguales (`reglas-determinismo-fotos.ts`) | **APROBADO como cambio neutral de cumplimiento.** El juez lo marcó «objetivo sin mejora» porque el banco corre en Node, donde el defecto no existía; su evidencia es la prueba de 10 corridas. Ninguna métrica cayó | v2 |
+
+### Cambios al juez
+
+- **2026-10-02 · Colores solo si la caja tocó el logo** (`IOU_CAJA_PARA_COLORES = 0.5`). Atinar el número de colores con la caja fuera es casualidad: val-03 «acertaba» 4 colores leídos de media mochila con IoU 0.08. La base de colores baja de 23.0 % a 21.2 % al quitar esos aciertos. Vale para todo candidato; salió de la iteración 1, pero no la aprueba por sí sola: la 1 sigue rechazada por la máscara.
+
+### Línea base del banco · `base-main` (sobre `4016f53`, 272 casos)
+
+| Métrica                         | Medido        | Meta     |
+| ------------------------------- | ------------- | -------- |
+| ¿Hay logo? acierto              | 90.1 %        | ≥ 97 %   |
+| Logos inventados en sin-logo    | 19 de 28      | 0        |
+| IoU caja ≥ 0.85                 | 36.9 %        | ≥ 95 %   |
+| IoU máscara ≥ 0.90              | 61.5 % (n=78) | ≥ 90 %   |
+| Número de colores correcto      | 23.0 %        | ≥ 90 %   |
+| Determinismo (Node)             | 100 %         | 100 %    |
+| Tiempo p95                      | 75.8 s (14 procesos en paralelo) | ≤ 20 s |
+| Texto (OCR)                     | sin medir: no hay OCR en el repo | 0 letras alteradas |
+
+Las 7 de validación: pasan 3 (04, 05, 06). Las 4 que fallan salen como «listo».

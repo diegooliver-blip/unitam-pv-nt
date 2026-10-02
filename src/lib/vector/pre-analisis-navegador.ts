@@ -14,9 +14,11 @@
  *
  * PRIMERO LA RED, DESPUÉS EL CLÁSICO. Antes del pre-análisis corre el detector
  * de logotipos (`detector-logotipo.ts`): propone cajas y el pre-análisis refina
- * la mejor (perspectiva, luz, recorte con margen). Si el detector no carga
- * —sin modelo, sin wasm, sin red— se sigue con el localizador clásico y el
- * resultado lo declara en `deteccion`. Nunca bloquea la subida. */
+ * la mejor (perspectiva, luz, recorte con margen). Desde v2 de la lógica de
+ * fotos SE ESPERA a que el detector termine de cargar (`esperarDetector`): la
+ * ruta ya no depende de cuánto tardó en bajar. Sólo si la carga FALLA de
+ * verdad —sin modelo, sin wasm, sin red, colgada— se sigue con el localizador
+ * clásico, y el resultado lo declara en `deteccion` y en `logica.ruta`. */
 
 import { cargarImagen } from "@/lib/estudio-logo";
 import type { PreAnalisis } from "@/lib/vector/pre-analisis";
@@ -24,10 +26,12 @@ import type { DeteccionDeclarada } from "@/lib/vector/detector-logotipo";
 import { localizarYPreAnalizar } from "@/lib/vector/localizar-logotipo";
 import {
   detectarEnNavegador,
-  estadoDelDetector,
+  esperarDetector,
   precargarDetector,
-  type ResultadoDelDetector,
+  type RutaDelDetector,
 } from "@/lib/vector/detector-logotipo-navegador";
+import { LOGICA_DE_FOTOS_VERSION, type SelloDeLaLogica } from "@/lib/vector/logica-de-fotos";
+import { sha256Hex } from "@/lib/evidencia-preview";
 
 /** Lado mayor con el que se lee la foto. Un celular entrega 4 000 px; el
  *  recorte que sale no pasa de `LADO_MAXIMO_DE_SALIDA` (2 400), así que leer
@@ -57,6 +61,10 @@ export type FotoPreparada = {
     creditos: 0;
     dolares: 0;
   };
+  /** Con qué versión de la lógica, de qué entrada (sha256) y por qué ruta del
+   *  detector salió. Opcional sólo para los entornos de prueba que arman una
+   *  `FotoPreparada` a mano; `prepararFoto` siempre lo pone. */
+  logica?: SelloDeLaLogica;
 };
 
 /* UNA SOLA CORRIDA POR FOTO. `/logotipo` y Paso3 lanzan a la vez el pipeline
@@ -64,35 +72,67 @@ export type FotoPreparada = {
  * empiezan por aquí: sin esto el pre-análisis y el detector corrían dos veces
  * sobre la misma foto. Se guarda la PROMESA, así que la segunda llamada espera a
  * la primera en vez de repetirla. Es de sólo lectura: nadie muta el resultado.
- * Se guardan las dos últimas fotos; un fallo no se guarda. */
+ *
+ * LA LLAVE (v2): sha256 de la entrada + `LOGICA_DE_FOTOS_VERSION` + ruta del
+ * detector. Hasta v1 la llave era el `src` solo, y una foto analizada sin red
+ * seguía devolviendo esa corrida aunque la red cargara después. Ahora, si la
+ * ruta cambia (la red se recuperó de una falla), es otra llave y otra corrida.
+ * Se guardan las dos últimas; un fallo no se guarda. */
 const CORRIDAS = new Map<string, Promise<FotoPreparada>>();
 const CORRIDAS_GUARDADAS = 2;
+/* Mientras se calcula la llave (hash + espera del detector), dos llamadas con
+ * el mismo `src` comparten la misma promesa. */
+const EN_CURSO = new Map<string, Promise<FotoPreparada>>();
+
+const llaveDe = (huella: string, ruta: RutaDelDetector | string) =>
+  `${huella}|${LOGICA_DE_FOTOS_VERSION}|${ruta}`;
+
+function guardar(llave: string, corrida: Promise<FotoPreparada>): void {
+  CORRIDAS.delete(llave);
+  CORRIDAS.set(llave, corrida);
+  while (CORRIDAS.size > CORRIDAS_GUARDADAS) CORRIDAS.delete(CORRIDAS.keys().next().value!);
+  corrida.catch(() => CORRIDAS.delete(llave));
+}
 
 export function prepararFoto(src: string): Promise<FotoPreparada> {
-  const guardada = CORRIDAS.get(src);
-  if (guardada) return guardada;
-  const corrida = correrPrepararFoto(src);
-  CORRIDAS.set(src, corrida);
-  while (CORRIDAS.size > CORRIDAS_GUARDADAS) CORRIDAS.delete(CORRIDAS.keys().next().value!);
-  corrida.catch(() => CORRIDAS.delete(src));
+  const viva = EN_CURSO.get(src);
+  if (viva) return viva;
+  const corrida = (async () => {
+    if (/^data:application\/pdf/i.test(src)) throw new Error(MOTIVO_PDF);
+    /* La red empieza a bajar YA, mientras se hashea y se decodifica la foto. */
+    precargarDetector();
+    const [huella, ruta] = await Promise.all([sha256Hex(src), esperarDetector()]);
+    const llave = llaveDe(huella.hex, ruta);
+    const guardada = CORRIDAS.get(llave);
+    if (guardada) return guardada;
+    const nueva = correrPrepararFoto(src, {
+      version: LOGICA_DE_FOTOS_VERSION,
+      huellaDeEntrada: huella.hex,
+      ruta,
+    });
+    guardar(llave, nueva);
+    return nueva;
+  })();
+  EN_CURSO.set(src, corrida);
+  void corrida.then(
+    () => EN_CURSO.delete(src),
+    () => EN_CURSO.delete(src),
+  );
   return corrida;
 }
 
 /** SIEMBRA una corrida ya hecha para `src`. Lo usa `ajustarParaElErpDesde`:
  *  el PNG final de `prepararLogotipo` ya salió del pre-análisis de la foto
  *  original, y volver a analizarlo sería correr el detector dos veces y, peor,
- *  arriesgar un segundo recorte del recorte. */
-export function sembrarFoto(src: string, foto: FotoPreparada): void {
-  CORRIDAS.delete(src);
-  CORRIDAS.set(src, Promise.resolve(foto));
-  while (CORRIDAS.size > CORRIDAS_GUARDADAS) CORRIDAS.delete(CORRIDAS.keys().next().value!);
+ *  arriesgar un segundo recorte del recorte. Se siembra con la misma llave que
+ *  usará `prepararFoto` (sha256 + versión + ruta de carga del detector, que ya
+ *  está resuelta), y conserva el sello de la foto de la que salió. */
+export async function sembrarFoto(src: string, foto: FotoPreparada): Promise<void> {
+  const [huella, ruta] = await Promise.all([sha256Hex(src), esperarDetector()]);
+  guardar(llaveDe(huella.hex, ruta), Promise.resolve(foto));
 }
 
-async function correrPrepararFoto(src: string): Promise<FotoPreparada> {
-  if (/^data:application\/pdf/i.test(src)) throw new Error(MOTIVO_PDF);
-  /* La red empieza a bajar YA, mientras se decodifica la foto: son segundos
-   * que antes se perdían en fila. */
-  precargarDetector();
+async function correrPrepararFoto(src: string, logica: SelloDeLaLogica): Promise<FotoPreparada> {
   const t0 = performance.now();
 
   const img = await cargarImagen(src);
@@ -113,35 +153,19 @@ async function correrPrepararFoto(src: string): Promise<FotoPreparada> {
 
   const foto = { data: datos.data, width: ancho, height: alto };
 
-  /* PRIMERO EL CLÁSICO SI LA RED NO ESTÁ LISTA. La red sólo confirma o
-   * rescata (`localizar-logotipo.ts`): si el clásico ya ubicó el logotipo con
-   * seguridad y en una sola pieza, esperar la descarga dejaba la recepción en
-   * blanco hasta 15 s sin cambiar el recorte. Se espera a la red sólo cuando
-   * el clásico no lo encontró, que es cuando puede cambiar la respuesta. */
-  let red: ResultadoDelDetector | null = null;
-  let loc: ReturnType<typeof localizarYPreAnalizar> | null = null;
-  if (estadoDelDetector().estado !== "listo") {
-    const clasico = localizarYPreAnalizar(foto, null, "cargando");
-    const p = clasico.preAnalisis;
-    /* Seguro: lo ubicó en una sola pieza, o es arte digital / ya recortado
-     * que no se toca (sin caja, sin problemas). */
-    const seguro =
-      p.veredicto !== "volver-a-tomar" &&
-      (p.diagnostico.logo.caja !== null || (!p.aplicado && p.problemas.length === 0)) &&
-      !p.problemas.some((x) => x.id === "otras-figuras");
-    if (seguro) {
-      loc = clasico;
-      red = { ok: false, motivo: "cargando", ms: 0 };
-    }
-  }
-  if (!loc) {
-    red = await detectarEnNavegador(foto);
-    loc = localizarYPreAnalizar(foto, red.ok ? red.detecciones : null, red.ok ? null : red.motivo);
-  }
+  /* SIEMPRE LA MISMA ORDEN (v2). La carga del detector ya terminó
+   * (`esperarDetector` en `prepararFoto`): si quedó lista, corre la red y
+   * luego el clásico; si falló, el clásico solo, con el motivo. Hasta v1, con
+   * la red todavía bajando, se corría el clásico solo y no se le esperaba
+   * («cargando»): la ruta dependía del reloj. */
+  const r = await detectarEnNavegador(foto);
+  const loc = localizarYPreAnalizar(foto, r.ok ? r.detecciones : null, r.ok ? null : r.motivo);
   const { preAnalisis, deteccion } = loc;
-  const r = red!;
   if (preAnalisis.resumen) preAnalisis.resumen = `${deteccion.resumen} ${preAnalisis.resumen}`;
   else preAnalisis.resumen = deteccion.resumen;
+  /* La ruta del sello es la que de verdad corrió (una inferencia que falla
+   * después de cargar también se declara). */
+  const ruta = r.ok ? "red" : `clasico:${r.motivo}`;
 
   let salida = src;
   if (preAnalisis.aplicado) {
@@ -172,5 +196,6 @@ async function correrPrepararFoto(src: string): Promise<FotoPreparada> {
       creditos: 0,
       dolares: 0,
     },
+    logica: { ...logica, ruta },
   };
 }

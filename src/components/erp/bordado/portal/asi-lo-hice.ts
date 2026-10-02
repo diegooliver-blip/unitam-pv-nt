@@ -8,7 +8,9 @@
  *
  * Los puntos del «recorte por puntos» son los vértices del SVG final
  * (`post-proceso.ts` lo escribe con `M`/`L`/`C`/`Z` absolutos en mm): son los
- * mismos puntos que van a la máquina, no una animación de adorno. */
+ * mismos puntos que van a la máquina, no una animación de adorno. Entre punto
+ * y punto se dibuja la CURVA REAL del path (`C`/`Q`/`A`), no una recta: una
+ * recta entre dos vértices de una curva se mete dentro del borde. */
 
 import type { CajaNormalizada } from "@/lib/vector/pipeline-logotipo";
 import type { LogotipoPreparado } from "@/lib/vector/preparar-logotipo";
@@ -16,10 +18,25 @@ import type { EtapaAutomatica } from "./automatico/tipos";
 
 export type Punto = { x: number; y: number };
 
+/** Un tramo del contorno, en coordenadas absolutas del SVG: el comando tal
+ *  cual (`L`, `C`, `Q`, `A`) para dibujar la CURVA REAL, su punto final (el
+ *  vértice) y sus puntos de control (vacío en rectas y arcos). */
+export type Tramo = { d: string; fin: Punto; control: Punto[] };
+
+/** Un contorno: dónde empieza (`M`), sus tramos y si se cierra (`Z`). */
+export type ContornoTrazado = { inicio: Punto; tramos: Tramo[]; cerrado: boolean };
+
 export type SvgEnPuntos = {
   ancho: number;
   alto: number;
-  capas: { hex: string; d: string; contornos: Punto[][] }[];
+  capas: {
+    hex: string;
+    d: string;
+    /** Los vértices (inicio + fin de cada tramo), por contorno. */
+    contornos: Punto[][];
+    /** Los mismos contornos con sus curvas, para dibujarlos tramo a tramo. */
+    trazos: ContornoTrazado[];
+  }[];
   totalPuntos: number;
   totalContornos: number;
 };
@@ -51,6 +68,126 @@ export type PasoDeLaCorrida = {
 
 const num = (n: number) => n.toLocaleString("es-MX");
 
+const f = (n: number) => +n.toFixed(3);
+
+/** Lee el `d` de un path a contornos con tramos ABSOLUTOS: M/L/H/V/C/S/Q/T/A/Z,
+ *  mayúsculas y minúsculas. Los atajos (`H`, `V`, `S`, `T`) se escriben como
+ *  `L`, `C` y `Q` con su control reflejado, para que cada tramo se pueda
+ *  dibujar solo. */
+export function contornosDelPath(d: string): ContornoTrazado[] {
+  const fichas = d.match(/[a-zA-Z]|[-+]?(?:\d*\.\d+|\d+\.?)(?:[eE][-+]?\d+)?/g) ?? [];
+  const out: ContornoTrazado[] = [];
+  let actual: ContornoTrazado | null = null;
+  let x = 0;
+  let y = 0;
+  let ultimoControl: Punto | null = null;
+  let ultimoCmd = "";
+  let i = 0;
+  const num = () => Number(fichas[i++]);
+  const hayNumero = () => i < fichas.length && !/^[a-zA-Z]$/.test(fichas[i]!);
+  const abrir = () => {
+    if (!actual) {
+      actual = { inicio: { x, y }, tramos: [], cerrado: false };
+      out.push(actual);
+    }
+    return actual;
+  };
+  let cmd = "";
+  while (i < fichas.length) {
+    if (/^[a-zA-Z]$/.test(fichas[i]!)) cmd = fichas[i++]!;
+    else if (!cmd) {
+      i++;
+      continue;
+    }
+    const rel = cmd === cmd.toLowerCase();
+    const C = cmd.toUpperCase();
+    const ox = rel ? x : 0;
+    const oy = rel ? y : 0;
+    if (C === "Z") {
+      if (actual) {
+        actual.cerrado = true;
+        x = actual.inicio.x;
+        y = actual.inicio.y;
+      }
+      actual = null;
+      ultimoControl = null;
+      ultimoCmd = "Z";
+      cmd = "";
+      continue;
+    }
+    if (!hayNumero()) {
+      cmd = "";
+      continue;
+    }
+    if (C === "M") {
+      x = ox + num();
+      y = oy + num();
+      actual = { inicio: { x, y }, tramos: [], cerrado: false };
+      out.push(actual);
+      cmd = rel ? "l" : "L"; // pares que siguen a un M son rectas
+      ultimoControl = null;
+      ultimoCmd = "M";
+      continue;
+    }
+    const c = abrir();
+    if (C === "L" || C === "H" || C === "V") {
+      const nx = C === "V" ? x : ox + num();
+      const ny = C === "H" ? y : oy + num();
+      x = nx;
+      y = ny;
+      c.tramos.push({ d: `L${f(x)} ${f(y)}`, fin: { x, y }, control: [] });
+      ultimoControl = null;
+    } else if (C === "C" || C === "S") {
+      let c1: Punto;
+      if (C === "C") c1 = { x: ox + num(), y: oy + num() };
+      else
+        c1 =
+          ultimoControl && (ultimoCmd === "C" || ultimoCmd === "S")
+            ? { x: 2 * x - ultimoControl.x, y: 2 * y - ultimoControl.y }
+            : { x, y };
+      const c2 = { x: ox + num(), y: oy + num() };
+      x = ox + num();
+      y = oy + num();
+      c.tramos.push({
+        d: `C${f(c1.x)} ${f(c1.y)} ${f(c2.x)} ${f(c2.y)} ${f(x)} ${f(y)}`,
+        fin: { x, y },
+        control: [c1, c2],
+      });
+      ultimoControl = c2;
+    } else if (C === "Q" || C === "T") {
+      const q: Punto =
+        C === "Q"
+          ? { x: ox + num(), y: oy + num() }
+          : ultimoControl && (ultimoCmd === "Q" || ultimoCmd === "T")
+            ? { x: 2 * x - ultimoControl.x, y: 2 * y - ultimoControl.y }
+            : { x, y };
+      x = ox + num();
+      y = oy + num();
+      c.tramos.push({ d: `Q${f(q.x)} ${f(q.y)} ${f(x)} ${f(y)}`, fin: { x, y }, control: [q] });
+      ultimoControl = q;
+    } else if (C === "A") {
+      const rx = num();
+      const ry = num();
+      const giro = num();
+      const grande = num();
+      const barrido = num();
+      x = ox + num();
+      y = oy + num();
+      c.tramos.push({
+        d: `A${f(rx)} ${f(ry)} ${f(giro)} ${grande} ${barrido} ${f(x)} ${f(y)}`,
+        fin: { x, y },
+        control: [],
+      });
+      ultimoControl = null;
+    } else {
+      i++; // comando desconocido: se salta su número, no se adivina
+      continue;
+    }
+    ultimoCmd = C;
+  }
+  return out.filter((t) => t.tramos.length > 0);
+}
+
 /** Los vértices de un SVG de `post-proceso.ts`. `null` si no se pudo leer. */
 export function svgEnPuntos(svg: string | null): SvgEnPuntos | null {
   if (!svg) return null;
@@ -66,42 +203,11 @@ export function svgEnPuntos(svg: string | null): SvgEnPuntos | null {
     const d = /\sd="([^"]*)"/.exec(attrs)?.[1];
     if (!d) continue;
     const hex = /\sfill="([^"]*)"/.exec(attrs)?.[1] ?? "currentColor";
-    const contornos: Punto[][] = [];
-    let actual: Punto[] = [];
-    let cmd = "";
-    let nums: number[] = [];
-    const cerrarCmd = () => {
-      if (!cmd) return;
-      const C = cmd.toUpperCase();
-      if (C === "M" || C === "L") {
-        for (let i = 0; i + 1 < nums.length; i += 2) actual.push({ x: nums[i]!, y: nums[i + 1]! });
-      } else if (C === "C") {
-        for (let i = 0; i + 5 < nums.length; i += 6)
-          actual.push({ x: nums[i + 4]!, y: nums[i + 5]! });
-      }
-      nums = [];
-    };
-    for (const t of d.match(/[MLCZmlcz]|-?\d*\.?\d+(?:e-?\d+)?/g) ?? []) {
-      if (/^[MLCZmlcz]$/.test(t)) {
-        cerrarCmd();
-        if (t === "M" || t === "m") {
-          if (actual.length) contornos.push(actual);
-          actual = [];
-        }
-        if (t === "Z" || t === "z") {
-          if (actual.length) contornos.push(actual);
-          actual = [];
-          cmd = "";
-          continue;
-        }
-        cmd = t;
-      } else nums.push(Number(t));
-    }
-    cerrarCmd();
-    if (actual.length) contornos.push(actual);
+    const trazos = contornosDelPath(d);
+    const contornos = trazos.map((t) => [t.inicio, ...t.tramos.map((r) => r.fin)]);
     for (const c of contornos) totalPuntos += c.length;
     totalContornos += contornos.length;
-    capas.push({ hex, d, contornos });
+    capas.push({ hex, d, contornos, trazos });
   }
   if (!capas.length || !(ancho > 0) || !(alto > 0)) return null;
   return { ancho, alto, capas, totalPuntos, totalContornos };

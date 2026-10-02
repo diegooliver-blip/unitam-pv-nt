@@ -1,6 +1,10 @@
 # Lógica de tratamiento de fotos — de la foto al logotipo listo para bordar
 
-**Versión:** v1 · **Fecha:** 2026-10-02
+**Versión:** v2 · **Fecha:** 2026-10-02
+
+> **Qué cambió en v2** (`CAMBIO_DE_LA_VERSION`): el pre-análisis espera al detector y el trazo a
+> vtracer (sólo una falla real cambia la ruta, y se declara); caché por sha256 + versión + ruta;
+> fecha y tiempos fuera de lo comparable. Algoritmos y umbrales, sin cambio.
 
 > Fuente de verdad del proceso foto → logotipo. Su contraparte en código es
 > `src/lib/vector/logica-de-fotos.ts` (`LOGICA_DE_FOTOS_VERSION`, `PASOS_DE_LA_LOGICA`), y
@@ -342,30 +346,46 @@ explícito.
 La parte pura (`pre-analisis.ts`, `localizar-logotipo.ts`, `pipeline-logotipo.ts`, `trazar.ts`,
 `post-proceso.ts`, `hilos-mapa.ts`, `compuerta-fidelidad.ts`) **no usa `Math.random`** (buscado en
 todo `src/lib`; sólo aparece en comentarios que dicen que no se usa). Los evals usan semilla
-fija. Lo que hoy **NO es determinista**:
+fija. Las fuentes de no-determinismo que encontró v1, y qué hizo v2 con cada una:
 
-1. **Si la red ya cargó o no.** `pre-analisis-navegador.ts` corre sólo el clásico cuando
-   `estadoDelDetector()` ≠ `listo` y el clásico quedó «seguro»; si la red ya estaba lista, corre
-   red + clásico. La misma foto puede salir por dos rutas según cuánto tardó en bajar el `.onnx`.
-2. **Esperas con `Promise.race` + `setTimeout`** (`detector-logotipo-navegador.ts:conEspera`):
-   `ESPERA_DE_CARGA_MS` = 30 000 y `ESPERA_DE_INFERENCIA_MS` = 8 000. Si se agotan, la foto sigue
-   «sin red» (`tiempo-agotado`): el resultado depende de la tablet y de la red.
-3. **El trazador.** Si el WASM de vtracer no carga, `trazar` usa el respaldo imagetracerjs: otro
-   vector. Se declara (`motor`, `motivoDelRespaldo`) pero no se iguala.
+1. **Si la red ya cargó o no.** v1: con la red todavía bajando, `pre-analisis-navegador.ts`
+   corría sólo el clásico («no se le esperó»). **v2:** `prepararFoto` llama
+   `esperarDetector()` (`detector-logotipo-navegador.ts`) y SIEMPRE espera a que la carga
+   termine; después corre red + clásico. Sólo si la carga **falla** (sin modelo, sin wasm, sin
+   red, colgada) sale por el clásico, con el motivo en `deteccion.resumen` (la línea que ve la
+   colaboradora) y en `logica.ruta` = `clasico:<motivo>`. La carga se precarga al abrir
+   `/logotipo`, «De dónde sale», el relevo por QR y el estudio de bordado (`AjusteDelBordado`),
+   así que la espera casi nunca se nota. El motivo `cargando` ya no se produce.
+2. **Esperas con `Promise.race` + `setTimeout`.** v1: 30 s de carga / 8 s de inferencia, y
+   agotadas la foto seguía sin red. **v2:** dejan de ser esperas y pasan a ser umbral de
+   «colgado»: `ESPERA_DE_CARGA_MS` = 180 000, `ESPERA_DE_INFERENCIA_MS` = 60 000. Si se
+   agotan es una falla real, declarada (`tiempo-agotado`: «se dio por colgado»).
+3. **El trazador.** El pipeline ya esperaba `prepararTrazador()`; v2 también lo espera en el
+   portal (`PortalDelLogotipo.tsx`, antes trazaba sin esperar) y lo precarga junto con el
+   detector. Si el WASM de vtracer falla de verdad, el respaldo imagetracerjs se declara en la
+   línea de mostrador («Vector de respaldo (vtracer no cargó)») además de `motor` /
+   `motivoDelRespaldo`, y la ruta del sello lleva `+imagetracerjs-respaldo`.
 4. **Decodificar y reescalar en canvas** (`drawImage` con `imageSmoothingQuality = "high"`): el
    remuestreo es del navegador, no del código; dos navegadores pueden dar píxeles distintos.
-   `colorthief.ts` ya declara que el bicúbico de GDI+ del ERP no es el del navegador.
-5. **Caché por `src`** (`CORRIDAS` en `pre-analisis-navegador.ts`, sembrada por `sembrarFoto`):
-   la segunda corrida devuelve la primera, aunque la red haya cargado entre tanto.
-6. **Marcas de tiempo en el resultado:** `vector-por-omision.ts` (`new Date().toISOString()`) y
-   `reconstruir-logotipo.ts` (`fecha`). No cambian píxeles, sí el objeto; cualquier hash del
-   resultado completo cambia. `performance.now()`/`Date.now()` en el resto sólo miden `ms`.
+   **Sin cambio en v2**: «mismo resultado» se promete en el mismo navegador.
+5. **Caché por `src`.** v1: la segunda corrida devolvía la primera aunque la red hubiera
+   cargado entre tanto. **v2:** la llave es `sha256(entrada) | LOGICA_DE_FOTOS_VERSION | ruta
+de carga del detector`; si la ruta cambia, es otra corrida. `sembrarFoto` usa la misma llave.
+6. **Marcas de tiempo en el resultado.** `vector-por-omision.ts` (`en`) y
+   `reconstruir-logotipo.ts` (`fecha`) siguen existiendo para la bitácora, pero **v2** define lo
+   comparable: `comoComparable()` (`logica-de-fotos.ts`) escribe el resultado en JSON canónico
+   sin `FUERA_DE_LO_COMPARABLE` (`en`, `fecha`, `ms`, `msTotal`, `msCarga`, `msInferencia`, …).
+   Eso es lo que se hashea.
 7. **La reconstrucción por IA del servidor** (§7): proveedor externo, no determinista por
-   naturaleza. Sólo tras `volver-a-tomar` y sólo con «Usar este» del cliente.
+   naturaleza. Sólo tras `volver-a-tomar` y sólo con «Usar este» del cliente. Sin cambio.
 
-**FALTA:** fijar la ruta (esperar siempre la red o nunca, con una versión del modelo anotada) y
-anotar en la bitácora `motor`, ruta del detector y versión de esta lógica, para que «mismo
-resultado» se pueda comprobar.
+**Sello.** Cada `FotoPreparada` y cada `LogotipoPreparado` llevan `logica: { version,
+huellaDeEntrada, ruta }` (`SelloDeLaLogica`): versión de esta lógica, sha256 de la entrada y la
+ruta real (`red` o `clasico:<motivo>`, más `+<motor del trazo>`).
+
+**Prueba:** `evals/datos/reglas-determinismo-fotos.ts` corre la MISMA orquestación
+(`prepararLogotipoCon`) 10 veces sobre la misma imagen y exige un solo sha256 de
+`comoComparable(resultado)`.
 
 ### 5.2 Color: los hilos se toman de la versión con balance neutral, no de la «bonita»
 
@@ -393,8 +413,8 @@ resultado» se pueda comprobar.
 | Bitácora                    | `etapas[]` (id, estado, que, detalle, ms) y `preAnalisis.hecho[]`.                                                                                                                                                                                                                                                                   |
 | Fotos de calibración        | `evals/logos-de-prueba/entrenamiento-herramienta-logo/fotos/` — **fuera del repo** (`.gitignore`); sólo `verdad.json` se versiona.                                                                                                                                                                                                   |
 
-**FALTA:** un identificador estable de la foto (hash de bytes) junto a la versión de esta lógica
-en la bitácora; hoy no hay manera de decir «esta foto ya pasó por v1».
+Desde v2 el identificador estable existe: `logica.huellaDeEntrada` (sha256 de la entrada) junto a
+`logica.version` en el resultado.
 
 ## 7. Fuera del proceso: la reconstrucción por IA
 

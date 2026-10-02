@@ -11,7 +11,57 @@
  * cambiar el documento —o al revés— rompe la prueba, a propósito. */
 
 /** Versión de la lógica. Sube cuando cambia el documento. */
-export const LOGICA_DE_FOTOS_VERSION = "v1";
+export const LOGICA_DE_FOTOS_VERSION = "v2";
+
+/** Qué cambió en la última versión, en una línea (el documento, §5.1). */
+export const CAMBIO_DE_LA_VERSION =
+  "v2: el pre-análisis espera al detector y el trazo a vtracer (sólo una falla real cambia la ruta, y se declara); caché por sha256 + versión + ruta; fecha y tiempos fuera de lo comparable.";
+
+/** El sello que lleva cada resultado: con qué versión de esta lógica salió,
+ *  de qué entrada exacta (sha256 de sus bytes) y por qué ruta. Con esto «misma
+ *  foto + misma versión = mismo resultado» se puede comprobar. */
+export type SelloDeLaLogica = {
+  version: string;
+  /** sha256 hex de la entrada tal como llegó (el data URL / src). */
+  huellaDeEntrada: string;
+  /** `red` o `clasico:<motivo>` (detector), y el motor del trazo si lo hubo. */
+  ruta: string;
+};
+
+/** Campos que NO entran a la comparación: fecha/hora y tiempos medidos. Viven
+ *  en el resultado para la bitácora, pero dependen del reloj y de la tablet. */
+export const FUERA_DE_LO_COMPARABLE: ReadonlySet<string> = new Set([
+  "en",
+  "fecha",
+  "ms",
+  "msTotal",
+  "msCarga",
+  "msInferencia",
+  "msDeCarga",
+  "desdeMs",
+  "desglose",
+]);
+
+/** El resultado en JSON canónico (llaves ordenadas), sin lo de
+ *  `FUERA_DE_LO_COMPARABLE`. Es lo que se hashea para decir «mismo resultado».
+ *  Los arreglos tipados se escriben como listas de números. */
+export function comoComparable(x: unknown): string {
+  const ver = (v: unknown): unknown => {
+    if (v === null || typeof v !== "object")
+      return typeof v === "number" && !Number.isFinite(v) ? String(v) : v;
+    if (ArrayBuffer.isView(v)) return Array.from(v as unknown as ArrayLike<number>);
+    if (Array.isArray(v)) return v.map(ver);
+    const o: Record<string, unknown> = {};
+    for (const k of Object.keys(v).sort()) {
+      if (FUERA_DE_LO_COMPARABLE.has(k)) continue;
+      const val = (v as Record<string, unknown>)[k];
+      if (val === undefined || typeof val === "function") continue;
+      o[k] = ver(val);
+    }
+    return o;
+  };
+  return JSON.stringify(ver(x));
+}
 
 export type EstadoDelPaso = "implementado" | "parcial" | "falta";
 
