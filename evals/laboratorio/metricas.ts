@@ -82,20 +82,22 @@ export type Chequeos = { hayLogo: boolean; caja: boolean | null; mascara: boolea
 export function chequeos(r: Resultado, c: CasoDelBanco): Chequeos {
   const iou = iouDelCaso(r, c);
   return {
-    hayLogo: !r.fallo && r.hayLogo === c.ref.hayLogo,
+    /* Con logo, «sí hay» solo acierta si la caja lo tocó (IOU_DE_DETECCION):
+     * señalar otra cosa y darlo por «listo» es peor que pedir otra foto. */
+    hayLogo: !r.fallo && r.hayLogo === c.ref.hayLogo && (!c.ref.hayLogo || iou === null || iou >= M.IOU_DE_DETECCION),
     caja: iou === null ? null : iou >= M.IOU_CAJA_ACIERTO,
     /* varios: la máscara de referencia es la UNIÓN de 2–3 logotipos y el pipeline
      * toma uno → 0 por construcción. No se mide aquí (lo cubren caja y recall);
      * la máscara por logotipo pide guardar la máscara del pipeline: PENDIENTE. */
     mascara: c.mascara && c.categoria !== "varios" ? !r.fallo && r.iouMascara !== null && r.iouMascara >= M.IOU_MASCARA_ACIERTO : null,
     /* Los colores son «del logotipo» solo si se leyeron sobre él: con la caja
-     * fuera (IoU < IOU_CAJA_PARA_COLORES), atinar el número es casualidad y
+     * fuera (IoU < IOU_DE_DETECCION), atinar el número es casualidad y
      * cuenta como fallo. Antes de esta regla val-03 «acertaba» 4 colores
      * leídos de media mochila (IoU 0.08). */
     nColores:
       c.ref.nColores === null
         ? null
-        : !r.fallo && r.nColores === c.ref.nColores && (iou === null || iou >= M.IOU_CAJA_PARA_COLORES),
+        : !r.fallo && r.nColores === c.ref.nColores && (iou === null || iou >= M.IOU_DE_DETECCION),
   };
 }
 
