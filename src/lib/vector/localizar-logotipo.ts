@@ -397,7 +397,7 @@ export function localizarYPreAnalizar(
   motivo: MotivoSinRed | null,
   opciones: OpcionesDePreAnalisis = {},
 ): Localizacion {
-  const loc = localizar(foto, detecciones, motivo, opciones);
+  const loc = enLaTrama(foto, localizar(foto, detecciones, motivo, opciones), detecciones ?? []);
   // Refina la caja ganadora: forma cerrada entera o caja a la tinta (rescate-forma-cerrada.ts).
   const refinado = refinarLaCajaGanadora(
     foto,
@@ -407,6 +407,58 @@ export function localizarYPreAnalizar(
   const final = guardaDeLoOscuroConGrano(refinado);
   const score = loc.deteccion.detector === "red" ? (loc.deteccion.score ?? 0) : 0;
   return { ...loc, preAnalisis: compuertaHayLogo(foto, final, score) };
+}
+
+/* ── LA TRAMA DE LA TELA NO ES EL LOGOTIPO (lógica v4) ───────────────────
+ *
+ * EL CASO (laboratorio, iteración 6, calibración): en prenda bordada y
+ * estampada sobre tela tejida, el clásico elige por contraste local, y la
+ * trama (grano σ > `RUIDO_QUE_ENGANA_EN_LO_OSCURO`) tiene contraste en todas
+ * partes: su caja cae en la tela o abarca la prenda (IoU 0–0.35 en 13 de 13
+ * casos diagnosticados), mientras la red, aun con poco score (0.26–0.81), ya
+ * apuntaba al logotipo (IoU 0.27–0.57). Con trama, cuando la caja elegida no
+ * coincide con una caja de la red (`IOU_DE_LA_TRAMA`), se aprende la tela del
+ * anillo alrededor de esa caja (`rescate-por-anillo.ts`: la trama es el fondo,
+ * por periódica que sea) y se recorta la tinta de color distinto. Sólo cajas
+ * de la red con score ≥ `SCORE_EN_LA_TRAMA` y de menos de
+ * `PARTE_MAXIMA_DEL_CONTRASTE` de la foto (la caja que toma la prenda entera
+ * no sirve de ancla). Sin trama (val-03, bordado real) no corre. La guarda de
+ * lo oscuro con grano sigue después: sale «volver a tomar», pero con la caja
+ * en el logotipo. */
+export const SCORE_EN_LA_TRAMA = 0.25;
+export const IOU_DE_LA_TRAMA = 0.5;
+function enLaTrama(foto: ImagenRgba, loc: Localizacion, detecciones: Deteccion[]): Localizacion {
+  const p = loc.preAnalisis;
+  if (!(p.diagnostico.ruido > RUIDO_QUE_ENGANA_EN_LO_OSCURO)) return loc;
+  const c = p.diagnostico.logo.caja;
+  const anclas = detecciones
+    .filter((d) => d.score >= SCORE_EN_LA_TRAMA)
+    .filter((d) => area(d.caja) <= PARTE_MAXIMA_DEL_CONTRASTE * foto.width * foto.height)
+    .slice(0, 3);
+  if (c && anclas.some((d) => iou(c, d.caja) >= IOU_DE_LA_TRAMA)) return loc;
+  for (const guia of anclas) {
+    const r = rescatarPorElAnillo(foto, guia.caja, p);
+    const cr = r?.diagnostico.logo.caja ?? null;
+    if (!r || !cr || r.veredicto === "volver-a-tomar" || !coinciden(cr, guia.caja)) continue;
+    return {
+      preAnalisis: {
+        ...r,
+        hecho: [
+          { id: "en-la-trama", que: "La trama de la tela se leía como contraste en todas partes; se aprendió la tela alrededor de la zona del detector y se recortó la tinta de otro color." },
+          ...r.hecho,
+        ],
+      },
+      deteccion: {
+        ...loc.deteccion,
+        detector: "red",
+        score: guia.score,
+        caja: guia.caja,
+        motivo: null,
+        resumen: `El detector de logotipos ubicó el logotipo sobre la trama de la tela (score ${guia.score.toFixed(2)}).`,
+      },
+    };
+  }
+  return loc;
 }
 
 /* ── LA COMPUERTA DE «¿HAY LOGO?» ────────────────────────────────────────

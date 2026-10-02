@@ -1,8 +1,10 @@
 # Lógica de tratamiento de fotos — de la foto al logotipo listo para bordar
 
-**Versión:** v3 · **Fecha:** 2026-10-02
+**Versión:** v4 · **Fecha:** 2026-10-02
 
-> **Qué cambió en v3** (`CAMBIO_DE_LA_VERSION`): compuerta «¿hay logo?» (§3.3): rechaza renglones de texto chico y superficies lisas y lo dice en el mostrador. Iteración 3 del laboratorio.
+> **Qué cambió en v4** (`CAMBIO_DE_LA_VERSION`): con trama de tela (grano σ > `RUIDO_QUE_ENGANA_EN_LO_OSCURO`) la caja la ancla la red y se recorta la tinta de otro color que la tela aprendida en el anillo (§3.4, `enLaTrama`). Iteración 6 del laboratorio.
+>
+> **v3**: compuerta «¿hay logo?» (§3.3): rechaza renglones de texto chico y superficies lisas y lo dice en el mostrador. Iteración 3 del laboratorio.
 >
 > **v2**: el pre-análisis espera al detector y el trazo a
 > vtracer (sólo una falla real cambia la ruta, y se declara); caché por sha256 + versión + ruta;
@@ -164,12 +166,17 @@ etapas, que agrupan los 15 pasos así: `pre-analisis` = 1–2, 5, 6, 11 · `iden
 - **Motor:** red SSDlite-MobileNetV3 ONNX agnóstica de clase (`detector-logotipo.ts:detectarLogotipos`,
   procedencia en `09-detector-de-logotipos.md`) → clásico por conexión (superficie que encierra
   algo) → ventana con aire alrededor de la caja de la red → rescate por contraste → rescate por
-  anillo en fondos de textura (`rescate-por-anillo.ts:rescatarPorElAnillo`).
+  anillo en fondos de textura (`rescate-por-anillo.ts:rescatarPorElAnillo`) → **en la trama (v4,
+  `localizar-logotipo.ts:enLaTrama`)**: si la foto tiene grano de tela (σ > `RUIDO_QUE_ENGANA_EN_LO_OSCURO`)
+  y la caja elegida no coincide (IoU < `IOU_DE_LA_TRAMA`) con ninguna caja de la red de score ≥
+  `SCORE_EN_LA_TRAMA` y menos de `PARTE_MAXIMA_DEL_CONTRASTE` de la foto, se aprende la tela del anillo
+  de esa caja y se recorta la tinta de otro color. El contraste local no sirve en la trama: es
+  periódica y tiene contraste en todas partes; el color distinto a la tela, sí.
 - **Constantes:** `SCORE_MINIMO_DE_PROPUESTA` = 0.05 · `IOU_DE_SUPRESION` = 0.45 ·
   `MAXIMO_DE_CAJAS` = 20 · `IOU_DE_FUSION` = 0.6 · `CONTENCION_DE_PEDAZO` = 0.85 ·
   `AIRE_DE_LA_VENTANA` = 0.35 · `IOU_DE_ACUERDO` = 0.3 · `CONTENCION_DE_ACUERDO` = 0.8 ·
   `TINTA_MINIMA_DEL_CONTRASTE` = 0.012 · `PARTE_MAXIMA_DEL_CONTRASTE` = 0.4 ·
-  `CONFIANZA_DEL_RESCATE` (anillo).
+  `CONFIANZA_DEL_RESCATE` (anillo) · `SCORE_EN_LA_TRAMA` = 0.25 · `IOU_DE_LA_TRAMA` = 0.5.
 - **Éxito (contra verdad.json):** IoU ≥ 0.85, cobertura ≥ 0.97 (`reglas-vector-entrenamiento.ts`).
 - **Si falla:** hoy NO se detecta solo: una caja equivocada sale `listo` (fotos 02, 03, 07).
   **FALTA** una señal que distinga «caja equivocada» de «caja buena».
