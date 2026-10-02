@@ -50,6 +50,22 @@ más fallos que estos.
 | 2b  | Con el color REAL del fondo (medido antes del recorte), las mezclas del borde se funden en su color y la agrupación de la iteración 2 deja de inventar colores de halo | Agrupación de la 2 + `colorDelFondoQuitado` pasado hasta `elegirK` (`ALFA_MINIMA_DEL_FONDO_REAL = 128`) | Colores | 23.4 % | **39.2 %**; letrero 100 %; las demás métricas idénticas caso por caso | **APROBADO apartándose del juez**, que la rechazó solo por p95 (+22 %). Contra la iteración 4, que corrió con la misma carga, es más rápida (cociente mediano 0.88): era carga. Main: cherry-pick de `92be3d1`, lógica v5 | v5 |
 | 6   | En tela tejida el localizador clásico elige por contraste y la trama tiene contraste en todos lados; la red ya apuntaba al logo y perdía la votación | Con grano de tela (σ > `RUIDO_QUE_ENGANA_EN_LO_OSCURO`) y sin acuerdo con la red, la caja de la red es el ancla, se aprende la tela del anillo y se recorta la tinta de otro color (`SCORE_EN_LA_TRAMA = 0.25`, `IOU_DE_LA_TRAMA = 0.5`) | IoU caja ≥ 0.85 | 57.8 % | 60.7 %; ¿hay logo? 72.4→75.7 %; lo demás igual o mejor | **APROBADO por calidad, PROVISIONAL en latencia**: el juez la rechazó solo por p95 (+32 %). Contra corridas con la misma carga la mediana es más rápida, pero el 10 % más lento tarda 25 % más. Se decide con la corrida controlada de abajo. Main: cherry-pick de `f1b28f8`, lógica v6 | v6 |
 
+### Corrida controlada · main v6 contra la base, cada uno solo en la máquina
+
+Para cerrar la latencia de 4, 2b y 6 (rechazadas por p95 con carga distinta) y confirmar que juntas no se estorban. **APROBADO**, ninguna tolerancia rota:
+
+| Métrica | Base (it3) | Main (v6) | Meta |
+| --- | --- | --- | --- |
+| IoU caja ≥ 0.85 | 57.8 % | **67.2 %** | ≥ 95 % |
+| Colores exactos | 23.4 % | **39.2 %** | ≥ 90 % |
+| ¿Hay logo? (criterio de detección) | 72.4 % | **75.7 %** | ≥ 97 % |
+| Inventados en sin-logo | 3 | 3 | 0 |
+| IoU máscara ≥ 0.90 | 64.0 % | 64.0 % | ≥ 90 % |
+| p95 | 38.1 s | **27.1 s** | ≤ 20 s |
+| Determinismo | 100 % | 100 % | 100 % |
+
+Caso por caso, main tarda 0.69 de lo que tardaba la base (mediana); p90 0.91. La 6 deja de ser provisional. Las mejoras suman: la caja combinada (67.2 %) supera a la 4 (64.3 %) y a la 6 (60.7 %) por separado. Nueva base: `base-v6`.
+
 ### Cambios al juez
 
 - **2026-10-02 · Colores solo si la caja tocó el logo** (`IOU_CAJA_PARA_COLORES = 0.5`). Atinar el número de colores con la caja fuera es casualidad: val-03 «acertaba» 4 colores leídos de media mochila con IoU 0.08. La base de colores baja de 23.0 % a 21.2 % al quitar esos aciertos. Vale para todo candidato; salió de la iteración 1, pero no la aprueba por sí sola: la 1 sigue rechazada por la máscara.
