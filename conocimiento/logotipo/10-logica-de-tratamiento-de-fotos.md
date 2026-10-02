@@ -1,8 +1,10 @@
 # Lógica de tratamiento de fotos — de la foto al logotipo listo para bordar
 
-**Versión:** v3 · **Fecha:** 2026-10-02
+**Versión:** v4 · **Fecha:** 2026-10-02
 
-> **Qué cambió en v3** (`CAMBIO_DE_LA_VERSION`): compuerta «¿hay logo?» (§3.3): rechaza renglones de texto chico y superficies lisas y lo dice en el mostrador. Iteración 3 del laboratorio.
+> **Qué cambió en v4** (`CAMBIO_DE_LA_VERSION`): la caja a la tinta (§3.4) devuelve su aire por eje —2 % del ancho a los lados, 2 % del alto arriba y abajo, con piso de 2 px— y no 2 % del lado mayor en los cuatro: un logotipo ancho ya no gana alto de más. Iteración 4 del laboratorio.
+>
+> **v3**: compuerta «¿hay logo?» (§3.3): rechaza renglones de texto chico y superficies lisas y lo dice en el mostrador. Iteración 3 del laboratorio.
 >
 > **v2**: el pre-análisis espera al detector y el trazo a
 > vtracer (sólo una falla real cambia la ruta, y se declara); caché por sha256 + versión + ruta;
@@ -170,6 +172,12 @@ etapas, que agrupan los 15 pasos así: `pre-analisis` = 1–2, 5, 6, 11 · `iden
   `AIRE_DE_LA_VENTANA` = 0.35 · `IOU_DE_ACUERDO` = 0.3 · `CONTENCION_DE_ACUERDO` = 0.8 ·
   `TINTA_MINIMA_DEL_CONTRASTE` = 0.012 · `PARTE_MAXIMA_DEL_CONTRASTE` = 0.4 ·
   `CONFIANZA_DEL_RESCATE` (anillo).
+- **Caja a la tinta** (`rescate-forma-cerrada.ts:cajaALaTinta`, sólo sobre fondo claro y neutro):
+  quita los renglones y columnas de la orilla sin trazo y devuelve un aire **por eje** (v4):
+  `AIRE_DE_LA_TINTA` = 0.02 del ancho a izquierda y derecha, 0.02 del alto arriba y abajo, con
+  piso `AIRE_MINIMO_DE_LA_TINTA` = 2 px (el antialias cae bajo `SALTO_DE_TINTA` = 40), sin pasar
+  de la caja original. Hasta v3 el aire era 0.02 del lado **mayor** en los cuatro lados: en
+  «OBRA 808» (371 × 58 px) eran 7 px arriba y abajo, 24 % de alto de más, IoU 0.78.
 - **Éxito (contra verdad.json):** IoU ≥ 0.85, cobertura ≥ 0.97 (`reglas-vector-entrenamiento.ts`).
 - **Si falla:** hoy NO se detecta solo: una caja equivocada sale `listo` (fotos 02, 03, 07).
   **FALTA** una señal que distinga «caja equivocada» de «caja buena».
