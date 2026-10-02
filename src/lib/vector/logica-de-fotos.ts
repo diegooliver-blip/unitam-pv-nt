@@ -11,7 +11,7 @@
  * cambiar el documento —o al revés— rompe la prueba, a propósito. */
 
 /** Versión de la lógica. Sube cuando cambia el documento. */
-export const LOGICA_DE_FOTOS_VERSION = "v1";
+export const LOGICA_DE_FOTOS_VERSION = "v2";
 
 export type EstadoDelPaso = "implementado" | "parcial" | "falta";
 

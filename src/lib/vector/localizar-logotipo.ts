@@ -404,7 +404,97 @@ export function localizarYPreAnalizar(
     loc.preAnalisis,
     (detecciones ?? []).filter((d) => d.score >= SCORE_PARA_RESCATAR).slice(0, 3).map((d) => d.caja),
   );
-  return { ...loc, preAnalisis: guardaDeLoOscuroConGrano(refinado) };
+  const final = guardaDeLoOscuroConGrano(refinado);
+  const score = loc.deteccion.detector === "red" ? (loc.deteccion.score ?? 0) : 0;
+  return { ...loc, preAnalisis: compuertaHayLogo(foto, final, score) };
+}
+
+/* ── LA COMPUERTA DE «¿HAY LOGO?» ────────────────────────────────────────
+ *
+ * EL CASO (laboratorio, banco de calibración, base-main): de 28 fotos SIN
+ * logotipo, el pipeline inventó uno en 19. Dos señales lo dejaban pasar:
+ *   1. SUPERFICIE LISA: la red con poca seguridad (0.31–0.39) encuadra la
+ *      hoja, la pantalla o la tela entera (51–77 % de la foto) y el
+ *      pre-análisis la confirma porque la hoja SÍ tiene orilla. Por dentro no
+ *      hay nada: del 3 % al 97 % de la luminancia del interior (10 % de margen)
+ *      caben 3–21 niveles. El logotipo real más plano con caja grande
+ *      (≥ `PARTE_DE_LA_FOTO_PARA_LISA` de la foto) tiene 26 (estampado de
+ *      noche); los de 10–24 son cajas diminutas, y a esas no se aplica.
+ *   2. RENGLÓN DE TEXTO CHICO: el clásico (o la red a 0.33) toma una línea
+ *      de 14–20 px («Lavar a mano agua fría»): alto < 4 % del lado corto de la
+ *      foto y 3.5 veces o más ancho que alto. Ningún logotipo real con caja
+ *      correcta tiene esa forma en el banco (el único que cae, var-02-borrosa-1,
+ *      ya tenía la caja equivocada: IoU 0). La red segura
+ *      (≥ `SCORE_PARA_RESCATAR`) lo salva: un logotipo-palabra lejano sí existe.
+ * NO DISTINGUE (declarado): texturas de tela o prenda (nada-02, -09, -27)
+ * tienen tanto rango de luz como un bordado de noche; siguen pasando.
+ * Lo que se rechaza se dice en el mostrador: «No encontré un logotipo en esta
+ * foto», nunca en silencio. */
+export const PARTE_DE_LA_FOTO_PARA_LISA = 0.05;
+export const MARGEN_DEL_INTERIOR = 0.1;
+export const RANGO_MINIMO_DE_LUZ = 24;
+export const ALTO_DE_RENGLON_CHICO = 0.04;
+export const ALARGAMIENTO_DE_RENGLON = 3.5;
+
+function rangoDeLuzInterior(foto: ImagenRgba, c: Caja): number {
+  const W = foto.width, H = foto.height;
+  const x0 = Math.max(0, Math.round(c.x + MARGEN_DEL_INTERIOR * c.ancho));
+  const x1 = Math.min(W, Math.round(c.x + (1 - MARGEN_DEL_INTERIOR) * c.ancho));
+  const y0 = Math.max(0, Math.round(c.y + MARGEN_DEL_INTERIOR * c.alto));
+  const y1 = Math.min(H, Math.round(c.y + (1 - MARGEN_DEL_INTERIOR) * c.alto));
+  const hist = new Uint32Array(256);
+  let n = 0;
+  for (let y = y0; y < y1; y += 1)
+    for (let x = x0; x < x1; x += 1) {
+      const i = (y * W + x) * 4;
+      const d = foto.data;
+      hist[Math.round(0.299 * d[i]! + 0.587 * d[i + 1]! + 0.114 * d[i + 2]!)]! += 1;
+      n += 1;
+    }
+  if (!n) return 0;
+  const q = (p: number) => {
+    const meta = Math.floor(p * n);
+    let s = 0;
+    for (let v = 0; v < 256; v += 1) if ((s += hist[v]!) > meta) return v;
+    return 255;
+  };
+  return q(0.97) - q(0.03);
+}
+
+/** `null` si la caja pasa; si no, por qué no es un logotipo. */
+export function porQueNoEsLogo(foto: ImagenRgba, c: Caja, scoreDeLaRed: number): string | null {
+  const lado = Math.min(foto.width, foto.height);
+  if (
+    c.alto < ALTO_DE_RENGLON_CHICO * lado &&
+    c.ancho >= ALARGAMIENTO_DE_RENGLON * c.alto &&
+    scoreDeLaRed < SCORE_PARA_RESCATAR
+  )
+    return "lo único que se ve es un renglón de texto chico";
+  if (
+    (c.ancho * c.alto) / (foto.width * foto.height) >= PARTE_DE_LA_FOTO_PARA_LISA &&
+    rangoDeLuzInterior(foto, c) < RANGO_MINIMO_DE_LUZ
+  )
+    return "lo que se encuadró es una superficie lisa, sin figura adentro";
+  return null;
+}
+
+export function compuertaHayLogo(foto: ImagenRgba, p: PreAnalisis, scoreDeLaRed: number): PreAnalisis {
+  const c = p.diagnostico.logo.caja;
+  if (!c) return p;
+  const motivo = porQueNoEsLogo(foto, c, scoreDeLaRed);
+  if (!motivo) return p;
+  return {
+    ...p,
+    diagnostico: { ...p.diagnostico, logo: { ...p.diagnostico.logo, caja: null } },
+    veredicto: "volver-a-tomar",
+    confianza: 0,
+    hecho: [],
+    aplicado: false,
+    imagen: foto,
+    cajaEnSalida: null,
+    problemas: [{ ...problema("logo-no-encontrado"), que: `No encontré un logotipo en esta foto: ${motivo}.` }],
+    resumen: `No encontré un logotipo en esta foto: ${motivo}.`,
+  };
 }
 
 /* LO OSCURO CON GRANO NO SE ENTREGA COMO BUENO. Medido en el banco duro (30) y

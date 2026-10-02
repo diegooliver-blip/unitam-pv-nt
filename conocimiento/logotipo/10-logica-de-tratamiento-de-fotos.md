@@ -1,6 +1,6 @@
 # Lógica de tratamiento de fotos — de la foto al logotipo listo para bordar
 
-**Versión:** v1 · **Fecha:** 2026-10-02
+**Versión:** v2 · **Fecha:** 2026-10-02
 
 > Fuente de verdad del proceso foto → logotipo. Su contraparte en código es
 > `src/lib/vector/logica-de-fotos.ts` (`LOGICA_DE_FOTOS_VERSION`, `PASOS_DE_LA_LOGICA`), y
@@ -132,10 +132,22 @@ etapas, que agrupan los 15 pasos así: `pre-analisis` = 1–2, 5, 6, 11 · `iden
 - **Constantes:** `SCORE_PARA_GUIAR` = 0.3 · `SCORE_PARA_RESCATAR` = 0.6 ·
   `CONFIANZA_PARA_RESCATAR` = 0.6 · `LADO_MINIMO_DEL_LOGO_PX` = 90 · `LADO_JUSTO_DEL_LOGO_PX` = 300 ·
   `PARTE_DE_LA_FOTO_QUE_NO_ES_LOGO` = 0.97.
+- **Compuerta «¿hay logo?» (v2, `localizar-logotipo.ts:compuertaHayLogo`):** la caja ganadora
+  se rechaza si es (a) un **renglón de texto chico** — alto < `ALTO_DE_RENGLON_CHICO` = 0.04 del
+  lado corto de la foto y ancho ≥ `ALARGAMIENTO_DE_RENGLON` = 3.5 × alto, salvo red ≥
+  `SCORE_PARA_RESCATAR` — o (b) una **superficie lisa** — caja ≥ `PARTE_DE_LA_FOTO_PARA_LISA` =
+  0.05 de la foto y, quitando `MARGEN_DEL_INTERIOR` = 0.1 por lado, la luminancia p97−p3 del
+  interior < `RANGO_MINIMO_DE_LUZ` = 24 niveles. Calibrado sólo con `nada-*`/`var-*`/`sin-*`
+  (base-main): las hojas/pantallas vacías dan 3–21, el logotipo real más plano con caja
+  grande 26; los renglones miden 14–20 px. No distingue texturas de tela (rango 40–48, como un
+  bordado de noche): siguen pasando y se declara.
 - **Éxito:** hay caja, o la imagen ya venía recortada (sin caja, sin problemas). **Si falla:**
   `volver-a-tomar`; después puede ofrecerse la reconstrucción (§7).
 - **Mostrador:** «Se encontró el logotipo en la foto (lo confirmó la red).» / «No se encontró el
-  logotipo en la foto.» / «Ya venía recortado: toda la imagen es el logotipo.»
+  logotipo en la foto.» / «Ya venía recortado: toda la imagen es el logotipo.» / (compuerta)
+  «No encontré un logotipo en esta foto: lo único que se ve es un renglón de texto chico.» /
+  «No encontré un logotipo en esta foto: lo que se encuadró es una superficie lisa, sin figura
+  adentro.»
 - **Estado:** parcial — con varias marcas no se pregunta cuál (`otras-figuras` sólo avisa); en la
   foto 02 se queda con otro texto de la bolsa (§8).
 
