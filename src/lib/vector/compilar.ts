@@ -42,6 +42,8 @@ export type OpcionesDeCompilacion = OpcionesDePostProceso & {
    *  la persona (`DecisionDeFondo`), no del compilador: por eso entra como
    *  parámetro y no se adivina aquí. */
   quitarFondo?: boolean;
+  /** Color del fondo quitado ANTES del recorte (lógica v4); ver `trazar`. */
+  fondoReal?: OpcionesDeTrazado["fondoReal"];
   k?: number;
   /** Ver `OpcionesDeTrazado`: sólo para medir motores y parámetros. */
   vtracer?: OpcionesDeTrazado["vtracer"];
@@ -163,6 +165,7 @@ export function compilarVector(
 
   const trazo = trazar(imagen.data, imagen.width, imagen.height, {
     ...(mascara ? { mascara } : {}),
+    ...(mascara && opciones.fondoReal ? { fondoReal: opciones.fondoReal } : {}),
     ...(opciones.k === undefined ? {} : { k: opciones.k }),
     ...(opciones.vtracer ? { vtracer: opciones.vtracer } : {}),
     ...(opciones.soloRespaldo ? { soloRespaldo: true } : {}),

@@ -24,6 +24,7 @@
 import { separarDelFondoRobusto } from "@/lib/vector/contraformas";
 import { sinRayaDeLaOrilla, sinReflejo } from "@/lib/vector/sin-reflejo";
 import { compilarVector, sinHalo, type Compilado } from "@/lib/vector/compilar";
+import { colorDelFondoQuitado } from "@/lib/vector/trazar";
 import type { Localizacion } from "@/lib/vector/localizar-logotipo";
 import type { IdProblema, PreAnalisis } from "@/lib/vector/pre-analisis";
 import type { DeteccionDeclarada } from "@/lib/vector/detector-logotipo";
@@ -392,6 +393,9 @@ export function* etapasDelPipeline(
     compilado = compilarVector(alContorno.imagen, {
       posicion: opciones.posicion ?? null,
       quitarFondo: true,
+      /* v4: el color real del fondo, medido antes del recorte (en el recorte
+       * ya es transparente y vale negro). Las mezclas logo↔fondo se funden en él. */
+      fondoReal: limpiar ? colorDelFondoQuitado(recorteOriginal, mascara) : null,
     });
     if (!compilado.resultado) motivoSinVector = compilado.motivo;
   } catch (e) {
