@@ -1,8 +1,12 @@
 # Lógica de tratamiento de fotos — de la foto al logotipo listo para bordar
 
-**Versión:** v5 · **Fecha:** 2026-10-02
+**Versión:** v6 · **Fecha:** 2026-10-02
 
-> **Qué cambió en v5** (`CAMBIO_DE_LA_VERSION`): `elegirK` agrupa los tonos de la paleta
+> **Qué cambió en v6** (`CAMBIO_DE_LA_VERSION`): con trama de tela (grano σ > `RUIDO_QUE_ENGANA_EN_LO_OSCURO`) la caja la ancla la red y se recorta la tinta de otro color que la tela aprendida en el anillo (§3.4, `enLaTrama`). Iteración 6 del laboratorio.
+>
+**Versión:** v6 · **Fecha:** 2026-10-02
+
+> **v5**: `elegirK` agrupa los tonos de la paleta
 > (ΔE ≤ `DELTA_E_GRUPO_DEL_CODO` = 10) y funde las mezclas de borde ANTES del umbral de ganancia;
 > k = grupos que pesan, no cajas de ColorThief (iteración 2). El fondo quitado entra a
 > `fundirMezclas` como padre virtual con su color REAL: `colorDelFondoQuitado` lo mide sobre la
@@ -175,7 +179,12 @@ etapas, que agrupan los 15 pasos así: `pre-analisis` = 1–2, 5, 6, 11 · `iden
 - **Motor:** red SSDlite-MobileNetV3 ONNX agnóstica de clase (`detector-logotipo.ts:detectarLogotipos`,
   procedencia en `09-detector-de-logotipos.md`) → clásico por conexión (superficie que encierra
   algo) → ventana con aire alrededor de la caja de la red → rescate por contraste → rescate por
-  anillo en fondos de textura (`rescate-por-anillo.ts:rescatarPorElAnillo`).
+  anillo en fondos de textura (`rescate-por-anillo.ts:rescatarPorElAnillo`) → **en la trama (v4,
+  `localizar-logotipo.ts:enLaTrama`)**: si la foto tiene grano de tela (σ > `RUIDO_QUE_ENGANA_EN_LO_OSCURO`)
+  y la caja elegida no coincide (IoU < `IOU_DE_LA_TRAMA`) con ninguna caja de la red de score ≥
+  `SCORE_EN_LA_TRAMA` y menos de `PARTE_MAXIMA_DEL_CONTRASTE` de la foto, se aprende la tela del anillo
+  de esa caja y se recorta la tinta de otro color. El contraste local no sirve en la trama: es
+  periódica y tiene contraste en todas partes; el color distinto a la tela, sí.
 - **Constantes:** `SCORE_MINIMO_DE_PROPUESTA` = 0.05 · `IOU_DE_SUPRESION` = 0.45 ·
   `MAXIMO_DE_CAJAS` = 20 · `IOU_DE_FUSION` = 0.6 · `CONTENCION_DE_PEDAZO` = 0.85 ·
   `AIRE_DE_LA_VENTANA` = 0.35 · `IOU_DE_ACUERDO` = 0.3 · `CONTENCION_DE_ACUERDO` = 0.8 ·
@@ -187,6 +196,7 @@ etapas, que agrupan los 15 pasos así: `pre-analisis` = 1–2, 5, 6, 11 · `iden
   piso `AIRE_MINIMO_DE_LA_TINTA` = 2 px (el antialias cae bajo `SALTO_DE_TINTA` = 40), sin pasar
   de la caja original. Hasta v3 el aire era 0.02 del lado **mayor** en los cuatro lados: en
   «OBRA 808» (371 × 58 px) eran 7 px arriba y abajo, 24 % de alto de más, IoU 0.78.
+  `CONFIANZA_DEL_RESCATE` (anillo) · `SCORE_EN_LA_TRAMA` = 0.25 · `IOU_DE_LA_TRAMA` = 0.5.
 - **Éxito (contra verdad.json):** IoU ≥ 0.85, cobertura ≥ 0.97 (`reglas-vector-entrenamiento.ts`).
 - **Si falla:** hoy NO se detecta solo: una caja equivocada sale `listo` (fotos 02, 03, 07).
   **FALTA** una señal que distinga «caja equivocada» de «caja buena».
