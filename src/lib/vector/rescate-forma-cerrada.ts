@@ -65,8 +65,15 @@ const PIEZA_MINIMA = 6;
 export const DISTANCIA_DE_TINTA = 60;
 /** Un renglón/columna de la orilla sin tinta: menos de esta parte de su largo. */
 export const RENGLON_VACIO = 0.004;
-/** Aire que se le devuelve a la caja ya pegada a la tinta. */
+/** Aire que se le devuelve a la caja ya pegada a la tinta, en fracción del
+ *  lado de SU eje (v4): el ancho para izquierda/derecha, el alto para arriba/abajo.
+ *  Hasta v3 era fracción del lado MAYOR en los cuatro lados: en un logotipo
+ *  ancho (OBRA 808, 371 × 58 px) eran 7 px arriba y abajo, 24 % de alto de más,
+ *  y la caja quedaba en IoU 0.78 con la tinta exacta. */
 export const AIRE_DE_LA_TINTA = 0.02;
+/** Piso del aire por lado, en px de la foto: el antialias de la orilla (1–2 px)
+ *  cae bajo `SALTO_DE_TINTA` y no se puede cortar. */
+export const AIRE_MINIMO_DE_LA_TINTA = 2;
 /** Salto de luminancia (entre vecinos a 2 px) que es orilla de un trazo. */
 export const SALTO_DE_TINTA = 40;
 /** Lo más que se recorta por lado, en fracción de ese lado. */
@@ -377,12 +384,15 @@ export function cajaALaTinta(foto: ImagenRgba, caja: Caja): Caja | null {
   while (l < x0 + tope(cw) && col(l) < minC) l += 1;
   while (r > x1 - 1 - tope(cw) && col(r) < minC) r -= 1;
   if (a === y0 && b === y1 - 1 && l === x0 && r === x1 - 1) return null;
-  /* Un aire de `AIRE_DE_LA_TINTA` del lado mayor, sin pasar de la caja
-   * original: el antialias y la orilla gris de «TECHNOLOGY» caen bajo el
-   * salto y la caja pegada al trazo cortaba el logotipo (cobertura 0.89). */
-  const g = Math.round(AIRE_DE_LA_TINTA * Math.max(r - l, b - a));
-  l = Math.max(x0, l - g); r = Math.min(x1 - 1, r + g);
-  a = Math.max(y0, a - g); b = Math.min(y1 - 1, b + g);
+  /* Un aire de `AIRE_DE_LA_TINTA` del lado de cada eje (con piso de
+   * `AIRE_MINIMO_DE_LA_TINTA` px), sin pasar de la caja original: el
+   * antialias y la orilla gris de «TECHNOLOGY» caen bajo el salto y la caja
+   * pegada al trazo cortaba el logotipo (cobertura 0.89). Por eje y no del
+   * lado mayor (v4): un logotipo ancho no gana alto de más. */
+  const gx = Math.max(AIRE_MINIMO_DE_LA_TINTA, Math.round(AIRE_DE_LA_TINTA * (r - l)));
+  const gy = Math.max(AIRE_MINIMO_DE_LA_TINTA, Math.round(AIRE_DE_LA_TINTA * (b - a)));
+  l = Math.max(x0, l - gx); r = Math.min(x1 - 1, r + gx);
+  a = Math.max(y0, a - gy); b = Math.min(y1 - 1, b + gy);
   if (a === y0 && b === y1 - 1 && l === x0 && r === x1 - 1) return null;
   return { x: l, y: a, ancho: r - l + 1, alto: b - a + 1 };
 }

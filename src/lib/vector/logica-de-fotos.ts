@@ -11,11 +11,11 @@
  * cambiar el documento —o al revés— rompe la prueba, a propósito. */
 
 /** Versión de la lógica. Sube cuando cambia el documento. */
-export const LOGICA_DE_FOTOS_VERSION = "v3";
+export const LOGICA_DE_FOTOS_VERSION = "v4";
 
 /** Qué cambió en la última versión, en una línea (el documento, §5.1). */
 export const CAMBIO_DE_LA_VERSION =
-  "v3: compuerta «¿hay logo?» (renglones de texto chico y superficies lisas se rechazan y se dice). v2: el pre-análisis espera al detector y el trazo a vtracer (sólo una falla real cambia la ruta, y se declara); caché por sha256 + versión + ruta; fecha y tiempos fuera de lo comparable.";
+  "v4: la caja a la tinta devuelve su aire por eje (2 % del ancho a los lados, 2 % del alto arriba y abajo, piso de 2 px), no 2 % del lado mayor en los cuatro. v3: compuerta «¿hay logo?» (renglones de texto chico y superficies lisas se rechazan y se dice). v2: el pre-análisis espera al detector y el trazo a vtracer (sólo una falla real cambia la ruta, y se declara); caché por sha256 + versión + ruta; fecha y tiempos fuera de lo comparable.";
 
 /** El sello que lleva cada resultado: con qué versión de esta lógica salió,
  *  de qué entrada exacta (sha256 de sus bytes) y por qué ruta. Con esto «misma
