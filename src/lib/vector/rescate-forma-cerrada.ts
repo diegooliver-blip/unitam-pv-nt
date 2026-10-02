@@ -44,6 +44,9 @@ export const LLENADO_DE_LA_FORMA = 0.5;
 export const LLENADO_DEL_SOPORTE = 0.9;
 /** Contraste mínimo (RGB) entre la forma y el anillo que la rodea. */
 export const CONTRASTE_DE_LA_FORMA = 60;
+/** Franja de la orilla de la foto (fracción de su lado mayor) donde se mide la
+ *  tela, para reconocer un hueco del logotipo que deja verla. */
+export const ORILLA_DE_LA_TELA = 0.03;
 /** Parte de la caja ganadora que debe caer en la caja de la forma. */
 export const CONTENCION_EN_LA_FORMA = 0.85;
 /** Distancia RGB al fondo que rodea la forma para ser tinta que «cuelga». */
@@ -239,8 +242,7 @@ export function formaCerradaAlrededor(foto: ImagenRgba, caja: Caja): Caja | null
    * más grande, o la forma cae en la caja (la red vio el logotipo entero). */
   const contiene = (ix * iy) / cArea >= CONTENCION_EN_LA_FORMA && fArea >= FORMA_CONTRA_LA_CAJA * cArea;
   const dentro = (ix * iy) / fArea >= CONTENCION_EN_LA_FORMA && fArea >= 0.3 * cArea;
-  if (!contiene && !dentro) return null;
-  // Contraste con el anillo que la rodea.
+  if (!contiene && !dentro) return null;  // Contraste con el anillo que la rodea.
   const lado = Math.max(fw, fh);
   const aire = Math.round(0.08 * lado);
   const anillo: number[][] = [];
@@ -255,6 +257,29 @@ export function formaCerradaAlrededor(foto: ImagenRgba, caja: Caja): Caja | null
   const fondo = mediana(anillo);
   if (Math.hypot(fondo[0]! - color[0]!, fondo[1]! - color[1]!, fondo[2]! - color[2]!) < CONTRASTE_DE_LA_FORMA)
     return null;
+  /* UN HUECO NO ES UNA PLACA. Cuando la forma cae DENTRO de la caja (la red
+   * vio el logotipo entero), lo claro puede ser el hueco del logotipo: la
+   * tela que se ve a través. Medido en «sin-escudo-prenda-bordada»: el
+   * círculo blanco del escudo azul, 192 × 192 px, ganó contra el escudo
+   * entero (IoU caja 0.94 → 0.23, máscara 0.99 → 0). Un hueco tiene el color
+   * de la tela, la que llega a la ORILLA de la foto; una placa, no. (Afuera
+   * de la caja no sirve: la caja de la red cae dentro del escudo y afuera
+   * de ella todavía es azul.) */
+  if (!contiene) {
+    const ac = Math.max(2, Math.round(ORILLA_DE_LA_TELA * Math.max(w, h)));
+    const fuera: number[][] = [];
+    for (let y = 0; y < h; y += 1)
+      for (let x = 0; x < w; x += 1) {
+        if (x >= ac && x < w - ac && y >= ac && y < h - ac) continue;
+        const o = (y * w + x) * 4;
+        fuera.push([data[o]!, data[o + 1]!, data[o + 2]!]);
+      }
+    if (fuera.length >= 20) {
+      const tela = mediana(fuera);
+      if (Math.hypot(tela[0]! - color[0]!, tela[1]! - color[1]!, tela[2]! - color[2]!) < CONTRASTE_DE_LA_FORMA)
+        return null;
+    }
+  }
   /* LO QUE CUELGA: tinta que se aleja del fondo que rodea la forma, en piezas;
    * se juntan las que quedan al alcance de lo ya juntado, y se descarta la
    * pieza que sale de la forma más que `SALIENTE_MAXIMA`. */
