@@ -38,6 +38,9 @@ export type PropsResultadoDelLogotipo = {
   confianza?: { porcentaje: number; veredicto: string };
   estado: "listo" | "sin-vector" | "volver-a-tomar";
   volverATomar?: string[];
+  /** POR QUÉ no alcanzó la foto, en palabras de mostrador (`porQueNoAlcanzo`).
+   *  Va antes del consejo: «toma otra» sin decir por qué no se puede creer. */
+  porQue?: string[];
   onCorregir?: () => void;
   onOtraFoto?: () => void;
   /** Quitar este arte para subir otro (también cuando salió bien). */
@@ -166,9 +169,18 @@ export function ResultadoDelLogotipo(p: PropsResultadoDelLogotipo) {
               {p.notaReconstruccion}
             </p>
           )}
-          <p className="br-sub">
-            Con esta no alcanzamos a sacar bien tu logotipo. Para la próxima:
-          </p>
+          {p.porQue && p.porQue.length > 0 ? (
+            <div data-testid="por-que-otra-foto">
+              {p.porQue.map((x) => (
+                <p key={x} className="br-sub">
+                  <b>{x}</b>
+                </p>
+              ))}
+            </div>
+          ) : (
+            <p className="br-sub">Con esta no alcanzamos a sacar bien tu logotipo.</p>
+          )}
+          <p className="br-sub">Para la próxima:</p>
           <ul>
             {lista.map((x) => (
               <li key={x}>{x}</li>

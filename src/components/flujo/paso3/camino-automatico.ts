@@ -5,6 +5,7 @@ import {
   ORDEN_DE_ETAPAS,
   type EtapaAutomatica,
 } from "@/components/erp/bordado/portal/automatico/tipos";
+import { porQueNoAlcanzo } from "@/components/erp/bordado/portal/automatico/desde-el-pipeline";
 import { arteConAjuste } from "@/components/flujo/ficha-del-pedido";
 import type { AvisoDeEtapa, LogotipoPreparado } from "@/lib/vector/preparar-logotipo";
 import { aroParaLaPosicion, topeDeLaPosicionElegida } from "@/lib/aro-posicion";
@@ -205,6 +206,7 @@ export function resultadoDelLogotipo(
     estado:
       l.estado === "volver-a-tomar" ? "volver-a-tomar" : l.vectorOfrecible ? "listo" : "sin-vector",
     volverATomar: l.volverATomar,
+    porQue: porQueNoAlcanzo(l),
   };
 }
 

@@ -283,18 +283,13 @@ test("un rectángulo liso de un color no se toma por logotipo", async ({ page })
   await expect(page.getByRole("button", { name: /usar logotipo/i })).toHaveCount(0);
 });
 
-/* DEFECTO DE PRODUCTO ABIERTO (2026-10-02). La compuerta sí rechaza y escribe
- * su motivo en `problemas[].que` y en `resumen` («No encontré un logotipo en
- * esta foto: lo que se encuadró es una superficie lisa, sin figura adentro.»),
- * pero `ResultadoDelLogotipo.tsx` (estado «volver-a-tomar») sólo pinta
- * `volverATomar` —el consejo genérico de «logo-no-encontrado»— y el motivo no
- * llega a la pantalla, contra lo que pide §3.3 («se dice en el mostrador»).
- * `test.fail` la deja corriendo: el día que el motivo salga, se pone roja y
- * hay que quitarle la marca. */
+/* El motivo de la compuerta llega a la pantalla (§3.3: «se dice en el
+ * mostrador»). Hasta el 2026-10-02 `ResultadoDelLogotipo.tsx` sólo pintaba el
+ * consejo genérico (`volverATomar`) y esta prueba vivía marcada `test.fail`;
+ * ahora el porqué sale de `porQueNoAlcanzo` (`desde-el-pipeline.ts`). */
 test("el rectángulo liso dice en pantalla «No encontré un logotipo en esta foto» y su motivo", async ({
   page,
 }) => {
-  test.fail(true, "el motivo de la compuerta no se pinta en ResultadoDelLogotipo (defecto abierto)");
   const resultado = await rectanguloLiso(page);
   await expect(resultado).toContainText(/No encontré un logotipo en esta foto/, { timeout: 5_000 });
   await expect(resultado).toContainText(/superficie lisa, sin figura adentro/, { timeout: 5_000 });
