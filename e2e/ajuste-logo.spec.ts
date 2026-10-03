@@ -43,6 +43,14 @@ async function conLogotipoMedido(page: Page) {
   await expect(page.getByTestId("ajuste-medidas")).toBeVisible();
 }
 
+/** LA MEDIDA FINAL DEL RESUMEN. En la pantalla hay DOS `medida-final` a
+ *  propósito y no es un bastidor repetido: la cifra del resumen oscuro
+ *  (`ajuste-medidas`, AjusteDelLogotipo.tsx) y el pie «Queda de …» del único
+ *  BastidorClaro (`previa-del-aro`), que también usa v36-portal-aro-bordado.
+ *  Dicen el mismo número; la prueba lee el del resumen. */
+const medidaFinal = (page: Page) =>
+  page.getByTestId("ajuste-medidas").getByTestId("medida-final");
+
 test("sin medida no se promete nada", async ({ page }) => {
   await page.goto("/logotipo");
   await expect(page.getByTestId("ajuste-sin-medida")).toContainText(
@@ -55,7 +63,7 @@ test("el ajuste dice el máximo de la posición, la medida final, el tamaño y e
 }) => {
   await conLogotipoMedido(page);
   await expect(page.getByTestId("maximo-aplicado")).not.toBeEmpty();
-  await expect(page.getByTestId("medida-final")).toContainText(/cm/);
+  await expect(medidaFinal(page)).toContainText(/cm/);
   await expect(page.getByTestId("tamano-resuelto")).toContainText(/Chico|Mediano|Grande/);
   await expect(page.getByTestId("precio-resuelto")).toContainText(/\$/);
 });
@@ -84,12 +92,12 @@ test("cambiar de POSICIÓN cambia lo que se le hace al mismo arte", async ({ pag
    * posiciones caen en el mismo tamaño de catálogo. La prueba del precio
    * necesita recorrer las 547 combinaciones, no una pantalla. */
   await page.getByTestId("elegir-posicion").selectOption("08032U"); // pico del cuello, 2 cm
-  const enElCuello = await page.getByTestId("medida-final").innerText();
+  const enElCuello = await medidaFinal(page).innerText();
   await expect(page.getByTestId("maximo-aplicado")).toContainText("2.0");
   await expect(page.getByTestId("cambio-reducido-para-caber")).toBeVisible();
 
   await page.getByTestId("elegir-posicion").selectOption("080198"); // espalda, 27 cm
-  const enLaEspalda = await page.getByTestId("medida-final").innerText();
+  const enLaEspalda = await medidaFinal(page).innerText();
   await expect(page.getByTestId("maximo-aplicado")).toContainText("27.0");
   await expect(page.getByTestId("cambio-cabia-tal-cual")).toBeVisible();
 

@@ -68,6 +68,7 @@ import {
   type Propuestas,
 } from "./propuesta";
 import { EncontreTuLogo } from "./EncontreTuLogo";
+import { porQueNoAlcanzo } from "./automatico/desde-el-pipeline";
 import { ConFondoOSinFondo, FONDO_POR_OMISION } from "./ConFondoOSinFondo";
 import {
   AsiQuedaLimpio,
@@ -296,8 +297,13 @@ export function PortalDelLogotipo({
          * ningún recorte. Inventarlo sería peor que no tenerlo. */
         if (prep.estado === "volver-a-tomar" || !prep.alContorno) {
           setVolverATomar(prep.volverATomar);
+          /* El motivo real (p. ej. el de la compuerta «¿hay logo?»), no sólo
+           * «no alcanza»: `porQueNoAlcanzo`, el mismo que enseña el resultado. */
+          const porQue = porQueNoAlcanzo(prep);
           setFallo(
-            "La foto no alcanza para sacar el logotipo. No se inventa un recorte: hay que volver a tomarla.",
+            porQue.length
+              ? `${porQue.join(" ")} No se inventa un recorte: hay que volver a tomarla.`
+              : "La foto no alcanza para sacar el logotipo. No se inventa un recorte: hay que volver a tomarla.",
           );
           setParada("roto");
           return;

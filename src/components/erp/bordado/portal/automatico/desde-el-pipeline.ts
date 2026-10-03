@@ -64,6 +64,24 @@ export function hilosDelMapa(m: MapaDeHilos | null): {
     : { hilos };
 }
 
+/** POR QUÉ HAY QUE TOMAR OTRA FOTO, no sólo cómo tomarla. Los problemas que
+ *  frenan la foto (severidad «alto») ya están en palabras de mostrador
+ *  (`DEL_PROBLEMA` de `pre-analisis.ts`), y la compuerta «¿hay logo?»
+ *  reescribe el suyo con el motivo real («No encontré un logotipo en esta
+ *  foto: …», `compuertaHayLogo`). Antes la pantalla sólo enseñaba el consejo
+ *  (`volverATomar`) y el motivo se quedaba en la bitácora: C20 de
+ *  `conocimiento/logotipo/10-logica-de-tratamiento-de-fotos.md` pide lo
+ *  contrario. Si el pre-análisis pasó y lo que faltó vino después (sin tinta
+ *  al quitar el fondo), se dice ese motivo. Vacío si la foto sí alcanzó. */
+export function porQueNoAlcanzo(logotipo: LogotipoPreparado): string[] {
+  if (logotipo.estado !== "volver-a-tomar") return [];
+  const altos = logotipo.preAnalisis.problemas
+    .filter((x) => x.severidad === "alto")
+    .map((x) => x.que);
+  const lista = altos.length ? altos : logotipo.motivoSinVector ? [logotipo.motivoSinVector] : [];
+  return [...new Set(lista)];
+}
+
 /** Todo lo que `ResultadoDelLogotipo` enseña, salvo los manejadores. */
 export function resultadoDesdeElPipeline(
   logotipo: LogotipoPreparado,
@@ -92,6 +110,7 @@ export function resultadoDesdeElPipeline(
           ? "listo"
           : "sin-vector",
     volverATomar: logotipo.volverATomar,
+    porQue: porQueNoAlcanzo(logotipo),
     /* «Así lo hice»: la corrida real, paso por paso. */
     ...(logotipo.estado !== "volver-a-tomar"
       ? { corrida: corridaDelLogotipo(logotipo, etapas) }
