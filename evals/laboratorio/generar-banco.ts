@@ -82,6 +82,92 @@ async function guardar(
   casos.push({ ...base, foto: `banco/${base.id}.jpg`, mascara, sha256: sha(...partes) });
 }
 
+/* ── f) ARTE DIGITAL A SANGRE ────────────────────────────────────────────
+ *
+ * El caso MÁS COMÚN del arte real (conocimiento/logotipo/07-formato-del-arte:
+ * PNG con alfa y MARGEN 0, medido sobre 210 archivos de producción) y el único
+ * que el banco no tenía: todo lo demás es un logotipo pegado en una foto con
+ * fondo alrededor. Logotipos propios dibujados aquí (ninguna marca de nadie),
+ * llenando el lienzo hasta la orilla, guardados en PNG SIN pérdida:
+ *   · opacos: bloques/franjas que cubren el lienzo entero (2–4 colores);
+ *   · con alfa: figuras que tocan los cuatro bordes, el resto transparente.
+ * Referencia: la caja es el LIENZO COMPLETO, nColores exacto, hayLogo true.
+ * Deterministas sin azar: mismas figuras, mismos bytes.
+ *
+ *   npx tsx evals/laboratorio/generar-banco.ts --solo digital-a-sangre [--salida <dir>]
+ * escribe SOLO estos casos (imágenes en <dir>/banco/ y la lista en
+ * <dir>/banco-digital-a-sangre.json) sin regenerar ni tocar el banco grande. */
+const DIGITAL_A_SANGRE: { id: string; w: number; h: number; alfa: boolean; nColores: number; svg: string; que: string }[] = [
+  { id: "tres-bloques", w: 300, h: 100, alfa: false, nColores: 3, que: "tres cuadros rojo/azul/amarillo (el de e2e/recepcion-logo)",
+    svg: `<rect width="100" height="100" fill="#c41e2a"/><rect x="100" width="100" height="100" fill="#1c3a7a"/><rect x="200" width="100" height="100" fill="#f6c82a"/>` },
+  { id: "dos-franjas", w: 600, h: 200, alfa: false, nColores: 2, que: "dos franjas verticales, ancho 3:1",
+    svg: `<rect width="300" height="200" fill="#0b3d91"/><rect x="300" width="300" height="200" fill="#e3b21b"/>` },
+  { id: "cuatro-cuadrantes", w: 400, h: 400, alfa: false, nColores: 4, que: "cuatro cuadrantes, cuadrado",
+    svg: `<rect width="200" height="200" fill="#b3202a"/><rect x="200" width="200" height="200" fill="#1f7a3a"/><rect y="200" width="200" height="200" fill="#0e7c86"/><rect x="200" y="200" width="200" height="200" fill="#111111"/>` },
+  { id: "placa-con-circulo", w: 400, h: 400, alfa: false, nColores: 2, que: "placa opaca con círculo al centro",
+    svg: `<rect width="400" height="400" fill="#6a2c91"/><circle cx="200" cy="200" r="120" fill="#f08a1c"/>` },
+  { id: "banda-con-barras", w: 800, h: 200, alfa: false, nColores: 3, que: "banda ancha 4:1 con barras de otro color (renglón de letras abstracto)",
+    svg: `<rect width="800" height="200" fill="#1a1a1a"/><rect x="60" y="50" width="70" height="100" fill="#ffffff"/><rect x="170" y="50" width="70" height="100" fill="#ffffff"/><rect x="280" y="50" width="70" height="100" fill="#ffffff"/><rect x="420" y="40" width="320" height="120" rx="20" fill="#d4a017"/>` },
+  { id: "rombos-tres", w: 500, h: 250, alfa: true, nColores: 3, que: "tres rombos de colores que se tocan, de orilla a orilla, alfa, 2:1",
+    svg: `<polygon points="83,0 167,125 83,250 0,125" fill="#c2185b"/><polygon points="250,0 334,125 250,250 167,125" fill="#0b3d91"/><polygon points="417,0 500,125 417,250 334,125" fill="#2e7d32"/>` },
+  { id: "circulo-alfa", w: 400, h: 400, alfa: true, nColores: 1, que: "círculo de un color que toca los cuatro bordes, alfa",
+    svg: `<circle cx="200" cy="200" r="200" fill="#b3202a"/>` },
+  { id: "escudo-alfa", w: 300, h: 360, alfa: true, nColores: 2, que: "escudo con franja, alfa, recortado al borde",
+    svg: `<path d="M0 0 H300 V200 C300 280 220 330 150 360 C80 330 0 280 0 200 Z" fill="#0b3d91"/><rect x="0" y="120" width="300" height="60" fill="#e3b21b"/>` },
+  { id: "estrella-alfa", w: 400, h: 380, alfa: true, nColores: 3, que: "estrella con disco y anillo, alfa",
+    svg: `<polygon points="200,0 247,145 400,145 276,235 323,380 200,290 77,380 124,235 0,145 153,145" fill="#1f7a3a"/><circle cx="200" cy="200" r="70" fill="#ffffff"/><circle cx="200" cy="200" r="40" fill="#111111"/>` },
+  { id: "letras-alfa", w: 900, h: 200, alfa: true, nColores: 2, que: "renglón ancho 4.5:1 de bloques-letra separados por transparencia, alfa",
+    svg: `<rect x="0" y="0" width="140" height="200" fill="#c2185b"/><rect x="190" y="0" width="140" height="200" fill="#c2185b"/><rect x="380" y="40" width="140" height="160" fill="#1a1a1a"/><rect x="570" y="0" width="140" height="200" fill="#c2185b"/><rect x="760" y="0" width="140" height="200" fill="#1a1a1a"/>` },
+  { id: "anillo-alfa", w: 360, h: 360, alfa: true, nColores: 4, que: "anillos concéntricos de cuatro colores transparente fuera del círculo, alfa",
+    svg: `<circle cx="180" cy="180" r="180" fill="#e65100"/><circle cx="180" cy="180" r="140" fill="#0b3d91"/><circle cx="180" cy="180" r="100" fill="#2e7d32"/><circle cx="180" cy="180" r="60" fill="#d4a017"/>` },
+  { id: "elipse-alfa", w: 700, h: 250, alfa: true, nColores: 2, que: "elipse ancha con barra, alfa",
+    svg: `<ellipse cx="350" cy="125" rx="350" ry="125" fill="#333333"/><rect x="120" y="100" width="460" height="50" fill="#0e7c86"/>` },
+];
+
+async function generarDigitalASangre() {
+  let k = 0;
+  for (const f of DIGITAL_A_SANGRE) {
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${f.w}" height="${f.h}" viewBox="0 0 ${f.w} ${f.h}">${f.svg}</svg>`;
+    let pipe = sharp(Buffer.from(svg)).ensureAlpha();
+    if (!f.alfa) pipe = pipe.flatten({ background: "#ffffff" }).ensureAlpha();
+    const png = await pipe.png({ compressionLevel: 9 }).toBuffer();
+    const id = `sangre-${f.id}`;
+    const ruta = join(BANCO, `${id}.png`);
+    writeFileSync(ruta, png);
+    const img = await leerImg(png);
+    const mask: Mask = { w: img.w, h: img.h, m: new Uint8Array(img.w * img.h) };
+    for (let p = 0; p < mask.m.length; p += 1) mask.m[p] = img.d[p * 4 + 3]! >= 128 ? 1 : 0;
+    /* La caja de referencia es la envolvente de la tinta, y se EXIGE que sea
+     * el lienzo (a ≤ 2 px: la punta de una estrella antialiasada queda con
+     * alfa < 128 en su último píxel). */
+    const lienzo: Caja4 = [0, 0, f.w, f.h];
+    const caja = cajaDeMascara(mask);
+    if (!caja || caja.some((v, i) => Math.abs(v - lienzo[i]!) > 2)) throw new Error(`${id}: la tinta no llega a la orilla (${caja})`);
+    const rm = join(BANCO, `${id}.mask.png`);
+    await escribirMascara(mask, rm);
+    casos.push({
+      id, split: "calibracion", categoria: "digital-a-sangre", tipo: "pantalla",
+      foto: `banco/${id}.png`, mascara: `banco/${id}.mask.png`,
+      ref: { hayLogo: true, nLogos: 1, caja, cajaMin: caja, cajas: [caja], nColores: f.nColores, texto: null },
+      que: `arte digital a sangre, ${f.alfa ? "PNG con alfa" : "PNG opaco"} ${f.w}×${f.h}: ${f.que}`,
+      sha256: sha(png, readFileSync(rm)),
+    });
+    k += 1;
+  }
+  console.log(`  digital a sangre: ${k}`);
+}
+
+const iSolo = process.argv.indexOf("--solo");
+if (iSolo >= 0) {
+  if (process.argv[iSolo + 1] !== "digital-a-sangre") throw new Error("--solo sólo acepta digital-a-sangre");
+  await generarDigitalASangre();
+  writeFileSync(
+    join(SALIDA, "banco-digital-a-sangre.json"),
+    `${JSON.stringify({ _que_es: "Casos digital-a-sangre de generar-banco.ts (--solo digital-a-sangre). Se integran al banco agregando `casos` a banco.json.", total: casos.length, casos }, null, 1)}\n`,
+  );
+  process.exit(0);
+}
+
 /* ── a) y b) Las 7 del negocio y sus variantes ─────────────────────────── */
 
 type Verdad = { archivo: string; caja: Caja4; colores: string[] };
@@ -473,6 +559,7 @@ for (let i = 0; i < 22; i += 1) {
   v += 1;
 }
 console.log(`  varios logos: ${v}`);
+await generarDigitalASangre();
 
 const conteo = {
   porSplit: Object.fromEntries(["validacion", "calibracion"].map((s2) => [s2, casos.filter((c) => c.split === s2).length])),

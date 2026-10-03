@@ -29,8 +29,10 @@ async function hastaElPaso3(page: Page) {
    * cubre la prueba «una prenda sin posiciones lo dice antes de firmar». */
   await page.getByPlaceholder(/Buscar: playera, polo/i).fill("POLO UNITAM");
   await page.locator("img[src*='/prendas/']").first().click();
-  /* La cantidad por talla ya no son burbujas: es un campo por talla. */
-  await (await abrirTalla(page)).fill("1");
+  /* La cantidad por talla ya no son burbujas: es un campo por talla. Talla CH
+   * y no la primera (XS): desde el volcado real del ERP, pecho izquierdo del
+   * Polo no tiene medida capturada en XS y el estudio no da respuesta. */
+  await (await abrirTalla(page, "CH")).fill("1");
   await page.getByRole("button", { name: "Personalizar", exact: true }).click();
   /* «Personalizar» agrega la prenda y abre el estudio con ella. «Al carrito»
    * ya no lo abre: se queda en el catálogo para seguir agregando prendas. */

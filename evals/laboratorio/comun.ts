@@ -30,7 +30,7 @@ export type Tipo = (typeof TIPOS)[number];
 export type CasoDelBanco = {
   id: string;
   split: Split;
-  categoria: "original" | "variante" | "sintetico" | "sin-logo" | "varios";
+  categoria: "original" | "variante" | "sintetico" | "sin-logo" | "varios" | "digital-a-sangre";
   tipo: Tipo;
   /** Ruta de la foto relativa a evals/laboratorio/. */
   foto: string;
