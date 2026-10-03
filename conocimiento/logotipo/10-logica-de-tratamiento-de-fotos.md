@@ -1,6 +1,8 @@
 # Lógica de tratamiento de fotos — de la foto al logotipo listo para bordar
 
-**Versión:** v9 · **Fecha:** 2026-10-03
+**Versión:** v10 · **Fecha:** 2026-10-03
+
+> **Qué cambió en v10** (iteración 8): el arte digital a sangre —el formato más común del arte real (07-formato-del-arte: PNG con alfa, margen 0)— y los 12 casos `sangre-*` del banco. (1) **Compuerta con alfa** (§3.3): si la imagen trae alfa (`pre-analisis.ts:traeAlfa`, ≥ `PARTE_CON_ALFA_DEL_ARTE` = 0.02 de píxeles con alfa < 250, el mismo umbral que ya lo deja sin tocar) la prueba de «superficie lisa» no corre: lee sólo RGB, y un círculo de un color recortado medía rango 0. (2) **Lo intacto no lo reabre la red** (§3.3–3.4, `localizar-logotipo.ts:localizar`): si el pre-análisis dejó el arte sin tocar a propósito (`PreAnalisis.intacto` = `alfa` | `digital`), las cajas de la red —que caen dentro del arte a sangre: el disco de la estrella, la pastilla de la banda— ya no lo recortan, y no se refina. (3) **El arte intacto declara su caja** (`localizar-logotipo.ts:conLaCajaDelArte`): envolvente de los píxeles con alfa ≥ `ALFA_DE_LA_SILUETA` = 128, o el lienzo entero si es opaco; pasa por la compuerta. En el mostrador sigue diciendo «Ya venía recortado» (`cajaNormalizada` = null con `intacto`). Subconjunto sangre: hayLogo 7/12 → 12/12, caja = lienzo 6/12 (con caja) → 11/12. Abierto: `sangre-placa-con-circulo` (el pre-análisis ubica el círculo sin aplicar y nunca llega a la prueba de digital plano) y nColores de banda-con-barras y estrella-alfa (2 de 3).
 
 > **Qué cambió en v9** (`CAMBIO_DE_LA_VERSION`): iteración 7 del laboratorio. **Un calado no es un soporte** (`pre-analisis.ts`, antes de «el soporte más adentro gana»). En arte digital plano (cobertura de `COLORES_DE_ARTE_PLANO` ≥ `COBERTURA_DE_ARTE_PLANO`), un rectángulo candidato cuyo grupo encerrado es, en su parte que no es del color del rectángulo, al menos `PARTE_CALADA` = 0.5 del color de lo que lo rodea (a menos de `DISTANCIA_DEL_CALADO` = 30 RGB; lo de afuera es la primera región de ≥ `AREA_DE_LO_DE_AFUERA` = 0.0002 del análisis que se cruza al salir en las cuatro direcciones) es una placa con figuras caladas —el logotipo—, no una tarjeta que lo lleve, y deja de ser candidato. Medido en el logotipo de los e2e (`e2e/logo-de-prueba.ts`, placa 1100 × 200 con emblema hueco): cada nivel del emblema (placa → marco → núcleo) descartaba al de afuera y ganaba el hueco del centro, 30 × 30 px, «demasiado chico, borrosa, reflejo»; con v9, 1116 × 216 «apta». Mismo principio que `ORILLA_DE_LA_TELA`. En el banco (362 fotos fuera de val-*) no dispara en ninguna: en foto, una tarjeta blanca con logo negro sobre mesa negra sigue siendo soporte.
 >
@@ -162,7 +164,8 @@ etapas, que agrupan los 15 pasos así: `pre-analisis` = 1–2, 5, 6, 11 · `iden
 - **Constantes:** `SCORE_PARA_GUIAR` = 0.3 · `SCORE_PARA_RESCATAR` = 0.6 ·
   `CONFIANZA_PARA_RESCATAR` = 0.6 · `LADO_MINIMO_DEL_LOGO_PX` = 90 · `LADO_JUSTO_DEL_LOGO_PX` = 300 ·
   `PARTE_DE_LA_FOTO_QUE_NO_ES_LOGO` = 0.97.
-- **Compuerta «¿hay logo?» (v2, `localizar-logotipo.ts:compuertaHayLogo`):** la caja ganadora
+- **Arte intacto (v10):** con `intacto` la red no reabre el arte y la caja es la del arte (`ALFA_DE_LA_SILUETA` = 128 · lienzo entero si opaco).
+- **Compuerta «¿hay logo?» (v2, `localizar-logotipo.ts:compuertaHayLogo`; v10: sin prueba de lisa si `traeAlfa`, `PARTE_CON_ALFA_DEL_ARTE` = 0.02):** la caja ganadora
   se rechaza si es (a) un **renglón de texto chico** — alto < `ALTO_DE_RENGLON_CHICO` = 0.04 del
   lado corto de la foto y ancho ≥ `ALARGAMIENTO_DE_RENGLON` = 3.5 × alto, salvo red ≥
   `SCORE_PARA_RESCATAR` — o (b) una **superficie lisa** — caja ≥ `PARTE_DE_LA_FOTO_PARA_LISA` =
