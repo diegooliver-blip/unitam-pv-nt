@@ -42,6 +42,30 @@ export const FORMA_MAXIMA_DE_LA_FOTO = 0.45;
 export const LLENADO_DE_LA_FORMA = 0.5;
 /** Por encima de esto la forma es un rectángulo lleno: soporte, no emblema. */
 export const LLENADO_DEL_SOPORTE = 0.9;
+/** Giro máximo (grados, a cada lado) con que se busca el rectángulo que ciñe la
+ *  forma para decidir si es soporte (v7). */
+export const GIRO_DEL_SOPORTE = 20;
+
+/** El mayor llenado de la forma (sus tramos por renglón) contra un rectángulo
+ *  girado de -`GIRO_DEL_SOPORTE` a +`GIRO_DEL_SOPORTE` grados, de 1 en 1. */
+function llenadoGirado(tramos: readonly [number, number, number][], llenos: number): number {
+  let mejor = 0;
+  for (let g = -GIRO_DEL_SOPORTE; g <= GIRO_DEL_SOPORTE; g += 1) {
+    const t = (g * Math.PI) / 180, c = Math.cos(t), s = Math.sin(t);
+    let u0 = Infinity, u1 = -Infinity, v0 = Infinity, v1 = -Infinity;
+    for (const [y, a, b] of tramos)
+      for (const x of [a, b + 1])
+        for (const yy of [y, y + 1]) {
+          const u = x * c + yy * s, v = -x * s + yy * c;
+          if (u < u0) u0 = u; if (u > u1) u1 = u;
+          if (v < v0) v0 = v; if (v > v1) v1 = v;
+        }
+    const area = (u1 - u0) * (v1 - v0);
+    if (area > 0) mejor = Math.max(mejor, llenos / area);
+  }
+  return mejor;
+}
+
 /** Contraste mínimo (RGB) entre la forma y el anillo que la rodea. */
 export const CONTRASTE_DE_LA_FORMA = 60;
 /** Franja de la orilla de la foto (fracción de su lado mayor) donde se mide la
@@ -232,16 +256,22 @@ export function formaCerradaAlrededor(foto: ImagenRgba, caja: Caja): Caja | null
   for (let i = 0; i < w * h; i += 1) forma[i] = eti[i] === id ? 1 : 0;
   const formaD = morfologia(forma, w, h, e, false);
   let llenos = 0;
+  const tramos: [number, number, number][] = [];
   for (let y = fy0; y <= fy1; y += 1) {
     let a = -1, b = -1;
     for (let x = fx0; x <= fx1; x += 1) if (formaD[y * w + x]) { if (a < 0) a = x; b = x; }
-    if (a >= 0) llenos += b - a + 1;
+    if (a >= 0) { llenos += b - a + 1; tramos.push([y, a, b]); }
   }
   /* Un rectángulo lleno (> `LLENADO_DEL_SOPORTE`) es el SOPORTE —la tarjeta,
    * la pantalla, la hoja—, no un emblema: el logotipo va encima, no es él.
    * Medido: sin esta guarda, «tarjeta-perspectiva» y «pantalla» del banco
-   * caían de IoU 0.9 a 0.23–0.32. */
-  if (llenos / fArea < LLENADO_DE_LA_FORMA || llenos / fArea > LLENADO_DEL_SOPORTE) return null;
+   * caían de IoU 0.9 a 0.23–0.32. El llenado del soporte se mide contra el
+   * rectángulo GIRADO que mejor lo ciñe (±`GIRO_DEL_SOPORTE`), no contra la
+   * caja derecha (v7): la tarjeta de «logo-chico» va girada 6° y su caja
+   * derecha la dejaba en ~0.8, así que pasaba por emblema y el recorte se
+   * quedaba con la tarjeta entera (IoU 0.92 → 0.32). Un círculo llena 0.785
+   * de su rectángulo a cualquier giro: no le cambia nada. */
+  if (llenos / fArea < LLENADO_DE_LA_FORMA || llenadoGirado(tramos, llenos) > LLENADO_DEL_SOPORTE) return null;
   // Contiene a la caja ganadora.
   const ix = Math.max(0, Math.min(bx1, fx1) - Math.max(bx0, fx0) + 1);
   const iy = Math.max(0, Math.min(by1, fy1) - Math.max(by0, fy0) + 1);
@@ -456,6 +486,12 @@ export function refinarLaCajaGanadora(
   }
   // A la tinta: sólo si el recorte de salida es la foto sin girar ni deformar.
   if (p.hecho.some((h) => h.id === "giro" || h.id === "perspectiva")) return p;
+  /* Lo que el pre-análisis dejó SIN TOCAR a propósito (arte digital plano, arte
+   * con alfa) no se recorta a la tinta (v7): es «no se tocó», no una foto. Hasta
+   * v3 esto salía nulo de casualidad —el aire del lado mayor llenaba la caja
+   * original—; con el aire por eje (v4) el PNG «limpia» del banco salía
+   * recortado 6 px y dejaba de estar intacto. */
+  if (!p.aplicado) return p;
   const t = cajaALaTinta(foto, caja);
   if (!t) return p;
   const s = p.cajaEnSalida && p.aplicado ? p.cajaEnSalida.ancho / caja.ancho : 1;

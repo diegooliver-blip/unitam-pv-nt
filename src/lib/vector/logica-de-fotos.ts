@@ -11,11 +11,11 @@
  * cambiar el documento —o al revés— rompe la prueba, a propósito. */
 
 /** Versión de la lógica. Sube cuando cambia el documento. */
-export const LOGICA_DE_FOTOS_VERSION = "v6";
+export const LOGICA_DE_FOTOS_VERSION = "v7";
 
 /** Qué cambió en la última versión, en una línea (el documento, §5.1). */
 export const CAMBIO_DE_LA_VERSION =
-  "v6: con trama de tela (grano), la caja la ancla la red y se recorta la tinta de otro color que la tela aprendida en el anillo. v5: `elegirK` agrupa tonos (ΔE 10) y funde mezclas antes del umbral de ganancia, con el color REAL del fondo quitado (medido antes del recorte) como padre de las mezclas del borde. v4: la caja a la tinta devuelve su aire por eje (2 % del ancho a los lados, 2 % del alto arriba y abajo, piso de 2 px), no 2 % del lado mayor en los cuatro. v3: compuerta «¿hay logo?» (renglones de texto chico y superficies lisas se rechazan y se dice). v2: el pre-análisis espera al detector y el trazo a vtracer (sólo una falla real cambia la ruta, y se declara); caché por sha256 + versión + ruta; fecha y tiempos fuera de lo comparable.";
+  "v7: el soporte se reconoce aunque vaya girado (llenado contra el rectángulo girado que lo ciñe, ±20°) y lo que se dejó sin tocar (arte digital, alfa) no se recorta a la tinta; recupera «logo-chico» y «limpia» del detector. v6: con trama de tela (grano), la caja la ancla la red y se recorta la tinta de otro color que la tela aprendida en el anillo. v5: `elegirK` agrupa tonos (ΔE 10) y funde mezclas antes del umbral de ganancia, con el color REAL del fondo quitado (medido antes del recorte) como padre de las mezclas del borde. v4: la caja a la tinta devuelve su aire por eje (2 % del ancho a los lados, 2 % del alto arriba y abajo, piso de 2 px), no 2 % del lado mayor en los cuatro. v3: compuerta «¿hay logo?» (renglones de texto chico y superficies lisas se rechazan y se dice). v2: el pre-análisis espera al detector y el trazo a vtracer (sólo una falla real cambia la ruta, y se declara); caché por sha256 + versión + ruta; fecha y tiempos fuera de lo comparable.";
 
 /** El sello que lleva cada resultado: con qué versión de esta lógica salió,
  *  de qué entrada exacta (sha256 de sus bytes) y por qué ruta. Con esto «misma
