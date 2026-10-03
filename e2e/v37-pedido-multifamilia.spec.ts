@@ -82,9 +82,11 @@ async function bordarLaPrenda(page: Page, nombre: RegExp, texto: string) {
   await expect(paso1).toHaveAttribute("data-estado", "hecho");
   await expect(page.getByTestId("paso-2")).toHaveAttribute("data-estado", "abierto");
 
-  /* NINGUNA DE LAS TRES TIENE POSICIONES EN EL ERP, y la pantalla lo declara
-   * en vez de callarlo o de medir contra un polo. */
-  await expect(page.getByTestId("prenda-sin-posiciones")).toBeVisible();
+  /* LAS TRES TIENEN POSICIONES EN EL ERP desde el primer volcado real
+   * (7f0a555: 5 782 posiciones de pvuPosicionPrenda). Antes ninguna las tenía y
+   * se exigía el aviso; ahora se exige lo contrario: sin falsa alarma. El aviso
+   * de una prenda que de verdad no tiene posiciones lo fija recepcion-logo. */
+  await expect(page.getByTestId("prenda-sin-posiciones")).toHaveCount(0);
 
   await page.getByTestId("parte-Pecho-izquierdo").click();
 

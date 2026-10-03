@@ -71,6 +71,9 @@ test("encender copia el logotipo a todas las prendas; apagar las deja como estab
     if ((await serv.count()) > 0) console.log("SERVICIOS", await serv.locator("..").innerText());
   }
 
+  /* El interruptor vive en el sub-paso «pedido» del cierre (rediseño 4a657c1:
+   * una pregunta por pantalla); arriba se fue a «firma», así que se vuelve. */
+  await irAlCierre(page, "pedido");
   await interruptor.click();
   await expect(interruptor).toHaveAttribute("aria-checked", "false");
   await expect(page.getByText("Falta definir el bordado")).toHaveCount(2);
