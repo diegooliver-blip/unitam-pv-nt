@@ -402,10 +402,16 @@ export function localizarYPreAnalizar(
   /* El arte intacto no se refina (no es una foto: v7 ya no lo recortaba a la
    * tinta) y DECLARA su caja (v10): la envolvente del alfa, o el lienzo entero
    * si es opaco. Hasta v9 salía «listo» con caja null y nadie podía decir qué
-   * se tomó por logotipo. Pasa por la compuerta como cualquier caja. */
+   * se tomó por logotipo. Con alfa la caja siempre se declara (la silueta es
+   * la figura). OPACO, sólo si dentro hay figura (`porQueNoEsLogo` sobre el
+   * lienzo): un lienzo liso —el PNG todo blanco de e2e/logotipo.spec.ts— no
+   * declara caja y sigue como en v9, a que el trazo diga «no se encontró la
+   * silueta» y ofrezca hacerlo a mano. */
   if (loc.preAnalisis.intacto && loc.preAnalisis.veredicto !== "volver-a-tomar") {
     const p = conLaCajaDelArte(loc.preAnalisis);
+    const c = p.diagnostico.logo.caja;
     const score = loc.deteccion.detector === "red" ? (loc.deteccion.score ?? 0) : 0;
+    if (!c || (p.intacto === "digital" && porQueNoEsLogo(foto, c, score))) return loc;
     return { ...loc, preAnalisis: compuertaHayLogo(foto, p, score) };
   }
   // Refina la caja ganadora: forma cerrada entera o caja a la tinta (rescate-forma-cerrada.ts).
