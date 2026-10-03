@@ -146,6 +146,9 @@ export type PreAnalisis = {
   problemas: Problema[];
   /** `true` si `imagen` es un recorte corregido; `false` si es la foto intacta. */
   aplicado: boolean;
+  /** Presente sólo si se dejó sin tocar A PROPÓSITO porque no es una foto (v10):
+   *  `alfa` = ya trae transparencia; `digital` = arte plano de computadora. */
+  intacto?: "alfa" | "digital";
   /** Lo que sigue al pipeline. */
   imagen: ImagenRgba;
   /** Dónde quedó el logotipo dentro de `imagen`. */
@@ -259,6 +262,13 @@ type Plano = { r: Float32Array; g: Float32Array; b: Float32Array; ancho: number;
 
 const luz = (r: number, g: number, b: number): number => 0.299 * r + 0.587 * g + 0.114 * b;
 const acotar = (v: number, a: number, b: number): number => (v < a ? a : v > b ? b : v);
+
+/** Parte de los píxeles con transparencia (alfa < 250) desde la que una imagen
+ *  es ARTE YA RECORTADO, no una foto: el pre-análisis no la toca y la compuerta
+ *  «¿hay logo?» no la juzga por su luz (`localizar-logotipo.ts:porQueNoEsLogo`). */
+export const PARTE_CON_ALFA_DEL_ARTE = 0.02;
+/** `true` si la imagen trae alfa de verdad (arte ya recortado). */
+export const traeAlfa = (img: ImagenRgba): boolean => fraccionConAlfa(img) >= PARTE_CON_ALFA_DEL_ARTE;
 
 function fraccionConAlfa(img: ImagenRgba): number {
   const total = img.width * img.height;
@@ -1422,6 +1432,7 @@ export function preAnalizar(foto: ImagenRgba, opciones: OpcionesDePreAnalisis = 
     (d.sigmaDelBorde === null || d.sigmaDelBorde < SIGMA_DE_ARCHIVO_DIGITAL);
   if (!digital) return r;
   return sinTocar(foto, d, {
+    intacto: "digital",
     confianza: 1,
     resumen: "Arte digital de colores planos, no una foto: no se tocó.",
   });
@@ -1467,8 +1478,9 @@ function analizar(
 
   /* EL ARTE QUE YA TRAE ALFA NO ES UNA FOTO. Alguien ya lo recortó; tocarlo aquí
    * sólo podría empeorarlo. */
-  if (fraccionConAlfa(foto) >= 0.02) {
+  if (traeAlfa(foto)) {
     return sinTocar(foto, diag, {
+      intacto: "alfa",
       resumen: "El arte ya viene recortado con transparencia: no se tocó.",
     });
   }

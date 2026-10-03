@@ -77,7 +77,8 @@ export type AvisoDelPipeline =
 export function cajaNormalizada(p: PreAnalisis): CajaNormalizada | null {
   const c = p.diagnostico.logo.caja;
   const { anchoPx, altoPx } = p.diagnostico;
-  if (!c || anchoPx <= 0 || altoPx <= 0) return null;
+  // El arte intacto declara su caja (v10), pero en el mostrador sigue siendo «ya venía recortado».
+  if (!c || p.intacto || anchoPx <= 0 || altoPx <= 0) return null;
   const a = (v: number) => Math.min(1, Math.max(0, v));
   const x = a(c.x / anchoPx);
   const y = a(c.y / altoPx);
@@ -202,6 +203,7 @@ function queDelPreAnalisis(p: PreAnalisis): string {
 
 /** Dónde está el logotipo, en palabras de mostrador. */
 function queDeIdentificar(p: PreAnalisis, d: DeteccionDeclarada): string {
+  if (p.intacto && p.veredicto !== "volver-a-tomar") return "Ya venía recortado: toda la imagen es el logotipo.";
   if (p.diagnostico.logo.caja)
     return d.detector === "red"
       ? "Se encontró el logotipo en la foto (lo confirmó la red)."
@@ -242,7 +244,7 @@ export function* etapasDelPipeline(
   yield termina(
     {
       id: "identificar",
-      estado: preAnalisis.diagnostico.logo.caja
+      estado: preAnalisis.diagnostico.logo.caja && !preAnalisis.intacto
         ? "hecha"
         : preAnalisis.veredicto === "volver-a-tomar"
           ? "fallo"

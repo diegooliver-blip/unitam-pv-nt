@@ -33,6 +33,7 @@ import {
   problema,
   MARGEN_DEL_RECORTE,
   FOCAL_DE_CELULAR,
+  traeAlfa,
   type Caja,
   type Esquinas,
   type ImagenRgba,
@@ -398,6 +399,15 @@ export function localizarYPreAnalizar(
   opciones: OpcionesDePreAnalisis = {},
 ): Localizacion {
   const loc = enLaTrama(foto, localizar(foto, detecciones, motivo, opciones), detecciones ?? []);
+  /* El arte intacto no se refina (no es una foto: v7 ya no lo recortaba a la
+   * tinta) y DECLARA su caja (v10): la envolvente del alfa, o el lienzo entero
+   * si es opaco. Hasta v9 salía «listo» con caja null y nadie podía decir qué
+   * se tomó por logotipo. Pasa por la compuerta como cualquier caja. */
+  if (loc.preAnalisis.intacto && loc.preAnalisis.veredicto !== "volver-a-tomar") {
+    const p = conLaCajaDelArte(loc.preAnalisis);
+    const score = loc.deteccion.detector === "red" ? (loc.deteccion.score ?? 0) : 0;
+    return { ...loc, preAnalisis: compuertaHayLogo(foto, p, score) };
+  }
   // Refina la caja ganadora: forma cerrada entera o caja a la tinta (rescate-forma-cerrada.ts).
   const refinado = refinarLaCajaGanadora(
     foto,
@@ -407,6 +417,39 @@ export function localizarYPreAnalizar(
   const final = guardaDeLoOscuroConGrano(refinado);
   const score = loc.deteccion.detector === "red" ? (loc.deteccion.score ?? 0) : 0;
   return { ...loc, preAnalisis: compuertaHayLogo(foto, final, score) };
+}
+
+/** Alfa desde la que un píxel del arte con transparencia es tinta y entra a
+ *  la caja del arte (la mitad: el antialias de la orilla cae a ambos lados). */
+export const ALFA_DE_LA_SILUETA = 128;
+
+/** La caja del arte que se dejó intacto: la envolvente de los píxeles con alfa
+ *  ≥ `ALFA_DE_LA_SILUETA` si trae alfa, o el lienzo entero si es opaco. La
+ *  imagen de salida ES la foto, así que `cajaEnSalida` es la misma caja. */
+export function conLaCajaDelArte(p: PreAnalisis): PreAnalisis {
+  const { width: W, height: H, data } = p.imagen;
+  let x0 = 0, y0 = 0, x1 = W - 1, y1 = H - 1;
+  if (p.intacto === "alfa") {
+    x0 = W; y0 = H; x1 = -1; y1 = -1;
+    for (let y = 0; y < H; y += 1)
+      for (let x = 0; x < W; x += 1)
+        if (data[(y * W + x) * 4 + 3]! >= ALFA_DE_LA_SILUETA) {
+          if (x < x0) x0 = x;
+          if (x > x1) x1 = x;
+          if (y < y0) y0 = y;
+          if (y > y1) y1 = y;
+        }
+    if (x1 < 0) return p; // todo transparente: no hay caja que declarar
+  }
+  const caja: Caja = { x: x0, y: y0, ancho: x1 - x0 + 1, alto: y1 - y0 + 1 };
+  return {
+    ...p,
+    diagnostico: {
+      ...p.diagnostico,
+      logo: { caja, ladoMayorPx: Math.max(caja.ancho, caja.alto), parteDeLaFoto: (caja.ancho * caja.alto) / (W * H) },
+    },
+    cajaEnSalida: caja,
+  };
 }
 
 /* ── LA TRAMA DE LA TELA NO ES EL LOGOTIPO (lógica v4) ───────────────────
@@ -522,7 +565,14 @@ export function porQueNoEsLogo(foto: ImagenRgba, c: Caja, scoreDeLaRed: number):
     scoreDeLaRed < SCORE_PARA_RESCATAR
   )
     return "lo único que se ve es un renglón de texto chico";
+  /* CON ALFA, LA SILUETA ES LA FIGURA (v10, iteración 8). La prueba de luz lee
+   * sólo RGB: un círculo de un color recortado con transparencia mide rango 0
+   * por dentro y salía «superficie lisa» (sangre-circulo-alfa). Una superficie
+   * fotografiada no trae alfa; el arte que sí (`traeAlfa`, el mismo umbral con
+   * que el pre-análisis lo deja sin tocar) ya lo recortó alguien contra lo
+   * transparente: su forma es el logotipo aunque sea de un solo color. */
   if (
+    !traeAlfa(foto) &&
     (c.ancho * c.alto) / (foto.width * foto.height) >= PARTE_DE_LA_FOTO_PARA_LISA &&
     rangoDeLuzInterior(foto, c) < RANGO_MINIMO_DE_LUZ
   )
@@ -624,6 +674,15 @@ function localizar(
 
   // 2. El pre-análisis de siempre, primero.
   const base = preAnalizar(foto, opciones);
+  /* LO QUE NO ES FOTO NO LO RECORTA LA RED (v10, iteración 8). Si el
+   * pre-análisis dejó el arte sin tocar a propósito (alfa o digital plano), la
+   * red no lo reabre: sus cajas caen DENTRO del arte a sangre —el disco de la
+   * estrella, el círculo de la placa, la pastilla dorada de la banda— y los
+   * rescates las tomaban por el logotipo (sangre-estrella-alfa 140 × 140 de
+   * 400 × 380; banda-con-barras, la pastilla lisa, rechazada). El arte entero es
+   * el logotipo: es lo que el ERP guarda (07-formato-del-arte: margen 0). */
+  if (base.intacto && base.veredicto !== "volver-a-tomar")
+    return conRed(base, guias[0]!, "vio el arte, pero viene intacto (no es una foto): no se recortó");
   const cajaBase = base.diagnostico.logo.caja;
   if (encontro(base) && cajaBase) {
     const confirma = guias.find((g) => coinciden(cajaBase, g.caja));
