@@ -137,11 +137,16 @@ test("lo que se ajustó llega a la ficha y se imprime con su máximo y su aro", 
   await expect(ficha).toContainText("LG001A");
 });
 
-test("la cobertura de la matriz se declara: 131 posiciones, un solo tipo de prenda", async ({
+test("la cobertura de la matriz se declara: 5782 posiciones de 113 tipos de prenda", async ({
   page,
 }) => {
+  /* Antes «131 posiciones / 868 combinaciones / un solo tipo de prenda» (el
+   * catálogo de muestra). Desde el primer volcado real del ERP (7f0a555) la
+   * cifra sale de datos-reales/derivados/matriz-posiciones.json → cobertura:
+   * 5782 posiciones, 53466 combinaciones posición × talla, 113 tipos de prenda.
+   * La intención no cambia: la pantalla declara cuánto cubre y que hay pendientes. */
   await page.goto("/logotipo");
-  await expect(page.getByTestId("cobertura-matriz")).toContainText(/131 posiciones/);
-  await expect(page.getByTestId("cobertura-matriz")).toContainText(/868 combinaciones/);
+  await expect(page.getByTestId("cobertura-matriz")).toContainText(/5782 posiciones/);
+  await expect(page.getByTestId("cobertura-matriz")).toContainText(/53466 combinaciones/);
   await expect(page.getByTestId("cobertura-matriz")).toContainText(/siguen pendientes/);
 });

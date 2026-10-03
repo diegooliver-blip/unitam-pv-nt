@@ -68,9 +68,17 @@ test.describe("El mapa de hilos", () => {
      * reales; emparejar solo el arte necesita el color, que la carta no trae. */
     await expect(page.getByTestId("aviso-catalogo-real")).toContainText(/Catálogo real de UNITAM/i);
     await expect(page.getByTestId("aviso-catalogo-real")).toContainText(/IRIS/);
+    /* Desde el volcado real del ERP (7f0a555) ya no hay muestrario de prueba:
+     * la sugerencia corre sobre los hilos con RGB real de pvcatcolor. Lo que la
+     * pantalla debe separar ahora es CUÁNTOS traen color y cuántos no. Las
+     * cifras salen de src/lib/catalogo-hilos.ts (CUANTOS_CON_COLOR = 103,
+     * CUANTOS_DISPONIBLES = 294, sobre datos-reales/negocio/colores-hilo.json). */
     await expect(page.getByTestId("aviso-catalogo-demo")).toContainText(/valor de color/i);
     await expect(page.getByTestId("aviso-catalogo-demo")).toContainText(
-      /los hilos sugeridos son de prueba/i,
+      /compara contra 103 de 294 hilos/i,
+    );
+    await expect(page.getByTestId("aviso-catalogo-demo")).toContainText(
+      /se buscan por clave o nombre/i,
     );
   });
 
@@ -179,7 +187,12 @@ test.describe("La Ficha de Logotipo", () => {
     /* El aviso se reescribió (2026-09-27): las claves y nombres SÍ son reales
      * (carta IRIS); lo que falta es el RGB de pvcatcolor, y por eso se propone
      * contra un «muestrario de prueba». */
-    await expect(pendientes).toContainText(/muestrario de prueba/i);
+    /* Con el volcado real (7f0a555) `mapa.catalogoDemo` es falso y el aviso del
+     * muestrario ya no aplica (src/lib/ficha-logotipo.ts, «catalogo-hilos-demo»).
+     * Lo que sigue sin validarse y debe decirse: la medida máxima no confirmada
+     * como fija y el mapa sin confirmar por una persona. */
+    await expect(pendientes).not.toContainText(/muestrario de prueba/i);
+    await expect(pendientes).toContainText(/medida m[áa]xima/i);
     await expect(pendientes).toContainText(/todavía no lo confirmó una persona/i);
   });
 
