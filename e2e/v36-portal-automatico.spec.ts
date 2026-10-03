@@ -2,7 +2,8 @@ import { expect, test, type Page } from "@playwright/test";
 import { build } from "esbuild";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
-import { mkdirSync, readdirSync, readFileSync } from "node:fs";
+import { urlDeVite } from "./url-de-vite";
+import { mkdirSync, readFileSync } from "node:fs";
 
 /* EL CAMINO AUTOMÁTICO · la estación de bordado y el resultado, en un iPad.
  *
@@ -22,28 +23,6 @@ const FOTOS = path.join(RAIZ, "evals/logos-de-prueba/fotos-malas/salida");
 const CAPTURAS = process.env["CAPTURAS"] ?? path.join(RAIZ, "test-results/automatico");
 mkdirSync(CAPTURAS, { recursive: true });
 
-const urlDeVite = {
-  name: "url-de-vite",
-  setup(b: import("esbuild").PluginBuild) {
-    b.onResolve({ filter: /\?url$/ }, (a) => ({ path: a.path, namespace: "url-de-vite" }));
-    b.onLoad({ filter: /.*/, namespace: "url-de-vite" }, (a) => {
-      const base = path.basename(a.path.replace(/\?url$/, "")).replace(/\.[^.]+$/, "");
-      let hallado = "";
-      try {
-        hallado =
-          readdirSync(path.join(RAIZ, ".output/public/assets")).find((f) =>
-            f.startsWith(`${base}-`),
-          ) ?? "";
-      } catch {
-        hallado = "";
-      }
-      return {
-        contents: `export default ${JSON.stringify(hallado ? `/assets/${hallado}` : "")};`,
-        loader: "js",
-      };
-    });
-  },
-};
 
 let paquete: { js: string; css: string } | null = null;
 async function banco() {

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { pngDeLogo } from "./logo-de-prueba";
 
 /* EL CAMINO AUTOMÁTICO VA PRIMERO. Al subir la foto el sistema la prepara
  * solo (estación → resultado); el compilador manual que prueban estos casos
@@ -16,20 +17,12 @@ async function abrirCorreccion(page: Page) {
  */
 
 async function pngDePrueba(page: Page) {
-  return page.evaluate(() => {
-    const c = document.createElement("canvas");
-    /* Grande a propósito: tiene que salir un arte de más de 11 cm para que la
-     * posición de manga —aro de 11— se vea obligada a reducirlo. Con un logo
-     * chico cabe en todas partes y no habría nada que demostrar. */
-    c.width = 1600;
-    c.height = 1200;
-    const x = c.getContext("2d")!;
-    x.fillStyle = "#ffffff";
-    x.fillRect(0, 0, 1600, 1200);
-    x.fillStyle = "#c81414";
-    x.fillRect(100, 100, 1400, 1000);
-    return c.toDataURL("image/png");
-  });
+  /* Grande a propósito: tiene que salir un arte de más de 11 cm para que la
+   * posición de manga —aro de 11— se vea obligada a reducirlo. Con un logo
+   * chico cabe en todas partes y no habría nada que demostrar. Misma placa de
+   * 1400×1000 que antes, ahora con figura adentro (`logo-de-prueba.ts`): el
+   * rectángulo liso lo rechaza la compuerta «¿hay logo?». */
+  return pngDeLogo(page, { ancho: 1600, alto: 1200, x: 100, y: 100, w: 1400, h: 1000, color: "#c81414" });
 }
 
 /** Deja el logotipo ajustado y usado, que es cuando existe su medida en cm. */

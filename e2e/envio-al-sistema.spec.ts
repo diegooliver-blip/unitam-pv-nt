@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { pngDeLogo } from "./logo-de-prueba";
 
 /* EL CAMINO AUTOMÁTICO VA PRIMERO. Al subir la foto el sistema la prepara
  * solo (estación → resultado); el compilador manual que prueban estos casos
@@ -20,22 +21,10 @@ async function abrirCorreccion(page: Page) {
  * Lo que NO se demuestra, y la propia pantalla lo dice: que la red llegue.
  */
 
-async function pngDePrueba(
-  page: Page,
-  o: { ancho: number; alto: number; x: number; y: number; w: number; h: number; color: string },
-) {
-  return page.evaluate((v) => {
-    const c = document.createElement("canvas");
-    c.width = v.ancho;
-    c.height = v.alto;
-    const ctx = c.getContext("2d")!;
-    ctx.fillStyle = "#ffffff";
-    ctx.fillRect(0, 0, v.ancho, v.alto);
-    ctx.fillStyle = v.color;
-    ctx.fillRect(v.x, v.y, v.w, v.h);
-    return c.toDataURL("image/png");
-  }, o);
-}
+/* El logotipo de prueba es `pngDeLogo` (`./logo-de-prueba.ts`): la placa del
+ * color pedido con figura calada adentro. Un rectángulo liso lo rechaza, con
+ * razón, la compuerta «¿hay logo?». */
+const pngDePrueba = pngDeLogo;
 
 async function lista(page: Page) {
   await expect(page.getByRole("img", { name: /código para subir el logotipo/i })).toBeVisible();

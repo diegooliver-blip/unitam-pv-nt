@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { pngDeLogo } from "./logo-de-prueba";
 import { clienteNuevo, abrirTalla } from "./entrar";
 
 /* «NO ME DEJA ELIMINAR EL ARTE DEL CLIENTE PARA SUBIR OTRO».
@@ -11,18 +12,11 @@ test.beforeEach(() => {
   test.slow();
 });
 
+/* La placa de 240×180 de siempre, con figura adentro (`logo-de-prueba.ts`):
+ * un rectángulo liso lo rechaza la compuerta «¿hay logo?». A y B se siguen
+ * distinguiendo por el color de la placa. */
 async function png(page: Page, color: string) {
-  return page.evaluate((c) => {
-    const k = document.createElement("canvas");
-    k.width = 600;
-    k.height = 600;
-    const x = k.getContext("2d")!;
-    x.fillStyle = "#ffffff";
-    x.fillRect(0, 0, 600, 600);
-    x.fillStyle = c;
-    x.fillRect(180, 200, 240, 180);
-    return k.toDataURL("image/png");
-  }, color);
+  return pngDeLogo(page, { ancho: 600, alto: 600, x: 180, y: 200, w: 240, h: 180, color });
 }
 
 const archivo = (dataUrl: string, name: string) => ({
