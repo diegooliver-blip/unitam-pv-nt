@@ -54,6 +54,14 @@ export default defineConfig({
      * Las pruebas corren con «movimiento reducido», la misma preferencia real de
      * accesibilidad: la interfaz pinta su estado final y quieto. */
     reducedMotion: "reduce",
+    /* SIN BROTLI. El servidor de `vite preview` (nitro) comprime CADA archivo
+     * al vuelo con brotli calidad máxima cuando el navegador lo acepta: el
+     * modelo (8.9 MB) y el wasm de onnxruntime (14 MB) tardaban 15–30 s en
+     * Chromium (curl sin compresión: 0.02 s). Desde la lógica v2 el
+     * pre-análisis ESPERA al detector, así que esa espera —que en producción
+     * no existe así— se comía el presupuesto de cada prueba del logotipo.
+     * Con gzip baja a ~1 s. */
+    extraHTTPHeaders: { "accept-encoding": "gzip, deflate" },
   },
   projects: [
     {
