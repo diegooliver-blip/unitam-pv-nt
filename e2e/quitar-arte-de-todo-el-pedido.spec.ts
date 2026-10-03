@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { clienteNuevo, alCarrito } from "./entrar";
+import { pngDeLogo } from "./logo-de-prueba";
 
 /* «QUITAR ESTE ARTE» QUITA EL ARTE DE TODO EL PEDIDO.
  *
@@ -14,18 +15,10 @@ import { clienteNuevo, alCarrito } from "./entrar";
 const PEDIDO = ["CACSML0A2203C", "CACSML0A2245C"] as const;
 const carrito = (page: Page) => page.getByRole("dialog", { name: "Carrito del pedido" });
 
+/* La placa de 240×180 de siempre, con figura adentro (`logo-de-prueba.ts`):
+ * un rectángulo liso lo rechaza la compuerta «¿hay logo?». */
 async function png(page: Page) {
-  return page.evaluate(() => {
-    const k = document.createElement("canvas");
-    k.width = 600;
-    k.height = 600;
-    const x = k.getContext("2d")!;
-    x.fillStyle = "#ffffff";
-    x.fillRect(0, 0, 600, 600);
-    x.fillStyle = "#c0392b";
-    x.fillRect(180, 200, 240, 180);
-    return k.toDataURL("image/png");
-  });
+  return pngDeLogo(page, { ancho: 600, alto: 600, x: 180, y: 200, w: 240, h: 180, color: "#c0392b" });
 }
 
 test("quitar el arte lo quita de las dos prendas y no vuelve al pagar", async ({ page }) => {

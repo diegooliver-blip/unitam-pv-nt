@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { pngDeLogo } from "./logo-de-prueba";
 
 /* EL CAMINO AUTOMÁTICO VA PRIMERO. Al subir la foto el sistema la prepara
  * solo (estación → resultado); el compilador manual que prueban estos casos
@@ -24,24 +25,10 @@ async function abrirCorreccion(page: Page) {
  * catálogo — sin que nadie abra Paint ni marque un solo punto.
  */
 
-/** Un PNG dibujado al vuelo: un cuadro de color en medio de mucho vacío.
- *  Se genera en el navegador para no meter binarios al repo. */
-async function pngDePrueba(
-  page: Page,
-  o: { ancho: number; alto: number; x: number; y: number; w: number; h: number; color: string },
-) {
-  return page.evaluate((v) => {
-    const c = document.createElement("canvas");
-    c.width = v.ancho;
-    c.height = v.alto;
-    const ctx = c.getContext("2d")!;
-    ctx.fillStyle = "#ffffff";
-    ctx.fillRect(0, 0, v.ancho, v.alto);
-    ctx.fillStyle = v.color;
-    ctx.fillRect(v.x, v.y, v.w, v.h);
-    return c.toDataURL("image/png");
-  }, o);
-}
+/* El logotipo de prueba es `pngDeLogo` (`./logo-de-prueba.ts`): la placa del
+ * color pedido con figura calada adentro. Un rectángulo liso lo rechaza, con
+ * razón, la compuerta «¿hay logo?». */
+const pngDePrueba = pngDeLogo;
 
 /** Espera a que la pantalla este viva antes de tocarla.
  *
@@ -260,6 +247,57 @@ test("una imagen sin logotipo se frena y se ofrece hacerlo a mano", async ({ pag
   await expect(page.getByRole("button", { name: /ajustar a mano/i })).toBeVisible();
   // Y nunca se ofrece usar algo que no se pudo resolver.
   await expect(page.getByRole("button", { name: /usar logotipo/i })).toHaveCount(0);
+});
+
+/* LA COMPUERTA «¿HAY LOGO?» (`porQueNoEsLogo`, `localizar-logotipo.ts`; §3.3 de
+ * `conocimiento/logotipo/10-logica-de-tratamiento-de-fotos.md`). Un rectángulo
+ * liso de un solo color —el «logotipo» que usaban antes estos specs— es
+ * indistinguible de una tarjeta o una hoja: se rechaza, se dice por qué, y
+ * nunca sale como «logotipo ajustado». */
+async function rectanguloLiso(page: Page) {
+  await page.goto("/logotipo");
+  const png = await page.evaluate(() => {
+    const c = document.createElement("canvas");
+    c.width = 600;
+    c.height = 600;
+    const ctx = c.getContext("2d")!;
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, 600, 600);
+    ctx.fillStyle = "#c81414";
+    ctx.fillRect(200, 225, 200, 150);
+    return c.toDataURL("image/png");
+  });
+  await lista(page);
+  await subir(page, png);
+
+  const resultado = page.getByTestId("resultado-del-logotipo");
+  await expect(resultado).toBeVisible({ timeout: 45_000 });
+  return resultado;
+}
+
+test("un rectángulo liso de un color no se toma por logotipo", async ({ page }) => {
+  const resultado = await rectanguloLiso(page);
+  await expect(resultado).toHaveAttribute("data-estado", "volver-a-tomar");
+  await expect(resultado).toContainText(/Necesitamos otra foto/);
+  await expect(page.getByText(/logotipo ajustado/i)).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /usar logotipo/i })).toHaveCount(0);
+});
+
+/* DEFECTO DE PRODUCTO ABIERTO (2026-10-02). La compuerta sí rechaza y escribe
+ * su motivo en `problemas[].que` y en `resumen` («No encontré un logotipo en
+ * esta foto: lo que se encuadró es una superficie lisa, sin figura adentro.»),
+ * pero `ResultadoDelLogotipo.tsx` (estado «volver-a-tomar») sólo pinta
+ * `volverATomar` —el consejo genérico de «logo-no-encontrado»— y el motivo no
+ * llega a la pantalla, contra lo que pide §3.3 («se dice en el mostrador»).
+ * `test.fail` la deja corriendo: el día que el motivo salga, se pone roja y
+ * hay que quitarle la marca. */
+test("el rectángulo liso dice en pantalla «No encontré un logotipo en esta foto» y su motivo", async ({
+  page,
+}) => {
+  test.fail(true, "el motivo de la compuerta no se pinta en ResultadoDelLogotipo (defecto abierto)");
+  const resultado = await rectanguloLiso(page);
+  await expect(resultado).toContainText(/No encontré un logotipo en esta foto/, { timeout: 5_000 });
+  await expect(resultado).toContainText(/superficie lisa, sin figura adentro/, { timeout: 5_000 });
 });
 
 test("el catálogo de hilos vacío se declara, no se inventa un color", async ({ page }) => {
