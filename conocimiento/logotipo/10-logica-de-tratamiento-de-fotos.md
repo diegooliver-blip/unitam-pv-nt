@@ -1,8 +1,10 @@
 # Lógica de tratamiento de fotos — de la foto al logotipo listo para bordar
 
-**Versión:** v8 · **Fecha:** 2026-10-02
+**Versión:** v9 · **Fecha:** 2026-10-03
 
-> **Qué cambió en v8** (`CAMBIO_DE_LA_VERSION`): regresión de la iteración 2b. (1) En `elegirK`, un color casi sin núcleo (< `NUCLEO_MINIMO_DE_UNA_REGION` = 30 %) que sobrevive a las mezclas y queda a menos de 60 (RGB) de otro más poblado es el anillo de ese color —el que deja el JPEG o el reescalado, más oscuro que él, fuera de toda recta de mezcla— y se funde en él como `repetido`. Desde que la v5 agrupa tonos antes del umbral, ese anillo sumaba más del 3 % y salía como hilo propio (jpeg-malo: dos azules; escudo degradado: 514 nodos). (2) La confianza también compara contra la foto: etiquetar el original con la paleta del vector es ciego a un color que el trazo tiró entero («muy-borrosa» salía papel + beige, sin logo, con 100 %). Una mancha contigua de píxeles de la foto lejos de todo color del vector (> `DISTANCIA_SIN_COLOR` = 60, sin ser mezcla) y no más clara que su color más cercano (lo claro es reflejo, que `sinReflejo` omite a propósito) de al menos `MANCHA_SIN_COLOR_MAXIMA` = 0,3 % de la silueta topa la confianza debajo de media. Medido: buenos ≤ 0,09 %, muy-borrosa 0,47 %.
+> **Qué cambió en v9** (`CAMBIO_DE_LA_VERSION`): iteración 7 del laboratorio. **Un calado no es un soporte** (`pre-analisis.ts`, antes de «el soporte más adentro gana»). En arte digital plano (cobertura de `COLORES_DE_ARTE_PLANO` ≥ `COBERTURA_DE_ARTE_PLANO`), un rectángulo candidato cuyo grupo encerrado es, en su parte que no es del color del rectángulo, al menos `PARTE_CALADA` = 0.5 del color de lo que lo rodea (a menos de `DISTANCIA_DEL_CALADO` = 30 RGB; lo de afuera es la primera región de ≥ `AREA_DE_LO_DE_AFUERA` = 0.0002 del análisis que se cruza al salir en las cuatro direcciones) es una placa con figuras caladas —el logotipo—, no una tarjeta que lo lleve, y deja de ser candidato. Medido en el logotipo de los e2e (`e2e/logo-de-prueba.ts`, placa 1100 × 200 con emblema hueco): cada nivel del emblema (placa → marco → núcleo) descartaba al de afuera y ganaba el hueco del centro, 30 × 30 px, «demasiado chico, borrosa, reflejo»; con v9, 1116 × 216 «apta». Mismo principio que `ORILLA_DE_LA_TELA`. En el banco (362 fotos fuera de val-*) no dispara en ninguna: en foto, una tarjeta blanca con logo negro sobre mesa negra sigue siendo soporte.
+>
+> **v8**: regresión de la iteración 2b. (1) En `elegirK`, un color casi sin núcleo (< `NUCLEO_MINIMO_DE_UNA_REGION` = 30 %) que sobrevive a las mezclas y queda a menos de 60 (RGB) de otro más poblado es el anillo de ese color —el que deja el JPEG o el reescalado, más oscuro que él, fuera de toda recta de mezcla— y se funde en él como `repetido`. Desde que la v5 agrupa tonos antes del umbral, ese anillo sumaba más del 3 % y salía como hilo propio (jpeg-malo: dos azules; escudo degradado: 514 nodos). (2) La confianza también compara contra la foto: etiquetar el original con la paleta del vector es ciego a un color que el trazo tiró entero («muy-borrosa» salía papel + beige, sin logo, con 100 %). Una mancha contigua de píxeles de la foto lejos de todo color del vector (> `DISTANCIA_SIN_COLOR` = 60, sin ser mezcla) y no más clara que su color más cercano (lo claro es reflejo, que `sinReflejo` omite a propósito) de al menos `MANCHA_SIN_COLOR_MAXIMA` = 0,3 % de la silueta topa la confianza debajo de media. Medido: buenos ≤ 0,09 %, muy-borrosa 0,47 %.
 >
 > **v7**: regresión del detector (`reglas-detector-logotipo.ts`
 > 18/20 → 20/20). (1) La forma cerrada mide el llenado del **soporte** contra el rectángulo girado
@@ -197,6 +199,12 @@ etapas, que agrupan los 15 pasos así: `pre-analisis` = 1–2, 5, 6, 11 · `iden
   `AIRE_DE_LA_VENTANA` = 0.35 · `IOU_DE_ACUERDO` = 0.3 · `CONTENCION_DE_ACUERDO` = 0.8 ·
   `TINTA_MINIMA_DEL_CONTRASTE` = 0.012 · `PARTE_MAXIMA_DEL_CONTRASTE` = 0.4 ·
   `CONFIANZA_DEL_RESCATE` (anillo).
+- **Un calado no es un soporte (v9)** (`pre-analisis.ts`, candidatos del clásico): sólo en arte
+  digital plano, el rectángulo cuyo grupo encerrado —lo que no es de su color— es al menos
+  `PARTE_CALADA` = 0.5 del color de afuera (< `DISTANCIA_DEL_CALADO` = 30 RGB; afuera = primera
+  región ≥ `AREA_DE_LO_DE_AFUERA` = 0.0002 del análisis al salir en las 4 direcciones) es el logotipo
+  con figuras caladas y deja de ser candidato a soporte. Sin esto, un emblema hueco anidado
+  (placa → marco → núcleo) se quedaba con el hueco del centro.
 - **Caja a la tinta** (`rescate-forma-cerrada.ts:cajaALaTinta`, sólo sobre fondo claro y neutro):
   quita los renglones y columnas de la orilla sin trazo y devuelve un aire **por eje** (v4):
   `AIRE_DE_LA_TINTA` = 0.02 del ancho a izquierda y derecha, 0.02 del alto arriba y abajo, con
