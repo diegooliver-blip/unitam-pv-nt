@@ -195,12 +195,23 @@ export async function pasarPrendas(page: Page): Promise<void> {
  *  rejilla de tallas (`chip-talla`) y solo la que se toca despliega su campo
  *  «Cantidad exacta talla …». Toca la talla `indice` si todavía no hay ningún
  *  campo a la vista, y devuelve el primer campo. Con una sola talla (unitalla)
- *  el campo ya está abierto y no se toca nada. */
-export async function abrirTalla(page: Page, indice = 0) {
+ *  el campo ya está abierto y no se toca nada.
+ *
+ *  `indice` puede ser el NOMBRE de la talla («CH»). Hace falta desde el volcado
+ *  real del ERP (7f0a555): la primera talla del Polo es XS y la posición de
+ *  pecho izquierdo no tiene medida capturada para XS (tiene 0L, 0M, 2L, CH,
+ *  XL), así que el estudio dice «Consulta a Bordados» en vez de la respuesta
+ *  y el bastidor. Eso es correcto; la prueba del ajuste necesita una talla
+ *  con medida. */
+export async function abrirTalla(page: Page, indice: number | string = 0) {
   const campo = page.getByLabel(/Cantidad exacta talla/i).first();
   const chips = page.getByTestId("chip-talla");
   await expect(chips.first().or(campo)).toBeVisible();
-  if ((await campo.count()) === 0 && (await chips.count()) > 0) await chips.nth(indice).click();
+  if ((await campo.count()) === 0 && (await chips.count()) > 0)
+    await (typeof indice === "string"
+      ? chips.and(page.getByRole("button", { name: `Talla ${indice}`, exact: true }))
+      : chips.nth(indice)
+    ).click();
   await expect(campo).toBeVisible();
   return campo;
 }
