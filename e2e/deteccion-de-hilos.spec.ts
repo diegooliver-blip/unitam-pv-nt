@@ -56,8 +56,13 @@ const CASOS: { nombre: string; dibujo: string; hilos: number }[] = [
     hilos: 1,
   },
   {
+    /* CON UNA VENTANA ADENTRO. El bloque liso de antes ya no es un logotipo:
+     * la compuerta «¿hay logo?» rechaza una superficie lisa (ver a14f9ed y
+     * 93be6c0: el arte opaco intacto solo declara caja si dentro hay figura) y
+     * sale «volver a tomar», sin hilos. La ventana es fondo, no hilo: sigue
+     * siendo UN color, que es lo que esta prueba fija. */
     nombre: "un bloque de un solo color",
-    dibujo: `${FONDO}x.fillStyle='#E50914';x.fillRect(40,30,320,140);`,
+    dibujo: `${FONDO}x.fillStyle='#E50914';x.fillRect(40,30,320,140);x.fillStyle='#fff';x.fillRect(150,70,100,60);`,
     hilos: 1,
   },
   {

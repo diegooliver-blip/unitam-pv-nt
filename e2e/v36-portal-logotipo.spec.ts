@@ -80,8 +80,12 @@ test.describe("El portal del logotipo", () => {
   test("del recorte al vector confirmado en tres toques", async ({ page }, info) => {
     await abrirPortal(page);
 
-    /* PARADA 1 · el recorte ya viene puesto. */
-    await expect(page.getByTestId("parada-recorte")).toBeVisible();
+    /* PARADA 1 · el recorte ya viene puesto. El portal nunca se la salta
+     * (PortalDelLogotipo: «cargando» → «recorte» o «roto»); lo que tarda es
+     * `prepararLogotipo`, y en la PRIMERA prueba del archivo paga la carga en
+     * frío del detector (modelo + wasm). Los 10 s de omisión no alcanzan ahí
+     * desde la lógica v10; las demás pruebas llegan aquí por un clic de 45 s. */
+    await expect(page.getByTestId("parada-recorte")).toBeVisible({ timeout: 45_000 });
     await expect(page.getByTestId("caja-del-recorte")).toBeVisible();
     await expect(page.getByTestId("marca-de-propuesta")).toBeVisible();
     expect(await toques(page)).toBe(0);
@@ -320,9 +324,12 @@ test.describe("El portal del logotipo", () => {
     const textos = await renglones.allInnerTexts();
     expect(textos.some((t) => /\d+[.,]\d+ mm/.test(t))).toBe(true);
 
-    /* Y la que declara el hueco del catálogo de hilos tiene que estar: es el
-     * mismo hueco que enseña el mapa de capas, dicho donde se decide. */
-    await expect(page.getByTestId("advertencia-hilos-sin-color")).toBeVisible();
+    /* EL HUECO DEL CATÁLOGO DE HILOS YA NO EXISTE. Antes del primer volcado
+     * real del ERP ningún hilo traía color y esta advertencia era obligatoria.
+     * Desde 7f0a555 el catálogo trae RGB medible (`SE_PUEDE_EMPAREJAR` en
+     * src/lib/vector/post-proceso.ts), así que las capas salen con hilo
+     * sugerido y la advertencia NO debe salir: sería una falsa alarma. */
+    await expect(page.getByTestId("advertencia-hilos-sin-color")).toHaveCount(0);
   });
 
   test("la medida sin validar se dice en pantalla", async ({ page }) => {

@@ -542,9 +542,22 @@ test("una prenda sin posiciones en el catálogo lo dice antes de que nadie firme
    * tapado. Lo que esta prueba exige es que se vea. */
   await clienteNuevo(page, "CLIENTE DE PRUEBA");
 
-  /* Una BATA: el catálogo del ERP no tiene ni una posición para ella. */
-  await page.getByPlaceholder(/Buscar: playera, polo/i).fill("BATA");
-  await page.locator("img[src*='/prendas/']").first().click();
+  /* UNA PRENDA QUE EL ERP DE VERDAD DEJA SIN POSICIONES. Hasta el primer
+   * volcado real del ERP (7f0a555) era una BATA; desde entonces la bata tiene
+   * posiciones propias (5 782 de pvuPosicionPrenda) y el aviso, con razón, ya no
+   * sale para ella. De las 512 quedan 14 sin posiciones: 7 de calzado, 6
+   * hospitalarias JQCS y 1 blusa, y solo el calzado es cotizable (las otras 7
+   * no tienen precio en la lista OFICIAL y no llegan al carrito). Esta bota es
+   * una de esas 7: `posicionesDeLaPrenda("ZA238B0CRU").medidaSinVerificar`.
+   * El calzado no tiene foto (campo vacío), así que se abre por su tarjeta. */
+  await page.getByPlaceholder(/Buscar: playera, polo/i).fill("ZA238B0CRU");
+  await page.waitForTimeout(900);
+  /* Un SKU exacto abre la ficha solo (igual que `alCarrito`). */
+  if (
+    (await page.getByLabel(/Cantidad exacta talla/i).count()) === 0 &&
+    (await page.getByTestId("chip-talla").count()) === 0
+  )
+    await page.locator("ul.grid > li button").first().click();
   await (await abrirTalla(page)).fill("1");
   await page.getByRole("button", { name: "Personalizar", exact: true }).click();
   await expect(page.getByRole("heading", { name: /personaliza el bordado/i })).toBeVisible();
@@ -559,7 +572,10 @@ test("una prenda sin posiciones en el catálogo lo dice antes de que nadie firme
    * qué está cargado, y que esa medida no está verificada. */
   const aviso = page.getByTestId("prenda-sin-posiciones");
   await expect(aviso).toBeVisible();
-  await expect(aviso).toContainText(/Polo Caballero/);
+  /* Ya no se mide contra un Polo Caballero escrito a mano: se nombra la
+   * prenda del pedido y se cita el volcado del ERP. */
+  await expect(aviso).toContainText(/BOTA PETROLERA|ZA238B0CRU/);
+  await expect(aviso).toContainText(/pvuPosicionPrenda/);
   await expect(aviso).toContainText(/no está verificada|NO está verificada/);
   await expect(aviso).toContainText(/confírmala antes de cerrar/);
 });
