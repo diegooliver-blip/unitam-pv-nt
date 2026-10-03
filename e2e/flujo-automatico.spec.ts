@@ -56,7 +56,10 @@ test("sube la foto, el sistema hace todo, la prenda la lleva y el PDF trae el pr
    * medida al máximo de la posición necesita una posición real. */
   await page.getByPlaceholder(/Buscar: playera, polo/i).fill("POLO UNITAM");
   await page.locator("img[src*='/prendas/']").first().click();
-  await (await abrirTalla(page)).fill("1");
+  /* Talla CH: desde el volcado real del ERP (7f0a555) pecho izquierdo del polo
+   * no tiene medida capturada para XS, la primera talla. Ese caso lo cubre la
+   * prueba de abajo: la pantalla dice POR QUÉ no hay medida. */
+  await (await abrirTalla(page, "CH")).fill("1");
   await page.getByRole("button", { name: "Personalizar", exact: true }).click();
   await page.getByTestId("parte-Pecho-izquierdo").click();
   await page.getByTestId("continuar-posiciones").click();
@@ -153,4 +156,24 @@ test("sube la foto, el sistema hace todo, la prenda la lleva y el PDF trae el pr
     (g) => g.length >= 3 && g.some((i) => Math.abs(i.ancho / i.alto - proporcion) < 0.02),
   );
   expect(fila, `imágenes del PDF: ${JSON.stringify(imagenes)}`).toBeTruthy();
+});
+
+test("talla sin medida en el ERP: el resultado dice por qué, no un «sin calcular» mudo", async ({
+  page,
+}) => {
+  test.skip(!existsSync(FOTO), `Falta la foto sintética (${FOTO}); se genera con el eval.`);
+  test.setTimeout(180_000);
+  await clienteNuevo(page, "CLIENTE DE PRUEBA");
+  await page.getByPlaceholder(/Buscar: playera, polo/i).fill("POLO UNITAM");
+  await page.locator("img[src*='/prendas/']").first().click();
+  await (await abrirTalla(page, "XS")).fill("1");
+  await page.getByRole("button", { name: "Personalizar", exact: true }).click();
+  await page.getByTestId("parte-Pecho-izquierdo").click();
+  await page.getByTestId("continuar-posiciones").click();
+  await page.setInputFiles('[data-testid="de-donde-sale"] input[type="file"]', FOTO);
+  const resultado = page.getByTestId("resultado-del-logotipo");
+  await expect(resultado).toBeVisible({ timeout: 120_000 });
+  await expect(page.getByTestId("chip-medida")).toHaveCount(0);
+  await expect(page.getByTestId("chip-sin-medida")).toContainText(/talla XS/);
+  await expect(page.getByTestId("chip-sin-medida")).toContainText(/Consulta a Bordados/);
 });

@@ -32,6 +32,10 @@ export type PropsResultadoDelLogotipo = {
   vectorUrl: string | null;
   etapas: EtapaAutomatica[];
   medidaCm?: { ancho: number; alto: number };
+  /** Sin `medidaCm`: POR QUÉ no hay medida (p. ej. la talla no tiene medida
+   *  capturada en el ERP para esa posición). Se enseña en vez de un «sin
+   *  calcular» mudo. */
+  motivoSinMedida?: string;
   hilos?: HiloDelResultado[];
   /** Si los hilos no salen del catálogo real, por qué. Se enseña junto a ellos. */
   avisoHilos?: string;
@@ -351,6 +355,10 @@ export function ResultadoDelLogotipo(p: PropsResultadoDelLogotipo) {
               {p.medidaCm ? (
                 <span className="br-chip" data-testid="chip-medida">
                   {cm(p.medidaCm.ancho)} × {cm(p.medidaCm.alto)} cm
+                </span>
+              ) : p.motivoSinMedida ? (
+                <span className="br-chip br-chip-pendiente" data-testid="chip-sin-medida">
+                  Sin medida: {p.motivoSinMedida}
                 </span>
               ) : (
                 <span className="br-chip br-chip-pendiente">Medida sin calcular</span>
