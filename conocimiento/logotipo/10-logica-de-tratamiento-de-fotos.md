@@ -1,11 +1,16 @@
 # Lógica de tratamiento de fotos — de la foto al logotipo listo para bordar
 
-**Versión:** v6 · **Fecha:** 2026-10-02
+**Versión:** v7 · **Fecha:** 2026-10-02
 
-> **Qué cambió en v6** (`CAMBIO_DE_LA_VERSION`): con trama de tela (grano σ > `RUIDO_QUE_ENGANA_EN_LO_OSCURO`) la caja la ancla la red y se recorta la tinta de otro color que la tela aprendida en el anillo (§3.4, `enLaTrama`). Iteración 6 del laboratorio.
+> **Qué cambió en v7** (`CAMBIO_DE_LA_VERSION`): regresión del detector (`reglas-detector-logotipo.ts`
+> 18/20 → 20/20). (1) La forma cerrada mide el llenado del **soporte** contra el rectángulo girado
+> que mejor la ciñe (±`GIRO_DEL_SOPORTE` = 20°), no contra la caja derecha: la tarjeta girada 6° de
+> «logo-chico» pasaba por emblema y el recorte se quedaba con la tarjeta (IoU 0.92 → 0.32, desde
+> it1). (2) La caja a la tinta no corre sobre lo que el pre-análisis dejó **sin tocar** (arte
+> digital, alfa): con el aire por eje (v4) el PNG «limpia» salía recortado y dejaba de estar intacto.
 >
-**Versión:** v6 · **Fecha:** 2026-10-02
-
+> **v6**: con trama de tela (grano σ > `RUIDO_QUE_ENGANA_EN_LO_OSCURO`) la caja la ancla la red y se recorta la tinta de otro color que la tela aprendida en el anillo (§3.4, `enLaTrama`). Iteración 6 del laboratorio.
+>
 > **v5**: `elegirK` agrupa los tonos de la paleta
 > (ΔE ≤ `DELTA_E_GRUPO_DEL_CODO` = 10) y funde las mezclas de borde ANTES del umbral de ganancia;
 > k = grupos que pesan, no cajas de ColorThief (iteración 2). El fondo quitado entra a
@@ -196,6 +201,11 @@ etapas, que agrupan los 15 pasos así: `pre-analisis` = 1–2, 5, 6, 11 · `iden
   piso `AIRE_MINIMO_DE_LA_TINTA` = 2 px (el antialias cae bajo `SALTO_DE_TINTA` = 40), sin pasar
   de la caja original. Hasta v3 el aire era 0.02 del lado **mayor** en los cuatro lados: en
   «OBRA 808» (371 × 58 px) eran 7 px arriba y abajo, 24 % de alto de más, IoU 0.78.
+  No corre si el pre-análisis dejó la imagen sin tocar (`aplicado` falso: arte digital, alfa) (v7).
+- **Forma cerrada** (`rescate-forma-cerrada.ts:formaCerradaAlrededor`): una forma con llenado >
+  `LLENADO_DEL_SOPORTE` = 0.9 es soporte, no emblema; desde v7 el llenado se mide contra el
+  rectángulo girado que mejor la ciñe (±`GIRO_DEL_SOPORTE` = 20°), así una tarjeta girada no pasa
+  por emblema. Un círculo llena 0.785 a cualquier giro.
   `CONFIANZA_DEL_RESCATE` (anillo) · `SCORE_EN_LA_TRAMA` = 0.25 · `IOU_DE_LA_TRAMA` = 0.5.
 - **Éxito (contra verdad.json):** IoU ≥ 0.85, cobertura ≥ 0.97 (`reglas-vector-entrenamiento.ts`).
 - **Si falla:** hoy NO se detecta solo: una caja equivocada sale `listo` (fotos 02, 03, 07).
