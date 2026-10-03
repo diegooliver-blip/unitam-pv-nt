@@ -2,6 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { build } from "esbuild";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
+import { readdirSync } from "node:fs";
 
 /* EL BASTIDOR SE LEE DE UN VISTAZO (`portal/BastidorClaro.tsx`).
  *
@@ -12,6 +13,36 @@ import path from "node:path";
  * al cambiar la posición o la talla la cota del área cambia en vivo; y que al
  * agrandar de más sale en rojo cuánto excede y a qué medida bajarlo.
  */
+
+/* `BancoDelBastidor` arrastra el motor de trazo (`vtracer-motor.ts`), que importa
+ * su `.wasm` con `?url` (convención de Vite). Esbuild no la conoce: se resuelve
+ * igual que en `v36-portal-logotipo.spec.ts`, al asset del sitio construido. */
+const urlDeVite = {
+  name: "url-de-vite",
+  setup(b: import("esbuild").PluginBuild) {
+    b.onResolve({ filter: /\?url$/ }, (a) => ({ path: a.path, namespace: "url-de-vite" }));
+    b.onLoad({ filter: /.*/, namespace: "url-de-vite" }, (a) => {
+      // Con su extensión: `vtracer_wasm_bg-*.js` también empieza igual que el `.wasm`.
+      const archivo = path.basename(a.path.replace(/\?url$/, ""));
+      const ext = path.extname(archivo);
+      const base = archivo.slice(0, -ext.length);
+      const dir = path.join(
+        path.resolve(path.dirname(fileURLToPath(import.meta.url)), ".."),
+        ".output/public/assets",
+      );
+      let hallado = "";
+      try {
+        hallado = readdirSync(dir).find((f) => f.startsWith(`${base}-`) && f.endsWith(ext)) ?? "";
+      } catch {
+        hallado = "";
+      }
+      return {
+        contents: `export default ${JSON.stringify(hallado ? `/assets/${hallado}` : "")};`,
+        loader: "js",
+      };
+    });
+  },
+};
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const CAPTURAS = process.env["BASTIDOR_CAPTURAS"] ?? null;
@@ -31,6 +62,7 @@ async function banco(): Promise<string> {
     define: { "process.env.NODE_ENV": '"production"' },
     alias: { "@": path.join(RAIZ, "src") },
     loader: { ".json": "json" },
+    plugins: [urlDeVite],
     logLevel: "silent",
   });
   empaquetado = r.outputFiles[0]!.text;
