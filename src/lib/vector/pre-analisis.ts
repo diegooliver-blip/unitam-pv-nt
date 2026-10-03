@@ -242,6 +242,16 @@ export const DESACUERDO_DE_GIRO = 10;
 export const CONTRASTE_DE_LETRA_COMPLETA = 2.5;
 /** Guarda entre la caja del logotipo y el barrido del margen, en fracción del lado mayor. */
 export const GUARDA_DEL_RECORTE = 0.04;
+/** UN CALADO NO ES UN SOPORTE (v9): un rectángulo de arte plano cuyo grupo
+ *  encerrado tiene al menos `PARTE_CALADA` de sus píxeles a menos de
+ *  `DISTANCIA_DEL_CALADO` (RGB) del color que rodea al rectángulo es una placa
+ *  con figuras caladas —el logotipo—, no una tarjeta que lo lleva. */
+export const DISTANCIA_DEL_CALADO = 30;
+export const PARTE_CALADA = 0.5;
+/** Lo de afuera es la primera región de al menos esta fracción del análisis
+ *  que se cruza al salir del rectángulo (las astillas de la orilla no cuentan;
+ *  con 0.002 se brincaba el marco delgado del emblema y caía en la placa). */
+export const AREA_DE_LO_DE_AFUERA = 0.0002;
 
 /* ── 3. Utilidades de píxel ─────────────────────────────────────────────── */
 
@@ -1697,6 +1707,70 @@ function analizar(
     depurar(
       `candidato región ${c.id} (${regiones[c.id]!.area} px, borde ${regiones[c.id]!.enElBorde}) ${c.soporte} puntaje ${c.puntaje.toFixed(3)} caja ${JSON.stringify(c.caja)} piezas ${c.piezas.length}`,
     );
+  /* UN CALADO NO ES UN SOPORTE (lógica v9). En arte digital plano, una placa
+   * de color con figuras caladas (lo de adentro es del color de lo que rodea
+   * la placa) es el LOGOTIPO, no una tarjeta que lo lleve. Como rectángulo,
+   * cada nivel del emblema (placa → marco → núcleo) descartaba al de afuera
+   * por «el soporte más adentro gana» y quedaba el hueco del centro (30 × 30
+   * px en un logo de 1100 × 200: «demasiado chico»). Mismo principio que
+   * `ORILLA_DE_LA_TELA`: lo claro de adentro con el color de afuera es hueco.
+   * Sólo en arte plano: en foto, una tarjeta blanca con logo negro sobre una
+   * mesa negra sí es soporte. */
+  /* El color de afuera es el de la superficie grande que se encuentra al
+   * salir del rectángulo en las cuatro direcciones: la orilla suavizada (la
+   * barda) deja la caja de la región unos píxeles adentro de la real, así que
+   * mirar justo afuera de su caja todavía cae en el mismo color. */
+  const regionGrande = N * AREA_DE_LO_DE_AFUERA;
+  const fueraDe = (id: number): Region | null => {
+    const r = regiones[id]!;
+    const mx = Math.round((r.x0 + r.x1) / 2);
+    const my = Math.round((r.y0 + r.y1) / 2);
+    const vistos = new Map<number, number>();
+    const caminar = (x: number, y: number, dx: number, dy: number) => {
+      for (; x >= 0 && y >= 0 && x < aw && y < ah; x += dx, y += dy) {
+        const e = etiquetas[y * aw + x]!;
+        if (e === id || e < 0 || regiones[e]!.area < regionGrande) continue;
+        vistos.set(e, (vistos.get(e) ?? 0) + 1);
+        return;
+      }
+    };
+    caminar(r.x1 + 1, my, 1, 0);
+    caminar(r.x0 - 1, my, -1, 0);
+    caminar(mx, r.y1 + 1, 0, 1);
+    caminar(mx, r.y0 - 1, 0, -1);
+    const [e] = [...vistos.entries()].sort((a, b) => b[1] - a[1])[0] ?? [];
+    return e === undefined ? null : regiones[e]!;
+  };
+  /* Calado: de lo encerrado que NO es del color del rectángulo (su tinta y la
+   * orilla), la mayor parte es del color de afuera. */
+  const esCalado = (c: Candidato): boolean => {
+    if (!c.esquinas) return false;
+    const propio = regiones[c.id]!;
+    const afuera = fueraDe(c.id);
+    if (!afuera) return false;
+    const cerca = (p: number, q: { r: number; g: number; b: number }) =>
+      Math.hypot(An.r[p]! - q.r, An.g[p]! - q.g, An.b[p]! - q.b) < DISTANCIA_DEL_CALADO;
+    let ajenos = 0;
+    let iguales = 0;
+    for (const h of c.grupo)
+      for (const p of h.pixeles) {
+        if (cerca(p, propio)) continue;
+        ajenos += 1;
+        if (cerca(p, afuera)) iguales += 1;
+      }
+    depurar(`  ¿calado? región ${c.id}: ${iguales} de ${ajenos} del color de afuera`);
+    return ajenos > 0 && iguales / ajenos >= PARTE_CALADA;
+  };
+  if (
+    candidatos.some(esCalado) &&
+    coberturaDeColoresPrincipales(foto, COLORES_DE_ARTE_PLANO) >= COBERTURA_DE_ARTE_PLANO
+  ) {
+    const sinCalados = candidatos.filter((c) => !esCalado(c));
+    if (sinCalados.length > 0) {
+      depurar(`calados descartados: ${candidatos.length - sinCalados.length}`);
+      candidatos.splice(0, candidatos.length, ...sinCalados);
+    }
+  }
   const vigentes = candidatos.filter((externo) => {
     return !candidatos.some((interno) => {
       if (interno === externo || !interno.esquinas) return false;
