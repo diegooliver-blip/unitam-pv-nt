@@ -80,10 +80,25 @@ comprobar(
 );
 
 console.log("\nEl hueco del color sigue siendo hueco: esto no lo rellena");
+/* Volcado real de pvcatcolor (2026-10-02, colores-hilo.json): 113 de los 301
+ * hilos de la carta traen RGB del ERP, cruzados por la clave IRIS. Los 3 no
+ * pedibles (1082?, dos ilegibles) no traen, asi que de los 298 buscables 113
+ * tienen color y 185 no. El RGB que hay es el del ERP, nunca uno derivado del
+ * nombre o de la familia. */
+const conRgb = c.filter((h) => h.rgb);
+comprobar("113 hilos traen RGB del ERP", conRgb.length === 113, String(conRgb.length));
 comprobar(
-  "ni un solo hilo del catalogo tiene RGB",
-  c.every((h) => !h.rgb),
-  `con rgb: ${c.filter((h) => h.rgb).length}`,
+  "los otros 185 buscables siguen sin RGB: no se rellenan",
+  c.length - conRgb.length === 185,
+  String(c.length - conRgb.length),
+);
+comprobar(
+  "todo RGB viene de pvcatcolor (el hilo trae su registro del ERP)",
+  (c as readonly { rgb?: string | null; erp?: unknown }[]).every((h) => !h.rgb || h.erp != null),
+);
+comprobar(
+  "tener familia por nombre NO da RGB: hay hilos con familia y sin color",
+  conFamilia.some((h) => !h.rgb),
 );
 
 console.log("\nLa posicion en la carta se parte para poder decirla en palabras");

@@ -1007,6 +1007,7 @@ export function Logo({
               </div>
               <AjustarLogotipo
                 src={src}
+                modelo={genericoDeSku(sku)}
                 onUsar={(r) => {
                   /* Lo que se guarda en la partida es el JPG listo para el
                    * sistema, no el arte como llego. Y es arte NUESTRO: se

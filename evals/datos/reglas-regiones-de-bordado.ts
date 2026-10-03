@@ -1,4 +1,25 @@
-import { POSICIONES } from "@/lib/ajuste-logo";
+import { POSICIONES as CATALOGO, clavePosicion } from "@/lib/ajuste-logo";
+
+/* EL FIXTURE. El análisis manual de abajo se hizo sobre las 131 posiciones de
+ * Polo Caballero del volcado parcial. El volcado completo (2026-10-02) trae 142
+ * para ese tipo: las mismas 131 —con la misma descripción— más 11 claves
+ * nuevas. Las cifras verificadas a mano se conservan sobre esas 131, y las 11
+ * nuevas se prueban aparte, abajo, para que no se cuelen en silencio. */
+const NUEVAS_DEL_VOLCADO_COMPLETO = new Set([
+  "0803B5",
+  "0803B9",
+  "080619",
+  "080615",
+  "08039E",
+  "0808DD",
+  "080714",
+  "080787",
+  "08057A",
+  "0805IO",
+  "0803PH",
+]);
+const POLO_CABALLERO = CATALOGO.filter((p) => p.tipoPrenda === "Polo Caballero");
+const POSICIONES = POLO_CABALLERO.filter((p) => !NUEVAS_DEL_VOLCADO_COMPLETO.has(clavePosicion(p)));
 import {
   clasificar,
   ladoDe,
@@ -156,6 +177,35 @@ comprobar(
   [...cuenta.values()].reduce((a, b) => a + b, 0) === 131,
 );
 
+console.log("\nEl volcado completo: Polo Caballero tiene 142, no 131");
+comprobar(
+  "Polo Caballero trae 142 posiciones en el ERP",
+  POLO_CABALLERO.length === 142,
+  String(POLO_CABALLERO.length),
+);
+comprobar("el fixture son las 131 del análisis manual", POSICIONES.length === 131);
+const cuentaNuevas = new Map<IdRegion, number>();
+for (const p of POLO_CABALLERO.filter((x) => NUEVAS_DEL_VOLCADO_COMPLETO.has(clavePosicion(x)))) {
+  const c = clasificar(p.descripcion, p.especificacion ?? "");
+  cuentaNuevas.set(c.region, (cuentaNuevas.get(c.region) ?? 0) + 1);
+}
+/* Las 11 nuevas, leídas de su descripción en el volcado: 4 pecho, 4 espalda,
+ * 1 parte baja del frente y 2 sin lugar declarado. 03-PH «BORDAR TEXTO 1 ABAJO
+ * DEL LOGOTIPO» NO es cuello: el «CUELLO» venía del encabezado de la prenda en
+ * su especificación («PLAYERA CUELLO REDONDO: …»), que no es lugar
+ * (`sinPrendaDelEncabezado`, regiones-de-bordado.ts). */
+const esperadoNuevas: Partial<Record<IdRegion, number>> = {
+  pecho: 4,
+  espalda: 4,
+  "bajo-frente": 1,
+  "sin-region": 2,
+};
+comprobar(
+  "las 11 nuevas se reparten como dice su descripción",
+  ORDEN_DE_REGIONES.every((r) => (cuentaNuevas.get(r) ?? 0) === (esperadoNuevas[r] ?? 0)),
+  JSON.stringify(Object.fromEntries(cuentaNuevas)),
+);
+
 console.log("\nLo que el ERP no dice, no se inventa");
 comprobar(
   "una descripcion que es solo un punto no tiene region",
@@ -192,6 +242,24 @@ comprobar("sin lado se dice", ladoDe("BORDAR LOGOTIPO").lado === "sin-lado");
 comprobar("«parte baja» es zona baja", zonaDe("ESPALDA PARTE BAJA") === "baja");
 comprobar("«arriba» es zona alta", zonaDe("LOGOTIPO LADO IZQUIERDO ARRIBA") === "alta");
 comprobar("lo demas es centro", zonaDe("BORDAR LOGOTIPO LADO IZQUIERDO") === "centro");
+
+console.log("\nEl encabezado de la prenda en la especificacion no es lugar");
+/* Volcado real 2026-10-02: «PLAYERA CUELLO REDONDO:» / «FILIPINA MANGA CORTA:»
+ * abren la especificacion de 115 posiciones y se leian como cuello o manga. */
+comprobar(
+  "«PLAYERA CUELLO REDONDO:» no vuelve cuello un logo de pecho",
+  regionDe("LOGOTIPO BORDADO PECHO.", "PLAYERA CUELLO REDONDO: LOGOTIPO BORDADO PECHO").region ===
+    "pecho",
+);
+comprobar(
+  "«FILIPINA MANGA CORTA:» no vuelve manga una espalda",
+  regionDe("LOGOTIPO EN ESPALDA", "FILIPINA MANGA CORTA: LOGOTIPO EN ESPALDA").region ===
+    "espalda",
+);
+comprobar(
+  "pero un cuello que lo dice despues de los dos puntos sigue siendo cuello",
+  regionDe("BORDAR LOGO", "PLAYERA: BORDAR LOGO EN EL CUELLO").region === "cuello",
+);
 
 console.log(fallas === 0 ? "\nTodo en orden.\n" : `\n${fallas} falla(s).\n`);
 process.exit(fallas === 0 ? 0 : 1);

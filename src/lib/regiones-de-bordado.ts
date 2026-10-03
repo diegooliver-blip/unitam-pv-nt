@@ -127,11 +127,21 @@ function normalizar(t: string): string {
  *
  *  Las dos columnas hacen falta: `05-QZ` dice «LADO IZQUIERDO ABAJO» en la
  *  descripción y solo la especificación revela que es de espalda. */
+/** El ERP abre la especificación con el NOMBRE DE LA PRENDA antes de dos
+ *  puntos: «PLAYERA CUELLO REDONDO: BORDAR TEXTO 1 ABAJO DEL LOGOTIPO»,
+ *  «FILIPINA MANGA CORTA: …». Ese encabezado describe la prenda, no el lugar
+ *  del bordado. Con el volcado real (2026-10-02, 5 782 posiciones) se leía como
+ *  lugar: 45 posiciones de pecho de «Cuello Redondo» salían como cuello, y
+ *  03-PH de Polo Caballero también. */
+function sinPrendaDelEncabezado(especificacion: string): string {
+  return especificacion.replace(/^[^:]{1,60}:/, " ");
+}
+
 export function regionDe(
   descripcion: string,
   especificacion = "",
 ): { region: IdRegion; procedencia: Procedencia } {
-  const texto = normalizar(`${descripcion} ${especificacion}`);
+  const texto = normalizar(`${descripcion} ${sinPrendaDelEncabezado(especificacion)}`);
   const lugar = sinReferenciasDeMedida(texto);
 
   /* EL PUÑO ANTES QUE LA MANGA: «CONTORNO DE LA MANGA SOBRE EL ELASTICO» es la

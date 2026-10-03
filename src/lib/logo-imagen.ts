@@ -580,7 +580,13 @@ export type Resultado = {
  * tabla de modos en dos archivos. */
 function maximoDelTope(tope: Tope | null, talla: string): Maximo | null {
   if (!tope) return null;
-  const base = { talla, modoConfirmado: true };
+  /* El tope ya viene del modo del ERP (C_Diametro/V_Diametro). */
+  const base = {
+    talla,
+    modoConfirmado: true,
+    modoDelErp: tope.modo,
+    incoherenciaDelErp: null,
+  };
   switch (tope.modo) {
     case "diametro":
       return { modo: "diametro", aroCm: tope.aroCm, anchoCm: null, altoCm: null, ...base };

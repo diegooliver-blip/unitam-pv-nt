@@ -1,6 +1,6 @@
 import type { ArteAjustado, Eleccion } from "@/lib/calculo";
 import { claveDeTamano, opcionTamano as opcionDelMediano } from "@/lib/clave-tamano";
-import { SE_PUEDE_EMPAREJAR } from "@/lib/catalogo-hilos";
+import { SE_PUEDE_EMPAREJAR, cveColorDelErp } from "@/lib/catalogo-hilos";
 import {
   derivarTamano,
   xmlDeContorno,
@@ -77,13 +77,25 @@ export type EntradaDelAlta = {
 const PENDIENTE_TEXTO_CATALOGO =
   "viaja como el TEXTO exacto del catálogo del NT (Spu_SolLogObtieneTamañoLogo), que todavía no tenemos";
 
-/** El XML de la parte 2: `<Hilos><Hilo ClaveHilo=".." NumeroHilo="1" /></Hilos>`. */
+/** El XML de la parte 2: `<Hilos><Hilo ClaveHilo=".." NumeroHilo="1" /></Hilos>`.
+ *  `ClaveHilo` es el `cve_color` de `pvcatcolor`, NO la clave IRIS: el SP lo
+ *  inserta tal cual en `pvcatlogohil.cve_color` VARCHAR(2)
+ *  (`Spu_SolLogInsertaHilos.sql:19-21`). Un hilo sin `cve_color` conocido
+ *  conserva su IRIS como candidato y `hilosSinCveColor` lo declara: quien arma
+ *  el alta lo manda como pendiente, no como dato. */
 export function xmlDeHilos(hilos: readonly Hilo[]): string {
   const filas = hilos
-    .map((h, i) => `<Hilo ClaveHilo="${escapar(h.clave.trim())}" NumeroHilo="${i + 1}" />`)
+    .map((h, i) => {
+      const clave = cveColorDelErp(h.clave) ?? h.clave.trim();
+      return `<Hilo ClaveHilo="${escapar(clave)}" NumeroHilo="${i + 1}" />`;
+    })
     .join("");
   return `<Hilos>${filas}</Hilos>`;
 }
+
+/** Las claves IRIS que no tienen `cve_color` en el volcado de pvcatcolor. */
+export const hilosSinCveColor = (hilos: readonly Hilo[]): string[] =>
+  hilos.map((h) => h.clave.trim()).filter((c) => c && cveColorDelErp(c) == null);
 
 const escapar = (v: string): string =>
   v.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -167,7 +179,12 @@ export function armarAltaDelLogotipo(e: EntradaDelAlta): AltaDeLogotipoNT {
               "Las claves de hilo salieron del catálogo de prueba: falta la tabla de claves del NT (Spu_SolLogObtieneColoresHilo).",
               xmlDeHilos(e.hilos),
             )
-          : conValor(xmlDeHilos(e.hilos)),
+          : hilosSinCveColor(e.hilos).length > 0
+            ? pendiente(
+                `Los hilos ${hilosSinCveColor(e.hilos).join(", ")} no tienen cve_color en pvcatcolor (volcado del ERP): el NT guarda esa clave interna, no la IRIS, así que no se pueden mandar.`,
+                xmlDeHilos(e.hilos),
+              )
+            : conValor(xmlDeHilos(e.hilos)),
     cuantos: e.hilos.length,
     claves,
   };

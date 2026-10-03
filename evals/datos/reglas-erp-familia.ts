@@ -26,9 +26,28 @@ const conPosiciones = PRENDAS.filter(
   (p) => posicionesDeLaPrenda(p.sku).origen === "catalogo-de-la-prenda",
 );
 const sinPosiciones = PRENDAS.filter((p) => posicionesDeLaPrenda(p.sku).origen === "sin-datos");
-const playera = conPosiciones[0]!;
-const otraPlayera = conPosiciones[1]!;
-const bata = sinPosiciones.find((p) => p.clase === "PT_BATA")!;
+/* Volcado real de pvuPosicionPrenda (2026-10-02, matriz-posiciones.json): 498 de
+ * las 512 prendas tienen catálogo, ya no solo las playeras. Las dos playeras se
+ * piden por clase y con la posición 080195 cargada, no «las dos primeras». */
+const playeras = conPosiciones.filter(
+  (p) =>
+    p.clase === "PT_PLAYERA" &&
+    posicionesQueNoCaben({ sku: p.sku, clase: p.clase, talla: "XL" }, [
+      { clavePosicion: "080195" },
+    ]).length === 0,
+);
+const playera = playeras[0]!;
+/* La otra, una que NO tiene 080195 tabulada en 4L (para el caso de la talla). */
+const otraPlayera = playeras.find(
+  (p) =>
+    p.sku !== playera.sku &&
+    posicionesQueNoCaben({ sku: p.sku, clase: p.clase, talla: "4L" }, [
+      { clavePosicion: "080195" },
+    ]).length > 0,
+)!;
+/* Las batas ya tienen catálogo. La prenda «sin catálogo» sale de las 14 que
+ * siguen sin posiciones: las hospitalarias JQCS… (PT_HOSPITA, hay 6). */
+const bata = sinPosiciones.find((p) => p.clase === "PT_HOSPITA")!;
 const camisa = PRENDAS.find((p) => p.clase === "PT_CAMISA")!;
 const pantalon = PRENDAS.find((p) => p.clase === "PT_PANTALN")!;
 const sinClase = PRENDAS.find((p) => p.clase === "SIN_CLASE")!;
@@ -124,18 +143,31 @@ comprobar("los tipos restringidos son 98 y 99", TIPOS_PRENDA_RESTRINGIDOS.join("
 }
 
 console.log("\nRechazo 4 · la posición sin medidas en ESE modelo · UscPersonalizacion.cs:699-707");
-comprobar("494 de las 512 prendas no tienen posiciones cargadas", sinPosiciones.length === 494);
+/* Cifras del volcado real (2026-10-02): 498 con posiciones, 14 sin ellas —
+ * 7 PT_CALZADO, 6 PT_HOSPITA (JQCS…) y 1 PT_BLUSA. Antes del volcado eran 494. */
 comprobar(
-  "las 18 que sí son playeras",
-  conPosiciones.every((p) => p.clase === "PT_PLAYERA"),
+  "14 de las 512 prendas no tienen posiciones cargadas",
+  sinPosiciones.length === 14,
+  String(sinPosiciones.length),
+);
+comprobar(
+  "y son 7 calzados, 6 hospitalarias y 1 blusa",
+  ["PT_CALZADO:7", "PT_HOSPITA:6", "PT_BLUSA:1"].every(
+    (x) =>
+      sinPosiciones.filter((p) => p.clase === x.split(":")[0]).length === Number(x.split(":")[1]),
+  ),
+);
+comprobar(
+  "hay dos playeras con 080195 cargada en XL, una sin ella en 4L",
+  Boolean(playera && otraPlayera),
 );
 {
   const r = sePuedeCopiarElBordado(
-    { ...de(bata), clase: "PT_BATA" },
+    { ...de(bata), clase: "PT_HOSPITA" },
     {
       ...de(bata),
-      sku: PRENDAS.find((p) => p.clase === "PT_BATA" && p.sku !== bata.sku)!.sku,
-      clase: "PT_BATA",
+      sku: sinPosiciones.find((p) => p.clase === "PT_HOSPITA" && p.sku !== bata.sku)!.sku,
+      clase: "PT_HOSPITA",
     },
     [{ clavePosicion: "080195", descripcionPosicion: "Pecho izquierdo" }],
   );

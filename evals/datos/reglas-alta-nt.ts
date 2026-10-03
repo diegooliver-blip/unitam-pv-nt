@@ -6,6 +6,7 @@ import {
   MOTIVO_QGENERA_SIN_SESION,
   qgeneraDe,
   xmlDeHilos,
+  hilosSinCveColor,
   type ContextoDelAlta,
   cmDelErp,
   conUsuarioEnContorno,
@@ -315,11 +316,24 @@ comprobar(
   !esPendiente(desdeLogotipo.parametros.xmlContorno) &&
     (desdeLogotipo.parametros.xmlContorno.valor.match(/<Partida /g) ?? []).length === 4,
 );
+/* ClaveHilo es el cve_color INTERNO de pvcatcolor, no la IRIS: el SP lo mete
+ * como VARCHAR(2) en pvcatlogohil.cve_color (Spu_SolLogInsertaHilos.sql:19-21)
+ * y el reporte lo cruza con pvcatcolor.cve_color (spu_ImpresionLogotipos_Rpt
+ * .sql:148). Volcado 2026-10-02: IRIS 1018 = cve_color 17 (ROJO 1018), IRIS
+ * 1002 = cve_color 24 (ROSA 1002). Mandar «1018» se truncaba a «10». */
 comprobar(
-  "los hilos como <Hilos><Hilo ClaveHilo NumeroHilo/></Hilos>",
+  "los hilos como <Hilos><Hilo ClaveHilo NumeroHilo/></Hilos>, con el cve_color del ERP",
   xmlDeHilos(hilos) ===
-    '<Hilos><Hilo ClaveHilo="1018" NumeroHilo="1" /><Hilo ClaveHilo="1002" NumeroHilo="2" /></Hilos>',
+    '<Hilos><Hilo ClaveHilo="17" NumeroHilo="1" /><Hilo ClaveHilo="24" NumeroHilo="2" /></Hilos>',
+  xmlDeHilos(hilos),
 );
+comprobar(
+  "ninguna ClaveHilo pasa de 2 caracteres (VARCHAR(2) del SP)",
+  [...xmlDeHilos(hilos).matchAll(/ClaveHilo="([^"]*)"/g)].every((m) => m[1]!.length <= 2),
+);
+/* 1243 está en la carta IRIS pero no en el volcado de pvcatcolor. */
+const sinCve = [{ ...hilos[0]!, clave: "1243" }];
+comprobar("un hilo sin cve_color se detecta", hilosSinCveColor(sinCve).join() === "1243");
 
 const v0 = validarAlta(desdeLogotipo);
 comprobar(

@@ -7,6 +7,7 @@ import {
   type Rgb,
 } from "@/lib/logo-compilador";
 import type { ColorCuantizado } from "@/lib/colorthief";
+import { cveColorDelErp } from "@/lib/catalogo-hilos";
 
 /* El mapa de hilos por área.
  *
@@ -678,7 +679,16 @@ const ordenDelErp = (a: Hilo, b: Hilo): number =>
 
 /* ── 7. Lo que se lleva el NT ────────────────────────────────────────────── */
 
-export type HiloNumerado = { clave: string; nombre: string; rgb: string; num: number };
+/** `clave` es la IRIS de la carta (la que lee la sucursal); `cveColor` es lo
+ *  que el NT guarda en `pvcatlogohil.cve_color` (`Spu_SolLogInsertaHilos.sql`),
+ *  `null` si el hilo no está en el volcado de pvcatcolor: se declara. */
+export type HiloNumerado = {
+  clave: string;
+  cveColor: string | null;
+  nombre: string;
+  rgb: string;
+  num: number;
+};
 
 /** El mapa por área es nuestro; `pvcatlogohil` sigue siendo una lista numerada.
  *  Se deriva por orden de primera aparición y sin repetir: dos áreas con el
@@ -689,6 +699,7 @@ export function hilosParaElNt(mapa: MapaDeHilos): HiloNumerado[] {
     if (a.hiloClave == null || vistos.has(a.hiloClave)) continue;
     vistos.set(a.hiloClave, {
       clave: a.hiloClave,
+      cveColor: cveColorDelErp(a.hiloClave),
       nombre: a.hiloNombre ?? "",
       rgb: a.hiloRgb ?? "",
       num: vistos.size + 1,

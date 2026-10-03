@@ -53,11 +53,11 @@ export const CENSO: readonly DatoDeNegocio[] = [
     bloquea: "",
   },
   {
-    dato: "Reglas de posición de bordado (131)",
+    dato: "Reglas de posición de bordado (131, CSV de PRUEBA 1)",
     donde: "datos-reales/catalogo-bordado/",
     estado: "REAL",
     fuente: "ERP · MASTER §3.1",
-    bloquea: "Solo cubre Polo Caballero",
+    bloquea: "Solo Polo Caballero; el ajuste ya usa el volcado completo (matriz-posiciones.json)",
   },
   {
     dato: "Tamaños y precios de logotipo (39)",
@@ -214,11 +214,19 @@ export const CENSO: readonly DatoDeNegocio[] = [
     bloquea: "",
   },
   {
-    dato: "Valor de color (RGB) de los hilos IRIS",
+    dato: "Valor de color (RGB), nombre en español y cve_color de 113 hilos IRIS",
+    donde: "datos-reales/negocio/colores-hilo.json",
+    estado: "REAL",
+    fuente: "pvcatcolor · volcado del ERP 2026-10-02 (npm run datos:importar)",
+    bloquea: "9 RGB sospechosos fuera del emparejamiento automático (criterioRgbSospechoso)",
+  },
+  {
+    dato: "RGB y cve_color de los otros 188 hilos de la carta",
     donde: "datos-reales/negocio/colores-hilo.json",
     estado: "PENDIENTE",
     fuente: "",
-    bloquea: "Pendiente #19 — sin RGB el emparejamiento automático no corre sobre el catálogo real",
+    bloquea:
+      "Pendiente #19 (parcial) — no están en pvcatcolor; no se emparejan solos y su alta al NT sale pendiente (sin cve_color)",
   },
   {
     dato: "Catálogo de colores de hilo",
@@ -392,18 +400,18 @@ export const CENSO: readonly DatoDeNegocio[] = [
     bloquea: "",
   },
   {
-    dato: "Catálogo completo de telas de muestra (pvuTipoTela)",
+    dato: "Catálogo completo de telas de muestra (pvuTipoTela, 399, con clase)",
     donde: "datos-reales/negocio/telas-muestra.json",
-    estado: "PENDIENTE",
-    fuente: "",
-    bloquea: "Pendiente #20 — sin él la lista de telas sale a medias y marcada",
+    estado: "REAL",
+    fuente: "pvuTipoTela + IV00101.ITMCLSCD · volcado del ERP 2026-10-02",
+    bloquea: "",
   },
   {
-    dato: "Las 12 casillas de frente y 3 de espalda (pvuRegionPrenda)",
-    donde: "datos-reales/negocio/limites-bordado.json",
-    estado: "PENDIENTE",
-    fuente: "",
-    bloquea: "Pendiente #21 — el conteo es real, las coordenadas no",
+    dato: "Regiones del dibujo por prenda con coordenadas (pvuRegionPrenda, 894 en 107 prendas)",
+    donde: "datos-reales/derivados/regiones-por-prenda.json, negocio/limites-bordado.json",
+    estado: "REAL",
+    fuente: "pvuRegionPrenda + pvuVistasTiposPrenda · volcado del ERP 2026-10-02",
+    bloquea: "El mapeo ranura → clave de posición del catálogo sigue pendiente (#21)",
   },
   {
     dato: "Catálogo de hilos de prueba para poder desarrollar",
@@ -413,32 +421,28 @@ export const CENSO: readonly DatoDeNegocio[] = [
     bloquea: "Declarado en pantalla y en la ficha impresa; se retira al cargar pvcatcolor",
   },
   {
-    dato: "Máximo de bordado por posición y talla (868 combinaciones)",
+    dato: "Máximo de bordado por posición y talla (5 782 posiciones, 53 466 combinaciones, 113 tipos)",
     donde: "datos-reales/derivados/matriz-posiciones.json",
     estado: "REAL",
-    fuente: "pvuPosicionPrenda + pvuPosicionPrendaDetalle · volcado 2026-09-15",
+    fuente:
+      "pvuPosicionPrenda + pvuPosicionPrendaDetalle + pvuTiposPrendaDetalle · volcado del ERP 2026-10-02",
     bloquea: "",
   },
   {
-    dato: "Posiciones de bordado de los tipos de prenda que no son Polo Caballero",
-    donde: "datos-reales/derivados/matriz-posiciones.json",
+    dato: "Posiciones de los tipos 17 Mezclilla, 57 Mezclilla Dama y 60 Industrial Dama (190)",
+    donde: "datos-reales/derivados/matriz-posiciones.json → pendientes",
     estado: "PENDIENTE",
     fuente: "",
-    bloquea: "Pendiente #30 — hoy el ajuste solo cubre un tipo de prenda",
+    bloquea:
+      "Pendiente #30 (parcial) — su Id_TipoPrenda no tiene SKU en pvuTiposPrendaDetalle; no se ofrecen",
   },
   {
     dato: "Modo de medida por posición (C_Diametro / V_Diametro)",
-    donde: "src/lib/ajuste-logo.ts",
-    estado: "PENDIENTE",
-    fuente: "",
-    bloquea: "Pendiente #31 — sin él no se distingue un aro de centímetros libres",
-  },
-  {
-    dato: "Telas de muestra sin artículo (clases reales del ERP)",
-    donde: "datos-reales/negocio/telas-muestra.json",
-    estado: "DEMO",
-    fuente: "",
-    bloquea: "Declaradas en pantalla y en la ficha; se retiran al cargar pvuTipoTela",
+    donde: "datos-reales/derivados/matriz-posiciones.json, src/lib/ajuste-logo.ts",
+    estado: "REAL",
+    fuente: "pvuPosicionPrenda.C_Diametro / V_Diametro · volcado del ERP 2026-10-02",
+    bloquea:
+      "14 posiciones incoherentes del ERP (13 N con diámetro, 1 S sin él) se declaran en el ajuste, sin corregir",
   },
 
   // ── v34 · recipientes abiertos el 2026-09-23 ────────────────────────────

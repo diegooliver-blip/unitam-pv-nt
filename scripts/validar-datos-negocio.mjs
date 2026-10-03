@@ -37,6 +37,8 @@ const COLECCIONES = [
   "umbrales",
   "textos",
   "telas",
+  // telas-muestra.json guarda las telas en `catalogo` (pvuTipoTela, 2026-10-02).
+  "catalogo",
   "existencias",
   "sucursalesLibres",
 ];

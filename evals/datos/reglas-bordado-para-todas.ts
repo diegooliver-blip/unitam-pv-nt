@@ -36,6 +36,12 @@ function comprobar(que: string, ok: boolean, detalle = "") {
 const corta = PRENDAS.filter((p) => p.clase === "PT_PLAYERA" && /corta/i.test(p.manga));
 const larga = PRENDAS.find((p) => p.clase === "PT_PLAYERA" && /larga/i.test(p.manga))!;
 const bata = PRENDAS.find((p) => p.clase === "PT_BATA")!;
+/* Con el volcado real de pvuPosicionPrenda (2026-10-02) la bata YA tiene catálogo
+ * (498 de 512 prendas lo tienen). La prenda «sin catálogo» se toma de las 14 que
+ * siguen sin posiciones: una hospitalaria JQCS… (PT_HOSPITA), no un calzado. */
+const sinCatalogo = PRENDAS.find(
+  (p) => p.clase === "PT_HOSPITA" && posicionesDeLaPrenda(p.sku).origen === "sin-datos",
+)!;
 
 let n = 0;
 function partida(
@@ -113,7 +119,7 @@ console.log("\nEl mismo bordado para todas");
 {
   const origen = partida(corta[0]!, { [pecho]: logo, [espalda]: { ...logo } });
   const hermana = marcarBordadoEn(partida(corta[1]!), true);
-  const deOtra = marcarBordadoEn(partida(bata), true);
+  const deOtra = marcarBordadoEn(partida(sinCatalogo), true);
   const lisa = partida(larga);
   const todas = [origen, hermana, deOtra, lisa];
   comprobar(
@@ -137,11 +143,11 @@ console.log("\nEl mismo bordado para todas");
     Object.values(nuevas[0]!.renglones[0]!.elecciones).every((e) => e.generado),
   );
   /* DECISIÓN DEL NEGOCIO (2026-09-29): el mismo logotipo va a TODAS las
-   * prendas. La bata sin catálogo recibe las mismas posiciones, lista, y se
+   * prendas. La prenda sin catálogo recibe las mismas posiciones, lista, y se
    * avisa que su posición no está confirmada (antes quedaba sin bordado). */
-  const rBata = reparto.find((r) => r.familia.clase === "PT_BATA");
+  const rBata = reparto.find((r) => r.familia.clase === sinCatalogo.clase);
   comprobar(
-    "la bata sin catálogo recibe las mismas posiciones del origen",
+    "la prenda sin catálogo recibe las mismas posiciones del origen",
     Object.keys(o!.renglones[0]!.elecciones).sort().join() === [pecho, espalda].sort().join() &&
       rBata?.como === "misma-posicion",
   );
@@ -154,8 +160,8 @@ console.log("\nEl mismo bordado para todas");
   comprobar("la no marcada no se toca", l === lisa);
   comprobar("el reparto dice una línea por familia marcada", reparto.length === 2);
   comprobar(
-    "la bata sin catálogo de posiciones se declara sin verificar",
-    reparto.find((r) => r.familia.clase === "PT_BATA")?.medidaSinVerificar === true,
+    "la prenda sin catálogo de posiciones se declara sin verificar",
+    rBata?.medidaSinVerificar === true,
   );
 }
 
@@ -279,8 +285,12 @@ console.log("\nSin posición en el catálogo de la prenda, no se hereda ni se in
   /* El NT busca la posición por tipo de prenda y talla exactos, sin herencia
    * (UscPedidosEdit.cs:2415, :2469-2489, :2367-2388). Un polo con catálogo que
    * no tiene ninguna de las posiciones del origen no recibe una por omisión. */
+  /* Desde el volcado real (2026-10-02) también las batas tienen catálogo y a
+   * la primera le falta el pecho: hay que pedir un POLO de verdad (otra familia
+   * que el origen, que es bata), o sale una bata de la misma familia y no hay reparto. */
   const polo = PRENDAS.find(
     (p) =>
+      p.clase === "PT_PLAYERA" &&
       posicionesDeLaPrenda(p.sku, { soloBordado: true }).origen === "catalogo-de-la-prenda" &&
       posicionesQueNoCaben({ sku: p.sku, clase: p.clase }, [{ clavePosicion: pecho }]).length > 0,
   );

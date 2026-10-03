@@ -190,11 +190,28 @@ contra los archivos de `datos-reales/negocio/`.
 
 ---
 
+## Primer volcado real del ERP — 2026-10-02
+
+`scripts/exportar-del-erp.ps1` (solo lectura) + `npm run datos:importar`. Pasan a **REAL del ERP**:
+
+| Dato | Dónde | Fuente | Lo que sigue abierto |
+| ---- | ----- | ------ | -------------------- |
+| RGB, nombre en español y `cve_color` de **113 de 301** hilos IRIS | `negocio/colores-hilo.json` | `pvcatcolor` | 188 sin RGB ni `cve_color` (#19 parcial); 9 RGB sospechosos fuera del automático |
+| **399 telas de muestra** con su clase | `negocio/telas-muestra.json` | `pvuTipoTela` + `IV00101.ITMCLSCD` | — |
+| **894 regiones** del dibujo en 107 prendas, con coordenadas | `derivados/regiones-por-prenda.json`, `negocio/limites-bordado.json` | `pvuRegionPrenda` + `pvuVistasTiposPrenda` | mapeo ranura → clave de posición (#21) |
+| **5 782 posiciones**, 53 466 posición × talla, 113 tipos de prenda | `derivados/matriz-posiciones.json` | `pvuPosicionPrenda` + `pvuPosicionPrendaDetalle` + `pvuTiposPrendaDetalle` | 190 sin SKU declaradas (#30 parcial) |
+| Modo de medida `C_Diametro` / `V_Diametro` de todas las posiciones | `derivados/matriz-posiciones.json` → `src/lib/ajuste-logo.ts` | `pvuPosicionPrenda` | 14 incoherencias del ERP, declaradas en el ajuste sin corregir |
+| Corrida de tallas por modelo (cruce de la clase de las telas) | `importar/tallas-por-modelo.csv` | `IV00101` | — |
+
+Dos consecuencias en código: la clave de hilo que viaja al NT es el `cve_color` de
+`pvcatcolor`, no la IRIS (`Spu_SolLogInsertaHilos.sql`, `ClaveHilo` VARCHAR(2)); y la misma
+clave de posición tiene medidas distintas por tipo de prenda, así que se busca dentro del modelo.
+
 ## Cómo se lee este archivo
 
-La pregunta que contesta es **"¿qué tan demo sigue siendo esto?"**. Hoy: **25** datos con
-procedencia, **22** huecos declarados y **10** valores inventados que todavía sostienen la
-pantalla. El mismo conteo, sacado del censo en código, se ve en la app corriendo en
+La pregunta que contesta es **"¿qué tan demo sigue siendo esto?"**. Hoy (censo de
+`src/lib/procedencia.ts`, 2026-10-02): **30** datos con procedencia, **21** huecos declarados
+y **9** valores inventados que todavía sostienen la pantalla. El mismo conteo, sacado del censo en código, se ve en la app corriendo en
 **`/datos`**. De los 25 REAL, solo **3 vienen de las colaboradoras** (talla S = 36, lado
 izquierdo, umbral $3,000); el resto venía ya del ERP y del Excel oficial.
 

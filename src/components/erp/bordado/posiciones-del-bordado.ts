@@ -1,4 +1,5 @@
 import { buscarPosicion, maximoDe } from "@/lib/ajuste-logo";
+import { genericoDeSku } from "@/lib/posiciones-de-la-prenda";
 import { claveLogotipo, cmDeTamano, type PosicionPrevia, type TamanoBordado } from "@/lib/bordado";
 import type { ArteAjustado, Eleccion } from "@/lib/calculo";
 
@@ -17,8 +18,12 @@ import type { ArteAjustado, Eleccion } from "@/lib/calculo";
 export function topeDeLaPosicion(
   pos: PosicionPrevia,
   talla: string,
+  /** SKU o genérico de la prenda. La misma clave mide distinto según el tipo
+   *  de prenda (08-01-4C: aro 11 en Polo Caballero, 8.5 en Polo Prime Dama),
+   *  así que se busca DENTRO del modelo (`buscarPosicion`). */
+  modelo?: string | null,
 ): { cm: number | null; deLaTalla: boolean } {
-  const p = buscarPosicion(pos.clave);
+  const p = buscarPosicion(pos.clave, modelo ? genericoDeSku(modelo) : null);
   const m = p ? maximoDe(p, talla) : null;
   const cm = m ? (m.aroCm ?? m.anchoCm) : null;
   return cm != null && cm > 0 ? { cm, deLaTalla: true } : { cm: pos.maxCm, deLaTalla: false };
@@ -26,8 +31,12 @@ export function topeDeLaPosicion(
 
 /** La misma posición con el máximo de esa talla: la que miden los botones de
  *  tamaño, la regla de centímetros y el dibujo sobre la prenda. */
-export function posicionEnLaTalla(pos: PosicionPrevia, talla: string): PosicionPrevia {
-  const t = topeDeLaPosicion(pos, talla);
+export function posicionEnLaTalla(
+  pos: PosicionPrevia,
+  talla: string,
+  modelo?: string | null,
+): PosicionPrevia {
+  const t = topeDeLaPosicion(pos, talla, modelo);
   return t.cm === pos.maxCm ? pos : { ...pos, maxCm: t.cm };
 }
 

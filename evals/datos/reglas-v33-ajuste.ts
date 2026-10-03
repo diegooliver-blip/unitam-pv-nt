@@ -1,9 +1,12 @@
 import {
   ajustarLogotipo,
   buscarPosicion,
+  clavePosicion,
   compararPosiciones,
+  describirMaximo,
   esFallo,
   maximoDe,
+  posicionesDadasDeBajaDelModelo,
   posicionesDelModelo,
   tallasDePosicion,
   COBERTURA,
@@ -17,7 +20,10 @@ import { AROS } from "@/lib/limites-bordado";
  *
  * El pilar del proyecto: un logotipo no tiene un tamaño ni un precio; tiene el
  * que le deja la POSICIÓN, sobre el MODELO, en la TALLA. Estas pruebas corren
- * contra las 868 combinaciones reales del catálogo, no contra ejemplos.
+ * contra el volcado completo del ERP (2026-10-02): 5 782 posiciones y 53 466
+ * combinaciones posición × talla (`matriz-posiciones.json → cobertura`), no
+ * contra ejemplos. Antes corrían contra el volcado parcial de Polo Caballero
+ * (131 / 868).
  *
  *   npm run datos:probar:ajuste
  */
@@ -36,15 +42,65 @@ const MODELO = "PLCGCCFJ62";
 const base = { talla: "0L", modelo: MODELO, tipo: 1, lista: "MENUDEO" as const };
 
 console.log("\nLa matriz está completa y es real");
-comprobar("131 posiciones cargadas", POSICIONES.length === 131, String(POSICIONES.length));
-comprobar("868 combinaciones posición × talla", COBERTURA.combinacionesPosicionTalla === 868);
+/* Las cifras salen del volcado completo de pvuPosicionPrenda (5 782 filas,
+ * llave Id_PosicionPrenda) y pvuPosicionPrendaDetalle (53 466 posición × talla).
+ * La prueba amarra el archivo a sí mismo Y a esas cifras: si un reimportado
+ * pierde filas, truena. */
+comprobar(
+  "5782 posiciones cargadas (volcado completo)",
+  POSICIONES.length === 5782,
+  String(POSICIONES.length),
+);
+comprobar(
+  "la cobertura declarada coincide con lo cargado",
+  COBERTURA.posiciones === POSICIONES.length,
+);
+const combinaciones = POSICIONES.reduce((n, p) => n + Object.keys(p.medidas).length, 0);
+comprobar(
+  "53466 combinaciones posición × talla, y son las que hay cargadas",
+  COBERTURA.combinacionesPosicionTalla === 53466 && combinaciones === 53466,
+  String(combinaciones),
+);
+comprobar(
+  "la llave es Id_PosicionPrenda y no se repite",
+  new Set(POSICIONES.map((p) => p.idPosicionPrenda)).size === POSICIONES.length,
+);
 comprobar(
   "toda combinación trae al menos una medida",
   POSICIONES.every((p) =>
     Object.values(p.medidas).every((m) => m.ancho != null || m.alto != null || m.diametro != null),
   ),
 );
-comprobar("el modelo real trae sus 131 posiciones", posicionesDelModelo(MODELO).length === 131);
+/* PLCGCCFJ62 es Polo Caballero (Id_TipoPrenda 7): 142 posiciones en el ERP,
+ * 132 vigentes y 10 dadas de baja (Estatus = 2). Las de baja no se ofrecen:
+ * el pedido no las acepta (UscPedidosEdit.cs:2378-2395). El volcado parcial
+ * tenía 131: el completo trae 11 claves más (0803B5, 0803B9, …). */
+comprobar(
+  "el modelo real trae sus 132 posiciones vigentes",
+  posicionesDelModelo(MODELO).length === 132,
+  String(posicionesDelModelo(MODELO).length),
+);
+comprobar(
+  "y sus 10 dadas de baja quedan fuera, contadas",
+  posicionesDadasDeBajaDelModelo(MODELO).length === 10,
+);
+const bajaDelModelo = posicionesDadasDeBajaDelModelo(MODELO)[0]!;
+comprobar(
+  "una posición dada de baja no se ajusta: el ERP no la acepta",
+  esFallo(
+    ajustarLogotipo({
+      ...base,
+      anchoCm: 5,
+      altoCm: 5,
+      posicion: `${bajaDelModelo.linea}${bajaDelModelo.sublinea}${bajaDelModelo.clave}`,
+      talla: Object.keys(bajaDelModelo.medidas)[0]!,
+    }),
+  ),
+);
+comprobar(
+  "la misma clave en otro tipo de prenda se busca DENTRO del modelo",
+  buscarPosicion("08014C", MODELO)!.tipoPrenda === "Polo Caballero",
+);
 comprobar(
   "un modelo que no existe no devuelve posiciones a medias",
   posicionesDelModelo("NOEXISTE").length === 0,
@@ -84,7 +140,7 @@ comprobar(
 );
 
 console.log("\nLa TALLA se respeta, y donde cambia el máximo cambia el ajuste");
-const cv = buscarPosicion("0803CV")!;
+const cv = buscarPosicion("0803CV", MODELO)!;
 comprobar("la posición 0803CV existe y varía por talla", cv.variaPorTalla);
 comprobar(
   "en 0L el aro es 11 y en 3L es 13",
@@ -135,12 +191,43 @@ comprobar(
 console.log("\nEl aro es del ERP, no inventado");
 const conAro = POSICIONES.filter((p) => Object.values(p.medidas).some((m) => m.diametro != null));
 comprobar("hay posiciones que se miden con aro", conAro.length > 0, String(conAro.length));
-comprobar(
-  "todos los diámetros del catálogo son aros del ERP",
-  conAro.every((p) =>
-    Object.values(p.medidas).every((m) => m.diametro == null || AROS.includes(m.diametro)),
-  ),
+/* El volcado completo trae 33 celdas con un diámetro fuera de la lista de
+ * aros (1, 7, 7.5, 8, 0.1 cm: captura del ERP). No se corrigen: el ajuste
+ * las declara como pendiente. La intención sigue: ningún aro inventado, y uno
+ * que no es de la lista no pasa en silencio. */
+const fueraDeLista = conAro.filter((p) =>
+  Object.values(p.medidas).some((m) => m.diametro != null && !AROS.includes(m.diametro)),
 );
+comprobar(
+  "casi todos los diámetros del catálogo son aros del ERP",
+  fueraDeLista.length > 0 && fueraDeLista.length < conAro.length / 100,
+  `${fueraDeLista.length} de ${conAro.length} posiciones con un aro fuera de la lista`,
+);
+const pFuera = fueraDeLista.find(
+  (p) =>
+    p.cDiametro === "S" &&
+    p.estatus !== 2 &&
+    p.genericos.length &&
+    buscarPosicion(clavePosicion(p), p.genericos[0]!) === p &&
+    !(p.sublinea === "05" || p.sublinea === "09"),
+);
+if (pFuera) {
+  const t = Object.keys(pFuera.medidas).find(
+    (k) => pFuera.medidas[k]!.diametro != null && !AROS.includes(pFuera.medidas[k]!.diametro!),
+  )!;
+  const r = ajustarLogotipo({
+    ...base,
+    anchoCm: 5,
+    altoCm: 5,
+    posicion: clavePosicion(pFuera),
+    talla: t,
+    modelo: pFuera.genericos[0]!,
+  });
+  comprobar(
+    "y un aro fuera de la lista se declara en el ajuste",
+    !esFallo(r) && r.pendientes.some((x) => /no está en la lista de aros/.test(x)),
+  );
+}
 comprobar(
   "con aro manda el lado mayor, no ancho y alto por separado",
   manga.final.anchoCm === 11 && manga.aroCm === 11,
@@ -206,9 +293,64 @@ comprobar(
   "bordar en una posición de vinil se avisa",
   bordarEnVinil.pendientes.some((p) => /Vinil/.test(p)),
 );
+console.log("\nEl modo de medida sale de C_Diametro del ERP (#31)");
 comprobar(
-  "cuando el modo de medida es inferido, se dice",
-  espalda.pendientes.some((p) => /C_Diametro/.test(p)),
+  "toda posición del volcado trae C_Diametro S o N",
+  POSICIONES.every((p) => p.cDiametro === "S" || p.cDiametro === "N"),
+);
+comprobar(
+  "espalda (C_Diametro = N) ya no se declara inferida",
+  espalda.maximo.modoConfirmado &&
+    espalda.maximo.modoDelErp === "ancho-y-alto" &&
+    !espalda.pendientes.some((p) => /INFERIDO/.test(p)),
+);
+comprobar(
+  "manga (C_Diametro = S) es aro por dato del ERP",
+  manga.maximo.modoDelErp === "diametro" && manga.maximo.modoConfirmado,
+);
+const sinCDiametro = { ...buscarPosicion("080198", MODELO)!, cDiametro: null };
+const inferido = maximoDe(sinCDiametro, "0L")!;
+comprobar(
+  "sin C_Diametro el modo se sigue declarando inferido",
+  !inferido.modoConfirmado && inferido.modoDelErp === null,
+);
+const conAroEnAncho = POSICIONES.find((p) => p.cDiametro === "S" && p.vDiametro === "W")!;
+const maxW = maximoDe(conAroEnAncho, Object.keys(conAroEnAncho.medidas)[0]!)!;
+comprobar(
+  "V_Diametro = W: la columna ancho es un aro y así se dice",
+  maxW.modoDelErp === "diametro-en-ancho" &&
+    maxW.aroCm === null &&
+    /aro, en el ancho/.test(describirMaximo(maxW)),
+  describirMaximo(maxW),
+);
+/* 14 incoherencias del ERP (cobertura.incoherenciasDelErp): 13 posiciones con
+ * C_Diametro = N y un diámetro capturado, 1 con C_Diametro = S sin diámetro.
+ * Se declaran; ningún dato se corrige. */
+const incoherentes = POSICIONES.filter((p) =>
+  Object.keys(p.medidas).some((t) => maximoDe(p, t)?.incoherenciaDelErp),
+);
+comprobar(
+  "las 14 posiciones incoherentes del ERP se declaran (13 N con diámetro + 1 S sin él)",
+  incoherentes.length === 14 &&
+    COBERTURA.incoherenciasDelErp.centimetrosLibresConDiametro +
+      COBERTURA.incoherenciasDelErp.aroSinDiametroEnAlgunaTalla ===
+      14,
+  String(incoherentes.length),
+);
+const nConDiametro = POSICIONES.find((p) => p.idPosicionPrenda === 3801)!;
+const maxN = maximoDe(nConDiametro, "30")!;
+comprobar(
+  "N con diámetro: manda C_Diametro, el diámetro no se usa y no se borra",
+  maxN.modo === "ancho-y-alto" &&
+    maxN.aroCm === null &&
+    nConDiametro.medidas["30"]!.diametro === 8.5 &&
+    !!maxN.incoherenciaDelErp,
+);
+const sSinDiametro = POSICIONES.find((p) => p.idPosicionPrenda === 1612)!;
+const maxS = maximoDe(sSinDiametro, "0L")!;
+comprobar(
+  "S sin diámetro: no se inventa el aro y no se da por confirmado",
+  maxS.aroCm === null && !maxS.modoConfirmado && !!maxS.incoherenciaDelErp,
 );
 
 console.log("\nComparar posiciones es lo que hoy se hace a mano");
@@ -229,7 +371,7 @@ let revisadas = 0;
 let conPrecio = 0;
 let amplio = 0;
 const tamanos = new Set<string>();
-for (const p of POSICIONES) {
+for (const p of posicionesDelModelo(MODELO)) {
   if (p.sublinea === "05" || p.sublinea === "09") continue;
   for (const talla of tallasDePosicion(p)) {
     const r = ajustarLogotipo({
@@ -259,6 +401,43 @@ comprobar(
 comprobar("todas resuelven precio", conPrecio === revisadas, `${conPrecio}/${revisadas}`);
 comprobar("ninguna amplió el arte", amplio === 0);
 comprobar("y no todas caen en el mismo tamaño", tamanos.size > 1, [...tamanos].join(", "));
+
+/* El catálogo completo, cada posición vigente con un genérico de SU tipo de
+ * prenda: ninguna combinación revienta ni amplía el arte. */
+let delCatalogo = 0;
+const reventadas: string[] = [];
+const ambiguas = new Set<number>();
+for (const p of POSICIONES) {
+  if (p.estatus === 2 || p.genericos.length === 0) continue;
+  if (p.sublinea === "05" || p.sublinea === "09") continue;
+  for (const talla of tallasDePosicion(p)) {
+    if (!maximoDe(p, talla)) continue;
+    const r = ajustarLogotipo({
+      anchoCm: 25,
+      altoCm: 20,
+      posicion: `${p.linea}${p.sublinea}${p.clave}`,
+      talla,
+      modelo: p.genericos[0]!,
+      tipo: 1,
+      lista: "MENUDEO",
+    });
+    delCatalogo += 1;
+    /* La misma clave dos veces en el MISMO tipo de prenda (p. ej. 08-01-XJ en
+     * Dry Action Dama, Id 2707 y 2710): con solo la clave no se distingue cuál.
+     * Es una ambigüedad del ERP; se cuenta, no se resuelve a ojo. */
+    if (buscarPosicion(clavePosicion(p), p.genericos[0]!) !== p) {
+      ambiguas.add(p.idPosicionPrenda!);
+      continue;
+    }
+    if (esFallo(r) || r.final.anchoCm > 25 || r.final.altoCm > 20)
+      reventadas.push(`${p.idPosicionPrenda}/${talla}${esFallo(r) ? `: ${r.motivo}` : ""}`);
+  }
+}
+comprobar(
+  "en TODO el catálogo vigente ninguna combinación revienta ni amplía",
+  reventadas.length === 0 && delCatalogo > 39000,
+  `${delCatalogo} revisadas · ${ambiguas.size} posiciones con clave repetida en su tipo (declaradas)${reventadas.length ? ` · ${reventadas.length} mal: ${reventadas.slice(0, 3).join(" | ")}` : ""}`,
+);
 
 console.log(fallas === 0 ? "\nTodo en orden.\n" : `\n${fallas} falla(s).\n`);
 process.exit(fallas === 0 ? 0 : 1);

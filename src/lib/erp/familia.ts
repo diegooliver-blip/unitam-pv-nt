@@ -53,10 +53,10 @@ import { medidaEnTalla, posicionesDeLaPrenda } from "@/lib/posiciones-de-la-pren
  *     `ValidaMedidaEstilo`: la posición del estilo tiene que tener medidas
  *     configuradas PARA ESE MODELO.
  *
- * El tercero es hoy el caso NORMAL, no la excepción: 494 de las 512 prendas no
- * tienen ni una posición cargada (`posicionesDeLaPrenda` contesta `sin-datos`),
- * y las 18 que sí son todas `PT_PLAYERA`. Por eso su motivo está escrito para
- * que no parezca una falla del kiosko: es el catálogo del ERP el que no llega.
+ * Con el volcado real (2026-10-02) 498 de las 512 prendas tienen posiciones; las
+ * 14 que no (calzado, 6 hospitalarias JQCS…, 1 blusa) contestan `sin-datos`. Su
+ * motivo está escrito para que no parezca una falla del kiosko: es el catálogo
+ * del ERP el que no llega.
  */
 
 /** Las cuatro razones por las que el ERP no deja copiar un bordado. */
@@ -360,8 +360,8 @@ export function sePuedeCopiarElBordado(
         rechazo: "posicion-sin-medidas",
         motivo:
           `El NT todavía no tiene cargadas las medidas de bordado de ${comoSeLlama(destino)}. ` +
-          `No es una falla de la tablet: el catálogo de posiciones del ERP hoy solo cubre Polo ` +
-          `Caballero, 18 de las 512 prendas. Sin esas medidas no se puede prometer que el ` +
+          `No es una falla de la tablet: el catálogo de posiciones del ERP no tiene posiciones ` +
+          `para este modelo. Sin esas medidas no se puede prometer que el ` +
           `logotipo quede igual en esta prenda.`,
         queHacer: "Captura el bordado a mano y confirma la medida con Bordados antes de cerrar.",
         posicionesQueNoCaben: noCaben,

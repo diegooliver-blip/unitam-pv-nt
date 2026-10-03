@@ -1,5 +1,7 @@
 import { CATALOGO_DEMO } from "@/lib/hilos-demo";
 import {
+  CATALOGO_SUGERENCIA,
+  SE_PUEDE_EMPAREJAR,
   CATALOGO_PARA_BUSCAR,
   CLAVES_DEMO_FANTASMA,
   COLISIONES_CON_LA_CARTA,
@@ -29,9 +31,38 @@ comprobar(
   CATALOGO_PARA_BUSCAR.length === 298,
   String(CATALOGO_PARA_BUSCAR.length),
 );
+/* Volcado real de pvcatcolor (2026-10-02): 113 hilos traen RGB, 9 de ellos
+ * marcados sospechosos (`criterioRgbSospechoso` en colores-hilo.json) y 1300
+ * no disponible. Con eso la sugerencia automatica ya corre sobre la carta real
+ * (103 hilos) y el demo deja de ser lo que se propone. Lo que sigue valiendo:
+ * sin RGB no se sugiere, y un RGB sospechoso tampoco. */
+const buscables = CATALOGO_PARA_BUSCAR as readonly {
+  clave: string;
+  rgb?: string | null;
+  rgbSospechoso?: string | null;
+}[];
 comprobar(
-  "y ninguna trae RGB, que es por lo que el demo sigue vivo",
-  (CATALOGO_PARA_BUSCAR as readonly { rgb?: string | null }[]).every((h) => !h.rgb),
+  "113 traen RGB del ERP",
+  buscables.filter((h) => h.rgb).length === 113,
+  String(buscables.filter((h) => h.rgb).length),
+);
+comprobar("con eso la sugerencia ya corre sobre el catalogo real", SE_PUEDE_EMPAREJAR);
+comprobar(
+  "y NO sobre el demo",
+  (CATALOGO_SUGERENCIA as readonly unknown[]) !== (CATALOGO_DEMO as readonly unknown[]) &&
+    CATALOGO_SUGERENCIA.length === 103,
+  String(CATALOGO_SUGERENCIA.length),
+);
+comprobar(
+  "ningun hilo sin RGB se sugiere",
+  CATALOGO_SUGERENCIA.every((h) => h.rgb !== ""),
+);
+const sospechosos = buscables.filter((h) => h.rgbSospechoso).map((h) => h.clave);
+comprobar("los RGB sospechosos son 9", sospechosos.length === 9, sospechosos.join(","));
+comprobar(
+  "y ninguno se sugiere (1254 NARANJA rgb(251,4,4), el de proceso-02, entre ellos)",
+  sospechosos.includes("1254") &&
+    !CATALOGO_SUGERENCIA.some((h) => sospechosos.includes(h.clave)),
 );
 comprobar("el catalogo de prueba son 12", CATALOGO_DEMO.length === 12);
 

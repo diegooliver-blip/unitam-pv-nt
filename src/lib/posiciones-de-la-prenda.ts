@@ -17,10 +17,10 @@ import { PRENDAS } from "@/lib/catalogo-oficial";
  *
  * ── LO QUE NO SE PUEDE ARREGLAR DESDE AQUÍ, Y HAY QUE DECIRLO ──────────────
  *
- * El volcado de posiciones del ERP cubre UN tipo de prenda: «Polo Caballero»,
- * 9 548 filas de 9 548. Medido contra el catálogo de producto, eso alcanza
- * para 18 de las 512 prendas — el 3.5 %. Las otras 494 no tienen ni una
- * posición real.
+ * Volcado real de `pvuPosicionPrenda` (2026-10-02): 5 782 posiciones de 113
+ * tipos de prenda. Medido contra el catálogo de producto alcanza para 498 de
+ * las 512 prendas; las otras 14 (7 de calzado, 6 hospitalarias JQCS…, 1 blusa)
+ * no tienen ni una posición real. Antes del volcado eran 494 sin posiciones.
  *
  * Este módulo NO las inventa. Lo que hace es dejar de mentir: cuando la prenda
  * no tiene posiciones propias lo dice, nombra la prenda, y marca la medida
@@ -106,8 +106,9 @@ export function posicionesDeLaPrenda(
       clase,
       descripcion,
       aviso:
-        `El catálogo de posiciones del ERP todavía no cubre ${descripcion ?? `el modelo ${generico || "(sin SKU)"}`}` +
-        `. Hoy solo está cargado «Polo Caballero», que alcanza para 18 de las 512 prendas. ` +
+        `El catálogo de posiciones del ERP no tiene posiciones para ${descripcion ?? `el modelo ${generico || "(sin SKU)"}`}` +
+        ` (volcado de pvuPosicionPrenda, 2026-10-02: ${coberturaDePosiciones().prendasConPosiciones} de ` +
+        `${coberturaDePosiciones().prendasTotales} prendas cubiertas). ` +
         `La medida que se calcule aquí NO está verificada contra esta prenda: confírmala antes de cerrar.`,
     };
   }
@@ -163,15 +164,14 @@ export function reparosDeLaEleccion(
 ): string[] {
   const reparos: string[] = [];
   if (tecnica === TECNICA_GORRA) {
-    /* NO HAY UNA SOLA POSICIÓN DE GORRA EN EL CATÁLOGO, y eso no es un detalle:
-     * el ERP exige al menos una para esta técnica, así que un logotipo de gorra
-     * levantado hoy sería rechazado del otro lado. Hasta que llegue el vaciado
-     * de PT_GORRA, lo único honesto es decirlo antes de cobrar. */
+    /* El ERP exige al menos una posición de gorra para esta técnica. Desde el
+     * volcado real (2026-10-02) el catálogo sí trae posiciones de gorra (36),
+     * pero una prenda que no es gorra no ofrece ninguna: decirlo antes de cobrar. */
     const hayGorra = elegidas.some((p) => /GORRA/i.test(p.descripcion));
     if (!hayGorra) {
       reparos.push(
-        "El ERP exige al menos una posición de gorra para un logotipo de esta técnica, y el " +
-          "catálogo cargado no tiene ninguna: todas las posiciones que hay son de prenda. " +
+        "El ERP exige al menos una posición de gorra para un logotipo de esta técnica, y " +
+          "ninguna de las posiciones elegidas lo es. " +
           "Este logotipo se rechazaría al darlo de alta.",
       );
     }
@@ -182,12 +182,15 @@ export function reparosDeLaEleccion(
 /** Cuánto del catálogo de producto está cubierto por posiciones reales. Se
  *  calcula, no se escribe: el día que llegue el vaciado de las demás prendas,
  *  este número sube solo. */
-export function coberturaDePosiciones(): {
+type Cobertura = {
   prendasConPosiciones: number;
   prendasTotales: number;
   posicionesEnElCatalogo: number;
   tiposDePrendaCubiertos: string[];
-} {
+};
+let coberturaCalculada: Cobertura | null = null;
+export function coberturaDePosiciones(): Cobertura {
+  if (coberturaCalculada) return coberturaCalculada;
   const prendas = PRENDAS as readonly { sku: string }[];
   const conPos = prendas.filter((p) => posicionesDelModelo(genericoDeSku(p.sku)).length > 0);
   const tipos = new Set(
@@ -195,12 +198,13 @@ export function coberturaDePosiciones(): {
       .map((p) => p.tipoPrenda ?? "")
       .filter(Boolean),
   );
-  return {
+  coberturaCalculada = {
     prendasConPosiciones: conPos.length,
     prendasTotales: prendas.length,
     posicionesEnElCatalogo: POSICIONES.length,
     tiposDePrendaCubiertos: [...tipos].sort(),
   };
+  return coberturaCalculada;
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════

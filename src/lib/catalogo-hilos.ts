@@ -30,6 +30,12 @@ type FilaDelArchivo = {
   nombre: string;
   pantone: string | null;
   valorColor: string | null;
+  /** De dónde salió el rgb (hoy: «ERP pvcatcolor 2026-10-02»). */
+  valorColorOrigen?: string;
+  /** El motivo si el rgb del ERP contradice su propio nombre. */
+  rgbSospechoso?: string | null;
+  /** cve_color es la clave INTERNA del ERP, no la IRIS. */
+  erp?: { cveColor: string; nombre: string; activo: boolean };
   disponible: boolean;
   revisionHumana: string;
   posicionCarta?: string;
@@ -106,6 +112,10 @@ export type HiloDelCatalogo = Hilo & {
   /** `true` cuando la transcripción de la carta dejó algo en duda. */
   dudoso: boolean;
   posicionCarta: string | null;
+  /** El motivo si el rgb del ERP contradice su nombre; no entra al automático. */
+  rgbSospechoso: string | null;
+  /** Nombre en español y clave interna del ERP, cuando el hilo está en pvcatcolor. */
+  erp: { cveColor: string; nombre: string; activo: boolean } | null;
 };
 
 const FILAS = (archivo.colores ?? []) as FilaDelArchivo[];
@@ -121,14 +131,17 @@ export const CATALOGO_PARA_BUSCAR: readonly HiloDelCatalogo[] = FILAS.filter((f)
 ).map((f) => ({
   clave: f.clave,
   nombre: f.nombre === "?" ? `(nombre ilegible en la carta) ${f.clave}` : f.nombre,
-  /* `rgb` va vacío a propósito: no hay color que dibujar y ponerle uno
-   * inventado sería justo lo que este archivo evita. */
+  /* `rgb` sale de pvcatcolor del ERP cruzado por clave IRIS. Si el ERP no
+   * tiene ese hilo va vacío a propósito: inventarlo es justo lo que este
+   * archivo evita. */
   rgb: f.valorColor ?? "",
-  alias: aliasDe(f.nombre),
+  alias: [...aliasDe(f.nombre), ...(f.erp ? [f.erp.nombre.toLowerCase()] : [])],
   pantone: f.pantone,
   disponible: f.disponible,
   dudoso: f.revisionHumana === "obligatoria_ilegible",
   posicionCarta: f.posicionCarta ?? null,
+  rgbSospechoso: f.rgbSospechoso ?? null,
+  erp: f.erp ?? null,
 }));
 
 /** Solo los que se pueden pedir hoy. Los cuatro tachados a mano en la carta
@@ -138,9 +151,11 @@ export const HILOS_DISPONIBLES: readonly HiloDelCatalogo[] = CATALOGO_PARA_BUSCA
 );
 
 /** El catálogo para EMPAREJAR AUTOMÁTICAMENTE. Solo entra el hilo que trae su
- *  color: sin RGB no hay nada que comparar contra el arte. */
+ *  color: sin RGB no hay nada que comparar contra el arte. Y tampoco el de RGB
+ *  SOSPECHOSO (criterio en colores-hilo.json): el ERP se equivoca mucho, y un
+ *  color que contradice su nombre propondría el hilo equivocado. */
 export const CATALOGO_PARA_EMPAREJAR: readonly Hilo[] = CATALOGO_PARA_BUSCAR.filter(
-  (h) => h.rgb !== "" && h.disponible,
+  (h) => h.rgb !== "" && h.disponible && !h.rgbSospechoso && h.erp?.activo !== false,
 ).map((h) => ({ clave: h.clave, nombre: h.nombre, rgb: h.rgb }));
 
 /** `true` cuando el automático puede correr sobre el catálogo real. */
@@ -208,6 +223,18 @@ export function avisoDeClaveDemo(clave: string): string | null {
   return null;
 }
 
+/** La clave que el NT guarda para un hilo NO es la IRIS de la carta: es el
+ *  `cve_color` interno de `pvcatcolor` (01, 17…). `Spu_SolLogInsertaHilos.sql`
+ *  inserta `ClaveHilo` como VARCHAR(2) en `pvcatlogohil.cve_color`, y
+ *  `spu_ImpresionLogotipos_Rpt.sql:148` lo cruza con `pvcatcolor.cve_color`.
+ *  Una IRIS de 4 dígitos ahí se trunca a «10». `null` cuando el hilo no está
+ *  en el volcado de pvcatcolor: se declara, no se inventa. */
+const CVE_COLOR_POR_IRIS = new Map(
+  FILAS.filter((f) => f.erp?.cveColor).map((f) => [f.clave.trim(), f.erp!.cveColor.trim()]),
+);
+export const cveColorDelErp = (claveIris: string): string | null =>
+  CVE_COLOR_POR_IRIS.get(claveIris.trim()) ?? null;
+
 export const CUANTOS_HILOS_REALES = CATALOGO_PARA_BUSCAR.length;
 export const CUANTOS_DISPONIBLES = HILOS_DISPONIBLES.length;
 export const CUANTOS_CON_COLOR = CATALOGO_PARA_EMPAREJAR.length;
@@ -220,5 +247,7 @@ export const AVISO_BUSQUEDA = `Catálogo real de UNITAM: ${CUANTOS_HILOS_REALES}
 /** Lo que la pantalla tiene que decir sobre la sugerencia automática. Vacío
  *  cuando ya corre sobre el catálogo real. */
 export const AVISO_SUGERENCIA = SE_PUEDE_EMPAREJAR
-  ? ""
+  ? CUANTOS_CON_COLOR < CUANTOS_DISPONIBLES
+    ? `La sugerencia automática compara contra ${CUANTOS_CON_COLOR} de ${CUANTOS_DISPONIBLES} hilos: los demás no traen valor de color del ERP, o el que traen contradice su nombre. Esos se buscan por clave o nombre.`
+    : ""
   : `Los hilos sugeridos son de prueba: la carta IRIS aún no trae el valor de color de sus ${CUANTOS_HILOS_REALES} hilos. Si buscas un hilo por clave o color, ese sí es real.`;

@@ -37,7 +37,8 @@ $consultas = [ordered]@{
   "telas.csv" = @{
     grupo = "telas"
     sql = @"
-SELECT t.cve_tela AS cve_tela, t.ITEMNMBR AS art, i.ITEMDESC AS descripcion, t.Id_TipoLogo AS id_tipologo
+SELECT t.cve_tela AS cve_tela, t.ITEMNMBR AS art, i.ITEMDESC AS descripcion, t.Id_TipoLogo AS id_tipologo,
+       RTRIM(i.ITMCLSCD) AS clase
 FROM pvuTipoTela t
 LEFT JOIN unita..IV00101 i
   ON CASE WHEN LEN(t.ITEMNMBR) = 15 THEN i.itemnmbr ELSE SUBSTRING(i.itemnmbr,1,13) END = t.itemnmbr;

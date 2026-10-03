@@ -232,7 +232,8 @@ export function Editor({
    * lleva cada una. Ahora cada posición se dibuja en su vista y a su medida, en
    * la foto grande y en las miniaturas, y tiene su propia fila de tamaño. */
   const marcadas = renglon ? POSICIONES_PREVIA.filter((p) => renglon.elecciones[p.clave]) : [];
-  const enTalla = (p: PosicionPrevia) => posicionEnLaTalla(p, renglon?.talla ?? "");
+  const enTalla = (p: PosicionPrevia) =>
+    posicionEnLaTalla(p, renglon?.talla ?? "", partida.modelo);
   /** La vista desde la que se ve una posición en ESTA prenda (sin la vista
    *  propia, el frente). La misma cuenta que `seVeDesdeAqui`. */
   const vistaDe = (p: PosicionPrevia) =>
@@ -357,7 +358,7 @@ export function Editor({
   const filasDePosicion: FilaDePosicion[] = marcadas.map((p) => {
     const e = renglon!.elecciones[p.clave]!;
     const pt = enTalla(p);
-    const tope = topeDeLaPosicion(p, renglon!.talla);
+    const tope = topeDeLaPosicion(p, renglon!.talla, partida.modelo);
     return {
       clave: p.clave,
       nombre: p.nombre,

@@ -84,8 +84,8 @@ comprobar(
 const enRojo = buscarHilo(CATALOGO_PARA_BUSCAR, "rojo");
 comprobar("en español: rojo encuentra los RED", enRojo.length > 5, `${enRojo.length} hilos`);
 comprobar(
-  "y todos los que devuelve son de verdad rojos de la carta",
-  enRojo.every((h) => /RED/.test(h.nombre)),
+  "y todos los que devuelve son rojos en la carta o en el nombre del ERP",
+  enRojo.every((h) => /RED/.test(h.nombre) || /ROJO/i.test(h.erp?.nombre ?? "")),
 );
 comprobar(
   "naranja encuentra los ORANGE",
@@ -103,17 +103,25 @@ comprobar(
 );
 
 console.log("\nEl automático NO finge que puede");
-comprobar("ningún hilo de la carta trae valor de color", CATALOGO_PARA_EMPAREJAR.length === 0);
-comprobar("así que el emparejamiento real está apagado", !SE_PUEDE_EMPAREJAR);
-comprobar("y la pantalla está obligada a decirlo", AVISO_SUGERENCIA.length > 0);
+/* Desde el volcado del ERP (2026-10-02) el rgb sale de pvcatcolor, cruzado
+ * por la clave IRIS del nombre. Cobertura parcial: lo que no casa queda vacío. */
+const conColor = CATALOGO_PARA_BUSCAR.filter((h) => h.rgb !== "");
+comprobar("el emparejamiento real corre con el rgb del ERP", SE_PUEDE_EMPAREJAR);
 comprobar(
-  "el aviso dice POR QUÉ, no solo que falta",
-  /valor de color/i.test(AVISO_SUGERENCIA) && /prueba/i.test(AVISO_SUGERENCIA),
+  "ningún hilo trae un rgb sin procedencia del ERP",
+  (archivo.colores as { valorColor: string | null; valorColorOrigen?: string }[]).every(
+    (c) => c.valorColor == null || c.valorColorOrigen === "ERP pvcatcolor 2026-10-02",
+  ),
 );
+comprobar("y la cobertura es parcial, no rellenada", conColor.length < CATALOGO_PARA_BUSCAR.length);
 comprobar(
-  "ningún hilo del catálogo real trae un rgb inventado",
-  CATALOGO_PARA_BUSCAR.every((h) => h.rgb === ""),
+  "ningún rgb sospechoso entra al automático",
+  CATALOGO_PARA_EMPAREJAR.every(
+    (h) => !CATALOGO_PARA_BUSCAR.find((x) => x.clave === h.clave)?.rgbSospechoso,
+  ),
 );
+comprobar("y la pantalla está obligada a decir que es parcial", AVISO_SUGERENCIA.length > 0);
+comprobar("el aviso dice POR QUÉ", /valor de color/i.test(AVISO_SUGERENCIA));
 
 console.log("\nLo que queda pendiente está dicho en el dato");
 comprobar("el archivo declara que falta el RGB", /valor de color/i.test(archivo.pregunta));

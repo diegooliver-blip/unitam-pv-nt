@@ -97,7 +97,7 @@ export function AjusteDelLogotipo({
   const setClave = onPosicion ?? setClavePropia;
   const setTalla = onTalla ?? setTallaPropia;
 
-  const delCatalogo = buscarPosicion(clave);
+  const delCatalogo = buscarPosicion(clave, MODELO_DEMO);
   const tallas = delCatalogo ? tallasDePosicion(delCatalogo) : [];
 
   const resultado = useMemo(() => {

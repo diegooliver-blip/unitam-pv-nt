@@ -1,0 +1,7570 @@
+{
+ "origen": "pvuRegionPrenda + pvuVistasTiposPrenda, volcado 2026-10-02, cargado con npm run datos:importar",
+ "estado": "REAL",
+ "fecha": "2026-10-03",
+ "queEs": "Las casillas del dibujo por prenda (Id_Clase x modelo de vista). El conteo NO es global: 12 + 3 es el de la Polo; cada prenda tiene el suyo (pendiente #24).",
+ "esquema": {
+  "idClase": "Id_Clase",
+  "modelo": "el sufijo del archivo de vista (vista_frente_<modelo>)",
+  "frente": "regiones de las vistas vista_frente_*",
+  "espalda": "regiones de las vistas vista_espalda_*",
+  "lateral": "regiones de las vistas laterales (lado_izq, derecho, ...): ni frente ni espalda",
+  "tiposPrenda": "Id_TipoPrenda que comparten esas vistas"
+ },
+ "cobertura": {
+  "prendas": 107,
+  "con12mas3": [
+   "PT_PLAYERA polo",
+   "PT_CAMISA camisa",
+   "PT_HOSPITA bata_larga_doc",
+   "PT_CAMISA linea_oro"
+  ],
+  "regionesUnicas": 894,
+  "filasDelVolcado": 1086
+ },
+ "prendas": [
+  {
+   "idClase": "PT_BLUSA",
+   "modelo": "(base)",
+   "frente": [
+    {
+     "idRegion": 1,
+     "vistaNombre": "vista_frente",
+     "nombreRegion": "Manga Izquierda",
+     "poscTop": 120,
+     "poscLeft": 405
+    },
+    {
+     "idRegion": 2,
+     "vistaNombre": "vista_frente",
+     "nombreRegion": "Manga Izquierda Puño",
+     "poscTop": 270,
+     "poscLeft": 428
+    },
+    {
+     "idRegion": 3,
+     "vistaNombre": "vista_frente",
+     "nombreRegion": "Manga Derecha",
+     "poscTop": 120,
+     "poscLeft": 208
+    },
+    {
+     "idRegion": 4,
+     "vistaNombre": "vista_frente",
+     "nombreRegion": "Manga Derecha Puño",
+     "poscTop": 270,
+     "poscLeft": 182
+    },
+    {
+     "idRegion": 5,
+     "vistaNombre": "vista_frente",
+     "nombreRegion": "Pecho Lado Izquierdo",
+     "poscTop": 94,
+     "poscLeft": 344
+    },
+    {
+     "idRegion": 6,
+     "vistaNombre": "vista_frente",
+     "nombreRegion": "Pecho Lado Derecho",
+     "poscTop": 94,
+     "poscLeft": 270
+    },
+    {
+     "idRegion": 7,
+     "vistaNombre": "vista_frente",
+     "nombreRegion": "Bolsa Lado Izquierdo",
+     "poscTop": 126,
+     "poscLeft": 344
+    },
+    {
+     "idRegion": 8,
+     "vistaNombre": "vista_frente",
+     "nombreRegion": "Bata Lado Derecho",
+     "poscTop": 265,
+     "poscLeft": 272
+    },
+    {
+     "idRegion": 9,
+     "vistaNombre": "vista_frente",
+     "nombreRegion": "Cuello Lado Izquierdo",
+     "poscTop": 40,
+     "poscLeft": 319
+    },
+    {
+     "idRegion": 10,
+     "vistaNombre": "vista_frente",
+     "nombreRegion": "Cuello Lado Derecho",
+     "poscTop": 40,
+     "poscLeft": 290
+    },
+    {
+     "idRegion": 397,
+     "vistaNombre": "vista_frente",
+     "nombreRegion": "Bajo la Bolsa Izquierdo",
+     "poscTop": 190,
+     "poscLeft": 344
+    }
+   ],
+   "espalda": [
+    {
+     "idRegion": 11,
+     "vistaNombre": "vista_espalda",
+     "nombreRegion": "Cuello Atrás",
+     "poscTop": 13,
+     "poscLeft": 310
+    },
+    {
+     "idRegion": 12,
+     "vistaNombre": "vista_espalda",
+     "nombreRegion": "Bata",
+     "poscTop": 40,
+     "poscLeft": 310
+    },
+    {
+     "idRegion": 13,
+     "vistaNombre": "vista_espalda",
+     "nombreRegion": "Debajo de la Bata",
+     "poscTop": 100,
+     "poscLeft": 310
+    }
+   ],
+   "lateral": [],
+   "tiposPrenda": [
+    "1",
+    "2",
+    "3"
+   ]
+  },
+  {
+   "idClase": "PT_PLAYERA",
+   "modelo": "polo",
+   "frente": [
+    {
+     "idRegion": 14,
+     "vistaNombre": "vista_frente_polo",
+     "nombreRegion": "Manga Izquierda",
+     "poscTop": 100,
+     "poscLeft": 440
+    },
+    {
+     "idRegion": 15,
+     "vistaNombre": "vista_frente_polo",
+     "nombreRegion": "Manga Derecha",
+     "poscTop": 100,
+     "poscLeft": 180
+    },
+    {
+     "idRegion": 16,
+     "vistaNombre": "vista_frente_polo",
+     "nombreRegion": "Cuello Izquierdo",
+     "poscTop": 15,
+     "poscLeft": 332
+    },
+    {
+     "idRegion": 17,
+     "vistaNombre": "vista_frente_polo",
+     "nombreRegion": "Cuello Derecho",
+     "poscTop": 15,
+     "poscLeft": 290
+    },
+    {
+     "idRegion": 20,
+     "vistaNombre": "vista_frente_polo",
+     "nombreRegion": "Pecho Frente",
+     "poscTop": 120,
+     "poscLeft": 310
+    },
+    {
+     "idRegion": 22,
+     "vistaNombre": "vista_frente_polo",
+     "nombreRegion": "Bolsa Izquierdo",
+     "poscTop": 90,
+     "poscLeft": 355
+    },
+    {
+     "idRegion": 23,
+     "vistaNombre": "vista_frente_polo",
+     "nombreRegion": "Bajo de la Bolsa Izquierdo",
+     "poscTop": 150,
+     "poscLeft": 355
+    },
+    {
+     "idRegion": 24,
+     "vistaNombre": "vista_frente_polo",
+     "nombreRegion": "Arriba de la Bolsa Izquierdo",
+     "poscTop": 60,
+     "poscLeft": 355
+    },
+    {
+     "idRegion": 25,
+     "vistaNombre": "vista_frente_polo",
+     "nombreRegion": "Arriba de la Bolsa Derecho",
+     "poscTop": 60,
+     "poscLeft": 265
+    },
+    {
+     "idRegion": 26,
+     "vistaNombre": "vista_frente_polo",
+     "nombreRegion": "Inferior Izquierda",
+     "poscTop": 200,
+     "poscLeft": 355
+    },
+    {
+     "idRegion": 27,
+     "vistaNombre": "vista_frente_polo",
+     "nombreRegion": "Inferior Derecho",
+     "poscTop": 200,
+     "poscLeft": 265
+    },
+    {
+     "idRegion": 113,
+     "vistaNombre": "vista_frente_polo",
+     "nombreRegion": "Bolsa Izquierdo",
+     "poscTop": 90,
+     "poscLeft": 265
+    }
+   ],
+   "espalda": [
+    {
+     "idRegion": 18,
+     "vistaNombre": "vista_espalda_polo",
+     "nombreRegion": "Cuello Espalda",
+     "poscTop": 0,
+     "poscLeft": 300
+    },
+    {
+     "idRegion": 19,
+     "vistaNombre": "vista_espalda_polo",
+     "nombreRegion": "Bata Espalda",
+     "poscTop": 40,
+     "poscLeft": 300
+    },
+    {
+     "idRegion": 21,
+     "vistaNombre": "vista_espalda_polo",
+     "nombreRegion": "Bajo de la Bata Espalda",
+     "poscTop": 90,
+     "poscLeft": 300
+    }
+   ],
+   "lateral": [],
+   "tiposPrenda": [
+    "4",
+    "5",
+    "6",
+    "7"
+   ]
+  },
+  {
+   "idClase": "PT_HOSPITA",
+   "modelo": "quirur_basico_cab",
+   "frente": [
+    {
+     "idRegion": 28,
+     "vistaNombre": "vista_frente_quirur_basico_cab",
+     "nombreRegion": "Pecho Frente",
+     "poscTop": 25,
+     "poscLeft": 310
+    },
+    {
+     "idRegion": 29,
+     "vistaNombre": "vista_frente_quirur_basico_cab",
+     "nombreRegion": "Manga Izquierda",
+     "poscTop": 20,
+     "poscLeft": 350
+    },
+    {
+     "idRegion": 30,
+     "vistaNombre": "vista_frente_quirur_basico_cab",
+     "nombreRegion": "Manga Derecha",
+     "poscTop": 20,
+     "poscLeft": 268
+    },
+    {
+     "idRegion": 31,
+     "vistaNombre": "vista_frente_quirur_basico_cab",
+     "nombreRegion": "Bolsa Izquierdo",
+     "poscTop": 35,
+     "poscLeft": 330
+    },
+    {
+     "idRegion": 32,
+     "vistaNombre": "vista_frente_quirur_basico_cab",
+     "nombreRegion": "Arriba de la Bolsa Izquierdo",
+     "poscTop": 10,
+     "poscLeft": 330
+    },
+    {
+     "idRegion": 33,
+     "vistaNombre": "vista_frente_quirur_basico_cab",
+     "nombreRegion": "Arriba de la Bolsa Derecho",
+     "poscTop": 10,
+     "poscLeft": 290
+    },
+    {
+     "idRegion": 34,
+     "vistaNombre": "vista_frente_quirur_basico_cab",
+     "nombreRegion": "Inferior Izquierdo",
+     "poscTop": 85,
+     "poscLeft": 330
+    },
+    {
+     "idRegion": 35,
+     "vistaNombre": "vista_frente_quirur_basico_cab",
+     "nombreRegion": "Inferior Derecho",
+     "poscTop": 85,
+     "poscLeft": 290
+    },
+    {
+     "idRegion": 370,
+     "vistaNombre": "vista_frente_quirur_basico_cab",
+     "nombreRegion": "Bolsa Derecho",
+     "poscTop": 35,
+     "poscLeft": 290
+    },
+    {
+     "idRegion": 570,
+     "vistaNombre": "vista_frente_quirur_basico_cab",
+     "nombreRegion": "Pantalon Bajo la Bolsa Derecho",
+     "poscTop": 165,
+     "poscLeft": 290
+    },
+    {
+     "idRegion": 571,
+     "vistaNombre": "vista_frente_quirur_basico_cab",
+     "nombreRegion": "Pantalon Costado Derecho",
+     "poscTop": 180,
+     "poscLeft": 280
+    },
+    {
+     "idRegion": 572,
+     "vistaNombre": "vista_frente_quirur_basico_cab",
+     "nombreRegion": "Pantalon Costado Izquierdo",
+     "poscTop": 180,
+     "poscLeft": 335
+    },
+    {
+     "idRegion": 573,
+     "vistaNombre": "vista_frente_quirur_basico_cab",
+     "nombreRegion": "Pantalon Lado Izquierdo",
+     "poscTop": 145,
+     "poscLeft": 325
+    },
+    {
+     "idRegion": 574,
+     "vistaNombre": "vista_frente_quirur_basico_cab",
+     "nombreRegion": "Pantalon Lado Derecho",
+     "poscTop": 145,
+     "poscLeft": 290
+    }
+   ],
+   "espalda": [
+    {
+     "idRegion": 379,
+     "vistaNombre": "vista_espalda_quirur_basico_cab",
+     "nombreRegion": "Bata",
+     "poscTop": 10,
+     "poscLeft": 310
+    },
+    {
+     "idRegion": 568,
+     "vistaNombre": "vista_espalda_quirur_basico_cab",
+     "nombreRegion": "Pantalon Bolsa Izquierdo",
+     "poscTop": 125,
+     "poscLeft": 292
+    },
+    {
+     "idRegion": 569,
+     "vistaNombre": "vista_espalda_quirur_basico_cab",
+     "nombreRegion": "Pantalon Bolsa Derecho",
+     "poscTop": 125,
+     "poscLeft": 335
+    }
+   ],
+   "lateral": [],
+   "tiposPrenda": [
+    "8"
+   ]
+  },
+  {
+   "idClase": "PT_OVEROL",
+   "modelo": "overol",
+   "frente": [
+    {
+     "idRegion": 37,
+     "vistaNombre": "vista_frente_overol",
+     "nombreRegion": "Manga Izquierda",
+     "poscTop": 42,
+     "poscLeft": 377
+    },
+    {
+     "idRegion": 38,
+     "vistaNombre": "vista_frente_overol",
+     "nombreRegion": "Manga Derecha",
+     "poscTop": 42,
+     "poscLeft": 240
+    },
+    {
+     "idRegion": 39,
+     "vistaNombre": "vista_frente_overol",
+     "nombreRegion": "Puño Izquierdo",
+     "poscTop": 118,
+     "poscLeft": 424
+    },
+    {
+     "idRegion": 40,
+     "vistaNombre": "vista_frente_overol",
+     "nombreRegion": "Puño Derecho",
+     "poscTop": 118,
+     "poscLeft": 197
+    },
+    {
+     "idRegion": 41,
+     "vistaNombre": "vista_frente_overol",
+     "nombreRegion": "Bolsa Izquierdo",
+     "poscTop": 66,
+     "poscLeft": 332
+    },
+    {
+     "idRegion": 42,
+     "vistaNombre": "vista_frente_overol",
+     "nombreRegion": "Bajo de la Bolsa Izquierdo",
+     "poscTop": 95,
+     "poscLeft": 332
+    },
+    {
+     "idRegion": 43,
+     "vistaNombre": "vista_frente_overol",
+     "nombreRegion": "Arriba de la Bolsa Izquierdo",
+     "poscTop": 40,
+     "poscLeft": 332
+    },
+    {
+     "idRegion": 44,
+     "vistaNombre": "vista_frente_overol",
+     "nombreRegion": "Bolsa Derecho",
+     "poscTop": 66,
+     "poscLeft": 287
+    },
+    {
+     "idRegion": 45,
+     "vistaNombre": "vista_frente_overol",
+     "nombreRegion": "Bajo de la Bolsa Derecho",
+     "poscTop": 95,
+     "poscLeft": 287
+    },
+    {
+     "idRegion": 46,
+     "vistaNombre": "vista_frente_overol",
+     "nombreRegion": "Arriba de la Bolsa Derecho",
+     "poscTop": 40,
+     "poscLeft": 287
+    },
+    {
+     "idRegion": 135,
+     "vistaNombre": "vista_frente_overol",
+     "nombreRegion": "Cuello Izquierdo",
+     "poscTop": 2,
+     "poscLeft": 328
+    },
+    {
+     "idRegion": 136,
+     "vistaNombre": "vista_frente_overol",
+     "nombreRegion": "Cuello Derecho",
+     "poscTop": 2,
+     "poscLeft": 290
+    },
+    {
+     "idRegion": 139,
+     "vistaNombre": "vista_frente_overol",
+     "nombreRegion": "Pierna Izquierda",
+     "poscTop": 170,
+     "poscLeft": 334
+    },
+    {
+     "idRegion": 140,
+     "vistaNombre": "vista_frente_overol",
+     "nombreRegion": "Pierna Derecha",
+     "poscTop": 170,
+     "poscLeft": 285
+    }
+   ],
+   "espalda": [
+    {
+     "idRegion": 36,
+     "vistaNombre": "vista_espalda_overol",
+     "nombreRegion": "Debajo de la Bata",
+     "poscTop": 40,
+     "poscLeft": 310
+    },
+    {
+     "idRegion": 137,
+     "vistaNombre": "vista_espalda_overol",
+     "nombreRegion": "Cuello espalda",
+     "poscTop": -8,
+     "poscLeft": 310
+    },
+    {
+     "idRegion": 138,
+     "vistaNombre": "vista_espalda_overol",
+     "nombreRegion": "Bata",
+     "poscTop": 15,
+     "poscLeft": 310
+    },
+    {
+     "idRegion": 141,
+     "vistaNombre": "vista_espalda_overol",
+     "nombreRegion": "Pierna Izquierda Espalda",
+     "poscTop": 210,
+     "poscLeft": 280
+    },
+    {
+     "idRegion": 142,
+     "vistaNombre": "vista_espalda_overol",
+     "nombreRegion": "Arriba Bolsa Izquierda Espalda",
+     "poscTop": 124,
+     "poscLeft": 285
+    },
+    {
+     "idRegion": 143,
+     "vistaNombre": "vista_espalda_overol",
+     "nombreRegion": "Arriba Bolsa Derecha Espalda",
+     "poscTop": 124,
+     "poscLeft": 330
+    },
+    {
+     "idRegion": 144,
+     "vistaNombre": "vista_espalda_overol",
+     "nombreRegion": "Bolsa Derecha Espalda",
+     "poscTop": 145,
+     "poscLeft": 330
+    }
+   ],
+   "lateral": [],
+   "tiposPrenda": [
+    "9"
+   ]
+  },
+  {
+   "idClase": "PT_HOSPITA",
+   "modelo": "quirur_venus",
+   "frente": [
+    {
+     "idRegion": 47,
+     "vistaNombre": "vista_frente_quirur_venus",
+     "nombreRegion": "Pecho Frente",
+     "poscTop": 40,
+     "poscLeft": 310
+    },
+    {
+     "idRegion": 49,
+     "vistaNombre": "vista_frente_quirur_venus",
+     "nombreRegion": "Manga Izquierda",
+     "poscTop": 27,
+     "poscLeft": 345
+    },
+    {
+     "idRegion": 50,
+     "vistaNombre": "vista_frente_quirur_venus",
+     "nombreRegion": "Manga Derecha",
+     "poscTop": 27,
+     "poscLeft": 273
+    },
+    {
+     "idRegion": 51,
+     "vistaNombre": "vista_frente_quirur_venus",
+     "nombreRegion": "Arriba de la Bolsa Derecho",
+     "poscTop": 20,
+     "poscLeft": 296
+    },
+    {
+     "idRegion": 52,
+     "vistaNombre": "vista_frente_quirur_venus",
+     "nombreRegion": "Arriba de la Bolsa Izquierdo",
+     "poscTop": 20,
+     "poscLeft": 327
+    },
+    {
+     "idRegion": 677,
+     "vistaNombre": "vista_frente_quirur_venus",
+     "nombreRegion": "Pantalon Lado Derecho",
+     "poscTop": 130,
+     "poscLeft": 295
+    },
+    {
+     "idRegion": 678,
+     "vistaNombre": "vista_frente_quirur_venus",
+     "nombreRegion": "Pantalon Lado Izquierdo",
+     "poscTop": 130,
+     "poscLeft": 325
+    },
+    {
+     "idRegion": 679,
+     "vistaNombre": "vista_frente_quirur_venus",
+     "nombreRegion": "Pantalon Costado Izquierdo",
+     "poscTop": 175,
+     "poscLeft": 335
+    },
+    {
+     "idRegion": 680,
+     "vistaNombre": "vista_frente_quirur_venus",
+     "nombreRegion": "Pantalon Costado Derecho",
+     "poscTop": 175,
+     "poscLeft": 288
+    },
+    {
+     "idRegion": 681,
+     "vistaNombre": "vista_frente_quirur_venus",
+     "nombreRegion": "Pantalon Bajo la Bolsa Derecho",
+     "poscTop": 155,
+     "poscLeft": 295
+    }
+   ],
+   "espalda": [
+    {
+     "idRegion": 48,
+     "vistaNombre": "vista_espalda_quirur_venus",
+     "nombreRegion": "Debajo de la Bata",
+     "poscTop": 55,
+     "poscLeft": 310
+    },
+    {
+     "idRegion": 381,
+     "vistaNombre": "vista_espalda_quirur_venus",
+     "nombreRegion": "Bata",
+     "poscTop": 30,
+     "poscLeft": 310
+    },
+    {
+     "idRegion": 682,
+     "vistaNombre": "vista_espalda_quirur_venus",
+     "nombreRegion": "Pantalon Bolsa Derecho",
+     "poscTop": 125,
+     "poscLeft": 330
+    },
+    {
+     "idRegion": 683,
+     "vistaNombre": "vista_espalda_quirur_venus",
+     "nombreRegion": "Pantalon Bolsa Izquierdo",
+     "poscTop": 120,
+     "poscLeft": 295
+    }
+   ],
+   "lateral": [],
+   "tiposPrenda": [
+    "10"
+   ]
+  },
+  {
+   "idClase": "PT_HOSPITA",
+   "modelo": "quirur_cosmo",
+   "frente": [
+    {
+     "idRegion": 53,
+     "vistaNombre": "vista_frente_quirur_cosmo",
+     "nombreRegion": "Arriba de la Bolsa Derecho",
+     "poscTop": 30,
+     "poscLeft": 288
+    },
+    {
+     "idRegion": 67,
+     "vistaNombre": "vista_frente_quirur_cosmo",
+     "nombreRegion": "Manga Derecha",
+     "poscTop": 35,
+     "poscLeft": 270
+    },
+    {
+     "idRegion": 68,
+     "vistaNombre": "vista_frente_quirur_cosmo",
+     "nombreRegion": "Manga Izquierda",
+     "poscTop": 35,
+     "poscLeft": 345
+    },
+    {
+     "idRegion": 378,
+     "vistaNombre": "vista_frente_quirur_cosmo",
+     "nombreRegion": "Arriba de la Bolsa Izquierdo",
+     "poscTop": 30,
+     "poscLeft": 323
+    },
+    {
+     "idRegion": 670,
+     "vistaNombre": "vista_frente_quirur_cosmo",
+     "nombreRegion": "Pantalon Lado Derecho",
+     "poscTop": 125,
+     "poscLeft": 285
+    },
+    {
+     "idRegion": 671,
+     "vistaNombre": "vista_frente_quirur_cosmo",
+     "nombreRegion": "Pantalon Lado Izquierdo",
+     "poscTop": 125,
+     "poscLeft": 332
+    },
+    {
+     "idRegion": 672,
+     "vistaNombre": "vista_frente_quirur_cosmo",
+     "nombreRegion": "Pantalon Costado Izquierdo",
+     "poscTop": 160,
+     "poscLeft": 340
+    },
+    {
+     "idRegion": 673,
+     "vistaNombre": "vista_frente_quirur_cosmo",
+     "nombreRegion": "Pantalon Costado Derecho",
+     "poscTop": 160,
+     "poscLeft": 280
+    },
+    {
+     "idRegion": 674,
+     "vistaNombre": "vista_frente_quirur_cosmo",
+     "nombreRegion": "Pantalon Bajo la Bolsa Derecho",
+     "poscTop": 145,
+     "poscLeft": 290
+    }
+   ],
+   "espalda": [
+    {
+     "idRegion": 380,
+     "vistaNombre": "vista_espalda_quirur_cosmo",
+     "nombreRegion": "Bata",
+     "poscTop": 30,
+     "poscLeft": 310
+    },
+    {
+     "idRegion": 675,
+     "vistaNombre": "vista_espalda_quirur_cosmo",
+     "nombreRegion": "Pantalon Bolsa Derecho",
+     "poscTop": 123,
+     "poscLeft": 330
+    },
+    {
+     "idRegion": 676,
+     "vistaNombre": "vista_espalda_quirur_cosmo",
+     "nombreRegion": "Pantalon Bolsa Izquierdo",
+     "poscTop": 115,
+     "poscLeft": 285
+    }
+   ],
+   "lateral": [],
+   "tiposPrenda": [
+    "11"
+   ]
+  },
+  {
+   "idClase": "PT_RESTAUR",
+   "modelo": "bata_camarista",
+   "frente": [
+    {
+     "idRegion": 54,
+     "vistaNombre": "vista_frente_bata_camarista",
+     "nombreRegion": "Cuello Izquierdo",
+     "poscTop": -5,
+     "poscLeft": 327
+    },
+    {
+     "idRegion": 55,
+     "vistaNombre": "vista_frente_bata_camarista",
+     "nombreRegion": "Cuello Derecho",
+     "poscTop": -5,
+     "poscLeft": 297
+    },
+    {
+     "idRegion": 57,
+     "vistaNombre": "vista_frente_bata_camarista",
+     "nombreRegion": "Manga Izquierda",
+     "poscTop": 18,
+     "poscLeft": 347
+    },
+    {
+     "idRegion": 58,
+     "vistaNombre": "vista_frente_bata_camarista",
+     "nombreRegion": "Manga Derecha",
+     "poscTop": 18,
+     "poscLeft": 270
+    },
+    {
+     "idRegion": 59,
+     "vistaNombre": "vista_frente_bata_camarista",
+     "nombreRegion": "Arriba de la Bolsa Izquierdo",
+     "poscTop": 15,
+     "poscLeft": 325
+    },
+    {
+     "idRegion": 60,
+     "vistaNombre": "vista_frente_bata_camarista",
+     "nombreRegion": "Arriba de la Bolsa Derecho",
+     "poscTop": 15,
+     "poscLeft": 295
+    },
+    {
+     "idRegion": 823,
+     "vistaNombre": "vista_frente_bata_camarista",
+     "nombreRegion": "Pantalon Lado Derecho",
+     "poscTop": 140,
+     "poscLeft": 295
+    },
+    {
+     "idRegion": 824,
+     "vistaNombre": "vista_frente_bata_camarista",
+     "nombreRegion": "Pantalon Lado Izquierdo",
+     "poscTop": 140,
+     "poscLeft": 325
+    }
+   ],
+   "espalda": [
+    {
+     "idRegion": 56,
+     "vistaNombre": "vista_espalda_bata_camarista",
+     "nombreRegion": "Bajo de la Bata Espalda",
+     "poscTop": 40,
+     "poscLeft": 306
+    },
+    {
+     "idRegion": 382,
+     "vistaNombre": "vista_espalda_bata_camarista",
+     "nombreRegion": "Bata",
+     "poscTop": 10,
+     "poscLeft": 306
+    }
+   ],
+   "lateral": [],
+   "tiposPrenda": [
+    "12"
+   ]
+  },
+  {
+   "idClase": "PT_CAMISA",
+   "modelo": "camisa",
+   "frente": [
+    {
+     "idRegion": 61,
+     "vistaNombre": "vista_frente_camisa",
+     "nombreRegion": "Manga Izquierda",
+     "poscTop": 90,
+     "poscLeft": 405
+    },
+    {
+     "idRegion": 62,
+     "vistaNombre": "vista_frente_camisa",
+     "nombreRegion": "Manga Derecha",
+     "poscTop": 90,
+     "poscLeft": 216
+    },
+    {
+     "idRegion": 73,
+     "vistaNombre": "vista_frente_camisa",
+     "nombreRegion": "Cuello Izquierdo",
+     "poscTop": 20,
+     "poscLeft": 326
+    },
+    {
+     "idRegion": 74,
+     "vistaNombre": "vista_frente_camisa",
+     "nombreRegion": "Cuello Derecho",
+     "poscTop": 20,
+     "poscLeft": 290
+    },
+    {
+     "idRegion": 78,
+     "vistaNombre": "vista_frente_camisa",
+     "nombreRegion": "Arriba de la Bolsa Izquierdo",
+     "poscTop": 70,
+     "poscLeft": 350
+    },
+    {
+     "idRegion": 79,
+     "vistaNombre": "vista_frente_camisa",
+     "nombreRegion": "Arriba de la Bolsa Derecho",
+     "poscTop": 70,
+     "poscLeft": 266
+    },
+    {
+     "idRegion": 80,
+     "vistaNombre": "vista_frente_camisa",
+     "nombreRegion": "Puño Izquierdo",
+     "poscTop": 270,
+     "poscLeft": 440
+    },
+    {
+     "idRegion": 81,
+     "vistaNombre": "vista_frente_camisa",
+     "nombreRegion": "Puño Derecho",
+     "poscTop": 270,
+     "poscLeft": 178
+    },
+    {
+     "idRegion": 82,
+     "vistaNombre": "vista_frente_camisa",
+     "nombreRegion": "Bolsa Izquierdo",
+     "poscTop": 115,
+     "poscLeft": 354
+    },
+    {
+     "idRegion": 83,
+     "vistaNombre": "vista_frente_camisa",
+     "nombreRegion": "Bolsa Derecho",
+     "poscTop": 115,
+     "poscLeft": 266
+    },
+    {
+     "idRegion": 84,
+     "vistaNombre": "vista_frente_camisa",
+     "nombreRegion": "Bajo de la Bolsa Izquierdo",
+     "poscTop": 170,
+     "poscLeft": 350
+    },
+    {
+     "idRegion": 86,
+     "vistaNombre": "vista_frente_camisa",
+     "nombreRegion": "Inferior Derecho",
+     "poscTop": 250,
+     "poscLeft": 270
+    }
+   ],
+   "espalda": [
+    {
+     "idRegion": 75,
+     "vistaNombre": "vista_espalda_camisa",
+     "nombreRegion": "Cuello espalda",
+     "poscTop": -5,
+     "poscLeft": 308
+    },
+    {
+     "idRegion": 76,
+     "vistaNombre": "vista_espalda_camisa",
+     "nombreRegion": "Bata",
+     "poscTop": 30,
+     "poscLeft": 308
+    },
+    {
+     "idRegion": 77,
+     "vistaNombre": "vista_espalda_camisa",
+     "nombreRegion": "Bajo de la Bata Espalda",
+     "poscTop": 90,
+     "poscLeft": 310
+    }
+   ],
+   "lateral": [],
+   "tiposPrenda": [
+    "13",
+    "14",
+    "15",
+    "16",
+    "17",
+    "18"
+   ]
+  },
+  {
+   "idClase": "PT_BATA",
+   "modelo": "nibco",
+   "frente": [
+    {
+     "idRegion": 63,
+     "vistaNombre": "vista_frente_nibco",
+     "nombreRegion": "Manga Derecha",
+     "poscTop": 90,
+     "poscLeft": 200
+    },
+    {
+     "idRegion": 64,
+     "vistaNombre": "vista_frente_nibco",
+     "nombreRegion": "Manga Izquierda",
+     "poscTop": 90,
+     "poscLeft": 415
+    },
+    {
+     "idRegion": 172,
+     "vistaNombre": "vista_frente_nibco",
+     "nombreRegion": "Cuello Derecho",
+     "poscTop": 25,
+     "poscLeft": 268
+    },
+    {
+     "idRegion": 176,
+     "vistaNombre": "vista_frente_nibco",
+     "nombreRegion": "Bolsa Izquierdo",
+     "poscTop": 125,
+     "poscLeft": 345
+    },
+    {
+     "idRegion": 177,
+     "vistaNombre": "vista_frente_nibco",
+     "nombreRegion": "Arriba de la Bolsa Izquierdo",
+     "poscTop": 79,
+     "poscLeft": 345
+    },
+    {
+     "idRegion": 178,
+     "vistaNombre": "vista_frente_nibco",
+     "nombreRegion": "Bolsa Derecho",
+     "poscTop": 125,
+     "poscLeft": 270
+    },
+    {
+     "idRegion": 179,
+     "vistaNombre": "vista_frente_nibco",
+     "nombreRegion": "Arriba de la Bolsa Derecho",
+     "poscTop": 79,
+     "poscLeft": 270
+    },
+    {
+     "idRegion": 180,
+     "vistaNombre": "vista_frente_nibco",
+     "nombreRegion": "Inferior Izquierdo",
+     "poscTop": 230,
+     "poscLeft": 345
+    },
+    {
+     "idRegion": 181,
+     "vistaNombre": "vista_frente_nibco",
+     "nombreRegion": "Inferior Derecho",
+     "poscTop": 230,
+     "poscLeft": 270
+    },
+    {
+     "idRegion": 373,
+     "vistaNombre": "vista_frente_nibco",
+     "nombreRegion": "Cuello Izquierdo",
+     "poscTop": 25,
+     "poscLeft": 340
+    }
+   ],
+   "espalda": [
+    {
+     "idRegion": 173,
+     "vistaNombre": "vista_espalda_nibco",
+     "nombreRegion": "Cuello Espalda",
+     "poscTop": -5,
+     "poscLeft": 306
+    },
+    {
+     "idRegion": 174,
+     "vistaNombre": "vista_espalda_nibco",
+     "nombreRegion": "Bata",
+     "poscTop": 30,
+     "poscLeft": 306
+    },
+    {
+     "idRegion": 175,
+     "vistaNombre": "vista_espalda_nibco",
+     "nombreRegion": "Bajo de la Bata",
+     "poscTop": 70,
+     "poscLeft": 306
+    }
+   ],
+   "lateral": [],
+   "tiposPrenda": [
+    "20",
+    "21"
+   ]
+  },
+  {
+   "idClase": "PT_BATA",
+   "modelo": "lab",
+   "frente": [
+    {
+     "idRegion": 65,
+     "vistaNombre": "vista_frente_lab",
+     "nombreRegion": "Manga Derecha",
+     "poscTop": 90,
+     "poscLeft": 200
+    },
+    {
+     "idRegion": 66,
+     "vistaNombre": "vista_frente_lab",
+     "nombreRegion": "Manga Izquierda",
+     "poscTop": 90,
+     "poscLeft": 415
+    },
+    {
+     "idRegion": 182,
+     "vistaNombre": "vista_frente_lab",
+     "nombreRegion": "Cuello Derecho",
+     "poscTop": 20,
+     "poscLeft": 280
+    },
+    {
+     "idRegion": 186,
+     "vistaNombre": "vista_frente_lab",
+     "nombreRegion": "Bolsa Izquierdo",
+     "poscTop": 120,
+     "poscLeft": 350
+    },
+    {
+     "idRegion": 187,
+     "vistaNombre": "vista_frente_lab",
+     "nombreRegion": "Arriba de la Bolsa Izquierdo",
+     "poscTop": 70,
+     "poscLeft": 350
+    },
+    {
+     "idRegion": 188,
+     "vistaNombre": "vista_frente_lab",
+     "nombreRegion": "Bolsa Derecho",
+     "poscTop": 120,
+     "poscLeft": 270
+    },
+    {
+     "idRegion": 189,
+     "vistaNombre": "vista_frente_lab",
+     "nombreRegion": "Arriba de la Bolsa Derecho",
+     "poscTop": 70,
+     "poscLeft": 270
+    },
+    {
+     "idRegion": 190,
+     "vistaNombre": "vista_frente_lab",
+     "nombreRegion": "Inferior Izquierdo",
+     "poscTop": 215,
+     "poscLeft": 350
+    },
+    {
+     "idRegion": 191,
+     "vistaNombre": "vista_frente_lab",
+     "nombreRegion": "Inferior Derecho",
+     "poscTop": 215,
+     "poscLeft": 270
+    },
+    {
+     "idRegion": 374,
+     "vistaNombre": "vista_frente_lab",
+     "nombreRegion": "Cuello Izquierdo",
+     "poscTop": 20,
+     "poscLeft": 335
+    }
+   ],
+   "espalda": [
+    {
+     "idRegion": 183,
+     "vistaNombre": "vista_espalda_lab",
+     "nombreRegion": "Cuello Espalda",
+     "poscTop": -6,
+     "poscLeft": 308
+    },
+    {
+     "idRegion": 184,
+     "vistaNombre": "vista_espalda_lab",
+     "nombreRegion": "Bata",
+     "poscTop": 30,
+     "poscLeft": 308
+    },
+    {
+     "idRegion": 185,
+     "vistaNombre": "vista_espalda_lab",
+     "nombreRegion": "Bajo de la Bata",
+     "poscTop": 70,
+     "poscLeft": 308
+    }
+   ],
+   "lateral": [],
+   "tiposPrenda": [
+    "22"
+   ]
+  },
+  {
+   "idClase": "PT_CAMISA",
+   "modelo": "pescador",
+   "frente": [
+    {
+     "idRegion": 71,
+     "vistaNombre": "vista_frente_pescador",
+     "nombreRegion": "Arriba de la Bolsa Izquierdo",
+     "poscTop": 45,
+     "poscLeft": 350
+    },
+    {
+     "idRegion": 72,
+     "vistaNombre": "vista_frente_pescador",
+     "nombreRegion": "Arriba de la Bolsa Derecho",
+     "poscTop": 45,
+     "poscLeft": 266
+    },
+    {
+     "idRegion": 371,
+     "vistaNombre": "vista_frente_pescador",
+     "nombreRegion": "Manga Izquierdo",
+     "poscTop": 90,
+     "poscLeft": 405
+    },
+    {
+     "idRegion": 372,
+     "vistaNombre": "vista_frente_pescador",
+     "nombreRegion": "Manga Derecho",
+     "poscTop": 90,
+     "poscLeft": 216
+    },
+    {
+     "idRegion": 391,
+     "vistaNombre": "vista_frente_pescador",
+     "nombreRegion": "Cuello Derecho",
+     "poscTop": 20,
+     "poscLeft": 290
+    },
+    {
+     "idRegion": 575,
+     "vistaNombre": "vista_frente_pescador",
+     "nombreRegion": "Puño Izquierdo",
+     "poscTop": 265,
+     "poscLeft": 418
+    },
+    {
+     "idRegion": 576,
+     "vistaNombre": "vista_frente_pescador",
+     "nombreRegion": "Puño Derecho",
+     "poscTop": 265,
+     "poscLeft": 200
+    },
+    {
+     "idRegion": 657,
+     "vistaNombre": "vista_frente_pescador",
+     "nombreRegion": "Cuello Izquierdo",
+     "poscTop": 20,
+     "poscLeft": 326
+    }
+   ],
+   "espalda": [
+    {
+     "idRegion": 69,
+     "vistaNombre": "vista_espalda_pescador",
+     "nombreRegion": "Bata",
+     "poscTop": 50,
+     "poscLeft": 310
+    },
+    {
+     "idRegion": 70,
+     "vistaNombre": "vista_espalda_pescador",
+     "nombreRegion": "Bajo de la Bata Espalda",
+     "poscTop": 90,
+     "poscLeft": 310
+    },
+    {
+     "idRegion": 577,
+     "vistaNombre": "vista_espalda_pescador",
+     "nombreRegion": "Cuello espalda",
+     "poscTop": 15,
+     "poscLeft": 308
+    }
+   ],
+   "lateral": [],
+   "tiposPrenda": [
+    "19"
+   ]
+  },
+  {
+   "idClase": "PT_CHAMARR",
+   "modelo": "plastificado",
+   "frente": [
+    {
+     "idRegion": 90,
+     "vistaNombre": "vista_frente_plastificado",
+     "nombreRegion": "Arriba de la Bolsa Izquierdo",
+     "poscTop": 58,
+     "poscLeft": 355
+    },
+    {
+     "idRegion": 91,
+     "vistaNombre": "vista_frente_plastificado",
+     "nombreRegion": "Arriba de la Bolsa Derecho",
+     "poscTop": 58,
+     "poscLeft": 266
+    },
+    {
+     "idRegion": 244,
+     "vistaNombre": "vista_frente_plastificado",
+     "nombreRegion": "Inferior Derecho",
+     "poscTop": 282,
+     "poscLeft": 250
+    },
+    {
+     "idRegion": 738,
+     "vistaNombre": "vista_frente_plastificado",
+     "nombreRegion": "Costado Derecho",
+     "poscTop": 185,
+     "poscLeft": 225
+    },
+    {
+     "idRegion": 739,
+     "vistaNombre": "vista_frente_plastificado",
+     "nombreRegion": "Costado Izquierdo",
+     "poscTop": 185,
+     "poscLeft": 395
+    },
+    {
+     "idRegion": 746,
+     "vistaNombre": "vista_frente_plastificado",
+     "nombreRegion": "Cuello Derecho",
+     "poscTop": 10,
+     "poscLeft": 292
+    },
+    {
+     "idRegion": 747,
+     "vistaNombre": "vista_frente_plastificado",
+     "nombreRegion": "Cuello Izquierdo",
+     "poscTop": 10,
+     "poscLeft": 328
+    }
+   ],
+   "espalda": [
+    {
+     "idRegion": 87,
+     "vistaNombre": "vista_espalda_plastificado",
+     "nombreRegion": "Cuello espalda",
+     "poscTop": -5,
+     "poscLeft": 312
+    },
+    {
+     "idRegion": 88,
+     "vistaNombre": "vista_espalda_plastificado",
+     "nombreRegion": "Bata",
+     "poscTop": 30,
+     "poscLeft": 312
+    },
+    {
+     "idRegion": 89,
+     "vistaNombre": "vista_espalda_plastificado",
+     "nombreRegion": "Bajo de la Bata Espalda",
+     "poscTop": 90,
+     "poscLeft": 312
+    },
+    {
+     "idRegion": 92,
+     "vistaNombre": "vista_espalda_plastificado",
+     "nombreRegion": "Inferior Espalda",
+     "poscTop": 250,
+     "poscLeft": 312
+    }
+   ],
+   "lateral": [],
+   "tiposPrenda": [
+    "23",
+    "80"
+   ]
+  },
+  {
+   "idClase": "PT_ACCESOR",
+   "modelo": "rescatista",
+   "frente": [
+    {
+     "idRegion": 95,
+     "vistaNombre": "vista_frente_rescatista",
+     "nombreRegion": "Bolsa Izquierdo",
+     "poscTop": 115,
+     "poscLeft": 375
+    },
+    {
+     "idRegion": 96,
+     "vistaNombre": "vista_frente_rescatista",
+     "nombreRegion": "Arriba de la Bolsa Izquierdo",
+     "poscTop": 30,
+     "poscLeft": 370
+    },
+    {
+     "idRegion": 97,
+     "vistaNombre": "vista_frente_rescatista",
+     "nombreRegion": "Arriba de la Bolsa Derecho",
+     "poscTop": 30,
+     "poscLeft": 250
+    },
+    {
+     "idRegion": 490,
+     "vistaNombre": "vista_frente_rescatista",
+     "nombreRegion": "Arriba Bolsa Inferior Derecho",
+     "poscTop": 165,
+     "poscLeft": 250
+    },
+    {
+     "idRegion": 583,
+     "vistaNombre": "vista_frente_rescatista",
+     "nombreRegion": "Arriba Bolsa Inferior Izquierdo",
+     "poscTop": 165,
+     "poscLeft": 375
+    }
+   ],
+   "espalda": [
+    {
+     "idRegion": 93,
+     "vistaNombre": "vista_espalda_rescatista",
+     "nombreRegion": "Bata",
+     "poscTop": 30,
+     "poscLeft": 312
+    },
+    {
+     "idRegion": 94,
+     "vistaNombre": "vista_espalda_rescatista",
+     "nombreRegion": "Bajo de la Bata Espalda",
+     "poscTop": 120,
+     "poscLeft": 312
+    }
+   ],
+   "lateral": [],
+   "tiposPrenda": [
+    "24"
+   ]
+  },
+  {
+   "idClase": "PT_CHAMARR",
+   "modelo": "chamarra_plastic",
+   "frente": [
+    {
+     "idRegion": 98,
+     "vistaNombre": "vista_frente_chamarra_plastic",
+     "nombreRegion": "Cuello Izquierdo",
+     "poscTop": 35,
+     "poscLeft": 328
+    },
+    {
+     "idRegion": 99,
+     "vistaNombre": "vista_frente_chamarra_plastic",
+     "nombreRegion": "Cuello Derecho",
+     "poscTop": 35,
+     "poscLeft": 285
+    },
+    {
+     "idRegion": 101,
+     "vistaNombre": "vista_frente_chamarra_plastic",
+     "nombreRegion": "Manga Izquierda",
+     "poscTop": 90,
+     "poscLeft": 400
+    },
+    {
+     "idRegion": 102,
+     "vistaNombre": "vista_frente_chamarra_plastic",
+     "nombreRegion": "Manga Derecha",
+     "poscTop": 90,
+     "poscLeft": 215
+    },
+    {
+     "idRegion": 103,
+     "vistaNombre": "vista_frente_chamarra_plastic",
+     "nombreRegion": "Arriba de la Bolsa Izquierdo",
+     "poscTop": 74,
+     "poscLeft": 350
+    },
+    {
+     "idRegion": 104,
+     "vistaNombre": "vista_frente_chamarra_plastic",
+     "nombreRegion": "Arriba de la Bolsa Derecho",
+     "poscTop": 74,
+     "poscLeft": 270
+    }
+   ],
+   "espalda": [
+    {
+     "idRegion": 100,
+     "vistaNombre": "vista_espalda_chamarra_plastic",
+     "nombreRegion": "Cuello espalda",
+     "poscTop": 0,
+     "poscLeft": 312
+    },
+    {
+     "idRegion": 105,
+     "vistaNombre": "vista_espalda_chamarra_plastic",
+     "nombreRegion": "Inferior Espalda",
+     "poscTop": 240,
+     "poscLeft": 312
+    },
+    {
+     "idRegion": 737,
+     "vistaNombre": "vista_espalda_chamarra_plastic",
+     "nombreRegion": "Bajo de la Bata Espalda",
+     "poscTop": 80,
+     "poscLeft": 312
+    }
+   ],
+   "lateral": [],
+   "tiposPrenda": [
+    "25"
+   ]
+  },
+  {
+   "idClase": "PT_CHAMARR",
+   "modelo": "chamarra_plastic_cinta",
+   "frente": [
+    {
+     "idRegion": 107,
+     "vistaNombre": "vista_frente_chamarra_plastic_cinta",
+     "nombreRegion": "Manga Izquierda",
+     "poscTop": 95,
+     "poscLeft": 395
+    },
+    {
+     "idRegion": 108,
+     "vistaNombre": "vista_frente_chamarra_plastic_cinta",
+     "nombreRegion": "Manga Derecha",
+     "poscTop": 95,
+     "poscLeft": 223
+    },
+    {
+     "idRegion": 109,
+     "vistaNombre": "vista_frente_chamarra_plastic_cinta",
+     "nombreRegion": "Bajo de la Bolsa Izquierdo",
+     "poscTop": 112,
+     "poscLeft": 345
+    },
+    {
+     "idRegion": 110,
+     "vistaNombre": "vista_frente_chamarra_plastic_cinta",
+     "nombreRegion": "Arriba de la Bolsa Izquierdo",
+     "poscTop": 70,
+     "poscLeft": 345
+    },
+    {
+     "idRegion": 111,
+     "vistaNombre": "vista_frente_chamarra_plastic_cinta",
+     "nombreRegion": "Bajo de la Bolsa Derecho",
+     "poscTop": 112,
+     "poscLeft": 270
+    },
+    {
+     "idRegion": 112,
+     "vistaNombre": "vista_frente_chamarra_plastic_cinta",
+     "nombreRegion": "Arriba de la Bolsa Derecho",
+     "poscTop": 70,
+     "poscLeft": 270
+    },
+    {
+     "idRegion": 193,
+     "vistaNombre": "vista_frente_chamarra_plastic_cinta",
+     "nombreRegion": "Puño Izquierdo",
+     "poscTop": 270,
+     "poscLeft": 410
+    }
+   ],
+   "espalda": [
+    {
+     "idRegion": 106,
+     "vistaNombre": "vista_espalda_chamarra_plastic_cinta",
+     "nombreRegion": "Bata",
+     "poscTop": 16,
+     "poscLeft": 312
+    },
+    {
+     "idRegion": 192,
+     "vistaNombre": "vista_espalda_chamarra_plastic_cinta",
+     "nombreRegion": "Bajo de la Bata Espalda",
+     "poscTop": 80,
+     "poscLeft": 312
+    }
+   ],
+   "lateral": [],
+   "tiposPrenda": [
+    "26"
+   ]
+  },
+  {
+   "idClase": "PT_GORRA",
+   "modelo": "gorra",
+   "frente": [
+    {
+     "idRegion": 114,
+     "vistaNombre": "vista_frente_gorra",
+     "nombreRegion": "Frente Derecho",
+     "poscTop": 140,
+     "poscLeft": 260
+    },
+    {
+     "idRegion": 115,
+     "vistaNombre": "vista_frente_gorra",
+     "nombreRegion": "Frente Izquierdo",
+     "poscTop": 140,
+     "poscLeft": 360
+    },
+    {
+     "idRegion": 116,
+     "vistaNombre": "vista_frente_gorra",
+     "nombreRegion": "Frente",
+     "poscTop": 140,
+     "poscLeft": 310
+    }
+   ],
+   "espalda": [
+    {
+     "idRegion": 119,
+     "vistaNombre": "vista_espalda_gorra",
+     "nombreRegion": "Espalda",
+     "poscTop": 112,
+     "poscLeft": 310
+    }
+   ],
+   "lateral": [
+    {
+     "idRegion": 117,
+     "vistaNombre": "vista_derecho_gorra",
+     "nombreRegion": "Derecha",
+     "poscTop": 150,
+     "poscLeft": 240
+    },
+    {
+     "idRegion": 118,
+     "vistaNombre": "vista_izquierdo_gorra",
+     "nombreRegion": "Izquierda",
+     "poscTop": 150,
+     "poscLeft": 370
+    }
+   ],
+   "tiposPrenda": []
+  },
+  {
+   "idClase": "PT_HOSPITA",
+   "modelo": "cubreboca",
+   "frente": [
+    {
+     "idRegion": 120,
+     "vistaNombre": "vista_frente_cubreboca",
+     "nombreRegion": "Inferior Derecho",
+     "poscTop": 206,
+     "poscLeft": 220
+    },
+    {
+     "idRegion": 121,
+     "vistaNombre": "vista_frente_cubreboca",
+     "nombreRegion": "Inferior Izquierdo",
+     "poscTop": 206,
+     "poscLeft": 385
+    },
+    {
+     "idRegion": 122,
+     "vistaNombre": "vista_frente_cubreboca",
+     "nombreRegion": "Superior Derecho",
+     "poscTop": 90,
+     "poscLeft": 220
+    },
+    {
+     "idRegion": 123,
+     "vistaNombre": "vista_frente_cubreboca",
+     "nombreRegion": "Superior Izquierdo",
+     "poscTop": 90,
+     "poscLeft": 385
+    },
+    {
+     "idRegion": 124,
+     "vistaNombre": "vista_frente_cubreboca",
+     "nombreRegion": "Centro",
+     "poscTop": 148,
+     "poscLeft": 305
+    }
+   ],
+   "espalda": [],
+   "lateral": [],
+   "tiposPrenda": [
+    "31"
+   ]
+  },
+  {
+   "idClase": "PT_CHAMARR",
+   "modelo": "mezclilla",
+   "frente": [
+    {
+     "idRegion": 126,
+     "vistaNombre": "vista_frente_mezclilla",
+     "nombreRegion": "Manga Izquierda",
+     "poscTop": 90,
+     "poscLeft": 380
+    },
+    {
+     "idRegion": 127,
+     "vistaNombre": "vista_frente_mezclilla",
+     "nombreRegion": "Manga Derecha",
+     "poscTop": 90,
+     "poscLeft": 240
+    },
+    {
+     "idRegion": 128,
+     "vistaNombre": "vista_frente_mezclilla",
+     "nombreRegion": "Puño Izquierdo",
+     "poscTop": 240,
+     "poscLeft": 395
+    },
+    {
+     "idRegion": 129,
+     "vistaNombre": "vista_frente_mezclilla",
+     "nombreRegion": "Puño Derecho",
+     "poscTop": 235,
+     "poscLeft": 224
+    },
+    {
+     "idRegion": 130,
+     "vistaNombre": "vista_frente_mezclilla",
+     "nombreRegion": "Arriba de la Bolsa Izquierdo",
+     "poscTop": 80,
+     "poscLeft": 345
+    },
+    {
+     "idRegion": 131,
+     "vistaNombre": "vista_frente_mezclilla",
+     "nombreRegion": "Arriba de la Bolsa Derecho",
+     "poscTop": 80,
+     "poscLeft": 270
+    },
+    {
+     "idRegion": 197,
+     "vistaNombre": "vista_frente_mezclilla",
+     "nombreRegion": "Inferior Izquierdo",
+     "poscTop": 180,
+     "poscLeft": 350
+    }
+   ],
+   "espalda": [
+    {
+     "idRegion": 125,
+     "vistaNombre": "vista_espalda_mezclilla",
+     "nombreRegion": "Bajo de la Bata Espalda",
+     "poscTop": 100,
+     "poscLeft": 295
+    },
+    {
+     "idRegion": 194,
+     "vistaNombre": "vista_espalda_mezclilla",
+     "nombreRegion": "Bata",
+     "poscTop": 60,
+     "poscLeft": 295
+    }
+   ],
+   "lateral": [],
+   "tiposPrenda": [
+    "32"
+   ]
+  },
+  {
+   "idClase": "PT_CHAMARR",
+   "modelo": "cazadora",
+   "frente": [
+    {
+     "idRegion": 133,
+     "vistaNombre": "vista_frente_cazadora",
+     "nombreRegion": "Manga Izquierda",
+     "poscTop": 80,
+     "poscLeft": 420
+    },
+    {
+     "idRegion": 134,
+     "vistaNombre": "vista_frente_cazadora",
+     "nombreRegion": "Manga Derecha",
+     "poscTop": 80,
+     "poscLeft": 200
+    },
+    {
+     "idRegion": 195,
+     "vistaNombre": "vista_frente_cazadora",
+     "nombreRegion": "Arriba de la Bolsa Derecho",
+     "poscTop": 70,
+     "poscLeft": 270
+    },
+    {
+     "idRegion": 196,
+     "vistaNombre": "vista_frente_cazadora",
+     "nombreRegion": "Inferior Izquierdo",
+     "poscTop": 215,
+     "poscLeft": 350
+    },
+    {
+     "idRegion": 376,
+     "vistaNombre": "vista_frente_cazadora",
+     "nombreRegion": "Arriba de la Bolsa Izquierdo",
+     "poscTop": 70,
+     "poscLeft": 350
+    }
+   ],
+   "espalda": [
+    {
+     "idRegion": 132,
+     "vistaNombre": "vista_espalda_cazadora",
+     "nombreRegion": "Bajo de la Bata Espalda",
+     "poscTop": 40,
+     "poscLeft": 310
+    }
+   ],
+   "lateral": [],
+   "tiposPrenda": [
+    "36"
+   ]
+  },
+  {
+   "idClase": "PT_HOSPITA",
+   "modelo": "bata_larga_doc",
+   "frente": [
+    {
+     "idRegion": 146,
+     "vistaNombre": "vista_frente_bata_larga_doc",
+     "nombreRegion": "Arriba de la Bolsa Izquierdo",
+     "poscTop": 65,
+     "poscLeft": 348
+    },
+    {
+     "idRegion": 147,
+     "vistaNombre": "vista_frente_bata_larga_doc",
+     "nombreRegion": "Arriba de la Bolsa Derecho",
+     "poscTop": 65,
+     "poscLeft": 268
+    },
+    {
+     "idRegion": 198,
+     "vistaNombre": "vista_frente_bata_larga_doc",
+     "nombreRegion": "Cuello Derecho",
+     "poscTop": 20,
+     "poscLeft": 280
+    },
+    {
+     "idRegion": 201,
+     "vistaNombre": "vista_frente_bata_larga_doc",
+     "nombreRegion": "Manga Izquierda",
+     "poscTop": 80,
+     "poscLeft": 410
+    },
+    {
+     "idRegion": 202,
+     "vistaNombre": "vista_frente_bata_larga_doc",
+     "nombreRegion": "Manga Derecha",
+     "poscTop": 80,
+     "poscLeft": 205
+    },
+    {
+     "idRegion": 203,
+     "vistaNombre": "vista_frente_bata_larga_doc",
+     "nombreRegion": "Bolsa Izquierdo",
+     "poscTop": 120,
+     "poscLeft": 348
+    },
+    {
+     "idRegion": 204,
+     "vistaNombre": "vista_frente_bata_larga_doc",
+     "nombreRegion": "Bolsa Derecho",
+     "poscTop": 120,
+     "poscLeft": 270
+    },
+    {
+     "idRegion": 205,
+     "vistaNombre": "vista_frente_bata_larga_doc",
+     "nombreRegion": "Inferior Izquierdo",
+     "poscTop": 215,
+     "poscLeft": 348
+    },
+    {
+     "idRegion": 206,
+     "vistaNombre": "vista_frente_bata_larga_doc",
+     "nombreRegion": "Inferior Derecho",
+     "poscTop": 215,
+     "poscLeft": 270
+    },
+    {
+     "idRegion": 233,
+     "vistaNombre": "vista_frente_bata_larga_doc",
+     "nombreRegion": "Puño Derecho",
+     "poscTop": 190,
+     "poscLeft": 160
+    },
+    {
+     "idRegion": 234,
+     "vistaNombre": "vista_frente_bata_larga_doc",
+     "nombreRegion": "Puño Izquierdo",
+     "poscTop": 190,
+     "poscLeft": 460
+    },
+    {
+     "idRegion": 377,
+     "vistaNombre": "vista_frente_bata_larga_doc",
+     "nombreRegion": "Cuello Derecho",
+     "poscTop": 20,
+     "poscLeft": 333
+    }
+   ],
+   "espalda": [
+    {
+     "idRegion": 145,
+     "vistaNombre": "vista_espalda_bata_larga_doc",
+     "nombreRegion": "Bajo de la Bata Espalda",
+     "poscTop": 75,
+     "poscLeft": 307
+    },
+    {
+     "idRegion": 199,
+     "vistaNombre": "vista_espalda_bata_larga_doc",
+     "nombreRegion": "Cuello espalda",
+     "poscTop": -6,
+     "poscLeft": 307
+    },
+    {
+     "idRegion": 200,
+     "vistaNombre": "vista_espalda_bata_larga_doc",
+     "nombreRegion": "Bata",
+     "poscTop": 35,
+     "poscLeft": 307
+    }
+   ],
+   "lateral": [],
+   "tiposPrenda": [
+    "37"
+   ]
+  },
+  {
+   "idClase": "PT_CHAMARR",
+   "modelo": "chamarra_capitoneada_gorro",
+   "frente": [
+    {
+     "idRegion": 150,
+     "vistaNombre": "vista_frente_chamarra_capitoneada_gorro",
+     "nombreRegion": "Manga Izquierda",
+     "poscTop": 110,
+     "poscLeft": 390
+    },
+    {
+     "idRegion": 151,
+     "vistaNombre": "vista_frente_chamarra_capitoneada_gorro",
+     "nombreRegion": "Manga Derecha",
+     "poscTop": 110,
+     "poscLeft": 238
+    },
+    {
+     "idRegion": 152,
+     "vistaNombre": "vista_frente_chamarra_capitoneada_gorro",
+     "nombreRegion": "Arriba de la Bolsa Izquierdo",
+     "poscTop": 100,
+     "poscLeft": 348
+    },
+    {
+     "idRegion": 560,
+     "vistaNombre": "vista_frente_chamarra_capitoneada_gorro",
+     "nombreRegion": "Lado Derecho",
+     "poscTop": 100,
+     "poscLeft": 280
+    }
+   ],
+   "espalda": [
+    {
+     "idRegion": 148,
+     "vistaNombre": "vista_espalda_chamarra_capitoneada_gorro",
+     "nombreRegion": "Bata",
+     "poscTop": 70,
+     "poscLeft": 310
+    },
+    {
+     "idRegion": 149,
+     "vistaNombre": "vista_espalda_chamarra_capitoneada_gorro",
+     "nombreRegion": "Bajo de la Bata Espalda",
+     "poscTop": 130,
+     "poscLeft": 310
+    },
+    {
+     "idRegion": 389,
+     "vistaNombre": "vista_espalda_chamarra_capitoneada_gorro",
+     "nombreRegion": "Gorro",
+     "poscTop": 0,
+     "poscLeft": 310
+    }
+   ],
+   "lateral": [],
+   "tiposPrenda": [
+    "38"
+   ]
+  },
+  {
+   "idClase": "PT_PLAYERA",
+   "modelo": "cuello_redondo",
+   "frente": [
+    {
+     "idRegion": 154,
+     "vistaNombre": "vista_frente_cuello_redondo",
+     "nombreRegion": "Pecho",
+     "poscTop": 70,
+     "poscLeft": 310
+    },
+    {
+     "idRegion": 156,
+     "vistaNombre": "vista_frente_cuello_redondo",
+     "nombreRegion": "Arriba de la Bolsa Izquierdo",
+     "poscTop": 70,
+     "poscLeft": 360
+    },
+    {
+     "idRegion": 157,
+     "vistaNombre": "vista_frente_cuello_redondo",
+     "nombreRegion": "Arriba de la Bolsa Derecho",
+     "poscTop": 70,
+     "poscLeft": 260
+    },
+    {
+     "idRegion": 158,
+     "vistaNombre": "vista_frente_cuello_redondo",
+     "nombreRegion": "Manga Izquierda",
+     "poscTop": 80,
+     "poscLeft": 440
+    },
+    {
+     "idRegion": 159,
+     "vistaNombre": "vista_frente_cuello_redondo",
+     "nombreRegion": "Manga Derecha",
+     "poscTop": 80,
+     "poscLeft": 180
+    }
+   ],
+   "espalda": [
+    {
+     "idRegion": 153,
+     "vistaNombre": "vista_espalda_cuello_redondo",
+     "nombreRegion": "Bata",
+     "poscTop": 40,
+     "poscLeft": 310
+    },
+    {
+     "idRegion": 155,
+     "vistaNombre": "vista_espalda_cuello_redondo",
+     "nombreRegion": "Bajo de la Bata Espalda",
+     "poscTop": 80,
+     "poscLeft": 310
+    }
+   ],
+   "lateral": [],
+   "tiposPrenda": [
+    "39"
+   ]
+  },
+  {
+   "idClase": "PT_HOSPITA",
+   "modelo": "bata_corta_farmacia",
+   "frente": [
+    {
+     "idRegion": 160,
+     "vistaNombre": "vista_frente_bata_corta_farmacia",
+     "nombreRegion": "Cuello Derecho",
+     "poscTop": 25,
+     "poscLeft": 272
+    },
+    {
+     "idRegion": 164,
+     "vistaNombre": "vista_frente_bata_corta_farmacia",
+     "nombreRegion": "Manga Izquierda",
+     "poscTop": 80,
+     "poscLeft": 420
+    },
+    {
+     "idRegion": 165,
+     "vistaNombre": "vista_frente_bata_corta_farmacia",
+     "nombreRegion": "Manga Derecha",
+     "poscTop": 80,
+     "poscLeft": 200
+    },
+    {
+     "idRegion": 166,
+     "vistaNombre": "vista_frente_bata_corta_farmacia",
+     "nombreRegion": "Bolsa Izquierdo",
+     "poscTop": 100,
+     "poscLeft": 360
+    },
+    {
+     "idRegion": 167,
+     "vistaNombre": "vista_frente_bata_corta_farmacia",
+     "nombreRegion": "Arriba de la Bolsa Izquierdo",
+     "poscTop": 60,
+     "poscLeft": 360
+    },
+    {
+     "idRegion": 168,
+     "vistaNombre": "vista_frente_bata_corta_farmacia",
+     "nombreRegion": "Bolsa Derecho",
+     "poscTop": 100,
+     "poscLeft": 270
+    },
+    {
+     "idRegion": 169,
+     "vistaNombre": "vista_frente_bata_corta_farmacia",
+     "nombreRegion": "Arriba de la Bolsa Derecho",
+     "poscTop": 60,
+     "poscLeft": 270
+    },
+    {
+     "idRegion": 170,
+     "vistaNombre": "vista_frente_bata_corta_farmacia",
+     "nombreRegion": "Inferior Izquierdo",
+     "poscTop": 220,
+     "poscLeft": 360
+    },
+    {
+     "idRegion": 171,
+     "vistaNombre": "vista_frente_bata_corta_farmacia",
+     "nombreRegion": "Inferior Derecho",
+     "poscTop": 220,
+     "poscLeft": 270
+    }
+   ],
+   "espalda": [
+    {
+     "idRegion": 161,
+     "vistaNombre": "vista_espalda_bata_corta_farmacia",
+     "nombreRegion": "Cuello espalda",
+     "poscTop": -8,
+     "poscLeft": 310
+    },
+    {
+     "idRegion": 162,
+     "vistaNombre": "vista_espalda_bata_corta_farmacia",
+     "nombreRegion": "Bata",
+     "poscTop": 15,
+     "poscLeft": 310
+    },
+    {
+     "idRegion": 163,
+     "vistaNombre": "vista_espalda_bata_corta_farmacia",
+     "nombreRegion": "Bajo de la Bata Espalda",
+     "poscTop": 60,
+     "poscLeft": 310
+    }
+   ],
+   "lateral": [],
+   "tiposPrenda": [
+    "40"
+   ]
+  },
+  {
+   "idClase": "PT_RESTAUR",
+   "modelo": "mandil_cint_doble_rev",
+   "frente": [
+    {
+     "idRegion": 207,
+     "vistaNombre": "vista_frente_mandil_cint_doble_rev",
+     "nombreRegion": "Superior Izquierdo",
+     "poscTop": 55,
+     "poscLeft": 390
+    },
+    {
+     "idRegion": 208,
+     "vistaNombre": "vista_frente_mandil_cint_doble_rev",
+     "nombreRegion": "Superior Centro",
+     "poscTop": 55,
+     "poscLeft": 308
+    },
+    {
+     "idRegion": 209,
+     "vistaNombre": "vista_frente_mandil_cint_doble_rev",
+     "nombreRegion": "Superior Derecho",
+     "poscTop": 55,
+     "poscLeft": 230
+    },
+    {
+     "idRegion": 210,
+     "vistaNombre": "vista_frente_mandil_cint_doble_rev",
+     "nombreRegion": "Inferior Izquierdo",
+     "poscTop": 240,
+     "poscLeft": 390
+    },
+    {
+     "idRegion": 211,
+     "vistaNombre": "vista_frente_mandil_cint_doble_rev",
+     "nombreRegion": "Inferior Centro",
+     "poscTop": 300,
+     "poscLeft": 300
+    },
+    {
+     "idRegion": 212,
+     "vistaNombre": "vista_frente_mandil_cint_doble_rev",
+     "nombreRegion": "Inferior Derecho",
+     "poscTop": 240,
+     "poscLeft": 230
+    },
+    {
+     "idRegion": 213,
+     "vistaNombre": "vista_frente_mandil_cint_doble_rev",
+     "nombreRegion": "Vista Superior",
+     "poscTop": 10,
+     "poscLeft": 308
+    }
+   ],
+   "espalda": [],
+   "lateral": [],
+   "tiposPrenda": [
+    "41"
+   ]
+  },
+  {
+   "idClase": "PT_RESTAUR",
+   "modelo": "mandil_chicago",
+   "frente": [
+    {
+     "idRegion": 214,
+     "vistaNombre": "vista_frente_mandil_chicago",
+     "nombreRegion": "Bastilla Superior",
+     "poscTop": 65,
+     "poscLeft": 308
+    },
+    {
+     "idRegion": 215,
+     "vistaNombre": "vista_frente_mandil_chicago",
+     "nombreRegion": "Bolsa Superior",
+     "poscTop": 100,
+     "poscLeft": 308
+    },
+    {
+     "idRegion": 216,
+     "vistaNombre": "vista_frente_mandil_chicago",
+     "nombreRegion": "Arriba de la Bolsa Izquierdo",
+     "poscTop": 140,
+     "poscLeft": 345
+    },
+    {
+     "idRegion": 217,
+     "vistaNombre": "vista_frente_mandil_chicago",
+     "nombreRegion": "Arriba de la Bolsa Derecho",
+     "poscTop": 140,
+     "poscLeft": 270
+    },
+    {
+     "idRegion": 218,
+     "vistaNombre": "vista_frente_mandil_chicago",
+     "nombreRegion": "Bolsa Izquierdo",
+     "poscTop": 190,
+     "poscLeft": 350
+    },
+    {
+     "idRegion": 219,
+     "vistaNombre": "vista_frente_mandil_chicago",
+     "nombreRegion": "Bajo de la Bolsa Izquierdo",
+     "poscTop": 230,
+     "poscLeft": 350
+    },
+    {
+     "idRegion": 220,
+     "vistaNombre": "vista_frente_mandil_chicago",
+     "nombreRegion": "Bajo de la Bolsa Centrado",
+     "poscTop": 230,
+     "poscLeft": 308
+    },
+    {
+     "idRegion": 221,
+     "vistaNombre": "vista_frente_mandil_chicago",
+     "nombreRegion": "Bajo de la Bolsa Derecho",
+     "poscTop": 230,
+     "poscLeft": 270
+    },
+    {
+     "idRegion": 489,
+     "vistaNombre": "vista_frente_mandil_chicago",
+     "nombreRegion": "Arriba de la Bolsa Centrado",
+     "poscTop": 140,
+     "poscLeft": 308
+    },
+    {
+     "idRegion": 494,
+     "vistaNombre": "vista_frente_mandil_chicago",
+     "nombreRegion": "Lado Derecho en la Bolsa",
+     "poscTop": 190,
+     "poscLeft": 285
+    }
+   ],
+   "espalda": [],
+   "lateral": [],
+   "tiposPrenda": [
+    "42"
+   ]
+  },
+  {
+   "idClase": "PT_RESTAUR",
+   "modelo": "mandil_combinado",
+   "frente": [
+    {
+     "idRegion": 222,
+     "vistaNombre": "vista_frente_mandil_combinado",
+     "nombreRegion": "Bastilla Superior",
+     "poscTop": 55,
+     "poscLeft": 308
+    },
+    {
+     "idRegion": 223,
+     "vistaNombre": "vista_frente_mandil_combinado",
+     "nombreRegion": "Pecho Centrado",
+     "poscTop": 90,
+     "poscLeft": 308
+    },
+    {
+     "idRegion": 224,
+     "vistaNombre": "vista_frente_mandil_combinado",
+     "nombreRegion": "Bolsa Derecho",
+     "poscTop": 180,
+     "poscLeft": 275
+    },
+    {
+     "idRegion": 486,
+     "vistaNombre": "vista_frente_mandil_combinado",
+     "nombreRegion": "Inferior Derecho",
+     "poscTop": 250,
+     "poscLeft": 270
+    },
+    {
+     "idRegion": 487,
+     "vistaNombre": "vista_frente_mandil_combinado",
+     "nombreRegion": "Inferior Centro",
+     "poscTop": 250,
+     "poscLeft": 310
+    },
+    {
+     "idRegion": 488,
+     "vistaNombre": "vista_frente_mandil_combinado",
+     "nombreRegion": "Inferior Izquierdo",
+     "poscTop": 250,
+     "poscLeft": 350
+    },
+    {
+     "idRegion": 714,
+     "vistaNombre": "vista_frente_mandil_combinado",
+     "nombreRegion": "Bolsa Izquierdo",
+     "poscTop": 180,
+     "poscLeft": 345
+    }
+   ],
+   "espalda": [],
+   "lateral": [],
+   "tiposPrenda": [
+    "43"
+   ]
+  },
+  {
+   "idClase": "PT_RESTAUR",
+   "modelo": "mandil_deluxe",
+   "frente": [
+    {
+     "idRegion": 225,
+     "vistaNombre": "vista_frente_mandil_deluxe",
+     "nombreRegion": "Pecho Centrado",
+     "poscTop": 50,
+     "poscLeft": 312
+    },
+    {
+     "idRegion": 226,
+     "vistaNombre": "vista_frente_mandil_deluxe",
+     "nombreRegion": "Inferior Izquierdo",
+     "poscTop": 255,
+     "poscLeft": 345
+    },
+    {
+     "idRegion": 633,
+     "vistaNombre": "vista_frente_mandil_deluxe",
+     "nombreRegion": "Lado Izquierdo",
+     "poscTop": 35,
+     "poscLeft": 335
+    },
+    {
+     "idRegion": 634,
+     "vistaNombre": "vista_frente_mandil_deluxe",
+     "nombreRegion": "Lado Derecho",
+     "poscTop": 35,
+     "poscLeft": 290
+    },
+    {
+     "idRegion": 711,
+     "vistaNombre": "vista_frente_mandil_deluxe",
+     "nombreRegion": "Arriba de la Bolsa Izquierda",
+     "poscTop": 130,
+     "poscLeft": 345
+    },
+    {
+     "idRegion": 712,
+     "vistaNombre": "vista_frente_mandil_deluxe",
+     "nombreRegion": "Arriba de la Bolsa Derecha",
+     "poscTop": 130,
+     "poscLeft": 270
+    }
+   ],
+   "espalda": [],
+   "lateral": [],
+   "tiposPrenda": [
+    "44"
+   ]
+  },
+  {
+   "idClase": "PT_RESTAUR",
+   "modelo": "mandil_cuello_v",
+   "frente": [
+    {
+     "idRegion": 227,
+     "vistaNombre": "vista_frente_mandil_cuello_v",
+     "nombreRegion": "Arriba de la Bolsa Izquierdo",
+     "poscTop": 150,
+     "poscLeft": 345
+    },
+    {
+     "idRegion": 228,
+     "vistaNombre": "vista_frente_mandil_cuello_v",
+     "nombreRegion": "Arriba de la Bolsa Derecho",
+     "poscTop": 150,
+     "poscLeft": 275
+    },
+    {
+     "idRegion": 229,
+     "vistaNombre": "vista_frente_mandil_cuello_v",
+     "nombreRegion": "Superior Izquierdo",
+     "poscTop": 55,
+     "poscLeft": 345
+    },
+    {
+     "idRegion": 230,
+     "vistaNombre": "vista_frente_mandil_cuello_v",
+     "nombreRegion": "Superior Derecho",
+     "poscTop": 55,
+     "poscLeft": 275
+    },
+    {
+     "idRegion": 231,
+     "vistaNombre": "vista_frente_mandil_cuello_v",
+     "nombreRegion": "Bolsa Centrado",
+     "poscTop": 205,
+     "poscLeft": 310
+    },
+    {
+     "idRegion": 232,
+     "vistaNombre": "vista_frente_mandil_cuello_v",
+     "nombreRegion": "Pecho Centrado",
+     "poscTop": 80,
+     "poscLeft": 310
+    }
+   ],
+   "espalda": [],
+   "lateral": [],
+   "tiposPrenda": [
+    "45"
+   ]
+  },
+  {
+   "idClase": "PT_RESTAUR",
+   "modelo": "filipina_basica",
+   "frente": [
+    {
+     "idRegion": 235,
+     "vistaNombre": "vista_frente_filipina_basica",
+     "nombreRegion": "Cuello Izquierdo",
+     "poscTop": 13,
+     "poscLeft": 325
+    },
+    {
+     "idRegion": 236,
+     "vistaNombre": "vista_frente_filipina_basica",
+     "nombreRegion": "Cuello Derecho",
+     "poscTop": 13,
+     "poscLeft": 285
+    },
+    {
+     "idRegion": 239,
+     "vistaNombre": "vista_frente_filipina_basica",
+     "nombreRegion": "Manga Izquierda",
+     "poscTop": 60,
+     "poscLeft": 402
+    },
+    {
+     "idRegion": 240,
+     "vistaNombre": "vista_frente_filipina_basica",
+     "nombreRegion": "Manga Derecha",
+     "poscTop": 60,
+     "poscLeft": 210
+    },
+    {
+     "idRegion": 241,
+     "vistaNombre": "vista_frente_filipina_basica",
+     "nombreRegion": "Arriba de la Bolsa Izquierdo",
+     "poscTop": 70,
+     "poscLeft": 365
+    },
+    {
+     "idRegion": 242,
+     "vistaNombre": "vista_frente_filipina_basica",
+     "nombreRegion": "Bolsa Derecho",
+     "poscTop": 100,
+     "poscLeft": 255
+    },
+    {
+     "idRegion": 243,
+     "vistaNombre": "vista_frente_filipina_basica",
+     "nombreRegion": "Arriba de la Bolsa Derecho",
+     "poscTop": 70,
+     "poscLeft": 255
+    },
+    {
+     "idRegion": 651,
+     "vistaNombre": "vista_frente_filipina_basica",
+     "nombreRegion": "Pecho",
+     "poscTop": 70,
+     "poscLeft": 305
+    }
+   ],
+   "espalda": [
+    {
+     "idRegion": 237,
+     "vistaNombre": "vista_espalda_filipina_basica",
+     "nombreRegion": "Bata",
+     "poscTop": 15,
+     "poscLeft": 305
+    },
+    {
+     "idRegion": 238,
+     "vistaNombre": "vista_espalda_filipina_basica",
+     "nombreRegion": "Bajo de la Bata Espalda",
+     "poscTop": 70,
+     "poscLeft": 305
+    }
+   ],
+   "lateral": [],
+   "tiposPrenda": [
+    "46"
+   ]
+  },
+  {
+   "idClase": "PT_GORRA",
+   "modelo": "safari",
+   "frente": [
+    {
+     "idRegion": 245,
+     "vistaNombre": "vista_frente_safari",
+     "nombreRegion": "Frente",
+     "poscTop": 25,
+     "poscLeft": 310
+    },
+    {
+     "idRegion": 247,
+     "vistaNombre": "vista_frente_safari",
+     "nombreRegion": "Frente Visera",
+     "poscTop": 55,
+     "poscLeft": 310
+    }
+   ],
+   "espalda": [
+    {
+     "idRegion": 246,
+     "vistaNombre": "vista_espalda_safari",
+     "nombreRegion": "Espalda",
+     "poscTop": 112,
+     "poscLeft": 290
+    },
+    {
+     "idRegion": 248,
+     "vistaNombre": "vista_espalda_safari",
+     "nombreRegion": "Espalda Visera",
+     "poscTop": 180,
+     "poscLeft": 290
+    }
+   ],
+   "lateral": [],
+   "tiposPrenda": [
+    "47"
+   ]
+  },
+  {
+   "idClase": "PT_RESTAUR",
+   "modelo": "mandil_cocinero",
+   "frente": [
+    {
+     "idRegion": 249,
+     "vistaNombre": "vista_frente_mandil_cocinero",
+     "nombreRegion": "Bolsa Lado Izquierdo",
+     "poscTop": 195,
+     "poscLeft": 360
+    },
+    {
+     "idRegion": 250,
+     "vistaNombre": "vista_frente_mandil_cocinero",
+     "nombreRegion": "Superior Izquierdo",
+     "poscTop": 100,
+     "poscLeft": 335
+    },
+    {
+     "idRegion": 251,
+     "vistaNombre": "vista_frente_mandil_cocinero",
+     "nombreRegion": "Superior Derecho",
+     "poscTop": 100,
+     "poscLeft": 280
+    },
+    {
+     "idRegion": 252,
+     "vistaNombre": "vista_frente_mandil_cocinero",
+     "nombreRegion": "Inferior Izquierdo",
+     "poscTop": 250,
+     "poscLeft": 360
+    },
+    {
+     "idRegion": 253,
+     "vistaNombre": "vista_frente_mandil_cocinero",
+     "nombreRegion": "Inferior Derecho",
+     "poscTop": 250,
+     "poscLeft": 250
+    },
+    {
+     "idRegion": 254,
+     "vistaNombre": "vista_frente_mandil_cocinero",
+     "nombreRegion": "Inferior Centro",
+     "poscTop": 250,
+     "poscLeft": 305
+    },
+    {
+     "idRegion": 255,
+     "vistaNombre": "vista_frente_mandil_cocinero",
+     "nombreRegion": "Pecho Centrado",
+     "poscTop": 100,
+     "poscLeft": 307
+    },
+    {
+     "idRegion": 495,
+     "vistaNombre": "vista_frente_mandil_cocinero",
+     "nombreRegion": "Bolsa Lado Derecho",
+     "poscTop": 195,
+     "poscLeft": 260
+    },
+    {
+     "idRegion": 582,
+     "vistaNombre": "vista_frente_mandil_cocinero",
+     "nombreRegion": "Bolsa",
+     "poscTop": 195,
+     "poscLeft": 305
+    }
+   ],
+   "espalda": [],
+   "lateral": [],
+   "tiposPrenda": [
+    "48"
+   ]
+  },
+  {
+   "idClase": "PT_RESTAUR",
+   "modelo": "mandil_pechera",
+   "frente": [
+    {
+     "idRegion": 256,
+     "vistaNombre": "vista_frente_mandil_pechera",
+     "nombreRegion": "Arriba de la Bolsa Centro",
+     "poscTop": 110,
+     "poscLeft": 308
+    },
+    {
+     "idRegion": 257,
+     "vistaNombre": "vista_frente_mandil_pechera",
+     "nombreRegion": "Bolsa Lado Derecho",
+     "poscTop": 140,
+     "poscLeft": 250
+    },
+    {
+     "idRegion": 258,
+     "vistaNombre": "vista_frente_mandil_pechera",
+     "nombreRegion": "Superior Izquierdo",
+     "poscTop": 55,
+     "poscLeft": 320
+    },
+    {
+     "idRegion": 259,
+     "vistaNombre": "vista_frente_mandil_pechera",
+     "nombreRegion": "Inferior Centro",
+     "poscTop": 200,
+     "poscLeft": 308
+    },
+    {
+     "idRegion": 260,
+     "vistaNombre": "vista_frente_mandil_pechera",
+     "nombreRegion": "Pecho",
+     "poscTop": 75,
+     "poscLeft": 308
+    },
+    {
+     "idRegion": 650,
+     "vistaNombre": "vista_frente_mandil_pechera",
+     "nombreRegion": "Inferior Derecho",
+     "poscTop": 200,
+     "poscLeft": 260
+    },
+    {
+     "idRegion": 692,
+     "vistaNombre": "vista_frente_mandil_pechera",
+     "nombreRegion": "Superior Derecho",
+     "poscTop": 55,
+     "poscLeft": 290
+    },
+    {
+     "idRegion": 766,
+     "vistaNombre": "vista_frente_mandil_pechera",
+     "nombreRegion": "Inferior Izquierdo",
+     "poscTop": 200,
+     "poscLeft": 350
+    }
+   ],
+   "espalda": [],
+   "lateral": [],
+   "tiposPrenda": [
+    "49"
+   ]
+  },
+  {
+   "idClase": "PT_RESTAUR",
+   "modelo": "mandil_reversible",
+   "frente": [
+    {
+     "idRegion": 261,
+     "vistaNombre": "vista_frente_mandil_reversible",
+     "nombreRegion": "Arriba Bolsa Lado Izquierdo",
+     "poscTop": 40,
+     "poscLeft": 365
+    },
+    {
+     "idRegion": 262,
+     "vistaNombre": "vista_frente_mandil_reversible",
+     "nombreRegion": "Arriba Bolsa Lado Derecho",
+     "poscTop": 40,
+     "poscLeft": 260
+    },
+    {
+     "idRegion": 263,
+     "vistaNombre": "vista_frente_mandil_reversible",
+     "nombreRegion": "Bolsa Lado Izquierdo",
+     "poscTop": 80,
+     "poscLeft": 362
+    },
+    {
+     "idRegion": 264,
+     "vistaNombre": "vista_frente_mandil_reversible",
+     "nombreRegion": "Bolsa Lado Derecho",
+     "poscTop": 80,
+     "poscLeft": 263
+    },
+    {
+     "idRegion": 265,
+     "vistaNombre": "vista_frente_mandil_reversible",
+     "nombreRegion": "Arriba de la Bolsa Centro",
+     "poscTop": 40,
+     "poscLeft": 312
+    },
+    {
+     "idRegion": 273,
+     "vistaNombre": "vista_frente_mandil_reversible",
+     "nombreRegion": "Bajo de la Bolsa Izquierdo",
+     "poscTop": 130,
+     "poscLeft": 365
+    },
+    {
+     "idRegion": 274,
+     "vistaNombre": "vista_frente_mandil_reversible",
+     "nombreRegion": "Bajo de la Bolsa Derecho",
+     "poscTop": 130,
+     "poscLeft": 260
+    },
+    {
+     "idRegion": 275,
+     "vistaNombre": "vista_frente_mandil_reversible",
+     "nombreRegion": "Bajo de la Bolsa Centrado",
+     "poscTop": 130,
+     "poscLeft": 312
+    }
+   ],
+   "espalda": [],
+   "lateral": [],
+   "tiposPrenda": [
+    "50"
+   ]
+  },
+  {
+   "idClase": "PT_RESTAUR",
+   "modelo": "mandil_vintage",
+   "frente": [
+    {
+     "idRegion": 266,
+     "vistaNombre": "vista_frente_mandil_vintage",
+     "nombreRegion": "Arriba de la Bolsa Izquierdo",
+     "poscTop": 125,
+     "poscLeft": 345
+    },
+    {
+     "idRegion": 267,
+     "vistaNombre": "vista_frente_mandil_vintage",
+     "nombreRegion": "Arriba de la Bolsa Derecho",
+     "poscTop": 125,
+     "poscLeft": 270
+    },
+    {
+     "idRegion": 268,
+     "vistaNombre": "vista_frente_mandil_vintage",
+     "nombreRegion": "Bastilla Superior",
+     "poscTop": 50,
+     "poscLeft": 307
+    },
+    {
+     "idRegion": 269,
+     "vistaNombre": "vista_frente_mandil_vintage",
+     "nombreRegion": "Bajo de la Bolsa Izquierdo",
+     "poscTop": 230,
+     "poscLeft": 345
+    },
+    {
+     "idRegion": 270,
+     "vistaNombre": "vista_frente_mandil_vintage",
+     "nombreRegion": "Bajo de la Bolsa Derecho",
+     "poscTop": 230,
+     "poscLeft": 270
+    },
+    {
+     "idRegion": 271,
+     "vistaNombre": "vista_frente_mandil_vintage",
+     "nombreRegion": "Bajo de la Bolsa Centrado",
+     "poscTop": 230,
+     "poscLeft": 308
+    },
+    {
+     "idRegion": 272,
+     "vistaNombre": "vista_frente_mandil_vintage",
+     "nombreRegion": "Pecho",
+     "poscTop": 85,
+     "poscLeft": 308
+    },
+    {
+     "idRegion": 755,
+     "vistaNombre": "vista_frente_mandil_vintage",
+     "nombreRegion": "Bolsa Izquierda",
+     "poscTop": 180,
+     "poscLeft": 345
+    },
+    {
+     "idRegion": 756,
+     "vistaNombre": "vista_frente_mandil_vintage",
+     "nombreRegion": "Bolsa Derecha",
+     "poscTop": 180,
+     "poscLeft": 270
+    }
+   ],
+   "espalda": [],
+   "lateral": [],
+   "tiposPrenda": [
+    "51"
+   ]
+  },
+  {
+   "idClase": "PT_PANTALN",
+   "modelo": "bolsa_lateral",
+   "frente": [
+    {
+     "idRegion": 698,
+     "vistaNombre": "vista_frente_bolsa_lateral",
+     "nombreRegion": "Lado Derecho",
+     "poscTop": 50,
+     "poscLeft": 275
+    },
+    {
+     "idRegion": 699,
+     "vistaNombre": "vista_frente_bolsa_lateral",
+     "nombreRegion": "Lado Izquierdo",
+     "poscTop": 50,
+     "poscLeft": 345
+    },
+    {
+     "idRegion": 700,
+     "vistaNombre": "vista_frente_bolsa_lateral",
+     "nombreRegion": "Pretina Derecho",
+     "poscTop": -5,
+     "poscLeft": 275
+    }
+   ],
+   "espalda": [
+    {
+     "idRegion": 276,
+     "vistaNombre": "vista_espalda_bolsa_lateral",
+     "nombreRegion": "Bajo Bolsa Derecho",
+     "poscTop": 40,
+     "poscLeft": 338
+    },
+    {
+     "idRegion": 690,
+     "vistaNombre": "vista_espalda_bolsa_lateral",
+     "nombreRegion": "Arriba Bolsa Derecha",
+     "poscTop": 15,
+     "poscLeft": 338
+    },
+    {
+     "idRegion": 696,
+     "vistaNombre": "vista_espalda_bolsa_lateral",
+     "nombreRegion": "Bolsa Izquierda",
+     "poscTop": 40,
+     "poscLeft": 275
+    },
+    {
+     "idRegion": 697,
+     "vistaNombre": "vista_espalda_bolsa_lateral",
+     "nombreRegion": "Arriba Bolsa Izquierda",
+     "poscTop": 15,
+     "poscLeft": 275
+    }
+   ],
+   "lateral": [
+    {
+     "idRegion": 277,
+     "vistaNombre": "vista_lado_izq_bolsa_lateral",
+     "nombreRegion": "Arriba Bolsa Lateral Izquierdo",
+     "poscTop": 65,
+     "poscLeft": 288
+    },
+    {
+     "idRegion": 278,
+     "vistaNombre": "vista_lado_der_bolsa_lateral",
+     "nombreRegion": "Arriba Bolsa Lateral Derecho",
+     "poscTop": 100,
+     "poscLeft": 331
+    },
+    {
+     "idRegion": 279,
+     "vistaNombre": "vista_lado_der_bolsa_lateral",
+     "nombreRegion": "Tapa Bolsa Lateral Derecho",
+     "poscTop": 123,
+     "poscLeft": 331
+    },
+    {
+     "idRegion": 280,
+     "vistaNombre": "vista_lado_izq_bolsa_lateral",
+     "nombreRegion": "Tapa Bolsa Lateral Izquierdo",
+     "poscTop": 86,
+     "poscLeft": 288
+    },
+    {
+     "idRegion": 281,
+     "vistaNombre": "vista_lado_der_bolsa_lateral",
+     "nombreRegion": "Bajo Bolsa Lateral Derecho",
+     "poscTop": 175,
+     "poscLeft": 331
+    },
+    {
+     "idRegion": 282,
+     "vistaNombre": "vista_lado_izq_bolsa_lateral",
+     "nombreRegion": "Bajo Bolsa Lateral Izquierdo",
+     "poscTop": 140,
+     "poscLeft": 288
+    },
+    {
+     "idRegion": 283,
+     "vistaNombre": "vista_lado_izq_bolsa_lateral",
+     "nombreRegion": "Bolsa Lateral Izquierdo",
+     "poscTop": 110,
+     "poscLeft": 288
+    },
+    {
+     "idRegion": 284,
+     "vistaNombre": "vista_lado_der_bolsa_lateral",
+     "nombreRegion": "Bolsa Lateral Derecho",
+     "poscTop": 145,
+     "poscLeft": 331
+    }
+   ],
+   "tiposPrenda": [
+    "52"
+   ]
+  },
+  {
+   "idClase": "PT_RESTAUR",
+   "modelo": "filipina_air",
+   "frente": [
+    {
+     "idRegion": 286,
+     "vistaNombre": "vista_frente_filipina_air",
+     "nombreRegion": "Arriba de la Bolsa Izquierdo",
+     "poscTop": 75,
+     "poscLeft": 350
+    },
+    {
+     "idRegion": 287,
+     "vistaNombre": "vista_frente_filipina_air",
+     "nombreRegion": "Bolsa Derecho",
+     "poscTop": 115,
+     "poscLeft": 275
+    },
+    {
+     "idRegion": 288,
+     "vistaNombre": "vista_frente_filipina_air",
+     "nombreRegion": "Arriba de la Bolsa Derecho",
+     "poscTop": 75,
+     "poscLeft": 270
+    },
+    {
+     "idRegion": 385,
+     "vistaNombre": "vista_frente_filipina_air",
+     "nombreRegion": "Cuello Izquierdo",
+     "poscTop": 42,
+     "poscLeft": 330
+    },
+    {
+     "idRegion": 386,
+     "vistaNombre": "vista_frente_filipina_air",
+     "nombreRegion": "Cuello Derecho",
+     "poscTop": 42,
+     "poscLeft": 292
+    },
+    {
+     "idRegion": 393,
+     "vistaNombre": "vista_frente_filipina_air",
+     "nombreRegion": "Manga Izquierdo",
+     "poscTop": 80,
+     "poscLeft": 370
+    },
+    {
+     "idRegion": 394,
+     "vistaNombre": "vista_frente_filipina_air",
+     "nombreRegion": "Manga Derecho",
+     "poscTop": 80,
+     "poscLeft": 250
+    },
+    {
+     "idRegion": 485,
+     "vistaNombre": "vista_frente_filipina_air",
+     "nombreRegion": "Pecho",
+     "poscTop": 75,
+     "poscLeft": 310
+    }
+   ],
+   "espalda": [
+    {
+     "idRegion": 285,
+     "vistaNombre": "vista_espalda_filipina_air",
+     "nombreRegion": "Inferior Espalda",
+     "poscTop": 230,
+     "poscLeft": 305
+    },
+    {
+     "idRegion": 383,
+     "vistaNombre": "vista_espalda_filipina_air",
+     "nombreRegion": "Bata",
+     "poscTop": 30,
+     "poscLeft": 305
+    }
+   ],
+   "lateral": [],
+   "tiposPrenda": [
+    "53"
+   ]
+  },
+  {
+   "idClase": "PT_RESTAUR",
+   "modelo": "filipina_cool",
+   "frente": [
+    {
+     "idRegion": 289,
+     "vistaNombre": "vista_frente_filipina_cool",
+     "nombreRegion": "Arriba de la Bolsa Izquierdo",
+     "poscTop": 75,
+     "poscLeft": 350
+    },
+    {
+     "idRegion": 290,
+     "vistaNombre": "vista_frente_filipina_cool",
+     "nombreRegion": "Arriba de la Bolsa Derecho",
+     "poscTop": 75,
+     "poscLeft": 270
+    },
+    {
+     "idRegion": 369,
+     "vistaNombre": "vista_frente_filipina_cool",
+     "nombreRegion": "Bajo la Bolsa",
+     "poscTop": 125,
+     "poscLeft": 345
+    },
+    {
+     "idRegion": 387,
+     "vistaNombre": "vista_frente_filipina_cool",
+     "nombreRegion": "Cuello Izquierdo",
+     "poscTop": 45,
+     "poscLeft": 325
+    },
+    {
+     "idRegion": 388,
+     "vistaNombre": "vista_frente_filipina_cool",
+     "nombreRegion": "Cuello Derecho",
+     "poscTop": 45,
+     "poscLeft": 295
+    },
+    {
+     "idRegion": 395,
+     "vistaNombre": "vista_frente_filipina_cool",
+     "nombreRegion": "Manga Izquierdo",
+     "poscTop": 80,
+     "poscLeft": 370
+    },
+    {
+     "idRegion": 396,
+     "vistaNombre": "vista_frente_filipina_cool",
+     "nombreRegion": "Manga Derecho",
+     "poscTop": 80,
+     "poscLeft": 250
+    },
+    {
+     "idRegion": 619,
+     "vistaNombre": "vista_frente_filipina_cool",
+     "nombreRegion": "Puño Izquierdo",
+     "poscTop": 203,
+     "poscLeft": 384
+    },
+    {
+     "idRegion": 620,
+     "vistaNombre": "vista_frente_filipina_cool",
+     "nombreRegion": "Puño Derecho",
+     "poscTop": 205,
+     "poscLeft": 235
+    },
+    {
+     "idRegion": 713,
+     "vistaNombre": "vista_frente_filipina_cool",
+     "nombreRegion": "Pecho",
+     "poscTop": 70,
+     "poscLeft": 310
+    }
+   ],
+   "espalda": [
+    {
+     "idRegion": 384,
+     "vistaNombre": "vista_espalda_filipina_cool",
+     "nombreRegion": "Bata",
+     "poscTop": 30,
+     "poscLeft": 305
+    }
+   ],
+   "lateral": [],
+   "tiposPrenda": [
+    "54"
+   ]
+  },
+  {
+   "idClase": "PT_PANTALN",
+   "modelo": "casual_stretch_dama",
+   "frente": [
+    {
+     "idRegion": 294,
+     "vistaNombre": "vista_frente_casual_stretch_dama",
+     "nombreRegion": "Bolsa Derecho",
+     "poscTop": 45,
+     "poscLeft": 265
+    },
+    {
+     "idRegion": 474,
+     "vistaNombre": "vista_frente_casual_stretch_dama",
+     "nombreRegion": "Bolsa Izquierdo",
+     "poscTop": 45,
+     "poscLeft": 350
+    }
+   ],
+   "espalda": [
+    {
+     "idRegion": 291,
+     "vistaNombre": "vista_espalda_casual_stretch_dama",
+     "nombreRegion": "Bolsa Derecho",
+     "poscTop": 50,
+     "poscLeft": 347
+    },
+    {
+     "idRegion": 292,
+     "vistaNombre": "vista_espalda_casual_stretch_dama",
+     "nombreRegion": "Bolsa Izquierdo",
+     "poscTop": 50,
+     "poscLeft": 268
+    },
+    {
+     "idRegion": 293,
+     "vistaNombre": "vista_espalda_casual_stretch_dama",
+     "nombreRegion": "Arriba de la Bolsa Izquierdo",
+     "poscTop": 20,
+     "poscLeft": 268
+    }
+   ],
+   "lateral": [],
+   "tiposPrenda": [
+    "55"
+   ]
+  },
+  {
+   "idClase": "PT_PANTALN",
+   "modelo": "mezclilla_stretch_dama",
+   "frente": [
+    {
+     "idRegion": 296,
+     "vistaNombre": "vista_frente_mezclilla_stretch_dama",
+     "nombreRegion": "Bolsa Izquierdo",
+     "poscTop": 40,
+     "poscLeft": 350
+    },
+    {
+     "idRegion": 298,
+     "vistaNombre": "vista_frente_mezclilla_stretch_dama",
+     "nombreRegion": "Bolsa Derecho",
+     "poscTop": 40,
+     "poscLeft": 270
+    }
+   ],
+   "espalda": [
+    {
+     "idRegion": 295,
+     "vistaNombre": "vista_espalda_mezclilla_stretch_dama",
+     "nombreRegion": "Arriba de la Bolsa Derecho",
+     "poscTop": 18,
+     "poscLeft": 340
+    },
+    {
+     "idRegion": 297,
+     "vistaNombre": "vista_espalda_mezclilla_stretch_dama",
+     "nombreRegion": "Arriba de la Bolsa Izquierdo",
+     "poscTop": 18,
+     "poscLeft": 280
+    },
+    {
+     "idRegion": 691,
+     "vistaNombre": "vista_espalda_mezclilla_stretch_dama",
+     "nombreRegion": "Bolsa Derecho",
+     "poscTop": 35,
+     "poscLeft": 340
+    },
+    {
+     "idRegion": 693,
+     "vistaNombre": "vista_espalda_mezclilla_stretch_dama",
+     "nombreRegion": "Bolsa Izquierda",
+     "poscTop": 35,
+     "poscLeft": 278
+    },
+    {
+     "idRegion": 694,
+     "vistaNombre": "vista_espalda_mezclilla_stretch_dama",
+     "nombreRegion": "Pretina Derecho",
+     "poscTop": -5,
+     "poscLeft": 347
+    },
+    {
+     "idRegion": 695,
+     "vistaNombre": "vista_espalda_mezclilla_stretch_dama",
+     "nombreRegion": "Pretina Izquierdo",
+     "poscTop": -5,
+     "poscLeft": 270
+    }
+   ],
+   "lateral": [],
+   "tiposPrenda": [
+    "56"
+   ]
+  },
+  {
+   "idClase": "PT_PANTALN",
+   "modelo": "mezclilla_dama",
+   "frente": [
+    {
+     "idRegion": 301,
+     "vistaNombre": "vista_frente_mezclilla_dama",
+     "nombreRegion": "Lado Izquierdo",
+     "poscTop": 90,
+     "poscLeft": 345
+    },
+    {
+     "idRegion": 302,
+     "vistaNombre": "vista_frente_mezclilla_dama",
+     "nombreRegion": "Costado Derecho",
+     "poscTop": 80,
+     "poscLeft": 250
+    },
+    {
+     "idRegion": 303,
+     "vistaNombre": "vista_frente_mezclilla_dama",
+     "nombreRegion": "Costado Izquierdo",
+     "poscTop": 80,
+     "poscLeft": 368
+    }
+   ],
+   "espalda": [],
+   "lateral": [
+    {
+     "idRegion": 299,
+     "vistaNombre": "vista_lado_der_mezclilla_dama",
+     "nombreRegion": "Bolsa Derecho",
+     "poscTop": 35,
+     "poscLeft": 306
+    },
+    {
+     "idRegion": 300,
+     "vistaNombre": "vista_lado_izq_mezclilla_dama",
+     "nombreRegion": "Bolsa Izquierdo",
+     "poscTop": 45,
+     "poscLeft": 314
+    },
+    {
+     "idRegion": 304,
+     "vistaNombre": "vista_lado_izq_mezclilla_dama",
+     "nombreRegion": "Arriba de la Bolsa Izquierdo",
+     "poscTop": 11,
+     "poscLeft": 325
+    },
+    {
+     "idRegion": 305,
+     "vistaNombre": "vista_lado_der_mezclilla_dama",
+     "nombreRegion": "Arriba de la Bolsa Derecho",
+     "poscTop": 6,
+     "poscLeft": 290
+    },
+    {
+     "idRegion": 313,
+     "vistaNombre": "vista_lado_der_mezclilla_dama",
+     "nombreRegion": "Pretina Espalda Derecho",
+     "poscTop": -8,
+     "poscLeft": 290
+    }
+   ],
+   "tiposPrenda": [
+    "57"
+   ]
+  },
+  {
+   "idClase": "PT_PANTALN",
+   "modelo": "mezclilla_caballero",
+   "frente": [
+    {
+     "idRegion": 308,
+     "vistaNombre": "vista_frente_mezclilla_caballero",
+     "nombreRegion": "Lado Izquierdo",
+     "poscTop": 90,
+     "poscLeft": 345
+    },
+    {
+     "idRegion": 309,
+     "vistaNombre": "vista_frente_mezclilla_caballero",
+     "nombreRegion": "Costado Derecho",
+     "poscTop": 80,
+     "poscLeft": 250
+    },
+    {
+     "idRegion": 310,
+     "vistaNombre": "vista_frente_mezclilla_caballero",
+     "nombreRegion": "Costado Izquierdo",
+     "poscTop": 80,
+     "poscLeft": 368
+    }
+   ],
+   "espalda": [],
+   "lateral": [
+    {
+     "idRegion": 306,
+     "vistaNombre": "vista_lado_der_mezclilla_caballero",
+     "nombreRegion": "Bolsa Derecho",
+     "poscTop": 35,
+     "poscLeft": 306
+    },
+    {
+     "idRegion": 307,
+     "vistaNombre": "vista_lado_izq_mezclilla_caballero",
+     "nombreRegion": "Bolsa Izquierdo",
+     "poscTop": 45,
+     "poscLeft": 314
+    },
+    {
+     "idRegion": 311,
+     "vistaNombre": "vista_lado_izq_mezclilla_caballero",
+     "nombreRegion": "Arriba de la Bolsa Izquierdo",
+     "poscTop": 11,
+     "poscLeft": 325
+    },
+    {
+     "idRegion": 312,
+     "vistaNombre": "vista_lado_der_mezclilla_caballero",
+     "nombreRegion": "Arriba de la Bolsa Derecho",
+     "poscTop": 6,
+     "poscLeft": 290
+    },
+    {
+     "idRegion": 314,
+     "vistaNombre": "vista_lado_der_mezclilla_caballero",
+     "nombreRegion": "Pretina Espalda Derecho",
+     "poscTop": -8,
+     "poscLeft": 290
+    }
+   ],
+   "tiposPrenda": [
+    "58"
+   ]
+  },
+  {
+   "idClase": "PT_PANTALN",
+   "modelo": "casual_ind_dama",
+   "frente": [
+    {
+     "idRegion": 317,
+     "vistaNombre": "vista_frente_casual_ind__dama",
+     "nombreRegion": "Lado Derecho",
+     "poscTop": 50,
+     "poscLeft": 275
+    },
+    {
+     "idRegion": 318,
+     "vistaNombre": "vista_frente_casual_ind__dama",
+     "nombreRegion": "Lado Izquierdo",
+     "poscTop": 50,
+     "poscLeft": 345
+    },
+    {
+     "idRegion": 319,
+     "vistaNombre": "vista_frente_casual_ind__dama",
+     "nombreRegion": "Costado Izquierdo",
+     "poscTop": 140,
+     "poscLeft": 365
+    },
+    {
+     "idRegion": 320,
+     "vistaNombre": "vista_frente_casual_ind__dama",
+     "nombreRegion": "Costado Derecho",
+     "poscTop": 140,
+     "poscLeft": 252
+    },
+    {
+     "idRegion": 323,
+     "vistaNombre": "vista_frente_casual_ind__dama",
+     "nombreRegion": "Pretina Derecho",
+     "poscTop": -5,
+     "poscLeft": 275
+    }
+   ],
+   "espalda": [
+    {
+     "idRegion": 315,
+     "vistaNombre": "vista_espalda_casual_ind_dama",
+     "nombreRegion": "Bolsa Derecho",
+     "poscTop": 50,
+     "poscLeft": 347
+    },
+    {
+     "idRegion": 316,
+     "vistaNombre": "vista_espalda_casual_ind_dama",
+     "nombreRegion": "Bolsa Izquierdo",
+     "poscTop": 50,
+     "poscLeft": 268
+    },
+    {
+     "idRegion": 321,
+     "vistaNombre": "vista_espalda_casual_ind_dama",
+     "nombreRegion": "Arriba de la Bolsa Izquierdo",
+     "poscTop": 18,
+     "poscLeft": 268
+    },
+    {
+     "idRegion": 322,
+     "vistaNombre": "vista_espalda_casual_ind_dama",
+     "nombreRegion": "Arriba de la Bolsa Derecho",
+     "poscTop": 18,
+     "poscLeft": 347
+    },
+    {
+     "idRegion": 324,
+     "vistaNombre": "vista_espalda_casual_ind_dama",
+     "nombreRegion": "Pretina Derecho",
+     "poscTop": -5,
+     "poscLeft": 347
+    }
+   ],
+   "lateral": [],
+   "tiposPrenda": [
+    "59",
+    "60"
+   ]
+  },
+  {
+   "idClase": "PT_PANTALN",
+   "modelo": "casual_ind_caballero",
+   "frente": [
+    {
+     "idRegion": 327,
+     "vistaNombre": "vista_frente_casual_ind_caballero",
+     "nombreRegion": "Lado Derecho",
+     "poscTop": 50,
+     "poscLeft": 275
+    },
+    {
+     "idRegion": 328,
+     "vistaNombre": "vista_frente_casual_ind_caballero",
+     "nombreRegion": "Lado Izquierdo",
+     "poscTop": 50,
+     "poscLeft": 345
+    },
+    {
+     "idRegion": 329,
+     "vistaNombre": "vista_frente_casual_ind_caballero",
+     "nombreRegion": "Costado Izquierdo",
+     "poscTop": 140,
+     "poscLeft": 365
+    },
+    {
+     "idRegion": 330,
+     "vistaNombre": "vista_frente_casual_ind_caballero",
+     "nombreRegion": "Costado Derecho",
+     "poscTop": 140,
+     "poscLeft": 252
+    },
+    {
+     "idRegion": 333,
+     "vistaNombre": "vista_frente_casual_ind_caballero",
+     "nombreRegion": "Pretina Derecho",
+     "poscTop": -5,
+     "poscLeft": 275
+    }
+   ],
+   "espalda": [
+    {
+     "idRegion": 325,
+     "vistaNombre": "vista_espalda_casual_ind_caballero",
+     "nombreRegion": "Bolsa Derecho",
+     "poscTop": 50,
+     "poscLeft": 347
+    },
+    {
+     "idRegion": 326,
+     "vistaNombre": "vista_espalda_casual_ind_caballero",
+     "nombreRegion": "Bolsa Izquierdo",
+     "poscTop": 50,
+     "poscLeft": 268
+    },
+    {
+     "idRegion": 331,
+     "vistaNombre": "vista_espalda_casual_ind_caballero",
+     "nombreRegion": "Arriba de la Bolsa Izquierdo",
+     "poscTop": 18,
+     "poscLeft": 268
+    },
+    {
+     "idRegion": 332,
+     "vistaNombre": "vista_espalda_casual_ind_caballero",
+     "nombreRegion": "Arriba de la Bolsa Derecho",
+     "poscTop": 18,
+     "poscLeft": 347
+    },
+    {
+     "idRegion": 334,
+     "vistaNombre": "vista_espalda_casual_ind_caballero",
+     "nombreRegion": "Pretina Derecho",
+     "poscTop": -5,
+     "poscLeft": 347
+    }
+   ],
+   "lateral": [],
+   "tiposPrenda": [
+    "61",
+    "62"
+   ]
+  },
+  {
+   "idClase": "PT_HOSPITA",
+   "modelo": "pant_quirurgico",
+   "frente": [
+    {
+     "idRegion": 337,
+     "vistaNombre": "vista_frente_pant_quirurgico",
+     "nombreRegion": "Lado Derecho",
+     "poscTop": 50,
+     "poscLeft": 275
+    },
+    {
+     "idRegion": 338,
+     "vistaNombre": "vista_frente_pant_quirurgico",
+     "nombreRegion": "Lado Izquierdo",
+     "poscTop": 50,
+     "poscLeft": 345
+    },
+    {
+     "idRegion": 339,
+     "vistaNombre": "vista_frente_pant_quirurgico",
+     "nombreRegion": "Costado Izquierdo",
+     "poscTop": 80,
+     "poscLeft": 364
+    },
+    {
+     "idRegion": 340,
+     "vistaNombre": "vista_frente_pant_quirurgico",
+     "nombreRegion": "Costado Derecho",
+     "poscTop": 80,
+     "poscLeft": 252
+    },
+    {
+     "idRegion": 390,
+     "vistaNombre": "vista_frente_pant_quirurgico",
+     "nombreRegion": "Bajo la Bolsa Derecho",
+     "poscTop": 150,
+     "poscLeft": 275
+    }
+   ],
+   "espalda": [
+    {
+     "idRegion": 335,
+     "vistaNombre": "vista_espalda_pant_quirurgico",
+     "nombreRegion": "Bolsa Derecho",
+     "poscTop": 35,
+     "poscLeft": 344
+    },
+    {
+     "idRegion": 336,
+     "vistaNombre": "vista_espalda_pant_quirurgico",
+     "nombreRegion": "Bolsa Izquierdo",
+     "poscTop": 35,
+     "poscLeft": 275
+    }
+   ],
+   "lateral": [],
+   "tiposPrenda": [
+    "63"
+   ]
+  },
+  {
+   "idClase": "PT_HOSPITA",
+   "modelo": "pant_enfermera",
+   "frente": [],
+   "espalda": [
+    {
+     "idRegion": 341,
+     "vistaNombre": "vista_espalda_pant_enfermera",
+     "nombreRegion": "Bolsa Derecho",
+     "poscTop": 20,
+     "poscLeft": 340
+    }
+   ],
+   "lateral": [],
+   "tiposPrenda": [
+    "64"
+   ]
+  },
+  {
+   "idClase": "PT_BERMUDA",
+   "modelo": "bermuda",
+   "frente": [
+    {
+     "idRegion": 343,
+     "vistaNombre": "vista_frente_bermuda",
+     "nombreRegion": "Lado Derecho",
+     "poscTop": 90,
+     "poscLeft": 250
+    },
+    {
+     "idRegion": 344,
+     "vistaNombre": "vista_frente_bermuda",
+     "nombreRegion": "Inferior Derecho",
+     "poscTop": 260,
+     "poscLeft": 255
+    },
+    {
+     "idRegion": 345,
+     "vistaNombre": "vista_frente_bermuda",
+     "nombreRegion": "Lado Izquierdo",
+     "poscTop": 90,
+     "poscLeft": 365
+    },
+    {
+     "idRegion": 346,
+     "vistaNombre": "vista_frente_bermuda",
+     "nombreRegion": "Inferior Izquierdo",
+     "poscTop": 260,
+     "poscLeft": 360
+    },
+    {
+     "idRegion": 375,
+     "vistaNombre": "vista_frente_bermuda",
+     "nombreRegion": "Tapa Bolsa Derecho",
+     "poscTop": 170,
+     "poscLeft": 220
+    }
+   ],
+   "espalda": [
+    {
+     "idRegion": 342,
+     "vistaNombre": "vista_espalda_bermuda",
+     "nombreRegion": "Arriba de la Bolsa Derecho",
+     "poscTop": 38,
+     "poscLeft": 365
+    },
+    {
+     "idRegion": 754,
+     "vistaNombre": "vista_espalda_bermuda",
+     "nombreRegion": "Arriba de la Bolsa Izquierda",
+     "poscTop": 38,
+     "poscLeft": 250
+    }
+   ],
+   "lateral": [],
+   "tiposPrenda": [
+    "65"
+   ]
+  },
+  {
+   "idClase": "PT_RESTAUR",
+   "modelo": "casaca",
+   "frente": [
+    {
+     "idRegion": 347,
+     "vistaNombre": "vista_frente_casaca",
+     "nombreRegion": "Lado Derecho",
+     "poscTop": 60,
+     "poscLeft": 250
+    },
+    {
+     "idRegion": 348,
+     "vistaNombre": "vista_frente_casaca",
+     "nombreRegion": "Lado Izquierdo",
+     "poscTop": 60,
+     "poscLeft": 365
+    },
+    {
+     "idRegion": 349,
+     "vistaNombre": "vista_frente_casaca",
+     "nombreRegion": "Arriba de la Bolsa Derecho",
+     "poscTop": 210,
+     "poscLeft": 255
+    },
+    {
+     "idRegion": 351,
+     "vistaNombre": "vista_frente_casaca",
+     "nombreRegion": "Pecho",
+     "poscTop": 80,
+     "poscLeft": 307
+    },
+    {
+     "idRegion": 392,
+     "vistaNombre": "vista_frente_casaca",
+     "nombreRegion": "Arriba de la Bolsa Izquierdo",
+     "poscTop": 210,
+     "poscLeft": 365
+    }
+   ],
+   "espalda": [
+    {
+     "idRegion": 350,
+     "vistaNombre": "vista_espalda_casaca",
+     "nombreRegion": "Bata",
+     "poscTop": 50,
+     "poscLeft": 307
+    }
+   ],
+   "lateral": [],
+   "tiposPrenda": [
+    "66"
+   ]
+  },
+  {
+   "idClase": "PT_RESTAUR",
+   "modelo": "pant_camarista",
+   "frente": [
+    {
+     "idRegion": 352,
+     "vistaNombre": "vista_frente_pant_camarista",
+     "nombreRegion": "Lado Izquierdo",
+     "poscTop": 90,
+     "poscLeft": 345
+    },
+    {
+     "idRegion": 825,
+     "vistaNombre": "vista_frente_pant_camarista",
+     "nombreRegion": "Lado Derecho",
+     "poscTop": 90,
+     "poscLeft": 270
+    }
+   ],
+   "espalda": [
+    {
+     "idRegion": 353,
+     "vistaNombre": "vista_espalda_pant_camarista",
+     "nombreRegion": "Lado Derecho",
+     "poscTop": 20,
+     "poscLeft": 345
+    }
+   ],
+   "lateral": [],
+   "tiposPrenda": [
+    "67"
+   ]
+  },
+  {
+   "idClase": "PT_RESTAUR",
+   "modelo": "pant_chef",
+   "frente": [
+    {
+     "idRegion": 354,
+     "vistaNombre": "vista_frente_pant_chef",
+     "nombreRegion": "Lado Izquierdo",
+     "poscTop": 70,
+     "poscLeft": 345
+    },
+    {
+     "idRegion": 356,
+     "vistaNombre": "vista_frente_pant_chef",
+     "nombreRegion": "Lado Derecho",
+     "poscTop": 70,
+     "poscLeft": 275
+    }
+   ],
+   "espalda": [
+    {
+     "idRegion": 355,
+     "vistaNombre": "vista_espalda_pant_chef",
+     "nombreRegion": "Bolsa Lado Izquiero",
+     "poscTop": 30,
+     "poscLeft": 275
+    },
+    {
+     "idRegion": 491,
+     "vistaNombre": "vista_espalda_pant_chef",
+     "nombreRegion": "Bolsa Derecho",
+     "poscTop": 20,
+     "poscLeft": 342
+    },
+    {
+     "idRegion": 492,
+     "vistaNombre": "vista_espalda_pant_chef",
+     "nombreRegion": "Inferior Izquierdo",
+     "poscTop": 200,
+     "poscLeft": 275
+    },
+    {
+     "idRegion": 493,
+     "vistaNombre": "vista_espalda_pant_chef",
+     "nombreRegion": "Inferior Derecho",
+     "poscTop": 200,
+     "poscLeft": 342
+    }
+   ],
+   "lateral": [],
+   "tiposPrenda": [
+    "68"
+   ]
+  },
+  {
+   "idClase": "PT_RESTAUR",
+   "modelo": "turbante",
+   "frente": [
+    {
+     "idRegion": 357,
+     "vistaNombre": "vista_frente_turbante",
+     "nombreRegion": "Frente",
+     "poscTop": 170,
+     "poscLeft": 315
+    },
+    {
+     "idRegion": 358,
+     "vistaNombre": "vista_frente_turbante",
+     "nombreRegion": "Frente Bastilla",
+     "poscTop": 255,
+     "poscLeft": 315
+    }
+   ],
+   "espalda": [
+    {
+     "idRegion": 361,
+     "vistaNombre": "vista_espalda_turbante",
+     "nombreRegion": "Espalda Arriba",
+     "poscTop": 90,
+     "poscLeft": 304
+    },
+    {
+     "idRegion": 362,
+     "vistaNombre": "vista_espalda_turbante",
+     "nombreRegion": "Espalda Abajo",
+     "poscTop": 195,
+     "poscLeft": 304
+    }
+   ],
+   "lateral": [
+    {
+     "idRegion": 359,
+     "vistaNombre": "vista_lado_izquierdo_turbante",
+     "nombreRegion": "Lado Izquierdo",
+     "poscTop": 160,
+     "poscLeft": 230
+    },
+    {
+     "idRegion": 360,
+     "vistaNombre": "vista_lado_derecho_turbante",
+     "nombreRegion": "Lado Derecho",
+     "poscTop": 160,
+     "poscLeft": 390
+    }
+   ],
+   "tiposPrenda": [
+    "69"
+   ]
+  },
+  {
+   "idClase": "PT_RESTAUR",
+   "modelo": "gorro_chef_alforzado",
+   "frente": [
+    {
+     "idRegion": 363,
+     "vistaNombre": "vista_frente_gorro_chef_alforzado",
+     "nombreRegion": "Frente",
+     "poscTop": 230,
+     "poscLeft": 315
+    }
+   ],
+   "espalda": [],
+   "lateral": [],
+   "tiposPrenda": [
+    "70"
+   ]
+  },
+  {
+   "idClase": "PT_RESTAUR",
+   "modelo": "gorro_oriental",
+   "frente": [
+    {
+     "idRegion": 364,
+     "vistaNombre": "vista_frente_gorro_oriental",
+     "nombreRegion": "Frente",
+     "poscTop": 40,
+     "poscLeft": 230
+    }
+   ],
+   "espalda": [
+    {
+     "idRegion": 365,
+     "vistaNombre": "vista_espalda_gorro_oriental",
+     "nombreRegion": "Espalda",
+     "poscTop": 50,
+     "poscLeft": 310
+    }
+   ],
+   "lateral": [
+    {
+     "idRegion": 366,
+     "vistaNombre": "vista_lado_derecho_gorro_oriental",
+     "nombreRegion": "Lado Derecho",
+     "poscTop": 70,
+     "poscLeft": 280
+    },
+    {
+     "idRegion": 367,
+     "vistaNombre": "vista_lado_izquierdo_gorro_oriental",
+     "nombreRegion": "Lado Izquierdo",
+     "poscTop": 62,
+     "poscLeft": 328
+    }
+   ],
+   "tiposPrenda": [
+    "71"
+   ]
+  },
+  {
+   "idClase": "PT_ACCESOR",
+   "modelo": "mascada",
+   "frente": [
+    {
+     "idRegion": 368,
+     "vistaNombre": "vista_frente_mascada",
+     "nombreRegion": "Frente",
+     "poscTop": 258,
+     "poscLeft": 308
+    }
+   ],
+   "espalda": [],
+   "lateral": [],
+   "tiposPrenda": [
+    "72"
+   ]
+  },
+  {
+   "idClase": "PT_ACCESOR",
+   "modelo": "chaleco_malla",
+   "frente": [
+    {
+     "idRegion": 398,
+     "vistaNombre": "vista_frente_chaleco_malla",
+     "nombreRegion": "Lado Derecho",
+     "poscTop": 75,
+     "poscLeft": 260
+    },
+    {
+     "idRegion": 399,
+     "vistaNombre": "vista_frente_chaleco_malla",
+     "nombreRegion": "Lado Izquierdo",
+     "poscTop": 75,
+     "poscLeft": 350
+    },
+    {
+     "idRegion": 448,
+     "vistaNombre": "vista_frente_chaleco_malla",
+     "nombreRegion": "Inferior Derecho",
+     "poscTop": 240,
+     "poscLeft": 260
+    },
+    {
+     "idRegion": 449,
+     "vistaNombre": "vista_frente_chaleco_malla",
+     "nombreRegion": "Inferior Izquierdo",
+     "poscTop": 240,
+     "poscLeft": 350
+    }
+   ],
+   "espalda": [
+    {
+     "idRegion": 400,
+     "vistaNombre": "vista_espalda_chaleco_malla",
+     "nombreRegion": "Bata",
+     "poscTop": 30,
+     "poscLeft": 310
+    },
+    {
+     "idRegion": 446,
+     "vistaNombre": "vista_espalda_chaleco_malla",
+     "nombreRegion": "Espalda",
+     "poscTop": 140,
+     "poscLeft": 310
+    },
+    {
+     "idRegion": 447,
+     "vistaNombre": "vista_espalda_chaleco_malla",
+     "nombreRegion": "Inferior Centro",
+     "poscTop": 230,
+     "poscLeft": 310
+    }
+   ],
+   "lateral": [],
+   "tiposPrenda": [
+    "73"
+   ]
+  },
+  {
+   "idClase": "PT_GORRA",
+   "modelo": "foamy_malla",
+   "frente": [
+    {
+     "idRegion": 401,
+     "vistaNombre": "vista_frente_foamy_malla",
+     "nombreRegion": "Frente Derecho",
+     "poscTop": 140,
+     "poscLeft": 260
+    },
+    {
+     "idRegion": 402,
+     "vistaNombre": "vista_frente_foamy_malla",
+     "nombreRegion": "Frente Izquierdo",
+     "poscTop": 140,
+     "poscLeft": 360
+    },
+    {
+     "idRegion": 403,
+     "vistaNombre": "vista_frente_foamy_malla",
+     "nombreRegion": "Frente",
+     "poscTop": 140,
+     "poscLeft": 310
+    },
+    {
+     "idRegion": 407,
+     "vistaNombre": "vista_frente_foamy_malla",
+     "nombreRegion": "Visera",
+     "poscTop": 210,
+     "poscLeft": 310
+    }
+   ],
+   "espalda": [
+    {
+     "idRegion": 406,
+     "vistaNombre": "vista_espalda_foamy_malla",
+     "nombreRegion": "Espalda",
+     "poscTop": 112,
+     "poscLeft": 310
+    }
+   ],
+   "lateral": [
+    {
+     "idRegion": 404,
+     "vistaNombre": "vista_derecho_foamy_malla",
+     "nombreRegion": "Derecho",
+     "poscTop": 150,
+     "poscLeft": 240
+    },
+    {
+     "idRegion": 405,
+     "vistaNombre": "vista_izquierdo_foamy_malla",
+     "nombreRegion": "Izquierdo",
+     "poscTop": 150,
+     "poscLeft": 370
+    }
+   ],
+   "tiposPrenda": [
+    "27"
+   ]
+  },
+  {
+   "idClase": "PT_GORRA",
+   "modelo": "pescador",
+   "frente": [
+    {
+     "idRegion": 408,
+     "vistaNombre": "vista_frente_pescador",
+     "nombreRegion": "Frente Derecho",
+     "poscTop": 60,
+     "poscLeft": 250
+    },
+    {
+     "idRegion": 409,
+     "vistaNombre": "vista_frente_pescador",
+     "nombreRegion": "Frente Izquierdo",
+     "poscTop": 60,
+     "poscLeft": 350
+    },
+    {
+     "idRegion": 410,
+     "vistaNombre": "vista_frente_pescador",
+     "nombreRegion": "Frente",
+     "poscTop": 60,
+     "poscLeft": 300
+    }
+   ],
+   "espalda": [
+    {
+     "idRegion": 413,
+     "vistaNombre": "vista_espalda_pescador",
+     "nombreRegion": "Espalda",
+     "poscTop": 40,
+     "poscLeft": 310
+    }
+   ],
+   "lateral": [
+    {
+     "idRegion": 411,
+     "vistaNombre": "vista_derecho_pescador",
+     "nombreRegion": "Derecho",
+     "poscTop": 70,
+     "poscLeft": 290
+    },
+    {
+     "idRegion": 412,
+     "vistaNombre": "vista_izquierdo_pescador",
+     "nombreRegion": "Izquierdo",
+     "poscTop": 70,
+     "poscLeft": 320
+    }
+   ],
+   "tiposPrenda": [
+    "30"
+   ]
+  },
+  {
+   "idClase": "PT_GORRA",
+   "modelo": "polo",
+   "frente": [
+    {
+     "idRegion": 414,
+     "vistaNombre": "vista_frente_polo",
+     "nombreRegion": "Frente Derecho",
+     "poscTop": 140,
+     "poscLeft": 257
+    },
+    {
+     "idRegion": 415,
+     "vistaNombre": "vista_frente_polo",
+     "nombreRegion": "Frente Izquierdo",
+     "poscTop": 140,
+     "poscLeft": 357
+    },
+    {
+     "idRegion": 416,
+     "vistaNombre": "vista_frente_polo",
+     "nombreRegion": "Frente",
+     "poscTop": 140,
+     "poscLeft": 307
+    }
+   ],
+   "espalda": [
+    {
+     "idRegion": 419,
+     "vistaNombre": "vista_espalda_polo",
+     "nombreRegion": "Espalda",
+     "poscTop": 112,
+     "poscLeft": 310
+    }
+   ],
+   "lateral": [
+    {
+     "idRegion": 417,
+     "vistaNombre": "vista_derecho_polo",
+     "nombreRegion": "Derecho",
+     "poscTop": 180,
+     "poscLeft": 240
+    },
+    {
+     "idRegion": 418,
+     "vistaNombre": "vista_izquierdo_polo",
+     "nombreRegion": "Izquierdo",
+     "poscTop": 180,
+     "poscLeft": 370
+    }
+   ],
+   "tiposPrenda": [
+    "29"
+   ]
+  },
+  {
+   "idClase": "PT_GORRA",
+   "modelo": "polo_malla",
+   "frente": [
+    {
+     "idRegion": 420,
+     "vistaNombre": "vista_frente_polo_malla",
+     "nombreRegion": "Frente Derecho",
+     "poscTop": 140,
+     "poscLeft": 264
+    },
+    {
+     "idRegion": 421,
+     "vistaNombre": "vista_frente_polo_malla",
+     "nombreRegion": "Frente Izquierdo",
+     "poscTop": 140,
+     "poscLeft": 364
+    },
+    {
+     "idRegion": 422,
+     "vistaNombre": "vista_frente_polo_malla",
+     "nombreRegion": "Frente",
+     "poscTop": 140,
+     "poscLeft": 314
+    }
+   ],
+   "espalda": [
+    {
+     "idRegion": 425,
+     "vistaNombre": "vista_espalda_polo_malla",
+     "nombreRegion": "Espalda",
+     "poscTop": 112,
+     "poscLeft": 306
+    }
+   ],
+   "lateral": [
+    {
+     "idRegion": 423,
+     "vistaNombre": "vista_derecho_polo_malla",
+     "nombreRegion": "Derecho",
+     "poscTop": 180,
+     "poscLeft": 240
+    },
+    {
+     "idRegion": 424,
+     "vistaNombre": "vista_izquierdo_polo_malla",
+     "nombreRegion": "Izquierdo",
+     "poscTop": 180,
+     "poscLeft": 370
+    }
+   ],
+   "tiposPrenda": [
+    "28"
+   ]
+  },
+  {
+   "idClase": "PT_RESTAUR",
+   "modelo": "filipina_ultra_light",
+   "frente": [
+    {
+     "idRegion": 437,
+     "vistaNombre": "vista_frente_filipina_ultra_light",
+     "nombreRegion": "Cuello Izquierdo",
+     "poscTop": 0,
+     "poscLeft": 325
+    },
+    {
+     "idRegion": 438,
+     "vistaNombre": "vista_frente_filipina_ultra_light",
+     "nombreRegion": "Cuello Derecho",
+     "poscTop": 2,
+     "poscLeft": 278
+    },
+    {
+     "idRegion": 439,
+     "vistaNombre": "vista_frente_filipina_ultra_light",
+     "nombreRegion": "Manga Izquierda",
+     "poscTop": 60,
+     "poscLeft": 402
+    },
+    {
+     "idRegion": 440,
+     "vistaNombre": "vista_frente_filipina_ultra_light",
+     "nombreRegion": "Manga Derecha",
+     "poscTop": 60,
+     "poscLeft": 210
+    },
+    {
+     "idRegion": 441,
+     "vistaNombre": "vista_frente_filipina_ultra_light",
+     "nombreRegion": "Arriba de la Bolsa Izquierdo",
+     "poscTop": 50,
+     "poscLeft": 350
+    },
+    {
+     "idRegion": 442,
+     "vistaNombre": "vista_frente_filipina_ultra_light",
+     "nombreRegion": "Bolsa Derecho",
+     "poscTop": 100,
+     "poscLeft": 255
+    },
+    {
+     "idRegion": 443,
+     "vistaNombre": "vista_frente_filipina_ultra_light",
+     "nombreRegion": "Arriba de la Bolsa Derecho",
+     "poscTop": 50,
+     "poscLeft": 250
+    },
+    {
+     "idRegion": 450,
+     "vistaNombre": "vista_frente_filipina_ultra_light",
+     "nombreRegion": "Pecho",
+     "poscTop": 50,
+     "poscLeft": 300
+    }
+   ],
+   "espalda": [
+    {
+     "idRegion": 426,
+     "vistaNombre": "vista_espalda_filipina_ultra_light",
+     "nombreRegion": "Espalda Abajo",
+     "poscTop": 230,
+     "poscLeft": 315
+    },
+    {
+     "idRegion": 444,
+     "vistaNombre": "vista_espalda_filipina_ultra_light",
+     "nombreRegion": "Bata",
+     "poscTop": 15,
+     "poscLeft": 315
+    },
+    {
+     "idRegion": 445,
+     "vistaNombre": "vista_espalda_filipina_ultra_light",
+     "nombreRegion": "Bajo de la Bata Espalda",
+     "poscTop": 70,
+     "poscLeft": 315
+    }
+   ],
+   "lateral": [],
+   "tiposPrenda": [
+    "74"
+   ]
+  },
+  {
+   "idClase": "PT_RESTAUR",
+   "modelo": "filipina_mahi",
+   "frente": [
+    {
+     "idRegion": 427,
+     "vistaNombre": "vista_frente_filipina_mahi",
+     "nombreRegion": "Frente Derecho",
+     "poscTop": 60,
+     "poscLeft": 260
+    },
+    {
+     "idRegion": 428,
+     "vistaNombre": "vista_frente_filipina_mahi",
+     "nombreRegion": "Frente Izquierdo",
+     "poscTop": 60,
+     "poscLeft": 370
+    },
+    {
+     "idRegion": 429,
+     "vistaNombre": "vista_frente_filipina_mahi",
+     "nombreRegion": "Pecho",
+     "poscTop": 60,
+     "poscLeft": 315
+    },
+    {
+     "idRegion": 430,
+     "vistaNombre": "vista_frente_filipina_mahi",
+     "nombreRegion": "Manga Derecha",
+     "poscTop": 50,
+     "poscLeft": 200
+    },
+    {
+     "idRegion": 431,
+     "vistaNombre": "vista_frente_filipina_mahi",
+     "nombreRegion": "Manga Izquierda",
+     "poscTop": 50,
+     "poscLeft": 430
+    },
+    {
+     "idRegion": 432,
+     "vistaNombre": "vista_frente_filipina_mahi",
+     "nombreRegion": "Cuello Derecho",
+     "poscTop": 15,
+     "poscLeft": 290
+    },
+    {
+     "idRegion": 433,
+     "vistaNombre": "vista_frente_filipina_mahi",
+     "nombreRegion": "Cuello Izquierdo",
+     "poscTop": 15,
+     "poscLeft": 330
+    }
+   ],
+   "espalda": [
+    {
+     "idRegion": 434,
+     "vistaNombre": "vista_espalda_filipina_mahi",
+     "nombreRegion": "Bata",
+     "poscTop": 35,
+     "poscLeft": 310
+    },
+    {
+     "idRegion": 435,
+     "vistaNombre": "vista_espalda_filipina_mahi",
+     "nombreRegion": "Espalda",
+     "poscTop": 90,
+     "poscLeft": 310
+    },
+    {
+     "idRegion": 436,
+     "vistaNombre": "vista_espalda_filipina_mahi",
+     "nombreRegion": "Inferior Centro",
+     "poscTop": 250,
+     "poscLeft": 310
+    }
+   ],
+   "lateral": [],
+   "tiposPrenda": [
+    "75"
+   ]
+  },
+  {
+   "idClase": "PT_HOSPITA",
+   "modelo": "quirur_jogger",
+   "frente": [
+    {
+     "idRegion": 451,
+     "vistaNombre": "vista_frente_quirur_jogger",
+     "nombreRegion": "Manga Izquierda",
+     "poscTop": 60,
+     "poscLeft": 420
+    },
+    {
+     "idRegion": 452,
+     "vistaNombre": "vista_frente_quirur_jogger",
+     "nombreRegion": "Manga Derecha",
+     "poscTop": 60,
+     "poscLeft": 200
+    },
+    {
+     "idRegion": 453,
+     "vistaNombre": "vista_frente_quirur_jogger",
+     "nombreRegion": "Bolsa Izquierdo",
+     "poscTop": 110,
+     "poscLeft": 356
+    },
+    {
+     "idRegion": 454,
+     "vistaNombre": "vista_frente_quirur_jogger",
+     "nombreRegion": "Arriba de la Bolsa Izquierdo",
+     "poscTop": 60,
+     "poscLeft": 356
+    },
+    {
+     "idRegion": 455,
+     "vistaNombre": "vista_frente_quirur_jogger",
+     "nombreRegion": "Arriba de la Bolsa Derecho",
+     "poscTop": 60,
+     "poscLeft": 265
+    }
+   ],
+   "espalda": [
+    {
+     "idRegion": 456,
+     "vistaNombre": "vista_espalda_quirur_jogger",
+     "nombreRegion": "Bata",
+     "poscTop": 30,
+     "poscLeft": 310
+    }
+   ],
+   "lateral": [],
+   "tiposPrenda": [
+    "76"
+   ]
+  },
+  {
+   "idClase": "PT_RESTAUR",
+   "modelo": "filipina_paris",
+   "frente": [
+    {
+     "idRegion": 457,
+     "vistaNombre": "vista_frente_filipina_paris",
+     "nombreRegion": "Cuello Izquierdo",
+     "poscTop": 25,
+     "poscLeft": 325
+    },
+    {
+     "idRegion": 458,
+     "vistaNombre": "vista_frente_filipina_paris",
+     "nombreRegion": "Cuello Derecho",
+     "poscTop": 26,
+     "poscLeft": 293
+    },
+    {
+     "idRegion": 459,
+     "vistaNombre": "vista_frente_filipina_paris",
+     "nombreRegion": "Manga Izquierda",
+     "poscTop": 45,
+     "poscLeft": 423
+    },
+    {
+     "idRegion": 460,
+     "vistaNombre": "vista_frente_filipina_paris",
+     "nombreRegion": "Manga Derecha",
+     "poscTop": 45,
+     "poscLeft": 195
+    },
+    {
+     "idRegion": 461,
+     "vistaNombre": "vista_frente_filipina_paris",
+     "nombreRegion": "Arriba de la Bolsa Derecho",
+     "poscTop": 70,
+     "poscLeft": 280
+    },
+    {
+     "idRegion": 462,
+     "vistaNombre": "vista_frente_filipina_paris",
+     "nombreRegion": "Bolsa Derecho",
+     "poscTop": 110,
+     "poscLeft": 280
+    },
+    {
+     "idRegion": 518,
+     "vistaNombre": "vista_frente_filipina_paris",
+     "nombreRegion": "Lado Izquierdo",
+     "poscTop": 70,
+     "poscLeft": 365
+    }
+   ],
+   "espalda": [
+    {
+     "idRegion": 463,
+     "vistaNombre": "vista_espalda_filipina_paris",
+     "nombreRegion": "Bata",
+     "poscTop": 40,
+     "poscLeft": 310
+    },
+    {
+     "idRegion": 464,
+     "vistaNombre": "vista_espalda_filipina_paris",
+     "nombreRegion": "Bajo de la Bata Espalda",
+     "poscTop": 95,
+     "poscLeft": 310
+    }
+   ],
+   "lateral": [],
+   "tiposPrenda": [
+    "77"
+   ]
+  },
+  {
+   "idClase": "PT_RESTAUR",
+   "modelo": "filipina_basica_dama",
+   "frente": [
+    {
+     "idRegion": 465,
+     "vistaNombre": "vista_frente_filipina_basica_dama",
+     "nombreRegion": "Cuello Izquierdo",
+     "poscTop": 25,
+     "poscLeft": 325
+    },
+    {
+     "idRegion": 466,
+     "vistaNombre": "vista_frente_filipina_basica_dama",
+     "nombreRegion": "Cuello Derecho",
+     "poscTop": 25,
+     "poscLeft": 295
+    },
+    {
+     "idRegion": 467,
+     "vistaNombre": "vista_frente_filipina_basica_dama",
+     "nombreRegion": "Manga Izquierda",
+     "poscTop": 40,
+     "poscLeft": 420
+    },
+    {
+     "idRegion": 468,
+     "vistaNombre": "vista_frente_filipina_basica_dama",
+     "nombreRegion": "Manga Derecha",
+     "poscTop": 40,
+     "poscLeft": 210
+    },
+    {
+     "idRegion": 469,
+     "vistaNombre": "vista_frente_filipina_basica_dama",
+     "nombreRegion": "Arriba de la Bolsa Izquierdo",
+     "poscTop": 70,
+     "poscLeft": 365
+    },
+    {
+     "idRegion": 470,
+     "vistaNombre": "vista_frente_filipina_basica_dama",
+     "nombreRegion": "Bolsa Derecho",
+     "poscTop": 115,
+     "poscLeft": 255
+    },
+    {
+     "idRegion": 471,
+     "vistaNombre": "vista_frente_filipina_basica_dama",
+     "nombreRegion": "Arriba de la Bolsa Derecho",
+     "poscTop": 70,
+     "poscLeft": 255
+    },
+    {
+     "idRegion": 484,
+     "vistaNombre": "vista_frente_filipina_basica_dama",
+     "nombreRegion": "Pecho",
+     "poscTop": 70,
+     "poscLeft": 310
+    }
+   ],
+   "espalda": [
+    {
+     "idRegion": 472,
+     "vistaNombre": "vista_espalda_filipina_basica_dama",
+     "nombreRegion": "Bata",
+     "poscTop": 25,
+     "poscLeft": 310
+    },
+    {
+     "idRegion": 473,
+     "vistaNombre": "vista_espalda_filipina_basica_dama",
+     "nombreRegion": "Bajo de la Bata Espalda",
+     "poscTop": 80,
+     "poscLeft": 310
+    }
+   ],
+   "lateral": [],
+   "tiposPrenda": [
+    "78"
+   ]
+  },
+  {
+   "idClase": "PT_RESTAUR",
+   "modelo": "filipina_lady",
+   "frente": [
+    {
+     "idRegion": 475,
+     "vistaNombre": "vista_frente_filipina_lady",
+     "nombreRegion": "Cuello Izquierdo",
+     "poscTop": 15,
+     "poscLeft": 335
+    },
+    {
+     "idRegion": 476,
+     "vistaNombre": "vista_frente_filipina_lady",
+     "nombreRegion": "Cuello Derecho",
+     "poscTop": 15,
+     "poscLeft": 295
+    },
+    {
+     "idRegion": 477,
+     "vistaNombre": "vista_frente_filipina_lady",
+     "nombreRegion": "Manga Izquierda",
+     "poscTop": 50,
+     "poscLeft": 400
+    },
+    {
+     "idRegion": 478,
+     "vistaNombre": "vista_frente_filipina_lady",
+     "nombreRegion": "Manga Derecha",
+     "poscTop": 50,
+     "poscLeft": 225
+    },
+    {
+     "idRegion": 479,
+     "vistaNombre": "vista_frente_filipina_lady",
+     "nombreRegion": "Arriba de la Bolsa Izquierdo",
+     "poscTop": 65,
+     "poscLeft": 365
+    },
+    {
+     "idRegion": 480,
+     "vistaNombre": "vista_frente_filipina_lady",
+     "nombreRegion": "Arriba de la Bolsa Derecho",
+     "poscTop": 65,
+     "poscLeft": 260
+    },
+    {
+     "idRegion": 483,
+     "vistaNombre": "vista_frente_filipina_lady",
+     "nombreRegion": "Pecho",
+     "poscTop": 65,
+     "poscLeft": 317
+    }
+   ],
+   "espalda": [
+    {
+     "idRegion": 481,
+     "vistaNombre": "vista_espalda_filipina_lady",
+     "nombreRegion": "Bata",
+     "poscTop": 35,
+     "poscLeft": 295
+    },
+    {
+     "idRegion": 482,
+     "vistaNombre": "vista_espalda_filipina_lady",
+     "nombreRegion": "Bajo de la Bata Espalda",
+     "poscTop": 95,
+     "poscLeft": 295
+    }
+   ],
+   "lateral": [],
+   "tiposPrenda": [
+    "79"
+   ]
+  },
+  {
+   "idClase": "PT_CAMISA",
+   "modelo": "guayabera",
+   "frente": [
+    {
+     "idRegion": 496,
+     "vistaNombre": "vista_frente_guayabera",
+     "nombreRegion": "Cuello Izquierdo",
+     "poscTop": 22,
+     "poscLeft": 326
+    },
+    {
+     "idRegion": 497,
+     "vistaNombre": "vista_frente_guayabera",
+     "nombreRegion": "Cuello Derecho",
+     "poscTop": 22,
+     "poscLeft": 290
+    },
+    {
+     "idRegion": 498,
+     "vistaNombre": "vista_frente_guayabera",
+     "nombreRegion": "Manga Izquierda",
+     "poscTop": 70,
+     "poscLeft": 415
+    },
+    {
+     "idRegion": 499,
+     "vistaNombre": "vista_frente_guayabera",
+     "nombreRegion": "Manga Derecha",
+     "poscTop": 70,
+     "poscLeft": 200
+    },
+    {
+     "idRegion": 500,
+     "vistaNombre": "vista_frente_guayabera",
+     "nombreRegion": "Arriba de la Bolsa Izquierdo",
+     "poscTop": 70,
+     "poscLeft": 354
+    },
+    {
+     "idRegion": 501,
+     "vistaNombre": "vista_frente_guayabera",
+     "nombreRegion": "Arriba de la Bolsa Derecho",
+     "poscTop": 70,
+     "poscLeft": 261
+    }
+   ],
+   "espalda": [
+    {
+     "idRegion": 502,
+     "vistaNombre": "vista_espalda_guayabera",
+     "nombreRegion": "Cuello espalda",
+     "poscTop": -2,
+     "poscLeft": 308
+    },
+    {
+     "idRegion": 503,
+     "vistaNombre": "vista_espalda_guayabera",
+     "nombreRegion": "Bata",
+     "poscTop": 30,
+     "poscLeft": 308
+    },
+    {
+     "idRegion": 504,
+     "vistaNombre": "vista_espalda_guayabera",
+     "nombreRegion": "Bajo de la Bata Espalda",
+     "poscTop": 90,
+     "poscLeft": 308
+    }
+   ],
+   "lateral": [],
+   "tiposPrenda": [
+    "81"
+   ]
+  },
+  {
+   "idClase": "PT_CHAMARR",
+   "modelo": "polar_combinada",
+   "frente": [
+    {
+     "idRegion": 505,
+     "vistaNombre": "vista_frente_polar_combinada",
+     "nombreRegion": "Manga Izquierda",
+     "poscTop": 70,
+     "poscLeft": 400
+    },
+    {
+     "idRegion": 506,
+     "vistaNombre": "vista_frente_polar_combinada",
+     "nombreRegion": "Manga Derecha",
+     "poscTop": 70,
+     "poscLeft": 220
+    },
+    {
+     "idRegion": 507,
+     "vistaNombre": "vista_frente_polar_combinada",
+     "nombreRegion": "Lado Izquierdo",
+     "poscTop": 70,
+     "poscLeft": 345
+    },
+    {
+     "idRegion": 508,
+     "vistaNombre": "vista_frente_polar_combinada",
+     "nombreRegion": "Lado Derecho",
+     "poscTop": 70,
+     "poscLeft": 275
+    },
+    {
+     "idRegion": 748,
+     "vistaNombre": "vista_frente_polar_combinada",
+     "nombreRegion": "Bolsa Derecho",
+     "poscTop": 200,
+     "poscLeft": 260
+    },
+    {
+     "idRegion": 749,
+     "vistaNombre": "vista_frente_polar_combinada",
+     "nombreRegion": "Bolsa Izquierdo",
+     "poscTop": 200,
+     "poscLeft": 360
+    }
+   ],
+   "espalda": [
+    {
+     "idRegion": 509,
+     "vistaNombre": "vista_espalda_polar_combinada",
+     "nombreRegion": "Espalda",
+     "poscTop": 50,
+     "poscLeft": 308
+    }
+   ],
+   "lateral": [],
+   "tiposPrenda": [
+    "33"
+   ]
+  },
+  {
+   "idClase": "PT_BLUSA",
+   "modelo": "pescador",
+   "frente": [
+    {
+     "idRegion": 510,
+     "vistaNombre": "vista_frente_pescador",
+     "nombreRegion": "Manga Izquierda",
+     "poscTop": 85,
+     "poscLeft": 405
+    },
+    {
+     "idRegion": 511,
+     "vistaNombre": "vista_frente_pescador",
+     "nombreRegion": "Manga Derecha",
+     "poscTop": 85,
+     "poscLeft": 215
+    },
+    {
+     "idRegion": 512,
+     "vistaNombre": "vista_frente_pescador",
+     "nombreRegion": "Lado Izquierdo",
+     "poscTop": 60,
+     "poscLeft": 351
+    },
+    {
+     "idRegion": 513,
+     "vistaNombre": "vista_frente_pescador",
+     "nombreRegion": "Lado Derecho",
+     "poscTop": 60,
+     "poscLeft": 273
+    },
+    {
+     "idRegion": 514,
+     "vistaNombre": "vista_frente_pescador",
+     "nombreRegion": "Cuello Lado Izquierdo",
+     "poscTop": 20,
+     "poscLeft": 328
+    },
+    {
+     "idRegion": 515,
+     "vistaNombre": "vista_frente_pescador",
+     "nombreRegion": "Cuello Lado Derecho",
+     "poscTop": 20,
+     "poscLeft": 290
+    },
+    {
+     "idRegion": 752,
+     "vistaNombre": "vista_frente_pescador",
+     "nombreRegion": "Puño Izquierdo",
+     "poscTop": 260,
+     "poscLeft": 415
+    },
+    {
+     "idRegion": 753,
+     "vistaNombre": "vista_frente_pescador",
+     "nombreRegion": "Puño Derecho",
+     "poscTop": 260,
+     "poscLeft": 205
+    }
+   ],
+   "espalda": [
+    {
+     "idRegion": 516,
+     "vistaNombre": "vista_espalda_pescador",
+     "nombreRegion": "Bata",
+     "poscTop": 60,
+     "poscLeft": 310
+    },
+    {
+     "idRegion": 517,
+     "vistaNombre": "vista_espalda_pescador",
+     "nombreRegion": "Inferior Centro",
+     "poscTop": 190,
+     "poscLeft": 310
+    },
+    {
+     "idRegion": 751,
+     "vistaNombre": "vista_espalda_pescador",
+     "nombreRegion": "Cuello",
+     "poscTop": 2,
+     "poscLeft": 310
+    }
+   ],
+   "lateral": [],
+   "tiposPrenda": [
+    "82"
+   ]
+  },
+  {
+   "idClase": "PT_PLAYERA",
+   "modelo": "polo_prime_cab",
+   "frente": [
+    {
+     "idRegion": 519,
+     "vistaNombre": "vista_frente_polo_prime_cab",
+     "nombreRegion": "Lado Derecho",
+     "poscTop": 60,
+     "poscLeft": 270
+    },
+    {
+     "idRegion": 520,
+     "vistaNombre": "vista_frente_polo_prime_cab",
+     "nombreRegion": "Lado Izquierdo",
+     "poscTop": 60,
+     "poscLeft": 340
+    },
+    {
+     "idRegion": 521,
+     "vistaNombre": "vista_frente_polo_prime_cab",
+     "nombreRegion": "Manga Derecha",
+     "poscTop": 75,
+     "poscLeft": 210
+    },
+    {
+     "idRegion": 522,
+     "vistaNombre": "vista_frente_polo_prime_cab",
+     "nombreRegion": "Manga Izquierda",
+     "poscTop": 75,
+     "poscLeft": 405
+    },
+    {
+     "idRegion": 523,
+     "vistaNombre": "vista_frente_polo_prime_cab",
+     "nombreRegion": "Cuello Derecho",
+     "poscTop": 15,
+     "poscLeft": 280
+    },
+    {
+     "idRegion": 524,
+     "vistaNombre": "vista_frente_polo_prime_cab",
+     "nombreRegion": "Cuello Izquierdo",
+     "poscTop": 15,
+     "poscLeft": 332
+    },
+    {
+     "idRegion": 578,
+     "vistaNombre": "vista_frente_polo_prime_cab",
+     "nombreRegion": "Inferior Izquiero Frente",
+     "poscTop": 250,
+     "poscLeft": 355
+    },
+    {
+     "idRegion": 579,
+     "vistaNombre": "vista_frente_polo_prime_cab",
+     "nombreRegion": "Inferior Derecho Frente",
+     "poscTop": 250,
+     "poscLeft": 265
+    },
+    {
+     "idRegion": 768,
+     "vistaNombre": "vista_frente_polo_prime_cab",
+     "nombreRegion": "Pecho",
+     "poscTop": 95,
+     "poscLeft": 310
+    }
+   ],
+   "espalda": [
+    {
+     "idRegion": 525,
+     "vistaNombre": "vista_espalda_polo_prime_cab",
+     "nombreRegion": "Cuello Espalda",
+     "poscTop": 0,
+     "poscLeft": 310
+    },
+    {
+     "idRegion": 526,
+     "vistaNombre": "vista_espalda_polo_prime_cab",
+     "nombreRegion": "Bata",
+     "poscTop": 40,
+     "poscLeft": 310
+    },
+    {
+     "idRegion": 527,
+     "vistaNombre": "vista_espalda_polo_prime_cab",
+     "nombreRegion": "Bajo de la Bata",
+     "poscTop": 90,
+     "poscLeft": 310
+    }
+   ],
+   "lateral": [],
+   "tiposPrenda": [
+    "83"
+   ]
+  },
+  {
+   "idClase": "PT_PLAYERA",
+   "modelo": "polo_prime_dama",
+   "frente": [
+    {
+     "idRegion": 528,
+     "vistaNombre": "vista_frente_polo_prime_dama",
+     "nombreRegion": "Lado Derecho",
+     "poscTop": 60,
+     "poscLeft": 275
+    },
+    {
+     "idRegion": 529,
+     "vistaNombre": "vista_frente_polo_prime_dama",
+     "nombreRegion": "Lado Izquierdo",
+     "poscTop": 60,
+     "poscLeft": 340
+    },
+    {
+     "idRegion": 530,
+     "vistaNombre": "vista_frente_polo_prime_dama",
+     "nombreRegion": "Manga Derecha",
+     "poscTop": 70,
+     "poscLeft": 215
+    },
+    {
+     "idRegion": 531,
+     "vistaNombre": "vista_frente_polo_prime_dama",
+     "nombreRegion": "Manga Izquierda",
+     "poscTop": 70,
+     "poscLeft": 400
+    },
+    {
+     "idRegion": 532,
+     "vistaNombre": "vista_frente_polo_prime_dama",
+     "nombreRegion": "Cuello Derecho",
+     "poscTop": 15,
+     "poscLeft": 275
+    },
+    {
+     "idRegion": 533,
+     "vistaNombre": "vista_frente_polo_prime_dama",
+     "nombreRegion": "Cuello Izquierdo",
+     "poscTop": 15,
+     "poscLeft": 337
+    },
+    {
+     "idRegion": 580,
+     "vistaNombre": "vista_frente_polo_prime_dama",
+     "nombreRegion": "Inferior Izquiero Frente",
+     "poscTop": 250,
+     "poscLeft": 355
+    },
+    {
+     "idRegion": 581,
+     "vistaNombre": "vista_frente_polo_prime_dama",
+     "nombreRegion": "Inferior Derecho Frente",
+     "poscTop": 250,
+     "poscLeft": 265
+    },
+    {
+     "idRegion": 767,
+     "vistaNombre": "vista_frente_polo_prime_dama",
+     "nombreRegion": "Pecho",
+     "poscTop": 100,
+     "poscLeft": 310
+    }
+   ],
+   "espalda": [
+    {
+     "idRegion": 534,
+     "vistaNombre": "vista_espalda_polo_prime_dama",
+     "nombreRegion": "Cuello Espalda",
+     "poscTop": 8,
+     "poscLeft": 310
+    },
+    {
+     "idRegion": 535,
+     "vistaNombre": "vista_espalda_polo_prime_dama",
+     "nombreRegion": "Bata",
+     "poscTop": 48,
+     "poscLeft": 310
+    },
+    {
+     "idRegion": 536,
+     "vistaNombre": "vista_espalda_polo_prime_dama",
+     "nombreRegion": "Bajo de la Bata",
+     "poscTop": 98,
+     "poscLeft": 310
+    }
+   ],
+   "lateral": [],
+   "tiposPrenda": [
+    "84"
+   ]
+  },
+  {
+   "idClase": "PT_CONCEPT",
+   "modelo": "pin",
+   "frente": [
+    {
+     "idRegion": 537,
+     "vistaNombre": "vista_frente_pin",
+     "nombreRegion": "Centro",
+     "poscTop": 130,
+     "poscLeft": 310
+    }
+   ],
+   "espalda": [],
+   "lateral": [],
+   "tiposPrenda": [
+    "85"
+   ]
+  },
+  {
+   "idClase": "PT_HOSPITA",
+   "modelo": "quirurgico_basic_dama",
+   "frente": [
+    {
+     "idRegion": 538,
+     "vistaNombre": "vista_frente_quirurgico_basic_dama",
+     "nombreRegion": "Lado Izquierdo",
+     "poscTop": 10,
+     "poscLeft": 330
+    },
+    {
+     "idRegion": 539,
+     "vistaNombre": "vista_frente_quirurgico_basic_dama",
+     "nombreRegion": "Lado Derecho",
+     "poscTop": 10,
+     "poscLeft": 290
+    },
+    {
+     "idRegion": 540,
+     "vistaNombre": "vista_frente_quirurgico_basic_dama",
+     "nombreRegion": "Manga Izquierda",
+     "poscTop": 20,
+     "poscLeft": 355
+    },
+    {
+     "idRegion": 541,
+     "vistaNombre": "vista_frente_quirurgico_basic_dama",
+     "nombreRegion": "Manga Derecha",
+     "poscTop": 20,
+     "poscLeft": 265
+    },
+    {
+     "idRegion": 542,
+     "vistaNombre": "vista_frente_quirurgico_basic_dama",
+     "nombreRegion": "Bolsa Izquierda",
+     "poscTop": 30,
+     "poscLeft": 330
+    },
+    {
+     "idRegion": 543,
+     "vistaNombre": "vista_frente_quirurgico_basic_dama",
+     "nombreRegion": "Bolsa Derecha",
+     "poscTop": 30,
+     "poscLeft": 290
+    },
+    {
+     "idRegion": 544,
+     "vistaNombre": "vista_frente_quirurgico_basic_dama",
+     "nombreRegion": "Pecho Centro",
+     "poscTop": 25,
+     "poscLeft": 310
+    },
+    {
+     "idRegion": 545,
+     "vistaNombre": "vista_frente_quirurgico_basic_dama",
+     "nombreRegion": "Inferior Derecho",
+     "poscTop": 100,
+     "poscLeft": 290
+    },
+    {
+     "idRegion": 546,
+     "vistaNombre": "vista_frente_quirurgico_basic_dama",
+     "nombreRegion": "Inferior Izquierdo",
+     "poscTop": 100,
+     "poscLeft": 330
+    },
+    {
+     "idRegion": 561,
+     "vistaNombre": "vista_frente_quirurgico_basic_dama",
+     "nombreRegion": "Pantalon Lado Derecho",
+     "poscTop": 125,
+     "poscLeft": 285
+    },
+    {
+     "idRegion": 562,
+     "vistaNombre": "vista_frente_quirurgico_basic_dama",
+     "nombreRegion": "Pantalon Lado Izquierdo",
+     "poscTop": 125,
+     "poscLeft": 340
+    },
+    {
+     "idRegion": 563,
+     "vistaNombre": "vista_frente_quirurgico_basic_dama",
+     "nombreRegion": "Pantalon Costado Izquierdo",
+     "poscTop": 180,
+     "poscLeft": 340
+    },
+    {
+     "idRegion": 564,
+     "vistaNombre": "vista_frente_quirurgico_basic_dama",
+     "nombreRegion": "Pantalon Costado Derecho",
+     "poscTop": 180,
+     "poscLeft": 280
+    },
+    {
+     "idRegion": 565,
+     "vistaNombre": "vista_frente_quirurgico_basic_dama",
+     "nombreRegion": "Pantalon Bajo la Bolsa Derecho",
+     "poscTop": 150,
+     "poscLeft": 290
+    }
+   ],
+   "espalda": [
+    {
+     "idRegion": 547,
+     "vistaNombre": "vista_espalda_quirurgico_basic_dama",
+     "nombreRegion": "Bata",
+     "poscTop": 0,
+     "poscLeft": 310
+    },
+    {
+     "idRegion": 566,
+     "vistaNombre": "vista_espalda_quirurgico_basic_dama",
+     "nombreRegion": "Pantalon Bolsa Derecho",
+     "poscTop": 120,
+     "poscLeft": 335
+    },
+    {
+     "idRegion": 567,
+     "vistaNombre": "vista_espalda_quirurgico_basic_dama",
+     "nombreRegion": "Pantalon Bolsa Izquierdo",
+     "poscTop": 115,
+     "poscLeft": 285
+    }
+   ],
+   "lateral": [],
+   "tiposPrenda": [
+    "86"
+   ]
+  },
+  {
+   "idClase": "PT_HOSPITA",
+   "modelo": "bata_larga_doctora",
+   "frente": [
+    {
+     "idRegion": 548,
+     "vistaNombre": "vista_frente_bata_larga_doctora",
+     "nombreRegion": "Lado Izquierdo",
+     "poscTop": 50,
+     "poscLeft": 360
+    },
+    {
+     "idRegion": 549,
+     "vistaNombre": "vista_frente_bata_larga_doctora",
+     "nombreRegion": "Lado Derecho",
+     "poscTop": 50,
+     "poscLeft": 280
+    },
+    {
+     "idRegion": 550,
+     "vistaNombre": "vista_frente_bata_larga_doctora",
+     "nombreRegion": "Manga Izquierda",
+     "poscTop": 60,
+     "poscLeft": 383
+    },
+    {
+     "idRegion": 551,
+     "vistaNombre": "vista_frente_bata_larga_doctora",
+     "nombreRegion": "Manga Derecha",
+     "poscTop": 60,
+     "poscLeft": 246
+    },
+    {
+     "idRegion": 552,
+     "vistaNombre": "vista_frente_bata_larga_doctora",
+     "nombreRegion": "Cuello Izquierdo",
+     "poscTop": 20,
+     "poscLeft": 345
+    },
+    {
+     "idRegion": 553,
+     "vistaNombre": "vista_frente_bata_larga_doctora",
+     "nombreRegion": "Cuello Derecho",
+     "poscTop": 20,
+     "poscLeft": 285
+    },
+    {
+     "idRegion": 554,
+     "vistaNombre": "vista_frente_bata_larga_doctora",
+     "nombreRegion": "Bolsa Izquierdo",
+     "poscTop": 85,
+     "poscLeft": 347
+    },
+    {
+     "idRegion": 558,
+     "vistaNombre": "vista_frente_bata_larga_doctora",
+     "nombreRegion": "Bolsa Abajo Izquierdo",
+     "poscTop": 210,
+     "poscLeft": 348
+    },
+    {
+     "idRegion": 559,
+     "vistaNombre": "vista_frente_bata_larga_doctora",
+     "nombreRegion": "Bolsa Abajo Derecho",
+     "poscTop": 210,
+     "poscLeft": 280
+    },
+    {
+     "idRegion": 701,
+     "vistaNombre": "vista_frente_bata_larga_doctora",
+     "nombreRegion": "Puño Izquierdo",
+     "poscTop": 220,
+     "poscLeft": 390
+    },
+    {
+     "idRegion": 702,
+     "vistaNombre": "vista_frente_bata_larga_doctora",
+     "nombreRegion": "Puño Derecho",
+     "poscTop": 220,
+     "poscLeft": 230
+    }
+   ],
+   "espalda": [
+    {
+     "idRegion": 555,
+     "vistaNombre": "vista_espalda_bata_larga_doctora",
+     "nombreRegion": "Cuello espalda",
+     "poscTop": -3,
+     "poscLeft": 345
+    },
+    {
+     "idRegion": 556,
+     "vistaNombre": "vista_espalda_bata_larga_doctora",
+     "nombreRegion": "Bata",
+     "poscTop": 30,
+     "poscLeft": 355
+    },
+    {
+     "idRegion": 557,
+     "vistaNombre": "vista_espalda_bata_larga_doctora",
+     "nombreRegion": "Abajo de la Bata",
+     "poscTop": 70,
+     "poscLeft": 360
+    }
+   ],
+   "lateral": [],
+   "tiposPrenda": [
+    "87"
+   ]
+  },
+  {
+   "idClase": "PT_RESTAUR",
+   "modelo": "chaleco_mesero",
+   "frente": [
+    {
+     "idRegion": 584,
+     "vistaNombre": "vista_frente_chaleco_mesero",
+     "nombreRegion": "Lado Izquierdo",
+     "poscTop": 60,
+     "poscLeft": 370
+    },
+    {
+     "idRegion": 585,
+     "vistaNombre": "vista_frente_chaleco_mesero",
+     "nombreRegion": "Lado Derecho",
+     "poscTop": 60,
+     "poscLeft": 260
+    }
+   ],
+   "espalda": [
+    {
+     "idRegion": 586,
+     "vistaNombre": "vista_espalda_chaleco_mesero",
+     "nombreRegion": "Espalda",
+     "poscTop": 60,
+     "poscLeft": 305
+    }
+   ],
+   "lateral": [],
+   "tiposPrenda": [
+    "88"
+   ]
+  },
+  {
+   "idClase": "PT_RESTAUR",
+   "modelo": "filipina_mc",
+   "frente": [
+    {
+     "idRegion": 587,
+     "vistaNombre": "vista_frente_filipina_mc",
+     "nombreRegion": "Cuello Izquierdo",
+     "poscTop": 45,
+     "poscLeft": 320
+    },
+    {
+     "idRegion": 588,
+     "vistaNombre": "vista_frente_filipina_mc",
+     "nombreRegion": "Cuello Derecho",
+     "poscTop": 45,
+     "poscLeft": 280
+    },
+    {
+     "idRegion": 589,
+     "vistaNombre": "vista_frente_filipina_mc",
+     "nombreRegion": "Manga Izquierda",
+     "poscTop": 70,
+     "poscLeft": 380
+    },
+    {
+     "idRegion": 590,
+     "vistaNombre": "vista_frente_filipina_mc",
+     "nombreRegion": "Manga Derecha",
+     "poscTop": 70,
+     "poscLeft": 235
+    },
+    {
+     "idRegion": 591,
+     "vistaNombre": "vista_frente_filipina_mc",
+     "nombreRegion": "Arriba de la Bolsa Izquierdo",
+     "poscTop": 75,
+     "poscLeft": 345
+    },
+    {
+     "idRegion": 592,
+     "vistaNombre": "vista_frente_filipina_mc",
+     "nombreRegion": "Bolsa Derecho",
+     "poscTop": 110,
+     "poscLeft": 255
+    },
+    {
+     "idRegion": 593,
+     "vistaNombre": "vista_frente_filipina_mc",
+     "nombreRegion": "Arriba de la Bolsa Derecho",
+     "poscTop": 75,
+     "poscLeft": 260
+    },
+    {
+     "idRegion": 594,
+     "vistaNombre": "vista_frente_filipina_mc",
+     "nombreRegion": "Pecho",
+     "poscTop": 85,
+     "poscLeft": 300
+    }
+   ],
+   "espalda": [
+    {
+     "idRegion": 595,
+     "vistaNombre": "vista_espalda_filipina_mc",
+     "nombreRegion": "Espalda Abajo",
+     "poscTop": 230,
+     "poscLeft": 285
+    },
+    {
+     "idRegion": 596,
+     "vistaNombre": "vista_espalda_filipina_mc",
+     "nombreRegion": "Bata",
+     "poscTop": 15,
+     "poscLeft": 285
+    },
+    {
+     "idRegion": 597,
+     "vistaNombre": "vista_espalda_filipina_mc",
+     "nombreRegion": "Bajo de la Bata Espalda",
+     "poscTop": 70,
+     "poscLeft": 285
+    }
+   ],
+   "lateral": [],
+   "tiposPrenda": [
+    "89"
+   ]
+  },
+  {
+   "idClase": "PT_RESTAUR",
+   "modelo": "mandil_mesero",
+   "frente": [
+    {
+     "idRegion": 598,
+     "vistaNombre": "vista_frente_mandil_mesero",
+     "nombreRegion": "Arriba de la Bolsa Izquierdo",
+     "poscTop": 125,
+     "poscLeft": 335
+    },
+    {
+     "idRegion": 599,
+     "vistaNombre": "vista_frente_mandil_mesero",
+     "nombreRegion": "Arriba de la Bolsa Derecho",
+     "poscTop": 125,
+     "poscLeft": 280
+    },
+    {
+     "idRegion": 600,
+     "vistaNombre": "vista_frente_mandil_mesero",
+     "nombreRegion": "Bastilla Superior",
+     "poscTop": 36,
+     "poscLeft": 308
+    },
+    {
+     "idRegion": 601,
+     "vistaNombre": "vista_frente_mandil_mesero",
+     "nombreRegion": "Bajo de la Bolsa Izquierdo",
+     "poscTop": 230,
+     "poscLeft": 345
+    },
+    {
+     "idRegion": 602,
+     "vistaNombre": "vista_frente_mandil_mesero",
+     "nombreRegion": "Bajo de la Bolsa Derecho",
+     "poscTop": 230,
+     "poscLeft": 270
+    },
+    {
+     "idRegion": 603,
+     "vistaNombre": "vista_frente_mandil_mesero",
+     "nombreRegion": "Bajo de la Bolsa Centrado",
+     "poscTop": 230,
+     "poscLeft": 308
+    },
+    {
+     "idRegion": 604,
+     "vistaNombre": "vista_frente_mandil_mesero",
+     "nombreRegion": "Pecho",
+     "poscTop": 75,
+     "poscLeft": 308
+    }
+   ],
+   "espalda": [],
+   "lateral": [],
+   "tiposPrenda": [
+    "90"
+   ]
+  },
+  {
+   "idClase": "PT_CHAMARR",
+   "modelo": "sudadera",
+   "frente": [
+    {
+     "idRegion": 605,
+     "vistaNombre": "vista_frente_sudadera",
+     "nombreRegion": "Manga Izquierda",
+     "poscTop": 85,
+     "poscLeft": 395
+    },
+    {
+     "idRegion": 606,
+     "vistaNombre": "vista_frente_sudadera",
+     "nombreRegion": "Manga Derecha",
+     "poscTop": 85,
+     "poscLeft": 228
+    },
+    {
+     "idRegion": 607,
+     "vistaNombre": "vista_frente_sudadera",
+     "nombreRegion": "Arriba de la Bolsa Izquierdo",
+     "poscTop": 70,
+     "poscLeft": 345
+    },
+    {
+     "idRegion": 608,
+     "vistaNombre": "vista_frente_sudadera",
+     "nombreRegion": "Arriba de la Bolsa Derecho",
+     "poscTop": 70,
+     "poscLeft": 270
+    },
+    {
+     "idRegion": 740,
+     "vistaNombre": "vista_frente_sudadera",
+     "nombreRegion": "Pecho Centrado",
+     "poscTop": 90,
+     "poscLeft": 310
+    }
+   ],
+   "espalda": [
+    {
+     "idRegion": 609,
+     "vistaNombre": "vista_espalda_sudadera",
+     "nombreRegion": "Bajo de la Bata Espalda",
+     "poscTop": 120,
+     "poscLeft": 305
+    },
+    {
+     "idRegion": 610,
+     "vistaNombre": "vista_espalda_sudadera",
+     "nombreRegion": "Bata",
+     "poscTop": 70,
+     "poscLeft": 305
+    },
+    {
+     "idRegion": 750,
+     "vistaNombre": "vista_espalda_sudadera",
+     "nombreRegion": "Gorro",
+     "poscTop": 45,
+     "poscLeft": 325
+    }
+   ],
+   "lateral": [],
+   "tiposPrenda": [
+    "35"
+   ]
+  },
+  {
+   "idClase": "PT_CHAMARR",
+   "modelo": "rompevientos",
+   "frente": [
+    {
+     "idRegion": 611,
+     "vistaNombre": "vista_frente_rompevientos",
+     "nombreRegion": "Manga Izquierda",
+     "poscTop": 85,
+     "poscLeft": 385
+    },
+    {
+     "idRegion": 612,
+     "vistaNombre": "vista_frente_rompevientos",
+     "nombreRegion": "Manga Derecha",
+     "poscTop": 85,
+     "poscLeft": 237
+    },
+    {
+     "idRegion": 613,
+     "vistaNombre": "vista_frente_rompevientos",
+     "nombreRegion": "Puño Izquierdo",
+     "poscTop": 235,
+     "poscLeft": 388
+    },
+    {
+     "idRegion": 614,
+     "vistaNombre": "vista_frente_rompevientos",
+     "nombreRegion": "Puño Derecho",
+     "poscTop": 235,
+     "poscLeft": 230
+    },
+    {
+     "idRegion": 615,
+     "vistaNombre": "vista_frente_rompevientos",
+     "nombreRegion": "Arriba de la Bolsa Izquierdo",
+     "poscTop": 85,
+     "poscLeft": 345
+    },
+    {
+     "idRegion": 616,
+     "vistaNombre": "vista_frente_rompevientos",
+     "nombreRegion": "Arriba de la Bolsa Derecho",
+     "poscTop": 85,
+     "poscLeft": 270
+    }
+   ],
+   "espalda": [
+    {
+     "idRegion": 617,
+     "vistaNombre": "vista_espalda_rompevientos",
+     "nombreRegion": "Bajo de la Bata Espalda",
+     "poscTop": 100,
+     "poscLeft": 280
+    },
+    {
+     "idRegion": 618,
+     "vistaNombre": "vista_espalda_rompevientos",
+     "nombreRegion": "Bata",
+     "poscTop": 60,
+     "poscLeft": 280
+    }
+   ],
+   "lateral": [],
+   "tiposPrenda": [
+    "34"
+   ]
+  },
+  {
+   "idClase": "PT_PLAYERA",
+   "modelo": "polo_ml",
+   "frente": [
+    {
+     "idRegion": 621,
+     "vistaNombre": "vista_frente_polo_ml",
+     "nombreRegion": "Manga Izquierda",
+     "poscTop": 70,
+     "poscLeft": 380
+    },
+    {
+     "idRegion": 622,
+     "vistaNombre": "vista_frente_polo_ml",
+     "nombreRegion": "Manga Derecha",
+     "poscTop": 70,
+     "poscLeft": 235
+    },
+    {
+     "idRegion": 623,
+     "vistaNombre": "vista_frente_polo_ml",
+     "nombreRegion": "Lado Izquierdo",
+     "poscTop": 80,
+     "poscLeft": 340
+    },
+    {
+     "idRegion": 624,
+     "vistaNombre": "vista_frente_polo_ml",
+     "nombreRegion": "Lado Derecho",
+     "poscTop": 80,
+     "poscLeft": 275
+    },
+    {
+     "idRegion": 769,
+     "vistaNombre": "vista_frente_polo_ml",
+     "nombreRegion": "Cuello Izquierdo",
+     "poscTop": 55,
+     "poscLeft": 327
+    },
+    {
+     "idRegion": 770,
+     "vistaNombre": "vista_frente_polo_ml",
+     "nombreRegion": "Cuello Derecho",
+     "poscTop": 55,
+     "poscLeft": 290
+    },
+    {
+     "idRegion": 837,
+     "vistaNombre": "vista_frente_polo_ml",
+     "nombreRegion": "Pecho",
+     "poscTop": 105,
+     "poscLeft": 305
+    }
+   ],
+   "espalda": [
+    {
+     "idRegion": 625,
+     "vistaNombre": "vista_espalda_polo_ml",
+     "nombreRegion": "Bata",
+     "poscTop": 40,
+     "poscLeft": 310
+    },
+    {
+     "idRegion": 626,
+     "vistaNombre": "vista_espalda_polo_ml",
+     "nombreRegion": "Bajo de la Bata",
+     "poscTop": 90,
+     "poscLeft": 310
+    }
+   ],
+   "lateral": [],
+   "tiposPrenda": [
+    "91"
+   ]
+  },
+  {
+   "idClase": "PT_CHAMARR",
+   "modelo": "chamarra_union_gab",
+   "frente": [
+    {
+     "idRegion": 627,
+     "vistaNombre": "vista_frente_chamarra_union_gab",
+     "nombreRegion": "Manga Izquierda",
+     "poscTop": 80,
+     "poscLeft": 390
+    },
+    {
+     "idRegion": 628,
+     "vistaNombre": "vista_frente_chamarra_union_gab",
+     "nombreRegion": "Manga Derecha",
+     "poscTop": 80,
+     "poscLeft": 235
+    },
+    {
+     "idRegion": 629,
+     "vistaNombre": "vista_frente_chamarra_union_gab",
+     "nombreRegion": "Arriba de la Bolsa Derecho",
+     "poscTop": 70,
+     "poscLeft": 270
+    },
+    {
+     "idRegion": 630,
+     "vistaNombre": "vista_frente_chamarra_union_gab",
+     "nombreRegion": "Arriba de la Bolsa Izquierdo",
+     "poscTop": 70,
+     "poscLeft": 350
+    }
+   ],
+   "espalda": [
+    {
+     "idRegion": 631,
+     "vistaNombre": "vista_espalda_chamarra_union_gab",
+     "nombreRegion": "Bata",
+     "poscTop": 60,
+     "poscLeft": 305
+    },
+    {
+     "idRegion": 632,
+     "vistaNombre": "vista_espalda_chamarra_union_gab",
+     "nombreRegion": "Bajo de la Bata",
+     "poscTop": 110,
+     "poscLeft": 305
+    }
+   ],
+   "lateral": [],
+   "tiposPrenda": [
+    "92"
+   ]
+  },
+  {
+   "idClase": "PT_CAMISA",
+   "modelo": "linea_oro",
+   "frente": [
+    {
+     "idRegion": 635,
+     "vistaNombre": "vista_frente_linea_oro",
+     "nombreRegion": "Manga Izquierda",
+     "poscTop": 90,
+     "poscLeft": 405
+    },
+    {
+     "idRegion": 636,
+     "vistaNombre": "vista_frente_linea_oro",
+     "nombreRegion": "Manga Derecha",
+     "poscTop": 90,
+     "poscLeft": 216
+    },
+    {
+     "idRegion": 637,
+     "vistaNombre": "vista_frente_linea_oro",
+     "nombreRegion": "Cuello Izquierdo",
+     "poscTop": 20,
+     "poscLeft": 326
+    },
+    {
+     "idRegion": 638,
+     "vistaNombre": "vista_frente_linea_oro",
+     "nombreRegion": "Cuello Derecho",
+     "poscTop": 20,
+     "poscLeft": 290
+    },
+    {
+     "idRegion": 639,
+     "vistaNombre": "vista_frente_linea_oro",
+     "nombreRegion": "Arriba de la Bolsa Izquierdo",
+     "poscTop": 70,
+     "poscLeft": 350
+    },
+    {
+     "idRegion": 640,
+     "vistaNombre": "vista_frente_linea_oro",
+     "nombreRegion": "Arriba de la Bolsa Derecho",
+     "poscTop": 70,
+     "poscLeft": 266
+    },
+    {
+     "idRegion": 641,
+     "vistaNombre": "vista_frente_linea_oro",
+     "nombreRegion": "Puño Izquierdo",
+     "poscTop": 270,
+     "poscLeft": 440
+    },
+    {
+     "idRegion": 642,
+     "vistaNombre": "vista_frente_linea_oro",
+     "nombreRegion": "Puño Derecho",
+     "poscTop": 270,
+     "poscLeft": 178
+    },
+    {
+     "idRegion": 643,
+     "vistaNombre": "vista_frente_linea_oro",
+     "nombreRegion": "Bolsa Izquierdo",
+     "poscTop": 115,
+     "poscLeft": 354
+    },
+    {
+     "idRegion": 644,
+     "vistaNombre": "vista_frente_linea_oro",
+     "nombreRegion": "Bolsa Derecho",
+     "poscTop": 115,
+     "poscLeft": 266
+    },
+    {
+     "idRegion": 645,
+     "vistaNombre": "vista_frente_linea_oro",
+     "nombreRegion": "Bajo de la Bolsa Izquierdo",
+     "poscTop": 170,
+     "poscLeft": 350
+    },
+    {
+     "idRegion": 646,
+     "vistaNombre": "vista_frente_linea_oro",
+     "nombreRegion": "Inferior Derecho",
+     "poscTop": 250,
+     "poscLeft": 270
+    }
+   ],
+   "espalda": [
+    {
+     "idRegion": 647,
+     "vistaNombre": "vista_espalda_linea_oro",
+     "nombreRegion": "Cuello espalda",
+     "poscTop": -5,
+     "poscLeft": 308
+    },
+    {
+     "idRegion": 648,
+     "vistaNombre": "vista_espalda_linea_oro",
+     "nombreRegion": "Bata",
+     "poscTop": 30,
+     "poscLeft": 308
+    },
+    {
+     "idRegion": 649,
+     "vistaNombre": "vista_espalda_linea_oro",
+     "nombreRegion": "Bajo de la Bata",
+     "poscTop": 90,
+     "poscLeft": 310
+    }
+   ],
+   "lateral": [],
+   "tiposPrenda": [
+    "93"
+   ]
+  },
+  {
+   "idClase": "PT_CHAMARR",
+   "modelo": "polar",
+   "frente": [
+    {
+     "idRegion": 652,
+     "vistaNombre": "vista_frente_polar",
+     "nombreRegion": "Manga Izquierda",
+     "poscTop": 90,
+     "poscLeft": 385
+    },
+    {
+     "idRegion": 653,
+     "vistaNombre": "vista_frente_polar",
+     "nombreRegion": "Manga Derecha",
+     "poscTop": 90,
+     "poscLeft": 240
+    },
+    {
+     "idRegion": 654,
+     "vistaNombre": "vista_frente_polar",
+     "nombreRegion": "Lado Izquierdo",
+     "poscTop": 70,
+     "poscLeft": 345
+    },
+    {
+     "idRegion": 655,
+     "vistaNombre": "vista_frente_polar",
+     "nombreRegion": "Lado Derecho",
+     "poscTop": 70,
+     "poscLeft": 275
+    }
+   ],
+   "espalda": [
+    {
+     "idRegion": 656,
+     "vistaNombre": "vista_espalda_polar",
+     "nombreRegion": "Espalda",
+     "poscTop": 70,
+     "poscLeft": 308
+    }
+   ],
+   "lateral": [],
+   "tiposPrenda": [
+    "94"
+   ]
+  },
+  {
+   "idClase": "PT_HOSPITA",
+   "modelo": "bata_corta_cab",
+   "frente": [
+    {
+     "idRegion": 658,
+     "vistaNombre": "vista_frente_bata_corta_cab",
+     "nombreRegion": "Cuello Derecho",
+     "poscTop": 25,
+     "poscLeft": 272
+    },
+    {
+     "idRegion": 659,
+     "vistaNombre": "vista_frente_bata_corta_cab",
+     "nombreRegion": "Manga Izquierda",
+     "poscTop": 80,
+     "poscLeft": 420
+    },
+    {
+     "idRegion": 660,
+     "vistaNombre": "vista_frente_bata_corta_cab",
+     "nombreRegion": "Manga Derecha",
+     "poscTop": 80,
+     "poscLeft": 200
+    },
+    {
+     "idRegion": 661,
+     "vistaNombre": "vista_frente_bata_corta_cab",
+     "nombreRegion": "Bolsa Izquierdo",
+     "poscTop": 100,
+     "poscLeft": 360
+    },
+    {
+     "idRegion": 662,
+     "vistaNombre": "vista_frente_bata_corta_cab",
+     "nombreRegion": "Arriba de la Bolsa Izquierdo",
+     "poscTop": 60,
+     "poscLeft": 360
+    },
+    {
+     "idRegion": 663,
+     "vistaNombre": "vista_frente_bata_corta_cab",
+     "nombreRegion": "Bolsa Derecho",
+     "poscTop": 100,
+     "poscLeft": 270
+    },
+    {
+     "idRegion": 664,
+     "vistaNombre": "vista_frente_bata_corta_cab",
+     "nombreRegion": "Arriba de la Bolsa Derecho",
+     "poscTop": 60,
+     "poscLeft": 270
+    },
+    {
+     "idRegion": 665,
+     "vistaNombre": "vista_frente_bata_corta_cab",
+     "nombreRegion": "Inferior Izquierdo",
+     "poscTop": 220,
+     "poscLeft": 360
+    },
+    {
+     "idRegion": 666,
+     "vistaNombre": "vista_frente_bata_corta_cab",
+     "nombreRegion": "Inferior Derecho",
+     "poscTop": 220,
+     "poscLeft": 270
+    }
+   ],
+   "espalda": [
+    {
+     "idRegion": 667,
+     "vistaNombre": "vista_espalda_bata_corta_cab",
+     "nombreRegion": "Cuello espalda",
+     "poscTop": -8,
+     "poscLeft": 310
+    },
+    {
+     "idRegion": 668,
+     "vistaNombre": "vista_espalda_bata_corta_cab",
+     "nombreRegion": "Bata",
+     "poscTop": 15,
+     "poscLeft": 310
+    },
+    {
+     "idRegion": 669,
+     "vistaNombre": "vista_espalda_bata_corta_cab",
+     "nombreRegion": "Bajo de la Bata Espalda",
+     "poscTop": 60,
+     "poscLeft": 310
+    }
+   ],
+   "lateral": [],
+   "tiposPrenda": [
+    "95"
+   ]
+  },
+  {
+   "idClase": "PT_CHAMARR",
+   "modelo": "chamarra_alta_visibilidad",
+   "frente": [
+    {
+     "idRegion": 684,
+     "vistaNombre": "vista_frente_chamarra_alta_visibilidad",
+     "nombreRegion": "Manga Izquierda",
+     "poscTop": 70,
+     "poscLeft": 390
+    },
+    {
+     "idRegion": 685,
+     "vistaNombre": "vista_frente_chamarra_alta_visibilidad",
+     "nombreRegion": "Manga Derecha",
+     "poscTop": 70,
+     "poscLeft": 215
+    },
+    {
+     "idRegion": 686,
+     "vistaNombre": "vista_frente_chamarra_alta_visibilidad",
+     "nombreRegion": "Lado Izquierdo",
+     "poscTop": 50,
+     "poscLeft": 340
+    },
+    {
+     "idRegion": 687,
+     "vistaNombre": "vista_frente_chamarra_alta_visibilidad",
+     "nombreRegion": "Lado Derecho",
+     "poscTop": 50,
+     "poscLeft": 265
+    }
+   ],
+   "espalda": [
+    {
+     "idRegion": 688,
+     "vistaNombre": "vista_espalda_chamarra_alta_visibilidad",
+     "nombreRegion": "Bata",
+     "poscTop": 16,
+     "poscLeft": 312
+    },
+    {
+     "idRegion": 689,
+     "vistaNombre": "vista_espalda_chamarra_alta_visibilidad",
+     "nombreRegion": "Bajo de la Bata",
+     "poscTop": 80,
+     "poscLeft": 312
+    }
+   ],
+   "lateral": [],
+   "tiposPrenda": [
+    "96"
+   ]
+  },
+  {
+   "idClase": "PT_PLAYERA",
+   "modelo": "cuello_redondo_ml",
+   "frente": [
+    {
+     "idRegion": 703,
+     "vistaNombre": "vista_frente_cuello_redondo_ml",
+     "nombreRegion": "Manga Izquierda",
+     "poscTop": 70,
+     "poscLeft": 380
+    },
+    {
+     "idRegion": 704,
+     "vistaNombre": "vista_frente_cuello_redondo_ml",
+     "nombreRegion": "Manga Derecha",
+     "poscTop": 70,
+     "poscLeft": 235
+    },
+    {
+     "idRegion": 705,
+     "vistaNombre": "vista_frente_cuello_redondo_ml",
+     "nombreRegion": "Lado Izquierdo",
+     "poscTop": 80,
+     "poscLeft": 340
+    },
+    {
+     "idRegion": 706,
+     "vistaNombre": "vista_frente_cuello_redondo_ml",
+     "nombreRegion": "Lado Derecho",
+     "poscTop": 80,
+     "poscLeft": 275
+    },
+    {
+     "idRegion": 707,
+     "vistaNombre": "vista_frente_cuello_redondo_ml",
+     "nombreRegion": "Inferior Derecho",
+     "poscTop": 200,
+     "poscLeft": 265
+    },
+    {
+     "idRegion": 708,
+     "vistaNombre": "vista_frente_cuello_redondo_ml",
+     "nombreRegion": "Inferior Izquiero",
+     "poscTop": 200,
+     "poscLeft": 355
+    }
+   ],
+   "espalda": [
+    {
+     "idRegion": 709,
+     "vistaNombre": "vista_espalda_cuello_redondo_ml",
+     "nombreRegion": "Bata",
+     "poscTop": 65,
+     "poscLeft": 300
+    },
+    {
+     "idRegion": 710,
+     "vistaNombre": "vista_espalda_cuello_redondo_ml",
+     "nombreRegion": "Bajo de la bata",
+     "poscTop": 200,
+     "poscLeft": 300
+    }
+   ],
+   "lateral": [],
+   "tiposPrenda": [
+    "97"
+   ]
+  },
+  {
+   "idClase": "PT_CAMISA",
+   "modelo": "pescador_fortlauder_ml",
+   "frente": [
+    {
+     "idRegion": 715,
+     "vistaNombre": "vista_frente_pescador_fortlauder_ml",
+     "nombreRegion": "Lado Izquierdo",
+     "poscTop": 45,
+     "poscLeft": 350
+    },
+    {
+     "idRegion": 716,
+     "vistaNombre": "vista_frente_pescador_fortlauder_ml",
+     "nombreRegion": "Lado Derecho",
+     "poscTop": 45,
+     "poscLeft": 266
+    },
+    {
+     "idRegion": 717,
+     "vistaNombre": "vista_frente_pescador_fortlauder_ml",
+     "nombreRegion": "Manga Izquierdo",
+     "poscTop": 90,
+     "poscLeft": 405
+    },
+    {
+     "idRegion": 718,
+     "vistaNombre": "vista_frente_pescador_fortlauder_ml",
+     "nombreRegion": "Manga Derecha",
+     "poscTop": 90,
+     "poscLeft": 216
+    },
+    {
+     "idRegion": 719,
+     "vistaNombre": "vista_frente_pescador_fortlauder_ml",
+     "nombreRegion": "Cuello Derecho",
+     "poscTop": 20,
+     "poscLeft": 290
+    },
+    {
+     "idRegion": 720,
+     "vistaNombre": "vista_frente_pescador_fortlauder_ml",
+     "nombreRegion": "Puño Izquierdo",
+     "poscTop": 242,
+     "poscLeft": 412
+    },
+    {
+     "idRegion": 721,
+     "vistaNombre": "vista_frente_pescador_fortlauder_ml",
+     "nombreRegion": "Puño Derecho",
+     "poscTop": 242,
+     "poscLeft": 208
+    },
+    {
+     "idRegion": 722,
+     "vistaNombre": "vista_frente_pescador_fortlauder_ml",
+     "nombreRegion": "Cuello Izquierdo",
+     "poscTop": 20,
+     "poscLeft": 326
+    }
+   ],
+   "espalda": [
+    {
+     "idRegion": 723,
+     "vistaNombre": "vista_espalda_pescador_fortlauder_ml",
+     "nombreRegion": "Bata",
+     "poscTop": 60,
+     "poscLeft": 312
+    },
+    {
+     "idRegion": 724,
+     "vistaNombre": "vista_espalda_pescador_fortlauder_ml",
+     "nombreRegion": "Bajo de la Bata Espalda",
+     "poscTop": 190,
+     "poscLeft": 312
+    },
+    {
+     "idRegion": 725,
+     "vistaNombre": "vista_espalda_pescador_fortlauder_ml",
+     "nombreRegion": "Cuello espalda",
+     "poscTop": 8,
+     "poscLeft": 312
+    }
+   ],
+   "lateral": [],
+   "tiposPrenda": [
+    "98"
+   ]
+  },
+  {
+   "idClase": "PT_CAMISA",
+   "modelo": "pescador_fortlauder_mc",
+   "frente": [
+    {
+     "idRegion": 729,
+     "vistaNombre": "vista_frente_pescador_fortlauder_mc",
+     "nombreRegion": "Cuello Izquierdo",
+     "poscTop": 20,
+     "poscLeft": 320
+    },
+    {
+     "idRegion": 730,
+     "vistaNombre": "vista_frente_pescador_fortlauder_mc",
+     "nombreRegion": "Cuello Derecho",
+     "poscTop": 20,
+     "poscLeft": 290
+    },
+    {
+     "idRegion": 731,
+     "vistaNombre": "vista_frente_pescador_fortlauder_mc",
+     "nombreRegion": "Manga Derecha",
+     "poscTop": 65,
+     "poscLeft": 216
+    },
+    {
+     "idRegion": 732,
+     "vistaNombre": "vista_frente_pescador_fortlauder_mc",
+     "nombreRegion": "Manga Izquierdo",
+     "poscTop": 65,
+     "poscLeft": 395
+    },
+    {
+     "idRegion": 733,
+     "vistaNombre": "vista_frente_pescador_fortlauder_mc",
+     "nombreRegion": "Lado Derecho",
+     "poscTop": 45,
+     "poscLeft": 266
+    },
+    {
+     "idRegion": 734,
+     "vistaNombre": "vista_frente_pescador_fortlauder_mc",
+     "nombreRegion": "Lado Izquierdo",
+     "poscTop": 45,
+     "poscLeft": 350
+    },
+    {
+     "idRegion": 735,
+     "vistaNombre": "vista_frente_pescador_fortlauder_mc",
+     "nombreRegion": "Lado Derecho Bajo la Bolsa",
+     "poscTop": 150,
+     "poscLeft": 266
+    },
+    {
+     "idRegion": 736,
+     "vistaNombre": "vista_frente_pescador_fortlauder_mc",
+     "nombreRegion": "Lado Izquierdo Bajo la Bolsa",
+     "poscTop": 150,
+     "poscLeft": 350
+    }
+   ],
+   "espalda": [
+    {
+     "idRegion": 726,
+     "vistaNombre": "vista_espalda_pescador_fortlauder_mc",
+     "nombreRegion": "Cuello espalda",
+     "poscTop": 8,
+     "poscLeft": 312
+    },
+    {
+     "idRegion": 727,
+     "vistaNombre": "vista_espalda_pescador_fortlauder_mc",
+     "nombreRegion": "Bajo de la Bata Espalda",
+     "poscTop": 190,
+     "poscLeft": 312
+    },
+    {
+     "idRegion": 728,
+     "vistaNombre": "vista_espalda_pescador_fortlauder_mc",
+     "nombreRegion": "Bata",
+     "poscTop": 60,
+     "poscLeft": 312
+    }
+   ],
+   "lateral": [],
+   "tiposPrenda": [
+    "99"
+   ]
+  },
+  {
+   "idClase": "PT_GORRA",
+   "modelo": "sombrero_safari",
+   "frente": [
+    {
+     "idRegion": 741,
+     "vistaNombre": "vista_frente_sombrero_safari",
+     "nombreRegion": "Frente",
+     "poscTop": 70,
+     "poscLeft": 307
+    },
+    {
+     "idRegion": 742,
+     "vistaNombre": "vista_frente_sombrero_safari",
+     "nombreRegion": "Lado Izquierdo",
+     "poscTop": 70,
+     "poscLeft": 360
+    },
+    {
+     "idRegion": 743,
+     "vistaNombre": "vista_frente_sombrero_safari",
+     "nombreRegion": "Lado Derecho",
+     "poscTop": 70,
+     "poscLeft": 251
+    }
+   ],
+   "espalda": [
+    {
+     "idRegion": 744,
+     "vistaNombre": "vista_espalda_sombrero_safari",
+     "nombreRegion": "Espalda Visera",
+     "poscTop": 180,
+     "poscLeft": 305
+    },
+    {
+     "idRegion": 745,
+     "vistaNombre": "vista_espalda_sombrero_safari",
+     "nombreRegion": "Espalda",
+     "poscTop": 60,
+     "poscLeft": 303
+    }
+   ],
+   "lateral": [],
+   "tiposPrenda": [
+    "100"
+   ]
+  },
+  {
+   "idClase": "PT_RESTAUR",
+   "modelo": "filipina_paris_cab",
+   "frente": [
+    {
+     "idRegion": 757,
+     "vistaNombre": "vista_frente_filipina_paris_cab",
+     "nombreRegion": "Cuello Izquierdo",
+     "poscTop": 10,
+     "poscLeft": 325
+    },
+    {
+     "idRegion": 758,
+     "vistaNombre": "vista_frente_filipina_paris_cab",
+     "nombreRegion": "Cuello Derecho",
+     "poscTop": 11,
+     "poscLeft": 293
+    },
+    {
+     "idRegion": 759,
+     "vistaNombre": "vista_frente_filipina_paris_cab",
+     "nombreRegion": "Manga Izquierda",
+     "poscTop": 40,
+     "poscLeft": 408
+    },
+    {
+     "idRegion": 760,
+     "vistaNombre": "vista_frente_filipina_paris_cab",
+     "nombreRegion": "Manga Derecha",
+     "poscTop": 40,
+     "poscLeft": 210
+    },
+    {
+     "idRegion": 761,
+     "vistaNombre": "vista_frente_filipina_paris_cab",
+     "nombreRegion": "Arriba de la Bolsa Derecho",
+     "poscTop": 60,
+     "poscLeft": 270
+    },
+    {
+     "idRegion": 762,
+     "vistaNombre": "vista_frente_filipina_paris_cab",
+     "nombreRegion": "Bolsa Derecho",
+     "poscTop": 110,
+     "poscLeft": 270
+    },
+    {
+     "idRegion": 763,
+     "vistaNombre": "vista_frente_filipina_paris_cab",
+     "nombreRegion": "Lado Izquierdo",
+     "poscTop": 60,
+     "poscLeft": 355
+    }
+   ],
+   "espalda": [
+    {
+     "idRegion": 764,
+     "vistaNombre": "vista_espalda_filipina_paris_cab",
+     "nombreRegion": "Bata",
+     "poscTop": 50,
+     "poscLeft": 310
+    },
+    {
+     "idRegion": 765,
+     "vistaNombre": "vista_espalda_filipina_paris_cab",
+     "nombreRegion": "Bajo de la Bata Espalda",
+     "poscTop": 105,
+     "poscLeft": 310
+    }
+   ],
+   "lateral": [],
+   "tiposPrenda": [
+    "101"
+   ]
+  },
+  {
+   "idClase": "PT_BLUSA",
+   "modelo": "pescador_fortlauder_ml",
+   "frente": [
+    {
+     "idRegion": 771,
+     "vistaNombre": "vista_frente_pescador_fortlauder_ml",
+     "nombreRegion": "Lado Izquierdo",
+     "poscTop": 45,
+     "poscLeft": 350
+    },
+    {
+     "idRegion": 772,
+     "vistaNombre": "vista_frente_pescador_fortlauder_ml",
+     "nombreRegion": "Lado Derecho",
+     "poscTop": 45,
+     "poscLeft": 266
+    },
+    {
+     "idRegion": 773,
+     "vistaNombre": "vista_frente_pescador_fortlauder_ml",
+     "nombreRegion": "Manga Izquierdo",
+     "poscTop": 70,
+     "poscLeft": 395
+    },
+    {
+     "idRegion": 774,
+     "vistaNombre": "vista_frente_pescador_fortlauder_ml",
+     "nombreRegion": "Manga Derecha",
+     "poscTop": 70,
+     "poscLeft": 226
+    },
+    {
+     "idRegion": 775,
+     "vistaNombre": "vista_frente_pescador_fortlauder_ml",
+     "nombreRegion": "Cuello Derecho",
+     "poscTop": 20,
+     "poscLeft": 290
+    },
+    {
+     "idRegion": 776,
+     "vistaNombre": "vista_frente_pescador_fortlauder_ml",
+     "nombreRegion": "Puño Izquierdo",
+     "poscTop": 264,
+     "poscLeft": 407
+    },
+    {
+     "idRegion": 777,
+     "vistaNombre": "vista_frente_pescador_fortlauder_ml",
+     "nombreRegion": "Puño Derecho",
+     "poscTop": 264,
+     "poscLeft": 213
+    },
+    {
+     "idRegion": 778,
+     "vistaNombre": "vista_frente_pescador_fortlauder_ml",
+     "nombreRegion": "Cuello Izquierdo",
+     "poscTop": 20,
+     "poscLeft": 326
+    }
+   ],
+   "espalda": [
+    {
+     "idRegion": 779,
+     "vistaNombre": "vista_espalda_pescador_fortlauder_ml",
+     "nombreRegion": "Bata",
+     "poscTop": 60,
+     "poscLeft": 312
+    },
+    {
+     "idRegion": 780,
+     "vistaNombre": "vista_espalda_pescador_fortlauder_ml",
+     "nombreRegion": "Espalda",
+     "poscTop": 190,
+     "poscLeft": 312
+    }
+   ],
+   "lateral": [],
+   "tiposPrenda": [
+    "102"
+   ]
+  },
+  {
+   "idClase": "PT_BLUSA",
+   "modelo": "pescador_fortlauder_mc",
+   "frente": [
+    {
+     "idRegion": 781,
+     "vistaNombre": "vista_frente_pescador_fortlauder_mc",
+     "nombreRegion": "Cuello Izquierdo",
+     "poscTop": 20,
+     "poscLeft": 328
+    },
+    {
+     "idRegion": 782,
+     "vistaNombre": "vista_frente_pescador_fortlauder_mc",
+     "nombreRegion": "Cuello Derecho",
+     "poscTop": 20,
+     "poscLeft": 290
+    },
+    {
+     "idRegion": 783,
+     "vistaNombre": "vista_frente_pescador_fortlauder_mc",
+     "nombreRegion": "Manga Derecha",
+     "poscTop": 65,
+     "poscLeft": 216
+    },
+    {
+     "idRegion": 784,
+     "vistaNombre": "vista_frente_pescador_fortlauder_mc",
+     "nombreRegion": "Manga Izquierdo",
+     "poscTop": 65,
+     "poscLeft": 395
+    },
+    {
+     "idRegion": 785,
+     "vistaNombre": "vista_frente_pescador_fortlauder_mc",
+     "nombreRegion": "Lado Derecho",
+     "poscTop": 45,
+     "poscLeft": 266
+    },
+    {
+     "idRegion": 786,
+     "vistaNombre": "vista_frente_pescador_fortlauder_mc",
+     "nombreRegion": "Lado Izquierdo",
+     "poscTop": 45,
+     "poscLeft": 350
+    },
+    {
+     "idRegion": 787,
+     "vistaNombre": "vista_frente_pescador_fortlauder_mc",
+     "nombreRegion": "Lado Derecho Bajo la Bolsa",
+     "poscTop": 150,
+     "poscLeft": 266
+    },
+    {
+     "idRegion": 788,
+     "vistaNombre": "vista_frente_pescador_fortlauder_mc",
+     "nombreRegion": "Lado Izquierdo Bajo la Bolsa",
+     "poscTop": 150,
+     "poscLeft": 350
+    }
+   ],
+   "espalda": [
+    {
+     "idRegion": 789,
+     "vistaNombre": "vista_espalda_pescador_fortlauder_mc",
+     "nombreRegion": "Cuello",
+     "poscTop": -1,
+     "poscLeft": 312
+    },
+    {
+     "idRegion": 790,
+     "vistaNombre": "vista_espalda_pescador_fortlauder_mc",
+     "nombreRegion": "Espalda",
+     "poscTop": 190,
+     "poscLeft": 312
+    },
+    {
+     "idRegion": 791,
+     "vistaNombre": "vista_espalda_pescador_fortlauder_mc",
+     "nombreRegion": "Bata",
+     "poscTop": 60,
+     "poscLeft": 312
+    }
+   ],
+   "lateral": [],
+   "tiposPrenda": [
+    "103"
+   ]
+  },
+  {
+   "idClase": "PT_CHAMARR",
+   "modelo": "chamarra_rain_shield",
+   "frente": [
+    {
+     "idRegion": 792,
+     "vistaNombre": "vista_frente_chamarra_rain_shield",
+     "nombreRegion": "Manga Izquierda",
+     "poscTop": 70,
+     "poscLeft": 400
+    },
+    {
+     "idRegion": 793,
+     "vistaNombre": "vista_frente_chamarra_rain_shield",
+     "nombreRegion": "Manga Derecha",
+     "poscTop": 70,
+     "poscLeft": 215
+    },
+    {
+     "idRegion": 794,
+     "vistaNombre": "vista_frente_chamarra_rain_shield",
+     "nombreRegion": "Lado Izquierdo",
+     "poscTop": 50,
+     "poscLeft": 340
+    },
+    {
+     "idRegion": 795,
+     "vistaNombre": "vista_frente_chamarra_rain_shield",
+     "nombreRegion": "Lado Derecho",
+     "poscTop": 50,
+     "poscLeft": 265
+    },
+    {
+     "idRegion": 799,
+     "vistaNombre": "vista_frente_chamarra_rain_shield",
+     "nombreRegion": "Cuello Derecho",
+     "poscTop": 28,
+     "poscLeft": 290
+    },
+    {
+     "idRegion": 800,
+     "vistaNombre": "vista_frente_chamarra_rain_shield",
+     "nombreRegion": "Cuello Izquierdo",
+     "poscTop": 28,
+     "poscLeft": 328
+    }
+   ],
+   "espalda": [
+    {
+     "idRegion": 796,
+     "vistaNombre": "vista_espalda_chamarra_rain_shield",
+     "nombreRegion": "Bata",
+     "poscTop": 56,
+     "poscLeft": 312
+    },
+    {
+     "idRegion": 797,
+     "vistaNombre": "vista_espalda_chamarra_rain_shield",
+     "nombreRegion": "Espalda",
+     "poscTop": 120,
+     "poscLeft": 312
+    },
+    {
+     "idRegion": 798,
+     "vistaNombre": "vista_espalda_chamarra_rain_shield",
+     "nombreRegion": "Cuello",
+     "poscTop": 9,
+     "poscLeft": 312
+    }
+   ],
+   "lateral": [],
+   "tiposPrenda": [
+    "104"
+   ]
+  },
+  {
+   "idClase": "PT_CHAMARR",
+   "modelo": "rompevientos_gorro",
+   "frente": [
+    {
+     "idRegion": 801,
+     "vistaNombre": "vista_frente_rompevientos_gorro",
+     "nombreRegion": "Manga Izquierda",
+     "poscTop": 85,
+     "poscLeft": 420
+    },
+    {
+     "idRegion": 802,
+     "vistaNombre": "vista_frente_rompevientos_gorro",
+     "nombreRegion": "Manga Derecha",
+     "poscTop": 85,
+     "poscLeft": 207
+    },
+    {
+     "idRegion": 803,
+     "vistaNombre": "vista_frente_rompevientos_gorro",
+     "nombreRegion": "Lado Izquierdo",
+     "poscTop": 85,
+     "poscLeft": 362
+    },
+    {
+     "idRegion": 804,
+     "vistaNombre": "vista_frente_rompevientos_gorro",
+     "nombreRegion": "Lado Derecho",
+     "poscTop": 85,
+     "poscLeft": 270
+    }
+   ],
+   "espalda": [
+    {
+     "idRegion": 805,
+     "vistaNombre": "vista_espalda_rompevientos_gorro",
+     "nombreRegion": "Espalda",
+     "poscTop": 100,
+     "poscLeft": 313
+    }
+   ],
+   "lateral": [],
+   "tiposPrenda": [
+    "105"
+   ]
+  },
+  {
+   "idClase": "PT_GORRA",
+   "modelo": "fortlauder",
+   "frente": [],
+   "espalda": [],
+   "lateral": [
+    {
+     "idRegion": 806,
+     "vistaNombre": "vista_derecho_fortlauder",
+     "nombreRegion": "Derecha",
+     "poscTop": 180,
+     "poscLeft": 240
+    },
+    {
+     "idRegion": 807,
+     "vistaNombre": "vista_izquierdo_fortlauder",
+     "nombreRegion": "Izquierdo",
+     "poscTop": 180,
+     "poscLeft": 370
+    }
+   ],
+   "tiposPrenda": [
+    "106"
+   ]
+  },
+  {
+   "idClase": "PT_HOSPITA",
+   "modelo": "fourway_cab",
+   "frente": [
+    {
+     "idRegion": 808,
+     "vistaNombre": "vista_frente_fourway_cab",
+     "nombreRegion": "Lado Derecho",
+     "poscTop": 10,
+     "poscLeft": 290
+    },
+    {
+     "idRegion": 809,
+     "vistaNombre": "vista_frente_fourway_cab",
+     "nombreRegion": "Lado Izquierdo",
+     "poscTop": 10,
+     "poscLeft": 330
+    },
+    {
+     "idRegion": 810,
+     "vistaNombre": "vista_frente_fourway_cab",
+     "nombreRegion": "Manga Derecha",
+     "poscTop": 20,
+     "poscLeft": 265
+    },
+    {
+     "idRegion": 811,
+     "vistaNombre": "vista_frente_fourway_cab",
+     "nombreRegion": "Manga Izquierda",
+     "poscTop": 20,
+     "poscLeft": 350
+    },
+    {
+     "idRegion": 821,
+     "vistaNombre": "vista_frente_fourway_cab",
+     "nombreRegion": "Pantalon Lado Derecho",
+     "poscTop": 140,
+     "poscLeft": 285
+    }
+   ],
+   "espalda": [
+    {
+     "idRegion": 812,
+     "vistaNombre": "vista_espalda_fourway_cab",
+     "nombreRegion": "Bata",
+     "poscTop": 25,
+     "poscLeft": 310
+    },
+    {
+     "idRegion": 813,
+     "vistaNombre": "vista_espalda_fourway_cab",
+     "nombreRegion": "Espalda",
+     "poscTop": 90,
+     "poscLeft": 310
+    }
+   ],
+   "lateral": [],
+   "tiposPrenda": [
+    "107"
+   ]
+  },
+  {
+   "idClase": "PT_HOSPITA",
+   "modelo": "fourway_dama",
+   "frente": [
+    {
+     "idRegion": 814,
+     "vistaNombre": "vista_frente_fourway_dama",
+     "nombreRegion": "Lado Derecho",
+     "poscTop": 10,
+     "poscLeft": 285
+    },
+    {
+     "idRegion": 815,
+     "vistaNombre": "vista_frente_fourway_dama",
+     "nombreRegion": "Lado Izquierdo",
+     "poscTop": 10,
+     "poscLeft": 335
+    },
+    {
+     "idRegion": 816,
+     "vistaNombre": "vista_frente_fourway_dama",
+     "nombreRegion": "Manga Derecha",
+     "poscTop": 20,
+     "poscLeft": 260
+    },
+    {
+     "idRegion": 817,
+     "vistaNombre": "vista_frente_fourway_dama",
+     "nombreRegion": "Manga Izquierda",
+     "poscTop": 20,
+     "poscLeft": 355
+    },
+    {
+     "idRegion": 820,
+     "vistaNombre": "vista_frente_fourway_dama",
+     "nombreRegion": "Pantalon Lado Derecho",
+     "poscTop": 140,
+     "poscLeft": 285
+    }
+   ],
+   "espalda": [
+    {
+     "idRegion": 818,
+     "vistaNombre": "vista_espalda_fourway_dama",
+     "nombreRegion": "Espalda",
+     "poscTop": 60,
+     "poscLeft": 310
+    }
+   ],
+   "lateral": [],
+   "tiposPrenda": [
+    "108"
+   ]
+  },
+  {
+   "idClase": "PT_RESTAUR",
+   "modelo": "gorro_visera",
+   "frente": [],
+   "espalda": [
+    {
+     "idRegion": 819,
+     "vistaNombre": "vista_espalda_gorro_visera",
+     "nombreRegion": "Espalda",
+     "poscTop": 150,
+     "poscLeft": 310
+    }
+   ],
+   "lateral": [],
+   "tiposPrenda": [
+    "109"
+   ]
+  },
+  {
+   "idClase": "PT_ACCESOR",
+   "modelo": "servilleta",
+   "frente": [
+    {
+     "idRegion": 822,
+     "vistaNombre": "vista_frente_servilleta",
+     "nombreRegion": "Centro",
+     "poscTop": 140,
+     "poscLeft": 310
+    }
+   ],
+   "espalda": [],
+   "lateral": [],
+   "tiposPrenda": [
+    "110"
+   ]
+  },
+  {
+   "idClase": "PT_CAMISA",
+   "modelo": "fortlauder_king_ranch_ml",
+   "frente": [
+    {
+     "idRegion": 826,
+     "vistaNombre": "vista_frente_fortlauder_king_ranch_ml",
+     "nombreRegion": "Lado Izquierdo",
+     "poscTop": 45,
+     "poscLeft": 350
+    },
+    {
+     "idRegion": 827,
+     "vistaNombre": "vista_frente_fortlauder_king_ranch_ml",
+     "nombreRegion": "Lado Derecho",
+     "poscTop": 45,
+     "poscLeft": 266
+    },
+    {
+     "idRegion": 828,
+     "vistaNombre": "vista_frente_fortlauder_king_ranch_ml",
+     "nombreRegion": "Manga Izquierdo",
+     "poscTop": 90,
+     "poscLeft": 405
+    },
+    {
+     "idRegion": 829,
+     "vistaNombre": "vista_frente_fortlauder_king_ranch_ml",
+     "nombreRegion": "Manga Derecha",
+     "poscTop": 90,
+     "poscLeft": 216
+    },
+    {
+     "idRegion": 830,
+     "vistaNombre": "vista_frente_fortlauder_king_ranch_ml",
+     "nombreRegion": "Cuello Izquierdo",
+     "poscTop": 20,
+     "poscLeft": 326
+    },
+    {
+     "idRegion": 831,
+     "vistaNombre": "vista_frente_fortlauder_king_ranch_ml",
+     "nombreRegion": "Cuello Derecho",
+     "poscTop": 20,
+     "poscLeft": 290
+    },
+    {
+     "idRegion": 832,
+     "vistaNombre": "vista_frente_fortlauder_king_ranch_ml",
+     "nombreRegion": "Puño Izquierdo",
+     "poscTop": 255,
+     "poscLeft": 412
+    },
+    {
+     "idRegion": 833,
+     "vistaNombre": "vista_frente_fortlauder_king_ranch_ml",
+     "nombreRegion": "Puño Derecho",
+     "poscTop": 255,
+     "poscLeft": 208
+    }
+   ],
+   "espalda": [
+    {
+     "idRegion": 834,
+     "vistaNombre": "vista_espalda_fortlauder_king_ranch_ml",
+     "nombreRegion": "Bata",
+     "poscTop": 40,
+     "poscLeft": 305
+    },
+    {
+     "idRegion": 835,
+     "vistaNombre": "vista_espalda_fortlauder_king_ranch_ml",
+     "nombreRegion": "Bajo de la Bata Espalda",
+     "poscTop": 140,
+     "poscLeft": 305
+    },
+    {
+     "idRegion": 836,
+     "vistaNombre": "vista_espalda_fortlauder_king_ranch_ml",
+     "nombreRegion": "Cuello espalda",
+     "poscTop": 8,
+     "poscLeft": 305
+    }
+   ],
+   "lateral": [],
+   "tiposPrenda": [
+    "111"
+   ]
+  },
+  {
+   "idClase": "PT_RESTAUR",
+   "modelo": "mandil_regio",
+   "frente": [
+    {
+     "idRegion": 838,
+     "vistaNombre": "vista_frente_mandil_regio",
+     "nombreRegion": "Pecho",
+     "poscTop": 62,
+     "poscLeft": 312
+    },
+    {
+     "idRegion": 839,
+     "vistaNombre": "vista_frente_mandil_regio",
+     "nombreRegion": "Bajo la Primera Bolsa Centro",
+     "poscTop": 130,
+     "poscLeft": 312
+    },
+    {
+     "idRegion": 840,
+     "vistaNombre": "vista_frente_mandil_regio",
+     "nombreRegion": "Bolsa Lado Derecho",
+     "poscTop": 170,
+     "poscLeft": 282
+    },
+    {
+     "idRegion": 841,
+     "vistaNombre": "vista_frente_mandil_regio",
+     "nombreRegion": "Bolsa Lado Izquierdo",
+     "poscTop": 170,
+     "poscLeft": 327
+    },
+    {
+     "idRegion": 842,
+     "vistaNombre": "vista_frente_mandil_regio",
+     "nombreRegion": "Inferior Centro",
+     "poscTop": 240,
+     "poscLeft": 312
+    }
+   ],
+   "espalda": [],
+   "lateral": [],
+   "tiposPrenda": [
+    "112"
+   ]
+  },
+  {
+   "idClase": "PT_RESTAUR",
+   "modelo": "mandil_texano",
+   "frente": [
+    {
+     "idRegion": 843,
+     "vistaNombre": "vista_frente_mandil_texano",
+     "nombreRegion": "Pecho",
+     "poscTop": 90,
+     "poscLeft": 312
+    },
+    {
+     "idRegion": 844,
+     "vistaNombre": "vista_frente_mandil_texano",
+     "nombreRegion": "Bolsa Lado Derecho",
+     "poscTop": 175,
+     "poscLeft": 287
+    },
+    {
+     "idRegion": 845,
+     "vistaNombre": "vista_frente_mandil_texano",
+     "nombreRegion": "Bolsa Lado Izquierdo",
+     "poscTop": 175,
+     "poscLeft": 332
+    },
+    {
+     "idRegion": 846,
+     "vistaNombre": "vista_frente_mandil_texano",
+     "nombreRegion": "Inferior Centro",
+     "poscTop": 240,
+     "poscLeft": 312
+    }
+   ],
+   "espalda": [],
+   "lateral": [],
+   "tiposPrenda": [
+    "113"
+   ]
+  },
+  {
+   "idClase": "PT_HOSPITA",
+   "modelo": "performance_dama",
+   "frente": [
+    {
+     "idRegion": 847,
+     "vistaNombre": "vista_frente_performance_dama",
+     "nombreRegion": "Lado Derecho",
+     "poscTop": 17,
+     "poscLeft": 290
+    },
+    {
+     "idRegion": 848,
+     "vistaNombre": "vista_frente_performance_dama",
+     "nombreRegion": "Lado Izquierdo",
+     "poscTop": 17,
+     "poscLeft": 330
+    },
+    {
+     "idRegion": 849,
+     "vistaNombre": "vista_frente_performance_dama",
+     "nombreRegion": "Manga Derecha",
+     "poscTop": 20,
+     "poscLeft": 260
+    },
+    {
+     "idRegion": 856,
+     "vistaNombre": "vista_frente_performance_dama",
+     "nombreRegion": "Pantalon Lado Derecho",
+     "poscTop": 165,
+     "poscLeft": 290
+    },
+    {
+     "idRegion": 857,
+     "vistaNombre": "vista_frente_performance_dama",
+     "nombreRegion": "Pantalon Lado Izquierdo",
+     "poscTop": 165,
+     "poscLeft": 325
+    },
+    {
+     "idRegion": 864,
+     "vistaNombre": "vista_frente_performance_dama",
+     "nombreRegion": "Manga Izquierda",
+     "poscTop": 20,
+     "poscLeft": 352
+    }
+   ],
+   "espalda": [
+    {
+     "idRegion": 850,
+     "vistaNombre": "vista_espalda_performance_dama",
+     "nombreRegion": "Espalda",
+     "poscTop": 30,
+     "poscLeft": 310
+    },
+    {
+     "idRegion": 858,
+     "vistaNombre": "vista_espalda_performance_dama",
+     "nombreRegion": "Pantalon Lado Derecho",
+     "poscTop": 160,
+     "poscLeft": 325
+    },
+    {
+     "idRegion": 859,
+     "vistaNombre": "vista_espalda_performance_dama",
+     "nombreRegion": "Pantalon Lado Izquierdo",
+     "poscTop": 160,
+     "poscLeft": 295
+    }
+   ],
+   "lateral": [],
+   "tiposPrenda": [
+    "114"
+   ]
+  },
+  {
+   "idClase": "PT_HOSPITA",
+   "modelo": "performance_cab",
+   "frente": [
+    {
+     "idRegion": 851,
+     "vistaNombre": "vista_frente_performance_cab",
+     "nombreRegion": "Lado Derecho",
+     "poscTop": 22,
+     "poscLeft": 290
+    },
+    {
+     "idRegion": 852,
+     "vistaNombre": "vista_frente_performance_cab",
+     "nombreRegion": "Lado Izquierdo",
+     "poscTop": 22,
+     "poscLeft": 327
+    },
+    {
+     "idRegion": 853,
+     "vistaNombre": "vista_frente_performance_cab",
+     "nombreRegion": "Manga Derecha",
+     "poscTop": 20,
+     "poscLeft": 266
+    },
+    {
+     "idRegion": 860,
+     "vistaNombre": "vista_frente_performance_cab",
+     "nombreRegion": "Pantalon Lado Derecho",
+     "poscTop": 165,
+     "poscLeft": 290
+    },
+    {
+     "idRegion": 861,
+     "vistaNombre": "vista_frente_performance_cab",
+     "nombreRegion": "Pantalon Lado Izquierdo",
+     "poscTop": 165,
+     "poscLeft": 325
+    }
+   ],
+   "espalda": [
+    {
+     "idRegion": 854,
+     "vistaNombre": "vista_espalda_performance_cab",
+     "nombreRegion": "Espalda",
+     "poscTop": 50,
+     "poscLeft": 310
+    },
+    {
+     "idRegion": 855,
+     "vistaNombre": "vista_espalda_performance_cab",
+     "nombreRegion": "Bata",
+     "poscTop": 10,
+     "poscLeft": 310
+    },
+    {
+     "idRegion": 862,
+     "vistaNombre": "vista_espalda_performance_cab",
+     "nombreRegion": "Pantalon Lado Derecho",
+     "poscTop": 160,
+     "poscLeft": 325
+    },
+    {
+     "idRegion": 863,
+     "vistaNombre": "vista_espalda_performance_cab",
+     "nombreRegion": "Pantalon Lado Izquierdo",
+     "poscTop": 160,
+     "poscLeft": 295
+    }
+   ],
+   "lateral": [],
+   "tiposPrenda": [
+    "115"
+   ]
+  },
+  {
+   "idClase": "PT_GORRA",
+   "modelo": "sport",
+   "frente": [
+    {
+     "idRegion": 865,
+     "vistaNombre": "vista_frente_sport",
+     "nombreRegion": "Frente Derecho",
+     "poscTop": 100,
+     "poscLeft": 247
+    },
+    {
+     "idRegion": 869,
+     "vistaNombre": "vista_frente_sport",
+     "nombreRegion": "Frente Izquierdo",
+     "poscTop": 100,
+     "poscLeft": 370
+    },
+    {
+     "idRegion": 878,
+     "vistaNombre": "vista_frente_sport",
+     "nombreRegion": "Frente",
+     "poscTop": 100,
+     "poscLeft": 307
+    }
+   ],
+   "espalda": [
+    {
+     "idRegion": 866,
+     "vistaNombre": "vista_espalda_sport",
+     "nombreRegion": "Espalda",
+     "poscTop": 112,
+     "poscLeft": 310
+    }
+   ],
+   "lateral": [
+    {
+     "idRegion": 867,
+     "vistaNombre": "vista_derecha_sport",
+     "nombreRegion": "Derecho",
+     "poscTop": 180,
+     "poscLeft": 240
+    },
+    {
+     "idRegion": 868,
+     "vistaNombre": "vista_izquierda_sport",
+     "nombreRegion": "Izquierdo",
+     "poscTop": 180,
+     "poscLeft": 370
+    }
+   ],
+   "tiposPrenda": [
+    "116"
+   ]
+  },
+  {
+   "idClase": "PT_BLUSA",
+   "modelo": "fortlauder_king_ranch_ml",
+   "frente": [
+    {
+     "idRegion": 872,
+     "vistaNombre": "vista_frente_fortlauder_king_ranch_ml",
+     "nombreRegion": "Cuello Izquierdo",
+     "poscTop": 25,
+     "poscLeft": 336
+    },
+    {
+     "idRegion": 873,
+     "vistaNombre": "vista_frente_fortlauder_king_ranch_ml",
+     "nombreRegion": "Cuello Derecho",
+     "poscTop": 25,
+     "poscLeft": 300
+    },
+    {
+     "idRegion": 874,
+     "vistaNombre": "vista_frente_fortlauder_king_ranch_ml",
+     "nombreRegion": "Manga Derecha",
+     "poscTop": 70,
+     "poscLeft": 231
+    },
+    {
+     "idRegion": 875,
+     "vistaNombre": "vista_frente_fortlauder_king_ranch_ml",
+     "nombreRegion": "Manga Izquierda",
+     "poscTop": 70,
+     "poscLeft": 400
+    },
+    {
+     "idRegion": 876,
+     "vistaNombre": "vista_frente_fortlauder_king_ranch_ml",
+     "nombreRegion": "Lado Derecho",
+     "poscTop": 65,
+     "poscLeft": 274
+    },
+    {
+     "idRegion": 877,
+     "vistaNombre": "vista_frente_fortlauder_king_ranch_ml",
+     "nombreRegion": "Lado Izquierdo",
+     "poscTop": 65,
+     "poscLeft": 358
+    }
+   ],
+   "espalda": [
+    {
+     "idRegion": 870,
+     "vistaNombre": "vista_espalda_fortlauder_king_ranch_ml",
+     "nombreRegion": "Espalda",
+     "poscTop": 110,
+     "poscLeft": 312
+    },
+    {
+     "idRegion": 871,
+     "vistaNombre": "vista_espalda_fortlauder_king_ranch_ml",
+     "nombreRegion": "Bata",
+     "poscTop": 40,
+     "poscLeft": 312
+    }
+   ],
+   "lateral": [],
+   "tiposPrenda": [
+    "117"
+   ]
+  },
+  {
+   "idClase": "PT_PLAYERA",
+   "modelo": "polo_fortlauder_cab",
+   "frente": [
+    {
+     "idRegion": 879,
+     "vistaNombre": "vista_frente_polo_fortlauder_cab",
+     "nombreRegion": "Lado Derecho",
+     "poscTop": 45,
+     "poscLeft": 260
+    },
+    {
+     "idRegion": 880,
+     "vistaNombre": "vista_frente_polo_fortlauder_cab",
+     "nombreRegion": "Lado Izquierdo",
+     "poscTop": 45,
+     "poscLeft": 355
+    },
+    {
+     "idRegion": 881,
+     "vistaNombre": "vista_frente_polo_fortlauder_cab",
+     "nombreRegion": "Manga Derecha",
+     "poscTop": 60,
+     "poscLeft": 215
+    },
+    {
+     "idRegion": 882,
+     "vistaNombre": "vista_frente_polo_fortlauder_cab",
+     "nombreRegion": "Manga Izquierda",
+     "poscTop": 60,
+     "poscLeft": 400
+    }
+   ],
+   "espalda": [
+    {
+     "idRegion": 883,
+     "vistaNombre": "vista_espalda_polo_fortlauder_cab",
+     "nombreRegion": "Bata",
+     "poscTop": 60,
+     "poscLeft": 310
+    }
+   ],
+   "lateral": [],
+   "tiposPrenda": [
+    "118"
+   ]
+  },
+  {
+   "idClase": "PT_PLAYERA",
+   "modelo": "polo_fortlauder_dama",
+   "frente": [
+    {
+     "idRegion": 884,
+     "vistaNombre": "vista_frente_polo_fortlauder_dama",
+     "nombreRegion": "Lado Derecho",
+     "poscTop": 45,
+     "poscLeft": 265
+    },
+    {
+     "idRegion": 885,
+     "vistaNombre": "vista_frente_polo_fortlauder_dama",
+     "nombreRegion": "Lado Izquierdo",
+     "poscTop": 45,
+     "poscLeft": 350
+    },
+    {
+     "idRegion": 886,
+     "vistaNombre": "vista_frente_polo_fortlauder_dama",
+     "nombreRegion": "Manga Derecha",
+     "poscTop": 58,
+     "poscLeft": 217
+    },
+    {
+     "idRegion": 887,
+     "vistaNombre": "vista_frente_polo_fortlauder_dama",
+     "nombreRegion": "Manga Izquierda",
+     "poscTop": 58,
+     "poscLeft": 398
+    }
+   ],
+   "espalda": [
+    {
+     "idRegion": 888,
+     "vistaNombre": "vista_espalda_polo_fortlauder_dama",
+     "nombreRegion": "Bata",
+     "poscTop": 55,
+     "poscLeft": 318
+    }
+   ],
+   "lateral": [],
+   "tiposPrenda": [
+    "119"
+   ]
+  },
+  {
+   "idClase": "PT_CHAMARR",
+   "modelo": "chaleco_rain",
+   "frente": [
+    {
+     "idRegion": 889,
+     "vistaNombre": "vista_frente_chaleco_rain",
+     "nombreRegion": "Lado Derecho",
+     "poscTop": 73,
+     "poscLeft": 286
+    },
+    {
+     "idRegion": 890,
+     "vistaNombre": "vista_frente_chaleco_rain",
+     "nombreRegion": "Lado Izquierdo",
+     "poscTop": 73,
+     "poscLeft": 343
+    },
+    {
+     "idRegion": 891,
+     "vistaNombre": "vista_frente_chaleco_rain",
+     "nombreRegion": "Cuello Derecho",
+     "poscTop": 40,
+     "poscLeft": 297
+    },
+    {
+     "idRegion": 892,
+     "vistaNombre": "vista_frente_chaleco_rain",
+     "nombreRegion": "Cuello Izquierdo",
+     "poscTop": 40,
+     "poscLeft": 333
+    }
+   ],
+   "espalda": [
+    {
+     "idRegion": 893,
+     "vistaNombre": "vista_espalda_chaleco_rain",
+     "nombreRegion": "Cuello",
+     "poscTop": 10,
+     "poscLeft": 312
+    },
+    {
+     "idRegion": 894,
+     "vistaNombre": "vista_espalda_chaleco_rain",
+     "nombreRegion": "Bata",
+     "poscTop": 55,
+     "poscLeft": 312
+    },
+    {
+     "idRegion": 895,
+     "vistaNombre": "vista_espalda_chaleco_rain",
+     "nombreRegion": "Espalda",
+     "poscTop": 115,
+     "poscLeft": 312
+    }
+   ],
+   "lateral": [],
+   "tiposPrenda": [
+    "120"
+   ]
+  }
+ ]
+}

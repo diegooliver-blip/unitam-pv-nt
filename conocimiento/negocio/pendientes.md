@@ -115,8 +115,7 @@ transcrita: **301 colores con clave de pedido, nombre comercial y referencia Pan
 
 **Quedó comprobado que es el catálogo del ERP.** La carta trae `1018 = FOXY RED` y
 `1254 = INTENSE WARM RED`, que son exactamente los dos hilos del caso de proceso-02 donde el
-ERP propuso el 1254 y la colaboradora corrigió al 1018. La clave IRIS **es** el `cve_color` de
-`pvcatcolor`.
+ERP propuso el 1254 y la colaboradora corrigió al 1018. ~~La clave IRIS **es** el `cve_color` de `pvcatcolor`.~~ **FALSO** (volcado real 2026-10-02): `cve_color` es un número interno del ERP y la clave IRIS va dentro del nombre (`ROJO 1018`). Ver «Primer volcado real del ERP».
 
 | Qué                                  | Estado                                |
 | ------------------------------------ | ------------------------------------- |
@@ -155,3 +154,15 @@ en `pvcatcolor.color` sigue siendo parte del pendiente #19.
 | Nombre ilegible      | 11S (1188), 12C (1145)               | Se listan con la clave y se marcan para revisión                          |
 | Clave ilegible       | 14N (GOLD), 14O (SILVER)             | **Fuera del catálogo usable**: no se puede pedir una clave que no se leyó |
 | Pantone sin sufijo   | 1F (1372 PINK, "1905")               | Se conserva tal cual se leyó                                              |
+
+### Primer volcado real del ERP — 2026-10-02
+
+`scripts/exportar-del-erp.ps1` contra la base UNITAM (solo lectura). `npm run datos:importar`:
+
+| #  | Estado nuevo | Qué pasó |
+| -- | ------------ | -------- |
+| 19 | **PARCIAL, cargado** | 117 filas de `pvcatcolor`. `cve_color` NO es la clave IRIS: es interna (y es la que guarda `pvcatlogohil`, así que la lista que viaja al NT debería llevar `erp.cveColor`, no la IRIS — **verificar en `hilosParaElNt()`**). Se cruzó por la clave IRIS del nombre: **113 de 301** hilos de la carta traen ya `rgb`, nombre en español y `cve_color` (procedencia «ERP pvcatcolor 2026-10-02»); 188 siguen sin RGB, declarado. 4 del ERP no casan: `C1` (Madeira 5823, no IRIS), `B4`/`B5` NON WOVEN (sin clave), `40 VIOLETA OSCURO 1062` (1062 no está en la carta: apoya que la 5P «1082?» PASSION BERRY sea en realidad 1062; no se corrigió). **9 RGB sospechosos** por el criterio «nombre-vs-tono v1 + rgb-repetido» (`colores-hilo.json` → `criterioRgbSospechoso`), fuera del emparejamiento automático: 1042 AZUL MARINO rgb(2,65,235), 1254 NARANJA rgb(251,4,4) — **explica el caso de proceso-02**, 1019/1014/1242 con el mismo rgb, 1022, 1235, 1245, 1268 |
+| 20 | **cargado, con efecto colateral** | 399 telas. El importador escribe `clase: null` y `reglas-v33.ts` (R47/R52) truena buscando una tela PT_CAMISA: hay que derivar la clase o ajustar la prueba |
+| 21 | **cargado** | 894 regiones únicas en 107 prendas (Id_Clase × modelo de vista). 12 + 3 lo dan 4: PT_PLAYERA polo, PT_CAMISA camisa y linea_oro, PT_HOSPITA bata_larga_doc; las demás tienen su propio conteo (#24 confirmado). Las ranuras de pantalla son las de la Polo con coordenadas reales; todas en `derivados/regiones-por-prenda.json` |
+| 30 | **cargado, PARCIAL** | 5 782 posiciones (llave `Id_PosicionPrenda`), 53 466 combinaciones, 113 tipos de prenda. 190 sin SKU quedan declaradas en `matriz-posiciones.json → pendientes` (17 Mezclilla 137, 60 Industrial Dama 35, 57 Mezclilla Dama 18). El «16 de 2915» era un artefacto: el importador juntaba por Lin-SubLin-Clave y mezclaba medidas de tipos distintos (3 770 clave × talla difieren entre tipos) |
+| 31 | **cerrado en datos, abierto en código** | Todas traen `C_Diametro` (S aro / N cm libres) y `V_Diametro` (W 96, H 2). Incoherencias del ERP contadas en `cobertura.incoherenciasDelErp`. `ajuste-logo.ts` aún no lee `cDiametro`: sigue diciendo «inferido» |

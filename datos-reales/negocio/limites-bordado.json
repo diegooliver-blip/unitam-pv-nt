@@ -1,7 +1,7 @@
 {
   "origen": "Catalogo real del ERP (datos-reales/catalogo-bordado/) + modulos Posiciones y SolicitudLogotipos leidos el 2026-09-15 + dictado de Diego (2026-09-15)",
   "estado": "PARCIAL",
-  "fecha": "2026-09-15",
+  "fecha": "2026-10-03",
   "porQueExiste": "v32 pidio una matriz de limites de bordado y la dejo vacia. v33 mandaba crear 12 ranuras de frente y 3 de espalda con todos los maximos en null. Al leer el repo y el ERP resulto que los maximos NO faltan: estan completos. Lo que falta es otra cosa, y este archivo la separa.",
   "esquema": {
     "ranurasPrevisualizacion": "Las casillas tocables del dibujo. posicion (numero), vista (frente|espalda), nombreRegion (NombreRegion de pvuRegionPrenda), poscTop y poscLeft (coordenadas del dibujo), clavesCatalogo (a que claves de posicion corresponde esta ranura), maxAncho / maxAlto / maxDiametro en cm, estado REAL | PENDIENTE",
@@ -53,7 +53,8 @@
       "frente": 12,
       "espalda": 3,
       "ranurasMapeadasAlCatalogo": 0,
-      "porcentajeMapeado": 0
+      "porcentajeMapeado": 0,
+      "prendasConRegiones": 107
     },
     "loQueFaltaDeVerdad": [
       "El mapeo de cada una de las 15 ranuras del dibujo a su clave (o claves) del catalogo",
@@ -62,189 +63,234 @@
     ]
   },
   "ranurasPrevisualizacion": {
-    "nota": "El CONTEO es real (Diego, 2026-09-15). Las coordenadas, el nombre de region y la clave del catalogo son PENDIENTE. Estas ranuras NO sustituyen ni ocultan ninguna fila del catalogo: solo dicen cuantas casillas tiene el dibujo.",
+    "nota": "Coordenadas REALES de pvuRegionPrenda (volcado 2026-10-02) para la prenda Polo (PT_PLAYERA, vista_frente_polo / vista_espalda_polo), que es la que Diego dicto y da 12 + 3. Las regiones de TODAS las prendas estan en datos-reales/derivados/regiones-por-prenda.json. El mapeo ranura -> clave del catalogo sigue pendiente.",
     "frente": [
       {
         "posicion": 1,
         "vista": "frente",
-        "nombreRegion": null,
-        "poscTop": null,
-        "poscLeft": null,
+        "idRegion": 14,
+        "idClase": "PT_PLAYERA",
+        "vistaNombre": "vista_frente_polo",
+        "nombreRegion": "Manga Izquierda",
+        "poscTop": 100,
+        "poscLeft": 440,
         "clavesCatalogo": [],
         "maxAncho": null,
         "maxAlto": null,
         "maxDiametro": null,
-        "estado": "PENDIENTE"
+        "estado": "REAL"
       },
       {
         "posicion": 2,
         "vista": "frente",
-        "nombreRegion": null,
-        "poscTop": null,
-        "poscLeft": null,
+        "idRegion": 15,
+        "idClase": "PT_PLAYERA",
+        "vistaNombre": "vista_frente_polo",
+        "nombreRegion": "Manga Derecha",
+        "poscTop": 100,
+        "poscLeft": 180,
         "clavesCatalogo": [],
         "maxAncho": null,
         "maxAlto": null,
         "maxDiametro": null,
-        "estado": "PENDIENTE"
+        "estado": "REAL"
       },
       {
         "posicion": 3,
         "vista": "frente",
-        "nombreRegion": null,
-        "poscTop": null,
-        "poscLeft": null,
+        "idRegion": 16,
+        "idClase": "PT_PLAYERA",
+        "vistaNombre": "vista_frente_polo",
+        "nombreRegion": "Cuello Izquierdo",
+        "poscTop": 15,
+        "poscLeft": 332,
         "clavesCatalogo": [],
         "maxAncho": null,
         "maxAlto": null,
         "maxDiametro": null,
-        "estado": "PENDIENTE"
+        "estado": "REAL"
       },
       {
         "posicion": 4,
         "vista": "frente",
-        "nombreRegion": null,
-        "poscTop": null,
-        "poscLeft": null,
+        "idRegion": 17,
+        "idClase": "PT_PLAYERA",
+        "vistaNombre": "vista_frente_polo",
+        "nombreRegion": "Cuello Derecho",
+        "poscTop": 15,
+        "poscLeft": 290,
         "clavesCatalogo": [],
         "maxAncho": null,
         "maxAlto": null,
         "maxDiametro": null,
-        "estado": "PENDIENTE"
+        "estado": "REAL"
       },
       {
         "posicion": 5,
         "vista": "frente",
-        "nombreRegion": null,
-        "poscTop": null,
-        "poscLeft": null,
+        "idRegion": 20,
+        "idClase": "PT_PLAYERA",
+        "vistaNombre": "vista_frente_polo",
+        "nombreRegion": "Pecho Frente",
+        "poscTop": 120,
+        "poscLeft": 310,
         "clavesCatalogo": [],
         "maxAncho": null,
         "maxAlto": null,
         "maxDiametro": null,
-        "estado": "PENDIENTE"
+        "estado": "REAL"
       },
       {
         "posicion": 6,
         "vista": "frente",
-        "nombreRegion": null,
-        "poscTop": null,
-        "poscLeft": null,
+        "idRegion": 22,
+        "idClase": "PT_PLAYERA",
+        "vistaNombre": "vista_frente_polo",
+        "nombreRegion": "Bolsa Izquierdo",
+        "poscTop": 90,
+        "poscLeft": 355,
         "clavesCatalogo": [],
         "maxAncho": null,
         "maxAlto": null,
         "maxDiametro": null,
-        "estado": "PENDIENTE"
+        "estado": "REAL"
       },
       {
         "posicion": 7,
         "vista": "frente",
-        "nombreRegion": null,
-        "poscTop": null,
-        "poscLeft": null,
+        "idRegion": 23,
+        "idClase": "PT_PLAYERA",
+        "vistaNombre": "vista_frente_polo",
+        "nombreRegion": "Bajo de la Bolsa Izquierdo",
+        "poscTop": 150,
+        "poscLeft": 355,
         "clavesCatalogo": [],
         "maxAncho": null,
         "maxAlto": null,
         "maxDiametro": null,
-        "estado": "PENDIENTE"
+        "estado": "REAL"
       },
       {
         "posicion": 8,
         "vista": "frente",
-        "nombreRegion": null,
-        "poscTop": null,
-        "poscLeft": null,
+        "idRegion": 24,
+        "idClase": "PT_PLAYERA",
+        "vistaNombre": "vista_frente_polo",
+        "nombreRegion": "Arriba de la Bolsa Izquierdo",
+        "poscTop": 60,
+        "poscLeft": 355,
         "clavesCatalogo": [],
         "maxAncho": null,
         "maxAlto": null,
         "maxDiametro": null,
-        "estado": "PENDIENTE"
+        "estado": "REAL"
       },
       {
         "posicion": 9,
         "vista": "frente",
-        "nombreRegion": null,
-        "poscTop": null,
-        "poscLeft": null,
+        "idRegion": 25,
+        "idClase": "PT_PLAYERA",
+        "vistaNombre": "vista_frente_polo",
+        "nombreRegion": "Arriba de la Bolsa Derecho",
+        "poscTop": 60,
+        "poscLeft": 265,
         "clavesCatalogo": [],
         "maxAncho": null,
         "maxAlto": null,
         "maxDiametro": null,
-        "estado": "PENDIENTE"
+        "estado": "REAL"
       },
       {
         "posicion": 10,
         "vista": "frente",
-        "nombreRegion": null,
-        "poscTop": null,
-        "poscLeft": null,
+        "idRegion": 26,
+        "idClase": "PT_PLAYERA",
+        "vistaNombre": "vista_frente_polo",
+        "nombreRegion": "Inferior Izquierda",
+        "poscTop": 200,
+        "poscLeft": 355,
         "clavesCatalogo": [],
         "maxAncho": null,
         "maxAlto": null,
         "maxDiametro": null,
-        "estado": "PENDIENTE"
+        "estado": "REAL"
       },
       {
         "posicion": 11,
         "vista": "frente",
-        "nombreRegion": null,
-        "poscTop": null,
-        "poscLeft": null,
+        "idRegion": 27,
+        "idClase": "PT_PLAYERA",
+        "vistaNombre": "vista_frente_polo",
+        "nombreRegion": "Inferior Derecho",
+        "poscTop": 200,
+        "poscLeft": 265,
         "clavesCatalogo": [],
         "maxAncho": null,
         "maxAlto": null,
         "maxDiametro": null,
-        "estado": "PENDIENTE"
+        "estado": "REAL"
       },
       {
         "posicion": 12,
         "vista": "frente",
-        "nombreRegion": null,
-        "poscTop": null,
-        "poscLeft": null,
+        "idRegion": 113,
+        "idClase": "PT_PLAYERA",
+        "vistaNombre": "vista_frente_polo",
+        "nombreRegion": "Bolsa Izquierdo",
+        "poscTop": 90,
+        "poscLeft": 265,
         "clavesCatalogo": [],
         "maxAncho": null,
         "maxAlto": null,
         "maxDiametro": null,
-        "estado": "PENDIENTE"
+        "estado": "REAL"
       }
     ],
     "espalda": [
       {
         "posicion": 1,
         "vista": "espalda",
-        "nombreRegion": null,
-        "poscTop": null,
-        "poscLeft": null,
+        "idRegion": 18,
+        "idClase": "PT_PLAYERA",
+        "vistaNombre": "vista_espalda_polo",
+        "nombreRegion": "Cuello Espalda",
+        "poscTop": 0,
+        "poscLeft": 300,
         "clavesCatalogo": [],
         "maxAncho": null,
         "maxAlto": null,
         "maxDiametro": null,
-        "estado": "PENDIENTE"
+        "estado": "REAL"
       },
       {
         "posicion": 2,
         "vista": "espalda",
-        "nombreRegion": null,
-        "poscTop": null,
-        "poscLeft": null,
+        "idRegion": 19,
+        "idClase": "PT_PLAYERA",
+        "vistaNombre": "vista_espalda_polo",
+        "nombreRegion": "Bata Espalda",
+        "poscTop": 40,
+        "poscLeft": 300,
         "clavesCatalogo": [],
         "maxAncho": null,
         "maxAlto": null,
         "maxDiametro": null,
-        "estado": "PENDIENTE"
+        "estado": "REAL"
       },
       {
         "posicion": 3,
         "vista": "espalda",
-        "nombreRegion": null,
-        "poscTop": null,
-        "poscLeft": null,
+        "idRegion": 21,
+        "idClase": "PT_PLAYERA",
+        "vistaNombre": "vista_espalda_polo",
+        "nombreRegion": "Bajo de la Bata Espalda",
+        "poscTop": 90,
+        "poscLeft": 300,
         "clavesCatalogo": [],
         "maxAncho": null,
         "maxAlto": null,
         "maxDiametro": null,
-        "estado": "PENDIENTE"
+        "estado": "REAL"
       }
     ]
   },
@@ -265,7 +311,13 @@
   },
   "aros": {
     "estado": "REAL",
-    "valores": [5.5, 8.5, 11, 13, 28],
+    "valores": [
+      5.5,
+      8.5,
+      11,
+      13,
+      28
+    ],
     "unidad": "cm",
     "evidencia": "BD/Stored Procedures/spu_MedidasAros_Lkp.sql",
     "nota": "Lista cerrada. Un ancho o alto que sea aro y no este aqui, el ERP lo rechaza: 'El valor capturado no es un diametro de aro.'"
@@ -278,18 +330,39 @@
       "3": {
         "tipo": "Impreso",
         "areas": [
-          { "ancho": 13, "alto": 13 },
-          { "ancho": 20, "alto": 20 },
-          { "ancho": 36, "alto": 38 },
-          { "ancho": 38, "alto": 58 }
+          {
+            "ancho": 13,
+            "alto": 13
+          },
+          {
+            "ancho": 20,
+            "alto": 20
+          },
+          {
+            "ancho": 36,
+            "alto": 38
+          },
+          {
+            "ancho": 38,
+            "alto": 58
+          }
         ]
       },
       "8": {
         "tipo": "Vinil",
         "areas": [
-          { "ancho": 13, "alto": 13 },
-          { "ancho": 20, "alto": 20 },
-          { "ancho": 27, "alto": 22 }
+          {
+            "ancho": 13,
+            "alto": 13
+          },
+          {
+            "ancho": 20,
+            "alto": 20
+          },
+          {
+            "ancho": 27,
+            "alto": 22
+          }
         ]
       }
     },

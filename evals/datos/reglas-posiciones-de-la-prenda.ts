@@ -36,7 +36,10 @@ function comprobar(que: string, ok: boolean, detalle = "") {
 }
 
 const POLO = "PLCSTPCJ6316C"; // tiene posiciones reales
-const BATA = "BAISTCBA6830U"; // no las tiene
+/* Volcado real de pvuPosicionPrenda (2026-10-02, matriz-posiciones.json): la
+ * bata BAISTCBA6830U YA tiene posiciones. Sin ellas quedan 14 de 512; esta es una
+ * de las 6 hospitalarias JQCS… (PT_HOSPITA) que el volcado no cubre. */
+const BATA = "JQCSCODB6411D"; // no las tiene
 
 console.log("\nEl generico es lo que indexa el catalogo: los primeros 10 del SKU");
 comprobar("de un SKU de 13 salen 10", genericoDeSku(POLO) === "PLCSTPCJ63", genericoDeSku(POLO));
@@ -47,9 +50,12 @@ comprobar("un SKU vacio da vacio", genericoDeSku("") === "");
 console.log("\nCUANDO HAY DATOS: la prenda resuelve contra SU catalogo");
 const polo = posicionesDeLaPrenda(POLO);
 comprobar("el origen es el catalogo de la prenda", polo.origen === "catalogo-de-la-prenda");
+/* 132 activas para Polo Caballero en el volcado real: las 131 del volcado
+ * parcial + 03-PH «BORDAR TEXTO 1 ABAJO DEL LOGOTIPO» (Id_PosicionPrenda 5935,
+ * Estatus 1). Las retiradas (Estatus 2) no cuentan. */
 comprobar(
-  "trae las 131 posiciones",
-  polo.posiciones.length === 131,
+  "trae las 132 posiciones activas",
+  polo.posiciones.length === 132,
   String(polo.posiciones.length),
 );
 comprobar("la medida SI esta verificada", !polo.medidaSinVerificar);
@@ -57,8 +63,8 @@ comprobar("y no arrastra aviso", polo.aviso === null);
 
 const soloBordado = posicionesDeLaPrenda(POLO, { soloBordado: true });
 comprobar(
-  "solo bordado deja 91",
-  soloBordado.posiciones.length === 91,
+  "solo bordado deja 92 (03-PH es bordado)",
+  soloBordado.posiciones.length === 92,
   String(soloBordado.posiciones.length),
 );
 comprobar(
@@ -77,10 +83,13 @@ comprobar("la medida queda SIN VERIFICAR", bata.medidaSinVerificar);
 comprobar("y hay aviso", bata.aviso !== null);
 comprobar(
   "el aviso NOMBRA la prenda",
-  bata.aviso!.includes("BATA"),
+  bata.aviso!.includes(BATA),
   String(bata.aviso).slice(0, 80),
 );
-comprobar("dice que solo esta cargado Polo Caballero", bata.aviso!.includes("Polo Caballero"));
+comprobar(
+  "dice que el catalogo del ERP no la cubre, con la cobertura real",
+  bata.aviso!.includes("no tiene posiciones") && bata.aviso!.includes("498 de 512"),
+);
 comprobar(
   "y manda a confirmar antes de cerrar",
   bata.aviso!.includes("confírmala antes de cerrar"),
@@ -100,16 +109,22 @@ comprobar("en 3L el aro es 13", medidaEnTalla(cv!, "3L")?.diametroCm === 13);
 comprobar("minusculas se normalizan", medidaEnTalla(cv!, "ch")?.diametroCm === 11);
 comprobar("una talla sin medida devuelve null, no la de otra", medidaEnTalla(cv!, "4L") === null);
 
-console.log("\nGORRA: el ERP exige una posicion de gorra y el catalogo no tiene ninguna");
-/* `UscManualMedidas.cs:615-635`. Mientras no llegue el vaciado de PT_GORRA,
- * un logotipo de gorra levantado hoy seria rechazado del otro lado. */
+console.log("\nGORRA: el ERP exige una posicion de gorra, y un polo no tiene ninguna");
+/* `UscManualMedidas.cs:615-635`. El volcado real (2026-10-02) ya trae posiciones
+ * de gorra (36), pero un logotipo de gorra sobre posiciones de polo se
+ * rechazaria del otro lado. */
 const reparos = reparosDeLaEleccion(TECNICA_GORRA, soloBordado.posiciones);
 comprobar("la tecnica de gorra es la 5", TECNICA_GORRA === 5);
 comprobar("se reporta el reparo", reparos.length === 1, String(reparos.length));
 comprobar("y dice que el ERP lo rechazaria", reparos[0]!.includes("rechazaría"));
 comprobar(
-  "ninguna de las 131 posiciones es de gorra",
-  !(POSICIONES as readonly { descripcion: string }[]).some((p) => /GORRA/i.test(p.descripcion)),
+  "ninguna posicion del polo es de gorra",
+  !soloBordado.posiciones.some((p) => /GORRA/i.test(p.descripcion)),
+);
+comprobar(
+  "pero el catalogo completo si trae 36 de gorra",
+  (POSICIONES as readonly { descripcion: string }[]).filter((p) => /GORRA/i.test(p.descripcion))
+    .length === 36,
 );
 comprobar(
   "una tecnica que no es gorra no arrastra reparos",
@@ -119,20 +134,26 @@ comprobar(
 console.log("\nLA COBERTURA REAL, declarada y sin redondear");
 const c = coberturaDePosiciones();
 comprobar("512 prendas en el catalogo", c.prendasTotales === 512, String(c.prendasTotales));
+/* matriz-posiciones.json del volcado real (2026-10-02): 5 782 posiciones
+ * (llave Id_PosicionPrenda) de 113 tipos de prenda. */
 comprobar(
-  "18 tienen posiciones del ERP",
-  c.prendasConPosiciones === 18,
+  "498 tienen posiciones del ERP",
+  c.prendasConPosiciones === 498,
   String(c.prendasConPosiciones),
 );
-comprobar("131 posiciones cargadas", c.posicionesEnElCatalogo === 131);
 comprobar(
-  "y de UN solo tipo de prenda",
-  c.tiposDePrendaCubiertos.length === 1 && c.tiposDePrendaCubiertos[0] === "Polo Caballero",
-  c.tiposDePrendaCubiertos.join(","),
+  "5 782 posiciones cargadas",
+  c.posicionesEnElCatalogo === 5782,
+  String(c.posicionesEnElCatalogo),
 );
 comprobar(
-  "494 prendas se quedan sin posicion propia",
-  c.prendasTotales - c.prendasConPosiciones === 494,
+  "de 113 tipos de prenda, Polo Caballero entre ellos",
+  c.tiposDePrendaCubiertos.length === 113 && c.tiposDePrendaCubiertos.includes("Polo Caballero"),
+  String(c.tiposDePrendaCubiertos.length),
+);
+comprobar(
+  "14 prendas se quedan sin posicion propia",
+  c.prendasTotales - c.prendasConPosiciones === 14,
 );
 
 console.log("\nEL DEFECTO DE MEDIDA QUE SE CORRIGIO EN EL GENERADOR");

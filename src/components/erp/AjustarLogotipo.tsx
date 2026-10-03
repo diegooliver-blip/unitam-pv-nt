@@ -104,6 +104,7 @@ export function AjustarLogotipo({
   onResultado,
   onAjustarAMano,
   posicionFijada,
+  modelo,
   tecnicaFijada,
   lugarDeOtraSeccion,
 }: {
@@ -127,6 +128,10 @@ export function AjustarLogotipo({
    * control que no manda es peor que ninguno. En su lugar se dice de dónde
    * vienen. */
   posicionFijada?: string | undefined;
+  /** El genérico de la prenda. La misma clave de posición tiene medidas y
+   *  descripción distintas según el tipo de prenda (08-01-4C: aro 11 en Polo
+   *  Caballero, 8.5 en Polo Prime Dama): sin modelo se toma la primera vigente. */
+  modelo?: string | null | undefined;
   tecnicaFijada?: TipoLogotipo | undefined;
   /** EL LUGAR SE ELIGE EN OTRA SECCIÓN DE LA MISMA PANTALLA (/logotipo). Allí
    *  se preguntaba dos veces «¿dónde va?»: aquí y en «De qué tamaño queda, y
@@ -177,9 +182,9 @@ export function AjustarLogotipo({
   const nombreDeLaPosicion = useMemo(() => {
     const previa = POSICIONES_PREVIA.find((p) => p.clave === posicion);
     if (previa) return enMostrador(previa.nombre);
-    const delCatalogo = buscarPosicion(posicion);
+    const delCatalogo = buscarPosicion(posicion, modelo);
     return delCatalogo ? enMostrador(encuadreDe(delCatalogo.descripcion).nombre) : posicion;
-  }, [posicion]);
+  }, [posicion, modelo]);
   const [descripcion, setDescripcion] = useState("");
   const [trabajando, setTrabajando] = useState(false);
   const [r, setR] = useState<Resultado | null>(null);

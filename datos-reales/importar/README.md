@@ -28,7 +28,7 @@ SELECT cve_color, color, rgb, activo FROM pvcatcolor ORDER BY color, cve_color;
 
 | Columna     | Qué es                                                      |
 | ----------- | ----------------------------------------------------------- |
-| `cve_color` | la clave con la que la diseñadora pide el hilo (ej. `1018`) |
+| `cve_color` | clave INTERNA del ERP (`01`, `17`, `B4`…). **No es la clave IRIS**: esa va dentro de `color` (ej. `ROJO 1018`) y es por la que el importador cruza con la carta |
 | `color`     | el nombre (ej. `Rojo 1018`)                                 |
 | `rgb`       | el color real, en formato `rgb(196,30,42)`                  |
 | `activo`    | 1 / 0 — un hilo dado de baja no se puede elegir             |

@@ -657,15 +657,15 @@ export function AjusteDelBordado({
     [fotoDeLaPrenda, modelo],
   );
   const encuadreDelLugar = useMemo(() => {
-    const p = buscarPosicion(posicion);
+    const p = buscarPosicion(posicion, modelo);
     if (!p) return null;
     const e = encuadreDe(p.descripcion);
     return { x: e.x, y: e.y, ancho: e.ancho };
-  }, [posicion]);
+  }, [posicion, modelo]);
   const nombreDelLugar = useMemo(() => {
-    const p = buscarPosicion(posicion);
+    const p = buscarPosicion(posicion, modelo);
     return p ? encuadreDe(p.descripcion).nombre : null;
-  }, [posicion]);
+  }, [posicion, modelo]);
 
   const ajusteEnElAro = ajusteDeLaPrevia ?? ajuste;
 
@@ -1773,7 +1773,7 @@ function TamanoYLugar({
     return m;
   }, [todas]);
 
-  const actual = buscarPosicion(posicion);
+  const actual = buscarPosicion(posicion, modelo);
   const lugarActual = actual ? encuadreDe(actual.descripcion).nombre : null;
   const hermanas = lugarActual ? (porLugar.get(lugarActual) ?? []) : [];
   const tallas = actual ? tallasDePosicion(actual) : [];
@@ -2180,6 +2180,7 @@ function TamanoYLugar({
                * va?» y USAR LOGOTIPO guardaba como medida definitiva una
                * calculada contra la del panel. */
               posicionFijada={posicion}
+              modelo={modelo}
               tecnicaFijada={tecnicaDelCompilador(tecnica)}
               onResultado={(r) =>
                 onPrevia(

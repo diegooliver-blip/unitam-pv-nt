@@ -3,6 +3,7 @@ import { derivarTamano, NOMBRE_ID_TAMANO, type IdTamano } from "@/lib/logo-compi
 import { precioLogo, servicioLogo } from "@/lib/catalogo-oficial";
 import { AROS } from "@/lib/limites-bordado";
 import type { Lista } from "@/lib/precios";
+import { modoDeMedida, POSICION_DADA_DE_BAJA, type ModoDeMedida } from "@/lib/posicion-talla";
 
 /* EL AJUSTE DEL LOGOTIPO · qué le hace el sistema al arte que sube el cliente,
  * y por qué.
@@ -20,26 +21,24 @@ import type { Lista } from "@/lib/precios";
  * la razón de que el precio no pueda salir de una constante.
  *
  * DE DÓNDE SALEN LAS REGLAS. De `matriz-posiciones.json`: el volcado de
- * `pvuPosicionPrenda` + `pvuPosicionPrendaDetalle` del ERP, 131 posiciones y 868
- * combinaciones posición × talla, todas con medida. No hay un solo número
- * inventado en este archivo.
+ * `pvuPosicionPrenda` + `pvuPosicionPrendaDetalle` del ERP (volcado completo
+ * 2026-10-02, llave `Id_PosicionPrenda`; cifras en `COBERTURA`). No hay un solo
+ * número inventado en este archivo.
  *
- * DOS HALLAZGOS QUE CAMBIAN LO QUE SE CREÍA:
+ * DOS HALLAZGOS:
  *
- *  1. **El máximo NO depende del modelo.** Los once genéricos de Polo Caballero
- *     comparten exactamente la misma regla en las 868 combinaciones. El modelo
- *     sirve para saber QUÉ POSICIONES existen, no cuánto miden.
- *  2. **El máximo casi no depende de la talla.** El ERP sí lo modela talla por
- *     talla, pero en los datos que tenemos **solo una posición de 131** cambia:
- *     la 08-03-CV usa aro 11 en todas las tallas menos 3L, que usa aro 13. Se
- *     respeta la talla igual, porque el día que entre otro tipo de prenda la
- *     diferencia va a existir y el motor ya la contempla.
+ *  1. **El máximo SÍ depende del tipo de prenda.** La misma clave
+ *     Lin-SubLin-ClavePosic se repite en varios tipos con medidas distintas
+ *     (08-01-4C: aro 11 en Polo Caballero, 8.5 en Polo Prime Dama). Por eso la
+ *     posición se busca DENTRO del modelo: `buscarPosicion(clave, modelo)`.
+ *  2. **El máximo depende de la talla** donde el ERP lo capturó así (08-03-CV en
+ *     Polo Caballero: aro 11, y 13 en 3L). Nunca se hereda de otra talla.
  *
- * LO QUE ESTE ARCHIVO NO PUEDE SABER. El volcado no trae `C_Diametro` ni
- * `V_Diametro`, que son los que distinguen "13 cm de aro" de "13 cm de tela" en
- * las posiciones que traen ancho y alto. Cuando la posición trae diámetro, es
- * aro sin duda. Cuando trae ancho y alto, el modo se declara INFERIDO y se dice
- * en el ajuste. Ver pendiente #31.
+ * EL MODO DE MEDIDA sale de `C_Diametro`/`V_Diametro` del ERP
+ * (`MedidasPosicItem.cs:73-100`, `modoDeMedida` en posicion-talla.ts): S = aro,
+ * N = centímetros libres. Solo si una posición no lo trajera se deduce de las
+ * columnas llenas y se declara INFERIDO. Las incoherencias del ERP (N con
+ * diámetro capturado, S sin diámetro) se declaran en el ajuste, no se corrigen.
  */
 
 /* ── La matriz ───────────────────────────────────────────────────────────── */
@@ -56,6 +55,15 @@ export type PosicionDelCatalogo = {
   genericos: readonly string[];
   medidas: Readonly<Record<string, MedidaMaxima>>;
   variaPorTalla: boolean;
+  /** Llave real del ERP. */
+  idPosicionPrenda?: number;
+  idTipoPrenda?: string;
+  /** `C_Diametro`: "S" se mide con aro, "N" en centímetros libres. */
+  cDiametro?: string | null;
+  /** `V_Diametro`: "" aro solo, "W" aro en el ancho, "H" aro en el alto. */
+  vDiametro?: string | null;
+  /** 1 vigente, 2 dada de baja (`UscPosicionesEdit.cs:462`). */
+  estatus?: number | null;
 };
 
 export const POSICIONES: readonly PosicionDelCatalogo[] =
@@ -64,15 +72,58 @@ export const POSICIONES: readonly PosicionDelCatalogo[] =
 export const clavePosicion = (p: { linea: string; sublinea: string; clave: string }): string =>
   `${p.linea}${p.sublinea}${p.clave}`;
 
-export const buscarPosicion = (clave: string): PosicionDelCatalogo | null =>
-  POSICIONES.find((p) => clavePosicion(p) === clave || p.clave === clave) ?? null;
+/** Una posición dada de baja sigue en el catálogo pero el pedido no la acepta
+ *  (`UscPedidosEdit.cs:2378-2395`, `if (mpi.Estatus == 2)`). */
+export const estaDadaDeBaja = (p: PosicionDelCatalogo): boolean =>
+  p.estatus === POSICION_DADA_DE_BAJA;
 
-/** Las posiciones que existen PARA ESE MODELO. El genérico es el modelo base
- *  del SKU, sin talla. Un modelo que no está en el catálogo no devuelve una
- *  lista a medias: devuelve vacío, y quien llama lo dice. */
+/* Índices: con 5 782 posiciones, recorrer la lista en cada búsqueda es lento.
+ * Se arman una vez, al primer uso. */
+let porGenerico: Map<string, PosicionDelCatalogo[]> | null = null;
+let porClave: Map<string, PosicionDelCatalogo[]> | null = null;
+function indices() {
+  if (!porGenerico || !porClave) {
+    porGenerico = new Map();
+    porClave = new Map();
+    for (const p of POSICIONES) {
+      for (const g of p.genericos) {
+        const k = g.trim().toUpperCase();
+        if (!porGenerico.has(k)) porGenerico.set(k, []);
+        porGenerico.get(k)!.push(p);
+      }
+      for (const k of new Set([clavePosicion(p), p.clave])) {
+        if (!porClave.has(k)) porClave.set(k, []);
+        porClave.get(k)!.push(p);
+      }
+    }
+  }
+  return { porGenerico, porClave };
+}
+const delGenerico = (generico: string): PosicionDelCatalogo[] =>
+  indices().porGenerico.get(generico.trim().toUpperCase()) ?? [];
+
+/** La posición por su clave. La misma clave existe en varios tipos de prenda
+ *  con medidas distintas, así que con `modelo` se busca DENTRO de ese modelo
+ *  (el NT busca por tipo de prenda exacto, `UscPedidosEdit.cs:2415`). Sin
+ *  modelo, o si el modelo no la tiene, devuelve la primera vigente que
+ *  coincida, y `ajustarLogotipo` declara que la medida es de otro tipo. */
+export function buscarPosicion(clave: string, modelo?: string | null): PosicionDelCatalogo | null {
+  const todas = indices().porClave.get(clave) ?? [];
+  const delModelo = modelo ? todas.filter((p) => delGenerico(modelo).includes(p)) : [];
+  const primera = (l: PosicionDelCatalogo[]) => l.find((p) => !estaDadaDeBaja(p)) ?? l[0];
+  return (delModelo.length ? primera(delModelo) : primera(todas)) ?? null;
+}
+
+/** Las posiciones VIGENTES que existen PARA ESE MODELO. El genérico es el
+ *  modelo base del SKU, sin talla. Las dadas de baja no se ofrecen (ver
+ *  `posicionesDadasDeBajaDelModelo`). Un modelo que no está en el catálogo no
+ *  devuelve una lista a medias: devuelve vacío, y quien llama lo dice. */
 export function posicionesDelModelo(generico: string): PosicionDelCatalogo[] {
-  const g = generico.trim().toUpperCase();
-  return POSICIONES.filter((p) => p.genericos.some((x) => x.trim().toUpperCase() === g));
+  return delGenerico(generico).filter((p) => !estaDadaDeBaja(p));
+}
+
+export function posicionesDadasDeBajaDelModelo(generico: string): PosicionDelCatalogo[] {
+  return delGenerico(generico).filter(estaDadaDeBaja);
 }
 
 /** Las tallas para las que esa posición tiene medida capturada. */
@@ -89,15 +140,80 @@ export type Maximo = {
   anchoCm: number | null;
   altoCm: number | null;
   talla: string;
-  /** `false` cuando el modo se dedujo de qué columnas venían llenas. */
+  /** `true` cuando el modo salió de `C_Diametro`/`V_Diametro` del ERP y el
+   *  dato es coherente. `false` cuando se dedujo de las columnas llenas
+   *  (INFERIDO) o el ERP se contradice y no hay aro que usar. */
   modoConfirmado: boolean;
+  /** El modo como lo declara el ERP; `null` si la posición no trae C_Diametro. */
+  modoDelErp: ModoDeMedida | null;
+  /** La contradicción del ERP en esta posición, en palabras. No se corrige. */
+  incoherenciaDelErp: string | null;
 };
 
 /** El máximo de esa posición EN ESA TALLA. Si la talla no tiene medida
- *  capturada devuelve `null`: no se hereda la de otra talla. */
+ *  capturada devuelve `null`: no se hereda la de otra talla.
+ *
+ *  El modo lo dice `C_Diametro`/`V_Diametro` (`MedidasPosicItem.cs:73-100`):
+ *    S + ""  → aro en Diametro
+ *    S + "W" → la columna Ancho guarda el aro, Alto es alto
+ *    S + "H" → Ancho es ancho, la columna Alto guarda el aro
+ *    N       → Ancho y Alto en centímetros libres; Diametro no cuenta */
 export function maximoDe(p: PosicionDelCatalogo, talla: string): Maximo | null {
-  const m = p.medidas[talla.trim().toUpperCase()];
+  const t = talla.trim().toUpperCase();
+  const m = p.medidas[t];
   if (!m) return null;
+  const c = (p.cDiametro ?? "").trim().toUpperCase();
+
+  if (c === "S" || c === "N") {
+    const modoDelErp = modoDeMedida(c, p.vDiametro ?? "");
+    if (modoDelErp === "diametro") {
+      if (m.diametro != null) {
+        return {
+          modo: "diametro",
+          aroCm: m.diametro,
+          anchoCm: null,
+          altoCm: null,
+          talla,
+          modoConfirmado: true,
+          modoDelErp,
+          incoherenciaDelErp: null,
+        };
+      }
+      if (m.ancho == null && m.alto == null) return null;
+      /* Incoherencia del ERP: dice aro y no capturó diámetro. Se usa lo que hay
+       * y se declara; el aro no se inventa. */
+      return {
+        modo: "ancho-y-alto",
+        aroCm: null,
+        anchoCm: m.ancho,
+        altoCm: m.alto,
+        talla,
+        modoConfirmado: false,
+        modoDelErp,
+        incoherenciaDelErp: `El ERP marca esta posición para medirse con aro (C_Diametro = S) pero en talla ${t} no capturó diámetro; se usaron el ancho y el alto capturados.`,
+      };
+    }
+    if (m.ancho == null && m.alto == null) return null;
+    /* W/H: el aro va en una columna y se encaja como ancho × alto, igual que
+     * `maximoDelTope` en logo-imagen.ts; `aroCm` queda para el aro puro y el
+     * modo del ERP se conserva en `modoDelErp` (lo usa `describirMaximo`). */
+    return {
+      modo: "ancho-y-alto",
+      aroCm: null,
+      anchoCm: m.ancho,
+      altoCm: m.alto,
+      talla,
+      modoConfirmado: true,
+      modoDelErp,
+      incoherenciaDelErp:
+        modoDelErp === "ancho-y-alto" && m.diametro != null
+          ? `El ERP marca esta posición en centímetros libres (C_Diametro = N) pero también capturó un diámetro de ${m.diametro} cm en talla ${t}; se respetó C_Diametro y ese diámetro no se usó.`
+          : null,
+    };
+  }
+
+  /* Sin C_Diametro: el modo se deduce de qué columnas venían llenas (INFERIDO).
+   * Diámetro capturado es aro sin duda; ancho y alto no se pueden jurar. */
   if (m.diametro != null) {
     return {
       modo: "diametro",
@@ -106,6 +222,8 @@ export function maximoDe(p: PosicionDelCatalogo, talla: string): Maximo | null {
       altoCm: null,
       talla,
       modoConfirmado: true,
+      modoDelErp: null,
+      incoherenciaDelErp: null,
     };
   }
   if (m.ancho == null && m.alto == null) return null;
@@ -115,17 +233,27 @@ export function maximoDe(p: PosicionDelCatalogo, talla: string): Maximo | null {
     anchoCm: m.ancho,
     altoCm: m.alto,
     talla,
-    /* Sin C_Diametro/V_Diametro no se puede jurar que estos centímetros no sean
-     * un aro disfrazado. Ver pendiente #31. */
     modoConfirmado: false,
+    modoDelErp: null,
+    incoherenciaDelErp: null,
   };
 }
 
 export function describirMaximo(max: Maximo): string {
   if (max.modo === "diametro") return `Diámetro ${max.aroCm!.toFixed(1)} cm (aro)`;
   const partes: string[] = [];
-  if (max.anchoCm != null) partes.push(`Ancho ${max.anchoCm.toFixed(1)} cm`);
-  if (max.altoCm != null) partes.push(`Alto ${max.altoCm.toFixed(1)} cm`);
+  if (max.anchoCm != null)
+    partes.push(
+      max.modoDelErp === "diametro-en-ancho"
+        ? `Diámetro ${max.anchoCm.toFixed(1)} cm (aro, en el ancho)`
+        : `Ancho ${max.anchoCm.toFixed(1)} cm`,
+    );
+  if (max.altoCm != null)
+    partes.push(
+      max.modoDelErp === "diametro-en-alto"
+        ? `Diámetro ${max.altoCm.toFixed(1)} cm (aro, en el alto)`
+        : `Alto ${max.altoCm.toFixed(1)} cm`,
+    );
   return partes.join(" · ");
 }
 
@@ -226,8 +354,13 @@ export function ajustarLogotipo(e: EntradaDeAjuste): AjusteDeLogotipo | FalloDeA
     };
   }
 
-  const p = buscarPosicion(e.posicion);
+  const p = buscarPosicion(e.posicion, e.modelo);
   if (!p) return { motivo: `La posición "${e.posicion}" no está en el catálogo del ERP.` };
+  if (estaDadaDeBaja(p)) {
+    return {
+      motivo: `La posición ${p.descripcion} está dada de baja en el ERP: el pedido no la acepta. Elige otra o consulta a Bordados.`,
+    };
+  }
 
   const talla = e.talla.trim().toUpperCase();
   const max = maximoDe(p, talla);
@@ -318,9 +451,22 @@ export function ajustarLogotipo(e: EntradaDeAjuste): AjusteDeLogotipo | FalloDeA
     }
   }
 
-  if (!max.modoConfirmado) {
+  const aroEnColumna =
+    max.modoDelErp === "diametro-en-ancho"
+      ? max.anchoCm
+      : max.modoDelErp === "diametro-en-alto"
+        ? max.altoCm
+        : null;
+  if (aroEnColumna != null && !AROS.includes(aroEnColumna)) {
     pendientes.push(
-      `De esta posición sabemos el ancho y el alto máximos, pero no si alguno de los dos es en realidad un aro: el volcado no trae C_Diametro ni V_Diametro (pendiente #31).`,
+      `El aro ${aroEnColumna} cm no está en la lista de aros del ERP (${AROS.join(", ")}).`,
+    );
+  }
+  if (max.incoherenciaDelErp) {
+    pendientes.push(`${max.incoherenciaDelErp} Confírmalo con Bordados.`);
+  } else if (!max.modoConfirmado) {
+    pendientes.push(
+      `De esta posición sabemos el ancho y el alto máximos, pero no si alguno de los dos es en realidad un aro: no trae C_Diametro (modo INFERIDO, pendiente #31).`,
     );
   }
 
