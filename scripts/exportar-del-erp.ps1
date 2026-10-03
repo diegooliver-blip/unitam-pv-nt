@@ -2,14 +2,15 @@
   EXPORTAR DEL ERP · los cinco catálogos que la plataforma todavía declara pendientes.
 
   Corre en cualquier PC con Windows DENTRO de la red de UNITAM (la base vive en
-  172.16.0.17 y desde internet no se alcanza). No instala nada: usa el cliente de
+  172.16.0.12, SERVERDB; desde fuera, por el VPN de UNITAM). No instala nada: usa el cliente de
   SQL Server que trae .NET en Windows PowerShell 5.1.
 
   Solo LEE. Cada consulta es un SELECT copiado de datos-reales/importar/README.md,
   con los alias que el importador espera. Deja los CSV en el buzón
   (datos-reales/importar/) y luego se corre:  npm run datos:importar
 
-  Credenciales: las de quien lo corre. Con -Integrada usa la sesión de Windows; si
+  Credenciales: las de quien lo corre. Con -Integrada usa la sesión de Windows; con
+  UNITAM_SQL_USUARIO y UNITAM_SQL_CLAVE en el entorno del proceso no abre ventana; si
   no, las pide en una ventana. NUNCA se escriben en este archivo ni en el repo.
 
   Uso:
@@ -18,7 +19,7 @@
     powershell -ExecutionPolicy Bypass -File scripts\exportar-del-erp.ps1 -Solo hilos
 #>
 param(
-  [string]$Servidor = "172.16.0.17",
+  [string]$Servidor = "172.16.0.12",
   [string]$Base = "UNITAM",
   [switch]$Integrada,
   [ValidateSet("todo", "hilos", "telas", "regiones", "posiciones", "tallas")]
@@ -96,6 +97,13 @@ $cadena = "Server=$Servidor;Database=$Base;Encrypt=True;TrustServerCertificate=T
 $conexion = New-Object System.Data.SqlClient.SqlConnection
 if ($Integrada) {
   $conexion.ConnectionString = $cadena + "Integrated Security=True;"
+} elseif ($env:UNITAM_SQL_USUARIO -and $env:UNITAM_SQL_CLAVE) {
+  # Sin ventana: para correrlo desde otra herramienta. Las variables viven solo en
+  # el proceso que las define; nunca se escriben en un archivo.
+  $clave = ConvertTo-SecureString $env:UNITAM_SQL_CLAVE -AsPlainText -Force
+  $clave.MakeReadOnly()
+  $conexion.ConnectionString = $cadena
+  $conexion.Credential = New-Object System.Data.SqlClient.SqlCredential($env:UNITAM_SQL_USUARIO, $clave)
 } else {
   $cred = Get-Credential -Message "Usuario de SQL Server del ERP (solo lectura basta)"
   $cred.Password.MakeReadOnly()
