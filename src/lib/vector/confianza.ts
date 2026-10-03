@@ -108,6 +108,13 @@ export const AREA_MINIMA_DE_PIEZA = 0.0005;
 /** Un píxel del original más lejos que esto de todo color del vector no está
  *  representado por ninguno. */
 export const DISTANCIA_SIN_COLOR = 60;
+/** CONTRA LA FOTO, NO SÓLO CONTRA LA PALETA (lógica v8). Etiquetar el original
+ *  con la paleta del vector es ciego a un color que el trazo tiró entero: sus
+ *  píxeles se reparten entre los colores que sí quedaron. Una mancha CONTIGUA
+ *  de píxeles de la foto lejos de todo color del vector (y que no son mezcla
+ *  de dos) de al menos esta parte de la silueta es un pedazo del logotipo que
+ *  el vector no tiene, y la confianza no pasa de media. */
+export const MANCHA_SIN_COLOR_MAXIMA = 0.003;
 
 /* ── 3. Etiquetas por color ─────────────────────────────────────────────── */
 
@@ -569,6 +576,21 @@ export function medirConfianzaDelVectorizado(e: EntradaDeConfianza): ConfianzaDe
     if (igual < 0.3 * pz.pixeles.length) piezasNuevas += 1;
   }
   const faltanPiezas = piezasA.length - piezasConservadas;
+  /* La mancha sin color más grande de la foto (`MANCHA_SIN_COLOR_MAXIMA`). */
+  const soloLejos = new Int8Array(N).fill(-1);
+  const luma = (r: number, g: number, b: number) => 0.299 * r + 0.587 * g + 0.114 * b;
+  for (let p = 0; p < N; p += 1) {
+    if (!A.lejos[p]) continue;
+    /* Más claro que su color más cercano es reflejo, que el vector omite a
+     * propósito (`sinReflejo`); no es un pedazo perdido del logotipo. */
+    const c = paleta[A.etiqueta[p]!]!;
+    const d = original.data;
+    if (luma(d[p * 4]!, d[p * 4 + 1]!, d[p * 4 + 2]!) > luma(c.r, c.g, c.b)) continue;
+    soloLejos[p] = 0;
+  }
+  const manchaSinColor =
+    piezasDe(soloLejos, ancho, alto, 1).reduce((m, pz) => Math.max(m, pz.pixeles.length), 0) /
+    silA;
   const sPiezas =
     (piezasA.length ? piezasConservadas / piezasA.length : 1) *
     (1 - Math.min(0.5, (0.5 * piezasNuevas) / Math.max(1, piezasA.length)));
@@ -597,6 +619,8 @@ export function medirConfianzaDelVectorizado(e: EntradaDeConfianza): ConfianzaDe
   if (faltanPiezas > 0) confianza = Math.min(confianza, TOPE_SI_FALTA_UNA_PIEZA);
   if (perdidos.length > 0 || fraccionSinColor > 0.1)
     confianza = Math.min(confianza, TOPE_SI_FALTA_UN_COLOR);
+  if (manchaSinColor >= MANCHA_SIN_COLOR_MAXIMA)
+    confianza = Math.min(confianza, CONFIANZA_MEDIA - 0.01);
   if (fidelidad.veredicto === "descartado") confianza = Math.min(confianza, CONFIANZA_MEDIA - 0.01);
   confianza = acotar01(confianza);
 
@@ -615,6 +639,8 @@ export function medirConfianzaDelVectorizado(e: EntradaDeConfianza): ConfianzaDe
     );
   if (fraccionSinColor > 0.02)
     motivos.push(`${pct(fraccionSinColor)} del logotipo trae un color que el vector no tiene.`);
+  if (manchaSinColor >= MANCHA_SIN_COLOR_MAXIMA)
+    motivos.push(`Una mancha de ${pct(manchaSinColor)} de la foto no tiene color en el vector: falta un pedazo del logotipo.`);
   if (faltanPiezas > 0)
     motivos.push(
       `Faltan ${faltanPiezas} de ${piezasA.length} piezas del original (una letra, un punto o un hueco).`,

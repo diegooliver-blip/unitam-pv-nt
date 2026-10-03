@@ -1,8 +1,10 @@
 # Lógica de tratamiento de fotos — de la foto al logotipo listo para bordar
 
-**Versión:** v7 · **Fecha:** 2026-10-02
+**Versión:** v8 · **Fecha:** 2026-10-02
 
-> **Qué cambió en v7** (`CAMBIO_DE_LA_VERSION`): regresión del detector (`reglas-detector-logotipo.ts`
+> **Qué cambió en v8** (`CAMBIO_DE_LA_VERSION`): regresión de la iteración 2b. (1) En `elegirK`, un color casi sin núcleo (< `NUCLEO_MINIMO_DE_UNA_REGION` = 30 %) que sobrevive a las mezclas y queda a menos de 60 (RGB) de otro más poblado es el anillo de ese color —el que deja el JPEG o el reescalado, más oscuro que él, fuera de toda recta de mezcla— y se funde en él como `repetido`. Desde que la v5 agrupa tonos antes del umbral, ese anillo sumaba más del 3 % y salía como hilo propio (jpeg-malo: dos azules; escudo degradado: 514 nodos). (2) La confianza también compara contra la foto: etiquetar el original con la paleta del vector es ciego a un color que el trazo tiró entero («muy-borrosa» salía papel + beige, sin logo, con 100 %). Una mancha contigua de píxeles de la foto lejos de todo color del vector (> `DISTANCIA_SIN_COLOR` = 60, sin ser mezcla) y no más clara que su color más cercano (lo claro es reflejo, que `sinReflejo` omite a propósito) de al menos `MANCHA_SIN_COLOR_MAXIMA` = 0,3 % de la silueta topa la confianza debajo de media. Medido: buenos ≤ 0,09 %, muy-borrosa 0,47 %.
+>
+> **v7**: regresión del detector (`reglas-detector-logotipo.ts`
 > 18/20 → 20/20). (1) La forma cerrada mide el llenado del **soporte** contra el rectángulo girado
 > que mejor la ciñe (±`GIRO_DEL_SOPORTE` = 20°), no contra la caja derecha: la tarjeta girada 6° de
 > «logo-chico» pasaba por emblema y el recorte se quedaba con la tarjeta (IoU 0.92 → 0.32, desde

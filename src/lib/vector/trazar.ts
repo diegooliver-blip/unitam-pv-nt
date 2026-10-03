@@ -1,4 +1,4 @@
-/* De píxeles a contornos · el trazo.
+﻿/* De píxeles a contornos · el trazo.
  *
  * QUÉ HACE Y QUÉ NO. Entra un PNG ya recortado (el `01-recorte` del pipeline)
  * como bytes RGBA, y sale geometría: una lista de contornos por color, todavía
@@ -492,6 +492,26 @@ export function elegirK(
         motivo: "mezcla",
       });
     }
+  }
+
+  /* Orilla sin padre (lógica v8). Desde la v4 los tonos se agrupan antes del
+   * umbral, y el anillo que el JPEG o el reescalado dejan alrededor de un color
+   * —más oscuro que él, así que no cae en la recta hacia nadie— suma en un
+   * grupo más del 3 % que antes, partido en cajas, nunca alcanzaba. Un color
+   * casi sin núcleo que sobrevive a las mezclas y queda a menos de 60 de otro
+   * con más píxeles es ese anillo: el mismo hilo. */
+  for (const c of porNucleo) {
+    if (fuera.has(c) || fraccionDeNucleo(c) >= NUCLEO_MINIMO_DE_UNA_REGION) continue;
+    const tienePadre = vivos.some(
+      (d) =>
+        d !== c &&
+        !fuera.has(d) &&
+        afinado.asignados[d]! > afinado.asignados[c]! &&
+        distanciaRgb(afinado.colores[c]!, afinado.colores[d]!) < 60,
+    );
+    if (!tienePadre) continue;
+    fuera.add(c);
+    descartes.push({ color: afinado.colores[c]!, aporte: aporte[elegidos[c]!]!, motivo: "repetido" });
   }
 
   const paleta = vivos.filter((i) => !fuera.has(i)).map((i) => afinado.colores[i]!);
