@@ -54,6 +54,7 @@ import {
   prepararElArte,
   parcheDelAjuste,
   medidaAlMaximo,
+  porQueSinMedida,
   resultadoDelLogotipo,
   type ResultadoAutomatico,
   type VistaAutomatica,
@@ -410,13 +411,14 @@ export function Logo({
       const fondo = fondoPorOmision(l);
       const mapa = recibido.mapa ? confirmarMapa(recibido.mapa) : null;
       const proporcion = listo ? listo.anchoPx / Math.max(1, listo.altoPx) : 0;
-      const medida = medidaAlMaximo({
+      const entradaMedida = {
         proporcion,
         posicion: posEstudio,
         talla: tallaEstudio,
         modelo: genericoDeSku(sku),
         lista: listaDelPedido,
-      });
+      };
+      const medida = medidaAlMaximo(entradaMedida);
       const vector = await arteVectorialPorOmision(
         l,
         fondo,
@@ -458,7 +460,13 @@ export function Logo({
           onAjusteDelBordado({ tamano: medida.tamano });
         }
       }
-      const r = resultadoDelLogotipo(l, desdeIA?.etapas ?? etapas, mapa, medida?.arte ?? null);
+      const r = resultadoDelLogotipo(
+        l,
+        desdeIA?.etapas ?? etapas,
+        mapa,
+        medida?.arte ?? null,
+        medida ? null : porQueSinMedida(entradaMedida),
+      );
       terminar(
         desdeIA ? { ...r, recibida: src, reconstruidoPorIA: true } : r,
         desdeIA?.etapas ?? etapas,

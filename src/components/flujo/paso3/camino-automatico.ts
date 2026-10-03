@@ -171,6 +171,26 @@ export function medidaAlMaximo(e: {
   return parcheDelAjuste(r, aro, e.posicion);
 }
 
+/** POR QUÉ `medidaAlMaximo` no dio medida, en palabras de mostrador (C20: un
+ *  «sin calcular» mudo no se puede creer ni corregir). Es el motivo del mismo
+ *  `ajustarALaPosicion`, p. ej. la talla sin medida capturada en el ERP real
+ *  (volcado 7f0a555: pecho izquierdo del polo no tiene XS). `null` si sí hay. */
+export function porQueSinMedida(e: Parameters<typeof medidaAlMaximo>[0]): string | null {
+  if (!e.posicion) return "Falta elegir la posición del bordado.";
+  if (!(e.proporcion > 0)) return "No hay arte listo que medir.";
+  const r = ajustarALaPosicion({
+    anchoCm: 10 * e.proporcion,
+    altoCm: 10,
+    posicion: e.posicion,
+    talla: e.talla,
+    modelo: e.modelo,
+    tipo: 1,
+    lista: e.lista,
+    alMaximo: true,
+  });
+  return esFallo(r) ? r.motivo : null;
+}
+
 const hexDe = (c: { r: number; g: number; b: number }) =>
   `#${[c.r, c.g, c.b].map((n) => n.toString(16).padStart(2, "0")).join("")}`;
 
@@ -180,6 +200,7 @@ export function resultadoDelLogotipo(
   etapas: readonly EtapaAutomatica[],
   mapa: Mapa | null,
   medida: { anchoCm?: number | null; altoCm?: number | null } | null,
+  motivoSinMedida: string | null = null,
 ): ResultadoAutomatico {
   const hilos = mapa?.areas.map((a) => ({
     nombre: a.hiloNombre ?? "Sin hilo asignado",
@@ -194,7 +215,9 @@ export function resultadoDelLogotipo(
     etapas: [...etapas],
     ...(medida?.anchoCm != null && medida.altoCm != null
       ? { medidaCm: { ancho: medida.anchoCm, alto: medida.altoCm } }
-      : {}),
+      : motivoSinMedida
+        ? { motivoSinMedida }
+        : {}),
     ...(hilos?.length ? { hilos } : {}),
     ...(mapa?.catalogoDemo
       ? { avisoHilos: AVISO_SUGERENCIA || "Hilos de un catálogo de prueba" }
