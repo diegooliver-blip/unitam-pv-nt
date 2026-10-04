@@ -81,6 +81,7 @@ function partidaSolicitada(p: Partida): PartidaSolicitada {
             arteDelCliente: e.arteDelCliente,
             tamano: e.tamano,
             tipo: e.tipo,
+            ...(e.origenDeLaClave ? { origenDeLaClave: { ...e.origenDeLaClave } } : {}),
             texto: { ...e.texto },
             generado: e.generado,
             ...(e.nota ? { nota: e.nota.slice(0, 500) } : {}),

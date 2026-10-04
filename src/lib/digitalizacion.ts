@@ -1,64 +1,271 @@
+import reglasJson from "@/../datos-reales/negocio/reglas-digitalizacion.json";
 import { nombreDeLogo } from "@/lib/logos-norte-url";
-import type { Partida, RenglonTalla } from "@/lib/calculo";
+import { articuloPorSku, precioDe, type Lista } from "@/lib/precios";
+import type { Eleccion, Partida, RenglonTalla } from "@/lib/calculo";
 import type { TamanoBordado } from "@/lib/bordado";
 
-/* Digitalización · R24 y R25, las dos reglas más caras que trajeron las
- * colaboradoras (proceso-02, 2026-09-11).
+/* EL MOTOR DE COBRO DE DIGITALIZACIÓN (v40) · determinista y explicable.
  *
- * R24 — Sin la línea de servicio "digitalización", el pedido NO RECIBE
- * SEGUIMIENTO aunque todo lo demás esté correcto. En el sistema actual nadie se
- * entera: es un punto de falla silencioso. Aquí es una validación dura, no un
- * recordatorio, porque un sistema nuevo no debería poder repetir ese error.
+ * ── DE DÓNDE SALEN LAS REGLAS ──────────────────────────────────────────────
  *
- * R25 — Se cobra UNA digitalización POR TAMAÑO DE LOGOTIPO, no por prenda. El
- * mismo logo en cinco prendas al mismo tamaño es una sola. Por eso las líneas
- * de digitalización son del PEDIDO y no de la partida: cobrarlas por partida
- * —como se hacía hasta v30— le cobraba cinco veces al cliente lo mismo.
+ * No de este archivo: de `datos-reales/negocio/reglas-digitalizacion.json`,
+ * cada una con su fuente en el código del ERP (NT-ventas) o en quien la dictó.
+ * Aquí solo se APLICAN. Si el ERP cambia, se cambia el dato, no el motor.
  *
- * El mismo logo en DOS tamaños distintos son DOS digitalizaciones: confirmado
- * por el negocio el 2026-09-29 («tamaño chico cuesta 160 pesos y el mismo
- * logotipo en mediano se cobra como una segunda digitalización»). Era el
- * pendiente #5 de conocimiento/negocio/pendientes.md.
+ *   D1 · logo nuevo (arte del cliente, sin clave) ............... cobra
+ *   D2 · cambio de técnica de un logotipo (H1, y H2: bordado →
+ *        estampado) ............................................... cobra
+ *   D3 · cambio de tamaño de un logotipo del catálogo ............ avisa, sin monto
+ *   D4 · técnica sin artículo de digitalización en la lista ...... avisa, «Por cotizar»
+ *
+ * ── LA UNIDAD DE COBRO ─────────────────────────────────────────────────────
+ *
+ * Logotipo + técnica + tamaño, UNA vez por pedido. En el ERP la técnica y el
+ * tamaño viven dentro de la clave del logotipo (`pvcatlogotipos`), y el pedido
+ * exige una digitalización por clave distinta (`spu_Pedidos_Ins_Upd.sql:437`).
+ * Cinco prendas con el mismo logotipo en la misma técnica y tamaño son UNA;
+ * el mismo arte en otra técnica u otro tamaño es OTRA.
+ *
+ * Hasta v39 la llave era logotipo + tamaño, sin técnica: el mismo arte en
+ * bordado y en estampado se cobraba una vez y el ERP lo cobraría dos.
+ *
+ * ── ¿CÓMO SE SABE QUE CAMBIÓ LA TÉCNICA? ───────────────────────────────────
+ *
+ * Un logotipo del catálogo YA tiene digitalización: su clave es una técnica y
+ * un tamaño. Lo que `datos-reales` no trae es CUÁLES (hueco de
+ * `pvcatlogotipos`). Así que la referencia es la técnica y el tamaño con que se
+ * eligió la clave en este pedido (`origenDeLaClave`, lo anota `setEleccion`).
+ * Elegir IMSS y dejarlo así no cobra; elegir IMSS y pasarlo de bordado a
+ * impreso, sí. Es la regla que dictó Diego (H1, H2) aplicada a lo que se sabe.
+ *
+ * ── LO QUE NO SUMA ─────────────────────────────────────────────────────────
+ *
+ * Un cargo «por confirmar» (D3) o «por cotizar» (D4) se enseña, con su motivo,
+ * pero NO entra al total: un monto inventado frente al cliente es peor que un
+ * hueco declarado.
  */
 
-/** Una digitalización a cobrar: un arte del cliente, a un tamaño. */
+type Regla = {
+  id: string;
+  disparador: "logo-nuevo" | "cambio-de-tecnica" | "cambio-de-tamano" | "sin-sku";
+  cobra: boolean;
+  motivo: string;
+  estado: string;
+  fuente?: string;
+};
+type TecnicaJson = { tecnica: string; sku: string | null; familia: string };
+
+const REGLAS = (reglasJson as { reglas: Regla[] }).reglas;
+const TECNICAS = (reglasJson as { tecnicas: TecnicaJson[] }).tecnicas;
+const regla = (d: Regla["disparador"]): Regla => REGLAS.find((r) => r.disparador === d)!;
+
+/** La técnica con su artículo de digitalización y su familia. */
+export function tecnicaDeDigitalizacion(tipo: string): TecnicaJson {
+  return TECNICAS.find((t) => t.tecnica === tipo) ?? { tecnica: tipo, sku: null, familia: "otra" };
+}
+
+const NOMBRE_TAMANO: Record<TamanoBordado, string> = {
+  chico: "chico",
+  mediano: "mediano",
+  grande: "grande",
+};
+
+/** Dónde se origina un cargo: la prenda y la posición. */
+export type OrigenDelCargo = {
+  partida: string;
+  descripcion: string;
+  /** Clave de la posición en `renglon.elecciones`. */
+  posicion: string;
+};
+
+export type EstadoDelCargo = "cobro" | "por-confirmar" | "por-cotizar";
+
+/** Una digitalización que el pedido genera. */
 export type Digitalizacion = {
+  /** Llave de deduplicación: logotipo + técnica + tamaño. */
+  id: string;
+  /** La regla de `reglas-digitalizacion.json` que lo produce (D1…D4). */
+  regla: string;
   /** Clave del logotipo, o cadena vacía si el arte todavía no tiene clave. */
   logo: string;
   logoNombre: string;
+  arteDelCliente: boolean;
+  tecnica: string;
   tamano: TamanoBordado;
-  /** Cuántas prendas del pedido la comparten. Solo para explicárselo a quien lee. */
+  /** Por qué existe, en palabras de mostrador. */
+  motivo: string;
+  estado: EstadoDelCargo;
+  /** Artículo de la Lista de Precios OFICIAL; `null` = no hay. */
+  sku: string | null;
+  /** Monto SIN IVA. `null` = no se cobra todavía (por confirmar / cotizar). */
+  monto: number | null;
+  /** Prendas y posiciones que lo comparten (ya deduplicadas). */
+  donde: OrigenDelCargo[];
+  /** Cuántas posiciones del pedido lo comparten. */
   prendas: number;
 };
 
-const llave = (logo: string, nombre: string, tamano: TamanoBordado) =>
-  `${logo || nombre || "(arte sin clave)"}::${tamano}`;
+/* ── LA REFERENCIA DE UNA CLAVE DEL CATÁLOGO ─────────────────────────────── */
 
-/** Las digitalizaciones que el pedido REQUIERE, ya deduplicadas por R25.
- *
- * Se recorre el pedido a mano en vez de reusar bordadosDe() para no crear un
- * ciclo de importación con calculo.ts: aquí solo entra el tipo. */
-export function digitalizacionesDe(partidas: Partida[]): Digitalizacion[] {
+/** Lo que `setEleccion` tiene que anotar al escribir una elección: la técnica
+ *  y el tamaño con que se ELIGIÓ un logotipo del catálogo. Se reinicia cuando
+ *  cambia el logotipo; desaparece si el arte es del cliente o no hay logo. */
+export function conOrigenDeLaClave(previa: Eleccion | undefined, siguiente: Eleccion): Eleccion {
+  if (!siguiente.logo || siguiente.arteDelCliente || siguiente.modo !== "imagen") {
+    if (!siguiente.origenDeLaClave) return siguiente;
+    const { origenDeLaClave: _fuera, ...resto } = siguiente;
+    void _fuera;
+    return resto;
+  }
+  const mismoLogo = previa && previa.logo === siguiente.logo && !previa.arteDelCliente;
+  if (mismoLogo && previa.origenDeLaClave) {
+    return { ...siguiente, origenDeLaClave: previa.origenDeLaClave };
+  }
+  return { ...siguiente, origenDeLaClave: { tipo: siguiente.tipo, tamano: siguiente.tamano } };
+}
+
+/* ── EL MOTOR ────────────────────────────────────────────────────────────── */
+
+const precioSinIva = (sku: string | null, lista: Lista): number | null => {
+  if (!sku) return null;
+  const a = articuloPorSku(sku);
+  return a ? precioDe(a, "UN", lista) : null;
+};
+
+/** Huella corta y estable de un texto largo (djb2). Solo distingue artes
+ *  dentro de un pedido; no es criptográfica. */
+function huella(t: string): string {
+  let h = 5381;
+  for (let i = 0; i < t.length; i++) h = ((h << 5) + h + t.charCodeAt(i)) | 0;
+  return (h >>> 0).toString(36);
+}
+
+function plantilla(t: string, de = "", a = ""): string {
+  return t.replace("{de}", de).replace("{a}", a);
+}
+
+/** Qué genera UNA elección, antes de deduplicar. `null` si nada. */
+function cargoDe(e: Eleccion, lista: Lista): Omit<Digitalizacion, "donde" | "prendas"> | null {
+  if (e.modo !== "imagen" || (!e.logo && !e.arteDelCliente)) return null;
+  const tec = tecnicaDeDigitalizacion(e.tipo);
+  /* EL ARTE DEL CLIENTE SE DISTINGUE POR EL ARTE, NO POR SU CLAVE: todos
+   * llevan el mismo centinela `ARTE-CLIENTE` en `logo`, y la llave de v39
+   * (`logo || nombre`) juntaba dos artes distintos en UNA digitalización. El
+   * arte viaja en `logoNombre` (data URL en la tablet, `arte:<huella>` en el
+   * servidor): se usa su huella corta. */
+  const quien = e.arteDelCliente ? `arte:${huella(e.logoNombre)}` : e.logo;
+  const id = `${quien}::${e.tipo}::${e.tamano}`;
+  const base = {
+    id,
+    logo: e.arteDelCliente ? "" : e.logo,
+    logoNombre: e.logoNombre,
+    arteDelCliente: e.arteDelCliente,
+    tecnica: e.tipo,
+    tamano: e.tamano,
+    sku: tec.sku,
+  };
+
+  /* D1 · el arte del cliente no tiene digitalización en ninguna técnica. */
+  let r: Regla | null = null;
+  let motivo = "";
+  if (e.arteDelCliente) {
+    r = regla("logo-nuevo");
+    motivo = r.motivo;
+  } else {
+    const o = e.origenDeLaClave;
+    if (o && o.tipo !== e.tipo) {
+      /* D2 · H1 y H2. Pasar de la familia bordado a la de impreso se dice
+       * como lo dice el mostrador: «bordado → estampado». */
+      r = regla("cambio-de-tecnica");
+      motivo = plantilla(r.motivo, o.tipo, e.tipo);
+    } else if (o && o.tamano !== e.tamano) {
+      r = regla("cambio-de-tamano");
+      motivo = plantilla(r.motivo, NOMBRE_TAMANO[o.tamano], NOMBRE_TAMANO[e.tamano]);
+    }
+  }
+  if (!r) return null;
+
+  if (!r.cobra) return { ...base, regla: r.id, motivo, estado: "por-confirmar", monto: null };
+  const monto = precioSinIva(tec.sku, lista);
+  if (monto == null) {
+    /* D4 · la regla cobra, pero esa técnica no tiene artículo con precio. */
+    const sinSku = regla("sin-sku");
+    return {
+      ...base,
+      regla: `${r.id}+${sinSku.id}`,
+      motivo: `${motivo}. ${plantilla(sinSku.motivo, "", e.tipo)}`,
+      estado: "por-cotizar",
+      monto: null,
+    };
+  }
+  return { ...base, regla: r.id, motivo, estado: "cobro", monto };
+}
+
+/** TODOS los cargos de digitalización del pedido, deduplicados por logotipo +
+ *  técnica + tamaño: los que cobran y los que solo se avisan. Se recalcula de
+ *  cero con cada cambio del pedido, así que si el motivo desaparece, el cargo
+ *  también. */
+export function cargosDeDigitalizacion(
+  partidas: readonly Partida[],
+  lista: Lista = "MENUDEO",
+): Digitalizacion[] {
   const porLlave = new Map<string, Digitalizacion>();
   for (const p of partidas) {
     for (const r of p.renglones as RenglonTalla[]) {
-      for (const e of Object.values(r.elecciones)) {
-        if (!e.arteDelCliente) continue;
-        const k = llave(e.logo, e.logoNombre, e.tamano);
-        const ya = porLlave.get(k);
-        if (ya) ya.prendas += 1;
-        else
-          porLlave.set(k, {
-            logo: e.logo,
-            logoNombre: e.logoNombre,
-            tamano: e.tamano,
-            prendas: 1,
-          });
+      if (r.cantidad <= 0) continue;
+      for (const [posicion, e] of Object.entries(r.elecciones)) {
+        const c = cargoDe(e, lista);
+        if (!c) continue;
+        const donde = { partida: p.id, descripcion: p.descripcion, posicion };
+        const ya = porLlave.get(c.id);
+        if (!ya) {
+          porLlave.set(c.id, { ...c, donde: [donde], prendas: 1 });
+          continue;
+        }
+        /* La misma posición en otra talla de la misma prenda no es otro
+         * lugar: se cuenta una vez. */
+        if (!ya.donde.some((d) => d.partida === p.id && d.posicion === posicion)) {
+          ya.donde.push(donde);
+          ya.prendas += 1;
+        }
+        /* Si en un lugar cobra y en otro solo se avisa, manda el cobro: la
+         * digitalización se hace una vez y se paga una vez. */
+        if (ya.estado !== "cobro" && c.estado === "cobro") Object.assign(ya, c);
       }
     }
   }
   return [...porLlave.values()];
 }
+
+/** Las digitalizaciones que SE COBRAN (las que suman al total). */
+export function digitalizacionesDe(
+  partidas: Partida[],
+  lista: Lista = "MENUDEO",
+): Digitalizacion[] {
+  return cargosDeDigitalizacion(partidas, lista).filter((c) => c.estado === "cobro");
+}
+
+/** El cargo que corresponde a UNA posición de una prenda, si lo hay. */
+export function cargoEnLaPosicion(
+  cargos: readonly Digitalizacion[],
+  partida: string,
+  posicion: string,
+): Digitalizacion | undefined {
+  return cargos.find((c) => c.donde.some((d) => d.partida === partida && d.posicion === posicion));
+}
+
+/** Cómo se nombra el logotipo de un cargo: con su clave cuando la tiene. */
+export function logoDelCargo(c: Pick<Digitalizacion, "logo" | "logoNombre" | "arteDelCliente">): {
+  clave: string | null;
+  nombre: string;
+} {
+  return {
+    clave: c.arteDelCliente || !c.logo ? null : c.logo,
+    nombre: nombreDeLogo(c.logo, c.logoNombre, "Arte del cliente"),
+  };
+}
+
+/* ── R24 · LA VALIDACIÓN DURA (sin cambios de fondo) ─────────────────────── */
 
 export type FaltaDigitalizacion = {
   /** Clave del catálogo, si la tiene. */
@@ -69,18 +276,16 @@ export type FaltaDigitalizacion = {
   tamano: TamanoBordado;
 };
 
-/** R24 · La validación dura.
- *
- * Compara lo que el pedido requiere contra las líneas de servicio que
- * efectivamente lleva. Lo que salga de aquí NO es un aviso: mientras tenga algo
- * dentro, el pedido no puede darse por completo. */
+/** R24 · Compara lo que el pedido requiere contra las líneas de servicio que
+ *  efectivamente lleva. Lo que salga de aquí NO es un aviso: mientras tenga
+ *  algo dentro, el pedido no puede darse por completo. */
 export function faltanDigitalizaciones(
   partidas: Partida[],
   lineas: Digitalizacion[],
 ): FaltaDigitalizacion[] {
-  const presentes = new Set(lineas.map((l) => llave(l.logo, l.logoNombre, l.tamano)));
+  const presentes = new Set(lineas.map((l) => l.id));
   return digitalizacionesDe(partidas)
-    .filter((d) => !presentes.has(llave(d.logo, d.logoNombre, d.tamano)))
+    .filter((d) => !presentes.has(d.id))
     .map((d) => ({ logo: d.logo, logoNombre: d.logoNombre, tamano: d.tamano }));
 }
 

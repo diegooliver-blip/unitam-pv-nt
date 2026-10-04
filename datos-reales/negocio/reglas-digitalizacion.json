@@ -1,0 +1,108 @@
+{
+  "origen": "Código del ERP NT-ventas (SPs y UI de pedidos y logotipos), Lista de Precios OFICIAL y reglas dictadas por Diego",
+  "estado": "PARCIAL",
+  "fecha": "2026-10-04",
+  "pregunta": "¿Qué genera un cobro de digitalización, por qué unidad se cobra y cuánto cuesta? (prompt v40, investigación I1-I4)",
+  "esquema": {
+    "reglas": {
+      "id": "identificador estable; viaja con cada cargo para rastrearlo hasta aquí",
+      "disparador": "logo-nuevo | cambio-de-tecnica | cambio-de-tamano | sin-sku",
+      "cobra": "true = genera cargo con monto; false = solo aviso «por confirmar», sin monto y sin sumar",
+      "motivo": "plantilla legible; {de} y {a} se reemplazan por la técnica o el tamaño",
+      "estado": "REAL = confirmada con fuente | PENDIENTE = hipótesis, se avisa sin cobrar",
+      "fuente": "archivo:línea del ERP o quién lo dictó y cuándo"
+    },
+    "tecnicas": {
+      "tecnica": "valor de Eleccion.tipo (TIPOS_LOGO)",
+      "sku": "artículo de la Lista de Precios OFICIAL con que se cobra; null = no hay artículo, se muestra «Por cotizar»",
+      "familia": "bordado | impreso | otra: cambiar de familia es «bordado → estampado» (H2)"
+    },
+    "unidad": "lo que se cobra UNA vez por pedido"
+  },
+  "unidad": {
+    "llave": ["logotipo", "tecnica", "tamano"],
+    "estado": "REAL",
+    "fuente": "NT spu_Pedidos_Ins_Upd.sql:422,437-439 (count(distinct logo) = digitalizaciones cobradas) + Spu_SolLogInsertaNvoLog.sql:68 y Spu_SolLogActualizaSoliNueva.sql:46 (técnica y tamaño son atributos de la clave del logotipo: otra técnica u otro tamaño es otra clave) + conocimiento/negocio/pendientes.md:23 (Diego, 2026-09-29: el mismo logotipo en otro tamaño es otra digitalización)",
+    "nota": "Una vez por pedido, no por prenda, talla ni posición: cinco prendas con el mismo logotipo, técnica y tamaño son UNA digitalización."
+  },
+  "reglas": [
+    {
+      "id": "D1",
+      "disparador": "logo-nuevo",
+      "cobra": true,
+      "motivo": "Logotipo nuevo: se digitaliza por primera vez",
+      "estado": "REAL",
+      "fuente": "NT Spu_solLogObtieneLogos.sql:21 (solo logos nuevos, Tipo='N' y cobrado='N', se ligan a una digitalización) + spu_Pedidos_Ins_Upd.sql:429-439 + proceso-02 de sucursal, 2026-09-11 (R24/R25)"
+    },
+    {
+      "id": "D2",
+      "disparador": "cambio-de-tecnica",
+      "cobra": true,
+      "motivo": "Cambio de técnica: {de} → {a}",
+      "estado": "REAL",
+      "fuente": "Diego, prompt v40 H1 y H2 (2026-10-04): cambiar la técnica, y en particular pasar de bordado a estampado, es una digitalización nueva. Coherente con NT Spu_SolLogActualizaSoliNueva.sql:46 (la técnica no se cambia en la misma clave después de imprimir la muestra) y conocimiento/negocio/reglas-de-pedido.md:67 (R48)"
+    },
+    {
+      "id": "D3",
+      "disparador": "cambio-de-tamano",
+      "cobra": false,
+      "motivo": "Cambio de tamaño: {de} → {a}. Posible digitalización nueva: confírmalo con Diseño",
+      "estado": "PENDIENTE",
+      "nota": "Para el arte del cliente el tamaño SÍ cobra (va en la llave de D1). Para un logotipo del catálogo no sabemos con qué tamaño se dio de alta su clave (datos-reales no trae técnica ni tamaño por clave: hueco de pvcatlogotipos), así que el cambio se avisa sin monto."
+    },
+    {
+      "id": "D4",
+      "disparador": "sin-sku",
+      "cobra": false,
+      "motivo": "Digitalización para {a}: la lista de precios no tiene artículo de digitalización para esta técnica. Por cotizar con Diseño",
+      "estado": "PENDIENTE",
+      "nota": "La lista oficial solo trae LG012A (bordado) y LG013A (impreso). Vinil y parche no tienen artículo; el ERP cobra con 4 SKU DIGIT* cuyos montos no están en el repo."
+    }
+  ],
+  "tecnicas": [
+    {
+      "tecnica": "Bordado",
+      "sku": "LG012A",
+      "familia": "bordado",
+      "estado": "REAL",
+      "fuente": "Lista de Precios OFICIAL: LG012A «DIGITALIZACIÒN LOGOTIPO BORDADO», $137.93 en las 4 listas (src/lib/precios.ts:4580-4595)"
+    },
+    {
+      "tecnica": "Bordado dry action",
+      "sku": "LG012A",
+      "familia": "bordado",
+      "estado": "REAL",
+      "fuente": "Lista de Precios OFICIAL, LG012A; NT Spu_SolLogInsertaNvoLog.sql:72-79 agrupa «Bordado dry action» con los bordados"
+    },
+    {
+      "tecnica": "Bordado con Aplicación",
+      "sku": "LG012A",
+      "familia": "bordado",
+      "estado": "REAL",
+      "fuente": "Lista de Precios OFICIAL, LG012A; NT Spu_SolLogInsertaNvoLog.sql:72-79 agrupa «Bordado con Aplicación» con los bordados"
+    },
+    {
+      "tecnica": "Gorra",
+      "sku": "LG012A",
+      "familia": "bordado",
+      "estado": "REAL",
+      "fuente": "Lista de Precios OFICIAL, LG012A; NT Spu_SolLogInsertaNvoLog.sql:72-79 agrupa «Gorra» con los bordados. La gorra 3D (LG020A) se cobra con DIGITALIZAC3DST en el ERP (Spu_solLogObtieneLogos.sql:16), sin monto en el repo"
+    },
+    {
+      "tecnica": "Impreso",
+      "sku": "LG013A",
+      "familia": "impreso",
+      "estado": "REAL",
+      "fuente": "Lista de Precios OFICIAL: LG013A «DIGITALIZACIÒN LOGOTIPO IMPRESO», $137.93 en las 4 listas (src/lib/precios.ts:4597-4612)"
+    },
+    { "tecnica": "Vinil", "sku": null, "familia": "otra", "estado": "PENDIENTE" },
+    { "tecnica": "Parche", "sku": null, "familia": "otra", "estado": "PENDIENTE" }
+  ],
+  "huecos": [
+    "Montos de los 4 SKU DIGIT* del ERP (UNITA..IV00108) y si equivalen a LG012A/LG013A: hoy el NT valida SKU LIKE 'DIGIT%' (spu_Pedidos_Ins_Upd.sql:429).",
+    "Técnica y tamaño de cada clave del catálogo (pvcatlogotipos.tipo_logo, tamano): sin ellos no se sabe si un logotipo del catálogo ya está digitalizado en la técnica pedida.",
+    "Si el 50 % de la segunda digitalización en adelante (EditorPedido.cs:2632, botón manual) debe aplicarse.",
+    "Si un cambio de técnica sobre un logotipo ya cobrado va como «Nuevo Duplicado» (DIGITALIZAPREFE) o como logo nuevo.",
+    "Si cambiar colores o puntadas después de imprimir la muestra se cobra: el ERP no tiene regla."
+  ]
+}

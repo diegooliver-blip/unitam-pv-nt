@@ -33,6 +33,7 @@
     "datos:probar:domicilio": "tsx evals/datos/reglas-domicilio.ts",
     "datos:probar:folio": "tsx evals/datos/reglas-folio.ts",
     "datos:probar:levantar": "tsx evals/datos/reglas-levantar-pedido.ts",
+    "datos:probar:digitalizacion": "tsx evals/datos/reglas-digitalizacion-v40.ts",
     "e2e": "playwright test",
     "e2e:servidor": "vite preview --port 4173",
     "e2e:ui": "playwright test --ui",

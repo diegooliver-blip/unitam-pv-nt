@@ -71,6 +71,7 @@ function eleccionDe(b: BordadoSolicitado): Eleccion {
     arteDelCliente: b.arteDelCliente,
     tamano: b.tamano,
     tipo: b.tipo,
+    ...(b.origenDeLaClave ? { origenDeLaClave: b.origenDeLaClave } : {}),
     texto: { ...TEXTO_INICIAL, ...b.texto },
     generado: b.generado,
     ...(b.nota ? { nota: b.nota } : {}),

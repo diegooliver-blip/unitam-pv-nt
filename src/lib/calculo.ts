@@ -102,6 +102,12 @@ export type Eleccion = {
   arte?: ArteAjustado;
   tamano: TamanoBordado;
   tipo: string;
+  /* CON QUÉ TÉCNICA Y TAMAÑO SE ELIGIÓ ESTA CLAVE DEL CATÁLOGO (v40). La clave
+   * de un logotipo ya es una digitalización hecha en UNA técnica y UN tamaño;
+   * cambiar la técnica después cobra una nueva (regla D2). Lo anota
+   * `setEleccion` vía `conOrigenDeLaClave` y lo lee `digitalizacion.ts`. No
+   * existe para el arte del cliente: ese no tiene ninguna digitalización. */
+  origenDeLaClave?: { tipo: string; tamano: TamanoBordado };
   texto: TextoBordado;
   /* LO QUE NO CABE EN NINGÚN BOTÓN. Mostrador pide cosas que el catálogo no
    * tiene campo para decir: "que quede un dedo más arriba de la bolsa", "el
@@ -342,12 +348,15 @@ export function cargosDe(p: Partida): { concepto: string; monto: number; demo: b
 export function serviciosDe(
   partidas: Partida[],
 ): { concepto: string; monto: number; detalle: Digitalizacion }[] {
+  /* v40 · una línea por digitalización que SE COBRA (logotipo + técnica +
+   * tamaño), con el precio del artículo de su técnica: LG012A bordado, LG013A
+   * impreso. Las «por confirmar» y «por cotizar» no son líneas: no suman. */
   return digitalizacionesDe(partidas).map((d) => ({
     /* EL MONTO VA SIN IVA y el concepto lo dice: en otra tarjeta la misma
      * digitalización sale con IVA ($160.00 = $137.93 × 1.16), y sin la
      * etiqueta parecían dos precios distintos. */
-    concepto: `Digitalización de ${nombreDeLogo(d.logo, d.logoNombre, "arte del cliente")} (${d.tamano}) · + IVA`,
-    monto: CARGO_DIGITALIZACION,
+    concepto: `Digitalización de ${nombreDeLogo(d.logo, d.logoNombre, "arte del cliente")} (${d.tecnica}, ${d.tamano}) · + IVA`,
+    monto: d.monto ?? CARGO_DIGITALIZACION,
     detalle: d,
   }));
 }

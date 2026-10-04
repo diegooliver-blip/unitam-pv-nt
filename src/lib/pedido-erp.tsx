@@ -32,6 +32,7 @@ import {
   guardarAgente,
 } from "@/lib/bordado";
 import { marcarBordadoEn, replicarBordado, type RepartoPorFamilia } from "@/lib/bordado-para-todas";
+import { conOrigenDeLaClave } from "@/lib/digitalizacion";
 import { guardarBorrador, leerBorrador, olvidarBorrador, type Borrador } from "@/lib/borrador";
 import { avisoDelCobro, huellaDelCobro } from "@/lib/cierre";
 import { conCorteDeManga } from "@/lib/manga-del-renglon";
@@ -409,7 +410,9 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
               const base = soloEsta || r.sku === sku ? r.elecciones[posicion] : undefined;
               const espejo = p.renglones.find((x) => x.sku === sku)?.elecciones[posicion];
               const previa = base ?? espejo ?? r.elecciones[posicion] ?? ELECCION_INICIAL;
-              const siguiente: Eleccion = { ...previa, ...parche };
+              /* v40: anota con qué técnica y tamaño se eligió una clave del
+               * catálogo (la referencia del cobro por cambio de técnica). */
+              const siguiente: Eleccion = conOrigenDeLaClave(previa, { ...previa, ...parche });
               if (cambioLoQueSeVio(r.elecciones[posicion], siguiente, posicion))
                 siguiente.generado = false;
               return { ...r, elecciones: { ...r.elecciones, [posicion]: siguiente } };

@@ -41,6 +41,8 @@ const COLECCIONES = [
   "catalogo",
   "existencias",
   "sucursalesLibres",
+  // reglas-digitalizacion.json (v40, 2026-10-04): las reglas de cobro como datos.
+  "reglas",
 ];
 
 const fallas = [];

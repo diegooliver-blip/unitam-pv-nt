@@ -63,6 +63,9 @@ export const EsquemaBordado = z.strictObject({
   tamano: z.enum(TAMANOS),
   /** Técnica: «Bordado dry action», «Bordado 3D», … */
   tipo: texto(60),
+  /** v40 · técnica y tamaño con que se eligió la clave del catálogo: el
+   *  servidor cobra el cambio de técnica igual que la tablet (regla D2). */
+  origenDeLaClave: z.strictObject({ tipo: texto(60), tamano: z.enum(TAMANOS) }).optional(),
   texto: z.strictObject({
     texto: texto(200),
     fuente: z.enum(FUENTES_TEXTO),
