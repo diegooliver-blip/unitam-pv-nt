@@ -19,6 +19,7 @@ import { bordadosImposibles, falta3D, motivo3D } from "@/lib/limites-logo";
 import { logotiposSinPrecio } from "@/lib/cotizacion-vida";
 import { bordadosDeRenglon } from "@/lib/calculo";
 import type { EvidenciaArmada } from "@/lib/evidencia-preview";
+import { problemasDeLaPartida } from "@/lib/edicion-pedido";
 
 /* Qué le falta a este pedido para poder cerrarse.
  *
@@ -433,6 +434,18 @@ export function bloqueosParaLevantar(c: ContextoDeLevantar): string[] {
     motivos.push("Hay un logotipo cuya variante no está cotizada.");
   if (c.partidas.some((p) => p.renglones.some((r) => r.cantidad > 0 && r.precio <= 0)))
     motivos.push("Hay piezas sin precio en la lista elegida.");
+
+  /* 7-C · LO QUE UNA EDICIÓN DEJÓ INVÁLIDO EN UNA LÍNEA. El carrito y el
+   * desglose marcan la línea con su motivo (`problemasDeLaPartida`); aquí solo
+   * se frena el cierre. Existencia, precio y lista ya tienen su propio motivo
+   * arriba (o en el cobro): no se repiten. */
+  const problemas = c.partidas.flatMap((p) => problemasDeLaPartida(p));
+  if (problemas.some((x) => x.tipo === "corte"))
+    motivos.push("Hay un corte de manga en una prenda que no lo admite.");
+  if (problemas.some((x) => x.tipo === "talla"))
+    motivos.push("Hay una talla que no existe en el modelo elegido.");
+  if (c.partidas.length > 0 && problemas.some((x) => x.tipo === "sin-piezas"))
+    motivos.push("Hay una prenda sin piezas en el pedido.");
 
   /* R26 · Cobro: umbral de anticipo, forma de pago y lo que exige el SAT si
    * se va a facturar. */

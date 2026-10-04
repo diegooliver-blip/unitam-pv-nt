@@ -1,0 +1,34 @@
+{
+  "_aviso": "DATOS DE EJEMPLO del modo simulado: inventados para pruebas, NO son del ERP ni de personas reales. Columnas con los nombres del SP (docs/erp/mapa-erp.md).",
+  "recordsets": [
+    [
+      {
+        "CUSTNAME": "CLIENTE DE PRUEBA UNO",
+        "CUSTNMBR": "PRUEBA0001",
+        "txrgnnum": "XAXX010101000",
+        "ListaPrecio": "DISTRIBUID",
+        "Distribuidor": true,
+        "Mayoreo": true,
+        "Sucursal": "NORTE"
+      },
+      {
+        "CUSTNAME": "CLIENTE DE PRUEBA DOS",
+        "CUSTNMBR": "PRUEBA0002",
+        "txrgnnum": "XAXX010101000",
+        "ListaPrecio": "MED MAYORE",
+        "Distribuidor": false,
+        "Mayoreo": true,
+        "Sucursal": "NORTE"
+      },
+      {
+        "CUSTNAME": "CLIENTE DE PRUEBA TRES",
+        "CUSTNMBR": "PRUEBA0003",
+        "txrgnnum": "",
+        "ListaPrecio": null,
+        "Distribuidor": false,
+        "Mayoreo": false,
+        "Sucursal": "NORTE"
+      }
+    ]
+  ]
+}

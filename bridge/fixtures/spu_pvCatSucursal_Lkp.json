@@ -1,0 +1,14 @@
+{
+  "_aviso": "DATOS DE EJEMPLO del modo simulado: inventados para pruebas, NO son del ERP. PassOrig lleva un valor falso para probar que el adaptador la descarta.",
+  "recordsets": [
+    [
+      {
+        "cve_sucursal": "EJEMPLO-FUERA",
+        "sucursal": "SUCURSAL DE EJEMPLO FUERA DEL PILOTO",
+        "PassOrig": "valor-de-ejemplo-no-real"
+      },
+      { "cve_sucursal": "NORTE", "sucursal": "NORTE", "PassOrig": "valor-de-ejemplo-no-real" },
+      { "cve_sucursal": "PRUEBAS", "sucursal": "PRUEBAS", "PassOrig": "valor-de-ejemplo-no-real" }
+    ]
+  ]
+}

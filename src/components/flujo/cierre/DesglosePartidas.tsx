@@ -1,6 +1,7 @@
 import { MarcaDemo } from "@/components/MarcaDemo";
 import { MuestraEnTela } from "@/components/erp/bordado/portal/MuestraEnTela";
 import { InterruptorBordado } from "@/components/SeleccionBordado";
+import { EditorDePartida } from "@/components/EditorDePartida";
 import { useState } from "react";
 import { ImageOff, Scissors, TriangleAlert } from "lucide-react";
 import { fotoDe } from "@/lib/fotos";
@@ -17,7 +18,7 @@ export function DesglosePartidas({
 }: {
   onIrBordado?: ((partidaId?: string) => void) | undefined;
 }) {
-  const { partidas } = usePedido();
+  const { partidas, folio } = usePedido();
   return (
     <ul className="mt-5 space-y-3 [&>li]:stagger">
       {partidas.map((p, iP) => {
@@ -84,6 +85,9 @@ export function DesglosePartidas({
                 {formatoMXN(prendas)}
               </p>
             </div>
+
+            {/* 7-C · la misma edición que el carrito, sin volver atrás. */}
+            {!folio && <EditorDePartida partida={p} />}
 
             {artes.size > 0 && (
               <div className="mt-3 flex flex-wrap gap-3" data-testid="muestras-en-tela">

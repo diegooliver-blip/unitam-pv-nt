@@ -1,0 +1,14 @@
+{
+  "_aviso": "DATOS DE EJEMPLO del modo simulado: inventados para pruebas, NO son del ERP ni de personas reales. Columnas con los nombres del SP (docs/erp/mapa-erp.md).",
+  "recordsets": [
+    [
+      {
+        "CUSTNAME": "CLIENTE DE PRUEBA UNO",
+        "CUSTNMBR": "PRUEBA0001",
+        "txrgnnum": "XAXX010101000",
+        "Distribuidor": true,
+        "Mayoreo": false
+      }
+    ]
+  ]
+}

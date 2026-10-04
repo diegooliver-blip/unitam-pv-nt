@@ -1,0 +1,283 @@
+import { useEffect, useState, useSyncExternalStore } from "react";
+import { z } from "zod";
+import {
+  estadoDeTalla,
+  ArticuloDelErp,
+  ClienteDelErp,
+  ProductoDelErp,
+  SaludDelErp,
+  respuesta,
+} from "@/lib/erp/contrato-bridge";
+
+/* EL CLIENTE DEL BRIDGE DEL ERP (v41) · cómo la plataforma CONSUME el bridge.
+ *
+ * Tres estados, y la UI siempre sabe en cuál está:
+ *
+ *   · SIN ERP — `VITE_ERP_BRIDGE_URL` no está definida. Todo devuelve `null` y
+ *     la plataforma se comporta exactamente como antes del bridge (índice de
+ *     clientes, Lista de Precios OFICIAL, existencias «sin verificar»).
+ *   · VIVO — el bridge contestó dentro de 4 s con una forma que pasa el
+ *     contrato (`contrato-bridge.ts`). Esa respuesta se guarda como la última
+ *     buena de su endpoint.
+ *   · COPIA — el bridge no contestó (VPN caída, timeout, forma torcida): se
+ *     sirve la última respuesta buena guardada en esta tablet, MARCADA como
+ *     snapshot con su hora. Si no hay copia, `null`: lo mismo que sin ERP.
+ *
+ * Una respuesta que no cumple el contrato NUNCA llega a la UI: se trata como
+ * si el bridge no hubiera contestado (error claro en consola, no en pantalla).
+ *
+ * DEPURAR: en la consola del navegador, `localStorage` con prefijo
+ * `unitam:erp:` guarda la última copia por endpoint; la pastilla del pie del
+ * armazón (`AvisoDelErp`) dice si se está sirviendo copia y de qué hora.
+ */
+
+export const TIMEOUT_DEL_BRIDGE_MS = 4000;
+const PREFIJO_COPIA = "unitam:erp:";
+
+/** Una respuesta del bridge ya validada, con su procedencia. */
+export type DelErp<T> = {
+  datos: T;
+  /** `vivo`/`simulado` los manda el bridge; `snapshot` puede venir del bridge
+   *  (su propia copia) o de esta tablet (`copiaLocal`). */
+  origen: "vivo" | "snapshot" | "simulado";
+  /** Cuándo se obtuvieron los datos (ISO). */
+  al: string;
+  /** true = el bridge no contestó y esto es la copia guardada en la tablet. */
+  copiaLocal: boolean;
+};
+
+/** Lo que la pastilla del pie necesita saber. */
+export type EstadoDelBridge =
+  | { modo: "sin-erp" }
+  | { modo: "sin-consultar" }
+  | { modo: "vivo"; al: string }
+  | { modo: "copia"; al: string }
+  | { modo: "caido" };
+
+/** La envoltura validada; Zod no infiere `datos` a través del genérico. */
+type Envoltura<T> = { datos: T; origen: DelErp<T>["origen"]; al: string };
+
+type Almacen = Pick<Storage, "getItem" | "setItem">;
+
+export type OpcionesDelCliente = {
+  /** URL base del bridge; vacía o ausente = modo «sin ERP». */
+  base?: string | null | undefined;
+  /** Inyectable para pruebas sin red. */
+  fetch?: typeof fetch;
+  /** Inyectable para pruebas; por omisión `localStorage` (si existe). */
+  almacen?: Almacen | null;
+  timeoutMs?: number;
+};
+
+function almacenPorOmision(): Almacen | null {
+  try {
+    return typeof localStorage === "undefined" ? null : localStorage;
+  } catch {
+    return null;
+  }
+}
+
+export function crearClienteDelBridge(op: OpcionesDelCliente = {}) {
+  const base = (op.base ?? "").trim().replace(/\/+$/, "");
+  const activo = base !== "";
+  const almacen = op.almacen === undefined ? almacenPorOmision() : op.almacen;
+  const timeout = op.timeoutMs ?? TIMEOUT_DEL_BRIDGE_MS;
+
+  let estado: EstadoDelBridge = activo ? { modo: "sin-consultar" } : { modo: "sin-erp" };
+  const oyentes = new Set<() => void>();
+  const fijarEstado = (e: EstadoDelBridge) => {
+    estado = e;
+    oyentes.forEach((f) => f());
+  };
+
+  function leerCopia<T extends z.ZodTypeAny>(ruta: string, forma: T): DelErp<z.infer<T>> | null {
+    try {
+      const raw = almacen?.getItem(PREFIJO_COPIA + ruta);
+      if (!raw) return null;
+      const r = respuesta(forma).safeParse(JSON.parse(raw));
+      if (!r.success) return null;
+      const d = r.data as Envoltura<z.infer<T>>;
+      return { datos: d.datos, origen: "snapshot", al: d.al, copiaLocal: true };
+    } catch {
+      return null;
+    }
+  }
+
+  function guardarCopia(ruta: string, valor: unknown): void {
+    try {
+      almacen?.setItem(PREFIJO_COPIA + ruta, JSON.stringify(valor));
+    } catch {
+      /* Sin almacén (modo privado, cuota llena): no hay copia, nada más. */
+    }
+  }
+
+  async function pedir<T extends z.ZodTypeAny>(
+    ruta: string,
+    forma: T,
+  ): Promise<DelErp<z.infer<T>> | null> {
+    if (!activo) return null;
+    const hacer = op.fetch ?? (typeof fetch === "function" ? fetch : null);
+    if (!hacer) return null;
+    const corte = new AbortController();
+    const reloj = setTimeout(() => corte.abort(), timeout);
+    try {
+      const res = await hacer(base + ruta, {
+        signal: corte.signal,
+        headers: { accept: "application/json" },
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const crudo: unknown = await res.json();
+      const r = respuesta(forma).safeParse(crudo);
+      if (!r.success) {
+        throw new Error(`forma fuera de contrato en ${ruta}: ${r.error.issues[0]?.message ?? ""}`);
+      }
+      const d = r.data as Envoltura<z.infer<T>>;
+      guardarCopia(ruta, d);
+      const salida: DelErp<z.infer<T>> = {
+        datos: d.datos,
+        origen: d.origen,
+        al: d.al,
+        copiaLocal: false,
+      };
+      fijarEstado(
+        d.origen === "snapshot" ? { modo: "copia", al: d.al } : { modo: "vivo", al: d.al },
+      );
+      return salida;
+    } catch (err) {
+      console.warn(`[erp] ${ruta}: ${err instanceof Error ? err.message : String(err)}`);
+      const copia = leerCopia(ruta, forma);
+      fijarEstado(copia ? { modo: "copia", al: copia.al } : { modo: "caido" });
+      return copia;
+    } finally {
+      clearTimeout(reloj);
+    }
+  }
+
+  return {
+    activo,
+    estado: () => estado,
+    suscribir(f: () => void) {
+      oyentes.add(f);
+      return () => void oyentes.delete(f);
+    },
+    salud: () => pedir("/erp/health", SaludDelErp),
+    clientes: (q: string) =>
+      pedir(`/erp/clientes?q=${encodeURIComponent(q.trim())}`, z.array(ClienteDelErp)),
+    articulo: (sku: string) =>
+      pedir(`/erp/articulo/${encodeURIComponent(sku.trim().toUpperCase())}`, ArticuloDelErp),
+    productos: () => pedir("/erp/productos", z.array(ProductoDelErp)),
+  };
+}
+
+export type ClienteDelBridge = ReturnType<typeof crearClienteDelBridge>;
+
+/** El cliente de la app. Sin `VITE_ERP_BRIDGE_URL` queda en modo «sin ERP». */
+export const bridge: ClienteDelBridge = crearClienteDelBridge({
+  base: (import.meta as { env?: Record<string, string | undefined> }).env?.["VITE_ERP_BRIDGE_URL"],
+});
+
+/* ── HOOKS ─────────────────────────────────────────────────────────────────
+ * Caché en memoria por llave: la misma consulta en la misma sesión no vuelve
+ * a pegarle al bridge (la ficha se abre y se cierra muchas veces). */
+
+const cache = new Map<string, Promise<DelErp<unknown> | null>>();
+
+function consultar<T>(llave: string, f: () => Promise<DelErp<T> | null>) {
+  let p = cache.get(llave) as Promise<DelErp<T> | null> | undefined;
+  if (!p) {
+    p = f();
+    cache.set(llave, p as Promise<DelErp<unknown> | null>);
+    /* Un fallo no se queda en caché: la siguiente vez se reintenta. */
+    void p.then((r) => {
+      if (!r || r.copiaLocal) cache.delete(llave);
+    });
+  }
+  return p;
+}
+
+/** Solo para pruebas: vacía la caché en memoria. */
+export const vaciarCacheDelBridge = () => cache.clear();
+
+function useConsulta<T>(
+  llave: string | null,
+  f: () => Promise<DelErp<T> | null>,
+  esperaMs = 0,
+): { r: DelErp<T> | null; cargando: boolean } {
+  const [estado, setEstado] = useState<{ llave: string | null; r: DelErp<T> | null }>({
+    llave: null,
+    r: null,
+  });
+  useEffect(() => {
+    if (!llave || !bridge.activo) return;
+    let vivo = true;
+    const id = setTimeout(() => {
+      void consultar(llave, f).then((r) => vivo && setEstado({ llave, r }));
+    }, esperaMs);
+    return () => {
+      vivo = false;
+      clearTimeout(id);
+    };
+    // `f` cambia en cada render; la llave ya la identifica.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [llave, esperaMs]);
+  const listo = estado.llave === llave;
+  return {
+    r: listo ? estado.r : null,
+    cargando: !!llave && bridge.activo && !listo,
+  };
+}
+
+export function useEstadoDelBridge(): EstadoDelBridge {
+  return useSyncExternalStore(bridge.suscribir, bridge.estado, bridge.estado);
+}
+
+export function useSaludDelErp() {
+  return useConsulta("salud", () => bridge.salud());
+}
+
+/** Clientes del ERP; espera 250 ms entre teclas y pide desde tres letras. */
+export function useClientesDelErp(q: string) {
+  const t = q.trim();
+  return useConsulta(
+    t.length >= 3 ? `clientes:${t.toLowerCase()}` : null,
+    () => bridge.clientes(t),
+    250,
+  );
+}
+
+export function useArticuloDelErp(sku: string | null | undefined) {
+  const s = (sku ?? "").trim().toUpperCase();
+  return useConsulta(s ? `articulo:${s}` : null, () => bridge.articulo(s));
+}
+
+export function useProductosDelErp() {
+  return useConsulta("productos", () => bridge.productos());
+}
+
+/** ¿Todas las tallas del modelo están agotadas (ni tienda ni almacén)? Un
+ *  artículo sin tallas NO cuenta como agotado: no se sabe. */
+export function modeloAgotado(art: Pick<ArticuloDelErp, "tallas"> | null | undefined): boolean {
+  return !!art && art.tallas.length > 0 && art.tallas.every((t) => estadoDeTalla(t) === "agotada");
+}
+
+/** Los modelos (SKU de 13) de esta página del catálogo que el ERP da por
+ *  completamente agotados. Sin ERP, el conjunto vacío. */
+export function useAgotadosDelErp(skus: readonly string[]): ReadonlySet<string> {
+  const llave = skus.map((s) => s.trim().toUpperCase()).join(",");
+  const [agotados, setAgotados] = useState<ReadonlySet<string>>(() => new Set());
+  useEffect(() => {
+    if (!llave || !bridge.activo) return;
+    let vivo = true;
+    const lista = llave.split(",");
+    void Promise.all(lista.map((s) => consultar(`articulo:${s}`, () => bridge.articulo(s)))).then(
+      (rs) => {
+        if (!vivo) return;
+        setAgotados(new Set(lista.filter((_, i) => modeloAgotado(rs[i]?.datos))));
+      },
+    );
+    return () => {
+      vivo = false;
+    };
+  }, [llave]);
+  return agotados;
+}

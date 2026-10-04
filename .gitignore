@@ -79,3 +79,6 @@ evals/logos-de-prueba/entrenamiento-herramienta-logo/salida/
 evals/laboratorio/banco/
 evals/laboratorio/resultados/
 e2e/capturas/
+
+# Bridge del ERP: ultima respuesta buena de cada endpoint (solo en la maquina del piloto)
+bridge/.snapshot/

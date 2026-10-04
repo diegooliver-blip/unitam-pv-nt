@@ -1,0 +1,23 @@
+{
+  "_aviso": "DATOS DE EJEMPLO del modo simulado: inventados para pruebas, NO son del ERP. Columnas de la tabla 2 del SP (spu_PedidoPartida_Sel.sql:81-96).",
+  "recordsets": [
+    [{ "SKUG": "EJEMPLO000AZC", "ProductoG": "CAMISA DE EJEMPLO", "Clasificacion": "PT_CAMISA" }],
+    [
+      { "lpListaDePrecio": "MENUDEO", "lpSKU": "EJEMPLO000AZCCH", "lpPrecio": 100, "IvaSuc": 0.16 },
+      {
+        "lpListaDePrecio": "MED MAYORE",
+        "lpSKU": "EJEMPLO000AZCCH",
+        "lpPrecio": 90,
+        "IvaSuc": 0.16
+      },
+      {
+        "lpListaDePrecio": "DISTRIBUID",
+        "lpSKU": "EJEMPLO000AZCCH",
+        "lpPrecio": 80,
+        "IvaSuc": 0.16
+      },
+      { "lpListaDePrecio": "MENUDEO", "lpSKU": "EJEMPLO000AZCMD", "lpPrecio": 100, "IvaSuc": 0.16 },
+      { "lpListaDePrecio": "MENUDEO", "lpSKU": "EJEMPLO000AZCXG", "lpPrecio": 115, "IvaSuc": 0.16 }
+    ]
+  ]
+}

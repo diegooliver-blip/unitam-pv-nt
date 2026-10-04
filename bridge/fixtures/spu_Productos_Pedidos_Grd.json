@@ -1,0 +1,40 @@
+{
+  "_aviso": "DATOS DE EJEMPLO del modo simulado: inventados para pruebas, NO son del ERP. Columnas con los nombres del SP (docs/erp/mapa-erp.md R4).",
+  "recordsets": [
+    [
+      {
+        "SKUaux": "EJEMPLO000AZC",
+        "DescripcionAux": "CAMISA DE EJEMPLO",
+        "Clasificacion": "PT_CAMISA",
+        "Tipo": 1,
+        "Precio": 100,
+        "Descontinuado": false,
+        "Genero": "Caballero",
+        "Color": "AZUL",
+        "PermiteMC": 1
+      },
+      {
+        "SKUaux": "EJEMPLO001BLD",
+        "DescripcionAux": "PLAYERA DE EJEMPLO DESCONTINUADA",
+        "Clasificacion": "PT_PLAYERA",
+        "Tipo": 2,
+        "Precio": 80,
+        "Descontinuado": true,
+        "Genero": "Dama",
+        "Color": "BLANCO",
+        "PermiteMC": 0
+      },
+      {
+        "SKUaux": "OVEJEMPLO0AZC",
+        "DescripcionAux": "OVEROL DE EJEMPLO",
+        "Clasificacion": "PT_OVEROL",
+        "Tipo": 1,
+        "Precio": 300,
+        "Descontinuado": false,
+        "Genero": "Unisex",
+        "Color": "AZUL",
+        "PermiteMC": 1
+      }
+    ]
+  ]
+}

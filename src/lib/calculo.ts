@@ -21,7 +21,7 @@ import { nombreDeLogo } from "@/lib/logos-norte-url";
 import { redondear, sumar } from "@/lib/centavos";
 import { ivaDeSucursal } from "@/lib/datos-reales";
 import { digitalizacionesDe, type Digitalizacion } from "@/lib/digitalizacion";
-import { listaValida } from "@/lib/precios";
+import { listaValida, type Lista } from "@/lib/precios";
 import { cuantosTextosDeClave, precioTexto } from "@/lib/texto-bordado";
 import {
   CARGO_DIGITALIZACION,
@@ -233,6 +233,12 @@ export type Encabezado = {
   regimenFiscal: string;
   usoCfdi: string;
   tipoPersona: string;
+  /** v41 · Listas que el ERP le permite a este cliente (`listasHabilitadas`,
+   *  candado de `spu_Pedidos_Ins_Upd`). Ausente = no vino del bridge: se
+   *  ofrecen todas, como antes. */
+  listasHabilitadas?: Lista[] | undefined;
+  /** v41 · `RM00101.CUSTPRIORITY` del cliente; `null` = el ERP no la trajo. */
+  prioridad?: number | null | undefined;
 };
 
 export const OBSERVACIONES_DEFAULT = [

@@ -1,0 +1,64 @@
+import { expect, test, type Page } from "@playwright/test";
+import { abrirTalla, clienteNuevo, irAlCierre } from "./entrar";
+
+/* v41 · 7-I, 7-G y 7-H en el iPad horizontal (1080 × 810).
+ *
+ * El resumen de costos del cierre vive arriba a la derecha y no se mueve
+ * aunque la lista de partidas se desplace; la tarjeta del catálogo dice su
+ * familia; la tira de familias se desliza y el chip tocado queda presionado. */
+
+test.beforeEach(() => {
+  test.slow();
+});
+
+async function pedidoHastaElCierre(page: Page) {
+  await clienteNuevo(page, "CLIENTE DE PRUEBA");
+  await page.locator("img[src*='/prendas/']").first().click();
+  await expect(page.getByTestId("descripcion-breve")).toBeVisible();
+  await expect(page.getByTestId("familia-ficha")).toContainText(/^Familia · /);
+  await (await abrirTalla(page)).fill("3");
+  await page.getByRole("button", { name: "Personalizar", exact: true }).click();
+  await page.getByText(/este pedido lleva bordado/i).click();
+  await page.getByRole("button", { name: "Revisar y cerrar" }).click();
+  await irAlCierre(page, "pedido");
+}
+
+test("el resumen de costos queda fijo arriba a la derecha con total y contadores", async ({
+  page,
+}) => {
+  await pedidoHastaElCierre(page);
+  const panel = page.getByTestId("resumen-costos");
+  await expect(panel).toBeVisible();
+  await expect(panel).toHaveCSS("position", "sticky");
+  await expect(panel.getByTestId("total-del-cierre")).toContainText("$");
+  await expect(panel.getByTestId("contador-piezas")).toContainText("3");
+  await expect(panel.getByTestId("contador-logotipos")).toBeVisible();
+  await expect(panel.getByTestId("contador-digitalizaciones")).toBeVisible();
+  await expect(panel.getByTestId("resumen-iva")).toBeVisible();
+
+  /* A la derecha de la lista, y quieto al desplazar la lista y la página. */
+  const lista = page.locator(".cierre-tela__lista");
+  const caja = (await panel.boundingBox())!;
+  const cajaLista = (await lista.boundingBox())!;
+  expect(caja.x).toBeGreaterThan(cajaLista.x + cajaLista.width - 1);
+  await lista.evaluate((el) => el.scrollBy(0, 400));
+  await lista.hover();
+  await page.mouse.wheel(0, 400);
+  const despues = (await panel.boundingBox())!;
+  expect(Math.abs(despues.y - caja.y)).toBeLessThan(1);
+});
+
+test("la tarjeta dice su familia y la tira de familias se desliza", async ({ page }) => {
+  await clienteNuevo(page, "CLIENTE DE PRUEBA");
+  await expect(page.getByTestId("familia-prenda").first()).toContainText(/^Familia · /);
+
+  const tira = page.getByTestId("prendas-carretes");
+  const medidas = await tira.evaluate((el) => ({ sw: el.scrollWidth, cw: el.clientWidth }));
+  expect(medidas.sw).toBeGreaterThan(medidas.cw);
+
+  const ultimo = tira.getByRole("button").last();
+  await ultimo.click();
+  await expect(ultimo).toHaveAttribute("aria-pressed", "true");
+  /* El chip tocado se trae a la vista. */
+  await expect(ultimo).toBeInViewport();
+});

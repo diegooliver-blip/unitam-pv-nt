@@ -1,0 +1,34 @@
+{
+  "_aviso": "DATOS DE EJEMPLO del modo simulado: inventados para pruebas, NO son del ERP. Columnas con los nombres del SP (spu_ConsultaArticulo.sql:42-86).",
+  "recordsets": [
+    [
+      {
+        "SKU": "EJEMPLO000AZCCH",
+        "Talla": "CH",
+        "ExiTienda": 3,
+        "ExiAlmacen": 10,
+        "orden": 1,
+        "Tipo": 1
+      },
+      {
+        "SKU": "EJEMPLO000AZCMD",
+        "Talla": "MD",
+        "ExiTienda": 0,
+        "ExiAlmacen": 4,
+        "orden": 2,
+        "Tipo": 1
+      },
+      {
+        "SKU": "EJEMPLO000AZCXG",
+        "Talla": "XG",
+        "ExiTienda": -1,
+        "ExiAlmacen": 0,
+        "orden": 3,
+        "Tipo": 2
+      }
+    ],
+    [{ "Talla": "CH", "Lista": "MENUDEO", "Precio": 116, "Orden": 1, "ordentalla": 1 }],
+    [{ "ITEMDESC": "CAMISA DE EJEMPLO CH" }],
+    []
+  ]
+}

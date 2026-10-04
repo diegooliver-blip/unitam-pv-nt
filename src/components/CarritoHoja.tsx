@@ -20,6 +20,7 @@ import { usePedido } from "@/lib/pedido-erp";
 import { formatoMXN } from "@/lib/precios";
 import { SobreLaPantalla } from "@/components/SobreLaPantalla";
 import { ConfirmarAccion } from "@/components/ConfirmarAccion";
+import { ContadoresEnVivo, EditorDePartida } from "@/components/EditorDePartida";
 import { useState } from "react";
 import "@/components/flujo/prendas-tela.css";
 
@@ -201,7 +202,9 @@ export function CarritoHoja({
                             {p.color || "Color sin declarar"} · lista {p.lista} · {piezasDe(p)}{" "}
                             {piezasDe(p) === 1 ? "pza" : "pzas"}
                           </p>
-                          <ul className="mt-1 space-y-0.5 text-[11px] tabular-nums">
+                          {/* 7-C · sin folio, cada línea se edita aquí mismo. */}
+                          {!folio && <EditorDePartida partida={p} />}
+                          <ul hidden={!folio} className="mt-1 space-y-0.5 text-[11px] tabular-nums">
                             {conPiezas.map((r) => (
                               <li key={r.sku} className="flex justify-between gap-2">
                                 <span className="text-foreground">
@@ -314,6 +317,9 @@ export function CarritoHoja({
 
           {partidas.length > 0 && (
             <footer className="shrink-0 border-t border-dashed border-[var(--tela-papel-borde)] bg-[var(--tela-papel)] px-5 py-3">
+              <div className="mb-2 border-b border-border pb-2">
+                <ContadoresEnVivo />
+              </div>
               <dl className="space-y-1 text-xs">
                 <div className="flex justify-between gap-3">
                   <dt className="text-muted-foreground">Prendas</dt>

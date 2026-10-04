@@ -24,6 +24,16 @@ import { correoValido, formatoTelefono, soloDigitos, telefonoCompleto } from "@/
 import { buscarClientesDelERP, type FilaCliente } from "@/server/clientes/directorio";
 import { buscarDemo, fichaDemo, type FichaCliente } from "@/lib/clientes-demo";
 import { MOTIVO_SIN_RFC } from "@/lib/rfc-de-cliente";
+import { useClientesDelErp } from "@/lib/erp/bridge-cliente";
+import type { ClienteDelErp } from "@/lib/erp/contrato-bridge";
+import { listaInicialDelCliente, listasHabilitadas } from "@/lib/erp/listas-del-cliente";
+import { QUIEN_ATIENDE, SUCURSALES_DEL_PILOTO } from "@/lib/erp/hardcodes";
+
+/* v41 · El piloto solo ofrece sus sucursales (`hardcodes.ts`). */
+const SUCURSALES_OFRECIDAS = SUCURSALES.filter((s) => SUCURSALES_DEL_PILOTO.includes(s.clave));
+
+/** Una coincidencia como la pinta la pantalla, venga del ERP o del índice. */
+type Coincidencia = { nombre: string; clave: string; etiqueta: string | null; elegir: () => void };
 
 const CONTACTO_KEY = "unitam:contacto-clientes";
 
@@ -105,6 +115,7 @@ export function Paso1Cliente({
   const campoNombre = useRef<HTMLInputElement | null>(null);
 
   const listo = e.cliente.trim().length > 1;
+  const listasOfrecidas = e.listasHabilitadas?.length ? e.listasHabilitadas : LISTAS;
   const suc = SUCURSALES.find((s) => s.clave === e.sucursal);
   const iva = ivaDeSucursal(e.sucursal);
 
@@ -121,12 +132,35 @@ export function Paso1Cliente({
     if (faltaAgente) setAjustes(true);
   }, [faltaAgente]);
 
+  /* v41 · 7-B. Si el bridge del ERP contesta, las coincidencias salen de
+   * `/erp/clientes` (nombre, clave y tipo); si no, del índice de siempre. */
+  const delErp = useClientesDelErp(reconocido ? "" : e.cliente);
+  const clientesErp = delErp.r?.datos ?? null;
+  const coincidencias: Coincidencia[] = clientesErp
+    ? clientesErp.map((c) => ({
+        nombre: c.nombre,
+        clave: c.clave,
+        etiqueta: c.tipo,
+        elegir: () => elegirDelErp(c),
+      }))
+    : sugerencias.map((c) => ({
+        nombre: c[0],
+        clave: c[1],
+        etiqueta: listaDe(c[0]),
+        elegir: () => elegir(c),
+      }));
+  const ocupado = buscando || delErp.cargando;
+  /* Las coincidencias del ERP abren la lista igual que las del índice. */
+  useEffect(() => {
+    if (clientesErp) setAbierto(true);
+  }, [clientesErp]);
+
   /* La búsqueda real solo dispara a partir de tres letras. */
   const intentoBusqueda = !reconocido && e.cliente.trim().length >= 3;
-  const mostrandoEsqueleto = buscando && intentoBusqueda;
-  const mostrandoResultados = abierto && !buscando && sugerencias.length > 0;
-  const sinResultados = abierto && !buscando && intentoBusqueda && sugerencias.length === 0;
-  const esUnico = sugerencias.length === 1;
+  const mostrandoEsqueleto = ocupado && intentoBusqueda;
+  const mostrandoResultados = abierto && !ocupado && coincidencias.length > 0;
+  const sinResultados = abierto && !ocupado && intentoBusqueda && coincidencias.length === 0;
+  const esUnico = coincidencias.length === 1;
 
   /* La base de clientes real se consulta EN EL SERVIDOR mientras se escribe
    * (`buscarClientesDelERP`): solo viajan las ≤ 8 coincidencias. Misma espera
@@ -159,6 +193,41 @@ export function Paso1Cliente({
     };
   }, [e.cliente, reconocido]);
 
+  /* v41 · Cliente del ERP: sus listas habilitadas (candado de
+   * `spu_Pedidos_Ins_Upd`) y su lista preferida si está entre ellas. */
+  function elegirDelErp(c: ClienteDelErp) {
+    const habilitadas = listasHabilitadas({ prioridad: c.prioridad, sucursal: e.sucursal });
+    const contacto = leerContacto(c.nombre);
+    setFicha(fichaDemo(c.nombre));
+    setEncabezado({
+      cliente: c.nombre,
+      clienteClave: c.clave,
+      rfc: c.rfc ?? e.rfc,
+      registrado: true,
+      lista: listaInicialDelCliente(c.listaPreferida, habilitadas),
+      listasHabilitadas: habilitadas,
+      prioridad: c.prioridad,
+      ...(contacto.telefono ? { telefono: contacto.telefono } : {}),
+      ...(contacto.correo ? { correo: contacto.correo } : {}),
+    });
+    setReconocido(true);
+    setAbierto(false);
+    setSugerencias([]);
+    setSub("datos");
+  }
+
+  /* Cambiar de sucursal cambia lo que el ERP permite (PLATINO): se recalcula
+   * con la prioridad que ya trajo el cliente. */
+  function cambiarSucursal(sucursal: string) {
+    if (!e.listasHabilitadas) return setEncabezado({ sucursal });
+    const habilitadas = listasHabilitadas({ prioridad: e.prioridad ?? null, sucursal });
+    setEncabezado({
+      sucursal,
+      listasHabilitadas: habilitadas,
+      lista: listaInicialDelCliente(e.lista, habilitadas),
+    });
+  }
+
   function elegir(c: FilaCliente) {
     const exp = fichaDemo(c[0]);
     setFicha(exp);
@@ -178,6 +247,8 @@ export function Paso1Cliente({
         usoCfdi: exp.usoCfdi,
         tipoPersona: exp.tipoPersona,
         registrado: true,
+        listasHabilitadas: undefined,
+        prioridad: undefined,
       });
       setEntrega({
         calle: exp.calle,
@@ -196,6 +267,8 @@ export function Paso1Cliente({
         rfc: e.rfc,
         clienteClave: c[1] || e.clienteClave,
         registrado: true,
+        listasHabilitadas: undefined,
+        prioridad: undefined,
         ...(contacto.telefono ? { telefono: contacto.telefono } : {}),
         ...(contacto.correo ? { correo: contacto.correo } : {}),
       });
@@ -209,7 +282,14 @@ export function Paso1Cliente({
   function limpiarCliente() {
     setReconocido(false);
     setFicha(null);
-    setEncabezado({ cliente: "", rfc: "", clienteClave: "", registrado: false });
+    setEncabezado({
+      cliente: "",
+      rfc: "",
+      clienteClave: "",
+      registrado: false,
+      listasHabilitadas: undefined,
+      prioridad: undefined,
+    });
     setSub("quien");
     window.setTimeout(() => campoNombre.current?.focus(), 650);
   }
@@ -253,7 +333,7 @@ export function Paso1Cliente({
                   setEncabezado({ cliente: ev.target.value });
                 }}
                 onFocus={() =>
-                  (sugerencias.length > 0 || intentoBusqueda) && !buscando && setAbierto(true)
+                  (coincidencias.length > 0 || intentoBusqueda) && !ocupado && setAbierto(true)
                 }
                 placeholder="Nombre, empresa o escuela"
                 className="tela-campo pl-14"
@@ -283,17 +363,17 @@ export function Paso1Cliente({
                       Una sola coincidencia: es tu respuesta
                     </li>
                   )}
-                  {sugerencias.slice(0, 8).map((c, i) => {
-                    const lista = listaDe(c[0]);
+                  {coincidencias.slice(0, 8).map((c, i) => {
+                    const lista = c.etiqueta;
                     return (
                       <li
-                        key={c[0] + c[1]}
+                        key={c.nombre + c.clave}
                         className="stagger"
                         style={{ "--i": i } as React.CSSProperties}
                       >
                         <button
                           type="button"
-                          onClick={() => elegir(c)}
+                          onClick={c.elegir}
                           className={`press flex min-h-16 w-full items-center gap-3 rounded-[18px] border-[1.5px] bg-[var(--tela-fondo)] px-4 py-2.5 text-left shadow-[var(--tela-sombra-1)] ${
                             esUnico
                               ? "border-[var(--tela-azure)]"
@@ -301,15 +381,15 @@ export function Paso1Cliente({
                           }`}
                         >
                           <span className="grid size-10 shrink-0 place-items-center rounded-full bg-[var(--tela-navy-suave)] text-xs font-bold text-[var(--tela-navy)]">
-                            {c[0].slice(0, 2).toUpperCase()}
+                            {c.nombre.slice(0, 2).toUpperCase()}
                           </span>
                           <span className="min-w-0 flex-1">
                             <span className="line-clamp-1 block text-[0.95rem] font-semibold text-[var(--tela-tinta)]">
-                              {c[0]}
+                              {c.nombre}
                             </span>
                             <span className="mt-0.5 flex flex-wrap items-baseline gap-x-2 text-xs">
                               <span className="font-mono text-[var(--tela-texto-2)]">
-                                {c[1] || "Sin clave registrada"}
+                                {c.clave || "Sin clave registrada"}
                               </span>
                               <span
                                 className={
@@ -620,6 +700,21 @@ export function Paso1Cliente({
                       aria-label="Quién atiende"
                       className="tela-campo min-h-14 text-base"
                     />
+                    {/* v41 · Los usuarios del piloto como opción rápida; el
+                     * campo sigue aceptando texto. */}
+                    <span className="flex flex-wrap gap-1.5 pt-2">
+                      {QUIEN_ATIENDE.map((u) => (
+                        <button
+                          key={u}
+                          type="button"
+                          onClick={() => setEncabezado({ agente: u })}
+                          aria-pressed={e.agente === u}
+                          className="tela-chip text-sm"
+                        >
+                          {u}
+                        </button>
+                      ))}
+                    </span>
                     {faltaAgente && (
                       <span className="mt-1 block text-xs font-semibold text-[var(--color-estimado-text)]">
                         Sin esto el pedido no se puede levantar: el sistema no acepta un pedido sin
@@ -637,11 +732,11 @@ export function Paso1Cliente({
                         </span>
                         <select
                           value={e.sucursal}
-                          onChange={(ev) => setEncabezado({ sucursal: ev.target.value })}
+                          onChange={(ev) => cambiarSucursal(ev.target.value)}
                           aria-label="Cambiar sucursal"
                           className="tela-campo min-h-14 text-base"
                         >
-                          {SUCURSALES.map((sx) => (
+                          {SUCURSALES_OFRECIDAS.map((sx) => (
                             <option key={sx.clave} value={sx.clave}>
                               {sx.clave} · serie {sx.serie}
                             </option>
@@ -652,19 +747,27 @@ export function Paso1Cliente({
                         <span className="mb-1 block text-xs font-semibold text-[var(--tela-texto-2)]">
                           Lista de precios
                         </span>
-                        <div className="flex flex-wrap gap-1.5">
-                          {LISTAS.map((l) => (
-                            <button
-                              key={l}
-                              type="button"
-                              onClick={() => setEncabezado({ lista: l })}
-                              aria-pressed={e.lista === l}
-                              className="tela-chip text-sm"
-                            >
-                              {l}
-                            </button>
-                          ))}
-                        </div>
+                        {/* v41 · Solo las listas que el ERP le permite a este
+                         * cliente; con una sola ya está aplicada y no se pregunta. */}
+                        {listasOfrecidas.length === 1 ? (
+                          <p className="text-sm text-[var(--tela-tinta)]">
+                            {listasOfrecidas[0]} · la única que el ERP le permite a este cliente
+                          </p>
+                        ) : (
+                          <div className="flex flex-wrap gap-1.5">
+                            {listasOfrecidas.map((l) => (
+                              <button
+                                key={l}
+                                type="button"
+                                onClick={() => setEncabezado({ lista: l })}
+                                aria-pressed={e.lista === l}
+                                className="tela-chip text-sm"
+                              >
+                                {l}
+                              </button>
+                            ))}
+                          </div>
+                        )}
                       </div>
                     </>
                   )}

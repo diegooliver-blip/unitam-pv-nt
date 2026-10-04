@@ -20,6 +20,7 @@ import { leerBorrador } from "@/lib/borrador";
 import { ConfirmarAccion } from "@/components/ConfirmarAccion";
 import { Escena, HiloDelPedido, TelaViva, type PasoDelHilo } from "@/components/tela";
 import { useDireccion } from "@/components/tela/useDireccion";
+import { AvisoDelErp } from "@/components/AvisoDelErp";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -359,6 +360,7 @@ function Flujo() {
           {!encabezado.agente.trim() && (
             <span className="armazon__pie-aviso">Quién atiende · sin capturar</span>
           )}
+          <AvisoDelErp />
           <span>Captura: USUARIO DE PRUEBAS</span>
         </footer>
       </div>

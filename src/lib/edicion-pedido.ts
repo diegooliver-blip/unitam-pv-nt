@@ -1,0 +1,231 @@
+import type { Eleccion, Partida, RenglonTalla } from "@/lib/calculo";
+import { bordadosDeRenglon } from "@/lib/calculo";
+import { PRENDAS, tallasDeModelo, type Prenda } from "@/lib/catalogo-oficial";
+import { puedeCortarLaManga } from "@/lib/erp/corte-de-manga";
+import { deAlmacen, disponibleDe, SIN_VERIFICAR } from "@/lib/existencia";
+import { precioOficialDe } from "@/lib/precio-de-partida";
+import { LISTAS } from "@/lib/precios";
+
+/* EDITAR EL PEDIDO SIN VOLVER ATRÁS (7-C) · puro, sin React.
+ *
+ * El carrito y el desglose del cierre dejan cambiar cantidades, tallas, modelo,
+ * color y listas de una partida en cualquier momento. Todo lo que cambia el
+ * dinero pasa por las mismas funciones que cobra el servidor: el precio sale de
+ * `precioOficialDe` (lista × SKU × talla) y el total de `calcularTotales`. Aquí
+ * solo se arma la partida nueva; el estado lo escribe `usePedido`.
+ *
+ * LA REGLA QUE MANDA: NADA DE LA PERSONALIZACIÓN SE PIERDE. Cambiar de color
+ * conserva posiciones, logotipos y técnica de cada talla; una talla que el
+ * modelo nuevo no tiene se AVISA en la línea, no se tira en silencio. Y lo que
+ * la edición deje inválido (un corte de manga que el modelo nuevo no admite,
+ * una talla que no existe) no se corrige solo: se MARCA en la línea con su
+ * motivo y frena el cierre (`problemasDeLaPartida`, enganchada en
+ * `bloqueosParaLevantar` de `cierre.ts`). */
+
+/** Las primeras 10 letras del SKU: el modelo genérico, sin color. */
+export const modeloBase = (sku: string): string => sku.trim().toUpperCase().slice(0, 10);
+
+/** La prenda del catálogo de este modelo exacto, si la hay. */
+export const prendaDe = (modelo: string): Prenda | undefined =>
+  PRENDAS.find((x) => x.sku === modelo);
+
+/** Las variantes (colores) del mismo modelo base que se pueden cobrar. La
+ *  tarjeta de 10 letras sin color solo cuenta si no hay otra variante. */
+export function variantesDelModelo(modelo: string): Prenda[] {
+  const base = modeloBase(modelo);
+  const todas = PRENDAS.filter((x) => x.cotizable && modeloBase(x.sku) === base);
+  const conColor = todas.filter((x) => x.sku.length > 10);
+  return conColor.length > 0 ? conColor : todas;
+}
+
+/** Cómo se nombra una variante en el selector: su color, o la clave de color
+ *  del SKU cuando el catálogo no trae el nombre (nunca uno inventado). */
+export const nombreDeVariante = (p: Pick<Prenda, "sku" | "color">): string =>
+  p.color.trim() || (p.sku.length > 10 ? `clave ${p.sku.slice(10)}` : "sin color declarado");
+
+/** Las tallas que se pueden pedir de este modelo, en el orden del catálogo. */
+export function tallasDelModelo(modelo: string): string[] {
+  const prenda = prendaDe(modelo);
+  return prenda?.tallas.length ? prenda.tallas : tallasDeModelo(modelo, prenda?.clase ?? "");
+}
+
+/** El juego de bordados que lleva la partida: el del primer renglón con
+ *  piezas y bordado. Es el que hereda una talla nueva, igual que `setEleccion`
+ *  pone el bordado en TODAS las tallas por omisión. */
+export function plantillaDeBordado(p: Partida): Record<string, Eleccion> {
+  const r =
+    p.renglones.find((x) => x.cantidad > 0 && bordadosDeRenglon(x).length > 0) ??
+    p.renglones.find((x) => bordadosDeRenglon(x).length > 0);
+  return r ? { ...r.elecciones } : {};
+}
+
+/** Un renglón nuevo para `talla`, con el precio oficial y el bordado de la
+ *  partida. */
+function renglonNuevo(p: Partida, talla: string, cantidad: number): RenglonTalla {
+  return {
+    sku: `${p.modelo}-${talla}`,
+    talla,
+    cantidad,
+    precio: precioOficialDe(p.modelo, talla, p.lista),
+    manga: "Original",
+    recorte: false,
+    elecciones: plantillaDeBordado(p),
+    disponibilidad: SIN_VERIFICAR,
+  };
+}
+
+/** Agrega una talla del modelo a la partida. Si ya está, no hace nada. */
+export function conTalla(p: Partida, talla: string, cantidad = 1): Partida {
+  if (p.renglones.some((r) => r.talla === talla)) return p;
+  const orden = tallasDelModelo(p.modelo);
+  const renglones = [...p.renglones, renglonNuevo(p, talla, cantidad)].sort(
+    (a, b) => (orden.indexOf(a.talla) + 1 || 99) - (orden.indexOf(b.talla) + 1 || 99),
+  );
+  return { ...p, renglones };
+}
+
+/** Quita una talla de la partida. La última no se quita: la partida entera se
+ *  quita con su propio botón (y su confirmación si lleva bordado). */
+export function sinTalla(p: Partida, sku: string): Partida {
+  if (p.renglones.length <= 1) return p;
+  return { ...p, renglones: p.renglones.filter((r) => r.sku !== sku) };
+}
+
+export type CambioDeModelo = {
+  partida: Partida;
+  /** Tallas con piezas que el modelo nuevo no tiene: se avisan en la línea. */
+  tallasSinLugar: { talla: string; cantidad: number }[];
+};
+
+/** Reemplaza el modelo (o el color) de la partida por `nueva`, CONSERVANDO el
+ *  bordado de cada talla, la manga pedida y las cantidades de las tallas que
+ *  existan en el modelo nuevo. El precio se vuelve a buscar en la lista de la
+ *  partida. El corte de manga NO se recalcula aquí: si el modelo nuevo no lo
+ *  admite, `problemasDeLaPartida` lo marca en vez de borrarlo en silencio. */
+export function conModeloNuevo(p: Partida, nueva: Prenda): CambioDeModelo {
+  const tallas = new Set(
+    nueva.tallas.length ? nueva.tallas : tallasDeModelo(nueva.sku, nueva.clase),
+  );
+  const plantilla = plantillaDeBordado(p);
+  const tallasSinLugar: CambioDeModelo["tallasSinLugar"] = [];
+  const renglones: RenglonTalla[] = [];
+  for (const r of p.renglones) {
+    if (!tallas.has(r.talla)) {
+      if (r.cantidad > 0) tallasSinLugar.push({ talla: r.talla, cantidad: r.cantidad });
+      continue;
+    }
+    renglones.push({
+      ...r,
+      sku: `${nueva.sku}-${r.talla}`,
+      precio: precioOficialDe(nueva.sku, r.talla, p.lista),
+      /* Otra prenda, otra existencia: lo que se sabía de la anterior no vale. */
+      disponibilidad: SIN_VERIFICAR,
+    });
+  }
+  const base: Partida = {
+    ...p,
+    modelo: nueva.sku,
+    descripcion: nueva.descripcion,
+    color: nueva.color,
+    genero: nueva.genero || p.genero,
+    material: nueva.material,
+    mangaBase: nueva.manga,
+    renglones,
+  };
+  /* Ninguna talla cupo: queda la primera del modelo nuevo en cero, con el
+   * bordado puesto, para que la personalización no se pierda con el cambio. */
+  if (renglones.length === 0) {
+    const primera = [...tallas][0];
+    if (primera) {
+      base.renglones = [{ ...renglonNuevo(base, primera, 0), elecciones: plantilla }];
+    }
+  }
+  return { partida: base, tallasSinLugar };
+}
+
+export type ProblemaDeLaPartida = {
+  tipo: "sin-piezas" | "corte" | "talla" | "existencia" | "precio" | "lista";
+  motivo: string;
+};
+
+/** Lo que una edición dejó inválido en la partida, con su motivo en palabras
+ *  de mostrador. Vacío = la línea está bien. Se marca en la línea y solo frena
+ *  el cierre; nunca se corrige sola.
+ *
+ *  `habilitadas` son las listas del cliente (`listasHabilitadas`); sin ellas
+ *  cualquier lista de la plataforma vale. */
+export function problemasDeLaPartida(
+  p: Partida,
+  habilitadas: readonly string[] = LISTAS,
+): ProblemaDeLaPartida[] {
+  const out: ProblemaDeLaPartida[] = [];
+  const conPiezas = p.renglones.filter((r) => r.cantidad > 0);
+  if (conPiezas.length === 0)
+    out.push({
+      tipo: "sin-piezas",
+      motivo: "La prenda no tiene piezas: sube una talla o quítala.",
+    });
+
+  const prenda = prendaDe(p.modelo);
+  const cortadas = conPiezas.filter((r) => r.recorte);
+  if (cortadas.length > 0) {
+    const v = puedeCortarLaManga({
+      sku: p.modelo,
+      clase: prenda?.clase ?? "",
+      descripcion: prenda?.descripcion ?? p.descripcion,
+    });
+    if (!v.sePuedeCortar)
+      out.push({
+        tipo: "corte",
+        motivo: `Corte de manga en ${cortadas.map((r) => r.talla).join(", ")}: ${v.motivo}`,
+      });
+  }
+
+  const tallas = tallasDelModelo(p.modelo);
+  if (tallas.length > 0)
+    for (const r of conPiezas)
+      if (!tallas.includes(r.talla))
+        out.push({ tipo: "talla", motivo: `La talla ${r.talla} no existe en este modelo.` });
+
+  for (const r of conPiezas) {
+    const hay = r.disponibilidad ? disponibleDe(r.disponibilidad) : null;
+    if (hay !== null && deAlmacen(r) > hay)
+      out.push({
+        tipo: "existencia",
+        motivo: `Talla ${r.talla}: hay ${hay} en existencia y se piden ${deAlmacen(r)}.`,
+      });
+    if (r.precio <= 0)
+      out.push({
+        tipo: "precio",
+        motivo: `Talla ${r.talla}: sin precio en la lista ${p.lista}.`,
+      });
+  }
+
+  if (!habilitadas.includes(p.lista))
+    out.push({
+      tipo: "lista",
+      motivo: `La lista ${p.lista} no está habilitada para este cliente.`,
+    });
+  if (p.listaBordado && !habilitadas.includes(p.listaBordado))
+    out.push({
+      tipo: "lista",
+      motivo: `La lista del bordado ${p.listaBordado} no está habilitada para este cliente.`,
+    });
+  return out;
+}
+
+/** Las listas que el selector ofrece: las del cliente si el encabezado ya las
+ *  trae (`listasHabilitadas`), si no todas las de la plataforma. */
+export function listasParaElSelector(encabezado: {
+  listasHabilitadas?: readonly string[] | undefined;
+}): readonly string[] {
+  const h = encabezado.listasHabilitadas;
+  return h && h.length > 0 ? h : LISTAS;
+}
+
+/** Piezas con recorte de manga en todo el pedido. */
+export const piezasConCorte = (partidas: readonly Partida[]): number =>
+  partidas.reduce(
+    (a, p) => a + p.renglones.reduce((b, r) => b + (r.recorte ? r.cantidad : 0), 0),
+    0,
+  );

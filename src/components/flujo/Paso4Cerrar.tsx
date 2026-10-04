@@ -43,6 +43,7 @@ import { ComprobanteLevantado } from "./cierre/ComprobanteLevantado";
 import { DesglosePartidas } from "./cierre/DesglosePartidas";
 import { SeccionTotales } from "./cierre/SeccionTotales";
 import { PartidaDigitalizaciones } from "./cierre/PartidaDigitalizaciones";
+import { ResumenCostos } from "./cierre/ResumenCostos";
 import { SeccionCobro } from "./cierre/SeccionCobro";
 import { SeccionFirma } from "./cierre/SeccionFirma";
 import { BarraCierre } from "./cierre/BarraCierre";
@@ -443,8 +444,10 @@ export function Paso4Cerrar({
     );
   }
 
+  /* v41 · 7-I: el cierre se ensancha para que la lista de partidas respire
+   * y el resumen de costos viva a su derecha (ver `ResumenCostos`). */
   return (
-    <div className="cierre-tela mx-auto flex w-full max-w-3xl flex-col">
+    <div className="cierre-tela mx-auto flex w-full max-w-6xl flex-col">
       <header className="cierre-tela__cabeza">
         {/* El encabezado del momento: las pruebas y el lector de pantalla lo
          * usan para saber que se llegó al cierre. La pregunta de cada sub-paso
@@ -527,11 +530,10 @@ export function Paso4Cerrar({
                   <SeccionTotales />
                 </details>
               </div>
-              {/* EL TOTAL GRANDE, FIJO: lo calcula el servidor y no se anima. */}
-              <div className="cierre-tela__total" data-testid="total-del-cierre">
-                <span>Total</span>
-                <strong className="tabular-nums">{formatoMXN(t.total)}</strong>
-              </div>
+              {/* EL RESUMEN DE COSTOS: panel sticky a la derecha en horizontal,
+               * barra que se abre como hoja en pantallas angostas. Lleva el
+               * `total-del-cierre` que leen las pruebas. */}
+              <ResumenCostos cargosDigi={cargosDigi} />
             </div>
           )}
 

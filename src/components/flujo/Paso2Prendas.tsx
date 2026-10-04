@@ -27,6 +27,11 @@ import { estadoDeCantidad, SIN_VERIFICAR } from "@/lib/existencia";
 import { avisoMultiplicador, leerConsulta } from "@/lib/busqueda-rapida";
 import { useContador, useSalida, volarAlCarrito } from "@/lib/motion";
 import "./prendas-tela.css";
+import { useAgotadosDelErp, useArticuloDelErp, useProductosDelErp } from "@/lib/erp/bridge-cliente";
+import { estadoDeTalla, type EstadoDeTalla } from "@/lib/erp/contrato-bridge";
+import { catalogoVivo } from "@/lib/erp/catalogo-vivo";
+import { descripcionBreve, nombreDeFamilia } from "@/lib/descripcion-breve";
+import { useCarretes } from "./useCarretes";
 import {
   CARGO_RECORTE_MANGA,
   piezasDe,
@@ -40,6 +45,14 @@ const ETIQUETA = new Map<string, string>(
   TALLAS.map((t) => [t.codigo as string, t.etiqueta as string]),
 );
 const CLASES = clasesConPrendas();
+
+/** La mini leyenda de existencia bajo cada talla (v41 · 7-D). Vacía = como hoy. */
+const LEYENDA_TALLA: Record<EstadoDeTalla, string> = {
+  disponible: "",
+  "solo-almacen": "En almacén",
+  agotada: "Agotado",
+  "sin-verificar": "",
+};
 
 export function Paso2Prendas({
   onContinuar,
@@ -55,43 +68,50 @@ export function Paso2Prendas({
   const { encabezado, partidas, agregarPartida } = usePedido();
   const [q, setQ] = useState("");
   const [clase, setClase] = useState("Todas");
+  const { ref: carretesRef, centrar: centrarChip } = useCarretes();
   const [pagina, setPagina] = useState(0);
   const [abierto, setAbierto] = useState<Prenda | null>(null);
   const lista = listaValida(encabezado.lista);
   /* Atajos del ERP: "12*polo blanca" busca la polo blanca y deja 12 piezas
    * listas para la talla que se toque. */
   const consulta = leerConsulta(q);
+  /* v41 · 7-E. Con `/erp/productos` vivo, los descontinuados del ERP salen
+   * del catálogo y del buscador (`catalogo-vivo.ts`); sin ERP, PRENDAS tal cual. */
+  const productosErp = useProductosDelErp().r?.datos ?? null;
+  const catalogo = useMemo(() => catalogoVivo(PRENDAS, productosErp), [productosErp]);
 
   const resultados = useMemo(() => {
     const t = consulta.texto.trim().toLowerCase();
-    return PRENDAS.filter((m) => {
-      if (clase !== "Todas" && m.clase !== clase) return false;
-      /* Lo que la lista del pedido no cotiza no se ofrece. Pero la prenda que
-       * la Lista de Precios OFICIAL no cotiza en NINGUNA lista sí se muestra:
-       * tiene foto real y existe en el almacén, y esconderla haría creer que
-       * no existe. Se ve, se declara y no se puede pedir. */
-      if (m.cotizable && !rangoPrenda(m.sku, lista)) return false;
-      if (!t) return true;
-      return (
-        m.sku.toLowerCase().includes(t) ||
-        m.descripcion.toLowerCase().includes(t) ||
-        m.color.toLowerCase().includes(t) ||
-        m.material.toLowerCase().includes(t) ||
-        m.manga.toLowerCase().includes(t) ||
-        // El ERP escribe la manga como ML o MC dentro de la descripción, y el
-        // vendedor la pide como "manga larga". Se aceptan las dos formas.
-        (/manga\s*larga|^ml$/.test(t) &&
-          (/larga/i.test(m.manga) || /\bML\b|M\/LARGA|MANGA LARGA/i.test(m.descripcion))) ||
-        (/manga\s*corta|^mc$/.test(t) &&
-          (/corta/i.test(m.manga) || /\bMC\b|M\/CORTA|MANGA CORTA/i.test(m.descripcion)))
+    return catalogo
+      .filter((m) => {
+        if (clase !== "Todas" && m.clase !== clase) return false;
+        /* Lo que la lista del pedido no cotiza no se ofrece. Pero la prenda que
+         * la Lista de Precios OFICIAL no cotiza en NINGUNA lista sí se muestra:
+         * tiene foto real y existe en el almacén, y esconderla haría creer que
+         * no existe. Se ve, se declara y no se puede pedir. */
+        if (m.cotizable && !rangoPrenda(m.sku, lista)) return false;
+        if (!t) return true;
+        return (
+          m.sku.toLowerCase().includes(t) ||
+          m.descripcion.toLowerCase().includes(t) ||
+          m.color.toLowerCase().includes(t) ||
+          m.material.toLowerCase().includes(t) ||
+          m.manga.toLowerCase().includes(t) ||
+          // El ERP escribe la manga como ML o MC dentro de la descripción, y el
+          // vendedor la pide como "manga larga". Se aceptan las dos formas.
+          (/manga\s*larga|^ml$/.test(t) &&
+            (/larga/i.test(m.manga) || /\bML\b|M\/LARGA|MANGA LARGA/i.test(m.descripcion))) ||
+          (/manga\s*corta|^mc$/.test(t) &&
+            (/corta/i.test(m.manga) || /\bMC\b|M\/CORTA|MANGA CORTA/i.test(m.descripcion)))
+        );
+        /* Primero lo que se puede vender, y dentro de eso lo que tiene foto:
+         * en mostrador se compra viendo, pero no se ofrece lo que no se cobra. */
+      })
+      .sort(
+        (x, y) =>
+          (y.cotizable ? 1 : 0) - (x.cotizable ? 1 : 0) || (y.foto ? 1 : 0) - (x.foto ? 1 : 0),
       );
-      /* Primero lo que se puede vender, y dentro de eso lo que tiene foto:
-       * en mostrador se compra viendo, pero no se ofrece lo que no se cobra. */
-    }).sort(
-      (x, y) =>
-        (y.cotizable ? 1 : 0) - (x.cotizable ? 1 : 0) || (y.foto ? 1 : 0) - (x.foto ? 1 : 0),
-    );
-  }, [consulta.texto, clase, lista]);
+  }, [consulta.texto, clase, lista, catalogo]);
 
   useEffect(() => setPagina(0), [q, clase, lista]);
 
@@ -142,6 +162,9 @@ export function Paso2Prendas({
   const paginas = Math.max(1, Math.ceil(resultados.length / porPagina));
   const paginaViva = Math.min(pagina, paginas - 1);
   const visibles = resultados.slice(paginaViva * porPagina, paginaViva * porPagina + porPagina);
+  /* v41 · 7-D. La prenda que el ERP da por agotada en todas sus tallas se
+   * queda en la rejilla, deshabilitada y diciendo por qué. */
+  const agotados = useAgotadosDelErp(visibles.map((m) => m.sku));
   const [direccion, setDireccion] = useState<"adelante" | "atras">("adelante");
   const puntadaViva = paginas <= 9 ? paginaViva : Math.round((paginaViva / (paginas - 1)) * 8);
   const irAPagina = (p: number) => {
@@ -207,13 +230,25 @@ export function Paso2Prendas({
             {avisoMultiplicador(consulta.cantidad)}
           </p>
         )}
-        <div role="group" aria-label="Categorías" className="prendas-carretes mt-1">
+        {/* LAS FAMILIAS: los mismos nombres de `NOMBRE_CLASE` que lleva cada
+         * tarjeta. Tira con scroll táctil, imán por chip, desvanecido en los
+         * bordes y una invitación a deslizar una vez por sesión (`useCarretes`). */}
+        <div
+          ref={carretesRef}
+          role="group"
+          aria-label="Categorías"
+          className="prendas-carretes mt-1"
+          data-testid="prendas-carretes"
+        >
           {[{ clase: "Todas", nombre: "Todas", n: PRENDAS.length }, ...CLASES].map((c, i) => (
             <button
               key={c.clase}
               type="button"
               aria-pressed={clase === c.clase}
-              onClick={() => setClase(c.clase)}
+              onClick={(ev) => {
+                setClase(c.clase);
+                centrarChip(ev.currentTarget);
+              }}
               style={{ "--i": i } as React.CSSProperties}
               className="tela-chip prendas-carrete"
             >
@@ -260,13 +295,16 @@ export function Paso2Prendas({
               {visibles.map((m, i) => {
                 const foto = fotoDe(m.foto);
                 const rango = rangoPrenda(m.sku, lista);
+                const agotada = agotados.has(m.sku.toUpperCase());
                 return (
                   <li key={m.sku}>
                     <button
                       type="button"
                       data-testid="tarjeta-prenda"
                       onClick={() => setAbierto(m)}
-                      className="prendas-tarjeta"
+                      disabled={agotada}
+                      aria-disabled={agotada}
+                      className={`prendas-tarjeta ${agotada ? "opacity-60" : ""}`}
                     >
                       {/* La prenda es lo que se compra: la foto manda. Sin foto
                        * el campo queda vacío y lo dice (placeholder honesto). */}
@@ -303,8 +341,16 @@ export function Paso2Prendas({
                             Sin precio
                           </span>
                         )}
+                        {agotada && m.cotizable && (
+                          <span className="absolute top-2 left-2 rounded bg-warning px-2 py-1 text-[10px] font-medium text-warning-foreground">
+                            Agotado en tienda y almacén
+                          </span>
+                        )}
                       </span>
                       <span className="prendas-tarjeta__info">
+                        <span className="prendas-familia" data-testid="familia-prenda">
+                          Familia · {nombreDeFamilia(m.clase)}
+                        </span>
                         <span className="prendas-tarjeta__nombre">{m.descripcion}</span>
                         <span className="prendas-tarjeta__precio">
                           {!m.cotizable ? (
@@ -400,6 +446,7 @@ function FichaPrenda({
   porAsignar: number | null;
 }) {
   const modelo = prenda;
+  const breve = descripcionBreve(prenda);
   const foto = fotoDe(prenda.foto);
   const galeria = useMemo(() => {
     if (!foto) return [] as ReadonlyArray<readonly [string, string]>;
@@ -407,18 +454,31 @@ function FichaPrenda({
   }, [foto]);
   const [vista, setVista] = useState(0);
 
-  /* Un renglón por talla, con el precio del tramo que le toca en esta lista. */
+  /* v41 · 7-D. Existencias y precio por talla del ERP (`/erp/articulo`). */
+  const articulo = useArticuloDelErp(prenda.sku).r?.datos ?? null;
+
+  /* Un renglón por talla, con el precio del tramo que le toca en esta lista.
+   * `precio` es el de la Lista OFICIAL (el que se cobra hoy); `precioErp` es el
+   * que el ERP trae para esa talla en la lista del pedido, si lo trae. */
   const skus = useMemo(
     () =>
       prenda.tallas
-        .map((talla) => ({
-          sku: `${prenda.sku}-${talla}`,
-          talla,
-          precio: precioPrenda(prenda.sku, talla, lista) ?? 0,
-        }))
+        .map((talla) => {
+          const t = articulo?.tallas.find(
+            (x) => x.talla.trim().toUpperCase() === talla.toUpperCase(),
+          );
+          const estado: EstadoDeTalla = articulo ? estadoDeTalla(t ?? null) : "sin-verificar";
+          return {
+            sku: `${prenda.sku}-${talla}`,
+            talla,
+            precio: precioPrenda(prenda.sku, talla, lista) ?? 0,
+            precioErp: t?.precios[lista] ?? null,
+            estado,
+          };
+        })
         .filter((r) => r.precio > 0)
         .sort((x, y) => (ORDEN.get(x.talla) ?? 99) - (ORDEN.get(y.talla) ?? 99)),
-    [prenda, lista],
+    [prenda, lista, articulo],
   );
 
   const [cant, setCant] = useState<Record<string, number>>({});
@@ -477,7 +537,8 @@ function FichaPrenda({
     /* «12*polo» en el buscador: la primera talla que se toca se lleva las 12. */
     if (porAsignar != null && !usado) elegir(sku, porAsignar);
   };
-  const marcadas = skus.filter((s) => (cant[s.sku] ?? 0) > 0);
+  /* Una talla agotada no entra al pedido aunque se le haya escrito cantidad. */
+  const marcadas = skus.filter((s) => (cant[s.sku] ?? 0) > 0 && s.estado !== "agotada");
   const piezas = marcadas.reduce((a, s) => a + (cant[s.sku] ?? 0), 0);
   const prendas = marcadas.reduce((a, s) => a + (cant[s.sku] ?? 0) * s.precio, 0);
   const piezasRecorte = marcadas
@@ -586,6 +647,9 @@ function FichaPrenda({
                   <p className="mt-0.5 text-xs text-[var(--tela-texto-2)]">
                     {prenda.sku} · {prenda.color || "Color sin registrar"} · lista {lista}
                   </p>
+                  <span className="prendas-familia mt-2" data-testid="familia-ficha">
+                    Familia · {nombreDeFamilia(prenda.clase)}
+                  </span>
                 </div>
                 <button
                   type="button"
@@ -630,6 +694,20 @@ function FichaPrenda({
                 </p>
               )}
 
+              {/* DESCRIPCIÓN BREVE, armada solo con atributos reales del
+               * producto (`descripcion-breve.ts`) y marcada como generada
+               * para revisión. Si un día hay texto comercial real, entra ahí. */}
+              <p
+                className="prendas-descripcion"
+                data-testid="descripcion-breve"
+                data-generada={breve.generada ? "" : undefined}
+              >
+                {breve.texto}
+                {breve.generada && (
+                  <span className="prendas-descripcion__marca">descripción generada</span>
+                )}
+              </p>
+
               <p className="mt-3 mb-2 text-sm font-semibold">
                 {skus.length > 1 ? "¿Qué tallas y cuántas?" : skus.length === 1 ? "¿Cuántas?" : ""}
               </p>
@@ -645,19 +723,26 @@ function FichaPrenda({
                   {skus.map((s) => {
                     const n = cant[s.sku] ?? 0;
                     const on = visible(s.sku);
+                    const agotada = s.estado === "agotada";
                     return (
                       <button
                         key={s.sku}
                         type="button"
                         data-testid="chip-talla"
+                        data-estado={s.estado}
                         aria-pressed={on}
-                        aria-label={`Talla ${s.talla}${n > 0 ? `, ${n} piezas` : ""}`}
+                        disabled={agotada}
+                        aria-label={`Talla ${s.talla}${agotada ? ", agotada" : ""}${n > 0 ? `, ${n} piezas` : ""}`}
                         onClick={() => conmutarTalla(s.sku)}
-                        className="prendas-talla relative flex flex-col items-center justify-center px-1 py-1 leading-none"
+                        className={`prendas-talla relative flex flex-col items-center justify-center px-1 py-1 leading-none ${agotada ? "opacity-50" : ""}`}
                       >
                         <span className="text-base font-bold">{s.talla}</span>
                         <span className="mt-1 text-[10px] tabular-nums opacity-75">
-                          {formatoMXN(s.precio)}
+                          {formatoMXN(s.precioErp ?? s.precio)}
+                        </span>
+                        {/* Espacio reservado siempre: la leyenda no empuja. */}
+                        <span className="mt-0.5 h-3 text-[9px] leading-3 font-semibold text-[var(--tela-texto-2)]">
+                          {LEYENDA_TALLA[s.estado]}
                         </span>
                         {n > 0 && (
                           <span className="absolute -top-2 -right-2 grid min-w-6 place-items-center rounded-full bg-[var(--tela-azure)] px-1 text-[11px] font-bold tabular-nums text-white">
@@ -691,7 +776,11 @@ function FichaPrenda({
                               {s.talla}
                             </span>
                             <span className="block text-[10px] leading-tight text-[var(--tela-texto-2)]">
-                              {[ETIQUETA.get(s.talla), formatoMXN(s.precio)]
+                              {[
+                                ETIQUETA.get(s.talla),
+                                formatoMXN(s.precioErp ?? s.precio),
+                                LEYENDA_TALLA[s.estado],
+                              ]
                                 .filter(Boolean)
                                 .join(" · ")}
                             </span>

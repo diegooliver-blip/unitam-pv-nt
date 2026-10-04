@@ -83,8 +83,10 @@ export const TallaDelErp = z.object({
   tienda: z.number(),
   /** Existencia en `ALM PT`. */
   almacen: z.number(),
-  /** Precio SIN IVA por lista (`IV00108`); solo las listas con precio > 0. */
-  precios: z.record(lista, z.number()),
+  /** Precio SIN IVA por lista (`IV00108`); solo las listas con precio > 0.
+   *  `partialRecord`: en Zod 4, `z.record` con llaves de enum exige TODAS las
+   *  listas, y una talla casi nunca tiene precio en las 7 (lo detectó el bridge). */
+  precios: z.partialRecord(lista, z.number()),
   /** `ITEMTYPE = 2`. */
   descontinuada: z.boolean(),
 });

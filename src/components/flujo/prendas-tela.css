@@ -46,12 +46,47 @@
 }
 
 /* Las categorías como carretes: una fila que se desliza, no que se envuelve. */
+/* v41 · 7-H · la tira de familias: scroll táctil con imán por chip y un
+ * desvanecido en el borde que todavía esconde chips. El desvanecido es una
+ * máscara (no ocupa lugar ni mueve nada); `useCarretes` pone `data-izq` y
+ * `data-der` según lo que quede fuera. */
 .prendas-carretes {
+  --desvanecido: 40px;
+  --borde-izq: 0px;
+  --borde-der: 0px;
   display: flex;
   gap: 10px;
   overflow-x: auto;
+  overscroll-behavior-x: contain;
   padding: 10px 4px 12px;
+  scroll-padding-inline: 24px;
+  scroll-snap-type: x mandatory;
   scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+  -webkit-mask-image: linear-gradient(
+    to right,
+    transparent 0,
+    #000 var(--borde-izq),
+    #000 calc(100% - var(--borde-der)),
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    to right,
+    transparent 0,
+    #000 var(--borde-izq),
+    #000 calc(100% - var(--borde-der)),
+    transparent 100%
+  );
+}
+.prendas-carretes[data-izq] {
+  --borde-izq: var(--desvanecido);
+}
+.prendas-carretes[data-der] {
+  --borde-der: var(--desvanecido);
+}
+.prendas-carretes > .prendas-carrete {
+  scroll-snap-align: start;
+  min-height: 48px;
 }
 .prendas-carretes::-webkit-scrollbar {
   display: none;
@@ -346,4 +381,41 @@
     animation: tela-cae 700ms var(--ease-spring) both;
     animation-delay: calc(var(--i, 0) * 70ms);
   }
+}
+
+/* v41 · 7-G · la familia de la prenda, chica y en versalitas: la misma
+ * etiqueta en la tarjeta y en la ficha, con el nombre de `NOMBRE_CLASE`. */
+.prendas-familia {
+  display: inline-block;
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  line-height: 1.3;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--tela-texto-2);
+}
+
+/* v41 · 7-H · la descripción breve de la ficha, encima de las tallas. La
+ * marca «descripción generada» es discreta pero legible: es para revisión. */
+.prendas-descripcion {
+  margin-top: 12px;
+  font-size: 0.875rem;
+  line-height: 1.45;
+  color: var(--tela-navy);
+}
+.prendas-descripcion__marca {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 1px 6px;
+  border: 1px dashed var(--tela-borde);
+  border-radius: 4px;
+  font-size: 0.625rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  vertical-align: 1px;
+  color: var(--tela-texto-2);
 }
