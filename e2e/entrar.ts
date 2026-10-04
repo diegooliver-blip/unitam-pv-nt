@@ -184,6 +184,12 @@ export async function cobrarLoDeHoy(page: Page): Promise<void> {
  * nada que contestar antes de elegir la parte.
  */
 export async function pasarPrendas(page: Page): Promise<void> {
+  /* Una prenda que ya trae bordado abre en «¿Qué va?», que es otra sección:
+   * se vuelve a «Posiciones» para elegir la parte. */
+  await expect(page.getByTestId("paso-2").or(page.getByTestId("tira-de-posiciones"))).toBeVisible();
+  if (await page.getByTestId("tira-de-posiciones").isVisible()) {
+    await page.getByTestId("volver-posiciones").click();
+  }
   await expect(page.getByTestId("paso-2")).toHaveAttribute("data-estado", "abierto");
   await expect(page.getByTestId("paso-1")).toHaveCount(0);
   await expect(page.getByText("¿Qué prendas van a llevar bordado?")).toHaveCount(0);

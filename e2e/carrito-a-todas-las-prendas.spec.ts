@@ -37,6 +37,7 @@ test("carrito → estudio sin preguntar prendas → las otras se marcan en el ca
   await pasarPrendas(page);
   await expect(page.getByTestId("prenda-activa")).toHaveAttribute("data-descripcion", /CAMISA/i);
   await page.getByTestId("parte-Pecho-izquierdo").click();
+  await page.getByTestId("continuar-posiciones").click();
   await page.getByRole("button", { name: "Un texto" }).click();
   await page.getByLabel("Texto que va bordado").fill("UNITAM");
   await page.getByRole("button", { name: /GENERAR MI BORDADO/i }).click();

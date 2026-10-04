@@ -1,44 +1,61 @@
+import regionesPorPrenda from "@/../datos-reales/derivados/regiones-por-prenda.json";
 import { POSICIONES_PREVIA, type PosicionPrevia } from "@/lib/bordado";
+import { POSICIONES_BORDADO } from "@/lib/datos-reales";
 import { POSICIONES, clavePosicion, type PosicionDelCatalogo } from "@/lib/ajuste-logo";
 import { posicionesDeLaPrenda, SUBLINEAS_QUE_NO_SE_BORDAN } from "@/lib/posiciones-de-la-prenda";
-import { clasificar, type IdRegion } from "@/lib/regiones-de-bordado";
+import { clasificar } from "@/lib/regiones-de-bordado";
 
 /* EL MAPA DE POSICIONES · una sola fuente de verdad para «dónde va».
  *
- * ── EL DEFECTO QUE ESTO CIERRA (v39, H5/H6) ────────────────────────────────
+ * ── DOS NIVELES, LOS MISMOS DEL ERP ────────────────────────────────────────
  *
- * El estudio ofrecía dos clases de partes: las cinco del flujo rápido
- * (`POSICIONES_PREVIA`, claves de 2 letras como `U4`) y las del catálogo del
- * ERP que el flujo rápido no tenía —cuello, costado, parte baja, puño— con su
- * clave completa de 6 (`0803B3`). Tocar una de las segundas SÍ guardaba la
- * elección en el pedido, pero cada pieza que dibuja —la prenda grande, las
- * miniaturas, el modelado, el desglose, la evidencia de la firma— buscaba la
- * clave SOLO en `POSICIONES_PREVIA`. No la encontraba, y entonces:
+ * El ERP dibuja la prenda con REGIONES —los puntos tocables del dibujo,
+ * `pvuRegionPrenda`; la polo tiene 12 al frente y 3 atrás— y dentro de cada
+ * región guarda varias POSICIONES exactas, `pvuPosicionPrenda`, que apuntan a
+ * su región por `Id_Region`. «Cuello izquierdo» es una región; dentro están
+ * «BORDAR LOGO LADO IZQ EN EL PICO DEL CUELLO» (03-2U), «LOGOTIPO EN CUELLO
+ * LADO IZQUIERO» (03-B3) y «BORDAR TEXTO EN EL CUELLO LADO IZQUIERDO» (07-MY).
+ * Volcado real del 2026-10-02: `datos-reales/derivados/regiones-por-prenda.json`
+ * y `matriz-posiciones.json` (`idRegion` de cada posición).
  *
- *   · la prenda caía a `POSICION_DEFAULT` y dibujaba el «aquí» en el PECHO
- *     mientras el botón decía «Cuello · Editando aquí»;
- *   · el bordado del cuello no salía en ninguna vista ni en el modelado.
+ * Aquí cada FILA de la lista es una región (o varias del mismo lugar con otro
+ * nombre según la prenda: «Arriba de la Bolsa Izquierdo», «Lado Izquierdo» y
+ * «Pecho Lado Izquierdo» son el mismo pecho izquierdo en prendas distintas), y
+ * `especificas` son sus posiciones exactas, de la más usada a la menos.
  *
- * Desde la tablet eso se ve exactamente como se reportó: «selecciono el cuello
- * y no se aplica». Y con el pecho y la espalda pasaba algo parecido por otra
- * vía: el botón decía «Con logotipo» en cuanto se tocaba, sin logotipo, y la
- * prenda solo pintaba la posición enfocada, así que marcar la espalda estando
- * en el frente no cambiaba nada a la vista.
+ * ── CUÁNTO SE USA CADA UNA ─────────────────────────────────────────────────
  *
- * ── LA REGLA ───────────────────────────────────────────────────────────────
+ * `usos` de `POSICIONES_BORDADO` (`catalogo-bordado/catalogo_posiciones.csv`,
+ * columna `num_usos`, derivado por Diego del histórico de pedidos). Cubre 131
+ * de las 142 posiciones de la polo; las que no tienen conteo van detrás,
+ * ordenadas por cuántas tallas tienen tabuladas, y la pantalla no les inventa
+ * un número.
  *
- * Toda clave que pueda vivir en `renglon.elecciones` se resuelve AQUÍ, con su
- * nombre de mostrador, la vista desde la que se ve y sus coordenadas en la
- * foto. Nadie más busca en `POSICIONES_PREVIA` para dibujar.
+ * ── EL DEFECTO QUE ESTO CERRÓ (v39, H5/H6) ────────────────────────────────
+ *
+ * Las partes del catálogo se guardaban en el pedido pero ninguna pieza que
+ * dibuja las sabía resolver —todas buscaban solo en `POSICIONES_PREVIA`—, así
+ * que la prenda caía al pecho y el cuello «no se aplicaba». Toda clave que
+ * pueda vivir en `renglon.elecciones` se resuelve AQUÍ.
  *
  * ── LAS COORDENADAS SON DE ENCUADRE, NO DE MEDIDA ──────────────────────────
  *
- * Los % dicen dónde se pinta el marcador sobre la foto 3:4 de catálogo; los cm
- * y el precio siguen saliendo de la medida real de la posición. Igual que las
- * cinco de siempre (`encuadreDe` en `bordado.ts`).
+ * Los % dicen dónde se pinta el marcador sobre la foto 3:4 de catálogo
+ * (medidos sobre la polo, `public/prendas/PLCSTPCJ6316C-*.webp`); los cm y el
+ * precio salen de la medida real de la posición. No vienen del ERP: el dibujo
+ * del ERP tiene sus propias coordenadas (`poscTop`/`poscLeft`) sobre otra
+ * imagen, que no es la foto.
  */
 
 export type VistaDeLaPrenda = "Frente" | "Espalda" | "Lateral derecho" | "Lateral izquierdo";
+
+export type PosicionEspecifica = {
+  /** Clave completa del ERP: línea + sublínea + clave (`08032U`). */
+  clave: string;
+  descripcion: string;
+  /** `num_usos` del catálogo; `null` si esa posición no lo trae. */
+  usos: number | null;
+};
 
 export type PosicionDelMapa = PosicionPrevia & {
   vista: VistaDeLaPrenda;
@@ -51,228 +68,347 @@ export type PosicionDelMapa = PosicionPrevia & {
   nota: string;
   /** Sublínea que se prensa, no se borda (puño). */
   soloImpreso: boolean;
+  /** Todas las claves que cuentan como esta fila encendida. */
+  claves: readonly string[];
+  /** Las posiciones exactas de la región, de la más usada a la menos. */
+  especificas: readonly PosicionEspecifica[];
 };
 
-type Encuadre = {
+type Fila = {
   nombre: string;
   vista: VistaDeLaPrenda;
   x: number;
   y: number;
   ancho: number;
-  /** Dónde cae en la foto LATERAL, si la vista propia es lateral. */
+  /** Dónde cae en la foto LATERAL, si se ve de lado. */
   lado?: { x: number; y: number; ancho: number };
   marcador?: "punto" | "pin";
   acercar?: boolean;
 };
 
-type Lado = "izq" | "der" | "centro";
+/* LAS FILAS. El lado izquierdo DEL CLIENTE cae a la DERECHA de la foto de
+ * frente (la misma convención de `encuadreDe` en `bordado.ts`).
+ *
+ * MANGA Y CUELLO SE MIDIERON SOBRE LA FOTO (reportado: la manga caía debajo
+ * de la manga, en el costado; el cuello, en la parte interna y trasera junto a
+ * la etiqueta). La manga de frente ocupa x 3–18 % / 82–97 % y de lado y 8–30 %;
+ * el bordado del cuello va en la HOJA EXTERNA del cuello, cuyas puntas caen en
+ * x ≈ 37 % / 63 %, y ≈ 11 %. */
+const FILAS: Record<string, Fila> = {
+  "Pecho izquierdo": { nombre: "Pecho izquierdo", vista: "Frente", x: 67, y: 31, ancho: 15 },
+  "Pecho derecho": { nombre: "Pecho derecho", vista: "Frente", x: 33, y: 31, ancho: 15 },
+  "Frente centrado": { nombre: "Frente centrado", vista: "Frente", x: 50, y: 34, ancho: 22 },
+  Espalda: { nombre: "Espalda", vista: "Espalda", x: 50, y: 24, ancho: 26 },
+  "Manga derecha": {
+    nombre: "Manga derecha",
+    vista: "Lateral derecho",
+    x: 10,
+    y: 26,
+    ancho: 9,
+    lado: { x: 52, y: 18, ancho: 14 },
+  },
+  "Manga izquierda": {
+    nombre: "Manga izquierda",
+    vista: "Lateral izquierdo",
+    x: 90,
+    y: 26,
+    ancho: 9,
+    lado: { x: 52, y: 18, ancho: 14 },
+  },
+  "Cuello izquierdo": {
+    nombre: "Cuello izquierdo",
+    vista: "Frente",
+    x: 63,
+    y: 11,
+    ancho: 7,
+    marcador: "pin",
+    acercar: true,
+  },
+  "Cuello derecho": {
+    nombre: "Cuello derecho",
+    vista: "Frente",
+    x: 37,
+    y: 11,
+    ancho: 7,
+    marcador: "pin",
+    acercar: true,
+  },
+  "Cuello espalda": {
+    nombre: "Cuello espalda",
+    vista: "Espalda",
+    x: 50,
+    y: 6,
+    ancho: 10,
+    marcador: "pin",
+    acercar: true,
+  },
+  "Bolsa izquierda": { nombre: "Bolsa izquierda", vista: "Frente", x: 63, y: 38, ancho: 12 },
+  "Bolsa derecha": { nombre: "Bolsa derecha", vista: "Frente", x: 37, y: 38, ancho: 12 },
+  "Bajo la bolsa izquierda": {
+    nombre: "Bajo la bolsa izquierda",
+    vista: "Frente",
+    x: 63,
+    y: 48,
+    ancho: 12,
+  },
+  "Espalda baja": { nombre: "Espalda baja", vista: "Espalda", x: 50, y: 66, ancho: 26 },
+  "Parte baja izquierda": {
+    nombre: "Parte baja izquierda",
+    vista: "Frente",
+    x: 66,
+    y: 84,
+    ancho: 14,
+  },
+  "Parte baja derecha": { nombre: "Parte baja derecha", vista: "Frente", x: 34, y: 84, ancho: 14 },
+  "Costado izquierdo": {
+    nombre: "Costado izquierdo",
+    vista: "Lateral izquierdo",
+    x: 80,
+    y: 40,
+    ancho: 6,
+    lado: { x: 50, y: 45, ancho: 10 },
+  },
+  "Costado derecho": {
+    nombre: "Costado derecho",
+    vista: "Lateral derecho",
+    x: 20,
+    y: 40,
+    ancho: 6,
+    lado: { x: 50, y: 45, ancho: 10 },
+  },
+  "Puño izquierdo": {
+    nombre: "Puño izquierdo",
+    vista: "Lateral izquierdo",
+    x: 92,
+    y: 40,
+    ancho: 8,
+    lado: { x: 52, y: 28, ancho: 12 },
+  },
+  "Puño derecho": {
+    nombre: "Puño derecho",
+    vista: "Lateral derecho",
+    x: 8,
+    y: 40,
+    ancho: 8,
+    lado: { x: 52, y: 28, ancho: 12 },
+  },
+};
 
-/* El lado sale del texto del ERP, que abrevia y se equivoca: «LADO IZQ EN EL
- * PICO DEL CUELLO», «CUELLO LADO IZQUIERO» (sic, `0803B3`). `ladoDe` de
- * `regiones-de-bordado.ts` pide la palabra completa y esas dos se le van. */
-function ladoDelTexto(descripcion: string): Lado {
-  const t = descripcion.toUpperCase();
-  const i = t.search(/\bIZQ/);
-  const d = t.search(/\bDER/);
-  if (i >= 0 && (d < 0 || i < d)) return "izq";
-  if (d >= 0) return "der";
-  return "centro";
+/** El orden de la lista: las de todos los días primero. */
+const ORDEN = Object.keys(FILAS);
+
+/** Las que se piden todos los días: siempre a la vista. Las demás, detrás de
+ *  «Más partes de esta prenda». */
+export const FILAS_PRINCIPALES: readonly string[] = [
+  "Pecho izquierdo",
+  "Pecho derecho",
+  "Frente centrado",
+  "Espalda",
+  "Manga derecha",
+  "Manga izquierda",
+  "Cuello izquierdo",
+  "Cuello derecho",
+];
+
+/** Las cinco de siempre (`POSICIONES_PREVIA`) y la fila a la que pertenecen. */
+const FILA_CLASICA: Record<string, string> = {
+  "Pecho izquierdo": "Pecho izquierdo",
+  "Pecho derecho": "Pecho derecho",
+  "Frente centrado": "Frente centrado",
+  Espalda: "Espalda",
+  Manga: "Manga derecha",
+};
+
+/* ── LAS REGIONES DEL ERP, POR SU ID ─────────────────────────────────────── */
+
+type RegionJson = { idRegion: number; nombreRegion: string };
+const NOMBRE_DE_REGION = new Map<number, { nombre: string; atras: boolean }>();
+for (const p of (regionesPorPrenda as { prendas: Record<string, RegionJson[] | unknown>[] })
+  .prendas) {
+  for (const lado of ["frente", "espalda", "lateral"] as const) {
+    for (const r of (p[lado] as RegionJson[] | undefined) ?? []) {
+      NOMBRE_DE_REGION.set(r.idRegion, { nombre: r.nombreRegion, atras: lado === "espalda" });
+    }
+  }
 }
 
-/* El lado izquierdo DEL CLIENTE cae a la DERECHA de la foto de frente: es la
- * misma convención que el pecho (`IZQ` en x = 67 de `bordado.ts`). */
-function encuadreDe(region: IdRegion, lado: Lado): Encuadre | null {
+/* El volcado trae los nombres como los escribió quien los capturó: «Izquiero»,
+ * «Puño» con el acento roto. Se comparan sin acentos y por raíz. */
+const normal = (t: string) => t.normalize("NFD").replace(/[̀-ͯ]/g, "").toUpperCase();
+const esIzq = (t: string) => /IZQ/.test(t);
+const esDer = (t: string) => /DER/.test(t);
+
+/** A qué fila pertenece una región del ERP. `null` si no se sabe dibujar. */
+function filaDeRegion(nombre: string, atras: boolean): string | null {
+  const t = normal(nombre);
+  if (/MANGA/.test(t) && /PU.?O/.test(t)) return esIzq(t) ? "Puño izquierdo" : "Puño derecho";
+  if (/MANGA/.test(t)) return esIzq(t) ? "Manga izquierda" : "Manga derecha";
+  if (/CUELLO/.test(t)) {
+    if (atras || /ESPALDA|ATR/.test(t)) return "Cuello espalda";
+    return esIzq(t) ? "Cuello izquierdo" : esDer(t) ? "Cuello derecho" : "Cuello espalda";
+  }
+  if (/BAJO DE LA BATA/.test(t) || (/BAJO/.test(t) && atras)) return "Espalda baja";
+  if (atras || /ESPALDA/.test(t) || t.trim() === "BATA") return "Espalda";
+  if (/INFERIOR|BATA LADO/.test(t)) return esIzq(t) ? "Parte baja izquierda" : "Parte baja derecha";
+  if (/BAJO (DE )?LA BOLSA/.test(t)) return esIzq(t) ? "Bajo la bolsa izquierda" : null;
+  if (/ARRIBA DE LA BOLSA|^LADO |PECHO LADO/.test(t))
+    return esIzq(t) ? "Pecho izquierdo" : esDer(t) ? "Pecho derecho" : null;
+  if (/BOLSA/.test(t)) return esIzq(t) ? "Bolsa izquierda" : esDer(t) ? "Bolsa derecha" : null;
+  if (/PECHO/.test(t)) return "Frente centrado";
+  return null;
+}
+
+/** Sin región en el ERP (o una que no se sabe dibujar): se deduce del texto,
+ *  con la misma lectura de `regiones-de-bordado.ts`. */
+function filaDelTexto(p: PosicionDelCatalogo): string | null {
+  const { region } = clasificar(p.descripcion, p.especificacion ?? "");
+  const t = normal(p.descripcion);
+  const i = t.search(/\bIZQ/);
+  const d = t.search(/\bDER/);
+  const izq = i >= 0 && (d < 0 || i < d);
   switch (region) {
+    case "pecho":
+      return /CENTR/.test(t) ? "Frente centrado" : izq ? "Pecho izquierdo" : "Pecho derecho";
+    case "espalda":
+      return "Espalda";
+    case "manga":
+      return izq ? "Manga izquierda" : "Manga derecha";
     case "cuello":
-      if (lado === "izq")
-        return {
-          nombre: "Cuello izquierdo",
-          vista: "Frente",
-          x: 58,
-          y: 10,
-          ancho: 7,
-          marcador: "pin",
-          acercar: true,
-        };
-      if (lado === "der")
-        return {
-          nombre: "Cuello derecho",
-          vista: "Frente",
-          x: 42,
-          y: 10,
-          ancho: 7,
-          marcador: "pin",
-          acercar: true,
-        };
-      return {
-        nombre: "Cuello",
-        vista: "Frente",
-        x: 50,
-        y: 15,
-        ancho: 10,
-        marcador: "pin",
-        acercar: true,
-      };
+      return izq ? "Cuello izquierdo" : d >= 0 ? "Cuello derecho" : "Cuello espalda";
     case "bajo-frente":
-      if (lado === "izq")
-        return { nombre: "Parte baja izquierda", vista: "Frente", x: 66, y: 84, ancho: 14 };
-      if (lado === "der")
-        return { nombre: "Parte baja derecha", vista: "Frente", x: 34, y: 84, ancho: 14 };
-      return { nombre: "Parte baja del frente", vista: "Frente", x: 50, y: 80, ancho: 18 };
+      return izq ? "Parte baja izquierda" : "Parte baja derecha";
     case "costado":
-      return lado === "der"
-        ? {
-            nombre: "Costado derecho",
-            vista: "Lateral derecho",
-            x: 20,
-            y: 40,
-            ancho: 6,
-            lado: { x: 50, y: 36, ancho: 10 },
-          }
-        : {
-            nombre: "Costado izquierdo",
-            vista: "Lateral izquierdo",
-            x: 80,
-            y: 40,
-            ancho: 6,
-            lado: { x: 50, y: 36, ancho: 10 },
-          };
+      return izq ? "Costado izquierdo" : "Costado derecho";
     case "puno":
-      return lado === "der"
-        ? {
-            nombre: "Puño derecho",
-            vista: "Lateral derecho",
-            x: 13,
-            y: 50,
-            ancho: 8,
-            lado: { x: 50, y: 52, ancho: 12 },
-          }
-        : {
-            nombre: "Puño izquierdo",
-            vista: "Lateral izquierdo",
-            x: 87,
-            y: 50,
-            ancho: 8,
-            lado: { x: 50, y: 52, ancho: 12 },
-          };
+      return izq ? "Puño izquierdo" : "Puño derecho";
     default:
       return null;
   }
 }
 
-/** Las cinco de siempre ya están en el flujo rápido: aquí no se repiten. */
-const YA_OFRECIDAS: readonly IdRegion[] = ["pecho", "espalda", "manga", "sin-region"];
-
-const VISTA_CLASICA: Record<string, VistaDeLaPrenda> = {
-  Espalda: "Espalda",
-  Manga: "Lateral derecho",
-};
-
-function deLaClasica(p: PosicionPrevia): PosicionDelMapa {
-  return {
-    ...p,
-    vista: VISTA_CLASICA[p.nombre] ?? "Frente",
-    marcador: "punto",
-    acercar: false,
-    nota: p.maxCm != null ? `hasta ${p.maxCm} cm` : "",
-    soloImpreso: false,
-  };
+function filaDe(p: PosicionDelCatalogo): string | null {
+  const r = p.idRegion != null ? NOMBRE_DE_REGION.get(p.idRegion) : undefined;
+  return (r ? filaDeRegion(r.nombre, r.atras) : null) ?? filaDelTexto(p);
 }
+
+/* ── CUÁNTO SE USA ───────────────────────────────────────────────────────── */
+
+const USOS = new Map<string, number>(
+  POSICIONES_BORDADO.filter((p) => typeof p.usos === "number").map((p) => [
+    `${p.sublinea}${p.clave}`,
+    p.usos as number,
+  ]),
+);
+const usosDe = (p: PosicionDelCatalogo): number | null =>
+  USOS.get(`${p.sublinea}${p.clave}`) ?? null;
+const masUsadaPrimero = (a: PosicionDelCatalogo, b: PosicionDelCatalogo) =>
+  (usosDe(b) ?? -1) - (usosDe(a) ?? -1) ||
+  Object.keys(b.medidas).length - Object.keys(a.medidas).length;
 
 const medidaMaxima = (p: PosicionDelCatalogo): number | null => {
   const primera = Object.values(p.medidas)[0];
   return primera ? (primera.diametro ?? primera.ancho ?? null) : null;
 };
-
-function grupoDe(p: PosicionDelCatalogo): { region: IdRegion; lado: Lado } {
-  const { region } = clasificar(p.descripcion, p.especificacion ?? "");
-  return { region, lado: ladoDelTexto(p.descripcion) };
+const seBorda = (p: PosicionDelCatalogo) =>
+  !(SUBLINEAS_QUE_NO_SE_BORDAN as readonly string[]).includes(p.sublinea);
+/** Sublíneas de logotipo bordado (01, 03); 06 y 07 son de texto. */
+const DE_LOGOTIPO = ["01", "03"];
+/** Con qué posición se enciende una fila sin clave de siempre: una de
+ *  LOGOTIPO bordado si la hay —la más usada de la manga izquierda es «texto 1
+ *  y texto 2», y encenderla para un logotipo sería falso—; si no, cualquiera
+ *  que se borde; si no, la que haya. */
+function preferidas(lista: readonly PosicionDelCatalogo[]): readonly PosicionDelCatalogo[] {
+  const logo = lista.filter((p) => DE_LOGOTIPO.includes(p.sublinea));
+  if (logo.length) return logo;
+  const bordables = lista.filter(seBorda);
+  return bordables.length ? bordables : lista;
 }
 
-function deCatalogo(
-  rep: PosicionDelCatalogo,
+/** Una descripción del ERP en palabras de mostrador: sin el doble espacio
+ *  del volcado y en minúsculas con mayúscula inicial. */
+function legible(d: string): string {
+  const t = d.replace(/\s+/g, " ").trim().toLowerCase();
+  return t.charAt(0).toUpperCase() + t.slice(1);
+}
+
+/* ── ARMAR LA FILA ───────────────────────────────────────────────────────── */
+
+function armar(
+  nombre: string,
+  base: { clave: string; descripcion: string; maxCm: number | null },
   lista: readonly PosicionDelCatalogo[],
-): PosicionDelMapa | null {
-  const { region, lado } = grupoDe(rep);
-  const e = encuadreDe(region, lado);
-  if (!e) return null;
-  const maxCm = medidaMaxima(rep);
+  clasica?: PosicionPrevia,
+): PosicionDelMapa {
+  const f = FILAS[nombre]!;
+  const bordables = lista.filter(seBorda);
+  const especificas = [...bordables].sort(masUsadaPrimero).map((p) => ({
+    clave: clavePosicion(p),
+    descripcion: legible(p.descripcion),
+    usos: usosDe(p),
+  }));
+  const maxCm = base.maxCm;
   return {
-    clave: clavePosicion(rep),
-    nombre: e.nombre,
-    descripcion: rep.descripcion,
-    xPct: e.x,
-    yPct: e.y,
-    anchoMaxPct: e.ancho,
+    clave: base.clave,
+    nombre: f.nombre,
+    descripcion: base.descripcion,
+    /* Las cinco de siempre conservan su encuadre de `bordado.ts`, salvo la
+     * manga, que se medía mal (caía en el costado). */
+    xPct: clasica && nombre !== "Manga derecha" ? clasica.xPct : f.x,
+    yPct: clasica && nombre !== "Manga derecha" ? clasica.yPct : f.y,
+    anchoMaxPct: clasica && nombre !== "Manga derecha" ? clasica.anchoMaxPct : f.ancho,
     maxCm,
-    ...(e.lado ? { enLateral: { xPct: e.lado.x, yPct: e.lado.y, anchoMaxPct: e.lado.ancho } } : {}),
-    vista: e.vista,
-    marcador: e.marcador ?? "punto",
-    acercar: e.acercar ?? false,
-    nota: `${lista.length} ${lista.length === 1 ? "posición" : "posiciones"}${maxCm != null ? ` · hasta ${maxCm} cm` : ""}`,
-    soloImpreso: lista.every((x) =>
-      (SUBLINEAS_QUE_NO_SE_BORDAN as readonly string[]).includes(x.sublinea),
-    ),
+    ...(f.lado ? { enLateral: { xPct: f.lado.x, yPct: f.lado.y, anchoMaxPct: f.lado.ancho } } : {}),
+    vista: f.vista,
+    marcador: f.marcador ?? "punto",
+    acercar: f.acercar ?? false,
+    /* Cuántas posiciones exactas hay lo dice «+posiciones»; aquí, la medida. */
+    nota: maxCm != null ? `hasta ${maxCm} cm` : "",
+    soloImpreso: lista.length > 0 && bordables.length === 0,
+    claves: [base.clave, ...lista.map(clavePosicion)],
+    especificas,
   };
 }
 
 const cache = new Map<string, PosicionDelMapa[]>();
 
-/** Las partes que se ofrecen para ESTA prenda, en el orden de la lista: las
- *  cinco de todos los días y detrás las del catálogo del ERP, cada lado por
- *  separado. Una prenda sin catálogo solo ofrece las cinco. */
+/** Las filas que se ofrecen para ESTA prenda, en el orden de la lista. Las
+ *  cinco de siempre van aunque la prenda no tenga catálogo; las demás, solo si
+ *  el ERP tiene posiciones suyas para esta prenda. */
 export function posicionesDelMapa(sku: string): PosicionDelMapa[] {
   const ya = cache.get(sku);
   if (ya) return ya;
-  const clasicas = POSICIONES_PREVIA.map(deLaClasica);
-  const grupos = new Map<string, PosicionDelCatalogo[]>();
+  const porFila = new Map<string, PosicionDelCatalogo[]>();
   for (const p of posicionesDeLaPrenda(sku).posiciones) {
-    const { region, lado } = grupoDe(p);
-    if (YA_OFRECIDAS.includes(region)) continue;
-    if (!encuadreDe(region, lado)) continue;
-    const k = encuadreDe(region, lado)!.nombre;
-    grupos.set(k, [...(grupos.get(k) ?? []), p]);
+    const f = filaDe(p);
+    if (!f) continue;
+    porFila.set(f, [...(porFila.get(f) ?? []), p]);
   }
-  /* La representativa de cada parte es la que tiene más tallas tabuladas:
-   * la misma regla de `partesQueFaltan`. */
-  const ORDEN = [
-    "Cuello izquierdo",
-    "Cuello derecho",
-    "Cuello",
-    "Parte baja izquierda",
-    "Parte baja derecha",
-    "Parte baja del frente",
-    "Costado izquierdo",
-    "Costado derecho",
-    "Puño izquierdo",
-    "Puño derecho",
-  ];
-  const delCatalogo = ORDEN.flatMap((nombre) => {
-    const lista = grupos.get(nombre);
-    if (!lista?.length) return [];
-    const rep = [...lista].sort(
-      (a, b) => Object.keys(b.medidas).length - Object.keys(a.medidas).length,
-    )[0]!;
-    const p = deCatalogo(rep, lista);
-    return p ? [p] : [];
-  });
-  const todas = [...clasicas, ...delCatalogo];
-  cache.set(sku, todas);
-  return todas;
+  const filas: PosicionDelMapa[] = [];
+  for (const nombre of ORDEN) {
+    const lista = porFila.get(nombre) ?? [];
+    const clasica = POSICIONES_PREVIA.find((c) => FILA_CLASICA[c.nombre] === nombre);
+    if (clasica) {
+      filas.push(armar(nombre, clasica, lista, clasica));
+      continue;
+    }
+    if (lista.length === 0) continue;
+    /* Sin clave de siempre, la fila se enciende con la más usada (de las que
+     * se bordan, si hay). */
+    const rep = [...preferidas(lista)].sort(masUsadaPrimero)[0]!;
+    filas.push(
+      armar(
+        nombre,
+        { clave: clavePosicion(rep), descripcion: rep.descripcion, maxCm: medidaMaxima(rep) },
+        lista,
+      ),
+    );
+  }
+  cache.set(sku, filas);
+  return filas;
 }
 
 let porClaveCompleta: Map<string, PosicionDelCatalogo> | null = null;
-
-/** Cualquier clave que pueda estar en `renglon.elecciones`, resuelta. Con el
- *  SKU se busca primero en las de esa prenda; sin él, en el catálogo entero
- *  (una clave de 6 identifica la posición sola). `null` si no existe. */
-export function posicionDeClave(clave: string, sku?: string): PosicionDelMapa | null {
-  const clasica = POSICIONES_PREVIA.find((p) => p.clave === clave);
-  if (clasica) return deLaClasica(clasica);
-  if (sku) {
-    const propia = posicionesDelMapa(sku).find((p) => p.clave === clave);
-    if (propia) return propia;
-  }
+function delCatalogo(clave: string): PosicionDelCatalogo | undefined {
   if (!porClaveCompleta) {
     porClaveCompleta = new Map();
     for (const p of POSICIONES) {
@@ -280,29 +416,69 @@ export function posicionDeClave(clave: string, sku?: string): PosicionDelMapa | 
       if (!porClaveCompleta.has(k)) porClaveCompleta.set(k, p);
     }
   }
-  const p = porClaveCompleta.get(clave);
-  return p ? deCatalogo(p, [p]) : null;
+  return porClaveCompleta.get(clave);
 }
 
-/** Las posiciones con elección de un renglón, en el orden del mapa. */
+/** La fila con la posición exacta `clave` puesta: su descripción y su medida. */
+function conLaEspecifica(fila: PosicionDelMapa, clave: string, sku?: string): PosicionDelMapa {
+  if (clave === fila.clave) return fila;
+  const p =
+    (sku ? posicionesDeLaPrenda(sku).posiciones.find((x) => clavePosicion(x) === clave) : null) ??
+    delCatalogo(clave);
+  return p ? { ...fila, clave, descripcion: p.descripcion, maxCm: medidaMaxima(p) } : fila;
+}
+
+/** Cualquier clave que pueda estar en `renglon.elecciones`, resuelta. Con el
+ *  SKU se busca primero en las filas de esa prenda; sin él, en el catálogo
+ *  entero (una clave de 6 identifica la posición sola). `null` si no existe. */
+export function posicionDeClave(clave: string, sku?: string): PosicionDelMapa | null {
+  if (sku) {
+    const fila = posicionesDelMapa(sku).find((f) => f.claves.includes(clave));
+    if (fila) return conLaEspecifica(fila, clave, sku);
+  }
+  const clasica = POSICIONES_PREVIA.find((p) => p.clave === clave);
+  if (clasica) return armar(FILA_CLASICA[clasica.nombre]!, clasica, [], clasica);
+  const p = delCatalogo(clave);
+  const f = p ? filaDe(p) : null;
+  return p && f
+    ? armar(f, { clave, descripcion: p.descripcion, maxCm: medidaMaxima(p) }, [p])
+    : null;
+}
+
+/** La clave con la que una fila está encendida en estas elecciones. */
+export function claveEncendida(
+  fila: PosicionDelMapa,
+  elecciones: Readonly<Record<string, unknown>>,
+): string | undefined {
+  return fila.claves.find((k) => elecciones[k]);
+}
+
+/** Las posiciones con elección de un renglón, en el orden del mapa, cada una
+ *  con su posición exacta. */
 export function posicionesMarcadas(
   elecciones: Readonly<Record<string, unknown>>,
   sku?: string,
 ): PosicionDelMapa[] {
-  const orden = sku ? posicionesDelMapa(sku) : POSICIONES_PREVIA.map(deLaClasica);
-  const conocidas = orden.filter((p) => elecciones[p.clave]);
-  const resto = Object.keys(elecciones)
-    .filter((k) => elecciones[k] && !conocidas.some((p) => p.clave === k))
+  const puestas = Object.keys(elecciones).filter((k) => elecciones[k]);
+  const resueltas = puestas
     .map((k) => posicionDeClave(k, sku))
     .filter((p): p is PosicionDelMapa => p != null);
-  return [...conocidas, ...resto];
+  const lugar = (p: PosicionDelMapa) => {
+    const i = ORDEN.indexOf(p.nombre);
+    return i < 0 ? ORDEN.length : i;
+  };
+  return resueltas.sort((a, b) => lugar(a) - lugar(b));
 }
 
 /** El nombre de mostrador de una clave; la clave misma si no se conoce. */
 export const nombreDePosicion = (clave: string, sku?: string): string =>
   posicionDeClave(clave, sku)?.nombre ?? clave;
 
-/** Desde qué vista se ve una posición (las de siempre por su nombre). */
+/** Desde qué vista se ve una posición. */
 export function vistaDeLaPosicion(p: PosicionPrevia): VistaDeLaPrenda {
-  return (p as Partial<PosicionDelMapa>).vista ?? VISTA_CLASICA[p.nombre] ?? "Frente";
+  const propia = (p as Partial<PosicionDelMapa>).vista;
+  if (propia) return propia;
+  if (p.nombre === "Espalda") return "Espalda";
+  if (p.nombre === "Manga") return "Lateral derecho";
+  return "Frente";
 }

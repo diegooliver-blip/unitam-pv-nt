@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
+  ArrowLeft,
   BadgeCheck,
   Image as IconoImagen,
   ImageOff,
@@ -11,6 +12,8 @@ import {
 } from "lucide-react";
 import { posicionesDeLaPrenda } from "@/lib/posiciones-de-la-prenda";
 import {
+  claveEncendida,
+  FILAS_PRINCIPALES,
   posicionDeClave,
   posicionesDelMapa,
   posicionesMarcadas,
@@ -78,17 +81,6 @@ import { Texto } from "./TextoBordado";
 
 /* ── Editor ──────────────────────────────────────────────────────────────── */
 
-/** Las partes que se piden todos los días: siempre a la vista. */
-const PRINCIPALES = [
-  "Pecho izquierdo",
-  "Pecho derecho",
-  "Espalda",
-  "Manga",
-  "Frente centrado",
-  "Cuello izquierdo",
-  "Cuello derecho",
-];
-
 /** Cuánto se acerca la prenda a una parte chica (cuello). */
 const LENTE = 2.1;
 
@@ -123,9 +115,7 @@ export function Editor({ partida }: { partida: Partida }) {
   );
   const [zoom, setZoom] = useState(false);
   const pos: PosicionDelMapa =
-    mapa.find((p) => p.clave === enfocada) ??
-    posicionDeClave(enfocada, sku) ??
-    posicionDeClave(POSICION_DEFAULT.clave)!;
+    posicionDeClave(enfocada, sku) ?? posicionDeClave(POSICION_DEFAULT.clave)!;
   const el = renglon?.elecciones[enfocada];
   const foto = fotoDe(partida.modelo);
 
@@ -421,6 +411,20 @@ export function Editor({ partida }: { partida: Partida }) {
    * tamaño (4). Los números se conservan porque los usan las pruebas y el
    * estilo (`data-paso-abierto`). */
   const primerPendiente = !el ? 2 : !contestado3 ? 3 : 4;
+  /* DOS SECCIONES, NO UNA (pedido de Diego, 2026-10-04): primero «¿Dónde va
+   * el bordado?» —las partes y su posición exacta— y, al tocar «Listo», «¿Qué
+   * va?» en su propia pantalla. Juntas en una sola columna obligaban a bajar
+   * para llegar a la segunda pregunta y se leían como un solo paso. Se entra
+   * directo a «¿Qué va?» solo si la prenda ya trae algo bordado (se volvió a
+   * editar desde el carrito o el cierre). */
+  const [seccion, setSeccion] = useState<"donde" | "que">(() =>
+    marcadas.some((p) => conContenido(renglon?.elecciones[p.clave])) ? "que" : "donde",
+  );
+  useEffect(() => {
+    /* Cada sección empieza arriba: quien toca «Listo» no tiene que buscar la
+     * pregunta nueva. El que hace scroll es el momento del armazón. */
+    document.querySelector(".armazon__momento")?.scrollTo({ top: 0 });
+  }, [seccion]);
   const paso = reteniendo ? 3 : (aMano ?? primerPendiente);
   /* Contestar avanza: se suelta el paso abierto a mano para que mande otra vez
    * el primero que falte. */
@@ -436,20 +440,27 @@ export function Editor({ partida }: { partida: Partida }) {
   const piezasDeRenglones = renglones.reduce((a, r) => a + r.cantidad, 0);
 
   /* LA FLECHA RETROCEDE EN LA ENTREVISTA. Estando en el tamaño, atrás abre
-   * «qué va». Las posiciones están siempre a la vista, así que de «qué va»
-   * hacia atrás ya no hay nada que abrir aquí y manda el bloque de arriba,
-   * que lleva al catálogo de prendas.
+   * «qué va»; desde «qué va», vuelve a «¿Dónde va?». Desde ahí ya no hay nada
+   * que abrir aquí y manda el bloque de arriba, que lleva al catálogo.
    *
    * Retroceder NO borra: el paso al que se vuelve se abre con su respuesta
    * puesta, y los de abajo siguen contestados. Es moverse por la escalera, no
    * deshacer lo hecho. */
   useNivelAtras({
     profundidad: 3,
-    puede: () => paso > 3,
-    volver: () => setAMano(paso - 1),
+    puede: () => seccion === "que",
+    volver: () => {
+      if (paso > 3) setAMano(paso - 1);
+      else {
+        setAMano(null);
+        setSeccion("donde");
+      }
+    },
   });
 
   const [masPartes, setMasPartes] = useState(false);
+  /** La fila con «+posiciones» desplegado (una a la vez). */
+  const [desplegada, setDesplegada] = useState<string | null>(null);
   /* QUITAR NO SE CONFIRMA, PERO TAMPOCO SE PIERDE (v39, 6-D). Apagar una
    * posición es un gesto de todos los días y la regla es no confirmarlo; si ya
    * llevaba logotipo o texto, se ofrece «Deshacer» unos segundos en lugar de
@@ -467,26 +478,43 @@ export function Editor({ partida }: { partida: Partida }) {
 
   if (!renglon) return null;
 
-  /** Encender una parte: se crea su elección y queda enfocada, así que «¿qué
-   *  va?» se abre solo debajo. Antes había que tocar «Listo, ¿qué va en…?». */
-  const activar = (p: PosicionDelMapa) => {
-    setEleccion(partida.id, renglon.sku, p.clave, { ...ELECCION_INICIAL });
-    setEnfocada(p.clave);
+  /** Encender una parte: se crea su elección con la posición de siempre (o la
+   *  exacta que se eligió en «+posiciones») y queda enfocada. */
+  const activar = (p: PosicionDelMapa, clave = p.clave) => {
+    setEleccion(partida.id, renglon.sku, clave, { ...ELECCION_INICIAL });
+    setEnfocada(clave);
     setVistaAMano(null);
     setAMano(null);
   };
-  /** Apagar una parte la quita del pedido. Si era la enfocada, el foco pasa a
-   *  la siguiente encendida. */
+  /** Apagar una parte la quita del pedido, con la posición exacta que tuviera.
+   *  Si era la enfocada, el foco pasa a la siguiente encendida. */
   const desactivar = (p: PosicionDelMapa) => {
-    const e = renglon.elecciones[p.clave];
-    if (!e) return;
-    quitarPosicion(partida.id, renglon.sku, p.clave);
-    setDeshacer(conContenido(e) ? { clave: p.clave, nombre: p.nombre, e } : null);
-    if (enfocada === p.clave) {
-      const resto = marcadas.filter((x) => x.clave !== p.clave);
+    const k = claveEncendida(p, renglon.elecciones);
+    const e = k ? renglon.elecciones[k] : undefined;
+    if (!k || !e) return;
+    quitarPosicion(partida.id, renglon.sku, k);
+    setDeshacer(conContenido(e) ? { clave: k, nombre: p.nombre, e } : null);
+    if (enfocada === k) {
+      const resto = marcadas.filter((x) => x.clave !== k);
       setEnfocada(resto[0]?.clave ?? POSICION_DEFAULT.clave);
     }
     setAMano(null);
+  };
+  /** Elegir la posición EXACTA de una parte (lo de «+posiciones»). Si la parte
+   *  ya estaba encendida, lo que llevaba se muda a la posición nueva: cambiar
+   *  de «lado izquierdo» a «lado izquierdo a 1 cm de la plaqueta» no borra el
+   *  logotipo. */
+  const elegirEspecifica = (p: PosicionDelMapa, clave: string) => {
+    const k = claveEncendida(p, renglon.elecciones);
+    if (!k) return activar(p, clave);
+    if (k === clave) return;
+    const e = renglon.elecciones[k]!;
+    setEleccion(partida.id, renglon.sku, clave, { ...e });
+    quitarPosicion(partida.id, renglon.sku, k);
+    moverDecisiones(partida.id, k, clave);
+    setMapas((m) => ({ ...m, [clave]: m[k] ?? null }));
+    setFondos((f) => ({ ...f, [clave]: f[k] ?? null }));
+    setEnfocada(clave);
   };
   const enfocar = (clave: string) => {
     setEnfocada(clave);
@@ -520,13 +548,18 @@ export function Editor({ partida }: { partida: Partida }) {
 
   /* ¿Se acerca la cámara? Solo con una parte de cuello ENCENDIDA y enfocada,
    * y en la vista de frente, que es donde están sus coordenadas. */
-  const acercar = Boolean(el) && pos.acercar && vistaMostrada === "Frente";
+  const acercar = Boolean(el) && pos.acercar && vistaMostrada === pos.vista;
   /** Lleva el punto (x, y)% hacia el centro de la foto y acerca, sin dejar
    *  ver el borde de la foto: el desplazamiento se topa en los bordes. */
   const lenteHacia = (x: number, y: number) => {
     const tope = (v: number) => Math.min(0, Math.max(100 - LENTE * 100, v));
     return `translate(${tope(50 - LENTE * x)}%, ${tope(45 - LENTE * y)}%) scale(${LENTE})`;
   };
+  /* Con los dos lados del cuello encendidos la lente se centra ENTRE ellos:
+   * centrada en uno, el otro quedaba fuera de la foto. */
+  const conLente = enEstaVista.filter((p) => p.acercar);
+  const centroX =
+    conLente.length > 1 ? conLente.reduce((a, p) => a + p.xPct, 0) / conLente.length : pos.xPct;
 
   return (
     /* ═══ UNA SOLA COLUMNA, Y LA PRENDA AL CENTRO ══════════════════════════
@@ -545,7 +578,12 @@ export function Editor({ partida }: { partida: Partida }) {
      * qué llevas contestado, de un vistazo— y debajo SOLO la pregunta abierta,
      * en horizontal. Al contestar, esa pregunta se va y entra la siguiente: las
      * opciones aparecen y desaparecen sobre la prenda, que no se mueve. */
-    <div className="estudio-editor mt-2" data-paso-abierto={paso} data-con-prenda="si">
+    <div
+      className="estudio-editor mt-2"
+      data-paso-abierto={seccion === "donde" ? 2 : paso}
+      data-seccion={seccion}
+      data-con-prenda="si"
+    >
       {/* EL TOPE DE ALTO SE FUE, Y ERA MIO.
        *
        * Puse `lg:max-h-[46vh] overflow-y-auto` para que las opciones no
@@ -678,136 +716,241 @@ export function Editor({ partida }: { partida: Partida }) {
            * toca. Las filas tienen siempre el mismo alto —el renglón de abajo
            * dice la medida o lo que lleva, nunca aparece ni desaparece—, así que
            * encender una no mueve a las demás. */}
-          <section
-            className="estudio-posiciones"
-            data-testid="paso-2"
-            data-estado="abierto"
-            aria-labelledby="titulo-posiciones"
-          >
-            <h3 id="titulo-posiciones" className="estudio-pregunta__texto">
-              ¿Dónde va el bordado?
-            </h3>
-            <p className="estudio-pregunta__ayuda">
-              Enciende cada parte que lleva bordado. Puedes encender varias.
-            </p>
-            {/* ── ESTA PRENDA NO TIENE POSICIONES PROPIAS ─────────────────────
-             * Va pegado a las partes: es justo al elegir dónde va el bordado
-             * cuando importa saber que el máximo no sale de esta prenda. */}
-            {cobertura.medidaSinVerificar && (
-              <p
-                role="alert"
-                data-testid="prenda-sin-posiciones"
-                className="mt-2.5 flex items-start gap-2 rounded-xl border border-dashed border-[var(--tela-aviso)] bg-warning/10 px-3 py-2.5 text-[12px] leading-relaxed font-medium text-warning-foreground"
-              >
-                <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
-                <span>{cobertura.aviso}</span>
+          {seccion === "donde" && (
+            <section
+              className="estudio-posiciones"
+              data-testid="paso-2"
+              data-estado="abierto"
+              aria-labelledby="titulo-posiciones"
+            >
+              <h3 id="titulo-posiciones" className="estudio-pregunta__texto">
+                ¿Dónde va el bordado?
+              </h3>
+              <p className="estudio-pregunta__ayuda">
+                Enciende cada parte que lleva bordado. Puedes encender varias.
               </p>
-            )}
-
-            <ul className="estudio-interruptores">
-              {mapa
-                .filter(
-                  (p) => masPartes || PRINCIPALES.includes(p.nombre) || renglon.elecciones[p.clave],
-                )
-                .map((p) => {
-                  const e = renglon.elecciones[p.clave];
-                  const on = Boolean(e);
-                  const foco = on && p.clave === enfocada;
-                  /* LA MANGA DE ESTA TALLA SE RECORTA y esta parte cae en lo que
-                   * se corta (`manga-del-renglon.ts`). Se avisa, no se mueve. */
-                  const corte = Boolean(renglon.recorte) && posicionEnZonaDeCorte(p.clave);
-                  return (
-                    <li
-                      key={p.clave}
-                      className="estudio-interruptor"
-                      data-encendida={on ? "si" : undefined}
-                      data-enfocada={foco ? "si" : undefined}
-                    >
-                      <button
-                        type="button"
-                        role="switch"
-                        aria-checked={on}
-                        onClick={() => (on ? desactivar(p) : activar(p))}
-                        /* El gancho de prueba lleva el NOMBRE de mostrador, no la
-                         * clave del catálogo. */
-                        data-testid={`parte-${p.nombre.replace(/\s+/g, "-")}`}
-                        data-puesta={on ? "si" : undefined}
-                        className="estudio-interruptor__fila"
-                      >
-                        <span className="estudio-interruptor__texto">
-                          <span className="estudio-interruptor__nombre">{p.nombre}</span>
-                          <span className="estudio-interruptor__nota">
-                            {/* LO QUE LLEVA, DICHO TAL CUAL. Decía «Con logotipo»
-                             * en cuanto se tocaba, sin logotipo puesto. */}
-                            {e ? queLlevaDe(e) : p.nota || "\u00a0"}
-                            {p.soloImpreso && (
-                              <span className="text-warning-foreground"> · solo impreso</span>
-                            )}
-                            {corte && (
-                              <span
-                                data-testid="posicion-en-corte-de-manga"
-                                className="text-warning-foreground"
-                              >
-                                {" "}
-                                · se recorta
-                              </span>
-                            )}
-                          </span>
-                        </span>
-                        <span className="estudio-switch" aria-hidden>
-                          <span className="estudio-switch__perilla" />
-                        </span>
-                      </button>
-                      {/* El hueco de la derecha existe siempre (sin salto): vacío
-                       * si está apagada, «Editando» si es la que se trabaja, y
-                       * «Editar» para pasar a otra encendida. */}
-                      <span className="estudio-interruptor__accion">
-                        {foco ? (
-                          <span className="estudio-interruptor__editando">Editando</span>
-                        ) : on ? (
-                          <button
-                            type="button"
-                            onClick={() => enfocar(p.clave)}
-                            aria-label={`Editar ${p.nombre}`}
-                            className="press estudio-interruptor__editar"
-                          >
-                            Editar
-                          </button>
-                        ) : null}
-                      </span>
-                    </li>
-                  );
-                })}
-            </ul>
-            {/* LAS PARTES DE TODOS LOS DÍAS, A LA VISTA; LAS DEMÁS, A UN TOQUE.
-             * Con las catorce abiertas la lista empujaba «¿qué va?» fuera de la
-             * pantalla. Una parte poco usada que ya está encendida se queda a
-             * la vista aunque esto esté plegado. */}
-            {mapa.length > PRINCIPALES.length && (
-              <button
-                type="button"
-                onClick={() => setMasPartes((v) => !v)}
-                aria-expanded={masPartes}
-                data-testid="mas-partes"
-                className="estudio-mas__abrir mt-2.5"
-              >
-                {masPartes
-                  ? "Ver solo las partes de siempre"
-                  : `Más partes de esta prenda (${mapa.filter((p) => !PRINCIPALES.includes(p.nombre)).length})`}
-              </button>
-            )}
-            {renglon.recorte &&
-              [enfocada, ...Object.keys(renglon.elecciones)].some(posicionEnZonaDeCorte) && (
+              {/* ── ESTA PRENDA NO TIENE POSICIONES PROPIAS ─────────────────────
+               * Va pegado a las partes: es justo al elegir dónde va el bordado
+               * cuando importa saber que el máximo no sale de esta prenda. */}
+              {cobertura.medidaSinVerificar && (
                 <p
                   role="alert"
-                  data-testid="aviso-corte-de-manga-posicion"
+                  data-testid="prenda-sin-posiciones"
                   className="mt-2.5 flex items-start gap-2 rounded-xl border border-dashed border-[var(--tela-aviso)] bg-warning/10 px-3 py-2.5 text-[12px] leading-relaxed font-medium text-warning-foreground"
                 >
                   <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
-                  <span>{AVISO_CORTE_EN_POSICION}</span>
+                  <span>{cobertura.aviso}</span>
                 </p>
               )}
-          </section>
+
+              <ul className="estudio-interruptores">
+                {mapa
+                  .filter(
+                    (p) =>
+                      masPartes ||
+                      FILAS_PRINCIPALES.includes(p.nombre) ||
+                      claveEncendida(p, renglon.elecciones),
+                  )
+                  .map((p) => {
+                    const k = claveEncendida(p, renglon.elecciones);
+                    const on = Boolean(k);
+                    const foco = on && k === enfocada;
+                    const exacta = k ? p.especificas.find((x) => x.clave === k) : undefined;
+                    const abierta = desplegada === p.nombre;
+                    const id = `posiciones-${p.nombre.replace(/\s+/g, "-")}`;
+                    /* LA MANGA DE ESTA TALLA SE RECORTA y esta parte cae en lo que
+                     * se corta (`manga-del-renglon.ts`). Se avisa, no se mueve. */
+                    const corte = Boolean(renglon.recorte) && posicionEnZonaDeCorte(k ?? p.clave);
+                    return (
+                      <li
+                        key={p.nombre}
+                        className="estudio-interruptor"
+                        data-encendida={on ? "si" : undefined}
+                        data-enfocada={foco ? "si" : undefined}
+                        data-desplegada={abierta ? "si" : undefined}
+                      >
+                        <button
+                          type="button"
+                          role="switch"
+                          aria-checked={on}
+                          onClick={() => (on ? desactivar(p) : activar(p))}
+                          /* El gancho de prueba lleva el NOMBRE de mostrador, no la
+                           * clave del catálogo. */
+                          data-testid={`parte-${p.nombre.replace(/\s+/g, "-")}`}
+                          data-puesta={on ? "si" : undefined}
+                          className="estudio-interruptor__fila"
+                        >
+                          <span className="estudio-interruptor__texto">
+                            <span className="estudio-interruptor__nombre">{p.nombre}</span>
+                            <span className="estudio-interruptor__nota">
+                              {/* La posición exacta elegida, si se eligió una; si
+                               * no, la medida y cuántas tiene la parte. */}
+                              {exacta ? exacta.descripcion : p.nota || "\u00a0"}
+                              {p.soloImpreso && (
+                                <span className="text-warning-foreground"> · solo impreso</span>
+                              )}
+                              {corte && (
+                                <span
+                                  data-testid="posicion-en-corte-de-manga"
+                                  className="text-warning-foreground"
+                                >
+                                  {" "}
+                                  · se recorta
+                                </span>
+                              )}
+                            </span>
+                          </span>
+                          <span className="estudio-switch" aria-hidden>
+                            <span className="estudio-switch__perilla" />
+                          </span>
+                        </button>
+                        {/* «+POSICIONES» · las posiciones exactas de esta parte
+                         * según el ERP (`pvuPosicionPrenda` de su región), las
+                         * tres más usadas. El hueco existe siempre (sin salto). */}
+                        <span className="estudio-interruptor__accion">
+                          {p.especificas.length > 0 && (
+                            <button
+                              type="button"
+                              onClick={() => setDesplegada(abierta ? null : p.nombre)}
+                              aria-expanded={abierta}
+                              aria-controls={id}
+                              aria-label={`Más posiciones de ${p.nombre}`}
+                              data-testid={`mas-posiciones-${p.nombre.replace(/\s+/g, "-")}`}
+                              className="press estudio-interruptor__editar"
+                            >
+                              +posiciones
+                            </button>
+                          )}
+                        </span>
+                        {abierta && (
+                          <div
+                            id={id}
+                            role="radiogroup"
+                            aria-label={`Posición exacta de ${p.nombre}`}
+                            className="estudio-especificas"
+                          >
+                            {p.especificas.slice(0, 3).map((x, i) => (
+                              <button
+                                key={x.clave}
+                                type="button"
+                                role="radio"
+                                aria-checked={k === x.clave}
+                                onClick={() => elegirEspecifica(p, x.clave)}
+                                data-testid="posicion-especifica"
+                                data-clave={x.clave}
+                                className="press estudio-especifica"
+                              >
+                                <span className="estudio-especifica__punto" aria-hidden />
+                                <span className="min-w-0 flex-1">
+                                  <span className="estudio-especifica__texto">{x.descripcion}</span>
+                                  {i === 0 && x.usos != null && (
+                                    <span className="estudio-especifica__marca">La más usada</span>
+                                  )}
+                                </span>
+                              </button>
+                            ))}
+                          </div>
+                        )}
+                      </li>
+                    );
+                  })}
+              </ul>
+              {/* LAS PARTES DE TODOS LOS DÍAS, A LA VISTA; LAS DEMÁS, A UN TOQUE.
+               * Con las catorce abiertas la lista empujaba «¿qué va?» fuera de la
+               * pantalla. Una parte poco usada que ya está encendida se queda a
+               * la vista aunque esto esté plegado. */}
+              {mapa.some((p) => !FILAS_PRINCIPALES.includes(p.nombre)) && (
+                <button
+                  type="button"
+                  onClick={() => setMasPartes((v) => !v)}
+                  aria-expanded={masPartes}
+                  data-testid="mas-partes"
+                  className="estudio-mas__abrir mt-2.5"
+                >
+                  {masPartes
+                    ? "Ver solo las partes de siempre"
+                    : `Más partes de esta prenda (${mapa.filter((p) => !FILAS_PRINCIPALES.includes(p.nombre)).length})`}
+                </button>
+              )}
+              {renglon.recorte &&
+                [enfocada, ...Object.keys(renglon.elecciones)].some(posicionEnZonaDeCorte) && (
+                  <p
+                    role="alert"
+                    data-testid="aviso-corte-de-manga-posicion"
+                    className="mt-2.5 flex items-start gap-2 rounded-xl border border-dashed border-[var(--tela-aviso)] bg-warning/10 px-3 py-2.5 text-[12px] leading-relaxed font-medium text-warning-foreground"
+                  >
+                    <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
+                    <span>{AVISO_CORTE_EN_POSICION}</span>
+                  </p>
+                )}
+              {/* LISTO: a la segunda sección, en la primera parte que todavía no
+               * lleva nada. */}
+              <div className="mt-4">
+                <button
+                  type="button"
+                  disabled={marcadas.length === 0}
+                  onClick={() => {
+                    const prim =
+                      marcadas.find((x) => !conContenido(renglon.elecciones[x.clave])) ??
+                      marcadas[0];
+                    if (prim) setEnfocada(prim.clave);
+                    setAMano(null);
+                    setDesplegada(null);
+                    setSeccion("que");
+                  }}
+                  data-testid="continuar-posiciones"
+                  className="tela-boton-hilo"
+                >
+                  {marcadas.length === 0
+                    ? "Enciende al menos una parte"
+                    : marcadas.length > 1
+                      ? `Listo, ¿qué va en las ${marcadas.length} posiciones?`
+                      : `Listo, ¿qué va en ${marcadas[0]!.nombre.toLowerCase()}?`}
+                </button>
+              </div>
+            </section>
+          )}
+
+          {/* ═══ ¿QUÉ VA? · SU PROPIA SECCIÓN ════════════════════════════════
+           * Arriba, las partes encendidas como pestañas —se toca una para
+           * trabajarla— y «Posiciones» para volver a la sección anterior. */}
+          {seccion === "que" && (
+            <nav
+              className="estudio-que__posiciones"
+              aria-label="Posiciones del bordado"
+              data-testid="tira-de-posiciones"
+            >
+              <button
+                type="button"
+                onClick={() => {
+                  setAMano(null);
+                  setSeccion("donde");
+                }}
+                data-testid="volver-posiciones"
+                className="press estudio-que__volver"
+              >
+                <ArrowLeft className="size-4" aria-hidden />
+                Posiciones
+              </button>
+              {marcadas.map((x) => {
+                const e = renglon.elecciones[x.clave]!;
+                return (
+                  <button
+                    key={x.clave}
+                    type="button"
+                    onClick={() => enfocar(x.clave)}
+                    aria-pressed={x.clave === enfocada}
+                    aria-label={`Editar ${x.nombre}`}
+                    data-listo={conContenido(e) ? "si" : undefined}
+                    className="press estudio-que__chip"
+                  >
+                    <span className="estudio-que__nombre">{x.nombre}</span>
+                    <span className="estudio-que__estado">{queLlevaDe(e)}</span>
+                  </button>
+                );
+              })}
+            </nav>
+          )}
 
           {deshacer && (
             <SobreLaPantalla>
@@ -830,7 +973,7 @@ export function Editor({ partida }: { partida: Partida }) {
             </SobreLaPantalla>
           )}
 
-          {el && (
+          {seccion === "que" && el && (
             <>
               {/* RESUMEN: la ayuda ya no repite las dos opciones de abajo
                * ("Un logotipo del catálogo, el arte del cliente, o un texto
@@ -1242,7 +1385,7 @@ export function Editor({ partida }: { partida: Partida }) {
            * «mismo logotipo en todas», DEBAJO de la pregunta abierta (ver
            * `panelPosiciones`). Con una sola posición no se pinta: el paso 4 ya
            * dice su tamaño. */}
-          {marcadas.length > 1 && paso >= 2 && panelPosiciones}
+          {seccion === "que" && marcadas.length > 1 && panelPosiciones}
         </div>
       </DireccionDelEstudio.Provider>
 
@@ -1290,7 +1433,7 @@ export function Editor({ partida }: { partida: Partida }) {
               className="prenda-lente absolute inset-0"
               data-acercada={acercar ? "si" : undefined}
               style={{
-                transform: acercar ? lenteHacia(pos.xPct, pos.yPct) : undefined,
+                transform: acercar ? lenteHacia(centroX, pos.yPct) : undefined,
                 transformOrigin: "0 0",
                 ["--contra" as string]: acercar ? String(1 / LENTE) : "1",
               }}

@@ -72,6 +72,9 @@ async function bordarLaPrenda(page: Page, nombre: RegExp, texto: string) {
   const parte = page.getByTestId("parte-Pecho-izquierdo");
   /* Tocar una parte encendida la apaga: solo se enciende si no lo está. */
   if ((await parte.getAttribute("aria-checked")) !== "true") await parte.click();
+  /* «¿Qué va?» es su propia sección: se llega con «Listo». */
+  await page.getByTestId("continuar-posiciones").click();
+  await page.getByRole("button", { name: "Editar Pecho izquierdo" }).click();
   await page.getByRole("button", { name: "Un texto" }).click();
   await page.getByLabel("Texto que va bordado").fill(texto);
 }

@@ -39,16 +39,17 @@ test("tres posiciones, un tamaño cada una, el mismo logotipo y todas en sus vis
   /* ── LAS TRES POSICIONES, y el foco de vuelta en el pecho ─────────────── */
   await page.getByTestId("parte-Pecho-izquierdo").click();
   await page.getByTestId("parte-Espalda").click();
-  await page.getByTestId("parte-Manga").click();
-  /* Tocar una parte encendida la APAGA (v39): para volver el foco al pecho
-   * está su «Editar». */
-  await page.getByRole("button", { name: "Editar Pecho izquierdo" }).click();
-  for (const parte of ["Pecho-izquierdo", "Espalda", "Manga"])
+  await page.getByTestId("parte-Manga-derecha").click();
+  for (const parte of ["Pecho-izquierdo", "Espalda", "Manga-derecha"])
     await expect(page.getByTestId(`parte-${parte}`)).toHaveAttribute("aria-checked", "true");
+  /* «¿Qué va?» es su propia sección (v39): se llega con «Listo». Tocar una
+   * parte encendida la APAGA; para trabajar otra está su pestaña «Editar». */
+  await expect(page.getByTestId("continuar-posiciones")).toContainText("las 3 posiciones");
+  await page.getByTestId("continuar-posiciones").click();
+  await page.getByRole("button", { name: "Editar Pecho izquierdo" }).click();
   const panel = page.getByTestId("posiciones-del-bordado");
   await expect(panel).toBeVisible();
   await expect(panel.locator("li")).toHaveCount(3);
-  /* Sin «Listo, ¿qué va en…?»: la pregunta del enfocado se abre sola. */
   await expect(page.getByTestId("paso-3")).toContainText("¿Qué va en pecho izquierdo?");
 
   /* ── UN LOGOTIPO DEL ÍNDICE en el pecho ──────────────────────────────── */
@@ -57,7 +58,7 @@ test("tres posiciones, un tamaño cada una, el mismo logotipo y todas en sus vis
   await page.locator('[data-testid="de-donde-sale"] ul button').first().click({ timeout: 15_000 });
   const pecho = panel.getByTestId("posicion-Pecho-izquierdo");
   const espalda = panel.getByTestId("posicion-Espalda");
-  const manga = panel.getByTestId("posicion-Manga");
+  const manga = panel.getByTestId("posicion-Manga-derecha");
   await expect(espalda).toContainText("Todavía sin logotipo");
 
   /* ── MISMO LOGOTIPO EN TODAS: se copia, cada una con su tamaño ────────── */
@@ -91,7 +92,7 @@ test("tres posiciones, un tamaño cada una, el mismo logotipo y todas en sus vis
   await expect(mini("Lateral-derecho")).toHaveCount(1);
   await expect(mini("Frente")).toHaveAttribute("data-posicion", "Pecho izquierdo");
   await expect(mini("Espalda")).toHaveAttribute("data-posicion", "Espalda");
-  await expect(mini("Lateral-derecho")).toHaveAttribute("data-posicion", "Manga");
+  await expect(mini("Lateral-derecho")).toHaveAttribute("data-posicion", "Manga derecha");
 
   /* ── Y LA ETIQUETA SIGUE A LA VISTA ──────────────────────────────────── */
   const etiqueta = page.getByTestId("etiqueta-de-la-vista");
@@ -113,10 +114,10 @@ test("tres posiciones, un tamaño cada una, el mismo logotipo y todas en sus vis
   await capturar(page, "3-espalda", "etiqueta-de-la-vista");
 
   await vistas.getByRole("button", { name: "Lateral derecho" }).click();
-  await expect(etiqueta).toHaveText(/· Manga$/);
-  await expect(datos).toContainText("Manga · Mediano");
+  await expect(etiqueta).toHaveText(/· Manga derecha$/);
+  await expect(datos).toContainText("Manga derecha · Mediano");
   await expect(
-    page.locator('[data-testid="bordado-en-la-prenda"][data-posicion="Manga"]'),
+    page.locator('[data-testid="bordado-en-la-prenda"][data-posicion="Manga derecha"]'),
   ).toBeVisible();
   await capturar(page, "4-manga", "etiqueta-de-la-vista");
 

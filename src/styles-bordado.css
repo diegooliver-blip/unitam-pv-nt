@@ -1293,3 +1293,159 @@
     animation: none;
   }
 }
+
+/* ═══ v39 · «+posiciones» y la sección «¿Qué va?» ═══════════════════════ */
+.estudio-interruptor {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+.estudio-interruptor__accion {
+  justify-content: end;
+}
+/* Una fila con «+posiciones» abierto crece sola; la de al lado no se estira. */
+.estudio-interruptores {
+  align-items: start;
+}
+.estudio-interruptor__nota {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  white-space: normal;
+}
+.estudio-interruptor__editar {
+  padding: 0 12px;
+  white-space: nowrap;
+}
+.estudio-interruptor__editar[aria-expanded="true"] {
+  color: #fff;
+  background: var(--tela-navy);
+  box-shadow: none;
+}
+/* Las posiciones exactas ocupan el ancho de la tarjeta, debajo de su fila. */
+.estudio-especificas {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: 6px;
+  padding: 0 10px 10px;
+  animation: especificas-entra 200ms var(--tela-ease) both;
+}
+@keyframes especificas-entra {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+.estudio-especifica {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  text-align: left;
+  background: color-mix(in oklab, var(--tela-navy) 4%, var(--tela-fondo));
+  box-shadow: inset 0 0 0 1.5px var(--tela-borde);
+}
+.estudio-especifica[aria-checked="true"] {
+  background: color-mix(in oklab, var(--success) 9%, var(--tela-fondo));
+  box-shadow: inset 0 0 0 2px var(--success);
+}
+.estudio-especifica:focus-visible {
+  outline: 3px solid var(--tela-azure);
+  outline-offset: 2px;
+}
+.estudio-especifica__punto {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  box-shadow: inset 0 0 0 2px var(--tela-borde);
+}
+.estudio-especifica[aria-checked="true"] .estudio-especifica__punto {
+  box-shadow: inset 0 0 0 5px var(--success);
+}
+.estudio-especifica__texto {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--tela-tinta);
+}
+.estudio-especifica__marca {
+  display: inline-block;
+  margin-top: 3px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--tela-navy);
+  color: #fff;
+  font-size: 10.5px;
+  font-weight: 700;
+}
+
+/* «¿Qué va?» · las partes encendidas como pestañas, arriba de todo */
+.estudio-entrevista > .estudio-que__posiciones {
+  order: -2;
+  width: 100%;
+}
+.estudio-que__posiciones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+.estudio-que__volver,
+.estudio-que__chip {
+  display: inline-flex;
+  min-height: 52px;
+  border-radius: 14px;
+  background: var(--tela-fondo);
+  box-shadow: inset 0 0 0 1.5px var(--tela-borde);
+}
+.estudio-que__volver {
+  align-items: center;
+  gap: 6px;
+  padding: 0 16px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--tela-navy);
+}
+.estudio-que__chip {
+  flex-direction: column;
+  justify-content: center;
+  padding: 6px 14px;
+  text-align: left;
+}
+.estudio-que__chip[aria-pressed="true"] {
+  background: var(--tela-navy);
+  box-shadow: none;
+}
+.estudio-que__nombre {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--tela-tinta);
+}
+.estudio-que__estado {
+  max-width: 22ch;
+  overflow: hidden;
+  font-size: 11.5px;
+  color: color-mix(in oklab, var(--tela-tinta) 60%, transparent);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.estudio-que__chip[data-listo] .estudio-que__estado {
+  color: var(--success);
+}
+.estudio-que__chip[aria-pressed="true"] .estudio-que__nombre,
+.estudio-que__chip[aria-pressed="true"] .estudio-que__estado {
+  color: #fff;
+}
+.estudio-que__volver:focus-visible,
+.estudio-que__chip:focus-visible {
+  outline: 3px solid var(--tela-azure);
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .estudio-especificas {
+    animation: none;
+  }
+}

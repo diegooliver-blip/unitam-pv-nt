@@ -43,6 +43,7 @@ async function hastaElCierreConBordado(page: Page, cliente: string) {
   await expect(page.getByRole("heading", { name: /personaliza el bordado/i })).toBeVisible();
 
   await page.getByTestId("parte-Pecho-izquierdo").click();
+  await page.getByTestId("continuar-posiciones").click();
   await expect(page.getByTestId("de-donde-sale")).toBeVisible();
 
   const png = await artePng(page);

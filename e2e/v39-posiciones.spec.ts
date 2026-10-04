@@ -48,7 +48,14 @@ test("cada posición, de las de siempre y de las del catálogo, se aplica y se v
   const interruptores = page.getByTestId("paso-2").getByRole("switch");
   const nombres = (await interruptores.allInnerTexts()).map((t) => t.split("\n")[0]!.trim());
   /* Las cinco de siempre y, del catálogo del polo, los dos lados del cuello. */
-  for (const n of ["Pecho izquierdo", "Espalda", "Manga", "Cuello izquierdo", "Cuello derecho"]) {
+  for (const n of [
+    "Pecho izquierdo",
+    "Espalda",
+    "Manga derecha",
+    "Manga izquierda",
+    "Cuello izquierdo",
+    "Cuello derecho",
+  ]) {
     expect(nombres).toContain(n);
   }
 
@@ -94,4 +101,43 @@ test("el cuello acerca la prenda y señala «Logo aquí»", async ({ page }) => 
   /* Al apagarlo, la prenda vuelve a la vista entera. */
   await page.getByTestId("parte-Cuello-izquierdo").click();
   await expect(lente).not.toHaveAttribute("data-acercada", "si");
+});
+
+test("«+posiciones» enseña las tres posiciones exactas más usadas del ERP y se elige una", async ({
+  page,
+}) => {
+  await clienteNuevo(page, "CLIENTE POSICION EXACTA");
+  await page.getByPlaceholder(/Buscar: playera, polo/i).fill("POLO UNITAM");
+  await page.locator("img[src*='/prendas/']").first().click();
+  await (await abrirTalla(page)).fill("1");
+  await page.getByRole("button", { name: "Personalizar", exact: true }).click();
+
+  /* El cuello izquierdo de la polo es la región 524/533 del ERP: sus
+   * posiciones exactas son 07-MY, 03-2U y 03-B3 (pvuPosicionPrenda). */
+  await page.getByTestId("mas-posiciones-Cuello-izquierdo").click();
+  const opciones = page.getByTestId("posicion-especifica");
+  await expect(opciones).toHaveCount(3);
+  await expect(opciones.first()).toContainText("La más usada");
+  await expect(opciones.nth(1)).toContainText(/pico del cuello/i);
+
+  /* Elegir una exacta enciende la parte con ESA posición. */
+  await opciones.nth(1).click();
+  await expect(opciones.nth(1)).toHaveAttribute("aria-checked", "true");
+  const sw = page.getByTestId("parte-Cuello-izquierdo");
+  await expect(sw).toHaveAttribute("aria-checked", "true");
+  await expect(sw).toContainText(/pico del cuello/i);
+  await expect.poll(() => clavesEnElPedido(page)).toEqual(["08032U"]);
+
+  /* Cambiar a otra exacta muda la elección; no deja dos. */
+  await opciones.nth(2).click();
+  await expect.poll(() => clavesEnElPedido(page)).toEqual(["0803B3"]);
+
+  /* «¿Qué va?» es otra sección: la lista se va y vuelve con «Posiciones». */
+  await page.getByTestId("continuar-posiciones").click();
+  await expect(page.getByTestId("tira-de-posiciones")).toBeVisible();
+  await expect(page.getByTestId("paso-2")).toHaveCount(0);
+  await expect(page.getByTestId("paso-3")).toContainText("¿Qué va en cuello izquierdo?");
+  await page.getByTestId("volver-posiciones").click();
+  await expect(page.getByTestId("paso-2")).toBeVisible();
+  await expect(page.getByTestId("paso-3")).toHaveCount(0);
 });

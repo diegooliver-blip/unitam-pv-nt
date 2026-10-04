@@ -58,6 +58,9 @@ export type PosicionDelCatalogo = {
   /** Llave real del ERP. */
   idPosicionPrenda?: number;
   idTipoPrenda?: string;
+  /** `Id_Region` de `pvuPosicionPrenda`: la región del dibujo del ERP a la que
+   *  pertenece (ver `mapa-de-posiciones.ts`). */
+  idRegion?: number;
   /** `C_Diametro`: "S" se mide con aro, "N" en centímetros libres. */
   cDiametro?: string | null;
   /** `V_Diametro`: "" aro solo, "W" aro en el ancho, "H" aro en el alto. */

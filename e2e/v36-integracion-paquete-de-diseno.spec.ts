@@ -107,6 +107,7 @@ test("un pedido con el logotipo vectorizado entrega el paquete de Diseño en un 
 
   await page.getByTestId("parte-Pecho-izquierdo").click();
 
+  await page.getByTestId("continuar-posiciones").click();
   await expect(page.getByTestId("de-donde-sale")).toBeVisible();
 
   const png = await artePng(page);
@@ -248,6 +249,7 @@ test("sin pasar por el portal, el camino automático ya deja arte para la carpet
 
   await page.getByTestId("parte-Pecho-izquierdo").click();
 
+  await page.getByTestId("continuar-posiciones").click();
   const png = await artePng(page);
   await page.setInputFiles('[data-testid="de-donde-sale"] input[type="file"]', {
     name: "arte.png",

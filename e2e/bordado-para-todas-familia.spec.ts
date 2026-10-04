@@ -29,6 +29,7 @@ async function bordarGenerarYAplicar(page: Page, parte: string) {
   await expect(estudio(page)).toBeVisible();
   await pasarPrendas(page);
   await page.getByTestId(`parte-${parte}`).click();
+  await page.getByTestId("continuar-posiciones").click();
   await page.getByRole("button", { name: "Un texto" }).click();
   await page.getByLabel("Texto que va bordado").fill("UNITAM");
   await page.getByRole("button", { name: /GENERAR MI BORDADO/i }).click();
