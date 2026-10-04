@@ -326,7 +326,9 @@ Tokens reales extraídos **en vivo** de unitam.com (no aproximados por captura):
 De la auditoría de PRUEBA 1 (`../docs/AUDITORIA GENERAL.md`), verificadas en producción:
 
 - `CARGO_DIGITALIZACION = $160` cuando el arte lo sube el cliente; `CARGO_EXPRESS = $140`.
-  Ambos **una vez por partida**, nunca por talla ni por posición.
+  Express, una vez por partida. La digitalización, **una vez por logotipo + técnica + tamaño en todo
+  el pedido** (corregido en v40, 2026-10-04, contra el ERP: `spu_Pedidos_Ins_Upd.sql:437-439`); ver
+  `conocimiento/negocio/digitalizacion.md`.
 - Folio interno de la plataforma: `F-YYYYMMDD-NNNN`. Folio del ERP: `serie + 15 dígitos`.
 - Topes: 6 bordados por partida, 12 tallas por partida, 99 piezas por talla.
 - Los cargos se **derivan**, no se guardan como bandera.

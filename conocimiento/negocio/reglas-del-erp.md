@@ -13,6 +13,9 @@ Contratos hacia el NT: `contrato-logotipo-nt.md` (alta de logotipo), `contrato-p
 (los 51 parametros de `spu_Pedidos_Ins_Upd`, el endpoint `POST /pedidos/alta` y sus
 pendientes) y `contrato-existencia.md` (existencias, lectura).
 
+Cobro de digitalización (v40, 2026-10-04): `digitalizacion.md` — unidad de cobro, disparadores,
+SKU y huecos, con su archivo:línea del NT.
+
 ## Pedidos (13 reglas)
 
 | Regla                                                                                                                                                                                                                                                                                                                                                | Impacto | Qué falta para implementarla                                                                                        | Evidencia                                                                                                                                                                              |
