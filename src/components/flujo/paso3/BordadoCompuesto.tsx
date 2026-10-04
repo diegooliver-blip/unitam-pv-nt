@@ -43,7 +43,18 @@ export function BordadoCompuesto({
       }`}
     >
       {src ? (
-        <img src={src} alt="" className="absolute inset-0 size-full object-cover" />
+        /* Diferida: la pantalla del resultado pinta una prenda tras otra y no
+         * tiene por qué esperar a todas las fotos. El marco ya fija 3:4, así
+         * que llegar tarde no mueve nada. */
+        <img
+          src={src}
+          alt=""
+          loading="lazy"
+          decoding="async"
+          width={600}
+          height={800}
+          className="absolute inset-0 size-full object-cover"
+        />
       ) : (
         <div className="absolute inset-0 grid place-items-center px-4 text-center">
           <p className="text-[11px] text-muted-foreground">Foto real pendiente</p>

@@ -21,7 +21,12 @@ Depende de la sucursal de la tablet.
 No son banderas guardadas: se derivan del pedido cada vez.
 
 - **Recorte de manga** larga a corta: mano de obra por pieza.
-- **Digitalización** de arte nuevo: una vez por partida.
+- **Digitalización**: una vez por logotipo + técnica + tamaño en todo el
+  pedido, no por prenda. La generan un arte nuevo del cliente o un cambio de
+  técnica de un logotipo (también bordado → estampado). Un cambio de tamaño de
+  un logotipo del catálogo se confirma con Diseño y no suma mientras tanto. El
+  monto es el del artículo de la técnica en la lista oficial, más IVA; el
+  cierre lo enseña en su propia partida «Digitalizaciones».
 - **Bordado express**: cargo por partida. El monto está acordado con el negocio
   pero no aparece en la lista oficial, así que va declarado como pendiente.
 

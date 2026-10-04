@@ -43,7 +43,8 @@ import { conCorteDeManga } from "@/lib/manga-del-renglon";
  * partida. El caso real que lo obliga: 5 polos M con IMSS, PEMEX y TELCEL, y
  * 8 XL del mismo modelo con Alpura, CFE y Telmex. Con el bordado colgado de la
  * partida esos dos grupos no se pueden distinguir sin duplicar la prenda.
- * Los cargos (digitalización, express) siguen siendo UNA VEZ POR PARTIDA.
+ * El express sigue siendo UNA VEZ POR PARTIDA; la digitalización es una vez
+ * por logotipo + técnica + tamaño en todo el pedido (`digitalizacion.ts`).
  */
 
 /* El cálculo vive en @/lib/calculo (puro, sin React) porque el servidor lo

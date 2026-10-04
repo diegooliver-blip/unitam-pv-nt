@@ -1,20 +1,111 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import { fotoDe } from "@/lib/fotos";
 import { posicionesMarcadas, vistaDeLaPosicion } from "@/lib/mapa-de-posiciones";
-import { bordadosDe, bordadosDeRenglon, usePedido, type Eleccion } from "@/lib/pedido-erp";
-import { VISTAS_ORDEN } from "./vistas";
+import { genericoDeSku } from "@/lib/posiciones-de-la-prenda";
+import { cargoEnLaPosicion, cargosDeDigitalizacion } from "@/lib/digitalizacion";
+import { bordadosDe, bordadosDeRenglon, usePedido } from "@/lib/pedido-erp";
+import type { Partida, RenglonTalla } from "@/lib/calculo";
 import { BordadoCompuesto } from "./BordadoCompuesto";
-import { LupaDelBordado } from "./LupaDelBordado";
+import { ClaveDeLogo } from "./ClaveDeLogo";
+import { VisorDeVistas, VUELTA, vistasDeLaVuelta } from "./VisorDeVistas";
 
-/* ── Modelado: la prenda ya bordada, vista por vista ──────────────────────
+/* ── Modelado: la prenda ya bordada, una sola vez por prenda ─────────────
  *
  * El bordado se compone en el navegador sobre la foto real, en las mismas
  * coordenadas y con la misma escala que usa el editor. El acabado de hilo se
  * consigue con capas CSS (relieve, saturación y trama de puntada) en vez de
  * tocar los píxeles: el arte vive en otro dominio y leerlo desde un canvas lo
  * contaminaría. Es 2D con coordenadas fijas, la misma técnica ya aprobada.
+ *
+ * v40 · UN RENDER POR PRENDA. Antes salía un bloque por partida × talla ×
+ * vista: cinco prendas en cuatro tallas eran veinte fotos casi iguales, porque
+ * `setEleccion` replica el bordado en todas las tallas de la partida. Ahora
+ * sale UNA foto por prenda, con el primer renglón bordado como representante,
+ * y las tallas van como texto debajo. Las demás vistas viven en el visor
+ * (`VisorDeVistas`), que se abre al tocar la foto.
+ *
+ * El mismo modelo en varios colores (mismo genérico: los 10 primeros
+ * caracteres del SKU) es un solo render con chips de color, SIEMPRE QUE lleve
+ * el mismo bordado. Si dos colores llevan bordados distintos no se fusionan:
+ * cada uno enseña el suyo, o se aprobaría algo que no es.
  */
+
+type Grupo = {
+  llave: string;
+  partidas: Partida[];
+  /** El renglón que representa a cada partida del grupo (mismo orden). */
+  renglones: RenglonTalla[];
+};
+
+/** Lo que define un bordado para decidir si dos colores se pueden fusionar:
+ *  posición, modo, logotipo, texto, tamaño y técnica. */
+function firmaDelBordado(r: RenglonTalla): string {
+  return JSON.stringify(
+    Object.entries(r.elecciones)
+      .filter(([, e]) => e.logo || e.texto.texto.trim())
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([k, e]) => [
+        k,
+        e.modo,
+        e.logo,
+        e.logoNombre,
+        e.texto,
+        e.tamano,
+        e.tipo,
+        e.arte?.anchoCm,
+      ]),
+  );
+}
+
+function agrupar(partidas: Partida[]): Grupo[] {
+  const grupos = new Map<string, Grupo>();
+  for (const p of partidas) {
+    const r = p.renglones.find((x) => x.cantidad > 0 && bordadosDeRenglon(x).length > 0);
+    if (!r) continue;
+    const llave = `${genericoDeSku(r.sku || p.modelo)}|${firmaDelBordado(r)}`;
+    const g = grupos.get(llave);
+    if (g) {
+      g.partidas.push(p);
+      g.renglones.push(r);
+    } else grupos.set(llave, { llave, partidas: [p], renglones: [r] });
+  }
+  return [...grupos.values()];
+}
+
+/** La vista que lleva más bordados; el frente gana los empates. */
+function vistaPrincipal(r: RenglonTalla): string {
+  const cuenta = new Map<string, number>();
+  for (const pos of posicionesMarcadas(r.elecciones, r.sku)) {
+    const v = vistaDeLaPosicion(pos);
+    cuenta.set(v, (cuenta.get(v) ?? 0) + 1);
+  }
+  let mejor = "Frente";
+  for (const v of VUELTA) if ((cuenta.get(v) ?? 0) > (cuenta.get(mejor) ?? 0)) mejor = v;
+  return mejor;
+}
+
+/** «CH 2 · M 3 · L 1», sumando los colores del grupo, en el orden capturado. */
+function tallasEnTexto(partidas: Partida[]): string {
+  const piezas = new Map<string, number>();
+  for (const p of partidas)
+    for (const r of p.renglones)
+      if (r.cantidad > 0) piezas.set(r.talla, (piezas.get(r.talla) ?? 0) + r.cantidad);
+  return [...piezas].map(([t, n]) => `${t} ${n}`).join(" · ");
+}
+
+/** Las claves de logotipo del catálogo que lleva el renglón (sin repetir). El
+ *  arte del cliente todavía no tiene clave: se dice, no se inventa una. */
+function clavesDe(r: RenglonTalla): { claves: string[]; arteDelCliente: boolean } {
+  const claves = new Set<string>();
+  let arteDelCliente = false;
+  for (const e of bordadosDeRenglon(r)) {
+    if (e.modo !== "imagen" || !e.logo) continue;
+    if (e.arteDelCliente) arteDelCliente = true;
+    else claves.add(e.logo);
+  }
+  return { claves: [...claves], arteDelCliente };
+}
 
 export function Modelado({
   onVolver,
@@ -24,11 +115,18 @@ export function Modelado({
   onContinuar: () => void;
 }) {
   const { partidas } = usePedido();
-  const conBordado = partidas.filter((p) => bordadosDe(p).length > 0);
-  const [zoom, setZoom] = useState<{
+  const grupos = useMemo(
+    () => agrupar(partidas.filter((p) => bordadosDe(p).length > 0)),
+    [partidas],
+  );
+  const cargos = useMemo(() => cargosDeDigitalizacion(partidas), [partidas]);
+  /* Qué color se está viendo en cada grupo (por llave); el primero si nada. */
+  const [color, setColor] = useState<Record<string, number>>({});
+  const [visor, setVisor] = useState<{
     foto: ReturnType<typeof fotoDe>;
+    renglon: RenglonTalla;
+    titulo: string;
     vista: string;
-    renglon: { elecciones: Record<string, Eleccion>; sku?: string };
   } | null>(null);
 
   return (
@@ -37,83 +135,93 @@ export function Modelado({
         <p className="text-[13px] font-semibold text-primary">Tu bordado, generado</p>
         <h2 className="estudio-pregunta__texto mt-1">Así van a quedar tus prendas</h2>
         <p className="mx-auto mt-2 max-w-lg text-sm text-muted-foreground">
-          Cada vista muestra los bordados que le tocan. Enséñaselo al cliente antes de seguir.
+          Una foto por prenda. Tócala para girarla y ver sus 4 vistas antes de seguir.
         </p>
       </header>
 
-      {conBordado.map((p) => {
-        const foto = fotoDe(p.modelo);
-        /* Solo las vistas que LLEVAN algo. Enseñar la espalda vacía de una
-         * prenda que solo lleva logotipo al pecho no informa: obliga a mirar
-         * cuatro fotos para encontrar la que importa, y en mostrador eso es
-         * tiempo del cliente. */
-        const vistasDelRenglon = (r: { elecciones: Record<string, Eleccion>; sku?: string }) => {
-          const conAlgo = posicionesMarcadas(r.elecciones, r.sku).map(vistaDeLaPosicion);
-          const hay = new Set(conAlgo);
-          const posibles =
-            foto && foto.vistas.length > 0
-              ? VISTAS_ORDEN.filter((v) => foto.vistas.some((x) => x[0] === v))
-              : (["Frente"] as const);
-          const filtradas = posibles.filter((v) => hay.has(v));
-          /* Si la vista que toca no existe para este modelo, el compuesto cae
-           * al frente: enseñarlo es mejor que no enseñar nada. */
-          return filtradas.length > 0 ? filtradas : (["Frente"] as const);
-        };
-        return (
-          <section key={p.id} className="mt-3">
-            <h3 className="text-sm font-bold text-foreground">{p.descripcion}</h3>
-            <p className="text-xs text-muted-foreground">
-              {p.color || "sin color capturado"} · {p.material || "sin material capturado"}
-            </p>
+      <ul className="render-prendas mt-4">
+        {grupos.map((g, iG) => {
+          const i = Math.min(color[g.llave] ?? 0, g.partidas.length - 1);
+          const p = g.partidas[i]!;
+          const r = g.renglones[i]!;
+          const foto = fotoDe(p.modelo);
+          const vista = vistaPrincipal(r);
+          const { claves, arteDelCliente } = clavesDe(r);
+          const conDigitalizacion = g.partidas.some((pp, k) =>
+            Object.keys(g.renglones[k]!.elecciones).some((pos) =>
+              cargoEnLaPosicion(cargos, pp.id, pos),
+            ),
+          );
+          const unaSolaVista = vistasDeLaVuelta(foto).length <= 1;
+          return (
+            <li
+              key={g.llave}
+              className="render-prenda stagger"
+              style={{ ["--i" as string]: String(iG) }}
+              data-testid="render-de-prenda"
+              data-partida={g.partidas.map((x) => x.id).join(" ")}
+            >
+              <button
+                type="button"
+                onClick={() => setVisor({ foto, renglon: r, titulo: p.descripcion, vista })}
+                className="press block w-full text-left"
+                aria-label={`Ver ${p.descripcion} en 4 vistas`}
+              >
+                <BordadoCompuesto foto={foto} vista={vista} renglon={r} />
+                <span className="render-prenda__vista">
+                  {vista}
+                  {!unaSolaVista && " · toca para ver 4 vistas"}
+                </span>
+              </button>
 
-            {p.renglones
-              .filter((r) => r.cantidad > 0 && bordadosDeRenglon(r).length > 0)
-              .map((r) => {
-                const vistas = vistasDelRenglon(r);
-                return (
-                  <div key={r.sku} className="mt-3">
-                    <p className="mb-2 inline-flex items-center gap-2 rounded-full bg-navy px-3 py-1 text-[11px] font-bold text-white">
-                      {r.cantidad} piezas · talla {r.talla}
-                      {r.recorte && " · manga recortada"}
-                    </p>
-                    {/* LO QUE APRUEBA EL CLIENTE, A UN TAMAÑO EN QUE SE VE. En
-                     * cuatro columnas cada vista medía 236 px y el logotipo del
-                     * pecho quedaba de una uña. Como sólo salen las vistas que
-                     * llevan algo, casi siempre son una o dos: una va sola y
-                     * grande, y más de una van de dos en dos. */}
-                    <ul
-                      /* Rediseño, sin scroll de página: las vistas van en
-                       * una tira horizontal a una altura que cabe. */
-                      className="estudio-vistas"
+              {g.partidas.length > 1 && (
+                <div className="mt-2 flex flex-wrap gap-1.5" role="group" aria-label="Color">
+                  {g.partidas.map((pp, k) => (
+                    <button
+                      key={pp.id}
+                      type="button"
+                      onClick={() => setColor((c) => ({ ...c, [g.llave]: k }))}
+                      aria-pressed={k === i}
+                      className="render-prenda__color press"
                     >
-                      {vistas.map((v, iV) => (
-                        <li key={v} className="stagger" style={{ ["--i" as string]: String(iV) }}>
-                          <button
-                            type="button"
-                            onClick={() => setZoom({ foto, vista: v, renglon: r })}
-                            className="press block w-full text-left"
-                            aria-label={`Ver de cerca ${v}`}
-                          >
-                            <BordadoCompuesto foto={foto} vista={v} renglon={r} />
-                            <span className="mt-1.5 block text-center text-[13px] font-semibold text-muted-foreground">
-                              {v}
-                            </span>
-                          </button>
-                        </li>
-                      ))}
-                    </ul>
-                    {foto && foto.vistas.length <= 1 && (
-                      <p className="mt-1.5 text-[11px] leading-snug text-warning-foreground">
-                        De este modelo solo hay una vista fotográfica. Las demás quedan pendientes
-                        de recibir, así que no se simulan.
-                      </p>
-                    )}
-                  </div>
-                );
-              })}
-          </section>
-        );
-      })}
+                      {pp.color || "sin color capturado"}
+                    </button>
+                  ))}
+                </div>
+              )}
+
+              <h3 className="mt-2 text-sm font-bold text-foreground">{p.descripcion}</h3>
+              <p className="text-xs text-muted-foreground">
+                {g.partidas.length > 1
+                  ? `${g.partidas.length} colores`
+                  : p.color || "sin color capturado"}
+                {" · "}
+                {p.material || "sin material capturado"}
+              </p>
+              <p className="mt-1 text-xs font-semibold text-foreground tabular-nums">
+                {tallasEnTexto(g.partidas)}
+              </p>
+              {(claves.length > 0 || arteDelCliente) && (
+                <p className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px] text-muted-foreground">
+                  {claves.map((c) => (
+                    <ClaveDeLogo key={c} clave={c} />
+                  ))}
+                  {arteDelCliente && <ClaveDeLogo clave={null} arteDelCliente />}
+                </p>
+              )}
+              {conDigitalizacion && (
+                <p className="render-prenda__digitalizacion mt-1.5">Incluye digitalización</p>
+              )}
+              {unaSolaVista && foto && (
+                <p className="mt-1.5 text-[11px] leading-snug text-warning-foreground">
+                  De este modelo solo hay una vista fotográfica. Las demás quedan pendientes de
+                  recibir, así que no se simulan.
+                </p>
+              )}
+            </li>
+          );
+        })}
+      </ul>
 
       <p className="mt-6 rounded-xl border border-warning bg-warning/12 px-4 py-3 text-[11px] leading-snug text-warning-foreground">
         Esta previsualización compone el arte real sobre la foto real, en la posición y el tamaño
@@ -132,12 +240,13 @@ export function Modelado({
         </button>
       </div>
 
-      {zoom && (
-        <LupaDelBordado
-          foto={zoom.foto}
-          vista={zoom.vista}
-          renglon={zoom.renglon}
-          onCerrar={() => setZoom(null)}
+      {visor && (
+        <VisorDeVistas
+          foto={visor.foto}
+          renglon={visor.renglon}
+          titulo={visor.titulo}
+          vistaInicial={visor.vista}
+          onCerrar={() => setVisor(null)}
         />
       )}
     </div>

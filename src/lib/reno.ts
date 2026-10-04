@@ -11,6 +11,7 @@ import {
 import { cmDeTamano, POSICIONES_PREVIA, precioBordado, type TamanoBordado } from "@/lib/bordado";
 import { formatoMXN } from "@/lib/precios";
 import { SITUACIONES, type CtxSituacion } from "@/lib/reno/situaciones";
+import type { Digitalizacion } from "@/lib/digitalizacion";
 
 /* RENO · asistente de mostrador.
  *
@@ -410,6 +411,9 @@ export type Ctx = {
   posicionesConLogo: string[];
   /** Tallas capturadas, para poder cambiar cantidades hablando. */
   tallasCapturadas: Array<{ partidaId: string; talla: string; cantidad: number }>;
+  /** v40 · `cargosDeDigitalizacion(partidas)`, para explicar cada cargo con
+   *  el motivo del motor. Opcional: sin pedido a la vista no hay. */
+  cargosDigitalizacion?: readonly Digitalizacion[];
 };
 
 const nombrePos = (clave: string) =>
@@ -702,6 +706,7 @@ export function responder(texto: string, lista: Lista, ctx: Ctx): Respuesta {
     claseDicha: e.clase,
     partidaId: ctx.tallasCapturadas[0]?.partidaId ?? null,
     tallas: ctx.tallasCapturadas,
+    cargos: ctx.cargosDigitalizacion,
   };
   for (const sit of SITUACIONES) {
     if (!sit.prueba.test(t)) continue;

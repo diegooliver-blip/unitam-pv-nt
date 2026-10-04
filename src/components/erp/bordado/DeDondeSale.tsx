@@ -11,6 +11,7 @@ import {
 import { precargarDetector } from "@/lib/vector/detector-logotipo-navegador";
 import { ACCEPT_DE_ARCHIVO } from "@/lib/formato-para-el-erp";
 import { BurbujaOpcion } from "@/components/tela";
+import { ClaveDeLogo } from "@/components/flujo/paso3/ClaveDeLogo";
 import "./portal/logotipo-tela.css";
 
 /* ═══════════════════════════════════════════════════════════════════════════
@@ -202,9 +203,7 @@ export function DeDondeSale({
                           <ImageOff className="size-4 text-muted-foreground" aria-hidden />
                         </span>
                       )}
-                      <span className="mt-1 block truncate px-0.5 font-mono text-[11px] font-bold text-azure">
-                        {f.clave}
-                      </span>
+                      <ClaveDeLogo clave={f.clave} className="mt-1 block truncate" />
                       <span className="block truncate px-0.5 pb-0.5 text-[11px] leading-tight text-muted-foreground">
                         {nombreDeLogo(f.clave, f.descripcion, "sin descripción")}
                       </span>
@@ -386,9 +385,9 @@ export function DeDondeSale({
                         </span>
                       )}
                       <span className="min-w-0 flex-1">
-                        <span className="block font-mono text-[11px] font-bold text-azure">
-                          {f.clave}
-                        </span>
+                        {/* LA CLAVE, EN EL MISMO CHIP QUE EN TODO EL ESTUDIO (v40, 6-D).
+                         * El buscador ya encuentra por clave (`buscarLogos`). */}
+                        <ClaveDeLogo clave={f.clave} />
                         <span className="line-clamp-1 block text-[13px] font-semibold text-foreground">
                           {f.descripcion || "sin descripción"}
                         </span>

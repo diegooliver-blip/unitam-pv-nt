@@ -1449,3 +1449,234 @@
     animation: none;
   }
 }
+
+/* ═══ v40 · DIGITALIZACIONES MIENTRAS SE ARMA (6-B) Y CLAVE DEL LOGOTIPO (6-D)
+ * Colores y tipografía solo de tokens: `--font-mono` (Geist Mono) para la
+ * clave, la familia de aviso (`--warning`, `--tela-aviso`) para el cargo, que
+ * es un aviso y no un error. Animación solo de opacidad y transform. */
+.clave-de-logo {
+  display: inline-block;
+  max-width: 100%;
+  padding: 1px 6px;
+  overflow: hidden;
+  border-radius: 6px;
+  background: color-mix(in oklab, var(--tela-navy) 8%, transparent);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--tela-navy);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+.clave-de-logo[data-pendiente] {
+  background: color-mix(in oklab, var(--warning) 16%, transparent);
+  color: var(--warning-foreground);
+}
+.estudio-que__chip[aria-pressed="true"] .clave-de-logo {
+  background: color-mix(in oklab, var(--tela-fondo) 18%, transparent);
+  color: var(--tela-fondo);
+}
+.estudio-que__clave {
+  margin-top: 3px;
+  align-self: flex-start;
+}
+
+.aviso-digitalizacion {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 8px 12px;
+  border: 1px dashed var(--tela-aviso);
+  border-radius: 12px;
+  background: color-mix(in oklab, var(--warning) 10%, transparent);
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--warning-foreground);
+  transition:
+    opacity 220ms ease,
+    transform 220ms ease;
+}
+.aviso-digitalizacion[data-visible="si"] {
+  animation: aviso-digitalizacion-entra 220ms ease both;
+}
+/* Se retira sin soltar su lugar: nada de abajo salta bajo el dedo. */
+.aviso-digitalizacion[data-visible="no"] {
+  opacity: 0;
+  transform: translateY(-4px);
+  pointer-events: none;
+}
+.aviso-digitalizacion[data-compacto] {
+  padding: 5px 10px;
+  font-size: 11.5px;
+}
+.aviso-digitalizacion__icono {
+  width: 16px;
+  height: 16px;
+  margin-top: 1px;
+  flex-shrink: 0;
+}
+.aviso-digitalizacion__texto {
+  min-width: 0;
+  flex: 1;
+}
+@keyframes aviso-digitalizacion-entra {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+.punto-de-cargo {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-left: 6px;
+  border-radius: 999px;
+  background: var(--warning);
+  box-shadow: 0 0 0 2px color-mix(in oklab, var(--warning) 25%, transparent);
+  vertical-align: middle;
+}
+.punto-de-cargo[data-estado="por-confirmar"],
+.punto-de-cargo[data-estado="por-cotizar"] {
+  background: transparent;
+  box-shadow: inset 0 0 0 1.5px var(--warning-foreground);
+}
+
+.pastilla-digitalizaciones {
+  position: relative;
+}
+.pastilla-digitalizaciones__boton {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+.pastilla-digitalizaciones__boton:focus-visible {
+  outline: 3px solid var(--tela-azure);
+  outline-offset: 2px;
+}
+.desglose-digitalizaciones {
+  position: absolute;
+  z-index: 40;
+  top: calc(100% + 6px);
+  right: 0;
+  width: min(380px, calc(100vw - 32px));
+  max-height: 60vh;
+  padding: 12px 14px;
+  overflow-y: auto;
+  border-radius: 14px;
+  background: var(--card);
+  box-shadow:
+    inset 0 0 0 1px var(--border),
+    0 12px 32px color-mix(in oklab, var(--tela-tinta) 18%, transparent);
+  animation: aviso-digitalizacion-entra 180ms ease both;
+}
+.desglose-digitalizaciones__linea + .desglose-digitalizaciones__linea {
+  padding-top: 10px;
+  border-top: 1px solid color-mix(in oklab, var(--border) 60%, transparent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .aviso-digitalizacion,
+  .aviso-digitalizacion[data-visible="si"],
+  .desglose-digitalizaciones {
+    animation: none;
+    transition: none;
+  }
+}
+
+/* ── v40 · un render por prenda y visor de 4 vistas ───────────────────────
+ * «Así van a quedar tus prendas» pinta UNA foto por prenda (Modelado.tsx) y
+ * el visor (VisorDeVistas.tsx) gira la prenda entre sus fotos reales. Todo el
+ * movimiento es opacidad y transform, para que vaya a 60 fps en la tablet. */
+.render-prendas {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(15rem, 100%), 1fr));
+  gap: 20px;
+}
+.render-prenda__vista {
+  margin-top: 6px;
+  display: block;
+  text-align: center;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted-foreground);
+}
+.render-prenda__color {
+  min-height: 32px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--foreground);
+  background: var(--card);
+}
+.render-prenda__color[aria-pressed="true"] {
+  border-color: var(--primary);
+  background: var(--primary);
+  color: #fff;
+}
+.render-prenda__digitalizacion {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--muted-foreground);
+}
+.render-prenda__digitalizacion::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--primary);
+}
+
+/* El visor: las vistas van apiladas y solo la activa es opaca. El fundido
+ * dura 200 ms; la pila sigue al dedo y vuelve a su sitio al soltar. */
+.visor-vistas__escena {
+  user-select: none;
+  -webkit-user-select: none;
+}
+.visor-vistas__escena img {
+  -webkit-user-drag: none;
+  pointer-events: none;
+}
+.visor-vistas__pila {
+  transition: transform 200ms var(--ease-out-expo);
+  will-change: transform;
+}
+.visor-vistas__pila[data-arrastrando] {
+  transition: none;
+}
+.visor-vistas__capa {
+  opacity: 0;
+  transition: opacity 200ms var(--ease-out-expo);
+}
+.visor-vistas__capa[data-activa] {
+  opacity: 1;
+}
+.visor-vistas__chip {
+  min-height: 40px;
+  border: 1px solid rgb(255 255 255 / 0.3);
+  background: rgb(255 255 255 / 0.1);
+  color: #fff;
+}
+.visor-vistas__chip[aria-pressed="true"] {
+  background: #fff;
+  color: var(--primary);
+  border-color: #fff;
+}
+.visor-vistas__chip:focus-visible {
+  outline: 3px solid var(--tela-azure);
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .visor-vistas__pila,
+  .visor-vistas__capa {
+    transition: none;
+  }
+}

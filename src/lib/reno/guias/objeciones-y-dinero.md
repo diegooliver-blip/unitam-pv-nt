@@ -27,8 +27,11 @@ otro de ahí para arriba. Así lo cobra el ERP. No es un recargo de la tienda.
 ## Los tres cargos que existen
 
 Se derivan del pedido, no son banderas que alguien active a mano:
-digitalización de arte nuevo (una vez por partida), recorte de manga (por
-pieza) y bordado express (por partida). Los montos exactos los da el sistema;
+digitalización (una vez por logotipo + técnica + tamaño en todo el pedido: arte
+nuevo o cambio de técnica, incluido bordado → estampado; un cambio de tamaño lo
+confirma Diseño), recorte de manga (por pieza) y bordado express (por partida).
+Si preguntan por qué se cobra una digitalización, se dice el motivo que trae el
+pedido para ese logotipo, con su clave y su monto. Los montos exactos los da el sistema;
 no se citan de memoria.
 
 ## PENDIENTE DE UNITAM · descuentos por volumen

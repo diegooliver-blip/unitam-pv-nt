@@ -133,9 +133,19 @@ ahí el recuadro sale sin imagen y se dice por qué, en vez de fingir un vacío.
 
 ## Digitalización
 
-Un arte nuevo lleva cargo de digitalización una sola vez por partida, nunca por
-talla ni por posición. Si el cliente ya tiene ese logotipo digitalizado no
-aplica: conviene decírselo.`,
+La digitalización se cobra una sola vez por **logotipo + técnica + tamaño** en
+todo el pedido, nunca por prenda, por talla ni por posición: el mismo logotipo
+en cinco prendas, en la misma técnica y tamaño, es una sola digitalización.
+
+- Un arte nuevo del cliente (sin clave) lleva digitalización.
+- Un logotipo del catálogo en su técnica y tamaño no la lleva: conviene decírselo.
+- Cambiar la técnica de un logotipo es otra digitalización, y se cobra; también
+  pasar de bordado a estampado.
+- Cambiar el tamaño de un logotipo del catálogo puede ser otra digitalización:
+  se confirma con Diseño y no se suma hasta que lo confirmen.
+
+El motivo de cada cargo lo dice el pedido (\`digitalizaciones\` en el resumen):
+se repite tal cual, no se reinterpreta.`,
   entrega: `# Entrega y pago
 
 ## Entrega
@@ -186,7 +196,12 @@ Depende de la sucursal de la tablet.
 No son banderas guardadas: se derivan del pedido cada vez.
 
 - **Recorte de manga** larga a corta: mano de obra por pieza.
-- **Digitalización** de arte nuevo: una vez por partida.
+- **Digitalización**: una vez por logotipo + técnica + tamaño en todo el
+  pedido, no por prenda. La generan un arte nuevo del cliente o un cambio de
+  técnica de un logotipo (también bordado → estampado). Un cambio de tamaño de
+  un logotipo del catálogo se confirma con Diseño y no suma mientras tanto. El
+  monto es el del artículo de la técnica en la lista oficial, más IVA; el
+  cierre lo enseña en su propia partida «Digitalizaciones».
 - **Bordado express**: cargo por partida. El monto está acordado con el negocio
   pero no aparece en la lista oficial, así que va declarado como pendiente.
 
@@ -285,8 +300,11 @@ otro de ahí para arriba. Así lo cobra el ERP. No es un recargo de la tienda.
 ## Los tres cargos que existen
 
 Se derivan del pedido, no son banderas que alguien active a mano:
-digitalización de arte nuevo (una vez por partida), recorte de manga (por
-pieza) y bordado express (por partida). Los montos exactos los da el sistema;
+digitalización (una vez por logotipo + técnica + tamaño en todo el pedido: arte
+nuevo o cambio de técnica, incluido bordado → estampado; un cambio de tamaño lo
+confirma Diseño), recorte de manga (por pieza) y bordado express (por partida).
+Si preguntan por qué se cobra una digitalización, se dice el motivo que trae el
+pedido para ese logotipo, con su clave y su monto. Los montos exactos los da el sistema;
 no se citan de memoria.
 
 ## PENDIENTE DE UNITAM · descuentos por volumen

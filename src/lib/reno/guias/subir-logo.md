@@ -24,6 +24,16 @@ ahí el recuadro sale sin imagen y se dice por qué, en vez de fingir un vacío.
 
 ## Digitalización
 
-Un arte nuevo lleva cargo de digitalización una sola vez por partida, nunca por
-talla ni por posición. Si el cliente ya tiene ese logotipo digitalizado no
-aplica: conviene decírselo.
+La digitalización se cobra una sola vez por **logotipo + técnica + tamaño** en
+todo el pedido, nunca por prenda, por talla ni por posición: el mismo logotipo
+en cinco prendas, en la misma técnica y tamaño, es una sola digitalización.
+
+- Un arte nuevo del cliente (sin clave) lleva digitalización.
+- Un logotipo del catálogo en su técnica y tamaño no la lleva: conviene decírselo.
+- Cambiar la técnica de un logotipo es otra digitalización, y se cobra; también
+  pasar de bordado a estampado.
+- Cambiar el tamaño de un logotipo del catálogo puede ser otra digitalización:
+  se confirma con Diseño y no se suma hasta que lo confirmen.
+
+El motivo de cada cargo lo dice el pedido (`digitalizaciones` en el resumen):
+se repite tal cual, no se reinterpreta.

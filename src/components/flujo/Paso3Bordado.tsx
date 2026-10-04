@@ -6,6 +6,7 @@ import { llevaBordado } from "@/lib/bordado-para-todas";
 import { useNivelAtras } from "@/lib/atras";
 import { Modelado } from "./paso3/Modelado";
 import { Editor } from "./paso3/Editor";
+import { PastillaDigitalizaciones } from "./paso3/AvisoDigitalizacion";
 import { Celebracion } from "@/components/tela";
 
 /* Estructura: todas las opciones a la izquierda, la prenda grande a la
@@ -88,15 +89,20 @@ export function Paso3Bordado({
        * del paso abierto, no el nombre de la pantalla. */}
       <header className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-[12px] font-semibold text-muted-foreground">Personaliza el bordado</h2>
-        <label className="tela-chip cursor-pointer">
-          <input
-            type="checkbox"
-            checked={opciones.incluirLogo}
-            onChange={() => toggle("incluirLogo")}
-            className="size-4 accent-[var(--primary)]"
-          />
-          <span className="text-xs font-bold text-foreground">Este pedido lleva bordado</span>
-        </label>
+        {/* LAS DIGITALIZACIONES DEL PEDIDO, SIEMPRE A LA VISTA (v40, 6-B): cuántas
+         * se cobran y cuánto suman, junto al interruptor del bordado. */}
+        <div className="flex flex-wrap items-center gap-2">
+          {opciones.incluirLogo && <PastillaDigitalizaciones />}
+          <label className="tela-chip cursor-pointer">
+            <input
+              type="checkbox"
+              checked={opciones.incluirLogo}
+              onChange={() => toggle("incluirLogo")}
+              className="size-4 accent-[var(--primary)]"
+            />
+            <span className="text-xs font-bold text-foreground">Este pedido lleva bordado</span>
+          </label>
+        </div>
       </header>
 
       {!opciones.incluirLogo ? (

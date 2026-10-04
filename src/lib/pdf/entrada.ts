@@ -26,6 +26,7 @@ import type { FichaLogotipo } from "@/lib/ficha-logotipo";
 import type { Consentimiento, SimulacionTela } from "@/lib/evidencia-firma";
 import type { EvidenciaArmada, ParamsDeFirma } from "@/lib/evidencia-preview";
 import type { Cotizacion } from "@/lib/reno/cotizar";
+import type { Digitalizacion } from "@/lib/digitalizacion";
 
 /** Dónde quedó publicado el archivo. Lo llena quien lo sube; el generador NO
  *  lo inventa. Sin esto el PDF se descarga directo del navegador y la portada
@@ -129,6 +130,10 @@ export type EntradaDelPdf = {
   observaciones: string;
   /** La única fuente de montos del documento. Ver arriba. */
   cotizacion: Cotizacion;
+  /** v40 · Los cargos de digitalización del motor (`cargosDeDigitalizacion`),
+   *  también los que no suman. Ausente = el generador los recalcula de
+   *  `partidas` con la misma función: nunca se inventan. */
+  digitalizaciones?: Digitalizacion[];
   /** Los parámetros tal como se firmaron. De aquí sale la marca de origen del
    *  total (D8 de `docs/decisiones-producto.md`). */
   params: ParamsDeFirma | null;

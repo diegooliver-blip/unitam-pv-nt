@@ -358,7 +358,8 @@ export function guardarReciente(clave: string): string[] {
 }
 
 /** Digitalización real del ERP: LG012A, $137.93 en MENUDEO. Una vez por
- * partida, nunca por talla ni por posición. */
+ * logotipo + técnica + tamaño en todo el pedido, nunca por prenda, talla ni
+ * posición (v40, `digitalizacion.ts`). */
 export const CARGO_DIGITALIZACION = cargoDigitalizacion("MENUDEO");
 
 /** Express no aparece en la lista oficial: sigue siendo el monto acordado

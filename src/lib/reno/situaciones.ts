@@ -13,6 +13,7 @@ import {
   precioBordado,
 } from "@/lib/bordado";
 import { CARGO_RECORTE_MANGA } from "@/lib/calculo";
+import { logoDelCargo, type Digitalizacion } from "@/lib/digitalizacion";
 
 /* Las situaciones del mostrador.
  *
@@ -48,6 +49,11 @@ export type CtxSituacion = {
   /** Partida y talla sobre las que se está trabajando, si hay. */
   partidaId: string | null;
   tallas: Array<{ partidaId: string; talla: string; cantidad: number }>;
+  /** v40 · Los cargos de digitalización del pedido tal como los arroja
+   *  `cargosDeDigitalizacion` (también los que no suman). Con ellos RENO dice
+   *  qué se cobra, por qué —el MISMO motivo del motor—, en qué logotipo y
+   *  cuánto. Ausente = no hay pedido a la vista. */
+  cargos?: readonly Digitalizacion[] | undefined;
 };
 
 export type RespuestaSituacion = {
@@ -73,6 +79,30 @@ export type Situacion = {
 };
 
 /* ── Datos reales que varias situaciones necesitan ─────────────────────── */
+
+/** Los cargos de digitalización del pedido, dichos con el motivo del motor.
+ *  RENO no recalcula ni reinterpreta: lee lo que `cargosDeDigitalizacion`
+ *  decidió (D1…D4) y lo pone en palabras. El monto va sin IVA, como en la
+ *  lista oficial, y se dice así. */
+export function explicarCargosDeDigitalizacion(cargos: readonly Digitalizacion[]): string {
+  if (cargos.length === 0) {
+    return "Este pedido no genera digitalización: los logotipos son del catálogo, en su técnica y tamaño.";
+  }
+  const frases = cargos.map((c) => {
+    const { clave } = logoDelCargo(c);
+    const logo = clave ? `el logotipo ${clave}` : "el arte nuevo del cliente (clave pendiente)";
+    const cuanto =
+      c.estado === "cobro" && c.monto != null
+        ? `${formatoMXN(c.monto)} + IVA, una sola vez`
+        : c.estado === "por-confirmar"
+          ? "sin monto todavía: lo confirma Diseño"
+          : "por cotizar con Diseño";
+    const lugares =
+      c.prendas > 1 ? ` Va en ${c.prendas} lugares del pedido y se cobra una vez.` : "";
+    return `${logo} en ${c.tecnica} ${c.tamano}: ${c.motivo}. ${cuanto}.${lugares}`;
+  });
+  return `Este pedido trae ${cargos.length === 1 ? "una digitalización" : `${cargos.length} digitalizaciones`}: ${frases.join(" ")}`;
+}
 
 const listaSuena = (t: string): Lista | null => {
   const n = t.toUpperCase();
@@ -179,15 +209,20 @@ export const SITUACIONES: Situacion[] = [
   {
     id: "cargos",
     prueba:
-      /(que es (la )?digitaliza|por que me cobran|que cargo|cargo extra|recorte de manga|que es express)/,
+      /(que es (la )?digitaliza|por que me cobran|por que (se )?cobra (la )?digitaliza|que cargo|cargo extra|recorte de manga|que es express)/,
     responder: (c) => ({
+      /* v40 · Con el pedido a la vista, primero lo que ESTE pedido cobra, con
+       * el motivo del motor; después la regla general. */
       texto:
-        `Los cargos que existen son tres, y todos se derivan del pedido: digitalización de un arte nuevo ` +
-        `${formatoMXN(CARGO_DIGITALIZACION)} una sola vez por tamaño de logotipo, no por prenda —si el cliente ya tiene su logotipo` +
-        `digitalizado no aplica—, recorte de manga ${formatoMXN(CARGO_RECORTE_MANGA)} por pieza, y bordado ` +
+        (c.cargos ? `${explicarCargosDeDigitalizacion(c.cargos)} ` : "") +
+        `Los cargos que existen son tres, y todos se derivan del pedido: digitalización ` +
+        `${formatoMXN(CARGO_DIGITALIZACION)} + IVA una sola vez por logotipo, técnica y tamaño en todo el ` +
+        `pedido, no por prenda —un logotipo del catálogo en su misma técnica y tamaño no la paga; un arte ` +
+        `nuevo o un cambio de técnica (también de bordado a estampado) sí, y un cambio de tamaño lo confirma ` +
+        `Diseño—, recorte de manga ${formatoMXN(CARGO_RECORTE_MANGA)} por pieza, y bordado ` +
         `express ${formatoMXN(CARGO_EXPRESS)} por partida. El express está acordado con el negocio pero no ` +
         `aparece en la lista oficial, así que va declarado como pendiente de confirmar.` +
-        (c.conPartidas ? " Puedo decirte cuáles trae este pedido." : ""),
+        (c.conPartidas && !c.cargos ? " Puedo decirte cuáles trae este pedido." : ""),
       chips: ["¿Cuánto es el total?", "Ver el desglose"],
     }),
   },
@@ -299,7 +334,7 @@ export const SITUACIONES: Situacion[] = [
       texto:
         `Si el logotipo es nuevo se sube desde la tablet o desde el celular del cliente con el código QR, y el ` +
         `estudio lo deja listo en un clic. Un arte nuevo lleva digitalización, ${formatoMXN(CARGO_DIGITALIZACION)} ` +
-        `una vez por partida.`,
+        `+ IVA una sola vez por logotipo, técnica y tamaño en todo el pedido, no por prenda.`,
       chips: ["Subir el logotipo", "Ver sus logotipos"],
     }),
   },

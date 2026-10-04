@@ -21,7 +21,13 @@
  * generador que se está callando algo.
  */
 import { SECCIONES_DEL_PDF, type SeccionDelPdf } from "@/lib/pedido-pdf";
-import { bordadosDeRenglon, cargosDe, serviciosDe } from "@/lib/calculo";
+import { bordadosDeRenglon, cargosDe, type Partida } from "@/lib/calculo";
+import { cargosDeDigitalizacion } from "@/lib/digitalizacion";
+import {
+  ETIQUETA_ESTADO,
+  NOTA_SIN_MONTO,
+  partidaDeDigitalizaciones,
+} from "@/lib/pdf/partida-digitalizaciones";
 import { SIN_VECTORIZAR } from "@/lib/arte-vectorial";
 import { SIN_CONSTANCIA, SIN_SIMULADOR } from "@/lib/evidencia-preview";
 import { fichaParaImprimir } from "@/lib/ficha-logotipo";
@@ -926,9 +932,8 @@ function cargos(e: EntradaDelPdf): Seccion {
       if (demos.has(c.concepto)) marcados.push(c.concepto);
     }
   });
-  for (const s of serviciosDe(e.partidas as Parameters<typeof serviciosDe>[0])) {
-    filas.push(["Pedido", s.concepto, pesos(s.monto)]);
-  }
+  /* v40 · LAS DIGITALIZACIONES YA NO VAN AQUÍ COMO «Pedido»: tienen su
+   * partida propia, abajo, con el desglose del motor. */
 
   if (filas.length > 0) {
     bloques.push({
@@ -938,6 +943,47 @@ function cargos(e: EntradaDelPdf): Seccion {
       pesos: [2, 3.4, 1.2],
       filas,
     });
+  }
+
+  /* LA PARTIDA «DIGITALIZACIONES», la misma que enseña el cierre: una fila
+   * por logotipo + técnica + tamaño, con el motivo del motor. Si la entrada
+   * no trae los cargos, se recalculan con la MISMA función sobre las mismas
+   * partidas: el papel no decide ninguno. */
+  const digi = partidaDeDigitalizaciones(
+    e.digitalizaciones ?? cargosDeDigitalizacion(e.partidas as Partida[]),
+    e.partidas,
+    t.tasaIva,
+  );
+  if (digi.filas.length > 0) {
+    bloques.push({
+      tipo: "tabla",
+      titulo: `Digitalizaciones (montos con IVA ${tasaEnPorCiento(t.tasaIva)} incluido)`,
+      columnas: ["Logotipo", "Técnica", "Motivo", "Aplica en", "Monto"],
+      pesos: [1.4, 1.1, 2.6, 2.4, 1.1],
+      filas: digi.filas.map((f) => [
+        f.logotipo,
+        `${f.tecnica} · ${f.tamano}`,
+        /* «→» no existe en WinAnsi y saldría «?»: en papel se dice «a». */
+        f.motivo.replace(/\s*→\s*/g, " a "),
+        f.aplicaEn.join("; "),
+        f.montoConIva != null ? pesos(f.montoConIva) : ETIQUETA_ESTADO[f.estado],
+      ]),
+    });
+    bloques.push({
+      tipo: "renglones",
+      renglones: [
+        {
+          etiqueta: "Subtotal de digitalizaciones (IVA incl.)",
+          valor: pesos(digi.subtotalConIva),
+        },
+        {
+          etiqueta: "Sin IVA, dentro de «Cargos y servicios»",
+          valor: pesos(digi.subtotalSinIva),
+        },
+      ],
+    });
+    if (digi.sinMonto > 0)
+      bloques.push({ tipo: "nota", texto: NOTA_SIN_MONTO, marca: "PENDIENTE" });
   }
 
   for (const concepto of marcados) {

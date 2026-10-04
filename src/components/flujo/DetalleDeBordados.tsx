@@ -1,6 +1,6 @@
 import { Check, CircleDashed } from "lucide-react";
 import { usePedido } from "@/lib/pedido-erp";
-import { bordadosDeRenglon, serviciosDe } from "@/lib/calculo";
+import { bordadosDeRenglon } from "@/lib/calculo";
 import { enMostrador } from "@/lib/bordado";
 import { posicionesMarcadas } from "@/lib/mapa-de-posiciones";
 import { precioDeUnBordado } from "@/lib/calculo";
@@ -8,6 +8,13 @@ import { formatoMXN } from "@/lib/datos-reales";
 import { listaValida } from "@/lib/precios";
 import { nombreDeLogo } from "@/lib/logos-norte-url";
 import { useContador } from "@/lib/motion";
+import { logoDelCargo } from "@/lib/digitalizacion";
+import {
+  conIva,
+  cuantoDelCargo,
+  useDigitalizaciones,
+} from "@/components/flujo/paso3/digitalizaciones-del-pedido";
+import { ClaveDeLogo } from "@/components/flujo/paso3/ClaveDeLogo";
 
 /* Todos los bordados del pedido, en un solo lugar.
  *
@@ -34,6 +41,7 @@ function ImporteAnimado({ valor, className }: { valor: number; className?: strin
 
 export function DetalleDeBordados() {
   const { partidas, encabezado } = usePedido();
+  const { cargos, tasaIva } = useDigitalizaciones();
   const lista = listaValida(encabezado.lista);
 
   const conBordado = partidas.filter((p) =>
@@ -62,12 +70,16 @@ export function DetalleDeBordados() {
     0,
   );
 
-  /* La digitalización se cobra UNA VEZ POR TAMAÑO DE LOGOTIPO EN TODO EL
-   * PEDIDO (serviciosDe, en @/lib/calculo), nunca por posición ni por
-   * prenda. Se enseña aquí arriba para que no sea una sorpresa que solo
-   * aparece hasta el cierre. */
-  const servicios = serviciosDe(partidas);
-  const totalServicios = servicios.reduce((a, s) => a + s.monto, 0);
+  /* La digitalización se cobra UNA VEZ POR LOGOTIPO + TÉCNICA + TAMAÑO en
+   * todo el pedido (el motor de v40, `@/lib/digitalizacion`), nunca por
+   * posición ni por prenda. Se enseña aquí arriba, cargo por cargo, con su
+   * motivo y su clave, para que no sea una sorpresa que solo aparece hasta el
+   * cierre. Los «por confirmar» y «por cotizar» se listan pero no se suman.
+   * Con IVA, como el aviso del estudio: es la misma cifra en las dos partes. */
+  const totalServicios = cargos.reduce(
+    (a, c) => (c.estado === "cobro" && c.monto != null ? a + conIva(c.monto, tasaIva) : a),
+    0,
+  );
 
   return (
     <details className="estudio-detalle mt-4" data-testid="detalle-bordados">
@@ -79,14 +91,41 @@ export function DetalleDeBordados() {
         />
       </summary>
 
-      {totalServicios > 0 && (
-        <p className="mt-1.5 flex items-center justify-between gap-2 text-[11px] font-semibold text-warning-foreground">
-          <span>
-            Digitalización · {servicios.length} logotipo{servicios.length > 1 ? "s" : ""} del
-            cliente
-          </span>
-          <ImporteAnimado valor={totalServicios} className="tabular-nums" />
-        </p>
+      {cargos.length > 0 && (
+        <div className="mt-1.5" data-testid="detalle-digitalizaciones">
+          <p className="flex items-center justify-between gap-2 text-[11px] font-semibold text-warning-foreground">
+            <span>Digitalización · con IVA</span>
+            <ImporteAnimado valor={totalServicios} className="tabular-nums" />
+          </p>
+          <ul className="mt-1 space-y-1">
+            {cargos.map((c) => (
+              <li
+                key={c.id}
+                data-estado={c.estado}
+                className="flex items-start justify-between gap-2 text-[11px]"
+              >
+                <span className="min-w-0 flex-1">
+                  <span className="flex flex-wrap items-center gap-1.5">
+                    <ClaveDeLogo clave={logoDelCargo(c).clave} arteDelCliente={c.arteDelCliente} />
+                    <span className="font-semibold text-foreground">
+                      {c.tecnica} · {c.tamano}
+                    </span>
+                  </span>
+                  <span className="block text-muted-foreground">{c.motivo}</span>
+                </span>
+                <span
+                  className={`shrink-0 font-bold tabular-nums ${
+                    c.estado === "cobro" ? "text-foreground" : "text-warning-foreground"
+                  }`}
+                >
+                  {c.estado === "cobro"
+                    ? cuantoDelCargo(c, tasaIva)
+                    : `${cuantoDelCargo(c, tasaIva)} · no suma`}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
       )}
 
       <div className="mt-2 space-y-3">

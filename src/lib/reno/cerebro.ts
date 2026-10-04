@@ -14,6 +14,8 @@ import { conPreciosOficiales, validarPedido } from "@/lib/reno/validacion";
 import { HERRAMIENTAS, MAX_ITERACIONES } from "@/lib/reno/herramientas";
 import { TEMAS, guia, guiasRelevantes, type Tema } from "@/lib/reno/guias";
 import { SISTEMA } from "@/lib/reno/sistema";
+import { cargosDeDigitalizacion, logoDelCargo } from "@/lib/digitalizacion";
+import { explicarCargosDeDigitalizacion } from "@/lib/reno/situaciones";
 import { cobrar, presupuestoAgotado, registrar } from "@/lib/reno/registro";
 
 /* El cerebro de RENO · el modelo, del lado del servidor.
@@ -219,6 +221,25 @@ function resumenPedido(ctx: Contexto) {
         })),
     })),
     totales: t,
+    /* v40 · LOS CARGOS DE DIGITALIZACIÓN, con el motivo del motor: así RENO
+     * contesta «¿por qué me cobran digitalización?» con lo mismo que enseña
+     * el cierre y no con una regla dicha de memoria. Monto SIN IVA. */
+    digitalizaciones: (() => {
+      const cargos = cargosDeDigitalizacion(conPreciosOficiales(ctx.partidas), lista);
+      return {
+        explicacion: explicarCargosDeDigitalizacion(cargos),
+        cargos: cargos.map((c) => ({
+          regla: c.regla,
+          logotipo: logoDelCargo(c).clave ?? "arte nuevo del cliente (clave pendiente)",
+          tecnica: c.tecnica,
+          tamano: c.tamano,
+          motivo: c.motivo,
+          estado: c.estado,
+          montoSinIva: c.monto,
+          lugares: c.prendas,
+        })),
+      };
+    })(),
     posicionesDisponibles: POSICIONES_PREVIA.map((p) => ({
       clave: p.clave,
       nombre: p.nombre,

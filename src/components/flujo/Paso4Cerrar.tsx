@@ -24,7 +24,7 @@ import { tecnicaDelCompilador } from "@/components/erp/AjustarLogotipo";
 import { formatoMXN } from "@/lib/datos-reales";
 import { cargosDe, costoBordadoDe, usePedido } from "@/lib/pedido-erp";
 import { importeDe, piezasDe, serviciosDe, subtotalPrendasDe } from "@/lib/calculo";
-import { faltanDigitalizaciones } from "@/lib/digitalizacion";
+import { cargosDeDigitalizacion, faltanDigitalizaciones } from "@/lib/digitalizacion";
 import { faltaExistencia, sinVerificar, sucursalEsLibre } from "@/lib/existencia";
 import { faltaParaCotizar, faltaParaPedido, PROSPECTO_VACIO } from "@/lib/cotizacion";
 import { folioSugerido } from "@/lib/pedido-erp";
@@ -42,6 +42,7 @@ import { useEvidenciaFirma } from "./cierre/useEvidenciaFirma";
 import { ComprobanteLevantado } from "./cierre/ComprobanteLevantado";
 import { DesglosePartidas } from "./cierre/DesglosePartidas";
 import { SeccionTotales } from "./cierre/SeccionTotales";
+import { PartidaDigitalizaciones } from "./cierre/PartidaDigitalizaciones";
 import { SeccionCobro } from "./cierre/SeccionCobro";
 import { SeccionFirma } from "./cierre/SeccionFirma";
 import { BarraCierre } from "./cierre/BarraCierre";
@@ -111,6 +112,9 @@ export function Paso4Cerrar({
     partidas,
     servicios.map((x) => x.detalle),
   );
+  /* TODOS los cargos del motor, también los que no suman: la partida del
+   * cierre y el PDF los enseñan marcados. */
+  const cargosDigi = useMemo(() => cargosDeDigitalizacion(partidas), [partidas]);
 
   /* R1 y R2 · Existencia, traducidas de ValidarInventario.cs del ERP.
    * La regla está completa y muerde en cuanto haya feed de inventario. Hoy no
@@ -363,6 +367,9 @@ export function Paso4Cerrar({
         fallas: [],
         preciosCorregidos: false,
       },
+      /* v40 · La partida «Digitalizaciones» del PDF: los mismos cargos que
+       * enseña el cierre, con su motivo. */
+      digitalizaciones: cargosDigi,
       params: paramsFirmados,
       /* TODAS las fichas, no la primera: el PDF repite la sección de la
        * transformación por cada logotipo. Y EL ARTE YA VIAJA CON ELLAS: el
@@ -389,6 +396,7 @@ export function Paso4Cerrar({
     folio,
     e,
     partidas,
+    cargosDigi,
     opciones,
     entrega,
     observaciones,
@@ -502,29 +510,9 @@ export function Paso4Cerrar({
                 <div className="mt-4">
                   <BordadoParaTodas onPersonalizar={onIrBordado} />
                 </div>
-                {servicios.length > 0 && (
-                  <section className="tela-tarjeta mt-4">
-                    <h3 className="text-[13px] font-semibold text-primary">Servicios del pedido</h3>
-                    <ul className="mt-2 space-y-1.5">
-                      {servicios.map((x) => (
-                        <li key={x.concepto} className="flex justify-between gap-3 text-sm">
-                          <span className="min-w-0">
-                            <span className="font-semibold text-foreground">{x.concepto}</span>
-                            {x.detalle.prendas > 1 && (
-                              <span className="block text-xs text-muted-foreground">
-                                Va en {x.detalle.prendas} prendas y se cobra una sola vez: la
-                                digitalización es por tamaño de logotipo, no por prenda.
-                              </span>
-                            )}
-                          </span>
-                          <span className="shrink-0 font-bold tabular-nums">
-                            {formatoMXN(x.monto)}
-                          </span>
-                        </li>
-                      ))}
-                    </ul>
-                  </section>
-                )}
+                {/* v40 · La partida propia de digitalizaciones: las que cobran y las
+                 * que solo se avisan, con el motivo del motor. */}
+                <PartidaDigitalizaciones cargos={cargosDigi} />
                 {renglonesSinVerificar > 0 && (
                   <p className="cierre-tela__aviso mt-3">
                     <span className="font-bold">Existencia sin verificar.</span> No hay conexión con

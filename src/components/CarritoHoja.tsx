@@ -48,7 +48,8 @@ import "@/components/flujo/prendas-tela.css";
  * de bordado, sin saltarse ninguno de los seis toques.
  *
  * El importe de cada partida es `importeDe` (prendas + bordado + cargos de la
- * partida). La digitalización es UNA VEZ POR PEDIDO y va en «Cargos», por
+ * partida). La digitalización es una vez por logotipo + técnica + tamaño en
+ * todo el pedido y va en «Cargos», por
  * eso los renglones no suman exactamente el total de abajo.
  */
 

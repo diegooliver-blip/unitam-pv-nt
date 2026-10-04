@@ -7,8 +7,14 @@ import {
   subtotalPrendasDe,
   type Partida,
 } from "@/lib/pedido-erp";
-import { serviciosDe, type Encabezado, type Entrega, type Totales } from "@/lib/calculo";
+import { type Encabezado, type Entrega, type Totales } from "@/lib/calculo";
 import { formatoFecha } from "@/lib/entrega-plazo";
+import { cargosDeDigitalizacion } from "@/lib/digitalizacion";
+import {
+  ETIQUETA_ESTADO,
+  NOTA_SIN_MONTO,
+  partidaDeDigitalizaciones,
+} from "@/lib/pdf/partida-digitalizaciones";
 import { sinVerificar } from "@/lib/existencia";
 import { MarcaDemo } from "@/components/MarcaDemo";
 import { partirFolio } from "@/lib/folio";
@@ -54,7 +60,7 @@ export function DocumentoPedido({
   pagos?: readonly Pago[];
 }) {
   const suc = SUCURSALES.find((s) => s.clave === e.sucursal);
-  const servicios = serviciosDe(partidas);
+  const digi = partidaDeDigitalizaciones(cargosDeDigitalizacion(partidas), partidas, t.tasaIva);
   const sinStock = sinVerificar(partidas);
   const saldo = Math.max(0, t.total - (e.montoApartado || 0));
 
@@ -174,20 +180,29 @@ export function DocumentoPedido({
         </tbody>
       </table>
 
-      {servicios.length > 0 && (
-        <section className="hoja-servicios">
-          <p className="hoja-rotulo">Servicios del pedido</p>
-          {servicios.map((s) => (
-            <p key={s.concepto}>
-              {s.concepto} — {formatoMXN(s.monto)}
-              {s.detalle.prendas > 1 && (
-                <span className="hoja-chico">
-                  {" "}
-                  (va en {s.detalle.prendas} prendas, se cobra una)
-                </span>
-              )}
+      {/* v40 · LA PARTIDA «DIGITALIZACIONES», la misma del cierre y del PDF:
+       * una fila por logotipo + técnica + tamaño, con el motivo del motor.
+       * Lo que no suma va marcado y sin monto. */}
+      {digi.filas.length > 0 && (
+        <section className="hoja-servicios" data-testid="hoja-partida-digitalizaciones">
+          <p className="hoja-rotulo">
+            Digitalizaciones (IVA {(t.tasaIva * 100).toFixed(0)} % incluido)
+          </p>
+          {digi.filas.map((f) => (
+            <p key={f.id} data-testid="hoja-fila-digitalizacion" data-estado={f.estado}>
+              <span className={f.clave ? "hoja-mono" : undefined}>{f.logotipo}</span> · {f.tecnica}{" "}
+              {f.tamano} · {f.motivo} —{" "}
+              {f.montoConIva != null ? formatoMXN(f.montoConIva) : ETIQUETA_ESTADO[f.estado]}
+              <span className="hoja-chico"> (aplica en: {f.aplicaEn.join("; ")})</span>
             </p>
           ))}
+          <p data-testid="hoja-subtotal-digitalizaciones">
+            Subtotal de digitalizaciones: {formatoMXN(digi.subtotalConIva)}{" "}
+            <span className="hoja-chico">
+              (IVA incl.; {formatoMXN(digi.subtotalSinIva)} + IVA dentro de «Cargos»)
+            </span>
+          </p>
+          {digi.sinMonto > 0 && <p className="hoja-chico">{NOTA_SIN_MONTO}</p>}
         </section>
       )}
 

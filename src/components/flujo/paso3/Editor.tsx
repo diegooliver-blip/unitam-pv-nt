@@ -78,6 +78,10 @@ import { Bloque, DireccionDelEstudio } from "./Bloque";
 import { ARTE_SIN_CONTORNO, arteConMedidaDeTamano } from "./camino-automatico";
 import { Logo } from "./Logo";
 import { Texto } from "./TextoBordado";
+import { AvisoDigitalizacion, PuntoDeCargo } from "./AvisoDigitalizacion";
+import { useDigitalizaciones } from "./digitalizaciones-del-pedido";
+import { ClaveDeLogo } from "./ClaveDeLogo";
+import { cargoEnLaPosicion } from "@/lib/digitalizacion";
 
 /* ── Editor ──────────────────────────────────────────────────────────────── */
 
@@ -114,10 +118,16 @@ export function Editor({ partida }: { partida: Partida }) {
       POSICION_DEFAULT.clave,
   );
   const [zoom, setZoom] = useState(false);
+  const [masAbierto, setMasAbierto] = useState(false);
   const pos: PosicionDelMapa =
     posicionDeClave(enfocada, sku) ?? posicionDeClave(POSICION_DEFAULT.clave)!;
   const el = renglon?.elecciones[enfocada];
   const foto = fotoDe(partida.modelo);
+  /* LO QUE ESTE PEDIDO DIGITALIZA (v40, 6-B): el motor se recalcula con cada
+   * cambio; aquí solo se pregunta cuál toca a cada posición. */
+  const { cargos, tasaIva } = useDigitalizaciones();
+  const cargoDe = (clave: string) => cargoEnLaPosicion(cargos, partida.id, clave);
+  const cargoEnfocado = cargoDe(enfocada);
 
   /* LA POSICIÓN YA NO SE PONE SOLA, y eso es el rediseño, no un descuido.
    *
@@ -781,7 +791,10 @@ export function Editor({ partida }: { partida: Partida }) {
                           className="estudio-interruptor__fila"
                         >
                           <span className="estudio-interruptor__texto">
-                            <span className="estudio-interruptor__nombre">{p.nombre}</span>
+                            <span className="estudio-interruptor__nombre">
+                              {p.nombre}
+                              {k && <PuntoDeCargo cargo={cargoDe(k)} />}
+                            </span>
                             <span className="estudio-interruptor__nota">
                               {/* La posición exacta elegida, si se eligió una; si
                                * no, la medida y cuántas tiene la parte. */}
@@ -944,8 +957,19 @@ export function Editor({ partida }: { partida: Partida }) {
                     data-listo={conContenido(e) ? "si" : undefined}
                     className="press estudio-que__chip"
                   >
-                    <span className="estudio-que__nombre">{x.nombre}</span>
+                    <span className="estudio-que__nombre">
+                      {x.nombre}
+                      <PuntoDeCargo cargo={cargoDe(x.clave)} />
+                    </span>
                     <span className="estudio-que__estado">{queLlevaDe(e)}</span>
+                    {/* LA CLAVE DEL LOGOTIPO EN LA PESTAÑA (v40, 6-D). */}
+                    {e.modo === "imagen" && (e.logo || e.arteDelCliente) && (
+                      <ClaveDeLogo
+                        clave={e.arteDelCliente ? null : e.logo}
+                        arteDelCliente={e.arteDelCliente}
+                        className="estudio-que__clave"
+                      />
+                    )}
                   </button>
                 );
               })}
@@ -1129,9 +1153,19 @@ export function Editor({ partida }: { partida: Partida }) {
                       : ""
                 } · ${el.tipo}${el.nota?.trim() ? " · con nota" : ""}`}
               >
+                {/* EL CARGO SE VE SIN ABRIR «MÁS OPCIONES»: si la técnica ya cambió,
+                 * un renglón corto lo dice aquí arriba. */}
+                {cargoEnfocado && !masAbierto && (
+                  <div className="mb-2">
+                    <AvisoDigitalizacion cargo={cargoEnfocado} tasaIva={tasaIva} compacto />
+                  </div>
+                )}
                 {/* MÁS OPCIONES (rediseño): tamaño y técnica ya vienen puestos
                  * (chico, dry action). Solo se abren si se quieren cambiar. */}
-                <details className="estudio-mas">
+                <details
+                  className="estudio-mas"
+                  onToggle={(ev) => setMasAbierto((ev.currentTarget as HTMLDetailsElement).open)}
+                >
                   <summary className="estudio-mas__abrir">
                     Más opciones · tamaño, técnica y nota
                   </summary>
@@ -1252,6 +1286,16 @@ export function Editor({ partida }: { partida: Partida }) {
                             </p>
                           );
                         })()}
+                    </div>
+                    {/* EL AVISO EN LÍNEA (v40, 6-B): qué se cobra, por qué, en qué
+                     * logotipo y cuánto. Ocupa todo el ancho, junto a tamaño y
+                     * técnica, que son los botones que lo disparan. */}
+                    <div className="col-span-full empty:hidden">
+                      <AvisoDigitalizacion
+                        key={`${renglon.sku}:${enfocada}`}
+                        cargo={cargoEnfocado}
+                        tasaIva={tasaIva}
+                      />
                     </div>
                     <div>
                       <p className="mb-2 text-[13px] font-semibold text-muted-foreground">
