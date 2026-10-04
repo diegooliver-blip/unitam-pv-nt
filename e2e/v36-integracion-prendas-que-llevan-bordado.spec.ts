@@ -1,13 +1,14 @@
 import { expect, test, type Page } from "@playwright/test";
-import { clienteNuevo, alCarrito } from "./entrar";
+import { clienteNuevo, alCarrito, marcarDesdeElCarrito, pasarPrendas } from "./entrar";
 
-/* ¿QUÉ PRENDAS VAN A LLEVAR BORDADO? · la primera pregunta del estudio.
+/* QUÉ PRENDAS LLEVAN BORDADO · YA NO ES UNA PREGUNTA DEL ESTUDIO (v39).
  *
- * Antes era «¿qué prenda vas a bordar?» y se elegía UNA. Ahora cada prenda es
- * un botón conmutable y se marcan varias; la marca es la misma «lleva bordado»
- * del carrito y del cierre (`marcarBordado` en `pedido-erp.tsx`), no un
- * segundo estado. La PRIMERA que se marcó queda como la prenda activa y es la
- * que se ve en la previsualización. */
+ * Fue el paso 1 («¿Qué prendas van a llevar bordado?», selección múltiple).
+ * Se quitó: el estudio abre directo en «¿Dónde va el bordado?» sobre la
+ * prenda con la que se llegó, o la primera marcada, o la primera del pedido.
+ * La marca sigue siendo UNA sola, la «lleva bordado» del carrito y del cierre
+ * (`marcarBordado` en `pedido-erp.tsx`); cuáles más reciben el bordado se
+ * decide en el cierre (`pagar()` en `routes/index.tsx`). */
 
 const PEDIDO = [
   { sku: "CAVSML0F4301C", piezas: 1, nombre: /CAMISA DE VESTIR/i },
@@ -25,67 +26,51 @@ test.beforeEach(() => {
   test.slow();
 });
 
-test("se marcan 2 de 3 prendas y la primera marcada es la que se ve", async ({ page }) => {
+test("el estudio no pregunta qué prendas: abre en la prenda con la que se llegó", async ({
+  page,
+}) => {
   await clienteNuevo(page, "CLIENTE VARIAS PRENDAS");
   for (const p of PEDIDO) await alCarrito(page, p.sku, p.piezas);
 
+  /* Sin ninguna marcada, «Personalizar el bordado» abre en la PRIMERA del
+   * pedido, y abre directo en «¿Dónde va el bordado?». */
   await page.getByRole("button", { name: /Ver carrito y continuar/i }).click();
   await page
     .getByRole("dialog", { name: "Carrito del pedido" })
     .getByRole("button", { name: /Personalizar el bordado/i })
     .click();
   await expect(page.getByRole("heading", { name: /personaliza el bordado/i })).toBeVisible();
-  const paso1 = page.getByTestId("paso-1");
-  await expect(paso1).toHaveAttribute("data-estado", "abierto");
-  await capturar(page, "1-primera-pregunta");
+  await pasarPrendas(page);
+  await expect(page.getByTestId("prenda-activa")).toHaveAttribute(
+    "data-descripcion",
+    PEDIDO[0].nombre,
+  );
+  /* Ni tarjetas de prendas ni «Seguir»: la prenda grande ya está a la vista. */
+  await expect(page.getByTestId("prenda-a-bordar")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Seguir", exact: true })).toHaveCount(0);
+  await capturar(page, "1-estudio-directo");
 
-  await expect(page.getByText("¿Qué prendas van a llevar bordado?")).toBeVisible();
-  const marca = (n: RegExp) =>
-    page.getByTestId("prenda-a-bordar").filter({ hasText: n }).getByRole("button").first();
+  /* Se marca la BATA en el carrito: el estudio abre EN la bata, la prenda con
+   * la que se llegó, sin preguntar nada antes. */
+  await marcarDesdeElCarrito(page, PEDIDO[1].nombre);
+  await pasarPrendas(page);
+  await capturar(page, "2-en-la-bata");
 
-  /* Ninguna nace marcada: la pregunta no se contesta sola. */
-  for (const p of PEDIDO) await expect(marca(p.nombre)).toHaveAttribute("aria-pressed", "false");
-  await expect(page.getByRole("button", { name: "Seguir", exact: true })).toBeDisabled();
-
-  /* Se marca la BATA primero y luego el pantalón: la activa es la bata. */
-  await marca(PEDIDO[1].nombre).click();
-  await marca(PEDIDO[2].nombre).click();
-  await expect(marca(PEDIDO[1].nombre)).toHaveAttribute("aria-pressed", "true");
-  await expect(marca(PEDIDO[2].nombre)).toHaveAttribute("aria-pressed", "true");
-  await expect(marca(PEDIDO[0].nombre)).toHaveAttribute("aria-pressed", "false");
+  /* Y «Personalizar el bordado» del carrito, con la bata marcada sin bordado,
+   * vuelve a la bata (la primera marcada que falta), no a la primera del
+   * pedido. */
+  await page.getByTitle("Ver lo que llevas en el carrito").click();
+  const hoja = page.getByRole("dialog", { name: "Carrito del pedido" });
+  await expect(
+    hoja.getByRole("radiogroup", { name: PEDIDO[1].nombre }).getByRole("radio", {
+      name: "Lleva bordado",
+    }),
+  ).toHaveAttribute("aria-checked", "true");
+  await hoja.getByRole("button", { name: /Personalizar el bordado/i }).click();
+  await pasarPrendas(page);
   await expect(page.getByTestId("prenda-activa")).toHaveAttribute(
     "data-descripcion",
     PEDIDO[1].nombre,
   );
-  await capturar(page, "2-dos-marcadas");
-
-  /* Desmarcar la activa pasa a la siguiente marcada; volver a marcarla la
-   * pone al final de la fila. */
-  await marca(PEDIDO[1].nombre).click();
-  await expect(page.getByTestId("prenda-activa")).toHaveAttribute(
-    "data-descripcion",
-    PEDIDO[2].nombre,
-  );
-  await marca(PEDIDO[1].nombre).click();
-  await expect(page.getByTestId("prenda-activa")).toHaveAttribute(
-    "data-descripcion",
-    PEDIDO[2].nombre,
-  );
-
-  await page.getByRole("button", { name: "Seguir", exact: true }).click();
-  await expect(paso1).toHaveAttribute("data-estado", "hecho");
-  await expect(page.getByTestId("paso-2")).toHaveAttribute("data-estado", "abierto");
-  await expect(page.getByTestId("prenda-activa")).toHaveAttribute(
-    "data-descripcion",
-    PEDIDO[2].nombre,
-  );
-  await capturar(page, "3-paso-2-abierto");
-
-  /* La marca es la del pedido: el carrito dice lo mismo. */
-  await page.getByTitle("Ver lo que llevas en el carrito").click();
-  await expect(
-    page
-      .getByRole("dialog", { name: "Carrito del pedido" })
-      .getByRole("radio", { name: "Lleva bordado", checked: true }),
-  ).toHaveCount(2);
+  await capturar(page, "3-de-vuelta-en-la-bata");
 });

@@ -1,7 +1,7 @@
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { clienteNuevo, alCarrito } from "./entrar";
+import { clienteNuevo, alCarrito, marcarDesdeElCarrito, pasarPrendas } from "./entrar";
 
 /* ═══════════════════════════════════════════════════════════════════════════
  * EL PEDIDO DE TRES FAMILIAS · el que «truena y no continúa»
@@ -52,35 +52,16 @@ function escucharLaConsola(page: Page) {
 
 /** Cliente nuevo, sin tocar la base real: el pedido es lo que se está probando. */
 
-/** Elige una prenda del pedido en el paso 1 de la entrevista y le pone un
- *  texto bordado en el pecho izquierdo. Es el recorrido que se reportó roto. */
+/** Lleva el estudio a una prenda del pedido y le pone un texto bordado en el
+ *  pecho izquierdo. Es el recorrido que se reportó roto. */
 async function bordarLaPrenda(page: Page, nombre: RegExp, texto: string) {
-  const paso1 = page.getByTestId("paso-1");
-  if ((await paso1.getAttribute("data-estado")) === "hecho") await paso1.click();
-
-  /* «¿QUÉ PRENDAS VAN A LLEVAR BORDADO?» es de selección múltiple: tocar la
-   * prenda la MARCA; la primera marcada es la que se ve, y «Bordar esta» cambia
-   * a otra marcada. Cualquiera de los dos caminos contesta el paso 1. */
-  const tarjeta = page.getByTestId("prenda-a-bordar").filter({ hasText: nombre });
-  const conmutar = tarjeta.getByRole("button").first();
-  /* El paso reabierto se pinta después del toque: se espera a la tarjeta
-   * antes de leer su estado, o se lee la pantalla de antes. */
-  await expect(conmutar).toBeVisible();
-  if ((await conmutar.getAttribute("aria-pressed")) !== "true") {
-    await conmutar.click();
-    await expect(conmutar).toHaveAttribute("aria-pressed", "true");
-  }
-  const bordarEsta = tarjeta.getByRole("button", { name: "Bordar esta" });
-  const activa = /viéndola/.test(await tarjeta.innerText());
-  if (!activa) await bordarEsta.click();
-  if ((await paso1.getAttribute("data-estado")) !== "hecho")
-    await page.getByRole("button", { name: "Seguir", exact: true }).click();
-
-  /* ELEGIR LA PRENDA CONTESTA EL PASO 1. Si la entrevista se queda aquí, no hay
-   * manera de llegar a «¿en qué parte va?»: el paso 2 pendiente es un renglón
-   * de adorno, no un botón. Ese es el callejón que se reportó. */
-  await expect(paso1).toHaveAttribute("data-estado", "hecho");
-  await expect(page.getByTestId("paso-2")).toHaveAttribute("data-estado", "abierto");
+  /* SIN PASO 1 (v39). Antes se elegía la prenda en «¿Qué prendas van a llevar
+   * bordado?»; ahora se marca «Lleva bordado» en su renglón del carrito y el
+   * estudio abre en ella. Lo que se reportó —un callejón antes de «¿en qué
+   * parte va?»— se sigue afirmando: el estudio tiene que llegar a
+   * «¿Dónde va el bordado?» abierto, en ESA prenda. */
+  await marcarDesdeElCarrito(page, nombre);
+  await pasarPrendas(page);
 
   /* LAS TRES TIENEN POSICIONES EN EL ERP desde el primer volcado real
    * (7f0a555: 5 782 posiciones de pvuPosicionPrenda). Antes ninguna las tenía y
@@ -88,9 +69,9 @@ async function bordarLaPrenda(page: Page, nombre: RegExp, texto: string) {
    * de una prenda que de verdad no tiene posiciones lo fija recepcion-logo. */
   await expect(page.getByTestId("prenda-sin-posiciones")).toHaveCount(0);
 
-  await page.getByTestId("parte-Pecho-izquierdo").click();
-
-  await page.getByTestId("continuar-posiciones").click();
+  const parte = page.getByTestId("parte-Pecho-izquierdo");
+  /* Tocar una parte encendida la apaga: solo se enciende si no lo está. */
+  if ((await parte.getAttribute("aria-checked")) !== "true") await parte.click();
   await page.getByRole("button", { name: "Un texto" }).click();
   await page.getByLabel("Texto que va bordado").fill(texto);
 }
@@ -114,7 +95,7 @@ test("un pedido de tres familias llega al bordado y lo termina", async ({ page }
 
   /* ── AL BORDADO ────────────────────────────────────────────────────────── */
   /* El avance del catálogo es el carrito; desde ahí se abre el estudio. Sin
-   * prendas marcadas, el estudio pregunta cuál se borda. */
+   * prendas marcadas, abre en la primera del pedido. */
   await page.getByRole("button", { name: /Ver carrito y continuar/i }).click();
   await page
     .getByRole("dialog", { name: "Carrito del pedido" })
@@ -123,8 +104,9 @@ test("un pedido de tres familias llega al bordado y lo termina", async ({ page }
   await expect(page.getByRole("heading", { name: /personaliza el bordado/i })).toBeVisible();
   await capturar(page, info, "2-el-estudio-abierto-con-tres-prendas");
 
-  /* CON TRES PRENDAS, LA ENTREVISTA ABRE PREGUNTANDO CUÁL SE BORDA. */
-  await expect(page.getByTestId("paso-1")).toHaveAttribute("data-estado", "abierto");
+  /* CON TRES PRENDAS YA NO PREGUNTA CUÁL SE BORDA (v39): abre directo en
+   * «¿Dónde va el bordado?». */
+  await pasarPrendas(page);
 
   /* ── SE BORDA CADA UNA, que es lo que se reportó ───────────────────────── */
   await bordarLaPrenda(page, /CAMISA DE VESTIR/i, "UNITAM");

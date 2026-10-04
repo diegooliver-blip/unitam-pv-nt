@@ -1,9 +1,9 @@
 import { useState } from "react";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import { fotoDe } from "@/lib/fotos";
-import { POSICIONES_PREVIA } from "@/lib/bordado";
+import { posicionesMarcadas, vistaDeLaPosicion } from "@/lib/mapa-de-posiciones";
 import { bordadosDe, bordadosDeRenglon, usePedido, type Eleccion } from "@/lib/pedido-erp";
-import { VISTAS_ORDEN, vistaDePosicion } from "./vistas";
+import { VISTAS_ORDEN } from "./vistas";
 import { BordadoCompuesto } from "./BordadoCompuesto";
 import { LupaDelBordado } from "./LupaDelBordado";
 
@@ -28,7 +28,7 @@ export function Modelado({
   const [zoom, setZoom] = useState<{
     foto: ReturnType<typeof fotoDe>;
     vista: string;
-    renglon: { elecciones: Record<string, Eleccion> };
+    renglon: { elecciones: Record<string, Eleccion>; sku?: string };
   } | null>(null);
 
   return (
@@ -47,10 +47,8 @@ export function Modelado({
          * prenda que solo lleva logotipo al pecho no informa: obliga a mirar
          * cuatro fotos para encontrar la que importa, y en mostrador eso es
          * tiempo del cliente. */
-        const vistasDelRenglon = (r: { elecciones: Record<string, Eleccion> }) => {
-          const conAlgo = POSICIONES_PREVIA.filter((pos) => r.elecciones[pos.clave]).map((pos) =>
-            vistaDePosicion(pos.nombre),
-          );
+        const vistasDelRenglon = (r: { elecciones: Record<string, Eleccion>; sku?: string }) => {
+          const conAlgo = posicionesMarcadas(r.elecciones, r.sku).map(vistaDeLaPosicion);
           const hay = new Set(conAlgo);
           const posibles =
             foto && foto.vistas.length > 0

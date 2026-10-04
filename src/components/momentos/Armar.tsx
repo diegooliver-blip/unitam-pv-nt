@@ -96,6 +96,9 @@ export function Armar({
    * esto, capturar un nombre sin clave posible salta derecho al catálogo y la
    * clave nunca se pregunta. */
   const [clienteListo, setClienteListo] = useState(modo !== "nuevo");
+  /* El bloque de cliente se abrió con la flecha (o con «atrás» del catálogo):
+   * el alta abre su último turno en vez de darse por lista y rebotar. */
+  const [clientePorAtras, setClientePorAtras] = useState(false);
 
   const estado = { encabezado, partidas, totales, entrega, opciones, firma, pagos };
   const huecos = huecosDe(estado, "armar");
@@ -121,6 +124,7 @@ export function Armar({
     puede: () => ANTERIOR[bloque] !== undefined,
     volver: () => {
       const previo = ANTERIOR[bloque];
+      if (previo === "cliente") setClientePorAtras(true);
       if (previo) setAbiertoAMano(previo);
     },
   });
@@ -142,7 +146,9 @@ export function Armar({
 
   const taller = enFicha ? (
     <BloqueCliente
+      desdeAtras={clientePorAtras}
       onListo={() => {
+        setClientePorAtras(false);
         setClienteListo(true);
         /* A null, no a "prendas": el siguiente bloque lo vuelve a decidir la
          * ficha (`vivo`), igual que todos los demás. */
@@ -158,7 +164,10 @@ export function Armar({
         setAbiertoAMano("bordado");
       }}
       onVerCarrito={onVerCarrito}
-      onAtras={() => setAbiertoAMano("cliente")}
+      onAtras={() => {
+        setClientePorAtras(true);
+        setAbiertoAMano("cliente");
+      }}
     />
   ) : (
     <>

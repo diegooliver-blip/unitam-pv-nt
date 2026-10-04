@@ -13,11 +13,13 @@ import {
   porVerificar,
 } from "@/lib/bordado-para-todas";
 import { bordadosSinGenerar } from "@/lib/cierre";
+import { bordadosDeRenglon } from "@/lib/calculo";
 import { Paso0Bienvenida } from "@/components/flujo/Paso0Bienvenida";
-import { ProveedorAtras, useRegistroAtras } from "@/lib/atras";
+import { ProveedorAtras, useAtrasDelNavegador, useRegistroAtras } from "@/lib/atras";
+import { leerBorrador } from "@/lib/borrador";
+import { ConfirmarAccion } from "@/components/ConfirmarAccion";
 import { Escena, HiloDelPedido, TelaViva, type PasoDelHilo } from "@/components/tela";
 import { useDireccion } from "@/components/tela/useDireccion";
-import { SobreLaPantalla } from "@/components/SobreLaPantalla";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -67,6 +69,7 @@ function Flujo() {
     folio,
     reiniciar,
     borrador,
+    retomarBorrador,
     descartarBorrador,
     aplicarBordadoATodas,
   } = usePedido();
@@ -81,6 +84,10 @@ function Flujo() {
   const suc = SUCURSALES.find((s) => s.clave === encabezado.sucursal);
 
   const hayCaptura = encabezado.cliente.trim().length > 0 || partidas.length > 0;
+  const numBordados = partidas.reduce(
+    (n, p) => n + p.renglones.reduce((m, r) => m + bordadosDeRenglon(r).length, 0),
+    0,
+  );
 
   /** Todo cambio de momento pasa por aqui. */
   function irA(m: Momento | null) {
@@ -158,7 +165,75 @@ function Flujo() {
    * deshacer adentro. Cada pantalla con pasos propios —los bloques de armar,
    * la entrevista del bordado, el modelado— dice cómo retroceder en los suyos,
    * y la flecha usa el más profundo que pueda. Ver `src/lib/atras.tsx`. */
-  const atras = useRegistroAtras(() => irA(momento === "cerrar" ? "armar" : null));
+  const atras = useRegistroAtras(() => (momento === "cerrar" ? volverDelCierre() : irA(null)));
+
+  /* DEL CIERRE SE REGRESA AL PASO DE ANTES, NO AL CATÁLOGO. Volver a "armar"
+   * a secas remontaba `Armar`, que deriva su bloque de la ficha —y la ficha
+   * nunca sugiere el bordado—: atrás desde la entrega saltaba el estudio y
+   * caía en prendas. Si el pedido lleva bordado, el paso inmediato anterior
+   * es el estudio; si no, el catálogo. */
+  function volverDelCierre() {
+    const previo = tieneBordado(partidas, opciones) ? "bordado" : "prendas";
+    setAbrirEnArmar((a) => ({ bloque: previo, n: (a?.n ?? 0) + 1 }));
+    irA("armar");
+  }
+
+  /* EL BOTÓN ATRÁS DEL NAVEGADOR ES LA MISMA FLECHA. Sin esto el historial
+   * real solo tenía "/": el atrás de la tablet SALÍA de la app, al volver
+   * cargaba la bienvenida ofreciendo el borrador y se sentía como haber
+   * perdido todo. Ver `useAtrasDelNavegador` en `src/lib/atras.tsx`. */
+  useAtrasDelNavegador(() => {
+    /* Con folio la flecha está apagada: el pedido ya se levantó. */
+    if (!folio) atras.volver();
+  });
+
+  /* UNA RECARGA NO MANDA A LA BIENVENIDA. El pedido ya se guardaba como
+   * borrador, pero el LUGAR no: tras un refresh a media captura había que
+   * retomar y volver a caminar hasta donde se estaba. Ahora el lugar se
+   * guarda en `sessionStorage` —vive lo que vive la pestaña, no más— y, si
+   * hay borrador y lugar de ESTA pestaña, se retoma solo. En una pestaña
+   * nueva no hay lugar guardado y el borrador se OFRECE, como siempre: el
+   * cliente de enfrente puede ser otro. */
+  const lugarPendiente = useRef<LugarDelFlujo | null | undefined>(undefined);
+  useEffect(() => {
+    const lugar = leerLugar();
+    if (!lugar || lugar.momento === null) {
+      lugarPendiente.current = null;
+      return;
+    }
+    if (leerBorrador()) {
+      /* El borrador lo carga el proveedor en SU efecto, que corre después de
+       * este (los efectos van de hijo a padre). Se espera a verlo ofrecido. */
+      lugarPendiente.current = lugar;
+      return;
+    }
+    lugarPendiente.current = null;
+    abrirLugar(lugar);
+    // Solo al montar.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  useEffect(() => {
+    const lugar = lugarPendiente.current;
+    if (!lugar || !borrador) return;
+    lugarPendiente.current = null;
+    retomarBorrador();
+    abrirLugar(lugar);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [borrador]);
+  useEffect(() => {
+    /* Mientras se espera el borrador no se escribe: se pisaría el lugar que
+     * se está por recuperar con la bienvenida de este primer render. */
+    if (lugarPendiente.current !== null) return;
+    guardarLugar(folio ? null : { momento, modo, bloque });
+  }, [momento, modo, bloque, folio]);
+
+  function abrirLugar(lugar: LugarDelFlujo) {
+    setModo(lugar.modo);
+    if (lugar.momento === "armar") {
+      setAbrirEnArmar((a) => ({ bloque: lugar.bloque, n: (a?.n ?? 0) + 1 }));
+    }
+    irA(lugar.momento);
+  }
 
   /* EL HILO LLEVA AL PASO de cada etiqueta con los mismos caminos de
    * siempre: cliente y prendas abren ese bloque de armar; bordado va por
@@ -241,7 +316,7 @@ function Flujo() {
               />
             ) : (
               <Cerrar
-                onAtras={() => irA("armar")}
+                onAtras={volverDelCierre}
                 onSiguienteCliente={volverAlInicio}
                 onIrBordado={irABordar}
               />
@@ -250,43 +325,25 @@ function Flujo() {
         </main>
 
         {confirmando && (
-          <SobreLaPantalla>
-            <div
-              className="armazon-modal"
-              role="dialog"
-              aria-modal="true"
-              aria-labelledby="empezar-de-nuevo"
-            >
-              <div className="armazon-modal__hoja tela-tarjeta">
-                <h2 id="empezar-de-nuevo" className="armazon-modal__pregunta">
-                  ¿Empezar un pedido nuevo?
-                </h2>
-                <p className="armazon-modal__texto">
-                  Se pierde lo capturado
-                  {partidas.length > 0 &&
-                    `: ${totales.prendas} piezas en ${partidas.length} partida${partidas.length > 1 ? "s" : ""}`}
-                  .
-                </p>
-                <div className="armazon-modal__botones">
-                  <button
-                    type="button"
-                    onClick={() => setConfirmando(false)}
-                    className="tela-boton-hilo"
-                    data-variante="suave"
-                  >
-                    Seguir aquí
-                  </button>
-                  <button
-                    type="button"
-                    onClick={volverAlInicio}
-                    className="tela-boton-hilo armazon-modal__perder"
-                  >
-                    Empezar de nuevo
-                  </button>
-                </div>
-              </div>
-            </div>
-          </SobreLaPantalla>
+          /* El título dice qué se pierde, contado: «¿Estás seguro?» no deja
+           * decidir sin leer el resto. El foco entra en «Seguir aquí». */
+          <ConfirmarAccion
+            titulo={`¿Descartar el pedido?${
+              partidas.length > 0
+                ? ` Se perderán ${partidas.length} prenda${partidas.length > 1 ? "s" : ""}${
+                    numBordados > 0 ? ` y ${numBordados} bordado${numBordados > 1 ? "s" : ""}` : ""
+                  }`
+                : " Se pierde lo capturado del cliente"
+            }`}
+            detalle={
+              partidas.length > 0
+                ? `${totales.prendas} piezas en total. El borrador de la tablet también se borra.`
+                : "El borrador de la tablet también se borra."
+            }
+            destruir="Descartar pedido"
+            onCancelar={() => setConfirmando(false)}
+            onConfirmar={volverAlInicio}
+          />
         )}
 
         {/* El pie, cosido: lo que el servidor va a usar para calcular. */}
@@ -307,4 +364,39 @@ function Flujo() {
       </div>
     </ProveedorAtras>
   );
+}
+
+/* ── El lugar del flujo, por pestaña ─────────────────────────────────────── */
+
+type LugarDelFlujo = {
+  momento: Momento | null;
+  modo: "registrado" | "nuevo" | null;
+  bloque: "cliente" | "prendas" | "bordado";
+};
+
+const LLAVE_LUGAR = "unitam:lugar";
+
+function leerLugar(): LugarDelFlujo | null {
+  try {
+    const crudo = window.sessionStorage.getItem(LLAVE_LUGAR);
+    if (!crudo) return null;
+    const l = JSON.parse(crudo) as Partial<LugarDelFlujo>;
+    const momento = l.momento === "armar" || l.momento === "cerrar" ? l.momento : null;
+    const modo = l.modo === "registrado" || l.modo === "nuevo" ? l.modo : null;
+    const bloque =
+      l.bloque === "prendas" || l.bloque === "bordado" ? l.bloque : ("cliente" as const);
+    return { momento, modo, bloque };
+  } catch {
+    /* Sin storage (modo privado, bloqueado): no hay lugar que recuperar. */
+    return null;
+  }
+}
+
+function guardarLugar(l: LugarDelFlujo | null): void {
+  try {
+    if (!l || l.momento === null) window.sessionStorage.removeItem(LLAVE_LUGAR);
+    else window.sessionStorage.setItem(LLAVE_LUGAR, JSON.stringify(l));
+  } catch {
+    /* Sin storage la recarga vuelve a ofrecer el borrador: lo de siempre. */
+  }
 }

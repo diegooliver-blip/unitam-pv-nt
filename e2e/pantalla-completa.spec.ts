@@ -36,7 +36,6 @@ test("el ajuste del bordado pasa dentro del formulario, sin tapar el pedido", as
    * posición no hay `Eleccion`, así que la pregunta «¿qué va?» no se pinta y no
    * existe el campo de archivo. */
   await page.getByTestId("parte-Pecho-izquierdo").click();
-  await page.getByTestId("continuar-posiciones").click();
   await expect(page.getByTestId("de-donde-sale")).toBeVisible();
 
   const png = await page.evaluate(() => {

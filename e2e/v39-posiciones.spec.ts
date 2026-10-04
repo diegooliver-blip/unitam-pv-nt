@@ -1,0 +1,97 @@
+import { expect, test, type Page } from "@playwright/test";
+import { abrirTalla, clienteNuevo } from "./entrar";
+
+/* v39 · CADA POSICIÓN SE APLICA, Y SE VE.
+ *
+ * La regresión que esto vigila (H5/H6): las partes del catálogo del ERP
+ * —cuello, parte baja, costado, puño— se guardaban en el pedido pero ninguna
+ * pieza que dibuja las sabía resolver, así que la prenda caía al pecho y el
+ * cuello «no se aplicaba». Ahora todo pasa por `mapa-de-posiciones.ts`.
+ *
+ * Aquí se enciende CADA parte que ofrece un polo (el que el catálogo de
+ * posiciones del ERP cubre), y de cada una se afirma:
+ *   · su interruptor queda encendido,
+ *   · la prenda la enseña: cambia a la vista que le toca y la marca está ahí,
+ *   · el pedido la guardó (el borrador lleva su clave en las elecciones).
+ * Y al final, apagar una la quita del pedido y de la prenda. */
+
+test.beforeEach(() => {
+  test.slow();
+});
+
+/** Las claves de posición que el borrador guardó en la primera partida. */
+async function clavesEnElPedido(page: Page): Promise<string[]> {
+  return page.evaluate(() => {
+    const b = JSON.parse(localStorage.getItem("unitam:borrador") ?? "null") as {
+      partidas: { renglones: { elecciones: Record<string, unknown> }[] }[];
+    } | null;
+    const r = b?.partidas[0]?.renglones[0];
+    return r ? Object.keys(r.elecciones) : [];
+  });
+}
+
+test("cada posición, de las de siempre y de las del catálogo, se aplica y se ve", async ({
+  page,
+}) => {
+  await clienteNuevo(page, "CLIENTE POSICIONES");
+  await page.getByPlaceholder(/Buscar: playera, polo/i).fill("POLO UNITAM");
+  await page.locator("img[src*='/prendas/']").first().click();
+  await (await abrirTalla(page)).fill("1");
+  await page.getByRole("button", { name: "Personalizar", exact: true }).click();
+  await expect(page.getByRole("heading", { name: /personaliza el bordado/i })).toBeVisible();
+
+  /* Sin la pregunta «¿en cuál vas a bordar?»: directo a dónde va. */
+  await expect(page.getByText("¿Qué prendas van a llevar bordado?")).toHaveCount(0);
+  await expect(page.getByTestId("paso-2")).toHaveAttribute("data-estado", "abierto");
+  await page.getByTestId("mas-partes").click();
+
+  const interruptores = page.getByTestId("paso-2").getByRole("switch");
+  const nombres = (await interruptores.allInnerTexts()).map((t) => t.split("\n")[0]!.trim());
+  /* Las cinco de siempre y, del catálogo del polo, los dos lados del cuello. */
+  for (const n of ["Pecho izquierdo", "Espalda", "Manga", "Cuello izquierdo", "Cuello derecho"]) {
+    expect(nombres).toContain(n);
+  }
+
+  const aplicadas: string[] = [];
+  for (const nombre of nombres) {
+    const sw = page.getByTestId(`parte-${nombre.replace(/\s+/g, "-")}`);
+    await sw.click();
+    await expect(sw).toHaveAttribute("aria-checked", "true");
+    aplicadas.push(nombre);
+
+    /* La prenda la enseña: la marca enfocada es ESA posición… */
+    const marca = page.getByTestId("posicion-enfocada-en-la-prenda");
+    await expect(marca).toHaveAttribute("data-posicion", nombre);
+    await expect(marca).toBeVisible();
+    /* …y la etiqueta de la vista la nombra (cambió sola a su vista). */
+    await expect(page.getByTestId("etiqueta-de-la-vista")).toContainText(nombre);
+
+    /* El pedido la guardó, junto con todas las anteriores. */
+    await expect.poll(async () => (await clavesEnElPedido(page)).length).toBe(aplicadas.length);
+  }
+
+  /* Apagar una la quita del pedido y de la prenda. */
+  const espalda = page.getByTestId("parte-Espalda");
+  await espalda.click();
+  await expect(espalda).toHaveAttribute("aria-checked", "false");
+  await expect.poll(async () => (await clavesEnElPedido(page)).length).toBe(aplicadas.length - 1);
+  await expect(page.locator('[data-posicion="Espalda"].prenda-marca')).toHaveCount(0);
+});
+
+test("el cuello acerca la prenda y señala «Logo aquí»", async ({ page }) => {
+  await clienteNuevo(page, "CLIENTE CUELLO");
+  await page.getByPlaceholder(/Buscar: playera, polo/i).fill("POLO UNITAM");
+  await page.locator("img[src*='/prendas/']").first().click();
+  await (await abrirTalla(page)).fill("1");
+  await page.getByRole("button", { name: "Personalizar", exact: true }).click();
+
+  const lente = page.locator(".prenda-lente");
+  await expect(lente).not.toHaveAttribute("data-acercada", "si");
+  await page.getByTestId("parte-Cuello-izquierdo").click();
+  await expect(lente).toHaveAttribute("data-acercada", "si");
+  await expect(page.locator(".prenda-pin").first()).toContainText("Logo aquí");
+
+  /* Al apagarlo, la prenda vuelve a la vista entera. */
+  await page.getByTestId("parte-Cuello-izquierdo").click();
+  await expect(lente).not.toHaveAttribute("data-acercada", "si");
+});

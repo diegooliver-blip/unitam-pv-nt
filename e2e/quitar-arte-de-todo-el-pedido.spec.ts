@@ -18,7 +18,15 @@ const carrito = (page: Page) => page.getByRole("dialog", { name: "Carrito del pe
 /* La placa de 240×180 de siempre, con figura adentro (`logo-de-prueba.ts`):
  * un rectángulo liso lo rechaza la compuerta «¿hay logo?». */
 async function png(page: Page) {
-  return pngDeLogo(page, { ancho: 600, alto: 600, x: 180, y: 200, w: 240, h: 180, color: "#c0392b" });
+  return pngDeLogo(page, {
+    ancho: 600,
+    alto: 600,
+    x: 180,
+    y: 200,
+    w: 240,
+    h: 180,
+    color: "#c0392b",
+  });
 }
 
 test("quitar el arte lo quita de las dos prendas y no vuelve al pagar", async ({ page }) => {
@@ -27,16 +35,11 @@ test("quitar el arte lo quita de las dos prendas y no vuelve al pagar", async ({
   await clienteNuevo(page, "CLIENTE QUITAR ARTE");
   for (const sku of PEDIDO) await alCarrito(page, sku);
 
-  /* Las dos marcadas; arte del cliente en la primera. */
+  /* Arte del cliente en la primera. El estudio ya no pregunta qué prendas
+   * (v39): abre directo en la que se marcó. */
   await page.getByRole("button", { name: /Ver carrito y continuar/i }).click();
   await carrito(page).getByRole("radio", { name: "Lleva bordado" }).nth(0).click();
-  const paso1 = page.getByTestId("paso-1");
-  await expect(paso1).toHaveAttribute("data-estado", "abierto");
-  const tarjetas = page.getByTestId("prenda-a-bordar").locator("button[aria-pressed]");
-  await tarjetas.nth(1).click();
-  await paso1.getByRole("button", { name: "Seguir", exact: true }).click();
   await page.getByTestId("parte-Pecho-izquierdo").click();
-  await page.getByTestId("continuar-posiciones").click();
   const arte = await png(page);
   await page.setInputFiles('[data-testid="de-donde-sale"] input[type="file"]', {
     name: "arte.png",
@@ -50,15 +53,18 @@ test("quitar el arte lo quita de las dos prendas y no vuelve al pagar", async ({
     timeout: 30_000,
   });
 
-  /* Al cierre: el arte pasa también a la segunda camisa. */
-  await page.getByRole("button", { name: /Ver desglose y firmar/i }).click();
+  /* La segunda se marca en el carrito y «Pagar ahora» la llena con el mismo
+   * arte (`pagar` copia a las marcadas vacías): el arte pasa también a la
+   * segunda camisa. */
+  await page.getByTitle("Ver lo que llevas en el carrito").click();
+  await carrito(page).getByRole("radio", { name: "Lleva bordado" }).nth(1).click();
+  await expect(carrito(page)).toBeVisible();
+  await carrito(page).getByRole("button", { name: "Pagar ahora" }).click();
   await expect(page.getByRole("heading", { name: "Revisa tu bordado y cierra" })).toBeVisible();
   await expect(page.getByTestId("muestras-en-tela")).toHaveCount(2);
 
   /* Se vuelve a la primera y se quita el arte. */
   await page.getByRole("button", { name: "Editar bordado" }).first().click();
-  if ((await paso1.getAttribute("data-estado")) === "abierto")
-    await paso1.getByRole("button", { name: "Seguir", exact: true }).click();
   const paso3 = page.getByTestId("paso-3");
   if ((await paso3.getAttribute("data-estado")) !== "abierto") await paso3.click();
   await page

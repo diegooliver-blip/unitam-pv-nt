@@ -108,3 +108,55 @@ export function useNivelAtras(nivel: NivelAtras): void {
   ref.current = nivel;
   useEffect(() => api?.registrar(ref), [api]);
 }
+
+/* EL ATRÁS DEL NAVEGADOR, REENVIADO A LA FLECHA.
+ *
+ * Había DOS atrás y no se hablaban. La flecha del encabezado retrocedía un
+ * paso con los niveles de arriba; el botón atrás de la tablet usaba el
+ * historial real, que solo tenía "/", y SALÍA de la app. Al volver, la página
+ * recargaba en la bienvenida ofreciendo el borrador —y el proceso del arte no
+ * viaja en el borrador—: «regresó al inicio y perdí la personalización».
+ *
+ * Una sola fuente de verdad: el ESTADO DEL FLUJO. El historial no guarda
+ * pasos; tiene una sola entrada centinela encima de la de "/". Cuando el
+ * navegador la saca (popstate), se pide `volver()` —lo mismo que la flecha—
+ * y se vuelve a poner. Así el atrás del navegador nunca sale de la app, ni en
+ * la bienvenida, donde el fondo no hace nada.
+ *
+ * La centinela copia el estado del router (su llave y su índice + 1): TanStack
+ * calcula con ese índice si el pop fue atrás o adelante, y con la misma ruta
+ * no cambia de pantalla. Solo la monta el flujo de "/": /logotipo, /subir y
+ * /datos no la conocen. Al salir por el router, el listener se va con el
+ * componente; al regresar, la centinela ya está y no se apila otra. */
+const CENTINELA = "__unitamAtras";
+const INDICE = "__TSR_index";
+
+export function useAtrasDelNavegador(volver: () => void): void {
+  const volverRef = useRef(volver);
+  volverRef.current = volver;
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const h = window.history;
+    function ponerCentinela() {
+      const estado = (h.state ?? {}) as Record<string, unknown>;
+      if (estado[CENTINELA]) return;
+      const indice = typeof estado[INDICE] === "number" ? estado[INDICE] : 0;
+      try {
+        h.pushState({ ...estado, [INDICE]: indice + 1, [CENTINELA]: true }, "");
+      } catch {
+        /* Un navegador que no deja escribir el historial: queda solo la flecha. */
+      }
+    }
+    function alPop() {
+      const estado = (h.state ?? {}) as Record<string, unknown>;
+      /* Adelante hacia la centinela no es un paso del flujo. */
+      if (estado[CENTINELA]) return;
+      volverRef.current();
+      ponerCentinela();
+    }
+    ponerCentinela();
+    window.addEventListener("popstate", alPop);
+    return () => window.removeEventListener("popstate", alPop);
+  }, []);
+}

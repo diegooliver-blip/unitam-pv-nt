@@ -60,7 +60,6 @@ async function pedidoConBordado(page: Page, piezas = "25") {
 
   await page.getByTestId("parte-Pecho-izquierdo").click();
 
-  await page.getByTestId("continuar-posiciones").click();
   await expect(page.getByTestId("de-donde-sale")).toBeVisible();
 
   const png = await artePng(page);

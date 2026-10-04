@@ -1,7 +1,7 @@
 import { PRENDAS } from "@/lib/catalogo-oficial";
 import { bordadosDeRenglon, type Eleccion, type Partida } from "@/lib/calculo";
 import { nombreDeFamilia, normalizarClase, posicionesQueNoCaben } from "@/lib/erp/familia";
-import { POSICIONES_PREVIA } from "@/lib/bordado";
+import { nombreDePosicion } from "@/lib/mapa-de-posiciones";
 import { posicionesDeLaPrenda } from "@/lib/posiciones-de-la-prenda";
 import { cambioLoQueSeVio } from "@/lib/evidencia-preview";
 
@@ -147,8 +147,7 @@ export function origenDelBordado(partidas: readonly Partida[]): Partida | null {
   return partidas.find((p) => llevaBordado(p) && tieneBordadoDefinido(p)) ?? null;
 }
 
-const nombrePos = (clave: string): string =>
-  POSICIONES_PREVIA.find((p) => p.clave === clave)?.nombre ?? clave;
+const nombrePos = (clave: string): string => nombreDePosicion(clave);
 
 export type RepartoPorFamilia = {
   familia: FamiliaDeBordado;

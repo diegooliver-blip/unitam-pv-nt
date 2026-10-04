@@ -40,12 +40,16 @@ test("tres posiciones, un tamaño cada una, el mismo logotipo y todas en sus vis
   await page.getByTestId("parte-Pecho-izquierdo").click();
   await page.getByTestId("parte-Espalda").click();
   await page.getByTestId("parte-Manga").click();
-  await page.getByTestId("parte-Pecho-izquierdo").click();
+  /* Tocar una parte encendida la APAGA (v39): para volver el foco al pecho
+   * está su «Editar». */
+  await page.getByRole("button", { name: "Editar Pecho izquierdo" }).click();
+  for (const parte of ["Pecho-izquierdo", "Espalda", "Manga"])
+    await expect(page.getByTestId(`parte-${parte}`)).toHaveAttribute("aria-checked", "true");
   const panel = page.getByTestId("posiciones-del-bordado");
   await expect(panel).toBeVisible();
   await expect(panel.locator("li")).toHaveCount(3);
-  await expect(page.getByTestId("continuar-posiciones")).toContainText("las 3 posiciones");
-  await page.getByTestId("continuar-posiciones").click();
+  /* Sin «Listo, ¿qué va en…?»: la pregunta del enfocado se abre sola. */
+  await expect(page.getByTestId("paso-3")).toContainText("¿Qué va en pecho izquierdo?");
 
   /* ── UN LOGOTIPO DEL ÍNDICE en el pecho ──────────────────────────────── */
   await page.getByTestId("ver-indice").click();
@@ -77,9 +81,8 @@ test("tres posiciones, un tamaño cada una, el mismo logotipo y todas en sus vis
   await capturar(page, "1-panel");
 
   /* ── LAS MINIATURAS VAN BORDADAS, cada vista con lo suyo ──────────────── */
-  /* Rediseño 2026-09-30: la prenda grande se pinta solo en «¿Dónde va el
-   * bordado?». Se reabre ese paso desde su etiqueta para mirarla. */
-  await page.getByTestId("paso-2").click();
+  /* «¿Dónde va el bordado?» ya no se pliega (v39): la prenda grande está
+   * siempre a la vista, no hay que reabrir nada para mirarla. */
   const vistas = page.getByTestId("vistas-de-la-prenda");
   const mini = (v: string) =>
     vistas.getByTestId(`miniatura-${v}`).getByTestId("bordado-en-miniatura");

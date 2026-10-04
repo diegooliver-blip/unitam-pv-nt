@@ -29,7 +29,6 @@ test("encender copia el logotipo a todas las prendas; apagar las deja como estab
   await carrito(page).getByRole("radio", { name: "Lleva bordado" }).nth(0).click();
   await pasarPrendas(page);
   await page.getByTestId("parte-Pecho-izquierdo").click();
-  await page.getByTestId("continuar-posiciones").click();
   await page.getByRole("button", { name: "Un texto" }).click();
   await page.getByLabel("Texto que va bordado").fill("UNITAM");
   await page.getByRole("button", { name: /GENERAR MI BORDADO/i }).click();

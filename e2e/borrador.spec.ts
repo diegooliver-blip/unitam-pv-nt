@@ -28,6 +28,8 @@ test("un pedido a medias sobrevive la recarga y se ofrece retomarlo", async ({ p
   await elegirCliente(page, "DIEGO CARTAGENA");
   await page.waitForTimeout(600); // el guardado va con cada cambio
 
+  /* Pestaña nueva: la misma pestaña ya retoma sola (ver navegacion-atras). */
+  await page.evaluate(() => sessionStorage.clear());
   await page.reload();
   /* La recarga devuelve la tablet a su pantalla en reposo: el umbral no es un
    * estado que se guarde, es como arranca `/` siempre. Por eso se vuelve a
@@ -51,12 +53,16 @@ test("descartar el borrador lo borra de la tablet", async ({ page }) => {
   await elegirCliente(page, "DIEGO CARTAGENA");
   await page.waitForTimeout(600);
 
+  /* Pestaña nueva: la misma pestaña ya retoma sola (ver navegacion-atras). */
+  await page.evaluate(() => sessionStorage.clear());
   await page.reload();
   await cruzarUmbral(page);
   await page.getByRole("button", { name: /descartarlo/i }).click();
   await expect(page.getByText(/qued[oó] un pedido a medias/i)).toHaveCount(0);
 
   // Y no vuelve tras otra recarga: se borró, no se ocultó.
+  /* Pestaña nueva: la misma pestaña ya retoma sola (ver navegacion-atras). */
+  await page.evaluate(() => sessionStorage.clear());
   await page.reload();
   await cruzarUmbral(page);
   await expect(page.getByText(/qued[oó] un pedido a medias/i)).toHaveCount(0);
@@ -117,6 +123,8 @@ test("la firma no se restaura con el borrador", async ({ page }) => {
   });
   expect(guardado).toBe(true);
 
+  /* Pestaña nueva: la misma pestaña ya retoma sola (ver navegacion-atras). */
+  await page.evaluate(() => sessionStorage.clear());
   await page.reload();
   await cruzarUmbral(page);
   await expect(page.getByText(/habr[áa] que volver a firmar/i)).toBeVisible();

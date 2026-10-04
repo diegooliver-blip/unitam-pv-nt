@@ -33,7 +33,8 @@ import {
 import { arteALaMedida, type ArteVectorial, type DecisionDeFondo } from "@/lib/arte-vectorial";
 import type { EleccionDelArte } from "@/lib/eleccion-del-arte";
 import type { SalidaDelPortal } from "@/components/erp/bordado/portal/PortalDelLogotipo";
-import { claveLogotipo, medidaServicio, POSICIONES_PREVIA } from "@/lib/bordado";
+import { claveLogotipo, medidaServicio } from "@/lib/bordado";
+import { posicionDeClave } from "@/lib/mapa-de-posiciones";
 import type { ArteAjustado, Eleccion, Partida, RenglonTalla } from "@/lib/calculo";
 import { digitalizacionesDe } from "@/lib/digitalizacion";
 import {
@@ -376,7 +377,7 @@ function medidaDelTamano(e: Eleccion): { ancho: number; alto: number } | null {
 }
 
 const descripcionDePosicion = (clave: string): string | null =>
-  POSICIONES_PREVIA.find((p) => p.clave === clave)?.descripcion ?? null;
+  posicionDeClave(clave)?.descripcion ?? null;
 
 /** Una posición de la ficha por cada uso, ajustada contra las reglas del ERP.
  *  Lo que el ajuste no puede prometer sale como pendiente, no como medida. */

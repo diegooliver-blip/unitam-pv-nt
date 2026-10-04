@@ -124,6 +124,9 @@ export type PosicionPrevia = {
   yPct: number;
   anchoMaxPct: number;
   maxCm: number | null;
+  /** Dónde cae en la foto LATERAL, para las partes del catálogo que se ven de
+   *  lado (costado, puño). Ver `mapa-de-posiciones.ts`. */
+  enLateral?: { xPct: number; yPct: number; anchoMaxPct: number };
 };
 
 type Encuadre = { x: number; y: number; ancho: number; nombre: string };
@@ -231,6 +234,12 @@ export function encuadreEnVista(
     return deLado
       ? { xPct: 50, yPct: 44, anchoMaxPct: 14 }
       : { xPct: 21, yPct: 39, anchoMaxPct: 9 };
+  }
+  if (
+    pos.enLateral &&
+    (vistaMostrada === "Lateral derecho" || vistaMostrada === "Lateral izquierdo")
+  ) {
+    return pos.enLateral;
   }
   return { xPct: pos.xPct, yPct: pos.yPct, anchoMaxPct: pos.anchoMaxPct };
 }

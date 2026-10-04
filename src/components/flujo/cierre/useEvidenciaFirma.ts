@@ -2,7 +2,7 @@ import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useLlaveDeCambio } from "@/lib/motion";
 import { fotoDe } from "@/lib/fotos";
 import { arteConAjuste, decisionesDe } from "@/components/flujo/ficha-del-pedido";
-import { POSICIONES_PREVIA } from "@/lib/bordado";
+import { posicionDeClave } from "@/lib/mapa-de-posiciones";
 import {
   armarEvidencia,
   capturarPosicion,
@@ -159,7 +159,7 @@ export function useEvidenciaFirma() {
    *  bordado: mejor una captura sin él que una a un tamaño inventado. */
   const entradaDeCaptura = useMemo<EntradaDeCaptura>(() => {
     const primero = bordadosParaFirmar[0] ?? null;
-    const pos = POSICIONES_PREVIA.find((x) => x.clave === primero?.posicion) ?? null;
+    const pos = primero?.posicion ? posicionDeClave(primero.posicion) : null;
     /* EL ARTE DEL CLIENTE VIAJA INCRUSTADO EN `logoNombre` —ver `onElegir` en
      * `Paso3Bordado`—; el del catálogo se pide por URL con su clave. */
     const eleccion = partidaDelBordado?.renglones

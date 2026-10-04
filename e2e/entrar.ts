@@ -176,19 +176,53 @@ export async function cobrarLoDeHoy(page: Page): Promise<void> {
 }
 
 /**
- * «¿QUÉ PRENDAS VAN A LLEVAR BORDADO?» · con más de una prenda en el pedido es
- * la primera pregunta del estudio, también al llegar desde el carrito. La
- * prenda con la que se llegó ya viene marcada: basta «Seguir». Con una sola
- * prenda el paso nace contestado y aquí no se toca nada.
+ * EL ESTUDIO YA NO PREGUNTA QUÉ PRENDAS LLEVAN BORDADO (v39). Esa pregunta era
+ * el paso 1 y se quitó: el estudio abre directo en «¿Dónde va el bordado?»
+ * sobre la prenda con la que se llegó, y cuáles más lo llevan se decide en el
+ * cierre (interruptor «Aplicar a todas las familias»). Se conserva el nombre
+ * para no tocar a cada prueba que lo llama; ahora solo comprueba que no hay
+ * nada que contestar antes de elegir la parte.
  */
 export async function pasarPrendas(page: Page): Promise<void> {
-  const paso1 = page.getByTestId("paso-1");
-  await expect(paso1).toBeVisible();
-  const abierto = (await paso1.getAttribute("data-estado")) === "abierto";
-  if (!abierto) return;
-  await expect(paso1.getByText("¿Qué prendas van a llevar bordado?")).toBeVisible();
-  await paso1.getByRole("button", { name: "Seguir", exact: true }).click();
   await expect(page.getByTestId("paso-2")).toHaveAttribute("data-estado", "abierto");
+  await expect(page.getByTestId("paso-1")).toHaveCount(0);
+  await expect(page.getByText("¿Qué prendas van a llevar bordado?")).toHaveCount(0);
+}
+
+/**
+ * MARCAR UNA PRENDA DESDE EL CARRITO Y BORDARLA. Sin el paso 1, la forma de
+ * decir «esta también lleva bordado» es el radio «Lleva bordado» de su
+ * renglón. Prenderlo manda al estudio en ESA prenda mientras ninguna otra
+ * tenga su bordado; si ya hay uno, el carrito se queda abierto y el botón del
+ * renglón («Personalizar bordado» / «Editar bordado») es el que lleva.
+ * `irAlEstudio: false` solo la marca y deja el carrito abierto.
+ */
+export async function marcarDesdeElCarrito(
+  page: Page,
+  nombre: RegExp,
+  { irAlEstudio = true }: { irAlEstudio?: boolean } = {},
+): Promise<void> {
+  const hoja = page.getByRole("dialog", { name: "Carrito del pedido" });
+  if (!(await hoja.isVisible())) await page.getByTitle("Ver lo que llevas en el carrito").click();
+  await expect(hoja).toBeVisible();
+  const grupo = hoja.getByRole("radiogroup", { name: nombre });
+  await grupo.getByRole("radio", { name: "Lleva bordado" }).click();
+  /* El toque o abre el estudio (y cierra la hoja) o deja la hoja; el estudio
+   * puede estar ya detrás, así que no hay un elemento que esperar: se da al
+   * render un respiro antes de leer cuál fue. */
+  await page.waitForTimeout(400);
+  if (!(await hoja.isVisible())) {
+    if (!irAlEstudio) throw new Error("marcar la prenda abrió el estudio");
+  } else if (irAlEstudio) {
+    await grupo
+      .locator("..")
+      .getByRole("button", { name: /^(Personalizar|Editar) bordado$/ })
+      .click();
+  }
+  if (irAlEstudio) {
+    await expect(page.getByTestId("paso-2")).toHaveAttribute("data-estado", "abierto");
+    await expect(page.getByTestId("prenda-activa")).toHaveAttribute("data-descripcion", nombre);
+  }
 }
 
 /** LAS TALLAS SE ELIGEN ANTES DE ESCRIBIR. La hoja de la prenda enseña una
@@ -208,9 +242,10 @@ export async function abrirTalla(page: Page, indice: number | string = 0) {
   const chips = page.getByTestId("chip-talla");
   await expect(chips.first().or(campo)).toBeVisible();
   if ((await campo.count()) === 0 && (await chips.count()) > 0)
-    await (typeof indice === "string"
-      ? chips.and(page.getByRole("button", { name: `Talla ${indice}`, exact: true }))
-      : chips.nth(indice)
+    await (
+      typeof indice === "string"
+        ? chips.and(page.getByRole("button", { name: `Talla ${indice}`, exact: true }))
+        : chips.nth(indice)
     ).click();
   await expect(campo).toBeVisible();
   return campo;

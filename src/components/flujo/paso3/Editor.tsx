@@ -1,17 +1,22 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   BadgeCheck,
-  Check,
   Image as IconoImagen,
   ImageOff,
   Maximize2,
   PenLine,
-  Trash2,
   TriangleAlert,
   Type,
   Zap,
 } from "lucide-react";
-import { partesQueFaltan, posicionesDeLaPrenda } from "@/lib/posiciones-de-la-prenda";
+import { posicionesDeLaPrenda } from "@/lib/posiciones-de-la-prenda";
+import {
+  posicionDeClave,
+  posicionesDelMapa,
+  posicionesMarcadas,
+  vistaDeLaPosicion,
+  type PosicionDelMapa,
+} from "@/lib/mapa-de-posiciones";
 import { AVISO_CORTE_EN_POSICION, posicionEnZonaDeCorte } from "@/lib/manga-del-renglon";
 import { formatoMXN, listaValida } from "@/lib/precios";
 import { fotoDe } from "@/lib/fotos";
@@ -20,18 +25,10 @@ import {
   cmDeTamano,
   encuadreEnVista,
   POSICION_DEFAULT,
-  POSICIONES_PREVIA,
   precioBordado,
   claveLogotipo,
 } from "@/lib/bordado";
-import {
-  bordadosDe,
-  ELECCION_INICIAL,
-  usePedido,
-  type Eleccion,
-  type Partida,
-} from "@/lib/pedido-erp";
-import { llevaBordado } from "@/lib/bordado-para-todas";
+import { ELECCION_INICIAL, usePedido, type Eleccion, type Partida } from "@/lib/pedido-erp";
 import { urlArteLogo, nombreDeLogo } from "@/lib/logos-norte-url";
 import {
   PosicionesDelBordado,
@@ -71,14 +68,9 @@ import {
 } from "@/lib/variantes-logo";
 import { NOMBRE_TAMANO } from "@/lib/variantes-logo";
 import { situacion as situacionAutorizacion } from "@/lib/autorizacion-logo";
-import {
-  vistaDePosicion,
-  arteDeEleccion,
-  queLlevaDe,
-  medidaEnTexto,
-  anchoDelBordadoPct,
-} from "./vistas";
+import { arteDeEleccion, queLlevaDe, medidaEnTexto, anchoDelBordadoPct } from "./vistas";
 import { BordadoCompuesto } from "./BordadoCompuesto";
+import { SobreLaPantalla } from "@/components/SobreLaPantalla";
 import { Bloque, DireccionDelEstudio } from "./Bloque";
 import { ARTE_SIN_CONTORNO, arteConMedidaDeTamano } from "./camino-automatico";
 import { Logo } from "./Logo";
@@ -86,30 +78,28 @@ import { Texto } from "./TextoBordado";
 
 /* ── Editor ──────────────────────────────────────────────────────────────── */
 
-export function Editor({
-  partida,
-  partidas,
-  onPartida,
-  onConmutar,
-  onMarcarTodas,
-  onSeguir,
-  prendaElegida,
-}: {
-  partida: Partida;
-  /** Todas las del pedido: la primera pregunta es cuáles llevan bordado. */
-  partidas: readonly Partida[];
-  /** Cambia la prenda activa entre las ya marcadas, sin tocar la marca. */
-  onPartida: (id: string) => void;
-  /** Marca o desmarca «lleva bordado» (la marca del pedido, no una propia). */
-  onConmutar: (id: string) => void;
-  /** Marca «lleva bordado» en todas las partidas del pedido (solo marca). */
-  onMarcarTodas: () => void;
-  /** Se contestó el paso 1: hay al menos una marcada y se tocó «Seguir». */
-  onSeguir: () => void;
-  /** Alguien ya contestó el paso 1. Llega de arriba porque este componente se
-   *  remonta al cambiar de prenda y perdería la respuesta. */
-  prendaElegida: boolean;
-}) {
+/** Las partes que se piden todos los días: siempre a la vista. */
+const PRINCIPALES = [
+  "Pecho izquierdo",
+  "Pecho derecho",
+  "Espalda",
+  "Manga",
+  "Frente centrado",
+  "Cuello izquierdo",
+  "Cuello derecho",
+];
+
+/** Cuánto se acerca la prenda a una parte chica (cuello). */
+const LENTE = 2.1;
+
+/* «¿EN CUÁL VAS A BORDAR?» SE FUE (v39, 6-B). Era el paso 1 de esta
+ * entrevista: tarjetas de prenda con «Bordar en esta» debajo, mientras arriba
+ * ya decía en cuál se estaba bordando. Preguntaba dos veces lo mismo, y la
+ * pregunta de verdad —qué prendas llevan bordado— se contesta al cerrar, con
+ * el pedido completo a la vista (`InterruptorTodasLasFamilias`). El estudio
+ * abre directo en «¿Dónde va el bordado?» sobre la prenda con la que se llegó,
+ * o la primera marcada (`Paso3Bordado`). */
+export function Editor({ partida }: { partida: Partida }) {
   const { encabezado, setEleccion, quitarPosicion, actualizarPartida, copiarBordadosA } =
     usePedido();
   const lista = listaValida(encabezado.lista);
@@ -120,19 +110,22 @@ export function Editor({
    * catálogo del ERP. Ver `posiciones-de-la-prenda.ts`: hasta hoy el estudio
    * medía toda prenda contra un Polo Caballero escrito a mano. */
   const cobertura = useMemo(() => posicionesDeLaPrenda(sku, { soloBordado: true }), [sku]);
-  /* LAS PARTES QUE EL FLUJO RAPIDO NO OFRECIA. Cuello, puño, costado y parte
-   * baja existen en el catálogo del ERP con su medida, y en la pantalla no se
-   * podían ni tocar: los cinco encuadres de `POSICIONES_PREVIA` se las comían.
-   * Si alguien pedía un bordado en el cuello, no había dónde decirlo. */
-  const otrasPartes = useMemo(() => partesQueFaltan(sku), [sku]);
+  /* TODAS LAS PARTES, DE UNA SOLA FUENTE: las cinco de siempre y las del
+   * catálogo del ERP (cuello izquierdo y derecho, parte baja, costado, puño).
+   * Antes eran dos listas y solo una se sabía dibujar: ver
+   * `mapa-de-posiciones.ts`. */
+  const mapa = useMemo(() => posicionesDelMapa(sku), [sku]);
 
   const [enfocada, setEnfocada] = useState<string>(
     () =>
-      (renglon && POSICIONES_PREVIA.find((p) => renglon.elecciones[p.clave])?.clave) ??
+      (renglon && posicionesMarcadas(renglon.elecciones, renglon.sku)[0]?.clave) ??
       POSICION_DEFAULT.clave,
   );
   const [zoom, setZoom] = useState(false);
-  const pos = POSICIONES_PREVIA.find((p) => p.clave === enfocada) ?? POSICION_DEFAULT;
+  const pos: PosicionDelMapa =
+    mapa.find((p) => p.clave === enfocada) ??
+    posicionDeClave(enfocada, sku) ??
+    posicionDeClave(POSICION_DEFAULT.clave)!;
   const el = renglon?.elecciones[enfocada];
   const foto = fotoDe(partida.modelo);
 
@@ -150,7 +143,8 @@ export function Editor({
    * Sin esto la vendedora sigue viendo el pecho derecho vacío y cree que el
    * dictado no se aplicó. Solo se mueve cuando el número de logotipos crece,
    * nunca cuando ella misma abre una posición vacía para poner el siguiente. */
-  const clavesConLogo = POSICIONES_PREVIA.filter((x) => renglon?.elecciones[x.clave]?.logo)
+  const clavesConLogo = (renglon ? posicionesMarcadas(renglon.elecciones, renglon.sku) : [])
+    .filter((x) => renglon?.elecciones[x.clave]?.logo)
     .map((x) => x.clave)
     .join("|");
   const antesConLogo = useRef(clavesConLogo);
@@ -190,14 +184,13 @@ export function Editor({
 
   const { vistaFoto, vistaMostrada } = useMemo(() => {
     if (!foto) return { vistaFoto: "", vistaMostrada: "Frente" };
-    const quiere = vistaAMano ?? vistaDePosicion(pos.nombre);
+    const quiere = vistaAMano ?? vistaDeLaPosicion(pos);
     const propia = foto.vistas.find((v) => v[0] === quiere)?.[1];
     return {
       vistaFoto: propia ?? foto.principal,
       vistaMostrada: propia ? quiere : "Frente",
     };
-  }, [foto, pos.nombre, vistaAMano]);
-  const enc = encuadreEnVista(pos, vistaMostrada);
+  }, [foto, pos, vistaAMano]);
 
   /* ¿SE VE ESTE BORDADO DESDE LA VISTA QUE SE ESTÁ MIRANDO?
    *
@@ -211,18 +204,8 @@ export function Editor({
    * dejar de serlo cuando alguien mira otra vista a mano, y entonces se dice
    * en vez de dibujar. */
   const seVeDesdeAqui = foto
-    ? (foto.vistas.find((v) => v[0] === vistaDePosicion(pos.nombre))?.[0] ?? "Frente") ===
-      vistaMostrada
+    ? (foto.vistas.find((v) => v[0] === vistaDeLaPosicion(pos))?.[0] ?? "Frente") === vistaMostrada
     : true;
-
-  const arte =
-    el && el.modo === "imagen" && el.logo
-      ? el.arteDelCliente
-        ? el.logoNombre.startsWith("data:")
-          ? el.logoNombre
-          : null
-        : urlArteLogo(el.logo)
-      : null;
 
   /* ── LAS POSICIONES MARCADAS, TODAS A LA VEZ ─────────────────────────────
    *
@@ -231,15 +214,12 @@ export function Editor({
    * las cuatro vistas eran la foto lisa. Tampoco había dónde decir qué tamaño
    * lleva cada una. Ahora cada posición se dibuja en su vista y a su medida, en
    * la foto grande y en las miniaturas, y tiene su propia fila de tamaño. */
-  const marcadas = renglon ? POSICIONES_PREVIA.filter((p) => renglon.elecciones[p.clave]) : [];
-  const enTalla = (p: PosicionPrevia) =>
-    posicionEnLaTalla(p, renglon?.talla ?? "", partida.modelo);
+  const marcadas = renglon ? posicionesMarcadas(renglon.elecciones, renglon.sku) : [];
+  const enTalla = (p: PosicionPrevia) => posicionEnLaTalla(p, renglon?.talla ?? "", partida.modelo);
   /** La vista desde la que se ve una posición en ESTA prenda (sin la vista
    *  propia, el frente). La misma cuenta que `seVeDesdeAqui`. */
   const vistaDe = (p: PosicionPrevia) =>
-    foto
-      ? (foto.vistas.find((v) => v[0] === vistaDePosicion(p.nombre))?.[0] ?? "Frente")
-      : "Frente";
+    foto ? (foto.vistas.find((v) => v[0] === vistaDeLaPosicion(p))?.[0] ?? "Frente") : "Frente";
   const enEstaVista = marcadas.filter((p) => vistaDe(p) === vistaMostrada);
 
   /* LA PROPORCIÓN DE LOS LOGOTIPOS DEL CATÁLOGO. No traen medida: sin saber
@@ -316,7 +296,7 @@ export function Editor({
   /** Un tamaño para UNA posición: el precio y la clave salen de `el.tamano`
    *  (`calculo.ts`); si el arte ya tiene medida, se lleva al cm del tamaño. */
   const cambiarTamano = (clave: string, t: Eleccion["tamano"]) => {
-    const p = POSICIONES_PREVIA.find((x) => x.clave === clave);
+    const p = posicionDeClave(clave, sku);
     const e = renglon?.elecciones[clave];
     if (!p || !e || !renglon) return;
     const cm = cmDeTamano(enTalla(p), t);
@@ -336,7 +316,7 @@ export function Editor({
   /** Una medida en cm para UNA posición, dentro de su máximo. El tamaño se
    *  deriva con las mismas bandas que enseñan los botones. */
   const cambiarCm = (clave: string, cm: number) => {
-    const p = POSICIONES_PREVIA.find((x) => x.clave === clave);
+    const p = posicionDeClave(clave, sku);
     const e = renglon?.elecciones[clave];
     const prop = e ? proporcionDe(e) : null;
     if (!p || !e || !renglon || prop == null) return;
@@ -390,14 +370,6 @@ export function Editor({
       ? Boolean(el.logo)
       : el.texto.texto.trim().length > 0
     : false;
-  /* Con una sola prenda y una sola talla no hay nada que preguntar: el paso 1
-   * nace contestado y se queda encogido diciendo cuál es. Preguntar lo que no
-   * tiene alternativa es el ruido que esta pantalla vino a quitar. */
-  const preguntarPrenda = partidas.length > 1;
-  /* No es estado propio: lo guarda `Paso3Bordado`, que no se remonta al cambiar
-   * de prenda. Ver el comentario de `prendaElegida` allá arriba. */
-  const prendaLista = !preguntarPrenda || prendaElegida;
-  const prendasMarcadas = partidas.filter(llevaBordado);
   const [aMano, setAMano] = useState<number | null>(null);
   /* ── LA ENTREVISTA SE ESTABA COMIENDO LA RECEPCIÓN DEL LOGOTIPO ───────────
    *
@@ -444,7 +416,11 @@ export function Editor({
    * cuando el portal termina. Dos campos serían dos fichas del mismo trabajo, y
    * eso es peor que no haber preguntado. */
   const [fondos, setFondos] = useState<Record<string, DecisionDeFondo | null>>({});
-  const primerPendiente = !prendaLista ? 1 : !el ? 2 : !contestado3 ? 3 : 4;
+  /* «¿Dónde va?» (2) ya no es un paso que se abre y se cierra: está siempre a
+   * la vista. Lo que avanza es lo de la posición enfocada: qué va (3) y su
+   * tamaño (4). Los números se conservan porque los usan las pruebas y el
+   * estilo (`data-paso-abierto`). */
+  const primerPendiente = !el ? 2 : !contestado3 ? 3 : 4;
   const paso = reteniendo ? 3 : (aMano ?? primerPendiente);
   /* Contestar avanza: se suelta el paso abierto a mano para que mande otra vez
    * el primero que falte. */
@@ -459,20 +435,63 @@ export function Editor({
   }
   const piezasDeRenglones = renglones.reduce((a, r) => a + r.cantidad, 0);
 
-  /* LA FLECHA RETROCEDE EN LA ENTREVISTA. Estando en el paso 3, atrás abre el
-   * 2; estando en el 2, abre el 1. Desde el 1 ya no hay nada que deshacer aquí
-   * y manda el bloque de arriba, que lleva al catálogo de prendas.
+  /* LA FLECHA RETROCEDE EN LA ENTREVISTA. Estando en el tamaño, atrás abre
+   * «qué va». Las posiciones están siempre a la vista, así que de «qué va»
+   * hacia atrás ya no hay nada que abrir aquí y manda el bloque de arriba,
+   * que lleva al catálogo de prendas.
    *
    * Retroceder NO borra: el paso al que se vuelve se abre con su respuesta
    * puesta, y los de abajo siguen contestados. Es moverse por la escalera, no
    * deshacer lo hecho. */
   useNivelAtras({
     profundidad: 3,
-    puede: () => paso > 1,
+    puede: () => paso > 3,
     volver: () => setAMano(paso - 1),
   });
 
+  const [masPartes, setMasPartes] = useState(false);
+  /* QUITAR NO SE CONFIRMA, PERO TAMPOCO SE PIERDE (v39, 6-D). Apagar una
+   * posición es un gesto de todos los días y la regla es no confirmarlo; si ya
+   * llevaba logotipo o texto, se ofrece «Deshacer» unos segundos en lugar de
+   * un diálogo. Cero toques extra y nada se va sin vuelta. */
+  const [deshacer, setDeshacer] = useState<{
+    clave: string;
+    nombre: string;
+    e: Eleccion;
+  } | null>(null);
+  useEffect(() => {
+    if (!deshacer) return;
+    const id = window.setTimeout(() => setDeshacer(null), 6000);
+    return () => window.clearTimeout(id);
+  }, [deshacer]);
+
   if (!renglon) return null;
+
+  /** Encender una parte: se crea su elección y queda enfocada, así que «¿qué
+   *  va?» se abre solo debajo. Antes había que tocar «Listo, ¿qué va en…?». */
+  const activar = (p: PosicionDelMapa) => {
+    setEleccion(partida.id, renglon.sku, p.clave, { ...ELECCION_INICIAL });
+    setEnfocada(p.clave);
+    setVistaAMano(null);
+    setAMano(null);
+  };
+  /** Apagar una parte la quita del pedido. Si era la enfocada, el foco pasa a
+   *  la siguiente encendida. */
+  const desactivar = (p: PosicionDelMapa) => {
+    const e = renglon.elecciones[p.clave];
+    if (!e) return;
+    quitarPosicion(partida.id, renglon.sku, p.clave);
+    setDeshacer(conContenido(e) ? { clave: p.clave, nombre: p.nombre, e } : null);
+    if (enfocada === p.clave) {
+      const resto = marcadas.filter((x) => x.clave !== p.clave);
+      setEnfocada(resto[0]?.clave ?? POSICION_DEFAULT.clave);
+    }
+    setAMano(null);
+  };
+  const enfocar = (clave: string) => {
+    setEnfocada(clave);
+    setAMano(null);
+  };
 
   /* EL PANEL DE POSICIONES, Y POR QUÉ EN «¿DÓNDE VA?» VA ABAJO.
    *
@@ -499,6 +518,16 @@ export function Editor({
     />
   );
 
+  /* ¿Se acerca la cámara? Solo con una parte de cuello ENCENDIDA y enfocada,
+   * y en la vista de frente, que es donde están sus coordenadas. */
+  const acercar = Boolean(el) && pos.acercar && vistaMostrada === "Frente";
+  /** Lleva el punto (x, y)% hacia el centro de la foto y acerca, sin dejar
+   *  ver el borde de la foto: el desplazamiento se topa en los bordes. */
+  const lenteHacia = (x: number, y: number) => {
+    const tope = (v: number) => Math.min(0, Math.max(100 - LENTE * 100, v));
+    return `translate(${tope(50 - LENTE * x)}%, ${tope(45 - LENTE * y)}%) scale(${LENTE})`;
+  };
+
   return (
     /* ═══ UNA SOLA COLUMNA, Y LA PRENDA AL CENTRO ══════════════════════════
      *
@@ -516,11 +545,7 @@ export function Editor({
      * qué llevas contestado, de un vistazo— y debajo SOLO la pregunta abierta,
      * en horizontal. Al contestar, esa pregunta se va y entra la siguiente: las
      * opciones aparecen y desaparecen sobre la prenda, que no se mueve. */
-    <div
-      className="estudio-editor mt-2"
-      data-paso-abierto={paso}
-      data-con-prenda={paso >= 2 ? "si" : undefined}
-    >
+    <div className="estudio-editor mt-2" data-paso-abierto={paso} data-con-prenda="si">
       {/* EL TOPE DE ALTO SE FUE, Y ERA MIO.
        *
        * Puse `lg:max-h-[46vh] overflow-y-auto` para que las opciones no
@@ -587,7 +612,7 @@ export function Editor({
                       type="button"
                       onClick={() => {
                         setSku(r.sku);
-                        const prim = POSICIONES_PREVIA.find((p) => r.elecciones[p.clave]);
+                        const prim = posicionesMarcadas(r.elecciones, r.sku)[0];
                         setEnfocada(prim?.clave ?? enfocada);
                         setAMano(null);
                       }}
@@ -641,287 +666,136 @@ export function Editor({
            * logotipos" / "sin logotipos" por talla—; repetirla arriba era el
            * mismo dato dos veces. */}
 
-          <Bloque
-            n={1}
-            titulo="¿Qué prendas van a llevar bordado?"
-            corto="Prendas"
-            ayuda="Marca todas las que llevan bordado. Empiezas por la primera que marques."
-            abierto={paso === 1}
-            hecho={prendaLista}
-            onAbrir={() => setAMano(1)}
-            resumen={
-              prendasMarcadas.length > 1
-                ? `${prendasMarcadas.length} prendas · ahora ${partida.descripcion}`
-                : partida.descripcion
-            }
+          {/* ═══ ¿DÓNDE VA EL BORDADO? · SIEMPRE ABIERTO (v39, 6-E) ═══════════
+           *
+           * Era un paso del acordeón: se encogía en cuanto había una posición y
+           * para marcar otra había que tocar «cambiar». Y era una rejilla de
+           * botones donde «puesta», «enfocada» y «vacía» se distinguían por un
+           * tono de borde; desde el mostrador no se sabía qué estaba encendido.
+           *
+           * Ahora es una lista de interruptores: verde y a la derecha es que esa
+           * parte lleva bordado, gris y a la izquierda que no. Toda la fila se
+           * toca. Las filas tienen siempre el mismo alto —el renglón de abajo
+           * dice la medida o lo que lleva, nunca aparece ni desaparece—, así que
+           * encender una no mueve a las demás. */}
+          <section
+            className="estudio-posiciones"
+            data-testid="paso-2"
+            data-estado="abierto"
+            aria-labelledby="titulo-posiciones"
           >
-            {/* LAS PRENDAS, CON SU FOTO, Y SE MARCAN VARIAS. Cada tarjeta conmuta
-             * «lleva bordado» del pedido —la misma marca del carrito y del
-             * cierre—; la activa (la que se ve abajo) es la primera que se marcó
-             * y la decide `Paso3Bordado`. «Bordar esta» cambia de activa entre
-             * las marcadas sin tocar la marca. */}
-            {partidas.length > 1 && (
-              <>
-                {/* «BORDAR EN TODAS» · un toque marca todas las prendas. Con
-                 * todas ya marcadas se apaga y lo dice: no desmarca, porque
-                 * desmarcar borra los bordados de cada prenda. Para quitar una,
-                 * se toca su tarjeta. */}
-                {(() => {
-                  const todas = prendasMarcadas.length === partidas.length;
-                  return (
-                    <button
-                      type="button"
-                      onClick={onMarcarTodas}
-                      disabled={todas}
-                      data-testid="bordar-en-todas"
-                      data-variante="suave"
-                      className="tela-boton-hilo mb-3"
-                    >
-                      <Check className="size-4" strokeWidth={3} aria-hidden />
-                      {todas
-                        ? `Las ${partidas.length} prendas llevan bordado`
-                        : `Bordar en todas (${partidas.length})`}
-                    </button>
-                  );
-                })()}
-                <div className="estudio-prendas">
-                  {partidas.map((pa) => {
-                    const n = bordadosDe(pa).length;
-                    const f = fotoDe(pa.modelo);
-                    const lleva = llevaBordado(pa);
-                    const act = lleva && pa.id === partida.id;
-                    return (
-                      <div
-                        key={pa.id}
-                        data-testid="prenda-a-bordar"
-                        className="flex flex-col gap-1"
-                      >
-                        <button
-                          type="button"
-                          onClick={() => onConmutar(pa.id)}
-                          aria-pressed={lleva}
-                          style={{ ["--i" as string]: String(partidas.indexOf(pa)) }}
-                          className="press estudio-prenda"
-                        >
-                          {lleva && (
-                            <span className="estudio-prenda__marca">
-                              <Check className="size-3.5" strokeWidth={3} aria-hidden />
-                            </span>
-                          )}
-                          <span className="estudio-prenda__foto">
-                            {f ? (
-                              <img src={f.mini} alt="" className="size-full object-cover" />
-                            ) : (
-                              <span className="grid size-full place-items-center">
-                                <ImageOff className="size-5 text-muted-foreground/60" />
-                              </span>
-                            )}
-                          </span>
-                          <span className="block px-1 pt-2 text-center">
-                            <span className="line-clamp-2 text-[12px] leading-tight font-bold text-foreground">
-                              {pa.descripcion}
-                            </span>
-                            <span
-                              className={`mt-0.5 block text-[11px] font-semibold ${
-                                n > 0 ? "text-success" : "text-muted-foreground"
-                              }`}
-                            >
-                              {act
-                                ? "viéndola"
-                                : n > 0
-                                  ? `${n} bordado${n > 1 ? "s" : ""}`
-                                  : lleva
-                                    ? "lleva bordado"
-                                    : "sin bordado"}
-                            </span>
-                          </span>
-                        </button>
-                        {lleva && !act && (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              onPartida(pa.id);
-                              /* Elegir cuál se borda ahora también contesta el
-                               * paso: sigue a «¿en qué parte va?» de esa prenda. */
-                              contestado();
-                            }}
-                            className="press min-h-11 rounded-lg border border-border bg-card px-2 text-[12px] font-bold text-primary"
-                          >
-                            Bordar esta
-                          </button>
-                        )}
-                      </div>
-                    );
-                  })}
-                </div>
-                <button
-                  type="button"
-                  disabled={prendasMarcadas.length === 0}
-                  onClick={() => {
-                    onSeguir();
-                    /* Contestar suelta el paso abierto a mano; si no, la
-                     * entrevista se queda mirando la misma pregunta. */
-                    contestado();
-                  }}
-                  className="tela-boton-hilo"
-                >
-                  Seguir
-                </button>
-              </>
-            )}
-
-            {partidas.length === 1 && (
-              <p className="text-sm text-muted-foreground">
-                Es la única prenda del pedido. La talla se elige en la barra de arriba.
-              </p>
-            )}
-          </Bloque>
-
-          {/* RESUMEN: "toca una parte para trabajar en ella" se quita de la
-           * ayuda porque el propio grid de posiciones, de botones, ya invita a
-           * tocarlo. Se queda solo el dato que el grid no dice: se puede
-           * repetir posición. */}
-          <Bloque
-            n={2}
-            titulo="¿Dónde va el bordado?"
-            corto="Lugar"
-            ayuda="Toca la parte de la prenda. Puedes poner varios logotipos en la misma prenda."
-            abierto={paso === 2}
-            hecho={Boolean(el)}
-            onAbrir={() => setAMano(2)}
-            resumen={
-              el
-                ? `${pos.nombre}${
-                    POSICIONES_PREVIA.filter((p) => renglon.elecciones[p.clave]).length > 1
-                      ? ` · ${POSICIONES_PREVIA.filter((p) => renglon.elecciones[p.clave]).length} posiciones en esta talla`
-                      : ""
-                  }`
-                : undefined
-            }
-          >
-            {/* EL RENGLÓN "TRABAJANDO EN X" SE FUE. Existía porque los pasos 3
-             * y 4 cambiaban según esta posición y, con todo abierto a la vez, la
-             * pantalla parecía cambiar sola. Con la entrevista paso a paso lo
-             * dice el título del paso 3 —"¿Qué va en pecho izquierdo?"— y el
-             * resumen de este cuando se encoge. Decirlo tres veces era ruido. */}
+            <h3 id="titulo-posiciones" className="estudio-pregunta__texto">
+              ¿Dónde va el bordado?
+            </h3>
+            <p className="estudio-pregunta__ayuda">
+              Enciende cada parte que lleva bordado. Puedes encender varias.
+            </p>
             {/* ── ESTA PRENDA NO TIENE POSICIONES PROPIAS ─────────────────────
-             * Va AQUI, pegado a las opciones de parte, y no mas adentro: es
-             * justo al elegir dónde va el bordado cuando importa saber que el
-             * maximo con el que se va a medir no sale de esta prenda.
-             *
-             * El catalogo del ERP cubre un tipo de prenda de ocho —alcanza para
-             * 18 de las 512—, y hasta hoy las otras 494 se median contra un Polo
-             * Caballero escrito a mano, en silencio. */}
+             * Va pegado a las partes: es justo al elegir dónde va el bordado
+             * cuando importa saber que el máximo no sale de esta prenda. */}
             {cobertura.medidaSinVerificar && (
               <p
                 role="alert"
                 data-testid="prenda-sin-posiciones"
-                className="mb-2.5 flex items-start gap-2 rounded-xl border border-dashed border-[var(--tela-aviso)] bg-warning/10 px-3 py-2.5 text-[12px] leading-relaxed font-medium text-warning-foreground"
+                className="mt-2.5 flex items-start gap-2 rounded-xl border border-dashed border-[var(--tela-aviso)] bg-warning/10 px-3 py-2.5 text-[12px] leading-relaxed font-medium text-warning-foreground"
               >
                 <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
                 <span>{cobertura.aviso}</span>
               </p>
             )}
 
-            <div className="estudio-partes">
-              {[
-                ...POSICIONES_PREVIA.map((p) => ({
-                  clave: p.clave,
-                  nombre: p.nombre,
-                  nota: p.maxCm != null ? `hasta ${p.maxCm} cm` : "",
-                  soloImpreso: false,
-                })),
-                /* Y DETRAS, LAS QUE FALTABAN. Van después a propósito: las cinco
-                 * de siempre son las de todos los días y no se mueven de sitio.
-                 * Cada una trae cuántas posiciones tiene esta prenda de verdad. */
-                ...otrasPartes.map((p) => ({
-                  clave: p.clave,
-                  nombre: p.nombre,
-                  nota: `${p.cuantas} ${p.cuantas === 1 ? "posición" : "posiciones"}${
-                    p.maxCm != null ? ` · hasta ${p.maxCm} cm` : ""
-                  }`,
-                  soloImpreso: p.soloImpreso,
-                })),
-              ].map((p, i) => {
-                const act = p.clave === enfocada;
-                const puesta = Boolean(renglon.elecciones[p.clave]);
-                return (
-                  <button
-                    key={p.clave}
-                    type="button"
-                    onClick={() => {
-                      setEnfocada(p.clave);
-                      if (!puesta) {
-                        setEleccion(partida.id, renglon.sku, p.clave, { ...ELECCION_INICIAL });
-                      }
-                      /* Tocar NO avanza: se pueden marcar varias posiciones a la
-                       * vez. Se pasa a «¿qué va?» con el botón de abajo.
-                       * El paso abierto se DERIVA (`primerPendiente`): en cuanto
-                       * existe una elección, saltaría solo al 3. Retenerlo a
-                       * mano en el 2 es lo que deja marcar la segunda. */
-                      setAMano(2);
-                    }}
-                    aria-pressed={act}
-                    /* El gancho de prueba lleva el NOMBRE de mostrador, no la
-                     * clave del catálogo: lo que una prueba afirma es «se toca
-                     * pecho izquierdo», no «se toca 08014C». */
-                    data-testid={`parte-${p.nombre.replace(/\s+/g, "-")}`}
-                    style={{ ["--i" as string]: String(i) }}
-                    data-puesta={puesta ? "si" : undefined}
-                    className={`press stagger estudio-parte relative flex min-h-14 flex-col justify-center gap-0.5 overflow-hidden rounded-xl border pl-3.5 pr-2.5 py-2 text-left text-xs font-bold ${
-                      act
-                        ? "border-primary bg-brand-50 text-primary shadow-[var(--shadow-soft)]"
-                        : puesta
-                          ? "border-success bg-success/10 text-success"
-                          : "border-border bg-card text-muted-foreground"
-                    }`}
-                  >
-                    {/* Barra a la izquierda en la posición activa: se distingue de
-                     * un tirón, incluso de reojo y con la tablet en la mano. */}
-                    {act && (
-                      <span className="absolute inset-y-0 left-0 w-1.5 bg-primary-foreground/70" />
-                    )}
-                    <span className="flex items-center gap-1.5 truncate">
-                      <span className="truncate">{p.nombre}</span>
-                      {puesta && !act && <Check className="size-3.5 shrink-0" strokeWidth={3} />}
-                    </span>
-                    <span
-                      className={`block text-[13px] font-semibold ${
-                        act
-                          ? "text-primary/70"
-                          : puesta
-                            ? "text-success/80"
-                            : "text-muted-foreground/70"
-                      }`}
+            <ul className="estudio-interruptores">
+              {mapa
+                .filter(
+                  (p) => masPartes || PRINCIPALES.includes(p.nombre) || renglon.elecciones[p.clave],
+                )
+                .map((p) => {
+                  const e = renglon.elecciones[p.clave];
+                  const on = Boolean(e);
+                  const foco = on && p.clave === enfocada;
+                  /* LA MANGA DE ESTA TALLA SE RECORTA y esta parte cae en lo que
+                   * se corta (`manga-del-renglon.ts`). Se avisa, no se mueve. */
+                  const corte = Boolean(renglon.recorte) && posicionEnZonaDeCorte(p.clave);
+                  return (
+                    <li
+                      key={p.clave}
+                      className="estudio-interruptor"
+                      data-encendida={on ? "si" : undefined}
+                      data-enfocada={foco ? "si" : undefined}
                     >
-                      {act ? "Editando aquí" : puesta ? "Con logotipo" : (p.nota ?? "Vacía")}
-                    </span>
-                    {/* SOLO IMPRESO NO ES BORDADO. Las tres posiciones de puño
-                     * son de sublínea 05: se prensan, no llevan bastidor. Quien
-                     * atiende tiene que saberlo ANTES de prometer un bordado
-                     * ahí, no cuando el taller lo rechace. */}
-                    {p.soloImpreso && (
-                      <span className="block text-[12px] font-semibold text-warning-foreground">
-                        solo impreso
-                      </span>
-                    )}
-                    {/* LA MANGA DE ESTA TALLA SE RECORTA y esta posición cae en
-                     * la parte que se corta (`manga-del-renglon.ts`). Se avisa; no
-                     * se mueve el logotipo: no hay posiciones de manga corta en
-                     * los datos reales. */}
-                    {renglon.recorte && posicionEnZonaDeCorte(p.clave) && (
-                      <span
-                        data-testid="posicion-en-corte-de-manga"
-                        className="flex items-center gap-1 text-[12px] font-semibold text-warning-foreground"
+                      <button
+                        type="button"
+                        role="switch"
+                        aria-checked={on}
+                        onClick={() => (on ? desactivar(p) : activar(p))}
+                        /* El gancho de prueba lleva el NOMBRE de mostrador, no la
+                         * clave del catálogo. */
+                        data-testid={`parte-${p.nombre.replace(/\s+/g, "-")}`}
+                        data-puesta={on ? "si" : undefined}
+                        className="estudio-interruptor__fila"
                       >
-                        <TriangleAlert className="size-3 shrink-0" aria-hidden />
-                        se recorta
+                        <span className="estudio-interruptor__texto">
+                          <span className="estudio-interruptor__nombre">{p.nombre}</span>
+                          <span className="estudio-interruptor__nota">
+                            {/* LO QUE LLEVA, DICHO TAL CUAL. Decía «Con logotipo»
+                             * en cuanto se tocaba, sin logotipo puesto. */}
+                            {e ? queLlevaDe(e) : p.nota || "\u00a0"}
+                            {p.soloImpreso && (
+                              <span className="text-warning-foreground"> · solo impreso</span>
+                            )}
+                            {corte && (
+                              <span
+                                data-testid="posicion-en-corte-de-manga"
+                                className="text-warning-foreground"
+                              >
+                                {" "}
+                                · se recorta
+                              </span>
+                            )}
+                          </span>
+                        </span>
+                        <span className="estudio-switch" aria-hidden>
+                          <span className="estudio-switch__perilla" />
+                        </span>
+                      </button>
+                      {/* El hueco de la derecha existe siempre (sin salto): vacío
+                       * si está apagada, «Editando» si es la que se trabaja, y
+                       * «Editar» para pasar a otra encendida. */}
+                      <span className="estudio-interruptor__accion">
+                        {foco ? (
+                          <span className="estudio-interruptor__editando">Editando</span>
+                        ) : on ? (
+                          <button
+                            type="button"
+                            onClick={() => enfocar(p.clave)}
+                            aria-label={`Editar ${p.nombre}`}
+                            className="press estudio-interruptor__editar"
+                          >
+                            Editar
+                          </button>
+                        ) : null}
                       </span>
-                    )}
-                  </button>
-                );
-              })}
-            </div>
+                    </li>
+                  );
+                })}
+            </ul>
+            {/* LAS PARTES DE TODOS LOS DÍAS, A LA VISTA; LAS DEMÁS, A UN TOQUE.
+             * Con las catorce abiertas la lista empujaba «¿qué va?» fuera de la
+             * pantalla. Una parte poco usada que ya está encendida se queda a
+             * la vista aunque esto esté plegado. */}
+            {mapa.length > PRINCIPALES.length && (
+              <button
+                type="button"
+                onClick={() => setMasPartes((v) => !v)}
+                aria-expanded={masPartes}
+                data-testid="mas-partes"
+                className="estudio-mas__abrir mt-2.5"
+              >
+                {masPartes
+                  ? "Ver solo las partes de siempre"
+                  : `Más partes de esta prenda (${mapa.filter((p) => !PRINCIPALES.includes(p.nombre)).length})`}
+              </button>
+            )}
             {renglon.recorte &&
               [enfocada, ...Object.keys(renglon.elecciones)].some(posicionEnZonaDeCorte) && (
                 <p
@@ -933,42 +807,28 @@ export function Editor({
                   <span>{AVISO_CORTE_EN_POSICION}</span>
                 </p>
               )}
-            {el && (
-              <button
-                type="button"
-                onClick={() => {
-                  quitarPosicion(partida.id, renglon.sku, enfocada);
-                  const resto = POSICIONES_PREVIA.filter(
-                    (p) => p.clave !== enfocada && renglon.elecciones[p.clave],
-                  );
-                  setEnfocada(resto[0]?.clave ?? POSICION_DEFAULT.clave);
-                }}
-                className="mt-2 inline-flex items-center gap-1.5 text-[11px] font-bold text-destructive"
-              >
-                <Trash2 className="size-3" />
-                Quitar el bordado de {pos.nombre.toLowerCase()}
-              </button>
-            )}
-            {el && (
-              <div className="mt-3">
+          </section>
+
+          {deshacer && (
+            <SobreLaPantalla>
+              <div role="status" className="estudio-deshacer" data-testid="deshacer-posicion">
+                <span>
+                  Se quitó el bordado de <b>{deshacer.nombre.toLowerCase()}</b>.
+                </span>
                 <button
                   type="button"
-                  onClick={contestado}
-                  data-testid="continuar-posiciones"
-                  className="tela-boton-hilo"
+                  onClick={() => {
+                    setEleccion(partida.id, renglon.sku, deshacer.clave, deshacer.e);
+                    enfocar(deshacer.clave);
+                    setDeshacer(null);
+                  }}
+                  className="estudio-deshacer__boton"
                 >
-                  Listo, ¿qué va en{" "}
-                  {(() => {
-                    const n = [...POSICIONES_PREVIA, ...otrasPartes].filter(
-                      (x) => renglon.elecciones[x.clave],
-                    ).length;
-                    return n > 1 ? `las ${n} posiciones` : pos.nombre.toLowerCase();
-                  })()}
-                  ?
+                  Deshacer
                 </button>
               </div>
-            )}
-          </Bloque>
+            </SobreLaPantalla>
+          )}
 
           {el && (
             <>
@@ -1403,7 +1263,7 @@ export function Editor({
        * pregunta, con todas las posiciones marcadas y sus miniaturas bordadas.
        * En el paso 1 (elegir prendas) se queda oculta: ahí la pregunta es otra.
        * «Generar» sigue siendo su propio toque en `Paso3Bordado`. */}
-      <div className="estudio-prenda-grande" hidden={paso < 2}>
+      <div className="estudio-prenda-grande">
         <div
           /* EL ANCHO SALE DEL ALTO DE LA PANTALLA, no al revés.
            *
@@ -1419,76 +1279,57 @@ export function Editor({
           className="relative mx-auto w-full max-w-[min(560px,calc(44vh*0.75))] overflow-hidden rounded-3xl border border-border bg-secondary shadow-[var(--shadow-soft)]"
         >
           <div className="relative aspect-[3/4] w-full">
-            {foto ? (
-              <img
-                src={vistaFoto}
-                alt={`${partida.descripcion} — ${pos.nombre}`}
-                className="absolute inset-0 size-full object-cover"
-              />
-            ) : (
-              <div className="absolute inset-0 grid place-items-center px-5 text-center">
-                <div>
-                  <ImageOff className="mx-auto size-7 text-muted-foreground/60" strokeWidth={1.2} />
-                  <p className="mt-2 text-[11px] leading-snug text-muted-foreground">
-                    Foto real pendiente. La posición y el tamaño sí son los reales.
-                  </p>
-                </div>
-              </div>
-            )}
-
-            {el && seVeDesdeAqui && (
-              <div
-                className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 transition-[transform,width] duration-[420ms] ease-[cubic-bezier(0.76,0,0.24,1)]"
-                style={{
-                  left: `${enc.xPct}%`,
-                  top: `${enc.yPct}%`,
-                  /* Mismo criterio que la tira de arriba: el texto ocupa lo
-                   * que midan sus letras, no lo que mida su tamaño. */
-                  width: `${
-                    (el.modo === "texto"
-                      ? anchoTextoPct(enTalla(pos), el.texto, vistaMostrada)
-                      : null) ?? anchoDelBordadoPct(enTalla(pos), el, vistaMostrada)
-                  }%`,
-                }}
-              >
-                {/* EL MARCADOR LATE MIENTRAS SE ELIGE: el bordado todavía no
-                 * está generado ni firmado, así que la prenda tiene que seguir
-                 * diciendo "aquí se está decidiendo", tenga ya arte puesto o
-                 * no. Deja de latir hasta Modelado, donde ya es definitivo. */}
-                <span className="pulse-ring relative block">
-                  {arte ? (
-                    <img
-                      key={arte}
-                      src={arte}
-                      alt=""
-                      data-testid="logo-sobre-la-prenda"
-                      data-medida={
-                        el.arte?.anchoCm != null && el.arte.altoCm != null
-                          ? `${el.arte.anchoCm}x${el.arte.altoCm}`
-                          : ""
-                      }
-                      className="pop-in w-full drop-shadow-[0_2px_6px_rgba(0,0,0,0.35)]"
+            {/* LA LENTE · la foto y sus marcas se acercan JUNTAS al cuello
+             * (v39, 6-G): en la foto completa el cuello mide un par de dedos y
+             * un logotipo ahí no se distingue. Solo `transform`, sin reflujo;
+             * al apagar el cuello o enfocar otra parte vuelve a la vista
+             * entera. Las señales (punto y flecha) se contra-escalan para
+             * conservar su tamaño; el arte sí crece, que es lo que se quiere
+             * ver. */}
+            <div
+              className="prenda-lente absolute inset-0"
+              data-acercada={acercar ? "si" : undefined}
+              style={{
+                transform: acercar ? lenteHacia(pos.xPct, pos.yPct) : undefined,
+                transformOrigin: "0 0",
+                ["--contra" as string]: acercar ? String(1 / LENTE) : "1",
+              }}
+            >
+              {foto ? (
+                <img
+                  /* La vista nueva entra con un fundido, no de golpe: al
+                   * encender la espalda la prenda se voltea sola. */
+                  key={vistaFoto}
+                  src={vistaFoto}
+                  alt={`${partida.descripcion} — ${pos.nombre}`}
+                  className="prenda-foto absolute inset-0 size-full object-cover"
+                />
+              ) : (
+                <div className="absolute inset-0 grid place-items-center px-5 text-center">
+                  <div>
+                    <ImageOff
+                      className="mx-auto size-7 text-muted-foreground/60"
+                      strokeWidth={1.2}
                     />
-                  ) : el.modo === "texto" && el.texto.texto.trim() ? (
-                    <TextoEnLaPrenda texto={el.texto} relieve="fuerte" />
-                  ) : (
-                    <span className="grid aspect-square w-full place-items-center rounded-xl border-2 border-dashed border-white/85 bg-navy/25 px-1 text-center text-[11px] leading-tight font-bold text-white backdrop-blur-[1px]">
-                      aquí
-                    </span>
-                  )}
-                </span>
-              </div>
-            )}
+                    <p className="mt-2 text-[11px] leading-snug text-muted-foreground">
+                      Foto real pendiente. La posición y el tamaño sí son los reales.
+                    </p>
+                  </div>
+                </div>
+              )}
 
-            {/* LAS DEMÁS POSICIONES DE ESTA VISTA, BORDADAS Y A SU MEDIDA. Antes
-             * eran un punto verde: con tres logotipos la prenda enseñaba uno.
-             * Siguen siendo un blanco de toque que enfoca esa posición. */}
-            {enEstaVista
-              .filter((p) => p.clave !== enfocada)
-              .map((p) => {
+              {/* CADA PARTE ENCENDIDA, EN SU LUGAR. Con arte, el arte a su
+               * medida; sin arte todavía, un punto que late (o la flecha «Logo
+               * aquí» en el cuello). Tocar una marca enfoca esa parte y su fila
+               * de la lista se ilumina: la prenda y la lista son el mismo mapa. */}
+              {enEstaVista.map((p) => {
                 const e = renglon.elecciones[p.clave]!;
                 const pt = enTalla(p);
                 const src = arteDeEleccion(e);
+                const conTexto = e.modo === "texto" && e.texto.texto.trim().length > 0;
+                const vacio = !src && !conTexto;
+                const foco = p.clave === enfocada;
+                const enc = encuadreEnVista(p, vistaMostrada);
                 const ancho =
                   (e.modo === "texto" ? anchoTextoPct(pt, e.texto, vistaMostrada) : null) ??
                   anchoDelBordadoPct(pt, e, vistaMostrada);
@@ -1496,37 +1337,58 @@ export function Editor({
                   <button
                     key={p.clave}
                     type="button"
-                    onClick={() => setEnfocada(p.clave)}
-                    aria-label={`Ver ${p.nombre}`}
-                    data-testid="bordado-en-la-prenda"
+                    onClick={() => enfocar(p.clave)}
+                    aria-label={`${p.nombre}: ${queLlevaDe(e)}`}
+                    data-testid={foco ? "posicion-enfocada-en-la-prenda" : "bordado-en-la-prenda"}
                     data-posicion={p.nombre}
-                    className="press absolute -translate-x-1/2 -translate-y-1/2"
+                    data-enfocada={foco ? "si" : undefined}
+                    data-vacia={vacio ? "si" : undefined}
+                    className="prenda-marca"
                     style={{
-                      left: `${encuadreEnVista(p, vistaMostrada).xPct}%`,
-                      top: `${encuadreEnVista(p, vistaMostrada).yPct}%`,
-                      width: `${ancho}%`,
+                      left: `${enc.xPct}%`,
+                      top: `${enc.yPct}%`,
+                      width: vacio ? undefined : `${ancho}%`,
                     }}
                   >
-                    {src ? (
+                    {vacio ? (
+                      <span className="prenda-marca__senal">
+                        <span className="prenda-marca__punto" />
+                        {p.marcador === "pin" && (
+                          /* Arriba de la prenda no hay lugar para el globo: ahí
+                           * apunta desde abajo, hacia arriba. */
+                          <span
+                            className="prenda-pin"
+                            data-abajo={enc.yPct < 30 ? "si" : undefined}
+                            aria-hidden
+                          >
+                            <span className="prenda-pin__flecha" />
+                            <span className="prenda-pin__globo">Logo aquí</span>
+                          </span>
+                        )}
+                      </span>
+                    ) : src ? (
                       <img
                         key={src}
                         src={src}
                         alt=""
+                        data-testid={foco ? "logo-sobre-la-prenda" : undefined}
+                        data-medida={
+                          e.arte?.anchoCm != null && e.arte.altoCm != null
+                            ? `${e.arte.anchoCm}x${e.arte.altoCm}`
+                            : ""
+                        }
                         onError={(ev) => {
                           (ev.currentTarget as HTMLImageElement).style.visibility = "hidden";
                         }}
                         className="pop-in w-full drop-shadow-[0_2px_6px_rgba(0,0,0,0.35)]"
                       />
-                    ) : e.modo === "texto" && e.texto.texto.trim() ? (
-                      <TextoEnLaPrenda texto={e.texto} relieve="fuerte" />
                     ) : (
-                      <span className="grid aspect-square w-full place-items-center rounded-xl border-2 border-dashed border-white/85 bg-navy/25 px-1 text-center text-[11px] leading-tight font-bold text-white">
-                        aquí
-                      </span>
+                      <TextoEnLaPrenda texto={e.texto} relieve="fuerte" />
                     )}
                   </button>
                 );
               })}
+            </div>
 
             {/* LA ETIQUETA DICE LO QUE SE VE EN ESTA VISTA. Decía siempre la
              * posición enfocada, así que en la espalda seguía diciendo «pecho
@@ -1545,7 +1407,7 @@ export function Editor({
                     ? enEstaVista.map((p) => p.nombre).join(" · ")
                     : `${vistaMostrada} · sin bordado`}
               </span>
-              {enEstaVista.length > 0 && (
+              {enEstaVista.length > 0 && !acercar && (
                 <ul data-testid="datos-de-la-vista" className="flex flex-col items-start gap-1">
                   {enEstaVista.map((p) => {
                     const e = renglon.elecciones[p.clave]!;

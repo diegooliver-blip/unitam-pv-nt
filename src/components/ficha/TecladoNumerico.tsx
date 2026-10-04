@@ -63,8 +63,12 @@ export function TecladoNumerico({
 
   /* El avance automático se dispara UNA vez por llegada al largo, no en cada
    * render: sin esta guarda, corregir un dígito y volver a completarlo
-   * dispararía el avance dos veces y se saltaría la pregunta siguiente. */
-  const yaAvanzo = useRef(false);
+   * dispararía el avance dos veces y se saltaría la pregunta siguiente.
+   *
+   * Y si el campo ABRE ya completo —se volvió a él con atrás o tocando su
+   * renglón— no avanza solo: avanzar es para quien acaba de teclear el último
+   * dígito. Sin esto, atrás hasta el WhatsApp rebotaba en el acto. */
+  const yaAvanzo = useRef(digitos.length >= largo);
   useEffect(() => {
     if (digitos.length < largo) {
       yaAvanzo.current = false;

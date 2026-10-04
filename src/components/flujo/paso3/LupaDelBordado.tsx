@@ -1,8 +1,8 @@
 import { useRef, useState } from "react";
 import { Minus, Plus } from "lucide-react";
-import { encuadreEnVista, POSICIONES_PREVIA } from "@/lib/bordado";
+import { encuadreEnVista } from "@/lib/bordado";
+import { posicionesMarcadas, vistaDeLaPosicion } from "@/lib/mapa-de-posiciones";
 import { type Eleccion } from "@/lib/pedido-erp";
-import { vistaDePosicion } from "./vistas";
 import { BordadoCompuesto } from "./BordadoCompuesto";
 
 /* LA LUPA · acercarse al bordado, no a la prenda.
@@ -30,7 +30,7 @@ export function LupaDelBordado({
 }: {
   foto: { principal: string; vistas: ReadonlyArray<readonly [string, string]> } | null;
   vista: string;
-  renglon: { elecciones: Record<string, Eleccion> };
+  renglon: { elecciones: Record<string, Eleccion>; sku?: string };
   onCerrar: () => void;
 }) {
   const [lupa, setLupa] = useState(1);
@@ -42,8 +42,8 @@ export function LupaDelBordado({
    * bordado-, se cae al centro en vez de tronar. */
   const propia = foto?.vistas.find((v) => v[0] === vista)?.[1];
   const vistaMostrada = propia ? vista : "Frente";
-  const primera = POSICIONES_PREVIA.find(
-    (p) => renglon.elecciones[p.clave] && vistaDePosicion(p.nombre) === vista,
+  const primera = posicionesMarcadas(renglon.elecciones, renglon.sku).find(
+    (p) => vistaDeLaPosicion(p) === vista,
   );
   const foco = primera ? encuadreEnVista(primera, vistaMostrada) : { xPct: 50, yPct: 50 };
 

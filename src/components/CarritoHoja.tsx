@@ -19,6 +19,8 @@ import { useSalida } from "@/lib/motion";
 import { usePedido } from "@/lib/pedido-erp";
 import { formatoMXN } from "@/lib/precios";
 import { SobreLaPantalla } from "@/components/SobreLaPantalla";
+import { ConfirmarAccion } from "@/components/ConfirmarAccion";
+import { useState } from "react";
 import "@/components/flujo/prendas-tela.css";
 
 /* EL CARRITO, ABIERTO DESDE EL HEADER.
@@ -66,6 +68,14 @@ export function CarritoHoja({
   /* La hoja vive lo que dura su animación de salida, igual que la ficha de
    * producto: sin esto, cerrar es un corte seco. */
   const { montado, saliendo } = useSalida(abierto);
+  /* La partida que se va a quitar y que YA trae bordado: esa sí se pregunta,
+   * porque con ella se va el arte y lo que el cliente ya vio. Una partida sin
+   * bordado se quita de un toque: volver a agregarla cuesta lo mismo. */
+  const [porQuitar, setPorQuitar] = useState<{
+    id: string;
+    descripcion: string;
+    bordados: number;
+  } | null>(null);
 
   if (!montado) return null;
 
@@ -263,7 +273,15 @@ export function CarritoHoja({
                           {!folio && (
                             <button
                               type="button"
-                              onClick={() => eliminarPartida(p.id)}
+                              onClick={() => {
+                                const bordados = p.renglones.reduce(
+                                  (n, r) => n + bordadosDeRenglon(r).length,
+                                  0,
+                                );
+                                if (bordados > 0)
+                                  setPorQuitar({ id: p.id, descripcion: p.descripcion, bordados });
+                                else eliminarPartida(p.id);
+                              }}
                               aria-label={`Quitar ${p.descripcion} del carrito`}
                               className="press mt-1 inline-grid size-11 place-items-center rounded-lg border border-border bg-card text-muted-foreground"
                             >
@@ -368,6 +386,19 @@ export function CarritoHoja({
           )}
         </div>
       </div>
+      {porQuitar && (
+        <ConfirmarAccion
+          titulo={`¿Quitar ${porQuitar.descripcion}? Se pierde${porQuitar.bordados > 1 ? `n sus ${porQuitar.bordados} bordados` : " su bordado"}`}
+          detalle="El logotipo, sus posiciones y lo que el cliente ya vio de esta prenda salen del pedido."
+          seguro="Conservar"
+          destruir="Quitar prenda"
+          onCancelar={() => setPorQuitar(null)}
+          onConfirmar={() => {
+            eliminarPartida(porQuitar.id);
+            setPorQuitar(null);
+          }}
+        />
+      )}
     </SobreLaPantalla>
   );
 }

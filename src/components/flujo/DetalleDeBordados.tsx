@@ -1,7 +1,8 @@
 import { Check, CircleDashed } from "lucide-react";
 import { usePedido } from "@/lib/pedido-erp";
 import { bordadosDeRenglon, serviciosDe } from "@/lib/calculo";
-import { POSICIONES_PREVIA, enMostrador } from "@/lib/bordado";
+import { enMostrador } from "@/lib/bordado";
+import { posicionesMarcadas } from "@/lib/mapa-de-posiciones";
 import { precioDeUnBordado } from "@/lib/calculo";
 import { formatoMXN } from "@/lib/datos-reales";
 import { listaValida } from "@/lib/precios";
@@ -127,7 +128,7 @@ export function DetalleDeBordados() {
                       </div>
 
                       <ul className="mt-1 space-y-1">
-                        {POSICIONES_PREVIA.filter((pos) => r.elecciones[pos.clave]).map((pos) => {
+                        {posicionesMarcadas(r.elecciones, r.sku).map((pos) => {
                           const e = r.elecciones[pos.clave]!;
                           const listo = Boolean(e.logo || e.texto.texto.trim());
                           return (

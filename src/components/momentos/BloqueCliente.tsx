@@ -6,6 +6,7 @@ import type { OpcionChip } from "@/components/ficha";
 import { formatoTelefono } from "@/lib/momentos";
 import type { Hueco } from "@/lib/momentos";
 import { usePedido } from "@/lib/pedido-erp";
+import { useNivelAtras } from "@/lib/atras";
 import { ivaDeSucursal, SUCURSALES } from "@/lib/datos-reales";
 import { avisoDeTasa } from "@/lib/iva-frontera";
 import { LISTAS } from "@/lib/precios";
@@ -104,12 +105,24 @@ const FALTA = {
 const LETRAS = ["cero", "uno", "dos", "tres", "cuatro", "cinco", "seis", "siete", "ocho", "nueve"];
 const enLetras = (n: number): string => LETRAS[n] ?? String(n);
 
-export function BloqueCliente({ onListo }: { onListo: () => void }) {
+export function BloqueCliente({
+  onListo,
+  desdeAtras = false,
+}: {
+  onListo: () => void;
+  /** Se llegó con la flecha desde prendas: abre el último turno contestado. */
+  desdeAtras?: boolean;
+}) {
   const { encabezado: e, setEncabezado, entrega, setEntrega } = usePedido();
 
   /* null = todavía no se pregunta. Se deduce del RFC al volver al bloque: si
    * ya hay datos fiscales capturados, es que dijo que sí. Igual que el alta. */
-  const [factura, setFactura] = useState<boolean | null>(() => (e.rfc ? true : null));
+  const [factura, setFactura] = useState<boolean | null>(() =>
+    /* El RFC genérico de mostrador es justo el «no factura»: leerlo como «sí»
+     * reabría el código postal al volver con la flecha a un cliente de
+     * mostrador ya completo. */
+    e.rfc ? e.rfc !== RFC_MOSTRADOR : null,
+  );
   /* Las claves reales del ERP ya NO viajan al navegador (auditoría H4): el
    * servidor propone la clave para el nombre y contesta si una clave ya está
    * ocupada (`revisarClaveEnDirectorio`). Aquí solo se guarda cuántas hay para
@@ -126,7 +139,16 @@ export function BloqueCliente({ onListo }: { onListo: () => void }) {
   const [revisada, setRevisada] = useState<string | null>(null);
   const [tocoClave, setTocoClave] = useState(false);
   /** Turno que se reabrió a mano tocando un renglón ya escrito. */
-  const [editando, setEditando] = useState<Paso | null>(null);
+  /* AL VOLVER CON LA FLECHA se abre el último turno contestado. Con `null`,
+   * un alta completa se daba por lista otra vez en el primer render y
+   * `onListo` rebotaba a prendas: atrás no hacía nada visible. */
+  const [editando, setEditando] = useState<Paso | null>(() =>
+    desdeAtras && e.cliente.trim().length > 1 && telefonoCompleto(e.telefono)
+      ? e.rfc && e.rfc !== RFC_MOSTRADOR
+        ? "regimen"
+        : "factura"
+      : null,
+  );
   /* P8 · La validación aparece al SALIR del dato, no mientras se teclea. Un
    * teléfono de cuatro dígitos no está mal: está a medio escribir, y regañarlo
    * en el tercer dígito enseña a ignorar los avisos. */
@@ -542,6 +564,37 @@ export function BloqueCliente({ onListo }: { onListo: () => void }) {
   useEffect(() => {
     indiceAnterior.current = indice;
   }, [indice]);
+
+  /* ATRÁS ENTRE TURNOS, NO A LA BIENVENIDA. El alta tiene cuatro turnos
+   * —nombre, WhatsApp, factura y sus datos fiscales— y no registraba nivel:
+   * atrás desde el WhatsApp caía al fondo y salía del pedido. Ahora reabre el
+   * turno anterior con `editando`, que es el mismo gesto de tocar su renglón
+   * (P7): lo capturado no se borra. El correo y la clave no son destino de
+   * atrás —solo aparecen cuando algo falla—, así que se saltan. */
+  const TURNOS_ATRAS: Paso[] = [
+    "nombre",
+    "tel",
+    "factura",
+    ...(factura ? (["rfc", "cp", "regimen"] as const) : []),
+  ];
+  const turnoAnterior = (() => {
+    const i = ORDEN.indexOf(visible);
+    for (let k = TURNOS_ATRAS.length - 1; k >= 0; k--) {
+      if (ORDEN.indexOf(TURNOS_ATRAS[k]!) < i) return TURNOS_ATRAS[k]!;
+    }
+    return null;
+  })();
+  useNivelAtras({
+    profundidad: 2,
+    puede: () => turnoAnterior !== null,
+    volver: () => {
+      if (!turnoAnterior) return;
+      window.clearTimeout(relojNombre.current);
+      setTecleandoNombre(false);
+      setIntento(null);
+      setEditando(turnoAnterior);
+    },
+  });
 
   function teclearNombre(v: string) {
     setEncabezado({ cliente: v });

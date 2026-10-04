@@ -23,86 +23,18 @@ export function Paso3Bordado({
    *  cierre a bordar una prenda concreta. */
   partidaInicial?: string | undefined;
 }) {
-  const { partidas, opciones, toggle, marcarGenerado, marcarBordado } = usePedido();
-  const [activa, setActiva] = useState(
+  const { partidas, opciones, toggle, marcarGenerado } = usePedido();
+  /* LA PRENDA QUE SE VE (v39, 6-B): la que se mandó a bordar desde el carrito o
+   * el cierre; si no, la PRIMERA que el cliente marcó con bordado; si no hay
+   * ninguna marcada, la primera del pedido. Ya no se pregunta «¿en cuál vas a
+   * bordar?»: qué prendas llevan bordado se decide al cerrar, con el pedido
+   * completo a la vista, y ahí el mismo logotipo pasa a las demás marcadas. */
+  const [activa] = useState(
     (partidaInicial && partidas.some((p) => p.id === partidaInicial) ? partidaInicial : null) ??
+      partidas.find(llevaBordado)?.id ??
       partidas[0]?.id ??
       "",
   );
-  /* YA SE CONTESTÓ «¿QUÉ PRENDAS VAN A LLEVAR BORDADO?», y vive AQUÍ, no en
-   * `Editor`.
-   *
-   * EL CALLEJÓN QUE ESTO CIERRA. `Editor` se monta con `key={partida.id}`: cada
-   * vez que se toca otra prenda se desmonta y nace de cero. Su estado
-   * `prendaLista` nacía en `false` siempre que el pedido tuviera más de una
-   * partida —y nada lo ponía nunca en `true`—, así que la entrevista se quedaba
-   * clavada en el paso 1: se elegían las prendas, el paso 1 seguía abierto, y el
-   * paso 2 («¿en qué parte va?») es un renglón pendiente que A PROPÓSITO no se
-   * puede tocar. Resultado: en un pedido de dos prendas o más NO HABÍA MANERA
-   * de ponerle un bordado a ninguna, y el botón de generar se quedaba apagado
-   * para siempre. Con una sola prenda no se notaba, porque entonces no hay
-   * pregunta que hacer y el paso 1 nace contestado.
-   *
-   * Vive en este componente porque tiene que sobrevivir al remonte de `Editor`:
-   * quien ya eligió prenda no vuelve a la casilla de salida por cambiar de
-   * prenda. */
-  /* CON VARIAS PRENDAS SE PREGUNTA SIEMPRE, también al llegar desde el
-   * carrito: «¿qué prendas van a llevar bordado?» es la primera pregunta
-   * (pedido del negocio, 2026-09-29). Antes, llegar con la prenda dicha daba
-   * el paso por contestado y la selección múltiple nunca se veía. La prenda
-   * con la que se llegó ya viene marcada y es la que se ve; un «Seguir» basta.
-   * Con una sola prenda no hay nada que preguntar. */
-  const [prendaElegida, setPrendaElegida] = useState(partidas.length <= 1);
-  /* EN QUÉ ORDEN SE MARCARON. La marca en sí es la del pedido
-   * (`llevaBordado` / `marcarBordado`, la misma del carrito y del cierre); aquí
-   * solo se recuerda el orden de los toques, porque la PRIMERA marcada es la
-   * prenda activa y, si se desmarca, pasa a la siguiente. */
-  const [orden, setOrden] = useState<string[]>(() => {
-    const marcadas = partidas.filter(llevaBordado).map((p) => p.id);
-    /* La prenda con la que se llegó va primero: es la que se está viendo. */
-    return partidaInicial && marcadas.includes(partidaInicial)
-      ? [partidaInicial, ...marcadas.filter((x) => x !== partidaInicial)]
-      : marcadas;
-  });
-  const conmutar = (id: string) => {
-    const pa = partidas.find((p) => p.id === id);
-    if (!pa) return;
-    const lleva = !llevaBordado(pa);
-    marcarBordado(id, lleva);
-    /* Las marcadas desde otro lado (carrito, cierre) entran detrás, en el orden
-     * del pedido. */
-    const vigentes = orden.filter(
-      (x) => x !== id && partidas.some((p) => p.id === x && llevaBordado(p)),
-    );
-    const deFuera = partidas
-      .filter((p) => p.id !== id && llevaBordado(p) && !vigentes.includes(p.id))
-      .map((p) => p.id);
-    const nuevo = lleva ? [...vigentes, ...deFuera, id] : [...vigentes, ...deFuera];
-    setOrden(nuevo);
-    /* La primera marcada es la que se ve AL EMPEZAR, o cuando se desmarca la
-     * que se estaba viendo. Marcar otra no le quita la prenda de enfrente a
-     * quien la está bordando (antes saltaba a la primera y cerraba el paso). */
-    const sigueLaActiva = activa !== id && nuevo.includes(activa);
-    if (!sigueLaActiva && nuevo[0]) setActiva(nuevo[0]);
-  };
-  /* «BORDAR EN TODAS» · marca de un toque todas las prendas del pedido con la
-   * misma marca del carrito y del cierre (`marcarBordado`). Solo marca: no
-   * copia ningún diseño —eso es «Aplicar el mismo bordado a todas» del
-   * carrito—, y no tiene contraparte de «desmarcar todas» porque desmarcar
-   * BORRA los bordados de la prenda (`marcarBordadoEn`). Las que se marcan
-   * entran detrás, en el orden del pedido; la activa no cambia si ya lo era. */
-  const marcarTodas = () => {
-    const previas = [
-      ...orden.filter((x) => partidas.some((p) => p.id === x && llevaBordado(p))),
-      ...partidas.filter((p) => llevaBordado(p) && !orden.includes(p.id)).map((p) => p.id),
-    ];
-    const faltan = partidas.filter((p) => !llevaBordado(p)).map((p) => p.id);
-    if (faltan.length === 0) return;
-    for (const id of faltan) marcarBordado(id, true);
-    const nuevo = [...previas, ...faltan];
-    setOrden(nuevo);
-    if (!previas.includes(activa) && nuevo[0]) setActiva(nuevo[0]);
-  };
   const [vista, setVista] = useState<"editor" | "modelado">("editor");
   const partida = partidas.find((p) => p.id === activa) ?? partidas[0];
 
@@ -195,19 +127,7 @@ export function Paso3Bordado({
            * número: se leía como un filtro, no como la primera pregunta. Ahora
            * "¿qué prendas van a llevar bordado?" es el paso 1, con la foto del
            * tamaño que merece una prenda que hay que reconocer. */}
-          <Editor
-            key={partida.id}
-            partida={partida}
-            partidas={partidas}
-            onPartida={(id) => {
-              setPrendaElegida(true);
-              setActiva(id);
-            }}
-            onConmutar={conmutar}
-            onMarcarTodas={marcarTodas}
-            onSeguir={() => setPrendaElegida(true)}
-            prendaElegida={prendaElegida}
-          />
+          <Editor key={partida.id} partida={partida} />
 
           {/* LA ACCIÓN VIVE PEGADA AL PIE del momento: con «Más opciones» abierto
            * o el índice de logos desplegado, «Atrás» y «Generar» siguen a la

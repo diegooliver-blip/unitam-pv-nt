@@ -62,7 +62,6 @@ test("sube la foto, el sistema hace todo, la prenda la lleva y el PDF trae el pr
   await (await abrirTalla(page, "CH")).fill("1");
   await page.getByRole("button", { name: "Personalizar", exact: true }).click();
   await page.getByTestId("parte-Pecho-izquierdo").click();
-  await page.getByTestId("continuar-posiciones").click();
   await expect(page.getByTestId("de-donde-sale")).toBeVisible();
 
   /* ── EL ÚNICO TOQUE: SUBIR LA FOTO ─────────────────────────────────────── */
@@ -169,7 +168,6 @@ test("talla sin medida en el ERP: el resultado dice por qué, no un «sin calcul
   await (await abrirTalla(page, "XS")).fill("1");
   await page.getByRole("button", { name: "Personalizar", exact: true }).click();
   await page.getByTestId("parte-Pecho-izquierdo").click();
-  await page.getByTestId("continuar-posiciones").click();
   await page.setInputFiles('[data-testid="de-donde-sale"] input[type="file"]', FOTO);
   const resultado = page.getByTestId("resultado-del-logotipo");
   await expect(resultado).toBeVisible({ timeout: 120_000 });

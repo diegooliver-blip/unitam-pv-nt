@@ -1,9 +1,10 @@
-import { encuadreEnVista, POSICIONES_PREVIA } from "@/lib/bordado";
+import { encuadreEnVista } from "@/lib/bordado";
+import { posicionesMarcadas, vistaDeLaPosicion } from "@/lib/mapa-de-posiciones";
 import { type Eleccion } from "@/lib/pedido-erp";
 import { urlArteLogo } from "@/lib/logos-norte-url";
 import type { PosicionPrevia } from "@/lib/bordado";
 import { anchoTextoPct, TextoEnLaPrenda } from "@/components/erp/TextoEnLaPrenda";
-import { vistaDePosicion, anchoDelBordadoPct } from "./vistas";
+import { anchoDelBordadoPct } from "./vistas";
 
 export function BordadoCompuesto({
   foto,
@@ -15,7 +16,7 @@ export function BordadoCompuesto({
 }: {
   foto: { principal: string; vistas: ReadonlyArray<readonly [string, string]> } | null;
   vista: string;
-  renglon: { elecciones: Record<string, Eleccion> };
+  renglon: { elecciones: Record<string, Eleccion>; sku?: string };
   escala?: number;
   /** Miniatura de la tira de vistas: sin marco propio ni letrero. */
   mini?: boolean;
@@ -28,9 +29,11 @@ export function BordadoCompuesto({
    * las coordenadas tienen que ser las del frente, no las de la vista que no
    * llegó. Es lo que dejaba el logotipo de la manga volando. */
   const vistaMostrada = propia ? vista : "Frente";
-  const enEstaVista = POSICIONES_PREVIA.filter(
-    (p) => renglon.elecciones[p.clave] && vistaDePosicion(p.nombre) === vista,
-  ).map(ajustar);
+  /* TODAS las posiciones marcadas, también las del catálogo (cuello, costado…):
+   * ver `mapa-de-posiciones.ts`. */
+  const enEstaVista = posicionesMarcadas(renglon.elecciones, renglon.sku)
+    .filter((p) => vistaDeLaPosicion(p) === vista)
+    .map(ajustar);
 
   return (
     <div
@@ -94,9 +97,12 @@ export function BordadoCompuesto({
               ) : e.modo === "texto" && e.texto.texto.trim() ? (
                 <TextoEnLaPrenda texto={e.texto} />
               ) : (
-                <span className="grid aspect-square w-full place-items-center rounded border-2 border-dashed border-white/80 bg-navy/20 text-[11px] font-bold text-white">
-                  sin arte
-                </span>
+                /* Todavía sin arte: un punto, no un letrero. En la miniatura de
+                 * 60 px el «sin arte» se cortaba y ensuciaba la tira. */
+                <span
+                  aria-label="Sin arte todavía"
+                  className="mx-auto block aspect-square w-1/2 max-w-4 min-w-2 rounded-full border-2 border-white bg-[var(--primary)] shadow-[0_0_0_2px_rgba(0,0,0,0.15)]"
+                />
               )}
 
               {/* Trama de puntada sobre el arte */}
