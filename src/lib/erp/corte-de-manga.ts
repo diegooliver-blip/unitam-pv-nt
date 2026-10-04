@@ -1,3 +1,4 @@
+import { esOverol, MOTIVO_OVEROL_SIN_CORTE } from "@/lib/erp/hardcodes";
 import { NOMBRE_DE_REGION, clasificar, type IdRegion, type Lado } from "@/lib/regiones-de-bordado";
 
 /* CORTE DE MANGA · qué prendas lo admiten, y el bordado que se lleva por
@@ -169,6 +170,30 @@ export function permiteMC(prenda: PrendaParaCortar): PermiteMC {
 
 /** Las dos reglas juntas, que es como hay que preguntarlo desde una pantalla. */
 export function puedeCortarLaManga(prenda: PrendaParaCortar): Veredicto {
+  /* v41 · OVEROL NUNCA, aunque el ERP lo permita: regla dura de Diego
+   * (`hardcodes.ts`, donde está documentada la contradicción). */
+  if (esOverol(prenda)) {
+    return {
+      permite: 0,
+      aceptaPorClase: aceptaMangaCortaPorClase(prenda.clase),
+      sePuedeCortar: false,
+      pideConfirmacion: false,
+      motivo: MOTIVO_OVEROL_SIN_CORTE,
+      incierto: false,
+    };
+  }
+  /* v41 · SIN REGLA, NO SE CORTA. Una prenda sin clase no entra al `CASE` del
+   * ERP: no hay con qué decidir, y el fallo seguro es no ofrecer el corte. */
+  if (!prenda.clase?.trim()) {
+    return {
+      permite: 0,
+      aceptaPorClase: false,
+      sePuedeCortar: false,
+      pideConfirmacion: false,
+      motivo: "Esta prenda no admite corte de manga: no tiene regla en el ERP.",
+      incierto: true,
+    };
+  }
   const permite = permiteMC(prenda);
   const aceptaPorClase = aceptaMangaCortaPorClase(prenda.clase);
   /* El `Id_TipoPrenda` solo podría cambiar un 1 en 0. Si ya salió 0 o 2 por

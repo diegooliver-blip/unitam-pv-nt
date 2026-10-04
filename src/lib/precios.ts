@@ -7865,7 +7865,24 @@ const ALIAS: Record<string, Lista> = {
   "MED MAYORE": "MEDIO MAYOREO",
   "MEDIO MAYORE": "MEDIO MAYOREO",
   "FL DISTRIBUID": "FL DISTRIBUIDOR",
+  /* El ID real del ERP es `FLDISTRIBU`, sin espacio (`spu_PedidoPartida_Sel.sql:94`,
+   * `spu_ListaPrecio_Lkp.sql:13`). Faltaba, y caía EN SILENCIO a MENUDEO
+   * (v41, mapa-erp.md R2). */
+  FLDISTRIBU: "FL DISTRIBUIDOR",
   APROMOCIÓN: "APROMOCION",
+};
+
+/** El ID de 10 caracteres con que el ERP nombra cada lista (`IV00108.PRCLEVEL`).
+ *  Al mandar el pedido al NT hay que escribir ESTE, no el nombre del Excel: el
+ *  SP compara literal (`ListaPrecios = 'DISTRIBUID'`, `spu_Pedidos_Ins_Upd.sql`). */
+export const ID_DE_LISTA_EN_ERP: Record<Lista, string> = {
+  MENUDEO: "MENUDEO",
+  "MEDIO MAYOREO": "MED MAYORE",
+  MAYOREO: "MAYOREO",
+  DISTRIBUIDOR: "DISTRIBUID",
+  "FL DISTRIBUIDOR": "FLDISTRIBU",
+  PLATINO: "PLATINO",
+  APROMOCION: "APROMOCION",
 };
 
 /** Devuelve una lista valida siempre. Ante un nombre desconocido cae a

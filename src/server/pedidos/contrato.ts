@@ -96,6 +96,8 @@ export const EsquemaPartida = z.strictObject({
   descripcion: texto(200),
   color: texto(80),
   lista,
+  /** v41 · lista del bordado de esta partida, si es otra que la de la prenda. */
+  listaBordado: lista.optional(),
   express: z.boolean(),
   mc: z.boolean(),
   renglones: z.array(EsquemaRenglon).min(1).max(12),

@@ -98,6 +98,7 @@ export function partidasDelServidor(partidas: readonly PartidaSolicitada[]): Par
       material: "",
       mangaBase,
       lista: p.lista,
+      ...(p.listaBordado ? { listaBordado: p.listaBordado } : {}),
       mc: p.mc,
       express: p.express,
       costoCintas: 0,

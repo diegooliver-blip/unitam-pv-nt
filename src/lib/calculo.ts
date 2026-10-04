@@ -172,6 +172,11 @@ export type Partida = {
   material: string;
   mangaBase: string;
   lista: string;
+  /* LA LISTA DEL BORDADO PUEDE SER OTRA (v41, H8). En el ERP el logotipo toma
+   * la lista preferida del cliente o MENUDEO, sin mirar la de la prenda
+   * (`UscLogotipoEdit.cs:808-834`), y el SP de pedido la valida aparte
+   * (`spu_Pedidos_Ins_Upd.sql:725-731`). Ausente = la misma de la prenda. */
+  listaBordado?: string;
   mc: boolean;
   renglones: RenglonTalla[];
   express: boolean;
@@ -312,7 +317,7 @@ export function costoBordadoDe(p: Partida): number {
       a +
       Object.entries(r.elecciones).reduce((b, [clave, e]) => {
         if (!e.logo && !e.texto.texto.trim()) return b;
-        return b + precioDeUnBordado(e, clave, p.lista) * r.cantidad;
+        return b + precioDeUnBordado(e, clave, p.listaBordado ?? p.lista) * r.cantidad;
       }, 0),
     0,
   );

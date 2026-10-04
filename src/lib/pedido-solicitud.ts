@@ -1,3 +1,4 @@
+import { listaValida } from "@/lib/precios";
 import type { Encabezado, Entrega, Opciones, Partida } from "@/lib/calculo";
 import type { Consentimiento } from "@/lib/evidencia-firma";
 import type { EvidenciaArmada } from "@/lib/evidencia-preview";
@@ -61,6 +62,9 @@ function partidaSolicitada(p: Partida): PartidaSolicitada {
     descripcion: p.descripcion.slice(0, 200),
     color: p.color.slice(0, 80),
     lista: p.lista as PartidaSolicitada["lista"],
+    ...(p.listaBordado
+      ? { listaBordado: listaValida(p.listaBordado) as PartidaSolicitada["lista"] }
+      : {}),
     express: p.express,
     mc: p.mc,
     renglones: p.renglones

@@ -326,5 +326,39 @@ console.log("\nEl paso 3 avisa del bordado en la manga que se corta");
   );
 }
 
+/* v41 · los cuatro casos del prompt: regla 1, regla 0, OVEROL y sin regla. */
+{
+  const camisa = puedeCortarLaManga({
+    sku: "CACSML0A2203C",
+    clase: "PT_CAMISA",
+    descripcion: "CAMISA",
+  });
+  comprobar("v41 · regla 1 (camisa) se puede cortar", camisa.sePuedeCortar, camisa.motivo);
+  const playera = puedeCortarLaManga({
+    sku: "PLCSTPCJ6316C",
+    clase: "PT_PLAYERA",
+    descripcion: "PLAYERA",
+  });
+  comprobar("v41 · regla 0 (playera) no se puede cortar", !playera.sePuedeCortar);
+  const overol = puedeCortarLaManga({
+    sku: "OVHSML0A0101C",
+    clase: "PT_OVEROL",
+    descripcion: "OVEROL",
+  });
+  comprobar(
+    "v41 · OVEROL nunca se corta, aunque el ERP lo permita",
+    !overol.sePuedeCortar &&
+      /overoles/i.test(overol.motivo) &&
+      aceptaMangaCortaPorClase("PT_OVEROL"),
+    overol.motivo,
+  );
+  const sinRegla = puedeCortarLaManga({ sku: "XX000000000", clase: "", descripcion: "SIN CLASE" });
+  comprobar(
+    "v41 · sin regla (sin clase) no se corta: fallo seguro",
+    !sinRegla.sePuedeCortar,
+    sinRegla.motivo,
+  );
+}
+
 console.log(fallas === 0 ? "\nCorte de manga: todas pasan.\n" : `\n${fallas} fallas.\n`);
 process.exit(fallas === 0 ? 0 : 1);
