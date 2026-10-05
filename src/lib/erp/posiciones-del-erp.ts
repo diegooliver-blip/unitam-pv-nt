@@ -1,0 +1,204 @@
+import type {
+  MedidaDelErp,
+  PosicionDelErp,
+  PosicionesDelErp,
+  VistaDelErp,
+} from "./contrato-bridge";
+import {
+  armarFilaConEspecificas,
+  esFilaClasica,
+  filaDeRegionDelErp,
+  ORDEN_DE_FILAS,
+  usosDeClave,
+  type PosicionDelMapa,
+  type PosicionEspecifica,
+} from "@/lib/mapa-de-posiciones";
+import { SUBLINEAS_QUE_NO_SE_BORDAN } from "@/lib/posiciones-de-la-prenda";
+
+/* LAS FILAS DE «¿DÓNDE VA?» DESDE EL ERP (v42) · funciones puras.
+ *
+ * Con el bridge vivo (o su copia), las regiones y posiciones de la prenda
+ * salen de `Spu_RegionesPrendaPosic_Sel` (por cada vista de
+ * `Spu_VistasClase_Lkp`), no de la copia fija
+ * `datos-reales/derivados/regiones-por-prenda.json`. Sin bridge, nada de esto
+ * corre y el mapa es exactamente el de `mapa-de-posiciones.ts`.
+ *
+ * QUÉ SE TOMA DEL ERP:
+ *  - Qué filas hay: cada región del ERP se traduce a su fila por el NOMBRE
+ *    («Manga Izquierda» → «Manga izquierda»), con la misma lectura que la
+ *    copia (`filaDeRegionDelErp`). Las cinco de siempre van aunque el ERP no
+ *    las traiga, igual que hoy; las demás, solo si el ERP las trae.
+ *  - Las posiciones exactas («+posiciones») de cada fila: las de su región
+ *    (`idRegion`), ordenadas con un criterio inyectable (por omisión
+ *    `EnListado` primero, luego `num_usos`, luego el orden del ERP); la
+ *    pantalla enseña las `POSICIONES_A_LA_VISTA` (5) primeras.
+ *  - La medida máxima por talla (diámetro / ancho / alto) de cada posición.
+ *
+ * QUÉ NO: las coordenadas. `PoscTop`/`PoscLeft` son píxeles sobre la imagen
+ * de la vista del ERP, no sobre la foto de la prenda; el pin sigue en el
+ * encuadre calibrado de `mapa-de-posiciones.ts`. Ni siquiera se usan para
+ * ordenar: el orden de las filas es el de la lista de mostrador.
+ *
+ * DEPURAR: la eval `evals/datos/reglas-posiciones-del-erp.ts` corre esto
+ * contra el recorte real `bridge/fixtures/Spu_RegionesPrendaPosic_Sel.json`.
+ */
+
+/** Lo que contestó /erp/posiciones para UNA vista de la prenda. */
+export type VistaConPosiciones = {
+  vista: Pick<VistaDelErp, "descripcion" | "archivo">;
+  datos: PosicionesDelErp;
+};
+
+/** La clave completa con que la plataforma guarda una posición: línea +
+ *  sublínea + clave (`0803P5`), la misma de `clavePosicion`. */
+export const claveCompletaDelErp = (p: Pick<PosicionDelErp, "lin" | "subLin" | "clave">) =>
+  `${p.lin.trim()}${p.subLin.trim()}${p.clave.trim()}`;
+
+const normal = (t: string) => t.normalize("NFD").replace(/[̀-ͯ]/g, "").toUpperCase();
+
+/** ¿La vista es la de atrás? Lo dice su nombre («Vista Espalda»). */
+export const esVistaDeAtras = (v: Pick<VistaDelErp, "descripcion" | "archivo">) =>
+  /ESPALDA|TRASER|ATRAS/.test(normal(`${v.descripcion} ${v.archivo}`));
+
+const seBorda = (p: PosicionDelErp) =>
+  !(SUBLINEAS_QUE_NO_SE_BORDAN as readonly string[]).includes(p.subLin.trim());
+const usosDe = (p: PosicionDelErp) => usosDeClave(`${p.subLin.trim()}${p.clave.trim()}`);
+
+/** Cuántas posiciones exactas enseña «+posiciones»: las 5 más usadas
+ *  (Diego, 2026-10-05). */
+export const POSICIONES_A_LA_VISTA = 5;
+
+/** Un criterio de orden entre dos posiciones del ERP (negativo = `a` antes).
+ *  Inyectable: el orden exacto del NT («agregar posiciones», por clave de
+ *  posición, línea y sublínea) se está extrayendo de su código fuente; hasta
+ *  entonces rige `ordenPorOmision`. */
+export type CriterioDeOrden = (a: PosicionDelErp, b: PosicionDelErp) => number;
+
+/** PROVISIONAL hasta tener el orden del NT: `EnListado` primero; luego la más
+ *  usada (`num_usos` del catálogo por sublínea + clave). Empates: el orden en
+ *  que vino del ERP (el sort es estable). */
+export const ordenPorOmision: CriterioDeOrden = (a, b) => {
+  const enListado = (p: PosicionDelErp) => (p.enListado != null && p.enListado > 0 ? 0 : 1);
+  return enListado(a) - enListado(b) || (usosDe(b) ?? -1) - (usosDe(a) ?? -1);
+};
+
+export function ordenarPosicionesDelErp(
+  ps: readonly PosicionDelErp[],
+  criterio: CriterioDeOrden = ordenPorOmision,
+): PosicionDelErp[] {
+  return ps
+    .map((p, i) => ({ p, i }))
+    .sort((a, b) => criterio(a.p, b.p) || a.i - b.i)
+    .map((x) => x.p);
+}
+
+/** La medida máxima de una posición en una talla, tal como la tiene el ERP. */
+export type MedidaMaximaDelErp = {
+  talla: string;
+  diametro: number | null;
+  ancho: number | null;
+  alto: number | null;
+};
+
+/** La medida de la posición `claveCompleta` en `talla`. Sin talla, la mayor
+ *  de todas. `null` si el ERP no la tiene tabulada (nunca se estima). */
+export function medidaDelErp(
+  medidas: readonly MedidaDelErp[],
+  claveCompleta: string,
+  talla?: string | null,
+): MedidaMaximaDelErp | null {
+  const deLaClave = medidas.filter((m) => claveCompletaDelErp(m) === claveCompleta);
+  const t = (talla ?? "").trim().toUpperCase();
+  const filas = t ? deLaClave.filter((m) => m.talla.trim().toUpperCase() === t) : deLaClave;
+  if (filas.length === 0) return null;
+  const mayor = [...filas].sort((a, b) => (ladoMayorCm(b) ?? 0) - (ladoMayorCm(a) ?? 0))[0]!;
+  return { talla: mayor.talla, diametro: mayor.diametro, ancho: mayor.ancho, alto: mayor.alto };
+}
+
+/** El máximo con que hoy trabaja la pantalla (`maxCm`): el diámetro si es
+ *  circular; si no, el ancho (la misma lectura que la copia fija). */
+export function ladoMayorCm(
+  m: Pick<MedidaMaximaDelErp, "diametro" | "ancho"> | null | undefined,
+): number | null {
+  if (!m) return null;
+  return m.diametro ?? m.ancho ?? null;
+}
+
+function legible(d: string): string {
+  const t = d.replace(/\s+/g, " ").trim().toLowerCase();
+  return t.charAt(0).toUpperCase() + t.slice(1);
+}
+
+/** Sublíneas de logotipo bordado: con éstas se enciende una fila nueva. */
+const DE_LOGOTIPO = ["01", "03"];
+
+export type FilasDelErp = {
+  filas: PosicionDelMapa[];
+  /** Regiones del ERP que no se saben dibujar sobre la foto (se omiten, y se
+   *  dicen aquí para depurar). */
+  regionesSinFila: string[];
+};
+
+/** Del payload del ERP (todas las vistas de la prenda) a las filas del mapa.
+ *  `copia` son las filas de `posicionesDelMapa(sku)`: se usan solo para las
+ *  cinco de siempre cuando el ERP no trae su región. Si el ERP no trae ni una
+ *  región, se devuelve la copia tal cual. */
+export function filasDelErp(
+  copia: readonly PosicionDelMapa[],
+  vistas: readonly VistaConPosiciones[],
+  talla?: string | null,
+  criterio: CriterioDeOrden = ordenPorOmision,
+): FilasDelErp {
+  const porFila = new Map<string, PosicionDelErp[]>();
+  const regionesSinFila: string[] = [];
+  const medidas = vistas.flatMap((v) => v.datos.medidas);
+  for (const v of vistas) {
+    const atras = esVistaDeAtras(v.vista);
+    for (const r of v.datos.regiones) {
+      const nombre = filaDeRegionDelErp(r.nombre, atras);
+      if (!nombre) {
+        regionesSinFila.push(r.nombre);
+        continue;
+      }
+      const suyas = v.datos.posiciones.filter((p) => p.idRegion === r.idRegion);
+      porFila.set(nombre, [...(porFila.get(nombre) ?? []), ...suyas]);
+    }
+  }
+  if (porFila.size === 0) return { filas: [...copia], regionesSinFila };
+
+  const filas: PosicionDelMapa[] = [];
+  for (const nombre of ORDEN_DE_FILAS) {
+    const lista = porFila.get(nombre);
+    if (!lista || lista.length === 0) {
+      /* El ERP no trae la región: solo las cinco de siempre siguen. La trae
+       * SIN posiciones (no hay con qué encenderla): la de la copia, si hay. */
+      const base = copia.find((f) => f.nombre === nombre);
+      if (base && (esFilaClasica(nombre) || lista)) filas.push(base);
+      continue;
+    }
+    const bordables = lista.filter(seBorda);
+    const ordenadas = ordenarPosicionesDelErp(bordables, criterio);
+    const especificas: PosicionEspecifica[] = ordenadas.map((p) => ({
+      clave: claveCompletaDelErp(p),
+      descripcion: legible(p.descripcion),
+      usos: usosDe(p),
+    }));
+    const logo = ordenadas.filter((p) => DE_LOGOTIPO.includes(p.subLin.trim()));
+    const rep = logo[0] ?? ordenadas[0] ?? lista[0];
+    if (!rep && !esFilaClasica(nombre)) continue;
+    const claveRep = rep ? claveCompletaDelErp(rep) : "";
+    const fila = armarFilaConEspecificas(
+      nombre,
+      {
+        clave: claveRep,
+        descripcion: rep?.descripcion ?? "",
+        maxCm: rep ? ladoMayorCm(medidaDelErp(medidas, claveRep, talla)) : null,
+      },
+      especificas,
+      lista.map(claveCompletaDelErp),
+      lista.length > 0 && bordables.length === 0,
+    );
+    if (fila) filas.push(fila);
+  }
+  return { filas, regionesSinFila };
+}

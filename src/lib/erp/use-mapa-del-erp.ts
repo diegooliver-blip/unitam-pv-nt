@@ -1,0 +1,83 @@
+import { useMemo } from "react";
+import {
+  usePosicionesDelErp,
+  useTipoPrendaDelErp,
+  useVistasDelErp,
+  type ConsultaDePosiciones,
+  type DelErp,
+} from "./bridge-cliente";
+import type { PosicionesDelErp, VistaDelErp } from "./contrato-bridge";
+import {
+  filasDelErp,
+  medidaDelErp,
+  type MedidaMaximaDelErp,
+  type VistaConPosiciones,
+} from "./posiciones-del-erp";
+import type { PosicionDelMapa } from "@/lib/mapa-de-posiciones";
+
+/* EL MAPA DE «¿DÓNDE VA?» CON EL ERP (v42) · el gancho de la pantalla.
+ *
+ * SKU de la partida → tipo de prenda (clase + idTipoPrenda) → sus vistas →
+ * por vista, regiones/posiciones/medidas. Sin bridge todos los hooks dan
+ * `null` y se devuelve la `copia` intacta con `origen: null`.
+ *
+ * Los hooks no pueden ir en un ciclo: se consultan hasta `VISTAS_MAXIMAS`
+ * vistas (la camisa tiene 2: frente y espalda). Una prenda con más vistas
+ * pierde las de sobra, y lo dice la consola. */
+const VISTAS_MAXIMAS = 4;
+
+export type OrigenDelMapa = "vivo" | "copia" | "simulado" | null;
+
+export function useMapaDelErp(
+  sku: string,
+  copia: PosicionDelMapa[],
+  talla?: string | null,
+): {
+  filas: PosicionDelMapa[];
+  origen: OrigenDelMapa;
+  medidaDe: (clave: string) => MedidaMaximaDelErp | null;
+} {
+  const tipo = useTipoPrendaDelErp(sku).r?.datos ?? null;
+  const vistas: VistaDelErp[] =
+    useVistasDelErp(tipo ? { clase: tipo.clase, idTipoPrenda: tipo.idTipoPrenda } : null).r
+      ?.datos ?? [];
+  const consulta = (i: number): ConsultaDePosiciones | null => {
+    const v = vistas[i];
+    return tipo && v
+      ? { vista: v.archivo, clase: tipo.clase, idTipoPrenda: tipo.idTipoPrenda }
+      : null;
+  };
+  const r0 = usePosicionesDelErp(consulta(0)).r;
+  const r1 = usePosicionesDelErp(consulta(1)).r;
+  const r2 = usePosicionesDelErp(consulta(2)).r;
+  const r3 = usePosicionesDelErp(consulta(3)).r;
+  if (vistas.length > VISTAS_MAXIMAS)
+    console.warn(`[erp] ${sku}: ${vistas.length} vistas, se consultan ${VISTAS_MAXIMAS}`);
+
+  return useMemo(() => {
+    const respuestas: [VistaDelErp | undefined, DelErp<PosicionesDelErp> | null][] = [
+      [vistas[0], r0],
+      [vistas[1], r1],
+      [vistas[2], r2],
+      [vistas[3], r3],
+    ];
+    const conDatos: VistaConPosiciones[] = [];
+    const procedencias: DelErp<PosicionesDelErp>[] = [];
+    for (const [v, r] of respuestas) {
+      if (!v || !r) continue;
+      conDatos.push({ vista: v, datos: r.datos });
+      procedencias.push(r);
+    }
+    const medidas = conDatos.flatMap((v) => v.datos.medidas);
+    const medidaDe = (clave: string) => medidaDelErp(medidas, clave, talla);
+    if (!conDatos.some((v) => v.datos.regiones.length > 0))
+      return { filas: copia, origen: null, medidaDe };
+    const origen: OrigenDelMapa = procedencias.some((r) => r.copiaLocal || r.origen === "snapshot")
+      ? "copia"
+      : procedencias.some((r) => r.origen === "simulado")
+        ? "simulado"
+        : "vivo";
+    return { filas: filasDelErp(copia, conDatos, talla).filas, origen, medidaDe };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [copia, talla, r0, r1, r2, r3, vistas.map((v) => v.archivo).join("|")]);
+}

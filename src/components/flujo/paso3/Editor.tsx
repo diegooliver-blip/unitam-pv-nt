@@ -11,6 +11,12 @@ import {
   Zap,
 } from "lucide-react";
 import { posicionesDeLaPrenda } from "@/lib/posiciones-de-la-prenda";
+import { useMapaDelErp } from "@/lib/erp/use-mapa-del-erp";
+import {
+  ladoMayorCm as maxCmDeLaMedida,
+  POSICIONES_A_LA_VISTA,
+} from "@/lib/erp/posiciones-del-erp";
+import { OrigenDelErp } from "@/components/AvisoDelErp";
 import {
   claveEncendida,
   FILAS_PRINCIPALES,
@@ -110,7 +116,12 @@ export function Editor({ partida }: { partida: Partida }) {
    * catálogo del ERP (cuello izquierdo y derecho, parte baja, costado, puño).
    * Antes eran dos listas y solo una se sabía dibujar: ver
    * `mapa-de-posiciones.ts`. */
-  const mapa = useMemo(() => posicionesDelMapa(sku), [sku]);
+  const copiaDelMapa = useMemo(() => posicionesDelMapa(sku), [sku]);
+  /* CON EL BRIDGE DEL ERP (v42), las partes y sus posiciones exactas salen
+   * del ERP en vivo (`use-mapa-del-erp.ts`); sin bridge, la copia de siempre.
+   * El encuadre en la foto es SIEMPRE el calibrado de `mapa-de-posiciones.ts`. */
+  const delErp = useMapaDelErp(sku, copiaDelMapa, renglon?.talla);
+  const mapa = delErp.filas;
 
   const [enfocada, setEnfocada] = useState<string>(
     () =>
@@ -119,8 +130,15 @@ export function Editor({ partida }: { partida: Partida }) {
   );
   const [zoom, setZoom] = useState(false);
   const [masAbierto, setMasAbierto] = useState(false);
-  const pos: PosicionDelMapa =
+  const posDeLaCopia: PosicionDelMapa =
     posicionDeClave(enfocada, sku) ?? posicionDeClave(POSICION_DEFAULT.clave)!;
+  /* La medida máxima de ESTA talla según el ERP, si la tiene tabulada; si no,
+   * la de siempre. */
+  const maxCmDelErp = maxCmDeLaMedida(delErp.medidaDe(posDeLaCopia.clave));
+  const pos: PosicionDelMapa = useMemo(
+    () => (maxCmDelErp != null ? { ...posDeLaCopia, maxCm: maxCmDelErp } : posDeLaCopia),
+    [posDeLaCopia, maxCmDelErp],
+  );
   const el = renglon?.elecciones[enfocada];
   const foto = fotoDe(partida.modelo);
   /* LO QUE ESTE PEDIDO DIGITALIZA (v40, 6-B): el motor se recalcula con cada
@@ -752,6 +770,7 @@ export function Editor({ partida }: { partida: Partida }) {
                   <span>{cobertura.aviso}</span>
                 </p>
               )}
+              <OrigenDelErp origen={delErp.origen} />
 
               <ul className="estudio-interruptores">
                 {mapa
@@ -819,7 +838,7 @@ export function Editor({ partida }: { partida: Partida }) {
                         </button>
                         {/* «+POSICIONES» · las posiciones exactas de esta parte
                          * según el ERP (`pvuPosicionPrenda` de su región), las
-                         * tres más usadas. El hueco existe siempre (sin salto). */}
+                         * cinco más usadas (`POSICIONES_A_LA_VISTA`). El hueco existe siempre (sin salto). */}
                         <span className="estudio-interruptor__accion">
                           {p.especificas.length > 0 && (
                             <button
@@ -842,7 +861,7 @@ export function Editor({ partida }: { partida: Partida }) {
                             aria-label={`Posición exacta de ${p.nombre}`}
                             className="estudio-especificas"
                           >
-                            {p.especificas.slice(0, 3).map((x, i) => (
+                            {p.especificas.slice(0, POSICIONES_A_LA_VISTA).map((x, i) => (
                               <button
                                 key={x.clave}
                                 type="button"
