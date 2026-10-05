@@ -7,7 +7,8 @@ import { formatoTelefono } from "@/lib/momentos";
 import type { Hueco } from "@/lib/momentos";
 import { usePedido } from "@/lib/pedido-erp";
 import { useNivelAtras } from "@/lib/atras";
-import { ivaDeSucursal, SUCURSALES } from "@/lib/datos-reales";
+import { SUCURSALES } from "@/lib/datos-reales";
+import { tasaIvaDeSucursal } from "@/lib/erp/sucursales-del-erp";
 import { avisoDeTasa } from "@/lib/iva-frontera";
 import { listasDelEncabezado } from "@/lib/erp/listas-del-cliente";
 import { MAX_CLAVE, motivoClave, revisarClave } from "@/lib/clave-cliente";
@@ -286,7 +287,7 @@ export function BloqueCliente({
   }, [e.clienteClave, nombreOk, revisada]);
 
   const suc = SUCURSALES.find((s) => s.clave === e.sucursal);
-  const iva = ivaDeSucursal(e.sucursal);
+  const iva = tasaIvaDeSucursal(e.sucursal).tasa;
   /* La misma tasa, mas de donde salio. Ver `iva-frontera.ts`. */
   const tasa = avisoDeTasa(e.sucursal);
 
@@ -300,7 +301,7 @@ export function BloqueCliente({
       .map((s) => ({
         clave: s.clave,
         etiqueta: s.clave,
-        nota: `IVA ${(ivaDeSucursal(s.clave) * 100).toFixed(0)} % · serie ${s.serie}`,
+        nota: `IVA ${(tasaIvaDeSucursal(s.clave).tasa * 100).toFixed(0)} % · serie ${s.serie}`,
       }));
   }, [filtroSucursal]);
 

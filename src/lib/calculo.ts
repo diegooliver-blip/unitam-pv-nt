@@ -19,7 +19,7 @@ import { nombreDeLogo } from "@/lib/logos-norte-url";
  * VEZ POR PARTIDA.
  */
 import { redondear, sumar } from "@/lib/centavos";
-import { ivaDeSucursal } from "@/lib/datos-reales";
+import { tasaIvaDeSucursal } from "@/lib/erp/sucursales-del-erp";
 import { digitalizacionesDe, type Digitalizacion } from "@/lib/digitalizacion";
 import { listaValida, type Lista } from "@/lib/precios";
 import { cuantosTextosDeClave, precioTexto } from "@/lib/texto-bordado";
@@ -433,7 +433,7 @@ export function calcularTotales(
    * `centavos.ts`. */
   const subtotalBordados = redondear(opciones.incluirLogo ? bordados : 0);
   const subtotal = sumar(subtotalPrendas, subtotalBordados, subtotalCintas, cargos);
-  const tasaIva = ivaDeSucursal(sucursal);
+  const tasaIva = tasaIvaDeSucursal(sucursal).tasa; // TaxSchid → TX00201 (sucursales-del-erp.ts)
   const iva = redondear(subtotal * tasaIva);
 
   return {

@@ -1,4 +1,5 @@
 import { SUCURSALES, SUCURSALES_FRONTERA, IVA_FRONTERA, IVA_NACIONAL } from "@/lib/datos-reales";
+import { tasaIvaDeSucursal } from "@/lib/erp/sucursales-del-erp";
 
 /* DE DÓNDE SALE QUE UNA SUCURSAL COBRA 8 % · y por qué eso hoy es un hueco.
  *
@@ -90,21 +91,16 @@ export type AvisoDeTasa = {
  *  NO SUSTITUYE A `ivaDeSucursal`: devuelve exactamente la misma tasa. Lo que
  *  agrega es de dónde salió, para que la pantalla lo pueda decir. */
 export function avisoDeTasa(clave: string): AvisoDeTasa {
-  const inferida = tasaEsInferida(clave);
-  if (!inferida) {
-    return { tasa: IVA_NACIONAL, inferida: false, aviso: null, dudosa: false };
-  }
-  const porQueDuda = FRONTERA_DUDOSA[clave];
+  /* 2026-10-05: el hueco se cerró con el ERP (pvcatsucursal.TaxSchid →
+   * TX00201). La tasa sale de `tasaIvaDeSucursal`; sólo es «inferida» cuando
+   * la sucursal no tiene esquema en el ERP (COATZA2, RENO2 o clave ajena). */
+  const { tasa, inferida } = tasaIvaDeSucursal(clave);
+  if (!inferida) return { tasa, inferida: false, aviso: null, dudosa: false };
   return {
-    tasa: IVA_FRONTERA,
+    tasa,
     inferida: true,
-    dudosa: Boolean(porQueDuda),
-    aviso: porQueDuda
-      ? `Esta sucursal está cobrando 8 % de IVA, y la lista que lo decide no está confirmada: ` +
-        `${porQueDuda} Confírmalo con contabilidad antes de facturar.`
-      : `Esta sucursal está cobrando 8 % de IVA por región fronteriza. El mapa oficial de ` +
-        `sucursal a tasa todavía no llega, así que el reparto está inferido del nombre de la ` +
-        `ciudad: si esta sucursal no es fronteriza, la factura sale con la tasa equivocada.`,
+    dudosa: true,
+    aviso: "Sucursal sin esquema de IVA en el ERP: confirma la tasa antes de facturar.",
   };
 }
 

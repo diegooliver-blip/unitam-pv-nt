@@ -1,4 +1,5 @@
-import { ivaDeSucursal, POSICIONES_BORDADO } from "@/lib/datos-reales";
+import { POSICIONES_BORDADO } from "@/lib/datos-reales";
+import { tasaIvaDeSucursal } from "@/lib/erp/sucursales-del-erp";
 import { precioLogo, servicioLogo } from "@/lib/catalogo-oficial";
 import { cargoDigitalizacion, type Lista } from "@/lib/precios";
 
@@ -384,5 +385,5 @@ export const CARGO_EXPRESS = 140;
  */
 export function cargoDigitalizacionConIva(sucursal: string, lista: Lista = "MENUDEO"): number {
   const base = cargoDigitalizacion(lista);
-  return Math.round(base * (1 + ivaDeSucursal(sucursal)) * 100) / 100;
+  return Math.round(base * (1 + tasaIvaDeSucursal(sucursal).tasa) * 100) / 100;
 }

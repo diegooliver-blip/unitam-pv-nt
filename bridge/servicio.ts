@@ -41,7 +41,8 @@ import {
   tablaCon,
   tipoPrendaDeSku,
 } from "./adaptadores";
-import { sanearMensaje } from "./config";
+import { timingSafeEqual } from "node:crypto";
+import { registrarSecreto, sanearMensaje } from "./config";
 import { ErrorDeGuarda, ErrorDeParametro, ErrorDeRed, type Ejecutor } from "./sql";
 import { TamanoLogoDelErp } from "@/lib/erp/contrato-bridge";
 import { adaptarTamanoLogo, adaptarPosicionAgregada } from "./adaptadores";
@@ -324,6 +325,30 @@ export function crearServicio(op: Opciones) {
         const rs = await op.ejecutor.ejecutar("spu_pvCatSucursal_Lkp", {});
         return adaptarSucursales(tablaCon(rs, "cve_sucursal"));
       }),
+
+    /** Autorización de pedido SIN partida de paquetería (EditorPedido.cs:2558,
+     *  `Password == PassOrig`). La contraseña tecleada llega por POST; la
+     *  de la sucursal se lee de spu_pvCatSucursal_Lkp y se compara AQUÍ con
+     *  timingSafeEqual. Al navegador sólo vuelve `{ autorizado }`. Nunca se
+     *  cachea, nunca se loguea, nunca se devuelve. */
+    async autorizarFlete(sucursal: string, tecleada: string): Promise<Salida> {
+      if (!sucursal || !tecleada || tecleada.length > 64)
+        return { status: 400, cuerpo: { error: "Faltan sucursal o contraseña" }, aviso: null };
+      if (op.simulado) return { status: 200, cuerpo: { autorizado: false }, aviso: "simulado" };
+      const rs = await op.ejecutor.ejecutar("spu_pvCatSucursal_Lkp", {});
+      const fila = tablaCon(rs, "cve_sucursal").find(
+        (f) =>
+          String(f["cve_sucursal"] ?? "")
+            .trim()
+            .toUpperCase() === sucursal.trim().toUpperCase(),
+      );
+      const real = fila ? String(fila["PassOrig"] ?? "") : "";
+      registrarSecreto(real);
+      const a = Buffer.from(tecleada);
+      const b = Buffer.from(real);
+      const autorizado = real !== "" && a.length === b.length && timingSafeEqual(a, b);
+      return { status: 200, cuerpo: { autorizado }, aviso: null };
+    },
 
     productos,
 
