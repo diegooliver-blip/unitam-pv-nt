@@ -10,6 +10,7 @@ import {
   TipoPrendaDelErp,
   TipoPrendaDeSku,
   VistaDelErp,
+  TamanoLogoDelErp,
   respuesta,
 } from "@/lib/erp/contrato-bridge";
 
@@ -55,6 +56,15 @@ export type ConsultaDePosiciones = {
   tipoMediano?: number;
   idTipoLogo?: number;
   girado?: string;
+  bordado3d?: number;
+};
+
+/** Parámetros de /erp/tamano-logo: `tamano` = IdTamaño (4 Chico, 3 Mediano,
+ *  2 Grande, 1 Extra Grande), `bordado` = 1.ª letra del tipo («N» si Pin),
+ *  `bordado3d` 1/0; ausente = 3 (no filtrar), como el default del SP. */
+export type ConsultaDeTamanoLogo = {
+  tamano: number;
+  bordado: string;
   bordado3d?: number;
 };
 
@@ -205,6 +215,9 @@ export function crearClienteDelBridge(op: OpcionesDelCliente = {}) {
     /** OJO: la respuesta trae ~13 600 medidas (camisa 13); la copia local puede
      *  no caber en `localStorage` (se ignora sin romper). */
     posiciones: (c: ConsultaDePosiciones) => pedir(`/erp/posiciones?${query(c)}`, PosicionesDelErp),
+    /** Claves de tamaño (LG001A/C/B…) para un tipo e IdTamaño (Spu_SolLogObtieneTamanoLogo). */
+    tamanoLogo: (c: ConsultaDeTamanoLogo) =>
+      pedir(`/erp/tamano-logo?${query(c)}`, z.array(TamanoLogoDelErp)),
   };
 }
 
@@ -311,6 +324,14 @@ export function usePosicionesDelErp(c: ConsultaDePosiciones | null) {
   const q = c && c.vista.trim() && c.clase.trim() ? query(c) : null;
   return useConsulta(q ? `posiciones:${q}` : null, () =>
     bridge.posiciones(c as ConsultaDePosiciones),
+  );
+}
+
+/** Las claves de tamaño que el ERP acepta; `null` = no consultar. */
+export function useTamanoLogoDelErp(c: ConsultaDeTamanoLogo | null) {
+  const q = c && c.bordado.trim() ? query(c) : null;
+  return useConsulta(q ? `tamano-logo:${q}` : null, () =>
+    bridge.tamanoLogo(c as ConsultaDeTamanoLogo),
   );
 }
 

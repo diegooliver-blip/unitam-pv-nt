@@ -7,6 +7,7 @@ import type { Digitalizacion } from "@/lib/digitalizacion";
 import { partidaDeDigitalizaciones } from "@/lib/pdf/partida-digitalizaciones";
 import { sumar } from "@/lib/centavos";
 import { usePedido } from "@/lib/pedido-erp";
+import { PlanAlPuntoDeVenta } from "./PlanAlPuntoDeVenta";
 
 /* EL RESUMEN DE COSTOS DEL CIERRE (v41 · 7-I).
  *
@@ -109,6 +110,8 @@ export function ResumenCostos({ cargosDigi }: { cargosDigi: readonly Digitalizac
             testid="contador-digitalizaciones"
           />
         </ul>
+
+        <PlanAlPuntoDeVenta />
       </div>
     </aside>
   );

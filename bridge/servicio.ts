@@ -38,6 +38,8 @@ import {
   tipoPrendaDeSku,
 } from "./adaptadores";
 import { ErrorDeGuarda, ErrorDeParametro, ErrorDeRed, type Ejecutor } from "./sql";
+import { TamanoLogoDelErp } from "@/lib/erp/contrato-bridge";
+import { adaptarTamanoLogo } from "./adaptadores";
 
 /* EL SERVICIO DEL BRIDGE (v41 · 7-A) · un manejador por endpoint.
  *
@@ -355,6 +357,30 @@ export function crearServicio(op: Opciones) {
       const clave = `posiciones-${Object.values(v).join("-")}`;
       return servir(clave, TTL.catalogo, true, PosicionesDelErp, async () =>
         adaptarPosiciones(await op.ejecutor.ejecutar("Spu_RegionesPrendaPosic_Sel", v)),
+      );
+    },
+
+    /** /erp/tamano-logo?tamano=&bordado=&bordado3d= · Spu_SolLogObtieneTamanoLogo.
+     *  `tamano` = IdTamaño (4 Chico, 3 Mediano, 2 Grande, 1 Extra Grande);
+     *  `bordado` = 1.ª letra del tipo («N» si es Pin); `bordado3d` 1/0, y 3
+     *  (el default del SP) = no filtrar (`AccionesLogotipos.cs:1331-1357`). */
+    tamanoLogo(q: Consulta): Promise<Salida> {
+      let v: Record<string, string | number>;
+      try {
+        const tamano = entero(q, "tamano", Number.NaN);
+        if (Number.isNaN(tamano)) throw new ErrorDeParametro("Falta ?tamano=");
+        const bordado = textoReq(q, "bordado").toUpperCase();
+        if (!/^[A-Z]$/.test(bordado)) throw new ErrorDeParametro("?bordado= es una sola letra");
+        v = { tamano, bordado, bordado3D: entero(q, "bordado3d", 3) };
+      } catch (e) {
+        if (e instanceof ErrorDeParametro) return Promise.resolve(malo(e));
+        throw e;
+      }
+      const clave = `tamano-logo-${Object.values(v).join("-")}`;
+      return servir(clave, TTL.catalogo, true, z.array(TamanoLogoDelErp), async () =>
+        tablaCon(await op.ejecutor.ejecutar("Spu_SolLogObtieneTamanoLogo", v), "cve_logotipo").map(
+          adaptarTamanoLogo,
+        ),
       );
     },
 

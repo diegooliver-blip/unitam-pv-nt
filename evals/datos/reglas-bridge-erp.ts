@@ -410,6 +410,31 @@ try {
     (await get("/erp/posiciones?clase=PT_CAMISA&idTipoPrenda=13")).status === 400,
   );
 
+  /* v43 · Spu_SolLogObtieneTamanoLogo (fixture: respuesta real, Bordado chico). */
+  const tl = await get("/erp/tamano-logo?tamano=4&bordado=b");
+  const tll = tl.json.datos as { clave: string; descripcion: string }[];
+  comprobar(
+    "GET /erp/tamano-logo: Bordado chico → LG001A (y servilleta/cubrebocas aparte)",
+    tl.status === 200 && tll[0]?.clave === "LG001A" && tll.length === 3,
+    JSON.stringify(tll),
+  );
+  comprobar(
+    "GET /erp/tamano-logo: sin tamano → 400",
+    (await get("/erp/tamano-logo?bordado=B")).status === 400,
+  );
+  comprobar(
+    "GET /erp/tamano-logo: bordado de más de una letra → 400",
+    (await get("/erp/tamano-logo?tamano=4&bordado=BO")).status === 400,
+  );
+  let firmaOk = true;
+  try {
+    validarValores("Spu_SolLogObtieneTamanoLogo", { tamano: 4, bordado: "BO", bordado3D: 3 });
+    firmaOk = false;
+  } catch {
+    /* @bordado es varchar(1): se rechaza, no se trunca */
+  }
+  comprobar("Spu_SolLogObtieneTamanoLogo: @bordado varchar(1) rechaza 2 letras", firmaOk);
+
   const post = await fetch(`${base}/erp/productos`, { method: "POST" });
   comprobar("POST se rechaza (405): el bridge no escribe", post.status === 405);
 } finally {
