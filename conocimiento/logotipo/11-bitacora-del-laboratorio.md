@@ -205,3 +205,28 @@ Hipótesis E («agrandar la caja cuando la tinta toca la orilla») refutada en l
 Resultado con la verdad corregida: las 7 fotos originales pasan (01 IoU 0.94 cob 0.97; 03 IoU 0.96 cob 0.99).
 Lo que sigue en rojo es la ESTABILIDAD: variaciones tipo WhatsApp de la misma foto pasan 1/20 (01), 4/20 (02),
 1/20 (03), contra 20/20 en 04, 06 y 07. Es la siguiente iteración.
+
+## 2026-10-05 · Diagnóstico de las variaciones tipo WhatsApp de 01 y 03 — SIN CAMBIO DE LÓGICA
+
+Herramienta: `evals/laboratorio/diagnostico-variaciones.ts` (`DIAG_FOTOS=01,03 DIAG_N=10`). Por variación imprime las 3
+cajas de la red (score, IoU contra el núcleo de la verdad), la caja del pre-análisis SIN pista (clásico) y la final. Las
+fotos son validación: aquí sólo se lee el mecanismo, no se calibra nada.
+
+**01 Kingston (1/20).** La red nunca guía: score 0.20–0.31 en 10/10; su caja #1 suele ser la foto entera (IoU 0.07–0.15) y en
+4/10 la caja buena (IoU 0.45–0.58) sale con 0.21–0.30, bajo `SCORE_PARA_GUIAR` = 0.3. Todo depende del clásico, que falla de
+dos formas: (a) toma sólo la cabeza roja (56×76 a 94×133, pegada a la orilla izquierda de la verdad, IoU 0.13–0.15) →
+«logo-chico/muy-chico · borrosa», 3/10, o una mancha ajena (21×14; 32×85 con giro −45° espurio), 2/10; (b) toma el logotipo
+con un renglón de más (alto 179–300 contra 91–150; IoU 0.54–0.73, cobertura 1.00), 4/10. Mecanismo: **red ciega + clásico
+que no une el símbolo con el texto**.
+
+**03 Kinenergy (1/20).** La red ve sólo el TRIÁNGULO (score 0.49–0.57, IoU 0.23–0.25 contra el logotipo); el clásico toma media
+mochila (IoU 0.12–0.38), así que entra «al revés del pedazo» → `rescateGiradoEnTela`, que se niega en 6/7 fallas:
+- 3/7 por **«tela oscura» absoluta** (luminancia del fondo del anillo ≤ 90): el anillo mide 94–105 con brillo 0.99–1.22 /
+  contraste 0.77–1.08. El brillo ±25 % de WhatsApp cruza un umbral absoluto.
+- 3/7 porque **la unión llega a la orilla de la ventana** (toca el borde en la vuelta 2, 32–36 piezas). Ampliar la ventana
+  a 1.5× el lado (probado y revertido) rescata 1 de 4 (IoU 0.94, cobertura 0.95): en las otras la unión vuelve a crecer
+  por la textura de la tela hasta la orilla (46–64 piezas).
+Siguiente iteración: familia sintética «bordado en tela oscura» (símbolo + texto separados, brillo/contraste ±25 %, JPEG
+q40–85) en `generar-banco.ts`, y calibrar ahí un criterio RELATIVO (contraste tinta/fondo) en lugar de `lum ≤ 90`; para 01,
+familia «símbolo + texto chico en escena con piel/mano» para medir la unión símbolo–texto del clásico. Sin cambio de lógica:
+no cupo construir y calibrar la familia en el presupuesto de 30 min.
