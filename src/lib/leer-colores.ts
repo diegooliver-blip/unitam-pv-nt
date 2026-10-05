@@ -49,7 +49,14 @@ export async function leerColoresDelArte(src: string): Promise<MapaDeHilos | nul
   ctx.imageSmoothingEnabled = true;
   ctx.imageSmoothingQuality = "high";
   ctx.drawImage(img, 0, 0, ancho, alto);
-  const datos = ctx.getImageData(0, 0, c.width, c.height);
+  return leerColoresDeDatos(ctx.getImageData(0, 0, c.width, c.height));
+}
+
+/** La lectura de colores sobre píxeles ya decodificados y escalados al tamaño
+ *  del ERP (`tamanoParaDetectar`). Separada del lienzo para que las evals de
+ *  Node lean los hilos con la MISMA lógica que la pantalla. */
+export function leerColoresDeDatos(datos: ImageData): MapaDeHilos | null {
+  const c = { width: datos.width, height: datos.height };
   /* El fondo no es un hilo. La máscara del compilador ya sabe distinguir la
    * tinta del papel, y sin ella el blanco de alrededor competía como color del
    * logotipo. El ERP no la usa —le pasa el bitmap entero— y por eso propone
