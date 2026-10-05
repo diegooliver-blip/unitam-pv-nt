@@ -54,7 +54,7 @@ async function hastaElPaso3(page: Page) {
   await page.getByPlaceholder(/Buscar: playera, polo/i).fill("POLO UNITAM");
   await page.locator("img[src*='/prendas/']").first().click();
   await (await abrirTalla(page)).fill("1");
-  await page.getByRole("button", { name: "Personalizar", exact: true }).click();
+  await page.getByRole("button", { name: "Bordar", exact: true }).click();
   await page.getByTestId("parte-Pecho-izquierdo").click();
   await page.getByTestId("continuar-posiciones").click();
   await expect(page.getByTestId("de-donde-sale")).toBeVisible();

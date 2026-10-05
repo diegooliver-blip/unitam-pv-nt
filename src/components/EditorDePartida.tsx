@@ -267,40 +267,46 @@ function CifraViva({ valor }: { valor: string }) {
 }
 
 /* LOS CONTADORES DEL CARRITO (7-I). Todo sale del estado del pedido y del
- * mismo `calcularTotales`; SuperFast no tiene dato todavía y lo dice. */
+ * mismo `calcularTotales`. Solo se pintan los que valen más de 0: una tira de
+ * ceros no le dice nada a quien atiende. SuperFast no tiene dato todavía y lo
+ * dice como chip. El TOTAL ya no vive aquí: hay uno solo, abajo, en el
+ * desglose del carrito (`contador-total`, CarritoHoja). */
 export function ContadoresEnVivo() {
   const { partidas, totales, encabezado } = usePedido();
   const digitalizaciones = digitalizacionesDe(partidas, listaValida(encabezado.lista)).length;
   const cortes = piezasConCorte(partidas);
-  const celdas: { etiqueta: string; valor: string; prueba: string }[] = [
-    { etiqueta: "Prendas", valor: String(totales.prendas), prueba: "prendas" },
-    { etiqueta: "Logotipos", valor: String(totales.totalLogotipos), prueba: "logotipos" },
-    { etiqueta: "Digitalizaciones", valor: String(digitalizaciones), prueba: "digitalizaciones" },
-    { etiqueta: "Cortes de manga", valor: String(cortes), prueba: "cortes" },
-  ];
+  const celdas = [
+    { etiqueta: "Prendas", valor: totales.prendas, prueba: "prendas" },
+    { etiqueta: "Logotipos", valor: totales.totalLogotipos, prueba: "logotipos" },
+    { etiqueta: "Digitalizaciones", valor: digitalizaciones, prueba: "digitalizaciones" },
+    { etiqueta: "Cortes de manga", valor: cortes, prueba: "cortes" },
+  ].filter((c) => c.valor > 0);
   return (
-    <dl
+    <div
       data-testid="contadores-carrito"
-      className="grid grid-cols-3 gap-x-3 gap-y-1.5 text-[11px] sm:grid-cols-6"
+      className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[11px]"
     >
-      {celdas.map((c) => (
-        <div key={c.prueba} data-testid={`contador-${c.prueba}`} className="min-w-0">
-          <dt className="truncate text-muted-foreground">{c.etiqueta}</dt>
-          <dd className="text-sm text-foreground">
-            <CifraViva valor={c.valor} />
-          </dd>
-        </div>
-      ))}
-      <div data-testid="contador-superfast" className="min-w-0">
-        <dt className="truncate text-muted-foreground">SuperFast</dt>
-        <dd className="text-xs font-semibold text-warning-foreground">por confirmar</dd>
-      </div>
-      <div data-testid="contador-total" className="min-w-0">
-        <dt className="truncate text-muted-foreground">Total</dt>
-        <dd className="text-sm text-foreground">
-          <CifraViva valor={formatoMXN(totales.total)} />
-        </dd>
-      </div>
-    </dl>
+      <dl className="contents">
+        {celdas.map((c) => (
+          <div
+            key={c.prueba}
+            data-testid={`contador-${c.prueba}`}
+            className="flex items-baseline gap-1"
+          >
+            <dt className="text-muted-foreground">{c.etiqueta}</dt>
+            <dd className="text-sm text-foreground">
+              <CifraViva valor={String(c.valor)} />
+            </dd>
+          </div>
+        ))}
+      </dl>
+      <span
+        data-testid="contador-superfast"
+        title="SuperFast todavía no tiene dato: se confirma en el cierre."
+        className="ml-auto rounded-full border border-warning px-2 py-0.5 font-semibold text-warning-foreground"
+      >
+        SuperFast por confirmar
+      </span>
+    </div>
   );
 }

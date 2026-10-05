@@ -400,7 +400,11 @@ export function Paso2Prendas({
                       <span className="prendas-tarjeta__info">
                         <span className="prendas-tarjeta__nombre">{m.descripcion}</span>
                         <span className="prendas-familia" data-testid="familia-prenda">
-                          {m.color || "Color sin registrar"} · {nombreDeFamilia(m.clase)}
+                          {/* La familia solo cuando el filtro es «Todas»: con
+                           * una familia elegida arriba, repetirla aquí truncaba
+                           * el nombre del modelo. */}
+                          {m.color || "Color sin registrar"}
+                          {clase === "Todas" ? ` · ${nombreDeFamilia(m.clase)}` : ""}
                         </span>
                         {chipsDeRestriccion(m).length > 0 && (
                           <span className="flex flex-wrap gap-1" data-testid="chips-restriccion">
@@ -469,7 +473,7 @@ export function Paso2Prendas({
         )}
         {/* EL AVANCE ES EL CARRITO, NO EL BORDADO. Ahí se ve el pedido
          * completo, se marca qué prendas llevan bordado y se pasa a pagar.
-         * Bordar sigue a un toque —«Personalizar» en la hoja de la prenda o
+         * Bordar sigue a un toque —«Bordar» en la hoja de la prenda o
          * en el carrito—, pero ya no es el único camino hacia adelante. */}
         <button
           type="button"
@@ -492,6 +496,10 @@ export function Paso2Prendas({
 }
 
 /* ── Ficha de producto ───────────────────────────────────────────────────── */
+
+/** El «≠» se explica en su tooltip, no en un párrafo bajo la tabla. */
+const TITULO_DIFIERE =
+  "Precio distinto en el ERP y en la Lista OFICIAL: se cobra el que calcula el servidor.";
 
 function FichaPrenda({
   porAsignar,
@@ -771,30 +779,17 @@ function FichaPrenda({
 
               {/* La prenda que la Lista OFICIAL no cotiza llega hasta aquí con
                * sus vistas, pero sin un solo renglón de talla: el precio no
-               * existe, y un precio que no existe no se estima. */}
-              {!prenda.cotizable && (
-                <p className="mt-2 rounded-lg border border-warning bg-warning/12 px-3 py-2.5 text-[12px] leading-snug text-warning-foreground">
-                  {prenda.motivoSinPrecio || "Sin precio en la Lista de Precios OFICIAL"}.{" "}
-                  {prenda.delErp
-                    ? "El modelo es real (catálogo del ERP); la foto no existe todavía."
-                    : "La foto es real; el monto no."}{" "}
-                  No se puede agregar al pedido hasta que el precio lo calcule el servidor.
+               * existe, y un precio que no existe no se estima. El porqué va
+               * en el pie, junto a los botones deshabilitados (chip + motivo). */}
+
+              {/* DESCRIPCIÓN BREVE: solo si hay texto comercial real. La
+               * generada (`descripcion-breve.ts`) solo repetía familia,
+               * género, material y manga, que ya están en «Datos de la prenda». */}
+              {!breve.generada && (
+                <p className="prendas-descripcion" data-testid="descripcion-breve">
+                  {breve.texto}
                 </p>
               )}
-
-              {/* DESCRIPCIÓN BREVE, armada solo con atributos reales del
-               * producto (`descripcion-breve.ts`) y marcada como generada
-               * para revisión. Si un día hay texto comercial real, entra ahí. */}
-              <p
-                className="prendas-descripcion"
-                data-testid="descripcion-breve"
-                data-generada={breve.generada ? "" : undefined}
-              >
-                {breve.texto}
-                {breve.generada && (
-                  <span className="prendas-descripcion__marca">descripción generada</span>
-                )}
-              </p>
 
               <p className="mt-3 mb-2 text-sm font-semibold">
                 {skus.length > 1 ? "¿Qué tallas y cuántas?" : skus.length === 1 ? "¿Cuántas?" : ""}
@@ -844,6 +839,7 @@ function FichaPrenda({
                           <span
                             data-testid="precio-erp-talla"
                             data-difiere={s.difiere ? "" : undefined}
+                            title={s.difiere ? TITULO_DIFIERE : undefined}
                             className={`text-[9px] tabular-nums ${s.difiere ? "font-bold text-warning-foreground" : "text-[var(--tela-texto-2)]"}`}
                           >
                             ERP: {formatoMXN(s.precioErp)}
@@ -983,11 +979,9 @@ function FichaPrenda({
                   })}
               </ul>
 
-              {/* Sin un solo renglón de talla no hay curva que cargar. */}
-              <details className="mt-2" hidden={skus.length === 0}>
-                <summary className="inline-flex min-h-11 cursor-pointer items-center text-xs font-semibold text-[var(--tela-azure)]">
-                  Más opciones
-                </summary>
+              {/* CURVA SIEMPRE A LA VISTA: es el atajo de volumen, no una
+               * opción rara. Sin un solo renglón de talla no hay curva. */}
+              <div className="mt-2" hidden={skus.length === 0} data-testid="curva">
                 <div className="flex flex-wrap items-center gap-1.5">
                   <span className="mr-0.5 text-[12px] font-semibold text-[var(--tela-texto-2)]">
                     Curva
@@ -1028,7 +1022,7 @@ function FichaPrenda({
                     Limpiar
                   </button>
                 </div>
-              </details>
+              </div>
 
               {costoRecorte > 0 && (
                 <dl className="mt-2 space-y-1 rounded-xl bg-[var(--tela-navy-suave)] px-3 py-2 text-xs">
@@ -1120,64 +1114,87 @@ function FichaPrenda({
                           </td>
                           <td className="text-right">
                             {f.precioPlataforma == null ? "—" : formatoMXN(f.precioPlataforma)}
-                            {f.difiere && <span className="font-bold"> ≠</span>}
+                            {f.difiere && (
+                              <span className="font-bold" title={TITULO_DIFIERE}>
+                                {" "}
+                                ≠
+                              </span>
+                            )}
                           </td>
                         </tr>
                       ))}
                     </tbody>
                   </table>
-                  <p className="prendas-aviso mt-1">
-                    Precios sin IVA. «—» = el ERP no lo mandó. Una talla marcada «≠» tiene precio
-                    distinto en el ERP y en la Lista OFICIAL: se cobra el que calcula el servidor.
+                  <p className="mt-1 text-[10px] text-[var(--tela-texto-2)]">
+                    Sin IVA · «—» el ERP no lo mandó
                   </p>
                 </div>
               )}
 
-              {/* Placeholders honestos en UNA línea discreta; el porqué, plegado. */}
-              <details
-                className="mt-auto pt-3"
-                data-testid={
-                  prenda.corridaSinConfirmar && skus.length > 0
-                    ? "corrida-sin-confirmar"
-                    : undefined
-                }
-              >
-                <summary className="prendas-aviso inline-flex min-h-11 cursor-pointer items-center">
-                  {prenda.corridaSinConfirmar && skus.length > 0
-                    ? "Corrida sin confirmar con el ERP · existencias sin verificar"
-                    : existencias.length > 0
-                      ? "Existencias en vivo del ERP"
-                      : "Existencias sin verificar con el ERP"}
-                </summary>
-                <p className="prendas-aviso mt-1">
-                  {prenda.corridaSinConfirmar && skus.length > 0 && (
-                    <>
-                      El ERP no trajo las tallas de este modelo: el precio de cada talla es real;
-                      que el modelo exista en esa talla, revísalo en existencia.{" "}
-                    </>
-                  )}
+              {/* Placeholder honesto como CHIP (antes, caja punteada plegable):
+               * el porqué completo vive en su tooltip. */}
+              <div className="mt-auto flex flex-wrap gap-1.5 pt-3">
+                {prenda.corridaSinConfirmar && skus.length > 0 && (
+                  <span
+                    data-testid="corrida-sin-confirmar"
+                    title="El ERP no trajo las tallas de este modelo: el precio de cada talla es real; que el modelo exista en esa talla, revísalo en existencia."
+                    className="rounded-full bg-warning px-2.5 py-1 text-[11px] font-semibold text-warning-foreground"
+                  >
+                    Corrida sin confirmar
+                  </span>
+                )}
+                <span
+                  data-testid="chip-existencias"
+                  title={
+                    existencias.length > 0
+                      ? `Existencias consultadas al ERP (${articulo?.sucursal ?? ""}) al abrir la ficha.`
+                      : "Las existencias en vivo están pendientes de conectar al ERP."
+                  }
+                  className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${
+                    existencias.length > 0
+                      ? "border border-[var(--tela-borde)] text-[var(--tela-texto-2)]"
+                      : "bg-warning text-warning-foreground"
+                  }`}
+                >
                   {existencias.length > 0
-                    ? `Existencias consultadas al ERP (${articulo?.sucursal ?? ""}) al abrir la ficha.`
-                    : "Las existencias en vivo están pendientes de conectar al ERP."}
-                </p>
-              </details>
+                    ? "Existencias en vivo del ERP"
+                    : "Sin existencia verificada"}
+                </span>
+              </div>
             </div>
           </div>
 
           <footer className="flex shrink-0 flex-wrap items-center gap-3 border-t border-dashed border-[var(--tela-papel-borde)] bg-[var(--tela-papel)] px-5 py-3.5">
-            <div className="min-w-0 flex-1">
-              <p
-                key={piezas}
-                className="flip-num text-[13px] font-semibold text-[var(--tela-texto-2)] tabular-nums"
-              >
-                {Math.round(piezasContadas)} {Math.round(piezasContadas) === 1 ? "pieza" : "piezas"}{" "}
-                · {marcadas.length} {marcadas.length === 1 ? "talla" : "tallas"}
-              </p>
-              {/* El monto NO se anima (04-camino-rapido): se lee tal cual. */}
-              <p className="prendas-hoja__titulo text-2xl tabular-nums">
-                {formatoMXN(prendas + costoRecorte)}
-              </p>
-            </div>
+            {/* SIN PRECIO: el pie se queda, deshabilitado, y dice por qué en
+             * un chip y una línea corta (antes, párrafo de 3 frases arriba). */}
+            {!prenda.cotizable ? (
+              <div className="min-w-0 flex-1" data-testid="sin-precio-ficha">
+                <span className="rounded-full bg-warning px-2.5 py-1 text-xs font-semibold text-warning-foreground">
+                  Sin precio
+                </span>
+                <p
+                  className="mt-1 truncate text-xs text-[var(--tela-texto-2)]"
+                  title={prenda.motivoSinPrecio || undefined}
+                >
+                  {prenda.motivoSinPrecio || "Sin precio en la Lista de Precios OFICIAL"}
+                </p>
+              </div>
+            ) : (
+              <div className="min-w-0 flex-1">
+                <p
+                  key={piezas}
+                  className="flip-num text-[13px] font-semibold text-[var(--tela-texto-2)] tabular-nums"
+                >
+                  {Math.round(piezasContadas)}{" "}
+                  {Math.round(piezasContadas) === 1 ? "pieza" : "piezas"} · {marcadas.length}{" "}
+                  {marcadas.length === 1 ? "talla" : "tallas"}
+                </p>
+                {/* El monto NO se anima (04-camino-rapido): se lee tal cual. */}
+                <p className="prendas-hoja__titulo text-2xl tabular-nums">
+                  {formatoMXN(prendas + costoRecorte)}
+                </p>
+              </div>
+            )}
             <button
               type="button"
               disabled={piezas === 0}
@@ -1198,7 +1215,7 @@ function FichaPrenda({
               onClick={() => onAgregar(renglones(), true)}
               className="tela-boton-hilo"
             >
-              Personalizar
+              Bordar
             </button>
           </footer>
         </section>

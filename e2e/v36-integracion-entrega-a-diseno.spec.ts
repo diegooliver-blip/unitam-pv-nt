@@ -52,7 +52,7 @@ async function clienteYPrenda(page: Page, piezas: string) {
 
   await page.locator("img[src*='/prendas/']").first().click();
   await (await abrirTalla(page)).fill(piezas);
-  await page.getByRole("button", { name: "Personalizar", exact: true }).click();
+  await page.getByRole("button", { name: "Bordar", exact: true }).click();
 }
 
 /** Deja el pedido con una prenda y el arte del cliente ya recibido en el pecho
