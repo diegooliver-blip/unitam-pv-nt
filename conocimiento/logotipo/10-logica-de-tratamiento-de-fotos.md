@@ -1,7 +1,9 @@
 # Lógica de tratamiento de fotos — de la foto al logotipo listo para bordar
 
-**Versión:** v15 · **Fecha:** 2026-10-05
+**Versión:** v16 · **Fecha:** 2026-10-05
 
+> **Qué cambió en v16** («el número de hilos lo decide el logotipo, no la frontera del catálogo»): en `leer-colores.ts:leerColoresDeDatos`, tras `fundirMezclas` y `tonosQueImportan`, los tonos se agrupan en clusters perceptuales del propio logotipo (`hilos-mapa.ts:agruparEnClusters`, enlace COMPLETO a ΔE00 ≤ `DELTA_E_OTRO_HILO_DEL_LOGO` = 20) y cada cluster —con el color de su tono más poblado— toma UN hilo del catálogo. Antes cada tono tomaba el hilo más cercano sin margen y un degradado o un cambio de brillo cruzaba la frontera entre dos hilos vecinos. Calibrado en el banco (58 casos con número de colores verdadero × 6 variaciones): exacto 36 → 50/58, mismo número que la base 188 → 312/348. Validado en las 7 fotos: (d) 5/7 → 7/7. Bitácora 2026-10-05.
+>
 > **Qué cambió en v15** («la bahía de papel brillante sale; el blanco de diseño se queda»): en `contraformas.ts:abrirContraformas`, un claro que toca el fondo de afuera ya no se descarta siempre como halo. Si se parece al fondo local (media ≤ `TOLERANCIA_FONDO`), su radio inscrito pasa de 3 px (más grueso que el halo) y su filo contra la tinta es DURO en a lo más `FILO_DURO_MAXIMO` = 0.5 del perímetro, sale de la máscara (bahía de papel que la inundación no alcanzó por el degradado del reflejo). Filo duro = distancia RGB > `SALTO_DURO` = 200 entre el píxel 1 px dentro del claro y el 2 px dentro de la tinta. Medido: 01 (Kingston, caja brillante) 1–16 % duro en sus 4 bahías; 06 (Burger King, blanco de diseño abierto) 72 %. Prueba: variante `papel-brillante` de `evals/datos/reglas-vector-contraformas.ts`.
 
 > **Qué cambió en v14** («el contorno al ERP no corta tinta»): `logo-trazo.ts:contornoDe` ya no manda las cuerdas de Douglas-Peucker tal cual —cortaban las puntas finas: 04 encerraba 96.7 % de la tinta y 07 97.7 %—, sino que cada cuerda se empuja sobre su normal exterior hasta dejar dentro las cuatro esquinas de cada píxel del tramo que reemplaza, más `HOLGURA_DEL_REDONDEO` = 0.5 (`cuerdasAfuera`); el vértice es el cruce de cuerdas vecinas (chaflán si el cruce se aleja más de 8× el empuje) y ningún vértice sale de la caja del borde, así que ancho y alto declarados no cambian. La tolerancia sube ×1.25 hasta `MAX_VERTICES` = 30; si la silueta no cabe (estrella de 16 puntas), se manda la envolvente cuando deja menos borde afuera. Prueba fija: `evals/datos/reglas-contorno-al-erp-puntas.ts`.
@@ -377,10 +379,11 @@ El polígono de puntos que el ERP guarda (`01-marcado-de-puntos.md`: un `<Partid
 - **Recibe:** el PNG final. **Entrega:** `MapaDeHilos` (área → hilo) y la lista numerada para el NT
   (`hilosParaElNt`).
 - **Motor:** `leer-colores.ts:leerColoresDelArte` (ColorThief del ERP a su tamaño, orilla
-  encogida `RADIO_DE_BORDE` = 2, sin el fondo) → `hilos-mapa.ts:sugerirHilos` con ΔE2000.
+  encogida `RADIO_DE_BORDE` = 2, sin el fondo) → clusters del logotipo (`hilos-mapa.ts:agruparEnClusters`,
+  enlace completo, v16) → `hilos-mapa.ts:sugerirHilos` con ΔE2000, un hilo por cluster.
 - **Constantes:** `DELTA_E_MISMO_HILO` = 10 · `DELTA_E_ES_FONDO` = 22 · `DELTA_E_MEZCLA` = 3 ·
   `MEZCLA_MAXIMA_DEL_PADRE` = 0.5 · `MINIMO_DEL_DIBUJO` = 0.02 · `DELTA_E_IMPERCEPTIBLE` = 2 ·
-  `DELTA_E_OTRO_COLOR` = 10 · `PORCION_MINIMA_PARA_REVISAR` = 0.05.
+  `DELTA_E_OTRO_COLOR` = 10 · `PORCION_MINIMA_PARA_REVISAR` = 0.05 · `DELTA_E_OTRO_HILO_DEL_LOGO` = 20.
 - **Si falla:** sin áreas → se lee el recorte, luego la foto original.
 - **Mostrador:** `MOTIVO_CATALOGO_DEMO`: «El catálogo real de hilos de UNITAM no está cargado…»
 - **Estado:** parcial — el catálogo IRIS (301 filas) **no trae RGB**: `SE_PUEDE_EMPAREJAR` es

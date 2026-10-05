@@ -2,6 +2,7 @@ import { paletaColorThief, tamanoParaDetectar } from "@/lib/colorthief";
 import { colorDeEsquinas, mascaraDeImagen } from "@/lib/logo-imagen";
 import { mascaraDe, type Mascara } from "@/lib/logo-trazo";
 import {
+  agruparEnClusters,
   agruparTonos,
   fundirMezclas,
   mapaDesdeSugerencias,
@@ -75,7 +76,11 @@ export function leerColoresDeDatos(datos: ImageData): MapaDeHilos | null {
   const fondo = usoAlfa ? null : colorDeEsquinas(datos.data, c.width, c.height);
   /* El antialiasing entre dos colores se suma a uno de ellos ANTES de decidir
    * qué tonos importan: si no, la franja pedía su propio hilo. */
-  const tonos = tonosQueImportan(fundirMezclas(sinElFondo(agruparTonos(paleta), fondo)));
+  const tonos = tonosQueImportan(
+    agruparEnClusters(tonosQueImportan(fundirMezclas(sinElFondo(agruparTonos(paleta), fondo)))),
+  );
+  /* v16: el número de hilos lo decide el logotipo (clusters a ΔE00 20), no la
+   * frontera entre dos hilos vecinos del catálogo (`agruparEnClusters`). */
   const sugerencias = sugerirHilos(tonos, CATALOGO_SUGERENCIA);
   return mapaDesdeSugerencias(sugerencias, !SE_PUEDE_EMPAREJAR);
 }
