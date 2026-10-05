@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { BordadoParaTodas } from "@/components/SeleccionBordado";
-import { FileText } from "lucide-react";
+import { FileText, Pencil } from "lucide-react";
 import { Escena, Espera, Pregunta } from "@/components/tela";
 import { useNivelAtras } from "@/lib/atras";
 import {
@@ -21,7 +20,6 @@ import { notaDeReconstruccion } from "@/lib/vector/reconstruir-logotipo";
 import type { AltaDeLogotipoNT, ImagenDelAlta } from "@/lib/alta-nt/contrato";
 import { imagenParaElNTDesde } from "@/lib/alta-nt/imagen";
 import { tecnicaDelCompilador } from "@/components/erp/AjustarLogotipo";
-import { formatoMXN } from "@/lib/datos-reales";
 import { cargosDe, costoBordadoDe, usePedido } from "@/lib/pedido-erp";
 import { importeDe, piezasDe, serviciosDe, subtotalPrendasDe } from "@/lib/calculo";
 import { cargosDeDigitalizacion, faltanDigitalizaciones } from "@/lib/digitalizacion";
@@ -44,6 +42,8 @@ import { SeccionCobro } from "./cierre/SeccionCobro";
 import { SeccionFirma } from "./cierre/SeccionFirma";
 import { BarraCierre, PuntoQueFalta } from "./cierre/BarraCierre";
 import { InterruptorTodasLasFamilias } from "./cierre/InterruptorTodasLasFamilias";
+import { AutorizacionFlete } from "./cierre/AutorizacionFlete";
+import { motivoDePaqueteria, type EstadoAutorizacion } from "./cierre/motivo-paqueteria";
 import "./cierre/cierre-tela.css";
 
 /** El cierre está (o va a estar) volviendo a trazar el vector de este arte. */
@@ -54,8 +54,12 @@ export function Paso4Cerrar({
   onAtras,
   onSiguienteCliente,
   onIrBordado,
+  onVerCarrito,
 }: {
   onAtras: () => void;
+  /** Abre la hoja del carrito: el «Pedido» del cierre es de sólo lectura y lo
+   *  que se cambia, se cambia allí. Sin él, «Editar» regresa a armar. */
+  onVerCarrito?: (() => void) | undefined;
   /** Al estudio de bordado de esa prenda: la que se marcó con bordado y aún
    *  no lo tiene. Sin esto el cierre solo deja marcar, no bordar. */
   onIrBordado?: ((partidaId?: string) => void) | undefined;
@@ -144,6 +148,18 @@ export function Paso4Cerrar({
   /* Un pedido con bordado necesita firma; uno sin bordado no tiene diseño que
    * aprobar, y pedirla sería un trámite inventado. */
   const hayBordado = hayBordadoEnPedido(partidas, opciones.incluirLogo);
+
+  /* FLETE O AUTORIZACIÓN DE SUCURSAL (ValidarPaqueteria.cs). La autorización
+   * vale para esta sucursal; si cambia la sucursal, se vuelve a pedir. Sólo
+   * se guarda el sí/no, nunca la contraseña. */
+  const [estadoFlete, setEstadoFlete] = useState<EstadoAutorizacion>("sin-pedir");
+  useEffect(() => setEstadoFlete("sin-pedir"), [e.sucursal]);
+  const motivoFlete = motivoDePaqueteria(
+    e,
+    entrega.paqueteria,
+    partidas,
+    estadoFlete === "autorizado",
+  );
 
   const evidenciaFirma = useEvidenciaFirma();
   const { firmaVigente } = evidenciaFirma;
@@ -398,8 +414,14 @@ export function Paso4Cerrar({
     altasNT,
   ]);
 
-  const pasos = PASOS_DEL_CIERRE.filter(
-    (p) => (p.id !== "cobro" || t.total > 0) && (p.id !== "firma" || hayBordado),
+  /* COBRO Y LEVANTAR SON UNA PANTALLA (auditoría UX #3): el cobro no es
+   * parte de la cadena de 6 toques y sin anticipo que elegir era una tarjeta
+   * sin decisión. «Levantar el pedido» sigue siendo su propio toque y la
+   * firma, su propio sub-paso, antes. */
+  const pasos = PASOS_DEL_CIERRE.filter((p) => p.id !== "firma" || hayBordado).map((p) =>
+    p.id === "levantar" && t.total > 0
+      ? { ...p, nombre: "Cobro y levantar", pregunta: "¿Cuánto deja hoy?" }
+      : p,
   );
   const iPaso = Math.max(
     0,
@@ -478,11 +500,20 @@ export function Paso4Cerrar({
 
           {vivo.id === "pedido" && (
             <div className="cierre-tela__cuerpo cierre-tela__cuerpo--pedido">
-              {hayBordado && (
-                <div className="flex justify-end">
-                  <InterruptorTodasLasFamilias />
-                </div>
-              )}
+              <div className="flex flex-wrap items-center justify-end gap-2">
+                {hayBordado && <InterruptorTodasLasFamilias />}
+                {/* SÓLO LECTURA: lo que se cambia, se cambia en el carrito. */}
+                <button
+                  type="button"
+                  data-testid="cierre-editar-pedido"
+                  onClick={onVerCarrito ?? onAtras}
+                  className="tela-boton-hilo"
+                  data-variante="suave"
+                >
+                  <Pencil className="size-4" aria-hidden="true" />
+                  Editar
+                </button>
+              </div>
               {tallasConCorteEnConflicto(partidas).length > 0 && (
                 <p
                   role="status"
@@ -499,9 +530,6 @@ export function Paso4Cerrar({
               )}
               <div className="cierre-tela__lista">
                 <DesglosePartidas onIrBordado={onIrBordado} />
-                <div className="mt-4">
-                  <BordadoParaTodas onPersonalizar={onIrBordado} />
-                </div>
                 {/* v40 · La partida propia de digitalizaciones: las que cobran y las
                  * que solo se avisan, con el motivo del motor. */}
                 <PartidaDigitalizaciones cargos={cargosDigi} />
@@ -516,7 +544,7 @@ export function Paso4Cerrar({
                 )}
                 <details className="cierre-tela__mas mt-3">
                   <summary>Más opciones del total</summary>
-                  <SeccionTotales />
+                  <SeccionTotales soloOpciones />
                 </details>
               </div>
               {/* EL RESUMEN DE COSTOS: panel sticky a la derecha en horizontal,
@@ -532,24 +560,21 @@ export function Paso4Cerrar({
            * llevan en el momento»), y la entrega nace en TIENDA, así que no hay
            * domicilio que exigir. El aviso del agente que vivía en ese paso
            * pasa al cobro para no perderse. */}
-          {vivo.id === "cobro" && (
-            <div className="cierre-tela__cuerpo cierre-tela__lista">
-              <SeccionCobro cobro={cobro} />
-            </div>
-          )}
-
           {vivo.id === "firma" && (
             <div className="cierre-tela__cuerpo cierre-tela__lista">
               <SeccionFirma evidenciaFirma={evidenciaFirma} />
             </div>
           )}
 
+          {/* EL TOTAL NO SE REPITE AQUÍ: ya lo dicen el hilo y el resumen. */}
           {vivo.id === "levantar" && (
             <div className="cierre-tela__cuerpo cierre-tela__lista">
-              <div className="cierre-tela__total">
-                <span>Total</span>
-                <strong className="tabular-nums">{formatoMXN(t.total)}</strong>
-              </div>
+              {avisoAgente && (
+                <p role="status" className="cierre-tela__aviso">
+                  <span className="font-bold">{avisoAgente.titulo}.</span> {avisoAgente.detalle}
+                </p>
+              )}
+              {t.total > 0 && <SeccionCobro cobro={cobro} />}
               <div className="mt-3">
                 <button
                   type="button"
@@ -568,6 +593,12 @@ export function Paso4Cerrar({
                 )}
               </div>
               {levantando && <Espera etapa="Levantando el pedido…" />}
+              <AutorizacionFlete
+                motivo={motivoFlete}
+                sucursal={e.sucursal}
+                estado={estadoFlete}
+                onEstado={setEstadoFlete}
+              />
               <BarraCierre
                 onAtras={onAtras}
                 impedimentos={impedimentos}
@@ -644,12 +675,12 @@ export function Paso4Cerrar({
   );
 }
 
-type PasoCierre = "pedido" | "cobro" | "firma" | "levantar";
+type PasoCierre = "pedido" | "firma" | "levantar";
 /* UNA PREGUNTA POR PANTALLA. El orden es el de los 6 taps: la firma
- * (consentimiento → firmar) va antes de levantar (confirmar). */
+ * (consentimiento → firmar) va antes de levantar (confirmar). El cobro vive
+ * en la pantalla de levantar (con total > 0 se llama «Cobro y levantar»). */
 const PASOS_DEL_CIERRE: { id: PasoCierre; nombre: string; pregunta: string }[] = [
   { id: "pedido", nombre: "Pedido", pregunta: "¿Así va tu pedido?" },
-  { id: "cobro", nombre: "Cobro", pregunta: "¿Cuánto deja hoy?" },
   { id: "firma", nombre: "Firma", pregunta: "Lee, acepta y firma" },
   { id: "levantar", nombre: "Levantar", pregunta: "¿Levantamos el pedido?" },
 ];

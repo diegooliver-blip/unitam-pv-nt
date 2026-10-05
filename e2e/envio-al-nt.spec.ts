@@ -21,7 +21,7 @@ test("tras levantar el pedido, el envío al NT se arma solo y dice que no hay en
   await page.getByText(/este pedido lleva bordado/i).click();
   await page.getByRole("button", { name: "Revisar y cerrar" }).click();
 
-  await irAlCierre(page, "cobro");
+  await irAlCierre(page, "levantar");
   await cobrarLoDeHoy(page);
   await irAlCierre(page, "levantar");
   await page.getByRole("button", { name: "Levantar el pedido", exact: true }).click();

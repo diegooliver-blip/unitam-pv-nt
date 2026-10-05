@@ -7,7 +7,6 @@ import type { Digitalizacion } from "@/lib/digitalizacion";
 import { partidaDeDigitalizaciones } from "@/lib/pdf/partida-digitalizaciones";
 import { sumar } from "@/lib/centavos";
 import { usePedido } from "@/lib/pedido-erp";
-import { PlanAlPuntoDeVenta } from "./PlanAlPuntoDeVenta";
 
 /* EL RESUMEN DE COSTOS DEL CIERRE (v41 · 7-I).
  *
@@ -27,7 +26,7 @@ import { PlanAlPuntoDeVenta } from "./PlanAlPuntoDeVenta";
  *  - angosta: barra al pie del cuerpo con el total; un toque la abre hacia
  *    arriba como hoja (botón con aria-expanded, Escape la cierra). */
 export function ResumenCostos({ cargosDigi }: { cargosDigi: readonly Digitalizacion[] }) {
-  const { partidas, totales: t } = usePedido();
+  const { partidas, totales: t, encabezado } = usePedido();
   const [abierta, setAbierta] = useState(false);
   const idHoja = useId();
 
@@ -80,6 +79,10 @@ export function ResumenCostos({ cargosDigi }: { cargosDigi: readonly Digitalizac
           <span className="resumen-costos__rotulo">Total</span>
           <Cifra valor={t.total} className="resumen-costos__total-cifra" />
         </div>
+        {/* La lista y el IVA se dicen UNA vez en el cierre: aquí. */}
+        <p className="resumen-costos__rotulo" data-testid="resumen-lista">
+          Lista {encabezado.lista}
+        </p>
 
         <dl className="resumen-costos__desglose">
           {renglones.map((r) => (
@@ -111,7 +114,9 @@ export function ResumenCostos({ cargosDigi }: { cargosDigi: readonly Digitalizac
           />
         </ul>
 
-        <PlanAlPuntoDeVenta />
+        {/* «Lo que se enviará al punto de venta (simulado)» vivía aquí: es un
+         * volcado de parámetros de SP, herramienta de desarrollo. Se fue a
+         * /datos (auditoría UX #10). */}
       </div>
     </aside>
   );

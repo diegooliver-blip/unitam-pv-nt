@@ -148,7 +148,11 @@ export function PuntoQueFalta({
   paso: string;
   impedimentos: readonly BloqueoConPaso[];
 }) {
-  const motivos = impedimentos.filter((m) => m.paso === paso).map((m) => m.que);
+  /* Cobro y Levantar son una sola pantalla («levantar»): lo que falta del
+   * cobro se marca en esa etiqueta. */
+  const motivos = impedimentos
+    .filter((m) => m.paso === paso || (paso === "levantar" && m.paso === "cobro"))
+    .map((m) => m.que);
   if (motivos.length === 0) return null;
   return (
     <span

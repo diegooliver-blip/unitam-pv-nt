@@ -30,7 +30,7 @@ async function pedidoHastaElCierre(page: Page) {
 test("el cobro de hoy se calcula con el umbral real de $3,000", async ({ page }) => {
   await pedidoHastaElCierre(page);
 
-  await irAlCierre(page, "cobro");
+  await irAlCierre(page, "levantar");
   const seccion = page.getByText(/qué se cobra hoy/i);
   await expect(seccion).toBeVisible();
   // El umbral real tiene que estar dicho en pantalla, no escondido en el codigo.
@@ -40,7 +40,7 @@ test("el cobro de hoy se calcula con el umbral real de $3,000", async ({ page })
 test("el documento que el cliente se lleva sale completo al imprimir", async ({ page }) => {
   await pedidoHastaElCierre(page);
 
-  await irAlCierre(page, "cobro");
+  await irAlCierre(page, "levantar");
   await cobrarLoDeHoy(page);
   await irAlCierre(page, "levantar");
   await page.getByRole("button", { name: "Levantar el pedido", exact: true }).click();

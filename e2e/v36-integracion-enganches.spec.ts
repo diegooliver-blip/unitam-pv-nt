@@ -278,7 +278,7 @@ test("el pedido levantado ofrece el documento del cliente junto a Imprimir", asy
   await expect(page.getByTestId("huellas-de-la-firma")).toBeVisible();
   await capturar(page, info, "5-firmado-con-evidencia");
 
-  await irAlCierre(page, "cobro");
+  await irAlCierre(page, "levantar");
   await cobrarLoDeHoy(page);
   await irAlCierre(page, "levantar");
   await page.getByRole("button", { name: "Levantar el pedido", exact: true }).click();

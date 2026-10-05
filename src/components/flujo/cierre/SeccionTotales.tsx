@@ -1,34 +1,42 @@
 import { formatoMXN } from "@/lib/datos-reales";
 import { usePedido } from "@/lib/pedido-erp";
 
-export function SeccionTotales() {
+/** `soloOpciones`: en el cierre el total, el subtotal y el IVA ya los dice
+ *  `ResumenCostos` (una sola vez); aquí quedan sólo las opciones. */
+export function SeccionTotales({ soloOpciones = false }: { soloOpciones?: boolean } = {}) {
   const { totales: t, opciones, toggle } = usePedido();
   return (
     <section className="surface mt-5 rounded-2xl px-4 py-4">
-      <dl className="space-y-1.5 text-sm">
-        {(
-          [
-            ["Prendas", formatoMXN(t.subtotalPrendas)],
-            ...(t.subtotalBordados ? [["Bordados", formatoMXN(t.subtotalBordados)] as const] : []),
-            ...(t.cargos ? [["Cargos", formatoMXN(t.cargos)] as const] : []),
-            ["Sub Total", formatoMXN(t.subtotal)],
-            [`IVA ${(t.tasaIva * 100).toFixed(0)} %`, formatoMXN(t.iva)],
-          ] as ReadonlyArray<readonly [string, string]>
-        ).map(([k, v]) => (
-          <div key={k} className="flex justify-between gap-3">
-            <dt className="text-muted-foreground">{k}</dt>
-            <dd className="font-semibold tabular-nums text-foreground">{v}</dd>
+      {!soloOpciones && (
+        <>
+          <dl className="space-y-1.5 text-sm">
+            {(
+              [
+                ["Prendas", formatoMXN(t.subtotalPrendas)],
+                ...(t.subtotalBordados
+                  ? [["Bordados", formatoMXN(t.subtotalBordados)] as const]
+                  : []),
+                ...(t.cargos ? [["Cargos", formatoMXN(t.cargos)] as const] : []),
+                ["Sub Total", formatoMXN(t.subtotal)],
+                [`IVA ${(t.tasaIva * 100).toFixed(0)} %`, formatoMXN(t.iva)],
+              ] as ReadonlyArray<readonly [string, string]>
+            ).map(([k, v]) => (
+              <div key={k} className="flex justify-between gap-3">
+                <dt className="text-muted-foreground">{k}</dt>
+                <dd className="font-semibold tabular-nums text-foreground">{v}</dd>
+              </div>
+            ))}
+          </dl>
+          {/* El total no es un renglón más: lleva su propio peso tipográfico
+           * y un divisor marcado, para que la vista aterrice ahí. */}
+          <div className="mt-3 flex items-baseline justify-between gap-3 border-t-2 border-foreground/15 pt-4">
+            <p className="text-xs font-semibold text-muted-foreground">Total</p>
+            <p className="font-display text-4xl font-black tracking-tight tabular-nums text-foreground">
+              {formatoMXN(t.total)}
+            </p>
           </div>
-        ))}
-      </dl>
-      {/* El total no es un renglón más: lleva su propio peso tipográfico
-       * y un divisor marcado, para que la vista aterrice ahí. */}
-      <div className="mt-3 flex items-baseline justify-between gap-3 border-t-2 border-foreground/15 pt-4">
-        <p className="text-xs font-semibold text-muted-foreground">Total</p>
-        <p className="font-display text-4xl font-black tracking-tight tabular-nums text-foreground">
-          {formatoMXN(t.total)}
-        </p>
-      </div>
+        </>
+      )}
       <div className="mt-3 grid gap-2 border-t border-border pt-3 text-xs sm:grid-cols-2">
         {(
           [

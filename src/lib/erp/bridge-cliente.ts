@@ -246,6 +246,36 @@ export function crearClienteDelBridge(op: OpcionesDelCliente = {}) {
       ),
     tamanoLogo: (c: ConsultaDeTamanoLogo) =>
       pedir(`/erp/tamano-logo?${query(c)}`, z.array(TamanoLogoDelErp)),
+    /** AUTORIZACIÓN DE SUCURSAL PARA EL FLETE (`ValidarPaqueteria.cs:77+`,
+     *  `EditorPedido.cs:2558`). La contraseña viaja UNA vez al bridge, que la
+     *  compara con `PassOrig` (`POST /erp/autorizar-flete`); de vuelta llega
+     *  sólo sí/no. Aquí no se guarda, no se copia, no se registra, no se
+     *  reintenta ni pasa por la caché. `null` = no se pudo preguntar (sin
+     *  bridge, caído, respuesta fuera de contrato o modo simulado). */
+    async autorizarFlete(sucursal: string, contrasena: string): Promise<boolean | null> {
+      if (!activo) return null;
+      const hacer = op.fetch ?? (typeof fetch === "function" ? fetch : null);
+      if (!hacer) return null;
+      const corte = new AbortController();
+      const reloj = setTimeout(() => corte.abort(), timeout);
+      try {
+        const res = await hacer(base + "/erp/autorizar-flete", {
+          method: "POST",
+          signal: corte.signal,
+          headers: { accept: "application/json", "content-type": "application/json" },
+          body: JSON.stringify({ sucursal, contrasena }),
+        });
+        if (!res.ok) return null;
+        /* Modo simulado del bridge: no hay ERP que pregunte, no es un «no». */
+        if (decodeURIComponent(res.headers.get("x-erp-aviso") ?? "") === "simulado") return null;
+        const r = z.object({ autorizado: z.boolean() }).safeParse(await res.json());
+        return r.success ? r.data.autorizado : null;
+      } catch {
+        return null;
+      } finally {
+        clearTimeout(reloj);
+      }
+    },
   };
 }
 
