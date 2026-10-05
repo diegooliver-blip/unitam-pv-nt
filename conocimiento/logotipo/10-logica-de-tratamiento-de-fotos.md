@@ -1,9 +1,7 @@
 # Lógica de tratamiento de fotos — de la foto al logotipo listo para bordar
 
-**Versión:** v17 · **Fecha:** 2026-10-05
+**Versión:** v16 · **Fecha:** 2026-10-05
 
-> **Qué cambió en v17** («el empaque pegado al marco no es el logotipo»): tras `sinRayaDeLaOrilla`, `contraformas.ts:sinEmpaquePegadoAlMarco` abre la máscara cuando la tinta toca más de 5 % del marco y quita lo que toca el marco y sólo se une a la figura principal por puentes finos. 02: (b) 6.8 % → 0.0 %. Ver § v17 al final y la bitácora 2026-10-05.
->
 > **Qué cambió en v16** («el número de hilos lo decide el logotipo, no la frontera del catálogo»): en `leer-colores.ts:leerColoresDeDatos`, tras `fundirMezclas` y `tonosQueImportan`, los tonos se agrupan en clusters perceptuales del propio logotipo (`hilos-mapa.ts:agruparEnClusters`, enlace COMPLETO a ΔE00 ≤ `DELTA_E_OTRO_HILO_DEL_LOGO` = 20) y cada cluster —con el color de su tono más poblado— toma UN hilo del catálogo. Antes cada tono tomaba el hilo más cercano sin margen y un degradado o un cambio de brillo cruzaba la frontera entre dos hilos vecinos. Calibrado en el banco (58 casos con número de colores verdadero × 6 variaciones): exacto 36 → 50/58, mismo número que la base 188 → 312/348. Validado en las 7 fotos: (d) 5/7 → 7/7. Bitácora 2026-10-05.
 >
 > **Qué cambió en v15** («la bahía de papel brillante sale; el blanco de diseño se queda»): en `contraformas.ts:abrirContraformas`, un claro que toca el fondo de afuera ya no se descarta siempre como halo. Si se parece al fondo local (media ≤ `TOLERANCIA_FONDO`), su radio inscrito pasa de 3 px (más grueso que el halo) y su filo contra la tinta es DURO en a lo más `FILO_DURO_MAXIMO` = 0.5 del perímetro, sale de la máscara (bahía de papel que la inundación no alcanzó por el degradado del reflejo). Filo duro = distancia RGB > `SALTO_DURO` = 200 entre el píxel 1 px dentro del claro y el 2 px dentro de la tinta. Medido: 01 (Kingston, caja brillante) 1–16 % duro en sus 4 bahías; 06 (Burger King, blanco de diseño abierto) 72 %. Prueba: variante `papel-brillante` de `evals/datos/reglas-vector-contraformas.ts`.
@@ -557,8 +555,3 @@ cobertura ≥ 0.97, giro ±8°).
 
 **4 de 7 fallan, y las 4 salen `listo`**: el sistema no sabe que se equivocó. Ése es el hueco más
 grave de v1 (pasos 3, 4 y 6). Las variaciones (meta 99/100) no se corrieron en esta versión.
-
-
-### v17 — el empaque pegado al marco (2026-10-05)
-
-Tras `sinRayaDeLaOrilla`, `contraformas.ts:sinEmpaquePegadoAlMarco`. Si la tinta final toca más de `MARCO_TOCADO_SOSPECHOSO` = 5 % del perímetro del recorte, se abre la máscara con radio `RADIO_APERTURA` = 2 % del lado menor. Si la mayor pieza abierta NO toca el marco y alguna otra sí, lo que toca el marco es empaque: se conserva la tinta a radio + 1 de las piezas abiertas que no tocan el marco y miden ≥ `PIEZA_DEL_NUCLEO` = 25 % de la mayor, más toda pieza original que no toque el marco. Si la figura principal abierta toca el marco (07 llena la foto, arte cortado) no se toca nada. Medido: 02 toca 19 % del marco; 07, 0.1 %; 01 y 03–06, 0 %.

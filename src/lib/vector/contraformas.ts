@@ -743,7 +743,13 @@ export function sinIslasDeFondo(imagen: Imagen, mascara: Mascara): Mascara {
   return salida;
 }
 
-/* ── Empaque pegado al marco (v17) ───────────────────────────────────────── */
+/* ── Empaque pegado al marco (v17, RECHAZADA) ────────────────────────────── *
+ * NO se llama en el pipeline. Se calibró sólo con la foto 02 (validación) y
+ * la eval sintética `evals/datos/reglas-vector-sobre-empaque.ts` la rechaza:
+ * con estas constantes borra las letras de las puntas de un renglón que llega
+ * a la orilla (K3, K6) y no hay combinación de constantes que arregle los
+ * empaques sin romper un control. Números en la bitácora (2026-10-05). Se
+ * conserva sólo para que la eval reproduzca el rechazo. */
 
 /** Fracción del perímetro del recorte que la tinta final puede tocar antes de
  *  sospechar que lo pegado al marco es el empaque y no el logotipo. 02 (Svetia
@@ -824,7 +830,16 @@ function piezasDe(m: Uint8Array, W: number, H: number) {
  *  tinta original a radio + 1 de las piezas abiertas que no tocan el marco,
  *  más toda pieza original que no toque el marco. Si la figura principal
  *  abierta toca el marco (07 llena la foto; un arte cortado), no se toca. */
-export function sinEmpaquePegadoAlMarco(ancho: number, alto: number, mascara: Mascara): Mascara {
+export function sinEmpaquePegadoAlMarco(
+  ancho: number,
+  alto: number,
+  mascara: Mascara,
+  /** Sólo para la eval sintética (barrido de constantes). */
+  ajuste: { tocado?: number; radio?: number; nucleo?: number } = {},
+): Mascara {
+  const tocado = ajuste.tocado ?? MARCO_TOCADO_SOSPECHOSO;
+  const radio = ajuste.radio ?? RADIO_APERTURA;
+  const parteDelNucleo = ajuste.nucleo ?? PIEZA_DEL_NUCLEO;
   const W = ancho;
   const H = alto;
   const m = new Uint8Array(W * H);
@@ -832,8 +847,8 @@ export function sinEmpaquePegadoAlMarco(ancho: number, alto: number, mascara: Ma
   let enMarco = 0;
   for (let x = 0; x < W; x += 1) enMarco += m[x]! + m[(H - 1) * W + x]!;
   for (let y = 1; y < H - 1; y += 1) enMarco += m[y * W]! + m[y * W + W - 1]!;
-  if (enMarco / (2 * (W + H) - 4) <= MARCO_TOCADO_SOSPECHOSO) return mascara;
-  const r = Math.max(2, Math.round(RADIO_APERTURA * Math.min(W, H)));
+  if (enMarco / (2 * (W + H) - 4) <= tocado) return mascara;
+  const r = Math.max(2, Math.round(radio * Math.min(W, H)));
   const abierta = morfologia(morfologia(m, W, H, r, true), W, H, r, false);
   const pa = piezasDe(abierta, W, H);
   let mayor = -1;
@@ -845,7 +860,7 @@ export function sinEmpaquePegadoAlMarco(ancho: number, alto: number, mascara: Ma
    * oscura que encierran los brillos queda suelta tras abrir, pero es chica. */
   for (let p = 0; p < W * H; p += 1) {
     const k = pa.lab[p]!;
-    if (abierta[p] && !pa.toca[k] && pa.tam[k]! >= PIEZA_DEL_NUCLEO * pa.tam[mayor]!) nucleo[p] = 1;
+    if (abierta[p] && !pa.toca[k] && pa.tam[k]! >= parteDelNucleo * pa.tam[mayor]!) nucleo[p] = 1;
   }
   const cerca = morfologia(nucleo, W, H, r + 1, false);
   const po = piezasDe(m, W, H);
