@@ -36,6 +36,7 @@
  *  concéntrico se ve idéntico a un aro. Se trata como aro (hueco): en tela
  *  blanca es lo mismo, y en tela de color la compuerta de fidelidad lo ve. */
 
+import { aLab } from "@/lib/hilos-mapa";
 import { separarDelFondo, TOLERANCIA_FONDO, type Mascara, type Separacion } from "@/lib/mascara";
 
 /** Pared pareja: p90 contra p10 del grosor. MEDIDO: las contraformas de Arial
@@ -743,23 +744,242 @@ export function sinIslasDeFondo(imagen: Imagen, mascara: Mascara): Mascara {
   return salida;
 }
 
-/* ── Empaque pegado al marco (v17, RECHAZADA) ────────────────────────────── *
- * NO se llama en el pipeline. Se calibró sólo con la foto 02 (validación) y
- * la eval sintética `evals/datos/reglas-vector-sobre-empaque.ts` la rechaza:
- * con estas constantes borra las letras de las puntas de un renglón que llega
- * a la orilla (K3, K6) y no hay combinación de constantes que arregle los
- * empaques sin romper un control. Números en la bitácora (2026-10-05). Se
- * conserva sólo para que la eval reproduzca el rechazo. */
+/* ── Empaque en el marco (v17b, RECHAZADA en las fotos; NO cableada) ─────── *
+ * Pasa el sintético (8/8 empaques, 6/6 controles) pero en las 7 fotos mueve
+ * 03 y 07 y 02 sólo baja (b) de 6.8 % a 3.5 %. Bitácora 2026-10-05 (v17b).
+ * Reemplaza a `sinEmpaquePegadoAlMarco` (RECHAZADA el 2026-10-05: decidía por
+ * cuánto marco toca la tinta y borraba las puntas de un renglón que llega a la
+ * orilla). Esta decide por CAUSA: de qué color es lo que toca el marco.
+ * Juez: `evals/datos/reglas-vector-sobre-empaque.ts` (8 empaques, 6 controles). */
 
-/** Fracción del perímetro del recorte que la tinta final puede tocar antes de
- *  sospechar que lo pegado al marco es el empaque y no el logotipo. 02 (Svetia
- *  en bolsa) toca 19 %; 07, que llena la foto, 0.1 %; 01 y 03–06, 0. */
-export const MARCO_TOCADO_SOSPECHOSO = 0.05;
-/** Radio de la apertura que corta los puentes finos (brillos del plástico, el
- *  tallo de la hoja contra la etiqueta), como fracción del lado menor. */
-export const RADIO_APERTURA = 0.02;
-/** Pieza abierta que entra al núcleo del logotipo, como fracción de la mayor. */
-export const PIEZA_DEL_NUCLEO = 0.25;
+/** Un trazo de tinta es «fino» si no cabe en él un cuadrado de 2k + 1 px
+ *  (apertura de radio k): los brillos del plástico (2–6 px) y el tallo (≤ 8 px)
+ *  lo son; las astas de letra de los controles (≥ 13 px), no. */
+export const RADIO_DEL_BRILLO = 4;
+/** ΔE76 para que dos píxeles vecinos de tinta gruesa sean la misma región. */
+export const DELTA_E_DE_REGION = 18;
+/** ΔE76 a un color dominante del fondo del marco para que una región sea
+ *  del color del empaque. */
+export const DELTA_E_DEL_EMPAQUE = 20;
+/** Fracción de los píxeles de fondo del marco que hace dominante a un color. */
+export const PARTE_DOMINANTE_DEL_MARCO = 0.1;
+/** Fracción de la orilla de una región contra lo quitado que la hace parte
+ *  de ello (el texto de la etiqueta queda rodeado por ella). */
+export const PARTE_RODEADA = 0.5;
+
+/** EL EMPAQUE EN EL MARCO. Un logotipo fotografiado sobre un empaque (02:
+ *  Svetia sobre una bolsa) deja tinta que no es el logotipo pegada al marco:
+ *  brillos blancos finos, el empaque encerrado entre brillos y la placa (la
+ *  inundación no entra) y la etiqueta. Se decide por color y forma, no por
+ *  cuánto marco se toca:
+ *   1. La tinta gruesa (apertura de radio `RADIO_DEL_BRILLO`) se parte en
+ *      regiones de color (`DELTA_E_DE_REGION`). Si la mayor toca el marco
+ *      (arte a sangre, logotipo cortado, foto llena), no se toca nada.
+ *   2. Lo fino que toca el marco es brillo: fondo.
+ *   3. Una región gruesa que toca el marco o un brillo quitado y es de un
+ *      color dominante del fondo del marco (`DELTA_E_DEL_EMPAQUE`) es empaque.
+ *   4. Una región gruesa que toca el marco y no es continuación del
+ *      logotipo —no hay región que NO toque el marco, del mismo color y al
+ *      menos de su tamaño (lo que el marco corta es menor que la pieza
+ *      entera)— es empaque (la etiqueta). El renglón que llega a la orilla
+ *      se queda: sus letras de en medio son del mismo color y tamaño.
+ *   5. Lo encerrado por lo grueso quitado (el texto de la etiqueta) y lo fino
+ *      que queda pegado a lo quitado (el tallo hacia la etiqueta) salen. */
+export function sinEmpaqueEnElMarco(
+  imagen: Imagen,
+  mascara: Mascara,
+  /** Sólo para la eval sintética (barrido de constantes). */
+  ajuste: { radio?: number; region?: number; empaque?: number } = {},
+): Mascara {
+  const k = ajuste.radio ?? RADIO_DEL_BRILLO;
+  const tReg = ajuste.region ?? DELTA_E_DE_REGION;
+  const tEmp = ajuste.empaque ?? DELTA_E_DEL_EMPAQUE;
+  const W = imagen.width;
+  const H = imagen.height;
+  const N = W * H;
+  const enMarco = (p: number) => {
+    const x = p % W;
+    const y = (p - x) / W;
+    return x === 0 || y === 0 || x === W - 1 || y === H - 1;
+  };
+  const m = new Uint8Array(N);
+  let tocaAlgo = false;
+  for (let p = 0; p < N; p += 1) {
+    m[p] = mascara[p] ? 1 : 0;
+    if (m[p] && enMarco(p)) tocaAlgo = true;
+  }
+  if (!tocaAlgo) return mascara;
+  const L = new Float32Array(N * 3);
+  for (let p = 0; p < N; p += 1) {
+    const [l, a, b] = aLab({
+      r: imagen.data[p * 4]!,
+      g: imagen.data[p * 4 + 1]!,
+      b: imagen.data[p * 4 + 2]!,
+    });
+    L[p * 3] = l;
+    L[p * 3 + 1] = a;
+    L[p * 3 + 2] = b;
+  }
+  const dE = (p: number, c: readonly number[]) =>
+    Math.hypot(L[p * 3]! - c[0]!, L[p * 3 + 1]! - c[1]!, L[p * 3 + 2]! - c[2]!);
+  const deMismoColor = (a: readonly number[], b: readonly number[], t: number) =>
+    Math.hypot(a[0]! - b[0]!, a[1]! - b[1]!, a[2]! - b[2]!) < t;
+
+  /* colores dominantes del fondo del marco (agrupación voraz) */
+  const dominantes: { c: number[]; n: number }[] = [];
+  let enFondoDelMarco = 0;
+  for (let p = 0; p < N; p += 1) {
+    if (m[p] || !enMarco(p)) continue;
+    enFondoDelMarco += 1;
+    const g = dominantes.find((d) => dE(p, d.c) < tEmp);
+    if (g) {
+      g.n += 1;
+      for (let i = 0; i < 3; i += 1) g.c[i] = g.c[i]! + (L[p * 3 + i]! - g.c[i]!) / g.n;
+    } else dominantes.push({ c: [L[p * 3]!, L[p * 3 + 1]!, L[p * 3 + 2]!], n: 1 });
+  }
+  const fondos = dominantes.filter((d) => d.n >= PARTE_DOMINANTE_DEL_MARCO * enFondoDelMarco);
+
+  const vecinos = (q: number) => {
+    const x = q % W;
+    return [x > 0 ? q - 1 : -1, x < W - 1 ? q + 1 : -1, q - W, q + W];
+  };
+  /* regiones de color sobre una máscara (4-vecinos, ΔE a la media) */
+  const regiones = (g: Uint8Array) => {
+    const reg = new Int32Array(N).fill(-1);
+    const R: { n: number; c: number[]; toca: boolean }[] = [];
+    for (let s = 0; s < N; s += 1) {
+      if (!g[s] || reg[s]! >= 0) continue;
+      const id = R.length;
+      const r = { n: 0, c: [L[s * 3]!, L[s * 3 + 1]!, L[s * 3 + 2]!], toca: false };
+      R.push(r);
+      reg[s] = id;
+      const pila = [s];
+      while (pila.length) {
+        const q = pila.pop()!;
+        r.n += 1;
+        for (let i = 0; i < 3; i += 1) r.c[i] = r.c[i]! + (L[q * 3 + i]! - r.c[i]!) / r.n;
+        if (enMarco(q)) r.toca = true;
+        for (const v of vecinos(q)) {
+          if (v < 0 || v >= N || !g[v] || reg[v]! >= 0) continue;
+          if (dE(v, r.c) < tReg) {
+            reg[v] = id;
+            pila.push(v);
+          }
+        }
+      }
+    }
+    return { reg, R };
+  };
+
+  /* 1. Lo grueso es lo que sobrevive a la apertura de radio k DENTRO DE SU
+   *    PROPIO COLOR: el filo de un brillo blanco pegado al empaque encerrado
+   *    sobrevive a la apertura de la forma (cabe el cuadrado si se mezcla con
+   *    el empaque), no a la de su color. */
+  const previo = regiones(morfologia(morfologia(m, W, H, k, true), W, H, k, false)).reg;
+  const h = new Int32Array(N).fill(-1);
+  for (let y = 0; y < H; y += 1)
+    for (let x = 0; x < W; x += 1) {
+      const i = previo[y * W + x]!;
+      if (i < 0) continue;
+      let igual = true;
+      for (let d = Math.max(0, x - k); d <= Math.min(W - 1, x + k) && igual; d += 1)
+        igual = previo[y * W + d] === i;
+      if (igual) h[y * W + x] = i;
+    }
+  const centro = new Uint8Array(N);
+  for (let y = 0; y < H; y += 1)
+    for (let x = 0; x < W; x += 1) {
+      const i = h[y * W + x]!;
+      if (i < 0) continue;
+      let igual = true;
+      for (let d = Math.max(0, y - k); d <= Math.min(H - 1, y + k) && igual; d += 1)
+        igual = h[d * W + x] === i;
+      if (igual) centro[y * W + x] = 1;
+    }
+  const gruesa = morfologia(centro, W, H, k, false);
+  const fina = new Uint8Array(N);
+  for (let p = 0; p < N; p += 1) fina[p] = m[p] && !gruesa[p] ? 1 : 0;
+  const { reg, R } = regiones(gruesa);
+  let mayor = -1;
+  for (let i = 0; i < R.length; i += 1) if (mayor < 0 || R[i]!.n > R[mayor]!.n) mayor = i;
+  if (mayor < 0 || R[mayor]!.toca) return mascara;
+
+  const fuera = new Uint8Array(N);
+  const finas = piezasDe(fina, W, H);
+  /* 2. lo fino que toca el marco es brillo */
+  for (let p = 0; p < N; p += 1) if (fina[p] && finas.toca[finas.lab[p]!]) fuera[p] = 1;
+  /* 3 y 4, hasta que no cambie: lo pegado a lo ya quitado también se juzga
+   * (el empaque encerrado entre un brillo, la placa y la etiqueta). */
+  const quitada = new Uint8Array(R.length);
+  for (let cambio = true; cambio; ) {
+    cambio = false;
+    /* «pegada»: a k + 1 px o menos de lo quitado (la apertura deja del lado
+     * grueso un filo del brillo de hasta k px). */
+    const cerca = morfologia(fuera, W, H, k + 1, false);
+    const pegada = new Uint8Array(R.length);
+    for (let p = 0; p < N; p += 1) {
+      const i = reg[p]!;
+      if (i >= 0 && !quitada[i] && cerca[p]) pegada[i] = 1;
+    }
+    for (let i = 0; i < R.length; i += 1) {
+      const r = R[i]!;
+      if (quitada[i] || (!r.toca && !pegada[i])) continue;
+      /* 3. de un color dominante del fondo del marco */
+      let sale = fondos.some((d) => deMismoColor(r.c, d.c, tEmp));
+      /* 4. lo que toca el marco y no es continuación del logotipo */
+      if (!sale && r.toca)
+        sale = !R.some((o) => !o.toca && o.n >= r.n && deMismoColor(o.c, r.c, tReg));
+      if (sale) {
+        quitada[i] = 1;
+        cambio = true;
+      }
+    }
+    for (let p = 0; p < N; p += 1) if (reg[p]! >= 0 && quitada[reg[p]!]) fuera[p] = 1;
+  }
+  const muro = new Uint8Array(N);
+  for (let p = 0; p < N; p += 1) if (reg[p]! >= 0 && quitada[reg[p]!]) muro[p] = 1;
+  /* 5b. lo fino pegado a lo grueso quitado (el tallo) sale y también es muro:
+   * si no, la inundación entraría por él a la etiqueta. */
+  const finoPegado = () => {
+    const sale = new Uint8Array(finas.toca.length);
+    for (let p = 0; p < N; p += 1)
+      if (fina[p] && !fuera[p] && vecinos(p).some((v) => v >= 0 && v < N && muro[v] === 1))
+        sale[finas.lab[p]!] = 1;
+    for (let p = 0; p < N; p += 1)
+      if (fina[p] && sale[finas.lab[p]!]) muro[p] = fuera[p] = 1;
+  };
+  finoPegado();
+  /* 5a. lo rodeado por lo quitado (el texto de la etiqueta, el tallo dentro
+   * de ella): región gruesa con más de `PARTE_RODEADA` de su orilla contra lo
+   * quitado grueso, hasta que no cambie. */
+  for (let cambio = true; cambio; ) {
+    cambio = false;
+    const contra = new Float64Array(R.length);
+    const orilla = new Float64Array(R.length);
+    for (let p = 0; p < N; p += 1) {
+      const i = reg[p]!;
+      if (i < 0 || quitada[i]) continue;
+      for (const v of vecinos(p)) {
+        if (v >= 0 && v < N && reg[v] === i) continue;
+        orilla[i] = orilla[i]! + 1;
+        if (v >= 0 && v < N && muro[v]) contra[i] = contra[i]! + 1;
+      }
+    }
+    for (let i = 0; i < R.length; i += 1)
+      if (!quitada[i] && orilla[i]! > 0 && contra[i]! > PARTE_RODEADA * orilla[i]!) {
+        quitada[i] = 1;
+        cambio = true;
+      }
+    if (cambio) {
+      for (let p = 0; p < N; p += 1) if (reg[p]! >= 0 && quitada[reg[p]!]) muro[p] = fuera[p] = 1;
+      finoPegado();
+    }
+  }
+  finoPegado();
+  const salida: Mascara = new Array(N);
+  for (let p = 0; p < N; p += 1) salida[p] = m[p] === 1 && !fuera[p];
+  return salida;
+}
 
 /** Erosión o dilatación cuadrada separable (sumas corridas). */
 function morfologia(m: Uint8Array, W: number, H: number, r: number, erosion: boolean): Uint8Array {
@@ -816,56 +1036,3 @@ function piezasDe(m: Uint8Array, W: number, H: number) {
   return { lab, toca, tam };
 }
 
-/** EL EMPAQUE PEGADO AL MARCO. Un logotipo fotografiado sobre un empaque (02:
- *  disco blanco con «Svetia» sobre una bolsa verde arrugada) deja tinta que NO
- *  es el logotipo pegada a la orilla del recorte: brillos blancos del
- *  plástico, la franja oscura que encierran y la etiqueta «CONTIENE
- *  EDULCORANTES». La inundación se detiene en ellos (filos duros de otro
- *  color que el marco dominante) y, unidos al logotipo por puentes finos,
- *  salen como una sola pieza con él.
- *
- *  Si la tinta toca más de `MARCO_TOCADO_SOSPECHOSO` del perímetro, se abre la
- *  máscara (radio `RADIO_APERTURA`). Si la mayor pieza abierta NO toca el
- *  marco y alguna otra SÍ, lo que toca el marco es empaque: se conserva la
- *  tinta original a radio + 1 de las piezas abiertas que no tocan el marco,
- *  más toda pieza original que no toque el marco. Si la figura principal
- *  abierta toca el marco (07 llena la foto; un arte cortado), no se toca. */
-export function sinEmpaquePegadoAlMarco(
-  ancho: number,
-  alto: number,
-  mascara: Mascara,
-  /** Sólo para la eval sintética (barrido de constantes). */
-  ajuste: { tocado?: number; radio?: number; nucleo?: number } = {},
-): Mascara {
-  const tocado = ajuste.tocado ?? MARCO_TOCADO_SOSPECHOSO;
-  const radio = ajuste.radio ?? RADIO_APERTURA;
-  const parteDelNucleo = ajuste.nucleo ?? PIEZA_DEL_NUCLEO;
-  const W = ancho;
-  const H = alto;
-  const m = new Uint8Array(W * H);
-  for (let p = 0; p < W * H; p += 1) m[p] = mascara[p] ? 1 : 0;
-  let enMarco = 0;
-  for (let x = 0; x < W; x += 1) enMarco += m[x]! + m[(H - 1) * W + x]!;
-  for (let y = 1; y < H - 1; y += 1) enMarco += m[y * W]! + m[y * W + W - 1]!;
-  if (enMarco / (2 * (W + H) - 4) <= tocado) return mascara;
-  const r = Math.max(2, Math.round(radio * Math.min(W, H)));
-  const abierta = morfologia(morfologia(m, W, H, r, true), W, H, r, false);
-  const pa = piezasDe(abierta, W, H);
-  let mayor = -1;
-  for (let k = 0; k < pa.tam.length; k += 1)
-    if (mayor < 0 || pa.tam[k]! > pa.tam[mayor]!) mayor = k;
-  if (mayor < 0 || pa.toca[mayor] || !pa.toca.some(Boolean)) return mascara;
-  const nucleo = new Uint8Array(W * H);
-  /* Sólo piezas abiertas grandes (≥ `PIEZA_DEL_NUCLEO` de la mayor): la franja
-   * oscura que encierran los brillos queda suelta tras abrir, pero es chica. */
-  for (let p = 0; p < W * H; p += 1) {
-    const k = pa.lab[p]!;
-    if (abierta[p] && !pa.toca[k] && pa.tam[k]! >= parteDelNucleo * pa.tam[mayor]!) nucleo[p] = 1;
-  }
-  const cerca = morfologia(nucleo, W, H, r + 1, false);
-  const po = piezasDe(m, W, H);
-  const salida: Mascara = new Array(W * H);
-  for (let p = 0; p < W * H; p += 1)
-    salida[p] = m[p] === 1 && (cerca[p] === 1 || !po.toca[po.lab[p]!]);
-  return salida;
-}

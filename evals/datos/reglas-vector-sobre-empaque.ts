@@ -1,14 +1,15 @@
 /* v17 · EL EMPAQUE PEGADO AL MARCO — eval sintética.
  *
- * `sinEmpaquePegadoAlMarco` (contraformas.ts) se escribió mirando sólo la foto
- * 02 (Svetia en bolsa), que es de VALIDACIÓN. Aquí se calibra y se juzga con
+ * Juzga `sinEmpaqueEnElMarco` (v17b, por color; reemplazó a la rechazada
+ * `sinEmpaquePegadoAlMarco`, que se escribió mirando sólo la foto
+ * 02 (Svetia en bolsa), que es de VALIDACIÓN). Aquí se calibra y se juzga con
  * escenas generadas: un logotipo (texto + figura) sobre una placa blanca (la
  * placa ES logotipo, como el disco de Svetia), encima de un empaque de color
  * con brillos blancos finos que cruzan el recorte, una etiqueta oscura con
  * texto en una orilla y puentes finos (tallo, brillo) que la unen a la placa.
  *
  * Se mide con la ruta real (`separarDelFondoRobusto` → `sinHalo` →
- * `sinRayaDeLaOrilla` → `sinEmpaquePegadoAlMarco`) contra la verdad:
+ * `sinRayaDeLaOrilla` → `sinEmpaqueEnElMarco`) contra la verdad:
  *   · IoU de la tinta final con la máscara verdadera (placa + logotipo);
  *   · % de la tinta que cae fuera de la caja verdadera.
  * Y CONTROLES donde el logotipo toca la orilla con razón (arte a sangre,
@@ -17,7 +18,7 @@
  *
  * `SOBRE_EMPAQUE_BARRIDO=1` barre las constantes (sólo con estas escenas);
  * `SOBRE_EMPAQUE_PNG=<carpeta>` vuelca foto | tinta antes | tinta después. */
-import { separarDelFondoRobusto, sinEmpaquePegadoAlMarco } from "@/lib/vector/contraformas";
+import { separarDelFondoRobusto, sinEmpaqueEnElMarco } from "@/lib/vector/contraformas";
 import { sinRayaDeLaOrilla } from "@/lib/vector/sin-reflejo";
 import { sinHalo } from "@/lib/vector/compilar";
 
@@ -439,9 +440,17 @@ function previa(e: Escena) {
 }
 
 const S = escenas();
-const previas = S.map(previa);
+/* SOBRE_EMPAQUE_CACHE=<archivo> guarda/lee la tinta previa (la separación tarda ~40 s). */
+const cache = process.env.SOBRE_EMPAQUE_CACHE;
+const { existsSync, readFileSync, writeFileSync } = await import("node:fs");
+const previas: boolean[][] =
+  cache && existsSync(cache)
+    ? (JSON.parse(readFileSync(cache, "utf8")) as string[]).map((t) => [...t].map((c) => c === "1"))
+    : S.map((e) => previa(e) as boolean[]);
+if (cache && !existsSync(cache))
+  writeFileSync(cache, JSON.stringify(previas.map((m) => m.map((b) => (b ? "1" : "0")).join(""))));
 
-type Ajuste = { tocado?: number; radio?: number; nucleo?: number };
+type Ajuste = { radio?: number; region?: number; empaque?: number };
 function evaluar(aj: Ajuste, imprime: boolean) {
   let fallas = 0;
   let peorIouEmpaque = 1;
@@ -451,7 +460,7 @@ function evaluar(aj: Ajuste, imprime: boolean) {
   S.forEach((e, i) => {
     const { width: W, height: H } = e.img;
     const antes = previas[i]!;
-    const despues = sinEmpaquePegadoAlMarco(W, H, antes as boolean[], aj);
+    const despues = sinEmpaqueEnElMarco(e.img, antes as boolean[], aj);
     const a = medir(antes, e.verdad, W, H);
     const d = medir(despues, e.verdad, W, H);
     let cambian = 0;
@@ -480,7 +489,7 @@ if (process.env.SOBRE_EMPAQUE_PNG) {
   for (const [i, e] of S.entries()) {
     const { width: W, height: H } = e.img;
     const antes = previas[i]!;
-    const despues = sinEmpaquePegadoAlMarco(W, H, antes as boolean[]);
+    const despues = sinEmpaqueEnElMarco(e.img, antes as boolean[]);
     const out = Buffer.alloc(W * 3 * H * 3);
     for (let y = 0; y < H; y += 1)
       for (let x = 0; x < W; x += 1) {
@@ -501,20 +510,21 @@ if (process.env.SOBRE_EMPAQUE_PNG) {
     console.log(`${e.nombre}: toca ${((100 * marco) / (2 * (W + H) - 4)).toFixed(1)} % del marco`);
   }
 } else if (process.env.SOBRE_EMPAQUE_BARRIDO === "1") {
-  for (const tocado of [0.02, 0.05, 0.1, 0.15])
-    for (const radio of [0.005, 0.01, 0.015, 0.02, 0.03, 0.04])
-      for (const nucleo of [0.05, 0.1, 0.25, 0.5]) {
-        const r = evaluar({ tocado, radio, nucleo }, false);
+  for (const radio of [2, 3, 4, 5, 6])
+    for (const region of [10, 14, 18, 24, 30])
+      for (const empaque of [10, 15, 20, 25, 30]) {
+        const r = evaluar({ radio, region, empaque }, false);
         console.log(
-          `tocado ${tocado} radio ${radio} nucleo ${nucleo}: fallas ${r.fallas} · peor IoU ${r.peorIouEmpaque.toFixed(3)} · peor fuera ${r.peorFueraEmpaque.toFixed(1)} % · controles iguales ${r.controlesIguales}/${S.filter((e) => e.control).length}`,
+          `radio ${radio} region ${region} empaque ${empaque}: fallas ${r.fallas} · peor IoU ${r.peorIouEmpaque.toFixed(3)} · peor fuera ${r.peorFueraEmpaque.toFixed(1)} % · controles iguales ${r.controlesIguales}/${S.filter((e) => e.control).length}`,
         );
       }
 } else {
   const r = evaluar({}, true);
   /* v17 RECHAZADA (2026-10-05): la regla NO está en el pipeline; esta eval
    * es el juez de laboratorio que decide si una versión suya puede entrar.
-   * VERDE = puede entrar; ROJO = sigue rechazada (sale 0: no rompe la suite). */
+   * VERDE = puede entrar; ROJO = sigue rechazada (sale 0: no rompe la suite).
+   * v17b (sinEmpaqueEnElMarco, por color): VERDE aquí, RECHAZADA en las 7 fotos. */
   console.log(
-    `\n${r.fallas === 0 ? "VERDE (la regla podría entrar)" : "ROJO (sinEmpaquePegadoAlMarco sigue RECHAZADA, no cableada)"} · ${r.fallas} falla(s) · peor IoU empaque ${r.peorIouEmpaque.toFixed(3)} · peor fuera ${r.peorFueraEmpaque.toFixed(1)} % · controles iguales ${r.controlesIguales}/${S.filter((e) => e.control).length}`,
+    `\n${r.fallas === 0 ? "VERDE en el sintético (sinEmpaqueEnElMarco NO cableada: rechazada en las fotos)" : "ROJO"} · ${r.fallas} falla(s) · peor IoU empaque ${r.peorIouEmpaque.toFixed(3)} · peor fuera ${r.peorFueraEmpaque.toFixed(1)} % · controles iguales ${r.controlesIguales}/${S.filter((e) => e.control).length}`,
   );
 }
