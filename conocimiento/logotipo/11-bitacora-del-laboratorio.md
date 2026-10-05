@@ -283,3 +283,40 @@ de los lentes. No se calibró en el banco ni se tocó lógica (sin v13).
 
 Eval del limpio (antes = después, lógica sin cambio): 01 a:MAL c:MAL(0/3) d:MAL · 02 a:MAL b:MAL · 03 a:MAL d:MAL ·
 04 c:MAL(0/1) f:MAL · 05 todo ok · 06 c:MAL(2/3, hilo claro 24.6 %) · 07 a:MAL. 11 en rojo.
+
+## 2026-10-05 · Número de hilos por umbral con margen (cobertura mínima / ΔE) — RECHAZADA con datos; SIN CAMBIO DE LÓGICA
+
+Hipótesis: la inestabilidad del número de hilos en las 20 variaciones WhatsApp de `reglas-vector-entrenamiento-recorte.ts`
+viene de decisiones con umbral duro en `tonosQueImportan` (2 %) y `fundirMezclas` (ΔE00 3); un criterio con margen
+(cobertura mínima por hilo, fusión por ΔE) la quitaría. Se instrumentó `leerColoresDeDatos` (temporal, revertido) para
+volcar, por variación, los tonos tras agrupar, tras fundir mezclas, los finales y el hilo de catálogo de cada uno; luego
+se agregó la cobertura POR HILO (lo que la eval cuenta: áreas = hilos distintos) y se barrió un umbral X de cobertura
+mínima por hilo, contando cuántas variaciones dan el mismo número de hilos que la base.
+
+Variaciones (de 20) con el mismo número de hilos que la base, según X (X0 = hoy):
+
+| foto | hilos base (X0→X8) | X0 | X3 | X4 | X5 | X6 | X7 | X8 |
+|---|---|---|---|---|---|---|---|---|
+| 01 | 5→4 | 5 | 5 | 9 | 7 | 6 | 6 | 5 |
+| 02 | 5→2 | 7 | 10 | 8 | 7 | 7 | 9 | 8 |
+| 03 | 11→6 | 5 | 4 | 2 | 4 | 4 | 4 | 2 |
+| 04 | 7→5 | 4 | 8 | 11 | 9 | 16 | 18 | 16 |
+| 05 | 3→3 | 9 | 10 | 10 | 12 | 12 | 12 | 11 |
+| 06 | 6→4 | 2 | 2 | 0 | 5 | 3 | 9 | 8 |
+
+Ningún umbral estabiliza: el mejor caso (04, X7: 18/20) baja a 5 hilos con verdad 6, y 03/06 empeoran o no se mueven.
+La cobertura no separa lo estable de lo inestable porque **lo que salta no son tonos chicos**. Mecanismos medidos:
+- **04 (degradado)**: el azul se reparte entre 1240 / 1043 / 1054 (y 1229, 1066) distinto en cada variación — 1240 va de
+  7.4 a 14.7 %, 1043 de 0 a 10 %. Son pasos de un degradado a ambos lados de la FRONTERA ENTRE DOS HILOS DEL CATÁLOGO; el
+  brillo ±25 % los cruza. No es fusión de tonos: cada paso está a > ΔE 10 del vecino y pesa 3–10 %.
+- **05 (3 colores planos, todos ≥ 15 %)**: el azul (15 %) DESAPARECE entero en 6 variaciones (sólo amarillo + blanco), el
+  amarillo cambia de hilo (1108 / 1104 / 1124 / 1128) con el brillo, y un negro 1047 de 3–5 % aparece en 3. Lo primero
+  es del recorte (IoU mín 0.80), no de la lectura de colores; lo segundo, otra vez frontera de catálogo.
+- **03**: 11 hilos en base, 6 con cobertura ≥ 5 %; la cola de 4–7 % rota de hilo en cada variación.
+
+Conclusión: la palanca no es la cobertura ni la ΔE de fusión, sino (1) la elección tono→hilo, un vecino más cercano en el
+catálogo sin margen —un degradado o un cambio de brillo cruza la frontera—, y (2) la máscara del limpio, que en
+01/02/03/05/06 también falla por IoU (mín 0.75 / 0.14 / 0.55 / 0.80 / 0.74). Siguiente hipótesis: agrupar los tonos POR
+HILO con histéresis en el catálogo (un tono toma el hilo de un vecino ya elegido si su ΔE00 a ese hilo excede la del más
+cercano en < δ), calibrando δ en el banco. No se tocó el banco ni la lógica (sin v13). Estabilidad antes = después:
+01 0/20 · 02 4/20 · 03 0/20 · 04 4/20 · 05 6/20 · 06 0/20 (total de referencia 19/140 = 13.6 %).
