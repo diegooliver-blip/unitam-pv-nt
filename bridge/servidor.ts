@@ -27,6 +27,11 @@ export function crearServidor(
       res.setHeader("Vary", "Origin");
       res.setHeader("Access-Control-Allow-Methods", "GET, OPTIONS");
       res.setHeader("Access-Control-Expose-Headers", "X-Erp-Aviso");
+      /* Chrome (Private Network Access): una página pública (https://…vercel.app)
+       * que pide a 127.0.0.1 manda antes un preflight con este encabezado; sin
+       * la respuesta, el navegador bloquea la llamada. Sólo a orígenes permitidos. */
+      if (req.headers["access-control-request-private-network"] === "true")
+        res.setHeader("Access-Control-Allow-Private-Network", "true");
     }
     if (req.method === "OPTIONS") {
       res.writeHead(204).end();
