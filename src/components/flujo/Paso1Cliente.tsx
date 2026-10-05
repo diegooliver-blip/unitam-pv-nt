@@ -18,7 +18,6 @@ import {
 } from "lucide-react";
 import { Escena, Espera, Pregunta } from "@/components/tela";
 import { ivaDeSucursal, SUCURSALES } from "@/lib/datos-reales";
-import { LISTAS } from "@/lib/precios";
 import { usePedido } from "@/lib/pedido-erp";
 import { correoValido, formatoTelefono, soloDigitos, telefonoCompleto } from "@/lib/sat";
 import { buscarClientesDelERP, type FilaCliente } from "@/server/clientes/directorio";
@@ -27,7 +26,12 @@ import { MOTIVO_SIN_RFC } from "@/lib/rfc-de-cliente";
 import { bridge, useClientesDelErp } from "@/lib/erp/bridge-cliente";
 import { encabezadoDesdeFicha } from "@/lib/erp/ficha-del-cliente";
 import type { ClienteDelErp } from "@/lib/erp/contrato-bridge";
-import { listaInicialDelCliente, listasHabilitadas } from "@/lib/erp/listas-del-cliente";
+import {
+  listaInicialDelCliente,
+  listasDelEncabezado,
+  listasHabilitadas,
+  motivosDeListasOcultas,
+} from "@/lib/erp/listas-del-cliente";
 import { QUIEN_ATIENDE, SUCURSALES_DEL_PILOTO } from "@/lib/erp/hardcodes";
 
 /* v41 · El piloto solo ofrece sus sucursales (`hardcodes.ts`). */
@@ -118,7 +122,12 @@ export function Paso1Cliente({
   const campoNombre = useRef<HTMLInputElement | null>(null);
 
   const listo = e.cliente.trim().length > 1;
-  const listasOfrecidas = e.listasHabilitadas?.length ? e.listasHabilitadas : LISTAS;
+  /* v43 · Solo las listas habilitadas; sin ficha del ERP, las de prioridad 0. */
+  const listasOfrecidas = listasDelEncabezado(e);
+  const listasOcultas = motivosDeListasOcultas({
+    prioridad: e.prioridad ?? null,
+    sucursal: e.sucursal,
+  }).filter((x) => !listasOfrecidas.includes(x.lista));
   const suc = SUCURSALES.find((s) => s.clave === e.sucursal);
   const iva = ivaDeSucursal(e.sucursal);
 
@@ -253,7 +262,12 @@ export function Paso1Cliente({
         rfc: exp.rfc,
         telefono: exp.whatsapp,
         correo: exp.correo,
-        lista: exp.lista,
+        /* Sin ficha del ERP no hay prioridad: la lista del expediente solo
+         * se aplica si la prioridad 0 la permite (`spu_Pedidos_Ins_Upd:439-451`). */
+        lista: listaInicialDelCliente(
+          exp.lista,
+          listasHabilitadas({ prioridad: null, sucursal: e.sucursal }),
+        ),
         condicionPago: exp.condicionPago,
         agente: exp.agente,
         regimenFiscal: exp.regimenFiscal,
@@ -780,6 +794,22 @@ export function Paso1Cliente({
                               </button>
                             ))}
                           </div>
+                        )}
+                        {listasOcultas.length > 0 && (
+                          <details className="mt-1.5 text-xs text-[var(--tela-texto-2)]">
+                            <summary className="cursor-pointer">
+                              {listasOcultas.length === 1
+                                ? `${listasOcultas[0]?.lista} no aparece`
+                                : `${listasOcultas.length} listas no aparecen`}
+                            </summary>
+                            <ul className="mt-1 space-y-0.5" data-testid="listas-ocultas">
+                              {listasOcultas.map((x) => (
+                                <li key={x.lista}>
+                                  {x.lista} · {x.motivo}
+                                </li>
+                              ))}
+                            </ul>
+                          </details>
                         )}
                       </div>
                     </>

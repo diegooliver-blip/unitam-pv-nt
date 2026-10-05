@@ -1,3 +1,4 @@
+import { listasDelEncabezado } from "@/lib/erp/listas-del-cliente";
 import type { Eleccion, Partida, RenglonTalla } from "@/lib/calculo";
 import { bordadosDeRenglon } from "@/lib/calculo";
 import { PRENDAS, tallasDeModelo, type Prenda } from "@/lib/catalogo-oficial";
@@ -218,9 +219,11 @@ export function problemasDeLaPartida(
  *  trae (`listasHabilitadas`), si no todas las de la plataforma. */
 export function listasParaElSelector(encabezado: {
   listasHabilitadas?: readonly string[] | undefined;
+  prioridad?: number | null | undefined;
+  sucursal?: string;
 }): readonly string[] {
-  const h = encabezado.listasHabilitadas;
-  return h && h.length > 0 ? h : LISTAS;
+  /* v43 · Sin ficha del ERP ya no cae al catálogo completo: prioridad 0. */
+  return listasDelEncabezado(encabezado);
 }
 
 /** Piezas con recorte de manga en todo el pedido. */
