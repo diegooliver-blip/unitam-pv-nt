@@ -438,3 +438,9 @@ Umbral `FILO_DURO_MAXIMO` = 0.5: 34 pp sobre el peor de 01 y 22 pp bajo 06 (con 
 - `reglas-vector-marco-con-poca-tinta` y `reglas-logica-de-fotos` en verde.
 Límite: un blanco de diseño abierto con antialias ancho (> 2 px) o un reflejo de orilla nítida se confundirían; no
 hay sintético de blanco de diseño abierto al fondo (el único caso es 06).
+
+Verificación al integrar v15 (eval del limpio, 7 fotos, sin variaciones): 01 d MAL → ok (5 → 3 hilos), 05 y 07 todo ok,
+04 y 06 sin cambio, rojos 11 → 9 en total. **Declarado:** 02 Svetia d ok → MAL (5 → 7 hilos; verdad 4). Su máscara casi no
+se mueve (tinta fuera de la caja 7.0 → 6.8 %, huecos 9 → 7); lo que salta es la lectura de hilos, la misma inestabilidad
+frontera tono→hilo ya diagnosticada (entrada «número de hilos… RECHAZADA»): aparece un #ffffff 5 % con los brillos del disco.
+No se atribuye a la regla de bahías; queda como caso de la siguiente iteración de hilos.
