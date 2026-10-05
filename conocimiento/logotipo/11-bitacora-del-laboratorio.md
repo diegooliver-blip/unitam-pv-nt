@@ -517,3 +517,20 @@ pan») y (c) pierde su hilo claro. (2) Blanco del disco = logotipo: exige una no
 confunda los claros de 03/05; ni la inundación ni el encierro por rayos la dan. Falta un sintético de blanco de
 diseño ABIERTO al fondo con ruido de mosquito sólo adentro (el único caso real sigue siendo 06), y la decisión de
 producto de cuál de las dos respuestas se quiere.
+
+
+## 2026-10-05 — v17: el empaque pegado al marco (02 Svetia)
+
+**Dónde nace.** En `separarDelFondoRobusto` (la inundación), no después: en el recorte de 02 (745 × 940) el marco tiene 41.9 % de píxeles lejos del verde dominante (brillos, etiqueta negra «CONTIENE EDULCORANTES», franja verde oscura). El marco postizo siembra sólo el verde [78,107,44]; la inundación se detiene en los filos duros blancos y negros, y la tinta final es UNA pieza de 385 444 px que toca 514 px del marco: disco, hoja, brillos y etiqueta unidos por puentes finos (el tallo de la hoja, los brillos). Aparte, el lema «Lo Bueno De Lo Dulce» sobrevive a separar y lo quita `sinHalo` (es lo que deja la orilla de abajo en +112), y la curva verde clara se la come la inundación porque se parece a la bolsa.
+
+**Hipótesis (una).** Lo que toca el marco y sólo se une a la figura principal por puentes finos es fondo. Apertura de radio 2 % y quedarse con lo cercano a las piezas abiertas grandes que no tocan el marco. Radio 1 %: sin efecto (los puentes siguen). 2 %: se van etiqueta y brillos de la derecha; queda la franja oscura arriba a la izquierda (suelta tras abrir, chica) → se exige ≥ 25 % de la mayor.
+
+**Números** (`ENTRENAMIENTO_VARIACIONES=0`):
+
+| foto | antes a / b / c / d / f | después |
+|---|---|---|
+| 01 | MAL ok MAL ok ok | igual (toca 0 % del marco) |
+| 02 | MAL (−51,−65,−51,+112) · MAL 6.8 % · ok · ok 3 hilos (uno gris = etiqueta) · ok | MAL (−45,−24,−7,+112) · **ok 0.0 %** · ok (81 % claro) · MAL 2 hilos (#ffffff, #56bd36) · ok |
+| 03–07 | sin cambio | idénticos línea por línea; 06 conserva su hilo claro 22.7 % |
+
+`reglas-vector-contraformas.ts` y `reglas-vector-marco-con-poca-tinta.ts` en verde. (d) de 02 pasa a MAL por honestidad: el tercer hilo de antes era el gris de la etiqueta; faltan verde claro (hoja, se funde con el verde) y amarillo (el lema, que quita `sinHalo`). **Pendiente:** el lema (sinHalo) es el siguiente mecanismo de 02; y el sintético «sobre-empaque» en `reglas-vector-contraformas.ts` NO se escribió (el tope de 30 min se fue en el diagnóstico): v17 está calibrada sólo en la foto 02, que es validación. Antes de dar v17 por buena hay que escribir ese sintético.
