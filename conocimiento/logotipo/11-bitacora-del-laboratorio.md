@@ -230,3 +230,26 @@ Siguiente iteración: familia sintética «bordado en tela oscura» (símbolo + 
 q40–85) en `generar-banco.ts`, y calibrar ahí un criterio RELATIVO (contraste tinta/fondo) en lugar de `lum ≤ 90`; para 01,
 familia «símbolo + texto chico en escena con piel/mano» para medir la unión símbolo–texto del clásico. Sin cambio de lógica:
 no cupo construir y calibrar la familia en el presupuesto de 30 min.
+
+## 2026-10-05 · iteración F «tela oscura relativa» — RECHAZADA; familia `bordado-tela-oscura` nueva
+
+Hipótesis: cambiar el umbral fijo de `rescateGiradoEnTela` (luminancia del anillo ≤ 90) por la POSICIÓN del fondo entre
+p1 y p99 de la luminancia de la ventana, `(L_fondo − p1)/(p99 − p1) ≤ 0.35` (afín-invariante: brillo/contraste ±25 %).
+Calibración SOLO en sintéticos: familia nueva `bordado-tela-oscura` en `generar-banco.ts --solo bordado-tela-oscura`
+(14 casos: símbolo multicolor + dos renglones de texto claro separados, mochila de tela oscura 58–84 con tejido y
+pliegue sobre pared clara, girado 20–85°, brillo y contraste 0.75–1.25, JPEG q40–85). `banco.json`: 316 → 330 casos.
+Las 7 fotos del negocio no se usaron.
+
+Números:
+- `correr-banco.ts --solo tela-oscura` (base, sin cambio): hayLogo 14/14; IoU de caja 0.34–0.93, ≥ 0.85 en 9/14.
+  En NINGUNO de los 14 se llega a `rescateGiradoEnTela`: la red y el clásico coinciden, no hay «al revés del pedazo».
+- `calibrar-tela-oscura.ts` (herramienta nueva: llama al rescate con la caja del SÍMBOLO, como la ve la red en 03):
+  umbral fijo — la compuerta pasa 12/14 (sólo 09 y 10 cruzan 90: anillo 98–99), rescate aceptado 2/14, IoU ≥ 0.80 0/14.
+  Relativo — la compuerta pasa 14/14 (posición 0.04–0.23), rescate aceptado 3/14, IoU ≥ 0.80 **0/14** (IoU 0.09–0.11).
+La compuerta relativa hace lo que se pedía (deja de depender del brillo), pero NO mejora la familia: detrás de la
+compuerta el rescate se niega o une otra cosa. Mecanismo probable (no verificado pieza por pieza): la ventana
+(0.7 × lado de aire) alcanza la pared clara junto a la mochila, la pared queda «tinta» (> 70 del fondo) y la unión
+llega a la orilla: el mismo segundo modo de falla de 03 (3/7). Revertido: sin cambio de lógica, v12 sigue.
+No se corrió shard ni `reglas-vector-entrenamiento.ts`: no quedó cambio de lógica que validar.
+Siguiente: (1) que la unión del rescate no tome la escena (lo que está más lejos del fondo que toda la tinta del
+símbolo, o lo conectado a la orilla de la ventana) y medirlo en esta familia; (2) sólo después, la compuerta relativa.

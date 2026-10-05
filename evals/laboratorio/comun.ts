@@ -30,7 +30,7 @@ export type Tipo = (typeof TIPOS)[number];
 export type CasoDelBanco = {
   id: string;
   split: Split;
-  categoria: "original" | "variante" | "sintetico" | "sin-logo" | "varios" | "digital-a-sangre" | "baja-resolucion";
+  categoria: "original" | "variante" | "sintetico" | "sin-logo" | "varios" | "digital-a-sangre" | "baja-resolucion" | "bordado-tela-oscura";
   /** La forma VERDADERA del logotipo (sólo sintéticos que la conocen): PNG RGBA
    *  a ×escala, cuyo píxel (0,0) cae en (x, y) de la foto. El vector se mide
    *  contra ella, no contra el raster chico que ya trae la escalera. */
