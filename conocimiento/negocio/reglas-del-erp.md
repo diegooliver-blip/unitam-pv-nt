@@ -13,6 +13,10 @@ Contratos hacia el NT: `contrato-logotipo-nt.md` (alta de logotipo), `contrato-p
 (los 51 parametros de `spu_Pedidos_Ins_Upd`, el endpoint `POST /pedidos/alta` y sus
 pendientes) y `contrato-existencia.md` (existencias, lectura).
 
+Transacciones del pedido con alta de logotipo (2026-10-05): `transacciones-del-pedido.md` —
+orden de SP, transacciones, IDs que pasan de uno a otro (cve_logo → pvPedKitLog por partida),
+ruta de escritorio y ruta web `spu_Pedidos_PersonalizadoWeb_Crear`.
+
 Cobro de digitalización (v40, 2026-10-04): `digitalizacion.md` — unidad de cobro, disparadores,
 SKU y huecos, con su archivo:línea del NT.
 
