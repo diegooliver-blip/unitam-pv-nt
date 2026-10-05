@@ -23,7 +23,9 @@ import type { Fila } from "./adaptadores";
  */
 
 type Parametro =
-  { nombre: string; tipo: "varchar"; largo: number } | { nombre: string; tipo: "int" };
+  | { nombre: string; tipo: "varchar"; largo: number }
+  | { nombre: string; tipo: "int" }
+  | { nombre: string; tipo: "xml"; largo: number };
 
 /** La lista blanca: los únicos SP que el bridge ejecuta, con su firma real
  *  (mapa-erp.md, con archivo:línea del checkout). Nada fuera de aquí corre. */
@@ -83,6 +85,11 @@ export const SP_PERMITIDOS = {
     { nombre: "bordado", tipo: "varchar", largo: 1 },
     { nombre: "bordado3D", tipo: "int" },
   ],
+  // spu_Posiciones_Grd · el grid de «agregar posiciones» del NT: por clave de
+  // posición + línea + sublínea, `Agregado` = en cuántas prendas está dada de
+  // alta (COUNT sobre pvuPosicionPrenda). Solo lectura: sólo escribe #Grupos.
+  // @pGrupos XML: '<Partidas><Partida ID="PT_CAMISA"/></Partidas>'.
+  spu_Posiciones_Grd: [{ nombre: "pGrupos", tipo: "xml", largo: 200 }],
 } as const satisfies Record<string, readonly Parametro[]>;
 
 export type SpPermitido = keyof typeof SP_PERMITIDOS;
@@ -111,6 +118,9 @@ export function validarValores(sp: SpPermitido, valores: Valores): void {
     if (v === undefined) throw new ErrorDeParametro(`${sp} requiere @${p.nombre}`);
     if (p.tipo === "int" && (typeof v !== "number" || !Number.isInteger(v))) {
       throw new ErrorDeParametro(`@${p.nombre} debe ser entero`);
+    }
+    if (p.tipo === "xml" && (typeof v !== "string" || v.length > p.largo)) {
+      throw new ErrorDeParametro(`@${p.nombre} debe ser XML de hasta ${p.largo} caracteres`);
     }
     if (p.tipo === "varchar" && (typeof v !== "string" || v.length > p.largo)) {
       // Rechazar en vez de truncar: un VarChar(n) truncado cambia la búsqueda.
@@ -231,6 +241,7 @@ export class EjecutorSql implements Ejecutor {
       for (const par of SP_PERMITIDOS[sp] as readonly Parametro[]) {
         const v = valores[par.nombre];
         if (par.tipo === "int") req.input(par.nombre, sql.Int, v);
+        else if (par.tipo === "xml") req.input(par.nombre, sql.Xml, v);
         else req.input(par.nombre, sql.VarChar(par.largo), v);
       }
       const r = await req.execute(sp);

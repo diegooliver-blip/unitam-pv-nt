@@ -1,5 +1,6 @@
 import { useMemo } from "react";
 import {
+  usePosicionesAgregadasDelErp,
   usePosicionesDelErp,
   useTipoPrendaDelErp,
   useVistasDelErp,
@@ -8,7 +9,9 @@ import {
 } from "./bridge-cliente";
 import type { PosicionesDelErp, VistaDelErp } from "./contrato-bridge";
 import {
+  agregadosPorClave,
   filasDelErp,
+  porMasUsadas,
   medidaDelErp,
   type MedidaMaximaDelErp,
   type VistaConPosiciones,
@@ -47,6 +50,8 @@ export function useMapaDelErp(
       ? { vista: v.archivo, clase: tipo.clase, idTipoPrenda: tipo.idTipoPrenda }
       : null;
   };
+  /* «Las 5 más usadas»: el grid de «agregar posiciones» de la clase. */
+  const agregadas = usePosicionesAgregadasDelErp(tipo?.clase ?? null).r?.datos ?? null;
   const r0 = usePosicionesDelErp(consulta(0)).r;
   const r1 = usePosicionesDelErp(consulta(1)).r;
   const r2 = usePosicionesDelErp(consulta(2)).r;
@@ -77,7 +82,8 @@ export function useMapaDelErp(
       : procedencias.some((r) => r.origen === "simulado")
         ? "simulado"
         : "vivo";
-    return { filas: filasDelErp(copia, conDatos, talla).filas, origen, medidaDe };
+    const criterio = agregadas ? porMasUsadas(agregadosPorClave(agregadas)) : undefined;
+    return { filas: filasDelErp(copia, conDatos, talla, criterio).filas, origen, medidaDe };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [copia, talla, r0, r1, r2, r3, vistas.map((v) => v.archivo).join("|")]);
+  }, [copia, talla, agregadas, r0, r1, r2, r3, vistas.map((v) => v.archivo).join("|")]);
 }

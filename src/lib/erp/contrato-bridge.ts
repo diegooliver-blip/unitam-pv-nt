@@ -306,6 +306,19 @@ export const PosicionesDelErp = z.object({
 });
 export type PosicionesDelErp = z.infer<typeof PosicionesDelErp>;
 
+/** GET /erp/posiciones-agregadas?clase= · spu_Posiciones_Grd (el grid de
+ *  «agregar posiciones» del NT). `agregado` = en cuántas prendas de la clase
+ *  está dada de alta esa clave de posición + línea + sublínea: es el «más
+ *  usadas» con que se ordenan las 5 de «+posiciones». */
+export const PosicionAgregadaDelErp = z.object({
+  lin: z.string(),
+  subLin: z.string(),
+  clave: z.string(),
+  descripcion: z.string(),
+  agregado: z.number(),
+});
+export type PosicionAgregadaDelErp = z.infer<typeof PosicionAgregadaDelErp>;
+
 /** La envoltura de toda respuesta: los datos y de dónde salieron. */
 export function respuesta<T extends z.ZodTypeAny>(datos: T) {
   return z.object({

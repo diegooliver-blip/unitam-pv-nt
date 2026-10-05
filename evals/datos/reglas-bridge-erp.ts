@@ -460,6 +460,19 @@ try {
     (await get("/erp/posiciones?clase=PT_CAMISA&idTipoPrenda=13")).status === 400,
   );
 
+  /* «Agregar posiciones» · spu_Posiciones_Grd (fixture: recorte real PT_CAMISA). */
+  const pa = await get("/erp/posiciones-agregadas?clase=pt_camisa");
+  const pal = pa.json.datos as { lin: string; subLin: string; clave: string; agregado: number }[];
+  comprobar(
+    "GET /erp/posiciones-agregadas: P5 con Agregado 17",
+    pa.status === 200 && pal.some((f) => f.clave === "P5" && f.agregado === 17),
+    JSON.stringify(pal),
+  );
+  comprobar(
+    "GET /erp/posiciones-agregadas: clase fuera de PT_* → 400 (no entra al XML)",
+    (await get("/erp/posiciones-agregadas?clase=%22%2F%3E%3Cx")).status === 400,
+  );
+
   /* v43 · Spu_SolLogObtieneTamanoLogo (fixture: respuesta real, Bordado chico). */
   const tl = await get("/erp/tamano-logo?tamano=4&bordado=b");
   const tll = tl.json.datos as { clave: string; descripcion: string }[];

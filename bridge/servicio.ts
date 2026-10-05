@@ -44,7 +44,8 @@ import {
 import { sanearMensaje } from "./config";
 import { ErrorDeGuarda, ErrorDeParametro, ErrorDeRed, type Ejecutor } from "./sql";
 import { TamanoLogoDelErp } from "@/lib/erp/contrato-bridge";
-import { adaptarTamanoLogo } from "./adaptadores";
+import { adaptarTamanoLogo, adaptarPosicionAgregada } from "./adaptadores";
+import { PosicionAgregadaDelErp } from "@/lib/erp/contrato-bridge";
 
 /* EL SERVICIO DEL BRIDGE (v41 · 7-A) · un manejador por endpoint.
  *
@@ -427,6 +428,33 @@ export function crearServicio(op: Opciones) {
       const clave = `posiciones-${Object.values(v).join("-")}`;
       return servir(clave, TTL.catalogo, true, PosicionesDelErp, async () =>
         adaptarPosiciones(await op.ejecutor.ejecutar("Spu_RegionesPrendaPosic_Sel", v)),
+      );
+    },
+
+    /** /erp/posiciones-agregadas?clase=PT_CAMISA · spu_Posiciones_Grd, rs0 (el
+     *  que trae `Agregado`). El XML se arma aquí con una clase validada: nunca
+     *  texto libre del cliente dentro del XML. */
+    posicionesAgregadas(q: Consulta): Promise<Salida> {
+      let clase: string;
+      try {
+        clase = textoReq(q, "clase").toUpperCase();
+        if (!/^PT_[A-Z0-9]{1,12}$/.test(clase))
+          throw new ErrorDeParametro("?clase= debe ser una clase PT_*");
+      } catch (e) {
+        if (e instanceof ErrorDeParametro) return Promise.resolve(malo(e));
+        throw e;
+      }
+      return servir(
+        `posiciones-agregadas-${clase}`,
+        TTL.catalogo,
+        true,
+        z.array(PosicionAgregadaDelErp),
+        async () => {
+          const rs = await op.ejecutor.ejecutar("spu_Posiciones_Grd", {
+            pGrupos: `<Partidas><Partida ID="${clase}"/></Partidas>`,
+          });
+          return tablaCon(rs, "Agregado").map(adaptarPosicionAgregada);
+        },
       );
     },
 

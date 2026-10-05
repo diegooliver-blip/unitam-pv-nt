@@ -718,3 +718,16 @@ Pruebas en `evals/datos/reglas-bridge-erp.ts`.
 **Hueco declarado:** `Framework.Data.Db` / `UNITAMDatabaseRepository` y el `.config` de la
 aplicación no vienen en el checkout. Si esa librería cambiara de base según la sucursal, se
 vería ahí; todo lo que sí está apunta a una sola conexión central.
+
+## R11-bis · «Las 5 más usadas» = el grid de «agregar posiciones» (corrige R11)
+
+Diego (2026-10-05): las 5 de «+posiciones» salen del SQL de «agregar posiciones», con clave de posición, línea y
+sublínea. Es `spu_Posiciones_Grd @pGrupos XML` (en la base; no estaba en el checkout `BD/`): su result set 0 lista el
+catálogo de posiciones de la clase (`pvcatloxlin`: posc, cve_linea, cve_sublinea, descr) con
+`Agregado = COUNT(*) FROM pvuPosicionPrenda WHERE ClavePosic = posc AND Lin = linea AND SubLin = sublinea` — en
+cuántas prendas está dada de alta esa posición. Solo lectura (sólo escribe `#Grupos`; guarda OK).
+Bridge: `GET /erp/posiciones-agregadas?clase=PT_CAMISA` (el XML lo arma el bridge con una clase validada `PT_*`).
+Plataforma: `porMasUsadas` en `src/lib/erp/posiciones-del-erp.ts` ordena las posiciones de cada región (de
+`Spu_RegionesPrendaPosic_Sel`) por `Agregado` desc; empates: `EnListado`, luego el orden del ERP; se enseñan 5.
+R11 (la marca `EnListado` como «las 5») queda sólo como desempate. En vivo, camisa 13, vista frente: Manga derecha
+0803P5 (17), 08015M (9), 08015N (9), 0803P6 (9), 0801YZ (8); Cuello izquierdo 0803Q1 (12), 08078T (11), 08038P (9).

@@ -82,6 +82,30 @@ export const ordenPorOmision: CriterioDeOrden = (a, b) => {
   return enListado(a) - enListado(b) || (usosDe(b) ?? -1) - (usosDe(a) ?? -1);
 };
 
+/** «LAS 5 MÁS USADAS» (Diego, 2026-10-05): el orden sale del grid de
+ *  «agregar posiciones» del NT, `spu_Posiciones_Grd`, cuyo `Agregado` cuenta
+ *  en cuántas prendas de la clase está dada de alta cada clave de posición +
+ *  línea + sublínea (COUNT sobre pvuPosicionPrenda). Mayor `Agregado` primero;
+ *  empates: la marca `EnListado` (principal) y luego el orden del ERP. Una
+ *  posición sin dato en el grid va al final. */
+export function porMasUsadas(agregados: ReadonlyMap<string, number>): CriterioDeOrden {
+  const de = (p: PosicionDelErp) => agregados.get(claveCompletaDelErp(p)) ?? -1;
+  const enListado = (p: PosicionDelErp) => (p.enListado != null && p.enListado > 0 ? 0 : 1);
+  return (a, b) => de(b) - de(a) || enListado(a) - enListado(b);
+}
+
+/** El mapa clave completa → `Agregado` desde la respuesta del grid. */
+export function agregadosPorClave(
+  filas: readonly { lin: string; subLin: string; clave: string; agregado: number }[],
+): Map<string, number> {
+  const m = new Map<string, number>();
+  for (const f of filas) {
+    const k = claveCompletaDelErp(f);
+    m.set(k, Math.max(m.get(k) ?? 0, f.agregado));
+  }
+  return m;
+}
+
 /** Una posición por clave completa (línea + sublínea + clave): el ERP trae
  *  0801WJ dos veces en la manga izquierda de la camisa 13 (ids 493 y 511). */
 export function sinRepetidas(ps: readonly PosicionDelErp[]): PosicionDelErp[] {
@@ -190,14 +214,10 @@ export function filasDelErp(
     }
     const bordables = lista.filter(seBorda);
     const ordenadas = sinRepetidas(ordenarPosicionesDelErp(bordables, criterio));
-    /* «+posiciones» son las PRINCIPALES de la región: la marca `EnListado` que
-     * se pone a mano en el NT, máximo 5 (UscPosicionesEdit.cs:72, :1165-1175;
-     * mapa-erp R11). No hay un «top 5 por uso» en el NT. Si la región no tiene
-     * ninguna marcada, se enseñan las de siempre (orden por omisión) hasta que
-     * Diego decida qué va ahí. */
-    const principales = ordenadas.filter((p) => p.enListado === 1);
-    const aLaVista = principales.length > 0 ? principales : ordenadas;
-    const especificas: PosicionEspecifica[] = aLaVista.map((p) => ({
+    /* «+posiciones»: TODAS las de la región ordenadas por el criterio (con el
+     * grid de «agregar posiciones», las más usadas primero: `porMasUsadas`); la
+     * pantalla enseña las `POSICIONES_A_LA_VISTA` (5) primeras. */
+    const especificas: PosicionEspecifica[] = ordenadas.map((p) => ({
       clave: claveCompletaDelErp(p),
       descripcion: legible(p.descripcion),
       usos: usosDe(p),

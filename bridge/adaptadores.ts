@@ -9,6 +9,7 @@ import type {
   MedidaDelErp,
   PosicionDelErp,
   PosicionesDelErp,
+  PosicionAgregadaDelErp,
   ProductoDelErp,
   RegionDelErp,
   TipoPrendaDelErp,
@@ -396,5 +397,16 @@ export function adaptarPosiciones(rs: Fila[][]): PosicionesDelErp {
     regiones: tablaCon(rs, "NombreRegion").map(adaptarRegion),
     posiciones: tablaCon(rs, "Id_PosicionPrenda").map(adaptarPosicion),
     medidas: tablaCon(rs, "Talla").map(adaptarMedida),
+  };
+}
+
+/** Una fila del grid de «agregar posiciones» (spu_Posiciones_Grd, rs0). */
+export function adaptarPosicionAgregada(f: Fila): PosicionAgregadaDelErp {
+  return {
+    lin: texto(f["cve_linea"]),
+    subLin: texto(f["cve_sublinea"]),
+    clave: texto(f["posc"]),
+    descripcion: texto(f["descr"]),
+    agregado: numero(f["Agregado"]) ?? 0,
   };
 }

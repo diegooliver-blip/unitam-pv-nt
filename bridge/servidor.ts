@@ -84,6 +84,8 @@ export function crearServidor(
         salida = await servicio.vistas(Object.fromEntries(url.searchParams));
       else if (ruta === "/erp/posiciones")
         salida = await servicio.posiciones(Object.fromEntries(url.searchParams));
+      else if (ruta === "/erp/posiciones-agregadas")
+        salida = await servicio.posicionesAgregadas(Object.fromEntries(url.searchParams));
       else if (ruta === "/erp/tamano-logo")
         salida = await servicio.tamanoLogo(Object.fromEntries(url.searchParams));
       else if (ruta === "/erp/reglas/mangas")

@@ -1,10 +1,13 @@
+import agregadasJson from "../../bridge/fixtures/spu_Posiciones_Grd.json";
 import posicionesJson from "../../bridge/fixtures/Spu_RegionesPrendaPosic_Sel.json";
 import vistasJson from "../../bridge/fixtures/Spu_VistasClase_Lkp.json";
 import { adaptarPosiciones, adaptarVista, type Fila } from "../../bridge/adaptadores";
 import {
   claveCompletaDelErp,
   esVistaDeAtras,
+  agregadosPorClave,
   filasDelErp,
+  porMasUsadas,
   ladoMayorCm,
   medidaDelErp,
   ordenarPosicionesDelErp,
@@ -107,10 +110,9 @@ comprobar(
 );
 const manga = filas.find((f) => f.nombre === "Manga derecha")!;
 comprobar(
-  /* Sólo las PRINCIPALES (EnListado, NT UscPosicionesEdit.cs:72; mapa-erp R11):
-   * en el recorte de la camisa 13 la manga derecha trae 3 y sólo P5 es principal. */
-  "+posiciones de la manga derecha = sus principales del ERP (EnListado): P5",
-  manga.especificas.map((e) => e.clave).join(",") === "0803P5",
+  /* Sin el grid de «agregar posiciones»: todas, la principal (EnListado) primero. */
+  "+posiciones de la manga derecha (sin grid) = las 3 del ERP, P5 primero",
+  manga.especificas.map((e) => e.clave).join(",") === "0803P5,0803Q6,0803Q8",
   manga.especificas.map((e) => e.clave).join(","),
 );
 comprobar(
@@ -147,6 +149,33 @@ comprobar(
   comprobar(
     "una clave repetida en el ERP sale una vez (0801WJ, ids 493 y 511)",
     sinRepetidas([p, p]).length === 1,
+  );
+}
+/* «Las 5 más usadas» = `Agregado` del grid de «agregar posiciones» del NT
+ * (spu_Posiciones_Grd). Fixture REAL: P5 = 17 prendas, Q6 = 8, Q8 = 8. */
+{
+  const { adaptarPosicionAgregada } = await import("../../bridge/adaptadores");
+  const reales = agregadosPorClave(
+    (agregadasJson.recordsets[0] as Fila[]).map(adaptarPosicionAgregada),
+  );
+  const conGrid = filasDelErp(copia, [{ vista: frente, datos }], "30", porMasUsadas(reales));
+  const m = conGrid.filas.find((f) => f.nombre === "Manga derecha")!;
+  comprobar(
+    "con el grid real: manga derecha por más usadas — P5 (17) antes que Q6/Q8 (8)",
+    m.especificas.map((e) => e.clave).join(",") === "0803P5,0803Q6,0803Q8",
+    m.especificas.map((e) => e.clave).join(","),
+  );
+  const inverso = new Map([
+    ["0803Q8", 20],
+    ["0803Q6", 5],
+    ["0803P5", 1],
+  ]);
+  const inv = filasDelErp(copia, [{ vista: frente, datos }], "30", porMasUsadas(inverso));
+  const mi = inv.filas.find((f) => f.nombre === "Manga derecha")!;
+  comprobar(
+    "el orden lo manda Agregado, no la marca: Q8 (20) > Q6 (5) > P5 (1)",
+    mi.especificas.map((e) => e.clave).join(",") === "0803Q8,0803Q6,0803P5",
+    mi.especificas.map((e) => e.clave).join(","),
   );
 }
 console.log(fallas ? `\n${fallas} FALLA(S)` : "\nTodo en orden.");

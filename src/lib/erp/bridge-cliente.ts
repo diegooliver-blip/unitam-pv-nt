@@ -6,6 +6,7 @@ import {
   ClienteDelErp,
   FichaClienteDelErp,
   PosicionesDelErp,
+  PosicionAgregadaDelErp,
   FamiliaDelErp,
   ProductoDelErp,
   SaludDelErp,
@@ -230,6 +231,10 @@ export function crearClienteDelBridge(op: OpcionesDelCliente = {}) {
     /** OJO: la respuesta trae ~13 600 medidas (camisa 13); la copia local puede
      *  no caber en `localStorage` (se ignora sin romper). */
     posiciones: (c: ConsultaDePosiciones) => pedir(`/erp/posiciones?${query(c)}`, PosicionesDelErp),
+    /** El grid de «agregar posiciones» del NT (spu_Posiciones_Grd): cuántas
+     *  prendas usan cada clave + línea + sublínea de la clase. */
+    posicionesAgregadas: (clase: string) =>
+      pedir(`/erp/posiciones-agregadas?${query({ clase })}`, z.array(PosicionAgregadaDelErp)),
     /** Claves de tamaño (LG001A/C/B…) para un tipo e IdTamaño (Spu_SolLogObtieneTamanoLogo). */
     tamanoLogo: (c: ConsultaDeTamanoLogo) =>
       pedir(`/erp/tamano-logo?${query(c)}`, z.array(TamanoLogoDelErp)),
@@ -352,6 +357,12 @@ export function usePosicionesDelErp(c: ConsultaDePosiciones | null) {
   return useConsulta(q ? `posiciones:${q}` : null, () =>
     bridge.posiciones(c as ConsultaDePosiciones),
   );
+}
+
+/** Cuántas prendas usan cada posición de la clase («agregar posiciones»). */
+export function usePosicionesAgregadasDelErp(clase: string | null) {
+  const c = (clase ?? "").trim();
+  return useConsulta(c ? `posiciones-agregadas:${c}` : null, () => bridge.posicionesAgregadas(c));
 }
 
 /** Las claves de tamaño que el ERP acepta; `null` = no consultar. */

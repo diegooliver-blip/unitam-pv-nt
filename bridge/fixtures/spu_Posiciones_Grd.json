@@ -1,0 +1,43 @@
+{
+  "_aviso": "Recorte REAL del catálogo de posiciones (PT_CAMISA, claves del fixture de Spu_RegionesPrendaPosic_Sel); sin datos personales. Sólo el result set 0 (el de Agregado).",
+  "recordsets": [
+    [
+      {
+        "posc": "P5",
+        "cve_linea": "08",
+        "linea": "LOGOTIPOS",
+        "cve_sublinea": "03",
+        "sublinea": "IND Y ESC",
+        "descr": "BORDAR LOGOTIPO MANGA DERECHA A 8 CM DE LA COSTURA DEL HOMBRO HACIA ABAJO",
+        "obs": "CAMISA: BORDAR LOGOTIPO MANGA DERECHA A 8 CM DE LA COSTURA DEL HOMBRO HACIA ABAJO",
+        "Id_Clase": "PT_CAMISA",
+        "Grupo": "CAMISA",
+        "Agregado": 17
+      },
+      {
+        "posc": "Q6",
+        "cve_linea": "08",
+        "linea": "LOGOTIPOS",
+        "cve_sublinea": "03",
+        "sublinea": "IND Y ESC",
+        "descr": "LOGO. MANGA DERECHA EN LA BASTILLA",
+        "obs": "CAMISA  M.C.: BORDAR LOGOTIPO EN LA BASTILLA DE LA MANGA DERECHA.",
+        "Id_Clase": "PT_CAMISA",
+        "Grupo": "CAMISA",
+        "Agregado": 8
+      },
+      {
+        "posc": "Q8",
+        "cve_linea": "08",
+        "linea": "LOGOTIPOS",
+        "cve_sublinea": "03",
+        "sublinea": "IND Y ESC",
+        "descr": "LOGOTIPO MANGA DER. BASTILLA P/ARRIBA",
+        "obs": "CAMISA  M.C. : BORDAR LOGOTIPO MANGA DERECHA DE LA COSTURA DE LA BASTILLA PARA ARRIBA.",
+        "Id_Clase": "PT_CAMISA",
+        "Grupo": "CAMISA",
+        "Agregado": 8
+      }
+    ]
+  ]
+}
