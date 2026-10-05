@@ -37,6 +37,16 @@ comprobar(
   "sucursales: PassOrig no sale del adaptador",
   !JSON.stringify(sucs).includes("secreto") && !JSON.stringify(sucs).includes("PassOrig"),
 );
+// PassOrig no es cadena de conexión (EditorPedido.cs:2558); aun así, una vez
+// leída queda registrada y ningún error del bridge la puede citar.
+comprobar(
+  "sucursales: PassOrig leída se tacha de cualquier mensaje de error",
+  !sanearMensaje("Fallo con secreto-de-prueba en la fila 3", null).includes("secreto-de-prueba"),
+);
+comprobar(
+  "sucursales: el adaptador no expone servidor/instancia/base ni usuario",
+  sucs.every((s) => Object.keys(s).sort().join() === "clave,nombre"),
+);
 const cli = adaptarCliente({
   CUSTNMBR: "PRUEBA0001",
   CUSTNAME: "CLIENTE DE PRUEBA",

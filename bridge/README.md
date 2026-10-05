@@ -61,6 +61,12 @@ el último snapshot con el encabezado `X-Erp-Aviso`; sin snapshot, 503 «ERP no 
   rechaza si escribe fuera de tablas temporales (`bridge/guarda.ts`), incluidos los SP que
   llame. Cualquier método que no sea GET responde 405.
 - No guarda credenciales ni las imprime: los errores se sanean antes del log.
-- No devuelve `PassOrig` (la contraseña en claro de `spu_pvCatSucursal_Lkp`).
+- No devuelve `PassOrig` (la contraseña en claro de `spu_pvCatSucursal_Lkp`). Al leerla se
+  registra en memoria (`registrarSecreto`) y `sanearMensaje` la tacha de todo error.
+- **No abre conexiones por sucursal.** `spu_pvCatSucursal_Lkp` no trae servidor, instancia
+  ni base (solo `cve_sucursal`, `sucursal`, `PassOrig`), y en el NT `PassOrig` no forma
+  parte de ninguna cadena de conexión: es la clave que autoriza guardar un pedido sin
+  partida de flete (`EditorPedido.cs:2558`). Todo va a la central; la sucursal es parámetro
+  del SP. Detalle: `docs/erp/mapa-erp.md`, «R12».
 - No aplica reglas de la plataforma (p. ej. overol sin corte de manga): manda lo que dice
   el ERP y la plataforma decide.

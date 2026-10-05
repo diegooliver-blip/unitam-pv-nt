@@ -37,6 +37,7 @@ import {
   tablaCon,
   tipoPrendaDeSku,
 } from "./adaptadores";
+import { sanearMensaje } from "./config";
 import { ErrorDeGuarda, ErrorDeParametro, ErrorDeRed, type Ejecutor } from "./sql";
 
 /* EL SERVICIO DEL BRIDGE (v41 · 7-A) · un manejador por endpoint.
@@ -153,15 +154,16 @@ export function crearServicio(op: Opciones) {
       if (e instanceof ErrorDeParametro)
         return { status: 400, cuerpo: { error: e.message }, aviso: null };
       if (e instanceof ErrorDeContrato) {
-        console.error(`[bridge] ${clave}: respuesta fuera de contrato: ${e.message}`);
+        const msg = sanearMensaje(e.message, null);
+        console.error(`[bridge] ${clave}: respuesta fuera de contrato: ${msg}`);
         return {
           status: 502,
-          cuerpo: { error: `El ERP devolvió datos fuera del contrato: ${e.message}` },
+          cuerpo: { error: `El ERP devolvió datos fuera del contrato: ${msg}` },
           aviso: null,
         };
       }
       if (e instanceof ErrorDeGuarda) {
-        return { status: 500, cuerpo: { error: e.message }, aviso: null };
+        return { status: 500, cuerpo: { error: sanearMensaje(e.message, null) }, aviso: null };
       }
       // Red, credenciales o SQL caído: el snapshot, si lo hay.
       const snap = conSnapshot ? leerSnapshot(clave) : null;
