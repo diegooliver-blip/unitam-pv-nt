@@ -1,7 +1,9 @@
 # Lógica de tratamiento de fotos — de la foto al logotipo listo para bordar
 
-**Versión:** v13 · **Fecha:** 2026-10-05
+**Versión:** v14 · **Fecha:** 2026-10-05
 
+> **Qué cambió en v14** («el contorno al ERP no corta tinta»): `logo-trazo.ts:contornoDe` ya no manda las cuerdas de Douglas-Peucker tal cual —cortaban las puntas finas: 04 encerraba 96.7 % de la tinta y 07 97.7 %—, sino que cada cuerda se empuja sobre su normal exterior hasta dejar dentro las cuatro esquinas de cada píxel del tramo que reemplaza, más `HOLGURA_DEL_REDONDEO` = 0.5 (`cuerdasAfuera`); el vértice es el cruce de cuerdas vecinas (chaflán si el cruce se aleja más de 8× el empuje) y ningún vértice sale de la caja del borde, así que ancho y alto declarados no cambian. La tolerancia sube ×1.25 hasta `MAX_VERTICES` = 30; si la silueta no cabe (estrella de 16 puntas), se manda la envolvente cuando deja menos borde afuera. Prueba fija: `evals/datos/reglas-contorno-al-erp-puntas.ts`.
+>
 > **Qué cambió en v13** («poca tinta en la orilla no siembra el fondo»): `contraformas.ts:separarDelFondoRobusto` pone el marco postizo del color dominante del marco con CUALQUIER tinta en la orilla, no sólo arriba de `FRACCION_TINTA_EN_MARCO` = 0.5 %. Diagnóstico (validación, 07 SUPER COOL!): la punta de la estrella toca la orilla en 0.19 % del marco; sin marco postizo la inundación se sembraba en ese negro y se comía todo el contorno negro conectado (77 % del negro salía fondo, y `sinHalo` se llevaba después la estrella). El umbral se queda sólo para el aviso «tinta-toca-el-marco». Prueba fija: `evals/datos/reglas-vector-marco-con-poca-tinta.ts` (sin el cambio, 0 % del negro se conserva con 0.2 % de orilla).
 >
 > **Qué cambió en v12** (iteración D, «la orilla al medio salto»): en logotipos de menos de 90 px de lado, `localizar-logotipo.ts:alMedioSalto` recorta cada orilla de la caja hasta donde el contraste contra el fondo de alrededor llega a la mitad del contraste del logotipo (`PARTE_DEL_MEDIO_SALTO` = 0.5, `RECORTE_DEL_MEDIO_SALTO` = 0.15, `ANILLO_DEL_MEDIO_SALTO` = 3). Diagnóstico: a 48–64 px el logotipo SÍ se ubicaba, pero la caja traía 3–5 px de halo por lado (desenfoque + JPEG) y el IoU quedaba en 0.63–0.78. Nunca agranda la caja ni toca la foto; si la compuerta «¿hay logo?» rechaza la caja recortada, se queda la anterior. Medido en `baja-resolucion`: caja ≥ 0.85 a 48 px 0/6 → 4/6 y a 64 px 0/6 → 4/6; 96–160 px idénticos; 0 casos empeoran.
@@ -281,7 +283,7 @@ El polígono de puntos que el ERP guarda (`01-marcado-de-puntos.md`: un `<Partid
 
 - **Recibe:** la máscara del logotipo ya en el lienzo de 350 px. **Entrega:** `vertices`,
   `segmentos` y el XML (`contornoParaElErp` → `xmlDeContorno`).
-- **Motor:** `logo-trazo.ts:contornoDe` — una figura se recorre por su borde; varias se rodean con
+- **Motor:** `logo-trazo.ts:contornoDe` (v14: cuerdas empujadas afuera, `cuerdasAfuera`; nunca corta tinta ni agranda la caja) — una figura se recorre por su borde; varias se rodean con
   envolvente; sube la tolerancia hasta caber.
 - **Constantes:** `MAX_VERTICES` = 30 (decisión nuestra, PENDIENTE DE CONFIRMAR en el ERP).
 - **Éxito:** polígono cerrado ≤ 30 vértices que rodea todas las figuras. **Si falla:** sin
