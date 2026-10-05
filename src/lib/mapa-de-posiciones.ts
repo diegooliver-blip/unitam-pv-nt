@@ -369,6 +369,48 @@ function armar(
   };
 }
 
+/* ── PARA ARMAR LAS FILAS DESDE EL BRIDGE DEL ERP (v42) ────────────────────
+ * `src/lib/erp/posiciones-del-erp.ts` arma las mismas filas con las regiones y
+ * posiciones que contesta el ERP en vivo. Reusa de aquí la lectura del nombre
+ * de región, el orden, los usos y el ENCUADRE (las coordenadas calibradas de
+ * la foto): el top/left del ERP es de otra imagen y nunca pinta la foto. */
+
+/** El orden de la lista (y de dibujo) de las filas. */
+export const ORDEN_DE_FILAS: readonly string[] = ORDEN;
+
+/** A qué fila del mapa pertenece una región del ERP por su NOMBRE. */
+export const filaDeRegionDelErp = (nombre: string, atras: boolean): string | null =>
+  filaDeRegion(nombre, atras);
+
+/** `num_usos` por sublínea + clave corta (`03P5`); `null` si no lo trae. */
+export const usosDeClave = (sublineaYClave: string): number | null =>
+  USOS.get(sublineaYClave) ?? null;
+
+/** ¿La fila es de las cinco de siempre (`POSICIONES_PREVIA`)? Van siempre. */
+export const esFilaClasica = (nombre: string): boolean =>
+  Object.values(FILA_CLASICA).includes(nombre);
+
+/** Una fila del mapa con sus posiciones exactas ya resueltas por fuera. Las
+ *  cinco de siempre conservan su clave y su medida de siempre. `null` si el
+ *  nombre no es una fila que se sepa dibujar. */
+export function armarFilaConEspecificas(
+  nombre: string,
+  base: { clave: string; descripcion: string; maxCm: number | null },
+  especificas: readonly PosicionEspecifica[],
+  claves: readonly string[],
+  soloImpreso: boolean,
+): PosicionDelMapa | null {
+  if (!FILAS[nombre]) return null;
+  const clasica = POSICIONES_PREVIA.find((c) => FILA_CLASICA[c.nombre] === nombre);
+  const f = armar(nombre, clasica ?? base, [], clasica);
+  return {
+    ...f,
+    especificas,
+    claves: [f.clave, ...claves.filter((k) => k !== f.clave)],
+    soloImpreso,
+  };
+}
+
 const cache = new Map<string, PosicionDelMapa[]>();
 
 /** Las filas que se ofrecen para ESTA prenda, en el orden de la lista. Las

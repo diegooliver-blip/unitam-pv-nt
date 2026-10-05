@@ -7,6 +7,29 @@ import { useEstadoDelBridge } from "@/lib/erp/bridge-cliente";
  * Sin `VITE_ERP_BRIDGE_URL`, o con el ERP vivo, no pinta nada: la plataforma
  * se ve exactamente como antes. Entra con opacidad, sin mover lo demás.
  */
+/** DE DÓNDE SALEN LAS PARTES DE LA PRENDA (v42) · el mismo criterio: sin ERP
+ *  no pinta nada (la pantalla queda como siempre); con ERP dice, en una línea
+ *  discreta, si las regiones y posiciones son en vivo o de la copia. */
+export function OrigenDelErp({ origen }: { origen: "vivo" | "copia" | "simulado" | null }) {
+  if (!origen) return null;
+  const texto =
+    origen === "vivo"
+      ? "Partes y posiciones del ERP · en vivo"
+      : origen === "copia"
+        ? "Partes y posiciones del ERP · copia de la última consulta"
+        : "Partes y posiciones del ERP · modo de prueba";
+  return (
+    <p
+      className="mt-1 text-[11px] leading-snug text-muted-foreground pop-in"
+      role="status"
+      data-testid="origen-posiciones-erp"
+      data-origen={origen}
+    >
+      {texto}
+    </p>
+  );
+}
+
 export function AvisoDelErp() {
   const estado = useEstadoDelBridge();
   if (estado.modo !== "copia" && estado.modo !== "caido") return null;
