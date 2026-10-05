@@ -38,13 +38,10 @@ import { DesglosePartidas } from "./cierre/DesglosePartidas";
 import { SeccionTotales } from "./cierre/SeccionTotales";
 import { PartidaDigitalizaciones } from "./cierre/PartidaDigitalizaciones";
 import { ResumenCostos } from "./cierre/ResumenCostos";
-import { PlanAlPuntoDeVenta } from "./cierre/PlanAlPuntoDeVenta";
 import { SeccionCobro } from "./cierre/SeccionCobro";
 import { SeccionFirma } from "./cierre/SeccionFirma";
 import { BarraCierre, PuntoQueFalta } from "./cierre/BarraCierre";
 import { InterruptorTodasLasFamilias } from "./cierre/InterruptorTodasLasFamilias";
-import { AutorizacionFlete } from "./cierre/AutorizacionFlete";
-import { motivoDePaqueteria, type EstadoAutorizacion } from "./cierre/motivo-paqueteria";
 import "./cierre/cierre-tela.css";
 
 /** El cierre está (o va a estar) volviendo a trazar el vector de este arte. */
@@ -150,17 +147,9 @@ export function Paso4Cerrar({
    * aprobar, y pedirla sería un trámite inventado. */
   const hayBordado = hayBordadoEnPedido(partidas, opciones.incluirLogo);
 
-  /* FLETE O AUTORIZACIÓN DE SUCURSAL (ValidarPaqueteria.cs). La autorización
-   * vale para esta sucursal; si cambia la sucursal, se vuelve a pedir. Sólo
-   * se guarda el sí/no, nunca la contraseña. */
-  const [estadoFlete, setEstadoFlete] = useState<EstadoAutorizacion>("sin-pedir");
-  useEffect(() => setEstadoFlete("sin-pedir"), [e.sucursal]);
-  const motivoFlete = motivoDePaqueteria(
-    e,
-    entrega.paqueteria,
-    partidas,
-    estadoFlete === "autorizado",
-  );
+  /* El aviso de flete/autorización de sucursal (ValidarPaqueteria.cs) se quitó
+   * del cierre a pedido de Diego (2026-10-05): no se exige partida de flete ni
+   * contraseña. La regla sigue en `sucursales-del-erp.ts` por si se retoma. */
 
   const evidenciaFirma = useEvidenciaFirma();
   const { firmaVigente } = evidenciaFirma;
@@ -571,11 +560,6 @@ export function Paso4Cerrar({
           {vivo.id === "levantar" && (
             <div className="cierre-tela__cuerpo cierre-tela__lista">
               {t.total > 0 && <SeccionCobro cobro={cobro} />}
-              {/* Lo que el NT recibiría al levantar (simulación, sin envío).
-               * Plegado y dentro de la zona que desplaza (Diego, 2026-10-05). */}
-              <div className="mt-3">
-                <PlanAlPuntoDeVenta />
-              </div>
               <div className="mt-3">
                 <button
                   type="button"
@@ -594,12 +578,6 @@ export function Paso4Cerrar({
                 )}
               </div>
               {levantando && <Espera etapa="Levantando el pedido…" />}
-              <AutorizacionFlete
-                motivo={motivoFlete}
-                sucursal={e.sucursal}
-                estado={estadoFlete}
-                onEstado={setEstadoFlete}
-              />
               <BarraCierre
                 onAtras={onAtras}
                 impedimentos={impedimentos}

@@ -1,7 +1,7 @@
 import { createFileRoute, notFound } from "@tanstack/react-router";
 import { CENSO, CONTEO, DE_LAS_COLABORADORAS, type Estado } from "@/lib/procedencia";
 import { PedidoProvider, usePedido } from "@/lib/pedido-erp";
-import { PlanAlPuntoDeVenta } from "@/components/flujo/cierre/PlanAlPuntoDeVenta";
+import { PlanDelPedido } from "@/components/flujo/cierre/PlanAlPuntoDeVenta";
 
 /* /datos · el tablero de procedencia, en la app corriendo.
  *
@@ -123,7 +123,7 @@ function PlanDelBorrador() {
           Cargar el borrador
         </button>
       )}
-      <PlanAlPuntoDeVenta />
+      <PlanDelPedido />
     </section>
   );
 }

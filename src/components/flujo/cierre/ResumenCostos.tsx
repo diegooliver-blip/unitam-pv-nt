@@ -1,3 +1,4 @@
+import { PlanAlPuntoDeVenta } from "./PlanAlPuntoDeVenta";
 import { useEffect, useId, useRef, useState } from "react";
 import { ChevronUp } from "lucide-react";
 import { MarcaDemo } from "@/components/MarcaDemo";
@@ -134,6 +135,7 @@ export function ResumenCostos({ cargosDigi }: { cargosDigi: readonly Digitalizac
         {/* «Lo que se enviará al punto de venta (simulado)» vivía aquí: es un
          * volcado de parámetros de SP, herramienta de desarrollo. Se fue a
          * /datos (auditoría UX #10). */}
+        <PlanAlPuntoDeVenta />
       </div>
     </aside>
   );
