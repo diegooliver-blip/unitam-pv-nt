@@ -78,15 +78,6 @@ export function CarritoHoja({
     descripcion: string;
     bordados: number;
   } | null>(null);
-  /* Las partidas desplegadas para editar; todas nacen cerradas. */
-  const [editando, setEditando] = useState<ReadonlySet<string>>(() => new Set());
-  const conmutarEdicion = (id: string) =>
-    setEditando((a) => {
-      const b = new Set(a);
-      if (b.has(id)) b.delete(id);
-      else b.add(id);
-      return b;
-    });
 
   if (!montado) return null;
 
@@ -211,26 +202,9 @@ export function CarritoHoja({
                             {p.color || "Color sin declarar"} · lista {p.lista} · {piezasDe(p)}{" "}
                             {piezasDe(p) === 1 ? "pza" : "pzas"}
                           </p>
-                          {/* 7-C · sin folio, cada línea se edita aquí mismo,
-                           * pero el renglón nace CERRADO: con tres prendas los
-                           * steppers y selects abiertos eran un muro. «Editar»
-                           * lo despliega; cerrado se lee el resumen por talla. */}
-                          {!folio && editando.has(p.id) && <EditorDePartida partida={p} />}
-                          {!folio && (
-                            <button
-                              type="button"
-                              data-testid="editar-partida"
-                              aria-expanded={editando.has(p.id)}
-                              onClick={() => conmutarEdicion(p.id)}
-                              className="mt-1 min-h-11 text-xs font-semibold text-[var(--tela-azure)] underline underline-offset-2"
-                            >
-                              {editando.has(p.id) ? "Listo" : "Editar tallas, color o lista"}
-                            </button>
-                          )}
-                          <ul
-                            hidden={!folio && editando.has(p.id)}
-                            className="mt-1 space-y-0.5 text-[11px] tabular-nums"
-                          >
+                          {/* 7-C · sin folio, cada línea se edita aquí mismo. */}
+                          {!folio && <EditorDePartida partida={p} />}
+                          <ul hidden={!folio} className="mt-1 space-y-0.5 text-[11px] tabular-nums">
                             {conPiezas.map((r) => (
                               <li key={r.sku} className="flex justify-between gap-2">
                                 <span className="text-foreground">
@@ -379,10 +353,7 @@ export function CarritoHoja({
                 </div>
                 <div className="flex items-baseline justify-between gap-3 border-t border-border pt-1.5">
                   <dt className="text-sm font-bold text-foreground">Total</dt>
-                  <dd
-                    data-testid="contador-total"
-                    className="prendas-hoja__titulo text-2xl tabular-nums"
-                  >
+                  <dd className="prendas-hoja__titulo text-2xl tabular-nums">
                     {formatoMXN(totales.total)}
                   </dd>
                 </div>
