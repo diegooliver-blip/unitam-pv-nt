@@ -607,6 +607,8 @@ async function main() {
       const nHilos = (await hilosYPlanos(lv.limpio)).paleta.length;
       ious.push(iou);
       hilosV.push(nHilos);
+      if (process.env.ENTRENAMIENTO_DETALLE)
+        console.log(`    #${i} IoU ${iou.toFixed(3)} hilos ${nHilos}`);
       if (iou >= 0.9 && nHilos === paleta.length) ok += 1;
     }
     estables += ok;

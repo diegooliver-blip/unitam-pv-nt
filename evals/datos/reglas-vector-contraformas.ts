@@ -15,7 +15,12 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import sharp from "sharp";
 import { separarDelFondo } from "@/lib/mascara";
-import { abrirContraformas, separarDelFondoRobusto } from "@/lib/vector/contraformas";
+import {
+  abrirContraformas,
+  ruidoDelMarco,
+  ruidoInterior,
+  separarDelFondoRobusto,
+} from "@/lib/vector/contraformas";
 import { sinHalo } from "@/lib/vector/compilar";
 
 const AQUI = dirname(fileURLToPath(import.meta.url));
@@ -351,6 +356,66 @@ for (const logo of LOGOS)
       `${ok ? " ok  " : "FALLA"} ${(logo.id + " · " + v).padEnd(26)} | ${antes.iou.toFixed(3).padStart(9)} | ${despues.iou.toFixed(3).padStart(11)} | ${`${antes.contraPerdidas}/${antes.contraTotal} → ${despues.contraPerdidas}/${despues.contraTotal}`.padStart(35)} | ${despues.disenoPerdidos}/${despues.disenoTotal} (antes ${antes.disenoPerdidos})`,
     );
   }
+/* jpeg-ruido-interior (06 Burger King): el logotipo digital, desenfocado
+ * 0.5 px y guardado en JPEG q40–60. El papel lejos de la tinta queda limpio
+ * (ruidoDelMarco 0) y el mosquito vive junto a la tinta, donde la inundación
+ * decide. Cinco semillas (q40, 45, 50, 55, 60) deben dar la MISMA máscara:
+ * IoU ≥ 0.99 contra la primera. DESPUÉS = v17 (mediana por ruido interior);
+ * ANTES = v16 (`{ ruidoInterior: false }`). Duro: sin perder contraformas ni
+ * blancos de diseño, no peor que antes, y estabilidad no peor que antes. */
+const SEMILLAS = [40, 45, 50, 55, 60];
+console.log(
+  "\njpeg-ruido-interior          | ruido marco / interior | IoU antes→después (mín) | estable antes→después | contraformas / blancos perdidos",
+);
+for (const logo of LOGOS.filter((l) => !l.archivo)) {
+  const { verdad, entrada: limpio } = await construir(logo, "limpio");
+  const { width: W, height: H } = limpio;
+  const mAntes: boolean[][] = [];
+  const mDesp: boolean[][] = [];
+  const ruidos: string[] = [];
+  let peorAntes = 1;
+  let peorDesp = 1;
+  let perdidas = 0;
+  let perdidasAntes = 0;
+  for (const q of SEMILLAS) {
+    const jpg = await sharp(Buffer.from(limpio.data), { raw: { width: W, height: H, channels: 4 } })
+      .blur(0.5)
+      .jpeg({ quality: q })
+      .toBuffer();
+    const { data } = await sharp(jpg).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+    const e: Raster = { data: new Uint8ClampedArray(data), width: W, height: H };
+    ruidos.push(`${ruidoDelMarco(e).toFixed(1)}/${ruidoInterior(e).toFixed(1)}`);
+    const a = sinHalo(e, separarDelFondoRobusto(e, { ruidoInterior: false }).mascara);
+    const d = sinHalo(e, separarDelFondoRobusto(e).mascara);
+    const ma = medir(verdad, a);
+    const md = medir(verdad, d);
+    peorAntes = Math.min(peorAntes, ma.iou);
+    peorDesp = Math.min(peorDesp, md.iou);
+    perdidas += md.contraPerdidas + md.disenoPerdidos;
+    perdidasAntes += ma.contraPerdidas + ma.disenoPerdidos;
+    mAntes.push(a);
+    mDesp.push(d);
+  }
+  const iouEntre = (x: boolean[], y: boolean[]) => {
+    let i = 0;
+    let u = 0;
+    for (let p = 0; p < x.length; p += 1) {
+      if (x[p] && y[p]) i += 1;
+      if (x[p] || y[p]) u += 1;
+    }
+    return u ? i / u : 1;
+  };
+  const estables = (ms: boolean[][]) => ms.filter((m) => iouEntre(ms[0]!, m) >= 0.99).length;
+  const ea = estables(mAntes);
+  const ed = estables(mDesp);
+  const ok =
+    perdidas <= perdidasAntes && perdidas === 0 && peorDesp >= peorAntes - 0.005 && ed >= ea;
+  if (!ok) fallas += 1;
+  console.log(
+    `${ok ? " ok  " : "FALLA"} ${logo.id.padEnd(22)} | ${ruidos.join(" ").padStart(22)} | ${peorAntes.toFixed(3)} → ${peorDesp.toFixed(3)} | ${ea}/5 → ${ed}/5 | ${perdidas} (antes ${perdidasAntes})`,
+  );
+}
+
 console.log(
   `\n${LOGOS.reduce((n, l) => n + (l.variantes ?? VARIANTES).length, 0)} imágenes en ${((Date.now() - t0) / 1000).toFixed(1)} s · máscaras en ${SALIDA}`,
 );

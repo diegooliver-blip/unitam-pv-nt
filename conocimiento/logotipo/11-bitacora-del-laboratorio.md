@@ -517,3 +517,38 @@ pan») y (c) pierde su hilo claro. (2) Blanco del disco = logotipo: exige una no
 confunda los claros de 03/05; ni la inundación ni el encierro por rayos la dan. Falta un sintético de blanco de
 diseño ABIERTO al fondo con ruido de mosquito sólo adentro (el único caso real sigue siendo 06), y la decisión de
 producto de cuál de las dos respuestas se quiere.
+
+## 2026-10-05 · v17: el ruido se mide donde la inundación decide (06 percolación) — ACEPTADA con la respuesta «blanco = fondo»
+
+**Hipótesis única:** el disparador de la copia sin grano de `separarDelFondoRobusto` mide el ruido sólo en el marco,
+que en 06 es 0.0; la percolación ocurre junto a la tinta. Si se mide ahí y se decide sobre la copia con mediana, la
+inundación deja de depender de dónde cae el mosquito y el blanco sale siempre igual.
+
+**Medida nueva** (`contraformas.ts:ruidoInterior`): mediana del salto entre vecinos 4-conexos, ambos casi-fondo
+(≤ `TOLERANCIA_FONDO` = 42 del dominante del marco), a ≤ 4 px (8-vecindad) de la tinta, fuera del marco.
+- Digital limpio y reescalado (todos los sintéticos «limpio» y «120px»): **0.0**.
+- Sintéticos JPEG q30 / degradado / papel-brillante: 1.4–6.5. Nueva variante `jpeg-ruido-interior` (6 logos
+  digitales, desenfoque 0.5 px, JPEG q40/45/50/55/60): marco 0.0, interior 2.8–4.5 (BORDADO 0.0).
+- **06 base 5.1; sus 20 variaciones 3.2–8.1** (con el umbral del marco, 6, sólo 5 de 20 la habrían disparado:
+  probado, 0/20). Las otras fotos: 01 3.5, 02 3.5 (marco 1.7), 03 marco 15.6 (ya disparaba), 04 6.5, 05 4.6, 07 3.5.
+
+**Regla:** si el marco no pidió mediana y `ruidoInterior` > `RUIDO_INTERIOR_TOLERABLE` = 2.5, mediana 3×3 hasta bajar
+de 2.5 (≤ 3 pasadas). Primera versión probada sin la condición «el marco no la pidió»: 03 seguía filtrando tras bajar
+su marco y perdía su blanco ((c) ok → MAL); con la condición, 03 idéntica.
+
+**Resultados:**
+- 06 con variaciones: estabilidad **0/20 → 11/20**; IoU de máscara contra la base ≥ 0.9 en **17/20** (#3 y #15 0.81,
+  #9 0.89). Las otras fallas son por 3 vs 4 hilos (el 4.º es claro residual), no por la máscara. Forzar 3 pasadas
+  siempre (probado) no mejora: 11/20, IoU mín 0.79.
+- **Respuesta estable en 06: blanco del disco = FONDO.** Hilo claro 22.7 % → 0.0 %, hilos 4 → 3 (verdad 4; (d) sigue
+  ok), huecos 2 → 3 (mín 3); (c) sigue MAL (la verdad lleva blanco). No se forzó: es lo que da la inundación sin
+  ruido. Si producto quiere «blanco = logotipo», hace falta otra noción de interior (ver la entrada anterior).
+- Las 7 sin variaciones: mismas notas a,b,c,d,f que v16 en este árbol (01 a,c MAL; 02 a,b MAL; 03 a MAL; 04 c MAL;
+  06 c MAL). 02 cambia de números: tinta fuera 6.8 → 7.0 %, orilla de abajo +112 → −65 px (sigue MAL).
+- `reglas-vector-contraformas.ts` en verde, los 45 casos; papel-brillante mejora (OBRA-808 0.683 → 0.907, BORDADO
+  0.728 → 0.792, apego 0.767 → 0.882; BORDADO 3 → 2 contraformas bajo el reflejo). `jpeg-ruido-interior`: estable
+  5/5 → 5/5 en 5 logos, OBRA-808 4/5 → 4/5; IoU mín sin cambio (±0.001); 0 contraformas / blancos perdidos. Los
+  sintéticos NO reproducen la percolación (no tienen blanco de diseño abierto al fondo): validan que no se rompe
+  nada, no que se arregla 06.
+- `reglas-vector-marco-con-poca-tinta.ts`, `reglas-determinismo-fotos.ts`, `reglas-logica-de-fotos.ts`: en verde.
+- Digital limpio: `ruidoInterior` 0.0 → la regla no entra → no cambia ni un píxel.

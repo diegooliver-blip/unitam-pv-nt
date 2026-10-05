@@ -1,7 +1,9 @@
 # Lógica de tratamiento de fotos — de la foto al logotipo listo para bordar
 
-**Versión:** v16 · **Fecha:** 2026-10-05
+**Versión:** v17 · **Fecha:** 2026-10-05
 
+> **Qué cambió en v17** («el ruido se mide donde la inundación decide»): `contraformas.ts:separarDelFondoRobusto` aplicaba la mediana sólo si el MARCO traía grano (`ruidoDelMarco` > `RUIDO_TOLERABLE` = 6). En 06 Burger King el marco es papel limpio (0.0) y el mosquito del JPEG vive junto a la tinta, en el blanco de diseño abierto al fondo: la inundación (tope 12 por vecino) percolaba distinto en cada variación. Ahora, si el marco no pidió mediana, se mide `ruidoInterior` —mediana del salto entre vecinos casi-fondo (≤ `TOLERANCIA_FONDO` del dominante del marco) a ≤ `ANILLO_DEL_RUIDO_INTERIOR` = 4 px de la tinta— y si pasa de `RUIDO_INTERIOR_TOLERABLE` = 2.5 la DECISIÓN se toma sobre la copia con mediana 3×3 (≤ 3 pasadas, hasta bajar de 2.5); los colores trazados siguen originales. Un marco con grano conserva su criterio de paro de siempre. Medido: digital limpio y reescalado 0.0 (no cambia un píxel); sintéticos JPEG 1.4–6.5; 06 y sus 20 variaciones 3.2–8.1. Resultado: 06 estabilidad 0/20 → 11/20 (máscara IoU ≥ 0.9 contra la base en 17/20; el resto es 3 vs 4 hilos); la respuesta estable es **blanco del disco = fondo** (hilo claro 22.7 % → 0 %, 4 → 3 hilos; (c) sigue MAL, (d) sigue ok). Las 7 fotos sin variaciones: mismas notas a,b,c,d,f. Prueba fija: variante `jpeg-ruido-interior` en `evals/datos/reglas-vector-contraformas.ts`. Bitácora 2026-10-05.
+>
 > **Qué cambió en v16** («el número de hilos lo decide el logotipo, no la frontera del catálogo»): en `leer-colores.ts:leerColoresDeDatos`, tras `fundirMezclas` y `tonosQueImportan`, los tonos se agrupan en clusters perceptuales del propio logotipo (`hilos-mapa.ts:agruparEnClusters`, enlace COMPLETO a ΔE00 ≤ `DELTA_E_OTRO_HILO_DEL_LOGO` = 20) y cada cluster —con el color de su tono más poblado— toma UN hilo del catálogo. Antes cada tono tomaba el hilo más cercano sin margen y un degradado o un cambio de brillo cruzaba la frontera entre dos hilos vecinos. Calibrado en el banco (58 casos con número de colores verdadero × 6 variaciones): exacto 36 → 50/58, mismo número que la base 188 → 312/348. Validado en las 7 fotos: (d) 5/7 → 7/7. Bitácora 2026-10-05.
 >
 > **Qué cambió en v15** («la bahía de papel brillante sale; el blanco de diseño se queda»): en `contraformas.ts:abrirContraformas`, un claro que toca el fondo de afuera ya no se descarta siempre como halo. Si se parece al fondo local (media ≤ `TOLERANCIA_FONDO`), su radio inscrito pasa de 3 px (más grueso que el halo) y su filo contra la tinta es DURO en a lo más `FILO_DURO_MAXIMO` = 0.5 del perímetro, sale de la máscara (bahía de papel que la inundación no alcanzó por el degradado del reflejo). Filo duro = distancia RGB > `SALTO_DURO` = 200 entre el píxel 1 px dentro del claro y el 2 px dentro de la tinta. Medido: 01 (Kingston, caja brillante) 1–16 % duro en sus 4 bahías; 06 (Burger King, blanco de diseño abierto) 72 %. Prueba: variante `papel-brillante` de `evals/datos/reglas-vector-contraformas.ts`.
@@ -304,7 +306,7 @@ El polígono de puntos que el ERP guarda (`01-marcado-de-puntos.md`: un `<Partid
   sin contraformas falsas (`abrirContraformas`, `sinIslasDeFondo`), sin la raya fina de la orilla
   (`sin-reflejo.ts:sinRayaDeLaOrilla`). Alfa existente se respeta (`metodo: "alfa"`). La
   decisión es de una persona: `quitarFondo` (por omisión sí).
-- **Constantes:** `RUIDO_TOLERABLE` = 6 · `PARECIDO_AL_FONDO_LOCAL` = 55 · `PARECIDO_AL_FONDO` = 55 ·
+- **Constantes:** `RUIDO_TOLERABLE` = 6 · `RUIDO_INTERIOR_TOLERABLE` = 2.5 (v17) · `ANILLO_DEL_RUIDO_INTERIOR` = 4 · `PARECIDO_AL_FONDO_LOCAL` = 55 · `PARECIDO_AL_FONDO` = 55 ·
   `PROFUNDIDAD_DEL_HALO` = 3 · `SOLIDEZ_DE_CONTRAFORMA` = 0.75 · `ISLA_MAXIMA` = 0.05.
 - **Éxito:** queda tinta. **Si falla:** `sin-tinta` → `volver-a-tomar` «No se distingue el
   logotipo del fondo…».

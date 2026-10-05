@@ -470,12 +470,82 @@ export function ruidoDelMarco(imagen: Imagen): number {
   return saltos.length ? saltos[saltos.length >> 1]! : 0;
 }
 
+/** Ancho del anillo, en px, alrededor de la tinta donde se mide el ruido
+ *  interior: ahí es donde la inundación decide si cruza o se detiene. */
+const ANILLO_DEL_RUIDO_INTERIOR = 4;
+
+/** RUIDO DONDE LA INUNDACIÓN DECIDE. El marco puede venir limpio (papel blanco
+ *  a sangre) y el blanco de DENTRO traer el mosquito del JPEG alrededor de la
+ *  tinta: la inundación de tope 12 por vecino se corta ahí al azar
+ *  (percolación, 06 Burger King). Se mide la mediana del salto entre vecinos
+ *  casi-fondo (a ≤ `TOLERANCIA_FONDO` del color dominante del marco) que
+ *  quedan a ≤ `ANILLO_DEL_RUIDO_INTERIOR` px de la tinta y fuera del marco.
+ *  Digital limpio: 0 (el fondo junto a la letra es del color exacto). */
+export function ruidoInterior(imagen: Imagen): number {
+  const { data, width: W, height: H } = imagen;
+  const N = W * H;
+  const [r0, g0, b0] = tintaEnElMarco(imagen).dominante;
+  const casi = new Uint8Array(N);
+  for (let p = 0; p < N; p += 1)
+    casi[p] =
+      Math.hypot(data[p * 4]! - r0, data[p * 4 + 1]! - g0, data[p * 4 + 2]! - b0) <=
+      TOLERANCIA_FONDO
+        ? 1
+        : 0;
+  // Pasos de 8-vecindad hasta la tinta, sólo hasta el ancho del anillo.
+  const cerca = new Uint8Array(N);
+  let frente: number[] = [];
+  for (let p = 0; p < N; p += 1)
+    if (!casi[p]) {
+      cerca[p] = 1;
+      frente.push(p);
+    }
+  for (let paso = 0; paso < ANILLO_DEL_RUIDO_INTERIOR && frente.length; paso += 1) {
+    const sig: number[] = [];
+    for (const p of frente) {
+      const x = p % W;
+      const y = (p / W) | 0;
+      for (let dy = -1; dy <= 1; dy += 1)
+        for (let dx = -1; dx <= 1; dx += 1) {
+          const xx = x + dx;
+          const yy = y + dy;
+          if (xx < 0 || yy < 0 || xx >= W || yy >= H) continue;
+          const q = yy * W + xx;
+          if (cerca[q]) continue;
+          cerca[q] = 1;
+          sig.push(q);
+        }
+    }
+    frente = sig;
+  }
+  const saltos: number[] = [];
+  const d = (i: number, j: number) =>
+    Math.hypot(
+      data[i * 4]! - data[j * 4]!,
+      data[i * 4 + 1]! - data[j * 4 + 1]!,
+      data[i * 4 + 2]! - data[j * 4 + 2]!,
+    );
+  for (let y = 1; y < H - 1; y += 1)
+    for (let x = 1; x < W - 1; x += 1) {
+      const p = y * W + x;
+      if (!casi[p] || !cerca[p]) continue;
+      if (x + 1 < W - 1 && casi[p + 1] && cerca[p + 1]) saltos.push(d(p, p + 1));
+      if (y + 1 < H - 1 && casi[p + W] && cerca[p + W]) saltos.push(d(p, p + W));
+    }
+  saltos.sort((a, b) => a - b);
+  return saltos.length ? saltos[saltos.length >> 1]! : 0;
+}
+
 /** Por debajo de esto el marco es limpio y la imagen se separa TAL CUAL: las
  *  imágenes digitales y las fotos buenas no cambian ni un píxel. */
 export const RUIDO_TOLERABLE = 6;
 /** Tope de pasadas de mediana: tres 3×3 ya equivalen a un filtro de ~7 px, y
  *  más que eso empieza a redondear esquinas de letra a 120 px. */
 const PASADAS_MAXIMAS = 3;
+/** Ruido interior (`ruidoInterior`) a partir del cual la inundación decide
+ *  sobre la copia con mediana. Digital limpio y reescalado: 0.0; JPEG q30 de
+ *  los sintéticos: 1.4–6.5; 06 y sus 20 variaciones: 3.2–8.1. */
+export const RUIDO_INTERIOR_TOLERABLE = 2.5;
 
 /** Mediana 3×3 por canal: quita el grano y CONSERVA el filo (una mediana no
  *  promedia a través de un borde). */
@@ -506,13 +576,26 @@ export function mediana3x3(imagen: Imagen): Imagen {
  *  sin grano cuando el marco trae ruido. El color que se traza sigue siendo el
  *  original: esto sólo devuelve la separación (máscara, método, dudas). Sin
  *  ruido es exactamente `separarDelFondo(imagen)`. */
-export function separarDelFondoRobusto(imagen: Imagen): Separacion & { pasadasDeMediana: number } {
+export function separarDelFondoRobusto(
+  imagen: Imagen,
+  opciones: { ruidoInterior?: boolean } = {},
+): Separacion & { pasadasDeMediana: number } {
   let img = imagen;
   let pasadas = 0;
   while (pasadas < PASADAS_MAXIMAS && ruidoDelMarco(img) > RUIDO_TOLERABLE) {
     img = mediana3x3(img);
     pasadas += 1;
   }
+  /* v17: MARCO LIMPIO, INTERIOR CON GRANO. Si el marco no pidió mediana pero
+   * el casi-fondo junto a la tinta trae ruido (mosquito del JPEG), la
+   * inundación decide sobre la copia con mediana hasta que ese ruido baje de
+   * `RUIDO_INTERIOR_TOLERABLE`. Sólo arranca si el marco no la pidió: un
+   * marco con grano conserva su criterio de paro (03 no cambia). */
+  if (pasadas === 0 && opciones.ruidoInterior !== false)
+    while (pasadas < PASADAS_MAXIMAS && ruidoInterior(img) > RUIDO_INTERIOR_TOLERABLE) {
+      img = mediana3x3(img);
+      pasadas += 1;
+    }
   /* LETRA EN LA ORILLA. `separarDelFondo` siembra la inundación con el marco
    * COMPLETO, así que una letra que toca la orilla (la «E» de «DOBLE») se
    * vacía desde adentro y sale sólo en contorno. Aquí, si parte del marco no
