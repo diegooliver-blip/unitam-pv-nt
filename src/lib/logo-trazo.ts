@@ -252,6 +252,157 @@ export function simplificar(puntos: readonly Punto[], tolerancia: number): Punto
   return [...izq.slice(0, -1), ...der];
 }
 
+/** Douglas-Peucker sobre un lazo, pero devolviendo los ÍNDICES del borde que
+ *  sobreviven (en orden, sin repetir el de cierre). Hace falta saber qué tramo
+ *  del borde reemplaza cada cuerda para empujarla afuera. */
+export function indicesCerrado(puntos: readonly Punto[], tolerancia: number): number[] {
+  const n = puntos.length;
+  if (n < 4) return puntos.map((_, i) => i);
+  const a = puntos[0]!;
+  let lejos = 1;
+  let peor = -1;
+  for (let i = 1; i < n; i += 1) {
+    const d = Math.hypot(puntos[i]!.x - a.x, puntos[i]!.y - a.y);
+    if (d > peor) {
+      peor = d;
+      lejos = i;
+    }
+  }
+  const at = (i: number) => puntos[i % n]!;
+  const out: number[] = [];
+  const dp = (i0: number, i1: number) => {
+    let peorD = 0;
+    let k = -1;
+    for (let i = i0 + 1; i < i1; i += 1) {
+      const d = distanciaAlSegmento(at(i), at(i0), at(i1));
+      if (d > peorD) {
+        peorD = d;
+        k = i;
+      }
+    }
+    if (k < 0 || peorD <= tolerancia) return;
+    dp(i0, k);
+    out.push(k);
+    dp(k, i1);
+  };
+  out.push(0);
+  dp(0, lejos);
+  out.push(lejos);
+  dp(lejos, n);
+  return out;
+}
+
+/** ¿El punto (con su borde) queda en el polígono? Rayo par-impar sobre el
+ *  centro, más tolerancia de medio píxel por estar sobre una arista. */
+function dentroDe(p: Punto, v: readonly Punto[]): boolean {
+  let d = false;
+  for (let i = 0, j = v.length - 1; i < v.length; j = i++) {
+    const a = v[i]!;
+    const b = v[j]!;
+    if (distanciaAlSegmento(p, a, b) <= 0.5) return true;
+    if (a.y > p.y !== b.y > p.y && p.x < ((b.x - a.x) * (p.y - a.y)) / (b.y - a.y) + a.x) d = !d;
+  }
+  return d;
+}
+
+/** Área de un polígono (fórmula del zapato). */
+function areaDe(v: readonly Punto[]): number {
+  let s = 0;
+  for (let i = 0; i < v.length; i += 1) {
+    const a = v[i]!;
+    const b = v[(i + 1) % v.length]!;
+    s += a.x * b.y - b.x * a.y;
+  }
+  return Math.abs(s) / 2;
+}
+
+/** Holgura de cada cuerda además del píxel: el XML viaja en enteros
+ *  (`xmlDeContorno` redondea) y el redondeo puede meter medio píxel. */
+const HOLGURA_DEL_REDONDEO = 0.5;
+
+/** Las cuerdas de Douglas-Peucker empujadas hacia afuera.
+ *
+ * Cada cuerda i (de `idx[i]` a `idx[i+1]` en el borde) se corre sobre su normal
+ * exterior lo justo para que queden dentro las CUATRO esquinas de cada píxel del
+ * tramo —el píxel es un cuadro, no un punto—, más la holgura del redondeo. El
+ * vértice nuevo es el cruce de dos cuerdas corridas vecinas. Si casi son
+ * paralelas el cruce se va lejos; ahí se ponen dos vértices (un chaflán) en vez
+ * de una punta inventada. Así el polígono no corta tinta y tampoco se infla. */
+export function cuerdasAfuera(borde: readonly Punto[], idx: readonly number[]): Punto[] {
+  const n = borde.length;
+  const k = idx.length;
+  if (k < 3) return idx.map((i) => ({ ...borde[i]! }));
+  const V = idx.map((i) => borde[i]!);
+  let area2 = 0;
+  for (let i = 0; i < k; i += 1) {
+    const a = V[i]!;
+    const b = V[(i + 1) % k]!;
+    area2 += a.x * b.y - b.x * a.y;
+  }
+  const s = area2 >= 0 ? 1 : -1;
+
+  const lineas = V.map((a, i) => {
+    const b = V[(i + 1) % k]!;
+    const len = Math.hypot(b.x - a.x, b.y - a.y) || 1;
+    const e = { x: (b.x - a.x) / len, y: (b.y - a.y) / len };
+    const nrm = { x: s * e.y, y: -s * e.x };
+    const desde = idx[i]!;
+    const hasta = i + 1 < k ? idx[i + 1]! : n;
+    let d = 0;
+    for (let j = desde; j <= hasta; j += 1) {
+      const p = borde[j % n]!;
+      for (const cx of [0, 1])
+        for (const cy of [0, 1]) {
+          const t = (p.x + cx - a.x) * nrm.x + (p.y + cy - a.y) * nrm.y;
+          if (t > d) d = t;
+        }
+    }
+    return { e, nrm, d: d + HOLGURA_DEL_REDONDEO };
+  });
+
+  const out: Punto[] = [];
+  for (let i = 0; i < k; i += 1) {
+    const L0 = lineas[(i - 1 + k) % k]!;
+    const L1 = lineas[i]!;
+    const v = V[i]!;
+    const p0 = { x: v.x + L0.nrm.x * L0.d, y: v.y + L0.nrm.y * L0.d };
+    const p1 = { x: v.x + L1.nrm.x * L1.d, y: v.y + L1.nrm.y * L1.d };
+    const cruz = L0.e.x * L1.e.y - L0.e.y * L1.e.x;
+    let cruce: Punto | null = null;
+    if (Math.abs(cruz) > 1e-6) {
+      // p0 + t·e0 = p1 + u·e1
+      const t = ((p1.x - p0.x) * L1.e.y - (p1.y - p0.y) * L1.e.x) / cruz;
+      const c = { x: p0.x + t * L0.e.x, y: p0.y + t * L0.e.y };
+      if (Math.hypot(c.x - v.x, c.y - v.y) <= 8 * Math.max(1, L0.d, L1.d)) cruce = c;
+    }
+    if (cruce) out.push(cruce);
+    else out.push(p0, p1);
+  }
+  /* Ningún vértice sale de la caja del borde. La caja es la MEDIDA que se
+   * declara al ERP (`cajaDe` → `medidasDe`): empujar las cuerdas cubre las
+   * puntas, pero no debe agrandar el ancho ni el alto. Un cruce de cuerdas en
+   * una punta aguda se iba decenas de píxeles afuera (04 pasó de IoU de caja
+   * 0.991 a 0.922 sin este tope). */
+  let x0 = Infinity;
+  let y0 = Infinity;
+  let x1 = -Infinity;
+  let y1 = -Infinity;
+  for (const p of borde) {
+    x0 = Math.min(x0, p.x);
+    y0 = Math.min(y0, p.y);
+    x1 = Math.max(x1, p.x);
+    y1 = Math.max(y1, p.y);
+  }
+  const redondo = out.map((p) => ({
+    x: Math.min(x1, Math.max(x0, Math.round(p.x))),
+    y: Math.min(y1, Math.max(y0, Math.round(p.y))),
+  }));
+  return redondo.filter((p, i) => {
+    const q = redondo[(i + 1) % redondo.length]!;
+    return p.x !== q.x || p.y !== q.y;
+  });
+}
+
 /** Cuántos vértices como máximo tiene sentido mandarle al ERP.
  *
  * PENDIENTE DE CONFIRMAR: el procedimiento almacenado no pone tope y ninguna
@@ -294,13 +445,36 @@ export function contornoDe(
   if (base.length < 3)
     return { vertices: [], tolerancia: 0, pixelesDelBorde, figuras: figuras.length };
 
-  let tolerancia = 1;
-  let vertices = simplificarCerrado(base, tolerancia);
-  // Doblar la tolerancia converge en pocos pasos y no se queda dando vueltas
-  // con contornos muy dentados.
-  while (vertices.length > maxVertices && tolerancia < m.ancho) {
-    tolerancia *= 2;
-    vertices = simplificarCerrado(base, tolerancia);
+  /* CONSERVADOR: Douglas-Peucker elige QUÉ vértices quedan, pero sus cuerdas
+   * cortan la tinta que hay entre ellos —en una estrella o en unas antenas,
+   * justo las puntas—. Por eso cada cuerda se empuja hacia afuera hasta dejar
+   * del lado de dentro TODOS los píxeles del tramo que reemplaza, y los vértices
+   * nuevos son los cruces de cuerdas vecinas (`cuerdasAfuera`). Mismo tope. */
+  const ajustar = (lazo: readonly Punto[]) => {
+    let tol = 1;
+    let v = cuerdasAfuera(lazo, indicesCerrado(lazo, tol));
+    // Paso fino (×1.25): el chaflán de las puntas suma vértices, y doblar la
+    // tolerancia brincaba de una silueta que casi cabía a la caja de 4 vértices.
+    while (v.length > maxVertices && tol < m.ancho) {
+      tol *= 1.25;
+      v = cuerdasAfuera(lazo, indicesCerrado(lazo, tol));
+    }
+    return { v, tol };
+  };
+  let { v: vertices, tol: tolerancia } = ajustar(base);
+  /* Si la silueta no cabe en el tope (una estrella de 16 puntas pide 32
+   * vértices), lo que queda tras simplificarla puede encerrar MÁS que la
+   * envolvente de la figura. Entonces se manda la envolvente: rodea lo mismo,
+   * con menos área de más. */
+  if (figuras.length === 1) {
+    const casco = ajustar(envolvente(base));
+    const fuera = (v: readonly Punto[]) => base.filter((p) => !dentroDe(p, v)).length;
+    const fs = fuera(vertices);
+    const fc = casco.v.length >= 3 ? fuera(casco.v) : Infinity;
+    if (fc < fs || (fc === fs && areaDe(casco.v) < areaDe(vertices))) {
+      vertices = casco.v;
+      tolerancia = casco.tol;
+    }
   }
 
   /* El recorrido vuelve al principio, así que el último vértice puede repetir

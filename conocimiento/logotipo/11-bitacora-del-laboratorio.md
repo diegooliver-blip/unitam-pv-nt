@@ -320,3 +320,29 @@ catálogo sin margen —un degradado o un cambio de brillo cruza la frontera—,
 HILO con histéresis en el catálogo (un tono toma el hilo de un vecino ya elegido si su ΔE00 a ese hilo excede la del más
 cercano en < δ), calibrando δ en el banco. No se tocó el banco ni la lógica (sin v13). Estabilidad antes = después:
 01 0/20 · 02 4/20 · 03 0/20 · 04 4/20 · 05 6/20 · 06 0/20 (total de referencia 19/140 = 13.6 %).
+
+## 2026-10-05 · Contorno al ERP conservador (cuerdas empujadas afuera) — ACEPTADA; lógica v14
+
+**Dónde se perdía la tinta:** en `contornoDe`, no en `segmentosDe`/`xmlDeContorno` (éstos son identidad + redondeo
+a enteros). Las cuerdas de Douglas-Peucker cortan lo que hay entre los vértices que sobreviven: en sintéticos, la
+estrella de 16 puntas con sólo DP encerraba 89.6 % (4 vért.), las antenas 92.9 %, la estrella de 8 94.1 %. Además el
+borde crudo —vértices en coordenadas de píxel, muestreo al centro— ya deja fuera medio píxel de cada orilla
+(93.6–99.1 %), que en trazos de 1–3 px es mucho.
+
+**Cambio:** `cuerdasAfuera` empuja cada cuerda sobre su normal exterior hasta dejar dentro las cuatro esquinas de cada
+píxel del tramo + `HOLGURA_DEL_REDONDEO` = 0.5; vértice = cruce de cuerdas vecinas (chaflán si se aleja > 8× el
+empuje); ningún vértice sale de la caja del borde (sin ese tope, 04 bajó a IoU de caja 0.922: el cruce en una punta
+aguda se iba afuera). Tolerancia ×1.25 (con ×2 la estrella de 12 brincaba a la caja de 4 vért.). Si la silueta no
+cabe en 30 vértices se manda la envolvente cuando deja menos borde afuera. Tope: `MAX_VERTICES` = 30, decisión
+nuestra; el real es `spu_LimitePuntosManualMed_Sel` (`ManualMedidasRepository.cs:196-207`), PENDIENTE.
+
+**Números** (`reglas-contorno-al-erp-puntas.ts`, nueva; encierra / vértices / área ÷ envolvente):
+estrella 8: 99.98 % / 8 / 0.999 · estrella 12: 99.98 % / 12 / 1.001 · estrella 16: 99.99 % / 16 / 1.001 ·
+antenas: 99.91 % / 28 / 0.303 · redonda: 99.90 % / 24 / 1.006 · varias figuras: 98.18 % / 8 / 0.992.
+Lo que falta al 100 % es el medio píxel de la orilla de la caja: la caja es la medida declarada y no se agranda.
+
+**Eval del limpio (f)**, antes → después (vértices, IoU caja, encierra): 01 12/0.990/99.7 → 12/0.990/99.8 ·
+02 23/0.997/99.9 → 24/0.997/99.9 · 03 7/0.995/99.9 → 7/0.995/100.0 · **04 12/0.991/96.7 MAL → 19/0.994/100.0 ok** ·
+05 23/0.996/99.7 → 23/0.996/100.0 · 06 30/0.992/99.3 → 30/0.992/99.9 · **07 23/0.991/97.7 MAL → 17/0.998/100.0 ok**.
+Rojos de la eval 11 → 9 (los que quedan son a/b/c/d, otras etapas). `reglas-logo-trazo`, `reglas-logo-compilador`,
+`reglas-alta-nt` y `reglas-logica-de-fotos` en verde (las cajas exactas de las máscaras chicas no cambian).
