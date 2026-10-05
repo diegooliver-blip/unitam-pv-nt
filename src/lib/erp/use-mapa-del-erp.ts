@@ -17,6 +17,13 @@ import {
   type VistaConPosiciones,
 } from "./posiciones-del-erp";
 import type { PosicionDelMapa } from "@/lib/mapa-de-posiciones";
+import {
+  LOGO_POR_OMISION,
+  medidasDeLaPrenda,
+  parametrosDePosiciones,
+  parametrosDeVistas,
+  type LogoDelPedido,
+} from "./restricciones-posiciones";
 
 /* EL MAPA DE «¿DÓNDE VA?» CON EL ERP (v42) · el gancho de la pantalla.
  *
@@ -35,6 +42,9 @@ export function useMapaDelErp(
   sku: string,
   copia: PosicionDelMapa[],
   talla?: string | null,
+  /** El logotipo del pedido: decide girado / 3D / tipo de logo de los SP
+   *  (restricciones-posiciones.ts). Sin él, bordado plano sin girar. */
+  logo: LogoDelPedido = LOGO_POR_OMISION,
 ): {
   filas: PosicionDelMapa[];
   origen: OrigenDelMapa;
@@ -42,12 +52,20 @@ export function useMapaDelErp(
 } {
   const tipo = useTipoPrendaDelErp(sku).r?.datos ?? null;
   const vistas: VistaDelErp[] =
-    useVistasDelErp(tipo ? { clase: tipo.clase, idTipoPrenda: tipo.idTipoPrenda } : null).r
-      ?.datos ?? [];
+    useVistasDelErp(
+      tipo
+        ? { clase: tipo.clase, idTipoPrenda: tipo.idTipoPrenda, ...parametrosDeVistas(logo) }
+        : null,
+    ).r?.datos ?? [];
   const consulta = (i: number): ConsultaDePosiciones | null => {
     const v = vistas[i];
     return tipo && v
-      ? { vista: v.archivo, clase: tipo.clase, idTipoPrenda: tipo.idTipoPrenda }
+      ? {
+          vista: v.archivo,
+          clase: tipo.clase,
+          idTipoPrenda: tipo.idTipoPrenda,
+          ...parametrosDePosiciones(logo),
+        }
       : null;
   };
   /* «Las 5 más usadas»: el grid de «agregar posiciones» de la clase. */
@@ -73,7 +91,14 @@ export function useMapaDelErp(
       conDatos.push({ vista: v, datos: r.datos });
       procedencias.push(r);
     }
-    const medidas = conDatos.flatMap((v) => v.datos.medidas);
+    /* Las medidas del SP traen TODA la clase: solo las de este tipo de prenda,
+     * activas y del mismo giro (restricciones-posiciones.ts). */
+    const medidas = medidasDeLaPrenda(
+      conDatos.flatMap((v) => v.datos.medidas),
+      tipo?.idTipoPrenda,
+      logo.girado,
+    );
+    for (const v of conDatos) v.datos = { ...v.datos, medidas };
     const medidaDe = (clave: string) => medidaDelErp(medidas, clave, talla);
     if (!conDatos.some((v) => v.datos.regiones.length > 0))
       return { filas: copia, origen: null, medidaDe };
@@ -85,5 +110,16 @@ export function useMapaDelErp(
     const criterio = agregadas ? porMasUsadas(agregadosPorClave(agregadas)) : undefined;
     return { filas: filasDelErp(copia, conDatos, talla, criterio).filas, origen, medidaDe };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [copia, talla, agregadas, r0, r1, r2, r3, vistas.map((v) => v.archivo).join("|")]);
+  }, [
+    copia,
+    talla,
+    agregadas,
+    tipo?.idTipoPrenda,
+    logo.girado,
+    r0,
+    r1,
+    r2,
+    r3,
+    vistas.map((v) => v.archivo).join("|"),
+  ]);
 }
