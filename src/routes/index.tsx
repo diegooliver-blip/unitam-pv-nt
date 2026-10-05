@@ -21,6 +21,7 @@ import { ConfirmarAccion } from "@/components/ConfirmarAccion";
 import { Escena, HiloDelPedido, TelaViva, type PasoDelHilo } from "@/components/tela";
 import { useDireccion } from "@/components/tela/useDireccion";
 import { AvisoDelErp } from "@/components/AvisoDelErp";
+import { AtencionEnElPie } from "@/components/AtencionDeLaTablet";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -353,15 +354,11 @@ function Flujo() {
             IVA {(totales.tasaIva * 100).toFixed(0)} % · lista {encabezado.lista}
           </span>
           <span>Serie {suc?.serie}</span>
-          {/* Los avisos de la tablet viven UNA vez, aquí, no en cada pantalla. */}
-          {encabezado.sucursal === "PRUEBAS" && (
-            <span className="armazon__pie-aviso">Sucursal PRUEBAS · sin confirmar</span>
-          )}
-          {!encabezado.agente.trim() && (
-            <span className="armazon__pie-aviso">Quién atiende · sin capturar</span>
-          )}
           <AvisoDelErp />
-          <span>Captura: USUARIO DE PRUEBAS</span>
+          {/* Los avisos de la tablet viven UNA vez, aquí, no en cada pantalla,
+           * y se corrigen aquí mismo: sucursal y quién atiende abren su
+           * selector (auditoría UX, punto 2). */}
+          <AtencionEnElPie />
         </footer>
       </div>
     </ProveedorAtras>

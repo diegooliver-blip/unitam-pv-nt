@@ -29,11 +29,7 @@ import { faltaExistencia, sinVerificar, sucursalEsLibre } from "@/lib/existencia
 import { faltaParaCotizar, faltaParaPedido, PROSPECTO_VACIO } from "@/lib/cotizacion";
 import { folioSugerido } from "@/lib/pedido-erp";
 import { esMostrador } from "@/lib/sat";
-import {
-  bloqueosParaLevantar,
-  hayBordado as hayBordadoEnPedido,
-  revisarCierre,
-} from "@/lib/cierre";
+import { bloqueosConPaso, hayBordado as hayBordadoEnPedido } from "@/lib/cierre";
 import { bordadosImposibles, falta3D } from "@/lib/limites-logo";
 import { AVISO_CORTE_EN_POSICION, tallasConCorteEnConflicto } from "@/lib/manga-del-renglon";
 import { logotiposSinPrecio } from "@/lib/cotizacion-vida";
@@ -46,7 +42,7 @@ import { PartidaDigitalizaciones } from "./cierre/PartidaDigitalizaciones";
 import { ResumenCostos } from "./cierre/ResumenCostos";
 import { SeccionCobro } from "./cierre/SeccionCobro";
 import { SeccionFirma } from "./cierre/SeccionFirma";
-import { BarraCierre } from "./cierre/BarraCierre";
+import { BarraCierre, PuntoQueFalta } from "./cierre/BarraCierre";
 import { InterruptorTodasLasFamilias } from "./cierre/InterruptorTodasLasFamilias";
 import "./cierre/cierre-tela.css";
 
@@ -156,7 +152,7 @@ export function Paso4Cerrar({
    * Antes eran diez condiciones dentro del `disabled` del botón, y el
    * checklist calculaba lo mismo por su lado: dos verdades del cierre que
    * podían desmentirse entre sí. Ahora la lista es una sola. */
-  const impedimentos = bloqueosParaLevantar({
+  const impedimentos = bloqueosConPaso({
     encabezado: e,
     partidas,
     totales: t,
@@ -167,14 +163,6 @@ export function Paso4Cerrar({
     pagos,
     aCobrar: aCobrarHoy,
   });
-
-  /* QUIÉN ATIENDE. Es un aviso de cierre.ts que solo se leía en la ficha del
-   * costado, y en el iPad esa ficha ya no se pinta (auditoría C6). Se trae el
-   * mismo punto, con su mismo texto, al cuerpo del cierre. */
-  const avisoAgente =
-    revisarCierre(e, partidas, t, entrega, firma, opciones.incluirLogo, pagos).find(
-      (x) => x.id === "agente" && x.estado === "avisa",
-    ) ?? null;
 
   /* LOS MONTOS SE MUESTRAN FIJOS (auditoría C10). Antes contaban hacia su
    * valor; en mostrador eso es una cifra que baila mientras el cliente la
@@ -471,6 +459,7 @@ export function Paso4Cerrar({
               >
                 <span className="cierre-tela__ojal" aria-hidden="true" />
                 {p.nombre}
+                <PuntoQueFalta paso={p.id} impedimentos={impedimentos} />
               </button>
             </li>
           ))}
@@ -545,11 +534,6 @@ export function Paso4Cerrar({
            * pasa al cobro para no perderse. */}
           {vivo.id === "cobro" && (
             <div className="cierre-tela__cuerpo cierre-tela__lista">
-              {avisoAgente && (
-                <p role="status" className="cierre-tela__aviso">
-                  <span className="font-bold">{avisoAgente.titulo}.</span> {avisoAgente.detalle}
-                </p>
-              )}
               <SeccionCobro cobro={cobro} />
             </div>
           )}

@@ -135,22 +135,17 @@ export function revisarCierre(
    * factura sin agente (UscVentaMostrador.cs:699). Un pedido sin agente se ve
    * terminado en la tablet y lo rechazan al llegar.
    *
-   * AVISA, NO BLOQUEA todavia: alla es rechazo duro, pero convertirlo en
-   * bloqueo aqui deja de levantar pedidos hasta que alguien escriba su nombre,
-   * y eso es decision de producto. Cambiar "avisa" por "bloquea" es lo unico
-   * que hace falta el dia que se decida.
-   *
-   * Y EL TEXTO DICE ESO MISMO (auditoria B3). Decía «el sistema no lo acepta
-   * sin vendedor» junto a un botón que sí lo aceptaba: o mentía el aviso o
-   * mentía el botón. Lo que pasa es que aquí se levanta y allá se rechaza. */
+   * BLOQUEA (auditoría UX 2026-10-05, punto 1). Antes avisaba y el botón
+   * seguía encendido: el error llegaba al final, en el ERP. Ahora se puede
+   * capturar desde la bienvenida y desde el pie en cualquier pantalla
+   * (`AtencionDeLaTablet.tsx`), así que no hay camino en que falte sin poder
+   * corregirse en un toque. */
   const conAgente = encabezado.agente.trim().length > 0;
   puntos.push({
     id: "agente",
     titulo: "Quién atiende",
-    estado: conAgente ? "listo" : "avisa",
-    detalle: conAgente
-      ? encabezado.agente
-      : "Falta decir quién está levantando el pedido. Aquí se puede levantar, pero el ERP lo rechaza al llegar sin vendedor.",
+    estado: conAgente ? "listo" : "bloquea",
+    detalle: conAgente ? encabezado.agente : MOTIVO_SIN_AGENTE,
     paso: 0,
   });
 
@@ -359,6 +354,23 @@ export function avance(puntos: PuntoDeCierre[]): number {
 
 /* ── Lo que impide levantar el pedido ───────────────────────────────────── */
 
+/** El texto único de «falta quién atiende»: lo usan el checklist, el bloqueo
+ *  del botón y el punto ámbar de la etiqueta CLIENTE. */
+export const MOTIVO_SIN_AGENTE =
+  "Falta decir quién atiende: el ERP rechaza un pedido sin vendedor.";
+
+/** La etiqueta que resuelve cada motivo. «cliente» vive en el hilo; las otras
+ *  tres son los sub-pasos del cierre. */
+export type PasoQueResuelve = "cliente" | "pedido" | "cobro" | "firma";
+
+export type BloqueoConPaso = { paso: PasoQueResuelve; que: string };
+
+/** Lo que falta en la etiqueta CLIENTE del hilo. Solo lee el encabezado, para
+ *  que el hilo lo marque desde cualquier pantalla, no solo en el cierre. */
+export function faltaEnCliente(encabezado: Pick<Encabezado, "agente">): string[] {
+  return encabezado.agente.trim() ? [] : [MOTIVO_SIN_AGENTE];
+}
+
 /** Qué necesita saber la regla de cierre. Nada de esto se calcula en pantalla. */
 export type ContextoDeLevantar = {
   encabezado: Encabezado;
@@ -388,23 +400,30 @@ export type ContextoDeLevantar = {
  * Devuelve los motivos, no un booleano, porque la pantalla tiene que poder
  * decir QUÉ falta. Vacío = se puede levantar.
  */
-export function bloqueosParaLevantar(c: ContextoDeLevantar): string[] {
-  const motivos: string[] = [];
+export function bloqueosConPaso(c: ContextoDeLevantar): BloqueoConPaso[] {
+  const out: BloqueoConPaso[] = [];
+  /* Cada motivo nace con el paso que lo resuelve: la pantalla lo marca como
+   * punto ámbar en esa etiqueta (cliente en el hilo; pedido, cobro y firma en
+   * el cierre) en vez de juntarlos en una lista al final. */
+  const falta = (paso: PasoQueResuelve, que: string) => out.push({ paso, que });
 
-  if (c.partidas.length === 0) motivos.push("El pedido está vacío.");
+  /* UscVentaMostrador.cs:699 · sin agente el ERP rechaza el pedido. */
+  if (!c.encabezado.agente.trim()) falta("cliente", MOTIVO_SIN_AGENTE);
+
+  if (c.partidas.length === 0) falta("pedido", "El pedido está vacío.");
 
   /* Un pedido con bordado necesita firma; uno sin bordado no tiene diseño que
    * aprobar, y pedirla sería un trámite inventado. */
   const conBordado = hayBordado(c.partidas, c.incluirLogo);
-  if (conBordado && !c.firma) motivos.push("Falta la firma de aprobación del bordado.");
+  if (conBordado && !c.firma) falta("firma", "Falta la firma de aprobación del bordado.");
   /* UN TRAZO SIN EVIDENCIA PRUEBA QUE ALGUIEN FIRMÓ, NO QUÉ FIRMÓ. La
    * evidencia se arma ANTES del trazo (captura + hashes); si falló o se cayó,
    * el pedido saldría con una firma que no se puede cotejar contra nada. */
   if (conBordado && c.firma && c.evidencia === null)
-    motivos.push("Falta la evidencia de la firma: vuelve a firmar para que quede registrada.");
+    falta("firma", "Falta la evidencia de la firma: vuelve a firmar para que quede registrada.");
   /* Tap 4 · cada bordado se genera y se ve antes de firmarse. */
   if (conBordado && bordadosSinGenerar(c.partidas) > 0)
-    motivos.push("Hay un bordado sin generar: el cliente todavía no lo ha visto.");
+    falta("firma", "Hay un bordado sin generar: el cliente todavía no lo ha visto.");
 
   /* R24 · Sin la línea de digitalización el pedido no recibe seguimiento. */
   const servicios = serviciosDe(c.partidas);
@@ -414,26 +433,28 @@ export function bloqueosParaLevantar(c: ContextoDeLevantar): string[] {
       servicios.map((x) => x.detalle),
     ).length > 0
   )
-    motivos.push("Falta la línea de digitalización de algún logotipo.");
+    falta("pedido", "Falta la línea de digitalización de algún logotipo.");
 
   /* R1 y R2 · Existencia, traducidas de ValidarInventario.cs. */
   if (faltaExistencia(c.partidas, sucursalEsLibre(c.encabezado.sucursal)).length > 0)
-    motivos.push("Hay piezas sin existencia confirmada.");
+    falta("pedido", "Hay piezas sin existencia confirmada.");
 
   /* Si no es entrega local, el domicilio va completo o el pedido no sale. */
-  if (faltaDomicilio(c.entrega).length > 0) motivos.push("El domicilio de envío está incompleto.");
+  if (faltaDomicilio(c.entrega).length > 0)
+    falta("pedido", "El domicilio de envío está incompleto.");
 
   /* Prendas que no aceptan bordado y mínimo de piezas del 3D. */
   if (bordadosImposibles(c.partidas).length > 0)
-    motivos.push("Hay bordado pedido en una prenda que no lo acepta.");
-  if (falta3D(c.partidas).length > 0) motivos.push("El bordado 3D no llega al mínimo de piezas.");
+    falta("pedido", "Hay bordado pedido en una prenda que no lo acepta.");
+  if (falta3D(c.partidas).length > 0)
+    falta("pedido", "El bordado 3D no llega al mínimo de piezas.");
 
   /* Nada se regala: ni una prenda sin precio en la lista, ni un logotipo sin
    * cotizar. */
   if (logotiposSinPrecio(c.partidas).length > 0)
-    motivos.push("Hay un logotipo cuya variante no está cotizada.");
+    falta("pedido", "Hay un logotipo cuya variante no está cotizada.");
   if (c.partidas.some((p) => p.renglones.some((r) => r.cantidad > 0 && r.precio <= 0)))
-    motivos.push("Hay piezas sin precio en la lista elegida.");
+    falta("pedido", "Hay piezas sin precio en la lista elegida.");
 
   /* 7-C · LO QUE UNA EDICIÓN DEJÓ INVÁLIDO EN UNA LÍNEA. El carrito y el
    * desglose marcan la línea con su motivo (`problemasDeLaPartida`); aquí solo
@@ -441,11 +462,11 @@ export function bloqueosParaLevantar(c: ContextoDeLevantar): string[] {
    * arriba (o en el cobro): no se repiten. */
   const problemas = c.partidas.flatMap((p) => problemasDeLaPartida(p));
   if (problemas.some((x) => x.tipo === "corte"))
-    motivos.push("Hay un corte de manga en una prenda que no lo admite.");
+    falta("pedido", "Hay un corte de manga en una prenda que no lo admite.");
   if (problemas.some((x) => x.tipo === "talla"))
-    motivos.push("Hay una talla que no existe en el modelo elegido.");
+    falta("pedido", "Hay una talla que no existe en el modelo elegido.");
   if (c.partidas.length > 0 && problemas.some((x) => x.tipo === "sin-piezas"))
-    motivos.push("Hay una prenda sin piezas en el pedido.");
+    falta("pedido", "Hay una prenda sin piezas en el pedido.");
 
   /* R26 · Cobro: umbral de anticipo, forma de pago y lo que exige el SAT si
    * se va a facturar. */
@@ -461,17 +482,18 @@ export function bloqueosParaLevantar(c: ContextoDeLevantar): string[] {
     regimenFiscal: c.encabezado.regimenFiscal,
     facturar,
   });
-  if (cobroBloqueado(faltaCobro))
-    motivos.push(...faltaCobro.filter((f) => f.bloquea).map((f) => f.que));
-  /* APARTADO EN CERO: NUNCA SE LEVANTA. `UscPedidosEdit.cs:1474-1479` —
-   * uiMontoApartado <= 0 → "El monto del apartado debe ser mayor que cero",
-   * ok = false, sin excepción por total. `faltaParaCobrar` no dice nada cuando
-   * `aCobrar` es 0 (no hay qué cubrir), así que un pedido de $0.00 —o uno cuyo
-   * mínimo saliera en 0— se colaba hasta la base y el CHECK `apartado > 0`
-   * de `pv_pedidos` lo convertía en INTERNO. Se rechaza aquí, con el texto
-   * del ERP, para que el servidor conteste BLOQUEADO antes de tocar la base. */
-  else if (c.partidas.length > 0 && totalPagado(c.pagos) <= 0)
-    motivos.push("El monto del apartado debe ser mayor que cero.");
+  if (cobroBloqueado(faltaCobro)) {
+    for (const f of faltaCobro) if (f.bloquea) falta("cobro", f.que);
+  } else if (c.partidas.length > 0 && totalPagado(c.pagos) <= 0) {
+    /* APARTADO EN CERO: NUNCA SE LEVANTA. `UscPedidosEdit.cs:1474-1479` —
+     * uiMontoApartado <= 0 → "El monto del apartado debe ser mayor que cero",
+     * ok = false, sin excepción por total. `faltaParaCobrar` no dice nada cuando
+     * `aCobrar` es 0 (no hay qué cubrir), así que un pedido de $0.00 —o uno cuyo
+     * mínimo saliera en 0— se colaba hasta la base y el CHECK `apartado > 0`
+     * de `pv_pedidos` lo convertía en INTERNO. Se rechaza aquí, con el texto
+     * del ERP, para que el servidor conteste BLOQUEADO antes de tocar la base. */
+    falta("cobro", "El monto del apartado debe ser mayor que cero.");
+  }
 
   /* El apartado no pasa del total. `UscPedidosEdit.cs:1500-1504` —
    * apartado > decimal.Round(Total, 2) → "El apartado no puede exceder el
@@ -479,9 +501,14 @@ export function bloqueosParaLevantar(c: ContextoDeLevantar): string[] {
    * cambio y los demás medios no admiten cobrar de más, `pago.ts`), pero el
    * servidor recibe los importes de la red y no de ese botón. */
   if (c.totales.total > 0 && totalPagado(c.pagos) > redondear(c.totales.total) + 0.005)
-    motivos.push("El apartado no puede exceder el monto total del pedido.");
+    falta("cobro", "El apartado no puede exceder el monto total del pedido.");
 
-  return motivos;
+  return out;
+}
+
+/** Los mismos motivos, sin el paso: lo que apaga el botón «Levantar el pedido». */
+export function bloqueosParaLevantar(c: ContextoDeLevantar): string[] {
+  return bloqueosConPaso(c).map((b) => b.que);
 }
 
 /** Atajo legible para el `disabled` del botón. */
