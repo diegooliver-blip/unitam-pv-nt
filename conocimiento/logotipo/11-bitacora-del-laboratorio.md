@@ -534,3 +534,30 @@ producto de cuál de las dos respuestas se quiere.
 | 03–07 | sin cambio | idénticos línea por línea; 06 conserva su hilo claro 22.7 % |
 
 `reglas-vector-contraformas.ts` y `reglas-vector-marco-con-poca-tinta.ts` en verde. (d) de 02 pasa a MAL por honestidad: el tercer hilo de antes era el gris de la etiqueta; faltan verde claro (hoja, se funde con el verde) y amarillo (el lema, que quita `sinHalo`). **Pendiente:** el lema (sinHalo) es el siguiente mecanismo de 02; y el sintético «sobre-empaque» en `reglas-vector-contraformas.ts` NO se escribió (el tope de 30 min se fue en el diagnóstico): v17 está calibrada sólo en la foto 02, que es validación. Antes de dar v17 por buena hay que escribir ese sintético.
+
+
+## 2026-10-05 — v17 RECHAZADA: el sintético «sobre-empaque» no la deja entrar
+
+**Por qué se revisó.** v17 (`sinEmpaquePegadoAlMarco`) se calibró sólo con 02, que es validación. Se escribió `evals/datos/reglas-vector-sobre-empaque.ts`: 8 empaques generados (placa blanca con texto + hoja + punto, que SÍ son logotipo; empaque de color con arruga y ruido; 3–5 brillos blancos de orilla a orilla de 2–6 px; un brillo que muere en la placa; etiqueta oscura con texto blanco en una orilla; tallo de 2–8 px de la placa a la etiqueta; varían color, placa y posición) y 6 controles (K1 banda a sangre, K2 aro cortado por la foto, K3 renglón de orilla a orilla, K4 placa sobre empaque limpio, K5 insignia con marco a sangre, K6 renglón alto de orilla a orilla). Ruta real: `separarDelFondoRobusto` → `sinHalo` → `sinRayaDeLaOrilla` → regla. Se pide en empaques IoU ≥ 0.95 y ≤ 0.5 % de tinta fuera de la caja verdadera; en controles, 0 px cambiados.
+
+**Con las constantes de v17 (0.05 / 0.02 / 0.25)** — sin regla → con regla:
+
+| escena | marco tocado | IoU | tinta fuera |
+|---|---|---|---|
+| E1 verde, etiqueta abajo | 10.5 % | 0.828 → 0.995 | 16.5 → 0.1 % |
+| E2 rojo, etiqueta derecha, brillo 3 | 3.6 % | 0.833 → 0.833 | 15.5 → 15.5 % (no dispara) |
+| E3 azul, etiqueta en esquina | 13.8 % | 0.812 → 0.991 | 17.6 → 0.2 % |
+| E4 naranja, placa a la izq. | 10.3 % | 0.777 → 0.975 | 20.3 → 0.3 % |
+| E5 morado, 5 brillos, tallo 8 | 11.4 % | 0.726 → 0.900 | 22.6 → 4.7 % |
+| E6 verde oscuro, placa grande | 10.5 % | 0.825 → 0.825 | 16.7 → 16.7 % |
+| E7 café, etiqueta derecha, brillo 2 | 3.3 % | 0.849 → 0.849 | 13.7 → 13.7 % (no dispara) |
+| E8 turquesa, placa chica | 11.0 % | 0.703 → 0.989 | 29.1 → 0.5 % |
+| K1, K2, K4, K5 | 12 / 27 / 0 / 0 % | sin cambio | — |
+| **K3 renglón a la orilla** | 8.7 % | **1.000 → 0.903 (6 026 px)** | borra las letras de las puntas |
+| **K6 renglón alto a la orilla** | 11.6 % | **1.000 → 0.870 (8 560 px)** | ídem |
+
+4/8 empaques pasan y **rompe 2 de 6 controles**: lo que toca el marco lejos de la figura mayor se borra aunque sea texto del logotipo. (K5 sale IoU 0.194 con y sin regla: falla previa de la separación en un marco a sangre, no de esta regla.)
+
+**Barrido** (`SOBRE_EMPAQUE_BARRIDO=1`; marco 0.02–0.15 × radio 0.005–0.04 × núcleo 0.05–0.5, 96 combinaciones): ninguna da 0 fallas. Los 6 controles sólo quedan intactos con radio 0.04, que también disuelve las letras y deja la regla sin efecto (7 fallas). Con marco 0.1, K3 se salva por 1.3 pp (8.7 % contra 10 %) pero K6 (11.6 %) cae: el umbral separa por tamaño de letra, no por mecanismo. El núcleo no cambia nada en ningún punto. Con marco 0.15 no dispara en ningún sintético. Dos mecanismos que ninguna constante alcanza: (1) E2/E7 tocan 3.3–3.6 % (etiqueta en un lado, brillos finos), debajo de cualquier umbral que no dispare en K3; (2) en E5/E6 el empaque ENCERRADO entre dos brillos y la placa queda como tinta gruesa pegada a la placa (la inundación no entra; la apertura no lo corta) — el mismo mecanismo que la franja oscura de 02.
+
+**Decisión.** RECHAZADA. Se quita del pipeline (`pipeline-logotipo.ts`), la versión vuelve a v16 y el documento 10 a su estado anterior; la función queda en `contraformas.ts` marcada RECHAZADA y sin llamarse (con un parámetro `ajuste` sólo para el barrido), para que la eval reproduzca el rechazo; la eval sale 0 y dice ROJO mientras siga rechazada. 7 fotos (`ENTRENAMIENTO_VARIACIONES=0`), con regla → sin regla: 02 (a) −45,−24,−7,+112 → −51,−65,−51,+112; (b) 0.0 % → 6.8 % (MAL); (c) ok → ok; (d) 2 hilos MAL → 3 hilos ok (el tercero es el gris de la etiqueta); 01 y 03–07 idénticas. `reglas-vector-contraformas.ts`, `reglas-vector-marco-con-poca-tinta.ts` y `reglas-logica-de-fotos.ts` en verde. `_diag02.ts` era temporal y se borró. **Siguiente:** la señal tiene que ser de mecanismo, no de cuánto marco se toca: lo que toca el marco y es del color de una pieza que no lo toca es logotipo (K3/K6); lo encerrado por brillos se reconoce por su color parecido al marco dominante (E5/E6 y la franja de 02).
