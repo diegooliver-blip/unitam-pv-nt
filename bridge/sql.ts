@@ -110,6 +110,21 @@ export interface Ejecutor {
 }
 
 export class ErrorDeRed extends Error {}
+/** El SP pasó su tiempo máximo (`TIMEOUT_POR_SP`). Es «de red» para el
+ *  servicio (sirve snapshot) pero NO se reintenta: repetir una consulta lenta
+ *  solo triplica la carga sobre el ERP. */
+export class ErrorDeTiempoDeSp extends ErrorDeRed {}
+
+/** Tiempo máximo por SP (ms). Medidos en vivo el 2026-10-05: ConsultaArticulo
+ *  cruza 4 veces IV00102 y Spu_RegionesPrendaPosic_Sel devuelve ~13 600 filas
+ *  en la camisa 13; los catálogos chicos contestan en < 1 s. */
+export const TIMEOUT_POR_SP: Record<string, number> = {
+  spu_ConsultaArticulo: 45_000,
+  Spu_RegionesPrendaPosic_Sel: 45_000,
+  spu_Posiciones_Grd: 30_000,
+  spu_Productos_Pedidos_Grd: 30_000,
+};
+export const TIMEOUT_SP_POR_OMISION = 15_000;
 export class ErrorDeGuarda extends Error {}
 export class ErrorDeParametro extends Error {}
 
@@ -170,7 +185,8 @@ export class EjecutorSql implements Ejecutor {
         user: c.user,
         password: c.password,
         connectionTimeout: 15_000,
-        requestTimeout: 30_000,
+        // El tope real lo pone TIMEOUT_POR_SP por consulta (con cancel()).
+        requestTimeout: 60_000,
         pool: { max: 5, min: 0, idleTimeoutMillis: 30_000 },
         options: {
           encrypt: c.encrypt,
@@ -207,13 +223,14 @@ export class EjecutorSql implements Ejecutor {
         return await fn(await this.conectar());
       } catch (e) {
         ultimo = e;
-        if (!esDeRed(e)) break;
+        if (!esDeRed(e) || e instanceof ErrorDeTiempoDeSp) break;
         this.pool = null;
         if (intento < 2) await esperar(300 * 3 ** intento);
       }
     }
     const msg = sanearMensaje(ultimo instanceof Error ? ultimo.message : String(ultimo), this.cfg);
     console.error(`[erp] ${etiqueta} falló: ${msg}`);
+    if (ultimo instanceof ErrorDeTiempoDeSp) throw ultimo;
     if (esDeRed(ultimo)) throw new ErrorDeRed(msg);
     throw new Error(msg);
   }
@@ -252,8 +269,20 @@ export class EjecutorSql implements Ejecutor {
         else if (par.tipo === "xml") req.input(par.nombre, sql.Xml, v);
         else req.input(par.nombre, sql.VarChar(par.largo), v);
       }
-      const r = await req.execute(sp);
-      return r.recordsets as unknown as Fila[][];
+      const tope = TIMEOUT_POR_SP[sp] ?? TIMEOUT_SP_POR_OMISION;
+      let reloj: ReturnType<typeof setTimeout> | undefined;
+      const corte = new Promise<never>((_, rechazar) => {
+        reloj = setTimeout(() => {
+          req.cancel();
+          rechazar(new ErrorDeTiempoDeSp(`${sp} pasó ${tope} ms`));
+        }, tope);
+      });
+      try {
+        const r = await Promise.race([req.execute(sp), corte]);
+        return r.recordsets as unknown as Fila[][];
+      } finally {
+        clearTimeout(reloj);
+      }
     });
     // Log: nombre, tiempo y filas. Nunca valores de parámetros ni de columnas.
     console.log(

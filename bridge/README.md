@@ -70,3 +70,74 @@ el último snapshot con el encabezado `X-Erp-Aviso`; sin snapshot, 503 «ERP no 
   del SP. Detalle: `docs/erp/mapa-erp.md`, «R12».
 - No aplica reglas de la plataforma (p. ej. overol sin corte de manga): manda lo que dice
   el ERP y la plataforma decide.
+
+## v44 · Puente robusto: resiliencia, frescura y operación del piloto
+
+### Inventario (endpoint → SP → contrato Zod)
+
+| Endpoint | SP | Contrato | Snapshot en disco | TTL bridge | `?fresco=1` |
+|---|---|---|---|---|---|
+| `/erp/health` | `SELECT @@VERSION` | `SaludDelErp` (+ `circuito`, `porSp`) | — | — | — |
+| `/erp/clientes?q=` | `spu_pvuClientes_Lkp` | `ClienteDelErp[]` | **nunca** | 1 min | — |
+| `/erp/cliente/:clave` | `spu_pvuClientes_Sel` + `_Lkp` | `FichaClienteDelErp` | **nunca** | 1 min | sí |
+| `/erp/sucursales` | `spu_pvCatSucursal_Lkp` | `SucursalDelErp[]` (`PassOrig` no sale) | sí | 10 min | — |
+| `/erp/productos` | `spu_Productos_Pedidos_Grd` | `ProductoDelErp[]` | sí | 5 min | sí |
+| `/erp/familias` | `spu_FamiliasDisponibles_Grd` | `FamiliaDelErp[]` | sí | 10 min | — |
+| `/erp/articulo/:sku` | `spu_ConsultaArticulo` + `spu_PedidoPartida_Sel` | `ArticuloDelErp` | sí (marcado) | 15 s | sí |
+| `/erp/tipos-prenda`, `/erp/tipo-prenda/:sku` | `Spu_Tipos_Productos_Pedidos_Grd` | `TipoPrendaDelErp[]` / `TipoPrendaDeSku` | sí | 10 min | — |
+| `/erp/vistas` | `Spu_VistasClase_Lkp` | `VistaDelErp[]` | sí | 60 min | — |
+| `/erp/posiciones` (`&talla=CH,XL` opcional) | `Spu_RegionesPrendaPosic_Sel` | `PosicionesDelErp` | sí | 60 min | — |
+| `/erp/posiciones-agregadas` | `spu_Posiciones_Grd` | `PosicionAgregadaDelErp[]` | sí | 60 min | — |
+| `/erp/tamano-logo` | `Spu_SolLogObtieneTamanoLogo` | `TamanoLogoDelErp[]` | sí | 60 min | — |
+
+Todo sale por `respuesta(esquema)` → Zod; lo que no cumple, 502 con el campo.
+
+### Resiliencia (`resiliencia.ts`, `sql.ts`)
+
+- **Reintentos** con espera 300 ms / 900 ms, **solo** en errores de red; nunca en un
+  error de SQL ni en un timeout del SP.
+- **Timeout por SP** (`TIMEOUT_POR_SP`): 45 s ConsultaArticulo y RegionesPrendaPosic,
+  30 s Posiciones_Grd y Productos, 15 s el resto. Al vencer se hace `cancel()`.
+- **Circuito**: 3 fallos de red seguidos lo abren 30 s; mientras, nadie le pega al SQL y
+  se sirve el snapshot (o 503) al instante, con `X-Erp-Aviso`. Luego deja pasar una prueba.
+- **gzip** si el cliente manda `Accept-Encoding: gzip` (respuestas ≥ 1 KB).
+- **Seguridad**: solo GET; preflight de un origen fuera de `ERP_BRIDGE_ORIGENES` → 403;
+  429 si una IP pasa de 240 GET/min; el 404 no repite la ruta; los logs registran
+  `/erp/cliente/:clave` y `/erp/articulo/:sku`, nunca la clave ni la búsqueda.
+
+Medición en vivo (camisa, `idTipoPrenda=13`, vista frente, 13 632 medidas, 33 tallas):
+2 621 373 B sin gzip → **58 243 B con gzip** (−97.8 %); `&talla=CH`: 72 919 B / 5 675 B gzip.
+
+### Frescura en la tablet (`bridge-cliente.ts`)
+
+Existencias/precios (`articulo:`) y productos son volátiles: su copia en memoria vale
+30 s y se vuelven a pedir al abrir la prenda, al volver a la ventana (focus) y, antes de
+cerrar el pedido, `revalidarExistencias` pide `?fresco=1`. La pastilla del pie
+(`AvisoDelErp`) dice «ERP en vivo · hace 12 s», «ERP sin conexión · copia de las 10:42»
+o «ERP sin conexión»; la hora sale del `al` de la respuesta (también en `X-Erp-Al`).
+
+### Operación del piloto
+
+**¿Está vivo?** `curl http://127.0.0.1:8787/erp/health` → `datos.sql` (alcanza el SQL),
+`datos.circuito` (`cerrado` = normal) y `datos.porSp` con llamadas, errores, último
+éxito y p50/p95 de cada SP. No trae parámetros ni datos.
+
+**Arrancarlo solo al iniciar sesión (Windows, con VPN).** La VPN se conecta con la
+sesión del usuario; por eso es una *tarea programada al iniciar sesión*, no un servicio
+de sistema:
+
+```powershell
+$repo = "C:\Users\<usuario>\Documents\UNITAM PRUEBA 2 PV-NT"
+$accion = New-ScheduledTaskAction -Execute "cmd.exe" `
+  -Argument "/c npx tsx bridge\servidor.ts >> bridge\.snapshot\bridge.log 2>&1" `
+  -WorkingDirectory $repo
+$disparo = New-ScheduledTaskTrigger -AtLogOn -User $env:USERNAME
+$disparo.Delay = "PT60S"   # da tiempo a que la VPN conecte
+$ajustes = New-ScheduledTaskSettingsSet -RestartCount 999 `
+  -RestartInterval (New-TimeSpan -Minutes 1) -ExecutionTimeLimit ([TimeSpan]::Zero)
+Register-ScheduledTask -TaskName "UNITAM ERP bridge" -Action $accion -Trigger $disparo -Settings $ajustes
+```
+
+Si la VPN aún no conecta, el bridge arranca igual: contesta con snapshot (circuito
+abierto) y se recupera solo cuando el SQL vuelve. Credenciales: solo en `.env.local`.
+Para detenerlo: `Stop-ScheduledTask "UNITAM ERP bridge"`.

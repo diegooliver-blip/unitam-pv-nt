@@ -1,4 +1,13 @@
-import { crearClienteDelBridge, modeloAgotado } from "@/lib/erp/bridge-cliente";
+import {
+  consultarConCache,
+  crearClienteDelBridge,
+  EDAD_MAXIMA_VOLATIL_MS,
+  esVolatil,
+  haceCuanto,
+  modeloAgotado,
+  textoDelAviso,
+  vaciarCacheDelBridge,
+} from "@/lib/erp/bridge-cliente";
 import { estadoDeTalla } from "@/lib/erp/contrato-bridge";
 import { catalogoVivo } from "@/lib/erp/catalogo-vivo";
 import { listaInicialDelCliente, listasHabilitadas } from "@/lib/erp/listas-del-cliente";
@@ -263,6 +272,56 @@ async function main() {
     "sin ERP la revalidación devuelve null (no verificado)",
     (await revalidarExistencias(partidas, sinErp)) === null,
   );
+
+  /* v44 · frescura: el texto de la pastilla y la política de revalidación. */
+  const t0 = Date.parse("2026-10-05T10:42:00Z");
+  comprobar(
+    "pastilla: «ERP en vivo · hace 12 s»",
+    textoDelAviso({ modo: "vivo", al: "2026-10-05T10:42:00Z" }, t0 + 12_000) ===
+      "ERP en vivo · hace 12 s",
+  );
+  comprobar(
+    "pastilla: edad en minutos",
+    haceCuanto("2026-10-05T10:42:00Z", t0 + 185_000) === "hace 3 min",
+  );
+  comprobar(
+    "pastilla: copia con su hora",
+    (textoDelAviso({ modo: "copia", al: "2026-10-05T10:42:00Z" }) ?? "").startsWith(
+      "ERP sin conexión · copia de las",
+    ),
+  );
+  comprobar(
+    "pastilla: sin ERP no se pinta",
+    textoDelAviso({ modo: "sin-erp" }) === null &&
+      textoDelAviso({ modo: "sin-consultar" }) === null,
+  );
+  comprobar(
+    "volátiles: existencias y productos sí; posiciones no",
+    esVolatil("articulo:ABC") && esVolatil("productos") && !esVolatil("posiciones:x"),
+  );
+  vaciarCacheDelBridge();
+  let pedidas = 0;
+  let reloj = 0;
+  const pedir = () => {
+    pedidas += 1;
+    return Promise.resolve({ datos: 1, origen: "vivo" as const, al: "x", copiaLocal: false });
+  };
+  await consultarConCache("articulo:X", pedir, EDAD_MAXIMA_VOLATIL_MS, () => reloj);
+  reloj = EDAD_MAXIMA_VOLATIL_MS - 1;
+  await consultarConCache("articulo:X", pedir, EDAD_MAXIMA_VOLATIL_MS, () => reloj);
+  comprobar("revalidación: dentro de la edad máxima no se vuelve a pedir", pedidas === 1);
+  reloj = EDAD_MAXIMA_VOLATIL_MS + 1;
+  await consultarConCache("articulo:X", pedir, EDAD_MAXIMA_VOLATIL_MS, () => reloj);
+  comprobar("revalidación: al abrir la prenda con copia vieja, se vuelve a pedir", pedidas === 2);
+  let frescos = 0;
+  await revalidarExistencias(partidas, {
+    activo: true,
+    articulo: (_s: string, fresco?: boolean) => {
+      if (fresco) frescos += 1;
+      return Promise.resolve(null);
+    },
+  });
+  comprobar("cierre: revalidarExistencias pide ?fresco=1", frescos > 0);
 
   console.log(fallas === 0 ? "\nTodo en orden." : `\n${fallas} falla(s).`);
   process.exit(fallas === 0 ? 0 : 1);

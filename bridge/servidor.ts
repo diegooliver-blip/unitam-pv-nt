@@ -1,5 +1,7 @@
 import { createServer, type Server } from "node:http";
 import { pathToFileURL } from "node:url";
+import { gzipSync } from "node:zlib";
+import { LimiteDePeticiones } from "./resiliencia";
 import { cargarEnvLocal, leerConfig, sanearMensaje, type ConfigBridge } from "./config";
 import { crearServicio, type Salida, type Servicio } from "./servicio";
 import { EjecutorSimulado } from "./simulado";
@@ -13,22 +15,37 @@ import { EjecutorSql } from "./sql";
  * Solo GET. Rutas: /erp/health, /erp/clientes?q=, /erp/cliente/:clave, /erp/sucursales,
  * /erp/productos, /erp/familias, /erp/articulo/:sku, /erp/reglas/mangas?sku=, /erp/tipos-prenda,
  * /erp/tipo-prenda/:sku, /erp/vistas?clase=&idTipoPrenda=…, /erp/posiciones?vista=….
- * CORS solo para los orígenes de ERP_BRIDGE_ORIGENES (coma separada).
+ * CORS solo para los orígenes de ERP_BRIDGE_ORIGENES (coma separada); preflight de
+ * otro origen → 403. gzip si el cliente lo acepta. 429 si una IP pasa de
+ * 240 GET/min. `?fresco=1` en articulo, productos y cliente salta la caché.
  * Ver bridge/README.md.
  */
+
+/** Respuestas más chicas que esto no se comprimen (el gzip no paga). */
+const GZIP_DESDE = 1024;
+
+/** La ruta como se registra en el log: sin SKU, sin clave de cliente, sin query. */
+export function rutaParaLog(ruta: string): string {
+  return ruta
+    .replace(/^\/erp\/articulo\/.+$/, "/erp/articulo/:sku")
+    .replace(/^\/erp\/tipo-prenda\/.+$/, "/erp/tipo-prenda/:sku")
+    .replace(/^\/erp\/cliente\/.+$/, "/erp/cliente/:clave");
+}
 
 export function crearServidor(
   servicio: Servicio,
   cfg: Pick<ConfigBridge, "origenes" | "sql">,
+  limite: LimiteDePeticiones = new LimiteDePeticiones(),
 ): Server {
   return createServer(async (req, res) => {
     const origen = req.headers.origin;
-    if (origen && cfg.origenes.includes(origen)) {
+    const origenPermitido = !!origen && cfg.origenes.includes(origen);
+    if (origenPermitido) {
       res.setHeader("Access-Control-Allow-Origin", origen);
       res.setHeader("Vary", "Origin");
       res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
       res.setHeader("Access-Control-Allow-Headers", "Content-Type");
-      res.setHeader("Access-Control-Expose-Headers", "X-Erp-Aviso");
+      res.setHeader("Access-Control-Expose-Headers", "X-Erp-Aviso, X-Erp-Al");
       /* Chrome (Private Network Access): una página pública (https://…vercel.app)
        * que pide a 127.0.0.1 manda antes un preflight con este encabezado; sin
        * la respuesta, el navegador bloquea la llamada. Sólo a orígenes permitidos. */
@@ -36,16 +53,36 @@ export function crearServidor(
         res.setHeader("Access-Control-Allow-Private-Network", "true");
     }
     if (req.method === "OPTIONS") {
-      res.writeHead(204).end();
+      // Preflight de un origen que no está en la lista: 403, no un 204 vacío.
+      res.writeHead(origenPermitido ? 204 : 403).end();
       return;
     }
     const enviar = (s: Salida) => {
       res.setHeader("Content-Type", "application/json; charset=utf-8");
       res.setHeader("Cache-Control", "no-store");
+      res.setHeader("X-Content-Type-Options", "nosniff");
       // Los encabezados HTTP son latin-1: el aviso viaja codificado.
       if (s.aviso) res.setHeader("X-Erp-Aviso", encodeURIComponent(s.aviso));
-      res.writeHead(s.status).end(JSON.stringify(s.cuerpo));
+      const al = (s.cuerpo as { al?: unknown } | null)?.al;
+      if (typeof al === "string") res.setHeader("X-Erp-Al", al);
+      const json = Buffer.from(JSON.stringify(s.cuerpo), "utf8");
+      const aceptaGzip = /\bgzip\b/.test(String(req.headers["accept-encoding"] ?? ""));
+      res.setHeader("Vary", origenPermitido ? "Origin, Accept-Encoding" : "Accept-Encoding");
+      if (aceptaGzip && json.length >= GZIP_DESDE) {
+        res.setHeader("Content-Encoding", "gzip");
+        res.writeHead(s.status).end(gzipSync(json, { level: 6 }));
+      } else res.writeHead(s.status).end(json);
     };
+    const ip = req.socket.remoteAddress ?? "?";
+    if (!limite.permitir(ip)) {
+      res.setHeader("Retry-After", "60");
+      enviar({
+        status: 429,
+        cuerpo: { error: "Demasiadas consultas al bridge; espera un minuto" },
+        aviso: null,
+      });
+      return;
+    }
     /* Única excepción al «solo GET»: la contraseña no viaja en la URL (queda
      * en logs e historial). No escribe en el ERP: sólo lee y compara. */
     if (req.method === "POST" && (req.url ?? "").replace(/\/+$/, "") === "/erp/autorizar-flete") {
@@ -81,6 +118,7 @@ export function crearServidor(
     const inicio = Date.now();
     const url = new URL(req.url ?? "/", "http://bridge");
     const ruta = url.pathname.replace(/\/+$/, "");
+    const fresco = url.searchParams.get("fresco") === "1";
     let salida: Salida;
     try {
       if (ruta === "/erp/health") salida = await servicio.salud();
@@ -90,13 +128,16 @@ export function crearServidor(
           url.searchParams.get("clave") ?? undefined,
         );
       else if (ruta.startsWith("/erp/cliente/"))
-        salida = await servicio.cliente(decodeURIComponent(ruta.slice("/erp/cliente/".length)));
+        salida = await servicio.cliente(
+          decodeURIComponent(ruta.slice("/erp/cliente/".length)),
+          fresco,
+        );
       else if (ruta === "/erp/sucursales") salida = await servicio.sucursales();
-      else if (ruta === "/erp/productos") salida = await servicio.productos();
+      else if (ruta === "/erp/productos") salida = await servicio.productos(fresco);
       else if (ruta.startsWith("/erp/articulo/"))
         salida = await servicio.articulo(
           decodeURIComponent(ruta.slice("/erp/articulo/".length)),
-          url.searchParams.get("fresco") === "1",
+          fresco,
         );
       else if (ruta === "/erp/familias") salida = await servicio.familias();
       else if (ruta === "/erp/tipos-prenda") salida = await servicio.tiposPrenda();
@@ -116,16 +157,14 @@ export function crearServidor(
         salida = await servicio.logotiposDelCliente(Object.fromEntries(url.searchParams));
       else if (ruta === "/erp/reglas/mangas")
         salida = await servicio.reglasMangas(url.searchParams.get("sku") ?? "");
-      else salida = { status: 404, cuerpo: { error: `Ruta desconocida: ${ruta}` }, aviso: null };
+      else salida = { status: 404, cuerpo: { error: "Ruta desconocida" }, aviso: null };
     } catch (e) {
       const msg = sanearMensaje(e instanceof Error ? e.message : String(e), cfg.sql);
       console.error(`[bridge] ${ruta}: ${msg}`);
       salida = { status: 500, cuerpo: { error: "Error interno del bridge" }, aviso: null };
     }
     // Log sin parámetros de búsqueda (pueden ser nombres de personas).
-    console.log(
-      `[bridge] GET ${ruta.startsWith("/erp/articulo/") ? "/erp/articulo/:sku" : ruta.startsWith("/erp/tipo-prenda/") ? "/erp/tipo-prenda/:sku" : ruta} ${salida.status} ${Date.now() - inicio} ms`,
-    );
+    console.log(`[bridge] GET ${rutaParaLog(ruta)} ${salida.status} ${Date.now() - inicio} ms`);
     enviar(salida);
   });
 }

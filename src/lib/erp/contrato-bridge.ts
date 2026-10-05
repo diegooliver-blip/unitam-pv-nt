@@ -30,6 +30,25 @@ export const SaludDelErp = z.object({
   desdeSnapshot: z.boolean(),
   revisado: z.string(),
   aviso: z.string().nullable(),
+  /** v44 · estado del circuito: «abierto» = el bridge dejó de pegarle al SQL
+   *  tras fallos de red seguidos y sirve snapshot sin esperar. */
+  circuito: z.enum(["cerrado", "abierto", "medio"]).optional(),
+  /** v44 · por SP: llamadas, errores, último éxito/error (hora y clase, nunca
+   *  el mensaje) y latencia p50/p95. Sin parámetros ni datos. */
+  porSp: z
+    .array(
+      z.object({
+        sp: z.string(),
+        llamadas: z.number().int(),
+        errores: z.number().int(),
+        ultimoExito: z.string().nullable(),
+        ultimoError: z.string().nullable(),
+        ultimaClaseDeError: z.string().nullable(),
+        p50Ms: z.number().nullable(),
+        p95Ms: z.number().nullable(),
+      }),
+    )
+    .optional(),
 });
 export type SaludDelErp = z.infer<typeof SaludDelErp>;
 

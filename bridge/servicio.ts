@@ -48,6 +48,7 @@ import { TamanoLogoDelErp } from "@/lib/erp/contrato-bridge";
 import { adaptarTamanoLogo, adaptarPosicionAgregada } from "./adaptadores";
 import { PosicionAgregadaDelErp, LogotipoDelCliente } from "@/lib/erp/contrato-bridge";
 import { adaptarLogotipos } from "./adaptadores";
+import { Circuito, Metricas, ejecutorResiliente } from "./resiliencia";
 
 /* EL SERVICIO DEL BRIDGE (v41 · 7-A) · un manejador por endpoint.
  *
@@ -101,7 +102,41 @@ export function explicarZod(e: z.ZodError): string {
 }
 
 const MIN = 60_000;
-export const TTL = { catalogo: 10 * MIN, clientes: MIN, articulo: 15_000 } as const;
+/** FRESCURA (v44) · cuánto vive cada tipo en la caché del bridge.
+ *  - existencias/precios (`articulo`): 15 s; `?fresco=1` la salta.
+ *  - productos (altas, descontinuados): 5 min; `?fresco=1` la salta.
+ *  - clientes: 1 min y nunca en disco.
+ *  - catálogos (familias, sucursales, tipos de prenda): 10 min.
+ *  - geometría (vistas, posiciones, tamaños de logo): 60 min; casi no cambia y
+ *    Spu_RegionesPrendaPosic_Sel es la consulta más pesada del bridge. */
+export const TTL = {
+  catalogo: 10 * MIN,
+  productos: 5 * MIN,
+  geometria: 60 * MIN,
+  clientes: MIN,
+  articulo: 15_000,
+} as const;
+
+/** `?talla=M,XL` → solo esas medidas (vacío = todas). */
+export function filtrarTallas(salida: Salida, tallasCrudas: string | undefined): Salida {
+  const tallas = (tallasCrudas ?? "")
+    .split(",")
+    .map((t) => t.trim().toUpperCase())
+    .filter(Boolean);
+  if (!tallas.length || salida.status !== 200) return salida;
+  const c = salida.cuerpo as { datos: PosicionesDelErp };
+  const set = new Set(tallas);
+  return {
+    ...salida,
+    cuerpo: {
+      ...c,
+      datos: {
+        ...c.datos,
+        medidas: c.datos.medidas.filter((m) => set.has(m.talla.trim().toUpperCase())),
+      },
+    },
+  };
+}
 
 const NO_DISPONIBLE = "ERP no disponible (¿VPN conectada?)";
 
@@ -110,12 +145,18 @@ interface Opciones {
   simulado: boolean;
   dirSnapshot: string;
   ahora?: () => Date;
+  /** Inyectables para pruebas; por omisión, umbral 3 y 30 s de enfriamiento. */
+  circuito?: Circuito;
+  metricas?: Metricas;
 }
 
 export function crearServicio(op: Opciones) {
   const ahora = op.ahora ?? (() => new Date());
   const cache = new Map<string, { vence: number; valor: unknown }>();
   const origen = op.simulado ? "simulado" : "vivo";
+  const circuito = op.circuito ?? new Circuito();
+  const metricas = op.metricas ?? new Metricas(ahora);
+  const ejecutor = ejecutorResiliente(op.ejecutor, metricas, circuito);
 
   function rutaSnapshot(clave: string) {
     return join(op.dirSnapshot, `${clave.replace(/[^\w.-]+/g, "_")}.json`);
@@ -146,9 +187,10 @@ export function crearServicio(op: Opciones) {
     conSnapshot: boolean,
     esquema: T,
     obtener: () => Promise<z.input<T>>,
+    fresco = false,
   ): Promise<Salida> {
     const previo = cache.get(clave);
-    if (previo && previo.vence > Date.now())
+    if (!fresco && previo && previo.vence > Date.now())
       return { status: 200, cuerpo: previo.valor, aviso: null };
 
     const sobre = respuesta(esquema);
@@ -193,35 +235,44 @@ export function crearServicio(op: Opciones) {
    * «propuesta cliente» (:661) y cualquier otro valor cae en la rama con Tela y
    * sin PermiteMC (spu_Productos_Pedidos_Grd.sql:62-84). */
   const leerFamilias = async () => {
-    const rs = await op.ejecutor.ejecutar("spu_FamiliasDisponibles_Grd", {});
+    const rs = await ejecutor.ejecutar("spu_FamiliasDisponibles_Grd", {});
     return tablaCon(rs, "ITMCLSCD").map(adaptarFamilia);
   };
 
   const familias = () =>
     servir("familias", TTL.catalogo, true, z.array(FamiliaDelErp), leerFamilias);
 
-  const productos = () =>
-    servir("productos", TTL.catalogo, true, z.array(ProductoDelErp), async () => {
-      const rs = await op.ejecutor.ejecutar("spu_Productos_Pedidos_Grd", { Modulo: 0 });
-      // Los nombres son un extra: si su SP falla, los productos salen igual con
-      // nombreClase null (la pantalla enseña el código), nunca se inventa.
-      const nombres = new Map<string, string>();
-      try {
-        for (const f of await leerFamilias()) if (f.nombre) nombres.set(f.clase, f.nombre);
-      } catch {
-        /* hueco declarado: nombreClase null */
-      }
-      return tablaCon(rs, "SKUaux").map((f) => adaptarProducto(f, nombres));
-    });
+  const productos = (fresco = false) =>
+    servir(
+      "productos",
+      TTL.productos,
+      true,
+      z.array(ProductoDelErp),
+      async () => {
+        const rs = await ejecutor.ejecutar("spu_Productos_Pedidos_Grd", { Modulo: 0 });
+        // Los nombres son un extra: si su SP falla, los productos salen igual con
+        // nombreClase null (la pantalla enseña el código), nunca se inventa.
+        const nombres = new Map<string, string>();
+        try {
+          for (const f of await leerFamilias()) if (f.nombre) nombres.set(f.clase, f.nombre);
+        } catch {
+          /* hueco declarado: nombreClase null */
+        }
+        return tablaCon(rs, "SKUaux").map((f) => adaptarProducto(f, nombres));
+      },
+      fresco,
+    );
 
   const tiposPrenda = () =>
     servir("tipos-prenda", TTL.catalogo, true, z.array(TipoPrendaDelErp), async () => {
-      const rs = await op.ejecutor.ejecutar("Spu_Tipos_Productos_Pedidos_Grd", {});
+      const rs = await ejecutor.ejecutar("Spu_Tipos_Productos_Pedidos_Grd", {});
       return tablaCon(rs, "Id_TipoPrenda").map(adaptarTipoPrenda);
     });
 
   return {
     cache,
+    circuito,
+    metricas,
     /** Expuesto para las pruebas del camino Zod → 502. */
     servir,
 
@@ -230,7 +281,7 @@ export function crearServicio(op: Opciones) {
       let version: string | null = null;
       let aviso: string | null = null;
       try {
-        version = await op.ejecutor.version();
+        version = await ejecutor.version();
       } catch (e) {
         aviso =
           e instanceof ErrorDeRed ? NO_DISPONIBLE : `${NO_DISPONIBLE}: ${(e as Error).message}`;
@@ -245,6 +296,8 @@ export function crearServicio(op: Opciones) {
         desdeSnapshot,
         revisado: ahora().toISOString(),
         aviso: aviso ?? (op.simulado ? "Modo simulado: datos de ejemplo, no del ERP" : null),
+        circuito: circuito.estado(),
+        porSp: metricas.resumen(),
       });
       const cuerpo = respuesta(SaludDelErp).parse({ datos, origen, al: ahora().toISOString() });
       return { status: 200, cuerpo, aviso };
@@ -253,7 +306,7 @@ export function crearServicio(op: Opciones) {
     clientes(q: string, clave?: string): Promise<Salida> {
       if (clave) {
         return servir(`cliente-${clave}`, TTL.clientes, false, z.array(ClienteDelErp), async () => {
-          const rs = await op.ejecutor.ejecutar("spu_pvuClientes_Sel", { pCUSTNMBR: clave });
+          const rs = await ejecutor.ejecutar("spu_pvuClientes_Sel", { pCUSTNMBR: clave });
           return tablaCon(rs, "CUSTNMBR").map(adaptarClienteSel);
         });
       }
@@ -271,7 +324,7 @@ export function crearServicio(op: Opciones) {
         false,
         z.array(ClienteDelErp),
         async () => {
-          const rs = await op.ejecutor.ejecutar("spu_pvuClientes_Lkp", {
+          const rs = await ejecutor.ejecutar("spu_pvuClientes_Lkp", {
             pTextoBusqueda: t,
             pSucursal: SUCURSAL_DE_CONSULTA,
           });
@@ -283,7 +336,7 @@ export function crearServicio(op: Opciones) {
     /** Ficha del cliente elegido: `_Sel` (banderas exactas, fiscal, hold) + la
      *  fila del `_Lkp` con la misma clave (lista, dirección, contacto). Nunca
      *  en snapshot: datos personales. 404 si el `_Sel` no lo encuentra. */
-    async cliente(claveCruda: string): Promise<Salida> {
+    async cliente(claveCruda: string, fresco = false): Promise<Salida> {
       const clave = claveCruda.trim().toUpperCase();
       if (!clave || clave.length > 15)
         return { status: 400, cuerpo: { error: "Clave de cliente inválida" }, aviso: null };
@@ -295,7 +348,7 @@ export function crearServicio(op: Opciones) {
         FichaClienteDelErp,
         async () => {
           const sel = tablaCon(
-            await op.ejecutor.ejecutar("spu_pvuClientes_Sel", { pCUSTNMBR: clave }),
+            await ejecutor.ejecutar("spu_pvuClientes_Sel", { pCUSTNMBR: clave }),
             "CUSTNMBR",
           );
           const fila = sel[0];
@@ -304,7 +357,7 @@ export function crearServicio(op: Opciones) {
             throw new Error("sin cliente");
           }
           const lkp = tablaCon(
-            await op.ejecutor.ejecutar("spu_pvuClientes_Lkp", {
+            await ejecutor.ejecutar("spu_pvuClientes_Lkp", {
               pTextoBusqueda: clave,
               pSucursal: SUCURSAL_DE_CONSULTA,
             }),
@@ -314,6 +367,7 @@ export function crearServicio(op: Opciones) {
             lkp.find((f) => String(f["CUSTNMBR"]).trim().toUpperCase() === clave) ?? null;
           return adaptarFichaCliente(fila, igual);
         },
+        fresco,
       );
       if (noExiste)
         return { status: 404, cuerpo: { error: `No hay cliente ${clave} en el ERP` }, aviso: null };
@@ -322,7 +376,7 @@ export function crearServicio(op: Opciones) {
 
     sucursales: () =>
       servir("sucursales", TTL.catalogo, true, z.array(SucursalDelErp), async () => {
-        const rs = await op.ejecutor.ejecutar("spu_pvCatSucursal_Lkp", {});
+        const rs = await ejecutor.ejecutar("spu_pvCatSucursal_Lkp", {});
         return adaptarSucursales(tablaCon(rs, "cve_sucursal"));
       }),
 
@@ -335,7 +389,7 @@ export function crearServicio(op: Opciones) {
       if (!sucursal || !tecleada || tecleada.length > 64)
         return { status: 400, cuerpo: { error: "Faltan sucursal o contraseña" }, aviso: null };
       if (op.simulado) return { status: 200, cuerpo: { autorizado: false }, aviso: "simulado" };
-      const rs = await op.ejecutor.ejecutar("spu_pvCatSucursal_Lkp", {});
+      const rs = await ejecutor.ejecutar("spu_pvCatSucursal_Lkp", {});
       const fila = tablaCon(rs, "cve_sucursal").find(
         (f) =>
           String(f["cve_sucursal"] ?? "")
@@ -362,26 +416,32 @@ export function crearServicio(op: Opciones) {
           aviso: null,
         });
       }
-      if (fresco) cache.delete(`articulo-${sku}`);
-      return servir(`articulo-${sku}`, TTL.articulo, true, ArticuloDelErp, async () => {
-        const exi = await op.ejecutor.ejecutar("spu_ConsultaArticulo", {
-          Articulo: sku,
-          Sucursal: SUCURSAL_DE_CONSULTA,
-        });
-        const pre = await op.ejecutor.ejecutar("spu_PedidoPartida_Sel", {
-          pCve_Sucursal: SUCURSAL_DE_CONSULTA,
-          pITEMNMBR: sku,
-        });
-        return adaptarArticulo(
-          sku,
-          SUCURSAL_DE_CONSULTA,
-          tablaCon(exi, "ExiTienda"),
-          tablaCon(pre, "lpPrecio"),
-          ahora().toISOString(),
-          tablaCon(exi, "OP"),
-          tablaCon(pre, "Traspasos"),
-        );
-      });
+      return servir(
+        `articulo-${sku}`,
+        TTL.articulo,
+        true,
+        ArticuloDelErp,
+        async () => {
+          const exi = await ejecutor.ejecutar("spu_ConsultaArticulo", {
+            Articulo: sku,
+            Sucursal: SUCURSAL_DE_CONSULTA,
+          });
+          const pre = await ejecutor.ejecutar("spu_PedidoPartida_Sel", {
+            pCve_Sucursal: SUCURSAL_DE_CONSULTA,
+            pITEMNMBR: sku,
+          });
+          return adaptarArticulo(
+            sku,
+            SUCURSAL_DE_CONSULTA,
+            tablaCon(exi, "ExiTienda"),
+            tablaCon(pre, "lpPrecio"),
+            ahora().toISOString(),
+            tablaCon(exi, "OP"),
+            tablaCon(pre, "Traspasos"),
+          );
+        },
+        fresco,
+      );
     },
 
     familias,
@@ -427,8 +487,8 @@ export function crearServicio(op: Opciones) {
         throw e;
       }
       const clave = `vistas-${Object.values(v).join("-")}`;
-      return servir(clave, TTL.catalogo, true, z.array(VistaDelErp), async () => {
-        const rs = await op.ejecutor.ejecutar("Spu_VistasClase_Lkp", v);
+      return servir(clave, TTL.geometria, true, z.array(VistaDelErp), async () => {
+        const rs = await ejecutor.ejecutar("Spu_VistasClase_Lkp", v);
         return tablaCon(rs, "NombreArchivoVista").map(adaptarVista);
       });
     },
@@ -453,9 +513,10 @@ export function crearServicio(op: Opciones) {
         throw e;
       }
       const clave = `posiciones-${Object.values(v).join("-")}`;
-      return servir(clave, TTL.catalogo, true, PosicionesDelErp, async () =>
-        adaptarPosiciones(await op.ejecutor.ejecutar("Spu_RegionesPrendaPosic_Sel", v)),
-      );
+      // La caché guarda la vista completa; `?talla=` se filtra a la salida.
+      return servir(clave, TTL.geometria, true, PosicionesDelErp, async () =>
+        adaptarPosiciones(await ejecutor.ejecutar("Spu_RegionesPrendaPosic_Sel", v)),
+      ).then((s) => filtrarTallas(s, q["talla"]));
     },
 
     /** /erp/posiciones-agregadas?clase=PT_CAMISA · spu_Posiciones_Grd, rs0 (el
@@ -473,11 +534,11 @@ export function crearServicio(op: Opciones) {
       }
       return servir(
         `posiciones-agregadas-${clase}`,
-        TTL.catalogo,
+        TTL.geometria,
         true,
         z.array(PosicionAgregadaDelErp),
         async () => {
-          const rs = await op.ejecutor.ejecutar("spu_Posiciones_Grd", {
+          const rs = await ejecutor.ejecutar("spu_Posiciones_Grd", {
             pGrupos: `<Partidas><Partida ID="${clase}"/></Partidas>`,
           });
           return tablaCon(rs, "Agregado").map(adaptarPosicionAgregada);
@@ -502,8 +563,8 @@ export function crearServicio(op: Opciones) {
         throw e;
       }
       const clave = `tamano-logo-${Object.values(v).join("-")}`;
-      return servir(clave, TTL.catalogo, true, z.array(TamanoLogoDelErp), async () =>
-        tablaCon(await op.ejecutor.ejecutar("Spu_SolLogObtieneTamanoLogo", v), "cve_logotipo").map(
+      return servir(clave, TTL.geometria, true, z.array(TamanoLogoDelErp), async () =>
+        tablaCon(await ejecutor.ejecutar("Spu_SolLogObtieneTamanoLogo", v), "cve_logotipo").map(
           adaptarTamanoLogo,
         ),
       );
@@ -527,7 +588,7 @@ export function crearServicio(op: Opciones) {
         z.array(LogotipoDelCliente),
         async () =>
           adaptarLogotipos(
-            await op.ejecutor.ejecutar("spu_pvCatLogotipos_Grd", {
+            await ejecutor.ejecutar("spu_pvCatLogotipos_Grd", {
               pCve_Sucursal: "",
               pCve_Cte: cliente,
               pBusqueda: busqueda,

@@ -40,7 +40,8 @@ export async function revalidarExistencias(
 ): Promise<LineaAfectada[] | null> {
   if (!cliente.activo) return null;
   const modelos = [...new Set(partidas.map((p) => p.modelo.trim().toUpperCase()))].filter(Boolean);
-  const respuestas = await Promise.all(modelos.map((m) => cliente.articulo(m)));
+  // `?fresco=1`: el bridge salta su caché de 15 s; al cierre manda el ERP de ahora.
+  const respuestas = await Promise.all(modelos.map((m) => cliente.articulo(m, true)));
   const porModelo = new Map(modelos.map((m, i) => [m, respuestas[i] ?? null]));
   if (respuestas.every((r) => !r)) return null;
 
