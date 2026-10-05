@@ -1,6 +1,8 @@
 # Lógica de tratamiento de fotos — de la foto al logotipo listo para bordar
 
-**Versión:** v12 · **Fecha:** 2026-10-05
+**Versión:** v13 · **Fecha:** 2026-10-05
+
+> **Qué cambió en v13** (iteración F, «la tinta coherente»): en `pre-analisis.ts`, al buscar la tinta fina pegada al grupo, un punto fuera de la caja actual sólo la estira si su contraste contra el soporte es al menos `TINTA_COHERENTE` = 0.35 del contraste de la tinta del grupo (percentil `PERCENTIL_DE_TINTA` = 0.9 de lo que el grupo ya encierra). La textura de la tela junto al bordado pasaba el umbral fijo apenas (d 48–69 contra referencia 266–373, ≤ 0.26) y estiraba la caja 2–16 px de análisis. Medido en `bordado-tela-oscura`: IoU de caja ≥ 0.85 9/14 → 13/14.
 
 > **Qué cambió en v12** (iteración D, «la orilla al medio salto»): en logotipos de menos de 90 px de lado, `localizar-logotipo.ts:alMedioSalto` recorta cada orilla de la caja hasta donde el contraste contra el fondo de alrededor llega a la mitad del contraste del logotipo (`PARTE_DEL_MEDIO_SALTO` = 0.5, `RECORTE_DEL_MEDIO_SALTO` = 0.15, `ANILLO_DEL_MEDIO_SALTO` = 3). Diagnóstico: a 48–64 px el logotipo SÍ se ubicaba, pero la caja traía 3–5 px de halo por lado (desenfoque + JPEG) y el IoU quedaba en 0.63–0.78. Nunca agranda la caja ni toca la foto; si la compuerta «¿hay logo?» rechaza la caja recortada, se queda la anterior. Medido en `baja-resolucion`: caja ≥ 0.85 a 48 px 0/6 → 4/6 y a 64 px 0/6 → 4/6; 96–160 px idénticos; 0 casos empeoran.
 

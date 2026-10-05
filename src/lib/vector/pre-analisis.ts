@@ -238,6 +238,12 @@ export const ALCANCE_DEL_SOPORTE = 24;
 export const CONTRASTE_DE_LA_MIGAJA = 2.5;
 /** Holgura de la franja (fila o columna) del grupo por donde se juntan las migajas. */
 export const FRANJA_DEL_GRUPO = 0.25;
+/** Fracción del contraste mediano de la tinta del grupo que necesita un punto
+ *  para estirar la caja (v13, calibrado en `bordado-tela-oscura`). */
+export const TINTA_COHERENTE = 0.35;
+/** El percentil del contraste que representa la tinta del grupo (la mediana cae
+ *  en la tela que queda entre letras). */
+export const PERCENTIL_DE_TINTA = 0.9;
 /** Grados entre la orilla de una superficie y los trazos para no creerle a la orilla. */
 export const DESACUERDO_DE_GIRO = 10;
 /** Veces el umbral del margen que una mancha se despega del soporte para contar
@@ -1926,6 +1932,29 @@ function analizar(
   const diagGrupo = Math.hypot(cajaA.x1 - cajaA.x0, cajaA.y1 - cajaA.y0);
   const grupo0 = { ...cajaA };
   const yaEsTinta = new Uint8Array(N);
+  /* LA TINTA COHERENTE (v13). Lo que estira la caja tiene que despegarse del
+   * soporte parecido a como se despega la tinta del logotipo: la textura de
+   * la tela o la pared junto al bordado pasa el umbral apenas (×1.3–1.8) y
+   * el logotipo lo pasa por ×3–5. La referencia es el contraste alto
+   * de lo que el grupo ya encierra (lo que no es soporte, percentil
+   * `PERCENTIL_DE_TINTA`); medido en la familia: ruido ≤ 0.26 de esa referencia. */
+  const contrastes: number[] = [];
+  for (let y = grupo0.y0; y <= grupo0.y1; y += 2)
+    for (let x = grupo0.x0; x <= grupo0.x1; x += 2) {
+      const p = y * aw + x;
+      if (etiquetas[p] === elegido.id) continue;
+      const e = luzLocal(x, y);
+      contrastes.push(
+        Math.hypot(
+          An.r[p]! - e * regionSoporte.r,
+          An.g[p]! - e * regionSoporte.g,
+          An.b[p]! - e * regionSoporte.b,
+        ),
+      );
+    }
+  contrastes.sort((a, b) => a - b);
+  const tintaDelGrupo = contrastes[Math.floor(contrastes.length * PERCENTIL_DE_TINTA)] ?? 0;
+  depurar(`tinta del grupo ${tintaDelGrupo.toFixed(0)} (${contrastes.length} muestras)`);
   for (let pasada = 0; pasada < (conMigajas ? 16 : 1); pasada += 1) {
     const antes = cajaA.x0 - cajaA.y0 * 7919 + cajaA.x1 * 31 + cajaA.y1 * 131;
     const ext = Math.round(0.25 * Math.max(cajaA.x1 - cajaA.x0, cajaA.y1 - cajaA.y0)) + 2;
@@ -1986,6 +2015,7 @@ function analizar(
           const enColumna = x >= grupo0.x0 - mx && x <= grupo0.x1 + mx;
           if (!enFila && !enColumna) continue;
         }
+        if ((dx > 0 || dy > 0) && d < TINTA_COHERENTE * tintaDelGrupo) continue;
         const nx0 = Math.min(cajaA.x0, x);
         const nx1 = Math.max(cajaA.x1, x);
         const ny0 = Math.min(cajaA.y0, y);

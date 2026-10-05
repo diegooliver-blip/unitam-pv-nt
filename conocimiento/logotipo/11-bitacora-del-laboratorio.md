@@ -253,3 +253,25 @@ llega a la orilla: el mismo segundo modo de falla de 03 (3/7). Revertido: sin ca
 No se corrió shard ni `reglas-vector-entrenamiento.ts`: no quedó cambio de lógica que validar.
 Siguiente: (1) que la unión del rescate no tome la escena (lo que está más lejos del fondo que toda la tinta del
 símbolo, o lo conectado a la orilla de la ventana) y medirlo en esta familia; (2) sólo después, la compuerta relativa.
+
+## 2026-10-05 · v13 «la tinta coherente» (iteración G) — CANDIDATA (sin juez del banco completo)
+
+Diagnóstico en `bordado-tela-oscura` (calibración; las 7 fotos son validación): en 05, 11 y 12 el clásico elige bien el
+grupo (a ≤ 3 px de análisis de la verdad) y lo que estira la caja es la TINTA FINA de la pasada 0: puntos de textura de
+la tela con d 48–69 (umbral 38) y dLocal 13–25, a 3–12 px de la caja. La tinta del logotipo da d 266–373 (percentil 90
+de lo que el grupo encierra; la mediana, 35–86, cae en la tela entre letras).
+Cambio (`pre-analisis.ts`): un punto fuera de la caja actual sólo la estira si d ≥ `TINTA_COHERENTE` = 0.35 × la tinta
+del grupo (`PERCENTIL_DE_TINTA` = 0.9). Ruido ≤ 0.26 de la referencia; 0.4 y 0.5 dan lo mismo en la familia. No toca la
+separación de fondo ni `rescateGiradoEnTela`.
+- Familia `--solo tela-oscura`: IoU caja ≥ 0.85 9/14 → 13/14 (05 0.67→0.89, 06 0.34→0.89, 11 0.71→0.87, 12 0.61→0.91;
+  04 sigue en 0.84 por el aire del recorte, no por la unión).
+- `--shard 1/11` (30 casos) contra la misma corrida sin el cambio: IoU ≥ 0.85 15 → 15; baja-160-arbo-franja 0.81 → 0.83;
+  ninguno empeora.
+- Validación `reglas-vector-entrenamiento.ts`: las 7 originales pasan («Todo en orden»). Variaciones: 01 1/20 → 0/20,
+  02 4 → 4, 03 1 → 1, 04 20 → 20, 05 19 → 19, 06 20 → 20, 07 20 → 20. **No resuelve 01 ni 03**: ahí manda el otro
+  mecanismo (01: el clásico no une símbolo y texto; 03: la red ve sólo el triángulo y `rescateGiradoEnTela` se niega).
+  La caída 1 → 0 en 01 es una variación, sin diagnosticar cuál.
+- `calibrar-tela-oscura.ts` (red que ve sólo el símbolo): 0/14 antes y después. Ahí la ventana del rescate (0.7 × lado
+  del símbolo de aire) es más chica que el logotipo (3–4 × el símbolo) y el TEXTO toca la orilla: «nunca unir lo que
+  toca la orilla» empeoraría ese camino; por eso no se aplicó al rescate. La siguiente iteración es la ventana del rescate.
+Falta: juez del banco completo y `regresion.ts` antes de integrar.
