@@ -1,6 +1,6 @@
 /* v17 · EL EMPAQUE PEGADO AL MARCO — eval sintética.
  *
- * Juzga `sinEmpaqueEnElMarco` (v17b, por color; reemplazó a la rechazada
+ * Juzga `sinEmpaqueEnElMarco` (v17c, cableada; reemplazó a la rechazada
  * `sinEmpaquePegadoAlMarco`, que se escribió mirando sólo la foto
  * 02 (Svetia en bolsa), que es de VALIDACIÓN). Aquí se calibra y se juzga con
  * escenas generadas: un logotipo (texto + figura) sobre una placa blanca (la
@@ -26,6 +26,8 @@ type Rgb = [number, number, number];
 type Escena = {
   nombre: string;
   control: boolean;
+  /** calidad JPEG con la que se recomprime la escena (foto real) */
+  jpeg?: number;
   img: { data: Uint8ClampedArray; width: number; height: number };
   verdad: Uint8Array;
 };
@@ -396,6 +398,119 @@ function escenas(): Escena[] {
       verdad: L.verdad,
     });
   }
+  /* ── v17c · CONTROLES con lo que tienen las fotos 03 y 07 ──────────────
+   * (medido en la bitácora 2026-10-05 v17c: en las dos la mayor región NO
+   * toca el marco; lo que quitaba la regla era el paso 2, «lo fino que toca
+   * el marco es brillo»: una punta de estrella que el marco corta en su
+   * tramo fino y una mota de pelusa en la orilla.) Geometría propia, no
+   * medida en las fotos. */
+  const poligono = (L: ReturnType<typeof lienzo>, W: number, H: number, P: number[][], c: Rgb) => {
+    for (let y = 0; y < H; y += 1) {
+      const xs: number[] = [];
+      for (let i = 0; i < P.length; i += 1) {
+        const [x0, y0] = P[i]!;
+        const [x1, y1] = P[(i + 1) % P.length]!;
+        if ((y0! <= y && y1! > y) || (y1! <= y && y0! > y))
+          xs.push(x0! + ((y - y0!) * (x1! - x0!)) / (y1! - y0!));
+      }
+      xs.sort((a, b) => a - b);
+      for (let j = 0; j + 1 < xs.length; j += 2)
+        for (let x = Math.ceil(xs[j]!); x <= xs[j + 1]!; x += 1) L.pinta(x, y, c, true);
+    }
+  };
+  const estrella = (
+    cx: number,
+    cy: number,
+    n: number,
+    ri: number,
+    ro: (i: number) => number,
+    f: number,
+    giro: number,
+  ) => {
+    const P: number[][] = [];
+    for (let i = 0; i < 2 * n; i += 1) {
+      const a = giro + (Math.PI * i) / n;
+      const r = (i % 2 === 0 ? ro(i / 2) : ri) * f;
+      P.push([cx + r * Math.cos(a), cy + r * Math.sin(a)]);
+    }
+    return P;
+  };
+  for (const [nombre, W, H, n, sale, semilla, q] of [
+    ["K7 estallido con una punta cortada por la orilla", 640, 480, 14, 12, 21, 0],
+    ["K8 estallido JPEG q50, dos puntas a la orilla", 700, 520, 12, 6, 22, 50],
+  ] as const) {
+    /* Arte de colores planos que llena el recorte: estallido negro con
+     * relleno azul y rojo y texto amarillo; la punta de la izquierda (y en
+     * K8 la de arriba) la corta el marco donde ya es fina. */
+    const L = lienzo(W, H, [252, 252, 252], 2, semilla);
+    const cx = W * 0.52;
+    const cy = H * 0.5;
+    const ri = Math.min(W, H) * 0.27;
+    const r = azar(semilla);
+    const largos = Array.from({ length: n }, () => ri * (1.45 + 0.35 * r()));
+    /* la punta 0 apunta a la izquierda (giro π) y su vértice cae `sale` px
+     * fuera del recorte; en K8 la de arriba (n·3/4) también */
+    largos[0] = cx + sale;
+    if (q) largos[Math.round((n * 3) / 4)] = cy + sale;
+    const ro = (i: number) => largos[i]!;
+    poligono(L, W, H, estrella(cx, cy, n, ri, ro, 1, Math.PI), [18, 18, 18]);
+    poligono(
+      L,
+      W,
+      H,
+      estrella(cx, cy, n, ri * 0.92, (i) => ro(i) * 0.86, 1, Math.PI),
+      [70, 140, 210],
+    );
+    poligono(
+      L,
+      W,
+      H,
+      estrella(cx, cy, n, ri * 0.7, (i) => ro(i) * 0.62, 1, Math.PI + 0.12),
+      [215, 40, 40],
+    );
+    L.texto(cx - ri * 0.95, cy - ri * 0.45, 5, ri * 0.3, ri * 0.42, [18, 18, 18], true);
+    L.texto(cx - ri * 0.92, cy - ri * 0.42, 5, ri * 0.26, ri * 0.36, [250, 236, 20], true);
+    L.texto(cx - ri * 0.75, cy + ri * 0.12, 4, ri * 0.3, ri * 0.42, [18, 18, 18], true);
+    L.texto(cx - ri * 0.72, cy + ri * 0.15, 4, ri * 0.26, ri * 0.36, [250, 236, 20], true);
+    S.push({ nombre, control: true, img: L.img, verdad: L.verdad, jpeg: q || undefined });
+  }
+  {
+    /* K9 bordado multicolor sobre tela oscura con sarga, degradado de luz y
+     * pelusa clara (motas de 1–3 px, unas en la orilla), JPEG q50. */
+    const W = 560;
+    const H = 420;
+    const L = lienzo(W, H, [52, 54, 58], 0, 23);
+    const r = azar(23);
+    for (let y = 0; y < H; y += 1)
+      for (let x = 0; x < W; x += 1) {
+        const sarga = ((x + y) % 4 < 2 ? 9 : -9) + (r() - 0.5) * 16;
+        const luz = 22 * (x / W) - 10 * (y / H);
+        const o = (y * W + x) * 4;
+        for (let c = 0; c < 3; c += 1) L.img.data[o + c] = [52, 54, 58][c]! + sarga + luz;
+      }
+    for (let k = 0; k < 90; k += 1) {
+      const enOrilla = k < 12;
+      const x = enOrilla ? (k % 2 ? 0 : W - 2) + (k % 4 < 2 ? 0 : 0) : r() * W;
+      const y = enOrilla ? r() * H : r() * H;
+      const t = 1 + Math.floor(r() * 3);
+      const v = 120 + r() * 60;
+      for (let dy = 0; dy < t; dy += 1)
+        for (let dx = 0; dx < t; dx += 1) L.pinta(x + dx, y + dy, [v, v, v + 4], null);
+    }
+    /* figura: tres barras inclinadas de color (triángulo abierto) */
+    L.linea(240, 70, 330, 50, 22, [110, 200, 230], true);
+    L.linea(335, 60, 330, 150, 20, [60, 190, 70], true);
+    L.linea(255, 120, 325, 160, 22, [240, 120, 20], true);
+    L.texto(90, 205, 9, 34, 50, [200, 205, 210], true);
+    L.texto(105, 290, 14, 18, 16, [150, 210, 225], true);
+    S.push({
+      nombre: "K9 bordado en tela con pelusa, JPEG q50",
+      control: true,
+      img: L.img,
+      verdad: L.verdad,
+      jpeg: 50,
+    });
+  }
   return S;
 }
 
@@ -440,6 +555,20 @@ function previa(e: Escena) {
 }
 
 const S = escenas();
+/* Las escenas con `jpeg` se recomprimen (bloques y anillos de una foto real). */
+{
+  const sharp = (await import("sharp")).default;
+  for (const e of S) {
+    if (!e.jpeg) continue;
+    const { width: W, height: H } = e.img;
+    const jpg = await sharp(Buffer.from(e.img.data), { raw: { width: W, height: H, channels: 4 } })
+      .removeAlpha()
+      .jpeg({ quality: e.jpeg })
+      .toBuffer();
+    const { data } = await sharp(jpg).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+    e.img.data.set(data);
+  }
+}
 /* SOBRE_EMPAQUE_CACHE=<archivo> guarda/lee la tinta previa (la separación tarda ~40 s). */
 const cache = process.env.SOBRE_EMPAQUE_CACHE;
 const { existsSync, readFileSync, writeFileSync } = await import("node:fs");
@@ -450,7 +579,7 @@ const previas: boolean[][] =
 if (cache && !existsSync(cache))
   writeFileSync(cache, JSON.stringify(previas.map((m) => m.map((b) => (b ? "1" : "0")).join(""))));
 
-type Ajuste = { radio?: number; region?: number; empaque?: number };
+type Ajuste = { radio?: number; region?: number; empaque?: number; largo?: number };
 function evaluar(aj: Ajuste, imprime: boolean) {
   let fallas = 0;
   let peorIouEmpaque = 1;
@@ -460,7 +589,20 @@ function evaluar(aj: Ajuste, imprime: boolean) {
   S.forEach((e, i) => {
     const { width: W, height: H } = e.img;
     const antes = previas[i]!;
-    const despues = sinEmpaqueEnElMarco(e.img, antes as boolean[], aj);
+    const tz: any = {};
+    const despues = sinEmpaqueEnElMarco(e.img, antes as boolean[], { ...aj, traza: tz });
+    if (imprime && process.env.SOBRE_EMPAQUE_TRAZA)
+      console.log(
+        `   ${e.nombre}: finasMarco`,
+        JSON.stringify(
+          (tz.finasMarco ?? []).map((f: any) => [
+            f.n,
+            f.ext,
+            +f.frac.toFixed(3),
+            +f.alarg.toFixed(1),
+          ]),
+        ),
+      );
     const a = medir(antes, e.verdad, W, H);
     const d = medir(despues, e.verdad, W, H);
     let cambian = 0;
@@ -509,6 +651,15 @@ if (process.env.SOBRE_EMPAQUE_PNG) {
       marco += (antes[y * W] ? 1 : 0) + (antes[y * W + W - 1] ? 1 : 0);
     console.log(`${e.nombre}: toca ${((100 * marco) / (2 * (W + H) - 4)).toFixed(1)} % del marco`);
   }
+} else if (process.env.SOBRE_EMPAQUE_BARRIDO === "largo") {
+  for (const largo of [
+    0, 0.01, 0.02, 0.03, 0.04, 0.05, 0.06, 0.065, 0.07, 0.08, 0.09, 0.1, 0.12, 0.15,
+  ]) {
+    const r = evaluar({ largo }, false);
+    console.log(
+      `largo ${largo}: fallas ${r.fallas} · peor IoU ${r.peorIouEmpaque.toFixed(3)} · peor fuera ${r.peorFueraEmpaque.toFixed(1)} % · controles iguales ${r.controlesIguales}/${S.filter((e) => e.control).length}`,
+    );
+  }
 } else if (process.env.SOBRE_EMPAQUE_BARRIDO === "1") {
   for (const radio of [2, 3, 4, 5, 6])
     for (const region of [10, 14, 18, 24, 30])
@@ -520,11 +671,9 @@ if (process.env.SOBRE_EMPAQUE_PNG) {
       }
 } else {
   const r = evaluar({}, true);
-  /* v17 RECHAZADA (2026-10-05): la regla NO está en el pipeline; esta eval
-   * es el juez de laboratorio que decide si una versión suya puede entrar.
-   * VERDE = puede entrar; ROJO = sigue rechazada (sale 0: no rompe la suite).
-   * v17b (sinEmpaqueEnElMarco, por color): VERDE aquí, RECHAZADA en las 7 fotos. */
+  /* v17c (2026-10-05): la regla está en el pipeline; esta prueba es dura. */
   console.log(
-    `\n${r.fallas === 0 ? "VERDE en el sintético (sinEmpaqueEnElMarco NO cableada: rechazada en las fotos)" : "ROJO"} · ${r.fallas} falla(s) · peor IoU empaque ${r.peorIouEmpaque.toFixed(3)} · peor fuera ${r.peorFueraEmpaque.toFixed(1)} % · controles iguales ${r.controlesIguales}/${S.filter((e) => e.control).length}`,
+    `\n${r.fallas === 0 ? "todo en verde" : "ROJO"} · ${r.fallas} falla(s) · peor IoU empaque ${r.peorIouEmpaque.toFixed(3)} · peor fuera ${r.peorFueraEmpaque.toFixed(1)} % · controles iguales ${r.controlesIguales}/${S.filter((e) => e.control).length}`,
   );
+  if (r.fallas) process.exitCode = 1;
 }

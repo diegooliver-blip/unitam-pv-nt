@@ -744,18 +744,26 @@ export function sinIslasDeFondo(imagen: Imagen, mascara: Mascara): Mascara {
   return salida;
 }
 
-/* ── Empaque en el marco (v17b, RECHAZADA en las fotos; NO cableada) ─────── *
- * Pasa el sintético (8/8 empaques, 6/6 controles) pero en las 7 fotos mueve
- * 03 y 07 y 02 sólo baja (b) de 6.8 % a 3.5 %. Bitácora 2026-10-05 (v17b).
+/* ── Empaque en el marco (v17, cableada tras `sinRayaDeLaOrilla`) ─────────── *
+ * v17b se rechazó en las fotos: su paso 2 quitaba toda tinta fina que tocara
+ * el marco y se llevaba la punta de estrella de 07 (122 px) y una mota de 03
+ * (3 px). v17c: el brillo además es LARGO (`LARGO_DEL_BRILLO`). Bitácora
+ * 2026-10-05 (v17c).
  * Reemplaza a `sinEmpaquePegadoAlMarco` (RECHAZADA el 2026-10-05: decidía por
  * cuánto marco toca la tinta y borraba las puntas de un renglón que llega a la
  * orilla). Esta decide por CAUSA: de qué color es lo que toca el marco.
- * Juez: `evals/datos/reglas-vector-sobre-empaque.ts` (8 empaques, 6 controles). */
+ * Juez: `evals/datos/reglas-vector-sobre-empaque.ts` (8 empaques, 9 controles). */
 
 /** Un trazo de tinta es «fino» si no cabe en él un cuadrado de 2k + 1 px
  *  (apertura de radio k): los brillos del plástico (2–6 px) y el tallo (≤ 8 px)
  *  lo son; las astas de letra de los controles (≥ 13 px), no. */
 export const RADIO_DEL_BRILLO = 4;
+/** Largo mínimo (lado mayor de su caja, en fracción del lado menor del
+ *  recorte) de un trazo fino que toca el marco para ser brillo (v17c). En el
+ *  sintético los brillos miden ≥ 0.081 y las puntas cortadas y la pelusa de
+ *  los controles K7–K9 ≤ 0.048; barrido: 0 fallas con 0.05–0.12, se toma
+ *  el medio geométrico. */
+export const LARGO_DEL_BRILLO = 0.08;
 /** ΔE76 para que dos píxeles vecinos de tinta gruesa sean la misma región. */
 export const DELTA_E_DE_REGION = 18;
 /** ΔE76 a un color dominante del fondo del marco para que una región sea
@@ -775,7 +783,8 @@ export const PARTE_RODEADA = 0.5;
  *   1. La tinta gruesa (apertura de radio `RADIO_DEL_BRILLO`) se parte en
  *      regiones de color (`DELTA_E_DE_REGION`). Si la mayor toca el marco
  *      (arte a sangre, logotipo cortado, foto llena), no se toca nada.
- *   2. Lo fino que toca el marco es brillo: fondo.
+ *   2. Lo fino que toca el marco y es largo (`LARGO_DEL_BRILLO`) es brillo:
+ *      fondo. La punta que el marco corta y la pelusa son cortas.
  *   3. Una región gruesa que toca el marco o un brillo quitado y es de un
  *      color dominante del fondo del marco (`DELTA_E_DEL_EMPAQUE`) es empaque.
  *   4. Una región gruesa que toca el marco y no es continuación del
@@ -789,7 +798,20 @@ export function sinEmpaqueEnElMarco(
   imagen: Imagen,
   mascara: Mascara,
   /** Sólo para la eval sintética (barrido de constantes). */
-  ajuste: { radio?: number; region?: number; empaque?: number } = {},
+  ajuste: {
+    radio?: number;
+    region?: number;
+    empaque?: number;
+    largo?: number;
+    /** Sólo diagnóstico: por píxel, el paso que lo quitó (2, 3, 4, 5). */
+    traza?: {
+      paso?: Uint8Array;
+      regiones?: { n: number; c: number[]; toca: boolean }[];
+      mayor?: number;
+      fondos?: number[][];
+      finasMarco?: { n: number; ext: number; frac: number; alarg: number }[];
+    };
+  } = {},
 ): Mascara {
   const k = ajuste.radio ?? RADIO_DEL_BRILLO;
   const tReg = ajuste.region ?? DELTA_E_DE_REGION;
@@ -902,16 +924,66 @@ export function sinEmpaqueEnElMarco(
   const { reg, R } = regiones(gruesa);
   let mayor = -1;
   for (let i = 0; i < R.length; i += 1) if (mayor < 0 || R[i]!.n > R[mayor]!.n) mayor = i;
+  const tz = ajuste.traza;
+  if (tz) {
+    tz.regiones = R;
+    tz.mayor = mayor;
+    tz.fondos = fondos.map((d) => d.c);
+    tz.paso = new Uint8Array(N);
+  }
   if (mayor < 0 || R[mayor]!.toca) return mascara;
 
   const fuera = new Uint8Array(N);
   const finas = piezasDe(fina, W, H);
-  /* 2. lo fino que toca el marco es brillo */
-  for (let p = 0; p < N; p += 1) if (fina[p] && finas.toca[finas.lab[p]!]) fuera[p] = 1;
+  /* 2. lo fino que toca el marco es brillo si es LARGO: un brillo cruza el
+   *    empaque; una punta del logotipo que el marco corta sólo es fina en su
+   *    último tramo, y una mota de pelusa mide unos px (v17c). */
+  const largoMin = (ajuste.largo ?? LARGO_DEL_BRILLO) * Math.min(W, H);
+  const extension = new Float64Array(finas.toca.length);
+  {
+    const bb = new Float64Array(finas.toca.length * 4).fill(NaN);
+    for (let p = 0; p < N; p += 1) {
+      if (!fina[p]) continue;
+      const i = finas.lab[p]!;
+      const x = p % W;
+      const y = (p - x) / W;
+      if (Number.isNaN(bb[i * 4]!)) bb.set([x, y, x, y], i * 4);
+      else {
+        bb[i * 4] = Math.min(bb[i * 4]!, x);
+        bb[i * 4 + 1] = Math.min(bb[i * 4 + 1]!, y);
+        bb[i * 4 + 2] = Math.max(bb[i * 4 + 2]!, x);
+        bb[i * 4 + 3] = Math.max(bb[i * 4 + 3]!, y);
+      }
+    }
+    for (let i = 0; i < extension.length; i += 1)
+      extension[i] = Math.max(bb[i * 4 + 2]! - bb[i * 4]!, bb[i * 4 + 3]! - bb[i * 4 + 1]!) + 1;
+  }
+  for (let p = 0; p < N; p += 1)
+    if (fina[p] && finas.toca[finas.lab[p]!] && extension[finas.lab[p]!]! >= largoMin) fuera[p] = 1;
+  if (tz) {
+    for (let p = 0; p < N; p += 1) if (fuera[p]) tz.paso![p] = 2;
+    const bb = new Map<number, number[]>();
+    for (let p = 0; p < N; p += 1) {
+      if (!fina[p] || !finas.toca[finas.lab[p]!]) continue;
+      const x = p % W;
+      const y = (p - x) / W;
+      const b = bb.get(finas.lab[p]!) ?? [x, y, x, y, 0];
+      b[0] = Math.min(b[0]!, x);
+      b[1] = Math.min(b[1]!, y);
+      b[2] = Math.max(b[2]!, x);
+      b[3] = Math.max(b[3]!, y);
+      b[4]! += 1;
+      bb.set(finas.lab[p]!, b);
+    }
+    tz.finasMarco = [...bb.values()].map((b) => {
+      const ext = Math.max(b[2]! - b[0]!, b[3]! - b[1]!) + 1;
+      return { n: b[4]!, ext, frac: ext / Math.min(W, H), alarg: (ext * ext) / b[4]! };
+    });
+  }
   /* 3 y 4, hasta que no cambie: lo pegado a lo ya quitado también se juzga
    * (el empaque encerrado entre un brillo, la placa y la etiqueta). */
   const quitada = new Uint8Array(R.length);
-  for (let cambio = true; cambio; ) {
+  for (let cambio = true; cambio;) {
     cambio = false;
     /* «pegada»: a k + 1 px o menos de lo quitado (la apertura deja del lado
      * grueso un filo del brillo de hasta k px). */
@@ -932,6 +1004,10 @@ export function sinEmpaqueEnElMarco(
       if (sale) {
         quitada[i] = 1;
         cambio = true;
+        if (tz) {
+          const paso = fondos.some((d) => deMismoColor(r.c, d.c, tEmp)) ? 3 : 4;
+          for (let p = 0; p < N; p += 1) if (reg[p] === i) tz.paso![p] = paso;
+        }
       }
     }
     for (let p = 0; p < N; p += 1) if (reg[p]! >= 0 && quitada[reg[p]!]) fuera[p] = 1;
@@ -945,14 +1021,13 @@ export function sinEmpaqueEnElMarco(
     for (let p = 0; p < N; p += 1)
       if (fina[p] && !fuera[p] && vecinos(p).some((v) => v >= 0 && v < N && muro[v] === 1))
         sale[finas.lab[p]!] = 1;
-    for (let p = 0; p < N; p += 1)
-      if (fina[p] && sale[finas.lab[p]!]) muro[p] = fuera[p] = 1;
+    for (let p = 0; p < N; p += 1) if (fina[p] && sale[finas.lab[p]!]) muro[p] = fuera[p] = 1;
   };
   finoPegado();
   /* 5a. lo rodeado por lo quitado (el texto de la etiqueta, el tallo dentro
    * de ella): región gruesa con más de `PARTE_RODEADA` de su orilla contra lo
    * quitado grueso, hasta que no cambie. */
-  for (let cambio = true; cambio; ) {
+  for (let cambio = true; cambio;) {
     cambio = false;
     const contra = new Float64Array(R.length);
     const orilla = new Float64Array(R.length);
@@ -976,6 +1051,7 @@ export function sinEmpaqueEnElMarco(
     }
   }
   finoPegado();
+  if (tz) for (let p = 0; p < N; p += 1) if (fuera[p] && !tz.paso![p]) tz.paso![p] = 5;
   const salida: Mascara = new Array(N);
   for (let p = 0; p < N; p += 1) salida[p] = m[p] === 1 && !fuera[p];
   return salida;
@@ -1035,4 +1111,3 @@ function piezasDe(m: Uint8Array, W: number, H: number) {
   }
   return { lab, toca, tam };
 }
-
