@@ -90,13 +90,26 @@ export function leerConfig(): ConfigBridge {
   };
 }
 
+/* Secretos que el bridge LEE del ERP en tiempo de ejecución (hoy: `PassOrig`
+ * de spu_pvCatSucursal_Lkp). Viven solo en memoria del proceso: nunca se
+ * escriben a disco ni a logs; se registran para que `sanearMensaje` los tache
+ * aunque algún error del driver o de Zod llegara a citarlos. */
+const secretosEnMemoria = new Set<string>();
+export function registrarSecreto(valor: unknown): void {
+  if (typeof valor === "string" && valor.trim().length >= 2) secretosEnMemoria.add(valor);
+}
+
 /** Quita de un mensaje de error todo lo que pueda ser una credencial o un
- *  dato de conexión: valores de UNITAM_SQL_*, `user 'x'`, cadenas de conexión. */
+ *  dato de conexión: valores de UNITAM_SQL_*, `user 'x'`, cadenas de conexión
+ *  y los secretos leídos del ERP (`registrarSecreto`). */
 export function sanearMensaje(mensaje: string, sql: ConfigSql | null): string {
   let m = mensaje;
-  const secretos = sql
-    ? [sql.password, sql.user, sql.server, sql.instancia, sql.database]
-    : ["UNITAM_SQL_PASSWORD", "UNITAM_SQL_USER", "UNITAM_SQL_SERVER"].map((n) => env(n));
+  const secretos = [
+    ...secretosEnMemoria,
+    ...(sql
+      ? [sql.password, sql.user, sql.server, sql.instancia, sql.database]
+      : ["UNITAM_SQL_PASSWORD", "UNITAM_SQL_USER", "UNITAM_SQL_SERVER"].map((n) => env(n))),
+  ];
   for (const s of secretos) {
     if (s && s.length >= 2) m = m.split(s).join("***");
   }

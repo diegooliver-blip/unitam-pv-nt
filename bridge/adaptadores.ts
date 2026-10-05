@@ -1,5 +1,6 @@
 import { listaValida } from "@/lib/precios";
 import { SUCURSALES_DEL_PILOTO } from "@/lib/erp/hardcodes";
+import { registrarSecreto } from "./config";
 import type {
   ArticuloDelErp,
   ClienteDelErp,
@@ -96,6 +97,10 @@ export function adaptarSucursales(filas: Fila[]): SucursalDelErp[] {
   const piloto = new Set(SUCURSALES_DEL_PILOTO.map((s) => s.toUpperCase()));
   const fuera: SucursalDelErp[] = [];
   for (const f of filas) {
+    // No es cadena de conexión: es la clave que el NT compara para dejar un
+    // pedido sin partida de flete (EditorPedido.cs:678, :2558). Solo se registra
+    // para que `sanearMensaje` la tache si un error llegara a citarla.
+    registrarSecreto(f["PassOrig"]);
     const clave = texto(f["cve_sucursal"]);
     if (!piloto.has(clave.toUpperCase())) continue;
     fuera.push({ clave, nombre: texto(f["sucursal"]) || clave });
