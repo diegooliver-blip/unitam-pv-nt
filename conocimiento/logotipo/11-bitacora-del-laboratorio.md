@@ -347,7 +347,7 @@ Lo que falta al 100 % es el medio píxel de la orilla de la caja: la caja es la 
 Rojos de la eval 11 → 9 (los que quedan son a/b/c/d, otras etapas). `reglas-logo-trazo`, `reglas-logo-compilador`,
 `reglas-alta-nt` y `reglas-logica-de-fotos` en verde (las cajas exactas de las máscaras chicas no cambian).
 
-## 2026-10-05 · v15 «la tinta coherente» (iteración G; nació como v13 en su rama) — CANDIDATA (sin juez del banco completo)
+## 2026-10-05 · «la tinta coherente» (iteración G) — RETIRADA tras el juez
 
 Diagnóstico en `bordado-tela-oscura` (calibración; las 7 fotos son validación): en 05, 11 y 12 el clásico elige bien el
 grupo (a ≤ 3 px de análisis de la verdad) y lo que estira la caja es la TINTA FINA de la pasada 0: puntos de textura de
@@ -393,3 +393,19 @@ verde. **Rechazada por 06:** el blanco de diseño pasa de 24.6 % → **0.0 %** d
 distingue bahía de papel de blanco de diseño abierto. Que la eval deje (c) «ok» en 06 no lo salva: perder un blanco
 de diseño es regla dura. Siguiente prueba: B sólo si la bahía no tiene filo duro contra su tinta (el reflejo tiene
 orilla suave; el blanco de diseño, dura), calibrada primero sobre 06 y luego sobre 01.
+
+## 2026-10-05 · Juez de v13 + v14 + «tinta coherente» — la tinta coherente se RETIRA; quedan v13 y v14
+
+Base nueva `base-v12-330` = `cand-v12b` (316) + los 14 casos `bordado-tela-oscura` medidos con el código de 1139f74
+(antes la base no los tenía y el juez comparaba conjuntos distintos: la familia nueva arrastraba iouMascara −5.3 pp y
+prenda-bordada −12.3 pp sin que nada empeorara; sobre los 316 comunes v13 = v12 en todas las métricas).
+- `cand-v13` vs `base-v12-330`: sólo p95 (21 s, corrida en 2 procesos con 2 agentes encima; ningún caso cambia).
+- `cand-v15` (v13 + v14 + tinta coherente) vs `base-v12-330`: RECHAZADO. iouCaja 65.7 → 67.0 %, pero prenda-estampada
+  hayLogo/caja −4.3 pp: `sin-apego-serif-prenda-estampada` 0.99 → 0.39. Mecanismo (depurado): con v14 la caja del
+  clásico sobre el estampado salía tan inflada (x 67–460) que `enLaTrama` no la creía (IoU con la red < `IOU_DE_LA_TRAMA`
+  0.5) y el rescate por el anillo daba la caja buena; con la tinta coherente sale inflada sólo a lo alto, pasa el 0.5 y
+  se queda. Subir `IOU_DE_LA_TRAMA` a 0.7 lo arregla en el banco (26 casos `prenda`: 0.39 → 0.99, propio-6/7 0.93/0.90
+  → 0.99/1.00; logo-prueba-bordada 0.96 → 0.85) pero ROMPE la validación: 03 Kinenergy original IoU 0.96 → 0.58 y pierde
+  el giro (la tela con grano manda la foto real al rescate). Revertido; la tinta coherente sale de main hasta resolver su
+  cruce con `enLaTrama` (siguiente: que el rescate por el anillo compita con la caja del clásico por calidad, no por
+  un umbral de IoU).
