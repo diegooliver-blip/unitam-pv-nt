@@ -206,8 +206,7 @@ export type ContraformasAbiertas = {
   claros: ClaroEncerrado[];
 };
 
-const cuantil = (v: number[], q: number) =>
-  v[Math.min(v.length - 1, Math.floor(q * v.length))]!;
+const cuantil = (v: number[], q: number) => v[Math.min(v.length - 1, Math.floor(q * v.length))]!;
 
 const VECINOS = (p: number, ancho: number) => {
   const x = p % ancho;
@@ -297,7 +296,11 @@ export function abrirContraformas(imagen: Imagen, mascara: Mascara): Contraforma
   {
     const cola: number[] = [];
     for (let p = 0; p < N; p += 1)
-      if (!fuera[p] && !candidato[p] && VECINOS(p, ancho).some((q) => q < 0 || q >= N || fuera[q])) {
+      if (
+        !fuera[p] &&
+        !candidato[p] &&
+        VECINOS(p, ancho).some((q) => q < 0 || q >= N || fuera[q])
+      ) {
         tintaConSalida[p] = 1;
         cola.push(p);
       }
@@ -465,8 +468,13 @@ export function separarDelFondoRobusto(imagen: Imagen): Separacion & { pasadasDe
    * de 2 px de ese color dominante: la inundación arranca de ahí y sólo entra
    * a la orilla real por donde de verdad hay fondo. Luego se recorta. Y se
    * dice: tinta pegada a la orilla es un arte que pudo venir cortado. */
+  /* v13: el marco postizo se pone con CUALQUIER tinta en la orilla, no sólo
+   * arriba de `FRACCION_TINTA_EN_MARCO`. Con 0.19 % (SUPER COOL!: la punta de
+   * la estrella toca la orilla) la inundación se sembraba en ese negro y se
+   * comía el contorno negro entero, conectado: 77 % del negro salía fondo. El
+   * umbral se queda sólo para AVISAR que el arte pudo venir cortado. */
   const toca = tintaEnElMarco(img);
-  if (toca.fraccion <= FRACCION_TINTA_EN_MARCO || toca.fraccion >= 0.5) {
+  if (toca.fraccion === 0 || toca.fraccion >= 0.5) {
     return { ...separarDelFondo(img), pasadasDeMediana: pasadas };
   }
   const M = 2;
@@ -499,13 +507,16 @@ export function separarDelFondoRobusto(imagen: Imagen): Separacion & { pasadasDe
     ...sep,
     mascara,
     pasadasDeMediana: pasadas,
-    dudas: [
-      ...sep.dudas,
-      {
-        id: "tinta-toca-el-marco",
-        que: "El logotipo toca la orilla de la imagen: puede venir cortado. Conviene volver a tomar la foto con margen alrededor.",
-      },
-    ],
+    dudas:
+      toca.fraccion > FRACCION_TINTA_EN_MARCO
+        ? [
+            ...sep.dudas,
+            {
+              id: "tinta-toca-el-marco",
+              que: "El logotipo toca la orilla de la imagen: puede venir cortado. Conviene volver a tomar la foto con margen alrededor.",
+            },
+          ]
+        : sep.dudas,
   };
 }
 
@@ -657,8 +668,11 @@ export function sinIslasDeFondo(imagen: Imagen, mascara: Mascara): Mascara {
     if (px.length < PIEZA_PRINCIPAL * total) continue;
     const firmes = px.filter(
       (p) =>
-        Math.hypot(data[p * 4]! - bg[p * 3]!, data[p * 4 + 1]! - bg[p * 3 + 1]!, data[p * 4 + 2]! - bg[p * 3 + 2]!) >
-        PARECIDO_AL_FONDO_LOCAL,
+        Math.hypot(
+          data[p * 4]! - bg[p * 3]!,
+          data[p * 4 + 1]! - bg[p * 3 + 1]!,
+          data[p * 4 + 2]! - bg[p * 3 + 2]!,
+        ) > PARECIDO_AL_FONDO_LOCAL,
     );
     if (firmes.length) tintas.push(media(firmes, data, 4));
   }
@@ -669,7 +683,9 @@ export function sinIslasDeFondo(imagen: Imagen, mascara: Mascara): Mascara {
     const c = media(px, data, 4);
     const f = media(px, bg, 3);
     const aFondo = Math.hypot(c[0]! - f[0]!, c[1]! - f[1]!, c[2]! - f[2]!);
-    const aTinta = Math.min(...tintas.map((t) => Math.hypot(c[0]! - t[0]!, c[1]! - t[1]!, c[2]! - t[2]!)));
+    const aTinta = Math.min(
+      ...tintas.map((t) => Math.hypot(c[0]! - t[0]!, c[1]! - t[1]!, c[2]! - t[2]!)),
+    );
     if (aFondo < aTinta) for (const p of px) salida[p] = false;
   }
   return salida;

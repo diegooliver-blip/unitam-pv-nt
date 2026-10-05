@@ -88,7 +88,8 @@
       "archivo": "07.jpeg",
       "nombre": "SUPER COOL!",
       "logotipo": "«SUPER COOL!» amarillo con contorno negro sobre la explosión roja y azul",
-      "caja": [10, 16, 1016, 785],
+      "caja": [0, 20, 1022, 767],
+      "correccion": "2026-10-05: la punta izquierda de la estrella toca la orilla de la foto (x = 0: 5 px de tinta negra en la columna 0) y la derecha llega a x ≈ 1022; abajo la tinta acaba en y ≈ 767, no 785. Medido sobre la tinta oscura (negro, rojo, azul) de la foto, con el limpio ya corregido en v13 y revisado a ojo. Antes: [10, 16, 1016, 785].",
       "giroGrados": 0,
       "colores": ["amarillo", "negro", "rojo", "azul"],
       "dificultad": [

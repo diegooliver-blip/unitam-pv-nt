@@ -97,7 +97,10 @@ const HUECOS_MINIMOS: Record<string, number> = {
   "04.jpeg": 1, // lentes
   "05.jpeg": 0, // el venado no tiene huecos de letra; se juzga el blanco
   "06.jpeg": 3, // R, G, B (el pan también encierra el texto)
-  "07.jpeg": 3, // O, O, P, R
+  /* 07: 0. Las contraformas de O, O, P, R NO son fondo: por dentro se ve la
+   * explosión roja y el contorno negro (diseño, se borda). El 3 de antes se
+   * contó sobre un limpio que se había comido el negro y la estrella (v12). */
+  "07.jpeg": 0,
 };
 /* Blancos de diseño: la foto lleva blanco que ES logotipo. */
 const LLEVA_BLANCO = (colores: string[]) => colores.includes("blanco");
