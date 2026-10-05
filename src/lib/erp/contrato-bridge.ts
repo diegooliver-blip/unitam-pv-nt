@@ -159,6 +159,13 @@ export const TallaDelErp = z.object({
   ops: z
     .array(z.object({ op: z.string(), fecha: z.string().nullable(), cantidad: z.number() }))
     .optional(),
+  /** Piezas en traspaso ligadas al pedido (`Traspasos`, spu_PedidoPartida_Sel
+   *  RS2). Sin pedido el SP manda 0. Un bridge viejo no la manda: `null`. */
+  traspasos: z.number().nullable().optional(),
+  /** `Clase` de spu_PedidoPartida_Sel RS2 = la familia está en
+   *  `pvValidaExiClase`: el NT topa el almacén de la vigente
+   *  (UscSelectorProducto.cs:394). `null` = el bridge no lo mandó. */
+  validaExistencia: z.boolean().nullable().optional(),
 });
 export type TallaDelErp = z.infer<typeof TallaDelErp>;
 

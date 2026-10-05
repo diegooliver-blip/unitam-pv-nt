@@ -353,6 +353,7 @@ export function crearServicio(op: Opciones) {
           tablaCon(pre, "lpPrecio"),
           ahora().toISOString(),
           tablaCon(exi, "OP"),
+          tablaCon(pre, "Traspasos"),
         );
       });
     },

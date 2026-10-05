@@ -15,6 +15,8 @@ import {
 } from "@/lib/edicion-pedido";
 import { precioOficialDe, conLista } from "@/lib/precio-de-partida";
 import { usePedido } from "@/lib/pedido-erp";
+import { useArticuloDelErp } from "@/lib/erp/bridge-cliente";
+import { estadoDeCapturaDeTalla } from "@/lib/erp/estado-de-talla";
 import { formatoMXN, listaValida } from "@/lib/precios";
 
 /* EDITAR UNA LÍNEA DEL PEDIDO, AHÍ MISMO (7-C).
@@ -42,8 +44,23 @@ export function EditorDePartida({ partida: p }: { partida: Partida }) {
 
   const variantes = variantesDelModelo(p.modelo);
   const libres = tallasDelModelo(p.modelo).filter(
-    (t) => !p.renglones.some((r) => r.talla === t) && precioOficialDe(p.modelo, t, p.lista) > 0,
+    (t) =>
+      !p.renglones.some((r) => r.talla === t) &&
+      precioOficialDe(p.modelo, t, p.lista) > 0 &&
+      captura(t)?.habilitada !== false,
   );
+  /* La regla del NT por talla también aquí (estado-de-talla.ts): el «+» se
+   * apaga en el tope y no se ofrece una talla que el NT no deja capturar.
+   * Sin ERP vivo, `captura` es null y todo queda como antes. */
+  const articulo = useArticuloDelErp(p.modelo).r?.datos ?? null;
+  const captura = (talla: string) =>
+    articulo
+      ? estadoDeCapturaDeTalla(
+          talla,
+          articulo.tallas.find((x) => x.talla.trim().toUpperCase() === talla.toUpperCase()) ?? null,
+          listaValida(p.lista),
+        )
+      : null;
   const llevaBordado = p.renglones.some((r) => bordadosDeRenglon(r).length > 0);
   const problemas = problemasDeLaPartida(p, listas);
 
@@ -53,51 +70,63 @@ export function EditorDePartida({ partida: p }: { partida: Partida }) {
   return (
     <div className="mt-2 space-y-2" data-testid="editor-partida">
       <ul className="space-y-1">
-        {p.renglones.map((r) => (
-          <li key={r.sku} className="flex items-center gap-2 text-xs">
-            <span className="w-12 font-bold text-foreground">{r.talla}</span>
-            <div className="flex items-center rounded-lg border border-border bg-card">
-              <button
-                type="button"
-                aria-label={`Una pieza menos de la talla ${r.talla}`}
-                disabled={r.cantidad <= 0}
-                onClick={() => actualizarRenglon(p.id, r.sku, { cantidad: r.cantidad - 1 })}
-                className="press grid size-11 place-items-center text-muted-foreground disabled:opacity-40"
-              >
-                <Minus className="size-4" />
-              </button>
-              <span
-                aria-label={`Piezas de la talla ${r.talla}`}
-                className="w-8 text-center font-mono font-bold tabular-nums text-foreground"
-              >
-                {r.cantidad}
+        {p.renglones.map((r) => {
+          const tope = captura(r.talla)?.tope ?? null;
+          const enTope = r.cantidad >= (tope ?? 99);
+          return (
+            <li key={r.sku} className="flex items-center gap-2 text-xs">
+              <span className="w-12 font-bold text-foreground">{r.talla}</span>
+              <div className="flex items-center rounded-lg border border-border bg-card">
+                <button
+                  type="button"
+                  aria-label={`Una pieza menos de la talla ${r.talla}`}
+                  disabled={r.cantidad <= 0}
+                  onClick={() => actualizarRenglon(p.id, r.sku, { cantidad: r.cantidad - 1 })}
+                  className="press grid size-11 place-items-center text-muted-foreground disabled:opacity-40"
+                >
+                  <Minus className="size-4" />
+                </button>
+                <span
+                  aria-label={`Piezas de la talla ${r.talla}`}
+                  className="w-8 text-center font-mono font-bold tabular-nums text-foreground"
+                >
+                  {r.cantidad}
+                </span>
+                <button
+                  type="button"
+                  aria-label={`Una pieza más de la talla ${r.talla}${enTope && tope != null ? `, máximo ${tope}` : ""}`}
+                  disabled={enTope}
+                  onClick={() => actualizarRenglon(p.id, r.sku, { cantidad: r.cantidad + 1 })}
+                  className="press grid size-11 place-items-center text-primary disabled:opacity-40"
+                >
+                  <Plus className="size-4" />
+                </button>
+              </div>
+              <span className="flex-1 text-right font-mono tabular-nums text-muted-foreground">
+                {formatoMXN(r.precio)} c/u
+                {r.recorte ? " · manga corta" : ""}
+                {tope != null && (
+                  <span
+                    data-testid="tope-talla"
+                    className={r.cantidad > tope ? "font-bold text-destructive" : ""}
+                  >
+                    {` · máx. ${tope}`}
+                  </span>
+                )}
               </span>
-              <button
-                type="button"
-                aria-label={`Una pieza más de la talla ${r.talla}`}
-                disabled={r.cantidad >= 99}
-                onClick={() => actualizarRenglon(p.id, r.sku, { cantidad: r.cantidad + 1 })}
-                className="press grid size-11 place-items-center text-primary disabled:opacity-40"
-              >
-                <Plus className="size-4" />
-              </button>
-            </div>
-            <span className="flex-1 text-right font-mono tabular-nums text-muted-foreground">
-              {formatoMXN(r.precio)} c/u
-              {r.recorte ? " · manga corta" : ""}
-            </span>
-            {p.renglones.length > 1 && (
-              <button
-                type="button"
-                aria-label={`Quitar la talla ${r.talla}`}
-                onClick={() => actualizarPartida(p.id, sinTalla(p, r.sku))}
-                className="press grid size-11 place-items-center rounded-lg text-muted-foreground"
-              >
-                <X className="size-4" />
-              </button>
-            )}
-          </li>
-        ))}
+              {p.renglones.length > 1 && (
+                <button
+                  type="button"
+                  aria-label={`Quitar la talla ${r.talla}`}
+                  onClick={() => actualizarPartida(p.id, sinTalla(p, r.sku))}
+                  className="press grid size-11 place-items-center rounded-lg text-muted-foreground"
+                >
+                  <X className="size-4" />
+                </button>
+              )}
+            </li>
+          );
+        })}
       </ul>
 
       {libres.length > 0 && (

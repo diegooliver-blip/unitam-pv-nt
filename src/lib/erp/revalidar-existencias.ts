@@ -1,5 +1,6 @@
 import { bridge, type ClienteDelBridge } from "@/lib/erp/bridge-cliente";
 import { estadoDeTalla, type EstadoDeTalla } from "@/lib/erp/contrato-bridge";
+import { topeDelNt } from "@/lib/erp/estado-de-talla";
 
 /* REVALIDACIÓN DE EXISTENCIAS AL CIERRE (v41 · 7-D).
  *
@@ -55,14 +56,17 @@ export async function revalidarExistencias(
       );
       if (!t) continue;
       const estado = estadoDeTalla(t);
-      const motivo: LineaAfectada["motivo"] | null =
-        estado === "agotada"
-          ? "agotada"
+      /* Regla del NT (estado-de-talla.ts R10/R11): la vigente de una familia
+       * fuera de pvValidaExiClase no tiene tope de almacén → nunca «no
+       * alcanza»; se surte de producción. La descontinuada cuenta traspasos. */
+      const nt = topeDelNt(t);
+      const motivo: LineaAfectada["motivo"] | null = !nt.capturable
+        ? "agotada"
+        : nt.tope != null && r.cantidad > nt.tope
+          ? "no-alcanza"
           : t.tienda >= r.cantidad
             ? null
-            : t.tienda + t.almacen >= r.cantidad
-              ? "solo-almacen"
-              : "no-alcanza";
+            : "solo-almacen";
       if (!motivo) continue;
       afectadas.push({
         partidaId: p.id,

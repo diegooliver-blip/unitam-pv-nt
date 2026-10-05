@@ -376,7 +376,19 @@ export function useTamanoLogoDelErp(c: ConsultaDeTamanoLogo | null) {
 /** ¿Todas las tallas del modelo están agotadas (ni tienda ni almacén)? Un
  *  artículo sin tallas NO cuenta como agotado: no se sabe. */
 export function modeloAgotado(art: Pick<ArticuloDelErp, "tallas"> | null | undefined): boolean {
-  return !!art && art.tallas.length > 0 && art.tallas.every((t) => estadoDeTalla(t) === "agotada");
+  /* Regla del NT (estado-de-talla.ts R10/R11): una vigente cuya familia no
+   * está en pvValidaExiClase se pide sobre producción aunque no haya pieza,
+   * así que NO cuenta como agotada. */
+  return (
+    !!art &&
+    art.tallas.length > 0 &&
+    art.tallas.every(
+      (t) =>
+        estadoDeTalla(t) === "agotada" &&
+        (t.traspasos ?? 0) <= 0 &&
+        (t.descontinuada || t.tipo === 2 || t.validaExistencia !== false),
+    )
+  );
 }
 
 /** Los modelos (SKU de 13) de esta página del catálogo que el ERP da por
