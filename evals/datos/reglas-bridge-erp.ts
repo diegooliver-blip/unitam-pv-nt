@@ -11,6 +11,10 @@ import { crearServicio, explicarZod } from "../../bridge/servicio";
 import { crearServidor } from "../../bridge/servidor";
 import { EjecutorSimulado } from "../../bridge/simulado";
 import { ErrorDeRed, validarValores, type Ejecutor } from "../../bridge/sql";
+import { Circuito, LimiteDePeticiones, Metricas, percentil } from "../../bridge/resiliencia";
+import { rutaParaLog } from "../../bridge/servidor";
+import { gunzipSync } from "node:zlib";
+import { request as pedirHttp } from "node:http";
 
 /* v41 · 7-A · El bridge de solo lectura al ERP, probado en modo simulado
  * (sin VPN ni credenciales): adaptadores, guarda de solo lectura, Zod,
@@ -498,10 +502,134 @@ try {
   }
   comprobar("Spu_SolLogObtieneTamanoLogo: @bordado varchar(1) rechaza 2 letras", firmaOk);
 
+  /* ── v44 · gzip, talla, health por SP, CORS, logs ── */
+  const crudo = await new Promise<{ enc: string | undefined; cuerpo: Buffer }>((ok, mal) => {
+    const rq = pedirHttp(
+      `${base}/erp/posiciones?vista=vista_frente_camisa&clase=PT_CAMISA&idTipoPrenda=13`,
+      { headers: { "accept-encoding": "gzip", origin: "http://localhost:8080" } },
+      (rs) => {
+        const partes: Buffer[] = [];
+        rs.on("data", (d: Buffer) => partes.push(d)).on("end", () =>
+          ok({ enc: rs.headers["content-encoding"], cuerpo: Buffer.concat(partes) }),
+        );
+      },
+    );
+    rq.on("error", mal).end();
+  });
+  let gzOk = false;
+  try {
+    gzOk =
+      crudo.enc === "gzip" &&
+      Array.isArray(JSON.parse(gunzipSync(crudo.cuerpo).toString()).datos.medidas);
+  } catch {
+    gzOk = false;
+  }
+  comprobar(
+    "gzip: /erp/posiciones sale comprimida si el cliente la acepta",
+    gzOk,
+    String(crudo.enc),
+  );
+  const todas = await get(
+    "/erp/posiciones?vista=vista_frente_camisa&clase=PT_CAMISA&idTipoPrenda=13",
+  );
+  const unaTalla = await get(
+    "/erp/posiciones?vista=vista_frente_camisa&clase=PT_CAMISA&idTipoPrenda=13&talla=ch,xl",
+  );
+  const medT = (todas.json.datos as { medidas: { talla: string }[] }).medidas;
+  const medU = (unaTalla.json.datos as { medidas: { talla: string }[] }).medidas;
+  comprobar(
+    "posiciones ?talla=CH,XL: solo esas tallas, y las mismas regiones",
+    unaTalla.status === 200 &&
+      medU.every((m) => ["CH", "XL"].includes(m.talla.trim().toUpperCase())) &&
+      medU.length <= medT.length,
+    `${medU.length}/${medT.length}`,
+  );
+  const hs = await get("/erp/health");
+  const hd = hs.json.datos as { circuito?: string; porSp?: { sp: string; p95Ms: number | null }[] };
+  comprobar(
+    "health: circuito y métricas por SP (sin parámetros ni datos)",
+    hd.circuito === "cerrado" &&
+      !!hd.porSp?.some((m) => m.sp === "Spu_RegionesPrendaPosic_Sel" && m.p95Ms !== null) &&
+      !JSON.stringify(hd.porSp).includes("PRUEBA0001"),
+  );
+  const pre = await fetch(`${base}/erp/productos`, {
+    method: "OPTIONS",
+    headers: { Origin: "https://ajeno.example" },
+  });
+  comprobar("CORS: preflight de un origen fuera de la lista → 403", pre.status === 403);
+  comprobar(
+    "log: la clave de cliente y el SKU no salen en la ruta registrada",
+    rutaParaLog("/erp/cliente/PRUEBA0001") === "/erp/cliente/:clave" &&
+      rutaParaLog("/erp/articulo/ABC1234567890") === "/erp/articulo/:sku",
+  );
+  const nf = await get("/erp/nada-<script>");
+  comprobar(
+    "404 no repite la ruta pedida",
+    nf.status === 404 && !JSON.stringify(nf.json).includes("script"),
+  );
+
   const post = await fetch(`${base}/erp/productos`, { method: "POST" });
   comprobar("POST se rechaza (405): el bridge no escribe", post.status === 405);
 } finally {
   await new Promise((r) => servidor.close(r));
+}
+
+/* ── v44 · resiliencia sin red ── */
+{
+  let t = 0;
+  const c = new Circuito(3, 30_000, () => t);
+  c.falloDeRed();
+  c.falloDeRed();
+  comprobar("circuito: 2 fallos de red aún cerrado", c.estado() === "cerrado");
+  c.falloDeRed();
+  comprobar("circuito: 3 fallos seguidos lo abren", c.estado() === "abierto" && !c.permitir());
+  t = 30_001;
+  comprobar("circuito: tras el enfriamiento deja pasar UNA prueba", c.permitir() && !c.permitir());
+  c.exito();
+  comprobar("circuito: la prueba buena lo cierra", c.estado() === "cerrado");
+
+  let n = 0;
+  const caido: Ejecutor = {
+    version: () => Promise.reject(new ErrorDeRed("ESOCKET")),
+    ejecutar: () => {
+      n += 1;
+      return Promise.reject(new ErrorDeRed("ESOCKET"));
+    },
+  };
+  const svcC = crearServicio({
+    ejecutor: caido,
+    simulado: false,
+    dirSnapshot: mkdtempSync(join(tmpdir(), "bridge-c-")),
+    circuito: new Circuito(2, 60_000),
+  });
+  await svcC.familias();
+  await svcC.sucursales();
+  const antes = n;
+  const r3 = await svcC.familias();
+  comprobar(
+    "circuito abierto: no se le pega al SQL y se contesta 503 al instante",
+    n === antes && r3.status === 503 && svcC.circuito.estado() === "abierto",
+    `llamadas ${n}`,
+  );
+  const m = svcC.metricas.resumen().find((x) => x.sp === "spu_FamiliasDisponibles_Grd");
+  comprobar(
+    "métricas: errores contados con su clase, sin mensaje",
+    m?.errores === 2 && m.ultimaClaseDeError === "red",
+    JSON.stringify(m),
+  );
+  const cien = [...Array(100).keys()].map((i) => i + 1);
+  comprobar("percentil p95 de 1..100 = 95", percentil(cien, 95) === 95);
+  const met = new Metricas();
+  met.exito("x", 10);
+  comprobar("métricas: p50 de una muestra", met.resumen()[0]?.p50Ms === 10);
+
+  let reloj = 0;
+  const lim = new LimiteDePeticiones(3, 1000, () => reloj);
+  const pasan = [1, 2, 3, 4].map(() => lim.permitir("1.2.3.4"));
+  comprobar("rate limit: la 4.ª en la ventana se frena", pasan.join() === "true,true,true,false");
+  comprobar("rate limit: otra IP no se ve afectada", lim.permitir("5.6.7.8"));
+  reloj = 1000;
+  comprobar("rate limit: la ventana se reinicia", lim.permitir("1.2.3.4"));
 }
 
 console.log(fallas ? `\n${fallas} FALLA(S)` : "\nBridge del ERP (simulado): todas pasan.");

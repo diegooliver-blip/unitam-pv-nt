@@ -250,25 +250,77 @@ export const bridge: ClienteDelBridge = crearClienteDelBridge({
 
 /* ── HOOKS ─────────────────────────────────────────────────────────────────
  * Caché en memoria por llave: la misma consulta en la misma sesión no vuelve
- * a pegarle al bridge (la ficha se abre y se cierra muchas veces). */
+ * a pegarle al bridge (la ficha se abre y se cierra muchas veces).
+ *
+ * POLÍTICA DE REVALIDACIÓN (v44) · lo que cambia durante el día —existencias y
+ * precios (`articulo:`) y el catálogo de productos— es VOLÁTIL: su copia en
+ * memoria vale `EDAD_MAXIMA_VOLATIL_MS`. Se vuelve a pedir:
+ *   · al abrir una prenda (el hook se monta y su copia ya es vieja),
+ *   · al volver a la ventana (focus/visibilitychange; como mucho 1 vez cada
+ *     `EDAD_MAXIMA_VOLATIL_MS`),
+ *   · antes de cerrar el pedido (`revalidarExistencias` pide `?fresco=1`).
+ * La geometría (vistas, posiciones) y los catálogos no se revalidan: el
+ * bridge los guarda 10-60 min y casi no cambian. */
 
-const cache = new Map<string, Promise<DelErp<unknown> | null>>();
+export const EDAD_MAXIMA_VOLATIL_MS = 30_000;
+const VOLATILES = ["articulo:", "productos"];
+export const esVolatil = (llave: string) => VOLATILES.some((p) => llave.startsWith(p));
 
-function consultar<T>(llave: string, f: () => Promise<DelErp<T> | null>) {
-  let p = cache.get(llave) as Promise<DelErp<T> | null> | undefined;
-  if (!p) {
-    p = f();
-    cache.set(llave, p as Promise<DelErp<unknown> | null>);
-    /* Un fallo no se queda en caché: la siguiente vez se reintenta. */
-    void p.then((r) => {
-      if (!r || r.copiaLocal) cache.delete(llave);
-    });
-  }
+const cache = new Map<string, { p: Promise<DelErp<unknown> | null>; t: number }>();
+
+function consultar<T>(
+  llave: string,
+  f: () => Promise<DelErp<T> | null>,
+  edadMaximaMs = Number.POSITIVE_INFINITY,
+  reloj: () => number = Date.now,
+) {
+  const previo = cache.get(llave);
+  if (previo && reloj() - previo.t <= edadMaximaMs) return previo.p as Promise<DelErp<T> | null>;
+  const p = f();
+  cache.set(llave, { p: p as Promise<DelErp<unknown> | null>, t: reloj() });
+  /* Un fallo no se queda en caché: la siguiente vez se reintenta. */
+  void p.then((r) => {
+    if ((!r || r.copiaLocal) && cache.get(llave)?.p === p) cache.delete(llave);
+  });
   return p;
 }
+/** Expuesto para las pruebas de la política de revalidación. */
+export const consultarConCache = consultar;
 
 /** Solo para pruebas: vacía la caché en memoria. */
 export const vaciarCacheDelBridge = () => cache.clear();
+
+/* Época de revalidación: al subir, los hooks de llaves volátiles vuelven a
+ * pedir si su copia pasó la edad máxima. */
+let epoca = 0;
+let ultimaRevalidacion = 0;
+const oyentesDeEpoca = new Set<() => void>();
+export function revalidarVolatiles(forzar = false, reloj: () => number = Date.now): boolean {
+  if (!forzar && reloj() - ultimaRevalidacion < EDAD_MAXIMA_VOLATIL_MS) return false;
+  ultimaRevalidacion = reloj();
+  if (forzar) for (const k of [...cache.keys()]) if (esVolatil(k)) cache.delete(k);
+  epoca += 1;
+  oyentesDeEpoca.forEach((f) => f());
+  return true;
+}
+function useEpoca(activa: boolean): number {
+  return useSyncExternalStore(
+    (f) => {
+      oyentesDeEpoca.add(f);
+      return () => void oyentesDeEpoca.delete(f);
+    },
+    () => (activa ? epoca : 0),
+    () => 0,
+  );
+}
+if (typeof window !== "undefined" && bridge.activo) {
+  const alVolver = () => {
+    if (typeof document === "undefined" || document.visibilityState !== "hidden")
+      revalidarVolatiles();
+  };
+  window.addEventListener("focus", alVolver);
+  document.addEventListener("visibilitychange", alVolver);
+}
 
 function useConsulta<T>(
   llave: string | null,
@@ -279,11 +331,15 @@ function useConsulta<T>(
     llave: null,
     r: null,
   });
+  const volatil = !!llave && esVolatil(llave);
+  const epocaVista = useEpoca(volatil);
   useEffect(() => {
     if (!llave || !bridge.activo) return;
     let vivo = true;
     const id = setTimeout(() => {
-      void consultar(llave, f).then((r) => vivo && setEstado({ llave, r }));
+      void consultar(llave, f, volatil ? EDAD_MAXIMA_VOLATIL_MS : undefined).then(
+        (r) => vivo && setEstado({ llave, r }),
+      );
     }, esperaMs);
     return () => {
       vivo = false;
@@ -291,12 +347,30 @@ function useConsulta<T>(
     };
     // `f` cambia en cada render; la llave ya la identifica.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [llave, esperaMs]);
+  }, [llave, esperaMs, epocaVista]);
   const listo = estado.llave === llave;
   return {
     r: listo ? estado.r : null,
     cargando: !!llave && bridge.activo && !listo,
   };
+}
+
+/** «hace 12 s», «hace 3 min», «hace 2 h»: la edad de un dato del ERP. */
+export function haceCuanto(alIso: string, ahora: number = Date.now()): string {
+  const s = Math.max(0, Math.round((ahora - new Date(alIso).getTime()) / 1000));
+  if (!Number.isFinite(s)) return "hora desconocida";
+  if (s < 60) return `hace ${s} s`;
+  if (s < 3600) return `hace ${Math.floor(s / 60)} min`;
+  return `hace ${Math.floor(s / 3600)} h`;
+}
+
+/** El texto de la pastilla del pie según el estado del bridge; `null` = no se pinta. */
+export function textoDelAviso(e: EstadoDelBridge, ahora: number = Date.now()): string | null {
+  if (e.modo === "vivo") return `ERP en vivo · ${haceCuanto(e.al, ahora)}`;
+  if (e.modo === "copia")
+    return `ERP sin conexión · copia de las ${new Date(e.al).toLocaleTimeString("es-MX", { hour: "2-digit", minute: "2-digit" })}`;
+  if (e.modo === "caido") return "ERP sin conexión";
+  return null;
 }
 
 export function useEstadoDelBridge(): EstadoDelBridge {
@@ -388,12 +462,14 @@ export function useAgotadosDelErp(skus: readonly string[]): ReadonlySet<string> 
     if (!llave || !bridge.activo) return;
     let vivo = true;
     const lista = llave.split(",");
-    void Promise.all(lista.map((s) => consultar(`articulo:${s}`, () => bridge.articulo(s)))).then(
-      (rs) => {
-        if (!vivo) return;
-        setAgotados(new Set(lista.filter((_, i) => modeloAgotado(rs[i]?.datos))));
-      },
-    );
+    void Promise.all(
+      lista.map((s) =>
+        consultar(`articulo:${s}`, () => bridge.articulo(s), EDAD_MAXIMA_VOLATIL_MS),
+      ),
+    ).then((rs) => {
+      if (!vivo) return;
+      setAgotados(new Set(lista.filter((_, i) => modeloAgotado(rs[i]?.datos))));
+    });
     return () => {
       vivo = false;
     };
