@@ -1,0 +1,10 @@
+{
+  "_aviso": "Respuesta REAL del ERP (2026-10-05) a Spu_SolLogObtieneTamanoLogo @tamano=4 (Chico), @bordado='B', @bordado3D=3. Columnas tal como las devuelve el SP. Sin datos personales.",
+  "recordsets": [
+    [
+      { "cve_logotipo": "LG001A", "descripcion": "LOGOTIPO BORDADO CHICO" },
+      { "cve_logotipo": "LG018A", "descripcion": "LOGOTIPO BORDADO CUBREBOCAS PAQ/5" },
+      { "cve_logotipo": "LGCBS0", "descripcion": "LOGOTIPO BORDADO CHICO SERVILLETA PAQ/25" }
+    ]
+  ]
+}

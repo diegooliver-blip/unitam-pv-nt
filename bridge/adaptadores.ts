@@ -14,6 +14,7 @@ import type {
   ReglaDeMangas,
   SucursalDelErp,
   TallaDelErp,
+  TamanoLogoDelErp,
 } from "@/lib/erp/contrato-bridge";
 
 /* ADAPTADORES COLUMNA-ERP → CONTRATO (v41 · 7-A) · el ÚNICO lugar del bridge
@@ -240,6 +241,11 @@ export function adaptarVista(f: Fila): VistaDelErp {
     archivo: texto(f["NombreArchivoVista"]),
     idTipoPrenda: numero(f["Id_TipoPrenda"]) as number,
   };
+}
+
+/** Spu_SolLogObtieneTamanoLogo: `cve_logotipo`, `descripcion`. */
+export function adaptarTamanoLogo(f: Fila): TamanoLogoDelErp {
+  return { clave: texto(f["cve_logotipo"]).trim(), descripcion: texto(f["descripcion"]).trim() };
 }
 
 export function adaptarRegion(f: Fila): RegionDelErp {

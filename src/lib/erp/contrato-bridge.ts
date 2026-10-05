@@ -155,6 +155,19 @@ export const VistaDelErp = z.object({
 });
 export type VistaDelErp = z.infer<typeof VistaDelErp>;
 
+/** GET /erp/tamano-logo  (Spu_SolLogObtieneTamanoLogo) — las claves de tamaño
+ *  (LG001A/C/B…) que el ERP acepta para un tipo y un IdTamaño. Solo salen las
+ *  activas y con precio MXP vigente (`Spu_SolLogObtieneTamanoLogo.sql:19-35`).
+ *  Una fila = se pone sola; varias = la colaboradora elige (`AccionesLogotipos.cs:1361-1367`). */
+export const TamanoLogoDelErp = z.object({
+  /** `cve_logotipo`: viaja como `@cvetamano` del alta y como
+   *  `pvPedKitLog.cve_logotipo` del pedido. */
+  clave: z.string(),
+  /** `descripcion` del renglón de `pvcatborimp`. */
+  descripcion: z.string(),
+});
+export type TamanoLogoDelErp = z.infer<typeof TamanoLogoDelErp>;
+
 /** Result set 0 de Spu_RegionesPrendaPosic_Sel: una región de la vista. */
 export const RegionDelErp = z.object({
   /** `Id_Region` */

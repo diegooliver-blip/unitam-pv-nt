@@ -71,6 +71,15 @@ export const SP_PERMITIDOS = {
     { nombre: "pGirado", tipo: "varchar", largo: 1 },
     { nombre: "pBordado3D", tipo: "int" },
   ],
+  // v43 · firma leída de sys.parameters en vivo (2026-10-05); veredicto de la
+  // guarda: solo lectura (SELECT de pvcatborimp + unita..iv00108). Paso 1a de
+  // la cadena del NT (conocimiento/negocio/transacciones-del-pedido.md T3-T5).
+  // La versión con «ñ» (Spu_SolLogObtieneTamañoLogo) NO existe en producción.
+  Spu_SolLogObtieneTamanoLogo: [
+    { nombre: "tamano", tipo: "int" },
+    { nombre: "bordado", tipo: "varchar", largo: 1 },
+    { nombre: "bordado3D", tipo: "int" },
+  ],
 } as const satisfies Record<string, readonly Parametro[]>;
 
 export type SpPermitido = keyof typeof SP_PERMITIDOS;
