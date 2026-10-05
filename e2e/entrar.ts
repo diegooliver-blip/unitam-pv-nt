@@ -269,3 +269,29 @@ export async function abrirTalla(page: Page, indice: number | string = 0) {
   await expect(campo).toBeVisible();
   return campo;
 }
+
+/**
+ * SUB-PASOS DEL ESTUDIO (af102ae): Dónde va → Logotipo → Tamaño en la prenda →
+ * Revisar y generar. «GENERAR MI BORDADO» solo sale en «Tamaño en la prenda»,
+ * y a ese sub-paso se llega con el toque de «Siguiente» (`siguiente-al-tamano`).
+ * Desde «Dónde va» (p. ej. tras `pasarPrendas`) primero se toca «Listo».
+ *
+ * Espera el HECHO (qué sub-paso está a la vista) en vez de un `isVisible()`
+ * instantáneo, que leía la pantalla antes de que el estudio terminara de pintar.
+ * No toca GENERAR: ese toque es de la persona y lo da cada prueba.
+ */
+export async function alTamanoEnLaPrenda(page: Page): Promise<void> {
+  const generar = page.getByRole("button", { name: /GENERAR MI BORDADO/i });
+  const siguiente = page.getByTestId("siguiente-al-tamano");
+  const listo = page.getByTestId("continuar-posiciones");
+  await expect(generar.or(siguiente).or(listo).first()).toBeVisible({ timeout: 15_000 });
+  if (await listo.isVisible()) {
+    await listo.click();
+    await expect(generar.or(siguiente).first()).toBeVisible();
+  }
+  if (await siguiente.isVisible()) {
+    await expect(siguiente).toBeEnabled({ timeout: 15_000 });
+    await siguiente.click();
+  }
+  await expect(generar).toBeVisible();
+}

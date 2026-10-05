@@ -1184,7 +1184,10 @@ export function Editor({
                * de que el estudio limpia el arte del cliente se quita: es una
                * ayuda que se lee una vez en la vida y el propio botón AJUSTAR
                * LOGOTIPO, cuando aplica, ya lleva ahí a esa pantalla. */}
-              {paso === 3 && (
+              {/* EN «TAMAÑO EN LA PRENDA» EL LOGOTIPO QUEDA COMO RENGLÓN CONTESTADO
+               * (con hilos, digitalización y fondo en `estado-logo`): el sub-paso
+               * no debe esconder en qué va el arte. Tocarlo regresa a «Logotipo». */}
+              {(paso === 3 || contestado3) && (
                 <Bloque
                   n={3}
                   titulo={`¿Qué va en ${pos.nombre.toLowerCase()}?`}

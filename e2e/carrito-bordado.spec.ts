@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { clienteNuevo, alCarrito, pasarPrendas } from "./entrar";
+import { clienteNuevo, alCarrito, pasarPrendas, alTamanoEnLaPrenda } from "./entrar";
 
 /* EL CARRITO ES EL CENTRO DEL PEDIDO, no el estudio de bordado.
  *
@@ -92,9 +92,8 @@ test("se marca qué lleva bordado, se copia a todas y se paga", async ({ page })
   for (let i = 0; i < 3 && (await cierre.count()) === 0; i++) {
     await expect(estudio).toBeVisible();
     await pasarPrendas(page);
-    // Sub-pasos del estudio: del logotipo se pasa al tamaño con «Siguiente».
-    if (await page.getByTestId("siguiente-al-tamano").isVisible())
-      await page.getByTestId("siguiente-al-tamano").click();
+    // Sub-pasos del estudio: «Listo» y «Siguiente» hasta el tamaño (ahí sale GENERAR).
+    await alTamanoEnLaPrenda(page);
     await page.getByRole("button", { name: /GENERAR MI BORDADO/i }).click();
     await expect(page.getByRole("heading", { name: /as[ií] van a quedar/i })).toBeVisible({
       timeout: 20_000,
@@ -121,9 +120,8 @@ test("un bordado se aplica a todas las familias desde Revisa y cierra", async ({
 
   await page.getByTitle("Ver lo que llevas en el carrito").click();
   await carrito(page).getByRole("button", { name: "Pagar ahora" }).click();
-  // Sub-pasos del estudio: del logotipo se pasa al tamaño con «Siguiente».
-  if (await page.getByTestId("siguiente-al-tamano").isVisible())
-    await page.getByTestId("siguiente-al-tamano").click();
+  // Sub-pasos del estudio: «Listo» y «Siguiente» hasta el tamaño (ahí sale GENERAR).
+  await alTamanoEnLaPrenda(page);
   await page.getByRole("button", { name: /GENERAR MI BORDADO/i }).click();
   await page.getByRole("button", { name: /Ver desglose y firmar/i }).click();
   await expect(page.getByRole("heading", { name: /revisa tu bordado y cierra/i })).toBeVisible();

@@ -3,7 +3,7 @@ import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { PDFDocument, PDFName, PDFNumber, PDFRawStream } from "pdf-lib";
-import { clienteNuevo, cobrarLoDeHoy, abrirTalla, irAlCierre } from "./entrar";
+import { clienteNuevo, cobrarLoDeHoy, abrirTalla, irAlCierre, alTamanoEnLaPrenda } from "./entrar";
 
 /* ═══════════════════════════════════════════════════════════════════════════
  * EL CLIENTE SÓLO SUBE SU LOGO, Y EL SISTEMA HACE TODO
@@ -88,20 +88,25 @@ test("sube la foto, el sistema hace todo, la prenda la lleva y el PDF trae el pr
   await expect(page.getByTestId("elegir-fondo-quitado")).toHaveCount(0);
   await capturar(page, info, "2-resultado");
 
-  /* 3 · LA PRENDA SE ACTUALIZÓ SOLA, con el recorte y su medida real. */
+  /* 3 · LA PRENDA SE ACTUALIZÓ SOLA, con el recorte y su medida real.
+   * Sub-pasos (af102ae): en «Logotipo» la prenda no se pinta; se ve en
+   * «Tamaño en la prenda», a un toque de «Siguiente». El recorte ya está
+   * puesto en ella sin que nadie lo coloque. */
+  await expect(page.getByTestId("estado-logo-detalle")).toContainText(/fondo/);
+  /* PENDIENTE: mientras el resultado se retiene, «Siguiente» no avanza
+   * (el paso queda clavado en 3); se suelta con «Listo, seguir». */
+  await page.getByTestId("resultado-seguir").click();
+  await alTamanoEnLaPrenda(page);
   const enLaPrenda = page.getByTestId("logo-sobre-la-prenda");
   await expect(enLaPrenda).toBeVisible();
   expect(await enLaPrenda.getAttribute("src")).toMatch(/^data:image\/png/);
   await expect(enLaPrenda).toHaveAttribute("data-medida", /^\d+(\.\d+)?x\d+(\.\d+)?$/);
   await expect(page.getByTestId("chip-medida")).toContainText(/cm/);
-  await expect(page.getByTestId("estado-logo-detalle")).toContainText(/fondo/);
+  await expect(page.getByTestId("estado-logo")).toContainText(/fondo/);
   await enLaPrenda.scrollIntoViewIfNeeded();
   await capturar(page, info, "3-prenda-con-logo");
 
   /* 4 · «GENERAR MI BORDADO» SIGUE SIENDO DE LA PERSONA. */
-  // Sub-pasos del estudio: del logotipo se pasa al tamaño con «Siguiente».
-  if (await page.getByTestId("siguiente-al-tamano").isVisible())
-    await page.getByTestId("siguiente-al-tamano").click();
   await page.getByRole("button", { name: /generar mi bordado personalizado/i }).click();
   const seguir = page.getByRole("button", { name: /ver desglose y firmar/i });
   await expect(seguir).toBeVisible({ timeout: 30_000 });

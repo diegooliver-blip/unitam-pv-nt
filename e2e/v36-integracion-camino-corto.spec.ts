@@ -1,7 +1,7 @@
 import { expect, test, type Locator, type Page, type TestInfo } from "@playwright/test";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { clienteNuevo, abrirTalla } from "./entrar";
+import { clienteNuevo, abrirTalla, alTamanoEnLaPrenda } from "./entrar";
 
 /* ═══════════════════════════════════════════════════════════════════════════
  * EL CAMINO CORTO ES UN SOLO TOQUE: SUBIR EL LOGO
@@ -121,6 +121,10 @@ test("el camino corto es un toque y el fondo se decide por omisión", async ({ p
    * seguir con el pedido. */
   await expect(page.getByTestId("estado-logo-detalle")).toContainText(/fondo quitado/i);
   await page.getByTestId("resultado-seguir").click();
+  /* Sub-pasos (af102ae): seguir deja el logotipo a la vista; el renglón
+   * contestado (`estado-logo`) aparece al pasar al tamaño con «Siguiente». */
+  await expect(page.getByTestId("estado-logo-detalle")).toContainText(/fondo quitado/i);
+  await alTamanoEnLaPrenda(page);
   await expect(page.getByTestId("estado-logo")).toContainText(/fondo quitado/i);
   await capturar(page, info, "2-un-toque-y-el-resultado");
 });

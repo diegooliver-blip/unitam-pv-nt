@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { clienteNuevo, abrirTalla } from "./entrar";
+import { clienteNuevo, abrirTalla, alTamanoEnLaPrenda } from "./entrar";
 
 /* Lo que pasa cuando el cliente sube su logotipo.
  *
@@ -192,6 +192,8 @@ test("la técnica que viene puesta es bordado dry action", async ({ page }) => {
   await hastaElPaso3(page);
   await subirArte(page);
   await seguirDesdeElResultado(page);
+  /* Sub-pasos (af102ae): «Más opciones» vive en «Tamaño en la prenda». */
+  await alTamanoEnLaPrenda(page);
   /* 7 de cada 10 pedidos la usan; traer otra obliga a cambiarla siempre.
    *
    * LO QUE SE COMPRUEBA ES QUE ESTÁ ELEGIDA, no de qué color se pinta, y esto
@@ -235,7 +237,11 @@ test("el paso 3 dice en qué va el logotipo sin abrir nada", async ({ page }) =>
   await subirArte(page);
   await seguirDesdeElResultado(page);
   /* Cuántos hilos y cuánto cuesta la digitalización, en el renglón del
-   * logotipo: antes había que entrar al estudio solo para enterarse. */
+   * logotipo: antes había que entrar al estudio solo para enterarse.
+   * Sub-pasos (af102ae): mientras el logotipo sigue abierto lo dice su
+   * tarjeta; al pasar al tamaño lo dice el renglón contestado. */
+  await expect(page.getByTestId("estado-logo-detalle")).toContainText(/hilos/);
+  await alTamanoEnLaPrenda(page);
   await expect(page.getByTestId("estado-logo")).toContainText(/hilos/);
   await expect(page.getByTestId("estado-logo")).toContainText(/digitalización \$/);
 });

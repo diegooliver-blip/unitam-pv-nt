@@ -1,6 +1,6 @@
 import path from "node:path";
 import { expect, test, type Page } from "@playwright/test";
-import { clienteNuevo, abrirTalla } from "./entrar";
+import { clienteNuevo, abrirTalla, alTamanoEnLaPrenda } from "./entrar";
 
 /* VARIAS POSICIONES EN LA MISMA PRENDA · cada una con su tamaño, todas a la
  * vista.
@@ -48,14 +48,18 @@ test("tres posiciones, un tamaño cada una, el mismo logotipo y todas en sus vis
   await page.getByTestId("continuar-posiciones").click();
   await page.getByRole("button", { name: "Editar Pecho izquierdo" }).click();
   const panel = page.getByTestId("posiciones-del-bordado");
-  await expect(panel).toBeVisible();
-  await expect(panel.locator("li")).toHaveCount(3);
   await expect(page.getByTestId("paso-3")).toContainText("¿Qué va en pecho izquierdo?");
+  /* Sub-pasos (af102ae): en «Logotipo» solo está la pregunta; el panel de
+   * tamaños por posición vive en «Tamaño en la prenda». */
+  await expect(panel).toHaveCount(0);
 
   /* ── UN LOGOTIPO DEL ÍNDICE en el pecho ──────────────────────────────── */
   await page.getByTestId("ver-indice").click();
   await page.getByPlaceholder(/IMSS, PEMEX, TELCEL/).fill("IMSS");
   await page.locator('[data-testid="de-donde-sale"] ul button').first().click({ timeout: 15_000 });
+  await alTamanoEnLaPrenda(page);
+  await expect(panel).toBeVisible();
+  await expect(panel.locator("li")).toHaveCount(3);
   const pecho = panel.getByTestId("posicion-Pecho-izquierdo");
   const espalda = panel.getByTestId("posicion-Espalda");
   const manga = panel.getByTestId("posicion-Manga-derecha");
