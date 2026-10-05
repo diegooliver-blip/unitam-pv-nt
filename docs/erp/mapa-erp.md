@@ -634,3 +634,48 @@ Hallazgos:
 de Diego y viven en `src/lib/erp/hardcodes.ts` (`VISTAS_*_POR_OMISION`,
 `POSICIONES_*_POR_OMISION`): vistas `girado=0`, `bordado3d=0`; posiciones `tipoMediano=0`,
 `idTipoLogo=6`, `girado='2'`, `bordado3d=2`.
+
+### v42 · R11 «Las 5 más usadas» por región: es la marca `EnListado`, no un TOP 5 (2026-10-05)
+
+**No existe un SP ni una consulta que calcule un TOP 5 por uso.** Se buscó en el checkout
+(`NT-ventas`, C# y `BD/`: `TOP 5`, `Take(5)`, `usos`, `mas usad`, `DECLARE @ClavePosic/@posc`)
+y en las definiciones vivas de `sys.sql_modules` (TOP 5 / TOP(5) / usos + posiciones; procs con
+`Posic`/`Region` en el nombre): cero coincidencias. Lo que el NT llama «5» es otra cosa:
+
+- **El tope de 5**: `Unitam.UI/Posiciones/UscPosicionesEdit.cs:72` fija
+  `bo.NumPosicionesPrincipales = 5`; `:1165-1175` (`ValidaPosicionesPrincipales`) cancela la
+  casilla con «Solo puede marcar 5 posiciones como principales.» La lista que se cuenta es la de
+  una región (`PosicionEditRepository.cs:126-161`, `spu_PosicionesPorRegion_Sel` con
+  `@pIdGrupo`, `@pIdTipoPrenda`, `@pIdRegion`; columna `Principal = CAST(EnListado AS BIT)`).
+- **Quién las marca**: a mano, en la pantalla de alta de posiciones (la de «agregar
+  posiciones»: botón Nuevo, `UscPosicionesEdit.cs:62-63`). `uiBarBtnMarcaPrincipal`
+  (`:1121-1160`) → `PosicionEditEditor.MarcarPosicionesPrincipal` (`PosicionEditEditor.cs:372-375`)
+  → `PosicionEditRepository.GuardarPosicionesPrincipales` (`:304-319`) →
+  `spu_PosicionesPrincipales_Upd` (escribe `pvuPosicionPrenda.EnListado`; **escritura, no entra
+  al bridge**). El alta misma es `spu_GuardaPosicion` (`@pClavePosc`, `@pIdLinea`,
+  `@pIdSubLinea`…: clave de posición, línea y sublínea), también escritura.
+- **Dónde llega a ventas**: `spu_RegionesPrendaPosic_Sel` ya devuelve `EnListado` en rs1
+  (`ManualMedidasRepository.cs:82`), y `UscImagenPrendaPosicion.cs:236/333/349/368/442` lo copia
+  a cada `TileMenuItem` del punto de la región. **Eslabón sin verificar**: el control
+  `UI.Controls.Prenda.Tile/TileMenuItem` no está en el checkout (no hay fuente), así que no se
+  pudo leer cómo usa `EnListado` al pintar el menú. Confirmar con Matías.
+
+**Cálculo equivalente, sin SQL nuevo**: de `GET /erp/posiciones`, por `idRegion`, quedarse con
+`enListado` verdadero y deduplicar por `lin + subLin + clave` (el ERP repite la misma clave con
+dos `Id_PosicionPrenda`: 0801WJ = 493 y 511 en la manga izquierda). Una región sin ninguna
+marcada (cuellos, puños, bajo de bolsa, inferior derecho) no tiene «principales»: qué mostrar
+ahí es decisión de Diego, no del ERP. Es el orden por uso real lo que **no** está en el ERP;
+`num_usos` de `catalogo_posiciones.csv` sigue siendo la única cifra de uso (y escalonada).
+
+En vivo, `vista_frente_camisa, PT_CAMISA, 13, 0, 6, '2', 2` (156 posiciones, 39 con
+`EnListado=1`, el resto null), principales por región:
+
+| Región | Total | Principales (lin+sublin+clave) |
+| --- | ---: | --- |
+| 61 Manga Izquierda | 19 | 0801WJ (×2 ids), 08011M, 08011N, 0803P3, 0803P4 |
+| 62 Manga Derecha | 19 | 0803P5, 0801YZ, 08015M, 08015N, 0803P6 |
+| 78 Arriba de la Bolsa Izquierdo | 24 | 0801TA, 0803O0, 0803O1, 08011K, 08011L |
+| 79 Arriba de la Bolsa Derecho | 20 | 0801MF, 08039D, 0803O3, 0803O2 |
+| 82 Bolsa Izquierdo | 9 | 0803Q3, 0803Q4, 08033N, 0801D6 |
+| 83 Bolsa Derecho | 8 | 0803MB, 0803BF, 0801NA, 0803DI, 0801W3 |
+| 73/74 Cuello, 80/81 Puño, 84 Bajo de la Bolsa Izq., 86 Inferior Der. | 3/3/6/8/2/4 | ninguna |
