@@ -138,13 +138,38 @@ export function adaptarProducto(f: Fila): ProductoDelErp {
  * de verdad usa el pedido (ProductosPedido.cs:35-45).
  * NO VERIFICADO: confirmar con SQL que la tabla 2 conserve esos nombres en la
  * versión productiva (el C# del repositorio de artículos no está en el checkout). */
+/** Fecha del ERP a `AAAA-MM-DD`. GP usa 1900-01-01 como «sin fecha»
+ *  (spu_ConsultaArticulo RS0 la manda así en toda talla sin producción
+ *  programada): esa centinela, y cualquier año ≤ 1900, viajan como `null`. */
+export function fechaDelErp(v: unknown): string | null {
+  let iso: string | null = null;
+  if (v instanceof Date) iso = Number.isNaN(v.getTime()) ? null : v.toISOString().slice(0, 10);
+  else if (typeof v === "string" && /^\d{4}-\d{2}-\d{2}/.test(v.trim()))
+    iso = v.trim().slice(0, 10);
+  if (!iso) return null;
+  return Number(iso.slice(0, 4)) <= 1900 ? null : iso;
+}
+
 export function adaptarArticulo(
   sku: string,
   sucursal: string,
   existencias: Fila[],
   precios: Fila[],
   consultado: string,
+  ordenes: Fila[] = [],
 ): ArticuloDelErp {
+  /* RS3 de spu_ConsultaArticulo: OPs abiertas por SKU de 15 (ITEMNMBR, OP,
+   * Fecha, Cantidad); es lo que ProductosPedido.LlenarDetalle cuelga de cada
+   * talla (ProductosPedido.cs:184-195). */
+  const opsPorSku = new Map<string, { op: string; fecha: string | null; cantidad: number }[]>();
+  for (const o of ordenes) {
+    const s = texto(o["ITEMNMBR"]);
+    const op = texto(o["OP"]);
+    if (!s || !op) continue;
+    const lista = opsPorSku.get(s) ?? [];
+    lista.push({ op, fecha: fechaDelErp(o["Fecha"]), cantidad: numero(o["Cantidad"]) ?? 0 });
+    opsPorSku.set(s, lista);
+  }
   const porSku = new Map<string, Partial<Record<string, number>>>();
   for (const p of precios) {
     const s = texto(p["lpSKU"]);
@@ -171,12 +196,11 @@ export function adaptarArticulo(
       // SP no las trae, null: el hueco se declara, no se rellena con 0.
       transito: "Transito" in f ? numero(f["Transito"]) : null,
       programada: "Programada" in f ? numero(f["Programada"]) : null,
-      fechaProgramada:
-        f["Fecha"] instanceof Date
-          ? f["Fecha"].toISOString().slice(0, 10)
-          : "Fecha" in f
-            ? textoONulo(f["Fecha"])
-            : null,
+      fechaProgramada: "Fecha" in f ? fechaDelErp(f["Fecha"]) : null,
+      tipo: "Tipo" in f ? numero(f["Tipo"]) : null,
+      maximo: "Maximo" in f ? numero(f["Maximo"]) : null,
+      muestras: "Muestras" in f ? numero(f["Muestras"]) : null,
+      ops: opsPorSku.get(s) ?? [],
     };
   });
   return { sku, sucursal, tallas, consultado };

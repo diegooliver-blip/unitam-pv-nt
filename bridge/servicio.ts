@@ -257,7 +257,8 @@ export function crearServicio(op: Opciones) {
 
     productos,
 
-    articulo(skuCrudo: string): Promise<Salida> {
+    /** `fresco`: «Actualizar precios» — salta la caché y vuelve a leer el ERP. */
+    articulo(skuCrudo: string, fresco = false): Promise<Salida> {
       const sku = skuCrudo.trim().toUpperCase();
       if (sku.length < 13 || sku.length > 15) {
         return Promise.resolve({
@@ -266,6 +267,7 @@ export function crearServicio(op: Opciones) {
           aviso: null,
         });
       }
+      if (fresco) cache.delete(`articulo-${sku}`);
       return servir(`articulo-${sku}`, TTL.articulo, true, ArticuloDelErp, async () => {
         const exi = await op.ejecutor.ejecutar("spu_ConsultaArticulo", {
           Articulo: sku,
@@ -281,6 +283,7 @@ export function crearServicio(op: Opciones) {
           tablaCon(exi, "ExiTienda"),
           tablaCon(pre, "lpPrecio"),
           ahora().toISOString(),
+          tablaCon(exi, "OP"),
         );
       });
     },

@@ -27,7 +27,12 @@ import { estadoDeCantidad, SIN_VERIFICAR } from "@/lib/existencia";
 import { avisoMultiplicador, leerConsulta } from "@/lib/busqueda-rapida";
 import { useContador, useSalida, volarAlCarrito } from "@/lib/motion";
 import "./prendas-tela.css";
-import { useAgotadosDelErp, useArticuloDelErp, useProductosDelErp } from "@/lib/erp/bridge-cliente";
+import {
+  useAgotadosDelErp,
+  useArticuloDelErpActualizable,
+  useProductosDelErp,
+} from "@/lib/erp/bridge-cliente";
+import { estadoDeCapturaDeTalla } from "@/lib/erp/estado-de-talla";
 import { estadoDeTalla, type EstadoDeTalla } from "@/lib/erp/contrato-bridge";
 import { catalogoVivo, filasDeExistencia, precioDifiere } from "@/lib/erp/catalogo-vivo";
 import { descripcionBreve, nombreDeFamilia } from "@/lib/descripcion-breve";
@@ -457,7 +462,8 @@ function FichaPrenda({
   const [vista, setVista] = useState(0);
 
   /* v41 · 7-D. Existencias y precio por talla del ERP (`/erp/articulo`). */
-  const articulo = useArticuloDelErp(prenda.sku).r?.datos ?? null;
+  const consultaArticulo = useArticuloDelErpActualizable(prenda.sku);
+  const articulo = consultaArticulo.r?.datos ?? null;
 
   /* Un renglón por talla, con el precio del tramo que le toca en esta lista.
    * `precio` es el de la Lista OFICIAL (el que se cobra hoy); `precioErp` es el
@@ -470,6 +476,8 @@ function FichaPrenda({
             (x) => x.talla.trim().toUpperCase() === talla.toUpperCase(),
           );
           const estado: EstadoDeTalla = articulo ? estadoDeTalla(t ?? null) : "sin-verificar";
+          /* Regla del NT por talla (estado-de-talla.ts): solo con artículo vivo. */
+          const captura = articulo ? estadoDeCapturaDeTalla(talla, t ?? null, lista) : null;
           return {
             sku: `${prenda.sku}-${talla}`,
             talla,
@@ -481,6 +489,9 @@ function FichaPrenda({
               precioPrenda(prenda.sku, talla, lista),
             ),
             estado,
+            habilitada: captura ? captura.habilitada : true,
+            leyenda: captura ? captura.leyenda : LEYENDA_TALLA[estado],
+            motivo: captura?.motivo ?? null,
           };
         })
         .filter((r) => r.precio > 0)
@@ -553,7 +564,9 @@ function FichaPrenda({
     if (porAsignar != null && !usado) elegir(sku, porAsignar);
   };
   /* Una talla agotada no entra al pedido aunque se le haya escrito cantidad. */
-  const marcadas = skus.filter((s) => (cant[s.sku] ?? 0) > 0 && s.estado !== "agotada");
+  const marcadas = skus.filter(
+    (s) => (cant[s.sku] ?? 0) > 0 && s.estado !== "agotada" && s.habilitada,
+  );
   const piezas = marcadas.reduce((a, s) => a + (cant[s.sku] ?? 0), 0);
   const prendas = marcadas.reduce((a, s) => a + (cant[s.sku] ?? 0) * s.precio, 0);
   const piezasRecorte = marcadas
@@ -740,16 +753,17 @@ function FichaPrenda({
                   {skus.map((s) => {
                     const n = cant[s.sku] ?? 0;
                     const on = visible(s.sku);
-                    const agotada = s.estado === "agotada";
+                    const agotada = s.estado === "agotada" || !s.habilitada;
                     return (
                       <button
                         key={s.sku}
                         type="button"
                         data-testid="chip-talla"
                         data-estado={s.estado}
+                        data-motivo={s.motivo ?? undefined}
                         aria-pressed={on}
                         disabled={agotada}
-                        aria-label={`Talla ${s.talla}${agotada ? ", agotada" : ""}${n > 0 ? `, ${n} piezas` : ""}`}
+                        aria-label={`Talla ${s.talla}${agotada ? `, ${s.leyenda || "agotada"}` : ""}${n > 0 ? `, ${n} piezas` : ""}`}
                         onClick={() => conmutarTalla(s.sku)}
                         className={`prendas-talla relative flex flex-col items-center justify-center px-1 py-1 leading-none ${agotada ? "opacity-50" : ""}`}
                       >
@@ -769,7 +783,7 @@ function FichaPrenda({
                         )}
                         {/* Espacio reservado siempre: la leyenda no empuja. */}
                         <span className="mt-0.5 h-3 text-[9px] leading-3 font-semibold text-[var(--tela-texto-2)]">
-                          {LEYENDA_TALLA[s.estado]}
+                          {s.leyenda}
                         </span>
                         {n > 0 && (
                           <span className="absolute -top-2 -right-2 grid min-w-6 place-items-center rounded-full bg-[var(--tela-azure)] px-1 text-[11px] font-bold tabular-nums text-white">
@@ -809,7 +823,7 @@ function FichaPrenda({
                                 s.precioErp != null
                                   ? `ERP: ${formatoMXN(s.precioErp)}${s.difiere ? " (difiere)" : ""}`
                                   : "",
-                                LEYENDA_TALLA[s.estado],
+                                s.leyenda,
                               ]
                                 .filter(Boolean)
                                 .join(" · ")}
@@ -961,9 +975,22 @@ function FichaPrenda({
 
               {existencias.length > 0 && (
                 <div className="mt-3" data-testid="existencias-erp">
-                  <p className="mb-1 text-xs font-semibold">
-                    Existencias y precio del ERP · {articulo?.sucursal} · lista {lista}
-                  </p>
+                  <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
+                    <p className="text-xs font-semibold">
+                      Existencias y precio del ERP · {articulo?.sucursal} · lista {lista}
+                    </p>
+                    {/* «Actualizar precios» del NT: vuelve a consultar el artículo
+                     * en vivo; los montos los recalcula el servidor, no aquí. */}
+                    <button
+                      type="button"
+                      data-testid="actualizar-precios"
+                      onClick={consultaArticulo.actualizar}
+                      disabled={consultaArticulo.cargando}
+                      className="min-h-11 rounded-md border border-[var(--tela-papel-borde)] px-3 text-xs font-semibold"
+                    >
+                      {consultaArticulo.cargando ? "Consultando…" : "Actualizar precios"}
+                    </button>
+                  </div>
                   <table className="w-full text-[11px] tabular-nums">
                     <thead className="text-[var(--tela-texto-2)]">
                       <tr>
@@ -983,7 +1010,20 @@ function FichaPrenda({
                           data-difiere={f.difiere ? "" : undefined}
                           className={f.difiere ? "text-warning-foreground" : undefined}
                         >
-                          <td className="font-bold">{f.talla}</td>
+                          <td className="font-bold">
+                            {f.talla}
+                            {(() => {
+                              const c = skus.find((x) => x.talla === f.talla.trim());
+                              return c && !c.habilitada ? (
+                                <span
+                                  data-testid="leyenda-talla-erp"
+                                  className="block text-[9px] font-semibold"
+                                >
+                                  {c.leyenda}
+                                </span>
+                              ) : null;
+                            })()}
+                          </td>
                           <td className="text-right">{f.tienda}</td>
                           <td className="text-right">{f.almacen}</td>
                           <td className="text-right">{f.transito ?? "—"}</td>
@@ -991,6 +1031,17 @@ function FichaPrenda({
                             {f.programada == null
                               ? "—"
                               : `${f.programada}${f.fechaProgramada ? ` · ${f.fechaProgramada}` : ""}`}
+                            {articulo?.tallas
+                              .find((x) => x.talla.trim() === f.talla.trim())
+                              ?.ops?.map((o) => (
+                                <span
+                                  key={o.op}
+                                  data-testid="op-talla"
+                                  className="block text-[9px]"
+                                >
+                                  {o.op} · {o.cantidad}
+                                </span>
+                              ))}
                           </td>
                           <td className="text-right">
                             {f.precioErp == null ? "—" : `ERP: ${formatoMXN(f.precioErp)}`}

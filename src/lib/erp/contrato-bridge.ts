@@ -97,6 +97,18 @@ export const TallaDelErp = z.object({
   programada: z.number().nullable().optional(),
   /** v42 · Fecha de esa producción (`Fecha`), tal como la manda el ERP. */
   fechaProgramada: z.string().nullable().optional(),
+  /** `Tipo` (ITEMTYPE) tal cual: 1 vigente, 2 descontinuada (rojo en el NT,
+   *  UscConsultaArticulo.cs:340-343). */
+  tipo: z.number().nullable().optional(),
+  /** `Maximo` de la sucursal para esa talla (spu_ConsultaArticulo, RS0). */
+  maximo: z.number().nullable().optional(),
+  /** `Muestras` (spu_ConsultaArticulo, RS0). */
+  muestras: z.number().nullable().optional(),
+  /** Órdenes de producción abiertas de esa talla (spu_ConsultaArticulo, RS3:
+   *  ITEMNMBR, OP, Fecha, Cantidad). Fecha centinela 1900-01-01 → null. */
+  ops: z
+    .array(z.object({ op: z.string(), fecha: z.string().nullable(), cantidad: z.number() }))
+    .optional(),
 });
 export type TallaDelErp = z.infer<typeof TallaDelErp>;
 
