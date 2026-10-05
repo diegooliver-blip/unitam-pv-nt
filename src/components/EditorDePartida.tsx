@@ -47,12 +47,6 @@ export function EditorDePartida({ partida: p }: { partida: Partida }) {
   const [agregando, setAgregando] = useState(false);
 
   const variantes = variantesDelModelo(p.modelo);
-  const libres = tallasDelModelo(p.modelo).filter(
-    (t) =>
-      !p.renglones.some((r) => r.talla === t) &&
-      precioOficialDe(p.modelo, t, p.lista) > 0 &&
-      captura(t)?.habilitada !== false,
-  );
   /* La regla del NT por talla también aquí (estado-de-talla.ts): el «+» se
    * apaga en el tope y no se ofrece una talla que el NT no deja capturar.
    * Sin ERP vivo, `captura` es null y todo queda como antes. */
@@ -65,6 +59,12 @@ export function EditorDePartida({ partida: p }: { partida: Partida }) {
           listaValida(p.lista),
         )
       : null;
+  const libres = tallasDelModelo(p.modelo).filter(
+    (t) =>
+      !p.renglones.some((r) => r.talla === t) &&
+      precioOficialDe(p.modelo, t, p.lista) > 0 &&
+      captura(t)?.habilitada !== false,
+  );
   const llevaBordado = p.renglones.some((r) => bordadosDeRenglon(r).length > 0);
   const problemas = problemasDeLaPartida(p, listas);
 
