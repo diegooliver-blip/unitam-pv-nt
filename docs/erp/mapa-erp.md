@@ -137,7 +137,7 @@ La UI deja elegir cualquier lista. **El candado está en `spu_Pedidos_Ins_Upd`**
 8. En la cabecera (`pvPedidos.cve_lp`), el SP **siempre guarda `'MENUDEO'`**. La lista real va por partida, logo y cinta.
    → `spu_Pedidos_Ins_Upd.sql:988` (VALUES, `cve_lp`) → VERIFICADO
 
-**Regla para la plataforma** (VERIFICADA en código salvo `fncClasifCli`): ofrecer MENUDEO, MED MAYORE y APROMOCION a todos; MAYOREO solo si CUSTPRIORITY ∈ {19, 20}; DISTRIBUID solo si es 20, con el ajuste de TORREON y CATALOGO; PLATINO y FLDISTRIBU solo en sucursales de `pvListaPrecioPla` (PLATINO, además, solo en FORTLAUDER y PRUEBAS). Siempre sujeto a que el SKU tenga precio > 0 en esa lista. Al elegir el logo se preselecciona `pvcatclientes.ListaPrecio` si el logo la tiene.
+**Regla para la plataforma** (VERIFICADA en código salvo `fncClasifCli`): ofrecer MENUDEO, MED MAYORE y APROMOCION a todos; MAYOREO solo si CUSTPRIORITY ∈ {19, 20}; DISTRIBUID solo si es 20, con el ajuste de TORREON y CATALOGO; PLATINO y FLDISTRIBU solo en sucursales de `pvListaPrecioPla` (PLATINO, además, solo en FORTLAUDER y PRUEBAS). Siempre sujeto a que el SKU tenga precio > 0 en esa lista. Al elegir el logo se preselecciona `pvcatclientes.ListaPrecio` si el logo la tiene. **v42 (2026-10-05, definiciones vivas):** `fncClasifCli` solo SUBE (20 y XAXX se quedan; acumulado 6 meses + subtotal ≥ 50 000 → 20, ≥ 35 000 o ya 19 → 19); `spu_ListaPrecio_Lkp:6-7` deja a OUTLET solo APROMOCION y MENUDEO; el `_Sel` vivo trae 11 columnas (sin ListaPrecio ni dirección): `GET /erp/cliente/:clave` lo combina con la fila del `_Lkp` de la misma clave. Regla en `src/lib/erp/listas-del-cliente.ts`.
 
 ### R2.5 Catálogo de listas (PRCLEVEL de GP, `IV00108`)
 

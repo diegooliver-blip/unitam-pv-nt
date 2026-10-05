@@ -9,7 +9,16 @@
         "ListaPrecio": "DISTRIBUID",
         "Distribuidor": true,
         "Mayoreo": true,
-        "Sucursal": "NORTE"
+        "Sucursal": "NORTE",
+        "ADDRESS1": "CALLE DE EJEMPLO 1",
+        "ADDRESS2": "",
+        "ADDRESS3": "COLONIA DE EJEMPLO",
+        "CITY": "CIUDAD DE EJEMPLO",
+        "STATE": "TAMPS",
+        "ZIP": "89000",
+        "Correo1": "ejemplo@ejemplo.test",
+        "PHONE1": "8330000000",
+        "DistribuidorED": true
       },
       {
         "CUSTNAME": "CLIENTE DE PRUEBA DOS",

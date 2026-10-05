@@ -24,7 +24,8 @@ import { correoValido, formatoTelefono, soloDigitos, telefonoCompleto } from "@/
 import { buscarClientesDelERP, type FilaCliente } from "@/server/clientes/directorio";
 import { buscarDemo, fichaDemo, type FichaCliente } from "@/lib/clientes-demo";
 import { MOTIVO_SIN_RFC } from "@/lib/rfc-de-cliente";
-import { useClientesDelErp } from "@/lib/erp/bridge-cliente";
+import { bridge, useClientesDelErp } from "@/lib/erp/bridge-cliente";
+import { encabezadoDesdeFicha } from "@/lib/erp/ficha-del-cliente";
 import type { ClienteDelErp } from "@/lib/erp/contrato-bridge";
 import { listaInicialDelCliente, listasHabilitadas } from "@/lib/erp/listas-del-cliente";
 import { QUIEN_ATIENDE, SUCURSALES_DEL_PILOTO } from "@/lib/erp/hardcodes";
@@ -98,6 +99,8 @@ export function Paso1Cliente({
   onClienteNuevo?: () => void;
 }) {
   const { encabezado: e, setEncabezado, entrega, setEntrega } = usePedido();
+  /** Clave del cliente del ERP cuya ficha se espera (descarta respuestas viejas). */
+  const fichaPedida = useRef<string | null>(null);
   const [sugerencias, setSugerencias] = useState<FilaCliente[]>([]);
   const [buscando, setBuscando] = useState(false);
   const [total, setTotal] = useState<number | null>(null);
@@ -214,6 +217,15 @@ export function Paso1Cliente({
     setAbierto(false);
     setSugerencias([]);
     setSub("datos");
+    /* v42 · La ficha del `_Sel` (+ su fila del `_Lkp`) trae la prioridad
+     * exacta, régimen, uso CFDI y contacto: recalcula listas y prellena. Si
+     * la colaboradora ya eligió otro cliente cuando llega, se descarta. */
+    fichaPedida.current = c.clave;
+    const sucursal = e.sucursal;
+    void bridge.cliente(c.clave).then((r) => {
+      if (!r || fichaPedida.current !== c.clave) return;
+      setEncabezado(encabezadoDesdeFicha(r.datos, sucursal));
+    });
   }
 
   /* Cambiar de sucursal cambia lo que el ERP permite (PLATINO): se recalcula
@@ -229,6 +241,7 @@ export function Paso1Cliente({
   }
 
   function elegir(c: FilaCliente) {
+    fichaPedida.current = null;
     const exp = fichaDemo(c[0]);
     setFicha(exp);
     if (exp) {

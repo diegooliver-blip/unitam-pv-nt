@@ -4,6 +4,7 @@ import { z } from "zod";
 import {
   ArticuloDelErp,
   ClienteDelErp,
+  FichaClienteDelErp,
   PosicionesDelErp,
   ProductoDelErp,
   ReglaDeMangas,
@@ -27,6 +28,7 @@ import {
   adaptarArticulo,
   adaptarCliente,
   adaptarClienteSel,
+  adaptarFichaCliente,
   adaptarPosiciones,
   adaptarProducto,
   adaptarReglaDeMangas,
@@ -251,6 +253,46 @@ export function crearServicio(op: Opciones) {
           return tablaCon(rs, "CUSTNMBR").map(adaptarCliente);
         },
       );
+    },
+
+    /** Ficha del cliente elegido: `_Sel` (banderas exactas, fiscal, hold) + la
+     *  fila del `_Lkp` con la misma clave (lista, dirección, contacto). Nunca
+     *  en snapshot: datos personales. 404 si el `_Sel` no lo encuentra. */
+    async cliente(claveCruda: string): Promise<Salida> {
+      const clave = claveCruda.trim().toUpperCase();
+      if (!clave || clave.length > 15)
+        return { status: 400, cuerpo: { error: "Clave de cliente inválida" }, aviso: null };
+      let noExiste = false;
+      const salida = await servir(
+        `cliente-ficha-${clave}`,
+        TTL.clientes,
+        false,
+        FichaClienteDelErp,
+        async () => {
+          const sel = tablaCon(
+            await op.ejecutor.ejecutar("spu_pvuClientes_Sel", { pCUSTNMBR: clave }),
+            "CUSTNMBR",
+          );
+          const fila = sel[0];
+          if (!fila) {
+            noExiste = true;
+            throw new Error("sin cliente");
+          }
+          const lkp = tablaCon(
+            await op.ejecutor.ejecutar("spu_pvuClientes_Lkp", {
+              pTextoBusqueda: clave,
+              pSucursal: SUCURSAL_DE_CONSULTA,
+            }),
+            "CUSTNMBR",
+          );
+          const igual =
+            lkp.find((f) => String(f["CUSTNMBR"]).trim().toUpperCase() === clave) ?? null;
+          return adaptarFichaCliente(fila, igual);
+        },
+      );
+      if (noExiste)
+        return { status: 404, cuerpo: { error: `No hay cliente ${clave} en el ERP` }, aviso: null };
+      return salida;
     },
 
     sucursales: () =>
