@@ -64,8 +64,10 @@ test("quitar el arte lo quita de las dos prendas y no vuelve al pagar", async ({
   await expect(page.getByRole("heading", { name: "Revisa tu bordado y cierra" })).toBeVisible();
   await expect(page.getByTestId("muestras-en-tela")).toHaveCount(2);
 
-  /* Se vuelve a la primera y se quita el arte. */
-  await page.getByRole("button", { name: "Editar bordado" }).first().click();
+  /* Se vuelve a la primera y se quita el arte. El «Pedido» del cierre es de
+   * sólo lectura: «Editar» abre el carrito y ahí está «Editar bordado». */
+  await page.getByTestId("cierre-editar-pedido").click();
+  await carrito(page).getByRole("button", { name: "Editar bordado" }).first().click();
   const paso3 = page.getByTestId("paso-3");
   if ((await paso3.getAttribute("data-estado")) !== "abierto") await paso3.click();
   await page

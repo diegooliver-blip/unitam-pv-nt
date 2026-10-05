@@ -40,8 +40,12 @@ test("Al carrito se queda en el catálogo, y el carrito lleva a pagar", async ({
   /* Sin bordado marcado, pagar lleva directo al cierre. */
   await hoja.getByRole("button", { name: "Pagar ahora" }).click();
   await expect(page.getByRole("heading", { name: /revisa y cierra/i })).toBeVisible();
-  /* Y en el cierre se puede decidir lo mismo que en el carrito. */
-  await expect(page.getByRole("radio", { name: "Lleva bordado" })).toHaveCount(PEDIDO.length);
+  /* Y desde el cierre se puede decidir lo mismo: su «Pedido» es de sólo
+   * lectura y «Editar» abre el carrito, donde vive Lleva / Sin bordado. */
+  await page.getByTestId("cierre-editar-pedido").click();
+  await expect(carrito(page).getByRole("radio", { name: "Lleva bordado" })).toHaveCount(
+    PEDIDO.length,
+  );
 });
 
 test("se marca qué lleva bordado, se copia a todas y se paga", async ({ page }) => {
@@ -117,11 +121,15 @@ test("un bordado se aplica a todas las familias desde Revisa y cierra", async ({
   await page.getByRole("button", { name: /GENERAR MI BORDADO/i }).click();
   await page.getByRole("button", { name: /Ver desglose y firmar/i }).click();
   await expect(page.getByRole("heading", { name: /revisa tu bordado y cierra/i })).toBeVisible();
-  await expect(page.getByText(`1 de ${PEDIDO.length} prendas llevan bordado`)).toBeVisible();
+  /* El cuadro «N de M prendas llevan bordado» vive en el carrito, que el
+   * «Editar» del cierre abre (el «Pedido» del cierre es de sólo lectura). */
+  await page.getByTestId("cierre-editar-pedido").click();
+  const hoja = carrito(page);
+  await expect(hoja.getByText(`1 de ${PEDIDO.length} prendas llevan bordado`)).toBeVisible();
 
-  await page.getByTestId("aplicar-a-todas-las-familias").click();
+  await hoja.getByTestId("aplicar-a-todas-las-familias").click();
   /* Todas quedan marcadas; las familias sin posición en el catálogo lo dicen. */
   await expect(
-    page.getByText(`${PEDIDO.length} de ${PEDIDO.length} prendas llevan bordado`),
+    hoja.getByText(`${PEDIDO.length} de ${PEDIDO.length} prendas llevan bordado`),
   ).toBeVisible();
 });

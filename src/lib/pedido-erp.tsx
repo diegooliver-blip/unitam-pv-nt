@@ -258,11 +258,18 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
   const [borrador, setBorrador] = useState<Borrador | null>(null);
   useEffect(() => setBorrador(leerBorrador()), []);
 
-  const [encabezado, setEnc] = useState<Encabezado>(() => ({
-    ...ENCABEZADO_INICIAL,
-    sucursal: leerSucursal(ENCABEZADO_INICIAL.sucursal),
-    agente: leerAgente(),
-  }));
+  /* LA SUCURSAL Y QUIÉN ATIENDE SON DE LA TABLET (localStorage), y por eso se
+   * leen AL MONTAR, no en el render: el servidor no tiene ese almacenamiento y
+   * el pie (`AtencionEnElPie`) pintaba «sin capturar» en el HTML y «Atiende
+   * PRUEBAS» en el cliente → React #418 (hidratación que no coincide). */
+  const [encabezado, setEnc] = useState<Encabezado>(ENCABEZADO_INICIAL);
+  useEffect(() => {
+    setEnc((e) => ({
+      ...e,
+      sucursal: leerSucursal(e.sucursal),
+      agente: e.agente || leerAgente(),
+    }));
+  }, []);
   const [opciones, setOpciones] = useState<Opciones>(OPCIONES_INICIALES);
   const [partidas, setPartidas] = useState<Partida[]>([]);
   const [entrega, setEnt] = useState<Entrega>(ENTREGA_INICIAL);
