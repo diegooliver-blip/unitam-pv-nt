@@ -368,3 +368,28 @@ separación de fondo ni `rescateGiradoEnTela`.
   del símbolo de aire) es más chica que el logotipo (3–4 × el símbolo) y el TEXTO toca la orilla: «nunca unir lo que
   toca la orilla» empeoraría ese camino; por eso no se aplicó al rescate. La siguiente iteración es la ventana del rescate.
 Falta: juez del banco completo y `regresion.ts` antes de integrar.
+
+## 2026-10-05 · Foto 01 (Kingston en caja brillante): bahías de papel más gruesas que el halo — RECHAZADA; lógica sigue v14
+
+**Cuál falla pesa más y dónde nace** (diagnóstico por sub-etapa sobre 01; tinta en px): separar 54175 → pelado del
+halo 35593 → `abrirContraformas` 35583 → `sinIslasDeFondo` 32742. Pesa más la (3), el gris del papel con brillo
+dentro y entre las letras: en (d) se lleva 3 de 5 hilos (#5c6360 33 %, #b5c4c0 7 %, #95a29e 8 %; verdad 2) y deja
+(c) en 0 huecos. NACE EN `separarDelFondo`: la inundación se detiene en el degradado suave del reflejo y deja dentro
+de la máscara regiones del color del papel (muestreo en y=635: 206–219 gris neutro, igual al papel de afuera,
+213–218) pegadas al fondo de afuera. `sinHalo` sólo pela 3 px y `abrirContraformas` las descarta por `tocaFuera`
+(«es trabajo de sinHalo»): encontró **1** claro encerrado en toda la foto y quitó 10 px. «TECHNOLOGY» y el ® sí
+sobreviven a separar; mueren en el pelado del halo (corte al 50 % contra la tinta negra vecina) y en las islas.
+
+**Hipótesis A (sin efecto):** el reflejo sólo suma luz blanca → medir el claro contra el fondo sin el exceso de
+luminancia. 01 sin un píxel de cambio: esas regiones ya eran candidatas; el bloqueo es `tocaFuera`, no el color.
+
+**Hipótesis B:** un claro parecido al fondo local que toca el fondo de afuera y tiene radio inscrito > 3 px (más
+grueso que el halo) es bahía de fondo no alcanzada → sale de la máscara. Antes → después:
+01: abrir 35583 → 32268 px, final 32742 → 28296 · a MAL −46 → MAL −46 · b 1.1 → 1.3 % · c 0 huecos → 0 (hilo claro
+6.9 → 0.0 %) · **d MAL 5 hilos → ok 3** · f 99.8 → 99.8 %. 04 sin cambio (c MAL, 0 huecos). 05 huecos 1 → 3, blanco
+30.1 → 29.1 %. 07 sin cambio. `reglas-vector-contraformas` (39 imágenes) y `reglas-vector-marco-con-poca-tinta` en
+verde. **Rechazada por 06:** el blanco de diseño pasa de 24.6 % → **0.0 %** del hilo (la verdad lleva blanco;
+#ffffff 19 % y #f4e2c7 6 % desaparecen). El blanco de 06 toca el fondo de afuera y se parece al fondo: B no
+distingue bahía de papel de blanco de diseño abierto. Que la eval deje (c) «ok» en 06 no lo salva: perder un blanco
+de diseño es regla dura. Siguiente prueba: B sólo si la bahía no tiene filo duro contra su tinta (el reflejo tiene
+orilla suave; el blanco de diseño, dura), calibrada primero sobre 06 y luego sobre 01.
