@@ -123,6 +123,9 @@ export type Prenda = {
   /** La corrida de tallas se armó hasta el tope de precio porque el ERP no la
    *  trae: se enseña marcada «sin confirmar con el ERP». */
   corridaSinConfirmar: boolean;
+  /** v42 · Modelo que solo existe en el ERP vivo (`catalogo-vivo.ts`): sin
+   *  foto, sin Lista OFICIAL; tallas, existencias y precio llegan en la ficha. */
+  delErp?: boolean;
 };
 
 /* Los 261 modelos de 13 caracteres (modelo + color) que tienen fotografía real
@@ -283,9 +286,11 @@ export const NOMBRE_CLASE: Record<string, string> = {
   [CLASE_PENDIENTE]: "Sin clasificar",
 };
 
-export const clasesConPrendas = (): Array<{ clase: string; nombre: string; n: number }> => {
+export const clasesConPrendas = (
+  prendas: readonly Pick<Prenda, "clase">[] = PRENDAS,
+): Array<{ clase: string; nombre: string; n: number }> => {
   const cuenta = new Map<string, number>();
-  for (const p of PRENDAS) cuenta.set(p.clase, (cuenta.get(p.clase) ?? 0) + 1);
+  for (const p of prendas) cuenta.set(p.clase, (cuenta.get(p.clase) ?? 0) + 1);
   return [...cuenta.entries()]
     .map(([clase, n]) => ({ clase, nombre: NOMBRE_CLASE[clase] ?? clase, n }))
     .sort((a, b) => b.n - a.n);

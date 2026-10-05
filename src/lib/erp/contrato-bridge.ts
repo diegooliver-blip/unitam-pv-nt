@@ -89,6 +89,14 @@ export const TallaDelErp = z.object({
   precios: z.partialRecord(lista, z.number()),
   /** `ITEMTYPE = 2`. */
   descontinuada: z.boolean(),
+  /** v42 · Existencia en el almacén de tránsito de la sucursal (`Transito`,
+   *  spu_ConsultaArticulo.sql:48-49). Opcional: un bridge viejo no la manda,
+   *  y lo que no llega es `null`, nunca 0. */
+  transito: z.number().nullable().optional(),
+  /** v42 · Producción planeada (`Programada`, `dbo.fncPlaneado`, :39-46). */
+  programada: z.number().nullable().optional(),
+  /** v42 · Fecha de esa producción (`Fecha`), tal como la manda el ERP. */
+  fechaProgramada: z.string().nullable().optional(),
 });
 export type TallaDelErp = z.infer<typeof TallaDelErp>;
 
