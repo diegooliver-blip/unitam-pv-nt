@@ -659,6 +659,7 @@ export function Logo({
               : {})}
             origen={origenDeLaFoto}
             claveTamano={arteDelBordado?.claveTamano || null}
+            alNt={el.logo?.startsWith("data:image/png") ? el.logo : null}
             onOtraFoto={otraFoto}
             onQuitar={quitarElArte}
             {...(el.logo && auto.resultado.estado !== "volver-a-tomar"

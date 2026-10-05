@@ -29,6 +29,8 @@ import type { HiloDelResultado } from "./ResultadoDelLogotipo";
 export type OrigenDeLaFoto = "celular" | "archivo";
 
 export type PropsProcesoDelLogotipo = {
+  /** El PNG que se manda al NT (arte del pedido), si ya lo hay. */
+  alNt?: string | null;
   recibida: string;
   origen?: OrigenDeLaFoto | null;
   etapas: readonly EtapaAutomatica[];
@@ -182,7 +184,9 @@ export function ProcesoDelLogotipo(p: PropsProcesoDelLogotipo) {
   const final = p.conPuntada ?? p.sinFondo;
   const tamRecibida = useTamano(p.recibida);
   const tamRecorte = useTamano(recorte);
-  const nt = useParaElNT(p.sinFondo);
+  /* ⑤ usa EXACTAMENTE el PNG que viaja al alta (el arte ajustado del pedido,
+   * `listo?.png ?? final` en Logo.tsx); sin pedido, el sin fondo. */
+  const nt = useParaElNT(p.alNt ?? p.sinFondo);
 
   useEffect(() => {
     if (!grande) return;

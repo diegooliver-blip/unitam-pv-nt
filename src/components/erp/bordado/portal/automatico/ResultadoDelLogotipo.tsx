@@ -82,6 +82,8 @@ export type PropsResultadoDelLogotipo = {
   origen?: OrigenDeLaFoto | null;
   /** La clave de tamaño del ERP (LG001A/C/B…) si ya se resolvió. */
   claveTamano?: string | null;
+  /** El PNG exacto que viaja al alta del NT (arte del pedido); sin él, el sin fondo. */
+  alNt?: string | null;
   /** «Qué hizo el sistema» abre DESPLEGADO por omisión: el resultado sólo se
    *  enseña cuando el logotipo acaba de llegar (Diego, 2026-10-05). */
   abierto?: boolean;
@@ -363,6 +365,7 @@ export function ResultadoDelLogotipo(p: PropsResultadoDelLogotipo) {
             {...(p.hilos ? { hilos: p.hilos } : {})}
             {...(p.medidaCm ? { medidaCm: p.medidaCm } : {})}
             claveTamano={p.claveTamano ?? null}
+            alNt={p.alNt ?? null}
           />
           <ul className="br-lista">
             {hechas.map((e) => (
