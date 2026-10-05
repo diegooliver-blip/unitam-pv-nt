@@ -253,3 +253,33 @@ llega a la orilla: el mismo segundo modo de falla de 03 (3/7). Revertido: sin ca
 No se corrió shard ni `reglas-vector-entrenamiento.ts`: no quedó cambio de lógica que validar.
 Siguiente: (1) que la unión del rescate no tome la escena (lo que está más lejos del fondo que toda la tinta del
 símbolo, o lo conectado a la orilla de la ventana) y medirlo en esta familia; (2) sólo después, la compuerta relativa.
+
+## 2026-10-05 · Hipótesis topológica de huecos vs blancos de diseño — NO PROBADA (la premisa no se sostiene); SIN CAMBIO DE LÓGICA
+
+Hipótesis: un claro encerrado del color del fondo es HUECO si lo rodea una sola tinta y es chico contra su pieza; es BLANCO
+DE DISEÑO si colinda con ≥ 2 tintas o es grande. Se instrumentó `abrirContraformas` (contraformas.ts) con el anillo de 2–4 px
+(tintas a > 70 RGB, ≥ 10 % del anillo) y área del claro / área de la pieza que lo encierra, por la ruta real
+(`etapasDelPipeline` → `sinHalo` → `abrirContraformas`), con `reglas-vector-entrenamiento-recorte.ts` (`ENTRENAMIENTO_VARIACIONES=0`).
+
+**La premisa del encargo es falsa en parte.** El fondo encerrado SÍ se alcanza: `sinHalo` ya llama a `abrirContraformas`
+(regla geométrica: pared pareja / proporcionada). Lo medido en los claros de ≥ 4 px:
+- **01**: 3 claros (12, 168, 156 px; tintas = 1; contraPieza 0.11 / 0.89 / 0.75), los 3 ya marcados **contraforma** por la
+  regla geométrica y quitados de la máscara (fuera: 51 347 px tras separar → 59 440 tras `sinHalo`; `sinRayaDeLaOrilla` no
+  cambia nada). Aun así la eval cuenta **0 huecos**: el hueco se abre y no aparece como región encerrada en la máscara del
+  final. O se conecta con el fondo de afuera (pared de 1 px que se come el halo), o esos claros no son la o y la g. **No se
+  resolvió cuál en el tiempo.** La regla de decisión no es el cuello de botella en 01.
+- **04**: **ningún** claro llega a candidato (ninguno a ≤ 55 del fondo local, o todos tocan afuera). Los lentes del gorila no
+  pasan por la decisión; ninguna regla de decisión los abre.
+- **06**: 6 claros (41–127 px), 5 con tintas = 1 y uno con 2; contraPieza 0.02–0.04; la geométrica abre 2 (eval: 2 huecos); la
+  topológica abriría 5. Ninguno es el blanco de diseño (ése nunca llega a candidato; hilo claro 24.6 % intacto).
+- **05** (hoy todo ok): 5 claros; uno de 104 px con tintas = 1 y contraPieza 0.06 que la geométrica **conserva** y la
+  topológica **abriría**; dos de 256/348 px con tintas = 1 y contraPieza 1.41/1.27 (los salvaría una guarda de tamaño con
+  umbral < 1.27). Riesgo real de empeorar 05.
+
+Conclusión: la topológica sólo movería 06 (2 → hasta 5 huecos) y arriesga 05; no toca 01 ni 04, cuyo defecto está antes
+(04: candidato) o después (01: el hueco abierto no sobrevive como región encerrada). Siguiente paso: volcar la máscara de
+01 tras `sinHalo` y tras `ajustarAlContorno` y ubicar los 3 claros contra la o/g; en 04, medir la distancia al fondo local
+de los lentes. No se calibró en el banco ni se tocó lógica (sin v13).
+
+Eval del limpio (antes = después, lógica sin cambio): 01 a:MAL c:MAL(0/3) d:MAL · 02 a:MAL b:MAL · 03 a:MAL d:MAL ·
+04 c:MAL(0/1) f:MAL · 05 todo ok · 06 c:MAL(2/3, hilo claro 24.6 %) · 07 a:MAL. 11 en rojo.
