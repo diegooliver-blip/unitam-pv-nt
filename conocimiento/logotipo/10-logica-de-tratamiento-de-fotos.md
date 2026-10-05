@@ -1,6 +1,8 @@
 # Lógica de tratamiento de fotos — de la foto al logotipo listo para bordar
 
-**Versión:** v11 · **Fecha:** 2026-10-04
+**Versión:** v12 · **Fecha:** 2026-10-05
+
+> **Qué cambió en v12** (iteración D, «la orilla al medio salto»): en logotipos de menos de 90 px de lado, `localizar-logotipo.ts:alMedioSalto` recorta cada orilla de la caja hasta donde el contraste contra el fondo de alrededor llega a la mitad del contraste del logotipo (`PARTE_DEL_MEDIO_SALTO` = 0.5, `RECORTE_DEL_MEDIO_SALTO` = 0.15, `ANILLO_DEL_MEDIO_SALTO` = 3). Diagnóstico: a 48–64 px el logotipo SÍ se ubicaba, pero la caja traía 3–5 px de halo por lado (desenfoque + JPEG) y el IoU quedaba en 0.63–0.78. Nunca agranda la caja ni toca la foto; si la compuerta «¿hay logo?» rechaza la caja recortada, se queda la anterior. Medido en `baja-resolucion`: caja ≥ 0.85 a 48 px 0/6 → 4/6 y a 64 px 0/6 → 4/6; 96–160 px idénticos; 0 casos empeoran.
 
 > **Qué cambió en v11** (iteración h3, «una mancha no es el logotipo»): si la caja del clásico es una mancha —menos de `PARTE_DE_UNA_MANCHA` = 0.05 de la caja de la red que la contiene—, `localizar-logotipo.ts:elEntero` intenta el logotipo entero con score de la red ≥ `SCORE_DE_LA_MANCHA` = 0.5 (antes exigía `SCORE_PARA_RESCATAR` = 0.6 en todos los casos). Lo demás no cambia: el entero tiene que dar IoU ≥ `IOU_DEL_ENTERO` = 0.6 con la caja de la red y pasa por la compuerta «¿hay logo?»; el veredicto («logo-muy-chico», «borrosa») se calcula sobre la caja final, no sobre la mancha. Medido: Burger King 2021 a 320 px (red 282 × 279, score 0.598; clásico 14 × 15) pasaba de «volver a tomar · muy chico · borrosa» a «apta», caja 286 × 311. Banco: `baja-resolucion` 32/32 y `--shard 1/11` 26/26 casos idénticos a la línea base.
 

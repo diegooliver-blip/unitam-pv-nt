@@ -177,3 +177,19 @@ Dos lecciones del día, para no repetirlas:
    fuera de git) marca 7 fallos de pipeline falsos: enlazarlas antes de correr el banco.
 2. `vectorNodos` contaba los rectángulos triviales como acierto; ahora cuentan como falla (`metricas.ts`). Con la
    métrica corregida la base mide 39.3 % (no 41.1 %).
+
+## 2026-10-05 · v12 «la orilla al medio salto» (iteración D) — APROBADA
+
+Diagnóstico: a 48–64 px el logotipo SÍ se ubicaba (lo encuentra el localizador clásico; la red lo ve débil, score
+0.23–0.43), pero la caja traía 3–5 px de halo por lado por desenfoque + JPEG y el IoU quedaba en 0.63–0.78.
+Cambio: `localizar-logotipo.ts:alMedioSalto`, solo con logotipo < 90 px; recorta orillas a la mitad del salto de
+contraste; nunca agranda ni toca la foto; respaldo si la compuerta «¿hay logo?» rechaza la caja recortada.
+
+Juez `cand-v11b → cand-v12b` (banco completo, 316 casos, corrido SOLO en la máquina): APROBADO. iouCaja 63.3 → 66.1 %
+(+2.8 pp); en `baja-resolucion` caja ≥ 0.85 a 48 px 0/6 → 4/6 y a 64 px 0/6 → 4/6; nada empeora; p95 11.3 → 10.1 s.
+Una primera corrida con dos evals pesadas en paralelo dio p95 14.3 s y el juez la rechazó por latencia: falsa alarma de
+carga (la regla de esta bitácora: medir latencia solo con la máquina sola).
+Compuerta `regresion.ts --etiqueta cand-v12`: 31/33. Las dos que fallan, `vector-entrenamiento` y
+`vector-entrenamiento-recorte`, fallan IGUAL en v11 (2eaac3b) con las fotos de validación presentes (01 Kingston:
+IoU 0.92, cobertura 0.93; 03 Kinenergy: IoU 0.90, cobertura 0.92, contra cobertura ≥ 0.97). No las causa v12: es la
+siguiente iteración. Antes pasaban solo porque sin las fotos enlazadas la eval no tenía qué medir.
