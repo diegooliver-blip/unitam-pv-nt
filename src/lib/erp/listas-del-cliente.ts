@@ -31,10 +31,17 @@ import { LISTAS, listaValida, type Lista } from "@/lib/precios";
  * rechace; puede quedarse corta con un cliente al que el acumulado de 6 meses
  * vuelve mayoreo/distribuidor (eso requiere SQL de ventas: hueco declarado).
  *
- * LO QUE NO SE SABE Y SE DECLARA: el contenido de `pvListaPrecioPla`. Hasta
- * leerlo, PLATINO y FL DISTRIBUIDOR solo se ofrecen donde el código nombra
- * (FORTLAUDER y PRUEBAS). Cada SKU, además, solo tiene las listas con precio
- * > 0 (`IV00108`): eso lo decide el precio, no esta función.
+ * v43 · `pvListaPrecioPla` LEÍDA en vivo el 2026-10-05: FORTLAUDER,
+ * NLGUADALUPE y PRUEBAS. El combo de esas tres ofrece PLATINO y FLDISTRIBU;
+ * el guardado (:373-380) solo deja PLATINO en FORTLAUDER y PRUEBAS, y
+ * FLDISTRIBU no tiene candado vivo (el de :383-418 está comentado). Por eso:
+ * FL DISTRIBUIDOR en las tres; PLATINO solo en la intersección.
+ * Cada SKU, además, solo tiene las listas con precio > 0 (`IV00108`): eso lo
+ * decide el precio, no esta función.
+ *
+ * Cliente NUEVO o sin ficha del ERP: prioridad 0 (el alta no la toca:
+ * `spu_GuardaCliente.sql`), así que ve solo las listas para todos. Nunca el
+ * catálogo completo de listas.
  */
 
 /** Prioridad del cliente en GP (`RM00101.CUSTPRIORITY`). */
@@ -43,7 +50,9 @@ export type PrioridadDeCliente = number | null;
 const PARA_TODOS: readonly Lista[] = ["MENUDEO", "MEDIO MAYOREO", "APROMOCION"];
 /** `spu_ListaPrecio_Lkp.sql:6-7`. */
 const SOLO_OUTLET: readonly Lista[] = ["APROMOCION", "MENUDEO"];
-/** Sucursales donde el código del ERP permite PLATINO (`spu_Pedidos_Ins_Upd.sql:373`). */
+/** `pvListaPrecioPla` leída el 2026-10-05 (`spu_ListaPrecio_Lkp.sql:10-11`). */
+export const SUCURSALES_LISTA_PLA: readonly string[] = ["FORTLAUDER", "NLGUADALUPE", "PRUEBAS"];
+/** Donde el guardado acepta PLATINO (`spu_Pedidos_Ins_Upd.sql:373-380`). */
 const SUCURSALES_PLATINO: readonly string[] = ["FORTLAUDER", "PRUEBAS"];
 /** `spu_Pedidos_Ins_Upd.sql:184`. */
 const SUCURSALES_RFC_AUTORIZADO: readonly string[] = ["TORREON", "CTORREON2"];
@@ -77,10 +86,8 @@ export function listasHabilitadas(cliente: ClienteParaListas): Lista[] {
   const si = new Set<Lista>(PARA_TODOS);
   if (p === 19 || p === 20) si.add("MAYOREO");
   if (p === 20) si.add("DISTRIBUIDOR");
-  if (SUCURSALES_PLATINO.includes(suc)) {
-    si.add("PLATINO");
-    si.add("FL DISTRIBUIDOR");
-  }
+  if (SUCURSALES_LISTA_PLA.includes(suc)) si.add("FL DISTRIBUIDOR");
+  if (SUCURSALES_PLATINO.includes(suc) && SUCURSALES_LISTA_PLA.includes(suc)) si.add("PLATINO");
   /* En el orden canónico de la plataforma, no en el de inserción. */
   return LISTAS.filter((l) => si.has(l));
 }
@@ -98,3 +105,38 @@ export function listaInicialDelCliente(
 /** ¿Esta lista se le puede aplicar a este cliente? */
 export const listaPermitida = (lista: Lista, habilitadas: readonly Lista[]): boolean =>
   habilitadas.includes(lista);
+
+/** Las listas que ve el selector para un encabezado: las que trajo la ficha
+ *  del ERP o, sin ficha (cliente nuevo, demo), las de prioridad 0 en su
+ *  sucursal. Nunca `LISTAS` completo: eso ofrecía DISTRIBUIDOR a cualquiera. */
+export function listasDelEncabezado(e: {
+  listasHabilitadas?: readonly string[] | undefined;
+  prioridad?: PrioridadDeCliente | undefined;
+  sucursal?: string;
+}): Lista[] {
+  const h = (e.listasHabilitadas ?? []).map((l) => listaValida(l)).filter(Boolean) as Lista[];
+  if (h.length > 0) return LISTAS.filter((l) => h.includes(l));
+  return listasHabilitadas({ prioridad: e.prioridad ?? null, sucursal: e.sucursal ?? "" });
+}
+
+/** Por qué una lista NO aparece: el motivo corto que se pliega bajo el
+ *  selector. Solo las del catálogo que no están habilitadas. */
+export function motivosDeListasOcultas(
+  cliente: ClienteParaListas,
+): { lista: Lista; motivo: string }[] {
+  const suc = cliente.sucursal.trim().toUpperCase();
+  const si = listasHabilitadas(cliente);
+  const p = prioridadEfectiva(cliente);
+  const motivo = (l: Lista): string => {
+    if (suc === "OUTLET") return "Outlet solo vende menudeo y promoción";
+    if (l === "PLATINO") return "Solo en sucursal FORTLAUDER";
+    if (l === "FL DISTRIBUIDOR") return "Solo en FORTLAUDER y NLGUADALUPE";
+    if (l === "DISTRIBUIDOR")
+      return p === 19 && cliente.prioridad === 20
+        ? "Distribuidor sin RFC autorizado en esta sucursal"
+        : "Requiere cliente distribuidor (prioridad 20)";
+    if (l === "MAYOREO") return "Requiere cliente mayoreo (prioridad 19 o 20)";
+    return "No disponible en esta sucursal";
+  };
+  return LISTAS.filter((l) => !si.includes(l)).map((l) => ({ lista: l, motivo: motivo(l) }));
+}

@@ -9,7 +9,7 @@ import { usePedido } from "@/lib/pedido-erp";
 import { useNivelAtras } from "@/lib/atras";
 import { ivaDeSucursal, SUCURSALES } from "@/lib/datos-reales";
 import { avisoDeTasa } from "@/lib/iva-frontera";
-import { LISTAS } from "@/lib/precios";
+import { listasDelEncabezado } from "@/lib/erp/listas-del-cliente";
 import { MAX_CLAVE, motivoClave, revisarClave } from "@/lib/clave-cliente";
 import { revisarClaveEnDirectorio } from "@/server/clientes/directorio";
 import { CLIENTES_SIN_CLAVE_POR_EL_RFC } from "@/lib/rfc-de-cliente";
@@ -1028,7 +1028,7 @@ export function BloqueCliente({
               etiqueta="Lista de precios"
               valor={e.lista}
               onElegir={(k) => setEncabezado({ lista: k })}
-              opciones={LISTAS.map((l) => ({ clave: l, etiqueta: l }))}
+              opciones={listasDelEncabezado(e).map((l) => ({ clave: l, etiqueta: l }))}
             />
           </div>
         )}

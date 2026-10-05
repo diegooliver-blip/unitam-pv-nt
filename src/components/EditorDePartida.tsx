@@ -30,7 +30,11 @@ import { formatoMXN, listaValida } from "@/lib/precios";
  * bordado» (`InterruptorBordado`), que ya existía. La lógica pura está en
  * `src/lib/edicion-pedido.ts`. */
 
-type ConListas = { listasHabilitadas?: readonly string[] | undefined };
+type ConListas = {
+  listasHabilitadas?: readonly string[] | undefined;
+  prioridad?: number | null | undefined;
+  sucursal?: string;
+};
 
 export function EditorDePartida({ partida: p }: { partida: Partida }) {
   const { actualizarPartida, actualizarRenglon, encabezado } = usePedido();
