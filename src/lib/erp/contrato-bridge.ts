@@ -71,8 +71,18 @@ export const ProductoDelErp = z.object({
   /** `PermiteMC` del `CASE`: 0 no, 1 sí, 2 línea de oro. `null` = sin regla. */
   permiteMC: z.union([z.literal(0), z.literal(1), z.literal(2)]).nullable(),
   precioMaximo: z.number().nullable(),
+  /** `MAX(ITEMTYPE)` del modelo (1 vigente, 2 descontinuado, 5 servicio/kit). */
+  tipo: z.number().nullable().default(null),
+  /** Nombre oficial de la clase (`IV40400.ITMCLSDC`, spu_FamiliasDisponibles_Grd).
+   *  `null` = el ERP no le da nombre (PT_PIN, PT_BOLSAS, PT_CONCEPT): la
+   *  pantalla enseña el código con marca honesta, no un nombre inventado. */
+  nombreClase: z.string().nullable().default(null),
 });
 export type ProductoDelErp = z.infer<typeof ProductoDelErp>;
+
+/** GET /erp/familias (spu_FamiliasDisponibles_Grd): clase PT_* → nombre oficial. */
+export const FamiliaDelErp = z.object({ clase: z.string(), nombre: z.string() });
+export type FamiliaDelErp = z.infer<typeof FamiliaDelErp>;
 
 /** Una talla de un artículo (SKU de 15) con existencias y precio por lista. */
 export const TallaDelErp = z.object({

@@ -1,0 +1,20 @@
+{
+  "_aviso": "Catálogo de clases (no son datos personales): copia de spu_FamiliasDisponibles_Grd leída en vivo el 2026-10-05, con el relleno CHAR de GP en dos filas para probar el trim.",
+  "recordsets": [
+    [
+      { "ITMCLSCD": "PT_ACCESOR ", "ITMCLSDC": "ACCESORIOS                     " },
+      { "ITMCLSCD": "PT_BATA", "ITMCLSDC": "BATAS" },
+      { "ITMCLSCD": "PT_BERMUDA", "ITMCLSDC": "BERMUDA" },
+      { "ITMCLSCD": "PT_BLUSA", "ITMCLSDC": "BLUSAS" },
+      { "ITMCLSCD": "PT_CALZADO", "ITMCLSDC": "CALZADO" },
+      { "ITMCLSCD": "PT_CAMISA  ", "ITMCLSDC": "CAMISAS                        " },
+      { "ITMCLSCD": "PT_CHAMARR", "ITMCLSDC": "CHAMARRAS" },
+      { "ITMCLSCD": "PT_GORRA", "ITMCLSDC": "GORRAS" },
+      { "ITMCLSCD": "PT_HOSPITA", "ITMCLSDC": "HOSPITAL" },
+      { "ITMCLSCD": "PT_OVEROL", "ITMCLSDC": "OVEROL" },
+      { "ITMCLSCD": "PT_PANTALN", "ITMCLSDC": "PANTALON" },
+      { "ITMCLSCD": "PT_PLAYERA", "ITMCLSDC": "PLAYERAS" },
+      { "ITMCLSCD": "PT_RESTAUR", "ITMCLSDC": "RESTAURANTE" }
+    ]
+  ]
+}

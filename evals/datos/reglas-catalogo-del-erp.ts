@@ -29,6 +29,8 @@ const producto = (p: Partial<ProductoDelErp> & { sku: string }): ProductoDelErp 
   descontinuado: false,
   permiteMC: null,
   precioMaximo: null,
+  tipo: null,
+  nombreClase: null,
   ...p,
 });
 
