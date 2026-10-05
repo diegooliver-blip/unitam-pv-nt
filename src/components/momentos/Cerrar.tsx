@@ -14,7 +14,10 @@ export function Cerrar({
   onAtras,
   onSiguienteCliente,
   onIrBordado,
+  onVerCarrito,
 }: {
+  /** Abre la hoja del carrito: el «Pedido» del cierre es de sólo lectura. */
+  onVerCarrito?: (() => void) | undefined;
   onAtras: () => void;
   /** Al estudio de bordado de esa prenda (desde «qué prendas llevan bordado»). */
   onIrBordado?: ((partidaId?: string) => void) | undefined;
@@ -28,6 +31,7 @@ export function Cerrar({
         onAtras={onAtras}
         onSiguienteCliente={onSiguienteCliente}
         onIrBordado={onIrBordado}
+        onVerCarrito={onVerCarrito}
       />
     </div>
   );

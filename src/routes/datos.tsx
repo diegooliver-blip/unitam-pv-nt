@@ -1,5 +1,7 @@
 import { createFileRoute, notFound } from "@tanstack/react-router";
 import { CENSO, CONTEO, DE_LAS_COLABORADORAS, type Estado } from "@/lib/procedencia";
+import { PedidoProvider, usePedido } from "@/lib/pedido-erp";
+import { PlanAlPuntoDeVenta } from "@/components/flujo/cierre/PlanAlPuntoDeVenta";
 
 /* /datos · el tablero de procedencia, en la app corriendo.
  *
@@ -90,6 +92,38 @@ function Datos() {
           </tbody>
         </table>
       </div>
+
+      {/* LO QUE SE ENVIARÍA AL PUNTO DE VENTA · antes vivía en el resumen del
+       * cierre, a la vista del cliente (auditoría UX #10). Aquí lee el
+       * borrador de ESTA tablet: un PedidoProvider propio, que no restaura
+       * solo; hay que tocar «Cargar el borrador». */}
+      <PedidoProvider>
+        <PlanDelBorrador />
+      </PedidoProvider>
     </main>
+  );
+}
+
+function PlanDelBorrador() {
+  const { borrador, retomarBorrador, partidas } = usePedido();
+  return (
+    <section className="mt-8">
+      <h2 className="font-display text-lg font-semibold text-foreground">
+        Plan al punto de venta (simulado)
+      </h2>
+      <p className="mt-1 text-xs text-muted-foreground">
+        Del pedido en borrador de esta tablet. {partidas.length} partida(s) cargada(s).
+      </p>
+      {borrador && (
+        <button
+          type="button"
+          onClick={retomarBorrador}
+          className="touch mt-2 rounded-lg border border-border bg-card px-3 text-xs font-bold text-primary"
+        >
+          Cargar el borrador
+        </button>
+      )}
+      <PlanAlPuntoDeVenta />
+    </section>
   );
 }

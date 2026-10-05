@@ -39,10 +39,15 @@ test("encender copia el logotipo a todas las prendas; apagar las deja como estab
   await page.getByRole("button", { name: /Ver desglose y firmar/i }).click();
   await expect(page.getByRole("heading", { name: "Revisa tu bordado y cierra" })).toBeVisible();
 
-  /* Las otras dos se marcan a mano: el interruptor no marca ninguna. */
-  const lleva = page.getByRole("radio", { name: "Lleva bordado" });
+  /* Las otras dos se marcan a mano: el interruptor no marca ninguna. El
+   * «Pedido» del cierre es de sólo lectura: se marcan en el carrito, que abre
+   * «Editar». */
+  await page.getByTestId("cierre-editar-pedido").click();
+  const lleva = carrito(page).getByRole("radio", { name: "Lleva bordado" });
   await lleva.nth(1).click();
   await lleva.nth(2).click();
+  await carrito(page).getByRole("button", { name: "Cerrar el carrito" }).click();
+  await expect(carrito(page)).toBeHidden();
   await expect(page.getByText("Falta definir el bordado")).toHaveCount(2);
 
   const interruptor = page.getByRole("switch", { name: /Aplicar logotipo a todas las familias/ });

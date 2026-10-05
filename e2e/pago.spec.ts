@@ -32,7 +32,7 @@ async function pedidoHastaElCierre(page: Page) {
   await expect(
     page.getByRole("heading", { name: /revisa y cierra|revisa tu bordado y cierra/i }),
   ).toBeVisible();
-  await irAlCierre(page, "cobro");
+  await irAlCierre(page, "levantar");
 }
 
 test("el cobro ya viene asentado con tarjeta, sin tocar nada", async ({ page }) => {
