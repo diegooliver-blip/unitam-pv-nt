@@ -223,7 +223,11 @@ export function adaptarArticulo(
   precios: Fila[],
   consultado: string,
   ordenes: Fila[] = [],
+  /** RS2 de spu_PedidoPartida_Sel (la tabla que el NT usa para topar,
+   *  ProductosPedido.cs:146-180): `Clase` y `Traspasos` por SKU de 15. */
+  inventarioDelPedido: Fila[] = [],
 ): ArticuloDelErp {
+  const delPedido = new Map(inventarioDelPedido.map((f) => [texto(f["SKU"]), f]));
   /* RS3 de spu_ConsultaArticulo: OPs abiertas por SKU de 15 (ITEMNMBR, OP,
    * Fecha, Cantidad); es lo que ProductosPedido.LlenarDetalle cuelga de cada
    * talla (ProductosPedido.cs:184-195). */
@@ -267,6 +271,12 @@ export function adaptarArticulo(
       maximo: "Maximo" in f ? numero(f["Maximo"]) : null,
       muestras: "Muestras" in f ? numero(f["Muestras"]) : null,
       ops: opsPorSku.get(s) ?? [],
+      // spu_PedidoPartida_Sel RS2: lo que no llega viaja null, nunca 0/false.
+      traspasos: delPedido.has(s) ? (numero(delPedido.get(s)?.["Traspasos"]) ?? null) : null,
+      validaExistencia:
+        delPedido.has(s) && "Clase" in (delPedido.get(s) as Fila)
+          ? (numero(delPedido.get(s)?.["Clase"]) ?? 0) > 0
+          : null,
     };
   });
   return { sku, sucursal, tallas, consultado };

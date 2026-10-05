@@ -32,7 +32,7 @@ import {
   useArticuloDelErpActualizable,
   useProductosDelErp,
 } from "@/lib/erp/bridge-cliente";
-import { estadoDeCapturaDeTalla } from "@/lib/erp/estado-de-talla";
+import { estadoDeCapturaDeTalla, topar } from "@/lib/erp/estado-de-talla";
 import { estadoDeTalla, type EstadoDeTalla } from "@/lib/erp/contrato-bridge";
 import { catalogoVivo, filasDeExistencia, precioDifiere } from "@/lib/erp/catalogo-vivo";
 import { nombresVivos } from "@/lib/erp/familias-del-erp";
@@ -547,6 +547,8 @@ function FichaPrenda({
             habilitada: captura ? captura.habilitada : true,
             leyenda: captura ? captura.leyenda : LEYENDA_TALLA[estado],
             motivo: captura?.motivo ?? null,
+            /* Tope del NT (tienda siempre; almacén según pvValidaExiClase). */
+            tope: captura?.tope ?? null,
           };
         })
         .filter((r) => r.precio > 0)
@@ -577,8 +579,9 @@ function FichaPrenda({
   const veredictoManga = recorteDeMangaPara(prenda);
   const esLarga = veredictoManga?.sePuedeCortar ?? false;
 
-  const set = (sku: string, v: number) =>
-    setCant((c) => ({ ...c, [sku]: Math.max(0, Math.min(99, v)) }));
+  /* El tope del NT muerde AQUÍ, al escribir: nunca un error al final. */
+  const topeDe = (sku: string) => skus.find((s) => s.sku === sku)?.tope ?? null;
+  const set = (sku: string, v: number) => setCant((c) => ({ ...c, [sku]: topar(v, topeDe(sku)) }));
 
   /* EL MULTIPLICADOR DEL BUSCADOR. Es lo único que queda de aquellas burbujas:
    * cuando se tecleó "12*polo" hay doce piezas esperando talla, y la primera
@@ -808,7 +811,7 @@ function FichaPrenda({
                   {skus.map((s) => {
                     const n = cant[s.sku] ?? 0;
                     const on = visible(s.sku);
-                    const agotada = s.estado === "agotada" || !s.habilitada;
+                    const agotada = !s.habilitada || (s.motivo == null && s.estado === "agotada");
                     return (
                       <button
                         key={s.sku}
@@ -822,7 +825,18 @@ function FichaPrenda({
                         onClick={() => conmutarTalla(s.sku)}
                         className={`prendas-talla relative flex flex-col items-center justify-center px-1 py-1 leading-none ${agotada ? "opacity-50" : ""}`}
                       >
-                        <span className="text-base font-bold">{s.talla}</span>
+                        {/* Agotada: tachada y con «0» (la existencia, no un error). */}
+                        <span className={`text-base font-bold ${agotada ? "line-through" : ""}`}>
+                          {s.talla}
+                        </span>
+                        {agotada && (
+                          <span
+                            data-testid="chip-talla-cero"
+                            className="absolute -top-2 -right-2 grid min-w-6 place-items-center rounded-full bg-[var(--tela-texto-2)] px-1 text-[11px] font-bold tabular-nums text-white"
+                          >
+                            0
+                          </span>
+                        )}
                         <span className="mt-1 text-[10px] tabular-nums opacity-75">
                           {formatoMXN(s.precio)}
                         </span>
@@ -879,6 +893,9 @@ function FichaPrenda({
                                   ? `ERP: ${formatoMXN(s.precioErp)}${s.difiere ? " (difiere)" : ""}`
                                   : "",
                                 s.leyenda,
+                                s.tope != null && !s.leyenda.includes("máx")
+                                  ? `máx. ${s.tope}`
+                                  : "",
                               ]
                                 .filter(Boolean)
                                 .join(" · ")}

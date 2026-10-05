@@ -24,6 +24,18 @@
  *       .Designer.cs:331-336) y sus OPs cuelgan de la talla
  *       (ProductosPedido.cs:184-195, RS3 de spu_ConsultaArticulo). Informa;
  *       no habilita ni deshabilita.
+ *  R9 · (v43, leído EN VIVO 2026-10-05) `LibExi` = `count(Sucursal)` de
+ *       `pvLiberaExistencia` (Spu_LiberaExistencia; LiberarExistencia
+ *       Repository.cs:13-30). La tabla está VACÍA: LibExi = 0 en toda
+ *       sucursal, así que los topes de R3-R5 muerden siempre.
+ *  R10 · El tope de almacén de la VIGENTE solo aplica si `Clase == 1`
+ *       (UscSelectorProducto.cs:394), y `Clase` = la familia está en
+ *       `pvValidaExiClase` (spu_PedidoPartida_Sel RS2). En vivo esa tabla
+ *       trae solo PT_CHAMARR, PT_GORRA y PT_CALZADO. Toda otra vigente se
+ *       pide SIN tope de almacén: se surte de producción (programada) —
+ *       «Sobre pedido», no «Agotado».
+ *  R11 · Descontinuada: tope = tienda + almacén + traspasos
+ *       (UscSelectorProducto.cs:379-392 y ProductosPedido.cs:177).
  *  R8 · «Actualizar precios» del NT vuelve a pedir los precios de la lista del
  *       pedido y reasigna (EditorPedido.cs:2500-2508 → CambioListaPrecio.cs
  *       :124-142; en consulta de pedido UscConsultaPedido.cs:629-667 graba
@@ -39,6 +51,7 @@ export type MotivoDeTalla =
   | "descontinuada-con-existencia"
   | "descontinuada-sin-existencia"
   | "agotada"
+  | "sobre-pedido"
   | "sin-precio"
   | "sin-verificar";
 
@@ -98,8 +111,12 @@ export function estadoDeCapturaDeTalla(
       ? { cantidad: cantProg, fecha: t.fechaProgramada ?? ops[0]?.fecha ?? null, ops }
       : null;
   const base = { talla, precio, tienda, almacen, programada, descontinuada };
+  const traspasos = Math.max(0, t.traspasos ?? 0);
+  /* R10 · null (bridge viejo) = se asume que valida: lo prudente es no
+   * prometer piezas que el NT podría rechazar. */
+  const validaAlmacen = t.validaExistencia ?? true;
 
-  if (descontinuada && tienda + almacen <= 0)
+  if (descontinuada && tienda + almacen + traspasos <= 0)
     return {
       ...base,
       habilitada: false,
@@ -122,10 +139,12 @@ export function estadoDeCapturaDeTalla(
       ...base,
       habilitada: true,
       motivo: "descontinuada-con-existencia",
-      leyenda: `Descontinuada · máx. ${tienda + almacen}`,
+      leyenda: `Descontinuada · máx. ${tienda + almacen + traspasos}`,
       leyendaDelNt: false,
-      tope: tienda + almacen,
+      tope: tienda + almacen + traspasos,
     };
+  /* R4 + R10 · vigente: tienda topada siempre; almacén solo si la clase valida. */
+  const tope = validaAlmacen ? tienda + almacen : null;
   if (tienda > 0)
     return {
       ...base,
@@ -133,7 +152,7 @@ export function estadoDeCapturaDeTalla(
       motivo: "disponible",
       leyenda: "",
       leyendaDelNt: false,
-      tope: null,
+      tope,
     };
   if (almacen > 0)
     return {
@@ -141,6 +160,15 @@ export function estadoDeCapturaDeTalla(
       habilitada: true,
       motivo: "solo-almacen",
       leyenda: "En almacén",
+      leyendaDelNt: false,
+      tope,
+    };
+  if (!validaAlmacen)
+    return {
+      ...base,
+      habilitada: true,
+      motivo: "sobre-pedido",
+      leyenda: programada?.fecha ? `Sobre pedido · ${programada.fecha}` : "Sobre pedido",
       leyendaDelNt: false,
       tope: null,
     };
@@ -152,6 +180,28 @@ export function estadoDeCapturaDeTalla(
     leyendaDelNt: false,
     tope: 0,
   };
+}
+
+/** Solo la existencia (sin precio): cuántas piezas deja el NT y si la talla
+ *  se puede capturar. Lo usa la re-validación al cierre. */
+export function topeDelNt(t: TallaDelErp): { capturable: boolean; tope: number | null } {
+  const tienda = Math.max(0, t.tienda);
+  const almacen = Math.max(0, t.almacen);
+  const traspasos = Math.max(0, t.traspasos ?? 0);
+  const descontinuada = t.tipo != null ? t.tipo === 2 : t.descontinuada;
+  if (descontinuada) {
+    const tope = tienda + almacen + traspasos;
+    return { capturable: tope > 0, tope };
+  }
+  if (t.validaExistencia === false) return { capturable: true, tope: null };
+  return { capturable: tienda + almacen > 0, tope: tienda + almacen };
+}
+
+/** Cantidad permitida por el tope del NT (sin tope: hasta 99, el máximo del
+ *  campo). Se usa en TODO punto de captura: ficha, «12*polo», carrito. */
+export function topar(cantidad: number, tope: number | null): number {
+  const n = Math.max(0, Math.min(99, Math.floor(cantidad) || 0));
+  return tope == null ? n : Math.min(n, Math.max(0, tope));
 }
 
 /** Mensajes literales del NT al pasarse de existencia (para avisos). */
