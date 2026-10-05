@@ -227,6 +227,69 @@ export function fundirMezclas(
   return copia.filter((_, i) => !fundidos.has(i));
 }
 
+/** Qué tan lejos, en ΔE00, tienen que estar dos tonos del MISMO logotipo para
+ *  ser dos hilos y no uno.
+ *
+ *  DE DÓNDE SALE: calibrado en el banco del laboratorio (58 casos sintéticos,
+ *  digitales a sangre y de baja resolución con número de colores verdadero,
+ *  cada uno con 6 variaciones tipo WhatsApp: brillo ±25 %, JPEG q40–85,
+ *  desenfoque), con enlace completo. Barrido 12/16/20/25: 20 dio el número
+ *  exacto en 50/58 (antes 36/58; error absoluto 9 contra 51) y el mismo número
+ *  que la base en 312/348 variaciones (antes 188/348). El banco sólo acota por
+ *  abajo —sus colores están lejos entre sí, y 25 apenas gana un caso más—, así
+ *  que no se sube de 20: ahí ya se juntan el azul marino y el morado de un
+ *  degradado real. Bitácora 2026-10-05, lógica v16. */
+export const DELTA_E_OTRO_HILO_DEL_LOGO = 20;
+
+/** LOS TONOS SE AGRUPAN ANTES DE BUSCAR HILO, no después.
+ *
+ *  Antes cada tono tomaba el hilo MÁS CERCANO del catálogo, sin margen, y dos
+ *  tonos contaban como uno sólo si caían en el mismo hilo. Un degradado o un
+ *  cambio de brillo cruza la frontera entre dos hilos vecinos (azules 1240 /
+ *  1043 / 1054, amarillos 1108 / 1104 / 1124), y el número de hilos saltaba de
+ *  una foto a otra del mismo logotipo. Ahora el número lo decide el propio
+ *  logotipo: tonos a ΔE00 ≤ `deltaE` entre todos ellos (enlace completo) son UN
+ *  cluster, y el cluster —con el color de su tono
+ *  más poblado— toma un hilo. Sale ordenado por población. */
+export function agruparEnClusters(
+  tonos: readonly TonoDelArte[],
+  deltaE = DELTA_E_OTRO_HILO_DEL_LOGO,
+): TonoDelArte[] {
+  const labs = tonos.map((t) => aLab(t.color));
+  let grupos = tonos.map((_, i) => [i]);
+  /* Enlace COMPLETO: dos grupos se unen sólo si su par MÁS LEJANO queda a
+   * ΔE00 ≤ deltaE. El enlace simple encadenaba los tonos intermedios de una foto
+   * real y fundía un logotipo de seis colores en dos. */
+  const lejania = (a: number[], b: number[]) => {
+    let m = 0;
+    for (const i of a) for (const j of b) m = Math.max(m, deltaE2000Lab(labs[i]!, labs[j]!));
+    return m;
+  };
+  for (;;) {
+    let mejor = Infinity;
+    let a = -1;
+    let b = -1;
+    for (let i = 0; i < grupos.length; i += 1)
+      for (let j = i + 1; j < grupos.length; j += 1) {
+        const d = lejania(grupos[i]!, grupos[j]!);
+        if (d < mejor) [mejor, a, b] = [d, i, j];
+      }
+    if (a < 0 || mejor > deltaE) break;
+    grupos[a] = [...grupos[a]!, ...grupos[b]!];
+    grupos = grupos.filter((_, k) => k !== b);
+  }
+  return grupos
+    .map((g) => {
+      const dominante = g.reduce((x, y) => (tonos[y]!.poblacion > tonos[x]!.poblacion ? y : x));
+      return {
+        color: tonos[dominante]!.color,
+        poblacion: g.reduce((s, i) => s + tonos[i]!.poblacion, 0),
+        tonosFundidos: g.reduce((s, i) => s + tonos[i]!.tonosFundidos, 0),
+      };
+    })
+    .sort((x, y) => y.poblacion - x.poblacion);
+}
+
 /* ── 2. Qué tan seguro está el sistema ───────────────────────────────────── */
 
 export type Lab = readonly [number, number, number];

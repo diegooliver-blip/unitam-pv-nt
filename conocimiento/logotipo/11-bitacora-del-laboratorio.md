@@ -284,6 +284,37 @@ de los lentes. No se calibró en el banco ni se tocó lógica (sin v13).
 Eval del limpio (antes = después, lógica sin cambio): 01 a:MAL c:MAL(0/3) d:MAL · 02 a:MAL b:MAL · 03 a:MAL d:MAL ·
 04 c:MAL(0/1) f:MAL · 05 todo ok · 06 c:MAL(2/3, hilo claro 24.6 %) · 07 a:MAL. 11 en rojo.
 
+## 2026-10-05 · Número de hilos por clusters del logotipo (enlace completo, ΔE00 20) — ACEPTADA; lógica v16
+
+Sigue a «número de hilos por umbral con margen» (abajo): la palanca era la elección tono→hilo sin margen. Se midieron
+las dos hipótesis en el banco con un calibrador temporal (no versionado) que corre la misma cadena de
+`leerColoresDeDatos` sobre 58 casos del banco con `nColores` verdadero (sintéticos `sin-*`, `sangre-*`, `baja-*`; uno de
+cada dos; sin `val-`/`var-`, que son las 7 fotos), recortados a su máscara verdadera como alfa (aísla la lectura de
+color de la máscara), cada uno con 6 variaciones WhatsApp (la misma `variar` de la eval: brillo ±25 %, JPEG q40–85,
+desenfoque). La métrica `nColores` de `correr-banco.ts` es `capas` del vector y no pasa por `leerColoresDeDatos`: no se
+mueve con este cambio, por eso no se corrió.
+
+| modo | exacto (de 58) | Σ\|n − verdad\| | mismo n que la base (de 348) | exacto en variaciones |
+|---|---|---|---|---|
+| base (v15) | 36 | 51 | 188 | 169 |
+| A: normalizar exposición (percentil 99 de luz → blanco) | 29 | 83 | 143 | 102 |
+| A: percentil 95 | 24 | 87 | 157 | 103 |
+| B enlace simple ΔE00 12 / 16 / 20 | 45 / 47 / 50 | 18 / 13 / 8 | 283 / 299 / 309 | 279 / 296 / 300 |
+| B enlace completo ΔE00 12 / 16 / **20** / 25 | 44 / 46 / **50** / 51 | 26 / 17 / **9** / 7 | 273 / 291 / **312** / 317 | 260 / 286 / **296** / 312 |
+
+A empeora: el limpio es RGBA sin papel, y llevar la luz más alta a blanco desplaza el color de un logotipo sin blanco.
+B con enlace SIMPLE ganaba en el banco pero en las fotos ENCADENA tonos intermedios (sin variaciones: 01 3→1, 02 7→2,
+03 12→2, 04 7→2 con verdad 6): RECHAZADO. Queda B con enlace COMPLETO (`hilos-mapa.ts:agruparEnClusters`,
+`DELTA_E_OTRO_HILO_DEL_LOGO` = 20). El banco sólo acota por abajo (sus colores están lejos entre sí; 25 gana un caso):
+no se sube de 20.
+
+Validación (las 7 fotos, sin variaciones; (d) = n−1…n+2 de la verdad): 01 3→2 (v 2) · 02 7→3 (v 4, era MAL) ·
+03 12→5 (v 4, era MAL) · 04 7→5 (v 6) · 05 3→3 (v 4) · 06 6→4 (v 4) · 07 5→4 (v 4). (d) 5/7 → 7/7.
+Con variaciones (estable = IoU ≥ 0.9 Y mismo n): 04 4→6/20 (hilos 6/5/3/7/4, base 5) · 05 6→7/20 (IoU mín 0.77) ·
+06 0→0/20 (IoU mín 0.74: lo que queda es la máscara del limpio, no el color). 01/02/03/07 con variaciones no se
+corrieron (presupuesto). `reglas-colorthief`, `reglas-catalogo-hilos`, `reglas-familia-de-hilo`,
+`reglas-hilos-demo-colisiones`, `reglas-v33`, `reglas-logica-de-fotos`: en orden.
+
 ## 2026-10-05 · Número de hilos por umbral con margen (cobertura mínima / ΔE) — RECHAZADA con datos; SIN CAMBIO DE LÓGICA
 
 Hipótesis: la inestabilidad del número de hilos en las 20 variaciones WhatsApp de `reglas-vector-entrenamiento-recorte.ts`
