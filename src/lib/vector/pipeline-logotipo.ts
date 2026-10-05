@@ -21,7 +21,7 @@
  * que volver a tomar y NINGÚN arte. Si el trazo falla, sale `sin-vector` con
  * el motivo y el PNG recortado, marcado: el vector no se finge. */
 
-import { separarDelFondoRobusto } from "@/lib/vector/contraformas";
+import { separarDelFondoRobusto, sinEmpaqueEnElMarco } from "@/lib/vector/contraformas";
 import { sinRayaDeLaOrilla, sinReflejo } from "@/lib/vector/sin-reflejo";
 import { compilarVector, sinHalo, type Compilado } from "@/lib/vector/compilar";
 import { colorDelFondoQuitado } from "@/lib/vector/trazar";
@@ -318,9 +318,12 @@ export function* etapasDelPipeline(
    * quita la raya fina que entra por la orilla y se repinta el reflejo que
    * cruza las letras. Criterios y mediciones en `sin-reflejo.ts`. */
   const limpiar = quitar && separacion.metodo !== "alfa";
-  const mascara = limpiar
+  const sinRaya = limpiar
     ? sinRayaDeLaOrilla(recorteOriginal.width, recorteOriginal.height, conHalo).mascara
     : conHalo;
+  /* v17: el empaque pegado al marco (brillos largos, empaque encerrado,
+   * etiqueta) sale; ver `sinEmpaqueEnElMarco` en contraformas.ts. */
+  const mascara = limpiar ? sinEmpaqueEnElMarco(recorteOriginal, sinRaya) : sinRaya;
   const recorte = limpiar ? sinReflejo(recorteOriginal, mascara).imagen : recorteOriginal;
   const msFondo = ahora() - t;
   yield termina(

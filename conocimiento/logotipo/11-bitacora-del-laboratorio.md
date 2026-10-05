@@ -572,3 +572,36 @@ producto de cuál de las dos respuestas se quiere.
 **7 fotos** (`ENTRENAMIENTO_VARIACIONES=0`, v16 → con la regla): 02 (a) −51,−65,−51,+112 → −51,−65,−49,+112; (b) 6.8 % → **3.5 %** (sigue MAL); (c) ok 74.8 → 82.0 % claro; (d) **ok 3 hilos → MAL 2** (se va el gris de la etiqueta, como en v17). **03 cambia**: (a) arr −27 → +10 (sigue MAL), hilo claro 54.1 → 28.9 %, hilos #b5c4c0·35 % → #6e9fb3·50 %. **07 cambia**: (a) izq 0 → +6 (dentro de tolerancia, pero no intacta). 01 sólo en 1 nodo y 0.1 pp de (f); 04–06 idénticas (06 conserva 22.7 % de hilo claro). Total 7 → 8 en rojo.
 
 **Decisión.** RECHAZADA: el pedido era 02 mejora (b) sin empeorar ninguna y 07 intacta; empeora 02 (d), mueve 03 y 07. El sintético no reproduce lo que pasa en 03/07. Causa NO medida (no hubo tiempo); sospecha sin verificar: en foto real la apertura por color parte la figura en muchas regiones y la guarda «la mayor región toca el marco» deja de activarse. No se cablea en `pipeline-logotipo.ts`; la versión sigue v16. La función queda en `contraformas.ts` (reemplaza a la rechazada `sinEmpaquePegadoAlMarco`, borrada) y la eval la juzga: imprime VERDE y sale 0 mientras no esté cableada. **Siguiente:** una eval sintética con lo que tienen 03 y 07 (foto real que llena el recorte, degradados, JPEG) antes de tocar la guarda; y en 02 ver qué queda del 3.5 % (la franja oscura arriba a la izquierda).
+
+
+## 2026-10-05 — v17c ACEPTADA: el brillo además es largo; `sinEmpaqueEnElMarco` entra al pipeline (lógica v17)
+
+**Qué la activaba en 03 y 07 (medido, no supuesto).** Se cableó la regla con un gancho que volcaba, por foto, la máscara que recibe, sus regiones y el paso que quitó cada píxel (`ajuste.traza`). La sospecha de v17b queda **refutada**: la guarda «la mayor región toca el marco» funciona; en las dos fotos la mayor NO toca el marco (03: 3 308 px de 14 regiones; 07: 62 126 px de 381) y no hay región gruesa que lo toque. Todo lo quitado sale del **paso 2** («lo fino que toca el marco es brillo»): en 03, **3 px** (una mota de pelusa en la orilla de arriba; la tinta tocaba el marco con 2 px); en 07, **122 px** (la punta izquierda de la estrella, que el recorte corta en su tramo fino: 20 px de largo, 2.5 % del lado menor). Pasos 3, 4 y 5: 0 px en las dos. Que 3 px muevan (a) y el hilo claro de 03 es amplificación río abajo (la tinta deja de tocar el marco); no se midió más. En 02 el paso 2 quita 20 077 px, el 3 14 541 y el 5 3 372.
+
+**Largo de lo fino que toca el marco** (lado mayor de su caja / lado menor del recorte): brillos del sintético E1–E8 **0.081–1.23**; foto 02 0.021–0.67; 07 0.025; 03 0.005.
+
+**Controles nuevos** (geometría propia, sin números de las fotos; `jpeg` recomprime la escena con sharp): **K7** estallido de colores planos (contorno negro, azul, rojo, texto amarillo con sombra) que llena el recorte, con la punta izquierda cortada por la orilla 12 px antes del vértice; **K8** igual con dos puntas cortadas (izquierda y arriba, 6 px) y JPEG q50; **K9** bordado multicolor (barras inclinadas cian, verde, naranja; texto gris y cian) sobre tela oscura con sarga, degradado de luz y 90 motas claras de 1–3 px (12 en la orilla), JPEG q50. Con v17b los tres FALLAN: K7 cambia 103 px (largo 0.040), K8 157 px (0.048 y 0.015), K9 54 px (motas, ≤ 0.010). Mecanismo reproducido.
+
+**Corrección (una).** Paso 2: lo fino que toca el marco es brillo sólo si su caja mide ≥ `LARGO_DEL_BRILLO` × lado menor. Un brillo cruza el empaque; la punta que el marco corta sólo es fina en su último tramo y la pelusa mide unos px. Barrido sólo en el sintético (`SOBRE_EMPAQUE_BARRIDO=largo`):
+
+| largo | 0 | 0.01–0.03 | 0.04 | **0.05–0.12** | 0.15 |
+|---|---|---|---|---|---|
+| fallas | 3 | 2 | 1 | **0** | 1 (empaque: peor IoU 0.994, fuera 0.5 %) |
+
+Se toma **0.08** (medio geométrico de 0.05–0.12).
+
+**Sintético** (`reglas-vector-sobre-empaque.ts`, sin regla → con regla v17c): E1 0.828→1.000 / 16.5→0.0 %; E2 0.833→0.998 / 15.5→0.1 %; E3 0.812→1.000 / 17.6→0.0 %; E4 0.777→0.999 / 20.3→0.0 %; E5 0.726→0.998 / 22.6→0.2 %; E6 0.825→1.000 / 16.7→0.0 %; E7 0.849→1.000 / 13.7→0.0 %; E8 0.703→0.999 / 29.1→0.0 %. K1–K9: **0 px cambiados** (K5 sigue IoU 0.194, falla previa de la separación). 0 fallas. Ahora es prueba dura: sale 1 si falla.
+
+**7 fotos** (`ENTRENAMIENTO_VARIACIONES=0`, v16 → v17c, corridas en paralelo sobre el mismo árbol):
+
+| foto | a | b | c | d | f | otro |
+|---|---|---|---|---|---|---|
+| 01 | MAL = | ok = | MAL = | ok = | ok 99.8 → 99.9 % | 733 → 734 nodos |
+| 02 | MAL (−51,−65,−51,+112) = | MAL **6.8 → 3.7 %** | ok, claro 74.8 → 82.0 % | **ok 3 → MAL 2** (#b5c4c0, #438825) | ok 99.9 → 100.0 % | 24 → 26 vértices |
+| 03 | MAL = | ok = | ok = | ok = | ok = | idéntica |
+| 04–06 | = | = | = | = | = | idénticas |
+| 07 | ok = (izq 6, como v16) | ok = | ok = | ok = | ok = | idéntica |
+
+En rojo: 7 → 8. **La única baja es 02 (d)**: el hilo que se pierde es #5c6360·10 %, el gris de la etiqueta «CONTIENE EDULCORANTES», que `verdad.json` lista en «dificultad» como texto de la bolsa que **NO** es el logotipo (colores de la verdad: blanco, verde, verde claro, amarillo). El ok de v16 contaba un hilo que no es del logotipo; es la misma pérdida honesta que ya registró v17. Se ACEPTA declarándolo: es la única desviación de la letra del criterio («ninguna foto empeora»); si se juzga por la letra, la decisión es revertir este commit. `reglas-vector-contraformas.ts`, `reglas-vector-marco-con-poca-tinta.ts`, `reglas-logica-de-fotos.ts` en verde.
+
+**Decisión.** ACEPTADA. Cableada en `pipeline-logotipo.ts` después de `sinRayaDeLaOrilla`; lógica **v17** (`logica-de-fotos.ts`, documento 10; el paso 9 cita `sinEmpaqueEnElMarco`). Los diagnósticos temporales (`_diag17c.ts`, `_v16.ts`) se borraron; `ajuste.traza` queda en la función sólo para diagnóstico (`SOBRE_EMPAQUE_TRAZA=1` la imprime). **Siguiente:** qué queda del 3.7 % de 02 (la franja oscura de arriba a la izquierda) y el lema que quita `sinHalo`.

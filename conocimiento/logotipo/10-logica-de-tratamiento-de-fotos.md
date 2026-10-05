@@ -1,6 +1,8 @@
 # Lógica de tratamiento de fotos — de la foto al logotipo listo para bordar
 
-**Versión:** v16 · **Fecha:** 2026-10-05
+**Versión:** v17 · **Fecha:** 2026-10-05
+
+> **Qué cambió en v17** («el empaque pegado al marco sale»): tras `sinRayaDeLaOrilla`, `contraformas.ts:sinEmpaqueEnElMarco` decide por color y forma, no por cuánto marco se toca. La tinta gruesa (apertura de radio `RADIO_DEL_BRILLO` = 4 px dentro de su propio color) se parte en regiones (ΔE76 < `DELTA_E_DE_REGION` = 18); si la mayor toca el marco (arte a sangre, logotipo cortado) no se toca nada. Si no: (2) lo fino que toca el marco y es LARGO —su caja mide ≥ `LARGO_DEL_BRILLO` = 0.08 del lado menor del recorte— es brillo; la punta de una estrella que el marco corta en su tramo fino y la pelusa de la orilla son cortas y se quedan; (3) lo grueso pegado a lo quitado y de un color dominante del fondo del marco (`DELTA_E_DEL_EMPAQUE` = 20, `PARTE_DOMINANTE_DEL_MARCO` = 0.1) es empaque encerrado; (4) lo que toca el marco sin una pieza del mismo color que no lo toque y al menos de su tamaño es etiqueta (el renglón que llega a la orilla se queda); (5) lo rodeado por lo quitado (`PARTE_RODEADA` = 0.5) y lo fino pegado a ello salen. Juez: `evals/datos/reglas-vector-sobre-empaque.ts` (8 empaques, 9 controles con estallido cortado, JPEG q50 y bordado sobre tela con pelusa; sale 1 si falla). 7 fotos: 02 (b) 6.8 → 3.7 %; 03–07 idénticas; 02 (d) pierde el hilo gris de la etiqueta «CONTIENE EDULCORANTES» (3 → 2 hilos, verdad 4). Bitácora 2026-10-05 (v17c).
 
 > **Qué cambió en v16** («el número de hilos lo decide el logotipo, no la frontera del catálogo»): en `leer-colores.ts:leerColoresDeDatos`, tras `fundirMezclas` y `tonosQueImportan`, los tonos se agrupan en clusters perceptuales del propio logotipo (`hilos-mapa.ts:agruparEnClusters`, enlace COMPLETO a ΔE00 ≤ `DELTA_E_OTRO_HILO_DEL_LOGO` = 20) y cada cluster —con el color de su tono más poblado— toma UN hilo del catálogo. Antes cada tono tomaba el hilo más cercano sin margen y un degradado o un cambio de brillo cruzaba la frontera entre dos hilos vecinos. Calibrado en el banco (58 casos con número de colores verdadero × 6 variaciones): exacto 36 → 50/58, mismo número que la base 188 → 312/348. Validado en las 7 fotos: (d) 5/7 → 7/7. Bitácora 2026-10-05.
 >
@@ -121,7 +123,7 @@ dónde vive cada uno.
 | 6   | `bordes`              | `src/lib/vector/pre-analisis.ts:analizar`                                                                                                                                         | parcial      |
 | 7   | `extraer`             | `src/lib/vector/pipeline-logotipo.ts:etapasDelPipeline`                                                                                                                           | implementado |
 | 8   | `recorte-por-puntos`  | `src/lib/logo-trazo.ts:contornoDe`, `src/lib/logo-imagen.ts:contornoParaElErp`                                                                                                    | parcial      |
-| 9   | `quitar-fondo`        | `src/lib/vector/contraformas.ts:separarDelFondoRobusto`, `src/lib/vector/compilar.ts:sinHalo`, `src/lib/vector/sin-reflejo.ts:sinRayaDeLaOrilla`                                  | parcial      |
+| 9   | `quitar-fondo`        | `src/lib/vector/contraformas.ts:separarDelFondoRobusto`, `src/lib/vector/compilar.ts:sinHalo`, `src/lib/vector/sin-reflejo.ts:sinRayaDeLaOrilla`, `src/lib/vector/contraformas.ts:sinEmpaqueEnElMarco` | parcial      |
 | 10  | `limpieza-resolucion` | `src/lib/vector/sin-reflejo.ts:sinReflejo`, `src/lib/vector/ajuste-al-contorno.ts:sinFragmentos`, `src/lib/vector/supermuestreo.ts:supermuestrearYAplanar`                        | parcial      |
 | 11  | `luz-color`           | `src/lib/vector/pre-analisis.ts:analizar`                                                                                                                                         | implementado |
 | 12  | `centrar-dimensionar` | `src/lib/vector/ajuste-al-contorno.ts:ajustarAlContorno`, `src/lib/vector/medida.ts:medidaDelVector`, `src/lib/logo-imagen.ts:ajustarLogotipo`                                    | implementado |
@@ -302,10 +304,13 @@ El polígono de puntos que el ERP guarda (`01-marcado-de-puntos.md`: un `<Partid
 - **Motor:** inundación desde las orillas sobre copia con mediana si hay ruido
   (`contraformas.ts:separarDelFondoRobusto`), sin el anillo de antialias (`compilar.ts:sinHalo`),
   sin contraformas falsas (`abrirContraformas`, `sinIslasDeFondo`), sin la raya fina de la orilla
-  (`sin-reflejo.ts:sinRayaDeLaOrilla`). Alfa existente se respeta (`metodo: "alfa"`). La
+  (`sin-reflejo.ts:sinRayaDeLaOrilla`), sin el empaque pegado al marco: brillos largos, empaque
+  encerrado y etiqueta (`contraformas.ts:sinEmpaqueEnElMarco`, v17). Alfa existente se respeta (`metodo: "alfa"`). La
   decisión es de una persona: `quitarFondo` (por omisión sí).
 - **Constantes:** `RUIDO_TOLERABLE` = 6 · `PARECIDO_AL_FONDO_LOCAL` = 55 · `PARECIDO_AL_FONDO` = 55 ·
-  `PROFUNDIDAD_DEL_HALO` = 3 · `SOLIDEZ_DE_CONTRAFORMA` = 0.75 · `ISLA_MAXIMA` = 0.05.
+  `PROFUNDIDAD_DEL_HALO` = 3 · `SOLIDEZ_DE_CONTRAFORMA` = 0.75 · `ISLA_MAXIMA` = 0.05 ·
+  `RADIO_DEL_BRILLO` = 4 · `LARGO_DEL_BRILLO` = 0.08 · `DELTA_E_DE_REGION` = 18 ·
+  `DELTA_E_DEL_EMPAQUE` = 20 · `PARTE_DOMINANTE_DEL_MARCO` = 0.1 · `PARTE_RODEADA` = 0.5.
 - **Éxito:** queda tinta. **Si falla:** `sin-tinta` → `volver-a-tomar` «No se distingue el
   logotipo del fondo…».
 - **Mostrador:** «Se quitó el fondo, sin tocar los claros de adentro.» / «Ya venía sin fondo.» /
