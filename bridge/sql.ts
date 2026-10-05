@@ -90,6 +90,14 @@ export const SP_PERMITIDOS = {
   // alta (COUNT sobre pvuPosicionPrenda). Solo lectura: sólo escribe #Grupos.
   // @pGrupos XML: '<Partidas><Partida ID="PT_CAMISA"/></Partidas>'.
   spu_Posiciones_Grd: [{ nombre: "pGrupos", tipo: "xml", largo: 200 }],
+  // v44 · logotipos YA dados de alta (pvcatlogotipos). Firma de sys.parameters
+  // en vivo (2026-10-05); guarda: solo lectura (sólo escribe #TmpLogosGrd).
+  // Filtra `status <> 'C'`: NO filtra por autorización (restricciones-logotipos.md).
+  spu_pvCatLogotipos_Grd: [
+    { nombre: "pCve_Sucursal", tipo: "varchar", largo: 15 },
+    { nombre: "pCve_Cte", tipo: "varchar", largo: 15 },
+    { nombre: "pBusqueda", tipo: "varchar", largo: 58 },
+  ],
 } as const satisfies Record<string, readonly Parametro[]>;
 
 export type SpPermitido = keyof typeof SP_PERMITIDOS;

@@ -1,0 +1,12 @@
+{
+  "_aviso": "Respuesta REAL del ERP (2026-10-05) a spu_pvCatLogotipos_Grd @pCve_Sucursal='PRUEBAS', @pCve_Cte='', @pBusqueda=''. Dos renglones de la sucursal de pruebas (cliente empresa, sin datos personales); rs1-rs3 vaciados.",
+  "recordsets": [
+    [
+      { "cve_logo": "AC148", "descripcion": "ROMANO PALACE", "cve_sucursal": "PRUEBAS", "cve_cte": "HOTELROMANOP", "cve_tamano": "LG001A", "DescripcionTamanio": "1 LOGOTIPO BORDADO CHICO", "ValidarNombres": false, "observaciones": null, "AnchoX": 5, "AltoY": 3.4, "ancho": "5", "alto": "A PROPORCION", "id_personalizado": 0, "Id_TipoLogo": 1, "Girado": 0, "IdTamano": 4, "ExistePNG": true },
+      { "cve_logo": "BL405", "descripcion": "AMERICA", "cve_sucursal": "PRUEBAS", "cve_cte": "", "cve_tamano": "LGFGD0", "DescripcionTamanio": "FOTOBOTON GRANDE DE 58 MM", "ValidarNombres": true, "observaciones": null, "AnchoX": null, "AltoY": null, "ancho": "58mm", "alto": "0", "id_personalizado": 0, "Id_TipoLogo": 6, "Girado": 0, "IdTamano": 0, "ExistePNG": true }
+    ],
+    [],
+    [],
+    []
+  ]
+}

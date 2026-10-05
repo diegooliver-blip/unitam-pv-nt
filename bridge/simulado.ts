@@ -61,6 +61,19 @@ export class EjecutorSimulado implements Ejecutor {
         ),
       ];
     }
+    if (sp === "spu_pvCatLogotipos_Grd") {
+      const cte = String(valores["pCve_Cte"] ?? "").toUpperCase();
+      const q = String(valores["pBusqueda"] ?? "").toUpperCase();
+      return [
+        (rs[0] ?? []).filter(
+          (f) =>
+            (!cte || String(f["cve_cte"]).toUpperCase() === cte) &&
+            (String(f["descripcion"]).toUpperCase().includes(q) ||
+              String(f["cve_logo"]).toUpperCase().includes(q)),
+        ),
+        ...rs.slice(1),
+      ];
+    }
     return rs;
   }
 }

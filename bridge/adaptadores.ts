@@ -19,6 +19,7 @@ import type {
   SucursalDelErp,
   TallaDelErp,
   TamanoLogoDelErp,
+  LogotipoDelCliente,
 } from "@/lib/erp/contrato-bridge";
 
 /* ADAPTADORES COLUMNA-ERP → CONTRATO (v41 · 7-A) · el ÚNICO lugar del bridge
@@ -344,6 +345,35 @@ export function adaptarVista(f: Fila): VistaDelErp {
 /** Spu_SolLogObtieneTamanoLogo: `cve_logotipo`, `descripcion`. */
 export function adaptarTamanoLogo(f: Fila): TamanoLogoDelErp {
   return { clave: texto(f["cve_logotipo"]).trim(), descripcion: texto(f["descripcion"]).trim() };
+}
+
+/** spu_pvCatLogotipos_Grd: rs0 (logotipos) + rs1 (hilos, por `cve_logo`). */
+export function adaptarLogotipos(rs: Fila[][]): LogotipoDelCliente[] {
+  const hilos = new Map<string, { clave: string; color: string }[]>();
+  for (const h of rs[1] ?? []) {
+    const k = texto(h["cve_logo"]).trim();
+    const l = hilos.get(k) ?? [];
+    l.push({ clave: texto(h["cve_color"]).trim(), color: texto(h["color"]).trim() });
+    hilos.set(k, l);
+  }
+  return (rs[0] ?? []).map((f) => {
+    const clave = texto(f["cve_logo"]).trim();
+    return {
+      clave,
+      descripcion: texto(f["descripcion"]).trim(),
+      sucursal: texto(f["cve_sucursal"]).trim(),
+      claveTamano: texto(f["cve_tamano"]).trim(),
+      descripcionTamano: texto(f["DescripcionTamanio"]).trim(),
+      idTamano: numero(f["IdTamano"]) ?? 0,
+      idTipoLogo: numero(f["Id_TipoLogo"]) ?? 0,
+      anchoCm: numero(f["AnchoX"]),
+      altoCm: numero(f["AltoY"]),
+      conNombre: bandera(f["ValidarNombres"]),
+      girado: bandera(f["Girado"]),
+      conImagen: bandera(f["ExistePNG"]),
+      hilos: hilos.get(clave) ?? [],
+    };
+  });
 }
 
 export function adaptarRegion(f: Fila): RegionDelErp {

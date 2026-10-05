@@ -14,6 +14,7 @@ import {
   TipoPrendaDeSku,
   VistaDelErp,
   TamanoLogoDelErp,
+  LogotipoDelCliente,
   respuesta,
 } from "@/lib/erp/contrato-bridge";
 
@@ -236,6 +237,13 @@ export function crearClienteDelBridge(op: OpcionesDelCliente = {}) {
     posicionesAgregadas: (clase: string) =>
       pedir(`/erp/posiciones-agregadas?${query({ clase })}`, z.array(PosicionAgregadaDelErp)),
     /** Claves de tamaño (LG001A/C/B…) para un tipo e IdTamaño (Spu_SolLogObtieneTamanoLogo). */
+    /** Logotipos que el cliente ya tiene en el ERP (spu_pvCatLogotipos_Grd).
+     *  Empieza con /erp/cliente: nunca se copia a la tablet. */
+    logotiposDelCliente: (cliente: string, q = "") =>
+      pedir(
+        `/erp/cliente-logotipos?${new URLSearchParams({ cliente, q }).toString()}`,
+        z.array(LogotipoDelCliente),
+      ),
     tamanoLogo: (c: ConsultaDeTamanoLogo) =>
       pedir(`/erp/tamano-logo?${query(c)}`, z.array(TamanoLogoDelErp)),
   };
@@ -363,6 +371,12 @@ export function usePosicionesDelErp(c: ConsultaDePosiciones | null) {
 export function usePosicionesAgregadasDelErp(clase: string | null) {
   const c = (clase ?? "").trim();
   return useConsulta(c ? `posiciones-agregadas:${c}` : null, () => bridge.posicionesAgregadas(c));
+}
+
+/** Los logotipos del cliente en el ERP; `null` = no consultar. */
+export function useLogotiposDelCliente(cliente: string | null) {
+  const c = (cliente ?? "").trim().toUpperCase();
+  return useConsulta(c ? `cliente-logotipos:${c}` : null, () => bridge.logotiposDelCliente(c));
 }
 
 /** Las claves de tamaño que el ERP acepta; `null` = no consultar. */

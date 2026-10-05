@@ -45,7 +45,8 @@ import { sanearMensaje } from "./config";
 import { ErrorDeGuarda, ErrorDeParametro, ErrorDeRed, type Ejecutor } from "./sql";
 import { TamanoLogoDelErp } from "@/lib/erp/contrato-bridge";
 import { adaptarTamanoLogo, adaptarPosicionAgregada } from "./adaptadores";
-import { PosicionAgregadaDelErp } from "@/lib/erp/contrato-bridge";
+import { PosicionAgregadaDelErp, LogotipoDelCliente } from "@/lib/erp/contrato-bridge";
+import { adaptarLogotipos } from "./adaptadores";
 
 /* EL SERVICIO DEL BRIDGE (v41 · 7-A) · un manejador por endpoint.
  *
@@ -479,6 +480,33 @@ export function crearServicio(op: Opciones) {
         tablaCon(await op.ejecutor.ejecutar("Spu_SolLogObtieneTamanoLogo", v), "cve_logotipo").map(
           adaptarTamanoLogo,
         ),
+      );
+    },
+
+    /** /erp/cliente-logotipos?cliente=&q= · spu_pvCatLogotipos_Grd. Datos del
+     *  cliente: TTL de clientes, sin snapshot, y la ruta empieza con
+     *  «/erp/cliente» para que la tablet nunca la copie. Sin sucursal: el
+     *  logotipo del cliente se busca en todas (el SP lo permite con ''). */
+    logotiposDelCliente(q: Consulta): Promise<Salida> {
+      const cliente = (q["cliente"] ?? "").trim().toUpperCase();
+      const busqueda = (q["q"] ?? "").trim();
+      if (!cliente && busqueda.length < 3)
+        return Promise.resolve(malo(new ErrorDeParametro("Falta ?cliente= o ?q= (3+ letras)")));
+      if (cliente.length > 15 || busqueda.length > 58)
+        return Promise.resolve(malo(new ErrorDeParametro("?cliente= ≤ 15, ?q= ≤ 58")));
+      return servir(
+        `cliente-logotipos-${cliente}-${busqueda}`,
+        TTL.clientes,
+        false,
+        z.array(LogotipoDelCliente),
+        async () =>
+          adaptarLogotipos(
+            await op.ejecutor.ejecutar("spu_pvCatLogotipos_Grd", {
+              pCve_Sucursal: "",
+              pCve_Cte: cliente,
+              pBusqueda: busqueda,
+            }),
+          ),
       );
     },
 

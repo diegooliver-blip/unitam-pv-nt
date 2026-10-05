@@ -238,6 +238,37 @@ export const TamanoLogoDelErp = z.object({
 });
 export type TamanoLogoDelErp = z.infer<typeof TamanoLogoDelErp>;
 
+/** GET /erp/cliente-logotipos (spu_pvCatLogotipos_Grd, rs0 + rs1) — los
+ *  logotipos que el cliente YA tiene en el ERP. El SP excluye los cancelados
+ *  (`status <> 'C'`) y nada más: un logotipo solicitado sin autorizar también
+ *  sale, igual que en el NT (`LogotiposRepository.cs:21-56`). */
+export const LogotipoDelCliente = z.object({
+  /** `cve_logo` (AC148…): la clave que viaja en `pvPedKitLog.logo`. */
+  clave: z.string(),
+  descripcion: z.string(),
+  sucursal: z.string(),
+  /** `cve_tamano` (LG001A…): la clave de precio con la que se dio de alta. */
+  claveTamano: z.string(),
+  descripcionTamano: z.string(),
+  /** `IdTamano` (4 Chico, 3 Mediano, 2 Grande); 0 = fuera de la regla de
+   *  tamaño del SP (pin, fotobotón, LG020A, Extra Grande). */
+  idTamano: z.number().int(),
+  /** `Id_TipoLogo` (pvuCatTipoLogotipo); 0 = sin tipo. */
+  idTipoLogo: z.number().int(),
+  /** `AnchoX`/`AltoY` (cm) de pvlogoobserv2; `null` si diseño no los midió. */
+  anchoCm: z.number().nullable(),
+  altoCm: z.number().nullable(),
+  /** `ValidarNombres`: el logo lleva nombre personalizado (PVCATBORIMP NOMBRE_DEPTO='S'). */
+  conNombre: z.boolean(),
+  /** `Girado`: ya se bordó girado en una posición girada. */
+  girado: z.boolean(),
+  /** `ExistePNG`: hay imagen en \serverapps\POS\logos\<suc>\<clave>.jpg. */
+  conImagen: z.boolean(),
+  /** rs1: los hilos (`cve_color` + `color`) del logotipo. */
+  hilos: z.array(z.object({ clave: z.string(), color: z.string() })),
+});
+export type LogotipoDelCliente = z.infer<typeof LogotipoDelCliente>;
+
 /** Result set 0 de Spu_RegionesPrendaPosic_Sel: una región de la vista. */
 export const RegionDelErp = z.object({
   /** `Id_Region` */
