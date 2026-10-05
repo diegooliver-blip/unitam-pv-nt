@@ -1,5 +1,7 @@
 import {
   avisoDeRegionesSinVista,
+  idTipoLogoDeTecnica,
+  logoDelPedidoDe,
   LOGO_POR_OMISION,
   medidasDeLaPrenda,
   parametrosDePosiciones,
@@ -103,6 +105,41 @@ comprobar(
   avisoDeRegionesSinVista(["Frente", "Frente", "Derecho"]) === "Sin vista para: Frente, Derecho",
 );
 comprobar("sin huecos, sin aviso", avisoDeRegionesSinVista([]) === null);
+
+// (6) El editor pasa el logo REAL a los SP: técnica de la elección y, si es
+// un logo del cliente en el ERP, su tipo, su «3D» y su giro.
+comprobar(
+  "técnica → IdTipoLogotipo (Bordado 1, Impreso 3, Vinil 8, Gorra 5, aplicación 2, dry 7)",
+  idTipoLogoDeTecnica("Bordado") === 1 &&
+    idTipoLogoDeTecnica("Impreso") === 3 &&
+    idTipoLogoDeTecnica("Vinil") === 8 &&
+    idTipoLogoDeTecnica("Gorra") === 5 &&
+    idTipoLogoDeTecnica("Bordado con Aplicación") === 2 &&
+    idTipoLogoDeTecnica("Bordado dry action") === 7,
+);
+comprobar("sin elección: el logo por omisión", logoDelPedidoDe(undefined) === LOGO_POR_OMISION);
+const impreso = logoDelPedidoDe("Impreso");
+comprobar(
+  "impreso del pedido: los SP no filtran giro (vistas 3, posiciones «3»)",
+  parametrosDeVistas(impreso).girado === 3 && parametrosDePosiciones(impreso).girado === "3",
+);
+const delCliente = logoDelPedidoDe("Bordado", {
+  idTipoLogo: 1,
+  descripcionTamano: "BORDADO 3D MEDIANO",
+  girado: true,
+});
+comprobar(
+  "logo del cliente 3D y girado: vistas 1/1, posiciones «1»/1",
+  parametrosDeVistas(delCliente).girado === 1 &&
+    parametrosDeVistas(delCliente).bordado3d === 1 &&
+    parametrosDePosiciones(delCliente).girado === "1" &&
+    parametrosDePosiciones(delCliente).bordado3d === 1,
+);
+comprobar(
+  "IdTipoLogo 0 del ERP cae a la técnica elegida",
+  logoDelPedidoDe("Vinil", { idTipoLogo: 0, descripcionTamano: "", girado: false }).idTipoLogo ===
+    TIPO_LOGO.vinil,
+);
 
 console.log(fallas ? `\n${fallas} falla(s)` : "\ntodo ok");
 if (fallas) process.exit(1);

@@ -88,7 +88,9 @@ export function Paso3Bordado({
       {/* El encabezado se vuelve un renglón chico: la pregunta grande es la
        * del paso abierto, no el nombre de la pantalla. */}
       <header className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-[12px] font-semibold text-muted-foreground">Personaliza el bordado</h2>
+        {/* Auditoría UX #9: repetía «¿Dónde va el bordado?». Queda solo para
+         * lectores de pantalla (y como ancla de las pruebas). */}
+        <h2 className="sr-only">Personaliza el bordado</h2>
         {/* LAS DIGITALIZACIONES DEL PEDIDO, SIEMPRE A LA VISTA (v40, 6-B): cuántas
          * se cobran y cuánto suman, junto al interruptor del bordado. */}
         <div className="flex flex-wrap items-center gap-2">

@@ -114,13 +114,15 @@ test("«+posiciones» enseña las tres posiciones exactas más usadas del ERP y 
 
   /* El cuello izquierdo de la polo es la región 524/533 del ERP: sus
    * posiciones exactas son 07-MY, 03-2U y 03-B3 (pvuPosicionPrenda). */
+  /* «+posiciones» solo aparece en la parte encendida (auditoría UX #9). */
+  await page.getByTestId("parte-Cuello-izquierdo").click();
   await page.getByTestId("mas-posiciones-Cuello-izquierdo").click();
   const opciones = page.getByTestId("posicion-especifica");
   await expect(opciones).toHaveCount(3);
   await expect(opciones.first()).toContainText("La más usada");
   await expect(opciones.nth(1)).toContainText(/pico del cuello/i);
 
-  /* Elegir una exacta enciende la parte con ESA posición. */
+  /* Elegir otra exacta mueve la parte a ESA posición. */
   await opciones.nth(1).click();
   await expect(opciones.nth(1)).toHaveAttribute("aria-checked", "true");
   const sw = page.getByTestId("parte-Cuello-izquierdo");

@@ -10,26 +10,25 @@ import { textoDelAviso, useEstadoDelBridge } from "@/lib/erp/bridge-cliente";
  * plataforma se ve exactamente como antes. Entra con opacidad, sin mover lo demás.
  * El texto sale de `textoDelAviso` (bridge-cliente.ts), probado sin DOM.
  */
-/** DE DÓNDE SALEN LAS PARTES DE LA PRENDA (v42) · el mismo criterio: sin ERP
- *  no pinta nada (la pantalla queda como siempre); con ERP dice, en una línea
- *  discreta, si las regiones y posiciones son en vivo o de la copia. */
+/** DE DÓNDE SALEN LAS PARTES DE LA PRENDA (v42; auditoría UX #9). En vivo,
+ *  o sin ERP, no pinta nada: es lo normal y no hace falta decirlo. Con la
+ *  copia de la última consulta o en modo de prueba, un punto ámbar junto al
+ *  título, con el motivo en el tooltip (y para lectores de pantalla). */
 export function OrigenDelErp({ origen }: { origen: "vivo" | "copia" | "simulado" | null }) {
-  if (!origen) return null;
+  if (!origen || origen === "vivo") return null;
   const texto =
-    origen === "vivo"
-      ? "Partes y posiciones del ERP · en vivo"
-      : origen === "copia"
-        ? "Partes y posiciones del ERP · copia de la última consulta"
-        : "Partes y posiciones del ERP · modo de prueba";
+    origen === "copia"
+      ? "Partes y posiciones del ERP · copia de la última consulta"
+      : "Partes y posiciones del ERP · modo de prueba";
   return (
-    <p
-      className="mt-1 text-[11px] leading-snug text-muted-foreground pop-in"
-      role="status"
+    <span
+      className="ml-2 inline-block size-2 shrink-0 rounded-full bg-warning align-middle pop-in"
+      role="img"
+      aria-label={texto}
+      title={texto}
       data-testid="origen-posiciones-erp"
       data-origen={origen}
-    >
-      {texto}
-    </p>
+    />
   );
 }
 
