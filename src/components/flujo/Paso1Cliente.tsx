@@ -17,7 +17,8 @@ import {
   UserRound,
 } from "lucide-react";
 import { Escena, Espera, Pregunta } from "@/components/tela";
-import { ivaDeSucursal, SUCURSALES } from "@/lib/datos-reales";
+import { SUCURSALES } from "@/lib/datos-reales";
+import { tasaIvaDeSucursal } from "@/lib/erp/sucursales-del-erp";
 import { LISTAS } from "@/lib/precios";
 import { usePedido } from "@/lib/pedido-erp";
 import { correoValido, formatoTelefono, soloDigitos, telefonoCompleto } from "@/lib/sat";
@@ -120,7 +121,7 @@ export function Paso1Cliente({
   const listo = e.cliente.trim().length > 1;
   const listasOfrecidas = e.listasHabilitadas?.length ? e.listasHabilitadas : LISTAS;
   const suc = SUCURSALES.find((s) => s.clave === e.sucursal);
-  const iva = ivaDeSucursal(e.sucursal);
+  const iva = tasaIvaDeSucursal(e.sucursal).tasa;
 
   const telDigitos = soloDigitos(e.telefono);
   const telOk = telefonoCompleto(e.telefono);

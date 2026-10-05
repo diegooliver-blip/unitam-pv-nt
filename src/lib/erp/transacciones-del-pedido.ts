@@ -2,7 +2,7 @@ import { z } from "zod";
 import { bordadosDeRenglon, type Encabezado, type Opciones, type Partida } from "@/lib/calculo";
 import type { TamanoBordado } from "@/lib/bordado";
 import { claveDeTamano, letraDeTipo } from "@/lib/clave-tamano";
-import { ivaDeSucursal } from "@/lib/datos-reales";
+import { tasaIvaDeSucursal } from "@/lib/erp/sucursales-del-erp";
 import { QUIEN_ATIENDE, SUCURSAL_DE_CONSULTA } from "@/lib/erp/hardcodes";
 import type { IdTamano } from "@/lib/logo-compilador";
 import type { MontosCalculados } from "@/server/pedidos/contrato";
@@ -314,7 +314,7 @@ export function planDeTransacciones(pedido: PedidoParaPlan): PlanDeTransacciones
     Precio: pendiente("el servidor no guarda precio por bordado"),
   }));
   const deps = [...cveLogoDe.values()];
-  const tasa = ivaDeSucursal(enc.sucursal || sucursal);
+  const tasa = tasaIvaDeSucursal(enc.sucursal || sucursal).tasa;
   pasos.push({
     paso: "encabezado-partidas-personalizacion",
     sp: "spu_Pedidos_Ins_Upd",
@@ -357,7 +357,7 @@ export function planDeTransacciones(pedido: PedidoParaPlan): PlanDeTransacciones
       pLista:
         "encabezado fijo 'MENUDEO' (spu_Pedidos_Ins_Upd.sql:988, T13); la de cada partida viaja en pPartidas",
       pTasaIva:
-        "informativo: el SP la saca de pvCatSucursal.TaxSchid → TX00201 (T13); aquí ivaDeSucursal (16 % / 8 %)",
+        "informativo: el SP la saca de pvCatSucursal.TaxSchid → TX00201 (T13); aquí tasaIvaDeSucursal, la misma tabla leída del ERP",
       pMontoApartado: "MontosCalculados.apartado del servidor",
       pSubtotal: "MontosCalculados.subtotal del servidor",
       pIVA: "MontosCalculados.iva del servidor",

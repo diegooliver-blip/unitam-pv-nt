@@ -26,7 +26,8 @@ export function crearServidor(
     if (origen && cfg.origenes.includes(origen)) {
       res.setHeader("Access-Control-Allow-Origin", origen);
       res.setHeader("Vary", "Origin");
-      res.setHeader("Access-Control-Allow-Methods", "GET, OPTIONS");
+      res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
+      res.setHeader("Access-Control-Allow-Headers", "Content-Type");
       res.setHeader("Access-Control-Expose-Headers", "X-Erp-Aviso");
       /* Chrome (Private Network Access): una página pública (https://…vercel.app)
        * que pide a 127.0.0.1 manda antes un preflight con este encabezado; sin
@@ -45,6 +46,29 @@ export function crearServidor(
       if (s.aviso) res.setHeader("X-Erp-Aviso", encodeURIComponent(s.aviso));
       res.writeHead(s.status).end(JSON.stringify(s.cuerpo));
     };
+    /* Única excepción al «solo GET»: la contraseña no viaja en la URL (queda
+     * en logs e historial). No escribe en el ERP: sólo lee y compara. */
+    if (req.method === "POST" && (req.url ?? "").replace(/\/+$/, "") === "/erp/autorizar-flete") {
+      let cuerpo = "";
+      req.on("data", (c: Buffer) => {
+        if (cuerpo.length < 512) cuerpo += c.toString("utf8");
+      });
+      req.on("end", () => {
+        let d: { sucursal?: unknown; contrasena?: unknown } = {};
+        try {
+          d = JSON.parse(cuerpo || "{}");
+        } catch {
+          /* cuerpo inválido → 400 abajo */
+        }
+        servicio
+          .autorizarFlete(String(d.sucursal ?? ""), String(d.contrasena ?? ""))
+          .then(enviar, () =>
+            enviar({ status: 500, cuerpo: { error: "Error interno del bridge" }, aviso: null }),
+          );
+        console.log("[bridge] POST /erp/autorizar-flete");
+      });
+      return;
+    }
     if (req.method !== "GET") {
       enviar({
         status: 405,
