@@ -6,6 +6,7 @@ import {
   ClienteDelErp,
   FichaClienteDelErp,
   PosicionesDelErp,
+  FamiliaDelErp,
   ProductoDelErp,
   SaludDelErp,
   TipoPrendaDelErp,
@@ -221,6 +222,7 @@ export function crearClienteDelBridge(op: OpcionesDelCliente = {}) {
         ArticuloDelErp,
       ),
     productos: () => pedir("/erp/productos", z.array(ProductoDelErp)),
+    familias: () => pedir("/erp/familias", z.array(FamiliaDelErp)),
     tiposPrenda: () => pedir("/erp/tipos-prenda", z.array(TipoPrendaDelErp)),
     tipoPrenda: (sku: string) =>
       pedir(`/erp/tipo-prenda/${encodeURIComponent(sku.trim().toUpperCase())}`, TipoPrendaDeSku),

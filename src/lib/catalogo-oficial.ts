@@ -1,3 +1,4 @@
+import { enCajaDePantalla, NOMBRE_OFICIAL_ERP, nombreDeFamilia } from "@/lib/erp/familias-del-erp";
 import { clavesDeVariante } from "@/lib/variantes-matriz";
 import { SKUS as SKUS_ERP, TALLAS } from "@/lib/datos-reales";
 import {
@@ -266,33 +267,37 @@ export function rangoPrenda(sku: string, lista: Lista) {
   return a ? rangoDe(a, lista) : null;
 }
 
-/** Etiqueta corta de cada clase, para agrupar el catálogo en mostrador. */
+/** Nombre de cada clase en pantalla: el nombre OFICIAL del ERP
+ *  (`IV40400.ITMCLSDC` vía spu_FamiliasDisponibles_Grd, `familias-del-erp.ts`),
+ *  solo con la caja ajustada. Curadas y modelos del ERP caen en la misma familia
+ *  porque las dos llevan el `ITMCLSCD` (trim) en `clase`. Una clase sin
+ *  nombre en el ERP no está aquí: `nombreDeFamilia` la enseña con su código y
+ *  marca honesta. */
 export const NOMBRE_CLASE: Record<string, string> = {
-  PT_PLAYERA: "Playeras y polos",
-  PT_CAMISA: "Camisas",
-  PT_BLUSA: "Blusas",
-  PT_PANTALN: "Pantalones",
-  PT_BERMUDA: "Bermudas",
-  PT_CHAMARR: "Chamarras y chalecos",
-  PT_BATA: "Batas",
-  PT_HOSPITA: "Hospitales",
-  PT_RESTAUR: "Hotelería y restaurante",
-  PT_OVEROL: "Overoles",
-  PT_GORRA: "Gorras",
-  PT_CALZADO: "Calzado",
-  PT_ACCESOR: "Accesorios",
+  ...Object.fromEntries(
+    Object.entries(NOMBRE_OFICIAL_ERP).map(([c, n]) => [c, enCajaDePantalla(n)]),
+  ),
   /* Hueco declarado: la familia del SKU no resuelve a una sola clase y no hay
    * producto en la lista oficial del que tomarla. Va al final a propósito. */
   [CLASE_PENDIENTE]: "Sin clasificar",
 };
 
+/** Los chips de familia: una por clase con prendas. `vivos` = nombres que mandó
+ *  el bridge (ganan a la copia). */
 export const clasesConPrendas = (
   prendas: readonly Pick<Prenda, "clase">[] = PRENDAS,
-): Array<{ clase: string; nombre: string; n: number }> => {
+  vivos?: ReadonlyMap<string, string> | null,
+): Array<{ clase: string; nombre: string; n: number; oficial: boolean }> => {
   const cuenta = new Map<string, number>();
   for (const p of prendas) cuenta.set(p.clase, (cuenta.get(p.clase) ?? 0) + 1);
   return [...cuenta.entries()]
-    .map(([clase, n]) => ({ clase, nombre: NOMBRE_CLASE[clase] ?? clase, n }))
+    .map(([clase, n]) => {
+      const f =
+        clase === CLASE_PENDIENTE
+          ? { nombre: "Sin clasificar", oficial: false }
+          : nombreDeFamilia(clase, vivos);
+      return { clase, n, ...f };
+    })
     .sort((a, b) => b.n - a.n);
 };
 

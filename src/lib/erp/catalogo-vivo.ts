@@ -36,9 +36,38 @@ export const MOTIVO_SIN_PRECIO_ERP =
 
 const norm = (sku: string) => sku.trim().toUpperCase();
 
-/** SKU de 13 de los modelos que el ERP marca descontinuados. */
+/** SKU de 13 de los modelos que el ERP marca descontinuados. Modulo=0 repite
+ *  SKU cuando el mismo modelo tiene dos descripciones (229 filas en vivo,
+ *  2026-10-05: el GROUP BY es por SKU + descripción): un SKU sale solo si TODAS
+ *  sus filas vienen descontinuadas; si una sigue vigente, el NT lo ofrece. */
 export function descontinuadosDe(productos: readonly ProductoDelErp[] | null | undefined) {
-  return new Set((productos ?? []).filter((p) => p.descontinuado).map((p) => norm(p.sku)));
+  const vigentes = new Set<string>();
+  const fuera = new Set<string>();
+  for (const p of productos ?? []) (p.descontinuado ? fuera : vigentes).add(norm(p.sku));
+  for (const s of vigentes) fuera.delete(s);
+  return fuera;
+}
+
+/** Prefijos de 10 (modelo sin color) cuyos colores en el ERP están TODOS
+ *  descontinuados: una tarjeta curada de 10 habla por todos sus colores, así
+ *  que sale cuando ya no queda ninguno vigente. Si el ERP no trae el prefijo,
+ *  no se toca (no hay dato para decir que está descontinuado). */
+export function prefijosDescontinuadosDe(productos: readonly ProductoDelErp[] | null | undefined) {
+  const vigentes = new Set<string>();
+  const fuera = new Set<string>();
+  for (const p of productos ?? []) {
+    const pre = norm(p.sku).slice(0, 10);
+    (p.descontinuado ? fuera : vigentes).add(pre);
+  }
+  for (const s of vigentes) fuera.delete(s);
+  return fuera;
+}
+
+/** ¿El ERP saca esta prenda curada? SKU de 13 exacto, o tarjeta de 10 sin
+ *  ningún color vigente. */
+function salePorErp(sku: string, fuera13: Set<string>, fuera10: Set<string>) {
+  const s = norm(sku);
+  return s.length <= 10 ? fuera10.has(s) : fuera13.has(s);
 }
 
 /* La manga se lee de la DESCRIPCIÓN del ERP con las mismas formas que ya
@@ -87,7 +116,11 @@ export function catalogoVivo(
 ): readonly Prenda[] {
   if (!productos) return prendas;
   const fuera = filtrar ? descontinuadosDe(productos) : new Set<string>();
-  const curadas = fuera.size === 0 ? [...prendas] : prendas.filter((p) => !fuera.has(norm(p.sku)));
+  const fuera10 = filtrar ? prefijosDescontinuadosDe(productos) : new Set<string>();
+  const curadas =
+    fuera.size + fuera10.size === 0
+      ? [...prendas]
+      : prendas.filter((p) => !salePorErp(p.sku, fuera, fuera10));
   if (!sumar) return curadas.length === prendas.length ? prendas : curadas;
 
   const cubiertos = new Set(prendas.map((p) => norm(p.sku)));
@@ -95,7 +128,7 @@ export function catalogoVivo(
   const nuevas: Prenda[] = [];
   for (const p of productos) {
     const sku = norm(p.sku);
-    if (p.descontinuado || !sku || vistos.has(sku)) continue;
+    if (fuera.has(sku) || p.descontinuado || !sku || vistos.has(sku)) continue;
     vistos.add(sku);
     if (cubiertos.has(sku) || cubiertos.has(sku.slice(0, 10))) continue;
     nuevas.push(prendaDelErp(p));

@@ -327,6 +327,20 @@ try {
     "GET /erp/productos: los descontinuados vienen marcados",
     p.status === 200 && ps.length === 3 && ps.filter((x) => x.descontinuado).length === 1,
   );
+  const pn = p.json.datos as { clase: string; nombreClase: string | null; tipo: number | null }[];
+  comprobar(
+    "GET /erp/productos: Modulo=0 trae la clasificación con su nombre oficial y el tipo",
+    pn.some((x) => x.clase === "PT_CAMISA" && x.nombreClase === "CAMISAS" && x.tipo === 1),
+  );
+  const fa = await get("/erp/familias");
+  comprobar(
+    "GET /erp/familias: 13 clases PT_* con nombre (sin relleno CHAR)",
+    fa.status === 200 &&
+      (fa.json.datos as { clase: string; nombre: string }[]).length === 13 &&
+      (fa.json.datos as { clase: string; nombre: string }[]).every(
+        (x) => x.clase === x.clase.trim() && x.nombre === x.nombre.trim(),
+      ),
+  );
   const a = await get("/erp/articulo/EJEMPLO000AZC");
   const tallas = (
     a.json.datos as {

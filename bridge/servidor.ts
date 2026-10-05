@@ -11,7 +11,7 @@ import { EjecutorSql } from "./sql";
  *   ERP_BRIDGE_SIMULADO=1 npx tsx bridge/servidor.ts   (sin VPN, fixtures)
  *
  * Solo GET. Rutas: /erp/health, /erp/clientes?q=, /erp/cliente/:clave, /erp/sucursales,
- * /erp/productos, /erp/articulo/:sku, /erp/reglas/mangas?sku=, /erp/tipos-prenda,
+ * /erp/productos, /erp/familias, /erp/articulo/:sku, /erp/reglas/mangas?sku=, /erp/tipos-prenda,
  * /erp/tipo-prenda/:sku, /erp/vistas?clase=&idTipoPrenda=…, /erp/posiciones?vista=….
  * CORS solo para los orígenes de ERP_BRIDGE_ORIGENES (coma separada).
  * Ver bridge/README.md.
@@ -74,6 +74,7 @@ export function crearServidor(
           decodeURIComponent(ruta.slice("/erp/articulo/".length)),
           url.searchParams.get("fresco") === "1",
         );
+      else if (ruta === "/erp/familias") salida = await servicio.familias();
       else if (ruta === "/erp/tipos-prenda") salida = await servicio.tiposPrenda();
       else if (ruta.startsWith("/erp/tipo-prenda/"))
         salida = await servicio.tipoPrenda(

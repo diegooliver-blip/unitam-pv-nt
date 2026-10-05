@@ -5,6 +5,7 @@ import {
   ArticuloDelErp,
   ClienteDelErp,
   FichaClienteDelErp,
+  FamiliaDelErp,
   PosicionesDelErp,
   ProductoDelErp,
   ReglaDeMangas,
@@ -29,6 +30,7 @@ import {
   adaptarCliente,
   adaptarClienteSel,
   adaptarFichaCliente,
+  adaptarFamilia,
   adaptarPosiciones,
   adaptarProducto,
   adaptarReglaDeMangas,
@@ -183,10 +185,30 @@ export function crearServicio(op: Opciones) {
     }
   }
 
+  /* Modulo=0 es el que carga la pantalla de PEDIDOS del NT
+   * (Unitam.Core/Pedidos/Models/EditorPedido.cs:660); 2 son los productos
+   * «propuesta cliente» (:661) y cualquier otro valor cae en la rama con Tela y
+   * sin PermiteMC (spu_Productos_Pedidos_Grd.sql:62-84). */
+  const leerFamilias = async () => {
+    const rs = await op.ejecutor.ejecutar("spu_FamiliasDisponibles_Grd", {});
+    return tablaCon(rs, "ITMCLSCD").map(adaptarFamilia);
+  };
+
+  const familias = () =>
+    servir("familias", TTL.catalogo, true, z.array(FamiliaDelErp), leerFamilias);
+
   const productos = () =>
     servir("productos", TTL.catalogo, true, z.array(ProductoDelErp), async () => {
       const rs = await op.ejecutor.ejecutar("spu_Productos_Pedidos_Grd", { Modulo: 0 });
-      return tablaCon(rs, "SKUaux").map(adaptarProducto);
+      // Los nombres son un extra: si su SP falla, los productos salen igual con
+      // nombreClase null (la pantalla enseña el código), nunca se inventa.
+      const nombres = new Map<string, string>();
+      try {
+        for (const f of await leerFamilias()) if (f.nombre) nombres.set(f.clase, f.nombre);
+      } catch {
+        /* hueco declarado: nombreClase null */
+      }
+      return tablaCon(rs, "SKUaux").map((f) => adaptarProducto(f, nombres));
     });
 
   const tiposPrenda = () =>
@@ -334,6 +356,7 @@ export function crearServicio(op: Opciones) {
       });
     },
 
+    familias,
     tiposPrenda,
 
     /** El tipo de prenda de un SKU: se consume el catálogo completo (el SP no

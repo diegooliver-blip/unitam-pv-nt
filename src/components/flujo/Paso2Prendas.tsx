@@ -35,6 +35,7 @@ import {
 import { estadoDeCapturaDeTalla } from "@/lib/erp/estado-de-talla";
 import { estadoDeTalla, type EstadoDeTalla } from "@/lib/erp/contrato-bridge";
 import { catalogoVivo, filasDeExistencia, precioDifiere } from "@/lib/erp/catalogo-vivo";
+import { nombresVivos } from "@/lib/erp/familias-del-erp";
 import { descripcionBreve, nombreDeFamilia } from "@/lib/descripcion-breve";
 import { useCarretes } from "./useCarretes";
 import {
@@ -85,7 +86,10 @@ export function Paso2Prendas({
   const catalogo = useMemo(() => catalogoVivo(PRENDAS, productosErp), [productosErp]);
   /* Las familias se cuentan sobre el catálogo VIVO: con el ERP, sus modelos
    * entran a su clase real (`ITMCLSCD`) y el chip los encuentra. */
-  const clases = useMemo(() => clasesConPrendas(catalogo), [catalogo]);
+  const clases = useMemo(
+    () => clasesConPrendas(catalogo, nombresVivos(productosErp)),
+    [catalogo, productosErp],
+  );
 
   const resultados = useMemo(() => {
     const t = consulta.texto.trim().toLowerCase();
@@ -237,7 +241,8 @@ export function Paso2Prendas({
             {avisoMultiplicador(consulta.cantidad)}
           </p>
         )}
-        {/* LAS FAMILIAS: los mismos nombres de `NOMBRE_CLASE` que lleva cada
+        {/* LAS FAMILIAS: el nombre oficial del ERP (ITMCLSDC; `familias-del-erp.ts`),
+         * el mismo de `NOMBRE_CLASE` que lleva cada
          * tarjeta. Tira con scroll táctil, imán por chip, desvanecido en los
          * bordes y una invitación a deslizar una vez por sesión (`useCarretes`). */}
         <div

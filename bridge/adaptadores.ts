@@ -5,6 +5,7 @@ import type {
   ArticuloDelErp,
   ClienteDelErp,
   FichaClienteDelErp,
+  FamiliaDelErp,
   MedidaDelErp,
   PosicionDelErp,
   PosicionesDelErp,
@@ -158,17 +159,33 @@ function permiteMC(v: unknown): 0 | 1 | 2 | null {
   return n === 0 || n === 1 || n === 2 ? n : null;
 }
 
-export function adaptarProducto(f: Fila): ProductoDelErp {
+/** `nombres`: clase PT_* (trim, mayúsculas) → ITMCLSDC de spu_FamiliasDisponibles_Grd.
+ *  Sin nombre en el ERP, `nombreClase` viaja null (hueco declarado). */
+export function adaptarProducto(
+  f: Fila,
+  nombres: ReadonlyMap<string, string> = new Map(),
+): ProductoDelErp {
+  const clase = texto(f["Clasificacion"]);
   return {
     sku: texto(f["SKUaux"]),
     descripcion: texto(f["DescripcionAux"]),
-    clase: texto(f["Clasificacion"]),
+    clase,
     genero: textoONulo(f["Genero"]),
     color: textoONulo(f["Color"]),
     descontinuado: bandera(f["Descontinuado"]),
     permiteMC: permiteMC(f["PermiteMC"]),
     precioMaximo: numero(f["Precio"]),
+    tipo: enteroONulo(f["Tipo"]),
+    nombreClase: nombres.get(clase.toUpperCase()) ?? null,
   };
+}
+
+/* ── Familias · spu_FamiliasDisponibles_Grd.sql:5-16 ──────────────────────
+ * ITMCLSCD (clave PT_*) + ITMCLSDC (nombre oficial) de UNITA.dbo.IV40400.
+ * El SP excluye PT_CONCEPT, PT_PIN, PT_ESCOLAR y PT_BOLSAS: esas no tienen
+ * nombre aquí y la plataforma las enseña con su código y marca honesta. */
+export function adaptarFamilia(f: Fila): FamiliaDelErp {
+  return { clase: texto(f["ITMCLSCD"]).toUpperCase(), nombre: texto(f["ITMCLSDC"]) };
 }
 
 /* ── Artículo · spu_ConsultaArticulo + precios de spu_PedidoPartida_Sel ──────

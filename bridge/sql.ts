@@ -39,6 +39,9 @@ export const SP_PERMITIDOS = {
   spu_pvCatSucursal_Lkp: [],
   // spu_Productos_Pedidos_Grd.sql:9-11
   spu_Productos_Pedidos_Grd: [{ nombre: "Modulo", tipo: "int" }],
+  // spu_FamiliasDisponibles_Grd.sql:5-16 (sin parámetros): el nombre oficial
+  // de cada clase PT_* (IV40400.ITMCLSDC). Excluye CONCEPT, PIN, ESCOLAR, BOLSAS.
+  spu_FamiliasDisponibles_Grd: [],
   // spu_ConsultaArticulo.sql:4-7 (es @Sucursal, no @pSucursal)
   spu_ConsultaArticulo: [
     { nombre: "Articulo", tipo: "varchar", largo: 20 },
