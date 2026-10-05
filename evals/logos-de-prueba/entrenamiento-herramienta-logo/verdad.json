@@ -80,8 +80,9 @@
       "logotipo": "Pan amarillo + «BURGER KING» rojo + arco azul + ™",
       "caja": [205, 95, 466, 358],
       "giroGrados": 0,
-      "colores": ["rojo", "amarillo", "azul"],
-      "dificultad": ["huecos de la R, G, B", "fondo blanco con el pan crema claro", "™ chico"]
+      "colores": ["rojo", "amarillo", "azul", "blanco"],
+      "dificultad": ["huecos de la R, G, B", "fondo blanco con el pan crema claro", "™ chico"],
+      "correccion": "2026-10-05: se agrega «blanco» a los colores. El blanco entre las letras y el pan, y los brillos del pan, son parte del diseño (se ve en la foto) y son justo lo que la separación de fondo se comía en la queja de Diego del 2026-10-04; sin él la eval no exigía conservarlo. Antes: [rojo, amarillo, azul]."
     },
     {
       "archivo": "07.jpeg",

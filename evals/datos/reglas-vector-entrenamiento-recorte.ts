@@ -277,7 +277,6 @@ const iouMascaras = (a: Uint8Array, b: Uint8Array) => {
   return u ? i / u : 1;
 };
 
-
 /** EL LIMPIO, por la ruta real. Corre el pipeline sobre el recorte marcado «ya
  *  recortado» hasta «centrar» (o entero, si `entero`, para el informativo del
  *  vector). Devuelve el limpio (`imagenes.final`) y su máscara EN COORDENADAS
@@ -322,7 +321,8 @@ function limpioDe(img: Rgba, entero: boolean) {
       if (!entero) break;
     }
   }
-  if (!sinFondo || !final) return { limpio: null, mascara: null, px, veredictoPrevio: pa.veredicto };
+  if (!sinFondo || !final)
+    return { limpio: null, mascara: null, px, veredictoPrevio: pa.veredicto };
   /* La caja del final en el recorte: la misma llamada que hace el pipeline,
    * sobre la misma imagen y máscara. */
   const W = img.width;
@@ -375,7 +375,8 @@ async function hilosYPlanos(limpio: Rgba) {
       if (planos.data[i + 3]! < 128) continue;
       tinta += 1;
       const k = paleta.findIndex(
-        (c) => c[0] === planos.data[i] && c[1] === planos.data[i + 1] && c[2] === planos.data[i + 2],
+        (c) =>
+          c[0] === planos.data[i] && c[1] === planos.data[i + 1] && c[2] === planos.data[i + 2],
       );
       if (k >= 0) cubre[k]! += 1;
     }
@@ -383,7 +384,8 @@ async function hilosYPlanos(limpio: Rgba) {
 }
 
 const lum = ([r, g, b]: readonly number[]) => 0.299 * r! + 0.587 * g! + 0.114 * b!;
-const hexDe = (c: readonly number[]) => "#" + c.map((v) => v.toString(16).padStart(2, "0")).join("");
+const hexDe = (c: readonly number[]) =>
+  "#" + c.map((v) => v.toString(16).padStart(2, "0")).join("");
 
 async function main() {
   await prepararTrazador();
@@ -406,9 +408,15 @@ async function main() {
     const ms = performance.now() - t0;
     const marca: Record<string, boolean> = {};
     if (base.veredictoPrevio === "volver-a-tomar")
-      console.log("  (el pre-análisis del recorte decía «volver a tomar»; se siguió como ya recortado)");
+      console.log(
+        "  (el pre-análisis del recorte decía «volver a tomar»; se siguió como ya recortado)",
+      );
     if (!base.limpio || !base.mascara) {
-      comprobar("el limpio sale", false, base.px?.motivoSinVector ?? "sin tinta tras quitar el fondo");
+      comprobar(
+        "el limpio sale",
+        false,
+        base.px?.motivoSinVector ?? "sin tinta tras quitar el fondo",
+      );
       tabla.push(`${f.archivo}  sin limpio`);
       continue;
     }
@@ -423,7 +431,8 @@ async function main() {
       verdad.x0 <= 1 || verdad.y0 <= 1 || verdad.x1 >= W - 1 || verdad.y1 >= H - 1;
     marca.a = comprobar(
       "(a) logotipo completo, margen parejo",
-      d.every((v) => (holgada ? v >= -tol : Math.abs(v) <= tol)) && (!tocaOrilla || verdadTocaOrilla),
+      d.every((v) => (holgada ? v >= -tol : Math.abs(v) <= tol)) &&
+        (!tocaOrilla || verdadTocaOrilla),
       `orillas vs verdad (izq, arr, der, abj) = ${d.map((v) => v.toFixed(0)).join(", ")} px, tol ±${tol.toFixed(0)}`,
     );
     let total = 0;
@@ -432,7 +441,12 @@ async function main() {
       for (let x = 0; x < W; x += 1)
         if (tinta[y * W + x]) {
           total += 1;
-          if (x < verdad.x0 - tol / 2 || x > verdad.x1 + tol / 2 || y < verdad.y0 - tol / 2 || y > verdad.y1 + tol / 2)
+          if (
+            x < verdad.x0 - tol / 2 ||
+            x > verdad.x1 + tol / 2 ||
+            y < verdad.y0 - tol / 2 ||
+            y > verdad.y1 + tol / 2
+          )
             fuera += 1;
         }
     marca.b = comprobar(
@@ -452,9 +466,13 @@ async function main() {
       `${nh} huecos (mín. ${HUECOS_MINIMOS[f.archivo]}), hilo claro en colores planos: ${(100 * claro).toFixed(1)} %${LLEVA_BLANCO(f.colores) ? " (la verdad lleva blanco)" : ""}`,
     );
     const n = f.colores.length;
-    const nombrados = [...f.colores, "gris"].map((nm) => NOMBRADOS[nm]).filter(Boolean) as number[][];
+    const nombrados = [...f.colores, "gris"]
+      .map((nm) => NOMBRADOS[nm])
+      .filter(Boolean) as number[][];
     const inventados = paleta.filter((c, k) => {
-      const dmin = Math.min(...nombrados.map((p) => Math.hypot(c[0] - p[0]!, c[1] - p[1]!, c[2] - p[2]!)));
+      const dmin = Math.min(
+        ...nombrados.map((p) => Math.hypot(c[0] - p[0]!, c[1] - p[1]!, c[2] - p[2]!)),
+      );
       return dmin > 120 && fraccion[k]! > 0.03;
     });
     marca.d = comprobar(
@@ -478,7 +496,13 @@ async function main() {
         `  inf (e) vector (borrador opcional, no cuenta): ${(100 * fracC).toFixed(0)} % cúbicas, ${base.px?.compilado?.resultado?.nodos ?? "?"} nodos`,
       );
     } else console.log(`  inf (e) sin vector: ${base.px?.motivoSinVector ?? "no se trazó"}`);
-    const contorno = contornoDe(mascaraDe(W, H, Array.from(tinta, (v) => v === 1)));
+    const contorno = contornoDe(
+      mascaraDe(
+        W,
+        H,
+        Array.from(tinta, (v) => v === 1),
+      ),
+    );
     const xml = xmlDeContorno(segmentosDe(contorno.vertices), "PRUEBA", 0, "eval");
     const pts = [...xml.matchAll(/LinIniX="(-?\d+)" LinIniY="(-?\d+)"/g)].map((m) => ({
       x: Number(m[1]),
@@ -509,7 +533,9 @@ async function main() {
     /* La lámina: recorte | limpio sobre magenta | colores planos + contorno. */
     const AL = 480;
     const aPng = (r: Rgba) =>
-      sharp(Buffer.from(r.data), { raw: { width: r.width, height: r.height, channels: 4 } }).png().toBuffer();
+      sharp(Buffer.from(r.data), { raw: { width: r.width, height: r.height, channels: 4 } })
+        .png()
+        .toBuffer();
     const sobre = async (r: Rgba) =>
       sharp({ create: { width: r.width, height: r.height, channels: 4, background: "#ff00ff" } })
         .composite([{ input: await aPng(r) }])
@@ -535,9 +561,20 @@ async function main() {
     ];
     const anchos = await Promise.all(paneles.map(async (p) => (await sharp(p).metadata()).width!));
     await sharp({
-      create: { width: anchos.reduce((a, b) => a + b + 8, 0), height: AL, channels: 3, background: "#202020" },
+      create: {
+        width: anchos.reduce((a, b) => a + b + 8, 0),
+        height: AL,
+        channels: 3,
+        background: "#202020",
+      },
     })
-      .composite(paneles.map((p, i) => ({ input: p, left: anchos.slice(0, i).reduce((a, b) => a + b + 8, 0), top: 0 })))
+      .composite(
+        paneles.map((p, i) => ({
+          input: p,
+          left: anchos.slice(0, i).reduce((a, b) => a + b + 8, 0),
+          top: 0,
+        })),
+      )
       .png()
       .toFile(join(SALIDA, `${f.archivo.slice(0, 2)}.png`));
 
@@ -555,7 +592,9 @@ async function main() {
       }
       const alfa = new Uint8ClampedArray(v.width * v.height * 4);
       for (let p = 0; p < lv.mascara.length; p += 1) alfa[p * 4 + 3] = lv.mascara[p] ? 255 : 0;
-      const r = await sharp(Buffer.from(alfa), { raw: { width: v.width, height: v.height, channels: 4 } })
+      const r = await sharp(Buffer.from(alfa), {
+        raw: { width: v.width, height: v.height, channels: 4 },
+      })
         .resize(W, H, { fit: "fill" })
         .raw()
         .toBuffer();
@@ -574,7 +613,10 @@ async function main() {
         `  estabilidad ${ok}/${VARIACIONES} — IoU mín ${Math.min(...ious).toFixed(2)}, hilos ${[...new Set(hilosV)].join("/")} (base ${paleta.length})`,
       );
     tabla.push(
-      `${f.archivo}  ${"abcdf".split("").map((k) => `${k}:${marca[k] ? "ok" : "MAL"}`).join(" ")}  estab ${ok}/${VARIACIONES}  ${ms.toFixed(0)} ms  $0`,
+      `${f.archivo}  ${"abcdf"
+        .split("")
+        .map((k) => `${k}:${marca[k] ? "ok" : "MAL"}`)
+        .join(" ")}  estab ${ok}/${VARIACIONES}  ${ms.toFixed(0)} ms  $0`,
     );
   }
   console.log("\n" + tabla.join("\n"));
