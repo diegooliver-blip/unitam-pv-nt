@@ -120,6 +120,9 @@ test("un pedido de tres familias llega al bordado y lo termina", async ({ page }
   await capturar(page, info, "4-las-tres-bordadas");
 
   /* ── Y EL PEDIDO TERMINA ───────────────────────────────────────────────── */
+  // Sub-pasos del estudio: del logotipo se pasa al tamaño con «Siguiente».
+  if (await page.getByTestId("siguiente-al-tamano").isVisible())
+    await page.getByTestId("siguiente-al-tamano").click();
   await page.getByRole("button", { name: /GENERAR MI BORDADO/i }).click();
   await expect(page.getByRole("heading", { name: /as[ií] van a quedar/i })).toBeVisible({
     timeout: 20_000,

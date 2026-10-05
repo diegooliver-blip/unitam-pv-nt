@@ -84,16 +84,41 @@ type Fila = {
   lado?: { x: number; y: number; ancho: number };
   marcador?: "punto" | "pin";
   acercar?: boolean;
+  /** Si está, el encuadre se mide de la medida máxima real de la posición
+   *  (`maxCm × anchoPorCm`) y `ancho` queda solo para cuando no hay medida. */
+  anchoPorCm?: number;
+  /** Inclinación del bordado sobre la foto (grados, CSS `rotate`). */
+  giro?: number;
 };
+
+/** % del ancho de la foto de frente por cada cm: el pecho mide 13 cm en 15 %. */
+export const PCT_POR_CM_FRENTE = 15 / 13;
 
 /* LAS FILAS. El lado izquierdo DEL CLIENTE cae a la DERECHA de la foto de
  * frente (la misma convención de `encuadreDe` en `bordado.ts`).
  *
  * MANGA Y CUELLO SE MIDIERON SOBRE LA FOTO (reportado: la manga caía debajo
  * de la manga, en el costado; el cuello, en la parte interna y trasera junto a
- * la etiqueta). La manga de frente ocupa x 3–18 % / 82–97 % y de lado y 8–30 %;
- * el bordado del cuello va en la HOJA EXTERNA del cuello, cuyas puntas caen en
- * x ≈ 37 % / 63 %, y ≈ 11 %. */
+ * la etiqueta). La manga de frente ocupa x 3–18 % / 82–97 % y de lado y 8–30 %.
+ *
+ * CALIBRACIÓN DEL CUELLO (2026-10-05; reportado otra vez: «no se borda
+ * correctamente en la posición del cuello»). El x ≈ 37/63 %, y ≈ 11 % de antes
+ * caía FUERA de la camisa: en el fondo blanco, sobre el hombro. Se volvió a
+ * medir con rejilla al 1 % sobre la foto ya recortada a 3:4 (`object-cover`,
+ * igual que la pantalla) en CAEJSMLB5502C, CACSMC0A2203C y CAEJSMCO0101C:
+ *   · la HOJA EXTERIOR de cada lado del cuello baja del pie del cuello
+ *     (x ≈ 39/61 %, y ≈ 11 %) a su PICO (x ≈ 43.5/56.5 %, y ≈ 23 %);
+ *   · el logotipo va sobre la hoja, cerca del pico: centro en x 43.3/56.7 %,
+ *     y 18.5 % (verificado componiendo un rectángulo del tamaño real sobre las fotos);
+ *   · el eje de la hoja se inclina ≈ 16° respecto a la vertical (dx 95–100,
+ *     dy 335–340 sobre la rejilla), hacia el centro del pecho. El logotipo
+ *     sigue ese eje: −16° en la hoja de la izquierda de la foto (cuello
+ *     DERECHO del cliente), +16° en la otra;
+ *   · ESCALA REAL: el pico admite 3.5–4 cm (máximo de la posición en el ERP).
+ *     En estas fotos el pecho mide 13 cm en 15 % del ancho → 1.15 % por cm, así
+ *     que el encuadre del cuello es `maxCm × 1.15` (≈ 4–4.6 %), no un 7 % fijo
+ *     que dibujaba el logo al doble de su tamaño real.
+ * La prueba que lo fija: `evals/datos/reglas-cuello-en-la-foto.ts`. */
 const FILAS: Record<string, Fila> = {
   "Pecho izquierdo": { nombre: "Pecho izquierdo", vista: "Frente", x: 67, y: 31, ancho: 15 },
   "Pecho derecho": { nombre: "Pecho derecho", vista: "Frente", x: 33, y: 31, ancho: 15 },
@@ -118,18 +143,22 @@ const FILAS: Record<string, Fila> = {
   "Cuello izquierdo": {
     nombre: "Cuello izquierdo",
     vista: "Frente",
-    x: 63,
-    y: 11,
-    ancho: 7,
+    x: 56.7,
+    y: 18.5,
+    ancho: 4.6,
+    anchoPorCm: PCT_POR_CM_FRENTE,
+    giro: 16,
     marcador: "pin",
     acercar: true,
   },
   "Cuello derecho": {
     nombre: "Cuello derecho",
     vista: "Frente",
-    x: 37,
-    y: 11,
-    ancho: 7,
+    x: 43.3,
+    y: 18.5,
+    ancho: 4.6,
+    anchoPorCm: PCT_POR_CM_FRENTE,
+    giro: -16,
     marcador: "pin",
     acercar: true,
   },
@@ -355,8 +384,14 @@ function armar(
      * manga, que se medía mal (caía en el costado). */
     xPct: clasica && nombre !== "Manga derecha" ? clasica.xPct : f.x,
     yPct: clasica && nombre !== "Manga derecha" ? clasica.yPct : f.y,
-    anchoMaxPct: clasica && nombre !== "Manga derecha" ? clasica.anchoMaxPct : f.ancho,
+    anchoMaxPct:
+      clasica && nombre !== "Manga derecha"
+        ? clasica.anchoMaxPct
+        : f.anchoPorCm && maxCm != null && maxCm > 0
+          ? Math.round(maxCm * f.anchoPorCm * 100) / 100
+          : f.ancho,
     maxCm,
+    ...(f.giro ? { giroGrados: f.giro } : {}),
     ...(f.lado ? { enLateral: { xPct: f.lado.x, yPct: f.lado.y, anchoMaxPct: f.lado.ancho } } : {}),
     vista: f.vista,
     marcador: f.marcador ?? "punto",

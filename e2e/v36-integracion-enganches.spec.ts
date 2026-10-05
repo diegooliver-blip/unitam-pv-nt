@@ -80,6 +80,9 @@ async function pedidoConBordado(page: Page, piezas = "25") {
  *  cerrar»: primero se genera la previsualización que el cliente mira, y de ahí
  *  se pasa al desglose. Los toques de la cadena no se saltan. */
 async function hastaElCierre(page: Page) {
+  // Sub-pasos del estudio: del logotipo se pasa al tamaño con «Siguiente».
+  if (await page.getByTestId("siguiente-al-tamano").isVisible())
+    await page.getByTestId("siguiente-al-tamano").click();
   await page.getByRole("button", { name: /generar mi bordado personalizado/i }).click();
   const seguir = page.getByRole("button", { name: /ver desglose y firmar/i });
   await expect(seguir).toBeVisible({ timeout: 30_000 });

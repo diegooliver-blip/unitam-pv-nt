@@ -153,6 +153,12 @@ test("un pedido con el logotipo vectorizado entrega el paquete de Diseño en un 
   /* Se sale del estudio y se cierra el pedido, como cualquier otro día. */
   await page.getByTestId("hilos-pantalla-completa").getByRole("button", { name: "Listo" }).click();
 
+  // Sub-pasos del estudio: del logotipo se pasa al tamaño con «Siguiente».
+
+  if (await page.getByTestId("siguiente-al-tamano").isVisible())
+
+    await page.getByTestId("siguiente-al-tamano").click();
+
   await page.getByRole("button", { name: /generar mi bordado personalizado/i }).click();
   const seguir = page.getByRole("button", { name: /ver desglose y firmar/i });
   await expect(seguir).toBeVisible({ timeout: 30_000 });
@@ -269,6 +275,12 @@ test("sin pasar por el portal, el camino automático ya deja arte para la carpet
   });
   await expect(page.getByTestId("resultado-del-logotipo")).toBeVisible({ timeout: 60_000 });
   await page.getByTestId("resultado-seguir").click();
+
+  // Sub-pasos del estudio: del logotipo se pasa al tamaño con «Siguiente».
+
+  if (await page.getByTestId("siguiente-al-tamano").isVisible())
+
+    await page.getByTestId("siguiente-al-tamano").click();
 
   await page.getByRole("button", { name: /generar mi bordado personalizado/i }).click();
   const seguir = page.getByRole("button", { name: /ver desglose y firmar/i });

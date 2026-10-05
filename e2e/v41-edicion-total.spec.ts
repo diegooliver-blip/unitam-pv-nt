@@ -34,6 +34,9 @@ test("carrito: subir cantidad recalcula el total y cambiar color conserva el bor
   await page.getByTestId("continuar-posiciones").click();
   await page.getByRole("button", { name: "Un texto" }).click();
   await page.getByLabel("Texto que va bordado").fill("UNITAM");
+  // Sub-pasos del estudio: del logotipo se pasa al tamaño con «Siguiente».
+  if (await page.getByTestId("siguiente-al-tamano").isVisible())
+    await page.getByTestId("siguiente-al-tamano").click();
   await page.getByRole("button", { name: /GENERAR MI BORDADO/i }).click();
   await expect(page.getByRole("heading", { name: /as[ií] van a quedar/i })).toBeVisible({
     timeout: 20_000,
