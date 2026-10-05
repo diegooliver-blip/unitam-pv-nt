@@ -193,3 +193,15 @@ Compuerta `regresion.ts --etiqueta cand-v12`: 31/33. Las dos que fallan, `vector
 `vector-entrenamiento-recorte`, fallan IGUAL en v11 (2eaac3b) con las fotos de validación presentes (01 Kingston:
 IoU 0.92, cobertura 0.93; 03 Kinenergy: IoU 0.90, cobertura 0.92, contra cobertura ≥ 0.97). No las causa v12: es la
 siguiente iteración. Antes pasaban solo porque sin las fotos enlazadas la eval no tenía qué medir.
+
+## 2026-10-05 · iteración E «el ® en la orilla» — RECHAZADA; corrección de la verdad de 01 y 03
+
+Diagnóstico de los dos rojos de `vector-entrenamiento`: en 01 y 03 la caja ANOTADA traía 7–13 px de aire (contra su
+propia regla «sin margen»), y con aire ni una caja perfecta a la tinta llegaba a cobertura 0.97. Medido sobre la foto:
+03 — «INGENIERÍA» acaba en x≈758 y la «Y» empieza en y≈803, nada del logotipo queda fuera de la caja detectada;
+01 — la tinta empieza en y≈569 y acaba en x≈1155 contando el ®. `verdad.json` se ajusta a la tinta medida, con el
+«antes» y el porqué en el campo `correccion`; el ® de 01 SIGUE dentro de la verdad.
+Hipótesis E («agrandar la caja cuando la tinta toca la orilla») refutada en la foto real y revertida.
+Resultado con la verdad corregida: las 7 fotos originales pasan (01 IoU 0.94 cob 0.97; 03 IoU 0.96 cob 0.99).
+Lo que sigue en rojo es la ESTABILIDAD: variaciones tipo WhatsApp de la misma foto pasan 1/20 (01), 4/20 (02),
+1/20 (03), contra 20/20 en 04, 06 y 07. Es la siguiente iteración.

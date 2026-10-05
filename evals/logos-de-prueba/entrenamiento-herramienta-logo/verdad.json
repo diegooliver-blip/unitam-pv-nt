@@ -6,10 +6,17 @@
       "archivo": "01.jpeg",
       "nombre": "Kingston en la caja, en la mano",
       "logotipo": "Cabeza roja + «Kingston» negro + «TECHNOLOGY» gris abajo",
-      "caja": [578, 562, 1162, 684],
+      "caja": [578, 569, 1155, 684],
       "giroGrados": 0,
       "colores": ["rojo", "negro"],
-      "dificultad": ["logotipo chico en la foto (36 % del ancho)", "dedos y piel alrededor", "reflejo en la orilla de la caja", "TECHNOLOGY gris claro y delgado", "huecos de o, g, n"]
+      "dificultad": [
+        "logotipo chico en la foto (36 % del ancho)",
+        "dedos y piel alrededor",
+        "reflejo en la orilla de la caja",
+        "TECHNOLOGY gris claro y delgado",
+        "huecos de o, g, n"
+      ],
+      "correccion": "2026-10-05: la caja anotada traía ~7 px de aire arriba y ~7 a la derecha (la tinta empieza en y≈569 y termina en x≈1155 CON el ®), contra la regla «sin margen». Se ajusta a la tinta medida y el ® SIGUE dentro: la caja detectada que lo corta sigue contando como falla. Antes: [578, 562, 1162, 684]."
     },
     {
       "archivo": "02.jpeg",
@@ -18,16 +25,28 @@
       "caja": [232, 430, 875, 1240],
       "giroGrados": 0,
       "colores": ["blanco", "verde", "verde claro", "amarillo"],
-      "dificultad": ["plástico arrugado con brillos blancos que parecen tinta", "el logotipo es blanco sobre verde: el fondo NO es blanco", "hoja con degradado", "otros textos de la bolsa alrededor (metco, EMPRESA 100%, CONTIENE EDULCORANTES) que NO son el logotipo"]
+      "dificultad": [
+        "plástico arrugado con brillos blancos que parecen tinta",
+        "el logotipo es blanco sobre verde: el fondo NO es blanco",
+        "hoja con degradado",
+        "otros textos de la bolsa alrededor (metco, EMPRESA 100%, CONTIENE EDULCORANTES) que NO son el logotipo"
+      ]
     },
     {
       "archivo": "03.jpeg",
       "nombre": "Kinenergy bordado en mochila negra",
       "logotipo": "Triángulo (azul claro, verde, naranja) + «KINENERGY» blanco/azul + «CONSULTORÍA · INGENIERÍA» blanco",
-      "caja": [508, 792, 772, 1202],
+      "caja": [508, 803, 758, 1202],
       "giroGrados": 75,
       "colores": ["azul claro", "verde", "naranja", "blanco"],
-      "dificultad": ["girado ~75° (el texto sube de abajo hacia arriba)", "bordado real: puntadas, relieve", "tela negra con textura y manchas claras", "piso de azulejo claro arriba que NO es el logotipo", "cierre y costuras"]
+      "dificultad": [
+        "girado ~75° (el texto sube de abajo hacia arriba)",
+        "bordado real: puntadas, relieve",
+        "tela negra con textura y manchas claras",
+        "piso de azulejo claro arriba que NO es el logotipo",
+        "cierre y costuras"
+      ],
+      "correccion": "2026-10-05: la caja anotada traía 10–13 px de aire (más que su ±3 %): «INGENIERÍA» acaba en x≈758 y la «Y» empieza en y≈803; ninguna parte del logotipo quedaba fuera de la caja detectada. Se ajusta a la tinta medida. Antes: [508, 792, 772, 1202]."
     },
     {
       "archivo": "04.jpeg",
@@ -36,7 +55,11 @@
       "caja": [85, 58, 420, 440],
       "giroGrados": 0,
       "colores": ["morado", "magenta", "azul petróleo", "naranja", "amarillo", "negro"],
-      "dificultad": ["ilustración con degradados: hay que reducir a pocos hilos sin perder la cara", "pelo con puntas finas en el contorno", "fondo turquesa sólido"]
+      "dificultad": [
+        "ilustración con degradados: hay que reducir a pocos hilos sin perder la cara",
+        "pelo con puntas finas en el contorno",
+        "fondo turquesa sólido"
+      ]
     },
     {
       "archivo": "05.jpeg",
@@ -45,7 +68,11 @@
       "caja": [152, 100, 650, 700],
       "giroGrados": 0,
       "colores": ["blanco", "amarillo", "azul", "azul marino"],
-      "dificultad": ["fondo azul marino casi del mismo color que la silueta del venado", "marca de agua «dreamstime» cruzando la cara, que NO es parte del logotipo", "cuernos con puntas finas"]
+      "dificultad": [
+        "fondo azul marino casi del mismo color que la silueta del venado",
+        "marca de agua «dreamstime» cruzando la cara, que NO es parte del logotipo",
+        "cuernos con puntas finas"
+      ]
     },
     {
       "archivo": "06.jpeg",
@@ -63,7 +90,12 @@
       "caja": [10, 16, 1016, 785],
       "giroGrados": 0,
       "colores": ["amarillo", "negro", "rojo", "azul"],
-      "dificultad": ["llena casi toda la foto: el recorte no debe cortar las puntas de la explosión", "marca de agua repetida «depositphotos» encima", "huecos de O, P, R", "contorno negro grueso"]
+      "dificultad": [
+        "llena casi toda la foto: el recorte no debe cortar las puntas de la explosión",
+        "marca de agua repetida «depositphotos» encima",
+        "huecos de O, P, R",
+        "contorno negro grueso"
+      ]
     }
   ]
 }
