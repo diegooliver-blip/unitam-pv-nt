@@ -68,7 +68,10 @@ export function crearServidor(
       else if (ruta === "/erp/sucursales") salida = await servicio.sucursales();
       else if (ruta === "/erp/productos") salida = await servicio.productos();
       else if (ruta.startsWith("/erp/articulo/"))
-        salida = await servicio.articulo(decodeURIComponent(ruta.slice("/erp/articulo/".length)));
+        salida = await servicio.articulo(
+          decodeURIComponent(ruta.slice("/erp/articulo/".length)),
+          url.searchParams.get("fresco") === "1",
+        );
       else if (ruta === "/erp/tipos-prenda") salida = await servicio.tiposPrenda();
       else if (ruta.startsWith("/erp/tipo-prenda/"))
         salida = await servicio.tipoPrenda(

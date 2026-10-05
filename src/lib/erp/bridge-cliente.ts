@@ -1,4 +1,4 @@
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { z } from "zod";
 import {
   estadoDeTalla,
@@ -205,8 +205,11 @@ export function crearClienteDelBridge(op: OpcionesDelCliente = {}) {
     salud: () => pedir("/erp/health", SaludDelErp),
     clientes: (q: string) =>
       pedir(`/erp/clientes?q=${encodeURIComponent(q.trim())}`, z.array(ClienteDelErp)),
-    articulo: (sku: string) =>
-      pedir(`/erp/articulo/${encodeURIComponent(sku.trim().toUpperCase())}`, ArticuloDelErp),
+    articulo: (sku: string, fresco = false) =>
+      pedir(
+        `/erp/articulo/${encodeURIComponent(sku.trim().toUpperCase())}${fresco ? "?fresco=1" : ""}`,
+        ArticuloDelErp,
+      ),
     productos: () => pedir("/erp/productos", z.array(ProductoDelErp)),
     tiposPrenda: () => pedir("/erp/tipos-prenda", z.array(TipoPrendaDelErp)),
     tipoPrenda: (sku: string) =>
@@ -300,6 +303,18 @@ export function useClientesDelErp(q: string) {
 export function useArticuloDelErp(sku: string | null | undefined) {
   const s = (sku ?? "").trim().toUpperCase();
   return useConsulta(s ? `articulo:${s}` : null, () => bridge.articulo(s));
+}
+
+/** «Actualizar precios» (UscConsultaPedido.cs:629-667, EditorPedido.cs:2500-2508):
+ *  vuelve a leer el artículo en vivo —el bridge salta su caché con `?fresco=1`—.
+ *  Nada se recalcula aquí: los montos los calcula el servidor. */
+export function useArticuloDelErpActualizable(sku: string | null | undefined) {
+  const s = (sku ?? "").trim().toUpperCase();
+  const [vuelta, setVuelta] = useState(0);
+  const llave = s ? (vuelta ? `articulo:${s}#${vuelta}` : `articulo:${s}`) : null;
+  const r = useConsulta(llave, () => bridge.articulo(s, vuelta > 0));
+  const actualizar = useCallback(() => setVuelta((v) => v + 1), []);
+  return { ...r, actualizar };
 }
 
 export function useProductosDelErp() {
