@@ -2,6 +2,7 @@ import { RotateCcw, Trash2, UserPlus, UserRoundCheck } from "lucide-react";
 import { usePedido } from "@/lib/pedido-erp";
 import { haceCuanto } from "@/lib/borrador";
 import { BurbujaOpcion, Pregunta } from "@/components/tela";
+import { OpcionesQuienAtiende } from "@/components/AtencionDeLaTablet";
 
 /* Bienvenida · el primer viewport de «El pedido se cose».
  *
@@ -34,7 +35,7 @@ export function Paso0Bienvenida({
   refOrbe?: React.Ref<HTMLSpanElement>;
   orbeEnCamino?: boolean;
 }) {
-  const { borrador, retomarBorrador, descartarBorrador } = usePedido();
+  const { borrador, retomarBorrador, descartarBorrador, encabezado } = usePedido();
 
   return (
     <div className="relative mx-auto flex w-full max-w-4xl flex-col items-center px-4 pt-2 pb-6 text-center">
@@ -88,6 +89,22 @@ export function Paso0Bienvenida({
               </button>
             </span>
           </div>
+        </div>
+      )}
+
+      {/* QUIÉN ATIENDE, ANTES DEL PEDIDO (auditoría UX, punto 1). Sin agente
+       * el ERP rechaza el pedido (`UscVentaMostrador.cs:699`); se pregunta aquí
+       * una vez y la tablet lo recuerda (`leerAgente`). Ya puesto, no se pinta:
+       * el pie lo muestra y lo deja cambiar. */}
+      {!encabezado.agente.trim() && (
+        <div
+          data-testid="bienvenida-quien-atiende"
+          className="mt-2 flex flex-wrap items-center justify-center gap-2 rounded-full border border-dashed border-[var(--tela-aviso)] bg-[var(--color-estimado-bg)] px-4 py-2"
+        >
+          <span className="text-sm font-semibold text-[var(--color-estimado-text)]">
+            ¿Quién atiende?
+          </span>
+          <OpcionesQuienAtiende />
         </div>
       )}
 

@@ -449,6 +449,17 @@
     0 0 0 1.5px var(--tela-navy),
     inset 0 1px 1px color-mix(in oklab, var(--tela-navy) 30%, transparent);
 }
+/* Lo que falta para levantar, en la etiqueta que lo resuelve (hilo y cierre). */
+.punto-que-falta {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-left: 6px;
+  border-radius: 999px;
+  background: var(--tela-aviso);
+  box-shadow: 0 0 0 2px color-mix(in oklab, var(--tela-aviso) 30%, transparent);
+  vertical-align: middle;
+}
 .tela-etiqueta__titulo {
   font-size: 0.72rem;
   font-weight: 600;

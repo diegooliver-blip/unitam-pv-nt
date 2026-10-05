@@ -205,6 +205,51 @@ html:has(.armazon) {
 .armazon__pie > :last-child {
   margin-left: auto;
 }
+/* Sucursal y quién atiende: tocables, discretos cuando ya están puestos. */
+.armazon__pie-atenciones {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+}
+.armazon__pie-atencion {
+  position: relative;
+}
+.armazon__pie-toque {
+  min-height: 32px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.armazon__pie-toque.armazon__pie-aviso {
+  text-decoration: none;
+}
+.armazon__pie-toque:focus-visible {
+  outline: 3px solid var(--tela-azure);
+  outline-offset: 2px;
+}
+.armazon__pie-selector {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 6px);
+  z-index: 60;
+  display: grid;
+  gap: 8px;
+  min-width: 15rem;
+  padding: 12px;
+  border: 1.5px solid var(--tela-borde);
+  border-radius: 14px;
+  background: var(--tela-fondo);
+  box-shadow: 0 8px 24px color-mix(in oklab, var(--tela-navy) 18%, transparent);
+  font-size: 0.9rem;
+}
+.armazon__pie-selector-titulo {
+  font-weight: 600;
+  color: var(--tela-tinta);
+}
 
 /* ---- «¿Empezar un pedido nuevo?» ---- */
 .armazon-modal {

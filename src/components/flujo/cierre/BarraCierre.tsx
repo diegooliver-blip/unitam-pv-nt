@@ -3,7 +3,7 @@ import { usePedido } from "@/lib/pedido-erp";
 import { faltanDigitalizaciones, motivoDigitalizacion } from "@/lib/digitalizacion";
 import { faltaExistencia, motivoExistencia } from "@/lib/existencia";
 import { textoDelError } from "@/lib/pedido-solicitud";
-import { bloqueosParaLevantar } from "@/lib/cierre";
+import type { BloqueoConPaso, PasoQueResuelve } from "@/lib/cierre";
 import { bordadosImposibles, falta3D, motivo3D } from "@/lib/limites-logo";
 import { logotiposSinPrecio } from "@/lib/cotizacion-vida";
 
@@ -19,7 +19,7 @@ export function BarraCierre({
   faltaDigi,
 }: {
   onAtras: () => void;
-  impedimentos: ReturnType<typeof bloqueosParaLevantar>;
+  impedimentos: BloqueoConPaso[];
   faltaStock: ReturnType<typeof faltaExistencia>;
   sinPrecioLogo: ReturnType<typeof logotiposSinPrecio>;
   regaladas: string[];
@@ -101,28 +101,62 @@ export function BarraCierre({
           {motivoDigitalizacion(faltaDigi)}
         </p>
       )}
-      {/* LO QUE DE VERDAD FALTA, no un «solo falta la firma» fijo. La lista
-       * sale de `bloqueosParaLevantar` (cierre.ts), la misma que apaga el
-       * botón: si el botón está muerto, aquí se lee por qué. */}
+      {/* LO QUE DE VERDAD FALTA, como respaldo de UNA línea (auditoría UX,
+       * punto 6). Cada motivo ya se ve como punto ámbar en la etiqueta que lo
+       * resuelve (`PuntoQueFalta`: Cliente en el hilo; Pedido, Cobro y Firma
+       * en el cierre). La lista sale de `bloqueosConPaso` (cierre.ts), la
+       * misma que apaga el botón. */}
       {impedimentos.length > 0 && (
-        <div
+        <p
           id="falta-para-levantar"
           role="status"
           data-testid="falta-para-levantar"
-          className="mt-2 rounded-xl border border-border bg-card px-3 py-2 text-xs text-muted-foreground"
+          className="mt-2 text-center text-xs text-[var(--tela-texto-2)]"
         >
-          <p className="font-bold text-foreground">
-            {impedimentos.length === 1
-              ? "Para levantar el pedido falta una cosa:"
-              : `Para levantar el pedido faltan ${impedimentos.length} cosas:`}
-          </p>
-          <ul className="mt-1 list-disc space-y-0.5 pl-4">
-            {impedimentos.map((m) => (
-              <li key={m}>{m}</li>
-            ))}
-          </ul>
-        </div>
+          <span className="punto-que-falta mr-1.5 ml-0" aria-hidden />
+          <span className="font-semibold text-[var(--tela-tinta)]">
+            Falta en {etiquetasConFalta(impedimentos).join(", ")}:
+          </span>{" "}
+          {impedimentos.map((m) => m.que).join(" ")}
+        </p>
       )}
     </>
+  );
+}
+
+const NOMBRE_DEL_PASO: Record<PasoQueResuelve, string> = {
+  cliente: "Cliente",
+  pedido: "Pedido",
+  cobro: "Cobro",
+  firma: "Firma",
+};
+
+/** Las etiquetas que tienen algo pendiente, en el orden del flujo. */
+function etiquetasConFalta(impedimentos: readonly BloqueoConPaso[]): string[] {
+  const pasos = new Set(impedimentos.map((m) => m.paso));
+  return (Object.keys(NOMBRE_DEL_PASO) as PasoQueResuelve[])
+    .filter((p) => pasos.has(p))
+    .map((p) => NOMBRE_DEL_PASO[p]);
+}
+
+/** El punto ámbar de una etiqueta del cierre: lo que falta y se resuelve ahí.
+ *  Sin motivos no pinta nada. */
+export function PuntoQueFalta({
+  paso,
+  impedimentos,
+}: {
+  paso: string;
+  impedimentos: readonly BloqueoConPaso[];
+}) {
+  const motivos = impedimentos.filter((m) => m.paso === paso).map((m) => m.que);
+  if (motivos.length === 0) return null;
+  return (
+    <span
+      className="punto-que-falta"
+      data-testid={`falta-en-${paso}`}
+      role="img"
+      aria-label={`Falta: ${motivos.join(" ")}`}
+      title={motivos.join(" ")}
+    />
   );
 }

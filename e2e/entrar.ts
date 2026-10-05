@@ -40,6 +40,18 @@ export async function cruzarUmbral(page: Page): Promise<void> {
 
 /** Abre la tablet en la bienvenida. Es el `goto("/")` de esta suite. */
 export async function entrar(page: Page): Promise<void> {
+  /* QUIÉN ATIENDE YA BLOQUEA (auditoría UX, punto 1: el ERP rechaza el pedido
+   * sin vendedor, `UscVentaMostrador.cs:699`). La tablet de mostrador lo
+   * recuerda en `unitam:agente`; aquí se deja puesto como en una tablet ya
+   * usada, salvo que la prueba lo haya puesto o borrado a propósito. */
+  await page.addInitScript(() => {
+    try {
+      if (localStorage.getItem("unitam:agente") === null)
+        localStorage.setItem("unitam:agente", "PRUEBAS");
+    } catch {
+      /* sin storage: la prueba verá el bloqueo */
+    }
+  });
   await page.goto("/");
   await cruzarUmbral(page);
 }

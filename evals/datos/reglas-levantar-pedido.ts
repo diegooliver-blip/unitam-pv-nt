@@ -13,7 +13,13 @@ import {
   type Partida,
 } from "@/lib/calculo";
 import { aCentavos, leerImporte, redondear, sumar } from "@/lib/centavos";
-import { bloqueosParaLevantar, huellaDelCobro } from "@/lib/cierre";
+import {
+  bloqueosConPaso,
+  bloqueosParaLevantar,
+  faltaEnCliente,
+  huellaDelCobro,
+  MOTIVO_SIN_AGENTE,
+} from "@/lib/cierre";
 import { faltaParaCobrar } from "@/lib/pago";
 import { armarSolicitud, nombreParaElServidor } from "@/lib/pedido-solicitud";
 import { conLista, precioOficialDe } from "@/lib/precio-de-partida";
@@ -536,6 +542,35 @@ console.log("\n— El servidor: los bloqueos se corren allá también —");
     "y no se duplica cuando ya bloquea «ningún pago»",
     !bloqueosParaLevantar({ ...ceroBase, aCobrar: 100 }).includes(
       "El monto del apartado debe ser mayor que cero.",
+    ),
+  );
+  /* Auditoría UX punto 1 · `UscVentaMostrador.cs:699`: sin agente el ERP
+   * rechaza el pedido. Ya no avisa: bloquea, y lo resuelve la etiqueta CLIENTE. */
+  const sinAgente = {
+    ...ceroBase,
+    encabezado: { ...ENCABEZADO, agente: "  " },
+    aCobrar: 0,
+  };
+  comprobar(
+    "sin quién atiende → bloquea",
+    bloqueosParaLevantar(sinAgente).includes(MOTIVO_SIN_AGENTE),
+  );
+  comprobar(
+    "y el motivo cae en la etiqueta Cliente",
+    bloqueosConPaso(sinAgente).some((b) => b.paso === "cliente" && b.que === MOTIVO_SIN_AGENTE),
+  );
+  comprobar(
+    "el hilo lo marca solo con el encabezado",
+    faltaEnCliente({ agente: "" }).length === 1 && faltaEnCliente({ agente: "ROSA" }).length === 0,
+  );
+  comprobar(
+    "con agente no aparece",
+    !bloqueosParaLevantar({ ...ceroBase, aCobrar: 0 }).includes(MOTIVO_SIN_AGENTE),
+  );
+  comprobar(
+    "el apartado en cero cae en Cobro",
+    bloqueosConPaso({ ...ceroBase, aCobrar: 0 }).some(
+      (b) => b.paso === "cobro" && b.que === "El monto del apartado debe ser mayor que cero.",
     ),
   );
   const repos = repositoriosEnMemoria();

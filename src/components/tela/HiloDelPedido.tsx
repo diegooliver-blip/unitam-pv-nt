@@ -1,6 +1,7 @@
 import { useRef } from "react";
 import { usePedido } from "@/lib/pedido-erp";
 import { llevaBordado } from "@/lib/bordado-para-todas";
+import { faltaEnCliente } from "@/lib/cierre";
 
 /* HiloDelPedido · el hilo navy de arriba y sus etiquetas colgantes.
  *
@@ -24,6 +25,9 @@ export type EtiquetaHilo = {
   valor: string;
   /** Dato de ejemplo (ruta de muestra): se marca en pantalla, nunca en silencio. */
   ejemplo?: boolean;
+  /** Lo que falta para levantar y se resuelve en esta etiqueta: punto ámbar
+   *  (auditoría UX, punto 6), no una lista al final del cierre. */
+  falta?: string[];
 };
 
 const pesos = (n: number) =>
@@ -48,7 +52,13 @@ type Pedido = ReturnType<typeof usePedido>;
 export function etiquetasDelPedido(p: Pedido): EtiquetaHilo[] {
   const out: EtiquetaHilo[] = [];
   const cliente = p.encabezado.cliente.trim();
-  if (cliente) out.push({ paso: "cliente", titulo: "Cliente", valor: cliente });
+  if (cliente)
+    out.push({
+      paso: "cliente",
+      titulo: "Cliente",
+      valor: cliente,
+      falta: faltaEnCliente(p.encabezado),
+    });
   const prendas = p.partidas.length;
   if (prendas > 0) {
     const pzas = p.totales.prendas;
@@ -141,12 +151,20 @@ export function HiloDelPedidoVista({
                 data-nueva={esNueva(e.paso) ? "" : undefined}
                 style={{ ["--i" as string]: i }}
                 onClick={() => onIrA?.(e.paso)}
-                aria-label={`${e.titulo}: ${e.valor}${e.ejemplo ? " (ejemplo)" : ""}. Volver a este paso`}
+                data-falta={e.falta?.length ? "" : undefined}
+                aria-label={`${e.titulo}: ${e.valor}${e.ejemplo ? " (ejemplo)" : ""}${
+                  e.falta?.length ? `. Falta: ${e.falta.join(" ")}` : ""
+                }. Volver a este paso`}
               >
                 <span className="tela-etiqueta__cordon" aria-hidden="true" />
                 <span className="tela-etiqueta__papel">
                   <span className="tela-etiqueta__ojal" aria-hidden="true" />
-                  <span className="tela-etiqueta__titulo">{e.titulo}</span>
+                  <span className="tela-etiqueta__titulo">
+                    {e.titulo}
+                    {e.falta?.length ? (
+                      <span className="punto-que-falta" title={e.falta.join(" ")} aria-hidden />
+                    ) : null}
+                  </span>
                   <span className="tela-etiqueta__valor">{e.valor}</span>
                   {e.ejemplo && <span className="tela-etiqueta__ejemplo">ejemplo</span>}
                 </span>
