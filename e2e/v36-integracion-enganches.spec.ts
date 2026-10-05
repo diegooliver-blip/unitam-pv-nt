@@ -55,7 +55,7 @@ async function pedidoConBordado(page: Page, piezas = "25") {
 
   await page.locator("img[src*='/prendas/']").first().click();
   await (await abrirTalla(page)).fill(piezas);
-  await page.getByRole("button", { name: "Personalizar", exact: true }).click();
+  await page.getByRole("button", { name: "Bordar", exact: true }).click();
   await expect(page.getByRole("heading", { name: /personaliza el bordado/i })).toBeVisible();
 
   await page.getByTestId("parte-Pecho-izquierdo").click();

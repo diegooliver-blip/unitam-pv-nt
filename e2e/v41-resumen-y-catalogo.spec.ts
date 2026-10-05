@@ -14,10 +14,11 @@ test.beforeEach(() => {
 async function pedidoHastaElCierre(page: Page) {
   await clienteNuevo(page, "CLIENTE DE PRUEBA");
   await page.locator("img[src*='/prendas/']").first().click();
-  await expect(page.getByTestId("descripcion-breve")).toBeVisible();
+  /* La descripción generada ya no se pinta: solo repetía la familia. */
+  await expect(page.getByTestId("descripcion-breve")).toHaveCount(0);
   await expect(page.getByTestId("familia-ficha")).toContainText(/^Familia · /);
   await (await abrirTalla(page)).fill("3");
-  await page.getByRole("button", { name: "Personalizar", exact: true }).click();
+  await page.getByRole("button", { name: "Bordar", exact: true }).click();
   await page.getByText(/este pedido lleva bordado/i).click();
   await page.getByRole("button", { name: "Revisar y cerrar" }).click();
   await irAlCierre(page, "pedido");
@@ -50,7 +51,8 @@ test("el resumen de costos queda fijo arriba a la derecha con total y contadores
 
 test("la tarjeta dice su familia y la tira de familias se desliza", async ({ page }) => {
   await clienteNuevo(page, "CLIENTE DE PRUEBA");
-  await expect(page.getByTestId("familia-prenda").first()).toContainText(/^Familia · /);
+  /* Con «Todas» la tarjeta dice «color · familia», sin la palabra «Familia». */
+  await expect(page.getByTestId("familia-prenda").first()).toContainText(" · ");
 
   const tira = page.getByTestId("prendas-carretes");
   const medidas = await tira.evaluate((el) => ({ sw: el.scrollWidth, cw: el.clientWidth }));

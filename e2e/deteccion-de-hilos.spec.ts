@@ -15,8 +15,8 @@ async function hastaElPaso3(page: Page) {
   await page.locator("img[src*='/prendas/']").first().click();
   /* La cantidad por talla ya no son burbujas: es un campo por talla. */
   await (await abrirTalla(page)).fill("1");
-  await page.getByRole("button", { name: "Personalizar", exact: true }).click();
-  /* «Personalizar» agrega la prenda y abre el estudio con ella. «Al carrito»
+  await page.getByRole("button", { name: "Bordar", exact: true }).click();
+  /* «Bordar» agrega la prenda y abre el estudio con ella. «Al carrito»
    * ya no lo abre: se queda en el catálogo para seguir agregando prendas. */
   await expect(page.getByRole("heading", { name: /personaliza el bordado/i })).toBeVisible();
 

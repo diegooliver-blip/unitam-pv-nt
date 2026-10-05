@@ -15,8 +15,8 @@ async function pedidoHastaElCierre(page: Page) {
   /* Veinticinco piezas en un solo gesto: la cantidad por talla ya no son
    * burbujas que suman, es un campo donde se escribe el número. */
   await (await abrirTalla(page)).fill("25");
-  await page.getByRole("button", { name: "Personalizar", exact: true }).click();
-  /* «Personalizar» agrega la prenda y abre el estudio con ella. «Al carrito»
+  await page.getByRole("button", { name: "Bordar", exact: true }).click();
+  /* «Bordar» agrega la prenda y abre el estudio con ella. «Al carrito»
    * ya no lo abre: se queda en el catálogo para seguir agregando prendas. */
 
   // Paso 3: se apaga el bordado y se pasa directo al cierre.

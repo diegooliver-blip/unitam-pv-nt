@@ -33,8 +33,8 @@ async function hastaElPaso3(page: Page) {
    * y no la primera (XS): desde el volcado real del ERP, pecho izquierdo del
    * Polo no tiene medida capturada en XS y el estudio no da respuesta. */
   await (await abrirTalla(page, "CH")).fill("1");
-  await page.getByRole("button", { name: "Personalizar", exact: true }).click();
-  /* «Personalizar» agrega la prenda y abre el estudio con ella. «Al carrito»
+  await page.getByRole("button", { name: "Bordar", exact: true }).click();
+  /* «Bordar» agrega la prenda y abre el estudio con ella. «Al carrito»
    * ya no lo abre: se queda en el catálogo para seguir agregando prendas. */
   await expect(page.getByRole("heading", { name: /personaliza el bordado/i })).toBeVisible();
 
@@ -559,7 +559,7 @@ test("una prenda sin posiciones en el catálogo lo dice antes de que nadie firme
   )
     await page.locator("ul.grid > li button").first().click();
   await (await abrirTalla(page)).fill("1");
-  await page.getByRole("button", { name: "Personalizar", exact: true }).click();
+  await page.getByRole("button", { name: "Bordar", exact: true }).click();
   await expect(page.getByRole("heading", { name: /personaliza el bordado/i })).toBeVisible();
 
   /* SE COMPRUEBA ANTES DE ELEGIR LA PARTE, y no después, por dos razones: al

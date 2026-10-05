@@ -33,7 +33,7 @@ test("tres posiciones, un tamaño cada una, el mismo logotipo y todas en sus vis
   await page.getByPlaceholder(/Buscar: playera, polo/i).fill("POLO UNITAM");
   await page.locator("img[src*='/prendas/']").first().click();
   await (await abrirTalla(page)).fill("1");
-  await page.getByRole("button", { name: "Personalizar", exact: true }).click();
+  await page.getByRole("button", { name: "Bordar", exact: true }).click();
   await expect(page.getByRole("heading", { name: /personaliza el bordado/i })).toBeVisible();
 
   /* ── LAS TRES POSICIONES, y el foco de vuelta en el pecho ─────────────── */

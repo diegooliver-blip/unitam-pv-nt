@@ -37,7 +37,7 @@ test("cada posición, de las de siempre y de las del catálogo, se aplica y se v
   await page.getByPlaceholder(/Buscar: playera, polo/i).fill("POLO UNITAM");
   await page.locator("img[src*='/prendas/']").first().click();
   await (await abrirTalla(page)).fill("1");
-  await page.getByRole("button", { name: "Personalizar", exact: true }).click();
+  await page.getByRole("button", { name: "Bordar", exact: true }).click();
   await expect(page.getByRole("heading", { name: /personaliza el bordado/i })).toBeVisible();
 
   /* Sin la pregunta «¿en cuál vas a bordar?»: directo a dónde va. */
@@ -90,7 +90,7 @@ test("el cuello acerca la prenda y señala «Logo aquí»", async ({ page }) => 
   await page.getByPlaceholder(/Buscar: playera, polo/i).fill("POLO UNITAM");
   await page.locator("img[src*='/prendas/']").first().click();
   await (await abrirTalla(page)).fill("1");
-  await page.getByRole("button", { name: "Personalizar", exact: true }).click();
+  await page.getByRole("button", { name: "Bordar", exact: true }).click();
 
   const lente = page.locator(".prenda-lente");
   await expect(lente).not.toHaveAttribute("data-acercada", "si");
@@ -110,7 +110,7 @@ test("«+posiciones» enseña las tres posiciones exactas más usadas del ERP y 
   await page.getByPlaceholder(/Buscar: playera, polo/i).fill("POLO UNITAM");
   await page.locator("img[src*='/prendas/']").first().click();
   await (await abrirTalla(page)).fill("1");
-  await page.getByRole("button", { name: "Personalizar", exact: true }).click();
+  await page.getByRole("button", { name: "Bordar", exact: true }).click();
 
   /* El cuello izquierdo de la polo es la región 524/533 del ERP: sus
    * posiciones exactas son 07-MY, 03-2U y 03-B3 (pvuPosicionPrenda). */

@@ -48,6 +48,8 @@ test("carrito: subir cantidad recalcula el total y cambiar color conserva el bor
   /* Subir una pieza: el contador y el total cambian al instante. */
   const total = hoja.getByTestId("contador-total");
   const antes = (await total.textContent()) ?? "";
+  /* El renglón nace cerrado (carrito compacto): «Editar» lo despliega. */
+  await hoja.getByTestId("editar-partida").first().click();
   await hoja
     .getByRole("button", { name: /Una pieza más de la talla/ })
     .first()

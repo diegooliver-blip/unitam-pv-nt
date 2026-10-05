@@ -60,7 +60,7 @@ test("sube la foto, el sistema hace todo, la prenda la lleva y el PDF trae el pr
    * no tiene medida capturada para XS, la primera talla. Ese caso lo cubre la
    * prueba de abajo: la pantalla dice POR QUÉ no hay medida. */
   await (await abrirTalla(page, "CH")).fill("1");
-  await page.getByRole("button", { name: "Personalizar", exact: true }).click();
+  await page.getByRole("button", { name: "Bordar", exact: true }).click();
   await page.getByTestId("parte-Pecho-izquierdo").click();
   await page.getByTestId("continuar-posiciones").click();
   await expect(page.getByTestId("de-donde-sale")).toBeVisible();
@@ -167,7 +167,7 @@ test("talla sin medida en el ERP: el resultado dice por qué, no un «sin calcul
   await page.getByPlaceholder(/Buscar: playera, polo/i).fill("POLO UNITAM");
   await page.locator("img[src*='/prendas/']").first().click();
   await (await abrirTalla(page, "XS")).fill("1");
-  await page.getByRole("button", { name: "Personalizar", exact: true }).click();
+  await page.getByRole("button", { name: "Bordar", exact: true }).click();
   await page.getByTestId("parte-Pecho-izquierdo").click();
   await page.getByTestId("continuar-posiciones").click();
   await page.setInputFiles('[data-testid="de-donde-sale"] input[type="file"]', FOTO);
