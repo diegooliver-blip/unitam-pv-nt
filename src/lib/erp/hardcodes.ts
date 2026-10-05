@@ -40,8 +40,10 @@ export const VISTAS_GIRADO_POR_OMISION = 0;
 export const VISTAS_BORDADO3D_POR_OMISION = 0;
 /** PROVISIONAL — confirmar con Matías. `Spu_RegionesPrendaPosic_Sel @pTipoMediano` (int). */
 export const POSICIONES_TIPO_MEDIANO_POR_OMISION = 0;
-/** PROVISIONAL — confirmar con Matías. `Spu_RegionesPrendaPosic_Sel @pIdTipoLogo` (int). */
-export const POSICIONES_ID_TIPO_LOGO_POR_OMISION = 6;
+/** `Spu_RegionesPrendaPosic_Sel @pIdTipoLogo`: 1 = Bordado (pvuCatTipoLogotipo).
+ *  Antes era 6, que es «Pin». La pantalla ya no depende de este default: manda
+ *  el del logo del pedido (`restricciones-posiciones.ts`). */
+export const POSICIONES_ID_TIPO_LOGO_POR_OMISION = 1;
 /** PROVISIONAL — confirmar con Matías. `Spu_RegionesPrendaPosic_Sel @pGirado`:
  *  OJO, aquí es VARCHAR(1), no int. */
 export const POSICIONES_GIRADO_POR_OMISION = "2";
