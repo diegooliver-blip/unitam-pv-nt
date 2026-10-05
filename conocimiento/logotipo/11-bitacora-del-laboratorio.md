@@ -475,3 +475,45 @@ Verificación al integrar v15 (eval del limpio, 7 fotos, sin variaciones): 01 d 
 se mueve (tinta fuera de la caja 7.0 → 6.8 %, huecos 9 → 7); lo que salta es la lectura de hilos, la misma inestabilidad
 frontera tono→hilo ya diagnosticada (entrada «número de hilos… RECHAZADA»): aparece un #ffffff 5 % con los brillos del disco.
 No se atribuye a la regla de bahías; queda como caso de la siguiente iteración de hilos.
+
+## 2026-10-05 · 06 (Burger King) inestable 0/20: diagnóstico de la máscara + «blanco encerrado por rayos» — RECHAZADA; lógica sigue v16
+
+**Diagnóstico** (`evals/logos-de-prueba/diag-06-mascara.ts`; `DIAG_FOTO`, `DIAG_ETAPAS`, `DIAG_CUELLO`, `DIAG_ENCIERRO`).
+Las 20 variaciones de 06, máscara del limpio contra la base (píxeles perdidos/ganados clasificados por el color de
+la foto base; blanco = luz > 200 y saturación < 40):
+- 17/20 PIERDEN 7 000–8 400 px de blanco (+ 400–2 400 de filo de color) y casi no ganan: IoU 0.744–0.807. Es el blanco
+  entre KING y el pan de abajo que la base conserva. Pasa igual SIN desenfoque y con q70–81 (#5, #7, #10, #11).
+- 2/20 GANAN 5 200–6 900 px de blanco (#12 esc 0.90 + desenfoque, #16 esc 0.74 + desenfoque): conservan TODO el
+  blanco del disco, también el de entre letras y pan de arriba. IoU 0.84–0.87.
+- 1/20 coincide (#2, esc 0.95 q76, sin desenfoque): IoU 0.950.
+- **Se decide en `separarDelFondoRobusto`**, no después: blanco conservado tras separar base 10 342 px, #7 3 341,
+  #17 4 663, #12 11 245, #16 8 715; `sinHalo` y `sinRayaDeLaOrilla` sólo le quitan el filo. `ruidoDelMarco` = 0.0 en
+  todas (el marco es blanco limpio): la mediana nunca se activa.
+- **Dónde se detiene la inundación** (`DIAG_CUELLO=-1`): el corte entre blanco conservado y blanco inundado NO es un
+  cuello estrecho entre tintas: cae en medio del blanco abierto (1 572 px de contacto, 2 581 pares), y el disco está
+  abierto al fondo por arriba-derecha (del fin del arco azul al ™) por decenas de px. Salto de color en esos pares:
+  mediana 21.7, p90 53.2 (> 12 por paso). El blanco de DENTRO trae ruido de JPEG alrededor del rojo y el amarillo
+  (mosquito) que el blanco del marco no trae.
+- Rejilla 8×8 del JPEG de origen: REFUTADA como causa; 13.5 % de los pares de contacto caen en filo de bloque (al
+  azar 12.5 %).
+
+**Mecanismo:** el blanco de diseño de 06 es del MISMO color que el papel y está conectado a él por una abertura ancha.
+La inundación de tope 12 por vecino lo cruza o no según dónde el ruido de mosquito forma una barda cerrada: es
+percolación. Cada variación (reescala, JPEG, brillo) pone el ruido en otro lugar, y el blanco sale entero, a medias
+(la base) o nada. No es halo ni contraformas: esos pasos sólo heredan la decisión.
+
+**Hipótesis probada:** decidir ese blanco por GEOMETRÍA, no por la inundación: los claros del color del fondo (≤ 42 del
+color mediano del marco) conectados a un contacto suave conservado|inundado se conservan si ≥ 90 % de 32 rayos chocan
+con tinta de color antes de salir de la caja de la tinta (`encierroDelFondo` + `blancoEncerrado`, nunca integrado).
+**Se rechaza con números antes de llegar a las variaciones:** el contacto suave no es firma de 06, las 7 fotos lo
+tienen (1 037–5 684 px). Y el encierro ≥ 0.9 no separa el blanco de diseño del fondo real: fondo inundado con encierro
+1.0 en 02: 4 440 px, 03: 14 492, 05: 18 135 (claros de verdad dentro de la figura que la inundación sí alcanza). La
+tinta pasaba en 03 de 34 856 a 61 359 px (+76 %) y en 05 de 95 085 a 141 754 (+49 %): rompía (b) y (f). Además cuesta
+2.5–4.4 s en 02/03/05/07. Se revierte; `src/` sin cambios, no hay v17. No se tocaron los sintéticos.
+
+**Lo que queda dicho para la siguiente iteración:** en 06 sólo hay dos respuestas estables. (1) Blanco del disco =
+fondo (17 de 20 variaciones ya lo dan): estable, pero contradice la queja de Burger King («el blanco entre letras y
+pan») y (c) pierde su hilo claro. (2) Blanco del disco = logotipo: exige una noción de «interior de la figura» que no
+confunda los claros de 03/05; ni la inundación ni el encierro por rayos la dan. Falta un sintético de blanco de
+diseño ABIERTO al fondo con ruido de mosquito sólo adentro (el único caso real sigue siendo 06), y la decisión de
+producto de cuál de las dos respuestas se quiere.
