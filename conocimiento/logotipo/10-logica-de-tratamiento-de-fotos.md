@@ -1,6 +1,8 @@
 # Lógica de tratamiento de fotos — de la foto al logotipo listo para bordar
 
-**Versión:** v14 · **Fecha:** 2026-10-05
+**Versión:** v15 · **Fecha:** 2026-10-05
+
+> **Qué cambió en v15** («la bahía de papel brillante sale; el blanco de diseño se queda»): en `contraformas.ts:abrirContraformas`, un claro que toca el fondo de afuera ya no se descarta siempre como halo. Si se parece al fondo local (media ≤ `TOLERANCIA_FONDO`), su radio inscrito pasa de 3 px (más grueso que el halo) y su filo contra la tinta es DURO en a lo más `FILO_DURO_MAXIMO` = 0.5 del perímetro, sale de la máscara (bahía de papel que la inundación no alcanzó por el degradado del reflejo). Filo duro = distancia RGB > `SALTO_DURO` = 200 entre el píxel 1 px dentro del claro y el 2 px dentro de la tinta. Medido: 01 (Kingston, caja brillante) 1–16 % duro en sus 4 bahías; 06 (Burger King, blanco de diseño abierto) 72 %. Prueba: variante `papel-brillante` de `evals/datos/reglas-vector-contraformas.ts`.
 
 > **Qué cambió en v14** («el contorno al ERP no corta tinta»): `logo-trazo.ts:contornoDe` ya no manda las cuerdas de Douglas-Peucker tal cual —cortaban las puntas finas: 04 encerraba 96.7 % de la tinta y 07 97.7 %—, sino que cada cuerda se empuja sobre su normal exterior hasta dejar dentro las cuatro esquinas de cada píxel del tramo que reemplaza, más `HOLGURA_DEL_REDONDEO` = 0.5 (`cuerdasAfuera`); el vértice es el cruce de cuerdas vecinas (chaflán si el cruce se aleja más de 8× el empuje) y ningún vértice sale de la caja del borde, así que ancho y alto declarados no cambian. La tolerancia sube ×1.25 hasta `MAX_VERTICES` = 30; si la silueta no cabe (estrella de 16 puntas), se manda la envolvente cuando deja menos borde afuera. Prueba fija: `evals/datos/reglas-contorno-al-erp-puntas.ts`.
 >

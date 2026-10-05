@@ -409,3 +409,32 @@ prenda-bordada −12.3 pp sin que nada empeorara; sobre los 316 comunes v13 = v1
   el giro (la tela con grano manda la foto real al rescate). Revertido; la tinta coherente sale de main hasta resolver su
   cruce con `enLaTrama` (siguiente: que el rescate por el anillo compita con la caja del clásico por calidad, no por
   un umbral de IoU).
+
+## 2026-10-05 · v15: la bahía de papel brillante sale sólo si su filo contra la tinta es suave — ACEPTADA
+
+Hipótesis B de la entrada «bahías de papel brillante en 01» con la guarda propuesta. En `abrirContraformas`, un
+claro que toca el fondo de afuera, con media ≤ `TOLERANCIA_FONDO` contra el fondo local y radio inscrito > 3 px,
+se mide por su FILO: cada tramo del perímetro que da a tinta (no fondo, no candidato) se juzga con la distancia RGB
+entre el píxel 1 px dentro del claro y el 2 px dentro de la tinta; duro si > `SALTO_DURO` = 200.
+
+**Medida del filo** (fracción dura a umbral 150 / 180 / 200 / 220 de salto):
+- 01, sus 4 bahías: 22–38 / 0–22 / **0–16** / 0–3 % (mediana del salto 83–129).
+- 06, la del blanco de diseño: 86 / 76 / **72** / 69 % (mediana 277).
+- 05 (2 bahías chicas): 0–8 %. 04 y 07 no tienen bahías que pasen radio y parecido.
+- Sintéticos con papel metido entre letras (variante `papel-brillante` nueva): 31–59 %; bahías de fondo con orilla
+  de letra nítida (120px, degradado-tela): 75–94 %, se quedan como en v14.
+Umbral `FILO_DURO_MAXIMO` = 0.5: 34 pp sobre el peor de 01 y 22 pp bajo 06 (con 0.4 las fotos daban lo mismo).
+
+**Antes → después (v14 → v15), sin variaciones:**
+- 01: b 1.1 → 1.3 % (ok) · c hilo claro 6.9 → 0.0 % (sigue MAL por 0 huecos) · **d MAL 5 hilos → ok 3** · a MAL −46
+  igual · f 99.8 % igual. Lámina: los reflejos grises dentro de las letras desaparecen.
+- 06: sin cambio (blanco #ffffff 19 % + #f4e2c7 6 % = 24.6 %; a, b, d, f ok; c MAL 2 huecos, como en v14). Lámina:
+  blanco entre letras y pan y contorno blanco intactos.
+- 05: huecos 1 → 3, blanco 30.1 → 29.1 %, todo ok. 04 y 07 idénticos.
+- `reglas-vector-contraformas` (45 imágenes, 6 nuevas `papel-brillante`): en verde; 0 blancos de diseño perdidos
+  (placa-roja 0/6 y escudo 0/1 también sobre papel brillante). En la variante nueva v15 sube el IoU contra v14:
+  BORDADO 0.693 → 0.728, OBRA-808 0.588 → 0.683, apego 0.757 → 0.767. META pendiente declarada: el anillo gris del
+  reflejo no se parece al fondo, se queda como tinta y encierra contraformas (BORDADO 3/8, OBRA 7/10, apego 1/5).
+- `reglas-vector-marco-con-poca-tinta` y `reglas-logica-de-fotos` en verde.
+Límite: un blanco de diseño abierto con antialias ancho (> 2 px) o un reflejo de orilla nítida se confundirían; no
+hay sintético de blanco de diseño abierto al fondo (el único caso es 06).

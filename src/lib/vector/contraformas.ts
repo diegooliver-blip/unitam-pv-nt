@@ -75,6 +75,11 @@ export const PARECIDO_AL_FONDO_LOCAL = 55;
 const PROFUNDIDAD_HALO_HUECO = 3;
 /** Radio de la muestra del fondo local (5×5). */
 const RADIO_FONDO = 2;
+/** Salto de color (distancia RGB) entre 1 px dentro del claro y 2 px dentro de
+ *  la tinta a partir del cual ese tramo del filo es DURO. */
+export const SALTO_DURO = 200;
+/** Fracción máxima del filo de una bahía que puede ser dura para sacarla. */
+export const FILO_DURO_MAXIMO = 0.5;
 
 type Imagen = { data: Uint8ClampedArray; width: number; height: number };
 
@@ -316,6 +321,49 @@ export function abrirContraformas(imagen: Imagen, mascara: Mascara): Contraforma
 
   const salida = [...mascara];
   const claros: ClaroEncerrado[] = [];
+  const dist = (a: number, b: number) =>
+    Math.hypot(
+      data[a * 4]! - data[b * 4]!,
+      data[a * 4 + 1]! - data[b * 4 + 1]!,
+      data[a * 4 + 2]! - data[b * 4 + 2]!,
+    );
+  /* BAHÍA DE FONDO NO ALCANZADA (v15). Un claro pegado al fondo de afuera,
+   * parecido al fondo y más grueso que el halo, cuyo filo contra la tinta es
+   * SUAVE: es el reflejo del papel brillante, no un blanco de diseño. */
+  const bahia = (piezas: number[]) => {
+    let dm = 0;
+    let radio = 0;
+    for (const p of piezas) {
+      dm += distBg(p);
+      radio = Math.max(radio, aNoCandidato[p]!);
+    }
+    dm /= piezas.length;
+    if (radio <= PROFUNDIDAD_HALO_HUECO || dm > TOLERANCIA_FONDO) return;
+    let filo = 0;
+    let duro = 0;
+    const dentro = (x: number, y: number) => x >= 0 && x < ancho && y >= 0 && y < alto;
+    for (const p of piezas) {
+      const x = p % ancho;
+      const y = (p - x) / ancho;
+      for (const [dx, dy] of [
+        [1, 0],
+        [-1, 0],
+        [0, 1],
+        [0, -1],
+      ] as const) {
+        if (!dentro(x + dx, y + dy)) continue;
+        const q = (y + dy) * ancho + x + dx;
+        if (fuera[q] || candidato[q]) continue;
+        if (!dentro(x - dx, y - dy) || !dentro(x + 2 * dx, y + 2 * dy)) continue;
+        const j = dist((y - dy) * ancho + x - dx, (y + 2 * dy) * ancho + x + 2 * dx);
+        filo += 1;
+        if (j > SALTO_DURO) duro += 1;
+      }
+    }
+    // MEDIDO (v15): 01 papel brillante 1–16 % duro; 06 blanco de diseño 72 %.
+    if ((filo ? duro / filo : 1) > FILO_DURO_MAXIMO) return;
+    for (const p of piezas) salida[p] = false;
+  };
   const visto = new Uint8Array(N);
   const pila: number[] = [];
   for (let s = 0; s < N; s += 1) {
@@ -341,8 +389,12 @@ export function abrirContraformas(imagen: Imagen, mascara: Mascara): Contraforma
         } else if (tintaConSalida[q]) pared.add(q);
       }
     }
-    // Pegado al fondo de afuera es halo, y ése es trabajo de `sinHalo`.
-    if (tocaFuera || piezas.length < AREA_MINIMA_CONTRAFORMA || pared.size === 0) continue;
+    // Pegado al fondo de afuera: halo (trabajo de `sinHalo`) o bahía de papel.
+    if (tocaFuera) {
+      if (piezas.length >= AREA_MINIMA_CONTRAFORMA) bahia(piezas);
+      continue;
+    }
+    if (piezas.length < AREA_MINIMA_CONTRAFORMA || pared.size === 0) continue;
 
     let dm = 0;
     let radio = 0;
