@@ -605,3 +605,15 @@ Se toma **0.08** (medio geométrico de 0.05–0.12).
 En rojo: 7 → 8. **La única baja es 02 (d)**: el hilo que se pierde es #5c6360·10 %, el gris de la etiqueta «CONTIENE EDULCORANTES», que `verdad.json` lista en «dificultad» como texto de la bolsa que **NO** es el logotipo (colores de la verdad: blanco, verde, verde claro, amarillo). El ok de v16 contaba un hilo que no es del logotipo; es la misma pérdida honesta que ya registró v17. Se ACEPTA declarándolo: es la única desviación de la letra del criterio («ninguna foto empeora»); si se juzga por la letra, la decisión es revertir este commit. `reglas-vector-contraformas.ts`, `reglas-vector-marco-con-poca-tinta.ts`, `reglas-logica-de-fotos.ts` en verde.
 
 **Decisión.** ACEPTADA. Cableada en `pipeline-logotipo.ts` después de `sinRayaDeLaOrilla`; lógica **v17** (`logica-de-fotos.ts`, documento 10; el paso 9 cita `sinEmpaqueEnElMarco`). Los diagnósticos temporales (`_diag17c.ts`, `_v16.ts`) se borraron; `ajuste.traza` queda en la función sólo para diagnóstico (`SOBRE_EMPAQUE_TRAZA=1` la imprime). **Siguiente:** qué queda del 3.7 % de 02 (la franja oscura de arriba a la izquierda) y el lema que quita `sinHalo`.
+
+## 2026-10-05 · Juez de v17 (cubre v15 + v16 + v17) — APROBADA con una excepción declarada
+
+Banco completo, 330 casos, UN proceso y la máquina sola (misma configuración que la base): `cand-v17` vs `base-v12-330`.
+hayLogo 76.1 = 76.1 %, iouCaja 65.7 = 65.7 %, iouMascara 51.1 = 51.1 %, nColores 38.6 → 39.4 %, vectorNodos 38.3 → 38.7 %,
+determinismo 100 %, p95 9.9 → 10.1 s (+1 %). Es también la primera medición en banco de v15 y v16 (v15 ya estaba publicada
+sin banco: queda cubierta aquí).
+El juez rechaza por un caso: `val-02` (Svetia) nColores 4 → 3 (categoría original n = 7, −14.3 pp). **Excepción, con
+evidencia**: el 4 de la base incluía el gris de la etiqueta «CONTIENE EDULCORANTES», que `verdad.json` declara NO logotipo
+(acierto casual: faltaban también el verde claro o el amarillo); v17 quita la etiqueta (misma pérdida declarada en la eval del
+limpio, 02 d). En el mismo caso el vector pasa de «descartado» (silueta 0.914, orilla p95 64 px) a «fiel» (0.999, 1 px).
+Pendiente real de 02: el verde claro de la hoja (se funde con el verde) y el amarillo del lema (lo borra `sinHalo`).
