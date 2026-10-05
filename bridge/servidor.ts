@@ -11,7 +11,8 @@ import { EjecutorSql } from "./sql";
  *   ERP_BRIDGE_SIMULADO=1 npx tsx bridge/servidor.ts   (sin VPN, fixtures)
  *
  * Solo GET. Rutas: /erp/health, /erp/clientes?q=, /erp/sucursales,
- * /erp/productos, /erp/articulo/:sku, /erp/reglas/mangas?sku=.
+ * /erp/productos, /erp/articulo/:sku, /erp/reglas/mangas?sku=, /erp/tipos-prenda,
+ * /erp/tipo-prenda/:sku, /erp/vistas?clase=&idTipoPrenda=…, /erp/posiciones?vista=….
  * CORS solo para los orígenes de ERP_BRIDGE_ORIGENES (coma separada).
  * Ver bridge/README.md.
  */
@@ -68,6 +69,15 @@ export function crearServidor(
       else if (ruta === "/erp/productos") salida = await servicio.productos();
       else if (ruta.startsWith("/erp/articulo/"))
         salida = await servicio.articulo(decodeURIComponent(ruta.slice("/erp/articulo/".length)));
+      else if (ruta === "/erp/tipos-prenda") salida = await servicio.tiposPrenda();
+      else if (ruta.startsWith("/erp/tipo-prenda/"))
+        salida = await servicio.tipoPrenda(
+          decodeURIComponent(ruta.slice("/erp/tipo-prenda/".length)),
+        );
+      else if (ruta === "/erp/vistas")
+        salida = await servicio.vistas(Object.fromEntries(url.searchParams));
+      else if (ruta === "/erp/posiciones")
+        salida = await servicio.posiciones(Object.fromEntries(url.searchParams));
       else if (ruta === "/erp/reglas/mangas")
         salida = await servicio.reglasMangas(url.searchParams.get("sku") ?? "");
       else salida = { status: 404, cuerpo: { error: `Ruta desconocida: ${ruta}` }, aviso: null };
@@ -78,7 +88,7 @@ export function crearServidor(
     }
     // Log sin parámetros de búsqueda (pueden ser nombres de personas).
     console.log(
-      `[bridge] GET ${ruta.startsWith("/erp/articulo/") ? "/erp/articulo/:sku" : ruta} ${salida.status} ${Date.now() - inicio} ms`,
+      `[bridge] GET ${ruta.startsWith("/erp/articulo/") ? "/erp/articulo/:sku" : ruta.startsWith("/erp/tipo-prenda/") ? "/erp/tipo-prenda/:sku" : ruta} ${salida.status} ${Date.now() - inicio} ms`,
     );
     enviar(salida);
   });

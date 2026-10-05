@@ -326,6 +326,90 @@ try {
     "GET /erp/reglas/mangas: modelo sin regla → null",
     (m2.json.datos as { permiteMC: unknown }).permiteMC === null,
   );
+  /* v42 · tipos de prenda, vistas y posiciones (fixtures recortados del ERP real). */
+  const tp = await get("/erp/tipos-prenda");
+  const tps = tp.json.datos as { skuPadre: string; idTipoPrenda: number; clase: string }[];
+  comprobar(
+    "GET /erp/tipos-prenda: catálogo completo, SKU padre de 10",
+    tp.status === 200 && tps.length === 5 && tps.every((x) => x.skuPadre.length === 10),
+    String(tps?.length),
+  );
+  for (const sku of ["CACSMC0A22", "CACSMC0A2203C", "CACSMC0A2203CCH"]) {
+    const r = await get(`/erp/tipo-prenda/${sku}`);
+    const d = r.json.datos as { idTipoPrenda: number; descripcion: string; clase: string } | null;
+    comprobar(
+      `GET /erp/tipo-prenda/${sku} → 13 «Casual» PT_CAMISA`,
+      r.status === 200 &&
+        d?.idTipoPrenda === 13 &&
+        d.descripcion === "Casual" &&
+        d.clase === "PT_CAMISA",
+      JSON.stringify(d),
+    );
+  }
+  const dup = await get("/erp/tipo-prenda/PLCGTPMA44");
+  comprobar(
+    "GET /erp/tipo-prenda: SKU padre repetido en el ERP declara las otras coincidencias",
+    (dup.json.datos as { otrasCoincidencias: unknown[] } | null)?.otrasCoincidencias.length === 1,
+  );
+  const nada = await get("/erp/tipo-prenda/NOEXISTE00");
+  comprobar("GET /erp/tipo-prenda: SKU padre ausente → datos null", nada.json.datos === null);
+  comprobar(
+    "GET /erp/tipo-prenda: SKU de 9 → 400",
+    (await get("/erp/tipo-prenda/CACSMC0A2")).status === 400,
+  );
+  const vs = await get("/erp/vistas?clase=PT_CAMISA&idTipoPrenda=13");
+  const vl = vs.json.datos as { descripcion: string; archivo: string }[];
+  comprobar(
+    "GET /erp/vistas (girado/bordado3d por omisión): Vista Frente → vista_frente_camisa",
+    vs.status === 200 &&
+      vl.some((x) => x.descripcion === "Vista Frente" && x.archivo === "vista_frente_camisa"),
+    JSON.stringify(vl),
+  );
+  comprobar(
+    "GET /erp/vistas: entero inválido → 400 (no se convierte)",
+    (await get("/erp/vistas?clase=PT_CAMISA&idTipoPrenda=13x")).status === 400,
+  );
+  comprobar(
+    "GET /erp/vistas: sin idTipoPrenda → 400",
+    (await get("/erp/vistas?clase=PT_CAMISA")).status === 400,
+  );
+  const ps2 = await get(
+    "/erp/posiciones?vista=vista_frente_camisa&clase=PT_CAMISA&idTipoPrenda=13",
+  );
+  const pd = ps2.json.datos as {
+    regiones: { nombre: string; top: number }[];
+    posiciones: { clave: string; descripcion: string; enListado: number | null; girado: unknown }[];
+    medidas: { talla: string; ancho: number | null; diametro: number | null }[];
+  };
+  comprobar(
+    "GET /erp/posiciones: los 3 result sets (regiones, posiciones, medidas)",
+    ps2.status === 200 &&
+      pd.regiones.length === 2 &&
+      pd.posiciones.length === 3 &&
+      pd.medidas.length === 5,
+    JSON.stringify([pd?.regiones.length, pd?.posiciones.length, pd?.medidas.length]),
+  );
+  comprobar(
+    "GET /erp/posiciones: strings con trim, nulls y booleanos tal cual",
+    pd.posiciones.every((p) => p.descripcion === p.descripcion.trim()) &&
+      pd.posiciones.some((p) => p.enListado === null && p.girado === null) &&
+      pd.posiciones.some((p) => p.girado === false) &&
+      pd.medidas.some((m) => m.ancho === null && m.diametro !== null) &&
+      pd.medidas.some((m) => m.ancho !== null && m.diametro === null),
+  );
+  comprobar(
+    "GET /erp/posiciones: girado es VARCHAR(1); «22» → 400",
+    (
+      await get(
+        "/erp/posiciones?vista=vista_frente_camisa&clase=PT_CAMISA&idTipoPrenda=13&girado=22",
+      )
+    ).status === 400,
+  );
+  comprobar(
+    "GET /erp/posiciones: sin vista → 400",
+    (await get("/erp/posiciones?clase=PT_CAMISA&idTipoPrenda=13")).status === 400,
+  );
+
   const post = await fetch(`${base}/erp/productos`, { method: "POST" });
   comprobar("POST se rechaza (405): el bridge no escribe", post.status === 405);
 } finally {

@@ -3,7 +3,14 @@ import { SUCURSALES_DEL_PILOTO } from "@/lib/erp/hardcodes";
 import type {
   ArticuloDelErp,
   ClienteDelErp,
+  MedidaDelErp,
+  PosicionDelErp,
+  PosicionesDelErp,
   ProductoDelErp,
+  RegionDelErp,
+  TipoPrendaDelErp,
+  TipoPrendaDeSku,
+  VistaDelErp,
   ReglaDeMangas,
   SucursalDelErp,
   TallaDelErp,
@@ -185,5 +192,106 @@ export function adaptarReglaDeMangas(
     fuente: producto
       ? "spu_Productos_Pedidos_Grd @Modulo=0, columna PermiteMC (.sql:24-30)"
       : "el modelo no está en spu_Productos_Pedidos_Grd: sin regla",
+  };
+}
+
+/* ── v42 · Tipos de prenda, vistas y posiciones del bordado (mapa-erp.md R10) ──
+ * Columnas leídas en vivo (2026-10-05). Strings con trim; booleanos y nulos tal
+ * cual (`EnListado`, `Girado`, `Ancho`, `Alto`, `Diametro` vienen null en
+ * muchas filas y así viajan). */
+function enteroONulo(v: unknown): number | null {
+  const n = numero(v);
+  return n !== null && Number.isInteger(n) ? n : null;
+}
+function booleanoONulo(v: unknown): boolean | null {
+  if (v === null || v === undefined) return null;
+  return bandera(v);
+}
+
+/** Spu_Tipos_Productos_Pedidos_Grd: Id_TipoPrenda, Descripcion, Id_Clase, SKU. */
+export function adaptarTipoPrenda(f: Fila): TipoPrendaDelErp {
+  return {
+    skuPadre: texto(f["SKU"]).toUpperCase(),
+    idTipoPrenda: numero(f["Id_TipoPrenda"]) as number,
+    descripcion: texto(f["Descripcion"]),
+    clase: texto(f["Id_Clase"]),
+  };
+}
+
+/** Largo del SKU padre en Spu_Tipos_Productos_Pedidos_Grd (CACSMC0A22). */
+export const LARGO_SKU_PADRE = 10;
+
+/** El tipo de prenda de un SKU (padre, padre+color o completo): se busca por
+ *  los primeros 10 caracteres. Si el ERP repite el padre, el primero gana y
+ *  los demás se declaran. */
+export function tipoPrendaDeSku(sku: string, catalogo: TipoPrendaDelErp[]): TipoPrendaDeSku {
+  const padre = sku.slice(0, LARGO_SKU_PADRE);
+  const [primero, ...otras] = catalogo.filter((t) => t.skuPadre === padre);
+  return primero ? { ...primero, sku, otrasCoincidencias: otras } : null;
+}
+
+/** Spu_VistasClase_Lkp: Id_VistaTipoPrenda, Id_Clase, Descripcion,
+ *  NombreArchivoVista, Id_TipoPrenda. */
+export function adaptarVista(f: Fila): VistaDelErp {
+  return {
+    idVista: numero(f["Id_VistaTipoPrenda"]) as number,
+    clase: texto(f["Id_Clase"]),
+    descripcion: texto(f["Descripcion"]),
+    archivo: texto(f["NombreArchivoVista"]),
+    idTipoPrenda: numero(f["Id_TipoPrenda"]) as number,
+  };
+}
+
+export function adaptarRegion(f: Fila): RegionDelErp {
+  return {
+    idRegion: numero(f["Id_Region"]) as number,
+    clase: texto(f["Id_Clase"]),
+    top: numero(f["PoscTop"]),
+    left: numero(f["PoscLeft"]),
+    nombre: texto(f["NombreRegion"]),
+  };
+}
+
+export function adaptarPosicion(f: Fila): PosicionDelErp {
+  return {
+    idPosicion: numero(f["Id_PosicionPrenda"]) as number,
+    lin: texto(f["Lin"]),
+    subLin: texto(f["SubLin"]),
+    clave: texto(f["ClavePosic"]),
+    descripcion: texto(f["descr"]),
+    idRegion: enteroONulo(f["Id_Region"]),
+    clase: texto(f["Id_Clase"]),
+    idTipoPrenda: enteroONulo(f["Id_TipoPrenda"]),
+    tipoPrenda: textoONulo(f["TipoPrenda"]),
+    enListado: numero(f["EnListado"]),
+    girado: booleanoONulo(f["Girado"]),
+  };
+}
+
+export function adaptarMedida(f: Fila): MedidaDelErp {
+  return {
+    idTipoPrenda: enteroONulo(f["Id_TipoPrenda"]),
+    clase: texto(f["Id_Clase"]),
+    clave: texto(f["ClavePosic"]),
+    lin: texto(f["Lin"]),
+    subLin: texto(f["SubLin"]),
+    cDiametro: textoONulo(f["C_Diametro"]),
+    vDiametro: textoONulo(f["V_Diametro"]),
+    estatus: numero(f["Estatus"]),
+    girado: booleanoONulo(f["Girado"]),
+    talla: texto(f["Talla"]),
+    ancho: numero(f["Ancho"]),
+    alto: numero(f["Alto"]),
+    diametro: numero(f["Diametro"]),
+  };
+}
+
+/** Spu_RegionesPrendaPosic_Sel devuelve 3 result sets; cada uno se reconoce
+ *  por una columna propia (no por su orden). */
+export function adaptarPosiciones(rs: Fila[][]): PosicionesDelErp {
+  return {
+    regiones: tablaCon(rs, "NombreRegion").map(adaptarRegion),
+    posiciones: tablaCon(rs, "Id_PosicionPrenda").map(adaptarPosicion),
+    medidas: tablaCon(rs, "Talla").map(adaptarMedida),
   };
 }

@@ -4,8 +4,12 @@ import {
   estadoDeTalla,
   ArticuloDelErp,
   ClienteDelErp,
+  PosicionesDelErp,
   ProductoDelErp,
   SaludDelErp,
+  TipoPrendaDelErp,
+  TipoPrendaDeSku,
+  VistaDelErp,
   respuesta,
 } from "@/lib/erp/contrato-bridge";
 
@@ -33,6 +37,34 @@ import {
 
 export const TIMEOUT_DEL_BRIDGE_MS = 4000;
 const PREFIJO_COPIA = "unitam:erp:";
+
+/** Parámetros de /erp/vistas. Los que no vienen los pone el bridge con los
+ *  valores PROVISIONALES de `hardcodes.ts`. */
+export type ConsultaDeVistas = {
+  clase: string;
+  idTipoPrenda: number;
+  girado?: number;
+  bordado3d?: number;
+};
+/** Parámetros de /erp/posiciones (mismo criterio de omisión). `girado` es
+ *  texto: en el SP es VARCHAR(1). */
+export type ConsultaDePosiciones = {
+  vista: string;
+  clase: string;
+  idTipoPrenda: number;
+  tipoMediano?: number;
+  idTipoLogo?: number;
+  girado?: string;
+  bordado3d?: number;
+};
+
+/** `?a=1&b=x` con los campos definidos, en orden estable (también es la llave
+ *  de la caché y de la copia local). */
+function query(p: Record<string, string | number | undefined>): string {
+  const u = new URLSearchParams();
+  for (const [k, v] of Object.entries(p)) if (v !== undefined && v !== "") u.set(k, String(v));
+  return u.toString();
+}
 
 /** Una respuesta del bridge ya validada, con su procedencia. */
 export type DelErp<T> = {
@@ -166,6 +198,13 @@ export function crearClienteDelBridge(op: OpcionesDelCliente = {}) {
     articulo: (sku: string) =>
       pedir(`/erp/articulo/${encodeURIComponent(sku.trim().toUpperCase())}`, ArticuloDelErp),
     productos: () => pedir("/erp/productos", z.array(ProductoDelErp)),
+    tiposPrenda: () => pedir("/erp/tipos-prenda", z.array(TipoPrendaDelErp)),
+    tipoPrenda: (sku: string) =>
+      pedir(`/erp/tipo-prenda/${encodeURIComponent(sku.trim().toUpperCase())}`, TipoPrendaDeSku),
+    vistas: (c: ConsultaDeVistas) => pedir(`/erp/vistas?${query(c)}`, z.array(VistaDelErp)),
+    /** OJO: la respuesta trae ~13 600 medidas (camisa 13); la copia local puede
+     *  no caber en `localStorage` (se ignora sin romper). */
+    posiciones: (c: ConsultaDePosiciones) => pedir(`/erp/posiciones?${query(c)}`, PosicionesDelErp),
   };
 }
 
@@ -252,6 +291,27 @@ export function useArticuloDelErp(sku: string | null | undefined) {
 
 export function useProductosDelErp() {
   return useConsulta("productos", () => bridge.productos());
+}
+
+/** El tipo de prenda de un SKU (padre de 10, padre+color o completo).
+ *  `r.datos === null` = el ERP no tiene ese SKU padre; `r === null` = sin ERP. */
+export function useTipoPrendaDelErp(sku: string | null | undefined) {
+  const s = (sku ?? "").trim().toUpperCase();
+  return useConsulta(s.length >= 10 ? `tipo-prenda:${s}` : null, () => bridge.tipoPrenda(s));
+}
+
+/** Las vistas de un tipo de prenda; `null` como consulta = no consultar. */
+export function useVistasDelErp(c: ConsultaDeVistas | null) {
+  const q = c && c.clase.trim() ? query(c) : null;
+  return useConsulta(q ? `vistas:${q}` : null, () => bridge.vistas(c as ConsultaDeVistas));
+}
+
+/** Regiones, posiciones y medidas por talla de una vista; `null` = no consultar. */
+export function usePosicionesDelErp(c: ConsultaDePosiciones | null) {
+  const q = c && c.vista.trim() && c.clase.trim() ? query(c) : null;
+  return useConsulta(q ? `posiciones:${q}` : null, () =>
+    bridge.posiciones(c as ConsultaDePosiciones),
+  );
 }
 
 /** ¿Todas las tallas del modelo están agotadas (ni tienda ni almacén)? Un

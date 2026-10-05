@@ -50,6 +50,27 @@ export const SP_PERMITIDOS = {
     { nombre: "pCve_Sucursal", tipo: "varchar", largo: 15 },
     { nombre: "pITEMNMBR", tipo: "varchar", largo: 31 },
   ],
+  // v42 · firmas leídas de sys.parameters en vivo (2026-10-05); veredicto de la
+  // guarda: solo lectura. Mapa: docs/erp/mapa-erp.md, «R10».
+  // Sin parámetros: devuelve TODO el catálogo de tipos de prenda.
+  Spu_Tipos_Productos_Pedidos_Grd: [],
+  Spu_VistasClase_Lkp: [
+    { nombre: "pClase", tipo: "varchar", largo: 50 },
+    { nombre: "pIdTipoPrenda", tipo: "int" },
+    { nombre: "pGirado", tipo: "int" },
+    { nombre: "pBordado3D", tipo: "int" },
+  ],
+  // Tres result sets: regiones, posiciones y medidas por talla.
+  // OJO: @pGirado aquí es VARCHAR(1), no int como en Spu_VistasClase_Lkp.
+  Spu_RegionesPrendaPosic_Sel: [
+    { nombre: "pVista_Nombre", tipo: "varchar", largo: 50 },
+    { nombre: "pClase", tipo: "varchar", largo: 50 },
+    { nombre: "pIdTipoPrenda", tipo: "int" },
+    { nombre: "pTipoMediano", tipo: "int" },
+    { nombre: "pIdTipoLogo", tipo: "int" },
+    { nombre: "pGirado", tipo: "varchar", largo: 1 },
+    { nombre: "pBordado3D", tipo: "int" },
+  ],
 } as const satisfies Record<string, readonly Parametro[]>;
 
 export type SpPermitido = keyof typeof SP_PERMITIDOS;

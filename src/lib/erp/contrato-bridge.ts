@@ -110,6 +110,119 @@ export const ReglaDeMangas = z.object({
 });
 export type ReglaDeMangas = z.infer<typeof ReglaDeMangas>;
 
+/* ── v42 · Tipos de prenda, vistas y posiciones del bordado (mapa-erp.md R10) ── */
+
+/** GET /erp/tipos-prenda  (Spu_Tipos_Productos_Pedidos_Grd, sin parámetros:
+ *  devuelve TODO, se filtra después). Una fila por SKU padre de 10. */
+export const TipoPrendaDelErp = z.object({
+  /** `SKU`: el SKU padre, los primeros 10 caracteres del SKU (CACSMC0A22). */
+  skuPadre: z.string(),
+  /** `Id_TipoPrenda` (13 = «Casual»). */
+  idTipoPrenda: z.number().int(),
+  /** `Descripcion` del tipo de prenda. */
+  descripcion: z.string(),
+  /** `Id_Clase` (= `ITMCLSCD`: PT_CAMISA…). */
+  clase: z.string(),
+});
+export type TipoPrendaDelErp = z.infer<typeof TipoPrendaDelErp>;
+
+/** GET /erp/tipo-prenda/:sku — el tipo de prenda de un SKU (padre, padre+color
+ *  o completo). `null` = el SKU padre no está en el catálogo del ERP.
+ *  El ERP tiene SKU padre repetido con dos tipos (PLCGTPMA44: Polo Caballero y
+ *  Polo Dama): se devuelve el primero y los demás en `otrasCoincidencias`,
+ *  nunca se elige en silencio. */
+export const TipoPrendaDeSku = TipoPrendaDelErp.extend({
+  /** El SKU tal como se pidió. */
+  sku: z.string(),
+  otrasCoincidencias: z.array(TipoPrendaDelErp),
+}).nullable();
+export type TipoPrendaDeSku = z.infer<typeof TipoPrendaDeSku>;
+
+/** GET /erp/vistas  (Spu_VistasClase_Lkp) — las vistas (frente, espalda…) de
+ *  un tipo de prenda. */
+export const VistaDelErp = z.object({
+  /** `Id_VistaTipoPrenda` */
+  idVista: z.number().int(),
+  /** `Id_Clase` */
+  clase: z.string(),
+  /** `Descripcion` («Vista Frente»). */
+  descripcion: z.string(),
+  /** `NombreArchivoVista` («vista_frente_camisa»): la imagen de la vista y el
+   *  parámetro `vista` de /erp/posiciones. */
+  archivo: z.string(),
+  /** `Id_TipoPrenda` */
+  idTipoPrenda: z.number().int(),
+});
+export type VistaDelErp = z.infer<typeof VistaDelErp>;
+
+/** Result set 0 de Spu_RegionesPrendaPosic_Sel: una región de la vista. */
+export const RegionDelErp = z.object({
+  /** `Id_Region` */
+  idRegion: z.number().int(),
+  /** `Id_Clase` */
+  clase: z.string(),
+  /** `PoscTop` / `PoscLeft`: coordenadas (px) en la imagen de la vista. */
+  top: z.number().nullable(),
+  left: z.number().nullable(),
+  /** `NombreRegion` («Manga Izquierda»). */
+  nombre: z.string(),
+});
+export type RegionDelErp = z.infer<typeof RegionDelErp>;
+
+/** Result set 1: una posición de bordado dentro de una región. */
+export const PosicionDelErp = z.object({
+  /** `Id_PosicionPrenda` */
+  idPosicion: z.number().int(),
+  /** `Lin` / `SubLin` */
+  lin: z.string(),
+  subLin: z.string(),
+  /** `ClavePosic` (P5, Q6…). */
+  clave: z.string(),
+  /** `descr`: el texto que lee el NT («BORDAR LOGOTIPO MANGA DERECHA…»). */
+  descripcion: z.string(),
+  /** `Id_Region` */
+  idRegion: z.number().int().nullable(),
+  /** `Id_Clase` */
+  clase: z.string(),
+  /** `Id_TipoPrenda` / `TipoPrenda` */
+  idTipoPrenda: z.number().int().nullable(),
+  tipoPrenda: z.string().nullable(),
+  /** `EnListado` y `Girado` tal cual (en vivo vienen `null` en muchas filas). */
+  enListado: z.number().nullable(),
+  girado: z.boolean().nullable(),
+});
+export type PosicionDelErp = z.infer<typeof PosicionDelErp>;
+
+/** Result set 2: la medida de una posición por talla. */
+export const MedidaDelErp = z.object({
+  idTipoPrenda: z.number().int().nullable(),
+  clase: z.string(),
+  /** `ClavePosic` (une con `PosicionDelErp.clave`). */
+  clave: z.string(),
+  lin: z.string(),
+  subLin: z.string(),
+  /** `C_Diametro` / `V_Diametro` tal cual (S/N…; su regla está por confirmar). */
+  cDiametro: z.string().nullable(),
+  vDiametro: z.string().nullable(),
+  estatus: z.number().nullable(),
+  girado: z.boolean().nullable(),
+  talla: z.string(),
+  /** `Ancho` / `Alto` / `Diametro` (cm). Una medida es o rectángulo o diámetro:
+   *  lo que no aplica viaja `null`. */
+  ancho: z.number().nullable(),
+  alto: z.number().nullable(),
+  diametro: z.number().nullable(),
+});
+export type MedidaDelErp = z.infer<typeof MedidaDelErp>;
+
+/** GET /erp/posiciones  (Spu_RegionesPrendaPosic_Sel, sus 3 result sets). */
+export const PosicionesDelErp = z.object({
+  regiones: z.array(RegionDelErp),
+  posiciones: z.array(PosicionDelErp),
+  medidas: z.array(MedidaDelErp),
+});
+export type PosicionesDelErp = z.infer<typeof PosicionesDelErp>;
+
 /** La envoltura de toda respuesta: los datos y de dónde salieron. */
 export function respuesta<T extends z.ZodTypeAny>(datos: T) {
   return z.object({

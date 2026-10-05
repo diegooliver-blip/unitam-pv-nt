@@ -1,0 +1,139 @@
+{
+  "_aviso": "RECORTE de una respuesta REAL del ERP (2026-10-05), pocas filas de la camisa tipo 13 (PT_CAMISA), sin datos personales. Columnas tal como las devuelve el SP (docs/erp/mapa-erp.md R10).",
+  "recordsets": [
+    [
+      {
+        "Id_Region": 61,
+        "Id_Clase": "PT_CAMISA",
+        "PoscTop": 90,
+        "PoscLeft": 405,
+        "NombreRegion": "Manga Izquierda"
+      },
+      {
+        "Id_Region": 62,
+        "Id_Clase": "PT_CAMISA",
+        "PoscTop": 90,
+        "PoscLeft": 216,
+        "NombreRegion": "Manga Derecha"
+      }
+    ],
+    [
+      {
+        "Id_PosicionPrenda": 420,
+        "Lin": "08",
+        "SubLin": "03",
+        "ClavePosic": "Q6",
+        "descr": "LOGO. MANGA DERECHA EN LA BASTILLA [28-52 X: 11.0 Y: 1.5]",
+        "Id_Region": 62,
+        "Id_Clase": "PT_CAMISA",
+        "Id_TipoPrenda": 13,
+        "TipoPrenda": "Casual",
+        "EnListado": null,
+        "Girado": null
+      },
+      {
+        "Id_PosicionPrenda": 421,
+        "Lin": "08",
+        "SubLin": "03",
+        "ClavePosic": "Q8",
+        "descr": "LOGOTIPO MANGA DER. BASTILLA P/ARRIBA [28-52 D: 11.0]",
+        "Id_Region": 62,
+        "Id_Clase": "PT_CAMISA",
+        "Id_TipoPrenda": 13,
+        "TipoPrenda": "Casual",
+        "EnListado": null,
+        "Girado": null
+      },
+      {
+        "Id_PosicionPrenda": 422,
+        "Lin": "08",
+        "SubLin": "03",
+        "ClavePosic": "P5",
+        "descr": "BORDAR LOGOTIPO MANGA DERECHA A 8 CM DE LA COSTURA DEL HOMBRO HACIA ABAJO [28-52 D: 11.0]",
+        "Id_Region": 62,
+        "Id_Clase": "PT_CAMISA",
+        "Id_TipoPrenda": 13,
+        "TipoPrenda": "Casual",
+        "EnListado": 1,
+        "Girado": false
+      }
+    ],
+    [
+      {
+        "Id_TipoPrenda": 19,
+        "Id_Clase": "PT_CAMISA",
+        "ClavePosic": "P5",
+        "Lin": "08",
+        "SubLin": "03",
+        "C_Diametro": "S",
+        "V_Diametro": null,
+        "Estatus": 1,
+        "Girado": false,
+        "Talla": "28",
+        "Ancho": null,
+        "Alto": null,
+        "Diametro": 11
+      },
+      {
+        "Id_TipoPrenda": 19,
+        "Id_Clase": "PT_CAMISA",
+        "ClavePosic": "P5",
+        "Lin": "08",
+        "SubLin": "03",
+        "C_Diametro": "S",
+        "V_Diametro": null,
+        "Estatus": 1,
+        "Girado": false,
+        "Talla": "30",
+        "Ancho": null,
+        "Alto": null,
+        "Diametro": 11
+      },
+      {
+        "Id_TipoPrenda": 19,
+        "Id_Clase": "PT_CAMISA",
+        "ClavePosic": "P5",
+        "Lin": "08",
+        "SubLin": "03",
+        "C_Diametro": "S",
+        "V_Diametro": null,
+        "Estatus": 1,
+        "Girado": false,
+        "Talla": "32",
+        "Ancho": null,
+        "Alto": null,
+        "Diametro": 11
+      },
+      {
+        "Id_TipoPrenda": 19,
+        "Id_Clase": "PT_CAMISA",
+        "ClavePosic": "P5",
+        "Lin": "08",
+        "SubLin": "03",
+        "C_Diametro": "S",
+        "V_Diametro": null,
+        "Estatus": 1,
+        "Girado": false,
+        "Talla": "34",
+        "Ancho": null,
+        "Alto": null,
+        "Diametro": 11
+      },
+      {
+        "Id_TipoPrenda": 13,
+        "Id_Clase": "PT_CAMISA",
+        "ClavePosic": "0I",
+        "Lin": "08",
+        "SubLin": "03",
+        "C_Diametro": "N",
+        "V_Diametro": null,
+        "Estatus": 1,
+        "Girado": false,
+        "Talla": "30",
+        "Ancho": 9.6,
+        "Alto": 6,
+        "Diametro": null
+      }
+    ]
+  ]
+}

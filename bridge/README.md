@@ -36,14 +36,27 @@ Sin VPN, para probar: `ERP_BRIDGE_SIMULADO=1 npm run erp:bridge` (datos de ejemp
 ## Endpoints (solo GET)
 
 `/erp/health` · `/erp/clientes?q=` (o `?clave=`) · `/erp/sucursales` · `/erp/productos` ·
-`/erp/articulo/:sku` · `/erp/reglas/mangas?sku=`. Toda respuesta va en la envoltura
+`/erp/articulo/:sku` · `/erp/reglas/mangas?sku=`. Del bordado (v42, `mapa-erp.md` R10):
+
+| Endpoint                                                                                  | SP                                                 | Devuelve                                                                                                                                                      |
+| ----------------------------------------------------------------------------------------- | -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/erp/tipos-prenda`                                                                       | `Spu_Tipos_Productos_Pedidos_Grd` (sin parámetros) | Todo el catálogo: `{skuPadre, idTipoPrenda, descripcion, clase}` (799 filas). TTL de catálogo, va a snapshot                                                  |
+| `/erp/tipo-prenda/:sku`                                                                   | el mismo catálogo, filtrado en el bridge           | SKU padre (10), padre+color (13) o completo (15) → `{sku, skuPadre, idTipoPrenda, descripcion, clase, otrasCoincidencias}`; `datos: null` si el padre no está |
+| `/erp/vistas?clase=&idTipoPrenda=&girado=&bordado3d=`                                     | `Spu_VistasClase_Lkp`                              | `[{idVista, clase, descripcion, archivo, idTipoPrenda}]`                                                                                                      |
+| `/erp/posiciones?vista=&clase=&idTipoPrenda=&tipoMediano=&idTipoLogo=&girado=&bordado3d=` | `Spu_RegionesPrendaPosic_Sel` (3 result sets)      | `{regiones[], posiciones[], medidas[]}` (camisa 13: 12 / 156 / 13 632, ~2.6 MB)                                                                               |
+
+`girado`, `bordado3d`, `tipoMediano` e `idTipoLogo` son opcionales: si faltan, el bridge usa
+los valores **PROVISIONALES** de `src/lib/erp/hardcodes.ts` (pendientes de confirmar con
+Matías). Enteros mal formados → 400; en `/erp/posiciones`, `girado` es `VARCHAR(1)`.
+
+Toda respuesta va en la envoltura
 `{ datos, origen: "vivo" | "snapshot" | "simulado", al }`. Si el ERP no responde se sirve
 el último snapshot con el encabezado `X-Erp-Aviso`; sin snapshot, 503 «ERP no disponible
 (¿VPN conectada?)». Los clientes no se guardan en snapshot (datos personales).
 
 ## Qué NO hace
 
-- **No escribe.** Solo ejecuta los 6 SP de la lista blanca (`bridge/sql.ts`) y
+- **No escribe.** Solo ejecuta los 9 SP de la lista blanca (`bridge/sql.ts`) y
   `SELECT @@VERSION`. Antes de ejecutar un SP por primera vez lee su definición real y lo
   rechaza si escribe fuera de tablas temporales (`bridge/guarda.ts`), incluidos los SP que
   llame. Cualquier método que no sea GET responde 405.

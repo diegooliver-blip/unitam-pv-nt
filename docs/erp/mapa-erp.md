@@ -603,3 +603,34 @@ SELECT * FROM PVRESPPRECIOS WHERE FechaFin >= DATEADD(month,-3,GETDATE());
 5. ¿PLATINO y FL DISTRIBUIDOR deben ocultarse en sucursales fuera de `pvListaPrecioPla` también en la plataforma?
 6. ¿Las campañas de "respetar precio" (`PVRESPPRECIOS`) siguen en uso? Afectan el precio de pedidos con vigencia distinta a la fecha de elaboración.
 7. ¿Nos pueden pasar `Unitam.Core/Articulos`, `Unitam.Repositories/Articulos` y `Unitam.Core/SelectorProductos`? No están en el checkout rev 3956.
+
+---
+
+### v42 · R10 Tipos de prenda, vistas y posiciones del bordado (2026-10-05)
+
+Tres SP que pidió Diego. **Leídos EN VIVO** (VPN, credencial de sesión): firma de
+`sys.parameters`, definición revisada por la guarda de solo lectura (`bridge/guarda.ts`:
+no escriben) y ejecutados con los ejemplos de Diego. En la lista blanca de `bridge/sql.ts`.
+
+| SP | Firma (sys.parameters) | Columnas | En vivo (ejemplo) | Endpoint |
+|---|---|---|---|---|
+| `Spu_Tipos_Productos_Pedidos_Grd` | sin parámetros: **devuelve todo, se filtra después** | `Id_TipoPrenda` int, `Descripcion`, `Id_Clase`, `SKU` (SKU padre de 10) | 799 filas, 117 tipos distintos. `CACSMC0A22` → 13 «Casual» `PT_CAMISA` | `GET /erp/tipos-prenda`, `GET /erp/tipo-prenda/:sku` |
+| `Spu_VistasClase_Lkp` | `@pClase varchar(50)`, `@pIdTipoPrenda int`, `@pGirado int`, `@pBordado3D int` | `Id_VistaTipoPrenda`, `Id_Clase`, `Descripcion`, `NombreArchivoVista`, `Id_TipoPrenda` | `PT_CAMISA,13,0,0` → 2 filas: 24 «Vista Frente» `vista_frente_camisa`, 25 «Vista Espalda» `vista_espalda_camisa` | `GET /erp/vistas` |
+| `Spu_RegionesPrendaPosic_Sel` | `@pVista_Nombre varchar(50)`, `@pClase varchar(50)`, `@pIdTipoPrenda int`, `@pTipoMediano int`, `@pIdTipoLogo int`, **`@pGirado varchar(1)`**, `@pBordado3D int` | rs0 regiones: `Id_Region`, `Id_Clase`, `PoscTop`, `PoscLeft` (px en la imagen de la vista), `NombreRegion` · rs1 posiciones: `Id_PosicionPrenda`, `Lin`, `SubLin`, `ClavePosic`, `descr`, `Id_Region`, `Id_Clase`, `Id_TipoPrenda`, `TipoPrenda`, `EnListado` (null\|int), `Girado` (null\|bit) · rs2 medidas: `Id_TipoPrenda`, `Id_Clase`, `ClavePosic`, `Lin`, `SubLin`, `C_Diametro`, `V_Diametro` (null\|str), `Estatus`, `Girado` (bit), `Talla`, `Ancho`, `Alto`, `Diametro` (cm; rectángulo **o** diámetro, lo otro null) | `vista_frente_camisa, PT_CAMISA, 13, 0, 6, '2', 2` → 12 / 156 / 13 632 filas; 150 claves de posición | `GET /erp/posiciones` → `{regiones, posiciones, medidas}` |
+
+Hallazgos:
+
+- **SKU padre repetido**: `PLCGTPMA44` aparece dos veces en `Spu_Tipos_Productos_Pedidos_Grd`
+  (7 «Polo Caballero» y 5 «Polo Dama»). `/erp/tipo-prenda/:sku` devuelve el primero y declara
+  los demás en `otrasCoincidencias`; no se elige en silencio. Duda para Diego/Matías: cómo
+  desempata el ERP.
+- El ejecutor (`EjecutorSql.ejecutar`) ya devolvía **todos** los result sets
+  (`r.recordsets`); el adaptador reconoce cada tabla por una columna propia
+  (`NombreRegion`, `Id_PosicionPrenda`, `Talla`), no por su orden.
+- `descr` de posiciones trae espacios a la derecha: el bridge hace trim.
+
+**PROVISIONAL — confirmar con Matías**: qué significan `@pGirado`, `@pBordado3D`,
+`@pTipoMediano` y `@pIdTipoLogo` y cuándo cambian. Mientras, los defaults son los del ejemplo
+de Diego y viven en `src/lib/erp/hardcodes.ts` (`VISTAS_*_POR_OMISION`,
+`POSICIONES_*_POR_OMISION`): vistas `girado=0`, `bordado3d=0`; posiciones `tipoMediano=0`,
+`idTipoLogo=6`, `girado='2'`, `bordado3d=2`.

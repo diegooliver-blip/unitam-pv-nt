@@ -27,6 +27,27 @@ export const QUIEN_ATIENDE: readonly string[] = ["JBARRIOS", "PRUEBAS"];
  *  nombre, para poder rastrearlo. */
 export const CONEXION_DEL_ERP = "UNITAM";
 
+/* ── PARÁMETROS DE VISTAS Y POSICIONES DEL BORDADO (v42) ──────────────────────
+ *
+ * PROVISIONAL — confirmar con Matías. Son los valores con que Diego probó los
+ * SP en vivo (2026-10-05); qué significa cada uno y cuándo cambia está
+ * pendiente. Los endpoints /erp/vistas y /erp/posiciones los usan solo si la
+ * query no los trae. */
+
+/** PROVISIONAL — confirmar con Matías. `Spu_VistasClase_Lkp @pGirado` (int). */
+export const VISTAS_GIRADO_POR_OMISION = 0;
+/** PROVISIONAL — confirmar con Matías. `Spu_VistasClase_Lkp @pBordado3D` (int). */
+export const VISTAS_BORDADO3D_POR_OMISION = 0;
+/** PROVISIONAL — confirmar con Matías. `Spu_RegionesPrendaPosic_Sel @pTipoMediano` (int). */
+export const POSICIONES_TIPO_MEDIANO_POR_OMISION = 0;
+/** PROVISIONAL — confirmar con Matías. `Spu_RegionesPrendaPosic_Sel @pIdTipoLogo` (int). */
+export const POSICIONES_ID_TIPO_LOGO_POR_OMISION = 6;
+/** PROVISIONAL — confirmar con Matías. `Spu_RegionesPrendaPosic_Sel @pGirado`:
+ *  OJO, aquí es VARCHAR(1), no int. */
+export const POSICIONES_GIRADO_POR_OMISION = "2";
+/** PROVISIONAL — confirmar con Matías. `Spu_RegionesPrendaPosic_Sel @pBordado3D` (int). */
+export const POSICIONES_BORDADO3D_POR_OMISION = 2;
+
 /* ── OVEROL NO ADMITE CORTE DE MANGA ──────────────────────────────────────────
  *
  * Regla dura de Diego. EL ERP DICE LO CONTRARIO: `PT_OVEROL` no está en las

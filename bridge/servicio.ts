@@ -4,21 +4,38 @@ import { z } from "zod";
 import {
   ArticuloDelErp,
   ClienteDelErp,
+  PosicionesDelErp,
   ProductoDelErp,
   ReglaDeMangas,
   SaludDelErp,
   SucursalDelErp,
+  TipoPrendaDelErp,
+  TipoPrendaDeSku,
+  VistaDelErp,
   respuesta,
 } from "@/lib/erp/contrato-bridge";
-import { SUCURSAL_DE_CONSULTA } from "@/lib/erp/hardcodes";
+import {
+  POSICIONES_BORDADO3D_POR_OMISION,
+  POSICIONES_GIRADO_POR_OMISION,
+  POSICIONES_ID_TIPO_LOGO_POR_OMISION,
+  POSICIONES_TIPO_MEDIANO_POR_OMISION,
+  SUCURSAL_DE_CONSULTA,
+  VISTAS_BORDADO3D_POR_OMISION,
+  VISTAS_GIRADO_POR_OMISION,
+} from "@/lib/erp/hardcodes";
 import {
   adaptarArticulo,
   adaptarCliente,
   adaptarClienteSel,
+  adaptarPosiciones,
   adaptarProducto,
   adaptarReglaDeMangas,
   adaptarSucursales,
+  adaptarTipoPrenda,
+  adaptarVista,
+  LARGO_SKU_PADRE,
   tablaCon,
+  tipoPrendaDeSku,
 } from "./adaptadores";
 import { ErrorDeGuarda, ErrorDeParametro, ErrorDeRed, type Ejecutor } from "./sql";
 
@@ -42,6 +59,28 @@ export interface Salida {
 }
 
 export class ErrorDeContrato extends Error {}
+
+/** Parámetros de query de /erp/vistas y /erp/posiciones (crudos, como llegan). */
+export type Consulta = Record<string, string | undefined>;
+
+/** Entero de la query; ausente o vacío = el valor por omisión. Lo que no sea
+ *  un entero se rechaza (400), no se convierte. */
+function entero(q: Consulta, nombre: string, porOmision: number): number {
+  const v = (q[nombre] ?? "").trim();
+  if (v === "") return porOmision;
+  if (!/^-?\d{1,9}$/.test(v)) throw new ErrorDeParametro(`?${nombre}= debe ser un entero`);
+  return Number(v);
+}
+function textoReq(q: Consulta, nombre: string): string {
+  const v = (q[nombre] ?? "").trim();
+  if (!v) throw new ErrorDeParametro(`Falta ?${nombre}=`);
+  return v;
+}
+const malo = (e: ErrorDeParametro): Salida => ({
+  status: 400,
+  cuerpo: { error: e.message },
+  aviso: null,
+});
 
 /** Mensaje claro de un fallo de Zod: «datos[0].sku: Expected string…». */
 export function explicarZod(e: z.ZodError): string {
@@ -144,6 +183,12 @@ export function crearServicio(op: Opciones) {
       return tablaCon(rs, "SKUaux").map(adaptarProducto);
     });
 
+  const tiposPrenda = () =>
+    servir("tipos-prenda", TTL.catalogo, true, z.array(TipoPrendaDelErp), async () => {
+      const rs = await op.ejecutor.ejecutar("Spu_Tipos_Productos_Pedidos_Grd", {});
+      return tablaCon(rs, "Id_TipoPrenda").map(adaptarTipoPrenda);
+    });
+
   return {
     cache,
     /** Expuesto para las pruebas del camino Zod → 502. */
@@ -238,6 +283,79 @@ export function crearServicio(op: Opciones) {
           ahora().toISOString(),
         );
       });
+    },
+
+    tiposPrenda,
+
+    /** El tipo de prenda de un SKU: se consume el catálogo completo (el SP no
+     *  filtra) y se busca por los primeros 10 caracteres. */
+    async tipoPrenda(skuCrudo: string): Promise<Salida> {
+      const sku = skuCrudo.trim().toUpperCase();
+      if (sku.length < LARGO_SKU_PADRE || sku.length > 15) {
+        return {
+          status: 400,
+          cuerpo: { error: "El SKU debe tener de 10 (padre) a 15 caracteres (completo)" },
+          aviso: null,
+        };
+      }
+      const cat = await tiposPrenda();
+      if (cat.status !== 200) return cat;
+      const lista = (cat.cuerpo as { datos: TipoPrendaDelErp[] }).datos;
+      const r = await servir(`tipo-prenda-${sku}`, TTL.catalogo, false, TipoPrendaDeSku, async () =>
+        tipoPrendaDeSku(sku, lista),
+      );
+      // Si el catálogo salió de snapshot, la respuesta también.
+      if (cat.aviso && r.status === 200) {
+        cache.delete(`tipo-prenda-${sku}`);
+        return { ...r, cuerpo: { ...(r.cuerpo as object), origen: "snapshot" }, aviso: cat.aviso };
+      }
+      return r;
+    },
+
+    vistas(q: Consulta): Promise<Salida> {
+      let v: Record<string, string | number>;
+      try {
+        v = {
+          pClase: textoReq(q, "clase").toUpperCase(),
+          pIdTipoPrenda: entero(q, "idTipoPrenda", Number.NaN),
+          pGirado: entero(q, "girado", VISTAS_GIRADO_POR_OMISION),
+          pBordado3D: entero(q, "bordado3d", VISTAS_BORDADO3D_POR_OMISION),
+        };
+        if (Number.isNaN(v["pIdTipoPrenda"])) throw new ErrorDeParametro("Falta ?idTipoPrenda=");
+      } catch (e) {
+        if (e instanceof ErrorDeParametro) return Promise.resolve(malo(e));
+        throw e;
+      }
+      const clave = `vistas-${Object.values(v).join("-")}`;
+      return servir(clave, TTL.catalogo, true, z.array(VistaDelErp), async () => {
+        const rs = await op.ejecutor.ejecutar("Spu_VistasClase_Lkp", v);
+        return tablaCon(rs, "NombreArchivoVista").map(adaptarVista);
+      });
+    },
+
+    posiciones(q: Consulta): Promise<Salida> {
+      let v: Record<string, string | number>;
+      try {
+        const idTipoPrenda = entero(q, "idTipoPrenda", Number.NaN);
+        if (Number.isNaN(idTipoPrenda)) throw new ErrorDeParametro("Falta ?idTipoPrenda=");
+        v = {
+          pVista_Nombre: textoReq(q, "vista"),
+          pClase: textoReq(q, "clase").toUpperCase(),
+          pIdTipoPrenda: idTipoPrenda,
+          pTipoMediano: entero(q, "tipoMediano", POSICIONES_TIPO_MEDIANO_POR_OMISION),
+          pIdTipoLogo: entero(q, "idTipoLogo", POSICIONES_ID_TIPO_LOGO_POR_OMISION),
+          // VARCHAR(1) en el SP: viaja como texto; validarValores rechaza > 1.
+          pGirado: (q["girado"] ?? "").trim() || POSICIONES_GIRADO_POR_OMISION,
+          pBordado3D: entero(q, "bordado3d", POSICIONES_BORDADO3D_POR_OMISION),
+        };
+      } catch (e) {
+        if (e instanceof ErrorDeParametro) return Promise.resolve(malo(e));
+        throw e;
+      }
+      const clave = `posiciones-${Object.values(v).join("-")}`;
+      return servir(clave, TTL.catalogo, true, PosicionesDelErp, async () =>
+        adaptarPosiciones(await op.ejecutor.ejecutar("Spu_RegionesPrendaPosic_Sel", v)),
+      );
     },
 
     async reglasMangas(skuCrudo: string): Promise<Salida> {

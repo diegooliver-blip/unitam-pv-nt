@@ -52,6 +52,15 @@ export class EjecutorSimulado implements Ejecutor {
           : t,
       );
     }
+    if (sp === "Spu_VistasClase_Lkp") {
+      const clase = String(valores["pClase"]).toUpperCase();
+      const id = valores["pIdTipoPrenda"];
+      return [
+        (rs[0] ?? []).filter(
+          (f) => String(f["Id_Clase"]).trim().toUpperCase() === clase && f["Id_TipoPrenda"] === id,
+        ),
+      ];
+    }
     return rs;
   }
 }

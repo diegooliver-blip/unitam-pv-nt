@@ -1,0 +1,21 @@
+{
+  "_aviso": "RECORTE de una respuesta REAL del ERP (2026-10-05), pocas filas de la camisa tipo 13 (PT_CAMISA), sin datos personales. Columnas tal como las devuelve el SP (docs/erp/mapa-erp.md R10).",
+  "recordsets": [
+    [
+      {
+        "Id_VistaTipoPrenda": 24,
+        "Id_Clase": "PT_CAMISA",
+        "Descripcion": "Vista Frente",
+        "NombreArchivoVista": "vista_frente_camisa",
+        "Id_TipoPrenda": 13
+      },
+      {
+        "Id_VistaTipoPrenda": 25,
+        "Id_Clase": "PT_CAMISA",
+        "Descripcion": "Vista Espalda",
+        "NombreArchivoVista": "vista_espalda_camisa",
+        "Id_TipoPrenda": 13
+      }
+    ]
+  ]
+}

@@ -1,0 +1,37 @@
+{
+  "_aviso": "RECORTE de una respuesta REAL del ERP (2026-10-05), pocas filas de la camisa tipo 13 (PT_CAMISA), sin datos personales. Columnas tal como las devuelve el SP (docs/erp/mapa-erp.md R10).",
+  "recordsets": [
+    [
+      {
+        "Id_TipoPrenda": 13,
+        "Descripcion": "Casual",
+        "Id_Clase": "PT_CAMISA",
+        "SKU": "CACSMC0A22"
+      },
+      {
+        "Id_TipoPrenda": 13,
+        "Descripcion": "Casual",
+        "Id_Clase": "PT_CAMISA",
+        "SKU": "CACSMC0A29"
+      },
+      {
+        "Id_TipoPrenda": 13,
+        "Descripcion": "Casual",
+        "Id_Clase": "PT_CAMISA",
+        "SKU": "CACSML0A20"
+      },
+      {
+        "Id_TipoPrenda": 7,
+        "Descripcion": "Polo Caballero",
+        "Id_Clase": "PT_PLAYERA",
+        "SKU": "PLCGTPMA44"
+      },
+      {
+        "Id_TipoPrenda": 5,
+        "Descripcion": "Polo Dama",
+        "Id_Clase": "PT_PLAYERA",
+        "SKU": "PLCGTPMA44"
+      }
+    ]
+  ]
+}
