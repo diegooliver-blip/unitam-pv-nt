@@ -127,6 +127,9 @@ export type Prenda = {
   /** v42 · Modelo que solo existe en el ERP vivo (`catalogo-vivo.ts`): sin
    *  foto, sin Lista OFICIAL; tallas, existencias y precio llegan en la ficha. */
   delErp?: boolean;
+  /** El ERP lo marca descontinuado y solo se ve con «Incluir descontinuados»
+   *  (EditorPedido.cs:183). Se pide hasta la existencia (TallaPropertyDescriptor.cs:88). */
+  descontinuado?: boolean;
 };
 
 /* Los 261 modelos de 13 caracteres (modelo + color) que tienen fotografía real

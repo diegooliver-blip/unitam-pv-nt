@@ -36,6 +36,12 @@ import { estadoDeCapturaDeTalla } from "@/lib/erp/estado-de-talla";
 import { estadoDeTalla, type EstadoDeTalla } from "@/lib/erp/contrato-bridge";
 import { catalogoVivo, filasDeExistencia, precioDifiere } from "@/lib/erp/catalogo-vivo";
 import { nombresVivos } from "@/lib/erp/familias-del-erp";
+import {
+  chipsDeRestriccion,
+  GENEROS,
+  pasaGenero,
+  type Genero,
+} from "@/lib/erp/restricciones-catalogo";
 import { descripcionBreve, nombreDeFamilia } from "@/lib/descripcion-breve";
 import { useCarretes } from "./useCarretes";
 import {
@@ -73,6 +79,10 @@ export function Paso2Prendas({
   const { encabezado, partidas, agregarPartida } = usePedido();
   const [q, setQ] = useState("");
   const [clase, setClase] = useState("Todas");
+  /* Los dos filtros del NT junto a la familia (EditorPedido.cs:183-230):
+   * género y «Incluir descontinuados», apagada por omisión. */
+  const [genero, setGenero] = useState<Genero | "Todos">("Todos");
+  const [conDescontinuados, setConDescontinuados] = useState(false);
   const { ref: carretesRef, centrar: centrarChip } = useCarretes();
   const [pagina, setPagina] = useState(0);
   const [abierto, setAbierto] = useState<Prenda | null>(null);
@@ -83,7 +93,10 @@ export function Paso2Prendas({
   /* v41 · 7-E. Con `/erp/productos` vivo, los descontinuados del ERP salen
    * del catálogo y del buscador (`catalogo-vivo.ts`); sin ERP, PRENDAS tal cual. */
   const productosErp = useProductosDelErp().r?.datos ?? null;
-  const catalogo = useMemo(() => catalogoVivo(PRENDAS, productosErp), [productosErp]);
+  const catalogo = useMemo(
+    () => catalogoVivo(PRENDAS, productosErp, undefined, undefined, conDescontinuados),
+    [productosErp, conDescontinuados],
+  );
   /* Las familias se cuentan sobre el catálogo VIVO: con el ERP, sus modelos
    * entran a su clase real (`ITMCLSCD`) y el chip los encuentra. */
   const clases = useMemo(
@@ -96,6 +109,7 @@ export function Paso2Prendas({
     return catalogo
       .filter((m) => {
         if (clase !== "Todas" && m.clase !== clase) return false;
+        if (!pasaGenero(m, genero)) return false;
         /* Lo que la lista del pedido no cotiza no se ofrece. Pero la prenda que
          * la Lista de Precios OFICIAL no cotiza en NINGUNA lista sí se muestra:
          * tiene foto real y existe en el almacén, y esconderla haría creer que
@@ -122,9 +136,9 @@ export function Paso2Prendas({
         (x, y) =>
           (y.cotizable ? 1 : 0) - (x.cotizable ? 1 : 0) || (y.foto ? 1 : 0) - (x.foto ? 1 : 0),
       );
-  }, [consulta.texto, clase, lista, catalogo]);
+  }, [consulta.texto, clase, genero, lista, catalogo]);
 
-  useEffect(() => setPagina(0), [q, clase, lista]);
+  useEffect(() => setPagina(0), [q, clase, genero, conDescontinuados, lista]);
 
   /* Resultado unico se abre solo, como en el ERP: un toque menos, y en mostrador
    * los toques se cuentan. Solo con busqueda escrita, para no abrir una ficha
@@ -269,6 +283,35 @@ export function Paso2Prendas({
             </button>
           ))}
         </div>
+        <div
+          role="group"
+          aria-label="Género y descontinuados"
+          className="mt-1 flex flex-wrap gap-2"
+        >
+          {(["Todos", ...GENEROS] as const).map((g) => (
+            <button
+              key={g}
+              type="button"
+              aria-pressed={genero === g}
+              onClick={() => setGenero(g)}
+              className="tela-chip"
+              data-testid="filtro-genero"
+            >
+              {g}
+            </button>
+          ))}
+          {productosErp && (
+            <button
+              type="button"
+              aria-pressed={conDescontinuados}
+              onClick={() => setConDescontinuados((v) => !v)}
+              className="tela-chip ml-auto"
+              data-testid="incluir-descontinuados"
+            >
+              Incluir descontinuados
+            </button>
+          )}
+        </div>
       </div>
 
       <div ref={rejillaRef} className="mt-2 min-w-0">
@@ -348,11 +391,6 @@ export function Paso2Prendas({
                             </span>
                           </span>
                         )}
-                        {!m.cotizable && (
-                          <span className="absolute top-2 left-2 rounded bg-warning px-2 py-1 text-[10px] font-medium text-warning-foreground">
-                            Sin precio
-                          </span>
-                        )}
                         {agotada && m.cotizable && (
                           <span className="absolute top-2 left-2 rounded bg-warning px-2 py-1 text-[10px] font-medium text-warning-foreground">
                             Agotado en tienda y almacén
@@ -360,22 +398,34 @@ export function Paso2Prendas({
                         )}
                       </span>
                       <span className="prendas-tarjeta__info">
-                        <span className="prendas-familia" data-testid="familia-prenda">
-                          Familia · {nombreDeFamilia(m.clase)}
-                        </span>
                         <span className="prendas-tarjeta__nombre">{m.descripcion}</span>
+                        <span className="prendas-familia" data-testid="familia-prenda">
+                          {m.color || "Color sin registrar"} · {nombreDeFamilia(m.clase)}
+                        </span>
+                        {chipsDeRestriccion(m).length > 0 && (
+                          <span className="flex flex-wrap gap-1" data-testid="chips-restriccion">
+                            {chipsDeRestriccion(m).map((c) => (
+                              <span
+                                key={c.texto}
+                                className={`rounded px-1.5 py-0.5 text-[10px] font-medium ${
+                                  c.tono === "aviso"
+                                    ? "bg-warning text-warning-foreground"
+                                    : "border border-[var(--tela-borde)] text-[var(--tela-texto-2)]"
+                                }`}
+                              >
+                                {c.texto}
+                              </span>
+                            ))}
+                          </span>
+                        )}
                         <span className="prendas-tarjeta__precio">
-                          {!m.cotizable ? (
-                            <span className="text-warning-foreground">Sin precio confirmado</span>
-                          ) : rango ? (
-                            rango.max > rango.min ? (
-                              `desde ${formatoMXN(rango.min)}`
-                            ) : (
-                              formatoMXN(rango.min)
-                            )
-                          ) : (
-                            "sin precio en esta lista"
-                          )}
+                          {!m.cotizable
+                            ? null
+                            : rango
+                              ? rango.max > rango.min
+                                ? `desde ${formatoMXN(rango.min)}`
+                                : formatoMXN(rango.min)
+                              : "sin precio en esta lista"}
                         </span>
                       </span>
                     </button>
