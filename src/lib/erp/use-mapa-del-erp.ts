@@ -18,6 +18,7 @@ import {
 } from "./posiciones-del-erp";
 import type { PosicionDelMapa } from "@/lib/mapa-de-posiciones";
 import {
+  avisoDeRegionesSinVista,
   LOGO_POR_OMISION,
   medidasDeLaPrenda,
   parametrosDePosiciones,
@@ -49,6 +50,9 @@ export function useMapaDelErp(
   filas: PosicionDelMapa[];
   origen: OrigenDelMapa;
   medidaDe: (clave: string) => MedidaMaximaDelErp | null;
+  /** «Sin vista para: …» · regiones del ERP que la foto no sabe dibujar
+   *  (`avisoDeRegionesSinVista`); `null` si no hay. */
+  sinVista: string | null;
 } {
   const tipo = useTipoPrendaDelErp(sku).r?.datos ?? null;
   const vistas: VistaDelErp[] =
@@ -101,14 +105,15 @@ export function useMapaDelErp(
     for (const v of conDatos) v.datos = { ...v.datos, medidas };
     const medidaDe = (clave: string) => medidaDelErp(medidas, clave, talla);
     if (!conDatos.some((v) => v.datos.regiones.length > 0))
-      return { filas: copia, origen: null, medidaDe };
+      return { filas: copia, origen: null, medidaDe, sinVista: null };
     const origen: OrigenDelMapa = procedencias.some((r) => r.copiaLocal || r.origen === "snapshot")
       ? "copia"
       : procedencias.some((r) => r.origen === "simulado")
         ? "simulado"
         : "vivo";
     const criterio = agregadas ? porMasUsadas(agregadosPorClave(agregadas)) : undefined;
-    return { filas: filasDelErp(copia, conDatos, talla, criterio).filas, origen, medidaDe };
+    const { filas, regionesSinFila } = filasDelErp(copia, conDatos, talla, criterio);
+    return { filas, origen, medidaDe, sinVista: avisoDeRegionesSinVista(regionesSinFila) };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
     copia,
@@ -116,6 +121,8 @@ export function useMapaDelErp(
     agregadas,
     tipo?.idTipoPrenda,
     logo.girado,
+    logo.idTipoLogo,
+    logo.es3D,
     r0,
     r1,
     r2,

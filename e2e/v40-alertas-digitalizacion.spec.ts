@@ -27,7 +27,8 @@ test("cambiar la técnica de un logotipo avisa la digitalización y revertirla l
   await expect(page.getByRole("heading", { name: /personaliza el bordado/i })).toBeVisible();
 
   const pastilla = page.getByTestId("pastilla-digitalizaciones");
-  await expect(pastilla).toHaveAttribute("data-cuantas", "0");
+  /* En cero la pastilla no se pinta (auditoría UX #9). */
+  await expect(pastilla).toHaveCount(0);
 
   await page.getByTestId("parte-Pecho-izquierdo").click();
   await page.getByTestId("continuar-posiciones").click();
@@ -42,7 +43,8 @@ test("cambiar la técnica de un logotipo avisa la digitalización y revertirla l
   await primero.click();
 
   await expect(page.getByTestId("aviso-digitalizacion")).toHaveCount(0);
-  await expect(pastilla).toHaveAttribute("data-cuantas", "0");
+  /* En cero la pastilla no se pinta (auditoría UX #9). */
+  await expect(pastilla).toHaveCount(0);
   /* La pestaña de la posición enseña la clave. */
   const pestana = page.getByRole("button", { name: "Editar Pecho izquierdo" });
   await expect(pestana.getByTestId("clave-de-logo")).toHaveText(clave);
@@ -80,6 +82,7 @@ test("cambiar la técnica de un logotipo avisa la digitalización y revertirla l
   /* Regresar a la técnica original retira el cargo. */
   await tecnicas.getByRole("button", { name: original, exact: true }).click();
   await expect(page.getByTestId("aviso-digitalizacion")).toHaveCount(0);
-  await expect(pastilla).toHaveAttribute("data-cuantas", "0");
+  /* En cero la pastilla no se pinta (auditoría UX #9). */
+  await expect(pastilla).toHaveCount(0);
   await expect(pestana.getByTestId("punto-de-cargo")).toHaveCount(0);
 });

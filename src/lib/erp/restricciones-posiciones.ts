@@ -126,3 +126,33 @@ export function avisoDeRegionesSinVista(regionesSinFila: readonly string[]): str
   if (unicas.length === 0) return null;
   return `Sin vista para: ${unicas.join(", ")}`;
 }
+
+/** La técnica del pedido (`Eleccion.tipo`, los nombres de la Lista de
+ *  Precios OFICIAL) → `IdTipoLogotipo` de `pvuCatTipoLogotipo`. Una técnica
+ *  que no se reconoce cae en bordado (el caso del mostrador). */
+export function idTipoLogoDeTecnica(tipo: string | null | undefined): number {
+  const t = (tipo ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").trim().toLowerCase();
+  if (t.includes("aplicacion")) return TIPO_LOGO.bordadoConAplicacion;
+  if (t.includes("dry")) return TIPO_LOGO.bordadoDryAction;
+  if (t.startsWith("impreso")) return TIPO_LOGO.impreso;
+  if (t.startsWith("vinil")) return TIPO_LOGO.vinil;
+  if (t.startsWith("parche")) return TIPO_LOGO.parche;
+  if (t.startsWith("gorra")) return TIPO_LOGO.gorra;
+  return TIPO_LOGO.bordado;
+}
+
+/** El `LogoDelPedido` de UNA elección: la técnica que eligió la colaboradora
+ *  y, si el logotipo es uno del cliente en el ERP, su tipo, su «3D» (en
+ *  `DescripcionTamanio`) y su giro (UscImagenPrendaPosicion.cs:125-131 y
+ *  255-276). Sin elección, `LOGO_POR_OMISION`. */
+export function logoDelPedidoDe(
+  tipo: string | null | undefined,
+  delErp?: { idTipoLogo: number; descripcionTamano: string; girado: boolean } | null,
+): LogoDelPedido {
+  if (!tipo && !delErp) return LOGO_POR_OMISION;
+  return {
+    idTipoLogo: delErp && delErp.idTipoLogo > 0 ? delErp.idTipoLogo : idTipoLogoDeTecnica(tipo),
+    es3D: Boolean(delErp && /3D/i.test(delErp.descripcionTamano)),
+    girado: Boolean(delErp?.girado),
+  };
+}

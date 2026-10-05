@@ -136,6 +136,9 @@ export function PastillaDigitalizaciones() {
   const skuDe = (partida: string) =>
     partidas.find((p) => p.id === partida)?.renglones.find((r) => r.cantidad > 0)?.sku;
 
+  /* Auditoría UX #9: en cero no dice nada. Aparece con la primera
+   * digitalización (cobrada o por confirmar). */
+  if (cargos.length === 0) return null;
   return (
     <div ref={caja} className="pastilla-digitalizaciones">
       <button

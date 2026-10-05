@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { anchoParaTextoCm, textoCabe } from "@/lib/restricciones-logotipo";
 import { Maximize2, Search, X } from "lucide-react";
 import { formatoMXN, type Lista } from "@/lib/precios";
 import { FUENTES_TEXTO, AVISA_PASANDO_CARACTERES, enMostrador } from "@/lib/bordado";
@@ -53,11 +54,15 @@ export function Texto({
   pos,
   lista,
   onCambiar,
+  medidaDelErp,
 }: {
   el: Eleccion;
   pos: PosicionPrevia;
   lista: Lista;
   onCambiar: (t: Eleccion["texto"]) => void;
+  /** Ancho/diámetro de la posición en la talla, del ERP. `undefined` = sin
+   *  ERP (no se compara); `{null, null}` = el ERP no la tiene y el SP usa 13 cm. */
+  medidaDelErp?: { ancho: number | null; diametro: number | null } | undefined;
 }) {
   const t = el.texto;
   const [buscaHilo, setBuscaHilo] = useState("");
@@ -71,6 +76,13 @@ export function Texto({
   });
   const cabe = altoQueEntra(renglones, t.altoLetraCm, pos.maxCm ?? 0, t.tipoLetra ?? "");
   const noCabe = pos.maxCm != null && cabe < t.altoLetraCm;
+  /* LA REGLA VIVA DEL ERP (Usp_ObtieneCaracteresTextosPrendas): no cuenta
+   * caracteres, compara el largo contra el ancho de la posición. Los espacios
+   * imaginarios ya van estimados dentro de `medirTexto`, por eso el 0. */
+  const cabeEnElErp =
+    medidaDelErp === undefined || renglones.length === 0
+      ? true
+      : textoCabe(revision.medida.anchoCm * 10, 0, medidaDelErp);
 
   const cuantos = cuantosTextosDe(pos.descripcion);
   const articulo = articuloDeTexto(cuantos);
@@ -174,6 +186,17 @@ export function Texto({
               · en {enMostrador(pos.nombre).toLowerCase()} caben {pos.maxCm} cm
             </span>
           )}
+        </p>
+      )}
+
+      {!cabeEnElErp && medidaDelErp && (
+        <p
+          role="status"
+          data-testid="texto-no-cabe-erp"
+          className="mt-1.5 text-[11px] leading-snug font-semibold text-warning-foreground"
+        >
+          No cabe: mide {revision.medida.anchoCm.toFixed(1)} cm y el ERP admite{" "}
+          {anchoParaTextoCm(medidaDelErp)} cm de ancho aquí.
         </p>
       )}
 

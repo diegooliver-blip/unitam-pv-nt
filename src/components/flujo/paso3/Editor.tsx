@@ -12,6 +12,9 @@ import {
 } from "lucide-react";
 import { posicionesDeLaPrenda } from "@/lib/posiciones-de-la-prenda";
 import { useMapaDelErp } from "@/lib/erp/use-mapa-del-erp";
+import { useLogotiposDelCliente } from "@/lib/erp/bridge-cliente";
+import { logoDelPedidoDe, yaOcupada } from "@/lib/erp/restricciones-posiciones";
+import { avisoDeLogoExistente, ordenarLogosDelCliente } from "@/lib/restricciones-logotipo";
 import {
   ladoMayorCm as maxCmDeLaMedida,
   POSICIONES_A_LA_VISTA,
@@ -94,6 +97,9 @@ import { cargoEnLaPosicion } from "@/lib/digitalizacion";
 /** Cuánto se acerca la prenda a una parte chica (cuello). */
 const LENTE = 2.1;
 
+/** UscLogotipoEdit.cs:844 · «Ya existe un elemento en la posición …». */
+const MOTIVO_OCUPADA = "Ya hay un bordado en esta posición de la prenda: el ERP no la repite.";
+
 /* «¿EN CUÁL VAS A BORDAR?» SE FUE (v39, 6-B). Era el paso 1 de esta
  * entrevista: tarjetas de prenda con «Bordar en esta» debajo, mientras arriba
  * ya decía en cuál se estaba bordando. Preguntaba dos veces lo mismo, y la
@@ -120,7 +126,27 @@ export function Editor({ partida }: { partida: Partida }) {
   /* CON EL BRIDGE DEL ERP (v42), las partes y sus posiciones exactas salen
    * del ERP en vivo (`use-mapa-del-erp.ts`); sin bridge, la copia de siempre.
    * El encuadre en la foto es SIEMPRE el calibrado de `mapa-de-posiciones.ts`. */
-  const delErp = useMapaDelErp(sku, copiaDelMapa, renglon?.talla);
+  /* LOS LOGOTIPOS DEL CLIENTE EN EL ERP (spu_pvCatLogotipos_Grd): se ofrecen
+   * primero en «¿Qué va?» y deciden tipo / 3D / giro de los SP de abajo. */
+  const logosDelCliente = useLogotiposDelCliente(encabezado.cliente || null).r?.datos ?? null;
+  const logosOrdenados = useMemo(
+    () => (logosDelCliente ? ordenarLogosDelCliente(logosDelCliente) : []),
+    [logosDelCliente],
+  );
+  /* EL LOGO REAL DEL PEDIDO PARA LOS SP (restricciones-posiciones.ts): la
+   * elección que ya lleva logotipo, o la primera; su técnica, y si es un logo
+   * del cliente en el ERP, su tipo, su «3D» y su giro. Sin elección, el
+   * bordado plano sin girar de siempre. */
+  const eleccionGuia = renglon
+    ? (Object.values(renglon.elecciones).find((e) => e?.logo) ??
+      Object.values(renglon.elecciones)[0])
+    : undefined;
+  const logoDelPedido = useMemo(() => {
+    const clave = eleccionGuia?.logo?.trim();
+    const delErp = clave ? logosDelCliente?.find((l) => l.clave.trim() === clave) : null;
+    return logoDelPedidoDe(eleccionGuia?.tipo, delErp);
+  }, [eleccionGuia?.tipo, eleccionGuia?.logo, logosDelCliente]);
+  const delErp = useMapaDelErp(sku, copiaDelMapa, renglon?.talla, logoDelPedido);
   const mapa = delErp.filas;
 
   const [enfocada, setEnfocada] = useState<string>(
@@ -506,6 +532,30 @@ export function Editor({ partida }: { partida: Partida }) {
 
   if (!renglon) return null;
 
+  /* ¿EL ERP TIENE MEDIDAS PARA ESTA TALLA EN ALGUNA PARTE? Si en ninguna,
+   * no se declara «sin medida» en todas: lo más probable es que la talla se
+   * llame distinto en el ERP o que no haya datos, y apagar la prenda entera
+   * sería peor que el aviso de siempre. */
+  const clavesDe = (p: PosicionDelMapa) =>
+    [p.clave, ...p.especificas.map((x) => x.clave)].filter(Boolean);
+  const hayMedidasEnLaTalla =
+    delErp.origen != null &&
+    Boolean(renglon.talla) &&
+    mapa.some((p) => clavesDe(p).some((c) => delErp.medidaDe(c) != null));
+  /** Por qué una parte APAGADA no se puede encender, o `null`. */
+  const bloqueoDeParte = (p: PosicionDelMapa): { chip: string; motivo: string } | null => {
+    if (hayMedidasEnLaTalla && clavesDe(p).every((c) => delErp.medidaDe(c) == null))
+      return {
+        chip: "sin medida",
+        motivo: `El ERP no tiene la medida de ${p.nombre.toLowerCase()} para la talla ${renglon.talla}. Consulta a Bordados.`,
+      };
+    if (renglon.recorte && posicionEnZonaDeCorte(p.clave))
+      return { chip: "se recorta", motivo: AVISO_CORTE_EN_POSICION };
+    if (p.clave && yaOcupada(Object.keys(renglon.elecciones), p.clave))
+      return { chip: "ya ocupada", motivo: MOTIVO_OCUPADA };
+    return null;
+  };
+
   /** Encender una parte: se crea su elección con la posición de siempre (o la
    *  exacta que se eligió en «+posiciones») y queda enfocada. */
   const activar = (p: PosicionDelMapa, clave = p.clave) => {
@@ -753,10 +803,8 @@ export function Editor({ partida }: { partida: Partida }) {
             >
               <h3 id="titulo-posiciones" className="estudio-pregunta__texto">
                 ¿Dónde va el bordado?
+                <OrigenDelErp origen={delErp.origen} />
               </h3>
-              <p className="estudio-pregunta__ayuda">
-                Enciende cada parte que lleva bordado. Puedes encender varias.
-              </p>
               {/* ── ESTA PRENDA NO TIENE POSICIONES PROPIAS ─────────────────────
                * Va pegado a las partes: es justo al elegir dónde va el bordado
                * cuando importa saber que el máximo no sale de esta prenda. */}
@@ -770,8 +818,6 @@ export function Editor({ partida }: { partida: Partida }) {
                   <span>{cobertura.aviso}</span>
                 </p>
               )}
-              <OrigenDelErp origen={delErp.origen} />
-
               <ul className="estudio-interruptores">
                 {mapa
                   .filter(
@@ -790,6 +836,12 @@ export function Editor({ partida }: { partida: Partida }) {
                     /* LA MANGA DE ESTA TALLA SE RECORTA y esta parte cae en lo que
                      * se corta (`manga-del-renglon.ts`). Se avisa, no se mueve. */
                     const corte = Boolean(renglon.recorte) && posicionEnZonaDeCorte(k ?? p.clave);
+                    /* RESTRICCIONES DEL ERP EN LA FILA (auditoría UX #5): una parte
+                     * apagada que no se puede pedir no se deja encender para avisar
+                     * hasta el cierre. Chip corto en la fila, motivo en el tooltip.
+                     * Una parte YA encendida nunca se bloquea: se tiene que poder
+                     * apagar. */
+                    const bloqueo = on ? null : bloqueoDeParte(p);
                     return (
                       <li
                         key={p.nombre}
@@ -797,17 +849,20 @@ export function Editor({ partida }: { partida: Partida }) {
                         data-encendida={on ? "si" : undefined}
                         data-enfocada={foco ? "si" : undefined}
                         data-desplegada={abierta ? "si" : undefined}
+                        data-bloqueada={bloqueo ? "si" : undefined}
+                        title={bloqueo?.motivo}
                       >
                         <button
                           type="button"
                           role="switch"
                           aria-checked={on}
                           onClick={() => (on ? desactivar(p) : activar(p))}
+                          disabled={Boolean(bloqueo)}
                           /* El gancho de prueba lleva el NOMBRE de mostrador, no la
                            * clave del catálogo. */
                           data-testid={`parte-${p.nombre.replace(/\s+/g, "-")}`}
                           data-puesta={on ? "si" : undefined}
-                          className="estudio-interruptor__fila"
+                          className="estudio-interruptor__fila disabled:cursor-not-allowed disabled:opacity-60"
                         >
                           <span className="estudio-interruptor__texto">
                             <span className="estudio-interruptor__nombre">
@@ -821,13 +876,24 @@ export function Editor({ partida }: { partida: Partida }) {
                               {p.soloImpreso && (
                                 <span className="text-warning-foreground"> · solo impreso</span>
                               )}
-                              {corte && (
+                              {corte && !bloqueo && (
                                 <span
                                   data-testid="posicion-en-corte-de-manga"
                                   className="text-warning-foreground"
                                 >
                                   {" "}
                                   · se recorta
+                                </span>
+                              )}
+                              {bloqueo && (
+                                <span
+                                  data-testid="restriccion-de-parte"
+                                  data-restriccion={bloqueo.chip}
+                                  className="font-semibold text-warning-foreground"
+                                >
+                                  {" "}
+                                  · {bloqueo.chip}
+                                  <span className="sr-only">: {bloqueo.motivo}</span>
                                 </span>
                               )}
                             </span>
@@ -840,7 +906,8 @@ export function Editor({ partida }: { partida: Partida }) {
                          * según el ERP (`pvuPosicionPrenda` de su región), las
                          * cinco más usadas (`POSICIONES_A_LA_VISTA`). El hueco existe siempre (sin salto). */}
                         <span className="estudio-interruptor__accion">
-                          {p.especificas.length > 0 && (
+                          {/* Solo en la parte encendida (auditoría UX #9). */}
+                          {on && p.especificas.length > 0 && (
                             <button
                               type="button"
                               onClick={() => setDesplegada(abierta ? null : p.nombre)}
@@ -854,39 +921,71 @@ export function Editor({ partida }: { partida: Partida }) {
                             </button>
                           )}
                         </span>
-                        {abierta && (
+                        {abierta && on && (
                           <div
                             id={id}
                             role="radiogroup"
                             aria-label={`Posición exacta de ${p.nombre}`}
                             className="estudio-especificas"
                           >
-                            {p.especificas.slice(0, POSICIONES_A_LA_VISTA).map((x, i) => (
-                              <button
-                                key={x.clave}
-                                type="button"
-                                role="radio"
-                                aria-checked={k === x.clave}
-                                onClick={() => elegirEspecifica(p, x.clave)}
-                                data-testid="posicion-especifica"
-                                data-clave={x.clave}
-                                className="press estudio-especifica"
-                              >
-                                <span className="estudio-especifica__punto" aria-hidden />
-                                <span className="min-w-0 flex-1">
-                                  <span className="estudio-especifica__texto">{x.descripcion}</span>
-                                  {i === 0 && x.usos != null && (
-                                    <span className="estudio-especifica__marca">La más usada</span>
-                                  )}
-                                </span>
-                              </button>
-                            ))}
+                            {p.especificas.slice(0, POSICIONES_A_LA_VISTA).map((x, i) => {
+                              /* Una posición no se repite en la misma prenda
+                               * (PedidoItem.cs:1019-1031): la que ya ocupa otra
+                               * parte se ve, atenuada y con su motivo. */
+                              const ocupada =
+                                x.clave !== k &&
+                                yaOcupada(Object.keys(renglon.elecciones), x.clave);
+                              return (
+                                <button
+                                  key={x.clave}
+                                  type="button"
+                                  role="radio"
+                                  aria-checked={k === x.clave}
+                                  onClick={() => elegirEspecifica(p, x.clave)}
+                                  disabled={ocupada}
+                                  title={ocupada ? MOTIVO_OCUPADA : undefined}
+                                  data-testid="posicion-especifica"
+                                  data-clave={x.clave}
+                                  data-ocupada={ocupada ? "si" : undefined}
+                                  className="press estudio-especifica disabled:cursor-not-allowed disabled:opacity-60"
+                                >
+                                  <span className="estudio-especifica__punto" aria-hidden />
+                                  <span className="min-w-0 flex-1">
+                                    <span className="estudio-especifica__texto">
+                                      {x.descripcion}
+                                    </span>
+                                    {ocupada ? (
+                                      <span className="estudio-especifica__marca text-warning-foreground">
+                                        ya ocupada
+                                      </span>
+                                    ) : (
+                                      i === 0 &&
+                                      x.usos != null && (
+                                        <span className="estudio-especifica__marca">
+                                          La más usada
+                                        </span>
+                                      )
+                                    )}
+                                  </span>
+                                </button>
+                              );
+                            })}
                           </div>
                         )}
                       </li>
                     );
                   })}
               </ul>
+              {/* REGIONES DEL ERP QUE LA FOTO NO SABE DIBUJAR: se dicen en una
+               * línea gris en vez de callarlas (restricciones-posiciones.ts). */}
+              {delErp.sinVista && (
+                <p
+                  className="mt-1.5 text-[11px] leading-snug text-muted-foreground"
+                  data-testid="regiones-sin-vista"
+                >
+                  {delErp.sinVista}
+                </p>
+              )}
               {/* LAS PARTES DE TODOS LOS DÍAS, A LA VISTA; LAS DEMÁS, A UN TOQUE.
                * Con las catorce abiertas la lista empujaba «¿qué va?» fuera de la
                * pantalla. Una parte poco usada que ya está encendida se queda a
@@ -1067,6 +1166,54 @@ export function Editor({ partida }: { partida: Partida }) {
                     </button>
                   ))}
                 </div>
+                {/* LOS LOGOTIPOS DEL CLIENTE EN EL ERP, PRIMERO. Ninguno se
+                 * elige solo: tocar uno ES el tap «elegir logo/texto». Su
+                 * estatus es un dato, no un candado (el grid del NT solo excluye
+                 * los cancelados: restricciones-logotipo.ts). */}
+                {el.modo === "imagen" && !el.logo && logosOrdenados.length > 0 && (
+                  <div className="mt-3" data-testid="logos-del-cliente-erp">
+                    <p className="mb-1.5 text-[13px] font-semibold text-muted-foreground">
+                      Logotipos del cliente
+                    </p>
+                    <ul className="grid gap-1.5">
+                      {logosOrdenados.map((l) => {
+                        const dato = avisoDeLogoExistente(l);
+                        return (
+                          <li key={l.clave}>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setEleccion(partida.id, renglon.sku, enfocada, {
+                                  logo: l.clave.trim(),
+                                  logoNombre: l.descripcion.trim(),
+                                  arteDelCliente: false,
+                                })
+                              }
+                              data-testid="logo-del-cliente-erp"
+                              data-clave={l.clave.trim()}
+                              className="press flex w-full min-h-11 items-center gap-2 rounded-xl border border-border bg-card px-3 py-2 text-left"
+                            >
+                              <span className="font-mono text-[11px] font-bold tabular-nums text-primary">
+                                {l.clave.trim()}
+                              </span>
+                              <span className="min-w-0 flex-1 truncate text-xs font-semibold text-foreground">
+                                {l.descripcion.trim()}
+                              </span>
+                              <span className="text-[11px] text-muted-foreground">
+                                {l.descripcionTamano.trim()}
+                              </span>
+                              {dato && (
+                                <span className="text-[11px] font-semibold text-warning-foreground">
+                                  {dato}
+                                </span>
+                              )}
+                            </button>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </div>
+                )}
                 <div className="mt-3">
                   {el.modo === "imagen" ? (
                     <Logo
@@ -1144,6 +1291,11 @@ export function Editor({ partida }: { partida: Partida }) {
                       el={el}
                       pos={pos}
                       lista={lista}
+                      medidaDelErp={
+                        delErp.origen
+                          ? (delErp.medidaDe(enfocada) ?? { ancho: null, diametro: null })
+                          : undefined
+                      }
                       onCambiar={(texto) =>
                         setEleccion(partida.id, renglon.sku, enfocada, { texto })
                       }
