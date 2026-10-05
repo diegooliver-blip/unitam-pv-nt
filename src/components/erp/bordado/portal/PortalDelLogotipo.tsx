@@ -912,13 +912,13 @@ export function PortalDelLogotipo({
                 ? elegida === "recorte-original"
                   ? alternas.recorteOriginal
                   : alternas.pasoDos
-                : vector
-                  ? `data:image/svg+xml;utf8,${encodeURIComponent(vector.svg)}`
-                  : decision === "conservado"
-                    ? (recortes?.conFondo ?? null)
-                    : (recortes?.sinFondo ?? null)
+                : /* EL PRODUCTO ES EL ARTE LIMPIO EN RASTER: el vector no se
+                   * compara ni se imprime como resultado, es sólo un borrador. */
+                  decision === "conservado"
+                  ? (recortes?.conFondo ?? null)
+                  : (recortes?.sinFondo ?? null)
             }
-            rotuloDespues={elegida ? "Sin vectorizar" : vector ? "Ya en vectores" : "Recortado"}
+            rotuloDespues={elegida ? "Sin vectorizar" : "Arte limpio"}
           />
 
           <div className="rounded-2xl border border-border bg-card p-3">

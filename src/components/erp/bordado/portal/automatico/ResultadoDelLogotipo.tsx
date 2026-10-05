@@ -24,12 +24,21 @@ export type HiloDelResultado = { nombre: string; clave: string; hex: string };
 export type PropsResultadoDelLogotipo = {
   /** La foto tal como llegó. */
   recibida: string;
-  /** El logotipo final, sin fondo. `null` si la foto no alcanzó. */
+  /** El logotipo con el fondo quitado. `null` si la foto no alcanzó. Es
+   *  APOYO, no el resultado: quitar el fondo puede comerse blancos internos
+   *  (Burger King pierde el contorno blanco de las letras). */
   recortada: string | null;
+  /** EL RESULTADO: el recorte rectificado CON su fondo, a la resolución del
+   *  original. Sin él (llamadores viejos) se cae al de fondo quitado. */
+  recorte?: string | null;
   /** Vista simulada con puntada. */
   conPuntada: string | null;
-  /** El SVG ofrecible (ya pasó la compuerta). */
+  /** El SVG, SÓLO si la compuerta dijo «fiel». Nunca es el resultado: se
+   *  enseña aparte, plegado, como «Borrador vectorial (opcional)». */
   vectorUrl: string | null;
+  /** El veredicto de la compuerta de fidelidad sobre ESE vector. El borrador
+   *  sólo se enseña con «fiel»; «revisar», «descartado» o sin dato, no. */
+  veredictoDelVector?: string | null;
   etapas: EtapaAutomatica[];
   medidaCm?: { ancho: number; alto: number };
   /** Sin `medidaCm`: POR QUÉ no hay medida (p. ej. la talla no tiene medida
@@ -202,7 +211,13 @@ export function ResultadoDelLogotipo(p: PropsResultadoDelLogotipo) {
   }
 
   const sinVector = p.estado === "sin-vector";
-  const bordado = p.conPuntada ?? p.vectorUrl;
+  /* EL PRODUCTO ES EL ARTE LIMPIO EN RASTER, no el vector: el trazo
+   * automático de una foto sale con escalones y letras rotas (Burger King:
+   * 1 069 nodos, fidelidad 0.867 «revisar») y Diseño lo traza mejor en Wilcom.
+   * Sobre la tela va la puntada (que sale del recorte) o el recorte mismo. */
+  const arte = p.recorte ?? p.recortada;
+  const bordado = p.conPuntada ?? arte;
+  const borrador = p.veredictoDelVector === "fiel" ? p.vectorUrl : null;
   const hechas = p.etapas.filter((e) => e.estado !== "pendiente");
 
   return (
@@ -210,9 +225,8 @@ export function ResultadoDelLogotipo(p: PropsResultadoDelLogotipo) {
       <header>
         <h2 className="br-titulo">¿Así está bien?</h2>
         <p className="br-sub">
-          {sinVector
-            ? "Tu logotipo ya está recortado: va sin fondo y centrado. El trazo final para la máquina lo hace Diseño."
-            : "Tu logotipo quedó listo: lo recortamos, le quitamos el fondo y lo preparamos para bordar."}
+          Tu logotipo quedó listo: lo encontramos en tu foto y lo recortamos derecho. Con este arte
+          Diseño hace el trazo para la máquina.
         </p>
       </header>
 
@@ -227,16 +241,18 @@ export function ResultadoDelLogotipo(p: PropsResultadoDelLogotipo) {
           <ArrowRight size={28} />
         </span>
         <figure className="br-panel">
-          {p.recortada ? (
+          {arte ? (
             <div className="br-marco br-damero">
-              <img src={p.recortada} alt="Tu logotipo sin fondo" />
+              <img src={arte} alt="Tu logotipo recortado" />
             </div>
           ) : (
             <div className="br-marco br-vacio">No quedó un recorte que enseñar.</div>
           )}
           <figcaption className="br-pie-panel">
             Así lo dejamos
-            <span className="br-nota-panel">sin fondo, centrado</span>
+            <span className="br-nota-panel">
+              {p.recorte ? "recortado y derecho" : "sin fondo, revisar los blancos"}
+            </span>
           </figcaption>
         </figure>
         <span className="br-flecha" aria-hidden="true">
@@ -248,7 +264,7 @@ export function ResultadoDelLogotipo(p: PropsResultadoDelLogotipo) {
             <div className="br-marco lt-muestra-tela">
               <img
                 src={bordado}
-                alt={p.conPuntada ? "Así se verá bordado" : "El contorno que va a la máquina"}
+                alt={p.conPuntada ? "Así se verá bordado" : "Tu logotipo sobre la tela"}
               />
             </div>
           ) : (
@@ -260,18 +276,16 @@ export function ResultadoDelLogotipo(p: PropsResultadoDelLogotipo) {
             Así se va a bordar
             <span className="br-nota-panel">
               {p.conPuntada
-                ? sinVector
-                  ? "vista aproximada"
-                  : "vista con puntada"
-                : p.vectorUrl
-                  ? "el contorno, sin puntada"
+                ? "vista aproximada"
+                : arte
+                  ? "sin puntada todavía"
                   : "pendiente de Diseño"}
             </span>
           </figcaption>
         </figure>
       </div>
 
-      {(p.vectorUrl || p.recortada) && (
+      {arte && (
         <button
           type="button"
           className="zx-abrir"
@@ -283,11 +297,7 @@ export function ResultadoDelLogotipo(p: PropsResultadoDelLogotipo) {
         </button>
       )}
       {deCerca && (
-        <ZoomExtremo
-          vectorUrl={p.vectorUrl}
-          raster={p.recortada}
-          onCerrar={() => setDeCerca(false)}
-        />
+        <ZoomExtremo vectorUrl={borrador} raster={arte} onCerrar={() => setDeCerca(false)} />
       )}
 
       {p.reconstruidoPorIA && (
@@ -305,9 +315,24 @@ export function ResultadoDelLogotipo(p: PropsResultadoDelLogotipo) {
           <Info aria-hidden="true" size={20} />
           <span>
             No tienes que hacer nada más. Este logotipo se manda a Diseño marcado como{" "}
-            <b>«sin vectorizar»</b> y allá le hacen el trazo a mano.
+            <b>«sin vectorizar»</b>, con el arte limpio para que lo tracen en su programa.
           </span>
         </p>
+      )}
+
+      {/* El vector, sólo «fiel» y plegado: un borrador que Diseño puede
+       *  ignorar, nunca lo que se enseña como resultado. */}
+      {borrador && (
+        <details className="br-caja lt-plegado" data-testid="borrador-vectorial">
+          <summary className="br-h3 lt-plegado__rotulo">Borrador vectorial (opcional)</summary>
+          <p className="br-sub">
+            Un trazo automático que salió fiel al arte. Es sólo un borrador: Diseño traza a partir
+            del arte limpio.
+          </p>
+          <div className="br-marco br-damero">
+            <img src={borrador} alt="Borrador vectorial del logotipo" />
+          </div>
+        </details>
       )}
 
       <div className="br-abajo">

@@ -345,7 +345,10 @@ export function corridaDelLogotipo(
       : { tipo: "sin-imagen", motivo: "La textura de puntada falló en esta corrida." },
   });
 
-  const despues = l.imagenes.vector ?? l.imagenes.final;
+  /* El «después» es el ARTE LIMPIO en raster, no el vector: el trazo
+   * automático no es el producto (sale con escalones y letras rotas), y el
+   * fondo quitado puede comerse blancos internos: va el recorte con fondo. */
+  const despues = l.imagenes.recorte ?? l.imagenes.final;
   pasos.push({
     id: "comparar",
     corto: "Antes y después",
@@ -354,7 +357,7 @@ export function corridaDelLogotipo(
       tipo: "comparar",
       antes: l.imagenes.recorte,
       despues,
-      rotulo: l.imagenes.vector ? "Ya en vectores" : "Sin vectorizar",
+      rotulo: "Recortado",
     },
   });
 

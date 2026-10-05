@@ -124,8 +124,10 @@ function Banco({ foto, ritmo = "en-vivo", cadaMs = 700, forzarSinVector }: Opcio
       setResultado({
         recibida: foto,
         recortada: r.imagenes.final,
+        recorte: r.imagenes.recorte,
         conPuntada: finales.find((e) => e.id === "bordar")?.imagen ?? null,
         vectorUrl: sinVector || !r.vectorOfrecible ? null : r.svgUrl,
+        veredictoDelVector: r.fidelidad?.veredicto ?? null,
         etapas: finales,
         ...(r.anchoMm && r.altoMm
           ? { medidaCm: { ancho: r.anchoMm / 10, alto: r.altoMm / 10 } }

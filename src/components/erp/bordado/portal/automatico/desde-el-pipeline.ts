@@ -97,8 +97,12 @@ export function resultadoDesdeElPipeline(
   return {
     recibida: logotipo.imagenes.original,
     recortada: logotipo.imagenes.final,
+    /* El resultado es el recorte CON fondo: quitarlo puede comerse blancos. */
+    recorte: logotipo.imagenes.recorte,
     conPuntada: logotipo.imagenes.conPuntada,
     vectorUrl: logotipo.imagenes.vector,
+    /* El borrador vectorial sólo se enseña si la compuerta dijo «fiel». */
+    veredictoDelVector: logotipo.fidelidad?.veredicto ?? null,
     etapas,
     ...(medida ? { medidaCm: medida } : {}),
     ...hilosDelMapa(extra.mapa ?? null),
