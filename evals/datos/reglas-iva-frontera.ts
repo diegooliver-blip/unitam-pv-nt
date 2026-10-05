@@ -7,6 +7,7 @@ import {
   resumenDelReparto,
   tasaEsInferida,
 } from "@/lib/iva-frontera";
+import { tasaIvaDeSucursal } from "@/lib/erp/sucursales-del-erp";
 
 /* Qué sucursal cobra 8 % de IVA · `iva-frontera.ts`.
  *
@@ -61,44 +62,41 @@ comprobar(
   (FRONTERA_DUDOSA["FORTLAUDER"] ?? "").includes("EE. UU."),
 );
 
-console.log("\nMARCAR NO ES CAMBIAR: las tasas salen exactamente igual que antes");
-/* Este modulo no corrige el reparto a proposito. Si algun dia estas dos
- * aserciones fallan, es que alguien decidio cambiar dinero: que sea a sabiendas. */
-comprobar("CABOS sigue cobrando 8 %", ivaDeSucursal("CABOS") === IVA_FRONTERA);
-comprobar("FORTLAUDER sigue cobrando 8 %", ivaDeSucursal("FORTLAUDER") === IVA_FRONTERA);
-comprobar("TIJUANA cobra 8 %", ivaDeSucursal("TIJUANA") === IVA_FRONTERA);
-comprobar("EJERCITO cobra 16 %", ivaDeSucursal("EJERCITO") === IVA_NACIONAL);
+console.log("\nLA TASA SALE DEL ERP (2026-10-05, a sabiendas)");
+/* Antes este bloque congelaba la lista hecha a mano («marcar no es cambiar»).
+ * El 2026-10-05 se cerró el hueco con el ERP: pvcatsucursal.TaxSchid →
+ * UNITA..TX00201.TXDTLPCT (la misma lectura de spu_PedidoPartida_Sel). Cambia
+ * dinero, y se cambió a sabiendas: CABOS y FORTLAUDER pasan de 8 a 16 %
+ * (esquema IVA16VENTAS en el ERP), TJOTAY y TAPACHULA de 16 a 8 %. Matriz:
+ * conocimiento/negocio/restricciones-sucursales.md. */
+comprobar("CABOS cobra 16 % (ERP: IVA16VENTAS)", tasaIvaDeSucursal("CABOS").tasa === IVA_NACIONAL);
+comprobar("FORTLAUDER cobra 16 % (ERP)", tasaIvaDeSucursal("FORTLAUDER").tasa === IVA_NACIONAL);
+comprobar("TIJUANA cobra 8 % (ERP)", tasaIvaDeSucursal("TIJUANA").tasa === IVA_FRONTERA);
+comprobar("TAPACHULA cobra 8 % (ERP)", tasaIvaDeSucursal("TAPACHULA").tasa === IVA_FRONTERA);
+comprobar("EJERCITO cobra 16 % (ERP)", tasaIvaDeSucursal("EJERCITO").tasa === IVA_NACIONAL);
+comprobar("el piloto NORTE cobra 16 % (ERP)", tasaIvaDeSucursal("NORTE").tasa === IVA_NACIONAL);
 comprobar(
-  "y el aviso devuelve la MISMA tasa que ivaDeSucursal, sin excepcion",
-  SUCURSALES_FRONTERA.every((s) => avisoDeTasa(s).tasa === ivaDeSucursal(s)) &&
-    avisoDeTasa("EJERCITO").tasa === ivaDeSucursal("EJERCITO"),
+  "el aviso devuelve la MISMA tasa que el cálculo del servidor, sin excepción",
+  [...SUCURSALES_FRONTERA, "EJERCITO", "CABOS", "NORTE", "COATZA2"].every(
+    (s) => avisoDeTasa(s).tasa === tasaIvaDeSucursal(s).tasa,
+  ),
 );
 
-console.log("\nUna tasa inferida se avisa; una respaldada no molesta");
-const cabos = avisoDeTasa("CABOS");
-comprobar("CABOS avisa", cabos.inferida && cabos.aviso !== null);
-comprobar("y se marca dudosa", cabos.dudosa);
+console.log("\nUna tasa respaldada por el ERP no molesta; sin esquema, se avisa");
+for (const s of ["CABOS", "TIJUANA", "EJERCITO"]) {
+  const a = avisoDeTasa(s);
+  comprobar(`${s}: tasa del ERP, sin aviso`, !a.inferida && a.aviso === null && !a.dudosa);
+}
+const sinEsquema = avisoDeTasa("COATZA2");
 comprobar(
-  "el aviso manda a confirmar con contabilidad",
-  cabos.aviso!.includes("contabilidad"),
-  String(cabos.aviso),
+  "COATZA2 (sin esquema en el ERP) avisa y se marca dudosa",
+  sinEsquema.inferida && sinEsquema.dudosa && sinEsquema.aviso !== null,
 );
-
-const tijuana = avisoDeTasa("TIJUANA");
-comprobar("TIJUANA tambien avisa: toda la lista esta inferida", tijuana.inferida);
-comprobar("pero no se marca dudosa: geograficamente si es frontera", !tijuana.dudosa);
-comprobar(
-  "y su aviso explica que el mapa oficial no llega",
-  tijuana.aviso!.includes("mapa oficial"),
-);
-
-const nacional = avisoDeTasa("EJERCITO");
-comprobar("una sucursal nacional no arrastra aviso", nacional.aviso === null);
-comprobar("ni se marca inferida", !nacional.inferida && !nacional.dudosa);
+comprobar("y cobra 16 % mientras se confirma", sinEsquema.tasa === IVA_NACIONAL);
 
 console.log("\nUna sucursal desconocida cae en 16 %, que es el caso general");
-comprobar("clave inventada cobra 16 %", ivaDeSucursal("NO-EXISTE-ESTA") === IVA_NACIONAL);
-comprobar("y no se marca inferida", !tasaEsInferida("NO-EXISTE-ESTA"));
+comprobar("clave inventada cobra 16 %", tasaIvaDeSucursal("NO-EXISTE-ESTA").tasa === IVA_NACIONAL);
+comprobar("y se avisa: no está en el ERP", avisoDeTasa("NO-EXISTE-ESTA").aviso !== null);
 
 console.log(fallas === 0 ? "\nTodo en orden.\n" : `\n${fallas} falla(s).\n`);
 process.exit(fallas === 0 ? 0 : 1);
