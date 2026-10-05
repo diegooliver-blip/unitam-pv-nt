@@ -7,7 +7,13 @@
         "CUSTNMBR": "PRUEBA0001",
         "txrgnnum": "XAXX010101000",
         "Distribuidor": true,
-        "Mayoreo": false
+        "Mayoreo": false,
+        "slprsnid": "AGENTE01",
+        "pymtrmid": "CONTADO",
+        "hold": 0,
+        "cntcprsn": "CONTACTO DE EJEMPLO",
+        "C_USOCFDI": "G03",
+        "regimen": 601
       }
     ]
   ]

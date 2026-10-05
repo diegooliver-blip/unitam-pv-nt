@@ -1,5 +1,6 @@
 import { listaValida, ID_DE_LISTA_EN_ERP } from "@/lib/precios";
 import { listaInicialDelCliente, listasHabilitadas } from "@/lib/erp/listas-del-cliente";
+import { encabezadoDesdeFicha } from "@/lib/erp/ficha-del-cliente";
 
 /* v41 · Qué listas puede usar cada cliente: el candado de spu_Pedidos_Ins_Upd
  * (partidas :373-380, logos :725-731), aplicado en el selector. */
@@ -49,6 +50,85 @@ comprobar(
   ID_DE_LISTA_EN_ERP["MEDIO MAYOREO"] === "MED MAYORE" &&
     ID_DE_LISTA_EN_ERP.DISTRIBUIDOR === "DISTRIBUID",
 );
+
+/* v42 · lo que faltaba de la regla del NT (spu_ListaPrecio_Lkp.sql:6-13 y
+ * spu_Pedidos_Ins_Upd.sql:184-191). */
+comprobar(
+  "OUTLET: solo APROMOCION y MENUDEO aunque sea distribuidor (ListaPrecio_Lkp:6-7)",
+  listasHabilitadas({ prioridad: 20, sucursal: "OUTLET" }).join() === "MENUDEO,APROMOCION",
+  listasHabilitadas({ prioridad: 20, sucursal: "OUTLET" }).join(),
+);
+comprobar(
+  "CATALOGO: todo cliente es 20 (Ins_Upd:190-191)",
+  listasHabilitadas({ prioridad: 0, sucursal: "CATALOGO" }).includes("DISTRIBUIDOR"),
+);
+const torreonSin = listasHabilitadas({ prioridad: 20, sucursal: "TORREON" });
+comprobar(
+  "TORREON: un 20 sin RFC autorizado baja a 19 (Ins_Upd:184-188)",
+  torreonSin.includes("MAYOREO") && !torreonSin.includes("DISTRIBUIDOR"),
+  torreonSin.join(),
+);
+comprobar(
+  "CTORREON2: un 20 con RFC autorizado conserva DISTRIBUIDOR",
+  listasHabilitadas({
+    prioridad: 20,
+    sucursal: "CTORREON2",
+    distribuidorAutorizado: true,
+  }).includes("DISTRIBUIDOR"),
+);
+comprobar(
+  "NORTE: PLATINO y FL DISTRIBUIDOR no se ofrecen (pvListaPrecioPla sin leer)",
+  !listasHabilitadas({ prioridad: 20, sucursal: "NORTE" }).some(
+    (l) => l === "PLATINO" || l === "FL DISTRIBUIDOR",
+  ),
+);
+comprobar(
+  "la preferida DISTRIBUID de un menudeo cae a MENUDEO",
+  listaInicialDelCliente(
+    "DISTRIBUID",
+    listasHabilitadas({ prioridad: null, sucursal: "NORTE" }),
+  ) === "MENUDEO",
+);
+
+/* La ficha del ERP prellena el encabezado (datos inventados). */
+const base = {
+  clave: "PRUEBA0009",
+  nombre: "CLIENTE INVENTADO",
+  rfc: "XAXX010101000",
+  listaPreferida: "MAYOREO" as const,
+  tipo: "Mayoreo",
+  distribuidor: false,
+  mayoreo: true,
+  prioridad: 19,
+  distribuidorED: false,
+  regimen: "616",
+  usoCfdi: "S01",
+  contacto: null,
+  plazo: "CONTADO",
+  agente: "AG01",
+  hold: false,
+  sucursal: null,
+  correo: "ejemplo@ejemplo.test",
+  telefono: "8330000000",
+  direccion: null,
+};
+const parche = encabezadoDesdeFicha(base, "NORTE");
+comprobar(
+  "ficha: régimen y CFDI con etiqueta del catálogo SAT",
+  parche.regimenFiscal === "616 · Sin obligaciones fiscales" &&
+    parche.usoCfdi === "S01 · Sin efectos fiscales",
+  `${parche.regimenFiscal} / ${parche.usoCfdi}`,
+);
+comprobar(
+  "ficha: mayoreo exacto del _Sel → MAYOREO habilitada y preseleccionada",
+  parche.lista === "MAYOREO" && !parche.listasHabilitadas.includes("DISTRIBUIDOR"),
+);
+const raro = encabezadoDesdeFicha({ ...base, regimen: "999", usoCfdi: null }, "NORTE");
+comprobar(
+  "ficha: clave SAT desconocida no se inventa (queda sin llenar)",
+  raro.regimenFiscal === undefined && raro.usoCfdi === undefined,
+);
+comprobar("ficha: el agente del cliente NO pisa a quien atiende", !("agente" in parche));
 
 console.log(fallas ? `\n${fallas} FALLA(S)` : "\nListas por cliente: todas pasan.");
 process.exit(fallas ? 1 : 0);

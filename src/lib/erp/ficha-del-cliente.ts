@@ -1,0 +1,64 @@
+import { etiqueta, REGIMENES, USOS_CFDI } from "@/lib/sat";
+import type { FichaClienteDelErp } from "@/lib/erp/contrato-bridge";
+import { listaInicialDelCliente, listasHabilitadas } from "@/lib/erp/listas-del-cliente";
+import type { Lista } from "@/lib/precios";
+
+/* LA FICHA DEL ERP PRELLENA EL ENCABEZADO (v42).
+ *
+ * Al elegir un cliente del ERP, `GET /erp/cliente/:clave` trae lo que el NT
+ * lee con `BuscadorClientesRepository.cs:63-94` (_Lkp) y `:106-…` (_Sel). Esta
+ * función pura decide qué campos del encabezado llena y con qué:
+ *  · régimen y uso CFDI solo si la clave está en el catálogo SAT de la
+ *    plataforma (`sat.ts`); una clave desconocida no se inventa ni se fuerza:
+ *    queda vacía para que la colaboradora la capture.
+ *  · listas habilitadas con la prioridad EXACTA del `_Sel` (Distribuidor ⇔ 20,
+ *    Mayoreo ⇔ 19, `spu_pvuClientes_Sel.sql:21-22`).
+ *  · teléfono/correo/plazo solo si vienen; nunca se borra lo capturado. El
+ *    agente NO: el NT solo lo toma del cliente si no hay uno (`UscPedidosEdit.cs:1433-1436`)
+ *    y aquí el agente es quien atiende, ya elegido.
+ */
+
+export type ParcheDeEncabezado = {
+  rfc?: string;
+  regimenFiscal?: string;
+  usoCfdi?: string;
+  telefono?: string;
+  correo?: string;
+  condicionPago?: string;
+  lista: Lista;
+  listasHabilitadas: Lista[];
+  prioridad: number | null;
+};
+
+const regimenSat = (clave: string | null) => {
+  const r = clave ? REGIMENES.find((x) => x.clave === clave.trim()) : undefined;
+  return r ? etiqueta(r) : undefined;
+};
+const usoSat = (clave: string | null) => {
+  const u = clave ? USOS_CFDI.find((x) => x.clave === clave.trim().toUpperCase()) : undefined;
+  return u ? etiqueta(u) : undefined;
+};
+
+export function encabezadoDesdeFicha(f: FichaClienteDelErp, sucursal: string): ParcheDeEncabezado {
+  const habilitadas = listasHabilitadas({
+    prioridad: f.prioridad,
+    sucursal,
+    // El bridge consulta el _Lkp como NORTE: ahí `Distribuidor` = CUSTPRIORITY 20.
+    distribuidorAutorizado: f.distribuidor,
+  });
+  const p: ParcheDeEncabezado = {
+    lista: listaInicialDelCliente(f.listaPreferida, habilitadas),
+    listasHabilitadas: habilitadas,
+    prioridad: f.prioridad,
+  };
+  if (f.rfc) p.rfc = f.rfc;
+  const reg = regimenSat(f.regimen);
+  if (reg) p.regimenFiscal = reg;
+  const uso = usoSat(f.usoCfdi);
+  if (uso) p.usoCfdi = uso;
+  const tel = f.telefono?.replace(/\D/g, "");
+  if (tel && tel.length === 10) p.telefono = tel;
+  if (f.correo) p.correo = f.correo;
+  if (f.plazo) p.condicionPago = f.plazo;
+  return p;
+}

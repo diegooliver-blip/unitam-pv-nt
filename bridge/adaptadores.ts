@@ -3,6 +3,7 @@ import { SUCURSALES_DEL_PILOTO } from "@/lib/erp/hardcodes";
 import type {
   ArticuloDelErp,
   ClienteDelErp,
+  FichaClienteDelErp,
   MedidaDelErp,
   PosicionDelErp,
   PosicionesDelErp,
@@ -83,6 +84,46 @@ export function adaptarClienteSel(f: Fila): ClienteDelErp {
     prioridad: distribuidor ? 20 : mayoreo ? 19 : null,
     listaPreferida: null,
     tipo: distribuidor ? "Distribuidor" : mayoreo ? "Mayoreo" : "Menudeo",
+  };
+}
+
+/* Ficha · spu_pvuClientes_Sel (11 columnas, verificado en vivo 2026-10-05:
+ * CUSTNAME, CUSTNMBR, txrgnnum, slprsnid, pymtrmid, hold, cntcprsn,
+ * C_USOCFDI, regimen, Distribuidor, Mayoreo) + la fila del _Lkp con la misma
+ * CUSTNMBR (ListaPrecio, ADDRESS1-3, CITY, STATE, ZIP, Correo1, PHONE1,
+ * DistribuidorED, Sucursal). En el _Sel las banderas son igualdad exacta
+ * (:21-22): Distribuidor ⇔ CUSTPRIORITY 20, Mayoreo ⇔ 19. Sin ninguna, la
+ * prioridad no es 19 ni 20 (su valor exacto no viene → null). */
+export function adaptarFichaCliente(sel: Fila, lkp: Fila | null): FichaClienteDelErp {
+  const base = adaptarClienteSel(sel);
+  const lista = lkp ? textoONulo(lkp["ListaPrecio"]) : null;
+  const regimen = numero(sel["regimen"]);
+  const dir = lkp
+    ? {
+        linea1: texto(lkp["ADDRESS1"]),
+        linea2: texto(lkp["ADDRESS2"]),
+        colonia: texto(lkp["ADDRESS3"]),
+        ciudad: texto(lkp["CITY"]),
+        estado: texto(lkp["STATE"]),
+        codigoPostal: texto(lkp["ZIP"]),
+      }
+    : null;
+  return {
+    ...base,
+    listaPreferida: lista ? listaValida(lista) : null,
+    distribuidor: bandera(sel["Distribuidor"]),
+    mayoreo: bandera(sel["Mayoreo"]),
+    distribuidorED: lkp ? bandera(lkp["DistribuidorED"]) : null,
+    regimen: regimen ? String(regimen) : null,
+    usoCfdi: textoONulo(sel["C_USOCFDI"]),
+    contacto: textoONulo(sel["cntcprsn"]),
+    plazo: textoONulo(sel["pymtrmid"]),
+    agente: textoONulo(sel["slprsnid"]),
+    hold: bandera(sel["hold"]),
+    sucursal: lkp ? textoONulo(lkp["Sucursal"]) : null,
+    correo: lkp ? textoONulo(lkp["Correo1"]) : null,
+    telefono: lkp ? textoONulo(lkp["PHONE1"]) : null,
+    direccion: dir && Object.values(dir).some(Boolean) ? dir : null,
   };
 }
 

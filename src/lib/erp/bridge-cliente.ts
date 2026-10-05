@@ -4,6 +4,7 @@ import {
   estadoDeTalla,
   ArticuloDelErp,
   ClienteDelErp,
+  FichaClienteDelErp,
   PosicionesDelErp,
   ProductoDelErp,
   SaludDelErp,
@@ -109,6 +110,9 @@ function almacenPorOmision(): Almacen | null {
   }
 }
 
+/** `/erp/clientes` y `/erp/cliente/:clave` nunca se copian a la tablet. */
+const esDeClientes = (ruta: string) => ruta.startsWith("/erp/cliente");
+
 export function crearClienteDelBridge(op: OpcionesDelCliente = {}) {
   const base = (op.base ?? "").trim().replace(/\/+$/, "");
   const activo = base !== "";
@@ -123,6 +127,7 @@ export function crearClienteDelBridge(op: OpcionesDelCliente = {}) {
   };
 
   function leerCopia<T extends z.ZodTypeAny>(ruta: string, forma: T): DelErp<z.infer<T>> | null {
+    if (esDeClientes(ruta)) return null;
     try {
       const raw = almacen?.getItem(PREFIJO_COPIA + ruta);
       if (!raw) return null;
@@ -136,6 +141,8 @@ export function crearClienteDelBridge(op: OpcionesDelCliente = {}) {
   }
 
   function guardarCopia(ruta: string, valor: unknown): void {
+    /* Clientes (búsqueda y ficha): datos personales, solo en tránsito. */
+    if (esDeClientes(ruta)) return;
     try {
       almacen?.setItem(PREFIJO_COPIA + ruta, JSON.stringify(valor));
     } catch {
@@ -195,6 +202,9 @@ export function crearClienteDelBridge(op: OpcionesDelCliente = {}) {
     salud: () => pedir("/erp/health", SaludDelErp),
     clientes: (q: string) =>
       pedir(`/erp/clientes?q=${encodeURIComponent(q.trim())}`, z.array(ClienteDelErp)),
+    /** Ficha del cliente elegido (`_Sel` + su fila del `_Lkp`). */
+    cliente: (clave: string) =>
+      pedir(`/erp/cliente/${encodeURIComponent(clave.trim())}`, FichaClienteDelErp),
     articulo: (sku: string) =>
       pedir(`/erp/articulo/${encodeURIComponent(sku.trim().toUpperCase())}`, ArticuloDelErp),
     productos: () => pedir("/erp/productos", z.array(ProductoDelErp)),

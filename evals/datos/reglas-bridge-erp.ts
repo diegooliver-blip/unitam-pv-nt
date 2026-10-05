@@ -278,6 +278,32 @@ try {
     c.status === 200 && cs.length === 1 && cs[0]?.listaPreferida === "DISTRIBUIDOR",
     JSON.stringify(cs),
   );
+  const f = await get("/erp/cliente/prueba0001");
+  const fd = f.json.datos as {
+    prioridad: number;
+    listaPreferida: string;
+    regimen: string;
+    usoCfdi: string;
+    distribuidorED: boolean;
+    hold: boolean;
+    direccion: { codigoPostal: string } | null;
+  };
+  comprobar(
+    "GET /erp/cliente/:clave: _Sel (prioridad, fiscal) + fila del _Lkp (lista, dirección)",
+    f.status === 200 &&
+      fd.prioridad === 20 &&
+      fd.listaPreferida === "DISTRIBUIDOR" &&
+      fd.regimen === "601" &&
+      fd.usoCfdi === "G03" &&
+      fd.distribuidorED === true &&
+      fd.hold === false &&
+      fd.direccion?.codigoPostal === "89000",
+    JSON.stringify(fd),
+  );
+  comprobar(
+    "GET /erp/cliente/:clave inexistente → 404",
+    (await get("/erp/cliente/NOEXISTE")).status === 404,
+  );
   const s = await get("/erp/sucursales");
   comprobar(
     "GET /erp/sucursales: NORTE y PRUEBAS, sin PassOrig",

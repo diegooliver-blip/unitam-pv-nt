@@ -48,6 +48,46 @@ export const ClienteDelErp = z.object({
 });
 export type ClienteDelErp = z.infer<typeof ClienteDelErp>;
 
+/** GET /erp/cliente/:clave · la ficha del cliente elegido. Sale de
+ *  `spu_pvuClientes_Sel` (banderas exactas, régimen, uso CFDI, hold) más la
+ *  fila de `spu_pvuClientes_Lkp` con esa misma clave (lista preferida,
+ *  dirección, correo, teléfono, DistribuidorED, sucursal): el `_Sel` real trae
+ *  solo 11 columnas (verificado en vivo, 2026-10-05). Datos personales: solo en
+ *  tránsito, nunca en snapshot. */
+export const FichaClienteDelErp = ClienteDelErp.extend({
+  /** `Sel.Distribuidor` (CUSTPRIORITY = 20) y `Sel.Mayoreo` (= 19 exacto). */
+  distribuidor: z.boolean(),
+  mayoreo: z.boolean(),
+  /** `Lkp.DistribuidorED`: tiene alta en `pvDistribuidor` (bloquea Envío Directo). */
+  distribuidorED: z.boolean().nullable(),
+  /** `regimen` (pvcatclientes, 0 = sin capturar → null). Clave SAT. */
+  regimen: z.string().nullable(),
+  /** `C_USOCFDI` (pvcatclientes.pagina). Clave SAT. */
+  usoCfdi: z.string().nullable(),
+  contacto: z.string().nullable(),
+  /** `pymtrmid`: plazo / condición de pago de GP. */
+  plazo: z.string().nullable(),
+  /** `slprsnid`: agente del cliente. */
+  agente: z.string().nullable(),
+  /** `hold`: crédito retenido. El `_Lkp` no lista clientes en hold. */
+  hold: z.boolean(),
+  /** `Lkp.Sucursal` (SALSTERR); vacía si no es de la sucursal consultada. */
+  sucursal: z.string().nullable(),
+  correo: z.string().nullable(),
+  telefono: z.string().nullable(),
+  direccion: z
+    .object({
+      linea1: z.string(),
+      linea2: z.string(),
+      colonia: z.string(),
+      ciudad: z.string(),
+      estado: z.string(),
+      codigoPostal: z.string(),
+    })
+    .nullable(),
+});
+export type FichaClienteDelErp = z.infer<typeof FichaClienteDelErp>;
+
 /** GET /erp/sucursales  (spu_pvCatSucursal_Lkp, filtrado a NORTE y PRUEBAS).
  *  La columna `PassOrig` del SP (una contraseña en claro) NUNCA sale del bridge. */
 export const SucursalDelErp = z.object({
