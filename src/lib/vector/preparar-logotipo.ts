@@ -165,7 +165,7 @@ const ENTORNO_DEL_NAVEGADOR: EntornoDePreparacion = {
 };
 
 /** La imagen final (y su máscara) recortadas a la caja de la tinta. */
-function alaTinta(
+export function alaTinta(
   arte: NonNullable<LogotipoEnPixeles["alContorno"]>,
   mascara: Mascara | undefined,
 ): { original: ImagenRgba; mascara: Mascara | undefined } {

@@ -312,6 +312,258 @@ export function medirPerceptual(
   return bloques === 0 ? null : Math.max(0, Math.min(1, suma / bloques));
 }
 
+/* ── 4b. Geometría: orillas y huecos ─────────────────────────────────────────
+ *
+ * POR QUÉ HICIERON FALTA. El IoU por color y el parecido en bloques de 8 px son
+ * PROMEDIOS de área: una orilla en escalera mueve pocos píxeles y una
+ * contraforma rellenada (el hueco de la B, de la O) es un área chica frente a
+ * la letra. Burger King con orillas aserradas y letras rotas sacó 0.994 de
+ * parecido. Estas medidas miran la FORMA: dónde caen las orillas y cuántos
+ * huecos conserva cada color. */
+
+/** Etiqueta por píxel: índice del color de la paleta, o −1 si es fondo / no se
+ *  juzga. */
+function etiquetas(
+  data: Uint8ClampedArray | readonly number[],
+  total: number,
+  paleta: readonly Rgb[],
+  juicio: Mascara | undefined,
+): Int16Array {
+  const e = new Int16Array(total).fill(-1);
+  for (let p = 0; p < total; p += 1) {
+    if (juicio && juicio[p] !== true) continue;
+    if ((data[p * 4 + 3] ?? 0) < UMBRAL_DE_ALFA) continue;
+    e[p] = paleta.length ? colorMasCercano(data, p, paleta) : 0;
+  }
+  return e;
+}
+
+/** Moda 3×3 del lado del RASTER: quita el grano de la foto (un píxel que cayó
+ *  en otro color) para que sus orillas y sus «huecos» de un píxel no cuenten
+ *  como forma. Al vector no se le aplica: su escalera es justo lo que se mide. */
+function sinGrano(e: Int16Array, ancho: number, alto: number): Int16Array {
+  const s = new Int16Array(e.length);
+  const cuenta = new Map<number, number>();
+  for (let y = 0; y < alto; y += 1)
+    for (let x = 0; x < ancho; x += 1) {
+      const propio = e[y * ancho + x]!;
+      cuenta.clear();
+      for (let dy = -1; dy <= 1; dy += 1)
+        for (let dx = -1; dx <= 1; dx += 1) {
+          const xx = Math.min(ancho - 1, Math.max(0, x + dx));
+          const yy = Math.min(alto - 1, Math.max(0, y + dy));
+          const v = e[yy * ancho + xx]!;
+          cuenta.set(v, (cuenta.get(v) ?? 0) + 1);
+        }
+      let mejor = propio;
+      let n = 0;
+      for (const [v, k] of cuenta)
+        if (k > n || (k === n && v === propio)) {
+          mejor = v;
+          n = k;
+        }
+      s[y * ancho + x] = n >= 5 ? mejor : propio;
+    }
+  return s;
+}
+
+function orillasDe(e: Int16Array, ancho: number, alto: number): Uint8Array {
+  const o = new Uint8Array(e.length);
+  for (let y = 0; y < alto; y += 1)
+    for (let x = 0; x < ancho; x += 1) {
+      const p = y * ancho + x;
+      const v = e[p]!;
+      if ((x + 1 < ancho && e[p + 1] !== v) || (y + 1 < alto && e[p + ancho] !== v)) o[p] = 1;
+    }
+  return o;
+}
+
+/** Transformada de distancia chaflán 3-4 (÷3 ≈ euclídea, error < 8 %). */
+function distanciaA(semillas: Uint8Array, ancho: number, alto: number): Float32Array {
+  const d = new Float32Array(semillas.length);
+  for (let p = 0; p < d.length; p += 1) d[p] = semillas[p] ? 0 : 1e9;
+  for (let y = 0; y < alto; y += 1)
+    for (let x = 0; x < ancho; x += 1) {
+      const p = y * ancho + x;
+      let v = d[p]!;
+      if (x > 0) v = Math.min(v, d[p - 1]! + 3);
+      if (y > 0) {
+        v = Math.min(v, d[p - ancho]! + 3);
+        if (x > 0) v = Math.min(v, d[p - ancho - 1]! + 4);
+        if (x + 1 < ancho) v = Math.min(v, d[p - ancho + 1]! + 4);
+      }
+      d[p] = v;
+    }
+  for (let y = alto - 1; y >= 0; y -= 1)
+    for (let x = ancho - 1; x >= 0; x -= 1) {
+      const p = y * ancho + x;
+      let v = d[p]!;
+      if (x + 1 < ancho) v = Math.min(v, d[p + 1]! + 3);
+      if (y + 1 < alto) {
+        v = Math.min(v, d[p + ancho]! + 3);
+        if (x + 1 < ancho) v = Math.min(v, d[p + ancho + 1]! + 4);
+        if (x > 0) v = Math.min(v, d[p + ancho - 1]! + 4);
+      }
+      d[p] = v;
+    }
+  for (let p = 0; p < d.length; p += 1) d[p] = d[p]! / 3;
+  return d;
+}
+
+/** Huecos de cada color: componentes (4-vecindad) de lo que NO es ese color,
+ *  que no tocan el borde del encuadre y miden al menos `areaMinima`. Es la
+ *  parte de «agujeros» del número de Euler de la capa: la B tiene 2, la O 1. */
+export function huecosPorColor(
+  e: Int16Array,
+  ancho: number,
+  alto: number,
+  nColores: number,
+  areaMinima: number,
+): number[] {
+  const huecos = new Array<number>(nColores).fill(0);
+  const visto = new Uint8Array(e.length);
+  const cola = new Int32Array(e.length);
+  for (let c = 0; c < nColores; c += 1) {
+    if (!e.includes(c)) continue;
+    visto.fill(0);
+    for (let s = 0; s < e.length; s += 1) {
+      if (visto[s] || e[s] === c) continue;
+      let ini = 0;
+      let fin = 0;
+      cola[fin++] = s;
+      visto[s] = 1;
+      let area = 0;
+      let tocaBorde = false;
+      while (ini < fin) {
+        const p = cola[ini++]!;
+        area += 1;
+        const x = p % ancho;
+        const y = (p - x) / ancho;
+        if (x === 0 || y === 0 || x === ancho - 1 || y === alto - 1) tocaBorde = true;
+        const vecinos = [
+          x > 0 ? p - 1 : -1,
+          x + 1 < ancho ? p + 1 : -1,
+          y > 0 ? p - ancho : -1,
+          y + 1 < alto ? p + ancho : -1,
+        ];
+        for (const q of vecinos) {
+          if (q < 0 || visto[q] || e[q] === c) continue;
+          visto[q] = 1;
+          cola[fin++] = q;
+        }
+      }
+      if (!tocaBorde && area >= areaMinima) huecos[c] = (huecos[c] ?? 0) + 1;
+    }
+  }
+  return huecos;
+}
+
+/** Tolerancias de orilla, en px del encuadre comparado (la caja de la tinta a
+ *  la resolución de trabajo, ~960 px de lado). Fracción del lado mayor, con
+ *  piso en px porque el antialias solo ya mueve la orilla 1 px. A 960 px: media
+ *  ≤ 2.9 px, p95 ≤ 5.8 px (≈ 0.25 mm y 0.5 mm en un logo de 8 cm). Una escalera
+ *  de supermuestreo ×4 sobre tinta de ~100 px deja escalones de 4–8 px que
+ *  empujan el p95 por encima. */
+export const ORILLA_MEDIA_MAXIMA = { fraccion: 0.003, pisoPx: 1.5 };
+export const ORILLA_P95_MAXIMA = { fraccion: 0.006, pisoPx: 3 };
+/** Conservación de huecos para «fiel»: 1 = ni uno perdido ni uno inventado. Una
+ *  contraforma perdida es una letra cambiada (la B se vuelve un bloque). */
+export const UMBRAL_HUECOS = 1;
+/** Por debajo, la mitad de las contraformas se perdió o se inventó: descartado. */
+export const HUECOS_PARA_DESCARTAR = 0.5;
+/** Un hueco cuenta si mide al menos esta parte del encuadre (y 12 px): menos es
+ *  grano, no una contraforma (el hueco de una «e» de 2 mm en un logo de 8 cm
+ *  es ~0.06 % del área). */
+export const AREA_MINIMA_DEL_HUECO = 0.0004;
+
+export type GeometriaDelVector = {
+  /** Distancia media y percentil 95 (px) entre orillas, simétrica: de cada
+   *  orilla del vector a la orilla limpia más cercana y al revés. */
+  orillaMedia: number | null;
+  orillaP95: number | null;
+  orillaMediaMax: number;
+  orillaP95Max: number;
+  huecosOriginal: number;
+  huecosVector: number;
+  /** Σ min(huecos) / Σ max(huecos) por color; 1 si ninguno de los dos lados tiene. */
+  huecos: number;
+  /** IoU de la silueta completa (alfa), sin color. */
+  iouSilueta: number | null;
+};
+
+export function medirGeometria(
+  original: ImagenComparable,
+  salida: ImagenComparable,
+  paleta: readonly Rgb[],
+  mascara?: Mascara,
+): GeometriaDelVector {
+  const ancho = original.width;
+  const alto = original.height;
+  const total = ancho * alto;
+  const lado = Math.max(ancho, alto);
+  const orillaMediaMax = Math.max(ORILLA_MEDIA_MAXIMA.pisoPx, ORILLA_MEDIA_MAXIMA.fraccion * lado);
+  const orillaP95Max = Math.max(ORILLA_P95_MAXIMA.pisoPx, ORILLA_P95_MAXIMA.fraccion * lado);
+  if (total === 0)
+    return {
+      orillaMedia: null,
+      orillaP95: null,
+      orillaMediaMax,
+      orillaP95Max,
+      huecosOriginal: 0,
+      huecosVector: 0,
+      huecos: 1,
+      iouSilueta: null,
+    };
+  const b =
+    salida.width === ancho && salida.height === alto
+      ? salida.data
+      : reescalarVecino(salida, ancho, alto);
+  const juicio = mascara ? sinLaOrilla(mascara, ancho, alto) : undefined;
+  const n = Math.max(1, paleta.length);
+  const eA = sinGrano(etiquetas(original.data, total, paleta, juicio), ancho, alto);
+  const eB = etiquetas(b, total, paleta, juicio);
+
+  let i = 0;
+  let u = 0;
+  for (let p = 0; p < total; p += 1) {
+    const a = eA[p]! >= 0;
+    const v = eB[p]! >= 0;
+    if (a && v) i += 1;
+    if (a || v) u += 1;
+  }
+
+  const oA = orillasDe(eA, ancho, alto);
+  const oB = orillasDe(eB, ancho, alto);
+  const dA = distanciaA(oA, ancho, alto);
+  const dB = distanciaA(oB, ancho, alto);
+  const ds: number[] = [];
+  for (let p = 0; p < total; p += 1) {
+    if (oB[p]) ds.push(Math.min(dA[p]!, lado));
+    if (oA[p]) ds.push(Math.min(dB[p]!, lado));
+  }
+  ds.sort((x, y) => x - y);
+
+  const areaMinima = Math.max(12, AREA_MINIMA_DEL_HUECO * total);
+  const hA = huecosPorColor(eA, ancho, alto, n, areaMinima);
+  const hB = huecosPorColor(eB, ancho, alto, n, areaMinima);
+  let sMin = 0;
+  let sMax = 0;
+  for (let c = 0; c < n; c += 1) {
+    sMin += Math.min(hA[c] ?? 0, hB[c] ?? 0);
+    sMax += Math.max(hA[c] ?? 0, hB[c] ?? 0);
+  }
+  return {
+    orillaMedia: ds.length ? ds.reduce((s, x) => s + x, 0) / ds.length : null,
+    orillaP95: ds.length ? ds[Math.min(ds.length - 1, Math.floor(ds.length * 0.95))]! : null,
+    orillaMediaMax,
+    orillaP95Max,
+    huecosOriginal: hA.reduce((s, x) => s + x, 0),
+    huecosVector: hB.reduce((s, x) => s + x, 0),
+    huecos: sMax === 0 ? 1 : sMin / sMax,
+    iouSilueta: u === 0 ? null : i / u,
+  };
+}
+
 /* ── 5. La compuerta ─────────────────────────────────────────────────────── */
 
 export type EntradaDeLaCompuerta = {
@@ -328,6 +580,8 @@ export type EntradaDeLaCompuerta = {
 export type MedicionDeFidelidad = {
   fidelidad: Fidelidad;
   porCapa: readonly IouDeCapa[];
+  /** Orillas, huecos y silueta: lo que el promedio de área no ve. */
+  geometria: GeometriaDelVector;
 };
 
 export function medirFidelidad(entrada: EntradaDeLaCompuerta): MedicionDeFidelidad {
@@ -371,11 +625,53 @@ export function medirFidelidad(entrada: EntradaDeLaCompuerta): MedicionDeFidelid
     motivo = `El vector quedó cerca pero no alcanza: el color que peor coincide traslapa ${(peor * 100).toFixed(1)} % (se exige ${(UMBRAL_IOU_POR_COLOR * 100).toFixed(0)} %) y la forma se parece ${(perceptual * 100).toFixed(1)} % (se exige ${(UMBRAL_PERCEPTUAL * 100).toFixed(0)} %). Lo tiene que ver una persona.`;
   }
 
+  /* LA FORMA MANDA SOBRE EL PROMEDIO. Orillas en escalera o contraformas
+   * perdidas/inventadas no pueden salir «fiel» aunque el área coincida. */
+  const geometria = medirGeometria(
+    entrada.original,
+    entrada.salida,
+    entrada.paleta,
+    entrada.mascara,
+  );
+  const g = geometria;
+  const fallas: string[] = [];
+  let grave = false;
+  if (g.orillaP95 !== null && g.orillaP95 > g.orillaP95Max) {
+    fallas.push(
+      `las orillas se apartan hasta ${g.orillaP95.toFixed(1)} px del original (se tolera ${g.orillaP95Max.toFixed(1)}): hay escalones o bordes movidos`,
+    );
+    if (g.orillaP95 > ORILLA_P95_PARA_DESCARTAR * g.orillaP95Max) grave = true;
+  }
+  if (g.orillaMedia !== null && g.orillaMedia > g.orillaMediaMax)
+    fallas.push(
+      `la orilla promedio se aparta ${g.orillaMedia.toFixed(1)} px (se tolera ${g.orillaMediaMax.toFixed(1)})`,
+    );
+  if (g.huecos < UMBRAL_HUECOS) {
+    fallas.push(
+      `el original tiene ${g.huecosOriginal} hueco(s) de letra y el vector ${g.huecosVector} (conserva ${(g.huecos * 100).toFixed(0)} %): alguna contraforma se rellenó o se inventó`,
+    );
+    if (g.huecos < HUECOS_PARA_DESCARTAR) grave = true;
+  }
+  if (fallas.length && veredicto !== "descartado") {
+    if (grave) {
+      veredicto = "descartado";
+      motivo = `El vector cambió la forma del logotipo: ${fallas.join("; ")}. No se ofrece; se usa la versión anterior.`;
+    } else if (veredicto === "fiel") {
+      veredicto = "revisar";
+      motivo = `El área coincide pero la forma no: ${fallas.join("; ")}. Lo tiene que ver una persona.`;
+    } else motivo = `${motivo} Además, ${fallas.join("; ")}.`;
+  }
+
   return {
     fidelidad: { texto: TEXTO_SIN_MEDIR, iouPorColor: peor, perceptual, veredicto, motivo },
     porCapa,
+    geometria,
   };
 }
+
+/** p95 de orilla por encima de este múltiplo de la tolerancia ya no es
+ *  escalón: es una forma movida, y se descarta. */
+export const ORILLA_P95_PARA_DESCARTAR = 3;
 
 /** La compuerta, para quien sólo necesita el veredicto. */
 export const compuertaDeFidelidad = (entrada: EntradaDeLaCompuerta): Fidelidad =>
