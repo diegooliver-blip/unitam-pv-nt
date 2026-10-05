@@ -1,7 +1,7 @@
 {
  "_que_es": "Banco del laboratorio foto→logotipo. Lo escribe generar-banco.ts (semilla fija). Sin imágenes: las fotos viven en banco/ (fuera de git) y las 7 del negocio en su carpeta fuera del repo.",
  "semilla": 447750182,
- "total": 316,
+ "total": 330,
  "conteo": {
   "porSplit": {
    "validacion": 7,
@@ -11269,6 +11269,510 @@
    },
    "que": "baja resolución, fondo solo (tela lisa 238,234,222) con doble JPEG: el pipeline no debe entregar vector",
    "sha256": "17688fc2a1a30bcfbe8b5b0c7162276cd5e6102f3bbc6f176f1485cb1dec1e64"
+  },
+  {
+   "id": "tela-oscura-00",
+   "split": "calibracion",
+   "categoria": "bordado-tela-oscura",
+   "tipo": "prenda-bordada",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     409,
+     412,
+     623,
+     602
+    ],
+    "cajaMin": [
+     409,
+     412,
+     623,
+     602
+    ],
+    "cajas": [
+     [
+      409,
+      412,
+      623,
+      602
+     ]
+    ],
+    "nColores": null,
+    "texto": null
+   },
+   "que": "bordado en tela oscura (lum 64), símbolo + «NOVARA»/«TALLER · OBRA» girado 45°, brillo 0.83 contraste 0.97, JPEG q44",
+   "foto": "banco/tela-oscura-00.jpg",
+   "mascara": "banco/tela-oscura-00.mask.png",
+   "sha256": "a5d8ee8f3f82902c19d302c3d3deb12ae62936e03a51b44e5d877789e4d85593"
+  },
+  {
+   "id": "tela-oscura-01",
+   "split": "calibracion",
+   "categoria": "bordado-tela-oscura",
+   "tipo": "prenda-bordada",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     416,
+     385,
+     654,
+     538
+    ],
+    "cajaMin": [
+     416,
+     385,
+     654,
+     538
+    ],
+    "cajas": [
+     [
+      416,
+      385,
+      654,
+      538
+     ]
+    ],
+    "nColores": null,
+    "texto": null
+   },
+   "que": "bordado en tela oscura (lum 58), símbolo + «RIOSUR»/«SERVICIOS» girado -27°, brillo 1.23 contraste 1.08, JPEG q75",
+   "foto": "banco/tela-oscura-01.jpg",
+   "mascara": "banco/tela-oscura-01.mask.png",
+   "sha256": "ca02d6880973b4a1cbe27abfde2cbff7f9c76bfa9dcc7e98854b21a27a15b314"
+  },
+  {
+   "id": "tela-oscura-02",
+   "split": "calibracion",
+   "categoria": "bordado-tela-oscura",
+   "tipo": "prenda-bordada",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     453,
+     300,
+     632,
+     541
+    ],
+    "cajaMin": [
+     453,
+     300,
+     632,
+     541
+    ],
+    "cajas": [
+     [
+      453,
+      300,
+      632,
+      541
+     ]
+    ],
+    "nColores": null,
+    "texto": null
+   },
+   "que": "bordado en tela oscura (lum 65), símbolo + «KAPI»/«CONSULTORÍA» girado 48°, brillo 0.86 contraste 1.14, JPEG q61",
+   "foto": "banco/tela-oscura-02.jpg",
+   "mascara": "banco/tela-oscura-02.mask.png",
+   "sha256": "70e2a5902dd6a57ec6132f9237ae7fe6eae63077092718bd2b74330e4f22129f"
+  },
+  {
+   "id": "tela-oscura-03",
+   "split": "calibracion",
+   "categoria": "bordado-tela-oscura",
+   "tipo": "prenda-bordada",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     440,
+     436,
+     676,
+     622
+    ],
+    "cajaMin": [
+     440,
+     436,
+     676,
+     622
+    ],
+    "cajas": [
+     [
+      440,
+      436,
+      676,
+      622
+     ]
+    ],
+    "nColores": null,
+    "texto": null
+   },
+   "que": "bordado en tela oscura (lum 67), símbolo + «ORBE»/«INGENIERÍA · OBRA» girado -47°, brillo 0.76 contraste 0.95, JPEG q49",
+   "foto": "banco/tela-oscura-03.jpg",
+   "mascara": "banco/tela-oscura-03.mask.png",
+   "sha256": "35a5e2af42b6d66b65233e0ea646d6972775579a41bd085e0f493f756c6cf46c"
+  },
+  {
+   "id": "tela-oscura-04",
+   "split": "calibracion",
+   "categoria": "bordado-tela-oscura",
+   "tipo": "prenda-bordada",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     541,
+     327,
+     646,
+     608
+    ],
+    "cajaMin": [
+     541,
+     327,
+     646,
+     608
+    ],
+    "cajas": [
+     [
+      541,
+      327,
+      646,
+      608
+     ]
+    ],
+    "nColores": null,
+    "texto": null
+   },
+   "que": "bordado en tela oscura (lum 73), símbolo + «RIOSUR»/«SERVICIOS» girado 80°, brillo 1.20 contraste 1.11, JPEG q44",
+   "foto": "banco/tela-oscura-04.jpg",
+   "mascara": "banco/tela-oscura-04.mask.png",
+   "sha256": "fe1a46b542476969820842150f8f1aa06eb3e23b448ed8a62c7dbfdd01725905"
+  },
+  {
+   "id": "tela-oscura-05",
+   "split": "calibracion",
+   "categoria": "bordado-tela-oscura",
+   "tipo": "prenda-bordada",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     454,
+     447,
+     749,
+     625
+    ],
+    "cajaMin": [
+     454,
+     447,
+     749,
+     625
+    ],
+    "cajas": [
+     [
+      454,
+      447,
+      749,
+      625
+     ]
+    ],
+    "nColores": null,
+    "texto": null
+   },
+   "que": "bordado en tela oscura (lum 83), símbolo + «KAPI»/«CONSULTORÍA» girado -32°, brillo 0.95 contraste 1.15, JPEG q62",
+   "foto": "banco/tela-oscura-05.jpg",
+   "mascara": "banco/tela-oscura-05.mask.png",
+   "sha256": "a0988b7c5b0fd0e492e5a9a08b02c8dd659d5ee198097a78b4eed354b2de1258"
+  },
+  {
+   "id": "tela-oscura-06",
+   "split": "calibracion",
+   "categoria": "bordado-tela-oscura",
+   "tipo": "prenda-bordada",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     506,
+     334,
+     612,
+     658
+    ],
+    "cajaMin": [
+     506,
+     334,
+     612,
+     658
+    ],
+    "cajas": [
+     [
+      506,
+      334,
+      612,
+      658
+     ]
+    ],
+    "nColores": null,
+    "texto": null
+   },
+   "que": "bordado en tela oscura (lum 64), símbolo + «ORBE»/«INGENIERÍA · OBRA» girado 79°, brillo 0.80 contraste 1.14, JPEG q65",
+   "foto": "banco/tela-oscura-06.jpg",
+   "mascara": "banco/tela-oscura-06.mask.png",
+   "sha256": "06dfbf585d6abf81e6d71c72ae4ba7106661d4d7911ddef07a05460cbadb0658"
+  },
+  {
+   "id": "tela-oscura-07",
+   "split": "calibracion",
+   "categoria": "bordado-tela-oscura",
+   "tipo": "prenda-bordada",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     499,
+     399,
+     631,
+     692
+    ],
+    "cajaMin": [
+     499,
+     399,
+     631,
+     692
+    ],
+    "cajas": [
+     [
+      499,
+      399,
+      631,
+      692
+     ]
+    ],
+    "nColores": null,
+    "texto": null
+   },
+   "que": "bordado en tela oscura (lum 65), símbolo + «NOVARA»/«TALLER · OBRA» girado -77°, brillo 0.75 contraste 1.20, JPEG q68",
+   "foto": "banco/tela-oscura-07.jpg",
+   "mascara": "banco/tela-oscura-07.mask.png",
+   "sha256": "7aa347ae2510b3fb5f1098dea0a90240b76e0bf3e4903c5c78b268c74e1f7ebf"
+  },
+  {
+   "id": "tela-oscura-08",
+   "split": "calibracion",
+   "categoria": "bordado-tela-oscura",
+   "tipo": "prenda-bordada",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     533,
+     293,
+     638,
+     600
+    ],
+    "cajaMin": [
+     533,
+     293,
+     638,
+     600
+    ],
+    "cajas": [
+     [
+      533,
+      293,
+      638,
+      600
+     ]
+    ],
+    "nColores": null,
+    "texto": null
+   },
+   "que": "bordado en tela oscura (lum 83), símbolo + «KAPI»/«CONSULTORÍA» girado 83°, brillo 0.83 contraste 1.24, JPEG q41",
+   "foto": "banco/tela-oscura-08.jpg",
+   "mascara": "banco/tela-oscura-08.mask.png",
+   "sha256": "c6fb4b7670f4a303ffaeba71e59a268f2d4eda3208b2b085722b01791d1d6d1d"
+  },
+  {
+   "id": "tela-oscura-09",
+   "split": "calibracion",
+   "categoria": "bordado-tela-oscura",
+   "tipo": "prenda-bordada",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     532,
+     376,
+     811,
+     651
+    ],
+    "cajaMin": [
+     532,
+     376,
+     811,
+     651
+    ],
+    "cajas": [
+     [
+      532,
+      376,
+      811,
+      651
+     ]
+    ],
+    "nColores": null,
+    "texto": null
+   },
+   "que": "bordado en tela oscura (lum 71), símbolo + «ORBE»/«INGENIERÍA · OBRA» girado -54°, brillo 1.15 contraste 0.87, JPEG q65",
+   "foto": "banco/tela-oscura-09.jpg",
+   "mascara": "banco/tela-oscura-09.mask.png",
+   "sha256": "03ee3b735abbdc7b4d70c1bfc31d630892111f79838d20dcb61dccfaf34e4dcc"
+  },
+  {
+   "id": "tela-oscura-10",
+   "split": "calibracion",
+   "categoria": "bordado-tela-oscura",
+   "tipo": "prenda-bordada",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     462,
+     259,
+     703,
+     603
+    ],
+    "cajaMin": [
+     462,
+     259,
+     703,
+     603
+    ],
+    "cajas": [
+     [
+      462,
+      259,
+      703,
+      603
+     ]
+    ],
+    "nColores": null,
+    "texto": null
+   },
+   "que": "bordado en tela oscura (lum 80), símbolo + «NOVARA»/«TALLER · OBRA» girado 59°, brillo 1.06 contraste 0.87, JPEG q64",
+   "foto": "banco/tela-oscura-10.jpg",
+   "mascara": "banco/tela-oscura-10.mask.png",
+   "sha256": "65701b088af2951174fa8e107bec2606af14062348896acd6d0ea33cab7cc61e"
+  },
+  {
+   "id": "tela-oscura-11",
+   "split": "calibracion",
+   "categoria": "bordado-tela-oscura",
+   "tipo": "prenda-bordada",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     562,
+     353,
+     684,
+     601
+    ],
+    "cajaMin": [
+     562,
+     353,
+     684,
+     601
+    ],
+    "cajas": [
+     [
+      562,
+      353,
+      684,
+      601
+     ]
+    ],
+    "nColores": null,
+    "texto": null
+   },
+   "que": "bordado en tela oscura (lum 75), símbolo + «RIOSUR»/«SERVICIOS» girado -72°, brillo 1.01 contraste 1.11, JPEG q80",
+   "foto": "banco/tela-oscura-11.jpg",
+   "mascara": "banco/tela-oscura-11.mask.png",
+   "sha256": "8f59d9130fa8a9d41c72f97acb585396250b06920239c06e84c448305bca3e69"
+  },
+  {
+   "id": "tela-oscura-12",
+   "split": "calibracion",
+   "categoria": "bordado-tela-oscura",
+   "tipo": "prenda-bordada",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     410,
+     402,
+     686,
+     604
+    ],
+    "cajaMin": [
+     410,
+     402,
+     686,
+     604
+    ],
+    "cajas": [
+     [
+      410,
+      402,
+      686,
+      604
+     ]
+    ],
+    "nColores": null,
+    "texto": null
+   },
+   "que": "bordado en tela oscura (lum 82), símbolo + «ORBE»/«INGENIERÍA · OBRA» girado 27°, brillo 1.19 contraste 1.23, JPEG q79",
+   "foto": "banco/tela-oscura-12.jpg",
+   "mascara": "banco/tela-oscura-12.mask.png",
+   "sha256": "1f74f746902ae3d1c7966443feb2fcd08d1aeaf9d632d07d352bb74b66f7a154"
+  },
+  {
+   "id": "tela-oscura-13",
+   "split": "calibracion",
+   "categoria": "bordado-tela-oscura",
+   "tipo": "prenda-bordada",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     389,
+     433,
+     704,
+     632
+    ],
+    "cajaMin": [
+     389,
+     433,
+     704,
+     632
+    ],
+    "cajas": [
+     [
+      389,
+      433,
+      704,
+      632
+     ]
+    ],
+    "nColores": null,
+    "texto": null
+   },
+   "que": "bordado en tela oscura (lum 62), símbolo + «NOVARA»/«TALLER · OBRA» girado -27°, brillo 1.14 contraste 1.07, JPEG q75",
+   "foto": "banco/tela-oscura-13.jpg",
+   "mascara": "banco/tela-oscura-13.mask.png",
+   "sha256": "d9389caf4bbd52bf4f78dbe3853486aab38bd1eb874197724646b2c7dbff6886"
   }
  ]
 }

@@ -304,8 +304,88 @@ if (iSolo >= 0 && process.argv[iSolo + 1] === "baja-resolucion") {
   console.log(`banco.json: ${todo.total} casos`);
   process.exit(0);
 }
+/* ── g) BORDADO EN TELA OSCURA (2026-10-05) ───────────────────────────────
+ *
+ * La familia de calibración del rescate `rescateGiradoEnTela`: un símbolo
+ * multicolor + un texto claro SEPARADO (dos renglones), bordado sobre una
+ * mochila de tela oscura con textura, girado, con brillo y contraste globales
+ * ±25 % (lo que hace WhatsApp) y JPEG q40–85. Logotipos propios (ninguna marca
+ * de nadie). Las 7 fotos del negocio NO se usan aquí: son validación.
+ *
+ *   npx tsx evals/laboratorio/generar-banco.ts --solo bordado-tela-oscura */
+const SIMBOLOS_TELA = [
+  `<polygon points="60,0 120,104 0,104" fill="#e3b21b"/><polygon points="60,30 98,96 22,96" fill="#c2185b"/><circle cx="60" cy="74" r="14" fill="#0e7c86"/>`,
+  `<circle cx="55" cy="55" r="52" fill="#e65100"/><circle cx="55" cy="55" r="32" fill="#2e7d32"/><rect x="40" y="40" width="30" height="30" fill="#f2f2f2"/>`,
+  `<rect x="0" y="0" width="50" height="50" fill="#0b3d91"/><rect x="58" y="0" width="50" height="50" fill="#e3b21b"/><rect x="0" y="58" width="50" height="50" fill="#b3202a"/><rect x="58" y="58" width="50" height="50" fill="#1f7a3a"/>`,
+  `<polygon points="55,0 110,55 55,110 0,55" fill="#6a2c91"/><polygon points="55,22 88,55 55,88 22,55" fill="#f08a1c"/>`,
+];
+const TEXTOS_TELA = [["NOVARA", "TALLER · OBRA"], ["RIOSUR", "SERVICIOS"], ["KAPI", "CONSULTORÍA"], ["ORBE", "INGENIERÍA · OBRA"]];
+async function generarBordadoTelaOscura() {
+  const rnd = azar(SEMILLA ^ 0x7e1a);
+  const PW = 1200, PH = 900, N = 14;
+  for (let k = 0; k < N; k += 1) {
+    const id = `tela-oscura-${String(k).padStart(2, "0")}`;
+    const sim = SIMBOLOS_TELA[k % SIMBOLOS_TELA.length]!;
+    const [t1, t2] = TEXTOS_TELA[(k + Math.floor(k / 4)) % TEXTOS_TELA.length]!;
+    const gris = 215 + Math.floor(rnd() * 30);
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="560" height="170" viewBox="0 0 560 170"><g transform="translate(4,20)">${sim}</g>` +
+      `<text x="150" y="88" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="74" fill="rgb(${gris},${gris},${gris})">${t1}</text>` +
+      `<text x="152" y="150" font-family="Arial, Helvetica, sans-serif" font-size="34" fill="rgb(${gris - 25},${gris - 25},${gris - 25})">${t2}</text></svg>`;
+    const ancho = 300 + Math.floor(rnd() * 160);
+    const ang = (k % 2 ? -1 : 1) * (20 + rnd() * 65);
+    const raster = await sharp(Buffer.from(svg), { density: 200 }).resize({ width: ancho }).ensureAlpha().png().toBuffer();
+    const girado = await leerImg(await sharp(raster).rotate(ang, { background: { r: 0, g: 0, b: 0, alpha: 0 } }).png().toBuffer());
+    /* escena: pared clara y una mochila de tela oscura (58–84 de luminancia) que ocupa media foto */
+    const img = nueva(PW, PH, [168, 162, 150]);
+    const t = 58 + rnd() * 26;
+    const tinte = [[1, 1, 1.08], [0.92, 0.98, 1.12], [1.05, 0.98, 0.95]][k % 3]!;
+    const mx0 = 140 + rnd() * 80, my0 = 60 + rnd() * 60, mx1 = PW - 140 - rnd() * 80, my1 = PH - 30;
+    const ph = rnd() * 10;
+    for (let y = 0; y < PH; y += 1)
+      for (let x = 0; x < PW; x += 1) {
+        const o = (y * PW + x) * 4;
+        const n = gauss(rnd) * 3;
+        if (x > mx0 && x < mx1 && y > my0 && y < my1) {
+          const tej = 9 * Math.sin(x * 1.7 + ph) * Math.sin(y * 1.7) + 6 * Math.sin((x + y) / 23 + ph);
+          const plie = 14 * Math.sin(x / 140 + y / 260 + ph);
+          for (let c = 0; c < 3; c += 1) img.d[o + c] = t * tinte[c]! + tej + plie + n;
+        } else for (let c = 0; c < 3; c += 1) img.d[o + c]! += n * 2;
+      }
+    const ox = Math.round((mx0 + mx1) / 2 - girado.w / 2 + (rnd() - 0.5) * 120);
+    const oy = Math.round((my0 + my1) / 2 - girado.h / 2 + (rnd() - 0.5) * 80);
+    const mask: Mask = { w: PW, h: PH, m: new Uint8Array(PW * PH) };
+    pegar(img, girado, ox, oy, "bordado", mask);
+    /* WhatsApp: brillo y contraste globales ±25 % (contraste alrededor de 128) */
+    const brillo = 0.75 + rnd() * 0.5, contraste = 0.75 + rnd() * 0.5;
+    for (let i = 0; i < PW * PH; i += 1)
+      for (let c = 0; c < 3; c += 1) img.d[i * 4 + c] = ((img.d[i * 4 + c]! - 128) * contraste + 128) * brillo;
+    const q = 40 + Math.floor(rnd() * 46);
+    const caja = cajaDeMascara(mask)!;
+    await guardar(
+      {
+        id, split: "calibracion", categoria: "bordado-tela-oscura", tipo: "prenda-bordada",
+        ref: { hayLogo: true, nLogos: 1, caja, cajaMin: caja, cajas: [caja], nColores: null, texto: null },
+        que: `bordado en tela oscura (lum ${t.toFixed(0)}), símbolo + «${t1}»/«${t2}» girado ${ang.toFixed(0)}°, brillo ${brillo.toFixed(2)} contraste ${contraste.toFixed(2)}, JPEG q${q}`,
+      },
+      img,
+      mask,
+      q,
+    );
+  }
+  console.log(`  bordado en tela oscura: ${N}`);
+}
+if (iSolo >= 0 && process.argv[iSolo + 1] === "bordado-tela-oscura") {
+  await generarBordadoTelaOscura();
+  const ruta = join(SALIDA, "banco.json");
+  const todo = JSON.parse(readFileSync(ruta, "utf8")) as { total: number; casos: CasoDelBanco[] };
+  todo.casos = [...todo.casos.filter((c) => c.categoria !== "bordado-tela-oscura"), ...casos];
+  todo.total = todo.casos.length;
+  writeFileSync(ruta, `${JSON.stringify(todo, null, 1)}\n`);
+  console.log(`banco.json: ${todo.total} casos`);
+  process.exit(0);
+}
 if (iSolo >= 0) {
-  if (process.argv[iSolo + 1] !== "digital-a-sangre") throw new Error("--solo acepta digital-a-sangre o baja-resolucion");
+  if (process.argv[iSolo + 1] !== "digital-a-sangre") throw new Error("--solo acepta digital-a-sangre, baja-resolucion o bordado-tela-oscura");
   await generarDigitalASangre();
   writeFileSync(
     join(SALIDA, "banco-digital-a-sangre.json"),
