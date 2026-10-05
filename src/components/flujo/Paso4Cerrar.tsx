@@ -569,11 +569,6 @@ export function Paso4Cerrar({
           {/* EL TOTAL NO SE REPITE AQUÍ: ya lo dicen el hilo y el resumen. */}
           {vivo.id === "levantar" && (
             <div className="cierre-tela__cuerpo cierre-tela__lista">
-              {avisoAgente && (
-                <p role="status" className="cierre-tela__aviso">
-                  <span className="font-bold">{avisoAgente.titulo}.</span> {avisoAgente.detalle}
-                </p>
-              )}
               {t.total > 0 && <SeccionCobro cobro={cobro} />}
               <div className="mt-3">
                 <button
