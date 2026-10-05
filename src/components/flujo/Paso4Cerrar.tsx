@@ -501,7 +501,7 @@ export function Paso4Cerrar({
 
           {vivo.id === "pedido" && (
             <div className="cierre-tela__cuerpo cierre-tela__cuerpo--pedido">
-              <div className="flex flex-wrap items-center justify-end gap-2">
+              <div className="cierre-tela__acciones-pedido flex flex-wrap items-center justify-end gap-2">
                 {hayBordado && <InterruptorTodasLasFamilias />}
                 {/* SÓLO LECTURA: lo que se cambia, se cambia en el carrito. */}
                 <button

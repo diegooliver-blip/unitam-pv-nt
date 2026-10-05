@@ -1388,6 +1388,12 @@ export function Editor({
                     type="button"
                     disabled={!contestado3}
                     onClick={() => {
+                      /* Con el resultado del logotipo en pantalla, el estudio
+                       * se retenía en este sub-paso y «Siguiente» no hacía
+                       * nada (había que tocar «Listo, seguir»). Sólo se activa
+                       * con el logo ya elegido, así que soltar aquí es lo
+                       * mismo que «Listo, seguir». */
+                      setReteniendo(false);
                       setAlTamano((m) => ({ ...m, [enfocada]: true }));
                       setAMano(null);
                     }}

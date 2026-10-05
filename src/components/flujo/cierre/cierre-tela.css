@@ -525,15 +525,25 @@
     row-gap: 10px;
     overflow: hidden;
   }
+  /* «Editar» va arriba de la lista que edita (columna 1), no bajo el panel:
+   * el panel de costos lo tapaba (Diego, 2026-10-05). */
+  .cierre-tela__cuerpo--pedido > .cierre-tela__acciones-pedido {
+    grid-column: 1;
+    grid-row: 1;
+  }
   .cierre-tela__cuerpo--pedido > .cierre-tela__lista {
     grid-column: 1;
-    grid-row: 1 / -1;
+    grid-row: 3;
     align-self: stretch;
     min-height: 0;
     overflow-y: auto;
   }
-  .cierre-tela__cuerpo--pedido > :not(.cierre-tela__lista) {
-    grid-column: 2;
+  /* Avisos sueltos (p. ej. corte de manga en conflicto): columna 1, entre
+   * «Editar» y la lista; la columna 2 es sólo del panel de costos. */
+  .cierre-tela__cuerpo--pedido
+    > :not(.cierre-tela__lista):not(.cierre-tela__acciones-pedido):not(.resumen-costos) {
+    grid-column: 1;
+    grid-row: 2;
   }
   .cierre-tela__cuerpo--pedido > .cierre-tela__total {
     flex-direction: column;
@@ -541,14 +551,16 @@
   }
 
   .cierre-tela__cuerpo--pedido > .resumen-costos {
-    grid-row: 1;
+    grid-row: 1 / -1;
+    align-self: start;
     position: sticky;
     top: 0;
     bottom: auto;
     padding: 20px 22px 16px;
-    /* El contenedor recorta (overflow: hidden): el panel desplaza por dentro
-     * para que nada de abajo quede fuera de alcance. */
-    max-height: calc(100dvh - 200px);
+    /* El contenedor recorta (overflow: hidden): el panel ocupa a lo más la
+     * altura de su columna y desplaza por dentro; nada queda fuera de alcance
+     * ni encima de otro control. */
+    max-height: 100%;
     overflow-y: auto;
     overscroll-behavior: contain;
   }

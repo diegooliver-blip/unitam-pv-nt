@@ -93,15 +93,15 @@ test("sube la foto, el sistema hace todo, la prenda la lleva y el PDF trae el pr
    * «Tamaño en la prenda», a un toque de «Siguiente». El recorte ya está
    * puesto en ella sin que nadie lo coloque. */
   await expect(page.getByTestId("estado-logo-detalle")).toContainText(/fondo/);
-  /* PENDIENTE: mientras el resultado se retiene, «Siguiente» no avanza
-   * (el paso queda clavado en 3); se suelta con «Listo, seguir». */
-  await page.getByTestId("resultado-seguir").click();
+  /* La medida real se dice en el resultado (sub-paso «Logotipo»). */
+  await expect(page.getByTestId("chip-medida")).toContainText(/cm/);
+  /* «Siguiente» suelta el resultado y avanza (antes había que tocar
+   * «Listo, seguir»; corregido en Editor.tsx). */
   await alTamanoEnLaPrenda(page);
   const enLaPrenda = page.getByTestId("logo-sobre-la-prenda");
   await expect(enLaPrenda).toBeVisible();
   expect(await enLaPrenda.getAttribute("src")).toMatch(/^data:image\/png/);
   await expect(enLaPrenda).toHaveAttribute("data-medida", /^\d+(\.\d+)?x\d+(\.\d+)?$/);
-  await expect(page.getByTestId("chip-medida")).toContainText(/cm/);
   await expect(page.getByTestId("estado-logo")).toContainText(/fondo/);
   await enLaPrenda.scrollIntoViewIfNeeded();
   await capturar(page, info, "3-prenda-con-logo");
