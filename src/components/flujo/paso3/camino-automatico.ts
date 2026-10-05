@@ -210,8 +210,13 @@ export function resultadoDelLogotipo(
   return {
     recibida: l.imagenes.original,
     recortada: l.imagenes.final,
+    /* El resultado es el recorte rectificado CON fondo (decisión 2026-10-04);
+     * el vector sólo va plegado como borrador y sólo si su veredicto es «fiel».
+     * Lo mismo que `resultadoDesdeElPipeline` le pasa a /logotipo. */
+    recorte: l.imagenes.recorte,
     conPuntada: l.imagenes.conPuntada,
     vectorUrl: l.imagenes.vector,
+    veredictoDelVector: l.fidelidad?.veredicto ?? null,
     etapas: [...etapas],
     ...(medida?.anchoCm != null && medida.altoCm != null
       ? { medidaCm: { ancho: medida.anchoCm, alto: medida.altoCm } }

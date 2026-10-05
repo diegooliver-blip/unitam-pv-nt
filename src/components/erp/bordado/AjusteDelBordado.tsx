@@ -472,8 +472,11 @@ export function AjusteDelBordado({
    *  SÓLO SI ALGUIEN LO APROBÓ. Un vector rechazado seguía dibujándose aquí
    *  porque el `svg` viaja igual en la salida; lo que se va a bordar entonces
    *  es la alterna elegida, y eso es lo que se enseña. */
+  /* Y SÓLO SI ES «FIEL» (decisión 2026-10-04). Un vector «revisar» no se
+   * compone sobre la prenda: va el recorte limpio en raster. */
   const vectorAprobado =
-    arteDelPortal?.eleccion == null || arteDelPortal.eleccion.arte === "vector-aprobado";
+    arteDelPortal?.fidelidad?.veredicto === "fiel" &&
+    (arteDelPortal.eleccion == null || arteDelPortal.eleccion.arte === "vector-aprobado");
   const svgDelPortal = useMemo(
     () =>
       arteDelPortal?.svg && vectorAprobado && arteDelPortal.marca !== SIN_VECTORIZAR
@@ -889,7 +892,7 @@ export function AjusteDelBordado({
           />
 
           {/* «ASÍ SE VE EN TU PRENDA» ES ÉSTA, Y NO HAY UNA SEGUNDA. Lo que
-           * cambia es el arte que se dibuja: cuando el portal entregó vector,
+           * cambia es el arte que se dibuja: cuando el portal entregó vector «fiel»,
            * se dibuja el VECTOR —que es lo que se va a producir— y no el PNG
            * con textura de puntada. Si el trazo no salió, se cae al recorte
            * plano del portal, y de ahí al arte preparado de siempre. */}

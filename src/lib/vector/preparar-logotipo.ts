@@ -96,6 +96,8 @@ export type LogotipoPreparado = LogotipoEnPixeles & {
   svgUrl: string | null;
   fidelidad: Fidelidad | null;
   /** El vector pasó la compuerta y se puede ofrecer. */
+  /** El vector pasó la compuerta CON VEREDICTO «FIEL» y se puede ofrecer
+   *  como borrador. «revisar» ya no basta (decisión 2026-10-04). */
   vectorOfrecible: boolean;
   /** Versión de la lógica de fotos, sha256 de la entrada y ruta (detector +
    *  motor del trazo). Ver `conocimiento/logotipo/10-…` §5.1. */
@@ -286,7 +288,10 @@ export async function prepararLogotipoCon(
         paleta: px.compilado.trazo.paleta,
         ...(mascara ? { mascara } : {}),
       }).fidelidad;
-      vectorOfrecible = fidelidad.veredicto !== "descartado";
+      /* SÓLO «FIEL» SE OFRECE (decisión 2026-10-04): un vector «revisar» ya no se
+       * marca como utilizable para el borrador ni para el alta; el resultado es
+       * el recorte. La fidelidad se calcula igual; sólo cambia la compuerta. */
+      vectorOfrecible = fidelidad.veredicto === "fiel";
     } catch (e) {
       fidelidad = null;
       px.motivoSinVector = `No se pudo comparar el vector contra el recorte (${
