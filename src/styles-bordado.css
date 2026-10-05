@@ -1173,6 +1173,23 @@
   width: 44px;
   height: 44px;
 }
+/* CON ARTE, EL BORDADO MIDE LO QUE MIDE. El mínimo de 44 px es del blanco
+ * de toque, no del dibujo: en el pico del cuello (≈ 4 % del ancho) inflaba el
+ * logotipo al triple y lo tiraba sobre la tapeta y los botones. El blanco de
+ * toque se conserva con un pseudo-elemento invisible alrededor. */
+.prenda-marca:not([data-vacia]) {
+  min-width: 0;
+  min-height: 0;
+}
+.prenda-marca:not([data-vacia])::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: max(100%, 44px);
+  height: max(100%, 44px);
+  transform: translate(-50%, -50%);
+}
 .prenda-marca:focus-visible {
   outline: 3px solid var(--tela-azure);
   outline-offset: 2px;

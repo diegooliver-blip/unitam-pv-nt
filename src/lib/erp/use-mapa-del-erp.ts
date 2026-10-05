@@ -112,7 +112,7 @@ export function useMapaDelErp(
         ? "simulado"
         : "vivo";
     const criterio = agregadas ? porMasUsadas(agregadosPorClave(agregadas)) : undefined;
-    const { filas, regionesSinFila } = filasDelErp(copia, conDatos, talla, criterio);
+    const { filas, regionesSinFila } = filasDelErp(copia, conDatos, talla, criterio, sku);
     return { filas, origen, medidaDe, sinVista: avisoDeRegionesSinVista(regionesSinFila) };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [

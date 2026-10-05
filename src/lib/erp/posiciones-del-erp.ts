@@ -184,6 +184,8 @@ export function filasDelErp(
   vistas: readonly VistaConPosiciones[],
   talla?: string | null,
   criterio: CriterioDeOrden = ordenPorOmision,
+  /** El SKU: el pico del cuello se encuadra por clase de prenda. */
+  sku?: string,
 ): FilasDelErp {
   const porFila = new Map<string, PosicionDelErp[]>();
   const regionesSinFila: string[] = [];
@@ -236,6 +238,7 @@ export function filasDelErp(
       especificas,
       lista.map(claveCompletaDelErp),
       lista.length > 0 && bordables.length === 0,
+      sku,
     );
     if (fila) filas.push(fila);
   }

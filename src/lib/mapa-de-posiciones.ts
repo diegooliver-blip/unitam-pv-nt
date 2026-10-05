@@ -119,6 +119,45 @@ export const PCT_POR_CM_FRENTE = 15 / 13;
  *     que el encuadre del cuello es `maxCm × 1.15` (≈ 4–4.6 %), no un 7 % fijo
  *     que dibujaba el logo al doble de su tamaño real.
  * La prueba que lo fija: `evals/datos/reglas-cuello-en-la-foto.ts`. */
+/* EL CUELLO POR CLASE DE PRENDA (2026-10-05; reportado: en el «POLO UNITAM»
+ * la marca caía sobre la tapeta, entre los botones). Cada clase se fotografió
+ * con su propio encuadre y su propio cuello: el pico de la camisa baja largo
+ * hacia el centro, la hoja del polo es corta y abre hacia afuera. Un solo
+ * porcentaje no sirve para las dos. Medido con rejilla al 1 % sobre la foto
+ * recortada a 3:4 (`object-cover`, centrada, como la pantalla):
+ *   · PL (polo) · PLCSTPCJ6316C: la hoja de la izquierda de la foto es un
+ *     triángulo con pie del cuello en (35, 6.5 %) y (47.5, 11 %) y PICO en
+ *     (38.5, 14 %); la tapeta empieza en x 43.5–56 %, y 12 %, con el primer
+ *     botón en (50, 13 %). El logotipo va en la hoja, cerca del pico: centro
+ *     (40.5, 11.5 %); su borde inferior sube del pico al pie (dx 72, dy −32 px
+ *     sobre 800 × 1067) → −24° en la hoja de la izquierda de la foto (cuello
+ *     DERECHO del cliente), +24° en la otra (espejo en 59.5 %).
+ *   · CA (camisa) y BL (blusa, mismo cuello de pico largo): la fila de abajo
+ *     (CALIBRACIÓN DEL CUELLO), x 43.3/56.7 %, y 18.5 %, ∓16°.
+ *   · Lo demás (bata y chaqueta de cuello mao, filipina, jacket en V, sudadera,
+ *     chamarra y overol) cae a la fila de la camisa: SIN calibrar todavía. La
+ *     chamarra (CHISCAZI6510U) y el overol (OVMLRCA2711C) tienen hoja, pero la
+ *     foto oscura no deja medir el pico al 1 %; queda declarado aquí.
+ * `x` e `y` son los del cuello DERECHO del cliente (izquierda de la foto); el
+ * izquierdo es el espejo (100 − x, mismo y, giro opuesto). */
+const CUELLO_POR_CLASE: Record<string, { x: number; y: number; giro: number }> = {
+  PL: { x: 40.5, y: 11.5, giro: -24 },
+};
+
+/** El encuadre del pico del cuello para la clase del SKU (sus dos primeras
+ *  letras), o `null` si la clase usa el de la camisa. */
+export function cuelloDeLaClase(
+  sku: string | undefined,
+  nombre: string,
+): { x: number; y: number; giro: number } | null {
+  const c = sku ? CUELLO_POR_CLASE[sku.slice(0, 2).toUpperCase()] : undefined;
+  if (!c) return null;
+  if (nombre === "Cuello derecho") return c;
+  if (nombre === "Cuello izquierdo")
+    return { x: Math.round((100 - c.x) * 10) / 10, y: c.y, giro: -c.giro };
+  return null;
+}
+
 const FILAS: Record<string, Fila> = {
   "Pecho izquierdo": { nombre: "Pecho izquierdo", vista: "Frente", x: 67, y: 31, ancho: 15 },
   "Pecho derecho": { nombre: "Pecho derecho", vista: "Frente", x: 33, y: 31, ancho: 15 },
@@ -367,8 +406,10 @@ function armar(
   base: { clave: string; descripcion: string; maxCm: number | null },
   lista: readonly PosicionDelCatalogo[],
   clasica?: PosicionPrevia,
+  sku?: string,
 ): PosicionDelMapa {
-  const f = FILAS[nombre]!;
+  const cuello = cuelloDeLaClase(sku, nombre);
+  const f = cuello ? { ...FILAS[nombre]!, ...cuello } : FILAS[nombre]!;
   const bordables = lista.filter(seBorda);
   const especificas = [...bordables].sort(masUsadaPrimero).map((p) => ({
     clave: clavePosicion(p),
@@ -434,10 +475,11 @@ export function armarFilaConEspecificas(
   especificas: readonly PosicionEspecifica[],
   claves: readonly string[],
   soloImpreso: boolean,
+  sku?: string,
 ): PosicionDelMapa | null {
   if (!FILAS[nombre]) return null;
   const clasica = POSICIONES_PREVIA.find((c) => FILA_CLASICA[c.nombre] === nombre);
-  const f = armar(nombre, clasica ?? base, [], clasica);
+  const f = armar(nombre, clasica ?? base, [], clasica, sku);
   return {
     ...f,
     especificas,
@@ -465,7 +507,7 @@ export function posicionesDelMapa(sku: string): PosicionDelMapa[] {
     const lista = porFila.get(nombre) ?? [];
     const clasica = POSICIONES_PREVIA.find((c) => FILA_CLASICA[c.nombre] === nombre);
     if (clasica) {
-      filas.push(armar(nombre, clasica, lista, clasica));
+      filas.push(armar(nombre, clasica, lista, clasica, sku));
       continue;
     }
     if (lista.length === 0) continue;
@@ -477,6 +519,8 @@ export function posicionesDelMapa(sku: string): PosicionDelMapa[] {
         nombre,
         { clave: clavePosicion(rep), descripcion: rep.descripcion, maxCm: medidaMaxima(rep) },
         lista,
+        undefined,
+        sku,
       ),
     );
   }
@@ -518,7 +562,7 @@ export function posicionDeClave(clave: string, sku?: string): PosicionDelMapa | 
   const p = delCatalogo(clave);
   const f = p ? filaDe(p) : null;
   return p && f
-    ? armar(f, { clave, descripcion: p.descripcion, maxCm: medidaMaxima(p) }, [p])
+    ? armar(f, { clave, descripcion: p.descripcion, maxCm: medidaMaxima(p) }, [p], undefined, sku)
     : null;
 }
 

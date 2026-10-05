@@ -1,5 +1,5 @@
 import { encuadreDe, encuadreEnVista } from "@/lib/bordado";
-import { PCT_POR_CM_FRENTE, posicionesDelMapa } from "@/lib/mapa-de-posiciones";
+import { cuelloDeLaClase, PCT_POR_CM_FRENTE, posicionesDelMapa } from "@/lib/mapa-de-posiciones";
 
 /* EL CUELLO SOBRE LA FOTO · «no se borda correctamente en la posición del
  * cuello» (dueño, 2026-10-05).
@@ -91,6 +91,39 @@ comprobar(
 comprobar(
   "«CENTRADO EN ESPALDA A 9 CM. DEL CUELLO» sigue siendo espalda",
   encuadreDe("BORDAR LOGOTIPO CENTRADO EN ESPALDA A 9 CM. DEL CUELLO").nombre === "Espalda",
+);
+
+/* EL CUELLO POR CLASE (polo, 2026-10-05): en PLCSTPCJ6316C la hoja de la
+ * izquierda de la foto va de (35, 6.5)–(47.5, 11) % a su pico en (38.5, 14) %;
+ * la tapeta empieza en x 43.5–56 %, y 12 %. El logo va en la hoja, no en la
+ * tapeta: centro x 38–43 % (espejo 57–62 %), y 10–13 %, giro ±24°. */
+for (const [nombre, lado] of [
+  ["Cuello derecho", -1],
+  ["Cuello izquierdo", 1],
+] as const) {
+  const f = posicionesDelMapa("PLCSTPCJ6316C").find((x) => x.nombre === nombre);
+  comprobar(`polo ofrece ${nombre}`, Boolean(f));
+  if (!f) continue;
+  const e = encuadreEnVista(f, "Frente");
+  const x = lado < 0 ? e.xPct : 100 - e.xPct;
+  comprobar(
+    `polo ${nombre}: sobre la hoja del cuello, fuera de la tapeta`,
+    x >= 38 && x <= 43 && e.yPct >= 10 && e.yPct <= 13 && x + e.anchoMaxPct / 2 < 43.5,
+    `x ${e.xPct} %, y ${e.yPct} %, ancho ${e.anchoMaxPct} %`,
+  );
+  comprobar(
+    `polo ${nombre}: inclinado con el borde de la hoja`,
+    e.giroGrados === 24 * lado,
+    `${e.giroGrados}°`,
+  );
+}
+comprobar(
+  "la camisa no cambia por la clase del polo",
+  cuelloDeLaClase("CACSMC0A2203C", "Cuello derecho") === null,
+);
+comprobar(
+  "el polo sí tiene su cuello",
+  cuelloDeLaClase("PLCSTPCJ6316C", "Cuello izquierdo")?.x === 59.5,
 );
 
 console.log(fallas ? `\n${fallas} falla(s)` : "\nTodo en orden");
