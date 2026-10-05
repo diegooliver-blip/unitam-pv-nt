@@ -82,6 +82,18 @@ export const ordenPorOmision: CriterioDeOrden = (a, b) => {
   return enListado(a) - enListado(b) || (usosDe(b) ?? -1) - (usosDe(a) ?? -1);
 };
 
+/** Una posición por clave completa (línea + sublínea + clave): el ERP trae
+ *  0801WJ dos veces en la manga izquierda de la camisa 13 (ids 493 y 511). */
+export function sinRepetidas(ps: readonly PosicionDelErp[]): PosicionDelErp[] {
+  const vistas = new Set<string>();
+  return ps.filter((p) => {
+    const k = claveCompletaDelErp(p);
+    if (vistas.has(k)) return false;
+    vistas.add(k);
+    return true;
+  });
+}
+
 export function ordenarPosicionesDelErp(
   ps: readonly PosicionDelErp[],
   criterio: CriterioDeOrden = ordenPorOmision,
@@ -177,8 +189,15 @@ export function filasDelErp(
       continue;
     }
     const bordables = lista.filter(seBorda);
-    const ordenadas = ordenarPosicionesDelErp(bordables, criterio);
-    const especificas: PosicionEspecifica[] = ordenadas.map((p) => ({
+    const ordenadas = sinRepetidas(ordenarPosicionesDelErp(bordables, criterio));
+    /* «+posiciones» son las PRINCIPALES de la región: la marca `EnListado` que
+     * se pone a mano en el NT, máximo 5 (UscPosicionesEdit.cs:72, :1165-1175;
+     * mapa-erp R11). No hay un «top 5 por uso» en el NT. Si la región no tiene
+     * ninguna marcada, se enseñan las de siempre (orden por omisión) hasta que
+     * Diego decida qué va ahí. */
+    const principales = ordenadas.filter((p) => p.enListado === 1);
+    const aLaVista = principales.length > 0 ? principales : ordenadas;
+    const especificas: PosicionEspecifica[] = aLaVista.map((p) => ({
       clave: claveCompletaDelErp(p),
       descripcion: legible(p.descripcion),
       usos: usosDe(p),

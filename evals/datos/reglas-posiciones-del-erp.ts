@@ -107,8 +107,10 @@ comprobar(
 );
 const manga = filas.find((f) => f.nombre === "Manga derecha")!;
 comprobar(
-  "+posiciones de la manga derecha = las 3 del ERP, P5 primero",
-  manga.especificas.map((e) => e.clave).join(",") === "0803P5,0803Q6,0803Q8",
+  /* Sólo las PRINCIPALES (EnListado, NT UscPosicionesEdit.cs:72; mapa-erp R11):
+   * en el recorte de la camisa 13 la manga derecha trae 3 y sólo P5 es principal. */
+  "+posiciones de la manga derecha = sus principales del ERP (EnListado): P5",
+  manga.especificas.map((e) => e.clave).join(",") === "0803P5",
   manga.especificas.map((e) => e.clave).join(","),
 );
 comprobar(
@@ -139,5 +141,13 @@ comprobar(
   vacio.filas.length === copia.length && vacio.filas.every((f, i) => f === copia[i]),
 );
 
+{
+  const { sinRepetidas } = await import("@/lib/erp/posiciones-del-erp");
+  const p = { lin: "08", subLin: "01", clave: "WJ" } as never;
+  comprobar(
+    "una clave repetida en el ERP sale una vez (0801WJ, ids 493 y 511)",
+    sinRepetidas([p, p]).length === 1,
+  );
+}
 console.log(fallas ? `\n${fallas} FALLA(S)` : "\nTodo en orden.");
 if (fallas) process.exit(1);
