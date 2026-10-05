@@ -29,7 +29,7 @@ import { useContador, useSalida, volarAlCarrito } from "@/lib/motion";
 import "./prendas-tela.css";
 import { useAgotadosDelErp, useArticuloDelErp, useProductosDelErp } from "@/lib/erp/bridge-cliente";
 import { estadoDeTalla, type EstadoDeTalla } from "@/lib/erp/contrato-bridge";
-import { catalogoVivo } from "@/lib/erp/catalogo-vivo";
+import { catalogoVivo, filasDeExistencia, precioDifiere } from "@/lib/erp/catalogo-vivo";
 import { descripcionBreve, nombreDeFamilia } from "@/lib/descripcion-breve";
 import { useCarretes } from "./useCarretes";
 import {
@@ -44,7 +44,6 @@ const ORDEN = new Map<string, number>(TALLAS.map((t) => [t.codigo as string, t.o
 const ETIQUETA = new Map<string, string>(
   TALLAS.map((t) => [t.codigo as string, t.etiqueta as string]),
 );
-const CLASES = clasesConPrendas();
 
 /** La mini leyenda de existencia bajo cada talla (v41 · 7-D). Vacía = como hoy. */
 const LEYENDA_TALLA: Record<EstadoDeTalla, string> = {
@@ -79,6 +78,9 @@ export function Paso2Prendas({
    * del catálogo y del buscador (`catalogo-vivo.ts`); sin ERP, PRENDAS tal cual. */
   const productosErp = useProductosDelErp().r?.datos ?? null;
   const catalogo = useMemo(() => catalogoVivo(PRENDAS, productosErp), [productosErp]);
+  /* Las familias se cuentan sobre el catálogo VIVO: con el ERP, sus modelos
+   * entran a su clase real (`ITMCLSCD`) y el chip los encuentra. */
+  const clases = useMemo(() => clasesConPrendas(catalogo), [catalogo]);
 
   const resultados = useMemo(() => {
     const t = consulta.texto.trim().toLowerCase();
@@ -240,7 +242,7 @@ export function Paso2Prendas({
           className="prendas-carretes mt-1"
           data-testid="prendas-carretes"
         >
-          {[{ clase: "Todas", nombre: "Todas", n: PRENDAS.length }, ...CLASES].map((c, i) => (
+          {[{ clase: "Todas", nombre: "Todas", n: catalogo.length }, ...clases].map((c, i) => (
             <button
               key={c.clase}
               type="button"
@@ -473,12 +475,25 @@ function FichaPrenda({
             talla,
             precio: precioPrenda(prenda.sku, talla, lista) ?? 0,
             precioErp: t?.precios[lista] ?? null,
+            /* Solo se MARCA: el monto que se cobra lo calcula el servidor. */
+            difiere: precioDifiere(
+              t?.precios[lista] ?? null,
+              precioPrenda(prenda.sku, talla, lista),
+            ),
             estado,
           };
         })
         .filter((r) => r.precio > 0)
         .sort((x, y) => (ORDEN.get(x.talla) ?? 99) - (ORDEN.get(y.talla) ?? 99)),
     [prenda, lista, articulo],
+  );
+
+  /* v42 · Existencias por talla del ERP (tienda, almacén, tránsito,
+   * programada) y los dos precios, para TODA prenda con `/erp/articulo` vivo
+   * —también las «del ERP», que no tienen tallas propias—. Solo informa. */
+  const existencias = useMemo(
+    () => filasDeExistencia(articulo, lista, (talla) => precioPrenda(prenda.sku, talla, lista)),
+    [articulo, lista, prenda.sku],
   );
 
   const [cant, setCant] = useState<Record<string, number>>({});
@@ -688,9 +703,11 @@ function FichaPrenda({
                * existe, y un precio que no existe no se estima. */}
               {!prenda.cotizable && (
                 <p className="mt-2 rounded-lg border border-warning bg-warning/12 px-3 py-2.5 text-[12px] leading-snug text-warning-foreground">
-                  {prenda.motivoSinPrecio || "Sin precio en la Lista de Precios OFICIAL"}. La foto
-                  es real; el monto no. No se puede agregar al pedido hasta que el precio entre a la
-                  lista.
+                  {prenda.motivoSinPrecio || "Sin precio en la Lista de Precios OFICIAL"}.{" "}
+                  {prenda.delErp
+                    ? "El modelo es real (catálogo del ERP); la foto no existe todavía."
+                    : "La foto es real; el monto no."}{" "}
+                  No se puede agregar al pedido hasta que el precio lo calcule el servidor.
                 </p>
               )}
 
@@ -738,8 +755,18 @@ function FichaPrenda({
                       >
                         <span className="text-base font-bold">{s.talla}</span>
                         <span className="mt-1 text-[10px] tabular-nums opacity-75">
-                          {formatoMXN(s.precioErp ?? s.precio)}
+                          {formatoMXN(s.precio)}
                         </span>
+                        {s.precioErp != null && (
+                          <span
+                            data-testid="precio-erp-talla"
+                            data-difiere={s.difiere ? "" : undefined}
+                            className={`text-[9px] tabular-nums ${s.difiere ? "font-bold text-warning-foreground" : "text-[var(--tela-texto-2)]"}`}
+                          >
+                            ERP: {formatoMXN(s.precioErp)}
+                            {s.difiere ? " ≠" : ""}
+                          </span>
+                        )}
                         {/* Espacio reservado siempre: la leyenda no empuja. */}
                         <span className="mt-0.5 h-3 text-[9px] leading-3 font-semibold text-[var(--tela-texto-2)]">
                           {LEYENDA_TALLA[s.estado]}
@@ -778,7 +805,10 @@ function FichaPrenda({
                             <span className="block text-[10px] leading-tight text-[var(--tela-texto-2)]">
                               {[
                                 ETIQUETA.get(s.talla),
-                                formatoMXN(s.precioErp ?? s.precio),
+                                formatoMXN(s.precio),
+                                s.precioErp != null
+                                  ? `ERP: ${formatoMXN(s.precioErp)}${s.difiere ? " (difiere)" : ""}`
+                                  : "",
                                 LEYENDA_TALLA[s.estado],
                               ]
                                 .filter(Boolean)
@@ -929,6 +959,57 @@ function FichaPrenda({
                 </dl>
               )}
 
+              {existencias.length > 0 && (
+                <div className="mt-3" data-testid="existencias-erp">
+                  <p className="mb-1 text-xs font-semibold">
+                    Existencias y precio del ERP · {articulo?.sucursal} · lista {lista}
+                  </p>
+                  <table className="w-full text-[11px] tabular-nums">
+                    <thead className="text-[var(--tela-texto-2)]">
+                      <tr>
+                        <th className="text-left font-semibold">Talla</th>
+                        <th className="text-right font-semibold">Tienda</th>
+                        <th className="text-right font-semibold">Almacén</th>
+                        <th className="text-right font-semibold">Tránsito</th>
+                        <th className="text-right font-semibold">Programada</th>
+                        <th className="text-right font-semibold">ERP</th>
+                        <th className="text-right font-semibold">Plataforma</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {existencias.map((f) => (
+                        <tr
+                          key={f.talla}
+                          data-difiere={f.difiere ? "" : undefined}
+                          className={f.difiere ? "text-warning-foreground" : undefined}
+                        >
+                          <td className="font-bold">{f.talla}</td>
+                          <td className="text-right">{f.tienda}</td>
+                          <td className="text-right">{f.almacen}</td>
+                          <td className="text-right">{f.transito ?? "—"}</td>
+                          <td className="text-right">
+                            {f.programada == null
+                              ? "—"
+                              : `${f.programada}${f.fechaProgramada ? ` · ${f.fechaProgramada}` : ""}`}
+                          </td>
+                          <td className="text-right">
+                            {f.precioErp == null ? "—" : `ERP: ${formatoMXN(f.precioErp)}`}
+                          </td>
+                          <td className="text-right">
+                            {f.precioPlataforma == null ? "—" : formatoMXN(f.precioPlataforma)}
+                            {f.difiere && <span className="font-bold"> ≠</span>}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                  <p className="prendas-aviso mt-1">
+                    Precios sin IVA. «—» = el ERP no lo mandó. Una talla marcada «≠» tiene precio
+                    distinto en el ERP y en la Lista OFICIAL: se cobra el que calcula el servidor.
+                  </p>
+                </div>
+              )}
+
               {/* Placeholders honestos en UNA línea discreta; el porqué, plegado. */}
               <details
                 className="mt-auto pt-3"
@@ -941,7 +1022,9 @@ function FichaPrenda({
                 <summary className="prendas-aviso inline-flex min-h-11 cursor-pointer items-center">
                   {prenda.corridaSinConfirmar && skus.length > 0
                     ? "Corrida sin confirmar con el ERP · existencias sin verificar"
-                    : "Existencias sin verificar con el ERP"}
+                    : existencias.length > 0
+                      ? "Existencias en vivo del ERP"
+                      : "Existencias sin verificar con el ERP"}
                 </summary>
                 <p className="prendas-aviso mt-1">
                   {prenda.corridaSinConfirmar && skus.length > 0 && (
@@ -950,7 +1033,9 @@ function FichaPrenda({
                       que el modelo exista en esa talla, revísalo en existencia.{" "}
                     </>
                   )}
-                  Las existencias en vivo están pendientes de conectar al ERP.
+                  {existencias.length > 0
+                    ? `Existencias consultadas al ERP (${articulo?.sucursal ?? ""}) al abrir la ficha.`
+                    : "Las existencias en vivo están pendientes de conectar al ERP."}
                 </p>
               </details>
             </div>

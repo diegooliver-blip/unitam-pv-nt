@@ -1,34 +1,156 @@
-import type { ProductoDelErp } from "@/lib/erp/contrato-bridge";
+import type { Prenda } from "@/lib/catalogo-oficial";
+import type { ArticuloDelErp, ProductoDelErp } from "@/lib/erp/contrato-bridge";
+import type { Lista } from "@/lib/precios";
 
-/* EL CATÁLOGO VIVO (v41 · 7-E) · el filtro de descontinuados del ERP.
+/* EL CATÁLOGO VIVO (v41 · 7-E, v42) · el ERP como fuente del catálogo.
  *
- * Si `/erp/productos` respondió, los modelos con `descontinuado = true`
- * (todas sus tallas con `ITEMTYPE = 2`, mapa-erp.md R5) salen del catálogo y
- * del buscador de prendas. NO salen de la base de RENO (`src/lib/reno*`):
- * RENO sigue pudiendo explicar un modelo descontinuado si alguien lo pregunta.
+ * Con `/erp/productos` vivo (spu_Productos_Pedidos_Grd, ~2 898 modelos de 13):
  *
- * Reversible: `FILTRAR_DESCONTINUADOS = false` regresa el catálogo completo
- * sin tocar nada más. Sin respuesta del ERP no se filtra nada: un catálogo
- * nunca se recorta por una suposición.
+ *  1. Los descontinuados del ERP (`descontinuado = true`, todas sus tallas con
+ *     `ITEMTYPE = 2`, mapa-erp.md R5) salen del catálogo y del buscador. NO
+ *     salen de la base de RENO (`src/lib/reno*`).
+ *  2. Las 512 prendas curadas (`PRENDAS`, con foto y precio de la Lista
+ *     OFICIAL) se quedan tal cual.
+ *  3. Cada modelo NO descontinuado del ERP que las 512 no cubren entra como
+ *     prenda «del ERP» (`prendaDelErp`): sin foto (campo VACÍO, como los 251
+ *     sin foto; nunca una imagen de relleno), sin tallas propias (las trae
+ *     `/erp/articulo` al abrir la ficha) y `cotizable: false` con su motivo,
+ *     hasta que el precio lo calcule el servidor. Los montos nunca vienen del
+ *     cliente: el precio del ERP se ENSEÑA en la ficha, no se cobra.
+ *
+ * Un modelo del ERP ya está cubierto si las 512 tienen su SKU de 13 exacto, o
+ * una tarjeta de 10 (sin color) con su prefijo: esa tarjeta habla por todos
+ * sus colores y duplicarla confundiría al mostrador.
+ *
+ * Reversible: `FILTRAR_DESCONTINUADOS = false` regresa el catálogo curado sin
+ * filtrar; `SUMAR_MODELOS_DEL_ERP = false` deja fuera los modelos del ERP. Sin
+ * respuesta del ERP no se toca nada: un catálogo nunca se recorta ni se
+ * amplía por una suposición.
  */
 export const FILTRAR_DESCONTINUADOS = true;
+export const SUMAR_MODELOS_DEL_ERP = true;
+
+/** Lo que dice la ficha de un modelo que solo existe en el ERP. */
+export const MOTIVO_SIN_PRECIO_ERP =
+  "Precio por talla en vivo del ERP; sin Lista OFICIAL en la plataforma";
+
+const norm = (sku: string) => sku.trim().toUpperCase();
 
 /** SKU de 13 de los modelos que el ERP marca descontinuados. */
 export function descontinuadosDe(productos: readonly ProductoDelErp[] | null | undefined) {
-  return new Set(
-    (productos ?? []).filter((p) => p.descontinuado).map((p) => p.sku.trim().toUpperCase()),
-  );
+  return new Set((productos ?? []).filter((p) => p.descontinuado).map((p) => norm(p.sku)));
 }
 
-/** El catálogo sin los descontinuados del ERP (o tal cual, si no hay ERP o la
- *  bandera está apagada). */
-export function catalogoVivo<T extends { sku: string }>(
-  prendas: readonly T[],
+/* La manga se lee de la DESCRIPCIÓN del ERP con las mismas formas que ya
+ * acepta el buscador («ML», «M/LARGA», «MANGA LARGA»; «MC», «M/CORTA»…). Si
+ * la descripción no la dice, el campo queda vacío: no se adivina por la clase. */
+const DICE_LARGA = /\bML\b|M\/LARGA|MANGA LARGA/i;
+const DICE_CORTA = /\bMC\b|M\/CORTA|MANGA CORTA/i;
+export function mangaDeDescripcion(descripcion: string): string {
+  const larga = DICE_LARGA.test(descripcion);
+  const corta = DICE_CORTA.test(descripcion);
+  if (larga === corta) return "";
+  return larga ? "Larga" : "Corta";
+}
+
+/** La tarjeta de un modelo que solo existe en el ERP. Cada campo sale de un
+ *  campo del ERP; lo que no venga queda en cadena vacía (hueco declarado). */
+export function prendaDelErp(p: ProductoDelErp): Prenda {
+  const sku = norm(p.sku);
+  const descripcion = p.descripcion.trim();
+  return {
+    sku,
+    skuPrecio: "",
+    clase: p.clase.trim(),
+    descripcion: descripcion || sku,
+    genero: (p.genero ?? "").trim(),
+    color: (p.color ?? "").trim(),
+    material: "",
+    manga: mangaDeDescripcion(descripcion),
+    foto: "",
+    tallas: [],
+    vistas: 0,
+    cotizable: false,
+    motivoSinPrecio: MOTIVO_SIN_PRECIO_ERP,
+    corridaSinConfirmar: false,
+    delErp: true,
+  };
+}
+
+/** El catálogo con el ERP: las curadas sin descontinuados + los modelos vivos
+ *  del ERP que las curadas no cubren. Sin ERP, las curadas tal cual. */
+export function catalogoVivo(
+  prendas: readonly Prenda[],
   productos: readonly ProductoDelErp[] | null | undefined,
   filtrar: boolean = FILTRAR_DESCONTINUADOS,
-): readonly T[] {
-  if (!filtrar || !productos) return prendas;
-  const fuera = descontinuadosDe(productos);
-  if (fuera.size === 0) return prendas;
-  return prendas.filter((p) => !fuera.has(p.sku.trim().toUpperCase()));
+  sumar: boolean = SUMAR_MODELOS_DEL_ERP,
+): readonly Prenda[] {
+  if (!productos) return prendas;
+  const fuera = filtrar ? descontinuadosDe(productos) : new Set<string>();
+  const curadas = fuera.size === 0 ? [...prendas] : prendas.filter((p) => !fuera.has(norm(p.sku)));
+  if (!sumar) return curadas.length === prendas.length ? prendas : curadas;
+
+  const cubiertos = new Set(prendas.map((p) => norm(p.sku)));
+  const vistos = new Set<string>();
+  const nuevas: Prenda[] = [];
+  for (const p of productos) {
+    const sku = norm(p.sku);
+    if (p.descontinuado || !sku || vistos.has(sku)) continue;
+    vistos.add(sku);
+    if (cubiertos.has(sku) || cubiertos.has(sku.slice(0, 10))) continue;
+    nuevas.push(prendaDelErp(p));
+  }
+  nuevas.sort((x, y) => x.descripcion.localeCompare(y.descripcion));
+  return [...curadas, ...nuevas];
+}
+
+/* ── La ficha con `/erp/articulo` vivo ──────────────────────────────────── */
+
+export type FilaDeExistencia = {
+  talla: string;
+  tienda: number;
+  almacen: number;
+  /** `null` = el bridge no la mandó (no se rellena con 0). */
+  transito: number | null;
+  programada: number | null;
+  fechaProgramada: string | null;
+  /** Precio SIN IVA del ERP de esa talla en la lista del pedido. */
+  precioErp: number | null;
+  /** Lo que cobra la plataforma (Lista OFICIAL); `null` = no cotiza. */
+  precioPlataforma: number | null;
+  /** Los dos existen y difieren en al menos un centavo. */
+  difiere: boolean;
+};
+
+/** Un renglón por talla del ERP, con su existencia y los dos precios. Solo
+ *  informa: el monto que se cobra sigue saliendo del servidor. */
+export function filasDeExistencia(
+  articulo: ArticuloDelErp | null | undefined,
+  lista: Lista,
+  precioPlataforma: (talla: string) => number | null,
+): FilaDeExistencia[] {
+  if (!articulo) return [];
+  return articulo.tallas.map((t) => {
+    const talla = t.talla.trim().toUpperCase();
+    const erp = t.precios[lista] ?? null;
+    const plat = precioPlataforma(talla);
+    const nuestro = plat != null && plat > 0 ? plat : null;
+    return {
+      talla,
+      tienda: t.tienda,
+      almacen: t.almacen,
+      transito: t.transito ?? null,
+      programada: t.programada ?? null,
+      fechaProgramada: t.fechaProgramada ?? null,
+      precioErp: erp,
+      precioPlataforma: nuestro,
+      difiere: precioDifiere(erp, nuestro),
+    };
+  });
+}
+
+/** ¿El ERP y la plataforma dicen montos distintos? (al centavo) */
+export function precioDifiere(erp: number | null, plataforma: number | null): boolean {
+  if (erp == null || plataforma == null) return false;
+  return Math.round(erp * 100) !== Math.round(plataforma * 100);
 }

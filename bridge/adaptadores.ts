@@ -167,6 +167,16 @@ export function adaptarArticulo(
       almacen: Math.max(0, numero(f["ExiAlmacen"]) ?? 0),
       precios: (porSku.get(s) ?? {}) as TallaDelErp["precios"],
       descontinuada: numero(f["Tipo"]) === 2,
+      // v42 · columnas de spu_ConsultaArticulo.sql:39-53 (mapa-erp.md R6). Si el
+      // SP no las trae, null: el hueco se declara, no se rellena con 0.
+      transito: "Transito" in f ? numero(f["Transito"]) : null,
+      programada: "Programada" in f ? numero(f["Programada"]) : null,
+      fechaProgramada:
+        f["Fecha"] instanceof Date
+          ? f["Fecha"].toISOString().slice(0, 10)
+          : "Fecha" in f
+            ? textoONulo(f["Fecha"])
+            : null,
     };
   });
   return { sku, sucursal, tallas, consultado };
