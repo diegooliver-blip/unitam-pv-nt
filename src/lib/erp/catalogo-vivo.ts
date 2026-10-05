@@ -1,6 +1,7 @@
 import type { Prenda } from "@/lib/catalogo-oficial";
 import type { ArticuloDelErp, ProductoDelErp } from "@/lib/erp/contrato-bridge";
 import type { Lista } from "@/lib/precios";
+import { motivoFueraDelCatalogo } from "@/lib/erp/restricciones-catalogo";
 
 /* EL CATÁLOGO VIVO (v41 · 7-E, v42) · el ERP como fuente del catálogo.
  *
@@ -103,16 +104,28 @@ export function prendaDelErp(p: ProductoDelErp): Prenda {
     motivoSinPrecio: MOTIVO_SIN_PRECIO_ERP,
     corridaSinConfirmar: false,
     delErp: true,
+    ...(p.descontinuado ? { descontinuado: true } : {}),
   };
 }
 
 /** El catálogo con el ERP: las curadas sin descontinuados + los modelos vivos
- *  del ERP que las curadas no cubren. Sin ERP, las curadas tal cual. */
+ *  del ERP que las curadas no cubren. Sin ERP, las curadas tal cual.
+ *
+ *  `incluirDescontinuados` es la casilla «Incluir descontinuados» del NT
+ *  (EditorPedido.cs:183-230, UscConsultaArticulo.cs:419): los descontinuados
+ *  NO salen, se quedan marcados `descontinuado` (se piden hasta la existencia,
+ *  TallaPropertyDescriptor.cs:88). Por omisión, apagada como en el NT
+ *  (UscConsultaArticulo.cs:72).
+ *
+ *  Nunca entran como tarjeta las propuestas del cliente (PROPCLI), los
+ *  servicios PT_CONCEPT ni lo que no tiene precio en ninguna lista
+ *  (`motivoFueraDelCatalogo`). */
 export function catalogoVivo(
   prendas: readonly Prenda[],
   productos: readonly ProductoDelErp[] | null | undefined,
   filtrar: boolean = FILTRAR_DESCONTINUADOS,
   sumar: boolean = SUMAR_MODELOS_DEL_ERP,
+  incluirDescontinuados = false,
 ): readonly Prenda[] {
   if (!productos) return prendas;
   const fuera = filtrar ? descontinuadosDe(productos) : new Set<string>();
@@ -120,18 +133,26 @@ export function catalogoVivo(
   const curadas =
     fuera.size + fuera10.size === 0
       ? [...prendas]
-      : prendas.filter((p) => !salePorErp(p.sku, fuera, fuera10));
-  if (!sumar) return curadas.length === prendas.length ? prendas : curadas;
+      : incluirDescontinuados
+        ? prendas.map((p) =>
+            salePorErp(p.sku, fuera, fuera10) ? { ...p, descontinuado: true } : p,
+          )
+        : prendas.filter((p) => !salePorErp(p.sku, fuera, fuera10));
+  if (!sumar)
+    return curadas.length === prendas.length && !incluirDescontinuados ? prendas : curadas;
 
   const cubiertos = new Set(prendas.map((p) => norm(p.sku)));
   const vistos = new Set<string>();
   const nuevas: Prenda[] = [];
   for (const p of productos) {
     const sku = norm(p.sku);
-    if (fuera.has(sku) || p.descontinuado || !sku || vistos.has(sku)) continue;
+    const descontinuado = fuera.has(sku) || p.descontinuado;
+    if (!sku || vistos.has(sku)) continue;
+    if (descontinuado && !incluirDescontinuados) continue;
+    if (motivoFueraDelCatalogo(p)) continue;
     vistos.add(sku);
     if (cubiertos.has(sku) || cubiertos.has(sku.slice(0, 10))) continue;
-    nuevas.push(prendaDelErp(p));
+    nuevas.push(prendaDelErp({ ...p, descontinuado }));
   }
   nuevas.sort((x, y) => x.descripcion.localeCompare(y.descripcion));
   return [...curadas, ...nuevas];
