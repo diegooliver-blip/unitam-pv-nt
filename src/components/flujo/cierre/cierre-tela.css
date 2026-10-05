@@ -400,6 +400,44 @@
   margin: 0;
   color: var(--tela-navy);
 }
+/* ── LA NOTA DE COBRO (NotaDeCobro.tsx) ─────────────────────────────────────
+ * Forma de documento: concepto a la izquierda, importe alineado a la derecha
+ * en cifras tabulares, separadores finos. Los bordados van sangrados bajo su
+ * prenda con un filete a la izquierda; las claves del ERP, en letra chica. */
+.nota-cobro {
+  border-top: 1px solid var(--tela-papel-borde);
+}
+.nota-cobro__fila {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 4px 16px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--tela-papel-borde);
+}
+.nota-cobro__fila:last-child {
+  border-bottom: 0;
+}
+.nota-cobro__fila--sub {
+  margin-left: 12px;
+  padding-left: 10px;
+  border-left: 2px solid var(--tela-papel-borde);
+  border-bottom-style: dotted;
+}
+.nota-cobro__importe {
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  font-size: 0.8125rem;
+  text-align: right;
+  white-space: nowrap;
+  color: var(--tela-navy);
+}
+.nota-cobro__clave {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.02em;
+  color: var(--tela-texto-2);
+}
 .resumen-costos__contadores {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));

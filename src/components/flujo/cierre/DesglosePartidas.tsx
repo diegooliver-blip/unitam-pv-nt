@@ -1,12 +1,13 @@
-import { MarcaDemo } from "@/components/MarcaDemo";
 import { MuestraEnTela } from "@/components/erp/bordado/portal/MuestraEnTela";
 import { llevaBordado, tieneBordadoDefinido } from "@/lib/bordado-para-todas";
 import { ImageOff } from "lucide-react";
 import { fotoDe } from "@/lib/fotos";
 import { nombreDeLogo, urlArteLogo } from "@/lib/logos-norte-url";
 import { formatoMXN } from "@/lib/datos-reales";
-import { cargosDe, costoBordadoDe, usePedido } from "@/lib/pedido-erp";
-import { precioDeUnBordado, subtotalPrendasDe } from "@/lib/calculo";
+import { usePedido } from "@/lib/pedido-erp";
+import { cargosDeDigitalizacion } from "@/lib/digitalizacion";
+import { presentacionDeCobro } from "@/lib/presentacion-de-cobro";
+import { RenglonesDePrenda } from "./NotaDeCobro";
 
 /* EL PEDIDO DEL CIERRE, EN SÓLO LECTURA (auditoría UX §3b y #4).
  *
@@ -14,8 +15,8 @@ import { precioDeUnBordado, subtotalPrendasDe } from "@/lib/calculo";
  * selects de modelo y de lista, Lleva/Sin bordado y «Cortar manga»—: la misma
  * pantalla dos veces. Ahora se lee, y lo que se cambia se cambia en UN lugar:
  * «Editar» (en Paso4Cerrar) abre la hoja del carrito. Los montos siguen saliendo
- * del motor (`subtotalPrendasDe`, `costoBordadoDe`, `cargosDe`); aquí no se
- * calcula nada.
+ * de la nota de cobro (`presentacionDeCobro`), que lee el motor y cuadra con
+ * el servidor; aquí no se calcula nada.
  *
  * La lista del encabezado ya se dice una vez en el resumen; por partida sólo
  * se nombra cuando es OTRA lista. */
@@ -24,12 +25,17 @@ export function DesglosePartidas({
 }: {
   onIrBordado?: ((partidaId?: string) => void) | undefined;
 }) {
-  const { partidas, folio, encabezado } = usePedido();
+  const { partidas, folio, encabezado, opciones, totales } = usePedido();
+  const nota = presentacionDeCobro({
+    partidas,
+    opciones,
+    totales,
+    digitalizaciones: cargosDeDigitalizacion(partidas),
+  });
   return (
     <ul className="mt-5 space-y-3 [&>li]:stagger">
       {partidas.map((p, iP) => {
-        const prendas = subtotalPrendasDe(p);
-        const bordado = costoBordadoDe(p);
+        const renglon = nota.prendas.find((x) => x.id === p.id);
         const foto = fotoDe(p.modelo);
         /* LA MUESTRA EN TELA: un retazo del color de ESTA prenda con cada
          * logotipo distinto ya bordado encima. El mismo logo en varias
@@ -78,10 +84,12 @@ export function DesglosePartidas({
                   </span>
                 </span>
                 <div className="min-w-0">
-                  <p className="font-mono text-[11px] font-bold text-primary">{p.modelo}</p>
-                  <p className="text-sm font-bold text-foreground">{p.descripcion}</p>
-                  <p className="text-xs text-muted-foreground">
-                    {p.color || "—"}
+                  {/* En lenguaje del cliente; la clave del modelo, en letra chica. */}
+                  <p className="text-sm font-bold text-foreground">
+                    {renglon?.titulo ?? p.descripcion}
+                  </p>
+                  <p className="nota-cobro__clave text-[11px]">
+                    {p.modelo}
                     {p.lista !== encabezado.lista && <> · lista {p.lista}</>}
                   </p>
                   <EstadoDelBordado
@@ -91,9 +99,16 @@ export function DesglosePartidas({
                   />
                 </div>
               </div>
-              <p className="font-display text-lg font-bold tabular-nums text-foreground">
-                {formatoMXN(prendas)}
-              </p>
+              {renglon && (
+                <p className="text-right">
+                  <span className="block font-display text-lg font-bold tabular-nums text-foreground">
+                    {formatoMXN(renglon.importe)}
+                  </span>
+                  <span className="block text-[11px] text-muted-foreground">
+                    prendas y bordados
+                  </span>
+                </p>
+              )}
             </div>
 
             {artes.size > 0 && (
@@ -110,104 +125,10 @@ export function DesglosePartidas({
               </div>
             )}
 
-            <ul className="mt-3 space-y-1.5">
-              {p.renglones
-                .filter((r) => r.cantidad > 0)
-                .map((r) => {
-                  /* CON LA CLAVE DE LA POSICIÓN, no solo con la elección:
-                   * de ella sale qué artículo cobra un texto. Ver
-                   * `precioDeUnBordado` en calculo.ts. */
-                  const bs = Object.entries(r.elecciones).filter(
-                    ([, e]) => e.logo || e.texto.texto.trim(),
-                  );
-                  return (
-                    /* SIN CAJA PROPIA: esta partida ya es una tarjeta
-                     * (.surface); ponerle un borde y un fondo propio a cada
-                     * renglón adentro apilaba tarjeta sobre tarjeta. Un
-                     * divisor superior, como en DetalleDeBordados para estos
-                     * mismos datos, alcanza para separar un renglón del
-                     * siguiente. */
-                    <li
-                      key={r.sku}
-                      className="border-t border-border/60 pt-1.5 text-[11px] first:border-t-0 first:pt-0"
-                    >
-                      <div className="flex items-baseline justify-between gap-2">
-                        <span className="font-bold text-foreground">
-                          {r.cantidad} × {r.talla}
-                          {r.recorte && (
-                            <span className="ml-1.5 font-semibold text-warning-foreground">
-                              manga recortada
-                            </span>
-                          )}
-                        </span>
-                        <span className="tabular-nums text-muted-foreground">
-                          {formatoMXN(r.cantidad * r.precio)}
-                        </span>
-                      </div>
-                      {bs.length > 0 && (
-                        <ul className="mt-0.5 space-y-0.5 text-muted-foreground">
-                          {bs.map(([clave, bo]) => (
-                            <li key={clave} className="flex items-center gap-1.5">
-                              {bo.modo === "imagen" && bo.logo && (
-                                <img
-                                  src={
-                                    bo.arteDelCliente && bo.logoNombre.startsWith("data:")
-                                      ? bo.logoNombre
-                                      : urlArteLogo(bo.logo)
-                                  }
-                                  alt=""
-                                  loading="lazy"
-                                  onError={(ev) => {
-                                    (ev.currentTarget as HTMLImageElement).style.visibility =
-                                      "hidden";
-                                  }}
-                                  className="size-6 shrink-0 rounded border border-border bg-white object-contain p-0.5"
-                                />
-                              )}
-                              <span className="min-w-0 flex-1">
-                                {bo.modo === "texto"
-                                  ? `“${bo.texto.texto}”`
-                                  : nombreDeLogo(bo.logo, bo.logoNombre)}
-                                {bo.modo === "texto"
-                                  ? ` · ${bo.texto.altoLetraCm} cm de letra`
-                                  : ` · ${bo.tipo} ${bo.tamano}`}{" "}
-                                ·{" "}
-                                <span className="font-semibold">
-                                  {/* LA LISTA DE LA PARTIDA, no la del encabezado: es
-                                   * con la que cobra `costoBordadoDe`. Con dos
-                                   * partidas en listas distintas, el renglón decía
-                                   * un precio y el subtotal sumaba otro. */}
-                                  {formatoMXN(precioDeUnBordado(bo, clave, p.lista) * r.cantidad)}
-                                </span>
-                              </span>
-                            </li>
-                          ))}
-                        </ul>
-                      )}
-                    </li>
-                  );
-                })}
-            </ul>
-
-            {bordado > 0 && (
-              <p className="mt-2 flex justify-between border-t border-border pt-2 text-xs">
-                <span className="text-muted-foreground">Bordados de esta partida</span>
-                <span className="font-bold tabular-nums">{formatoMXN(bordado)}</span>
-              </p>
-            )}
-
-            {cargosDe(p).map((c) => (
-              <div
-                key={c.concepto}
-                className="mt-1.5 flex justify-between gap-3 text-xs text-warning-foreground"
-              >
-                <span>
-                  {c.concepto}
-                  {c.demo && <MarcaDemo que={c.concepto} />}
-                </span>
-                <span className="font-semibold tabular-nums">{formatoMXN(c.monto)}</span>
-              </div>
-            ))}
+            {/* LA NOTA DE COBRO DE ESTA PRENDA: tallas y piezas, y sangrados
+             * debajo sus bordados con «c/u × piezas» y sus cargos. Los montos
+             * vienen de `presentacionDeCobro`, que cuadra con el servidor. */}
+            {renglon && <RenglonesDePrenda prenda={renglon} />}
           </li>
         );
       })}

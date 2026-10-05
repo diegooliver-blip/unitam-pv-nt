@@ -6,6 +6,7 @@ import { costoRecorteDe } from "@/lib/calculo";
 import type { Digitalizacion } from "@/lib/digitalizacion";
 import { partidaDeDigitalizaciones } from "@/lib/pdf/partida-digitalizaciones";
 import { sumar } from "@/lib/centavos";
+import { presentacionDeCobro } from "@/lib/presentacion-de-cobro";
 import { usePedido } from "@/lib/pedido-erp";
 
 /* EL RESUMEN DE COSTOS DEL CIERRE (v41 · 7-I).
@@ -26,10 +27,17 @@ import { usePedido } from "@/lib/pedido-erp";
  *  - angosta: barra al pie del cuerpo con el total; un toque la abre hacia
  *    arriba como hoja (botón con aria-expanded, Escape la cierra). */
 export function ResumenCostos({ cargosDigi }: { cargosDigi: readonly Digitalizacion[] }) {
-  const { partidas, totales: t, encabezado } = usePedido();
+  const { partidas, totales: t, encabezado, opciones } = usePedido();
   const [abierta, setAbierta] = useState(false);
   const idHoja = useId();
 
+  const nota = presentacionDeCobro({
+    partidas,
+    opciones,
+    totales: t,
+    digitalizaciones: cargosDigi,
+    anticipo: encabezado.montoApartado,
+  });
   const digi = partidaDeDigitalizaciones(cargosDigi, partidas, t.tasaIva).subtotalSinIva;
   const cortes = sumar(...partidas.map(costoRecorteDe));
   const otros = Math.max(0, sumar(t.cargos, t.subtotalCintas) - sumar(digi, cortes));
@@ -45,11 +53,20 @@ export function ResumenCostos({ cargosDigi }: { cargosDigi: readonly Digitalizac
 
   const renglones: { k: string; v: number; testid: string; demo?: boolean }[] = [
     { k: "Prendas", v: t.subtotalPrendas, testid: "resumen-prendas" },
-    { k: "Bordado", v: t.subtotalBordados, testid: "resumen-bordado" },
-    { k: "Digitalizaciones", v: digi, testid: "resumen-digitalizaciones" },
+    { k: "Bordados", v: t.subtotalBordados, testid: "resumen-bordado" },
+    { k: "Digitalización (cargo único)", v: digi, testid: "resumen-digitalizaciones" },
     { k: "Cortes de manga", v: cortes, testid: "resumen-cortes", demo: cortes > 0 },
     ...(otros > 0.004 ? [{ k: "Otros cargos", v: otros, testid: "resumen-otros" }] : []),
+    { k: "Subtotal", v: t.subtotal, testid: "resumen-subtotal" },
     { k: `IVA ${(t.tasaIva * 100).toFixed(0)} %`, v: t.iva, testid: "resumen-iva" },
+    /* Anticipo y saldo, cuando ya se capturó lo que deja el cliente. El saldo
+     * sale de la nota (`presentacionDeCobro`), no de una resta aquí. */
+    ...(nota.anticipo
+      ? [
+          { k: "Anticipo", v: nota.anticipo.monto, testid: "resumen-anticipo" },
+          { k: "Saldo", v: nota.anticipo.saldo, testid: "resumen-saldo" },
+        ]
+      : []),
   ];
 
   return (

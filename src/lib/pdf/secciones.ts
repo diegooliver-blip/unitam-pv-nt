@@ -28,6 +28,13 @@ import {
   NOTA_SIN_MONTO,
   partidaDeDigitalizaciones,
 } from "@/lib/pdf/partida-digitalizaciones";
+import {
+  detalleDeBordado,
+  detalleDePrenda,
+  importeDeDigitalizacion,
+  presentacionDeCobro,
+  TITULO_DIGITALIZACION,
+} from "@/lib/presentacion-de-cobro";
 import { SIN_VECTORIZAR } from "@/lib/arte-vectorial";
 import { SIN_CONSTANCIA, SIN_SIMULADOR } from "@/lib/evidencia-preview";
 import { fichaParaImprimir } from "@/lib/ficha-logotipo";
@@ -954,10 +961,47 @@ function cargos(e: EntradaDelPdf): Seccion {
     e.partidas,
     t.tasaIva,
   );
+  /* LA NOTA DE COBRO · lo que el cliente lee: cada prenda con sus bordados
+   * sangrados debajo («c/u × piezas»), en su lenguaje. Los renglones los arma
+   * `presentacionDeCobro` y cuadran contra `e.cotizacion.totales`; aquí sólo
+   * se escriben. */
+  const nota = presentacionDeCobro({
+    partidas: e.partidas as Partida[],
+    opciones: e.opciones,
+    totales: t,
+    digitalizaciones: e.digitalizaciones ?? cargosDeDigitalizacion(e.partidas as Partida[]),
+    anticipo: e.encabezado.montoApartado,
+  });
+  bloques.push({
+    tipo: "tabla",
+    titulo: "Lo que se cobra, prenda por prenda",
+    columnas: ["Concepto", "Detalle", "Importe"],
+    pesos: [3.2, 2.6, 1.2],
+    filas: nota.prendas.flatMap((p) => [
+      [p.titulo, detalleDePrenda(p, pesos), pesos(p.subtotal)],
+      ...p.bordados.map((b) => [`   · ${b.texto}`, detalleDeBordado(b, pesos), pesos(b.importe)]),
+      ...p.cargos.map((c) => [`   · ${c.texto}`, "", pesos(c.importe)]),
+    ]),
+  });
+  for (const o of nota.otros)
+    bloques.push({
+      tipo: "renglones",
+      renglones: [{ etiqueta: o.texto, valor: pesos(o.importe) }],
+    });
+
+  if (nota.digitalizaciones.length > 0) {
+    bloques.push({
+      tipo: "tabla",
+      titulo: TITULO_DIGITALIZACION,
+      columnas: ["Diseño", "Condición", "Importe"],
+      pesos: [3.2, 2.6, 1.2],
+      filas: nota.digitalizaciones.map((d) => [d.texto, d.nota, importeDeDigitalizacion(d, pesos)]),
+    });
+  }
   if (digi.filas.length > 0) {
     bloques.push({
       tipo: "tabla",
-      titulo: `Digitalizaciones (montos con IVA ${tasaEnPorCiento(t.tasaIva)} incluido)`,
+      titulo: `Digitalizaciones · detalle para Diseño (montos con IVA ${tasaEnPorCiento(t.tasaIva)} incluido)`,
       columnas: ["Logotipo", "Técnica", "Motivo", "Aplica en", "Monto"],
       pesos: [1.4, 1.1, 2.6, 2.4, 1.1],
       filas: digi.filas.map((f) => [
@@ -1005,6 +1049,12 @@ function cargos(e: EntradaDelPdf): Seccion {
       { etiqueta: "Subtotal", valor: pesos(t.subtotal) },
       { etiqueta: `IVA ${tasaEnPorCiento(t.tasaIva)}`, valor: pesos(t.iva) },
       { etiqueta: "TOTAL", valor: pesos(t.total) },
+      ...(nota.anticipo
+        ? [
+            { etiqueta: "Anticipo", valor: pesos(nota.anticipo.monto) },
+            { etiqueta: "Saldo", valor: pesos(nota.anticipo.saldo) },
+          ]
+        : []),
       { etiqueta: "Logotipos bordados", valor: String(t.totalLogotipos) },
       { etiqueta: "Partidas de maquila (MC)", valor: String(t.totalMC) },
       t.pesoKg == null
