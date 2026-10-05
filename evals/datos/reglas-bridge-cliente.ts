@@ -118,7 +118,10 @@ async function main() {
           ? { status: 200, cuerpo: envolver([{ clave: 1, nombre: null }]) }
           : { status: 200, cuerpo: envolver(CLIENTES) };
       }
-      if (url.includes("/erp/articulo/")) return { status: 200, cuerpo: envolver(ARTICULO) };
+      if (url.includes("/erp/articulo/"))
+        return torcido
+          ? { status: 200, cuerpo: envolver({ sku: 1 }) }
+          : { status: 200, cuerpo: envolver(ARTICULO) };
       if (url.endsWith("/erp/health")) return { status: 500, cuerpo: {} };
       return "error";
     }),
@@ -126,30 +129,38 @@ async function main() {
   const r1 = await vivo.clientes("demo");
   comprobar("respuesta válida pasa el contrato", r1?.datos.length === 2 && !r1.copiaLocal);
   comprobar("estado «vivo» tras una respuesta buena", vivo.estado().modo === "vivo");
+  /* Los clientes son datos personales: nunca se copian a la tablet
+   * (bridge-cliente.ts, `esDeClientes`). La copia se prueba con el artículo. */
+  comprobar(
+    "las búsquedas de clientes NO se guardan como copia",
+    ![...alm.m.keys()].some((k) => k.includes("/erp/cliente")),
+  );
+  const sku = "EJEMPLO0001A";
+  const a1 = await vivo.articulo(sku);
   comprobar(
     "la respuesta buena se guarda como copia",
-    [...alm.m.keys()].some((k) => k.startsWith("unitam:erp:/erp/clientes")),
+    !!a1 && [...alm.m.keys()].some((k) => k.startsWith("unitam:erp:/erp/articulo")),
   );
 
   /* Forma torcida: no llega a la UI; se sirve la copia buena. */
   torcido = true;
-  const r2 = await vivo.clientes("demo");
+  const a2 = await vivo.articulo(sku);
   comprobar(
     "forma fuera de contrato se rechaza y se sirve la copia",
-    r2?.copiaLocal === true && r2.origen === "snapshot" && r2.datos.length === 2,
+    a2?.copiaLocal === true && a2.origen === "snapshot",
   );
   torcido = false;
 
   /* ── Timeout → copia ── */
   caido = true;
-  const r3 = await vivo.clientes("demo");
+  const a3 = await vivo.articulo(sku);
   comprobar(
     "bridge colgado: timeout y copia marcada como snapshot",
-    r3?.copiaLocal === true && r3.origen === "snapshot" && r3.al === AL,
+    a3?.copiaLocal === true && a3.origen === "snapshot" && a3.al === AL,
   );
   comprobar("estado «copia» con su hora", vivo.estado().modo === "copia");
   const r4 = await vivo.clientes("otra búsqueda");
-  comprobar("sin copia para esa consulta: null", r4 === null);
+  comprobar("clientes con el bridge caído: null (sin copia)", r4 === null);
   comprobar("estado «caido» sin copia", vivo.estado().modo === "caido");
   caido = false;
 
