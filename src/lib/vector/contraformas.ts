@@ -742,3 +742,115 @@ export function sinIslasDeFondo(imagen: Imagen, mascara: Mascara): Mascara {
   }
   return salida;
 }
+
+/* ── Empaque pegado al marco (v17) ───────────────────────────────────────── */
+
+/** Fracción del perímetro del recorte que la tinta final puede tocar antes de
+ *  sospechar que lo pegado al marco es el empaque y no el logotipo. 02 (Svetia
+ *  en bolsa) toca 19 %; 07, que llena la foto, 0.1 %; 01 y 03–06, 0. */
+export const MARCO_TOCADO_SOSPECHOSO = 0.05;
+/** Radio de la apertura que corta los puentes finos (brillos del plástico, el
+ *  tallo de la hoja contra la etiqueta), como fracción del lado menor. */
+export const RADIO_APERTURA = 0.02;
+/** Pieza abierta que entra al núcleo del logotipo, como fracción de la mayor. */
+export const PIEZA_DEL_NUCLEO = 0.25;
+
+/** Erosión o dilatación cuadrada separable (sumas corridas). */
+function morfologia(m: Uint8Array, W: number, H: number, r: number, erosion: boolean): Uint8Array {
+  const pasa = (src: Uint8Array, horiz: boolean) => {
+    const out = new Uint8Array(W * H);
+    const L = horiz ? W : H;
+    const N = horiz ? H : W;
+    for (let j = 0; j < N; j += 1) {
+      const idx = (i: number) => (horiz ? j * W + i : i * W + j);
+      let s = 0;
+      for (let i = 0; i <= r && i < L; i += 1) s += src[idx(i)]!;
+      for (let i = 0; i < L; i += 1) {
+        const ventana = Math.min(L - 1, i + r) - Math.max(0, i - r) + 1;
+        out[idx(i)] = erosion ? (s === ventana ? 1 : 0) : s > 0 ? 1 : 0;
+        if (i - r >= 0) s -= src[idx(i - r)]!;
+        if (i + r + 1 < L) s += src[idx(i + r + 1)]!;
+      }
+    }
+    return out;
+  };
+  return pasa(pasa(m, true), false);
+}
+
+function piezasDe(m: Uint8Array, W: number, H: number) {
+  const lab = new Int32Array(W * H).fill(-1);
+  const toca: boolean[] = [];
+  const tam: number[] = [];
+  for (let p = 0; p < W * H; p += 1) {
+    if (!m[p] || lab[p]! >= 0) continue;
+    const k = toca.length;
+    toca.push(false);
+    tam.push(0);
+    const pila = [p];
+    lab[p] = k;
+    while (pila.length) {
+      const q = pila.pop()!;
+      const x = q % W;
+      const y = (q - x) / W;
+      tam[k]! += 1;
+      if (x === 0 || y === 0 || x === W - 1 || y === H - 1) toca[k] = true;
+      for (let dy = -1; dy <= 1; dy += 1)
+        for (let dx = -1; dx <= 1; dx += 1) {
+          const X = x + dx;
+          const Y = y + dy;
+          if (X < 0 || Y < 0 || X >= W || Y >= H) continue;
+          const s = Y * W + X;
+          if (m[s] && lab[s]! < 0) {
+            lab[s] = k;
+            pila.push(s);
+          }
+        }
+    }
+  }
+  return { lab, toca, tam };
+}
+
+/** EL EMPAQUE PEGADO AL MARCO. Un logotipo fotografiado sobre un empaque (02:
+ *  disco blanco con «Svetia» sobre una bolsa verde arrugada) deja tinta que NO
+ *  es el logotipo pegada a la orilla del recorte: brillos blancos del
+ *  plástico, la franja oscura que encierran y la etiqueta «CONTIENE
+ *  EDULCORANTES». La inundación se detiene en ellos (filos duros de otro
+ *  color que el marco dominante) y, unidos al logotipo por puentes finos,
+ *  salen como una sola pieza con él.
+ *
+ *  Si la tinta toca más de `MARCO_TOCADO_SOSPECHOSO` del perímetro, se abre la
+ *  máscara (radio `RADIO_APERTURA`). Si la mayor pieza abierta NO toca el
+ *  marco y alguna otra SÍ, lo que toca el marco es empaque: se conserva la
+ *  tinta original a radio + 1 de las piezas abiertas que no tocan el marco,
+ *  más toda pieza original que no toque el marco. Si la figura principal
+ *  abierta toca el marco (07 llena la foto; un arte cortado), no se toca. */
+export function sinEmpaquePegadoAlMarco(ancho: number, alto: number, mascara: Mascara): Mascara {
+  const W = ancho;
+  const H = alto;
+  const m = new Uint8Array(W * H);
+  for (let p = 0; p < W * H; p += 1) m[p] = mascara[p] ? 1 : 0;
+  let enMarco = 0;
+  for (let x = 0; x < W; x += 1) enMarco += m[x]! + m[(H - 1) * W + x]!;
+  for (let y = 1; y < H - 1; y += 1) enMarco += m[y * W]! + m[y * W + W - 1]!;
+  if (enMarco / (2 * (W + H) - 4) <= MARCO_TOCADO_SOSPECHOSO) return mascara;
+  const r = Math.max(2, Math.round(RADIO_APERTURA * Math.min(W, H)));
+  const abierta = morfologia(morfologia(m, W, H, r, true), W, H, r, false);
+  const pa = piezasDe(abierta, W, H);
+  let mayor = -1;
+  for (let k = 0; k < pa.tam.length; k += 1)
+    if (mayor < 0 || pa.tam[k]! > pa.tam[mayor]!) mayor = k;
+  if (mayor < 0 || pa.toca[mayor] || !pa.toca.some(Boolean)) return mascara;
+  const nucleo = new Uint8Array(W * H);
+  /* Sólo piezas abiertas grandes (≥ `PIEZA_DEL_NUCLEO` de la mayor): la franja
+   * oscura que encierran los brillos queda suelta tras abrir, pero es chica. */
+  for (let p = 0; p < W * H; p += 1) {
+    const k = pa.lab[p]!;
+    if (abierta[p] && !pa.toca[k] && pa.tam[k]! >= PIEZA_DEL_NUCLEO * pa.tam[mayor]!) nucleo[p] = 1;
+  }
+  const cerca = morfologia(nucleo, W, H, r + 1, false);
+  const po = piezasDe(m, W, H);
+  const salida: Mascara = new Array(W * H);
+  for (let p = 0; p < W * H; p += 1)
+    salida[p] = m[p] === 1 && (cerca[p] === 1 || !po.toca[po.lab[p]!]);
+  return salida;
+}
