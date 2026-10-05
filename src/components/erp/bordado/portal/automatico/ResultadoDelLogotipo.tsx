@@ -1,7 +1,8 @@
 /* EL RESULTADO DEL LOGOTIPO · lo que queda a la vista cuando el sistema acabó.
  *
  * Tres imágenes grandes, en el orden en que pasaron: así llegó, así lo
- * dejamos, así se va a bordar. Abajo, qué hizo el sistema en una lista corta y
+ * dejamos, así se va a bordar. Abajo, qué hizo el sistema —DESPLEGADO por
+ * omisión, con la tira del proceso en miniaturas (`ProcesoDelLogotipo`)— y
  * los datos que el cliente pregunta (medida, hilos, qué tan seguro está). No
  * hay nada que confirmar aquí: corregir es un enlace discreto, no un paso.
  *
@@ -18,6 +19,7 @@ import { ETIQUETA_RECONSTRUIDO } from "@/lib/vector/reconstruir-logotipo";
 import type { EtapaAutomatica, IdEtapaAutomatica } from "./tipos";
 import { AsiLoHice } from "../AsiLoHice";
 import type { PasoDeLaCorrida } from "../asi-lo-hice";
+import { ProcesoDelLogotipo, type OrigenDeLaFoto } from "./ProcesoDelLogotipo";
 
 export type HiloDelResultado = { nombre: string; clave: string; hex: string };
 
@@ -76,6 +78,13 @@ export type PropsResultadoDelLogotipo = {
   reconstruidoPorIA?: boolean;
   /** «Así lo hice»: la corrida real de esta foto, paso por paso. */
   corrida?: PasoDeLaCorrida[];
+  /** De dónde llegó la foto: el celular por QR o un archivo de la tablet. */
+  origen?: OrigenDeLaFoto | null;
+  /** La clave de tamaño del ERP (LG001A/C/B…) si ya se resolvió. */
+  claveTamano?: string | null;
+  /** «Qué hizo el sistema» abre DESPLEGADO por omisión: el resultado sólo se
+   *  enseña cuando el logotipo acaba de llegar (Diego, 2026-10-05). */
+  abierto?: boolean;
 };
 
 const QUE_HIZO: Record<IdEtapaAutomatica, string> = {
@@ -337,8 +346,24 @@ export function ResultadoDelLogotipo(p: PropsResultadoDelLogotipo) {
 
       <div className="br-abajo">
         {/* Lo técnico, plegado: la pregunta es «¿así está bien?», no el registro. */}
-        <details className="br-caja lt-plegado">
+        <details
+          className="br-caja lt-plegado pl-que-hizo"
+          data-testid="que-hizo-el-sistema"
+          open={p.abierto ?? true}
+        >
           <summary className="br-h3 lt-plegado__rotulo">Qué hizo el sistema</summary>
+          {/* La tira: cómo llegó, qué se le hizo, cómo queda y cómo viaja al NT. */}
+          <ProcesoDelLogotipo
+            recibida={p.recibida}
+            origen={p.origen ?? null}
+            etapas={p.etapas}
+            recorte={p.recorte ?? null}
+            sinFondo={p.recortada}
+            conPuntada={p.conPuntada}
+            {...(p.hilos ? { hilos: p.hilos } : {})}
+            {...(p.medidaCm ? { medidaCm: p.medidaCm } : {})}
+            claveTamano={p.claveTamano ?? null}
+          />
           <ul className="br-lista">
             {hechas.map((e) => (
               <li key={e.id}>

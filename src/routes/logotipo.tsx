@@ -299,6 +299,8 @@ function Logotipo() {
    * aquí, con el motivo, antes de tocar el arte que ya había. */
   const [noSeLeyo, setNoSeLeyo] = useState<string | null>(null);
   const [avisosDeEntrada, setAvisosDeEntrada] = useState<string[]>([]);
+  /* De dónde llegó la foto: lo dice la tira del proceso del resultado. */
+  const [origenDeLaFoto, setOrigenDeLaFoto] = useState<"celular" | "archivo" | null>(null);
   async function recibir(f: File | undefined) {
     if (!f) return;
     setNoSeLeyo(null);
@@ -306,6 +308,7 @@ function Logotipo() {
       const { normalizarImagen } = await import("@/lib/entrada-de-imagen");
       const n = await normalizarImagen(f);
       setAvisosDeEntrada(n.avisos);
+      setOrigenDeLaFoto("archivo");
       nuevoArte(n.dataUrl, f.name);
     } catch (e) {
       setNoSeLeyo(
@@ -364,6 +367,7 @@ function Logotipo() {
     (dataUrl: string, n: string) => {
       setNoSeLeyo(null);
       setAvisosDeEntrada([]);
+      setOrigenDeLaFoto("celular");
       nuevoArte(dataUrl, n);
     },
     [nuevoArte],
@@ -486,6 +490,7 @@ function Logotipo() {
               <div className="lt-paso lt-paso--ancho">
                 <ResultadoDelLogotipo
                   {...resultadoAuto}
+                  origen={origenDeLaFoto}
                   onCorregir={() => setCorregir(true)}
                   onOtraFoto={() => archivo.current?.click()}
                   onQuitar={quitarArte}

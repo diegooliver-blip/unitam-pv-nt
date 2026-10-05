@@ -219,6 +219,8 @@ export function Logo({
    * fondo, hilos, vector y medida, y «Corregir algo» los cambia. */
   const [recepcion, setRecepcion] = useState(false);
   const [auto, setAuto] = useState<VistaAutomatica | null>(null);
+  /* De dónde llegó la foto que se está trabajando: lo dice la tira del proceso. */
+  const [origenDeLaFoto, setOrigenDeLaFoto] = useState<"celular" | "archivo">("archivo");
   /* Cada foto es una corrida; una más nueva (u «otra foto», o quitar el
    * logotipo) deja a la anterior sin permiso de escribir en el pedido. */
   const corrida = useRef(0);
@@ -341,8 +343,9 @@ export function Logo({
    *
    * Lo que NO se vuelve automático: «Generar mi bordado» y la firma. Son dos de
    * los seis toques intocables y siguen siendo de la persona. */
-  function trabajarLaFoto(src: string) {
+  function trabajarLaFoto(src: string, origen: "celular" | "archivo" = "archivo") {
     const mia = ++corrida.current;
+    setOrigenDeLaFoto(origen);
     const vigente = () => corrida.current === mia;
     saludados.current.add(src);
     setArteComoLlego(src);
@@ -654,6 +657,8 @@ export function Logo({
                   },
                 }
               : {})}
+            origen={origenDeLaFoto}
+            claveTamano={arteDelBordado?.claveTamano || null}
             onOtraFoto={otraFoto}
             onQuitar={quitarElArte}
             {...(el.logo && auto.resultado.estado !== "volver-a-tomar"
@@ -1098,7 +1103,7 @@ export function Logo({
            * aquí es el relevo, no la apertura. La foto del celular entra por
            * el mismo camino automático que la de la tablet. */
           setQr(false);
-          trabajarLaFoto(dataUrl);
+          trabajarLaFoto(dataUrl, "celular");
         }}
       />
     );
