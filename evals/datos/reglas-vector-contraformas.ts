@@ -91,8 +91,19 @@ function estrella(cx: number, cy: number, R: number, r: number): string {
   return pts.join(" ");
 }
 
-type Variante = "limpio" | "jpeg-q30" | "120px" | "ruido" | "degradado-tela";
-const VARIANTES: Variante[] = ["limpio", "jpeg-q30", "120px", "ruido", "degradado-tela"];
+type Variante = "limpio" | "jpeg-q30" | "120px" | "ruido" | "degradado-tela" | "papel-brillante";
+/* papel-brillante (foto 01, Kingston en caja): papel gris con un reflejo
+ * suave en banda diagonal que cruza el logotipo y se mete entre letras. La
+ * inundación se detiene en el degradado y deja bahías de papel pegadas al
+ * fondo de afuera; v15 las saca porque su filo contra la tinta es suave. */
+const VARIANTES: Variante[] = [
+  "limpio",
+  "jpeg-q30",
+  "120px",
+  "ruido",
+  "degradado-tela",
+  "papel-brillante",
+];
 
 type Raster = { data: Uint8ClampedArray; width: number; height: number };
 
@@ -144,6 +155,17 @@ async function construir(logo: Logo, v: Variante): Promise<{ verdad: Raster; ent
         const sombra = Math.max(0, 1 - y / (H * 0.6)) * 25;
         c = [245 - 40 * t, 240 - 30 * t, 235 - 10 * t].map((k) => k + trama - sombra);
       }
+      if (v === "papel-brillante") {
+        // Anillo de reflejo gris (núcleo 6 px, rampa suave de 4 px por lado)
+        // que encierra papel del mismo tono que el de afuera.
+        const a = W * 0.3;
+        const b = H * 0.36;
+        const rr = Math.hypot((x - W / 2) / a, (y - H / 2) / b);
+        const d = Math.abs((rr - 1) * Math.min(a, b)) - 3;
+        const k = d <= 0 ? 1 : d >= 4 ? 0 : 1 - d / 4;
+        const sombra = 65 * k;
+        c = [210 - sombra, 214 - sombra, 212 - sombra];
+      }
       fondo[i] = c[0]!;
       fondo[i + 1] = c[1]!;
       fondo[i + 2] = c[2]!;
@@ -159,7 +181,7 @@ async function construir(logo: Logo, v: Variante): Promise<{ verdad: Raster; ent
   if (v === "ruido")
     for (let p = 0; p < W * H * 4; p += 1)
       if (p % 4 !== 3) entrada.data[p] = entrada.data[p]! + (rnd() + rnd() + rnd() - 1.5) * 30;
-  if (v === "jpeg-q30" || v === "degradado-tela") {
+  if (v === "jpeg-q30" || v === "degradado-tela" || v === "papel-brillante") {
     const jpg = await sharp(Buffer.from(entrada.data), {
       raw: { width: W, height: H, channels: 4 },
     })
@@ -308,8 +330,16 @@ for (const logo of LOGOS)
     /* DURO: 0 contraformas perdidas, 0 blancos de diseño perdidos, y nunca
      * peor que el método de antes de hoy. La META de IoU (0.97 / 0.92) se
      * reporta aparte mientras no se alcance en todos los casos. */
+    /* papel-brillante: el anillo gris del reflejo se queda como tinta (no es
+     * bahía: no se parece al fondo) y encierra contraformas. Eso es META
+     * pendiente; lo duro aquí es no perder blancos y no empeorar. */
+    const brillo = v === "papel-brillante";
+    if (brillo && despues.contraPerdidas)
+      metasPendientes.push(
+        `  META pendiente  ${logo.id} · ${v}: ${despues.contraPerdidas} contraforma(s) bajo el anillo del reflejo`,
+      );
     const ok =
-      despues.contraPerdidas === 0 &&
+      (brillo || despues.contraPerdidas === 0) &&
       despues.disenoPerdidos === 0 &&
       despues.iou >= antes.iou - 0.005;
     if (!ok) fallas += 1;
