@@ -94,6 +94,10 @@ export type ProcesoDelArte = {
   recibida: string;
   /** Data URL PNG: el logotipo recortado y limpio. */
   recortada: string;
+  /** Data URL PNG: el recorte enderezado CON su fondo, a resolución nativa.
+   *  Es EL ARTE que Diseño traza en Wilcom (Diego, 2026-10-04: el vector
+   *  automático no les sirve). Ausente en pedidos anteriores. */
+  recorte?: string | null;
   /** Data URL PNG: cómo se va a ver bordado. `null` si no se generó. */
   conPuntada: string | null;
   /** Lo que hizo el sistema, en orden y en palabras de mostrador. */

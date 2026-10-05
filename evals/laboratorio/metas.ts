@@ -25,6 +25,23 @@ export const META_TEXTO: null = null;
 /** Varios logos: IoU con el que una caja del pipeline cuenta como «encontró ese logotipo». */
 export const IOU_EMPAREJAR = 0.5;
 
+/* ── EL VECTOR ENTREGADO (contra la VERDAD del caso; ver metricas.ts) ──── */
+/** IoU de la silueta del vector contra la forma verdadera. */
+export const META_IOU_SILUETA = 0.9;
+/** Orilla p95 dentro de su tolerancia (ORILLA_P95_MAXIMA de la compuerta) en esta parte de los casos. */
+export const META_ORILLA_P95 = 0.9;
+/** Contraformas: huecos del vector == huecos de la verdad, por color (huecos = 1). */
+export const META_HUECOS_EXACTOS = 0.9;
+/** Nodos del vector entregado (el mismo tope que META_DE_NODOS de post-proceso). */
+export const MAX_NODOS = 300;
+export const META_NODOS = 0.9;
+/** Vector OFRECIDO («listo») con veredicto de la compuerta distinto de «fiel»: cero. */
+export const META_OFRECIDO_NO_FIEL = 0;
+/** Vector «fiel» en un caso SIN logo (el rectángulo de 4 nodos): cero. */
+export const META_FIEL_SIN_LOGO = 0;
+/** Un vector de a lo más estos nodos es un rectángulo: no es un logotipo. */
+export const NODOS_DE_RECTANGULO = 4;
+
 /* ── TOLERANCIAS del juez (juez.ts). Un candidato se RECHAZA si rompe una. ── */
 /** Caída máxima de una métrica global (tasa), en puntos porcentuales. */
 export const TOL_CAIDA_GLOBAL_PP = 1;

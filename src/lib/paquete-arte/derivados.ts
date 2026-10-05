@@ -53,7 +53,13 @@ export type ResultadoDeDerivados = {
  *  Nunca pisa uno que ya venía: si el compilador o el navegador ya produjeron
  *  un derivado, ése es el que vale. Dos versiones del mismo archivo es el mismo
  *  error que dos medidas del mismo logotipo. */
-export async function generarDerivados(vector: Vector): Promise<ResultadoDeDerivados> {
+export async function generarDerivados(
+  vector: Vector,
+  /** `conPng: false` = sin el PNG grande del vector. El paquete de Diseño ya
+   *  no lo lleva: el arte para trazar es el recorte de la foto. */
+  o: { conPng?: boolean } = {},
+): Promise<ResultadoDeDerivados> {
+  const conPng = o.conPng ?? true;
   const faltantes: DerivadoFaltante[] = [];
   const encuadrado = encuadrarSvg(vector.svg, { anchoMm: vector.anchoMm, altoMm: vector.altoMm });
   const lectura = leerSvg(encuadrado?.svg ?? vector.svg);
@@ -64,7 +70,7 @@ export async function generarDerivados(vector: Vector): Promise<ResultadoDeDeriv
       derivados: { ...vector.derivados, eps: vector.derivados.eps ?? null },
       faltantes: [
         { archivo: "logo.pdf", motivo },
-        { archivo: ARCHIVO_PNG_VECTOR, motivo },
+        ...(conPng ? [{ archivo: ARCHIVO_PNG_VECTOR, motivo }] : []),
         { archivo: "logo.eps", motivo: MOTIVO_SIN_EPS },
       ],
       encuadrado: null,
@@ -95,7 +101,7 @@ export async function generarDerivados(vector: Vector): Promise<ResultadoDeDeriv
 
   let planosPng = vector.derivados.planosPng;
   let png: ResultadoDeDerivados["png"] = null;
-  if (!planosPng) {
+  if (!planosPng && conPng) {
     try {
       png = await pngDesdeVector(encuadrado.svg);
       planosPng = ARCHIVO_PNG_VECTOR;

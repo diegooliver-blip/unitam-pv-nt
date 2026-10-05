@@ -111,9 +111,16 @@ export async function imagenParaElNTDesde(
   arte: ArteParaElNT,
   codificar: CodificarJpg = jpgDelNavegador,
 ): Promise<ImagenDelAlta> {
-  const v = await imagenDesdeElVector(arte.svg, arte.fidelidad, codificar);
-  if (v.img) return v.img;
-  if (!arte.png) throw new Error(`No hay arte del que sacar el JPG. ${v.motivo}`);
+  /* EL JPG DEL NT SALE SIEMPRE DE LA FOTO TRABAJADA, nunca del vector (Diego,
+   * 2026-10-04: el vector automático no les sirve; un vector «fiel» todavía
+   * puede traer escalones que el NT imprimiría). `codificar` y el vector se
+   * conservan en la firma para no romper a quien los pasa. */
+  void codificar;
+  void imagenDesdeElVector;
+  if (!arte.png) throw new Error("No hay arte del que sacar el JPG.");
   const img = await imagenParaElNT(arte.png);
-  return { ...img, fuenteDelJpg: { fuente: "foto", motivo: v.motivo } };
+  return {
+    ...img,
+    fuenteDelJpg: { fuente: "foto", motivo: "El JPG sale del arte de la foto, no del vector." },
+  };
 }

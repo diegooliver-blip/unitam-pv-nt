@@ -43,7 +43,62 @@ export type Resultado = {
   iouCaja: number | null; iouMascara: number | null; motivoSinIouMascara: string | null;
   nColores: number | null; estado: string; detector: string;
   ms: number; sha256: string[]; determinista: boolean; fallo: string | null;
+  /** El vector entregado (null = no hubo SVG). Ausente en corridas viejas. */
+  vector?: VectorDelCaso | null;
 };
+
+type Geo = { iouSilueta: number | null; orillaP95: number | null; orillaP95Max: number; huecos: number; huecosOriginal: number; huecosVector: number };
+export type VectorDelCaso = {
+  /** estado «listo»: el mostrador lo ofrece. */
+  ofrecido: boolean;
+  veredicto: string | null;
+  nodos: number | null;
+  /** contra el raster limpio (lo que ve la compuerta) */
+  compuerta: Geo | null;
+  /** contra la forma VERDADERA del caso (sólo casos con `verdad`) */
+  verdad: (Geo & { orillaMedia: number | null }) | null;
+  motivoSinVerdad: string | null;
+};
+
+/* ── El vector entregado ──────────────────────────────────────────────────
+ * Denominador: casos CON logo que traen verdad (hoy, baja-resolucion). Sin
+ * vector, o con vector que no se pudo medir contra la verdad, CUENTA COMO
+ * FALLO (regla T3). Nodos: sobre los casos con logo que entregan vector.
+ * «Ofrecido no fiel»: todo vector en «listo» cuya compuerta no dijo «fiel».
+ * «Fiel sin logo»: vector «fiel» en un caso sin logo (en la referencia o según
+ * el propio pipeline) — el rectángulo de
+ * NODOS_DE_RECTANGULO nodos que la compuerta aprueba (bug reportado). */
+export type ChequeosVector = { silueta: boolean | null; orilla: boolean | null; huecos: boolean | null; nodos: boolean | null; ofrecidoNoFiel: boolean; fielSinLogo: boolean; rectangulo: boolean };
+export function chequeosVector(r: Resultado, c: CasoDelBanco): ChequeosVector {
+  const v = r.vector ?? null, g = v?.verdad ?? null, conVerdad = c.ref.hayLogo && !!c.verdad;
+  return {
+    silueta: conVerdad ? !r.fallo && !!g && (g.iouSilueta ?? 0) >= M.META_IOU_SILUETA : null,
+    orilla: conVerdad ? !r.fallo && !!g && g.orillaP95 !== null && g.orillaP95 <= g.orillaP95Max : null,
+    huecos: conVerdad ? !r.fallo && !!g && g.huecosVector === g.huecosOriginal && g.huecos >= 1 : null,
+    nodos: c.ref.hayLogo && v ? v.nodos !== null && v.nodos <= M.MAX_NODOS : null,
+    ofrecidoNoFiel: !!v && v.ofrecido && v.veredicto !== "fiel",
+    /* sin logo en la referencia O sin logo según el propio pipeline, y aun así
+     * un vector «fiel»: reproducido en baja-48-roga-placa y baja-48-bar-negro
+     * (hayLogo=no, SVG de 4 nodos, compuerta «fiel»). */
+    fielSinLogo: (!c.ref.hayLogo || !r.hayLogo) && !!v && v.veredicto === "fiel",
+    rectangulo: !!v && v.nodos !== null && v.nodos <= M.NODOS_DE_RECTANGULO,
+  };
+}
+export type GrupoVector = { n: number; conVector: number; silueta: Tasa; orilla: Tasa; huecos: Tasa; nodos: Tasa; ofrecidoNoFiel: number; fielSinLogo: number; rectangulos: number; medidos: number };
+function grupoVector(par: { r: Resultado; c: CasoDelBanco }[]): GrupoVector {
+  const k = par.map((p) => chequeosVector(p.r, p.c));
+  return {
+    n: par.length,
+    /** filas que traen el campo `vector` (corridas viejas no lo traen) */
+    medidos: par.filter((p) => p.r.vector !== undefined).length,
+    conVector: par.filter((p) => p.r.vector).length,
+    silueta: tasa(k.map((x) => x.silueta)), orilla: tasa(k.map((x) => x.orilla)),
+    huecos: tasa(k.map((x) => x.huecos)), nodos: tasa(k.map((x) => x.nodos)),
+    ofrecidoNoFiel: k.filter((x) => x.ofrecidoNoFiel).length,
+    fielSinLogo: k.filter((x) => x.fielSinLogo).length,
+    rectangulos: k.filter((x) => x.rectangulo).length,
+  };
+}
 
 /** La caja dentro de [L, U] más parecida a B: cada borde de B se acota a su
  *  intervalo admisible (x0 ∈ [U.x0, L.x0], x1 ∈ [L.x1, U.x1], igual en y). */
@@ -164,6 +219,10 @@ export function calcular(filas: Resultado[], casos: CasoDelBanco[]) {
     determinismo: tasa(par.map((p) => !p.r.fallo && p.r.determinista)),
     p95Ms: pc(0.95),
     medianaMs: pc(0.5),
+    vector: grupoVector(par),
+    vectorPorCategoria: Object.fromEntries([...new Set(par.map((p) => p.c.categoria))].sort().map((g) => [g, grupoVector(par.filter((p) => p.c.categoria === g))])),
+    /** baja-resolucion por lado del logotipo (sale del id: baja-<lado>-…) */
+    vectorPorLado: Object.fromEntries([...new Set(par.filter((p) => p.c.categoria === "baja-resolucion").map((p) => p.c.id.split("-")[1]!))].sort((a, b) => Number(a) - Number(b) || a.localeCompare(b)).map((l) => [l, grupoVector(par.filter((p) => p.c.categoria === "baja-resolucion" && p.c.id.split("-")[1] === l))])),
     porCategoria: agrupar((p) => p.c.categoria),
     porTipo: agrupar((p) => p.c.tipo),
     validacion: Object.fromEntries(par.filter((p) => p.c.split === "validacion").map((p) => [p.r.id, p.k])),
@@ -180,7 +239,20 @@ export const METRICAS_GLOBALES = {
   iouMascara: (m: Metricas) => m.iouMascara.tasa,
   nColores: (m: Metricas) => m.nColores.tasa,
   determinismo: (m: Metricas) => m.determinismo.tasa,
+  vectorSilueta: (m: Metricas) => m.vector.silueta.tasa,
+  vectorOrilla: (m: Metricas) => m.vector.orilla.tasa,
+  vectorHuecos: (m: Metricas) => m.vector.huecos.tasa,
+  vectorNodos: (m: Metricas) => m.vector.nodos.tasa,
 } as const;
+
+/** Tabla del vector por grupo (la usan el resumen y el juez). */
+export function tablaVector(titulo: string, g: Record<string, GrupoVector>) {
+  return [
+    `| ${titulo} | n | con vector | silueta ≥ ${M.META_IOU_SILUETA} | orilla p95 en tol. | huecos exactos | nodos ≤ ${M.MAX_NODOS} | ofrecido no fiel | fiel sin logo | ≤${M.NODOS_DE_RECTANGULO} nodos |`,
+    "|---|---|---|---|---|---|---|---|---|---|",
+    ...Object.entries(g).map(([k, v]) => `| ${k} | ${v.n}${v.medidos < v.n ? ` (${v.medidos} con campo)` : ""} | ${v.conVector} | ${ft(v.silueta)} | ${ft(v.orilla)} | ${ft(v.huecos)} | ${ft(v.nodos)} | ${v.ofrecidoNoFiel} | ${v.fielSinLogo} | ${v.rectangulos} |`),
+  ];
+}
 export const METRICAS_DE_GRUPO = ["hayLogo", "caja", "mascara", "nColores"] as const;
 
 const f = (x: number) => (Number.isNaN(x) ? "—" : `${(x * 100).toFixed(1)} %`);
@@ -199,6 +271,12 @@ export function resumenMd(etiqueta: string, m: Metricas, total: number) {
     ["determinismo", ft(m.determinismo), "100 %", m.determinismo.tasa >= M.META_DETERMINISMO],
     ["p95 por caso", `${(m.p95Ms / 1000).toFixed(1)} s (mediana ${(m.medianaMs / 1000).toFixed(1)} s)`, `≤ ${M.META_P95_MS / 1000} s`, m.p95Ms <= M.META_P95_MS],
     ["texto", "HUECO DECLARADO: sin OCR en el repo", "—", null],
+    [`vector · silueta vs VERDAD ≥ ${M.META_IOU_SILUETA} (sin vector = fallo)`, ft(m.vector.silueta), `≥ ${M.META_IOU_SILUETA * 100} %`, m.vector.silueta.n ? m.vector.silueta.tasa >= M.META_IOU_SILUETA : null],
+    ["vector · orilla p95 vs VERDAD en tolerancia", ft(m.vector.orilla), `≥ ${M.META_ORILLA_P95 * 100} %`, m.vector.orilla.n ? m.vector.orilla.tasa >= M.META_ORILLA_P95 : null],
+    ["vector · huecos exactos vs VERDAD", ft(m.vector.huecos), `≥ ${M.META_HUECOS_EXACTOS * 100} %`, m.vector.huecos.n ? m.vector.huecos.tasa >= M.META_HUECOS_EXACTOS : null],
+    [`vector · nodos ≤ ${M.MAX_NODOS}`, ft(m.vector.nodos), `≥ ${M.META_NODOS * 100} %`, m.vector.nodos.n ? m.vector.nodos.tasa >= M.META_NODOS : null],
+    ["vector ofrecido («listo») con veredicto ≠ fiel", `${m.vector.ofrecidoNoFiel}`, `${M.META_OFRECIDO_NO_FIEL}`, m.vector.ofrecidoNoFiel <= M.META_OFRECIDO_NO_FIEL],
+    [`vector «fiel» en caso sin logo (bug del rectángulo; ≤${M.NODOS_DE_RECTANGULO} nodos en todo el banco: ${m.vector.rectangulos})`, `${m.vector.fielSinLogo}`, `${M.META_FIEL_SIN_LOGO}`, m.vector.fielSinLogo <= M.META_FIEL_SIN_LOGO],
   ] as const;
   const tabla = (titulo: string, g: Record<string, Grupo>) => [
     `| ${titulo} | n | hayLogo | caja | máscara | nColores |`, "|---|---|---|---|---|---|",
@@ -213,6 +291,9 @@ export function resumenMd(etiqueta: string, m: Metricas, total: number) {
     ...filas.map(([a, b, cc, d]) => `| ${a} | ${b} | ${cc} | ${d === null ? "—" : d ? "sí" : "NO"} |`), "",
     ...tabla("categoría", m.porCategoria), "",
     ...tabla("tipo", m.porTipo), "",
+    "Vector entregado, por familia (silueta/orilla/huecos contra la VERDAD; sólo casos que la traen):", "",
+    ...tablaVector("familia", m.vectorPorCategoria), "",
+    ...(Object.keys(m.vectorPorLado).length ? [...tablaVector("baja-resolucion · lado px", m.vectorPorLado), ""] : []),
     "| validación | hayLogo | caja | nColores |", "|---|---|---|---|",
     ...Object.entries(m.validacion).map(([id, k]) => `| ${id} | ${s(k.hayLogo)} | ${s(k.caja)} | ${s(k.nColores)} |`), "",
     `Máscara sin medir (cuenta como fallo): ${m.mascaraSinMedir.map(([k, v]) => `${k}: ${v}`).join("; ") || "ninguna"}`,

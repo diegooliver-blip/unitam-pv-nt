@@ -8,6 +8,7 @@ import {
   archivosDelPaquete,
   pendientesDelPaquete,
   prepararPaquete,
+  prepararPaqueteVectorial,
   fichaParaElArchivo,
   MOTIVO_SIN_BORRADOR,
   CLIENTE_PENDIENTE,
@@ -35,9 +36,19 @@ import {
 import {
   medidaDeLaFicha,
   prepararPaqueteSinVector,
+  prepararPaqueteSinVectorEscalado,
   SUFIJO_NO_VECTORIAL,
 } from "@/lib/paquete-arte/sin-vector";
 import { PaginaPdf } from "@/lib/paquete-arte/pdf";
+import {
+  ARCHIVO_COLORES_PLANOS,
+  ARCHIVO_LIMPIO,
+  ARCHIVO_RECORTE,
+  AVISO_LIMPIO,
+  CARPETA_BORRADOR_VECTORIAL,
+  INSTRUCCION_WILCOM,
+  prepararPaqueteDeDiseno,
+} from "@/lib/paquete-arte/diseno";
 import { comoDataUrl, metadatosDePng } from "@/lib/paquete-arte/png";
 import {
   fuenteDelArte,
@@ -330,7 +341,7 @@ console.log("\n— La hoja de arte pone los pendientes ANTES que nada —");
 
 console.log("\n— Y en el PDF de verdad, no sólo en la estructura —");
 {
-  const listo = await prepararPaquete({
+  const listo = await prepararPaqueteVectorial({
     ...base,
     original: { nombre: "original.png", bytes: await codificarPng(emblema(40, 40)) },
   });
@@ -566,7 +577,7 @@ console.log("\n— Los archivos que se escriben son archivos de verdad —");
   for (let i = 0; i < img.data.length; i += 1) if (img.data[i] !== vuelta.data[i]) iguales = false;
   comprobar("y vuelve con exactamente los mismos píxeles: sin pérdida", iguales);
 
-  const listo = await prepararPaquete(base);
+  const listo = await prepararPaqueteVectorial(base);
   const zip = await zipDelPaquete(listo);
   const firma = comoTexto(zip.slice(0, 2));
   comprobar("el zip es un zip", firma === "PK", firma);
@@ -722,7 +733,7 @@ function emblemaCorrido(ancho: number, alto: number, dx: number, dy: number): Im
 }
 
 const t0Entregable = performance.now();
-const entregado = await prepararPaquete({
+const entregado = await prepararPaqueteVectorial({
   ...base,
   original: { nombre: "original.png", bytes: await codificarPng(emblema(40, 40)) },
 });
@@ -981,7 +992,7 @@ console.log("\n— Sin vector: Lanczos por pasos, centrado, y «no vectorial, es
     en: "2026-09-25T10:00:00.000Z",
   };
   const t1 = performance.now();
-  const sin = await prepararPaqueteSinVector({ ficha: FICHA, eleccion, cliente: CLIENTE });
+  const sin = await prepararPaqueteSinVectorEscalado({ ficha: FICHA, eleccion, cliente: CLIENTE });
   const msSin = Math.round(performance.now() - t1);
   const p = sin.paquete;
   comprobar("la carpeta lo dice en el nombre", p.carpeta.endsWith(SUFIJO_NO_VECTORIAL), p.carpeta);
@@ -1050,7 +1061,7 @@ console.log("\n— Sin vector: Lanczos por pasos, centrado, y «no vectorial, es
     json.vectorial === false && json.eleccion.png === ARCHIVO_PNG_RASTER,
   );
   /* Sin medida en la ficha, no hay ppp que declarar, y el tope se respeta. */
-  const sinMedida = await prepararPaqueteSinVector({
+  const sinMedida = await prepararPaqueteSinVectorEscalado({
     ficha: { ...FICHA, posiciones: [], tamano: { ...FICHA.tamano, ancho: null, alto: null } },
     eleccion,
     cliente: CLIENTE,
@@ -1138,7 +1149,7 @@ console.log("\n— Sin vector: Lanczos por pasos, centrado, y «no vectorial, es
     `#${[r, g, b].map((v) => v.toString(16).padStart(2, "0")).join("")}`;
   const original = { nombre: "original.png", bytes: await codificarPng(emblema(40, 40)) };
   const t0 = performance.now();
-  const listo = await prepararPaquete({ ...base, arte: FIEL, original });
+  const listo = await prepararPaqueteVectorial({ ...base, arte: FIEL, original });
   const msPaquete = Math.round(performance.now() - t0);
   const deAqui = (n: string) => listo.contenidos.find((c) => c.nombre === n)?.bytes;
   const svg = new TextDecoder().decode(deAqui("logo.svg"));
@@ -1318,7 +1329,7 @@ console.log("\n— Sin vector: Lanczos por pasos, centrado, y «no vectorial, es
   }
 
   console.log("\n— La compuerta · un vector no fiel no se entrega como bueno —");
-  const revisar = await prepararPaquete({ ...base, arte: crudo, original });
+  const revisar = await prepararPaqueteVectorial({ ...base, arte: crudo, original });
   comprobar(
     "fuente = original cuando la compuerta dice «revisar»",
     revisar.paquete.entregables?.fuente?.fuente === "original",
@@ -1365,6 +1376,195 @@ console.log("\n— Sin vector: Lanczos por pasos, centrado, y «no vectorial, es
     "espalda (×4) a 2500 %: el PNG topado a 64 MP ya no aguanta y la prueba lo detecta",
     !zg.aguanta && plan.topeAplicado,
     `${plan.anchoPx} × ${plan.altoPx} px (${plan.ppp.toFixed(0)} ppp) → ${zg.pantallaPorPixelPng} px de pantalla por px, error ${zg.errorEnOrilla}: EL SVG ES LA FUENTE PARA ZOOM`,
+  );
+}
+
+/* ── EL PAQUETE PARA DISEÑO (2026-10-04) · el arte es el RECORTE ──────────
+ *
+ * «El vectorizado no nos sirve» (Diego). Lo que sale a Diseño por la puerta de
+ * la pantalla (`prepararPaquete` y `prepararPaqueteSinVector`) ya no es la
+ * carpeta del vector: es el original, el recorte nativo, el limpio, los
+ * colores planos del ráster, la ficha y la hoja; el vector sólo si es «fiel»,
+ * aparte. Las secciones de arriba siguen protegiendo los derivados del vector
+ * con `prepararPaqueteVectorial`, que ya no sale a Diseño. */
+{
+  console.log("\n— Paquete para Diseño · el arte es el recorte, no el vector —");
+  const recorteImg = emblema(120, 90);
+  const recorteUrl = comoDataUrl(await codificarPng(recorteImg), "image/png");
+  const limpioUrl = comoDataUrl(await codificarPng(emblema(120, 90)), "image/png");
+  const conHilos: FichaLogotipo = {
+    ...FICHA,
+    mapaHilos: [
+      {
+        area: "rojo",
+        hiloClave: "1018",
+        hiloNombre: "FOXY RED",
+        hiloRgb: "#C81414",
+        origen: "manual",
+        confianza: null,
+      },
+      {
+        area: "negro",
+        hiloClave: "1000",
+        hiloNombre: "NEGRO",
+        hiloRgb: "#111111",
+        origen: "manual",
+        confianza: null,
+      },
+    ],
+  };
+  const originalPng = { nombre: "original.png", bytes: await codificarPng(emblema(40, 40)) };
+  const noFiel: ArteVectorial = {
+    ...arte,
+    fidelidad: { ...arte.fidelidad, veredicto: "revisar", motivo: "IoU bajo." },
+  };
+  const listo = await prepararPaquete({
+    ficha: conHilos,
+    arte: noFiel,
+    cliente: CLIENTE,
+    original: originalPng,
+    recorte: recorteUrl,
+    limpio: limpioUrl,
+  });
+  const nombres = listo.contenidos.map((c) => c.nombre);
+  const json = JSON.parse(
+    new TextDecoder().decode(
+      listo.contenidos.find((c) => c.nombre === "ficha-logotipo.json")?.bytes,
+    ),
+  ) as Record<string, unknown>;
+  comprobar(
+    "en orden: original, logo-recorte, logo-limpio, logo-colores-planos … ficha y hoja al final",
+    nombres[0] === "original.png" &&
+      nombres[1] === ARCHIVO_RECORTE &&
+      nombres[2] === ARCHIVO_LIMPIO &&
+      nombres[3] === ARCHIVO_COLORES_PLANOS &&
+      nombres.at(-2) === "ficha-logotipo.json" &&
+      nombres.at(-1) === "hoja-de-arte.pdf",
+    nombres.join(", "),
+  );
+  comprobar(
+    "ya no van logo-planos.png ni logo.svg/pdf/eps en la raíz ni el escalado NO-VECTORIAL",
+    !nombres.some((n) => /^logo(-planos)?\.(png|svg|pdf|eps)$|NO-VECTORIAL/.test(n)),
+  );
+  comprobar(
+    "la lista del paquete es lo que trae la carpeta",
+    JSON.stringify(listo.paquete.archivos) === JSON.stringify(nombres),
+  );
+  const rec = await decodificarPng(
+    listo.contenidos.find((c) => c.nombre === ARCHIVO_RECORTE)?.bytes ?? new Uint8Array(),
+  );
+  const metaRec = metadatosDePng(
+    listo.contenidos.find((c) => c.nombre === ARCHIVO_RECORTE)?.bytes ?? new Uint8Array(),
+  );
+  comprobar(
+    "logo-recorte.png va a resolución NATIVA: mismos px que el recorte, sin agrandar",
+    rec.width === recorteImg.width && rec.height === recorteImg.height,
+    `${rec.width} × ${rec.height} px`,
+  );
+  comprobar(
+    "y declara su tamaño real en pHYs con la medida del ajuste (80 mm de ancho)",
+    metaRec.pxPorMm != null && Math.abs(metaRec.pxPorMm - 120 / 80) < 0.01,
+    `${metaRec.pxPorMm} px/mm`,
+  );
+  comprobar(
+    "el nombre de la carpeta lleva la medida del ajuste por posición, no la del vector",
+    listo.paquete.carpeta.endsWith("_80x76mm"),
+    listo.paquete.carpeta,
+  );
+  const planos = await decodificarPng(
+    listo.contenidos.find((c) => c.nombre === ARCHIVO_COLORES_PLANOS)?.bytes ?? new Uint8Array(),
+  );
+  const colores = new Set<string>();
+  for (let i = 0; i < planos.data.length; i += 4) {
+    if ((planos.data[i + 3] ?? 0) > 0) {
+      colores.add(`${planos.data[i]},${planos.data[i + 1]},${planos.data[i + 2]}`);
+    }
+  }
+  comprobar(
+    "logo-colores-planos.png sale del RÁSTER, del mismo tamaño, sólo con los hilos propuestos",
+    planos.width === 120 &&
+      [...colores].every((c) => c === "200,20,20" || c === "17,17,17") &&
+      colores.size > 0,
+    [...colores].join(" | "),
+  );
+  comprobar(
+    "el aviso del limpio va en los pendientes: puede comerse blancos internos",
+    listo.paquete.pendientes.includes(AVISO_LIMPIO),
+  );
+  comprobar(
+    "un vector «revisar» NO entra a la carpeta, y se dice",
+    !nombres.some((n) => n.startsWith(CARPETA_BORRADOR_VECTORIAL)) &&
+      listo.paquete.pendientes.some((p) => /no «fiel»/.test(p)),
+  );
+  comprobar(
+    "la ficha JSON dice qué abrir: «Arte para trazar en Wilcom: logo-recorte.png…»",
+    json.instruccion === INSTRUCCION_WILCOM &&
+      json.arteParaTrazar === ARCHIVO_RECORTE &&
+      /logo-recorte\.png/.test(INSTRUCCION_WILCOM) &&
+      /solo un borrador/.test(INSTRUCCION_WILCOM),
+  );
+  comprobar(
+    "la ficha completa sigue en el JSON (nada se recalcula)",
+    JSON.stringify(json.ficha) === JSON.stringify(conHilos),
+  );
+
+  const fielArte: ArteVectorial = {
+    ...arte,
+    fidelidad: { ...arte.fidelidad, veredicto: "fiel", motivo: "Medido en la prueba." },
+  };
+  const conFiel = await prepararPaquete({
+    ficha: conHilos,
+    arte: fielArte,
+    cliente: CLIENTE,
+    original: { nombre: "marca.ai", bytes: new Uint8Array([37, 80, 68, 70]) },
+    recorte: recorteUrl,
+    limpio: limpioUrl,
+  });
+  const nf = conFiel.contenidos.map((c) => c.nombre);
+  comprobar(
+    "con vector «fiel», va aparte en borrador-vectorial-opcional/ (svg y pdf), nunca en la raíz",
+    nf.includes(`${CARPETA_BORRADOR_VECTORIAL}/logo.svg`) &&
+      nf.includes(`${CARPETA_BORRADOR_VECTORIAL}/logo.pdf`) &&
+      !nf.includes("logo.svg"),
+    nf.join(", "),
+  );
+  comprobar(
+    "un AI del cliente se marca «vector de origen · usar este» en el nombre",
+    nf[0] === "marca_VECTOR-DE-ORIGEN_usar-este.ai" && conFiel.paquete.archivos[0] === nf[0],
+  );
+  const zipFiel = Buffer.from(await zipDelPaquete(conFiel)).toString("latin1");
+  comprobar(
+    "el zip trae la subcarpeta del borrador dentro de la carpeta con nombre",
+    zipFiel.includes(`${conFiel.paquete.carpeta}/${CARPETA_BORRADOR_VECTORIAL}/logo.svg`) &&
+      zipFiel.includes(`${conFiel.paquete.carpeta}/${ARCHIVO_RECORTE}`),
+  );
+
+  const eleccionRecorte: EleccionDelArte = {
+    arte: "recorte-original",
+    confianzaDelVector: 0.4,
+    veredictoDelVector: null,
+    vectorRechazado: true,
+    png: recorteUrl,
+    declaracion: "Recorte original, sin vectorizar.",
+    en: "2026-10-04T00:00:00.000Z",
+  };
+  const sinVec = await prepararPaqueteSinVector({
+    ficha: conHilos,
+    eleccion: eleccionRecorte,
+    cliente: CLIENTE,
+    original: originalPng,
+  });
+  comprobar(
+    "sin vector ya no es caso especial: sin _NO-VECTORIAL y con logo-recorte.png nativo",
+    !sinVec.paquete.carpeta.includes("NO-VECTORIAL") &&
+      sinVec.contenidos.some((c) => c.nombre === ARCHIVO_RECORTE),
+    sinVec.paquete.carpeta,
+  );
+  const sinNada = await prepararPaqueteDeDiseno({ ficha: FICHA, cliente: CLIENTE });
+  comprobar(
+    "sin recorte ni limpio, la carpeta lo declara en rojo en vez de inventar un arte",
+    sinNada.paquete.arteParaTrazar === null &&
+      sinNada.paquete.pendientes.some((p) => p.startsWith(`${ARCHIVO_RECORTE}:`)),
   );
 }
 

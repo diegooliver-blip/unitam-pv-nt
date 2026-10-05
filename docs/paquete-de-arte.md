@@ -1,5 +1,25 @@
 # El paquete de arte — lo que recibe Diseño
 
+> **Cambio del 2026-10-04 · el arte es el RECORTE, no el vector.** Diego: «el
+> vectorizado no nos sirve». Un vector trazado solo desde una foto muerde
+> letras, mete halos y pierde blancos (ver la prueba de Burger King). Desde hoy
+> la carpeta (`src/lib/paquete-arte/diseno.ts`) lleva, en este orden:
+>
+> 1. el original del cliente, intacto; si es AI/EPS/PDF/SVG/CDR se renombra
+>    `…_VECTOR-DE-ORIGEN_usar-este.<ext>`;
+> 2. `logo-recorte.png` — **el arte para trazar en Wilcom**: el recorte enderezado
+>    a resolución nativa, sin agrandar, con la medida del ajuste en `pHYs`;
+> 3. `logo-limpio.png` — sin fondo, con aviso: puede comerse blancos internos;
+> 4. `logo-colores-planos.png` — el limpio llevado a los hilos propuestos;
+> 5. `transformacion.png`, `ficha-logotipo.json` y `hoja-de-arte.pdf`;
+> 6. `borrador-vectorial-opcional/logo.svg|pdf` **sólo** si la compuerta dijo «fiel».
+>
+> Ya no van `logo-planos.png` (render del vector a ≥ 8000 px) ni el escalado
+> Lanczos `_NO-VECTORIAL`, y el nombre de la carpeta toma la medida del ajuste
+> por posición. Lo que sigue describe la carpeta anterior, que se conserva como
+> `prepararPaqueteVectorial` para las pruebas de sus derivados. Lo que NO se
+> automatiza (underlay, tirón, secuencia, trims, texto chico, gorra) no cambia.
+
 ## Qué cambia
 
 Hoy el área de Diseño recibe **una imagen**: el JPEG opaco de 350 px de lado que
@@ -103,7 +123,7 @@ si hay un vector que pasó la compuerta de fidelidad (`fuenteDelArte`: «fiel» 
   `entregables.fuente` = `original`: el vector va como referencia técnica, no para calcar.
 - **ERP.** `rgbaDelErpDesdeVector`: 350 px de lado mayor, opaco sobre blanco, 1 px parejo por
   orilla (07-formato-del-arte.md: el arte real viene recortado al píxel, tolerancia 1 px).
-  *Pendiente:* `alta-nt/imagen.ts` y las pantallas que la llaman todavía reducen el recorte; hay
+  _Pendiente:_ `alta-nt/imagen.ts` y las pantallas que la llaman todavía reducen el recorte; hay
   que pasarles el SVG y la fidelidad. Está fuera de este módulo.
 - **Zoom (`pruebaDeZoom`).** Ventana de 256 × 256 px en el borde de una letra: el PNG ampliado por
   vecino más cercano contra el SVG pintado a la escala de pantalla (Wilcom 100 % ≈ 96 ppp). Un

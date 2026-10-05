@@ -433,6 +433,9 @@ export function Logo({
                 /* «Así llegó» es SIEMPRE la foto del cliente. */
                 recibida: desdeIA ? src : l.imagenes.original,
                 recortada: l.imagenes.final,
+                /* El recorte con fondo: lo que Diseño traza. Un arte
+                 * reconstruido por IA no tiene recorte de foto propio. */
+                recorte: desdeIA ? null : l.imagenes.recorte,
                 conPuntada: l.imagenes.conPuntada,
                 etapas: (desdeIA?.etapas ?? etapas).filter((e) => e.que).map((e) => e.que),
                 confianza: l.preAnalisis.confianza,

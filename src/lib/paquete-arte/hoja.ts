@@ -103,9 +103,13 @@ export function renglonesDeEntregables(e: EntregablesDelPaquete | undefined): st
   if (!e) return [];
   const r: string[] = [];
   if (e.fuente?.fuente === "original") {
-    r.push("FUENTE PARA DISEÑO: EL ORIGINAL. El vector no pasó la compuerta de fidelidad; va como referencia técnica.");
+    r.push(
+      "FUENTE PARA DISEÑO: EL ORIGINAL. El vector no pasó la compuerta de fidelidad; va como referencia técnica.",
+    );
   } else if (e.fuente?.fuente === "vector") {
-    r.push("Fuente para zoom extremo: logo.svg (se vuelve a pintar a cualquier escala). El PNG es su render.");
+    r.push(
+      "Fuente para zoom extremo: logo.svg (se vuelve a pintar a cualquier escala). El PNG es su render.",
+    );
   }
   if (e.svg) {
     r.push(
@@ -482,6 +486,13 @@ export type HojaSinVector = {
   entregables: EntregablesDelPaquete;
   /** El ráster elegido, chico, para enseñarlo. `null` si no se pudo leer. */
   vista: { data: Uint8ClampedArray; width: number; height: number } | null;
+  /** EL PAQUETE DE DISEÑO (2026-10-04): el arte es el recorte, no el vector.
+   *  Con esto la hoja dice qué archivo abrir y qué es cada uno. Sin esto, la
+   *  hoja de siempre «NO VECTORIAL». */
+  titulo?: string;
+  instruccion?: string;
+  tituloVista?: string;
+  archivos?: readonly string[];
 };
 
 /** La misma hoja, con el mismo orden: primero lo que NO es —«no vectorial,
@@ -497,7 +508,11 @@ export async function hojaSinVectorPdf(h: HojaSinVector): Promise<Uint8Array> {
   const ancho = ANCHO - MARGEN * 2;
   let y = MARGEN;
 
-  pg.texto(MARGEN, y + 3, "HOJA DE ARTE · NO VECTORIAL", { tamPt: 8, negrita: true, color: ROJO });
+  pg.texto(MARGEN, y + 3, h.titulo ?? "HOJA DE ARTE · NO VECTORIAL", {
+    tamPt: 8,
+    negrita: true,
+    color: h.titulo ? TINTA : ROJO,
+  });
   pg.texto(ANCHO - MARGEN, y + 3, h.carpeta, {
     tamPt: 8,
     color: GRIS,
@@ -507,6 +522,9 @@ export async function hojaSinVectorPdf(h: HojaSinVector): Promise<Uint8Array> {
   y += 5.5;
   pg.linea(MARGEN, y, ANCHO - MARGEN, y, { color: LINEA, grosorMm: 0.3 });
   y += 4;
+  if (h.instruccion) {
+    y = parrafo(pg, h.instruccion, MARGEN, y + 1, ancho, { tamPt: 9, negrita: true }) + 2;
+  }
 
   const lineas = h.pendientes.flatMap((r) => envolver(`• ${r}`, ancho - 6, 7));
   const altoCaja = 7 + lineas.length * 2.95 + 2;
@@ -523,7 +541,7 @@ export async function hojaSinVectorPdf(h: HojaSinVector): Promise<Uint8Array> {
   }
   y += altoCaja + 4;
 
-  pg.texto(MARGEN, y + 3, "EL ARTE ELEGIDO (ráster, NO a tamaño real)", {
+  pg.texto(MARGEN, y + 3, h.tituloVista ?? "EL ARTE ELEGIDO (ráster, NO a tamaño real)", {
     tamPt: 8,
     negrita: true,
   });
@@ -545,7 +563,7 @@ export async function hojaSinVectorPdf(h: HojaSinVector): Promise<Uint8Array> {
 
   pg.texto(MARGEN, y, "LOS ARCHIVOS", { tamPt: 8, negrita: true });
   y += 4;
-  for (const r of renglonesDeEntregables(h.entregables)) {
+  for (const r of h.archivos ?? renglonesDeEntregables(h.entregables)) {
     y = parrafo(pg, r, MARGEN, y, ancho, { tamPt: 7, color: TINTA }) + 0.6;
   }
   y += 2;

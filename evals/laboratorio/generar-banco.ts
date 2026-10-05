@@ -157,9 +157,155 @@ async function generarDigitalASangre() {
   console.log(`  digital a sangre: ${k}`);
 }
 
+/* ── g) BAJA RESOLUCIÓN (la foto de WhatsApp) ────────────────────────────
+ *
+ * El logotipo llega chico: 48–160 px de lado mayor sobre una foto de 640×480,
+ * desenfocado (σ 0.6–1.2), con doble JPEG q20–35 (lo que hace WhatsApp al
+ * reenviar), perspectiva leve en la mitad y moiré de foto de pantalla en un
+ * tercio. Logotipos PROPIOS (ninguna marca de nadie) con letras de contraforma
+ * (B, R, O, A, G) y el patrón que rompió el trazo en producción: letras rojas
+ * con contorno blanco sobre un pan amarillo, dentro de un anillo ABIERTO azul.
+ *
+ * LA VERDAD: además de la foto y la máscara, cada caso guarda la forma
+ * verdadera a ×VERDAD_ESCALA (`banco/<id>.verdad.png`, RGBA, ya con la
+ * perspectiva) y en qué píxel de la foto empieza. El corredor mide el vector
+ * contra ESA forma, no contra el raster chico, que ya trae la escalera.
+ * Dos casos sin logo (fondo solo con el mismo castigo) reproducen el bug del
+ * «rectángulo de 4 nodos calificado fiel».
+ *
+ *   npx tsx evals/laboratorio/generar-banco.ts --solo baja-resolucion
+ * escribe estos casos y los integra a banco.json (reemplaza los baja-* viejos). */
+const VERDAD_ESCALA = 8;
+const T = (s: string, x: number, y: number, tam: number, relleno: string, extra = "") =>
+  `<text x="${x}" y="${y}" font-family="Arial Black, Arial, sans-serif" font-weight="900" font-size="${tam}" text-anchor="middle" fill="${relleno}" ${extra}>${s}</text>`;
+const BAJA: { id: string; w: number; h: number; nColores: number; svg: string; que: string }[] = [
+  { id: "pan-anillo", w: 240, h: 240, nColores: 4,
+    que: "letras rojas BRGO con contorno blanco sobre pan amarillo, dentro de un anillo abierto azul",
+    svg: `<path d="M 200 64 A 104 104 0 1 0 214 150" fill="none" stroke="#1c3a9a" stroke-width="22"/><ellipse cx="120" cy="124" rx="82" ry="58" fill="#f4b41a"/>${T("BRGO", 120, 146, 58, "#d0202a", 'stroke="#ffffff" stroke-width="7" paint-order="stroke"')}` },
+  { id: "roga-placa", w: 300, h: 120, nColores: 2, que: "ROGA azul marino sobre placa blanca con borde",
+    svg: `<rect x="4" y="4" width="292" height="112" rx="14" fill="#ffffff" stroke="#0b2d6b" stroke-width="8"/>${T("ROGA", 150, 86, 70, "#0b2d6b")}` },
+  { id: "ob-disco", w: 200, h: 200, nColores: 2, que: "OB blanco calado en disco verde",
+    svg: `<circle cx="100" cy="100" r="98" fill="#1f7a3a"/>${T("OB", 100, 126, 76, "#ffffff")}` },
+  { id: "g-anillo", w: 200, h: 200, nColores: 1, que: "monograma G dentro de un anillo, morado sobre transparente",
+    svg: `<circle cx="100" cy="100" r="88" fill="none" stroke="#6a2c91" stroke-width="16"/>${T("G", 100, 134, 104, "#6a2c91")}` },
+  { id: "bar-negro", w: 300, h: 110, nColores: 1, que: "BAR negro sólido, tres contraformas",
+    svg: `${T("BAR", 150, 92, 98, "#111111")}` },
+  { id: "arbo-franja", w: 320, h: 140, nColores: 3, que: "ARBO rojo con contorno blanco sobre franja gris oscura",
+    svg: `<rect x="0" y="20" width="320" height="100" rx="50" fill="#333333"/>${T("ARBO", 160, 98, 66, "#c41e2a", 'stroke="#ffffff" stroke-width="6" paint-order="stroke"')}` },
+];
+const LADOS_BAJA = [48, 64, 96, 128, 160] as const;
+const FONDOS_BAJA = [[235, 235, 232], [20, 45, 95], [238, 234, 222], [190, 190, 195], [60, 60, 64]] as const;
+
+/** Deformación RGBA (con alfa) por mapeo inverso, bilineal. */
+function deformarRgba(src: Img, w: number, h: number, inv: (x: number, y: number) => readonly [number, number]): Img {
+  const o: Img = { w, h, d: new Float32Array(w * h * 4) };
+  for (let y = 0; y < h; y += 1)
+    for (let x = 0; x < w; x += 1) {
+      const [sx, sy] = inv(x + 0.5, y + 0.5);
+      const fx = sx - 0.5, fy = sy - 0.5;
+      const x0 = Math.floor(fx), y0 = Math.floor(fy);
+      if (x0 < 0 || y0 < 0 || x0 + 1 >= src.w || y0 + 1 >= src.h) continue;
+      const ax = fx - x0, ay = fy - y0, k = (y * w + x) * 4;
+      for (let c = 0; c < 4; c += 1) {
+        const p = (yy: number, xx: number) => src.d[(yy * src.w + xx) * 4 + c]!;
+        o.d[k + c] = (p(y0, x0) * (1 - ax) + p(y0, x0 + 1) * ax) * (1 - ay) + (p(y0 + 1, x0) * (1 - ax) + p(y0 + 1, x0 + 1) * ax) * ay;
+      }
+    }
+  return o;
+}
+const rawPng = (img: Img) => {
+  const b = Buffer.alloc(img.w * img.h * 4);
+  for (let i = 0; i < b.length; i += 1) b[i] = Math.max(0, Math.min(255, Math.round(img.d[i]!)));
+  return sharp(b, { raw: { width: img.w, height: img.h, channels: 4 } });
+};
+
+async function generarBajaResolucion() {
+  const rnd = azar(SEMILLA ^ 0xba1a);
+  const PW = 640, PH = 480, E = VERDAD_ESCALA;
+  let k = 0;
+  for (const [li, lado] of LADOS_BAJA.entries())
+    for (let j = 0; j < BAJA.length; j += 1) {
+      const L = BAJA[(j + li) % BAJA.length]!;
+      const id = `baja-${lado}-${L.id}`;
+      const esc = lado / Math.max(L.w, L.h);
+      const lw = L.w * esc, lh = L.h * esc;
+      /* la forma verdadera a ×E, sin perspectiva */
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${L.w}" height="${L.h}" viewBox="0 0 ${L.w} ${L.h}">${L.svg}</svg>`;
+      const hi = await leerImg(await sharp(Buffer.from(svg), { density: Math.max(72, (72 * lw * E) / L.w) }).resize(Math.round(lw * E), Math.round(lh * E), { fit: "fill" }).ensureAlpha().png().toBuffer());
+      const ox = Math.round(PW * 0.3 + rnd() * (PW * 0.4 - lw)), oy = Math.round(PH * 0.3 + rnd() * (PH * 0.4 - lh));
+      const persp = k % 2 === 0;
+      const j4 = () => (persp ? (rnd() - 0.5) * 0.08 * lado : 0);
+      const dst = [[ox + j4(), oy + j4()], [ox + lw + j4(), oy + j4()], [ox + lw + j4(), oy + lh + j4()], [ox + j4(), oy + lh + j4()]];
+      const x0 = Math.floor(Math.min(...dst.map((p) => p[0]!))), y0 = Math.floor(Math.min(...dst.map((p) => p[1]!)));
+      const x1 = Math.ceil(Math.max(...dst.map((p) => p[0]!))), y1 = Math.ceil(Math.max(...dst.map((p) => p[1]!)));
+      const Hinv = homografia(dst.map(([x, y]) => [(x! - x0) * E, (y! - y0) * E]), [[0, 0], [hi.w, 0], [hi.w, hi.h], [0, hi.h]]);
+      const verdad = deformarRgba(hi, (x1 - x0) * E, (y1 - y0) * E, (x, y) => aplicarH(Hinv, x, y));
+      const rutaV = join(BANCO, `${id}.verdad.png`);
+      await rawPng(verdad).png({ compressionLevel: 9 }).toFile(rutaV);
+      /* el logo chico: la verdad reducida */
+      const chico = await rawPng(verdad).resize(x1 - x0, y1 - y0, { kernel: "cubic" }).png().toBuffer();
+      const f = FONDOS_BAJA[k % FONDOS_BAJA.length]!;
+      const moire = k % 3 === 1, f1 = 0.9 + rnd() * 0.3, f2 = f1 * 1.05;
+      const base = Buffer.alloc(PW * PH * 3);
+      for (let p = 0; p < PW * PH; p += 1) {
+        const x = p % PW, y = (p - x) / PW;
+        const m = moire ? 10 * Math.sin(x * f1 + y * 0.2) * Math.sin(x * f2 - y * 0.15) : 0;
+        for (let c = 0; c < 3; c += 1) base[p * 3 + c] = Math.max(0, Math.min(255, f[c]! + m + (rnd() - 0.5) * 10));
+      }
+      const sigma = 0.6 + rnd() * 0.6, q1 = 20 + Math.floor(rnd() * 16), q2 = 20 + Math.floor(rnd() * 16);
+      let b = await sharp(base, { raw: { width: PW, height: PH, channels: 3 } }).composite([{ input: chico, left: x0, top: y0 }]).blur(sigma).jpeg({ quality: q1 }).toBuffer();
+      b = await sharp(b).jpeg({ quality: q2 }).toBuffer();
+      writeFileSync(join(BANCO, `${id}.jpg`), b);
+      const ca = await leerImg(chico);
+      const mask: Mask = { w: PW, h: PH, m: new Uint8Array(PW * PH) };
+      for (let y = 0; y < ca.h; y += 1)
+        for (let x = 0; x < ca.w; x += 1)
+          if (ca.d[(y * ca.w + x) * 4 + 3]! >= 128 && y + y0 < PH && x + x0 < PW) mask.m[(y + y0) * PW + x + x0] = 1;
+      const rm = join(BANCO, `${id}.mask.png`);
+      await escribirMascara(mask, rm);
+      const caja = cajaDeMascara(mask)!;
+      casos.push({
+        id, split: "calibracion", categoria: "baja-resolucion", tipo: moire ? "pantalla" : k % 2 ? "papel" : "prenda-estampada",
+        foto: `banco/${id}.jpg`, mascara: `banco/${id}.mask.png`,
+        verdad: { png: `banco/${id}.verdad.png`, x: x0, y: y0, escala: E },
+        ref: { hayLogo: true, nLogos: 1, caja, cajaMin: caja, cajas: [caja], nColores: L.nColores, texto: null },
+        que: `baja resolución ${lado} px: ${L.que}; σ${sigma.toFixed(1)} q${q1}→q${q2}${persp ? " perspectiva" : ""}${moire ? " moiré" : ""}`,
+        sha256: sha(b, readFileSync(rm), readFileSync(rutaV)),
+      });
+      k += 1;
+    }
+  /* sin logo con el mismo castigo: el pipeline no debe entregar vector */
+  for (let s = 0; s < 2; s += 1) {
+    const id = `baja-sin-logo-${s}`;
+    const f = FONDOS_BAJA[s + 1]!;
+    const base = Buffer.alloc(PW * PH * 3);
+    for (let p = 0; p < PW * PH; p += 1) for (let c = 0; c < 3; c += 1) base[p * 3 + c] = Math.max(0, Math.min(255, f[c]! + (rnd() - 0.5) * 14));
+    let b = await sharp(base, { raw: { width: PW, height: PH, channels: 3 } }).blur(0.9).jpeg({ quality: 24 }).toBuffer();
+    b = await sharp(b).jpeg({ quality: 30 }).toBuffer();
+    writeFileSync(join(BANCO, `${id}.jpg`), b);
+    casos.push({
+      id, split: "calibracion", categoria: "baja-resolucion", tipo: "sin-logo", foto: `banco/${id}.jpg`, mascara: null,
+      ref: { hayLogo: false, nLogos: 0, caja: null, cajaMin: null, cajas: [], nColores: null, texto: null },
+      que: `baja resolución, fondo solo (tela lisa ${f.join(",")}) con doble JPEG: el pipeline no debe entregar vector`, sha256: sha(b),
+    });
+  }
+  console.log(`  baja resolución: ${k} + 2 sin logo`);
+}
+
 const iSolo = process.argv.indexOf("--solo");
+if (iSolo >= 0 && process.argv[iSolo + 1] === "baja-resolucion") {
+  mkdirSync(BANCO, { recursive: true });
+  await generarBajaResolucion();
+  const ruta = join(SALIDA, "banco.json");
+  const todo = JSON.parse(readFileSync(ruta, "utf8")) as { total: number; casos: CasoDelBanco[] };
+  todo.casos = [...todo.casos.filter((c) => c.categoria !== "baja-resolucion"), ...casos];
+  todo.total = todo.casos.length;
+  writeFileSync(ruta, `${JSON.stringify(todo, null, 1)}\n`);
+  console.log(`banco.json: ${todo.total} casos`);
+  process.exit(0);
+}
 if (iSolo >= 0) {
-  if (process.argv[iSolo + 1] !== "digital-a-sangre") throw new Error("--solo sólo acepta digital-a-sangre");
+  if (process.argv[iSolo + 1] !== "digital-a-sangre") throw new Error("--solo acepta digital-a-sangre o baja-resolucion");
   await generarDigitalASangre();
   writeFileSync(
     join(SALIDA, "banco-digital-a-sangre.json"),
@@ -560,6 +706,7 @@ for (let i = 0; i < 22; i += 1) {
 }
 console.log(`  varios logos: ${v}`);
 await generarDigitalASangre();
+await generarBajaResolucion();
 
 const conteo = {
   porSplit: Object.fromEntries(["validacion", "calibracion"].map((s2) => [s2, casos.filter((c) => c.split === s2).length])),

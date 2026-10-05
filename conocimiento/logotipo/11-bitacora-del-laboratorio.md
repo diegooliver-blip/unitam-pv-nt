@@ -83,6 +83,32 @@ Caso por caso, main tarda 0.69 de lo que tardaba la base (mediana); p90 0.91. La
 - **2026-10-03 · El banco crece a 284 casos: 12 de arte digital a sangre** (`digital-a-sangre`). Es el formato más común del arte real (07-formato-del-arte: PNG con alfa, margen 0) y el banco no lo tenía: por eso nadie vio que la compuerta rechazaba un círculo de un color con alfa ni que 6 salían «listo» sin caja. Con el banco cambiado las bases viejas no son comparables: nueva base `base-v9` medida sobre main.
 - **2026-10-03 · Fallos e2e que no eran del pipeline.** Tras el volcado real del ERP, `recepcion-logo` fallaba 11 de 17: elegía la talla XS y la Polo no tiene medida de pecho en XS en el ERP real, así que la pantalla decía, con razón, «Consulta a Bordados». Se corrigió la prueba (talla CH). Y el «pipeline colgado» era el servidor de pruebas comprimiendo con brotli al vuelo 23 MB de modelo y wasm (15–30 s): las pruebas piden gzip.
 
+- **2026-10-04 · El banco mide el VECTOR ENTREGADO, contra la verdad.** Hasta aquí medía caja, máscara y número de colores, nunca el SVG. `correr-banco.ts` llama ahora a `medirVectorEntregado` (sharp) y, cuando el caso trae su forma verdadera (`verdad` en `banco.json`: PNG ×8 con su origen en la foto), mide el vector CONTRA ESA FORMA, no contra el raster limpio: el raster de una tinta de 96 px ya trae la escalera y la compuerta la aprueba. Métricas nuevas (`metricas.ts`, metas en `metas.ts`), sobre casos con logo que traen verdad, sin vector = fallo: silueta IoU ≥ 0.9 (`META_IOU_SILUETA`), orilla p95 ≤ `ORILLA_P95_MAXIMA`, huecos exactos por color, nodos ≤ 300; más «vector ofrecido (`listo`) con veredicto ≠ fiel» = 0 y «vector fiel sin logo» = 0. El juez las muestra por familia y rechaza si ofrecido-no-fiel o fiel-sin-logo suben, o si una tasa de familia cae más de `TOL_CAIDA_GRUPO_PP`.
+- **2026-10-04 · El banco crece a 316: 32 de baja resolución** (`generar-banco.ts --solo baja-resolucion`, categoría `baja-resolucion`). Seis logotipos propios × 48/64/96/128/160 px sobre 640×480, σ 0.6–1.2, doble JPEG q20–35, perspectiva leve en la mitad, moiré en un tercio; con contraformas (B, R, O, A, G) y el patrón letras rojas con contorno blanco sobre pan amarillo dentro de un anillo abierto azul (`baja-*-pan-anillo`). Más 2 fondos solos con el mismo castigo.
+- **2026-10-04 · BUG REPRODUCIDO, sin arreglar en `src/`: rectángulo de 4 nodos calificado «fiel».** `baja-48-roga-placa`, `baja-48-bar-negro` y `baja-96-bar-negro`: el pipeline dice «no hay logo» (`hayLogo = no`) y aun así entrega un SVG de 4 nodos que la compuerta califica «fiel»; `baja-64-bar-negro` igual con una caja de IoU 0.02. Y `baja-sin-logo-0` (tela lisa) sale «listo» con un vector «fiel» de 1 123 nodos. Lo cuenta la métrica `fielSinLogo` (meta 0; hoy 4) y la columna «≤4 nodos». Reproducir: `npx tsx evals/laboratorio/correr-banco.ts --etiqueta x --solo baja-48-`.
+
+### Línea base v10 + vector · base para entrenamiento de baja resolución (2026-10-04, sobre `260c5bd`)
+
+Banco `baja-resolucion` completo (32 casos, 1 proceso, 2 repeticiones; `resultados/v10-baja`):
+
+| Métrica | Medido | Meta |
+| --- | --- | --- |
+| ¿Hay logo? (criterio de detección) | 65.6 % | ≥ 97 % |
+| IoU caja ≥ 0.85 | 20.0 % | ≥ 95 % |
+| IoU máscara ≥ 0.90 | 26.7 % | ≥ 90 % |
+| Colores exactos | 16.7 % (sin vector 11) | ≥ 90 % |
+| Vector · silueta vs verdad ≥ 0.9 | 36.7 % | ≥ 90 % |
+| Vector · orilla p95 vs verdad en tolerancia | **3.3 %** | ≥ 90 % |
+| Vector · huecos exactos vs verdad | **3.3 %** | ≥ 90 % |
+| Vector · nodos ≤ 300 (n=19 con vector) | 36.8 % | ≥ 90 % |
+| Vector ofrecido con veredicto ≠ fiel | 12 | 0 |
+| Vector «fiel» sin logo | 4 | 0 |
+| Determinismo / p95 | 100 % / 6.6 s | 100 % / ≤ 20 s |
+
+Por lado: 48 y 64 px no dan vector medible (0 % en silueta, orilla y huecos; los únicos vectores son los rectángulos de 4 nodos). 96–160 px: silueta 50–67 %, pero orilla p95 0–17 % y huecos 0–17 %: la silueta se parece y las letras no (contraformas de más o de menos en casi todos, orilla p95 de 9–53 px contra una tolerancia de 4–8 px), con 800–3 400 nodos. **Lectura:** la compuerta, que mide contra el raster limpio, aprueba o manda a revisar vectores que contra la verdad no son fieles; el hueco para entrenar es la orilla y las contraformas en 96–160 px, y localizar en 48–64 px.
+
+Muestra del resto (`--shard 0/11`, 29 casos, `resultados/v10-muestra`; las demás familias no traen verdad, así que de ellas sólo cuentan nodos, ofrecido-no-fiel y fiel-sin-logo): nodos ≤ 300 en 27.8 % de los 18 con vector (sintético 4/4, sangre 1/1, variante 0/10, varios 0/1); **ofrecido con veredicto ≠ fiel: 11** (variante 7, sintético 2, varios 1, baja 1); fiel sin logo 0 en la muestra. `val-01` falla en el worktree porque las 7 fotos del negocio viven fuera del repo: no es del pipeline. Siguiente paso para estas familias: generar su verdad (los sintéticos ya tienen el SVG de origen) para que silueta, orilla y huecos se midan en todo el banco.
+
 ### Línea base del banco · `base-main` (sobre `4016f53`, 272 casos)
 
 | Métrica                         | Medido        | Meta     |
@@ -97,3 +123,19 @@ Caso por caso, main tarda 0.69 de lo que tardaba la base (mediana); p90 0.91. La
 | Texto (OCR)                     | sin medir: no hay OCR en el repo | 0 letras alteradas |
 
 Las 7 de validación: pasan 3 (04, 05, 06). Las 4 que fallan salen como «listo».
+
+## 2026-10-04 · Iteración «blancos internos» (fondo + trazo) — RECHAZADA
+
+Hipótesis 1 (silueta: el fondo solo es lo que queda fuera del cierre morfológico de la tinta):
+conserva el blanco entre letras y pan de Burger King, pero en el banco la máscara baja de 55.6 % a
+22.2 % y los colores de 37.5 % a 20.8 % (sintético, papel, tarjeta, prenda estampada y pantalla).
+Rechazada; `claros-de-la-silueta.ts` y su eval se conservan fuera del pipeline como punto de partida.
+
+Hipótesis 2 (trazo: no fundir con el fondo una capa que la máscara declara tinta): neutra en el
+banco y ayuda a Burger King (4 capas con blanco, 327 nodos), pero rompe la compuerta:
+`reglas-vector-trazo-fiel` falla con el cambio y pasa sin él (bordado-sans degradado, Hausdorff
+13.08 px contra piso de 12). Rechazada.
+
+Contexto: desde este día el vector ya no es el producto (Diego: «no nos sirve»); el recorte
+enderezado es el arte. Las siguientes iteraciones priorizan DETECCIÓN y CAJA en baja resolución
+(línea base v10 de la familia `baja-resolucion` arriba).

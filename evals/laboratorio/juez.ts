@@ -23,7 +23,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { CasoDelBanco } from "./comun";
 import * as M from "./metas";
-import { METRICAS_DE_GRUPO, METRICAS_GLOBALES, type Metricas, type Resultado, calcular } from "./metricas";
+import { METRICAS_DE_GRUPO, METRICAS_GLOBALES, type Metricas, type Resultado, calcular, tablaVector } from "./metricas";
 
 const AQUI = dirname(fileURLToPath(import.meta.url));
 const arg = (n: string) => {
@@ -93,6 +93,22 @@ for (const [eje, gb, gc] of [["categoría", b.m.porCategoria, c.m.porCategoria],
     }
   }
 
+/* 3b. Vector entregado, por familia (contra la VERDAD). Ofrecido-no-fiel y
+ * fiel-sin-logo no pueden subir; las tasas de grupo caen con TOL_CAIDA_GRUPO_PP. */
+const vecLineas = ["", "Vector entregado por familia · candidato:", "", ...tablaVector("familia", c.m.vectorPorCategoria)];
+if (Object.keys(c.m.vectorPorLado).length) vecLineas.push("", ...tablaVector("baja-resolucion · lado px", c.m.vectorPorLado));
+for (const k of ["ofrecidoNoFiel", "fielSinLogo"] as const)
+  if (b.m.vector.medidos && c.m.vector[k] > b.m.vector[k]) motivos.push(`vector ${k} subió ${b.m.vector[k]} → ${c.m.vector[k]}`);
+for (const [g, vb] of Object.entries(b.m.vectorPorCategoria)) {
+  const vc = c.m.vectorPorCategoria[g];
+  if (!vc) continue;
+  for (const k of ["silueta", "orilla", "huecos", "nodos"] as const) {
+    if (!vb[k].n || !vc[k].n || !vb.medidos) continue;
+    const delta = vc[k].tasa - vb[k].tasa;
+    if (-delta * 100 > M.TOL_CAIDA_GRUPO_PP + 1e-9) motivos.push(`familia ${g}: vector ${k} bajó ${d(delta)} (${pp(vb[k].tasa)} → ${pp(vc[k].tasa)})`);
+  }
+}
+
 /* 4. Validación caso por caso */
 if (M.VALIDACION_SIN_REGRESION)
   for (const [id, kb] of Object.entries(b.m.validacion)) {
@@ -123,6 +139,7 @@ if (OBJ) {
 
 console.log(`# Juez · ${BASE} → ${CAND}\n`);
 console.log(lineas.join("\n"));
+console.log(vecLineas.join("\n"));
 console.log("");
 if (motivos.length) {
   console.log(`RECHAZADO (${motivos.length} motivos):`);

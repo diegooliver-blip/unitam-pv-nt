@@ -28,7 +28,9 @@ import {
 } from "@/lib/vector/detector-logotipo";
 import type { ImagenRgba } from "@/lib/vector/pre-analisis";
 import { type CasoDelBanco, type Caja4, iouCaja, leerMascara } from "./comun";
-import { type Resultado, calcular, resumenMd } from "./metricas";
+import { type Resultado, type VectorDelCaso, calcular, resumenMd } from "./metricas";
+import { medirVectorEntregado, type Rasterizador } from "@/lib/vector/medir-vector";
+import { medirGeometria, type GeometriaDelVector } from "@/lib/compuerta-fidelidad";
 
 const AQUI = dirname(fileURLToPath(import.meta.url));
 const RESULTADOS = join(AQUI, "resultados");
@@ -115,6 +117,67 @@ function mascaraEnFoto(x: Awaited<ReturnType<typeof una>>, W: number, H: number)
   return { m, motivo: null };
 }
 
+const rasterizar: Rasterizador = async (svg, ancho, alto) => {
+  const { data, info } = await sharp(Buffer.from(svg), { density: 300 })
+    .resize(Math.max(1, Math.round(ancho)), Math.max(1, Math.round(alto)), { fit: "fill" })
+    .ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+  return { data: new Uint8ClampedArray(data), width: info.width, height: info.height };
+};
+
+/** CONTRA LA VERDAD (la misma idea que evals/datos/reglas-vector-linea-base-baja.ts):
+ *  la forma verdadera del caso (`c.verdad`, PNG a ×escala con su origen en la
+ *  foto) recortada a la caja de la tinta del pipeline, ×AMPLIA, contra el SVG
+ *  entregado rasterizado al mismo tamaño. Sólo si el pre-análisis no deformó
+ *  la foto (escala + desplazamiento); si no, se declara por qué. */
+const AMPLIA = 8;
+async function contraLaVerdad(x: Awaited<ReturnType<typeof una>>, c: CasoDelBanco): Promise<{ g: GeometriaDelVector | null; motivo: string | null }> {
+  const p = x.loc.preAnalisis, ac = x.r.alContorno;
+  if (!c.verdad) return { g: null, motivo: "el caso no trae verdad" };
+  if (!ac || !x.r.svg || !x.r.compilado?.resultado) return { g: null, motivo: "sin vector" };
+  if (p.hecho.some((h) => /enderez|perspect|homograf|rectific/i.test(h.que + h.id)))
+    return { g: null, motivo: "el pre-análisis deformó la foto" };
+  let sx = 1, sy = 1, dx = 0, dy = 0;
+  if (p.aplicado) {
+    const a = p.diagnostico.logo.caja, b = p.cajaEnSalida;
+    if (!a || !b) return { g: null, motivo: "sin caja de enlace" };
+    sx = a.ancho / b.ancho; sy = a.alto / b.alto; dx = a.x - b.x * sx; dy = a.y - b.y * sy;
+  }
+  const t = ac.cajaEnEntrada;
+  const X0 = t.x * sx + dx, Y0 = t.y * sy + dy;
+  const Wv = Math.max(1, Math.round(t.ancho * sx * AMPLIA)), Hv = Math.max(1, Math.round(t.alto * sy * AMPLIA));
+  if (Wv * Hv > 6e6) return { g: null, motivo: "tinta demasiado grande para ×8" };
+  const ruta = join(AQUI, c.verdad.png);
+  const meta = await sharp(ruta).metadata();
+  const k = AMPLIA / c.verdad.escala;
+  const lw = Math.max(1, Math.round((meta.width ?? 1) * k)), lh = Math.max(1, Math.round((meta.height ?? 1) * k));
+  const logo = await sharp(ruta).resize(lw, lh, { fit: "fill" }).ensureAlpha().png().toBuffer();
+  const left = Math.round((c.verdad.x - X0) * AMPLIA), top = Math.round((c.verdad.y - Y0) * AMPLIA);
+  const L = Math.min(0, left), T = Math.min(0, top);
+  const CW = Math.max(Wv, left + lw) - L, CH = Math.max(Hv, top + lh) - T;
+  const lienzo = await sharp({ create: { width: CW, height: CH, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } } })
+    .composite([{ input: logo, left: left - L, top: top - T }]).png().toBuffer();
+  const { data, info } = await sharp(lienzo).extract({ left: -L, top: -T, width: Wv, height: Hv }).raw().toBuffer({ resolveWithObject: true });
+  const verdad = { data: new Uint8ClampedArray(data), width: info.width, height: info.height };
+  const vec = await rasterizar(x.r.svg, Wv, Hv);
+  return { g: medirGeometria(verdad, vec, x.r.compilado.trazo.paleta), motivo: null };
+}
+
+/** El vector QUE SE ENTREGA: la compuerta (contra el raster limpio) y, si el
+ *  caso trae la forma verdadera, la geometría contra ella. */
+async function medirVector(x: Awaited<ReturnType<typeof una>>, c: CasoDelBanco): Promise<VectorDelCaso | null> {
+  if (!x.r.svg) return null;
+  const v = await medirVectorEntregado(x.r, rasterizar);
+  const { g, motivo } = c.ref.hayLogo ? await contraLaVerdad(x, c) : { g: null, motivo: "caso sin logo" };
+  return {
+    ofrecido: x.r.estado === "listo",
+    veredicto: v?.veredicto ?? null,
+    nodos: x.r.compilado?.resultado?.nodos ?? null,
+    compuerta: v ? { iouSilueta: v.iouSilueta, orillaP95: v.orillaP95, orillaP95Max: v.orillaP95Max, huecos: v.huecos, huecosOriginal: v.huecosOriginal, huecosVector: v.huecosVector } : null,
+    verdad: g ? { iouSilueta: g.iouSilueta, orillaMedia: g.orillaMedia, orillaP95: g.orillaP95, orillaP95Max: g.orillaP95Max, huecos: g.huecos, huecosOriginal: g.huecosOriginal, huecosVector: g.huecosVector } : null,
+    motivoSinVerdad: motivo,
+  };
+}
+
 async function correrCaso(c: CasoDelBanco): Promise<Resultado> {
   const base = {
     id: c.id, split: c.split, categoria: c.categoria, tipo: c.tipo,
@@ -140,8 +203,9 @@ async function correrCaso(c: CasoDelBanco): Promise<Resultado> {
         iouMascara = u ? i / u : 0;
       } else motivo = pm.motivo;
     }
+    const vector = await medirVector(x, c);
     return {
-      ...base, hayLogo: x.hayLogo, nLogos: x.nLogos, caja: x.caja, cajas: x.cajas,
+      ...base, vector, hayLogo: x.hayLogo, nLogos: x.nLogos, caja: x.caja, cajas: x.cajas,
       /* crudo y viejo (envolvente); el resumen recalcula con metricas.ts */
       iouCaja: c.ref.caja ? (x.hayLogo && x.caja ? iouCaja(x.caja, c.ref.caja) : 0) : null,
       iouMascara, motivoSinIouMascara: motivo, nColores: x.nColores, estado: x.r.estado,
@@ -194,6 +258,6 @@ else {
     if (hechos.has(c.id)) continue;
     const r = await correrCaso(c);
     appendFileSync(salida, `${JSON.stringify(r)}\n`);
-    console.log(`${c.id.padEnd(34)} hay ${r.hayLogo ? "sí" : "no"}/${r.hayLogoRef ? "sí" : "no"} IoU ${r.iouCaja?.toFixed(2) ?? "-"} masc ${r.iouMascara?.toFixed(2) ?? "-"} col ${r.nColores ?? "-"}/${r.nColoresRef ?? "-"} ${r.ms} ms ${r.determinista ? "" : "NO-DET"} ${r.fallo ? `FALLO ${r.fallo.slice(0, 80)}` : ""}`);
+    console.log(`${c.id.padEnd(34)} hay ${r.hayLogo ? "sí" : "no"}/${r.hayLogoRef ? "sí" : "no"} IoU ${r.iouCaja?.toFixed(2) ?? "-"} masc ${r.iouMascara?.toFixed(2) ?? "-"} col ${r.nColores ?? "-"}/${r.nColoresRef ?? "-"} ${r.ms} ms ${r.vector ? `vec ${r.vector.veredicto}/${r.vector.nodos}n${r.vector.verdad ? ` verdad sil ${r.vector.verdad.iouSilueta?.toFixed(2)} p95 ${r.vector.verdad.orillaP95?.toFixed(1)}/${r.vector.verdad.orillaP95Max.toFixed(1)} h ${r.vector.verdad.huecosVector}/${r.vector.verdad.huecosOriginal}` : ""} ` : ""}${r.determinista ? "" : "NO-DET"} ${r.fallo ? `FALLO ${r.fallo.slice(0, 80)}` : ""}`);
   }
 }

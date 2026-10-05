@@ -6,6 +6,7 @@
 export {
   armarPaquete,
   prepararPaquete,
+  prepararPaqueteVectorial,
   archivosDelPaquete,
   pendientesDelPaquete,
   fichaParaElArchivo,
@@ -73,6 +74,7 @@ export {
 
 export {
   prepararPaqueteSinVector,
+  prepararPaqueteSinVectorEscalado,
   SUFIJO_NO_VECTORIAL,
   type EntradaSinVector,
   type PaqueteSinVector,
@@ -90,3 +92,21 @@ export {
 } from "@/lib/paquete-arte/png";
 export { DocumentoPdf, PaginaPdf } from "@/lib/paquete-arte/pdf";
 export { zipDelPaquete } from "@/lib/paquete-arte/zip";
+
+export {
+  prepararPaqueteDeDiseno,
+  rgbaDeDataUrl,
+  aColoresPlanos,
+  rgbDeHilo,
+  nombreDelOriginal,
+  esVectorDeOrigen,
+  ARCHIVO_RECORTE,
+  ARCHIVO_LIMPIO,
+  ARCHIVO_COLORES_PLANOS,
+  CARPETA_BORRADOR_VECTORIAL,
+  INSTRUCCION_WILCOM,
+  AVISO_LIMPIO,
+  type EntradaDeDiseno,
+  type PaqueteDeDiseno,
+  type PaqueteDeDisenoListo,
+} from "@/lib/paquete-arte/diseno";

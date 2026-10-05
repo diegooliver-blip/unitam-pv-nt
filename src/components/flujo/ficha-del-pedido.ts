@@ -521,7 +521,15 @@ export function entradaDeFicha(
     reconstruccion,
     tecnica: e.tipo,
     /* Lo que viaja en lugar del vector, cuando una persona lo rechazó. */
-    imagen: { original: logo.arte, recortada: eleccionDelArte?.png ?? null, tolerancia: null },
+    imagen: {
+      original: logo.arte,
+      recortada: eleccionDelArte?.png ?? null,
+      /* EL RECORTE Y LA FOTO DEL CLIENTE viajan con el proceso del arte (no
+       * caben en el borrador: tras una recarga llegan `null` y la hoja lo dice). */
+      recorte: logo.usos.map((u) => u.eleccion.arte?.proceso?.recorte).find(Boolean) ?? null,
+      recibida: logo.usos.map((u) => u.eleccion.arte?.proceso?.recibida).find(Boolean) ?? null,
+      tolerancia: null,
+    },
     tamano: {
       nombre: e.tamano,
       ancho: servicio?.ancho ?? null,

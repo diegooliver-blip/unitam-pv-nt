@@ -42,6 +42,10 @@ import {
 export type ImagenDeLaFicha = {
   original: string | null;
   recortada: string | null;
+  /** El recorte enderezado con fondo (EL ARTE para Wilcom). */
+  recorte?: string | null;
+  /** La foto tal como la mandó el cliente. */
+  recibida?: string | null;
   tolerancia: number | null;
 };
 
@@ -264,6 +268,8 @@ export function armarFicha(e: EntradaDeFicha): FichaLogotipo {
     imagen: {
       original: e.imagen?.original ?? null,
       recortada: e.imagen?.recortada ?? null,
+      recorte: e.imagen?.recorte ?? null,
+      recibida: e.imagen?.recibida ?? null,
       tolerancia: e.imagen?.tolerancia ?? null,
     },
     tecnica: e.tecnica,

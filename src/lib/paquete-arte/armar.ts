@@ -242,6 +242,51 @@ export async function prepararPaquete(
   e: Omit<EntradaDelPaquete, "faltantes" | "transformacionPng" | "hojaDeArtePdf"> & {
     imagenesDeLaTira?: ImagenesDeLaTira;
     original?: { nombre: string; bytes: Uint8Array } | null;
+    /** Data URL del recorte enderezado CON fondo, nativo: EL ARTE. */
+    recorte?: string | null;
+    /** Data URL del mismo recorte sin fondo. */
+    limpio?: string | null;
+  },
+): Promise<PaqueteListo> {
+  /* DESDE EL 2026-10-04 LA CARPETA ES LA DEL RECORTE (`diseno.ts`). El vector
+   * sólo entra, aparte, si es «fiel». Esta puerta se queda con su firma para
+   * que la pantalla no cambie; lo de abajo (`prepararPaqueteVectorial`) es la
+   * carpeta vieja, que ya no sale a Diseño. */
+  const { prepararPaqueteDeDiseno } = await import("@/lib/paquete-arte/diseno");
+  const listo = await prepararPaqueteDeDiseno({
+    ficha: e.ficha,
+    cliente: e.cliente ?? null,
+    original: e.original ?? null,
+    recorte: e.recorte ?? e.ficha.imagen.recortada ?? null,
+    /* En el pedido, `ficha.imagen.original` es el PNG trabajado del mostrador
+     * (`arteDelLogotipo`): el recorte con el fondo ya decidido. */
+    limpio:
+      e.limpio ??
+      (e.ficha.imagen.original?.startsWith("data:image/") ? e.ficha.imagen.original : null),
+    arte: e.arte,
+    ...(e.imagenesDeLaTira ? { imagenesDeLaTira: e.imagenesDeLaTira } : {}),
+  });
+  const paquete: PaqueteArte = {
+    codigoLogotipo: listo.paquete.codigoLogotipo,
+    carpeta: listo.paquete.carpeta,
+    archivos: listo.paquete.archivos,
+    ficha: e.ficha,
+    arte: e.arte,
+    borradorPuntadas: e.borradorPuntadas ?? null,
+    pendientes: listo.paquete.pendientes,
+    entrega: e.entrega ?? null,
+  };
+  return { paquete, contenidos: listo.contenidos };
+}
+
+/** LA CARPETA VIEJA, centrada en el vector (logo.svg, logo-planos.png a
+ *  ≥ 8000 px). Ya no sale a Diseño: «el vectorizado no nos sirve» (Diego,
+ *  2026-10-04). Queda para las evals que protegen sus derivados (PDF a tamaño
+ *  real, EPS declarado, marco ceñido), que siguen valiendo para el borrador. */
+export async function prepararPaqueteVectorial(
+  e: Omit<EntradaDelPaquete, "faltantes" | "transformacionPng" | "hojaDeArtePdf"> & {
+    imagenesDeLaTira?: ImagenesDeLaTira;
+    original?: { nombre: string; bytes: Uint8Array } | null;
   },
 ): Promise<PaqueteListo> {
   const { derivados, faltantes, encuadrado, png } = await generarDerivados(e.arte.vector);

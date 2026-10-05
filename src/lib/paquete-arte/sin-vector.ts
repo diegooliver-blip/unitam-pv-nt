@@ -94,7 +94,46 @@ export function medidaDeLaFicha(
   };
 }
 
+/** SIN VECTOR YA NO ES UN CASO ESPECIAL (2026-10-04): el arte para Diseño es
+ *  el recorte siempre, haya vector o no. Misma carpeta que `prepararPaquete`,
+ *  sin `_NO-VECTORIAL` y sin agrandar con Lanczos (`diseno.ts`). */
 export async function prepararPaqueteSinVector(
+  e: EntradaSinVector & { recorte?: string | null; limpio?: string | null },
+): Promise<PaqueteSinVectorListo> {
+  const { prepararPaqueteDeDiseno } = await import("@/lib/paquete-arte/diseno");
+  const { ficha, eleccion } = e;
+  /* El ráster que eligió la parada 3: si es el recorte original, ES el recorte;
+   * si es el logotipo del paso 2 o el recorte plano, es la versión sin fondo. */
+  const esRecorte = eleccion.arte === "recorte-original";
+  const listo = await prepararPaqueteDeDiseno({
+    ficha,
+    eleccion,
+    cliente: e.cliente ?? null,
+    original: e.original ?? null,
+    recorte: e.recorte ?? (esRecorte ? eleccion.png : null),
+    limpio:
+      e.limpio ??
+      (!esRecorte ? eleccion.png : null) ??
+      (ficha.imagen.original?.startsWith("data:image/") ? ficha.imagen.original : null),
+  });
+  return {
+    paquete: {
+      codigoLogotipo: listo.paquete.codigoLogotipo,
+      carpeta: listo.paquete.carpeta,
+      archivos: listo.paquete.archivos,
+      ficha,
+      eleccion,
+      pendientes: listo.paquete.pendientes,
+      entregables: { svg: null, png: null },
+    },
+    contenidos: listo.contenidos,
+  };
+}
+
+/** LA CARPETA VIEJA SIN VECTOR: el ráster agrandado con Lanczos a ≥ 1200 ppp.
+ *  Ya no sale a Diseño (agrandar no agrega información); queda para las evals
+ *  del escalado. */
+export async function prepararPaqueteSinVectorEscalado(
   e: EntradaSinVector,
 ): Promise<PaqueteSinVectorListo> {
   const { ficha, eleccion } = e;

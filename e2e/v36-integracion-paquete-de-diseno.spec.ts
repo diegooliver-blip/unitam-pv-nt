@@ -211,7 +211,18 @@ test("un pedido con el logotipo vectorizado entrega el paquete de Diseño en un 
    * real con una capa por color; `hoja-de-arte.pdf` es la página que un
    * digitalizador puede leer sin abrir nada más, con los pendientes en rojo
    * hasta arriba. La ficha completa va en JSON al lado. */
-  expect(nombres).toContain("logo.svg");
+  /* v41 · EL ARTE ES EL RECORTE, NO EL VECTOR (Diego, 2026-10-04: «el
+   * vectorizado no nos sirve»). `logo-recorte.png` es lo que Diseño traza en
+   * Wilcom; el limpio y el de colores planos salen del raster. El vector, si
+   * viene, solo dentro de `borrador-vectorial-opcional/` y solo si fue «fiel». */
+  expect(nombres).toContain("logo-recorte.png");
+  expect(nombres).toContain("logo-limpio.png");
+  expect(nombres).toContain("logo-colores-planos.png");
+  expect(nombres).not.toContain("logo.svg");
+  expect(nombres).not.toContain("logo-planos.png");
+  for (const n of nombres.filter((x) => x.endsWith(".svg"))) {
+    expect(n.startsWith("borrador-vectorial-opcional/")).toBe(true);
+  }
   expect(nombres).toContain("hoja-de-arte.pdf");
   expect(nombres).toContain("ficha-logotipo.json");
   /* Y EL ARCHIVO DEL CLIENTE, TAL COMO LLEGÓ. Es contra lo que se compara
@@ -228,7 +239,7 @@ test("un pedido con el logotipo vectorizado entrega el paquete de Diseño en un 
    * que se descarga. */
   const armado = page.getByTestId("paquete-armado");
   await expect(armado).toBeVisible();
-  await expect(armado).toContainText("logo.svg");
+  await expect(armado).toContainText("logo-recorte.png");
   await expect(armado).toContainText("hoja-de-arte.pdf");
   await capturar(page, info, "4-carpeta-descargada-con-sus-archivos");
 });

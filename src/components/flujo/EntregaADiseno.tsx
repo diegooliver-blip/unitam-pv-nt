@@ -62,7 +62,8 @@ import type { AltaDeLogotipoNT } from "@/lib/alta-nt/contrato";
  *  trae arte incrustado —un logotipo del catálogo del ERP, por ejemplo—: ahí
  *  no hay archivo que empaquetar y el paquete lo dice. */
 function archivoDelCliente(ficha: FichaLogotipo): { nombre: string; bytes: Uint8Array } | null {
-  const url = ficha.imagen.original;
+  /* La foto TAL COMO LLEGÓ si viaja con el pedido; si no, el PNG trabajado. */
+  const url = ficha.imagen.recibida ?? ficha.imagen.original;
   if (!url || !url.startsWith("data:")) return null;
   const bytes = bytesDeDataUrl(url);
   if (!bytes || bytes.byteLength === 0) return null;
@@ -156,6 +157,9 @@ export function EntregaADiseno({
         ficha,
         arte: vector,
         cliente,
+        /* EL ARTE para Wilcom es el recorte con fondo; el limpio, de apoyo. */
+        recorte: ficha.imagen.recorte ?? null,
+        limpio: ficha.imagen.original,
         ...(original ? { original } : {}),
         /* Y LA MISMA IMAGEN ENCABEZA LA TIRA DE LA TRANSFORMACIÓN: el primer
          * panel es «como lo mandó el cliente», y sin esto salía vacío con el
