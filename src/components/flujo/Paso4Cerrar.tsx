@@ -38,6 +38,7 @@ import { DesglosePartidas } from "./cierre/DesglosePartidas";
 import { SeccionTotales } from "./cierre/SeccionTotales";
 import { PartidaDigitalizaciones } from "./cierre/PartidaDigitalizaciones";
 import { ResumenCostos } from "./cierre/ResumenCostos";
+import { PlanAlPuntoDeVenta } from "./cierre/PlanAlPuntoDeVenta";
 import { SeccionCobro } from "./cierre/SeccionCobro";
 import { SeccionFirma } from "./cierre/SeccionFirma";
 import { BarraCierre, PuntoQueFalta } from "./cierre/BarraCierre";
@@ -570,6 +571,11 @@ export function Paso4Cerrar({
           {vivo.id === "levantar" && (
             <div className="cierre-tela__cuerpo cierre-tela__lista">
               {t.total > 0 && <SeccionCobro cobro={cobro} />}
+              {/* Lo que el NT recibiría al levantar (simulación, sin envío).
+               * Plegado y dentro de la zona que desplaza (Diego, 2026-10-05). */}
+              <div className="mt-3">
+                <PlanAlPuntoDeVenta />
+              </div>
               <div className="mt-3">
                 <button
                   type="button"
