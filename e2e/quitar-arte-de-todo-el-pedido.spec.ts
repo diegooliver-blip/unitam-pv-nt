@@ -49,6 +49,9 @@ test("quitar el arte lo quita de las dos prendas y no vuelve al pagar", async ({
   });
   await expect(page.getByTestId("resultado-del-logotipo")).toBeVisible({ timeout: 120_000 });
   await page.getByTestId("resultado-seguir").click();
+  // Sub-pasos del estudio: del logotipo se pasa al tamaño con «Siguiente».
+  if (await page.getByTestId("siguiente-al-tamano").isVisible())
+    await page.getByTestId("siguiente-al-tamano").click();
   await page.getByRole("button", { name: /GENERAR MI BORDADO/i }).click();
   await expect(page.getByRole("heading", { name: /as[ií] van a quedar/i })).toBeVisible({
     timeout: 30_000,

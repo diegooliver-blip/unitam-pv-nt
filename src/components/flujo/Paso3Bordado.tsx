@@ -5,7 +5,7 @@ import { bordadosDe, usePedido } from "@/lib/pedido-erp";
 import { llevaBordado } from "@/lib/bordado-para-todas";
 import { useNivelAtras } from "@/lib/atras";
 import { Modelado } from "./paso3/Modelado";
-import { Editor } from "./paso3/Editor";
+import { Editor, TiraDeSubpasos, type SubpasoDelEstudio } from "./paso3/Editor";
 import { PastillaDigitalizaciones } from "./paso3/AvisoDigitalizacion";
 import { Celebracion } from "@/components/tela";
 
@@ -37,6 +37,8 @@ export function Paso3Bordado({
       "",
   );
   const [vista, setVista] = useState<"editor" | "modelado">("editor");
+  /* En qué sub-paso del estudio va: GENERAR solo sale en «Tamaño en la prenda». */
+  const [subpaso, setSubpaso] = useState<SubpasoDelEstudio>("donde");
   const partida = partidas.find((p) => p.id === activa) ?? partidas[0];
 
   /* Del modelado se vuelve al editor, no al momento anterior: el modelado es
@@ -72,6 +74,9 @@ export function Paso3Bordado({
     return (
       <>
         {festejo}
+        <div className="mx-auto w-full max-w-5xl">
+          <TiraDeSubpasos actual="revisar" />
+        </div>
         <Modelado onVolver={() => setVista("editor")} onContinuar={onContinuar} />
       </>
     );
@@ -135,7 +140,7 @@ export function Paso3Bordado({
            * número: se leía como un filtro, no como la primera pregunta. Ahora
            * "¿qué prendas van a llevar bordado?" es el paso 1, con la foto del
            * tamaño que merece una prenda que hay que reconocer. */}
-          <Editor key={partida.id} partida={partida} />
+          <Editor key={partida.id} partida={partida} onSubpaso={setSubpaso} />
 
           {/* LA ACCIÓN VIVE PEGADA AL PIE del momento: con «Más opciones» abierto
            * o el índice de logos desplegado, «Atrás» y «Generar» siguen a la
@@ -165,7 +170,7 @@ export function Paso3Bordado({
                 Atrás
               </button>
               {/* «Generar» aparece solo cuando ya hay qué generar (rediseño). */}
-              {listos && (
+              {listos && subpaso === "tamano" && (
                 <button
                   type="button"
                   disabled={!listos}
@@ -196,7 +201,9 @@ export function Paso3Bordado({
             )}
             {listos && (
               <p className="mt-2 text-center text-xs text-muted-foreground">
-                Vas a ver la prenda ya bordada, vista por vista, antes de firmar.
+                {subpaso === "tamano"
+                  ? "Vas a ver la prenda ya bordada, vista por vista, antes de firmar."
+                  : "Termina este paso con «Siguiente»: GENERAR sale al ver el tamaño en la prenda."}
               </p>
             )}
           </div>

@@ -82,11 +82,14 @@ export function BordadoCompuesto({
             key={pos.clave}
             data-testid={mini ? "bordado-en-miniatura" : undefined}
             data-posicion={pos.nombre}
-            className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2"
+            className="pointer-events-none absolute"
+            data-giro={encuadreEnVista(pos, vistaMostrada).giroGrados || undefined}
             style={{
               left: `${encuadreEnVista(pos, vistaMostrada).xPct}%`,
               top: `${encuadreEnVista(pos, vistaMostrada).yPct}%`,
               width: `${(anchoTexto ?? anchoDelBordadoPct(pos, e, vistaMostrada)) * escala}%`,
+              /* El pico del cuello va inclinado con su hoja. */
+              transform: `translate(-50%, -50%) rotate(${encuadreEnVista(pos, vistaMostrada).giroGrados}deg)`,
             }}
           >
             <div className="relative">

@@ -1381,6 +1381,71 @@
   font-weight: 700;
 }
 
+/* ── SUB-PASOS DEL ESTUDIO (2026-10-05) ──────────────────────────────────
+ * Dónde va → Logotipo → Tamaño en la prenda → Revisar y generar: una sección
+ * a la vez. La tira solo indica; se avanza con «Siguiente» / «Atrás». */
+.estudio-entrevista > .estudio-subpasos {
+  order: -3;
+  width: 100%;
+}
+.estudio-subpasos {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  margin: 0 0 14px;
+  padding: 0;
+  list-style: none;
+}
+.estudio-subpasos__paso {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 6px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--card);
+  color: var(--muted-foreground);
+  font-size: 12px;
+  font-weight: 600;
+}
+.estudio-subpasos__paso[data-estado="actual"] {
+  border-color: var(--primary);
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+.estudio-subpasos__paso[data-estado="hecho"] {
+  border-color: var(--primary);
+  color: var(--primary);
+}
+.estudio-subpasos__n {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 999px;
+  border: 1.5px solid currentColor;
+  font-size: 11px;
+}
+.estudio-subpasos__titulo {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@media (max-width: 560px) {
+  .estudio-subpasos__paso:not([data-estado="actual"]) .estudio-subpasos__titulo {
+    display: none;
+  }
+}
+.estudio-subpasos__acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  width: 100%;
+  margin-top: 14px;
+}
+
 /* «¿Qué va?» · las partes encendidas como pestañas, arriba de todo */
 .estudio-entrevista > .estudio-que__posiciones {
   order: -2;

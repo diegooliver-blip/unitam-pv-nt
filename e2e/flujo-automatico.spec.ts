@@ -99,6 +99,9 @@ test("sube la foto, el sistema hace todo, la prenda la lleva y el PDF trae el pr
   await capturar(page, info, "3-prenda-con-logo");
 
   /* 4 · «GENERAR MI BORDADO» SIGUE SIENDO DE LA PERSONA. */
+  // Sub-pasos del estudio: del logotipo se pasa al tamaño con «Siguiente».
+  if (await page.getByTestId("siguiente-al-tamano").isVisible())
+    await page.getByTestId("siguiente-al-tamano").click();
   await page.getByRole("button", { name: /generar mi bordado personalizado/i }).click();
   const seguir = page.getByRole("button", { name: /ver desglose y firmar/i });
   await expect(seguir).toBeVisible({ timeout: 30_000 });

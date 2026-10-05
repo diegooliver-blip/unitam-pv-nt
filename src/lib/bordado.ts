@@ -128,6 +128,10 @@ export type PosicionPrevia = {
   /** Dónde cae en la foto LATERAL, para las partes del catálogo que se ven de
    *  lado (costado, puño). Ver `mapa-de-posiciones.ts`. */
   enLateral?: { xPct: number; yPct: number; anchoMaxPct: number };
+  /** Inclinación del bordado sobre la foto, en grados (CSS `rotate`, positivo
+   *  = horario). Solo el pico del cuello la trae: la hoja va inclinada y el
+   *  logotipo sigue su eje. Ver `mapa-de-posiciones.ts` (CALIBRACIÓN DEL CUELLO). */
+  giroGrados?: number;
 };
 
 type Encuadre = { x: number; y: number; ancho: number; nombre: string };
@@ -145,8 +149,22 @@ const ESP: Encuadre = { x: 50, y: 24, ancho: 26, nombre: "Espalda" };
 const MAN: Encuadre = { x: 84, y: 47, ancho: 12, nombre: "Manga" };
 const CEN: Encuadre = { x: 50, y: 34, ancho: 22, nombre: "Frente centrado" };
 
+/* El pico del cuello, con la calibración de `mapa-de-posiciones.ts`
+ * (CALIBRACIÓN DEL CUELLO): sin esto «LOGOTIPO LADO IZQUIERDO EN EL PICO»
+ * caía en el PECHO izquierdo por la palabra IZQUIERDO. */
+const CUE_IZQ: Encuadre = { x: 56.7, y: 18.5, ancho: 4.6, nombre: "Cuello izquierdo" };
+const CUE_DER: Encuadre = { x: 43.3, y: 18.5, ancho: 4.6, nombre: "Cuello derecho" };
+
+/** ¿La descripción es del cuello DELANTERO? «A 9 CM DEL CUELLO» es de dónde
+ *  se mide, no dónde va; lo de atrás es de la espalda. */
+export const esDelCuelloDelantero = (d: string): boolean =>
+  (/PICO/.test(d) || (/CUELLO/.test(d) && !/CM\.?\s*(HACIA ABAJO\s*)?DEL CUELLO/.test(d))) &&
+  !/ATR|ESPALDA/.test(d) &&
+  /IZQ|DER/.test(d);
+
 export function encuadreDe(descripcion: string): Encuadre {
   const d = descripcion.toUpperCase();
+  if (esDelCuelloDelantero(d)) return /IZQ/.test(d) ? CUE_IZQ : CUE_DER;
   if (d.includes("ESPALDA")) return ESP;
   if (d.includes("MANGA")) return MAN;
   if (d.includes("IZQUIERD")) return IZQ;
@@ -229,20 +247,25 @@ export const POSICION_DEFAULT: PosicionPrevia =
 export function encuadreEnVista(
   pos: PosicionPrevia,
   vistaMostrada: string,
-): { xPct: number; yPct: number; anchoMaxPct: number } {
+): { xPct: number; yPct: number; anchoMaxPct: number; giroGrados: number } {
   if (pos.nombre === "Manga") {
     const deLado = vistaMostrada === "Lateral derecho" || vistaMostrada === "Lateral izquierdo";
     return deLado
-      ? { xPct: 50, yPct: 44, anchoMaxPct: 14 }
-      : { xPct: 21, yPct: 39, anchoMaxPct: 9 };
+      ? { xPct: 50, yPct: 44, anchoMaxPct: 14, giroGrados: 0 }
+      : { xPct: 21, yPct: 39, anchoMaxPct: 9, giroGrados: 0 };
   }
   if (
     pos.enLateral &&
     (vistaMostrada === "Lateral derecho" || vistaMostrada === "Lateral izquierdo")
   ) {
-    return pos.enLateral;
+    return { ...pos.enLateral, giroGrados: 0 };
   }
-  return { xPct: pos.xPct, yPct: pos.yPct, anchoMaxPct: pos.anchoMaxPct };
+  return {
+    xPct: pos.xPct,
+    yPct: pos.yPct,
+    anchoMaxPct: pos.anchoMaxPct,
+    giroGrados: pos.giroGrados ?? 0,
+  };
 }
 
 /** cm real de un tamaño PARA UNA POSICIÓN. `null` cuando esa posición no trae

@@ -56,6 +56,12 @@ async function hastaElCierreConBordado(page: Page, cliente: string) {
   await page.getByTestId("resultado-seguir").click();
   await expect(page.getByTestId("resultado-del-logotipo")).toHaveCount(0);
 
+  // Sub-pasos del estudio: del logotipo se pasa al tamaño con «Siguiente».
+
+  if (await page.getByTestId("siguiente-al-tamano").isVisible())
+
+    await page.getByTestId("siguiente-al-tamano").click();
+
   await page.getByRole("button", { name: /generar mi bordado personalizado/i }).click();
   const seguir = page.getByRole("button", { name: /ver desglose y firmar/i });
   await expect(seguir).toBeVisible({ timeout: 30_000 });
