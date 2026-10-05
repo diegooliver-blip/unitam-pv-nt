@@ -1,6 +1,12 @@
 # Lógica de tratamiento de fotos — de la foto al logotipo listo para bordar
 
-**Versión:** v10 · **Fecha:** 2026-10-03
+**Versión:** v11 · **Fecha:** 2026-10-04
+
+> **Qué cambió en v11** (iteración h3, «una mancha no es el logotipo»): si la caja del clásico es una mancha —menos de `PARTE_DE_UNA_MANCHA` = 0.05 de la caja de la red que la contiene—, `localizar-logotipo.ts:elEntero` intenta el logotipo entero con score de la red ≥ `SCORE_DE_LA_MANCHA` = 0.5 (antes exigía `SCORE_PARA_RESCATAR` = 0.6 en todos los casos). Lo demás no cambia: el entero tiene que dar IoU ≥ `IOU_DEL_ENTERO` = 0.6 con la caja de la red y pasa por la compuerta «¿hay logo?»; el veredicto («logo-muy-chico», «borrosa») se calcula sobre la caja final, no sobre la mancha. Medido: Burger King 2021 a 320 px (red 282 × 279, score 0.598; clásico 14 × 15) pasaba de «volver a tomar · muy chico · borrosa» a «apta», caja 286 × 311. Banco: `baja-resolucion` 32/32 y `--shard 1/11` 26/26 casos idénticos a la línea base.
+
+> **También en v11** (iteración A, «sin logotipo no hay vector»): si se quitó un fondo sin alfa y la tinta llena el lienzo (≥ 98 %) —o, sin recorte, es más de 4 veces la caja—, o la caja es nula o cubre menos de la mitad del lienzo, `pipeline-logotipo.ts:sinLogotipoQueTrazar` no traza y el resultado dice «No encontramos un logotipo en la foto». `compuerta-fidelidad.ts:vectorTrivial` descarta un vector sin tinta o de un solo color liso que llena ≥ 97 % del recorte. Medido: en `baja-resolucion`, «fiel sin logotipo» 5 → 0 y vectores de ≤ 4 nodos 4 → 0; los otros 27 casos, idénticos.
+>
+> **Y la compuerta geométrica** (desde 260c5bd: silueta, orillas p95, huecos por color, nodos) con el filtro de grano corregido (iteración C): `sinGrano` solo reetiqueta un píxel de color que cayó en otro color; el fondo y la orilla sin juzgar (−1) ni se reemplazan ni votan. Antes borraba tiras finas reales e inventaba orillas (p95 de 24–27 px contra 3 px de tolerancia en poca-luz, reflejo y jpeg-malo) y la confianza de vectores buenos caía a 64 %.
 
 > **Qué cambió en v10** (iteración 8): el arte digital a sangre —el formato más común del arte real (07-formato-del-arte: PNG con alfa, margen 0)— y los 12 casos `sangre-*` del banco. (1) **Compuerta con alfa** (§3.3): si la imagen trae alfa (`pre-analisis.ts:traeAlfa`, ≥ `PARTE_CON_ALFA_DEL_ARTE` = 0.02 de píxeles con alfa < 250, el mismo umbral que ya lo deja sin tocar) la prueba de «superficie lisa» no corre: lee sólo RGB, y un círculo de un color recortado medía rango 0. (2) **Lo intacto no lo reabre la red** (§3.3–3.4, `localizar-logotipo.ts:localizar`): si el pre-análisis dejó el arte sin tocar a propósito (`PreAnalisis.intacto` = `alfa` | `digital`), las cajas de la red —que caen dentro del arte a sangre: el disco de la estrella, la pastilla de la banda— ya no lo recortan, y no se refina. (3) **El arte intacto declara su caja** (`localizar-logotipo.ts:conLaCajaDelArte`): envolvente de los píxeles con alfa ≥ `ALFA_DE_LA_SILUETA` = 128, o el lienzo entero si es opaco **y dentro hay figura** (`porQueNoEsLogo` sobre el lienzo; un lienzo liso, como el PNG todo blanco de `e2e/logotipo.spec.ts`, no declara caja y sigue como en v9 hasta «no se encontró la silueta»); con alfa pasa por la compuerta. En el mostrador sigue diciendo «Ya venía recortado» (`cajaNormalizada` = null con `intacto`). Subconjunto sangre: hayLogo 7/12 → 12/12, caja = lienzo 6/12 (con caja) → 11/12. Abierto: `sangre-placa-con-circulo` (el pre-análisis ubica el círculo sin aplicar y nunca llega a la prueba de digital plano) y nColores de banda-con-barras y estrella-alfa (2 de 3).
 
@@ -161,7 +167,7 @@ etapas, que agrupan los 15 pasos así: `pre-analisis` = 1–2, 5, 6, 11 · `iden
   si no, `logo-no-encontrado` / `logo-muy-chico`.
 - **Motor:** `localizar-logotipo.ts:localizarYPreAnalizar` — la red sólo confirma o rescata; el
   clásico decide. Una caja de la red **nunca** sale como recorte por sí sola.
-- **Constantes:** `SCORE_PARA_GUIAR` = 0.3 · `SCORE_PARA_RESCATAR` = 0.6 ·
+- **Constantes:** `SCORE_PARA_GUIAR` = 0.3 · `SCORE_PARA_RESCATAR` = 0.6 · `SCORE_DE_LA_MANCHA` = 0.5 con `PARTE_DE_UNA_MANCHA` = 0.05 (v11: el entero cuando el clásico es una mancha) ·
   `CONFIANZA_PARA_RESCATAR` = 0.6 · `LADO_MINIMO_DEL_LOGO_PX` = 90 · `LADO_JUSTO_DEL_LOGO_PX` = 300 ·
   `PARTE_DE_LA_FOTO_QUE_NO_ES_LOGO` = 0.97.
 - **Arte intacto (v10):** con `intacto` la red no reabre el arte y la caja es la del arte (`ALFA_DE_LA_SILUETA` = 128 · lienzo entero si opaco).

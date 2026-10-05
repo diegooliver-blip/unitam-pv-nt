@@ -78,6 +78,16 @@ const area = (c: Caja) => c.ancho * c.alto;
  *  verdad. Con «mejor que el pedazo» bastaba y en Svetia salía una caja de
  *  997 × 553 que se comía la bolsa (IoU 0.52 con la red, peor que antes). */
 export const IOU_DEL_ENTERO = 0.6;
+/** UNA MANCHA NO ES EL LOGOTIPO (iteración h3). Si la caja del clásico es una
+ *  mancha —menos de `PARTE_DE_UNA_MANCHA` de la caja de la red que la
+ *  contiene—, la red no necesita `SCORE_PARA_RESCATAR` para que se intente el
+ *  entero: basta `SCORE_DE_LA_MANCHA`, arriba de lo que da en fotos
+ *  inservibles (0.38–0.45). Medido: Burger King 2021 a 320 px, red 282 × 279
+ *  con score 0.598, clásico 14 × 15 (0.003 de la caja de la red): salía
+ *  «logo-muy-chico · borrosa» sobre un PNG nítido. El entero sigue pidiendo
+ *  IoU ≥ `IOU_DEL_ENTERO` con la red y pasa por `compuertaHayLogo`. */
+export const PARTE_DE_UNA_MANCHA = 0.05;
+export const SCORE_DE_LA_MANCHA = 0.5;
 
 /* EL LOGOTIPO LLENA LA FOTO. Un arte descargado («SUPER COOL!», 1024 × 791)
  * llega hasta 10 px de la orilla: no hay anillo alrededor para aprender el
@@ -352,7 +362,8 @@ function elEntero(
   base: PreAnalisis,
   opciones: OpcionesDePreAnalisis,
 ): { r: PreAnalisis; como: string } | null {
-  if (guia.score < SCORE_PARA_RESCATAR) return null;
+  const esMancha = area(cajaBase) < PARTE_DE_UNA_MANCHA * area(guia.caja);
+  if (guia.score < (esMancha ? SCORE_DE_LA_MANCHA : SCORE_PARA_RESCATAR)) return null;
   if (area(cajaBase) >= PARTE_MINIMA_DE_LA_RED * area(guia.caja)) return null;
   const vale = (r: PreAnalisis | null): r is PreAnalisis => {
     const c = r?.diagnostico.logo.caja ?? null;
@@ -364,7 +375,8 @@ function elEntero(
   const ventana = enLaVentana(foto, guia.caja, opciones);
   if (vale(ventana)) return { r: ventana, como };
   const lleno = rescateDeLaFotoLlena(foto, guia.caja, base);
-  if (vale(lleno)) return { r: lleno, como: "vio un logotipo que llena la foto y se recortó entero" };
+  if (vale(lleno))
+    return { r: lleno, como: "vio un logotipo que llena la foto y se recortó entero" };
   return null;
 }
 
@@ -418,7 +430,10 @@ export function localizarYPreAnalizar(
   const refinado = refinarLaCajaGanadora(
     foto,
     loc.preAnalisis,
-    (detecciones ?? []).filter((d) => d.score >= SCORE_PARA_RESCATAR).slice(0, 3).map((d) => d.caja),
+    (detecciones ?? [])
+      .filter((d) => d.score >= SCORE_PARA_RESCATAR)
+      .slice(0, 3)
+      .map((d) => d.caja),
   );
   const final = guardaDeLoOscuroConGrano(refinado);
   const score = loc.deteccion.detector === "red" ? (loc.deteccion.score ?? 0) : 0;
@@ -434,9 +449,15 @@ export const ALFA_DE_LA_SILUETA = 128;
  *  imagen de salida ES la foto, así que `cajaEnSalida` es la misma caja. */
 export function conLaCajaDelArte(p: PreAnalisis): PreAnalisis {
   const { width: W, height: H, data } = p.imagen;
-  let x0 = 0, y0 = 0, x1 = W - 1, y1 = H - 1;
+  let x0 = 0,
+    y0 = 0,
+    x1 = W - 1,
+    y1 = H - 1;
   if (p.intacto === "alfa") {
-    x0 = W; y0 = H; x1 = -1; y1 = -1;
+    x0 = W;
+    y0 = H;
+    x1 = -1;
+    y1 = -1;
     for (let y = 0; y < H; y += 1)
       for (let x = 0; x < W; x += 1)
         if (data[(y * W + x) * 4 + 3]! >= ALFA_DE_LA_SILUETA) {
@@ -452,7 +473,11 @@ export function conLaCajaDelArte(p: PreAnalisis): PreAnalisis {
     ...p,
     diagnostico: {
       ...p.diagnostico,
-      logo: { caja, ladoMayorPx: Math.max(caja.ancho, caja.alto), parteDeLaFoto: (caja.ancho * caja.alto) / (W * H) },
+      logo: {
+        caja,
+        ladoMayorPx: Math.max(caja.ancho, caja.alto),
+        parteDeLaFoto: (caja.ancho * caja.alto) / (W * H),
+      },
     },
     cajaEnSalida: caja,
   };
@@ -493,7 +518,10 @@ function enLaTrama(foto: ImagenRgba, loc: Localizacion, detecciones: Deteccion[]
       preAnalisis: {
         ...r,
         hecho: [
-          { id: "en-la-trama", que: "La trama de la tela se leía como contraste en todas partes; se aprendió la tela alrededor de la zona del detector y se recortó la tinta de otro color." },
+          {
+            id: "en-la-trama",
+            que: "La trama de la tela se leía como contraste en todas partes; se aprendió la tela alrededor de la zona del detector y se recortó la tinta de otro color.",
+          },
           ...r.hecho,
         ],
       },
@@ -538,7 +566,8 @@ export const ALTO_DE_RENGLON_CHICO = 0.04;
 export const ALARGAMIENTO_DE_RENGLON = 3.5;
 
 function rangoDeLuzInterior(foto: ImagenRgba, c: Caja): number {
-  const W = foto.width, H = foto.height;
+  const W = foto.width,
+    H = foto.height;
   const x0 = Math.max(0, Math.round(c.x + MARGEN_DEL_INTERIOR * c.ancho));
   const x1 = Math.min(W, Math.round(c.x + (1 - MARGEN_DEL_INTERIOR) * c.ancho));
   const y0 = Math.max(0, Math.round(c.y + MARGEN_DEL_INTERIOR * c.alto));
@@ -586,7 +615,11 @@ export function porQueNoEsLogo(foto: ImagenRgba, c: Caja, scoreDeLaRed: number):
   return null;
 }
 
-export function compuertaHayLogo(foto: ImagenRgba, p: PreAnalisis, scoreDeLaRed: number): PreAnalisis {
+export function compuertaHayLogo(
+  foto: ImagenRgba,
+  p: PreAnalisis,
+  scoreDeLaRed: number,
+): PreAnalisis {
   const c = p.diagnostico.logo.caja;
   if (!c) return p;
   const motivo = porQueNoEsLogo(foto, c, scoreDeLaRed);
@@ -600,7 +633,12 @@ export function compuertaHayLogo(foto: ImagenRgba, p: PreAnalisis, scoreDeLaRed:
     aplicado: false,
     imagen: foto,
     cajaEnSalida: null,
-    problemas: [{ ...problema("logo-no-encontrado"), que: `No encontré un logotipo en esta foto: ${motivo}.` }],
+    problemas: [
+      {
+        ...problema("logo-no-encontrado"),
+        que: `No encontré un logotipo en esta foto: ${motivo}.`,
+      },
+    ],
     resumen: `No encontré un logotipo en esta foto: ${motivo}.`,
   };
 }
@@ -688,7 +726,11 @@ function localizar(
    * 400 × 380; banda-con-barras, la pastilla lisa, rechazada). El arte entero es
    * el logotipo: es lo que el ERP guarda (07-formato-del-arte: margen 0). */
   if (base.intacto && base.veredicto !== "volver-a-tomar")
-    return conRed(base, guias[0]!, "vio el arte, pero viene intacto (no es una foto): no se recortó");
+    return conRed(
+      base,
+      guias[0]!,
+      "vio el arte, pero viene intacto (no es una foto): no se recortó",
+    );
   const cajaBase = base.diagnostico.logo.caja;
   if (encontro(base) && cajaBase) {
     const confirma = guias.find((g) => coinciden(cajaBase, g.caja));

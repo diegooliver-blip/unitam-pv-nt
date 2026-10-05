@@ -101,5 +101,31 @@ comprobar(
   r.fidelidad.motivo.slice(0, 120),
 );
 
+/* v11 · SIN LOGOTIPO NO HAY VECTOR. Un rectángulo liso que llena el recorte
+ * (el SVG de 4 nodos de baja-48-bar-negro) coincide con un recorte liso; eso
+ * no es fidelidad. Ni un vector vacío. */
+const liso = await raster(
+  `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}"><rect width="${W}" height="${H}" fill="rgb(20,40,110)"/></svg>`,
+);
+const rect = medirFidelidad({ original: liso, salida: liso, paleta: [AZUL] });
+comprobar(
+  "rectángulo liso que llena el recorte, contra un recorte liso → «descartado»",
+  rect.fidelidad.veredicto === "descartado",
+  rect.fidelidad.motivo.slice(0, 120),
+);
+const vacio = await raster(
+  `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}"></svg>`,
+);
+const sinTinta = medirFidelidad({ original: vacio, salida: vacio, paleta: [AZUL] });
+comprobar(
+  "vector sin tinta → no «fiel»",
+  sinTinta.fidelidad.veredicto !== "fiel",
+  sinTinta.fidelidad.motivo.slice(0, 120),
+);
+comprobar(
+  "las letras bien trazadas siguen «fiel» (no son un rectángulo trivial)",
+  medirFidelidad({ original, salida: bien, paleta }).fidelidad.veredicto === "fiel",
+);
+
 console.log(fallos ? `\n${fallos} falla(s)` : "\nTodo en verde.");
 process.exit(fallos ? 1 : 0);
