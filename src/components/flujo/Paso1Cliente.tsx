@@ -34,7 +34,7 @@ import {
   listasHabilitadas,
   motivosDeListasOcultas,
 } from "@/lib/erp/listas-del-cliente";
-import { QUIEN_ATIENDE, SUCURSALES_DEL_PILOTO } from "@/lib/erp/hardcodes";
+import { SUCURSALES_DEL_PILOTO } from "@/lib/erp/hardcodes";
 
 /* v41 · El piloto solo ofrece sus sucursales (`hardcodes.ts`). */
 const SUCURSALES_OFRECIDAS = SUCURSALES.filter((s) => SUCURSALES_DEL_PILOTO.includes(s.clave));
@@ -722,28 +722,13 @@ export function Paso1Cliente({
                     <span className="mb-1 block text-xs font-semibold text-[var(--tela-texto-2)]">
                       Quién atiende
                     </span>
+                    {/* Fijo: JBARRIOS (DEFINIDO-POR-DIEGO, hardcodes.ts AGENTE_FIJO). */}
                     <input
                       value={e.agente}
-                      onChange={(ev) => setEncabezado({ agente: ev.target.value.toUpperCase() })}
-                      placeholder="Tu nombre o número de nómina"
+                      readOnly
                       aria-label="Quién atiende"
                       className="tela-campo min-h-14 text-base"
                     />
-                    {/* v41 · Los usuarios del piloto como opción rápida; el
-                     * campo sigue aceptando texto. */}
-                    <span className="flex flex-wrap gap-1.5 pt-2">
-                      {QUIEN_ATIENDE.map((u) => (
-                        <button
-                          key={u}
-                          type="button"
-                          onClick={() => setEncabezado({ agente: u })}
-                          aria-pressed={e.agente === u}
-                          className="tela-chip text-sm"
-                        >
-                          {u}
-                        </button>
-                      ))}
-                    </span>
                     {faltaAgente && (
                       <span className="mt-1 block text-xs font-semibold text-[var(--color-estimado-text)]">
                         Sin esto el pedido no se puede levantar: el sistema no acepta un pedido sin

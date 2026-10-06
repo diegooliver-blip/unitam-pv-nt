@@ -180,7 +180,7 @@ export function planDeTransacciones(pedido: PedidoParaPlan): PlanDeTransacciones
   const pendientes: string[] = [];
   const pasos: PasoDelPlan[] = [];
   const sucursal = SUCURSAL_DE_CONSULTA;
-  const usuario = QUIEN_ATIENDE.includes("PRUEBAS") ? "PRUEBAS" : (QUIEN_ATIENDE[0] ?? "");
+  const usuario = QUIEN_ATIENDE[0] ?? "";
   const m = pedido.montos && pedido.montos.origen === "servidor" ? pedido.montos : null;
   const enc = pedido.encabezado;
   const bordados = bordadosDelPedido(pedido.partidas);
@@ -242,7 +242,7 @@ export function planDeTransacciones(pedido: PedidoParaPlan): PlanDeTransacciones
         cve_tipotela: "sin fuente",
         art: "RenglonTalla.sku (modelo de 13)",
         num_hilos: "Eleccion.mapaHilos.areas",
-        qgenera: "hardcodes.ts QUIEN_ATIENDE (PRUEBAS, por confirmar con Sistemas)",
+        qgenera: "hardcodes.ts QUIEN_ATIENDE (JBARRIOS fijo por orden de Diego)",
         celular: "Encabezado.telefono",
         correo: "Encabezado.correo",
         cve_logotipo: "OUTPUT del SP: serie L de pvcatsucfolio + consecutivo (T7)",
@@ -352,7 +352,7 @@ export function planDeTransacciones(pedido: PedidoParaPlan): PlanDeTransacciones
       pCve_Sucursal: "hardcodes.ts SUCURSAL_DE_CONSULTA (NORTE; piloto por confirmar, T14)",
       pCve_Cte: "Encabezado.clienteClave",
       pAgente: "sin fuente",
-      pCve_Usuario: "hardcodes.ts QUIEN_ATIENDE (PRUEBAS; por confirmar con Sistemas, T14)",
+      pCve_Usuario: "hardcodes.ts QUIEN_ATIENDE (JBARRIOS fijo por orden de Diego, T14)",
       pOrd_Compra: "Encabezado.ordenCompra",
       pLista:
         "encabezado fijo 'MENUDEO' (spu_Pedidos_Ins_Upd.sql:988, T13); la de cada partida viaja en pPartidas",

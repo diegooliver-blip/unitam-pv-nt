@@ -133,7 +133,7 @@ comprobar(
   sol.parametros["nombre_cliente"] === "CLIENTE DE EJEMPLO",
 );
 comprobar("solicitud: tipo de bordado", sol.parametros["tipologo"] === "Bordado");
-comprobar("solicitud: usuario PRUEBAS", sol.parametros["qgenera"] === "PRUEBAS");
+comprobar("solicitud: usuario JBARRIOS (fijo, DEFINIDO-POR-DIEGO)", sol.parametros["qgenera"] === "JBARRIOS");
 comprobar("solicitud: agente PENDIENTE declarado", esPendiente(sol.parametros["agente"]));
 comprobar(
   "origen declarado para cada parámetro",
@@ -170,8 +170,8 @@ comprobar(
   (pedido.parametros["pPartidas"] as unknown[]).length === 4,
 );
 comprobar(
-  "encabezado: usuario PRUEBAS, sucursal NORTE, lista MENUDEO",
-  pedido.parametros["pCve_Usuario"] === "PRUEBAS" &&
+  "encabezado: usuario JBARRIOS, sucursal NORTE, lista MENUDEO",
+  pedido.parametros["pCve_Usuario"] === "JBARRIOS" &&
     pedido.parametros["pCve_Sucursal"] === "NORTE" &&
     pedido.parametros["pLista"] === "MENUDEO",
 );

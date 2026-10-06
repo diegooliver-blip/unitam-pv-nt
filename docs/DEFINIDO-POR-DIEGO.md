@@ -58,3 +58,10 @@ Formato: fecha · qué quedó definido · dónde vive (commit de referencia).
 
 - 2026-10-05 · La subida por QR **no muestra avisos de Supabase** ni de «almacén no
   compartido» a la colaboradora ni al cliente.
+
+## Quién atiende
+
+- 2026-10-06 · **Quién atiende es SIEMPRE JBARRIOS.** Fijo en `src/lib/erp/hardcodes.ts`
+  (`AGENTE_FIJO`) y forzado en `src/lib/pedido-erp.tsx`: no se elige ni se escribe; el campo
+  en «Más opciones» es de sólo lectura y la tablet ignora lo que tuviera guardado. Va como
+  agente y como usuario que captura en el plan al NT.
