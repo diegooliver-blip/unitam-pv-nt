@@ -1,4 +1,5 @@
 import type { RegistroDePedido } from "@/server/pedidos/repositorio";
+import { USUARIO_DEL_ERP } from "@/lib/erp/hardcodes";
 import {
   conValor,
   pendiente,
@@ -213,10 +214,9 @@ export function armarPedidoNT(registro: RegistroDePedido, claves: ClavesDeLogo =
       "Falta el catálogo de agentes por sucursal: el NT pide Agente.ID (varchar 15), la tablet manda el nombre.",
       sol.agente || undefined,
     ),
-    pCve_Usuario: pendiente(
-      "Falta el mapeo usuario de la plataforma → usuario del NT (EditorPedido.cs:2281, usuario.ID).",
-      registro.usuarioId ?? undefined,
-    ),
+    /* EditorPedido.cs:2281 (usuario.ID): el perfil de PRUEBAS, fijo por orden
+     * de Diego (2026-10-06, hardcodes.ts USUARIO_DEL_ERP). */
+    pCve_Usuario: v(USUARIO_DEL_ERP),
     pOrd_Compra: v(cte.ordenCompra),
     pFechaEnt: e.fechaEntrega ? v(e.fechaEntrega) : pendiente("Sin fecha de entrega capturada."),
     pCotizacion: v(""),

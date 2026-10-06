@@ -10,6 +10,9 @@
  */
 
 /** Sucursal con que se consulta el ERP (existencias, precios, catálogo).
+ *  Orden de Diego (2026-10-06): TODA consulta de existencias va a NORTE
+ *  (`bridge/servicio.ts` → `spu_ConsultaArticulo @Sucursal`,
+ *  `spu_PedidoPartida_Sel @pCve_Sucursal`, `spu_pvuClientes_Lkp @pSucursal`).
  *  OJO: el parámetro real de `spu_ConsultaArticulo` se llama `@Sucursal`, no
  *  `@pSucursal` (mapa-erp.md, R6). */
 export const SUCURSAL_DE_CONSULTA = "NORTE";
@@ -20,10 +23,16 @@ export const SUCURSALES_DEL_PILOTO: readonly string[] = ["NORTE", "PRUEBAS"];
 
 /** Quién atiende: SIEMPRE JBARRIOS. Orden de Diego (2026-10-05): «hardcodea
  *  siempre el perfil de JBARRIOS en quien atiende» — bloqueado en
- *  docs/DEFINIDO-POR-DIEGO.md. Va como agente (`@pAgente`) y como quien captura
- *  (`@pCve_Usuario`) (mapa-erp.md, R9). No se elige ni se escribe en pantalla. */
+ *  docs/DEFINIDO-POR-DIEGO.md. Va como AGENTE (`@pAgente`, `agente` de la
+ *  solicitud de logotipo). No se elige ni se escribe en pantalla. */
 export const AGENTE_FIJO = "JBARRIOS";
 export const QUIEN_ATIENDE: readonly string[] = [AGENTE_FIJO];
+
+/** Usuario que OPERA y captura en el ERP: SIEMPRE el perfil de PRUEBAS. Orden
+ *  de Diego (2026-10-06): «que todo se haga desde el perfil de PRUEBA». Va como
+ *  `@pCve_Usuario` (spu_Pedidos_Ins_Upd) y `qgenera` (Spu_SolLogInsertaNvoLog)
+ *  en el plan al NT (mapa-erp.md, R9). El agente sigue siendo AGENTE_FIJO. */
+export const USUARIO_DEL_ERP = "PRUEBAS";
 
 /** Nombre de la cadena de conexión del ERP en su `framework.config`. El valor
  *  real se arma con las variables `UNITAM_SQL_*` de `.env.local`; aquí solo el

@@ -71,4 +71,23 @@ Formato: fecha · qué quedó definido · dónde vive (commit de referencia).
 - 2026-10-06 · **Quién atiende es SIEMPRE JBARRIOS.** Fijo en `src/lib/erp/hardcodes.ts`
   (`AGENTE_FIJO`) y forzado en `src/lib/pedido-erp.tsx`: no se elige ni se escribe; el campo
   en «Más opciones» es de sólo lectura y la tablet ignora lo que tuviera guardado. Va como
-  agente y como usuario que captura en el plan al NT.
+  agente en el plan al NT; desde el 2026-10-06 el usuario que captura es PRUEBAS (ver abajo).
+
+## Control de tiempos y perfil del piloto
+
+- 2026-10-06 · **Cronómetro del pedido** en el pie, lado derecho, junto a «Atiende
+  JBARRIOS» (`AtencionDeLaTablet.tsx`, `RelojDelPedido`): mm:ss / h:mm:ss. Arranca con el
+  primer dato del pedido (primera prenda o cliente capturado), se detiene al levantar, se
+  borra con «Siguiente cliente» y sobrevive a recargar (sessionStorage). Herramienta de
+  control interna previa al lanzamiento.
+- 2026-10-06 · **Registro de tiempos SIEMPRE que se levanta un pedido**
+  (`src/server/pedidos/tiempos.ts`): {folio, inicio, fin, duracionSegundos, piezas,
+  partidas, sucursal, agente, usuario, origen «levantado»|«simulado»}, sin datos personales.
+  El inicio lo manda la tablet; el fin lo sella el servidor. Un JSON privado por pedido en
+  Vercel Blob bajo `tiempos/`, más una línea `[tiempos]` en la bitácora del servidor. Si
+  Blob falla, el pedido se levanta igual. Lectura: `listarTiemposDePedidos`
+  (`panel-tiempos.ts`), protegida con `PANEL_INTERNO_CLAVE`.
+- 2026-10-06 · **Todo se hace desde el perfil de PRUEBAS, consultando existencias en
+  NORTE.** `hardcodes.ts`: `USUARIO_DEL_ERP = "PRUEBAS"` (`@pCve_Usuario`, `qgenera` del plan
+  al NT), `AGENTE_FIJO = "JBARRIOS"` sigue como agente (`@pAgente`, `agente`),
+  `SUCURSAL_DE_CONSULTA = "NORTE"` para toda consulta de existencias y precios del bridge.

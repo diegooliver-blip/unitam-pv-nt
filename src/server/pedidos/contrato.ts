@@ -196,6 +196,10 @@ export const SolicitudLevantarPedido = z.strictObject({
   firma: EsquemaFirma.nullable(),
   /** El total que el cliente vio y firmó, en pesos. */
   totalMostrado: z.number().finite().nonnegative().max(100_000_000),
+  /** Cronómetro de control (Diego, 2026-10-06): cuándo empezó a capturarse el
+   *  pedido. El fin lo sella el servidor (`tiempos.ts`). No entra en la huella
+   *  de idempotencia (`servicio.ts`). Opcional: no decide nada del pedido. */
+  cronometro: z.strictObject({ inicio: z.iso.datetime() }).optional(),
 });
 export type SolicitudLevantarPedido = z.infer<typeof SolicitudLevantarPedido>;
 export type BordadoSolicitado = z.infer<typeof EsquemaBordado>;

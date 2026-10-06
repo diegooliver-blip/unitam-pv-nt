@@ -133,8 +133,15 @@ comprobar(
   sol.parametros["nombre_cliente"] === "CLIENTE DE EJEMPLO",
 );
 comprobar("solicitud: tipo de bordado", sol.parametros["tipologo"] === "Bordado");
-comprobar("solicitud: usuario JBARRIOS (fijo, DEFINIDO-POR-DIEGO)", sol.parametros["qgenera"] === "JBARRIOS");
-comprobar("solicitud: agente PENDIENTE declarado", esPendiente(sol.parametros["agente"]));
+comprobar(
+  "solicitud: usuario PRUEBAS (perfil fijo, DEFINIDO-POR-DIEGO)",
+  sol.parametros["qgenera"] === "PRUEBAS",
+);
+comprobar(
+  "solicitud: agente JBARRIOS (fijo, DEFINIDO-POR-DIEGO)",
+  sol.parametros["agente"] === "JBARRIOS",
+);
+comprobar("solicitud: sucursal NORTE", sol.parametros["cve_sucursal"] === "NORTE");
 comprobar(
   "origen declarado para cada parámetro",
   plan.pasos.every((p) => Object.keys(p.parametros).every((k) => k in p.origen)),
@@ -170,8 +177,9 @@ comprobar(
   (pedido.parametros["pPartidas"] as unknown[]).length === 4,
 );
 comprobar(
-  "encabezado: usuario JBARRIOS, sucursal NORTE, lista MENUDEO",
-  pedido.parametros["pCve_Usuario"] === "JBARRIOS" &&
+  "encabezado: usuario PRUEBAS, agente JBARRIOS, sucursal NORTE, lista MENUDEO",
+  pedido.parametros["pCve_Usuario"] === "PRUEBAS" &&
+    pedido.parametros["pAgente"] === "JBARRIOS" &&
     pedido.parametros["pCve_Sucursal"] === "NORTE" &&
     pedido.parametros["pLista"] === "MENUDEO",
 );
@@ -190,7 +198,9 @@ comprobar(
 );
 comprobar(
   "la lista de PENDIENTE está declarada",
-  plan.pendientes.length > 0 && plan.pendientes.some((p) => p.includes("pAgente")),
+  plan.pendientes.length > 0 &&
+    plan.pendientes.some((p) => p.includes("pCve_Entrega")) &&
+    !plan.pendientes.some((p) => p.includes("pAgente") || p.includes("pCve_Usuario")),
 );
 comprobar(
   "la salvedad Chico/Grande de la ruta web está declarada",

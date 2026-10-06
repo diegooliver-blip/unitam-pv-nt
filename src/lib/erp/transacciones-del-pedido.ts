@@ -3,7 +3,7 @@ import { bordadosDeRenglon, type Encabezado, type Opciones, type Partida } from 
 import type { TamanoBordado } from "@/lib/bordado";
 import { claveDeTamano, letraDeTipo } from "@/lib/clave-tamano";
 import { tasaIvaDeSucursal } from "@/lib/erp/sucursales-del-erp";
-import { QUIEN_ATIENDE, SUCURSAL_DE_CONSULTA } from "@/lib/erp/hardcodes";
+import { AGENTE_FIJO, SUCURSAL_DE_CONSULTA, USUARIO_DEL_ERP } from "@/lib/erp/hardcodes";
 import type { IdTamano } from "@/lib/logo-compilador";
 import type { MontosCalculados } from "@/server/pedidos/contrato";
 
@@ -180,7 +180,8 @@ export function planDeTransacciones(pedido: PedidoParaPlan): PlanDeTransacciones
   const pendientes: string[] = [];
   const pasos: PasoDelPlan[] = [];
   const sucursal = SUCURSAL_DE_CONSULTA;
-  const usuario = QUIEN_ATIENDE[0] ?? "";
+  const usuario = USUARIO_DEL_ERP;
+  const agente = AGENTE_FIJO;
   const m = pedido.montos && pedido.montos.origen === "servidor" ? pedido.montos : null;
   const enc = pedido.encabezado;
   const bordados = bordadosDelPedido(pedido.partidas);
@@ -216,7 +217,7 @@ export function planDeTransacciones(pedido: PedidoParaPlan): PlanDeTransacciones
         tipologo: b.tipo,
         tamano: TEXTO_TAMANO[b.tamano],
         cvetamano: b.claveLg,
-        agente: pendiente("el NT pide Agente.ID; falta el catálogo de agentes por sucursal"),
+        agente,
         ancho: b.ancho ?? pendiente("el arte no trae medida en cm"),
         alto: b.alto ?? pendiente("el arte no trae medida en cm"),
         cve_tipotela: pendiente("la tela del logotipo no se captura como clave del NT"),
@@ -236,13 +237,13 @@ export function planDeTransacciones(pedido: PedidoParaPlan): PlanDeTransacciones
         tipologo: "Eleccion.tipo (texto del combo, T6)",
         tamano: "Eleccion.tamano → texto del combo (T6)",
         cvetamano: `Spu_SolLogObtieneTamanoLogo(@tamano=${ID_TAMANO[b.tamano]}, @bordado='${letra ?? "?"}') vía /erp/tamano-logo; aquí resuelto con la matriz local (clave-tamano.ts)`,
-        agente: "sin fuente",
+        agente: "hardcodes.ts AGENTE_FIJO (JBARRIOS fijo por orden de Diego)",
         ancho: "Eleccion.arte.anchoCm",
         alto: "Eleccion.arte.altoCm",
         cve_tipotela: "sin fuente",
         art: "RenglonTalla.sku (modelo de 13)",
         num_hilos: "Eleccion.mapaHilos.areas",
-        qgenera: "hardcodes.ts QUIEN_ATIENDE (JBARRIOS fijo por orden de Diego)",
+        qgenera: "hardcodes.ts USUARIO_DEL_ERP (perfil PRUEBAS por orden de Diego, 2026-10-06)",
         celular: "Encabezado.telefono",
         correo: "Encabezado.correo",
         cve_logotipo: "OUTPUT del SP: serie L de pvcatsucfolio + consecutivo (T7)",
@@ -324,7 +325,7 @@ export function planDeTransacciones(pedido: PedidoParaPlan): PlanDeTransacciones
       pFolio: null,
       pCve_Sucursal: sucursal,
       pCve_Cte: cveCte,
-      pAgente: pendiente("el NT pide Agente.ID; falta el catálogo de agentes por sucursal"),
+      pAgente: agente,
       pCve_Usuario: usuario,
       pOrd_Compra: enc.ordenCompra,
       pLista: "MENUDEO",
@@ -351,8 +352,9 @@ export function planDeTransacciones(pedido: PedidoParaPlan): PlanDeTransacciones
       pFolio: "null: alta nueva, max(consecutivo)+1 (T15)",
       pCve_Sucursal: "hardcodes.ts SUCURSAL_DE_CONSULTA (NORTE; piloto por confirmar, T14)",
       pCve_Cte: "Encabezado.clienteClave",
-      pAgente: "sin fuente",
-      pCve_Usuario: "hardcodes.ts QUIEN_ATIENDE (JBARRIOS fijo por orden de Diego, T14)",
+      pAgente: "hardcodes.ts AGENTE_FIJO (JBARRIOS fijo por orden de Diego)",
+      pCve_Usuario:
+        "hardcodes.ts USUARIO_DEL_ERP (perfil PRUEBAS por orden de Diego, 2026-10-06, T14)",
       pOrd_Compra: "Encabezado.ordenCompra",
       pLista:
         "encabezado fijo 'MENUDEO' (spu_Pedidos_Ins_Upd.sql:988, T13); la de cada partida viaja en pPartidas",

@@ -31,7 +31,8 @@ import {
   PedidosEnMemoria,
   repositoriosEnMemoria,
 } from "@/server/pedidos/repositorio";
-import { levantarCon } from "@/server/pedidos/servicio";
+import { huellaDeSolicitud, levantarCon } from "@/server/pedidos/servicio";
+import { armarRegistroDeTiempo } from "@/server/pedidos/tiempos";
 
 /* LEVANTAR EL PEDIDO · lo que el servidor recalcula, rechaza y guarda.
  *
@@ -764,6 +765,46 @@ console.log("\n— «Cortar manga» en el resumen: mismo camino que el paso 2 �
     "una manga bordada se reconoce (hay que revisar la posición)",
     esPosicionDeManga("EX") && bordaLaManga(conManga) && !bordaLaManga(larga),
   );
+}
+
+/* ── Registro de tiempo del pedido (Diego, 2026-10-06) ─────────────────── */
+console.log("\n— Tiempo de levantamiento: inicio de la tablet, fin del servidor —");
+{
+  const { sol } = await solicitud({ partidas: [partida(3, MENUDEO)] });
+  const conReloj = SolicitudLevantarPedido.parse({
+    ...sol,
+    cronometro: { inicio: "2026-09-27T11:52:30.000Z" },
+  });
+  comprobar(
+    "el cronómetro no cambia la huella de idempotencia",
+    (await huellaDeSolicitud(sol)) === (await huellaDeSolicitud(conReloj)),
+  );
+  const fin = new Date("2026-09-27T12:00:00Z");
+  const reg = armarRegistroDeTiempo(conReloj, "P000000000000042", fin, false);
+  comprobar("duración = fin del servidor − inicio (450 s)", reg.duracionSegundos === 450);
+  comprobar("fin sellado por el servidor", reg.fin === fin.toISOString());
+  comprobar("sin almacén durable el origen es «simulado»", reg.origen === "simulado");
+  comprobar("piezas y partidas", reg.piezas === 3 && reg.partidas === 1);
+  comprobar(
+    "usuario PRUEBAS, agente el de la solicitud",
+    reg.usuario === "PRUEBAS" && reg.agente === sol.agente,
+  );
+  comprobar(
+    "sin datos personales del cliente",
+    !JSON.stringify(reg).includes(ENCABEZADO.cliente) && !("cliente" in reg) && !("rfc" in reg),
+  );
+  const sinReloj = armarRegistroDeTiempo(sol, "P1", fin, true);
+  comprobar(
+    "sin inicio: duración nula; con almacén durable, origen «levantado»",
+    sinReloj.duracionSegundos === null && sinReloj.origen === "levantado",
+  );
+  const futuro = armarRegistroDeTiempo(
+    { ...conReloj, cronometro: { inicio: "2026-09-28T00:00:00.000Z" } },
+    "P2",
+    fin,
+    true,
+  );
+  comprobar("un inicio posterior al fin no inventa duración", futuro.duracionSegundos === null);
 }
 
 console.log(fallas === 0 ? "\nTodo en orden.\n" : `\n${fallas} falla(s).\n`);

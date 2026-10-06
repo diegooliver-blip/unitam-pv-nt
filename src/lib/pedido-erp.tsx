@@ -195,7 +195,36 @@ type Ctx = {
   descartarBorrador: () => void;
   cambiarListaGlobal: (lista: string) => void;
   reiniciar: () => void;
+  /** Cronómetro de control (Diego, 2026-10-06): cuánto lleva capturándose el
+   *  pedido. `inicio`/`fin` en ms; `fin` al levantar. Ver «CRONÓMETRO». */
+  cronometro: Cronometro;
 };
+
+/** Cronómetro de control previo al lanzamiento. */
+export type Cronometro = { inicio: number | null; fin: number | null };
+const CRONOMETRO_VACIO: Cronometro = { inicio: null, fin: null };
+const LLAVE_CRONOMETRO = "unitam:cronometro-del-pedido";
+
+function leerCronometro(): Cronometro {
+  try {
+    const crudo = sessionStorage.getItem(LLAVE_CRONOMETRO);
+    if (!crudo) return CRONOMETRO_VACIO;
+    const c = JSON.parse(crudo) as Partial<Cronometro>;
+    const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : null);
+    return { inicio: num(c.inicio), fin: num(c.fin) };
+  } catch {
+    return CRONOMETRO_VACIO;
+  }
+}
+
+function guardarCronometro(c: Cronometro): void {
+  try {
+    if (c.inicio === null) sessionStorage.removeItem(LLAVE_CRONOMETRO);
+    else sessionStorage.setItem(LLAVE_CRONOMETRO, JSON.stringify(c));
+  } catch {
+    /* Sin almacenamiento el reloj corre igual; sólo no sobrevive a recargar. */
+  }
+}
 
 const Contexto = createContext<Ctx | null>(null);
 
@@ -681,6 +710,38 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     intento.current = firma ? { llave: nuevaLlave(), huella: null } : null;
   }, [firma]);
+  /* CRONÓMETRO · herramienta de control previa al lanzamiento (Diego,
+   * 2026-10-06; bloqueado en DEFINIDO-POR-DIEGO).
+   *
+   *   arranca   con el primer dato del pedido: la primera prenda en el carrito
+   *             o el cliente capturado (nombre o clave), lo que pase antes.
+   *   se para   cuando el servidor levanta el pedido (`confirmar` con folio).
+   *   se borra  con «Siguiente cliente» (`reiniciar`) y al descartar el
+   *             borrador ofrecido.
+   *   recarga   vive en sessionStorage: recargar la pestaña no lo reinicia.
+   *
+   * El `inicio` viaja con la solicitud; el fin que vale lo sella el servidor
+   * (`server/pedidos/tiempos.ts`), que registra SIEMPRE el tiempo. */
+  const [cronometro, setCronometro] = useState<Cronometro>(CRONOMETRO_VACIO);
+  const cronoCargado = useRef(false);
+  /* Persistir va ANTES que cargar: en el montaje corre con el reloj vacío y
+   * `cronoCargado` en falso, y así no borra lo guardado. */
+  useEffect(() => {
+    if (cronoCargado.current) guardarCronometro(cronometro);
+  }, [cronometro]);
+  useEffect(() => {
+    setCronometro(leerCronometro());
+    cronoCargado.current = true;
+  }, []);
+  const pedidoEmpezado =
+    partidas.length > 0 ||
+    encabezado.cliente.trim() !== "" ||
+    encabezado.clienteClave.trim() !== "";
+  useEffect(() => {
+    if (!pedidoEmpezado || folio) return;
+    setCronometro((c) => (c.inicio !== null ? c : { inicio: Date.now(), fin: null }));
+  }, [pedidoEmpezado, folio]);
+
   const [levantando, setLevantando] = useState(false);
   const [errorAlLevantar, setErrorAlLevantar] = useState<ErrorLevantar | null>(null);
   const [levantado, setLevantado] = useState<PedidoLevantado | null>(null);
@@ -718,7 +779,15 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
 
         let r;
         try {
-          r = await levantarPedido({ data: { ...base, llaveIdempotencia: it.llave } });
+          r = await levantarPedido({
+            data: {
+              ...base,
+              llaveIdempotencia: it.llave,
+              ...(cronometro.inicio !== null
+                ? { cronometro: { inicio: new Date(cronometro.inicio).toISOString() } }
+                : {}),
+            },
+          });
         } catch (e) {
           const error = falloDeLlamada(e);
           setErrorAlLevantar(error);
@@ -731,6 +800,7 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
         setLevantado(r);
         setLlaveLevantada(it.llave);
         setFolio(r.folio);
+        setCronometro((c) => (c.inicio !== null && c.fin === null ? { ...c, fin: Date.now() } : c));
         // Pedido levantado: el borrador ya cumplió y no debe aparecerle al
         // siguiente cliente de esta tablet.
         olvidarBorrador();
@@ -754,6 +824,7 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
     evidencia,
     consentimiento,
     totales.total,
+    cronometro.inicio,
   ]);
 
   /* LO QUE LA FIRMA NO SE LLEVA SOLA. El efecto de arriba tira params,
@@ -799,6 +870,8 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
   const descartarBorrador = useCallback(() => {
     olvidarBorrador();
     setBorrador(null);
+    /* El borrador era otro pedido: su reloj no es el del que empieza. */
+    setCronometro(CRONOMETRO_VACIO);
   }, []);
 
   const respaldar = useCallback(
@@ -832,6 +905,7 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
     setLlaveLevantada(null);
     setErrorAlLevantar(null);
     intento.current = null;
+    setCronometro(CRONOMETRO_VACIO);
   }, [olvidarLoFirmado]);
 
   const valor: Ctx = {
@@ -886,6 +960,7 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
     borrador,
     retomarBorrador,
     descartarBorrador,
+    cronometro,
   };
 
   return <Contexto.Provider value={valor}>{children}</Contexto.Provider>;

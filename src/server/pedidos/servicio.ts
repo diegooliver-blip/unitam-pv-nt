@@ -63,9 +63,10 @@ function canonico(v: unknown): string {
   return JSON.stringify(v) ?? "null";
 }
 
-/** sha-256 de la solicitud sin su llave: lo que se pidió, no con qué llave. */
+/** sha-256 de la solicitud sin su llave: lo que se pidió, no con qué llave.
+ *  Tampoco el cronómetro: es control interno, no parte de lo pedido. */
 export async function huellaDeSolicitud(sol: SolicitudLevantarPedido): Promise<string> {
-  const { llaveIdempotencia: _llave, ...resto } = sol;
+  const { llaveIdempotencia: _llave, cronometro: _cronometro, ...resto } = sol;
   const bytes = new TextEncoder().encode(canonico(resto));
   const hash = await crypto.subtle.digest("SHA-256", bytes);
   return [...new Uint8Array(hash)].map((b) => b.toString(16).padStart(2, "0")).join("");

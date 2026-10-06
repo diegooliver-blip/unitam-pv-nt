@@ -214,6 +214,21 @@ html:has(.armazon) {
 .armazon__pie-atencion {
   position: relative;
 }
+/* Cronómetro del pedido (control interno, Diego 2026-10-06): discreto. */
+.armazon__pie-atenciones {
+  align-items: center;
+}
+.armazon__pie-reloj {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 8px;
+  color: var(--tela-texto-2);
+  font-variant-numeric: tabular-nums;
+}
+.armazon__pie-reloj[data-corriendo="no"] {
+  opacity: 0.7;
+}
 .armazon__pie-toque {
   min-height: 32px;
   padding: 1px 8px;

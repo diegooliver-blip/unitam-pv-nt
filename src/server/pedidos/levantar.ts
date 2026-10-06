@@ -29,14 +29,29 @@ type ContextoLeido = {
 export const levantarPedido = createServerFn({ method: "POST" })
   .inputValidator(validarCon(SolicitudLevantarPedido))
   .handler(async ({ data, context }): Promise<RespuestaLevantarPedido> => {
-    const [{ abrirRepositorios }, { levantarCon }] = await Promise.all([
+    const [{ abrirRepositorios }, { levantarCon }, tiempos] = await Promise.all([
       import("./repositorio"),
       import("./servicio"),
+      import("./tiempos"),
     ]);
     const ctx = (context ?? {}) as ContextoLeido;
-    return levantarCon(data, await abrirRepositorios(), {
+    const repos = await abrirRepositorios();
+    const r = await levantarCon(data, repos, {
       requestId: ctx.requestId ?? null,
       usuarioId: ctx.usuario?.id ?? null,
       ahora: new Date(),
     });
+    /* REGISTRO DE TIEMPO, SIEMPRE que se levanta (Diego, 2026-10-06). Un
+     * reintento idempotente no es otro pedido: no se registra dos veces. El
+     * fin lo sella este reloj. Si falla, el pedido ya está levantado. */
+    if (r.ok && !r.repetido) {
+      try {
+        await tiempos.registrarTiempo(
+          tiempos.armarRegistroDeTiempo(data, r.folio, new Date(), r.almacen.durable),
+        );
+      } catch (e) {
+        console.warn("[tiempos] no se registró el tiempo del pedido:", e);
+      }
+    }
+    return r;
   });

@@ -126,6 +126,47 @@ function ChipDelPie({
   );
 }
 
+/** mm:ss, o h:mm:ss pasada la hora. */
+export function formatoDeReloj(segundos: number): string {
+  const t = Math.max(0, Math.floor(segundos));
+  const h = Math.floor(t / 3600);
+  const m = Math.floor((t % 3600) / 60);
+  const s = String(t % 60).padStart(2, "0");
+  return h > 0 ? `${h}:${String(m).padStart(2, "0")}:${s}` : `${String(m).padStart(2, "0")}:${s}`;
+}
+
+/** CRONÓMETRO DEL PEDIDO · control interno previo al lanzamiento (Diego,
+ *  2026-10-06; DEFINIDO-POR-DIEGO). Cuánto lleva capturándose el pedido;
+ *  se detiene al levantar. El criterio de arranque vive en `pedido-erp.tsx`. */
+function RelojDelPedido() {
+  const { cronometro } = usePedido();
+  const [ahora, setAhora] = useState(() => Date.now());
+  const corriendo = cronometro.inicio !== null && cronometro.fin === null;
+  useEffect(() => {
+    if (!corriendo) return;
+    setAhora(Date.now());
+    const id = setInterval(() => setAhora(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, [corriendo]);
+  const seg =
+    cronometro.inicio === null ? 0 : ((cronometro.fin ?? ahora) - cronometro.inicio) / 1000;
+  return (
+    <span
+      data-testid="pie-cronometro"
+      data-corriendo={corriendo ? "si" : "no"}
+      className="armazon__pie-reloj"
+      title="Tiempo editando este pedido (control interno)"
+      aria-label={`Tiempo del pedido ${formatoDeReloj(seg)}`}
+    >
+      <svg aria-hidden="true" viewBox="0 0 16 16" width="12" height="12">
+        <circle cx="8" cy="9" r="5.5" fill="none" stroke="currentColor" strokeWidth="1.5" />
+        <path d="M8 6v3l2 1.5M6.5 1.5h3" fill="none" stroke="currentColor" strokeWidth="1.5" />
+      </svg>
+      {formatoDeReloj(seg)}
+    </span>
+  );
+}
+
 /** Sucursal y quién atiende, en el pie. Tocar abre su selector. */
 export function AtencionEnElPie() {
   const { encabezado: e } = usePedido();
@@ -149,6 +190,7 @@ export function AtencionEnElPie() {
       >
         {(cerrar) => <OpcionesQuienAtiende onElegido={cerrar} />}
       </ChipDelPie>
+      <RelojDelPedido />
     </span>
   );
 }
