@@ -1,35 +1,14 @@
 import { useEffect, useMemo, useState } from "react";
 import { usePedido } from "@/lib/pedido-erp";
-import {
-  esPendiente,
-  planDeTransacciones,
-  type ValorDeParametro,
-} from "@/lib/erp/transacciones-del-pedido";
+import { planDeTransacciones } from "@/lib/erp/transacciones-del-pedido";
+import { textoJsonDelPlan } from "@/lib/erp/plan-json";
 
 /* LO QUE SE ENVIARÍA AL PUNTO DE VENTA · SIMULACIÓN, NO ENVÍA NADA.
  *
- * Pinta el plan de `transacciones-del-pedido.ts` (dry-run): los SP del NT en
- * orden, con sus parámetros clave. Sin montos del servidor —la tablet no los
- * tiene hasta levantar—, cada monto sale PENDIENTE: nunca se calculan aquí. */
-
-const CLAVE: Record<string, readonly string[]> = {
-  solicitud: ["nombre_cliente", "tipologo", "tamano", "cvetamano", "cve_sucursal", "qgenera"],
-  hilos: ["cve_logo", "hilos"],
-  "encabezado-partidas-personalizacion": [
-    "pCve_Sucursal",
-    "pCve_Usuario",
-    "pCve_Cte",
-    "pLista",
-    "pTotal",
-  ],
-  pagos: ["Pedido", "Pagos"],
-};
-
-function texto(v: ValorDeParametro | undefined): string {
-  if (v === undefined || v === null) return "null";
-  if (Array.isArray(v)) return `${v.length} renglón(es)`;
-  return String(v);
-}
+ * Pinta el plan de `transacciones-del-pedido.ts` (dry-run) como JSON
+ * (`plan-json.ts`): los SP del NT en orden, con todas sus variables. Sin montos
+ * del servidor —la tablet no los tiene hasta levantar—, cada monto sale
+ * PENDIENTE: nunca se calculan aquí. */
 
 /** BOTÓN «SIMULAR ENVÍO AL PUNTO DE VENTA» (Diego, 2026-10-05: «me ayuda mucho
  *  esa función»). Vive en el panel de costos del cierre —visible en Pedido y
@@ -86,54 +65,53 @@ export function PlanAlPuntoDeVenta() {
   );
 }
 
-/** El plan en sí (también lo usa `/datos`). */
+/** El plan en sí (también lo usa `/datos`): SIEMPRE en JSON, que es lo que
+ *  pide el NT (Diego, 2026-10-06 — bloqueado en DEFINIDO-POR-DIEGO). Todas las
+ *  variables de cada SP, con sus valores; los PENDIENTE van como texto. */
 export function PlanDelPedido() {
   const { encabezado, partidas, opciones } = usePedido();
   const plan = useMemo(
     () => planDeTransacciones({ encabezado, partidas, opciones }),
     [encabezado, partidas, opciones],
   );
+  const json = useMemo(() => textoJsonDelPlan(plan), [plan]);
+  const [copiado, setCopiado] = useState<"si" | "no" | null>(null);
+
+  async function copiar() {
+    try {
+      await navigator.clipboard.writeText(json);
+      setCopiado("si");
+    } catch {
+      setCopiado("no");
+    }
+  }
 
   return (
     <div className="text-xs" data-testid="plan-punto-de-venta">
-      <p className="text-muted-foreground">
-        Simulación: no se envía nada al NT. {plan.pendientes.length} dato(s) pendientes.
-      </p>
-      <ol className="mt-2 space-y-2">
-        {plan.pasos.map((p, i) => {
-          const items = p.parametros["pLogotipos"];
-          return (
-            <li key={i}>
-              <div className="font-bold text-foreground">
-                {i + 1}. Transacción {p.transaccion} · {p.sp}
-                {p.logotipo ? ` · ${p.logotipo}` : ""}
-              </div>
-              <ul className="mt-0.5 space-y-0.5 text-muted-foreground">
-                {(CLAVE[p.paso] ?? []).map((k) => {
-                  const v = p.parametros[k];
-                  return (
-                    <li key={k} className="break-words">
-                      <span className="font-mono">@{k}</span> ={" "}
-                      <span className={esPendiente(v) ? "italic" : "font-mono text-foreground"}>
-                        {texto(v)}
-                      </span>
-                    </li>
-                  );
-                })}
-                {Array.isArray(items) &&
-                  items.map((it, j) => (
-                    <li key={`kit-${j}`} className="break-words">
-                      pvPedKitLog partida {String(it["POS"])}: logo{" "}
-                      <span className="font-mono text-foreground">{String(it["Clave"])}</span>,
-                      tamaño{" "}
-                      <span className="font-mono text-foreground">{String(it["Tamanio"])}</span>
-                    </li>
-                  ))}
-              </ul>
-            </li>
-          );
-        })}
-      </ol>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-muted-foreground">
+          Simulación: no se envía nada al NT. {plan.pendientes.length} dato(s) pendientes.
+        </p>
+        <button
+          type="button"
+          onClick={copiar}
+          data-testid="copiar-json-del-plan"
+          className="touch rounded-lg border border-border bg-card px-3 text-xs font-bold text-primary"
+        >
+          {copiado === "si" ? "JSON copiado" : "Copiar JSON"}
+        </button>
+      </div>
+      {copiado === "no" && (
+        <p role="status" className="mt-1 text-warning-foreground">
+          Este navegador no dejó copiar: selecciona el texto y cópialo a mano.
+        </p>
+      )}
+      <pre
+        data-testid="plan-json"
+        className="mt-2 overflow-x-auto rounded-lg border border-border bg-secondary p-3 font-mono text-[11px] leading-relaxed whitespace-pre text-foreground select-all"
+      >
+        {json}
+      </pre>
     </div>
   );
 }
