@@ -2,8 +2,18 @@ import { readFileSync, readdirSync } from "node:fs";
 
 import {
   AVISO_SIN_ALMACEN_COMPARTIDO,
+  decidirPublicacion,
   destinoDeSubida,
+  ID_LEGACY,
+  idDesdeRuta,
+  idParaGuardar,
+  masVieja,
+  MAX_EN_COLA,
+  MENSAJE_COLA_LLENA,
+  nuevoIdDeImagen,
+  PATRON_ID_DE_IMAGEN,
   relevoEsCompartido,
+  tituloDeEnviados,
 } from "@/lib/destino-de-subida";
 
 /* EL RELEVO COMPARTIDO · que el logotipo que sube el celular llegue a la
@@ -272,7 +282,7 @@ for (const fn of ["publicarLogo", "consultarLogo", "estadoDelRelevo"]) {
 }
 comprobar(
   "publicar dice el estado del almacen",
-  /return \{ ok: true, error: null, almacen: estado \}/.test(sinComentarios),
+  /return \{ ok: true, error: null, almacen: estado(, id)? \}/.test(sinComentarios),
 );
 comprobar(
   "consultar lo dice tambien",
@@ -401,6 +411,179 @@ console.log("\nDel celular a la pantalla en 5 s o menos");
     `${limite}/min`,
   );
 }
+
+/* ═══════════════════════════════════════════════════════════════════════════
+ * LA COLA POR SESIÓN (F1) Y EL CELULAR CON VARIAS (F2)
+ * `docs/AUDITORIA-VARIOS-LOGOTIPOS.md` §5. Antes una sesión guardaba UNA
+ * imagen: la segunda pisaba a la primera, o se perdía y el celular decía
+ * «ya llegó». Ahora cada imagen es un objeto con su `id`.
+ * ═══════════════════════════════════════════════════════════════════════════ */
+
+const TTL = 10 * 60 * 1000;
+const T0 = 1_700_000_000_000;
+
+console.log("\nEl id de la imagen no puede salirse de su carpeta");
+for (const malo of [
+  "../x1234567",
+  "a/b12345678",
+  "..",
+  "abc",
+  "x".repeat(41),
+  "con espacio1",
+  "ñandú12345",
+]) {
+  comprobar(
+    `rechaza «${malo.slice(0, 20)}»`,
+    !PATRON_ID_DE_IMAGEN.test(malo) && idParaGuardar(malo) === null,
+  );
+}
+for (const bueno of ["abcdEFGH", "a_b-c_d-1234", "x".repeat(40)]) {
+  comprobar(`acepta «${bueno.slice(0, 20)}»`, idParaGuardar(bueno) === bueno);
+}
+comprobar(
+  "sin id cae en legacy",
+  idParaGuardar(undefined) === ID_LEGACY && idParaGuardar("") === ID_LEGACY,
+);
+{
+  const ids = new Set(Array.from({ length: 50 }, () => nuevoIdDeImagen()));
+  comprobar(
+    "el id que genera el celular cumple el patrón y no se repite",
+    [...ids].every((i) => PATRON_ID_DE_IMAGEN.test(i)) && ids.size === 50,
+  );
+}
+comprobar(
+  "una ruta de Blob de otra sesión o con id raro no se lee como de esta",
+  idDesdeRuta("relevo/abc123def456ghij/abcdEFGH.json", "relevo/", "abc123def456ghij") ===
+    "abcdEFGH" &&
+    idDesdeRuta("relevo/otra000000000000/abcdEFGH.json", "relevo/", "abc123def456ghij") === null &&
+    idDesdeRuta("relevo/abc123def456ghij/a/b.json", "relevo/", "abc123def456ghij") === null &&
+    idDesdeRuta("relevo/abc123def456ghij.json", "relevo/", "abc123def456ghij") === null,
+);
+
+console.log("\nSale la más vieja, y siempre la misma");
+{
+  const cola = [
+    { id: "cccccccc", en: T0 + 2000 },
+    { id: "bbbbbbbb", en: T0 + 1000 },
+    { id: "aaaaaaaa", en: T0 + 1000 },
+    { id: "vencidaa", en: T0 - TTL - 1 },
+  ];
+  const ahora = T0 + 5000;
+  comprobar("la más vieja viva, desempate por id", masVieja(cola, ahora, TTL)?.id === "aaaaaaaa");
+  comprobar(
+    "el orden de la lista no cambia la respuesta",
+    masVieja([...cola].reverse(), ahora, TTL)?.id === "aaaaaaaa",
+  );
+  comprobar("lo vencido no sale", masVieja([cola[3]!], ahora, TTL) === null);
+}
+
+console.log(`\nTope de ${MAX_EN_COLA} por sesión, con mensaje claro`);
+{
+  comprobar("el tope es 8", MAX_EN_COLA === 8);
+  const llena = Array.from({ length: MAX_EN_COLA }, (_, i) => ({ id: `img0000${i}`, en: T0 }));
+  const d = decidirPublicacion(llena, "nuevaimg1", T0 + 1, TTL);
+  comprobar("la novena se rechaza", !d.ok && d.error === MENSAJE_COLA_LLENA);
+  comprobar(
+    "y el mensaje dice qué hacer, sin hablar del servidor",
+    /espera/i.test(MENSAJE_COLA_LLENA) && !/supabase|blob|almac/i.test(MENSAJE_COLA_LLENA),
+  );
+  comprobar(
+    "un reintento con el mismo id reemplaza aunque esté llena",
+    (() => {
+      const r = decidirPublicacion(llena, "img00003", T0 + 1, TTL);
+      return r.ok && r.reemplaza;
+    })(),
+  );
+  comprobar(
+    "lo vencido no ocupa lugar",
+    decidirPublicacion(llena, "nuevaimg1", T0 + TTL + 10, TTL).ok,
+  );
+  const legacy = decidirPublicacion([{ id: ID_LEGACY, en: T0 }], ID_LEGACY, T0 + 1, TTL);
+  comprobar("legacy reemplaza la anterior mientras no se recoja", legacy.ok && legacy.reemplaza);
+}
+
+console.log("\nEl servidor guarda una imagen por objeto y entrega UNA por respuesta");
+comprobar(
+  "Blob: relevo/<sesion>/<id>.json",
+  /\$\{PREFIJO_BLOB\}\$\{sesion\}\/\$\{id\}\.json/.test(sinComentarios) &&
+    /list\(\{ prefix: `\$\{PREFIJO_BLOB\}\$\{sesion\}\/`/.test(sinComentarios),
+);
+comprobar(
+  "Map: llave <sesion>/<id>",
+  /almacen\.set\(llaveDeCola\(sesion, g\.id\), g\)/.test(sinComentarios),
+);
+comprobar("Supabase: upsert por (sesion,id)", /onConflict: "sesion,id"/.test(sinComentarios));
+comprobar(
+  "si la tabla no tiene la llave nueva, cae al siguiente almacén con aviso en el log",
+  /console\.warn\(`\[relevo\] \$\{motivoSinTabla\(detalleDe\(e\)\)\}`\);\s*return guardarSinSupabase\(sesion, g\)/.test(
+    sinComentarios,
+  ) &&
+    /console\.warn\(`\[relevo\] \$\{motivoSinTabla\(detalleDe\(e\)\)\}`\);\s*return recogerSinSupabase\(sesion\)/.test(
+      sinComentarios,
+    ),
+);
+comprobar(
+  "consultarLogo devuelve una sola imagen, con id y pendientes",
+  /listo: true as const,\s*id: guardado\.id,\s*dataUrl: guardado\.dataUrl,/.test(sinComentarios) &&
+    /pendientes: recogido\.pendientes/.test(sinComentarios) &&
+    !/dataUrls|imagenes:/.test(sinComentarios),
+);
+comprobar(
+  "publicarLogo acepta id y lote opcionales",
+  /id: z\.string\(\)\.max\(64\)\.optional\(\)/.test(sinComentarios) &&
+    /lote: z\.string\(\)\.max\(64\)\.optional\(\)/.test(sinComentarios),
+);
+for (const nombre of [
+  "publicarLogo",
+  "consultarLogo",
+  "estadoDelRelevo",
+  "MAX_BYTES_DEL_RELEVO",
+  "MAX_DATA_URL_DEL_RELEVO",
+  "nuevaSesion",
+  "sesionValida",
+  "PATRON_SESION",
+  "destinoDeSubida",
+]) {
+  comprobar(`el nombre exportado ${nombre} sigue`, new RegExp(`\\b${nombre}\\b`).test(relay));
+}
+comprobar(
+  "ningún texto de la cola menciona Supabase",
+  !/supabase/i.test(MENSAJE_COLA_LLENA) &&
+    !/supabase/i.test(tituloDeEnviados(1)) &&
+    !/supabase/i.test(tituloDeEnviados(3)),
+);
+{
+  const sqlCola = migraciones
+    .map((f) => readFileSync(`supabase/migrations/${f}`, "utf8"))
+    .join("\n")
+    .replace(/^\s*--.*$/gm, "");
+  comprobar(
+    "la migración de la cola pone la llave (sesion, id)",
+    /PRIMARY KEY \(sesion, id\)/i.test(sqlCola) &&
+      /ADD COLUMN IF NOT EXISTS id TEXT NOT NULL DEFAULT 'legacy'/i.test(sqlCola),
+  );
+}
+
+console.log("\nEl celular sube varias, en serie, y no promete lo que no sabe");
+comprobar("el input acepta varias", /\bmultiple\b/.test(celular));
+comprobar(
+  "cada archivo lleva su id",
+  /id: nuevoIdDeImagen\(\)/.test(celular) && /id: a\.id/.test(celular),
+);
+comprobar(
+  "en serie: un trabajador toma la siguiente al soltar el turno",
+  /ocupado\.current/.test(celular) && !/Promise\.all/.test(celular),
+);
+comprobar(
+  "hay «Reintentar» y «Agregar más»",
+  /Reintentar/.test(celular) && /Agregar más/.test(celular),
+);
+comprobar(
+  "el título dice «Enviamos», no «ya llegó»",
+  tituloDeEnviados(1) === "Enviamos tu logotipo a la tablet" &&
+    tituloDeEnviados(3) === "Enviamos 3 logotipos a la tablet" &&
+    !/ya llegó/.test(celular),
+);
 
 console.log(fallas === 0 ? "\nTodo en orden.\n" : `\n${fallas} falla(s).\n`);
 process.exit(fallas === 0 ? 0 : 1);

@@ -1,12 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { Check, ImageUp, Loader2, TriangleAlert } from "lucide-react";
-import {
-  estadoDelRelevo,
-  MAX_BYTES_DEL_RELEVO,
-  publicarLogo,
-  type EstadoDelAlmacen,
-} from "@/lib/relay-logo";
+import { estadoDelRelevo, MAX_BYTES_DEL_RELEVO, publicarLogo } from "@/lib/relay-logo";
+import { MAX_EN_COLA, nuevoIdDeImagen, tituloDeEnviados } from "@/lib/destino-de-subida";
 import { ACCEPT_DE_ARCHIVO } from "@/lib/formato-para-el-erp";
 
 export const Route = createFileRoute("/subir/$sesion")({
@@ -63,22 +59,57 @@ async function prepararParaSubir(file: File): Promise<{ dataUrl: string; nombre:
  */
 type Servidor = "preguntando" | "vivo" | "no-responde";
 
+/* ── VARIAS IMÁGENES, EN SERIE (fase F2, `docs/AUDITORIA-VARIOS-LOGOTIPOS.md`) ─
+ *
+ * El cliente puede elegir varias de su galería. Se procesan UNA POR UNA —la
+ * preparación decodifica a 2 400 px y dos a la vez ahogan a un celular de
+ * gama baja—, cada una con su `id` (`nuevoIdDeImagen`), y cada una con su
+ * renglón: en espera, preparando, subiendo, enviado o error con «Reintentar».
+ * Reintentar reusa el MISMO `id` y la imagen ya preparada: si la primera vez
+ * sí llegó al servidor, el reintento la reemplaza, no la duplica.
+ *
+ * Con UN solo archivo la pantalla es la de siempre: el botón grande dice
+ * «Subiendo…», y al terminar sale la vista previa grande. */
+type EstadoDeArchivo = "en-espera" | "preparando" | "subiendo" | "enviado" | "error";
+
+type ArchivoDelCliente = {
+  id: string;
+  file: File;
+  estado: EstadoDeArchivo;
+  /** La imagen ya preparada: se guarda para que «Reintentar» no la rehaga. */
+  dataUrl: string | null;
+  error: string;
+};
+
+const ETIQUETA: Record<EstadoDeArchivo, string> = {
+  "en-espera": "En espera",
+  preparando: "Preparando…",
+  subiendo: "Subiendo…",
+  enviado: "Enviado",
+  error: "No se envió",
+};
+
+const ERROR_DEL_SERVIDOR =
+  "Tu imagen está bien: es el sistema de la sucursal el que no está recibiendo la " +
+  "subida. Enséñale esta pantalla a quien te atiende.";
+
 function Subir() {
   const { sesion } = Route.useParams();
-  const [estado, setEstado] = useState<"inicio" | "subiendo" | "listo" | "error">("inicio");
-  const [error, setError] = useState("");
-  const [previa, setPrevia] = useState<string | null>(null);
+  const [archivos, setArchivos] = useState<ArchivoDelCliente[]>([]);
   const [servidor, setServidor] = useState<Servidor>("preguntando");
-  const [almacen, setAlmacen] = useState<EstadoDelAlmacen | null>(null);
+  /** Se eligieron más de las que caben en una tanda. */
+  const [recortados, setRecortados] = useState(0);
+  const [vuelta, setVuelta] = useState(0);
   const input = useRef<HTMLInputElement | null>(null);
+  const ocupado = useRef(false);
+  /** Una selección de la galería es un lote; sólo agrupa, no decide nada. */
+  const lote = useRef(nuevoIdDeImagen());
 
   useEffect(() => {
     let vivo = true;
     estadoDelRelevo()
-      .then((e) => {
-        if (!vivo) return;
-        setAlmacen(e);
-        setServidor("vivo");
+      .then(() => {
+        if (vivo) setServidor("vivo");
       })
       .catch(() => {
         /* No contestó. No se sabe por qué —configuración, red, despliegue a
@@ -91,48 +122,90 @@ function Subir() {
     };
   }, []);
 
-  async function manejar(file: File | undefined) {
-    if (!file) return;
-    setEstado("subiendo");
-    setError("");
+  function actualizar(id: string, cambio: Partial<ArchivoDelCliente>) {
+    setArchivos((xs) => xs.map((a) => (a.id === id ? { ...a, ...cambio } : a)));
+  }
+
+  /* EL TRABAJADOR EN SERIE: toma la siguiente en espera sólo cuando la
+   * anterior terminó. `vuelta` lo despierta al soltar el turno. */
+  useEffect(() => {
+    if (ocupado.current) return;
+    const siguiente = archivos.find((a) => a.estado === "en-espera");
+    if (!siguiente) return;
+    ocupado.current = true;
+    void procesar(siguiente).finally(() => {
+      ocupado.current = false;
+      setVuelta((v) => v + 1);
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `procesar` lee sólo refs y setters
+  }, [archivos, vuelta]);
+
+  async function procesar(a: ArchivoDelCliente) {
+    actualizar(a.id, { estado: "preparando", error: "" });
 
     /* PRIMERO LA IMAGEN, Y SU ERROR ES SUYO. */
-    let dataUrl: string;
-    try {
-      dataUrl = (await prepararParaSubir(file)).dataUrl;
-    } catch (e) {
-      /* `ImagenQueNoEntra` ya trae la frase para el cliente (pesa de más, está
-       * dañada, es un HEIC raro…). Cualquier otra cosa es la genérica. */
-      setError(
-        e instanceof Error && e.name === "ImagenQueNoEntra"
-          ? e.message
-          : "No se pudo leer esta imagen. Intenta con otra.",
-      );
-      setEstado("error");
-      return;
+    let dataUrl = a.dataUrl;
+    if (!dataUrl) {
+      try {
+        dataUrl = (await prepararParaSubir(a.file)).dataUrl;
+      } catch (e) {
+        /* `ImagenQueNoEntra` ya trae la frase para el cliente (pesa de más,
+         * está dañada, es un HEIC raro…). Cualquier otra cosa es la genérica. */
+        actualizar(a.id, {
+          estado: "error",
+          error:
+            e instanceof Error && e.name === "ImagenQueNoEntra"
+              ? e.message
+              : "No se pudo leer esta imagen. Intenta con otra.",
+        });
+        return;
+      }
     }
-    setPrevia(dataUrl);
+    actualizar(a.id, { estado: "subiendo", dataUrl });
 
     /* DESPUÉS EL SERVIDOR, Y SU ERROR ES DEL SERVIDOR. */
     try {
-      const r = await publicarLogo({ data: { sesion, dataUrl, nombre: file.name } });
-      setAlmacen(r.almacen);
+      const r = await publicarLogo({
+        data: { sesion, dataUrl, nombre: a.file.name, id: a.id, lote: lote.current },
+      });
       setServidor("vivo");
       if (!r.ok) {
-        setError(r.error ?? "No se pudo subir.");
-        setEstado("error");
+        actualizar(a.id, { estado: "error", error: r.error ?? "No se pudo subir." });
         return;
       }
-      setEstado("listo");
+      actualizar(a.id, { estado: "enviado" });
     } catch {
       setServidor("no-responde");
-      setError(
-        "Tu imagen está bien: es el sistema de la sucursal el que no está recibiendo la " +
-          "subida. Enséñale esta pantalla a quien te atiende.",
-      );
-      setEstado("error");
+      actualizar(a.id, { estado: "error", error: ERROR_DEL_SERVIDOR });
     }
   }
+
+  function agregar(files: File[]) {
+    if (files.length === 0) return;
+    const caben = files.slice(0, MAX_EN_COLA);
+    setRecortados(files.length - caben.length);
+    lote.current = nuevoIdDeImagen();
+    setArchivos((xs) => [
+      ...xs,
+      ...caben.map((file): ArchivoDelCliente => ({
+        id: nuevoIdDeImagen(),
+        file,
+        estado: "en-espera",
+        dataUrl: null,
+        error: "",
+      })),
+    ]);
+  }
+
+  const enviados = archivos.filter((a) => a.estado === "enviado").length;
+  const trabajando = archivos.some(
+    (a) => a.estado === "en-espera" || a.estado === "preparando" || a.estado === "subiendo",
+  );
+  const listo = enviados > 0 && !trabajando;
+  const unico = archivos.length === 1 ? archivos[0]! : null;
+  /* Con un archivo que va bien, la pantalla de siempre; el renglón aparece
+   * cuando hay varios o cuando ese único necesita «Reintentar». */
+  const conLista = archivos.length > 1 || unico?.estado === "error";
 
   /* Lo que hay que advertir antes de que el cliente elija su foto. `null`
    * cuando no hay nada que advertir. */
@@ -153,39 +226,30 @@ function Subir() {
           className="mx-auto h-10 w-auto"
         />
 
-        {estado === "listo" ? (
+        {listo ? (
           <>
             <span className="animate-pop mx-auto mt-8 grid size-16 place-items-center rounded-full bg-success/15">
               <Check className="size-8 text-success" strokeWidth={3} />
             </span>
             <h1 className="mt-4 font-display text-2xl font-semibold text-foreground">
-              {/* «Llegó» sólo cuando el almacén es el que consulta la tablet;
-               * sin almacén compartido se envió, pero no se puede afirmar. */}
-              {almacen && !almacen.compartido
-                ? "Listo, lo enviamos a la tablet"
-                : "Listo, tu logo ya llegó a la tablet"}
+              {/* «Enviamos», no «llegó»: el celular sabe que el servidor lo
+               * guardó, no que la tablet ya lo recogió. */}
+              {tituloDeEnviados(enviados)}
             </h1>
             {/* EN EL CELULAR NO HAY MÁS QUE HACER: el recorte, el fondo, el
              * vector y la vista bordada los hace la tablet sola, a la vista
              * del cliente. Aquí sólo se confirma la entrega. */}
             <p className="mt-2 text-sm text-muted-foreground">
-              Mira la pantalla de la sucursal: ahí se prepara solo para bordar. Puedes cerrar esta
-              página; si quieres cambiarlo, sube otra imagen.
+              Mira la pantalla de la sucursal: ahí se prepara cada uno para bordar. Puedes cerrar
+              esta página o agregar más.
             </p>
-            {previa && (
+            {!conLista && unico?.dataUrl && (
               <img
-                src={previa}
+                src={unico.dataUrl}
                 alt="Tu logotipo"
                 className="mx-auto mt-5 max-h-52 rounded-xl border border-border bg-card object-contain p-3"
               />
             )}
-            <button
-              type="button"
-              onClick={() => input.current?.click()}
-              className="touch mt-5 w-full rounded-xl border border-border bg-card px-4 text-sm font-bold text-foreground"
-            >
-              Subir otra imagen
-            </button>
           </>
         ) : (
           <>
@@ -193,28 +257,108 @@ function Subir() {
               Sube tu logotipo
             </h1>
             <p className="mt-2 text-sm text-muted-foreground">
-              Elige la imagen de tu galería. Aparecerá al instante en la pantalla de la sucursal.
+              Elige una o varias imágenes de tu galería. Aparecerán en la pantalla de la sucursal.
             </p>
+          </>
+        )}
 
-            {/* LO QUE NO VA A FUNCIONAR SE DICE ANTES, no después de que el
-             * cliente busque su logotipo en la galería. */}
-            {advertencia && (
-              <p
-                className="mt-5 flex items-start gap-2 rounded-xl border border-warning bg-warning/10 px-3 py-2.5 text-left text-xs leading-relaxed font-semibold text-warning-foreground"
-                data-testid="aviso-del-relevo"
+        {/* LO QUE NO VA A FUNCIONAR SE DICE ANTES, no después de que el
+         * cliente busque su logotipo en la galería. */}
+        {advertencia && (
+          <p
+            className="mt-5 flex items-start gap-2 rounded-xl border border-warning bg-warning/10 px-3 py-2.5 text-left text-xs leading-relaxed font-semibold text-warning-foreground"
+            data-testid="aviso-del-relevo"
+          >
+            <TriangleAlert className="mt-0.5 size-4 shrink-0" />
+            <span>{advertencia}</span>
+          </p>
+        )}
+
+        {conLista && (
+          <ul className="mt-5 space-y-2 text-left" data-testid="lista-de-logotipos">
+            {archivos.map((a) => (
+              <li
+                key={a.id}
+                data-testid="logotipo-del-cliente"
+                data-estado={a.estado}
+                className="rounded-xl border border-border bg-card p-2"
               >
-                <TriangleAlert className="mt-0.5 size-4 shrink-0" />
-                <span>{advertencia}</span>
-              </p>
-            )}
+                <div className="flex items-center gap-3">
+                  {a.dataUrl ? (
+                    <img
+                      src={a.dataUrl}
+                      alt=""
+                      className="size-12 shrink-0 rounded-lg border border-border bg-background object-contain"
+                    />
+                  ) : (
+                    <span className="grid size-12 shrink-0 place-items-center rounded-lg border border-border bg-background">
+                      <ImageUp className="size-5 text-muted-foreground" />
+                    </span>
+                  )}
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-xs font-semibold text-foreground">{a.file.name}</p>
+                    <p
+                      className={
+                        "mt-0.5 flex items-center gap-1 text-[11px] font-semibold " +
+                        (a.estado === "enviado"
+                          ? "text-success"
+                          : a.estado === "error"
+                            ? "text-destructive"
+                            : "text-muted-foreground")
+                      }
+                    >
+                      {(a.estado === "preparando" || a.estado === "subiendo") && (
+                        <Loader2 className="size-3 animate-spin" />
+                      )}
+                      {a.estado === "enviado" && <Check className="size-3" strokeWidth={3} />}
+                      {ETIQUETA[a.estado]}
+                    </p>
+                  </div>
+                  {a.estado === "error" && (
+                    <button
+                      type="button"
+                      onClick={() => actualizar(a.id, { estado: "en-espera", error: "" })}
+                      className="touch shrink-0 rounded-lg border border-border bg-background px-3 text-xs font-bold text-foreground"
+                    >
+                      Reintentar
+                    </button>
+                  )}
+                </div>
+                {a.estado === "error" && a.error && (
+                  <p className="mt-2 flex items-start gap-2 rounded-lg border border-destructive/40 bg-destructive/8 px-2.5 py-2 text-xs font-semibold text-destructive">
+                    <TriangleAlert className="mt-0.5 size-4 shrink-0" />
+                    {a.error}
+                  </p>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
 
+        {recortados > 0 && (
+          <p className="mt-3 text-xs font-semibold text-muted-foreground">
+            Se envían hasta {MAX_EN_COLA} a la vez: {recortados} no entraron en esta tanda.
+            Agrégalas cuando terminen estas.
+          </p>
+        )}
+
+        {listo ? (
+          <button
+            type="button"
+            onClick={() => input.current?.click()}
+            className="touch mt-5 w-full rounded-xl border border-border bg-card px-4 text-sm font-bold text-foreground"
+          >
+            Agregar más
+          </button>
+        ) : (
+          <>
             <button
               type="button"
               onClick={() => input.current?.click()}
-              disabled={estado === "subiendo"}
+              disabled={trabajando}
               className="touch mt-7 flex w-full flex-col items-center gap-2 rounded-2xl border-2 border-dashed border-primary/50 bg-brand-50 px-6 py-10 font-bold text-primary disabled:opacity-60"
             >
-              {estado === "subiendo" ? (
+              {trabajando ? (
                 <>
                   <Loader2 className="size-8 animate-spin" />
                   Subiendo…
@@ -222,21 +366,15 @@ function Subir() {
               ) : (
                 <>
                   <ImageUp className="size-8" strokeWidth={1.8} />
-                  Elegir de mi galería
+                  {archivos.length > 0 ? "Agregar más" : "Elegir de mi galería"}
                 </>
               )}
             </button>
 
-            {estado === "error" && (
-              <p className="mt-4 flex items-start gap-2 rounded-xl border border-destructive/40 bg-destructive/8 px-3 py-2.5 text-left text-xs font-semibold text-destructive">
-                <TriangleAlert className="mt-0.5 size-4 shrink-0" />
-                {error}
-              </p>
-            )}
-
             <p className="mt-5 text-[11px] leading-snug text-muted-foreground">
-              Foto o archivo: JPG, PNG, HEIC, WEBP, PDF, SVG y más, hasta 25 MB. El enlace vence en
-              10 minutos y solo funciona en esta sucursal.
+              Foto o archivo: JPG, PNG, HEIC, WEBP, PDF, SVG y más, hasta 25 MB cada uno y hasta{" "}
+              {MAX_EN_COLA} a la vez. El enlace vence en 10 minutos y solo funciona en esta
+              sucursal.
             </p>
           </>
         )}
@@ -245,11 +383,13 @@ function Subir() {
           ref={input}
           type="file"
           accept={ACCEPT_DE_ARCHIVO}
+          multiple
           hidden
           onChange={(e) => {
-            void manejar(e.target.files?.[0]);
-            /* Para que «Subir otra imagen» acepte también el mismo archivo. */
+            const elegidos = Array.from(e.target.files ?? []);
+            /* Para que «Agregar más» acepte también el mismo archivo. */
             e.target.value = "";
+            agregar(elegidos);
           }}
         />
       </div>

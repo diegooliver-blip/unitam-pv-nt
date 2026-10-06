@@ -42,7 +42,7 @@ import { expect, test } from "@playwright/test";
  *      muestra bajo el código (esa es la sesión).
  *   3. Escanea con el celular. La página de subida tiene que cargar SIN
  *      recuadro amarillo.
- *   4. Sube una imagen. El celular dice «Listo, tu logo ya llegó a la tablet».
+ *   4. Sube una imagen. El celular dice «Enviamos tu logotipo a la tablet».
  *   5. SIN TOCAR LA TABLET, cuenta los segundos hasta que la imagen aparece.
  *   6. Repítelo TRES veces, con tres imágenes distintas, y —esto es nuevo—
  *      deja pasar un par de minutos entre la segunda y la tercera: el fallo
@@ -110,7 +110,10 @@ test.describe("El relevo del logotipo no le habla al cliente del servidor", () =
 
     /* Que llegue aquí demuestra que las funciones de servidor arrancan y que
      * `publicarLogo` validó formato y tamaño y guardó el arte. */
-    await expect(page.getByRole("heading", { name: /listo/i })).toBeVisible();
+    /* F2: el título ya no promete que «llegó»; dice que se envió. */
+    await expect(
+      page.getByRole("heading", { name: /enviamos tu logotipo a la tablet/i }),
+    ).toBeVisible();
     await expect(page.getByTestId("relevo-no-compartido")).toHaveCount(0);
     await expect(page.locator("body")).not.toContainText(/SUPABASE|Supabase/);
   });
