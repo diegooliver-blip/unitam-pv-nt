@@ -20,6 +20,14 @@ import {
 } from "@/lib/erp/textos-bordados";
 import { renglonEfectivo } from "@/lib/bordado";
 import { renglonesDeTexto } from "@/lib/texto-bordado";
+import {
+  direccionDelErp,
+  estadoDelErp,
+  fletesCalculados,
+  ID_PAQUETERIA_ENTREGA_LOCAL,
+  LARGOS,
+  recogeEnSucursal,
+} from "@/lib/erp/entrega-domicilio";
 
 /* ARMAR EL PEDIDO PARA EL NT · RegistroDePedido (+ claves de logo) → PedidoNT.
  *
@@ -277,15 +285,11 @@ export function armarPedidoNT(registro: RegistroDePedido, claves: ClavesDeLogo =
   /* ── Campos del encabezado ─────────────────────────────────────────────── */
   const v = <T extends ValorSql>(x: T): Campo<ValorSql> => conValor(x);
   const cte = sol.cliente;
-  const direccion = [e.calle, e.numExt, e.numInt, e.colonia, e.codigoPostal, e.municipio, e.estado]
-    .filter((s) => s.trim() !== "")
-    .join(", ");
-  const sinDomicilio = (campo: string) =>
-    pendiente(
-      `Entrega en tienda: falta saber qué manda el ERP en ${campo} cuando no hay domicilio (EditorPedido.cs:2012-2034 copia la dirección tal cual).`,
-    );
-  const deDomicilio = (x: string, campo: string): Campo<ValorSql> =>
-    domicilio ? v(x) : sinDomicilio(campo);
+  /* Entrega (pvpedobserv): en tienda van vacíos (orden de Diego 2026-10-06);
+   * a domicilio, recortados al largo del parámetro del SP (entrega-domicilio.ts
+   * LARGOS: SQL Server truncaría en silencio). */
+  const deDomicilio = (x: string, campo: keyof typeof LARGOS): Campo<ValorSql> =>
+    v(domicilio ? x.trim().slice(0, LARGOS[campo]) : "");
 
   const parametros: ParametrosDelPedido = {
     /* spu_Pedidos_Ins_Upd.sql:860: alta nueva = serie y folio en null. */
@@ -326,42 +330,33 @@ export function armarPedidoNT(registro: RegistroDePedido, claves: ClavesDeLogo =
     pMangaCorta: v(sn(sol.opciones.todoMC)),
     /* UscPedidosEdit.cs:1322-1329: sin el interruptor, false. */
     pPersonalizaPeso: v("N"),
-    pFletesCalculados: pendiente(
-      "El cálculo de fletes del NT (direccion.Fletes, EditorPedido.cs:2006) no está replicado.",
-    ),
+    /* Entrega Local (3) no cobra flete: UscComentariosEdit.cs:216-218, :466-470. */
+    pFletesCalculados: v(fletesCalculados(ID_PAQUETERIA_ENTREGA_LOCAL) ?? 0),
     pPesoCalculado: pendiente(
       "Falta el peso por SKU (EditorPedido.cs:2007, TotalPeso): no está en datos-reales.",
     ),
     /* Valor por omisión del propio SP (línea 35); el PV-NT no hace envío directo. */
     pEnvioDirecto: v("N"),
     pObservaciones: v(sol.observaciones),
-    pDir_entrega: pendiente(
-      "Falta el formato exacto de direccion.ToString() del ERP (EditorPedido.cs:2031).",
-      domicilio ? direccion : undefined,
-    ),
-    pCodigoPostal: deDomicilio(e.codigoPostal, "pCodigoPostal"),
-    pCalle1: deDomicilio(e.calle, "pCalle1"),
-    pCalle2: pendiente(
-      "La tablet no captura Linea2 del domicilio del ERP (PedidosCRUDRepository.cs:49).",
-    ),
-    pNumExt: deDomicilio(e.numExt, "pNumExt"),
-    pNumInt: deDomicilio(e.numInt, "pNumInt"),
-    pCiudad: deDomicilio(e.municipio, "pCiudad"),
-    pColonia: deDomicilio(e.colonia, "pColonia"),
-    pEstado: deDomicilio(e.estado, "pEstado"),
-    pTelefono: deDomicilio(e.telefono, "pTelefono"),
-    pCelular: pendiente(
-      "La tablet no distingue celular de teléfono (PedidosCRUDRepository.cs:56).",
-      cte.telefono || undefined,
-    ),
-    pAtencionA: deDomicilio(e.atencionA, "pAtencionA"),
-    pId_Paqueteria: pendiente(
-      "Falta el catálogo de paqueterías del NT (spu_Pedidos_Paqueteria_Sel): la tablet manda el nombre, el NT el ID tinyint.",
-      e.paqueteria || undefined,
-    ),
-    pRecogeEnSucural: pendiente(
-      "Faltan los valores de direccion.TipoEnvio del ERP (EditorPedido.cs:2033).",
-    ),
+    /* ── pvpedobserv · ENTREGA (Diego 2026-10-06, src/lib/erp/entrega-domicilio.ts)
+     * Domicilio: las columnas verdes del Excel, recortadas al largo del
+     * parámetro del SP. Tienda: vacías. Paquetería SIEMPRE 3 (Entrega Local),
+     * Sucursal fija. dir_entrega con el formato de PedidoDireccion.cs:32-89. */
+    pDir_entrega: v(domicilio ? direccionDelErp(e) : ""),
+    pCodigoPostal: deDomicilio(e.codigoPostal, "codigoPostal"),
+    pCalle1: deDomicilio(e.calle, "calle"),
+    pCalle2: deDomicilio(e.calle2 ?? "", "calle2"),
+    pNumExt: deDomicilio(e.numExt, "numExt"),
+    pNumInt: deDomicilio(e.numInt, "numInt"),
+    pCiudad: deDomicilio(e.municipio, "municipio"),
+    pColonia: deDomicilio(e.colonia, "colonia"),
+    pEstado: deDomicilio(estadoDelErp(e.estado), "estado"),
+    pTelefono: deDomicilio(e.telefono, "telefono"),
+    pCelular: deDomicilio(e.celular ?? "", "celular"),
+    pAtencionA: deDomicilio(e.atencionA, "atencionA"),
+    pId_Paqueteria: v(ID_PAQUETERIA_ENTREGA_LOCAL),
+    /* UscComentariosEdit.cs:281-282 (TipoEnvio S/N); el SP lo ignora (SP:165, :1057-1061). */
+    pRecogeEnSucural: v(recogeEnSucursal(e)),
     pPartidas:
       faltaPartidas.length === 0
         ? v(`<Partidas>${partidas.join("")}</Partidas>`)
@@ -393,8 +388,9 @@ export function armarPedidoNT(registro: RegistroDePedido, claves: ClavesDeLogo =
         )
       : v(null),
     pPedidoComplemento: v(""),
-    /* Valor por omisión del SP (línea 61). */
-    pSucursalEnvia: v(""),
+    /* pvpedobserv.Sucursal: «hardcodeado desde app» (Excel de Diego 2026-10-06).
+     * Constante local hasta que exista SUCURSAL_DEL_ENVIO en hardcodes.ts. */
+    pSucursalEnvia: v(SUCURSAL_DEL_ENVIO),
     pComplementoPropCli: v(0),
     /* Mandato de Diego 2026-10-06: SuperFast SÓLO SE MARCA. La marca de la
      * tablet (Partida.express) es la del NT: EditorPedido.cs:2048

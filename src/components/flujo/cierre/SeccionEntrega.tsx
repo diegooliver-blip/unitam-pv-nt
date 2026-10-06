@@ -1,107 +1,102 @@
-import { Lock, Store, Truck, CalendarClock } from "lucide-react";
-import { PAQUETERIAS } from "@/lib/datos-reales";
+import { useEffect, useMemo, useState } from "react";
+import { Lock, Store, Truck } from "lucide-react";
 import { usePedido } from "@/lib/pedido-erp";
 import {
-  estadoEntrega,
-  fechaEntregaInvalida,
-  formatoFecha,
-  HAY_CATALOGO_DE_PLAZOS,
-  hoyISO,
-  motivoEntrega,
-} from "@/lib/entrega-plazo";
-import { faltaDomicilio, motivoDomicilio } from "@/lib/domicilio";
+  consultaDesdeCatalogo,
+  consultarCp,
+  ESTADOS_DEL_ERP,
+  faltasDeEnvio,
+  hayCatalogoCp,
+  ID_PAQUETERIA_ENTREGA_LOCAL,
+  LARGOS,
+  registrarCatalogoCp,
+  type CampoDomicilio,
+  type InfoCp,
+} from "@/lib/erp/entrega-domicilio";
+
+/* ENTREGA · TIENDA o DOMICILIO (Diego, 2026-10-06), en «Cobro y levantar».
+ *
+ * SIN FECHA: desde bf2b9a5 (2026-09-30) la fecha la acuerda el NT; aquí sólo
+ * se decide DÓNDE se entrega. Con domicilio se capturan las columnas verdes de
+ * pvpedobserv con las reglas del ERP (src/lib/erp/entrega-domicilio.ts); lo
+ * que falte aparece también en la lista del botón final (cierre.ts). */
+
+const NOMBRE_PAQUETERIA = "Entrega Local";
+
+/** El catálogo de CP (pvuCodigosPostales, 3.4 MB) se baja sólo si se elige
+ *  domicilio, y una sola vez por sesión. */
+let cargando: Promise<void> | null = null;
+function cargarCatalogoCp(): Promise<void> {
+  cargando ??= import("@/../datos-reales/derivados/codigos-postales-erp.json")
+    .then((m) => registrarCatalogoCp(consultaDesdeCatalogo((m.default ?? m) as never)))
+    .catch(() => {
+      cargando = null;
+    });
+  return cargando;
+}
+
+const CAMPOS: readonly [CampoDomicilio, string, boolean][] = [
+  ["calle", "Calle", true],
+  ["numExt", "Núm. Ext.", false],
+  ["numInt", "Núm. Int.", false],
+  ["calle2", "Entre calles / referencia (2ª línea)", true],
+  ["codigoPostal", "C.P.", false],
+  ["colonia", "Colonia", false],
+  ["municipio", "Municipio o ciudad", false],
+  ["estado", "Estado", false],
+  ["atencionA", "Atención a", true],
+  ["telefono", "Teléfono", false],
+  ["celular", "Celular", false],
+];
 
 export function SeccionEntrega() {
   const { entrega, setEntrega } = usePedido();
-  /* R9 · La fecha se acuerda en voz alta y hoy no queda registrada en ningun
-   * lado. Aqui queda, y con la conformidad del cliente al lado: una fecha
-   * prometida que nadie acepto es el reclamo que despues no se puede resolver. */
-  const acuerdo = estadoEntrega(entrega);
-  /* Si no es entrega local, el domicilio va completo o el pedido no sale. Una
-   * caja sin direccion completa se va, regresa, y el flete se paga dos veces. */
-  const faltaDir = faltaDomicilio(entrega);
-  const fechaMala = fechaEntregaInvalida(entrega.fechaEntrega);
+  const domicilio = entrega.tipo === "DOMICILIO";
+  const [catalogoListo, setCatalogoListo] = useState(hayCatalogoCp());
+
+  useEffect(() => {
+    if (domicilio && !catalogoListo)
+      void cargarCatalogoCp().then(() => setCatalogoListo(hayCatalogoCp()));
+  }, [domicilio, catalogoListo]);
+
+  /* catalogoListo entra en las dependencias para revalidar el CP al cargar. */
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const faltas = useMemo(() => faltasDeEnvio(entrega), [entrega, catalogoListo]);
+  const conFalta = (k: CampoDomicilio) =>
+    faltas.some((f) => f.campo === k || (k === "estado" && f.campo === "estadoCp"));
+
+  /* El CP llena estado y municipio si están vacíos, y ofrece sus colonias. */
+  const [infoCp, setInfoCp] = useState<InfoCp | null>(null);
+  useEffect(() => {
+    let vivo = true;
+    const cp = entrega.codigoPostal.trim();
+    if (!domicilio || !/^\d{5}$/.test(cp)) {
+      setInfoCp(null);
+      return;
+    }
+    void cargarCatalogoCp().then(() => {
+      if (!vivo) return;
+      const info = consultarCp(cp);
+      setInfoCp(info);
+      if (info) {
+        const p: Partial<typeof entrega> = {};
+        if (!entrega.estado.trim()) p.estado = info.estado;
+        if (!entrega.municipio.trim()) p.municipio = info.municipio || info.ciudad;
+        if (Object.keys(p).length > 0) setEntrega(p);
+      }
+    });
+    return () => {
+      vivo = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [entrega.codigoPostal, domicilio]);
+
+  const elegir = (tipo: "TIENDA" | "DOMICILIO") =>
+    setEntrega({ tipo, paqueteria: tipo === "DOMICILIO" ? NOMBRE_PAQUETERIA : "TIENDA" });
+
   return (
-    <section className="mt-5">
-      <h3 className="mb-2 text-sm font-bold text-foreground">Entrega</h3>
-
-      {/* R9 · Fecha de entrega con la conformidad del cliente. */}
-      <div
-        className={`mb-3 rounded-xl border p-3.5 ${
-          acuerdo === "acordada"
-            ? "border-success/40 bg-success/5"
-            : acuerdo === "sin-conformidad"
-              ? "border-warning bg-warning/10"
-              : "border-border bg-card"
-        }`}
-      >
-        <div className="flex flex-wrap items-end gap-3">
-          <label className="block">
-            <span className="mb-1.5 flex items-center gap-1.5 text-xs font-bold text-foreground">
-              <CalendarClock className="size-3.5 text-muted-foreground" />
-              Fecha de entrega
-            </span>
-            <input
-              type="date"
-              min={hoyISO()}
-              value={entrega.fechaEntrega}
-              onChange={(ev) =>
-                // Cambiar la fecha tira la conformidad: el cliente acepto UNA
-                // fecha, no cualquiera.
-                setEntrega({ fechaEntrega: ev.target.value, fechaAceptada: false })
-              }
-              className="min-h-12 rounded-xl border border-input bg-card px-3 text-sm outline-none focus:border-primary focus:ring-4 focus:ring-ring/20"
-            />
-          </label>
-
-          {entrega.fechaEntrega && (
-            <label className="press flex min-h-12 cursor-pointer items-center gap-2.5 rounded-xl border border-border bg-card px-3.5">
-              <input
-                type="checkbox"
-                checked={entrega.fechaAceptada}
-                onChange={() => setEntrega({ fechaAceptada: !entrega.fechaAceptada })}
-                className="size-4 accent-[var(--primary)]"
-              />
-              <span className="text-xs font-bold text-foreground">
-                El cliente aceptó esta fecha
-              </span>
-            </label>
-          )}
-        </div>
-
-        {fechaMala && (
-          <p role="alert" className="mt-2 text-[11px] font-bold text-destructive">
-            {fechaMala}
-          </p>
-        )}
-        {entrega.fechaEntrega ? (
-          <p className="mt-2 text-[11px] leading-snug text-muted-foreground">
-            {acuerdo === "acordada" ? (
-              <>
-                Acordado:{" "}
-                <span className="font-semibold text-foreground">
-                  {formatoFecha(entrega.fechaEntrega)}
-                </span>
-                . Queda registrado en el pedido.
-              </>
-            ) : (
-              <span className="font-semibold text-warning-foreground">
-                {motivoEntrega(entrega)}
-              </span>
-            )}
-          </p>
-        ) : (
-          <p className="mt-2 text-[11px] leading-snug text-muted-foreground">
-            Consulta la carga de bordado y dile la fecha en voz alta.{" "}
-            {!HAY_CATALOGO_DE_PLAZOS && (
-              <span className="text-warning-foreground">
-                Los plazos por sucursal del ERP todavía no están cargados, así que la fecha se
-                captura a mano.
-              </span>
-            )}
-          </p>
-        )}
-      </div>
+    <section className="mt-5" aria-label="Entrega">
+      <h3 className="mb-2 text-sm font-bold text-foreground">¿Dónde se entrega?</h3>
 
       <div className="flex gap-2">
         {(
@@ -113,7 +108,8 @@ export function SeccionEntrega() {
           <button
             key={tipo}
             type="button"
-            onClick={() => setEntrega({ tipo })}
+            onClick={() => elegir(tipo)}
+            aria-pressed={entrega.tipo === tipo}
             data-variante={entrega.tipo === tipo ? undefined : "suave"}
             className="tela-boton-hilo flex-1 px-4 text-base"
           >
@@ -123,72 +119,88 @@ export function SeccionEntrega() {
         ))}
       </div>
 
-      {/* CERRADO NO ASOMA NADA (auditoría B26). El hijo directo de
-       * `.disclose` es el que se colapsa a 0fr; con el borde, el relleno y
-       * el margen puestos en él, su altura mínima dejaba ver la casilla
-       * «CALLE». Van un nivel adentro, como en Paso1Cliente, y cerrado es
-       * `inert` para que el dedo o el tabulador no caigan en un campo oculto. */}
-      <div className="disclose" data-abierto={entrega.tipo === "DOMICILIO"}>
-        <div inert={entrega.tipo !== "DOMICILIO"}>
+      {/* Cerrado no asoma nada (auditoría B26): `inert` y el contenido un nivel adentro. */}
+      <div className="disclose" data-abierto={domicilio}>
+        <div inert={!domicilio}>
           <div className="mt-3 grid gap-3 rounded-xl border border-border bg-card p-4 sm:grid-cols-2">
-            {(
-              [
-                ["calle", "Calle", true],
-                ["numExt", "Núm. Ext.", false],
-                ["numInt", "Núm. Int.", false],
-                ["colonia", "Colonia", false],
-                ["codigoPostal", "C.P. (5 dígitos)", false],
-                ["municipio", "Municipio", false],
-                ["estado", "Estado", false],
-                ["atencionA", "Atención a", false],
-                ["telefono", "Teléfono", false],
-              ] as const
-            ).map(([k, etiqueta, ancho]) => (
-              <label key={k} className={ancho ? "sm:col-span-2" : undefined}>
-                <span className="mb-1 block text-[12px] font-semibold text-muted-foreground">
-                  {etiqueta}
-                </span>
-                <input
-                  value={entrega[k]}
-                  onChange={(ev) => setEntrega({ [k]: ev.target.value })}
-                  className={`w-full rounded-lg border bg-background px-2.5 py-2 text-sm outline-none focus:border-primary ${
-                    faltaDir.some((f) => f.campo === k) ? "border-warning" : "border-input"
-                  }`}
-                />
-              </label>
-            ))}
-            {faltaDir.length > 0 && (
-              <p
+            <p className="text-[11px] leading-snug text-muted-foreground sm:col-span-2">
+              Precargado con el domicilio del cliente; corrígelo si se entrega en otro lado.
+            </p>
+            {CAMPOS.map(([k, etiqueta, ancho]) => {
+              const valor = String((entrega as Record<string, unknown>)[k] ?? "");
+              const mal = conFalta(k);
+              return (
+                <label key={k} className={ancho ? "sm:col-span-2" : undefined}>
+                  <span className="mb-1 flex justify-between text-[12px] font-semibold text-muted-foreground">
+                    {etiqueta}
+                    <span className="font-normal">
+                      {valor.length}/{LARGOS[k]}
+                    </span>
+                  </span>
+                  <input
+                    value={valor}
+                    inputMode={
+                      k === "codigoPostal" || k === "telefono" || k === "celular"
+                        ? "numeric"
+                        : undefined
+                    }
+                    list={
+                      k === "colonia"
+                        ? "colonias-del-cp"
+                        : k === "estado"
+                          ? "estados-del-erp"
+                          : undefined
+                    }
+                    aria-invalid={mal}
+                    onChange={(ev) =>
+                      setEntrega({
+                        [k]: k === "estado" ? ev.target.value.toUpperCase() : ev.target.value,
+                      })
+                    }
+                    className={`w-full rounded-lg border bg-background px-2.5 py-2 text-sm outline-none focus:border-primary ${
+                      mal ? "border-warning" : "border-input"
+                    }`}
+                  />
+                </label>
+              );
+            })}
+            <datalist id="colonias-del-cp">
+              {(infoCp?.colonias ?? []).map((c) => (
+                <option key={c} value={c} />
+              ))}
+            </datalist>
+            <datalist id="estados-del-erp">
+              {ESTADOS_DEL_ERP.map((e) => (
+                <option key={e} value={e} />
+              ))}
+            </datalist>
+
+            {faltas.length > 0 && (
+              <ul
                 role="alert"
-                className="sm:col-span-2 rounded-lg border border-warning bg-warning/10 px-2.5 py-2 text-[11px] font-semibold leading-snug text-warning-foreground"
+                className="sm:col-span-2 list-disc rounded-lg border border-warning bg-warning/10 py-2 pl-6 pr-2.5 text-[11px] font-semibold leading-snug text-warning-foreground"
               >
-                {motivoDomicilio(faltaDir)}
+                {faltas.map((f) => (
+                  <li key={f.campo + f.que}>Falta {f.que}.</li>
+                ))}
+              </ul>
+            )}
+            {!catalogoListo && (
+              <p className="sm:col-span-2 text-[11px] text-muted-foreground">
+                Cargando el catálogo de códigos postales del ERP…
               </p>
             )}
-            <label className="sm:col-span-2">
-              <span className="mb-1 block text-[12px] font-semibold text-muted-foreground">
-                Paquetería
-              </span>
-              <select
-                value={entrega.paqueteria}
-                onChange={(ev) => setEntrega({ paqueteria: ev.target.value })}
-                className="w-full rounded-lg border border-input bg-background px-2.5 py-2 text-sm outline-none focus:border-primary"
-              >
-                {PAQUETERIAS.map((p) => (
-                  <option key={p.valor} value={p.valor}>
-                    {p.valor}
-                  </option>
-                ))}
-              </select>
-            </label>
+
             <div className="rounded-lg border border-dashed border-border bg-secondary/60 px-3 py-2 sm:col-span-2">
               <p className="flex items-center gap-1.5 text-[12px] font-semibold text-muted-foreground">
                 <Lock className="size-3" />
-                Fletes a cobrar
+                Paquetería y flete
               </p>
-              <p className="font-display text-base font-semibold text-foreground">—</p>
-              <p className="text-[11px] leading-snug text-warning-foreground">
-                Pendiente: faltan el peso por prenda y la tarifa de flete por zona.
+              <p className="text-sm font-semibold text-foreground">
+                {NOMBRE_PAQUETERIA} (paquetería {ID_PAQUETERIA_ENTREGA_LOCAL} del ERP) · flete $0
+              </p>
+              <p className="text-[11px] leading-snug text-muted-foreground">
+                Con Entrega Local el ERP no cobra flete. La paquetería la fija el sistema.
               </p>
             </div>
           </div>

@@ -132,6 +132,9 @@ export const EsquemaEntrega = z.strictObject({
   estado: texto(80),
   atencionA: texto(120),
   telefono: texto(20),
+  /* pvpedobserv: @pCalle2 varchar(50), @pCelular varchar(20) (entrega-domicilio.ts). */
+  calle2: texto(50).optional(),
+  celular: texto(20).optional(),
   paqueteria: texto(60),
   fechaEntrega: z.union([z.literal(""), z.iso.date()]),
   fechaAceptada: z.boolean(),

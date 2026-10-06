@@ -1,0 +1,83 @@
+{
+  "origen": "Base viva del ERP (172.16.0.12, base UNITAM), SELECT de sólo lectura el 2026-10-06: dbo.pvuPaqueterias (Id_Paqueteria, Paqueteria; NUNCA las columnas de credenciales), dbo.CatGuiasEstados, dbo.pvPaqueteriaSucursal y dbo.pvcatsucursal.EnvioDirecto de NORTE y PRUEBAS.",
+  "estado": "REAL",
+  "fecha": "2026-10-06",
+  "esquema": "catalogo[] = { clave: Id_Paqueteria (tinyint, @pId_Paqueteria de spu_Pedidos_Ins_Upd), nombre, estado, fuente }; estados[] = nombre del estado como lo exige el ERP (UscComentariosEdit.cs:115-146, mismo orden que CatGuiasEstados)",
+  "catalogo": [
+    {
+      "clave": 0,
+      "nombre": "Estafeta Pruebas",
+      "estado": "REAL",
+      "fuente": "pvuPaqueterias, base viva 2026-10-06"
+    },
+    {
+      "clave": 1,
+      "nombre": "Estafeta",
+      "estado": "REAL",
+      "fuente": "pvuPaqueterias, base viva 2026-10-06"
+    },
+    {
+      "clave": 2,
+      "nombre": "DHL",
+      "estado": "REAL",
+      "fuente": "pvuPaqueterias, base viva 2026-10-06"
+    },
+    {
+      "clave": 3,
+      "nombre": "Entrega Local",
+      "estado": "REAL",
+      "fuente": "pvuPaqueterias, base viva 2026-10-06; 1,317,928 de 1,643,375 renglones de pvpedobserv la usan"
+    },
+    {
+      "clave": 4,
+      "nombre": "Inbox",
+      "estado": "REAL",
+      "fuente": "pvuPaqueterias, base viva 2026-10-06; pvConfigEnvioDirecto: envío a $99, monto máximo 10000, peso máximo 10000"
+    },
+    {
+      "clave": 5,
+      "nombre": "Vencedor",
+      "estado": "REAL",
+      "fuente": "pvuPaqueterias, base viva 2026-10-06"
+    }
+  ],
+  "estados": [
+    "AGUASCALIENTES",
+    "BAJA CALIFORNIA",
+    "BAJA CALIFORNIA SUR",
+    "CAMPECHE",
+    "COAHUILA",
+    "COLIMA",
+    "CHIAPAS",
+    "CHIHUAHUA",
+    "CIUDAD DE MEXICO",
+    "DURANGO",
+    "GUANAJUATO",
+    "GUERRERO",
+    "HIDALGO",
+    "JALISCO",
+    "ESTADO DE MEXICO",
+    "MICHOACAN",
+    "MORELOS",
+    "NAYARIT",
+    "NUEVO LEON",
+    "OAXACA",
+    "PUEBLA",
+    "QUERETARO",
+    "QUINTANA ROO",
+    "SAN LUIS POTOSI",
+    "SINALOA",
+    "SONORA",
+    "TABASCO",
+    "TAMAULIPAS",
+    "TLAXCALA",
+    "VERACRUZ",
+    "YUCATAN",
+    "ZACATECAS"
+  ],
+  "sucursales": {
+    "PRUEBAS": { "EnvioDirecto": 1, "Id_Paqueteria": 1, "Id_Paqueteria_Stock": 1 },
+    "NORTE": { "EnvioDirecto": 1, "Id_Paqueteria": null }
+  },
+  "notas": "pvuPaqueterias guarda además usuarios, contraseñas, llaves y secretos de las transportistas: esas columnas no se leyeron ni se copian. Códigos postales: datos-reales/derivados/codigos-postales-erp.json (pvuCodigosPostales, 144,347 renglones → 32,419 CP)."
+}

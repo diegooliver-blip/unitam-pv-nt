@@ -4,6 +4,7 @@ import { faltanDigitalizaciones, motivoDigitalizacion } from "@/lib/digitalizaci
 import { faltaExistencia, motivoExistencia, sinVerificar, sucursalEsLibre } from "@/lib/existencia";
 import { estadoEntrega, motivoEntrega } from "@/lib/entrega-plazo";
 import { faltaDomicilio, motivoDomicilio } from "@/lib/domicilio";
+import { faltasDeEnvio, motivosDeEnvio } from "@/lib/erp/entrega-domicilio";
 import { anticipoDe } from "@/lib/anticipo";
 import {
   cobroBloqueado,
@@ -440,8 +441,9 @@ export function bloqueosConPaso(c: ContextoDeLevantar): BloqueoConPaso[] {
     falta("pedido", "Hay piezas sin existencia confirmada.");
 
   /* Si no es entrega local, el domicilio va completo o el pedido no sale. */
-  if (faltaDomicilio(c.entrega).length > 0)
-    falta("pedido", "El domicilio de envío está incompleto.");
+  /* Entrega a domicilio (2026-10-06): cada dato que falta, con su nombre, con
+   * las reglas del ERP para pvpedobserv (src/lib/erp/entrega-domicilio.ts). */
+  for (const m of motivosDeEnvio(faltasDeEnvio(c.entrega))) falta("pedido", m);
 
   /* Prendas que no aceptan bordado y mínimo de piezas del 3D. */
   if (bordadosImposibles(c.partidas).length > 0)
