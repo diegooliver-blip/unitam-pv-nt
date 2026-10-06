@@ -159,3 +159,23 @@ Formato: fecha · qué quedó definido · dónde vive (commit de referencia).
   `PedidoDireccion.ToString()`.
 - 2026-10-06 · **Plan al NT**: paquetería **siempre 3 (Entrega Local)**, flete 0,
   `@pSucursalEnvia = "PRUEBAS"` fija; en tienda los campos de domicilio van vacíos.
+## 2026-10-06 · Logotipos por prenda y recodificación
+
+- 2026-10-06 · **En «¿Así va tu pedido?» cada bordado con logotipo trae una ×**
+  (`cierre/LogotiposPorPrenda.tsx`, agregado bajo las opciones desplegadas de la prenda; no
+  se quitó nada). Abre un selector con dos pestañas: «Logotipos del cliente» y «Buscar en
+  todos los digitalizados». El elegido se aplica a la posición y a las prendas × posiciones
+  que se marquen; una celda = un logotipo (se reemplaza, no se agregan posiciones fuera del
+  catálogo de la prenda); nunca marca `generado: true` y la firma cae.
+- 2026-10-06 · **Logotipo de otra sucursal = recodificación** (`src/lib/erp/recodificacion.ts`,
+  eval `reglas-recodificacion`). «Otra sucursal» = `pvcatlogotipos.cve_sucursal` ≠ la que pide
+  (`LogosRepository.cs:355-363`). Aviso «sí se puede usar, pero es de la sucursal X: hay que
+  recodificarlo», con «Recodificar y usar» / «Cancelar». La elección lleva
+  `recodificar: {deSucursal, cveLogo}`; el cargo aparece en carrito, cierre, hoja impresa, PDF y
+  en el plan JSON (`Spu_SolLogGeneraRecodificacion`, `MismaTienda=0`, `@Sucursal=PRUEBAS`).
+- **Sucursal del pedido para esta regla: `SUCURSAL_DEL_ENVIO` (PRUEBAS)**, porque la
+  recodificación es escritura y nace en la sucursal que pide. El índice de logotipos es el de
+  NORTE: en el piloto todo logotipo elegido en este selector pide recodificar.
+- **El cargo NO tiene SKU ni precio en el ERP** (no hay artículo de recodificación; el SP la
+  deja `cobrar_digit=''` o `cobrado='S'`, `Spu_SolLogGeneraRecodificacionv2.sql:142-172`). Va
+  PENDIENTE con `<MarcaDemo>` y no suma al total hasta que Diego defina SKU y monto.
