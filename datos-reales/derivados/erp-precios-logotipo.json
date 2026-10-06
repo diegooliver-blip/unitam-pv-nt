@@ -1,0 +1,1721 @@
+{
+ "estado": "REAL",
+ "fuente": "UNITA..IV00108 (CURNCYID = 'MXP') de los SKU LG* con su ITEMDESC de UNITA..IV00101",
+ "fecha": "2026-10-06",
+ "regla": "CostoLogo del renglón de pvpedmod (XML Partidas/@CostoLogo) = suma de PrecioUnitario de las personalizaciones del renglón (EditorPedido.cs:2095-2102); el SP lo guarda tal cual, o 0 si @pIncluirCostoLogo = 'N' (spu_Pedidos_Ins_Upd :1221). El precio unitario de pvPedKitLog es Logotipos/Item/@PrecioUnitario; el SP lo cruza contra IV00108 con ITEMNMBR = @Tamanio (el SKU LG del tamaño) y PRCLEVEL = @ListaPrecios (:777-786, validación SuperFast).",
+ "conteo": {
+  "filas": 244,
+  "skus": 49,
+  "listas": 6
+ },
+ "filas": [
+  {
+   "sku": "LG001A",
+   "lista": "DISTRIBUID",
+   "precio": 29.31,
+   "descripcion": "1 LOGOTIPO BORDADO CHICO",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LG001A",
+   "lista": "FLDISTRIBU",
+   "precio": 0,
+   "descripcion": "1 LOGOTIPO BORDADO CHICO",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LG001A",
+   "lista": "MAYOREO",
+   "precio": 31.9,
+   "descripcion": "1 LOGOTIPO BORDADO CHICO",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LG001A",
+   "lista": "MED MAYORE",
+   "precio": 34.48,
+   "descripcion": "1 LOGOTIPO BORDADO CHICO",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LG001A",
+   "lista": "MENUDEO",
+   "precio": 38.79,
+   "descripcion": "1 LOGOTIPO BORDADO CHICO",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LG001A",
+   "lista": "PLATINO",
+   "precio": 29.31,
+   "descripcion": "1 LOGOTIPO BORDADO CHICO",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LG001B",
+   "lista": "DISTRIBUID",
+   "precio": 91.38,
+   "descripcion": "1 LOGOTIPO BORDADO GRANDE",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LG001B",
+   "lista": "FLDISTRIBU",
+   "precio": 0,
+   "descripcion": "1 LOGOTIPO BORDADO GRANDE",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LG001B",
+   "lista": "MAYOREO",
+   "precio": 96.55,
+   "descripcion": "1 LOGOTIPO BORDADO GRANDE",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LG001B",
+   "lista": "MED MAYORE",
+   "precio": 105.17,
+   "descripcion": "1 LOGOTIPO BORDADO GRANDE",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LG001B",
+   "lista": "MENUDEO",
+   "precio": 111.21,
+   "descripcion": "1 LOGOTIPO BORDADO GRANDE",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LG001C",
+   "lista": "DISTRIBUID",
+   "precio": 47.41,
+   "descripcion": "1 LOGOTIPO BORDADO MEDIANO PÁGINA  INTERNET (O) R/SOCIAL",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LG001C",
+   "lista": "FLDISTRIBU",
+   "precio": 0,
+   "descripcion": "1 LOGOTIPO BORDADO MEDIANO PÁGINA  INTERNET (O) R/SOCIAL",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LG001C",
+   "lista": "MAYOREO",
+   "precio": 49.14,
+   "descripcion": "1 LOGOTIPO BORDADO MEDIANO PÁGINA  INTERNET (O) R/SOCIAL",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LG001C",
+   "lista": "MED MAYORE",
+   "precio": 51.72,
+   "descripcion": "1 LOGOTIPO BORDADO MEDIANO PÁGINA  INTERNET (O) R/SOCIAL",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LG001C",
+   "lista": "MENUDEO",
+   "precio": 54.31,
+   "descripcion": "1 LOGOTIPO BORDADO MEDIANO PÁGINA  INTERNET (O) R/SOCIAL",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LG001D",
+   "lista": "DISTRIBUID",
+   "precio": 38.79,
+   "descripcion": "LOGOTIPO BORDADO PARCHE FRANQUICIA CHICO",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LG001D",
+   "lista": "FLDISTRIBU",
+   "precio": 0,
+   "descripcion": "LOGOTIPO BORDADO PARCHE FRANQUICIA CHICO",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LG001D",
+   "lista": "MAYOREO",
+   "precio": 40.52,
+   "descripcion": "LOGOTIPO BORDADO PARCHE FRANQUICIA CHICO",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LG001D",
+   "lista": "MED MAYORE",
+   "precio": 42.24,
+   "descripcion": "LOGOTIPO BORDADO PARCHE FRANQUICIA CHICO",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LG001D",
+   "lista": "MENUDEO",
+   "precio": 45.69,
+   "descripcion": "LOGOTIPO BORDADO PARCHE FRANQUICIA CHICO",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LG002A",
+   "lista": "DISTRIBUID",
+   "precio": 43.1,
+   "descripcion": "2 LOGOTIPO BORDADO CHICO",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LG002A",
+   "lista": "FLDISTRIBU",
+   "precio": 0,
+   "descripcion": "2 LOGOTIPO BORDADO CHICO",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LG002A",
+   "lista": "MAYOREO",
+   "precio": 44.83,
+   "descripcion": "2 LOGOTIPO BORDADO CHICO",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LG002A",
+   "lista": "MED MAYORE",
+   "precio": 46.55,
+   "descripcion": "2 LOGOTIPO BORDADO CHICO",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LG002A",
+   "lista": "MENUDEO",
+   "precio": 48.28,
+   "descripcion": "2 LOGOTIPO BORDADO CHICO",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LG002B",
+   "lista": "DISTRIBUID",
+   "precio": 135.34,
+   "descripcion": "1 LOGOTIPO BORDADO GRANDE DE 50,000 A 75,000 PUNTADAS",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LG002B",
+   "lista": "FLDISTRIBU",
+   "precio": 0,
+   "descripcion": "1 LOGOTIPO BORDADO GRANDE DE 50,000 A 75,000 PUNTADAS",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LG002B",
+   "lista": "MAYOREO",
+   "precio": 139.66,
+   "descripcion": "1 LOGOTIPO BORDADO GRANDE DE 50,000 A 75,000 PUNTADAS",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LG002B",
+   "lista": "MED MAYORE",
+   "precio": 149.14,
+   "descripcion": "1 LOGOTIPO BORDADO GRANDE DE 50,000 A 75,000 PUNTADAS",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LG002B",
+   "lista": "MENUDEO",
+   "precio": 153.45,
+   "descripcion": "1 LOGOTIPO BORDADO GRANDE DE 50,000 A 75,000 PUNTADAS",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LG002D",
+   "lista": "DISTRIBUID",
+   "precio": 116.38,
+   "descripcion": "LOGOTIPO BORDADO PARCHE FRANQUICIA GRANDE",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LG002D",
+   "lista": "FLDISTRIBU",
+   "precio": 0,
+   "descripcion": "LOGOTIPO BORDADO PARCHE FRANQUICIA GRANDE",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LG002D",
+   "lista": "MAYOREO",
+   "precio": 117.24,
+   "descripcion": "LOGOTIPO BORDADO PARCHE FRANQUICIA GRANDE",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LG002D",
+   "lista": "MED MAYORE",
+   "precio": 122.41,
+   "descripcion": "LOGOTIPO BORDADO PARCHE FRANQUICIA GRANDE",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LG002D",
+   "lista": "MENUDEO",
+   "precio": 123.28,
+   "descripcion": "LOGOTIPO BORDADO PARCHE FRANQUICIA GRANDE",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LG003A",
+   "lista": "DISTRIBUID",
+   "precio": 87.93,
+   "descripcion": "3 LOGOTIPO BORDADO CHICO",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LG003A",
+   "lista": "FLDISTRIBU",
+   "precio": 0,
+   "descripcion": "3 LOGOTIPO BORDADO CHICO",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LG003A",
+   "lista": "MAYOREO",
+   "precio": 95.69,
+   "descripcion": "3 LOGOTIPO BORDADO CHICO",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LG003A",
+   "lista": "MED MAYORE",
+   "precio": 103.45,
+   "descripcion": "3 LOGOTIPO BORDADO CHICO",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LG003A",
+   "lista": "MENUDEO",
+   "precio": 116.38,
+   "descripcion": "3 LOGOTIPO BORDADO CHICO",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LG003B",
+   "lista": "DISTRIBUID",
+   "precio": 0,
+   "descripcion": "NO USAR BORDADO DEPARTAMENTO",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LG003B",
+   "lista": "FLDISTRIBU",
+   "precio": 0,
+   "descripcion": "NO USAR BORDADO DEPARTAMENTO",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LG003B",
+   "lista": "MAYOREO",
+   "precio": 0,
+   "descripcion": "NO USAR BORDADO DEPARTAMENTO",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LG003B",
+   "lista": "MED MAYORE",
+   "precio": 0,
+   "descripcion": "NO USAR BORDADO DEPARTAMENTO",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LG003B",
+   "lista": "MENUDEO",
+   "precio": 0,
+   "descripcion": "NO USAR BORDADO DEPARTAMENTO",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LG003D",
+   "lista": "DISTRIBUID",
+   "precio": 38.79,
+   "descripcion": "LOGOTIPO BORDADO PARCHE CHICO",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LG003D",
+   "lista": "FLDISTRIBU",
+   "precio": 0,
+   "descripcion": "LOGOTIPO BORDADO PARCHE CHICO",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LG003D",
+   "lista": "MAYOREO",
+   "precio": 40.52,
+   "descripcion": "LOGOTIPO BORDADO PARCHE CHICO",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LG003D",
+   "lista": "MED MAYORE",
+   "precio": 42.24,
+   "descripcion": "LOGOTIPO BORDADO PARCHE CHICO",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LG003D",
+   "lista": "MENUDEO",
+   "precio": 45.69,
+   "descripcion": "LOGOTIPO BORDADO PARCHE CHICO",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LG004A",
+   "lista": "DISTRIBUID",
+   "precio": 82.76,
+   "descripcion": "LOGOTIPO BORDADO  PARCHE MEDIANO",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LG004A",
+   "lista": "FLDISTRIBU",
+   "precio": 0,
+   "descripcion": "LOGOTIPO BORDADO  PARCHE MEDIANO",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LG004A",
+   "lista": "MAYOREO",
+   "precio": 83.62,
+   "descripcion": "LOGOTIPO BORDADO  PARCHE MEDIANO",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LG004A",
+   "lista": "MED MAYORE",
+   "precio": 84.48,
+   "descripcion": "LOGOTIPO BORDADO  PARCHE MEDIANO",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LG004A",
+   "lista": "MENUDEO",
+   "precio": 85.34,
+   "descripcion": "LOGOTIPO BORDADO  PARCHE MEDIANO",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LG004D",
+   "lista": "DISTRIBUID",
+   "precio": 116.38,
+   "descripcion": "LOGOTIPO BORDADO PARCHE GRANDE",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LG004D",
+   "lista": "FLDISTRIBU",
+   "precio": 0,
+   "descripcion": "LOGOTIPO BORDADO PARCHE GRANDE",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LG004D",
+   "lista": "MAYOREO",
+   "precio": 117.24,
+   "descripcion": "LOGOTIPO BORDADO PARCHE GRANDE",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LG004D",
+   "lista": "MED MAYORE",
+   "precio": 122.41,
+   "descripcion": "LOGOTIPO BORDADO PARCHE GRANDE",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LG004D",
+   "lista": "MENUDEO",
+   "precio": 123.28,
+   "descripcion": "LOGOTIPO BORDADO PARCHE GRANDE",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LG005B",
+   "lista": "DISTRIBUID",
+   "precio": 33.62,
+   "descripcion": "1 LOGOTIPO IMPRESO GRANDE",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LG005B",
+   "lista": "FLDISTRIBU",
+   "precio": 0,
+   "descripcion": "1 LOGOTIPO IMPRESO GRANDE",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LG005B",
+   "lista": "MAYOREO",
+   "precio": 35.34,
+   "descripcion": "1 LOGOTIPO IMPRESO GRANDE",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LG005B",
+   "lista": "MED MAYORE",
+   "precio": 36.21,
+   "descripcion": "1 LOGOTIPO IMPRESO GRANDE",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LG005B",
+   "lista": "MENUDEO",
+   "precio": 37.93,
+   "descripcion": "1 LOGOTIPO IMPRESO GRANDE",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LG005D",
+   "lista": "DISTRIBUID",
+   "precio": 158.19,
+   "descripcion": "LOGOTIPO BORDADO PARCHE GRANDE DE 50 A 75 MIL PUNTADAS",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LG005D",
+   "lista": "FLDISTRIBU",
+   "precio": 0,
+   "descripcion": "LOGOTIPO BORDADO PARCHE GRANDE DE 50 A 75 MIL PUNTADAS",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LG005D",
+   "lista": "MAYOREO",
+   "precio": 158.62,
+   "descripcion": "LOGOTIPO BORDADO PARCHE GRANDE DE 50 A 75 MIL PUNTADAS",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LG005D",
+   "lista": "MED MAYORE",
+   "precio": 163.36,
+   "descripcion": "LOGOTIPO BORDADO PARCHE GRANDE DE 50 A 75 MIL PUNTADAS",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LG005D",
+   "lista": "MENUDEO",
+   "precio": 163.79,
+   "descripcion": "LOGOTIPO BORDADO PARCHE GRANDE DE 50 A 75 MIL PUNTADAS",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LG006A",
+   "lista": "DISTRIBUID",
+   "precio": 31.9,
+   "descripcion": "1 BORDADO TEXTO",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LG006A",
+   "lista": "FLDISTRIBU",
+   "precio": 0,
+   "descripcion": "1 BORDADO TEXTO",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LG006A",
+   "lista": "MAYOREO",
+   "precio": 31.9,
+   "descripcion": "1 BORDADO TEXTO",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LG006A",
+   "lista": "MED MAYORE",
+   "precio": 31.9,
+   "descripcion": "1 BORDADO TEXTO",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LG006A",
+   "lista": "MENUDEO",
+   "precio": 31.9,
+   "descripcion": "1 BORDADO TEXTO",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LG006B",
+   "lista": "DISTRIBUID",
+   "precio": 50,
+   "descripcion": "1 LOGOTIPO IMPRESO EXTRA GRANDE (38x58)",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LG006B",
+   "lista": "FLDISTRIBU",
+   "precio": 0,
+   "descripcion": "1 LOGOTIPO IMPRESO EXTRA GRANDE (38x58)",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LG006B",
+   "lista": "MAYOREO",
+   "precio": 51.72,
+   "descripcion": "1 LOGOTIPO IMPRESO EXTRA GRANDE (38x58)",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LG006B",
+   "lista": "MED MAYORE",
+   "precio": 53.45,
+   "descripcion": "1 LOGOTIPO IMPRESO EXTRA GRANDE (38x58)",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LG006B",
+   "lista": "MENUDEO",
+   "precio": 55.17,
+   "descripcion": "1 LOGOTIPO IMPRESO EXTRA GRANDE (38x58)",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LG007A",
+   "lista": "DISTRIBUID",
+   "precio": 50,
+   "descripcion": "2 BORDADO TEXTO 1 Y TEXTO 2",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LG007A",
+   "lista": "FLDISTRIBU",
+   "precio": 0,
+   "descripcion": "2 BORDADO TEXTO 1 Y TEXTO 2",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LG007A",
+   "lista": "MAYOREO",
+   "precio": 50,
+   "descripcion": "2 BORDADO TEXTO 1 Y TEXTO 2",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LG007A",
+   "lista": "MED MAYORE",
+   "precio": 50,
+   "descripcion": "2 BORDADO TEXTO 1 Y TEXTO 2",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LG007A",
+   "lista": "MENUDEO",
+   "precio": 50,
+   "descripcion": "2 BORDADO TEXTO 1 Y TEXTO 2",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LG007B",
+   "lista": "DISTRIBUID",
+   "precio": 47.41,
+   "descripcion": "1 LOGOTIPO BORDADO GORRA MEDIANO",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LG007B",
+   "lista": "FLDISTRIBU",
+   "precio": 0,
+   "descripcion": "1 LOGOTIPO BORDADO GORRA MEDIANO",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LG007B",
+   "lista": "MAYOREO",
+   "precio": 49.14,
+   "descripcion": "1 LOGOTIPO BORDADO GORRA MEDIANO",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LG007B",
+   "lista": "MED MAYORE",
+   "precio": 51.72,
+   "descripcion": "1 LOGOTIPO BORDADO GORRA MEDIANO",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LG007B",
+   "lista": "MENUDEO",
+   "precio": 54.31,
+   "descripcion": "1 LOGOTIPO BORDADO GORRA MEDIANO",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LG008A",
+   "lista": "DISTRIBUID",
+   "precio": 20.69,
+   "descripcion": "1 LOGOTIPO IMPRESO CHICO",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LG008A",
+   "lista": "FLDISTRIBU",
+   "precio": 0,
+   "descripcion": "1 LOGOTIPO IMPRESO CHICO",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LG008A",
+   "lista": "MAYOREO",
+   "precio": 22.41,
+   "descripcion": "1 LOGOTIPO IMPRESO CHICO",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LG008A",
+   "lista": "MED MAYORE",
+   "precio": 23.28,
+   "descripcion": "1 LOGOTIPO IMPRESO CHICO",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LG008A",
+   "lista": "MENUDEO",
+   "precio": 24.14,
+   "descripcion": "1 LOGOTIPO IMPRESO CHICO",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LG008B",
+   "lista": "DISTRIBUID",
+   "precio": 0,
+   "descripcion": "NO USAR NOMBRE BORDADO GORRA",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LG008B",
+   "lista": "FLDISTRIBU",
+   "precio": 0,
+   "descripcion": "NO USAR NOMBRE BORDADO GORRA",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LG008B",
+   "lista": "MAYOREO",
+   "precio": 0,
+   "descripcion": "NO USAR NOMBRE BORDADO GORRA",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LG008B",
+   "lista": "MED MAYORE",
+   "precio": 0,
+   "descripcion": "NO USAR NOMBRE BORDADO GORRA",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LG008B",
+   "lista": "MENUDEO",
+   "precio": 0,
+   "descripcion": "NO USAR NOMBRE BORDADO GORRA",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LG009A",
+   "lista": "DISTRIBUID",
+   "precio": 26.72,
+   "descripcion": "1 LOGOTIPO IMPRESO MEDIANO",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LG009A",
+   "lista": "FLDISTRIBU",
+   "precio": 0,
+   "descripcion": "1 LOGOTIPO IMPRESO MEDIANO",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LG009A",
+   "lista": "MAYOREO",
+   "precio": 29.31,
+   "descripcion": "1 LOGOTIPO IMPRESO MEDIANO",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LG009A",
+   "lista": "MED MAYORE",
+   "precio": 31.9,
+   "descripcion": "1 LOGOTIPO IMPRESO MEDIANO",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LG009A",
+   "lista": "MENUDEO",
+   "precio": 33.62,
+   "descripcion": "1 LOGOTIPO IMPRESO MEDIANO",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LG009B",
+   "lista": "DISTRIBUID",
+   "precio": 0,
+   "descripcion": "NO USAR 2 BORDADO NOMBRE Y CARGO O CARGO Y NOMBRE",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LG009B",
+   "lista": "FLDISTRIBU",
+   "precio": 0,
+   "descripcion": "NO USAR 2 BORDADO NOMBRE Y CARGO O CARGO Y NOMBRE",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LG009B",
+   "lista": "MAYOREO",
+   "precio": 0,
+   "descripcion": "NO USAR 2 BORDADO NOMBRE Y CARGO O CARGO Y NOMBRE",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LG009B",
+   "lista": "MED MAYORE",
+   "precio": 0,
+   "descripcion": "NO USAR 2 BORDADO NOMBRE Y CARGO O CARGO Y NOMBRE",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LG009B",
+   "lista": "MENUDEO",
+   "precio": 0,
+   "descripcion": "NO USAR 2 BORDADO NOMBRE Y CARGO O CARGO Y NOMBRE",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LG00IV",
+   "lista": "DISTRIBUID",
+   "precio": 0,
+   "descripcion": "1 LOGOTIPO CHICO IMPRESION EN VINIL",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LG00IV",
+   "lista": "FLDISTRIBU",
+   "precio": 0,
+   "descripcion": "1 LOGOTIPO CHICO IMPRESION EN VINIL",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LG00IV",
+   "lista": "MAYOREO",
+   "precio": 0,
+   "descripcion": "1 LOGOTIPO CHICO IMPRESION EN VINIL",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LG00IV",
+   "lista": "MED MAYORE",
+   "precio": 0,
+   "descripcion": "1 LOGOTIPO CHICO IMPRESION EN VINIL",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LG00IV",
+   "lista": "MENUDEO",
+   "precio": 0,
+   "descripcion": "1 LOGOTIPO CHICO IMPRESION EN VINIL",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LG010A",
+   "lista": "DISTRIBUID",
+   "precio": 0,
+   "descripcion": "NO USAR",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LG010A",
+   "lista": "FLDISTRIBU",
+   "precio": 0,
+   "descripcion": "NO USAR",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LG010A",
+   "lista": "MAYOREO",
+   "precio": 0,
+   "descripcion": "NO USAR",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LG010A",
+   "lista": "MED MAYORE",
+   "precio": 0,
+   "descripcion": "NO USAR",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LG010A",
+   "lista": "MENUDEO",
+   "precio": 0,
+   "descripcion": "NO USAR",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LG011A",
+   "lista": "DISTRIBUID",
+   "precio": 21.55,
+   "descripcion": "NO USAR",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LG011A",
+   "lista": "FLDISTRIBU",
+   "precio": 0,
+   "descripcion": "NO USAR",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LG011A",
+   "lista": "MAYOREO",
+   "precio": 32.76,
+   "descripcion": "NO USAR",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LG011A",
+   "lista": "MED MAYORE",
+   "precio": 36.21,
+   "descripcion": "NO USAR",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LG011A",
+   "lista": "MENUDEO",
+   "precio": 39.65,
+   "descripcion": "NO USAR",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LG012A",
+   "lista": "DISTRIBUID",
+   "precio": 137.93,
+   "descripcion": "DIGITALIZACIÒN LOGOTIPO BORDADO",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LG012A",
+   "lista": "FLDISTRIBU",
+   "precio": 0,
+   "descripcion": "DIGITALIZACIÒN LOGOTIPO BORDADO",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LG012A",
+   "lista": "MAYOREO",
+   "precio": 137.93,
+   "descripcion": "DIGITALIZACIÒN LOGOTIPO BORDADO",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LG012A",
+   "lista": "MED MAYORE",
+   "precio": 137.93,
+   "descripcion": "DIGITALIZACIÒN LOGOTIPO BORDADO",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LG012A",
+   "lista": "MENUDEO",
+   "precio": 137.93,
+   "descripcion": "DIGITALIZACIÒN LOGOTIPO BORDADO",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LG013A",
+   "lista": "DISTRIBUID",
+   "precio": 137.93,
+   "descripcion": "DIGITALIZACIÒN LOGOTIPO IMPRESO",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LG013A",
+   "lista": "FLDISTRIBU",
+   "precio": 0,
+   "descripcion": "DIGITALIZACIÒN LOGOTIPO IMPRESO",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LG013A",
+   "lista": "MAYOREO",
+   "precio": 137.93,
+   "descripcion": "DIGITALIZACIÒN LOGOTIPO IMPRESO",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LG013A",
+   "lista": "MED MAYORE",
+   "precio": 137.93,
+   "descripcion": "DIGITALIZACIÒN LOGOTIPO IMPRESO",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LG013A",
+   "lista": "MENUDEO",
+   "precio": 137.93,
+   "descripcion": "DIGITALIZACIÒN LOGOTIPO IMPRESO",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LG014A",
+   "lista": "DISTRIBUID",
+   "precio": 29.31,
+   "descripcion": "1 LOGOTIPO BORDADO GORRA CHICA",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LG014A",
+   "lista": "FLDISTRIBU",
+   "precio": 0,
+   "descripcion": "1 LOGOTIPO BORDADO GORRA CHICA",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LG014A",
+   "lista": "MAYOREO",
+   "precio": 31.9,
+   "descripcion": "1 LOGOTIPO BORDADO GORRA CHICA",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LG014A",
+   "lista": "MED MAYORE",
+   "precio": 34.48,
+   "descripcion": "1 LOGOTIPO BORDADO GORRA CHICA",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LG014A",
+   "lista": "MENUDEO",
+   "precio": 38.79,
+   "descripcion": "1 LOGOTIPO BORDADO GORRA CHICA",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LG015A",
+   "lista": "DISTRIBUID",
+   "precio": 0,
+   "descripcion": "NO USAR BORDADO DE CARGO",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LG015A",
+   "lista": "FLDISTRIBU",
+   "precio": 0,
+   "descripcion": "NO USAR BORDADO DE CARGO",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LG015A",
+   "lista": "MAYOREO",
+   "precio": 0,
+   "descripcion": "NO USAR BORDADO DE CARGO",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LG015A",
+   "lista": "MED MAYORE",
+   "precio": 0,
+   "descripcion": "NO USAR BORDADO DE CARGO",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LG015A",
+   "lista": "MENUDEO",
+   "precio": 0,
+   "descripcion": "NO USAR BORDADO DE CARGO",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LG016A",
+   "lista": "DISTRIBUID",
+   "precio": 0,
+   "descripcion": "NO USAR BORDADO CARGO GORRA",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LG016A",
+   "lista": "FLDISTRIBU",
+   "precio": 0,
+   "descripcion": "NO USAR BORDADO CARGO GORRA",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LG016A",
+   "lista": "MAYOREO",
+   "precio": 0,
+   "descripcion": "NO USAR BORDADO CARGO GORRA",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LG016A",
+   "lista": "MED MAYORE",
+   "precio": 0,
+   "descripcion": "NO USAR BORDADO CARGO GORRA",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LG016A",
+   "lista": "MENUDEO",
+   "precio": 0,
+   "descripcion": "NO USAR BORDADO CARGO GORRA",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LG017A",
+   "lista": "DISTRIBUID",
+   "precio": 0,
+   "descripcion": "LOGOTIPO BORDADO CHICO (DOLARES)",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LG017A",
+   "lista": "FLDISTRIBU",
+   "precio": 0,
+   "descripcion": "LOGOTIPO BORDADO CHICO (DOLARES)",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LG017A",
+   "lista": "MED MAYORE",
+   "precio": 0,
+   "descripcion": "LOGOTIPO BORDADO CHICO (DOLARES)",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LG017A",
+   "lista": "MENUDEO",
+   "precio": 0,
+   "descripcion": "LOGOTIPO BORDADO CHICO (DOLARES)",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LG018A",
+   "lista": "DISTRIBUID",
+   "precio": 94.83,
+   "descripcion": "LOGOTIPO BORDADO CUBREBOCAS PAQ/5",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LG018A",
+   "lista": "FLDISTRIBU",
+   "precio": 0,
+   "descripcion": "LOGOTIPO BORDADO CUBREBOCAS PAQ/5",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LG018A",
+   "lista": "MAYOREO",
+   "precio": 94.83,
+   "descripcion": "LOGOTIPO BORDADO CUBREBOCAS PAQ/5",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LG018A",
+   "lista": "MED MAYORE",
+   "precio": 94.83,
+   "descripcion": "LOGOTIPO BORDADO CUBREBOCAS PAQ/5",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LG018A",
+   "lista": "MENUDEO",
+   "precio": 94.83,
+   "descripcion": "LOGOTIPO BORDADO CUBREBOCAS PAQ/5",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LG018B",
+   "lista": "DISTRIBUID",
+   "precio": 0,
+   "descripcion": "NO USAR BORDADO NOMBRE PERSONAL MANDIL",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LG018B",
+   "lista": "FLDISTRIBU",
+   "precio": 0,
+   "descripcion": "NO USAR BORDADO NOMBRE PERSONAL MANDIL",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LG018B",
+   "lista": "MAYOREO",
+   "precio": 0,
+   "descripcion": "NO USAR BORDADO NOMBRE PERSONAL MANDIL",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LG018B",
+   "lista": "MED MAYORE",
+   "precio": 0,
+   "descripcion": "NO USAR BORDADO NOMBRE PERSONAL MANDIL",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LG018B",
+   "lista": "MENUDEO",
+   "precio": 0,
+   "descripcion": "NO USAR BORDADO NOMBRE PERSONAL MANDIL",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LG018D",
+   "lista": "DISTRIBUID",
+   "precio": 0,
+   "descripcion": "LOGOTIPO BORDADO EN PARCHE CHICO (DOLARES)",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LG018D",
+   "lista": "FLDISTRIBU",
+   "precio": 0,
+   "descripcion": "LOGOTIPO BORDADO EN PARCHE CHICO (DOLARES)",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LG018D",
+   "lista": "MED MAYORE",
+   "precio": 0,
+   "descripcion": "LOGOTIPO BORDADO EN PARCHE CHICO (DOLARES)",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LG018D",
+   "lista": "MENUDEO",
+   "precio": 0,
+   "descripcion": "LOGOTIPO BORDADO EN PARCHE CHICO (DOLARES)",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LG020A",
+   "lista": "DISTRIBUID",
+   "precio": 58.62,
+   "descripcion": "1 LOGOTIPO BORDADO GORRA 3D",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LG020A",
+   "lista": "FLDISTRIBU",
+   "precio": 0,
+   "descripcion": "1 LOGOTIPO BORDADO GORRA 3D",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LG020A",
+   "lista": "MAYOREO",
+   "precio": 63.79,
+   "descripcion": "1 LOGOTIPO BORDADO GORRA 3D",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LG020A",
+   "lista": "MED MAYORE",
+   "precio": 68.97,
+   "descripcion": "1 LOGOTIPO BORDADO GORRA 3D",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LG020A",
+   "lista": "MENUDEO",
+   "precio": 77.59,
+   "descripcion": "1 LOGOTIPO BORDADO GORRA 3D",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LGCBS0",
+   "lista": "DISTRIBUID",
+   "precio": 654.31,
+   "descripcion": "LOGOTIPO BORDADO CHICO SERVILLETA PAQ/25",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LGCBS0",
+   "lista": "FLDISTRIBU",
+   "precio": 0,
+   "descripcion": "LOGOTIPO BORDADO CHICO SERVILLETA PAQ/25",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LGCBS0",
+   "lista": "MAYOREO",
+   "precio": 714.66,
+   "descripcion": "LOGOTIPO BORDADO CHICO SERVILLETA PAQ/25",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LGCBS0",
+   "lista": "MED MAYORE",
+   "precio": 775,
+   "descripcion": "LOGOTIPO BORDADO CHICO SERVILLETA PAQ/25",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LGCBS0",
+   "lista": "MENUDEO",
+   "precio": 861.21,
+   "descripcion": "LOGOTIPO BORDADO CHICO SERVILLETA PAQ/25",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LGCIS0",
+   "lista": "DISTRIBUID",
+   "precio": 464.66,
+   "descripcion": "LOGOTIPO IMPRESO CHICO SERVILLETA PAQ/25",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LGCIS0",
+   "lista": "FLDISTRIBU",
+   "precio": 0,
+   "descripcion": "LOGOTIPO IMPRESO CHICO SERVILLETA PAQ/25",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LGCIS0",
+   "lista": "MAYOREO",
+   "precio": 499.14,
+   "descripcion": "LOGOTIPO IMPRESO CHICO SERVILLETA PAQ/25",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LGCIS0",
+   "lista": "MED MAYORE",
+   "precio": 516.38,
+   "descripcion": "LOGOTIPO IMPRESO CHICO SERVILLETA PAQ/25",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LGCIS0",
+   "lista": "MENUDEO",
+   "precio": 542.24,
+   "descripcion": "LOGOTIPO IMPRESO CHICO SERVILLETA PAQ/25",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LGFCH0",
+   "lista": "DISTRIBUID",
+   "precio": 0,
+   "descripcion": "FOTOBOTON CHICO DE 32 MM",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LGFCH0",
+   "lista": "FLDISTRIBU",
+   "precio": 0,
+   "descripcion": "FOTOBOTON CHICO DE 32 MM",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LGFCH0",
+   "lista": "MAYOREO",
+   "precio": 0,
+   "descripcion": "FOTOBOTON CHICO DE 32 MM",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LGFCH0",
+   "lista": "MED MAYORE",
+   "precio": 0,
+   "descripcion": "FOTOBOTON CHICO DE 32 MM",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LGFCH0",
+   "lista": "MENUDEO",
+   "precio": 0,
+   "descripcion": "FOTOBOTON CHICO DE 32 MM",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LGFEG0",
+   "lista": "DISTRIBUID",
+   "precio": 0,
+   "descripcion": "FOTOBOTON EXTRA GRANDE DE 75 MM",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LGFEG0",
+   "lista": "FLDISTRIBU",
+   "precio": 0,
+   "descripcion": "FOTOBOTON EXTRA GRANDE DE 75 MM",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LGFEG0",
+   "lista": "MAYOREO",
+   "precio": 0,
+   "descripcion": "FOTOBOTON EXTRA GRANDE DE 75 MM",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LGFEG0",
+   "lista": "MED MAYORE",
+   "precio": 0,
+   "descripcion": "FOTOBOTON EXTRA GRANDE DE 75 MM",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LGFEG0",
+   "lista": "MENUDEO",
+   "precio": 0,
+   "descripcion": "FOTOBOTON EXTRA GRANDE DE 75 MM",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LGFGD0",
+   "lista": "DISTRIBUID",
+   "precio": 0,
+   "descripcion": "FOTOBOTON GRANDE DE 58 MM",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LGFGD0",
+   "lista": "FLDISTRIBU",
+   "precio": 0,
+   "descripcion": "FOTOBOTON GRANDE DE 58 MM",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LGFGD0",
+   "lista": "MAYOREO",
+   "precio": 0,
+   "descripcion": "FOTOBOTON GRANDE DE 58 MM",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LGFGD0",
+   "lista": "MED MAYORE",
+   "precio": 0,
+   "descripcion": "FOTOBOTON GRANDE DE 58 MM",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LGFGD0",
+   "lista": "MENUDEO",
+   "precio": 0,
+   "descripcion": "FOTOBOTON GRANDE DE 58 MM",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LGFME0",
+   "lista": "DISTRIBUID",
+   "precio": 0,
+   "descripcion": "FOTOBOTON MEDIANO 43 MM",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LGFME0",
+   "lista": "FLDISTRIBU",
+   "precio": 0,
+   "descripcion": "FOTOBOTON MEDIANO 43 MM",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LGFME0",
+   "lista": "MAYOREO",
+   "precio": 0,
+   "descripcion": "FOTOBOTON MEDIANO 43 MM",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LGFME0",
+   "lista": "MED MAYORE",
+   "precio": 0,
+   "descripcion": "FOTOBOTON MEDIANO 43 MM",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LGFME0",
+   "lista": "MENUDEO",
+   "precio": 0,
+   "descripcion": "FOTOBOTON MEDIANO 43 MM",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LGFN0C",
+   "lista": "DISTRIBUID",
+   "precio": 0,
+   "descripcion": "TEXTOS FOTOBOTON CHICO DE 32 MM",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LGFN0C",
+   "lista": "FLDISTRIBU",
+   "precio": 0,
+   "descripcion": "TEXTOS FOTOBOTON CHICO DE 32 MM",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LGFN0C",
+   "lista": "MAYOREO",
+   "precio": 0,
+   "descripcion": "TEXTOS FOTOBOTON CHICO DE 32 MM",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LGFN0C",
+   "lista": "MED MAYORE",
+   "precio": 0,
+   "descripcion": "TEXTOS FOTOBOTON CHICO DE 32 MM",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LGFN0C",
+   "lista": "MENUDEO",
+   "precio": 0,
+   "descripcion": "TEXTOS FOTOBOTON CHICO DE 32 MM",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LGFN0E",
+   "lista": "DISTRIBUID",
+   "precio": 0,
+   "descripcion": "TEXTOS FOTOBOTON EXTRA GRANDE DE 75 MM",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LGFN0E",
+   "lista": "FLDISTRIBU",
+   "precio": 0,
+   "descripcion": "TEXTOS FOTOBOTON EXTRA GRANDE DE 75 MM",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LGFN0E",
+   "lista": "MAYOREO",
+   "precio": 0,
+   "descripcion": "TEXTOS FOTOBOTON EXTRA GRANDE DE 75 MM",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LGFN0E",
+   "lista": "MED MAYORE",
+   "precio": 0,
+   "descripcion": "TEXTOS FOTOBOTON EXTRA GRANDE DE 75 MM",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LGFN0E",
+   "lista": "MENUDEO",
+   "precio": 0,
+   "descripcion": "TEXTOS FOTOBOTON EXTRA GRANDE DE 75 MM",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LGFN0G",
+   "lista": "DISTRIBUID",
+   "precio": 0,
+   "descripcion": "TEXTOS FOTOBOTON GRANDE DE 58 MM",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LGFN0G",
+   "lista": "FLDISTRIBU",
+   "precio": 0,
+   "descripcion": "TEXTOS FOTOBOTON GRANDE DE 58 MM",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LGFN0G",
+   "lista": "MAYOREO",
+   "precio": 0,
+   "descripcion": "TEXTOS FOTOBOTON GRANDE DE 58 MM",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LGFN0G",
+   "lista": "MED MAYORE",
+   "precio": 0,
+   "descripcion": "TEXTOS FOTOBOTON GRANDE DE 58 MM",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LGFN0G",
+   "lista": "MENUDEO",
+   "precio": 0,
+   "descripcion": "TEXTOS FOTOBOTON GRANDE DE 58 MM",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LGFN0M",
+   "lista": "DISTRIBUID",
+   "precio": 0,
+   "descripcion": "TEXTOS FOTOBOTON MEDIANO 43 MM",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LGFN0M",
+   "lista": "FLDISTRIBU",
+   "precio": 0,
+   "descripcion": "TEXTOS FOTOBOTON MEDIANO 43 MM",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LGFN0M",
+   "lista": "MAYOREO",
+   "precio": 0,
+   "descripcion": "TEXTOS FOTOBOTON MEDIANO 43 MM",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LGFN0M",
+   "lista": "MED MAYORE",
+   "precio": 0,
+   "descripcion": "TEXTOS FOTOBOTON MEDIANO 43 MM",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LGFN0M",
+   "lista": "MENUDEO",
+   "precio": 0,
+   "descripcion": "TEXTOS FOTOBOTON MEDIANO 43 MM",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LGGBS0",
+   "lista": "DISTRIBUID",
+   "precio": 2050.86,
+   "descripcion": "LOGOTIPO BORDADO GRANDE SERVILLETA PAQ/25",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LGGBS0",
+   "lista": "FLDISTRIBU",
+   "precio": 0,
+   "descripcion": "LOGOTIPO BORDADO GRANDE SERVILLETA PAQ/25",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LGGBS0",
+   "lista": "MAYOREO",
+   "precio": 2171.55,
+   "descripcion": "LOGOTIPO BORDADO GRANDE SERVILLETA PAQ/25",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LGGBS0",
+   "lista": "MED MAYORE",
+   "precio": 2361.21,
+   "descripcion": "LOGOTIPO BORDADO GRANDE SERVILLETA PAQ/25",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LGGBS0",
+   "lista": "MENUDEO",
+   "precio": 2499.14,
+   "descripcion": "LOGOTIPO BORDADO GRANDE SERVILLETA PAQ/25",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LGGIS0",
+   "lista": "DISTRIBUID",
+   "precio": 749.14,
+   "descripcion": "LOGOTIPO IMPRESO GRANDE SERVILLETA PAQ/25",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LGGIS0",
+   "lista": "FLDISTRIBU",
+   "precio": 0,
+   "descripcion": "LOGOTIPO IMPRESO GRANDE SERVILLETA PAQ/25",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LGGIS0",
+   "lista": "MAYOREO",
+   "precio": 792.24,
+   "descripcion": "LOGOTIPO IMPRESO GRANDE SERVILLETA PAQ/25",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LGGIS0",
+   "lista": "MED MAYORE",
+   "precio": 809.48,
+   "descripcion": "LOGOTIPO IMPRESO GRANDE SERVILLETA PAQ/25",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LGGIS0",
+   "lista": "MENUDEO",
+   "precio": 843.97,
+   "descripcion": "LOGOTIPO IMPRESO GRANDE SERVILLETA PAQ/25",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LGMBS0",
+   "lista": "DISTRIBUID",
+   "precio": 1059.48,
+   "descripcion": "LOGOTIPO BORDADO MEDIANO SERVILLETA PAQ/25",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LGMBS0",
+   "lista": "FLDISTRIBU",
+   "precio": 0,
+   "descripcion": "LOGOTIPO BORDADO MEDIANO SERVILLETA PAQ/25",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LGMBS0",
+   "lista": "MAYOREO",
+   "precio": 1102.59,
+   "descripcion": "LOGOTIPO BORDADO MEDIANO SERVILLETA PAQ/25",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LGMBS0",
+   "lista": "MED MAYORE",
+   "precio": 1162.93,
+   "descripcion": "LOGOTIPO BORDADO MEDIANO SERVILLETA PAQ/25",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LGMBS0",
+   "lista": "MENUDEO",
+   "precio": 1214.66,
+   "descripcion": "LOGOTIPO BORDADO MEDIANO SERVILLETA PAQ/25",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LGMIS0",
+   "lista": "DISTRIBUID",
+   "precio": 593.97,
+   "descripcion": "LOGOTIPO IMPRESO MEDIANO SERVILLETA PAQ/25",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LGMIS0",
+   "lista": "FLDISTRIBU",
+   "precio": 0,
+   "descripcion": "LOGOTIPO IMPRESO MEDIANO SERVILLETA PAQ/25",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LGMIS0",
+   "lista": "MAYOREO",
+   "precio": 654.31,
+   "descripcion": "LOGOTIPO IMPRESO MEDIANO SERVILLETA PAQ/25",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LGMIS0",
+   "lista": "MED MAYORE",
+   "precio": 714.66,
+   "descripcion": "LOGOTIPO IMPRESO MEDIANO SERVILLETA PAQ/25",
+   "tipoArticulo": 5
+  },
+  {
+   "sku": "LGMIS0",
+   "lista": "MENUDEO",
+   "precio": 749.14,
+   "descripcion": "LOGOTIPO IMPRESO MEDIANO SERVILLETA PAQ/25",
+   "tipoArticulo": 5
+  }
+ ]
+}

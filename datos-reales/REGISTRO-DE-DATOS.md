@@ -207,6 +207,20 @@ Dos consecuencias en código: la clave de hilo que viaja al NT es el `cve_color`
 `pvcatcolor`, no la IRIS (`Spu_SolLogInsertaHilos.sql`, `ClaveHilo` VARCHAR(2)); y la misma
 clave de posición tiene medidas distintas por tipo de prenda, así que se busca dentro del modelo.
 
+## Catálogos que el SP exigía — base viva, 2026-10-06
+
+Solo SELECT contra UNITAM y UNITA (GP), y cada consulta reproduce el SP que la usa. Validados en
+`scripts/validar-datos-negocio.mjs` (fuente, fecha y conteo que cuadra).
+
+| Dato | Dónde | Fuente | Lo que sigue abierto |
+| ---- | ----- | ------ | -------------------- |
+| **1 689 pares (tipo de logo, art, clave)** de tela de muestra, 8 tipos de logo, 22 tipos de tela | `derivados/erp-telas-de-muestra.json` | `pvuTipoTela` + `IV00101`, como `Spu_SolLogObtineTelaMuestra` | La tabla filtra por **tipo de logotipo**, no por prenda: no existe "tela por tipo de prenda" en el ERP. 3 filas con `Cve_tela` vacía, conservadas y contadas |
+| **5 518 posiciones activas** en 120 tipos de prenda, 14 clases, con línea, sublínea y descripción | `derivados/erp-posiciones-por-tipo-prenda.json` | `pvuPosicionPrenda` (`Estatus = 1`, como `spu_PosicionesPorTipoPrenda_Sel`) + `pvcatloxlin` | 27 sin descripción en `pvcatloxlin`; 460 inactivas excluidas |
+| **6 plazos** y 537 renglones sucursal × plazo con días, 108 sucursales | `derivados/erp-plazos-de-entrega.json` | `pvcatfecentrega` + `pvcatrelsucfecent`, como `spu_PlazoEntregaPedido_Lkp` | **PENDIENTE** el plazo por omisión del mostrador: el NT no tiene (EditorPedido.cs:714) |
+| **Peso por SKU** de los 512 modelos: 2 521 SKU con peso, 319 modelos | `derivados/erp-peso-por-sku.json` | `UNITA..IV00101.ITEMSHWT` (g), como `spu_PesoArticulos` | 193 modelos sin SKU de clase `PT_%` en GP y 244 SKU con peso 0: sin peso, `null` |
+| **244 precios de logotipo** (49 SKU `LG*` × 6 listas) | `derivados/erp-precios-logotipo.json` | `UNITA..IV00108` MXP + `IV00101` | — |
+| Contrato XML `<Digit><Item logo/>`, 3 reglas de amarre y 4 SKU `DIGIT*` con precios | `derivados/erp-digitalizacion.json` | `spu_Pedidos_Ins_Upd:290-293, 468-495, 1478-1488`; `PedidosCRUDRepository.cs:425-433` | — |
+
 ## Cómo se lee este archivo
 
 La pregunta que contesta es **"¿qué tan demo sigue siendo esto?"**. Hoy (censo de

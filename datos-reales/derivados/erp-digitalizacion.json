@@ -1,0 +1,159 @@
+{
+ "estado": "REAL",
+ "fuente": "spu_Pedidos_Ins_Upd (OBJECT_DEFINITION, base viva UNITAM) :290-293, :468-495, :1478-1488; PedidosCRUDRepository.cs:425-433; EditorPedido.cs:2302-2310; SKU DIGIT* de UNITA..IV00101 y precios de UNITA..IV00108 MXP",
+ "fecha": "2026-10-06",
+ "xml": {
+  "formato": "<Digit><Item logo=\"CVE_LOGO\" /></Digit>",
+  "nodo": "Digit/Item",
+  "atributos": {
+   "logo": "varchar(20), cve_logo del logotipo; el SP lo guarda en pvpeddigit.logo con UPPER y agrupado"
+  },
+  "origen": "PedidosCRUDRepository.cs:425 XElement root 'Digit', :430 XElement 'Item', :433 XAttribute 'logo' = item.Logo. Descripcion se carga en el DTO pero no se serializa."
+ },
+ "reglas": [
+  {
+   "id": "precio",
+   "texto": "Ninguna partida con SKU LIKE 'DIGIT%' puede ir con PrecioUnitario = 0",
+   "error": "Existen partidas con Precio en 0",
+   "fuente": "spu_Pedidos_Ins_Upd:290-293"
+  },
+  {
+   "id": "hay-logos",
+   "texto": "Si hay partidas DIGIT% (y el pedido no está facturado), el XML Digit debe traer al menos un logo",
+   "error": "No cuenta con logos relacionados a la digitalización",
+   "fuente": "spu_Pedidos_Ins_Upd:481-487"
+  },
+  {
+   "id": "conteo",
+   "texto": "count(distinct logo) del XML = suma de (Tienda + Almacen) de las partidas DIGIT%",
+   "error": "La ctd de digitalizaciones no es igual a los logos relacionados",
+   "fuente": "spu_Pedidos_Ins_Upd:489-493"
+  }
+ ],
+ "conteo": {
+  "skus": 4,
+  "filasPrecio": 22
+ },
+ "skus": [
+  {
+   "sku": "DIGITALIZAC3DST",
+   "descripcion": "DIGITALIZACIÒN LOGOTIPO BORDADO 3D",
+   "clase": "PT_CONCEPT",
+   "tipoArticulo": 5,
+   "precios": [
+    {
+     "lista": "DISTRIBUID",
+     "precio": 215.52
+    },
+    {
+     "lista": "FLDISTRIBU",
+     "precio": 0
+    },
+    {
+     "lista": "MAYOREO",
+     "precio": 215.52
+    },
+    {
+     "lista": "MED MAYORE",
+     "precio": 215.52
+    },
+    {
+     "lista": "MENUDEO",
+     "precio": 215.52
+    },
+    {
+     "lista": "PLATINO",
+     "precio": 0
+    }
+   ]
+  },
+  {
+   "sku": "DIGITALIZACION",
+   "descripcion": "DIGITALIZACION DE BORDADOS E IMPRESIÓN",
+   "clase": "PT_CONCEPT",
+   "tipoArticulo": 5,
+   "precios": [
+    {
+     "lista": "DISTRIBUID",
+     "precio": 137.93
+    },
+    {
+     "lista": "FLDISTRIBU",
+     "precio": 0
+    },
+    {
+     "lista": "MAYOREO",
+     "precio": 137.93
+    },
+    {
+     "lista": "MED MAYORE",
+     "precio": 137.93
+    },
+    {
+     "lista": "MENUDEO",
+     "precio": 137.93
+    }
+   ]
+  },
+  {
+   "sku": "DIGITALIZAFOTST",
+   "descripcion": "DIGITALIZACION DE FOTOBOTON",
+   "clase": "PT_CONCEPT",
+   "tipoArticulo": 5,
+   "precios": [
+    {
+     "lista": "DISTRIBUID",
+     "precio": 0
+    },
+    {
+     "lista": "FLDISTRIBU",
+     "precio": 0
+    },
+    {
+     "lista": "MAYOREO",
+     "precio": 0
+    },
+    {
+     "lista": "MED MAYORE",
+     "precio": 0
+    },
+    {
+     "lista": "MENUDEO",
+     "precio": 0
+    },
+    {
+     "lista": "PLATINO",
+     "precio": 0
+    }
+   ]
+  },
+  {
+   "sku": "DIGITALIZAPREFE",
+   "descripcion": "DIGITALIZACION PREFERENCIAL",
+   "clase": "PT_CONCEPT",
+   "tipoArticulo": 5,
+   "precios": [
+    {
+     "lista": "DISTRIBUID",
+     "precio": 861.21
+    },
+    {
+     "lista": "FLDISTRIBU",
+     "precio": 0
+    },
+    {
+     "lista": "MAYOREO",
+     "precio": 861.21
+    },
+    {
+     "lista": "MED MAYORE",
+     "precio": 861.21
+    },
+    {
+     "lista": "MENUDEO",
+     "precio": 861.21
+    }
+   ]
+  }
+ ]
+}

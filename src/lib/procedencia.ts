@@ -445,6 +445,57 @@ export const CENSO: readonly DatoDeNegocio[] = [
       "14 posiciones incoherentes del ERP (13 N con diámetro, 1 S sin él) se declaran en el ajuste, sin corregir",
   },
 
+  // ── Catálogos que el SP exigía · base viva 2026-10-06 ───────────────────
+  {
+    dato: "Telas de muestra por tipo de logotipo (1 689 pares art × clave, 8 tipos)",
+    donde: "datos-reales/derivados/erp-telas-de-muestra.json",
+    estado: "REAL",
+    fuente: "pvuTipoTela + UNITA..IV00101 como Spu_SolLogObtineTelaMuestra · base viva 2026-10-06",
+    bloquea: "El ERP filtra por tipo de logotipo, no por prenda; 3 filas con Cve_tela vacía",
+  },
+  {
+    dato: "Posiciones por tipo de prenda (5 518 activas, 120 tipos)",
+    donde: "datos-reales/derivados/erp-posiciones-por-tipo-prenda.json",
+    estado: "REAL",
+    fuente: "pvuPosicionPrenda (Estatus = 1) + pvcatloxlin · base viva 2026-10-06",
+    bloquea: "27 posiciones sin descripción en pvcatloxlin",
+  },
+  {
+    dato: "Plazos de entrega (6) con días por sucursal (537)",
+    donde: "datos-reales/derivados/erp-plazos-de-entrega.json",
+    estado: "REAL",
+    fuente: "pvcatfecentrega + pvcatrelsucfecent como spu_PlazoEntregaPedido_Lkp · base viva 2026-10-06",
+    bloquea: "",
+  },
+  {
+    dato: "Plazo de entrega por omisión del mostrador",
+    donde: "datos-reales/derivados/erp-plazos-de-entrega.json → omisionMostrador",
+    estado: "PENDIENTE",
+    fuente: "",
+    bloquea: "El NT no tiene omisión (EditorPedido.cs:714): la decide Diego",
+  },
+  {
+    dato: "Peso por SKU de los 512 modelos (2 521 SKU con peso)",
+    donde: "datos-reales/derivados/erp-peso-por-sku.json",
+    estado: "REAL",
+    fuente: "UNITA..IV00101.ITEMSHWT (g) como spu_PesoArticulos · base viva 2026-10-06",
+    bloquea: "193 modelos sin SKU PT_ en GP y 244 SKU en 0: peso null",
+  },
+  {
+    dato: "Precios de logotipo LG* por lista (244 = 49 SKU × 6 listas)",
+    donde: "datos-reales/derivados/erp-precios-logotipo.json",
+    estado: "REAL",
+    fuente: "UNITA..IV00108 MXP · base viva 2026-10-06",
+    bloquea: "",
+  },
+  {
+    dato: "Contrato XML de digitalización y SKU DIGIT* con precios",
+    donde: "datos-reales/derivados/erp-digitalizacion.json",
+    estado: "REAL",
+    fuente: "spu_Pedidos_Ins_Upd:468-495 + PedidosCRUDRepository.cs:425-433 + IV00108 · 2026-10-06",
+    bloquea: "",
+  },
+
   // ── v34 · recipientes abiertos el 2026-09-23 ────────────────────────────
   {
     /* El archivo SÍ trae los ocho umbrales, y salen de documentación publicada
