@@ -9,6 +9,7 @@ import {
   type PedidoNT,
   type ValorSql,
 } from "./contrato";
+import { MOTIVO_LOGOS_CON_SUPER_FAST, superFastDelPedido } from "@/lib/erp/marca-super-fast";
 
 /* ARMAR EL PEDIDO PARA EL NT · RegistroDePedido (+ claves de logo) → PedidoNT.
  *
@@ -182,7 +183,9 @@ export function armarPedidoNT(registro: RegistroDePedido, claves: ClavesDeLogo =
   const hayMangaCorta = sol.partidas.some((p) =>
     p.renglones.some((x) => x.manga === "Corta" || x.recorte),
   );
-  const hayExpress = sol.partidas.some((p) => p.express);
+  /* SuperFast es del pedido: una partida marcada lo marca (marca-super-fast.ts). */
+  const superFast = superFastDelPedido(sol.partidas);
+  if (superFast === "S" && hayBordado) faltaLogos.add(MOTIVO_LOGOS_CON_SUPER_FAST);
 
   /* ── Campos del encabezado ─────────────────────────────────────────────── */
   const v = <T extends ValorSql>(x: T): Campo<ValorSql> => conValor(x);
@@ -301,12 +304,11 @@ export function armarPedidoNT(registro: RegistroDePedido, claves: ClavesDeLogo =
     /* Valor por omisión del SP (línea 61). */
     pSucursalEnvia: v(""),
     pComplementoPropCli: v(0),
-    /* Super Fast no es el «express» de la tablet (cargo de demostración). */
-    pSuperFast: hayExpress
-      ? pendiente(
-          "La partida va «express»: no se sabe si equivale al Super Fast del NT (spu_Pedidos_Ins_Upd.sql:63, 675-729).",
-        )
-      : v("N"),
+    /* Mandato de Diego 2026-10-06: SuperFast SÓLO SE MARCA. La marca de la
+     * tablet (Partida.express) es la del NT: EditorPedido.cs:2048
+     * `item.SuperFast = this.SuperFast ? "S" : "N"` → @pSuperFast
+     * (spu_Pedidos_Ins_Upd.sql:63, :985, :1046). Sin cargo ni plazo propio. */
+    pSuperFast: v(superFast),
     /* Valor por omisión del SP (línea 64). */
     pRecuperar: v("N"),
   };
