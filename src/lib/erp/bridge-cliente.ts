@@ -15,6 +15,8 @@ import {
   VistaDelErp,
   TamanoLogoDelErp,
   LogotipoDelCliente,
+  CompraAnterior,
+  PedidoDelErp,
   respuesta,
 } from "@/lib/erp/contrato-bridge";
 
@@ -124,7 +126,8 @@ function almacenPorOmision(): Almacen | null {
 }
 
 /** `/erp/clientes` y `/erp/cliente/:clave` nunca se copian a la tablet. */
-const esDeClientes = (ruta: string) => ruta.startsWith("/erp/cliente");
+const esDeClientes = (ruta: string) =>
+  ruta.startsWith("/erp/cliente") || ruta.startsWith("/erp/pedido/");
 
 export function crearClienteDelBridge(op: OpcionesDelCliente = {}) {
   const base = (op.base ?? "").trim().replace(/\/+$/, "");
@@ -243,6 +246,18 @@ export function crearClienteDelBridge(op: OpcionesDelCliente = {}) {
       pedir(
         `/erp/cliente-logotipos?${new URLSearchParams({ cliente, q }).toString()}`,
         z.array(LogotipoDelCliente),
+      ),
+    /** v45 · Las últimas N compras del cliente (Spu_Pedidos_Lkp + spu_Pedidos_Sel). */
+    pedidosDelCliente: (clave: string, n = 5) =>
+      pedir(
+        `/erp/cliente/${encodeURIComponent(clave.trim())}/pedidos?n=${n}`,
+        z.array(CompraAnterior),
+      ),
+    /** v45 · El detalle de una compra para «Comprar otra vez». */
+    pedido: (serie: string, folio: string) =>
+      pedir(
+        `/erp/pedido/${encodeURIComponent(serie.trim())}/${encodeURIComponent(folio.trim())}`,
+        PedidoDelErp,
       ),
     tamanoLogo: (c: ConsultaDeTamanoLogo) =>
       pedir(`/erp/tamano-logo?${query(c)}`, z.array(TamanoLogoDelErp)),
@@ -481,6 +496,14 @@ export function usePosicionesAgregadasDelErp(clase: string | null) {
 export function useLogotiposDelCliente(cliente: string | null) {
   const c = (cliente ?? "").trim().toUpperCase();
   return useConsulta(c ? `cliente-logotipos:${c}` : null, () => bridge.logotiposDelCliente(c));
+}
+
+/** v45 · Las últimas compras del cliente registrado; `null` = no consultar. */
+export function usePedidosDelCliente(cliente: string | null, n = 5) {
+  const c = (cliente ?? "").trim().toUpperCase();
+  return useConsulta(c ? `cliente-pedidos:${c}:${n}` : null, () =>
+    bridge.pedidosDelCliente(c, n),
+  );
 }
 
 /** Las claves de tamaño que el ERP acepta; `null` = no consultar. */

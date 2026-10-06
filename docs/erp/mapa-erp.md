@@ -731,3 +731,14 @@ Plataforma: `porMasUsadas` en `src/lib/erp/posiciones-del-erp.ts` ordena las pos
 `Spu_RegionesPrendaPosic_Sel`) por `Agregado` desc; empates: `EnListado`, luego el orden del ERP; se enseñan 5.
 R11 (la marca `EnListado` como «las 5») queda sólo como desempate. En vivo, camisa 13, vista frente: Manga derecha
 0803P5 (17), 08015M (9), 08015N (9), 0803P6 (9), 0801YZ (8); Cuello izquierdo 0803Q1 (12), 08078T (11), 08038P (9).
+
+#### R13 · Historial de compras del cliente (v45, 2026-10-06) — leído en vivo
+
+| SP | Firma (sys.parameters) | Lo que usa el bridge | Guarda |
+| --- | --- | --- | --- |
+| `Spu_Pedidos_Lkp` | `@TextoBusqueda varchar(30)` (NULL = todos), `@Cliente varchar(20)`, `@Usuario varchar(20)` | `ID` (serie 2 + folio 15), `Fecha`, `Total`. Trae `RFC` y `Cliente`: NO se copian. Filtra por las sucursales del usuario (`pvcatusu_suc`). NT: `BuscadorPedidosRepository.cs:17-20` | solo lectura (escribe sólo `#tmpPedidos`) |
+| `spu_pvCatSucursal_Usuario_Lkp` | `@pCve_Usuario varchar(15)` | `serie` → `cve_sucursal` (`pvcatsucfolio` tipo 'P'); 105 filas para `JBARRIOS` | solo lectura |
+| `spu_Pedidos_Sel` | `@pCve_Sucursal varchar(15)`, `@pSerie varchar(2)`, `@pFolio varchar(15)` | 13 result sets; usa rs0 (status, Estatus, total, fechagen), rs1 `pvPedNombre`, rs2 `pvPedMod`, rs3 `pvPedNomMod` (`kit` = num_part de la partida), rs4 `pvPedKitLog` (logo, cve_posic, cve_linea, cve_sublinea, cve_logotipo, ValidarNombres). rs0 trae RFC, dirección y correos: NO se copian. NT: `Unitam.DataEntities/Pedidos/Spu_Pedidos_Sel.cs` | solo lectura; llama a `spu_PesoComplemento` (también pasa) |
+
+Medido en vivo: Lkp ≈ 0.45 s, Sel ≈ 0.15-0.7 s. `spu_ConsultaPedido` NO sirve: ejecuta
+`spActualizaAsig` (escribe).

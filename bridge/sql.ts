@@ -23,7 +23,7 @@ import type { Fila } from "./adaptadores";
  */
 
 type Parametro =
-  | { nombre: string; tipo: "varchar"; largo: number }
+  | { nombre: string; tipo: "varchar"; largo: number; nulo?: true }
   | { nombre: string; tipo: "int" }
   | { nombre: string; tipo: "xml"; largo: number };
 
@@ -98,10 +98,32 @@ export const SP_PERMITIDOS = {
     { nombre: "pCve_Cte", tipo: "varchar", largo: 15 },
     { nombre: "pBusqueda", tipo: "varchar", largo: 58 },
   ],
+  // v45 · HISTORIAL DE COMPRAS (2026-10-06). Los tres son del NT y pasan la
+  // guarda en vivo (spu_Pedidos_Sel llama a spu_PesoComplemento, que también
+  // pasa). Firmas de sys.parameters en vivo; mapa-erp.md «R13».
+  // Spu_Pedidos_Lkp: el buscador de «Consulta pedido» del NT
+  // (BuscadorPedidosRepository.cs:17-20). @TextoBusqueda NULL = todos los
+  // folios; @Cliente = la clave; @Usuario limita a sus sucursales (pvcatusu_suc).
+  Spu_Pedidos_Lkp: [
+    { nombre: "TextoBusqueda", tipo: "varchar", largo: 30, nulo: true },
+    { nombre: "Cliente", tipo: "varchar", largo: 20 },
+    { nombre: "Usuario", tipo: "varchar", largo: 20 },
+  ],
+  // La serie de pedido (pvcatsucfolio tipo 'P') de cada sucursal del usuario:
+  // Spu_Pedidos_Lkp no trae la sucursal y spu_Pedidos_Sel la exige.
+  spu_pvCatSucursal_Usuario_Lkp: [{ nombre: "pCve_Usuario", tipo: "varchar", largo: 15 }],
+  // spu_Pedidos_Sel: lo que el NT carga al abrir un pedido (Unitam.DataEntities/
+  // Pedidos/Spu_Pedidos_Sel.cs). 13 result sets: encabezado, nombres, partidas,
+  // pvPedNomMod, bordados (pvPedKitLog), cintas, … El bridge sólo usa 0-4.
+  spu_Pedidos_Sel: [
+    { nombre: "pCve_Sucursal", tipo: "varchar", largo: 15 },
+    { nombre: "pSerie", tipo: "varchar", largo: 2 },
+    { nombre: "pFolio", tipo: "varchar", largo: 15 },
+  ],
 } as const satisfies Record<string, readonly Parametro[]>;
 
 export type SpPermitido = keyof typeof SP_PERMITIDOS;
-export type Valores = Record<string, string | number>;
+export type Valores = Record<string, string | number | null>;
 
 /** Lo que el servicio necesita del ERP; el modo simulado implementa lo mismo. */
 export interface Ejecutor {
@@ -123,6 +145,7 @@ export const TIMEOUT_POR_SP: Record<string, number> = {
   Spu_RegionesPrendaPosic_Sel: 45_000,
   spu_Posiciones_Grd: 30_000,
   spu_Productos_Pedidos_Grd: 30_000,
+  Spu_Pedidos_Lkp: 20_000,
 };
 export const TIMEOUT_SP_POR_OMISION = 15_000;
 export class ErrorDeGuarda extends Error {}
@@ -139,6 +162,10 @@ export function validarValores(sp: SpPermitido, valores: Valores): void {
   for (const p of firma) {
     const v = valores[p.nombre];
     if (v === undefined) throw new ErrorDeParametro(`${sp} requiere @${p.nombre}`);
+    if (v === null) {
+      if (p.tipo === "varchar" && p.nulo) continue;
+      throw new ErrorDeParametro(`@${p.nombre} no admite NULL`);
+    }
     if (p.tipo === "int" && (typeof v !== "number" || !Number.isInteger(v))) {
       throw new ErrorDeParametro(`@${p.nombre} debe ser entero`);
     }

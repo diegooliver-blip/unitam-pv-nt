@@ -122,6 +122,12 @@
       "nombre": "Pedido y cierre",
       "funciones": [
         {
+          "id": "pedido-comprar-otra-vez",
+          "titulo": "Historial de compras del cliente y «Comprar otra vez»",
+          "estado": "hecho",
+          "fecha": "2026-10-06"
+        },
+        {
           "id": "pedido-carrito",
           "titulo": "Carrito editable con todos sus contadores",
           "estado": "hecho",

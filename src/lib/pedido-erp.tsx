@@ -154,6 +154,9 @@ type Ctx = {
   llaveLevantada: string | null;
   totales: Totales;
   agregarPartida: (p: Omit<Partida, "id" | "grupo" | "express">) => string;
+  /** v45 · «Comprar otra vez»: agrega TODAS estas partidas de un jalón, con
+   *  respaldo para «Deshacer», y tira la firma. Nunca marca `generado`. */
+  agregarPartidas: (ps: Omit<Partida, "id" | "grupo" | "express">[], que: string) => void;
   eliminarPartida: (id: string) => void;
   actualizarPartida: (id: string, p: Partial<Partida>) => void;
   actualizarRenglon: (id: string, sku: string, p: Partial<RenglonTalla>) => void;
@@ -376,6 +379,22 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
     setPartidas((ps) => [...ps, { ...p, id, grupo: id, express: false }]);
     return id;
   }, []);
+
+  const agregarPartidas = useCallback(
+    (nuevas: Omit<Partida, "id" | "grupo" | "express">[], que: string) => {
+      if (nuevas.length === 0) return;
+      setRespaldo({ partidas, que, en: Date.now() });
+      setPartidas((ps) => [
+        ...ps,
+        ...nuevas.map((p) => {
+          const id = nuevoId("par");
+          return { ...p, id, grupo: id, express: false };
+        }),
+      ]);
+      setFirma(null);
+    },
+    [partidas],
+  );
 
   const eliminarPartida = useCallback((id: string) => {
     setPartidas((ps) => ps.filter((p) => p.id !== id));
@@ -943,6 +962,7 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
     llaveLevantada,
     totales,
     agregarPartida,
+    agregarPartidas,
     eliminarPartida,
     actualizarPartida,
     actualizarRenglon,
