@@ -26,6 +26,9 @@ import {
   type HilosDelAlta,
   type ImagenDelAlta,
 } from "@/lib/alta-nt/contrato";
+import { AGENTE_FIJO, SUCURSAL_DEL_ENVIO, USUARIO_DEL_ERP } from "@/lib/erp/hardcodes";
+import { faltaDeCodigoDigit } from "@/lib/erp/codigo-digit";
+import { faltaDeContacto } from "@/lib/erp/contacto-del-alta";
 
 /* EL ÚNICO ARMADOR DEL ALTA · lo usan /logotipo y el cierre del pedido.
  *
@@ -44,13 +47,13 @@ export type EntradaDelAlta = {
   /** Lo escribe quien atiende. Vacío = falta, no se inventa. */
   descripcion: string;
   cliente: { clave: string; esMostrador: boolean };
+  /** La sucursal de la tablet. NO se escribe: el alta va a SUCURSAL_DEL_ENVIO
+   *  (PRUEBAS, Diego 2026-10-06). */
   sucursal: string;
-  /** Quien atiende (el agente): candidato de `agente` y `Usuario` del contorno. */
+  /** Quien atiende. No se escribe: `agente`, `qgenera` y el `Usuario` del
+   *  contorno son JBARRIOS fijo (hardcodes.ts). */
   usuario: string;
-  /** El usuario VERIFICADO de la sesión, que es lo que pide `qgenera`
-   *  (`varchar(15)`). En el navegador no se tiene: lo pone el servidor
-   *  (`entrada.ts`). Sin él, `qgenera` va pendiente — antes se llenaba con el
-   *  nombre del agente, texto libre de hasta 80 caracteres. */
+  /** Ya no decide `qgenera` (es JBARRIOS fijo); se conserva por compatibilidad. */
   usuarioDeSesion?: string | null;
   /** El texto de la técnica, como la nombra la plataforma. */
   tecnica: string;
@@ -73,9 +76,6 @@ export type EntradaDelAlta = {
   imagen: ImagenDelAlta | null;
   motivoSinImagen?: string;
 };
-
-const PENDIENTE_TEXTO_CATALOGO =
-  "viaja como el TEXTO exacto del catálogo del NT (Spu_SolLogObtieneTamañoLogo), que todavía no tenemos";
 
 /** El XML de la parte 2: `<Hilos><Hilo ClaveHilo=".." NumeroHilo="1" /></Hilos>`.
  *  `ClaveHilo` es el `cve_color` de `pvcatcolor`, NO la clave IRIS: el SP lo
@@ -113,21 +113,45 @@ function huella(texto: string): string {
   return h.toString(16).padStart(16, "0");
 }
 
-export const MOTIVO_QGENERA_SIN_SESION =
-  "qgenera es el usuario de la sesión (varchar(15)) y no hay usuario verificado: " +
-  "no se llena con el nombre del agente.";
+/** `qgenera` es SIEMPRE el usuario del ERP fijo del piloto: JBARRIOS (Diego,
+ *  2026-10-06, «qgenera = agente JBARRIOS»; hardcodes.ts USUARIO_DEL_ERP). Ya
+ *  no sale del usuario de la sesión. Cabe en varchar(15). */
+export function qgeneraDe(): Campo<string> {
+  return conValor(USUARIO_DEL_ERP.slice(0, LARGOS.qgenera));
+}
 
-/** `qgenera` con el usuario verificado de la sesión, o pendiente con su
- *  motivo. Nunca se corta a 15. */
-export function qgeneraDe(usuarioDeSesion: string | null | undefined): Campo<string> {
-  const id = (usuarioDeSesion ?? "").trim();
-  if (!id) return pendiente(MOTIVO_QGENERA_SIN_SESION);
-  if (id.length > LARGOS.qgenera)
-    return pendiente(
-      `El usuario de la sesión tiene ${id.length} caracteres y qgenera admite ${LARGOS.qgenera} ` +
-        "(varchar(15)); falta el usuario del NT que le corresponde. No se corta.",
-    );
-  return conValor(id);
+/** Celular y correo del alta, con la regla del ERP para la autorización del
+ *  diseño (contacto-del-alta.ts, AccionesLogotipos.cs:1906-1951). Un canal
+ *  capturado se valida como en el ERP; sin ninguno, los dos van pendientes:
+ *  el cliente no tendría por dónde autorizar. */
+function contactoDelAlta(
+  celularTexto: string,
+  correoTexto: string,
+): { celular: Campo<number>; correo: Campo<string> } {
+  const cel = celularTexto.replace(/\D/g, "");
+  const correo = correoTexto.trim();
+  if (!cel && !correo) {
+    const motivo =
+      "Sin celular ni correo del cliente: el NT los pide para que el cliente autorice el diseño (pvlogoautorizacion).";
+    return { celular: pendiente(motivo), correo: pendiente(motivo) };
+  }
+  const faltas = faltaDeContacto({
+    sms: cel !== "",
+    correoMarcado: correo !== "",
+    celular: cel,
+    correo,
+    enListaNegra: false,
+  }).filter((f) => f.bloquea);
+  const deCel = faltas.filter((f) => f.id.startsWith("celular") || f.id === "sin-celular");
+  const deCorreo = faltas.filter((f) => f.id.includes("correo"));
+  return {
+    celular: deCel.length
+      ? pendiente(deCel.map((f) => f.que).join(" "), cel)
+      : conValor(Number(cel) || 0),
+    correo: deCorreo.length
+      ? pendiente(deCorreo.map((f) => f.que).join(" "), correo)
+      : conValor(correo),
+  };
 }
 
 /** Centímetros como los guarda el ERP: truncados a un decimal, sin redondear
@@ -145,7 +169,6 @@ export function armarAltaDelLogotipo(e: EntradaDelAlta): AltaDeLogotipoNT {
   const medida = e.anchoCm != null && e.altoCm != null;
   const idTamano = medida ? derivarTamano(e.anchoCm!, e.altoCm!, e.tipo) : null;
   const tecnica = e.tecnica.trim();
-  const usuario = e.usuario.trim();
 
   /* La clave de tamaño: la que ya se resolvió, o la que resuelve el catálogo
    * cuando deja una sola candidata. Si deja varias, se pregunta: pendiente. */
@@ -189,29 +212,38 @@ export function armarAltaDelLogotipo(e: EntradaDelAlta): AltaDeLogotipoNT {
     claves,
   };
 
+  const textoTamano: string = (idTamano ? NOMBRE_TAMANO_ERP[idTamano] : "") ?? "";
+  const faltaBorimp = !tecnica
+    ? "Sin técnica no hay tipologo para pvcatborimp_codigo."
+    : !textoTamano
+      ? "Sin medida no hay tamaño para pvcatborimp_codigo."
+      : faltaDeCodigoDigit(tecnica, textoTamano);
+  const contacto = contactoDelAlta(e.celular ?? "", e.correo ?? "");
+
   const parametros: AltaDeLogotipoNT["parametros"] = {
     descripcion: conValor(e.descripcion.trim()),
     cve_cte: conValor(e.cliente.clave.trim()),
-    cve_sucursal: conValor(e.sucursal.trim()),
-    tipologo: pendiente(`La técnica ${PENDIENTE_TEXTO_CATALOGO}.`, tecnica || undefined),
-    tamano: pendiente(
-      `El tamaño ${PENDIENTE_TEXTO_CATALOGO}.`,
-      idTamano ? NOMBRE_TAMANO_ERP[idTamano] : undefined,
-    ),
-    agente: pendiente("Falta el catálogo de agentes por sucursal del NT.", usuario || undefined),
+    /* Se escribe en la cuenta PRUEBAS, nunca en la sucursal de la tablet
+     * (Diego, 2026-10-06, hardcodes.ts SUCURSAL_DEL_ENVIO). */
+    cve_sucursal: conValor(SUCURSAL_DEL_ENVIO),
+    /* codigo_digit lo saca el SP de pvcatborimp_codigo por (tipologo, tamano):
+     * el par tiene que existir con su texto exacto (codigo-digit.ts). */
+    tipologo: faltaBorimp ? pendiente(faltaBorimp, tecnica || undefined) : conValor(tecnica),
+    tamano: faltaBorimp ? pendiente(faltaBorimp, textoTamano || undefined) : conValor(textoTamano),
+    agente: conValor(AGENTE_FIJO),
     ancho: conValor(medida ? cmDelErp(e.anchoCm!) : ""),
     alto: conValor(medida ? cmDelErp(e.altoCm!) : ""),
     cve_tipotela: pendiente("Falta el catálogo de telas de muestra del NT."),
     art: pendiente("El par (art, clave) tiene que existir en el catálogo del NT, que no tenemos."),
     num_hilos: conValor(String(e.hilos.length)),
-    qgenera: qgeneraDe(e.usuarioDeSesion),
+    qgenera: qgeneraDe(),
     observacion: conValor((e.observacion ?? "").trim()),
     cvetamano,
     cve_logotipo: null,
     tieneImagen: conValor(e.imagen ? 1 : 0),
     tipo: conValor("N"),
-    celular: conValor(Number((e.celular ?? "").replace(/\D/g, "")) || 0),
-    correo: conValor((e.correo ?? "").trim()),
+    celular: contacto.celular,
+    correo: contacto.correo,
     opcionTamano: conValor(opcion ?? null),
     duplica: conValor(""),
     colorRibete:
@@ -227,11 +259,8 @@ export function armarAltaDelLogotipo(e: EntradaDelAlta): AltaDeLogotipoNT {
       xmlDePosiciones([]),
     ),
     /* `Usuario` del contorno es el que GENERA (`cve_usuario`, el mismo que
-     * `qgenera`), no el agente: `06-alta-y-uso-en-pedido.md:67`. El servidor
-     * lo vuelve a poner con el usuario de sesión (`entrada.ts`). */
-    xmlContorno: conValor(
-      xmlDeContorno(e.segmentos, "", e.aro ?? 0, (e.usuarioDeSesion ?? "").trim()),
-    ),
+     * `qgenera`): `06-alta-y-uso-en-pedido.md:67`. JBARRIOS fijo. */
+    xmlContorno: conValor(xmlDeContorno(e.segmentos, "", e.aro ?? 0, USUARIO_DEL_ERP)),
   };
 
   const reglasDelErp =
@@ -255,7 +284,7 @@ export function armarAltaDelLogotipo(e: EntradaDelAlta): AltaDeLogotipoNT {
     : pendiente(e.motivoSinImagen ?? "Todavía no se preparó el JPG de 350 px para el NT.");
 
   const formularioDeImagen: AltaDeLogotipoNT["formularioDeImagen"] = {
-    Sucursal: e.sucursal.trim(),
+    Sucursal: SUCURSAL_DEL_ENVIO,
     sucursalLogo: "",
     NombreLogo: null,
     logosOriginal: "",

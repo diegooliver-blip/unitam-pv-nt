@@ -3,7 +3,6 @@ import {
   armarAltaDelLogotipo,
   entradaDesdeEleccion,
   entradaDesdeResultado,
-  MOTIVO_QGENERA_SIN_SESION,
   qgeneraDe,
   xmlDeHilos,
   hilosSinCveColor,
@@ -565,14 +564,9 @@ comprobar(
 );
 
 console.log("\n— Lo pendiente nunca llega relleno —");
-const PENDIENTES = [
-  "tipologo",
-  "tamano",
-  "agente",
-  "cve_tipotela",
-  "art",
-  "xmlPosiciones",
-] as const;
+/* tipologo y tamano: con valor si el par existe en pvcatborimp_codigo, si no
+ * pendientes (codigo-digit.ts); agente es JBARRIOS fijo (Diego 2026-10-06). */
+const PENDIENTES = ["cve_tipotela", "art", "xmlPosiciones"] as const;
 for (const a of [desdeLogotipo, desdePedido, mostrador, conClave]) {
   for (const c of PENDIENTES) {
     const campo = a.parametros[c];
@@ -581,10 +575,7 @@ for (const a of [desdeLogotipo, desdePedido, mostrador, conClave]) {
     }
   }
 }
-comprobar(
-  "tipologo, tamano, agente, cve_tipotela, art y xmlPosiciones van pendientes y con motivo",
-  true,
-);
+comprobar("cve_tipotela, art y xmlPosiciones van pendientes y con motivo", true);
 comprobar(
   "cve_tipotela y art ni siquiera traen candidato: no hay de dónde leerlos",
   !("candidato" in desdeLogotipo.parametros.cve_tipotela) &&
@@ -669,7 +660,7 @@ comprobar(
 /** Un alta con los catálogos ya cargados y la sesión del NT: es la forma del
  *  día que existan. `qgenera` lo pone el servidor con el usuario verificado. */
 const completa = con((a) => {
-  a.parametros.qgenera = qgeneraDe("MRAMIREZ");
+  a.parametros.qgenera = qgeneraDe();
   a.parametros.tipologo = conValor("Bordado");
   a.parametros.tamano = conValor("Chico");
   a.parametros.agente = conValor("AG01");
@@ -677,6 +668,8 @@ const completa = con((a) => {
   a.parametros.art = conValor("ART01");
   a.parametros.cvetamano = conValor("LG014A");
   a.parametros.xmlPosiciones = conValor("<Partidas></Partidas>");
+  a.parametros.celular = conValor(8331234567);
+  a.parametros.correo = conValor("cliente@ejemplo.com");
   a.hilos.xml = conValor(xmlDeHilos(hilos));
 });
 comprobar(
@@ -839,30 +832,27 @@ console.log("\n— Lo que llega al servidor se parsea y lo declarado se recalcul
     ) === JSON.stringify(desdePedido.contexto.reglasDelErp),
   );
 
-  /* qgenera · usuario de la sesión, varchar(15). */
+  /* qgenera · JBARRIOS fijo (Diego, 2026-10-06), en el navegador y en el
+   * servidor, sin importar el usuario de la sesión ni el agente tecleado. */
   comprobar(
-    "el armador ya no llena qgenera con el nombre del agente: va pendiente con motivo",
-    esPendiente(desdePedido.parametros.qgenera) &&
-      desdePedido.parametros.qgenera.motivo === MOTIVO_QGENERA_SIN_SESION,
+    "qgenera es JBARRIOS en el armador",
+    !esPendiente(desdePedido.parametros.qgenera) &&
+      desdePedido.parametros.qgenera.valor === "JBARRIOS",
   );
   const conSesion = altaDelServidor(EntradaDeAlta.parse(plano), { usuarioId: "MRAMIREZ" });
   comprobar(
-    "con usuario verificado que cabe, el servidor lo pone en qgenera",
-    !esPendiente(conSesion.parametros.qgenera) && conSesion.parametros.qgenera.valor === "MRAMIREZ",
-  );
-  const uuid = altaDelServidor(EntradaDeAlta.parse(plano), {
-    usuarioId: "3f1c2b9a-0000-4000-8000-000000000000",
-  });
-  comprobar(
-    "un id de 36 caracteres no se corta a 15: va pendiente con motivo",
-    esPendiente(uuid.parametros.qgenera) && /No se corta/.test(uuid.parametros.qgenera.motivo),
+    "el servidor también pone JBARRIOS, no el usuario de la sesión",
+    !esPendiente(conSesion.parametros.qgenera) && conSesion.parametros.qgenera.valor === "JBARRIOS",
   );
   const agenteLargo = armarAltaDelLogotipo(
     entradaDesdeEleccion(eleccion, { ...ctx, tipo: 1, usuario: "A".repeat(80) }),
   );
   comprobar(
-    "un agente de 80 caracteres no llega a qgenera",
-    esPendiente(agenteLargo.parametros.qgenera),
+    "un agente de 80 caracteres no llega a qgenera ni a agente",
+    !esPendiente(agenteLargo.parametros.qgenera) &&
+      agenteLargo.parametros.qgenera.valor === "JBARRIOS" &&
+      !esPendiente(agenteLargo.parametros.agente) &&
+      agenteLargo.parametros.agente.valor === "JBARRIOS",
   );
 }
 

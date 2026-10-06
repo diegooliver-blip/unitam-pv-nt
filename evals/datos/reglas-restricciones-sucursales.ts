@@ -31,8 +31,8 @@ ok(
   "FORTLAUDER y CABOS 16 % (la lista a mano decía 8)",
 );
 ok(
-  tasaIvaDelErp("COATZA2") === null && tasaIvaDeSucursal("RENO2").inferida,
-  "sin TaxSchid → hueco declarado",
+  tasaIvaDelErp("COATZA2") === null && tasaIvaDeSucursal("RENO2").tasa === 0.16,
+  "sin TaxSchid → hueco en el ERP; se cobra 16 % fijo (Diego, 2026-10-06)",
 );
 ok(
   Object.keys(SUCURSALES_IVA_8).length === 11 && SUCURSALES_IVA_16.length === 98,

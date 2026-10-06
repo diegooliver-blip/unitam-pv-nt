@@ -1,5 +1,5 @@
 import { SUCURSALES } from "@/lib/datos-reales";
-import { calcularPedido, coincideConLoFirmado } from "./calcular";
+import { calculadoDelRegistro, calcularPedido, coincideConLoFirmado } from "./calcular";
 import {
   QUE_HACER,
   type ErrorLevantar,
@@ -153,31 +153,7 @@ export async function levantarCon(
     requestId: ctx.requestId,
     usuarioId: ctx.usuarioId,
     solicitud: sol,
-    calculado: {
-      montos: calc.montos,
-      /* `calc.partidas` conserva el orden de `sol.partidas` y de sus renglones
-       * (`partidasDelServidor` es un map), así que la posición aquí ES la de
-       * la solicitud. */
-      renglones: calc.partidas.flatMap((p, ip) =>
-        p.renglones.map((r, ir) => ({
-          partidaId: p.id,
-          partidaOrdinal: ip + 1,
-          renglonOrdinal: ir + 1,
-          modelo: p.modelo,
-          lista: p.lista,
-          sku: r.sku,
-          talla: r.talla,
-          cantidad: r.cantidad,
-          precioUnitario: r.precio,
-        })),
-      ),
-      pagos: calc.pagos.map((p) => ({
-        clave: p.clave,
-        importe: p.importe,
-        referencia: p.referencia,
-        autorizacion: p.autorizacion,
-      })),
-    },
+    calculado: calculadoDelRegistro(calc),
     avisos: calc.avisos,
   };
   const r = await repos.pedidos.guardar(

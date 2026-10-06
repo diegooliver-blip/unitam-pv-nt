@@ -537,8 +537,11 @@ export const SUCURSALES_FRONTERA = [
 /** IVA real: 16 % nacional, 8 % en region fronteriza (264 070 renglones del ERP). */
 export const IVA_NACIONAL = 0.16;
 export const IVA_FRONTERA = 0.08;
-export function ivaDeSucursal(clave: string): number {
-  return (SUCURSALES_FRONTERA as readonly string[]).includes(clave) ? IVA_FRONTERA : IVA_NACIONAL;
+/** Tasa que se COBRA: 16 % fijo en todas las sucursales (Diego, 2026-10-06,
+ *  hardcodes.ts IVA_FIJO). La lista de frontera queda como dato del ERP, ya no
+ *  decide el cobro. */
+export function ivaDeSucursal(_clave: string): number {
+  return IVA_NACIONAL;
 }
 
 export const ESTATUS = [

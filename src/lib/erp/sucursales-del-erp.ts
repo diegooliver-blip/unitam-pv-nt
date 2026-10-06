@@ -1,3 +1,5 @@
+import { IVA_FIJO } from "@/lib/erp/hardcodes";
+
 /* RESTRICCIONES POR SUCURSAL · leídas del ERP en vivo (2026-10-05).
  *
  * Fuente de cada constante: SELECT de solo lectura sobre `pvcatsucursal`,
@@ -58,12 +60,13 @@ export function tasaIvaDelErp(clave: string): number | null {
   return null;
 }
 
-/** Para el cálculo del servidor: la tasa del ERP; si el ERP no la tiene, 16 %
- *  (el esquema de 98 de 111 sucursales) y `inferida: true` para que la UI lo
- *  marque. Nunca 8 % por adivinanza. */
-export function tasaIvaDeSucursal(clave: string): { tasa: number; inferida: boolean } {
-  const t = tasaIvaDelErp(clave);
-  return t == null ? { tasa: 0.16, inferida: true } : { tasa: t, inferida: false };
+/** Para el cálculo y para lo que se manda al NT: 16 % FIJO en TODAS las
+ *  sucursales (Diego, 2026-10-06, hardcodes.ts IVA_FIJO). `tasaIvaDelErp`
+ *  sigue diciendo lo que tiene el ERP (8 % en 11 sucursales); ya no decide el
+ *  cobro. `inferida` es siempre false: la tasa es una orden, no una
+ *  adivinanza. */
+export function tasaIvaDeSucursal(_clave: string): { tasa: number; inferida: boolean } {
+  return { tasa: IVA_FIJO, inferida: false };
 }
 
 /* ── LISTAS DE PRECIOS POR SUCURSAL · spu_ListaPrecio_Lkp (definición viva) ──

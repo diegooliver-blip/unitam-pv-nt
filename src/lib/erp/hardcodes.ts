@@ -28,11 +28,27 @@ export const SUCURSALES_DEL_PILOTO: readonly string[] = ["NORTE", "PRUEBAS"];
 export const AGENTE_FIJO = "JBARRIOS";
 export const QUIEN_ATIENDE: readonly string[] = [AGENTE_FIJO];
 
-/** Usuario que OPERA y captura en el ERP: SIEMPRE el perfil de PRUEBAS. Orden
- *  de Diego (2026-10-06): «que todo se haga desde el perfil de PRUEBA». Va como
- *  `@pCve_Usuario` (spu_Pedidos_Ins_Upd) y `qgenera` (Spu_SolLogInsertaNvoLog)
- *  en el plan al NT (mapa-erp.md, R9). El agente sigue siendo AGENTE_FIJO. */
-export const USUARIO_DEL_ERP = "PRUEBAS";
+/** Usuario que CAPTURA en el ERP: JBARRIOS. Orden de Diego (2026-10-06,
+ *  «qgenera = agente JBARRIOS»): va como `@pCve_Usuario` (spu_Pedidos_Ins_Upd),
+ *  `qgenera` (Spu_SolLogInsertaNvoLog) y `Usuario` del xmlContorno. Antes era
+ *  el perfil PRUEBAS; PRUEBAS ahora es la SUCURSAL a la que se escribe
+ *  (SUCURSAL_DEL_ENVIO). */
+export const USUARIO_DEL_ERP = AGENTE_FIJO;
+
+/** Sucursal/cuenta a la que se ESCRIBE en el NT: PRUEBAS. Orden de Diego
+ *  (2026-10-06): «PRUEBAS es la cuenta donde estaremos viendo que realmente se
+ *  manda el OUTPUT de esta plataforma hacia el punto de venta». Va en TODO lo
+ *  que se manda: `cve_sucursal` del alta de logotipo y de sus hilos,
+ *  `Sucursal` del formulario de la imagen, `@pCve_Sucursal` del pedido
+ *  (partidas, pvPedKitLog, nombres, observaciones, digitalizaciones) y la
+ *  `Sucursal` del cobro. NUNCA la sucursal de la tablet. Las consultas
+ *  (existencias, precios) siguen en SUCURSAL_DE_CONSULTA. */
+export const SUCURSAL_DEL_ENVIO = "PRUEBAS";
+
+/** IVA: 16 % FIJO para todas las sucursales. Orden de Diego (2026-10-06),
+ *  aunque el ERP tiene 11 sucursales con esquema de 8 % (sucursales-del-erp.ts
+ *  SUCURSALES_IVA_8, que se conserva como lo que dice el ERP). */
+export const IVA_FIJO = 0.16;
 
 /** Nombre de la cadena de conexión del ERP en su `framework.config`. El valor
  *  real se arma con las variables `UNITAM_SQL_*` de `.env.local`; aquí solo el

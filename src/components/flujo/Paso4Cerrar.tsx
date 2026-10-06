@@ -321,6 +321,10 @@ export function Paso4Cerrar({
               jpg?.fallo ?? "El pedido no guarda el arte trabajado de este logotipo.",
             ...(notas.length ? { observacion: notas.join(" · ") } : {}),
             descripcion,
+            /* Contacto para que el cliente autorice el diseño: el armado lo
+             * valida con contacto-del-alta.ts (faltaDeContacto). */
+            celular: e.telefono,
+            correo: e.correo,
           }),
         );
       }),

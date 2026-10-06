@@ -71,8 +71,13 @@ console.log("\nLA TASA SALE DEL ERP (2026-10-05, a sabiendas)");
  * conocimiento/negocio/restricciones-sucursales.md. */
 comprobar("CABOS cobra 16 % (ERP: IVA16VENTAS)", tasaIvaDeSucursal("CABOS").tasa === IVA_NACIONAL);
 comprobar("FORTLAUDER cobra 16 % (ERP)", tasaIvaDeSucursal("FORTLAUDER").tasa === IVA_NACIONAL);
-comprobar("TIJUANA cobra 8 % (ERP)", tasaIvaDeSucursal("TIJUANA").tasa === IVA_FRONTERA);
-comprobar("TAPACHULA cobra 8 % (ERP)", tasaIvaDeSucursal("TAPACHULA").tasa === IVA_FRONTERA);
+/* Diego, 2026-10-06: 16 % FIJO para todas. El ERP sigue diciendo 8 % en
+ * TIJUANA y TAPACHULA (tasaIvaDelErp), pero ya no decide el cobro. */
+comprobar("TIJUANA cobra 16 % fijo (Diego)", tasaIvaDeSucursal("TIJUANA").tasa === IVA_NACIONAL);
+comprobar(
+  "TAPACHULA cobra 16 % fijo (Diego)",
+  tasaIvaDeSucursal("TAPACHULA").tasa === IVA_NACIONAL,
+);
 comprobar("EJERCITO cobra 16 % (ERP)", tasaIvaDeSucursal("EJERCITO").tasa === IVA_NACIONAL);
 comprobar("el piloto NORTE cobra 16 % (ERP)", tasaIvaDeSucursal("NORTE").tasa === IVA_NACIONAL);
 comprobar(
@@ -89,14 +94,14 @@ for (const s of ["CABOS", "TIJUANA", "EJERCITO"]) {
 }
 const sinEsquema = avisoDeTasa("COATZA2");
 comprobar(
-  "COATZA2 (sin esquema en el ERP) avisa y se marca dudosa",
-  sinEsquema.inferida && sinEsquema.dudosa && sinEsquema.aviso !== null,
+  "COATZA2 (sin esquema en el ERP) ya no avisa: 16 % es orden, no inferencia",
+  !sinEsquema.inferida && sinEsquema.aviso === null,
 );
 comprobar("y cobra 16 % mientras se confirma", sinEsquema.tasa === IVA_NACIONAL);
 
 console.log("\nUna sucursal desconocida cae en 16 %, que es el caso general");
 comprobar("clave inventada cobra 16 %", tasaIvaDeSucursal("NO-EXISTE-ESTA").tasa === IVA_NACIONAL);
-comprobar("y se avisa: no está en el ERP", avisoDeTasa("NO-EXISTE-ESTA").aviso !== null);
+comprobar("y no se avisa: 16 % fijo", avisoDeTasa("NO-EXISTE-ESTA").aviso === null);
 
 console.log(fallas === 0 ? "\nTodo en orden.\n" : `\n${fallas} falla(s).\n`);
 process.exit(fallas === 0 ? 0 : 1);

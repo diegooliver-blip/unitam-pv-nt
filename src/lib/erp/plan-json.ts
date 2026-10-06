@@ -1,23 +1,42 @@
-import type { PlanDeTransacciones, ValorDeParametro } from "@/lib/erp/transacciones-del-pedido";
+import type { AltaDeLogotipoNT, Campo } from "@/lib/alta-nt/contrato";
+import { armarAltaDelLogotipo, entradaDesdeEleccion } from "@/lib/alta-nt/armar";
+import { bordadosDeRenglon, type Encabezado, type Partida } from "@/lib/calculo";
+import type { TipoLogotipo } from "@/lib/logo-compilador";
+import { esMostrador } from "@/lib/sat";
+import { armarPedidoNT, type ClavesDeLogo } from "@/lib/erp/pedido-nt/armar";
+import type { PedidoNT } from "@/lib/erp/pedido-nt/contrato";
+import { SUCURSAL_DEL_ENVIO } from "@/lib/erp/hardcodes";
+import { solicitudSinFirma, type EstadoParaLevantar } from "@/lib/pedido-solicitud";
+import { calculadoDelRegistro, calcularPedido } from "@/server/pedidos/calcular";
+import type { RegistroDePedido } from "@/server/pedidos/repositorio";
 
-/* EL PLAN AL NT, EN JSON (Diego, 2026-10-06: «que siempre sea un JSON, ya que
- * así lo solicita el sistema NT»).
+/* EL PLAN AL NT, EN JSON · UN SOLO PLAN (Diego, 2026-10-06).
  *
- * Es lo que pinta «Simular envío al punto de venta» y lo que se copia. Lleva
- * TODAS las variables de cada SP, con su nombre tal cual y su valor tal cual
- * sale de `planDeTransacciones`: los PENDIENTE siguen siendo el texto
- * «PENDIENTE: <motivo>» (placeholder honesto, nunca un valor inventado) y los
- * renglones (pvPedKitLog, pagos) son arreglos de objetos. Lo interno del plan
- * —de dónde sale cada valor, evidencia— no viaja: no es parte de lo que recibe
- * el NT. */
+ * «Simular envío al punto de venta» pinta y copia esto. Antes había dos
+ * caminos: el envío real (`alta-nt/armar.ts` + `pedido-nt/armar.ts`) y un plan
+ * aparte (`transacciones-del-pedido.ts`) que decía otra cosa. Ahora el JSON se
+ * construye CON LOS MISMOS ARMADORES del envío:
+ *
+ *   altas    `armarAltaDelLogotipo` (las arma quien llama, igual que el cierre)
+ *   pedido   `solicitudSinFirma` → `calcularPedido` (la cuenta pura del
+ *            servidor) → `armarPedidoNT`
+ *
+ * Cada parámetro sale tal cual: un valor es su valor; un PENDIENTE es el texto
+ * «PENDIENTE: <motivo>», o `{ PENDIENTE, candidato }` cuando hay un candidato
+ * que NO se manda (placeholder honesto). `cve_logotipo` no aparece: es OUTPUT
+ * del SP, no entrada. Lo interno (contexto, idempotencia) no viaja. */
+
+export const PREFIJO_PENDIENTE = "PENDIENTE: ";
+
+export type ValorJson = string | number | null | { PENDIENTE: string; candidato: string };
 
 export type TransaccionJson = {
   orden: number;
-  transaccion: 1 | 2 | 3;
+  transaccion: 1 | 2;
   sp: string;
-  paso: string;
+  paso: "solicitud" | "hilos" | "pedido";
   logotipo?: string;
-  parametros: Record<string, ValorDeParametro>;
+  parametros: Record<string, ValorJson>;
 };
 
 export type PlanJson = {
@@ -27,23 +46,133 @@ export type PlanJson = {
   pendientes: string[];
 };
 
-export function planComoJson(plan: PlanDeTransacciones): PlanJson {
-  return {
-    simulacion: plan.simulacion,
-    sucursal: plan.sucursal,
-    transacciones: plan.pasos.map((p, i) => ({
-      orden: i + 1,
-      transaccion: p.transaccion,
-      sp: p.sp,
-      paso: p.paso,
-      ...(p.logotipo ? { logotipo: p.logotipo } : {}),
-      parametros: { ...p.parametros },
-    })),
-    pendientes: [...plan.pendientes],
+export type AltaDelPlan = { logotipo: string; alta: AltaDeLogotipoNT };
+
+export type EntradaDelPlan = {
+  estado: Omit<EstadoParaLevantar, "firma" | "evidencia" | "consentimiento">;
+  /** Las altas de los logotipos nuevos, armadas con `armarAltaDelLogotipo`. */
+  altas: readonly AltaDelPlan[];
+  /** Claves del NT que ya dieron las altas (en simulación, ninguna). */
+  claves?: ClavesDeLogo;
+};
+
+/** Las altas de los logotipos nuevos del pedido, con el MISMO armador del
+ *  cierre (`armarAltaDelLogotipo(entradaDesdeEleccion(…))`): un alta por arte.
+ *  El JPG de 350 px se arma con canvas al mandar; aquí va pendiente con motivo.
+ *  `tecnica` es `tecnicaDelCompilador` (vive en un componente). */
+export function altasDeLasPartidas(
+  enc: Encabezado,
+  partidas: readonly Partida[],
+  tecnica: (nombre: string) => TipoLogotipo,
+): AltaDelPlan[] {
+  const out: AltaDelPlan[] = [];
+  const vistos = new Set<string>();
+  for (const p of partidas)
+    for (const r of p.renglones)
+      for (const e of bordadosDeRenglon(r)) {
+        if (!e.arteDelCliente || e.modo !== "imagen") continue;
+        const llave = `${e.logoNombre}::${e.tamano}::${e.tipo}`;
+        if (vistos.has(llave)) continue;
+        vistos.add(llave);
+        out.push({
+          logotipo: (e.descripcion ?? "").trim() || `logotipo nuevo ${out.length + 1}`,
+          alta: armarAltaDelLogotipo(
+            entradaDesdeEleccion(e, {
+              cliente: {
+                clave: enc.clienteClave,
+                esMostrador: esMostrador(enc.rfc) || enc.tipoPersona === "mostrador",
+              },
+              sucursal: enc.sucursal,
+              usuario: enc.agente,
+              tipo: tecnica(e.tipo),
+              imagen: null,
+              motivoSinImagen: "El JPG de 350 px se arma en el cierre al mandar (canvas).",
+              descripcion: (e.descripcion ?? "").trim(),
+              celular: enc.telefono,
+              correo: enc.correo,
+            }),
+          ),
+        });
+      }
+  return out;
+}
+
+const LLAVE_SIMULADA = "00000000-0000-4000-8000-000000000000";
+
+function valorJson(c: Campo<unknown>): ValorJson {
+  if (c.pendiente === true)
+    return c.candidato !== undefined && c.candidato !== ""
+      ? { PENDIENTE: c.motivo, candidato: c.candidato }
+      : `${PREFIJO_PENDIENTE}${c.motivo}`;
+  const v = c.valor;
+  return typeof v === "string" || typeof v === "number" || v === null ? v : String(v);
+}
+
+/** El pedido como lo arma el envío real, desde el estado de la tablet. */
+export function pedidoDelPlan(e: EntradaDelPlan): PedidoNT {
+  const sol = solicitudSinFirma(e.estado, LLAVE_SIMULADA);
+  const calc = calcularPedido(sol);
+  const registro: RegistroDePedido = {
+    folio: "SIMULACION",
+    serie: "",
+    llaveIdempotencia: LLAVE_SIMULADA,
+    huellaSolicitud: "",
+    levantadoEn: "",
+    requestId: null,
+    usuarioId: null,
+    solicitud: sol,
+    calculado: calculadoDelRegistro(calc),
+    avisos: calc.avisos,
   };
+  return armarPedidoNT(registro, e.claves ?? {});
+}
+
+export function planDelEnvio(e: EntradaDelPlan): PlanJson {
+  const transacciones: TransaccionJson[] = [];
+  const pendientes: string[] = [];
+  const agregar = (
+    t: Omit<TransaccionJson, "orden" | "parametros">,
+    campos: Record<string, Campo<unknown>>,
+  ) => {
+    const parametros: Record<string, ValorJson> = {};
+    for (const [k, c] of Object.entries(campos)) {
+      parametros[k] = valorJson(c);
+      if (c.pendiente === true) pendientes.push(`${t.sp}.${k} — ${c.motivo}`);
+    }
+    transacciones.push({ orden: transacciones.length + 1, ...t, parametros });
+  };
+
+  /* TRAN 1 · por logotipo nuevo: el alta y sus hilos. */
+  for (const { logotipo, alta } of e.altas) {
+    const { cve_logotipo: _salida, ...entrada } = alta.parametros;
+    agregar(
+      { transaccion: 1, sp: "Spu_SolLogInsertaNvoLog", paso: "solicitud", logotipo },
+      entrada as Record<string, Campo<unknown>>,
+    );
+    agregar(
+      { transaccion: 1, sp: "Spu_SolLogInsertaHilos", paso: "hilos", logotipo },
+      {
+        cve_sucursal: alta.parametros.cve_sucursal,
+        xmlHilos: alta.hilos.xml,
+        imagen:
+          alta.imagen.pendiente === true
+            ? alta.imagen
+            : { valor: `JPG ${alta.imagen.valor.anchoPx}×${alta.imagen.valor.altoPx} (base64)` },
+      },
+    );
+  }
+
+  /* TRAN 2 · el pedido. */
+  const pedido = pedidoDelPlan(e);
+  agregar(
+    { transaccion: 2, sp: "spu_Pedidos_Ins_Upd", paso: "pedido" },
+    pedido.parametros as Record<string, Campo<unknown>>,
+  );
+
+  return { simulacion: true, sucursal: SUCURSAL_DEL_ENVIO, transacciones, pendientes };
 }
 
 /** El texto exacto que se muestra y se copia: JSON válido, sangría de 2. */
-export function textoJsonDelPlan(plan: PlanDeTransacciones): string {
-  return JSON.stringify(planComoJson(plan), null, 2);
+export function textoJsonDelPlan(plan: PlanJson): string {
+  return JSON.stringify(plan, null, 2);
 }

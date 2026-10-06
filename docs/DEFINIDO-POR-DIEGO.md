@@ -107,3 +107,26 @@ Formato: fecha · qué quedó definido · dónde vive (commit de referencia).
   (`paso3/GuiasDeLaPrenda.tsx`): línea central y línea de pecho con marcas cada 1 cm (largas
   cada 5 cm), sub-líneas punteadas cada 5 cm, navy de los tokens a baja opacidad; bajo los
   logos, sin toque, fuera del PDF y del arte al NT.
+
+## 2026-10-06 · Hacia el NT
+
+- **Existencias y precios se consultan en NORTE** (`SUCURSAL_DE_CONSULTA`). **Todo lo que se
+  ESCRIBE en el NT va a la cuenta PRUEBAS** (`SUCURSAL_DEL_ENVIO`, `hardcodes.ts`): «PRUEBAS es
+  la cuenta donde estaremos viendo que realmente se manda el OUTPUT de esta plataforma hacia el
+  punto de venta». `cve_sucursal` del alta y de sus hilos, `Sucursal` del formulario de la
+  imagen y `@pCve_Sucursal` del pedido (partidas, pvPedKitLog, nombres, observaciones,
+  digitalizaciones). Nunca la sucursal de la tablet.
+- **qgenera = agente JBARRIOS.** `@pCve_Usuario`, `qgenera` del alta, `Usuario` del xmlContorno
+  y `@pAgente`/`agente` son JBARRIOS (`USUARIO_DEL_ERP = AGENTE_FIJO`). Ya no salen del usuario
+  de la sesión ni del agente tecleado.
+- **facturado y monto_apartado: no se tocan.**
+- **codigo_digit lo calcula el SP** (`Spu_SolLogInsertaNvoLog`: `pvcatborimp_codigo` por
+  tipologotipo + tamano). Antes de mandar, el par (`@tipologo`, `@tamano` texto exacto) tiene
+  que existir en `datos-reales/derivados/pvcatborimp-codigo.json` (SELECT de solo lectura,
+  2026-10-06; `codigo-digit.ts`); si no, el alta sale PENDIENTE con motivo y no se manda.
+- **IVA 16 % fijo para todas las sucursales** (`IVA_FIJO`), en el cálculo y en lo que se manda.
+- **Un solo plan.** El JSON de «Simular envío al punto de venta» (`plan-json.ts`,
+  `planDelEnvio`) se arma con los mismos armadores del envío real (`armarAltaDelLogotipo`,
+  `solicitudSinFirma` → `calcularPedido` → `armarPedidoNT`). `transacciones-del-pedido.ts` se
+  retiró. Lo que el JSON muestra es lo que se manda; sin `nombre_cliente` ni `cve_logotipo`
+  (OUTPUT) como entrada.
