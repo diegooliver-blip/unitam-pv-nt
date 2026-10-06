@@ -31,7 +31,7 @@
           "titulo": "Varias imágenes desde el celular y «Personalizar todo»",
           "estado": "en-curso",
           "fecha": "2026-10-06",
-          "detalle": "Auditoría y plan por fases sin romper el flujo actual."
+          "detalle": "Auditoría lista (docs/AUDITORIA-VARIOS-LOGOTIPOS.md). F1-F2 en curso: cola en el servidor y varias imágenes desde el celular."
         },
         {
           "id": "logo-colores",
@@ -206,8 +206,10 @@
         {
           "id": "infra-panel",
           "titulo": "Panel interno local con conexiones en vivo",
-          "estado": "en-curso",
-          "fecha": "2026-10-06"
+          "estado": "hecho",
+          "fecha": "2026-10-06",
+          "commit": "d173cb4",
+          "detalle": "npm run panel → http://127.0.0.1:8090: conexiones en vivo, punto de venta PRUEBAS, tiempos y roadmap."
         },
         {
           "id": "infra-bloqueo",
@@ -231,6 +233,10 @@
   ],
   "bitacora": [
     {
+      "fecha": "2026-10-06T14:10:00-06:00",
+      "texto": "Panel interno local conectado a producción, SQL Server, bridge y la cuenta PRUEBAS del punto de venta; auditoría de varias imágenes desde el celular."
+    },
+    {
       "fecha": "2026-10-06T14:00:00-06:00",
       "texto": "Decisiones de Diego sobre el mapeo: escribir a PRUEBAS, qgenera JBARRIOS, IVA 16 %, textos bordados y entrega a domicilio."
     },
@@ -242,7 +248,10 @@
       "fecha": "2026-10-06T02:00:00-06:00",
       "texto": "«¿Así va tu pedido?»: edición por prenda, scroll de página y panel del total con TOTAL completo."
     },
-    { "fecha": "2026-10-06T00:30:00-06:00", "texto": "Quién atiende: siempre JBARRIOS." },
+    {
+      "fecha": "2026-10-06T00:30:00-06:00",
+      "texto": "Quién atiende: siempre JBARRIOS."
+    },
     {
       "fecha": "2026-10-06T00:05:00-06:00",
       "texto": "«Así se va a bordar» ya no le corta un pedazo al logotipo."
