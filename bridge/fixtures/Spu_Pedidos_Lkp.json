@@ -1,0 +1,9 @@
+{
+  "_aviso": "DATOS DE EJEMPLO del modo simulado: inventados para pruebas, NO son del ERP ni de personas reales. Columnas con los nombres del SP (docs/erp/mapa-erp.md R13).",
+  "recordsets": [
+    [
+      { "ID": "PB000000000000012", "Fecha": "2026-09-20T11:00:00.000Z", "Clave": "PRUEBA0001", "Cliente": "CLIENTE DE PRUEBA UNO", "Total": 1313.99, "Agente": "AGENTE01", "NombreAgente": "AGENTE DE EJEMPLO", "FechaFac": null, "UltimaFechaEnvio": null, "RFC": "XAXX010101000", "Origen": 0, "Recuperar": "N", "Complemento": null },
+      { "ID": "PB000000000000007", "Fecha": "2026-06-02T10:00:00.000Z", "Clave": "PRUEBA0001", "Cliente": "CLIENTE DE PRUEBA UNO", "Total": 980.0, "Agente": "AGENTE01", "NombreAgente": "AGENTE DE EJEMPLO", "FechaFac": null, "UltimaFechaEnvio": null, "RFC": "XAXX010101000", "Origen": 0, "Recuperar": "N", "Complemento": null }
+    ]
+  ]
+}

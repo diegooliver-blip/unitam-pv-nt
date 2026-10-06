@@ -49,6 +49,9 @@ import { adaptarTamanoLogo, adaptarPosicionAgregada } from "./adaptadores";
 import { PosicionAgregadaDelErp, LogotipoDelCliente } from "@/lib/erp/contrato-bridge";
 import { adaptarLogotipos } from "./adaptadores";
 import { Circuito, Metricas, ejecutorResiliente } from "./resiliencia";
+import { CompraAnterior, PedidoDelErp } from "@/lib/erp/contrato-bridge";
+import { USUARIO_DEL_ERP } from "@/lib/erp/hardcodes";
+import { adaptarListaDePedidos, adaptarPedido, adaptarSeries, resumirPedido } from "./historial";
 
 /* EL SERVICIO DEL BRIDGE (v41 · 7-A) · un manejador por endpoint.
  *
@@ -234,6 +237,20 @@ export function crearServicio(op: Opciones) {
    * (Unitam.Core/Pedidos/Models/EditorPedido.cs:660); 2 son los productos
    * «propuesta cliente» (:661) y cualquier otro valor cae en la rama con Tela y
    * sin PermiteMC (spu_Productos_Pedidos_Grd.sql:62-84). */
+  /** serie → sucursal (spu_pvCatSucursal_Usuario_Lkp), con TTL de catálogo. */
+  let series: { vence: number; m: Map<string, string> } | null = null;
+  const leerSeries = async (): Promise<Map<string, string>> => {
+    if (series && series.vence > Date.now()) return series.m;
+    const m = adaptarSeries(
+      tablaCon(
+        await ejecutor.ejecutar("spu_pvCatSucursal_Usuario_Lkp", { pCve_Usuario: USUARIO_DEL_ERP }),
+        "serie",
+      ),
+    );
+    series = { vence: Date.now() + TTL.catalogo, m };
+    return m;
+  };
+
   const leerFamilias = async () => {
     const rs = await ejecutor.ejecutar("spu_FamiliasDisponibles_Grd", {});
     return tablaCon(rs, "ITMCLSCD").map(adaptarFamilia);
@@ -595,6 +612,90 @@ export function crearServicio(op: Opciones) {
             }),
           ),
       );
+    },
+
+    /** v45 · Las últimas N compras del cliente (1-5). Spu_Pedidos_Lkp +
+     *  serie→sucursal + un spu_Pedidos_Sel por compra (≈0.7 s cada uno en
+     *  vivo). Datos personales: TTL de clientes, nunca en snapshot. */
+    pedidosDelCliente(claveCruda: string, q: Consulta): Promise<Salida> {
+      const clave = claveCruda.trim().toUpperCase();
+      if (!clave || clave.length > 15)
+        return Promise.resolve(malo(new ErrorDeParametro("Clave de cliente inválida")));
+      let cuantos: number;
+      try {
+        cuantos = Math.max(1, Math.min(5, entero(q, "n", 5)));
+      } catch (e) {
+        return Promise.resolve(malo(e as ErrorDeParametro));
+      }
+      return servir(
+        `cliente-pedidos-${clave}-${cuantos}`,
+        TTL.clientes,
+        false,
+        z.array(CompraAnterior),
+        async () => {
+          const lista = adaptarListaDePedidos(
+            tablaCon(
+              await ejecutor.ejecutar("Spu_Pedidos_Lkp", {
+                TextoBusqueda: null,
+                Cliente: clave,
+                Usuario: USUARIO_DEL_ERP,
+              }),
+              "ID",
+            ),
+          );
+          const series = await leerSeries();
+          const salida: z.input<typeof CompraAnterior>[] = [];
+          for (const p of lista) {
+            if (salida.length >= cuantos) break;
+            const sucursal = series.get(p.serie);
+            if (!sucursal) continue;
+            const det = adaptarPedido(
+              await ejecutor.ejecutar("spu_Pedidos_Sel", {
+                pCve_Sucursal: sucursal,
+                pSerie: p.serie,
+                pFolio: p.folio,
+              }),
+            );
+            if (det) salida.push(resumirPedido(det));
+          }
+          return salida;
+        },
+      );
+    },
+
+    /** v45 · El detalle de una compra para «Comprar otra vez». */
+    async pedido(serieCruda: string, folioCrudo: string): Promise<Salida> {
+      const serie = serieCruda.trim().toUpperCase();
+      const folio = folioCrudo.trim().toUpperCase();
+      if (serie.length !== 2 || !folio || folio.length > 15)
+        return malo(new ErrorDeParametro("Serie (2) y folio (≤ 15) inválidos"));
+      let noExiste = false;
+      const salida = await servir(
+        `pedido-${serie}${folio}`,
+        TTL.clientes,
+        false,
+        PedidoDelErp,
+        async () => {
+          const sucursal = (await leerSeries()).get(serie);
+          const det = sucursal
+            ? adaptarPedido(
+                await ejecutor.ejecutar("spu_Pedidos_Sel", {
+                  pCve_Sucursal: sucursal,
+                  pSerie: serie,
+                  pFolio: folio,
+                }),
+              )
+            : null;
+          if (!det) {
+            noExiste = true;
+            throw new Error("sin pedido");
+          }
+          return det;
+        },
+      );
+      if (noExiste)
+        return { status: 404, cuerpo: { error: `No hay pedido ${serie}${folio}` }, aviso: null };
+      return salida;
     },
 
     async reglasMangas(skuCrudo: string): Promise<Salida> {

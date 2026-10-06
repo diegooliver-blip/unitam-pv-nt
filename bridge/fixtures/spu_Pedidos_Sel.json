@@ -1,0 +1,25 @@
+{
+  "_aviso": "DATOS DE EJEMPLO del modo simulado: inventados para pruebas, NO son del ERP ni de personas reales. Columnas con los nombres del SP (docs/erp/mapa-erp.md R13). Un juego de result sets por pedido: el modo simulado elige por @pFolio. Sólo se llenan rs0-rs4 (encabezado, pvPedNombre, pvPedMod, pvPedNomMod, pvPedKitLog).",
+  "porFolio": {
+    "000000000000012": [
+      [{ "cve_sucursal": "PRUEBAS", "serie": "PB", "folio": "000000000000012", "status": "J", "Estatus": "ENVIADO A TIENDA", "cve_cte": "PRUEBA0001", "CUSTNAME": "CLIENTE DE PRUEBA UNO", "TXRGNNUM": "XAXX010101000", "ADDRESS1": "CALLE DE EJEMPLO", "total": 1313.99, "fechagen": "2026-09-20T11:00:00.000Z" }],
+      [{ "num_part": "0001", "nombre": "NOMBRE DE EJEMPLO", "depto": "", "cve_colorn": "05", "cve_letran": "14", "cve_colord": "", "cve_letrad": "", "texto3": "", "cve_colort3": "", "cve_letrat3": "" }],
+      [
+        { "num_part": "001", "clave": "CACSPMLB5502C", "descripcion": "CAMISA CASUAL ML PESCADOR BLANCO", "talla": "36", "cantidad": 2, "preciou": 531.9, "cve_lp": "MENUDEO", "clase": "PT_CAMISA  ", "Id_TipoPrenda": 19 },
+        { "num_part": "002", "clave": "DIGITALIZACIO", "descripcion": "DIGITALIZACION DE BORDADOS E IMPRESION", "talla": "N", "cantidad": 1, "preciou": 137.93, "cve_lp": "MENUDEO", "clase": "PT_CONCEPT ", "Id_TipoPrenda": null }
+      ],
+      [{ "num_part": "0001", "talla": "36", "cantidad": 1, "paquete": "N", "mc": "N", "kit": "001", "clave": "CACSPMLB5502C" }],
+      [
+        { "num_part": "001", "logo": "AC148", "cve_posic": "YZ", "clave": "CACSPMLB5502C", "cve_logotipo": "LG001A", "cve_linea": "08", "cve_sublinea": "01", "cantidad": 2, "DescripcionPosicion": "LOGOTIPO MANGA DERECHA", "DescripcionLogotipo": "LOGO DE EJEMPLO" },
+        { "num_part": "001", "logo": "BL405", "cve_posic": "ZZ", "clave": "CACSPMLB5502C", "cve_logotipo": "LG001A", "cve_linea": "99", "cve_sublinea": "99", "cantidad": 2, "DescripcionPosicion": "POSICION QUE YA NO EXISTE", "DescripcionLogotipo": "OTRO LOGO DE EJEMPLO" }
+      ]
+    ],
+    "000000000000007": [
+      [{ "cve_sucursal": "PRUEBAS", "serie": "PB", "folio": "000000000000007", "status": "J", "Estatus": "ENVIADO A TIENDA", "cve_cte": "PRUEBA0001", "total": 980.0, "fechagen": "2026-06-02T10:00:00.000Z" }],
+      [],
+      [{ "num_part": "001", "clave": "ZZDESCONTI01U", "descripcion": "MODELO DESCONTINUADO DE EJEMPLO", "talla": "M", "cantidad": 3, "preciou": 326.67, "cve_lp": "MENUDEO", "clase": "PT_PLAYERA ", "Id_TipoPrenda": null }],
+      [],
+      []
+    ]
+  }
+}

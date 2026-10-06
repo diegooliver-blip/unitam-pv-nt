@@ -179,3 +179,27 @@ Formato: fecha · qué quedó definido · dónde vive (commit de referencia).
 - **El cargo NO tiene SKU ni precio en el ERP** (no hay artículo de recodificación; el SP la
   deja `cobrar_digit=''` o `cobrado='S'`, `Spu_SolLogGeneraRecodificacionv2.sql:142-172`). Va
   PENDIENTE con `<MarcaDemo>` y no suma al total hasta que Diego defina SKU y monto.
+
+## 2026-10-06 · Historial de compras y Comprar otra vez
+
+- 2026-10-06 · **En «¿Qué prendas lleva …?» (`Paso2Prendas.tsx`), sólo con cliente
+  registrado y ERP conectado**, el bloque «Compras anteriores» (`ComprasAnteriores.tsx`)
+  enseña las últimas 5 compras (fecha, folio, piezas, total, miniaturas) con **un botón
+  «Comprar otra vez» por compra** que agrega TODO el pedido al carrito actual
+  (`agregarPartidas` en `pedido-erp.tsx`: respaldo para «Deshacer» y tira la firma). Sin ERP
+  el bloque no aparece; si el bridge no contesta dice «sin conexión». El resto de la
+  pantalla no cambia.
+- 2026-10-06 · **SP del NT** (lista blanca, pasan la guarda en vivo): `Spu_Pedidos_Lkp`
+  (buscador de Consulta pedido, `BuscadorPedidosRepository.cs:17-20`), `spu_Pedidos_Sel`
+  (abrir pedido; llama a `spu_PesoComplemento`) y `spu_pvCatSucursal_Usuario_Lkp` (serie →
+  sucursal). Usuario = `USUARIO_DEL_ERP`. Endpoints `/erp/cliente/:clave/pedidos?n=5` y
+  `/erp/pedido/:serie/:folio`; sin RFC, dirección ni correos, nunca en snapshot ni en la
+  tablet.
+- 2026-10-06 · **Reglas de la copia** (`src/lib/comprar-otra-vez.ts`, eval
+  `reglas-comprar-otra-vez`): modelo de 13 + talla contra el catálogo; **precio y lista de
+  hoy**; logotipo por `logo` (LN…), posición por línea+sublínea+posición, tamaño por
+  `cve_logotipo` en la matriz de variantes; textos al logotipo de nombre con letra y color
+  por renglón. Lo que no se puede (descontinuado, talla o posición que ya no existe, tamaño
+  fuera del catálogo, sin precio) queda como aviso por renglón. **Nunca `generado`**: el
+  cliente vuelve a generar y a firmar (6 toques intocables). Los servicios (digitalización,
+  flete) no se copian: el pedido de hoy los vuelve a calcular.

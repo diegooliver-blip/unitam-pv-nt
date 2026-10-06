@@ -13,9 +13,11 @@ import { validarValores, type Ejecutor, type SpPermitido, type Valores } from ".
 
 const DIR = fileURLToPath(new URL("./fixtures/", import.meta.url));
 
+function crudo(sp: string): { recordsets?: Fila[][]; porFolio?: Record<string, Fila[][]> } {
+  return JSON.parse(readFileSync(`${DIR}${sp}.json`, "utf8"));
+}
 function leer(sp: string): Fila[][] {
-  const json = JSON.parse(readFileSync(`${DIR}${sp}.json`, "utf8")) as { recordsets: Fila[][] };
-  return json.recordsets;
+  return crudo(sp).recordsets ?? [];
 }
 
 export class EjecutorSimulado implements Ejecutor {
@@ -25,7 +27,15 @@ export class EjecutorSimulado implements Ejecutor {
 
   async ejecutar(sp: SpPermitido, valores: Valores): Promise<Fila[][]> {
     validarValores(sp, valores);
+    if (sp === "spu_Pedidos_Sel") {
+      // Un juego de result sets por folio (fixture `porFolio`).
+      return crudo(sp).porFolio?.[String(valores["pFolio"])] ?? [[]];
+    }
     const rs = leer(sp);
+    if (sp === "Spu_Pedidos_Lkp") {
+      const c = String(valores["Cliente"]).toUpperCase();
+      return [(rs[0] ?? []).filter((f) => String(f["Clave"]).toUpperCase() === c)];
+    }
     // Imita el filtro de cada SP para que las pruebas busquen de verdad.
     if (sp === "spu_pvuClientes_Lkp") {
       const q = String(valores["pTextoBusqueda"]).toUpperCase();

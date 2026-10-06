@@ -1,0 +1,8 @@
+{
+  "_aviso": "DATOS DE EJEMPLO del modo simulado: inventados para pruebas, NO son del ERP. Columnas con los nombres del SP (docs/erp/mapa-erp.md R13).",
+  "recordsets": [
+    [
+      { "cve_sucursal": "PRUEBAS", "sucursal": "PRUEBAS", "correo": "", "serie": "PB", "almacen": "PRUEBAS", "telefono1": "", "telefono2": "", "Dir1": "", "Dir2": "", "Horario": "", "BusqCtdVta": 0, "VerCotPedxAge": 0, "c_estado": "TAM" }
+    ]
+  ]
+}

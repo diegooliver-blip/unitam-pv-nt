@@ -376,6 +376,81 @@ export const PosicionAgregadaDelErp = z.object({
 });
 export type PosicionAgregadaDelErp = z.infer<typeof PosicionAgregadaDelErp>;
 
+/* v45 · HISTORIAL DE COMPRAS (2026-10-06, «Comprar otra vez»).
+ * Lista: Spu_Pedidos_Lkp (@Cliente) + la serie→sucursal de
+ * spu_pvCatSucursal_Usuario_Lkp + un resumen de spu_Pedidos_Sel por pedido.
+ * Detalle: spu_Pedidos_Sel, result sets 1 (pvPedNombre), 2 (pvPedMod),
+ * 3 (pvPedNomMod) y 4 (pvPedKitLog). Sin RFC, sin dirección, sin correos: el
+ * bridge sólo copia las columnas de aquí. Nunca se copia a la tablet. */
+export const CompraAnterior = z.object({
+  serie: z.string(),
+  folio: z.string(),
+  sucursal: z.string(),
+  /** `fechagen` (ISO). */
+  fecha: z.string(),
+  total: z.number(),
+  /** `pvPedidos.status` y su descripción (`Pvcatestatus`). */
+  status: z.string(),
+  estatus: z.string(),
+  /** Piezas de prenda (clases PT_ menos CONCEPT); los servicios no cuentan. */
+  piezas: z.number().int(),
+  /** Modelos de 13 de las prendas, en orden, para las miniaturas. */
+  modelos: z.array(z.string()),
+});
+export type CompraAnterior = z.infer<typeof CompraAnterior>;
+
+export const LogoDePartidaDelErp = z.object({
+  /** `pvPedKitLog.logo` (LN…): la clave del logotipo en `pvCatLogotipos`. */
+  logo: z.string(),
+  descripcion: z.string(),
+  /** `cve_posic` + `cve_linea` + `cve_sublinea`: la posición del ERP. */
+  posicion: z.string(),
+  linea: z.string(),
+  sublinea: z.string(),
+  descripcionPosicion: z.string(),
+  /** `cve_logotipo` (LG001A…): la clave de tamaño y precio. */
+  claveTamano: z.string(),
+  cantidad: z.number(),
+  /** `ValidarNombres`: el logotipo es de nombre (PVCATBORIMP NOMBRE_DEPTO='S');
+   *  ahí van los textos de pvPedNombre. */
+  conNombre: z.boolean().default(false),
+});
+export type LogoDePartidaDelErp = z.infer<typeof LogoDePartidaDelErp>;
+
+export const TextoDePartidaDelErp = z.object({
+  /** Renglones de pvPedNombre: nombre, depto y texto3, con letra y color. */
+  renglones: z.array(z.object({ texto: z.string(), letra: z.string(), color: z.string() })),
+});
+
+export const PartidaDelPedidoErp = z.object({
+  numPart: z.string(),
+  /** `pvPedMod.clave`: modelo de 13 (o el servicio, p. ej. DIGITALIZACIO). */
+  clave: z.string(),
+  descripcion: z.string(),
+  talla: z.string(),
+  cantidad: z.number(),
+  /** `cve_lp`: la lista con que se cobró ENTONCES (sólo informativa). */
+  lista: z.string(),
+  /** `clase` (ITMCLSCD) recortada. */
+  clase: z.string(),
+  logos: z.array(LogoDePartidaDelErp),
+  textos: z.array(TextoDePartidaDelErp),
+});
+export type PartidaDelPedidoErp = z.infer<typeof PartidaDelPedidoErp>;
+
+export const PedidoDelErp = z.object({
+  serie: z.string(),
+  folio: z.string(),
+  sucursal: z.string(),
+  fecha: z.string(),
+  total: z.number(),
+  status: z.string(),
+  estatus: z.string(),
+  partidas: z.array(PartidaDelPedidoErp),
+});
+export type PedidoDelErp = z.infer<typeof PedidoDelErp>;
+
+
 /** La envoltura de toda respuesta: los datos y de dónde salieron. */
 export function respuesta<T extends z.ZodTypeAny>(datos: T) {
   return z.object({

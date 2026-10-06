@@ -14,7 +14,8 @@ import { EjecutorSql } from "./sql";
  *
  * Solo GET. Rutas: /erp/health, /erp/clientes?q=, /erp/cliente/:clave, /erp/sucursales,
  * /erp/productos, /erp/familias, /erp/articulo/:sku, /erp/reglas/mangas?sku=, /erp/tipos-prenda,
- * /erp/tipo-prenda/:sku, /erp/vistas?clase=&idTipoPrenda=…, /erp/posiciones?vista=….
+ * /erp/tipo-prenda/:sku, /erp/vistas?clase=&idTipoPrenda=…, /erp/posiciones?vista=…,
+ * /erp/cliente/:clave/pedidos?n=5, /erp/pedido/:serie/:folio (v45, historial).
  * CORS solo para los orígenes de ERP_BRIDGE_ORIGENES (coma separada); preflight de
  * otro origen → 403. gzip si el cliente lo acepta. 429 si una IP pasa de
  * 240 GET/min. `?fresco=1` en articulo, productos y cliente salta la caché.
@@ -29,7 +30,9 @@ export function rutaParaLog(ruta: string): string {
   return ruta
     .replace(/^\/erp\/articulo\/.+$/, "/erp/articulo/:sku")
     .replace(/^\/erp\/tipo-prenda\/.+$/, "/erp/tipo-prenda/:sku")
-    .replace(/^\/erp\/cliente\/.+$/, "/erp/cliente/:clave");
+    .replace(/^\/erp\/cliente\/[^/]+\/pedidos$/, "/erp/cliente/:clave/pedidos")
+    .replace(/^\/erp\/cliente\/[^/]+$/, "/erp/cliente/:clave")
+    .replace(/^\/erp\/pedido\/.+$/, "/erp/pedido/:serie/:folio");
 }
 
 export function crearServidor(
@@ -127,7 +130,18 @@ export function crearServidor(
           url.searchParams.get("q") ?? "",
           url.searchParams.get("clave") ?? undefined,
         );
-      else if (ruta.startsWith("/erp/cliente/"))
+      else if (/^\/erp\/cliente\/[^/]+\/pedidos$/.test(ruta))
+        salida = await servicio.pedidosDelCliente(
+          decodeURIComponent(ruta.slice("/erp/cliente/".length, -"/pedidos".length)),
+          Object.fromEntries(url.searchParams),
+        );
+      else if (/^\/erp\/pedido\/[^/]+\/[^/]+$/.test(ruta)) {
+        const [, , , serie, folio] = ruta.split("/");
+        salida = await servicio.pedido(
+          decodeURIComponent(serie ?? ""),
+          decodeURIComponent(folio ?? ""),
+        );
+      } else if (ruta.startsWith("/erp/cliente/"))
         salida = await servicio.cliente(
           decodeURIComponent(ruta.slice("/erp/cliente/".length)),
           fresco,

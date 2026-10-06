@@ -27,6 +27,7 @@ import { estadoDeCantidad, SIN_VERIFICAR } from "@/lib/existencia";
 import { avisoMultiplicador, leerConsulta } from "@/lib/busqueda-rapida";
 import { useContador, useSalida, volarAlCarrito } from "@/lib/motion";
 import "./prendas-tela.css";
+import { ComprasAnteriores } from "./ComprasAnteriores";
 import {
   useAgotadosDelErp,
   useArticuloDelErpActualizable,
@@ -238,6 +239,8 @@ export function Paso2Prendas({
       <h2 className="prendas-pregunta">
         ¿Qué prendas lleva {encabezado.cliente.trim() || "el cliente"}?
       </h2>
+      {/* 2026-10-06 · Historial de compras + «Comprar otra vez» (DEFINIDO-POR-DIEGO). */}
+      <ComprasAnteriores />
 
       <div className="mt-4">
         <label className="prendas-buscador">
