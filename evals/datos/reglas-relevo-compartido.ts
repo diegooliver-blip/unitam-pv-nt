@@ -235,6 +235,37 @@ comprobar(
   /gte\("creado_en", corteDelTtl\(\)\)/.test(sinComentarios),
 );
 
+console.log("\nEn produccion el almacen compartido es un Blob privado de Vercel");
+comprobar(
+  "orden: Supabase, luego Blob, luego Map",
+  /if \(!cliente\) return guardarSinSupabase/.test(sinComentarios) &&
+    /if \(hayBlob\(\)\)/.test(sinComentarios),
+);
+comprobar(
+  "privado, un objeto por sesion, sobrescribe y sin sufijo",
+  /access: "private"/.test(sinComentarios) &&
+    /addRandomSuffix: false/.test(sinComentarios) &&
+    /allowOverwrite: true/.test(sinComentarios),
+);
+comprobar(
+  "la ruta del Blob solo se arma con una sesion valida",
+  /function rutaEnBlob[\s\S]*?sesionValida\(sesion\)/.test(sinComentarios),
+);
+comprobar(
+  "el SDK se importa DENTRO del handler, no arriba",
+  /await import\("@vercel\/blob"\)/.test(sinComentarios) &&
+    !/^import .*@vercel\/blob/m.test(sinComentarios),
+);
+comprobar(
+  "recoger lee y BORRA, y lo vencido no se entrega",
+  /function recogerDeBlob[\s\S]*?await del\(r\.blob\.url\)[\s\S]*?TTL_MS/.test(sinComentarios),
+);
+comprobar(
+  "el motivo va al log del servidor, no a la respuesta",
+  /console\.warn\(`\[relevo\] \$\{estado\.motivo\}`\)/.test(sinComentarios) &&
+    /motivo: null/.test(sinComentarios),
+);
+
 console.log("\nNinguna respuesta del servidor se calla en que almacen uso");
 for (const fn of ["publicarLogo", "consultarLogo", "estadoDelRelevo"]) {
   comprobar(`${fn} existe`, new RegExp(`export const ${fn} = createServerFn`).test(sinComentarios));
@@ -327,9 +358,17 @@ comprobar(
   /No es tu celular ni tu imagen/.test(celular),
 );
 comprobar(
-  "y una subida sin almacen compartido no se festeja en silencio",
-  /data-testid="relevo-no-compartido"/.test(celular),
+  "y no le habla al cliente de Supabase ni del almacen (DEFINIDO-POR-DIEGO 2026-10-05)",
+  !/relevo-no-compartido|almacen\.motivo|SUPABASE/.test(celular),
 );
+{
+  const tablet = readFileSync("src/components/erp/bordado/LlegaDelCelular.tsx", "utf8");
+  const estudio = readFileSync("src/routes/logotipo.tsx", "utf8");
+  comprobar(
+    "la tablet tampoco ensena el motivo del almacen",
+    !/almacen\.motivo/.test(tablet) && !/almacen\.motivo/.test(estudio),
+  );
+}
 
 console.log("\nDel celular a la pantalla en 5 s o menos");
 /* El cuello medido era el celular: un PNG de 12 MP para tirarlo, re-codificado

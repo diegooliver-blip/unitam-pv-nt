@@ -26,12 +26,13 @@ import { FORMATOS_QUE_VIAJAN } from "./formato-para-el-erp";
  * para siempre. No era la red, ni los permisos, ni el formato: era que el
  * almacén no se compartía.
  *
- * Ahora el almacén es la tabla `relevo_logo` (ver la migración en
- * `supabase/migrations/`), que las dos instancias sí comparten. El `Map` sigue
- * existiendo como respaldo para cuando no hay Supabase configurado —que es el
- * caso normal en una máquina de desarrollo—, PERO NUNCA EN SILENCIO: cada
- * respuesta de estas funciones lleva `almacen`, y quien la recibe lo dice en
- * pantalla. Un relevo que no puede funcionar no se comporta como si pudiera.
+ * Ahora el almacén compartido es, en este orden: la tabla `relevo_logo` (ver
+ * la migración en `supabase/migrations/`) si hay clave de servicio; un Blob
+ * store privado de Vercel si hay BLOB_READ_WRITE_TOKEN (el caso de
+ * producción); y el `Map` como respaldo de desarrollo. Cada respuesta lleva
+ * `almacen.compartido`; el MOTIVO de no serlo va sólo al log del servidor
+ * (`console.warn("[relevo] …")`), nunca a la pantalla del cliente ni de la
+ * colaboradora (`docs/DEFINIDO-POR-DIEGO.md`, 2026-10-05).
  *
  * El contrato no cambió en nada: misma sesión, mismo TTL, mismo tope, misma
  * lista de formatos, y volver a subir desde el mismo celular sigue
@@ -104,9 +105,16 @@ const COMPARTIDO: EstadoDelAlmacen = { compartido: true, motivo: null };
 const SIN_ENTORNO: EstadoDelAlmacen = {
   compartido: false,
   motivo:
-    "El servidor no tiene Supabase configurado (faltan SUPABASE_URL y SUPABASE_SERVICE_ROLE_KEY), " +
+    "El servidor no tiene almacén compartido (ni SUPABASE_SERVICE_ROLE_KEY ni BLOB_READ_WRITE_TOKEN), " +
     "así que el arte se queda en la memoria de esta instancia y solo lo ve quien corra en ella.",
 };
+
+const sinBlob = (detalle: string): EstadoDelAlmacen => ({
+  compartido: false,
+  motivo:
+    `Vercel Blob está configurado pero no contestó (${detalle}). ` +
+    "Mientras tanto el arte se queda en la memoria de esta instancia.",
+});
 
 const sinTabla = (detalle: string): EstadoDelAlmacen => ({
   compartido: false,
@@ -195,11 +203,7 @@ const corteDelTtl = () => new Date(Date.now() - TTL_MS).toISOString();
 /** Deja el arte donde la otra instancia pueda encontrarlo. */
 async function guardar(sesion: string, g: Guardado): Promise<EstadoDelAlmacen> {
   const cliente = await abrirCliente();
-  if (!cliente) {
-    limpiar();
-    almacen.set(sesion, g);
-    return SIN_ENTORNO;
-  }
+  if (!cliente) return guardarSinSupabase(sesion, g);
   try {
     const { error } = await cliente.from(TABLA).upsert(
       {
@@ -229,12 +233,7 @@ async function recoger(
   sesion: string,
 ): Promise<{ guardado: Guardado | null; estado: EstadoDelAlmacen }> {
   const cliente = await abrirCliente();
-  if (!cliente) {
-    limpiar();
-    const g = almacen.get(sesion) ?? null;
-    if (g) almacen.delete(sesion);
-    return { guardado: g, estado: SIN_ENTORNO };
-  }
+  if (!cliente) return recogerSinSupabase(sesion);
   try {
     const { data, error } = await cliente
       .from(TABLA)
@@ -268,13 +267,125 @@ async function recoger(
   }
 }
 
+/* ═══════════════════════════════════════════════════════════════════════════
+ * EL ALMACÉN COMPARTIDO SOBRE VERCEL BLOB
+ * ═══════════════════════════════════════════════════════════════════════════
+ *
+ * En producción no hay SUPABASE_SERVICE_ROLE_KEY, pero sí un Blob store
+ * PRIVADO («unitam-relevo-logo») conectado al proyecto, que deja
+ * BLOB_READ_WRITE_TOKEN en el entorno. Orden: Supabase si hay clave de
+ * servicio → Blob si hay token → `Map` de proceso.
+ *
+ * Un objeto por sesión, `relevo/<sesion>.json`, con el mismo `Guardado`
+ * (dataUrl, nombre, hora). La sesión ya pasó `sesionValida` (ver
+ * `PATRON_SESION`), así que no se puede pedir un pathname arbitrario; aun así
+ * se vuelve a comprobar aquí. Volver a subir SOBRESCRIBE (`allowOverwrite`),
+ * recoger es leer Y BORRAR, y lo vencido no se entrega aunque el barrido no
+ * haya pasado: se mira la hora guardada.
+ *
+ * `@vercel/blob` se importa DENTRO de la función por la misma razón que el
+ * cliente de Supabase: este archivo viaja al navegador y el SDK no. */
+
+const PREFIJO_BLOB = "relevo/";
+
+function hayBlob(): boolean {
+  return typeof process !== "undefined" && Boolean(process.env?.["BLOB_READ_WRITE_TOKEN"]?.trim());
+}
+
+function rutaEnBlob(sesion: string): string {
+  if (!sesionValida(sesion)) throw new Error("sesión inválida para el almacén");
+  return `${PREFIJO_BLOB}${sesion}.json`;
+}
+
+async function guardarEnBlob(sesion: string, g: Guardado): Promise<void> {
+  const { put, list, del } = await import("@vercel/blob");
+  await put(rutaEnBlob(sesion), JSON.stringify(g), {
+    access: "private",
+    addRandomSuffix: false,
+    allowOverwrite: true,
+    contentType: "application/json",
+    cacheControlMaxAge: 60,
+  });
+  /* Barrido de lo vencido, en la publicación (no en el sondeo) y sin que su
+   * falla tumbe la subida: lo vencido igual no se entrega. */
+  try {
+    const corte = Date.now() - TTL_MS;
+    const { blobs } = await list({ prefix: PREFIJO_BLOB, limit: 100 });
+    const vencidos = blobs.filter((b) => b.uploadedAt.getTime() < corte).map((b) => b.url);
+    if (vencidos.length) await del(vencidos);
+  } catch (e) {
+    console.warn("[relevo] no se pudo barrer lo vencido en Blob:", e);
+  }
+}
+
+async function recogerDeBlob(sesion: string): Promise<Guardado | null> {
+  const { get, del } = await import("@vercel/blob");
+  const r = await get(rutaEnBlob(sesion), { access: "private", useCache: false });
+  if (!r || r.statusCode !== 200) return null;
+  const g = JSON.parse(await new Response(r.stream).text()) as Guardado;
+  /* Un solo uso: se borra al recoger. Si el borrado falla se entrega igual
+   * (la tablet no tiene la culpa) y lo barre el TTL. */
+  try {
+    await del(r.blob.url);
+  } catch (e) {
+    console.warn("[relevo] no se pudo borrar de Blob tras recoger:", e);
+  }
+  if (typeof g?.dataUrl !== "string" || Date.now() - g.en > TTL_MS) return null;
+  return g;
+}
+
+/** Sin Supabase: Blob si hay token, y si no —o si Blob falla— el `Map`. */
+async function guardarSinSupabase(sesion: string, g: Guardado): Promise<EstadoDelAlmacen> {
+  if (hayBlob()) {
+    try {
+      await guardarEnBlob(sesion, g);
+      return COMPARTIDO;
+    } catch (e) {
+      limpiar();
+      almacen.set(sesion, g);
+      return sinBlob(e instanceof Error ? e.message : "error desconocido");
+    }
+  }
+  limpiar();
+  almacen.set(sesion, g);
+  return SIN_ENTORNO;
+}
+
+async function recogerSinSupabase(
+  sesion: string,
+): Promise<{ guardado: Guardado | null; estado: EstadoDelAlmacen }> {
+  if (hayBlob()) {
+    try {
+      return { guardado: await recogerDeBlob(sesion), estado: COMPARTIDO };
+    } catch (e) {
+      limpiar();
+      const g = almacen.get(sesion) ?? null;
+      if (g) almacen.delete(sesion);
+      return { guardado: g, estado: sinBlob(e instanceof Error ? e.message : "error desconocido") };
+    }
+  }
+  limpiar();
+  const g = almacen.get(sesion) ?? null;
+  if (g) almacen.delete(sesion);
+  return { guardado: g, estado: SIN_ENTORNO };
+}
+
+/** LO QUE SE LE DICE A LA PANTALLA. Los motivos del almacén son asunto de
+ *  quien opera el servidor, no de la colaboradora ni del cliente (decisión de
+ *  Diego, 2026-10-05, `docs/DEFINIDO-POR-DIEGO.md`): el porqué va al log del
+ *  servidor y a la respuesta solo viaja si es compartido. */
+function paraLaPantalla(estado: EstadoDelAlmacen): EstadoDelAlmacen {
+  if (estado.motivo) console.warn(`[relevo] ${estado.motivo}`);
+  return { compartido: estado.compartido, motivo: null };
+}
+
 /** Si el relevo puede funcionar entre dos aparatos, sin escribir nada.
  *
  *  Se pregunta ANTES de que el cliente elija su foto: enterarse de que no hay
  *  dónde dejarla después de subirla es enterarse tarde. */
 async function revisarAlmacen(): Promise<EstadoDelAlmacen> {
   const cliente = await abrirCliente();
-  if (!cliente) return SIN_ENTORNO;
+  if (!cliente) return hayBlob() ? COMPARTIDO : SIN_ENTORNO;
   try {
     const { error } = await cliente
       .from(TABLA)
@@ -333,15 +444,21 @@ export const publicarLogo = createServerFn({ method: "POST" })
   .inputValidator(validarCon(EntradaDePublicar))
   .handler(async ({ data }): Promise<ResultadoDePublicar> => {
     if (!sesionValida(data.sesion)) {
-      return { ok: false, error: "Sesión inválida.", almacen: await revisarAlmacen() };
+      return {
+        ok: false,
+        error: "Sesión inválida.",
+        almacen: paraLaPantalla(await revisarAlmacen()),
+      };
     }
     const error = validar(data.dataUrl);
-    if (error) return { ok: false, error, almacen: await revisarAlmacen() };
-    const estado = await guardar(data.sesion, {
-      dataUrl: data.dataUrl,
-      nombre: (data.nombre || "arte-del-cliente").slice(0, 80),
-      en: Date.now(),
-    });
+    if (error) return { ok: false, error, almacen: paraLaPantalla(await revisarAlmacen()) };
+    const estado = paraLaPantalla(
+      await guardar(data.sesion, {
+        dataUrl: data.dataUrl,
+        nombre: (data.nombre || "arte-del-cliente").slice(0, 80),
+        en: Date.now(),
+      }),
+    );
     return { ok: true, error: null, almacen: estado };
   });
 
@@ -352,7 +469,9 @@ export const consultarLogo = createServerFn({ method: "GET" })
     if (!sesionValida(data.sesion)) {
       throw new ErrorDePlataforma("ENTRADA_INVALIDA", "Sesión inválida.");
     }
-    const { guardado, estado } = await recoger(data.sesion);
+    const recogido = await recoger(data.sesion);
+    const guardado = recogido.guardado;
+    const estado = paraLaPantalla(recogido.estado);
     if (!guardado) return { listo: false as const, almacen: estado };
     return {
       listo: true as const,
@@ -375,7 +494,7 @@ export const consultarLogo = createServerFn({ method: "GET" })
  *  culpa a la imagen del cliente, que es lo que hacía antes. */
 export const estadoDelRelevo = createServerFn({ method: "GET" })
   .middleware([contextoDePlataforma])
-  .handler(async (): Promise<EstadoDelAlmacen> => await revisarAlmacen());
+  .handler(async (): Promise<EstadoDelAlmacen> => paraLaPantalla(await revisarAlmacen()));
 
 /* La forma del id de sesión, cómo se genera uno, y a dónde manda el código que
  * lo lleva, viven en `destino-de-subida.ts`: es aritmética sobre texto, y

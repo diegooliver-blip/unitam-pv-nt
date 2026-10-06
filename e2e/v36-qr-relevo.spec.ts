@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 /* EL RELEVO DEL LOGOTIPO · lo que sí se puede comprobar en una sola máquina.
  *
  * Aquí se prueba lo que un navegador de verdad puede demostrar: que la subida
- * funciona, que valida, y —sobre todo— QUE CUANDO NO PUEDE FUNCIONAR LO DICE.
+ * funciona, que valida, y que no le habla al cliente de la configuración.
  * Lo que NO se puede probar aquí es el defecto que motivó todo esto, y conviene
  * decirlo en voz alta: el fallo aparece cuando el celular y la tablet hablan
  * con instancias distintas del servidor, y en esta prueba hay una sola. Una
@@ -18,37 +18,26 @@ import { expect, test } from "@playwright/test";
  * `docs/pruebas-en-dispositivo-v36.md`. Lo de aquí es lo que hay que revisar
  * ANTES de correr D1, porque sin esto D1 falla siempre y no por lo que se cree.
  *
- * ── ANTES DE SALIR AL MOSTRADOR: LAS CUATRO VARIABLES ──────────────────────
+ * ── ANTES DE SALIR AL MOSTRADOR: EL ALMACÉN ────────────────────────────────
  *
- * En el entorno del despliegue (Vercel → Settings → Environment Variables)
- * tienen que existir, para Production Y para Preview:
+ * En producción el almacén compartido es el Blob store PRIVADO de Vercel
+ * «unitam-relevo-logo», conectado al proyecto: deja BLOB_READ_WRITE_TOKEN en
+ * Production, Preview y Development. (Si algún día hay SUPABASE_SERVICE_ROLE_KEY
+ * y la migración relevo_logo, Supabase va primero.)
  *
- *   · SUPABASE_URL                     ← el servidor escribe y lee la tabla
- *   · SUPABASE_SERVICE_ROLE_KEY        ← la tabla solo la toca service_role
- *   · VITE_SUPABASE_URL                ← el navegador, para saber que SÍ hay
- *   · VITE_SUPABASE_PUBLISHABLE_KEY      almacén y no advertir de más
- *
- * Y la migración `supabase/migrations/…_relevo_logo.sql` aplicada.
- *
- * CÓMO SE SABE QUE FALTAN, sin entrar al panel:
- *
- *   1. El build lo grita: «[seguridad] Sin SUPABASE_URL/VITE_SUPABASE_URL:
- *      connect-src queda en 'self' y el navegador bloqueará las llamadas a
- *      Supabase». Búscalo en el log del despliegue.
- *   2. La tablet lo dice en el recuadro de aviso debajo del QR, nombrando las
- *      variables.
- *   3. El celular lo dice al abrir `/subir/…`, antes de pedir la foto.
- *
- * Si alguna de las tres aparece, D1 va a fallar por configuración. Arregla eso
- * primero; no hay nada que depurar en el código.
+ * CÓMO SE SABE QUE FALTA: las pantallas ya NO lo dicen (DEFINIDO-POR-DIEGO,
+ * 2026-10-05). Lo dice el log de funciones de Vercel con una línea
+ * «[relevo] El servidor no tiene almacén compartido …» o «[relevo] Vercel
+ * Blob está configurado pero no contestó (…)». Si aparece, D1 va a fallar
+ * por configuración: arregla eso primero.
  *
  * ── LA PRUEBA ──────────────────────────────────────────────────────────────
  *
  *   0. Celular con WIFI APAGADO y datos móviles encendidos. Es el punto de la
  *      prueba: tiene que estar en otra red.
  *   1. En la tablet, abre `/logotipo` en producción. Comprueba que DEBAJO del
- *      QR no hay ningún recuadro de aviso amarillo. Si lo hay, léelo: dice
- *      exactamente qué falta.
+ *      QR no hay ningún recuadro de aviso amarillo (si lo hay, habla de la
+ *      dirección del código, no del almacén).
  *   2. Anota la hora y los cuatro últimos caracteres de la dirección que se
  *      muestra bajo el código (esa es la sesión).
  *   3. Escanea con el celular. La página de subida tiene que cargar SIN
@@ -88,41 +77,28 @@ const PNG_1x1 = Buffer.from(
   "base64",
 );
 
-test.describe("El relevo del logotipo dice la verdad sobre sí mismo", () => {
-  test("el celular avisa ANTES de pedir la foto cuando el arte no tiene dónde caer", async ({
-    page,
-  }) => {
+test.describe("El relevo del logotipo no le habla al cliente del servidor", () => {
+  /* DEFINIDO-POR-DIEGO (2026-10-05): ni el celular ni la tablet enseñan avisos
+   * de Supabase, de «almacén no compartido» ni de variables de entorno. Esos
+   * motivos van al log del servidor (`console.warn("[relevo] …")`). Esta
+   * máquina corre SIN almacén compartido, que es justo el caso que antes
+   * pintaba el aviso: si aquí no sale, en ningún lado sale. */
+  test("el celular no muestra avisos de Supabase ni del almacén", async ({ page }) => {
     await page.goto(`/subir/${SESION}`);
     await expect(page.getByRole("heading", { name: /sube tu logotipo/i })).toBeVisible();
-
-    /* En esta máquina no hay Supabase configurado, así que el relevo cae al
-     * respaldo en memoria. Eso funciona aquí y NO funciona en la sucursal: la
-     * pantalla tiene que decirlo antes de que el cliente busque su logotipo en
-     * la galería, no después de subirlo. */
-    const aviso = page.getByTestId("aviso-del-relevo");
-    await expect(aviso).toBeVisible();
-    await expect(aviso).toContainText("SUPABASE_URL");
-    await expect(aviso).toContainText("SUPABASE_SERVICE_ROLE_KEY");
+    await expect(page.getByTestId("aviso-del-relevo")).toHaveCount(0);
+    await expect(page.locator("body")).not.toContainText(/SUPABASE|Supabase|almacén/);
   });
 
-  test("la tablet lo dice en el mismo renglón donde ya dice hasta dónde llega el código", async ({
-    page,
-  }) => {
+  test("la tablet no menciona Supabase debajo del QR", async ({ page }) => {
     await page.goto("/logotipo");
     await expect(page.getByRole("img", { name: /código para subir el logotipo/i })).toBeVisible();
-
-    /* UN SOLO SITIO QUE MIRAR. El recuadro que ya existía para «esta dirección
-     * no sale de la tablet» es el mismo que dice «y además no hay dónde dejar
-     * el arte». Un segundo aviso en otra esquina sería un aviso que nadie
-     * mira. */
-    const aviso = page.getByTestId("alcance-del-codigo");
-    await expect(aviso).toBeVisible();
-    await expect(aviso).toContainText("SUPABASE_URL");
+    /* El recuadro de alcance puede seguir saliendo (habla de la DIRECCIÓN,
+     * p. ej. «localhost no sale de la tablet»), pero nunca del almacén. */
+    await expect(page.locator("body")).not.toContainText(/SUPABASE|Supabase/);
   });
 
-  test("la subida funciona, y una subida que no va a llegar no se festeja en silencio", async ({
-    page,
-  }) => {
+  test("la subida funciona y no deja advertencias del almacén", async ({ page }) => {
     await page.goto(`/subir/${SESION}`);
     await expect(page.getByRole("heading", { name: /sube tu logotipo/i })).toBeVisible();
 
@@ -132,17 +108,10 @@ test.describe("El relevo del logotipo dice la verdad sobre sí mismo", () => {
       buffer: PNG_1x1,
     });
 
-    /* Que llegue aquí demuestra tres cosas de una: las funciones de servidor
-     * arrancan, `publicarLogo` validó formato y tamaño, y el arte quedó
-     * guardado. */
-    /* Sin almacén compartido no se afirma «ya llegó»: se dice «lo enviamos». */
-    await expect(page.getByRole("heading", { name: /lo enviamos a la tablet/i })).toBeVisible();
-
-    /* Y demuestra la cuarta, que es la que costó media hora: «listo» no es lo
-     * mismo que «llegó». Sin almacén compartido esto se guardó en la memoria
-     * de una instancia, y se dice. */
-    const advertencia = page.getByTestId("relevo-no-compartido");
-    await expect(advertencia).toBeVisible();
-    await expect(advertencia).toContainText(/avísale a quien te atiende/i);
+    /* Que llegue aquí demuestra que las funciones de servidor arrancan y que
+     * `publicarLogo` validó formato y tamaño y guardó el arte. */
+    await expect(page.getByRole("heading", { name: /listo/i })).toBeVisible();
+    await expect(page.getByTestId("relevo-no-compartido")).toHaveCount(0);
+    await expect(page.locator("body")).not.toContainText(/SUPABASE|Supabase/);
   });
 });

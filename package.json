@@ -93,6 +93,7 @@
     "@tanstack/react-start": "1.168.60",
     "@tanstack/router-plugin": "1.168.42",
     "@types/mssql": "^12.3.0",
+    "@vercel/blob": "^2.8.0",
     "@visioncortex/vtracer": "1.0.0-alpha.4",
     "imagetracerjs": "^1.2.6",
     "libheif-js": "^1.23.2",

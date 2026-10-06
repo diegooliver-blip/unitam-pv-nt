@@ -57,8 +57,8 @@ async function prepararParaSubir(file: File): Promise<{ dataUrl: string; nombre:
  *   1. ¿Arrancan las funciones de servidor? Se comprueba al abrir, con una
  *      llamada que no escribe nada. Si no contesta, el problema es de la
  *      sucursal y se dice así.
- *   2. ¿Hay almacén compartido? Si no, la imagen se sube pero puede no llegar
- *      a la pantalla de mostrador. Se dice, antes y después.
+ *   2. ¿Hay almacén compartido? Eso es asunto del servidor: lo anota en su
+ *      log y no se le enseña al cliente (DEFINIDO-POR-DIEGO, 2026-10-05).
  *   3. ¿Se pudo leer ESTA imagen? Eso —y solo eso— es culpa del archivo.
  */
 type Servidor = "preguntando" | "vivo" | "no-responde";
@@ -140,9 +140,7 @@ function Subir() {
     servidor === "no-responde"
       ? "El sistema de la sucursal no está contestando. No es tu celular ni tu imagen: " +
         "avísale a quien te atiende antes de subir nada."
-      : almacen && !almacen.compartido
-        ? `Esta subida puede no llegar a la pantalla de la sucursal. ${almacen.motivo ?? ""}`
-        : null;
+      : null;
 
   return (
     <main className="grid min-h-screen place-items-center bg-background px-5 py-10">
@@ -174,23 +172,6 @@ function Subir() {
               Mira la pantalla de la sucursal: ahí se prepara solo para bordar. Puedes cerrar esta
               página; si quieres cambiarlo, sube otra imagen.
             </p>
-            {/* SUBIDA CORRECTA NO ES LO MISMO QUE ARTE ENTREGADO. Cuando el
-             * servidor no tiene almacén compartido, esto se guardó en la
-             * memoria de una instancia que la tablet quizá ni consulta: decir
-             * «listo» y callarse es lo que hace que el cliente se vaya
-             * creyendo que ya quedó. */}
-            {almacen && !almacen.compartido && (
-              <p
-                className="mt-4 flex items-start gap-2 rounded-xl border border-warning bg-warning/10 px-3 py-2.5 text-left text-xs leading-relaxed font-semibold text-warning-foreground"
-                data-testid="relevo-no-compartido"
-              >
-                <TriangleAlert className="mt-0.5 size-4 shrink-0" />
-                <span>
-                  Si en unos segundos no aparece en la pantalla de la sucursal, avísale a quien te
-                  atiende. {almacen.motivo}
-                </span>
-              </p>
-            )}
             {previa && (
               <img
                 src={previa}

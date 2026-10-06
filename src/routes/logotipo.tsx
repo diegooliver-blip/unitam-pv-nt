@@ -891,7 +891,9 @@ function DesdeElCelular({
   useEffect(() => {
     /* NO SE CODIFICA LA BARRA DE DIRECCIONES A CIEGAS. Ver `destinoDeSubida`
      * en `relay-logo.ts`: `localhost` en el QR manda al celular a sí mismo. */
-    const d = destinoDeSubida(sesion);
+    /* `relevo = true`: lo del almacén no se enseña en pantalla (lo anota el
+     * servidor en su log); aquí sólo se dice hasta dónde llega la dirección. */
+    const d = destinoDeSubida(sesion, undefined, true);
     const u = d.url;
     setUrl(u);
     setAviso(d.aviso);
@@ -979,9 +981,7 @@ function DesdeElCelular({
   /* MANDA EL SERVIDOR EN CUANTO CONTESTA: del almacén sabe él, de la dirección
    * sabe el navegador. Mientras no haya contestado se enseña lo que el build
    * puede deducir, que se equivoca avisando de más. */
-  const avisoEnPantalla = almacen
-    ? [avisoDireccion, almacen.motivo].filter(Boolean).join(" Y hay algo más: ") || null
-    : aviso;
+  const avisoEnPantalla = almacen ? avisoDireccion : aviso;
 
   return (
     <div className="lt-entrada">

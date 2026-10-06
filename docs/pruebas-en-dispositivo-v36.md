@@ -26,18 +26,19 @@ distintas. Una prueba local siempre pasa, y por eso engaña.
 producción, y un celular con **los datos móviles encendidos y el WiFi apagado**
 — tiene que estar en otra red, ese es el punto de la prueba.
 
-### Antes de salir al mostrador: las cuatro variables
+### Antes de salir al mostrador: el almacén compartido
 
-Esta prueba falla siempre —y no por lo que uno cree— si al despliegue le faltan
-`SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `VITE_SUPABASE_URL` o
-`VITE_SUPABASE_PUBLISHABLE_KEY`, o si la migración `..._relevo_logo.sql` no está
-aplicada. **El pre-chequeo completo, con las tres formas de detectarlo sin
-entrar al panel, está en el encabezado de `e2e/v36-qr-relevo.spec.ts`.** Léelo
-antes de correr esto.
+Desde el 2026-10-05 el almacén del relevo en producción es el **Blob store
+privado de Vercel «unitam-relevo-logo»** (variable `BLOB_READ_WRITE_TOKEN`,
+ya creada en Production/Preview/Development). Supabase sólo se usa si algún día
+existe `SUPABASE_SERVICE_ROLE_KEY` con la migración `..._relevo_logo.sql`.
 
-En corto: si el recuadro amarillo de aviso aparece bajo el QR de la tablet, o al
-abrir la página en el celular, es configuración y no hay nada que depurar en el
-código.
+Las pantallas **ya no avisan** de la configuración (decisión de Diego,
+`docs/DEFINIDO-POR-DIEGO.md`). Para saber si falta algo, mira los logs de
+funciones del despliegue en Vercel y busca líneas `[relevo]`: «no tiene almacén
+compartido» o «Vercel Blob está configurado pero no contestó». Si salen, es
+configuración y no hay nada que depurar en el código. El pre-chequeo completo
+está en el encabezado de `e2e/v36-qr-relevo.spec.ts`.
 
 **Pasos**
 
