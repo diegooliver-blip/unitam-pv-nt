@@ -130,3 +130,17 @@ Formato: fecha · qué quedó definido · dónde vive (commit de referencia).
   `solicitudSinFirma` → `calcularPedido` → `armarPedidoNT`). `transacciones-del-pedido.ts` se
   retiró. Lo que el JSON muestra es lo que se manda; sin `nombre_cliente` ni `cve_logotipo`
   (OUTPUT) como entrada.
+## 2026-10-06 · Textos bordados
+
+- 2026-10-06 · **Textos bordados con todas las reglas del ERP y su catálogo de letras.** Tres
+  renglones = `nombre`/`depto`/`texto3` de `pvpednombre`, cada uno con su color (`cve_color` de
+  `pvcatcolor`, traducido desde la IRIS) y su tipo de letra (`cve_letra`). Catálogo descargado de
+  la base viva (sólo SELECT): `datos-reales/derivados/erp-catalogo-letras.json` (35 letras, 22
+  activas, 16 para prenda; 1 474 caracteres; 121 filas de detalle), validado en
+  `datos:validar`. Reglas citadas en `src/lib/erp/textos-bordados.ts` (eval
+  `reglas-textos-bordados`): 50 caracteres por renglón (bloquea), letra y color obligatorios por
+  renglón, caracteres sólo del catálogo de la letra, sólo inicial mayúscula en cursiva/especial/
+  script (`dbo.InitCap`), ancho del ERP contra la posición, longitud de la letra como aviso (en
+  el ERP el bloqueo está comentado), «MANGA CORTA» y `pNombres` en `armar.ts` con PENDIENTE
+  honesto. El cobro LG006A/LG007A no cambió. `cve_sucursal`, `serie`, `folio`, `num_part` y
+  `Disena` los pone el SP.

@@ -116,6 +116,33 @@ for (const archivo of archivos) {
   }
 }
 
+// El catálogo de letras del ERP (derivados/erp-catalogo-letras.json, 2026-10-06):
+// sale de pvcatletras, pvcatLetrasDetalle y pvletrasTamanio. Se valida su forma
+// para que una descarga cortada o editada a mano no llegue a la pantalla.
+{
+  const ruta = join(process.cwd(), "datos-reales", "derivados", "erp-catalogo-letras.json");
+  const c = JSON.parse(readFileSync(ruta, "utf8"));
+  const f = (m) => fallas.push(`derivados/erp-catalogo-letras.json: ${m}`);
+  if (!c.fuente || !/^\d{4}-\d{2}-\d{2}$/.test(c.fecha ?? "")) f("sin fuente o sin fecha");
+  const cves = new Set();
+  for (const l of c.letras ?? []) {
+    if (!/^\d{2}$/.test(l.cve) || !l.nombre || !(l.longitud > 0) || typeof l.activa !== "boolean")
+      f(`letra mal formada: ${JSON.stringify(l)}`);
+    if (cves.has(l.cve)) f(`cve_letra repetida: ${l.cve}`);
+    cves.add(l.cve);
+  }
+  if (cves.size === 0) f("no trae letras");
+  for (const d of c.detalle ?? [])
+    if (!cves.has(d.cve) || !(d.anchoCm > 0) || !(d.caracteresMax > 0) || ![0, 1, 2].includes(d.mayMin))
+      f(`detalle mal formado: ${JSON.stringify(d)}`);
+  for (const [cve, filas] of Object.entries(c.caracteres ?? {})) {
+    if (!cves.has(cve)) f(`caracteres de una letra que no está en el catálogo: ${cve}`);
+    for (const r of filas)
+      if (!Array.isArray(r) || typeof r[0] !== "string" || r[0].length !== 1 || !(r[1] >= 0))
+        f(`carácter mal formado en ${cve}: ${JSON.stringify(r)}`);
+  }
+}
+
 if (fallas.length > 0) {
   console.error("\nDATOS DE NEGOCIO INVÁLIDOS — el build se detiene:\n");
   for (const f of fallas) console.error(`  · ${f}`);

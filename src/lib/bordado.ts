@@ -104,7 +104,20 @@ export type TextoBordado = {
   /** Tipo de letra del ERP — el `LetraNombre` de `PedidoItemNombre`. Queda en
    *  `null` hasta que llegue el vaciado de `Usp_ObtieneCatLetrasTam`. */
   tipoLetra: string | null;
+  /** 2026-10-06 · Color y letra POR RENGLÓN (renglón 1 = nombre, 2 = depto,
+   *  3 = texto3 de pvpednombre; `src/lib/erp/textos-bordados.ts`). Índice 0 =
+   *  renglón 1. Si falta o un campo viene en `null`, el renglón hereda
+   *  `hiloClave`/`tipoLetra` de arriba: un texto de un renglón sigue igual. */
+  porRenglon?: readonly RenglonDeTexto[] | undefined;
 };
+
+export type RenglonDeTexto = { hiloClave: string | null; tipoLetra: string | null };
+
+/** El hilo y la letra efectivos del renglón `i` (0-based). */
+export function renglonEfectivo(t: TextoBordado, i: number): RenglonDeTexto {
+  const r = t.porRenglon?.[i];
+  return { hiloClave: r?.hiloClave ?? t.hiloClave, tipoLetra: r?.tipoLetra ?? t.tipoLetra };
+}
 
 export const TEXTO_INICIAL: TextoBordado = {
   texto: "",

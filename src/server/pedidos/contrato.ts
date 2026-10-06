@@ -73,6 +73,11 @@ export const EsquemaBordado = z.strictObject({
     altoLetraCm: z.number().finite().nonnegative().max(50),
     hiloClave: texto(40).nullable(),
     tipoLetra: texto(40).nullable(),
+    /* Color y letra por renglón (textos-bordados.ts); opcional = compatible. */
+    porRenglon: z
+      .array(z.strictObject({ hiloClave: texto(40).nullable(), tipoLetra: texto(4).nullable() }))
+      .max(3)
+      .optional(),
   }),
   /** Tap 4 de los seis intocables: el cliente ya vio este bordado. */
   generado: z.boolean(),
