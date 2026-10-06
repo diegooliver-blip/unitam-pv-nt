@@ -44,6 +44,11 @@ negocio ya verificadas en producción, pero **no su código**.
 
 ## Reglas duras
 
+- **Lo que Diego definió está bloqueado.** `docs/DEFINIDO-POR-DIEGO.md` es la lista. Nada de
+  ahí se cambia, compacta, "mejora" ni revierte sin que Diego lo pida explícitamente; una
+  mejora se propone en el reporte, no se aplica. Cuando Diego pide un cambio, se agrega a
+  esa lista en el mismo commit.
+
 - **Cero rastro de plataformas de terceros de generación de código.** Ni en código, ni en
   dependencias, ni en metadatos, ni en documentación, ni en el historial de git.
 - **No se inventan datos.** Si un dato no está en `datos-reales/`, es un hueco declarado

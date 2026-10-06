@@ -1,0 +1,60 @@
+# Definido por Diego — BLOQUEADO
+
+Todo lo que está en esta lista lo decidió Diego. **Ningún agente lo cambia, lo "mejora",
+lo compacta ni lo revierte por su cuenta.** Sólo se modifica cuando Diego lo pide
+explícitamente, y en ese caso se actualiza esta lista en el mismo commit.
+
+Si una auditoría o un agente ve una mejora sobre algo de esta lista, la **propone en su
+reporte** y no la aplica.
+
+Formato: fecha · qué quedó definido · dónde vive (commit de referencia).
+
+## Carrito y hoja de prenda
+
+- 2026-10-05 · El carrito es editable en todo momento y muestra **todos** sus contadores
+  (piezas, bordados, digitalizaciones, SuperFast, total). El desglose de costos por prenda
+  va **sólo en el cierre**. (`35f2b2f`)
+- 2026-10-05 · Hoja de prenda tal como quedó en `1a96035`: descripción, «Curva» visible,
+  chips de existencias, botón «Bordar» (antes «Personalizar»), familias en tarjetas.
+  Aceptado por Diego el 2026-10-05.
+
+## Cierre y cobro
+
+- 2026-10-05 · Cobro y Levantar en **una sola pantalla**; el Pedido en sólo lectura con
+  «Editar» que regresa al carrito; total, IVA y lista se muestran una sola vez. (`ce7ecdb`,
+  aceptado por Diego el 2026-10-05)
+- 2026-10-05 · Nota de cobro formal por prenda, con bordados desglosados y la
+  digitalización como cargo único. (`c44b722`)
+- 2026-10-05 · El cierre no exige partida de flete ni autorización de sucursal; botón
+  «Simular envío al punto de venta» en el panel de costos. (`d992d98`)
+- 2026-10-05 · El resumen del cierre desplaza por dentro; «Editar» del pedido nunca queda
+  bajo el panel de costos. (`1e5497c`, `ffc6395`)
+
+## Estudio de bordado (/logotipo)
+
+- 2026-10-05 · El estudio va en sub-pasos: Dónde va → Logotipo → Tamaño en la prenda →
+  Revisar y generar. (`af102ae`)
+- 2026-10-05 · El cuello va en el pico de la hoja exterior, a escala real y con su
+  inclinación; el encuadre del pico depende de la clase de prenda (polo sobre su hoja, no en
+  la tapeta). (`af102ae`, `5c218ec`)
+- 2026-10-05 · El renglón del logotipo (hilos, digitalización, fondo) sigue visible en
+  «Tamaño en la prenda». (`c0b5581`)
+- 2026-10-05 · Tira del proceso con miniaturas reales (recibida, recortada, sin fondo, así
+  queda, así viaja al NT); «Qué hizo el sistema» desplegado al llegar el logo; la miniatura
+  «Así se envía al NT» es el mismo PNG que viaja al alta. (`54585da`, `ba8c298`)
+- 2026-10-05 · «Siguiente» suelta el resultado del logo. (`ffc6395`)
+
+## Logotipo (producto)
+
+- 2026-10-04 · El producto es el **recorte limpio**, no el vector. El vector sólo como
+  borrador opcional y sólo si pasa la prueba de fidelidad; nunca se presenta un vector
+  «revisar» como listo.
+- 2026-10-05 · Proceso del ajuste: recibir imagen → analizar → identificar logotipo →
+  recortarlo → editar (centrar, resolución, brillo, quitar fondo) → recortar bordes →
+  entregar la imagen final, cumpliendo el contrato de formato del NT
+  (`conocimiento/negocio/contrato-logotipo-nt.md`, `conocimiento/logotipo/07-formato-del-arte.md`).
+
+## Subida desde el celular (QR)
+
+- 2026-10-05 · La subida por QR **no muestra avisos de Supabase** ni de «almacén no
+  compartido» a la colaboradora ni al cliente.
