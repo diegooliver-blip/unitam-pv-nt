@@ -91,3 +91,19 @@ Formato: fecha · qué quedó definido · dónde vive (commit de referencia).
   NORTE.** `hardcodes.ts`: `USUARIO_DEL_ERP = "PRUEBAS"` (`@pCve_Usuario`, `qgenera` del plan
   al NT), `AGENTE_FIJO = "JBARRIOS"` sigue como agente (`@pAgente`, `agente`),
   `SUCURSAL_DE_CONSULTA = "NORTE"` para toda consulta de existencias y precios del bridge.
+
+## Plan al NT, SuperFast y estudio de bordado (2026-10-06)
+
+- 2026-10-06 · **«Simular envío al punto de venta» muestra SIEMPRE JSON** (así lo pide el NT):
+  todas las variables de cada SP con su valor, PENDIENTE como texto, con «Copiar JSON»
+  (`src/lib/erp/plan-json.ts`, `PlanAlPuntoDeVenta.tsx`; eval `reglas-plan-json`).
+- 2026-10-06 · **SuperFast: sólo marcarlo.** Una partida marcada basta para que el pedido viaje
+  con `@pSuperFast='S'` (`marca-super-fast.ts`); el contador del carrito dice Sí/No y el PDF
+  lleva el renglón, sin monto ni plazo propio.
+- 2026-10-06 · **El logotipo del cuello sube 1.5 cm** (`SUBIDA_DEL_CUELLO_CM`,
+  `mapa-de-posiciones.ts`): polo y 10.2 %, camisa/blusa y 17.2 %. Pantalla y PDF leen la misma
+  coordenada.
+- 2026-10-06 · **Guías en la prenda, siempre visibles y minimalistas**
+  (`paso3/GuiasDeLaPrenda.tsx`): línea central y línea de pecho con marcas cada 1 cm (largas
+  cada 5 cm), sub-líneas punteadas cada 5 cm, navy de los tokens a baja opacidad; bajo los
+  logos, sin toque, fuera del PDF y del arte al NT.

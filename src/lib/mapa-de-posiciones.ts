@@ -93,6 +93,16 @@ type Fila = {
 
 /** % del ancho de la foto de frente por cada cm: el pecho mide 13 cm en 15 %. */
 export const PCT_POR_CM_FRENTE = 15 / 13;
+/** % del ALTO de la foto de frente por cada cm (la foto es 3:4). */
+export const PCT_ALTO_POR_CM_FRENTE = PCT_POR_CM_FRENTE * (3 / 4);
+
+/* EL CUELLO SUBE 1.5 CM (Diego, 2026-10-06: «le faltaría uno o dos cm a lo
+ * mucho hacia arriba»; bloqueado en DEFINIDO-POR-DIEGO). Se aplica AQUÍ, a la
+ * coordenada, y no en la pantalla: la evidencia del PDF (evidencia-preview.ts)
+ * lee las mismas coordenadas y así no se separan. 1.5 cm = 1.3 % del alto. */
+export const SUBIDA_DEL_CUELLO_CM = 1.5;
+const subirCuello = (y: number) =>
+  Math.round((y - SUBIDA_DEL_CUELLO_CM * PCT_ALTO_POR_CM_FRENTE) * 10) / 10;
 
 /* LAS FILAS. El lado izquierdo DEL CLIENTE cae a la DERECHA de la foto de
  * frente (la misma convención de `encuadreDe` en `bordado.ts`).
@@ -141,7 +151,7 @@ export const PCT_POR_CM_FRENTE = 15 / 13;
  * `x` e `y` son los del cuello DERECHO del cliente (izquierda de la foto); el
  * izquierdo es el espejo (100 − x, mismo y, giro opuesto). */
 const CUELLO_POR_CLASE: Record<string, { x: number; y: number; giro: number }> = {
-  PL: { x: 40.5, y: 11.5, giro: -24 },
+  PL: { x: 40.5, y: subirCuello(11.5), giro: -24 },
 };
 
 /** El encuadre del pico del cuello para la clase del SKU (sus dos primeras
@@ -183,7 +193,7 @@ const FILAS: Record<string, Fila> = {
     nombre: "Cuello izquierdo",
     vista: "Frente",
     x: 56.7,
-    y: 18.5,
+    y: subirCuello(18.5),
     ancho: 4.6,
     anchoPorCm: PCT_POR_CM_FRENTE,
     giro: 16,
@@ -194,7 +204,7 @@ const FILAS: Record<string, Fila> = {
     nombre: "Cuello derecho",
     vista: "Frente",
     x: 43.3,
-    y: 18.5,
+    y: subirCuello(18.5),
     ancho: 4.6,
     anchoPorCm: PCT_POR_CM_FRENTE,
     giro: -16,
