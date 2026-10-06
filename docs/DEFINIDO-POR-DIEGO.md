@@ -20,15 +20,22 @@ Formato: fecha · qué quedó definido · dónde vive (commit de referencia).
 
 ## Cierre y cobro
 
-- 2026-10-05 · Cobro y Levantar en **una sola pantalla**; el Pedido en sólo lectura con
-  «Editar» que regresa al carrito; total, IVA y lista se muestran una sola vez. (`ce7ecdb`,
-  aceptado por Diego el 2026-10-05)
+- 2026-10-05 · Cobro y Levantar en **una sola pantalla**; «Editar» regresa al carrito;
+  total, IVA y lista se muestran una sola vez. (`ce7ecdb`, aceptado por Diego el 2026-10-05)
+- 2026-10-06 · **«¿Así va tu pedido?»** (reemplaza el «Pedido en sólo lectura» del 5-oct):
+  - cada prenda trae **desplegadas sus opciones de edición** como en el carrito (tallas y
+    piezas, Agregar talla, modelo, lista, Lleva/Sin bordado, Cortar manga, quitar), con su
+    nota de cobro debajo; tarjetas más grandes;
+  - las prendas corren con el **scroll normal de la pantalla**, sin scroll propio;
+  - el **único scroll independiente** es el panel del total, que se queda a la vista,
+    desplaza con la rueda del mouse y no arrastra la página; el bloque TOTAL queda fijo
+    arriba del panel y la palabra «TOTAL» se ve completa;
+  - «Sí, así va» vive en la columna del total, visible desde el primer momento.
 - 2026-10-05 · Nota de cobro formal por prenda, con bordados desglosados y la
   digitalización como cargo único. (`c44b722`)
 - 2026-10-05 · El cierre no exige partida de flete ni autorización de sucursal; botón
   «Simular envío al punto de venta» en el panel de costos. (`d992d98`)
-- 2026-10-05 · El resumen del cierre desplaza por dentro; «Editar» del pedido nunca queda
-  bajo el panel de costos. (`1e5497c`, `ffc6395`)
+- 2026-10-05 · «Editar» del pedido nunca queda bajo el panel de costos. (`ffc6395`)
 
 ## Estudio de bordado (/logotipo)
 

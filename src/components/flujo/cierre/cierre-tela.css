@@ -125,6 +125,54 @@
   padding: 2px 4px 8px;
 }
 
+/* «¿ASÍ VA TU PEDIDO?» (Diego, 2026-10-06 — bloqueado en DEFINIDO-POR-DIEGO):
+ * las prendas se recorren con el scroll NORMAL de la pantalla, sin scroll
+ * propio; el ÚNICO con scroll independiente es el panel del total (ver
+ * `.resumen-costos` abajo). El sub-paso no tiene alto fijo. */
+.cierre-tela__paso:has(> .cierre-tela__cuerpo--pedido) {
+  height: auto;
+  min-height: 0;
+}
+.cierre-tela__cuerpo--pedido > .cierre-tela__lista {
+  overflow: visible;
+  overscroll-behavior: auto;
+}
+/* LA COLUMNA DEL TOTAL: el panel y «Sí, así va» juntos. En angosto es la
+ * barra al pie (sticky abajo) con el botón debajo. */
+.cierre-tela__columna-total {
+  position: sticky;
+  bottom: 0;
+  z-index: 7;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.cierre-tela__columna-total > .resumen-costos {
+  position: relative;
+}
+.cierre-tela__continuar {
+  align-self: flex-end;
+  box-shadow: var(--tela-sombra-2);
+}
+.resumen-costos__total + .resumen-costos__rotulo {
+  margin-top: 10px;
+}
+.cierre-prenda__editar {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px dashed var(--tela-papel-borde);
+}
+.cierre-prenda .nota-cobro {
+  margin-top: 14px;
+}
+.cierre-prenda .nota-cobro__fila {
+  padding: 8px 0;
+  font-size: 0.875rem;
+}
+.cierre-prenda .nota-cobro__importe {
+  font-size: 0.9375rem;
+}
+
 /* El total grande. Fijo: los montos son del servidor y no se animan. */
 .cierre-tela__total {
   display: flex;
@@ -523,7 +571,8 @@
     align-items: start;
     column-gap: 20px;
     row-gap: 10px;
-    overflow: hidden;
+    /* Sin recorte: la lista crece y la recorre la página (Diego, 2026-10-06). */
+    overflow: visible;
   }
   /* «Editar» va arriba de la lista que edita (columna 1), no bajo el panel:
    * el panel de costos lo tapaba (Diego, 2026-10-05). */
@@ -534,14 +583,16 @@
   .cierre-tela__cuerpo--pedido > .cierre-tela__lista {
     grid-column: 1;
     grid-row: 3;
-    align-self: stretch;
+    align-self: start;
     min-height: 0;
-    overflow-y: auto;
+    overflow: visible;
   }
   /* Avisos sueltos (p. ej. corte de manga en conflicto): columna 1, entre
    * «Editar» y la lista; la columna 2 es sólo del panel de costos. */
   .cierre-tela__cuerpo--pedido
-    > :not(.cierre-tela__lista):not(.cierre-tela__acciones-pedido):not(.resumen-costos) {
+    > :not(.cierre-tela__lista):not(.cierre-tela__acciones-pedido):not(
+      .cierre-tela__columna-total
+    ) {
     grid-column: 1;
     grid-row: 2;
   }
@@ -550,26 +601,62 @@
     align-items: flex-start;
   }
 
-  .cierre-tela__cuerpo--pedido > .resumen-costos {
+  .cierre-tela__cuerpo--pedido > .cierre-tela__columna-total {
+    grid-column: 2;
     grid-row: 1 / -1;
     align-self: start;
     position: sticky;
+    top: 12px;
+    bottom: auto;
+  }
+  .cierre-tela__columna-total > .resumen-costos {
+    position: sticky;
     top: 0;
     bottom: auto;
-    padding: 20px 22px 16px;
-    /* El contenedor recorta (overflow: hidden): el panel ocupa a lo más la
-     * altura de su columna y desplaza por dentro; nada queda fuera de alcance
-     * ni encima de otro control. */
-    max-height: 100%;
+    padding: 22px 24px 18px;
+    /* EL ÚNICO SCROLL PROPIO DE LA HOJA (Diego, 2026-10-06): se queda a la
+     * vista mientras la página corre y, si su contenido no cabe, desplaza por
+     * dentro con la rueda del mouse o el dedo; al llegar al fondo no arrastra
+     * la página (overscroll contain). */
+    max-height: calc(100dvh - 300px);
+    overflow-x: clip;
     overflow-y: auto;
     overscroll-behavior: contain;
+    scrollbar-gutter: stable;
   }
   .resumen-costos__barra {
     display: none;
   }
+  /* El TOTAL no se va con el scroll del panel: lo que desplaza es el desglose. */
+  .cierre-tela__columna-total .resumen-costos__total {
+    position: sticky;
+    top: -22px;
+    z-index: 1;
+    margin-top: -22px;
+    padding-top: 22px;
+    background: var(--tela-papel);
+  }
+  /* En ancho «Sí, así va» encabeza la columna, a la altura de «Editar»: se ve
+   * desde el primer momento, antes de desplazar. */
+  .cierre-tela__columna-total > .cierre-tela__continuar {
+    order: -1;
+    align-self: stretch;
+  }
+  /* Más grande y más fácil de leer en el cierre ancho (Diego, 2026-10-06). */
+  .cierre-tela__columna-total > .resumen-costos .resumen-costos__rotulo {
+    font-size: 0.8125rem;
+  }
+  .cierre-tela__columna-total > .resumen-costos .resumen-costos__desglose > div {
+    padding: 5px 0;
+    font-size: 0.9375rem;
+  }
   .resumen-costos__hoja,
   .resumen-costos[data-abierta] .resumen-costos__hoja {
     position: static;
+    /* El scroll aquí es del panel, no de la hoja: con `overflow: auto` la hoja
+     * se corría unos px de lado y se comía la «T» de TOTAL (Diego, 2026-10-06). */
+    max-height: none;
+    overflow: visible;
     padding: 0;
     border: 0;
     box-shadow: none;

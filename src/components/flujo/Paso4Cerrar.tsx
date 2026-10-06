@@ -540,7 +540,21 @@ export function Paso4Cerrar({
               {/* EL RESUMEN DE COSTOS: panel sticky a la derecha en horizontal,
                * barra que se abre como hoja en pantallas angostas. Lleva el
                * `total-del-cierre` que leen las pruebas. */}
-              <ResumenCostos cargosDigi={cargosDigi} />
+              <div className="cierre-tela__columna-total">
+                <ResumenCostos cargosDigi={cargosDigi} />
+                {/* «Sí, así va» en la misma columna fija que el total (arriba en ancho,
+                 * debajo de la barra en angosto): siempre a la mano (Diego, 2026-10-06). */}
+                {siguiente && (
+                  <button
+                    type="button"
+                    data-testid="cierre-continuar"
+                    className="tela-boton-hilo cierre-tela__continuar"
+                    onClick={() => ir(siguiente.id)}
+                  >
+                    Sí, así va
+                  </button>
+                )}
+              </div>
             </div>
           )}
 
@@ -626,7 +640,7 @@ export function Paso4Cerrar({
             </div>
           )}
 
-          {siguiente && (
+          {siguiente && vivo.id !== "pedido" && (
             <div className="cierre-tela__pie">
               {iPaso > 0 && (
                 <button
@@ -644,7 +658,7 @@ export function Paso4Cerrar({
                 className="tela-boton-hilo"
                 onClick={() => ir(siguiente.id)}
               >
-                {vivo.id === "pedido" ? "Sí, así va" : "Continuar"}
+                Continuar
               </button>
             </div>
           )}

@@ -37,16 +37,17 @@ test("el resumen de costos queda fijo arriba a la derecha con total y contadores
   await expect(panel.getByTestId("contador-digitalizaciones")).toBeVisible();
   await expect(panel.getByTestId("resumen-iva")).toBeVisible();
 
-  /* A la derecha de la lista, y quieto al desplazar la lista y la página. */
+  /* A la derecha de la lista. Las prendas NO tienen scroll propio: corren con
+   * la página; el panel se queda a la vista (DEFINIDO-POR-DIEGO, 2026-10-06). */
   const lista = page.locator(".cierre-tela__lista");
   const caja = (await panel.boundingBox())!;
   const cajaLista = (await lista.boundingBox())!;
   expect(caja.x).toBeGreaterThan(cajaLista.x + cajaLista.width - 1);
-  await lista.evaluate((el) => el.scrollBy(0, 400));
+  await expect(lista).toHaveCSS("overflow-y", "visible");
   await lista.hover();
   await page.mouse.wheel(0, 400);
-  const despues = (await panel.boundingBox())!;
-  expect(Math.abs(despues.y - caja.y)).toBeLessThan(1);
+  await expect(panel.getByTestId("total-del-cierre")).toBeInViewport();
+  await expect(page.getByTestId("cierre-continuar")).toBeInViewport();
 });
 
 test("la tarjeta dice su familia y la tira de familias se desliza", async ({ page }) => {

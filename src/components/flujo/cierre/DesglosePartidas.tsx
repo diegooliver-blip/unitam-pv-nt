@@ -1,6 +1,12 @@
+import { useState } from "react";
 import { MuestraEnTela } from "@/components/erp/bordado/portal/MuestraEnTela";
+import { MarcaDemo } from "@/components/MarcaDemo";
+import { EditorDePartida } from "@/components/EditorDePartida";
+import { InterruptorBordado } from "@/components/SeleccionBordado";
 import { llevaBordado, tieneBordadoDefinido } from "@/lib/bordado-para-todas";
-import { ImageOff } from "lucide-react";
+import { ImageOff, Scissors, Trash2, TriangleAlert } from "lucide-react";
+import { CARGO_RECORTE_MANGA, bordadosDeRenglon, type Partida } from "@/lib/calculo";
+import { bordaLaManga, seRecortaLaManga } from "@/lib/manga-del-renglon";
 import { fotoDe } from "@/lib/fotos";
 import { nombreDeLogo, urlArteLogo } from "@/lib/logos-norte-url";
 import { formatoMXN } from "@/lib/datos-reales";
@@ -9,14 +15,13 @@ import { cargosDeDigitalizacion } from "@/lib/digitalizacion";
 import { presentacionDeCobro } from "@/lib/presentacion-de-cobro";
 import { RenglonesDePrenda } from "./NotaDeCobro";
 
-/* EL PEDIDO DEL CIERRE, EN SÓLO LECTURA (auditoría UX §3b y #4).
- *
- * Antes esta lista repetía el carrito entero —steppers, «Agregar talla», los
- * selects de modelo y de lista, Lleva/Sin bordado y «Cortar manga»—: la misma
- * pantalla dos veces. Ahora se lee, y lo que se cambia se cambia en UN lugar:
- * «Editar» (en Paso4Cerrar) abre la hoja del carrito. Los montos siguen saliendo
- * de la nota de cobro (`presentacionDeCobro`), que lee el motor y cuadra con
- * el servidor; aquí no se calcula nada.
+/* EL PEDIDO DEL CIERRE, EDITABLE EN SU LUGAR (Diego, 2026-10-06 — bloqueado en
+ * docs/DEFINIDO-POR-DIEGO.md). Cada prenda trae desplegadas sus opciones como
+ * en el carrito: tallas y piezas, «Agregar talla», modelo y lista
+ * (`EditorDePartida`), Lleva/Sin bordado (`InterruptorBordado`), «Cortar
+ * manga» y quitar la prenda. Debajo, su nota de cobro. Los montos siguen
+ * saliendo de la nota de cobro (`presentacionDeCobro`), que lee el motor y
+ * cuadra con el servidor; aquí no se calcula nada.
  *
  * La lista del encabezado ya se dice una vez en el resumen; por partida sólo
  * se nombra cuando es OTRA lista. */
@@ -25,7 +30,7 @@ export function DesglosePartidas({
 }: {
   onIrBordado?: ((partidaId?: string) => void) | undefined;
 }) {
-  const { partidas, folio, encabezado, opciones, totales } = usePedido();
+  const { partidas, folio, encabezado, opciones, totales, eliminarPartida } = usePedido();
   const nota = presentacionDeCobro({
     partidas,
     opciones,
@@ -33,7 +38,7 @@ export function DesglosePartidas({
     digitalizaciones: cargosDeDigitalizacion(partidas),
   });
   return (
-    <ul className="mt-5 space-y-3 [&>li]:stagger">
+    <ul className="cierre-prendas space-y-4 [&>li]:stagger">
       {partidas.map((p, iP) => {
         const renglon = nota.prendas.find((x) => x.id === p.id);
         const foto = fotoDe(p.modelo);
@@ -55,14 +60,15 @@ export function DesglosePartidas({
         return (
           <li
             key={p.id}
-            className="surface rounded-2xl px-4 py-4"
+            className="cierre-prenda surface rounded-2xl px-5 py-5"
+            data-testid="cierre-prenda"
             style={{ ["--i" as string]: String(iP) }}
           >
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div className="flex min-w-0 flex-1 items-start gap-3">
                 {/* La foto real de la prenda: el cliente reconoce lo que
                  * pidió por la imagen, no por el modelo de 13 caracteres. */}
-                <span className="block w-14 shrink-0 overflow-hidden rounded-lg border border-border bg-secondary">
+                <span className="block w-20 shrink-0 overflow-hidden rounded-xl border border-border bg-secondary">
                   <span className="block aspect-[3/4]">
                     {foto ? (
                       <img
@@ -85,31 +91,42 @@ export function DesglosePartidas({
                 </span>
                 <div className="min-w-0">
                   {/* En lenguaje del cliente; la clave del modelo, en letra chica. */}
-                  <p className="text-sm font-bold text-foreground">
+                  <p className="text-base leading-snug font-bold text-foreground">
                     {renglon?.titulo ?? p.descripcion}
                   </p>
-                  <p className="nota-cobro__clave text-[11px]">
+                  <p className="nota-cobro__clave mt-0.5 text-[11px]">
                     {p.modelo}
                     {p.lista !== encabezado.lista && <> · lista {p.lista}</>}
                   </p>
-                  <EstadoDelBordado
-                    lleva={llevaBordado(p)}
-                    definido={tieneBordadoDefinido(p)}
-                    onDefinir={!folio && onIrBordado ? () => onIrBordado(p.id) : undefined}
-                  />
+                  {folio && (
+                    <EstadoDelBordado lleva={llevaBordado(p)} definido={tieneBordadoDefinido(p)} />
+                  )}
                 </div>
               </div>
-              {renglon && (
-                <p className="text-right">
-                  <span className="block font-display text-lg font-bold tabular-nums text-foreground">
-                    {formatoMXN(renglon.importe)}
-                  </span>
-                  <span className="block text-[11px] text-muted-foreground">
-                    prendas y bordados
-                  </span>
-                </p>
-              )}
+              <div className="flex items-start gap-3">
+                {renglon && (
+                  <p className="text-right">
+                    <span className="block font-display text-xl font-bold tabular-nums text-foreground">
+                      {formatoMXN(renglon.importe)}
+                    </span>
+                    <span className="block text-xs text-muted-foreground">prendas y bordados</span>
+                  </p>
+                )}
+                {!folio && <QuitarPrenda partida={p} onQuitar={() => eliminarPartida(p.id)} />}
+              </div>
             </div>
+
+            {/* LAS OPCIONES DE LA PRENDA, DESPLEGADAS: lo mismo que el carrito. */}
+            {!folio && (
+              <div className="cierre-prenda__editar" data-testid="cierre-prenda-editar">
+                <EditorDePartida partida={p} />
+                {seRecortaLaManga(p.modelo) && <CortarManga partida={p} />}
+                <InterruptorBordado
+                  partida={p}
+                  onPersonalizar={onIrBordado ? (id: string) => onIrBordado(id) : undefined}
+                />
+              </div>
+            )}
 
             {artes.size > 0 && (
               <div className="mt-3 flex flex-wrap gap-3" data-testid="muestras-en-tela">
@@ -136,9 +153,7 @@ export function DesglosePartidas({
   );
 }
 
-/* Lleva / no lleva, dicho; se cambia en el carrito. Si lleva y falta
- * definirlo, el atajo al estudio de ESA prenda se queda: es lo que resuelve
- * el impedimento, no un control repetido del carrito. */
+/* Con folio el pedido ya no se edita: sólo se dice si lleva bordado. */
 function EstadoDelBordado({
   lleva,
   definido,
@@ -164,5 +179,109 @@ function EstadoDelBordado({
         </button>
       )}
     </p>
+  );
+}
+
+/* QUITAR LA PRENDA. Si ya lleva bordados, el primer toque pide confirmar en el
+ * mismo lugar (sin diálogo del navegador): se pierde lo que se definió. */
+function QuitarPrenda({ partida: p, onQuitar }: { partida: Partida; onQuitar: () => void }) {
+  const [confirmar, setConfirmar] = useState(false);
+  const bordados = p.renglones.reduce((n, r) => n + bordadosDeRenglon(r).length, 0);
+  if (confirmar)
+    return (
+      <span className="flex flex-col items-end gap-1">
+        <button
+          type="button"
+          onClick={onQuitar}
+          className="press inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-destructive bg-card px-3 text-xs font-bold text-destructive"
+        >
+          <Trash2 className="size-4" aria-hidden />
+          Quitar con {bordados} {bordados === 1 ? "bordado" : "bordados"}
+        </button>
+        <button
+          type="button"
+          onClick={() => setConfirmar(false)}
+          className="min-h-8 text-xs font-semibold text-muted-foreground underline"
+        >
+          No quitar
+        </button>
+      </span>
+    );
+  return (
+    <button
+      type="button"
+      onClick={() => (bordados > 0 ? setConfirmar(true) : onQuitar())}
+      aria-label={`Quitar ${p.descripcion} del pedido`}
+      className="press inline-grid size-11 place-items-center rounded-lg border border-border bg-card text-muted-foreground"
+    >
+      <Trash2 className="size-4" />
+    </button>
+  );
+}
+
+/* «CORTAR MANGA» EN EL RESUMEN · solo donde el carrito ofrece «Recortar a corta».
+ *
+ * Hace exactamente lo que «Recortar a corta» del carrito: escribe `manga` y
+ * `recorte` del renglón (`conCorteDeManga`), y de ahí salen el cargo, el
+ * carrito, el PDF, la ficha y lo que recalcula el servidor. Con varias tallas,
+ * un chip por talla; el botón grande las cambia todas. El cargo es DEMO. La
+ * firma la tira la huella del cobro, como cualquier cambio de dinero. */
+function CortarManga({ partida: p }: { partida: Partida }) {
+  const { cambiarMangaDeRenglon } = usePedido();
+  const [tocada, setTocada] = useState(false);
+  const rs = p.renglones.filter((r) => r.cantidad > 0);
+  if (rs.length === 0) return null;
+  const todas = rs.every((r) => r.recorte);
+  const alguna = rs.some((r) => r.recorte);
+  const cambiar = (skus: string[] | null, cortar: boolean) => {
+    setTocada(true);
+    cambiarMangaDeRenglon(p.id, skus, cortar);
+  };
+  const chip = (activo: boolean) =>
+    `press inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-lg border px-3 text-xs font-semibold ${
+      activo
+        ? "border-primary bg-brand-100 text-primary"
+        : "border-border bg-card text-muted-foreground"
+    }`;
+  return (
+    <div className="mt-2 border-t border-border pt-2">
+      <div className="flex flex-wrap items-center gap-1.5">
+        <button
+          type="button"
+          aria-pressed={todas}
+          onClick={() => cambiar(null, !todas)}
+          className={chip(todas)}
+        >
+          <Scissors className="size-3.5" />
+          Cortar manga{rs.length > 1 ? " · todas" : ""}
+        </button>
+        {rs.length > 1 &&
+          rs.map((r) => (
+            <button
+              key={r.sku}
+              type="button"
+              aria-pressed={r.recorte}
+              aria-label={`Cortar manga de la talla ${r.talla}`}
+              onClick={() => cambiar([r.sku], !r.recorte)}
+              className={chip(r.recorte)}
+            >
+              {r.talla}
+            </button>
+          ))}
+        <span className="text-[11px] font-semibold text-warning-foreground">
+          +{formatoMXN(CARGO_RECORTE_MANGA)} × pza
+          <MarcaDemo que="Recorte de manga" />
+        </span>
+      </div>
+      {bordaLaManga(p) && (tocada || alguna) && (
+        <p
+          role="status"
+          className="mt-1.5 flex items-start gap-1.5 text-[11px] font-semibold text-warning-foreground"
+        >
+          <TriangleAlert className="mt-px size-3.5 shrink-0" />
+          Lleva bordado en la manga: revisa su posición en el bordado.
+        </p>
+      )}
+    </div>
   );
 }
