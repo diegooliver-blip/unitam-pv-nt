@@ -143,6 +143,79 @@ for (const archivo of archivos) {
   }
 }
 
+// Catálogos del ERP que el SP exigía y estaban PENDIENTES (base viva, 2026-10-06):
+// telas de muestra, posiciones por tipo de prenda, plazos de entrega, peso por
+// SKU, precios de logotipo y digitalización. Cada uno trae fuente, fecha y un
+// conteo que tiene que cuadrar con lo que trae: si alguien recorta o rellena el
+// archivo a mano, el conteo deja de coincidir y el build se detiene.
+{
+  const leerDerivado = (n) =>
+    JSON.parse(readFileSync(join(process.cwd(), "datos-reales", "derivados", n), "utf8"));
+  const checar = (n, fn) => {
+    const c = leerDerivado(n);
+    const f = (m) => fallas.push(`derivados/${n}: ${m}`);
+    if (c.estado !== "REAL" || !c.fuente || !/^\d{4}-\d{2}-\d{2}$/.test(c.fecha ?? ""))
+      f("sin estado REAL, fuente o fecha");
+    fn(c, f);
+  };
+  checar("erp-telas-de-muestra.json", (c, f) => {
+    if (c.filas.length !== c.conteo.filas || c.filas.length === 0) f("conteo de filas no cuadra");
+    const ids = new Set(c.tiposLogo.map((t) => t.id));
+    const pares = new Set();
+    // El ERP trae filas con Cve_tela vacía: se conservan como están y se cuentan,
+    // para que una clave vacía nueva no entre sin que el conteo lo diga.
+    if (c.filas.filter((r) => r.clave === "").length !== c.conteo.sinClaveEnErp)
+      f("conteo de filas sin clave no cuadra");
+    for (const r of c.filas) {
+      if (!ids.has(r.idTipoLogo) || typeof r.clave !== "string" || !r.art)
+        f(`fila mal formada: ${JSON.stringify(r)}`);
+      const k = `${r.idTipoLogo}|${r.art}|${r.clave}`;
+      if (pares.has(k)) f(`par repetido: ${k}`);
+      pares.add(k);
+    }
+  });
+  checar("erp-posiciones-por-tipo-prenda.json", (c, f) => {
+    if (c.filas.length !== c.conteo.posicionesActivas || c.filas.length === 0) f("conteo no cuadra");
+    const tipos = new Set(c.tiposPrenda.map((t) => t.id));
+    const vistos = new Set();
+    for (const r of c.filas) {
+      if (r.length !== c.columnas.length || !Number.isInteger(r[0]) || !r[1] || !r[2] || !tipos.has(r[5]))
+        f(`posición mal formada: ${JSON.stringify(r)}`);
+      if (vistos.has(r[0])) f(`Id_PosicionPrenda repetido: ${r[0]}`);
+      vistos.add(r[0]);
+    }
+  });
+  checar("erp-plazos-de-entrega.json", (c, f) => {
+    const claves = new Set(c.catalogo.map((e) => e.clave));
+    if (claves.size !== c.conteo.plazos || c.porSucursal.length !== c.conteo.filasSucursal)
+      f("conteo no cuadra");
+    for (const r of c.porSucursal)
+      if (!claves.has(r.clave) || !r.sucursal || !(r.dias >= 0)) f(`plazo mal formado: ${JSON.stringify(r)}`);
+    if (c.omisionMostrador?.estado !== "PENDIENTE" && !c.omisionMostrador?.fuente)
+      f("la omisión de mostrador se declara PENDIENTE o trae fuente");
+  });
+  checar("erp-peso-por-sku.json", (c, f) => {
+    if (c.modelos.length !== c.conteo.modelosCatalogo) f("conteo de modelos no cuadra");
+    let con = 0;
+    for (const m of c.modelos)
+      for (const t of m.tallas) {
+        if (t.gramos !== null && !(t.gramos > 0)) f(`peso inválido en ${m.modelo}${t.talla}`);
+        if (t.gramos !== null) con++;
+      }
+    if (con !== c.conteo.skusConPeso) f("conteo de SKU con peso no cuadra");
+  });
+  checar("erp-precios-logotipo.json", (c, f) => {
+    if (c.filas.length !== c.conteo.filas || c.filas.length === 0) f("conteo no cuadra");
+    for (const r of c.filas)
+      if (!/^LG/.test(r.sku) || !r.lista || !(r.precio >= 0)) f(`precio mal formado: ${JSON.stringify(r)}`);
+  });
+  checar("erp-digitalizacion.json", (c, f) => {
+    if (c.xml?.nodo !== "Digit/Item" || !c.xml?.atributos?.logo) f("falta el contrato del XML");
+    if (c.skus.length !== c.conteo.skus || c.skus.some((s) => !/^DIGIT/.test(s.sku))) f("SKU DIGIT mal formados");
+    for (const r of c.reglas ?? []) if (!r.fuente || !r.error) f(`regla sin fuente: ${r.id}`);
+  });
+}
+
 if (fallas.length > 0) {
   console.error("\nDATOS DE NEGOCIO INVÁLIDOS — el build se detiene:\n");
   for (const f of fallas) console.error(`  · ${f}`);

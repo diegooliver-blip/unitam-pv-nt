@@ -1,0 +1,13444 @@
+{
+ "estado": "REAL",
+ "fuente": "UNITA..IV00101.ITEMSHWT (Dynamics GP), en gramos. Es la columna que lee spu_PesoArticulos (CONVERT(FLOAT,ITEMSHWT)/1000 = kg) y spu_CalculaPeso; el NT la recibe como 'Peso' y divide entre 1000 (ProductosPedido.cs:172)",
+ "fecha": "2026-10-06",
+ "regla": "@pPesoCalculado = EditorPedido.TotalPeso (EditorPedido.cs:435-445, :2046) = suma de PedidoItem.Peso. PedidoItem.cs:239-350 multiplica el peso por talla SOLO por CantidadAlmacen (lo de tienda no viaja), con factor 1.6 en blusa/camisa de vestir sin bordado y + porcentaje de holgura según paquetería. Este archivo trae el peso unitario crudo; el factor es regla, no dato.",
+ "unidad": "gramos (ITEMSHWT); null = el ERP lo tiene en 0, peso desconocido",
+ "conteo": {
+  "modelosCatalogo": 512,
+  "modelosConAlgunPeso": 319,
+  "modelosSinPeso": 193,
+  "modelosSinSkuEnGp": 193,
+  "skusConPeso": 2521,
+  "skusEnCeroONulo": 244
+ },
+ "modelos": [
+  {
+   "modelo": "BAISTCBA6830U",
+   "tallas": [
+    {
+     "talla": "34",
+     "gramos": 485
+    },
+    {
+     "talla": "36",
+     "gramos": 505
+    },
+    {
+     "talla": "38",
+     "gramos": 525
+    },
+    {
+     "talla": "40",
+     "gramos": 550
+    },
+    {
+     "talla": "42",
+     "gramos": 590
+    },
+    {
+     "talla": "44",
+     "gramos": 610
+    },
+    {
+     "talla": "46",
+     "gramos": 640
+    },
+    {
+     "talla": "48",
+     "gramos": 655
+    }
+   ]
+  },
+  {
+   "modelo": "BAISTC0A3810U",
+   "tallas": [
+    {
+     "talla": "34",
+     "gramos": 465
+    },
+    {
+     "talla": "36",
+     "gramos": 500
+    },
+    {
+     "talla": "38",
+     "gramos": 530
+    },
+    {
+     "talla": "40",
+     "gramos": 545
+    },
+    {
+     "talla": "42",
+     "gramos": 575
+    },
+    {
+     "talla": "44",
+     "gramos": 585
+    },
+    {
+     "talla": "46",
+     "gramos": 625
+    },
+    {
+     "talla": "48",
+     "gramos": 650
+    },
+    {
+     "talla": "50",
+     "gramos": 675
+    },
+    {
+     "talla": "52",
+     "gramos": 700
+    },
+    {
+     "talla": "54",
+     "gramos": 725
+    },
+    {
+     "talla": "56",
+     "gramos": 750
+    },
+    {
+     "talla": "58",
+     "gramos": 775
+    },
+    {
+     "talla": "60",
+     "gramos": 800
+    }
+   ]
+  },
+  {
+   "modelo": "BACSCC0D0304D",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 315
+    },
+    {
+     "talla": "0M",
+     "gramos": 305
+    },
+    {
+     "talla": "2L",
+     "gramos": 350
+    },
+    {
+     "talla": "3L",
+     "gramos": 375
+    },
+    {
+     "talla": "4L",
+     "gramos": 385
+    },
+    {
+     "talla": "CH",
+     "gramos": 290
+    },
+    {
+     "talla": "XL",
+     "gramos": 335
+    }
+   ]
+  },
+  {
+   "modelo": "BACSCC0D03R7D",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 330
+    },
+    {
+     "talla": "0M",
+     "gramos": 315
+    },
+    {
+     "talla": "2L",
+     "gramos": 360
+    },
+    {
+     "talla": "3L",
+     "gramos": 380
+    },
+    {
+     "talla": "4L",
+     "gramos": 390
+    },
+    {
+     "talla": "CH",
+     "gramos": 295
+    },
+    {
+     "talla": "XL",
+     "gramos": 345
+    },
+    {
+     "talla": "5L",
+     "gramos": 395
+    }
+   ]
+  },
+  {
+   "modelo": "BAHSMCCC4202D",
+   "tallas": [
+    {
+     "talla": "32",
+     "gramos": 240
+    },
+    {
+     "talla": "34",
+     "gramos": 255
+    },
+    {
+     "talla": "36",
+     "gramos": 275
+    },
+    {
+     "talla": "38",
+     "gramos": 295
+    },
+    {
+     "talla": "40",
+     "gramos": 315
+    },
+    {
+     "talla": "42",
+     "gramos": 335
+    },
+    {
+     "talla": "44",
+     "gramos": 350
+    },
+    {
+     "talla": "46",
+     "gramos": 365
+    },
+    {
+     "talla": "48",
+     "gramos": 380
+    }
+   ]
+  },
+  {
+   "modelo": "BAISMC0C4202U",
+   "tallas": [
+    {
+     "talla": "32",
+     "gramos": 275
+    },
+    {
+     "talla": "34",
+     "gramos": 285
+    },
+    {
+     "talla": "36",
+     "gramos": 290
+    },
+    {
+     "talla": "38",
+     "gramos": 305
+    },
+    {
+     "talla": "40",
+     "gramos": 310
+    },
+    {
+     "talla": "42",
+     "gramos": 330
+    },
+    {
+     "talla": "44",
+     "gramos": 335
+    },
+    {
+     "talla": "46",
+     "gramos": 355
+    },
+    {
+     "talla": "48",
+     "gramos": 365
+    },
+    {
+     "talla": "50",
+     "gramos": null
+    },
+    {
+     "talla": "52",
+     "gramos": null
+    }
+   ]
+  },
+  {
+   "modelo": "BAISMC0C4210U",
+   "tallas": [
+    {
+     "talla": "32",
+     "gramos": 275
+    },
+    {
+     "talla": "34",
+     "gramos": 285
+    },
+    {
+     "talla": "36",
+     "gramos": 290
+    },
+    {
+     "talla": "38",
+     "gramos": 305
+    },
+    {
+     "talla": "40",
+     "gramos": 310
+    },
+    {
+     "talla": "42",
+     "gramos": 330
+    },
+    {
+     "talla": "44",
+     "gramos": 335
+    },
+    {
+     "talla": "46",
+     "gramos": 355
+    },
+    {
+     "talla": "48",
+     "gramos": 365
+    },
+    {
+     "talla": "50",
+     "gramos": null
+    },
+    {
+     "talla": "52",
+     "gramos": null
+    }
+   ]
+  },
+  {
+   "modelo": "BAISMC0C4211U",
+   "tallas": [
+    {
+     "talla": "32",
+     "gramos": 275
+    },
+    {
+     "talla": "34",
+     "gramos": 285
+    },
+    {
+     "talla": "36",
+     "gramos": 290
+    },
+    {
+     "talla": "38",
+     "gramos": 305
+    },
+    {
+     "talla": "40",
+     "gramos": 310
+    },
+    {
+     "talla": "42",
+     "gramos": 330
+    },
+    {
+     "talla": "44",
+     "gramos": 335
+    },
+    {
+     "talla": "46",
+     "gramos": 355
+    },
+    {
+     "talla": "48",
+     "gramos": 365
+    },
+    {
+     "talla": "50",
+     "gramos": null
+    },
+    {
+     "talla": "52",
+     "gramos": null
+    },
+    {
+     "talla": "54",
+     "gramos": null
+    }
+   ]
+  },
+  {
+   "modelo": "BAISMC0C4240U",
+   "tallas": [
+    {
+     "talla": "32",
+     "gramos": 275
+    },
+    {
+     "talla": "34",
+     "gramos": 285
+    },
+    {
+     "talla": "36",
+     "gramos": 290
+    },
+    {
+     "talla": "38",
+     "gramos": 305
+    },
+    {
+     "talla": "40",
+     "gramos": 310
+    },
+    {
+     "talla": "42",
+     "gramos": 330
+    },
+    {
+     "talla": "44",
+     "gramos": 335
+    },
+    {
+     "talla": "46",
+     "gramos": 355
+    },
+    {
+     "talla": "48",
+     "gramos": 365
+    }
+   ]
+  },
+  {
+   "modelo": "BAISMCMD0802U",
+   "tallas": [
+    {
+     "talla": "32",
+     "gramos": 200
+    },
+    {
+     "talla": "34",
+     "gramos": 205
+    },
+    {
+     "talla": "36",
+     "gramos": 195
+    },
+    {
+     "talla": "38",
+     "gramos": 215
+    },
+    {
+     "talla": "40",
+     "gramos": 225
+    },
+    {
+     "talla": "42",
+     "gramos": 230
+    },
+    {
+     "talla": "44",
+     "gramos": 235
+    },
+    {
+     "talla": "46",
+     "gramos": 260
+    },
+    {
+     "talla": "48",
+     "gramos": 270
+    }
+   ]
+  },
+  {
+   "modelo": "BAISMCMD0810U",
+   "tallas": [
+    {
+     "talla": "32",
+     "gramos": 200
+    },
+    {
+     "talla": "34",
+     "gramos": 205
+    },
+    {
+     "talla": "36",
+     "gramos": 200
+    },
+    {
+     "talla": "38",
+     "gramos": 215
+    },
+    {
+     "talla": "40",
+     "gramos": 225
+    },
+    {
+     "talla": "42",
+     "gramos": 230
+    },
+    {
+     "talla": "44",
+     "gramos": 235
+    },
+    {
+     "talla": "46",
+     "gramos": 260
+    },
+    {
+     "talla": "48",
+     "gramos": 270
+    },
+    {
+     "talla": "50",
+     "gramos": 270
+    },
+    {
+     "talla": "52",
+     "gramos": 270
+    }
+   ]
+  },
+  {
+   "modelo": "BAISMCMD0811U",
+   "tallas": [
+    {
+     "talla": "32",
+     "gramos": 200
+    },
+    {
+     "talla": "34",
+     "gramos": 205
+    },
+    {
+     "talla": "36",
+     "gramos": 195
+    },
+    {
+     "talla": "38",
+     "gramos": 215
+    },
+    {
+     "talla": "40",
+     "gramos": 225
+    },
+    {
+     "talla": "42",
+     "gramos": 230
+    },
+    {
+     "talla": "44",
+     "gramos": 235
+    },
+    {
+     "talla": "46",
+     "gramos": 260
+    },
+    {
+     "talla": "48",
+     "gramos": 270
+    }
+   ]
+  },
+  {
+   "modelo": "BAHSECCD0602D",
+   "tallas": [
+    {
+     "talla": "30",
+     "gramos": 295
+    },
+    {
+     "talla": "32",
+     "gramos": 315
+    },
+    {
+     "talla": "34",
+     "gramos": 335
+    },
+    {
+     "talla": "36",
+     "gramos": 360
+    },
+    {
+     "talla": "38",
+     "gramos": 380
+    },
+    {
+     "talla": "40",
+     "gramos": 400
+    },
+    {
+     "talla": "42",
+     "gramos": 430
+    },
+    {
+     "talla": "44",
+     "gramos": 445
+    },
+    {
+     "talla": "46",
+     "gramos": null
+    }
+   ]
+  },
+  {
+   "modelo": "BAISML0A2002U",
+   "tallas": [
+    {
+     "talla": "14",
+     "gramos": null
+    },
+    {
+     "talla": "16",
+     "gramos": 490
+    },
+    {
+     "talla": "32",
+     "gramos": null
+    },
+    {
+     "talla": "34",
+     "gramos": 505
+    },
+    {
+     "talla": "36",
+     "gramos": 540
+    },
+    {
+     "talla": "38",
+     "gramos": 570
+    },
+    {
+     "talla": "40",
+     "gramos": 580
+    },
+    {
+     "talla": "42",
+     "gramos": 610
+    },
+    {
+     "talla": "44",
+     "gramos": 630
+    },
+    {
+     "talla": "46",
+     "gramos": 660
+    },
+    {
+     "talla": "48",
+     "gramos": 695
+    },
+    {
+     "talla": "50",
+     "gramos": null
+    },
+    {
+     "talla": "52",
+     "gramos": null
+    },
+    {
+     "talla": "54",
+     "gramos": null
+    },
+    {
+     "talla": "56",
+     "gramos": null
+    },
+    {
+     "talla": "58",
+     "gramos": null
+    },
+    {
+     "talla": "60",
+     "gramos": null
+    }
+   ]
+  },
+  {
+   "modelo": "BAISML0A3811U",
+   "tallas": [
+    {
+     "talla": "14",
+     "gramos": null
+    },
+    {
+     "talla": "16",
+     "gramos": 465
+    },
+    {
+     "talla": "34",
+     "gramos": 525
+    },
+    {
+     "talla": "36",
+     "gramos": 550
+    },
+    {
+     "talla": "38",
+     "gramos": 595
+    },
+    {
+     "talla": "40",
+     "gramos": 635
+    },
+    {
+     "talla": "42",
+     "gramos": 660
+    },
+    {
+     "talla": "44",
+     "gramos": 675
+    },
+    {
+     "talla": "46",
+     "gramos": 700
+    },
+    {
+     "talla": "48",
+     "gramos": 715
+    }
+   ]
+  },
+  {
+   "modelo": "BAHSLD0I6502C",
+   "tallas": [
+    {
+     "talla": "32",
+     "gramos": 390
+    },
+    {
+     "talla": "34",
+     "gramos": 395
+    },
+    {
+     "talla": "36",
+     "gramos": 425
+    },
+    {
+     "talla": "38",
+     "gramos": 440
+    },
+    {
+     "talla": "40",
+     "gramos": 450
+    },
+    {
+     "talla": "42",
+     "gramos": 460
+    },
+    {
+     "talla": "44",
+     "gramos": 470
+    },
+    {
+     "talla": "46",
+     "gramos": 480
+    }
+   ]
+  },
+  {
+   "modelo": "BAHSDD0I6502D",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 400
+    },
+    {
+     "talla": "0M",
+     "gramos": 390
+    },
+    {
+     "talla": "2L",
+     "gramos": 425
+    },
+    {
+     "talla": "3L",
+     "gramos": 450
+    },
+    {
+     "talla": "4L",
+     "gramos": 455
+    },
+    {
+     "talla": "CH",
+     "gramos": 370
+    },
+    {
+     "talla": "XL",
+     "gramos": 410
+    },
+    {
+     "talla": "XS",
+     "gramos": 365
+    }
+   ]
+  },
+  {
+   "modelo": "BLCSMC0A2203D",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 235
+    },
+    {
+     "talla": "0M",
+     "gramos": 225
+    },
+    {
+     "talla": "2L",
+     "gramos": 265
+    },
+    {
+     "talla": "3L",
+     "gramos": 280
+    },
+    {
+     "talla": "4L",
+     "gramos": 305
+    },
+    {
+     "talla": "CH",
+     "gramos": 210
+    },
+    {
+     "talla": "XL",
+     "gramos": 255
+    },
+    {
+     "talla": "XS",
+     "gramos": 195
+    }
+   ]
+  },
+  {
+   "modelo": "BLCSMC0A2979D",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 230
+    },
+    {
+     "talla": "0M",
+     "gramos": 220
+    },
+    {
+     "talla": "2L",
+     "gramos": 255
+    },
+    {
+     "talla": "3L",
+     "gramos": 270
+    },
+    {
+     "talla": "4L",
+     "gramos": 290
+    },
+    {
+     "talla": "CH",
+     "gramos": 210
+    },
+    {
+     "talla": "XL",
+     "gramos": 245
+    },
+    {
+     "talla": "XS",
+     "gramos": 185
+    }
+   ]
+  },
+  {
+   "modelo": "BLCSML0A2203D",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 300
+    },
+    {
+     "talla": "0M",
+     "gramos": 290
+    },
+    {
+     "talla": "2L",
+     "gramos": 315
+    },
+    {
+     "talla": "3L",
+     "gramos": 345
+    },
+    {
+     "talla": "4L",
+     "gramos": 375
+    },
+    {
+     "talla": "CH",
+     "gramos": 275
+    },
+    {
+     "talla": "XL",
+     "gramos": 315
+    },
+    {
+     "talla": "XS",
+     "gramos": 260
+    }
+   ]
+  },
+  {
+   "modelo": "BLCSML0A2238D",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 300
+    },
+    {
+     "talla": "0M",
+     "gramos": 290
+    },
+    {
+     "talla": "2L",
+     "gramos": 315
+    },
+    {
+     "talla": "3L",
+     "gramos": 345
+    },
+    {
+     "talla": "4L",
+     "gramos": 375
+    },
+    {
+     "talla": "CH",
+     "gramos": 275
+    },
+    {
+     "talla": "XL",
+     "gramos": 315
+    },
+    {
+     "talla": "XS",
+     "gramos": 260
+    }
+   ]
+  },
+  {
+   "modelo": "BLCSML0A2245D",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 300
+    },
+    {
+     "talla": "0M",
+     "gramos": 290
+    },
+    {
+     "talla": "2L",
+     "gramos": 315
+    },
+    {
+     "talla": "3L",
+     "gramos": 345
+    },
+    {
+     "talla": "4L",
+     "gramos": 375
+    },
+    {
+     "talla": "CH",
+     "gramos": 275
+    },
+    {
+     "talla": "XL",
+     "gramos": 315
+    },
+    {
+     "talla": "XS",
+     "gramos": 260
+    }
+   ]
+  },
+  {
+   "modelo": "BLCSML0A2284D",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 300
+    },
+    {
+     "talla": "0M",
+     "gramos": 290
+    },
+    {
+     "talla": "2L",
+     "gramos": 315
+    },
+    {
+     "talla": "3L",
+     "gramos": 345
+    },
+    {
+     "talla": "4L",
+     "gramos": 375
+    },
+    {
+     "talla": "CH",
+     "gramos": 275
+    },
+    {
+     "talla": "XL",
+     "gramos": 315
+    },
+    {
+     "talla": "XS",
+     "gramos": 260
+    }
+   ]
+  },
+  {
+   "modelo": "BLCSML0B5501D",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 300
+    },
+    {
+     "talla": "0M",
+     "gramos": 285
+    },
+    {
+     "talla": "2L",
+     "gramos": 320
+    },
+    {
+     "talla": "3L",
+     "gramos": 330
+    },
+    {
+     "talla": "4L",
+     "gramos": 365
+    },
+    {
+     "talla": "CH",
+     "gramos": 265
+    },
+    {
+     "talla": "XL",
+     "gramos": 310
+    },
+    {
+     "talla": "XS",
+     "gramos": 260
+    }
+   ]
+  },
+  {
+   "modelo": "BLCSML0B5510D",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 300
+    },
+    {
+     "talla": "0M",
+     "gramos": 285
+    },
+    {
+     "talla": "2L",
+     "gramos": 320
+    },
+    {
+     "talla": "3L",
+     "gramos": 330
+    },
+    {
+     "talla": "4L",
+     "gramos": 365
+    },
+    {
+     "talla": "CH",
+     "gramos": 265
+    },
+    {
+     "talla": "XL",
+     "gramos": 310
+    },
+    {
+     "talla": "XS",
+     "gramos": 260
+    },
+    {
+     "talla": "5L",
+     "gramos": 365
+    }
+   ]
+  },
+  {
+   "modelo": "BLCSML0B55H5D",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 300
+    },
+    {
+     "talla": "0M",
+     "gramos": 285
+    },
+    {
+     "talla": "2L",
+     "gramos": 320
+    },
+    {
+     "talla": "3L",
+     "gramos": 330
+    },
+    {
+     "talla": "4L",
+     "gramos": 365
+    },
+    {
+     "talla": "CH",
+     "gramos": 265
+    },
+    {
+     "talla": "XL",
+     "gramos": 310
+    },
+    {
+     "talla": "XS",
+     "gramos": 260
+    }
+   ]
+  },
+  {
+   "modelo": "BLCSML0B55H6D",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 300
+    },
+    {
+     "talla": "0M",
+     "gramos": 285
+    },
+    {
+     "talla": "2L",
+     "gramos": 320
+    },
+    {
+     "talla": "3L",
+     "gramos": 330
+    },
+    {
+     "talla": "4L",
+     "gramos": 365
+    },
+    {
+     "talla": "CH",
+     "gramos": 265
+    },
+    {
+     "talla": "XL",
+     "gramos": 310
+    },
+    {
+     "talla": "XS",
+     "gramos": 260
+    }
+   ]
+  },
+  {
+   "modelo": "BLCSML0B55H7D",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 300
+    },
+    {
+     "talla": "0M",
+     "gramos": 285
+    },
+    {
+     "talla": "2L",
+     "gramos": 320
+    },
+    {
+     "talla": "3L",
+     "gramos": 330
+    },
+    {
+     "talla": "4L",
+     "gramos": 365
+    },
+    {
+     "talla": "CH",
+     "gramos": 265
+    },
+    {
+     "talla": "XL",
+     "gramos": 310
+    },
+    {
+     "talla": "XS",
+     "gramos": 260
+    }
+   ]
+  },
+  {
+   "modelo": "BLCSMLPB55H8D",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 300
+    },
+    {
+     "talla": "0M",
+     "gramos": 280
+    },
+    {
+     "talla": "2L",
+     "gramos": 320
+    },
+    {
+     "talla": "2S",
+     "gramos": null
+    },
+    {
+     "talla": "3L",
+     "gramos": 330
+    },
+    {
+     "talla": "4L",
+     "gramos": 365
+    },
+    {
+     "talla": "CH",
+     "gramos": 265
+    },
+    {
+     "talla": "XL",
+     "gramos": 310
+    },
+    {
+     "talla": "XS",
+     "gramos": 250
+    },
+    {
+     "talla": "5L",
+     "gramos": 400
+    },
+    {
+     "talla": "6L",
+     "gramos": 435
+    }
+   ]
+  },
+  {
+   "modelo": "BLCSML0A2003D",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 430
+    },
+    {
+     "talla": "0M",
+     "gramos": 225
+    },
+    {
+     "talla": "2L",
+     "gramos": 470
+    },
+    {
+     "talla": "3L",
+     "gramos": 495
+    },
+    {
+     "talla": "4L",
+     "gramos": 505
+    },
+    {
+     "talla": "CH",
+     "gramos": 210
+    },
+    {
+     "talla": "XL",
+     "gramos": 235
+    },
+    {
+     "talla": "XS",
+     "gramos": 375
+    }
+   ]
+  },
+  {
+   "modelo": "BLCSML0A2414D",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 425
+    },
+    {
+     "talla": "0M",
+     "gramos": 400
+    },
+    {
+     "talla": "2L",
+     "gramos": 470
+    },
+    {
+     "talla": "3L",
+     "gramos": 530
+    },
+    {
+     "talla": "4L",
+     "gramos": 565
+    },
+    {
+     "talla": "CH",
+     "gramos": 385
+    },
+    {
+     "talla": "XL",
+     "gramos": 445
+    },
+    {
+     "talla": "XS",
+     "gramos": 355
+    }
+   ]
+  },
+  {
+   "modelo": "BLCSML0A2978D",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 290
+    },
+    {
+     "talla": "0M",
+     "gramos": 280
+    },
+    {
+     "talla": "2L",
+     "gramos": 320
+    },
+    {
+     "talla": "3L",
+     "gramos": 330
+    },
+    {
+     "talla": "4L",
+     "gramos": 340
+    },
+    {
+     "talla": "CH",
+     "gramos": 270
+    },
+    {
+     "talla": "XL",
+     "gramos": 300
+    },
+    {
+     "talla": "XS",
+     "gramos": 250
+    }
+   ]
+  },
+  {
+   "modelo": "BLCSML0A2979D",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 295
+    },
+    {
+     "talla": "0M",
+     "gramos": 280
+    },
+    {
+     "talla": "2L",
+     "gramos": 320
+    },
+    {
+     "talla": "3L",
+     "gramos": 330
+    },
+    {
+     "talla": "4L",
+     "gramos": 340
+    },
+    {
+     "talla": "CH",
+     "gramos": 270
+    },
+    {
+     "talla": "XL",
+     "gramos": 305
+    },
+    {
+     "talla": "XS",
+     "gramos": 250
+    }
+   ]
+  },
+  {
+   "modelo": "BLVSTC0F4302D",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 225
+    },
+    {
+     "talla": "0M",
+     "gramos": 210
+    },
+    {
+     "talla": "2L",
+     "gramos": 240
+    },
+    {
+     "talla": "3L",
+     "gramos": 255
+    },
+    {
+     "talla": "4L",
+     "gramos": 260
+    },
+    {
+     "talla": "5L",
+     "gramos": null
+    },
+    {
+     "talla": "CH",
+     "gramos": 205
+    },
+    {
+     "talla": "XL",
+     "gramos": 230
+    },
+    {
+     "talla": "XS",
+     "gramos": 190
+    }
+   ]
+  },
+  {
+   "modelo": "BLVSTC0F4318D",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 225
+    },
+    {
+     "talla": "0M",
+     "gramos": 210
+    },
+    {
+     "talla": "2L",
+     "gramos": 250
+    },
+    {
+     "talla": "3L",
+     "gramos": 255
+    },
+    {
+     "talla": "4L",
+     "gramos": 260
+    },
+    {
+     "talla": "CH",
+     "gramos": 205
+    },
+    {
+     "talla": "XL",
+     "gramos": 230
+    },
+    {
+     "talla": "XS",
+     "gramos": 200
+    }
+   ]
+  },
+  {
+   "modelo": "BLVSTC0F4328D",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 225
+    },
+    {
+     "talla": "0M",
+     "gramos": 210
+    },
+    {
+     "talla": "2L",
+     "gramos": 250
+    },
+    {
+     "talla": "3L",
+     "gramos": 255
+    },
+    {
+     "talla": "4L",
+     "gramos": 260
+    },
+    {
+     "talla": "5L",
+     "gramos": 12200
+    },
+    {
+     "talla": "CH",
+     "gramos": 205
+    },
+    {
+     "talla": "XL",
+     "gramos": 230
+    },
+    {
+     "talla": "XS",
+     "gramos": 200
+    }
+   ]
+  },
+  {
+   "modelo": "BLVSTC0F4352D",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 225
+    },
+    {
+     "talla": "0M",
+     "gramos": 210
+    },
+    {
+     "talla": "2L",
+     "gramos": 250
+    },
+    {
+     "talla": "3L",
+     "gramos": 255
+    },
+    {
+     "talla": "4L",
+     "gramos": 260
+    },
+    {
+     "talla": "5L",
+     "gramos": null
+    },
+    {
+     "talla": "CH",
+     "gramos": 205
+    },
+    {
+     "talla": "XL",
+     "gramos": 230
+    },
+    {
+     "talla": "XS",
+     "gramos": 200
+    }
+   ]
+  },
+  {
+   "modelo": "BLVSML0F4301D",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 235
+    },
+    {
+     "talla": "0M",
+     "gramos": 230
+    },
+    {
+     "talla": "2L",
+     "gramos": 265
+    },
+    {
+     "talla": "3L",
+     "gramos": 270
+    },
+    {
+     "talla": "4L",
+     "gramos": 280
+    },
+    {
+     "talla": "CH",
+     "gramos": 220
+    },
+    {
+     "talla": "XL",
+     "gramos": 250
+    },
+    {
+     "talla": "XS",
+     "gramos": 210
+    }
+   ]
+  },
+  {
+   "modelo": "BLVSML0F4302D",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 235
+    },
+    {
+     "talla": "0M",
+     "gramos": 230
+    },
+    {
+     "talla": "2L",
+     "gramos": 265
+    },
+    {
+     "talla": "3L",
+     "gramos": 270
+    },
+    {
+     "talla": "4L",
+     "gramos": 280
+    },
+    {
+     "talla": "5L",
+     "gramos": null
+    },
+    {
+     "talla": "6L",
+     "gramos": null
+    },
+    {
+     "talla": "CH",
+     "gramos": 220
+    },
+    {
+     "talla": "XL",
+     "gramos": 250
+    },
+    {
+     "talla": "XS",
+     "gramos": 210
+    }
+   ]
+  },
+  {
+   "modelo": "BLVSML0F4307D",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 235
+    },
+    {
+     "talla": "0M",
+     "gramos": 230
+    },
+    {
+     "talla": "2L",
+     "gramos": 265
+    },
+    {
+     "talla": "3L",
+     "gramos": 270
+    },
+    {
+     "talla": "4L",
+     "gramos": 280
+    },
+    {
+     "talla": "CH",
+     "gramos": 220
+    },
+    {
+     "talla": "XL",
+     "gramos": 250
+    },
+    {
+     "talla": "XS",
+     "gramos": 210
+    },
+    {
+     "talla": "5L",
+     "gramos": 280
+    }
+   ]
+  },
+  {
+   "modelo": "BLVSML0F4318D",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 235
+    },
+    {
+     "talla": "0M",
+     "gramos": 225
+    },
+    {
+     "talla": "2L",
+     "gramos": 265
+    },
+    {
+     "talla": "3L",
+     "gramos": 270
+    },
+    {
+     "talla": "4L",
+     "gramos": 280
+    },
+    {
+     "talla": "6L",
+     "gramos": null
+    },
+    {
+     "talla": "CH",
+     "gramos": 220
+    },
+    {
+     "talla": "XL",
+     "gramos": 245
+    },
+    {
+     "talla": "XS",
+     "gramos": 210
+    }
+   ]
+  },
+  {
+   "modelo": "BLVSML0F4328D",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 235
+    },
+    {
+     "talla": "0M",
+     "gramos": 230
+    },
+    {
+     "talla": "2L",
+     "gramos": 265
+    },
+    {
+     "talla": "3L",
+     "gramos": 270
+    },
+    {
+     "talla": "4L",
+     "gramos": 280
+    },
+    {
+     "talla": "6L",
+     "gramos": null
+    },
+    {
+     "talla": "CH",
+     "gramos": 220
+    },
+    {
+     "talla": "XL",
+     "gramos": 250
+    },
+    {
+     "talla": "XS",
+     "gramos": 210
+    },
+    {
+     "talla": "5L",
+     "gramos": 280
+    }
+   ]
+  },
+  {
+   "modelo": "BLVSML0F4352D",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 235
+    },
+    {
+     "talla": "0M",
+     "gramos": 230
+    },
+    {
+     "talla": "2L",
+     "gramos": 265
+    },
+    {
+     "talla": "3L",
+     "gramos": 270
+    },
+    {
+     "talla": "4L",
+     "gramos": 280
+    },
+    {
+     "talla": "6L",
+     "gramos": null
+    },
+    {
+     "talla": "CH",
+     "gramos": 220
+    },
+    {
+     "talla": "XL",
+     "gramos": 250
+    },
+    {
+     "talla": "XS",
+     "gramos": 210
+    }
+   ]
+  },
+  {
+   "modelo": "BLEJSMLE0686D",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 270
+    },
+    {
+     "talla": "0M",
+     "gramos": 260
+    },
+    {
+     "talla": "2L",
+     "gramos": 285
+    },
+    {
+     "talla": "3L",
+     "gramos": 300
+    },
+    {
+     "talla": "4L",
+     "gramos": 320
+    },
+    {
+     "talla": "CH",
+     "gramos": 240
+    },
+    {
+     "talla": "XL",
+     "gramos": 280
+    },
+    {
+     "talla": "XS",
+     "gramos": 235
+    },
+    {
+     "talla": "5L",
+     "gramos": 320
+    }
+   ]
+  },
+  {
+   "modelo": "BLEJSMLE06F2D",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 270
+    },
+    {
+     "talla": "0M",
+     "gramos": 260
+    },
+    {
+     "talla": "2L",
+     "gramos": 290
+    },
+    {
+     "talla": "3L",
+     "gramos": 305
+    },
+    {
+     "talla": "4L",
+     "gramos": 315
+    },
+    {
+     "talla": "5L",
+     "gramos": null
+    },
+    {
+     "talla": "CH",
+     "gramos": 240
+    },
+    {
+     "talla": "XL",
+     "gramos": 280
+    },
+    {
+     "talla": "XS",
+     "gramos": 235
+    }
+   ]
+  },
+  {
+   "modelo": "BLEJSMLE06F6D",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 270
+    },
+    {
+     "talla": "0M",
+     "gramos": 260
+    },
+    {
+     "talla": "2L",
+     "gramos": 290
+    },
+    {
+     "talla": "3L",
+     "gramos": 305
+    },
+    {
+     "talla": "4L",
+     "gramos": 325
+    },
+    {
+     "talla": "5L",
+     "gramos": null
+    },
+    {
+     "talla": "CH",
+     "gramos": 240
+    },
+    {
+     "talla": "XL",
+     "gramos": 280
+    },
+    {
+     "talla": "XS",
+     "gramos": 235
+    }
+   ]
+  },
+  {
+   "modelo": "BLEJSMLE06F7D",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 270
+    },
+    {
+     "talla": "0M",
+     "gramos": 260
+    },
+    {
+     "talla": "2L",
+     "gramos": 290
+    },
+    {
+     "talla": "3L",
+     "gramos": 305
+    },
+    {
+     "talla": "4L",
+     "gramos": 315
+    },
+    {
+     "talla": "CH",
+     "gramos": 240
+    },
+    {
+     "talla": "XL",
+     "gramos": 280
+    },
+    {
+     "talla": "XS",
+     "gramos": 235
+    }
+   ]
+  },
+  {
+   "modelo": "BLEJSMLE06F8D",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 270
+    },
+    {
+     "talla": "0M",
+     "gramos": 260
+    },
+    {
+     "talla": "2L",
+     "gramos": 290
+    },
+    {
+     "talla": "3L",
+     "gramos": 300
+    },
+    {
+     "talla": "4L",
+     "gramos": 325
+    },
+    {
+     "talla": "CH",
+     "gramos": 240
+    },
+    {
+     "talla": "XL",
+     "gramos": 280
+    },
+    {
+     "talla": "XS",
+     "gramos": 235
+    }
+   ]
+  },
+  {
+   "modelo": "BLEJSMLE0732D",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 270
+    },
+    {
+     "talla": "0M",
+     "gramos": 255
+    },
+    {
+     "talla": "2L",
+     "gramos": 285
+    },
+    {
+     "talla": "3L",
+     "gramos": 310
+    },
+    {
+     "talla": "4L",
+     "gramos": 315
+    },
+    {
+     "talla": "CH",
+     "gramos": 240
+    },
+    {
+     "talla": "XL",
+     "gramos": 280
+    },
+    {
+     "talla": "XS",
+     "gramos": 230
+    }
+   ]
+  },
+  {
+   "modelo": "BLEJSMLE07E9D",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 270
+    },
+    {
+     "talla": "0M",
+     "gramos": 255
+    },
+    {
+     "talla": "2L",
+     "gramos": 285
+    },
+    {
+     "talla": "3L",
+     "gramos": 310
+    },
+    {
+     "talla": "4L",
+     "gramos": 315
+    },
+    {
+     "talla": "5L",
+     "gramos": null
+    },
+    {
+     "talla": "CH",
+     "gramos": 240
+    },
+    {
+     "talla": "XL",
+     "gramos": 280
+    },
+    {
+     "talla": "XS",
+     "gramos": 230
+    }
+   ]
+  },
+  {
+   "modelo": "BLEJSMLE07F3D",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 270
+    },
+    {
+     "talla": "0M",
+     "gramos": 255
+    },
+    {
+     "talla": "2L",
+     "gramos": 285
+    },
+    {
+     "talla": "3L",
+     "gramos": 310
+    },
+    {
+     "talla": "4L",
+     "gramos": 315
+    },
+    {
+     "talla": "CH",
+     "gramos": 240
+    },
+    {
+     "talla": "XL",
+     "gramos": 280
+    },
+    {
+     "talla": "XS",
+     "gramos": 230
+    }
+   ]
+  },
+  {
+   "modelo": "BLEJSMLE07F5D",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 270
+    },
+    {
+     "talla": "0M",
+     "gramos": 255
+    },
+    {
+     "talla": "2L",
+     "gramos": 285
+    },
+    {
+     "talla": "3L",
+     "gramos": 310
+    },
+    {
+     "talla": "4L",
+     "gramos": 315
+    },
+    {
+     "talla": "5L",
+     "gramos": null
+    },
+    {
+     "talla": "CH",
+     "gramos": 240
+    },
+    {
+     "talla": "XL",
+     "gramos": 280
+    },
+    {
+     "talla": "XS",
+     "gramos": 230
+    }
+   ]
+  },
+  {
+   "modelo": "BLEJSMLE07H4D",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 270
+    },
+    {
+     "talla": "0M",
+     "gramos": 255
+    },
+    {
+     "talla": "2L",
+     "gramos": 285
+    },
+    {
+     "talla": "3L",
+     "gramos": 310
+    },
+    {
+     "talla": "4L",
+     "gramos": 315
+    },
+    {
+     "talla": "CH",
+     "gramos": 240
+    },
+    {
+     "talla": "XL",
+     "gramos": 280
+    },
+    {
+     "talla": "XS",
+     "gramos": 230
+    }
+   ]
+  },
+  {
+   "modelo": "BLEJSMLE07P7D",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 270
+    },
+    {
+     "talla": "0M",
+     "gramos": 255
+    },
+    {
+     "talla": "2L",
+     "gramos": 285
+    },
+    {
+     "talla": "3L",
+     "gramos": 310
+    },
+    {
+     "talla": "4L",
+     "gramos": 315
+    },
+    {
+     "talla": "CH",
+     "gramos": 240
+    },
+    {
+     "talla": "XL",
+     "gramos": 280
+    },
+    {
+     "talla": "XS",
+     "gramos": 230
+    },
+    {
+     "talla": "5L",
+     "gramos": 320
+    },
+    {
+     "talla": "6L",
+     "gramos": 325
+    }
+   ]
+  },
+  {
+   "modelo": "BLEJSMLJ66L4D",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 250
+    },
+    {
+     "talla": "0M",
+     "gramos": 240
+    },
+    {
+     "talla": "2L",
+     "gramos": 285
+    },
+    {
+     "talla": "3L",
+     "gramos": 290
+    },
+    {
+     "talla": "4L",
+     "gramos": 315
+    },
+    {
+     "talla": "CH",
+     "gramos": 235
+    },
+    {
+     "talla": "XL",
+     "gramos": 280
+    },
+    {
+     "talla": "XS",
+     "gramos": 225
+    }
+   ]
+  },
+  {
+   "modelo": "BLEJSMLJ66L5D",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 250
+    },
+    {
+     "talla": "0M",
+     "gramos": 240
+    },
+    {
+     "talla": "2L",
+     "gramos": 285
+    },
+    {
+     "talla": "3L",
+     "gramos": 290
+    },
+    {
+     "talla": "4L",
+     "gramos": 315
+    },
+    {
+     "talla": "CH",
+     "gramos": 235
+    },
+    {
+     "talla": "XL",
+     "gramos": 270
+    },
+    {
+     "talla": "XS",
+     "gramos": 225
+    }
+   ]
+  },
+  {
+   "modelo": "BLEJSMLJ66N6D",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 250
+    },
+    {
+     "talla": "0M",
+     "gramos": 240
+    },
+    {
+     "talla": "2L",
+     "gramos": 280
+    },
+    {
+     "talla": "3L",
+     "gramos": 290
+    },
+    {
+     "talla": "4L",
+     "gramos": 315
+    },
+    {
+     "talla": "CH",
+     "gramos": 235
+    },
+    {
+     "talla": "XL",
+     "gramos": 270
+    },
+    {
+     "talla": "XS",
+     "gramos": 225
+    },
+    {
+     "talla": "5L",
+     "gramos": 315
+    }
+   ]
+  },
+  {
+   "modelo": "BLEJSMLJ6519D",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 260
+    },
+    {
+     "talla": "0M",
+     "gramos": 250
+    },
+    {
+     "talla": "2L",
+     "gramos": 280
+    },
+    {
+     "talla": "3L",
+     "gramos": 280
+    },
+    {
+     "talla": "4L",
+     "gramos": 305
+    },
+    {
+     "talla": "CH",
+     "gramos": 235
+    },
+    {
+     "talla": "XL",
+     "gramos": 275
+    },
+    {
+     "talla": "XS",
+     "gramos": 230
+    }
+   ]
+  },
+  {
+   "modelo": "BLEJSMLJ65L6D",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 260
+    },
+    {
+     "talla": "0M",
+     "gramos": 250
+    },
+    {
+     "talla": "2L",
+     "gramos": 280
+    },
+    {
+     "talla": "3L",
+     "gramos": 280
+    },
+    {
+     "talla": "4L",
+     "gramos": 305
+    },
+    {
+     "talla": "CH",
+     "gramos": 235
+    },
+    {
+     "talla": "XL",
+     "gramos": 275
+    },
+    {
+     "talla": "XS",
+     "gramos": 230
+    }
+   ]
+  },
+  {
+   "modelo": "BLEJSMLJ65O4D",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 260
+    },
+    {
+     "talla": "0M",
+     "gramos": 250
+    },
+    {
+     "talla": "2L",
+     "gramos": 280
+    },
+    {
+     "talla": "3L",
+     "gramos": 280
+    },
+    {
+     "talla": "4L",
+     "gramos": 305
+    },
+    {
+     "talla": "CH",
+     "gramos": 235
+    },
+    {
+     "talla": "XL",
+     "gramos": 275
+    },
+    {
+     "talla": "XS",
+     "gramos": 230
+    }
+   ]
+  },
+  {
+   "modelo": "BLEJSMLB5502D",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 340
+    },
+    {
+     "talla": "0M",
+     "gramos": 320
+    },
+    {
+     "talla": "2L",
+     "gramos": 345
+    },
+    {
+     "talla": "3L",
+     "gramos": 380
+    },
+    {
+     "talla": "4L",
+     "gramos": 415
+    },
+    {
+     "talla": "CH",
+     "gramos": 295
+    },
+    {
+     "talla": "XL",
+     "gramos": 335
+    },
+    {
+     "talla": "XS",
+     "gramos": 285
+    }
+   ]
+  },
+  {
+   "modelo": "BLEJSMLE05F9D",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 270
+    },
+    {
+     "talla": "0M",
+     "gramos": 255
+    },
+    {
+     "talla": "2L",
+     "gramos": 235
+    },
+    {
+     "talla": "3L",
+     "gramos": 300
+    },
+    {
+     "talla": "4L",
+     "gramos": 320
+    },
+    {
+     "talla": "CH",
+     "gramos": 240
+    },
+    {
+     "talla": "XL",
+     "gramos": 290
+    },
+    {
+     "talla": "XS",
+     "gramos": 230
+    }
+   ]
+  },
+  {
+   "modelo": "BLEJSMLE05G1D",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 270
+    },
+    {
+     "talla": "0M",
+     "gramos": 255
+    },
+    {
+     "talla": "2L",
+     "gramos": 235
+    },
+    {
+     "talla": "3L",
+     "gramos": 300
+    },
+    {
+     "talla": "4L",
+     "gramos": 320
+    },
+    {
+     "talla": "5L",
+     "gramos": null
+    },
+    {
+     "talla": "CH",
+     "gramos": 240
+    },
+    {
+     "talla": "XL",
+     "gramos": 290
+    },
+    {
+     "talla": "XS",
+     "gramos": 230
+    }
+   ]
+  },
+  {
+   "modelo": "BLEJSMLE05J5D",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 270
+    },
+    {
+     "talla": "0M",
+     "gramos": 255
+    },
+    {
+     "talla": "2L",
+     "gramos": 235
+    },
+    {
+     "talla": "3L",
+     "gramos": 300
+    },
+    {
+     "talla": "4L",
+     "gramos": 320
+    },
+    {
+     "talla": "CH",
+     "gramos": 240
+    },
+    {
+     "talla": "XL",
+     "gramos": 290
+    },
+    {
+     "talla": "XS",
+     "gramos": 230
+    }
+   ]
+  },
+  {
+   "modelo": "BLEJSMLE05J7D",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 270
+    },
+    {
+     "talla": "0M",
+     "gramos": 255
+    },
+    {
+     "talla": "2L",
+     "gramos": 235
+    },
+    {
+     "talla": "3L",
+     "gramos": 300
+    },
+    {
+     "talla": "4L",
+     "gramos": 320
+    },
+    {
+     "talla": "CH",
+     "gramos": 240
+    },
+    {
+     "talla": "XL",
+     "gramos": 290
+    },
+    {
+     "talla": "XS",
+     "gramos": 230
+    }
+   ]
+  },
+  {
+   "modelo": "BLEJSMLE05P8D",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 270
+    },
+    {
+     "talla": "0M",
+     "gramos": 255
+    },
+    {
+     "talla": "2L",
+     "gramos": 275
+    },
+    {
+     "talla": "3L",
+     "gramos": 300
+    },
+    {
+     "talla": "4L",
+     "gramos": 320
+    },
+    {
+     "talla": "CH",
+     "gramos": 240
+    },
+    {
+     "talla": "XL",
+     "gramos": 290
+    },
+    {
+     "talla": "XS",
+     "gramos": 230
+    }
+   ]
+  },
+  {
+   "modelo": "CACSMC0A2203C",
+   "tallas": [
+    {
+     "talla": "32",
+     "gramos": 255
+    },
+    {
+     "talla": "34",
+     "gramos": 265
+    },
+    {
+     "talla": "36",
+     "gramos": 280
+    },
+    {
+     "talla": "38",
+     "gramos": 290
+    },
+    {
+     "talla": "40",
+     "gramos": 300
+    },
+    {
+     "talla": "42",
+     "gramos": 310
+    },
+    {
+     "talla": "44",
+     "gramos": 325
+    },
+    {
+     "talla": "46",
+     "gramos": 350
+    },
+    {
+     "talla": "48",
+     "gramos": 360
+    },
+    {
+     "talla": "50",
+     "gramos": 380
+    },
+    {
+     "talla": "52",
+     "gramos": 380
+    },
+    {
+     "talla": "54",
+     "gramos": 380
+    },
+    {
+     "talla": "56",
+     "gramos": 380
+    },
+    {
+     "talla": "58",
+     "gramos": 380
+    },
+    {
+     "talla": "60",
+     "gramos": 380
+    },
+    {
+     "talla": "28",
+     "gramos": 255
+    },
+    {
+     "talla": "30",
+     "gramos": 255
+    }
+   ]
+  },
+  {
+   "modelo": "CACSMC0A2979C",
+   "tallas": [
+    {
+     "talla": "32",
+     "gramos": 255
+    },
+    {
+     "talla": "34",
+     "gramos": 260
+    },
+    {
+     "talla": "36",
+     "gramos": 275
+    },
+    {
+     "talla": "38",
+     "gramos": 280
+    },
+    {
+     "talla": "40",
+     "gramos": 295
+    },
+    {
+     "talla": "42",
+     "gramos": 300
+    },
+    {
+     "talla": "44",
+     "gramos": 320
+    },
+    {
+     "talla": "46",
+     "gramos": 325
+    },
+    {
+     "talla": "48",
+     "gramos": 345
+    },
+    {
+     "talla": "50",
+     "gramos": 375
+    },
+    {
+     "talla": "52",
+     "gramos": 17200
+    },
+    {
+     "talla": "54",
+     "gramos": 17200
+    },
+    {
+     "talla": "56",
+     "gramos": 17200
+    },
+    {
+     "talla": "58",
+     "gramos": 17200
+    },
+    {
+     "talla": "60",
+     "gramos": 17200
+    }
+   ]
+  },
+  {
+   "modelo": "CACSML0A2203C",
+   "tallas": [
+    {
+     "talla": "14",
+     "gramos": null
+    },
+    {
+     "talla": "32",
+     "gramos": 315
+    },
+    {
+     "talla": "34",
+     "gramos": 325
+    },
+    {
+     "talla": "36",
+     "gramos": 345
+    },
+    {
+     "talla": "38",
+     "gramos": 350
+    },
+    {
+     "talla": "40",
+     "gramos": 365
+    },
+    {
+     "talla": "42",
+     "gramos": 380
+    },
+    {
+     "talla": "44",
+     "gramos": 385
+    },
+    {
+     "talla": "46",
+     "gramos": 400
+    },
+    {
+     "talla": "48",
+     "gramos": 415
+    },
+    {
+     "talla": "50",
+     "gramos": 445
+    },
+    {
+     "talla": "52",
+     "gramos": 470
+    },
+    {
+     "talla": "54",
+     "gramos": null
+    },
+    {
+     "talla": "56",
+     "gramos": null
+    },
+    {
+     "talla": "58",
+     "gramos": null
+    },
+    {
+     "talla": "60",
+     "gramos": null
+    }
+   ]
+  },
+  {
+   "modelo": "CACSML0A2245C",
+   "tallas": [
+    {
+     "talla": "32",
+     "gramos": 315
+    },
+    {
+     "talla": "34",
+     "gramos": 325
+    },
+    {
+     "talla": "36",
+     "gramos": 345
+    },
+    {
+     "talla": "38",
+     "gramos": 350
+    },
+    {
+     "talla": "40",
+     "gramos": 365
+    },
+    {
+     "talla": "42",
+     "gramos": 380
+    },
+    {
+     "talla": "44",
+     "gramos": 385
+    },
+    {
+     "talla": "46",
+     "gramos": 400
+    },
+    {
+     "talla": "48",
+     "gramos": 415
+    },
+    {
+     "talla": "50",
+     "gramos": 445
+    },
+    {
+     "talla": "52",
+     "gramos": 470
+    },
+    {
+     "talla": "54",
+     "gramos": null
+    },
+    {
+     "talla": "56",
+     "gramos": null
+    },
+    {
+     "talla": "58",
+     "gramos": null
+    },
+    {
+     "talla": "60",
+     "gramos": null
+    }
+   ]
+  },
+  {
+   "modelo": "CACSML0A2284C",
+   "tallas": [
+    {
+     "talla": "32",
+     "gramos": 315
+    },
+    {
+     "talla": "34",
+     "gramos": 325
+    },
+    {
+     "talla": "36",
+     "gramos": 345
+    },
+    {
+     "talla": "38",
+     "gramos": 350
+    },
+    {
+     "talla": "40",
+     "gramos": 365
+    },
+    {
+     "talla": "42",
+     "gramos": 380
+    },
+    {
+     "talla": "44",
+     "gramos": 385
+    },
+    {
+     "talla": "46",
+     "gramos": 400
+    },
+    {
+     "talla": "48",
+     "gramos": 415
+    },
+    {
+     "talla": "50",
+     "gramos": 445
+    },
+    {
+     "talla": "52",
+     "gramos": 470
+    },
+    {
+     "talla": "54",
+     "gramos": null
+    },
+    {
+     "talla": "56",
+     "gramos": null
+    },
+    {
+     "talla": "58",
+     "gramos": null
+    },
+    {
+     "talla": "60",
+     "gramos": null
+    }
+   ]
+  },
+  {
+   "modelo": "CACSML0B5501C",
+   "tallas": [
+    {
+     "talla": "56",
+     "gramos": 470
+    },
+    {
+     "talla": "32",
+     "gramos": 320
+    },
+    {
+     "talla": "34",
+     "gramos": 330
+    },
+    {
+     "talla": "36",
+     "gramos": 335
+    },
+    {
+     "talla": "38",
+     "gramos": 360
+    },
+    {
+     "talla": "40",
+     "gramos": 365
+    },
+    {
+     "talla": "42",
+     "gramos": 385
+    },
+    {
+     "talla": "44",
+     "gramos": 390
+    },
+    {
+     "talla": "46",
+     "gramos": 410
+    },
+    {
+     "talla": "48",
+     "gramos": 420
+    },
+    {
+     "talla": "50",
+     "gramos": 445
+    },
+    {
+     "talla": "52",
+     "gramos": 470
+    }
+   ]
+  },
+  {
+   "modelo": "CACSML0B5510C",
+   "tallas": [
+    {
+     "talla": "32",
+     "gramos": 320
+    },
+    {
+     "talla": "34",
+     "gramos": 330
+    },
+    {
+     "talla": "36",
+     "gramos": 335
+    },
+    {
+     "talla": "38",
+     "gramos": 360
+    },
+    {
+     "talla": "40",
+     "gramos": 365
+    },
+    {
+     "talla": "42",
+     "gramos": 385
+    },
+    {
+     "talla": "44",
+     "gramos": 390
+    },
+    {
+     "talla": "46",
+     "gramos": 410
+    },
+    {
+     "talla": "48",
+     "gramos": 420
+    },
+    {
+     "talla": "50",
+     "gramos": 445
+    },
+    {
+     "talla": "52",
+     "gramos": 470
+    },
+    {
+     "talla": "56",
+     "gramos": 470
+    },
+    {
+     "talla": "54",
+     "gramos": 470
+    }
+   ]
+  },
+  {
+   "modelo": "CACSML0B55H5C",
+   "tallas": [
+    {
+     "talla": "32",
+     "gramos": 320
+    },
+    {
+     "talla": "34",
+     "gramos": 330
+    },
+    {
+     "talla": "36",
+     "gramos": 335
+    },
+    {
+     "talla": "38",
+     "gramos": 360
+    },
+    {
+     "talla": "40",
+     "gramos": 365
+    },
+    {
+     "talla": "42",
+     "gramos": 385
+    },
+    {
+     "talla": "44",
+     "gramos": 390
+    },
+    {
+     "talla": "46",
+     "gramos": 410
+    },
+    {
+     "talla": "48",
+     "gramos": 420
+    },
+    {
+     "talla": "50",
+     "gramos": 445
+    },
+    {
+     "talla": "52",
+     "gramos": 470
+    }
+   ]
+  },
+  {
+   "modelo": "CACSML0B55H6C",
+   "tallas": [
+    {
+     "talla": "32",
+     "gramos": 320
+    },
+    {
+     "talla": "34",
+     "gramos": 330
+    },
+    {
+     "talla": "36",
+     "gramos": 335
+    },
+    {
+     "talla": "38",
+     "gramos": 360
+    },
+    {
+     "talla": "40",
+     "gramos": 365
+    },
+    {
+     "talla": "42",
+     "gramos": 370
+    },
+    {
+     "talla": "44",
+     "gramos": 390
+    },
+    {
+     "talla": "46",
+     "gramos": 410
+    },
+    {
+     "talla": "48",
+     "gramos": 420
+    },
+    {
+     "talla": "50",
+     "gramos": 445
+    },
+    {
+     "talla": "52",
+     "gramos": 470
+    }
+   ]
+  },
+  {
+   "modelo": "CACSML0B55H7C",
+   "tallas": [
+    {
+     "talla": "32",
+     "gramos": 320
+    },
+    {
+     "talla": "34",
+     "gramos": 330
+    },
+    {
+     "talla": "36",
+     "gramos": 335
+    },
+    {
+     "talla": "38",
+     "gramos": 360
+    },
+    {
+     "talla": "40",
+     "gramos": 365
+    },
+    {
+     "talla": "42",
+     "gramos": 385
+    },
+    {
+     "talla": "44",
+     "gramos": 390
+    },
+    {
+     "talla": "46",
+     "gramos": 410
+    },
+    {
+     "talla": "48",
+     "gramos": 420
+    },
+    {
+     "talla": "50",
+     "gramos": 445
+    },
+    {
+     "talla": "52",
+     "gramos": 470
+    },
+    {
+     "talla": "56",
+     "gramos": 470
+    }
+   ]
+  },
+  {
+   "modelo": "CACSMLPB55H8C",
+   "tallas": [
+    {
+     "talla": "32",
+     "gramos": 320
+    },
+    {
+     "talla": "34",
+     "gramos": 330
+    },
+    {
+     "talla": "36",
+     "gramos": 335
+    },
+    {
+     "talla": "38",
+     "gramos": 360
+    },
+    {
+     "talla": "40",
+     "gramos": 365
+    },
+    {
+     "talla": "42",
+     "gramos": 385
+    },
+    {
+     "talla": "44",
+     "gramos": 390
+    },
+    {
+     "talla": "46",
+     "gramos": 410
+    },
+    {
+     "talla": "48",
+     "gramos": 420
+    },
+    {
+     "talla": "50",
+     "gramos": 445
+    },
+    {
+     "talla": "52",
+     "gramos": 470
+    },
+    {
+     "talla": "54",
+     "gramos": 495
+    }
+   ]
+  },
+  {
+   "modelo": "CACSML0A2003C",
+   "tallas": [
+    {
+     "talla": "32",
+     "gramos": 445
+    },
+    {
+     "talla": "34",
+     "gramos": 460
+    },
+    {
+     "talla": "36",
+     "gramos": 505
+    },
+    {
+     "talla": "38",
+     "gramos": 500
+    },
+    {
+     "talla": "40",
+     "gramos": 515
+    },
+    {
+     "talla": "42",
+     "gramos": 535
+    },
+    {
+     "talla": "44",
+     "gramos": 555
+    },
+    {
+     "talla": "46",
+     "gramos": 565
+    },
+    {
+     "talla": "48",
+     "gramos": 585
+    },
+    {
+     "talla": "50",
+     "gramos": 645
+    },
+    {
+     "talla": "52",
+     "gramos": 675
+    },
+    {
+     "talla": "54",
+     "gramos": 21900
+    },
+    {
+     "talla": "56",
+     "gramos": 21900
+    },
+    {
+     "talla": "58",
+     "gramos": 21900
+    },
+    {
+     "talla": "60",
+     "gramos": 21900
+    }
+   ]
+  },
+  {
+   "modelo": "CACSML0A2414C",
+   "tallas": [
+    {
+     "talla": "28",
+     "gramos": 455
+    },
+    {
+     "talla": "30",
+     "gramos": 455
+    },
+    {
+     "talla": "32",
+     "gramos": 455
+    },
+    {
+     "talla": "34",
+     "gramos": 480
+    },
+    {
+     "talla": "36",
+     "gramos": 485
+    },
+    {
+     "talla": "38",
+     "gramos": 505
+    },
+    {
+     "talla": "40",
+     "gramos": 530
+    },
+    {
+     "talla": "42",
+     "gramos": 545
+    },
+    {
+     "talla": "44",
+     "gramos": 555
+    },
+    {
+     "talla": "46",
+     "gramos": 590
+    },
+    {
+     "talla": "48",
+     "gramos": 605
+    },
+    {
+     "talla": "50",
+     "gramos": 620
+    },
+    {
+     "talla": "52",
+     "gramos": 630
+    },
+    {
+     "talla": "54",
+     "gramos": 640
+    },
+    {
+     "talla": "56",
+     "gramos": 650
+    },
+    {
+     "talla": "58",
+     "gramos": 660
+    },
+    {
+     "talla": "60",
+     "gramos": 670
+    }
+   ]
+  },
+  {
+   "modelo": "CACSMLIE6618C",
+   "tallas": [
+    {
+     "talla": "32",
+     "gramos": 290
+    },
+    {
+     "talla": "34",
+     "gramos": 295
+    },
+    {
+     "talla": "36",
+     "gramos": 310
+    },
+    {
+     "talla": "38",
+     "gramos": 315
+    },
+    {
+     "talla": "40",
+     "gramos": 335
+    },
+    {
+     "talla": "42",
+     "gramos": 340
+    },
+    {
+     "talla": "44",
+     "gramos": 355
+    },
+    {
+     "talla": "46",
+     "gramos": 360
+    },
+    {
+     "talla": "48",
+     "gramos": 380
+    },
+    {
+     "talla": "50",
+     "gramos": 430
+    },
+    {
+     "talla": "52",
+     "gramos": 440
+    }
+   ]
+  },
+  {
+   "modelo": "CACSMLIE6622C",
+   "tallas": [
+    {
+     "talla": "32",
+     "gramos": 290
+    },
+    {
+     "talla": "34",
+     "gramos": 295
+    },
+    {
+     "talla": "36",
+     "gramos": 310
+    },
+    {
+     "talla": "38",
+     "gramos": 315
+    },
+    {
+     "talla": "40",
+     "gramos": 335
+    },
+    {
+     "talla": "42",
+     "gramos": 340
+    },
+    {
+     "talla": "44",
+     "gramos": 355
+    },
+    {
+     "talla": "46",
+     "gramos": 360
+    },
+    {
+     "talla": "48",
+     "gramos": 380
+    },
+    {
+     "talla": "50",
+     "gramos": 430
+    },
+    {
+     "talla": "52",
+     "gramos": 440
+    }
+   ]
+  },
+  {
+   "modelo": "CACSMLIE6644C",
+   "tallas": [
+    {
+     "talla": "32",
+     "gramos": 290
+    },
+    {
+     "talla": "34",
+     "gramos": 295
+    },
+    {
+     "talla": "36",
+     "gramos": 310
+    },
+    {
+     "talla": "38",
+     "gramos": 315
+    },
+    {
+     "talla": "40",
+     "gramos": 335
+    },
+    {
+     "talla": "42",
+     "gramos": 340
+    },
+    {
+     "talla": "44",
+     "gramos": 355
+    },
+    {
+     "talla": "46",
+     "gramos": 360
+    },
+    {
+     "talla": "48",
+     "gramos": 380
+    },
+    {
+     "talla": "50",
+     "gramos": 430
+    },
+    {
+     "talla": "52",
+     "gramos": 440
+    },
+    {
+     "talla": "54",
+     "gramos": null
+    }
+   ]
+  },
+  {
+   "modelo": "CACSMLIE6678C",
+   "tallas": [
+    {
+     "talla": "32",
+     "gramos": 290
+    },
+    {
+     "talla": "34",
+     "gramos": 295
+    },
+    {
+     "talla": "36",
+     "gramos": 310
+    },
+    {
+     "talla": "38",
+     "gramos": 315
+    },
+    {
+     "talla": "40",
+     "gramos": 335
+    },
+    {
+     "talla": "42",
+     "gramos": 340
+    },
+    {
+     "talla": "44",
+     "gramos": 355
+    },
+    {
+     "talla": "46",
+     "gramos": 360
+    },
+    {
+     "talla": "48",
+     "gramos": 380
+    },
+    {
+     "talla": "50",
+     "gramos": 430
+    },
+    {
+     "talla": "52",
+     "gramos": 440
+    }
+   ]
+  },
+  {
+   "modelo": "CACSMLIE6679C",
+   "tallas": [
+    {
+     "talla": "32",
+     "gramos": 290
+    },
+    {
+     "talla": "34",
+     "gramos": 295
+    },
+    {
+     "talla": "36",
+     "gramos": 310
+    },
+    {
+     "talla": "38",
+     "gramos": 315
+    },
+    {
+     "talla": "40",
+     "gramos": 335
+    },
+    {
+     "talla": "42",
+     "gramos": 340
+    },
+    {
+     "talla": "44",
+     "gramos": 355
+    },
+    {
+     "talla": "46",
+     "gramos": 360
+    },
+    {
+     "talla": "48",
+     "gramos": 380
+    },
+    {
+     "talla": "50",
+     "gramos": 430
+    },
+    {
+     "talla": "52",
+     "gramos": 440
+    },
+    {
+     "talla": "54",
+     "gramos": 440
+    },
+    {
+     "talla": "28",
+     "gramos": 290
+    },
+    {
+     "talla": "30",
+     "gramos": 290
+    }
+   ]
+  },
+  {
+   "modelo": "CACSMLIE6687C",
+   "tallas": [
+    {
+     "talla": "32",
+     "gramos": 290
+    },
+    {
+     "talla": "34",
+     "gramos": 295
+    },
+    {
+     "talla": "36",
+     "gramos": 310
+    },
+    {
+     "talla": "38",
+     "gramos": 315
+    },
+    {
+     "talla": "40",
+     "gramos": 335
+    },
+    {
+     "talla": "42",
+     "gramos": 340
+    },
+    {
+     "talla": "44",
+     "gramos": 355
+    },
+    {
+     "talla": "46",
+     "gramos": 360
+    },
+    {
+     "talla": "48",
+     "gramos": 380
+    },
+    {
+     "talla": "50",
+     "gramos": 430
+    },
+    {
+     "talla": "52",
+     "gramos": 440
+    }
+   ]
+  },
+  {
+   "modelo": "CACSMLIE66K5C",
+   "tallas": [
+    {
+     "talla": "32",
+     "gramos": 290
+    },
+    {
+     "talla": "34",
+     "gramos": 295
+    },
+    {
+     "talla": "36",
+     "gramos": 310
+    },
+    {
+     "talla": "38",
+     "gramos": 315
+    },
+    {
+     "talla": "40",
+     "gramos": 335
+    },
+    {
+     "talla": "42",
+     "gramos": 340
+    },
+    {
+     "talla": "44",
+     "gramos": 355
+    },
+    {
+     "talla": "46",
+     "gramos": 360
+    },
+    {
+     "talla": "48",
+     "gramos": 380
+    },
+    {
+     "talla": "50",
+     "gramos": 430
+    },
+    {
+     "talla": "52",
+     "gramos": 440
+    }
+   ]
+  },
+  {
+   "modelo": "CACSML0A2978C",
+   "tallas": [
+    {
+     "talla": "28",
+     "gramos": null
+    },
+    {
+     "talla": "30",
+     "gramos": null
+    },
+    {
+     "talla": "32",
+     "gramos": 320
+    },
+    {
+     "talla": "34",
+     "gramos": 325
+    },
+    {
+     "talla": "36",
+     "gramos": 330
+    },
+    {
+     "talla": "38",
+     "gramos": 355
+    },
+    {
+     "talla": "40",
+     "gramos": 360
+    },
+    {
+     "talla": "42",
+     "gramos": 365
+    },
+    {
+     "talla": "44",
+     "gramos": 370
+    },
+    {
+     "talla": "46",
+     "gramos": 400
+    },
+    {
+     "talla": "48",
+     "gramos": 420
+    },
+    {
+     "talla": "50",
+     "gramos": 450
+    },
+    {
+     "talla": "52",
+     "gramos": 465
+    },
+    {
+     "talla": "54",
+     "gramos": null
+    },
+    {
+     "talla": "56",
+     "gramos": null
+    },
+    {
+     "talla": "58",
+     "gramos": null
+    },
+    {
+     "talla": "60",
+     "gramos": null
+    }
+   ]
+  },
+  {
+   "modelo": "CACSML0A2979C",
+   "tallas": [
+    {
+     "talla": "28",
+     "gramos": null
+    },
+    {
+     "talla": "30",
+     "gramos": null
+    },
+    {
+     "talla": "32",
+     "gramos": 320
+    },
+    {
+     "talla": "34",
+     "gramos": 325
+    },
+    {
+     "talla": "36",
+     "gramos": 330
+    },
+    {
+     "talla": "38",
+     "gramos": 355
+    },
+    {
+     "talla": "40",
+     "gramos": 360
+    },
+    {
+     "talla": "42",
+     "gramos": 365
+    },
+    {
+     "talla": "44",
+     "gramos": 380
+    },
+    {
+     "talla": "46",
+     "gramos": 400
+    },
+    {
+     "talla": "48",
+     "gramos": 420
+    },
+    {
+     "talla": "50",
+     "gramos": 450
+    },
+    {
+     "talla": "52",
+     "gramos": 465
+    },
+    {
+     "talla": "54",
+     "gramos": null
+    },
+    {
+     "talla": "56",
+     "gramos": null
+    },
+    {
+     "talla": "58",
+     "gramos": null
+    },
+    {
+     "talla": "60",
+     "gramos": null
+    }
+   ]
+  },
+  {
+   "modelo": "CAVSML0F4301C",
+   "tallas": [
+    {
+     "talla": "32",
+     "gramos": 240
+    },
+    {
+     "talla": "34",
+     "gramos": 245
+    },
+    {
+     "talla": "36",
+     "gramos": 255
+    },
+    {
+     "talla": "38",
+     "gramos": 265
+    },
+    {
+     "talla": "40",
+     "gramos": 275
+    },
+    {
+     "talla": "42",
+     "gramos": 325
+    },
+    {
+     "talla": "44",
+     "gramos": 330
+    },
+    {
+     "talla": "46",
+     "gramos": 335
+    },
+    {
+     "talla": "48",
+     "gramos": 350
+    },
+    {
+     "talla": "50",
+     "gramos": 355
+    },
+    {
+     "talla": "52",
+     "gramos": null
+    }
+   ]
+  },
+  {
+   "modelo": "CAVSML0F4302C",
+   "tallas": [
+    {
+     "talla": "32",
+     "gramos": 240
+    },
+    {
+     "talla": "34",
+     "gramos": 245
+    },
+    {
+     "talla": "36",
+     "gramos": 255
+    },
+    {
+     "talla": "38",
+     "gramos": 265
+    },
+    {
+     "talla": "40",
+     "gramos": 275
+    },
+    {
+     "talla": "42",
+     "gramos": 325
+    },
+    {
+     "talla": "44",
+     "gramos": 330
+    },
+    {
+     "talla": "46",
+     "gramos": 335
+    },
+    {
+     "talla": "48",
+     "gramos": 350
+    },
+    {
+     "talla": "50",
+     "gramos": 355
+    },
+    {
+     "talla": "52",
+     "gramos": null
+    },
+    {
+     "talla": "54",
+     "gramos": null
+    },
+    {
+     "talla": "56",
+     "gramos": null
+    },
+    {
+     "talla": "58",
+     "gramos": null
+    },
+    {
+     "talla": "60",
+     "gramos": null
+    }
+   ]
+  },
+  {
+   "modelo": "CAVSML0F4307C",
+   "tallas": [
+    {
+     "talla": "32",
+     "gramos": 240
+    },
+    {
+     "talla": "34",
+     "gramos": 245
+    },
+    {
+     "talla": "36",
+     "gramos": 255
+    },
+    {
+     "talla": "38",
+     "gramos": 265
+    },
+    {
+     "talla": "40",
+     "gramos": 275
+    },
+    {
+     "talla": "42",
+     "gramos": 325
+    },
+    {
+     "talla": "44",
+     "gramos": 330
+    },
+    {
+     "talla": "46",
+     "gramos": 335
+    },
+    {
+     "talla": "48",
+     "gramos": 350
+    },
+    {
+     "talla": "50",
+     "gramos": 355
+    }
+   ]
+  },
+  {
+   "modelo": "CAVSML0F4318C",
+   "tallas": [
+    {
+     "talla": "32",
+     "gramos": 240
+    },
+    {
+     "talla": "34",
+     "gramos": 245
+    },
+    {
+     "talla": "36",
+     "gramos": 255
+    },
+    {
+     "talla": "38",
+     "gramos": 265
+    },
+    {
+     "talla": "40",
+     "gramos": 275
+    },
+    {
+     "talla": "42",
+     "gramos": 325
+    },
+    {
+     "talla": "44",
+     "gramos": 330
+    },
+    {
+     "talla": "46",
+     "gramos": 335
+    },
+    {
+     "talla": "48",
+     "gramos": 350
+    },
+    {
+     "talla": "50",
+     "gramos": 355
+    },
+    {
+     "talla": "52",
+     "gramos": null
+    },
+    {
+     "talla": "54",
+     "gramos": null
+    },
+    {
+     "talla": "56",
+     "gramos": null
+    },
+    {
+     "talla": "58",
+     "gramos": null
+    },
+    {
+     "talla": "60",
+     "gramos": null
+    }
+   ]
+  },
+  {
+   "modelo": "CAVSML0F4328C",
+   "tallas": [
+    {
+     "talla": "32",
+     "gramos": 240
+    },
+    {
+     "talla": "34",
+     "gramos": 245
+    },
+    {
+     "talla": "36",
+     "gramos": 255
+    },
+    {
+     "talla": "38",
+     "gramos": 265
+    },
+    {
+     "talla": "40",
+     "gramos": 275
+    },
+    {
+     "talla": "42",
+     "gramos": 325
+    },
+    {
+     "talla": "44",
+     "gramos": 330
+    },
+    {
+     "talla": "46",
+     "gramos": 335
+    },
+    {
+     "talla": "48",
+     "gramos": 350
+    },
+    {
+     "talla": "50",
+     "gramos": 355
+    },
+    {
+     "talla": "52",
+     "gramos": null
+    },
+    {
+     "talla": "54",
+     "gramos": null
+    },
+    {
+     "talla": "56",
+     "gramos": null
+    },
+    {
+     "talla": "58",
+     "gramos": null
+    },
+    {
+     "talla": "60",
+     "gramos": null
+    },
+    {
+     "talla": "30",
+     "gramos": 240
+    }
+   ]
+  },
+  {
+   "modelo": "CAVSML0F4352C",
+   "tallas": [
+    {
+     "talla": "32",
+     "gramos": 240
+    },
+    {
+     "talla": "34",
+     "gramos": 245
+    },
+    {
+     "talla": "36",
+     "gramos": 255
+    },
+    {
+     "talla": "38",
+     "gramos": 265
+    },
+    {
+     "talla": "40",
+     "gramos": 275
+    },
+    {
+     "talla": "42",
+     "gramos": 325
+    },
+    {
+     "talla": "44",
+     "gramos": 330
+    },
+    {
+     "talla": "46",
+     "gramos": 335
+    },
+    {
+     "talla": "48",
+     "gramos": 350
+    },
+    {
+     "talla": "50",
+     "gramos": 355
+    },
+    {
+     "talla": "52",
+     "gramos": null
+    },
+    {
+     "talla": "54",
+     "gramos": null
+    },
+    {
+     "talla": "56",
+     "gramos": null
+    },
+    {
+     "talla": "58",
+     "gramos": null
+    }
+   ]
+  },
+  {
+   "modelo": "CAISML0A3810C",
+   "tallas": [
+    {
+     "talla": "30",
+     "gramos": null
+    },
+    {
+     "talla": "32",
+     "gramos": null
+    },
+    {
+     "talla": "34",
+     "gramos": 440
+    },
+    {
+     "talla": "36",
+     "gramos": 450
+    },
+    {
+     "talla": "38",
+     "gramos": 480
+    },
+    {
+     "talla": "40",
+     "gramos": 495
+    },
+    {
+     "talla": "42",
+     "gramos": 515
+    },
+    {
+     "talla": "44",
+     "gramos": 530
+    },
+    {
+     "talla": "46",
+     "gramos": 565
+    },
+    {
+     "talla": "48",
+     "gramos": 605
+    },
+    {
+     "talla": "50",
+     "gramos": 645
+    },
+    {
+     "talla": "52",
+     "gramos": 670
+    },
+    {
+     "talla": "54",
+     "gramos": null
+    },
+    {
+     "talla": "56",
+     "gramos": null
+    },
+    {
+     "talla": "58",
+     "gramos": null
+    },
+    {
+     "talla": "60",
+     "gramos": null
+    }
+   ]
+  },
+  {
+   "modelo": "CAEJSMLE0686C",
+   "tallas": [
+    {
+     "talla": "30",
+     "gramos": null
+    },
+    {
+     "talla": "32",
+     "gramos": 280
+    },
+    {
+     "talla": "34",
+     "gramos": 285
+    },
+    {
+     "talla": "36",
+     "gramos": 295
+    },
+    {
+     "talla": "38",
+     "gramos": 305
+    },
+    {
+     "talla": "40",
+     "gramos": 315
+    },
+    {
+     "talla": "42",
+     "gramos": 325
+    },
+    {
+     "talla": "44",
+     "gramos": 335
+    },
+    {
+     "talla": "46",
+     "gramos": 350
+    },
+    {
+     "talla": "48",
+     "gramos": 365
+    },
+    {
+     "talla": "50",
+     "gramos": 380
+    },
+    {
+     "talla": "52",
+     "gramos": 390
+    },
+    {
+     "talla": "56",
+     "gramos": 400
+    },
+    {
+     "talla": "54",
+     "gramos": null
+    }
+   ]
+  },
+  {
+   "modelo": "CAEJSMLE06F2C",
+   "tallas": [
+    {
+     "talla": "32",
+     "gramos": 280
+    },
+    {
+     "talla": "34",
+     "gramos": 285
+    },
+    {
+     "talla": "36",
+     "gramos": 295
+    },
+    {
+     "talla": "38",
+     "gramos": 305
+    },
+    {
+     "talla": "40",
+     "gramos": 315
+    },
+    {
+     "talla": "42",
+     "gramos": 325
+    },
+    {
+     "talla": "44",
+     "gramos": 335
+    },
+    {
+     "talla": "46",
+     "gramos": 350
+    },
+    {
+     "talla": "48",
+     "gramos": 365
+    },
+    {
+     "talla": "50",
+     "gramos": 380
+    },
+    {
+     "talla": "52",
+     "gramos": 390
+    },
+    {
+     "talla": "60",
+     "gramos": 390
+    }
+   ]
+  },
+  {
+   "modelo": "CAEJSMLE06F6C",
+   "tallas": [
+    {
+     "talla": "32",
+     "gramos": 280
+    },
+    {
+     "talla": "34",
+     "gramos": 285
+    },
+    {
+     "talla": "36",
+     "gramos": 295
+    },
+    {
+     "talla": "38",
+     "gramos": 305
+    },
+    {
+     "talla": "40",
+     "gramos": 315
+    },
+    {
+     "talla": "42",
+     "gramos": 325
+    },
+    {
+     "talla": "44",
+     "gramos": 335
+    },
+    {
+     "talla": "46",
+     "gramos": 350
+    },
+    {
+     "talla": "48",
+     "gramos": 365
+    },
+    {
+     "talla": "50",
+     "gramos": 380
+    },
+    {
+     "talla": "52",
+     "gramos": 390
+    }
+   ]
+  },
+  {
+   "modelo": "CAEJSMLE06F7C",
+   "tallas": [
+    {
+     "talla": "32",
+     "gramos": 280
+    },
+    {
+     "talla": "34",
+     "gramos": 285
+    },
+    {
+     "talla": "36",
+     "gramos": 295
+    },
+    {
+     "talla": "38",
+     "gramos": 305
+    },
+    {
+     "talla": "40",
+     "gramos": 315
+    },
+    {
+     "talla": "42",
+     "gramos": 325
+    },
+    {
+     "talla": "44",
+     "gramos": 335
+    },
+    {
+     "talla": "46",
+     "gramos": 350
+    },
+    {
+     "talla": "48",
+     "gramos": 365
+    },
+    {
+     "talla": "50",
+     "gramos": 380
+    },
+    {
+     "talla": "52",
+     "gramos": 390
+    }
+   ]
+  },
+  {
+   "modelo": "CAEJSMLE06F8C",
+   "tallas": [
+    {
+     "talla": "32",
+     "gramos": 280
+    },
+    {
+     "talla": "34",
+     "gramos": 285
+    },
+    {
+     "talla": "36",
+     "gramos": 295
+    },
+    {
+     "talla": "38",
+     "gramos": 305
+    },
+    {
+     "talla": "40",
+     "gramos": 315
+    },
+    {
+     "talla": "42",
+     "gramos": 325
+    },
+    {
+     "talla": "44",
+     "gramos": 335
+    },
+    {
+     "talla": "46",
+     "gramos": 350
+    },
+    {
+     "talla": "48",
+     "gramos": 365
+    },
+    {
+     "talla": "50",
+     "gramos": 380
+    },
+    {
+     "talla": "52",
+     "gramos": 390
+    }
+   ]
+  },
+  {
+   "modelo": "CAEJSMLE0732C",
+   "tallas": [
+    {
+     "talla": "32",
+     "gramos": 275
+    },
+    {
+     "talla": "34",
+     "gramos": 285
+    },
+    {
+     "talla": "36",
+     "gramos": 290
+    },
+    {
+     "talla": "38",
+     "gramos": 305
+    },
+    {
+     "talla": "40",
+     "gramos": 320
+    },
+    {
+     "talla": "42",
+     "gramos": 330
+    },
+    {
+     "talla": "44",
+     "gramos": 335
+    },
+    {
+     "talla": "46",
+     "gramos": 350
+    },
+    {
+     "talla": "48",
+     "gramos": 360
+    },
+    {
+     "talla": "50",
+     "gramos": 380
+    },
+    {
+     "talla": "52",
+     "gramos": 405
+    },
+    {
+     "talla": "54",
+     "gramos": null
+    },
+    {
+     "talla": "56",
+     "gramos": null
+    }
+   ]
+  },
+  {
+   "modelo": "CAEJSMLE07E9C",
+   "tallas": [
+    {
+     "talla": "32",
+     "gramos": 275
+    },
+    {
+     "talla": "34",
+     "gramos": 285
+    },
+    {
+     "talla": "36",
+     "gramos": 290
+    },
+    {
+     "talla": "38",
+     "gramos": 305
+    },
+    {
+     "talla": "40",
+     "gramos": 320
+    },
+    {
+     "talla": "42",
+     "gramos": 330
+    },
+    {
+     "talla": "44",
+     "gramos": 335
+    },
+    {
+     "talla": "46",
+     "gramos": 350
+    },
+    {
+     "talla": "48",
+     "gramos": 360
+    },
+    {
+     "talla": "50",
+     "gramos": 380
+    },
+    {
+     "talla": "52",
+     "gramos": 405
+    }
+   ]
+  },
+  {
+   "modelo": "CAEJSMLE07F3C",
+   "tallas": [
+    {
+     "talla": "32",
+     "gramos": 275
+    },
+    {
+     "talla": "34",
+     "gramos": 285
+    },
+    {
+     "talla": "36",
+     "gramos": 290
+    },
+    {
+     "talla": "38",
+     "gramos": 305
+    },
+    {
+     "talla": "40",
+     "gramos": 275
+    },
+    {
+     "talla": "42",
+     "gramos": 330
+    },
+    {
+     "talla": "44",
+     "gramos": 335
+    },
+    {
+     "talla": "46",
+     "gramos": 350
+    },
+    {
+     "talla": "48",
+     "gramos": 360
+    },
+    {
+     "talla": "50",
+     "gramos": 380
+    },
+    {
+     "talla": "52",
+     "gramos": 405
+    }
+   ]
+  },
+  {
+   "modelo": "CAEJSMLE07F5C",
+   "tallas": [
+    {
+     "talla": "32",
+     "gramos": 275
+    },
+    {
+     "talla": "34",
+     "gramos": 285
+    },
+    {
+     "talla": "36",
+     "gramos": 290
+    },
+    {
+     "talla": "38",
+     "gramos": 305
+    },
+    {
+     "talla": "40",
+     "gramos": 320
+    },
+    {
+     "talla": "42",
+     "gramos": 330
+    },
+    {
+     "talla": "44",
+     "gramos": 335
+    },
+    {
+     "talla": "46",
+     "gramos": 350
+    },
+    {
+     "talla": "48",
+     "gramos": 360
+    },
+    {
+     "talla": "50",
+     "gramos": 380
+    },
+    {
+     "talla": "52",
+     "gramos": 405
+    }
+   ]
+  },
+  {
+   "modelo": "CAEJSMLE07H4C",
+   "tallas": [
+    {
+     "talla": "32",
+     "gramos": 275
+    },
+    {
+     "talla": "34",
+     "gramos": 285
+    },
+    {
+     "talla": "36",
+     "gramos": 290
+    },
+    {
+     "talla": "38",
+     "gramos": 305
+    },
+    {
+     "talla": "40",
+     "gramos": 320
+    },
+    {
+     "talla": "42",
+     "gramos": 330
+    },
+    {
+     "talla": "44",
+     "gramos": 335
+    },
+    {
+     "talla": "46",
+     "gramos": 350
+    },
+    {
+     "talla": "48",
+     "gramos": 360
+    },
+    {
+     "talla": "50",
+     "gramos": 380
+    },
+    {
+     "talla": "52",
+     "gramos": 405
+    },
+    {
+     "talla": "56",
+     "gramos": 405
+    }
+   ]
+  },
+  {
+   "modelo": "CAEJSMLE07P7C",
+   "tallas": [
+    {
+     "talla": "32",
+     "gramos": 275
+    },
+    {
+     "talla": "34",
+     "gramos": 285
+    },
+    {
+     "talla": "36",
+     "gramos": 290
+    },
+    {
+     "talla": "38",
+     "gramos": 305
+    },
+    {
+     "talla": "40",
+     "gramos": 320
+    },
+    {
+     "talla": "42",
+     "gramos": 330
+    },
+    {
+     "talla": "44",
+     "gramos": 335
+    },
+    {
+     "talla": "46",
+     "gramos": 350
+    },
+    {
+     "talla": "48",
+     "gramos": 360
+    },
+    {
+     "talla": "50",
+     "gramos": 380
+    },
+    {
+     "talla": "52",
+     "gramos": 405
+    }
+   ]
+  },
+  {
+   "modelo": "CAEJSMLJ66L4C",
+   "tallas": [
+    {
+     "talla": "32",
+     "gramos": 260
+    },
+    {
+     "talla": "34",
+     "gramos": 275
+    },
+    {
+     "talla": "36",
+     "gramos": 280
+    },
+    {
+     "talla": "38",
+     "gramos": 295
+    },
+    {
+     "talla": "40",
+     "gramos": 300
+    },
+    {
+     "talla": "42",
+     "gramos": 305
+    },
+    {
+     "talla": "44",
+     "gramos": 320
+    },
+    {
+     "talla": "46",
+     "gramos": 330
+    },
+    {
+     "talla": "48",
+     "gramos": 345
+    },
+    {
+     "talla": "50",
+     "gramos": 355
+    },
+    {
+     "talla": "52",
+     "gramos": 390
+    }
+   ]
+  },
+  {
+   "modelo": "CAEJSMLJ66L5C",
+   "tallas": [
+    {
+     "talla": "32",
+     "gramos": 260
+    },
+    {
+     "talla": "34",
+     "gramos": 275
+    },
+    {
+     "talla": "36",
+     "gramos": 280
+    },
+    {
+     "talla": "38",
+     "gramos": 295
+    },
+    {
+     "talla": "40",
+     "gramos": 300
+    },
+    {
+     "talla": "42",
+     "gramos": 305
+    },
+    {
+     "talla": "44",
+     "gramos": 320
+    },
+    {
+     "talla": "46",
+     "gramos": 330
+    },
+    {
+     "talla": "48",
+     "gramos": 345
+    },
+    {
+     "talla": "50",
+     "gramos": 355
+    },
+    {
+     "talla": "52",
+     "gramos": 390
+    }
+   ]
+  },
+  {
+   "modelo": "CAEJSMLJ66N6C",
+   "tallas": [
+    {
+     "talla": "32",
+     "gramos": 260
+    },
+    {
+     "talla": "34",
+     "gramos": 275
+    },
+    {
+     "talla": "36",
+     "gramos": 280
+    },
+    {
+     "talla": "38",
+     "gramos": 295
+    },
+    {
+     "talla": "40",
+     "gramos": 300
+    },
+    {
+     "talla": "42",
+     "gramos": 305
+    },
+    {
+     "talla": "44",
+     "gramos": 320
+    },
+    {
+     "talla": "46",
+     "gramos": 330
+    },
+    {
+     "talla": "48",
+     "gramos": 345
+    },
+    {
+     "talla": "50",
+     "gramos": 355
+    },
+    {
+     "talla": "52",
+     "gramos": 390
+    },
+    {
+     "talla": "56",
+     "gramos": null
+    }
+   ]
+  },
+  {
+   "modelo": "CAEJSMLJ6519C",
+   "tallas": [
+    {
+     "talla": "32",
+     "gramos": 280
+    },
+    {
+     "talla": "34",
+     "gramos": 290
+    },
+    {
+     "talla": "36",
+     "gramos": 300
+    },
+    {
+     "talla": "38",
+     "gramos": 310
+    },
+    {
+     "talla": "40",
+     "gramos": 315
+    },
+    {
+     "talla": "42",
+     "gramos": 325
+    },
+    {
+     "talla": "44",
+     "gramos": 330
+    },
+    {
+     "talla": "46",
+     "gramos": 330
+    },
+    {
+     "talla": "48",
+     "gramos": 345
+    },
+    {
+     "talla": "50",
+     "gramos": 375
+    },
+    {
+     "talla": "52",
+     "gramos": 390
+    }
+   ]
+  },
+  {
+   "modelo": "CAEJSMLJ65L6C",
+   "tallas": [
+    {
+     "talla": "32",
+     "gramos": 280
+    },
+    {
+     "talla": "34",
+     "gramos": 290
+    },
+    {
+     "talla": "36",
+     "gramos": 300
+    },
+    {
+     "talla": "38",
+     "gramos": 310
+    },
+    {
+     "talla": "40",
+     "gramos": 315
+    },
+    {
+     "talla": "42",
+     "gramos": 325
+    },
+    {
+     "talla": "44",
+     "gramos": 330
+    },
+    {
+     "talla": "46",
+     "gramos": 330
+    },
+    {
+     "talla": "48",
+     "gramos": 345
+    },
+    {
+     "talla": "50",
+     "gramos": 375
+    },
+    {
+     "talla": "52",
+     "gramos": 390
+    },
+    {
+     "talla": "56",
+     "gramos": null
+    }
+   ]
+  },
+  {
+   "modelo": "CAEJSMLJ65O4C",
+   "tallas": [
+    {
+     "talla": "32",
+     "gramos": 280
+    },
+    {
+     "talla": "34",
+     "gramos": 290
+    },
+    {
+     "talla": "36",
+     "gramos": 300
+    },
+    {
+     "talla": "38",
+     "gramos": 310
+    },
+    {
+     "talla": "40",
+     "gramos": 315
+    },
+    {
+     "talla": "42",
+     "gramos": 325
+    },
+    {
+     "talla": "44",
+     "gramos": 330
+    },
+    {
+     "talla": "46",
+     "gramos": 330
+    },
+    {
+     "talla": "48",
+     "gramos": 345
+    },
+    {
+     "talla": "50",
+     "gramos": 375
+    },
+    {
+     "talla": "52",
+     "gramos": 390
+    }
+   ]
+  },
+  {
+   "modelo": "CAEJSMLB5502C",
+   "tallas": [
+    {
+     "talla": "32",
+     "gramos": 350
+    },
+    {
+     "talla": "34",
+     "gramos": 355
+    },
+    {
+     "talla": "36",
+     "gramos": 380
+    },
+    {
+     "talla": "38",
+     "gramos": 385
+    },
+    {
+     "talla": "40",
+     "gramos": 400
+    },
+    {
+     "talla": "42",
+     "gramos": 405
+    },
+    {
+     "talla": "44",
+     "gramos": 415
+    },
+    {
+     "talla": "46",
+     "gramos": 445
+    },
+    {
+     "talla": "48",
+     "gramos": 455
+    },
+    {
+     "talla": "50",
+     "gramos": 490
+    },
+    {
+     "talla": "52",
+     "gramos": 505
+    },
+    {
+     "talla": "54",
+     "gramos": 505
+    },
+    {
+     "talla": "56",
+     "gramos": 505
+    }
+   ]
+  },
+  {
+   "modelo": "CAEJSMLE05J5C",
+   "tallas": [
+    {
+     "talla": "32",
+     "gramos": 280
+    },
+    {
+     "talla": "34",
+     "gramos": 290
+    },
+    {
+     "talla": "36",
+     "gramos": 295
+    },
+    {
+     "talla": "38",
+     "gramos": 300
+    },
+    {
+     "talla": "40",
+     "gramos": 325
+    },
+    {
+     "talla": "42",
+     "gramos": 330
+    },
+    {
+     "talla": "44",
+     "gramos": 335
+    },
+    {
+     "talla": "46",
+     "gramos": 340
+    },
+    {
+     "talla": "48",
+     "gramos": 360
+    },
+    {
+     "talla": "50",
+     "gramos": 380
+    },
+    {
+     "talla": "52",
+     "gramos": 400
+    }
+   ]
+  },
+  {
+   "modelo": "CAEJSMLE05J7C",
+   "tallas": [
+    {
+     "talla": "32",
+     "gramos": 280
+    },
+    {
+     "talla": "34",
+     "gramos": 290
+    },
+    {
+     "talla": "36",
+     "gramos": 295
+    },
+    {
+     "talla": "38",
+     "gramos": 300
+    },
+    {
+     "talla": "40",
+     "gramos": 325
+    },
+    {
+     "talla": "42",
+     "gramos": 330
+    },
+    {
+     "talla": "44",
+     "gramos": 335
+    },
+    {
+     "talla": "46",
+     "gramos": 340
+    },
+    {
+     "talla": "48",
+     "gramos": 360
+    },
+    {
+     "talla": "50",
+     "gramos": 380
+    },
+    {
+     "talla": "52",
+     "gramos": 400
+    },
+    {
+     "talla": "54",
+     "gramos": null
+    }
+   ]
+  },
+  {
+   "modelo": "CAEJSMLE05M1C",
+   "tallas": [
+    {
+     "talla": "32",
+     "gramos": 280
+    },
+    {
+     "talla": "34",
+     "gramos": 290
+    },
+    {
+     "talla": "36",
+     "gramos": 295
+    },
+    {
+     "talla": "38",
+     "gramos": 300
+    },
+    {
+     "talla": "40",
+     "gramos": 325
+    },
+    {
+     "talla": "42",
+     "gramos": 330
+    },
+    {
+     "talla": "44",
+     "gramos": 335
+    },
+    {
+     "talla": "46",
+     "gramos": 340
+    },
+    {
+     "talla": "48",
+     "gramos": 360
+    },
+    {
+     "talla": "50",
+     "gramos": 380
+    },
+    {
+     "talla": "52",
+     "gramos": 400
+    }
+   ]
+  },
+  {
+   "modelo": "CAEJSMLE05P8C",
+   "tallas": [
+    {
+     "talla": "32",
+     "gramos": 280
+    },
+    {
+     "talla": "34",
+     "gramos": 290
+    },
+    {
+     "talla": "36",
+     "gramos": 295
+    },
+    {
+     "talla": "38",
+     "gramos": 300
+    },
+    {
+     "talla": "40",
+     "gramos": 325
+    },
+    {
+     "talla": "42",
+     "gramos": 330
+    },
+    {
+     "talla": "44",
+     "gramos": 335
+    },
+    {
+     "talla": "46",
+     "gramos": 340
+    },
+    {
+     "talla": "48",
+     "gramos": 360
+    },
+    {
+     "talla": "50",
+     "gramos": 380
+    },
+    {
+     "talla": "52",
+     "gramos": 400
+    }
+   ]
+  },
+  {
+   "modelo": "CHISCAZI6510U",
+   "tallas": [
+    {
+     "talla": "32",
+     "gramos": 2780
+    },
+    {
+     "talla": "34",
+     "gramos": 2780
+    },
+    {
+     "talla": "36",
+     "gramos": 2780
+    },
+    {
+     "talla": "38",
+     "gramos": 2780
+    },
+    {
+     "talla": "40",
+     "gramos": 2780
+    },
+    {
+     "talla": "42",
+     "gramos": 2780
+    },
+    {
+     "talla": "44",
+     "gramos": 2780
+    },
+    {
+     "talla": "46",
+     "gramos": 3000
+    },
+    {
+     "talla": "48",
+     "gramos": 3000
+    },
+    {
+     "talla": "50",
+     "gramos": 3000
+    },
+    {
+     "talla": "52",
+     "gramos": 3000
+    },
+    {
+     "talla": "54",
+     "gramos": 3000
+    },
+    {
+     "talla": "56",
+     "gramos": 3000
+    }
+   ]
+  },
+  {
+   "modelo": "CHISR00G4510U",
+   "tallas": [
+    {
+     "talla": "32",
+     "gramos": 1850
+    },
+    {
+     "talla": "34",
+     "gramos": 1850
+    },
+    {
+     "talla": "36",
+     "gramos": 1850
+    },
+    {
+     "talla": "38",
+     "gramos": 1850
+    },
+    {
+     "talla": "40",
+     "gramos": 1850
+    },
+    {
+     "talla": "42",
+     "gramos": 1850
+    },
+    {
+     "talla": "44",
+     "gramos": 1850
+    },
+    {
+     "talla": "46",
+     "gramos": 2080
+    },
+    {
+     "talla": "48",
+     "gramos": 2080
+    },
+    {
+     "talla": "50",
+     "gramos": null
+    },
+    {
+     "talla": "52",
+     "gramos": null
+    },
+    {
+     "talla": "54",
+     "gramos": null
+    },
+    {
+     "talla": "56",
+     "gramos": null
+    }
+   ]
+  },
+  {
+   "modelo": "CHISFC0B1201U",
+   "tallas": [
+    {
+     "talla": "32",
+     "gramos": 2080
+    },
+    {
+     "talla": "34",
+     "gramos": 2080
+    },
+    {
+     "talla": "36",
+     "gramos": 2080
+    },
+    {
+     "talla": "38",
+     "gramos": 2080
+    },
+    {
+     "talla": "40",
+     "gramos": 2080
+    },
+    {
+     "talla": "42",
+     "gramos": 2080
+    },
+    {
+     "talla": "44",
+     "gramos": 2080
+    },
+    {
+     "talla": "46",
+     "gramos": 2310
+    },
+    {
+     "talla": "48",
+     "gramos": 2310
+    },
+    {
+     "talla": "50",
+     "gramos": 2310
+    },
+    {
+     "talla": "52",
+     "gramos": 2310
+    },
+    {
+     "talla": "54",
+     "gramos": 2310
+    }
+   ]
+  },
+  {
+   "modelo": "CHISFC0B1210U",
+   "tallas": [
+    {
+     "talla": "30",
+     "gramos": 2080
+    },
+    {
+     "talla": "32",
+     "gramos": 2080
+    },
+    {
+     "talla": "34",
+     "gramos": 2080
+    },
+    {
+     "talla": "36",
+     "gramos": 2080
+    },
+    {
+     "talla": "38",
+     "gramos": 2080
+    },
+    {
+     "talla": "40",
+     "gramos": 2080
+    },
+    {
+     "talla": "42",
+     "gramos": 2080
+    },
+    {
+     "talla": "44",
+     "gramos": 2080
+    },
+    {
+     "talla": "46",
+     "gramos": 2310
+    },
+    {
+     "talla": "48",
+     "gramos": 2310
+    },
+    {
+     "talla": "50",
+     "gramos": 2310
+    },
+    {
+     "talla": "52",
+     "gramos": 2310
+    },
+    {
+     "talla": "54",
+     "gramos": 2310
+    },
+    {
+     "talla": "56",
+     "gramos": 2310
+    }
+   ]
+  },
+  {
+   "modelo": "FICSAIRB55M2U",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 390
+    },
+    {
+     "talla": "0M",
+     "gramos": 370
+    },
+    {
+     "talla": "2L",
+     "gramos": 410
+    },
+    {
+     "talla": "CH",
+     "gramos": 360
+    },
+    {
+     "talla": "XL",
+     "gramos": 400
+    },
+    {
+     "talla": "XS",
+     "gramos": 340
+    },
+    {
+     "talla": "4L",
+     "gramos": null
+    }
+   ]
+  },
+  {
+   "modelo": "FICSAIRB55P9U",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 390
+    },
+    {
+     "talla": "0M",
+     "gramos": 370
+    },
+    {
+     "talla": "2L",
+     "gramos": 410
+    },
+    {
+     "talla": "CH",
+     "gramos": 360
+    },
+    {
+     "talla": "XL",
+     "gramos": 400
+    },
+    {
+     "talla": "XS",
+     "gramos": 340
+    }
+   ]
+  },
+  {
+   "modelo": "FICB000L2802U",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 470
+    },
+    {
+     "talla": "0M",
+     "gramos": 450
+    },
+    {
+     "talla": "0S",
+     "gramos": null
+    },
+    {
+     "talla": "2L",
+     "gramos": 510
+    },
+    {
+     "talla": "3L",
+     "gramos": 555
+    },
+    {
+     "talla": "CH",
+     "gramos": 425
+    },
+    {
+     "talla": "XL",
+     "gramos": 495
+    },
+    {
+     "talla": "XS",
+     "gramos": 425
+    }
+   ]
+  },
+  {
+   "modelo": "FICBU00L2801U",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 470
+    },
+    {
+     "talla": "0M",
+     "gramos": 450
+    },
+    {
+     "talla": "0S",
+     "gramos": 425
+    },
+    {
+     "talla": "2L",
+     "gramos": 510
+    },
+    {
+     "talla": "3L",
+     "gramos": 555
+    },
+    {
+     "talla": "CH",
+     "gramos": 425
+    },
+    {
+     "talla": "XL",
+     "gramos": 495
+    },
+    {
+     "talla": "XS",
+     "gramos": 425
+    }
+   ]
+  },
+  {
+   "modelo": "FICSCV0L2808C",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 505
+    },
+    {
+     "talla": "0M",
+     "gramos": 470
+    },
+    {
+     "talla": "0S",
+     "gramos": 450
+    },
+    {
+     "talla": "2L",
+     "gramos": 540
+    },
+    {
+     "talla": "3L",
+     "gramos": null
+    },
+    {
+     "talla": "XL",
+     "gramos": 520
+    },
+    {
+     "talla": "XS",
+     "gramos": 440
+    }
+   ]
+  },
+  {
+   "modelo": "FICS000B5502U",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 375
+    },
+    {
+     "talla": "0M",
+     "gramos": 370
+    },
+    {
+     "talla": "2L",
+     "gramos": 455
+    },
+    {
+     "talla": "3L",
+     "gramos": null
+    },
+    {
+     "talla": "CH",
+     "gramos": 365
+    },
+    {
+     "talla": "XL",
+     "gramos": 405
+    },
+    {
+     "talla": "XS",
+     "gramos": 360
+    }
+   ]
+  },
+  {
+   "modelo": "FICS000B5546U",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 375
+    },
+    {
+     "talla": "0M",
+     "gramos": 370
+    },
+    {
+     "talla": "2L",
+     "gramos": 455
+    },
+    {
+     "talla": "CH",
+     "gramos": 365
+    },
+    {
+     "talla": "XL",
+     "gramos": 405
+    },
+    {
+     "talla": "XS",
+     "gramos": 360
+    }
+   ]
+  },
+  {
+   "modelo": "FICS000B55L8U",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 375
+    },
+    {
+     "talla": "0M",
+     "gramos": 370
+    },
+    {
+     "talla": "2L",
+     "gramos": 455
+    },
+    {
+     "talla": "4L",
+     "gramos": 455
+    },
+    {
+     "talla": "CH",
+     "gramos": 365
+    },
+    {
+     "talla": "XL",
+     "gramos": 405
+    },
+    {
+     "talla": "XS",
+     "gramos": 360
+    }
+   ]
+  },
+  {
+   "modelo": "FICSMCVE0808U",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 425
+    },
+    {
+     "talla": "0M",
+     "gramos": 405
+    },
+    {
+     "talla": "2L",
+     "gramos": 510
+    },
+    {
+     "talla": "CH",
+     "gramos": 390
+    },
+    {
+     "talla": "XL",
+     "gramos": 450
+    },
+    {
+     "talla": "XS",
+     "gramos": 365
+    }
+   ]
+  },
+  {
+   "modelo": "FICSMCVE0832U",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 425
+    },
+    {
+     "talla": "0M",
+     "gramos": 405
+    },
+    {
+     "talla": "2L",
+     "gramos": 510
+    },
+    {
+     "talla": "CH",
+     "gramos": 390
+    },
+    {
+     "talla": "XL",
+     "gramos": 470
+    },
+    {
+     "talla": "XS",
+     "gramos": 365
+    }
+   ]
+  },
+  {
+   "modelo": "FICSMCUB5502U",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 450
+    },
+    {
+     "talla": "0M",
+     "gramos": 450
+    },
+    {
+     "talla": "2L",
+     "gramos": 450
+    },
+    {
+     "talla": "CH",
+     "gramos": 450
+    },
+    {
+     "talla": "XL",
+     "gramos": 450
+    },
+    {
+     "talla": "XS",
+     "gramos": 450
+    },
+    {
+     "talla": "3L",
+     "gramos": 450
+    }
+   ]
+  },
+  {
+   "modelo": "FICSMCUB55L8U",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 450
+    },
+    {
+     "talla": "0M",
+     "gramos": 450
+    },
+    {
+     "talla": "2L",
+     "gramos": 450
+    },
+    {
+     "talla": "CH",
+     "gramos": 450
+    },
+    {
+     "talla": "XL",
+     "gramos": 450
+    },
+    {
+     "talla": "XS",
+     "gramos": 450
+    }
+   ]
+  },
+  {
+   "modelo": "JCCSCC0D0319D",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 715
+    },
+    {
+     "talla": "0M",
+     "gramos": 685
+    },
+    {
+     "talla": "2L",
+     "gramos": 775
+    },
+    {
+     "talla": "3L",
+     "gramos": 805
+    },
+    {
+     "talla": "4L",
+     "gramos": 835
+    },
+    {
+     "talla": "CH",
+     "gramos": 660
+    },
+    {
+     "talla": "XL",
+     "gramos": 745
+    },
+    {
+     "talla": "5L",
+     "gramos": 865
+    }
+   ]
+  },
+  {
+   "modelo": "JCCSCV0D0619D",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 680
+    },
+    {
+     "talla": "0M",
+     "gramos": 655
+    },
+    {
+     "talla": "2L",
+     "gramos": 750
+    },
+    {
+     "talla": "3L",
+     "gramos": 800
+    },
+    {
+     "talla": "4L",
+     "gramos": 845
+    },
+    {
+     "talla": "CH",
+     "gramos": 620
+    },
+    {
+     "talla": "XL",
+     "gramos": 720
+    },
+    {
+     "talla": "5L",
+     "gramos": 845
+    }
+   ]
+  },
+  {
+   "modelo": "JCCSCV0D06L2D",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 680
+    },
+    {
+     "talla": "0M",
+     "gramos": 655
+    },
+    {
+     "talla": "2L",
+     "gramos": 750
+    },
+    {
+     "talla": "3L",
+     "gramos": 800
+    },
+    {
+     "talla": "4L",
+     "gramos": 845
+    },
+    {
+     "talla": "CH",
+     "gramos": 620
+    },
+    {
+     "talla": "XL",
+     "gramos": 720
+    },
+    {
+     "talla": "6L",
+     "gramos": 890
+    }
+   ]
+  },
+  {
+   "modelo": "JCCSCV0D06L3D",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 680
+    },
+    {
+     "talla": "0M",
+     "gramos": 655
+    },
+    {
+     "talla": "2L",
+     "gramos": 750
+    },
+    {
+     "talla": "3L",
+     "gramos": 800
+    },
+    {
+     "talla": "4L",
+     "gramos": 845
+    },
+    {
+     "talla": "CH",
+     "gramos": 620
+    },
+    {
+     "talla": "XL",
+     "gramos": 720
+    }
+   ]
+  },
+  {
+   "modelo": "JQHSBLCB5501C",
+   "tallas": [
+    {
+     "talla": "34",
+     "gramos": 465
+    },
+    {
+     "talla": "36",
+     "gramos": 485
+    },
+    {
+     "talla": "38",
+     "gramos": 510
+    },
+    {
+     "talla": "40",
+     "gramos": 530
+    },
+    {
+     "talla": "42",
+     "gramos": 550
+    },
+    {
+     "talla": "44",
+     "gramos": 575
+    },
+    {
+     "talla": "46",
+     "gramos": 590
+    },
+    {
+     "talla": "48",
+     "gramos": 615
+    },
+    {
+     "talla": "52",
+     "gramos": 615
+    }
+   ]
+  },
+  {
+   "modelo": "JQCSDCPB5501D",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 470
+    },
+    {
+     "talla": "0M",
+     "gramos": 440
+    },
+    {
+     "talla": "2L",
+     "gramos": 495
+    },
+    {
+     "talla": "3L",
+     "gramos": 520
+    },
+    {
+     "talla": "4L",
+     "gramos": 565
+    },
+    {
+     "talla": "CH",
+     "gramos": 425
+    },
+    {
+     "talla": "XL",
+     "gramos": 485
+    },
+    {
+     "talla": "XS",
+     "gramos": 405
+    }
+   ]
+  },
+  {
+   "modelo": "JQCSDCPB5502D",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 470
+    },
+    {
+     "talla": "0M",
+     "gramos": 440
+    },
+    {
+     "talla": "2L",
+     "gramos": 495
+    },
+    {
+     "talla": "3L",
+     "gramos": 520
+    },
+    {
+     "talla": "4L",
+     "gramos": 565
+    },
+    {
+     "talla": "CH",
+     "gramos": 425
+    },
+    {
+     "talla": "XL",
+     "gramos": 485
+    },
+    {
+     "talla": "XS",
+     "gramos": 405
+    }
+   ]
+  },
+  {
+   "modelo": "JQCSDCPB5510D",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 470
+    },
+    {
+     "talla": "0M",
+     "gramos": 440
+    },
+    {
+     "talla": "2L",
+     "gramos": 495
+    },
+    {
+     "talla": "3L",
+     "gramos": 520
+    },
+    {
+     "talla": "4L",
+     "gramos": 565
+    },
+    {
+     "talla": "CH",
+     "gramos": 425
+    },
+    {
+     "talla": "XL",
+     "gramos": 485
+    },
+    {
+     "talla": "XS",
+     "gramos": 405
+    }
+   ]
+  },
+  {
+   "modelo": "JQCSDCPB5546D",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 470
+    },
+    {
+     "talla": "0M",
+     "gramos": 440
+    },
+    {
+     "talla": "2L",
+     "gramos": 495
+    },
+    {
+     "talla": "3L",
+     "gramos": 520
+    },
+    {
+     "talla": "4L",
+     "gramos": 565
+    },
+    {
+     "talla": "CH",
+     "gramos": 425
+    },
+    {
+     "talla": "XL",
+     "gramos": 485
+    },
+    {
+     "talla": "XS",
+     "gramos": 405
+    }
+   ]
+  },
+  {
+   "modelo": "JQCSDCPB55M2D",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 470
+    },
+    {
+     "talla": "0M",
+     "gramos": 440
+    },
+    {
+     "talla": "2L",
+     "gramos": 495
+    },
+    {
+     "talla": "3L",
+     "gramos": 520
+    },
+    {
+     "talla": "4L",
+     "gramos": 565
+    },
+    {
+     "talla": "CH",
+     "gramos": 425
+    },
+    {
+     "talla": "XL",
+     "gramos": 485
+    },
+    {
+     "talla": "XS",
+     "gramos": 405
+    }
+   ]
+  },
+  {
+   "modelo": "OVISMLCA6810C",
+   "tallas": [
+    {
+     "talla": "34",
+     "gramos": 780
+    },
+    {
+     "talla": "36",
+     "gramos": 825
+    },
+    {
+     "talla": "38",
+     "gramos": 875
+    },
+    {
+     "talla": "40",
+     "gramos": 920
+    },
+    {
+     "talla": "42",
+     "gramos": 965
+    },
+    {
+     "talla": "44",
+     "gramos": 1015
+    },
+    {
+     "talla": "46",
+     "gramos": 1080
+    },
+    {
+     "talla": "48",
+     "gramos": 1120
+    },
+    {
+     "talla": "50",
+     "gramos": 1180
+    },
+    {
+     "talla": "52",
+     "gramos": 1215
+    }
+   ]
+  },
+  {
+   "modelo": "OVISMLCA6811C",
+   "tallas": [
+    {
+     "talla": "34",
+     "gramos": 780
+    },
+    {
+     "talla": "36",
+     "gramos": 825
+    },
+    {
+     "talla": "38",
+     "gramos": 875
+    },
+    {
+     "talla": "40",
+     "gramos": 920
+    },
+    {
+     "talla": "42",
+     "gramos": 965
+    },
+    {
+     "talla": "44",
+     "gramos": 1015
+    },
+    {
+     "talla": "46",
+     "gramos": 1080
+    },
+    {
+     "talla": "48",
+     "gramos": 1120
+    },
+    {
+     "talla": "50",
+     "gramos": 1180
+    },
+    {
+     "talla": "52",
+     "gramos": 1215
+    }
+   ]
+  },
+  {
+   "modelo": "OVISMLCA6830C",
+   "tallas": [
+    {
+     "talla": "36",
+     "gramos": 825
+    },
+    {
+     "talla": "38",
+     "gramos": 875
+    },
+    {
+     "talla": "40",
+     "gramos": 920
+    },
+    {
+     "talla": "42",
+     "gramos": 965
+    },
+    {
+     "talla": "44",
+     "gramos": 1015
+    },
+    {
+     "talla": "46",
+     "gramos": 1080
+    },
+    {
+     "talla": "48",
+     "gramos": 1120
+    },
+    {
+     "talla": "50",
+     "gramos": 1180
+    },
+    {
+     "talla": "52",
+     "gramos": 1215
+    }
+   ]
+  },
+  {
+   "modelo": "OVISMLSB1710C",
+   "tallas": [
+    {
+     "talla": "34",
+     "gramos": null
+    },
+    {
+     "talla": "36",
+     "gramos": 840
+    },
+    {
+     "talla": "38",
+     "gramos": 885
+    },
+    {
+     "talla": "40",
+     "gramos": 940
+    },
+    {
+     "talla": "42",
+     "gramos": 1065
+    },
+    {
+     "talla": "44",
+     "gramos": 1085
+    },
+    {
+     "talla": "46",
+     "gramos": 1125
+    },
+    {
+     "talla": "48",
+     "gramos": 1210
+    },
+    {
+     "talla": "50",
+     "gramos": 1240
+    },
+    {
+     "talla": "52",
+     "gramos": 1325
+    }
+   ]
+  },
+  {
+   "modelo": "OVISMLSB1740C",
+   "tallas": [
+    {
+     "talla": "36",
+     "gramos": 840
+    },
+    {
+     "talla": "38",
+     "gramos": 885
+    },
+    {
+     "talla": "40",
+     "gramos": 940
+    },
+    {
+     "talla": "42",
+     "gramos": 1065
+    },
+    {
+     "talla": "44",
+     "gramos": 1085
+    },
+    {
+     "talla": "46",
+     "gramos": 1125
+    },
+    {
+     "talla": "48",
+     "gramos": 1210
+    },
+    {
+     "talla": "50",
+     "gramos": 1240
+    },
+    {
+     "talla": "52",
+     "gramos": 1325
+    }
+   ]
+  },
+  {
+   "modelo": "OVISMLSB1743C",
+   "tallas": [
+    {
+     "talla": "32",
+     "gramos": null
+    },
+    {
+     "talla": "34",
+     "gramos": null
+    },
+    {
+     "talla": "36",
+     "gramos": 840
+    },
+    {
+     "talla": "38",
+     "gramos": 885
+    },
+    {
+     "talla": "40",
+     "gramos": 940
+    },
+    {
+     "talla": "42",
+     "gramos": 1065
+    },
+    {
+     "talla": "44",
+     "gramos": 1085
+    },
+    {
+     "talla": "46",
+     "gramos": 1125
+    },
+    {
+     "talla": "48",
+     "gramos": 1210
+    },
+    {
+     "talla": "50",
+     "gramos": 1240
+    },
+    {
+     "talla": "52",
+     "gramos": 1325
+    }
+   ]
+  },
+  {
+   "modelo": "OVISMLSA3021C",
+   "tallas": [
+    {
+     "talla": "30",
+     "gramos": null
+    },
+    {
+     "talla": "32",
+     "gramos": null
+    },
+    {
+     "talla": "34",
+     "gramos": null
+    },
+    {
+     "talla": "36",
+     "gramos": 815
+    },
+    {
+     "talla": "38",
+     "gramos": 870
+    },
+    {
+     "talla": "40",
+     "gramos": 930
+    },
+    {
+     "talla": "42",
+     "gramos": 980
+    },
+    {
+     "talla": "44",
+     "gramos": 1065
+    },
+    {
+     "talla": "46",
+     "gramos": 1085
+    },
+    {
+     "talla": "48",
+     "gramos": 1125
+    },
+    {
+     "talla": "50",
+     "gramos": 1120
+    },
+    {
+     "talla": "52",
+     "gramos": 28000
+    },
+    {
+     "talla": "54",
+     "gramos": null
+    },
+    {
+     "talla": "56",
+     "gramos": null
+    },
+    {
+     "talla": "58",
+     "gramos": null
+    },
+    {
+     "talla": "60",
+     "gramos": null
+    }
+   ]
+  },
+  {
+   "modelo": "OVIMLRCA2711C",
+   "tallas": [
+    {
+     "talla": "32",
+     "gramos": null
+    },
+    {
+     "talla": "34",
+     "gramos": null
+    },
+    {
+     "talla": "36",
+     "gramos": 1140
+    },
+    {
+     "talla": "38",
+     "gramos": 1215
+    },
+    {
+     "talla": "40",
+     "gramos": 1280
+    },
+    {
+     "talla": "42",
+     "gramos": 1350
+    },
+    {
+     "talla": "44",
+     "gramos": 1470
+    },
+    {
+     "talla": "46",
+     "gramos": 1520
+    },
+    {
+     "talla": "48",
+     "gramos": 1540
+    },
+    {
+     "talla": "50",
+     "gramos": 1570
+    },
+    {
+     "talla": "52",
+     "gramos": null
+    },
+    {
+     "talla": "54",
+     "gramos": null
+    },
+    {
+     "talla": "56",
+     "gramos": null
+    }
+   ]
+  },
+  {
+   "modelo": "OVIMLRCA2730C",
+   "tallas": [
+    {
+     "talla": "34",
+     "gramos": 1140
+    },
+    {
+     "talla": "36",
+     "gramos": 1140
+    },
+    {
+     "talla": "38",
+     "gramos": 1215
+    },
+    {
+     "talla": "40",
+     "gramos": 1280
+    },
+    {
+     "talla": "42",
+     "gramos": 1350
+    },
+    {
+     "talla": "44",
+     "gramos": 1470
+    },
+    {
+     "talla": "46",
+     "gramos": 1520
+    },
+    {
+     "talla": "48",
+     "gramos": 1540
+    },
+    {
+     "talla": "50",
+     "gramos": 1570
+    },
+    {
+     "talla": "52",
+     "gramos": null
+    },
+    {
+     "talla": "54",
+     "gramos": null
+    },
+    {
+     "talla": "56",
+     "gramos": null
+    },
+    {
+     "talla": "58",
+     "gramos": null
+    },
+    {
+     "talla": "32",
+     "gramos": 1140
+    }
+   ]
+  },
+  {
+   "modelo": "OVIMLRCA2743C",
+   "tallas": [
+    {
+     "talla": "30",
+     "gramos": null
+    },
+    {
+     "talla": "32",
+     "gramos": null
+    },
+    {
+     "talla": "34",
+     "gramos": null
+    },
+    {
+     "talla": "36",
+     "gramos": 1140
+    },
+    {
+     "talla": "38",
+     "gramos": 1215
+    },
+    {
+     "talla": "40",
+     "gramos": 1280
+    },
+    {
+     "talla": "42",
+     "gramos": 1350
+    },
+    {
+     "talla": "44",
+     "gramos": 1470
+    },
+    {
+     "talla": "46",
+     "gramos": 1520
+    },
+    {
+     "talla": "48",
+     "gramos": 1540
+    },
+    {
+     "talla": "50",
+     "gramos": 1590
+    },
+    {
+     "talla": "52",
+     "gramos": null
+    },
+    {
+     "talla": "54",
+     "gramos": null
+    },
+    {
+     "talla": "56",
+     "gramos": null
+    }
+   ]
+  },
+  {
+   "modelo": "OVISMLCA2030C",
+   "tallas": [
+    {
+     "talla": "34",
+     "gramos": 930
+    },
+    {
+     "talla": "36",
+     "gramos": 940
+    },
+    {
+     "talla": "38",
+     "gramos": 940
+    },
+    {
+     "talla": "40",
+     "gramos": 960
+    },
+    {
+     "talla": "42",
+     "gramos": 990
+    },
+    {
+     "talla": "44",
+     "gramos": 1060
+    },
+    {
+     "talla": "46",
+     "gramos": 1130
+    },
+    {
+     "talla": "48",
+     "gramos": 1160
+    },
+    {
+     "talla": "50",
+     "gramos": 1205
+    },
+    {
+     "talla": "52",
+     "gramos": 1255
+    },
+    {
+     "talla": "54",
+     "gramos": null
+    },
+    {
+     "talla": "56",
+     "gramos": null
+    }
+   ]
+  },
+  {
+   "modelo": "OVISMLSA2030C",
+   "tallas": [
+    {
+     "talla": "34",
+     "gramos": 925
+    },
+    {
+     "talla": "36",
+     "gramos": 940
+    },
+    {
+     "talla": "38",
+     "gramos": 960
+    },
+    {
+     "talla": "40",
+     "gramos": 940
+    },
+    {
+     "talla": "42",
+     "gramos": 990
+    },
+    {
+     "talla": "44",
+     "gramos": 1060
+    },
+    {
+     "talla": "46",
+     "gramos": 1130
+    },
+    {
+     "talla": "48",
+     "gramos": 1160
+    },
+    {
+     "talla": "50",
+     "gramos": 1205
+    },
+    {
+     "talla": "52",
+     "gramos": 1255
+    },
+    {
+     "talla": "54",
+     "gramos": null
+    },
+    {
+     "talla": "56",
+     "gramos": null
+    },
+    {
+     "talla": "58",
+     "gramos": null
+    },
+    {
+     "talla": "60",
+     "gramos": null
+    }
+   ]
+  },
+  {
+   "modelo": "OVISMLSA3810C",
+   "tallas": [
+    {
+     "talla": "34",
+     "gramos": 875
+    },
+    {
+     "talla": "36",
+     "gramos": 960
+    },
+    {
+     "talla": "38",
+     "gramos": 1010
+    },
+    {
+     "talla": "40",
+     "gramos": 1085
+    },
+    {
+     "talla": "42",
+     "gramos": 1150
+    },
+    {
+     "talla": "44",
+     "gramos": 1225
+    },
+    {
+     "talla": "46",
+     "gramos": 1290
+    },
+    {
+     "talla": "48",
+     "gramos": 1405
+    },
+    {
+     "talla": "50",
+     "gramos": 1430
+    },
+    {
+     "talla": "52",
+     "gramos": 1465
+    },
+    {
+     "talla": "54",
+     "gramos": null
+    },
+    {
+     "talla": "56",
+     "gramos": null
+    },
+    {
+     "talla": "58",
+     "gramos": null
+    },
+    {
+     "talla": "60",
+     "gramos": null
+    }
+   ]
+  },
+  {
+   "modelo": "OVISMLSA3811C",
+   "tallas": [
+    {
+     "talla": "34",
+     "gramos": 875
+    },
+    {
+     "talla": "36",
+     "gramos": 960
+    },
+    {
+     "talla": "38",
+     "gramos": 1010
+    },
+    {
+     "talla": "40",
+     "gramos": 1085
+    },
+    {
+     "talla": "42",
+     "gramos": 1150
+    },
+    {
+     "talla": "44",
+     "gramos": 1225
+    },
+    {
+     "talla": "46",
+     "gramos": 1290
+    },
+    {
+     "talla": "48",
+     "gramos": 1405
+    },
+    {
+     "talla": "50",
+     "gramos": 1430
+    },
+    {
+     "talla": "52",
+     "gramos": 1465
+    },
+    {
+     "talla": "54",
+     "gramos": null
+    },
+    {
+     "talla": "56",
+     "gramos": null
+    },
+    {
+     "talla": "58",
+     "gramos": null
+    },
+    {
+     "talla": "60",
+     "gramos": null
+    }
+   ]
+  },
+  {
+   "modelo": "OVISMLSA3843C",
+   "tallas": [
+    {
+     "talla": "34",
+     "gramos": 875
+    },
+    {
+     "talla": "36",
+     "gramos": 960
+    },
+    {
+     "talla": "38",
+     "gramos": 1010
+    },
+    {
+     "talla": "40",
+     "gramos": 1085
+    },
+    {
+     "talla": "42",
+     "gramos": 1150
+    },
+    {
+     "talla": "44",
+     "gramos": 1225
+    },
+    {
+     "talla": "46",
+     "gramos": 1290
+    },
+    {
+     "talla": "48",
+     "gramos": 1405
+    },
+    {
+     "talla": "50",
+     "gramos": 1430
+    },
+    {
+     "talla": "52",
+     "gramos": 1465
+    },
+    {
+     "talla": "54",
+     "gramos": null
+    },
+    {
+     "talla": "56",
+     "gramos": null
+    },
+    {
+     "talla": "58",
+     "gramos": null
+    },
+    {
+     "talla": "60",
+     "gramos": null
+    }
+   ]
+  },
+  {
+   "modelo": "OVISMLSA3845C",
+   "tallas": [
+    {
+     "talla": "34",
+     "gramos": 875
+    },
+    {
+     "talla": "36",
+     "gramos": 960
+    },
+    {
+     "talla": "38",
+     "gramos": 1010
+    },
+    {
+     "talla": "40",
+     "gramos": 1085
+    },
+    {
+     "talla": "42",
+     "gramos": 1150
+    },
+    {
+     "talla": "44",
+     "gramos": 1225
+    },
+    {
+     "talla": "46",
+     "gramos": 1290
+    },
+    {
+     "talla": "48",
+     "gramos": 1405
+    },
+    {
+     "talla": "50",
+     "gramos": 1430
+    },
+    {
+     "talla": "52",
+     "gramos": 1465
+    },
+    {
+     "talla": "54",
+     "gramos": null
+    },
+    {
+     "talla": "56",
+     "gramos": null
+    },
+    {
+     "talla": "58",
+     "gramos": null
+    },
+    {
+     "talla": "60",
+     "gramos": null
+    }
+   ]
+  },
+  {
+   "modelo": "OVISMLCA3810C",
+   "tallas": [
+    {
+     "talla": "34",
+     "gramos": 1110
+    },
+    {
+     "talla": "36",
+     "gramos": 1194
+    },
+    {
+     "talla": "38",
+     "gramos": 1248
+    },
+    {
+     "talla": "40",
+     "gramos": 1320
+    },
+    {
+     "talla": "42",
+     "gramos": 1356
+    },
+    {
+     "talla": "44",
+     "gramos": 1470
+    },
+    {
+     "talla": "46",
+     "gramos": 1584
+    },
+    {
+     "talla": "48",
+     "gramos": 1650
+    },
+    {
+     "talla": "50",
+     "gramos": 1698
+    },
+    {
+     "talla": "52",
+     "gramos": 1812
+    },
+    {
+     "talla": "54",
+     "gramos": null
+    },
+    {
+     "talla": "56",
+     "gramos": null
+    },
+    {
+     "talla": "58",
+     "gramos": null
+    },
+    {
+     "talla": "60",
+     "gramos": null
+    }
+   ]
+  },
+  {
+   "modelo": "OVISMLCA3811C",
+   "tallas": [
+    {
+     "talla": "34",
+     "gramos": 1110
+    },
+    {
+     "talla": "36",
+     "gramos": 1194
+    },
+    {
+     "talla": "38",
+     "gramos": 1248
+    },
+    {
+     "talla": "40",
+     "gramos": 1320
+    },
+    {
+     "talla": "42",
+     "gramos": 1356
+    },
+    {
+     "talla": "44",
+     "gramos": 1470
+    },
+    {
+     "talla": "46",
+     "gramos": 1584
+    },
+    {
+     "talla": "48",
+     "gramos": 1650
+    },
+    {
+     "talla": "50",
+     "gramos": 1698
+    },
+    {
+     "talla": "52",
+     "gramos": 1812
+    },
+    {
+     "talla": "54",
+     "gramos": null
+    },
+    {
+     "talla": "56",
+     "gramos": null
+    },
+    {
+     "talla": "58",
+     "gramos": null
+    },
+    {
+     "talla": "60",
+     "gramos": null
+    }
+   ]
+  },
+  {
+   "modelo": "OVISMLCA3840C",
+   "tallas": [
+    {
+     "talla": "34",
+     "gramos": 1110
+    },
+    {
+     "talla": "36",
+     "gramos": 1194
+    },
+    {
+     "talla": "38",
+     "gramos": 1248
+    },
+    {
+     "talla": "40",
+     "gramos": 1320
+    },
+    {
+     "talla": "42",
+     "gramos": 1356
+    },
+    {
+     "talla": "44",
+     "gramos": 1470
+    },
+    {
+     "talla": "46",
+     "gramos": 1584
+    },
+    {
+     "talla": "48",
+     "gramos": 1650
+    },
+    {
+     "talla": "50",
+     "gramos": 1698
+    },
+    {
+     "talla": "52",
+     "gramos": 1812
+    }
+   ]
+  },
+  {
+   "modelo": "OVISMLCA3843C",
+   "tallas": [
+    {
+     "talla": "34",
+     "gramos": 1110
+    },
+    {
+     "talla": "36",
+     "gramos": 1194
+    },
+    {
+     "talla": "38",
+     "gramos": 1248
+    },
+    {
+     "talla": "40",
+     "gramos": 1320
+    },
+    {
+     "talla": "42",
+     "gramos": 1356
+    },
+    {
+     "talla": "44",
+     "gramos": 1470
+    },
+    {
+     "talla": "46",
+     "gramos": 1584
+    },
+    {
+     "talla": "48",
+     "gramos": 1650
+    },
+    {
+     "talla": "50",
+     "gramos": 1698
+    },
+    {
+     "talla": "52",
+     "gramos": 1812
+    },
+    {
+     "talla": "54",
+     "gramos": 1878
+    },
+    {
+     "talla": "56",
+     "gramos": 1944
+    },
+    {
+     "talla": "58",
+     "gramos": null
+    },
+    {
+     "talla": "60",
+     "gramos": null
+    }
+   ]
+  },
+  {
+   "modelo": "OVISMLCA3845C",
+   "tallas": [
+    {
+     "talla": "34",
+     "gramos": 1110
+    },
+    {
+     "talla": "36",
+     "gramos": 1194
+    },
+    {
+     "talla": "38",
+     "gramos": 1248
+    },
+    {
+     "talla": "40",
+     "gramos": 1320
+    },
+    {
+     "talla": "42",
+     "gramos": 1356
+    },
+    {
+     "talla": "44",
+     "gramos": 1470
+    },
+    {
+     "talla": "46",
+     "gramos": 1584
+    },
+    {
+     "talla": "48",
+     "gramos": 1650
+    },
+    {
+     "talla": "50",
+     "gramos": 1698
+    },
+    {
+     "talla": "52",
+     "gramos": 1812
+    },
+    {
+     "talla": "54",
+     "gramos": null
+    },
+    {
+     "talla": "56",
+     "gramos": null
+    },
+    {
+     "talla": "58",
+     "gramos": null
+    },
+    {
+     "talla": "60",
+     "gramos": null
+    },
+    {
+     "talla": "62",
+     "gramos": null
+    },
+    {
+     "talla": "64",
+     "gramos": null
+    }
+   ]
+  },
+  {
+   "modelo": "OVISSNPA3843C",
+   "tallas": [
+    {
+     "talla": "36",
+     "gramos": 1095
+    },
+    {
+     "talla": "38",
+     "gramos": 1145
+    },
+    {
+     "talla": "40",
+     "gramos": 1165
+    },
+    {
+     "talla": "42",
+     "gramos": 1245
+    },
+    {
+     "talla": "44",
+     "gramos": 1320
+    },
+    {
+     "talla": "46",
+     "gramos": 1350
+    },
+    {
+     "talla": "48",
+     "gramos": 1375
+    },
+    {
+     "talla": "50",
+     "gramos": 1415
+    },
+    {
+     "talla": "52",
+     "gramos": 1480
+    },
+    {
+     "talla": "56",
+     "gramos": null
+    }
+   ]
+  },
+  {
+   "modelo": "PLCSCR0A3715U",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 220
+    },
+    {
+     "talla": "0M",
+     "gramos": 190
+    },
+    {
+     "talla": "2L",
+     "gramos": 275
+    },
+    {
+     "talla": "3L",
+     "gramos": null
+    },
+    {
+     "talla": "A1",
+     "gramos": null
+    },
+    {
+     "talla": "A3",
+     "gramos": null
+    },
+    {
+     "talla": "CH",
+     "gramos": 170
+    },
+    {
+     "talla": "N1",
+     "gramos": null
+    },
+    {
+     "talla": "N4",
+     "gramos": null
+    },
+    {
+     "talla": "XL",
+     "gramos": 230
+    }
+   ]
+  },
+  {
+   "modelo": "PLCSCR0A3743U",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 220
+    },
+    {
+     "talla": "0M",
+     "gramos": 190
+    },
+    {
+     "talla": "2L",
+     "gramos": 265
+    },
+    {
+     "talla": "A1",
+     "gramos": null
+    },
+    {
+     "talla": "A3",
+     "gramos": null
+    },
+    {
+     "talla": "CH",
+     "gramos": 170
+    },
+    {
+     "talla": "N1",
+     "gramos": null
+    },
+    {
+     "talla": "N4",
+     "gramos": null
+    },
+    {
+     "talla": "XL",
+     "gramos": 230
+    }
+   ]
+  },
+  {
+   "modelo": "PLCSCR0A3745U",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 220
+    },
+    {
+     "talla": "0M",
+     "gramos": 190
+    },
+    {
+     "talla": "2L",
+     "gramos": 275
+    },
+    {
+     "talla": "A1",
+     "gramos": null
+    },
+    {
+     "talla": "A3",
+     "gramos": null
+    },
+    {
+     "talla": "CH",
+     "gramos": 170
+    },
+    {
+     "talla": "N1",
+     "gramos": null
+    },
+    {
+     "talla": "N4",
+     "gramos": null
+    },
+    {
+     "talla": "XL",
+     "gramos": 230
+    }
+   ]
+  },
+  {
+   "modelo": "PLCSCR0A3747U",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 220
+    },
+    {
+     "talla": "0M",
+     "gramos": 190
+    },
+    {
+     "talla": "2L",
+     "gramos": 275
+    },
+    {
+     "talla": "A1",
+     "gramos": null
+    },
+    {
+     "talla": "A3",
+     "gramos": null
+    },
+    {
+     "talla": "CH",
+     "gramos": 170
+    },
+    {
+     "talla": "N1",
+     "gramos": null
+    },
+    {
+     "talla": "N4",
+     "gramos": null
+    },
+    {
+     "talla": "XL",
+     "gramos": 230
+    }
+   ]
+  },
+  {
+   "modelo": "PLCSCR0A3711U",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 220
+    },
+    {
+     "talla": "0M",
+     "gramos": 190
+    },
+    {
+     "talla": "2L",
+     "gramos": 275
+    },
+    {
+     "talla": "3L",
+     "gramos": null
+    },
+    {
+     "talla": "A1",
+     "gramos": null
+    },
+    {
+     "talla": "A3",
+     "gramos": null
+    },
+    {
+     "talla": "CH",
+     "gramos": 170
+    },
+    {
+     "talla": "N1",
+     "gramos": null
+    },
+    {
+     "talla": "N4",
+     "gramos": null
+    },
+    {
+     "talla": "XL",
+     "gramos": 230
+    }
+   ]
+  },
+  {
+   "modelo": "PLCSCR0A3702U",
+   "tallas": [
+    {
+     "talla": "01",
+     "gramos": null
+    },
+    {
+     "talla": "02",
+     "gramos": null
+    },
+    {
+     "talla": "0L",
+     "gramos": 220
+    },
+    {
+     "talla": "0M",
+     "gramos": 190
+    },
+    {
+     "talla": "2L",
+     "gramos": 275
+    },
+    {
+     "talla": "3L",
+     "gramos": null
+    },
+    {
+     "talla": "A1",
+     "gramos": null
+    },
+    {
+     "talla": "A3",
+     "gramos": null
+    },
+    {
+     "talla": "CH",
+     "gramos": 170
+    },
+    {
+     "talla": "N1",
+     "gramos": null
+    },
+    {
+     "talla": "N4",
+     "gramos": null
+    },
+    {
+     "talla": "XL",
+     "gramos": 230
+    }
+   ]
+  },
+  {
+   "modelo": "PLCSCR0A3710U",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 220
+    },
+    {
+     "talla": "0M",
+     "gramos": 190
+    },
+    {
+     "talla": "2L",
+     "gramos": 275
+    },
+    {
+     "talla": "3L",
+     "gramos": null
+    },
+    {
+     "talla": "A1",
+     "gramos": null
+    },
+    {
+     "talla": "A3",
+     "gramos": null
+    },
+    {
+     "talla": "CH",
+     "gramos": 170
+    },
+    {
+     "talla": "N1",
+     "gramos": null
+    },
+    {
+     "talla": "N4",
+     "gramos": null
+    },
+    {
+     "talla": "XL",
+     "gramos": 230
+    }
+   ]
+  },
+  {
+   "modelo": "PLCSCR0A3701U",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 220
+    },
+    {
+     "talla": "0M",
+     "gramos": 190
+    },
+    {
+     "talla": "2L",
+     "gramos": 275
+    },
+    {
+     "talla": "3L",
+     "gramos": null
+    },
+    {
+     "talla": "A1",
+     "gramos": null
+    },
+    {
+     "talla": "A3",
+     "gramos": null
+    },
+    {
+     "talla": "CH",
+     "gramos": 170
+    },
+    {
+     "talla": "N1",
+     "gramos": null
+    },
+    {
+     "talla": "N4",
+     "gramos": null
+    },
+    {
+     "talla": "XL",
+     "gramos": 230
+    }
+   ]
+  },
+  {
+   "modelo": "PLCSCR0A3741U",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 220
+    },
+    {
+     "talla": "0M",
+     "gramos": 190
+    },
+    {
+     "talla": "2L",
+     "gramos": 275
+    },
+    {
+     "talla": "3L",
+     "gramos": null
+    },
+    {
+     "talla": "A1",
+     "gramos": null
+    },
+    {
+     "talla": "A2",
+     "gramos": null
+    },
+    {
+     "talla": "A3",
+     "gramos": null
+    },
+    {
+     "talla": "CH",
+     "gramos": 170
+    },
+    {
+     "talla": "N1",
+     "gramos": null
+    },
+    {
+     "talla": "N4",
+     "gramos": null
+    },
+    {
+     "talla": "XL",
+     "gramos": 230
+    }
+   ]
+  },
+  {
+   "modelo": "PLCCRMLA3710U",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 255
+    },
+    {
+     "talla": "0M",
+     "gramos": 220
+    },
+    {
+     "talla": "2L",
+     "gramos": null
+    },
+    {
+     "talla": "CH",
+     "gramos": 200
+    },
+    {
+     "talla": "XL",
+     "gramos": 280
+    }
+   ]
+  },
+  {
+   "modelo": "PLCCRMLA3741U",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 255
+    },
+    {
+     "talla": "0M",
+     "gramos": 220
+    },
+    {
+     "talla": "2L",
+     "gramos": 280
+    },
+    {
+     "talla": "CH",
+     "gramos": 200
+    },
+    {
+     "talla": "XL",
+     "gramos": 280
+    },
+    {
+     "talla": "3L",
+     "gramos": 280
+    }
+   ]
+  },
+  {
+   "modelo": "PLCSMLCJ6310C",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 325
+    },
+    {
+     "talla": "0M",
+     "gramos": 295
+    },
+    {
+     "talla": "2L",
+     "gramos": 400
+    },
+    {
+     "talla": "3L",
+     "gramos": 400
+    },
+    {
+     "talla": "4L",
+     "gramos": 400
+    },
+    {
+     "talla": "CH",
+     "gramos": 280
+    },
+    {
+     "talla": "XL",
+     "gramos": 335
+    }
+   ]
+  },
+  {
+   "modelo": "PLCSMLCJ6341C",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 325
+    },
+    {
+     "talla": "0M",
+     "gramos": 295
+    },
+    {
+     "talla": "2L",
+     "gramos": 400
+    },
+    {
+     "talla": "CH",
+     "gramos": 280
+    },
+    {
+     "talla": "XL",
+     "gramos": 335
+    },
+    {
+     "talla": "3L",
+     "gramos": 400
+    },
+    {
+     "talla": "XS",
+     "gramos": 280
+    }
+   ]
+  },
+  {
+   "modelo": "PLCSMLCJ6311C",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 325
+    },
+    {
+     "talla": "0M",
+     "gramos": 295
+    },
+    {
+     "talla": "CH",
+     "gramos": 280
+    },
+    {
+     "talla": "XL",
+     "gramos": 335
+    },
+    {
+     "talla": "2L",
+     "gramos": 400
+    },
+    {
+     "talla": "3L",
+     "gramos": null
+    }
+   ]
+  },
+  {
+   "modelo": "PLCSMLCJ6302C",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 325
+    },
+    {
+     "talla": "0M",
+     "gramos": 295
+    },
+    {
+     "talla": "2L",
+     "gramos": 400
+    },
+    {
+     "talla": "CH",
+     "gramos": 280
+    },
+    {
+     "talla": "XL",
+     "gramos": 335
+    }
+   ]
+  },
+  {
+   "modelo": "PLCSMLCJ6301C",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 325
+    },
+    {
+     "talla": "0M",
+     "gramos": 295
+    },
+    {
+     "talla": "CH",
+     "gramos": 280
+    },
+    {
+     "talla": "XL",
+     "gramos": 335
+    },
+    {
+     "talla": "2L",
+     "gramos": 400
+    },
+    {
+     "talla": "3L",
+     "gramos": 400
+    },
+    {
+     "talla": "4L",
+     "gramos": 400
+    }
+   ]
+  },
+  {
+   "modelo": "PLCSTPCJ6316C",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 325
+    },
+    {
+     "talla": "0M",
+     "gramos": 295
+    },
+    {
+     "talla": "2L",
+     "gramos": 360
+    },
+    {
+     "talla": "CH",
+     "gramos": 280
+    },
+    {
+     "talla": "XL",
+     "gramos": 335
+    }
+   ]
+  },
+  {
+   "modelo": "PLCSTPCJ6318C",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 325
+    },
+    {
+     "talla": "0M",
+     "gramos": 295
+    },
+    {
+     "talla": "2L",
+     "gramos": 360
+    },
+    {
+     "talla": "3L",
+     "gramos": null
+    },
+    {
+     "talla": "CH",
+     "gramos": 280
+    },
+    {
+     "talla": "XL",
+     "gramos": 335
+    }
+   ]
+  },
+  {
+   "modelo": "PLCSTPCJ6343C",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 325
+    },
+    {
+     "talla": "0M",
+     "gramos": 295
+    },
+    {
+     "talla": "2L",
+     "gramos": 360
+    },
+    {
+     "talla": "CH",
+     "gramos": 280
+    },
+    {
+     "talla": "XL",
+     "gramos": 335
+    }
+   ]
+  },
+  {
+   "modelo": "PLCSTPCJ6347C",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 325
+    },
+    {
+     "talla": "0M",
+     "gramos": 295
+    },
+    {
+     "talla": "2L",
+     "gramos": 360
+    },
+    {
+     "talla": "CH",
+     "gramos": 280
+    },
+    {
+     "talla": "XL",
+     "gramos": 335
+    }
+   ]
+  },
+  {
+   "modelo": "PLCSTPCJ63J4C",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 325
+    },
+    {
+     "talla": "0M",
+     "gramos": 295
+    },
+    {
+     "talla": "2L",
+     "gramos": 360
+    },
+    {
+     "talla": "CH",
+     "gramos": 280
+    },
+    {
+     "talla": "XL",
+     "gramos": 335
+    }
+   ]
+  },
+  {
+   "modelo": "PLCSTPCJ6310C",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 325
+    },
+    {
+     "talla": "0M",
+     "gramos": 295
+    },
+    {
+     "talla": "2L",
+     "gramos": 360
+    },
+    {
+     "talla": "3L",
+     "gramos": null
+    },
+    {
+     "talla": "CH",
+     "gramos": 280
+    },
+    {
+     "talla": "XL",
+     "gramos": 335
+    }
+   ]
+  },
+  {
+   "modelo": "PLCSTPCJ6311C",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 325
+    },
+    {
+     "talla": "0M",
+     "gramos": 295
+    },
+    {
+     "talla": "2L",
+     "gramos": 360
+    },
+    {
+     "talla": "3L",
+     "gramos": null
+    },
+    {
+     "talla": "4L",
+     "gramos": null
+    },
+    {
+     "talla": "5L",
+     "gramos": null
+    },
+    {
+     "talla": "CH",
+     "gramos": 280
+    },
+    {
+     "talla": "XL",
+     "gramos": 335
+    }
+   ]
+  },
+  {
+   "modelo": "PLCSTPCJ63L7C",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 325
+    },
+    {
+     "talla": "0M",
+     "gramos": 295
+    },
+    {
+     "talla": "2L",
+     "gramos": 360
+    },
+    {
+     "talla": "3L",
+     "gramos": null
+    },
+    {
+     "talla": "CH",
+     "gramos": 280
+    },
+    {
+     "talla": "XL",
+     "gramos": 335
+    }
+   ]
+  },
+  {
+   "modelo": "PLCSTPCJ6341C",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 325
+    },
+    {
+     "talla": "0M",
+     "gramos": 295
+    },
+    {
+     "talla": "2L",
+     "gramos": 360
+    },
+    {
+     "talla": "3L",
+     "gramos": 360
+    },
+    {
+     "talla": "CH",
+     "gramos": 280
+    },
+    {
+     "talla": "XL",
+     "gramos": 335
+    },
+    {
+     "talla": "4L",
+     "gramos": 360
+    }
+   ]
+  },
+  {
+   "modelo": "PLCSTPCJ6301C",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 325
+    },
+    {
+     "talla": "0M",
+     "gramos": 295
+    },
+    {
+     "talla": "2L",
+     "gramos": 360
+    },
+    {
+     "talla": "CH",
+     "gramos": 280
+    },
+    {
+     "talla": "XL",
+     "gramos": 335
+    }
+   ]
+  },
+  {
+   "modelo": "PLCSTPCJ6345C",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 325
+    },
+    {
+     "talla": "0M",
+     "gramos": 295
+    },
+    {
+     "talla": "2L",
+     "gramos": 360
+    },
+    {
+     "talla": "CH",
+     "gramos": 280
+    },
+    {
+     "talla": "XL",
+     "gramos": 335
+    },
+    {
+     "talla": "3L",
+     "gramos": null
+    }
+   ]
+  },
+  {
+   "modelo": "PLCSTPCJ6352C",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 325
+    },
+    {
+     "talla": "0M",
+     "gramos": 295
+    },
+    {
+     "talla": "2L",
+     "gramos": 360
+    },
+    {
+     "talla": "CH",
+     "gramos": 280
+    },
+    {
+     "talla": "XL",
+     "gramos": 335
+    }
+   ]
+  },
+  {
+   "modelo": "PLCSTPCJ6346C",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 325
+    },
+    {
+     "talla": "0M",
+     "gramos": 295
+    },
+    {
+     "talla": "2L",
+     "gramos": 360
+    },
+    {
+     "talla": "CH",
+     "gramos": 280
+    },
+    {
+     "talla": "XL",
+     "gramos": 335
+    }
+   ]
+  },
+  {
+   "modelo": "PLCSTPDJ6318D",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 230
+    },
+    {
+     "talla": "0M",
+     "gramos": 210
+    },
+    {
+     "talla": "2L",
+     "gramos": 270
+    },
+    {
+     "talla": "CH",
+     "gramos": 190
+    },
+    {
+     "talla": "XL",
+     "gramos": 255
+    }
+   ]
+  },
+  {
+   "modelo": "PLCSTPDJ63J4D",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 230
+    },
+    {
+     "talla": "0M",
+     "gramos": 210
+    },
+    {
+     "talla": "2L",
+     "gramos": 270
+    },
+    {
+     "talla": "CH",
+     "gramos": 190
+    },
+    {
+     "talla": "XL",
+     "gramos": 255
+    }
+   ]
+  },
+  {
+   "modelo": "PLCSTPDJ6347D",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 230
+    },
+    {
+     "talla": "0M",
+     "gramos": 210
+    },
+    {
+     "talla": "2L",
+     "gramos": 270
+    },
+    {
+     "talla": "CH",
+     "gramos": 190
+    },
+    {
+     "talla": "XL",
+     "gramos": 255
+    }
+   ]
+  },
+  {
+   "modelo": "PLCSTPDJ6310D",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 235
+    },
+    {
+     "talla": "0M",
+     "gramos": 210
+    },
+    {
+     "talla": "2L",
+     "gramos": 270
+    },
+    {
+     "talla": "CH",
+     "gramos": 190
+    },
+    {
+     "talla": "XL",
+     "gramos": 255
+    }
+   ]
+  },
+  {
+   "modelo": "PLCSTPDJ6311D",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 230
+    },
+    {
+     "talla": "0M",
+     "gramos": 210
+    },
+    {
+     "talla": "2L",
+     "gramos": 270
+    },
+    {
+     "talla": "CH",
+     "gramos": 190
+    },
+    {
+     "talla": "XL",
+     "gramos": 255
+    }
+   ]
+  },
+  {
+   "modelo": "PLCSTPDJ63L7D",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 230
+    },
+    {
+     "talla": "0M",
+     "gramos": 210
+    },
+    {
+     "talla": "2L",
+     "gramos": 270
+    },
+    {
+     "talla": "CH",
+     "gramos": 190
+    },
+    {
+     "talla": "XL",
+     "gramos": 255
+    }
+   ]
+  },
+  {
+   "modelo": "PLCSTPDJ6302D",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 230
+    },
+    {
+     "talla": "0M",
+     "gramos": 210
+    },
+    {
+     "talla": "2L",
+     "gramos": 270
+    },
+    {
+     "talla": "CH",
+     "gramos": 190
+    },
+    {
+     "talla": "XL",
+     "gramos": 255
+    }
+   ]
+  },
+  {
+   "modelo": "PLCSTPDJ6341D",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 230
+    },
+    {
+     "talla": "0M",
+     "gramos": 210
+    },
+    {
+     "talla": "2L",
+     "gramos": 270
+    },
+    {
+     "talla": "CH",
+     "gramos": 190
+    },
+    {
+     "talla": "XL",
+     "gramos": 255
+    }
+   ]
+  },
+  {
+   "modelo": "PLCSTPDJ6301D",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 230
+    },
+    {
+     "talla": "0M",
+     "gramos": 210
+    },
+    {
+     "talla": "2L",
+     "gramos": 270
+    },
+    {
+     "talla": "CH",
+     "gramos": 190
+    },
+    {
+     "talla": "XL",
+     "gramos": 255
+    }
+   ]
+  },
+  {
+   "modelo": "PLCSTPDJ6345D",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 230
+    },
+    {
+     "talla": "0M",
+     "gramos": 210
+    },
+    {
+     "talla": "2L",
+     "gramos": 270
+    },
+    {
+     "talla": "CH",
+     "gramos": 190
+    },
+    {
+     "talla": "XL",
+     "gramos": 255
+    }
+   ]
+  },
+  {
+   "modelo": "PLCSTPDJ6316D",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 230
+    },
+    {
+     "talla": "0M",
+     "gramos": 210
+    },
+    {
+     "talla": "2L",
+     "gramos": 270
+    },
+    {
+     "talla": "CH",
+     "gramos": 190
+    },
+    {
+     "talla": "XL",
+     "gramos": 255
+    }
+   ]
+  },
+  {
+   "modelo": "PLCSTPDJ6343D",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 230
+    },
+    {
+     "talla": "0M",
+     "gramos": 210
+    },
+    {
+     "talla": "2L",
+     "gramos": 270
+    },
+    {
+     "talla": "CH",
+     "gramos": 190
+    },
+    {
+     "talla": "XL",
+     "gramos": 255
+    }
+   ]
+  },
+  {
+   "modelo": "PLCSTPDJ6352D",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 230
+    },
+    {
+     "talla": "0M",
+     "gramos": 210
+    },
+    {
+     "talla": "2L",
+     "gramos": 270
+    },
+    {
+     "talla": "CH",
+     "gramos": 190
+    },
+    {
+     "talla": "XL",
+     "gramos": 255
+    }
+   ]
+  },
+  {
+   "modelo": "PLCSTPDJ6346D",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 230
+    },
+    {
+     "talla": "0M",
+     "gramos": 210
+    },
+    {
+     "talla": "2L",
+     "gramos": 270
+    },
+    {
+     "talla": "CH",
+     "gramos": 190
+    },
+    {
+     "talla": "XL",
+     "gramos": 255
+    }
+   ]
+  },
+  {
+   "modelo": "SUCS702J4801U",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 525
+    },
+    {
+     "talla": "0M",
+     "gramos": 480
+    },
+    {
+     "talla": "2L",
+     "gramos": 620
+    },
+    {
+     "talla": "CH",
+     "gramos": 410
+    },
+    {
+     "talla": "XL",
+     "gramos": 565
+    }
+   ]
+  },
+  {
+   "modelo": "SUCS702J4810U",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 525
+    },
+    {
+     "talla": "0M",
+     "gramos": 480
+    },
+    {
+     "talla": "2L",
+     "gramos": 620
+    },
+    {
+     "talla": "CH",
+     "gramos": 410
+    },
+    {
+     "talla": "XL",
+     "gramos": 565
+    }
+   ]
+  },
+  {
+   "modelo": "SUCS702J4841U",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 525
+    },
+    {
+     "talla": "0M",
+     "gramos": 480
+    },
+    {
+     "talla": "2L",
+     "gramos": 620
+    },
+    {
+     "talla": "CH",
+     "gramos": 410
+    },
+    {
+     "talla": "XL",
+     "gramos": 565
+    }
+   ]
+  },
+  {
+   "modelo": "BAISTCBA68",
+   "tallas": []
+  },
+  {
+   "modelo": "BAISTC0A38",
+   "tallas": []
+  },
+  {
+   "modelo": "BACSCC0D03",
+   "tallas": []
+  },
+  {
+   "modelo": "BAHSMCCC42",
+   "tallas": []
+  },
+  {
+   "modelo": "BAHSCCFC42",
+   "tallas": []
+  },
+  {
+   "modelo": "BAISMC0C42",
+   "tallas": []
+  },
+  {
+   "modelo": "BAISMCMD08",
+   "tallas": []
+  },
+  {
+   "modelo": "BAHSECCD06",
+   "tallas": []
+  },
+  {
+   "modelo": "BAISML0A20",
+   "tallas": []
+  },
+  {
+   "modelo": "BAISML0A38",
+   "tallas": []
+  },
+  {
+   "modelo": "BAHSLD0I65",
+   "tallas": []
+  },
+  {
+   "modelo": "BAHSDD0I65",
+   "tallas": []
+  },
+  {
+   "modelo": "BECSBL0A19",
+   "tallas": []
+  },
+  {
+   "modelo": "BECS000A19",
+   "tallas": []
+  },
+  {
+   "modelo": "BECSD00A19",
+   "tallas": []
+  },
+  {
+   "modelo": "BLCSMC0A22",
+   "tallas": []
+  },
+  {
+   "modelo": "BLCSMC0A29",
+   "tallas": []
+  },
+  {
+   "modelo": "BLCSML0A22",
+   "tallas": []
+  },
+  {
+   "modelo": "BLCSML0B55",
+   "tallas": []
+  },
+  {
+   "modelo": "BLCSMLPB55",
+   "tallas": []
+  },
+  {
+   "modelo": "BLCSML0A20",
+   "tallas": []
+  },
+  {
+   "modelo": "BLCSML0A24",
+   "tallas": []
+  },
+  {
+   "modelo": "BLCSML0A29",
+   "tallas": []
+  },
+  {
+   "modelo": "BLCSPMLB55",
+   "tallas": []
+  },
+  {
+   "modelo": "BLCSMLPK16",
+   "tallas": []
+  },
+  {
+   "modelo": "BLVSTC0F43",
+   "tallas": []
+  },
+  {
+   "modelo": "BLVSML0F43",
+   "tallas": []
+  },
+  {
+   "modelo": "BLCSKR0D03",
+   "tallas": []
+  },
+  {
+   "modelo": "BLEJSMLE06",
+   "tallas": []
+  },
+  {
+   "modelo": "BLEJSMLE07",
+   "tallas": []
+  },
+  {
+   "modelo": "BLEJSMLJ66",
+   "tallas": []
+  },
+  {
+   "modelo": "BLEJSMLJ65",
+   "tallas": []
+  },
+  {
+   "modelo": "BLEJSMLJ68",
+   "tallas": []
+  },
+  {
+   "modelo": "BLEJSMLJ67",
+   "tallas": []
+  },
+  {
+   "modelo": "BLEJSMLB55",
+   "tallas": []
+  },
+  {
+   "modelo": "BLEJSMLE05",
+   "tallas": []
+  },
+  {
+   "modelo": "BLEJSMLE62",
+   "tallas": []
+  },
+  {
+   "modelo": "BLEJSCBS67",
+   "tallas": []
+  },
+  {
+   "modelo": "BLEJSLBS66",
+   "tallas": []
+  },
+  {
+   "modelo": "BLEJSRBS68",
+   "tallas": []
+  },
+  {
+   "modelo": "BLCSMCID03",
+   "tallas": []
+  },
+  {
+   "modelo": "BLCSMLID03",
+   "tallas": []
+  },
+  {
+   "modelo": "ZAFIR00CRU",
+   "tallas": []
+  },
+  {
+   "modelo": "ZANR1NOCRU",
+   "tallas": []
+  },
+  {
+   "modelo": "ZANAVYOCRU",
+   "tallas": []
+  },
+  {
+   "modelo": "ZAEPSILCRU",
+   "tallas": []
+  },
+  {
+   "modelo": "ZA238B0CRU",
+   "tallas": []
+  },
+  {
+   "modelo": "ZA00114EVA",
+   "tallas": []
+  },
+  {
+   "modelo": "ZA00080EVA",
+   "tallas": []
+  },
+  {
+   "modelo": "CACSMC0A22",
+   "tallas": []
+  },
+  {
+   "modelo": "CACSMC0A29",
+   "tallas": []
+  },
+  {
+   "modelo": "CACSML0A22",
+   "tallas": []
+  },
+  {
+   "modelo": "CACSML0B55",
+   "tallas": []
+  },
+  {
+   "modelo": "CACSMLPB55",
+   "tallas": []
+  },
+  {
+   "modelo": "CACSML0A20",
+   "tallas": []
+  },
+  {
+   "modelo": "CACSML0A24",
+   "tallas": []
+  },
+  {
+   "modelo": "CACSMLIE66",
+   "tallas": []
+  },
+  {
+   "modelo": "CACSML0A29",
+   "tallas": []
+  },
+  {
+   "modelo": "CACSPMLB55",
+   "tallas": []
+  },
+  {
+   "modelo": "CACSPMLE07",
+   "tallas": []
+  },
+  {
+   "modelo": "CACSMLPK16",
+   "tallas": []
+  },
+  {
+   "modelo": "CAVSML0F43",
+   "tallas": []
+  },
+  {
+   "modelo": "CAISML0B53",
+   "tallas": []
+  },
+  {
+   "modelo": "CAISML0A30",
+   "tallas": []
+  },
+  {
+   "modelo": "CAISML0A20",
+   "tallas": []
+  },
+  {
+   "modelo": "CAISML0A38",
+   "tallas": []
+  },
+  {
+   "modelo": "CAISML0A40",
+   "tallas": []
+  },
+  {
+   "modelo": "CAIS1BTA23",
+   "tallas": []
+  },
+  {
+   "modelo": "CAIS2BTA35",
+   "tallas": []
+  },
+  {
+   "modelo": "CAISMLSB55",
+   "tallas": []
+  },
+  {
+   "modelo": "CACSKR0D03",
+   "tallas": []
+  },
+  {
+   "modelo": "CAVSML0E04",
+   "tallas": []
+  },
+  {
+   "modelo": "CAEJSMLE06",
+   "tallas": []
+  },
+  {
+   "modelo": "CAEJSMLE07",
+   "tallas": []
+  },
+  {
+   "modelo": "CAEJSMLJ66",
+   "tallas": []
+  },
+  {
+   "modelo": "CAEJSMLJ65",
+   "tallas": []
+  },
+  {
+   "modelo": "CAEJSMLJ68",
+   "tallas": []
+  },
+  {
+   "modelo": "CAEJSMLJ69",
+   "tallas": []
+  },
+  {
+   "modelo": "CAEJSMLJ67",
+   "tallas": []
+  },
+  {
+   "modelo": "CAEJSMLB55",
+   "tallas": []
+  },
+  {
+   "modelo": "CAEJSMLE05",
+   "tallas": []
+  },
+  {
+   "modelo": "CAEJSMLE62",
+   "tallas": []
+  },
+  {
+   "modelo": "CAEJSCBS67",
+   "tallas": []
+  },
+  {
+   "modelo": "CAEJSLBS66",
+   "tallas": []
+  },
+  {
+   "modelo": "CAEJSRBS68",
+   "tallas": []
+  },
+  {
+   "modelo": "CACSMCID03",
+   "tallas": []
+  },
+  {
+   "modelo": "CACSMLID03",
+   "tallas": []
+  },
+  {
+   "modelo": "CACSPULD03",
+   "tallas": []
+  },
+  {
+   "modelo": "CSCS000C42",
+   "tallas": []
+  },
+  {
+   "modelo": "CHCSVESG03",
+   "tallas": []
+  },
+  {
+   "modelo": "CHCSDP0G03",
+   "tallas": []
+  },
+  {
+   "modelo": "CHISPK2G02",
+   "tallas": []
+  },
+  {
+   "modelo": "CLISRG0J64",
+   "tallas": []
+  },
+  {
+   "modelo": "CHIS209D03",
+   "tallas": []
+  },
+  {
+   "modelo": "CHCSJAKG03",
+   "tallas": []
+  },
+  {
+   "modelo": "CHISCAZI65",
+   "tallas": []
+  },
+  {
+   "modelo": "CHISDK5D03",
+   "tallas": []
+  },
+  {
+   "modelo": "CHIS000A40",
+   "tallas": []
+  },
+  {
+   "modelo": "CHIS214G03",
+   "tallas": []
+  },
+  {
+   "modelo": "CHISDM1S62",
+   "tallas": []
+  },
+  {
+   "modelo": "CHISNP0G03",
+   "tallas": []
+  },
+  {
+   "modelo": "CHISR00G45",
+   "tallas": []
+  },
+  {
+   "modelo": "CHISFC0B12",
+   "tallas": []
+  },
+  {
+   "modelo": "FICSAIRB55",
+   "tallas": []
+  },
+  {
+   "modelo": "FICSDB0B55",
+   "tallas": []
+  },
+  {
+   "modelo": "FICB000L28",
+   "tallas": []
+  },
+  {
+   "modelo": "FICBU00L28",
+   "tallas": []
+  },
+  {
+   "modelo": "FICSTP0B55",
+   "tallas": []
+  },
+  {
+   "modelo": "FICSCV0L28",
+   "tallas": []
+  },
+  {
+   "modelo": "FICS000B55",
+   "tallas": []
+  },
+  {
+   "modelo": "FICSMCVE08",
+   "tallas": []
+  },
+  {
+   "modelo": "FICSCP0B55",
+   "tallas": []
+  },
+  {
+   "modelo": "FICSPD0B55",
+   "tallas": []
+  },
+  {
+   "modelo": "FICSMCUB55",
+   "tallas": []
+  },
+  {
+   "modelo": "GOCS322D03",
+   "tallas": []
+  },
+  {
+   "modelo": "GOCSFDXD03",
+   "tallas": []
+  },
+  {
+   "modelo": "GOCSFL0A28",
+   "tallas": []
+  },
+  {
+   "modelo": "GOCSSPTD03",
+   "tallas": []
+  },
+  {
+   "modelo": "GOCS528D03",
+   "tallas": []
+  },
+  {
+   "modelo": "GOCSPESD03",
+   "tallas": []
+  },
+  {
+   "modelo": "GOCSTP0A28",
+   "tallas": []
+  },
+  {
+   "modelo": "GOCS638J63",
+   "tallas": []
+  },
+  {
+   "modelo": "GCCSOM0E08",
+   "tallas": []
+  },
+  {
+   "modelo": "GCCSMOCB55",
+   "tallas": []
+  },
+  {
+   "modelo": "GCCSTO0J52",
+   "tallas": []
+  },
+  {
+   "modelo": "JCCSCC0D03",
+   "tallas": []
+  },
+  {
+   "modelo": "JCCSCV0D06",
+   "tallas": []
+  },
+  {
+   "modelo": "JCCSVAPE06",
+   "tallas": []
+  },
+  {
+   "modelo": "JQHSBLCB55",
+   "tallas": []
+  },
+  {
+   "modelo": "JQHSBSDB55",
+   "tallas": []
+  },
+  {
+   "modelo": "JQHSCODB55",
+   "tallas": []
+  },
+  {
+   "modelo": "JQHSBCOB55",
+   "tallas": []
+  },
+  {
+   "modelo": "JQHSCFWS63",
+   "tallas": []
+  },
+  {
+   "modelo": "JQHSDFWS63",
+   "tallas": []
+  },
+  {
+   "modelo": "JQHSCJFS63",
+   "tallas": []
+  },
+  {
+   "modelo": "JQHSDJFS63",
+   "tallas": []
+  },
+  {
+   "modelo": "JQHSCPAS65",
+   "tallas": []
+  },
+  {
+   "modelo": "JQHSDPAS65",
+   "tallas": []
+  },
+  {
+   "modelo": "JQCSDCPB55",
+   "tallas": []
+  },
+  {
+   "modelo": "MACSCV0E08",
+   "tallas": []
+  },
+  {
+   "modelo": "MACS000B17",
+   "tallas": []
+  },
+  {
+   "modelo": "MACS000A20",
+   "tallas": []
+  },
+  {
+   "modelo": "MACSPM0E08",
+   "tallas": []
+  },
+  {
+   "modelo": "MACSCH0E11",
+   "tallas": []
+  },
+  {
+   "modelo": "MACSCOMB17",
+   "tallas": []
+  },
+  {
+   "modelo": "MACSAJ0E13",
+   "tallas": []
+  },
+  {
+   "modelo": "MACSBAJE13",
+   "tallas": []
+  },
+  {
+   "modelo": "MACSTM0B05",
+   "tallas": []
+  },
+  {
+   "modelo": "MMCSR00E08",
+   "tallas": []
+  },
+  {
+   "modelo": "OVISCMLB17",
+   "tallas": []
+  },
+  {
+   "modelo": "OVISMLCA68",
+   "tallas": []
+  },
+  {
+   "modelo": "OVISMLSB17",
+   "tallas": []
+  },
+  {
+   "modelo": "OVISMLSA30",
+   "tallas": []
+  },
+  {
+   "modelo": "OVIMLRCA27",
+   "tallas": []
+  },
+  {
+   "modelo": "OVISMLCA20",
+   "tallas": []
+  },
+  {
+   "modelo": "OVISMLSA20",
+   "tallas": []
+  },
+  {
+   "modelo": "OVISMLSA38",
+   "tallas": []
+  },
+  {
+   "modelo": "OVISMLCA38",
+   "tallas": []
+  },
+  {
+   "modelo": "OVISSNPA38",
+   "tallas": []
+  },
+  {
+   "modelo": "PAISCR0A19",
+   "tallas": []
+  },
+  {
+   "modelo": "PAISDIMI65",
+   "tallas": []
+  },
+  {
+   "modelo": "PACSSP0B53",
+   "tallas": []
+  },
+  {
+   "modelo": "PACSSPII65",
+   "tallas": []
+  },
+  {
+   "modelo": "PACSCREU01",
+   "tallas": []
+  },
+  {
+   "modelo": "PACSCP0A19",
+   "tallas": []
+  },
+  {
+   "modelo": "PACS0RYB05",
+   "tallas": []
+  },
+  {
+   "modelo": "PACSCR0L28",
+   "tallas": []
+  },
+  {
+   "modelo": "PACSDRBB05",
+   "tallas": []
+  },
+  {
+   "modelo": "PACSRDCB05",
+   "tallas": []
+  },
+  {
+   "modelo": "PACSRY0B05",
+   "tallas": []
+  },
+  {
+   "modelo": "PACS000L04",
+   "tallas": []
+  },
+  {
+   "modelo": "PAVSSPCB06",
+   "tallas": []
+  },
+  {
+   "modelo": "PAISCR0B53",
+   "tallas": []
+  },
+  {
+   "modelo": "PAISBL0B17",
+   "tallas": []
+  },
+  {
+   "modelo": "PAISBL0B54",
+   "tallas": []
+  },
+  {
+   "modelo": "PAISCR0A30",
+   "tallas": []
+  },
+  {
+   "modelo": "PAISBL0B53",
+   "tallas": []
+  },
+  {
+   "modelo": "PAISCR0A20",
+   "tallas": []
+  },
+  {
+   "modelo": "PAISBL0A20",
+   "tallas": []
+  },
+  {
+   "modelo": "PAISCR0A38",
+   "tallas": []
+  },
+  {
+   "modelo": "PACSCR0U02",
+   "tallas": []
+  },
+  {
+   "modelo": "PAHS000D06",
+   "tallas": []
+  },
+  {
+   "modelo": "PAISCR0A23",
+   "tallas": []
+  },
+  {
+   "modelo": "PAISCR0A35",
+   "tallas": []
+  },
+  {
+   "modelo": "PACSCM0D03",
+   "tallas": []
+  },
+  {
+   "modelo": "PAVSSP0B06",
+   "tallas": []
+  },
+  {
+   "modelo": "PLCSCRGB05T5U",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 220
+    },
+    {
+     "talla": "0M",
+     "gramos": 190
+    },
+    {
+     "talla": "2L",
+     "gramos": 275
+    },
+    {
+     "talla": "CH",
+     "gramos": 170
+    },
+    {
+     "talla": "XL",
+     "gramos": 230
+    }
+   ]
+  },
+  {
+   "modelo": "PLCSCRGB05T6U",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 220
+    },
+    {
+     "talla": "0M",
+     "gramos": 190
+    },
+    {
+     "talla": "2L",
+     "gramos": 275
+    },
+    {
+     "talla": "CH",
+     "gramos": 170
+    },
+    {
+     "talla": "XL",
+     "gramos": 230
+    }
+   ]
+  },
+  {
+   "modelo": "PLCSCRGB0502U",
+   "tallas": [
+    {
+     "talla": "0M",
+     "gramos": 190
+    },
+    {
+     "talla": "2L",
+     "gramos": 275
+    },
+    {
+     "talla": "CH",
+     "gramos": 170
+    },
+    {
+     "talla": "0L",
+     "gramos": 220
+    },
+    {
+     "talla": "XL",
+     "gramos": 230
+    }
+   ]
+  },
+  {
+   "modelo": "PLCSCRGB05T4U",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 220
+    },
+    {
+     "talla": "0M",
+     "gramos": 190
+    },
+    {
+     "talla": "2L",
+     "gramos": 275
+    },
+    {
+     "talla": "CH",
+     "gramos": 170
+    },
+    {
+     "talla": "XL",
+     "gramos": 230
+    }
+   ]
+  },
+  {
+   "modelo": "PLCSCRGB0501U",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 220
+    },
+    {
+     "talla": "0M",
+     "gramos": 190
+    },
+    {
+     "talla": "2L",
+     "gramos": 275
+    },
+    {
+     "talla": "CH",
+     "gramos": 170
+    },
+    {
+     "talla": "XL",
+     "gramos": 230
+    }
+   ]
+  },
+  {
+   "modelo": "PLCSMCRD1010U",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 185
+    },
+    {
+     "talla": "0M",
+     "gramos": 140
+    },
+    {
+     "talla": "2L",
+     "gramos": 235
+    },
+    {
+     "talla": "CH",
+     "gramos": 125
+    },
+    {
+     "talla": "XL",
+     "gramos": 205
+    },
+    {
+     "talla": "3L",
+     "gramos": 235
+    }
+   ]
+  },
+  {
+   "modelo": "PLCSMCRD1001U",
+   "tallas": [
+    {
+     "talla": "3L",
+     "gramos": 235
+    },
+    {
+     "talla": "0L",
+     "gramos": 185
+    },
+    {
+     "talla": "0M",
+     "gramos": 140
+    },
+    {
+     "talla": "2L",
+     "gramos": 235
+    },
+    {
+     "talla": "CH",
+     "gramos": 125
+    },
+    {
+     "talla": "XL",
+     "gramos": 205
+    }
+   ]
+  },
+  {
+   "modelo": "PLCSML0D1010U",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 210
+    },
+    {
+     "talla": "0M",
+     "gramos": 205
+    },
+    {
+     "talla": "2L",
+     "gramos": 250
+    },
+    {
+     "talla": "CH",
+     "gramos": 185
+    },
+    {
+     "talla": "XL",
+     "gramos": 235
+    },
+    {
+     "talla": "3L",
+     "gramos": 250
+    },
+    {
+     "talla": "4L",
+     "gramos": 250
+    }
+   ]
+  },
+  {
+   "modelo": "PLCSCPPJ6210C",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 310
+    },
+    {
+     "talla": "0M",
+     "gramos": 275
+    },
+    {
+     "talla": "2L",
+     "gramos": 375
+    },
+    {
+     "talla": "CH",
+     "gramos": 260
+    },
+    {
+     "talla": "XL",
+     "gramos": 330
+    },
+    {
+     "talla": "3L",
+     "gramos": 375
+    },
+    {
+     "talla": "4L",
+     "gramos": 375
+    },
+    {
+     "talla": "XS",
+     "gramos": 260
+    }
+   ]
+  },
+  {
+   "modelo": "PLCSCPPJ6202C",
+   "tallas": [
+    {
+     "talla": "XL",
+     "gramos": 330
+    },
+    {
+     "talla": "0L",
+     "gramos": 310
+    },
+    {
+     "talla": "0M",
+     "gramos": 275
+    },
+    {
+     "talla": "2L",
+     "gramos": 375
+    },
+    {
+     "talla": "CH",
+     "gramos": 260
+    },
+    {
+     "talla": "3L",
+     "gramos": 375
+    },
+    {
+     "talla": "4L",
+     "gramos": 375
+    }
+   ]
+  },
+  {
+   "modelo": "PLCSCPPJ6241C",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 310
+    },
+    {
+     "talla": "0M",
+     "gramos": 275
+    },
+    {
+     "talla": "2L",
+     "gramos": 375
+    },
+    {
+     "talla": "CH",
+     "gramos": 260
+    },
+    {
+     "talla": "XL",
+     "gramos": 330
+    },
+    {
+     "talla": "3L",
+     "gramos": 375
+    },
+    {
+     "talla": "4L",
+     "gramos": 375
+    }
+   ]
+  },
+  {
+   "modelo": "PLCSCPPJ6201C",
+   "tallas": [
+    {
+     "talla": "2L",
+     "gramos": 375
+    },
+    {
+     "talla": "CH",
+     "gramos": 260
+    },
+    {
+     "talla": "XL",
+     "gramos": 330
+    },
+    {
+     "talla": "0L",
+     "gramos": 310
+    },
+    {
+     "talla": "0M",
+     "gramos": 275
+    },
+    {
+     "talla": "3L",
+     "gramos": 375
+    }
+   ]
+  },
+  {
+   "modelo": "PLCSDPPJ6210D",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 205
+    },
+    {
+     "talla": "0M",
+     "gramos": 190
+    },
+    {
+     "talla": "2L",
+     "gramos": 260
+    },
+    {
+     "talla": "CH",
+     "gramos": 175
+    },
+    {
+     "talla": "XL",
+     "gramos": 225
+    },
+    {
+     "talla": "3L",
+     "gramos": 260
+    },
+    {
+     "talla": "4L",
+     "gramos": 260
+    },
+    {
+     "talla": "XS",
+     "gramos": 175
+    }
+   ]
+  },
+  {
+   "modelo": "PLCSDPPJ6202D",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 205
+    },
+    {
+     "talla": "0M",
+     "gramos": 190
+    },
+    {
+     "talla": "2L",
+     "gramos": 260
+    },
+    {
+     "talla": "CH",
+     "gramos": 175
+    },
+    {
+     "talla": "XL",
+     "gramos": 225
+    },
+    {
+     "talla": "3L",
+     "gramos": 260
+    },
+    {
+     "talla": "4L",
+     "gramos": 260
+    }
+   ]
+  },
+  {
+   "modelo": "PLCSDPPJ6241D",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 205
+    },
+    {
+     "talla": "0M",
+     "gramos": 190
+    },
+    {
+     "talla": "2L",
+     "gramos": 260
+    },
+    {
+     "talla": "CH",
+     "gramos": 175
+    },
+    {
+     "talla": "XL",
+     "gramos": 225
+    },
+    {
+     "talla": "3L",
+     "gramos": 260
+    },
+    {
+     "talla": "4L",
+     "gramos": 260
+    }
+   ]
+  },
+  {
+   "modelo": "PLCSDPPJ6201D",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 205
+    },
+    {
+     "talla": "0M",
+     "gramos": 190
+    },
+    {
+     "talla": "2L",
+     "gramos": 260
+    },
+    {
+     "talla": "CH",
+     "gramos": 175
+    },
+    {
+     "talla": "XL",
+     "gramos": 225
+    },
+    {
+     "talla": "3L",
+     "gramos": 260
+    },
+    {
+     "talla": "4L",
+     "gramos": 260
+    }
+   ]
+  },
+  {
+   "modelo": "PLCSCCHD1010C",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 185
+    },
+    {
+     "talla": "0M",
+     "gramos": 175
+    },
+    {
+     "talla": "2L",
+     "gramos": 230
+    },
+    {
+     "talla": "4L",
+     "gramos": 230
+    },
+    {
+     "talla": "CH",
+     "gramos": 170
+    },
+    {
+     "talla": "XL",
+     "gramos": 210
+    },
+    {
+     "talla": "5L",
+     "gramos": 230
+    },
+    {
+     "talla": "3L",
+     "gramos": 230
+    }
+   ]
+  },
+  {
+   "modelo": "PLCSCCHD1011C",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 185
+    },
+    {
+     "talla": "0M",
+     "gramos": 175
+    },
+    {
+     "talla": "2L",
+     "gramos": 230
+    },
+    {
+     "talla": "CH",
+     "gramos": 170
+    },
+    {
+     "talla": "XL",
+     "gramos": 210
+    },
+    {
+     "talla": "5L",
+     "gramos": 230
+    },
+    {
+     "talla": "3L",
+     "gramos": 230
+    },
+    {
+     "talla": "4L",
+     "gramos": 230
+    }
+   ]
+  },
+  {
+   "modelo": "PLCSCCHD1002C",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 185
+    },
+    {
+     "talla": "0M",
+     "gramos": 175
+    },
+    {
+     "talla": "2L",
+     "gramos": 230
+    },
+    {
+     "talla": "CH",
+     "gramos": 170
+    },
+    {
+     "talla": "XL",
+     "gramos": 210
+    },
+    {
+     "talla": "3L",
+     "gramos": 230
+    }
+   ]
+  },
+  {
+   "modelo": "PLCSCCHD10K2C",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 185
+    },
+    {
+     "talla": "0M",
+     "gramos": 175
+    },
+    {
+     "talla": "2L",
+     "gramos": 230
+    },
+    {
+     "talla": "XL",
+     "gramos": 210
+    },
+    {
+     "talla": "3L",
+     "gramos": 230
+    },
+    {
+     "talla": "4L",
+     "gramos": 230
+    },
+    {
+     "talla": "5L",
+     "gramos": 230
+    },
+    {
+     "talla": "CH",
+     "gramos": 170
+    }
+   ]
+  },
+  {
+   "modelo": "PLCSCCHD1001C",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 185
+    },
+    {
+     "talla": "0M",
+     "gramos": 175
+    },
+    {
+     "talla": "2L",
+     "gramos": 230
+    },
+    {
+     "talla": "CH",
+     "gramos": 170
+    },
+    {
+     "talla": "XL",
+     "gramos": 210
+    },
+    {
+     "talla": "4L",
+     "gramos": 230
+    },
+    {
+     "talla": "5L",
+     "gramos": 230
+    },
+    {
+     "talla": "3L",
+     "gramos": 230
+    }
+   ]
+  },
+  {
+   "modelo": "PLCSCCHD1045C",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 185
+    },
+    {
+     "talla": "0M",
+     "gramos": 175
+    },
+    {
+     "talla": "2L",
+     "gramos": 230
+    },
+    {
+     "talla": "CH",
+     "gramos": 170
+    },
+    {
+     "talla": "XL",
+     "gramos": 210
+    },
+    {
+     "talla": "3L",
+     "gramos": 230
+    },
+    {
+     "talla": "4L",
+     "gramos": 230
+    },
+    {
+     "talla": "5L",
+     "gramos": 230
+    }
+   ]
+  },
+  {
+   "modelo": "PLCSCCHD1027C",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 185
+    },
+    {
+     "talla": "0M",
+     "gramos": 175
+    },
+    {
+     "talla": "2L",
+     "gramos": 230
+    },
+    {
+     "talla": "CH",
+     "gramos": 170
+    },
+    {
+     "talla": "XL",
+     "gramos": 210
+    },
+    {
+     "talla": "3L",
+     "gramos": 230
+    },
+    {
+     "talla": "4L",
+     "gramos": 230
+    }
+   ]
+  },
+  {
+   "modelo": "PLCSCCHD1016C",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 185
+    },
+    {
+     "talla": "0M",
+     "gramos": 175
+    },
+    {
+     "talla": "2L",
+     "gramos": 230
+    },
+    {
+     "talla": "CH",
+     "gramos": 170
+    },
+    {
+     "talla": "XL",
+     "gramos": 210
+    },
+    {
+     "talla": "3L",
+     "gramos": 230
+    },
+    {
+     "talla": "4L",
+     "gramos": 230
+    },
+    {
+     "talla": "5L",
+     "gramos": 230
+    }
+   ]
+  },
+  {
+   "modelo": "PLCSCCHD1046C",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 185
+    },
+    {
+     "talla": "0M",
+     "gramos": 175
+    },
+    {
+     "talla": "2L",
+     "gramos": 230
+    },
+    {
+     "talla": "CH",
+     "gramos": 170
+    },
+    {
+     "talla": "XL",
+     "gramos": 210
+    },
+    {
+     "talla": "5L",
+     "gramos": 230
+    },
+    {
+     "talla": "3L",
+     "gramos": 230
+    },
+    {
+     "talla": "4L",
+     "gramos": null
+    }
+   ]
+  },
+  {
+   "modelo": "PLCSDCHD1010D",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 190
+    },
+    {
+     "talla": "0M",
+     "gramos": 185
+    },
+    {
+     "talla": "2L",
+     "gramos": 210
+    },
+    {
+     "talla": "CH",
+     "gramos": 175
+    },
+    {
+     "talla": "XL",
+     "gramos": 205
+    }
+   ]
+  },
+  {
+   "modelo": "PLCSDCHD1011D",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 190
+    },
+    {
+     "talla": "0M",
+     "gramos": 185
+    },
+    {
+     "talla": "2L",
+     "gramos": 210
+    },
+    {
+     "talla": "CH",
+     "gramos": 175
+    },
+    {
+     "talla": "XL",
+     "gramos": 205
+    }
+   ]
+  },
+  {
+   "modelo": "PLCSDCHD1002D",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 190
+    },
+    {
+     "talla": "0M",
+     "gramos": 185
+    },
+    {
+     "talla": "2L",
+     "gramos": 210
+    },
+    {
+     "talla": "CH",
+     "gramos": 175
+    },
+    {
+     "talla": "XL",
+     "gramos": 205
+    }
+   ]
+  },
+  {
+   "modelo": "PLCSDCHD10K2D",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 190
+    },
+    {
+     "talla": "0M",
+     "gramos": 185
+    },
+    {
+     "talla": "2L",
+     "gramos": 210
+    },
+    {
+     "talla": "CH",
+     "gramos": 175
+    },
+    {
+     "talla": "XL",
+     "gramos": 205
+    }
+   ]
+  },
+  {
+   "modelo": "PLCSDCHD1001D",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 190
+    },
+    {
+     "talla": "0M",
+     "gramos": 185
+    },
+    {
+     "talla": "2L",
+     "gramos": 210
+    },
+    {
+     "talla": "CH",
+     "gramos": 175
+    },
+    {
+     "talla": "XL",
+     "gramos": 205
+    }
+   ]
+  },
+  {
+   "modelo": "PLCSDCHD1045D",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 190
+    },
+    {
+     "talla": "0M",
+     "gramos": 185
+    },
+    {
+     "talla": "2L",
+     "gramos": 210
+    },
+    {
+     "talla": "CH",
+     "gramos": 175
+    },
+    {
+     "talla": "XL",
+     "gramos": 205
+    }
+   ]
+  },
+  {
+   "modelo": "PLCSDCHD1027D",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 190
+    },
+    {
+     "talla": "0M",
+     "gramos": 185
+    },
+    {
+     "talla": "2L",
+     "gramos": 210
+    },
+    {
+     "talla": "CH",
+     "gramos": 175
+    },
+    {
+     "talla": "XL",
+     "gramos": 205
+    }
+   ]
+  },
+  {
+   "modelo": "PLCSDCHD1016D",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 190
+    },
+    {
+     "talla": "0M",
+     "gramos": 185
+    },
+    {
+     "talla": "2L",
+     "gramos": 210
+    },
+    {
+     "talla": "CH",
+     "gramos": 175
+    },
+    {
+     "talla": "XL",
+     "gramos": 205
+    }
+   ]
+  },
+  {
+   "modelo": "PLCSDCHD1046D",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 190
+    },
+    {
+     "talla": "0M",
+     "gramos": 185
+    },
+    {
+     "talla": "2L",
+     "gramos": 210
+    },
+    {
+     "talla": "CH",
+     "gramos": 175
+    },
+    {
+     "talla": "XL",
+     "gramos": 205
+    }
+   ]
+  },
+  {
+   "modelo": "PLCSMLPJ6210C",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 300
+    },
+    {
+     "talla": "0M",
+     "gramos": 265
+    },
+    {
+     "talla": "2L",
+     "gramos": 360
+    },
+    {
+     "talla": "CH",
+     "gramos": 255
+    },
+    {
+     "talla": "XL",
+     "gramos": 320
+    },
+    {
+     "talla": "3L",
+     "gramos": 360
+    },
+    {
+     "talla": "4L",
+     "gramos": 360
+    },
+    {
+     "talla": "XS",
+     "gramos": 255
+    }
+   ]
+  },
+  {
+   "modelo": "PLCSMLPJ6241C",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 300
+    },
+    {
+     "talla": "0M",
+     "gramos": 265
+    },
+    {
+     "talla": "2L",
+     "gramos": 360
+    },
+    {
+     "talla": "CH",
+     "gramos": 255
+    },
+    {
+     "talla": "XL",
+     "gramos": 320
+    }
+   ]
+  },
+  {
+   "modelo": "PLCSCFLS6410C",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 240
+    },
+    {
+     "talla": "0M",
+     "gramos": 225
+    },
+    {
+     "talla": "0S",
+     "gramos": 215
+    },
+    {
+     "talla": "2L",
+     "gramos": 290
+    },
+    {
+     "talla": "XL",
+     "gramos": 265
+    }
+   ]
+  },
+  {
+   "modelo": "PLCSCFLS6401C",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 240
+    },
+    {
+     "talla": "0M",
+     "gramos": 225
+    },
+    {
+     "talla": "0S",
+     "gramos": 215
+    },
+    {
+     "talla": "2L",
+     "gramos": 290
+    },
+    {
+     "talla": "XL",
+     "gramos": 265
+    }
+   ]
+  },
+  {
+   "modelo": "PLCSDFLS6410D",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 175
+    },
+    {
+     "talla": "0M",
+     "gramos": 160
+    },
+    {
+     "talla": "0S",
+     "gramos": 150
+    },
+    {
+     "talla": "2L",
+     "gramos": 200
+    },
+    {
+     "talla": "XL",
+     "gramos": 190
+    }
+   ]
+  },
+  {
+   "modelo": "PLCSDFLS6401D",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 175
+    },
+    {
+     "talla": "0S",
+     "gramos": 150
+    },
+    {
+     "talla": "2L",
+     "gramos": 200
+    },
+    {
+     "talla": "XL",
+     "gramos": 190
+    },
+    {
+     "talla": "0M",
+     "gramos": 160
+    }
+   ]
+  },
+  {
+   "modelo": "PLCSPCPD0909C",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 260
+    },
+    {
+     "talla": "0M",
+     "gramos": 245
+    },
+    {
+     "talla": "2L",
+     "gramos": 300
+    },
+    {
+     "talla": "3L",
+     "gramos": 320
+    },
+    {
+     "talla": "4L",
+     "gramos": 320
+    },
+    {
+     "talla": "CH",
+     "gramos": 220
+    },
+    {
+     "talla": "XL",
+     "gramos": 270
+    }
+   ]
+  },
+  {
+   "modelo": "PLCSPCPD0910C",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 260
+    },
+    {
+     "talla": "0M",
+     "gramos": 245
+    },
+    {
+     "talla": "2L",
+     "gramos": 300
+    },
+    {
+     "talla": "3L",
+     "gramos": 320
+    },
+    {
+     "talla": "4L",
+     "gramos": 320
+    },
+    {
+     "talla": "CH",
+     "gramos": 220
+    },
+    {
+     "talla": "XL",
+     "gramos": 270
+    }
+   ]
+  },
+  {
+   "modelo": "PLCSPCPD0902C",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 260
+    },
+    {
+     "talla": "0M",
+     "gramos": 245
+    },
+    {
+     "talla": "2L",
+     "gramos": 300
+    },
+    {
+     "talla": "3L",
+     "gramos": 320
+    },
+    {
+     "talla": "CH",
+     "gramos": 220
+    },
+    {
+     "talla": "XL",
+     "gramos": 270
+    },
+    {
+     "talla": "4L",
+     "gramos": 320
+    }
+   ]
+  },
+  {
+   "modelo": "PLCSPCPD09S6C",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 260
+    },
+    {
+     "talla": "0M",
+     "gramos": 245
+    },
+    {
+     "talla": "2L",
+     "gramos": 300
+    },
+    {
+     "talla": "3L",
+     "gramos": 320
+    },
+    {
+     "talla": "CH",
+     "gramos": 220
+    },
+    {
+     "talla": "XL",
+     "gramos": 270
+    },
+    {
+     "talla": "4L",
+     "gramos": 320
+    }
+   ]
+  },
+  {
+   "modelo": "PLCSPCPD0901C",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 260
+    },
+    {
+     "talla": "0M",
+     "gramos": 245
+    },
+    {
+     "talla": "2L",
+     "gramos": 300
+    },
+    {
+     "talla": "3L",
+     "gramos": 320
+    },
+    {
+     "talla": "CH",
+     "gramos": 220
+    },
+    {
+     "talla": "XL",
+     "gramos": 270
+    },
+    {
+     "talla": "4L",
+     "gramos": null
+    }
+   ]
+  },
+  {
+   "modelo": "PLCSPCPD0945C",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 260
+    },
+    {
+     "talla": "0M",
+     "gramos": 245
+    },
+    {
+     "talla": "2L",
+     "gramos": 300
+    },
+    {
+     "talla": "3L",
+     "gramos": 320
+    },
+    {
+     "talla": "CH",
+     "gramos": 220
+    },
+    {
+     "talla": "XL",
+     "gramos": 270
+    },
+    {
+     "talla": "XS",
+     "gramos": 220
+    },
+    {
+     "talla": "4L",
+     "gramos": 320
+    }
+   ]
+  },
+  {
+   "modelo": "PLCSPDPD0909D",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 215
+    },
+    {
+     "talla": "0M",
+     "gramos": 200
+    },
+    {
+     "talla": "2L",
+     "gramos": 245
+    },
+    {
+     "talla": "3L",
+     "gramos": 245
+    },
+    {
+     "talla": "4L",
+     "gramos": 245
+    },
+    {
+     "talla": "CH",
+     "gramos": 180
+    },
+    {
+     "talla": "XL",
+     "gramos": 230
+    }
+   ]
+  },
+  {
+   "modelo": "PLCSPDPD0910D",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 215
+    },
+    {
+     "talla": "0M",
+     "gramos": 200
+    },
+    {
+     "talla": "2L",
+     "gramos": 245
+    },
+    {
+     "talla": "3L",
+     "gramos": 245
+    },
+    {
+     "talla": "4L",
+     "gramos": 245
+    },
+    {
+     "talla": "CH",
+     "gramos": 180
+    },
+    {
+     "talla": "XL",
+     "gramos": 230
+    }
+   ]
+  },
+  {
+   "modelo": "PLCSPDPD0902D",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 215
+    },
+    {
+     "talla": "0M",
+     "gramos": 200
+    },
+    {
+     "talla": "2L",
+     "gramos": 245
+    },
+    {
+     "talla": "CH",
+     "gramos": 180
+    },
+    {
+     "talla": "XL",
+     "gramos": 230
+    },
+    {
+     "talla": "4L",
+     "gramos": 245
+    },
+    {
+     "talla": "3L",
+     "gramos": 245
+    }
+   ]
+  },
+  {
+   "modelo": "PLCSPDPD09S6D",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 215
+    },
+    {
+     "talla": "0M",
+     "gramos": 200
+    },
+    {
+     "talla": "2L",
+     "gramos": 245
+    },
+    {
+     "talla": "CH",
+     "gramos": 180
+    },
+    {
+     "talla": "XL",
+     "gramos": 230
+    }
+   ]
+  },
+  {
+   "modelo": "PLCSPDPD0901D",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 215
+    },
+    {
+     "talla": "0M",
+     "gramos": 200
+    },
+    {
+     "talla": "2L",
+     "gramos": 245
+    },
+    {
+     "talla": "CH",
+     "gramos": 180
+    },
+    {
+     "talla": "XL",
+     "gramos": 230
+    },
+    {
+     "talla": "4L",
+     "gramos": 245
+    }
+   ]
+  },
+  {
+   "modelo": "PLCSPDPD0945D",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 215
+    },
+    {
+     "talla": "0M",
+     "gramos": 200
+    },
+    {
+     "talla": "2L",
+     "gramos": 245
+    },
+    {
+     "talla": "CH",
+     "gramos": 180
+    },
+    {
+     "talla": "XL",
+     "gramos": 230
+    },
+    {
+     "talla": "XS",
+     "gramos": 180
+    },
+    {
+     "talla": "4L",
+     "gramos": 245
+    },
+    {
+     "talla": "3L",
+     "gramos": null
+    }
+   ]
+  },
+  {
+   "modelo": "PLCSTPCJ6302C",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 325
+    },
+    {
+     "talla": "0M",
+     "gramos": 295
+    },
+    {
+     "talla": "2L",
+     "gramos": 360
+    },
+    {
+     "talla": "CH",
+     "gramos": 280
+    },
+    {
+     "talla": "XL",
+     "gramos": 335
+    },
+    {
+     "talla": "3L",
+     "gramos": 360
+    }
+   ]
+  },
+  {
+   "modelo": "PLCSCTPS6409C",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 240
+    },
+    {
+     "talla": "0M",
+     "gramos": 235
+    },
+    {
+     "talla": "2L",
+     "gramos": 270
+    },
+    {
+     "talla": "CH",
+     "gramos": 220
+    },
+    {
+     "talla": "XL",
+     "gramos": 255
+    }
+   ]
+  },
+  {
+   "modelo": "PLCSCTPS6415C",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 240
+    },
+    {
+     "talla": "0M",
+     "gramos": 235
+    },
+    {
+     "talla": "2L",
+     "gramos": 270
+    },
+    {
+     "talla": "CH",
+     "gramos": 220
+    },
+    {
+     "talla": "XL",
+     "gramos": 255
+    }
+   ]
+  },
+  {
+   "modelo": "PLCSCTPS64U8C",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 240
+    },
+    {
+     "talla": "0M",
+     "gramos": 235
+    },
+    {
+     "talla": "2L",
+     "gramos": 270
+    },
+    {
+     "talla": "CH",
+     "gramos": 220
+    },
+    {
+     "talla": "XL",
+     "gramos": 255
+    }
+   ]
+  },
+  {
+   "modelo": "PLCSDTPS6409D",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 175
+    },
+    {
+     "talla": "0M",
+     "gramos": 160
+    },
+    {
+     "talla": "2L",
+     "gramos": 200
+    },
+    {
+     "talla": "CH",
+     "gramos": 145
+    },
+    {
+     "talla": "XL",
+     "gramos": 185
+    }
+   ]
+  },
+  {
+   "modelo": "PLCSDTPS64U8D",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 175
+    },
+    {
+     "talla": "0M",
+     "gramos": 160
+    },
+    {
+     "talla": "2L",
+     "gramos": 200
+    },
+    {
+     "talla": "CH",
+     "gramos": 145
+    },
+    {
+     "talla": "XL",
+     "gramos": 185
+    }
+   ]
+  },
+  {
+   "modelo": "SECSP25D06",
+   "tallas": []
+  },
+  {
+   "modelo": "GOCSSTSA28",
+   "tallas": []
+  },
+  {
+   "modelo": "SUCSSCCJ48",
+   "tallas": []
+  },
+  {
+   "modelo": "SUCSCC0J48",
+   "tallas": []
+  },
+  {
+   "modelo": "SUCS702J48",
+   "tallas": []
+  },
+  {
+   "modelo": "GCCSTCOJ52",
+   "tallas": []
+  },
+  {
+   "modelo": "GCCSTCOB55",
+   "tallas": []
+  },
+  {
+   "modelo": "BAISTCBA3021U",
+   "tallas": [
+    {
+     "talla": "32",
+     "gramos": null
+    },
+    {
+     "talla": "34",
+     "gramos": 525
+    },
+    {
+     "talla": "36",
+     "gramos": 540
+    },
+    {
+     "talla": "38",
+     "gramos": 545
+    },
+    {
+     "talla": "40",
+     "gramos": 550
+    },
+    {
+     "talla": "42",
+     "gramos": 570
+    },
+    {
+     "talla": "44",
+     "gramos": 590
+    },
+    {
+     "talla": "46",
+     "gramos": 635
+    },
+    {
+     "talla": "48",
+     "gramos": 640
+    },
+    {
+     "talla": "50",
+     "gramos": null
+    },
+    {
+     "talla": "52",
+     "gramos": null
+    },
+    {
+     "talla": "54",
+     "gramos": null
+    },
+    {
+     "talla": "56",
+     "gramos": null
+    },
+    {
+     "talla": "58",
+     "gramos": null
+    },
+    {
+     "talla": "60",
+     "gramos": null
+    }
+   ]
+  },
+  {
+   "modelo": "BLCSML0K1089D",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 305
+    },
+    {
+     "talla": "0M",
+     "gramos": 290
+    },
+    {
+     "talla": "2L",
+     "gramos": 290
+    },
+    {
+     "talla": "3L",
+     "gramos": 310
+    },
+    {
+     "talla": "4L",
+     "gramos": 345
+    },
+    {
+     "talla": "CH",
+     "gramos": 275
+    },
+    {
+     "talla": "XL",
+     "gramos": 315
+    },
+    {
+     "talla": "XS",
+     "gramos": 265
+    }
+   ]
+  },
+  {
+   "modelo": "BLCSMLIE6618D",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 270
+    },
+    {
+     "talla": "0M",
+     "gramos": 260
+    },
+    {
+     "talla": "2L",
+     "gramos": 300
+    },
+    {
+     "talla": "3L",
+     "gramos": 315
+    },
+    {
+     "talla": "4L",
+     "gramos": 345
+    },
+    {
+     "talla": "CH",
+     "gramos": 245
+    },
+    {
+     "talla": "XL",
+     "gramos": 290
+    },
+    {
+     "talla": "XS",
+     "gramos": 235
+    }
+   ]
+  },
+  {
+   "modelo": "BLCSMLIE6622D",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 270
+    },
+    {
+     "talla": "0M",
+     "gramos": 260
+    },
+    {
+     "talla": "2L",
+     "gramos": 300
+    },
+    {
+     "talla": "3L",
+     "gramos": 315
+    },
+    {
+     "talla": "4L",
+     "gramos": 345
+    },
+    {
+     "talla": "CH",
+     "gramos": 245
+    },
+    {
+     "talla": "XL",
+     "gramos": 290
+    },
+    {
+     "talla": "XS",
+     "gramos": 235
+    }
+   ]
+  },
+  {
+   "modelo": "BLCSMLIE6644D",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 270
+    },
+    {
+     "talla": "0M",
+     "gramos": 260
+    },
+    {
+     "talla": "2L",
+     "gramos": 300
+    },
+    {
+     "talla": "3L",
+     "gramos": 315
+    },
+    {
+     "talla": "4L",
+     "gramos": 345
+    },
+    {
+     "talla": "CH",
+     "gramos": 245
+    },
+    {
+     "talla": "XL",
+     "gramos": 290
+    },
+    {
+     "talla": "XS",
+     "gramos": 235
+    }
+   ]
+  },
+  {
+   "modelo": "BLCSMLIE6678D",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 270
+    },
+    {
+     "talla": "0M",
+     "gramos": 260
+    },
+    {
+     "talla": "2L",
+     "gramos": 300
+    },
+    {
+     "talla": "3L",
+     "gramos": 315
+    },
+    {
+     "talla": "4L",
+     "gramos": 345
+    },
+    {
+     "talla": "CH",
+     "gramos": 245
+    },
+    {
+     "talla": "XL",
+     "gramos": 290
+    },
+    {
+     "talla": "XS",
+     "gramos": 235
+    }
+   ]
+  },
+  {
+   "modelo": "BLCSMLIE6679D",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 270
+    },
+    {
+     "talla": "0M",
+     "gramos": 260
+    },
+    {
+     "talla": "2L",
+     "gramos": 300
+    },
+    {
+     "talla": "3L",
+     "gramos": 315
+    },
+    {
+     "talla": "4L",
+     "gramos": 345
+    },
+    {
+     "talla": "CH",
+     "gramos": 245
+    },
+    {
+     "talla": "XL",
+     "gramos": 290
+    },
+    {
+     "talla": "XS",
+     "gramos": 235
+    }
+   ]
+  },
+  {
+   "modelo": "BLCSMLIE6687D",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 270
+    },
+    {
+     "talla": "0M",
+     "gramos": 260
+    },
+    {
+     "talla": "2L",
+     "gramos": 300
+    },
+    {
+     "talla": "3L",
+     "gramos": 315
+    },
+    {
+     "talla": "4L",
+     "gramos": 345
+    },
+    {
+     "talla": "CH",
+     "gramos": 245
+    },
+    {
+     "talla": "XL",
+     "gramos": 290
+    },
+    {
+     "talla": "XS",
+     "gramos": 235
+    }
+   ]
+  },
+  {
+   "modelo": "BLCSMLIE66K5D",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 270
+    },
+    {
+     "talla": "0M",
+     "gramos": 260
+    },
+    {
+     "talla": "2L",
+     "gramos": 300
+    },
+    {
+     "talla": "3L",
+     "gramos": 315
+    },
+    {
+     "talla": "4L",
+     "gramos": 345
+    },
+    {
+     "talla": "CH",
+     "gramos": 245
+    },
+    {
+     "talla": "XL",
+     "gramos": 290
+    },
+    {
+     "talla": "XS",
+     "gramos": 235
+    }
+   ]
+  },
+  {
+   "modelo": "BLCSMLIE6786D",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 275
+    },
+    {
+     "talla": "0M",
+     "gramos": 260
+    },
+    {
+     "talla": "2L",
+     "gramos": 290
+    },
+    {
+     "talla": "3L",
+     "gramos": 310
+    },
+    {
+     "talla": "4L",
+     "gramos": 345
+    },
+    {
+     "talla": "CH",
+     "gramos": 250
+    },
+    {
+     "talla": "XL",
+     "gramos": 285
+    },
+    {
+     "talla": "XS",
+     "gramos": 235
+    }
+   ]
+  },
+  {
+   "modelo": "BLCSMMCA2284D",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 320
+    },
+    {
+     "talla": "0M",
+     "gramos": 315
+    },
+    {
+     "talla": "2L",
+     "gramos": null
+    },
+    {
+     "talla": "3L",
+     "gramos": null
+    },
+    {
+     "talla": "4L",
+     "gramos": null
+    },
+    {
+     "talla": "CH",
+     "gramos": 285
+    },
+    {
+     "talla": "XL",
+     "gramos": 330
+    }
+   ]
+  },
+  {
+   "modelo": "BLCSMMLA2238D",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 320
+    },
+    {
+     "talla": "0M",
+     "gramos": 315
+    },
+    {
+     "talla": "CH",
+     "gramos": 285
+    },
+    {
+     "talla": "XL",
+     "gramos": 330
+    }
+   ]
+  },
+  {
+   "modelo": "BLCSMMLA2284D",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 320
+    },
+    {
+     "talla": "0M",
+     "gramos": 285
+    },
+    {
+     "talla": "CH",
+     "gramos": 315
+    },
+    {
+     "talla": "XL",
+     "gramos": 330
+    }
+   ]
+  },
+  {
+   "modelo": "BLCSMMLA2983D",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 315
+    },
+    {
+     "talla": "0M",
+     "gramos": 305
+    },
+    {
+     "talla": "CH",
+     "gramos": 290
+    },
+    {
+     "talla": "XL",
+     "gramos": 330
+    },
+    {
+     "talla": "2L",
+     "gramos": 345
+    }
+   ]
+  },
+  {
+   "modelo": "BLVSML0E0402D",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 260
+    },
+    {
+     "talla": "0M",
+     "gramos": 250
+    },
+    {
+     "talla": "2L",
+     "gramos": 290
+    },
+    {
+     "talla": "3L",
+     "gramos": 295
+    },
+    {
+     "talla": "4L",
+     "gramos": 305
+    },
+    {
+     "talla": "CH",
+     "gramos": 240
+    },
+    {
+     "talla": "XL",
+     "gramos": 275
+    },
+    {
+     "talla": "XS",
+     "gramos": 230
+    }
+   ]
+  },
+  {
+   "modelo": "BLVSML0E04N5D",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 260
+    },
+    {
+     "talla": "0M",
+     "gramos": 250
+    },
+    {
+     "talla": "2L",
+     "gramos": 290
+    },
+    {
+     "talla": "3L",
+     "gramos": 295
+    },
+    {
+     "talla": "4L",
+     "gramos": 305
+    },
+    {
+     "talla": "CH",
+     "gramos": 245
+    },
+    {
+     "talla": "XL",
+     "gramos": 275
+    },
+    {
+     "talla": "XS",
+     "gramos": 240
+    }
+   ]
+  },
+  {
+   "modelo": "CACSML0A2138C",
+   "tallas": [
+    {
+     "talla": "30",
+     "gramos": 21900
+    },
+    {
+     "talla": "32",
+     "gramos": 410
+    },
+    {
+     "talla": "34",
+     "gramos": 420
+    },
+    {
+     "talla": "36",
+     "gramos": 450
+    },
+    {
+     "talla": "38",
+     "gramos": 460
+    },
+    {
+     "talla": "40",
+     "gramos": 475
+    },
+    {
+     "talla": "42",
+     "gramos": 485
+    },
+    {
+     "talla": "44",
+     "gramos": 500
+    },
+    {
+     "talla": "46",
+     "gramos": 485
+    },
+    {
+     "talla": "48",
+     "gramos": 535
+    },
+    {
+     "talla": "50",
+     "gramos": 590
+    },
+    {
+     "talla": "52",
+     "gramos": 555
+    },
+    {
+     "talla": "54",
+     "gramos": 21900
+    },
+    {
+     "talla": "56",
+     "gramos": 21900
+    },
+    {
+     "talla": "58",
+     "gramos": 21900
+    },
+    {
+     "talla": "60",
+     "gramos": 21900
+    }
+   ]
+  },
+  {
+   "modelo": "CACSML0K1089C",
+   "tallas": [
+    {
+     "talla": "32",
+     "gramos": 325
+    },
+    {
+     "talla": "34",
+     "gramos": 335
+    },
+    {
+     "talla": "36",
+     "gramos": 340
+    },
+    {
+     "talla": "38",
+     "gramos": 355
+    },
+    {
+     "talla": "40",
+     "gramos": 370
+    },
+    {
+     "talla": "42",
+     "gramos": 380
+    },
+    {
+     "talla": "44",
+     "gramos": 395
+    },
+    {
+     "talla": "46",
+     "gramos": 405
+    },
+    {
+     "talla": "48",
+     "gramos": 420
+    },
+    {
+     "talla": "50",
+     "gramos": 470
+    },
+    {
+     "talla": "52",
+     "gramos": 465
+    },
+    {
+     "talla": "54",
+     "gramos": null
+    },
+    {
+     "talla": "56",
+     "gramos": null
+    }
+   ]
+  },
+  {
+   "modelo": "CACSMLIE6786C",
+   "tallas": [
+    {
+     "talla": "32",
+     "gramos": 325
+    },
+    {
+     "talla": "34",
+     "gramos": 335
+    },
+    {
+     "talla": "36",
+     "gramos": 340
+    },
+    {
+     "talla": "38",
+     "gramos": 355
+    },
+    {
+     "talla": "40",
+     "gramos": 370
+    },
+    {
+     "talla": "42",
+     "gramos": 380
+    },
+    {
+     "talla": "44",
+     "gramos": 395
+    },
+    {
+     "talla": "46",
+     "gramos": 390
+    },
+    {
+     "talla": "48",
+     "gramos": 400
+    },
+    {
+     "talla": "50",
+     "gramos": 410
+    },
+    {
+     "talla": "52",
+     "gramos": 415
+    },
+    {
+     "talla": "54",
+     "gramos": null
+    }
+   ]
+  },
+  {
+   "modelo": "CAEJSMCO0101C",
+   "tallas": [
+    {
+     "talla": "28",
+     "gramos": 230
+    },
+    {
+     "talla": "30",
+     "gramos": 245
+    },
+    {
+     "talla": "32",
+     "gramos": 290
+    },
+    {
+     "talla": "34",
+     "gramos": 280
+    },
+    {
+     "talla": "36",
+     "gramos": 290
+    },
+    {
+     "talla": "38",
+     "gramos": 295
+    },
+    {
+     "talla": "40",
+     "gramos": 315
+    },
+    {
+     "talla": "42",
+     "gramos": 345
+    },
+    {
+     "talla": "44",
+     "gramos": 360
+    },
+    {
+     "talla": "46",
+     "gramos": 355
+    },
+    {
+     "talla": "48",
+     "gramos": 365
+    },
+    {
+     "talla": "50",
+     "gramos": 380
+    },
+    {
+     "talla": "52",
+     "gramos": 12500
+    }
+   ]
+  },
+  {
+   "modelo": "CAEJSMCO0136C",
+   "tallas": [
+    {
+     "talla": "28",
+     "gramos": 230
+    },
+    {
+     "talla": "30",
+     "gramos": 245
+    },
+    {
+     "talla": "32",
+     "gramos": 290
+    },
+    {
+     "talla": "34",
+     "gramos": 280
+    },
+    {
+     "talla": "36",
+     "gramos": 290
+    },
+    {
+     "talla": "38",
+     "gramos": 295
+    },
+    {
+     "talla": "40",
+     "gramos": 315
+    },
+    {
+     "talla": "42",
+     "gramos": 335
+    },
+    {
+     "talla": "44",
+     "gramos": 360
+    },
+    {
+     "talla": "46",
+     "gramos": 355
+    },
+    {
+     "talla": "48",
+     "gramos": 365
+    },
+    {
+     "talla": "50",
+     "gramos": 380
+    },
+    {
+     "talla": "52",
+     "gramos": null
+    }
+   ]
+  },
+  {
+   "modelo": "FICSCC0L2808U",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 490
+    },
+    {
+     "talla": "0M",
+     "gramos": 465
+    },
+    {
+     "talla": "2L",
+     "gramos": 530
+    },
+    {
+     "talla": "CH",
+     "gramos": 440
+    },
+    {
+     "talla": "XL",
+     "gramos": 520
+    },
+    {
+     "talla": "XS",
+     "gramos": 410
+    }
+   ]
+  },
+  {
+   "modelo": "FICSCVUL28C9U",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 505
+    },
+    {
+     "talla": "0M",
+     "gramos": 490
+    },
+    {
+     "talla": "0S",
+     "gramos": 465
+    },
+    {
+     "talla": "2L",
+     "gramos": 595
+    },
+    {
+     "talla": "XL",
+     "gramos": 535
+    },
+    {
+     "talla": "XS",
+     "gramos": 445
+    }
+   ]
+  },
+  {
+   "modelo": "FICSLF0B55M3D",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 355
+    },
+    {
+     "talla": "0M",
+     "gramos": 340
+    },
+    {
+     "talla": "2L",
+     "gramos": 375
+    },
+    {
+     "talla": "CH",
+     "gramos": 330
+    },
+    {
+     "talla": "XL",
+     "gramos": 365
+    },
+    {
+     "talla": "XS",
+     "gramos": 315
+    }
+   ]
+  },
+  {
+   "modelo": "JQCSCODB6411D",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 490
+    },
+    {
+     "talla": "0M",
+     "gramos": 470
+    },
+    {
+     "talla": "2L",
+     "gramos": 555
+    },
+    {
+     "talla": "3L",
+     "gramos": 585
+    },
+    {
+     "talla": "4L",
+     "gramos": 635
+    },
+    {
+     "talla": "CH",
+     "gramos": 455
+    },
+    {
+     "talla": "XL",
+     "gramos": 515
+    },
+    {
+     "talla": "XS",
+     "gramos": 435
+    }
+   ]
+  },
+  {
+   "modelo": "JQCSCODB64J9D",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 490
+    },
+    {
+     "talla": "0M",
+     "gramos": 470
+    },
+    {
+     "talla": "2L",
+     "gramos": 555
+    },
+    {
+     "talla": "3L",
+     "gramos": 585
+    },
+    {
+     "talla": "4L",
+     "gramos": 635
+    },
+    {
+     "talla": "CH",
+     "gramos": 455
+    },
+    {
+     "talla": "XL",
+     "gramos": 515
+    },
+    {
+     "talla": "XS",
+     "gramos": 435
+    }
+   ]
+  },
+  {
+   "modelo": "JQCSCODB64K1D",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 490
+    },
+    {
+     "talla": "0M",
+     "gramos": 470
+    },
+    {
+     "talla": "2L",
+     "gramos": 555
+    },
+    {
+     "talla": "3L",
+     "gramos": 585
+    },
+    {
+     "talla": "4L",
+     "gramos": 635
+    },
+    {
+     "talla": "CH",
+     "gramos": 455
+    },
+    {
+     "talla": "XL",
+     "gramos": 515
+    },
+    {
+     "talla": "XS",
+     "gramos": 435
+    }
+   ]
+  },
+  {
+   "modelo": "JQCSDBAB6402D",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 490
+    },
+    {
+     "talla": "0M",
+     "gramos": 480
+    },
+    {
+     "talla": "2L",
+     "gramos": 545
+    },
+    {
+     "talla": "3L",
+     "gramos": 540
+    },
+    {
+     "talla": "4L",
+     "gramos": 630
+    },
+    {
+     "talla": "CH",
+     "gramos": 455
+    },
+    {
+     "talla": "XL",
+     "gramos": 510
+    },
+    {
+     "talla": "XS",
+     "gramos": 405
+    }
+   ]
+  },
+  {
+   "modelo": "JQCSDBAB6407D",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 490
+    },
+    {
+     "talla": "0M",
+     "gramos": 480
+    },
+    {
+     "talla": "2L",
+     "gramos": 520
+    },
+    {
+     "talla": "3L",
+     "gramos": 540
+    },
+    {
+     "talla": "4L",
+     "gramos": 630
+    },
+    {
+     "talla": "CH",
+     "gramos": 455
+    },
+    {
+     "talla": "XL",
+     "gramos": 510
+    },
+    {
+     "talla": "XS",
+     "gramos": 405
+    }
+   ]
+  },
+  {
+   "modelo": "JQCSDBAB6446D",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 490
+    },
+    {
+     "talla": "0M",
+     "gramos": 480
+    },
+    {
+     "talla": "2L",
+     "gramos": 545
+    },
+    {
+     "talla": "3L",
+     "gramos": 540
+    },
+    {
+     "talla": "4L",
+     "gramos": 630
+    },
+    {
+     "talla": "CH",
+     "gramos": 455
+    },
+    {
+     "talla": "XL",
+     "gramos": 510
+    },
+    {
+     "talla": "XS",
+     "gramos": 405
+    }
+   ]
+  },
+  {
+   "modelo": "JQHSCBAB5502C",
+   "tallas": [
+    {
+     "talla": "34",
+     "gramos": 450
+    },
+    {
+     "talla": "36",
+     "gramos": 475
+    },
+    {
+     "talla": "38",
+     "gramos": 500
+    },
+    {
+     "talla": "40",
+     "gramos": 520
+    },
+    {
+     "talla": "42",
+     "gramos": 535
+    },
+    {
+     "talla": "44",
+     "gramos": 555
+    },
+    {
+     "talla": "46",
+     "gramos": 585
+    },
+    {
+     "talla": "48",
+     "gramos": 605
+    }
+   ]
+  },
+  {
+   "modelo": "OVIMLRSA2743C",
+   "tallas": [
+    {
+     "talla": "34",
+     "gramos": null
+    },
+    {
+     "talla": "36",
+     "gramos": 1140
+    },
+    {
+     "talla": "38",
+     "gramos": 1215
+    },
+    {
+     "talla": "40",
+     "gramos": 1280
+    },
+    {
+     "talla": "42",
+     "gramos": 1350
+    },
+    {
+     "talla": "44",
+     "gramos": 1470
+    },
+    {
+     "talla": "46",
+     "gramos": 1520
+    },
+    {
+     "talla": "48",
+     "gramos": 1540
+    },
+    {
+     "talla": "50",
+     "gramos": 1570
+    },
+    {
+     "talla": "52",
+     "gramos": null
+    },
+    {
+     "talla": "54",
+     "gramos": null
+    },
+    {
+     "talla": "56",
+     "gramos": null
+    }
+   ]
+  },
+  {
+   "modelo": "OVISMLSA6810C",
+   "tallas": [
+    {
+     "talla": "36",
+     "gramos": 795
+    },
+    {
+     "talla": "38",
+     "gramos": 860
+    },
+    {
+     "talla": "40",
+     "gramos": 905
+    },
+    {
+     "talla": "42",
+     "gramos": 930
+    },
+    {
+     "talla": "44",
+     "gramos": 990
+    },
+    {
+     "talla": "46",
+     "gramos": 1035
+    },
+    {
+     "talla": "48",
+     "gramos": 1085
+    },
+    {
+     "talla": "50",
+     "gramos": 1120
+    },
+    {
+     "talla": "52",
+     "gramos": 1135
+    }
+   ]
+  },
+  {
+   "modelo": "OVISMLSA6830C",
+   "tallas": [
+    {
+     "talla": "34",
+     "gramos": 735
+    },
+    {
+     "talla": "36",
+     "gramos": 795
+    },
+    {
+     "talla": "38",
+     "gramos": 860
+    },
+    {
+     "talla": "40",
+     "gramos": 905
+    },
+    {
+     "talla": "42",
+     "gramos": 930
+    },
+    {
+     "talla": "44",
+     "gramos": 990
+    },
+    {
+     "talla": "46",
+     "gramos": 1020
+    },
+    {
+     "talla": "48",
+     "gramos": 1085
+    },
+    {
+     "talla": "50",
+     "gramos": 1120
+    },
+    {
+     "talla": "52",
+     "gramos": 1135
+    }
+   ]
+  },
+  {
+   "modelo": "OVISMLSA6843C",
+   "tallas": [
+    {
+     "talla": "34",
+     "gramos": 735
+    },
+    {
+     "talla": "36",
+     "gramos": 795
+    },
+    {
+     "talla": "38",
+     "gramos": 860
+    },
+    {
+     "talla": "40",
+     "gramos": 905
+    },
+    {
+     "talla": "42",
+     "gramos": 930
+    },
+    {
+     "talla": "44",
+     "gramos": 990
+    },
+    {
+     "talla": "46",
+     "gramos": 1020
+    },
+    {
+     "talla": "48",
+     "gramos": 1085
+    },
+    {
+     "talla": "50",
+     "gramos": 1120
+    },
+    {
+     "talla": "52",
+     "gramos": 1135
+    },
+    {
+     "talla": "54",
+     "gramos": null
+    }
+   ]
+  },
+  {
+   "modelo": "PLCSCTPD0301C",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 185
+    },
+    {
+     "talla": "0M",
+     "gramos": 175
+    },
+    {
+     "talla": "2L",
+     "gramos": 230
+    },
+    {
+     "talla": "3L",
+     "gramos": null
+    },
+    {
+     "talla": "CH",
+     "gramos": 170
+    },
+    {
+     "talla": "XL",
+     "gramos": 205
+    }
+   ]
+  },
+  {
+   "modelo": "PLCSCTPD0304C",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 185
+    },
+    {
+     "talla": "0M",
+     "gramos": 175
+    },
+    {
+     "talla": "2L",
+     "gramos": 230
+    },
+    {
+     "talla": "4L",
+     "gramos": null
+    },
+    {
+     "talla": "CH",
+     "gramos": 170
+    },
+    {
+     "talla": "XL",
+     "gramos": 205
+    }
+   ]
+  },
+  {
+   "modelo": "PLCSCTPD0310C",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 185
+    },
+    {
+     "talla": "0M",
+     "gramos": 175
+    },
+    {
+     "talla": "2L",
+     "gramos": 230
+    },
+    {
+     "talla": "3L",
+     "gramos": null
+    },
+    {
+     "talla": "4L",
+     "gramos": null
+    },
+    {
+     "talla": "CH",
+     "gramos": 170
+    },
+    {
+     "talla": "XL",
+     "gramos": 205
+    }
+   ]
+  },
+  {
+   "modelo": "PLCSCTPD0311C",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 185
+    },
+    {
+     "talla": "0M",
+     "gramos": 175
+    },
+    {
+     "talla": "2L",
+     "gramos": 230
+    },
+    {
+     "talla": "3L",
+     "gramos": null
+    },
+    {
+     "talla": "4L",
+     "gramos": null
+    },
+    {
+     "talla": "CH",
+     "gramos": 170
+    },
+    {
+     "talla": "XL",
+     "gramos": 205
+    }
+   ]
+  },
+  {
+   "modelo": "PLCSCTPD0375C",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 185
+    },
+    {
+     "talla": "0M",
+     "gramos": 175
+    },
+    {
+     "talla": "2L",
+     "gramos": 230
+    },
+    {
+     "talla": "3L",
+     "gramos": null
+    },
+    {
+     "talla": "CH",
+     "gramos": 170
+    },
+    {
+     "talla": "XL",
+     "gramos": 205
+    }
+   ]
+  },
+  {
+   "modelo": "PLCSCTPD03L8C",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 185
+    },
+    {
+     "talla": "0M",
+     "gramos": 175
+    },
+    {
+     "talla": "2L",
+     "gramos": 230
+    },
+    {
+     "talla": "CH",
+     "gramos": 170
+    },
+    {
+     "talla": "XL",
+     "gramos": 205
+    }
+   ]
+  },
+  {
+   "modelo": "PLCSCTPD03O7C",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 185
+    },
+    {
+     "talla": "0M",
+     "gramos": 175
+    },
+    {
+     "talla": "2L",
+     "gramos": 230
+    },
+    {
+     "talla": "3L",
+     "gramos": 235
+    },
+    {
+     "talla": "CH",
+     "gramos": 170
+    },
+    {
+     "talla": "XL",
+     "gramos": 205
+    }
+   ]
+  },
+  {
+   "modelo": "PLCSDTPD0301D",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 185
+    },
+    {
+     "talla": "0M",
+     "gramos": 175
+    },
+    {
+     "talla": "2L",
+     "gramos": 230
+    },
+    {
+     "talla": "CH",
+     "gramos": 170
+    },
+    {
+     "talla": "XL",
+     "gramos": 205
+    }
+   ]
+  },
+  {
+   "modelo": "PLCSDTPD0304D",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 185
+    },
+    {
+     "talla": "0M",
+     "gramos": 175
+    },
+    {
+     "talla": "2L",
+     "gramos": 230
+    },
+    {
+     "talla": "CH",
+     "gramos": 170
+    },
+    {
+     "talla": "XL",
+     "gramos": 205
+    }
+   ]
+  },
+  {
+   "modelo": "PLCSDTPD0310D",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 185
+    },
+    {
+     "talla": "0M",
+     "gramos": 175
+    },
+    {
+     "talla": "2L",
+     "gramos": 230
+    },
+    {
+     "talla": "CH",
+     "gramos": 170
+    },
+    {
+     "talla": "XL",
+     "gramos": 205
+    }
+   ]
+  },
+  {
+   "modelo": "PLCSDTPD0311D",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 185
+    },
+    {
+     "talla": "0M",
+     "gramos": 175
+    },
+    {
+     "talla": "2L",
+     "gramos": 230
+    },
+    {
+     "talla": "CH",
+     "gramos": 170
+    },
+    {
+     "talla": "XL",
+     "gramos": 205
+    }
+   ]
+  },
+  {
+   "modelo": "PLCSDTPD0375D",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 185
+    },
+    {
+     "talla": "0M",
+     "gramos": 175
+    },
+    {
+     "talla": "2L",
+     "gramos": 230
+    },
+    {
+     "talla": "CH",
+     "gramos": 170
+    },
+    {
+     "talla": "XL",
+     "gramos": 205
+    }
+   ]
+  },
+  {
+   "modelo": "PLCSDTPD03L8D",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 185
+    },
+    {
+     "talla": "0M",
+     "gramos": 175
+    },
+    {
+     "talla": "2L",
+     "gramos": 230
+    },
+    {
+     "talla": "CH",
+     "gramos": 170
+    },
+    {
+     "talla": "XL",
+     "gramos": 205
+    }
+   ]
+  },
+  {
+   "modelo": "PLCSDTPD03O7D",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 185
+    },
+    {
+     "talla": "0M",
+     "gramos": 175
+    },
+    {
+     "talla": "2L",
+     "gramos": 230
+    },
+    {
+     "talla": "3L",
+     "gramos": 235
+    },
+    {
+     "talla": "CH",
+     "gramos": 170
+    },
+    {
+     "talla": "XL",
+     "gramos": 205
+    }
+   ]
+  },
+  {
+   "modelo": "PLCSDTPD03O9D",
+   "tallas": [
+    {
+     "talla": "0L",
+     "gramos": 185
+    },
+    {
+     "talla": "0M",
+     "gramos": 175
+    },
+    {
+     "talla": "2L",
+     "gramos": 230
+    },
+    {
+     "talla": "CH",
+     "gramos": 170
+    },
+    {
+     "talla": "XL",
+     "gramos": 205
+    }
+   ]
+  }
+ ]
+}

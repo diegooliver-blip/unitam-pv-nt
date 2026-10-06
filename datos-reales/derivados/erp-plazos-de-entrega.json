@@ -1,0 +1,3271 @@
+{
+ "estado": "REAL",
+ "fuente": "Base viva UNITAM: pvcatfecentrega (catálogo) y pvcatrelsucfecent (días por sucursal), el mismo join de spu_PlazoEntregaPedido_Lkp(@pCve_Sucursal)",
+ "fecha": "2026-10-06",
+ "regla": "spu_PlazoEntregaPedido_Lkp devuelve cve_sucursal, cve_entrega, descripcion, dias de pvCatRelSucFecEnt JOIN pvCatFecEntrega, sin filtrar status. El NT manda @pCve_Entrega = PlazoEntrega.Clave (EditorPedido.cs:2022-2024).",
+ "omisionMostrador": {
+  "estado": "PENDIENTE",
+  "evidencia": "El NT no tiene plazo por omisión: EditorPedido.cs:714 lo deja en null al duplicar y :799 sólo lo recupera del pedido guardado; la cajera lo elige de la lista. La única constante encontrada es cve_entrega='01' en la transacción web W5 (conocimiento/negocio/transacciones-del-pedido.md:126), que no es el mostrador. Hueco: que Diego decida si '01' es la omisión de la tablet."
+ },
+ "conteo": {
+  "plazos": 6,
+  "filasSucursal": 537,
+  "sucursales": 108
+ },
+ "catalogo": [
+  {
+   "clave": "01",
+   "descripcion": "ENTREGA INMEDIATA",
+   "status": "S"
+  },
+  {
+   "clave": "02",
+   "descripcion": "SURTIDO LOGOTIPO AUTORIZADO",
+   "status": "S"
+  },
+  {
+   "clave": "03",
+   "descripcion": "SURTIDO LOGOTIPO NO AUTORIZADO",
+   "status": "S"
+  },
+  {
+   "clave": "04",
+   "descripcion": "PRODUCCION",
+   "status": "S"
+  },
+  {
+   "clave": "05",
+   "descripcion": "PRUEBA CON CARLOS",
+   "status": "S"
+  },
+  {
+   "clave": "06",
+   "descripcion": "LOGOTIPO RECODIFICADO",
+   "status": "S"
+  }
+ ],
+ "porSucursal": [
+  {
+   "sucursal": "2AGUASCALIENTES",
+   "clave": "01",
+   "dias": 7,
+   "status": "S"
+  },
+  {
+   "sucursal": "2AGUASCALIENTES",
+   "clave": "02",
+   "dias": 12,
+   "status": "S"
+  },
+  {
+   "sucursal": "2AGUASCALIENTES",
+   "clave": "03",
+   "dias": 12,
+   "status": "S"
+  },
+  {
+   "sucursal": "2AGUASCALIENTES",
+   "clave": "04",
+   "dias": 28,
+   "status": "S"
+  },
+  {
+   "sucursal": "2AGUASCALIENTES",
+   "clave": "06",
+   "dias": 9,
+   "status": "S"
+  },
+  {
+   "sucursal": "2CANCUN",
+   "clave": "01",
+   "dias": 7,
+   "status": "S"
+  },
+  {
+   "sucursal": "2CANCUN",
+   "clave": "02",
+   "dias": 12,
+   "status": "S"
+  },
+  {
+   "sucursal": "2CANCUN",
+   "clave": "03",
+   "dias": 12,
+   "status": "S"
+  },
+  {
+   "sucursal": "2CANCUN",
+   "clave": "04",
+   "dias": 28,
+   "status": "S"
+  },
+  {
+   "sucursal": "2CANCUN",
+   "clave": "06",
+   "dias": 9,
+   "status": "S"
+  },
+  {
+   "sucursal": "2COYOACAN",
+   "clave": "01",
+   "dias": 7,
+   "status": "S"
+  },
+  {
+   "sucursal": "2COYOACAN",
+   "clave": "02",
+   "dias": 12,
+   "status": "S"
+  },
+  {
+   "sucursal": "2COYOACAN",
+   "clave": "03",
+   "dias": 12,
+   "status": "S"
+  },
+  {
+   "sucursal": "2COYOACAN",
+   "clave": "04",
+   "dias": 28,
+   "status": "S"
+  },
+  {
+   "sucursal": "2COYOACAN",
+   "clave": "06",
+   "dias": 9,
+   "status": "S"
+  },
+  {
+   "sucursal": "2GUADALUPE",
+   "clave": "01",
+   "dias": 2,
+   "status": "S"
+  },
+  {
+   "sucursal": "2GUADALUPE",
+   "clave": "02",
+   "dias": 5,
+   "status": "S"
+  },
+  {
+   "sucursal": "2GUADALUPE",
+   "clave": "03",
+   "dias": 7,
+   "status": "S"
+  },
+  {
+   "sucursal": "2GUADALUPE",
+   "clave": "04",
+   "dias": 21,
+   "status": "S"
+  },
+  {
+   "sucursal": "2GUADALUPE",
+   "clave": "06",
+   "dias": 4,
+   "status": "S"
+  },
+  {
+   "sucursal": "2MEXICALI",
+   "clave": "01",
+   "dias": 4,
+   "status": "S"
+  },
+  {
+   "sucursal": "2MEXICALI",
+   "clave": "02",
+   "dias": 8,
+   "status": "S"
+  },
+  {
+   "sucursal": "2MEXICALI",
+   "clave": "03",
+   "dias": 14,
+   "status": "S"
+  },
+  {
+   "sucursal": "2MEXICALI",
+   "clave": "04",
+   "dias": 25,
+   "status": "S"
+  },
+  {
+   "sucursal": "2MEXICALI",
+   "clave": "06",
+   "dias": 9,
+   "status": "S"
+  },
+  {
+   "sucursal": "2OAXACA",
+   "clave": "01",
+   "dias": 7,
+   "status": "S"
+  },
+  {
+   "sucursal": "2OAXACA",
+   "clave": "02",
+   "dias": 12,
+   "status": "S"
+  },
+  {
+   "sucursal": "2OAXACA",
+   "clave": "03",
+   "dias": 12,
+   "status": "S"
+  },
+  {
+   "sucursal": "2OAXACA",
+   "clave": "04",
+   "dias": 28,
+   "status": "S"
+  },
+  {
+   "sucursal": "2OAXACA",
+   "clave": "06",
+   "dias": 9,
+   "status": "S"
+  },
+  {
+   "sucursal": "2SALTILLO",
+   "clave": "01",
+   "dias": 7,
+   "status": "S"
+  },
+  {
+   "sucursal": "2SALTILLO",
+   "clave": "02",
+   "dias": 12,
+   "status": "S"
+  },
+  {
+   "sucursal": "2SALTILLO",
+   "clave": "03",
+   "dias": 12,
+   "status": "S"
+  },
+  {
+   "sucursal": "2SALTILLO",
+   "clave": "04",
+   "dias": 28,
+   "status": "S"
+  },
+  {
+   "sucursal": "2SALTILLO",
+   "clave": "06",
+   "dias": 9,
+   "status": "S"
+  },
+  {
+   "sucursal": "2TOLUCA",
+   "clave": "01",
+   "dias": 7,
+   "status": "S"
+  },
+  {
+   "sucursal": "2TOLUCA",
+   "clave": "02",
+   "dias": 12,
+   "status": "S"
+  },
+  {
+   "sucursal": "2TOLUCA",
+   "clave": "03",
+   "dias": 12,
+   "status": "S"
+  },
+  {
+   "sucursal": "2TOLUCA",
+   "clave": "04",
+   "dias": 28,
+   "status": "S"
+  },
+  {
+   "sucursal": "2TOLUCA",
+   "clave": "06",
+   "dias": 9,
+   "status": "S"
+  },
+  {
+   "sucursal": "2ZAAVIACION",
+   "clave": "01",
+   "dias": 7,
+   "status": "S"
+  },
+  {
+   "sucursal": "2ZAAVIACION",
+   "clave": "02",
+   "dias": 12,
+   "status": "S"
+  },
+  {
+   "sucursal": "2ZAAVIACION",
+   "clave": "03",
+   "dias": 12,
+   "status": "S"
+  },
+  {
+   "sucursal": "2ZAAVIACION",
+   "clave": "04",
+   "dias": 28,
+   "status": "S"
+  },
+  {
+   "sucursal": "2ZAAVIACION",
+   "clave": "06",
+   "dias": 9,
+   "status": "S"
+  },
+  {
+   "sucursal": "3GUADALAJARA",
+   "clave": "01",
+   "dias": 7,
+   "status": "S"
+  },
+  {
+   "sucursal": "3GUADALAJARA",
+   "clave": "02",
+   "dias": 12,
+   "status": "S"
+  },
+  {
+   "sucursal": "3GUADALAJARA",
+   "clave": "03",
+   "dias": 12,
+   "status": "S"
+  },
+  {
+   "sucursal": "3GUADALAJARA",
+   "clave": "04",
+   "dias": 28,
+   "status": "S"
+  },
+  {
+   "sucursal": "3GUADALAJARA",
+   "clave": "06",
+   "dias": 9,
+   "status": "S"
+  },
+  {
+   "sucursal": "3JUAREZ",
+   "clave": "01",
+   "dias": 4,
+   "status": "S"
+  },
+  {
+   "sucursal": "3JUAREZ",
+   "clave": "02",
+   "dias": 8,
+   "status": "S"
+  },
+  {
+   "sucursal": "3JUAREZ",
+   "clave": "03",
+   "dias": 14,
+   "status": "S"
+  },
+  {
+   "sucursal": "3JUAREZ",
+   "clave": "04",
+   "dias": 25,
+   "status": "S"
+  },
+  {
+   "sucursal": "3JUAREZ",
+   "clave": "06",
+   "dias": 9,
+   "status": "S"
+  },
+  {
+   "sucursal": "3QUERETARO",
+   "clave": "01",
+   "dias": 7,
+   "status": "S"
+  },
+  {
+   "sucursal": "3QUERETARO",
+   "clave": "02",
+   "dias": 12,
+   "status": "S"
+  },
+  {
+   "sucursal": "3QUERETARO",
+   "clave": "03",
+   "dias": 12,
+   "status": "S"
+  },
+  {
+   "sucursal": "3QUERETARO",
+   "clave": "04",
+   "dias": 28,
+   "status": "S"
+  },
+  {
+   "sucursal": "3QUERETARO",
+   "clave": "06",
+   "dias": 9,
+   "status": "S"
+  },
+  {
+   "sucursal": "3SANLUIS",
+   "clave": "01",
+   "dias": 7,
+   "status": "S"
+  },
+  {
+   "sucursal": "3SANLUIS",
+   "clave": "02",
+   "dias": 7,
+   "status": "S"
+  },
+  {
+   "sucursal": "3SANLUIS",
+   "clave": "03",
+   "dias": 12,
+   "status": "S"
+  },
+  {
+   "sucursal": "3SANLUIS",
+   "clave": "04",
+   "dias": 28,
+   "status": "S"
+  },
+  {
+   "sucursal": "3SANLUIS",
+   "clave": "06",
+   "dias": 9,
+   "status": "S"
+  },
+  {
+   "sucursal": "3VERACRUZ",
+   "clave": "01",
+   "dias": 2,
+   "status": "S"
+  },
+  {
+   "sucursal": "3VERACRUZ",
+   "clave": "02",
+   "dias": 5,
+   "status": "S"
+  },
+  {
+   "sucursal": "3VERACRUZ",
+   "clave": "03",
+   "dias": 7,
+   "status": "S"
+  },
+  {
+   "sucursal": "3VERACRUZ",
+   "clave": "04",
+   "dias": 21,
+   "status": "S"
+  },
+  {
+   "sucursal": "3VERACRUZ",
+   "clave": "06",
+   "dias": 4,
+   "status": "S"
+  },
+  {
+   "sucursal": "5MONTERREY",
+   "clave": "01",
+   "dias": 2,
+   "status": "S"
+  },
+  {
+   "sucursal": "5MONTERREY",
+   "clave": "02",
+   "dias": 5,
+   "status": "S"
+  },
+  {
+   "sucursal": "5MONTERREY",
+   "clave": "03",
+   "dias": 7,
+   "status": "S"
+  },
+  {
+   "sucursal": "5MONTERREY",
+   "clave": "04",
+   "dias": 21,
+   "status": "S"
+  },
+  {
+   "sucursal": "5MONTERREY",
+   "clave": "06",
+   "dias": 4,
+   "status": "S"
+  },
+  {
+   "sucursal": "ACAPULCO",
+   "clave": "01",
+   "dias": 4,
+   "status": "S"
+  },
+  {
+   "sucursal": "ACAPULCO",
+   "clave": "02",
+   "dias": 8,
+   "status": "S"
+  },
+  {
+   "sucursal": "ACAPULCO",
+   "clave": "03",
+   "dias": 14,
+   "status": "S"
+  },
+  {
+   "sucursal": "ACAPULCO",
+   "clave": "04",
+   "dias": 25,
+   "status": "S"
+  },
+  {
+   "sucursal": "ACAPULCO",
+   "clave": "06",
+   "dias": 9,
+   "status": "S"
+  },
+  {
+   "sucursal": "AGUASCALIENTES",
+   "clave": "01",
+   "dias": 7,
+   "status": "S"
+  },
+  {
+   "sucursal": "AGUASCALIENTES",
+   "clave": "02",
+   "dias": 12,
+   "status": "S"
+  },
+  {
+   "sucursal": "AGUASCALIENTES",
+   "clave": "03",
+   "dias": 12,
+   "status": "S"
+  },
+  {
+   "sucursal": "AGUASCALIENTES",
+   "clave": "04",
+   "dias": 28,
+   "status": "S"
+  },
+  {
+   "sucursal": "AGUASCALIENTES",
+   "clave": "06",
+   "dias": 9,
+   "status": "S"
+  },
+  {
+   "sucursal": "APODACA",
+   "clave": "01",
+   "dias": 2,
+   "status": "S"
+  },
+  {
+   "sucursal": "APODACA",
+   "clave": "02",
+   "dias": 5,
+   "status": "S"
+  },
+  {
+   "sucursal": "APODACA",
+   "clave": "03",
+   "dias": 7,
+   "status": "S"
+  },
+  {
+   "sucursal": "APODACA",
+   "clave": "04",
+   "dias": 21,
+   "status": "S"
+  },
+  {
+   "sucursal": "APODACA",
+   "clave": "06",
+   "dias": 4,
+   "status": "S"
+  },
+  {
+   "sucursal": "BMEXICALI",
+   "clave": "01",
+   "dias": 4,
+   "status": "S"
+  },
+  {
+   "sucursal": "BMEXICALI",
+   "clave": "02",
+   "dias": 8,
+   "status": "S"
+  },
+  {
+   "sucursal": "BMEXICALI",
+   "clave": "03",
+   "dias": 14,
+   "status": "S"
+  },
+  {
+   "sucursal": "BMEXICALI",
+   "clave": "04",
+   "dias": 25,
+   "status": "S"
+  },
+  {
+   "sucursal": "BMEXICALI",
+   "clave": "06",
+   "dias": 9,
+   "status": "S"
+  },
+  {
+   "sucursal": "BOCADELRIO",
+   "clave": "01",
+   "dias": 2,
+   "status": "S"
+  },
+  {
+   "sucursal": "BOCADELRIO",
+   "clave": "02",
+   "dias": 5,
+   "status": "S"
+  },
+  {
+   "sucursal": "BOCADELRIO",
+   "clave": "03",
+   "dias": 7,
+   "status": "S"
+  },
+  {
+   "sucursal": "BOCADELRIO",
+   "clave": "04",
+   "dias": 21,
+   "status": "S"
+  },
+  {
+   "sucursal": "BOCADELRIO",
+   "clave": "06",
+   "dias": 4,
+   "status": "S"
+  },
+  {
+   "sucursal": "BTIJUANA2",
+   "clave": "01",
+   "dias": 4,
+   "status": "S"
+  },
+  {
+   "sucursal": "BTIJUANA2",
+   "clave": "02",
+   "dias": 8,
+   "status": "S"
+  },
+  {
+   "sucursal": "BTIJUANA2",
+   "clave": "03",
+   "dias": 14,
+   "status": "S"
+  },
+  {
+   "sucursal": "BTIJUANA2",
+   "clave": "04",
+   "dias": 25,
+   "status": "S"
+  },
+  {
+   "sucursal": "BTIJUANA2",
+   "clave": "06",
+   "dias": 9,
+   "status": "S"
+  },
+  {
+   "sucursal": "CABOS",
+   "clave": "01",
+   "dias": 5,
+   "status": "S"
+  },
+  {
+   "sucursal": "CABOS",
+   "clave": "02",
+   "dias": 9,
+   "status": "S"
+  },
+  {
+   "sucursal": "CABOS",
+   "clave": "03",
+   "dias": 15,
+   "status": "S"
+  },
+  {
+   "sucursal": "CABOS",
+   "clave": "04",
+   "dias": 25,
+   "status": "S"
+  },
+  {
+   "sucursal": "CABOS",
+   "clave": "06",
+   "dias": 10,
+   "status": "S"
+  },
+  {
+   "sucursal": "CANCUN",
+   "clave": "01",
+   "dias": 7,
+   "status": "S"
+  },
+  {
+   "sucursal": "CANCUN",
+   "clave": "02",
+   "dias": 12,
+   "status": "S"
+  },
+  {
+   "sucursal": "CANCUN",
+   "clave": "03",
+   "dias": 12,
+   "status": "S"
+  },
+  {
+   "sucursal": "CANCUN",
+   "clave": "04",
+   "dias": 28,
+   "status": "S"
+  },
+  {
+   "sucursal": "CANCUN",
+   "clave": "06",
+   "dias": 9,
+   "status": "S"
+  },
+  {
+   "sucursal": "CATALOGO",
+   "clave": "01",
+   "dias": 0,
+   "status": "N"
+  },
+  {
+   "sucursal": "CATALOGO",
+   "clave": "02",
+   "dias": 4,
+   "status": null
+  },
+  {
+   "sucursal": "CATALOGO",
+   "clave": "03",
+   "dias": 12,
+   "status": null
+  },
+  {
+   "sucursal": "CATALOGO",
+   "clave": "04",
+   "dias": 20,
+   "status": null
+  },
+  {
+   "sucursal": "CATALOGO",
+   "clave": "06",
+   "dias": 6,
+   "status": null
+  },
+  {
+   "sucursal": "CCHIHUAHUA2",
+   "clave": "01",
+   "dias": 4,
+   "status": "S"
+  },
+  {
+   "sucursal": "CCHIHUAHUA2",
+   "clave": "02",
+   "dias": 8,
+   "status": "S"
+  },
+  {
+   "sucursal": "CCHIHUAHUA2",
+   "clave": "03",
+   "dias": 14,
+   "status": "S"
+  },
+  {
+   "sucursal": "CCHIHUAHUA2",
+   "clave": "04",
+   "dias": 25,
+   "status": "S"
+  },
+  {
+   "sucursal": "CCHIHUAHUA2",
+   "clave": "06",
+   "dias": 9,
+   "status": "S"
+  },
+  {
+   "sucursal": "CDCARMEN",
+   "clave": "01",
+   "dias": 7,
+   "status": "S"
+  },
+  {
+   "sucursal": "CDCARMEN",
+   "clave": "02",
+   "dias": 12,
+   "status": "S"
+  },
+  {
+   "sucursal": "CDCARMEN",
+   "clave": "03",
+   "dias": 12,
+   "status": "S"
+  },
+  {
+   "sucursal": "CDCARMEN",
+   "clave": "04",
+   "dias": 28,
+   "status": "S"
+  },
+  {
+   "sucursal": "CDCARMEN",
+   "clave": "06",
+   "dias": 9,
+   "status": "S"
+  },
+  {
+   "sucursal": "CDJUAREZ",
+   "clave": "01",
+   "dias": 4,
+   "status": "S"
+  },
+  {
+   "sucursal": "CDJUAREZ",
+   "clave": "02",
+   "dias": 8,
+   "status": "S"
+  },
+  {
+   "sucursal": "CDJUAREZ",
+   "clave": "03",
+   "dias": 14,
+   "status": "S"
+  },
+  {
+   "sucursal": "CDJUAREZ",
+   "clave": "04",
+   "dias": 25,
+   "status": "S"
+  },
+  {
+   "sucursal": "CDJUAREZ",
+   "clave": "06",
+   "dias": 9,
+   "status": "S"
+  },
+  {
+   "sucursal": "CELAYA",
+   "clave": "01",
+   "dias": 7,
+   "status": "S"
+  },
+  {
+   "sucursal": "CELAYA",
+   "clave": "02",
+   "dias": 12,
+   "status": "S"
+  },
+  {
+   "sucursal": "CELAYA",
+   "clave": "03",
+   "dias": 12,
+   "status": "S"
+  },
+  {
+   "sucursal": "CELAYA",
+   "clave": "04",
+   "dias": 28,
+   "status": "S"
+  },
+  {
+   "sucursal": "CELAYA",
+   "clave": "06",
+   "dias": 9,
+   "status": "S"
+  },
+  {
+   "sucursal": "CHIHUAHUA",
+   "clave": "01",
+   "dias": 4,
+   "status": "S"
+  },
+  {
+   "sucursal": "CHIHUAHUA",
+   "clave": "02",
+   "dias": 8,
+   "status": "S"
+  },
+  {
+   "sucursal": "CHIHUAHUA",
+   "clave": "03",
+   "dias": 14,
+   "status": "S"
+  },
+  {
+   "sucursal": "CHIHUAHUA",
+   "clave": "04",
+   "dias": 25,
+   "status": "S"
+  },
+  {
+   "sucursal": "CHIHUAHUA",
+   "clave": "06",
+   "dias": 9,
+   "status": "S"
+  },
+  {
+   "sucursal": "COATZACOALCOS",
+   "clave": "01",
+   "dias": 7,
+   "status": "S"
+  },
+  {
+   "sucursal": "COATZACOALCOS",
+   "clave": "02",
+   "dias": 12,
+   "status": "S"
+  },
+  {
+   "sucursal": "COATZACOALCOS",
+   "clave": "03",
+   "dias": 12,
+   "status": "S"
+  },
+  {
+   "sucursal": "COATZACOALCOS",
+   "clave": "04",
+   "dias": 28,
+   "status": "S"
+  },
+  {
+   "sucursal": "COATZACOALCOS",
+   "clave": "06",
+   "dias": 9,
+   "status": "S"
+  },
+  {
+   "sucursal": "COLIMA",
+   "clave": "01",
+   "dias": 7,
+   "status": "S"
+  },
+  {
+   "sucursal": "COLIMA",
+   "clave": "02",
+   "dias": 12,
+   "status": "S"
+  },
+  {
+   "sucursal": "COLIMA",
+   "clave": "03",
+   "dias": 12,
+   "status": "S"
+  },
+  {
+   "sucursal": "COLIMA",
+   "clave": "04",
+   "dias": 28,
+   "status": "S"
+  },
+  {
+   "sucursal": "COLIMA",
+   "clave": "06",
+   "dias": 9,
+   "status": "S"
+  },
+  {
+   "sucursal": "COYOACAN",
+   "clave": "01",
+   "dias": 7,
+   "status": "S"
+  },
+  {
+   "sucursal": "COYOACAN",
+   "clave": "02",
+   "dias": 12,
+   "status": "S"
+  },
+  {
+   "sucursal": "COYOACAN",
+   "clave": "03",
+   "dias": 12,
+   "status": "S"
+  },
+  {
+   "sucursal": "COYOACAN",
+   "clave": "04",
+   "dias": 28,
+   "status": "S"
+  },
+  {
+   "sucursal": "COYOACAN",
+   "clave": "06",
+   "dias": 9,
+   "status": "S"
+  },
+  {
+   "sucursal": "CSALTILLO",
+   "clave": "01",
+   "dias": 7,
+   "status": "S"
+  },
+  {
+   "sucursal": "CSALTILLO",
+   "clave": "02",
+   "dias": 12,
+   "status": "S"
+  },
+  {
+   "sucursal": "CSALTILLO",
+   "clave": "03",
+   "dias": 12,
+   "status": "S"
+  },
+  {
+   "sucursal": "CSALTILLO",
+   "clave": "04",
+   "dias": 28,
+   "status": "S"
+  },
+  {
+   "sucursal": "CSALTILLO",
+   "clave": "06",
+   "dias": 9,
+   "status": "S"
+  },
+  {
+   "sucursal": "CTORREON2",
+   "clave": "01",
+   "dias": 7,
+   "status": "S"
+  },
+  {
+   "sucursal": "CTORREON2",
+   "clave": "02",
+   "dias": 12,
+   "status": "S"
+  },
+  {
+   "sucursal": "CTORREON2",
+   "clave": "03",
+   "dias": 12,
+   "status": "S"
+  },
+  {
+   "sucursal": "CTORREON2",
+   "clave": "04",
+   "dias": 28,
+   "status": "S"
+  },
+  {
+   "sucursal": "CTORREON2",
+   "clave": "06",
+   "dias": 9,
+   "status": "S"
+  },
+  {
+   "sucursal": "CUAUTITLAN",
+   "clave": "01",
+   "dias": 7,
+   "status": "S"
+  },
+  {
+   "sucursal": "CUAUTITLAN",
+   "clave": "02",
+   "dias": 12,
+   "status": "S"
+  },
+  {
+   "sucursal": "CUAUTITLAN",
+   "clave": "03",
+   "dias": 12,
+   "status": "S"
+  },
+  {
+   "sucursal": "CUAUTITLAN",
+   "clave": "04",
+   "dias": 28,
+   "status": "S"
+  },
+  {
+   "sucursal": "CUAUTITLAN",
+   "clave": "06",
+   "dias": 9,
+   "status": "S"
+  },
+  {
+   "sucursal": "CUERNAVACA",
+   "clave": "01",
+   "dias": 7,
+   "status": "S"
+  },
+  {
+   "sucursal": "CUERNAVACA",
+   "clave": "02",
+   "dias": 12,
+   "status": "S"
+  },
+  {
+   "sucursal": "CUERNAVACA",
+   "clave": "03",
+   "dias": 12,
+   "status": "S"
+  },
+  {
+   "sucursal": "CUERNAVACA",
+   "clave": "04",
+   "dias": 28,
+   "status": "S"
+  },
+  {
+   "sucursal": "CUERNAVACA",
+   "clave": "06",
+   "dias": 9,
+   "status": "S"
+  },
+  {
+   "sucursal": "CULIACAN",
+   "clave": "01",
+   "dias": 4,
+   "status": "S"
+  },
+  {
+   "sucursal": "CULIACAN",
+   "clave": "02",
+   "dias": 8,
+   "status": "S"
+  },
+  {
+   "sucursal": "CULIACAN",
+   "clave": "03",
+   "dias": 14,
+   "status": "S"
+  },
+  {
+   "sucursal": "CULIACAN",
+   "clave": "04",
+   "dias": 25,
+   "status": "S"
+  },
+  {
+   "sucursal": "CULIACAN",
+   "clave": "06",
+   "dias": 9,
+   "status": "S"
+  },
+  {
+   "sucursal": "DURANGO",
+   "clave": "01",
+   "dias": 7,
+   "status": "S"
+  },
+  {
+   "sucursal": "DURANGO",
+   "clave": "02",
+   "dias": 12,
+   "status": "S"
+  },
+  {
+   "sucursal": "DURANGO",
+   "clave": "03",
+   "dias": 12,
+   "status": "S"
+  },
+  {
+   "sucursal": "DURANGO",
+   "clave": "04",
+   "dias": 28,
+   "status": "S"
+  },
+  {
+   "sucursal": "DURANGO",
+   "clave": "06",
+   "dias": 9,
+   "status": "S"
+  },
+  {
+   "sucursal": "ECATEPEC",
+   "clave": "01",
+   "dias": 7,
+   "status": "S"
+  },
+  {
+   "sucursal": "ECATEPEC",
+   "clave": "02",
+   "dias": 12,
+   "status": "S"
+  },
+  {
+   "sucursal": "ECATEPEC",
+   "clave": "03",
+   "dias": 12,
+   "status": "S"
+  },
+  {
+   "sucursal": "ECATEPEC",
+   "clave": "04",
+   "dias": 28,
+   "status": "S"
+  },
+  {
+   "sucursal": "ECATEPEC",
+   "clave": "06",
+   "dias": 9,
+   "status": "S"
+  },
+  {
+   "sucursal": "EJERCITO",
+   "clave": "01",
+   "dias": 2,
+   "status": "S"
+  },
+  {
+   "sucursal": "EJERCITO",
+   "clave": "02",
+   "dias": 5,
+   "status": "S"
+  },
+  {
+   "sucursal": "EJERCITO",
+   "clave": "03",
+   "dias": 7,
+   "status": "S"
+  },
+  {
+   "sucursal": "EJERCITO",
+   "clave": "04",
+   "dias": 21,
+   "status": "S"
+  },
+  {
+   "sucursal": "EJERCITO",
+   "clave": "06",
+   "dias": 4,
+   "status": "S"
+  },
+  {
+   "sucursal": "ESCOBEDO",
+   "clave": "01",
+   "dias": 2,
+   "status": "S"
+  },
+  {
+   "sucursal": "ESCOBEDO",
+   "clave": "02",
+   "dias": 5,
+   "status": "S"
+  },
+  {
+   "sucursal": "ESCOBEDO",
+   "clave": "03",
+   "dias": 7,
+   "status": "S"
+  },
+  {
+   "sucursal": "ESCOBEDO",
+   "clave": "04",
+   "dias": 21,
+   "status": "S"
+  },
+  {
+   "sucursal": "ESCOBEDO",
+   "clave": "06",
+   "dias": 4,
+   "status": "S"
+  },
+  {
+   "sucursal": "FORTLAUDER",
+   "clave": "01",
+   "dias": 0,
+   "status": "S"
+  },
+  {
+   "sucursal": "FORTLAUDER",
+   "clave": "02",
+   "dias": 4,
+   "status": "S"
+  },
+  {
+   "sucursal": "FORTLAUDER",
+   "clave": "03",
+   "dias": 12,
+   "status": "S"
+  },
+  {
+   "sucursal": "FORTLAUDER",
+   "clave": "04",
+   "dias": 20,
+   "status": "S"
+  },
+  {
+   "sucursal": "FORTLAUDER",
+   "clave": "06",
+   "dias": 2,
+   "status": "S"
+  },
+  {
+   "sucursal": "GLEON2",
+   "clave": "01",
+   "dias": 7,
+   "status": "S"
+  },
+  {
+   "sucursal": "GLEON2",
+   "clave": "02",
+   "dias": 12,
+   "status": "S"
+  },
+  {
+   "sucursal": "GLEON2",
+   "clave": "03",
+   "dias": 12,
+   "status": "S"
+  },
+  {
+   "sucursal": "GLEON2",
+   "clave": "04",
+   "dias": 28,
+   "status": "S"
+  },
+  {
+   "sucursal": "GLEON2",
+   "clave": "06",
+   "dias": 9,
+   "status": "S"
+  },
+  {
+   "sucursal": "GRANITE",
+   "clave": "01",
+   "dias": 0,
+   "status": "S"
+  },
+  {
+   "sucursal": "GRANITE",
+   "clave": "02",
+   "dias": 4,
+   "status": "S"
+  },
+  {
+   "sucursal": "GRANITE",
+   "clave": "03",
+   "dias": 12,
+   "status": "S"
+  },
+  {
+   "sucursal": "GRANITE",
+   "clave": "04",
+   "dias": 20,
+   "status": "S"
+  },
+  {
+   "sucursal": "GRANITE",
+   "clave": "06",
+   "dias": 2,
+   "status": "S"
+  },
+  {
+   "sucursal": "GUADALAJARA",
+   "clave": "01",
+   "dias": 7,
+   "status": "S"
+  },
+  {
+   "sucursal": "GUADALAJARA",
+   "clave": "02",
+   "dias": 12,
+   "status": "S"
+  },
+  {
+   "sucursal": "GUADALAJARA",
+   "clave": "03",
+   "dias": 12,
+   "status": "S"
+  },
+  {
+   "sucursal": "GUADALAJARA",
+   "clave": "04",
+   "dias": 28,
+   "status": "S"
+  },
+  {
+   "sucursal": "GUADALAJARA",
+   "clave": "06",
+   "dias": 9,
+   "status": "S"
+  },
+  {
+   "sucursal": "HERMOSILLO",
+   "clave": "01",
+   "dias": 4,
+   "status": "S"
+  },
+  {
+   "sucursal": "HERMOSILLO",
+   "clave": "02",
+   "dias": 8,
+   "status": "S"
+  },
+  {
+   "sucursal": "HERMOSILLO",
+   "clave": "03",
+   "dias": 14,
+   "status": "S"
+  },
+  {
+   "sucursal": "HERMOSILLO",
+   "clave": "04",
+   "dias": 25,
+   "status": "S"
+  },
+  {
+   "sucursal": "HERMOSILLO",
+   "clave": "06",
+   "dias": 9,
+   "status": "S"
+  },
+  {
+   "sucursal": "IRAPUATO",
+   "clave": "01",
+   "dias": 7,
+   "status": "S"
+  },
+  {
+   "sucursal": "IRAPUATO",
+   "clave": "02",
+   "dias": 12,
+   "status": "S"
+  },
+  {
+   "sucursal": "IRAPUATO",
+   "clave": "03",
+   "dias": 12,
+   "status": "S"
+  },
+  {
+   "sucursal": "IRAPUATO",
+   "clave": "04",
+   "dias": 28,
+   "status": "S"
+  },
+  {
+   "sucursal": "IRAPUATO",
+   "clave": "06",
+   "dias": 9,
+   "status": "S"
+  },
+  {
+   "sucursal": "IZTACALCO",
+   "clave": "01",
+   "dias": 7,
+   "status": "S"
+  },
+  {
+   "sucursal": "IZTACALCO",
+   "clave": "02",
+   "dias": 12,
+   "status": "S"
+  },
+  {
+   "sucursal": "IZTACALCO",
+   "clave": "03",
+   "dias": 12,
+   "status": "S"
+  },
+  {
+   "sucursal": "IZTACALCO",
+   "clave": "04",
+   "dias": 28,
+   "status": "S"
+  },
+  {
+   "sucursal": "IZTACALCO",
+   "clave": "06",
+   "dias": 9,
+   "status": "S"
+  },
+  {
+   "sucursal": "JGUADALAJARA2",
+   "clave": "01",
+   "dias": 7,
+   "status": "S"
+  },
+  {
+   "sucursal": "JGUADALAJARA2",
+   "clave": "02",
+   "dias": 12,
+   "status": "S"
+  },
+  {
+   "sucursal": "JGUADALAJARA2",
+   "clave": "03",
+   "dias": 12,
+   "status": "S"
+  },
+  {
+   "sucursal": "JGUADALAJARA2",
+   "clave": "04",
+   "dias": 28,
+   "status": "S"
+  },
+  {
+   "sucursal": "JGUADALAJARA2",
+   "clave": "06",
+   "dias": 9,
+   "status": "S"
+  },
+  {
+   "sucursal": "JUAREZ2",
+   "clave": "01",
+   "dias": 4,
+   "status": "S"
+  },
+  {
+   "sucursal": "JUAREZ2",
+   "clave": "02",
+   "dias": 8,
+   "status": "S"
+  },
+  {
+   "sucursal": "JUAREZ2",
+   "clave": "03",
+   "dias": 14,
+   "status": "S"
+  },
+  {
+   "sucursal": "JUAREZ2",
+   "clave": "04",
+   "dias": 25,
+   "status": "S"
+  },
+  {
+   "sucursal": "JUAREZ2",
+   "clave": "06",
+   "dias": 9,
+   "status": "S"
+  },
+  {
+   "sucursal": "LEON",
+   "clave": "01",
+   "dias": 7,
+   "status": "S"
+  },
+  {
+   "sucursal": "LEON",
+   "clave": "02",
+   "dias": 12,
+   "status": "S"
+  },
+  {
+   "sucursal": "LEON",
+   "clave": "03",
+   "dias": 12,
+   "status": "S"
+  },
+  {
+   "sucursal": "LEON",
+   "clave": "04",
+   "dias": 28,
+   "status": "S"
+  },
+  {
+   "sucursal": "LEON",
+   "clave": "06",
+   "dias": 9,
+   "status": "S"
+  },
+  {
+   "sucursal": "MATRIZ",
+   "clave": "01",
+   "dias": 0,
+   "status": "S"
+  },
+  {
+   "sucursal": "MATRIZ",
+   "clave": "02",
+   "dias": 4,
+   "status": "S"
+  },
+  {
+   "sucursal": "MATRIZ",
+   "clave": "03",
+   "dias": 12,
+   "status": "S"
+  },
+  {
+   "sucursal": "MATRIZ",
+   "clave": "04",
+   "dias": 20,
+   "status": "S"
+  },
+  {
+   "sucursal": "MATRIZ",
+   "clave": "06",
+   "dias": 2,
+   "status": "S"
+  },
+  {
+   "sucursal": "MAZATLAN",
+   "clave": "01",
+   "dias": 4,
+   "status": "S"
+  },
+  {
+   "sucursal": "MAZATLAN",
+   "clave": "02",
+   "dias": 8,
+   "status": "S"
+  },
+  {
+   "sucursal": "MAZATLAN",
+   "clave": "03",
+   "dias": 14,
+   "status": "S"
+  },
+  {
+   "sucursal": "MAZATLAN",
+   "clave": "04",
+   "dias": 25,
+   "status": "S"
+  },
+  {
+   "sucursal": "MAZATLAN",
+   "clave": "06",
+   "dias": 9,
+   "status": "S"
+  },
+  {
+   "sucursal": "MCUAUHTEMOC",
+   "clave": "01",
+   "dias": 7,
+   "status": "S"
+  },
+  {
+   "sucursal": "MCUAUHTEMOC",
+   "clave": "02",
+   "dias": 12,
+   "status": "S"
+  },
+  {
+   "sucursal": "MCUAUHTEMOC",
+   "clave": "03",
+   "dias": 12,
+   "status": "S"
+  },
+  {
+   "sucursal": "MCUAUHTEMOC",
+   "clave": "04",
+   "dias": 28,
+   "status": "S"
+  },
+  {
+   "sucursal": "MCUAUHTEMOC",
+   "clave": "06",
+   "dias": 9,
+   "status": "S"
+  },
+  {
+   "sucursal": "MERIDA",
+   "clave": "01",
+   "dias": 7,
+   "status": "S"
+  },
+  {
+   "sucursal": "MERIDA",
+   "clave": "02",
+   "dias": 12,
+   "status": "S"
+  },
+  {
+   "sucursal": "MERIDA",
+   "clave": "03",
+   "dias": 12,
+   "status": "S"
+  },
+  {
+   "sucursal": "MERIDA",
+   "clave": "04",
+   "dias": 28,
+   "status": "S"
+  },
+  {
+   "sucursal": "MERIDA",
+   "clave": "06",
+   "dias": 9,
+   "status": "S"
+  },
+  {
+   "sucursal": "MEXICHEM",
+   "clave": "01",
+   "dias": 0,
+   "status": "S"
+  },
+  {
+   "sucursal": "MEXICHEM",
+   "clave": "02",
+   "dias": 4,
+   "status": "S"
+  },
+  {
+   "sucursal": "MEXICHEM",
+   "clave": "03",
+   "dias": 12,
+   "status": "S"
+  },
+  {
+   "sucursal": "MEXICHEM",
+   "clave": "04",
+   "dias": 20,
+   "status": "S"
+  },
+  {
+   "sucursal": "MEXICHEM",
+   "clave": "06",
+   "dias": 2,
+   "status": "S"
+  },
+  {
+   "sucursal": "MOCHIS",
+   "clave": "01",
+   "dias": 4,
+   "status": "S"
+  },
+  {
+   "sucursal": "MOCHIS",
+   "clave": "02",
+   "dias": 8,
+   "status": "S"
+  },
+  {
+   "sucursal": "MOCHIS",
+   "clave": "03",
+   "dias": 14,
+   "status": "S"
+  },
+  {
+   "sucursal": "MOCHIS",
+   "clave": "04",
+   "dias": 25,
+   "status": "S"
+  },
+  {
+   "sucursal": "MOCHIS",
+   "clave": "06",
+   "dias": 9,
+   "status": "S"
+  },
+  {
+   "sucursal": "MONTERREY",
+   "clave": "01",
+   "dias": 2,
+   "status": "S"
+  },
+  {
+   "sucursal": "MONTERREY",
+   "clave": "02",
+   "dias": 5,
+   "status": "S"
+  },
+  {
+   "sucursal": "MONTERREY",
+   "clave": "03",
+   "dias": 7,
+   "status": "S"
+  },
+  {
+   "sucursal": "MONTERREY",
+   "clave": "04",
+   "dias": 21,
+   "status": "S"
+  },
+  {
+   "sucursal": "MONTERREY",
+   "clave": "06",
+   "dias": 4,
+   "status": "S"
+  },
+  {
+   "sucursal": "MORELIA",
+   "clave": "01",
+   "dias": 7,
+   "status": "S"
+  },
+  {
+   "sucursal": "MORELIA",
+   "clave": "02",
+   "dias": 12,
+   "status": "S"
+  },
+  {
+   "sucursal": "MORELIA",
+   "clave": "03",
+   "dias": 12,
+   "status": "S"
+  },
+  {
+   "sucursal": "MORELIA",
+   "clave": "04",
+   "dias": 28,
+   "status": "S"
+  },
+  {
+   "sucursal": "MORELIA",
+   "clave": "06",
+   "dias": 9,
+   "status": "S"
+  },
+  {
+   "sucursal": "MXCOMPUESTOS",
+   "clave": "01",
+   "dias": 0,
+   "status": "S"
+  },
+  {
+   "sucursal": "MXCOMPUESTOS",
+   "clave": "02",
+   "dias": 4,
+   "status": "S"
+  },
+  {
+   "sucursal": "MXCOMPUESTOS",
+   "clave": "03",
+   "dias": 12,
+   "status": "S"
+  },
+  {
+   "sucursal": "MXCOMPUESTOS",
+   "clave": "04",
+   "dias": 20,
+   "status": "S"
+  },
+  {
+   "sucursal": "MXCOMPUESTOS",
+   "clave": "06",
+   "dias": 2,
+   "status": "S"
+  },
+  {
+   "sucursal": "NAUCALPAN",
+   "clave": "01",
+   "dias": 7,
+   "status": "S"
+  },
+  {
+   "sucursal": "NAUCALPAN",
+   "clave": "02",
+   "dias": 12,
+   "status": "S"
+  },
+  {
+   "sucursal": "NAUCALPAN",
+   "clave": "03",
+   "dias": 12,
+   "status": "S"
+  },
+  {
+   "sucursal": "NAUCALPAN",
+   "clave": "04",
+   "dias": 28,
+   "status": "S"
+  },
+  {
+   "sucursal": "NAUCALPAN",
+   "clave": "06",
+   "dias": 9,
+   "status": "S"
+  },
+  {
+   "sucursal": "NEZA",
+   "clave": "01",
+   "dias": 7,
+   "status": "S"
+  },
+  {
+   "sucursal": "NEZA",
+   "clave": "02",
+   "dias": 12,
+   "status": "S"
+  },
+  {
+   "sucursal": "NEZA",
+   "clave": "03",
+   "dias": 12,
+   "status": "S"
+  },
+  {
+   "sucursal": "NEZA",
+   "clave": "04",
+   "dias": 28,
+   "status": "S"
+  },
+  {
+   "sucursal": "NEZA",
+   "clave": "06",
+   "dias": 9,
+   "status": "S"
+  },
+  {
+   "sucursal": "NICOLAS",
+   "clave": "01",
+   "dias": 2,
+   "status": "S"
+  },
+  {
+   "sucursal": "NICOLAS",
+   "clave": "02",
+   "dias": 5,
+   "status": "S"
+  },
+  {
+   "sucursal": "NICOLAS",
+   "clave": "03",
+   "dias": 7,
+   "status": "S"
+  },
+  {
+   "sucursal": "NICOLAS",
+   "clave": "04",
+   "dias": 21,
+   "status": "S"
+  },
+  {
+   "sucursal": "NICOLAS",
+   "clave": "06",
+   "dias": 4,
+   "status": "S"
+  },
+  {
+   "sucursal": "NLGUADALUPE",
+   "clave": "01",
+   "dias": 2,
+   "status": "S"
+  },
+  {
+   "sucursal": "NLGUADALUPE",
+   "clave": "02",
+   "dias": 5,
+   "status": "S"
+  },
+  {
+   "sucursal": "NLGUADALUPE",
+   "clave": "03",
+   "dias": 7,
+   "status": "S"
+  },
+  {
+   "sucursal": "NLGUADALUPE",
+   "clave": "04",
+   "dias": 21,
+   "status": "S"
+  },
+  {
+   "sucursal": "NLGUADALUPE",
+   "clave": "06",
+   "dias": 4,
+   "status": "S"
+  },
+  {
+   "sucursal": "NORTE",
+   "clave": "01",
+   "dias": 2,
+   "status": "S"
+  },
+  {
+   "sucursal": "NORTE",
+   "clave": "02",
+   "dias": 5,
+   "status": "S"
+  },
+  {
+   "sucursal": "NORTE",
+   "clave": "03",
+   "dias": 7,
+   "status": "S"
+  },
+  {
+   "sucursal": "NORTE",
+   "clave": "04",
+   "dias": 21,
+   "status": "S"
+  },
+  {
+   "sucursal": "NORTE",
+   "clave": "06",
+   "dias": 4,
+   "status": "S"
+  },
+  {
+   "sucursal": "OAXACA",
+   "clave": "01",
+   "dias": 7,
+   "status": "S"
+  },
+  {
+   "sucursal": "OAXACA",
+   "clave": "02",
+   "dias": 12,
+   "status": "S"
+  },
+  {
+   "sucursal": "OAXACA",
+   "clave": "03",
+   "dias": 12,
+   "status": "S"
+  },
+  {
+   "sucursal": "OAXACA",
+   "clave": "04",
+   "dias": 28,
+   "status": "S"
+  },
+  {
+   "sucursal": "OAXACA",
+   "clave": "06",
+   "dias": 9,
+   "status": "S"
+  },
+  {
+   "sucursal": "OBREGON",
+   "clave": "01",
+   "dias": 4,
+   "status": "S"
+  },
+  {
+   "sucursal": "OBREGON",
+   "clave": "02",
+   "dias": 8,
+   "status": "S"
+  },
+  {
+   "sucursal": "OBREGON",
+   "clave": "03",
+   "dias": 14,
+   "status": "S"
+  },
+  {
+   "sucursal": "OBREGON",
+   "clave": "04",
+   "dias": 25,
+   "status": "S"
+  },
+  {
+   "sucursal": "OBREGON",
+   "clave": "06",
+   "dias": 9,
+   "status": "S"
+  },
+  {
+   "sucursal": "OUTLET",
+   "clave": "01",
+   "dias": 2,
+   "status": "S"
+  },
+  {
+   "sucursal": "OUTLET",
+   "clave": "02",
+   "dias": 5,
+   "status": "S"
+  },
+  {
+   "sucursal": "OUTLET",
+   "clave": "03",
+   "dias": 7,
+   "status": "S"
+  },
+  {
+   "sucursal": "OUTLET",
+   "clave": "04",
+   "dias": 21,
+   "status": "S"
+  },
+  {
+   "sucursal": "OUTLET",
+   "clave": "06",
+   "dias": 4,
+   "status": "S"
+  },
+  {
+   "sucursal": "PACHUCA",
+   "clave": "01",
+   "dias": 2,
+   "status": "S"
+  },
+  {
+   "sucursal": "PACHUCA",
+   "clave": "02",
+   "dias": 5,
+   "status": "S"
+  },
+  {
+   "sucursal": "PACHUCA",
+   "clave": "03",
+   "dias": 7,
+   "status": "S"
+  },
+  {
+   "sucursal": "PACHUCA",
+   "clave": "04",
+   "dias": 21,
+   "status": "S"
+  },
+  {
+   "sucursal": "PACHUCA",
+   "clave": "06",
+   "dias": 4,
+   "status": "S"
+  },
+  {
+   "sucursal": "PIEDRASNEGRAS",
+   "clave": "01",
+   "dias": 7,
+   "status": "S"
+  },
+  {
+   "sucursal": "PIEDRASNEGRAS",
+   "clave": "02",
+   "dias": 12,
+   "status": "S"
+  },
+  {
+   "sucursal": "PIEDRASNEGRAS",
+   "clave": "03",
+   "dias": 12,
+   "status": "S"
+  },
+  {
+   "sucursal": "PIEDRASNEGRAS",
+   "clave": "04",
+   "dias": 28,
+   "status": "S"
+  },
+  {
+   "sucursal": "PIEDRASNEGRAS",
+   "clave": "06",
+   "dias": 9,
+   "status": "S"
+  },
+  {
+   "sucursal": "PLAYADELCARMEN",
+   "clave": "01",
+   "dias": 7,
+   "status": "S"
+  },
+  {
+   "sucursal": "PLAYADELCARMEN",
+   "clave": "02",
+   "dias": 12,
+   "status": "S"
+  },
+  {
+   "sucursal": "PLAYADELCARMEN",
+   "clave": "03",
+   "dias": 12,
+   "status": "S"
+  },
+  {
+   "sucursal": "PLAYADELCARMEN",
+   "clave": "04",
+   "dias": 28,
+   "status": "S"
+  },
+  {
+   "sucursal": "PLAYADELCARMEN",
+   "clave": "06",
+   "dias": 9,
+   "status": "S"
+  },
+  {
+   "sucursal": "POZARICA",
+   "clave": "01",
+   "dias": 2,
+   "status": "S"
+  },
+  {
+   "sucursal": "POZARICA",
+   "clave": "02",
+   "dias": 5,
+   "status": "S"
+  },
+  {
+   "sucursal": "POZARICA",
+   "clave": "03",
+   "dias": 7,
+   "status": "S"
+  },
+  {
+   "sucursal": "POZARICA",
+   "clave": "04",
+   "dias": 21,
+   "status": "S"
+  },
+  {
+   "sucursal": "POZARICA",
+   "clave": "06",
+   "dias": 4,
+   "status": "S"
+  },
+  {
+   "sucursal": "PPUEBLA2",
+   "clave": "01",
+   "dias": 7,
+   "status": "S"
+  },
+  {
+   "sucursal": "PPUEBLA2",
+   "clave": "02",
+   "dias": 12,
+   "status": "S"
+  },
+  {
+   "sucursal": "PPUEBLA2",
+   "clave": "03",
+   "dias": 12,
+   "status": "S"
+  },
+  {
+   "sucursal": "PPUEBLA2",
+   "clave": "04",
+   "dias": 28,
+   "status": "S"
+  },
+  {
+   "sucursal": "PPUEBLA2",
+   "clave": "06",
+   "dias": 9,
+   "status": "S"
+  },
+  {
+   "sucursal": "PRUEBAS",
+   "clave": "01",
+   "dias": 2,
+   "status": "S"
+  },
+  {
+   "sucursal": "PRUEBAS",
+   "clave": "02",
+   "dias": 4,
+   "status": "S"
+  },
+  {
+   "sucursal": "PUEBLA",
+   "clave": "01",
+   "dias": 7,
+   "status": "S"
+  },
+  {
+   "sucursal": "PUEBLA",
+   "clave": "02",
+   "dias": 12,
+   "status": "S"
+  },
+  {
+   "sucursal": "PUEBLA",
+   "clave": "03",
+   "dias": 12,
+   "status": "S"
+  },
+  {
+   "sucursal": "PUEBLA",
+   "clave": "04",
+   "dias": 28,
+   "status": "S"
+  },
+  {
+   "sucursal": "PUEBLA",
+   "clave": "06",
+   "dias": 9,
+   "status": "S"
+  },
+  {
+   "sucursal": "QQUERETARO2",
+   "clave": "01",
+   "dias": 7,
+   "status": "S"
+  },
+  {
+   "sucursal": "QQUERETARO2",
+   "clave": "02",
+   "dias": 12,
+   "status": "S"
+  },
+  {
+   "sucursal": "QQUERETARO2",
+   "clave": "03",
+   "dias": 12,
+   "status": "S"
+  },
+  {
+   "sucursal": "QQUERETARO2",
+   "clave": "04",
+   "dias": 28,
+   "status": "S"
+  },
+  {
+   "sucursal": "QQUERETARO2",
+   "clave": "06",
+   "dias": 9,
+   "status": "S"
+  },
+  {
+   "sucursal": "QUERETARO",
+   "clave": "01",
+   "dias": 7,
+   "status": "S"
+  },
+  {
+   "sucursal": "QUERETARO",
+   "clave": "02",
+   "dias": 12,
+   "status": "S"
+  },
+  {
+   "sucursal": "QUERETARO",
+   "clave": "03",
+   "dias": 12,
+   "status": "S"
+  },
+  {
+   "sucursal": "QUERETARO",
+   "clave": "04",
+   "dias": 28,
+   "status": "S"
+  },
+  {
+   "sucursal": "QUERETARO",
+   "clave": "06",
+   "dias": 9,
+   "status": "S"
+  },
+  {
+   "sucursal": "RENO",
+   "clave": "01",
+   "dias": 2,
+   "status": "S"
+  },
+  {
+   "sucursal": "RENO",
+   "clave": "02",
+   "dias": 5,
+   "status": "S"
+  },
+  {
+   "sucursal": "RENO",
+   "clave": "03",
+   "dias": 7,
+   "status": "S"
+  },
+  {
+   "sucursal": "RENO",
+   "clave": "04",
+   "dias": 21,
+   "status": "S"
+  },
+  {
+   "sucursal": "RENO",
+   "clave": "06",
+   "dias": 4,
+   "status": "S"
+  },
+  {
+   "sucursal": "REYNOSA",
+   "clave": "01",
+   "dias": 2,
+   "status": "S"
+  },
+  {
+   "sucursal": "REYNOSA",
+   "clave": "02",
+   "dias": 5,
+   "status": "S"
+  },
+  {
+   "sucursal": "REYNOSA",
+   "clave": "03",
+   "dias": 7,
+   "status": "S"
+  },
+  {
+   "sucursal": "REYNOSA",
+   "clave": "04",
+   "dias": 21,
+   "status": "S"
+  },
+  {
+   "sucursal": "REYNOSA",
+   "clave": "06",
+   "dias": 4,
+   "status": "S"
+  },
+  {
+   "sucursal": "RYOBI",
+   "clave": "01",
+   "dias": 7,
+   "status": "S"
+  },
+  {
+   "sucursal": "RYOBI",
+   "clave": "02",
+   "dias": 12,
+   "status": "S"
+  },
+  {
+   "sucursal": "RYOBI",
+   "clave": "03",
+   "dias": 12,
+   "status": "S"
+  },
+  {
+   "sucursal": "RYOBI",
+   "clave": "04",
+   "dias": 28,
+   "status": "S"
+  },
+  {
+   "sucursal": "RYOBI",
+   "clave": "06",
+   "dias": 9,
+   "status": "S"
+  },
+  {
+   "sucursal": "SANLUIS",
+   "clave": "01",
+   "dias": 7,
+   "status": "S"
+  },
+  {
+   "sucursal": "SANLUIS",
+   "clave": "02",
+   "dias": 7,
+   "status": "S"
+  },
+  {
+   "sucursal": "SANLUIS",
+   "clave": "03",
+   "dias": 12,
+   "status": "S"
+  },
+  {
+   "sucursal": "SANLUIS",
+   "clave": "04",
+   "dias": 28,
+   "status": "S"
+  },
+  {
+   "sucursal": "SANLUIS",
+   "clave": "06",
+   "dias": 9,
+   "status": "S"
+  },
+  {
+   "sucursal": "SCRUBS",
+   "clave": "01",
+   "dias": 0,
+   "status": "S"
+  },
+  {
+   "sucursal": "SCRUBS",
+   "clave": "02",
+   "dias": 4,
+   "status": "S"
+  },
+  {
+   "sucursal": "SCRUBS",
+   "clave": "03",
+   "dias": 12,
+   "status": "S"
+  },
+  {
+   "sucursal": "SCRUBS",
+   "clave": "04",
+   "dias": 20,
+   "status": "S"
+  },
+  {
+   "sucursal": "SCRUBS",
+   "clave": "06",
+   "dias": 2,
+   "status": "S"
+  },
+  {
+   "sucursal": "SHERMOSILLO2",
+   "clave": "01",
+   "dias": 4,
+   "status": "S"
+  },
+  {
+   "sucursal": "SHERMOSILLO2",
+   "clave": "02",
+   "dias": 8,
+   "status": "S"
+  },
+  {
+   "sucursal": "SHERMOSILLO2",
+   "clave": "03",
+   "dias": 14,
+   "status": "S"
+  },
+  {
+   "sucursal": "SHERMOSILLO2",
+   "clave": "04",
+   "dias": 25,
+   "status": "S"
+  },
+  {
+   "sucursal": "SHERMOSILLO2",
+   "clave": "06",
+   "dias": 9,
+   "status": "S"
+  },
+  {
+   "sucursal": "SNCATARINA",
+   "clave": "01",
+   "dias": 2,
+   "status": "S"
+  },
+  {
+   "sucursal": "SNCATARINA",
+   "clave": "02",
+   "dias": 5,
+   "status": "S"
+  },
+  {
+   "sucursal": "SNCATARINA",
+   "clave": "03",
+   "dias": 7,
+   "status": "S"
+  },
+  {
+   "sucursal": "SNCATARINA",
+   "clave": "04",
+   "dias": 21,
+   "status": "S"
+  },
+  {
+   "sucursal": "SNCATARINA",
+   "clave": "06",
+   "dias": 4,
+   "status": "S"
+  },
+  {
+   "sucursal": "SNMIGUEL",
+   "clave": "01",
+   "dias": 7,
+   "status": "S"
+  },
+  {
+   "sucursal": "SNMIGUEL",
+   "clave": "02",
+   "dias": 12,
+   "status": "S"
+  },
+  {
+   "sucursal": "SNMIGUEL",
+   "clave": "03",
+   "dias": 12,
+   "status": "S"
+  },
+  {
+   "sucursal": "SNMIGUEL",
+   "clave": "04",
+   "dias": 28,
+   "status": "S"
+  },
+  {
+   "sucursal": "SNMIGUEL",
+   "clave": "06",
+   "dias": 9,
+   "status": "S"
+  },
+  {
+   "sucursal": "SNPEDRO",
+   "clave": "01",
+   "dias": 2,
+   "status": "S"
+  },
+  {
+   "sucursal": "SNPEDRO",
+   "clave": "02",
+   "dias": 5,
+   "status": "S"
+  },
+  {
+   "sucursal": "SNPEDRO",
+   "clave": "03",
+   "dias": 7,
+   "status": "S"
+  },
+  {
+   "sucursal": "SNPEDRO",
+   "clave": "04",
+   "dias": 21,
+   "status": "S"
+  },
+  {
+   "sucursal": "SNPEDRO",
+   "clave": "06",
+   "dias": 4,
+   "status": "S"
+  },
+  {
+   "sucursal": "SSANLUIS2",
+   "clave": "01",
+   "dias": 7,
+   "status": "S"
+  },
+  {
+   "sucursal": "SSANLUIS2",
+   "clave": "02",
+   "dias": 12,
+   "status": "S"
+  },
+  {
+   "sucursal": "SSANLUIS2",
+   "clave": "03",
+   "dias": 12,
+   "status": "S"
+  },
+  {
+   "sucursal": "SSANLUIS2",
+   "clave": "04",
+   "dias": 28,
+   "status": "S"
+  },
+  {
+   "sucursal": "SSANLUIS2",
+   "clave": "06",
+   "dias": 9,
+   "status": "S"
+  },
+  {
+   "sucursal": "TAPACHULA",
+   "clave": "01",
+   "dias": 7,
+   "status": "S"
+  },
+  {
+   "sucursal": "TAPACHULA",
+   "clave": "02",
+   "dias": 12,
+   "status": "S"
+  },
+  {
+   "sucursal": "TAPACHULA",
+   "clave": "03",
+   "dias": 12,
+   "status": "S"
+  },
+  {
+   "sucursal": "TAPACHULA",
+   "clave": "04",
+   "dias": 28,
+   "status": "S"
+  },
+  {
+   "sucursal": "TAPACHULA",
+   "clave": "06",
+   "dias": 9,
+   "status": "S"
+  },
+  {
+   "sucursal": "TEPIC",
+   "clave": "01",
+   "dias": 4,
+   "status": "S"
+  },
+  {
+   "sucursal": "TEPIC",
+   "clave": "02",
+   "dias": 8,
+   "status": "S"
+  },
+  {
+   "sucursal": "TEPIC",
+   "clave": "03",
+   "dias": 14,
+   "status": "S"
+  },
+  {
+   "sucursal": "TEPIC",
+   "clave": "04",
+   "dias": 25,
+   "status": "S"
+  },
+  {
+   "sucursal": "TEPIC",
+   "clave": "06",
+   "dias": 9,
+   "status": "S"
+  },
+  {
+   "sucursal": "TIJUANA",
+   "clave": "01",
+   "dias": 4,
+   "status": "S"
+  },
+  {
+   "sucursal": "TIJUANA",
+   "clave": "02",
+   "dias": 8,
+   "status": "S"
+  },
+  {
+   "sucursal": "TIJUANA",
+   "clave": "03",
+   "dias": 14,
+   "status": "S"
+  },
+  {
+   "sucursal": "TIJUANA",
+   "clave": "04",
+   "dias": 25,
+   "status": "S"
+  },
+  {
+   "sucursal": "TIJUANA",
+   "clave": "06",
+   "dias": 9,
+   "status": "S"
+  },
+  {
+   "sucursal": "TJOTAY",
+   "clave": "01",
+   "dias": 4,
+   "status": "S"
+  },
+  {
+   "sucursal": "TJOTAY",
+   "clave": "02",
+   "dias": 8,
+   "status": "S"
+  },
+  {
+   "sucursal": "TJOTAY",
+   "clave": "03",
+   "dias": 14,
+   "status": "S"
+  },
+  {
+   "sucursal": "TJOTAY",
+   "clave": "04",
+   "dias": 25,
+   "status": "S"
+  },
+  {
+   "sucursal": "TJOTAY",
+   "clave": "06",
+   "dias": 9,
+   "status": "S"
+  },
+  {
+   "sucursal": "TLALNEPANTLA",
+   "clave": "01",
+   "dias": 7,
+   "status": "S"
+  },
+  {
+   "sucursal": "TLALNEPANTLA",
+   "clave": "02",
+   "dias": 12,
+   "status": "S"
+  },
+  {
+   "sucursal": "TLALNEPANTLA",
+   "clave": "03",
+   "dias": 12,
+   "status": "S"
+  },
+  {
+   "sucursal": "TLALNEPANTLA",
+   "clave": "04",
+   "dias": 28,
+   "status": "S"
+  },
+  {
+   "sucursal": "TLALNEPANTLA",
+   "clave": "06",
+   "dias": 9,
+   "status": "S"
+  },
+  {
+   "sucursal": "TLCHAPALA",
+   "clave": "01",
+   "dias": 7,
+   "status": "S"
+  },
+  {
+   "sucursal": "TLCHAPALA",
+   "clave": "02",
+   "dias": 12,
+   "status": "S"
+  },
+  {
+   "sucursal": "TLCHAPALA",
+   "clave": "03",
+   "dias": 12,
+   "status": "S"
+  },
+  {
+   "sucursal": "TLCHAPALA",
+   "clave": "04",
+   "dias": 28,
+   "status": "S"
+  },
+  {
+   "sucursal": "TLCHAPALA",
+   "clave": "06",
+   "dias": 9,
+   "status": "S"
+  },
+  {
+   "sucursal": "TLRIOJA",
+   "clave": "01",
+   "dias": 7,
+   "status": "S"
+  },
+  {
+   "sucursal": "TLRIOJA",
+   "clave": "02",
+   "dias": 12,
+   "status": "S"
+  },
+  {
+   "sucursal": "TLRIOJA",
+   "clave": "03",
+   "dias": 12,
+   "status": "S"
+  },
+  {
+   "sucursal": "TLRIOJA",
+   "clave": "04",
+   "dias": 28,
+   "status": "S"
+  },
+  {
+   "sucursal": "TLRIOJA",
+   "clave": "06",
+   "dias": 9,
+   "status": "S"
+  },
+  {
+   "sucursal": "TOLUCA",
+   "clave": "01",
+   "dias": 7,
+   "status": "S"
+  },
+  {
+   "sucursal": "TOLUCA",
+   "clave": "02",
+   "dias": 12,
+   "status": "S"
+  },
+  {
+   "sucursal": "TOLUCA",
+   "clave": "03",
+   "dias": 12,
+   "status": "S"
+  },
+  {
+   "sucursal": "TOLUCA",
+   "clave": "04",
+   "dias": 28,
+   "status": "S"
+  },
+  {
+   "sucursal": "TOLUCA",
+   "clave": "06",
+   "dias": 9,
+   "status": "S"
+  },
+  {
+   "sucursal": "TORREON",
+   "clave": "01",
+   "dias": 7,
+   "status": "S"
+  },
+  {
+   "sucursal": "TORREON",
+   "clave": "02",
+   "dias": 12,
+   "status": "S"
+  },
+  {
+   "sucursal": "TORREON",
+   "clave": "03",
+   "dias": 12,
+   "status": "S"
+  },
+  {
+   "sucursal": "TORREON",
+   "clave": "04",
+   "dias": 28,
+   "status": "S"
+  },
+  {
+   "sucursal": "TORREON",
+   "clave": "06",
+   "dias": 9,
+   "status": "S"
+  },
+  {
+   "sucursal": "TUXPAN",
+   "clave": "01",
+   "dias": 7,
+   "status": "S"
+  },
+  {
+   "sucursal": "TUXPAN",
+   "clave": "02",
+   "dias": 12,
+   "status": "S"
+  },
+  {
+   "sucursal": "TUXPAN",
+   "clave": "03",
+   "dias": 12,
+   "status": "S"
+  },
+  {
+   "sucursal": "TUXPAN",
+   "clave": "04",
+   "dias": 28,
+   "status": "S"
+  },
+  {
+   "sucursal": "TUXPAN",
+   "clave": "06",
+   "dias": 9,
+   "status": "S"
+  },
+  {
+   "sucursal": "TUXTLA",
+   "clave": "01",
+   "dias": 7,
+   "status": "S"
+  },
+  {
+   "sucursal": "TUXTLA",
+   "clave": "02",
+   "dias": 12,
+   "status": "S"
+  },
+  {
+   "sucursal": "TUXTLA",
+   "clave": "03",
+   "dias": 12,
+   "status": "S"
+  },
+  {
+   "sucursal": "TUXTLA",
+   "clave": "04",
+   "dias": 28,
+   "status": "S"
+  },
+  {
+   "sucursal": "TUXTLA",
+   "clave": "06",
+   "dias": 9,
+   "status": "S"
+  },
+  {
+   "sucursal": "VALLARTA",
+   "clave": "01",
+   "dias": 4,
+   "status": "S"
+  },
+  {
+   "sucursal": "VALLARTA",
+   "clave": "02",
+   "dias": 8,
+   "status": "S"
+  },
+  {
+   "sucursal": "VALLARTA",
+   "clave": "03",
+   "dias": 14,
+   "status": "S"
+  },
+  {
+   "sucursal": "VALLARTA",
+   "clave": "04",
+   "dias": 25,
+   "status": "S"
+  },
+  {
+   "sucursal": "VALLARTA",
+   "clave": "06",
+   "dias": 9,
+   "status": "S"
+  },
+  {
+   "sucursal": "VERACRUZ",
+   "clave": "01",
+   "dias": 2,
+   "status": "S"
+  },
+  {
+   "sucursal": "VERACRUZ",
+   "clave": "02",
+   "dias": 5,
+   "status": "S"
+  },
+  {
+   "sucursal": "VERACRUZ",
+   "clave": "03",
+   "dias": 7,
+   "status": "S"
+  },
+  {
+   "sucursal": "VERACRUZ",
+   "clave": "04",
+   "dias": 21,
+   "status": "S"
+  },
+  {
+   "sucursal": "VERACRUZ",
+   "clave": "06",
+   "dias": 4,
+   "status": "S"
+  },
+  {
+   "sucursal": "VICTORIA",
+   "clave": "01",
+   "dias": 2,
+   "status": "S"
+  },
+  {
+   "sucursal": "VICTORIA",
+   "clave": "02",
+   "dias": 5,
+   "status": "S"
+  },
+  {
+   "sucursal": "VICTORIA",
+   "clave": "03",
+   "dias": 7,
+   "status": "S"
+  },
+  {
+   "sucursal": "VICTORIA",
+   "clave": "04",
+   "dias": 21,
+   "status": "S"
+  },
+  {
+   "sucursal": "VICTORIA",
+   "clave": "06",
+   "dias": 4,
+   "status": "S"
+  },
+  {
+   "sucursal": "VIHERMOSA2",
+   "clave": "01",
+   "dias": 7,
+   "status": "S"
+  },
+  {
+   "sucursal": "VIHERMOSA2",
+   "clave": "02",
+   "dias": 12,
+   "status": "S"
+  },
+  {
+   "sucursal": "VIHERMOSA2",
+   "clave": "03",
+   "dias": 12,
+   "status": "S"
+  },
+  {
+   "sucursal": "VIHERMOSA2",
+   "clave": "04",
+   "dias": 28,
+   "status": "S"
+  },
+  {
+   "sucursal": "VIHERMOSA2",
+   "clave": "06",
+   "dias": 9,
+   "status": "S"
+  },
+  {
+   "sucursal": "VILLAHERMOSA",
+   "clave": "01",
+   "dias": 7,
+   "status": "S"
+  },
+  {
+   "sucursal": "VILLAHERMOSA",
+   "clave": "02",
+   "dias": 12,
+   "status": "S"
+  },
+  {
+   "sucursal": "VILLAHERMOSA",
+   "clave": "03",
+   "dias": 12,
+   "status": "S"
+  },
+  {
+   "sucursal": "VILLAHERMOSA",
+   "clave": "04",
+   "dias": 28,
+   "status": "S"
+  },
+  {
+   "sucursal": "VILLAHERMOSA",
+   "clave": "06",
+   "dias": 9,
+   "status": "S"
+  },
+  {
+   "sucursal": "WEBVTALINEA",
+   "clave": "01",
+   "dias": 0,
+   "status": "S"
+  },
+  {
+   "sucursal": "WEBVTALINEA",
+   "clave": "02",
+   "dias": 4,
+   "status": "S"
+  },
+  {
+   "sucursal": "WEBVTALINEA",
+   "clave": "03",
+   "dias": 12,
+   "status": "S"
+  },
+  {
+   "sucursal": "WEBVTALINEA",
+   "clave": "04",
+   "dias": 20,
+   "status": "S"
+  },
+  {
+   "sucursal": "WEBVTALINEA",
+   "clave": "06",
+   "dias": 2,
+   "status": "S"
+  },
+  {
+   "sucursal": "XALAPA",
+   "clave": "01",
+   "dias": 7,
+   "status": "S"
+  },
+  {
+   "sucursal": "XALAPA",
+   "clave": "02",
+   "dias": 12,
+   "status": "S"
+  },
+  {
+   "sucursal": "XALAPA",
+   "clave": "03",
+   "dias": 12,
+   "status": "S"
+  },
+  {
+   "sucursal": "XALAPA",
+   "clave": "04",
+   "dias": 28,
+   "status": "S"
+  },
+  {
+   "sucursal": "XALAPA",
+   "clave": "06",
+   "dias": 9,
+   "status": "S"
+  },
+  {
+   "sucursal": "YMERIDA2",
+   "clave": "01",
+   "dias": 7,
+   "status": "S"
+  },
+  {
+   "sucursal": "YMERIDA2",
+   "clave": "02",
+   "dias": 12,
+   "status": "S"
+  },
+  {
+   "sucursal": "YMERIDA2",
+   "clave": "03",
+   "dias": 12,
+   "status": "S"
+  },
+  {
+   "sucursal": "YMERIDA2",
+   "clave": "04",
+   "dias": 28,
+   "status": "S"
+  },
+  {
+   "sucursal": "YMERIDA2",
+   "clave": "06",
+   "dias": 9,
+   "status": "S"
+  },
+  {
+   "sucursal": "ZACATECAS",
+   "clave": "01",
+   "dias": 7,
+   "status": "S"
+  },
+  {
+   "sucursal": "ZACATECAS",
+   "clave": "02",
+   "dias": 12,
+   "status": "S"
+  },
+  {
+   "sucursal": "ZACATECAS",
+   "clave": "03",
+   "dias": 12,
+   "status": "S"
+  },
+  {
+   "sucursal": "ZACATECAS",
+   "clave": "04",
+   "dias": 28,
+   "status": "S"
+  },
+  {
+   "sucursal": "ZACATECAS",
+   "clave": "06",
+   "dias": 9,
+   "status": "S"
+  },
+  {
+   "sucursal": "ZAPOPAN",
+   "clave": "01",
+   "dias": 7,
+   "status": "S"
+  },
+  {
+   "sucursal": "ZAPOPAN",
+   "clave": "02",
+   "dias": 12,
+   "status": "S"
+  },
+  {
+   "sucursal": "ZAPOPAN",
+   "clave": "03",
+   "dias": 12,
+   "status": "S"
+  },
+  {
+   "sucursal": "ZAPOPAN",
+   "clave": "04",
+   "dias": 28,
+   "status": "S"
+  },
+  {
+   "sucursal": "ZAPOPAN",
+   "clave": "06",
+   "dias": 9,
+   "status": "S"
+  }
+ ]
+}
