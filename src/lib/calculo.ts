@@ -208,6 +208,10 @@ export type Entrega = {
   estado: string;
   atencionA: string;
   telefono: string;
+  /** pvpedobserv.DDireccion2 (@pCalle2) y .Celular (@pCelular). Opcionales para
+   *  no romper borradores viejos; ver src/lib/erp/entrega-domicilio.ts. */
+  calle2?: string | undefined;
+  celular?: string | undefined;
   paqueteria: string;
   /* R9 · La fecha se acuerda EN VOZ ALTA y hoy no queda en ningun lado. Aqui
    * queda, junto con la conformidad del cliente. Ver src/lib/entrega-plazo.ts */

@@ -39,6 +39,7 @@ import { SeccionTotales } from "./cierre/SeccionTotales";
 import { PartidaDigitalizaciones } from "./cierre/PartidaDigitalizaciones";
 import { ResumenCostos } from "./cierre/ResumenCostos";
 import { SeccionCobro } from "./cierre/SeccionCobro";
+import { SeccionEntrega } from "./cierre/SeccionEntrega";
 import { SeccionFirma } from "./cierre/SeccionFirma";
 import { BarraCierre, PuntoQueFalta } from "./cierre/BarraCierre";
 import { InterruptorTodasLasFamilias } from "./cierre/InterruptorTodasLasFamilias";
@@ -574,6 +575,8 @@ export function Paso4Cerrar({
           {vivo.id === "levantar" && (
             <div className="cierre-tela__cuerpo cierre-tela__lista">
               {t.total > 0 && <SeccionCobro cobro={cobro} />}
+              {/* Diego 2026-10-06: TIENDA / DOMICILIO de vuelta, sin fecha (la acuerda el NT). */}
+              <SeccionEntrega />
               <div className="mt-3">
                 <button
                   type="button"

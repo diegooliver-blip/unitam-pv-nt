@@ -107,3 +107,19 @@ Formato: fecha · qué quedó definido · dónde vive (commit de referencia).
   (`paso3/GuiasDeLaPrenda.tsx`): línea central y línea de pecho con marcas cada 1 cm (largas
   cada 5 cm), sub-líneas punteadas cada 5 cm, navy de los tokens a baja opacidad; bajo los
   logos, sin toque, fuera del PDF y del arte al NT.
+
+## 2026-10-06 · Entrega a domicilio
+
+- 2026-10-06 · **En «Cobro y levantar» se elige otra vez TIENDA / DOMICILIO**
+  (`cierre/SeccionEntrega.tsx`, montada en `Paso4Cerrar.tsx`), **sin fecha**: la fecha la
+  sigue acordando el NT (bf2b9a5). Con domicilio se capturan las columnas verdes de
+  `pvpedobserv` (CP, calle, 2ª línea, núm. ext./int., ciudad, colonia, estado, teléfono,
+  celular, atención a), precargadas con el domicilio del cliente y validadas en vivo; cada
+  dato que falta aparece en la lista del botón final (`cierre.ts`).
+- 2026-10-06 · **Reglas en `src/lib/erp/entrega-domicilio.ts`** (eval
+  `reglas-entrega-domicilio`): obligatorios y largos del ERP (UscComentariosEdit.cs:302-395,
+  parámetros de `spu_Pedidos_Ins_Upd`), estados del ERP, CP contra `pvuCodigosPostales`
+  (`datos-reales/derivados/codigos-postales-erp.json`), `dir_entrega` con el formato de
+  `PedidoDireccion.ToString()`.
+- 2026-10-06 · **Plan al NT**: paquetería **siempre 3 (Entrega Local)**, flete 0,
+  `@pSucursalEnvia = "PRUEBAS"` fija; en tienda los campos de domicilio van vacíos.

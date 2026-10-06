@@ -288,6 +288,7 @@ export function Paso1Cliente({
         estado: exp.estado,
         atencionA: exp.nombre,
         telefono: exp.whatsapp,
+        celular: exp.whatsapp,
       });
     } else {
       const contacto = leerContacto(c[0]);

@@ -270,6 +270,8 @@ const ENTREGA_INICIAL: Entrega = {
   estado: "",
   atencionA: "",
   telefono: "",
+  calle2: "",
+  celular: "",
   paqueteria: "TIENDA",
   fechaEntrega: "",
   fechaAceptada: false,

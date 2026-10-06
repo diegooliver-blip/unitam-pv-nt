@@ -31,6 +31,7 @@
     "datos:probar:autorizacion": "tsx evals/datos/reglas-autorizacion.ts",
     "datos:probar:cotizacion": "tsx evals/datos/reglas-cotizacion.ts",
     "datos:probar:domicilio": "tsx evals/datos/reglas-domicilio.ts",
+    "datos:probar:entrega-domicilio": "tsx evals/datos/reglas-entrega-domicilio.ts",
     "datos:probar:folio": "tsx evals/datos/reglas-folio.ts",
     "datos:probar:levantar": "tsx evals/datos/reglas-levantar-pedido.ts",
     "datos:probar:digitalizacion": "tsx evals/datos/reglas-digitalizacion-v40.ts",
