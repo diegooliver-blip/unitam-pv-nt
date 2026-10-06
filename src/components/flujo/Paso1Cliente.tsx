@@ -366,7 +366,7 @@ export function Paso1Cliente({
                   (coincidencias.length > 0 || intentoBusqueda) && !ocupado && setAbierto(true)
                 }
                 placeholder="Nombre, empresa o escuela"
-                className="tela-campo pl-14"
+                className="tela-campo tela-campo--con-icono"
               />
             </span>
 

@@ -699,6 +699,11 @@
     border-color 180ms var(--tela-ease),
     box-shadow 180ms var(--tela-ease);
 }
+/* Campo con ícono a la izquierda (la lupa del «¿A nombre de quién?»): el
+ * padding general de arriba pisaba el `pl-14` y la lupa tapaba el texto. */
+.tela-campo.tela-campo--con-icono {
+  padding-left: 56px;
+}
 .tela-campo::placeholder {
   color: color-mix(in oklab, var(--tela-navy) 50%, var(--tela-fondo));
 }
