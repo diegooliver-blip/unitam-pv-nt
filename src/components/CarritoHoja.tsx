@@ -1,3 +1,5 @@
+import { recodificacionesDelPedido, textoDelCargo } from "@/lib/erp/recodificacion";
+import { MarcaDemo } from "@/components/MarcaDemo";
 import { ArrowRight, ImageOff, ShoppingCart, Trash2, X } from "lucide-react";
 import {
   bordadosDeRenglon,
@@ -321,6 +323,19 @@ export function CarritoHoja({
                 <ContadoresEnVivo />
               </div>
               <dl className="space-y-1 text-xs">
+                {recodificacionesDelPedido(partidas).map((c) => (
+                  <div
+                    key={c.cveLogo}
+                    className="flex justify-between gap-3"
+                    data-testid="carrito-recodificacion"
+                  >
+                    <dt className="text-muted-foreground">{textoDelCargo(c)}</dt>
+                    <dd className="font-semibold text-warning-foreground">
+                      pendiente
+                      <MarcaDemo que="Cargo de recodificación" />
+                    </dd>
+                  </div>
+                ))}
                 <div className="flex justify-between gap-3">
                   <dt className="text-muted-foreground">Prendas</dt>
                   <dd className="font-semibold tabular-nums text-foreground">

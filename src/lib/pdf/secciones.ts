@@ -41,6 +41,7 @@ import { SIN_CONSTANCIA, SIN_SIMULADOR } from "@/lib/evidencia-preview";
 import { fichaParaImprimir } from "@/lib/ficha-logotipo";
 import { brechasDeLaHoja, direccionFiscalImpresa } from "@/lib/impresion-pedido";
 import { nombreDeLogo } from "@/lib/logos-norte-url";
+import { recodificacionesDelPedido, textoDelCargo } from "@/lib/erp/recodificacion";
 import { mm, pesos, tasaEnPorCiento } from "@/lib/pdf/dinero";
 import {
   nombreDelVector,
@@ -973,6 +974,13 @@ function cargos(e: EntradaDelPdf): Seccion {
     digitalizaciones: e.digitalizaciones ?? cargosDeDigitalizacion(e.partidas as Partida[]),
     anticipo: e.encabezado.montoApartado,
   });
+  /* RECODIFICACIONES (Diego, 2026-10-06): logotipo de otra sucursal. El
+   * cargo no tiene artículo ni precio en el ERP: se imprime PENDIENTE. */
+  for (const c of recodificacionesDelPedido(e.partidas as Partida[]))
+    bloques.push({
+      tipo: "renglones",
+      renglones: [{ etiqueta: textoDelCargo(c), valor: "PENDIENTE (dato demo)" }],
+    });
   bloques.push({
     tipo: "tabla",
     titulo: "Lo que se cobra, prenda por prenda",

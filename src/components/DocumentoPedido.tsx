@@ -1,3 +1,4 @@
+import { recodificacionesDelPedido, textoDelCargo } from "@/lib/erp/recodificacion";
 import { formatoMXN, SUCURSALES } from "@/lib/datos-reales";
 import { nombreDeLogo } from "@/lib/logos-norte-url";
 import {
@@ -183,6 +184,17 @@ export function DocumentoPedido({
       {/* v40 · LA PARTIDA «DIGITALIZACIONES», la misma del cierre y del PDF:
        * una fila por logotipo + técnica + tamaño, con el motivo del motor.
        * Lo que no suma va marcado y sin monto. */}
+      {recodificacionesDelPedido(partidas).length > 0 && (
+        <section className="hoja-servicios" data-testid="hoja-recodificaciones">
+          <p className="hoja-rotulo">Recodificaciones (logotipo de otra sucursal)</p>
+          {recodificacionesDelPedido(partidas).map((c) => (
+            <p key={c.cveLogo}>
+              {textoDelCargo(c)} — cargo pendiente de precio{" "}
+              <MarcaDemo que="Cargo de recodificación" />
+            </p>
+          ))}
+        </section>
+      )}
       {digi.filas.length > 0 && (
         <section className="hoja-servicios" data-testid="hoja-partida-digitalizaciones">
           <p className="hoja-rotulo">

@@ -140,6 +140,10 @@ export type Eleccion = {
    * lo hubiera decidido. Vacío o ausente = el alta lo reporta como error.
    * No cambia ningún cálculo. */
   descripcion?: string;
+  /* SE ACEPTÓ RECODIFICAR (Diego, 2026-10-06): el logotipo es de otra
+   * sucursal y se manda a recodificar antes del pedido. Ver
+   * `src/lib/erp/recodificacion.ts`. No cambia la medida ni el aro. */
+  recodificar?: import("@/lib/erp/recodificacion").Recodificar | null;
   generado: boolean;
 };
 

@@ -14,6 +14,7 @@ import { usePedido } from "@/lib/pedido-erp";
 import { cargosDeDigitalizacion } from "@/lib/digitalizacion";
 import { presentacionDeCobro } from "@/lib/presentacion-de-cobro";
 import { RenglonesDePrenda } from "./NotaDeCobro";
+import { LogotiposPorPrenda } from "./LogotiposPorPrenda";
 
 /* EL PEDIDO DEL CIERRE, EDITABLE EN SU LUGAR (Diego, 2026-10-06 — bloqueado en
  * docs/DEFINIDO-POR-DIEGO.md). Cada prenda trae desplegadas sus opciones como
@@ -125,6 +126,7 @@ export function DesglosePartidas({
                   partida={p}
                   onPersonalizar={onIrBordado ? (id: string) => onIrBordado(id) : undefined}
                 />
+                <LogotiposPorPrenda partida={p} />
               </div>
             )}
 

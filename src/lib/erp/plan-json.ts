@@ -6,6 +6,11 @@ import { esMostrador } from "@/lib/sat";
 import { armarPedidoNT, type ClavesDeLogo } from "@/lib/erp/pedido-nt/armar";
 import type { PedidoNT } from "@/lib/erp/pedido-nt/contrato";
 import { SUCURSAL_DEL_ENVIO } from "@/lib/erp/hardcodes";
+import {
+  cargosDeRecodificacion,
+  solicitudDeRecodificacion,
+  SP_RECODIFICACION,
+} from "@/lib/erp/recodificacion";
 import { solicitudSinFirma, type EstadoParaLevantar } from "@/lib/pedido-solicitud";
 import { calculadoDelRegistro, calcularPedido } from "@/server/pedidos/calcular";
 import type { RegistroDePedido } from "@/server/pedidos/repositorio";
@@ -34,7 +39,7 @@ export type TransaccionJson = {
   orden: number;
   transaccion: 1 | 2;
   sp: string;
-  paso: "solicitud" | "hilos" | "pedido";
+  paso: "solicitud" | "hilos" | "recodificacion" | "pedido";
   logotipo?: string;
   parametros: Record<string, ValorJson>;
 };
@@ -159,6 +164,18 @@ export function planDelEnvio(e: EntradaDelPlan): PlanJson {
             ? alta.imagen
             : { valor: `JPG ${alta.imagen.valor.anchoPx}×${alta.imagen.valor.altoPx} (base64)` },
       },
+    );
+  }
+
+  /* TRAN 1 · por logotipo de otra sucursal: la solicitud de recodificación
+   * (recodificacion.ts). Su clave de salida es la que lleva el pedido. */
+  const elecciones = e.estado.partidas.flatMap((p) =>
+    p.renglones.flatMap((r) => Object.values(r.elecciones)),
+  );
+  for (const c of cargosDeRecodificacion(elecciones)) {
+    agregar(
+      { transaccion: 1, sp: SP_RECODIFICACION, paso: "recodificacion", logotipo: c.cveLogo },
+      solicitudDeRecodificacion({ cveLogo: c.cveLogo, deSucursal: c.deSucursal }),
     );
   }
 
