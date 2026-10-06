@@ -675,7 +675,11 @@ const PIEZA_PRINCIPAL = 0.05;
  *  El punto de la i, la tilde de la ñ, un acento real, tienen el COLOR DE LA
  *  TINTA: están más cerca de la tinta que del fondo y se quedan. Sólo quita;
  *  con alfa no toca nada (el alfa ya decidió). */
-export function sinIslasDeFondo(imagen: Imagen, mascara: Mascara): Mascara {
+export function sinIslasDeFondo(
+  imagen: Imagen,
+  mascara: Mascara,
+  croma: number | null = CROMA_DE_OTRA_TINTA,
+): Mascara {
   if (traeAlfa(imagen)) return mascara;
   const { data, width: ancho, height: alto } = imagen;
   const N = ancho * alto;
@@ -739,9 +743,64 @@ export function sinIslasDeFondo(imagen: Imagen, mascara: Mascara): Mascara {
     const aTinta = Math.min(
       ...tintas.map((t) => Math.hypot(c[0]! - t[0]!, c[1]! - t[1]!, c[2]! - t[2]!)),
     );
-    if (aFondo < aTinta) for (const p of px) salida[p] = false;
+    if (aFondo >= aTinta) continue;
+    /* v18: la media de un renglón FINO es casi toda antialias y cae hacia el
+     * fondo aunque la letra sea de otro color. Sale sólo si su CENTRO es el
+     * fondo con otra luz (`esLuzDelFondo`). `croma: null` = regla anterior. */
+    if (croma !== null && !esLuzDelFondo(data, bg, px, croma)) continue;
+    for (const p of px) salida[p] = false;
   }
   return salida;
+}
+
+/** v18 · Qué tan lejos (RGB) puede quedar el centro de una isla del plano
+ *  «fondo × luz + blanco» para seguir siendo fondo. Calibrado sólo en
+ *  `evals/datos/reglas-vector-islas-de-color.ts` (barrido ahí). */
+export const CROMA_DE_OTRA_TINTA = 20;
+/** Fracción de la isla (los más lejos del fondo) que se toma como su centro. */
+const CENTRO_DE_LA_ISLA = 0.25;
+
+/** ¿El centro de la isla es el fondo con otra luz? Un pliegue o una sombra es
+ *  el fondo más oscuro; un brillo, el fondo más blanco: su color cabe en
+ *  α·fondo + β·blanco (α, β ≥ 0). Una letra de otro color (amarillo sobre
+ *  verde) no cabe: el residuo pasa de `umbral`. */
+function esLuzDelFondo(
+  data: ArrayLike<number>,
+  bg: Float32Array,
+  px: number[],
+  umbral: number,
+): boolean {
+  const d = px.map((p) =>
+    Math.hypot(data[p * 4]! - bg[p * 3]!, data[p * 4 + 1]! - bg[p * 3 + 1]!, data[p * 4 + 2]! - bg[p * 3 + 2]!),
+  );
+  const orden = px.map((_, i) => i).sort((a, b) => d[b]! - d[a]!);
+  const n = Math.max(1, Math.round(orden.length * CENTRO_DE_LA_ISLA));
+  const c = [0, 0, 0];
+  const f = [0, 0, 0];
+  for (let i = 0; i < n; i += 1) {
+    const p = px[orden[i]!]!;
+    for (let k = 0; k < 3; k += 1) {
+      c[k]! += data[p * 4 + k]! / n;
+      f[k]! += bg[p * 3 + k]! / n;
+    }
+  }
+  /* Mínimos cuadrados con α, β ≥ 0 sobre las bases fondo y blanco (1,1,1). */
+  const ff = f[0]! ** 2 + f[1]! ** 2 + f[2]! ** 2;
+  const fu = f[0]! + f[1]! + f[2]!;
+  const cf = c[0]! * f[0]! + c[1]! * f[1]! + c[2]! * f[2]!;
+  const cu = c[0]! + c[1]! + c[2]!;
+  const det = ff * 3 - fu * fu;
+  let a = det > 1e-6 ? (cf * 3 - cu * fu) / det : 0;
+  let b = det > 1e-6 ? (ff * cu - fu * cf) / det : cu / 3;
+  if (a < 0 || b < 0) {
+    const soloFondo = ff > 0 ? Math.max(0, cf / ff) : 0;
+    const soloBlanco = Math.max(0, cu / 3);
+    const r1 = Math.hypot(...c.map((v, k) => v - soloFondo * f[k]!));
+    const r2 = Math.hypot(...c.map((v) => v - soloBlanco));
+    if (r1 <= r2) [a, b] = [soloFondo, 0];
+    else [a, b] = [0, soloBlanco];
+  }
+  return Math.hypot(...c.map((v, k) => v - a * f[k]! - b)) <= umbral;
 }
 
 /* ── Empaque en el marco (v17, cableada tras `sinRayaDeLaOrilla`) ─────────── *

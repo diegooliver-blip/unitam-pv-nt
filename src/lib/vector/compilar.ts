@@ -86,7 +86,7 @@ export const PARECIDO_AL_FONDO = 55;
 export function sinHalo(
   imagen: { data: Uint8ClampedArray; width: number; height: number },
   mascara: Mascara,
-  opciones: { contraformas?: boolean; halo50?: boolean } = {},
+  opciones: { contraformas?: boolean; halo50?: boolean; croma?: number | null } = {},
 ): Mascara {
   const { data, width: ancho, height: alto } = imagen;
   const N = ancho * alto;
@@ -152,7 +152,7 @@ export function sinHalo(
    * contraforma (sale, con su halo) y cuál es blanco de diseño (se queda). */
   if (opciones.contraformas === false) return salida;
   /* Y AL FINAL, las islas sueltas que son fondo (un pliegue, una sombra). */
-  return sinIslasDeFondo(imagen, abrirContraformas(imagen, salida).mascara);
+  return sinIslasDeFondo(imagen, abrirContraformas(imagen, salida).mascara, opciones.croma);
 }
 
 export function compilarVector(
