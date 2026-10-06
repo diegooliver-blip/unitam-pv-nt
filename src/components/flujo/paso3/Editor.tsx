@@ -91,6 +91,7 @@ import { Texto } from "./TextoBordado";
 import { AvisoDigitalizacion, PuntoDeCargo } from "./AvisoDigitalizacion";
 import { useDigitalizaciones } from "./digitalizaciones-del-pedido";
 import { ClaveDeLogo } from "./ClaveDeLogo";
+import { GuiasDeLaPrenda } from "./GuiasDeLaPrenda";
 import { cargoEnLaPosicion } from "@/lib/digitalizacion";
 
 /* ── Editor ──────────────────────────────────────────────────────────────── */
@@ -1797,6 +1798,10 @@ export function Editor({
                   </div>
                 </div>
               )}
+
+              {/* Guías de centro y pecho con sub-líneas en cm: debajo de las
+               * marcas, sin toque; ver `GuiasDeLaPrenda.tsx`. */}
+              {foto && <GuiasDeLaPrenda />}
 
               {/* CADA PARTE ENCENDIDA, EN SU LUGAR. Con arte, el arte a su
                * medida; sin arte todavía, un punto que late (o la flecha «Logo
