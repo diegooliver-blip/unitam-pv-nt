@@ -45,7 +45,7 @@ test("carrito: subir cantidad recalcula el total y cambiar color conserva el bor
   await abrirCarrito(page);
   const hoja = carrito(page);
   await expect(hoja.getByTestId("contadores-carrito")).toBeVisible();
-  await expect(hoja.getByTestId("contador-superfast")).toContainText(/por confirmar/i);
+  await expect(hoja.getByTestId("contador-superfast")).toContainText(/SuperFast\s*No/i);
   await expect(hoja.getByTestId("contador-prendas")).toContainText("2");
 
   /* Subir una pieza: el contador y el total cambian al instante. */

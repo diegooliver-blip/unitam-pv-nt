@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { superFastDelPedido } from "@/lib/erp/marca-super-fast";
 import { Minus, Plus, TriangleAlert, X } from "lucide-react";
 import { bordadosDeRenglon, type Partida } from "@/lib/calculo";
 import { digitalizacionesDe } from "@/lib/digitalizacion";
@@ -267,7 +268,7 @@ function CifraViva({ valor }: { valor: string }) {
 }
 
 /* LOS CONTADORES DEL CARRITO (7-I). Todo sale del estado del pedido y del
- * mismo `calcularTotales`; SuperFast no tiene dato todavía y lo dice. */
+ * mismo `calcularTotales`; SuperFast es la marca del pedido, sin monto. */
 export function ContadoresEnVivo() {
   const { partidas, totales, encabezado } = usePedido();
   const digitalizaciones = digitalizacionesDe(partidas, listaValida(encabezado.lista)).length;
@@ -293,7 +294,11 @@ export function ContadoresEnVivo() {
       ))}
       <div data-testid="contador-superfast" className="min-w-0">
         <dt className="truncate text-muted-foreground">SuperFast</dt>
-        <dd className="text-xs font-semibold text-warning-foreground">por confirmar</dd>
+        {/* Sólo la marca (Diego, 2026-10-06): basta una partida marcada para que
+         * el pedido viaje con @pSuperFast='S' (marca-super-fast.ts). */}
+        <dd className="text-sm font-bold text-foreground">
+          {superFastDelPedido(partidas) === "S" ? "Sí" : "No"}
+        </dd>
       </div>
       <div data-testid="contador-total" className="min-w-0">
         <dt className="truncate text-muted-foreground">Total</dt>

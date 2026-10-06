@@ -20,6 +20,7 @@
  * `PedidoPDF.marcasDemo`. Un pedido con huecos que produzca cero marcas es un
  * generador que se está callando algo.
  */
+import { rotuloSuperFast } from "@/lib/erp/marca-super-fast";
 import { SECCIONES_DEL_PDF, type SeccionDelPdf } from "@/lib/pedido-pdf";
 import { bordadosDeRenglon, cargosDe, type Partida } from "@/lib/calculo";
 import { cargosDeDigitalizacion } from "@/lib/digitalizacion";
@@ -1097,6 +1098,8 @@ function entrega(e: EntradaDelPdf): Seccion {
         },
     { etiqueta: "Surtido parcial", valor: si(e.opciones.surtirParcial) },
     { etiqueta: "Prendas dañadas", valor: si(e.opciones.prendasDanadas) },
+    /* SuperFast: sólo la marca, sin monto (marca-super-fast.ts). */
+    { etiqueta: "SuperFast", valor: rotuloSuperFast(e.partidas) },
   ];
 
   if (d.tipo === "DOMICILIO") {
