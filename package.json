@@ -80,7 +80,8 @@
     "datos:probar:reconstruccion": "tsx evals/datos/reglas-reconstruccion-ia.ts",
     "datos:probar:sinreflejo": "tsx evals/datos/reglas-sin-reflejo.ts",
     "datos:probar:bridge": "tsx evals/datos/reglas-bridge-erp.ts",
-    "erp:bridge": "tsx bridge/servidor.ts"
+    "erp:bridge": "tsx bridge/servidor.ts",
+    "panel": "tsx panel/servidor.ts"
   },
   "overrides": {
     "rolldown": "1.2.1"

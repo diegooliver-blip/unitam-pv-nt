@@ -1,0 +1,581 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Panel PV-NT</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;600&display=swap"
+    />
+    <style>
+      /* Panel interno: conexiones con semáforo arriba; punto de venta (PRUEBAS) y tiempos en medio; roadmap abajo. */
+      :root {
+        --papel: #f5f8fc;
+        --hoja: #ffffff;
+        --tinta: #0d1b33;
+        --tinta-2: #4b5b76;
+        --hilo: #d6e0ee;
+        --azure: #1d6fd6;
+        --azure-suave: #e3eefc;
+        --ok: #1f8a5b;
+        --ok-suave: #e2f4ea;
+        --aviso: #b86e00;
+        --aviso-suave: #fdf0dc;
+        --falla: #c0362c;
+        --falla-suave: #fbe5e3;
+        --pend: #6b7a93;
+        --pend-suave: #edf1f7;
+        --f-display: "Playfair Display", Georgia, serif;
+        --f-cuerpo: "Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+        --f-mono: "Geist Mono", ui-monospace, SFMono-Regular, Consolas, monospace;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --papel: #0b1424;
+          --hoja: #111d33;
+          --tinta: #e8eef8;
+          --tinta-2: #a3b1c9;
+          --hilo: #24324d;
+          --azure: #6aa8ff;
+          --azure-suave: #16294a;
+          --ok: #4cc58c;
+          --ok-suave: #12301f;
+          --aviso: #f0a94a;
+          --aviso-suave: #33240c;
+          --falla: #ff7a6e;
+          --falla-suave: #3a1714;
+          --pend: #93a3bd;
+          --pend-suave: #1a2740;
+          color-scheme: dark;
+        }
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--papel);
+        color: var(--tinta);
+        font: 400 15px/1.5 var(--f-cuerpo);
+      }
+      .marco {
+        max-width: 1280px;
+        margin: 0 auto;
+        padding: 24px 20px 56px;
+        display: grid;
+        gap: 26px;
+      }
+      header {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: end;
+        justify-content: space-between;
+        gap: 12px;
+      }
+      .ojal {
+        font: 600 11px/1 var(--f-cuerpo);
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: var(--azure);
+      }
+      h1 {
+        margin: 6px 0 0;
+        font: 700 clamp(28px, 4vw, 40px)/1.08 var(--f-display);
+      }
+      h2 {
+        margin: 0 0 12px;
+        font: 700 21px/1.2 var(--f-display);
+      }
+      .vivo {
+        font: 400 13px/1.4 var(--f-mono);
+        color: var(--tinta-2);
+        display: flex;
+        gap: 10px;
+        align-items: center;
+      }
+      .vivo button {
+        font: 600 13px/1 var(--f-cuerpo);
+        padding: 9px 14px;
+        border-radius: 999px;
+        border: 1px solid var(--hilo);
+        background: var(--hoja);
+        color: var(--tinta);
+        cursor: pointer;
+      }
+      .vivo button:focus-visible {
+        outline: 2px solid var(--azure);
+        outline-offset: 2px;
+      }
+      .conexiones {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+        gap: 12px;
+      }
+      .con {
+        background: var(--hoja);
+        border: 1px solid var(--hilo);
+        border-radius: 14px;
+        padding: 14px 16px;
+        display: grid;
+        gap: 6px;
+        min-width: 0;
+      }
+      .con .fila {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+      }
+      .con b {
+        font: 600 15px/1.2 var(--f-cuerpo);
+      }
+      .con small {
+        font: 400 12px/1.4 var(--f-mono);
+        color: var(--tinta-2);
+      }
+      .con p {
+        margin: 0;
+        font-size: 13px;
+        color: var(--tinta-2);
+        overflow-wrap: anywhere;
+      }
+      .luz {
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+        background: var(--pend);
+        flex: none;
+      }
+      .luz[data-e="ok"] {
+        background: var(--ok);
+        box-shadow: 0 0 0 4px var(--ok-suave);
+      }
+      .luz[data-e="aviso"] {
+        background: var(--aviso);
+        box-shadow: 0 0 0 4px var(--aviso-suave);
+      }
+      .luz[data-e="falla"] {
+        background: var(--falla);
+        box-shadow: 0 0 0 4px var(--falla-suave);
+      }
+      .dos {
+        display: grid;
+        grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+        gap: 18px;
+        align-items: start;
+      }
+      .caja {
+        background: var(--hoja);
+        border: 1px solid var(--hilo);
+        border-radius: 16px;
+        padding: 16px 18px;
+        min-width: 0;
+      }
+      .cifras {
+        display: flex;
+        gap: 22px;
+        margin-bottom: 12px;
+        flex-wrap: wrap;
+      }
+      .cifras div {
+        display: grid;
+      }
+      .cifras b {
+        font: 600 28px/1 var(--f-mono);
+        font-variant-numeric: tabular-nums;
+      }
+      .cifras span {
+        font-size: 12px;
+        color: var(--tinta-2);
+      }
+      .tabla {
+        overflow-x: auto;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 13px;
+      }
+      th,
+      td {
+        text-align: left;
+        padding: 7px 8px;
+        border-bottom: 1px solid var(--hilo);
+        white-space: nowrap;
+      }
+      th {
+        font: 600 11px/1.2 var(--f-cuerpo);
+        letter-spacing: 0.07em;
+        text-transform: uppercase;
+        color: var(--tinta-2);
+      }
+      td.n {
+        text-align: right;
+        font-family: var(--f-mono);
+        font-variant-numeric: tabular-nums;
+      }
+      td.m {
+        font-family: var(--f-mono);
+      }
+      .vacio {
+        color: var(--tinta-2);
+        font-size: 14px;
+        padding: 6px 0;
+      }
+      .error {
+        color: var(--falla);
+        font-size: 13px;
+      }
+      h3 {
+        margin: 18px 0 8px;
+        font: 600 14px/1.3 var(--f-cuerpo);
+      }
+      .resumen-rm {
+        display: flex;
+        gap: 16px;
+        flex-wrap: wrap;
+        margin-bottom: 12px;
+        font-size: 14px;
+        color: var(--tinta-2);
+      }
+      .resumen-rm b {
+        font: 600 22px/1 var(--f-mono);
+        color: var(--tinta);
+        margin-right: 4px;
+      }
+      .areas {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+        gap: 14px;
+      }
+      .area h4 {
+        margin: 0 0 6px;
+        font: 700 16px/1.2 var(--f-display);
+      }
+      .item {
+        display: grid;
+        grid-template-columns: 92px minmax(0, 1fr);
+        gap: 10px;
+        padding: 8px 0;
+        border-top: 1px dashed var(--hilo);
+        font-size: 14px;
+      }
+      .pill {
+        justify-self: start;
+        font: 600 10.5px/1 var(--f-cuerpo);
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        padding: 5px 8px;
+        border-radius: 999px;
+        white-space: nowrap;
+      }
+      .pill[data-e="hecho"] {
+        background: var(--ok-suave);
+        color: var(--ok);
+      }
+      .pill[data-e="en-curso"] {
+        background: var(--aviso-suave);
+        color: var(--aviso);
+      }
+      .pill[data-e="bloqueado"] {
+        background: var(--falla-suave);
+        color: var(--falla);
+      }
+      .pill[data-e="pendiente"] {
+        background: var(--pend-suave);
+        color: var(--pend);
+      }
+      .item small {
+        display: block;
+        color: var(--tinta-2);
+        font-size: 12.5px;
+      }
+      @media (max-width: 900px) {
+        .dos {
+          grid-template-columns: minmax(0, 1fr);
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="marco">
+      <header>
+        <div>
+          <span class="ojal">UNITAM · PV-NT · panel interno</span>
+          <h1>Qué está pasando ahora</h1>
+        </div>
+        <div class="vivo">
+          <span id="hora">Cargando…</span
+          ><button type="button" id="refrescar">Revisar ahora</button>
+        </div>
+      </header>
+
+      <section aria-label="Conexiones">
+        <h2>Conexiones</h2>
+        <div class="conexiones" id="conexiones">
+          <p class="vacio">Revisando plataforma, ERP y punto de venta…</p>
+        </div>
+      </section>
+
+      <div class="dos">
+        <section class="caja" aria-label="Punto de venta">
+          <h2>Punto de venta · cuenta <span id="cuenta">PRUEBAS</span></h2>
+          <div class="cifras">
+            <div><b id="ped-hoy">—</b><span>pedidos hoy</span></div>
+            <div><b id="logo-hoy">—</b><span>logotipos dados de alta hoy</span></div>
+          </div>
+          <h3>Últimos pedidos que llegaron</h3>
+          <div class="tabla" id="t-pedidos"><p class="vacio">—</p></div>
+          <h3>Últimos logotipos que llegaron</h3>
+          <div class="tabla" id="t-logos"><p class="vacio">—</p></div>
+        </section>
+        <section class="caja" aria-label="Tiempos">
+          <h2>Tiempos de levantamiento</h2>
+          <div class="cifras">
+            <div><b id="t-prom">—</b><span>promedio</span></div>
+            <div><b id="t-n">—</b><span>pedidos medidos</span></div>
+          </div>
+          <p id="t-aviso" class="vacio"></p>
+          <div class="tabla" id="t-tiempos"></div>
+        </section>
+      </div>
+
+      <section aria-label="Roadmap">
+        <h2>Roadmap de la plataforma</h2>
+        <div class="resumen-rm" id="rm-resumen"></div>
+        <div class="areas" id="rm-areas"><p class="vacio">Cargando roadmap…</p></div>
+      </section>
+    </div>
+    <script>
+      (function () {
+        var NOMBRES = {
+          produccion: "Plataforma en producción",
+          local: "Plataforma local",
+          red: "Red al ERP (VPN)",
+          sql: "SQL Server del ERP",
+          bridge: "Bridge del ERP",
+          git: "Código (git)",
+        };
+        function el(t, a, x) {
+          var n = document.createElement(t);
+          if (a) for (var k in a) n.setAttribute(k, a[k]);
+          if (x != null) n.textContent = x;
+          return n;
+        }
+        function dur(s) {
+          s = Math.max(0, Math.round(+s || 0));
+          var h = Math.floor(s / 3600),
+            m = Math.floor((s % 3600) / 60),
+            r = s % 60;
+          return (h ? h + ":" + String(m).padStart(2, "0") : m) + ":" + String(r).padStart(2, "0");
+        }
+        function fecha(v) {
+          if (!v) return "";
+          var d = new Date(v);
+          return isNaN(d)
+            ? String(v)
+            : d.toLocaleString("es-MX", {
+                day: "2-digit",
+                month: "short",
+                hour: "2-digit",
+                minute: "2-digit",
+              });
+        }
+        function tabla(cont, chequeo, cols) {
+          cont.textContent = "";
+          if (!chequeo || chequeo.estado === "falla") {
+            cont.appendChild(el("p", { class: "error" }, chequeo ? chequeo.detalle : "Sin datos"));
+            return;
+          }
+          var filas = chequeo.datos || [];
+          if (!filas.length) {
+            cont.appendChild(
+              el("p", { class: "vacio" }, "Todavía no ha llegado nada a esta cuenta."),
+            );
+            return;
+          }
+          var t = el("table"),
+            th = el("tr");
+          cols.forEach(function (c) {
+            th.appendChild(el("th", null, c[1]));
+          });
+          t.appendChild(el("thead")).appendChild(th);
+          var tb = el("tbody");
+          filas.forEach(function (f) {
+            var tr = el("tr");
+            cols.forEach(function (c) {
+              var v = f[c[0]];
+              var cl = c[2] || "";
+              if (c[0] === "fechagen") v = fecha(v);
+              if (c[0] === "total" && v != null)
+                v = Number(v).toLocaleString("es-MX", { style: "currency", currency: "MXN" });
+              tr.appendChild(
+                el("td", cl ? { class: cl } : null, v == null ? "—" : String(v).trim()),
+              );
+            });
+            tb.appendChild(tr);
+          });
+          t.appendChild(tb);
+          cont.appendChild(t);
+        }
+        function pintarEstado(e) {
+          document.getElementById("hora").textContent =
+            "Revisado " + new Date(e.generado).toLocaleTimeString("es-MX");
+          document.getElementById("cuenta").textContent = e.configuracion.cuentaDePruebas;
+          var c = document.getElementById("conexiones");
+          c.textContent = "";
+          Object.keys(NOMBRES).forEach(function (k) {
+            var x = e.conexiones[k];
+            if (!x) return;
+            var d = el("div", { class: "con" }),
+              f = el("div", { class: "fila" });
+            f.appendChild(el("b", null, NOMBRES[k]));
+            f.appendChild(el("span", { class: "luz", "data-e": x.estado, "aria-label": x.estado }));
+            d.appendChild(f);
+            var det = x.detalle;
+            if (k === "git" && x.datos)
+              det =
+                x.datos.hash +
+                " · " +
+                x.datos.fecha +
+                " · " +
+                x.datos.mensaje.slice(0, 80) +
+                " — " +
+                x.detalle;
+            d.appendChild(el("p", null, det));
+            d.appendChild(el("small", null, x.ms + " ms"));
+            c.appendChild(d);
+          });
+          var pv = e.puntoDeVenta;
+          document.getElementById("ped-hoy").textContent =
+            pv.pedidosHoy.estado === "falla" ? "—" : pv.pedidosHoy.datos;
+          document.getElementById("logo-hoy").textContent =
+            pv.logotiposHoy.estado === "falla" ? "—" : pv.logotiposHoy.datos;
+          tabla(document.getElementById("t-pedidos"), pv.pedidos, [
+            ["serie", "Serie", "m"],
+            ["folio", "Folio", "m"],
+            ["status", "Status"],
+            ["agente", "Agente"],
+            ["qgenera", "Generó"],
+            ["total", "Total", "n"],
+            ["fechagen", "Fecha"],
+          ]);
+          tabla(document.getElementById("t-logos"), pv.logotipos, [
+            ["cve_logo", "Logo", "m"],
+            ["tamano", "Tamaño"],
+            ["cve_tamano", "Clave", "m"],
+            ["codigo_digit", "Digitalización", "m"],
+            ["agente", "Agente"],
+            ["fechagen", "Fecha"],
+          ]);
+          var t = e.tiempos,
+            filas = (t && t.datos) || [];
+          document.getElementById("t-aviso").textContent = t && t.estado !== "ok" ? t.detalle : "";
+          document.getElementById("t-n").textContent =
+            filas.length || (t && t.estado === "ok" ? 0 : "—");
+          var suma = 0;
+          filas.forEach(function (r) {
+            suma += +r.duracionSegundos || 0;
+          });
+          document.getElementById("t-prom").textContent = filas.length
+            ? dur(suma / filas.length)
+            : "—";
+          var tt = document.getElementById("t-tiempos");
+          tt.textContent = "";
+          if (filas.length) {
+            var tb = el("table");
+            var h = el("tr");
+            ["Fin", "Piezas", "Duración", "Origen"].forEach(function (x) {
+              h.appendChild(el("th", null, x));
+            });
+            tb.appendChild(el("thead")).appendChild(h);
+            var b = el("tbody");
+            filas.forEach(function (r) {
+              var tr = el("tr");
+              tr.appendChild(el("td", null, fecha(r.fin)));
+              tr.appendChild(el("td", { class: "n" }, r.piezas == null ? "—" : r.piezas));
+              tr.appendChild(el("td", { class: "n" }, dur(r.duracionSegundos)));
+              tr.appendChild(el("td", null, r.origen || ""));
+              b.appendChild(tr);
+            });
+            tb.appendChild(b);
+            tt.appendChild(tb);
+          }
+        }
+        function pintarRoadmap(r) {
+          var n = { hecho: 0, "en-curso": 0, pendiente: 0, bloqueado: 0 },
+            total = 0;
+          var cont = document.getElementById("rm-areas");
+          cont.textContent = "";
+          r.areas.forEach(function (a) {
+            var s = el("div", { class: "caja area" });
+            s.appendChild(el("h4", null, a.nombre));
+            a.funciones.forEach(function (f) {
+              total++;
+              if (n[f.estado] != null) n[f.estado]++;
+              var it = el("div", { class: "item" });
+              it.appendChild(
+                el("span", { class: "pill", "data-e": f.estado }, f.estado.replace("-", " ")),
+              );
+              var tx = el("div");
+              tx.appendChild(document.createTextNode(f.titulo));
+              if (f.detalle) tx.appendChild(el("small", null, f.detalle));
+              if (f.commit || f.fecha)
+                tx.appendChild(el("small", null, [f.fecha, f.commit].filter(Boolean).join(" · ")));
+              it.appendChild(tx);
+              s.appendChild(it);
+            });
+            cont.appendChild(s);
+          });
+          var rs = document.getElementById("rm-resumen");
+          rs.textContent = "";
+          [
+            ["hecho", "hechas"],
+            ["en-curso", "en curso"],
+            ["pendiente", "pendientes"],
+            ["bloqueado", "bloqueadas"],
+          ].forEach(function (p) {
+            var s = el("span");
+            s.appendChild(el("b", null, n[p[0]]));
+            s.appendChild(document.createTextNode(p[1]));
+            rs.appendChild(s);
+          });
+          var s = el("span");
+          s.appendChild(el("b", null, total ? Math.round((100 * n.hecho) / total) + " %" : "—"));
+          s.appendChild(document.createTextNode("de avance"));
+          rs.appendChild(s);
+        }
+        var ocupado = false;
+        function revisar() {
+          if (ocupado) return;
+          ocupado = true;
+          document.getElementById("hora").textContent = "Revisando…";
+          Promise.all([
+            fetch("/api/estado")
+              .then(function (r) {
+                return r.json();
+              })
+              .then(pintarEstado),
+            fetch("/api/roadmap")
+              .then(function (r) {
+                return r.json();
+              })
+              .then(pintarRoadmap),
+          ])
+            .catch(function (e) {
+              document.getElementById("hora").textContent = "El panel no contestó: " + e.message;
+            })
+            .finally(function () {
+              ocupado = false;
+            });
+        }
+        document.getElementById("refrescar").addEventListener("click", revisar);
+        revisar();
+        setInterval(revisar, 15000);
+      })();
+    </script>
+  </body>
+</html>
