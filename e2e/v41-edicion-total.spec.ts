@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { alCarrito, clienteNuevo, pasarPrendas } from "./entrar";
+import { alCarrito, clienteNuevo, pasarPrendas, letraYColorDelTexto } from "./entrar";
 
 /* 7-C · EDICIÓN TOTAL DESDE EL CARRITO. Se arma un pedido real, se le pone un
  * bordado de texto, y desde el carrito se sube una pieza (el total cambia) y se
@@ -34,6 +34,7 @@ test("carrito: subir cantidad recalcula el total y cambiar color conserva el bor
   await page.getByTestId("continuar-posiciones").click();
   await page.getByRole("button", { name: "Un texto" }).click();
   await page.getByLabel("Texto que va bordado").fill("UNITAM");
+  await letraYColorDelTexto(page);
   // Sub-pasos del estudio: del logotipo se pasa al tamaño con «Siguiente».
   if (await page.getByTestId("siguiente-al-tamano").isVisible())
     await page.getByTestId("siguiente-al-tamano").click();

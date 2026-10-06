@@ -1,7 +1,13 @@
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { clienteNuevo, alCarrito, marcarDesdeElCarrito, pasarPrendas } from "./entrar";
+import {
+  clienteNuevo,
+  alCarrito,
+  marcarDesdeElCarrito,
+  pasarPrendas,
+  letraYColorDelTexto,
+} from "./entrar";
 
 /* ═══════════════════════════════════════════════════════════════════════════
  * EL PEDIDO DE TRES FAMILIAS · el que «truena y no continúa»
@@ -77,6 +83,7 @@ async function bordarLaPrenda(page: Page, nombre: RegExp, texto: string) {
   await page.getByRole("button", { name: "Editar Pecho izquierdo" }).click();
   await page.getByRole("button", { name: "Un texto" }).click();
   await page.getByLabel("Texto que va bordado").fill(texto);
+  await letraYColorDelTexto(page);
 }
 
 test.beforeEach(() => {

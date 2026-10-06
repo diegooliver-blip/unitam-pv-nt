@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { clienteNuevo, alCarrito, pasarPrendas, irAlCierre } from "./entrar";
+import { clienteNuevo, alCarrito, pasarPrendas, irAlCierre, letraYColorDelTexto } from "./entrar";
 
 /* «APLICAR LOGOTIPO A TODAS LAS FAMILIAS» · el interruptor del cierre.
  *
@@ -32,6 +32,7 @@ test("encender copia el logotipo a todas las prendas; apagar las deja como estab
   await page.getByTestId("continuar-posiciones").click();
   await page.getByRole("button", { name: "Un texto" }).click();
   await page.getByLabel("Texto que va bordado").fill("UNITAM");
+  await letraYColorDelTexto(page);
   // Sub-pasos del estudio: del logotipo se pasa al tamaño con «Siguiente».
   if (await page.getByTestId("siguiente-al-tamano").isVisible())
     await page.getByTestId("siguiente-al-tamano").click();

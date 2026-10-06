@@ -1,5 +1,11 @@
 import { expect, test, type Page } from "@playwright/test";
-import { clienteNuevo, alCarrito, pasarPrendas, alTamanoEnLaPrenda } from "./entrar";
+import {
+  clienteNuevo,
+  alCarrito,
+  pasarPrendas,
+  alTamanoEnLaPrenda,
+  letraYColorDelTexto,
+} from "./entrar";
 
 /* EL CARRITO ES EL CENTRO DEL PEDIDO, no el estudio de bordado.
  *
@@ -64,6 +70,7 @@ test("se marca qué lleva bordado, se copia a todas y se paga", async ({ page })
   await page.getByTestId("continuar-posiciones").click();
   await page.getByRole("button", { name: "Un texto" }).click();
   await page.getByLabel("Texto que va bordado").fill("UNITAM");
+  await letraYColorDelTexto(page);
 
   /* Con un bordado ya definido, prender otra prenda se queda en el carrito. */
   await page.getByTitle("Ver lo que llevas en el carrito").click();
@@ -117,6 +124,7 @@ test("un bordado se aplica a todas las familias desde Revisa y cierra", async ({
   await page.getByTestId("continuar-posiciones").click();
   await page.getByRole("button", { name: "Un texto" }).click();
   await page.getByLabel("Texto que va bordado").fill("UNITAM");
+  await letraYColorDelTexto(page);
 
   await page.getByTitle("Ver lo que llevas en el carrito").click();
   await carrito(page).getByRole("button", { name: "Pagar ahora" }).click();

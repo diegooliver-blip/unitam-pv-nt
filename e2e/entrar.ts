@@ -295,3 +295,18 @@ export async function alTamanoEnLaPrenda(page: Page): Promise<void> {
   }
   await expect(generar).toBeVisible();
 }
+
+/**
+ * LETRA Y COLOR DEL TEXTO (reglas del ERP, 2026-10-06): cada renglón con texto
+ * lleva su tipo de letra del catálogo del ERP y su color; sin ellos «GENERAR»
+ * no se habilita (`bloqueosDeTextos`). Elige lo primero de cada lista para los
+ * renglones que haya, como lo haría quien atiende.
+ */
+export async function letraYColorDelTexto(page: Page): Promise<void> {
+  for (let i = 1; i <= 3; i++) {
+    const letra = page.getByLabel(`Tipo de letra del renglón ${i}`);
+    if ((await letra.count()) === 0) break;
+    await letra.first().selectOption({ index: 1 });
+    await page.getByLabel(`Color del renglón ${i}`).first().selectOption({ index: 1 });
+  }
+}

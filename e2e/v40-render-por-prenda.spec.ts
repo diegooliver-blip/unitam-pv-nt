@@ -1,5 +1,11 @@
 import { expect, test, type Page } from "@playwright/test";
-import { alCarrito, clienteNuevo, marcarDesdeElCarrito, pasarPrendas } from "./entrar";
+import {
+  alCarrito,
+  clienteNuevo,
+  marcarDesdeElCarrito,
+  pasarPrendas,
+  letraYColorDelTexto,
+} from "./entrar";
 
 /* v40 · UN RENDER POR PRENDA Y EL VISOR DE 4 VISTAS.
  *
@@ -20,6 +26,7 @@ async function bordarConTexto(page: Page, texto: string) {
   await page.getByTestId("continuar-posiciones").click();
   await page.getByRole("button", { name: "Un texto" }).click();
   await page.getByLabel("Texto que va bordado").fill(texto);
+  await letraYColorDelTexto(page);
   // Sub-pasos del estudio: del logotipo se pasa al tamaño con «Siguiente».
   if (await page.getByTestId("siguiente-al-tamano").isVisible())
     await page.getByTestId("siguiente-al-tamano").click();

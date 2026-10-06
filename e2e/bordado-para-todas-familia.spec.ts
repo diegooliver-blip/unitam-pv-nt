@@ -1,5 +1,11 @@
 import { expect, test, type Page } from "@playwright/test";
-import { clienteNuevo, alCarrito, firmarYLevantar, pasarPrendas } from "./entrar";
+import {
+  clienteNuevo,
+  alCarrito,
+  firmarYLevantar,
+  pasarPrendas,
+  letraYColorDelTexto,
+} from "./entrar";
 
 /* «APLICAR BORDADO A TODAS LAS FAMILIAS» · lo que se hereda y lo que no.
  *
@@ -32,6 +38,7 @@ async function bordarGenerarYAplicar(page: Page, parte: string) {
   await page.getByTestId("continuar-posiciones").click();
   await page.getByRole("button", { name: "Un texto" }).click();
   await page.getByLabel("Texto que va bordado").fill("UNITAM");
+  await letraYColorDelTexto(page);
   // Sub-pasos del estudio: del logotipo se pasa al tamaño con «Siguiente».
   if (await page.getByTestId("siguiente-al-tamano").isVisible())
     await page.getByTestId("siguiente-al-tamano").click();
