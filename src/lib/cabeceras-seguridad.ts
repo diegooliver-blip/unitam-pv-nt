@@ -43,11 +43,27 @@ function origenSupabase(): string | undefined {
   }
 }
 
+/** El bridge del ERP (`VITE_ERP_BRIDGE_URL`, p. ej. http://127.0.0.1:8787 en la
+ *  PC de la tienda con VPN). El NAVEGADOR de la tablet le habla directo
+ *  (`src/lib/erp/bridge-cliente.ts`): sin su origen en `connect-src`, la CSP
+ *  bloqueaba clientes, existencias e historial y la pantalla decía «ERP sin
+ *  conexión» aunque el bridge estuviera arriba (encontrado 2026-10-06). */
+function origenBridge(): string | undefined {
+  const url = import.meta.env["VITE_ERP_BRIDGE_URL"] || process.env["VITE_ERP_BRIDGE_URL"];
+  if (!url) return undefined;
+  try {
+    return new URL(url).origin;
+  } catch {
+    return undefined;
+  }
+}
+
 /** Almacén del arte de los logotipos (`src/lib/logos-norte-url.ts:5`). */
 const BLOB_LOGOTIPOS = "https://azureblobunitamadmin.blob.core.windows.net";
 
 export function politicaDeContenido(): string {
   const supabase = origenSupabase();
+  const bridge = origenBridge();
 
   const directivas: Array<[string, Array<string>]> = [
     // Todo lo que no tenga directiva propia: solo de esta app.
@@ -98,7 +114,8 @@ export function politicaDeContenido(): string {
      * el arte real de cada logotipo. */
     ["img-src", ["'self'", "data:", "blob:", BLOB_LOGOTIPOS]],
 
-    /* El único origen al que el NAVEGADOR llama por XHR/fetch es Supabase.
+    /* Los orígenes a los que el NAVEGADOR llama por XHR/fetch: Supabase y el
+     * bridge del ERP (sólo lectura, en la PC de la tienda).
      *
      * OpenAI no entra: `src/lib/reno/cerebro.ts:33` pega a
      * `api.openai.com`, pero lo hace dentro de un `createServerFn`
@@ -108,7 +125,7 @@ export function politicaDeContenido(): string {
      *
      * `wss:` tampoco entra: Supabase Realtime viaja en el bundle pero no se usa
      * (no hay una sola llamada a `.channel(` en `src/`). */
-    ["connect-src", ["'self'", ...(supabase ? [supabase] : [])]],
+    ["connect-src", ["'self'", ...(supabase ? [supabase] : []), ...(bridge ? [bridge] : [])]],
 
     // La app no se embebe en ningún lado. Equivale a X-Frame-Options: DENY.
     ["frame-ancestors", ["'none'"]],
