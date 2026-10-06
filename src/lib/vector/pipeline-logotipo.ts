@@ -27,7 +27,7 @@ import { compilarVector, sinHalo, type Compilado } from "@/lib/vector/compilar";
 import { colorDelFondoQuitado } from "@/lib/vector/trazar";
 import type { Localizacion } from "@/lib/vector/localizar-logotipo";
 import type { IdProblema, PreAnalisis } from "@/lib/vector/pre-analisis";
-import { problema as problemaDeLaFoto } from "@/lib/vector/pre-analisis";
+import { LADO_MINIMO_DEL_LOGO_PX, problema as problemaDeLaFoto } from "@/lib/vector/pre-analisis";
 import type { DeteccionDeclarada } from "@/lib/vector/detector-logotipo";
 import {
   ajustarAlContorno,
@@ -294,9 +294,14 @@ export function* etapasDelPipeline(
 
   /* v18 · LA LUZ: una foto subexpuesta o lavada se estira a todo el rango
    * ANTES de quitar el fondo (si no, la inundación se come la tinta que quedó
-   * casi del color del fondo). Sólo con alfa no se toca. Ver `normalizarLuz`. */
+   * casi del color del fondo). No se toca con alfa, sin logotipo ubicado, ni con
+   * un logotipo de menos de LADO_MINIMO_DEL_LOGO_PX en la foto: estirar ruido
+   * hacía pasar por «listo» lo que debe pedir otra foto (banco: baja-48-*). Ver
+   * `normalizarLuz`. */
   const luz =
-    preAnalisis.intacto === "alfa"
+    preAnalisis.intacto === "alfa" ||
+    preAnalisis.diagnostico.logo.caja === null ||
+    preAnalisis.diagnostico.logo.ladoMayorPx < LADO_MINIMO_DEL_LOGO_PX
       ? { imagen: preAnalisis.imagen, ajuste: null }
       : normalizarLuz(preAnalisis.imagen);
   let recorteOriginal = luz.imagen;
@@ -342,7 +347,11 @@ export function* etapasDelPipeline(
    * tinta es la misma: sólo se deja de recorrer fondo. */
   let recortadoALaTinta = false;
   let desde = { x: 0, y: 0 };
-  if (quitar && separacion.metodo !== "alfa") {
+  if (
+    quitar &&
+    separacion.metodo !== "alfa" &&
+    recorteOriginal.width * recorteOriginal.height >= AREA_MINIMA_PARA_RECORTAR_ANTES
+  ) {
     const c = cajaConAire(separacion.mascara, recorteOriginal.width, recorteOriginal.height);
     const area = recorteOriginal.width * recorteOriginal.height;
     if (c && c.ancho * c.alto <= PARTE_PARA_RECORTAR_ANTES * area) {
@@ -621,6 +630,11 @@ export function normalizarLuz(img: ImagenRgba): AjusteDeLuz {
 /** Se recorta a la tinta antes de limpiar sólo si la caja con aire cubre a lo
  *  más esta parte de la foto. */
 export const PARTE_PARA_RECORTAR_ANTES = 0.5;
+/** …y sólo en fotos grandes (≥ 3 MP tras el pre-análisis): ahí está el costo. En
+ *  una foto chica, limpiar sobre la caja quita el fondo de referencia del halo y
+ *  de la reducción de colores: en el banco, val-06 pasaba de 3 a 4 hilos
+ *  (verdad 3) y var-04/06-rotada, baja-128-pan-anillo igual. */
+export const AREA_MINIMA_PARA_RECORTAR_ANTES = 3_000_000;
 /** Aire alrededor de la tinta, en fracción de su lado mayor (piso de 16 px):
  *  el halo y el fondo local se miden con fondo alrededor. */
 export const AIRE_ANTES_DE_LIMPIAR = 0.1;
