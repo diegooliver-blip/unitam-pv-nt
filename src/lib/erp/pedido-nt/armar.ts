@@ -28,6 +28,15 @@ import {
   LARGOS,
   recogeEnSucursal,
 } from "@/lib/erp/entrega-domicilio";
+import { costoLogoDelRenglon, precioDeLogotipoEnErp } from "@/lib/erp/precios-de-logotipo";
+import { pesoDelPedido } from "@/lib/erp/peso-por-sku";
+import { CANDIDATO_CVE_ENTREGA, motivoCveEntrega } from "@/lib/erp/plazos-de-entrega";
+import {
+  faltasDigit,
+  MARCADOR_CVE_LOGO,
+  xmlDeDigitalizaciones,
+} from "@/lib/erp/digitalizacion-xml";
+import { CLASE_PENDIENTE, PRENDAS } from "@/lib/catalogo-oficial";
 
 /* ARMAR EL PEDIDO PARA EL NT · RegistroDePedido (+ claves de logo) → PedidoNT.
  *
@@ -161,6 +170,11 @@ export function armarPedidoNT(registro: RegistroDePedido, claves: ClavesDeLogo =
   const faltaLogos = new Set<string>();
   let hayBordado = false;
   let hayArteNuevo = false;
+  /* Logos que se digitalizan en este pedido (arte nuevo), con su clave del
+   * alta o el marcador ‹cve_logo› mientras el alta no la devuelva. */
+  const logosDigit: string[] = [];
+  let digitSinClave = false;
+  const incluirLogo = sol.opciones.incluirLogo;
 
   for (const rc of registro.calculado.renglones) {
     const ren = sol.partidas[rc.partidaOrdinal - 1]?.renglones[rc.renglonOrdinal - 1];
@@ -179,6 +193,22 @@ export function armarPedidoNT(registro: RegistroDePedido, claves: ClavesDeLogo =
     const importe = ivaDesglosado ? r2(precio * cant) : r2(precio * cant * (1 + tasa));
     const precioCIVA = ivaDesglosado ? 0 : Math.round(precio * (1 + tasa));
 
+    /* EditorPedido.cs:2095-2102: CostoLogo = Σ PrecioUnitario de las
+     * personalizaciones del renglón; 0 si no tiene. El SP lo guarda tal cual,
+     * o 0 con @pIncluirCostoLogo='N' (spu_Pedidos_Ins_Upd :1221). Los precios
+     * salen del servidor (`calculado.renglones[].bordados`). */
+    const preciosDelServidor = rc.bordados;
+    if (bordados.length > 0 && !preciosDelServidor)
+      faltaPartidas.push(
+        `el renglón ${rc.partidaOrdinal}.${rc.renglonOrdinal} se guardó sin el precio de sus bordados (registro anterior al 2026-10-06)`,
+      );
+    const costoLogo = costoLogoDelRenglon(
+      (preciosDelServidor ?? []).map((x) => x.precioUnitario),
+      incluirLogo,
+    );
+    const clase = PRENDAS.find((x) => x.sku === rc.modelo)?.clase ?? "";
+    const clasificacion = clase && clase !== CLASE_PENDIENTE ? clase : null;
+
     partidas.push(
       `<Partida ${attrs({
         POS: rc.partidaOrdinal,
@@ -194,10 +224,8 @@ export function armarPedidoNT(registro: RegistroDePedido, claves: ClavesDeLogo =
         IVA: iva,
         Importe: importe,
         PrecioCIVA: precioCIVA,
-        /* EditorPedido.cs:2056-2063: CostoLogo = suma de precios de los
-         * bordados del renglón; 0 solo si no tiene. Con bordado el valor no se
-         * conoce (ver faltaPartidas abajo) y pPartidas sale pendiente. */
-        CostoLogo: 0,
+        /* EditorPedido.cs:2095-2102 (ver arriba). */
+        CostoLogo: costoLogo,
         /* EditorPedido.cs:2065-2072: CostoCinta = suma de sus cintas; 0 si no
          * hay. La tablet no captura cintas: con «incluir cinta» sale pendiente. */
         CostoCinta: 0,
@@ -216,6 +244,10 @@ export function armarPedidoNT(registro: RegistroDePedido, claves: ClavesDeLogo =
       if (b.modo === "imagen") {
         /* Catálogo: su clave del NT es `b.logo` si el alta no dio otra. */
         const cve = claves[llave] ?? (b.arteDelCliente ? null : b.logo || null);
+        if (b.arteDelCliente) {
+          if (cve == null) digitSinClave = true;
+          logosDigit.push(cve ?? `${MARCADOR_CVE_LOGO}${llave}`);
+        }
         if (!logos.some((l) => l.referencia === llave))
           logos.push({ referencia: llave, cveLogotipo: cve });
         if (cve == null)
@@ -235,15 +267,45 @@ export function armarPedidoNT(registro: RegistroDePedido, claves: ClavesDeLogo =
       const tamanio = claveLgDelBordado(b.tipo, b.tamano);
       if (!tamanio) faltaLogos.add(`sin clave de tamaño LGxxxx única para ${b.tipo} ${b.tamano}`);
       const ren0 = sol.partidas[rc.partidaOrdinal - 1];
+      const listaKit = listaDelErp(ren0?.listaBordado ?? rc.lista);
+      /* Precio del servidor para ESTE bordado (misma posición del renglón). */
+      const delServidor = preciosDelServidor?.find((x) => x.posicion === b.posicion);
+      const precioKit = delServidor ? r2(delServidor.precioUnitario) : null;
+      if (precioKit == null && preciosDelServidor)
+        faltaLogos.add(`el servidor no guardó precio para el bordado en ${b.posicion}`);
+      /* El SP cruza el precio contra IV00108 con ITEMNMBR = Tamanio y
+       * PRCLEVEL = ListaPrecios (:777-786): si no coincide, no se manda. */
+      if (precioKit != null && tamanio) {
+        const iv = precioDeLogotipoEnErp(tamanio, listaKit);
+        if (iv == null)
+          faltaLogos.add(`${tamanio} no tiene precio en IV00108 para la lista ${listaKit}`);
+        else if (Math.abs(iv - precioKit) > 0.005)
+          faltaLogos.add(
+            `el precio del servidor (${precioKit}) no es el de IV00108 para ${tamanio} en ${listaKit} (${iv})`,
+          );
+      }
+      if (!clasificacion)
+        faltaLogos.add(
+          `el modelo ${rc.modelo} no tiene clase (IV00101.ITMCLSCD) en el catálogo oficial`,
+        );
+      /* PedidoItemPersonalizacion.cs:151-153: Importe = round(precio,2) × cant;
+       * con IVA incluido, Importe + IVA (EditorPedido.cs:2231-2240). */
+      const importeKit =
+        precioKit == null
+          ? null
+          : ivaDesglosado
+            ? r2(precioKit * cant)
+            : r2(precioKit * cant * (1 + tasa));
       kitlog.push(
         `<Item ${attrs({
           POS: rc.partidaOrdinal,
           SKU: sku ?? SIN_DATO,
-          Clasificacion: SIN_DATO,
+          /* EditorPedido.cs:2219: la clase de la prenda (ITMCLSCD). */
+          Clasificacion: clasificacion ?? SIN_DATO,
           Cantidad: cant,
-          ListaPrecios: listaDelErp(ren0?.listaBordado ?? rc.lista),
-          PrecioUnitario: SIN_DATO,
-          Importe: SIN_DATO,
+          ListaPrecios: listaKit,
+          PrecioUnitario: precioKit ?? SIN_DATO,
+          Importe: importeKit ?? SIN_DATO,
           Clave: cveKit ?? SIN_DATO,
           Tamanio: tamanio ?? SIN_DATO,
           Posicion: partes ? partes[3]! : SIN_DATO,
@@ -259,18 +321,33 @@ export function armarPedidoNT(registro: RegistroDePedido, claves: ClavesDeLogo =
       "CostoCinta por renglón sale de la suma de precios de sus cintas, que la tablet no captura",
     );
 
-  if (hayBordado) {
-    /* PedidosCRUDRepository.cs:369-383 y EditorPedido.cs:2177-2190: cada
-     * bordado lleva su precio, la clasificación de la prenda (ITMCLSCD) y la
-     * clave de tamaño del catálogo (LG018A…). */
-    faltaLogos.add(
-      "el servidor guarda solo el subtotal de bordados, no el precio de cada bordado (calcular.ts)",
-    );
-    faltaLogos.add("falta la clasificación de la prenda del NT (IV00101.ITMCLSCD) por modelo");
-    faltaPartidas.push(
-      "CostoLogo por renglón sale de la suma de precios de sus bordados, que el servidor no guarda",
-    );
-  }
+  /* pPesoCalculado (peso-por-sku.ts): todo va de almacén (Tienda 0), y con
+   * Entrega Local (3) el NT cae a PedidoItem.cs:396 = Σ kg × almacén. */
+  const peso = pesoDelPedido(
+    registro.calculado.renglones.map((rc) => ({
+      modelo: rc.modelo,
+      talla: rc.talla,
+      almacen: rc.cantidad,
+    })),
+    ID_PAQUETERIA_ENTREGA_LOCAL,
+  );
+
+  /* pDigitalizaciones (digitalizacion-xml.ts): <Digit><Item logo=".."/></Digit>
+   * con un logo por arte nuevo. Hoy la digitalización se cobra como servicio del
+   * pedido (calculo.ts serviciosDe, LG012A/LG013A) y NO viaja como partida
+   * DIGIT% en pPartidas: con eso la regla «conteo» del SP (:489-493) no cuadra
+   * y el XML sale pendiente con el candidato armado. */
+  const xmlDigit = xmlDeDigitalizaciones(logosDigit);
+  const faltaDigit = [
+    ...(digitSinClave
+      ? [
+          `${MARCADOR_CVE_LOGO} es la clave que devolverá el alta del logotipo (primero el alta, luego el pedido)`,
+        ]
+      : []),
+    ...faltasDigit([], logosDigit).map(
+      (f) => `${f}; la partida DIGIT% (DIGITALIZACION) aún no viaja en pPartidas`,
+    ),
+  ];
 
   const hayTexto = sol.partidas.some((p) =>
     p.renglones.some((x) => x.bordados.some((b) => b.modo === "texto")),
@@ -314,9 +391,8 @@ export function armarPedidoNT(registro: RegistroDePedido, claves: ClavesDeLogo =
     pOrd_Compra: v(cte.ordenCompra),
     pFechaEnt: e.fechaEntrega ? v(e.fechaEntrega) : pendiente("Sin fecha de entrega capturada."),
     pCotizacion: v(""),
-    pCve_Entrega: pendiente(
-      "Falta el catálogo de plazos de entrega (spu_PlazoEntregaPedido_Lkp): la tablet no captura PlazoEntrega.Clave.",
-    ),
+    /* Hueco declarado (plazos-de-entrega.ts): el NT no tiene omisión. */
+    pCve_Entrega: pendiente(motivoCveEntrega(sol.sucursal), CANDIDATO_CVE_ENTREGA),
     pMontoApartado: v(m.apartado),
     pSurtirParcial: v(sn(sol.opciones.surtirParcial)),
     /* PedidosCRUDRepository.cs:32: IVAIncluido = IVADesglosado ? "N" : "S". */
@@ -327,14 +403,15 @@ export function armarPedidoNT(registro: RegistroDePedido, claves: ClavesDeLogo =
     pSubtotal: v(m.subtotal),
     pIVA: v(m.iva),
     pTotal: v(m.total),
-    pMangaCorta: v(sn(sol.opciones.todoMC)),
+    /* 'S' con «todo manga corta» o con CUALQUIER renglón con corte de manga;
+     * el corte por renglón además viaja en pNombres «MANGA CORTA»
+     * (EditorPedido.cs:2150-2178). */
+    pMangaCorta: v(sn(sol.opciones.todoMC || hayMangaCorta)),
     /* UscPedidosEdit.cs:1322-1329: sin el interruptor, false. */
     pPersonalizaPeso: v("N"),
     /* Entrega Local (3) no cobra flete: UscComentariosEdit.cs:216-218, :466-470. */
     pFletesCalculados: v(fletesCalculados(ID_PAQUETERIA_ENTREGA_LOCAL) ?? 0),
-    pPesoCalculado: pendiente(
-      "Falta el peso por SKU (EditorPedido.cs:2007, TotalPeso): no está en datos-reales.",
-    ),
+    pPesoCalculado: peso.ok ? v(peso.kg) : pendiente(peso.motivo, String(peso.kgParcial)),
     /* Valor por omisión del propio SP (línea 35); el PV-NT no hace envío directo. */
     pEnvioDirecto: v("N"),
     pObservaciones: v(sol.observaciones),
@@ -382,11 +459,11 @@ export function armarPedidoNT(registro: RegistroDePedido, claves: ClavesDeLogo =
     pCintas: sol.opciones.incluirCinta
       ? pendiente("La tablet marca «incluir cinta» pero no captura cintas por renglón.")
       : v(null),
-    pDigitalizaciones: hayArteNuevo
-      ? pendiente(
-          "Arte nuevo: falta saber si el NT exige la digitalización (SKU DIGIT*) amarrada al logo (spu_Pedidos_Ins_Upd.sql:421-439).",
-        )
-      : v(null),
+    pDigitalizaciones: !hayArteNuevo
+      ? v(null)
+      : faltaDigit.length === 0
+        ? v(xmlDigit)
+        : pendiente(`Digitalizaciones: ${faltaDigit.join("; ")}.`, xmlDigit),
     pPedidoComplemento: v(""),
     /* pvpedobserv.Sucursal: «hardcodeado desde app» (Excel de Diego 2026-10-06).
      * Constante local hasta que exista SUCURSAL_DEL_ENVIO en hardcodes.ts. */

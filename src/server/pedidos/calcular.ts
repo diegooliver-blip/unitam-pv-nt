@@ -1,7 +1,8 @@
 import { anticipoDe } from "@/lib/anticipo";
-import { TEXTO_INICIAL } from "@/lib/bordado";
+import { claveLogotipo, TEXTO_INICIAL } from "@/lib/bordado";
 import {
   calcularTotales,
+  precioDeUnBordado,
   ELECCION_INICIAL,
   type Eleccion,
   type Encabezado,
@@ -23,6 +24,7 @@ import {
   type Pago,
 } from "@/lib/pago";
 import { precioOficialDe } from "@/lib/precio-de-partida";
+import { cuantosTextosDeClave, SKU_DE_TEXTOS } from "@/lib/texto-bordado";
 import { esMostrador, rfcValido } from "@/lib/sat";
 import type {
   BordadoSolicitado,
@@ -230,6 +232,33 @@ export function calcularPedido(sol: SolicitudLevantarPedido): PedidoCalculado {
   return { encabezado, partidas, opciones, entrega, pagos, totales, montos, bloqueos, avisos };
 }
 
+/** EL PRECIO DE CADA BORDADO, renglón por renglón · lo que el NT pide por
+ *  personalización: CostoLogo de pvpedmod = Σ de estos precios
+ *  (EditorPedido.cs:2095-2102) y PrecioUnitario/Importe de cada Item de
+ *  pvPedKitLog (el SP lo cruza contra IV00108, spu_Pedidos_Ins_Upd :777-786).
+ *  El precio es el MISMO que ya cobra `calcularTotales` (`precioDeUnBordado`,
+ *  lista del bordado); el SKU es el artículo LG de esa técnica y tamaño, o el
+ *  LG006A/LG007A del texto. Que coincide con IV00108 lo fija
+ *  `evals/datos/reglas-catalogos-faltantes.ts`. Mismo filtro que
+ *  `costoBordadoDe`: una elección sin logo ni texto no cobra ni viaja. */
+export function bordadosDelRenglon(r: RenglonTalla, lista: string) {
+  return Object.entries(r.elecciones).flatMap(([posicion, e]) => {
+    if (!e.logo && !e.texto.texto.trim()) return [];
+    const sku =
+      e.modo === "texto"
+        ? SKU_DE_TEXTOS[cuantosTextosDeClave(posicion)]
+        : claveLogotipo(e.tipo, e.tamano);
+    return [
+      {
+        posicion,
+        modo: e.modo,
+        sku: sku || null,
+        precioUnitario: precioDeUnBordado(e, posicion, lista),
+      },
+    ];
+  });
+}
+
 /** Lo que guarda el registro del pedido como `calculado` (servicio.ts) y lo
  *  que lee `armarPedidoNT`. Puro: el plan al NT lo usa igual. */
 export function calculadoDelRegistro(calc: PedidoCalculado) {
@@ -249,6 +278,7 @@ export function calculadoDelRegistro(calc: PedidoCalculado) {
         talla: r.talla,
         cantidad: r.cantidad,
         precioUnitario: r.precio,
+        bordados: bordadosDelRenglon(r, p.listaBordado ?? p.lista),
       })),
     ),
     pagos: calc.pagos.map((p) => ({

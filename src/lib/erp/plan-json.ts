@@ -95,6 +95,7 @@ export function altasDeLasPartidas(
               descripcion: (e.descripcion ?? "").trim(),
               celular: enc.telefono,
               correo: enc.correo,
+              modeloDeLaPrenda: p.modelo,
             }),
           ),
         });

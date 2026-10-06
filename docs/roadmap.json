@@ -210,6 +210,13 @@
           "fecha": "2026-10-06",
           "commit": "f2efe92",
           "detalle": "Tienda/domicilio en «Cobro y levantar»; 6 paqueterías, 32 estados y 32,419 CP con colonias del ERP; obligatorios, largos y formato de dirección del ERP."
+        },
+        {
+          "id": "nt-catalogos-faltantes",
+          "titulo": "Plan al NT con los catálogos de la base viva",
+          "estado": "hecho",
+          "fecha": "2026-10-06",
+          "detalle": "El servidor guarda el precio de cada bordado por renglón (= IV00108); CostoLogo, PrecioUnitario/Importe/Clasificacion de pvPedKitLog y pPesoCalculado salen con dato. Quedan PENDIENTE: pCve_Entrega (lo decide Diego, candidato 01), pDigitalizaciones (falta la partida DIGIT%), tela de muestra (elección humana) y xmlPosiciones (falta modelo → tipo de prenda)."
         }
       ]
     },
@@ -245,6 +252,10 @@
     }
   ],
   "bitacora": [
+    {
+      "fecha": "2026-10-06T18:00:00-06:00",
+      "texto": "El pedido al NT ya lleva el precio de cada bordado, el peso y la clase de la prenda."
+    },
     {
       "fecha": "2026-10-06T16:40:00-06:00",
       "texto": "Logotipos por prenda en el resumen y aviso de recodificación para logos de otra sucursal."
