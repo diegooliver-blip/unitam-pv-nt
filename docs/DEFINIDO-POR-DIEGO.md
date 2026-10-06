@@ -130,6 +130,14 @@ Formato: fecha · qué quedó definido · dónde vive (commit de referencia).
   `solicitudSinFirma` → `calcularPedido` → `armarPedidoNT`). `transacciones-del-pedido.ts` se
   retiró. Lo que el JSON muestra es lo que se manda; sin `nombre_cliente` ni `cve_logotipo`
   (OUTPUT) como entrada.
+- **«Extrae todo lo que puedas de cada punto».** Con los catálogos de la base viva
+  (`datos-reales/derivados/erp-*.json`, módulos en `src/lib/erp/`): el servidor guarda el precio
+  de cada bordado por renglón (`calculado.renglones[].bordados`, igual a IV00108) y de ahí salen
+  CostoLogo (0 con IncluirCostoLogo='N'), PrecioUnitario/Importe/Clasificacion de pvPedKitLog y
+  pPesoCalculado (Entrega Local: Σ kg × almacén, `PedidoItem.cs:396`). pMangaCorta = 'S' si
+  cualquier renglón lleva corte. Siguen PENDIENTE con motivo: pCve_Entrega (sin omisión en el NT,
+  candidato «01», lo decide Diego), pDigitalizaciones (falta la partida DIGIT% en pPartidas),
+  cve_tipotela/art (elección humana, candidatos) y xmlPosiciones (falta modelo → Id_TipoPrenda).
 ## 2026-10-06 · Textos bordados
 
 - 2026-10-06 · **Textos bordados con todas las reglas del ERP y su catálogo de letras.** Tres

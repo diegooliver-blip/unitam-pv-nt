@@ -29,6 +29,7 @@ import {
 import { AGENTE_FIJO, SUCURSAL_DEL_ENVIO, USUARIO_DEL_ERP } from "@/lib/erp/hardcodes";
 import { faltaDeCodigoDigit } from "@/lib/erp/codigo-digit";
 import { faltaDeContacto } from "@/lib/erp/contacto-del-alta";
+import { telasDeLaPrenda, telasDelTipo, TIPO_LOGO_SIN_ARTICULO } from "@/lib/erp/telas-de-muestra";
 
 /* EL ÚNICO ARMADOR DEL ALTA · lo usan /logotipo y el cierre del pedido.
  *
@@ -75,7 +76,37 @@ export type EntradaDelAlta = {
   /** El JPG ya hecho (`imagen.ts`), o `null` con su motivo. */
   imagen: ImagenDelAlta | null;
   motivoSinImagen?: string;
+  /** El modelo de la prenda del pedido donde va el logotipo: sólo sirve para
+   *  proponer la tela de muestra, nunca la elige. */
+  modeloDeLaPrenda?: string;
 };
+
+/** cve_tipotela y art (telas-de-muestra.ts). La lista del tipo de logotipo
+ *  (Spu_SolLogObtineTelaMuestra) la ELIGE la cajera en el NT: es elección
+ *  humana, así que va PENDIENTE con candidatos —la tela de la propia prenda del
+ *  pedido cuando está en la lista—. Pin (6) no pide artículo
+ *  (AccionesLogotipos.cs:1755-1775). */
+export function telaDelAlta(
+  tipo: TipoLogotipo,
+  modelo: string,
+): { cve_tipotela: Campo<string>; art: Campo<string> } {
+  const todas = telasDelTipo(tipo);
+  const propias = telasDeLaPrenda(tipo, modelo);
+  const art: Campo<string> =
+    tipo === TIPO_LOGO_SIN_ARTICULO
+      ? conValor("")
+      : pendiente(
+          `Elección humana: el NT pide el artículo de la tela de muestra de entre ${todas.length} del tipo de logotipo ${tipo} (Spu_SolLogObtineTelaMuestra; el par art+clave se valida, AccionesLogotipos.cs:1755-1775).${propias.length ? ` Candidato: la prenda del pedido (${propias.length} tela(s) con ese artículo).` : " La prenda del pedido no está en la lista."}`,
+          propias[0]?.art,
+        );
+  const cve_tipotela: Campo<string> = todas.length
+    ? pendiente(
+        `Elección humana: tela de muestra (pvuTipoTela.Cve_tela) de entre ${todas.length} del tipo de logotipo ${tipo}; se elige junto con el artículo.`,
+        propias[0]?.clave,
+      )
+    : pendiente(`El catálogo de telas de muestra no tiene filas para el tipo de logotipo ${tipo}.`);
+  return { cve_tipotela, art };
+}
 
 /** El XML de la parte 2: `<Hilos><Hilo ClaveHilo=".." NumeroHilo="1" /></Hilos>`.
  *  `ClaveHilo` es el `cve_color` de `pvcatcolor`, NO la clave IRIS: el SP lo
@@ -233,8 +264,7 @@ export function armarAltaDelLogotipo(e: EntradaDelAlta): AltaDeLogotipoNT {
     agente: conValor(AGENTE_FIJO),
     ancho: conValor(medida ? cmDelErp(e.anchoCm!) : ""),
     alto: conValor(medida ? cmDelErp(e.altoCm!) : ""),
-    cve_tipotela: pendiente("Falta el catálogo de telas de muestra del NT."),
-    art: pendiente("El par (art, clave) tiene que existir en el catálogo del NT, que no tenemos."),
+    ...telaDelAlta(e.tipo, e.modeloDeLaPrenda ?? ""),
     num_hilos: conValor(String(e.hilos.length)),
     qgenera: qgeneraDe(),
     observacion: conValor((e.observacion ?? "").trim()),
@@ -254,8 +284,13 @@ export function armarAltaDelLogotipo(e: EntradaDelAlta): AltaDeLogotipoNT {
       e.tipo === 8
         ? pendiente("Obligatorio en vinil; falta el catálogo de tipos de vinil.")
         : conValor(0),
+    /* El catálogo ya está (posiciones-por-tipo-prenda.ts, 5518 activas), pero
+     * cada fila es de un Id_TipoPrenda y el modelo → tipo de prenda NO está en
+     * datos-reales (pvuTiposPrenda va por clase y grupo, no por SKU). Además
+     * Ancho/Alto/Diametro/LocX/LocY/Fondo/AnchoRect son la colocación que la
+     * cajera dibuja en la pantalla del alta. Hueco declarado. */
     xmlPosiciones: pendiente(
-      "Depende del catálogo de posiciones por tipo de prenda del NT (spu_PosicionesPorTipoPrenda_Sel).",
+      "Falta el Id_TipoPrenda del modelo (pvuPosicionPrenda es por tipo de prenda, spu_PosicionesPorTipoPrenda_Sel) y la colocación dibujada en el alta (LocX/LocY/Fondo/AnchoRect).",
       xmlDePosiciones([]),
     ),
     /* `Usuario` del contorno es el que GENERA (`cve_usuario`, el mismo que
@@ -318,9 +353,11 @@ export type ContextoDelAlta = {
   observacion?: string;
   celular?: string;
   correo?: string;
+  modeloDeLaPrenda?: string;
 };
 
 const conImagen = (c: ContextoDelAlta) => ({
+  ...(c.modeloDeLaPrenda ? { modeloDeLaPrenda: c.modeloDeLaPrenda } : {}),
   imagen: c.imagen,
   ...(c.motivoSinImagen ? { motivoSinImagen: c.motivoSinImagen } : {}),
   ...(c.observacion ? { observacion: c.observacion } : {}),

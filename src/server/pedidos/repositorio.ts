@@ -81,6 +81,16 @@ export type RegistroDePedido = {
       talla: string;
       cantidad: number;
       precioUnitario: number;
+      /** Precio unitario de cada bordado del renglón, calculado aquí
+       *  (`bordadosDelRenglon`, calcular.ts). Opcional: los registros guardados
+       *  antes del 2026-10-06 no lo traen, y entonces CostoLogo sale pendiente. */
+      bordados?: {
+        posicion: string;
+        modo: "imagen" | "texto";
+        /** Artículo LG del bordado (IV00108.ITEMNMBR); null si el catálogo no lo resuelve. */
+        sku: string | null;
+        precioUnitario: number;
+      }[];
     }[];
     pagos: { clave: string; importe: number; referencia: string; autorizacion: string }[];
   };
