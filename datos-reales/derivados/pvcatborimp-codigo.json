@@ -1,0 +1,74 @@
+{
+  "fuente": "SELECT * FROM pvcatborimp_codigo (SERVERDB 172.16.0.12, solo lectura, 2026-10-06). Columnas: Tipologotipo varchar(50), Tamano varchar(80), codigo varchar(15), digitalizacion varchar(15). Spu_SolLogInsertaNvoLog saca codigo_digit con: SELECT @coddig = digitalizacion FROM pvcatborimp_codigo WHERE tipologotipo=@tipologo AND tamano=@tamano.",
+  "nota": "Valores tal cual en la base, incluido el espacio final de «Parche » (Mediano). SQL Server compara varchar ignorando espacios finales, por eso el par se compara recortado.",
+  "filas": [
+    {
+      "Tipologotipo": "Parche ",
+      "Tamano": "Mediano",
+      "codigo": "LG004D",
+      "digitalizacion": "LG012A"
+    },
+    {
+      "Tipologotipo": "Bordado",
+      "Tamano": "Mediano",
+      "codigo": "LG001C",
+      "digitalizacion": "LG012A"
+    },
+    {
+      "Tipologotipo": "Impreso",
+      "Tamano": "Mediano",
+      "codigo": "LG014A",
+      "digitalizacion": "LG013A"
+    },
+    {
+      "Tipologotipo": "Bordado",
+      "Tamano": "Grande",
+      "codigo": "LG001B",
+      "digitalizacion": "LG012A"
+    },
+    {
+      "Tipologotipo": "Bordado",
+      "Tamano": "Chico",
+      "codigo": "LG001A",
+      "digitalizacion": "LG012A"
+    },
+    {
+      "Tipologotipo": "Bordado con Aplicación",
+      "Tamano": "Chico",
+      "codigo": "LG001A",
+      "digitalizacion": "LG012A"
+    },
+    { "Tipologotipo": "Parche", "Tamano": "Chico", "codigo": "LG003D", "digitalizacion": "LG012A" },
+    {
+      "Tipologotipo": "Parche",
+      "Tamano": "Grande",
+      "codigo": "LG005D",
+      "digitalizacion": "LG012A"
+    },
+    { "Tipologotipo": "Gorra", "Tamano": "Frente", "codigo": "LG014A", "digitalizacion": "LG006A" },
+    {
+      "Tipologotipo": "Gorra",
+      "Tamano": "Costado sin Ojillo",
+      "codigo": "LG014A",
+      "digitalizacion": "LG006A"
+    },
+    {
+      "Tipologotipo": "Gorra",
+      "Tamano": "Costado con Ojillo",
+      "codigo": "LG014A",
+      "digitalizacion": "LG006A"
+    },
+    {
+      "Tipologotipo": "Impreso",
+      "Tamano": "Chico",
+      "codigo": "LG008A",
+      "digitalizacion": "LG013A"
+    },
+    {
+      "Tipologotipo": "Impreso",
+      "Tamano": "Grande",
+      "codigo": "LG005B",
+      "digitalizacion": "LG013A"
+    }
+  ]
+}

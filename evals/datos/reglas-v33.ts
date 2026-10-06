@@ -616,13 +616,13 @@ comprobar(
   String(cargoDigitalizacionConIva("MATRIZ")),
 );
 comprobar(
-  "en sucursal de frontera NO son 160: el IVA es 8 %",
-  ivaDeSucursal("2MEXICALI") === 0.08 && cargoDigitalizacionConIva("2MEXICALI") === 148.96,
+  "en sucursal de frontera también son 160: IVA 16 % fijo (Diego, 2026-10-06)",
+  ivaDeSucursal("2MEXICALI") === 0.16 && cargoDigitalizacionConIva("2MEXICALI") === 160,
   String(cargoDigitalizacionConIva("2MEXICALI")),
 );
 comprobar(
-  "por eso el 160 se calcula y no se escribe",
-  cargoDigitalizacionConIva("MATRIZ") !== cargoDigitalizacionConIva("2MEXICALI"),
+  "el 160 se calcula igual en todas las sucursales",
+  cargoDigitalizacionConIva("MATRIZ") === cargoDigitalizacionConIva("2MEXICALI"),
 );
 comprobar(
   "el cobro sigue sumando el precio SIN IVA, para no cobrarlo dos veces",

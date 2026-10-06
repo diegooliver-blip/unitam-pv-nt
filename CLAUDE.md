@@ -67,8 +67,9 @@ negocio ya verificadas en producción, pero **no su código**.
 - **Los 6 taps intocables** del flujo con bordado no se fusionan, preseleccionan ni vuelven
   implícitos: consentimiento → activar bordado → elegir logo/texto → generar → firmar →
   confirmar. Es la cadena de evidencia legal, no deuda de interacción.
-- **IVA no es 16 % fijo.** Hay dos tasas reales (16 % y 8 % en región fronteriza); depende de
-  la sucursal.
+- **IVA: 16 % fijo para todas las sucursales desde el 2026-10-06** (orden de Diego,
+  `IVA_FIJO` en `src/lib/erp/hardcodes.ts`). El ERP tiene dos tasas (16 % y 8 % en 11
+  sucursales fronterizas, `tasaIvaDelErp`); se conservan como dato, pero ya no deciden el cobro.
 - **No hay precio único por partida.** El precio es lista × SKU × talla; las tallas extendidas
   cuestan más en 98 de 128 combinaciones.
 - **Los montos nunca vienen del cliente.** El servidor los calcula.

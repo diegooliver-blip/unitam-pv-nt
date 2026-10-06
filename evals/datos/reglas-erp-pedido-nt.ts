@@ -211,8 +211,8 @@ comprobar(
 );
 comprobar("sin bordado no se manda XML de logotipos", val("pLogotipos") === null);
 comprobar(
-  "el agente sale pendiente con el nombre como candidato",
-  esPendiente(p.parametros.pAgente) && p.parametros.pAgente.candidato === "AGENTE PRUEBA",
+  "el agente es JBARRIOS fijo (Diego 2026-10-06), no el nombre tecleado",
+  !esPendiente(p.parametros.pAgente) && p.parametros.pAgente.valor === "JBARRIOS",
 );
 
 console.log("\n— Un monto colado en la solicitud no llega al NT —");
@@ -314,7 +314,7 @@ comprobar("contesta no-conectado", rs.estado === "no-conectado");
 comprobar("no trae serie ni folio del NT", !("folio" in rs) && !("serie" in rs));
 comprobar(
   "el cuerpo manda los pendientes en null",
-  rs.estado === "no-conectado" && rs.cuerpo.parametros.pAgente === null,
+  rs.estado === "no-conectado" && rs.cuerpo.parametros.pCve_Entrega === null,
 );
 const desb = armarPedidoNT({
   ...registro,

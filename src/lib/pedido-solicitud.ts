@@ -100,7 +100,6 @@ export async function armarSolicitud(
   s: EstadoParaLevantar,
   llaveIdempotencia: string,
 ): Promise<SolicitudLevantarPedido> {
-  const e = s.encabezado;
   let firma: SolicitudLevantarPedido["firma"] = null;
   if (s.firma && s.evidencia && s.consentimiento) {
     const [trazo, textoAceptado] = await Promise.all([
@@ -121,6 +120,16 @@ export async function armarSolicitud(
       },
     };
   }
+  return { ...solicitudSinFirma(s, llaveIdempotencia), firma };
+}
+
+/** La solicitud sin la evidencia de la firma: síncrona. La usa el plan al NT
+ *  (`plan-json.ts`) para armar EXACTAMENTE lo que armaría el envío. */
+export function solicitudSinFirma(
+  s: Omit<EstadoParaLevantar, "firma" | "evidencia" | "consentimiento">,
+  llaveIdempotencia: string,
+): SolicitudLevantarPedido {
+  const e = s.encabezado;
   return {
     version: 1,
     llaveIdempotencia,
@@ -151,7 +160,7 @@ export async function armarSolicitud(
       referencia: p.referencia,
       autorizacion: p.autorizacion,
     })),
-    firma,
+    firma: null,
     totalMostrado: redondear(s.totalMostrado),
   };
 }

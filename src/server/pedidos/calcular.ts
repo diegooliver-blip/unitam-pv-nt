@@ -42,7 +42,7 @@ import type {
  *
  *   precio del renglón   `precio-de-partida.ts`  lista × SKU × talla
  *   importes y totales   `calculo.ts`            calcularTotales
- *   IVA por sucursal     `datos-reales.ts`       ivaDeSucursal (16 % / 8 %)
+ *   IVA por sucursal     `datos-reales.ts`       ivaDeSucursal (16 % fijo, Diego 2026-10-06)
  *   anticipo (R26)       `anticipo.ts`           anticipoDe
  *   lo que impide cerrar `cierre.ts`             bloqueosParaLevantar
  *   formas de pago       `pago.ts`
@@ -228,6 +228,36 @@ export function calcularPedido(sol: SolicitudLevantarPedido): PedidoCalculado {
   };
 
   return { encabezado, partidas, opciones, entrega, pagos, totales, montos, bloqueos, avisos };
+}
+
+/** Lo que guarda el registro del pedido como `calculado` (servicio.ts) y lo
+ *  que lee `armarPedidoNT`. Puro: el plan al NT lo usa igual. */
+export function calculadoDelRegistro(calc: PedidoCalculado) {
+  return {
+    montos: calc.montos,
+    /* `calc.partidas` conserva el orden de `sol.partidas` y de sus renglones
+     * (`partidasDelServidor` es un map), así que la posición aquí ES la de
+     * la solicitud. */
+    renglones: calc.partidas.flatMap((p, ip) =>
+      p.renglones.map((r, ir) => ({
+        partidaId: p.id,
+        partidaOrdinal: ip + 1,
+        renglonOrdinal: ir + 1,
+        modelo: p.modelo,
+        lista: p.lista,
+        sku: r.sku,
+        talla: r.talla,
+        cantidad: r.cantidad,
+        precioUnitario: r.precio,
+      })),
+    ),
+    pagos: calc.pagos.map((p) => ({
+      clave: p.clave,
+      importe: p.importe,
+      referencia: p.referencia,
+      autorizacion: p.autorizacion,
+    })),
+  };
 }
 
 /** ¿Lo que el cliente firmó es lo que el servidor cobra? A centavos, con

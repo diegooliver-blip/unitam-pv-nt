@@ -164,12 +164,12 @@ export function reglasDelServidor(a: AltaDeLogotipoNT): FaltaAlta[] {
 /** Lo que el navegador mandó, ya parseado, con lo declarado recalculado. */
 export function altaDelServidor(
   entrada: z.output<typeof EntradaDeAlta>,
-  ctx: { usuarioId: string | null },
+  _ctx: { usuarioId: string | null },
 ): AltaDeLogotipoNT {
   /* La estructura ya la comprobó zod y los parámetros son exactamente los del
    * contrato; el contenido lo revisa `validarAlta`. */
   const a = entrada.alta as unknown as AltaDeLogotipoNT;
-  const qgenera = qgeneraDe(ctx.usuarioId);
+  const qgenera = qgeneraDe();
   const xml = a.parametros.xmlContorno;
   const parametros = {
     ...a.parametros,

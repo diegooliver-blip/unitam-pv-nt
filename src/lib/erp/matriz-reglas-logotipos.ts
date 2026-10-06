@@ -113,8 +113,8 @@ export const MATRIZ_REGLAS_LOGOTIPOS: readonly ReglaDeLaMatriz[] = [
     "nuevo",
     "Orden de transacciones: alta (TRAN 1) antes del pedido (TRAN 2); cve_logo alimenta pvPedKitLog.logo",
     "AccionesLogotipos.cs:2040-2100; UscPedidosEdit.cs:1641-1658",
-    "src/lib/erp/transacciones-del-pedido.ts",
-    "planDeTransacciones",
+    "src/lib/erp/plan-json.ts",
+    "planDelEnvio",
     "evals/datos/reglas-transacciones-del-pedido.ts",
   ),
   I(

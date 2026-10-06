@@ -1,14 +1,14 @@
 import { useEffect, useMemo, useState } from "react";
 import { usePedido } from "@/lib/pedido-erp";
-import { planDeTransacciones } from "@/lib/erp/transacciones-del-pedido";
-import { textoJsonDelPlan } from "@/lib/erp/plan-json";
+import { altasDeLasPartidas, planDelEnvio, textoJsonDelPlan } from "@/lib/erp/plan-json";
+import { tecnicaDelCompilador } from "@/components/erp/AjustarLogotipo";
 
 /* LO QUE SE ENVIARÍA AL PUNTO DE VENTA · SIMULACIÓN, NO ENVÍA NADA.
  *
- * Pinta el plan de `transacciones-del-pedido.ts` (dry-run) como JSON
- * (`plan-json.ts`): los SP del NT en orden, con todas sus variables. Sin montos
- * del servidor —la tablet no los tiene hasta levantar—, cada monto sale
- * PENDIENTE: nunca se calculan aquí. */
+ * Pinta `planDelEnvio` (`plan-json.ts`): el JSON armado con los MISMOS
+ * armadores del envío real (alta + pedido), los SP del NT en orden con todas
+ * sus variables. Los montos son los de la cuenta pura del servidor
+ * (`calcularPedido`); al levantar, el servidor los vuelve a calcular. */
 
 /** BOTÓN «SIMULAR ENVÍO AL PUNTO DE VENTA» (Diego, 2026-10-05: «me ayuda mucho
  *  esa función»). Vive en el panel de costos del cierre —visible en Pedido y
@@ -69,10 +69,14 @@ export function PlanAlPuntoDeVenta() {
  *  pide el NT (Diego, 2026-10-06 — bloqueado en DEFINIDO-POR-DIEGO). Todas las
  *  variables de cada SP, con sus valores; los PENDIENTE van como texto. */
 export function PlanDelPedido() {
-  const { encabezado, partidas, opciones } = usePedido();
+  const { encabezado, partidas, opciones, entrega, observaciones, pagos } = usePedido();
   const plan = useMemo(
-    () => planDeTransacciones({ encabezado, partidas, opciones }),
-    [encabezado, partidas, opciones],
+    () =>
+      planDelEnvio({
+        estado: { encabezado, partidas, opciones, entrega, observaciones, pagos, totalMostrado: 0 },
+        altas: altasDeLasPartidas(encabezado, partidas, tecnicaDelCompilador),
+      }),
+    [encabezado, partidas, opciones, entrega, observaciones, pagos],
   );
   const json = useMemo(() => textoJsonDelPlan(plan), [plan]);
   const [copiado, setCopiado] = useState<"si" | "no" | null>(null);

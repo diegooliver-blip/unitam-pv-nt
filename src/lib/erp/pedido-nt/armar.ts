@@ -1,5 +1,8 @@
 import type { RegistroDePedido } from "@/server/pedidos/repositorio";
-import { USUARIO_DEL_ERP } from "@/lib/erp/hardcodes";
+import { AGENTE_FIJO, SUCURSAL_DEL_ENVIO, USUARIO_DEL_ERP } from "@/lib/erp/hardcodes";
+import { ID_DE_LISTA_EN_ERP, listaValida } from "@/lib/precios";
+import { claveDeTamano } from "@/lib/clave-tamano";
+import type { IdTamano } from "@/lib/logo-compilador";
 import {
   conValor,
   pendiente,
@@ -55,6 +58,28 @@ const attrs = (o: Record<string, string | number>): string =>
     .join(" ");
 const r2 = (n: number): number => Math.round(n * 100) / 100;
 
+/** La lista de precios como la guarda el ERP: el ID de IV00108 (PRCLEVEL,
+ *  varchar(15)), no el nombre de la plataforma («MEDIO MAYOREO» → «MED MAYORE»). */
+export const listaDelErp = (lista: string): string => ID_DE_LISTA_EN_ERP[listaValida(lista)];
+
+/** `IdTamano` del ERP para cada tamaño de la plataforma (4 Chico, 3 Mediano, 2 Grande). */
+const ID_TAMANO: Record<string, IdTamano> = { chico: 4, mediano: 3, grande: 2 };
+
+/** La LG00xx (Tamanio de pvPedKitLog) de una técnica y tamaño, o null si el
+ *  catálogo no deja una sola de prenda (servilleta y cubrebocas fuera). */
+export function claveLgDelBordado(tipo: string, tamano: string): string | null {
+  const id = ID_TAMANO[tamano];
+  if (!id) return null;
+  const r = claveDeTamano(tipo, id);
+  if (r.clave) return r.clave;
+  const deprenda = r.candidatas.filter((c) => !/SERVILLETA|CUBREBOCAS/i.test(c.descripcion));
+  return deprenda.length === 1 ? deprenda[0]!.clave : null;
+}
+
+/** Marca de un atributo sin dato en el XML candidato (el motivo va en el
+ *  pendiente del parámetro). */
+const SIN_DATO = "PENDIENTE";
+
 /* La clave de posición del PV-NT es `linea+sublinea+clave`
  * (server/pedidos/contrato.ts, EsquemaBordado.posicion); el NT la pide en
  * tres campos de 2 (spu_Pedidos_Ins_Upd.sql:624-626). */
@@ -85,6 +110,7 @@ export function armarPedidoNT(registro: RegistroDePedido, claves: ClavesDeLogo =
 
   /* ── Partidas y logotipos, renglón por renglón ─────────────────────────── */
   const partidas: string[] = [];
+  const kitlog: string[] = [];
   const logos: LogoDelPedido[] = [];
   const faltaPartidas: string[] = [];
   const faltaLogos = new Set<string>();
@@ -117,7 +143,8 @@ export function armarPedidoNT(registro: RegistroDePedido, claves: ClavesDeLogo =
         /* Talla nueva: todo de almacén, nada de tienda (EditorPedido.cs:2590-2591). */
         Tienda: 0,
         Almacen: cant,
-        ListaPrecios: rc.lista,
+        /* ID del ERP (IV00108.PRCLEVEL), no el nombre de la plataforma. */
+        ListaPrecios: listaDelErp(rc.lista),
         PrecioUnitario: precio,
         IVA: iva,
         Importe: importe,
@@ -151,8 +178,34 @@ export function armarPedidoNT(registro: RegistroDePedido, claves: ClavesDeLogo =
             `el logotipo «${b.logoNombre || llave}» (${b.tamano}, ${b.tipo}) no tiene clave en el NT: primero el alta del logotipo, luego el pedido`,
           );
       }
-      if (!POSICION.test(b.posicion))
+      const partes = POSICION.exec(b.posicion);
+      if (!partes)
         faltaLogos.add(`la posición «${b.posicion}» no se parte en linea+sublinea+clave`);
+      if (b.modo !== "imagen") continue; // el texto va por pNombres
+      /* pvPedKitLog: un Item por bordado de CADA renglón (talla), con la
+       * cantidad de ese renglón. La llave de la posición es
+       * linea(2)+sublinea(2)+posición(2); el SP lee Posicion varchar(2), Linea
+       * y Sublinea aparte (spu_Pedidos_Ins_Upd.sql:651-687). */
+      const cveKit = claves[llave] ?? (b.arteDelCliente ? null : b.logo || null);
+      const tamanio = claveLgDelBordado(b.tipo, b.tamano);
+      if (!tamanio) faltaLogos.add(`sin clave de tamaño LGxxxx única para ${b.tipo} ${b.tamano}`);
+      const ren0 = sol.partidas[rc.partidaOrdinal - 1];
+      kitlog.push(
+        `<Item ${attrs({
+          POS: rc.partidaOrdinal,
+          SKU: sku ?? SIN_DATO,
+          Clasificacion: SIN_DATO,
+          Cantidad: cant,
+          ListaPrecios: listaDelErp(ren0?.listaBordado ?? rc.lista),
+          PrecioUnitario: SIN_DATO,
+          Importe: SIN_DATO,
+          Clave: cveKit ?? SIN_DATO,
+          Tamanio: tamanio ?? SIN_DATO,
+          Posicion: partes ? partes[3]! : SIN_DATO,
+          Linea: partes ? partes[1]! : SIN_DATO,
+          Sublinea: partes ? partes[2]! : SIN_DATO,
+        })} />`,
+      );
     }
   }
 
@@ -169,9 +222,6 @@ export function armarPedidoNT(registro: RegistroDePedido, claves: ClavesDeLogo =
       "el servidor guarda solo el subtotal de bordados, no el precio de cada bordado (calcular.ts)",
     );
     faltaLogos.add("falta la clasificación de la prenda del NT (IV00101.ITMCLSCD) por modelo");
-    faltaLogos.add(
-      "falta el catálogo de tamaños del NT: chico/mediano/grande no es una clave LGxxxx",
-    );
     faltaPartidas.push(
       "CostoLogo por renglón sale de la suma de precios de sus bordados, que el servidor no guarda",
     );
@@ -204,7 +254,9 @@ export function armarPedidoNT(registro: RegistroDePedido, claves: ClavesDeLogo =
     /* spu_Pedidos_Ins_Upd.sql:860: alta nueva = serie y folio en null. */
     pSerie: v(null),
     pFolio: v(null),
-    pCve_Sucursal: v(sol.sucursal),
+    /* Se escribe en la cuenta PRUEBAS, nunca en la sucursal de la tablet
+     * (Diego, 2026-10-06, hardcodes.ts SUCURSAL_DEL_ENVIO). */
+    pCve_Sucursal: v(SUCURSAL_DEL_ENVIO),
     pCve_Cte:
       cte.registrado && cte.clave.trim()
         ? v(cte.clave.trim())
@@ -213,12 +265,10 @@ export function armarPedidoNT(registro: RegistroDePedido, claves: ClavesDeLogo =
           ),
     /* EditorPedido.cs:1988-1991: solo si hay prospecto; el PV-NT no liga prospectos. */
     pProspecto: v(0),
-    pAgente: pendiente(
-      "Falta el catálogo de agentes por sucursal: el NT pide Agente.ID (varchar 15), la tablet manda el nombre.",
-      sol.agente || undefined,
-    ),
-    /* EditorPedido.cs:2281 (usuario.ID): el perfil de PRUEBAS, fijo por orden
-     * de Diego (2026-10-06, hardcodes.ts USUARIO_DEL_ERP). */
+    /* JBARRIOS fijo (Diego, 2026-10-05/06, hardcodes.ts AGENTE_FIJO). */
+    pAgente: v(AGENTE_FIJO),
+    /* EditorPedido.cs:2281 (usuario.ID): JBARRIOS fijo por orden de Diego
+     * (2026-10-06, hardcodes.ts USUARIO_DEL_ERP). */
     pCve_Usuario: v(USUARIO_DEL_ERP),
     pOrd_Compra: v(cte.ordenCompra),
     pFechaEnt: e.fechaEntrega ? v(e.fechaEntrega) : pendiente("Sin fecha de entrega capturada."),
@@ -278,7 +328,10 @@ export function armarPedidoNT(registro: RegistroDePedido, claves: ClavesDeLogo =
     pPartidas:
       faltaPartidas.length === 0
         ? v(`<Partidas>${partidas.join("")}</Partidas>`)
-        : pendiente(`Partidas: ${faltaPartidas.join("; ")}.`),
+        : pendiente(
+            `Partidas: ${faltaPartidas.join("; ")}.`,
+            `<Partidas>${partidas.join("")}</Partidas>`,
+          ),
     /* PedidosCRUDRepository.cs:74-84: sin nombres no se manda el XML. */
     pNombres:
       hayTexto || hayMangaCorta
@@ -290,7 +343,14 @@ export function armarPedidoNT(registro: RegistroDePedido, claves: ClavesDeLogo =
       hayTexto || hayMangaCorta
         ? pendiente("Depende de pNombres (EditorPedido.cs:2137-2163).")
         : v(null),
-    pLogotipos: !hayBordado ? v(null) : pendiente(`Logotipos: ${[...faltaLogos].join("; ")}.`),
+    pLogotipos: !hayBordado
+      ? v(null)
+      : faltaLogos.size === 0
+        ? v(`<Logotipos>${kitlog.join("")}</Logotipos>`)
+        : pendiente(
+            `Logotipos: ${[...faltaLogos].join("; ")}.`,
+            `<Logotipos>${kitlog.join("")}</Logotipos>`,
+          ),
     /* La tablet no captura cintas por renglón; sin cintas, sin XML (PedidosCRUDRepository.cs:92-96). */
     pCintas: sol.opciones.incluirCinta
       ? pendiente("La tablet marca «incluir cinta» pero no captura cintas por renglón.")
@@ -318,7 +378,7 @@ export function armarPedidoNT(registro: RegistroDePedido, claves: ClavesDeLogo =
     contexto: {
       folioPvNt: registro.folio,
       idempotencia: registro.llaveIdempotencia,
-      sucursal: sol.sucursal,
+      sucursal: SUCURSAL_DEL_ENVIO,
       logos,
     },
   };
