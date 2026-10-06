@@ -428,6 +428,27 @@ comprobar(
   rSin.estado === "error" && rSin.error.tipo === "sin-configuracion",
 );
 
+/* SuperFast sólo se marca (Diego, 2026-10-06): EditorPedido.cs:2048 → @pSuperFast. */
+{
+  const sinMarca = p.parametros.pSuperFast;
+  comprobar("SuperFast · sin marca viaja 'N'", !esPendiente(sinMarca) && sinMarca.valor === "N");
+  const marcado = structuredClone(registro);
+  marcado.solicitud.partidas[0]!.express = true;
+  const sf = armarPedidoNT(marcado).parametros.pSuperFast;
+  comprobar(
+    "SuperFast · una partida marcada → el pedido viaja 'S'",
+    !esPendiente(sf) && sf.valor === "S",
+  );
+  const conBordadoSf = structuredClone(b.registro);
+  conBordadoSf.solicitud.partidas[0]!.express = true;
+  const pl = armarPedidoNT(conBordadoSf).parametros.pLogotipos;
+  comprobar(
+    "SuperFast con bordados · pLogotipos dice que el NT rechaza el precio normal",
+    esPendiente(pl) && /SuperFast/.test(pl.motivo),
+    esPendiente(pl) ? pl.motivo.slice(0, 80) : "con valor",
+  );
+}
+
 const pend = validarPedidoNT(p).pendientes;
 console.log(`\n  parámetros con valor: ${51 - pend.length} · pendientes: ${pend.length}`);
 console.log(fallas === 0 ? "\nTodo en verde." : `\n${fallas} falla(s).`);
