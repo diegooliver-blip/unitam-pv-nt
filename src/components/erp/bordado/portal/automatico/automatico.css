@@ -786,6 +786,9 @@
   position: relative;
   display: grid;
   place-items: center;
+  /* La pista mide lo que el marco: sin esto, con alto fijo (.lt-momento) la
+   * imagen al 100 % se desborda y el overflow le corta un pedazo al logotipo. */
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
   aspect-ratio: 1;
   padding: var(--space-3);
   overflow: hidden;
