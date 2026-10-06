@@ -153,7 +153,9 @@ async function subirDesdeElCelular(
   await expect(celular.getByRole("heading", { name: /sube tu logotipo/i })).toBeVisible();
   await celular.locator("input[type=file]").setInputFiles(archivo);
   await expect(
-    celular.getByRole("heading", { name: /lo enviamos a la tablet|ya llegó a la tablet/i }),
+    celular.getByRole("heading", {
+      name: /lo enviamos a la tablet|ya llegó a la tablet|enviamos (tu logotipo|\d+ logotipos) a la tablet/i,
+    }),
   ).toBeVisible({ timeout: 60_000 });
 }
 

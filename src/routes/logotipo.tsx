@@ -936,8 +936,12 @@ function DesdeElCelular({
      * servidor ya barrió es gastar una petición cada segundo y medio para
      * siempre. */
     if (vencido) return;
+    /* SECUENCIAL: la siguiente pregunta sale cuando contestó la anterior. Con un
+     * intervalo fijo, dos preguntas a la vez podían recoger la misma imagen dos
+     * veces (recoger = leer y borrar) y procesarla dos veces. */
     let vivo = true;
-    const t = window.setInterval(() => {
+    let t: number | undefined;
+    const preguntar = () => {
       consultarLogo({ data: { sesion } })
         .then((r) => {
           if (!vivo) return;
@@ -945,8 +949,10 @@ function DesdeElCelular({
           fallosSeguidos.current = 0;
           setSondeoRoto(null);
           setAlmacen(r.almacen);
-          if (!r.listo) return;
-          window.clearInterval(t);
+          if (!r.listo) {
+            t = window.setTimeout(preguntar, 1500);
+            return;
+          }
           relevo.current(r.dataUrl, r.nombre);
         })
         .catch((err: unknown) => {
@@ -955,6 +961,7 @@ function DesdeElCelular({
            * callarlo deja la tablet esperando para siempre. */
           if (!vivo) return;
           fallosSeguidos.current += 1;
+          t = window.setTimeout(preguntar, 1500);
           if (fallosSeguidos.current < FALLOS_PARA_DECIRLO) return;
           setSondeoRoto(
             `La tablet lleva ${fallosSeguidos.current} intentos sin poder preguntarle al sistema si ` +
@@ -963,10 +970,11 @@ function DesdeElCelular({
               (err instanceof Error ? err.message : "El servidor no contestó."),
           );
         });
-    }, 1500);
+    };
+    t = window.setTimeout(preguntar, 1500);
     return () => {
       vivo = false;
-      window.clearInterval(t);
+      if (t !== undefined) window.clearTimeout(t);
     };
   }, [sesion, vencido]);
 

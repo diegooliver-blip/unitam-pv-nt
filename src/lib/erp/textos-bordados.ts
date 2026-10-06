@@ -357,3 +357,42 @@ export function armarNombresXml(nombres: NombreParaElNt[]): {
   if (filas.length === 0) return { xml: null, faltas };
   return { xml: `<Nombres>${filas.join("")}</Nombres>`, faltas };
 }
+
+/* ── R11 · Bloqueos de todos los textos de una prenda ──────────────────────
+ * Lo que impide «Generar mi bordado» (Diego, 2026-10-06: «aplica restricciones
+ * y todas las reglas»). Sólo los BLOQUEOS de `revisarRenglon` (lo que el NT
+ * rechazaría o truncaría); los avisos no detienen, igual que en el ERP. El
+ * ancho contra la posición lo revisa el editor, que conoce la medida. */
+export function bloqueosDeTextos(
+  elecciones: readonly {
+    modo: string;
+    texto: {
+      texto: string;
+      hiloClave: string | null;
+      tipoLetra: string | null;
+      porRenglon?: readonly { hiloClave: string | null; tipoLetra: string | null }[] | undefined;
+    };
+  }[],
+): string[] {
+  const out = new Set<string>();
+  for (const e of elecciones) {
+    if (e.modo !== "texto") continue;
+    const t = e.texto;
+    const lineas = t.texto
+      .split("\n")
+      .map((r) => r.trim())
+      .filter((r) => r !== "")
+      .slice(0, RENGLONES_DEL_ERP.length);
+    lineas.forEach((linea, i) => {
+      const propio = t.porRenglon?.[i];
+      const rev = revisarRenglon({
+        renglon: (i + 1) as NumeroDeRenglon,
+        texto: linea,
+        cveLetra: propio?.tipoLetra ?? t.tipoLetra,
+        hiloIris: propio?.hiloClave ?? t.hiloClave,
+      });
+      for (const b of rev.bloqueos) out.add(b);
+    });
+  }
+  return [...out];
+}

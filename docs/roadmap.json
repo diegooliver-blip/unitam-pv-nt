@@ -31,7 +31,7 @@
           "titulo": "Varias imágenes desde el celular y «Personalizar todo»",
           "estado": "en-curso",
           "fecha": "2026-10-06",
-          "detalle": "Auditoría lista (docs/AUDITORIA-VARIOS-LOGOTIPOS.md). F1-F2 en curso: cola en el servidor y varias imágenes desde el celular."
+          "detalle": "F1-F2 hechas (822782a): cola de hasta 8 imágenes por sesión y el celular sube varias. Siguen F3 bandeja, F4 borrador, F5 «Personalizar todo»."
         },
         {
           "id": "logo-colores",
@@ -166,7 +166,7 @@
           "id": "pedido-nt",
           "titulo": "Envío real al punto de venta (cuenta PRUEBAS)",
           "estado": "pendiente",
-          "detalle": "Hoy se simula; el destino de pruebas es la sucursal PRUEBAS."
+          "detalle": "El plan ya apunta a la cuenta PRUEBAS; falta el envío real (llave de Supabase en Vercel)."
         }
       ]
     },
@@ -183,20 +183,26 @@
         {
           "id": "nt-mapeo-impl",
           "titulo": "Escribir a PRUEBAS, qgenera JBARRIOS, IVA 16 %, listas por ID, posición de 2, KitLog completo, un solo plan",
-          "estado": "en-curso",
-          "fecha": "2026-10-06"
+          "estado": "hecho",
+          "fecha": "2026-10-06",
+          "commit": "a614cd2",
+          "detalle": "Escribe a PRUEBAS, qgenera/agente JBARRIOS, IVA 16 %, listas por ID del ERP, posición de 2 + línea/sublínea, pvPedKitLog completo, codigo_digit validado y un solo plan (JSON = lo que se envía)."
         },
         {
           "id": "nt-textos",
           "titulo": "Textos bordados (pvpednombre) con catálogo de letras del ERP",
-          "estado": "en-curso",
-          "fecha": "2026-10-06"
+          "estado": "hecho",
+          "fecha": "2026-10-06",
+          "commit": "6d20437",
+          "detalle": "Catálogo de 35 letras del ERP; 3 renglones con color y letra; 50 caracteres, caracteres del catálogo, mayúsculas, ancho vs posición y MANGA CORTA; un texto con errores no se genera."
         },
         {
           "id": "nt-domicilio",
           "titulo": "Entrega a domicilio (pvpedobserv) con todas sus reglas",
-          "estado": "en-curso",
-          "fecha": "2026-10-06"
+          "estado": "hecho",
+          "fecha": "2026-10-06",
+          "commit": "f2efe92",
+          "detalle": "Tienda/domicilio en «Cobro y levantar»; 6 paqueterías, 32 estados y 32,419 CP con colonias del ERP; obligatorios, largos y formato de dirección del ERP."
         }
       ]
     },
@@ -232,6 +238,10 @@
     }
   ],
   "bitacora": [
+    {
+      "fecha": "2026-10-06T15:30:00-06:00",
+      "texto": "Integrado: envío al NT a PRUEBAS con JBARRIOS e IVA 16 %, textos bordados con catálogo de letras del ERP, entrega a domicilio con CP del ERP y varias imágenes desde el celular (F1-F2)."
+    },
     {
       "fecha": "2026-10-06T14:10:00-06:00",
       "texto": "Panel interno local conectado a producción, SQL Server, bridge y la cuenta PRUEBAS del punto de venta; auditoría de varias imágenes desde el celular."

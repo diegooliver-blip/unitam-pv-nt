@@ -3,6 +3,7 @@ import { ArrowLeft, ArrowRight, TriangleAlert } from "lucide-react";
 import { AVISO_CORTE_EN_POSICION, tallasConCorteEnConflicto } from "@/lib/manga-del-renglon";
 import { bordadosDe, usePedido } from "@/lib/pedido-erp";
 import { llevaBordado } from "@/lib/bordado-para-todas";
+import { bloqueosDeTextos } from "@/lib/erp/textos-bordados";
 import { useNivelAtras } from "@/lib/atras";
 import { Modelado } from "./paso3/Modelado";
 import { Editor, TiraDeSubpasos, type SubpasoDelEstudio } from "./paso3/Editor";
@@ -55,6 +56,8 @@ export function Paso3Bordado({
   const enCorte = tallasConCorteEnConflicto(partidas);
   const conBordado = partidas.filter((p) => bordadosDe(p).length > 0);
   const listos = conBordado.length > 0 && bordadosDe(partida ?? partidas[0]!).length > 0;
+  /* Un texto que el NT rechazaría no se genera (reglas del ERP, textos-bordados.ts). */
+  const bloqueosTexto = partida ? bloqueosDeTextos(bordadosDe(partida)) : [];
 
   if (!partida) return null;
 
@@ -173,7 +176,8 @@ export function Paso3Bordado({
               {listos && subpaso === "tamano" && (
                 <button
                   type="button"
-                  disabled={!listos}
+                  disabled={!listos || bloqueosTexto.length > 0}
+                  data-testid="generar-bordado"
                   onClick={() => {
                     // El toque de generar se queda (es uno de los 6 intocables),
                     // pero ya no finge una espera: la vista bordada se arma al
@@ -191,6 +195,16 @@ export function Paso3Bordado({
                 </button>
               )}
             </div>
+            {listos && subpaso === "tamano" && bloqueosTexto.length > 0 && (
+              <p
+                role="status"
+                data-testid="texto-bloquea-generar"
+                className="estudio-acciones__ayuda mt-2 text-center text-xs font-semibold text-destructive"
+              >
+                Antes de generar, corrige el texto: {bloqueosTexto[0]}
+                {bloqueosTexto.length > 1 ? ` (y ${bloqueosTexto.length - 1} más)` : ""}
+              </p>
+            )}
             {!listos && (
               <p
                 role="status"

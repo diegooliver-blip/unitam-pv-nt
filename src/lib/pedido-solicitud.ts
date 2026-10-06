@@ -86,7 +86,17 @@ function partidaSolicitada(p: Partida): PartidaSolicitada {
             tamano: e.tamano,
             tipo: e.tipo,
             ...(e.origenDeLaClave ? { origenDeLaClave: { ...e.origenDeLaClave } } : {}),
-            texto: { ...e.texto },
+            texto: {
+              texto: e.texto.texto,
+              fuente: e.texto.fuente,
+              colorHex: e.texto.colorHex,
+              altoLetraCm: e.texto.altoLetraCm,
+              hiloClave: e.texto.hiloClave,
+              tipoLetra: e.texto.tipoLetra,
+              ...(e.texto.porRenglon
+                ? { porRenglon: e.texto.porRenglon.map((r) => ({ ...r })) }
+                : {}),
+            },
             generado: e.generado,
             ...(e.nota ? { nota: e.nota.slice(0, 500) } : {}),
           })),
