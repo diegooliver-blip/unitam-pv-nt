@@ -3,7 +3,17 @@ import { z } from "zod";
 
 import { contextoDePlataforma } from "@/server/plataforma/contexto";
 import { ErrorDePlataforma, validarCon } from "@/server/plataforma/errores";
-import { sesionValida } from "./destino-de-subida";
+import {
+  decidirPublicacion,
+  entradasVivas,
+  idDeImagenValido,
+  idDesdeRuta,
+  idParaGuardar,
+  llaveDeCola,
+  masVieja,
+  sesionValida,
+  type EntradaDeCola,
+} from "./destino-de-subida";
 import { FORMATOS_QUE_VIAJAN } from "./formato-para-el-erp";
 
 /* Relevo del arte que el cliente sube desde su celular.
@@ -35,8 +45,22 @@ import { FORMATOS_QUE_VIAJAN } from "./formato-para-el-erp";
  * colaboradora (`docs/DEFINIDO-POR-DIEGO.md`, 2026-10-05).
  *
  * El contrato no cambió en nada: misma sesión, mismo TTL, mismo tope, misma
- * lista de formatos, y volver a subir desde el mismo celular sigue
- * reemplazando el arte anterior MIENTRAS la tablet no lo haya recogido.
+ * lista de formatos.
+ *
+ * ── UNA COLA POR SESIÓN (fase F1, `docs/AUDITORIA-VARIOS-LOGOTIPOS.md`) ────
+ *
+ * Cada imagen es su propio objeto, con el `id` que manda el celular
+ * (`PATRON_ID_DE_IMAGEN`): Blob `relevo/<sesion>/<id>.json`, `Map` con llave
+ * `<sesion>/<id>`, Supabase `(sesion, id)`. Hasta `MAX_EN_COLA` por sesión.
+ * `consultarLogo` sigue devolviendo UNA imagen por respuesta —la más vieja—,
+ * más su `id` y cuántas quedan (`pendientes`): una respuesta con ocho
+ * imágenes no cabría en los ~4.5 MB de una función de Vercel.
+ *
+ * Un celular con el código anterior no manda `id`: cae en `legacy` y se porta
+ * como siempre —volver a subir REEMPLAZA el arte anterior mientras la tablet
+ * no lo haya recogido—. Un reintento con el mismo `id` también reemplaza, así
+ * que reintentar nunca duplica. La aritmética de la cola (patrón, orden,
+ * tope) vive en `destino-de-subida.ts`, que se deja probar sin servidor.
  *
  * ── UN SOLO USO, DE VERDAD (auditoría M6) ──────────────────────────────────
  *
@@ -87,7 +111,16 @@ const MIME_PERMITIDOS = FORMATOS_QUE_VIAJAN;
 
 const TABLA = "relevo_logo";
 
-type Guardado = { dataUrl: string; nombre: string; en: number };
+type Guardado = {
+  /** El `id` de la imagen dentro de la cola de su sesión (`legacy` si el
+   *  celular no mandó ninguno). */
+  id: string;
+  dataUrl: string;
+  nombre: string;
+  en: number;
+  /** El lote del celular (una selección de varias imágenes), si lo mandó. */
+  lote?: string | null;
+};
 
 /** Lo que el servidor sabe de su propio almacén. Viaja en CADA respuesta.
  *
@@ -116,21 +149,35 @@ const sinBlob = (detalle: string): EstadoDelAlmacen => ({
     "Mientras tanto el arte se queda en la memoria de esta instancia.",
 });
 
+const motivoSinTabla = (detalle: string) =>
+  `Supabase está configurado pero la tabla «${TABLA}» no contestó con la llave (sesion, id) ` +
+  `(${detalle}). Aplica las migraciones de supabase/migrations/. Mientras tanto el relevo usa ` +
+  "el siguiente almacén (Blob si hay token; si no, la memoria de esta instancia).";
+
 const sinTabla = (detalle: string): EstadoDelAlmacen => ({
   compartido: false,
-  motivo:
-    `Supabase está configurado pero la tabla «${TABLA}» no contestó (${detalle}). ` +
-    "Aplica la migración de supabase/migrations/. Mientras tanto el arte se queda en la " +
-    "memoria de esta instancia.",
+  motivo: motivoSinTabla(detalle),
 });
+
+const detalleDe = (e: unknown) => (e instanceof Error ? e.message : "error desconocido");
+
+/** Lo que devuelve guardar: el estado del almacén, y el rechazo de la cola si
+ *  lo hubo (llena). */
+type ResultadoDeGuardar = { estado: EstadoDelAlmacen; rechazo: string | null };
+
+/** Lo que devuelve recoger: UNA imagen —la más vieja— y cuántas quedan. */
+type Recogido = { guardado: Guardado | null; pendientes: number };
+
+const NADA: Recogido = { guardado: null, pendientes: 0 };
 
 /* ═══════════════════════════════════════════════════════════════════════════
  * EL RESPALDO EN MEMORIA
  * ═══════════════════════════════════════════════════════════════════════════ */
 
-/** Almacén de proceso. Es efímero a propósito: el arte se materializa en el
- * pedido cuando se confirma, y esta copia solo vive el tiempo de la subida.
- * Ya no es el almacén principal — es lo que queda cuando no hay Supabase. */
+/** Almacén de proceso, con llave `<sesion>/<id>`. Es efímero a propósito: el
+ * arte se materializa en el pedido cuando se confirma, y esta copia solo vive
+ * el tiempo de la subida. Ya no es el almacén principal — es lo que queda
+ * cuando no hay Supabase ni Blob. */
 const almacen = new Map<string, Guardado>();
 
 function limpiar() {
@@ -138,41 +185,66 @@ function limpiar() {
   for (const [k, v] of almacen) if (ahora - v.en > TTL_MS) almacen.delete(k);
 }
 
+function colaEnMemoria(sesion: string): Guardado[] {
+  const base = `${sesion}/`;
+  const r: Guardado[] = [];
+  for (const [k, v] of almacen) if (k.startsWith(base)) r.push(v);
+  return r;
+}
+
+function guardarEnMemoria(sesion: string, g: Guardado): string | null {
+  limpiar();
+  const d = decidirPublicacion(colaEnMemoria(sesion), g.id, Date.now(), TTL_MS);
+  if (!d.ok) return d.error;
+  almacen.set(llaveDeCola(sesion, g.id), g);
+  return null;
+}
+
+function recogerDeMemoria(sesion: string): Recogido {
+  limpiar();
+  const cola = colaEnMemoria(sesion);
+  const g = masVieja(cola, Date.now(), TTL_MS);
+  if (!g) return NADA;
+  almacen.delete(llaveDeCola(sesion, g.id));
+  return { guardado: g, pendientes: cola.length - 1 };
+}
+
 /* ═══════════════════════════════════════════════════════════════════════════
  * EL ALMACÉN COMPARTIDO
  * ═══════════════════════════════════════════════════════════════════════════ */
 
-type FilaDelRelevo = { sesion: string; data_url: string; nombre: string; creado_en: string };
+type FilaDelRelevo = {
+  sesion: string;
+  id: string;
+  data_url: string;
+  nombre: string;
+  creado_en: string;
+  lote: string | null;
+};
 type RespuestaPg<T> = { data: T | null; error: { message: string } | null };
+
+/** Una consulta encadenable de PostgREST: se filtra y se espera. */
+type Consulta<T> = PromiseLike<RespuestaPg<T>> & {
+  eq(columna: string, valor: string): Consulta<T>;
+  gte(columna: string, valor: string): Consulta<T>;
+  lt(columna: string, valor: string): Consulta<T>;
+  limit(n: number): Consulta<T>;
+  maybeSingle(): PromiseLike<RespuestaPg<T extends (infer F)[] ? F : T>>;
+};
 
 /** La forma MÍNIMA del cliente que este archivo usa.
  *
- *  `integrations/supabase/types.ts` ya declara `relevo_logo` (escrito a mano
- *  desde la migración, sin CLI). Describir aquí las cuatro llamadas que se
- *  hacen sigue siendo más honesto que un `any`: si mañana se le cambia el
- *  nombre a una columna, esto no compila. */
+ *  `integrations/supabase/types.ts` declara `relevo_logo` (escrito a mano
+ *  desde la migración, sin CLI). Describir aquí las llamadas que se hacen
+ *  sigue siendo más honesto que un `any`. */
 type ClienteDelRelevo = {
   from(tabla: string): {
     upsert(
       fila: FilaDelRelevo,
       opciones?: { onConflict: string },
     ): PromiseLike<RespuestaPg<unknown>>;
-    select(columnas: string): {
-      eq(
-        columna: string,
-        valor: string,
-      ): {
-        gte(
-          columna: string,
-          valor: string,
-        ): { maybeSingle(): PromiseLike<RespuestaPg<FilaDelRelevo>> };
-        limit(n: number): PromiseLike<RespuestaPg<FilaDelRelevo[]>>;
-      };
-    };
-    delete(): {
-      lt(columna: string, valor: string): PromiseLike<RespuestaPg<unknown>>;
-      eq(columna: string, valor: string): PromiseLike<RespuestaPg<unknown>>;
-    };
+    select(columnas: string): Consulta<FilaDelRelevo[]>;
+    delete(): Consulta<unknown>;
   };
 };
 
@@ -200,70 +272,90 @@ async function abrirCliente(): Promise<ClienteDelRelevo | null> {
 
 const corteDelTtl = () => new Date(Date.now() - TTL_MS).toISOString();
 
-/** Deja el arte donde la otra instancia pueda encontrarlo. */
-async function guardar(sesion: string, g: Guardado): Promise<EstadoDelAlmacen> {
+/** La cola viva de una sesión en la tabla: sólo `id` y hora, sin las imágenes. */
+async function colaEnTabla(cliente: ClienteDelRelevo, sesion: string): Promise<EntradaDeCola[]> {
+  const { data, error } = await cliente
+    .from(TABLA)
+    .select("id,creado_en")
+    .eq("sesion", sesion)
+    .gte("creado_en", corteDelTtl());
+  if (error) throw new Error(error.message);
+  return (data ?? []).map((f) => ({ id: f.id, en: new Date(f.creado_en).getTime() }));
+}
+
+/** Deja el arte donde la otra instancia pueda encontrarlo.
+ *
+ *  SI LA TABLA NO TIENE LA LLAVE (sesion, id) —la migración de la cola no se
+ *  ha aplicado— el `select` de `id` o el upsert fallan. Entonces se avisa en
+ *  el log y se usa el SIGUIENTE almacén (Blob, o el `Map`), no se tira la
+ *  subida: `recoger` falla igual y busca en el mismo sitio. */
+async function guardar(sesion: string, g: Guardado): Promise<ResultadoDeGuardar> {
   const cliente = await abrirCliente();
   if (!cliente) return guardarSinSupabase(sesion, g);
   try {
+    const d = decidirPublicacion(await colaEnTabla(cliente, sesion), g.id, Date.now(), TTL_MS);
+    if (!d.ok) return { estado: COMPARTIDO, rechazo: d.error };
     const { error } = await cliente.from(TABLA).upsert(
       {
         sesion,
+        id: g.id,
         data_url: g.dataUrl,
         nombre: g.nombre,
         creado_en: new Date(g.en).toISOString(),
+        lote: g.lote ?? null,
       },
-      { onConflict: "sesion" },
+      { onConflict: "sesion,id" },
     );
     if (error) throw new Error(error.message);
     /* El barrido va en la publicación, no en el sondeo: la tablet pregunta cada
-     * segundo y medio y un DELETE por pregunta es gasto puro. Y aunque este
-     * borrado falle, lo vencido NO se entrega: `recoger` filtra por fecha. */
+     * segundo y un DELETE por pregunta es gasto puro. Y aunque este borrado
+     * falle, lo vencido NO se entrega: `recoger` filtra por fecha. */
     await cliente.from(TABLA).delete().lt("creado_en", corteDelTtl());
-    return COMPARTIDO;
+    return { estado: COMPARTIDO, rechazo: null };
   } catch (e) {
-    limpiar();
-    almacen.set(sesion, g);
-    return sinTabla(e instanceof Error ? e.message : "error desconocido");
+    console.warn(`[relevo] ${motivoSinTabla(detalleDe(e))}`);
+    return guardarSinSupabase(sesion, g);
   }
 }
 
-/** Busca el arte de esa sesión y, si estaba, LO BORRA: la recogida es de un
- *  solo uso. Lo vencido no existe. */
-async function recoger(
-  sesion: string,
-): Promise<{ guardado: Guardado | null; estado: EstadoDelAlmacen }> {
+/** Busca la imagen MÁS VIEJA de esa sesión y, si estaba, LA BORRA: la
+ *  recogida es de un solo uso. Lo vencido no existe. */
+async function recoger(sesion: string): Promise<Recogido & { estado: EstadoDelAlmacen }> {
   const cliente = await abrirCliente();
   if (!cliente) return recogerSinSupabase(sesion);
   try {
+    const cola = await colaEnTabla(cliente, sesion);
+    const primera = masVieja(cola, Date.now(), TTL_MS);
+    if (!primera) return { ...NADA, estado: COMPARTIDO };
     const { data, error } = await cliente
       .from(TABLA)
-      .select("sesion,data_url,nombre,creado_en")
+      .select("sesion,id,data_url,nombre,creado_en,lote")
       .eq("sesion", sesion)
+      .eq("id", primera.id)
       .gte("creado_en", corteDelTtl())
       .maybeSingle();
     if (error) throw new Error(error.message);
-    if (!data) return { guardado: null, estado: COMPARTIDO };
+    const pendientes = Math.max(0, cola.length - 1);
+    if (!data) return { guardado: null, pendientes, estado: COMPARTIDO };
     /* Si el borrado falla, el arte se entrega igual (la tablet no tiene la
      * culpa) y lo barre el TTL; se deja constancia en el log. */
-    const borrado = await cliente.from(TABLA).delete().eq("sesion", sesion);
+    const borrado = await cliente.from(TABLA).delete().eq("sesion", sesion).eq("id", primera.id);
     if (borrado.error)
       console.error("[relevo] no se pudo borrar tras recoger:", borrado.error.message);
     return {
       guardado: {
+        id: data.id,
         dataUrl: data.data_url,
         nombre: data.nombre,
         en: new Date(data.creado_en).getTime(),
+        lote: data.lote,
       },
+      pendientes,
       estado: COMPARTIDO,
     };
   } catch (e) {
-    limpiar();
-    const g = almacen.get(sesion) ?? null;
-    if (g) almacen.delete(sesion);
-    return {
-      guardado: g,
-      estado: sinTabla(e instanceof Error ? e.message : "error desconocido"),
-    };
+    console.warn(`[relevo] ${motivoSinTabla(detalleDe(e))}`);
+    return recogerSinSupabase(sesion);
   }
 }
 
@@ -276,12 +368,17 @@ async function recoger(
  * BLOB_READ_WRITE_TOKEN en el entorno. Orden: Supabase si hay clave de
  * servicio → Blob si hay token → `Map` de proceso.
  *
- * Un objeto por sesión, `relevo/<sesion>.json`, con el mismo `Guardado`
- * (dataUrl, nombre, hora). La sesión ya pasó `sesionValida` (ver
- * `PATRON_SESION`), así que no se puede pedir un pathname arbitrario; aun así
- * se vuelve a comprobar aquí. Volver a subir SOBRESCRIBE (`allowOverwrite`),
- * recoger es leer Y BORRAR, y lo vencido no se entrega aunque el barrido no
- * haya pasado: se mira la hora guardada.
+ * Un objeto por IMAGEN, `relevo/<sesion>/<id>.json`, con el `Guardado`. La
+ * sesión ya pasó `sesionValida` y el `id` `idDeImagenValido`, así que no se
+ * puede pedir un pathname arbitrario; aun así se vuelve a comprobar aquí. El
+ * mismo `id` SOBRESCRIBE (`allowOverwrite`: reintento y `legacy`), la cola se
+ * lee con `list({ prefix })`, recoger es leer Y BORRAR la más vieja, y lo
+ * vencido no se entrega aunque el barrido no haya pasado: se mira la hora.
+ *
+ * API verificada contra `@vercel/blob` 2.8.0 instalado: `list({ prefix,
+ * limit })` → `blobs[]` con `pathname`, `url`, `uploadedAt: Date`;
+ * `get(pathname, { access: "private", useCache: false })` → `{ statusCode,
+ * stream, blob }` o `null`; `del(url | url[])`.
  *
  * `@vercel/blob` se importa DENTRO de la función por la misma razón que el
  * cliente de Supabase: este archivo viaja al navegador y el SDK no. */
@@ -292,14 +389,30 @@ function hayBlob(): boolean {
   return typeof process !== "undefined" && Boolean(process.env?.["BLOB_READ_WRITE_TOKEN"]?.trim());
 }
 
-function rutaEnBlob(sesion: string): string {
+function rutaEnBlob(sesion: string, id: string): string {
   if (!sesionValida(sesion)) throw new Error("sesión inválida para el almacén");
-  return `${PREFIJO_BLOB}${sesion}.json`;
+  if (idParaGuardar(id) !== id) throw new Error("id de imagen inválido para el almacén");
+  return `${PREFIJO_BLOB}${sesion}/${id}.json`;
 }
 
-async function guardarEnBlob(sesion: string, g: Guardado): Promise<void> {
+/** La cola de la sesión en Blob: `id`, hora de subida y url de cada objeto. */
+async function colaEnBlob(sesion: string): Promise<(EntradaDeCola & { url: string })[]> {
+  if (!sesionValida(sesion)) throw new Error("sesión inválida para el almacén");
+  const { list } = await import("@vercel/blob");
+  const { blobs } = await list({ prefix: `${PREFIJO_BLOB}${sesion}/`, limit: 100 });
+  const cola: (EntradaDeCola & { url: string })[] = [];
+  for (const b of blobs) {
+    const id = idDesdeRuta(b.pathname, PREFIJO_BLOB, sesion);
+    if (id) cola.push({ id, en: b.uploadedAt.getTime(), url: b.url });
+  }
+  return cola;
+}
+
+async function guardarEnBlob(sesion: string, g: Guardado): Promise<string | null> {
   const { put, list, del } = await import("@vercel/blob");
-  await put(rutaEnBlob(sesion), JSON.stringify(g), {
+  const d = decidirPublicacion(await colaEnBlob(sesion), g.id, Date.now(), TTL_MS);
+  if (!d.ok) return d.error;
+  await put(rutaEnBlob(sesion, g.id), JSON.stringify(g), {
     access: "private",
     addRandomSuffix: false,
     allowOverwrite: true,
@@ -310,18 +423,24 @@ async function guardarEnBlob(sesion: string, g: Guardado): Promise<void> {
    * falla tumbe la subida: lo vencido igual no se entrega. */
   try {
     const corte = Date.now() - TTL_MS;
-    const { blobs } = await list({ prefix: PREFIJO_BLOB, limit: 100 });
+    const { blobs } = await list({ prefix: PREFIJO_BLOB, limit: 1000 });
     const vencidos = blobs.filter((b) => b.uploadedAt.getTime() < corte).map((b) => b.url);
     if (vencidos.length) await del(vencidos);
   } catch (e) {
     console.warn("[relevo] no se pudo barrer lo vencido en Blob:", e);
   }
+  return null;
 }
 
-async function recogerDeBlob(sesion: string): Promise<Guardado | null> {
+async function recogerDeBlob(sesion: string): Promise<Recogido> {
   const { get, del } = await import("@vercel/blob");
-  const r = await get(rutaEnBlob(sesion), { access: "private", useCache: false });
-  if (!r || r.statusCode !== 200) return null;
+  const cola = await colaEnBlob(sesion);
+  const vivas = entradasVivas(cola, Date.now(), TTL_MS);
+  const primera = masVieja(vivas, Date.now(), TTL_MS);
+  if (!primera) return NADA;
+  const pendientes = vivas.length - 1;
+  const r = await get(rutaEnBlob(sesion, primera.id), { access: "private", useCache: false });
+  if (!r || r.statusCode !== 200) return { guardado: null, pendientes };
   const g = JSON.parse(await new Response(r.stream).text()) as Guardado;
   /* Un solo uso: se borra al recoger. Si el borrado falla se entrega igual
    * (la tablet no tiene la culpa) y lo barre el TTL. */
@@ -330,44 +449,35 @@ async function recogerDeBlob(sesion: string): Promise<Guardado | null> {
   } catch (e) {
     console.warn("[relevo] no se pudo borrar de Blob tras recoger:", e);
   }
-  if (typeof g?.dataUrl !== "string" || Date.now() - g.en > TTL_MS) return null;
-  return g;
+  if (typeof g?.dataUrl !== "string" || Date.now() - g.en > TTL_MS) {
+    return { guardado: null, pendientes };
+  }
+  return { guardado: { ...g, id: primera.id }, pendientes };
 }
 
 /** Sin Supabase: Blob si hay token, y si no —o si Blob falla— el `Map`. */
-async function guardarSinSupabase(sesion: string, g: Guardado): Promise<EstadoDelAlmacen> {
+async function guardarSinSupabase(sesion: string, g: Guardado): Promise<ResultadoDeGuardar> {
   if (hayBlob()) {
     try {
-      await guardarEnBlob(sesion, g);
-      return COMPARTIDO;
+      return { estado: COMPARTIDO, rechazo: await guardarEnBlob(sesion, g) };
     } catch (e) {
-      limpiar();
-      almacen.set(sesion, g);
-      return sinBlob(e instanceof Error ? e.message : "error desconocido");
+      return { estado: sinBlob(detalleDe(e)), rechazo: guardarEnMemoria(sesion, g) };
     }
   }
-  limpiar();
-  almacen.set(sesion, g);
-  return SIN_ENTORNO;
+  return { estado: SIN_ENTORNO, rechazo: guardarEnMemoria(sesion, g) };
 }
 
 async function recogerSinSupabase(
   sesion: string,
-): Promise<{ guardado: Guardado | null; estado: EstadoDelAlmacen }> {
+): Promise<Recogido & { estado: EstadoDelAlmacen }> {
   if (hayBlob()) {
     try {
-      return { guardado: await recogerDeBlob(sesion), estado: COMPARTIDO };
+      return { ...(await recogerDeBlob(sesion)), estado: COMPARTIDO };
     } catch (e) {
-      limpiar();
-      const g = almacen.get(sesion) ?? null;
-      if (g) almacen.delete(sesion);
-      return { guardado: g, estado: sinBlob(e instanceof Error ? e.message : "error desconocido") };
+      return { ...recogerDeMemoria(sesion), estado: sinBlob(detalleDe(e)) };
     }
   }
-  limpiar();
-  const g = almacen.get(sesion) ?? null;
-  if (g) almacen.delete(sesion);
-  return { guardado: g, estado: SIN_ENTORNO };
+  return { ...recogerDeMemoria(sesion), estado: SIN_ENTORNO };
 }
 
 /** LO QUE SE LE DICE A LA PANTALLA. Los motivos del almacén son asunto de
@@ -382,20 +492,23 @@ function paraLaPantalla(estado: EstadoDelAlmacen): EstadoDelAlmacen {
 /** Si el relevo puede funcionar entre dos aparatos, sin escribir nada.
  *
  *  Se pregunta ANTES de que el cliente elija su foto: enterarse de que no hay
- *  dónde dejarla después de subirla es enterarse tarde. */
+ *  dónde dejarla después de subirla es enterarse tarde. Si la tabla no tiene
+ *  la llave de la cola, el relevo cae a Blob: eso sigue siendo compartido. */
 async function revisarAlmacen(): Promise<EstadoDelAlmacen> {
   const cliente = await abrirCliente();
   if (!cliente) return hayBlob() ? COMPARTIDO : SIN_ENTORNO;
   try {
     const { error } = await cliente
       .from(TABLA)
-      .select("sesion")
+      .select("sesion,id")
       .eq("sesion", "no-existe-y-no-pasa-nada")
       .limit(1);
     if (error) throw new Error(error.message);
     return COMPARTIDO;
   } catch (e) {
-    return sinTabla(e instanceof Error ? e.message : "error desconocido");
+    if (!hayBlob()) return sinTabla(detalleDe(e));
+    console.warn(`[relevo] ${motivoSinTabla(detalleDe(e))}`);
+    return COMPARTIDO;
   }
 }
 
@@ -426,15 +539,20 @@ export type ResultadoDePublicar = {
   /** Qué salió mal, si salió. */
   error: string | null;
   almacen: EstadoDelAlmacen;
+  /** El `id` con el que quedó en la cola (`legacy` si no se mandó). */
+  id?: string;
 };
 
-/* La forma de la sesión se revisa DENTRO del handler (y no en el esquema)
- * para que el celular reciba «Sesión inválida.» como respuesta y no como
- * falla del sistema. El esquema solo pone topes de tamaño. */
+/* La forma de la sesión —y la del `id`— se revisa DENTRO del handler (y no en
+ * el esquema) para que el celular reciba «Sesión inválida.» como respuesta y
+ * no como falla del sistema. El esquema solo pone topes de tamaño. `id` y
+ * `lote` son opcionales: un celular con el código anterior no los manda. */
 const EntradaDePublicar = z.object({
   sesion: z.string().max(64),
   dataUrl: z.string().max(MAX_DATA_URL),
   nombre: z.string().max(255),
+  id: z.string().max(64).optional(),
+  lote: z.string().max(64).optional(),
 });
 
 const EntradaDeConsultar = z.object({ sesion: z.string().max(64) });
@@ -450,16 +568,27 @@ export const publicarLogo = createServerFn({ method: "POST" })
         almacen: paraLaPantalla(await revisarAlmacen()),
       };
     }
+    const id = idParaGuardar(data.id);
+    if (!id) {
+      return {
+        ok: false,
+        error: "Identificador de imagen inválido.",
+        almacen: paraLaPantalla(await revisarAlmacen()),
+      };
+    }
     const error = validar(data.dataUrl);
     if (error) return { ok: false, error, almacen: paraLaPantalla(await revisarAlmacen()) };
-    const estado = paraLaPantalla(
-      await guardar(data.sesion, {
-        dataUrl: data.dataUrl,
-        nombre: (data.nombre || "arte-del-cliente").slice(0, 80),
-        en: Date.now(),
-      }),
-    );
-    return { ok: true, error: null, almacen: estado };
+    const guardado = await guardar(data.sesion, {
+      id,
+      dataUrl: data.dataUrl,
+      nombre: (data.nombre || "arte-del-cliente").slice(0, 80),
+      en: Date.now(),
+      /* Un lote mal formado no tumba la subida: sólo agrupa, y se descarta. */
+      lote: idDeImagenValido(data.lote) ? data.lote : null,
+    });
+    const estado = paraLaPantalla(guardado.estado);
+    if (guardado.rechazo) return { ok: false, error: guardado.rechazo, almacen: estado, id };
+    return { ok: true, error: null, almacen: estado, id };
   });
 
 export const consultarLogo = createServerFn({ method: "GET" })
@@ -469,14 +598,20 @@ export const consultarLogo = createServerFn({ method: "GET" })
     if (!sesionValida(data.sesion)) {
       throw new ErrorDePlataforma("ENTRADA_INVALIDA", "Sesión inválida.");
     }
+    /* UNA imagen por respuesta —la más vieja de la cola— y cuántas quedan
+     * detrás. Quien sondea vuelve a preguntar para la siguiente. */
     const recogido = await recoger(data.sesion);
     const guardado = recogido.guardado;
     const estado = paraLaPantalla(recogido.estado);
-    if (!guardado) return { listo: false as const, almacen: estado };
+    if (!guardado)
+      return { listo: false as const, almacen: estado, pendientes: recogido.pendientes };
     return {
       listo: true as const,
+      id: guardado.id,
       dataUrl: guardado.dataUrl,
       nombre: guardado.nombre,
+      lote: guardado.lote ?? null,
+      pendientes: recogido.pendientes,
       almacen: estado,
     };
   });
@@ -504,7 +639,11 @@ export const estadoDelRelevo = createServerFn({ method: "GET" })
 export {
   AVISO_SIN_ALMACEN_COMPARTIDO,
   destinoDeSubida,
+  ID_LEGACY,
+  MAX_EN_COLA,
   nuevaSesion,
+  nuevoIdDeImagen,
+  PATRON_ID_DE_IMAGEN,
   PATRON_SESION,
   relevoEsCompartido,
   sesionValida,

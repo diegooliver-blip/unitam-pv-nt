@@ -284,3 +284,125 @@ export function destinoDeSubida(
    * compartido es el caso que más engaña, porque todo se ve bien. */
   return { url, alcance: "publica", aviso: componerAviso(null, relevo) };
 }
+
+/* ═══════════════════════════════════════════════════════════════════════════
+ * LA COLA DEL RELEVO · varias imágenes por sesión (fase F1)
+ * ═══════════════════════════════════════════════════════════════════════════
+ *
+ * Hasta F1 (`docs/AUDITORIA-VARIOS-LOGOTIPOS.md`) el relevo guardaba UNA
+ * imagen por sesión: la segunda pisaba a la primera si la tablet no la había
+ * recogido, y se perdía si ya la había recogido. Ahora cada imagen es su
+ * propio objeto, con un `id` que manda el celular:
+ *
+ *   - Blob:     `relevo/<sesion>/<id>.json`
+ *   - Map:      llave `<sesion>/<id>`
+ *   - Supabase: fila `(sesion, id)`
+ *
+ * Aquí vive la aritmética de esa cola —qué `id` se acepta, cuál sale primero,
+ * cuándo está llena— por la misma razón que el patrón de la sesión: es texto y
+ * números, sin `createServerFn` ni SDK, así que el eval la prueba llamándola y
+ * el celular importa el MISMO patrón que valida el servidor.
+ *
+ * COMPATIBILIDAD: un celular con el código de antes no manda `id`. Su imagen
+ * cae en `ID_LEGACY` y se porta como siempre: volver a subir REEMPLAZA la
+ * anterior mientras la tablet no la haya recogido. */
+
+/** El `id` de cada imagen. Sólo letras, dígitos, `_` y `-`: va dentro de una
+ *  ruta de Blob y de una llave, así que ni `/` ni `..` pueden pasar. */
+export const PATRON_ID_DE_IMAGEN = /^[A-Za-z0-9_-]{8,40}$/;
+
+/** El `id` de una subida sin `id` (celular con el código anterior). */
+export const ID_LEGACY = "legacy";
+
+/** Cuántas imágenes pueden esperar a la vez en una sesión. Acota la memoria de
+ *  la tablet y lo que el almacén guarda por sesión (8 × ~4 MB). */
+export const MAX_EN_COLA = 8;
+
+export const MENSAJE_COLA_LLENA =
+  `Ya hay ${MAX_EN_COLA} logotipos esperando en la sucursal. ` +
+  "Espera a que la tablet los reciba y vuelve a intentar con este.";
+
+export function idDeImagenValido(id: unknown): id is string {
+  return typeof id === "string" && PATRON_ID_DE_IMAGEN.test(id);
+}
+
+/** El `id` con el que se guarda: el que mandó el celular, `legacy` si no mandó
+ *  ninguno, o `null` si mandó uno que no cumple el patrón. No se «arregla» un
+ *  id: el reintento tiene que caer en la misma llave. */
+export function idParaGuardar(id: string | null | undefined): string | null {
+  if (id === undefined || id === null || id === "" || id === ID_LEGACY) return ID_LEGACY;
+  return idDeImagenValido(id) ? id : null;
+}
+
+/** La llave del `Map` de respaldo. */
+export function llaveDeCola(sesion: string, id: string): string {
+  return `${sesion}/${id}`;
+}
+
+/** El `id` dentro de una ruta `<prefijo><sesion>/<id>.json`, o `null` si la
+ *  ruta no es de esa sesión o el `id` no cumple el patrón. */
+export function idDesdeRuta(ruta: string, prefijo: string, sesion: string): string | null {
+  const base = `${prefijo}${sesion}/`;
+  if (!ruta.startsWith(base) || !ruta.endsWith(".json")) return null;
+  const id = ruta.slice(base.length, -".json".length);
+  return idParaGuardar(id) === id ? id : null;
+}
+
+export type EntradaDeCola = { id: string; en: number };
+
+/** Lo que sigue vivo: lo vencido no existe aunque el barrido no haya pasado. */
+export function entradasVivas<T extends EntradaDeCola>(
+  entradas: readonly T[],
+  ahora: number,
+  ttlMs: number,
+): T[] {
+  return entradas.filter((e) => ahora - e.en <= ttlMs);
+}
+
+/** La que sale primero: la más vieja; a igual hora, la de `id` menor. El
+ *  desempate hace el orden ESTABLE: dos consultas sobre la misma cola apuntan
+ *  a la misma imagen, no a una distinta según el orden en que llegó la lista. */
+export function masVieja<T extends EntradaDeCola>(
+  entradas: readonly T[],
+  ahora: number,
+  ttlMs: number,
+): T | null {
+  const v = entradasVivas(entradas, ahora, ttlMs);
+  if (v.length === 0) return null;
+  return [...v].sort((a, b) => a.en - b.en || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))[0]!;
+}
+
+export type DecisionDePublicar = { ok: true; reemplaza: boolean } | { ok: false; error: string };
+
+/** Si una imagen con ese `id` puede entrar a la cola.
+ *
+ *  - Si su `id` ya está (reintento del celular, o `legacy`), REEMPLAZA: no
+ *    ocupa otro lugar y no cuenta contra el tope.
+ *  - Si no, entra mientras haya menos de `MAX_EN_COLA` vivas. */
+export function decidirPublicacion(
+  entradas: readonly EntradaDeCola[],
+  id: string,
+  ahora: number,
+  ttlMs: number,
+): DecisionDePublicar {
+  const v = entradasVivas(entradas, ahora, ttlMs);
+  if (v.some((e) => e.id === id)) return { ok: true, reemplaza: true };
+  if (v.length >= MAX_EN_COLA) return { ok: false, error: MENSAJE_COLA_LLENA };
+  return { ok: true, reemplaza: false };
+}
+
+/** Un `id` nuevo para una imagen, en el celular: 32 hexadecimales. */
+export function nuevoIdDeImagen(): string {
+  const c = globalThis.crypto;
+  if (c && typeof c.randomUUID === "function") return c.randomUUID().replace(/-/g, "");
+  const bytes = new Uint8Array(16);
+  if (c && typeof c.getRandomValues === "function") c.getRandomValues(bytes);
+  else for (let i = 0; i < bytes.length; i++) bytes[i] = Math.floor(Math.random() * 256);
+  return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+/** El título del celular cuando ya se enviaron. «Enviamos», no «llegó»: el
+ *  celular sabe que el servidor lo guardó, no que la tablet ya lo recogió. */
+export function tituloDeEnviados(n: number): string {
+  return n === 1 ? "Enviamos tu logotipo a la tablet" : `Enviamos ${n} logotipos a la tablet`;
+}
