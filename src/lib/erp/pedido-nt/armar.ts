@@ -10,6 +10,13 @@ import {
   type ValorSql,
 } from "./contrato";
 import { MOTIVO_LOGOS_CON_SUPER_FAST, superFastDelPedido } from "@/lib/erp/marca-super-fast";
+import {
+  armarNombresXml,
+  nombresConMangaCorta,
+  type NombreParaElNt,
+} from "@/lib/erp/textos-bordados";
+import { renglonEfectivo } from "@/lib/bordado";
+import { renglonesDeTexto } from "@/lib/texto-bordado";
 
 /* ARMAR EL PEDIDO PARA EL NT · RegistroDePedido (+ claves de logo) → PedidoNT.
  *
@@ -73,6 +80,36 @@ function skuDelNt(modelo: string, sku: string, talla: string): string | null {
     return junto;
   }
   return null;
+}
+
+/* pNOMBRES · cada bordado de texto es un <Nombre/> con sus tres renglones
+ * (nombre/depto/texto3), su color (cve_color de pvcatcolor, traducido de la
+ * IRIS) y su letra (cve_letra de pvcatletras). Reglas y citas en
+ * `src/lib/erp/textos-bordados.ts`. Con cualquier falta, PENDIENTE honesto. */
+export function nombresDelPedido(
+  partidas: RegistroDePedido["solicitud"]["partidas"],
+  hayTexto: boolean,
+  hayMangaCorta: boolean,
+): Campo<ValorSql> {
+  if (!hayTexto && !hayMangaCorta) return conValor(null);
+  const nombres: NombreParaElNt[] = [];
+  let mangaCortaSinNombre = false;
+  for (const p of partidas)
+    for (const ren of p.renglones) {
+      const textos = ren.bordados.filter((b) => b.modo === "texto" && b.texto.texto.trim() !== "");
+      if ((ren.manga === "Corta" || ren.recorte) && textos.length === 0) mangaCortaSinNombre = true;
+      for (const b of textos) {
+        const lineas = renglonesDeTexto(b.texto.texto);
+        const r = (i: number) => {
+          const ef = renglonEfectivo(b.texto, i);
+          return { texto: lineas[i] ?? "", cveLetra: ef.tipoLetra, hiloIris: ef.hiloClave };
+        };
+        nombres.push({ consecutivo: nombres.length + 1, renglones: [r(0), r(1), r(2)] });
+      }
+    }
+  const { xml, faltas } = armarNombresXml(nombresConMangaCorta(nombres, mangaCortaSinNombre));
+  if (faltas.length > 0) return pendiente(`Nombres: ${faltas.join("; ")}.`, xml ?? undefined);
+  return conValor(xml);
 }
 
 export function armarPedidoNT(registro: RegistroDePedido, claves: ClavesDeLogo = {}): PedidoNT {
@@ -280,12 +317,7 @@ export function armarPedidoNT(registro: RegistroDePedido, claves: ClavesDeLogo =
         ? v(`<Partidas>${partidas.join("")}</Partidas>`)
         : pendiente(`Partidas: ${faltaPartidas.join("; ")}.`),
     /* PedidosCRUDRepository.cs:74-84: sin nombres no se manda el XML. */
-    pNombres:
-      hayTexto || hayMangaCorta
-        ? pendiente(
-            "Nombres y manga corta: faltan los catálogos de color y letra del NT (ids varchar 4) y la regla «MANGA CORTA» de EditorPedido.cs:2111-2135.",
-          )
-        : v(null),
+    pNombres: nombresDelPedido(sol.partidas, hayTexto, hayMangaCorta),
     pNombresPartidas:
       hayTexto || hayMangaCorta
         ? pendiente("Depende de pNombres (EditorPedido.cs:2137-2163).")

@@ -2,7 +2,13 @@ import { useMemo, useState } from "react";
 import { anchoParaTextoCm, textoCabe } from "@/lib/restricciones-logotipo";
 import { Maximize2, Search, X } from "lucide-react";
 import { formatoMXN, type Lista } from "@/lib/precios";
-import { FUENTES_TEXTO, AVISA_PASANDO_CARACTERES, enMostrador } from "@/lib/bordado";
+import {
+  FUENTES_TEXTO,
+  AVISA_PASANDO_CARACTERES,
+  enMostrador,
+  renglonEfectivo,
+  type RenglonDeTexto,
+} from "@/lib/bordado";
 import { type Eleccion } from "@/lib/pedido-erp";
 import type { PosicionPrevia } from "@/lib/bordado";
 import { HILOS_DISPONIBLES, AVISO_BUSQUEDA } from "@/lib/catalogo-hilos";
@@ -19,6 +25,18 @@ import {
   renglonesDeTexto,
   revisarTexto,
 } from "@/lib/texto-bordado";
+import { cveColorDelErp } from "@/lib/catalogo-hilos";
+import {
+  LARGO_MAX_TEXTO,
+  LETRAS_PARA_TEXTO,
+  longitudDeLetra,
+  revisarRenglon,
+  type NumeroDeRenglon,
+} from "@/lib/erp/textos-bordados";
+
+const NOMBRE_DEL_RENGLON = ["Nombre", "Departamento", "Texto 3"] as const;
+/* Sólo los hilos que se pueden mandar al NT: los que tienen cve_color en pvcatcolor. */
+const HILOS_CON_CLAVE_DEL_ERP = HILOS_DISPONIBLES.filter((h) => cveColorDelErp(h.clave) != null);
 
 /* LA HERRAMIENTA DE TEXTO · el bordado que no es un logotipo.
  *
@@ -131,6 +149,106 @@ export function Texto({
           </span>
         )}
       </p>
+
+      {/* ── Letra y color del ERP, por renglón (2026-10-06) ──────────────────
+       * Renglón 1 = nombre, 2 = depto, 3 = texto3 de pvpednombre. La letra sale
+       * del catálogo del ERP (pvcatletras activas con caracteres) y el color se
+       * hereda del hilo de abajo salvo que se elija otro. Reglas y citas en
+       * src/lib/erp/textos-bordados.ts. */}
+      {renglones.length > 0 && (
+        <div className="mt-2 space-y-2" data-testid="texto-por-renglon">
+          {renglones.map((linea, i) => {
+            const ef = renglonEfectivo(t, i);
+            const propio = t.porRenglon?.[i];
+            const rev = revisarRenglon({
+              renglon: (i + 1) as NumeroDeRenglon,
+              texto: linea,
+              cveLetra: ef.tipoLetra,
+              hiloIris: ef.hiloClave,
+              anchoDisponibleCm: medidaDelErp ? anchoParaTextoCm(medidaDelErp) : null,
+            });
+            const tope = longitudDeLetra(ef.tipoLetra);
+            const cambiarRenglon = (cambio: Partial<RenglonDeTexto>) => {
+              const lista: RenglonDeTexto[] = Array.from(
+                { length: MAX_RENGLONES_TEXTO },
+                (_, k) => t.porRenglon?.[k] ?? { hiloClave: null, tipoLetra: null },
+              );
+              const previo = lista[i] ?? { hiloClave: null, tipoLetra: null };
+              lista[i] = {
+                hiloClave: cambio.hiloClave === undefined ? previo.hiloClave : cambio.hiloClave,
+                tipoLetra: cambio.tipoLetra === undefined ? previo.tipoLetra : cambio.tipoLetra,
+              };
+              onCambiar({ ...t, porRenglon: lista });
+            };
+            return (
+              <div key={i} className="rounded-xl border border-border bg-card px-2.5 py-2">
+                <p className="flex items-baseline justify-between gap-2 text-[11px]">
+                  <span className="min-w-0 truncate font-semibold text-foreground">
+                    {i + 1} · {NOMBRE_DEL_RENGLON[i]} · {linea}
+                  </span>
+                  <span
+                    className={`shrink-0 font-semibold tabular-nums ${
+                      rev.largo > LARGO_MAX_TEXTO || (tope != null && rev.largo > tope)
+                        ? "text-warning-foreground"
+                        : "text-muted-foreground"
+                    }`}
+                  >
+                    {rev.largo}/{tope ?? LARGO_MAX_TEXTO}
+                  </span>
+                </p>
+                <div className="mt-1.5 flex gap-1.5">
+                  <select
+                    value={ef.tipoLetra ?? ""}
+                    onChange={(e) => cambiarRenglon({ tipoLetra: e.target.value || null })}
+                    aria-label={`Tipo de letra del renglón ${i + 1}`}
+                    className="h-11 min-w-0 flex-1 rounded-xl border border-input bg-card px-2 text-xs outline-none focus:border-primary focus:ring-4 focus:ring-ring/20"
+                  >
+                    <option value="">Tipo de letra…</option>
+                    {LETRAS_PARA_TEXTO.map((l) => (
+                      <option key={l.cve} value={l.cve}>
+                        {l.cve} · {l.nombre}
+                      </option>
+                    ))}
+                  </select>
+                  <select
+                    value={propio?.hiloClave ?? ""}
+                    onChange={(e) => cambiarRenglon({ hiloClave: e.target.value || null })}
+                    aria-label={`Color del renglón ${i + 1}`}
+                    className="h-11 min-w-0 flex-1 rounded-xl border border-input bg-card px-2 text-xs outline-none focus:border-primary focus:ring-4 focus:ring-ring/20"
+                  >
+                    <option value="">
+                      {t.hiloClave ? `Igual que el hilo (${t.hiloClave})` : "Color…"}
+                    </option>
+                    {HILOS_CON_CLAVE_DEL_ERP.map((h) => (
+                      <option key={h.clave} value={h.clave}>
+                        {h.clave} · {h.nombre}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                {[...rev.bloqueos, ...rev.avisos].length > 0 && (
+                  <ul className="mt-1.5 space-y-0.5">
+                    {rev.bloqueos.map((m) => (
+                      <li
+                        key={m}
+                        role="alert"
+                        className="text-[11px] leading-snug font-semibold text-destructive"
+                      >
+                        {m}
+                      </li>
+                    ))}
+                    {rev.avisos.map((m) => (
+                      <li key={m} className="text-[11px] leading-snug text-warning-foreground">
+                        {m}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      )}
 
       {/* ── El alto de letra ─────────────────────────────────────────────── */}
       <p className="mt-3 mb-1.5 text-[13px] font-semibold text-muted-foreground">Alto de letra</p>
@@ -333,9 +451,8 @@ export function Texto({
         {revision.medida.porQueEstimada} {MOTIVO_SIN_ALTO_MINIMO}
       </p>
       <p className="mt-1 text-[11px] leading-snug text-muted-foreground">
-        Las dos letras de arriba son las de la vista previa, no las de la máquina: el catálogo de
-        tipos de letra del ERP todavía no llega, así que el bordado se pide con el tipo de letra que
-        confirme Bordados.
+        Las dos letras de arriba son sólo de la vista previa. Con lo que se borda es el tipo de
+        letra del ERP elegido en cada renglón.
       </p>
     </div>
   );
