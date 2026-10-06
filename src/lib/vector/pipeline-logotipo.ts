@@ -292,14 +292,37 @@ export function* etapasDelPipeline(
     };
   }
 
-  const recorteOriginal = preAnalisis.imagen;
+  /* v18 · LA LUZ: una foto subexpuesta o lavada se estira a todo el rango
+   * ANTES de quitar el fondo (si no, la inundación se come la tinta que quedó
+   * casi del color del fondo). Sólo con alfa no se toca. Ver `normalizarLuz`. */
+  const luz =
+    preAnalisis.intacto === "alfa"
+      ? { imagen: preAnalisis.imagen, ajuste: null }
+      : normalizarLuz(preAnalisis.imagen);
+  let recorteOriginal = luz.imagen;
+  /* El recorte que se entrega es el de la luz ya normalizada: sus colores son
+   * los del PNG final. */
+  base.recorte = luz.imagen;
+  const queDeLaLuz =
+    luz.ajuste === "oscura"
+      ? "; se aclaró la foto oscura"
+      : luz.ajuste === "lavada"
+        ? "; se le devolvió el contraste"
+        : "";
   yield termina(
     {
       id: "recortar",
-      estado: preAnalisis.aplicado ? "hecha" : "sin-cambios",
+      estado: preAnalisis.aplicado || luz.ajuste ? "hecha" : "sin-cambios",
       que: preAnalisis.aplicado
-        ? `Recortado y enderezado: ${recorteOriginal.width} × ${recorteOriginal.height} px.`
-        : "Ya venía recortado: no se tocó.",
+        ? `Recortado y enderezado: ${recorteOriginal.width} × ${recorteOriginal.height} px${queDeLaLuz}.`
+        : luz.ajuste
+          ? `Ya venía recortado${queDeLaLuz}.`
+          : "Ya venía recortado: no se tocó.",
+      ...(luz.ajuste
+        ? {
+            detalle: `Luz: la foto venía ${luz.ajuste} (luminancia p1–p99 ${luz.bajo}–${luz.alto}); se estiró a 0–255 con la misma recta en los tres canales.`,
+          }
+        : {}),
       ms: 0,
     },
     { imagen: recorteOriginal },
@@ -310,7 +333,26 @@ export function* etapasDelPipeline(
   /* Con ruido en la foto, la inundación decide sobre una copia con mediana
    * (los colores trazados siguen siendo los originales). Ver
    * `separarDelFondoRobusto` en contraformas.ts. */
-  const separacion = separarDelFondoRobusto(recorteOriginal);
+  let separacion = separarDelFondoRobusto(recorteOriginal);
+  /* v18 · A LA TINTA ANTES DE LIMPIAR: si la tinta ocupa una parte chica de
+   * una foto grande (el logotipo en una esquina de 4 000 px), lo que sigue
+   * —halo, raya, empaque, reflejo— corre sobre la caja de la tinta con aire
+   * (`AIRE_ANTES_DE_LIMPIAR`), no sobre toda la foto. Medido: 2 400 × 1 800
+   * con el logotipo en la esquina, quitar-fondo 54 s → ver la bitácora. La
+   * tinta es la misma: sólo se deja de recorrer fondo. */
+  let recortadoALaTinta = false;
+  let desde = { x: 0, y: 0 };
+  if (quitar && separacion.metodo !== "alfa") {
+    const c = cajaConAire(separacion.mascara, recorteOriginal.width, recorteOriginal.height);
+    const area = recorteOriginal.width * recorteOriginal.height;
+    if (c && c.ancho * c.alto <= PARTE_PARA_RECORTAR_ANTES * area) {
+      const ancho = recorteOriginal.width;
+      recorteOriginal = recortarImagen(recorteOriginal, c);
+      separacion = { ...separacion, mascara: recortarMascara(separacion.mascara, ancho, c) };
+      recortadoALaTinta = true;
+      desde = { x: c.x, y: c.y };
+    }
+  }
   const conHalo = quitar
     ? sinHalo(recorteOriginal, separacion.mascara)
     : new Array<boolean>(recorteOriginal.width * recorteOriginal.height).fill(true);
@@ -337,8 +379,11 @@ export function* etapasDelPipeline(
         : "Se conservó el fondo: así lo decidió una persona.",
       ...(quitar && separacion.metodo !== "alfa"
         ? {
-            detalle:
-              "Se quitó el fondo siguiéndolo desde las orillas, sin tocar los claros de adentro, y sin el anillo del antialias.",
+            detalle: `Se quitó el fondo siguiéndolo desde las orillas, sin tocar los claros de adentro, y sin el anillo del antialias.${
+              recortadoALaTinta
+                ? ` La limpieza corrió sobre la caja de la tinta (${recorteOriginal.width} × ${recorteOriginal.height} px), no sobre toda la foto.`
+                : ""
+            }`,
           }
         : {}),
       ms: msFondo,
@@ -349,6 +394,14 @@ export function* etapasDelPipeline(
   yield { tipo: "empieza", id: "centrar" };
   t = ahora();
   const alContorno = ajustarAlContorno(recorte, mascara, opciones.margen ?? MARGEN_PAREJO);
+  /* La caja «en la entrada» se declara sobre `recorte` (el del pre-análisis,
+   * ya con la luz normalizada), no sobre la caja de limpieza de v18. */
+  if (alContorno && recortadoALaTinta)
+    alContorno.cajaEnEntrada = {
+      ...alContorno.cajaEnEntrada,
+      x: alContorno.cajaEnEntrada.x + desde.x,
+      y: alContorno.cajaEnEntrada.y + desde.y,
+    };
   const msCentrar = ahora() - t;
   yield termina(
     {
@@ -480,6 +533,140 @@ export function* etapasDelPipeline(
     motivoSinVector,
     etapas,
   };
+}
+
+/* ── v18 · luz y recorte previo ───────────────────────────────────────── */
+
+/** Luminancia p99 por debajo de la cual la foto está SUBEXPUESTA: nada en ella
+ *  —ni el fondo ni la tinta— llega a un gris medio claro. */
+export const ALTO_DE_UNA_FOTO_OSCURA = 150;
+/** Luminancia p1 por encima de la cual la foto está LAVADA (lo más oscuro es
+ *  gris claro)… */
+export const BAJO_DE_UNA_FOTO_LAVADA = 100;
+/** …con un rango p1–p99 menor que éste… */
+export const RANGO_DE_UNA_FOTO_LAVADA = 120;
+/** …y sin color fuerte (croma p99 menor que éste). Un logotipo pastel o
+ *  amarillo sobre blanco trae croma alto y NO se toca: es su color, no la luz. */
+export const CROMA_DE_UNA_FOTO_LAVADA = 80;
+/** Un rango menor que éste no tiene señal que estirar: se deja como está. */
+export const RANGO_MINIMO_PARA_ESTIRAR = 12;
+
+export type AjusteDeLuz = {
+  imagen: ImagenRgba;
+  ajuste: "oscura" | "lavada" | null;
+  bajo: number;
+  alto: number;
+};
+
+/** NORMALIZAR LA LUZ (v18). Mide la luminancia p1 y p99 de lo opaco y, sólo si
+ *  la foto está subexpuesta (`ALTO_DE_UNA_FOTO_OSCURA`) o lavada (los tres
+ *  umbrales de arriba), estira [p1, p99] → [0, 255] con LA MISMA RECTA en los
+ *  tres canales: el tono no cambia, sólo la exposición. Una foto bien expuesta
+ *  sale idéntica (el mismo objeto). */
+export function normalizarLuz(img: ImagenRgba): AjusteDeLuz {
+  const { data, width: W, height: H } = img;
+  const hist = new Uint32Array(256);
+  const croma = new Uint32Array(256);
+  let n = 0;
+  for (let p = 0; p < W * H; p += 1) {
+    const o = p * 4;
+    if (data[o + 3]! < 128) continue;
+    const r = data[o]!;
+    const g = data[o + 1]!;
+    const b = data[o + 2]!;
+    hist[Math.round(0.299 * r + 0.587 * g + 0.114 * b)]! += 1;
+    croma[Math.max(r, g, b) - Math.min(r, g, b)]! += 1;
+    n += 1;
+  }
+  const sinCambio = (bajo: number, alto: number): AjusteDeLuz => ({
+    imagen: img,
+    ajuste: null,
+    bajo,
+    alto,
+  });
+  if (n === 0) return sinCambio(0, 0);
+  const cuantil = (h: Uint32Array, q: number) => {
+    const meta = q * n;
+    let s = 0;
+    for (let v = 0; v < 256; v += 1) {
+      s += h[v]!;
+      if (s >= meta) return v;
+    }
+    return 255;
+  };
+  const bajo = cuantil(hist, 0.01);
+  const alto = cuantil(hist, 0.99);
+  const rango = alto - bajo;
+  if (rango < RANGO_MINIMO_PARA_ESTIRAR) return sinCambio(bajo, alto);
+  const ajuste: AjusteDeLuz["ajuste"] =
+    alto < ALTO_DE_UNA_FOTO_OSCURA
+      ? "oscura"
+      : bajo >= BAJO_DE_UNA_FOTO_LAVADA &&
+          rango < RANGO_DE_UNA_FOTO_LAVADA &&
+          cuantil(croma, 0.99) < CROMA_DE_UNA_FOTO_LAVADA
+        ? "lavada"
+        : null;
+  if (!ajuste) return sinCambio(bajo, alto);
+  const k = 255 / rango;
+  const salida = new Uint8ClampedArray(data.length);
+  for (let o = 0; o < data.length; o += 4) {
+    salida[o] = (data[o]! - bajo) * k;
+    salida[o + 1] = (data[o + 1]! - bajo) * k;
+    salida[o + 2] = (data[o + 2]! - bajo) * k;
+    salida[o + 3] = data[o + 3]!;
+  }
+  return { imagen: { data: salida, width: W, height: H }, ajuste, bajo, alto };
+}
+
+/** Se recorta a la tinta antes de limpiar sólo si la caja con aire cubre a lo
+ *  más esta parte de la foto. */
+export const PARTE_PARA_RECORTAR_ANTES = 0.5;
+/** Aire alrededor de la tinta, en fracción de su lado mayor (piso de 16 px):
+ *  el halo y el fondo local se miden con fondo alrededor. */
+export const AIRE_ANTES_DE_LIMPIAR = 0.1;
+
+type Caja = { x: number; y: number; ancho: number; alto: number };
+
+function cajaConAire(mascara: readonly boolean[], W: number, H: number): Caja | null {
+  let x0 = W;
+  let y0 = H;
+  let x1 = -1;
+  let y1 = -1;
+  for (let y = 0; y < H; y += 1)
+    for (let x = 0; x < W; x += 1)
+      if (mascara[y * W + x]) {
+        if (x < x0) x0 = x;
+        if (x > x1) x1 = x;
+        if (y < y0) y0 = y;
+        if (y > y1) y1 = y;
+      }
+  if (x1 < 0) return null;
+  const aire = Math.max(16, Math.round(AIRE_ANTES_DE_LIMPIAR * Math.max(x1 - x0, y1 - y0)));
+  const x = Math.max(0, x0 - aire);
+  const y = Math.max(0, y0 - aire);
+  return {
+    x,
+    y,
+    ancho: Math.min(W, x1 + 1 + aire) - x,
+    alto: Math.min(H, y1 + 1 + aire) - y,
+  };
+}
+
+function recortarImagen(img: ImagenRgba, c: Caja): ImagenRgba {
+  const data = new Uint8ClampedArray(c.ancho * c.alto * 4);
+  for (let y = 0; y < c.alto; y += 1) {
+    const desde = ((c.y + y) * img.width + c.x) * 4;
+    data.set(img.data.subarray(desde, desde + c.ancho * 4), y * c.ancho * 4);
+  }
+  return { data, width: c.ancho, height: c.alto };
+}
+
+function recortarMascara<T>(mascara: readonly T[], ancho: number, c: Caja): T[] {
+  const salida: T[] = new Array<T>(c.ancho * c.alto);
+  for (let y = 0; y < c.alto; y += 1)
+    for (let x = 0; x < c.ancho; x += 1)
+      salida[y * c.ancho + x] = mascara[(c.y + y) * ancho + c.x + x]!;
+  return salida;
 }
 
 /** Parte del lienzo que tiene que quedar como tinta, tras quitar el fondo,
