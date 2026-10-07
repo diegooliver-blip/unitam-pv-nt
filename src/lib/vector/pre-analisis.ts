@@ -217,6 +217,16 @@ export const RANGO_MINIMO_EN_LO_OSCURO = 12;
 /** Por debajo de este p98 (en la caja del logotipo) el recorte se aclara con
  *  una ganancia pareja antes de quitar el fondo. */
 export const P98_PARA_ACLARAR = 70;
+/** TINTA MÁS CLARA QUE EL SOPORTE (I4c). «Niveles» sube el soporte a blanco
+ *  cuando el p90 de la caja no lo rebasa; pero si el renglón claro ocupa menos
+ *  del 10 % de la caja (letra blanca sobre tela gris: tela-oscura 02, 03, 06,
+ *  10), el p90 es la tela, la ganancia ×1.5–1.9 quema la letra contra la tela y
+ *  `separarDelFondoRobusto` ya no la ve: la máscara se queda sólo con el
+ *  símbolo. Si el p99 de la caja pasa al soporte por más de este margen (en
+ *  luminancia), la ganancia se topa para que ese p99 no rebase `tope`.
+ *  Conmutador sólo para medir antes/después. Juez:
+ *  `evals/datos/reglas-vector-tinta-clara-sobre-tela.ts`. */
+export const TINTA_CLARA_SOBRE_EL_SOPORTE = { activo: true, margen: 30, tope: 250 };
 /** Una «caja del logotipo» que llena la foto en los dos sentidos no es un
  *  logotipo: es el revoltijo de la escena agrupado (medido: la mesa con
  *  lápices sin logotipo, y un logotipo de 40 px perdido en ella). */
@@ -2462,7 +2472,14 @@ function analizar(
     const wb = [Ls / Math.max(1, sr), Ls / Math.max(1, sg), Ls / Math.max(1, sb)];
     const hayDominante = Math.max(...wb) / Math.min(...wb) > 1.06;
     diag.dominante = { r: wb[0]!, g: wb[1]!, b: wb[2]! };
-    const nivel = soporteEsLoMasClaro && Ls < 222 ? 235 / Ls : 1;
+    let nivel = soporteEsLoMasClaro && Ls < 222 ? 235 / Ls : 1;
+    const p99Caja = lumsCaja.length ? percentil(lumsCaja, 0.99) : 0;
+    if (
+      TINTA_CLARA_SOBRE_EL_SOPORTE.activo &&
+      nivel > 1 &&
+      p99Caja > Ls + TINTA_CLARA_SOBRE_EL_SOPORTE.margen
+    )
+      nivel = Math.max(1, Math.min(nivel, TINTA_CLARA_SOBRE_EL_SOPORTE.tope / p99Caja));
     ganancia = wb.map((w) => acotar((hayDominante ? w : 1) * nivel, 0.25, 6));
     if (hayDominante)
       hecho.push({
