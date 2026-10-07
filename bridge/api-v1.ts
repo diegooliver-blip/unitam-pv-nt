@@ -121,6 +121,20 @@ function alias(servicio: Servicio): Ruta[] {
       manejar: (c) => d(servicio.vistas(q(c))),
     },
     {
+      /* Existencias y precio por talla (spu_PedidoPartida_Sel). Para mostrar
+       * existencias; el precio que se cobra sale de `/precios`. */
+      plantilla: "/articulo/:sku",
+      scope: "catalogo:leer",
+      ttlMs: 0,
+      manejar: (c) => d(servicio.articulo(c.params["sku"] ?? "", c.query.get("fresco") === "1")),
+    },
+    {
+      plantilla: "/productos",
+      scope: "catalogo:leer",
+      ttlMs: 0,
+      manejar: (c) => d(servicio.productos(c.query.get("fresco") === "1")),
+    },
+    {
       plantilla: "/tipos-prenda",
       scope: "catalogo:leer",
       ttlMs: 0,

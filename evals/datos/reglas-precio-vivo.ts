@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+
 import { precioOficialDe } from "@/lib/precio-de-partida";
 import type { PartidaSolicitada } from "@/server/pedidos/contrato";
 import { partidasDelServidor } from "@/server/pedidos/calcular";
@@ -9,6 +11,7 @@ import {
   ORIGEN_COPIA,
   precioDelRenglon,
   preciosDeFilas,
+  tablaDeLaRespuesta,
   TTL_PRECIOS_VIVOS_MS,
   vaciarCacheDePrecios,
   type ConsultaDePrecios,
@@ -134,6 +137,64 @@ comprobar(
   "sin ERP, el mismo renglón quedaría en 0 (copia: no se vende)",
   partidasDelServidor(partidas, null)[0]!.renglones[0]!.precio === 0,
 );
+
+console.log("\nMismo precio en pantalla (Paso 2) y en cobro (servidor)");
+{
+  /* La respuesta de `/api/v1/precios` tal como la entrega la server fn. */
+  const respuesta = {
+    datos: {
+      modelo: MODELO,
+      lista: listaErp("APROMOCION"),
+      moneda: "MXP",
+      precios: FILAS_APROMOCION.map((f) => ({ ...f, colorNombre: null, vigente: true })),
+      descontinuadas: [],
+    },
+    origen: "vivo",
+    al: "2026-10-07T12:00:00Z",
+    copiaLocal: false,
+  };
+  const pantalla = tablaDeLaRespuesta(MODELO, "APROMOCION", respuesta);
+  const servidor = await cargarPreciosVivos(
+    [{ modelo: MODELO, lista: "APROMOCION" }],
+    async () => respuesta.datos.precios,
+    () => 9_000_000,
+    true,
+  );
+  const iguales = ["M", "2L", "XS"].every(
+    (t) =>
+      precioDelRenglon(pantalla, MODELO, t, "APROMOCION").precio ===
+      precioDelRenglon(servidor, MODELO, t, "APROMOCION").precio,
+  );
+  comprobar("pantalla y cobro dan el mismo precio por talla (M, 2L, XS)", iguales);
+  comprobar(
+    "pantalla: 369.83 del ERP en M",
+    precioDelRenglon(pantalla, MODELO, "M", "APROMOCION").precio === 369.83,
+  );
+  const nulo = tablaDeLaRespuesta(MODELO, "APROMOCION", { ...respuesta, datos: null });
+  comprobar(
+    "404 (datos null) = el ERP contestó que no se vende: 0, igual que el servidor",
+    precioDelRenglon(nulo, MODELO, "M", "APROMOCION").precio === 0,
+  );
+  comprobar(
+    "copia local del navegador → null → copia declarada (como el servidor sin ERP)",
+    tablaDeLaRespuesta(MODELO, "APROMOCION", { ...respuesta, copiaLocal: true }) === null,
+  );
+  /* La misma ruta: Paso 2 usa `usePreciosDelModelo` (→ `/api/v1/precios`) y el
+   * servidor `precio-vivo.server.ts` (→ `/precios` de la API v1). */
+  const paso2 = readFileSync("src/components/flujo/Paso2Prendas.tsx", "utf8");
+  const cobro = readFileSync("src/server/pedidos/precio-vivo.server.ts", "utf8");
+  const cliente = readFileSync("src/lib/erp/bridge-cliente.ts", "utf8");
+  comprobar(
+    "Paso 2 lee el precio de usePreciosDelModelo con la lista del ERP, no del artículo",
+    /usePreciosDelModelo\(prenda\.sku, listaErp\(lista\)\)/.test(paso2) &&
+      /precioDelRenglon\(tablaDePrecios/.test(paso2) &&
+      !/t\.precios\[lista\]/.test(paso2),
+  );
+  comprobar(
+    "ambos leen la ruta /precios de la API v1",
+    /llamarApi\("\/precios"/.test(cobro) && /\/api\/v1\/precios\?/.test(cliente),
+  );
+}
 
 console.log(fallas === 0 ? "\nTodo en orden.\n" : `\n${fallas} falla(s).\n`);
 process.exit(fallas === 0 ? 0 : 1);

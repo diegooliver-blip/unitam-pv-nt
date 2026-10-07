@@ -693,11 +693,17 @@ export function useListasDelCliente(clave: string | null) {
   return useConsulta(c ? `cliente-listas:${c}` : null, () => bridge.listasDelCliente(c));
 }
 
-/** Precio por talla y color de un modelo (SKU 10 o 13) en una lista. Volátil. */
+/** Precio por talla y color de un modelo (SKU 10 o 13) en una lista. Volátil.
+ *  Es la MISMA ruta con que cobra el servidor (`precio-vivo.server.ts`); Paso 2
+ *  enseña este precio. `actualizar` vuelve a leerlo («Actualizar precios»). */
 export function usePreciosDelModelo(modelo: string | null, lista: string | null) {
   const m = (modelo ?? "").trim().toUpperCase();
   const l = (lista ?? "").trim();
-  return useConsulta(m && l ? `precios:${m}:${l}` : null, () => bridge.precios(m, l));
+  const [vuelta, setVuelta] = useState(0);
+  const base = m && l ? `precios:${m}:${l}` : null;
+  const r = useConsulta(base && vuelta ? `${base}#${vuelta}` : base, () => bridge.precios(m, l));
+  const actualizar = useCallback(() => setVuelta((v) => v + 1), []);
+  return { ...r, actualizar };
 }
 
 /** Modelos de una clase (familia) del catálogo. */

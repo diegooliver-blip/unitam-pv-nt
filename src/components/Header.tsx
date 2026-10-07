@@ -1,5 +1,7 @@
-import { useState, type ReactNode } from "react";
-import { ArrowLeft, Home } from "lucide-react";
+import { useEffect, useState, type ReactNode } from "react";
+import { ArrowLeft, Home, LogOut } from "lucide-react";
+import { quienSoy, salirDePlataforma } from "@/server/plataforma/login";
+import { RUTA_DE_ENTRAR } from "@/lib/sesion-cliente";
 import { SUCURSALES } from "@/lib/datos-reales";
 import { usePedido } from "@/lib/pedido-erp";
 import { useLlaveDeCambio } from "@/lib/motion";
@@ -23,6 +25,29 @@ import { CarritoHoja } from "@/components/CarritoHoja";
  * mismo -en que paso va el pedido y a donde puede ir-; el resto lo lee del
  * estado del pedido, que es su fuente, y la sombra al hacer scroll es suya.
  */
+
+/** ¿Hay sesión propia? Pregunta una vez a `quienSoy` (nunca devuelve el token). */
+function useConSesion(): boolean {
+  const [con, setCon] = useState(false);
+  useEffect(() => {
+    let vivo = true;
+    quienSoy()
+      .then((u) => vivo && setCon(Boolean(u)))
+      .catch(() => undefined);
+    return () => {
+      vivo = false;
+    };
+  }, []);
+  return con;
+}
+
+async function salir(): Promise<void> {
+  try {
+    await salirDePlataforma();
+  } finally {
+    window.location.assign(RUTA_DE_ENTRAR);
+  }
+}
 
 export function Header({
   puedeVolver,
@@ -64,6 +89,7 @@ export function Header({
   const [abiertoPropio, setAbiertoPropio] = useState(false);
   const carritoAbierto = abiertoDeFuera ?? abiertoPropio;
   const setCarritoAbierto = (v: boolean) => (onCarrito ? onCarrito(v) : setAbiertoPropio(v));
+  const conSesion = useConSesion();
 
   return (
     <header className="armazon-cabeza encabezado-app">
@@ -96,6 +122,20 @@ export function Header({
           height={42}
           className="armazon-marca"
         />
+        {/* SALIR: discreto, sólo con sesión propia (login de `/entrar`). Borra
+         * la cookie en el servidor y vuelve a la puerta. */}
+        {conSesion && (
+          <button
+            type="button"
+            onClick={() => void salir()}
+            title="Cerrar la sesión de esta tablet"
+            className="ml-1 inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs text-muted-foreground hover:text-foreground"
+            data-testid="boton-salir"
+          >
+            <LogOut className="size-3.5" aria-hidden />
+            Salir
+          </button>
+        )}
       </div>
 
       {enMedio && <div className="armazon-cabeza__hilo">{enMedio}</div>}

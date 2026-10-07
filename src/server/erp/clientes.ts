@@ -1,9 +1,20 @@
 import { createServerFn } from "@tanstack/react-start";
+import { z } from "zod";
 
 import { contextoDePlataforma } from "@/server/plataforma/contexto";
 import { validarCon } from "@/server/plataforma/errores";
 
-import { DATOS_PENDIENTES, EntradaBusqueda, EntradaClave, EntradaPrecios } from "./entradas";
+import {
+  clienteEncontrado,
+  detalleDeCliente,
+  listaDePrecios,
+  listasDelCliente as ListasDelCliente,
+  preciosDelModelo,
+  TOPE_BUSQUEDA,
+} from "@/lib/erp/api-v1/clientes";
+import { consultaConSucursal } from "@/lib/erp/sucursal-de-consulta";
+
+import { EntradaBusqueda, EntradaClave, EntradaPrecios, usuarioDelContexto } from "./entradas";
 
 /* CLIENTES, LISTAS Y PRECIOS DEL ERP · API v1 por el túnel.
  *
@@ -12,7 +23,8 @@ import { DATOS_PENDIENTES, EntradaBusqueda, EntradaClave, EntradaPrecios } from 
  * cargan el cliente con `import()` dentro del handler: `cliente-api.server.ts`
  * y la key nunca llegan al paquete del navegador. Ninguna devuelve la key ni la
  * URL del túnel; los errores salen ya traducidos (`cliente-api.server.ts`).
- * Los clientes nunca salen de snapshot: eso lo garantiza el bridge. */
+ * Los clientes nunca salen de snapshot: eso lo garantiza el bridge.
+ * La sucursal sale de la sesión (`sucursal-de-consulta.ts`), nunca del navegador. */
 
 const api = () => import("./cliente-api.server");
 
@@ -20,11 +32,11 @@ const api = () => import("./cliente-api.server");
 export const buscarClientes = createServerFn({ method: "GET" })
   .middleware([contextoDePlataforma])
   .inputValidator(validarCon(EntradaBusqueda))
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }) => {
     const { llamarApi, sobre, TIMEOUTS_MS } = await api();
     return llamarApi("/clientes", {
-      query: { q: data.q },
-      esquema: sobre(DATOS_PENDIENTES),
+      query: { ...consultaConSucursal(usuarioDelContexto(context), "buscarClientes"), q: data.q },
+      esquema: sobre(z.array(clienteEncontrado).max(TOPE_BUSQUEDA)),
       timeoutMs: TIMEOUTS_MS.busqueda,
     });
   });
@@ -33,10 +45,11 @@ export const buscarClientes = createServerFn({ method: "GET" })
 export const clienteDetalle = createServerFn({ method: "GET" })
   .middleware([contextoDePlataforma])
   .inputValidator(validarCon(EntradaClave))
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }) => {
     const { llamarApi, sobre, seg, TIMEOUTS_MS } = await api();
     return llamarApi(`/clientes/${seg(data.clave)}`, {
-      esquema: sobre(DATOS_PENDIENTES),
+      query: consultaConSucursal(usuarioDelContexto(context), "clienteDetalle"),
+      esquema: sobre(detalleDeCliente),
       timeoutMs: TIMEOUTS_MS.detalle,
       nullSi404: true,
     });
@@ -46,10 +59,11 @@ export const clienteDetalle = createServerFn({ method: "GET" })
 export const listasDelCliente = createServerFn({ method: "GET" })
   .middleware([contextoDePlataforma])
   .inputValidator(validarCon(EntradaClave))
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }) => {
     const { llamarApi, sobre, seg, TIMEOUTS_MS } = await api();
     return llamarApi(`/clientes/${seg(data.clave)}/listas`, {
-      esquema: sobre(DATOS_PENDIENTES),
+      query: consultaConSucursal(usuarioDelContexto(context), "listasDelCliente"),
+      esquema: sobre(ListasDelCliente),
       timeoutMs: TIMEOUTS_MS.detalle,
       nullSi404: true,
     });
@@ -58,10 +72,11 @@ export const listasDelCliente = createServerFn({ method: "GET" })
 /** `GET /listas` — IV40800 en el orden de `pvOrdenLista`. */
 export const listas = createServerFn({ method: "GET" })
   .middleware([contextoDePlataforma])
-  .handler(async () => {
+  .handler(async ({ context }) => {
     const { llamarApi, sobre, TIMEOUTS_MS } = await api();
     return llamarApi("/listas", {
-      esquema: sobre(DATOS_PENDIENTES),
+      query: consultaConSucursal(usuarioDelContexto(context), "listas"),
+      esquema: sobre(z.array(listaDePrecios)),
       timeoutMs: TIMEOUTS_MS.catalogo,
     });
   });
@@ -70,11 +85,15 @@ export const listas = createServerFn({ method: "GET" })
 export const precios = createServerFn({ method: "GET" })
   .middleware([contextoDePlataforma])
   .inputValidator(validarCon(EntradaPrecios))
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }) => {
     const { llamarApi, sobre, TIMEOUTS_MS } = await api();
     return llamarApi("/precios", {
-      query: { modelo: data.modelo, lista: data.lista },
-      esquema: sobre(DATOS_PENDIENTES),
+      query: {
+        ...consultaConSucursal(usuarioDelContexto(context), "precios"),
+        modelo: data.modelo,
+        lista: data.lista,
+      },
+      esquema: sobre(preciosDelModelo),
       timeoutMs: TIMEOUTS_MS.detalle,
     });
   });

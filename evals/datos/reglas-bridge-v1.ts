@@ -240,6 +240,48 @@ try {
     "bitácora: filas de la página = 20",
     entradas.some((e) => e.plantilla === "/clientes" && e.filas === 20),
   );
+  /* ── Sucursal por sesión: la llave de Vercel va con `sucursales: []` ── */
+  {
+    const todas = emitirLlave({
+      nombre: "vercel-prod (prueba)",
+      scopes: ["catalogo:leer"],
+      sucursales: [],
+      rpm: 100,
+    }).secreto;
+    const fija = emitirLlave({
+      nombre: "sucursal fija (prueba)",
+      scopes: ["catalogo:leer"],
+      sucursales: ["NORTE"],
+      rpm: 100,
+    }).secreto;
+    const sur = await get("/api/v1/catalogo/familias?sucursal=sur", todas);
+    comprobar(
+      "llave con sucursales [] (= todas): ?sucursal= de la sesión se usa",
+      sur.status === 200 && (sur.json?.datos as { sucursal: string }[])[0]?.sucursal === "SUR",
+    );
+    const sinSuc = await get("/api/v1/catalogo/familias", todas);
+    comprobar(
+      "llave con sucursales []: sin ?sucursal= no inventa una (cadena vacía)",
+      sinSuc.status === 200 && (sinSuc.json?.datos as { sucursal: string }[])[0]?.sucursal === "",
+    );
+    const ajena = await get("/api/v1/catalogo/familias?sucursal=SUR", fija);
+    comprobar(
+      "llave con sucursal fija: otra sucursal → 403 sucursal_ajena",
+      ajena.status === 403 && codigo(ajena.json) === "sucursal_ajena",
+    );
+    const propia = await get("/api/v1/catalogo/familias", fija);
+    comprobar(
+      "llave con sucursal fija: sin ?sucursal= usa la suya",
+      (propia.json?.datos as { sucursal: string }[])[0]?.sucursal === "NORTE",
+    );
+    const art = await get("/api/v1/articulo/CACSPMLB55", todas);
+    const prod = await get("/api/v1/productos", todas);
+    comprobar(
+      "alias /articulo/:sku y /productos montados (no 404 de ruta)",
+      codigo(art.json) !== "no_encontrado" && prod.status === 200,
+      `articulo ${art.status}, productos ${prod.status}`,
+    );
+  }
 } finally {
   await new Promise((r) => servidor.close(r));
 }

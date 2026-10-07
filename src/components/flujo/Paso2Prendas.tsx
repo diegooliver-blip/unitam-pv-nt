@@ -15,7 +15,6 @@ import { TALLAS } from "@/lib/datos-reales";
 import { fotoDe } from "@/lib/fotos";
 import {
   clasesConPrendas,
-  precioPrenda,
   PRENDAS,
   rangoPrenda,
   type Lista,
@@ -27,11 +26,13 @@ import { estadoDeCantidad, SIN_VERIFICAR } from "@/lib/existencia";
 import { avisoMultiplicador, leerConsulta } from "@/lib/busqueda-rapida";
 import { useContador, useSalida, volarAlCarrito } from "@/lib/motion";
 import "./prendas-tela.css";
+import { listaErp, precioDelRenglon, tablaDeLaRespuesta } from "@/server/pedidos/precio-vivo";
 import { ComprasAnteriores } from "./ComprasAnteriores";
 import {
   useAgotadosDelErp,
   haceCuanto,
   useArticuloDelErpActualizable,
+  usePreciosDelModelo,
   useProductosDelErp,
 } from "@/lib/erp/bridge-cliente";
 import { avisosDeTalla, estadoDeCapturaDeTalla, topar } from "@/lib/erp/estado-de-talla";
@@ -524,9 +525,22 @@ function FichaPrenda({
   }, [foto]);
   const [vista, setVista] = useState(0);
 
-  /* v41 · 7-D. Existencias y precio por talla del ERP (`/erp/articulo`). */
+  /* v41 · 7-D. EXISTENCIAS por talla del ERP (`/erp/articulo`). Sólo eso: su
+   * precio (spu_PedidoPartida_Sel) ya no se enseña. */
   const consultaArticulo = useArticuloDelErpActualizable(prenda.sku);
   const articulo = consultaArticulo.r?.datos ?? null;
+  /* EL PRECIO: `/api/v1/precios` con la lista del ERP, la MISMA ruta y la MISMA
+   * cuenta (`precio-vivo.ts`) con que cobra el servidor. Si no, el pedido se
+   * rechazaba por «monto distinto al firmado». Sin respuesta, copia declarada. */
+  const consultaPrecios = usePreciosDelModelo(prenda.sku, listaErp(lista));
+  const tablaDePrecios = useMemo(
+    () => tablaDeLaRespuesta(prenda.sku, lista, consultaPrecios.r),
+    [prenda.sku, lista, consultaPrecios.r],
+  );
+  const actualizarPrecios = () => {
+    consultaArticulo.actualizar();
+    consultaPrecios.actualizar();
+  };
 
   /* Un renglón por talla, con el precio del tramo que le toca en esta lista.
    * `precio` es el de la Lista OFICIAL (el que se cobra hoy). El precio del
@@ -544,10 +558,10 @@ function FichaPrenda({
           return {
             sku: `${prenda.sku}-${talla}`,
             talla,
-            /* v44 · El precio VIVO del ERP (IV00108) si el ERP trajo la talla:
-             * el mismo que cobra el servidor (`precio-vivo.ts`). Sin ERP, la
+            /* El precio VIVO de `/api/v1/precios` (IV00108) con la misma
+             * función que cobra el servidor (`precioDelRenglon`). Sin ERP, la
              * copia del 10-sep, y el sello lo dice. */
-            precio: t ? (t.precios[lista] ?? 0) : (precioPrenda(prenda.sku, talla, lista) ?? 0),
+            precio: precioDelRenglon(tablaDePrecios, prenda.sku, talla, lista).precio,
             estado,
             habilitada: captura ? captura.habilitada : true,
             leyenda: captura ? captura.leyenda : LEYENDA_TALLA[estado],
@@ -561,7 +575,7 @@ function FichaPrenda({
         })
         .filter((r) => r.precio > 0)
         .sort((x, y) => (ORDEN.get(x.talla) ?? 99) - (ORDEN.get(y.talla) ?? 99)),
-    [prenda, lista, articulo],
+    [prenda, lista, articulo, tablaDePrecios],
   );
 
   const [cant, setCant] = useState<Record<string, number>>({});
@@ -1046,9 +1060,9 @@ function FichaPrenda({
                   className="mt-2 flex flex-wrap items-center gap-2 text-[11px]"
                   data-testid="sello-precio"
                 >
-                  {articulo ? (
+                  {tablaDePrecios && consultaPrecios.r ? (
                     <span className="text-[var(--tela-texto-2)]">
-                      Precio del ERP · {haceCuanto(articulo.consultado)}
+                      Precio del ERP · {haceCuanto(consultaPrecios.r.al)}
                     </span>
                   ) : (
                     <span className="rounded-full bg-warning px-2.5 py-1 font-semibold text-warning-foreground">
@@ -1057,7 +1071,7 @@ function FichaPrenda({
                   )}
                   <button
                     type="button"
-                    onClick={consultaArticulo.actualizar}
+                    onClick={actualizarPrecios}
                     className="font-semibold text-[var(--tela-tinta)] underline underline-offset-2"
                   >
                     Actualizar precios

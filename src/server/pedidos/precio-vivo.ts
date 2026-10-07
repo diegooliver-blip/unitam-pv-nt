@@ -107,6 +107,34 @@ export function precioDelRenglon(
   return { precio: precioOficialDe(modelo, talla, lista), origenDelPrecio: ORIGEN_COPIA };
 }
 
+/* ── La MISMA tabla en la pantalla (Paso 2) ──────────────────────────────
+ * Paso 2 pide `GET /api/v1/precios?modelo=&lista=<listaErp>` con
+ * `usePreciosDelModelo` —la misma ruta que `precio-vivo.server.ts`— y arma la
+ * tabla con ESTA función, que usa las mismas piezas que el cobro
+ * (`preciosDeFilas` → `precioDelRenglon`). Así el precio que firma el cliente
+ * es el que cobra el servidor; si no, el pedido se rechazaría por «monto
+ * distinto al firmado». `reglas-precio-vivo.ts` lo comprueba. */
+
+/** Lo que trae `datos` de `/precios`: sólo las tallas vigentes cuentan. */
+const DatosDePrecios = z.object({ precios: z.array(FilaDePrecioVivo) }).loose();
+
+/** Tabla de una sola llave a partir de la respuesta de `/precios`.
+ *  `datos === null` (404) = el ERP contestó que no hay renglones: tabla vacía
+ *  (precio 0, igual que el servidor). Respuesta ausente o fuera de forma →
+ *  `null` → copia declarada. */
+export function tablaDeLaRespuesta(
+  modelo: string,
+  lista: string,
+  respuesta: { datos: unknown; al: string; copiaLocal?: boolean } | null | undefined,
+): TablaDePreciosVivos | null {
+  if (!respuesta || respuesta.copiaLocal) return null;
+  const llave = llaveDePrecio(modelo, lista);
+  if (respuesta.datos === null) return new Map([[llave, preciosDeFilas([], respuesta.al)]]);
+  const r = DatosDePrecios.safeParse(respuesta.datos);
+  if (!r.success) return null;
+  return new Map([[llave, preciosDeFilas(r.data.precios, respuesta.al)]]);
+}
+
 /* ── Carga con caché corta ─────────────────────────────────────────────── */
 
 /** Consulta al ERP de un modelo × lista (ID del ERP). `null` o excepción =

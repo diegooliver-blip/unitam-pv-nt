@@ -35,7 +35,6 @@ import {
   motivosDeListasOcultas,
 } from "@/lib/erp/listas-del-cliente";
 import { SUCURSALES_DEL_PILOTO } from "@/lib/erp/hardcodes";
-import { listasDelCliente as EsquemaListasDelCliente } from "@/lib/erp/api-v1/clientes";
 import { listasDelCliente as leerListasDelCliente } from "@/server/erp/clientes";
 
 /* v41 · El piloto solo ofrece sus sucursales (`hardcodes.ts`). */
@@ -227,8 +226,11 @@ export function Paso1Cliente({
   async function cargarListasDelErp(clave: string, preferidaFicha: string | null) {
     try {
       const r = await leerListasDelCliente({ data: { clave } });
-      const v = EsquemaListasDelCliente.safeParse(r?.datos);
-      if (!v.success) return;
+      /* La server fn ya validó con `listasDelCliente` (api-v1/clientes.ts):
+       * `r.datos` llega tipado; `null` = el cliente no existe en el ERP. */
+      const datos = r?.datos;
+      if (!datos) return;
+      const v = { data: datos };
       const habilitadas = [...new Set(v.data.habilitadas.map((l) => listaValida(l)))];
       if (habilitadas.length === 0) return;
       const motivos: Partial<Record<Lista, string>> = {};

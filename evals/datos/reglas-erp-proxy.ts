@@ -2,6 +2,11 @@ import { z } from "zod";
 
 import { crearClienteApi, leerEntornoApiErp, sobre } from "@/server/erp/cliente-api.server";
 import { EntradaBusqueda, EntradaSku } from "@/server/erp/entradas";
+import { readdirSync, readFileSync } from "node:fs";
+
+import { NOMBRES_DE_SERVER_FN } from "@/lib/erp/fuente-del-erp";
+import { SUCURSAL_DE_CONSULTA } from "@/lib/erp/hardcodes";
+import { consultaConSucursal, sucursalDeConsulta } from "@/lib/erp/sucursal-de-consulta";
 import { aErrorTipado, ErrorDePlataforma, mensajeQueViaja } from "@/server/plataforma/errores";
 
 /* La capa de servidor que llama a la API v1 del ERP por el túnel, SIN RED:
@@ -245,6 +250,108 @@ const codigo = (e: unknown) => (e instanceof ErrorDePlataforma ? e.codigo : "otr
     "SKU de 13 alfanumérico pasa",
     EntradaSku.safeParse({ sku13: "CACSPMLB5502C" }).success,
   );
+}
+
+/* 10 · Sucursal por sesión: la pone el servidor, nunca el navegador. */
+{
+  const s = sucursalDeConsulta({ sucursal: " sur " });
+  comprobar(
+    "con sesión: la sucursal de la sesión, normalizada",
+    s.sucursal === "SUR" && s.deSesion,
+  );
+  const logs: Record<string, unknown>[] = [];
+  const sin = consultaConSucursal(null, "buscarClientes", (l) => logs.push(l));
+  comprobar(
+    "sin sesión (AUTH_MODO=registrar): SUCURSAL_DE_CONSULTA y se declara en el log",
+    sin.sucursal === SUCURSAL_DE_CONSULTA &&
+      logs.length === 1 &&
+      logs[0]?.["fn"] === "buscarClientes",
+  );
+  const jwt = consultaConSucursal({ sucursal: null }, "x", (l) => logs.push(l));
+  comprobar(
+    "JWT sin sucursal: también respaldo declarado",
+    jwt.sucursal === SUCURSAL_DE_CONSULTA && logs.length === 2,
+  );
+  consultaConSucursal({ sucursal: "NORTE" }, "x", (l) => logs.push(l));
+  comprobar("con sesión no se registra respaldo", logs.length === 2);
+
+  /* Toda server fn de src/server/erp que llama al ERP manda la sucursal de la
+   * sesión, y ninguna entrada la acepta del navegador. */
+  const dir = "src/server/erp";
+  for (const f of readdirSync(dir).filter((x) => x.endsWith(".ts") && !x.endsWith(".server.ts"))) {
+    const src = readFileSync(`${dir}/${f}`, "utf8");
+    const llamadas = (src.match(/llamarApi\(/g) ?? []).length;
+    const conSucursal = (
+      src.match(/consultaConSucursal\(|suc\(context|sucursalDeConsulta\(/g) ?? []
+    ).length;
+    if (llamadas)
+      comprobar(
+        `${f}: cada llamada al ERP lleva la sucursal de la sesión`,
+        conSucursal >= llamadas,
+        `${conSucursal}/${llamadas}`,
+      );
+    comprobar(
+      `${f}: sin DATOS_PENDIENTES`,
+      !/DATOS_PENDIENTES\b(?!`)/.test(src.replace(/\/\*[\s\S]*?\*\//g, "")),
+    );
+  }
+  comprobar(
+    "ninguna entrada acepta la sucursal (strict)",
+    !EntradaBusqueda.safeParse({ q: "abc", sucursal: "SUR" }).success,
+  );
+  const vistas: Vista[] = [];
+  const llamar = crearClienteApi({
+    fetch: fetchFalso(() => ({ status: 200, cuerpo: BIEN }), vistas),
+    env: ENV,
+    registrar: () => undefined,
+  });
+  await llamar("/clientes", {
+    query: { ...consultaConSucursal({ sucursal: "SUR" }, "x"), q: "uni" },
+    esquema: sobre(z.array(z.object({ clave: z.string() }).loose())),
+    timeoutMs: 200,
+  });
+  comprobar("?sucursal= llega al bridge", vistas[0]?.url.includes("sucursal=SUR") ?? false);
+}
+
+/* 11 · Todo recurso del adaptador tiene su server fn (nada cae a la copia por
+ *      falta de función en modo servidor). */
+{
+  const fuentes = readdirSync("src/server/erp")
+    .filter((x) => x.endsWith(".ts") && !x.endsWith(".server.ts"))
+    .map((f) => readFileSync(`src/server/erp/${f}`, "utf8"))
+    .join("\n");
+  const faltan = Object.entries(NOMBRES_DE_SERVER_FN)
+    .filter(
+      ([, nombres]) =>
+        !nombres.some((n) => new RegExp(`export const ${n} = createServerFn`).test(fuentes)),
+    )
+    .map(([r]) => r);
+  comprobar(
+    "cada recurso de NOMBRES_DE_SERVER_FN tiene server fn",
+    faltan.length === 0,
+    faltan.join(", "),
+  );
+}
+
+/* 12 · POST (flete): cuerpo JSON, sin reintento por red. */
+{
+  const vistas: Vista[] = [];
+  const llamar = crearClienteApi({
+    fetch: fetchFalso(() => "red", vistas),
+    env: ENV,
+    registrar: () => undefined,
+  });
+  let fallo = false;
+  try {
+    await llamar("/flete/autorizar", {
+      cuerpo: { sucursal: "NORTE", contrasena: "x" },
+      esquema: sobre(z.object({ autorizado: z.boolean() })),
+      timeoutMs: 200,
+    });
+  } catch {
+    fallo = true;
+  }
+  comprobar("POST con fallo de red: un solo intento", fallo && vistas.length === 1);
 }
 
 console.log(fallas ? `\n${fallas} FALLA(S)` : "\nTodo en orden.");

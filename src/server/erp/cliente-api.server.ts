@@ -115,6 +115,9 @@ export type OpcionesDeLlamada<S extends z.ZodType> = {
   timeoutMs: number;
   /** El 404 es una respuesta válida («no existe») y se devuelve `null`. */
   nullSi404?: boolean;
+  /** Sólo `POST /flete/autorizar` lleva cuerpo (JSON). Un POST no se
+   *  reintenta: no es idempotente a ojos del bridge (bitácora, límite). */
+  cuerpo?: Record<string, unknown>;
 };
 
 export type DependenciasDelCliente = {
@@ -152,6 +155,8 @@ export function crearClienteApi(dep: Partial<DependenciasDelCliente> = {}) {
       authorization: `Bearer ${entorno.key}`,
       accept: "application/json",
     };
+    const esPost = op.cuerpo !== undefined;
+    if (esPost) cabeceras["content-type"] = "application/json";
     if (entorno.accesoId && entorno.accesoSecreto) {
       cabeceras["cf-access-client-id"] = entorno.accesoId;
       cabeceras["cf-access-client-secret"] = entorno.accesoSecreto;
@@ -165,16 +170,17 @@ export function crearClienteApi(dep: Partial<DependenciasDelCliente> = {}) {
     let fallo: "red" | "tiempo" | null = null;
 
     /* Un solo reintento, y sólo por fallo de RED (conexión rechazada,
-     * reinicio del túnel). Todo es GET idempotente. Un tiempo agotado NO se
+     * reinicio del túnel), y sólo en GET (idempotente). Un tiempo agotado NO se
      * reintenta: duplicaría la espera de la colaboradora. */
-    while (intentos < 2) {
+    while (intentos < (esPost ? 1 : 2)) {
       intentos += 1;
       const control = new AbortController();
       const reloj = setTimeout(() => control.abort(), op.timeoutMs);
       try {
         respuesta = await f(destino, {
-          method: "GET",
+          method: esPost ? "POST" : "GET",
           headers: cabeceras,
+          ...(esPost ? { body: JSON.stringify(op.cuerpo) } : {}),
           signal: control.signal,
           redirect: "error",
         });
