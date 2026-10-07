@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { abrirTalla, clienteNuevo } from "./entrar";
+import { abrirTalla, alTamanoEnLaPrenda, clienteNuevo } from "./entrar";
 
 /* v40 · LA DIGITALIZACIÓN SE AVISA MIENTRAS SE ARMA, NO EN EL CIERRE.
  *
@@ -49,9 +49,10 @@ test("cambiar la técnica de un logotipo avisa la digitalización y revertirla l
   const pestana = page.getByRole("button", { name: "Editar Pecho izquierdo" });
   await expect(pestana.getByTestId("clave-de-logo")).toHaveText(clave);
 
-  /* Abrir el paso del tamaño si quedó plegado, y luego «Más opciones». */
+  /* Estudio en sub-pasos (af102ae): «Más opciones» vive en «Tamaño en la
+   * prenda», al que se llega con «Siguiente». */
   const mas = page.getByText("Más opciones · tamaño, técnica y nota");
-  if (!(await mas.isVisible())) await page.getByTestId("paso-4").click();
+  if (!(await mas.isVisible())) await alTamanoEnLaPrenda(page);
   await mas.click();
 
   const tecnicas = page.locator(".estudio-mas__cuerpo");
