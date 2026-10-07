@@ -26,7 +26,15 @@
 
 import ImageTracer, { type ColorRgba, type SegmentoTrazado } from "imagetracerjs";
 import { paletaColorThief, COLOR_COUNT_DEL_ERP, QUALITY_DEL_ERP } from "@/lib/colorthief";
-import { agruparTonos, DELTA_E_MISMO_HILO, fundirMezclas } from "@/lib/hilos-mapa";
+import {
+  aLab,
+  agruparTonos,
+  DELTA_E_MISMO_HILO,
+  DELTA_E_OTRO_COLOR,
+  DELTA_E_OTRO_HILO_DEL_LOGO,
+  deltaE2000Lab,
+  fundirMezclas,
+} from "@/lib/hilos-mapa";
 import { distanciaRgb, type Rgb } from "@/lib/logo-compilador";
 import { mascaraDe } from "@/lib/logo-trazo";
 import type { Mascara } from "@/lib/mascara";
@@ -292,6 +300,106 @@ function afinarAlNucleo(
   return { colores, nucleo, asignados, idx };
 }
 
+/** I6 · DOS COLORES QUE EL OJO NO SEPARA SON UN HILO (lógica v19). Tras las
+ *  reglas RGB de `elegirK`, los colores que quedan se agrupan por enlace
+ *  COMPLETO a ΔE00 ≤ este umbral (el mismo `agruparEnClusters` del mapa de
+ *  hilos, con la métrica del mapa y no la euclidiana RGB). 10 es
+ *  `DELTA_E_OTRO_COLOR` de `hilos-mapa.ts`: debajo de eso el producto ya dice
+ *  «es el mismo color». No se sube a 20 (el de los hilos): en el vector fundir
+ *  dos colores borra la frontera entre dos regiones, y un azul marino sobre
+ *  negro dejaría de verse. Calibración (86 casos): exacto 69 → 72, de más
+ *  10 → 6, de menos 7 → 8. */
+export const DELTA_E00_MISMO_COLOR_DEL_VECTOR = DELTA_E_OTRO_COLOR;
+
+/** I6 · UN COLOR SIN CUERPO NO ES UN HILO. Peso de un color = sus píxeles de
+ *  núcleo (los ocho vecinos del mismo color: sin la orilla ni el antialias)
+ *  sobre el núcleo de todos. Por debajo de esta parte, y si además su núcleo
+ *  es menos de la mitad de lo que se le asignó (es casi todo orilla), se
+ *  funde en el color vivo más cercano por ΔE00. Una raya fina pero nítida
+ *  (núcleo ≥ la mitad de lo suyo, o asignado ≥ `GANANCIA_MINIMA_DEL_CODO`)
+ *  no se toca, ni un color sin pariente a ΔE00 ≤ 20. En calibración no movió
+ *  ningún caso (es red de seguridad); sin el requisito de pariente borraba
+ *  una raya fina de otro color y rompía `reglas-vector-basico`. */
+export const PESO_MINIMO_DEL_NUCLEO = 0.02;
+
+function reduccionPerceptual(
+  vivos: readonly number[],
+  afinado: { colores: Rgb[]; nucleo: number[]; asignados: number[] },
+  fuera: Set<number>,
+  descartar: (i: number, motivo: DescarteDeColor["motivo"]) => void,
+  deltaE00: number,
+  pesoMinimo: number,
+): void {
+  let quedan = [...vivos];
+  if (quedan.length < 2) return;
+  if (deltaE00 > 0) {
+    /* Enlace COMPLETO, como `agruparEnClusters`, pero sobre índices: el
+     * dominante de cada grupo es el de más núcleo y los demás salen como
+     * «repetido». */
+    const labs = quedan.map((i) => aLab(afinado.colores[i]!));
+    let grupos = quedan.map((_, k) => [k]);
+    const lejania = (a: number[], b: number[]) => {
+      let m = 0;
+      for (const x of a) for (const y of b) m = Math.max(m, deltaE2000Lab(labs[x]!, labs[y]!));
+      return m;
+    };
+    for (;;) {
+      let mejor = Infinity;
+      let a = -1;
+      let b = -1;
+      for (let x = 0; x < grupos.length; x += 1)
+        for (let y = x + 1; y < grupos.length; y += 1) {
+          const d = lejania(grupos[x]!, grupos[y]!);
+          if (d < mejor) [mejor, a, b] = [d, x, y];
+        }
+      if (a < 0 || mejor > deltaE00) break;
+      grupos[a] = [...grupos[a]!, ...grupos[b]!];
+      grupos = grupos.filter((_, k) => k !== b);
+    }
+    for (const g of grupos) {
+      if (g.length < 2) continue;
+      const idx = g.map((k) => quedan[k]!);
+      const dominante = idx.reduce((x, y) =>
+        afinado.nucleo[y]! > afinado.nucleo[x]! ||
+        (afinado.nucleo[y]! === afinado.nucleo[x]! && afinado.asignados[y]! > afinado.asignados[x]!)
+          ? y
+          : x,
+      );
+      for (const i of idx)
+        if (i !== dominante) {
+          fuera.add(i);
+          descartar(i, "repetido");
+        }
+    }
+    quedan = quedan.filter((i) => !fuera.has(i));
+  }
+  if (pesoMinimo > 0 && quedan.length >= 2) {
+    const totalNucleo = quedan.reduce((s, i) => s + afinado.nucleo[i]!, 0) || 1;
+    const totalAsignado = quedan.reduce((s, i) => s + afinado.asignados[i]!, 0) || 1;
+    const porPeso = [...quedan].sort((a, b) => afinado.nucleo[a]! - afinado.nucleo[b]!);
+    for (const i of porPeso) {
+      if (quedan.length - [...quedan].filter((j) => fuera.has(j)).length < 2) break;
+      const peso = afinado.nucleo[i]! / totalNucleo;
+      const casiTodoOrilla = afinado.nucleo[i]! < 0.5 * afinado.asignados[i]!;
+      const chico = afinado.asignados[i]! / totalAsignado < GANANCIA_MINIMA_DEL_CODO;
+      if (peso >= pesoMinimo || !casiTodoOrilla || !chico) continue;
+      /* Sólo si tiene pariente: un color vivo a ΔE00 ≤ 20 (el umbral de «otro
+       * hilo» del logotipo). Una raya fina de OTRO color es forma del cliente
+       * y se queda (`reglas-vector-basico`: el trazo delgado no se borra). */
+      const pariente = quedan.some(
+        (j) =>
+          j !== i &&
+          !fuera.has(j) &&
+          deltaE2000Lab(aLab(afinado.colores[i]!), aLab(afinado.colores[j]!)) <=
+            DELTA_E_OTRO_HILO_DEL_LOGO,
+      );
+      if (!pariente) continue;
+      fuera.add(i);
+      descartar(i, "poco");
+    }
+  }
+}
+
 /** Cuántos colores tiene de verdad este logotipo, y cuáles.
  *
  * LOS CANDIDATOS Y SU ORDEN SALEN DEL MOTOR DEL ERP. Lo que se decide aquí:
@@ -315,7 +423,13 @@ export function elegirK(
   datos: Uint8ClampedArray | readonly number[],
   ancho: number,
   alto: number,
-  opciones: { mascara?: Mascara; fondoReal?: Rgb | null } = {},
+  opciones: {
+    mascara?: Mascara;
+    fondoReal?: Rgb | null;
+    /** Sólo para medir (laboratorio I6): umbrales de `reduccionPerceptual`
+     *  distintos de los con nombre. `deltaE00: 0` la apaga. */
+    reduccion?: { deltaE00?: number; pesoMinimo?: number };
+  } = {},
 ): EleccionDeK {
   /* LA MÁSCARA, A SABIENDAS. El ERP le pasa a ColorThief el bitmap COMPLETO
    * (`AccionesLogotipos.cs:3481-3484`): el fondo compite como hilo. Cuando la
@@ -511,9 +625,23 @@ export function elegirK(
     );
     if (!tienePadre) continue;
     fuera.add(c);
-    descartes.push({ color: afinado.colores[c]!, aporte: aporte[elegidos[c]!]!, motivo: "repetido" });
+    descartes.push({
+      color: afinado.colores[c]!,
+      aporte: aporte[elegidos[c]!]!,
+      motivo: "repetido",
+    });
   }
 
+  /* 4 · Reducción perceptual (lógica v19, I6). */
+  reduccionPerceptual(
+    vivos.filter((i) => !fuera.has(i)),
+    afinado,
+    fuera,
+    (i, motivo) =>
+      descartes.push({ color: afinado.colores[i]!, aporte: aporte[elegidos[i]!]!, motivo }),
+    opciones.reduccion?.deltaE00 ?? DELTA_E00_MISMO_COLOR_DEL_VECTOR,
+    opciones.reduccion?.pesoMinimo ?? PESO_MINIMO_DEL_NUCLEO,
+  );
   const paleta = vivos.filter((i) => !fuera.has(i)).map((i) => afinado.colores[i]!);
   const mezclas = descartes.filter((d) => d.motivo === "mezcla").length;
   const motivo =

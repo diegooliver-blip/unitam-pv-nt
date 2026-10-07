@@ -1,6 +1,8 @@
 # Lógica de tratamiento de fotos — de la foto al logotipo listo para bordar
 
-**Versión:** v18 · **Fecha:** 2026-10-05
+**Versión:** v19 · **Fecha:** 2026-10-06
+
+> **Qué cambió en v19** («reducción perceptual de colores», I6): reducción perceptual de colores del vector (I6). Al final de `trazar.ts:elegirK`, `reduccionPerceptual`: (1) los colores que quedan se agrupan por enlace completo a ΔE00 ≤ DELTA_E00_MISMO_COLOR_DEL_VECTOR = 10 (= DELTA_E_OTRO_COLOR; no el 20 de los hilos: en el vector fundir borra una frontera) y gana el de más núcleo; (2) un color sin cuerpo —núcleo < PESO_MINIMO_DEL_NUCLEO = 0.02 del núcleo total, núcleo < la mitad de lo asignado asignado < 3 % y con un pariente a ΔE00 ≤ 20; una raya fina de otro color se queda— se va como «poco». Calibración (86 casos con vector, entrada real del pipeline capturada; reproduce v17 exacto): nColores exacto 69 → 72, a un hilo 85 → 86, de más 10 → 6, de menos 7 → 8 (baja-128-pan-anillo 4 → 3); el peso mínimo no movió ningún caso, lo que mueve es la fusión ΔE00. Juez: `evals/datos/reglas-vector-reduccion-de-colores.ts`. 
 
 > **Qué cambió en v18** («luz pareja y limpieza sobre la caja de la tinta»): en `pipeline-logotipo.ts`, `normalizarLuz` mide la luminancia p1/p99 de lo opaco y, sólo si la foto viene subexpuesta (p99 < `ALTO_DE_UNA_FOTO_OSCURA` = 150) o lavada (p1 ≥ `BAJO_DE_UNA_FOTO_LAVADA` = 100, rango < `RANGO_DE_UNA_FOTO_LAVADA` = 120 y croma p99 < `CROMA_DE_UNA_FOTO_LAVADA` = 80), estira [p1, p99] → [0, 255] con la misma recta en los tres canales (rango < `RANGO_MINIMO_PARA_ESTIRAR` = 12 no se toca; no se toca con alfa, sin logotipo ubicado ni con un logotipo de menos de `LADO_MINIMO_DEL_LOGO_PX` = 90 px en la foto). Si la caja de la tinta con aire (`AIRE_ANTES_DE_LIMPIAR` = 0.1 del lado mayor, piso 16 px) cubre ≤ `PARTE_PARA_RECORTAR_ANTES` = 0.5 de la foto y ésta mide ≥ `AREA_MINIMA_PARA_RECORTAR_ANTES` = 3 MP, halo, raya, empaque y reflejo corren sobre esa caja. Juez: `evals/datos/reglas-vector-estres-pipeline.ts` (14 entradas sintéticas: foto oscura recupera el círculo del logo, proporción 2.77 → 2.49 contra 2.50; logo en esquina de 4000 px 44 s → 6 s; 6400 px 47 s → 23 s; ruido y un solo color siguen diciendo «volver a tomar»). Banco (330, juez vs v17): todo igual o mejor (nColores 39.4 = 39.4 %, p95 10.1 → 10.0 s); excepción declarada: ofrecidoNoFiel 106 → 107. Bitácora 2026-10-05 (v18-robustez).
 >
@@ -344,6 +346,7 @@ El polígono de puntos que el ERP guarda (`01-marcado-de-puntos.md`: un `<Partid
   (blanco/gris); aclarado si p98 < `P98_PARA_ACLARAR` = 70. **No** usa CLAHE (partiría una tinta
   en dos capas).
 - **Constantes:** `ILUMINACION_PAREJA` = 1.12 · `P98_PARA_ACLARAR` = 70 · `P98_SIN_SENAL` = 18.
+- **v19 · `trazar.ts:elegirK` → `reduccionPerceptual`:** los colores del vector que el ojo no separa (ΔE00 ≤ 10, enlace completo) son uno; un color casi todo orilla y sin núcleo (< 2 %) se va. Lo que se funde o se va queda en `descartes`.
 - **v18 · `pipeline-logotipo.ts:normalizarLuz`:** antes de quitar el fondo, una foto subexpuesta o lavada (sin color fuerte) se estira p1–p99 → 0–255, misma recta en los tres canales; un logotipo pastel no se toca.
 - **Mostrador:** «Se quitó la dominante de color de la luz, tomando el soporte como blanco o gris.»
   / «Se aclaró la foto (×k, igual en los tres canales)…» / «Se emparejó la luz del soporte…»
