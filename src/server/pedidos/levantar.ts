@@ -29,17 +29,23 @@ type ContextoLeido = {
 export const levantarPedido = createServerFn({ method: "POST" })
   .inputValidator(validarCon(SolicitudLevantarPedido))
   .handler(async ({ data, context }): Promise<RespuestaLevantarPedido> => {
-    const [{ abrirRepositorios }, { levantarCon }, tiempos] = await Promise.all([
+    const [{ abrirRepositorios }, { levantarCon }, tiempos, vivo, adaptador] = await Promise.all([
       import("./repositorio"),
       import("./servicio"),
       import("./tiempos"),
+      import("./precio-vivo"),
+      import("./precio-vivo.server"),
     ]);
     const ctx = (context ?? {}) as ContextoLeido;
     const repos = await abrirRepositorios();
+    /* EL PRECIO VIVO DEL ERP (IV00108), leído aquí y nunca del navegador.
+     * Si el ERP no contesta, la copia del 2026-09-10 entra DECLARADA. */
+    const precios = await vivo.cargarPreciosVivos(data.partidas, adaptador.consultarPreciosDelErp);
     const r = await levantarCon(data, repos, {
       requestId: ctx.requestId ?? null,
       usuarioId: ctx.usuario?.id ?? null,
       ahora: new Date(),
+      precios,
     });
     /* REGISTRO DE TIEMPO, SIEMPRE que se levanta (Diego, 2026-10-06). Un
      * reintento idempotente no es otro pedido: no se registra dos veces. El

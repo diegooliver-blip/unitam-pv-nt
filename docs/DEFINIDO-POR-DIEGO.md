@@ -281,3 +281,12 @@ Formato: fecha · qué quedó definido · dónde vive (commit de referencia).
   (`src/lib/erp/reglas-hilos.ts`: tope 12, sin repetir, mínimo 1 salvo tipos 8 y 3, NON
   WOVEN, DRY). Los hilos ya no se extraen ni se editan en ninguna otra pantalla; la ficha y
   el resumen sólo muestran la paleta final. El alta al NT sale del mismo mapa de hilos.
+- 2026-10-07 · **Listas por cliente y precio vivo del SQL** (orden de Diego: «todas las listas
+  de precios realmente mostradas… extrae todo del SQL»). El paso 1 muestra como chips SÓLO las
+  listas que el SQL habilita a ese cliente (`GET /clientes/:clave/listas`: 2, 3, 4 o 5), con la
+  preferida marcada, y plegadas «Otras listas» con el motivo de cada una. El servidor cobra con
+  el precio VIVO de IV00108 (`/api/v1/precios`, caché 60 s, `src/server/pedidos/precio-vivo.ts`);
+  la copia del 2026-09-10 sólo entra si el ERP no contesta, marcada `origenDelPrecio: "copia
+  2026-09-10"` y con aviso en el cierre. «No se vende en esa lista» sólo si el ERP lo dice. En
+  el paso 2, una línea discreta «Precio del ERP · hace N min» + «Actualizar precios»; sin ERP,
+  «Precio de la copia del 10-sep» en ámbar. Sigue sin conteos ni tabla en las tallas.

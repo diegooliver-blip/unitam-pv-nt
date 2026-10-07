@@ -30,6 +30,7 @@ import "./prendas-tela.css";
 import { ComprasAnteriores } from "./ComprasAnteriores";
 import {
   useAgotadosDelErp,
+  haceCuanto,
   useArticuloDelErpActualizable,
   useProductosDelErp,
 } from "@/lib/erp/bridge-cliente";
@@ -543,7 +544,10 @@ function FichaPrenda({
           return {
             sku: `${prenda.sku}-${talla}`,
             talla,
-            precio: precioPrenda(prenda.sku, talla, lista) ?? 0,
+            /* v44 · El precio VIVO del ERP (IV00108) si el ERP trajo la talla:
+             * el mismo que cobra el servidor (`precio-vivo.ts`). Sin ERP, la
+             * copia del 10-sep, y el sello lo dice. */
+            precio: t ? (t.precios[lista] ?? 0) : (precioPrenda(prenda.sku, talla, lista) ?? 0),
             estado,
             habilitada: captura ? captura.habilitada : true,
             leyenda: captura ? captura.leyenda : LEYENDA_TALLA[estado],
@@ -1034,6 +1038,32 @@ function FichaPrenda({
 
               {/* Sin tabla de existencias ni precio del ERP (Diego 2026-10-06):
                * la existencia se traduce en avisos por talla (R12). */}
+
+              {/* v44 · De dónde sale el precio: discreto si es del ERP, ámbar si
+               * es la copia. Sin conteos ni tablas (bloqueado 2026-10-06). */}
+              {prenda.cotizable && (
+                <div
+                  className="mt-2 flex flex-wrap items-center gap-2 text-[11px]"
+                  data-testid="sello-precio"
+                >
+                  {articulo ? (
+                    <span className="text-[var(--tela-texto-2)]">
+                      Precio del ERP · {haceCuanto(articulo.consultado)}
+                    </span>
+                  ) : (
+                    <span className="rounded-full bg-warning px-2.5 py-1 font-semibold text-warning-foreground">
+                      Precio de la copia del 10-sep
+                    </span>
+                  )}
+                  <button
+                    type="button"
+                    onClick={consultaArticulo.actualizar}
+                    className="font-semibold text-[var(--tela-tinta)] underline underline-offset-2"
+                  >
+                    Actualizar precios
+                  </button>
+                </div>
+              )}
 
               {/* Placeholder honesto como CHIP (antes, caja punteada plegable):
                * el porqué completo vive en su tooltip. */}

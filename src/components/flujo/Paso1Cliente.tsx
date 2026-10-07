@@ -19,7 +19,7 @@ import {
 import { Escena, Espera, Pregunta } from "@/components/tela";
 import { SUCURSALES } from "@/lib/datos-reales";
 import { tasaIvaDeSucursal } from "@/lib/erp/sucursales-del-erp";
-import { LISTAS } from "@/lib/precios";
+import { LISTAS, listaValida, type Lista } from "@/lib/precios";
 import { usePedido } from "@/lib/pedido-erp";
 import { correoValido, formatoTelefono, soloDigitos, telefonoCompleto } from "@/lib/sat";
 import { buscarClientesDelERP, type FilaCliente } from "@/server/clientes/directorio";
@@ -35,6 +35,8 @@ import {
   motivosDeListasOcultas,
 } from "@/lib/erp/listas-del-cliente";
 import { SUCURSALES_DEL_PILOTO } from "@/lib/erp/hardcodes";
+import { listasDelCliente as EsquemaListasDelCliente } from "@/lib/erp/api-v1/clientes";
+import { listasDelCliente as leerListasDelCliente } from "@/server/erp/clientes";
 
 /* v41 · El piloto solo ofrece sus sucursales (`hardcodes.ts`). */
 const SUCURSALES_OFRECIDAS = SUCURSALES.filter((s) => SUCURSALES_DEL_PILOTO.includes(s.clave));
@@ -126,10 +128,22 @@ export function Paso1Cliente({
   const listo = e.cliente.trim().length > 1;
   /* v43 · Solo las listas habilitadas; sin ficha del ERP, las de prioridad 0. */
   const listasOfrecidas = listasDelEncabezado(e);
+  /* v44 · Las listas del cliente, del SQL (`GET /clientes/:clave/listas`:
+   * spu_ListaPrecio_Lkp ∩ CUSTPRIORITY+fncClasifCli ∩ candados del guardado).
+   * Mientras no llegan, o si el ERP no contesta, la regla local de v43. */
+  const [listasErp, setListasErp] = useState<{
+    clave: string;
+    preferida: Lista | null;
+    motivos: Partial<Record<Lista, string>>;
+  } | null>(null);
+  const deErp = listasErp && listasErp.clave === e.clienteClave ? listasErp : null;
   const listasOcultas = motivosDeListasOcultas({
     prioridad: e.prioridad ?? null,
     sucursal: e.sucursal,
-  }).filter((x) => !listasOfrecidas.includes(x.lista));
+  })
+    .filter((x) => !listasOfrecidas.includes(x.lista))
+    .map((x) => ({ ...x, motivo: deErp?.motivos[x.lista] ?? x.motivo }));
+  const preferida = deErp?.preferida ?? null;
   const suc = SUCURSALES.find((s) => s.clave === e.sucursal);
   const iva = tasaIvaDeSucursal(e.sucursal).tasa;
 
@@ -207,6 +221,30 @@ export function Paso1Cliente({
     };
   }, [e.cliente, reconocido]);
 
+  /* v44 · Las listas que el SQL le habilita a ESTE cliente (2, 3, 4 o 5),
+   * su preferida y el porqué de cada una que no. Si el ERP no contesta, se
+   * queda la regla local ya aplicada: nada se inventa. */
+  async function cargarListasDelErp(clave: string, preferidaFicha: string | null) {
+    try {
+      const r = await leerListasDelCliente({ data: { clave } });
+      const v = EsquemaListasDelCliente.safeParse(r?.datos);
+      if (!v.success) return;
+      const habilitadas = [...new Set(v.data.habilitadas.map((l) => listaValida(l)))];
+      if (habilitadas.length === 0) return;
+      const motivos: Partial<Record<Lista, string>> = {};
+      for (const [l, m] of Object.entries(v.data.motivos)) motivos[listaValida(l)] = m;
+      const pref = listaValida(v.data.preferida || preferidaFicha);
+      setListasErp({ clave, preferida: habilitadas.includes(pref) ? pref : null, motivos });
+      setEncabezado({
+        listasHabilitadas: habilitadas,
+        prioridad: v.data.prioridad,
+        lista: listaInicialDelCliente(v.data.preferida || preferidaFicha, habilitadas),
+      });
+    } catch {
+      /* ERP sin respuesta: se conserva la regla local. */
+    }
+  }
+
   /* v41 · Cliente del ERP: sus listas habilitadas (candado de
    * `spu_Pedidos_Ins_Upd`) y su lista preferida si está entre ellas. */
   function elegirDelErp(c: ClienteDelErp) {
@@ -228,6 +266,7 @@ export function Paso1Cliente({
     setAbierto(false);
     setSugerencias([]);
     setSub("datos");
+    void cargarListasDelErp(c.clave, c.listaPreferida);
     /* v42 · La ficha del `_Sel` (+ su fila del `_Lkp`) trae la prioridad
      * exacta, régimen, uso CFDI y contacto: recalcula listas y prellena. Si
      * la colaboradora ya eligió otro cliente cuando llega, se descarta. */
@@ -762,38 +801,41 @@ export function Paso1Cliente({
                         <span className="mb-1 block text-xs font-semibold text-[var(--tela-texto-2)]">
                           Lista de precios
                         </span>
-                        {/* v41 · Solo las listas que el ERP le permite a este
-                         * cliente; con una sola ya está aplicada y no se pregunta. */}
-                        {listasOfrecidas.length === 1 ? (
-                          <p className="text-sm text-[var(--tela-tinta)]">
-                            {listasOfrecidas[0]} · la única que el ERP le permite a este cliente
-                          </p>
-                        ) : (
-                          <div className="flex flex-wrap gap-1.5">
-                            {listasOfrecidas.map((l) => (
-                              <button
-                                key={l}
-                                type="button"
-                                onClick={() => setEncabezado({ lista: l })}
-                                aria-pressed={e.lista === l}
-                                className="tela-chip text-sm"
-                              >
-                                {l}
-                              </button>
-                            ))}
-                          </div>
-                        )}
+                        {/* v44 · Las listas de ESTE cliente, del SQL, como chips;
+                         * la preferida marcada. Con una sola ya está aplicada. */}
+                        <div className="flex flex-wrap gap-1.5" data-testid="listas-del-cliente">
+                          {listasOfrecidas.map((l) => (
+                            <button
+                              key={l}
+                              type="button"
+                              onClick={() => setEncabezado({ lista: l })}
+                              aria-pressed={e.lista === l}
+                              disabled={listasOfrecidas.length === 1}
+                              className="tela-chip text-sm"
+                            >
+                              {l}
+                              {preferida === l && (
+                                <span className="ml-1.5 text-[11px] font-semibold text-[var(--tela-texto-2)]">
+                                  · preferida
+                                </span>
+                              )}
+                            </button>
+                          ))}
+                        </div>
+                        <p className="mt-1 text-xs text-[var(--tela-texto-2)]">
+                          {listasOfrecidas.length === 1
+                            ? "La única que el ERP le permite a este cliente."
+                            : `${listasOfrecidas.length} listas habilitadas para este cliente${deErp ? " · del ERP" : ""}.`}
+                        </p>
                         {listasOcultas.length > 0 && (
                           <details className="mt-1.5 text-xs text-[var(--tela-texto-2)]">
                             <summary className="cursor-pointer">
-                              {listasOcultas.length === 1
-                                ? `${listasOcultas[0]?.lista} no aparece`
-                                : `${listasOcultas.length} listas no aparecen`}
+                              Otras listas ({listasOcultas.length})
                             </summary>
                             <ul className="mt-1 space-y-0.5" data-testid="listas-ocultas">
                               {listasOcultas.map((x) => (
                                 <li key={x.lista}>
-                                  {x.lista} · {x.motivo}
+                                  <span className="font-semibold">{x.lista}</span> · {x.motivo}
                                 </li>
                               ))}
                             </ul>
