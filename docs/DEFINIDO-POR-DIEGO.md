@@ -211,3 +211,20 @@ Formato: fecha · qué quedó definido · dónde vive (commit de referencia).
   fuera del catálogo, sin precio) queda como aviso por renglón. **Nunca `generado`**: el
   cliente vuelve a generar y a firmar (6 toques intocables). Los servicios (digitalización,
   flete) no se copian: el pedido de hoy los vuelve a calcular.
+- 2026-10-06 · **Fix (Diego: «Se agregaron 0 prendas … CACSML0A2273C ya no está en el
+  catálogo (descontinuado)»)**. Estar fuera de las 512 de la plataforma NO es estar
+  descontinuado: CACSPMLB5502C (N-106904) está vigente en el ERP. Ahora el modelo fuera del
+  catálogo se consulta en el ERP (`/erp/articulo`, fresco) y se aplica la regla del NT por
+  talla (`topeDelNt`): **vigente** entra con la descripción del pedido viejo («no está en el
+  catálogo de la plataforma; se tomó del ERP»); **descontinuada** sólo hasta tienda + almacén
+  + traspasos (`UscSelectorProducto.cs:379-392`, `TallaPropertyDescriptor.cs:88`) — con 0
+  «descontinuado en el ERP y sin existencia: el ERP no permite venderlo»
+  (`ProductosPedido.cs:177`), parcial «se agregaron N de M por existencia»; ERP sin respuesta
+  → no entra y se dice. El aviso se separa en «Para revisar» (entró) y «No se pudo copiar».
+- 2026-10-06 · **Precio de servidor de esos artículos** (decisión): el servidor no alcanza el
+  bridge, así que se cobra lo que ya calcula `calcular.ts` — `precioOficialDe`, la Lista
+  OFICIAL por SKU de 13 **o su prefijo de 10** (CACSPMLB55 está en la Lista OFICIAL: talla 36
+  MENUDEO $531.90, igual que el ERP). La tablet copia ESE precio, no el del ERP; si difieren,
+  aviso. Si la Lista OFICIAL no cotiza el modelo, el renglón entra en $0 con «precio del ERP
+  pendiente de confirmar» y el cierre lo frena («Así saldría regalado»). Nunca un monto del
+  cliente. Prueba real: `npx tsx scripts/probar-comprar-otra-vez.ts`.

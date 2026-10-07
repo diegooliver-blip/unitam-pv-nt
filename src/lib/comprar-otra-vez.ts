@@ -3,8 +3,16 @@ import { PRENDAS, precioPrenda, type Prenda } from "@/lib/catalogo-oficial";
 import { FILAS } from "@/lib/variantes-matriz";
 import { posicionDeClave } from "@/lib/mapa-de-posiciones";
 import { TEXTO_INICIAL, type TamanoBordado } from "@/lib/bordado";
-import { listaValida } from "@/lib/precios";
-import type { PartidaDelPedidoErp, PedidoDelErp } from "@/lib/erp/contrato-bridge";
+import { formatoMXN, listaValida, type Lista } from "@/lib/precios";
+import { precioOficialDe } from "@/lib/precio-de-partida";
+import { mangaDeDescripcion } from "@/lib/erp/catalogo-vivo";
+import { topeDelNt } from "@/lib/erp/estado-de-talla";
+import type {
+  ArticuloDelErp,
+  PartidaDelPedidoErp,
+  PedidoDelErp,
+  TallaDelErp,
+} from "@/lib/erp/contrato-bridge";
 
 /* COMPRAR OTRA VEZ (Diego, 2026-10-06) · un pedido viejo del ERP → partidas
  * del carrito de hoy. Lógica pura: sin React, sin red.
@@ -23,9 +31,29 @@ import type { PartidaDelPedidoErp, PedidoDelErp } from "@/lib/erp/contrato-bridg
  *  - NUNCA `generado: true`: los 6 toques intocables. El cliente vuelve a
  *    generar y a firmar.
  *  - Lo que no se puede copiar no se inventa: queda como aviso por renglón.
+ *
+ * MODELO FUERA DEL CATÁLOGO DE LA PLATAFORMA (fix 2026-10-06). Antes todo
+ * modelo fuera de las 512 se rechazaba como «descontinuado», y era falso:
+ * CACSPMLB5502C (N-106904) está VIGENTE en el ERP. Ahora se consulta el
+ * artículo en el ERP (`/erp/articulo`, `articulos` abajo) y se aplica la
+ * regla del NT por talla (`topeDelNt`, estado-de-talla.ts):
+ *  - vigente → entra, con la descripción del pedido viejo.
+ *  - descontinuada (ITEMTYPE 2) → sólo hasta tienda + almacén + traspasos
+ *    (UscSelectorProducto.cs:379-392, TallaPropertyDescriptor.cs:88); con 0
+ *    no entra (ProductosPedido.cs:177) y se dice exactamente eso.
+ *  - el ERP no contestó → no entra: no se afirma nada que no se verificó.
+ * PRECIO: el que va a cobrar el SERVIDOR (`precioOficialDe`: Lista OFICIAL
+ * por SKU de 13 o su prefijo de 10, el mismo que usa `calcular.ts`). El
+ * servidor no alcanza el bridge (vive en la PC de la tienda) y los montos
+ * nunca vienen del cliente, así que el precio del ERP NO se cobra: sólo se
+ * compara y, si difiere, se avisa. Si la Lista OFICIAL no lo cotiza, el
+ * renglón entra en $0 y el cierre lo frena («Así saldría regalado»,
+ * cierre.ts) con el aviso de por qué: precio del ERP pendiente de que el
+ * servidor lo tenga.
  */
 
-export type AvisoDeCopia = { renglon: string; motivo: string };
+/** `info` = se copió, pero hay algo que revisar; `fuera` (u omitido) = no se copió. */
+export type AvisoDeCopia = { renglon: string; motivo: string; nivel?: "info" | "fuera" };
 export type PartidaNueva = Omit<Partida, "id" | "grupo" | "express">;
 export type ResultadoDeCopia = { partidas: PartidaNueva[]; avisos: AvisoDeCopia[] };
 
@@ -54,6 +82,89 @@ const esPrenda = (clase: string) => /^PT_/.test(clase) && clase !== "PT_CONCEPT"
 function prendaDe(modelo: string): Prenda | undefined {
   const m = modelo.trim().toUpperCase();
   return PRENDAS.find((p) => p.sku.trim().toUpperCase() === m);
+}
+
+/** Modelos de prenda del pedido que no están en el catálogo de la plataforma:
+ *  los que hay que consultar en el ERP antes de copiar. */
+export function modelosFueraDelCatalogo(pedido: PedidoDelErp): string[] {
+  const out = new Set<string>();
+  for (const p of pedido.partidas) {
+    if (!esPrenda(p.clase)) continue;
+    const modelo = p.clave.slice(0, 13).toUpperCase();
+    if (!prendaDe(modelo)) out.add(modelo);
+  }
+  return [...out];
+}
+
+type Resolucion =
+  | { ok: true; cantidad: number; precio: number; avisos: string[]; descripcion: string }
+  | { ok: false; motivo: string };
+
+/** Un renglón de un modelo que sólo existe en el ERP. Puro. */
+export function renglonDelErp(
+  modelo: string,
+  talla: string,
+  cantidadPedida: number,
+  descripcionVieja: string,
+  articulo: ArticuloDelErp | null | undefined,
+  lista: Lista,
+): Resolucion {
+  if (!articulo)
+    return {
+      ok: false,
+      motivo: `el modelo ${modelo} no está en el catálogo de la plataforma y el ERP no respondió: no se pudo verificar`,
+    };
+  const t: TallaDelErp | undefined = articulo.tallas.find(
+    (x) => x.talla.trim().toUpperCase() === talla,
+  );
+  if (!t) return { ok: false, motivo: `la talla ${talla} no existe en el ERP para ${modelo}` };
+  const descontinuada = t.tipo != null ? t.tipo === 2 : t.descontinuada;
+  const { capturable, tope } = topeDelNt(t);
+  if (!capturable)
+    return {
+      ok: false,
+      motivo: descontinuada
+        ? `${modelo} talla ${talla}: descontinuado en el ERP y sin existencia: el ERP no permite venderlo`
+        : `${modelo} talla ${talla}: agotado en el ERP (tienda y almacén en 0): el ERP no permite capturarlo`,
+    };
+  const avisos = [`${modelo} no está en el catálogo de la plataforma; se tomó del ERP`];
+  const cantidad = tope == null ? cantidadPedida : Math.min(cantidadPedida, tope);
+  if (cantidad < cantidadPedida)
+    avisos.push(
+      descontinuada
+        ? `descontinuado en el ERP: se agregaron ${cantidad} de ${cantidadPedida} por existencia`
+        : `se agregaron ${cantidad} de ${cantidadPedida} por existencia en el ERP`,
+    );
+  const oficial = precioOficialDe(modelo, talla, lista);
+  const erp = t.precios[lista] ?? null;
+  if (oficial <= 0)
+    avisos.push(
+      `sin precio en la Lista OFICIAL ${lista} de la plataforma` +
+        (erp ? ` (el ERP dice ${formatoMXN(erp)})` : "") +
+        ": precio del ERP pendiente de confirmar; el servidor no puede cobrarlo y el pedido no se levanta con este renglón",
+    );
+  else if (erp != null && Math.round(erp * 100) !== Math.round(oficial * 100))
+    avisos.push(
+      `el ERP dice ${formatoMXN(erp)} y la Lista OFICIAL ${formatoMXN(oficial)}: se cobra la Lista OFICIAL`,
+    );
+  return { ok: true, cantidad, precio: oficial, avisos, descripcion: descripcionVieja || modelo };
+}
+
+type Cabeza = Pick<
+  PartidaNueva,
+  "modelo" | "descripcion" | "color" | "genero" | "material" | "mangaBase" | "lista"
+>;
+
+/** Una partida por modelo; si la talla se repite (otros logotipos), otra. */
+function agregar(porModelo: Map<string, PartidaNueva[]>, cabeza: Cabeza, renglon: RenglonTalla) {
+  const grupo = porModelo.get(cabeza.modelo) ?? [];
+  let destino = grupo.find((x) => !x.renglones.some((r) => r.sku === renglon.sku));
+  if (!destino) {
+    destino = { ...cabeza, mc: false, renglones: [], costoCintas: 0 };
+    grupo.push(destino);
+    porModelo.set(cabeza.modelo, grupo);
+  }
+  destino.renglones.push(renglon);
 }
 
 function eleccionesDe(
@@ -86,12 +197,14 @@ function eleccionesDe(
       avisos.push({
         renglon: etiqueta,
         motivo: `${l.logo}: confirma la técnica (${l.claveTamano} sirve a varias; quedó «${tam.tipo}»)`,
+        nivel: "info",
       });
     const textos = l.conNombre ? p.textos : [];
     if (l.conNombre && textos.length === 0)
       avisos.push({
         renglon: etiqueta,
         motivo: `${l.logo}: era de nombre y el pedido no trae el texto; captúralo`,
+        nivel: "info",
       });
     const texto = textos[0];
     out[clave] = {
@@ -121,6 +234,7 @@ function eleccionesDe(
       avisos.push({
         renglon: etiqueta,
         motivo: `${textos.length} nombres distintos: sólo se copió el primero`,
+        nivel: "info",
       });
   }
   if (p.textos.length > 0 && !p.logos.some((l) => l.conNombre))
@@ -131,8 +245,14 @@ function eleccionesDe(
   return out;
 }
 
-/** El pedido del ERP como partidas nuevas del carrito, con la lista de hoy. */
-export function comprarOtraVez(pedido: PedidoDelErp, listaDeHoy: string): ResultadoDeCopia {
+/** El pedido del ERP como partidas nuevas del carrito, con la lista de hoy.
+ *  `articulos`: `/erp/articulo` de cada modelo fuera del catálogo
+ *  (`modelosFueraDelCatalogo`); `null` o ausente = el ERP no respondió. */
+export function comprarOtraVez(
+  pedido: PedidoDelErp,
+  listaDeHoy: string,
+  articulos: ReadonlyMap<string, ArticuloDelErp | null> = new Map(),
+): ResultadoDeCopia {
   const lista = listaValida(listaDeHoy);
   const avisos: AvisoDeCopia[] = [];
   const porModelo = new Map<string, PartidaNueva[]>();
@@ -143,10 +263,42 @@ export function comprarOtraVez(pedido: PedidoDelErp, listaDeHoy: string): Result
     const etiqueta = `${p.descripcion || modelo} · ${talla}`;
     const prenda = prendaDe(modelo);
     if (!prenda) {
-      avisos.push({
-        renglon: etiqueta,
-        motivo: `el modelo ${modelo} ya no está en el catálogo (descontinuado)`,
-      });
+      const pedida = Math.round(p.cantidad);
+      if (pedida <= 0) continue;
+      const r = renglonDelErp(
+        modelo,
+        talla,
+        pedida,
+        p.descripcion.trim(),
+        articulos.get(modelo),
+        lista,
+      );
+      if (!r.ok) {
+        avisos.push({ renglon: etiqueta, motivo: r.motivo, nivel: "fuera" });
+        continue;
+      }
+      for (const m of r.avisos) avisos.push({ renglon: etiqueta, motivo: m, nivel: "info" });
+      agregar(
+        porModelo,
+        {
+          modelo,
+          descripcion: r.descripcion,
+          color: "",
+          genero: "NA",
+          material: "",
+          mangaBase: mangaDeDescripcion(r.descripcion),
+          lista,
+        },
+        {
+          sku: `${modelo}-${talla}`,
+          talla,
+          cantidad: r.cantidad,
+          precio: r.precio,
+          manga: "Original",
+          recorte: false,
+          elecciones: eleccionesDe(p, modelo, etiqueta, avisos),
+        },
+      );
       continue;
     }
     if (!prenda.cotizable) {
@@ -179,11 +331,9 @@ export function comprarOtraVez(pedido: PedidoDelErp, listaDeHoy: string): Result
       recorte: false,
       elecciones: eleccionesDe(p, prenda.sku, etiqueta, avisos),
     };
-    /* Una partida por modelo; si la talla se repite (otros logotipos), otra. */
-    const grupo = porModelo.get(prenda.sku) ?? [];
-    let destino = grupo.find((x) => !x.renglones.some((r) => r.sku === renglon.sku));
-    if (!destino) {
-      destino = {
+    agregar(
+      porModelo,
+      {
         modelo: prenda.sku,
         descripcion: prenda.descripcion,
         color: prenda.color,
@@ -191,14 +341,9 @@ export function comprarOtraVez(pedido: PedidoDelErp, listaDeHoy: string): Result
         material: prenda.material,
         mangaBase: prenda.manga,
         lista,
-        mc: false,
-        renglones: [],
-        costoCintas: 0,
-      };
-      grupo.push(destino);
-      porModelo.set(prenda.sku, grupo);
-    }
-    destino.renglones.push(renglon);
+      },
+      renglon,
+    );
   }
   const partidas = [...porModelo.values()].flat();
   for (const p of partidas)
