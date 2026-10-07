@@ -418,7 +418,7 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
                         ...r,
                         ...parche,
                         ...(parche.cantidad != null
-                          ? { cantidad: Math.max(0, Math.min(99, parche.cantidad)) }
+                          ? { cantidad: Math.max(0, Math.min(999, parche.cantidad)) }
                           : {}),
                       }
                     : r,

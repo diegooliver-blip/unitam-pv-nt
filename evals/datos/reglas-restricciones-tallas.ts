@@ -47,22 +47,26 @@ ok(
 const om2 = { ...om, programada: 1080, fechaProgramada: "2026-11-06" };
 const e0m = estadoDeCapturaDeTalla("0M", om2, "MENUDEO");
 ok(
-  e0m.habilitada && e0m.motivo === "sobre-pedido" && e0m.tope === null,
-  "playera sin pieza: «Sobre pedido», habilitada, sin tope (UscSelectorProducto.cs:394, Clase=0)",
+  e0m.habilitada && e0m.soloCotizacion && e0m.tope === null,
+  "playera sin pieza: habilitada, sólo cotización, sin tope (R12, Diego 2026-10-06)",
 );
-ok(e0m.leyenda.includes("2026-11-06"), "sobre pedido muestra la fecha programada");
+ok(e0m.leyenda === "", "sin leyenda por talla (pantalla limpia)");
 ok(
   estadoDeCapturaDeTalla("CH", ch, "MENUDEO").tope === null,
   "playera con pieza: sin tope de almacén",
 );
 
-/* 3 · Vigente de familia que SÍ valida (chamarra, sintético): tope = tienda + almacén. */
+/* 3 · Vigente de familia que SÍ valida (chamarra, sintético). R12 (Diego
+ * 2026-10-06): la pantalla ya no topa la vigente; avisa (avisosDeTalla). La
+ * re-validación al cierre (topeDelNt) conserva el tope del NT. */
 const cham: TallaDelErp = { ...ch, tienda: 1, almacen: 4, validaExistencia: true };
-ok(estadoDeCapturaDeTalla("CH", cham, "MENUDEO").tope === 5, "chamarra: tope tienda+almacén = 5");
+const eCham = estadoDeCapturaDeTalla("CH", cham, "MENUDEO");
+ok(eCham.tope === null && eCham.existencia === 5, "chamarra: sin tope en pantalla, existencia 5");
+ok(topeDelNt(cham).tope === 5, "chamarra: topeDelNt (cierre) sigue en tienda+almacén = 5");
 const chamCero = estadoDeCapturaDeTalla("CH", { ...cham, tienda: 0, almacen: 0 }, "MENUDEO");
 ok(
-  !chamCero.habilitada && chamCero.motivo === "agotada",
-  "chamarra sin pieza: Agotado, deshabilitada",
+  chamCero.habilitada && chamCero.motivo === "solo-cotizacion",
+  "chamarra sin pieza: se elige, sólo cotización",
 );
 
 /* 4 · Descontinuada (sintético): tope suma traspasos; sin nada no se captura. */
@@ -85,8 +89,8 @@ ok(
 
 /* 5 · topar: el tope muerde al escribir, también en «12*polo». */
 ok(
-  topar(12, 5) === 5 && topar(12, null) === 12 && topar(150, null) === 99,
-  "topar: 12→5, sin tope 12, máx 99",
+  topar(12, 5) === 5 && topar(152, null) === 152 && topar(5000, null) === 999,
+  "topar: 12→5, sin tope 152, máx del campo 999",
 );
 
 /* 6 · La tarjeta: un modelo de familia que no valida no se marca agotado. */

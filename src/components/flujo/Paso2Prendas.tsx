@@ -33,9 +33,9 @@ import {
   useArticuloDelErpActualizable,
   useProductosDelErp,
 } from "@/lib/erp/bridge-cliente";
-import { estadoDeCapturaDeTalla, topar } from "@/lib/erp/estado-de-talla";
+import { avisosDeTalla, estadoDeCapturaDeTalla, topar } from "@/lib/erp/estado-de-talla";
 import { estadoDeTalla, type EstadoDeTalla } from "@/lib/erp/contrato-bridge";
-import { catalogoVivo, filasDeExistencia, precioDifiere } from "@/lib/erp/catalogo-vivo";
+import { catalogoVivo } from "@/lib/erp/catalogo-vivo";
 import { nombresVivos } from "@/lib/erp/familias-del-erp";
 import {
   chipsDeRestriccion,
@@ -500,10 +500,6 @@ export function Paso2Prendas({
 
 /* ── Ficha de producto ───────────────────────────────────────────────────── */
 
-/** El «≠» se explica en su tooltip, no en un párrafo bajo la tabla. */
-const TITULO_DIFIERE =
-  "Precio distinto en el ERP y en la Lista OFICIAL: se cobra el que calcula el servidor.";
-
 function FichaPrenda({
   porAsignar,
   prenda,
@@ -532,8 +528,8 @@ function FichaPrenda({
   const articulo = consultaArticulo.r?.datos ?? null;
 
   /* Un renglón por talla, con el precio del tramo que le toca en esta lista.
-   * `precio` es el de la Lista OFICIAL (el que se cobra hoy); `precioErp` es el
-   * que el ERP trae para esa talla en la lista del pedido, si lo trae. */
+   * `precio` es el de la Lista OFICIAL (el que se cobra hoy). El precio del
+   * ERP ya no se enseña (Diego 2026-10-06): lo calcula el servidor. */
   const skus = useMemo(
     () =>
       prenda.tallas
@@ -548,16 +544,13 @@ function FichaPrenda({
             sku: `${prenda.sku}-${talla}`,
             talla,
             precio: precioPrenda(prenda.sku, talla, lista) ?? 0,
-            precioErp: t?.precios[lista] ?? null,
-            /* Solo se MARCA: el monto que se cobra lo calcula el servidor. */
-            difiere: precioDifiere(
-              t?.precios[lista] ?? null,
-              precioPrenda(prenda.sku, talla, lista),
-            ),
             estado,
             habilitada: captura ? captura.habilitada : true,
             leyenda: captura ? captura.leyenda : LEYENDA_TALLA[estado],
             motivo: captura?.motivo ?? null,
+            /* R12 · avisos de existencia (Diego 2026-10-06); sin ERP, null. */
+            captura,
+            soloCotizacion: captura?.soloCotizacion ?? false,
             /* Tope del NT (tienda siempre; almacén según pvValidaExiClase). */
             tope: captura?.tope ?? null,
           };
@@ -565,14 +558,6 @@ function FichaPrenda({
         .filter((r) => r.precio > 0)
         .sort((x, y) => (ORDEN.get(x.talla) ?? 99) - (ORDEN.get(y.talla) ?? 99)),
     [prenda, lista, articulo],
-  );
-
-  /* v42 · Existencias por talla del ERP (tienda, almacén, tránsito,
-   * programada) y los dos precios, para TODA prenda con `/erp/articulo` vivo
-   * —también las «del ERP», que no tienen tallas propias—. Solo informa. */
-  const existencias = useMemo(
-    () => filasDeExistencia(articulo, lista, (talla) => precioPrenda(prenda.sku, talla, lista)),
-    [articulo, lista, prenda.sku],
   );
 
   const [cant, setCant] = useState<Record<string, number>>({});
@@ -632,9 +617,10 @@ function FichaPrenda({
     /* «12*polo» en el buscador: la primera talla que se toca se lleva las 12. */
     if (porAsignar != null && !usado) elegir(sku, porAsignar);
   };
-  /* Una talla agotada no entra al pedido aunque se le haya escrito cantidad. */
+  /* Una talla que la regla del NT no deja capturar no entra al pedido. Con ERP
+   * vivo manda `captura` (R12: la vigente sin existencia SÍ entra, como cotización). */
   const marcadas = skus.filter(
-    (s) => (cant[s.sku] ?? 0) > 0 && s.estado !== "agotada" && s.habilitada,
+    (s) => (cant[s.sku] ?? 0) > 0 && s.habilitada && (s.captura != null || s.estado !== "agotada"),
   );
   const piezas = marcadas.reduce((a, s) => a + (cant[s.sku] ?? 0), 0);
   const prendas = marcadas.reduce((a, s) => a + (cant[s.sku] ?? 0) * s.precio, 0);
@@ -656,6 +642,7 @@ function FichaPrenda({
         recorte: esLarga && m === "Corta",
         elecciones: {},
         disponibilidad: SIN_VERIFICAR,
+        ...(s.soloCotizacion ? { soloCotizacion: true } : {}),
       };
     });
 
@@ -810,6 +797,9 @@ function FichaPrenda({
                     const n = cant[s.sku] ?? 0;
                     const on = visible(s.sku);
                     const agotada = !s.habilitada || (s.motivo == null && s.estado === "agotada");
+                    /* R12 · sin existencia: apagada a la vista, pero se elige. */
+                    const apagada = agotada || s.soloCotizacion;
+                    const pocas = avisosDeTalla(s.captura, 0).pocas;
                     return (
                       <button
                         key={s.sku}
@@ -817,41 +807,28 @@ function FichaPrenda({
                         data-testid="chip-talla"
                         data-estado={s.estado}
                         data-motivo={s.motivo ?? undefined}
+                        data-solo-cotizacion={s.soloCotizacion ? "" : undefined}
                         aria-pressed={on}
                         disabled={agotada}
-                        aria-label={`Talla ${s.talla}${agotada ? `, ${s.leyenda || "agotada"}` : ""}${n > 0 ? `, ${n} piezas` : ""}`}
+                        aria-label={`Talla ${s.talla}${agotada ? ", no disponible" : s.soloCotizacion ? ", sólo cotización" : ""}${pocas ? `, ${pocas}` : ""}${n > 0 ? `, ${n} piezas` : ""}`}
+                        title={agotada ? s.leyenda || undefined : undefined}
                         onClick={() => conmutarTalla(s.sku)}
-                        className={`prendas-talla relative flex flex-col items-center justify-center px-1 py-1 leading-none ${agotada ? "opacity-50" : ""}`}
+                        className={`prendas-talla relative flex flex-col items-center justify-center px-1 py-1 leading-none ${apagada ? "opacity-50" : ""}`}
                       >
-                        {/* Agotada: tachada y con «0» (la existencia, no un error). */}
+                        {/* LIMPIA (Diego 2026-10-06): la talla y el precio de la
+                         * lista del cliente. Del ERP solo «Quedan N en stock». */}
                         <span className={`text-base font-bold ${agotada ? "line-through" : ""}`}>
                           {s.talla}
                         </span>
-                        {agotada && (
-                          <span
-                            data-testid="chip-talla-cero"
-                            className="absolute -top-2 -right-2 grid min-w-6 place-items-center rounded-full bg-[var(--tela-texto-2)] px-1 text-[11px] font-bold tabular-nums text-white"
-                          >
-                            0
-                          </span>
-                        )}
                         <span className="mt-1 text-[10px] tabular-nums opacity-75">
                           {formatoMXN(s.precio)}
                         </span>
-                        {s.precioErp != null && (
-                          <span
-                            data-testid="precio-erp-talla"
-                            data-difiere={s.difiere ? "" : undefined}
-                            title={s.difiere ? TITULO_DIFIERE : undefined}
-                            className={`text-[9px] tabular-nums ${s.difiere ? "font-bold text-warning-foreground" : "text-[var(--tela-texto-2)]"}`}
-                          >
-                            ERP: {formatoMXN(s.precioErp)}
-                            {s.difiere ? " ≠" : ""}
-                          </span>
-                        )}
                         {/* Espacio reservado siempre: la leyenda no empuja. */}
-                        <span className="mt-0.5 h-3 text-[9px] leading-3 font-semibold text-[var(--tela-texto-2)]">
-                          {s.leyenda}
+                        <span
+                          data-testid={pocas ? "quedan-en-stock" : undefined}
+                          className="mt-0.5 h-3 text-[9px] leading-3 font-semibold text-destructive"
+                        >
+                          {pocas}
                         </span>
                         {n > 0 && (
                           <span className="absolute -top-2 -right-2 grid min-w-6 place-items-center rounded-full bg-[var(--tela-azure)] px-1 text-[11px] font-bold tabular-nums text-white">
@@ -885,17 +862,7 @@ function FichaPrenda({
                               {s.talla}
                             </span>
                             <span className="block text-[10px] leading-tight text-[var(--tela-texto-2)]">
-                              {[
-                                ETIQUETA.get(s.talla),
-                                formatoMXN(s.precio),
-                                s.precioErp != null
-                                  ? `ERP: ${formatoMXN(s.precioErp)}${s.difiere ? " (difiere)" : ""}`
-                                  : "",
-                                s.leyenda,
-                                s.tope != null && !s.leyenda.includes("máx")
-                                  ? `máx. ${s.tope}`
-                                  : "",
-                              ]
+                              {[ETIQUETA.get(s.talla), formatoMXN(s.precio)]
                                 .filter(Boolean)
                                 .join(" · ")}
                             </span>
@@ -946,6 +913,29 @@ function FichaPrenda({
                             </button>
                           )}
                         </div>
+
+                        {/* R12 · AVISOS DE EXISTENCIA (estado-de-talla.ts): avisan,
+                         * no bloquean. Sin ERP, `captura` es null y no sale nada. */}
+                        {(() => {
+                          const av = avisosDeTalla(s.captura, n);
+                          const lineas = [
+                            skus.length === 1 ? av.pocas : null,
+                            av.excede,
+                            av.cotizacion,
+                            av.mayoreo,
+                          ].filter((x): x is string => !!x);
+                          return lineas.length > 0 ? (
+                            <div
+                              role="status"
+                              data-testid="aviso-existencia"
+                              className="mt-2 space-y-0.5 text-[12px] leading-snug font-semibold text-destructive"
+                            >
+                              {lineas.map((l) => (
+                                <p key={l}>{l}</p>
+                              ))}
+                            </div>
+                          ) : null;
+                        })()}
 
                         {/* Manga por talla: aparece solo si esa talla lleva piezas */}
                         {n > 0 && esLarga && (
@@ -1005,7 +995,7 @@ function FichaPrenda({
                             : skus;
                           const out = { ...c };
                           for (const s of destino)
-                            out[s.sku] = Math.min(99, (out[s.sku] ?? 0) + (n as number));
+                            out[s.sku] = topar((out[s.sku] ?? 0) + (n as number), s.tope);
                           return out;
                         })
                       }
@@ -1042,97 +1032,8 @@ function FichaPrenda({
                 </dl>
               )}
 
-              {existencias.length > 0 && (
-                <div className="mt-3" data-testid="existencias-erp">
-                  <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
-                    <p className="text-xs font-semibold">
-                      Existencias y precio del ERP · {articulo?.sucursal} · lista {lista}
-                    </p>
-                    {/* «Actualizar precios» del NT: vuelve a consultar el artículo
-                     * en vivo; los montos los recalcula el servidor, no aquí. */}
-                    <button
-                      type="button"
-                      data-testid="actualizar-precios"
-                      onClick={consultaArticulo.actualizar}
-                      disabled={consultaArticulo.cargando}
-                      className="min-h-11 rounded-md border border-[var(--tela-papel-borde)] px-3 text-xs font-semibold"
-                    >
-                      {consultaArticulo.cargando ? "Consultando…" : "Actualizar precios"}
-                    </button>
-                  </div>
-                  <table className="w-full text-[11px] tabular-nums">
-                    <thead className="text-[var(--tela-texto-2)]">
-                      <tr>
-                        <th className="text-left font-semibold">Talla</th>
-                        <th className="text-right font-semibold">Tienda</th>
-                        <th className="text-right font-semibold">Almacén</th>
-                        <th className="text-right font-semibold">Tránsito</th>
-                        <th className="text-right font-semibold">Programada</th>
-                        <th className="text-right font-semibold">ERP</th>
-                        <th className="text-right font-semibold">Plataforma</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {existencias.map((f) => (
-                        <tr
-                          key={f.talla}
-                          data-difiere={f.difiere ? "" : undefined}
-                          className={f.difiere ? "text-warning-foreground" : undefined}
-                        >
-                          <td className="font-bold">
-                            {f.talla}
-                            {(() => {
-                              const c = skus.find((x) => x.talla === f.talla.trim());
-                              return c && !c.habilitada ? (
-                                <span
-                                  data-testid="leyenda-talla-erp"
-                                  className="block text-[9px] font-semibold"
-                                >
-                                  {c.leyenda}
-                                </span>
-                              ) : null;
-                            })()}
-                          </td>
-                          <td className="text-right">{f.tienda}</td>
-                          <td className="text-right">{f.almacen}</td>
-                          <td className="text-right">{f.transito ?? "—"}</td>
-                          <td className="text-right">
-                            {f.programada == null
-                              ? "—"
-                              : `${f.programada}${f.fechaProgramada ? ` · ${f.fechaProgramada}` : ""}`}
-                            {articulo?.tallas
-                              .find((x) => x.talla.trim() === f.talla.trim())
-                              ?.ops?.map((o) => (
-                                <span
-                                  key={o.op}
-                                  data-testid="op-talla"
-                                  className="block text-[9px]"
-                                >
-                                  {o.op} · {o.cantidad}
-                                </span>
-                              ))}
-                          </td>
-                          <td className="text-right">
-                            {f.precioErp == null ? "—" : `ERP: ${formatoMXN(f.precioErp)}`}
-                          </td>
-                          <td className="text-right">
-                            {f.precioPlataforma == null ? "—" : formatoMXN(f.precioPlataforma)}
-                            {f.difiere && (
-                              <span className="font-bold" title={TITULO_DIFIERE}>
-                                {" "}
-                                ≠
-                              </span>
-                            )}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                  <p className="mt-1 text-[10px] text-[var(--tela-texto-2)]">
-                    Sin IVA · «—» el ERP no lo mandó
-                  </p>
-                </div>
-              )}
+              {/* Sin tabla de existencias ni precio del ERP (Diego 2026-10-06):
+               * la existencia se traduce en avisos por talla (R12). */}
 
               {/* Placeholder honesto como CHIP (antes, caja punteada plegable):
                * el porqué completo vive en su tooltip. */}
@@ -1146,23 +1047,6 @@ function FichaPrenda({
                     Corrida sin confirmar
                   </span>
                 )}
-                <span
-                  data-testid="chip-existencias"
-                  title={
-                    existencias.length > 0
-                      ? `Existencias consultadas al ERP (${articulo?.sucursal ?? ""}) al abrir la ficha.`
-                      : "Las existencias en vivo están pendientes de conectar al ERP."
-                  }
-                  className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${
-                    existencias.length > 0
-                      ? "border border-[var(--tela-borde)] text-[var(--tela-texto-2)]"
-                      : "bg-warning text-warning-foreground"
-                  }`}
-                >
-                  {existencias.length > 0
-                    ? "Existencias en vivo del ERP"
-                    : "Sin existencia verificada"}
-                </span>
               </div>
             </div>
           </div>

@@ -17,7 +17,11 @@ import {
 import { precioOficialDe, conLista } from "@/lib/precio-de-partida";
 import { usePedido } from "@/lib/pedido-erp";
 import { useArticuloDelErp } from "@/lib/erp/bridge-cliente";
-import { estadoDeCapturaDeTalla } from "@/lib/erp/estado-de-talla";
+import {
+  avisosDeTalla,
+  CANTIDAD_MAXIMA_DEL_CAMPO,
+  estadoDeCapturaDeTalla,
+} from "@/lib/erp/estado-de-talla";
 import { formatoMXN, listaValida } from "@/lib/precios";
 
 /* EDITAR UNA LÍNEA DEL PEDIDO, AHÍ MISMO (7-C).
@@ -77,9 +81,9 @@ export function EditorDePartida({ partida: p }: { partida: Partida }) {
       <ul className="space-y-1">
         {p.renglones.map((r) => {
           const tope = captura(r.talla)?.tope ?? null;
-          const enTope = r.cantidad >= (tope ?? 99);
+          const enTope = r.cantidad >= (tope ?? CANTIDAD_MAXIMA_DEL_CAMPO);
           return (
-            <li key={r.sku} className="flex items-center gap-2 text-xs">
+            <li key={r.sku} className="flex flex-wrap items-center gap-2 text-xs">
               <span className="w-12 font-bold text-foreground">{r.talla}</span>
               <div className="flex items-center rounded-lg border border-border bg-card">
                 <button
@@ -128,6 +132,20 @@ export function EditorDePartida({ partida: p }: { partida: Partida }) {
                 >
                   <X className="size-4" />
                 </button>
+              )}
+              {/* R12 (estado-de-talla.ts) · una línea discreta, sin conteos. */}
+              {(r.soloCotizacion || avisosDeTalla(captura(r.talla), r.cantidad).excede) && (
+                <p className="basis-full pl-14 text-[11px] leading-snug font-semibold text-destructive">
+                  {r.soloCotizacion ? (
+                    <span data-testid="renglon-solo-cotizacion">
+                      Sólo cotización: sin existencia
+                    </span>
+                  ) : (
+                    <span data-testid="renglon-excede">
+                      {avisosDeTalla(captura(r.talla), r.cantidad).excede}
+                    </span>
+                  )}
+                </p>
               )}
             </li>
           );

@@ -27,7 +27,12 @@ import { faltaExistencia, sinVerificar, sucursalEsLibre } from "@/lib/existencia
 import { faltaParaCotizar, faltaParaPedido, PROSPECTO_VACIO } from "@/lib/cotizacion";
 import { folioSugerido } from "@/lib/pedido-erp";
 import { esMostrador } from "@/lib/sat";
-import { bloqueosConPaso, hayBordado as hayBordadoEnPedido } from "@/lib/cierre";
+import {
+  bloqueosConPaso,
+  hayBordado as hayBordadoEnPedido,
+  MOTIVO_SOLO_COTIZACION,
+  tallasSoloCotizacion,
+} from "@/lib/cierre";
 import { bordadosImposibles, falta3D } from "@/lib/limites-logo";
 import { AVISO_CORTE_EN_POSICION, tallasConCorteEnConflicto } from "@/lib/manga-del-renglon";
 import { logotiposSinPrecio } from "@/lib/cotizacion-vida";
@@ -124,6 +129,9 @@ export function Paso4Cerrar({
   const renglonesSinVerificar = sinVerificar(partidas);
 
   const faltaCotizar = faltaParaCotizar(e, PROSPECTO_VACIO, partidas);
+  /* R12 de estado-de-talla.ts (Diego 2026-10-06): tallas sin existencia en
+   * tienda ni almacén → el pedido sólo se guarda como cotización. */
+  const soloCotizacion = tallasSoloCotizacion(partidas);
   const faltaPedir = faltaParaPedido(e, PROSPECTO_VACIO, t);
 
   /* Prendas que no aceptan bordado y minimo de piezas del 3D. El ERP lo
@@ -509,6 +517,12 @@ export function Paso4Cerrar({
                   Editar
                 </button>
               </div>
+              {soloCotizacion.length > 0 && (
+                <p data-testid="cierre-solo-cotizacion" className="text-xs text-destructive">
+                  Sólo cotización (sin existencia en tienda ni en almacén):{" "}
+                  {soloCotizacion.join(", ")}.
+                </p>
+              )}
               {tallasConCorteEnConflicto(partidas).length > 0 && (
                 <p
                   role="status"
@@ -611,39 +625,43 @@ export function Paso4Cerrar({
               />
               {/* «SOLO COTIZAR», la salida discreta: cuando el pedido todavía
                * no se puede levantar, se ofrece la cotización. */}
-              {faltaPedir.length > 0 && faltaCotizar.length === 0 && t.total > 0 && (
-                <section className="cierre-tela__cotizar mt-4">
-                  <h3 className="flex items-center gap-1.5 text-[13px] font-semibold text-azure">
-                    <FileText className="size-3.5" />
-                    Todavía no es pedido, pero sí es cotización
-                  </h3>
-                  <p className="mt-1 text-xs leading-relaxed text-foreground">
-                    {faltaPedir[0]!.que} Una cotización no pide anticipo ni fecha, y el cliente se
-                    la lleva con los precios en firme.
-                  </p>
-                  {folioCotizacion ? (
-                    <p className="mt-3 rounded-xl border border-success/40 bg-success/10 px-3 py-2 text-xs font-bold text-success">
-                      {/* LO QUE HACE DE VERDAD (auditoría A6): el folio se anota
-                       * aquí y nada más; todavía no hay dónde guardarla. */}
-                      Cotización {folioCotizacion} generada. Imprímesela al cliente con este folio.{" "}
-                      <span className="font-semibold text-warning-foreground">
-                        Todavía no se guarda en el sistema: si regresa, el pedido se vuelve a
-                        capturar.
-                      </span>
+              {(faltaPedir.length > 0 || soloCotizacion.length > 0) &&
+                faltaCotizar.length === 0 &&
+                t.total > 0 && (
+                  <section className="cierre-tela__cotizar mt-4">
+                    <h3 className="flex items-center gap-1.5 text-[13px] font-semibold text-azure">
+                      <FileText className="size-3.5" />
+                      Todavía no es pedido, pero sí es cotización
+                    </h3>
+                    <p className="mt-1 text-xs leading-relaxed text-foreground">
+                      {soloCotizacion.length > 0 ? MOTIVO_SOLO_COTIZACION : faltaPedir[0]!.que} Una
+                      cotización no pide anticipo ni fecha, y el cliente se la lleva con los precios
+                      en firme.
                     </p>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => setFolioCotizacion(folioSugerido("CT"))}
-                      className="tela-boton-hilo mt-3"
-                      data-variante="suave"
-                    >
-                      <FileText className="size-4" />
-                      Guardar como cotización
-                    </button>
-                  )}
-                </section>
-              )}
+                    {folioCotizacion ? (
+                      <p className="mt-3 rounded-xl border border-success/40 bg-success/10 px-3 py-2 text-xs font-bold text-success">
+                        {/* LO QUE HACE DE VERDAD (auditoría A6): el folio se anota
+                         * aquí y nada más; todavía no hay dónde guardarla. */}
+                        Cotización {folioCotizacion} generada. Imprímesela al cliente con este
+                        folio.{" "}
+                        <span className="font-semibold text-warning-foreground">
+                          Todavía no se guarda en el sistema: si regresa, el pedido se vuelve a
+                          capturar.
+                        </span>
+                      </p>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => setFolioCotizacion(folioSugerido("CT"))}
+                        className="tela-boton-hilo mt-3"
+                        data-variante="suave"
+                      >
+                        <FileText className="size-4" />
+                        Guardar como cotización
+                      </button>
+                    )}
+                  </section>
+                )}
             </div>
           )}
 

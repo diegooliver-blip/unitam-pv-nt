@@ -87,7 +87,7 @@ export const EsquemaBordado = z.strictObject({
 export const EsquemaRenglon = z.strictObject({
   sku: texto(20).min(1),
   talla: texto(10).min(1),
-  cantidad: z.number().int().min(1).max(99),
+  cantidad: z.number().int().min(1).max(999), // = CANTIDAD_MAXIMA_DEL_CAMPO (estado-de-talla.ts)
   manga: z.enum(["Original", "Larga", "Corta"]),
   recorte: z.boolean(),
   bordados: z.array(EsquemaBordado).max(6),
