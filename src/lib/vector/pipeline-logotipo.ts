@@ -23,6 +23,7 @@
 
 import { separarDelFondoRobusto, sinEmpaqueEnElMarco } from "@/lib/vector/contraformas";
 import { sinRayaDeLaOrilla, sinReflejo } from "@/lib/vector/sin-reflejo";
+import { SEPARACION_POR_TELA, separarPorTela } from "@/lib/vector/separar-por-tela";
 import { compilarVector, sinHalo, type Compilado } from "@/lib/vector/compilar";
 import { colorDelFondoQuitado } from "@/lib/vector/trazar";
 import type { Localizacion } from "@/lib/vector/localizar-logotipo";
@@ -374,7 +375,13 @@ export function* etapasDelPipeline(
     : conHalo;
   /* v17: el empaque pegado al marco (brillos largos, empaque encerrado,
    * etiqueta) sale; ver `sinEmpaqueEnElMarco` en contraformas.ts. */
-  const mascara = limpiar ? sinEmpaqueEnElMarco(recorteOriginal, sinRaya) : sinRaya;
+  const sinEmpaque = limpiar ? sinEmpaqueEnElMarco(recorteOriginal, sinRaya) : sinRaya;
+  /* I4b (conmutador, apagado): la tela oscura pegada a la tinta sale por su
+   * color. Ver `separar-por-tela.ts`. */
+  const mascara =
+    limpiar && SEPARACION_POR_TELA.activo
+      ? separarPorTela(recorteOriginal, sinEmpaque).mascara
+      : sinEmpaque;
   const recorte = limpiar ? sinReflejo(recorteOriginal, mascara).imagen : recorteOriginal;
   const msFondo = ahora() - t;
   yield termina(
