@@ -729,3 +729,15 @@ renglón blanco < 10 % de la caja, el p90 es tela gris, la sube ×1.5–1.9 a bl
 `TINTA_CLARA_SOBRE_EL_SOPORTE` (si p99 supera al soporte en > 30 de luminancia, ganancia ≤ 250/p99). Calibración: tela
 oscura IoU máscara media 0.733 → 0.824, huecos Σ|Δ| 31 → 2, 4 mejoran / 0 empeoran; el resto idéntico; caja 0.61–0.90 →
 0.99–1.00. Rama `worktree-agent-a808d7d0d792027ad` (e09a753); banco completo `cand-i10` en curso.
+
+## 2026-10-07 · I10 (banco completo) — RECHAZADA · I11a — en espera
+
+`cand-i10` completo (330/330) contra base-i1: tela oscura máscara media 0.725 → 0.792 (02: 0.52 → 0.74, 03: 0.40 →
+0.73, 10: 0.50 → 0.89; ninguna llega a 0.9), pero **daña baja resolución**: `baja-128-ob-disco` y `baja-160-ob-disco`
+huecos 5/5 → 7/5 y 4/5 → 11/5, orilla p95 14 → 31 y 28 → 44 px, y la compuerta los pasa de «revisar» a «fiel»; nodos
+≤ 300 en tela oscura −7.1 pp. La corrección a I4b («el resto idéntico») era falsa para esos dos. I11a: la regla sólo se
+activa con `nivel ≥ 1.3` (niveles sube una tela gris, no un papel casi blanco). Subconjunto de 66 casos, 1 proceso: tela
+oscura igual que I10 (0.725 → 0.792), baja vuelve exacta a la base; var-03 (validación): whatsapp-0 mejora,
+sobreexpuesta-0 igual, perspectiva-0 sigue peor (caja 0.49 → 0.33). Eval `reglas-vector-tinta-clara-sobre-tela` 3/3.
+Falta banco completo `cand-i11a`, compuerta `regresion.ts` y e2e del logotipo. Rama
+`worktree-agent-a96dd935f7b4fdfe0` (fd32c61 cherry-pick de I10, 80ffd09 I11a). `10-logica…` no cambia.
