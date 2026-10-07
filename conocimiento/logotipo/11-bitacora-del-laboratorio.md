@@ -752,3 +752,13 @@ IoU máscara media-mediana): foto completa 80.8 / 19.2 / 26.9 % / 0.831-0.945; r
 la salida es idéntica (sha256 12/12, una repetición). Conclusión: pasar el recorte como imagen de entrada pierde el
 contexto del fondo; la bandera queda apagada. Siguiente: I13, foto completa + recuadro como caja guía. Rama
 `worktree-agent-a3fdef138e85b3782` (49c7211).
+
+## 2026-10-07 · I13 · Foto completa + recuadro como caja guía — RECHAZADA
+
+`cajaDelUsuario` (pista con 5 % de margen; se acepta lo hallado si ≥ 90 % cae en el recuadro +15 % e IoU con el
+recuadro ≥ 0.3; si no, el recuadro se trata como en I12). Familia de 52 recortes (1 repetición): útil 26.9 = 26.9, IoU
+0.829 vs 0.831, precisión de listo 61.9 → 46.8 (con la regla laxa `coinciden`, val-01 tomaba la tarjeta entera). Sí
+recupera la tinta cortada: 7 de 8 recuadros ampliados, IoU 0.777 → 0.943 (muestra chica). C (recuadro +50 % como
+entrada) incompleta, 12 de 52. Decisión: la pantalla procesa la FOTO COMPLETA (salida idéntica a hoy) y guarda el
+recuadro; sólo la ampliación por tinta cortada pasa a I14, que además mide la guía en los casos donde la caja del
+detector es la equivocada (IoU < 0.5 en base-i1). Rama `worktree-agent-a3fdef138e85b3782` (db307b6).
