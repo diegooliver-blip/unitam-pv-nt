@@ -42,10 +42,15 @@ import { medirVectorEntregado, type Rasterizador } from "@/lib/vector/medir-vect
 import { medirGeometria, type GeometriaDelVector } from "@/lib/compuerta-fidelidad";
 
 const AQUI = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "laboratorio");
-const BANCO_JSON = join(dirname(fileURLToPath(import.meta.url)), "banco-recuadro.json");
+/* I14: `--banco <archivo junto a este>` (p. ej. banco-i14b.json); `--estricta` = cajaDelUsuario + guiaEstricta CON la red;
+ * `--solo-padres` = sólo los casos sin `padre` (variante A); `--i14a` = recuadroCortaLaTinta sobre la máscara de la foto completa. */
+const BANCO_JSON = join(dirname(fileURLToPath(import.meta.url)), process.argv.includes("--banco") ? process.argv[process.argv.indexOf("--banco") + 1]! : "banco-recuadro.json");
+const ESTRICTA = process.argv.includes("--estricta");
+const SOLO_PADRES = process.argv.includes("--solo-padres");
+const I14A = process.argv.includes("--i14a");
 const RECORTADA = process.argv.includes("--entrada-recortada");
 /* I13 (B): corre el caso PADRE (foto completa) con el recuadro del recorte como `cajaDelUsuario`; el resultado lleva el id del recorte. */
-const GUIADA = process.argv.includes("--caja-del-usuario");
+const GUIADA = process.argv.includes("--caja-del-usuario") || ESTRICTA;
 let CAJA_DEL_USUARIO: { x: number; y: number; ancho: number; alto: number } | null = null;
 const RESULTADOS = join(AQUI, "resultados");
 const MODELO = join(AQUI, "..", "..", "public", "modelos", "detector-logotipo.onnx");
@@ -83,9 +88,9 @@ async function una(foto: ImagenRgba) {
   /* Tiempos por etapa (I1): la red y la localización se miden aquí alrededor
    * de las llamadas; el resto sale de `r.etapas[].ms`, que emite el pipeline. */
   const t0 = performance.now();
-  const dets = ejecutar && !RECORTADA && !GUIADA ? await detectarLogotipos(foto, ejecutar) : null;
+  const dets = ejecutar && !RECORTADA && (!GUIADA || ESTRICTA) ? await detectarLogotipos(foto, ejecutar) : null;
   const t1 = performance.now();
-  const loc = GUIADA && CAJA_DEL_USUARIO ? localizarYPreAnalizar(foto, null, "sin-modelo", { cajaDelUsuario: CAJA_DEL_USUARIO }) : RECORTADA ? localizarYPreAnalizar(foto, null, "sin-modelo", { entradaRecortada: true }) : localizarYPreAnalizar(foto, dets, dets ? null : "sin-modelo");
+  const loc = GUIADA && CAJA_DEL_USUARIO ? (ESTRICTA ? localizarYPreAnalizar(foto, dets, dets ? null : "sin-modelo", { cajaDelUsuario: CAJA_DEL_USUARIO, guiaEstricta: true }) : localizarYPreAnalizar(foto, null, "sin-modelo", { cajaDelUsuario: CAJA_DEL_USUARIO })) : RECORTADA ? localizarYPreAnalizar(foto, null, "sin-modelo", { entradaRecortada: true }) : localizarYPreAnalizar(foto, dets, dets ? null : "sin-modelo");
   const t2 = performance.now();
   const r = prepararDesdeLaLocalizacion(loc);
   const t3 = performance.now();
@@ -290,6 +295,35 @@ function resumir() {
 }
 
 if (process.argv.includes("--resumir")) resumir();
+else if (I14A) {
+  await cargarModelo();
+  const { recuadroCortaLaTinta } = await import("@/lib/vector/recuadro-corta-tinta");
+  type Rec = CasoDelBanco & { padre?: string; recuadro?: Caja4; cortaLaTinta?: boolean };
+  const banco = JSON.parse(readFileSync(BANCO_JSON, "utf8")) as { casos: Rec[] };
+  const porId = new Map(banco.casos.map((c) => [c.id, c]));
+  const mascaras = new Map<string, { m: Uint8Array | null; W: number; H: number }>();
+  const salida = join(RESULTADOS, `${ETIQUETA}.jsonl`);
+  for (const c of banco.casos.filter((k) => k.padre && k.recuadro)) {
+    const p = porId.get(c.padre!)!;
+    if (!mascaras.has(p.id)) {
+      const foto = await aRgba(join(AQUI, p.foto));
+      const x = await una(foto);
+      mascaras.set(p.id, { m: x.hayLogo ? mascaraEnFoto(x, foto.width, foto.height).m : null, W: foto.width, H: foto.height });
+    }
+    const { m, W, H } = mascaras.get(p.id)!;
+    const [a, b, x1, y1] = c.recuadro!;
+    const rq = { x: a, y: b, ancho: x1 - a, alto: y1 - b };
+    const v = m ? recuadroCortaLaTinta({ data: m, ancho: W, alto: H }, rq) : null;
+    const t = p.ref.caja!;
+    const dentro = (q: { x: number; y: number; ancho: number; alto: number }) => {
+      const ix = Math.max(0, Math.min(q.x + q.ancho, t[2]) - Math.max(q.x, t[0])), iy = Math.max(0, Math.min(q.y + q.alto, t[3]) - Math.max(q.y, t[1]));
+      return (ix * iy) / ((t[2] - t[0]) * (t[3] - t[1]));
+    };
+    const fila = { id: c.id, cortaVerdad: !!c.cortaLaTinta, sinMascara: !m, corta: v?.corta ?? false, orillas: v?.orillas ?? [], cubreAntes: dentro(rq), cubreDespues: v ? dentro(v.recuadroAmpliado) : null };
+    appendFileSync(salida, `${JSON.stringify(fila)}\n`);
+    console.log(JSON.stringify(fila));
+  }
+}
 else {
   await cargarModelo();
   type Rec = CasoDelBanco & { padre?: string; recuadro?: Caja4; deRecuadro?: string };
@@ -297,6 +331,9 @@ else {
   const porId = new Map(banco.casos.map((c) => [c.id, c]));
   const mios = (GUIADA ? banco.casos.filter((c) => c.padre && c.recuadro).map((c) => ({ ...porId.get(c.padre!)!, id: c.id, recuadro: c.recuadro })) : banco.casos)
     .filter((c) => !SPLIT || c.split === SPLIT)
+    .filter((c) => !SOLO_PADRES || !c.padre)
+    /* `--ids <archivo>`: sólo esos ids (I14b: los que la regla estricta no resuelve copiando la caja de hoy). */
+    .filter((c) => !arg("ids") || readFileSync(arg("ids")!, "utf8").split(/\r?\n/).includes(c.id))
     .filter((c) => !SOLO || c.id.includes(SOLO))
     .filter((_, i) => i % DE === SHARD);
   const salida = join(RESULTADOS, `${ETIQUETA}.shard-${SHARD}-de-${DE}.jsonl`);

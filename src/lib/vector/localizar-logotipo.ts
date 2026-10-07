@@ -416,7 +416,15 @@ export type OpcionesDeLocalizacion = OpcionesDePreAnalisis & {
   entradaRecortada?: boolean;
   /** I13: el recuadro de «Marca tu logotipo» en px de la FOTO COMPLETA. */
   cajaDelUsuario?: Caja;
+  /** I14b: con `cajaDelUsuario`, la REGLA ESTRICTA: corre el camino de hoy
+   *  (red + localizador) y sólo si su caja no coincide con el recuadro
+   *  (IoU < `IOU_DETECTOR_CON_EL_RECUADRO`) el recuadro pasa a ser la caja
+   *  (pista sobre la foto completa, nunca recorte como entrada). */
+  guiaEstricta?: boolean;
 };
+
+/** I14b: la caja del detector se respeta si su IoU con el recuadro llega aquí. */
+export const IOU_DETECTOR_CON_EL_RECUADRO = 0.5;
 
 /* ── I13 · LA FOTO COMPLETA CON EL RECUADRO DE LA PERSONA COMO GUÍA ───────
  * I12 midió que el recuadro como ENTRADA pierde el fondo (anillo, soporte) y
@@ -447,7 +455,13 @@ function conMargen(foto: ImagenRgba, c: Caja, f: number): Caja {
   };
 }
 
-function guiadaPorLaPersona(foto: ImagenRgba, recuadro: Caja, motivo: MotivoSinRed, opciones: OpcionesDePreAnalisis): Localizacion {
+function guiadaPorLaPersona(
+  foto: ImagenRgba,
+  recuadro: Caja,
+  motivo: MotivoSinRed,
+  opciones: OpcionesDePreAnalisis,
+  siNadaCoincide?: () => Localizacion,
+): Localizacion {
   const guia = conMargen(foto, recuadro, MARGEN_DE_LA_CAJA_DEL_USUARIO);
   const holgado = conMargen(foto, recuadro, HOLGURA_DEL_RECUADRO);
   const alRecuadro = (c: Caja) => contencion(c, holgado) >= CONTENCION_EN_EL_RECUADRO && iou(c, recuadro) >= IOU_DE_ACUERDO;
@@ -466,6 +480,7 @@ function guiadaPorLaPersona(foto: ImagenRgba, recuadro: Caja, motivo: MotivoSinR
     if (sale) r.hecho.push({ id: "recuadro-ampliado", que: "Tu recuadro corta el logotipo: se amplió hasta el fondo." });
     return clasico(foto, motivo, [], opciones, r);
   }
+  if (siNadaCoincide) return siNadaCoincide();
   // (3) Nada coincide: el recuadro es el logotipo (I12), en px de la foto.
   const ventana = recortar(foto, guia);
   const q = recortadaPorLaPersona(ventana, motivo, opciones).preAnalisis;
@@ -519,8 +534,16 @@ export function localizarYPreAnalizar(
     const { entradaRecortada: _, ...resto } = opciones;
     return recortadaPorLaPersona(foto, motivo ?? "sin-red", resto);
   }
+  if (opciones.cajaDelUsuario && opciones.guiaEstricta) {
+    const { cajaDelUsuario, guiaEstricta: _g, ...resto } = opciones;
+    const hoy = localizarYPreAnalizar(foto, detecciones, motivo, resto);
+    const c = hoy.preAnalisis.diagnostico.logo.caja;
+    if (c && encontro(hoy.preAnalisis) && iou(c, cajaDelUsuario) >= IOU_DETECTOR_CON_EL_RECUADRO) return hoy;
+    /* Sin acuerdo: el recuadro como caja guía; si ni así aparece, lo de hoy. */
+    return guiadaPorLaPersona(foto, cajaDelUsuario, motivo ?? "sin-red", resto, () => hoy);
+  }
   if (opciones.cajaDelUsuario) {
-    const { cajaDelUsuario, ...resto } = opciones;
+    const { cajaDelUsuario, guiaEstricta: _g, ...resto } = opciones;
     return guiadaPorLaPersona(foto, cajaDelUsuario, motivo ?? "sin-red", resto);
   }
   const loc = enLaTrama(foto, localizar(foto, detecciones, motivo, opciones), detecciones ?? []);

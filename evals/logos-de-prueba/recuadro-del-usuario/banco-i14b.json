@@ -1,0 +1,5807 @@
+{
+ "_que_es": "I14b: recuadro simulado donde base-i1 tiene IoU < 0.5 (generar-i14b.ts)",
+ "semilla": 14,
+ "recortes": 71,
+ "casos": [
+  {
+   "id": "var-01-borrosa-1",
+   "split": "validacion-variantes",
+   "categoria": "variante",
+   "tipo": "tarjeta",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     578,
+     562,
+     1162,
+     684
+    ],
+    "cajaMin": [
+     578,
+     562,
+     1162,
+     684
+    ],
+    "cajas": [
+     [
+      578,
+      562,
+      1162,
+      684
+     ]
+    ],
+    "nColores": 2,
+    "texto": null
+   },
+   "que": "desenfoque σ4",
+   "foto": "banco/var-01-borrosa-1.jpg",
+   "mascara": null,
+   "sha256": "c7646ad046d1297789adbccdcd6c70417ace9ef0c0e053d662012cc8a3f70ea5"
+  },
+  {
+   "id": "var-01-lejos-1",
+   "split": "validacion-variantes",
+   "categoria": "variante",
+   "tipo": "tarjeta",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     733,
+     589,
+     909,
+     625
+    ],
+    "cajaMin": [
+     733,
+     589,
+     909,
+     625
+    ],
+    "cajas": [
+     [
+      733,
+      589,
+      909,
+      625
+     ]
+    ],
+    "nColores": 2,
+    "texto": null
+   },
+   "que": "de lejos ×0.3",
+   "foto": "banco/var-01-lejos-1.jpg",
+   "mascara": null,
+   "sha256": "e6e74e6799540935d5deb3e0f4aadc69c8922a51a31c2ca227373fcd26c656f2"
+  },
+  {
+   "id": "var-01-rotada-1",
+   "split": "validacion-variantes",
+   "categoria": "variante",
+   "tipo": "tarjeta",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     805,
+     711,
+     1322,
+     1191
+    ],
+    "cajaMin": [
+     842,
+     750,
+     1285,
+     1151
+    ],
+    "cajas": [
+     [
+      805,
+      711,
+      1322,
+      1191
+     ]
+    ],
+    "nColores": 2,
+    "texto": null
+   },
+   "que": "rotada -41.9°",
+   "foto": "banco/var-01-rotada-1.jpg",
+   "mascara": null,
+   "sha256": "6be1097e7c5bd282cb4ebb9525793f644059cf7a3a64acc17227283efb70043b"
+  },
+  {
+   "id": "var-01-perspectiva-1",
+   "split": "validacion-variantes",
+   "categoria": "variante",
+   "tipo": "tarjeta",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     607,
+     430,
+     1078,
+     551
+    ],
+    "cajaMin": [
+     614,
+     435,
+     1076,
+     548
+    ],
+    "cajas": [
+     [
+      607,
+      430,
+      1078,
+      551
+     ]
+    ],
+    "nColores": 2,
+    "texto": null
+   },
+   "que": "perspectiva 22 %",
+   "foto": "banco/var-01-perspectiva-1.jpg",
+   "mascara": null,
+   "sha256": "256d892d55144d6cfb75b05f27be9846c131066883c6aba75f90f3401edcc5a2"
+  },
+  {
+   "id": "var-01-noche-1",
+   "split": "validacion-variantes",
+   "categoria": "variante",
+   "tipo": "tarjeta",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     578,
+     562,
+     1162,
+     684
+    ],
+    "cajaMin": [
+     578,
+     562,
+     1162,
+     684
+    ],
+    "cajas": [
+     [
+      578,
+      562,
+      1162,
+      684
+     ]
+    ],
+    "nColores": 2,
+    "texto": null
+   },
+   "que": "de noche ×0.22 ruido σ14",
+   "foto": "banco/var-01-noche-1.jpg",
+   "mascara": null,
+   "sha256": "b16fd9b841850dbf13942c3e2e491d68e63f162dea6989f90627060af427a8dd"
+  },
+  {
+   "id": "var-01-sobreexpuesta-1",
+   "split": "validacion-variantes",
+   "categoria": "variante",
+   "tipo": "tarjeta",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     578,
+     562,
+     1162,
+     684
+    ],
+    "cajaMin": [
+     578,
+     562,
+     1162,
+     684
+    ],
+    "cajas": [
+     [
+      578,
+      562,
+      1162,
+      684
+     ]
+    ],
+    "nColores": 2,
+    "texto": null
+   },
+   "que": "sobreexpuesta ×1.9+70",
+   "foto": "banco/var-01-sobreexpuesta-1.jpg",
+   "mascara": null,
+   "sha256": "bb84527d579be0823bcd1565a435effec89c6a645f6ff3c79af2c80f365deb2c"
+  },
+  {
+   "id": "var-01-reflejo-1",
+   "split": "validacion-variantes",
+   "categoria": "variante",
+   "tipo": "tarjeta",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     578,
+     562,
+     1162,
+     684
+    ],
+    "cajaMin": [
+     578,
+     562,
+     1162,
+     684
+    ],
+    "cajas": [
+     [
+      578,
+      562,
+      1162,
+      684
+     ]
+    ],
+    "nColores": 2,
+    "texto": null
+   },
+   "que": "reflejo r204 ×0.9",
+   "foto": "banco/var-01-reflejo-1.jpg",
+   "mascara": null,
+   "sha256": "3fc47fa948a7b3f0b6e6a33041443543ffeb65d3520aef4bfcdf3a5470820a35"
+  },
+  {
+   "id": "var-01-orilla-1",
+   "split": "validacion-variantes",
+   "categoria": "variante",
+   "tipo": "tarjeta",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     0,
+     562,
+     438,
+     684
+    ],
+    "cajaMin": [
+     0,
+     562,
+     438,
+     684
+    ],
+    "cajas": [
+     [
+      0,
+      562,
+      438,
+      684
+     ]
+    ],
+    "nColores": 2,
+    "texto": null
+   },
+   "que": "cortada en la orilla izq 25 %",
+   "foto": "banco/var-01-orilla-1.jpg",
+   "mascara": null,
+   "sha256": "fb646ed790c818679b08bb8256dd994cb2d55703bcb35dcf75aa89aafaaa23c3"
+  },
+  {
+   "id": "var-02-whatsapp-0",
+   "split": "validacion-variantes",
+   "categoria": "variante",
+   "tipo": "papel",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     186,
+     344,
+     700,
+     992
+    ],
+    "cajaMin": [
+     186,
+     344,
+     700,
+     992
+    ],
+    "cajas": [
+     [
+      186,
+      344,
+      700,
+      992
+     ]
+    ],
+    "nColores": 4,
+    "texto": null
+   },
+   "que": "WhatsApp 960×1280 q45+recompresión",
+   "foto": "banco/var-02-whatsapp-0.jpg",
+   "mascara": null,
+   "sha256": "651b260d3b8b0c4bfea709acbd0a14607aedf493efcff70cc2e593ce859c9073"
+  },
+  {
+   "id": "var-02-borrosa-0",
+   "split": "validacion-variantes",
+   "categoria": "variante",
+   "tipo": "papel",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     232,
+     430,
+     875,
+     1240
+    ],
+    "cajaMin": [
+     232,
+     430,
+     875,
+     1240
+    ],
+    "cajas": [
+     [
+      232,
+      430,
+      875,
+      1240
+     ]
+    ],
+    "nColores": 4,
+    "texto": null
+   },
+   "que": "desenfoque σ2",
+   "foto": "banco/var-02-borrosa-0.jpg",
+   "mascara": null,
+   "sha256": "7e0de02fd740614e60e312ccf553c986dffb6d52b2196ee4da9f48e4ead630e7"
+  },
+  {
+   "id": "var-02-lejos-0",
+   "split": "validacion-variantes",
+   "categoria": "variante",
+   "tipo": "papel",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     416,
+     615,
+     737,
+     1020
+    ],
+    "cajaMin": [
+     416,
+     615,
+     737,
+     1020
+    ],
+    "cajas": [
+     [
+      416,
+      615,
+      737,
+      1020
+     ]
+    ],
+    "nColores": 4,
+    "texto": null
+   },
+   "que": "de lejos ×0.5",
+   "foto": "banco/var-02-lejos-0.jpg",
+   "mascara": null,
+   "sha256": "fc01abd226f517b0c278f81e713bb62c5ca248452984358d85abc105fbb9a656"
+  },
+  {
+   "id": "var-02-rotada-0",
+   "split": "validacion-variantes",
+   "categoria": "variante",
+   "tipo": "papel",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     337,
+     483,
+     1211,
+     1459
+    ],
+    "cajaMin": [
+     442,
+     574,
+     1106,
+     1368
+    ],
+    "cajas": [
+     [
+      337,
+      483,
+      1211,
+      1459
+     ]
+    ],
+    "nColores": 4,
+    "texto": null
+   },
+   "que": "rotada 19.2°",
+   "foto": "banco/var-02-rotada-0.jpg",
+   "mascara": null,
+   "sha256": "ed391a459d19f5b93278305851efcef6d37d37cfccdc00501a467cf06f9537b9"
+  },
+  {
+   "id": "var-02-noche-0",
+   "split": "validacion-variantes",
+   "categoria": "variante",
+   "tipo": "papel",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     232,
+     430,
+     875,
+     1240
+    ],
+    "cajaMin": [
+     232,
+     430,
+     875,
+     1240
+    ],
+    "cajas": [
+     [
+      232,
+      430,
+      875,
+      1240
+     ]
+    ],
+    "nColores": 4,
+    "texto": null
+   },
+   "que": "de noche ×0.4 ruido σ8",
+   "foto": "banco/var-02-noche-0.jpg",
+   "mascara": null,
+   "sha256": "c1562679fc180fb7f91a745beade7d972e68177343b59783b75b7c434518efa2"
+  },
+  {
+   "id": "var-02-arrugada-0",
+   "split": "validacion-variantes",
+   "categoria": "variante",
+   "tipo": "papel",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     211,
+     416,
+     896,
+     1254
+    ],
+    "cajaMin": [
+     242,
+     440,
+     896,
+     1254
+    ],
+    "cajas": [
+     [
+      211,
+      416,
+      896,
+      1254
+     ]
+    ],
+    "nColores": 4,
+    "texto": null
+   },
+   "que": "tela arrugada A14.4px",
+   "foto": "banco/var-02-arrugada-0.jpg",
+   "mascara": null,
+   "sha256": "a2819d64c0dc5fb3d03b979b4f83b7c1da03fd497c1958a105129e89ccc1a2da"
+  },
+  {
+   "id": "var-02-orilla-0",
+   "split": "validacion-variantes",
+   "categoria": "variante",
+   "tipo": "papel",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     232,
+     430,
+     875,
+     1159
+    ],
+    "cajaMin": [
+     232,
+     430,
+     875,
+     1159
+    ],
+    "cajas": [
+     [
+      232,
+      430,
+      875,
+      1159
+     ]
+    ],
+    "nColores": 4,
+    "texto": null
+   },
+   "que": "cortada en la orilla abj 10 %",
+   "foto": "banco/var-02-orilla-0.jpg",
+   "mascara": null,
+   "sha256": "db947e9d45846d67aff81d1dc0de4a48ccaaff518de3b9a0c2c3c5f59ad98049"
+  },
+  {
+   "id": "var-03-lejos-1",
+   "split": "validacion-variantes",
+   "categoria": "variante",
+   "tipo": "prenda-bordada",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     572,
+     798,
+     652,
+     921
+    ],
+    "cajaMin": [
+     572,
+     798,
+     652,
+     921
+    ],
+    "cajas": [
+     [
+      572,
+      798,
+      652,
+      921
+     ]
+    ],
+    "nColores": 4,
+    "texto": null
+   },
+   "que": "de lejos ×0.3",
+   "foto": "banco/var-03-lejos-1.jpg",
+   "mascara": null,
+   "sha256": "16afc60bdfa86b14f447ac906d9285c0dfc3ef2b7aa0e46c02cf1292df973d3c"
+  },
+  {
+   "id": "var-03-rotada-1",
+   "split": "validacion-variantes",
+   "categoria": "variante",
+   "tipo": "prenda-bordada",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     645,
+     935,
+     1108,
+     1420
+    ],
+    "cajaMin": [
+     711,
+     997,
+     1042,
+     1358
+    ],
+    "cajas": [
+     [
+      645,
+      935,
+      1108,
+      1420
+     ]
+    ],
+    "nColores": 4,
+    "texto": null
+   },
+   "que": "rotada 39.1°",
+   "foto": "banco/var-03-rotada-1.jpg",
+   "mascara": null,
+   "sha256": "c7783e322ae12ed216076792974107e6664cacc8077be2af6e65ae4a30476969"
+  },
+  {
+   "id": "var-03-perspectiva-1",
+   "split": "validacion-variantes",
+   "categoria": "variante",
+   "tipo": "prenda-bordada",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     468,
+     639,
+     705,
+     1048
+    ],
+    "cajaMin": [
+     476,
+     642,
+     702,
+     1044
+    ],
+    "cajas": [
+     [
+      468,
+      639,
+      705,
+      1048
+     ]
+    ],
+    "nColores": 4,
+    "texto": null
+   },
+   "que": "perspectiva 22 %",
+   "foto": "banco/var-03-perspectiva-1.jpg",
+   "mascara": null,
+   "sha256": "fa5b77059771c2a31242e11b97288d3cb3b3a69b1488da5327068bdc291bf33e"
+  },
+  {
+   "id": "var-03-noche-1",
+   "split": "validacion-variantes",
+   "categoria": "variante",
+   "tipo": "prenda-bordada",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     508,
+     792,
+     772,
+     1202
+    ],
+    "cajaMin": [
+     508,
+     792,
+     772,
+     1202
+    ],
+    "cajas": [
+     [
+      508,
+      792,
+      772,
+      1202
+     ]
+    ],
+    "nColores": 4,
+    "texto": null
+   },
+   "que": "de noche ×0.22 ruido σ14",
+   "foto": "banco/var-03-noche-1.jpg",
+   "mascara": null,
+   "sha256": "f5fba99aa4b541921d86de68f774d6db8e2acc29b7d03b4605f87dd5cfc9d6e5"
+  },
+  {
+   "id": "var-03-sobreexpuesta-1",
+   "split": "validacion-variantes",
+   "categoria": "variante",
+   "tipo": "prenda-bordada",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     508,
+     792,
+     772,
+     1202
+    ],
+    "cajaMin": [
+     508,
+     792,
+     772,
+     1202
+    ],
+    "cajas": [
+     [
+      508,
+      792,
+      772,
+      1202
+     ]
+    ],
+    "nColores": 4,
+    "texto": null
+   },
+   "que": "sobreexpuesta ×1.9+70",
+   "foto": "banco/var-03-sobreexpuesta-1.jpg",
+   "mascara": null,
+   "sha256": "ea423177aa2fa284892f02592b7051897f74cb7c33566ead0038ee7899965895"
+  },
+  {
+   "id": "var-03-reflejo-1",
+   "split": "validacion-variantes",
+   "categoria": "variante",
+   "tipo": "prenda-bordada",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     508,
+     792,
+     772,
+     1202
+    ],
+    "cajaMin": [
+     508,
+     792,
+     772,
+     1202
+    ],
+    "cajas": [
+     [
+      508,
+      792,
+      772,
+      1202
+     ]
+    ],
+    "nColores": 4,
+    "texto": null
+   },
+   "que": "reflejo r144 ×0.9",
+   "foto": "banco/var-03-reflejo-1.jpg",
+   "mascara": null,
+   "sha256": "2c182d31af8eb1110a9604753fed6f80ba1e11876ee43f1cf75879f2ee9882c1"
+  },
+  {
+   "id": "var-03-arrugada-1",
+   "split": "validacion-variantes",
+   "categoria": "variante",
+   "tipo": "prenda-bordada",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     465,
+     763,
+     812,
+     1207
+    ],
+    "cajaMin": [
+     481,
+     764,
+     784,
+     1182
+    ],
+    "cajas": [
+     [
+      465,
+      763,
+      812,
+      1207
+     ]
+    ],
+    "nColores": 4,
+    "texto": null
+   },
+   "que": "tela arrugada A28.8px",
+   "foto": "banco/var-03-arrugada-1.jpg",
+   "mascara": null,
+   "sha256": "0b6cd378510d0b199f56609fbd9648a6f067b050844c6d4d0b221e89dd5eb820"
+  },
+  {
+   "id": "var-03-orilla-1",
+   "split": "validacion-variantes",
+   "categoria": "variante",
+   "tipo": "prenda-bordada",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     508,
+     792,
+     772,
+     1100
+    ],
+    "cajaMin": [
+     508,
+     792,
+     772,
+     1100
+    ],
+    "cajas": [
+     [
+      508,
+      792,
+      772,
+      1100
+     ]
+    ],
+    "nColores": 4,
+    "texto": null
+   },
+   "que": "cortada en la orilla abj 25 %",
+   "foto": "banco/var-03-orilla-1.jpg",
+   "mascara": null,
+   "sha256": "3c56e6fe1a86412479d072a1866f6450e905a01e92568c6538b9d68c9c35a0f0"
+  },
+  {
+   "id": "var-04-noche-0",
+   "split": "validacion-variantes",
+   "categoria": "variante",
+   "tipo": "pantalla",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     85,
+     58,
+     420,
+     440
+    ],
+    "cajaMin": [
+     85,
+     58,
+     420,
+     440
+    ],
+    "cajas": [
+     [
+      85,
+      58,
+      420,
+      440
+     ]
+    ],
+    "nColores": 6,
+    "texto": null
+   },
+   "que": "de noche ×0.4 ruido σ8",
+   "foto": "banco/var-04-noche-0.jpg",
+   "mascara": null,
+   "sha256": "e2c80263619072e9606ca0443a0463b48dfe1f874aeb642e7939181d5618acad"
+  },
+  {
+   "id": "var-05-orilla-1",
+   "split": "validacion-variantes",
+   "categoria": "variante",
+   "tipo": "pantalla",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     152,
+     0,
+     650,
+     450
+    ],
+    "cajaMin": [
+     152,
+     0,
+     650,
+     450
+    ],
+    "cajas": [
+     [
+      152,
+      0,
+      650,
+      450
+     ]
+    ],
+    "nColores": 4,
+    "texto": null
+   },
+   "que": "cortada en la orilla arr 25 %",
+   "foto": "banco/var-05-orilla-1.jpg",
+   "mascara": null,
+   "sha256": "234fd2a2b013b299756b29a80452f69ccb21068db333512e3ee58905ac65bf22"
+  },
+  {
+   "id": "var-06-lejos-0",
+   "split": "validacion-variantes",
+   "categoria": "variante",
+   "tipo": "pantalla",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     270,
+     161,
+     401,
+     293
+    ],
+    "cajaMin": [
+     270,
+     161,
+     401,
+     293
+    ],
+    "cajas": [
+     [
+      270,
+      161,
+      401,
+      293
+     ]
+    ],
+    "nColores": 3,
+    "texto": null
+   },
+   "que": "de lejos ×0.5",
+   "foto": "banco/var-06-lejos-0.jpg",
+   "mascara": null,
+   "sha256": "eba3f8c377a6f876af148704fcfb260ab00fdf3f312a01a4f4ad53cc98ec99ba"
+  },
+  {
+   "id": "sin-bordado-sans-prenda-estampada",
+   "split": "calibracion",
+   "categoria": "sintetico",
+   "tipo": "prenda-estampada",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     281,
+     275,
+     933,
+     371
+    ],
+    "cajaMin": [
+     281,
+     275,
+     933,
+     371
+    ],
+    "cajas": [
+     [
+      281,
+      275,
+      933,
+      371
+     ]
+    ],
+    "nColores": 1,
+    "texto": "BORDADO"
+   },
+   "que": "bordado-sans 672px sobre prenda-estampada",
+   "foto": "banco/sin-bordado-sans-prenda-estampada.jpg",
+   "mascara": "banco/sin-bordado-sans-prenda-estampada.mask.png",
+   "sha256": "8ee79b662e767e769b0d62ffb3d0737d50a23c8a244c65e54ba31d1162391b0a"
+  },
+  {
+   "id": "sin-texas-serif-prenda-estampada",
+   "split": "calibracion",
+   "categoria": "sintetico",
+   "tipo": "prenda-estampada",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     386,
+     331,
+     842,
+     434
+    ],
+    "cajaMin": [
+     386,
+     331,
+     842,
+     434
+    ],
+    "cajas": [
+     [
+      386,
+      331,
+      842,
+      434
+     ]
+    ],
+    "nColores": 1,
+    "texto": "TEXAS"
+   },
+   "que": "texas-serif 480px sobre prenda-estampada",
+   "foto": "banco/sin-texas-serif-prenda-estampada.jpg",
+   "mascara": "banco/sin-texas-serif-prenda-estampada.mask.png",
+   "sha256": "358e4350353f691a080f5b6973ae507ed8e17d141cb565bacd80eea03a2dbe1a"
+  },
+  {
+   "id": "sin-escudo-tarjeta",
+   "split": "calibracion",
+   "categoria": "sintetico",
+   "tipo": "tarjeta",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     322,
+     220,
+     816,
+     813
+    ],
+    "cajaMin": [
+     322,
+     220,
+     816,
+     813
+    ],
+    "cajas": [
+     [
+      322,
+      220,
+      816,
+      813
+     ]
+    ],
+    "nColores": 2,
+    "texto": null
+   },
+   "que": "escudo 574px sobre tarjeta",
+   "foto": "banco/sin-escudo-tarjeta.jpg",
+   "mascara": "banco/sin-escudo-tarjeta.mask.png",
+   "sha256": "593c0b0fa3924b47cc3530c09ce57ad5dc00ea44ea46711f645d498b607ba531"
+  },
+  {
+   "id": "sin-logo-prueba-prenda-estampada",
+   "split": "calibracion",
+   "categoria": "sintetico",
+   "tipo": "prenda-estampada",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     511,
+     188,
+     904,
+     547
+    ],
+    "cajaMin": [
+     511,
+     188,
+     904,
+     547
+    ],
+    "cajas": [
+     [
+      511,
+      188,
+      904,
+      547
+     ]
+    ],
+    "nColores": 3,
+    "texto": null
+   },
+   "que": "logo-prueba 393px sobre prenda-estampada",
+   "foto": "banco/sin-logo-prueba-prenda-estampada.jpg",
+   "mascara": "banco/sin-logo-prueba-prenda-estampada.mask.png",
+   "sha256": "4670fa71fe0a9e8d65c324b38da3728ad3d8810923f7f632089a3afbb431dfa6"
+  },
+  {
+   "id": "sin-propio-1-prenda-estampada",
+   "split": "calibracion",
+   "categoria": "sintetico",
+   "tipo": "prenda-estampada",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     383,
+     398,
+     845,
+     553
+    ],
+    "cajaMin": [
+     383,
+     398,
+     845,
+     553
+    ],
+    "cajas": [
+     [
+      383,
+      398,
+      845,
+      553
+     ]
+    ],
+    "nColores": 2,
+    "texto": "TALLER 9"
+   },
+   "que": "propio-1 611px sobre prenda-estampada",
+   "foto": "banco/sin-propio-1-prenda-estampada.jpg",
+   "mascara": "banco/sin-propio-1-prenda-estampada.mask.png",
+   "sha256": "032e08e633fc7616b70eeeb0588e71292bf5a6edc73363c03b1ea95a0d13a49e"
+  },
+  {
+   "id": "sin-propio-2-prenda-estampada",
+   "split": "calibracion",
+   "categoria": "sintetico",
+   "tipo": "prenda-estampada",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     328,
+     383,
+     748,
+     513
+    ],
+    "cajaMin": [
+     328,
+     383,
+     748,
+     513
+    ],
+    "cajas": [
+     [
+      328,
+      383,
+      748,
+      513
+     ]
+    ],
+    "nColores": 2,
+    "texto": "RIOSUR"
+   },
+   "que": "propio-2 510px sobre prenda-estampada",
+   "foto": "banco/sin-propio-2-prenda-estampada.jpg",
+   "mascara": "banco/sin-propio-2-prenda-estampada.mask.png",
+   "sha256": "3d5f4bcbfa1706e0c4dc1ec7b69c0614c8051fde6c42fabfb6cf7dc61c769896"
+  },
+  {
+   "id": "baja-48-bar-negro",
+   "split": "calibracion",
+   "categoria": "baja-resolucion",
+   "tipo": "pantalla",
+   "foto": "banco/baja-48-bar-negro.jpg",
+   "mascara": "banco/baja-48-bar-negro.mask.png",
+   "verdad": {
+    "png": "banco/baja-48-bar-negro.verdad.png",
+    "x": 274,
+    "y": 291,
+    "escala": 8
+   },
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     281,
+     295,
+     317,
+     307
+    ],
+    "cajaMin": [
+     281,
+     295,
+     317,
+     307
+    ],
+    "cajas": [
+     [
+      281,
+      295,
+      317,
+      307
+     ]
+    ],
+    "nColores": 1,
+    "texto": null
+   },
+   "que": "baja resolución 48 px: BAR negro sólido, tres contraformas; σ0.8 q20→q32 perspectiva moiré",
+   "sha256": "7b0cb0a29b89e24d4758aba5c9eb8c14fc9ab352c05d971830b0f6468c0f5b72"
+  },
+  {
+   "id": "baja-64-roga-placa",
+   "split": "calibracion",
+   "categoria": "baja-resolucion",
+   "tipo": "prenda-estampada",
+   "foto": "banco/baja-64-roga-placa.jpg",
+   "mascara": "banco/baja-64-roga-placa.mask.png",
+   "verdad": {
+    "png": "banco/baja-64-roga-placa.verdad.png",
+    "x": 235,
+    "y": 201,
+    "escala": 8
+   },
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     236,
+     202,
+     301,
+     230
+    ],
+    "cajaMin": [
+     236,
+     202,
+     301,
+     230
+    ],
+    "cajas": [
+     [
+      236,
+      202,
+      301,
+      230
+     ]
+    ],
+    "nColores": 2,
+    "texto": null
+   },
+   "que": "baja resolución 64 px: ROGA azul marino sobre placa blanca con borde; σ0.9 q25→q22 perspectiva",
+   "sha256": "61ff8387edc665d0e902ac2e005291c7699e43f307998246c29e02a79ad6cf73"
+  },
+  {
+   "id": "baja-96-bar-negro",
+   "split": "calibracion",
+   "categoria": "baja-resolucion",
+   "tipo": "prenda-estampada",
+   "foto": "banco/baja-96-bar-negro.jpg",
+   "mascara": "banco/baja-96-bar-negro.mask.png",
+   "verdad": {
+    "png": "banco/baja-96-bar-negro.verdad.png",
+    "x": 309,
+    "y": 198,
+    "escala": 8
+   },
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     323,
+     206,
+     398,
+     229
+    ],
+    "cajaMin": [
+     323,
+     206,
+     398,
+     229
+    ],
+    "cajas": [
+     [
+      323,
+      206,
+      398,
+      229
+     ]
+    ],
+    "nColores": 1,
+    "texto": null
+   },
+   "que": "baja resolución 96 px: BAR negro sólido, tres contraformas; σ0.7 q28→q21 perspectiva",
+   "sha256": "b40979b3909dcbba033c83e79dcd551a317ae6caf4ac85f97518fe5902ce9f27"
+  },
+  {
+   "id": "baja-96-pan-anillo",
+   "split": "calibracion",
+   "categoria": "baja-resolucion",
+   "tipo": "pantalla",
+   "foto": "banco/baja-96-pan-anillo.jpg",
+   "mascara": "banco/baja-96-pan-anillo.mask.png",
+   "verdad": {
+    "png": "banco/baja-96-pan-anillo.verdad.png",
+    "x": 316,
+    "y": 236,
+    "escala": 8
+   },
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     318,
+     240,
+     410,
+     329
+    ],
+    "cajaMin": [
+     318,
+     240,
+     410,
+     329
+    ],
+    "cajas": [
+     [
+      318,
+      240,
+      410,
+      329
+     ]
+    ],
+    "nColores": 4,
+    "texto": null
+   },
+   "que": "baja resolución 96 px: letras rojas BRGO con contorno blanco sobre pan amarillo, dentro de un anillo abierto azul; σ1.1 q31→q35 perspectiva moiré",
+   "sha256": "5a5bb21c13de95ce21fc35e2629f2d1886c348c2491a0861008bedd368b8f4c5"
+  },
+  {
+   "id": "baja-128-roga-placa",
+   "split": "calibracion",
+   "categoria": "baja-resolucion",
+   "tipo": "pantalla",
+   "foto": "banco/baja-128-roga-placa.jpg",
+   "mascara": "banco/baja-128-roga-placa.mask.png",
+   "verdad": {
+    "png": "banco/baja-128-roga-placa.verdad.png",
+    "x": 190,
+    "y": 205,
+    "escala": 8
+   },
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     191,
+     205,
+     321,
+     254
+    ],
+    "cajaMin": [
+     191,
+     205,
+     321,
+     254
+    ],
+    "cajas": [
+     [
+      191,
+      205,
+      321,
+      254
+     ]
+    ],
+    "nColores": 2,
+    "texto": null
+   },
+   "que": "baja resolución 128 px: ROGA azul marino sobre placa blanca con borde; σ0.8 q29→q25 perspectiva moiré",
+   "sha256": "b8ab0acb27ac10b08acf9c085cb917169070c7cc3a10cc3a69fc5ea79810b26d"
+  },
+  {
+   "id": "tela-oscura-06",
+   "split": "calibracion",
+   "categoria": "bordado-tela-oscura",
+   "tipo": "prenda-bordada",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     506,
+     334,
+     612,
+     658
+    ],
+    "cajaMin": [
+     506,
+     334,
+     612,
+     658
+    ],
+    "cajas": [
+     [
+      506,
+      334,
+      612,
+      658
+     ]
+    ],
+    "nColores": null,
+    "texto": null
+   },
+   "que": "bordado en tela oscura (lum 64), símbolo + «ORBE»/«INGENIERÍA · OBRA» girado 79°, brillo 0.80 contraste 1.14, JPEG q65",
+   "foto": "banco/tela-oscura-06.jpg",
+   "mascara": "banco/tela-oscura-06.mask.png",
+   "sha256": "06dfbf585d6abf81e6d71c72ae4ba7106661d4d7911ddef07a05460cbadb0658"
+  },
+  {
+   "id": "var-01-borrosa-0",
+   "split": "validacion-variantes",
+   "categoria": "variante",
+   "tipo": "tarjeta",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     578,
+     562,
+     1162,
+     684
+    ],
+    "cajaMin": [
+     578,
+     562,
+     1162,
+     684
+    ],
+    "cajas": [
+     [
+      578,
+      562,
+      1162,
+      684
+     ]
+    ],
+    "nColores": 2,
+    "texto": null
+   },
+   "que": "desenfoque σ2",
+   "foto": "banco/var-01-borrosa-0.jpg",
+   "mascara": null,
+   "sha256": "539b2cce1b7d64c45cbc4a3ef6ab7cc4648a70465ac2924d113ca014126d01e6"
+  },
+  {
+   "id": "var-01-lejos-0",
+   "split": "validacion-variantes",
+   "categoria": "variante",
+   "tipo": "tarjeta",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     689,
+     581,
+     981,
+     642
+    ],
+    "cajaMin": [
+     689,
+     581,
+     981,
+     642
+    ],
+    "cajas": [
+     [
+      689,
+      581,
+      981,
+      642
+     ]
+    ],
+    "nColores": 2,
+    "texto": null
+   },
+   "que": "de lejos ×0.5",
+   "foto": "banco/var-01-lejos-0.jpg",
+   "mascara": null,
+   "sha256": "7fc661fbd7e5a46012fe0c7479cfeca99f0152670c7592c851df4e2e84a80fca"
+  },
+  {
+   "id": "var-01-rotada-0",
+   "split": "validacion-variantes",
+   "categoria": "variante",
+   "tipo": "tarjeta",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     726,
+     671,
+     1318,
+     970
+    ],
+    "cajaMin": [
+     743,
+     712,
+     1300,
+     930
+    ],
+    "cajas": [
+     [
+      726,
+      671,
+      1318,
+      970
+     ]
+    ],
+    "nColores": 2,
+    "texto": null
+   },
+   "que": "rotada -18.3°",
+   "foto": "banco/var-01-rotada-0.jpg",
+   "mascara": null,
+   "sha256": "340f770d2f15727da76651e1b0351af587eb83677a638ff7d4401c513dd865ca"
+  },
+  {
+   "id": "var-01-perspectiva-0",
+   "split": "validacion-variantes",
+   "categoria": "variante",
+   "tipo": "tarjeta",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     566,
+     489,
+     1091,
+     608
+    ],
+    "cajaMin": [
+     569,
+     491,
+     1087,
+     608
+    ],
+    "cajas": [
+     [
+      566,
+      489,
+      1091,
+      608
+     ]
+    ],
+    "nColores": 2,
+    "texto": null
+   },
+   "que": "perspectiva 12 %",
+   "foto": "banco/var-01-perspectiva-0.jpg",
+   "mascara": null,
+   "sha256": "95699c02edf20c5fa4cfd67c4072e8f6723465cce140849d40f74149b10ca264"
+  },
+  {
+   "id": "var-01-orilla-0",
+   "split": "validacion-variantes",
+   "categoria": "variante",
+   "tipo": "tarjeta",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     578,
+     562,
+     1162,
+     672
+    ],
+    "cajaMin": [
+     578,
+     562,
+     1162,
+     672
+    ],
+    "cajas": [
+     [
+      578,
+      562,
+      1162,
+      672
+     ]
+    ],
+    "nColores": 2,
+    "texto": null
+   },
+   "que": "cortada en la orilla abj 10 %",
+   "foto": "banco/var-01-orilla-0.jpg",
+   "mascara": null,
+   "sha256": "a631d03ca5ce6523a27e4b595ac7186226aec2ad4c92b430618bf5edf4f4bc7e"
+  },
+  {
+   "id": "var-02-whatsapp-1",
+   "split": "validacion-variantes",
+   "categoria": "variante",
+   "tipo": "papel",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     116,
+     215,
+     437,
+     620
+    ],
+    "cajaMin": [
+     116,
+     215,
+     437,
+     620
+    ],
+    "cajas": [
+     [
+      116,
+      215,
+      437,
+      620
+     ]
+    ],
+    "nColores": 4,
+    "texto": null
+   },
+   "que": "WhatsApp 600×800 q25+recompresión",
+   "foto": "banco/var-02-whatsapp-1.jpg",
+   "mascara": null,
+   "sha256": "e66ab0a3052bee7e5ee1a1985798618230ed1d8e8ba67f4d8411365aab4440ab"
+  },
+  {
+   "id": "var-02-borrosa-1",
+   "split": "validacion-variantes",
+   "categoria": "variante",
+   "tipo": "papel",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     232,
+     430,
+     875,
+     1240
+    ],
+    "cajaMin": [
+     232,
+     430,
+     875,
+     1240
+    ],
+    "cajas": [
+     [
+      232,
+      430,
+      875,
+      1240
+     ]
+    ],
+    "nColores": 4,
+    "texto": null
+   },
+   "que": "desenfoque σ4",
+   "foto": "banco/var-02-borrosa-1.jpg",
+   "mascara": null,
+   "sha256": "3220d37ba84f42d15a89e9c8cc6fa2558aee72979e37094dfbe6fc8403d9f9ab"
+  },
+  {
+   "id": "var-02-lejos-1",
+   "split": "validacion-variantes",
+   "categoria": "variante",
+   "tipo": "papel",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     490,
+     689,
+     682,
+     932
+    ],
+    "cajaMin": [
+     490,
+     689,
+     682,
+     932
+    ],
+    "cajas": [
+     [
+      490,
+      689,
+      682,
+      932
+     ]
+    ],
+    "nColores": 4,
+    "texto": null
+   },
+   "que": "de lejos ×0.3",
+   "foto": "banco/var-02-lejos-1.jpg",
+   "mascara": null,
+   "sha256": "e816e6a948fda3be1405d986737a8779675bf5ca2c50d56b241182915d75df70"
+  },
+  {
+   "id": "var-02-rotada-1",
+   "split": "validacion-variantes",
+   "categoria": "variante",
+   "tipo": "papel",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     439,
+     539,
+     1432,
+     1571
+    ],
+    "cajaMin": [
+     583,
+     676,
+     1288,
+     1434
+    ],
+    "cajas": [
+     [
+      439,
+      539,
+      1432,
+      1571
+     ]
+    ],
+    "nColores": 4,
+    "texto": null
+   },
+   "que": "rotada -35.5°",
+   "foto": "banco/var-02-rotada-1.jpg",
+   "mascara": null,
+   "sha256": "1eabe07242a086f5775a33e8b128bd59ee5c30d8867a7ad0e864a99cc08a68d5"
+  },
+  {
+   "id": "var-02-perspectiva-1",
+   "split": "validacion-variantes",
+   "categoria": "variante",
+   "tipo": "papel",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     239,
+     328,
+     805,
+     1092
+    ],
+    "cajaMin": [
+     272,
+     348,
+     785,
+     1084
+    ],
+    "cajas": [
+     [
+      239,
+      328,
+      805,
+      1092
+     ]
+    ],
+    "nColores": 4,
+    "texto": null
+   },
+   "que": "perspectiva 22 %",
+   "foto": "banco/var-02-perspectiva-1.jpg",
+   "mascara": null,
+   "sha256": "3a19f23a67636da8c5c781ee4e893bbfbb05691d8dea68abebc56d84ac638451"
+  },
+  {
+   "id": "var-02-sobreexpuesta-1",
+   "split": "validacion-variantes",
+   "categoria": "variante",
+   "tipo": "papel",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     232,
+     430,
+     875,
+     1240
+    ],
+    "cajaMin": [
+     232,
+     430,
+     875,
+     1240
+    ],
+    "cajas": [
+     [
+      232,
+      430,
+      875,
+      1240
+     ]
+    ],
+    "nColores": 4,
+    "texto": null
+   },
+   "que": "sobreexpuesta ×1.9+70",
+   "foto": "banco/var-02-sobreexpuesta-1.jpg",
+   "mascara": null,
+   "sha256": "c13817c2d217e3839c7ffcac84012ce840eb85acdd08abd8a172f487f1210367"
+  },
+  {
+   "id": "var-02-orilla-1",
+   "split": "validacion-variantes",
+   "categoria": "variante",
+   "tipo": "papel",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     232,
+     0,
+     875,
+     608
+    ],
+    "cajaMin": [
+     232,
+     0,
+     875,
+     608
+    ],
+    "cajas": [
+     [
+      232,
+      0,
+      875,
+      608
+     ]
+    ],
+    "nColores": 4,
+    "texto": null
+   },
+   "que": "cortada en la orilla arr 25 %",
+   "foto": "banco/var-02-orilla-1.jpg",
+   "mascara": null,
+   "sha256": "ea065785056ee55b514a33ecdac83db50ad51a2bf24fd3570ffa94d14dcff33d"
+  },
+  {
+   "id": "var-03-whatsapp-0",
+   "split": "validacion-variantes",
+   "categoria": "variante",
+   "tipo": "prenda-bordada",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     406,
+     634,
+     618,
+     962
+    ],
+    "cajaMin": [
+     406,
+     634,
+     618,
+     962
+    ],
+    "cajas": [
+     [
+      406,
+      634,
+      618,
+      962
+     ]
+    ],
+    "nColores": 4,
+    "texto": null
+   },
+   "que": "WhatsApp 960×1280 q45+recompresión",
+   "foto": "banco/var-03-whatsapp-0.jpg",
+   "mascara": null,
+   "sha256": "defafa172bc11d038288d07302a6b6f7d00613e0e85295c6fbd93d68172a046d"
+  },
+  {
+   "id": "var-03-lejos-0",
+   "split": "validacion-variantes",
+   "categoria": "variante",
+   "tipo": "prenda-bordada",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     554,
+     796,
+     686,
+     1001
+    ],
+    "cajaMin": [
+     554,
+     796,
+     686,
+     1001
+    ],
+    "cajas": [
+     [
+      554,
+      796,
+      686,
+      1001
+     ]
+    ],
+    "nColores": 4,
+    "texto": null
+   },
+   "que": "de lejos ×0.5",
+   "foto": "banco/var-03-lejos-0.jpg",
+   "mascara": null,
+   "sha256": "55ceee2fa21e8d2d73144bd57b276dcd48a9472dddced90e1fd61c1cc86e427c"
+  },
+  {
+   "id": "var-03-rotada-0",
+   "split": "validacion-variantes",
+   "categoria": "variante",
+   "tipo": "prenda-bordada",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     718,
+     883,
+     1091,
+     1352
+    ],
+    "cajaMin": [
+     764,
+     917,
+     1045,
+     1318
+    ],
+    "cajas": [
+     [
+      718,
+      883,
+      1091,
+      1352
+     ]
+    ],
+    "nColores": 4,
+    "texto": null
+   },
+   "que": "rotada -17.1°",
+   "foto": "banco/var-03-rotada-0.jpg",
+   "mascara": null,
+   "sha256": "7cd0104b210c80274167413858a20b89dad122d881b0a9eacf3365acbc17e245"
+  },
+  {
+   "id": "var-03-noche-0",
+   "split": "validacion-variantes",
+   "categoria": "variante",
+   "tipo": "prenda-bordada",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     508,
+     792,
+     772,
+     1202
+    ],
+    "cajaMin": [
+     508,
+     792,
+     772,
+     1202
+    ],
+    "cajas": [
+     [
+      508,
+      792,
+      772,
+      1202
+     ]
+    ],
+    "nColores": 4,
+    "texto": null
+   },
+   "que": "de noche ×0.4 ruido σ8",
+   "foto": "banco/var-03-noche-0.jpg",
+   "mascara": null,
+   "sha256": "36bd7c417139e10447543c53ad1f37ad58f09f6182b2b8612c37efdf14d307e8"
+  },
+  {
+   "id": "var-03-sobreexpuesta-0",
+   "split": "validacion-variantes",
+   "categoria": "variante",
+   "tipo": "prenda-bordada",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     508,
+     792,
+     772,
+     1202
+    ],
+    "cajaMin": [
+     508,
+     792,
+     772,
+     1202
+    ],
+    "cajas": [
+     [
+      508,
+      792,
+      772,
+      1202
+     ]
+    ],
+    "nColores": 4,
+    "texto": null
+   },
+   "que": "sobreexpuesta ×1.45+35",
+   "foto": "banco/var-03-sobreexpuesta-0.jpg",
+   "mascara": null,
+   "sha256": "10243c27382c61873a5795de59e83f405c0a826d949d47f1b51e3b90dc4e73ef"
+  },
+  {
+   "id": "var-03-reflejo-0",
+   "split": "validacion-variantes",
+   "categoria": "variante",
+   "tipo": "prenda-bordada",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     508,
+     792,
+     772,
+     1202
+    ],
+    "cajaMin": [
+     508,
+     792,
+     772,
+     1202
+    ],
+    "cajas": [
+     [
+      508,
+      792,
+      772,
+      1202
+     ]
+    ],
+    "nColores": 4,
+    "texto": null
+   },
+   "que": "reflejo r82 ×0.55",
+   "foto": "banco/var-03-reflejo-0.jpg",
+   "mascara": null,
+   "sha256": "d91d8f58c9cb522f71e1ca028fc0050f544f582731702b133460f435b3226176"
+  },
+  {
+   "id": "var-03-arrugada-0",
+   "split": "validacion-variantes",
+   "categoria": "variante",
+   "tipo": "prenda-bordada",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     499,
+     779,
+     792,
+     1216
+    ],
+    "cajaMin": [
+     510,
+     797,
+     786,
+     1213
+    ],
+    "cajas": [
+     [
+      499,
+      779,
+      792,
+      1216
+     ]
+    ],
+    "nColores": 4,
+    "texto": null
+   },
+   "que": "tela arrugada A14.4px",
+   "foto": "banco/var-03-arrugada-0.jpg",
+   "mascara": null,
+   "sha256": "ab6c1826a4251cc5ccb8a36713f25c9db637af541b23a051c15b38c4d58042bb"
+  },
+  {
+   "id": "var-03-orilla-0",
+   "split": "validacion-variantes",
+   "categoria": "variante",
+   "tipo": "prenda-bordada",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     0,
+     792,
+     238,
+     1202
+    ],
+    "cajaMin": [
+     0,
+     792,
+     238,
+     1202
+    ],
+    "cajas": [
+     [
+      0,
+      792,
+      238,
+      1202
+     ]
+    ],
+    "nColores": 4,
+    "texto": null
+   },
+   "que": "cortada en la orilla izq 10 %",
+   "foto": "banco/var-03-orilla-0.jpg",
+   "mascara": null,
+   "sha256": "85c8ce9f6971a795d5879c14a0dff1d7a69351e7c52e8fb8bf1874826c2f8011"
+  },
+  {
+   "id": "var-04-noche-1",
+   "split": "validacion-variantes",
+   "categoria": "variante",
+   "tipo": "pantalla",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     85,
+     58,
+     420,
+     440
+    ],
+    "cajaMin": [
+     85,
+     58,
+     420,
+     440
+    ],
+    "cajas": [
+     [
+      85,
+      58,
+      420,
+      440
+     ]
+    ],
+    "nColores": 6,
+    "texto": null
+   },
+   "que": "de noche ×0.22 ruido σ14",
+   "foto": "banco/var-04-noche-1.jpg",
+   "mascara": null,
+   "sha256": "77107af76f35bc536498af4de3eb2cc6909a30cc59f64ad2fc27235f53b38091"
+  },
+  {
+   "id": "var-06-noche-1",
+   "split": "validacion-variantes",
+   "categoria": "variante",
+   "tipo": "pantalla",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     205,
+     95,
+     466,
+     358
+    ],
+    "cajaMin": [
+     205,
+     95,
+     466,
+     358
+    ],
+    "cajas": [
+     [
+      205,
+      95,
+      466,
+      358
+     ]
+    ],
+    "nColores": 3,
+    "texto": null
+   },
+   "que": "de noche ×0.22 ruido σ14",
+   "foto": "banco/var-06-noche-1.jpg",
+   "mascara": null,
+   "sha256": "cb4db4c0186fb20e996fb7deeec697d663ac7da79687837b7453f3f143a3a005"
+  },
+  {
+   "id": "sin-texas-serif-prenda-bordada",
+   "split": "calibracion",
+   "categoria": "sintetico",
+   "tipo": "prenda-bordada",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     258,
+     380,
+     932,
+     534
+    ],
+    "cajaMin": [
+     258,
+     380,
+     932,
+     534
+    ],
+    "cajas": [
+     [
+      258,
+      380,
+      932,
+      534
+     ]
+    ],
+    "nColores": 1,
+    "texto": "TEXAS"
+   },
+   "que": "texas-serif 708px sobre prenda-bordada",
+   "foto": "banco/sin-texas-serif-prenda-bordada.jpg",
+   "mascara": "banco/sin-texas-serif-prenda-bordada.mask.png",
+   "sha256": "5e2919a3e15252c477215d0bc61cdd54996b6e1b0a51b5de094936897ec2c8bc"
+  },
+  {
+   "id": "sin-propio-0-prenda-bordada",
+   "split": "calibracion",
+   "categoria": "sintetico",
+   "tipo": "prenda-bordada",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     287,
+     438,
+     919,
+     614
+    ],
+    "cajaMin": [
+     287,
+     438,
+     919,
+     614
+    ],
+    "cajas": [
+     [
+      287,
+      438,
+      919,
+      614
+     ]
+    ],
+    "nColores": 1,
+    "texto": "NOVARA"
+   },
+   "que": "propio-0 739px sobre prenda-bordada",
+   "foto": "banco/sin-propio-0-prenda-bordada.jpg",
+   "mascara": "banco/sin-propio-0-prenda-bordada.mask.png",
+   "sha256": "31d57016c03122395563edcf65fa55fdcadfc78ca094ec98ba5bf4788e9d7e12"
+  },
+  {
+   "id": "sin-propio-1-prenda-bordada",
+   "split": "calibracion",
+   "categoria": "sintetico",
+   "tipo": "prenda-bordada",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     430,
+     525,
+     865,
+     670
+    ],
+    "cajaMin": [
+     430,
+     525,
+     865,
+     670
+    ],
+    "cajas": [
+     [
+      430,
+      525,
+      865,
+      670
+     ]
+    ],
+    "nColores": 2,
+    "texto": "TALLER 9"
+   },
+   "que": "propio-1 574px sobre prenda-bordada",
+   "foto": "banco/sin-propio-1-prenda-bordada.jpg",
+   "mascara": "banco/sin-propio-1-prenda-bordada.mask.png",
+   "sha256": "7e350ac9b6e04c0cb8d2f83ac44baaed911597c2f217ea8d5f49b9a7f697c6e6"
+  },
+  {
+   "id": "sin-propio-3-prenda-bordada",
+   "split": "calibracion",
+   "categoria": "sintetico",
+   "tipo": "prenda-bordada",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     414,
+     421,
+     736,
+     557
+    ],
+    "cajaMin": [
+     414,
+     421,
+     736,
+     557
+    ],
+    "cajas": [
+     [
+      414,
+      421,
+      736,
+      557
+     ]
+    ],
+    "nColores": 3,
+    "texto": "KAPI"
+   },
+   "que": "propio-3 545px sobre prenda-bordada",
+   "foto": "banco/sin-propio-3-prenda-bordada.jpg",
+   "mascara": "banco/sin-propio-3-prenda-bordada.mask.png",
+   "sha256": "3dac8a3d6b918f220013f4599725f9d7df85a9dce794840ddd33c00c3a174cf7"
+  },
+  {
+   "id": "sin-propio-5-prenda-bordada",
+   "split": "calibracion",
+   "categoria": "sintetico",
+   "tipo": "prenda-bordada",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     337,
+     379,
+     777,
+     532
+    ],
+    "cajaMin": [
+     337,
+     379,
+     777,
+     532
+    ],
+    "cajas": [
+     [
+      337,
+      379,
+      777,
+      532
+     ]
+    ],
+    "nColores": 2,
+    "texto": "MALVA"
+   },
+   "que": "propio-5 602px sobre prenda-bordada",
+   "foto": "banco/sin-propio-5-prenda-bordada.jpg",
+   "mascara": "banco/sin-propio-5-prenda-bordada.mask.png",
+   "sha256": "8273eccc85ca070f86c69e936e0d7cc998e1d535890a0f76ff3336bd44231543"
+  },
+  {
+   "id": "sangre-placa-con-circulo",
+   "split": "calibracion",
+   "categoria": "digital-a-sangre",
+   "tipo": "pantalla",
+   "foto": "banco/sangre-placa-con-circulo.png",
+   "mascara": "banco/sangre-placa-con-circulo.mask.png",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     0,
+     0,
+     400,
+     400
+    ],
+    "cajaMin": [
+     0,
+     0,
+     400,
+     400
+    ],
+    "cajas": [
+     [
+      0,
+      0,
+      400,
+      400
+     ]
+    ],
+    "nColores": 2,
+    "texto": null
+   },
+   "que": "arte digital a sangre, PNG opaco 400×400: placa opaca con círculo al centro",
+   "sha256": "ced275f7abc9acad575f3b9332b89c605d89179f41c151ac0fbe6c91681bc5eb"
+  },
+  {
+   "id": "baja-48-roga-placa",
+   "split": "calibracion",
+   "categoria": "baja-resolucion",
+   "tipo": "pantalla",
+   "foto": "banco/baja-48-roga-placa.jpg",
+   "mascara": "banco/baja-48-roga-placa.mask.png",
+   "verdad": {
+    "png": "banco/baja-48-roga-placa.verdad.png",
+    "x": 301,
+    "y": 195,
+    "escala": 8
+   },
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     301,
+     195,
+     349,
+     214
+    ],
+    "cajaMin": [
+     301,
+     195,
+     349,
+     214
+    ],
+    "cajas": [
+     [
+      301,
+      195,
+      349,
+      214
+     ]
+    ],
+    "nColores": 2,
+    "texto": null
+   },
+   "que": "baja resolución 48 px: ROGA azul marino sobre placa blanca con borde; σ1.1 q24→q32 moiré",
+   "sha256": "733161fd2e922727299c96a9b31288c70528094f82f4479abe08be484285d68c"
+  },
+  {
+   "id": "baja-64-bar-negro",
+   "split": "calibracion",
+   "categoria": "baja-resolucion",
+   "tipo": "papel",
+   "foto": "banco/baja-64-bar-negro.jpg",
+   "mascara": "banco/baja-64-bar-negro.mask.png",
+   "verdad": {
+    "png": "banco/baja-64-bar-negro.verdad.png",
+    "x": 214,
+    "y": 289,
+    "escala": 8
+   },
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     223,
+     294,
+     270,
+     309
+    ],
+    "cajaMin": [
+     223,
+     294,
+     270,
+     309
+    ],
+    "cajas": [
+     [
+      223,
+      294,
+      270,
+      309
+     ]
+    ],
+    "nColores": 1,
+    "texto": null
+   },
+   "que": "baja resolución 64 px: BAR negro sólido, tres contraformas; σ0.7 q20→q31",
+   "sha256": "b7e63f4597713cabfefaa70e38331ef4b643495f3aba63457144ac3f99721878"
+  },
+  {
+   "id": "baja-128-bar-negro",
+   "split": "calibracion",
+   "categoria": "baja-resolucion",
+   "tipo": "pantalla",
+   "foto": "banco/baja-128-bar-negro.jpg",
+   "mascara": "banco/baja-128-bar-negro.mask.png",
+   "verdad": {
+    "png": "banco/baja-128-bar-negro.verdad.png",
+    "x": 265,
+    "y": 145,
+    "escala": 8
+   },
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     284,
+     154,
+     377,
+     184
+    ],
+    "cajaMin": [
+     284,
+     154,
+     377,
+     184
+    ],
+    "cajas": [
+     [
+      284,
+      154,
+      377,
+      184
+     ]
+    ],
+    "nColores": 1,
+    "texto": null
+   },
+   "que": "baja resolución 128 px: BAR negro sólido, tres contraformas; σ1.1 q23→q32 moiré",
+   "sha256": "a83f56530c7474644df1eaebc4a5db0464389b5e6b08528c3f7546ce8eddac28"
+  },
+  {
+   "id": "baja-160-roga-placa",
+   "split": "calibracion",
+   "categoria": "baja-resolucion",
+   "tipo": "papel",
+   "foto": "banco/baja-160-roga-placa.jpg",
+   "mascara": "banco/baja-160-roga-placa.mask.png",
+   "verdad": {
+    "png": "banco/baja-160-roga-placa.verdad.png",
+    "x": 273,
+    "y": 209,
+    "escala": 8
+   },
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     273,
+     209,
+     433,
+     273
+    ],
+    "cajaMin": [
+     273,
+     209,
+     433,
+     273
+    ],
+    "cajas": [
+     [
+      273,
+      209,
+      433,
+      273
+     ]
+    ],
+    "nColores": 2,
+    "texto": null
+   },
+   "que": "baja resolución 160 px: ROGA azul marino sobre placa blanca con borde; σ0.7 q27→q31",
+   "sha256": "e09c4a427591aa834068e56bc3aeac1bd3b5f5785c74f341c71d952eb0b76cb4"
+  },
+  {
+   "id": "baja-160-g-anillo",
+   "split": "calibracion",
+   "categoria": "baja-resolucion",
+   "tipo": "papel",
+   "foto": "banco/baja-160-g-anillo.jpg",
+   "mascara": "banco/baja-160-g-anillo.mask.png",
+   "verdad": {
+    "png": "banco/baja-160-g-anillo.verdad.png",
+    "x": 249,
+    "y": 174,
+    "escala": 8
+   },
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     252,
+     177,
+     406,
+     331
+    ],
+    "cajaMin": [
+     252,
+     177,
+     406,
+     331
+    ],
+    "cajas": [
+     [
+      252,
+      177,
+      406,
+      331
+     ]
+    ],
+    "nColores": 1,
+    "texto": null
+   },
+   "que": "baja resolución 160 px: monograma G dentro de un anillo, morado sobre transparente; σ0.8 q29→q24",
+   "sha256": "c429d45de2e6ae6cb6711e5e3726d5a3700ff3cd57c7b0d8c264e1bd716f0102"
+  },
+  {
+   "id": "g14-var-01-borrosa-1",
+   "split": "validacion-variantes",
+   "categoria": "variante",
+   "tipo": "tarjeta",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     578,
+     562,
+     1162,
+     684
+    ],
+    "cajaMin": [
+     578,
+     562,
+     1162,
+     684
+    ],
+    "cajas": [
+     [
+      578,
+      562,
+      1162,
+      684
+     ]
+    ],
+    "nColores": 2,
+    "texto": null
+   },
+   "que": "desenfoque σ4",
+   "foto": "banco/var-01-borrosa-1.jpg",
+   "mascara": null,
+   "sha256": "c7646ad046d1297789adbccdcd6c70417ace9ef0c0e053d662012cc8a3f70ea5",
+   "padre": "var-01-borrosa-1",
+   "recuadro": [
+    498,
+    545,
+    1227,
+    698
+   ],
+   "iouBaseI1": 0.3684848937941258
+  },
+  {
+   "id": "g14-var-01-lejos-1",
+   "split": "validacion-variantes",
+   "categoria": "variante",
+   "tipo": "tarjeta",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     733,
+     589,
+     909,
+     625
+    ],
+    "cajaMin": [
+     733,
+     589,
+     909,
+     625
+    ],
+    "cajas": [
+     [
+      733,
+      589,
+      909,
+      625
+     ]
+    ],
+    "nColores": 2,
+    "texto": null
+   },
+   "que": "de lejos ×0.3",
+   "foto": "banco/var-01-lejos-1.jpg",
+   "mascara": null,
+   "sha256": "e6e74e6799540935d5deb3e0f4aadc69c8922a51a31c2ca227373fcd26c656f2",
+   "padre": "var-01-lejos-1",
+   "recuadro": [
+    692,
+    586,
+    931,
+    629
+   ],
+   "iouBaseI1": 0.03393693901035673
+  },
+  {
+   "id": "g14-var-01-rotada-1",
+   "split": "validacion-variantes",
+   "categoria": "variante",
+   "tipo": "tarjeta",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     805,
+     711,
+     1322,
+     1191
+    ],
+    "cajaMin": [
+     842,
+     750,
+     1285,
+     1151
+    ],
+    "cajas": [
+     [
+      805,
+      711,
+      1322,
+      1191
+     ]
+    ],
+    "nColores": 2,
+    "texto": null
+   },
+   "que": "rotada -41.9°",
+   "foto": "banco/var-01-rotada-1.jpg",
+   "mascara": null,
+   "sha256": "6be1097e7c5bd282cb4ebb9525793f644059cf7a3a64acc17227283efb70043b",
+   "padre": "var-01-rotada-1",
+   "recuadro": [
+    709,
+    653,
+    1401,
+    1280
+   ],
+   "iouBaseI1": 0
+  },
+  {
+   "id": "g14-var-01-perspectiva-1",
+   "split": "validacion-variantes",
+   "categoria": "variante",
+   "tipo": "tarjeta",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     607,
+     430,
+     1078,
+     551
+    ],
+    "cajaMin": [
+     614,
+     435,
+     1076,
+     548
+    ],
+    "cajas": [
+     [
+      607,
+      430,
+      1078,
+      551
+     ]
+    ],
+    "nColores": 2,
+    "texto": null
+   },
+   "que": "perspectiva 22 %",
+   "foto": "banco/var-01-perspectiva-1.jpg",
+   "mascara": null,
+   "sha256": "256d892d55144d6cfb75b05f27be9846c131066883c6aba75f90f3401edcc5a2",
+   "padre": "var-01-perspectiva-1",
+   "recuadro": [
+    510,
+    418,
+    1134,
+    562
+   ],
+   "iouBaseI1": 0
+  },
+  {
+   "id": "g14-var-01-noche-1",
+   "split": "validacion-variantes",
+   "categoria": "variante",
+   "tipo": "tarjeta",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     578,
+     562,
+     1162,
+     684
+    ],
+    "cajaMin": [
+     578,
+     562,
+     1162,
+     684
+    ],
+    "cajas": [
+     [
+      578,
+      562,
+      1162,
+      684
+     ]
+    ],
+    "nColores": 2,
+    "texto": null
+   },
+   "que": "de noche ×0.22 ruido σ14",
+   "foto": "banco/var-01-noche-1.jpg",
+   "mascara": null,
+   "sha256": "b16fd9b841850dbf13942c3e2e491d68e63f162dea6989f90627060af427a8dd",
+   "padre": "var-01-noche-1",
+   "recuadro": [
+    497,
+    544,
+    1270,
+    708
+   ],
+   "iouBaseI1": 0.00243892159574328
+  },
+  {
+   "id": "g14-var-01-sobreexpuesta-1",
+   "split": "validacion-variantes",
+   "categoria": "variante",
+   "tipo": "tarjeta",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     578,
+     562,
+     1162,
+     684
+    ],
+    "cajaMin": [
+     578,
+     562,
+     1162,
+     684
+    ],
+    "cajas": [
+     [
+      578,
+      562,
+      1162,
+      684
+     ]
+    ],
+    "nColores": 2,
+    "texto": null
+   },
+   "que": "sobreexpuesta ×1.9+70",
+   "foto": "banco/var-01-sobreexpuesta-1.jpg",
+   "mascara": null,
+   "sha256": "bb84527d579be0823bcd1565a435effec89c6a645f6ff3c79af2c80f365deb2c",
+   "padre": "var-01-sobreexpuesta-1",
+   "recuadro": [
+    503,
+    549,
+    1258,
+    702
+   ],
+   "iouBaseI1": 0.18291298321992625
+  },
+  {
+   "id": "g14-var-01-reflejo-1",
+   "split": "validacion-variantes",
+   "categoria": "variante",
+   "tipo": "tarjeta",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     578,
+     562,
+     1162,
+     684
+    ],
+    "cajaMin": [
+     578,
+     562,
+     1162,
+     684
+    ],
+    "cajas": [
+     [
+      578,
+      562,
+      1162,
+      684
+     ]
+    ],
+    "nColores": 2,
+    "texto": null
+   },
+   "que": "reflejo r204 ×0.9",
+   "foto": "banco/var-01-reflejo-1.jpg",
+   "mascara": null,
+   "sha256": "3fc47fa948a7b3f0b6e6a33041443543ffeb65d3520aef4bfcdf3a5470820a35",
+   "padre": "var-01-reflejo-1",
+   "recuadro": [
+    520,
+    548,
+    1243,
+    696
+   ],
+   "iouBaseI1": 0.07361425666628094
+  },
+  {
+   "id": "g14-var-01-orilla-1",
+   "split": "validacion-variantes",
+   "categoria": "variante",
+   "tipo": "tarjeta",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     0,
+     562,
+     438,
+     684
+    ],
+    "cajaMin": [
+     0,
+     562,
+     438,
+     684
+    ],
+    "cajas": [
+     [
+      0,
+      562,
+      438,
+      684
+     ]
+    ],
+    "nColores": 2,
+    "texto": null
+   },
+   "que": "cortada en la orilla izq 25 %",
+   "foto": "banco/var-01-orilla-1.jpg",
+   "mascara": null,
+   "sha256": "fb646ed790c818679b08bb8256dd994cb2d55703bcb35dcf75aa89aafaaa23c3",
+   "padre": "var-01-orilla-1",
+   "recuadro": [
+    0,
+    535,
+    501,
+    704
+   ],
+   "iouBaseI1": 0
+  },
+  {
+   "id": "g14-var-02-whatsapp-0",
+   "split": "validacion-variantes",
+   "categoria": "variante",
+   "tipo": "papel",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     186,
+     344,
+     700,
+     992
+    ],
+    "cajaMin": [
+     186,
+     344,
+     700,
+     992
+    ],
+    "cajas": [
+     [
+      186,
+      344,
+      700,
+      992
+     ]
+    ],
+    "nColores": 4,
+    "texto": null
+   },
+   "que": "WhatsApp 960×1280 q45+recompresión",
+   "foto": "banco/var-02-whatsapp-0.jpg",
+   "mascara": null,
+   "sha256": "651b260d3b8b0c4bfea709acbd0a14607aedf493efcff70cc2e593ce859c9073",
+   "padre": "var-02-whatsapp-0",
+   "recuadro": [
+    109,
+    268,
+    817,
+    1065
+   ],
+   "iouBaseI1": 0
+  },
+  {
+   "id": "g14-var-02-borrosa-0",
+   "split": "validacion-variantes",
+   "categoria": "variante",
+   "tipo": "papel",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     232,
+     430,
+     875,
+     1240
+    ],
+    "cajaMin": [
+     232,
+     430,
+     875,
+     1240
+    ],
+    "cajas": [
+     [
+      232,
+      430,
+      875,
+      1240
+     ]
+    ],
+    "nColores": 4,
+    "texto": null
+   },
+   "que": "desenfoque σ2",
+   "foto": "banco/var-02-borrosa-0.jpg",
+   "mascara": null,
+   "sha256": "7e0de02fd740614e60e312ccf553c986dffb6d52b2196ee4da9f48e4ead630e7",
+   "padre": "var-02-borrosa-0",
+   "recuadro": [
+    151,
+    265,
+    942,
+    1399
+   ],
+   "iouBaseI1": 0.07109985410889051
+  },
+  {
+   "id": "g14-var-02-lejos-0",
+   "split": "validacion-variantes",
+   "categoria": "variante",
+   "tipo": "papel",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     416,
+     615,
+     737,
+     1020
+    ],
+    "cajaMin": [
+     416,
+     615,
+     737,
+     1020
+    ],
+    "cajas": [
+     [
+      416,
+      615,
+      737,
+      1020
+     ]
+    ],
+    "nColores": 4,
+    "texto": null
+   },
+   "que": "de lejos ×0.5",
+   "foto": "banco/var-02-lejos-0.jpg",
+   "mascara": null,
+   "sha256": "fc01abd226f517b0c278f81e713bb62c5ca248452984358d85abc105fbb9a656",
+   "padre": "var-02-lejos-0",
+   "recuadro": [
+    353,
+    563,
+    810,
+    1074
+   ],
+   "iouBaseI1": 0.2576050156739812
+  },
+  {
+   "id": "g14-var-02-rotada-0",
+   "split": "validacion-variantes",
+   "categoria": "variante",
+   "tipo": "papel",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     337,
+     483,
+     1211,
+     1459
+    ],
+    "cajaMin": [
+     442,
+     574,
+     1106,
+     1368
+    ],
+    "cajas": [
+     [
+      337,
+      483,
+      1211,
+      1459
+     ]
+    ],
+    "nColores": 4,
+    "texto": null
+   },
+   "que": "rotada 19.2°",
+   "foto": "banco/var-02-rotada-0.jpg",
+   "mascara": null,
+   "sha256": "ed391a459d19f5b93278305851efcef6d37d37cfccdc00501a467cf06f9537b9",
+   "padre": "var-02-rotada-0",
+   "recuadro": [
+    220,
+    286,
+    1337,
+    1542
+   ],
+   "iouBaseI1": 0
+  },
+  {
+   "id": "g14-var-02-noche-0",
+   "split": "validacion-variantes",
+   "categoria": "variante",
+   "tipo": "papel",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     232,
+     430,
+     875,
+     1240
+    ],
+    "cajaMin": [
+     232,
+     430,
+     875,
+     1240
+    ],
+    "cajas": [
+     [
+      232,
+      430,
+      875,
+      1240
+     ]
+    ],
+    "nColores": 4,
+    "texto": null
+   },
+   "que": "de noche ×0.4 ruido σ8",
+   "foto": "banco/var-02-noche-0.jpg",
+   "mascara": null,
+   "sha256": "c1562679fc180fb7f91a745beade7d972e68177343b59783b75b7c434518efa2",
+   "padre": "var-02-noche-0",
+   "recuadro": [
+    153,
+    268,
+    913,
+    1405
+   ],
+   "iouBaseI1": 0.34134124708398134
+  },
+  {
+   "id": "g14-var-02-arrugada-0",
+   "split": "validacion-variantes",
+   "categoria": "variante",
+   "tipo": "papel",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     211,
+     416,
+     896,
+     1254
+    ],
+    "cajaMin": [
+     242,
+     440,
+     896,
+     1254
+    ],
+    "cajas": [
+     [
+      211,
+      416,
+      896,
+      1254
+     ]
+    ],
+    "nColores": 4,
+    "texto": null
+   },
+   "que": "tela arrugada A14.4px",
+   "foto": "banco/var-02-arrugada-0.jpg",
+   "mascara": null,
+   "sha256": "a2819d64c0dc5fb3d03b979b4f83b7c1da03fd497c1958a105129e89ccc1a2da",
+   "padre": "var-02-arrugada-0",
+   "recuadro": [
+    100,
+    246,
+    1028,
+    1331
+   ],
+   "iouBaseI1": 0.062372881998011616
+  },
+  {
+   "id": "g14-var-02-orilla-0",
+   "split": "validacion-variantes",
+   "categoria": "variante",
+   "tipo": "papel",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     232,
+     430,
+     875,
+     1159
+    ],
+    "cajaMin": [
+     232,
+     430,
+     875,
+     1159
+    ],
+    "cajas": [
+     [
+      232,
+      430,
+      875,
+      1159
+     ]
+    ],
+    "nColores": 4,
+    "texto": null
+   },
+   "que": "cortada en la orilla abj 10 %",
+   "foto": "banco/var-02-orilla-0.jpg",
+   "mascara": null,
+   "sha256": "db947e9d45846d67aff81d1dc0de4a48ccaaff518de3b9a0c2c3c5f59ad98049",
+   "padre": "var-02-orilla-0",
+   "recuadro": [
+    114,
+    271,
+    922,
+    1159
+   ],
+   "iouBaseI1": 0.0013888088883768856
+  },
+  {
+   "id": "g14-var-03-lejos-1",
+   "split": "validacion-variantes",
+   "categoria": "variante",
+   "tipo": "prenda-bordada",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     572,
+     798,
+     652,
+     921
+    ],
+    "cajaMin": [
+     572,
+     798,
+     652,
+     921
+    ],
+    "cajas": [
+     [
+      572,
+      798,
+      652,
+      921
+     ]
+    ],
+    "nColores": 4,
+    "texto": null
+   },
+   "que": "de lejos ×0.3",
+   "foto": "banco/var-03-lejos-1.jpg",
+   "mascara": null,
+   "sha256": "16afc60bdfa86b14f447ac906d9285c0dfc3ef2b7aa0e46c02cf1292df973d3c",
+   "padre": "var-03-lejos-1",
+   "recuadro": [
+    557,
+    787,
+    664,
+    938
+   ],
+   "iouBaseI1": 0.05281006289308176
+  },
+  {
+   "id": "g14-var-03-rotada-1",
+   "split": "validacion-variantes",
+   "categoria": "variante",
+   "tipo": "prenda-bordada",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     645,
+     935,
+     1108,
+     1420
+    ],
+    "cajaMin": [
+     711,
+     997,
+     1042,
+     1358
+    ],
+    "cajas": [
+     [
+      645,
+      935,
+      1108,
+      1420
+     ]
+    ],
+    "nColores": 4,
+    "texto": null
+   },
+   "que": "rotada 39.1°",
+   "foto": "banco/var-03-rotada-1.jpg",
+   "mascara": null,
+   "sha256": "c7783e322ae12ed216076792974107e6664cacc8077be2af6e65ae4a30476969",
+   "padre": "var-03-rotada-1",
+   "recuadro": [
+    569,
+    822,
+    1150,
+    1495
+   ],
+   "iouBaseI1": 0
+  },
+  {
+   "id": "g14-var-03-perspectiva-1",
+   "split": "validacion-variantes",
+   "categoria": "variante",
+   "tipo": "prenda-bordada",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     468,
+     639,
+     705,
+     1048
+    ],
+    "cajaMin": [
+     476,
+     642,
+     702,
+     1044
+    ],
+    "cajas": [
+     [
+      468,
+      639,
+      705,
+      1048
+     ]
+    ],
+    "nColores": 4,
+    "texto": null
+   },
+   "que": "perspectiva 22 %",
+   "foto": "banco/var-03-perspectiva-1.jpg",
+   "mascara": null,
+   "sha256": "fa5b77059771c2a31242e11b97288d3cb3b3a69b1488da5327068bdc291bf33e",
+   "padre": "var-03-perspectiva-1",
+   "recuadro": [
+    414,
+    581,
+    754,
+    1080
+   ],
+   "iouBaseI1": 0
+  },
+  {
+   "id": "g14-var-03-noche-1",
+   "split": "validacion-variantes",
+   "categoria": "variante",
+   "tipo": "prenda-bordada",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     508,
+     792,
+     772,
+     1202
+    ],
+    "cajaMin": [
+     508,
+     792,
+     772,
+     1202
+    ],
+    "cajas": [
+     [
+      508,
+      792,
+      772,
+      1202
+     ]
+    ],
+    "nColores": 4,
+    "texto": null
+   },
+   "que": "de noche ×0.22 ruido σ14",
+   "foto": "banco/var-03-noche-1.jpg",
+   "mascara": null,
+   "sha256": "f5fba99aa4b541921d86de68f774d6db8e2acc29b7d03b4605f87dd5cfc9d6e5",
+   "padre": "var-03-noche-1",
+   "recuadro": [
+    472,
+    710,
+    826,
+    1261
+   ],
+   "iouBaseI1": 0
+  },
+  {
+   "id": "g14-var-03-sobreexpuesta-1",
+   "split": "validacion-variantes",
+   "categoria": "variante",
+   "tipo": "prenda-bordada",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     508,
+     792,
+     772,
+     1202
+    ],
+    "cajaMin": [
+     508,
+     792,
+     772,
+     1202
+    ],
+    "cajas": [
+     [
+      508,
+      792,
+      772,
+      1202
+     ]
+    ],
+    "nColores": 4,
+    "texto": null
+   },
+   "que": "sobreexpuesta ×1.9+70",
+   "foto": "banco/var-03-sobreexpuesta-1.jpg",
+   "mascara": null,
+   "sha256": "ea423177aa2fa284892f02592b7051897f74cb7c33566ead0038ee7899965895",
+   "padre": "var-03-sobreexpuesta-1",
+   "recuadro": [
+    473,
+    719,
+    830,
+    1264
+   ],
+   "iouBaseI1": 0.08032187373181054
+  },
+  {
+   "id": "g14-var-03-reflejo-1",
+   "split": "validacion-variantes",
+   "categoria": "variante",
+   "tipo": "prenda-bordada",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     508,
+     792,
+     772,
+     1202
+    ],
+    "cajaMin": [
+     508,
+     792,
+     772,
+     1202
+    ],
+    "cajas": [
+     [
+      508,
+      792,
+      772,
+      1202
+     ]
+    ],
+    "nColores": 4,
+    "texto": null
+   },
+   "que": "reflejo r144 ×0.9",
+   "foto": "banco/var-03-reflejo-1.jpg",
+   "mascara": null,
+   "sha256": "2c182d31af8eb1110a9604753fed6f80ba1e11876ee43f1cf75879f2ee9882c1",
+   "padre": "var-03-reflejo-1",
+   "recuadro": [
+    453,
+    711,
+    811,
+    1262
+   ],
+   "iouBaseI1": 0.07988652482269504
+  },
+  {
+   "id": "g14-var-03-arrugada-1",
+   "split": "validacion-variantes",
+   "categoria": "variante",
+   "tipo": "prenda-bordada",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     465,
+     763,
+     812,
+     1207
+    ],
+    "cajaMin": [
+     481,
+     764,
+     784,
+     1182
+    ],
+    "cajas": [
+     [
+      465,
+      763,
+      812,
+      1207
+     ]
+    ],
+    "nColores": 4,
+    "texto": null
+   },
+   "que": "tela arrugada A28.8px",
+   "foto": "banco/var-03-arrugada-1.jpg",
+   "mascara": null,
+   "sha256": "0b6cd378510d0b199f56609fbd9648a6f067b050844c6d4d0b221e89dd5eb820",
+   "padre": "var-03-arrugada-1",
+   "recuadro": [
+    409,
+    676,
+    872,
+    1239
+   ],
+   "iouBaseI1": 0.1269385943597377
+  },
+  {
+   "id": "g14-var-03-orilla-1",
+   "split": "validacion-variantes",
+   "categoria": "variante",
+   "tipo": "prenda-bordada",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     508,
+     792,
+     772,
+     1100
+    ],
+    "cajaMin": [
+     508,
+     792,
+     772,
+     1100
+    ],
+    "cajas": [
+     [
+      508,
+      792,
+      772,
+      1100
+     ]
+    ],
+    "nColores": 4,
+    "texto": null
+   },
+   "que": "cortada en la orilla abj 25 %",
+   "foto": "banco/var-03-orilla-1.jpg",
+   "mascara": null,
+   "sha256": "3c56e6fe1a86412479d072a1866f6450e905a01e92568c6538b9d68c9c35a0f0",
+   "padre": "var-03-orilla-1",
+   "recuadro": [
+    488,
+    736,
+    810,
+    1100
+   ],
+   "iouBaseI1": 0.11865003608988547
+  },
+  {
+   "id": "g14-var-04-noche-0",
+   "split": "validacion-variantes",
+   "categoria": "variante",
+   "tipo": "pantalla",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     85,
+     58,
+     420,
+     440
+    ],
+    "cajaMin": [
+     85,
+     58,
+     420,
+     440
+    ],
+    "cajas": [
+     [
+      85,
+      58,
+      420,
+      440
+     ]
+    ],
+    "nColores": 6,
+    "texto": null
+   },
+   "que": "de noche ×0.4 ruido σ8",
+   "foto": "banco/var-04-noche-0.jpg",
+   "mascara": null,
+   "sha256": "e2c80263619072e9606ca0443a0463b48dfe1f874aeb642e7939181d5618acad",
+   "padre": "var-04-noche-0",
+   "recuadro": [
+    64,
+    0,
+    467,
+    497
+   ],
+   "iouBaseI1": 0
+  },
+  {
+   "id": "g14-var-05-orilla-1",
+   "split": "validacion-variantes",
+   "categoria": "variante",
+   "tipo": "pantalla",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     152,
+     0,
+     650,
+     450
+    ],
+    "cajaMin": [
+     152,
+     0,
+     650,
+     450
+    ],
+    "cajas": [
+     [
+      152,
+      0,
+      650,
+      450
+     ]
+    ],
+    "nColores": 4,
+    "texto": null
+   },
+   "que": "cortada en la orilla arr 25 %",
+   "foto": "banco/var-05-orilla-1.jpg",
+   "mascara": null,
+   "sha256": "234fd2a2b013b299756b29a80452f69ccb21068db333512e3ee58905ac65bf22",
+   "padre": "var-05-orilla-1",
+   "recuadro": [
+    48,
+    0,
+    725,
+    484
+   ],
+   "iouBaseI1": 0.0033065595716198124
+  },
+  {
+   "id": "g14-var-06-lejos-0",
+   "split": "validacion-variantes",
+   "categoria": "variante",
+   "tipo": "pantalla",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     270,
+     161,
+     401,
+     293
+    ],
+    "cajaMin": [
+     270,
+     161,
+     401,
+     293
+    ],
+    "cajas": [
+     [
+      270,
+      161,
+      401,
+      293
+     ]
+    ],
+    "nColores": 3,
+    "texto": null
+   },
+   "que": "de lejos ×0.5",
+   "foto": "banco/var-06-lejos-0.jpg",
+   "mascara": null,
+   "sha256": "eba3f8c377a6f876af148704fcfb260ab00fdf3f312a01a4f4ad53cc98ec99ba",
+   "padre": "var-06-lejos-0",
+   "recuadro": [
+    244,
+    141,
+    421,
+    320
+   ],
+   "iouBaseI1": 0.05643013784461153
+  },
+  {
+   "id": "g14-sin-bordado-sans-prenda-estampada",
+   "split": "calibracion",
+   "categoria": "sintetico",
+   "tipo": "prenda-estampada",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     281,
+     275,
+     933,
+     371
+    ],
+    "cajaMin": [
+     281,
+     275,
+     933,
+     371
+    ],
+    "cajas": [
+     [
+      281,
+      275,
+      933,
+      371
+     ]
+    ],
+    "nColores": 1,
+    "texto": "BORDADO"
+   },
+   "que": "bordado-sans 672px sobre prenda-estampada",
+   "foto": "banco/sin-bordado-sans-prenda-estampada.jpg",
+   "mascara": "banco/sin-bordado-sans-prenda-estampada.mask.png",
+   "sha256": "8ee79b662e767e769b0d62ffb3d0737d50a23c8a244c65e54ba31d1162391b0a",
+   "padre": "sin-bordado-sans-prenda-estampada",
+   "recuadro": [
+    211,
+    259,
+    989,
+    387
+   ],
+   "iouBaseI1": 0.13152790962538863
+  },
+  {
+   "id": "g14-sin-texas-serif-prenda-estampada",
+   "split": "calibracion",
+   "categoria": "sintetico",
+   "tipo": "prenda-estampada",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     386,
+     331,
+     842,
+     434
+    ],
+    "cajaMin": [
+     386,
+     331,
+     842,
+     434
+    ],
+    "cajas": [
+     [
+      386,
+      331,
+      842,
+      434
+     ]
+    ],
+    "nColores": 1,
+    "texto": "TEXAS"
+   },
+   "que": "texas-serif 480px sobre prenda-estampada",
+   "foto": "banco/sin-texas-serif-prenda-estampada.jpg",
+   "mascara": "banco/sin-texas-serif-prenda-estampada.mask.png",
+   "sha256": "358e4350353f691a080f5b6973ae507ed8e17d141cb565bacd80eea03a2dbe1a",
+   "padre": "sin-texas-serif-prenda-estampada",
+   "recuadro": [
+    349,
+    323,
+    893,
+    457
+   ],
+   "iouBaseI1": 0
+  },
+  {
+   "id": "g14-sin-escudo-tarjeta",
+   "split": "calibracion",
+   "categoria": "sintetico",
+   "tipo": "tarjeta",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     322,
+     220,
+     816,
+     813
+    ],
+    "cajaMin": [
+     322,
+     220,
+     816,
+     813
+    ],
+    "cajas": [
+     [
+      322,
+      220,
+      816,
+      813
+     ]
+    ],
+    "nColores": 2,
+    "texto": null
+   },
+   "que": "escudo 574px sobre tarjeta",
+   "foto": "banco/sin-escudo-tarjeta.jpg",
+   "mascara": "banco/sin-escudo-tarjeta.mask.png",
+   "sha256": "593c0b0fa3924b47cc3530c09ce57ad5dc00ea44ea46711f645d498b607ba531",
+   "padre": "sin-escudo-tarjeta",
+   "recuadro": [
+    255,
+    154,
+    871,
+    900
+   ],
+   "iouBaseI1": 0.48120747022697674
+  },
+  {
+   "id": "g14-sin-logo-prueba-prenda-estampada",
+   "split": "calibracion",
+   "categoria": "sintetico",
+   "tipo": "prenda-estampada",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     511,
+     188,
+     904,
+     547
+    ],
+    "cajaMin": [
+     511,
+     188,
+     904,
+     547
+    ],
+    "cajas": [
+     [
+      511,
+      188,
+      904,
+      547
+     ]
+    ],
+    "nColores": 3,
+    "texto": null
+   },
+   "que": "logo-prueba 393px sobre prenda-estampada",
+   "foto": "banco/sin-logo-prueba-prenda-estampada.jpg",
+   "mascara": "banco/sin-logo-prueba-prenda-estampada.mask.png",
+   "sha256": "4670fa71fe0a9e8d65c324b38da3728ad3d8810923f7f632089a3afbb431dfa6",
+   "padre": "sin-logo-prueba-prenda-estampada",
+   "recuadro": [
+    456,
+    144,
+    987,
+    618
+   ],
+   "iouBaseI1": 0.010886764985125641
+  },
+  {
+   "id": "g14-sin-propio-1-prenda-estampada",
+   "split": "calibracion",
+   "categoria": "sintetico",
+   "tipo": "prenda-estampada",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     383,
+     398,
+     845,
+     553
+    ],
+    "cajaMin": [
+     383,
+     398,
+     845,
+     553
+    ],
+    "cajas": [
+     [
+      383,
+      398,
+      845,
+      553
+     ]
+    ],
+    "nColores": 2,
+    "texto": "TALLER 9"
+   },
+   "que": "propio-1 611px sobre prenda-estampada",
+   "foto": "banco/sin-propio-1-prenda-estampada.jpg",
+   "mascara": "banco/sin-propio-1-prenda-estampada.mask.png",
+   "sha256": "032e08e633fc7616b70eeeb0588e71292bf5a6edc73363c03b1ea95a0d13a49e",
+   "padre": "sin-propio-1-prenda-estampada",
+   "recuadro": [
+    268,
+    374,
+    898,
+    581
+   ],
+   "iouBaseI1": 0.4406047516198704
+  },
+  {
+   "id": "g14-sin-propio-2-prenda-estampada",
+   "split": "calibracion",
+   "categoria": "sintetico",
+   "tipo": "prenda-estampada",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     328,
+     383,
+     748,
+     513
+    ],
+    "cajaMin": [
+     328,
+     383,
+     748,
+     513
+    ],
+    "cajas": [
+     [
+      328,
+      383,
+      748,
+      513
+     ]
+    ],
+    "nColores": 2,
+    "texto": "RIOSUR"
+   },
+   "que": "propio-2 510px sobre prenda-estampada",
+   "foto": "banco/sin-propio-2-prenda-estampada.jpg",
+   "mascara": "banco/sin-propio-2-prenda-estampada.mask.png",
+   "sha256": "3d5f4bcbfa1706e0c4dc1ec7b69c0614c8051fde6c42fabfb6cf7dc61c769896",
+   "padre": "sin-propio-2-prenda-estampada",
+   "recuadro": [
+    265,
+    360,
+    775,
+    533
+   ],
+   "iouBaseI1": 0
+  },
+  {
+   "id": "g14-baja-48-bar-negro",
+   "split": "calibracion",
+   "categoria": "baja-resolucion",
+   "tipo": "pantalla",
+   "foto": "banco/baja-48-bar-negro.jpg",
+   "mascara": "banco/baja-48-bar-negro.mask.png",
+   "verdad": {
+    "png": "banco/baja-48-bar-negro.verdad.png",
+    "x": 274,
+    "y": 291,
+    "escala": 8
+   },
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     281,
+     295,
+     317,
+     307
+    ],
+    "cajaMin": [
+     281,
+     295,
+     317,
+     307
+    ],
+    "cajas": [
+     [
+      281,
+      295,
+      317,
+      307
+     ]
+    ],
+    "nColores": 1,
+    "texto": null
+   },
+   "que": "baja resolución 48 px: BAR negro sólido, tres contraformas; σ0.8 q20→q32 perspectiva moiré",
+   "sha256": "7b0cb0a29b89e24d4758aba5c9eb8c14fc9ab352c05d971830b0f6468c0f5b72",
+   "padre": "baja-48-bar-negro",
+   "recuadro": [
+    277,
+    294,
+    323,
+    310
+   ],
+   "iouBaseI1": 0
+  },
+  {
+   "id": "g14-baja-64-roga-placa",
+   "split": "calibracion",
+   "categoria": "baja-resolucion",
+   "tipo": "prenda-estampada",
+   "foto": "banco/baja-64-roga-placa.jpg",
+   "mascara": "banco/baja-64-roga-placa.mask.png",
+   "verdad": {
+    "png": "banco/baja-64-roga-placa.verdad.png",
+    "x": 235,
+    "y": 201,
+    "escala": 8
+   },
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     236,
+     202,
+     301,
+     230
+    ],
+    "cajaMin": [
+     236,
+     202,
+     301,
+     230
+    ],
+    "cajas": [
+     [
+      236,
+      202,
+      301,
+      230
+     ]
+    ],
+    "nColores": 2,
+    "texto": null
+   },
+   "que": "baja resolución 64 px: ROGA azul marino sobre placa blanca con borde; σ0.9 q25→q22 perspectiva",
+   "sha256": "61ff8387edc665d0e902ac2e005291c7699e43f307998246c29e02a79ad6cf73",
+   "padre": "baja-64-roga-placa",
+   "recuadro": [
+    222,
+    197,
+    310,
+    233
+   ],
+   "iouBaseI1": 0.29850746268656714
+  },
+  {
+   "id": "g14-baja-96-bar-negro",
+   "split": "calibracion",
+   "categoria": "baja-resolucion",
+   "tipo": "prenda-estampada",
+   "foto": "banco/baja-96-bar-negro.jpg",
+   "mascara": "banco/baja-96-bar-negro.mask.png",
+   "verdad": {
+    "png": "banco/baja-96-bar-negro.verdad.png",
+    "x": 309,
+    "y": 198,
+    "escala": 8
+   },
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     323,
+     206,
+     398,
+     229
+    ],
+    "cajaMin": [
+     323,
+     206,
+     398,
+     229
+    ],
+    "cajas": [
+     [
+      323,
+      206,
+      398,
+      229
+     ]
+    ],
+    "nColores": 1,
+    "texto": null
+   },
+   "que": "baja resolución 96 px: BAR negro sólido, tres contraformas; σ0.7 q28→q21 perspectiva",
+   "sha256": "b40979b3909dcbba033c83e79dcd551a317ae6caf4ac85f97518fe5902ce9f27",
+   "padre": "baja-96-bar-negro",
+   "recuadro": [
+    312,
+    202,
+    410,
+    232
+   ],
+   "iouBaseI1": 0
+  },
+  {
+   "id": "g14-baja-96-pan-anillo",
+   "split": "calibracion",
+   "categoria": "baja-resolucion",
+   "tipo": "pantalla",
+   "foto": "banco/baja-96-pan-anillo.jpg",
+   "mascara": "banco/baja-96-pan-anillo.mask.png",
+   "verdad": {
+    "png": "banco/baja-96-pan-anillo.verdad.png",
+    "x": 316,
+    "y": 236,
+    "escala": 8
+   },
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     318,
+     240,
+     410,
+     329
+    ],
+    "cajaMin": [
+     318,
+     240,
+     410,
+     329
+    ],
+    "cajas": [
+     [
+      318,
+      240,
+      410,
+      329
+     ]
+    ],
+    "nColores": 4,
+    "texto": null
+   },
+   "que": "baja resolución 96 px: letras rojas BRGO con contorno blanco sobre pan amarillo, dentro de un anillo abierto azul; σ1.1 q31→q35 perspectiva moiré",
+   "sha256": "5a5bb21c13de95ce21fc35e2629f2d1886c348c2491a0861008bedd368b8f4c5",
+   "padre": "baja-96-pan-anillo",
+   "recuadro": [
+    304,
+    226,
+    426,
+    341
+   ],
+   "iouBaseI1": 0
+  },
+  {
+   "id": "g14-baja-128-roga-placa",
+   "split": "calibracion",
+   "categoria": "baja-resolucion",
+   "tipo": "pantalla",
+   "foto": "banco/baja-128-roga-placa.jpg",
+   "mascara": "banco/baja-128-roga-placa.mask.png",
+   "verdad": {
+    "png": "banco/baja-128-roga-placa.verdad.png",
+    "x": 190,
+    "y": 205,
+    "escala": 8
+   },
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     191,
+     205,
+     321,
+     254
+    ],
+    "cajaMin": [
+     191,
+     205,
+     321,
+     254
+    ],
+    "cajas": [
+     [
+      191,
+      205,
+      321,
+      254
+     ]
+    ],
+    "nColores": 2,
+    "texto": null
+   },
+   "que": "baja resolución 128 px: ROGA azul marino sobre placa blanca con borde; σ0.8 q29→q25 perspectiva moiré",
+   "sha256": "b8ab0acb27ac10b08acf9c085cb917169070c7cc3a10cc3a69fc5ea79810b26d",
+   "padre": "baja-128-roga-placa",
+   "recuadro": [
+    174,
+    197,
+    341,
+    263
+   ],
+   "iouBaseI1": 0.4323390894819466
+  },
+  {
+   "id": "g14-tela-oscura-06",
+   "split": "calibracion",
+   "categoria": "bordado-tela-oscura",
+   "tipo": "prenda-bordada",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     506,
+     334,
+     612,
+     658
+    ],
+    "cajaMin": [
+     506,
+     334,
+     612,
+     658
+    ],
+    "cajas": [
+     [
+      506,
+      334,
+      612,
+      658
+     ]
+    ],
+    "nColores": null,
+    "texto": null
+   },
+   "que": "bordado en tela oscura (lum 64), símbolo + «ORBE»/«INGENIERÍA · OBRA» girado 79°, brillo 0.80 contraste 1.14, JPEG q65",
+   "foto": "banco/tela-oscura-06.jpg",
+   "mascara": "banco/tela-oscura-06.mask.png",
+   "sha256": "06dfbf585d6abf81e6d71c72ae4ba7106661d4d7911ddef07a05460cbadb0658",
+   "padre": "tela-oscura-06",
+   "recuadro": [
+    488,
+    284,
+    618,
+    731
+   ],
+   "iouBaseI1": 0.3411367342184952
+  },
+  {
+   "id": "g14-var-01-borrosa-0",
+   "split": "validacion-variantes",
+   "categoria": "variante",
+   "tipo": "tarjeta",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     578,
+     562,
+     1162,
+     684
+    ],
+    "cajaMin": [
+     578,
+     562,
+     1162,
+     684
+    ],
+    "cajas": [
+     [
+      578,
+      562,
+      1162,
+      684
+     ]
+    ],
+    "nColores": 2,
+    "texto": null
+   },
+   "que": "desenfoque σ2",
+   "foto": "banco/var-01-borrosa-0.jpg",
+   "mascara": null,
+   "sha256": "539b2cce1b7d64c45cbc4a3ef6ab7cc4648a70465ac2924d113ca014126d01e6",
+   "padre": "var-01-borrosa-0",
+   "recuadro": [
+    456,
+    545,
+    1289,
+    700
+   ],
+   "iouBaseI1": 0.14322501189576511
+  },
+  {
+   "id": "g14-var-01-lejos-0",
+   "split": "validacion-variantes",
+   "categoria": "variante",
+   "tipo": "tarjeta",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     689,
+     581,
+     981,
+     642
+    ],
+    "cajaMin": [
+     689,
+     581,
+     981,
+     642
+    ],
+    "cajas": [
+     [
+      689,
+      581,
+      981,
+      642
+     ]
+    ],
+    "nColores": 2,
+    "texto": null
+   },
+   "que": "de lejos ×0.5",
+   "foto": "banco/var-01-lejos-0.jpg",
+   "mascara": null,
+   "sha256": "7fc661fbd7e5a46012fe0c7479cfeca99f0152670c7592c851df4e2e84a80fca",
+   "padre": "var-01-lejos-0",
+   "recuadro": [
+    671,
+    575,
+    1036,
+    652
+   ],
+   "iouBaseI1": 0.050115638487639905
+  },
+  {
+   "id": "g14-var-01-rotada-0",
+   "split": "validacion-variantes",
+   "categoria": "variante",
+   "tipo": "tarjeta",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     726,
+     671,
+     1318,
+     970
+    ],
+    "cajaMin": [
+     743,
+     712,
+     1300,
+     930
+    ],
+    "cajas": [
+     [
+      726,
+      671,
+      1318,
+      970
+     ]
+    ],
+    "nColores": 2,
+    "texto": null
+   },
+   "que": "rotada -18.3°",
+   "foto": "banco/var-01-rotada-0.jpg",
+   "mascara": null,
+   "sha256": "340f770d2f15727da76651e1b0351af587eb83677a638ff7d4401c513dd865ca",
+   "padre": "var-01-rotada-0",
+   "recuadro": [
+    629,
+    630,
+    1399,
+    1015
+   ],
+   "iouBaseI1": 0
+  },
+  {
+   "id": "g14-var-01-perspectiva-0",
+   "split": "validacion-variantes",
+   "categoria": "variante",
+   "tipo": "tarjeta",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     566,
+     489,
+     1091,
+     608
+    ],
+    "cajaMin": [
+     569,
+     491,
+     1087,
+     608
+    ],
+    "cajas": [
+     [
+      566,
+      489,
+      1091,
+      608
+     ]
+    ],
+    "nColores": 2,
+    "texto": null
+   },
+   "que": "perspectiva 12 %",
+   "foto": "banco/var-01-perspectiva-0.jpg",
+   "mascara": null,
+   "sha256": "95699c02edf20c5fa4cfd67c4072e8f6723465cce140849d40f74149b10ca264",
+   "padre": "var-01-perspectiva-0",
+   "recuadro": [
+    511,
+    469,
+    1134,
+    628
+   ],
+   "iouBaseI1": 0
+  },
+  {
+   "id": "g14-var-01-orilla-0",
+   "split": "validacion-variantes",
+   "categoria": "variante",
+   "tipo": "tarjeta",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     578,
+     562,
+     1162,
+     672
+    ],
+    "cajaMin": [
+     578,
+     562,
+     1162,
+     672
+    ],
+    "cajas": [
+     [
+      578,
+      562,
+      1162,
+      672
+     ]
+    ],
+    "nColores": 2,
+    "texto": null
+   },
+   "que": "cortada en la orilla abj 10 %",
+   "foto": "banco/var-01-orilla-0.jpg",
+   "mascara": null,
+   "sha256": "a631d03ca5ce6523a27e4b595ac7186226aec2ad4c92b430618bf5edf4f4bc7e",
+   "padre": "var-01-orilla-0",
+   "recuadro": [
+    476,
+    553,
+    1249,
+    672
+   ],
+   "iouBaseI1": 0
+  },
+  {
+   "id": "g14-var-02-whatsapp-1",
+   "split": "validacion-variantes",
+   "categoria": "variante",
+   "tipo": "papel",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     116,
+     215,
+     437,
+     620
+    ],
+    "cajaMin": [
+     116,
+     215,
+     437,
+     620
+    ],
+    "cajas": [
+     [
+      116,
+      215,
+      437,
+      620
+     ]
+    ],
+    "nColores": 4,
+    "texto": null
+   },
+   "que": "WhatsApp 600×800 q25+recompresión",
+   "foto": "banco/var-02-whatsapp-1.jpg",
+   "mascara": null,
+   "sha256": "e66ab0a3052bee7e5ee1a1985798618230ed1d8e8ba67f4d8411365aab4440ab",
+   "padre": "var-02-whatsapp-1",
+   "recuadro": [
+    71,
+    156,
+    503,
+    677
+   ],
+   "iouBaseI1": 0
+  },
+  {
+   "id": "g14-var-02-borrosa-1",
+   "split": "validacion-variantes",
+   "categoria": "variante",
+   "tipo": "papel",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     232,
+     430,
+     875,
+     1240
+    ],
+    "cajaMin": [
+     232,
+     430,
+     875,
+     1240
+    ],
+    "cajas": [
+     [
+      232,
+      430,
+      875,
+      1240
+     ]
+    ],
+    "nColores": 4,
+    "texto": null
+   },
+   "que": "desenfoque σ4",
+   "foto": "banco/var-02-borrosa-1.jpg",
+   "mascara": null,
+   "sha256": "3220d37ba84f42d15a89e9c8cc6fa2558aee72979e37094dfbe6fc8403d9f9ab",
+   "padre": "var-02-borrosa-1",
+   "recuadro": [
+    136,
+    262,
+    982,
+    1338
+   ],
+   "iouBaseI1": 0
+  },
+  {
+   "id": "g14-var-02-lejos-1",
+   "split": "validacion-variantes",
+   "categoria": "variante",
+   "tipo": "papel",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     490,
+     689,
+     682,
+     932
+    ],
+    "cajaMin": [
+     490,
+     689,
+     682,
+     932
+    ],
+    "cajas": [
+     [
+      490,
+      689,
+      682,
+      932
+     ]
+    ],
+    "nColores": 4,
+    "texto": null
+   },
+   "que": "de lejos ×0.3",
+   "foto": "banco/var-02-lejos-1.jpg",
+   "mascara": null,
+   "sha256": "e816e6a948fda3be1405d986737a8779675bf5ca2c50d56b241182915d75df70",
+   "padre": "var-02-lejos-1",
+   "recuadro": [
+    454,
+    645,
+    708,
+    954
+   ],
+   "iouBaseI1": 0.4421321961620469
+  },
+  {
+   "id": "g14-var-02-rotada-1",
+   "split": "validacion-variantes",
+   "categoria": "variante",
+   "tipo": "papel",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     439,
+     539,
+     1432,
+     1571
+    ],
+    "cajaMin": [
+     583,
+     676,
+     1288,
+     1434
+    ],
+    "cajas": [
+     [
+      439,
+      539,
+      1432,
+      1571
+     ]
+    ],
+    "nColores": 4,
+    "texto": null
+   },
+   "que": "rotada -35.5°",
+   "foto": "banco/var-02-rotada-1.jpg",
+   "mascara": null,
+   "sha256": "1eabe07242a086f5775a33e8b128bd59ee5c30d8867a7ad0e864a99cc08a68d5",
+   "padre": "var-02-rotada-1",
+   "recuadro": [
+    279,
+    428,
+    1617,
+    1757
+   ],
+   "iouBaseI1": 0
+  },
+  {
+   "id": "g14-var-02-perspectiva-1",
+   "split": "validacion-variantes",
+   "categoria": "variante",
+   "tipo": "papel",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     239,
+     328,
+     805,
+     1092
+    ],
+    "cajaMin": [
+     272,
+     348,
+     785,
+     1084
+    ],
+    "cajas": [
+     [
+      239,
+      328,
+      805,
+      1092
+     ]
+    ],
+    "nColores": 4,
+    "texto": null
+   },
+   "que": "perspectiva 22 %",
+   "foto": "banco/var-02-perspectiva-1.jpg",
+   "mascara": null,
+   "sha256": "3a19f23a67636da8c5c781ee4e893bbfbb05691d8dea68abebc56d84ac638451",
+   "padre": "var-02-perspectiva-1",
+   "recuadro": [
+    197,
+    174,
+    924,
+    1172
+   ],
+   "iouBaseI1": 0
+  },
+  {
+   "id": "g14-var-02-sobreexpuesta-1",
+   "split": "validacion-variantes",
+   "categoria": "variante",
+   "tipo": "papel",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     232,
+     430,
+     875,
+     1240
+    ],
+    "cajaMin": [
+     232,
+     430,
+     875,
+     1240
+    ],
+    "cajas": [
+     [
+      232,
+      430,
+      875,
+      1240
+     ]
+    ],
+    "nColores": 4,
+    "texto": null
+   },
+   "que": "sobreexpuesta ×1.9+70",
+   "foto": "banco/var-02-sobreexpuesta-1.jpg",
+   "mascara": null,
+   "sha256": "c13817c2d217e3839c7ffcac84012ce840eb85acdd08abd8a172f487f1210367",
+   "padre": "var-02-sobreexpuesta-1",
+   "recuadro": [
+    166,
+    279,
+    960,
+    1331
+   ],
+   "iouBaseI1": 0.3771414967469716
+  },
+  {
+   "id": "g14-var-02-orilla-1",
+   "split": "validacion-variantes",
+   "categoria": "variante",
+   "tipo": "papel",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     232,
+     0,
+     875,
+     608
+    ],
+    "cajaMin": [
+     232,
+     0,
+     875,
+     608
+    ],
+    "cajas": [
+     [
+      232,
+      0,
+      875,
+      608
+     ]
+    ],
+    "nColores": 4,
+    "texto": null
+   },
+   "que": "cortada en la orilla arr 25 %",
+   "foto": "banco/var-02-orilla-1.jpg",
+   "mascara": null,
+   "sha256": "ea065785056ee55b514a33ecdac83db50ad51a2bf24fd3570ffa94d14dcff33d",
+   "padre": "var-02-orilla-1",
+   "recuadro": [
+    107,
+    0,
+    992,
+    725
+   ],
+   "iouBaseI1": 0.08994544363085538
+  },
+  {
+   "id": "g14-var-03-whatsapp-0",
+   "split": "validacion-variantes",
+   "categoria": "variante",
+   "tipo": "prenda-bordada",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     406,
+     634,
+     618,
+     962
+    ],
+    "cajaMin": [
+     406,
+     634,
+     618,
+     962
+    ],
+    "cajas": [
+     [
+      406,
+      634,
+      618,
+      962
+     ]
+    ],
+    "nColores": 4,
+    "texto": null
+   },
+   "que": "WhatsApp 960×1280 q45+recompresión",
+   "foto": "banco/var-03-whatsapp-0.jpg",
+   "mascara": null,
+   "sha256": "defafa172bc11d038288d07302a6b6f7d00613e0e85295c6fbd93d68172a046d",
+   "padre": "var-03-whatsapp-0",
+   "recuadro": [
+    363,
+    587,
+    654,
+    1010
+   ],
+   "iouBaseI1": 0.1627144027144027
+  },
+  {
+   "id": "g14-var-03-lejos-0",
+   "split": "validacion-variantes",
+   "categoria": "variante",
+   "tipo": "prenda-bordada",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     554,
+     796,
+     686,
+     1001
+    ],
+    "cajaMin": [
+     554,
+     796,
+     686,
+     1001
+    ],
+    "cajas": [
+     [
+      554,
+      796,
+      686,
+      1001
+     ]
+    ],
+    "nColores": 4,
+    "texto": null
+   },
+   "que": "de lejos ×0.5",
+   "foto": "banco/var-03-lejos-0.jpg",
+   "mascara": null,
+   "sha256": "55ceee2fa21e8d2d73144bd57b276dcd48a9472dddced90e1fd61c1cc86e427c",
+   "padre": "var-03-lejos-0",
+   "recuadro": [
+    527,
+    777,
+    713,
+    1037
+   ],
+   "iouBaseI1": 0.053891592274928526
+  },
+  {
+   "id": "g14-var-03-rotada-0",
+   "split": "validacion-variantes",
+   "categoria": "variante",
+   "tipo": "prenda-bordada",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     718,
+     883,
+     1091,
+     1352
+    ],
+    "cajaMin": [
+     764,
+     917,
+     1045,
+     1318
+    ],
+    "cajas": [
+     [
+      718,
+      883,
+      1091,
+      1352
+     ]
+    ],
+    "nColores": 4,
+    "texto": null
+   },
+   "que": "rotada -17.1°",
+   "foto": "banco/var-03-rotada-0.jpg",
+   "mascara": null,
+   "sha256": "7cd0104b210c80274167413858a20b89dad122d881b0a9eacf3365acbc17e245",
+   "padre": "var-03-rotada-0",
+   "recuadro": [
+    657,
+    835,
+    1153,
+    1414
+   ],
+   "iouBaseI1": 0.21776487600835928
+  },
+  {
+   "id": "g14-var-03-noche-0",
+   "split": "validacion-variantes",
+   "categoria": "variante",
+   "tipo": "prenda-bordada",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     508,
+     792,
+     772,
+     1202
+    ],
+    "cajaMin": [
+     508,
+     792,
+     772,
+     1202
+    ],
+    "cajas": [
+     [
+      508,
+      792,
+      772,
+      1202
+     ]
+    ],
+    "nColores": 4,
+    "texto": null
+   },
+   "que": "de noche ×0.4 ruido σ8",
+   "foto": "banco/var-03-noche-0.jpg",
+   "mascara": null,
+   "sha256": "36bd7c417139e10447543c53ad1f37ad58f09f6182b2b8612c37efdf14d307e8",
+   "padre": "var-03-noche-0",
+   "recuadro": [
+    463,
+    733,
+    799,
+    1241
+   ],
+   "iouBaseI1": 0.0796706152961472
+  },
+  {
+   "id": "g14-var-03-sobreexpuesta-0",
+   "split": "validacion-variantes",
+   "categoria": "variante",
+   "tipo": "prenda-bordada",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     508,
+     792,
+     772,
+     1202
+    ],
+    "cajaMin": [
+     508,
+     792,
+     772,
+     1202
+    ],
+    "cajas": [
+     [
+      508,
+      792,
+      772,
+      1202
+     ]
+    ],
+    "nColores": 4,
+    "texto": null
+   },
+   "que": "sobreexpuesta ×1.45+35",
+   "foto": "banco/var-03-sobreexpuesta-0.jpg",
+   "mascara": null,
+   "sha256": "10243c27382c61873a5795de59e83f405c0a826d949d47f1b51e3b90dc4e73ef",
+   "padre": "var-03-sobreexpuesta-0",
+   "recuadro": [
+    474,
+    755,
+    826,
+    1253
+   ],
+   "iouBaseI1": 0.10794483833268406
+  },
+  {
+   "id": "g14-var-03-reflejo-0",
+   "split": "validacion-variantes",
+   "categoria": "variante",
+   "tipo": "prenda-bordada",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     508,
+     792,
+     772,
+     1202
+    ],
+    "cajaMin": [
+     508,
+     792,
+     772,
+     1202
+    ],
+    "cajas": [
+     [
+      508,
+      792,
+      772,
+      1202
+     ]
+    ],
+    "nColores": 4,
+    "texto": null
+   },
+   "que": "reflejo r82 ×0.55",
+   "foto": "banco/var-03-reflejo-0.jpg",
+   "mascara": null,
+   "sha256": "d91d8f58c9cb522f71e1ca028fc0050f544f582731702b133460f435b3226176",
+   "padre": "var-03-reflejo-0",
+   "recuadro": [
+    472,
+    735,
+    829,
+    1243
+   ],
+   "iouBaseI1": 0.0801036077705828
+  },
+  {
+   "id": "g14-var-03-arrugada-0",
+   "split": "validacion-variantes",
+   "categoria": "variante",
+   "tipo": "prenda-bordada",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     499,
+     779,
+     792,
+     1216
+    ],
+    "cajaMin": [
+     510,
+     797,
+     786,
+     1213
+    ],
+    "cajas": [
+     [
+      499,
+      779,
+      792,
+      1216
+     ]
+    ],
+    "nColores": 4,
+    "texto": null
+   },
+   "que": "tela arrugada A14.4px",
+   "foto": "banco/var-03-arrugada-0.jpg",
+   "mascara": null,
+   "sha256": "ab6c1826a4251cc5ccb8a36713f25c9db637af541b23a051c15b38c4d58042bb",
+   "padre": "var-03-arrugada-0",
+   "recuadro": [
+    446,
+    731,
+    838,
+    1264
+   ],
+   "iouBaseI1": 0.10344298540433924
+  },
+  {
+   "id": "g14-var-03-orilla-0",
+   "split": "validacion-variantes",
+   "categoria": "variante",
+   "tipo": "prenda-bordada",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     0,
+     792,
+     238,
+     1202
+    ],
+    "cajaMin": [
+     0,
+     792,
+     238,
+     1202
+    ],
+    "cajas": [
+     [
+      0,
+      792,
+      238,
+      1202
+     ]
+    ],
+    "nColores": 4,
+    "texto": null
+   },
+   "que": "cortada en la orilla izq 10 %",
+   "foto": "banco/var-03-orilla-0.jpg",
+   "mascara": null,
+   "sha256": "85c8ce9f6971a795d5879c14a0dff1d7a69351e7c52e8fb8bf1874826c2f8011",
+   "padre": "var-03-orilla-0",
+   "recuadro": [
+    0,
+    732,
+    272,
+    1242
+   ],
+   "iouBaseI1": 0
+  },
+  {
+   "id": "g14-var-04-noche-1",
+   "split": "validacion-variantes",
+   "categoria": "variante",
+   "tipo": "pantalla",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     85,
+     58,
+     420,
+     440
+    ],
+    "cajaMin": [
+     85,
+     58,
+     420,
+     440
+    ],
+    "cajas": [
+     [
+      85,
+      58,
+      420,
+      440
+     ]
+    ],
+    "nColores": 6,
+    "texto": null
+   },
+   "que": "de noche ×0.22 ruido σ14",
+   "foto": "banco/var-04-noche-1.jpg",
+   "mascara": null,
+   "sha256": "77107af76f35bc536498af4de3eb2cc6909a30cc59f64ad2fc27235f53b38091",
+   "padre": "var-04-noche-1",
+   "recuadro": [
+    38,
+    14,
+    451,
+    488
+   ],
+   "iouBaseI1": 0.3362975697429085
+  },
+  {
+   "id": "g14-var-06-noche-1",
+   "split": "validacion-variantes",
+   "categoria": "variante",
+   "tipo": "pantalla",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     205,
+     95,
+     466,
+     358
+    ],
+    "cajaMin": [
+     205,
+     95,
+     466,
+     358
+    ],
+    "cajas": [
+     [
+      205,
+      95,
+      466,
+      358
+     ]
+    ],
+    "nColores": 3,
+    "texto": null
+   },
+   "que": "de noche ×0.22 ruido σ14",
+   "foto": "banco/var-06-noche-1.jpg",
+   "mascara": null,
+   "sha256": "cb4db4c0186fb20e996fb7deeec697d663ac7da79687837b7453f3f143a3a005",
+   "padre": "var-06-noche-1",
+   "recuadro": [
+    156,
+    52,
+    483,
+    383
+   ],
+   "iouBaseI1": 0.015569976989776461
+  },
+  {
+   "id": "g14-sin-texas-serif-prenda-bordada",
+   "split": "calibracion",
+   "categoria": "sintetico",
+   "tipo": "prenda-bordada",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     258,
+     380,
+     932,
+     534
+    ],
+    "cajaMin": [
+     258,
+     380,
+     932,
+     534
+    ],
+    "cajas": [
+     [
+      258,
+      380,
+      932,
+      534
+     ]
+    ],
+    "nColores": 1,
+    "texto": "TEXAS"
+   },
+   "que": "texas-serif 708px sobre prenda-bordada",
+   "foto": "banco/sin-texas-serif-prenda-bordada.jpg",
+   "mascara": "banco/sin-texas-serif-prenda-bordada.mask.png",
+   "sha256": "5e2919a3e15252c477215d0bc61cdd54996b6e1b0a51b5de094936897ec2c8bc",
+   "padre": "sin-texas-serif-prenda-bordada",
+   "recuadro": [
+    170,
+    350,
+    1050,
+    548
+   ],
+   "iouBaseI1": 0
+  },
+  {
+   "id": "g14-sin-propio-0-prenda-bordada",
+   "split": "calibracion",
+   "categoria": "sintetico",
+   "tipo": "prenda-bordada",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     287,
+     438,
+     919,
+     614
+    ],
+    "cajaMin": [
+     287,
+     438,
+     919,
+     614
+    ],
+    "cajas": [
+     [
+      287,
+      438,
+      919,
+      614
+     ]
+    ],
+    "nColores": 1,
+    "texto": "NOVARA"
+   },
+   "que": "propio-0 739px sobre prenda-bordada",
+   "foto": "banco/sin-propio-0-prenda-bordada.jpg",
+   "mascara": "banco/sin-propio-0-prenda-bordada.mask.png",
+   "sha256": "31d57016c03122395563edcf65fa55fdcadfc78ca094ec98ba5bf4788e9d7e12",
+   "padre": "sin-propio-0-prenda-bordada",
+   "recuadro": [
+    134,
+    420,
+    1003,
+    637
+   ],
+   "iouBaseI1": 0
+  },
+  {
+   "id": "g14-sin-propio-1-prenda-bordada",
+   "split": "calibracion",
+   "categoria": "sintetico",
+   "tipo": "prenda-bordada",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     430,
+     525,
+     865,
+     670
+    ],
+    "cajaMin": [
+     430,
+     525,
+     865,
+     670
+    ],
+    "cajas": [
+     [
+      430,
+      525,
+      865,
+      670
+     ]
+    ],
+    "nColores": 2,
+    "texto": "TALLER 9"
+   },
+   "que": "propio-1 574px sobre prenda-bordada",
+   "foto": "banco/sin-propio-1-prenda-bordada.jpg",
+   "mascara": "banco/sin-propio-1-prenda-bordada.mask.png",
+   "sha256": "7e350ac9b6e04c0cb8d2f83ac44baaed911597c2f217ea8d5f49b9a7f697c6e6",
+   "padre": "sin-propio-1-prenda-bordada",
+   "recuadro": [
+    361,
+    509,
+    928,
+    695
+   ],
+   "iouBaseI1": 0.3528300802946303
+  },
+  {
+   "id": "g14-sin-propio-3-prenda-bordada",
+   "split": "calibracion",
+   "categoria": "sintetico",
+   "tipo": "prenda-bordada",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     414,
+     421,
+     736,
+     557
+    ],
+    "cajaMin": [
+     414,
+     421,
+     736,
+     557
+    ],
+    "cajas": [
+     [
+      414,
+      421,
+      736,
+      557
+     ]
+    ],
+    "nColores": 3,
+    "texto": "KAPI"
+   },
+   "que": "propio-3 545px sobre prenda-bordada",
+   "foto": "banco/sin-propio-3-prenda-bordada.jpg",
+   "mascara": "banco/sin-propio-3-prenda-bordada.mask.png",
+   "sha256": "3dac8a3d6b918f220013f4599725f9d7df85a9dce794840ddd33c00c3a174cf7",
+   "padre": "sin-propio-3-prenda-bordada",
+   "recuadro": [
+    372,
+    405,
+    763,
+    583
+   ],
+   "iouBaseI1": 0.4589947037147932
+  },
+  {
+   "id": "g14-sin-propio-5-prenda-bordada",
+   "split": "calibracion",
+   "categoria": "sintetico",
+   "tipo": "prenda-bordada",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     337,
+     379,
+     777,
+     532
+    ],
+    "cajaMin": [
+     337,
+     379,
+     777,
+     532
+    ],
+    "cajas": [
+     [
+      337,
+      379,
+      777,
+      532
+     ]
+    ],
+    "nColores": 2,
+    "texto": "MALVA"
+   },
+   "que": "propio-5 602px sobre prenda-bordada",
+   "foto": "banco/sin-propio-5-prenda-bordada.jpg",
+   "mascara": "banco/sin-propio-5-prenda-bordada.mask.png",
+   "sha256": "8273eccc85ca070f86c69e936e0d7cc998e1d535890a0f76ff3336bd44231543",
+   "padre": "sin-propio-5-prenda-bordada",
+   "recuadro": [
+    259,
+    363,
+    835,
+    558
+   ],
+   "iouBaseI1": 0.2980392156862745
+  },
+  {
+   "id": "g14-sangre-placa-con-circulo",
+   "split": "calibracion",
+   "categoria": "digital-a-sangre",
+   "tipo": "pantalla",
+   "foto": "banco/sangre-placa-con-circulo.png",
+   "mascara": "banco/sangre-placa-con-circulo.mask.png",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     0,
+     0,
+     400,
+     400
+    ],
+    "cajaMin": [
+     0,
+     0,
+     400,
+     400
+    ],
+    "cajas": [
+     [
+      0,
+      0,
+      400,
+      400
+     ]
+    ],
+    "nColores": 2,
+    "texto": null
+   },
+   "que": "arte digital a sangre, PNG opaco 400×400: placa opaca con círculo al centro",
+   "sha256": "ced275f7abc9acad575f3b9332b89c605d89179f41c151ac0fbe6c91681bc5eb",
+   "padre": "sangre-placa-con-circulo",
+   "recuadro": [
+    0,
+    0,
+    400,
+    400
+   ],
+   "iouBaseI1": 0.378225
+  },
+  {
+   "id": "g14-baja-48-roga-placa",
+   "split": "calibracion",
+   "categoria": "baja-resolucion",
+   "tipo": "pantalla",
+   "foto": "banco/baja-48-roga-placa.jpg",
+   "mascara": "banco/baja-48-roga-placa.mask.png",
+   "verdad": {
+    "png": "banco/baja-48-roga-placa.verdad.png",
+    "x": 301,
+    "y": 195,
+    "escala": 8
+   },
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     301,
+     195,
+     349,
+     214
+    ],
+    "cajaMin": [
+     301,
+     195,
+     349,
+     214
+    ],
+    "cajas": [
+     [
+      301,
+      195,
+      349,
+      214
+     ]
+    ],
+    "nColores": 2,
+    "texto": null
+   },
+   "que": "baja resolución 48 px: ROGA azul marino sobre placa blanca con borde; σ1.1 q24→q32 moiré",
+   "sha256": "733161fd2e922727299c96a9b31288c70528094f82f4479abe08be484285d68c",
+   "padre": "baja-48-roga-placa",
+   "recuadro": [
+    295,
+    192,
+    359,
+    217
+   ],
+   "iouBaseI1": 0
+  },
+  {
+   "id": "g14-baja-64-bar-negro",
+   "split": "calibracion",
+   "categoria": "baja-resolucion",
+   "tipo": "papel",
+   "foto": "banco/baja-64-bar-negro.jpg",
+   "mascara": "banco/baja-64-bar-negro.mask.png",
+   "verdad": {
+    "png": "banco/baja-64-bar-negro.verdad.png",
+    "x": 214,
+    "y": 289,
+    "escala": 8
+   },
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     223,
+     294,
+     270,
+     309
+    ],
+    "cajaMin": [
+     223,
+     294,
+     270,
+     309
+    ],
+    "cajas": [
+     [
+      223,
+      294,
+      270,
+      309
+     ]
+    ],
+    "nColores": 1,
+    "texto": null
+   },
+   "que": "baja resolución 64 px: BAR negro sólido, tres contraformas; σ0.7 q20→q31",
+   "sha256": "b7e63f4597713cabfefaa70e38331ef4b643495f3aba63457144ac3f99721878",
+   "padre": "baja-64-bar-negro",
+   "recuadro": [
+    219,
+    291,
+    275,
+    311
+   ],
+   "iouBaseI1": 0.015166386554621849
+  },
+  {
+   "id": "g14-baja-128-bar-negro",
+   "split": "calibracion",
+   "categoria": "baja-resolucion",
+   "tipo": "pantalla",
+   "foto": "banco/baja-128-bar-negro.jpg",
+   "mascara": "banco/baja-128-bar-negro.mask.png",
+   "verdad": {
+    "png": "banco/baja-128-bar-negro.verdad.png",
+    "x": 265,
+    "y": 145,
+    "escala": 8
+   },
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     284,
+     154,
+     377,
+     184
+    ],
+    "cajaMin": [
+     284,
+     154,
+     377,
+     184
+    ],
+    "cajas": [
+     [
+      284,
+      154,
+      377,
+      184
+     ]
+    ],
+    "nColores": 1,
+    "texto": null
+   },
+   "que": "baja resolución 128 px: BAR negro sólido, tres contraformas; σ1.1 q23→q32 moiré",
+   "sha256": "a83f56530c7474644df1eaebc4a5db0464389b5e6b08528c3f7546ce8eddac28",
+   "padre": "baja-128-bar-negro",
+   "recuadro": [
+    273,
+    152,
+    396,
+    188
+   ],
+   "iouBaseI1": 0
+  },
+  {
+   "id": "g14-baja-160-roga-placa",
+   "split": "calibracion",
+   "categoria": "baja-resolucion",
+   "tipo": "papel",
+   "foto": "banco/baja-160-roga-placa.jpg",
+   "mascara": "banco/baja-160-roga-placa.mask.png",
+   "verdad": {
+    "png": "banco/baja-160-roga-placa.verdad.png",
+    "x": 273,
+    "y": 209,
+    "escala": 8
+   },
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     273,
+     209,
+     433,
+     273
+    ],
+    "cajaMin": [
+     273,
+     209,
+     433,
+     273
+    ],
+    "cajas": [
+     [
+      273,
+      209,
+      433,
+      273
+     ]
+    ],
+    "nColores": 2,
+    "texto": null
+   },
+   "que": "baja resolución 160 px: ROGA azul marino sobre placa blanca con borde; σ0.7 q27→q31",
+   "sha256": "e09c4a427591aa834068e56bc3aeac1bd3b5f5785c74f341c71d952eb0b76cb4",
+   "padre": "baja-160-roga-placa",
+   "recuadro": [
+    251,
+    198,
+    460,
+    281
+   ],
+   "iouBaseI1": 0.4083984375
+  },
+  {
+   "id": "g14-baja-160-g-anillo",
+   "split": "calibracion",
+   "categoria": "baja-resolucion",
+   "tipo": "papel",
+   "foto": "banco/baja-160-g-anillo.jpg",
+   "mascara": "banco/baja-160-g-anillo.mask.png",
+   "verdad": {
+    "png": "banco/baja-160-g-anillo.verdad.png",
+    "x": 249,
+    "y": 174,
+    "escala": 8
+   },
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     252,
+     177,
+     406,
+     331
+    ],
+    "cajaMin": [
+     252,
+     177,
+     406,
+     331
+    ],
+    "cajas": [
+     [
+      252,
+      177,
+      406,
+      331
+     ]
+    ],
+    "nColores": 1,
+    "texto": null
+   },
+   "que": "baja resolución 160 px: monograma G dentro de un anillo, morado sobre transparente; σ0.8 q29→q24",
+   "sha256": "c429d45de2e6ae6cb6711e5e3726d5a3700ff3cd57c7b0d8c264e1bd716f0102",
+   "padre": "baja-160-g-anillo",
+   "recuadro": [
+    224,
+    161,
+    426,
+    352
+   ],
+   "iouBaseI1": 0
+  }
+ ]
+}
