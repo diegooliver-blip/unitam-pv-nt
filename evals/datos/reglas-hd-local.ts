@@ -111,8 +111,8 @@ const ok = (c: boolean, que: string) => {
 const DIR = process.env.HD_MODELOS ?? join(homedir(), "Documents", "modelos-ia", "hd-local");
 const LADO = Number(process.env.HD_LADO ?? 256);
 const SR = process.env.HD_SR === "general" ? MODELO_SUPERRES : MODELO_SUPERRES_ILUSTRACION;
-const archivo = (id: string) =>
-  [join(DIR, `${id}.onnx`), join(DIR, id, "model.onnx")].find(existsSync);
+const archivo = (m: { id: string; archivo: string }) =>
+  [join(DIR, m.archivo), join(DIR, `${m.id}.onnx`), join(DIR, m.id, "model.onnx")].find(existsSync);
 type OrtNode = typeof import("onnxruntime-node");
 let ortNode: OrtNode | null = null;
 try {
@@ -126,8 +126,8 @@ try {
     ortNode = null;
   }
 }
-const pFondo = archivo(MODELO_FONDO.id),
-  pSr = archivo(SR.id);
+const pFondo = archivo(MODELO_FONDO),
+  pSr = archivo(SR);
 
 if (!ortNode || !pFondo || !pSr) {
   console.log(
