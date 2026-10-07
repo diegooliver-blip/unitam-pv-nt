@@ -85,6 +85,8 @@
     "datos:probar:sinreflejo": "tsx evals/datos/reglas-sin-reflejo.ts",
     "datos:probar:bridge": "tsx evals/datos/reglas-bridge-erp.ts",
     "erp:bridge": "tsx bridge/servidor.ts",
+    "usuarios": "tsx scripts/usuarios.ts",
+    "datos:probar:login": "tsx evals/datos/reglas-login.ts",
     "panel": "tsx panel/servidor.ts"
   },
   "overrides": {
