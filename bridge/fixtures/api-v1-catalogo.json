@@ -1,0 +1,45 @@
+{
+  "_nota": "Fixtures SINTÉTICOS de la API v1 (catálogo). Nada aquí es dato real del ERP: SKUs, nombres, cantidades y precios son inventados para el modo simulado y la eval evals/datos/reglas-bridge-v1-catalogo.ts. Las filas con _param sólo se devuelven si los parámetros de la consulta casan.",
+  "consultas": {
+    "familias": [
+      { "clase": "PT_DEMOA", "descripcion": "FAMILIA DEMO A" },
+      { "clase": "PT_DEMOB", "descripcion": "FAMILIA DEMO B" }
+    ],
+    "modelos": [
+      { "sku13": "DEMO000001AAD", "descripcion": "MODELO DEMO VIGENTE", "clase": "PT_DEMOA", "precio": 100, "descontinuado": false, "genero": "Dama", "color": "COLOR DEMO", "tallasVigentes": 3 },
+      { "sku13": "DEMO000002BBC", "descripcion": "MODELO DEMO DESCONTINUADO", "clase": "PT_DEMOB", "precio": 50, "descontinuado": true, "genero": "Caballero", "color": null, "tallasVigentes": 0 }
+    ],
+    "modelo-tallas": [
+      { "_param": { "sku13": "DEMO000001AAD", "sucursal": "DEMO-SUC-A" }, "sku": "DEMO000001AADCH", "talla": "CH", "orden": 1, "tipo": 1, "descripcion": "MODELO DEMO VIGENTE", "enConteo": false, "tienda": 4, "almacen": 10, "transito": 1, "muestras": 0, "programada": 0, "fechaProgramada": null },
+      { "_param": { "sku13": "DEMO000001AAD", "sucursal": "DEMO-SUC-A" }, "sku": "DEMO000001AADMD", "talla": "MD", "orden": 2, "tipo": 1, "descripcion": "MODELO DEMO VIGENTE", "enConteo": false, "tienda": 2, "almacen": 8, "transito": 0, "muestras": 1, "programada": 5, "fechaProgramada": "2026-11-01T00:00:00.000Z" },
+      { "_param": { "sku13": "DEMO000001AAD", "sucursal": "DEMO-SUC-A" }, "sku": "DEMO000001AAD2X", "talla": "2X", "orden": 6, "tipo": 2, "descripcion": "MODELO DEMO VIGENTE", "enConteo": false, "tienda": 0, "almacen": 0, "transito": 0, "muestras": 0, "programada": 0, "fechaProgramada": "1900-01-01T00:00:00.000Z" },
+      { "_param": { "sku13": "DEMO000001AAD", "sucursal": "DEMO-SUC-CONTEO" }, "sku": "DEMO000001AADCH", "talla": "CH", "orden": 1, "tipo": 1, "descripcion": "MODELO DEMO VIGENTE", "enConteo": true, "tienda": 7, "almacen": 10, "transito": 0, "muestras": 0, "programada": 0, "fechaProgramada": null }
+    ],
+    "modelo-precios": [
+      { "_param": { "sku13": "DEMO000001AAD" }, "talla": "CH", "lista": "LISTA DEMO 1", "precio": 100, "ordenLista": 1, "ordenTalla": 1 },
+      { "_param": { "sku13": "DEMO000001AAD" }, "talla": "CH", "lista": "LISTA DEMO 2", "precio": 90, "ordenLista": 2, "ordenTalla": 1 },
+      { "_param": { "sku13": "DEMO000001AAD" }, "talla": "MD", "lista": "LISTA DEMO 1", "precio": 100, "ordenLista": 1, "ordenTalla": 2 },
+      { "_param": { "sku13": "DEMO000001AAD" }, "talla": "2X", "lista": "LISTA DEMO 1", "precio": 125, "ordenLista": 1, "ordenTalla": 6 }
+    ],
+    "existencias": [
+      { "_param": { "sku13": "DEMO000001AAD" }, "sku": "DEMO000001AADCH", "sucursal": "DEMO-SUC-A", "nombreSucursal": "SUCURSAL DEMO A", "almacen": "C-DEMOA", "existencia": 6, "asignadoErp": 1 },
+      { "_param": { "sku13": "DEMO000001AAD" }, "sku": "DEMO000001AADCH", "sucursal": "DEMO-SUC-CONTEO", "nombreSucursal": "SUCURSAL DEMO EN CONTEO", "almacen": "C-DEMOC", "existencia": 9, "asignadoErp": 0 },
+      { "_param": { "sku13": "DEMO000001AAD" }, "sku": "DEMO000001AADMD", "sucursal": "DEMO-SUC-A", "nombreSucursal": "SUCURSAL DEMO A", "almacen": "C-DEMOA", "existencia": 2, "asignadoErp": 1 }
+    ],
+    "existencias-conteo": [
+      { "_param": { "sku13": "DEMO000001AAD" }, "sucursal": "DEMO-SUC-CONTEO", "sku": "DEMO000001AADCH" }
+    ],
+    "existencias-traspasos": [
+      { "_param": { "sku13": "DEMO000001AAD" }, "sucursal": "DEMO-SUC-A", "sku": "DEMO000001AADMD", "cantidad": 3 }
+    ],
+    "sucursales": [
+      { "clave": "DEMO-SUC-A", "nombre": "SUCURSAL DEMO A", "PassOrig": "NO-DEBE-SALIR" },
+      { "clave": "DEMO-SUC-CONTEO", "nombre": "SUCURSAL DEMO EN CONTEO", "PassOrig": "NO-DEBE-SALIR" }
+    ],
+    "hilos": [
+      { "clave": "D1", "nombre": "BLANCO DEMO 1001", "rgb": "rgb(250, 250, 250)" },
+      { "clave": "D2", "nombre": "AMARILLO DEMO 2002 NEON", "rgb": "rgb(250, 240, 100)" },
+      { "clave": "D3", "nombre": "SIN NUMERO DEMO", "rgb": null }
+    ]
+  }
+}
