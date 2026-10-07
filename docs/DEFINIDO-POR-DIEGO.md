@@ -281,3 +281,14 @@ Formato: fecha · qué quedó definido · dónde vive (commit de referencia).
   (`src/lib/erp/reglas-hilos.ts`: tope 12, sin repetir, mínimo 1 salvo tipos 8 y 3, NON
   WOVEN, DRY). Los hilos ya no se extraen ni se editan en ninguna otra pantalla; la ficha y
   el resumen sólo muestran la paleta final. El alta al NT sale del mismo mapa de hilos.
+
+## 2026-10-07 · Otro logotipo en la misma prenda
+
+- En el sub-paso «Logotipo», con el resumen del arte a la vista: «Agregar otro logotipo»
+  (máx. 3 logotipos distintos por prenda, «Logo N de 3»). Pregunta «¿En qué posición va?»
+  con las posiciones del catálogo de la prenda, libres primero; una ocupada muestra su logo y
+  se reemplaza sólo con un segundo toque (una celda = un logotipo). El logo nuevo pasa por el
+  proceso completo (archivo o QR, escáner, elección de imagen, Hilos). Si ya se generó, avisa
+  que hay que generar y firmar otra vez. «Logotipos de este pedido» lista cada uno con sus
+  posiciones, «Editar» y «Cambiar posición», en cualquier momento. Cada posición guarda su
+  propio arte (`Eleccion`): no hay biblioteca aparte. Los 6 taps no cambian.
