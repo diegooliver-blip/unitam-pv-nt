@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { clienteNuevo, abrirTalla, irAlCierre } from "./entrar";
+import { clienteNuevo, abrirTalla, alTamanoEnLaPrenda, irAlCierre } from "./entrar";
 
 /* v40 · LA PARTIDA «DIGITALIZACIONES» DEL CIERRE.
  *
@@ -28,7 +28,9 @@ test("un cambio de técnica sale como digitalización propia en el cierre", asyn
   await page.getByPlaceholder(/IMSS, PEMEX, TELCEL/).fill("IMSS");
   await page.locator('[data-testid="de-donde-sale"] ul button').first().click({ timeout: 15_000 });
 
-  /* Cambiar la técnica es otra digitalización (D2). */
+  /* Cambiar la técnica es otra digitalización (D2). «Más opciones» vive en el
+   * sub-paso «Tamaño en la prenda» (af102ae). */
+  await alTamanoEnLaPrenda(page);
   await page
     .getByText(/^Más opciones · tamaño, técnica y nota/)
     .first()
@@ -41,7 +43,6 @@ test("un cambio de técnica sale como digitalización propia en el cierre", asyn
   // Sub-pasos del estudio: del logotipo se pasa al tamaño con «Siguiente».
 
   if (await page.getByTestId("siguiente-al-tamano").isVisible())
-
     await page.getByTestId("siguiente-al-tamano").click();
 
   await page.getByRole("button", { name: /generar mi bordado personalizado/i }).click();

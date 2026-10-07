@@ -77,12 +77,15 @@ test("cada posición, de las de siempre y de las del catálogo, se aplica y se v
     await expect.poll(async () => (await clavesEnElPedido(page)).length).toBe(aplicadas.length);
   }
 
-  /* Apagar una la quita del pedido y de la prenda. */
-  const espalda = page.getByTestId("parte-Espalda");
-  await espalda.click();
-  await expect(espalda).toHaveAttribute("aria-checked", "false");
+  /* Apagar una la quita del pedido y de la prenda. No «Espalda»: desde
+   * fff06f5 (Diego, 2026-10-07) esa fila cuenta como encendida con CUALQUIER
+   * posición de espalda de la prenda —«Cuello espalda» y «Espalda baja»
+   * incluidas—, así que con todas puestas sigue encendida. */
+  const manga = page.getByTestId("parte-Manga-derecha");
+  await manga.click();
+  await expect(manga).toHaveAttribute("aria-checked", "false");
   await expect.poll(async () => (await clavesEnElPedido(page)).length).toBe(aplicadas.length - 1);
-  await expect(page.locator('[data-posicion="Espalda"].prenda-marca')).toHaveCount(0);
+  await expect(page.locator('[data-posicion="Manga derecha"].prenda-marca')).toHaveCount(0);
 });
 
 test("el cuello acerca la prenda y señala «Logo aquí»", async ({ page }) => {
