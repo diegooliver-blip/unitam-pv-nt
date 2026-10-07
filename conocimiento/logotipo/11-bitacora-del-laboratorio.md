@@ -644,3 +644,12 @@ Pendiente real de 02: el verde claro de la hoja (se funde con el verde) y el ama
 **Juez final (`cand-robustez3`):** hayLogo, iouCaja, iouMascara, nColores (39.4 = 39.4 %), determinismo, silueta, orilla, huecos iguales; nodos −0.4 pp (tol. 1); p95 10.1 → 10.0 s. Validación: las 7 fotos pasan igual que v17. **Rechaza por un caso: ofrecidoNoFiel 106 → 107.** Excepción, con evidencia: var-05-noche-0 y var-05-noche-1 tenían en v17 un vector «fiel» a una extracción equivocada (1–2 colores, verdad 4); v18 saca 3 y 4 colores (4/4 exacto) y el vector se descarta; var-07-noche-1 pasa de «revisar» a «fiel». La única pérdida real: var-05-lejos-1 4 → 6 colores (verdad 4). El producto es el recorte limpio, no el vector (decisión de Diego, 2026-10-04): se acepta. Si se juzga por la letra, la decisión es revertir.
 
 **Compuerta:** `regresion.ts` vs cand-v17, evals reglas-vector-* y reglas-logica-de-fotos, build, e2e del logotipo con --workers=1 (ver commit).
+
+## 2026-10-06 · I1 · Laboratorio honesto (objetivo de 10 h)
+
+No cambia el pipeline. Split `validacion-variantes` (140) separado de calibración (183): antes el 42 % del banco eran
+variantes de las 7 fotos de validación marcadas como calibración. Métricas nuevas: precisión de «listo» contra la
+verdad (meta ≥ 90 %, tolerancia 0), «útil para bordar» por caso, colores exacto / a un hilo (±1 capa, ΔE00 ≤ 20), ms
+por etapa y motivo de «volver a tomar» por caso. cand-v17 re-medido: precisión de listo **58.3 %**, útil para bordar
+20.7 %, colores 39.4 / 54.9 %; en `validacion-variantes` la precisión de listo es 48.6 %. `quitar-fondo` es la etapa más
+lenta (p95 22 s en las primeras 15). Base `base-i1` en curso. Plan completo: `docs/investigacion-logotipo/00-plan.md`.
