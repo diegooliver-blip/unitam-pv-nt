@@ -88,6 +88,16 @@ export default defineConfig({
      * que las demás pruebas ven el comportamiento de siempre. Ver
      * e2e/reconstruccion-ia.spec.ts. */
     env: {
+      /* LA SUITE NO DEPENDE DEL .env.local DE QUIEN LA CORRE. Vite lee
+       * `.env.local`, y si ahí vive `VITE_ERP_BRIDGE_URL` (la máquina de
+       * trabajo, con el bridge del ERP) el build de pruebas sale en modo
+       * `directo` y `v37-pedido-multifamilia` y `v41-sin-erp` fallan sólo en
+       * esa máquina. Una variable del proceso gana sobre los archivos .env
+       * (Vite 8, loadEnv), así que vaciarla aquí construye el modo `servidor`
+       * —el de sin bridge— sólo para Playwright; el build de producción no se
+       * toca. */
+      VITE_ERP_BRIDGE_URL: "",
+      VITE_ERP_MODO: "",
       IMAGEN_IA_PROVEEDOR: "simulado",
       IMAGEN_IA_SIMULADO_DIR: "e2e/fixtures/reconstruccion",
     },

@@ -245,7 +245,8 @@ test("el paso 3 dice en qué va el logotipo sin abrir nada", async ({ page }) =>
    * logotipo: antes había que entrar al estudio solo para enterarse.
    * Sub-pasos (af102ae): mientras el logotipo sigue abierto lo dice su
    * tarjeta; al pasar al tamaño lo dice el renglón contestado. */
-  await expect(page.getByTestId("estado-logo-detalle")).toContainText(/hilos/);
+  /* Desde el 2026-10-07 el botón de Hilos lleva directo a Tamaño (Diego): la
+   * tarjeta del logotipo ya no queda abierta; lo dice el renglón contestado. */
   await alTamanoEnLaPrenda(page);
   await expect(page.getByTestId("estado-logo")).toContainText(/hilos/);
   await expect(page.getByTestId("estado-logo")).toContainText(/digitalización \$/);
