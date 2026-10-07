@@ -10,6 +10,7 @@
 import { test, expect } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { cruzarElMarcado } from "./entrar";
 
 const RAIZ = process.cwd();
 const FOTOS = [
@@ -104,6 +105,9 @@ test("worker y hilo principal: misma salida byte a byte, sin congelar", async ({
 for (const ruta of ["", "?pipeline=principal"]) {
   test(`/logotipo${ruta} · logo.pdf: tarea larga máxima del hilo principal`, async ({ page }) => {
     test.setTimeout(300_000);
+    /* «Marca tu logotipo» (2026-10-07) espera antes del escáner: se cruza con
+     * «Usar toda la imagen» (imagen intacta), igual que los demás specs. */
+    await cruzarElMarcado(page);
     await page.addInitScript(() => {
       const w = window as unknown as { __largas: number[] };
       w.__largas = [];

@@ -200,9 +200,19 @@ export async function prepararLogotipo(
   src: string,
   opciones: OpcionesDePreparar = {},
 ): Promise<LogotipoPreparado> {
-  const { pipelineEnWorkerDisponible, prepararEnWorker } =
+  const { pipelineEnWorkerDisponible, prepararEnWorker, FallaDelWorker } =
     await import("@/lib/vector/pipeline-en-worker");
-  if (pipelineEnWorkerDisponible()) return prepararEnWorker(src, opciones);
+  if (pipelineEnWorkerDisponible()) {
+    try {
+      return await prepararEnWorker(src, opciones);
+    } catch (e) {
+      /* Sólo la falla del WORKER (no arrancó, se cayó, se quedó mudo) cae al
+       * hilo principal; un error del pipeline o una cancelación se propagan
+       * tal cual, igual que por la ruta de respaldo. */
+      if (!(e instanceof FallaDelWorker) || opciones.signal?.aborted) throw e;
+      console.warn(`[pipeline] ${e.message} — sigue en el hilo principal.`);
+    }
+  }
   return prepararLogotipoEnHiloPrincipal(src, opciones);
 }
 

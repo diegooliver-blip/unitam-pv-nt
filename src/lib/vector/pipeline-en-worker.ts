@@ -78,6 +78,21 @@ export function buffersTransferibles(raiz: unknown): ArrayBuffer[] {
   return [...buffers];
 }
 
+/** La falla de la INFRAESTRUCTURA del worker (no arrancó, se cayó, un mensaje
+ *  no se pudo leer, o se quedó mudo más que la vigilancia). `prepararLogotipo`
+ *  la atrapa y repite la preparación en el hilo principal; los errores del
+ *  pipeline mismo NO son esto y se propagan. */
+export class FallaDelWorker extends Error {
+  override name = "FallaDelWorker";
+}
+
+/** Vigilancia: el worker avisa al empezar cada etapa, así que un silencio más
+ *  largo que esto es un worker colgado (no una etapa lenta: la más larga mide
+ *  segundos). Al arrancar el plazo es más corto: el primer aviso sale de
+ *  inmediato. */
+export const MS_SIN_AVISOS_AL_ARRANCAR = 15_000;
+export const MS_SIN_AVISOS = 60_000;
+
 let worker: Worker | null = null;
 let roto = false;
 let siguiente = 0;
@@ -85,12 +100,21 @@ type Pendiente = {
   listo: (r: LogotipoPreparado) => void;
   falla: (e: Error) => void;
   onEtapa?: (a: AvisoDeEtapa) => void;
+  /** Reinicia la vigilancia con un nuevo plazo. */
+  vigilar: (ms: number) => void;
 };
 const pendientes = new Map<number, Pendiente>();
 
 function fallarTodo(e: Error): void {
-  for (const p of pendientes.values()) p.falla(e);
+  const todos = [...pendientes.values()];
   pendientes.clear();
+  for (const p of todos) p.falla(e);
+}
+
+/** Termina el worker y lo olvida: el siguiente pedido arranca otro. */
+function descartar(w: Worker): void {
+  w.terminate();
+  if (worker === w) worker = null;
 }
 
 function elWorker(): Worker {
@@ -102,12 +126,16 @@ function elWorker(): Worker {
   w.onerror = (ev) => {
     ev.preventDefault();
     roto = true;
-    w.terminate();
-    if (worker === w) worker = null;
-    fallarTodo(new Error(`El worker del pipeline falló: ${ev.message || "sin detalle"}`));
+    descartar(w);
+    fallarTodo(new FallaDelWorker(`El worker del pipeline falló: ${ev.message || "sin detalle"}`));
+  };
+  w.onmessageerror = () => {
+    descartar(w);
+    fallarTodo(new FallaDelWorker("Un mensaje del worker del pipeline no se pudo leer."));
   };
   w.onmessage = (ev: MessageEvent<MensajeDelPipeline>) => {
     const m = ev.data;
+    if (m.tipo !== "rasterizar") pendientes.get(m.id)?.vigilar(MS_SIN_AVISOS);
     if (m.tipo === "rasterizar") {
       void rasterizarSvg(m.svg, m.ancho, m.alto).then(
         (img) => {
@@ -165,24 +193,65 @@ export function prepararEnWorker(
     return Promise.reject(
       new DOMException("Se canceló la preparación del logotipo.", "AbortError"),
     );
-  const w = elWorker();
+  let w: Worker;
+  try {
+    w = elWorker();
+  } catch (e) {
+    /* Sin URL resoluble para el worker (p. ej. empaquetado como IIFE, donde
+     * `import.meta.url` no existe) o sin permiso para crearlo. */
+    roto = true;
+    return Promise.reject(
+      new FallaDelWorker(
+        `No se pudo crear el worker del pipeline: ${e instanceof Error ? e.message : String(e)}`,
+      ),
+    );
+  }
   siguiente += 1;
   const id = siguiente;
   return new Promise<LogotipoPreparado>((listo, falla) => {
-    pendientes.set(id, { listo, falla, ...(onEtapa ? { onEtapa } : {}) });
+    let reloj: ReturnType<typeof setTimeout> | undefined;
+    const vigilar = (ms: number) => {
+      clearTimeout(reloj);
+      reloj = setTimeout(() => {
+        if (!pendientes.has(id)) return;
+        /* Mudo: se termina el worker (las corridas que compartía caen con él
+         * y también se repiten en el hilo principal). */
+        roto = true;
+        descartar(w);
+        fallarTodo(new FallaDelWorker(`El worker del pipeline no avisó en ${ms} ms.`));
+      }, ms);
+    };
+    const terminar =
+      <T>(f: (x: T) => void) =>
+      (x: T) => {
+        clearTimeout(reloj);
+        f(x);
+      };
+    pendientes.set(id, {
+      listo: terminar(listo),
+      falla: terminar(falla),
+      vigilar,
+      ...(onEtapa ? { onEtapa } : {}),
+    });
+    vigilar(MS_SIN_AVISOS_AL_ARRANCAR);
     signal?.addEventListener(
       "abort",
       () => {
         if (!pendientes.has(id)) return;
         /* Terminar es la única cancelación real: el pipeline no se interrumpe
          * a media etapa. Las demás corridas del mismo worker también caen. */
-        w.terminate();
-        if (worker === w) worker = null;
+        descartar(w);
         fallarTodo(new DOMException("Se canceló la preparación del logotipo.", "AbortError"));
       },
       { once: true },
     );
     const msg: MensajeAlPipeline = { tipo: "preparar", id, src, opciones: delPipeline };
-    w.postMessage(msg);
+    try {
+      w.postMessage(msg);
+    } catch (e) {
+      pendientes.delete(id);
+      clearTimeout(reloj);
+      falla(new FallaDelWorker(`No se pudo enviar la foto al worker: ${String(e)}`));
+    }
   });
 }
