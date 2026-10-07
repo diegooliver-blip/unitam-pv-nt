@@ -327,3 +327,14 @@ export async function letraYColorDelTexto(page: Page): Promise<void> {
     await page.getByLabel(`Color del renglón ${i}`).first().selectOption({ index: 1 });
   }
 }
+
+/** «MARCA TU LOGOTIPO» (Diego, 2026-10-07): toda imagen que llega se marca
+ *  antes del escáner. Los specs que no prueban esa etapa la cruzan sola con
+ *  «Usar toda la imagen», que pasa la imagen INTACTA al pipeline: su salida es
+ *  la misma de antes de la etapa. `e2e/v36-portal-recorte-manual.spec.ts`
+ *  prueba el recuadro y «Procesar este logotipo». */
+export async function cruzarElMarcado(page: Page): Promise<void> {
+  await page.addLocatorHandler(page.getByTestId("recorte-toda"), async (b) => {
+    await b.click();
+  });
+}

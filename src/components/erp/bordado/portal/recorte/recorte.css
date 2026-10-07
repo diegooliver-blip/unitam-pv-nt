@@ -1,0 +1,139 @@
+/* «MARCA TU LOGOTIPO» (Diego, 2026-10-07). Colores, radios y tiempos sólo de
+ * los tokens. Tiradores de 44 px para el dedo en tablet. */
+.rm-etapa {
+  display: grid;
+  gap: 1rem;
+  animation: rm-entra var(--duration-base) var(--ease-out-expo) both;
+}
+.rm-titulo {
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: var(--foreground);
+}
+.rm-sub {
+  color: var(--muted-foreground);
+}
+.rm-lienzo {
+  display: flex;
+  justify-content: center;
+  padding: 1rem;
+  border-radius: calc(var(--radius) + 6px);
+  background: var(--muted);
+}
+.rm-marco {
+  position: relative;
+  display: inline-block;
+  touch-action: none;
+  user-select: none;
+  line-height: 0;
+}
+.rm-foto {
+  display: block;
+  max-width: 100%;
+  max-height: 58vh;
+  object-fit: contain;
+}
+.rm-caja {
+  position: absolute;
+  cursor: move;
+  border: 3px solid var(--primary);
+  box-shadow: 0 0 0 9999px color-mix(in oklab, var(--foreground) 45%, transparent);
+  outline: none;
+  transition:
+    left var(--duration-base) var(--ease-out-expo),
+    top var(--duration-base) var(--ease-out-expo),
+    width var(--duration-base) var(--ease-out-expo),
+    height var(--duration-base) var(--ease-out-expo);
+}
+.rm-caja:active {
+  transition: none;
+}
+.rm-caja:focus-visible {
+  outline: 3px solid var(--ring);
+  outline-offset: 3px;
+}
+.rm-caja--sugerida {
+  animation: rm-latido calc(var(--duration-base) * 3) var(--ease-out-expo) 1;
+}
+.rm-asa {
+  position: absolute;
+  width: 44px;
+  height: 44px;
+  margin: -22px 0 0 -22px;
+  border-radius: 999px;
+  touch-action: none;
+}
+.rm-asa::after {
+  content: "";
+  position: absolute;
+  inset: 13px;
+  border-radius: 999px;
+  background: var(--background);
+  border: 3px solid var(--primary);
+  box-shadow: var(--shadow-md);
+}
+.rm-asa--no {
+  left: 0;
+  top: 0;
+  cursor: nwse-resize;
+}
+.rm-asa--n {
+  left: 50%;
+  top: 0;
+  cursor: ns-resize;
+}
+.rm-asa--ne {
+  left: 100%;
+  top: 0;
+  cursor: nesw-resize;
+}
+.rm-asa--e {
+  left: 100%;
+  top: 50%;
+  cursor: ew-resize;
+}
+.rm-asa--se {
+  left: 100%;
+  top: 100%;
+  cursor: nwse-resize;
+}
+.rm-asa--s {
+  left: 50%;
+  top: 100%;
+  cursor: ns-resize;
+}
+.rm-asa--so {
+  left: 0;
+  top: 100%;
+  cursor: nesw-resize;
+}
+.rm-asa--o {
+  left: 0;
+  top: 50%;
+  cursor: ew-resize;
+}
+.rm-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+@keyframes rm-entra {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+@keyframes rm-latido {
+  50% {
+    border-color: var(--ring);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rm-etapa,
+  .rm-caja--sugerida {
+    animation: none;
+  }
+  .rm-caja {
+    transition: none;
+  }
+}

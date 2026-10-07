@@ -1,5 +1,6 @@
 import { mkdirSync } from "node:fs";
 import { expect, test } from "@playwright/test";
+import { cruzarElMarcado } from "./entrar";
 
 /* VARIAS IMÁGENES EN /logotipo (pedido de Diego, 2026-10-07): se suben 3, se
  * ven 3 estaciones (una en vivo, dos en fila), terminan las 3, cada una con
@@ -66,3 +67,6 @@ test("una 4.ª imagen se avisa: sólo se toman 3", async ({ page }) => {
   await expect(page.getByTestId("aviso-tope")).toHaveText(/Sólo se toman 3 imágenes/);
   await expect(page.getByTestId("estacion-mini")).toHaveCount(3);
 });
+
+/* «Marca tu logotipo» se cruza con «Usar toda la imagen» (imagen intacta). */
+test.beforeEach(({ page }) => cruzarElMarcado(page));

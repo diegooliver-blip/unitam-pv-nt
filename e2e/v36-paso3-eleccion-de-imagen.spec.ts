@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { cruzarElMarcado } from "./entrar";
 import { existsSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -61,3 +62,6 @@ test("paso 3: el cliente elige la imagen que viaja al NT sin volver a correr la 
   await expect(dejamos).toHaveAttribute("aria-checked", "true");
   await expect(page.getByTestId("imagen-que-se-envia")).toContainText("Así lo dejamos");
 });
+
+/* «Marca tu logotipo» se cruza con «Usar toda la imagen» (imagen intacta). */
+test.beforeEach(({ page }) => cruzarElMarcado(page));

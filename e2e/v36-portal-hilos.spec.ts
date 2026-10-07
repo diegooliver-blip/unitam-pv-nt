@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { cruzarElMarcado } from "./entrar";
 import { pngDeLogo } from "./logo-de-prueba";
 
 /* LA SECCIÓN DE HILOS (Diego, 2026-10-07).
@@ -124,3 +125,6 @@ test("la sección de hilos: lupa, toque, buscar, quitar y tope de 12", async ({ 
   expect(q!.height).toBeGreaterThanOrEqual(44);
   console.log(`Toques del camino lupa→agregar→asignar→quitar: ${toques}`);
 });
+
+/* «Marca tu logotipo» se cruza con «Usar toda la imagen» (imagen intacta). */
+test.beforeEach(({ page }) => cruzarElMarcado(page));

@@ -67,6 +67,8 @@ export type PropsResultadoDelLogotipo = {
   onOtraFoto?: () => void;
   /** Quitar este arte para subir otro (también cuando salió bien). */
   onQuitar?: () => void;
+  /** «Volver a marcar»: reabre «Marca tu logotipo» con la caja guardada. */
+  onVolverAMarcar?: () => void;
   /** «Listo»: seguir con el pedido. Sin esta prop no hay botón; el resultado
    *  no pide confirmar nada, sólo deja seguir. */
   onSeguir?: () => void;
@@ -226,6 +228,16 @@ export function ResultadoDelLogotipo(p: PropsResultadoDelLogotipo) {
             <button type="button" className="br-otra" onClick={p.onOtraFoto}>
               <Camera aria-hidden="true" size={22} />
               Subir otra foto
+            </button>
+          )}
+          {p.onVolverAMarcar && (
+            <button
+              type="button"
+              className="br-otra br-otra-secundaria"
+              data-testid="resultado-volver-a-marcar"
+              onClick={p.onVolverAMarcar}
+            >
+              Volver a marcar el logotipo
             </button>
           )}
         </div>
@@ -540,6 +552,16 @@ export function ResultadoDelLogotipo(p: PropsResultadoDelLogotipo) {
             onClick={p.onCorregir}
           >
             Corregir algo
+          </button>
+        )}
+        {p.onVolverAMarcar && (
+          <button
+            type="button"
+            className="br-corregir"
+            data-testid="resultado-volver-a-marcar"
+            onClick={p.onVolverAMarcar}
+          >
+            Volver a marcar
           </button>
         )}
         {/* Quitar este arte y subir otro, también cuando salió bien. */}
