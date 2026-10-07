@@ -31,6 +31,7 @@ export type FuenteDelErp = (
 /** recurso del cliente → nombres de exportación aceptados (el primero que exista). */
 export const NOMBRES_DE_SERVER_FN = {
   salud: ["salud"],
+  configurado: ["erpConfigurado"],
   clientes: ["buscarClientes"],
   cliente: ["clienteDetalle"],
   listasDelCliente: ["listasDelCliente"],

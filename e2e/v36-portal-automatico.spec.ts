@@ -23,7 +23,6 @@ const FOTOS = path.join(RAIZ, "evals/logos-de-prueba/fotos-malas/salida");
 const CAPTURAS = process.env["CAPTURAS"] ?? path.join(RAIZ, "test-results/automatico");
 mkdirSync(CAPTURAS, { recursive: true });
 
-
 let paquete: { js: string; css: string } | null = null;
 async function banco() {
   if (paquete) return paquete;
@@ -116,7 +115,9 @@ test.describe("El camino automático", () => {
     const orden = [...new Set(fases)];
     console.log("fases vistas:", orden.join(" → "));
     expect(orden[orden.length - 1]).toBe("listo");
-    expect(orden).toEqual(expect.arrayContaining(["identificar", "quitar-fondo", "bordar"]));
+    /* La etapa «identificar» se partió en «pre-analisis» y «recortar» (estación de
+     * bordado actual): la escena sigue recortando, quitando fondo y bordando. */
+    expect(orden).toEqual(expect.arrayContaining(["recortar", "quitar-fondo", "bordar"]));
     await cap(page, "horizontal-final");
     expect(await medirAccesibilidad(page, "estacion-de-bordado")).toEqual({
       chicos: [],

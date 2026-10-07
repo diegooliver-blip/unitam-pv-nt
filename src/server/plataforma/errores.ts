@@ -107,6 +107,17 @@ export function aErrorTipado(e: unknown, requestId: string): ErrorTipado {
   return { codigo: "INTERNO", mensaje: MENSAJE_POR_OMISION.INTERNO, requestId };
 }
 
+/** ¿El servidor dijo «no estoy configurado» con la frase POR OMISIÓN? Es lo
+ *  que sale cuando falta la configuración misma (p. ej. sin `ERP_API_URL`):
+ *  nunca hubo servicio. Una llave rechazada usa SERVICIO_NO_CONFIGURADO con
+ *  otra frase (`cliente-api.server.ts`) y NO entra aquí: eso sí es una falla. */
+export function esServicioSinConfigurar(t: ErrorTipado | null): boolean {
+  return (
+    t?.codigo === "SERVICIO_NO_CONFIGURADO" &&
+    t.mensaje.trim() === MENSAJE_POR_OMISION.SERVICIO_NO_CONFIGURADO
+  );
+}
+
 /** El texto que viaja en `Error.message` (ver «CÓMO VIAJA»). */
 export function mensajeQueViaja(t: ErrorTipado): string {
   const detalle = t.detalle?.length ? ` (${t.detalle.join("; ")})` : "";
