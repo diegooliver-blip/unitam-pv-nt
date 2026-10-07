@@ -29,6 +29,8 @@
  * HTML, y ese documento siempre se renderiza en el servidor, siempre por aquí.
  */
 
+import { modoDeConexion } from "@/lib/erp/modo-de-conexion";
+
 /** Origen del backend de Supabase, resuelto igual que en
  * `src/integrations/supabase/client.ts`: primero la variable del build de Vite,
  * luego la del servidor. No se escribe el id del proyecto a mano en ningún
@@ -47,10 +49,18 @@ function origenSupabase(): string | undefined {
  *  PC de la tienda con VPN). El NAVEGADOR de la tablet le habla directo
  *  (`src/lib/erp/bridge-cliente.ts`): sin su origen en `connect-src`, la CSP
  *  bloqueaba clientes, existencias e historial y la pantalla decía «ERP sin
- *  conexión» aunque el bridge estuviera arriba (encontrado 2026-10-06). */
+ *  conexión» aunque el bridge estuviera arriba (encontrado 2026-10-06).
+ *
+ *  api v1 (2026-10-07): en modo `servidor` (`modo-de-conexion.ts`) el
+ *  navegador ya no le habla al bridge —lo hacen las server fns—, así que su
+ *  origen SALE de `connect-src`. Sólo el modo `directo` lo vuelve a permitir. */
 function origenBridge(): string | undefined {
   const url = import.meta.env["VITE_ERP_BRIDGE_URL"] || process.env["VITE_ERP_BRIDGE_URL"];
-  if (!url) return undefined;
+  const modo = modoDeConexion({
+    VITE_ERP_MODO: import.meta.env["VITE_ERP_MODO"] || process.env["VITE_ERP_MODO"],
+    VITE_ERP_BRIDGE_URL: url,
+  });
+  if (!url || modo !== "directo") return undefined;
   try {
     return new URL(url).origin;
   } catch {

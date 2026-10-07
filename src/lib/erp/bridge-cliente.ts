@@ -19,15 +19,17 @@ import {
   PedidoDelErp,
   respuesta,
 } from "@/lib/erp/contrato-bridge";
+import { fuenteDeServerFns, type FuenteDelErp, type RecursoDelErp } from "@/lib/erp/fuente-del-erp";
+import { modoDeConexion, type ModoDeConexion } from "@/lib/erp/modo-de-conexion";
 
 /* EL CLIENTE DEL BRIDGE DEL ERP (v41) · cómo la plataforma CONSUME el bridge.
  *
  * Tres estados, y la UI siempre sabe en cuál está:
  *
- *   · SIN ERP — `VITE_ERP_BRIDGE_URL` no está definida. Todo devuelve `null` y
+ *   · SIN ERP — modo `sin-erp` (ver MODOS DE CONEXIÓN). Todo devuelve `null` y
  *     la plataforma se comporta exactamente como antes del bridge (índice de
  *     clientes, Lista de Precios OFICIAL, existencias «sin verificar»).
- *   · VIVO — el bridge contestó dentro de 4 s con una forma que pasa el
+ *   · VIVO — el bridge contestó a tiempo (timeout por recurso) con una forma que pasa el
  *     contrato (`contrato-bridge.ts`). Esa respuesta se guarda como la última
  *     buena de su endpoint.
  *   · COPIA — el bridge no contestó (VPN caída, timeout, forma torcida): se
@@ -44,6 +46,58 @@ import {
 
 export const TIMEOUT_DEL_BRIDGE_MS = 4000;
 const PREFIJO_COPIA = "unitam:erp:";
+
+/* MODOS DE CONEXIÓN (api v1, 2026-10-07 · `docs/erp/api-v1-contrato.md`):
+ *
+ *   · `servidor` — cada recurso se pide a su server fn (`src/server/erp/*.ts`,
+ *     vía `fuente-del-erp.ts`); el servidor guarda la key y habla con el
+ *     bridge. El navegador NO conoce la URL del bridge. Es el modo por omisión
+ *     si `VITE_ERP_MODO=servidor` o si no hay `VITE_ERP_BRIDGE_URL`.
+ *   · `directo` — el navegador hace `fetch(VITE_ERP_BRIDGE_URL + /erp/…)` como
+ *     hasta v45. Respaldo durante la migración (`VITE_ERP_MODO=directo`, o hay
+ *     URL y no se dijo modo).
+ *   · `sin-erp` — `VITE_ERP_MODO=sin-erp`: todo `null`, como antes del bridge.
+ *
+ * En los tres, la copia local, los avisos y la regla de clientes son iguales.
+ * La decisión vive en `modo-de-conexion.ts` (también la usa la CSP). */
+export { modoDeConexion, type ModoDeConexion };
+
+/** Timeout por recurso (ms). Cada uno = el tope de la server fn
+ *  (`TIMEOUTS_MS` de `src/server/erp/cliente-api.server.ts`: búsqueda 6 s,
+ *  detalle 8 s, catálogo 15 s, artículo 45 s) + 1,5 s de margen para el viaje
+ *  tablet→servidor; así el navegador no corta antes que el servidor. La
+ *  salud y la búsqueda fallan rápido para no colgar la pantalla. */
+const BUSQUEDA = 7500;
+const DETALLE = 9500;
+const CATALOGO = 16500;
+const ARTICULO = 46500;
+export const TIMEOUT_POR_RECURSO_MS: Record<RecursoDelErp, number> = {
+  salud: 4000,
+  clientes: BUSQUEDA,
+  cliente: DETALLE,
+  listasDelCliente: DETALLE,
+  listas: CATALOGO,
+  precios: DETALLE,
+  familias: CATALOGO,
+  modelos: CATALOGO,
+  modelo: ARTICULO,
+  existencias: DETALLE,
+  sucursales: CATALOGO,
+  hilos: CATALOGO,
+  articulo: ARTICULO,
+  productos: CATALOGO,
+  tiposPrenda: CATALOGO,
+  tipoPrenda: DETALLE,
+  vistas: DETALLE,
+  /* ~13 600 medidas en la camisa 13. */
+  posiciones: CATALOGO,
+  posicionesAgregadas: CATALOGO,
+  logotiposDelCliente: DETALLE,
+  pedidosDelCliente: DETALLE,
+  pedido: DETALLE,
+  tamanoLogo: DETALLE,
+  autorizarFlete: DETALLE,
+};
 
 /** Parámetros de /erp/vistas. Los que no vienen los pone el bridge con los
  *  valores PROVISIONALES de `hardcodes.ts`. */
@@ -108,12 +162,17 @@ type Envoltura<T> = { datos: T; origen: DelErp<T>["origen"]; al: string };
 type Almacen = Pick<Storage, "getItem" | "setItem">;
 
 export type OpcionesDelCliente = {
-  /** URL base del bridge; vacía o ausente = modo «sin ERP». */
+  /** Por omisión: `directo` si hay `base`, si no `sin-erp` (compatibilidad). */
+  modo?: ModoDeConexion;
+  /** URL base del bridge (sólo modo `directo`). */
   base?: string | null | undefined;
+  /** Modo `servidor`: cómo se llama a la server fn de cada recurso. */
+  fuente?: FuenteDelErp;
   /** Inyectable para pruebas sin red. */
   fetch?: typeof fetch;
   /** Inyectable para pruebas; por omisión `localStorage` (si existe). */
   almacen?: Almacen | null;
+  /** Fuerza un timeout único para todo (pruebas); por omisión, por recurso. */
   timeoutMs?: number;
 };
 
@@ -126,14 +185,18 @@ function almacenPorOmision(): Almacen | null {
 }
 
 /** `/erp/clientes` y `/erp/cliente/:clave` nunca se copian a la tablet. */
-const esDeClientes = (ruta: string) =>
-  ruta.startsWith("/erp/cliente") || ruta.startsWith("/erp/pedido/");
+export const esDeClientes = (ruta: string) =>
+  ruta.startsWith("/erp/cliente") ||
+  ruta.startsWith("/erp/pedido/") ||
+  ruta.startsWith("/api/v1/clientes");
 
 export function crearClienteDelBridge(op: OpcionesDelCliente = {}) {
   const base = (op.base ?? "").trim().replace(/\/+$/, "");
-  const activo = base !== "";
+  const modo: ModoDeConexion = op.modo ?? (base ? "directo" : "sin-erp");
+  const activo = modo === "servidor" || (modo === "directo" && base !== "");
   const almacen = op.almacen === undefined ? almacenPorOmision() : op.almacen;
-  const timeout = op.timeoutMs ?? TIMEOUT_DEL_BRIDGE_MS;
+  const fuente = op.fuente ?? fuenteDeServerFns;
+  const tiempo = (r: RecursoDelErp) => op.timeoutMs ?? TIMEOUT_POR_RECURSO_MS[r];
 
   let estado: EstadoDelBridge = activo ? { modo: "sin-consultar" } : { modo: "sin-erp" };
   const oyentes = new Set<() => void>();
@@ -166,22 +229,50 @@ export function crearClienteDelBridge(op: OpcionesDelCliente = {}) {
     }
   }
 
+  /** Trae el cuerpo crudo del recurso por el modo vigente; lanza si falla. */
+  async function traer(
+    ruta: string,
+    recurso: RecursoDelErp,
+    entrada: Record<string, unknown>,
+    corte: AbortController,
+  ): Promise<unknown> {
+    if (modo === "servidor") {
+      const cancelado = new Promise<never>((_, rechazar) =>
+        corte.signal.addEventListener("abort", () => rechazar(new Error("tiempo agotado"))),
+      );
+      return Promise.race([fuente(recurso, entrada, corte.signal), cancelado]);
+    }
+    const hacer = op.fetch ?? (typeof fetch === "function" ? fetch : null);
+    if (!hacer) throw new Error("sin fetch");
+    const res = await hacer(base + ruta, {
+      signal: corte.signal,
+      headers: { accept: "application/json" },
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return (await res.json()) as unknown;
+  }
+
+  /** `ruta` es la ruta del bridge en modo directo y, en los dos modos, la
+   *  llave de la copia local (y de la regla «clientes nunca a copia»). */
   async function pedir<T extends z.ZodTypeAny>(
     ruta: string,
     forma: T,
+    recurso: RecursoDelErp,
+    entrada: Record<string, unknown> = {},
   ): Promise<DelErp<z.infer<T>> | null> {
     if (!activo) return null;
-    const hacer = op.fetch ?? (typeof fetch === "function" ? fetch : null);
-    if (!hacer) return null;
+    if (modo === "directo" && !op.fetch && typeof fetch !== "function") return null;
     const corte = new AbortController();
-    const reloj = setTimeout(() => corte.abort(), timeout);
+    const reloj = setTimeout(() => corte.abort(), tiempo(recurso));
     try {
-      const res = await hacer(base + ruta, {
-        signal: corte.signal,
-        headers: { accept: "application/json" },
-      });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const crudo: unknown = await res.json();
+      const crudo = await traer(ruta, recurso, entrada, corte);
+      /* La server fn devuelve `null` cuando el ERP dice 404 («no existe»):
+       * es una respuesta buena, no una caída. `datos: null` = no existe. */
+      if (crudo === null && modo === "servidor") {
+        const al = new Date().toISOString();
+        fijarEstado({ modo: "vivo", al });
+        return { datos: null as z.infer<T>, origen: "vivo", al, copiaLocal: false };
+      }
       const r = respuesta(forma).safeParse(crudo);
       if (!r.success) {
         throw new Error(`forma fuera de contrato en ${ruta}: ${r.error.issues[0]?.message ?? ""}`);
@@ -210,70 +301,141 @@ export function crearClienteDelBridge(op: OpcionesDelCliente = {}) {
 
   return {
     activo,
+    modo,
     estado: () => estado,
     suscribir(f: () => void) {
       oyentes.add(f);
       return () => void oyentes.delete(f);
     },
-    salud: () => pedir("/erp/health", SaludDelErp),
+    salud: () => pedir("/erp/health", SaludDelErp, "salud"),
     clientes: (q: string) =>
-      pedir(`/erp/clientes?q=${encodeURIComponent(q.trim())}`, z.array(ClienteDelErp)),
+      pedir(`/erp/clientes?q=${encodeURIComponent(q.trim())}`, z.array(ClienteDelErp), "clientes", {
+        q: q.trim(),
+      }),
     /** Ficha del cliente elegido (`_Sel` + su fila del `_Lkp`). */
     cliente: (clave: string) =>
-      pedir(`/erp/cliente/${encodeURIComponent(clave.trim())}`, FichaClienteDelErp),
+      pedir(`/erp/cliente/${encodeURIComponent(clave.trim())}`, FichaClienteDelErp, "cliente", {
+        clave: clave.trim(),
+      }),
     articulo: (sku: string, fresco = false) =>
       pedir(
         `/erp/articulo/${encodeURIComponent(sku.trim().toUpperCase())}${fresco ? "?fresco=1" : ""}`,
         ArticuloDelErp,
+        "articulo",
+        fresco
+          ? { sku: sku.trim().toUpperCase(), fresco: true }
+          : { sku: sku.trim().toUpperCase() },
       ),
-    productos: () => pedir("/erp/productos", z.array(ProductoDelErp)),
-    familias: () => pedir("/erp/familias", z.array(FamiliaDelErp)),
-    tiposPrenda: () => pedir("/erp/tipos-prenda", z.array(TipoPrendaDelErp)),
+    productos: () => pedir("/erp/productos", z.array(ProductoDelErp), "productos"),
+    familias: () => pedir("/erp/familias", z.array(FamiliaDelErp), "familias"),
+    tiposPrenda: () => pedir("/erp/tipos-prenda", z.array(TipoPrendaDelErp), "tiposPrenda"),
     tipoPrenda: (sku: string) =>
-      pedir(`/erp/tipo-prenda/${encodeURIComponent(sku.trim().toUpperCase())}`, TipoPrendaDeSku),
-    vistas: (c: ConsultaDeVistas) => pedir(`/erp/vistas?${query(c)}`, z.array(VistaDelErp)),
+      pedir(
+        `/erp/tipo-prenda/${encodeURIComponent(sku.trim().toUpperCase())}`,
+        TipoPrendaDeSku,
+        "tipoPrenda",
+        { sku: sku.trim().toUpperCase() },
+      ),
+    vistas: (c: ConsultaDeVistas) =>
+      pedir(`/erp/vistas?${query(c)}`, z.array(VistaDelErp), "vistas", { ...c }),
     /** OJO: la respuesta trae ~13 600 medidas (camisa 13); la copia local puede
      *  no caber en `localStorage` (se ignora sin romper). */
-    posiciones: (c: ConsultaDePosiciones) => pedir(`/erp/posiciones?${query(c)}`, PosicionesDelErp),
+    posiciones: (c: ConsultaDePosiciones) =>
+      pedir(`/erp/posiciones?${query(c)}`, PosicionesDelErp, "posiciones", { ...c }),
     /** El grid de «agregar posiciones» del NT (spu_Posiciones_Grd): cuántas
      *  prendas usan cada clave + línea + sublínea de la clase. */
     posicionesAgregadas: (clase: string) =>
-      pedir(`/erp/posiciones-agregadas?${query({ clase })}`, z.array(PosicionAgregadaDelErp)),
-    /** Claves de tamaño (LG001A/C/B…) para un tipo e IdTamaño (Spu_SolLogObtieneTamanoLogo). */
+      pedir(
+        `/erp/posiciones-agregadas?${query({ clase })}`,
+        z.array(PosicionAgregadaDelErp),
+        "posicionesAgregadas",
+        { clase },
+      ),
     /** Logotipos que el cliente ya tiene en el ERP (spu_pvCatLogotipos_Grd).
      *  Empieza con /erp/cliente: nunca se copia a la tablet. */
     logotiposDelCliente: (cliente: string, q = "") =>
       pedir(
         `/erp/cliente-logotipos?${new URLSearchParams({ cliente, q }).toString()}`,
         z.array(LogotipoDelCliente),
+        "logotiposDelCliente",
+        { cliente, q },
       ),
     /** v45 · Las últimas N compras del cliente (Spu_Pedidos_Lkp + spu_Pedidos_Sel). */
     pedidosDelCliente: (clave: string, n = 5) =>
       pedir(
         `/erp/cliente/${encodeURIComponent(clave.trim())}/pedidos?n=${n}`,
         z.array(CompraAnterior),
+        "pedidosDelCliente",
+        { clave: clave.trim(), n },
       ),
     /** v45 · El detalle de una compra para «Comprar otra vez». */
     pedido: (serie: string, folio: string) =>
       pedir(
         `/erp/pedido/${encodeURIComponent(serie.trim())}/${encodeURIComponent(folio.trim())}`,
         PedidoDelErp,
+        "pedido",
+        { serie: serie.trim(), folio: folio.trim() },
       ),
+    /** Claves de tamaño (LG001A/C/B…) para un tipo e IdTamaño (Spu_SolLogObtieneTamanoLogo). */
     tamanoLogo: (c: ConsultaDeTamanoLogo) =>
-      pedir(`/erp/tamano-logo?${query(c)}`, z.array(TamanoLogoDelErp)),
+      pedir(`/erp/tamano-logo?${query(c)}`, z.array(TamanoLogoDelErp), "tamanoLogo", { ...c }),
+
+    /* ── api v1 (recursos nuevos) ─────────────────────────────────────────
+     * Sus esquemas viven en `src/lib/erp/api-v1/*.ts` (los valida el servidor
+     * a la salida); aquí sólo se exige la envoltura y `datos` llega `unknown`.
+     * La ruta `/api/v1/…` es la del bridge y la llave de la copia local. */
+    /** Listas que el cliente puede usar: `{habilitadas[], preferida, motivos}`.
+     *  Empieza con /api/v1/clientes: nunca se copia a la tablet. */
+    listasDelCliente: (clave: string) =>
+      pedir(
+        `/api/v1/clientes/${encodeURIComponent(clave.trim())}/listas`,
+        z.unknown(),
+        "listasDelCliente",
+        { clave: clave.trim() },
+      ),
+    listas: () => pedir("/api/v1/listas", z.unknown(), "listas"),
+    /** Precio por talla y color de un modelo (10 o 13) en una lista. */
+    precios: (modelo: string, lista: string) =>
+      pedir(`/api/v1/precios?${query({ modelo, lista })}`, z.unknown(), "precios", {
+        modelo,
+        lista,
+      }),
+    modelos: (clase: string) =>
+      pedir(`/api/v1/catalogo/modelos?${query({ clase })}`, z.unknown(), "modelos", { clase }),
+    modelo: (sku13: string) =>
+      pedir(`/api/v1/catalogo/modelos/${encodeURIComponent(sku13)}`, z.unknown(), "modelo", {
+        sku13,
+      }),
+    existencias: (sku13: string) =>
+      pedir(`/api/v1/existencias/${encodeURIComponent(sku13)}`, z.unknown(), "existencias", {
+        sku13,
+      }),
+    sucursales: () => pedir("/api/v1/sucursales", z.unknown(), "sucursales"),
+    hilos: () => pedir("/api/v1/hilos", z.unknown(), "hilos"),
+
     /** AUTORIZACIÓN DE SUCURSAL PARA EL FLETE (`ValidarPaqueteria.cs:77+`,
-     *  `EditorPedido.cs:2558`). La contraseña viaja UNA vez al bridge, que la
-     *  compara con `PassOrig` (`POST /erp/autorizar-flete`); de vuelta llega
-     *  sólo sí/no. Aquí no se guarda, no se copia, no se registra, no se
-     *  reintenta ni pasa por la caché. `null` = no se pudo preguntar (sin
-     *  bridge, caído, respuesta fuera de contrato o modo simulado). */
+     *  `EditorPedido.cs:2558`). La contraseña viaja UNA vez (al bridge en modo
+     *  directo, a la server fn en modo servidor), que la compara con
+     *  `PassOrig`; de vuelta llega sólo sí/no. Aquí no se guarda, no se copia,
+     *  no se registra, no se reintenta ni pasa por la caché. `null` = no se
+     *  pudo preguntar (sin ERP, caído, fuera de contrato o modo simulado). */
     async autorizarFlete(sucursal: string, contrasena: string): Promise<boolean | null> {
       if (!activo) return null;
-      const hacer = op.fetch ?? (typeof fetch === "function" ? fetch : null);
-      if (!hacer) return null;
+      const Si = z.object({ autorizado: z.boolean() });
       const corte = new AbortController();
-      const reloj = setTimeout(() => corte.abort(), timeout);
+      const reloj = setTimeout(() => corte.abort(), tiempo("autorizarFlete"));
       try {
+        if (modo === "servidor") {
+          const crudo = await traer("", "autorizarFlete", { sucursal, contrasena }, corte);
+          /* La server fn puede contestar plano o con la envoltura. */
+          const plano = Si.safeParse(crudo);
+          if (plano.success) return plano.data.autorizado;
+          const env = respuesta(Si).safeParse(crudo);
+          if (!env.success || env.data.origen === "simulado") return null;
+          return env.data.datos.autorizado;
+        }
+        const hacer = op.fetch ?? (typeof fetch === "function" ? fetch : null);
+        if (!hacer) return null;
         const res = await hacer(base + "/erp/autorizar-flete", {
           method: "POST",
           signal: corte.signal,
@@ -283,7 +445,7 @@ export function crearClienteDelBridge(op: OpcionesDelCliente = {}) {
         if (!res.ok) return null;
         /* Modo simulado del bridge: no hay ERP que pregunte, no es un «no». */
         if (decodeURIComponent(res.headers.get("x-erp-aviso") ?? "") === "simulado") return null;
-        const r = z.object({ autorizado: z.boolean() }).safeParse(await res.json());
+        const r = Si.safeParse(await res.json());
         return r.success ? r.data.autorizado : null;
       } catch {
         return null;
@@ -296,9 +458,18 @@ export function crearClienteDelBridge(op: OpcionesDelCliente = {}) {
 
 export type ClienteDelBridge = ReturnType<typeof crearClienteDelBridge>;
 
-/** El cliente de la app. Sin `VITE_ERP_BRIDGE_URL` queda en modo «sin ERP». */
+const ENV = (import.meta as { env?: Record<string, string | undefined> }).env ?? {};
+
+/** El modo de esta app (`VITE_ERP_MODO`, `VITE_ERP_BRIDGE_URL`). */
+export const MODO_DEL_ERP: ModoDeConexion = modoDeConexion({
+  VITE_ERP_MODO: ENV["VITE_ERP_MODO"],
+  VITE_ERP_BRIDGE_URL: ENV["VITE_ERP_BRIDGE_URL"],
+});
+
+/** El cliente de la app. */
 export const bridge: ClienteDelBridge = crearClienteDelBridge({
-  base: (import.meta as { env?: Record<string, string | undefined> }).env?.["VITE_ERP_BRIDGE_URL"],
+  modo: MODO_DEL_ERP,
+  base: MODO_DEL_ERP === "directo" ? ENV["VITE_ERP_BRIDGE_URL"] : null,
 });
 
 /* ── HOOKS ─────────────────────────────────────────────────────────────────
@@ -316,7 +487,7 @@ export const bridge: ClienteDelBridge = crearClienteDelBridge({
  * bridge los guarda 10-60 min y casi no cambian. */
 
 export const EDAD_MAXIMA_VOLATIL_MS = 30_000;
-const VOLATILES = ["articulo:", "productos"];
+const VOLATILES = ["articulo:", "productos", "precios:", "existencias:", "modelo:"];
 export const esVolatil = (llave: string) => VOLATILES.some((p) => llave.startsWith(p));
 
 const cache = new Map<string, { p: Promise<DelErp<unknown> | null>; t: number }>();
@@ -501,9 +672,7 @@ export function useLogotiposDelCliente(cliente: string | null) {
 /** v45 · Las últimas compras del cliente registrado; `null` = no consultar. */
 export function usePedidosDelCliente(cliente: string | null, n = 5) {
   const c = (cliente ?? "").trim().toUpperCase();
-  return useConsulta(c ? `cliente-pedidos:${c}:${n}` : null, () =>
-    bridge.pedidosDelCliente(c, n),
-  );
+  return useConsulta(c ? `cliente-pedidos:${c}:${n}` : null, () => bridge.pedidosDelCliente(c, n));
 }
 
 /** Las claves de tamaño que el ERP acepta; `null` = no consultar. */
@@ -512,6 +681,51 @@ export function useTamanoLogoDelErp(c: ConsultaDeTamanoLogo | null) {
   return useConsulta(q ? `tamano-logo:${q}` : null, () =>
     bridge.tamanoLogo(c as ConsultaDeTamanoLogo),
   );
+}
+
+/* ── api v1 · hooks de los recursos nuevos ────────────────────────────────
+ * `r.datos` llega `unknown`: el esquema lo fija `src/lib/erp/api-v1/*.ts` y
+ * la pantalla lo estrecha con él. `null` como argumento = no consultar. */
+
+/** Listas habilitadas, preferida y motivos del cliente. Nunca a copia. */
+export function useListasDelCliente(clave: string | null) {
+  const c = (clave ?? "").trim().toUpperCase();
+  return useConsulta(c ? `cliente-listas:${c}` : null, () => bridge.listasDelCliente(c));
+}
+
+/** Precio por talla y color de un modelo (SKU 10 o 13) en una lista. Volátil. */
+export function usePreciosDelModelo(modelo: string | null, lista: string | null) {
+  const m = (modelo ?? "").trim().toUpperCase();
+  const l = (lista ?? "").trim();
+  return useConsulta(m && l ? `precios:${m}:${l}` : null, () => bridge.precios(m, l));
+}
+
+/** Modelos de una clase (familia) del catálogo. */
+export function useModelos(clase: string | null) {
+  const c = (clase ?? "").trim();
+  return useConsulta(c ? `modelos:${c}` : null, () => bridge.modelos(c));
+}
+
+/** Un modelo de 13: tallas, precio × lista y existencia de la sucursal. Volátil. */
+export function useModelo(sku13: string | null) {
+  const s = (sku13 ?? "").trim().toUpperCase();
+  return useConsulta(s.length === 13 ? `modelo:${s}` : null, () => bridge.modelo(s));
+}
+
+/** Existencias de un SKU 13 en todas las sucursales. Volátil. */
+export function useExistencias(sku13: string | null) {
+  const s = (sku13 ?? "").trim().toUpperCase();
+  return useConsulta(s.length === 13 ? `existencias:${s}` : null, () => bridge.existencias(s));
+}
+
+/** Catálogo de hilos activos del ERP (pvcatcolor: clave, nombre, RGB). */
+export function useHilosDelErp() {
+  return useConsulta("hilos", () => bridge.hilos());
+}
+
+/** Sucursales del ERP (sin contraseñas). */
+export function useSucursales() {
+  return useConsulta("sucursales", () => bridge.sucursales());
 }
 
 /** ¿Todas las tallas del modelo están agotadas (ni tienda ni almacén)? Un
