@@ -22,6 +22,7 @@
  * el motivo y el PNG recortado, marcado: el vector no se finge. */
 
 import { separarDelFondoRobusto, sinEmpaqueEnElMarco } from "@/lib/vector/contraformas";
+import { copiaDeDecision } from "@/lib/vector/copia-de-decision";
 import { sinRayaDeLaOrilla, sinReflejo } from "@/lib/vector/sin-reflejo";
 import { compilarVector, sinHalo, type Compilado } from "@/lib/vector/compilar";
 import { colorDelFondoQuitado } from "@/lib/vector/trazar";
@@ -338,7 +339,12 @@ export function* etapasDelPipeline(
   /* Con ruido en la foto, la inundación decide sobre una copia con mediana
    * (los colores trazados siguen siendo los originales). Ver
    * `separarDelFondoRobusto` en contraformas.ts. */
-  let separacion = separarDelFondoRobusto(recorteOriginal);
+  /* v19 · LA COPIA DE DECISIÓN: con ruido en el marco (trama, JPEG, poca
+   * luz), la inundación y el halo/contraformas deciden sobre una copia con
+   * filtro guiado; empaque, reflejo y el PNG siguen con los píxeles
+   * originales. Ver `copia-de-decision.ts`. */
+  let decision = quitar ? copiaDeDecision(recorteOriginal).imagen : recorteOriginal;
+  let separacion = separarDelFondoRobusto(decision);
   /* v18 · A LA TINTA ANTES DE LIMPIAR: si la tinta ocupa una parte chica de
    * una foto grande (el logotipo en una esquina de 4 000 px), lo que sigue
    * —halo, raya, empaque, reflejo— corre sobre la caja de la tinta con aire
@@ -357,13 +363,14 @@ export function* etapasDelPipeline(
     if (c && c.ancho * c.alto <= PARTE_PARA_RECORTAR_ANTES * area) {
       const ancho = recorteOriginal.width;
       recorteOriginal = recortarImagen(recorteOriginal, c);
+      decision = decision === luz.imagen ? recorteOriginal : recortarImagen(decision, c);
       separacion = { ...separacion, mascara: recortarMascara(separacion.mascara, ancho, c) };
       recortadoALaTinta = true;
       desde = { x: c.x, y: c.y };
     }
   }
   const conHalo = quitar
-    ? sinHalo(recorteOriginal, separacion.mascara)
+    ? sinHalo(decision, separacion.mascara)
     : new Array<boolean>(recorteOriginal.width * recorteOriginal.height).fill(true);
   /* Solo cuando se separó un fondo de verdad (no alfa, no «conservar»): se
    * quita la raya fina que entra por la orilla y se repinta el reflejo que
