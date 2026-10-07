@@ -771,3 +771,14 @@ guía sobre la foto completa, nunca como entrada). Familia de 52: deja la caja d
 (`generar-i14b.ts`, semilla 14, margen 10–20 % ± 5 %) se midieron 24: caja ≥ 0.5 0 → 20.8 %, precisión de listo 0 →
 13.3 %, útil 0 = 0. Faltan 47. I14a (`recuadroCortaLaTinta`, pura, 5/5 en reglas): sin medir sobre la familia; la
 pantalla ya avisa con `avisoDelRecuadro` (rama logo-hd-ia 0e890e2). Rama `worktree-agent-a3fdef138e85b3782` (5781e69).
+
+## 2026-10-07 · I11a (banco completo) — ACEPTADA con excepción documentada
+
+`cand-i11a` completo (330/330, 2 shards como base-i1) contra base-i1. Juez: RECHAZO formal por (1) p95 18.9 → 28.6 s
+y (2) bordado-tela-oscura «nodos ≤ 300» 14.3 → 7.1 % (1 de 14). Se acepta porque: (1) la latencia se midió con la
+máquina cargada (build y e2e de otro agente en paralelo; regla de esta bitácora: comparar latencia sólo con la misma
+carga) → se vuelve a medir en quieto antes de producción; (2) el criterio es del VECTOR, que no es el producto desde el
+2026-10-04 (el producto es el recorte limpio) y es un solo caso: las letras recuperadas traen más nodos. Ganancia: tela
+oscura máscara media 0.725 → 0.792 (02 0.52 → 0.74, 03 0.40 → 0.73, 10 0.50 → 0.89); baja resolución idéntica a la base;
+resto de métricas +0.0 pp salvo validación-variantes nColores −0.7 pp (1 de 140). Entra a la rama logo-hd-ia con el
+pipeline en worker; condición para main: latencia en quieto ≤ +20 % y e2e del logotipo sin fallos nuevos.
