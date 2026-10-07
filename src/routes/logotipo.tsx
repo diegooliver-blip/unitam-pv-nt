@@ -515,10 +515,10 @@ function Logotipo() {
         {/* VARIAS IMÁGENES: mientras se trabajan, la fila de estaciones (una
          * por imagen, todas a la vista); al terminar, las pestañas «Logo 1 · 2
          * · 3». Con una sola imagen no aparece nada de esto. */}
-        {varias && etapa === "estacion" && (
+        {varias && (etapa === "estacion" || etapa === "marcar") && (
           <FilaDeEstaciones trabajos={trabajos} enVivo={enVivoId} />
         )}
-        {varias && etapa !== "estacion" && etapa !== "entrada" && (
+        {varias && etapa !== "estacion" && etapa !== "marcar" && etapa !== "entrada" && (
           <PestanasDeLogos trabajos={trabajos} activo={t?.id ?? null} onElegir={verLogo} />
         )}
 
