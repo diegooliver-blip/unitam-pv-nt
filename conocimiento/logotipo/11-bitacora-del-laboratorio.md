@@ -707,3 +707,25 @@ ojos de letra chica sin abrir (0.81–0.94). `separar-por-tela.ts` (tela oscura 
 halo ≤ 2 capas y huecos de tela < 2 %): media 0.733 → 0.742, mediana 0.815 → 0.849, 5 mejoran / 0 empeoran, controles
 idénticos, sin costo de tiempo. Rama `worktree-agent-a1a706934143d16e8` (562e0a3), conmutador apagado; se enciende sólo
 con banco completo y las 7 fotos.
+
+## 2026-10-06 · I6 · Reducción perceptual de colores (ΔE00 ≤ 10, enlace completo) — RECHAZADA por un grupo
+
+`reduccionPerceptual` al final de `elegirK` (trazar.ts). Calibración (etapa aislada): exacto 69 → 72 de 86. Juez vs
+base-i1: precisión de listo 58.7 → 60.4 %, nColores 39.4 → 39.8, exacto 37.9 → 38.6, a un hilo 53.8 → 54.9, útil
+20.7 → 21.0, p95 18.9 → 18.4 s; **rechaza** tipo papel nColores −4.7 pp (n=43, tol. 3). Siempre quita un color, nunca
+agrega: en pantalla (04–06) acierta, en papel/tarjeta (variantes de 01/02) a veces funde uno real. No se re-ajusta con
+lo que dijo la validación (sería calibrar con ella). Rama `worktree-agent-ad60d9bfdf61eca76` (d27ee99).
+
+## 2026-10-06 · I9 · Crecer la caja hacia renglones vecinos — en espera
+
+`crecer-la-caja.ts` (fondo parejo en anillo, piezas alineadas como renglón a < ½ lado menor, sin tocar la orilla de la
+búsqueda ni mayores que la caja, tope ×2.6 de área). Calibración: cambian 2 cajas (tela-oscura-06 0.34 → 0.51), 0
+empeoran; +175 ms en tela oscura. Rama `worktree-agent-a95c92a219899c932` (190b346).
+
+## 2026-10-06 · Corrección a la entrada I4b: 02, 03, 06, 10 no eran «caja corta»
+
+I10 trazó etapa por etapa: la tinta clara se pierde ANTES de la máscara, en «niveles» de `pre-analisis.ts`: con el
+renglón blanco < 10 % de la caja, el p90 es tela gris, la sube ×1.5–1.9 a blanco y las letras se funden. Corrección
+`TINTA_CLARA_SOBRE_EL_SOPORTE` (si p99 supera al soporte en > 30 de luminancia, ganancia ≤ 250/p99). Calibración: tela
+oscura IoU máscara media 0.733 → 0.824, huecos Σ|Δ| 31 → 2, 4 mejoran / 0 empeoran; el resto idéntico; caja 0.61–0.90 →
+0.99–1.00. Rama `worktree-agent-a808d7d0d792027ad` (e09a753); banco completo `cand-i10` en curso.
