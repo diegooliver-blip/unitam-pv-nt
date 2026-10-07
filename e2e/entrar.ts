@@ -334,7 +334,13 @@ export async function letraYColorDelTexto(page: Page): Promise<void> {
  *  la misma de antes de la etapa. `e2e/v36-portal-recorte-manual.spec.ts`
  *  prueba el recuadro y «Procesar este logotipo». */
 export async function cruzarElMarcado(page: Page): Promise<void> {
-  await page.addLocatorHandler(page.getByTestId("recorte-toda"), async (b) => {
-    await b.click();
-  });
+  /* `noWaitAfter`: con varias imágenes, tras cruzar una aparece el MISMO botón
+   * para la siguiente; esperar a que se oculte colgaría la prueba. */
+  await page.addLocatorHandler(
+    page.getByTestId("recorte-toda"),
+    async (b) => {
+      await b.click();
+    },
+    { noWaitAfter: true },
+  );
 }

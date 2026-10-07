@@ -1,6 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
-import { clienteNuevo, alCarrito } from "./entrar";
+import { cruzarElMarcado, clienteNuevo, alCarrito } from "./entrar";
 import { pngDeLogo } from "./logo-de-prueba";
+
+test.beforeEach(({ page }) => cruzarElMarcado(page));
 
 /* «QUITAR ESTE ARTE» QUITA EL ARTE DE TODO EL PEDIDO.
  *

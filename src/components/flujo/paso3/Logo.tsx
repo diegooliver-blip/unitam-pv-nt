@@ -263,7 +263,8 @@ export function Logo({
   /* «MARCA TU LOGOTIPO» (Diego, 2026-10-07): la foto que llega no arranca
    * sola; primero se ve completa y se marca el logotipo. Sólo el recorte entra
    * al camino automático (`src/lib/recorte-manual.ts`). `marcado` guarda la
-   * caja (px de la original) para la evidencia y para «Volver a marcar». */
+   * imagen completa (sólo en memoria); la caja viaja además en
+   * `arte.cajaDelUsuario`, que sí sobrevive al borrador. */
   const [marcando, setMarcando] = useState<{
     src: string;
     origen: "celular" | "archivo";
@@ -515,6 +516,8 @@ export function Logo({
           ...(medida?.arte ?? {}),
           ...(proceso ? { proceso } : {}),
           ...(desdeIA ? { reconstruccion: desdeIA.procedencia } : {}),
+          /* La caja marcada viaja con el arte (evidencia y «Volver a marcar»). */
+          ...(marcado.current ? { cajaDelUsuario: { ...marcado.current.caja } } : {}),
         });
         if (medida?.tamano && medida.tamano !== el.tamano) {
           onAjusteDelBordado({ tamano: medida.tamano });
@@ -740,7 +743,11 @@ export function Logo({
                   if (!m) return;
                   corrida.current += 1;
                   setAuto(null);
-                  setMarcando({ src: m.completa, origen: m.origen, caja: m.caja });
+                  setMarcando({
+                    src: m.completa,
+                    origen: m.origen,
+                    caja: arteDelBordado?.cajaDelUsuario ?? m.caja,
+                  });
                 },
               }
             : {})}

@@ -1,4 +1,7 @@
 import { expect, test } from "@playwright/test";
+import { cruzarElMarcado } from "./entrar";
+
+test.beforeEach(({ page }) => cruzarElMarcado(page));
 
 /* EL RELEVO DEL LOGOTIPO · lo que sí se puede comprobar en una sola máquina.
  *
