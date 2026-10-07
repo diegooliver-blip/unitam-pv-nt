@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { cruzarElMarcado } from "./entrar";
 import { clienteNuevo, abrirTalla, alTamanoEnLaPrenda } from "./entrar";
 
 /* Lo que pasa cuando el cliente sube su logotipo.
@@ -591,3 +592,6 @@ test("una prenda sin posiciones en el catálogo lo dice antes de que nadie firme
   await expect(aviso).toContainText(/no está verificada|NO está verificada/);
   await expect(aviso).toContainText(/confírmala antes de cerrar/);
 });
+
+/* «Marca tu logotipo» se cruza con «Usar toda la imagen» (imagen intacta). */
+test.beforeEach(({ page }) => cruzarElMarcado(page));

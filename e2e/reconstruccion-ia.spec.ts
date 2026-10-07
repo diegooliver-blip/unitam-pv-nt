@@ -1,5 +1,8 @@
 import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
+import { cruzarElMarcado } from "./entrar";
+
+test.beforeEach(({ page }) => cruzarElMarcado(page));
 
 /* LA RECONSTRUCCIÓN POR IA, en el navegador de verdad, con el proveedor
  * SIMULADO (sin red ni costo).

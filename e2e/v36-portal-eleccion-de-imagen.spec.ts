@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { cruzarElMarcado } from "./entrar";
 import { pngDeLogo } from "./logo-de-prueba";
 
 /* LA IMAGEN ELEGIDA ES LA QUE VIAJA AL NT (Diego, 2026-10-07).
@@ -92,3 +93,6 @@ test("la imagen elegida es la que llega al envío del NT", async ({ page }) => {
   await expect(envio).not.toHaveAttribute("data-huella-del-arte", huellaDe(srcBordar!));
   await expect(envio).not.toHaveAttribute("data-huella-del-arte", "");
 });
+
+/* «Marca tu logotipo» se cruza con «Usar toda la imagen» (imagen intacta). */
+test.beforeEach(({ page }) => cruzarElMarcado(page));

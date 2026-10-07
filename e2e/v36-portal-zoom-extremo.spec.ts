@@ -1,4 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
+import { cruzarElMarcado } from "./entrar";
+
+test.beforeEach(({ page }) => cruzarElMarcado(page));
 
 /* VER DE CERCA · el logotipo tratado, hasta 2500 %.
  *

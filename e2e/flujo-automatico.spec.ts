@@ -3,7 +3,9 @@ import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { PDFDocument, PDFName, PDFNumber, PDFRawStream } from "pdf-lib";
-import { clienteNuevo, cobrarLoDeHoy, abrirTalla, irAlCierre, alTamanoEnLaPrenda } from "./entrar";
+import { cruzarElMarcado, clienteNuevo, cobrarLoDeHoy, abrirTalla, irAlCierre, alTamanoEnLaPrenda } from "./entrar";
+
+test.beforeEach(({ page }) => cruzarElMarcado(page));
 
 /* ═══════════════════════════════════════════════════════════════════════════
  * EL CLIENTE SÓLO SUBE SU LOGO, Y EL SISTEMA HACE TODO

@@ -1,5 +1,7 @@
 import { expect, test } from "@playwright/test";
-import { clienteNuevo, abrirTalla } from "./entrar";
+import { cruzarElMarcado, clienteNuevo, abrirTalla } from "./entrar";
+
+test.beforeEach(({ page }) => cruzarElMarcado(page));
 
 /* NADA DEL BORDADO SE ABRE ENCIMA DEL PEDIDO.
  *

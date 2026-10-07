@@ -341,3 +341,14 @@ Formato: fecha · qué quedó definido · dónde vive (commit de referencia).
   `src/lib/mapa-de-posiciones.ts`, que también usa `filasDelErp`). Las claves ya guardadas
   resuelven a «Espalda» con la descripción exacta del ERP. Apagar «Espalda» (`desactivar` en
   `Editor.tsx`) quita todas sus claves de atrás, con «Deshacer» si alguna llevaba arte.
+- 2026-10-07 · **«Marca tu logotipo» antes del escáner: la imagen sube, se ve completa y
+  quien atiende marca el logotipo; sólo eso se procesa** (orden de Diego: «Cuando suba la
+  imagen, no quiero que arranque de manera inmediata… con la opción de yo recortar la imagen y
+  seleccionar el logotipo, y ya que el sistema sólo haga la edición de la imagen dentro de
+  eso»). En `/logotipo` y en el paso 3, cada imagen (archivo o QR; con varias, una por una)
+  muestra un recuadro ajustable (tiradores de 44 px, mover, flechas; Shift+flechas cambia el
+  tamaño) pre-sugerido con la caja del detector más 15 % de aire; si la persona ya lo tocó, la
+  sugerencia no lo mueve. «Procesar este logotipo» manda el RECORTE como imagen de entrada del
+  pipeline (sin tocar `prepararLogotipo`); «Usar toda la imagen» manda la imagen intacta. La
+  caja queda en `cajaDelUsuario` (px de la original) y «Volver a marcar» reabre la etapa con
+  ella. `src/lib/recorte-manual.ts`, `portal/recorte/MarcaTuLogotipo.tsx`.

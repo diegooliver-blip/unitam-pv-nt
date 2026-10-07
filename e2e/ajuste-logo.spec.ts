@@ -1,5 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
+import { cruzarElMarcado } from "./entrar";
 import { pngDeLogo } from "./logo-de-prueba";
+
+test.beforeEach(({ page }) => cruzarElMarcado(page));
 
 /* EL CAMINO AUTOMÁTICO VA PRIMERO. Al subir la foto el sistema la prepara
  * solo (estación → resultado); el compilador manual que prueban estos casos

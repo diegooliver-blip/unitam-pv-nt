@@ -2,7 +2,9 @@ import { expect, test, type Download, type Page, type TestInfo } from "@playwrig
 import fs from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { clienteNuevo, firmarYLevantar, abrirTalla } from "./entrar";
+import { cruzarElMarcado, clienteNuevo, firmarYLevantar, abrirTalla } from "./entrar";
+
+test.beforeEach(({ page }) => cruzarElMarcado(page));
 
 /* ═══════════════════════════════════════════════════════════════════════════
  * EL PAQUETE PARA DISEÑO, DESCARGADO DE VERDAD
@@ -158,7 +160,6 @@ test("un pedido con el logotipo vectorizado entrega el paquete de Diseño en un 
   // Sub-pasos del estudio: del logotipo se pasa al tamaño con «Siguiente».
 
   if (await page.getByTestId("siguiente-al-tamano").isVisible())
-
     await page.getByTestId("siguiente-al-tamano").click();
 
   await page.getByRole("button", { name: /generar mi bordado personalizado/i }).click();
@@ -283,7 +284,6 @@ test("sin pasar por el portal, el camino automático ya deja arte para la carpet
   // Sub-pasos del estudio: del logotipo se pasa al tamaño con «Siguiente».
 
   if (await page.getByTestId("siguiente-al-tamano").isVisible())
-
     await page.getByTestId("siguiente-al-tamano").click();
 
   await page.getByRole("button", { name: /generar mi bordado personalizado/i }).click();

@@ -18,6 +18,7 @@
 import type { AjusteDeLogotipo } from "@/lib/ajuste-logo";
 import type { EncuadreConfirmado } from "@/lib/corte-en-el-aro";
 import type { MapaDeHilos } from "@/lib/hilos-mapa";
+import type { Caja } from "@/lib/recorte-manual";
 import type { Resultado } from "@/lib/logo-imagen";
 import type { LogotipoPreparado } from "@/lib/vector/preparar-logotipo";
 import type { ProcedenciaReconstruida } from "@/lib/vector/reconstruir-logotipo";
@@ -44,8 +45,16 @@ export type TrabajoDeLogo = {
   lote: string | null;
   nombre: string;
   origen: "celular" | "archivo";
-  /** La imagen tal como llegó (PNG de trabajo, ya normalizado). */
+  /** LA ENTRADA DEL PIPELINE: el recorte que marcó quien atiende en «Marca tu
+   *  logotipo», o la imagen completa intacta si se usó toda (ver
+   *  `recorte-manual.ts`). Antes de marcar es igual a `completa`. */
   original: string;
+  /** La imagen tal como llegó (PNG de trabajo, ya normalizado). */
+  completa: string;
+  /** ¿Ya se marcó el logotipo? Sin marcar, el trabajo no entra a la cola. */
+  marcado: boolean;
+  /** La caja elegida, en px de `completa`: evidencia y «Volver a marcar». */
+  cajaDelUsuario: Caja | null;
   /** Avisos de la entrada (`normalizarImagen`). */
   avisos: string[];
   /** Sube cada vez que el mismo arte se vuelve a correr. */
@@ -79,7 +88,7 @@ export type EstadoDeTrabajos = {
 };
 
 export type EntradaDeTrabajo = Pick<TrabajoDeLogo, "id" | "nombre" | "origen" | "original"> &
-  Partial<Pick<TrabajoDeLogo, "lote" | "avisos">>;
+  Partial<Pick<TrabajoDeLogo, "lote" | "avisos" | "marcado">>;
 
 export type AccionDeTrabajos =
   | { tipo: "agregar"; entradas: EntradaDeTrabajo[]; etapas: () => EtapaAutomatica[] }
@@ -90,6 +99,8 @@ export type AccionDeTrabajos =
       f: (t: TrabajoDeLogo) => Partial<TrabajoDeLogo>;
     }
   | { tipo: "reiniciar"; id: string; original?: string; etapas: () => EtapaAutomatica[] }
+  | { tipo: "marcar"; id: string; caja: Caja; entrada: string }
+  | { tipo: "volver-a-marcar"; id: string; etapas: () => EtapaAutomatica[] }
   | { tipo: "quitar"; id: string }
   | { tipo: "activo"; id: string }
   | { tipo: "vaciar" };
@@ -127,6 +138,9 @@ export function nuevoTrabajo(e: EntradaDeTrabajo, etapas: EtapaAutomatica[]): Tr
     nombre: e.nombre,
     origen: e.origen,
     original: e.original,
+    completa: e.original,
+    marcado: e.marcado ?? false,
+    cajaDelUsuario: null,
     avisos: e.avisos ?? [],
     vuelta: 0,
     ...enBlanco(etapas),
@@ -187,6 +201,31 @@ export function reducirTrabajos(s: EstadoDeTrabajos, a: AccionDeTrabajos): Estad
             ? {
                 ...t,
                 original: a.original ?? t.original,
+                ...(a.original
+                  ? { completa: a.original, marcado: false, cajaDelUsuario: null }
+                  : {}),
+                vuelta: t.vuelta + 1,
+                ...enBlanco(a.etapas()),
+              }
+            : t,
+        ),
+      };
+    case "marcar":
+      return {
+        ...s,
+        trabajos: s.trabajos.map((t) =>
+          t.id === a.id ? { ...t, original: a.entrada, cajaDelUsuario: a.caja, marcado: true } : t,
+        ),
+      };
+    case "volver-a-marcar":
+      return {
+        ...s,
+        trabajos: s.trabajos.map((t) =>
+          t.id === a.id
+            ? {
+                ...t,
+                original: t.completa,
+                marcado: false,
                 vuelta: t.vuelta + 1,
                 ...enBlanco(a.etapas()),
               }
@@ -213,11 +252,16 @@ export function trabajoActivo(s: EstadoDeTrabajos): TrabajoDeLogo | null {
   return s.trabajos.find((t) => t.id === s.activo) ?? s.trabajos[0] ?? null;
 }
 
+/** El primero que todavía pide «Marca tu logotipo» (`null` = ninguno). */
+export function porMarcar(trabajos: readonly TrabajoDeLogo[]): string | null {
+  return trabajos.find((t) => !t.marcado)?.id ?? null;
+}
+
 /** LA COLA DE UNO EN UNO: mientras alguno corre, nadie más arranca; si no,
  *  el primero que no ha empezado. `null` = nada que arrancar. */
 export function siguienteEnFila(trabajos: readonly TrabajoDeLogo[]): string | null {
   if (trabajos.some((t) => t.iniciado && !t.terminado)) return null;
-  return trabajos.find((t) => !t.iniciado)?.id ?? null;
+  return trabajos.find((t) => !t.iniciado && t.marcado)?.id ?? null;
 }
 
 /** Cómo va un trabajo, para su estación en la rejilla. */

@@ -98,6 +98,12 @@ export type ArteAjustado = {
    *  sobrevive al borrador, porque Diseño y el NT tienen que saberlo siempre.
    *  Ver `reconstruir-logotipo.ts`. Ausente = el arte salió de la foto. */
   reconstruccion?: import("@/lib/vector/reconstruir-logotipo").ProcedenciaReconstruida;
+  /** «MARCA TU LOGOTIPO» (Diego, 2026-10-07): el recuadro que marcó quien
+   *  atiende, en px de la imagen completa que llegó (`src/lib/recorte-manual.ts`).
+   *  Sólo cuatro números: SÍ sobrevive al borrador. Es evidencia de qué parte de
+   *  la foto entró al pipeline y la caja de partida de «Volver a marcar».
+   *  Ausente = arte de antes de esta etapa, o sin foto del cliente. */
+  cajaDelUsuario?: import("@/lib/recorte-manual").Caja;
 };
 
 export type Eleccion = {

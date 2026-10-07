@@ -1,7 +1,16 @@
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { clienteNuevo, firmarYLevantar, cobrarLoDeHoy, abrirTalla, irAlCierre } from "./entrar";
+import {
+  cruzarElMarcado,
+  clienteNuevo,
+  firmarYLevantar,
+  cobrarLoDeHoy,
+  abrirTalla,
+  irAlCierre,
+} from "./entrar";
+
+test.beforeEach(({ page }) => cruzarElMarcado(page));
 
 /* ═══════════════════════════════════════════════════════════════════════════
  * LA ENTREGA A DISEÑO, EN LA PANTALLA DE VERDAD

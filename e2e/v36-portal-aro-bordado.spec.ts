@@ -1,4 +1,7 @@
 import { expect, test } from "@playwright/test";
+import { cruzarElMarcado } from "./entrar";
+
+test.beforeEach(({ page }) => cruzarElMarcado(page));
 
 /* EL ARO ENSEÑA CÓMO QUEDA BORDADO (`portal/BastidorClaro.tsx`, 2026-10-02).
  *

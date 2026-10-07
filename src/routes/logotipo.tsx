@@ -28,10 +28,12 @@ import {
   cuantasCaben,
   reducirTrabajos,
   siguienteEnFila,
+  porMarcar,
   trabajoActivo,
   type EntradaDeTrabajo,
   type TrabajoDeLogo,
 } from "@/lib/trabajos-de-logo";
+import { MarcaTuLogotipo } from "@/components/erp/bordado/portal/recorte/MarcaTuLogotipo";
 import { ajustarYLeer, conElAjuste, correrTrabajo } from "@/lib/correr-trabajo";
 import {
   FilaDeEstaciones,
@@ -303,6 +305,16 @@ function Logotipo() {
     agregar(entradas);
   }
 
+  /** «Volver a marcar»: reabre la etapa con la caja guardada; el pipeline
+   *  vuelve a correr sólo cuando se procese otra vez. */
+  function volverAMarcar() {
+    if (!t) return;
+    cortar(t.id);
+    verLoNuevo();
+    despachar({ tipo: "volver-a-marcar", id: t.id, etapas: etapasIniciales });
+    despachar({ tipo: "activo", id: t.id });
+  }
+
   /** Otra foto PARA ESTE logo (lo reemplaza). */
   function otraFoto() {
     reemplazar.current = t?.id ?? null;
@@ -400,19 +412,25 @@ function Logotipo() {
   }, [enVivoId, actualizar]);
   const varias = trabajos.length > 1;
   const srcLimpio = resultado?.lista?.png ?? null;
+  /* «MARCA TU LOGOTIPO» (Diego, 2026-10-07): ninguna imagen entra a la cola
+   * sin que quien atiende marque el logotipo. Con varias, se marcan de una en
+   * una; la primera ya corre mientras se marca la siguiente. */
+  const aMarcar = trabajos.find((x) => x.id === porMarcar(trabajos)) ?? null;
   const etapa: EtapaDeLaPantalla = !src
     ? "entrada"
-    : enVivo
-      ? "estacion"
-      : enMesa
-        ? "mesa"
-        : enHilos && srcLimpio
-          ? "hilos"
-          : corregir
-            ? "corregir"
-            : resultadoAuto
-              ? "resultado"
-              : "estacion";
+    : aMarcar
+      ? "marcar"
+      : enVivo
+        ? "estacion"
+        : enMesa
+          ? "mesa"
+          : enHilos && srcLimpio
+            ? "hilos"
+            : corregir
+              ? "corregir"
+              : resultadoAuto
+                ? "resultado"
+                : "estacion";
   const direccion = useDireccion(ORDEN_DE_ETAPAS[etapa]);
   const estacion = enVivo ?? t;
   function verLogo(tid: string) {
@@ -497,10 +515,10 @@ function Logotipo() {
         {/* VARIAS IMÁGENES: mientras se trabajan, la fila de estaciones (una
          * por imagen, todas a la vista); al terminar, las pestañas «Logo 1 · 2
          * · 3». Con una sola imagen no aparece nada de esto. */}
-        {varias && etapa === "estacion" && (
+        {varias && (etapa === "estacion" || etapa === "marcar") && (
           <FilaDeEstaciones trabajos={trabajos} enVivo={enVivoId} />
         )}
-        {varias && etapa !== "estacion" && etapa !== "entrada" && (
+        {varias && etapa !== "estacion" && etapa !== "marcar" && etapa !== "entrada" && (
           <PestanasDeLogos trabajos={trabajos} activo={t?.id ?? null} onElegir={verLogo} />
         )}
 
@@ -517,6 +535,18 @@ function Logotipo() {
                   onRecibido={desdeElCelular}
                   onSobran={sobranDelCelular}
                   onSubir={subirNuevas}
+                />
+              </div>
+            ) : etapa === "marcar" && aMarcar ? (
+              <div className="lt-paso lt-paso--ancho">
+                <MarcaTuLogotipo
+                  key={`${aMarcar.id}:${aMarcar.vuelta}`}
+                  src={aMarcar.completa}
+                  nombre={varias ? aMarcar.nombre : undefined}
+                  cajaGuardada={aMarcar.cajaDelUsuario}
+                  onProcesar={(caja, entrada) =>
+                    despachar({ tipo: "marcar", id: aMarcar.id, caja, entrada })
+                  }
                 />
               </div>
             ) : etapa === "estacion" && estacion ? (
@@ -545,6 +575,7 @@ function Logotipo() {
                   onCorregir={() => setCorregir(true)}
                   onOtraFoto={otraFoto}
                   onQuitar={quitarArte}
+                  onVolverAMarcar={volverAMarcar}
                   onSeguir={() => seguirALosHilos(srcLimpio)}
                 />
                 {/* «Necesitamos otra foto» no trae «Corregir algo»: aquí, que
@@ -777,9 +808,11 @@ function Logotipo() {
   );
 }
 
-type EtapaDeLaPantalla = "entrada" | "estacion" | "resultado" | "corregir" | "hilos" | "mesa";
+type EtapaDeLaPantalla =
+  "entrada" | "marcar" | "estacion" | "resultado" | "corregir" | "hilos" | "mesa";
 const ORDEN_DE_ETAPAS: Record<EtapaDeLaPantalla, number> = {
   entrada: 0,
+  marcar: 0.5,
   estacion: 1,
   resultado: 2,
   corregir: 3,
