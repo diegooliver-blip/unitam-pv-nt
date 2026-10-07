@@ -119,13 +119,9 @@ test("el camino corto es un toque y el fondo se decide por omisión", async ({ p
 
   /* Y SE DICE SIN ABRIR NADA, en el renglón del logotipo, también después de
    * seguir con el pedido. */
-  await expect(page.getByTestId("estado-logo-detalle")).toContainText(/fondo quitado/i);
-  await page.getByTestId("resultado-seguir").click();
-  // «Continuar» abre la sección de hilos (Diego, 2026-10-07); su «Continuar» sigue.
-  await page.getByTestId("hilos-continuar").click();
-  /* Sub-pasos (af102ae): seguir deja el logotipo a la vista; el renglón
-   * contestado (`estado-logo`) aparece al pasar al tamaño con «Siguiente». */
-  await expect(page.getByTestId("estado-logo-detalle")).toContainText(/fondo quitado/i);
+  /* Un solo botón de avanzar (Diego, 2026-10-07): «Listo, seguir» → Hilos →
+   * «Siguiente: tamaño en la prenda». El renglón del logotipo vive en Tamaño
+   * contestado (`estado-logo`), no junto al resultado: ahí se comprueba. */
   await alTamanoEnLaPrenda(page);
   await expect(page.getByTestId("estado-logo")).toContainText(/fondo quitado/i);
   await capturar(page, info, "2-un-toque-y-el-resultado");

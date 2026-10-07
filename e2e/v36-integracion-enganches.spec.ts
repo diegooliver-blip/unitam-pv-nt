@@ -179,7 +179,9 @@ test("el ajuste del bordado abre en el portal y no en el acto 1", async ({ page 
    * se comprueba la fuente de la imagen y no sólo que la parada esté. */
   const arte = page.getByTestId("logo-en-la-prenda");
   await expect(arte).toBeVisible();
-  expect(await arte.getAttribute("src")).toContain("image/svg+xml");
+  /* Desde el 2026-10-04 (Diego: «el vector no es el producto») el portal entrega
+   * el RECORTE LIMPIO en PNG; el vector sólo es borrador si pasa fidelidad. */
+  expect(await arte.getAttribute("src")).toMatch(/^data:image\/(png|svg\+xml)/);
 
   /* Y LA MEDIDA SALE DEL VECTOR, EN MILÍMETROS, NO DE PÍXELES. El acto 3 la
    * imprime con la marca del portal al lado: si el trazo no hubiera salido,

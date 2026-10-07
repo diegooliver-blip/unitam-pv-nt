@@ -20,3 +20,20 @@ export const salud = createServerFn({ method: "GET" })
       timeoutMs: TIMEOUTS_MS.busqueda,
     });
   });
+
+/* ¿HAY ERP CONFIGURADO EN ESTE SERVIDOR? · `true` si hay `ERP_API_URL` y
+ * `ERP_API_KEY` válidas. No llama al ERP ni lanza: sin configuración contesta
+ * `false` (200) y el cliente del navegador se queda en `sin-erp` sin pedir
+ * nada más —sin «ERP sin conexión» y sin 503 en la consola—. Una tablet que
+ * nunca tuvo ERP no extraña nada (e2e/v41-sin-erp.spec.ts). */
+export const erpConfigurado = createServerFn({ method: "GET" })
+  .middleware([contextoDePlataforma])
+  .handler(async () => {
+    const { leerEntornoApiErp } = await import("./cliente-api.server");
+    try {
+      leerEntornoApiErp();
+      return true;
+    } catch {
+      return false;
+    }
+  });

@@ -21,6 +21,7 @@ import {
 } from "@/lib/erp/contrato-bridge";
 import { fuenteDeServerFns, type FuenteDelErp, type RecursoDelErp } from "@/lib/erp/fuente-del-erp";
 import { modoDeConexion, type ModoDeConexion } from "@/lib/erp/modo-de-conexion";
+import { esServicioSinConfigurar, leerError } from "@/server/plataforma/errores";
 
 /* EL CLIENTE DEL BRIDGE DEL ERP (v41) · cómo la plataforma CONSUME el bridge.
  *
@@ -73,6 +74,7 @@ const CATALOGO = 16500;
 const ARTICULO = 46500;
 export const TIMEOUT_POR_RECURSO_MS: Record<RecursoDelErp, number> = {
   salud: 4000,
+  configurado: 4000,
   clientes: BUSQUEDA,
   cliente: DETALLE,
   listasDelCliente: DETALLE,
@@ -198,6 +200,22 @@ export function crearClienteDelBridge(op: OpcionesDelCliente = {}) {
   const tiempo = (r: RecursoDelErp) => op.timeoutMs ?? TIMEOUT_POR_RECURSO_MS[r];
 
   let estado: EstadoDelBridge = activo ? { modo: "sin-consultar" } : { modo: "sin-erp" };
+  /* Modo `servidor` sin ERP configurado en el servidor (sin `ERP_API_URL`):
+   * nunca hubo ERP, así que es `sin-erp` —no «ERP sin conexión»— y no se le
+   * vuelve a preguntar. Una llave rechazada sí cuenta como caída. */
+  let sinConfigurar = false;
+  let revisado: Promise<void> | null = null;
+  /** Una vez por sesión: pregunta al servidor si tiene ERP. Sólo un `false`
+   *  explícito apaga; si la pregunta falla se sigue como siempre. */
+  const revisarConfiguracion = () =>
+    (revisado ??= fuente("configurado", {})
+      .then((r) => {
+        if (r === false) {
+          sinConfigurar = true;
+          fijarEstado({ modo: "sin-erp" });
+        }
+      })
+      .catch(() => undefined));
   const oyentes = new Set<() => void>();
   const fijarEstado = (e: EstadoDelBridge) => {
     estado = e;
@@ -259,7 +277,11 @@ export function crearClienteDelBridge(op: OpcionesDelCliente = {}) {
     recurso: RecursoDelErp,
     entrada: Record<string, unknown> = {},
   ): Promise<DelErp<z.infer<T>> | null> {
-    if (!activo) return null;
+    if (!activo || sinConfigurar) return null;
+    if (modo === "servidor") {
+      await revisarConfiguracion();
+      if (sinConfigurar) return null;
+    }
     if (modo === "directo" && !op.fetch && typeof fetch !== "function") return null;
     const corte = new AbortController();
     const reloj = setTimeout(() => corte.abort(), tiempo(recurso));
@@ -289,6 +311,11 @@ export function crearClienteDelBridge(op: OpcionesDelCliente = {}) {
       );
       return salida;
     } catch (err) {
+      if (modo === "servidor" && esServicioSinConfigurar(leerError(err))) {
+        sinConfigurar = true;
+        fijarEstado({ modo: "sin-erp" });
+        return null;
+      }
       console.warn(`[erp] ${ruta}: ${err instanceof Error ? err.message : String(err)}`);
       const copia = leerCopia(ruta, forma);
       fijarEstado(copia ? { modo: "copia", al: copia.al } : { modo: "caido" });
