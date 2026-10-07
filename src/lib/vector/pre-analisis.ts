@@ -226,7 +226,7 @@ export const P98_PARA_ACLARAR = 70;
  *  luminancia), la ganancia se topa para que ese p99 no rebase `tope`.
  *  Conmutador sólo para medir antes/después. Juez:
  *  `evals/datos/reglas-vector-tinta-clara-sobre-tela.ts`. */
-export const TINTA_CLARA_SOBRE_EL_SOPORTE = { activo: true, margen: 30, tope: 250 };
+export const TINTA_CLARA_SOBRE_EL_SOPORTE = { activo: true, margen: 30, tope: 250, nivelMinimo: 1.3 };
 /** Una «caja del logotipo» que llena la foto en los dos sentidos no es un
  *  logotipo: es el revoltijo de la escena agrupado (medido: la mesa con
  *  lápices sin logotipo, y un logotipo de 40 px perdido en ella). */
@@ -2476,7 +2476,7 @@ function analizar(
     const p99Caja = lumsCaja.length ? percentil(lumsCaja, 0.99) : 0;
     if (
       TINTA_CLARA_SOBRE_EL_SOPORTE.activo &&
-      nivel > 1 &&
+      nivel >= TINTA_CLARA_SOBRE_EL_SOPORTE.nivelMinimo &&
       p99Caja > Ls + TINTA_CLARA_SOBRE_EL_SOPORTE.margen
     )
       nivel = Math.max(1, Math.min(nivel, TINTA_CLARA_SOBRE_EL_SOPORTE.tope / p99Caja));
