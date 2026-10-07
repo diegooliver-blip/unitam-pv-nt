@@ -200,9 +200,8 @@ export async function prepararLogotipo(
   src: string,
   opciones: OpcionesDePreparar = {},
 ): Promise<LogotipoPreparado> {
-  const { pipelineEnWorkerDisponible, prepararEnWorker } = await import(
-    "@/lib/vector/pipeline-en-worker"
-  );
+  const { pipelineEnWorkerDisponible, prepararEnWorker } =
+    await import("@/lib/vector/pipeline-en-worker");
   if (pipelineEnWorkerDisponible()) return prepararEnWorker(src, opciones);
   return prepararLogotipoEnHiloPrincipal(src, opciones);
 }
@@ -217,7 +216,8 @@ export async function prepararLogotipoEnHiloPrincipal(
 }
 
 function abortado(signal: AbortSignal | undefined): void {
-  if (signal?.aborted) throw new DOMException("Se canceló la preparación del logotipo.", "AbortError");
+  if (signal?.aborted)
+    throw new DOMException("Se canceló la preparación del logotipo.", "AbortError");
 }
 
 /** La orquestación, con el entorno inyectado. La pantalla usa

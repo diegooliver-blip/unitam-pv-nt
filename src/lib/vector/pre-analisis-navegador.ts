@@ -20,12 +20,7 @@
  * verdad —sin modelo, sin wasm, sin red, colgada— se sigue con el localizador
  * clásico, y el resultado lo declara en `deteccion` y en `logica.ruta`. */
 
-import {
-  contexto2D,
-  crearLienzo,
-  decodificarImagen,
-  rgbaADataUrlPng,
-} from "@/lib/vector/lienzo";
+import { contexto2D, crearLienzo, decodificarImagen, rgbaADataUrlPng } from "@/lib/vector/lienzo";
 import type { PreAnalisis } from "@/lib/vector/pre-analisis";
 import type { DeteccionDeclarada } from "@/lib/vector/detector-logotipo";
 import { localizarYPreAnalizar } from "@/lib/vector/localizar-logotipo";

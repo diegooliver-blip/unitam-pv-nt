@@ -169,8 +169,7 @@ export type RutaDelDetector = "red" | `clasico:${MotivoSinRed}`;
 /** ESPERA a que la carga del detector termine (lista o fallida) y dice la
  *  ruta. No corre la red; nunca lanza. Arranca la carga si no había empezado. */
 export async function esperarDetector(): Promise<RutaDelDetector> {
-  if (sinNavegador() || typeof Worker === "undefined")
-    return "clasico:sin-navegador";
+  if (sinNavegador() || typeof Worker === "undefined") return "clasico:sin-navegador";
   const carga = await conEspera<Carga>(arrancar(), ESPERA_DE_CARGA_MS, {
     ok: false,
     motivo: "tiempo-agotado",

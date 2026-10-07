@@ -18,9 +18,7 @@ export const hayDom = (): boolean =>
 
 /** Estamos dentro de un worker que puede dibujar sin DOM. */
 export const hayLienzoSinDom = (): boolean =>
-  !hayDom() &&
-  typeof OffscreenCanvas !== "undefined" &&
-  typeof createImageBitmap === "function";
+  !hayDom() && typeof OffscreenCanvas !== "undefined" && typeof createImageBitmap === "function";
 
 export function crearLienzo(ancho: number, alto: number): Lienzo2D {
   if (hayDom()) {

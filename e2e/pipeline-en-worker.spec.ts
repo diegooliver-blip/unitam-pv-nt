@@ -120,9 +120,13 @@ for (const ruta of ["", "?pipeline=principal"]) {
     await page.setInputFiles('input[type="file"]', join(RAIZ, "e2e/fixtures/formatos/logo.pdf"));
     await expect(page.getByTestId("resultado-del-logotipo")).toBeVisible({ timeout: 120_000 });
     const ms = Date.now() - t0;
-    const largas = await page.evaluate(() => (window as unknown as { __largas: number[] }).__largas);
+    const largas = await page.evaluate(
+      () => (window as unknown as { __largas: number[] }).__largas,
+    );
     const max = Math.round(Math.max(0, ...largas));
-    console.log(`[pipeline-en-worker] /logotipo${ruta} logo.pdf total ${ms} ms, tarea larga máx ${max} ms, ${largas.length} tareas largas`);
+    console.log(
+      `[pipeline-en-worker] /logotipo${ruta} logo.pdf total ${ms} ms, tarea larga máx ${max} ms, ${largas.length} tareas largas`,
+    );
     if (!ruta) expect(max, "ninguna tarea larga pasa de 200 ms con el worker").toBeLessThan(200);
   });
 }
