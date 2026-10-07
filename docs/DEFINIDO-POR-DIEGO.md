@@ -300,3 +300,15 @@ Formato: fecha · qué quedó definido · dónde vive (commit de referencia).
   (`src/lib/trabajos-de-logo.ts`, `MAX_IMAGENES = 3`). El pipeline corre de una en una
   (el detector es único) pero se ven todas: fila de estaciones (en vivo / en fila / listo)
   y, al terminar, pestañas «Logo 1 · 2 · 3». Con una sola imagen todo se ve como antes.
+
+## 2026-10-07 · Tamaño alineado y un solo botón de avanzar
+
+- **«Tamaño en la prenda»: prenda y panel a la misma altura.** La previsualización de la
+  prenda arranca en el mismo borde superior que el panel «¿Así está bien el tamaño?» (antes
+  206 px más arriba), en tablet horizontal y vertical. `Editor.tsx` mide el panel y fija
+  `--tope-prenda`; prueba `e2e/v41-tamano-alineado-y-un-solo-siguiente.spec.ts`.
+- **Un solo botón de avanzar en el sub-paso Logotipo.** Con el resultado del logo a la vista
+  sólo está «Listo, seguir» (lleva a Hilos); en Hilos sólo su botón, que dice «Siguiente:
+  tamaño en la prenda» y lleva directo al sub-paso Tamaño soltando el resultado (regla
+  ffc6395). El «Siguiente: tamaño en la prenda» de la barra se esconde mientras el resultado
+  o Hilos están abiertos; vuelve cuando el logo ya está listo. /logotipo no cambia.

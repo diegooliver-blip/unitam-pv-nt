@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowLeft,
   ArrowRight,
@@ -505,6 +505,10 @@ export function Editor({
    * cuanto una pregunta se contesta; recibir un arte no es contestar una
    * pregunta, es abrir otra conversación. */
   const [reteniendo, setReteniendo] = useState(false);
+  /* UN SOLO BOTÓN DE AVANZAR (Diego, 2026-10-07). Con el resultado del logo o
+   * Hilos a la vista, ellos traen su botón; el «Siguiente» de la barra se
+   * esconde para que no haya dos que digan lo mismo. */
+  const [logoConBotonPropio, setLogoConBotonPropio] = useState(false);
   /* EN QUÉ VA EL LOGOTIPO, subido desde `Logo`. Con la posición a la que
    * pertenece, porque la misma prenda lleva varias y el renglón de una no dice
    * nada de la otra. */
@@ -550,8 +554,48 @@ export function Editor({
     document.querySelector(".armazon__momento")?.scrollTo({ top: 0 });
   }, [seccion]);
   const paso = reteniendo ? 3 : (aMano ?? primerPendiente);
+  /* Del logotipo al tamaño. Suelta el resultado del logo (regla ffc6395): lo
+   * usan el «Siguiente» de la barra y el «Siguiente» de Hilos, que es el mismo
+   * botón en el momento en que está a la vista. */
+  const irAlTamano = () => {
+    setReteniendo(false);
+    setLogoConBotonPropio(false);
+    setAlTamano((m) => ({ ...m, [enfocada]: true }));
+    setAMano(null);
+  };
   const subpaso: SubpasoDelEstudio =
     seccion === "donde" ? "donde" : paso === 3 ? "logotipo" : "tamano";
+  /* PRENDA Y PANEL A LA MISMA ALTURA (Diego, 2026-10-07). En «Tamaño en la
+   * prenda» la prenda bajaba sola hasta arriba de la columna y el panel del
+   * tamaño quedaba ~206 px más abajo, detrás de la tira y los renglones ya
+   * contestados. Se mide dónde empieza el panel y la prenda arranca ahí. Sólo
+   * en dos columnas (≥768 px); apilado, cada uno va en su renglón. */
+  const editorRef = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const ed = editorRef.current;
+    if (!ed) return;
+    const medir = () => {
+      const panel = ed.querySelector<HTMLElement>('[data-testid="paso-4"]');
+      const prenda = ed.querySelector<HTMLElement>(".estudio-prenda-grande");
+      const enColumnas = window.matchMedia("(min-width: 768px)").matches;
+      if (subpaso !== "tamano" || !panel || !prenda || !enColumnas) {
+        ed.style.removeProperty("--tope-prenda");
+        return;
+      }
+      const tope = panel.getBoundingClientRect().top - ed.getBoundingClientRect().top;
+      ed.style.setProperty("--tope-prenda", `${Math.max(0, Math.round(tope))}px`);
+    };
+    medir();
+    const ro = new ResizeObserver(medir);
+    ro.observe(ed);
+    const entrevista = ed.querySelector(".estudio-entrevista");
+    if (entrevista) ro.observe(entrevista);
+    window.addEventListener("resize", medir);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener("resize", medir);
+    };
+  }, [subpaso]);
   useEffect(() => {
     onSubpaso?.(subpaso);
     document.querySelector(".armazon__momento")?.scrollTo({ top: 0 });
@@ -825,6 +869,7 @@ export function Editor({
      * en horizontal. Al contestar, esa pregunta se va y entra la siguiente: las
      * opciones aparecen y desaparecen sobre la prenda, que no se mueve. */
     <div
+      ref={editorRef}
       className="estudio-editor mt-2"
       data-paso-abierto={seccion === "donde" ? 2 : paso}
       data-seccion={seccion}
@@ -1490,6 +1535,8 @@ export function Editor({
                         talla={renglon.talla}
                         cliente={encabezado.cliente}
                         onRetener={setReteniendo}
+                        onAlTamano={irAlTamano}
+                        onAvanceEnPantalla={setLogoConBotonPropio}
                         saludados={saludados}
                         /* La elección es la fuente; el registro de la pantalla, respaldo. */
                         mapaLeido={el.mapaHilos ?? mapas[enfocada] ?? null}
@@ -1754,25 +1801,20 @@ export function Editor({
                     <ArrowLeft className="size-4" />
                     Dónde va
                   </button>
-                  <button
-                    type="button"
-                    disabled={!contestado3}
-                    onClick={() => {
-                      /* Con el resultado del logotipo en pantalla, el estudio
-                       * se retenía en este sub-paso y «Siguiente» no hacía
-                       * nada (había que tocar «Listo, seguir»). Sólo se activa
-                       * con el logo ya elegido, así que soltar aquí es lo
-                       * mismo que «Listo, seguir». */
-                      setReteniendo(false);
-                      setAlTamano((m) => ({ ...m, [enfocada]: true }));
-                      setAMano(null);
-                    }}
-                    data-testid="siguiente-al-tamano"
-                    className="tela-boton-hilo flex-1"
-                  >
-                    Siguiente: tamaño en la prenda
-                    <ArrowRight className="flecha size-5" strokeWidth={2.5} />
-                  </button>
+                  {/* Se esconde mientras el resultado o Hilos están a la vista:
+                   * ahí el único botón de avanzar es el suyo (Diego 2026-10-07). */}
+                  {!logoConBotonPropio && (
+                    <button
+                      type="button"
+                      disabled={!contestado3}
+                      onClick={irAlTamano}
+                      data-testid="siguiente-al-tamano"
+                      className="tela-boton-hilo flex-1"
+                    >
+                      Siguiente: tamaño en la prenda
+                      <ArrowRight className="flecha size-5" strokeWidth={2.5} />
+                    </button>
+                  )}
                 </div>
               )}
 

@@ -40,6 +40,9 @@ type Props = {
   onMapa(m: MapaDeHilos): void;
   onContinuar(): void;
   onVolver(): void;
+  /** Texto del botón de avanzar. En el paso 3 dice adónde lleva («Siguiente:
+   *  tamaño en la prenda», Diego 2026-10-07): es el único botón de avanzar. */
+  etiquetaContinuar?: string;
 };
 
 /* Color estimado por nombre (Diego, 2026-10-07): se pinta como cualquier otro
@@ -69,6 +72,7 @@ export function SeccionDeHilos({
   onMapa,
   onContinuar,
   onVolver,
+  etiquetaContinuar = "Continuar",
 }: Props) {
   const [mapa, setMapa] = useState<MapaDeHilos>(() => inicial ?? mapaVacio());
   const [activo, setActivo] = useState<HiloActivo | null>(null);
@@ -334,7 +338,7 @@ export function SeccionDeHilos({
             onClick={onContinuar}
             data-testid="hilos-continuar"
           >
-            Continuar
+            {etiquetaContinuar}
           </button>
         </div>
       </footer>

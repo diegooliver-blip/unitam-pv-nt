@@ -893,7 +893,9 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .estudio-editor[data-con-prenda="si"] .estudio-prenda-grande {
-    margin-top: 0;
+    /* En «Tamaño en la prenda» arranca a la altura del panel (Editor mide
+     * --tope-prenda; Diego 2026-10-07). */
+    margin-top: var(--tope-prenda, 0);
     width: min(calc(56vh * 0.75), 40vw);
   }
   .estudio-editor[data-con-prenda="si"] .estudio-prenda-grande [data-testid="prenda-activa"] {

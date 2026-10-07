@@ -64,10 +64,20 @@ test("el ajuste del bordado pasa dentro del formulario, sin tapar el pedido", as
    * hilos que el estudio abre en el acto 2 es el que el camino automático leyó. */
   await expect(page.getByTestId("resultado-del-logotipo")).toBeVisible({ timeout: 60_000 });
 
+  /* UN SOLO BOTÓN DE AVANZAR (Diego, 2026-10-07): con el resultado a la vista
+   * sólo está «Listo, seguir»; en Hilos sólo su «Siguiente: tamaño…». */
+  const avanzar = page.locator(
+    '[data-testid="siguiente-al-tamano"]:visible, [data-testid="resultado-seguir"]:visible, [data-testid="hilos-continuar"]:visible',
+  );
+  await expect(avanzar).toHaveCount(1);
+  await expect(page.getByTestId("siguiente-al-tamano")).toHaveCount(0);
   await page.getByTestId("resultado-seguir").click();
-  // «Continuar» abre la sección de hilos (Diego, 2026-10-07); su «Continuar» sigue.
+  await expect(page.getByTestId("hilos-continuar")).toHaveText(/Siguiente: tamaño en la prenda/);
+  await expect(avanzar).toHaveCount(1);
+  // Hilos lleva directo al sub-paso «Tamaño en la prenda».
   await page.getByTestId("hilos-continuar").click();
   await expect(page.getByTestId("resultado-del-logotipo")).toHaveCount(0);
+  await expect(page.locator(".estudio-editor")).toHaveAttribute("data-subpaso", "tamano");
 
   await page.getByTestId("paso-3").click();
   await page.getByTestId("abrir-hilos").click();

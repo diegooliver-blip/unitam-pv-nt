@@ -88,6 +88,8 @@ export function Logo({
   onElegir,
   onEstado,
   onRetener,
+  onAlTamano,
+  onAvanceEnPantalla,
   saludados,
   mapaLeido,
   setMapaLeido,
@@ -181,6 +183,12 @@ export function Logo({
    *  esto, contestar la pregunta 3 desmonta este componente y se lleva consigo
    *  la recepción del logotipo y el ajuste del bordado. */
   onRetener: (reteniendo: boolean) => void;
+  /** UN SOLO BOTÓN DE AVANZAR (Diego, 2026-10-07): el «Continuar» de Hilos
+   *  lleva directo al sub-paso «Tamaño en la prenda». */
+  onAlTamano?: () => void;
+  /** Avisa si el resultado del logo o Hilos están a la vista: mientras lo
+   *  están, el «Siguiente» de la barra del sub-paso se esconde. */
+  onAvanceEnPantalla?: (hayBotonPropio: boolean) => void;
 }) {
   /* La sucursal decide la tasa de IVA, y la tasa decide lo que se le dice al
    * cliente que cuesta la digitalización. 16 % nacional, 8 % en frontera. */
@@ -752,6 +760,16 @@ export function Logo({
   avisar.current = onRetener;
   useEffect(() => () => avisar.current(false), []);
 
+  /* EL BOTÓN DE AVANZAR ES DE QUIEN ESTÁ A LA VISTA. Con el resultado o Hilos
+   * abiertos, ellos traen el suyo; la barra de arriba esconde el de ella. */
+  const avisarAvance = useRef(onAvanceEnPantalla);
+  avisarAvance.current = onAvanceEnPantalla;
+  const hayBotonPropio = recepcion || seccionHilos;
+  useEffect(() => {
+    avisarAvance.current?.(hayBotonPropio);
+  }, [hayBotonPropio]);
+  useEffect(() => () => avisarAvance.current?.(false), []);
+
   const avisarEstado = useRef(onEstado);
   avisarEstado.current = onEstado;
 
@@ -955,9 +973,12 @@ export function Logo({
                 descripcionTela: PRENDAS.find((p) => p.sku === sku)?.material || null,
               }}
               onMapa={setMapaLeido}
+              etiquetaContinuar={onAlTamano ? "Siguiente: tamaño en la prenda" : "Continuar"}
               onContinuar={() => {
                 setSeccionHilos(false);
                 soltar();
+                /* Directo al tamaño: ya no hay un segundo «Siguiente» que tocar. */
+                onAlTamano?.();
               }}
               onVolver={() => {
                 setSeccionHilos(false);
