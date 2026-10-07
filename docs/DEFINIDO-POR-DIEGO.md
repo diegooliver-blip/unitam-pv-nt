@@ -15,8 +15,21 @@ Formato: fecha · qué quedó definido · dónde vive (commit de referencia).
   (piezas, bordados, digitalizaciones, SuperFast, total). El desglose de costos por prenda
   va **sólo en el cierre**. (`35f2b2f`)
 - 2026-10-05 · Hoja de prenda tal como quedó en `1a96035`: descripción, «Curva» visible,
-  chips de existencias, botón «Bordar» (antes «Personalizar»), familias en tarjetas.
-  Aceptado por Diego el 2026-10-05.
+  botón «Bordar» (antes «Personalizar»), familias en tarjetas. Aceptado por Diego el
+  2026-10-05. *Los «chips de existencias» se quitaron a pedido suyo el 2026-10-06 (abajo).*
+- 2026-10-06 · **Tallas limpias y avisos de existencia.** En la hoja de prenda y el
+  selector de tallas no se ven el precio del ERP, «En almacén», conteos ni tabla de
+  existencias: sólo la talla, el precio de la lista del cliente y el campo de cantidad.
+  La existencia (tienda + almacén + traspasos) manda avisos (`estado-de-talla.ts` R12):
+  - cantidad mayor que la existencia → «Sólo hay N en existencia; lo demás se trabaja
+    sobre pedido» (avisa, no bloquea; la descontinuada sigue topada a lo que hay);
+  - existencia de 1 a 10 → «Quedan N en stock» en rojo bajo la talla (umbral 10);
+  - existencia 0 en una vigente → la talla se ve apagada pero se elige; avisa «se trabaja
+    sólo como cotización», el renglón lo dice en carrito y cierre, y el cierre la guarda
+    como cotización en vez de levantarla;
+  - mayoreo por cantidad: **PENDIENTE de Diego** — el ERP no tiene regla de piezas (el
+    mayoreo es por monto: `fncClasifCli`, ≥ 35 000 prioridad 19); `CANTIDAD_MAYOREO = null`.
+  - sin ERP no se muestra nada de esto y nada se bloquea.
 
 ## Cierre y cobro
 

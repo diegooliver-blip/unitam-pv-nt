@@ -357,6 +357,19 @@ export function avance(puntos: PuntoDeCierre[]): number {
 
 /** El texto único de «falta quién atiende»: lo usan el checklist, el bloqueo
  *  del botón y el punto ámbar de la etiqueta CLIENTE. */
+export const MOTIVO_SOLO_COTIZACION =
+  "Hay tallas sin existencia en tienda ni en almacén: este pedido se guarda como cotización.";
+
+/** Las tallas marcadas `soloCotizacion` (R12 de estado-de-talla.ts), como
+ *  «Descripción talla» para la línea discreta del cierre. */
+export function tallasSoloCotizacion(partidas: readonly Partida[]): string[] {
+  return partidas.flatMap((p) =>
+    p.renglones
+      .filter((r) => r.soloCotizacion && r.cantidad > 0)
+      .map((r) => `${p.descripcion} ${r.talla}`),
+  );
+}
+
 export const MOTIVO_SIN_AGENTE =
   "Falta decir quién atiende: el ERP rechaza un pedido sin vendedor.";
 
@@ -439,6 +452,10 @@ export function bloqueosConPaso(c: ContextoDeLevantar): BloqueoConPaso[] {
   /* R1 y R2 · Existencia, traducidas de ValidarInventario.cs. */
   if (faltaExistencia(c.partidas, sucursalEsLibre(c.encabezado.sucursal)).length > 0)
     falta("pedido", "Hay piezas sin existencia confirmada.");
+
+  /* R12 de estado-de-talla.ts (Diego 2026-10-06) · una talla sin existencia en
+   * tienda ni en almacén se trabaja sólo como cotización. */
+  if (tallasSoloCotizacion(c.partidas).length > 0) falta("pedido", MOTIVO_SOLO_COTIZACION);
 
   /* Si no es entrega local, el domicilio va completo o el pedido no sale. */
   /* Entrega a domicilio (2026-10-06): cada dato que falta, con su nombre, con

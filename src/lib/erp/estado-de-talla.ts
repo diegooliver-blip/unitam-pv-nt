@@ -36,6 +36,15 @@
  *       «Sobre pedido», no «Agotado».
  *  R11 · Descontinuada: tope = tienda + almacén + traspasos
  *       (UscSelectorProducto.cs:379-392 y ProductosPedido.cs:177).
+ *  R12 · (Diego 2026-10-06, docs/DEFINIDO-POR-DIEGO.md «Tallas limpias y
+ *       avisos de existencia») La plataforma deja de topar la VIGENTE: pasarse
+ *       de la existencia AVISA, no bloquea (`avisosDeTalla`). La vigente sin
+ *       existencia (tienda + almacén + traspasos = 0) se ve apagada pero se
+ *       puede elegir y el renglón se marca `soloCotizacion`: el cierre lo
+ *       guarda como cotización en vez de levantarlo (cierre.ts). R2/R3/R11
+ *       (descontinuada) se mantienen: tope a la existencia y sin existencia no
+ *       se captura. Esto sustituye el «Agotado»/«Sobre pedido» de R5/R10 en la
+ *       pantalla; `topeDelNt` (re-validación al cierre) no cambia.
  *  R8 · «Actualizar precios» del NT vuelve a pedir los precios de la lista del
  *       pedido y reasigna (EditorPedido.cs:2500-2508 → CambioListaPrecio.cs
  *       :124-142; en consulta de pedido UscConsultaPedido.cs:629-667 graba
@@ -53,6 +62,7 @@ export type MotivoDeTalla =
   | "agotada"
   | "sobre-pedido"
   | "sin-precio"
+  | "solo-cotizacion"
   | "sin-verificar";
 
 export interface EstadoDeCapturaDeTalla {
@@ -66,6 +76,10 @@ export interface EstadoDeCapturaDeTalla {
   precio: number | null;
   tienda: number;
   almacen: number;
+  /** tienda + almacén + traspasos (R11, ProductosPedido.cs:177). */
+  existencia: number;
+  /** R12 · vigente sin existencia: se elige, pero el pedido va como cotización. */
+  soloCotizacion: boolean;
   /** Tope de piezas que el NT deja capturar; `null` = sin tope del NT. */
   tope: number | null;
   programada: {
@@ -94,6 +108,8 @@ export function estadoDeCapturaDeTalla(
       precio: null,
       tienda: 0,
       almacen: 0,
+      existencia: 0,
+      soloCotizacion: false,
       tope: null,
       programada: null,
       descontinuada: false,
@@ -110,11 +126,18 @@ export function estadoDeCapturaDeTalla(
     cantProg > 0 || ops.length > 0
       ? { cantidad: cantProg, fecha: t.fechaProgramada ?? ops[0]?.fecha ?? null, ops }
       : null;
-  const base = { talla, precio, tienda, almacen, programada, descontinuada };
   const traspasos = Math.max(0, t.traspasos ?? 0);
-  /* R10 · null (bridge viejo) = se asume que valida: lo prudente es no
-   * prometer piezas que el NT podría rechazar. */
-  const validaAlmacen = t.validaExistencia ?? true;
+  const existencia = tienda + almacen + traspasos;
+  const base = {
+    talla,
+    precio,
+    tienda,
+    almacen,
+    existencia,
+    soloCotizacion: false,
+    programada,
+    descontinuada,
+  };
 
   if (descontinuada && tienda + almacen + traspasos <= 0)
     return {
@@ -143,42 +166,82 @@ export function estadoDeCapturaDeTalla(
       leyendaDelNt: false,
       tope: tienda + almacen + traspasos,
     };
-  /* R4 + R10 · vigente: tienda topada siempre; almacén solo si la clase valida. */
-  const tope = validaAlmacen ? tienda + almacen : null;
-  if (tienda > 0)
+  /* R12 · vigente: sin tope de la plataforma (pasarse avisa, no bloquea). */
+  if (existencia > 0)
     return {
       ...base,
       habilitada: true,
-      motivo: "disponible",
+      motivo: tienda > 0 ? "disponible" : "solo-almacen",
       leyenda: "",
-      leyendaDelNt: false,
-      tope,
-    };
-  if (almacen > 0)
-    return {
-      ...base,
-      habilitada: true,
-      motivo: "solo-almacen",
-      leyenda: "En almacén",
-      leyendaDelNt: false,
-      tope,
-    };
-  if (!validaAlmacen)
-    return {
-      ...base,
-      habilitada: true,
-      motivo: "sobre-pedido",
-      leyenda: programada?.fecha ? `Sobre pedido · ${programada.fecha}` : "Sobre pedido",
       leyendaDelNt: false,
       tope: null,
     };
   return {
     ...base,
-    habilitada: false,
-    motivo: "agotada",
-    leyenda: programada?.fecha ? `Agotado · programada ${programada.fecha}` : "Agotado",
+    soloCotizacion: true,
+    habilitada: true,
+    motivo: "solo-cotizacion",
+    leyenda: "",
     leyendaDelNt: false,
-    tope: 0,
+    tope: null,
+  };
+}
+
+/* ── AVISOS DE EXISTENCIA (R12 · Diego 2026-10-06) ──────────────────────── */
+
+/** «Quedan N en stock» en rojo cuando la existencia es de 10 o menos.
+ *  Decisión de Diego (2026-10-06), no regla del NT. */
+export const UMBRAL_POCAS_PIEZAS = 10;
+
+/** Piezas a partir de las cuales se avisa «ya es mayoreo». PENDIENTE: el ERP
+ *  NO tiene regla de cantidad. Leído en vivo (solo SELECT, 2026-10-06):
+ *  - el mayoreo es por MONTO: `spu_Pedidos_Ins_Upd`:175 → `fncClasifCli`
+ *    (ventas 6 meses + subtotal: ≥ 35 000 → prioridad 19 MAYOREO; ≥ 50 000 →
+ *    20 DISTRIBUID); conocimiento/negocio/restricciones-clientes.md:18;
+ *  - la única regla de piezas («PLATINO > 50 prendas», ~:379) está comentada;
+ *  - IV00108 no tiene escalas por volumen (MAYOREO/MENUDEO de 1 a ilimitado).
+ *  `null` = el aviso no se muestra hasta que Diego defina el número. */
+export const CANTIDAD_MAYOREO: number | null = null;
+export const MAYOREO_FUENTE =
+  "PENDIENTE — el ERP decide mayoreo por monto (fncClasifCli), no por piezas; falta el número de Diego";
+
+/** Máximo del campo de cantidad por talla (límite de la plataforma; el NT no
+ *  fija uno). 999 deja escribir el 152 del ejemplo de Diego. */
+export const CANTIDAD_MAXIMA_DEL_CAMPO = 999;
+
+export const AVISO_SOLO_COTIZACION =
+  "Esta talla no tiene existencia en tienda ni en almacén: se trabaja sólo como cotización.";
+export const AVISO_MAYOREO = "Con esta cantidad ya es precio de mayoreo.";
+
+export interface AvisosDeTalla {
+  /** Rojo junto a la talla: «Quedan N en stock». */
+  pocas: string | null;
+  /** Cantidad mayor que la existencia (no bloquea, salvo descontinuada). */
+  excede: string | null;
+  /** Vigente sin existencia elegida: sólo cotización. */
+  cotizacion: string | null;
+  mayoreo: string | null;
+}
+
+const SIN_AVISOS: AvisosDeTalla = { pocas: null, excede: null, cotizacion: null, mayoreo: null };
+
+/** Avisos de una talla con la cantidad escrita. Sin ERP (`null` o
+ *  «sin-verificar») no hay ninguno: nada se muestra ni se bloquea. */
+export function avisosDeTalla(
+  e: EstadoDeCapturaDeTalla | null,
+  cantidad: number,
+  umbralMayoreo: number | null = CANTIDAD_MAYOREO,
+): AvisosDeTalla {
+  if (!e || e.motivo === "sin-verificar" || !e.habilitada) return SIN_AVISOS;
+  const n = e.existencia;
+  return {
+    pocas: n > 0 && n <= UMBRAL_POCAS_PIEZAS ? `Quedan ${n} en stock` : null,
+    excede:
+      n > 0 && cantidad > n && !e.descontinuada
+        ? `Sólo hay ${n} en existencia; lo demás se trabaja sobre pedido.`
+        : null,
+    cotizacion: e.soloCotizacion && cantidad > 0 ? AVISO_SOLO_COTIZACION : null,
+    mayoreo: umbralMayoreo != null && cantidad >= umbralMayoreo ? AVISO_MAYOREO : null,
   };
 }
 
@@ -197,10 +260,10 @@ export function topeDelNt(t: TallaDelErp): { capturable: boolean; tope: number |
   return { capturable: tienda + almacen > 0, tope: tienda + almacen };
 }
 
-/** Cantidad permitida por el tope del NT (sin tope: hasta 99, el máximo del
+/** Cantidad permitida por el tope del NT (sin tope: hasta el máximo del
  *  campo). Se usa en TODO punto de captura: ficha, «12*polo», carrito. */
 export function topar(cantidad: number, tope: number | null): number {
-  const n = Math.max(0, Math.min(99, Math.floor(cantidad) || 0));
+  const n = Math.max(0, Math.min(CANTIDAD_MAXIMA_DEL_CAMPO, Math.floor(cantidad) || 0));
   return tope == null ? n : Math.min(n, Math.max(0, tope));
 }
 

@@ -164,6 +164,10 @@ export type RenglonTalla = {
    * la existencia se declara sin verificar en vez de inventarse.
    * Ver src/lib/existencia.ts */
   disponibilidad?: import("@/lib/existencia").Disponibilidad;
+  /** Talla vigente sin existencia en tienda ni almacén al elegirla (ERP en
+   * vivo): el pedido se guarda como cotización, no se levanta.
+   * `estado-de-talla.ts` R12 · Diego 2026-10-06. */
+  soloCotizacion?: boolean;
 };
 
 export type Partida = {

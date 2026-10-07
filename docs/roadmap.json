@@ -129,6 +129,13 @@
       "nombre": "Pedido y cierre",
       "funciones": [
         {
+          "id": "pedido-tallas-limpias",
+          "titulo": "Tallas limpias y avisos de existencia del ERP",
+          "estado": "hecho",
+          "fecha": "2026-10-06",
+          "detalle": "Sin precio del ERP, «En almacén» ni tabla de existencias en la hoja. Avisos puros (estado-de-talla.ts R12): «Quedan N en stock» (≤ 10), «Sólo hay N en existencia» (no bloquea salvo descontinuada), talla sin existencia seleccionable como sólo cotización (el cierre la guarda como cotización). Mayoreo por cantidad PENDIENTE: el ERP decide por monto (fncClasifCli)."
+        },
+        {
           "id": "pedido-comprar-otra-vez",
           "titulo": "Historial de compras del cliente y «Comprar otra vez»",
           "estado": "hecho",

@@ -123,8 +123,8 @@ ok(
 );
 const agot = estadoDeCapturaDeTalla("42", { ...t("32"), tienda: 0, almacen: 0 }, "MENUDEO");
 ok(
-  !agot.habilitada && agot.leyenda.includes("2026-10-19"),
-  "vigente sin existencia: Agotado con fecha programada",
+  agot.habilitada && agot.soloCotizacion && agot.motivo === "solo-cotizacion",
+  "vigente sin existencia: se elige, sólo cotización (R12, Diego 2026-10-06)",
 );
 ok(
   estadoDeCapturaDeTalla("44", null, "MENUDEO").motivo === "sin-verificar",

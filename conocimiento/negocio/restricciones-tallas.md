@@ -44,3 +44,12 @@ Eval: `evals/datos/reglas-restricciones-tallas.ts`.
   el NT: pendiente comparar.
 - En el cierre, una vigente sin tope y sin pieza en tienda se marca «solo-almacen» (aviso
   informativo, no bloquea).
+
+## 2026-10-06 · Pantalla de la plataforma (decisión de Diego, no del NT)
+
+La hoja de prenda ya no topa la vigente ni la marca «Agotado»/«Sobre pedido»/«En almacén»:
+avisa (`avisosDeTalla`, R12 de `estado-de-talla.ts`). Pasarse de la existencia avisa; la
+vigente en 0 se elige como **sólo cotización** y el cierre no la levanta. Las reglas del NT
+de la descontinuada (R2/R3/R11) y `topeDelNt` en la re-validación del cierre no cambian.
+Mayoreo por cantidad: el NT no tiene regla de piezas (`fncClasifCli` clasifica por monto);
+`CANTIDAD_MAYOREO` queda PENDIENTE de Diego. El campo de cantidad sube de 99 a 999.
