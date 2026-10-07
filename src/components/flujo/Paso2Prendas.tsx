@@ -30,7 +30,6 @@ import { listaErp, precioDelRenglon, tablaDeLaRespuesta } from "@/server/pedidos
 import { ComprasAnteriores } from "./ComprasAnteriores";
 import {
   useAgotadosDelErp,
-  haceCuanto,
   useArticuloDelErpActualizable,
   usePreciosDelModelo,
   useProductosDelErp,
@@ -560,7 +559,7 @@ function FichaPrenda({
             talla,
             /* El precio VIVO de `/api/v1/precios` (IV00108) con la misma
              * función que cobra el servidor (`precioDelRenglon`). Sin ERP, la
-             * copia del 10-sep, y el sello lo dice. */
+             * copia del 10-sep, y el aviso ámbar lo dice. */
             precio: precioDelRenglon(tablaDePrecios, prenda.sku, talla, lista).precio,
             estado,
             habilitada: captura ? captura.habilitada : true,
@@ -577,6 +576,13 @@ function FichaPrenda({
         .sort((x, y) => (ORDEN.get(x.talla) ?? 99) - (ORDEN.get(y.talla) ?? 99)),
     [prenda, lista, articulo, tablaDePrecios],
   );
+  /* PRECIO UNITARIO UNA SOLA VEZ (Diego 2026-10-07): el precio base del modelo
+   * en esta lista es el menor de sus tallas; la caja de una talla que cuesta
+   * distinto (tallas extendidas: lista × SKU × talla) sólo lleva «+$N». Si
+   * todas cuestan igual, ninguna marca. */
+  const precioBase = skus.length ? Math.min(...skus.map((s) => s.precio)) : 0;
+  const extraDeTalla = (precio: number) =>
+    precio > precioBase ? `+${formatoMXN(precio - precioBase)}` : null;
 
   const [cant, setCant] = useState<Record<string, number>>({});
   const [manga, setManga] = useState<Record<string, Manga>>({});
@@ -799,12 +805,42 @@ function FichaPrenda({
                 </p>
               )}
 
+              {/* EL PRECIO UNITARIO, UNA VEZ (Diego 2026-10-07): sin la palabra
+               * ERP ni el «hace N min». Si cae a la copia, el aviso ámbar se
+               * queda. «Actualizar precios», discreto al lado. */}
+              {prenda.cotizable && skus.length > 0 && (
+                <div
+                  className="mt-3 flex flex-wrap items-center gap-2 text-sm"
+                  data-testid="precio-unitario"
+                >
+                  <span className="font-semibold tabular-nums">
+                    Precio unitario {formatoMXN(precioBase)}
+                  </span>
+                  {!(tablaDePrecios && consultaPrecios.r) && (
+                    <span
+                      data-testid="precio-de-la-copia"
+                      className="rounded-full bg-warning px-2.5 py-1 text-[11px] font-semibold text-warning-foreground"
+                    >
+                      Precio de la lista del 10-sep
+                    </span>
+                  )}
+                  <button
+                    type="button"
+                    onClick={actualizarPrecios}
+                    className="text-[11px] font-semibold text-[var(--tela-tinta)] underline underline-offset-2"
+                  >
+                    Actualizar precios
+                  </button>
+                </div>
+              )}
+
               <p className="mt-3 mb-2 text-sm font-semibold">
                 {skus.length > 1 ? "¿Qué tallas y cuántas?" : skus.length === 1 ? "¿Cuántas?" : ""}
               </p>
 
-              {/* LA REJILLA DE TALLAS: compacta, toda a la vista. El precio va
-               * chico debajo de cada talla porque cambia por tramo. */}
+              {/* LA REJILLA DE TALLAS: compacta, toda a la vista. El precio NO
+               * se repite por talla (Diego 2026-10-07): sólo «+$N» en la que
+               * cuesta más que el precio unitario de arriba. */}
               {skus.length > 1 && (
                 <div
                   role="group"
@@ -833,13 +869,16 @@ function FichaPrenda({
                         onClick={() => conmutarTalla(s.sku)}
                         className={`prendas-talla relative flex flex-col items-center justify-center px-1 py-1 leading-none ${apagada ? "opacity-50" : ""}`}
                       >
-                        {/* LIMPIA (Diego 2026-10-06): la talla y el precio de la
-                         * lista del cliente. Del ERP solo «Quedan N en stock». */}
+                        {/* LIMPIA (Diego 2026-10-06/07): la talla y, sólo si
+                         * cuesta distinto, «+$N». Del ERP solo «Quedan N en stock». */}
                         <span className={`text-base font-bold ${agotada ? "line-through" : ""}`}>
                           {s.talla}
                         </span>
-                        <span className="mt-1 text-[10px] tabular-nums opacity-75">
-                          {formatoMXN(s.precio)}
+                        <span
+                          data-testid={extraDeTalla(s.precio) ? "extra-de-talla" : undefined}
+                          className="mt-1 h-3 text-[10px] leading-3 tabular-nums opacity-75"
+                        >
+                          {extraDeTalla(s.precio)}
                         </span>
                         {/* Espacio reservado siempre: la leyenda no empuja. */}
                         <span
@@ -880,7 +919,7 @@ function FichaPrenda({
                               {s.talla}
                             </span>
                             <span className="block text-[10px] leading-tight text-[var(--tela-texto-2)]">
-                              {[ETIQUETA.get(s.talla), formatoMXN(s.precio)]
+                              {[ETIQUETA.get(s.talla), extraDeTalla(s.precio)]
                                 .filter(Boolean)
                                 .join(" · ")}
                             </span>
@@ -1052,32 +1091,6 @@ function FichaPrenda({
 
               {/* Sin tabla de existencias ni precio del ERP (Diego 2026-10-06):
                * la existencia se traduce en avisos por talla (R12). */}
-
-              {/* v44 · De dónde sale el precio: discreto si es del ERP, ámbar si
-               * es la copia. Sin conteos ni tablas (bloqueado 2026-10-06). */}
-              {prenda.cotizable && (
-                <div
-                  className="mt-2 flex flex-wrap items-center gap-2 text-[11px]"
-                  data-testid="sello-precio"
-                >
-                  {tablaDePrecios && consultaPrecios.r ? (
-                    <span className="text-[var(--tela-texto-2)]">
-                      Precio del ERP · {haceCuanto(consultaPrecios.r.al)}
-                    </span>
-                  ) : (
-                    <span className="rounded-full bg-warning px-2.5 py-1 font-semibold text-warning-foreground">
-                      Precio de la copia del 10-sep
-                    </span>
-                  )}
-                  <button
-                    type="button"
-                    onClick={actualizarPrecios}
-                    className="font-semibold text-[var(--tela-tinta)] underline underline-offset-2"
-                  >
-                    Actualizar precios
-                  </button>
-                </div>
-              )}
 
               {/* Placeholder honesto como CHIP (antes, caja punteada plegable):
                * el porqué completo vive en su tooltip. */}

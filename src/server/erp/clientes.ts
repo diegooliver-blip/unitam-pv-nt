@@ -14,7 +14,7 @@ import {
 } from "@/lib/erp/api-v1/clientes";
 import { consultaConSucursal } from "@/lib/erp/sucursal-de-consulta";
 
-import { EntradaBusqueda, EntradaClave, EntradaPrecios, usuarioDelContexto } from "./entradas";
+import { EntradaBusqueda, EntradaClave, EntradaPrecios } from "./entradas";
 
 /* CLIENTES, LISTAS Y PRECIOS DEL ERP · API v1 por el túnel.
  *
@@ -24,7 +24,10 @@ import { EntradaBusqueda, EntradaClave, EntradaPrecios, usuarioDelContexto } fro
  * y la key nunca llegan al paquete del navegador. Ninguna devuelve la key ni la
  * URL del túnel; los errores salen ya traducidos (`cliente-api.server.ts`).
  * Los clientes nunca salen de snapshot: eso lo garantiza el bridge.
- * La sucursal sale de la sesión (`sucursal-de-consulta.ts`), nunca del navegador. */
+ * La sucursal nunca sale del navegador.
+ * HARDCODEADO POR ORDEN DE DIEGO 2026-10-07: sin login; usuario JBARRIOS,
+ * sucursal del pedido PRUEBAS (listas y candados) y existencias/artículo de
+ * NORTE (`hardcodes.ts`, vía `sucursal-de-consulta.ts`). */
 
 const api = () => import("./cliente-api.server");
 
@@ -32,10 +35,10 @@ const api = () => import("./cliente-api.server");
 export const buscarClientes = createServerFn({ method: "GET" })
   .middleware([contextoDePlataforma])
   .inputValidator(validarCon(EntradaBusqueda))
-  .handler(async ({ data, context }) => {
+  .handler(async ({ data }) => {
     const { llamarApi, sobre, TIMEOUTS_MS } = await api();
     return llamarApi("/clientes", {
-      query: { ...consultaConSucursal(usuarioDelContexto(context), "buscarClientes"), q: data.q },
+      query: { ...consultaConSucursal("buscarClientes"), q: data.q },
       esquema: sobre(z.array(clienteEncontrado).max(TOPE_BUSQUEDA)),
       timeoutMs: TIMEOUTS_MS.busqueda,
     });
@@ -45,10 +48,10 @@ export const buscarClientes = createServerFn({ method: "GET" })
 export const clienteDetalle = createServerFn({ method: "GET" })
   .middleware([contextoDePlataforma])
   .inputValidator(validarCon(EntradaClave))
-  .handler(async ({ data, context }) => {
+  .handler(async ({ data }) => {
     const { llamarApi, sobre, seg, TIMEOUTS_MS } = await api();
     return llamarApi(`/clientes/${seg(data.clave)}`, {
-      query: consultaConSucursal(usuarioDelContexto(context), "clienteDetalle"),
+      query: consultaConSucursal("clienteDetalle"),
       esquema: sobre(detalleDeCliente),
       timeoutMs: TIMEOUTS_MS.detalle,
       nullSi404: true,
@@ -59,10 +62,10 @@ export const clienteDetalle = createServerFn({ method: "GET" })
 export const listasDelCliente = createServerFn({ method: "GET" })
   .middleware([contextoDePlataforma])
   .inputValidator(validarCon(EntradaClave))
-  .handler(async ({ data, context }) => {
+  .handler(async ({ data }) => {
     const { llamarApi, sobre, seg, TIMEOUTS_MS } = await api();
     return llamarApi(`/clientes/${seg(data.clave)}/listas`, {
-      query: consultaConSucursal(usuarioDelContexto(context), "listasDelCliente"),
+      query: consultaConSucursal("listasDelCliente"),
       esquema: sobre(ListasDelCliente),
       timeoutMs: TIMEOUTS_MS.detalle,
       nullSi404: true,
@@ -72,10 +75,10 @@ export const listasDelCliente = createServerFn({ method: "GET" })
 /** `GET /listas` — IV40800 en el orden de `pvOrdenLista`. */
 export const listas = createServerFn({ method: "GET" })
   .middleware([contextoDePlataforma])
-  .handler(async ({ context }) => {
+  .handler(async () => {
     const { llamarApi, sobre, TIMEOUTS_MS } = await api();
     return llamarApi("/listas", {
-      query: consultaConSucursal(usuarioDelContexto(context), "listas"),
+      query: consultaConSucursal("listas"),
       esquema: sobre(z.array(listaDePrecios)),
       timeoutMs: TIMEOUTS_MS.catalogo,
     });
@@ -85,11 +88,11 @@ export const listas = createServerFn({ method: "GET" })
 export const precios = createServerFn({ method: "GET" })
   .middleware([contextoDePlataforma])
   .inputValidator(validarCon(EntradaPrecios))
-  .handler(async ({ data, context }) => {
+  .handler(async ({ data }) => {
     const { llamarApi, sobre, TIMEOUTS_MS } = await api();
     return llamarApi("/precios", {
       query: {
-        ...consultaConSucursal(usuarioDelContexto(context), "precios"),
+        ...consultaConSucursal("precios"),
         modelo: data.modelo,
         lista: data.lista,
       },

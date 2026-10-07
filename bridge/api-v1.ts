@@ -202,7 +202,7 @@ export function crearApiV1(op: OpcionesApiV1) {
     return p;
   }
 
-  async function manejar(req: IncomingMessage, cuerpoPost?: string): Promise<RespuestaV1> {
+  async function manejar(req: IncomingMessage): Promise<RespuestaV1> {
     const inicio = reloj();
     const url = new URL(req.url ?? "/", "http://bridge");
     const path = url.pathname.replace(/\/+$/, "").slice(PREFIJO_V1.length) || "/";
@@ -233,38 +233,27 @@ export function crearApiV1(op: OpcionesApiV1) {
     if (!llave) return fallar(401, "no_autorizado", CUERPO_401);
     keyId = llave.id;
 
-    const esPost = req.method === "POST";
-    if (esPost && path === "/flete/autorizar") plantilla = "POST /flete/autorizar";
+    /* Sólo GET. El flete quedó FUERA de la API v1 (orden de Diego 2026-10-07,
+     * «Flete déjalo fuera por ahora»): sigue en `POST /erp/autorizar-flete`. */
+    if (req.method !== "GET") return fallar(405, "metodo", "La API v1 sólo acepta GET");
     let ruta: Ruta | undefined;
     let params: Record<string, string> = {};
-    if (!esPost) {
-      for (const r of rutas) {
-        const m = emparejar(r.plantilla, path);
-        if (m) {
-          ruta = r;
-          params = m;
-          plantilla = r.plantilla;
-          break;
-        }
+    for (const r of rutas) {
+      const m = emparejar(r.plantilla, path);
+      if (m) {
+        ruta = r;
+        params = m;
+        plantilla = r.plantilla;
+        break;
       }
-      if (!ruta) return fallar(404, "no_encontrado", "Ruta desconocida");
-    } else if (plantilla === "(desconocida)") {
-      return fallar(405, "metodo", "La API v1 sólo acepta POST en /flete/autorizar");
     }
+    if (!ruta) return fallar(404, "no_encontrado", "Ruta desconocida");
 
-    const scope: Scope = ruta ? ruta.scope : "flete:autorizar";
+    const scope: Scope = ruta.scope;
     if (!llave.scopes.includes(scope))
       return fallar(403, "sin_permiso", `La llave no tiene el permiso ${scope}`);
 
-    let post: { sucursal?: unknown; contrasena?: unknown } = {};
-    if (esPost) {
-      try {
-        post = JSON.parse(cuerpoPost || "{}");
-      } catch {
-        return fallar(400, "validacion", "Cuerpo JSON inválido");
-      }
-    }
-    const pedida = esPost ? String(post.sucursal ?? "") : url.searchParams.get("sucursal");
+    const pedida = url.searchParams.get("sucursal");
     const sucursal = sucursalDe(llave, pedida);
     if (sucursal === null)
       return fallar(403, "sucursal_ajena", "La llave no tiene permiso para esa sucursal");
@@ -281,22 +270,7 @@ export function crearApiV1(op: OpcionesApiV1) {
       if (!PARAM_VALIDO.test(v) || tieneControl(v))
         return fallar(400, "validacion", "Parámetro de ruta inválido");
 
-    if (esPost) {
-      const s = await op.servicio
-        .autorizarFlete(sucursal, String(post.contrasena ?? ""))
-        .catch(() => null);
-      if (!s) return fallar(500, "interno", "Error interno del bridge");
-      if (s.status !== 200)
-        return fallar(s.status, CODIGO_POR_STATUS[s.status] ?? "error", mensajeDeSalida(s));
-      filas = 1;
-      return cerrar(200, {
-        datos: s.cuerpo,
-        origen: origenPorOmision,
-        al: new Date(reloj()).toISOString(),
-      });
-    }
-
-    const r = ruta as Ruta;
+    const r = ruta;
     if (esDeClientes(r)) encabezados["Cache-Control"] = "no-store";
     else encabezados["Cache-Control"] = `private, max-age=${Math.floor(r.ttlMs / 1000)}`;
 

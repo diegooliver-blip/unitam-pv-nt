@@ -5,8 +5,8 @@ import { EntradaBusqueda, EntradaSku } from "@/server/erp/entradas";
 import { readdirSync, readFileSync } from "node:fs";
 
 import { NOMBRES_DE_SERVER_FN } from "@/lib/erp/fuente-del-erp";
-import { SUCURSAL_DE_CONSULTA } from "@/lib/erp/hardcodes";
-import { consultaConSucursal, sucursalDeConsulta } from "@/lib/erp/sucursal-de-consulta";
+import { SUCURSAL_DE_CONSULTA, SUCURSAL_DEL_ENVIO, USUARIO_DEL_ERP } from "@/lib/erp/hardcodes";
+import { consultaConSucursal, sucursalDelRecurso } from "@/lib/erp/sucursal-de-consulta";
 import { aErrorTipado, ErrorDePlataforma, mensajeQueViaja } from "@/server/plataforma/errores";
 
 /* La capa de servidor que llama a la API v1 del ERP por el túnel, SIN RED:
@@ -252,28 +252,41 @@ const codigo = (e: unknown) => (e instanceof ErrorDePlataforma ? e.codigo : "otr
   );
 }
 
-/* 10 · Sucursal por sesión: la pone el servidor, nunca el navegador. */
+/* 10 · Sucursal hardcodeada (Diego 2026-10-07, sin login): la pone el servidor,
+ *      nunca el navegador. Listas con PRUEBAS; existencias y lo demás con NORTE. */
 {
-  const s = sucursalDeConsulta({ sucursal: " sur " });
+  comprobar("hardcodes: SUCURSAL_DE_CONSULTA = NORTE", SUCURSAL_DE_CONSULTA === "NORTE");
+  comprobar("hardcodes: SUCURSAL_DEL_ENVIO = PRUEBAS", SUCURSAL_DEL_ENVIO === "PRUEBAS");
+  comprobar("hardcodes: USUARIO_DEL_ERP = JBARRIOS", USUARIO_DEL_ERP === "JBARRIOS");
   comprobar(
-    "con sesión: la sucursal de la sesión, normalizada",
-    s.sucursal === "SUR" && s.deSesion,
+    "listas y listas del cliente: PRUEBAS (spu_ListaPrecio_Lkp('PRUEBAS') y candados)",
+    sucursalDelRecurso("listas") === "PRUEBAS" &&
+      sucursalDelRecurso("listasDelCliente") === "PRUEBAS",
   );
-  const logs: Record<string, unknown>[] = [];
-  const sin = consultaConSucursal(null, "buscarClientes", (l) => logs.push(l));
   comprobar(
-    "sin sesión (AUTH_MODO=registrar): SUCURSAL_DE_CONSULTA y se declara en el log",
-    sin.sucursal === SUCURSAL_DE_CONSULTA &&
-      logs.length === 1 &&
-      logs[0]?.["fn"] === "buscarClientes",
+    "existencias, artículo, precios, posiciones, logotipos, historial: NORTE",
+    [
+      "existencias",
+      "articulo",
+      "modelo",
+      "precios",
+      "buscarClientes",
+      "posiciones",
+      "logotiposDelCliente",
+      "pedidosDelCliente",
+    ].every((f) => consultaConSucursal(f).sucursal === "NORTE"),
   );
-  const jwt = consultaConSucursal({ sucursal: null }, "x", (l) => logs.push(l));
   comprobar(
-    "JWT sin sucursal: también respaldo declarado",
-    jwt.sucursal === SUCURSAL_DE_CONSULTA && logs.length === 2,
+    "sin rastro de sesión en las server fns",
+    readdirSync("src/server/erp")
+      .filter((x) => x.endsWith(".ts"))
+      .every(
+        (f) =>
+          !/usuarioDelContexto|sucursalDeConsulta|deSesion/.test(
+            readFileSync(`src/server/erp/${f}`, "utf8"),
+          ),
+      ),
   );
-  consultaConSucursal({ sucursal: "NORTE" }, "x", (l) => logs.push(l));
-  comprobar("con sesión no se registra respaldo", logs.length === 2);
 
   /* Toda server fn de src/server/erp que llama al ERP manda la sucursal de la
    * sesión, y ninguna entrada la acepta del navegador. */
@@ -281,12 +294,10 @@ const codigo = (e: unknown) => (e instanceof ErrorDePlataforma ? e.codigo : "otr
   for (const f of readdirSync(dir).filter((x) => x.endsWith(".ts") && !x.endsWith(".server.ts"))) {
     const src = readFileSync(`${dir}/${f}`, "utf8");
     const llamadas = (src.match(/llamarApi\(/g) ?? []).length;
-    const conSucursal = (
-      src.match(/consultaConSucursal\(|suc\(context|sucursalDeConsulta\(/g) ?? []
-    ).length;
+    const conSucursal = (src.match(/consultaConSucursal\(/g) ?? []).length;
     if (llamadas)
       comprobar(
-        `${f}: cada llamada al ERP lleva la sucursal de la sesión`,
+        `${f}: cada llamada al ERP lleva la sucursal fija del servidor`,
         conSucursal >= llamadas,
         `${conSucursal}/${llamadas}`,
       );
@@ -306,11 +317,11 @@ const codigo = (e: unknown) => (e instanceof ErrorDePlataforma ? e.codigo : "otr
     registrar: () => undefined,
   });
   await llamar("/clientes", {
-    query: { ...consultaConSucursal({ sucursal: "SUR" }, "x"), q: "uni" },
+    query: { ...consultaConSucursal("buscarClientes"), q: "uni" },
     esquema: sobre(z.array(z.object({ clave: z.string() }).loose())),
     timeoutMs: 200,
   });
-  comprobar("?sucursal= llega al bridge", vistas[0]?.url.includes("sucursal=SUR") ?? false);
+  comprobar("?sucursal= llega al bridge", vistas[0]?.url.includes("sucursal=NORTE") ?? false);
 }
 
 /* 11 · Todo recurso del adaptador tiene su server fn (nada cae a la copia por
@@ -333,7 +344,8 @@ const codigo = (e: unknown) => (e instanceof ErrorDePlataforma ? e.codigo : "otr
   );
 }
 
-/* 12 · POST (flete): cuerpo JSON, sin reintento por red. */
+/* 12 · POST con cuerpo JSON, sin reintento por red (genérico: el flete ya no
+ *      usa este camino, Diego 2026-10-07). */
 {
   const vistas: Vista[] = [];
   const llamar = crearClienteApi({
@@ -343,8 +355,8 @@ const codigo = (e: unknown) => (e instanceof ErrorDePlataforma ? e.codigo : "otr
   });
   let fallo = false;
   try {
-    await llamar("/flete/autorizar", {
-      cuerpo: { sucursal: "NORTE", contrasena: "x" },
+    await llamar("/eco", {
+      cuerpo: { a: 1 },
       esquema: sobre(z.object({ autorizado: z.boolean() })),
       timeoutMs: 200,
     });

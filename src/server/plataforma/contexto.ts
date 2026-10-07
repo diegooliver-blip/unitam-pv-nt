@@ -42,10 +42,6 @@ import {
  *      unitam-pv-nt.vercel.app acepta llamadas de cualquiera que tenga la URL
  *      (el CSRF de `start.ts` frena navegadores de otros sitios, NO scripts).
  *
- *  LOGIN PROPIO (2026-10-07): ya existe `/entrar` (PIN de la colaboradora,
- *  cookie firmada `unitam_sesion`, ver `sesion.ts`). Una sesión válida se lee
- *  aquí antes que el JWT de Supabase.
- *
  *  "obligatorio" → sin sesión válida la llamada se rechaza con 401
  *      `NO_AUTENTICADO`. PRODUCCIÓN TIENE QUE PASAR A ESTE MODO EN CUANTO
  *      EXISTA EL LOGIN (Vercel → Settings → Environment Variables →
@@ -59,15 +55,10 @@ import {
  */
 
 export type UsuarioVerificado = {
-  /** `sub` del JWT de Supabase, o el usuario de la plataforma (`sesion.ts`). */
+  /** `sub` del JWT de Supabase. */
   id: string;
-  /** `app_metadata.role`, o el rol de la plataforma. Nunca el correo. */
+  /** `app_metadata.role`, si el proyecto lo usa. Nunca el correo. */
   rol: string | null;
-  /** Sucursal del ERP de la colaboradora (sesión propia). Ata la llave del
-   *  ERP: una función que consulte el ERP usa ÉSTA, nunca la del navegador.
-   *  `null` con JWT de Supabase (no la trae). */
-  sucursal: string | null;
-  origen: "sesion" | "supabase";
 };
 
 export type EstadoDeAuth = "autenticado" | "sin-autenticar" | "token-invalido" | "exento";
@@ -88,28 +79,7 @@ export type ContextoDePlataforma = {
 export const SIN_CUENTA: ReadonlyMap<string, string> = new Map([
   ["publicarLogo", "sesión del QR (≥16 caracteres aleatorios, TTL 10 min) + límite por IP"],
   ["estadoDelRelevo", "solo lectura, no revela datos + límite por IP"],
-  /* La puerta del login (`login.ts`): no puede exigir la sesión que crea. */
-  ["entrarAPlataforma", "bloqueo de 5 intentos por usuario e IP (sesion.ts) + límite por IP"],
-  ["salirDePlataforma", "sólo borra la cookie propia"],
-  ["quienSoy", "sólo describe la sesión que llega; sin sesión contesta null"],
 ]);
-
-/* ── La sesión propia (cookie firmada, `sesion.ts`) ─────────────────────── */
-
-export async function usuarioDeCookie(
-  cabeceras: Headers,
-): Promise<{ usuario: UsuarioVerificado } | { invalido: true } | null> {
-  const s = await import("./sesion");
-  const valor = s.cookieDe(cabeceras.get("cookie"));
-  if (!valor) return null;
-  const secreto = process.env["SESION_SECRETO"]?.trim();
-  if (!s.secretoDeSesionValido(secreto)) return { invalido: true };
-  const r = s.leerSesion(valor, secreto);
-  if (!r.ok) return { invalido: true };
-  return {
-    usuario: { id: r.sesion.u, rol: r.sesion.rol, sucursal: r.sesion.suc, origen: "sesion" },
-  };
-}
 
 const ID_SANO = /^[A-Za-z0-9-]{8,64}$/;
 
@@ -164,12 +134,7 @@ async function verificarToken(token: string): Promise<ResultadoDeToken> {
   const { data, error } = await clienteAuth.auth.getUser(token);
   if (error || !data.user) return { invalido: true };
   const rol = data.user.app_metadata?.["role"];
-  const usuario: UsuarioVerificado = {
-    id: data.user.id,
-    rol: typeof rol === "string" ? rol : null,
-    sucursal: null,
-    origen: "supabase",
-  };
+  const usuario = { id: data.user.id, rol: typeof rol === "string" ? rol : null };
   if (verificados.size > 5_000) verificados.clear();
   verificados.set(token, { usuario, hasta: ahora + VIDA_DE_LA_MEMORIA_MS });
   return { usuario };
@@ -179,18 +144,6 @@ function tokenDe(cabeceras: Headers): string | null {
   const a = cabeceras.get("authorization");
   const m = a ? /^Bearer\s+(\S{20,4096})$/i.exec(a.trim()) : null;
   return m ? m[1]! : null;
-}
-
-/** La puerta, sin servidor (se prueba en `evals/datos/reglas-login.ts`):
- *  con "obligatorio", sin usuario y fuera de `SIN_CUENTA` → `NO_AUTENTICADO`
- *  (401). */
-export function decidirAcceso(
-  usuario: UsuarioVerificado | null,
-  fn: string,
-  modo: "obligatorio" | "registrar",
-): "pasa" | "NO_AUTENTICADO" {
-  if (usuario || SIN_CUENTA.has(fn) || modo === "registrar") return "pasa";
-  return "NO_AUTENTICADO";
 }
 
 /* ── El log ─────────────────────────────────────────────────────────────── */
@@ -238,14 +191,7 @@ export const contextoDePlataforma = createMiddleware({ type: "function" }).serve
 
       /* 1 · Quién es. */
       let usuario: UsuarioVerificado | null = null;
-      const deCookie = await usuarioDeCookie(cabeceras);
-      if (deCookie && "usuario" in deCookie) {
-        usuario = deCookie.usuario;
-        auth = "autenticado";
-      } else if (deCookie) {
-        auth = "token-invalido";
-      }
-      const token = usuario ? null : tokenDe(cabeceras);
+      const token = tokenDe(cabeceras);
       if (token) {
         const r = await verificarToken(token);
         if ("usuario" in r) {
@@ -260,7 +206,7 @@ export const contextoDePlataforma = createMiddleware({ type: "function" }).serve
         }
       }
       if (!usuario && exenta) auth = "exento";
-      if (decidirAcceso(usuario, fn, modo) === "NO_AUTENTICADO") {
+      if (!usuario && !exenta && modo === "obligatorio") {
         throw new ErrorDePlataforma("NO_AUTENTICADO");
       }
 

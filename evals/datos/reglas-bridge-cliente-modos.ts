@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import {
   crearClienteDelBridge,
   esDeClientes,
@@ -209,15 +210,87 @@ async function main() {
     !nada.activo && (await nada.hilos()) === null && !tocado,
   );
 
-  /* ── 7. Flete en modo servidor ── */
+  /* ── 7. Flete FUERA del modo servidor (Diego 2026-10-07) ── */
+  let fleteTocoFuente = false;
   const flete = crearClienteDelBridge({
     modo: "servidor",
-    fuente: (r) => Promise.resolve(r === "autorizarFlete" ? { autorizado: true } : null),
+    fuente: () => {
+      fleteTocoFuente = true;
+      return Promise.resolve({ autorizado: true });
+    },
     almacen: almacenEnMemoria(),
   });
   comprobar(
-    "servidor: autorizarFlete responde sí/no",
-    (await flete.autorizarFlete("T01", "x")) === true,
+    "servidor sin URL del bridge: autorizarFlete NO pasa por server fn (null)",
+    (await flete.autorizarFlete("T01", "x")) === null && !fleteTocoFuente,
+  );
+  const urls: string[] = [];
+  const fleteDirecto = crearClienteDelBridge({
+    modo: "servidor",
+    base: "http://bridge.local",
+    fuente: () => {
+      fleteTocoFuente = true;
+      return Promise.resolve(null);
+    },
+    fetch: (u) => {
+      urls.push(String(u));
+      return Promise.resolve(new Response(JSON.stringify({ autorizado: true }), { status: 200 }));
+    },
+    almacen: almacenEnMemoria(),
+  });
+  comprobar(
+    "flete: como en 92ec65d, POST directo a /erp/autorizar-flete",
+    (await fleteDirecto.autorizarFlete("T01", "x")) === true &&
+      urls[0] === "http://bridge.local/erp/autorizar-flete" &&
+      !fleteTocoFuente,
+  );
+  comprobar("flete no es recurso de server fn", !("autorizarFlete" in NOMBRES_DE_SERVER_FN));
+
+  /* ── 8. Posiciones, logotipos del cliente e historial por server fn ── */
+  const pedidos: string[] = [];
+  const porServidor = crearClienteDelBridge({
+    modo: "servidor",
+    fuente: (r) => {
+      pedidos.push(r);
+      return Promise.resolve(null);
+    },
+    fetch: () => Promise.reject(new Error("el navegador no debe hablar con el bridge")),
+    almacen: almacenEnMemoria(),
+  });
+  await porServidor.vistas({ clase: "CAMISA", idTipoPrenda: 13 } as never);
+  await porServidor.tiposPrenda();
+  await porServidor.tipoPrenda("CACSPML");
+  await porServidor.posiciones({ vista: 1, clase: "CAMISA", idTipoPrenda: 13 } as never);
+  await porServidor.posicionesAgregadas("CAMISA");
+  await porServidor.tamanoLogo({ tamano: 4, bordado: "1" } as never);
+  await porServidor.logotiposDelCliente("C001");
+  await porServidor.pedidosDelCliente("C001");
+  await porServidor.pedido("A", "1");
+  const esperados = [
+    "vistas",
+    "tiposPrenda",
+    "tipoPrenda",
+    "posiciones",
+    "posicionesAgregadas",
+    "tamanoLogo",
+    "logotiposDelCliente",
+    "pedidosDelCliente",
+    "pedido",
+  ];
+  comprobar(
+    "servidor: posiciones, logotipos del cliente e historial van por server fn",
+    esperados.every((r) => pedidos.includes(r)),
+    pedidos.join(","),
+  );
+  comprobar(
+    "cada uno tiene su server fn en alias.ts",
+    esperados.every((r) => r in NOMBRES_DE_SERVER_FN),
+  );
+  const aliasSrc = readFileSync("src/server/erp/alias.ts", "utf8");
+  comprobar(
+    "alias.ts exporta esas server fns y no exporta autorizarFlete",
+    esperados.every((r) => new RegExp(`export const ${r} = createServerFn`).test(aliasSrc)) &&
+      !/autorizarFlete/.test(aliasSrc),
   );
 
   console.log(fallas ? `\n${fallas} FALLA(S)` : "\nTodo en orden.");

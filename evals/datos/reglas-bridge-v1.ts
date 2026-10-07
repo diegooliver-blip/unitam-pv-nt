@@ -189,7 +189,8 @@ try {
     headers: { Authorization: `Bearer ${completa}`, "Content-Type": "application/json" },
     body: JSON.stringify({ sucursal: "SUR", contrasena: "x" }),
   });
-  comprobar("flete: sucursal ajena en el cuerpo → 403", fl.status === 403);
+  /* Flete FUERA de la API v1 (Diego 2026-10-07): sigue en /erp/autorizar-flete. */
+  comprobar("flete: POST /api/v1/flete/autorizar ya no existe → 405", fl.status === 405);
 
   const ls = [1, 2, 3, 4].map(() => 0);
   for (let i = 0; i < 4; i++) ls[i] = (await get("/api/v1/catalogo/familias", soloCatalogo)).status;

@@ -288,5 +288,19 @@ Formato: fecha · qué quedó definido · dónde vive (commit de referencia).
   el precio VIVO de IV00108 (`/api/v1/precios`, caché 60 s, `src/server/pedidos/precio-vivo.ts`);
   la copia del 2026-09-10 sólo entra si el ERP no contesta, marcada `origenDelPrecio: "copia
   2026-09-10"` y con aviso en el cierre. «No se vende en esa lista» sólo si el ERP lo dice. En
-  el paso 2, una línea discreta «Precio del ERP · hace N min» + «Actualizar precios»; sin ERP,
-  «Precio de la copia del 10-sep» en ámbar. Sigue sin conteos ni tabla en las tallas.
+  el paso 2 (orden de Diego 2026-10-07, «no quiero que se muestre ahí el precio del ERP, sólo
+  como el precio unitario de ese modelo… sólo 1 vez para todas las tallas»): UNA línea «Precio
+  unitario $X» por modelo/lista encima de las tallas, sin la palabra ERP ni «hace N min», con
+  «Actualizar precios» discreto al lado. $X es el precio base (el menor de sus tallas); sólo la
+  caja de la talla que cuesta distinto lleva «+$N», y si todas cuestan igual ninguna lleva marca.
+  Sin ERP, «Precio de la lista del 10-sep» en ámbar. Sigue sin conteos ni tabla en las tallas.
+- 2026-10-07 · **Sin login por ahora: JBARRIOS / PRUEBAS, existencias de NORTE; posiciones,
+  logotipos del cliente e historial por el servidor; flete fuera** (orden de Diego: «No creo que
+  sea necesario integrar el inicio de sesión, quítalo…» y «Esas rutas SÍ pasen por el servidor…
+  Flete déjalo fuera por ahora»). Sin `/entrar`, sin botón «Salir», sin cookie de sesión; las
+  server fns usan `hardcodes.ts`: usuario `JBARRIOS`, listas y candados con `PRUEBAS`
+  (`SUCURSAL_DEL_ENVIO`), existencias, artículo y lo demás con `NORTE` (`SUCURSAL_DE_CONSULTA`),
+  en `src/lib/erp/sucursal-de-consulta.ts`. En modo servidor, vistas, tipos de prenda,
+  posiciones, posiciones agregadas, tamaño de logo, logotipos del cliente e historial van por
+  las server fns de `src/server/erp/alias.ts`. El flete sigue como en 92ec65d: directo a
+  `POST /erp/autorizar-flete`, sin server fn ni ruta en `/api/v1`. `AUTH_MODO` sin cambio.

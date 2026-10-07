@@ -54,17 +54,6 @@ export interface OpcionesServidor {
   bitacora?: string | null;
 }
 
-/** Lee el cuerpo de un POST con tope de 512 bytes (sólo llevan sucursal y contraseña). */
-function leerCuerpo(req: import("node:http").IncomingMessage): Promise<string> {
-  return new Promise((ok) => {
-    let cuerpo = "";
-    req.on("data", (c: Buffer) => {
-      if (cuerpo.length < 512) cuerpo += c.toString("utf8");
-    });
-    req.on("end", () => ok(cuerpo));
-  });
-}
-
 export function crearServidor(
   servicio: Servicio,
   cfg: Pick<ConfigBridge, "origenes" | "sql">,
@@ -119,13 +108,13 @@ export function crearServidor(
       crudo.startsWith(`${PREFIJO_V1}/`) ||
       crudo.startsWith(`${PREFIJO_V1}?`)
     ) {
-      if (req.method !== "GET" && req.method !== "POST") {
+      if (req.method !== "GET") {
         enviar({
           status: 405,
           cuerpo: {
             error: {
               codigo: "metodo",
-              mensaje: "Sólo GET (y POST en /flete/autorizar)",
+              mensaje: "Sólo GET (el flete va por POST /erp/autorizar-flete)",
               ref: randomUUID().slice(0, 8),
             },
           },
@@ -134,8 +123,7 @@ export function crearServidor(
         return;
       }
       try {
-        const cuerpoPost = req.method === "POST" ? await leerCuerpo(req) : undefined;
-        const r = await api.manejar(req, cuerpoPost);
+        const r = await api.manejar(req);
         for (const [k, v] of Object.entries(r.encabezados)) res.setHeader(k, v);
         if (r.status === 304) {
           res.writeHead(304).end();

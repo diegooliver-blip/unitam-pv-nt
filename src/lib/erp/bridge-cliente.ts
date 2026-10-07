@@ -96,7 +96,6 @@ export const TIMEOUT_POR_RECURSO_MS: Record<RecursoDelErp, number> = {
   pedidosDelCliente: DETALLE,
   pedido: DETALLE,
   tamanoLogo: DETALLE,
-  autorizarFlete: DETALLE,
 };
 
 /** Parámetros de /erp/vistas. Los que no vienen los pone el bridge con los
@@ -414,28 +413,21 @@ export function crearClienteDelBridge(op: OpcionesDelCliente = {}) {
     hilos: () => pedir("/api/v1/hilos", z.unknown(), "hilos"),
 
     /** AUTORIZACIÓN DE SUCURSAL PARA EL FLETE (`ValidarPaqueteria.cs:77+`,
-     *  `EditorPedido.cs:2558`). La contraseña viaja UNA vez (al bridge en modo
-     *  directo, a la server fn en modo servidor), que la compara con
-     *  `PassOrig`; de vuelta llega sólo sí/no. Aquí no se guarda, no se copia,
-     *  no se registra, no se reintenta ni pasa por la caché. `null` = no se
-     *  pudo preguntar (sin ERP, caído, fuera de contrato o modo simulado). */
+     *  `EditorPedido.cs:2558`). La contraseña viaja UNA vez al bridge, que la
+     *  compara con `PassOrig` (`POST /erp/autorizar-flete`); de vuelta llega
+     *  sólo sí/no. Aquí no se guarda, no se copia, no se registra, no se
+     *  reintenta ni pasa por la caché. `null` = no se pudo preguntar (sin
+     *  bridge, caído, respuesta fuera de contrato o modo simulado).
+     *  FUERA DEL MODO SERVIDOR por orden de Diego (2026-10-07, «Flete déjalo
+     *  fuera por ahora»): sigue exactamente como en 92ec65d, directo al bridge
+     *  y sólo si hay URL del bridge; sin server fn. */
     async autorizarFlete(sucursal: string, contrasena: string): Promise<boolean | null> {
-      if (!activo) return null;
-      const Si = z.object({ autorizado: z.boolean() });
+      if (!base) return null;
+      const hacer = op.fetch ?? (typeof fetch === "function" ? fetch : null);
+      if (!hacer) return null;
       const corte = new AbortController();
-      const reloj = setTimeout(() => corte.abort(), tiempo("autorizarFlete"));
+      const reloj = setTimeout(() => corte.abort(), op.timeoutMs ?? TIMEOUT_DEL_BRIDGE_MS);
       try {
-        if (modo === "servidor") {
-          const crudo = await traer("", "autorizarFlete", { sucursal, contrasena }, corte);
-          /* La server fn puede contestar plano o con la envoltura. */
-          const plano = Si.safeParse(crudo);
-          if (plano.success) return plano.data.autorizado;
-          const env = respuesta(Si).safeParse(crudo);
-          if (!env.success || env.data.origen === "simulado") return null;
-          return env.data.datos.autorizado;
-        }
-        const hacer = op.fetch ?? (typeof fetch === "function" ? fetch : null);
-        if (!hacer) return null;
         const res = await hacer(base + "/erp/autorizar-flete", {
           method: "POST",
           signal: corte.signal,
@@ -445,7 +437,7 @@ export function crearClienteDelBridge(op: OpcionesDelCliente = {}) {
         if (!res.ok) return null;
         /* Modo simulado del bridge: no hay ERP que pregunte, no es un «no». */
         if (decodeURIComponent(res.headers.get("x-erp-aviso") ?? "") === "simulado") return null;
-        const r = Si.safeParse(await res.json());
+        const r = z.object({ autorizado: z.boolean() }).safeParse(await res.json());
         return r.success ? r.data.autorizado : null;
       } catch {
         return null;

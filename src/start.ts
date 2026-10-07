@@ -4,7 +4,6 @@ import { renderErrorPage } from "./lib/error-page";
 import { aplicarCabecerasDeSeguridad } from "./lib/cabeceras-seguridad";
 import { attachSupabaseAuth } from "@/integrations/supabase/auth-attacher";
 import { contextoDePlataforma } from "@/server/plataforma/contexto";
-import { irAEntrarSinSesion } from "@/lib/sesion-cliente";
 
 /* CSP, Permissions-Policy e higiene sobre CADA respuesta que sale de la app.
  * Va el primero de la cadena a propósito: así también firma la página de error
@@ -45,6 +44,6 @@ const csrfMiddleware = createCsrfMiddleware({
  * El CSRF de arriba frena a navegadores de otros sitios, no a scripts: la
  * autenticación es la de `contextoDePlataforma` (ver AUTH_MODO allí). */
 export const startInstance = createStart(() => ({
-  functionMiddleware: [attachSupabaseAuth, irAEntrarSinSesion, contextoDePlataforma],
+  functionMiddleware: [attachSupabaseAuth, contextoDePlataforma],
   requestMiddleware: [securityHeadersMiddleware, errorMiddleware, csrfMiddleware],
 }));

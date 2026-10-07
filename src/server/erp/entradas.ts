@@ -9,15 +9,10 @@ import { z } from "zod";
  * ESQUEMAS DE SALIDA: `src/lib/erp/api-v1/*.ts` (clientes, listas, precios,
  * catálogo) y `src/lib/erp/contrato-bridge.ts` (salud y los alias de `/erp/*`).
  *
- * LA SUCURSAL: la pone el servidor desde la sesión (`sucursal-de-consulta.ts`),
- * nunca la entrada. Por eso todas las entradas son estrictas y ninguna la
+ * LA SUCURSAL: la pone el servidor, hardcodeada por orden de Diego 2026-10-07
+ * (`sucursal-de-consulta.ts`: PRUEBAS para listas, NORTE para lo demás), nunca
+ * la entrada. Por eso todas las entradas son estrictas y ninguna la
  * acepta. */
-
-/** El usuario verificado que dejó `contextoDePlataforma` (o `null`). */
-export function usuarioDelContexto(context: unknown): { sucursal: string | null } | null {
-  const u = (context as { usuario?: { sucursal?: string | null } | null } | undefined)?.usuario;
-  return u ? { sucursal: u.sucursal ?? null } : null;
-}
 
 const sinControl = (s: string) =>
   [...s].every((c) => c.charCodeAt(0) >= 0x20 && c.charCodeAt(0) !== 0x7f);
@@ -114,12 +109,5 @@ export const EntradaTamanoLogo = z.strictObject({
   bordado: TextoCorto,
   bordado3d: Entero.optional(),
 });
-/** La contraseña viaja UNA vez al bridge; no se registra. La sucursal que
- *  manda la pantalla sólo vale si no hay sesión (ver `alias.ts`). */
-export const EntradaFlete = z.strictObject({
-  sucursal: z.string().trim().max(20),
-  contrasena: z.string().max(100),
-});
-
 /* Catálogo, existencias, sucursales e hilos ya usan los esquemas de
  * `src/lib/erp/api-v1/catalogo.ts` (ver `catalogo.ts`). */

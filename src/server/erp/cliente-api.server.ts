@@ -115,7 +115,8 @@ export type OpcionesDeLlamada<S extends z.ZodType> = {
   timeoutMs: number;
   /** El 404 es una respuesta válida («no existe») y se devuelve `null`. */
   nullSi404?: boolean;
-  /** Sólo `POST /flete/autorizar` lleva cuerpo (JSON). Un POST no se
+  /** Cuerpo JSON (POST). Hoy ningún recurso lo usa: el flete quedó fuera del
+   *  modo servidor (orden de Diego 2026-10-07). Un POST no se
    *  reintenta: no es idempotente a ojos del bridge (bitácora, límite). */
   cuerpo?: Record<string, unknown>;
 };

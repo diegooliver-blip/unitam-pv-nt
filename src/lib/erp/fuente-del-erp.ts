@@ -54,7 +54,6 @@ export const NOMBRES_DE_SERVER_FN = {
   pedidosDelCliente: ["pedidosDelCliente"],
   pedido: ["pedido"],
   tamanoLogo: ["tamanoLogo"],
-  autorizarFlete: ["autorizarFlete"],
 } as const satisfies Record<string, readonly string[]>;
 
 export type RecursoDelErp = keyof typeof NOMBRES_DE_SERVER_FN;

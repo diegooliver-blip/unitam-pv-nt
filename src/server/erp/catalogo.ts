@@ -15,25 +15,26 @@ import {
 } from "@/lib/erp/api-v1/catalogo";
 import { consultaConSucursal } from "@/lib/erp/sucursal-de-consulta";
 
-import { usuarioDelContexto } from "./entradas";
-
 /* Entrada con los MISMOS esquemas que valida el bridge (api-v1/catalogo.ts). */
 const EntradaModelos = z.strictObject({ clase: ClaseArticulo.optional() });
 const EntradaSku = z.strictObject({ sku13: Sku13 });
 
 /* CATÁLOGO, EXISTENCIAS, SUCURSALES E HILOS DEL ERP · API v1 por el túnel.
  * Mismas garantías que `clientes.ts`: contexto de plataforma, cliente cargado
- * dentro del handler, errores traducidos, nunca la key. */
+ * dentro del handler, errores traducidos, nunca la key.
+ * HARDCODEADO POR ORDEN DE DIEGO 2026-10-07: sin login; usuario JBARRIOS,
+ * sucursal del pedido PRUEBAS (listas y candados) y existencias/artículo de
+ * NORTE (`hardcodes.ts`, vía `sucursal-de-consulta.ts`). */
 
 const api = () => import("./cliente-api.server");
 
 /** `GET /catalogo/familias` */
 export const familias = createServerFn({ method: "GET" })
   .middleware([contextoDePlataforma])
-  .handler(async ({ context }) => {
+  .handler(async () => {
     const { llamarApi, sobre, TIMEOUTS_MS } = await api();
     return llamarApi("/catalogo/familias", {
-      query: consultaConSucursal(usuarioDelContexto(context), "familias"),
+      query: consultaConSucursal("familias"),
       esquema: sobre(z.array(Familia)),
       timeoutMs: TIMEOUTS_MS.catalogo,
     });
@@ -43,10 +44,10 @@ export const familias = createServerFn({ method: "GET" })
 export const modelos = createServerFn({ method: "GET" })
   .middleware([contextoDePlataforma])
   .inputValidator(validarCon(EntradaModelos))
-  .handler(async ({ data, context }) => {
+  .handler(async ({ data }) => {
     const { llamarApi, sobre, TIMEOUTS_MS } = await api();
     return llamarApi("/catalogo/modelos", {
-      query: { ...consultaConSucursal(usuarioDelContexto(context), "modelos"), clase: data.clase },
+      query: { ...consultaConSucursal("modelos"), clase: data.clase },
       esquema: sobre(z.array(ModeloResumen)),
       timeoutMs: TIMEOUTS_MS.catalogo,
     });
@@ -57,10 +58,10 @@ export const modelos = createServerFn({ method: "GET" })
 export const modelo = createServerFn({ method: "GET" })
   .middleware([contextoDePlataforma])
   .inputValidator(validarCon(EntradaSku))
-  .handler(async ({ data, context }) => {
+  .handler(async ({ data }) => {
     const { llamarApi, sobre, seg, TIMEOUTS_MS } = await api();
     return llamarApi(`/catalogo/modelos/${seg(data.sku13)}`, {
-      query: consultaConSucursal(usuarioDelContexto(context), "modelo"),
+      query: consultaConSucursal("modelo"),
       esquema: sobre(DetalleDelModelo),
       timeoutMs: TIMEOUTS_MS.articulo,
       nullSi404: true,
@@ -71,10 +72,10 @@ export const modelo = createServerFn({ method: "GET" })
 export const existencias = createServerFn({ method: "GET" })
   .middleware([contextoDePlataforma])
   .inputValidator(validarCon(EntradaSku))
-  .handler(async ({ data, context }) => {
+  .handler(async ({ data }) => {
     const { llamarApi, sobre, seg, TIMEOUTS_MS } = await api();
     return llamarApi(`/existencias/${seg(data.sku13)}`, {
-      query: consultaConSucursal(usuarioDelContexto(context), "existencias"),
+      query: consultaConSucursal("existencias"),
       esquema: sobre(z.array(ExistenciaEnSucursal)),
       timeoutMs: TIMEOUTS_MS.detalle,
       nullSi404: true,
@@ -84,10 +85,10 @@ export const existencias = createServerFn({ method: "GET" })
 /** `GET /sucursales` — sin `PassOrig`. */
 export const sucursales = createServerFn({ method: "GET" })
   .middleware([contextoDePlataforma])
-  .handler(async ({ context }) => {
+  .handler(async () => {
     const { llamarApi, sobre, TIMEOUTS_MS } = await api();
     return llamarApi("/sucursales", {
-      query: consultaConSucursal(usuarioDelContexto(context), "sucursales"),
+      query: consultaConSucursal("sucursales"),
       esquema: sobre(z.array(Sucursal)),
       timeoutMs: TIMEOUTS_MS.catalogo,
     });
@@ -96,10 +97,10 @@ export const sucursales = createServerFn({ method: "GET" })
 /** `GET /hilos` — `pvcatcolor` activos. */
 export const hilos = createServerFn({ method: "GET" })
   .middleware([contextoDePlataforma])
-  .handler(async ({ context }) => {
+  .handler(async () => {
     const { llamarApi, sobre, TIMEOUTS_MS } = await api();
     return llamarApi("/hilos", {
-      query: consultaConSucursal(usuarioDelContexto(context), "hilos"),
+      query: consultaConSucursal("hilos"),
       esquema: sobre(z.array(Hilo)),
       timeoutMs: TIMEOUTS_MS.catalogo,
     });
