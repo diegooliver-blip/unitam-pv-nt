@@ -1,6 +1,9 @@
 import { createServer, type Server } from "node:http";
 import { pathToFileURL } from "node:url";
 import { gzipSync } from "node:zlib";
+import { randomUUID } from "node:crypto";
+import { crearApiV1, PREFIJO_V1, type ApiV1 } from "./api-v1";
+import { extraerLlave, verificarLlave, type RegistroDeLlave } from "./llaves";
 import { LimiteDePeticiones } from "./resiliencia";
 import { cargarEnvLocal, leerConfig, sanearMensaje, type ConfigBridge } from "./config";
 import { crearServicio, type Salida, type Servicio } from "./servicio";
@@ -12,7 +15,12 @@ import { EjecutorSql } from "./sql";
  *   npx tsx bridge/servidor.ts            (puerto ERP_BRIDGE_PUERTO, default 8787)
  *   ERP_BRIDGE_SIMULADO=1 npx tsx bridge/servidor.ts   (sin VPN, fixtures)
  *
- * Solo GET. Rutas: /erp/health, /erp/clientes?q=, /erp/cliente/:clave, /erp/sucursales,
+ * API v1 (`/api/v1/*`, bridge/api-v1.ts): llave obligatoria (Authorization: Bearer
+ * o X-Api-Key), scope por ruta, sucursal de la llave, límite por llave. Los
+ * `/erp/*` viejos también exigen llave; ERP_BRIDGE_LEGADO_SIN_LLAVE=1 los
+ * deja abiertos durante la migración (interruptor temporal, apagado por omisión).
+ *
+ * Rutas viejas (GET, salvo POST /erp/autorizar-flete): /erp/health, /erp/clientes?q=, /erp/cliente/:clave, /erp/sucursales,
  * /erp/productos, /erp/familias, /erp/articulo/:sku, /erp/reglas/mangas?sku=, /erp/tipos-prenda,
  * /erp/tipo-prenda/:sku, /erp/vistas?clase=&idTipoPrenda=…, /erp/posiciones?vista=…,
  * /erp/cliente/:clave/pedidos?n=5, /erp/pedido/:serie/:folio (v45, historial).
@@ -35,11 +43,38 @@ export function rutaParaLog(ruta: string): string {
     .replace(/^\/erp\/pedido\/.+$/, "/erp/pedido/:serie/:folio");
 }
 
+export interface OpcionesServidor {
+  /** Router de /api/v1; por omisión uno nuevo sobre `servicio`. */
+  api?: ApiV1;
+  simulado?: boolean;
+  verificar?: (cabecera: string | undefined) => RegistroDeLlave | null;
+  /** `/erp/*` sin llave (ERP_BRIDGE_LEGADO_SIN_LLAVE=1). Temporal. */
+  legadoSinLlave?: boolean;
+  /** Archivo JSONL de la bitácora de la API v1 (null = sin bitácora). */
+  bitacora?: string | null;
+}
+
+/** Lee el cuerpo de un POST con tope de 512 bytes (sólo llevan sucursal y contraseña). */
+function leerCuerpo(req: import("node:http").IncomingMessage): Promise<string> {
+  return new Promise((ok) => {
+    let cuerpo = "";
+    req.on("data", (c: Buffer) => {
+      if (cuerpo.length < 512) cuerpo += c.toString("utf8");
+    });
+    req.on("end", () => ok(cuerpo));
+  });
+}
+
 export function crearServidor(
   servicio: Servicio,
   cfg: Pick<ConfigBridge, "origenes" | "sql">,
   limite: LimiteDePeticiones = new LimiteDePeticiones(),
+  op: OpcionesServidor = {},
 ): Server {
+  const verificar = op.verificar ?? verificarLlave;
+  const api =
+    op.api ??
+    crearApiV1({ servicio, simulado: op.simulado ?? false, verificar, bitacora: op.bitacora });
   return createServer(async (req, res) => {
     const origen = req.headers.origin;
     const origenPermitido = !!origen && cfg.origenes.includes(origen);
@@ -47,8 +82,8 @@ export function crearServidor(
       res.setHeader("Access-Control-Allow-Origin", origen);
       res.setHeader("Vary", "Origin");
       res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
-      res.setHeader("Access-Control-Allow-Headers", "Content-Type");
-      res.setHeader("Access-Control-Expose-Headers", "X-Erp-Aviso, X-Erp-Al");
+      res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization, X-Api-Key");
+      res.setHeader("Access-Control-Expose-Headers", "X-Erp-Aviso, X-Erp-Al, ETag, Retry-After");
       /* Chrome (Private Network Access): una página pública (https://…vercel.app)
        * que pide a 127.0.0.1 manda antes un preflight con este encabezado; sin
        * la respuesta, el navegador bloquea la llamada. Sólo a orígenes permitidos. */
@@ -60,9 +95,9 @@ export function crearServidor(
       res.writeHead(origenPermitido ? 204 : 403).end();
       return;
     }
-    const enviar = (s: Salida) => {
+    const enviar = (s: Salida, cacheControl = "no-store") => {
       res.setHeader("Content-Type", "application/json; charset=utf-8");
-      res.setHeader("Cache-Control", "no-store");
+      res.setHeader("Cache-Control", cacheControl);
       res.setHeader("X-Content-Type-Options", "nosniff");
       // Los encabezados HTTP son latin-1: el aviso viaja codificado.
       if (s.aviso) res.setHeader("X-Erp-Aviso", encodeURIComponent(s.aviso));
@@ -76,6 +111,51 @@ export function crearServidor(
         res.writeHead(s.status).end(gzipSync(json, { level: 6 }));
       } else res.writeHead(s.status).end(json);
     };
+    /* API v1: su propio límite por llave (detrás del túnel todas las peticiones
+     * llegan de 127.0.0.1, así que un límite por IP las ahogaría juntas). */
+    const crudo = req.url ?? "/";
+    if (
+      crudo === PREFIJO_V1 ||
+      crudo.startsWith(`${PREFIJO_V1}/`) ||
+      crudo.startsWith(`${PREFIJO_V1}?`)
+    ) {
+      if (req.method !== "GET" && req.method !== "POST") {
+        enviar({
+          status: 405,
+          cuerpo: {
+            error: {
+              codigo: "metodo",
+              mensaje: "Sólo GET (y POST en /flete/autorizar)",
+              ref: randomUUID().slice(0, 8),
+            },
+          },
+          aviso: null,
+        });
+        return;
+      }
+      try {
+        const cuerpoPost = req.method === "POST" ? await leerCuerpo(req) : undefined;
+        const r = await api.manejar(req, cuerpoPost);
+        for (const [k, v] of Object.entries(r.encabezados)) res.setHeader(k, v);
+        if (r.status === 304) {
+          res.writeHead(304).end();
+          return;
+        }
+        enviar({ status: r.status, cuerpo: r.cuerpo, aviso: null }, r.encabezados["Cache-Control"]);
+      } catch (e) {
+        const ref = randomUUID().slice(0, 8);
+        console.error(
+          `[bridge] api v1 ref=${ref}: ${sanearMensaje(e instanceof Error ? e.message : String(e), cfg.sql)}`,
+        );
+        enviar({
+          status: 500,
+          cuerpo: { error: { codigo: "interno", mensaje: "Error interno del bridge", ref } },
+          aviso: null,
+        });
+      }
+      return;
+    }
+
     const ip = req.socket.remoteAddress ?? "?";
     if (!limite.permitir(ip)) {
       res.setHeader("Retry-After", "60");
@@ -86,9 +166,43 @@ export function crearServidor(
       });
       return;
     }
+    /* Los /erp/* viejos también exigen llave (cualquier llave válida; el flete,
+     * además, `flete:autorizar`). Mismo 401 genérico que la v1. */
+    let llave: RegistroDeLlave | null = null;
+    if (!op.legadoSinLlave) {
+      llave = verificar(extraerLlave(req.headers));
+      if (!llave) {
+        enviar({
+          status: 401,
+          cuerpo: {
+            error: {
+              codigo: "no_autorizado",
+              mensaje: "Llave ausente, inválida o vencida",
+              ref: randomUUID().slice(0, 8),
+            },
+          },
+          aviso: null,
+        });
+        return;
+      }
+    }
     /* Única excepción al «solo GET»: la contraseña no viaja en la URL (queda
      * en logs e historial). No escribe en el ERP: sólo lee y compara. */
     if (req.method === "POST" && (req.url ?? "").replace(/\/+$/, "") === "/erp/autorizar-flete") {
+      if (llave && !llave.scopes.includes("flete:autorizar")) {
+        enviar({
+          status: 403,
+          cuerpo: {
+            error: {
+              codigo: "sin_permiso",
+              mensaje: "La llave no tiene el permiso flete:autorizar",
+              ref: randomUUID().slice(0, 8),
+            },
+          },
+          aviso: null,
+        });
+        return;
+      }
       let cuerpo = "";
       req.on("data", (c: Buffer) => {
         if (cuerpo.length < 512) cuerpo += c.toString("utf8");
@@ -199,11 +313,20 @@ async function main() {
     simulado: cfg.simulado,
     dirSnapshot: cfg.dirSnapshot,
   });
-  crearServidor(servicio, cfg).listen(cfg.puerto, cfg.host, () => {
-    console.log(
-      `[bridge] escuchando en http://${cfg.host}:${cfg.puerto} · ${cfg.simulado ? "MODO SIMULADO (datos de ejemplo)" : "ERP en vivo, solo lectura"}`,
-    );
-  });
+  const legadoSinLlave = ["1", "true", "si", "sí"].includes(
+    (process.env["ERP_BRIDGE_LEGADO_SIN_LLAVE"] ?? "").trim().toLowerCase(),
+  );
+  if (legadoSinLlave)
+    console.warn("[bridge] AVISO: /erp/* sin llave (ERP_BRIDGE_LEGADO_SIN_LLAVE=1, temporal)");
+  crearServidor(servicio, cfg, undefined, { simulado: cfg.simulado, legadoSinLlave }).listen(
+    cfg.puerto,
+    cfg.host,
+    () => {
+      console.log(
+        `[bridge] escuchando en http://${cfg.host}:${cfg.puerto} · ${cfg.simulado ? "MODO SIMULADO (datos de ejemplo)" : "ERP en vivo, solo lectura"}`,
+      );
+    },
+  );
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

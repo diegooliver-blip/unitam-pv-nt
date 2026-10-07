@@ -268,11 +268,35 @@ const servicio = crearServicio({
   simulado: true,
   dirSnapshot: mkdtempSync(join(tmpdir(), "bridge-")),
 });
-const servidor = crearServidor(servicio, { origenes: ["http://localhost:8080"], sql: null });
+/* Desde la API v1 los /erp/* exigen llave: una llave de prueba inyectada. */
+const LLAVE_PRUEBA = "Bearer llave-de-prueba";
+const servidor = crearServidor(
+  servicio,
+  { origenes: ["http://localhost:8080"], sql: null },
+  undefined,
+  {
+    bitacora: null,
+    verificar: (c) =>
+      c === LLAVE_PRUEBA
+        ? {
+            id: "prueba",
+            nombre: "prueba",
+            scopes: ["salud:leer"],
+            sucursales: [],
+            creada: "2026-10-07T00:00:00Z",
+            expira: "2099-01-01T00:00:00Z",
+            revocada: false,
+            rpm: 1000,
+          }
+        : null,
+  },
+);
 await new Promise<void>((r) => servidor.listen(0, "127.0.0.1", r));
 const base = `http://127.0.0.1:${(servidor.address() as AddressInfo).port}`;
 async function get(ruta: string) {
-  const r = await fetch(base + ruta, { headers: { Origin: "http://localhost:8080" } });
+  const r = await fetch(base + ruta, {
+    headers: { Origin: "http://localhost:8080", Authorization: LLAVE_PRUEBA },
+  });
   return {
     status: r.status,
     cors: r.headers.get("access-control-allow-origin"),
@@ -506,7 +530,13 @@ try {
   const crudo = await new Promise<{ enc: string | undefined; cuerpo: Buffer }>((ok, mal) => {
     const rq = pedirHttp(
       `${base}/erp/posiciones?vista=vista_frente_camisa&clase=PT_CAMISA&idTipoPrenda=13`,
-      { headers: { "accept-encoding": "gzip", origin: "http://localhost:8080" } },
+      {
+        headers: {
+          "accept-encoding": "gzip",
+          origin: "http://localhost:8080",
+          authorization: LLAVE_PRUEBA,
+        },
+      },
       (rs) => {
         const partes: Buffer[] = [];
         rs.on("data", (d: Buffer) => partes.push(d)).on("end", () =>
@@ -568,7 +598,12 @@ try {
     nf.status === 404 && !JSON.stringify(nf.json).includes("script"),
   );
 
-  const post = await fetch(`${base}/erp/productos`, { method: "POST" });
+  const sinLlave = await fetch(`${base}/erp/health`);
+  comprobar("/erp/* sin llave → 401 (API v1)", sinLlave.status === 401);
+  const post = await fetch(`${base}/erp/productos`, {
+    method: "POST",
+    headers: { Authorization: LLAVE_PRUEBA },
+  });
   comprobar("POST se rechaza (405): el bridge no escribe", post.status === 405);
 } finally {
   await new Promise((r) => servidor.close(r));

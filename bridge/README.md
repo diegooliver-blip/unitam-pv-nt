@@ -33,7 +33,52 @@ Sin VPN, para probar: `ERP_BRIDGE_SIMULADO=1 npm run erp:bridge` (datos de ejemp
 | `ERP_BRIDGE_SIMULADO`                                                                   | `1` = fixtures, sin SQL                                                     | apagado                 |
 | `ERP_BRIDGE_SNAPSHOT_DIR`                                                               | Dónde guardar la última respuesta buena                                     | `bridge/.snapshot/`     |
 
-## Endpoints (solo GET)
+## API v1 (`/api/v1`, con llave)
+
+Contrato: `docs/erp/api-v1-contrato.md`. Router: `bridge/api-v1.ts`; tipos `Peticion`/`Ruta` y
+registro de rutas: `bridge/rutas.ts` (cada `bridge/consultas-*.ts` exporta `rutas: Ruta[]`).
+
+- **Llave obligatoria**: `Authorization: Bearer unt_…` o `X-Api-Key: unt_…` (`bridge/llaves.ts`).
+  Sin llave, mala, revocada o vencida → 401 con el mismo cuerpo genérico.
+- **Scope por ruta** (403 `sin_permiso`) y **sucursal de la llave**: `sucursales[0]`, o
+  `?sucursal=` sólo si la llave la incluye (403 `sucursal_ajena`). En el POST de flete la
+  sucursal del cuerpo pasa por la misma regla.
+- **Límite por llave** (`rpm` del registro, ventana de 60 s) → 429 + `Retry-After: 60`. La v1
+  no usa el límite por IP: detrás del túnel todo llega de 127.0.0.1.
+- Parámetros de ruta: 1–64 caracteres, sin `/ \ < >` ni de control → 400 `validacion`.
+- **Caché por ruta** (`ttlMs`; clave = plantilla + params + query + sucursal) y **ETag débil**
+  (`W/"sha1(datos)"`; `If-None-Match` igual → 304). `Cache-Control: no-store` en clientes;
+  el resto `private, max-age=ttl`.
+- Respuesta `{ datos, origen, al }`; páginas `{ datos, total, mas, origen, al }`; errores
+  `{ error: { codigo, mensaje, ref } }` (400/401/403/404/429/503 ERP caído/500). Un manejador
+  lanza `ErrorDeApi(status, codigo, mensaje)` para un error del contrato.
+- **Bitácora JSONL** (`ERP_BRIDGE_BITACORA`; por omisión `bitacora-api.jsonl` junto al almacén
+  de llaves): `{ al, keyId, plantilla, status, filas, ms }` (+ `ref` en errores). Nunca query,
+  clave de cliente, sucursal pedida, IP ni secreto.
+- Alias autenticados de lo existente (manejadores de `servicio.ts`): `GET /salud`
+  (salud:leer) · `/posiciones`, `/posiciones/agregadas`, `/posiciones/tamano-logo`, `/vistas`
+  (posiciones:leer) · `/tipos-prenda`, `/tipos-prenda/:sku` (catalogo:leer) · `/logotipos`
+  (logotipos:leer) · `/clientes/:clave/pedidos`, `/pedidos/:serie/:folio` (clientes:historial)
+  · `POST /flete/autorizar` (flete:autorizar).
+
+**Los `/erp/*` viejos también exigen llave** (cualquier llave válida; el flete además
+`flete:autorizar`). Interruptor temporal de migración: `ERP_BRIDGE_LEGADO_SIN_LLAVE=1` los
+deja abiertos (apagado por omisión; el bridge lo avisa al arrancar). CORS:
+`Allow-Headers: Content-Type, Authorization, X-Api-Key`.
+
+**Túnel**: la tablet nunca habla con el bridge. `src/server/erp/*` (Vercel; `ERP_API_URL` y
+`ERP_API_KEY` sólo en el servidor) → Cloudflare Tunnel saliente desde la PC de UNITAM →
+`http://127.0.0.1:8787/api/v1`. El bridge sigue escuchando sólo en 127.0.0.1.
+
+Prueba: `npx tsx evals/datos/reglas-bridge-v1.ts` (simulado, llaves en almacén temporal).
+
+| Variable | Para qué | Default |
+| --- | --- | --- |
+| `ERP_BRIDGE_LLAVES` · `ERP_BRIDGE_PEPPER` · `ERP_BRIDGE_ENTORNO` | Almacén de llaves, pepper del HMAC, entorno del prefijo (ver `llaves.ts`) | `%ProgramData%\unitam-bridge\llaves.json` · — · `prod` |
+| `ERP_BRIDGE_BITACORA` | Bitácora JSONL de la v1 | junto al almacén |
+| `ERP_BRIDGE_LEGADO_SIN_LLAVE` | `1` = `/erp/*` sin llave (temporal) | apagado |
+
+## Endpoints viejos `/erp/*` (GET, salvo `POST /erp/autorizar-flete`; con llave)
 
 `/erp/health` · `/erp/clientes?q=` (o `?clave=`) · `/erp/sucursales` · `/erp/productos` ·
 `/erp/articulo/:sku` · `/erp/reglas/mangas?sku=`. Del bordado (v42, `mapa-erp.md` R10):
@@ -56,10 +101,11 @@ el último snapshot con el encabezado `X-Erp-Aviso`; sin snapshot, 503 «ERP no 
 
 ## Qué NO hace
 
-- **No escribe.** Solo ejecuta los 9 SP de la lista blanca (`bridge/sql.ts`) y
-  `SELECT @@VERSION`. Antes de ejecutar un SP por primera vez lee su definición real y lo
+- **No escribe.** Ejecuta sólo los SP de la lista blanca `SP_PERMITIDOS` (`bridge/sql.ts`),
+  `SELECT @@VERSION` y, en la v1, SELECT parametrizados con `TOP` (`bridge/consultar-catalogo.ts`). Antes de ejecutar un SP por primera vez lee su definición real y lo
   rechaza si escribe fuera de tablas temporales (`bridge/guarda.ts`), incluidos los SP que
-  llame. Cualquier método que no sea GET responde 405.
+  llame. Métodos: GET, más `POST /erp/autorizar-flete` y `POST /api/v1/flete/autorizar`
+  (sólo comparan la contraseña, no escriben); cualquier otro responde 405.
 - No guarda credenciales ni las imprime: los errores se sanean antes del log.
 - No devuelve `PassOrig` (la contraseña en claro de `spu_pvCatSucursal_Lkp`). Al leerla se
   registra en memoria (`registrarSecreto`) y `sanearMensaje` la tacha de todo error.
@@ -101,7 +147,7 @@ Todo sale por `respuesta(esquema)` → Zod; lo que no cumple, 502 con el campo.
 - **Circuito**: 3 fallos de red seguidos lo abren 30 s; mientras, nadie le pega al SQL y
   se sirve el snapshot (o 503) al instante, con `X-Erp-Aviso`. Luego deja pasar una prueba.
 - **gzip** si el cliente manda `Accept-Encoding: gzip` (respuestas ≥ 1 KB).
-- **Seguridad**: solo GET; preflight de un origen fuera de `ERP_BRIDGE_ORIGENES` → 403;
+- **Seguridad**: llave en todo (ver «API v1»); solo GET salvo el flete; preflight de un origen fuera de `ERP_BRIDGE_ORIGENES` → 403;
   429 si una IP pasa de 240 GET/min; el 404 no repite la ruta; los logs registran
   `/erp/cliente/:clave` y `/erp/articulo/:sku`, nunca la clave ni la búsqueda.
 
