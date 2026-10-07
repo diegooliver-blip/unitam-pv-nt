@@ -265,3 +265,19 @@ Formato: fecha · qué quedó definido · dónde vive (commit de referencia).
   escoger** (como el NT, `ManualMedidasEditor.cs:2851-2861`) y lleva la nota «sin medida
   del ERP en talla X». Fuente `erp-posiciones-por-prenda.json`; lógica
   `src/lib/erp/posiciones-por-prenda.ts`; eval `reglas-espalda-por-prenda.ts`.
+- 2026-10-07 · **Todo hilo de la carta muestra un color** (orden de Diego: «necesito que sí
+  muestren un color esos 185; con base en su descripción asígnales un color, nada más deja un
+  aviso de que algunos colores pueden variar un poco [...] ya lo verá después en el NT cuando
+  se haga la confirmación»). Los 185 hilos pedibles sin RGB en `pvcatcolor` llevan un RGB
+  ESTIMADO (Pantone impreso o nombre) marcado `colorEstimado` en `colores-hilo.json`, generado
+  por `datos-reales/negocio/estimar-color-hilo.mjs`; la pantalla dice `AVISO_COLOR_ESTIMADO`
+  («Algunos colores pueden variar un poco: se confirman en el NT.»). Un RGB real del ERP nunca
+  se pisa y un estimado no entra al emparejamiento automático.
+- 2026-10-07 · **Sección «Hilos» propia** (orden de Diego). Después de elegir la imagen que
+  viaja al NT, «Continuar» abre la sección de hilos (en /logotipo y en el paso 3): imagen con
+  gotero (lupa con el color, la zona y el hilo; tocar asigna el hilo activo), «Hilos
+  identificados» proyectados por el sistema (miniatura, código, nombre, n/12), quitar,
+  agregar y asignar con buscador del catálogo con miniaturas, reglas del ERP en vivo
+  (`src/lib/erp/reglas-hilos.ts`: tope 12, sin repetir, mínimo 1 salvo tipos 8 y 3, NON
+  WOVEN, DRY). Los hilos ya no se extraen ni se editan en ninguna otra pantalla; la ficha y
+  el resumen sólo muestran la paleta final. El alta al NT sale del mismo mapa de hilos.

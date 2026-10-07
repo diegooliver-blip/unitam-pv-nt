@@ -34,6 +34,9 @@ type FilaDelArchivo = {
   valorColorOrigen?: string;
   /** El motivo si el rgb del ERP contradice su propio nombre. */
   rgbSospechoso?: string | null;
+  /** `true` = RGB ESTIMADO (orden de Diego 2026-10-07), no del ERP. */
+  colorEstimado?: boolean;
+  colorEstimadoDe?: "pantone" | "nombre";
   /** cve_color es la clave INTERNA del ERP, no la IRIS. */
   erp?: { cveColor: string; nombre: string; activo: boolean };
   disponible: boolean;
@@ -114,6 +117,10 @@ export type HiloDelCatalogo = Hilo & {
   posicionCarta: string | null;
   /** El motivo si el rgb del ERP contradice su nombre; no entra al automático. */
   rgbSospechoso: string | null;
+  /** `true` cuando el rgb es ESTIMADO (por Pantone o por nombre, orden de Diego
+   *  2026-10-07): se muestra con AVISO_COLOR_ESTIMADO y se confirma en el NT.
+   *  No entra al emparejamiento automático. */
+  colorEstimado: boolean;
   /** Nombre en español y clave interna del ERP, cuando el hilo está en pvcatcolor. */
   erp: { cveColor: string; nombre: string; activo: boolean } | null;
 };
@@ -132,8 +139,9 @@ export const CATALOGO_PARA_BUSCAR: readonly HiloDelCatalogo[] = FILAS.filter((f)
   clave: f.clave,
   nombre: f.nombre === "?" ? `(nombre ilegible en la carta) ${f.clave}` : f.nombre,
   /* `rgb` sale de pvcatcolor del ERP cruzado por clave IRIS. Si el ERP no
-   * tiene ese hilo va vacío a propósito: inventarlo es justo lo que este
-   * archivo evita. */
+   * tiene ese hilo, desde el 2026-10-07 (orden de Diego) lleva un rgb
+   * ESTIMADO por su Pantone o su nombre, marcado `colorEstimado`: sirve para
+   * verlo, no para emparejar, y se confirma en el NT. */
   rgb: f.valorColor ?? "",
   alias: [...aliasDe(f.nombre), ...(f.erp ? [f.erp.nombre.toLowerCase()] : [])],
   pantone: f.pantone,
@@ -141,6 +149,7 @@ export const CATALOGO_PARA_BUSCAR: readonly HiloDelCatalogo[] = FILAS.filter((f)
   dudoso: f.revisionHumana === "obligatoria_ilegible",
   posicionCarta: f.posicionCarta ?? null,
   rgbSospechoso: f.rgbSospechoso ?? null,
+  colorEstimado: f.colorEstimado === true,
   erp: f.erp ?? null,
 }));
 
@@ -155,8 +164,14 @@ export const HILOS_DISPONIBLES: readonly HiloDelCatalogo[] = CATALOGO_PARA_BUSCA
  *  SOSPECHOSO (criterio en colores-hilo.json): el ERP se equivoca mucho, y un
  *  color que contradice su nombre propondría el hilo equivocado. */
 export const CATALOGO_PARA_EMPAREJAR: readonly Hilo[] = CATALOGO_PARA_BUSCAR.filter(
-  (h) => h.rgb !== "" && h.disponible && !h.rgbSospechoso && h.erp?.activo !== false,
+  (h) =>
+    h.rgb !== "" && !h.colorEstimado && h.disponible && !h.rgbSospechoso && h.erp?.activo !== false,
 ).map((h) => ({ clave: h.clave, nombre: h.nombre, rgb: h.rgb }));
+
+/** Lo que la pantalla dice junto a un hilo de color ESTIMADO (orden de Diego
+ *  2026-10-07). */
+export const AVISO_COLOR_ESTIMADO = "Algunos colores pueden variar un poco: se confirman en el NT.";
+export const CUANTOS_COLOR_ESTIMADO = CATALOGO_PARA_BUSCAR.filter((h) => h.colorEstimado).length;
 
 /** `true` cuando el automático puede correr sobre el catálogo real. */
 export const SE_PUEDE_EMPAREJAR = CATALOGO_PARA_EMPAREJAR.length > 0;

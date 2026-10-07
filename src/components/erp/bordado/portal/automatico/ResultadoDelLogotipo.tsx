@@ -516,30 +516,7 @@ export function ResultadoDelLogotipo(p: PropsResultadoDelLogotipo) {
               )}
             </div>
           </div>
-          <div className="br-grupo">
-            <h3 className="br-h3">Hilos</h3>
-            <div className="br-chips">
-              {p.hilos?.length ? (
-                p.hilos.map((h) => (
-                  <span key={`${h.clave}-${h.hex}`} className="br-chip" title={h.nombre}>
-                    {/* El carrete: el color del hilo es dato de producto y se pinta tal cual. */}
-                    <span className="lt-carrete" aria-hidden="true">
-                      <span className="br-muestra lt-carrete__hilo" style={{ background: h.hex }} />
-                    </span>
-                    <span className="br-clave">{h.clave}</span>
-                    <span className="br-nombre">{h.nombre}</span>
-                  </span>
-                ))
-              ) : (
-                <span className="br-chip br-chip-pendiente">Hilos sin asignar</span>
-              )}
-              {p.avisoHilos && (
-                <span className="br-chip br-chip-prueba" data-testid="aviso-hilos">
-                  {p.avisoHilos}
-                </span>
-              )}
-            </div>
-          </div>
+          {/* Los hilos ya no se enseñan aquí: tienen su sección propia (SeccionDeHilos, Diego 2026-10-07). */}
         </div>
       </div>
 

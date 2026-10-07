@@ -121,6 +121,8 @@ test("el camino corto es un toque y el fondo se decide por omisión", async ({ p
    * seguir con el pedido. */
   await expect(page.getByTestId("estado-logo-detalle")).toContainText(/fondo quitado/i);
   await page.getByTestId("resultado-seguir").click();
+  // «Continuar» abre la sección de hilos (Diego, 2026-10-07); su «Continuar» sigue.
+  await page.getByTestId("hilos-continuar").click();
   /* Sub-pasos (af102ae): seguir deja el logotipo a la vista; el renglón
    * contestado (`estado-logo`) aparece al pasar al tamaño con «Siguiente». */
   await expect(page.getByTestId("estado-logo-detalle")).toContainText(/fondo quitado/i);

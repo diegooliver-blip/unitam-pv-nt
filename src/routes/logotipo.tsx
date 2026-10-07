@@ -27,7 +27,7 @@ import {
 } from "@/lib/relay-logo";
 import { EstudioLogo } from "@/components/erp/EstudioLogo";
 import { EnvioAlSistema } from "@/components/erp/EnvioAlSistema";
-import { MapaDeHilos } from "@/components/erp/MapaDeHilos";
+import { SeccionDeHilos } from "@/components/erp/bordado/portal/hilos/SeccionDeHilos";
 import { CorteEnElAro } from "@/components/erp/CorteEnElAro";
 import { BordadoEnLaPrenda } from "@/components/erp/BordadoEnLaPrenda";
 import type { EncuadreConfirmado } from "@/lib/corte-en-el-aro";
@@ -142,6 +142,9 @@ function Logotipo() {
   /* La mesa de trabajo (tamaño, bastidor, color, registro) es el sub-paso
    * que sigue a «¿Así está bien?». Sólo decide qué se ve. */
   const [enMesa, setEnMesa] = useState(false);
+  /* LA SECCIÓN DE HILOS (pedido de Diego): entre el resultado y la mesa. Es
+   * el ÚNICO lugar donde se leen y se eligen los hilos; la mesa ya no los trae. */
+  const [enHilos, setEnHilos] = useState(false);
   /** Con cuál de las dos imágenes del resultado se sigue: la que viaja al NT. */
   const [imagenAlNt, setImagenAlNt] = useState<ImagenParaElNT>("dejamos");
   /* LA RECONSTRUCCIÓN POR IA, sólo tras «volver a tomar». `reconstruyendo`:
@@ -288,6 +291,7 @@ function Logotipo() {
      * limpio (sin medida ni hilos). */
     setVuelta((v) => v + 1);
     setEnMesa(false);
+    setEnHilos(false);
     setImagenAlNt("dejamos");
     setSrc(dataUrl);
     setNombre(n);
@@ -390,15 +394,25 @@ function Logotipo() {
    * subir bajo el pliegue. Ahora cada estado es UNA pregunta del alto de la
    * ventana y el scroll, si hace falta, vive sólo en `armazon__momento`.
    * La secuencia no toca el pipeline: sale del mismo estado de siempre. */
+  /** «Continuar» desde el resultado o la corrección: abre los hilos si hay un
+   *  arte limpio de dónde leerlos; si no lo hay (no se pudo recortar), no hay
+   *  hilos que elegir y se sigue a la mesa como antes. */
+  function seguirALosHilos(limpio: string | null) {
+    if (limpio) setEnHilos(true);
+    else setEnMesa(true);
+  }
+  const srcLimpio = resultado?.lista?.png ?? null;
   const etapa: EtapaDeLaPantalla = !src
     ? "entrada"
     : enMesa
       ? "mesa"
-      : corregir
-        ? "corregir"
-        : verResultado && resultadoAuto
-          ? "resultado"
-          : "estacion";
+      : enHilos && srcLimpio
+        ? "hilos"
+        : corregir
+          ? "corregir"
+          : verResultado && resultadoAuto
+            ? "resultado"
+            : "estacion";
   const direccion = useDireccion(ORDEN_DE_ETAPAS[etapa]);
 
   return (
@@ -509,7 +523,7 @@ function Logotipo() {
                   onCorregir={() => setCorregir(true)}
                   onOtraFoto={() => archivo.current?.click()}
                   onQuitar={quitarArte}
-                  onSeguir={() => setEnMesa(true)}
+                  onSeguir={() => seguirALosHilos(srcLimpio)}
                 />
                 {/* «Necesitamos otra foto» no trae «Corregir algo»: aquí, que
                  * es la mesa de quien atiende, el compilador manual sigue
@@ -539,7 +553,7 @@ function Logotipo() {
                       setListo(true);
                       /* Otro resultado, otro corte por confirmar. */
                       setCorte(null);
-                      setEnMesa(true);
+                      seguirALosHilos(r.lista?.png ?? null);
                     }}
                     onAjustarAMano={() => setEstudio(true)}
                     /* «¿Dónde va?» se pregunta UNA vez, en «De qué tamaño
@@ -552,7 +566,7 @@ function Logotipo() {
                     <button
                       type="button"
                       className="tela-boton-hilo"
-                      onClick={() => setEnMesa(true)}
+                      onClick={() => seguirALosHilos(srcLimpio)}
                     >
                       Seguir al tamaño y el color
                     </button>
@@ -566,6 +580,20 @@ function Logotipo() {
                     Volver al resultado
                   </button>
                 </div>
+              </div>
+            ) : etapa === "hilos" && srcLimpio ? (
+              <div className="lt-paso lt-paso--ancho">
+                <SeccionDeHilos
+                  key={srcLimpio}
+                  srcVista={arteAlNt ?? srcLimpio}
+                  srcLimpio={srcLimpio}
+                  inicial={mapa ?? mapaAuto}
+                  /* En /logotipo no hay prenda: sin tipo de logotipo ni tela. */
+                  contexto={{ tipoLogotipo: null, descripcionTela: null }}
+                  onMapa={setMapa}
+                  onContinuar={() => setEnMesa(true)}
+                  onVolver={() => setEnHilos(false)}
+                />
               </div>
             ) : null}
           </Escena>
@@ -662,19 +690,6 @@ function Logotipo() {
               </Seccion>
             )}
 
-            {/* LOS COLORES SALEN DEL ARTE RECORTADO, NO DEL ORIGINAL. */}
-            <Seccion titulo="De qué color va">
-              <MapaDeHilos
-                key={src ?? ""}
-                src={src}
-                srcAjustado={resultado?.lista?.png ?? null}
-                /* La vista con puntada la calcula el pipeline al ajustar; los
-                 * colores se siguen leyendo del arte limpio. */
-                srcBordado={resultado?.bordado?.png ?? null}
-                onMapa={setMapa}
-              />
-            </Seccion>
-
             <Seccion titulo="Lo que queda registrado">
               {listo && resultado && (
                 <div className="mb-4">
@@ -683,6 +698,8 @@ function Logotipo() {
                     svg={preparado?.svgUrl ?? null}
                     fidelidad={preparado?.fidelidad ?? null}
                     arte={arteAlNt}
+                    /* El alta sale del mapa de la sección de hilos. */
+                    mapaHilos={mapa ?? mapaAuto}
                     r={
                       corte
                         ? { ...resultado, anchoCm: corte.anchoCm, altoCm: corte.altoCm }
@@ -693,7 +710,7 @@ function Logotipo() {
               )}
               <FichaDelLogotipo
                 codigo={resultado?.descripcion ?? null}
-                mapa={mapa}
+                mapa={mapa ?? mapaAuto}
                 ajuste={ajuste}
                 reconstruccion={procedencia}
               />
@@ -701,7 +718,16 @@ function Logotipo() {
           </div>
 
           <div className="lt-botones">
-            <button type="button" className="lt-secundario" onClick={() => setEnMesa(false)}>
+            {/* «Volver al logotipo» dice a dónde va: al resultado, no a los
+             * hilos (esos se reabren con «Continuar»). */}
+            <button
+              type="button"
+              className="lt-secundario"
+              onClick={() => {
+                setEnMesa(false);
+                setEnHilos(false);
+              }}
+            >
               <ArrowLeft className="size-4" aria-hidden />
               Volver al logotipo
             </button>
@@ -727,13 +753,14 @@ function Logotipo() {
   );
 }
 
-type EtapaDeLaPantalla = "entrada" | "estacion" | "resultado" | "corregir" | "mesa";
+type EtapaDeLaPantalla = "entrada" | "estacion" | "resultado" | "corregir" | "hilos" | "mesa";
 const ORDEN_DE_ETAPAS: Record<EtapaDeLaPantalla, number> = {
   entrada: 0,
   estacion: 1,
   resultado: 2,
   corregir: 3,
-  mesa: 4,
+  hilos: 4,
+  mesa: 5,
 };
 
 /** Una sección de la mesa de trabajo. Sin número: el orden lo dice la

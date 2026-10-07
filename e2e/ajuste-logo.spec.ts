@@ -40,6 +40,8 @@ async function conLogotipoMedido(page: Page) {
   await page.getByRole("button", { name: "AJUSTAR LOGOTIPO" }).click();
   await expect(page.getByText(/logotipo ajustado/i)).toBeVisible({ timeout: 15000 });
   await page.getByRole("button", { name: /usar logotipo/i }).click();
+  // Usar el corregido abre la sección de hilos (Diego, 2026-10-07); su «Continuar» sigue.
+  await page.getByTestId("hilos-continuar").click();
   await expect(page.getByTestId("ajuste-medidas")).toBeVisible();
 }
 

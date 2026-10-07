@@ -34,6 +34,7 @@ import {
   payloadDelAlta,
 } from "@/lib/alta-nt/puerto";
 import { SE_PUEDE_EMPAREJAR } from "@/lib/catalogo-hilos";
+import { agregarHilo, hilosParaElNt, quitarHilo } from "@/lib/hilos-mapa";
 import type { Fidelidad } from "@/lib/arte-vectorial";
 import { imagenDesdeElVector, type CodificarJpg } from "@/lib/alta-nt/imagen";
 import { ELECCION_INICIAL, type Eleccion } from "@/lib/calculo";
@@ -333,6 +334,77 @@ comprobar(
 /* 1243 está en la carta IRIS pero no en el volcado de pvcatcolor. */
 const sinCve = [{ ...hilos[0]!, clave: "1243" }];
 comprobar("un hilo sin cve_color se detecta", hilosSinCveColor(sinCve).join() === "1243");
+
+/* EL ALTA SALE DEL MAPA, no del compilador. /logotipo corre el compilador con
+ * `catalogoHilos: []`: sus `r.hilos` llegan vacíos o distintos de lo que la
+ * colaboradora asignó. Con mapa, mandan los hilos del mapa (`hilosParaElNt`):
+ * orden = NumeroHilo, ClaveHilo = cve_color (no la IRIS). */
+{
+  const mapa = agregarHilo(
+    {
+      confirmado: true,
+      catalogoDemo: false,
+      areas: [
+        { ...eleccion.mapaHilos!.areas[1]!, id: "area-1" }, // 1002 primero
+        { ...eleccion.mapaHilos!.areas[0]!, id: "area-2" }, // 1018
+        { ...eleccion.mapaHilos!.areas[1]!, id: "area-3" }, // 1002 repetido
+      ],
+    },
+    { clave: "1243", nombre: "Agregado", rgb: "" },
+  );
+  const sinHilosDelCompilador = { ...resultado, hilos: [] } as Resultado;
+  const conMapa = armarAltaDelLogotipo(
+    entradaDesdeResultado(sinHilosDelCompilador, { ...ctx, tecnica: "Bordado" }, mapa),
+  );
+  comprobar(
+    "con mapa, el alta de /logotipo lleva los hilos del mapa aunque el compilador no traiga ninguno",
+    conMapa.hilos.cuantos === 3 && conMapa.hilos.claves.join() === "1002,1018,1243",
+    conMapa.hilos.claves.join(),
+  );
+  const xml = esPendiente(conMapa.hilos.xml)
+    ? (conMapa.hilos.xml.candidato ?? "")
+    : conMapa.hilos.xml.valor;
+  comprobar(
+    "en el orden del mapa (NumeroHilo) y con cve_color, no IRIS",
+    xml.startsWith(
+      '<Hilos><Hilo ClaveHilo="24" NumeroHilo="1" /><Hilo ClaveHilo="17" NumeroHilo="2" />',
+    ),
+    xml,
+  );
+  comprobar(
+    "y el hilo sin cve_color (1243) deja el XML pendiente, no relleno",
+    esPendiente(conMapa.hilos.xml) && /1243/.test(conMapa.hilos.xml.motivo),
+  );
+  const soloDosDelMapa = quitarHilo(mapa, "1243");
+  const limpio = armarAltaDelLogotipo(
+    entradaDesdeResultado(sinHilosDelCompilador, { ...ctx, tecnica: "Bordado" }, soloDosDelMapa),
+  );
+  comprobar(
+    "quitado el agregado, sale el XML exacto del mapa",
+    !esPendiente(limpio.hilos.xml) &&
+      limpio.hilos.xml.valor ===
+        '<Hilos><Hilo ClaveHilo="24" NumeroHilo="1" /><Hilo ClaveHilo="17" NumeroHilo="2" /></Hilos>',
+  );
+  const nt = hilosParaElNt(mapa);
+  comprobar(
+    "las claves del alta son las de hilosParaElNt, en su num",
+    nt.map((h) => h.clave).join() === conMapa.hilos.claves.join() &&
+      nt.map((h) => h.num).join() === "1,2,3" &&
+      nt[0]!.cveColor === "24",
+  );
+  comprobar(
+    "sin mapa, sigue el comportamiento de antes (r.hilos)",
+    armarAltaDelLogotipo(
+      entradaDesdeResultado(resultado, { ...ctx, tecnica: "Bordado" }, null),
+    ).hilos.claves.join() === "1018,1002",
+  );
+  comprobar(
+    "el pedido (entradaDesdeEleccion) usa el mismo camino: mismas claves que hilosParaElNt",
+    armarAltaDelLogotipo(
+      entradaDesdeEleccion({ ...eleccion, mapaHilos: mapa }, { ...ctx, tipo: 1 }),
+    ).hilos.claves.join() === "1002,1018,1243",
+  );
+}
 
 const v0 = validarAlta(desdeLogotipo);
 comprobar(

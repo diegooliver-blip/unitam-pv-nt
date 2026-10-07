@@ -221,12 +221,20 @@ export const CENSO: readonly DatoDeNegocio[] = [
     bloquea: "9 RGB sospechosos fuera del emparejamiento automático (criterioRgbSospechoso)",
   },
   {
-    dato: "RGB y cve_color de los otros 188 hilos de la carta",
+    dato: "cve_color y RGB del ERP de los otros 188 hilos de la carta",
     donde: "datos-reales/negocio/colores-hilo.json",
     estado: "PENDIENTE",
     fuente: "",
     bloquea:
       "Pendiente #19 (parcial) — no están en pvcatcolor; no se emparejan solos y su alta al NT sale pendiente (sin cve_color)",
+  },
+  {
+    dato: "ESTIMADO: RGB de 188 hilos (185 pedibles) estimado por Pantone o nombre (orden de Diego 2026-10-07), se confirma en el NT",
+    donde: "datos-reales/negocio/colores-hilo.json (colorEstimado) · estimar-color-hilo.mjs",
+    estado: "DEMO",
+    fuente: "",
+    bloquea:
+      "Solo para ver el hilo: AVISO_COLOR_ESTIMADO en pantalla y fuera del emparejamiento automático; el color real lo confirma el NT",
   },
   {
     dato: "Catálogo de colores de hilo",

@@ -17,7 +17,9 @@
     "revisionHumana": "pendiente | obligatoria_ilegible",
     "valorColorOrigen": "de donde salio el rgb",
     "rgbSospechoso": "null, o el motivo por el que el rgb del ERP contradice su propio nombre (criterio en criterioRgbSospechoso). No se corrige: se marca y no entra al emparejamiento automatico",
-    "erp": "{ cveColor (clave interna del ERP, la que guarda pvcatlogohil), nombre en espanol de pvcatcolor.color, activo }"
+    "erp": "{ cveColor (clave interna del ERP, la que guarda pvcatlogohil), nombre en espanol de pvcatcolor.color, activo }",
+    "colorEstimado": "true = RGB ESTIMADO (orden de Diego 2026-10-07), no del ERP. Se muestra con aviso y se confirma en el NT; no entra al emparejamiento automatico",
+    "colorEstimadoDe": "pantone (sRGB aproximado del Pantone impreso) | nombre (diccionario de colores base + modificadores)"
   },
   "porQueNoSeDerivaElColor": "Convertir Pantone a RGB de memoria seria inventar el dato: la tabla oficial es propietaria, y ademas el color de un hilo de poliester no es el de una tinta impresa. Sin RGB el emparejamiento AUTOMATICO no puede correr sobre este catalogo; la busqueda y la asignacion MANUAL si, y con las 301 claves reales. Ver pendiente #19.",
   "comoSeCompleta": [
@@ -32,7 +34,8 @@
     "marcadosNoDisponibles": 4,
     "requierenRevisionIlegible": 4,
     "conValorColorCargado": 113,
-    "conValorColorSospechoso": 9
+    "conValorColorSospechoso": 9,
+    "conValorColorEstimado": 188
   },
   "incidencias": [
     {
@@ -98,20 +101,28 @@
       "clave": "1243",
       "nombre": "SOFT PINK",
       "pantone": "698 C",
-      "valorColor": null,
+      "valorColor": "rgb(247,206,215)",
       "origenColor": "pantone_impreso",
       "disponible": true,
-      "revisionHumana": "pendiente"
+      "revisionHumana": "pendiente",
+      "valorColorOrigen": "ESTIMADO 2026-10-07 (orden de Diego)",
+      "colorEstimado": true,
+      "colorEstimadoDe": "pantone",
+      "colorEstimadoMotivo": "Pantone 698 C impreso en la carta (sRGB aproximado)"
     },
     {
       "posicionCarta": "1B",
       "clave": "1244",
       "nombre": "LIGHT PINK",
       "pantone": "706 C",
-      "valorColor": null,
+      "valorColor": "rgb(252,201,211)",
       "origenColor": "pantone_impreso",
       "disponible": true,
-      "revisionHumana": "pendiente"
+      "revisionHumana": "pendiente",
+      "valorColorOrigen": "ESTIMADO 2026-10-07 (orden de Diego)",
+      "colorEstimado": true,
+      "colorEstimadoDe": "pantone",
+      "colorEstimadoMotivo": "Pantone 706 C impreso en la carta (sRGB aproximado)"
     },
     {
       "posicionCarta": "1C",
@@ -135,10 +146,14 @@
       "clave": "1290",
       "nombre": "OFF PINK",
       "pantone": "1895 C",
-      "valorColor": null,
+      "valorColor": "rgb(245,182,205)",
       "origenColor": "pantone_impreso",
       "disponible": true,
-      "revisionHumana": "pendiente"
+      "revisionHumana": "pendiente",
+      "valorColorOrigen": "ESTIMADO 2026-10-07 (orden de Diego)",
+      "colorEstimado": true,
+      "colorEstimadoDe": "pantone",
+      "colorEstimadoMotivo": "Pantone 1895 C impreso en la carta (sRGB aproximado)"
     },
     {
       "posicionCarta": "1E",
@@ -162,10 +177,14 @@
       "clave": "1372",
       "nombre": "PINK",
       "pantone": "1905",
-      "valorColor": null,
+      "valorColor": "rgb(245,155,187)",
       "origenColor": "pantone_impreso",
       "disponible": true,
-      "revisionHumana": "pendiente"
+      "revisionHumana": "pendiente",
+      "valorColorOrigen": "ESTIMADO 2026-10-07 (orden de Diego)",
+      "colorEstimado": true,
+      "colorEstimadoDe": "pantone",
+      "colorEstimadoMotivo": "Pantone 1905 impreso en la carta (sRGB aproximado)"
     },
     {
       "posicionCarta": "1G",
@@ -189,40 +208,56 @@
       "clave": "1004",
       "nombre": "MEDIUM ROSE",
       "pantone": "189 C",
-      "valorColor": null,
+      "valorColor": "rgb(248,163,188)",
       "origenColor": "pantone_impreso",
       "disponible": true,
-      "revisionHumana": "pendiente"
+      "revisionHumana": "pendiente",
+      "valorColorOrigen": "ESTIMADO 2026-10-07 (orden de Diego)",
+      "colorEstimado": true,
+      "colorEstimadoDe": "pantone",
+      "colorEstimadoMotivo": "Pantone 189 C impreso en la carta (sRGB aproximado)"
     },
     {
       "posicionCarta": "1I",
       "clave": "1348",
       "nombre": "CHERUB ROSE",
       "pantone": "177 C",
-      "valorColor": null,
+      "valorColor": "rgb(255,128,139)",
       "origenColor": "pantone_impreso",
       "disponible": true,
-      "revisionHumana": "pendiente"
+      "revisionHumana": "pendiente",
+      "valorColorOrigen": "ESTIMADO 2026-10-07 (orden de Diego)",
+      "colorEstimado": true,
+      "colorEstimadoDe": "pantone",
+      "colorEstimadoMotivo": "Pantone 177 C impreso en la carta (sRGB aproximado)"
     },
     {
       "posicionCarta": "1J",
       "clave": "1005",
       "nombre": "SOFT TAN",
       "pantone": "729 C",
-      "valorColor": null,
+      "valorColor": "rgb(201,154,115)",
       "origenColor": "pantone_impreso",
       "disponible": true,
-      "revisionHumana": "pendiente"
+      "revisionHumana": "pendiente",
+      "valorColorOrigen": "ESTIMADO 2026-10-07 (orden de Diego)",
+      "colorEstimado": true,
+      "colorEstimadoDe": "pantone",
+      "colorEstimadoMotivo": "Pantone 729 C impreso en la carta (sRGB aproximado)"
     },
     {
       "posicionCarta": "1K",
       "clave": "1007",
       "nombre": "LT. WICKER",
       "pantone": "722 C",
-      "valorColor": null,
+      "valorColor": "rgb(222,148,96)",
       "origenColor": "pantone_impreso",
       "disponible": true,
-      "revisionHumana": "pendiente"
+      "revisionHumana": "pendiente",
+      "valorColorOrigen": "ESTIMADO 2026-10-07 (orden de Diego)",
+      "colorEstimado": true,
+      "colorEstimadoDe": "pantone",
+      "colorEstimadoMotivo": "Pantone 722 C impreso en la carta (sRGB aproximado)"
     },
     {
       "posicionCarta": "1L",
@@ -246,10 +281,14 @@
       "clave": "1256",
       "nombre": "TAWNY PORT",
       "pantone": "1555 C",
-      "valorColor": null,
+      "valorColor": "rgb(255,179,139)",
       "origenColor": "pantone_impreso",
       "disponible": true,
-      "revisionHumana": "pendiente"
+      "revisionHumana": "pendiente",
+      "valorColorOrigen": "ESTIMADO 2026-10-07 (orden de Diego)",
+      "colorEstimado": true,
+      "colorEstimadoDe": "pantone",
+      "colorEstimadoMotivo": "Pantone 1555 C impreso en la carta (sRGB aproximado)"
     },
     {
       "posicionCarta": "1N",
@@ -273,40 +312,56 @@
       "clave": "1202",
       "nombre": "MELON",
       "pantone": "1635 C",
-      "valorColor": null,
+      "valorColor": "rgb(255,143,112)",
       "origenColor": "pantone_impreso",
       "disponible": true,
-      "revisionHumana": "pendiente"
+      "revisionHumana": "pendiente",
+      "valorColorOrigen": "ESTIMADO 2026-10-07 (orden de Diego)",
+      "colorEstimado": true,
+      "colorEstimadoDe": "pantone",
+      "colorEstimadoMotivo": "Pantone 1635 C impreso en la carta (sRGB aproximado)"
     },
     {
       "posicionCarta": "1P",
       "clave": "1203",
       "nombre": "PINK MARBEL",
       "pantone": "7523 C",
-      "valorColor": null,
+      "valorColor": "rgb(169,87,79)",
       "origenColor": "pantone_impreso",
       "disponible": true,
-      "revisionHumana": "pendiente"
+      "revisionHumana": "pendiente",
+      "valorColorOrigen": "ESTIMADO 2026-10-07 (orden de Diego)",
+      "colorEstimado": true,
+      "colorEstimadoDe": "pantone",
+      "colorEstimadoMotivo": "Pantone 7523 C impreso en la carta (sRGB aproximado)"
     },
     {
       "posicionCarta": "1Q",
       "clave": "1205",
       "nombre": "MAUVE PINK",
       "pantone": "694 C",
-      "valorColor": null,
+      "valorColor": "rgb(204,161,166)",
       "origenColor": "pantone_impreso",
       "disponible": true,
-      "revisionHumana": "pendiente"
+      "revisionHumana": "pendiente",
+      "valorColorOrigen": "ESTIMADO 2026-10-07 (orden de Diego)",
+      "colorEstimado": true,
+      "colorEstimadoDe": "pantone",
+      "colorEstimadoMotivo": "Pantone 694 C impreso en la carta (sRGB aproximado)"
     },
     {
       "posicionCarta": "1R",
       "clave": "1388",
       "nombre": "SOFT OPAL",
       "pantone": "474 C",
-      "valorColor": null,
+      "valorColor": "rgb(241,198,167)",
       "origenColor": "pantone_impreso",
       "disponible": true,
-      "revisionHumana": "pendiente"
+      "revisionHumana": "pendiente",
+      "valorColorOrigen": "ESTIMADO 2026-10-07 (orden de Diego)",
+      "colorEstimado": true,
+      "colorEstimadoDe": "pantone",
+      "colorEstimadoMotivo": "Pantone 474 C impreso en la carta (sRGB aproximado)"
     },
     {
       "posicionCarta": "1S",
@@ -330,80 +385,112 @@
       "clave": "1358",
       "nombre": "FLESH PINK",
       "pantone": "7513 C",
-      "valorColor": null,
+      "valorColor": "rgb(217,165,132)",
       "origenColor": "pantone_impreso",
       "disponible": true,
-      "revisionHumana": "pendiente"
+      "revisionHumana": "pendiente",
+      "valorColorOrigen": "ESTIMADO 2026-10-07 (orden de Diego)",
+      "colorEstimado": true,
+      "colorEstimadoDe": "pantone",
+      "colorEstimadoMotivo": "Pantone 7513 C impreso en la carta (sRGB aproximado)"
     },
     {
       "posicionCarta": "1U",
       "clave": "1206",
       "nombre": "FLESH",
       "pantone": "162 C",
-      "valorColor": null,
+      "valorColor": "rgb(255,190,159)",
       "origenColor": "pantone_impreso",
       "disponible": true,
-      "revisionHumana": "pendiente"
+      "revisionHumana": "pendiente",
+      "valorColorOrigen": "ESTIMADO 2026-10-07 (orden de Diego)",
+      "colorEstimado": true,
+      "colorEstimadoDe": "pantone",
+      "colorEstimadoMotivo": "Pantone 162 C impreso en la carta (sRGB aproximado)"
     },
     {
       "posicionCarta": "1V",
       "clave": "1386",
       "nombre": "ECRU",
       "pantone": "4685 C",
-      "valorColor": null,
+      "valorColor": "rgb(224,198,173)",
       "origenColor": "pantone_impreso",
       "disponible": true,
-      "revisionHumana": "pendiente"
+      "revisionHumana": "pendiente",
+      "valorColorOrigen": "ESTIMADO 2026-10-07 (orden de Diego)",
+      "colorEstimado": true,
+      "colorEstimadoDe": "pantone",
+      "colorEstimadoMotivo": "Pantone 4685 C impreso en la carta (sRGB aproximado)"
     },
     {
       "posicionCarta": "2A",
       "clave": "1207",
       "nombre": "TAUPE",
       "pantone": "4675 C",
-      "valorColor": null,
+      "valorColor": "rgb(213,190,166)",
       "origenColor": "pantone_impreso",
       "disponible": true,
-      "revisionHumana": "pendiente"
+      "revisionHumana": "pendiente",
+      "valorColorOrigen": "ESTIMADO 2026-10-07 (orden de Diego)",
+      "colorEstimado": true,
+      "colorEstimadoDe": "pantone",
+      "colorEstimadoMotivo": "Pantone 4675 C impreso en la carta (sRGB aproximado)"
     },
     {
       "posicionCarta": "2B",
       "clave": "1364",
       "nombre": "PINK MELON",
       "pantone": "488 C",
-      "valorColor": null,
+      "valorColor": "rgb(236,186,168)",
       "origenColor": "pantone_impreso",
       "disponible": true,
-      "revisionHumana": "pendiente"
+      "revisionHumana": "pendiente",
+      "valorColorOrigen": "ESTIMADO 2026-10-07 (orden de Diego)",
+      "colorEstimado": true,
+      "colorEstimadoDe": "pantone",
+      "colorEstimadoMotivo": "Pantone 488 C impreso en la carta (sRGB aproximado)"
     },
     {
       "posicionCarta": "2C",
       "clave": "1246",
       "nombre": "DUSTY GRAPE",
       "pantone": "480 C",
-      "valorColor": null,
+      "valorColor": "rgb(211,187,177)",
       "origenColor": "pantone_impreso",
       "disponible": true,
-      "revisionHumana": "pendiente"
+      "revisionHumana": "pendiente",
+      "valorColorOrigen": "ESTIMADO 2026-10-07 (orden de Diego)",
+      "colorEstimado": true,
+      "colorEstimadoDe": "pantone",
+      "colorEstimadoMotivo": "Pantone 480 C impreso en la carta (sRGB aproximado)"
     },
     {
       "posicionCarta": "2D",
       "clave": "1360",
       "nombre": "GRAPE",
       "pantone": "7521 C",
-      "valorColor": null,
+      "valorColor": "rgb(192,156,147)",
       "origenColor": "pantone_impreso",
       "disponible": true,
-      "revisionHumana": "pendiente"
+      "revisionHumana": "pendiente",
+      "valorColorOrigen": "ESTIMADO 2026-10-07 (orden de Diego)",
+      "colorEstimado": true,
+      "colorEstimadoDe": "pantone",
+      "colorEstimadoMotivo": "Pantone 7521 C impreso en la carta (sRGB aproximado)"
     },
     {
       "posicionCarta": "2E",
       "clave": "1006",
       "nombre": "CARNATION",
       "pantone": "177 C",
-      "valorColor": null,
+      "valorColor": "rgb(255,128,139)",
       "origenColor": "pantone_impreso",
       "disponible": true,
-      "revisionHumana": "pendiente"
+      "revisionHumana": "pendiente",
+      "valorColorOrigen": "ESTIMADO 2026-10-07 (orden de Diego)",
+      "colorEstimado": true,
+      "colorEstimadoDe": "pantone",
+      "colorEstimadoMotivo": "Pantone 177 C impreso en la carta (sRGB aproximado)"
     },
     {
       "posicionCarta": "2F",
@@ -427,20 +514,28 @@
       "clave": "1350",
       "nombre": "PINK MAGIC",
       "pantone": "7433 C",
-      "valorColor": null,
+      "valorColor": "rgb(203,71,125)",
       "origenColor": "pantone_impreso",
       "disponible": true,
-      "revisionHumana": "pendiente"
+      "revisionHumana": "pendiente",
+      "valorColorOrigen": "ESTIMADO 2026-10-07 (orden de Diego)",
+      "colorEstimado": true,
+      "colorEstimadoDe": "pantone",
+      "colorEstimadoMotivo": "Pantone 7433 C impreso en la carta (sRGB aproximado)"
     },
     {
       "posicionCarta": "2H",
       "clave": "1008",
       "nombre": "PINK JUBALEE",
       "pantone": "190 C",
-      "valorColor": null,
+      "valorColor": "rgb(246,117,153)",
       "origenColor": "pantone_impreso",
       "disponible": true,
-      "revisionHumana": "pendiente"
+      "revisionHumana": "pendiente",
+      "valorColorOrigen": "ESTIMADO 2026-10-07 (orden de Diego)",
+      "colorEstimado": true,
+      "colorEstimadoDe": "pantone",
+      "colorEstimadoMotivo": "Pantone 190 C impreso en la carta (sRGB aproximado)"
     },
     {
       "posicionCarta": "2I",
@@ -464,20 +559,28 @@
       "clave": "1013",
       "nombre": "CHERISE",
       "pantone": "199 C",
-      "valorColor": null,
+      "valorColor": "rgb(213,0,50)",
       "origenColor": "pantone_impreso",
       "disponible": true,
-      "revisionHumana": "pendiente"
+      "revisionHumana": "pendiente",
+      "valorColorOrigen": "ESTIMADO 2026-10-07 (orden de Diego)",
+      "colorEstimado": true,
+      "colorEstimadoDe": "pantone",
+      "colorEstimadoMotivo": "Pantone 199 C impreso en la carta (sRGB aproximado)"
     },
     {
       "posicionCarta": "2K",
       "clave": "1368",
       "nombre": "HORIZON PINK",
       "pantone": "212 C",
-      "valorColor": null,
+      "valorColor": "rgb(240,78,152)",
       "origenColor": "pantone_impreso",
       "disponible": true,
-      "revisionHumana": "pendiente"
+      "revisionHumana": "pendiente",
+      "valorColorOrigen": "ESTIMADO 2026-10-07 (orden de Diego)",
+      "colorEstimado": true,
+      "colorEstimadoDe": "pantone",
+      "colorEstimadoMotivo": "Pantone 212 C impreso en la carta (sRGB aproximado)"
     },
     {
       "posicionCarta": "2L",
@@ -518,51 +621,71 @@
       "clave": "1012",
       "nombre": "BRIGHT AZALEA",
       "pantone": "226 C",
-      "valorColor": null,
+      "valorColor": "rgb(208,0,111)",
       "origenColor": "pantone_impreso",
       "disponible": true,
-      "revisionHumana": "pendiente"
+      "revisionHumana": "pendiente",
+      "valorColorOrigen": "ESTIMADO 2026-10-07 (orden de Diego)",
+      "colorEstimado": true,
+      "colorEstimadoDe": "pantone",
+      "colorEstimadoMotivo": "Pantone 226 C impreso en la carta (sRGB aproximado)"
     },
     {
       "posicionCarta": "2O",
       "clave": "1356",
       "nombre": "GARNET ROSE",
       "pantone": "676 C",
-      "valorColor": null,
+      "valorColor": "rgb(162,24,91)",
       "origenColor": "pantone_impreso",
       "disponible": true,
-      "revisionHumana": "pendiente"
+      "revisionHumana": "pendiente",
+      "valorColorOrigen": "ESTIMADO 2026-10-07 (orden de Diego)",
+      "colorEstimado": true,
+      "colorEstimadoDe": "pantone",
+      "colorEstimadoMotivo": "Pantone 676 C impreso en la carta (sRGB aproximado)"
     },
     {
       "posicionCarta": "2P",
       "clave": "1015",
       "nombre": "CHERRY STONE",
       "pantone": "221 C",
-      "valorColor": null,
+      "valorColor": "rgb(147,0,58)",
       "origenColor": "pantone_impreso",
       "disponible": true,
-      "revisionHumana": "pendiente"
+      "revisionHumana": "pendiente",
+      "valorColorOrigen": "ESTIMADO 2026-10-07 (orden de Diego)",
+      "colorEstimado": true,
+      "colorEstimadoDe": "pantone",
+      "colorEstimadoMotivo": "Pantone 221 C impreso en la carta (sRGB aproximado)"
     },
     {
       "posicionCarta": "2Q",
       "clave": "1017",
       "nombre": "CHERRY",
       "pantone": "207 C",
-      "valorColor": null,
+      "valorColor": "rgb(166,9,61)",
       "origenColor": "pantone_impreso",
       "disponible": true,
-      "revisionHumana": "pendiente"
+      "revisionHumana": "pendiente",
+      "valorColorOrigen": "ESTIMADO 2026-10-07 (orden de Diego)",
+      "colorEstimado": true,
+      "colorEstimadoDe": "pantone",
+      "colorEstimadoMotivo": "Pantone 207 C impreso en la carta (sRGB aproximado)"
     },
     {
       "posicionCarta": "2R",
       "clave": "1016",
       "nombre": "FLAME RED",
       "pantone": null,
-      "valorColor": null,
+      "valorColor": "rgb(226,60,30)",
       "origenColor": "sin_equivalente_pantone",
       "disponible": true,
       "revisionHumana": "pendiente",
-      "notaCarta": "La carta dice '(HI) ORIGINAL': color propio de IRIS, sin Pantone impreso"
+      "notaCarta": "La carta dice '(HI) ORIGINAL': color propio de IRIS, sin Pantone impreso",
+      "valorColorOrigen": "ESTIMADO 2026-10-07 (orden de Diego)",
+      "colorEstimado": true,
+      "colorEstimadoDe": "nombre",
+      "colorEstimadoMotivo": "nombre «FLAME RED»: corrección a mano: FLAME RED es rojo anaranjado, no rojo puro"
     },
     {
       "posicionCarta": "2S",
@@ -621,20 +744,28 @@
       "clave": "1259",
       "nombre": "MILITARY RED",
       "pantone": "179 C",
-      "valorColor": null,
+      "valorColor": "rgb(224,60,49)",
       "origenColor": "pantone_impreso",
       "disponible": true,
-      "revisionHumana": "pendiente"
+      "revisionHumana": "pendiente",
+      "valorColorOrigen": "ESTIMADO 2026-10-07 (orden de Diego)",
+      "colorEstimado": true,
+      "colorEstimadoDe": "pantone",
+      "colorEstimadoMotivo": "Pantone 179 C impreso en la carta (sRGB aproximado)"
     },
     {
       "posicionCarta": "3A",
       "clave": "1023",
       "nombre": "RADIANT RED",
       "pantone": "200 C",
-      "valorColor": null,
+      "valorColor": "rgb(186,12,47)",
       "origenColor": "pantone_impreso",
       "disponible": true,
-      "revisionHumana": "pendiente"
+      "revisionHumana": "pendiente",
+      "valorColorOrigen": "ESTIMADO 2026-10-07 (orden de Diego)",
+      "colorEstimado": true,
+      "colorEstimadoDe": "pantone",
+      "colorEstimadoMotivo": "Pantone 200 C impreso en la carta (sRGB aproximado)"
     },
     {
       "posicionCarta": "3B",
@@ -675,10 +806,14 @@
       "clave": "1021",
       "nombre": "BURGANDY",
       "pantone": "202 C",
-      "valorColor": null,
+      "valorColor": "rgb(134,38,51)",
       "origenColor": "pantone_impreso",
       "disponible": true,
-      "revisionHumana": "pendiente"
+      "revisionHumana": "pendiente",
+      "valorColorOrigen": "ESTIMADO 2026-10-07 (orden de Diego)",
+      "colorEstimado": true,
+      "colorEstimadoDe": "pantone",
+      "colorEstimadoMotivo": "Pantone 202 C impreso en la carta (sRGB aproximado)"
     },
     {
       "posicionCarta": "3E",
@@ -719,21 +854,29 @@
       "clave": "1024",
       "nombre": "PLUM",
       "pantone": "511 C",
-      "valorColor": null,
+      "valorColor": "rgb(100,47,108)",
       "origenColor": "pantone_impreso",
       "disponible": true,
-      "revisionHumana": "pendiente"
+      "revisionHumana": "pendiente",
+      "valorColorOrigen": "ESTIMADO 2026-10-07 (orden de Diego)",
+      "colorEstimado": true,
+      "colorEstimadoDe": "pantone",
+      "colorEstimadoMotivo": "Pantone 511 C impreso en la carta (sRGB aproximado)"
     },
     {
       "posicionCarta": "3H",
       "clave": "1025",
       "nombre": "MAROON",
       "pantone": null,
-      "valorColor": null,
+      "valorColor": "rgb(110,20,35)",
       "origenColor": "sin_equivalente_pantone",
       "disponible": true,
       "revisionHumana": "pendiente",
-      "notaCarta": "La carta dice '(HI) ORIGINAL': color propio de IRIS, sin Pantone impreso"
+      "notaCarta": "La carta dice '(HI) ORIGINAL': color propio de IRIS, sin Pantone impreso",
+      "valorColorOrigen": "ESTIMADO 2026-10-07 (orden de Diego)",
+      "colorEstimado": true,
+      "colorEstimadoDe": "nombre",
+      "colorEstimadoMotivo": "nombre «MAROON»: base MAROON"
     },
     {
       "posicionCarta": "3I",
@@ -757,20 +900,28 @@
       "clave": "1258",
       "nombre": "SOFT BABY BLUE",
       "pantone": "545 C",
-      "valorColor": null,
+      "valorColor": "rgb(190,214,232)",
       "origenColor": "pantone_impreso",
       "disponible": true,
-      "revisionHumana": "pendiente"
+      "revisionHumana": "pendiente",
+      "valorColorOrigen": "ESTIMADO 2026-10-07 (orden de Diego)",
+      "colorEstimado": true,
+      "colorEstimadoDe": "pantone",
+      "colorEstimadoMotivo": "Pantone 545 C impreso en la carta (sRGB aproximado)"
     },
     {
       "posicionCarta": "3K",
       "clave": "1286",
       "nombre": "SKY BLUE",
       "pantone": "291 C",
-      "valorColor": null,
+      "valorColor": "rgb(155,203,235)",
       "origenColor": "pantone_impreso",
       "disponible": true,
-      "revisionHumana": "pendiente"
+      "revisionHumana": "pendiente",
+      "valorColorOrigen": "ESTIMADO 2026-10-07 (orden de Diego)",
+      "colorEstimado": true,
+      "colorEstimadoDe": "pantone",
+      "colorEstimadoMotivo": "Pantone 291 C impreso en la carta (sRGB aproximado)"
     },
     {
       "posicionCarta": "3L",
@@ -794,31 +945,43 @@
       "clave": "1029",
       "nombre": "BABY BLUE 2",
       "pantone": "277 C",
-      "valorColor": null,
+      "valorColor": "rgb(171,202,233)",
       "origenColor": "pantone_impreso",
       "disponible": true,
-      "revisionHumana": "pendiente"
+      "revisionHumana": "pendiente",
+      "valorColorOrigen": "ESTIMADO 2026-10-07 (orden de Diego)",
+      "colorEstimado": true,
+      "colorEstimadoDe": "pantone",
+      "colorEstimadoMotivo": "Pantone 277 C impreso en la carta (sRGB aproximado)"
     },
     {
       "posicionCarta": "3N",
       "clave": "1027",
       "nombre": "SPECIAL BLUE",
       "pantone": "292 C",
-      "valorColor": null,
+      "valorColor": "rgb(105,179,231)",
       "origenColor": "pantone_impreso",
       "disponible": true,
-      "revisionHumana": "pendiente"
+      "revisionHumana": "pendiente",
+      "valorColorOrigen": "ESTIMADO 2026-10-07 (orden de Diego)",
+      "colorEstimado": true,
+      "colorEstimadoDe": "pantone",
+      "colorEstimadoMotivo": "Pantone 292 C impreso en la carta (sRGB aproximado)"
     },
     {
       "posicionCarta": "3O",
       "clave": "1028",
       "nombre": "PARIS BLUE",
       "pantone": "2708 C",
-      "valorColor": null,
+      "valorColor": "rgb(183,201,233)",
       "origenColor": "pantone_impreso",
       "disponible": false,
       "revisionHumana": "pendiente",
-      "notaCarta": "Marcado a mano con 'NO' y tachado en la carta fisica"
+      "notaCarta": "Marcado a mano con 'NO' y tachado en la carta fisica",
+      "valorColorOrigen": "ESTIMADO 2026-10-07 (orden de Diego)",
+      "colorEstimado": true,
+      "colorEstimadoDe": "pantone",
+      "colorEstimadoMotivo": "Pantone 2708 C impreso en la carta (sRGB aproximado)"
     },
     {
       "posicionCarta": "3P",
@@ -860,30 +1023,42 @@
       "clave": "1030",
       "nombre": "CHINA BLUE",
       "pantone": "284 C",
-      "valorColor": null,
+      "valorColor": "rgb(108,172,228)",
       "origenColor": "pantone_impreso",
       "disponible": true,
-      "revisionHumana": "pendiente"
+      "revisionHumana": "pendiente",
+      "valorColorOrigen": "ESTIMADO 2026-10-07 (orden de Diego)",
+      "colorEstimado": true,
+      "colorEstimadoDe": "pantone",
+      "colorEstimadoMotivo": "Pantone 284 C impreso en la carta (sRGB aproximado)"
     },
     {
       "posicionCarta": "3S",
       "clave": "1032",
       "nombre": "ASIAN BLUE",
       "pantone": "279 C",
-      "valorColor": null,
+      "valorColor": "rgb(65,143,222)",
       "origenColor": "pantone_impreso",
       "disponible": true,
-      "revisionHumana": "pendiente"
+      "revisionHumana": "pendiente",
+      "valorColorOrigen": "ESTIMADO 2026-10-07 (orden de Diego)",
+      "colorEstimado": true,
+      "colorEstimadoDe": "pantone",
+      "colorEstimadoMotivo": "Pantone 279 C impreso en la carta (sRGB aproximado)"
     },
     {
       "posicionCarta": "3T",
       "clave": "1034",
       "nombre": "BLUE GRANITE",
       "pantone": "647 C",
-      "valorColor": null,
+      "valorColor": "rgb(35,97,146)",
       "origenColor": "pantone_impreso",
       "disponible": true,
-      "revisionHumana": "pendiente"
+      "revisionHumana": "pendiente",
+      "valorColorOrigen": "ESTIMADO 2026-10-07 (orden de Diego)",
+      "colorEstimado": true,
+      "colorEstimadoDe": "pantone",
+      "colorEstimadoMotivo": "Pantone 647 C impreso en la carta (sRGB aproximado)"
     },
     {
       "posicionCarta": "3U",
@@ -907,10 +1082,14 @@
       "clave": "1038",
       "nombre": "BLUE",
       "pantone": "661 C",
-      "valorColor": null,
+      "valorColor": "rgb(0,53,148)",
       "origenColor": "pantone_impreso",
       "disponible": true,
-      "revisionHumana": "pendiente"
+      "revisionHumana": "pendiente",
+      "valorColorOrigen": "ESTIMADO 2026-10-07 (orden de Diego)",
+      "colorEstimado": true,
+      "colorEstimadoDe": "pantone",
+      "colorEstimadoMotivo": "Pantone 661 C impreso en la carta (sRGB aproximado)"
     },
     {
       "posicionCarta": "4A",
@@ -934,30 +1113,42 @@
       "clave": "1044",
       "nombre": "ROYAL",
       "pantone": "662 C",
-      "valorColor": null,
+      "valorColor": "rgb(0,26,112)",
       "origenColor": "pantone_impreso",
       "disponible": true,
-      "revisionHumana": "pendiente"
+      "revisionHumana": "pendiente",
+      "valorColorOrigen": "ESTIMADO 2026-10-07 (orden de Diego)",
+      "colorEstimado": true,
+      "colorEstimadoDe": "pantone",
+      "colorEstimadoMotivo": "Pantone 662 C impreso en la carta (sRGB aproximado)"
     },
     {
       "posicionCarta": "4C",
       "clave": "1316",
       "nombre": "DYNASTY BLUE",
       "pantone": "2747 C",
-      "valorColor": null,
+      "valorColor": "rgb(0,26,114)",
       "origenColor": "pantone_impreso",
       "disponible": true,
-      "revisionHumana": "pendiente"
+      "revisionHumana": "pendiente",
+      "valorColorOrigen": "ESTIMADO 2026-10-07 (orden de Diego)",
+      "colorEstimado": true,
+      "colorEstimadoDe": "pantone",
+      "colorEstimadoMotivo": "Pantone 2747 C impreso en la carta (sRGB aproximado)"
     },
     {
       "posicionCarta": "4D",
       "clave": "1045",
       "nombre": "BLUE NAUTICA",
       "pantone": "2768 C",
-      "valorColor": null,
+      "valorColor": "rgb(7,29,73)",
       "origenColor": "pantone_impreso",
       "disponible": true,
-      "revisionHumana": "pendiente"
+      "revisionHumana": "pendiente",
+      "valorColorOrigen": "ESTIMADO 2026-10-07 (orden de Diego)",
+      "colorEstimado": true,
+      "colorEstimadoDe": "pantone",
+      "colorEstimadoMotivo": "Pantone 2768 C impreso en la carta (sRGB aproximado)"
     },
     {
       "posicionCarta": "4E",
@@ -1066,30 +1257,42 @@
       "clave": "1041",
       "nombre": "ROCK BLUE",
       "pantone": "5415 C",
-      "valorColor": null,
+      "valorColor": "rgb(91,127,149)",
       "origenColor": "pantone_impreso",
       "disponible": true,
-      "revisionHumana": "pendiente"
+      "revisionHumana": "pendiente",
+      "valorColorOrigen": "ESTIMADO 2026-10-07 (orden de Diego)",
+      "colorEstimado": true,
+      "colorEstimadoDe": "pantone",
+      "colorEstimadoMotivo": "Pantone 5415 C impreso en la carta (sRGB aproximado)"
     },
     {
       "posicionCarta": "4L",
       "clave": "1033",
       "nombre": "SLATE BLUE",
       "pantone": "646 C",
-      "valorColor": null,
+      "valorColor": "rgb(94,138,180)",
       "origenColor": "pantone_impreso",
       "disponible": true,
-      "revisionHumana": "pendiente"
+      "revisionHumana": "pendiente",
+      "valorColorOrigen": "ESTIMADO 2026-10-07 (orden de Diego)",
+      "colorEstimado": true,
+      "colorEstimadoDe": "pantone",
+      "colorEstimadoMotivo": "Pantone 646 C impreso en la carta (sRGB aproximado)"
     },
     {
       "posicionCarta": "4M",
       "clave": "1328",
       "nombre": "PERSIAN BLUE",
       "pantone": "7462 C",
-      "valorColor": null,
+      "valorColor": "rgb(0,85,140)",
       "origenColor": "pantone_impreso",
       "disponible": true,
-      "revisionHumana": "pendiente"
+      "revisionHumana": "pendiente",
+      "valorColorOrigen": "ESTIMADO 2026-10-07 (orden de Diego)",
+      "colorEstimado": true,
+      "colorEstimadoDe": "pantone",
+      "colorEstimadoMotivo": "Pantone 7462 C impreso en la carta (sRGB aproximado)"
     },
     {
       "posicionCarta": "4N",
@@ -1130,10 +1333,14 @@
       "clave": "1228",
       "nombre": "GREY AQUA",
       "pantone": "549 C",
-      "valorColor": null,
+      "valorColor": "rgb(107,164,184)",
       "origenColor": "pantone_impreso",
       "disponible": true,
-      "revisionHumana": "pendiente"
+      "revisionHumana": "pendiente",
+      "valorColorOrigen": "ESTIMADO 2026-10-07 (orden de Diego)",
+      "colorEstimado": true,
+      "colorEstimadoDe": "pantone",
+      "colorEstimadoMotivo": "Pantone 549 C impreso en la carta (sRGB aproximado)"
     },
     {
       "posicionCarta": "4Q",
@@ -1157,30 +1364,42 @@
       "clave": "1227",
       "nombre": "TEAL",
       "pantone": "7470 C",
-      "valorColor": null,
+      "valorColor": "rgb(0,90,111)",
       "origenColor": "pantone_impreso",
       "disponible": true,
-      "revisionHumana": "pendiente"
+      "revisionHumana": "pendiente",
+      "valorColorOrigen": "ESTIMADO 2026-10-07 (orden de Diego)",
+      "colorEstimado": true,
+      "colorEstimadoDe": "pantone",
+      "colorEstimadoMotivo": "Pantone 7470 C impreso en la carta (sRGB aproximado)"
     },
     {
       "posicionCarta": "4S",
       "clave": "1226",
       "nombre": "LIGHT BLUE",
       "pantone": "317 C",
-      "valorColor": null,
+      "valorColor": "rgb(177,228,227)",
       "origenColor": "pantone_impreso",
       "disponible": true,
-      "revisionHumana": "pendiente"
+      "revisionHumana": "pendiente",
+      "valorColorOrigen": "ESTIMADO 2026-10-07 (orden de Diego)",
+      "colorEstimado": true,
+      "colorEstimadoDe": "pantone",
+      "colorEstimadoMotivo": "Pantone 317 C impreso en la carta (sRGB aproximado)"
     },
     {
       "posicionCarta": "4T",
       "clave": "1294",
       "nombre": "MINTY",
       "pantone": "324 C",
-      "valorColor": null,
+      "valorColor": "rgb(156,219,217)",
       "origenColor": "pantone_impreso",
       "disponible": true,
-      "revisionHumana": "pendiente"
+      "revisionHumana": "pendiente",
+      "valorColorOrigen": "ESTIMADO 2026-10-07 (orden de Diego)",
+      "colorEstimado": true,
+      "colorEstimadoDe": "pantone",
+      "colorEstimadoMotivo": "Pantone 324 C impreso en la carta (sRGB aproximado)"
     },
     {
       "posicionCarta": "4U",
@@ -1204,50 +1423,70 @@
       "clave": "1048",
       "nombre": "MINT BLUE",
       "pantone": "324 C",
-      "valorColor": null,
+      "valorColor": "rgb(156,219,217)",
       "origenColor": "pantone_impreso",
       "disponible": true,
-      "revisionHumana": "pendiente"
+      "revisionHumana": "pendiente",
+      "valorColorOrigen": "ESTIMADO 2026-10-07 (orden de Diego)",
+      "colorEstimado": true,
+      "colorEstimadoDe": "pantone",
+      "colorEstimadoMotivo": "Pantone 324 C impreso en la carta (sRGB aproximado)"
     },
     {
       "posicionCarta": "5A",
       "clave": "1049",
       "nombre": "TEAL ICE",
       "pantone": "319 C",
-      "valorColor": null,
+      "valorColor": "rgb(44,204,211)",
       "origenColor": "pantone_impreso",
       "disponible": true,
-      "revisionHumana": "pendiente"
+      "revisionHumana": "pendiente",
+      "valorColorOrigen": "ESTIMADO 2026-10-07 (orden de Diego)",
+      "colorEstimado": true,
+      "colorEstimadoDe": "pantone",
+      "colorEstimadoMotivo": "Pantone 319 C impreso en la carta (sRGB aproximado)"
     },
     {
       "posicionCarta": "5B",
       "clave": "1338",
       "nombre": "LT. SALT WATER GREEN",
       "pantone": "5493 C",
-      "valorColor": null,
+      "valorColor": "rgb(143,184,187)",
       "origenColor": "pantone_impreso",
       "disponible": true,
-      "revisionHumana": "pendiente"
+      "revisionHumana": "pendiente",
+      "valorColorOrigen": "ESTIMADO 2026-10-07 (orden de Diego)",
+      "colorEstimado": true,
+      "colorEstimadoDe": "pantone",
+      "colorEstimadoMotivo": "Pantone 5493 C impreso en la carta (sRGB aproximado)"
     },
     {
       "posicionCarta": "5C",
       "clave": "1210",
       "nombre": "FOUNTAIN BLUE",
       "pantone": "297 C",
-      "valorColor": null,
+      "valorColor": "rgb(113,197,232)",
       "origenColor": "pantone_impreso",
       "disponible": true,
-      "revisionHumana": "pendiente"
+      "revisionHumana": "pendiente",
+      "valorColorOrigen": "ESTIMADO 2026-10-07 (orden de Diego)",
+      "colorEstimado": true,
+      "colorEstimadoDe": "pantone",
+      "colorEstimadoMotivo": "Pantone 297 C impreso en la carta (sRGB aproximado)"
     },
     {
       "posicionCarta": "5D",
       "clave": "1398",
       "nombre": "NAVAJO TEAL",
       "pantone": "305 C",
-      "valorColor": null,
+      "valorColor": "rgb(89,203,232)",
       "origenColor": "pantone_impreso",
       "disponible": true,
-      "revisionHumana": "pendiente"
+      "revisionHumana": "pendiente",
+      "valorColorOrigen": "ESTIMADO 2026-10-07 (orden de Diego)",
+      "colorEstimado": true,
+      "colorEstimadoDe": "pantone",
+      "colorEstimadoMotivo": "Pantone 305 C impreso en la carta (sRGB aproximado)"
     },
     {
       "posicionCarta": "5E",
@@ -1356,20 +1595,28 @@
       "clave": "1055",
       "nombre": "PEACOOK",
       "pantone": "302 C",
-      "valorColor": null,
+      "valorColor": "rgb(0,59,92)",
       "origenColor": "pantone_impreso",
       "disponible": true,
-      "revisionHumana": "pendiente"
+      "revisionHumana": "pendiente",
+      "valorColorOrigen": "ESTIMADO 2026-10-07 (orden de Diego)",
+      "colorEstimado": true,
+      "colorEstimadoDe": "pantone",
+      "colorEstimadoMotivo": "Pantone 302 C impreso en la carta (sRGB aproximado)"
     },
     {
       "posicionCarta": "5L",
       "clave": "1057",
       "nombre": "LAVENDAR",
       "pantone": "2567 C",
-      "valorColor": null,
+      "valorColor": "rgb(193,160,218)",
       "origenColor": "pantone_impreso",
       "disponible": true,
-      "revisionHumana": "pendiente"
+      "revisionHumana": "pendiente",
+      "valorColorOrigen": "ESTIMADO 2026-10-07 (orden de Diego)",
+      "colorEstimado": true,
+      "colorEstimadoDe": "pantone",
+      "colorEstimadoMotivo": "Pantone 2567 C impreso en la carta (sRGB aproximado)"
     },
     {
       "posicionCarta": "5M",
@@ -1393,10 +1640,14 @@
       "clave": "1065",
       "nombre": "MILD PURPLE",
       "pantone": "667 C",
-      "valorColor": null,
+      "valorColor": "rgb(125,106,160)",
       "origenColor": "pantone_impreso",
       "disponible": true,
-      "revisionHumana": "pendiente"
+      "revisionHumana": "pendiente",
+      "valorColorOrigen": "ESTIMADO 2026-10-07 (orden de Diego)",
+      "colorEstimado": true,
+      "colorEstimadoDe": "pantone",
+      "colorEstimadoMotivo": "Pantone 667 C impreso en la carta (sRGB aproximado)"
     },
     {
       "posicionCarta": "5O",
@@ -1420,50 +1671,70 @@
       "clave": "1082?",
       "nombre": "PASSION BERRY",
       "pantone": "2405 C",
-      "valorColor": null,
+      "valorColor": "rgb(166,0,100)",
       "origenColor": "pantone_impreso",
       "disponible": true,
-      "revisionHumana": "pendiente"
+      "revisionHumana": "pendiente",
+      "valorColorOrigen": "ESTIMADO 2026-10-07 (orden de Diego)",
+      "colorEstimado": true,
+      "colorEstimadoDe": "pantone",
+      "colorEstimadoMotivo": "Pantone 2405 C impreso en la carta (sRGB aproximado)"
     },
     {
       "posicionCarta": "5Q",
       "clave": "1061",
       "nombre": "SOFT LAVENDAR",
       "pantone": "2717 C",
-      "valorColor": null,
+      "valorColor": "rgb(167,187,236)",
       "origenColor": "pantone_impreso",
       "disponible": true,
-      "revisionHumana": "pendiente"
+      "revisionHumana": "pendiente",
+      "valorColorOrigen": "ESTIMADO 2026-10-07 (orden de Diego)",
+      "colorEstimado": true,
+      "colorEstimadoDe": "pantone",
+      "colorEstimadoMotivo": "Pantone 2717 C impreso en la carta (sRGB aproximado)"
     },
     {
       "posicionCarta": "5R",
       "clave": "1204",
       "nombre": "TULIP",
       "pantone": "2716 C",
-      "valorColor": null,
+      "valorColor": "rgb(149,149,210)",
       "origenColor": "pantone_impreso",
       "disponible": true,
-      "revisionHumana": "pendiente"
+      "revisionHumana": "pendiente",
+      "valorColorOrigen": "ESTIMADO 2026-10-07 (orden de Diego)",
+      "colorEstimado": true,
+      "colorEstimadoDe": "pantone",
+      "colorEstimadoMotivo": "Pantone 2716 C impreso en la carta (sRGB aproximado)"
     },
     {
       "posicionCarta": "5S",
       "clave": "1058",
       "nombre": "TULIP PETAL",
       "pantone": "2716 C",
-      "valorColor": null,
+      "valorColor": "rgb(149,149,210)",
       "origenColor": "pantone_impreso",
       "disponible": true,
-      "revisionHumana": "pendiente"
+      "revisionHumana": "pendiente",
+      "valorColorOrigen": "ESTIMADO 2026-10-07 (orden de Diego)",
+      "colorEstimado": true,
+      "colorEstimadoDe": "pantone",
+      "colorEstimadoMotivo": "Pantone 2716 C impreso en la carta (sRGB aproximado)"
     },
     {
       "posicionCarta": "5T",
       "clave": "1059",
       "nombre": "TULIP LAVENDER",
       "pantone": "271 C",
-      "valorColor": null,
+      "valorColor": "rgb(180,181,223)",
       "origenColor": "pantone_impreso",
       "disponible": true,
-      "revisionHumana": "pendiente"
+      "revisionHumana": "pendiente",
+      "valorColorOrigen": "ESTIMADO 2026-10-07 (orden de Diego)",
+      "colorEstimado": true,
+      "colorEstimadoDe": "pantone",
+      "colorEstimadoMotivo": "Pantone 271 C impreso en la carta (sRGB aproximado)"
     },
     {
       "posicionCarta": "5U",
@@ -1487,20 +1758,28 @@
       "clave": "1186",
       "nombre": "PURPLE",
       "pantone": "2725 C",
-      "valorColor": null,
+      "valorColor": "rgb(104,91,199)",
       "origenColor": "pantone_impreso",
       "disponible": true,
-      "revisionHumana": "pendiente"
+      "revisionHumana": "pendiente",
+      "valorColorOrigen": "ESTIMADO 2026-10-07 (orden de Diego)",
+      "colorEstimado": true,
+      "colorEstimadoDe": "pantone",
+      "colorEstimadoMotivo": "Pantone 2725 C impreso en la carta (sRGB aproximado)"
     },
     {
       "posicionCarta": "6A",
       "clave": "1068",
       "nombre": "PURPLE ACCENT",
       "pantone": "268 C",
-      "valorColor": null,
+      "valorColor": "rgb(88,44,131)",
       "origenColor": "pantone_impreso",
       "disponible": true,
-      "revisionHumana": "pendiente"
+      "revisionHumana": "pendiente",
+      "valorColorOrigen": "ESTIMADO 2026-10-07 (orden de Diego)",
+      "colorEstimado": true,
+      "colorEstimadoDe": "pantone",
+      "colorEstimadoMotivo": "Pantone 268 C impreso en la carta (sRGB aproximado)"
     },
     {
       "posicionCarta": "6B",
@@ -1541,20 +1820,28 @@
       "clave": "1232",
       "nombre": "MAY NIGHTS",
       "pantone": "269 C",
-      "valorColor": null,
+      "valorColor": "rgb(81,45,109)",
       "origenColor": "pantone_impreso",
       "disponible": true,
-      "revisionHumana": "pendiente"
+      "revisionHumana": "pendiente",
+      "valorColorOrigen": "ESTIMADO 2026-10-07 (orden de Diego)",
+      "colorEstimado": true,
+      "colorEstimadoDe": "pantone",
+      "colorEstimadoMotivo": "Pantone 269 C impreso en la carta (sRGB aproximado)"
     },
     {
       "posicionCarta": "6E",
       "clave": "1230",
       "nombre": "MIDNIGHT GRAPE",
       "pantone": "518 C",
-      "valorColor": null,
+      "valorColor": "rgb(75,48,72)",
       "origenColor": "pantone_impreso",
       "disponible": true,
-      "revisionHumana": "pendiente"
+      "revisionHumana": "pendiente",
+      "valorColorOrigen": "ESTIMADO 2026-10-07 (orden de Diego)",
+      "colorEstimado": true,
+      "colorEstimadoDe": "pantone",
+      "colorEstimadoMotivo": "Pantone 518 C impreso en la carta (sRGB aproximado)"
     },
     {
       "posicionCarta": "6F",
@@ -1629,20 +1916,28 @@
       "clave": "1077",
       "nombre": "KELLY GREEN",
       "pantone": "356 C",
-      "valorColor": null,
+      "valorColor": "rgb(0,122,51)",
       "origenColor": "pantone_impreso",
       "disponible": true,
-      "revisionHumana": "pendiente"
+      "revisionHumana": "pendiente",
+      "valorColorOrigen": "ESTIMADO 2026-10-07 (orden de Diego)",
+      "colorEstimado": true,
+      "colorEstimadoDe": "pantone",
+      "colorEstimadoMotivo": "Pantone 356 C impreso en la carta (sRGB aproximado)"
     },
     {
       "posicionCarta": "6K",
       "clave": "1312",
       "nombre": "GARDEN GREEN",
       "pantone": "347 C",
-      "valorColor": null,
+      "valorColor": "rgb(0,154,68)",
       "origenColor": "pantone_impreso",
       "disponible": true,
-      "revisionHumana": "pendiente"
+      "revisionHumana": "pendiente",
+      "valorColorOrigen": "ESTIMADO 2026-10-07 (orden de Diego)",
+      "colorEstimado": true,
+      "colorEstimadoDe": "pantone",
+      "colorEstimadoMotivo": "Pantone 347 C impreso en la carta (sRGB aproximado)"
     },
     {
       "posicionCarta": "6L",
@@ -1700,10 +1995,14 @@
       "clave": "1270",
       "nombre": "MEDIUM TURQUOISE",
       "pantone": "326 C",
-      "valorColor": null,
+      "valorColor": "rgb(0,178,169)",
       "origenColor": "pantone_impreso",
       "disponible": true,
-      "revisionHumana": "pendiente"
+      "revisionHumana": "pendiente",
+      "valorColorOrigen": "ESTIMADO 2026-10-07 (orden de Diego)",
+      "colorEstimado": true,
+      "colorEstimadoDe": "pantone",
+      "colorEstimadoMotivo": "Pantone 326 C impreso en la carta (sRGB aproximado)"
     },
     {
       "posicionCarta": "6P",
@@ -1727,30 +2026,42 @@
       "clave": "1272",
       "nombre": "AQUAMARINE BLUE",
       "pantone": "3155 C",
-      "valorColor": null,
+      "valorColor": "rgb(0,98,113)",
       "origenColor": "pantone_impreso",
       "disponible": true,
-      "revisionHumana": "pendiente"
+      "revisionHumana": "pendiente",
+      "valorColorOrigen": "ESTIMADO 2026-10-07 (orden de Diego)",
+      "colorEstimado": true,
+      "colorEstimadoDe": "pantone",
+      "colorEstimadoMotivo": "Pantone 3155 C impreso en la carta (sRGB aproximado)"
     },
     {
       "posicionCarta": "6R",
       "clave": "1085",
       "nombre": "LT. AQUAMARINE BLUE",
       "pantone": "3155 C",
-      "valorColor": null,
+      "valorColor": "rgb(0,98,113)",
       "origenColor": "pantone_impreso",
       "disponible": true,
-      "revisionHumana": "pendiente"
+      "revisionHumana": "pendiente",
+      "valorColorOrigen": "ESTIMADO 2026-10-07 (orden de Diego)",
+      "colorEstimado": true,
+      "colorEstimadoDe": "pantone",
+      "colorEstimadoMotivo": "Pantone 3155 C impreso en la carta (sRGB aproximado)"
     },
     {
       "posicionCarta": "6S",
       "clave": "1084",
       "nombre": "ANOTHER AQUA",
       "pantone": "633 C",
-      "valorColor": null,
+      "valorColor": "rgb(0,116,145)",
       "origenColor": "pantone_impreso",
       "disponible": true,
-      "revisionHumana": "pendiente"
+      "revisionHumana": "pendiente",
+      "valorColorOrigen": "ESTIMADO 2026-10-07 (orden de Diego)",
+      "colorEstimado": true,
+      "colorEstimadoDe": "pantone",
+      "colorEstimadoMotivo": "Pantone 633 C impreso en la carta (sRGB aproximado)"
     },
     {
       "posicionCarta": "6T",
@@ -1791,20 +2102,28 @@
       "clave": "1266",
       "nombre": "AQUA MINT",
       "pantone": "348 C",
-      "valorColor": null,
+      "valorColor": "rgb(0,132,61)",
       "origenColor": "pantone_impreso",
       "disponible": true,
-      "revisionHumana": "pendiente"
+      "revisionHumana": "pendiente",
+      "valorColorOrigen": "ESTIMADO 2026-10-07 (orden de Diego)",
+      "colorEstimado": true,
+      "colorEstimadoDe": "pantone",
+      "colorEstimadoMotivo": "Pantone 348 C impreso en la carta (sRGB aproximado)"
     },
     {
       "posicionCarta": "7A",
       "clave": "1284",
       "nombre": "TOPAZ",
       "pantone": "3262 C",
-      "valorColor": null,
+      "valorColor": "rgb(0,191,179)",
       "origenColor": "pantone_impreso",
       "disponible": true,
-      "revisionHumana": "pendiente"
+      "revisionHumana": "pendiente",
+      "valorColorOrigen": "ESTIMADO 2026-10-07 (orden de Diego)",
+      "colorEstimado": true,
+      "colorEstimadoDe": "pantone",
+      "colorEstimadoMotivo": "Pantone 3262 C impreso en la carta (sRGB aproximado)"
     },
     {
       "posicionCarta": "7B",
@@ -1845,20 +2164,28 @@
       "clave": "1180",
       "nombre": "BLUE MOSS",
       "pantone": "5555 C",
-      "valorColor": null,
+      "valorColor": "rgb(91,127,113)",
       "origenColor": "pantone_impreso",
       "disponible": true,
-      "revisionHumana": "pendiente"
+      "revisionHumana": "pendiente",
+      "valorColorOrigen": "ESTIMADO 2026-10-07 (orden de Diego)",
+      "colorEstimado": true,
+      "colorEstimadoDe": "pantone",
+      "colorEstimadoMotivo": "Pantone 5555 C impreso en la carta (sRGB aproximado)"
     },
     {
       "posicionCarta": "7E",
       "clave": "1179",
       "nombre": "WILLOW GREEN",
       "pantone": "5555 C",
-      "valorColor": null,
+      "valorColor": "rgb(91,127,113)",
       "origenColor": "pantone_impreso",
       "disponible": true,
-      "revisionHumana": "pendiente"
+      "revisionHumana": "pendiente",
+      "valorColorOrigen": "ESTIMADO 2026-10-07 (orden de Diego)",
+      "colorEstimado": true,
+      "colorEstimadoDe": "pantone",
+      "colorEstimadoMotivo": "Pantone 5555 C impreso en la carta (sRGB aproximado)"
     },
     {
       "posicionCarta": "7F",
@@ -1882,30 +2209,42 @@
       "clave": "1223",
       "nombre": "GREY GREEN",
       "pantone": "442 C",
-      "valorColor": null,
+      "valorColor": "rgb(162,170,173)",
       "origenColor": "pantone_impreso",
       "disponible": true,
-      "revisionHumana": "pendiente"
+      "revisionHumana": "pendiente",
+      "valorColorOrigen": "ESTIMADO 2026-10-07 (orden de Diego)",
+      "colorEstimado": true,
+      "colorEstimadoDe": "pantone",
+      "colorEstimadoMotivo": "Pantone 442 C impreso en la carta (sRGB aproximado)"
     },
     {
       "posicionCarta": "7H",
       "clave": "1260",
       "nombre": "SOFT GREEN",
       "pantone": "366 C",
-      "valorColor": null,
+      "valorColor": "rgb(196,232,155)",
       "origenColor": "pantone_impreso",
       "disponible": true,
-      "revisionHumana": "pendiente"
+      "revisionHumana": "pendiente",
+      "valorColorOrigen": "ESTIMADO 2026-10-07 (orden de Diego)",
+      "colorEstimado": true,
+      "colorEstimadoDe": "pantone",
+      "colorEstimadoMotivo": "Pantone 366 C impreso en la carta (sRGB aproximado)"
     },
     {
       "posicionCarta": "7I",
       "clave": "1261",
       "nombre": "LETTUCE",
       "pantone": "359 C",
-      "valorColor": null,
+      "valorColor": "rgb(161,216,132)",
       "origenColor": "pantone_impreso",
       "disponible": true,
-      "revisionHumana": "pendiente"
+      "revisionHumana": "pendiente",
+      "valorColorOrigen": "ESTIMADO 2026-10-07 (orden de Diego)",
+      "colorEstimado": true,
+      "colorEstimadoDe": "pantone",
+      "colorEstimadoMotivo": "Pantone 359 C impreso en la carta (sRGB aproximado)"
     },
     {
       "posicionCarta": "7J",
@@ -1929,10 +2268,14 @@
       "clave": "1336",
       "nombre": "NILE GREEN",
       "pantone": "346 C",
-      "valorColor": null,
+      "valorColor": "rgb(113,204,152)",
       "origenColor": "pantone_impreso",
       "disponible": true,
-      "revisionHumana": "pendiente"
+      "revisionHumana": "pendiente",
+      "valorColorOrigen": "ESTIMADO 2026-10-07 (orden de Diego)",
+      "colorEstimado": true,
+      "colorEstimadoDe": "pantone",
+      "colorEstimadoMotivo": "Pantone 346 C impreso en la carta (sRGB aproximado)"
     },
     {
       "posicionCarta": "7L",
@@ -1956,30 +2299,42 @@
       "clave": "1317",
       "nombre": "SPLIT PEA",
       "pantone": "577 C",
-      "valorColor": null,
+      "valorColor": "rgb(169,196,127)",
       "origenColor": "pantone_impreso",
       "disponible": true,
-      "revisionHumana": "pendiente"
+      "revisionHumana": "pendiente",
+      "valorColorOrigen": "ESTIMADO 2026-10-07 (orden de Diego)",
+      "colorEstimado": true,
+      "colorEstimadoDe": "pantone",
+      "colorEstimadoMotivo": "Pantone 577 C impreso en la carta (sRGB aproximado)"
     },
     {
       "posicionCarta": "7N",
       "clave": "1318",
       "nombre": "GRASS GREEN YELLOW",
       "pantone": "374 C",
-      "valorColor": null,
+      "valorColor": "rgb(197,232,108)",
       "origenColor": "pantone_impreso",
       "disponible": true,
-      "revisionHumana": "pendiente"
+      "revisionHumana": "pendiente",
+      "valorColorOrigen": "ESTIMADO 2026-10-07 (orden de Diego)",
+      "colorEstimado": true,
+      "colorEstimadoDe": "pantone",
+      "colorEstimadoMotivo": "Pantone 374 C impreso en la carta (sRGB aproximado)"
     },
     {
       "posicionCarta": "7O",
       "clave": "1319",
       "nombre": "BRIGHT GREEN",
       "pantone": "367 C",
-      "valorColor": null,
+      "valorColor": "rgb(164,214,94)",
       "origenColor": "pantone_impreso",
       "disponible": true,
-      "revisionHumana": "pendiente"
+      "revisionHumana": "pendiente",
+      "valorColorOrigen": "ESTIMADO 2026-10-07 (orden de Diego)",
+      "colorEstimado": true,
+      "colorEstimadoDe": "pantone",
+      "colorEstimadoMotivo": "Pantone 367 C impreso en la carta (sRGB aproximado)"
     },
     {
       "posicionCarta": "7P",
@@ -2003,30 +2358,42 @@
       "clave": "1073",
       "nombre": "EVERGREEN",
       "pantone": "385 C",
-      "valorColor": null,
+      "valorColor": "rgb(148,147,48)",
       "origenColor": "pantone_impreso",
       "disponible": true,
-      "revisionHumana": "pendiente"
+      "revisionHumana": "pendiente",
+      "valorColorOrigen": "ESTIMADO 2026-10-07 (orden de Diego)",
+      "colorEstimado": true,
+      "colorEstimadoDe": "pantone",
+      "colorEstimadoMotivo": "Pantone 385 C impreso en la carta (sRGB aproximado)"
     },
     {
       "posicionCarta": "7R",
       "clave": "1086",
       "nombre": "WINTER GREEN",
       "pantone": "384 C",
-      "valorColor": null,
+      "valorColor": "rgb(163,155,33)",
       "origenColor": "pantone_impreso",
       "disponible": true,
-      "revisionHumana": "pendiente"
+      "revisionHumana": "pendiente",
+      "valorColorOrigen": "ESTIMADO 2026-10-07 (orden de Diego)",
+      "colorEstimado": true,
+      "colorEstimadoDe": "pantone",
+      "colorEstimadoMotivo": "Pantone 384 C impreso en la carta (sRGB aproximado)"
     },
     {
       "posicionCarta": "7S",
       "clave": "1091",
       "nombre": "PEWTER GREEN",
       "pantone": "5777 C",
-      "valorColor": null,
+      "valorColor": "rgb(162,165,105)",
       "origenColor": "pantone_impreso",
       "disponible": true,
-      "revisionHumana": "pendiente"
+      "revisionHumana": "pendiente",
+      "valorColorOrigen": "ESTIMADO 2026-10-07 (orden de Diego)",
+      "colorEstimado": true,
+      "colorEstimadoDe": "pantone",
+      "colorEstimadoMotivo": "Pantone 5777 C impreso en la carta (sRGB aproximado)"
     },
     {
       "posicionCarta": "7T",
@@ -2050,11 +2417,15 @@
       "clave": "1087",
       "nombre": "PALMETTO GREEN",
       "pantone": "575 C",
-      "valorColor": null,
+      "valorColor": "rgb(103,130,58)",
       "origenColor": "pantone_impreso",
       "disponible": false,
       "revisionHumana": "pendiente",
-      "notaCarta": "Marcado a mano con 'NO' y tachado en la carta fisica"
+      "notaCarta": "Marcado a mano con 'NO' y tachado en la carta fisica",
+      "valorColorOrigen": "ESTIMADO 2026-10-07 (orden de Diego)",
+      "colorEstimado": true,
+      "colorEstimadoDe": "pantone",
+      "colorEstimadoMotivo": "Pantone 575 C impreso en la carta (sRGB aproximado)"
     },
     {
       "posicionCarta": "7V",
@@ -2095,20 +2466,28 @@
       "clave": "1370",
       "nombre": "DESIGNER GREEN",
       "pantone": "105 C",
-      "valorColor": null,
+      "valorColor": "rgb(137,125,30)",
       "origenColor": "pantone_impreso",
       "disponible": true,
-      "revisionHumana": "pendiente"
+      "revisionHumana": "pendiente",
+      "valorColorOrigen": "ESTIMADO 2026-10-07 (orden de Diego)",
+      "colorEstimado": true,
+      "colorEstimadoDe": "pantone",
+      "colorEstimadoMotivo": "Pantone 105 C impreso en la carta (sRGB aproximado)"
     },
     {
       "posicionCarta": "8C",
       "clave": "1220",
       "nombre": "ARMY GREEN",
       "pantone": "581 C",
-      "valorColor": null,
+      "valorColor": "rgb(98,93,32)",
       "origenColor": "pantone_impreso",
       "disponible": true,
-      "revisionHumana": "pendiente"
+      "revisionHumana": "pendiente",
+      "valorColorOrigen": "ESTIMADO 2026-10-07 (orden de Diego)",
+      "colorEstimado": true,
+      "colorEstimadoDe": "pantone",
+      "colorEstimadoMotivo": "Pantone 581 C impreso en la carta (sRGB aproximado)"
     },
     {
       "posicionCarta": "8D",
@@ -2132,10 +2511,14 @@
       "clave": "1237",
       "nombre": "CHEVRON GREEN",
       "pantone": "7498 C",
-      "valorColor": null,
+      "valorColor": "rgb(91,98,54)",
       "origenColor": "pantone_impreso",
       "disponible": true,
-      "revisionHumana": "pendiente"
+      "revisionHumana": "pendiente",
+      "valorColorOrigen": "ESTIMADO 2026-10-07 (orden de Diego)",
+      "colorEstimado": true,
+      "colorEstimadoDe": "pantone",
+      "colorEstimadoMotivo": "Pantone 7498 C impreso en la carta (sRGB aproximado)"
     },
     {
       "posicionCarta": "8F",
@@ -2159,21 +2542,29 @@
       "clave": "1238",
       "nombre": "OLIVE DRAB",
       "pantone": "5743 C",
-      "valorColor": null,
+      "valorColor": "rgb(62,72,39)",
       "origenColor": "pantone_impreso",
       "disponible": true,
-      "revisionHumana": "pendiente"
+      "revisionHumana": "pendiente",
+      "valorColorOrigen": "ESTIMADO 2026-10-07 (orden de Diego)",
+      "colorEstimado": true,
+      "colorEstimadoDe": "pantone",
+      "colorEstimadoMotivo": "Pantone 5743 C impreso en la carta (sRGB aproximado)"
     },
     {
       "posicionCarta": "8H",
       "clave": "1392",
       "nombre": "DARK ARMY GREEN",
       "pantone": null,
-      "valorColor": null,
+      "valorColor": "rgb(48,51,27)",
       "origenColor": "sin_equivalente_pantone",
       "disponible": false,
       "revisionHumana": "pendiente",
-      "notaCarta": "La carta dice '(HI) ORIGINAL': color propio de IRIS, sin Pantone impreso - Marcado a mano con 'NO' y tachado en la carta fisica"
+      "notaCarta": "La carta dice '(HI) ORIGINAL': color propio de IRIS, sin Pantone impreso - Marcado a mano con 'NO' y tachado en la carta fisica",
+      "valorColorOrigen": "ESTIMADO 2026-10-07 (orden de Diego)",
+      "colorEstimado": true,
+      "colorEstimadoDe": "nombre",
+      "colorEstimadoMotivo": "nombre «DARK ARMY GREEN»: base ARMY, oscurece"
     },
     {
       "posicionCarta": "8I",
@@ -2214,80 +2605,112 @@
       "clave": "1215",
       "nombre": "CAMP GREEN",
       "pantone": "554 C",
-      "valorColor": null,
+      "valorColor": "rgb(33,87,54)",
       "origenColor": "pantone_impreso",
       "disponible": true,
-      "revisionHumana": "pendiente"
+      "revisionHumana": "pendiente",
+      "valorColorOrigen": "ESTIMADO 2026-10-07 (orden de Diego)",
+      "colorEstimado": true,
+      "colorEstimadoDe": "pantone",
+      "colorEstimadoMotivo": "Pantone 554 C impreso en la carta (sRGB aproximado)"
     },
     {
       "posicionCarta": "8L",
       "clave": "1216",
       "nombre": "DARK TEAL GREEN",
       "pantone": "567 C",
-      "valorColor": null,
+      "valorColor": "rgb(23,69,63)",
       "origenColor": "pantone_impreso",
       "disponible": true,
-      "revisionHumana": "pendiente"
+      "revisionHumana": "pendiente",
+      "valorColorOrigen": "ESTIMADO 2026-10-07 (orden de Diego)",
+      "colorEstimado": true,
+      "colorEstimadoDe": "pantone",
+      "colorEstimadoMotivo": "Pantone 567 C impreso en la carta (sRGB aproximado)"
     },
     {
       "posicionCarta": "8M",
       "clave": "1236",
       "nombre": "TURKISH GREEN",
       "pantone": "553 C",
-      "valorColor": null,
+      "valorColor": "rgb(44,82,52)",
       "origenColor": "pantone_impreso",
       "disponible": true,
-      "revisionHumana": "pendiente"
+      "revisionHumana": "pendiente",
+      "valorColorOrigen": "ESTIMADO 2026-10-07 (orden de Diego)",
+      "colorEstimado": true,
+      "colorEstimadoDe": "pantone",
+      "colorEstimadoMotivo": "Pantone 553 C impreso en la carta (sRGB aproximado)"
     },
     {
       "posicionCarta": "8N",
       "clave": "1278",
       "nombre": "METROPOLITAN",
       "pantone": "446 C",
-      "valorColor": null,
+      "valorColor": "rgb(63,68,68)",
       "origenColor": "pantone_impreso",
       "disponible": true,
-      "revisionHumana": "pendiente"
+      "revisionHumana": "pendiente",
+      "valorColorOrigen": "ESTIMADO 2026-10-07 (orden de Diego)",
+      "colorEstimado": true,
+      "colorEstimadoDe": "pantone",
+      "colorEstimadoMotivo": "Pantone 446 C impreso en la carta (sRGB aproximado)"
     },
     {
       "posicionCarta": "8O",
       "clave": "1197",
       "nombre": "MIDNIGHT TEAL",
       "pantone": "5467 C",
-      "valorColor": null,
+      "valorColor": "rgb(24,51,47)",
       "origenColor": "pantone_impreso",
       "disponible": true,
-      "revisionHumana": "pendiente"
+      "revisionHumana": "pendiente",
+      "valorColorOrigen": "ESTIMADO 2026-10-07 (orden de Diego)",
+      "colorEstimado": true,
+      "colorEstimadoDe": "pantone",
+      "colorEstimadoMotivo": "Pantone 5467 C impreso en la carta (sRGB aproximado)"
     },
     {
       "posicionCarta": "8P",
       "clave": "1198",
       "nombre": "DARK LAGOON",
       "pantone": "5467 C",
-      "valorColor": null,
+      "valorColor": "rgb(24,51,47)",
       "origenColor": "pantone_impreso",
       "disponible": true,
-      "revisionHumana": "pendiente"
+      "revisionHumana": "pendiente",
+      "valorColorOrigen": "ESTIMADO 2026-10-07 (orden de Diego)",
+      "colorEstimado": true,
+      "colorEstimadoDe": "pantone",
+      "colorEstimadoMotivo": "Pantone 5467 C impreso en la carta (sRGB aproximado)"
     },
     {
       "posicionCarta": "8Q",
       "clave": "1354",
       "nombre": "ROYAL GREEN",
       "pantone": "316 C",
-      "valorColor": null,
+      "valorColor": "rgb(0,72,81)",
       "origenColor": "pantone_impreso",
       "disponible": true,
-      "revisionHumana": "pendiente"
+      "revisionHumana": "pendiente",
+      "valorColorOrigen": "ESTIMADO 2026-10-07 (orden de Diego)",
+      "colorEstimado": true,
+      "colorEstimadoDe": "pantone",
+      "colorEstimadoMotivo": "Pantone 316 C impreso en la carta (sRGB aproximado)"
     },
     {
       "posicionCarta": "8R",
       "clave": "1267",
       "nombre": "IVORY",
       "pantone": "9180 C",
-      "valorColor": null,
+      "valorColor": "rgb(241,233,213)",
       "origenColor": "pantone_impreso",
       "disponible": true,
-      "revisionHumana": "pendiente"
+      "revisionHumana": "pendiente",
+      "valorColorOrigen": "ESTIMADO 2026-10-07 (orden de Diego)",
+      "colorEstimado": true,
+      "colorEstimadoDe": "pantone",
+      "colorEstimadoMotivo": "Pantone 9180 C impreso en la carta (sRGB aproximado)"
     },
     {
       "posicionCarta": "8S",
@@ -2328,10 +2751,14 @@
       "clave": "1143",
       "nombre": "BEIGE",
       "pantone": "726 C",
-      "valorColor": null,
+      "valorColor": "rgb(229,194,158)",
       "origenColor": "pantone_impreso",
       "disponible": true,
-      "revisionHumana": "pendiente"
+      "revisionHumana": "pendiente",
+      "valorColorOrigen": "ESTIMADO 2026-10-07 (orden de Diego)",
+      "colorEstimado": true,
+      "colorEstimadoDe": "pantone",
+      "colorEstimadoMotivo": "Pantone 726 C impreso en la carta (sRGB aproximado)"
     },
     {
       "posicionCarta": "8V",
@@ -2355,50 +2782,70 @@
       "clave": "1171",
       "nombre": "TAN",
       "pantone": "7508 C",
-      "valorColor": null,
+      "valorColor": "rgb(225,184,127)",
       "origenColor": "pantone_impreso",
       "disponible": true,
-      "revisionHumana": "pendiente"
+      "revisionHumana": "pendiente",
+      "valorColorOrigen": "ESTIMADO 2026-10-07 (orden de Diego)",
+      "colorEstimado": true,
+      "colorEstimadoDe": "pantone",
+      "colorEstimadoMotivo": "Pantone 7508 C impreso en la carta (sRGB aproximado)"
     },
     {
       "posicionCarta": "9B",
       "clave": "1173",
       "nombre": "WICKER",
       "pantone": "7509 C",
-      "valorColor": null,
+      "valorColor": "rgb(214,164,97)",
       "origenColor": "pantone_impreso",
       "disponible": true,
-      "revisionHumana": "pendiente"
+      "revisionHumana": "pendiente",
+      "valorColorOrigen": "ESTIMADO 2026-10-07 (orden de Diego)",
+      "colorEstimado": true,
+      "colorEstimadoDe": "pantone",
+      "colorEstimadoMotivo": "Pantone 7509 C impreso en la carta (sRGB aproximado)"
     },
     {
       "posicionCarta": "9C",
       "clave": "1276",
       "nombre": "BAMBOO",
       "pantone": "156 C",
-      "valorColor": null,
+      "valorColor": "rgb(244,164,98)",
       "origenColor": "pantone_impreso",
       "disponible": true,
-      "revisionHumana": "pendiente"
+      "revisionHumana": "pendiente",
+      "valorColorOrigen": "ESTIMADO 2026-10-07 (orden de Diego)",
+      "colorEstimado": true,
+      "colorEstimadoDe": "pantone",
+      "colorEstimadoMotivo": "Pantone 156 C impreso en la carta (sRGB aproximado)"
     },
     {
       "posicionCarta": "9D",
       "clave": "1214",
       "nombre": "EGGSHELL",
       "pantone": "9140 C",
-      "valorColor": null,
+      "valorColor": "rgb(242,235,217)",
       "origenColor": "pantone_impreso",
       "disponible": true,
-      "revisionHumana": "pendiente"
+      "revisionHumana": "pendiente",
+      "valorColorOrigen": "ESTIMADO 2026-10-07 (orden de Diego)",
+      "colorEstimado": true,
+      "colorEstimadoDe": "pantone",
+      "colorEstimadoMotivo": "Pantone 9140 C impreso en la carta (sRGB aproximado)"
     },
     {
       "posicionCarta": "9E",
       "clave": "1093",
       "nombre": "CUSTARD CREME",
       "pantone": "1205 C",
-      "valorColor": null,
+      "valorColor": "rgb(248,224,142)",
       "origenColor": "pantone_impreso",
       "disponible": true,
-      "revisionHumana": "pendiente"
+      "revisionHumana": "pendiente",
+      "valorColorOrigen": "ESTIMADO 2026-10-07 (orden de Diego)",
+      "colorEstimado": true,
+      "colorEstimadoDe": "pantone",
+      "colorEstimadoMotivo": "Pantone 1205 C impreso en la carta (sRGB aproximado)"
     },
     {
       "posicionCarta": "9F",
@@ -2439,40 +2886,56 @@
       "clave": "1292",
       "nombre": "LEMON",
       "pantone": "100 C",
-      "valorColor": null,
+      "valorColor": "rgb(246,235,97)",
       "origenColor": "pantone_impreso",
       "disponible": true,
-      "revisionHumana": "pendiente"
+      "revisionHumana": "pendiente",
+      "valorColorOrigen": "ESTIMADO 2026-10-07 (orden de Diego)",
+      "colorEstimado": true,
+      "colorEstimadoDe": "pantone",
+      "colorEstimadoMotivo": "Pantone 100 C impreso en la carta (sRGB aproximado)"
     },
     {
       "posicionCarta": "9I",
       "clave": "1098",
       "nombre": "LEMON CRUSH",
       "pantone": "101 C",
-      "valorColor": null,
+      "valorColor": "rgb(247,234,72)",
       "origenColor": "pantone_impreso",
       "disponible": true,
-      "revisionHumana": "pendiente"
+      "revisionHumana": "pendiente",
+      "valorColorOrigen": "ESTIMADO 2026-10-07 (orden de Diego)",
+      "colorEstimado": true,
+      "colorEstimadoDe": "pantone",
+      "colorEstimadoMotivo": "Pantone 101 C impreso en la carta (sRGB aproximado)"
     },
     {
       "posicionCarta": "9J",
       "clave": "1314",
       "nombre": "CRAYON YELLOW",
       "pantone": "129 C",
-      "valorColor": null,
+      "valorColor": "rgb(243,208,62)",
       "origenColor": "pantone_impreso",
       "disponible": true,
-      "revisionHumana": "pendiente"
+      "revisionHumana": "pendiente",
+      "valorColorOrigen": "ESTIMADO 2026-10-07 (orden de Diego)",
+      "colorEstimado": true,
+      "colorEstimadoDe": "pantone",
+      "colorEstimadoMotivo": "Pantone 129 C impreso en la carta (sRGB aproximado)"
     },
     {
       "posicionCarta": "9K",
       "clave": "1100",
       "nombre": "YELLOW HAIR",
       "pantone": "107 C",
-      "valorColor": null,
+      "valorColor": "rgb(251,225,34)",
       "origenColor": "pantone_impreso",
       "disponible": true,
-      "revisionHumana": "pendiente"
+      "revisionHumana": "pendiente",
+      "valorColorOrigen": "ESTIMADO 2026-10-07 (orden de Diego)",
+      "colorEstimado": true,
+      "colorEstimadoDe": "pantone",
+      "colorEstimadoMotivo": "Pantone 107 C impreso en la carta (sRGB aproximado)"
     },
     {
       "posicionCarta": "9L",
@@ -2496,20 +2959,28 @@
       "clave": "1103",
       "nombre": "MACHINE GOLD",
       "pantone": "611 C",
-      "valorColor": null,
+      "valorColor": "rgb(213,200,60)",
       "origenColor": "pantone_impreso",
       "disponible": true,
-      "revisionHumana": "pendiente"
+      "revisionHumana": "pendiente",
+      "valorColorOrigen": "ESTIMADO 2026-10-07 (orden de Diego)",
+      "colorEstimado": true,
+      "colorEstimadoDe": "pantone",
+      "colorEstimadoMotivo": "Pantone 611 C impreso en la carta (sRGB aproximado)"
     },
     {
       "posicionCarta": "9N",
       "clave": "1346",
       "nombre": "TURNIP",
       "pantone": "612 C",
-      "valorColor": null,
+      "valorColor": "rgb(196,177,0)",
       "origenColor": "pantone_impreso",
       "disponible": true,
-      "revisionHumana": "pendiente"
+      "revisionHumana": "pendiente",
+      "valorColorOrigen": "ESTIMADO 2026-10-07 (orden de Diego)",
+      "colorEstimado": true,
+      "colorEstimadoDe": "pantone",
+      "colorEstimadoMotivo": "Pantone 612 C impreso en la carta (sRGB aproximado)"
     },
     {
       "posicionCarta": "9O",
@@ -2533,20 +3004,28 @@
       "clave": "1106",
       "nombre": "SUN FLOWER",
       "pantone": "108 C",
-      "valorColor": null,
+      "valorColor": "rgb(254,219,0)",
       "origenColor": "pantone_impreso",
       "disponible": true,
-      "revisionHumana": "pendiente"
+      "revisionHumana": "pendiente",
+      "valorColorOrigen": "ESTIMADO 2026-10-07 (orden de Diego)",
+      "colorEstimado": true,
+      "colorEstimadoDe": "pantone",
+      "colorEstimadoMotivo": "Pantone 108 C impreso en la carta (sRGB aproximado)"
     },
     {
       "posicionCarta": "9Q",
       "clave": "1107",
       "nombre": "GOLDENROD",
       "pantone": "116 C",
-      "valorColor": null,
+      "valorColor": "rgb(255,205,0)",
       "origenColor": "pantone_impreso",
       "disponible": true,
-      "revisionHumana": "pendiente"
+      "revisionHumana": "pendiente",
+      "valorColorOrigen": "ESTIMADO 2026-10-07 (orden de Diego)",
+      "colorEstimado": true,
+      "colorEstimadoDe": "pantone",
+      "colorEstimadoMotivo": "Pantone 116 C impreso en la carta (sRGB aproximado)"
     },
     {
       "posicionCarta": "9R",
@@ -2570,20 +3049,28 @@
       "clave": "1334",
       "nombre": "POOH",
       "pantone": "123 C",
-      "valorColor": null,
+      "valorColor": "rgb(255,199,44)",
       "origenColor": "pantone_impreso",
       "disponible": true,
-      "revisionHumana": "pendiente"
+      "revisionHumana": "pendiente",
+      "valorColorOrigen": "ESTIMADO 2026-10-07 (orden de Diego)",
+      "colorEstimado": true,
+      "colorEstimadoDe": "pantone",
+      "colorEstimadoMotivo": "Pantone 123 C impreso en la carta (sRGB aproximado)"
     },
     {
       "posicionCarta": "9T",
       "clave": "1332",
       "nombre": "POLLEN",
       "pantone": "124 C",
-      "valorColor": null,
+      "valorColor": "rgb(234,170,0)",
       "origenColor": "pantone_impreso",
       "disponible": true,
-      "revisionHumana": "pendiente"
+      "revisionHumana": "pendiente",
+      "valorColorOrigen": "ESTIMADO 2026-10-07 (orden de Diego)",
+      "colorEstimado": true,
+      "colorEstimadoDe": "pantone",
+      "colorEstimadoMotivo": "Pantone 124 C impreso en la carta (sRGB aproximado)"
     },
     {
       "posicionCarta": "9U",
@@ -2607,20 +3094,28 @@
       "clave": "1320",
       "nombre": "GOLD STAR",
       "pantone": "135 C",
-      "valorColor": null,
+      "valorColor": "rgb(255,198,110)",
       "origenColor": "pantone_impreso",
       "disponible": true,
-      "revisionHumana": "pendiente"
+      "revisionHumana": "pendiente",
+      "valorColorOrigen": "ESTIMADO 2026-10-07 (orden de Diego)",
+      "colorEstimado": true,
+      "colorEstimadoDe": "pantone",
+      "colorEstimadoMotivo": "Pantone 135 C impreso en la carta (sRGB aproximado)"
     },
     {
       "posicionCarta": "10A",
       "clave": "1321",
       "nombre": "FASHION GLOW",
       "pantone": "134 C",
-      "valorColor": null,
+      "valorColor": "rgb(255,213,128)",
       "origenColor": "pantone_impreso",
       "disponible": true,
-      "revisionHumana": "pendiente"
+      "revisionHumana": "pendiente",
+      "valorColorOrigen": "ESTIMADO 2026-10-07 (orden de Diego)",
+      "colorEstimado": true,
+      "colorEstimadoDe": "pantone",
+      "colorEstimadoMotivo": "Pantone 134 C impreso en la carta (sRGB aproximado)"
     },
     {
       "posicionCarta": "10B",
@@ -2644,10 +3139,14 @@
       "clave": "1326",
       "nombre": "ORANGE RUST",
       "pantone": "1575 C",
-      "valorColor": null,
+      "valorColor": "rgb(255,127,65)",
       "origenColor": "pantone_impreso",
       "disponible": true,
-      "revisionHumana": "pendiente"
+      "revisionHumana": "pendiente",
+      "valorColorOrigen": "ESTIMADO 2026-10-07 (orden de Diego)",
+      "colorEstimado": true,
+      "colorEstimadoDe": "pantone",
+      "colorEstimadoMotivo": "Pantone 1575 C impreso en la carta (sRGB aproximado)"
     },
     {
       "posicionCarta": "10D",
@@ -2671,10 +3170,14 @@
       "clave": "1113",
       "nombre": "ALMOND",
       "pantone": "7413 C",
-      "valorColor": null,
+      "valorColor": "rgb(220,134,51)",
       "origenColor": "pantone_impreso",
       "disponible": true,
-      "revisionHumana": "pendiente"
+      "revisionHumana": "pendiente",
+      "valorColorOrigen": "ESTIMADO 2026-10-07 (orden de Diego)",
+      "colorEstimado": true,
+      "colorEstimadoDe": "pantone",
+      "colorEstimadoMotivo": "Pantone 7413 C impreso en la carta (sRGB aproximado)"
     },
     {
       "posicionCarta": "10F",
@@ -2715,10 +3218,14 @@
       "clave": "1118",
       "nombre": "WARM RED",
       "pantone": "WARM RED C",
-      "valorColor": null,
+      "valorColor": "rgb(249,66,58)",
       "origenColor": "pantone_impreso",
       "disponible": true,
-      "revisionHumana": "pendiente"
+      "revisionHumana": "pendiente",
+      "valorColorOrigen": "ESTIMADO 2026-10-07 (orden de Diego)",
+      "colorEstimado": true,
+      "colorEstimadoDe": "pantone",
+      "colorEstimadoMotivo": "Pantone WARM RED C impreso en la carta (sRGB aproximado)"
     },
     {
       "posicionCarta": "10I",
@@ -2742,20 +3249,28 @@
       "clave": "1330",
       "nombre": "BURNT ORANGE",
       "pantone": "173 C",
-      "valorColor": null,
+      "valorColor": "rgb(207,69,32)",
       "origenColor": "pantone_impreso",
       "disponible": true,
-      "revisionHumana": "pendiente"
+      "revisionHumana": "pendiente",
+      "valorColorOrigen": "ESTIMADO 2026-10-07 (orden de Diego)",
+      "colorEstimado": true,
+      "colorEstimadoDe": "pantone",
+      "colorEstimadoMotivo": "Pantone 173 C impreso en la carta (sRGB aproximado)"
     },
     {
       "posicionCarta": "10K",
       "clave": "1331",
       "nombre": "DARK RUST",
       "pantone": "484 C",
-      "valorColor": null,
+      "valorColor": "rgb(154,51,36)",
       "origenColor": "pantone_impreso",
       "disponible": true,
-      "revisionHumana": "pendiente"
+      "revisionHumana": "pendiente",
+      "valorColorOrigen": "ESTIMADO 2026-10-07 (orden de Diego)",
+      "colorEstimado": true,
+      "colorEstimadoDe": "pantone",
+      "colorEstimadoMotivo": "Pantone 484 C impreso en la carta (sRGB aproximado)"
     },
     {
       "posicionCarta": "10L",
@@ -2796,20 +3311,28 @@
       "clave": "1255",
       "nombre": "DARK TEXAS ORANGE",
       "pantone": "165 C",
-      "valorColor": null,
+      "valorColor": "rgb(255,103,32)",
       "origenColor": "pantone_impreso",
       "disponible": true,
-      "revisionHumana": "pendiente"
+      "revisionHumana": "pendiente",
+      "valorColorOrigen": "ESTIMADO 2026-10-07 (orden de Diego)",
+      "colorEstimado": true,
+      "colorEstimadoDe": "pantone",
+      "colorEstimadoMotivo": "Pantone 165 C impreso en la carta (sRGB aproximado)"
     },
     {
       "posicionCarta": "10O",
       "clave": "1257",
       "nombre": "BRIGHT ORANGE",
       "pantone": "805 C",
-      "valorColor": null,
+      "valorColor": "rgb(255,100,40)",
       "origenColor": "pantone_impreso",
       "disponible": true,
-      "revisionHumana": "pendiente"
+      "revisionHumana": "pendiente",
+      "valorColorOrigen": "ESTIMADO 2026-10-07 (orden de Diego)",
+      "colorEstimado": true,
+      "colorEstimadoDe": "nombre",
+      "colorEstimadoMotivo": "nombre «BRIGHT ORANGE»: corrección a mano: Pantone 805 es fluorescente y en pantalla sale rosado; el nombre dice naranja"
     },
     {
       "posicionCarta": "10P",
@@ -2850,10 +3373,14 @@
       "clave": "1275",
       "nombre": "GULDEN'S",
       "pantone": "457 C",
-      "valorColor": null,
+      "valorColor": "rgb(181,151,58)",
       "origenColor": "pantone_impreso",
       "disponible": true,
-      "revisionHumana": "pendiente"
+      "revisionHumana": "pendiente",
+      "valorColorOrigen": "ESTIMADO 2026-10-07 (orden de Diego)",
+      "colorEstimado": true,
+      "colorEstimadoDe": "pantone",
+      "colorEstimadoMotivo": "Pantone 457 C impreso en la carta (sRGB aproximado)"
     },
     {
       "posicionCarta": "10S",
@@ -2895,10 +3422,14 @@
       "clave": "1324",
       "nombre": "GOLD SILK",
       "pantone": "146 C",
-      "valorColor": null,
+      "valorColor": "rgb(198,137,63)",
       "origenColor": "pantone_impreso",
       "disponible": true,
-      "revisionHumana": "pendiente"
+      "revisionHumana": "pendiente",
+      "valorColorOrigen": "ESTIMADO 2026-10-07 (orden de Diego)",
+      "colorEstimado": true,
+      "colorEstimadoDe": "pantone",
+      "colorEstimadoMotivo": "Pantone 146 C impreso en la carta (sRGB aproximado)"
     },
     {
       "posicionCarta": "10V",
@@ -2922,10 +3453,14 @@
       "clave": "1274",
       "nombre": "GOLDEN POND",
       "pantone": "139 C",
-      "valorColor": null,
+      "valorColor": "rgb(175,109,4)",
       "origenColor": "pantone_impreso",
       "disponible": true,
-      "revisionHumana": "pendiente"
+      "revisionHumana": "pendiente",
+      "valorColorOrigen": "ESTIMADO 2026-10-07 (orden de Diego)",
+      "colorEstimado": true,
+      "colorEstimadoDe": "pantone",
+      "colorEstimadoMotivo": "Pantone 139 C impreso en la carta (sRGB aproximado)"
     },
     {
       "posicionCarta": "11B",
@@ -2966,31 +3501,43 @@
       "clave": "1208",
       "nombre": "WARM GRAY 2",
       "pantone": "WARM GRAY 2 C",
-      "valorColor": null,
+      "valorColor": "rgb(203,196,188)",
       "origenColor": "pantone_impreso",
       "disponible": true,
-      "revisionHumana": "pendiente"
+      "revisionHumana": "pendiente",
+      "valorColorOrigen": "ESTIMADO 2026-10-07 (orden de Diego)",
+      "colorEstimado": true,
+      "colorEstimadoDe": "pantone",
+      "colorEstimadoMotivo": "Pantone WARM GRAY 2 C impreso en la carta (sRGB aproximado)"
     },
     {
       "posicionCarta": "11E",
       "clave": "1138",
       "nombre": "LT. PISTACHIO",
       "pantone": "453 C",
-      "valorColor": null,
+      "valorColor": "rgb(192,187,135)",
       "origenColor": "pantone_impreso",
       "disponible": true,
-      "revisionHumana": "pendiente"
+      "revisionHumana": "pendiente",
+      "valorColorOrigen": "ESTIMADO 2026-10-07 (orden de Diego)",
+      "colorEstimado": true,
+      "colorEstimadoDe": "pantone",
+      "colorEstimadoMotivo": "Pantone 453 C impreso en la carta (sRGB aproximado)"
     },
     {
       "posicionCarta": "11F",
       "clave": "1374",
       "nombre": "GREY TAN",
       "pantone": null,
-      "valorColor": null,
+      "valorColor": "rgb(175,160,140)",
       "origenColor": "sin_equivalente_pantone",
       "disponible": true,
       "revisionHumana": "pendiente",
-      "notaCarta": "La carta dice '(HI) ORIGINAL': color propio de IRIS, sin Pantone impreso"
+      "notaCarta": "La carta dice '(HI) ORIGINAL': color propio de IRIS, sin Pantone impreso",
+      "valorColorOrigen": "ESTIMADO 2026-10-07 (orden de Diego)",
+      "colorEstimado": true,
+      "colorEstimadoDe": "nombre",
+      "colorEstimadoMotivo": "nombre «GREY TAN»: corrección a mano: GREY TAN mezcla gris y tostado"
     },
     {
       "posicionCarta": "11G",
@@ -3014,51 +3561,71 @@
       "clave": "1141",
       "nombre": "SHREDDED WHEAT",
       "pantone": "727 C",
-      "valorColor": null,
+      "valorColor": "rgb(217,175,138)",
       "origenColor": "pantone_impreso",
       "disponible": true,
-      "revisionHumana": "pendiente"
+      "revisionHumana": "pendiente",
+      "valorColorOrigen": "ESTIMADO 2026-10-07 (orden de Diego)",
+      "colorEstimado": true,
+      "colorEstimadoDe": "pantone",
+      "colorEstimadoMotivo": "Pantone 727 C impreso en la carta (sRGB aproximado)"
     },
     {
       "posicionCarta": "11I",
       "clave": "1172",
       "nombre": "TAUPE",
       "pantone": "465 C",
-      "valorColor": null,
+      "valorColor": "rgb(185,151,91)",
       "origenColor": "pantone_impreso",
       "disponible": true,
-      "revisionHumana": "pendiente"
+      "revisionHumana": "pendiente",
+      "valorColorOrigen": "ESTIMADO 2026-10-07 (orden de Diego)",
+      "colorEstimado": true,
+      "colorEstimadoDe": "pantone",
+      "colorEstimadoMotivo": "Pantone 465 C impreso en la carta (sRGB aproximado)"
     },
     {
       "posicionCarta": "11J",
       "clave": "1137",
       "nombre": "BRITNEY TAUPE",
       "pantone": "4515 C",
-      "valorColor": null,
+      "valorColor": "rgb(189,171,123)",
       "origenColor": "pantone_impreso",
       "disponible": true,
-      "revisionHumana": "pendiente"
+      "revisionHumana": "pendiente",
+      "valorColorOrigen": "ESTIMADO 2026-10-07 (orden de Diego)",
+      "colorEstimado": true,
+      "colorEstimadoDe": "pantone",
+      "colorEstimadoMotivo": "Pantone 4515 C impreso en la carta (sRGB aproximado)"
     },
     {
       "posicionCarta": "11K",
       "clave": "1139",
       "nombre": "EXOTIC GOLD",
       "pantone": null,
-      "valorColor": null,
+      "valorColor": "rgb(205,160,60)",
       "origenColor": "sin_equivalente_pantone",
       "disponible": true,
       "revisionHumana": "pendiente",
-      "notaCarta": "La carta dice '(HI) ORIGINAL': color propio de IRIS, sin Pantone impreso"
+      "notaCarta": "La carta dice '(HI) ORIGINAL': color propio de IRIS, sin Pantone impreso",
+      "valorColorOrigen": "ESTIMADO 2026-10-07 (orden de Diego)",
+      "colorEstimado": true,
+      "colorEstimadoDe": "nombre",
+      "colorEstimadoMotivo": "nombre «EXOTIC GOLD»: base GOLD, sin cambio (brillo del hilo)"
     },
     {
       "posicionCarta": "11L",
       "clave": "1248",
       "nombre": "WHEATINA",
       "pantone": "128 C",
-      "valorColor": null,
+      "valorColor": "rgb(243,213,78)",
       "origenColor": "pantone_impreso",
       "disponible": true,
-      "revisionHumana": "pendiente"
+      "revisionHumana": "pendiente",
+      "valorColorOrigen": "ESTIMADO 2026-10-07 (orden de Diego)",
+      "colorEstimado": true,
+      "colorEstimadoDe": "pantone",
+      "colorEstimadoMotivo": "Pantone 128 C impreso en la carta (sRGB aproximado)"
     },
     {
       "posicionCarta": "11M",
@@ -3082,11 +3649,15 @@
       "clave": "1390",
       "nombre": "HI TAUPE",
       "pantone": null,
-      "valorColor": null,
+      "valorColor": "rgb(140,120,100)",
       "origenColor": "sin_equivalente_pantone",
       "disponible": true,
       "revisionHumana": "pendiente",
-      "notaCarta": "La carta dice '(HI) ORIGINAL': color propio de IRIS, sin Pantone impreso"
+      "notaCarta": "La carta dice '(HI) ORIGINAL': color propio de IRIS, sin Pantone impreso",
+      "valorColorOrigen": "ESTIMADO 2026-10-07 (orden de Diego)",
+      "colorEstimado": true,
+      "colorEstimadoDe": "nombre",
+      "colorEstimadoMotivo": "nombre «HI TAUPE»: base TAUPE"
     },
     {
       "posicionCarta": "11O",
@@ -3111,10 +3682,14 @@
       "clave": "1144",
       "nombre": "HAZELNUT",
       "pantone": "153 C",
-      "valorColor": null,
+      "valorColor": "rgb(190,106,20)",
       "origenColor": "pantone_impreso",
       "disponible": true,
-      "revisionHumana": "pendiente"
+      "revisionHumana": "pendiente",
+      "valorColorOrigen": "ESTIMADO 2026-10-07 (orden de Diego)",
+      "colorEstimado": true,
+      "colorEstimadoDe": "pantone",
+      "colorEstimadoMotivo": "Pantone 153 C impreso en la carta (sRGB aproximado)"
     },
     {
       "posicionCarta": "11Q",
@@ -3189,40 +3764,56 @@
       "clave": "1234",
       "nombre": "CHOCOLATE SYRUP",
       "pantone": "181 C",
-      "valorColor": null,
+      "valorColor": "rgb(124,37,41)",
       "origenColor": "pantone_impreso",
       "disponible": true,
-      "revisionHumana": "pendiente"
+      "revisionHumana": "pendiente",
+      "valorColorOrigen": "ESTIMADO 2026-10-07 (orden de Diego)",
+      "colorEstimado": true,
+      "colorEstimadoDe": "pantone",
+      "colorEstimadoMotivo": "Pantone 181 C impreso en la carta (sRGB aproximado)"
     },
     {
       "posicionCarta": "11V",
       "clave": "1304",
       "nombre": "MED. TAUPE",
       "pantone": "5185 C",
-      "valorColor": null,
+      "valorColor": "rgb(74,48,65)",
       "origenColor": "pantone_impreso",
       "disponible": true,
-      "revisionHumana": "pendiente"
+      "revisionHumana": "pendiente",
+      "valorColorOrigen": "ESTIMADO 2026-10-07 (orden de Diego)",
+      "colorEstimado": true,
+      "colorEstimadoDe": "pantone",
+      "colorEstimadoMotivo": "Pantone 5185 C impreso en la carta (sRGB aproximado)"
     },
     {
       "posicionCarta": "12A",
       "clave": "1147",
       "nombre": "SOFT CHOCOLATE",
       "pantone": "BLACK 5 C",
-      "valorColor": null,
+      "valorColor": "rgb(87,45,45)",
       "origenColor": "pantone_impreso",
       "disponible": true,
-      "revisionHumana": "pendiente"
+      "revisionHumana": "pendiente",
+      "valorColorOrigen": "ESTIMADO 2026-10-07 (orden de Diego)",
+      "colorEstimado": true,
+      "colorEstimadoDe": "pantone",
+      "colorEstimadoMotivo": "Pantone BLACK 5 C impreso en la carta (sRGB aproximado)"
     },
     {
       "posicionCarta": "12B",
       "clave": "1352",
       "nombre": "COFFEE BEAN",
       "pantone": "4695 C",
-      "valorColor": null,
+      "valorColor": "rgb(91,52,39)",
       "origenColor": "pantone_impreso",
       "disponible": true,
-      "revisionHumana": "pendiente"
+      "revisionHumana": "pendiente",
+      "valorColorOrigen": "ESTIMADO 2026-10-07 (orden de Diego)",
+      "colorEstimado": true,
+      "colorEstimadoDe": "pantone",
+      "colorEstimadoMotivo": "Pantone 4695 C impreso en la carta (sRGB aproximado)"
     },
     {
       "posicionCarta": "12C",
@@ -3247,30 +3838,42 @@
       "clave": "1305",
       "nombre": "DARK HERSHEY",
       "pantone": "476 C",
-      "valorColor": null,
+      "valorColor": "rgb(78,54,41)",
       "origenColor": "pantone_impreso",
       "disponible": true,
-      "revisionHumana": "pendiente"
+      "revisionHumana": "pendiente",
+      "valorColorOrigen": "ESTIMADO 2026-10-07 (orden de Diego)",
+      "colorEstimado": true,
+      "colorEstimadoDe": "pantone",
+      "colorEstimadoMotivo": "Pantone 476 C impreso en la carta (sRGB aproximado)"
     },
     {
       "posicionCarta": "12E",
       "clave": "1309",
       "nombre": "HAZELNUT ROAST",
       "pantone": "731 C",
-      "valorColor": null,
+      "valorColor": "rgb(114,70,25)",
       "origenColor": "pantone_impreso",
       "disponible": true,
-      "revisionHumana": "pendiente"
+      "revisionHumana": "pendiente",
+      "valorColorOrigen": "ESTIMADO 2026-10-07 (orden de Diego)",
+      "colorEstimado": true,
+      "colorEstimadoDe": "pantone",
+      "colorEstimadoMotivo": "Pantone 731 C impreso en la carta (sRGB aproximado)"
     },
     {
       "posicionCarta": "12F",
       "clave": "1307",
       "nombre": "COCOA",
       "pantone": "4635 C",
-      "valorColor": null,
+      "valorColor": "rgb(148,96,55)",
       "origenColor": "pantone_impreso",
       "disponible": true,
-      "revisionHumana": "pendiente"
+      "revisionHumana": "pendiente",
+      "valorColorOrigen": "ESTIMADO 2026-10-07 (orden de Diego)",
+      "colorEstimado": true,
+      "colorEstimadoDe": "pantone",
+      "colorEstimadoMotivo": "Pantone 4635 C impreso en la carta (sRGB aproximado)"
     },
     {
       "posicionCarta": "12G",
@@ -3294,41 +3897,57 @@
       "clave": "1297",
       "nombre": "SANDSTONE",
       "pantone": "7504 C",
-      "valorColor": null,
+      "valorColor": "rgb(148,120,99)",
       "origenColor": "pantone_impreso",
       "disponible": true,
-      "revisionHumana": "pendiente"
+      "revisionHumana": "pendiente",
+      "valorColorOrigen": "ESTIMADO 2026-10-07 (orden de Diego)",
+      "colorEstimado": true,
+      "colorEstimadoDe": "pantone",
+      "colorEstimadoMotivo": "Pantone 7504 C impreso en la carta (sRGB aproximado)"
     },
     {
       "posicionCarta": "12I",
       "clave": "1295",
       "nombre": "SANDLEWOOD",
       "pantone": "462 C",
-      "valorColor": null,
+      "valorColor": "rgb(92,70,43)",
       "origenColor": "pantone_impreso",
       "disponible": true,
-      "revisionHumana": "pendiente"
+      "revisionHumana": "pendiente",
+      "valorColorOrigen": "ESTIMADO 2026-10-07 (orden de Diego)",
+      "colorEstimado": true,
+      "colorEstimadoDe": "pantone",
+      "colorEstimadoMotivo": "Pantone 462 C impreso en la carta (sRGB aproximado)"
     },
     {
       "posicionCarta": "12J",
       "clave": "1296",
       "nombre": "COFFEE TEAK",
       "pantone": "465 C",
-      "valorColor": null,
+      "valorColor": "rgb(185,151,91)",
       "origenColor": "pantone_impreso",
       "disponible": true,
-      "revisionHumana": "pendiente"
+      "revisionHumana": "pendiente",
+      "valorColorOrigen": "ESTIMADO 2026-10-07 (orden de Diego)",
+      "colorEstimado": true,
+      "colorEstimadoDe": "pantone",
+      "colorEstimadoMotivo": "Pantone 465 C impreso en la carta (sRGB aproximado)"
     },
     {
       "posicionCarta": "12K",
       "clave": "1376",
       "nombre": "BROWN CRYSTAL",
       "pantone": null,
-      "valorColor": null,
+      "valorColor": "rgb(100,65,40)",
       "origenColor": "sin_equivalente_pantone",
       "disponible": true,
       "revisionHumana": "pendiente",
-      "notaCarta": "La carta dice '(HI) ORIGINAL': color propio de IRIS, sin Pantone impreso"
+      "notaCarta": "La carta dice '(HI) ORIGINAL': color propio de IRIS, sin Pantone impreso",
+      "valorColorOrigen": "ESTIMADO 2026-10-07 (orden de Diego)",
+      "colorEstimado": true,
+      "colorEstimadoDe": "nombre",
+      "colorEstimadoMotivo": "nombre «BROWN CRYSTAL»: base BROWN, sin cambio (brillo del hilo)"
     },
     {
       "posicionCarta": "12L",
@@ -3352,10 +3971,14 @@
       "clave": "1298",
       "nombre": "BROWN",
       "pantone": "462 C",
-      "valorColor": null,
+      "valorColor": "rgb(92,70,43)",
       "origenColor": "pantone_impreso",
       "disponible": true,
-      "revisionHumana": "pendiente"
+      "revisionHumana": "pendiente",
+      "valorColorOrigen": "ESTIMADO 2026-10-07 (orden de Diego)",
+      "colorEstimado": true,
+      "colorEstimadoDe": "pantone",
+      "colorEstimadoMotivo": "Pantone 462 C impreso en la carta (sRGB aproximado)"
     },
     {
       "posicionCarta": "12N",
@@ -3448,10 +4071,14 @@
       "clave": "1303",
       "nombre": "LT. NAVY",
       "pantone": "2767 C",
-      "valorColor": null,
+      "valorColor": "rgb(19,41,75)",
       "origenColor": "pantone_impreso",
       "disponible": true,
-      "revisionHumana": "pendiente"
+      "revisionHumana": "pendiente",
+      "valorColorOrigen": "ESTIMADO 2026-10-07 (orden de Diego)",
+      "colorEstimado": true,
+      "colorEstimadoDe": "pantone",
+      "colorEstimadoMotivo": "Pantone 2767 C impreso en la carta (sRGB aproximado)"
     },
     {
       "posicionCarta": "12T",
@@ -3475,10 +4102,14 @@
       "clave": "1193",
       "nombre": "BLACK CHROME",
       "pantone": "7545 C",
-      "valorColor": null,
+      "valorColor": "rgb(66,85,99)",
       "origenColor": "pantone_impreso",
       "disponible": true,
-      "revisionHumana": "pendiente"
+      "revisionHumana": "pendiente",
+      "valorColorOrigen": "ESTIMADO 2026-10-07 (orden de Diego)",
+      "colorEstimado": true,
+      "colorEstimadoDe": "pantone",
+      "colorEstimadoMotivo": "Pantone 7545 C impreso en la carta (sRGB aproximado)"
     },
     {
       "posicionCarta": "12V",
@@ -3502,10 +4133,14 @@
       "clave": "1251",
       "nombre": "CHARCOAL",
       "pantone": "BLACK 7 C",
-      "valorColor": null,
+      "valorColor": "rgb(61,57,53)",
       "origenColor": "pantone_impreso",
       "disponible": true,
-      "revisionHumana": "pendiente"
+      "revisionHumana": "pendiente",
+      "valorColorOrigen": "ESTIMADO 2026-10-07 (orden de Diego)",
+      "colorEstimado": true,
+      "colorEstimadoDe": "pantone",
+      "colorEstimadoMotivo": "Pantone BLACK 7 C impreso en la carta (sRGB aproximado)"
     },
     {
       "posicionCarta": "13B",
@@ -3529,60 +4164,84 @@
       "clave": "1249",
       "nombre": "AGED GREY",
       "pantone": "5285 C",
-      "valorColor": null,
+      "valorColor": "rgb(143,145,165)",
       "origenColor": "pantone_impreso",
       "disponible": true,
-      "revisionHumana": "pendiente"
+      "revisionHumana": "pendiente",
+      "valorColorOrigen": "ESTIMADO 2026-10-07 (orden de Diego)",
+      "colorEstimado": true,
+      "colorEstimadoDe": "pantone",
+      "colorEstimadoMotivo": "Pantone 5285 C impreso en la carta (sRGB aproximado)"
     },
     {
       "posicionCarta": "13D",
       "clave": "1247",
       "nombre": "MAUVE",
       "pantone": "5185 C",
-      "valorColor": null,
+      "valorColor": "rgb(74,48,65)",
       "origenColor": "pantone_impreso",
       "disponible": true,
-      "revisionHumana": "pendiente"
+      "revisionHumana": "pendiente",
+      "valorColorOrigen": "ESTIMADO 2026-10-07 (orden de Diego)",
+      "colorEstimado": true,
+      "colorEstimadoDe": "pantone",
+      "colorEstimadoMotivo": "Pantone 5185 C impreso en la carta (sRGB aproximado)"
     },
     {
       "posicionCarta": "13E",
       "clave": "1384",
       "nombre": "LT. MAUVE",
       "pantone": "5205 C",
-      "valorColor": null,
+      "valorColor": "rgb(176,154,158)",
       "origenColor": "pantone_impreso",
       "disponible": true,
-      "revisionHumana": "pendiente"
+      "revisionHumana": "pendiente",
+      "valorColorOrigen": "ESTIMADO 2026-10-07 (orden de Diego)",
+      "colorEstimado": true,
+      "colorEstimadoDe": "pantone",
+      "colorEstimadoMotivo": "Pantone 5205 C impreso en la carta (sRGB aproximado)"
     },
     {
       "posicionCarta": "13F",
       "clave": "1252",
       "nombre": "SATELLITE GREY",
       "pantone": "5295 C",
-      "valorColor": null,
+      "valorColor": "rgb(180,182,204)",
       "origenColor": "pantone_impreso",
       "disponible": true,
-      "revisionHumana": "pendiente"
+      "revisionHumana": "pendiente",
+      "valorColorOrigen": "ESTIMADO 2026-10-07 (orden de Diego)",
+      "colorEstimado": true,
+      "colorEstimadoDe": "pantone",
+      "colorEstimadoMotivo": "Pantone 5295 C impreso en la carta (sRGB aproximado)"
     },
     {
       "posicionCarta": "13G",
       "clave": "1253",
       "nombre": "GREY HORIZON",
       "pantone": "437 C",
-      "valorColor": null,
+      "valorColor": "rgb(123,100,105)",
       "origenColor": "pantone_impreso",
       "disponible": true,
-      "revisionHumana": "pendiente"
+      "revisionHumana": "pendiente",
+      "valorColorOrigen": "ESTIMADO 2026-10-07 (orden de Diego)",
+      "colorEstimado": true,
+      "colorEstimadoDe": "pantone",
+      "colorEstimadoMotivo": "Pantone 437 C impreso en la carta (sRGB aproximado)"
     },
     {
       "posicionCarta": "13H",
       "clave": "1218",
       "nombre": "MEDIUM COOL GREY",
       "pantone": "COOL GRAY 9 C",
-      "valorColor": null,
+      "valorColor": "rgb(117,120,123)",
       "origenColor": "pantone_impreso",
       "disponible": true,
-      "revisionHumana": "pendiente"
+      "revisionHumana": "pendiente",
+      "valorColorOrigen": "ESTIMADO 2026-10-07 (orden de Diego)",
+      "colorEstimado": true,
+      "colorEstimadoDe": "pantone",
+      "colorEstimadoMotivo": "Pantone COOL GRAY 9 C impreso en la carta (sRGB aproximado)"
     },
     {
       "posicionCarta": "13I",
@@ -3606,30 +4265,42 @@
       "clave": "1153",
       "nombre": "BLUE GREY",
       "pantone": "446 C",
-      "valorColor": null,
+      "valorColor": "rgb(63,68,68)",
       "origenColor": "pantone_impreso",
       "disponible": true,
-      "revisionHumana": "pendiente"
+      "revisionHumana": "pendiente",
+      "valorColorOrigen": "ESTIMADO 2026-10-07 (orden de Diego)",
+      "colorEstimado": true,
+      "colorEstimadoDe": "pantone",
+      "colorEstimadoMotivo": "Pantone 446 C impreso en la carta (sRGB aproximado)"
     },
     {
       "posicionCarta": "13K",
       "clave": "1154",
       "nombre": "CONFEDERATE GREY",
       "pantone": "5497 C",
-      "valorColor": null,
+      "valorColor": "rgb(145,163,160)",
       "origenColor": "pantone_impreso",
       "disponible": true,
-      "revisionHumana": "pendiente"
+      "revisionHumana": "pendiente",
+      "valorColorOrigen": "ESTIMADO 2026-10-07 (orden de Diego)",
+      "colorEstimado": true,
+      "colorEstimadoDe": "pantone",
+      "colorEstimadoMotivo": "Pantone 5497 C impreso en la carta (sRGB aproximado)"
     },
     {
       "posicionCarta": "13L",
       "clave": "1155",
       "nombre": "CARBON GREY",
       "pantone": "7544 C",
-      "valorColor": null,
+      "valorColor": "rgb(118,134,146)",
       "origenColor": "pantone_impreso",
       "disponible": true,
-      "revisionHumana": "pendiente"
+      "revisionHumana": "pendiente",
+      "valorColorOrigen": "ESTIMADO 2026-10-07 (orden de Diego)",
+      "colorEstimado": true,
+      "colorEstimadoDe": "pantone",
+      "colorEstimadoMotivo": "Pantone 7544 C impreso en la carta (sRGB aproximado)"
     },
     {
       "posicionCarta": "13M",
@@ -3670,20 +4341,28 @@
       "clave": "1382",
       "nombre": "SUNSET GREY",
       "pantone": "665 C",
-      "valorColor": null,
+      "valorColor": "rgb(198,188,208)",
       "origenColor": "pantone_impreso",
       "disponible": true,
-      "revisionHumana": "pendiente"
+      "revisionHumana": "pendiente",
+      "valorColorOrigen": "ESTIMADO 2026-10-07 (orden de Diego)",
+      "colorEstimado": true,
+      "colorEstimadoDe": "pantone",
+      "colorEstimadoMotivo": "Pantone 665 C impreso en la carta (sRGB aproximado)"
     },
     {
       "posicionCarta": "13P",
       "clave": "1222",
       "nombre": "GREY METAL",
       "pantone": "443 C",
-      "valorColor": null,
+      "valorColor": "rgb(145,157,157)",
       "origenColor": "pantone_impreso",
       "disponible": true,
-      "revisionHumana": "pendiente"
+      "revisionHumana": "pendiente",
+      "valorColorOrigen": "ESTIMADO 2026-10-07 (orden de Diego)",
+      "colorEstimado": true,
+      "colorEstimadoDe": "pantone",
+      "colorEstimadoMotivo": "Pantone 443 C impreso en la carta (sRGB aproximado)"
     },
     {
       "posicionCarta": "13Q",
@@ -3707,20 +4386,28 @@
       "clave": "1159",
       "nombre": "STAINLESS STEEL",
       "pantone": "COOL GRAY 5 C",
-      "valorColor": null,
+      "valorColor": "rgb(177,179,179)",
       "origenColor": "pantone_impreso",
       "disponible": true,
-      "revisionHumana": "pendiente"
+      "revisionHumana": "pendiente",
+      "valorColorOrigen": "ESTIMADO 2026-10-07 (orden de Diego)",
+      "colorEstimado": true,
+      "colorEstimadoDe": "pantone",
+      "colorEstimadoMotivo": "Pantone COOL GRAY 5 C impreso en la carta (sRGB aproximado)"
     },
     {
       "posicionCarta": "13S",
       "clave": "1212",
       "nombre": "SEBRING SILVER",
       "pantone": "5455 C",
-      "valorColor": null,
+      "valorColor": "rgb(191,206,214)",
       "origenColor": "pantone_impreso",
       "disponible": true,
-      "revisionHumana": "pendiente"
+      "revisionHumana": "pendiente",
+      "valorColorOrigen": "ESTIMADO 2026-10-07 (orden de Diego)",
+      "colorEstimado": true,
+      "colorEstimadoDe": "pantone",
+      "colorEstimadoMotivo": "Pantone 5455 C impreso en la carta (sRGB aproximado)"
     },
     {
       "posicionCarta": "13T",
@@ -3744,170 +4431,238 @@
       "clave": "1327",
       "nombre": "MELAIZE",
       "pantone": "164 C",
-      "valorColor": null,
+      "valorColor": "rgb(255,127,50)",
       "origenColor": "pantone_impreso",
       "disponible": true,
-      "revisionHumana": "pendiente"
+      "revisionHumana": "pendiente",
+      "valorColorOrigen": "ESTIMADO 2026-10-07 (orden de Diego)",
+      "colorEstimado": true,
+      "colorEstimadoDe": "pantone",
+      "colorEstimadoMotivo": "Pantone 164 C impreso en la carta (sRGB aproximado)"
     },
     {
       "posicionCarta": "13V",
       "clave": "1111",
       "nombre": "HOT MELAIZE",
       "pantone": "1635 C",
-      "valorColor": null,
+      "valorColor": "rgb(255,143,112)",
       "origenColor": "pantone_impreso",
       "disponible": true,
-      "revisionHumana": "pendiente"
+      "revisionHumana": "pendiente",
+      "valorColorOrigen": "ESTIMADO 2026-10-07 (orden de Diego)",
+      "colorEstimado": true,
+      "colorEstimadoDe": "pantone",
+      "colorEstimadoMotivo": "Pantone 1635 C impreso en la carta (sRGB aproximado)"
     },
     {
       "posicionCarta": "14A",
       "clave": "1162",
       "nombre": "HOT NECTAR",
       "pantone": "810 C",
-      "valorColor": null,
+      "valorColor": "rgb(255,204,64)",
       "origenColor": "pantone_impreso",
       "disponible": true,
-      "revisionHumana": "pendiente"
+      "revisionHumana": "pendiente",
+      "valorColorOrigen": "ESTIMADO 2026-10-07 (orden de Diego)",
+      "colorEstimado": true,
+      "colorEstimadoDe": "pantone",
+      "colorEstimadoMotivo": "Pantone 810 C impreso en la carta (sRGB aproximado)"
     },
     {
       "posicionCarta": "14B",
       "clave": "1163",
       "nombre": "SUNBURST",
       "pantone": "810 C",
-      "valorColor": null,
+      "valorColor": "rgb(255,204,64)",
       "origenColor": "pantone_impreso",
       "disponible": true,
-      "revisionHumana": "pendiente"
+      "revisionHumana": "pendiente",
+      "valorColorOrigen": "ESTIMADO 2026-10-07 (orden de Diego)",
+      "colorEstimado": true,
+      "colorEstimadoDe": "pantone",
+      "colorEstimadoMotivo": "Pantone 810 C impreso en la carta (sRGB aproximado)"
     },
     {
       "posicionCarta": "14C",
       "clave": "1340",
       "nombre": "LAZAR",
       "pantone": "7408 C",
-      "valorColor": null,
+      "valorColor": "rgb(246,190,0)",
       "origenColor": "pantone_impreso",
       "disponible": true,
-      "revisionHumana": "pendiente"
+      "revisionHumana": "pendiente",
+      "valorColorOrigen": "ESTIMADO 2026-10-07 (orden de Diego)",
+      "colorEstimado": true,
+      "colorEstimadoDe": "pantone",
+      "colorEstimadoMotivo": "Pantone 7408 C impreso en la carta (sRGB aproximado)"
     },
     {
       "posicionCarta": "14D",
       "clave": "1164",
       "nombre": "NEON ORANGE",
       "pantone": "805 C",
-      "valorColor": null,
+      "valorColor": "rgb(255,95,30)",
       "origenColor": "pantone_impreso",
       "disponible": true,
-      "revisionHumana": "pendiente"
+      "revisionHumana": "pendiente",
+      "valorColorOrigen": "ESTIMADO 2026-10-07 (orden de Diego)",
+      "colorEstimado": true,
+      "colorEstimadoDe": "nombre",
+      "colorEstimadoMotivo": "nombre «NEON ORANGE»: corrección a mano: Pantone 805 es fluorescente y en pantalla sale rosado; el nombre dice naranja neón"
     },
     {
       "posicionCarta": "14E",
       "clave": "1165",
       "nombre": "SOFT MELON",
       "pantone": "1355 C",
-      "valorColor": null,
+      "valorColor": "rgb(255,198,123)",
       "origenColor": "pantone_impreso",
       "disponible": true,
-      "revisionHumana": "pendiente"
+      "revisionHumana": "pendiente",
+      "valorColorOrigen": "ESTIMADO 2026-10-07 (orden de Diego)",
+      "colorEstimado": true,
+      "colorEstimadoDe": "pantone",
+      "colorEstimadoMotivo": "Pantone 1355 C impreso en la carta (sRGB aproximado)"
     },
     {
       "posicionCarta": "14F",
       "clave": "1166",
       "nombre": "NEON YELLOW",
       "pantone": "380 C",
-      "valorColor": null,
+      "valorColor": "rgb(219,228,66)",
       "origenColor": "pantone_impreso",
       "disponible": true,
-      "revisionHumana": "pendiente"
+      "revisionHumana": "pendiente",
+      "valorColorOrigen": "ESTIMADO 2026-10-07 (orden de Diego)",
+      "colorEstimado": true,
+      "colorEstimadoDe": "pantone",
+      "colorEstimadoMotivo": "Pantone 380 C impreso en la carta (sRGB aproximado)"
     },
     {
       "posicionCarta": "14G",
       "clave": "1167",
       "nombre": "NEON GREEN",
       "pantone": "7488 C",
-      "valorColor": null,
+      "valorColor": "rgb(120,214,75)",
       "origenColor": "pantone_impreso",
       "disponible": true,
-      "revisionHumana": "pendiente"
+      "revisionHumana": "pendiente",
+      "valorColorOrigen": "ESTIMADO 2026-10-07 (orden de Diego)",
+      "colorEstimado": true,
+      "colorEstimadoDe": "pantone",
+      "colorEstimadoMotivo": "Pantone 7488 C impreso en la carta (sRGB aproximado)"
     },
     {
       "posicionCarta": "14H",
       "clave": "1342",
       "nombre": "NEON LIME",
       "pantone": "372 C",
-      "valorColor": null,
+      "valorColor": "rgb(212,235,142)",
       "origenColor": "pantone_impreso",
       "disponible": true,
-      "revisionHumana": "pendiente"
+      "revisionHumana": "pendiente",
+      "valorColorOrigen": "ESTIMADO 2026-10-07 (orden de Diego)",
+      "colorEstimado": true,
+      "colorEstimadoDe": "pantone",
+      "colorEstimadoMotivo": "Pantone 372 C impreso en la carta (sRGB aproximado)"
     },
     {
       "posicionCarta": "14I",
       "clave": "1343",
       "nombre": "VERY BRIGHT YELLOW",
       "pantone": "809 C",
-      "valorColor": null,
+      "valorColor": "rgb(221,229,0)",
       "origenColor": "pantone_impreso",
       "disponible": true,
-      "revisionHumana": "pendiente"
+      "revisionHumana": "pendiente",
+      "valorColorOrigen": "ESTIMADO 2026-10-07 (orden de Diego)",
+      "colorEstimado": true,
+      "colorEstimadoDe": "pantone",
+      "colorEstimadoMotivo": "Pantone 809 C impreso en la carta (sRGB aproximado)"
     },
     {
       "posicionCarta": "14J",
       "clave": "1344",
       "nombre": "HOT PASSION",
       "pantone": "1788 C",
-      "valorColor": null,
+      "valorColor": "rgb(238,39,55)",
       "origenColor": "pantone_impreso",
       "disponible": true,
-      "revisionHumana": "pendiente"
+      "revisionHumana": "pendiente",
+      "valorColorOrigen": "ESTIMADO 2026-10-07 (orden de Diego)",
+      "colorEstimado": true,
+      "colorEstimadoDe": "pantone",
+      "colorEstimadoMotivo": "Pantone 1788 C impreso en la carta (sRGB aproximado)"
     },
     {
       "posicionCarta": "14K",
       "clave": "1168",
       "nombre": "NEON RED",
       "pantone": "812 C",
-      "valorColor": null,
+      "valorColor": "rgb(255,35,60)",
       "origenColor": "pantone_impreso",
       "disponible": true,
-      "revisionHumana": "pendiente"
+      "revisionHumana": "pendiente",
+      "valorColorOrigen": "ESTIMADO 2026-10-07 (orden de Diego)",
+      "colorEstimado": true,
+      "colorEstimadoDe": "nombre",
+      "colorEstimadoMotivo": "nombre «NEON RED»: corrección a mano: Pantone 812 es rosa fluorescente; el nombre dice rojo neón"
     },
     {
       "posicionCarta": "14L",
       "clave": "1011",
       "nombre": "NEON PINK",
       "pantone": "184 C",
-      "valorColor": null,
+      "valorColor": "rgb(246,82,117)",
       "origenColor": "pantone_impreso",
       "disponible": true,
-      "revisionHumana": "pendiente"
+      "revisionHumana": "pendiente",
+      "valorColorOrigen": "ESTIMADO 2026-10-07 (orden de Diego)",
+      "colorEstimado": true,
+      "colorEstimadoDe": "pantone",
+      "colorEstimadoMotivo": "Pantone 184 C impreso en la carta (sRGB aproximado)"
     },
     {
       "posicionCarta": "14M",
       "clave": "1169",
       "nombre": "NEON BERRY",
       "pantone": "206 C",
-      "valorColor": null,
+      "valorColor": "rgb(206,0,55)",
       "origenColor": "pantone_impreso",
       "disponible": true,
-      "revisionHumana": "pendiente"
+      "revisionHumana": "pendiente",
+      "valorColorOrigen": "ESTIMADO 2026-10-07 (orden de Diego)",
+      "colorEstimado": true,
+      "colorEstimadoDe": "pantone",
+      "colorEstimadoMotivo": "Pantone 206 C impreso en la carta (sRGB aproximado)"
     },
     {
       "posicionCarta": "14N",
       "clave": "?",
       "nombre": "GOLD",
       "pantone": "7407 C",
-      "valorColor": null,
+      "valorColor": "rgb(203,160,82)",
       "origenColor": "pantone_impreso",
       "disponible": true,
-      "revisionHumana": "obligatoria_ilegible"
+      "revisionHumana": "obligatoria_ilegible",
+      "valorColorOrigen": "ESTIMADO 2026-10-07 (orden de Diego)",
+      "colorEstimado": true,
+      "colorEstimadoDe": "pantone",
+      "colorEstimadoMotivo": "Pantone 7407 C impreso en la carta (sRGB aproximado)"
     },
     {
       "posicionCarta": "14O",
       "clave": "?",
       "nombre": "SILVER",
       "pantone": "9083 C",
-      "valorColor": null,
+      "valorColor": "rgb(192,192,192)",
       "origenColor": "pantone_impreso",
       "disponible": true,
-      "revisionHumana": "obligatoria_ilegible"
+      "revisionHumana": "obligatoria_ilegible",
+      "valorColorOrigen": "ESTIMADO 2026-10-07 (orden de Diego)",
+      "colorEstimado": true,
+      "colorEstimadoDe": "nombre",
+      "colorEstimadoMotivo": "nombre «SILVER»: base SILVER"
     }
   ],
   "criterioRgbSospechoso": {

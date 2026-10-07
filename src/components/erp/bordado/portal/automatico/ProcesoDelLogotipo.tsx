@@ -268,19 +268,6 @@ export function ProcesoDelLogotipo(p: PropsProcesoDelLogotipo) {
           </div>
           <p className="pl-rotulo">Sin fondo</p>
           <p className="pl-linea">{quitar?.que || "Lo cuadriculado es lo que se quitó"}</p>
-          {p.hilos && p.hilos.length > 0 && (
-            <span className="pl-hilos" aria-label="Colores planos: hilos leídos">
-              {p.hilos.map((h) => (
-                <span
-                  key={`${h.clave}-${h.hex}`}
-                  className="pl-hilo"
-                  title={`${h.clave} · ${h.nombre}`}
-                  /* El color del hilo es dato de producto: se pinta tal cual. */
-                  style={{ background: h.hex }}
-                />
-              ))}
-            </span>
-          )}
         </li>
 
         {/* ④ ASÍ QUEDA */}

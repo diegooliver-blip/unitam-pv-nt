@@ -36,7 +36,7 @@ import { areasHuerfanas, hilosParaElNt, type MapaDeHilos as Mapa } from "@/lib/h
 import { useLlaveDeCambio } from "@/lib/motion";
 import { BastidorClaro } from "@/components/erp/bordado/portal/BastidorClaro";
 import { posicionesDeLaPrenda } from "@/lib/posiciones-de-la-prenda";
-import { MapaDeHilos } from "@/components/erp/MapaDeHilos";
+import { SeccionDeHilos } from "@/components/erp/bordado/portal/hilos/SeccionDeHilos";
 import { AjustarLogotipo, tecnicaDelCompilador } from "@/components/erp/AjustarLogotipo";
 import { ElRecorte, EnLaPrenda, ProcesoEnImagenes } from "@/components/erp/bordado/PasosDelAjuste";
 import {
@@ -997,50 +997,19 @@ export function AjusteDelBordado({
 
           {acto === "hilos" && (
             <section>
-              <Pregunta>¿De qué color va el bordado?</Pregunta>
-              <p className="mt-1 text-[13px] leading-snug text-muted-foreground">
-                Un hilo por cada color del logotipo, del catálogo real IRIS. El sistema ya propuso
-                los más cercanos; aquí se corrigen.
-              </p>
-              <div className="mt-3">
-                {/* LOS COLORES SALEN DEL ARTE PREPARADO, NO DEL ORIGINAL: el
-                 * original trae su fondo puesto y los hilos se proponían a
-                 * partir de píxeles que el recorte ya había quitado —un
-                 * logotipo azul sobre fondo verde proponía hilo verde—. El
-                 * original se sigue pasando como respaldo por si todavía no
-                 * hay preparado. */}
-                <MapaDeHilos
-                  src={srcOriginal || src}
-                  srcAjustado={src}
-                  /* Los hilos se eligen viendo el logotipo BORDADO, no un
-                   * recorte plano: decidir sobre un dibujo que no se parece al
-                   * resultado es decidir a medias. El color se sigue leyendo
-                   * del arte limpio. */
-                  srcBordado={srcBordado ?? null}
-                  /* ── `amplio` SE DECIDE POR EL ANCHO QUE HAY, NO POR EL QUE
-                   * SE QUISIERA ───────────────────────────────────────────
-                   *
-                   * ESTE ERA EL DEFECTO DE `pantalla-completa.spec.ts:24`, que
-                   * llevaba semanas en rojo sin causa encontrada. `amplio`
-                   * pide tres columnas con `lg:`, que es una media consulta de
-                   * VIEWPORT: en la tablet de mostrador el viewport mide
-                   * 1 080 px siempre, así que se pedían 300 + 1fr + 340 px
-                   * dentro de la hoja del pedido, que da 515. La columna del
-                   * medio —«Las áreas»— se quedaba en 0 px de ancho y el
-                   * buscador se le montaba encima: los rótulos salían pisados
-                   * («LaBuscar hilo») y no había forma de tocar un área.
-                   *
-                   * Es exactamente el mismo defecto que ya estaba documentado
-                   * y resuelto cuatro bloques más abajo para la rejilla de dos
-                   * columnas, y la propia `MapaDeHilos` lo dice en su prop:
-                   * quien monta el panel es el único que sabe cuánto espacio le
-                   * está dando. En línea son dos columnas y el buscador debajo,
-                   * a todo lo ancho; suelto, las tres de siempre. */
-                  amplio={!enLinea}
-                  inicial={mapa}
-                  onMapa={onMapa}
-                />
-              </div>
+              {/* LA SECCIÓN DE HILOS (pedido de Diego) es el único lugar donde
+               * se eligen: el acto se queda —cambiar el rail es de Diego— pero
+               * monta la misma sección que /logotipo y el paso 3. Se ve el
+               * logotipo bordado; el color se lee del arte limpio. */}
+              <SeccionDeHilos
+                srcVista={srcBordado ?? src}
+                srcLimpio={src}
+                inicial={mapa}
+                contexto={{ tipoLogotipo: null, descripcionTela: null }}
+                onMapa={onMapa}
+                onContinuar={() => setActo("resumen")}
+                onVolver={() => setActo("donde")}
+              />
             </section>
           )}
 

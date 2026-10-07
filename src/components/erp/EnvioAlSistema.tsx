@@ -12,6 +12,7 @@ import { simularAlta, fueRechazado, veredicto, type BaseSimulada } from "@/lib/n
 import { TECNICAS } from "@/components/erp/AjustarLogotipo";
 import { ListoParaElNT } from "@/components/erp/ListoParaElNT";
 import type { Resultado } from "@/lib/logo-imagen";
+import type { MapaDeHilos } from "@/lib/hilos-mapa";
 
 /* Lo que se le mandaría al sistema · la prueba antes de la conexión.
  *
@@ -46,8 +47,13 @@ export function EnvioAlSistema({
   svg = null,
   fidelidad = null,
   arte,
+  mapaHilos = null,
 }: {
   r: Resultado;
+  /** El mapa de hilos de la colaboradora. Con él, el alta lleva SUS hilos
+   *  (`hilosParaElNt`); sin él, los del compilador, que en /logotipo corre
+   *  sin catálogo. */
+  mapaHilos?: MapaDeHilos | null;
   /** LA IMAGEN ELEGIDA para el NT («Así lo dejamos» o «Así se va a bordar»),
    *  si quien llama la eligió. Sin ella, el arte trabajado de siempre. */
   arte?: string | null;
@@ -92,23 +98,27 @@ export function EnvioAlSistema({
   const { alta, solicitud, corrida, v } = useMemo(() => {
     const tecnica = TECNICAS.find((t) => t.valor === r.tipo)?.nombre ?? "";
     const alta = armarAltaDelLogotipo(
-      entradaDesdeResultado(r, {
-        cliente: { clave: cliente, esMostrador: clienteEsMostrador },
-        sucursal,
-        usuario: agente,
-        tecnica,
-        imagen: suImagen?.img ?? null,
-        ...(observacion ? { observacion } : {}),
-        ...(suImagen?.fallo
-          ? { motivoSinImagen: suImagen.fallo }
-          : !png
-            ? { motivoSinImagen: "El compilador no dejó arte recortado del que sacar el JPG." }
-            : {}),
-      }),
+      entradaDesdeResultado(
+        r,
+        {
+          cliente: { clave: cliente, esMostrador: clienteEsMostrador },
+          sucursal,
+          usuario: agente,
+          tecnica,
+          imagen: suImagen?.img ?? null,
+          ...(observacion ? { observacion } : {}),
+          ...(suImagen?.fallo
+            ? { motivoSinImagen: suImagen.fallo }
+            : !png
+              ? { motivoSinImagen: "El compilador no dejó arte recortado del que sacar el JPG." }
+              : {}),
+        },
+        mapaHilos,
+      ),
     );
     const corrida = simularAlta(alta, BASE_DE_PRUEBA);
     return { alta, solicitud: aSolicitudLogotipo(alta), corrida, v: veredicto(corrida) };
-  }, [r, sucursal, agente, cliente, clienteEsMostrador, suImagen, png, observacion]);
+  }, [r, sucursal, agente, cliente, clienteEsMostrador, suImagen, png, observacion, mapaHilos]);
   const preparandoImagen = png != null && !suImagen;
 
   const rechazado = fueRechazado(corrida);

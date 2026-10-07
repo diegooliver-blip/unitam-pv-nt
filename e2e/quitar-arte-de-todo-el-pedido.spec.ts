@@ -49,6 +49,8 @@ test("quitar el arte lo quita de las dos prendas y no vuelve al pagar", async ({
   });
   await expect(page.getByTestId("resultado-del-logotipo")).toBeVisible({ timeout: 120_000 });
   await page.getByTestId("resultado-seguir").click();
+  // «Continuar» abre la sección de hilos (Diego, 2026-10-07); su «Continuar» sigue.
+  await page.getByTestId("hilos-continuar").click();
   // Sub-pasos del estudio: del logotipo se pasa al tamaño con «Siguiente».
   if (await page.getByTestId("siguiente-al-tamano").isVisible())
     await page.getByTestId("siguiente-al-tamano").click();

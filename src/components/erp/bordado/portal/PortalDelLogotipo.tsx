@@ -89,7 +89,6 @@ import {
  *  paquete para Diseño tiene que poder nombrar el tipo de lo que recibe sin
  *  importar una parada de la pantalla. */
 export type { Vectorizado, EleccionDelArte };
-import { EstosSonLosHilos } from "./EstosSonLosHilos";
 import { AntesYDespues } from "./AntesYDespues";
 import { Rotulo } from "./piezas";
 import { LoQueSalio, type Producto } from "./LoQueSalio";
@@ -265,7 +264,7 @@ export function PortalDelLogotipo({
   const [motivoDelFallo, setMotivoDelFallo] = useState<string | null>(null);
   const [fidelidad, setFidelidad] = useState<Fidelidad | null>(null);
   const [confianza, setConfianza] = useState<EstadoDeLaConfianza | null>(null);
-  const [capaResaltada, setCapaResaltada] = useState<string | null>(null);
+  const [capaResaltada] = useState<string | null>(null);
   const [confirmado, setConfirmado] = useState(false);
   const [marcado, setMarcado] = useState(false);
   const [rechazado, setRechazado] = useState(false);
@@ -859,13 +858,8 @@ export function PortalDelLogotipo({
                 <Trazando motivo="Mientras tanto, abajo está el original para compararlo." />
               )}
 
-              {vector && (
-                <EstosSonLosHilos
-                  capas={vector.capas}
-                  resaltada={capaResaltada}
-                  alResaltar={setCapaResaltada}
-                />
-              )}
+              {/* «Estos son los hilos» salió de aquí: los hilos tienen su sección propia
+               * (SeccionDeHilos, Diego 2026-10-07). */}
 
               {/* EL CIERRE: los cuatro productos juntos, en cuanto el trazo
                * terminó —con vector o sin él—. Se muestra; no decide nada. */}

@@ -503,7 +503,9 @@ export function sugerirHilos(
 
 /* ── 4. El mapa ──────────────────────────────────────────────────────────── */
 
-export type OrigenDelHilo = "sugerido" | "manual";
+/** "agregado": un hilo que la colaboradora sumó desde el catálogo sin que haya
+ *  zona del arte detrás (id `extra-<clave>`, población 0). */
+export type OrigenDelHilo = "sugerido" | "manual" | "agregado";
 
 /** Un área del logotipo.
  *
@@ -637,6 +639,91 @@ export function asignarHilo(mapa: MapaDeHilos, areaId: string, hilo: Hilo): Mapa
         : a,
     ),
   };
+}
+
+/** Un área agregada desde el catálogo no tiene zona en el arte. Se reconoce
+ *  por el id además del origen: `asignarHilo` la pasa a "manual". */
+const esAgregada = (a: AreaDelLogo): boolean =>
+  a.origen === "agregado" || a.id.startsWith("extra-");
+
+/** Agrega un hilo del catálogo al mapa SIN ZONA del arte: id `extra-<clave>`,
+ *  población 0, origen "agregado". Si el hilo ya está en el mapa, devuelve el
+ *  mismo mapa.
+ *
+ *  `color` es el RGB del hilo. Si el catálogo no lo trae (185 de 298 hilos IRIS
+ *  hoy) va un gris neutro SOLO para cumplir el tipo: no es dato. Lo honesto es
+ *  `hiloRgb`, que queda vacío tal cual viene, y es el que debe pintar la UI.
+ *  Un área agregada no entra en `areaBajoElPunto`. */
+export function agregarHilo(m: MapaDeHilos, h: Hilo): MapaDeHilos {
+  if (m.areas.some((a) => a.hiloClave === h.clave)) return m;
+  return {
+    ...m,
+    confirmado: false,
+    areas: [
+      ...m.areas,
+      {
+        id: `extra-${h.clave}`,
+        color: leerRgb(h.rgb) ?? SIN_COLOR_DEL_CATALOGO,
+        poblacion: 0,
+        hiloClave: h.clave,
+        hiloNombre: h.nombre,
+        hiloRgb: h.rgb,
+        origen: "agregado",
+        confianza: null,
+        deltaE: null,
+      },
+    ],
+  };
+}
+
+/** Relleno de tipo para un hilo agregado sin RGB en el catálogo. No es dato. */
+const SIN_COLOR_DEL_CATALOGO: Rgb = { r: 128, g: 128, b: 128 };
+
+/** Quita un hilo del mapa. Las áreas agregadas con él se eliminan; las zonas
+ *  reales del arte NO se borran: quedan huérfanas (sin hilo) para reasignar.
+ *  Si el hilo no estaba, devuelve el mismo mapa. */
+export function quitarHilo(m: MapaDeHilos, clave: string): MapaDeHilos {
+  if (!m.areas.some((a) => a.hiloClave === clave)) return m;
+  return {
+    ...m,
+    confirmado: false,
+    areas: m.areas
+      .filter((a) => !(a.hiloClave === clave && esAgregada(a)))
+      .map((a) =>
+        a.hiloClave === clave
+          ? {
+              ...a,
+              hiloClave: null,
+              hiloNombre: null,
+              hiloRgb: null,
+              confianza: null,
+              deltaE: null,
+            }
+          : a,
+      ),
+  };
+}
+
+/** El gotero: el área del arte cuyo color queda más cerca, en ΔE00, del punto
+ *  tocado. `null` si ninguna queda a `DELTA_E_ES_FONDO` o menos (se tocó el
+ *  fondo o un tono que no es zona). Las áreas agregadas no tienen zona y no
+ *  cuentan.
+ *
+ *  OJO: `DELTA_E_ES_FONDO` se midió en CIE76 y aquí se compara en ΔE00, que da
+ *  números menores para la misma pareja: el umbral es más permisivo de lo que
+ *  su nombre sugiere. Se reusa por instrucción; calibrar si molesta. */
+export function areaBajoElPunto(m: MapaDeHilos, rgb: Rgb): AreaDelLogo | null {
+  let mejor: AreaDelLogo | null = null;
+  let mejorD = Infinity;
+  for (const a of m.areas) {
+    if (esAgregada(a)) continue;
+    const d = deltaE2000(rgb, a.color);
+    if (d < mejorD) {
+      mejorD = d;
+      mejor = a;
+    }
+  }
+  return mejorD <= DELTA_E_ES_FONDO ? mejor : null;
 }
 
 /** Áreas visibles sin hilo. El mapa no se confirma mientras haya una. */

@@ -102,6 +102,8 @@ async function esperarResultado(page: Page) {
 async function seguirDesdeElResultado(page: Page) {
   await esperarResultado(page);
   await page.getByTestId("resultado-seguir").click();
+  // «Continuar» abre la sección de hilos (Diego, 2026-10-07); su «Continuar» sigue.
+  await page.getByTestId("hilos-continuar").click();
   await expect(page.getByTestId("resultado-del-logotipo")).toHaveCount(0);
 }
 async function abrirDesdeElResultado(page: Page) {

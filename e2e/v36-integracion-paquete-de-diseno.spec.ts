@@ -121,6 +121,8 @@ test("un pedido con el logotipo vectorizado entrega el paquete de Diseño en un 
   /* La recepción se cierra por su botón: el vector NO sale de aquí, sale del
    * portal del estudio, y ese es justo el camino que esta prueba recorre. */
   await page.getByTestId("resultado-seguir").click();
+  // «Continuar» abre la sección de hilos (Diego, 2026-10-07); su «Continuar» sigue.
+  await page.getByTestId("hilos-continuar").click();
   await expect(page.getByTestId("resultado-del-logotipo")).toHaveCount(0);
 
   /* ── EL ESTUDIO Y SUS TRES TOQUES ──────────────────────────────────────
@@ -275,6 +277,8 @@ test("sin pasar por el portal, el camino automático ya deja arte para la carpet
   });
   await expect(page.getByTestId("resultado-del-logotipo")).toBeVisible({ timeout: 60_000 });
   await page.getByTestId("resultado-seguir").click();
+  // «Continuar» abre la sección de hilos (Diego, 2026-10-07); su «Continuar» sigue.
+  await page.getByTestId("hilos-continuar").click();
 
   // Sub-pasos del estudio: del logotipo se pasa al tamaño con «Siguiente».
 

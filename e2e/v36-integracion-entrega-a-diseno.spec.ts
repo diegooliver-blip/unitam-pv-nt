@@ -114,6 +114,8 @@ test("un pedido cerrado con logotipo deja la ficha para Diseño, en milímetros"
 
   /* La recepción del arte se cierra por su botón: lo que sigue es el pedido. */
   await page.getByTestId("resultado-seguir").click();
+  // «Continuar» abre la sección de hilos (Diego, 2026-10-07); su «Continuar» sigue.
+  await page.getByTestId("hilos-continuar").click();
   await expect(page.getByTestId("resultado-del-logotipo")).toHaveCount(0);
 
   await hastaElCierre(page);

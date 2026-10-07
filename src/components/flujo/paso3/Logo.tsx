@@ -2,6 +2,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Image as IconoImagen, TriangleAlert, Wand2, X } from "lucide-react";
 import { motivoNoSePudoLeer } from "@/lib/formato-para-el-erp";
 import { genericoDeSku, posicionesDeLaPrenda } from "@/lib/posiciones-de-la-prenda";
+import { PRENDAS } from "@/lib/catalogo-oficial";
+import { SeccionDeHilos } from "@/components/erp/bordado/portal/hilos/SeccionDeHilos";
 import { formatoMXN, listaValida } from "@/lib/precios";
 import {
   cargoDigitalizacionConIva,
@@ -241,6 +243,9 @@ export function Logo({
    * arte del cliente: mandarla a otra pantalla a decir de qué color va el
    * bordado sería partir en dos una sola decisión. */
   const [hilos, setHilos] = useState(false);
+  /* LA SECCIÓN DE HILOS (pedido de Diego): se abre con «Continuar» del
+   * resultado, encima y reteniendo la entrevista; su «Continuar» suelta. */
+  const [seccionHilos, setSeccionHilos] = useState(false);
   /* La foto recién recibida: la estación trabaja a la vista y, al acabar, el
    * resultado se queda en pantalla. Nada que confirmar: el sistema ya decidió
    * fondo, hilos, vector y medida, y «Corregir algo» los cambia. */
@@ -636,6 +641,7 @@ export function Logo({
     setAuto(null);
     setRecepcion(false);
     setHilos(false);
+    setSeccionHilos(false);
     setArteComoLlego("");
     setPreparado(null);
     setLogotipo(null);
@@ -700,9 +706,11 @@ export function Logo({
                     setRecepcion(false);
                     setHilos(true);
                   },
+                  /* Antes soltaba aquí; ahora abre los hilos, que siguen
+                   * reteniendo, y es su «Continuar» el que suelta. */
                   onSeguir: () => {
                     setRecepcion(false);
-                    soltar();
+                    setSeccionHilos(true);
                   },
                 }
               : {})}
@@ -737,7 +745,7 @@ export function Logo({
    * el paso se queda abierto. */
   const retener = () => onRetener(true);
   const soltar = () => onRetener(false);
-  const hayAlgoEncima = recepcion || hilos || compilador || estudio || qr;
+  const hayAlgoEncima = recepcion || seccionHilos || hilos || compilador || estudio || qr;
   /* Y por si acaso: al desmontarse se suelta. Un cambio de talla o de posición
    * con una pantalla abierta dejaría la entrevista clavada en el paso 3. */
   const avisar = useRef(onRetener);
@@ -781,7 +789,10 @@ export function Logo({
     profundidad: 4,
     puede: () => hayAlgoEncima,
     volver: () => {
-      if (hilos) setHilos(false);
+      if (seccionHilos) {
+        setSeccionHilos(false);
+        setRecepcion(true);
+      } else if (hilos) setHilos(false);
       else if (compilador) setCompilador(false);
       else if (estudio) setEstudio(false);
       else if (recepcion) setRecepcion(false);
@@ -876,7 +887,7 @@ export function Logo({
          * mismo «Corregir algo» del resultado, y se esconde mientras el
          * resultado está a la vista (que trae el suyo). Un logotipo del
          * catálogo conserva su botón: ahí no corrió nada automático. */}
-        {src && el.arteDelCliente && !recepcion && !hilos && (
+        {src && el.arteDelCliente && !recepcion && !seccionHilos && !hilos && (
           <button
             type="button"
             onClick={() => {
@@ -929,6 +940,32 @@ export function Logo({
         )}
 
         {vistaAutomatica}
+
+        {seccionHilos && src && (
+          <div className="entra-escena mt-3" data-testid="seccion-de-hilos-paso3">
+            <SeccionDeHilos
+              key={src}
+              srcVista={alNt.png ?? src}
+              srcLimpio={src}
+              inicial={mapaLeido}
+              contexto={{
+                /* El tipo de logotipo del ERP no está en la elección: hueco
+                 * declarado, no se adivina. La tela sale del catálogo. */
+                tipoLogotipo: null,
+                descripcionTela: PRENDAS.find((p) => p.sku === sku)?.material || null,
+              }}
+              onMapa={setMapaLeido}
+              onContinuar={() => {
+                setSeccionHilos(false);
+                soltar();
+              }}
+              onVolver={() => {
+                setSeccionHilos(false);
+                setRecepcion(true);
+              }}
+            />
+          </div>
+        )}
 
         {hilos && src && (
           <section

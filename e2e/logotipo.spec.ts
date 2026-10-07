@@ -99,6 +99,8 @@ test("un logo con margen sale recortado, medido y clasificado", async ({ page })
   await expect(page.getByRole("img", { name: "Resultado" })).toBeVisible();
 
   await page.getByRole("button", { name: /usar logotipo/i }).click();
+  // Usar el corregido abre la sección de hilos (Diego, 2026-10-07); su «Continuar» sigue.
+  await page.getByTestId("hilos-continuar").click();
   await expect(page.getByText(/ya se puede usar en el pedido/i)).toBeVisible();
 });
 
@@ -340,6 +342,8 @@ test("sin nombre también se puede usar", async ({ page }) => {
   await expect(page.getByText(/ponle nombre arriba para poder usarlo/i)).toHaveCount(0);
   await expect(page.getByRole("button", { name: /usar logotipo/i })).toBeEnabled();
   await page.getByRole("button", { name: /usar logotipo/i }).click();
+  // Usar el corregido abre la sección de hilos (Diego, 2026-10-07); su «Continuar» sigue.
+  await page.getByTestId("hilos-continuar").click();
   await expect(page.getByText(/ya se puede usar en el pedido/i)).toBeVisible();
 });
 

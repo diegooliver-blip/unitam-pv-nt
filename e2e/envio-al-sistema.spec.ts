@@ -60,6 +60,8 @@ test("el logotipo ajustado se convierte en un alta que el NT aceptaría", async 
   await expect(page.getByText(/logotipo ajustado/i)).toBeVisible({ timeout: 15000 });
 
   await page.getByRole("button", { name: /usar logotipo/i }).click();
+  // Usar el corregido abre la sección de hilos (Diego, 2026-10-07); su «Continuar» sigue.
+  await page.getByTestId("hilos-continuar").click();
 
   // La pantalla que se le enseña a sistemas.
   const envio = page.getByText(/lo que se le mandaría al sistema/i);
@@ -113,6 +115,8 @@ test("los huecos que faltan se nombran, no se esconden", async ({ page }) => {
   await page.getByRole("button", { name: "AJUSTAR LOGOTIPO" }).click();
   await expect(page.getByText(/logotipo ajustado/i)).toBeVisible({ timeout: 15000 });
   await page.getByRole("button", { name: /usar logotipo/i }).click();
+  // Usar el corregido abre la sección de hilos (Diego, 2026-10-07); su «Continuar» sigue.
+  await page.getByTestId("hilos-continuar").click();
 
   /* Sin catálogo de posiciones el alta iría sin posición, y sin el catálogo de
    * digitalización iría sin ese código. Las dos cosas las acepta el servidor en

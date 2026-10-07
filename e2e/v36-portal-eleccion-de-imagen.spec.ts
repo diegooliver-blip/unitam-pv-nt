@@ -74,6 +74,8 @@ test("la imagen elegida es la que llega al envío del NT", async ({ page }) => {
 
   // Al envío llega ESA imagen.
   await page.getByTestId("resultado-seguir").click();
+  // «Continuar» abre la sección de hilos (Diego, 2026-10-07); su «Continuar» sigue.
+  await page.getByTestId("hilos-continuar").click();
   const envio = page.getByTestId("envio-al-sistema");
   await expect(envio).toBeVisible({ timeout: 30_000 });
   await expect(envio).toHaveAttribute("data-huella-del-arte", huellaDe(srcBordar!));
@@ -85,6 +87,8 @@ test("la imagen elegida es la que llega al envío del NT", async ({ page }) => {
   await dejamos.click();
   await expect(dejamos).toHaveAttribute("aria-checked", "true");
   await page.getByTestId("resultado-seguir").click();
+  // «Continuar» abre la sección de hilos (Diego, 2026-10-07); su «Continuar» sigue.
+  await page.getByTestId("hilos-continuar").click();
   await expect(envio).not.toHaveAttribute("data-huella-del-arte", huellaDe(srcBordar!));
   await expect(envio).not.toHaveAttribute("data-huella-del-arte", "");
 });

@@ -11,7 +11,6 @@ import {
   FlipHorizontal2,
   Info,
   Loader2,
-  Palette,
   RotateCw,
   Send,
   SlidersHorizontal,
@@ -38,15 +37,6 @@ import {
  * audita, se retoca y el resultado entra como el logotipo final de esa
  * posición. Lo que sale de aquí es el PNG que se va a bordar.
  */
-
-const HILOS = [
-  ["#081D3E", "Navy"],
-  ["#1979C3", "Azure"],
-  ["#111111", "Negro"],
-  ["#FFFFFF", "Blanco"],
-  ["#B3122B", "Rojo"],
-  ["#C8A24A", "Oro"],
-] as const;
 
 type Mensaje = { de: "cliente" | "estudio"; texto: string };
 
@@ -455,42 +445,8 @@ export function EstudioLogo({
                 </div>
               </Grupo>
 
-              <Grupo
-                titulo="Hilo"
-                ayuda="Cada color es un cambio de hilo. Un solo hilo sale más limpio y más barato."
-              >
-                <div className="flex flex-wrap gap-1.5">
-                  <button
-                    type="button"
-                    onClick={() => setAjustes((a) => ({ ...a, monocromo: null }))}
-                    className={`press rounded-lg border px-2.5 py-1.5 text-[11px] font-bold ${
-                      ajustes.monocromo === null
-                        ? "border-primary bg-brand-50 text-primary"
-                        : "border-border bg-card text-muted-foreground"
-                    }`}
-                  >
-                    <Palette className="mr-1 inline size-3" />
-                    Original
-                  </button>
-                  {HILOS.map(([hex, n]) => (
-                    <button
-                      key={hex}
-                      type="button"
-                      title={`Un solo hilo · ${n}`}
-                      onClick={() => setAjustes((a) => ({ ...a, monocromo: hex }))}
-                      className={`press grid size-11 place-items-center rounded-lg border-2 ${
-                        ajustes.monocromo === hex ? "border-primary" : "border-border"
-                      }`}
-                    >
-                      <span
-                        className="size-4 rounded-full border border-black/15"
-                        style={{ backgroundColor: hex }}
-                      />
-                    </button>
-                  ))}
-                </div>
-              </Grupo>
-
+              {/* «Hilo» (un solo hilo) se fue: los hilos se eligen sólo en la
+               * sección de hilos, después de elegir la imagen. */}
               <Grupo
                 titulo="Ajuste fino"
                 ayuda="En bordado, más contraste define mejor el contorno."

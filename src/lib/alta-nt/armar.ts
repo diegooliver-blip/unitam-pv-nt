@@ -17,6 +17,7 @@ import {
   type SolicitudLogotipo,
 } from "@/lib/logo-alta";
 import type { Resultado } from "@/lib/logo-imagen";
+import { hilosParaElNt, type MapaDeHilos } from "@/lib/hilos-mapa";
 import {
   conValor,
   esPendiente,
@@ -365,10 +366,16 @@ const conImagen = (c: ContextoDelAlta) => ({
   ...(c.correo ? { correo: c.correo } : {}),
 });
 
-/** /logotipo: el resultado del compilador. */
+/** /logotipo: el resultado del compilador.
+ *
+ *  LOS HILOS SALEN DEL MAPA cuando lo hay. El compilador de /logotipo corre con
+ *  `catalogoHilos: []` (`vector/preparar-logotipo.ts`), así que `r.hilos` llega
+ *  vacío o distinto de lo que la colaboradora asignó. Sin mapa, `r.hilos`, como
+ *  antes. */
 export function entradaDesdeResultado(
   r: Resultado,
   c: ContextoDelAlta & { tecnica: string },
+  mapaHilos?: MapaDeHilos | null,
 ): EntradaDelAlta {
   return {
     descripcion: c.descripcion ?? r.descripcion,
@@ -382,23 +389,23 @@ export function entradaDesdeResultado(
     aro: r.aro,
     vertices: r.vertices,
     segmentos: r.segmentos,
-    hilos: r.hilos,
-    hilosDeCatalogoDemo: !SE_PUEDE_EMPAREJAR,
+    hilos: mapaHilos ? hilosDeMapa(mapaHilos) : r.hilos,
+    hilosDeCatalogoDemo: mapaHilos ? mapaHilos.catalogoDemo : !SE_PUEDE_EMPAREJAR,
     claveTamano: r.claveTamano?.clave ?? null,
     ...(r.opcionTamano != null ? { opcionTamano: r.opcionTamano } : {}),
     ...conImagen(c),
   };
 }
 
-/** Los hilos del mapa del pedido, uno por clave, en el orden del mapa. */
-function hilosDelMapa(e: Eleccion): Hilo[] {
-  const vistos = new Map<string, Hilo>();
-  for (const a of e.mapaHilos?.areas ?? []) {
-    const clave = (a.hiloClave ?? "").trim();
-    if (!clave || vistos.has(clave)) continue;
-    vistos.set(clave, { clave, nombre: a.hiloNombre ?? "", rgb: a.hiloRgb ?? "" });
-  }
-  return [...vistos.values()];
+/** Los hilos del mapa, uno por clave, en el orden de `hilosParaElNt`: su
+ *  `num` es el `NumeroHilo` del XML. La clave sigue siendo la IRIS; `xmlDeHilos`
+ *  la cambia por el `cve_color` de pvcatcolor (la misma `cveColorDelErp` que
+ *  usa `hilosParaElNt`), y la que no lo tiene la declara `hilosSinCveColor`. */
+function hilosDeMapa(m: MapaDeHilos): Hilo[] {
+  return hilosParaElNt(m)
+    .filter((h) => h.clave.trim() !== "")
+    .sort((a, b) => a.num - b.num)
+    .map((h) => ({ clave: h.clave.trim(), nombre: h.nombre, rgb: h.rgb }));
 }
 
 const SIN_ARTE: ArteAjustado = {
@@ -432,7 +439,7 @@ export function entradaDesdeEleccion(
     aro: a.aro,
     vertices: a.vertices,
     segmentos: a.segmentos,
-    hilos: hilosDelMapa(e),
+    hilos: e.mapaHilos ? hilosDeMapa(e.mapaHilos) : [],
     hilosDeCatalogoDemo: e.mapaHilos?.catalogoDemo ?? !SE_PUEDE_EMPAREJAR,
     claveTamano: a.claveTamano || null,
     ...conImagen(c),

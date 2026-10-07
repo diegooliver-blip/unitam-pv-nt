@@ -187,6 +187,7 @@ contra los archivos de `datos-reales/negocio/`.
 | Recorte de manga ($120 por pieza)             | `src/lib/calculo.ts`              | Es dinero que ya se suma                                           | **Sin fuente documentada**; marcado en pantalla   |
 | Expedientes de cliente completos              | `src/lib/clientes-demo.ts`        | Sin ellos no se puede recorrer el camino de cliente identificado   | Ya declarados como ficticios en el propio archivo |
 | Contacto recordado por tablet                 | `Paso1Cliente.tsx` (localStorage) | El índice del ERP no trae teléfono ni correo                       | —                                                 |
+| **ESTIMADO** · RGB de 188 hilos IRIS (185 pedibles) sin color en `pvcatcolor` | `negocio/colores-hilo.json` (`colorEstimado`, `colorEstimadoDe`, `colorEstimadoMotivo`) · `negocio/estimar-color-hilo.mjs` | Orden de Diego 2026-10-07: que todo hilo muestre un color. 177 por el Pantone impreso (sRGB aproximado), 11 por el nombre; se confirma en el NT | Pantalla con `AVISO_COLOR_ESTIMADO`; fuera del emparejamiento automático |
 
 ---
 

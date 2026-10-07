@@ -106,7 +106,8 @@ export function resultadoDesdeElPipeline(
     veredictoDelVector: logotipo.fidelidad?.veredicto ?? null,
     etapas,
     ...(medida ? { medidaCm: medida } : {}),
-    ...hilosDelMapa(extra.mapa ?? null),
+    /* Los hilos no se pintan en el resultado: viven en SeccionDeHilos.
+     * `hilosDelMapa` sigue exportada para quien la use. */
     confianza: { porcentaje: pa.confianza * 100, veredicto: pa.veredicto },
     estado:
       logotipo.estado === "volver-a-tomar"

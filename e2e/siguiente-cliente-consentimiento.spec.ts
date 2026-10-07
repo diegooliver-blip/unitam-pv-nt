@@ -54,6 +54,8 @@ async function hastaElCierreConBordado(page: Page, cliente: string) {
   });
   await expect(page.getByTestId("resultado-del-logotipo")).toBeVisible({ timeout: 60_000 });
   await page.getByTestId("resultado-seguir").click();
+  // «Continuar» abre la sección de hilos (Diego, 2026-10-07); su «Continuar» sigue.
+  await page.getByTestId("hilos-continuar").click();
   await expect(page.getByTestId("resultado-del-logotipo")).toHaveCount(0);
 
   // Sub-pasos del estudio: del logotipo se pasa al tamaño con «Siguiente».
