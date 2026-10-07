@@ -84,6 +84,14 @@ export type ArteAjustado = {
    *  viaja al PDF por `fichasConArte`. NO se guarda en el borrador: son tres
    *  data URL que no caben en localStorage (ver `borrador.ts`). */
   proceso?: ProcesoDelArte;
+  /** CUÁL DE LAS DOS IMÁGENES VIAJA AL NT (Diego, 2026-10-07): «Así lo
+   *  dejamos» (el recorte limpio, que es `logo`) o «Así se va a bordar» (la
+   *  vista con puntada, `proceso.conPuntada`). Ausente = «dejamos», lo de
+   *  siempre. Es sólo cuál PNG viaja: no se vuelve a correr la foto. El JPG
+   *  del alta, el PDF y el plan lo derivan con `arteAlNtDe`
+   *  (`ficha-del-pedido.ts`). Entra a la huella del bordado
+   *  (`evidencia-preview.ts`): cambiarlo después de generar tira la firma. */
+  imagenAlNt?: "dejamos" | "bordar";
   /** EL ARTE LO RECONSTRUYÓ UN MODELO DE IMAGEN a partir de la foto del
    *  cliente, que no alcanzaba, y el cliente lo aceptó con «Usar este». Quién,
    *  con qué modelo, las huellas y cuánto se parece. Sólo textos y números: SÍ

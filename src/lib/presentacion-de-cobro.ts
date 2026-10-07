@@ -11,6 +11,11 @@ import { cmDeTamano } from "@/lib/bordado";
 import { logoDelCargo, type Digitalizacion } from "@/lib/digitalizacion";
 import { nombreDeLogo } from "@/lib/logos-norte-url";
 import { nombreDePosicion, posicionDeClave } from "@/lib/mapa-de-posiciones";
+import {
+  clasificacionDePrenda,
+  lineaDeClasificacion,
+  telaParaCliente,
+} from "@/lib/clasificacion-de-prenda";
 
 /* LA PRESENTACIÓN DE COBRO · la nota que el cliente lee (cierre y PDF).
  *
@@ -56,6 +61,9 @@ export type RenglonDePrenda = {
   titulo: string;
   /** «CH ×2 · M ×3» (con precio por talla cuando no es el mismo). */
   tallas: string;
+  /** «Tela: ambass 70/30 pol/alg. blanco · Dama · Modelo: Línea de oro», o
+   *  «Tela por confirmar · …». Del ERP: `clasificacion-de-prenda.ts`. */
+  clasificacion: string;
   piezas: number;
   /** Precio unitario si todas las tallas cuestan lo mismo; `null` si varía. */
   unitario: number | null;
@@ -122,16 +130,26 @@ function nombreParaCliente(e: Pick<Eleccion, "logo" | "logoNombre" | "arteDelCli
   return CLAVE_CRUDA.test(n) ? "Su logotipo" : `Logotipo «${n}»`;
 }
 
-function textoDeBordado(e: Eleccion, clave: string, modelo: string): string {
+/** La posición en palabras: si la clave es una posición exacta del ERP
+ *  (`especificas` de su fila), su descripción del ERP; si no, el nombre de la
+ *  fila del mapa; si el mapa no la conoce, «Posición por confirmar». */
+export function posicionParaCliente(clave: string, modelo: string): string {
+  const pos = posicionDeClave(clave, modelo);
+  const exacta = pos?.especificas.find((x) => x.clave === clave)?.descripcion.trim();
+  if (exacta && !CLAVE_CRUDA.test(exacta)) return exacta;
   const leida = nombreDePosicion(clave, modelo);
   /* Una clave que el mapa no conoce no se enseña cruda: se dice que falta. */
-  const donde = leida === clave ? "Posición por confirmar" : leida;
+  return leida === clave ? "Posición por confirmar" : leida;
+}
+
+function textoDeBordado(e: Eleccion, clave: string, modelo: string, sobre: string): string {
+  const donde = posicionParaCliente(clave, modelo);
   if (e.modo === "texto") {
-    return `Texto bordado · ${donde} · «${e.texto.texto.trim()}» (${e.texto.altoLetraCm} cm de letra)`;
+    return `Texto bordado · ${donde} · «${e.texto.texto.trim()}» (${e.texto.altoLetraCm} cm de letra) · sobre ${sobre}`;
   }
   const cm = cmDeTamano(posicionDeClave(clave, modelo), e.tamano);
   const tam = `${e.tamano}${cm != null ? ` (hasta ${cm} cm)` : ""}`;
-  return `${e.tipo} · ${donde} · ${nombreParaCliente(e)} ${tam}`;
+  return `${e.tipo} · ${donde} · ${nombreParaCliente(e)} ${tam} · sobre ${sobre}`;
 }
 
 function prendaDe(p: Partida, incluirLogo: boolean): RenglonDePrenda {
@@ -142,6 +160,8 @@ function prendaDe(p: Partida, incluirLogo: boolean): RenglonDePrenda {
     .map((r) => `${r.talla} ×${r.cantidad}${unitario == null ? ` a $${r.precio.toFixed(2)}` : ""}`)
     .join(" · ");
   const piezas = vivos.reduce((a, r) => a + r.cantidad, 0);
+  const clasif = clasificacionDePrenda({ sku: p.modelo, color: p.color, genero: p.genero });
+  const sobre = telaParaCliente(clasif);
 
   /* Un bordado se agrupa por lo que el cliente ve: misma posición, mismo
    * logotipo o texto, misma técnica y tamaño, mismo precio. Cinco tallas con
@@ -169,7 +189,7 @@ function prendaDe(p: Partida, incluirLogo: boolean): RenglonDePrenda {
       }
       grupos.set(id, {
         id: `${p.id}:${grupos.size}`,
-        texto: textoDeBordado(e, clave, p.modelo),
+        texto: textoDeBordado(e, clave, p.modelo, sobre),
         claveInterna: [
           `posición ${clave}`,
           e.modo === "imagen" && e.logo && !e.arteDelCliente ? `logo ${e.logo}` : "",
@@ -194,6 +214,7 @@ function prendaDe(p: Partida, incluirLogo: boolean): RenglonDePrenda {
     id: p.id,
     titulo: [frase(p.descripcion), p.color.trim().toLowerCase()].filter(Boolean).join(" "),
     tallas,
+    clasificacion: lineaDeClasificacion(clasif),
     piezas,
     unitario,
     subtotal,
@@ -339,6 +360,7 @@ export function textosDelCliente(n: PresentacionDeCobro): string[] {
     ...n.prendas.flatMap((p) => [
       p.titulo,
       p.tallas,
+      p.clasificacion,
       ...p.bordados.map((b) => b.texto),
       ...p.cargos.map((c) => c.texto),
     ]),

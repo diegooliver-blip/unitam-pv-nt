@@ -1,0 +1,63 @@
+import { expect, test } from "@playwright/test";
+import { existsSync } from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { abrirTalla, clienteNuevo } from "./entrar";
+
+/* LA IMAGEN QUE VIAJA AL NT, EN EL PASO 3 DEL PEDIDO (Diego, 2026-10-07).
+ *
+ * Los mismos circulitos de /logotipo: «Así lo dejamos» por omisión, un toque
+ * elige «Así se va a bordar», y cambiar de elección NO vuelve a correr la foto
+ * (la estación no reaparece; la prenda sigue con su logotipo). Lo que viaja lo
+ * derivan el alta, el PDF y el plan de `arte.imagenAlNt` (`arteAlNtDe`); eso lo
+ * fija `evals/datos/reglas-imagen-al-nt.ts`. */
+
+const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const FOTO = path.join(
+  RAIZ,
+  "evals/logos-de-prueba/fotos-malas/salida/tarjeta-perspectiva-0-foto.png",
+);
+
+test("paso 3: el cliente elige la imagen que viaja al NT sin volver a correr la foto", async ({
+  page,
+}) => {
+  test.skip(!existsSync(FOTO), `Falta la foto sintética (${FOTO}); se genera con el eval.`);
+  test.setTimeout(240_000);
+
+  await clienteNuevo(page, "CLIENTE DE PRUEBA");
+  await page.getByPlaceholder(/Buscar: playera, polo/i).fill("POLO UNITAM");
+  await page.locator("img[src*='/prendas/']").first().click();
+  await (await abrirTalla(page, "CH")).fill("1");
+  await page.getByRole("button", { name: "Bordar", exact: true }).click();
+  await page.getByTestId("parte-Pecho-izquierdo").click();
+  await page.getByTestId("continuar-posiciones").click();
+  await expect(page.getByTestId("de-donde-sale")).toBeVisible();
+  await page.setInputFiles('[data-testid="de-donde-sale"] input[type="file"]', FOTO);
+
+  const resultado = page.getByTestId("resultado-del-logotipo");
+  await expect(resultado).toBeVisible({ timeout: 120_000 });
+
+  const dejamos = page.getByTestId("elegir-imagen-dejamos");
+  const bordar = page.getByTestId("elegir-imagen-bordar");
+  await expect(page.getByTestId("eleccion-de-imagen")).toBeVisible();
+  await expect(dejamos).toHaveAttribute("aria-checked", "true");
+
+  /* Sin vista con puntada la opción se deshabilita: entonces no hay qué elegir. */
+  test.skip(
+    (await bordar.getAttribute("aria-disabled")) === "true",
+    "Esta foto no dio vista con puntada.",
+  );
+
+  await bordar.click();
+  await expect(bordar).toHaveAttribute("aria-checked", "true");
+  await expect(dejamos).toHaveAttribute("aria-checked", "false");
+  await expect(page.getByTestId("imagen-que-se-envia")).toContainText("Así se va a bordar");
+  /* No se volvió a correr la foto. */
+  await expect(page.getByTestId("estacion-de-bordado")).toHaveCount(0);
+  await expect(resultado).toBeVisible();
+
+  /* Y de regreso: la elección vive en el pedido, no en la pantalla. */
+  await dejamos.click();
+  await expect(dejamos).toHaveAttribute("aria-checked", "true");
+  await expect(page.getByTestId("imagen-que-se-envia")).toContainText("Así lo dejamos");
+});

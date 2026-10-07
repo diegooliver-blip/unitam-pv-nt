@@ -33,9 +33,11 @@ import {
   detalleDeBordado,
   detalleDePrenda,
   importeDeDigitalizacion,
+  posicionParaCliente,
   presentacionDeCobro,
   TITULO_DIGITALIZACION,
 } from "@/lib/presentacion-de-cobro";
+import { clasificacionDePrenda, telaPendiente } from "@/lib/clasificacion-de-prenda";
 import { SIN_VECTORIZAR } from "@/lib/arte-vectorial";
 import { SIN_CONSTANCIA, SIN_SIMULADOR } from "@/lib/evidencia-preview";
 import { fichaParaImprimir } from "@/lib/ficha-logotipo";
@@ -282,6 +284,10 @@ function prendas(e: EntradaDelPdf): Seccion {
 
   e.partidas.forEach((p, i) => {
     const cot = e.cotizacion.partidas[i];
+    /* Tela, género y modelo como los tiene el ERP (Diego, 2026-10-07):
+     * `clasificacion-de-prenda.ts`. La tela que no se puede decir sin elegir
+     * va PENDIENTE con sus candidatas, nunca escogida a ojo. */
+    const c = clasificacionDePrenda({ sku: p.modelo, color: p.color, genero: p.genero });
     bloques.push({
       tipo: "renglones",
       titulo: `Partida ${i + 1} · ${p.modelo}`,
@@ -289,6 +295,20 @@ function prendas(e: EntradaDelPdf): Seccion {
         { etiqueta: "Descripción", valor: p.descripcion },
         { etiqueta: "Color", valor: p.color || PENDIENTE },
         { etiqueta: "Género / material", valor: `${p.genero || "—"} / ${p.material || "—"}` },
+        telaPendiente(c.tela)
+          ? {
+              etiqueta: "Tela (ERP)",
+              valor: "Tela por confirmar",
+              marca: "PENDIENTE",
+              porque: [c.tela.motivo, ...c.tela.candidatas].join(" · "),
+            }
+          : { etiqueta: "Tela (ERP)", valor: c.tela.nombre },
+        {
+          etiqueta: "Modelo / género (ERP)",
+          valor: `${c.tipoPrenda?.descripcion ?? "—"} / ${
+            c.genero ? `${c.genero.valor}${c.genero.fuente === "erp" ? " (del ERP)" : ""}` : "—"
+          }`,
+        },
         { etiqueta: "Manga de fábrica", valor: p.mangaBase || "—" },
         { etiqueta: "Lista", valor: p.lista },
         { etiqueta: "Maquila / MC", valor: si(p.mc) },
@@ -407,6 +427,9 @@ function identidad(l: LogotipoDelPdf, i: number, cuantos: number): Renglon[] {
  *  la busque en el PDF con las mismas palabras. */
 export const SIN_PROCESO_REGISTRADO = "El proceso de la imagen no quedó registrado en este pedido.";
 
+/** Se pega al pie de la imagen que eligió el cliente: esa viaja al NT. */
+export const MARCA_AL_NT = " · SE ENVÍA AL NT";
+
 /** Ancho impreso de cada una de las tres imágenes del proceso: tres caben en
  *  el ancho útil de la hoja A4 con su separación. */
 export const ANCHO_IMAGEN_DEL_PROCESO_MM = 56;
@@ -435,14 +458,29 @@ function procesoDeLaImagen(l: LogotipoDelPdf): Bloque[] {
       },
     ];
   }
+  /* «bordar» sin vista con puntada no puede viajar: manda «dejamos». Sin
+   * `imagenAlNt` (pedidos de antes) no se marca ninguna. */
+  const alNt = !p.imagenAlNt
+    ? null
+    : p.imagenAlNt === "bordar" && p.conPuntada
+      ? "bordar"
+      : "dejamos";
   const imagenes = [
     { dataUrl: p.recibida, pie: "Así llegó · la imagen tal como la subió el cliente" },
     ...(p.reconstruida
       ? [{ dataUrl: p.reconstruida, pie: "Reconstruido por IA a partir de esa foto" }]
       : []),
-    { dataUrl: p.recortada, pie: "Así lo dejamos · el logotipo recortado y limpio" },
+    {
+      dataUrl: p.recortada,
+      pie: `Así lo dejamos · el logotipo recortado y limpio${alNt === "dejamos" ? MARCA_AL_NT : ""}`,
+    },
     ...(p.conPuntada
-      ? [{ dataUrl: p.conPuntada, pie: "Así se va a bordar · la simulación con puntada" }]
+      ? [
+          {
+            dataUrl: p.conPuntada,
+            pie: `Así se va a bordar · la simulación con puntada${alNt === "bordar" ? MARCA_AL_NT : ""}`,
+          },
+        ]
       : []),
   ].filter((x) => x.dataUrl);
   const bloques: Bloque[] = [
@@ -453,6 +491,16 @@ function procesoDeLaImagen(l: LogotipoDelPdf): Bloque[] {
       imagenes,
     },
   ];
+  /* LA ELEGIDA (Diego, 2026-10-07): la que el cliente marcó con el circulito
+   * es la que viaja al NT, y el documento lo dice con palabras. */
+  if (alNt)
+    bloques.push({
+      tipo: "nota",
+      texto: `Se envía al NT: «${alNt === "bordar" ? "Así se va a bordar" : "Así lo dejamos"}», la imagen que eligió el cliente.${
+        p.motivoImagenAlNt ? ` ${p.motivoImagenAlNt}` : ""
+      }`,
+      ...(p.motivoImagenAlNt ? { marca: "PENDIENTE" as const } : {}),
+    });
   if (p.notaReconstruccion) {
     /* Placeholder honesto: el arte no salió de la foto, lo dibujó un modelo.
      * PENDIENTE porque Diseño tiene que compararlo con la foto original. */
@@ -794,7 +842,7 @@ function bordado(e: EntradaDelPdf): Seccion {
         filas.push([
           p.modelo,
           r.talla,
-          posicion,
+          `${posicion} · ${posicionParaCliente(posicion, p.modelo)}`,
           el.modo === "texto"
             ? `texto: ${el.texto.texto}`
             : nombreDeLogo(el.logo, el.logoNombre, "arte del cliente"),

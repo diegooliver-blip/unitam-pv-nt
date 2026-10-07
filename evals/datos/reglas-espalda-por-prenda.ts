@@ -1,0 +1,127 @@
+import datos from "@/../datos-reales/derivados/erp-posiciones-por-prenda.json";
+import {
+  espaldaDeLaPrenda,
+  nombreDeMostrador,
+  type PosicionesPorPrenda,
+} from "@/lib/erp/posiciones-por-prenda";
+
+/* La espalda de cada prenda, por modelo y talla · `src/lib/erp/posiciones-por-prenda.ts`.
+ * Casos reales de `datos-reales/derivados/erp-posiciones-por-prenda.json`
+ * (base viva, 2026-10-07). Regla de talla de Diego (2026-10-07, como el NT,
+ * ManualMedidasEditor.cs:2851-2861): sin medida en la talla NO bloquea; se
+ * ofrece con nota. */
+
+let fallas = 0;
+function comprobar(que: string, ok: boolean, detalle = "") {
+  console.log(`${ok ? "  ok  " : " FALLA"}  ${que}${detalle ? ` — ${detalle}` : ""}`);
+  if (!ok) fallas += 1;
+}
+const D = datos as unknown as PosicionesPorPrenda;
+const conMedida = (sku: string, talla: string) =>
+  espaldaDeLaPrenda(D, sku, talla).regiones.filter((r) => r.conMedidaEnTalla).length;
+const nombres = (sku: string, talla?: string) =>
+  espaldaDeLaPrenda(D, sku, talla)
+    .regiones.map((r) => r.nombre)
+    .join(", ");
+
+const POLO = "PLCGCB0J6316C"; // Polo Caballero, Id_TipoPrenda 7
+const GUAYABERA = "CAEJGMCE1216C"; // Id 81
+const CAMISA = "CACG02BA2916C"; // Camisa Casual, Id 13
+const BLUSA = "BLCG00DA2716C"; // Blusa Casual, Id 1: sin región «espalda»
+
+comprobar("polo → tipo 7", espaldaDeLaPrenda(D, POLO).idTipoPrenda === 7);
+comprobar(
+  "polo: tres regiones, en orden de arriba a abajo, con su nombre de mostrador",
+  nombres(POLO) === "Cuello espalda, Espalda alta, Espalda baja",
+  nombres(POLO),
+);
+for (const t of ["CH", "0M", "0L", "XL", "2L"])
+  comprobar(
+    `polo ${t}: 3 regiones con medida`,
+    conMedida(POLO, t) === 3,
+    String(conMedida(POLO, t)),
+  );
+for (const t of ["XS", "0S", "3L", "4L"])
+  comprobar(
+    `polo ${t}: 2 regiones con medida`,
+    conMedida(POLO, t) === 2,
+    String(conMedida(POLO, t)),
+  );
+comprobar(
+  "polo XS: las 3 regiones se ofrecen igual (sin medida no bloquea, como el NT)",
+  espaldaDeLaPrenda(D, POLO, "XS").regiones.length === 3,
+);
+const cuelloXs = espaldaDeLaPrenda(D, POLO, "XS").regiones[0]!;
+comprobar(
+  "polo XS: el cuello espalda va con nota honesta y elegible",
+  cuelloXs.posiciones.every((p) => p.nota === "sin medida del ERP en talla XS" && p.maxCm == null),
+  JSON.stringify(cuelloXs.posiciones.map((p) => p.nota)),
+);
+comprobar(
+  "polo CH: todas las sub-posiciones, sin tope de 5",
+  espaldaDeLaPrenda(D, POLO, "CH").regiones.reduce((n, r) => n + r.posiciones.length, 0) >= 15,
+);
+comprobar(
+  "polo: claves completas de 6 caracteres que viajan al NT",
+  espaldaDeLaPrenda(D, POLO, "CH").regiones.every((r) =>
+    r.posiciones.every((p) => /^\d{4}[0-9A-Z]{2}$/.test(p.clave)),
+  ),
+);
+comprobar(
+  "polo: sin talla, rango de tallas en cada sub-posición",
+  espaldaDeLaPrenda(D, POLO).regiones[0]!.posiciones[0]!.rango === "CH–2L",
+  espaldaDeLaPrenda(D, POLO).regiones[0]!.posiciones[0]!.rango,
+);
+
+comprobar("guayabera XS: 1 región con medida", conMedida(GUAYABERA, "XS") === 1);
+comprobar(
+  "guayabera CH: 3 regiones con medida (cuello, alta y baja de la vista de atrás)",
+  conMedida(GUAYABERA, "CH") === 3,
+);
+comprobar(
+  "camisa casual 13 talla 56: 2 regiones con medida (el cuello no llega a 56)",
+  conMedida(CAMISA, "56") === 2,
+);
+comprobar("camisa casual 13 talla 40: 3 regiones con medida", conMedida(CAMISA, "40") === 3);
+
+const blusa = espaldaDeLaPrenda(D, BLUSA, "CH");
+comprobar(
+  "blusa casual (tipo 1): su vista de atrás cuenta como espalda (Cuello atrás, Bata, Debajo de la bata)",
+  blusa.idTipoPrenda === 1 &&
+    blusa.regiones.map((r) => r.nombre).join(",") === "Cuello espalda,Espalda alta,Espalda baja",
+  blusa.regiones.map((r) => r.nombre).join(", "),
+);
+comprobar(
+  "SKU que el ERP no tiene: null honesto",
+  espaldaDeLaPrenda(D, "ZZZZZZZZZZ").idTipoPrenda === null,
+);
+
+const r0 = (talla: string) =>
+  espaldaDeLaPrenda(D, GUAYABERA, talla)
+    .regiones.find((r) => r.nombre === "Cuello espalda")!
+    .posiciones.find((p) => p.clave === "0803R0")!;
+comprobar(
+  "guayabera 0803R0: la misma sub-posición mide distinto en CH y 0L (alto 22 vs 2)",
+  JSON.stringify(r0("CH").medidas.find((f) => f[0] === "CH")) === '["CH",13,22,null]' &&
+    JSON.stringify(r0("0L").medidas.find((f) => f[0] === "0L")) === '["0L",13,2,null]',
+);
+const filipina = (talla: string) =>
+  espaldaDeLaPrenda(D, "FICSTP0B5516C", talla)
+    .regiones.flatMap((r) => r.posiciones)
+    .find((p) => p.clave === "08010Y")!.maxCm;
+comprobar(
+  "filipina 08010Y: diámetro 11 en CH, 13 en 0L",
+  filipina("CH") === 11 && filipina("0L") === 13,
+);
+
+comprobar(
+  "nombre de mostrador: «Bajo de la Bata Espalda» → «Espalda baja»",
+  nombreDeMostrador("Bajo de la Bata Espalda") === "Espalda baja",
+);
+comprobar(
+  "nombre sin tabla: se enseña el del ERP",
+  nombreDeMostrador("Bolsa Derecha Espalda") === "Bolsa derecha espalda",
+);
+
+console.log(fallas ? `\n${fallas} fallas` : "\ntodo en verde");
+process.exit(fallas ? 1 : 0);

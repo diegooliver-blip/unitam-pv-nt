@@ -40,7 +40,10 @@ import { POSICION_DEFAULT } from "@/lib/bordado";
 import { ACCEPT_DE_ARCHIVO, motivoNoSePudoLeer } from "@/lib/formato-para-el-erp";
 import type { LogotipoPreparado } from "@/lib/vector/preparar-logotipo";
 import { EstacionDeBordado } from "@/components/erp/bordado/portal/automatico/EstacionDeBordado";
-import { ResultadoDelLogotipo } from "@/components/erp/bordado/portal/automatico/ResultadoDelLogotipo";
+import {
+  ResultadoDelLogotipo,
+  type ImagenParaElNT,
+} from "@/components/erp/bordado/portal/automatico/ResultadoDelLogotipo";
 import type { EtapaAutomatica } from "@/components/erp/bordado/portal/automatico/tipos";
 import {
   cerrarPendientes,
@@ -139,6 +142,8 @@ function Logotipo() {
   /* La mesa de trabajo (tamaño, bastidor, color, registro) es el sub-paso
    * que sigue a «¿Así está bien?». Sólo decide qué se ve. */
   const [enMesa, setEnMesa] = useState(false);
+  /** Con cuál de las dos imágenes del resultado se sigue: la que viaja al NT. */
+  const [imagenAlNt, setImagenAlNt] = useState<ImagenParaElNT>("dejamos");
   /* LA RECONSTRUCCIÓN POR IA, sólo tras «volver a tomar». `reconstruyendo`:
    * se le está pidiendo al modelo. `propuesta`: regresó, pasó la compuerta y
    * el pipeline, y espera el «Usar este» del cliente. `procedencia`: ya la
@@ -283,6 +288,7 @@ function Logotipo() {
      * limpio (sin medida ni hilos). */
     setVuelta((v) => v + 1);
     setEnMesa(false);
+    setImagenAlNt("dejamos");
     setSrc(dataUrl);
     setNombre(n);
     setListo(false);
@@ -333,6 +339,12 @@ function Logotipo() {
         : fallo
           ? resultadoDeUnFallo(src, etapas, fallo)
           : null;
+  /* LA IMAGEN QUE VIAJA AL NT: UNA sola fuente. La miniatura «Así se envía al
+   * NT» y el JPG del alta salen de `arteAlNt`, nunca por separado. Por omisión
+   * «Así lo dejamos» = el arte trabajado (`lista.png`), lo de siempre. */
+  const conPuntada = preparado?.imagenes.conPuntada ?? null;
+  const arteAlNt =
+    imagenAlNt === "bordar" && conPuntada ? conPuntada : (resultado?.lista?.png ?? null);
   const resultadoAuto =
     resultadoBase && src
       ? {
@@ -491,6 +503,9 @@ function Logotipo() {
                 <ResultadoDelLogotipo
                   {...resultadoAuto}
                   origen={origenDeLaFoto}
+                  alNt={arteAlNt}
+                  imagenElegida={imagenAlNt}
+                  onElegirImagen={setImagenAlNt}
                   onCorregir={() => setCorregir(true)}
                   onOtraFoto={() => archivo.current?.click()}
                   onQuitar={quitarArte}
@@ -518,6 +533,8 @@ function Logotipo() {
                     src={src}
                     onUsar={(r) => {
                       usadoAMano.current = true;
+                      /* Corregido a mano: viaja ESE arte, no la puntada del pipeline. */
+                      setImagenAlNt("dejamos");
                       setResultado(r);
                       setListo(true);
                       /* Otro resultado, otro corte por confirmar. */
@@ -665,6 +682,7 @@ function Logotipo() {
                     {...(procedencia ? { observacion: notaDeReconstruccion(procedencia) } : {})}
                     svg={preparado?.svgUrl ?? null}
                     fidelidad={preparado?.fidelidad ?? null}
+                    arte={arteAlNt}
                     r={
                       corte
                         ? { ...resultado, anchoCm: corte.anchoCm, altoCm: corte.altoCm }

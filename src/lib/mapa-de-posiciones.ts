@@ -325,7 +325,9 @@ function filaDeRegion(nombre: string, atras: boolean): string | null {
     if (atras || /ESPALDA|ATR/.test(t)) return "Cuello espalda";
     return esIzq(t) ? "Cuello izquierdo" : esDer(t) ? "Cuello derecho" : "Cuello espalda";
   }
-  if (/BAJO DE LA BATA/.test(t) || (/BAJO/.test(t) && atras)) return "Espalda baja";
+  /* «Bajo de la Bata» sin «espalda» y fuera de la vista de atrás es del
+   * frente: no se manda a la espalda (2026-10-07). */
+  if ((atras || /ESPALDA/.test(t)) && /BAJO/.test(t)) return "Espalda baja";
   if (atras || /ESPALDA/.test(t) || t.trim() === "BATA") return "Espalda";
   if (/INFERIOR|BATA LADO/.test(t)) return esIzq(t) ? "Parte baja izquierda" : "Parte baja derecha";
   if (/BAJO (DE )?LA BOLSA/.test(t)) return esIzq(t) ? "Bajo la bolsa izquierda" : null;

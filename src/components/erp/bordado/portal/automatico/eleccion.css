@@ -1,0 +1,145 @@
+/* LA ELECCIÓN DE LA IMAGEN QUE VIAJA AL NT (Diego, 2026-10-07).
+ *
+ * «Así lo dejamos» y «Así se va a bordar» son dos radios: toda la tarjeta se
+ * toca (tablet), el circulito de la esquina dice cuál va. Al elegir, el círculo
+ * se llena con su palomita y suelta un anillo; la tarjeta se resalta y la otra
+ * se atenúa un poco. Colores y tiempos sólo de los tokens. */
+
+.el-opcion {
+  position: relative;
+  cursor: pointer;
+  border-radius: calc(var(--radius) + 6px);
+  outline: none;
+  transition:
+    opacity var(--duration-base) var(--ease-out-expo),
+    transform var(--duration-base) var(--ease-out-expo);
+  -webkit-tap-highlight-color: transparent;
+}
+.el-opcion .br-marco {
+  transition:
+    border-color var(--duration-base) var(--ease-out-expo),
+    box-shadow var(--duration-base) var(--ease-out-expo);
+}
+.el-opcion--elegida .br-marco {
+  border: 3px solid var(--primary);
+  box-shadow:
+    0 0 0 4px color-mix(in oklab, var(--primary) 18%, transparent),
+    var(--shadow-md);
+}
+.el-opcion--otra {
+  opacity: 0.72;
+}
+.el-opcion--otra:hover {
+  opacity: 0.9;
+}
+.el-opcion:active:not(.el-opcion--deshabilitada) {
+  transform: scale(0.985);
+}
+.el-opcion:focus-visible .br-marco {
+  outline: 3px solid var(--ring);
+  outline-offset: 3px;
+}
+.el-opcion--deshabilitada {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+/* EL CIRCULITO: 44 px de blanco de toque visual en la esquina superior. */
+.el-circulo {
+  position: absolute;
+  top: var(--space-2);
+  right: var(--space-2);
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 3px solid var(--color-neutral-400);
+  border-radius: 999px;
+  background: var(--card);
+  color: var(--primary-foreground);
+  box-shadow: var(--shadow-sm);
+  transition:
+    background-color var(--duration-base) var(--ease-out-expo),
+    border-color var(--duration-base) var(--ease-out-expo);
+}
+.el-circulo__check {
+  opacity: 0;
+  transform: scale(0.3);
+  transition:
+    opacity var(--duration-fast) var(--ease-out-expo),
+    transform var(--duration-base) var(--ease-spring);
+}
+.el-opcion--elegida .el-circulo {
+  border-color: var(--primary);
+  background: var(--primary);
+  animation: el-llenar var(--duration-slow) var(--ease-spring);
+}
+.el-opcion--elegida .el-circulo__check {
+  opacity: 1;
+  transform: scale(1);
+}
+/* El anillo que se suelta al activarse. */
+.el-opcion--elegida .el-circulo::after {
+  content: "";
+  position: absolute;
+  inset: -3px;
+  border-radius: inherit;
+  border: 3px solid var(--primary);
+  pointer-events: none;
+  animation: el-anillo var(--duration-slower) var(--ease-out-expo) forwards;
+}
+.el-opcion--deshabilitada .el-circulo {
+  border-style: dashed;
+}
+
+@keyframes el-llenar {
+  0% {
+    transform: scale(0.8);
+  }
+  60% {
+    transform: scale(1.15);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+@keyframes el-anillo {
+  0% {
+    opacity: 0.8;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.9);
+  }
+}
+
+.el-aviso {
+  margin: var(--space-2) 0 0;
+  font-size: var(--font-size-sm);
+  color: var(--muted-foreground);
+  text-align: center;
+}
+.el-aviso b {
+  color: var(--foreground);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .el-opcion,
+  .el-opcion .br-marco,
+  .el-circulo,
+  .el-circulo__check {
+    transition: none;
+  }
+  .el-opcion--elegida .el-circulo {
+    animation: none;
+  }
+  .el-opcion--elegida .el-circulo::after {
+    animation: none;
+    opacity: 0;
+  }
+  .el-opcion:active:not(.el-opcion--deshabilitada) {
+    transform: none;
+  }
+}

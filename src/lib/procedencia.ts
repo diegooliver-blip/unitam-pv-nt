@@ -464,7 +464,8 @@ export const CENSO: readonly DatoDeNegocio[] = [
     dato: "Plazos de entrega (6) con días por sucursal (537)",
     donde: "datos-reales/derivados/erp-plazos-de-entrega.json",
     estado: "REAL",
-    fuente: "pvcatfecentrega + pvcatrelsucfecent como spu_PlazoEntregaPedido_Lkp · base viva 2026-10-06",
+    fuente:
+      "pvcatfecentrega + pvcatrelsucfecent como spu_PlazoEntregaPedido_Lkp · base viva 2026-10-06",
     bloquea: "",
   },
   {
@@ -487,6 +488,24 @@ export const CENSO: readonly DatoDeNegocio[] = [
     estado: "REAL",
     fuente: "UNITA..IV00108 MXP · base viva 2026-10-06",
     bloquea: "",
+  },
+  {
+    dato: "Posiciones de bordado por prenda: 120 tipos, 4 337 posiciones activas, medida por talla (41 272 filas)",
+    donde: "datos-reales/derivados/erp-posiciones-por-prenda.json",
+    estado: "REAL",
+    fuente:
+      "spu_RegionesPrendaPosic_Sel (rama bordado) + Spu_VistasClase_Lkp + Spu_Tipos_Productos_Pedidos_Grd: pvuPosicionPrenda, pvuPosicionPrendaDetalle, pvuRegionPrenda, pvcatloxlin · base viva 2026-10-07",
+    bloquea:
+      "Género sólo en 26 de 120 tipos (el resto, del catálogo). 2 197 filas de talla vacía de la posición 4914 excluidas. Sin medida en una talla no bloquea (como el NT, ManualMedidasEditor.cs:2851-2861)",
+  },
+  {
+    dato: "Tipo de prenda y tela por SKU padre (798 SKU, 689 con tela, 120 tipos)",
+    donde: "datos-reales/derivados/erp-tela-por-sku.json",
+    estado: "REAL",
+    fuente:
+      "Recorte de erp-posiciones-por-prenda.json (pvuTiposPrenda + pvuTiposPrendaDetalle + viTelasArticulo) · base viva 2026-10-07",
+    bloquea:
+      "109 SKU sin tela y los de varias telas sin color que las distinga: «Tela por confirmar». PLCGTPMA44 está en dos tipos (5 y 7): se resuelve con el género",
   },
   {
     dato: "Contrato XML de digitalización y SKU DIGIT* con precios",

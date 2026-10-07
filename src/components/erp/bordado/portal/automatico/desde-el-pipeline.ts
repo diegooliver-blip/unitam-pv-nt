@@ -33,6 +33,7 @@ export function conAviso(etapas: EtapaAutomatica[], a: AvisoDeEtapa): EtapaAutom
           que: a.que,
           ...(a.imagen ? { imagen: a.imagen } : {}),
           ...(a.caja ? { caja: a.caja } : {}),
+          ...(a.desde ? { desde: a.desde } : {}),
         },
   );
 }

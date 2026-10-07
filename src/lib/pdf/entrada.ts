@@ -109,6 +109,17 @@ export type ProcesoDelArte = {
   reconstruida?: string | null;
   /** La nota declarada de esa reconstrucción (`notaDeReconstruccion`). */
   notaReconstruccion?: string;
+  /** CUÁL VIAJA AL NT (Diego, 2026-10-07), ya resuelta por `arteAlNtDe`:
+   *  «dejamos» = `recortada`/el arte del pedido; «bordar» = `conPuntada`.
+   *  Ausente en pedidos anteriores = «dejamos». No se guarda en Paso 3: la
+   *  pone `fichasConArte` desde `ArteAjustado.imagenAlNt`. */
+  imagenAlNt?: "dejamos" | "bordar";
+  /** Se eligió «bordar» y no se pudo: por qué se manda «dejamos». */
+  motivoImagenAlNt?: string;
+  /** EL PNG EXACTO del que sale el JPG del alta (`arteAlNtDe(...).png`): la
+   *  misma fuente que «Así se envía al NT». El `pedido.json` lo cambia por su
+   *  huella. */
+  pngAlNt?: string | null;
 };
 
 /** Cómo se llama el adjunto del vector de ESTE logotipo.

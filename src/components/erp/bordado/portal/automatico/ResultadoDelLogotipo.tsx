@@ -1,8 +1,10 @@
 /* EL RESULTADO DEL LOGOTIPO · lo que queda a la vista cuando el sistema acabó.
  *
  * Tres imágenes grandes, en el orden en que pasaron: así llegó, así lo
- * dejamos, así se va a bordar. Abajo, qué hizo el sistema —DESPLEGADO por
- * omisión, con la tira del proceso en miniaturas (`ProcesoDelLogotipo`)— y
+ * dejamos, así se va a bordar. De las dos últimas el cliente ELIGE con cuál
+ * sigue (un circulito en la esquina; la elegida es la que viaja al NT). Abajo,
+ * qué hizo el sistema —CERRADO por omisión desde el 2026-10-07 (Diego), con la
+ * tira del proceso en miniaturas (`ProcesoDelLogotipo`)— y
  * los datos que el cliente pregunta (medida, hilos, qué tan seguro está). No
  * hay nada que confirmar aquí: corregir es un enlace discreto, no un paso.
  *
@@ -10,16 +12,21 @@
  * por qué; nunca una imagen de relleno. Lo que no se calculó se ve como
  * pendiente, y un catálogo de hilos de prueba se declara (`avisoHilos`). */
 
-import { useState } from "react";
+import { useState, type KeyboardEvent } from "react";
 import { ArrowRight, Camera, Check, CircleAlert, Info, Minus, ZoomIn } from "lucide-react";
 import { ZoomExtremo } from "../ZoomExtremo";
 import "./automatico.css";
 import "../logotipo-tela.css";
+import "./eleccion.css";
 import { ETIQUETA_RECONSTRUIDO } from "@/lib/vector/reconstruir-logotipo";
 import type { EtapaAutomatica, IdEtapaAutomatica } from "./tipos";
 import { AsiLoHice } from "../AsiLoHice";
 import type { PasoDeLaCorrida } from "../asi-lo-hice";
 import { ProcesoDelLogotipo, type OrigenDeLaFoto } from "./ProcesoDelLogotipo";
+
+/** Cuál de las dos imágenes viaja al NT: «Así lo dejamos» (el arte limpio)
+ *  o «Así se va a bordar» (la vista con puntada). Ninguna es vector. */
+export type ImagenParaElNT = "dejamos" | "bordar";
 
 export type HiloDelResultado = { nombre: string; clave: string; hex: string };
 
@@ -84,9 +91,14 @@ export type PropsResultadoDelLogotipo = {
   claveTamano?: string | null;
   /** El PNG exacto que viaja al alta del NT (arte del pedido); sin él, el sin fondo. */
   alNt?: string | null;
-  /** «Qué hizo el sistema» abre DESPLEGADO por omisión: el resultado sólo se
-   *  enseña cuando el logotipo acaba de llegar (Diego, 2026-10-05). */
+  /** «Qué hizo el sistema» va CERRADO por omisión (Diego, 2026-10-07; antes,
+   *  desde el 2026-10-05, abría desplegado). */
   abierto?: boolean;
+  /** LA IMAGEN QUE VIAJA AL NT, elegida aquí. Sin `onElegirImagen` no hay
+   *  circulitos: el llamador todavía no lleva la elección hasta el envío, y
+   *  un selector que no manda nada mentiría. */
+  imagenElegida?: ImagenParaElNT;
+  onElegirImagen?: (e: ImagenParaElNT) => void;
 };
 
 const QUE_HIZO: Record<IdEtapaAutomatica, string> = {
@@ -230,6 +242,58 @@ export function ResultadoDelLogotipo(p: PropsResultadoDelLogotipo) {
   const bordado = p.conPuntada ?? arte;
   const borrador = p.veredictoDelVector === "fiel" ? p.vectorUrl : null;
   const hechas = p.etapas.filter((e) => e.estado !== "pendiente");
+  /* LA ELECCIÓN. «Así se va a bordar» sólo se puede elegir si de verdad hay
+   * vista con puntada: sin ella el panel enseña el mismo arte, y elegirlo no
+   * cambiaría nada de lo que viaja. */
+  const elegible = p.onElegirImagen != null && arte != null;
+  const motivoSinBordar = p.conPuntada
+    ? null
+    : "No se pudo dibujar la puntada: se manda «Así lo dejamos».";
+  const elegida: ImagenParaElNT =
+    p.imagenElegida === "bordar" && !motivoSinBordar ? "bordar" : "dejamos";
+  const elegir = (e: ImagenParaElNT) => {
+    if (e === "bordar" && motivoSinBordar) return;
+    if (e !== elegida) p.onElegirImagen?.(e);
+  };
+  /* Teclado de radio: las flechas pasan a la otra opción y la eligen. */
+  const conTeclas = (e: KeyboardEvent, esta: ImagenParaElNT) => {
+    if (e.key === " " || e.key === "Enter") {
+      e.preventDefault();
+      elegir(esta);
+      return;
+    }
+    if (!["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(e.key)) return;
+    e.preventDefault();
+    const otra: ImagenParaElNT = esta === "dejamos" ? "bordar" : "dejamos";
+    if (otra === "bordar" && motivoSinBordar) return;
+    elegir(otra);
+    const grupo = (e.currentTarget as HTMLElement).closest("[role=radiogroup]");
+    grupo?.querySelector<HTMLElement>(`[data-imagen="${otra}"]`)?.focus();
+  };
+  const comoRadio = (esta: ImagenParaElNT) => {
+    if (!elegible) return {};
+    const deshabilitada = esta === "bordar" && motivoSinBordar != null;
+    const marcada = elegida === esta;
+    return {
+      role: "radio",
+      "aria-checked": marcada,
+      "aria-disabled": deshabilitada || undefined,
+      tabIndex: marcada ? 0 : -1,
+      "data-imagen": esta,
+      "data-elegida": marcada ? "si" : "no",
+      "data-testid": `elegir-imagen-${esta}`,
+      className: `br-panel el-opcion${marcada ? " el-opcion--elegida" : " el-opcion--otra"}${
+        deshabilitada ? " el-opcion--deshabilitada" : ""
+      }`,
+      onClick: () => elegir(esta),
+      onKeyDown: (e: KeyboardEvent) => conTeclas(e, esta),
+    } as const;
+  };
+  const circulito = elegible ? (
+    <span className="el-circulo" aria-hidden="true">
+      <Check className="el-circulo__check" size={20} strokeWidth={3.5} />
+    </span>
+  ) : null;
 
   return (
     <section className="br-resultado" data-testid="resultado-del-logotipo" data-estado={p.estado}>
@@ -241,7 +305,17 @@ export function ResultadoDelLogotipo(p: PropsResultadoDelLogotipo) {
         </p>
       </header>
 
-      <div className="br-tres">
+      <div
+        className={`br-tres${elegible ? " el-grupo" : ""}`}
+        {...(elegible
+          ? {
+              role: "radiogroup",
+              "aria-label": "Con cuál imagen seguimos: es la que se manda al sistema",
+              "data-testid": "eleccion-de-imagen",
+              "data-elegida": elegida,
+            }
+          : {})}
+      >
         <figure className="br-panel">
           <div className="br-marco">
             <img src={p.recibida} alt="La foto que subiste" />
@@ -251,7 +325,8 @@ export function ResultadoDelLogotipo(p: PropsResultadoDelLogotipo) {
         <span className="br-flecha" aria-hidden="true">
           <ArrowRight size={28} />
         </span>
-        <figure className="br-panel">
+        <figure className="br-panel" {...comoRadio("dejamos")}>
+          {circulito}
           {arte ? (
             <div className="br-marco br-damero">
               <img src={arte} alt="Tu logotipo recortado" />
@@ -269,7 +344,8 @@ export function ResultadoDelLogotipo(p: PropsResultadoDelLogotipo) {
         <span className="br-flecha" aria-hidden="true">
           <ArrowRight size={28} />
         </span>
-        <figure className="br-panel">
+        <figure className="br-panel" {...comoRadio("bordar")}>
+          {circulito}
           {bordado ? (
             /* Sobre una muestra de tela: así se ve en la prenda, no en papel. */
             <div className="br-marco lt-muestra-tela">
@@ -292,9 +368,21 @@ export function ResultadoDelLogotipo(p: PropsResultadoDelLogotipo) {
                   ? "sin puntada todavía"
                   : "pendiente de Diseño"}
             </span>
+            {elegible && motivoSinBordar && (
+              <span className="br-nota-panel" data-testid="motivo-sin-bordar">
+                {motivoSinBordar}
+              </span>
+            )}
           </figcaption>
         </figure>
       </div>
+      {elegible && (
+        <p className="el-aviso" aria-live="polite" data-testid="imagen-que-se-envia">
+          Se manda al sistema:{" "}
+          <b>{elegida === "bordar" ? "Así se va a bordar" : "Así lo dejamos"}</b>. Toca la otra
+          imagen para cambiarla.
+        </p>
+      )}
 
       {arte && (
         <button
@@ -351,7 +439,7 @@ export function ResultadoDelLogotipo(p: PropsResultadoDelLogotipo) {
         <details
           className="br-caja lt-plegado pl-que-hizo"
           data-testid="que-hizo-el-sistema"
-          open={p.abierto ?? true}
+          open={p.abierto ?? false}
         >
           <summary className="br-h3 lt-plegado__rotulo">Qué hizo el sistema</summary>
           {/* La tira: cómo llegó, qué se le hizo, cómo queda y cómo viaja al NT. */}

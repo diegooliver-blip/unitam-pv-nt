@@ -60,8 +60,16 @@ Formato: fecha · qué quedó definido · dónde vive (commit de referencia).
 - 2026-10-05 · El renglón del logotipo (hilos, digitalización, fondo) sigue visible en
   «Tamaño en la prenda». (`c0b5581`)
 - 2026-10-05 · Tira del proceso con miniaturas reales (recibida, recortada, sin fondo, así
-  queda, así viaja al NT); «Qué hizo el sistema» desplegado al llegar el logo; la miniatura
+  queda, así viaja al NT); «Qué hizo el sistema» va **cerrado por defecto desde el
+  2026-10-07** (orden de Diego; antes desplegado al llegar el logo); la miniatura
   «Así se envía al NT» es el mismo PNG que viaja al alta. (`54585da`, `ba8c298`)
+- 2026-10-07 · **El cliente elige la imagen que viaja al NT.** «Así lo dejamos» y «Así se va
+  a bordar» llevan un circulito en la esquina superior; tocar la imagen lo activa con
+  animación (se llena con palomita y anillo, la otra se atenúa). La elegida es la que se
+  manda al NT; por defecto, «Así lo dejamos» (lo que viajaba antes). Vale igual en
+  /logotipo y en el **paso 3 del pedido**; la elegida es también la que marcan el **PDF**
+  («SE ENVÍA AL NT») y el **plan JSON**, y de la que sale el JPG del alta (una sola
+  fuente: `arteAlNtDe`). Cambiarla después de generar pide generar y firmar otra vez.
 - 2026-10-05 · «Siguiente» suelta el resultado del logo. (`ffc6395`)
 
 ## Logotipo (producto)
@@ -241,3 +249,19 @@ Formato: fecha · qué quedó definido · dónde vive (commit de referencia).
   aviso. Si la Lista OFICIAL no cotiza el modelo, el renglón entra en $0 con «precio del ERP
   pendiente de confirmar» y el cierre lo frena («Así saldría regalado»). Nunca un monto del
   cliente. Prueba real: `npx tsx scripts/probar-comprar-otra-vez.ts`.
+- 2026-10-07 · **Clasificación de la prenda en el pedido** (orden de Diego: «la clasificación
+  de cada prenda debe usarse en el pedido para especificar el tipo de tela sobre la que va el
+  bordado»). El resumen de cobro (`NotaDeCobro.tsx`, bajo las tallas) y el PDF (`prendas()`)
+  dicen tela, género y modelo del ERP («Tela: ambass 70/30 pol/alg. blanco · Dama · Modelo:
+  Línea de oro»), y cada bordado dice «sobre <tela>». Tela única del SKU padre o la que lleva
+  el color; si no, «Tela por confirmar» sin elegir. Fuente `erp-tela-por-sku.json`, lógica
+  `src/lib/clasificacion-de-prenda.ts`, eval `reglas-clasificacion-de-prenda.ts`.
+  `cve_tipotela` del alta NO se llena con esto (es la tela de muestra) y sigue PENDIENTE.
+- 2026-10-07 · **Espalda completa en «+posiciones»** (orden de Diego). La fila «Espalda»
+  despliega TODAS las regiones de espalda que la prenda tiene en el ERP (las que dicen
+  «espalda» y las de la vista de atrás: cuello, espalda alta, espalda baja, inferior…), cada
+  una con todas sus sub-posiciones, sin el tope de 5, por Id_TipoPrenda del SKU y con la
+  medida de la talla del renglón. Una sub-posición sin medida en la talla **sí se puede
+  escoger** (como el NT, `ManualMedidasEditor.cs:2851-2861`) y lleva la nota «sin medida
+  del ERP en talla X». Fuente `erp-posiciones-por-prenda.json`; lógica
+  `src/lib/erp/posiciones-por-prenda.ts`; eval `reglas-espalda-por-prenda.ts`.

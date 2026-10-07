@@ -1,0 +1,90 @@
+import { expect, test, type Page } from "@playwright/test";
+import { pngDeLogo } from "./logo-de-prueba";
+
+/* LA IMAGEN ELEGIDA ES LA QUE VIAJA AL NT (Diego, 2026-10-07).
+ *
+ * En /logotipo, con un logotipo real que pasa por el pipeline: «Qué hizo el
+ * sistema» llega cerrado; «Así lo dejamos» viene elegida por omisión; tocar
+ * «Así se va a bordar» la activa y ESA imagen es la que recibe el envío al
+ * sistema (`EnvioAlSistema`, huella del PNG que se convierte al JPG del alta). */
+
+function huellaDe(s: string): string {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < s.length; i += 1) {
+    h ^= s.charCodeAt(i);
+    h = Math.imul(h, 0x01000193);
+  }
+  return (h >>> 0).toString(16);
+}
+
+async function subir(page: Page, dataUrl: string) {
+  await expect(page.getByRole("img", { name: /código para subir el logotipo/i })).toBeVisible();
+  await page.setInputFiles('input[type="file"]', {
+    name: "logo.png",
+    mimeType: "image/png",
+    buffer: Buffer.from(dataUrl.split(",")[1]!, "base64"),
+  });
+}
+
+test("la imagen elegida es la que llega al envío del NT", async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.goto("/logotipo");
+  const png = await pngDeLogo(page, {
+    ancho: 600,
+    alto: 600,
+    x: 150,
+    y: 200,
+    w: 300,
+    h: 200,
+    color: "#1438c8",
+  });
+  await subir(page, png);
+  const r = page.getByTestId("resultado-del-logotipo");
+  await expect(r).toBeVisible({ timeout: 60_000 });
+
+  // «Qué hizo el sistema» cerrado por defecto.
+  await expect(page.getByTestId("que-hizo-el-sistema")).not.toHaveAttribute("open", "");
+
+  const grupo = page.getByRole("radiogroup");
+  await expect(grupo).toBeVisible();
+  const dejamos = page.getByTestId("elegir-imagen-dejamos");
+  const bordar = page.getByTestId("elegir-imagen-bordar");
+  await expect(dejamos).toHaveAttribute("aria-checked", "true");
+  await expect(bordar).toHaveAttribute("aria-checked", "false");
+  const caja = await bordar.boundingBox();
+  expect(caja!.width).toBeGreaterThanOrEqual(44);
+  expect(caja!.height).toBeGreaterThanOrEqual(44);
+  await page.screenshot({ path: "test-results/eleccion/1-por-omision.png", fullPage: true });
+
+  // UN toque en la imagen la elige.
+  await bordar.click();
+  await expect(bordar).toHaveAttribute("aria-checked", "true");
+  await expect(dejamos).toHaveAttribute("aria-checked", "false");
+  await expect(page.getByTestId("imagen-que-se-envia")).toContainText("Así se va a bordar");
+  await page.waitForTimeout(700);
+  await page.screenshot({ path: "test-results/eleccion/2-bordar-elegida.png", fullPage: true });
+  const srcBordar = await bordar.locator("img").getAttribute("src");
+
+  // Teclado: flecha regresa a «Así lo dejamos» y vuelve.
+  await bordar.press("ArrowLeft");
+  await expect(dejamos).toHaveAttribute("aria-checked", "true");
+  await expect(dejamos).toBeFocused();
+  await dejamos.press("ArrowRight");
+  await expect(bordar).toHaveAttribute("aria-checked", "true");
+
+  // Al envío llega ESA imagen.
+  await page.getByTestId("resultado-seguir").click();
+  const envio = page.getByTestId("envio-al-sistema");
+  await expect(envio).toBeVisible({ timeout: 30_000 });
+  await expect(envio).toHaveAttribute("data-huella-del-arte", huellaDe(srcBordar!));
+  await envio.scrollIntoViewIfNeeded();
+  await page.screenshot({ path: "test-results/eleccion/3-envio.png", fullPage: true });
+
+  // Y si se vuelve y se elige la otra, el envío cambia con ella.
+  await page.getByRole("button", { name: "Volver al logotipo" }).click();
+  await dejamos.click();
+  await expect(dejamos).toHaveAttribute("aria-checked", "true");
+  await page.getByTestId("resultado-seguir").click();
+  await expect(envio).not.toHaveAttribute("data-huella-del-arte", huellaDe(srcBordar!));
+  await expect(envio).not.toHaveAttribute("data-huella-del-arte", "");
+});

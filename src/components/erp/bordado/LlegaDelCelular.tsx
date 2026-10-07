@@ -234,7 +234,9 @@ export function LlegaDelCelular({
           if (vivo) id = window.setTimeout(preguntar, SONDEO_MS);
         });
     };
-    id = window.setTimeout(preguntar, SONDEO_MS);
+    /* La primera pregunta va de inmediato: si el logo ya está en el almacén
+     * (volver a la pantalla, recargar) no se esperan los 800 ms. */
+    id = window.setTimeout(preguntar, 0);
     return () => {
       vivo = false;
       window.clearTimeout(id);

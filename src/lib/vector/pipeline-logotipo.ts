@@ -71,7 +71,13 @@ export type AvisoDelPipeline =
       caja?: CajaNormalizada | null;
       /** Sólo en `vectorizar`, si hubo trazo. */
       svg?: string;
+      /** Sólo en `quitar-fondo`, y sólo si v18 limpió sobre la caja de la
+       *  tinta: dónde cae esa zona (px) dentro del recorte con fondo. */
+      desde?: ZonaEnElRecorte;
     };
+
+/** Una zona en píxeles del recorte con fondo. */
+export type ZonaEnElRecorte = { x: number; y: number; ancho: number; alto: number };
 
 /** La caja del logotipo sobre la foto original, normalizada 0..1. `null` si
  *  no se ubicó (o si la foto venía ya recortada y no hubo caja). */
@@ -397,7 +403,19 @@ export function* etapasDelPipeline(
         : {}),
       ms: msFondo,
     },
-    { imagen: quitar ? conFondoTransparente(recorte, mascara) : recorte },
+    {
+      imagen: quitar ? conFondoTransparente(recorte, mascara) : recorte,
+      ...(recortadoALaTinta
+        ? {
+            desde: {
+              x: desde.x,
+              y: desde.y,
+              ancho: recorteOriginal.width,
+              alto: recorteOriginal.height,
+            },
+          }
+        : {}),
+    },
   );
 
   yield { tipo: "empieza", id: "centrar" };

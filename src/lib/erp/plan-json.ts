@@ -2,6 +2,7 @@ import type { AltaDeLogotipoNT, Campo } from "@/lib/alta-nt/contrato";
 import { armarAltaDelLogotipo, entradaDesdeEleccion } from "@/lib/alta-nt/armar";
 import { bordadosDeRenglon, type Encabezado, type Partida } from "@/lib/calculo";
 import type { TipoLogotipo } from "@/lib/logo-compilador";
+import { arteAlNtDe } from "@/lib/imagen-al-nt";
 import { esMostrador } from "@/lib/sat";
 import { armarPedidoNT, type ClavesDeLogo } from "@/lib/erp/pedido-nt/armar";
 import type { PedidoNT } from "@/lib/erp/pedido-nt/contrato";
@@ -51,7 +52,13 @@ export type PlanJson = {
   pendientes: string[];
 };
 
-export type AltaDelPlan = { logotipo: string; alta: AltaDeLogotipoNT };
+export type AltaDelPlan = {
+  logotipo: string;
+  alta: AltaDeLogotipoNT;
+  /** CUÁL IMAGEN VIAJA AL NT (Diego, 2026-10-07), la del circulito: el JPG
+   *  del cierre sale de ella (`arteAlNtDe`). En palabras de la pantalla. */
+  imagenAlNt?: "Así lo dejamos" | "Así se va a bordar";
+};
 
 export type EntradaDelPlan = {
   estado: Omit<EstadoParaLevantar, "firma" | "evidencia" | "consentimiento">;
@@ -79,8 +86,10 @@ export function altasDeLasPartidas(
         const llave = `${e.logoNombre}::${e.tamano}::${e.tipo}`;
         if (vistos.has(llave)) continue;
         vistos.add(llave);
+        const alNt = arteAlNtDe(e);
         out.push({
           logotipo: (e.descripcion ?? "").trim() || `logotipo nuevo ${out.length + 1}`,
+          imagenAlNt: alNt.imagen === "bordar" ? "Así se va a bordar" : "Así lo dejamos",
           alta: armarAltaDelLogotipo(
             entradaDesdeEleccion(e, {
               cliente: {
@@ -91,7 +100,9 @@ export function altasDeLasPartidas(
               usuario: enc.agente,
               tipo: tecnica(e.tipo),
               imagen: null,
-              motivoSinImagen: "El JPG de 350 px se arma en el cierre al mandar (canvas).",
+              motivoSinImagen: `El JPG de 350 px se arma en el cierre al mandar (canvas), desde «${
+                alNt.imagen === "bordar" ? "Así se va a bordar" : "Así lo dejamos"
+              }».${alNt.motivo ? ` ${alNt.motivo}` : ""}`,
               descripcion: (e.descripcion ?? "").trim(),
               celular: enc.telefono,
               correo: enc.correo,

@@ -294,6 +294,114 @@
 .ba-n4 .ba-sinfondo {
   transform: none;
 }
+/* ── El contorno en vivo: la línea baja sobre el recorte, marca los puntos
+ * del borde de la máscara real, cierra el trazo y el fondo se va. Tiempos en
+ * fracciones de `--ba-contorno`: barrer 0–45 %, trazo 40–70 %, fondo 70–100 %.
+ * Sólo `transform` y `opacity` (y el `stroke-dashoffset` del trazo). */
+.ba-pieza > .ba-contorno {
+  overflow: visible;
+}
+.ba-n3.ba-con-contorno .ba-contorno {
+  opacity: 1;
+}
+.ba-n4.ba-con-contorno .ba-contorno {
+  opacity: 0;
+  transition: opacity calc(var(--ba-paso) * 0.6) linear;
+}
+.ba-con-contorno .ba-barrido-fondo {
+  display: none;
+}
+.ba-c-linea {
+  fill: var(--azure);
+  opacity: 0;
+  transform-box: view-box;
+}
+.ba-n3.ba-con-contorno .ba-c-linea {
+  animation: ba-c-baja calc(var(--ba-contorno) * 0.45) linear both;
+}
+.ba-c-punto {
+  fill: var(--primary-foreground);
+  stroke: var(--azure);
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.ba-n3.ba-con-contorno .ba-c-punto {
+  animation: ba-c-punto calc(var(--ba-contorno) * 0.22) var(--ease-out-expo) both;
+  animation-delay: calc(var(--y) * var(--ba-contorno) * 0.45);
+}
+.ba-c-trazo {
+  fill: none;
+  stroke: var(--azure);
+  stroke-linejoin: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+}
+.ba-n3.ba-con-contorno .ba-c-trazo {
+  animation: ba-c-traza calc(var(--ba-contorno) * 0.3) var(--ease-in-out-quart)
+    calc(var(--ba-contorno) * 0.4) both;
+}
+/* Sin poder encimarse sobre el recorte, la pieza sin fondo está desde el
+ * principio y los puntos se marcan sobre ella. */
+.ba-c-pieza {
+  opacity: 1;
+}
+.ba-n3.ba-contorno-alineado .ba-c-pieza,
+.ba-n3.ba-contorno-alineado .ba-damero {
+  animation: ba-c-dentro calc(var(--ba-contorno) * 0.3) linear calc(var(--ba-contorno) * 0.7) both;
+}
+.ba-n3.ba-con-sinfondo.ba-contorno-alineado .ba-recorte {
+  animation: ba-c-fuera calc(var(--ba-contorno) * 0.3) linear calc(var(--ba-contorno) * 0.7) both;
+}
+/* El centrado (la pieza ceñida) entra hasta la etapa siguiente. */
+.ba-n3.ba-con-contorno:not(.ba-n4) .ba-sinfondo {
+  opacity: 0;
+}
+@keyframes ba-c-baja {
+  0% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  96% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(101%);
+  }
+}
+@keyframes ba-c-punto {
+  from {
+    opacity: 0;
+    transform: scale(2.6);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes ba-c-traza {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes ba-c-dentro {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes ba-c-fuera {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
 /* Con el contorno dibujándose encima, el PNG queda de fantasma. */
 .ba-n5.ba-con-trazo .ba-sinfondo {
   opacity: 0.16;
@@ -1060,6 +1168,16 @@
   }
   .ba-trazo {
     stroke-dashoffset: 0;
+  }
+  .ba-c-linea {
+    display: none;
+  }
+  .ba-c-punto,
+  .ba-c-trazo,
+  .ba-c-pieza,
+  .ba-recorte,
+  .ba-damero {
+    animation-delay: 0s !important;
   }
   .ba-n5 .ba-trazo {
     animation: none !important;

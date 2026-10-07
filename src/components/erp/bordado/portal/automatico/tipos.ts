@@ -28,6 +28,9 @@ export type EtapaAutomatica = {
   imagen?: string;
   /** Sólo `identificar`: dónde está el logotipo en la foto. */
   caja?: CajaNormalizada;
+  /** Sólo `quitar-fondo`, si la limpieza fue sólo en la zona de la tinta:
+   *  dónde cae esa zona, en px del recorte con fondo. */
+  desde?: { x: number; y: number; ancho: number; alto: number };
 };
 
 /** El orden en que se enseñan. El pipeline las entrega en este mismo orden. */

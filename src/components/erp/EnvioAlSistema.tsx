@@ -45,8 +45,12 @@ export function EnvioAlSistema({
   observacion,
   svg = null,
   fidelidad = null,
+  arte,
 }: {
   r: Resultado;
+  /** LA IMAGEN ELEGIDA para el NT («Así lo dejamos» o «Así se va a bordar»),
+   *  si quien llama la eligió. Sin ella, el arte trabajado de siempre. */
+  arte?: string | null;
   /** El vector limpio (texto o data URL) y su veredicto de fidelidad: si
    *  pasó, el JPG del NT se pinta desde las curvas, no desde la foto. */
   svg?: string | null;
@@ -61,7 +65,7 @@ export function EnvioAlSistema({
 }) {
   /* LA PARTE 3: el arte trabajado, como JPG de 350 px. Es la misma función
    * que usa el cierre del pedido (`alta-nt/imagen.ts`). */
-  const png = r.lista?.png ?? null;
+  const png = arte ?? r.lista?.png ?? null;
   const [imagen, setImagen] = useState<{ de: string; img: ImagenDelAlta | null; fallo?: string }>();
   const de = `${png ?? ""}|${svg ?? ""}|${fidelidad?.veredicto ?? ""}`;
   useEffect(() => {
@@ -110,7 +114,11 @@ export function EnvioAlSistema({
   const rechazado = fueRechazado(corrida);
 
   return (
-    <section className="mt-4 rounded-2xl border border-border bg-card p-4">
+    <section
+      className="mt-4 rounded-2xl border border-border bg-card p-4"
+      data-testid="envio-al-sistema"
+      data-huella-del-arte={png ? huellaDe(png) : ""}
+    >
       <p className="text-[11px] font-bold tracking-[0.14em] text-muted-foreground uppercase">
         Lo que se le mandaría al sistema
       </p>
@@ -171,6 +179,17 @@ export function EnvioAlSistema({
       </p>
     </section>
   );
+}
+
+/** Huella FNV-1a del arte (para que una prueba compruebe QUÉ imagen viaja sin
+ *  volcar el data URL entero en el DOM). */
+function huellaDe(s: string): string {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < s.length; i += 1) {
+    h ^= s.charCodeAt(i);
+    h = Math.imul(h, 0x01000193);
+  }
+  return (h >>> 0).toString(16);
 }
 
 function Dato({ titulo, valor }: { titulo: string; valor: string }) {

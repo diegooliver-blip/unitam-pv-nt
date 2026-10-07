@@ -68,6 +68,17 @@ async function procesoSinBinarios(p: ProcesoDelArte | null | undefined, en: stri
     recibida: await referenciaDe(p.recibida, `${en}, Así llegó`),
     recortada: await referenciaDe(p.recortada, `${en}, Así lo dejamos`),
     conPuntada: await referenciaDe(p.conPuntada, `${en}, Así se va a bordar`),
+    /* LA QUE VIAJA AL NT (Diego, 2026-10-07): la misma huella que su imagen,
+     * para que el JSON diga cuál de las dos se mandó. Sólo si ya se resolvió
+     * (`fichasConArte`); en las partidas la elección va en `arte.imagenAlNt`. */
+    ...(p.imagenAlNt
+      ? {
+          pngAlNt: await referenciaDe(
+            p.pngAlNt ?? null,
+            `${en}, Se envía al NT (${p.imagenAlNt === "bordar" ? "Así se va a bordar" : "Así lo dejamos"})`,
+          ),
+        }
+      : {}),
     ...(p.reconstruida !== undefined
       ? { reconstruida: await referenciaDe(p.reconstruida, `${en}, Reconstruido por IA`) }
       : {}),

@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { posicionesDeLaPrenda } from "@/lib/posiciones-de-la-prenda";
 import { useMapaDelErp } from "@/lib/erp/use-mapa-del-erp";
+import { useEspaldaDeLaPrenda } from "@/lib/erp/posiciones-por-prenda";
 import { useLogotiposDelCliente } from "@/lib/erp/bridge-cliente";
 import { logoDelPedidoDe, yaOcupada } from "@/lib/erp/restricciones-posiciones";
 import { avisoDeLogoExistente, ordenarLogosDelCliente } from "@/lib/restricciones-logotipo";
@@ -196,6 +197,10 @@ export function Editor({
   }, [eleccionGuia?.tipo, eleccionGuia?.logo, logosDelCliente]);
   const delErp = useMapaDelErp(sku, copiaDelMapa, renglon?.talla, logoDelPedido);
   const mapa = delErp.filas;
+  /* LA ESPALDA DE ESTA PRENDA EN ESTA TALLA (Diego, 2026-10-07): todas sus
+   * regiones y posiciones exactas del ERP, para «+posiciones» de la fila
+   * «Espalda» (`src/lib/erp/posiciones-por-prenda.ts`). `null` mientras carga su chunk. */
+  const espalda = useEspaldaDeLaPrenda(sku, renglon?.talla);
 
   const [enfocada, setEnfocada] = useState<string>(
     () =>
@@ -600,13 +605,21 @@ export function Editor({
     delErp.origen != null &&
     Boolean(renglon.talla) &&
     mapa.some((p) => clavesDe(p).some((c) => delErp.medidaDe(c) != null));
+  /* SIN MEDIDA EN LA TALLA NO BLOQUEA (Diego, 2026-10-07, «como el NT»):
+   * ManualMedidasEditor.cs:2851-2861 solo junta la talla en `tallasNoEnc` (el
+   * aviso está comentado) y se salta la validación de medida. Aquí: nota en la
+   * fila, la parte se puede encender. */
+  const sinMedidaDeParte = (p: PosicionDelMapa) =>
+    hayMedidasEnLaTalla && clavesDe(p).every((c) => delErp.medidaDe(c) == null);
+  /** La fila «Espalda» cuenta como encendida con cualquier posición de espalda
+   *  de la prenda (todas se eligen desde su «+posiciones»). */
+  const clavesDeEspalda = espalda?.regiones.flatMap((r) => r.posiciones.map((x) => x.clave)) ?? [];
+  const deLaFila = (p: PosicionDelMapa): PosicionDelMapa =>
+    p.nombre === "Espalda" && clavesDeEspalda.length > 0
+      ? { ...p, claves: [...new Set([...p.claves, ...clavesDeEspalda])] }
+      : p;
   /** Por qué una parte APAGADA no se puede encender, o `null`. */
   const bloqueoDeParte = (p: PosicionDelMapa): { chip: string; motivo: string } | null => {
-    if (hayMedidasEnLaTalla && clavesDe(p).every((c) => delErp.medidaDe(c) == null))
-      return {
-        chip: "sin medida",
-        motivo: `El ERP no tiene la medida de ${p.nombre.toLowerCase()} para la talla ${renglon.talla}. Consulta a Bordados.`,
-      };
     if (renglon.recorte && posicionEnZonaDeCorte(p.clave))
       return { chip: "se recorta", motivo: AVISO_CORTE_EN_POSICION };
     if (p.clave && yaOcupada(Object.keys(renglon.elecciones), p.clave))
@@ -884,13 +897,23 @@ export function Editor({
                     (p) =>
                       masPartes ||
                       FILAS_PRINCIPALES.includes(p.nombre) ||
-                      claveEncendida(p, renglon.elecciones),
+                      claveEncendida(deLaFila(p), renglon.elecciones),
                   )
-                  .map((p) => {
+                  .map((p0) => {
+                    const p = deLaFila(p0);
                     const k = claveEncendida(p, renglon.elecciones);
                     const on = Boolean(k);
                     const foco = on && k === enfocada;
-                    const exacta = k ? p.especificas.find((x) => x.clave === k) : undefined;
+                    /* «+posiciones» de la ESPALDA: todas sus regiones del ERP. */
+                    const grupos =
+                      p.nombre === "Espalda" && espalda && espalda.regiones.length > 0
+                        ? espalda.regiones
+                        : null;
+                    const exacta = k
+                      ? (p.especificas.find((x) => x.clave === k) ??
+                        grupos?.flatMap((r) => r.posiciones).find((x) => x.clave === k))
+                      : undefined;
+                    const sinMedida = sinMedidaDeParte(p);
                     const abierta = desplegada === p.nombre;
                     const id = `posiciones-${p.nombre.replace(/\s+/g, "-")}`;
                     /* LA MANGA DE ESTA TALLA SE RECORTA y esta parte cae en lo que
@@ -936,6 +959,24 @@ export function Editor({
                               {p.soloImpreso && (
                                 <span className="text-warning-foreground"> · solo impreso</span>
                               )}
+                              {sinMedida && (
+                                <span
+                                  data-testid="parte-sin-medida"
+                                  className="text-warning-foreground"
+                                  title={`El ERP no tiene la medida de ${p.nombre.toLowerCase()} para la talla ${renglon.talla}; el NT la deja pedir igual.`}
+                                >
+                                  {" "}
+                                  · sin medida
+                                </span>
+                              )}
+                              {p.nombre === "Espalda" &&
+                                espalda &&
+                                espalda.regiones.length === 0 && (
+                                  <span data-testid="espalda-sin-region-del-erp">
+                                    {" "}
+                                    · el ERP no marca espalda para esta prenda
+                                  </span>
+                                )}
                               {corte && !bloqueo && (
                                 <span
                                   data-testid="posicion-en-corte-de-manga"
@@ -967,7 +1008,7 @@ export function Editor({
                          * cinco más usadas (`POSICIONES_A_LA_VISTA`). El hueco existe siempre (sin salto). */}
                         <span className="estudio-interruptor__accion">
                           {/* Solo en la parte encendida (auditoría UX #9). */}
-                          {on && p.especificas.length > 0 && (
+                          {on && (p.especificas.length > 0 || grupos) && (
                             <button
                               type="button"
                               onClick={() => setDesplegada(abierta ? null : p.nombre)}
@@ -981,7 +1022,69 @@ export function Editor({
                             </button>
                           )}
                         </span>
-                        {abierta && on && (
+                        {abierta && on && grupos && (
+                          <div
+                            id={id}
+                            role="radiogroup"
+                            aria-label={`Posición exacta de ${p.nombre}`}
+                            className="estudio-especificas"
+                            data-testid="espalda-por-region"
+                          >
+                            {grupos.map((r) => (
+                              <div key={r.idRegion} role="group" aria-label={r.nombre}>
+                                <p
+                                  className="estudio-especifica__marca"
+                                  data-testid="region-de-espalda"
+                                  data-region={r.nombreErp}
+                                >
+                                  {r.nombre}
+                                </p>
+                                {r.posiciones.map((x) => {
+                                  const ocupada =
+                                    x.clave !== k &&
+                                    yaOcupada(Object.keys(renglon.elecciones), x.clave);
+                                  return (
+                                    <button
+                                      key={x.clave}
+                                      type="button"
+                                      role="radio"
+                                      aria-checked={k === x.clave}
+                                      onClick={() => elegirEspecifica(p, x.clave)}
+                                      disabled={ocupada}
+                                      title={
+                                        ocupada ? MOTIVO_OCUPADA : x.especificacion || undefined
+                                      }
+                                      data-testid="posicion-especifica"
+                                      data-clave={x.clave}
+                                      data-ocupada={ocupada ? "si" : undefined}
+                                      data-sin-medida={x.nota ? "si" : undefined}
+                                      className="press estudio-especifica disabled:cursor-not-allowed disabled:opacity-60"
+                                    >
+                                      <span className="estudio-especifica__punto" aria-hidden />
+                                      <span className="min-w-0 flex-1">
+                                        <span className="estudio-especifica__texto">
+                                          {x.descripcion}
+                                        </span>
+                                        <span
+                                          className={`estudio-especifica__marca${ocupada || x.nota ? " text-warning-foreground" : ""}`}
+                                        >
+                                          {ocupada
+                                            ? "ya ocupada"
+                                            : x.nota
+                                              ? x.nota
+                                              : x.maxCm != null
+                                                ? `hasta ${x.maxCm} cm`
+                                                : `tallas ${x.rango}`}
+                                        </span>
+                                      </span>
+                                    </button>
+                                  );
+                                })}
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                        {abierta && on && !grupos && (
                           <div
                             id={id}
                             role="radiogroup"

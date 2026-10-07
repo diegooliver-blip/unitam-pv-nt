@@ -7,11 +7,16 @@
  * contorno se dibuja y una aguja lo borda. Se entiende sin leer.
  *
  * AL RITMO REAL, NUNCA INVENTADO. Cada etapa se anima cuando su estado llega.
- * Si llegan varias juntas se encadenan a `PASO_MINIMO_MS` cada una: con siete
- * etapas son 2.45 s de más como tope, y si todo ya había terminado al montar,
- * el final está a la vista en ≤ 2.5 s (medido en el banco). Mientras una etapa de verdad sigue
- * corriendo, su animación se queda en bucle: esa espera es la del trabajo, no
- * una que se agregó para lucir.
+ * Si llegan varias juntas se encadenan, cada una a su mínimo (`MINIMO_MS`):
+ * sumados dan ~2.1 s, así que si todo ya había terminado al montar el final
+ * está a la vista en ≤ 2.5 s (medido en el banco). Mientras una etapa de
+ * verdad sigue corriendo, su animación se queda en bucle: esa espera es la
+ * del trabajo, no una que se agregó para lucir.
+ *
+ * EL CONTORNO EN VIVO. Al llegar «quitar-fondo», la línea baja sobre el
+ * recorte y va marcando los puntos del borde de la máscara REAL que dejó el
+ * pipeline (`contorno-en-vivo.ts`), luego se dibuja el trazo del recorte
+ * (`contornoDe`, el del NT) y el fondo se desvanece hasta dejar la pieza sola.
  *
  * Todo el movimiento es `transform`, `opacity`, `clip-path` y `stroke-*`
  * (`automatico.css`); con `prefers-reduced-motion` sólo quedan fundidos. */
@@ -22,6 +27,7 @@ import "./automatico.css";
 import "../logotipo-tela.css";
 import { Celebracion } from "@/components/tela/Celebracion";
 import { Espera } from "@/components/tela/Espera";
+import { contornoEnElRecorte, contornoEnVivo, type ContornoEnVivo } from "./contorno-en-vivo";
 import {
   ORDEN_DE_ETAPAS,
   TEXTO_DE_ETAPA,
@@ -30,11 +36,24 @@ import {
   type IdEtapaAutomatica,
 } from "./tipos";
 
-/** Lo mínimo que se ve cada etapa. 7 × 320 = 2240 ms: deja ~250 ms de
- *  margen para pintar dentro del tope de 2.5 s (medido: con 350 daba 2528). */
-export const PASO_MINIMO_MS = 320;
+/** El ritmo base de las transiciones de la escena (`--ba-paso`). */
+export const PASO_MINIMO_MS = 240;
+/** El escaneo del contorno: barrer + marcar puntos + trazo + fondo fuera. */
+const CONTORNO_MS = 760;
+/** Lo mínimo que se ve cada etapa ya terminada. Suman 2 100 ms con contorno:
+ *  ~400 ms de margen dentro del tope de 2.5 s. Sin contorno, `quitar-fondo`
+ *  dura un paso normal. */
+const MINIMO_MS: Record<IdEtapaAutomatica, number> = {
+  "pre-analisis": 200,
+  identificar: 260,
+  recortar: 200,
+  "quitar-fondo": PASO_MINIMO_MS,
+  centrar: 180,
+  vectorizar: 260,
+  bordar: 240,
+};
 /** Cuánto se queda el check a la vista antes de avisar `onListo`. */
-const CHECK_A_LA_VISTA_MS = 900;
+const CHECK_A_LA_VISTA_MS = 600;
 
 export type PropsEstacionDeBordado = {
   /** La foto tal como llegó. */
@@ -115,6 +134,58 @@ function svgDibujable(url: string | undefined): string | null {
   }
 }
 
+/** La línea baja, los puntos del borde aparecen a su paso, se cierra el
+ *  trazo y queda la pieza sin fondo. Coordenadas en px de la imagen avisada:
+ *  con `meet` se encima exacto sobre un `<img>` con `object-fit: contain`. */
+function ContornoQueSeMarca({ c, imagen }: { c: ContornoEnVivo; imagen: string }) {
+  const r = Math.max(c.ancho, c.alto) * 0.007;
+  return (
+    <svg
+      className="ba-contorno"
+      viewBox={`0 0 ${c.ancho} ${c.alto}`}
+      preserveAspectRatio="xMidYMid meet"
+      aria-hidden="true"
+      data-testid="contorno-en-vivo"
+      data-puntos={c.puntos.length}
+    >
+      <image
+        className="ba-c-pieza"
+        href={imagen}
+        x={c.pieza?.x ?? 0}
+        y={c.pieza?.y ?? 0}
+        width={c.pieza?.ancho ?? c.ancho}
+        height={c.pieza?.alto ?? c.alto}
+      />
+      {c.trazo.length > 2 && (
+        <polygon
+          className="ba-c-trazo"
+          pathLength={1}
+          strokeWidth={r * 0.7}
+          points={c.trazo.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(" ")}
+        />
+      )}
+      {c.puntos.map(([x, y], i) => (
+        <circle
+          key={i}
+          className="ba-c-punto"
+          cx={x.toFixed(1)}
+          cy={y.toFixed(1)}
+          r={r}
+          strokeWidth={r * 0.45}
+          style={{ "--y": (y / c.alto).toFixed(3) } as CSSProperties}
+        />
+      ))}
+      <rect
+        className="ba-c-linea"
+        x={0}
+        y={-c.alto * 0.012}
+        width={c.ancho}
+        height={c.alto * 0.012}
+      />
+    </svg>
+  );
+}
+
 /** Tamaño de un elemento, vivo. */
 function useTamano<T extends HTMLElement>() {
   const ref = useRef<T | null>(null);
@@ -141,6 +212,24 @@ export function EstacionDeBordado({
 }: PropsEstacionDeBordado) {
   const porId = useMemo(() => new Map(etapas.map((e) => [e.id, e])), [etapas]);
   const secuencia = useMemo(() => ORDEN_DE_ETAPAS.filter((id) => porId.has(id)), [porId]);
+
+  /* El contorno se lee del PNG que dejó «quitar-fondo». Mientras se lee
+   * (unos ms), esa etapa no avanza: así los puntos sí alcanzan a verse. */
+  const fondoFuera = porId.get("quitar-fondo")?.imagen;
+  const [contorno, setContorno] = useState<{ de: string; c: ContornoEnVivo | null } | null>(null);
+  useEffect(() => {
+    if (!fondoFuera) return;
+    let vivo = true;
+    contornoEnVivo(fondoFuera).then(
+      (c) => vivo && setContorno({ de: fondoFuera, c }),
+      () => vivo && setContorno({ de: fondoFuera, c: null }),
+    );
+    return () => {
+      vivo = false;
+    };
+  }, [fondoFuera]);
+  const contornoListo = !fondoFuera || contorno?.de === fondoFuera;
+  const vivoContorno = contorno && contorno.de === fondoFuera ? contorno.c : null;
 
   /* `indice` es la etapa que SE VE; `secuencia.length` es el final. */
   const [indice, setIndice] = useState(0);
@@ -170,10 +259,12 @@ export function EstacionDeBordado({
       const t = setTimeout(avanzar, 0);
       return () => clearTimeout(t);
     }
+    if (id === "quitar-fondo" && !contornoListo) return;
+    const minimo = id === "quitar-fondo" && vivoContorno ? CONTORNO_MS : MINIMO_MS[id];
     const desde = Math.max(entrada.current, vistaTerminal.current.get(id) ?? ahora());
-    const t = setTimeout(avanzar, Math.max(0, PASO_MINIMO_MS - (ahora() - desde)));
+    const t = setTimeout(avanzar, Math.max(0, minimo - (ahora() - desde)));
     return () => clearTimeout(t);
-  }, [indice, secuencia, porId, terminado]);
+  }, [indice, secuencia, porId, terminado, contornoListo, vivoContorno]);
 
   const final = !reconstruyendo && terminado && indice >= secuencia.length;
   useEffect(() => {
@@ -203,6 +294,23 @@ export function EstacionDeBordado({
    * se calcula en píxeles para que la caja quede al centro, llenando ~82 %. */
   const [refEscena, escena] = useTamano<HTMLDivElement>();
   const [prop, setProp] = useState<number | null>(null);
+  /* El recorte con fondo y el PNG sin fondo miden lo mismo salvo cuando v18
+   * limpió sobre la caja de la tinta: sólo entonces no se pueden encimar. */
+  const [tamRecorte, setTamRecorte] = useState<{ de: string; w: number; h: number } | null>(null);
+  /* Si v18 avisó la zona (`desde`), el contorno se traslada al recorte. */
+  const desde = porId.get("quitar-fondo")?.desde;
+  const contornoVisto = useMemo(() => {
+    if (!vivoContorno || !desde) return vivoContorno;
+    if (!tamRecorte || tamRecorte.de !== recorte) return vivoContorno;
+    if (desde.ancho !== vivoContorno.ancho || desde.alto !== vivoContorno.alto) return vivoContorno;
+    return contornoEnElRecorte(vivoContorno, desde, tamRecorte.w, tamRecorte.h);
+  }, [vivoContorno, desde, tamRecorte, recorte]);
+  const alineado =
+    !!contornoVisto &&
+    !!tamRecorte &&
+    tamRecorte.de === recorte &&
+    tamRecorte.w === contornoVisto.ancho &&
+    tamRecorte.h === contornoVisto.alto;
   const lienzo = useMemo(() => {
     if (!prop || !escena.w || !escena.h) return null;
     const maxW = escena.w * 0.92;
@@ -230,6 +338,8 @@ export function EstacionDeBordado({
   if (trazable) clases.push("ba-con-trazo");
   else if (vector) clases.push("ba-con-vector");
   if (conPuntada) clases.push("ba-con-puntada");
+  if (vivoContorno) clases.push("ba-con-contorno");
+  if (alineado) clases.push("ba-contorno-alineado");
 
   const titulo = reconstruyendo
     ? "Reconstruyendo tu logotipo…"
@@ -272,7 +382,12 @@ export function EstacionDeBordado({
       <div
         ref={refEscena}
         className={clases.join(" ")}
-        style={{ "--ba-paso": `${PASO_MINIMO_MS}ms` } as CSSProperties}
+        style={
+          {
+            "--ba-paso": `${PASO_MINIMO_MS}ms`,
+            "--ba-contorno": `${CONTORNO_MS}ms`,
+          } as CSSProperties
+        }
       >
         <div
           className="ba-lienzo"
@@ -311,9 +426,25 @@ export function EstacionDeBordado({
 
         <div className="ba-pieza" aria-hidden="true">
           <div className="ba-damero" />
-          {recorte && <img className="ba-recorte" src={recorte} alt="" />}
+          {recorte && (
+            <img
+              className="ba-recorte"
+              src={recorte}
+              alt=""
+              onLoad={(ev) =>
+                setTamRecorte({
+                  de: recorte,
+                  w: ev.currentTarget.naturalWidth,
+                  h: ev.currentTarget.naturalHeight,
+                })
+              }
+            />
+          )}
           {sinFondo && <img className="ba-sinfondo" src={sinFondo} alt="" />}
           <div className="ba-barrido-fondo" />
+          {vivoContorno && fondoFuera && (
+            <ContornoQueSeMarca c={contornoVisto ?? vivoContorno} imagen={fondoFuera} />
+          )}
           {trazable ? (
             <div className="ba-vector" dangerouslySetInnerHTML={{ __html: trazable }} />
           ) : (

@@ -46,6 +46,7 @@ import {
 import type { MapaDeHilos } from "@/lib/hilos-mapa";
 import type { ProcesoDelArte } from "@/lib/pdf/entrada";
 import { CLAVE_ARTE_DEL_CLIENTE, esArteIncrustado } from "@/lib/logos-norte-url";
+import { arteAlNtDe } from "@/lib/imagen-al-nt";
 import { medidaDeTamano } from "@/lib/limites-bordado";
 import { genericoDeSku } from "@/lib/posiciones-de-la-prenda";
 import { listaValida } from "@/lib/precios";
@@ -324,6 +325,10 @@ export function arteDelLogotipo(e: Eleccion): string | null {
   if (esArteIncrustado(e.logoNombre)) return e.logoNombre;
   return null;
 }
+
+/** La imagen que viaja al NT: vive en `@/lib/imagen-al-nt` (la usa también
+ *  el plan, que no puede importar de un componente). */
+export { arteAlNtDe };
 
 /** Los logotipos del pedido, agrupados. Sólo los de imagen: un texto bordado
  *  no tiene arte, ni hilos leídos, ni fondo que decidir. */
@@ -676,6 +681,20 @@ export function marcarReconstruccion(claveArte: string, activa: boolean): void {
   avisar();
 }
 
+/** El proceso del arte con la imagen que viaja al NT ya resuelta por
+ *  `arteAlNtDe`: el PDF y el `pedido.json` la marcan sin decidir nada. */
+function procesoConLaElegida(l: LogotipoDelPedido): ProcesoDelArte | null {
+  const uso = l.usos.find((u) => u.eleccion.arte?.proceso);
+  if (!uso?.eleccion.arte?.proceso) return null;
+  const alNt = arteAlNtDe(uso.eleccion);
+  return {
+    ...uso.eleccion.arte.proceso,
+    imagenAlNt: alNt.imagen,
+    pngAlNt: alNt.png,
+    ...(alNt.motivo ? { motivoImagenAlNt: alNt.motivo } : {}),
+  };
+}
+
 /** Cada logotipo del pedido con su ficha y su arte. Es lo que consume el
  *  cierre: la ficha se imprime, el arte se empaqueta. `logotipo` viaja para
  *  que el cierre sepa dónde anotar el vector cuando lo vuelve a trazar. */
@@ -692,7 +711,7 @@ export function fichasConArte(partidas: readonly Partida[]): {
     /* Cómo se trabajó la foto, de cualquiera de sus usos: es el mismo archivo.
      * `null` en un logotipo del catálogo o en un pedido retomado del borrador,
      * que no lo guarda; el PDF lo dice con una línea. */
-    proceso: l.usos.map((u) => u.eleccion.arte?.proceso).find(Boolean) ?? null,
+    proceso: procesoConLaElegida(l),
     logotipo: l,
   }));
 }

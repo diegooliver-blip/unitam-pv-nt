@@ -25,7 +25,11 @@ import { LlegaDelCelular } from "@/components/erp/bordado/LlegaDelCelular";
  * el resultado que queda a la vista. Sustituyen a `AsiLlego`: ya no hay nada
  * que confirmar para seguir; corregir es un enlace. */
 import { EstacionDeBordado } from "@/components/erp/bordado/portal/automatico/EstacionDeBordado";
-import { ResultadoDelLogotipo } from "@/components/erp/bordado/portal/automatico/ResultadoDelLogotipo";
+import {
+  ResultadoDelLogotipo,
+  type ImagenParaElNT,
+} from "@/components/erp/bordado/portal/automatico/ResultadoDelLogotipo";
+import { arteAlNtDe } from "@/lib/imagen-al-nt";
 import {
   type CajaNormalizada,
   type EtapaAutomatica,
@@ -203,6 +207,29 @@ export function Logo({
   const escribirArte = (parche: Partial<ArteAjustado>, extra: Partial<Eleccion> = {}) => {
     const arte: ArteAjustado = { ...(arteDelBordado ?? ARTE_SIN_CONTORNO), ...parche };
     onAjusteDelBordado({ ...extra, arte });
+  };
+  /* LA IMAGEN QUE VIAJA AL NT (Diego, 2026-10-07): el circulito de «Así lo
+   * dejamos» / «Así se va a bordar». Se guarda en el arte de la elección
+   * (`arte.imagenAlNt`) y de ahí la derivan el alta, el PDF y el plan
+   * (`arteAlNtDe`). No vuelve a correr la foto: sólo cambia cuál PNG viaja.
+   * Entra a la huella del bordado, así que después de generar tira la firma:
+   * se avisa antes, igual que al quitar el arte. */
+  const alNt = arteAlNtDe(el);
+  const elegirImagenAlNt = (imagen: ImagenParaElNT) => {
+    if (imagen === alNt.elegida) return;
+    if (
+      el.generado &&
+      !window.confirm(
+        "Este bordado ya se generó. Si cambias la imagen que se manda al sistema habrá que generarlo y firmarlo otra vez. ¿Cambiarla?",
+      )
+    )
+      return;
+    escribirArte({ imagenAlNt: imagen });
+  };
+  /** Un arte retocado a mano ya no es el de la vista con puntada: se vuelve a
+   *  «Así lo dejamos», como en /logotipo. */
+  const volverAlRecorte = () => {
+    if (el.arte?.imagenAlNt === "bordar") escribirArte({ imagenAlNt: "dejamos" });
   };
   /* LA BÚSQUEDA Y LOS LOGOTIPOS DEL CLIENTE YA NO VIVEN AQUÍ. Los tiene
    * `DeDondeSale`, que es la pantalla que los enseña: tenerlos también en este
@@ -659,7 +686,10 @@ export function Logo({
               : {})}
             origen={origenDeLaFoto}
             claveTamano={arteDelBordado?.claveTamano || null}
-            alNt={el.logo?.startsWith("data:image/png") ? el.logo : null}
+            alNt={alNt.png?.startsWith("data:image/png") ? alNt.png : null}
+            {...(el.logo && auto.resultado.estado !== "volver-a-tomar"
+              ? { imagenElegida: alNt.elegida, onElegirImagen: elegirImagenAlNt }
+              : {})}
             onOtraFoto={otraFoto}
             onQuitar={quitarElArte}
             {...(el.logo && auto.resultado.estado !== "volver-a-tomar"
@@ -989,6 +1019,7 @@ export function Logo({
                 onArte={(d) => {
                   saludados.current.add(d);
                   onElegir("ARTE-CLIENTE", d, true);
+                  volverAlRecorte();
                 }}
                 onFinalizar={() => {
                   setHilos(false);
@@ -1032,6 +1063,7 @@ export function Logo({
                   if (r.lista) {
                     saludados.current.add(r.lista.png);
                     onElegir("ARTE-CLIENTE", r.lista.png, true);
+                    volverAlRecorte();
                   }
                   setCompilador(false);
                   soltar();
@@ -1057,6 +1089,7 @@ export function Logo({
             onAplicar={(dataUrl) => {
               saludados.current.add(dataUrl);
               onElegir("ARTE-CLIENTE", dataUrl, true);
+              volverAlRecorte();
               setEstudio(false);
               soltar();
             }}

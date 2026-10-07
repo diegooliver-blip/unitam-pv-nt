@@ -853,7 +853,19 @@ export function huellaDeBordado(el: EleccionVista, posicion: string): HuellaDeBo
       fondo,
       hilos,
     }),
-    params: aTexto({ posicion, logo: el.logo, tipo: el.tipo, ...medida, fondo, hilos }),
+    /* LA IMAGEN QUE VIAJA AL NT (Diego, 2026-10-07): elegir «Así se va a
+     * bordar» cambia el arte que recibe el NT, así que, después de generar,
+     * tira la firma como cualquier otro cambio de arte. Sólo entra si no es
+     * la de siempre: las huellas de los pedidos de antes no se mueven. */
+    params: aTexto({
+      posicion,
+      logo: el.logo,
+      tipo: el.tipo,
+      ...medida,
+      fondo,
+      hilos,
+      ...(a?.imagenAlNt === "bordar" ? { imagenAlNt: "bordar" } : {}),
+    }),
   };
 }
 

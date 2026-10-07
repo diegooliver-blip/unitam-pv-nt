@@ -5,6 +5,7 @@ import { useNivelAtras } from "@/lib/atras";
 import {
   arteConAjuste,
   arteDelLogotipo,
+  arteAlNtDe,
   claveDeArte,
   fichasConArte,
   marcarReconstruccion,
@@ -21,7 +22,7 @@ import type { AltaDeLogotipoNT, ImagenDelAlta } from "@/lib/alta-nt/contrato";
 import { imagenParaElNTDesde } from "@/lib/alta-nt/imagen";
 import { tecnicaDelCompilador } from "@/components/erp/AjustarLogotipo";
 import { cargosDe, costoBordadoDe, usePedido } from "@/lib/pedido-erp";
-import { importeDe, piezasDe, serviciosDe, subtotalPrendasDe } from "@/lib/calculo";
+import { importeDe, piezasDe, serviciosDe, subtotalPrendasDe, type Eleccion } from "@/lib/calculo";
 import { cargosDeDigitalizacion, faltanDigitalizaciones } from "@/lib/digitalizacion";
 import { faltaExistencia, sinVerificar, sucursalEsLibre } from "@/lib/existencia";
 import { faltaParaCotizar, faltaParaPedido, PROSPECTO_VACIO } from "@/lib/cotizacion";
@@ -53,6 +54,9 @@ import "./cierre/cierre-tela.css";
 /** El cierre está (o va a estar) volviendo a trazar el vector de este arte. */
 const esperandoVector = (a: ArteParaDiseno): boolean =>
   a.estado === "preparando" || (a.estado === "sin-portal" && a.reconstruible);
+
+/** El JPG del alta es de un arte Y de la imagen elegida para el NT. */
+const claveDelJpg = (e: Eleccion): string => `${claveDeArte(e)}::${arteAlNtDe(e).imagen}`;
 
 export function Paso4Cerrar({
   onAtras,
@@ -265,8 +269,11 @@ export function Paso4Cerrar({
   useEffect(() => {
     for (const { arte, logotipo } of conArte) {
       if (arte.estado === "catalogo" || esperandoVector(arte)) continue;
-      const png = arteDelLogotipo(logotipo.eleccion);
-      const clave = claveDeArte(logotipo.eleccion);
+      /* LA IMAGEN ELEGIDA con el circulito del paso 3 (`arteAlNtDe`), no
+       * siempre el recorte: la llave lleva la elección para que cambiarla
+       * rehaga el JPG. */
+      const png = arteAlNtDe(logotipo.eleccion).png;
+      const clave = claveDelJpg(logotipo.eleccion);
       if (!png || jpgPedidos.current.has(clave)) continue;
       jpgPedidos.current.add(clave);
       /* DESDE EL VECTOR si pasó la compuerta de fidelidad; si no, de la foto
@@ -294,8 +301,8 @@ export function Paso4Cerrar({
       conArte.map(({ arte, logotipo }) => {
         if (arte.estado === "catalogo") return "catalogo";
         if (esperandoVector(arte)) return null;
-        const png = arteDelLogotipo(logotipo.eleccion);
-        const jpg = jpgs[claveDeArte(logotipo.eleccion)];
+        const png = arteAlNtDe(logotipo.eleccion).png;
+        const jpg = jpgs[claveDelJpg(logotipo.eleccion)];
         if (png && !jpg) return null;
         /* Si el arte lo reconstruyó un modelo de imagen, el NT lo recibe dicho
          * en `observacion`, antes de las notas de mostrador. */

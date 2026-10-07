@@ -29,6 +29,11 @@ export function RenglonesDePrenda({ prenda }: { prenda: RenglonDePrenda }) {
               {prenda.unitario != null && <> · {formatoMXN(prenda.unitario)} c/u</>}
             </span>
           </p>
+          {prenda.clasificacion && (
+            <p className="text-[11px] text-muted-foreground" data-testid="nota-clasificacion">
+              {prenda.clasificacion}
+            </p>
+          )}
         </div>
         <span className="nota-cobro__importe">{formatoMXN(prenda.subtotal)}</span>
       </div>

@@ -42,6 +42,7 @@ import {
   type IdEtapa,
   type LogotipoEnPixeles,
   type OpcionesDelPipeline,
+  type ZonaEnElRecorte,
 } from "@/lib/vector/pipeline-logotipo";
 import type { ImagenRgba } from "@/lib/vector/ajuste-al-contorno";
 import type { Mascara } from "@/lib/mascara";
@@ -69,6 +70,10 @@ export type AvisoDeEtapa = {
   imagen?: string;
   /** Sólo en `identificar`: la caja del logotipo, 0..1 sobre la foto original. */
   caja?: CajaNormalizada;
+  /** Sólo en `quitar-fondo`, cuando la limpieza corrió sólo sobre la zona de
+   *  la tinta: dónde cae esa zona, en px del recorte con fondo. Sin el campo,
+   *  el PNG sin fondo mide lo mismo que el recorte. */
+  desde?: ZonaEnElRecorte;
 };
 
 export type OpcionesDePreparar = OpcionesDelPipeline & {
@@ -268,6 +273,7 @@ export async function prepararLogotipoCon(
       que: etapa.que,
       ...(imagen ? { imagen } : {}),
       ...(a.caja ? { caja: a.caja } : {}),
+      ...(imagen && a.desde ? { desde: a.desde } : {}),
     });
   }
 
