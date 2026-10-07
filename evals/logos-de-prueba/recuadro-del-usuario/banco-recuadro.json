@@ -1,0 +1,3676 @@
+{
+ "_que_es": "I12: recortes «recuadro del usuario» (generar.ts, semilla fija) + sus casos padre del banco.",
+ "semilla": 447754954,
+ "recortes": 52,
+ "total": 97,
+ "casos": [
+  {
+   "id": "rec-val-01",
+   "split": "validacion",
+   "categoria": "recuadro-del-usuario",
+   "tipo": "tarjeta",
+   "foto": "banco/rec-val-01.png",
+   "mascara": null,
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     35,
+     14,
+     619,
+     136
+    ],
+    "cajaMin": [
+     35,
+     14,
+     619,
+     136
+    ],
+    "cajas": [
+     [
+      35,
+      14,
+      619,
+      136
+     ]
+    ],
+    "nColores": 2,
+    "texto": null
+   },
+   "que": "recuadro sobre val-01: margen 6%/11%/8%/17% (izq/arr/der/abj)",
+   "sha256": "34c2b8760b74b427e53a96bc9293c5b1b0e7dc14a20e2661058d5176f1c9fca9",
+   "padre": "val-01",
+   "cortaLaTinta": false
+  },
+  {
+   "id": "rec-val-01-1",
+   "split": "validacion",
+   "categoria": "recuadro-del-usuario",
+   "tipo": "tarjeta",
+   "foto": "banco/rec-val-01-1.png",
+   "mascara": null,
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     108,
+     34,
+     692,
+     156
+    ],
+    "cajaMin": [
+     108,
+     34,
+     692,
+     156
+    ],
+    "cajas": [
+     [
+      108,
+      34,
+      692,
+      156
+     ]
+    ],
+    "nColores": 2,
+    "texto": null
+   },
+   "que": "recuadro sobre val-01: margen 18%/28%/7%/10% (izq/arr/der/abj)",
+   "sha256": "53430274e05341f3c37e6376b3e8d62fbe780d7b499be7857d400ede2274d240",
+   "padre": "val-01",
+   "cortaLaTinta": false
+  },
+  {
+   "id": "rec-val-02",
+   "split": "validacion",
+   "categoria": "recuadro-del-usuario",
+   "tipo": "papel",
+   "foto": "banco/rec-val-02.png",
+   "mascara": null,
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     78,
+     36,
+     721,
+     846
+    ],
+    "cajaMin": [
+     78,
+     36,
+     721,
+     846
+    ],
+    "cajas": [
+     [
+      78,
+      36,
+      721,
+      846
+     ]
+    ],
+    "nColores": 4,
+    "texto": null
+   },
+   "que": "recuadro sobre val-02: margen 12%/4%/17%/12% (izq/arr/der/abj)",
+   "sha256": "4b90f7fee68145ed891e41c85a1cd93601f01cad7f203e7656a574d54bb4dab9",
+   "padre": "val-02",
+   "cortaLaTinta": false
+  },
+  {
+   "id": "rec-val-02-1",
+   "split": "validacion",
+   "categoria": "recuadro-del-usuario",
+   "tipo": "papel",
+   "foto": "banco/rec-val-02-1.png",
+   "mascara": null,
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     48,
+     159,
+     691,
+     969
+    ],
+    "cajaMin": [
+     48,
+     159,
+     691,
+     969
+    ],
+    "cajas": [
+     [
+      48,
+      159,
+      691,
+      969
+     ]
+    ],
+    "nColores": 4,
+    "texto": null
+   },
+   "que": "recuadro sobre val-02: margen 8%/20%/22%/22% (izq/arr/der/abj)",
+   "sha256": "e832a61b4a9d52416d228b637f795c0fd2c3cd9d93581b78480e9ca78e6a6364",
+   "padre": "val-02",
+   "cortaLaTinta": false
+  },
+  {
+   "id": "rec-val-03",
+   "split": "validacion",
+   "categoria": "recuadro-del-usuario",
+   "tipo": "prenda-bordada",
+   "foto": "banco/rec-val-03.png",
+   "mascara": null,
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     58,
+     50,
+     322,
+     460
+    ],
+    "cajaMin": [
+     58,
+     50,
+     322,
+     460
+    ],
+    "cajas": [
+     [
+      58,
+      50,
+      322,
+      460
+     ]
+    ],
+    "nColores": 4,
+    "texto": null
+   },
+   "que": "recuadro sobre val-03: margen 22%/12%/13%/25% (izq/arr/der/abj)",
+   "sha256": "0b43c9f2b34260af0df21dea623ad621b86e768920ce0e5fb126975bbc571b09",
+   "padre": "val-03",
+   "cortaLaTinta": false
+  },
+  {
+   "id": "rec-val-03-1",
+   "split": "validacion",
+   "categoria": "recuadro-del-usuario",
+   "tipo": "prenda-bordada",
+   "foto": "banco/rec-val-03-1.png",
+   "mascara": null,
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     42,
+     81,
+     306,
+     485
+    ],
+    "cajaMin": [
+     42,
+     81,
+     306,
+     485
+    ],
+    "cajas": [
+     [
+      42,
+      81,
+      306,
+      485
+     ]
+    ],
+    "nColores": 4,
+    "texto": null
+   },
+   "que": "recuadro sobre val-03: margen 16%/20%/25%/-1% (izq/arr/der/abj) · CORTA LA TINTA por abj",
+   "sha256": "c6eb8488473dd3642171cb2dfb03ea1195eeed0eb3644993d478a940cc93dd0f",
+   "padre": "val-03",
+   "cortaLaTinta": true
+  },
+  {
+   "id": "rec-val-04",
+   "split": "validacion",
+   "categoria": "recuadro-del-usuario",
+   "tipo": "pantalla",
+   "foto": "banco/rec-val-04.png",
+   "mascara": null,
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     54,
+     11,
+     389,
+     393
+    ],
+    "cajaMin": [
+     54,
+     11,
+     389,
+     393
+    ],
+    "cajas": [
+     [
+      54,
+      11,
+      389,
+      393
+     ]
+    ],
+    "nColores": 6,
+    "texto": null
+   },
+   "que": "recuadro sobre val-04: margen 16%/3%/18%/21% (izq/arr/der/abj)",
+   "sha256": "bedd7eda7f1b6955f8d2a097911210a89284d29656d08a65d572fbc7cad63a44",
+   "padre": "val-04",
+   "cortaLaTinta": false
+  },
+  {
+   "id": "rec-val-04-1",
+   "split": "validacion",
+   "categoria": "recuadro-del-usuario",
+   "tipo": "pantalla",
+   "foto": "banco/rec-val-04-1.png",
+   "mascara": null,
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     42,
+     36,
+     377,
+     418
+    ],
+    "cajaMin": [
+     42,
+     36,
+     377,
+     418
+    ],
+    "cajas": [
+     [
+      42,
+      36,
+      377,
+      418
+     ]
+    ],
+    "nColores": 6,
+    "texto": null
+   },
+   "que": "recuadro sobre val-04: margen 13%/9%/27%/16% (izq/arr/der/abj)",
+   "sha256": "1eed8fa32c74324b07285a0cca479e2eff85dfee69b0b0f833255074c5e31e46",
+   "padre": "val-04",
+   "cortaLaTinta": false
+  },
+  {
+   "id": "rec-val-05",
+   "split": "validacion",
+   "categoria": "recuadro-del-usuario",
+   "tipo": "pantalla",
+   "foto": "banco/rec-val-05.png",
+   "mascara": null,
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     61,
+     72,
+     559,
+     672
+    ],
+    "cajaMin": [
+     61,
+     72,
+     559,
+     672
+    ],
+    "cajas": [
+     [
+      61,
+      72,
+      559,
+      672
+     ]
+    ],
+    "nColores": 4,
+    "texto": null
+   },
+   "que": "recuadro sobre val-05: margen 12%/12%/17%/13% (izq/arr/der/abj)",
+   "sha256": "3b5a491ef44a3256e042f0eb9fcfa9a9972905ce436f2b80c2a5090e7dc75d52",
+   "padre": "val-05",
+   "cortaLaTinta": false
+  },
+  {
+   "id": "rec-val-05-1",
+   "split": "validacion",
+   "categoria": "recuadro-del-usuario",
+   "tipo": "pantalla",
+   "foto": "banco/rec-val-05-1.png",
+   "mascara": null,
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     83,
+     88,
+     581,
+     688
+    ],
+    "cajaMin": [
+     83,
+     88,
+     581,
+     688
+    ],
+    "cajas": [
+     [
+      83,
+      88,
+      581,
+      688
+     ]
+    ],
+    "nColores": 4,
+    "texto": null
+   },
+   "que": "recuadro sobre val-05: margen 17%/15%/15%/14% (izq/arr/der/abj)",
+   "sha256": "d5f3eea1623b1ece7706ba2597657f494f0b0bb730861c5bab46846e2f5cd02e",
+   "padre": "val-05",
+   "cortaLaTinta": false
+  },
+  {
+   "id": "rec-val-06",
+   "split": "validacion",
+   "categoria": "recuadro-del-usuario",
+   "tipo": "pantalla",
+   "foto": "banco/rec-val-06.png",
+   "mascara": null,
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     19,
+     60,
+     280,
+     323
+    ],
+    "cajaMin": [
+     19,
+     60,
+     280,
+     323
+    ],
+    "cajas": [
+     [
+      19,
+      60,
+      280,
+      323
+     ]
+    ],
+    "nColores": 3,
+    "texto": null
+   },
+   "que": "recuadro sobre val-06: margen 7%/23%/10%/4% (izq/arr/der/abj)",
+   "sha256": "76934d82241f15fc7309e3501439c8806ab9a8a4627304f8c12f0ff1d55e6ae2",
+   "padre": "val-06",
+   "cortaLaTinta": false
+  },
+  {
+   "id": "rec-val-06-1",
+   "split": "validacion",
+   "categoria": "recuadro-del-usuario",
+   "tipo": "pantalla",
+   "foto": "banco/rec-val-06-1.png",
+   "mascara": null,
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     26,
+     36,
+     280,
+     299
+    ],
+    "cajaMin": [
+     26,
+     36,
+     280,
+     299
+    ],
+    "cajas": [
+     [
+      26,
+      36,
+      280,
+      299
+     ]
+    ],
+    "nColores": 3,
+    "texto": null
+   },
+   "que": "recuadro sobre val-06: margen 10%/14%/-2%/6% (izq/arr/der/abj) · CORTA LA TINTA por der",
+   "sha256": "d48586cb10f1210aad7788a1849f15e8855a323b9c1fca5db116f9a416ecf991",
+   "padre": "val-06",
+   "cortaLaTinta": true
+  },
+  {
+   "id": "rec-val-07",
+   "split": "validacion",
+   "categoria": "recuadro-del-usuario",
+   "tipo": "pantalla",
+   "foto": "banco/rec-val-07.png",
+   "mascara": null,
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     10,
+     16,
+     1016,
+     785
+    ],
+    "cajaMin": [
+     10,
+     16,
+     1016,
+     785
+    ],
+    "cajas": [
+     [
+      10,
+      16,
+      1016,
+      785
+     ]
+    ],
+    "nColores": 4,
+    "texto": null
+   },
+   "que": "recuadro sobre val-07: margen 12%/15%/13%/20% (izq/arr/der/abj)",
+   "sha256": "a02d24aaa1cae546772bae0d11bbca84a38f3bab6f8a915cbbdf241af3403fd4",
+   "padre": "val-07",
+   "cortaLaTinta": false
+  },
+  {
+   "id": "rec-val-07-1",
+   "split": "validacion",
+   "categoria": "recuadro-del-usuario",
+   "tipo": "pantalla",
+   "foto": "banco/rec-val-07-1.png",
+   "mascara": null,
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     10,
+     16,
+     1016,
+     785
+    ],
+    "cajaMin": [
+     10,
+     16,
+     1016,
+     785
+    ],
+    "cajas": [
+     [
+      10,
+      16,
+      1016,
+      785
+     ]
+    ],
+    "nColores": 4,
+    "texto": null
+   },
+   "que": "recuadro sobre val-07: margen 8%/26%/4%/4% (izq/arr/der/abj)",
+   "sha256": "a02d24aaa1cae546772bae0d11bbca84a38f3bab6f8a915cbbdf241af3403fd4",
+   "padre": "val-07",
+   "cortaLaTinta": false
+  },
+  {
+   "id": "rec-sin-bordado-sans-pantalla",
+   "split": "calibracion",
+   "categoria": "recuadro-del-usuario",
+   "tipo": "pantalla",
+   "foto": "banco/rec-sin-bordado-sans-pantalla.png",
+   "mascara": "banco/rec-sin-bordado-sans-pantalla.mask.png",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     31,
+     11,
+     441,
+     70
+    ],
+    "cajaMin": [
+     31,
+     11,
+     441,
+     70
+    ],
+    "cajas": [
+     [
+      31,
+      11,
+      441,
+      70
+     ]
+    ],
+    "nColores": 1,
+    "texto": "BORDADO"
+   },
+   "que": "recuadro sobre sin-bordado-sans-pantalla: margen 8%/19%/14%/22% (izq/arr/der/abj)",
+   "sha256": "b098041fc876d46dacf9a7249f2aff9fb6aa4759b7e45379115e257979f46513",
+   "padre": "sin-bordado-sans-pantalla",
+   "cortaLaTinta": false
+  },
+  {
+   "id": "rec-sin-bordado-sans-prenda-estampada",
+   "split": "calibracion",
+   "categoria": "recuadro-del-usuario",
+   "tipo": "prenda-estampada",
+   "foto": "banco/rec-sin-bordado-sans-prenda-estampada.png",
+   "mascara": "banco/rec-sin-bordado-sans-prenda-estampada.mask.png",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     86,
+     4,
+     738,
+     100
+    ],
+    "cajaMin": [
+     86,
+     4,
+     738,
+     100
+    ],
+    "cajas": [
+     [
+      86,
+      4,
+      738,
+      100
+     ]
+    ],
+    "nColores": 1,
+    "texto": "BORDADO"
+   },
+   "que": "recuadro sobre sin-bordado-sans-prenda-estampada: margen 13%/4%/19%/11% (izq/arr/der/abj)",
+   "sha256": "093619b0d472e3c9f16d9cfeef0975ef9eb345a34edc95781bd90cfe8cdb56b5",
+   "padre": "sin-bordado-sans-prenda-estampada",
+   "cortaLaTinta": false
+  },
+  {
+   "id": "rec-sin-obra808-sans-prenda-bordada",
+   "split": "calibracion",
+   "categoria": "recuadro-del-usuario",
+   "tipo": "prenda-bordada",
+   "foto": "banco/rec-sin-obra808-sans-prenda-bordada.png",
+   "mascara": "banco/rec-sin-obra808-sans-prenda-bordada.mask.png",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     40,
+     7,
+     381,
+     59
+    ],
+    "cajaMin": [
+     40,
+     7,
+     381,
+     59
+    ],
+    "cajas": [
+     [
+      40,
+      7,
+      381,
+      59
+     ]
+    ],
+    "nColores": 1,
+    "texto": "OBRA 808"
+   },
+   "que": "recuadro sobre sin-obra808-sans-prenda-bordada: margen 12%/13%/6%/17% (izq/arr/der/abj)",
+   "sha256": "f22eff47b7eeb230927a9ddfe5e2078ff306a9512e4ca6dd3ebd3e28d7722349",
+   "padre": "sin-obra808-sans-prenda-bordada",
+   "cortaLaTinta": false
+  },
+  {
+   "id": "rec-sin-obra808-sans-papel",
+   "split": "calibracion",
+   "categoria": "recuadro-del-usuario",
+   "tipo": "papel",
+   "foto": "banco/rec-sin-obra808-sans-papel.png",
+   "mascara": "banco/rec-sin-obra808-sans-papel.mask.png",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     57,
+     0,
+     428,
+     57
+    ],
+    "cajaMin": [
+     57,
+     0,
+     428,
+     57
+    ],
+    "cajas": [
+     [
+      57,
+      0,
+      428,
+      57
+     ]
+    ],
+    "nColores": 1,
+    "texto": "OBRA 808"
+   },
+   "que": "recuadro sobre sin-obra808-sans-papel: margen 15%/-1%/19%/14% (izq/arr/der/abj) · CORTA LA TINTA por arr",
+   "sha256": "39eddf371dd54034f558a4b71c130e0fc349690ea2c9423d9303c357db672fdf",
+   "padre": "sin-obra808-sans-papel",
+   "cortaLaTinta": true
+  },
+  {
+   "id": "rec-sin-texas-serif-letrero",
+   "split": "calibracion",
+   "categoria": "recuadro-del-usuario",
+   "tipo": "letrero",
+   "foto": "banco/rec-sin-texas-serif-letrero.png",
+   "mascara": "banco/rec-sin-texas-serif-letrero.mask.png",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     12,
+     1,
+     288,
+     64
+    ],
+    "cajaMin": [
+     12,
+     1,
+     288,
+     64
+    ],
+    "cajas": [
+     [
+      12,
+      1,
+      288,
+      64
+     ]
+    ],
+    "nColores": 1,
+    "texto": "TEXAS"
+   },
+   "que": "recuadro sobre sin-texas-serif-letrero: margen 5%/1%/12%/3% (izq/arr/der/abj)",
+   "sha256": "cbc8f64c0742c8d83ee6abaf374c1c2335778c6c8e9ebc58bd238dab832f5253",
+   "padre": "sin-texas-serif-letrero",
+   "cortaLaTinta": false
+  },
+  {
+   "id": "rec-sin-apego-serif-prenda-estampada",
+   "split": "calibracion",
+   "categoria": "recuadro-del-usuario",
+   "tipo": "prenda-estampada",
+   "foto": "banco/rec-sin-apego-serif-prenda-estampada.png",
+   "mascara": "banco/rec-sin-apego-serif-prenda-estampada.mask.png",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     111,
+     19,
+     705,
+     186
+    ],
+    "cajaMin": [
+     111,
+     19,
+     705,
+     186
+    ],
+    "cajas": [
+     [
+      111,
+      19,
+      705,
+      186
+     ]
+    ],
+    "nColores": 1,
+    "texto": "apego"
+   },
+   "que": "recuadro sobre sin-apego-serif-prenda-estampada: margen 19%/11%/17%/23% (izq/arr/der/abj)",
+   "sha256": "ba21262ba17af4fd48495ab400c9b2a11181d177ff343b26173217049907afcd",
+   "padre": "sin-apego-serif-prenda-estampada",
+   "cortaLaTinta": false
+  },
+  {
+   "id": "rec-sin-apego-serif-pantalla",
+   "split": "calibracion",
+   "categoria": "recuadro-del-usuario",
+   "tipo": "pantalla",
+   "foto": "banco/rec-sin-apego-serif-pantalla.png",
+   "mascara": "banco/rec-sin-apego-serif-pantalla.mask.png",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     40,
+     11,
+     445,
+     125
+    ],
+    "cajaMin": [
+     40,
+     11,
+     445,
+     125
+    ],
+    "cajas": [
+     [
+      40,
+      11,
+      445,
+      125
+     ]
+    ],
+    "nColores": 1,
+    "texto": "apego"
+   },
+   "que": "recuadro sobre sin-apego-serif-pantalla: margen 10%/10%/16%/9% (izq/arr/der/abj)",
+   "sha256": "baaf71f0730f55b9dd545aaa7b5d0b991b02b059212ca059a7ce460c2875d151",
+   "padre": "sin-apego-serif-pantalla",
+   "cortaLaTinta": false
+  },
+  {
+   "id": "rec-sin-bordado-serif-papel",
+   "split": "calibracion",
+   "categoria": "recuadro-del-usuario",
+   "tipo": "papel",
+   "foto": "banco/rec-sin-bordado-serif-papel.png",
+   "mascara": "banco/rec-sin-bordado-serif-papel.mask.png",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     34,
+     6,
+     504,
+     75
+    ],
+    "cajaMin": [
+     34,
+     6,
+     504,
+     75
+    ],
+    "cajas": [
+     [
+      34,
+      6,
+      504,
+      75
+     ]
+    ],
+    "nColores": 1,
+    "texto": "BORDADO"
+   },
+   "que": "recuadro sobre sin-bordado-serif-papel: margen 7%/8%/9%/11% (izq/arr/der/abj)",
+   "sha256": "d5b88bacd26bdd0788ddb57cbc90d6b000685339660a913d0eb33ee6981898d3",
+   "padre": "sin-bordado-serif-papel",
+   "cortaLaTinta": false
+  },
+  {
+   "id": "rec-sin-bordado-serif-prenda-bordada",
+   "split": "calibracion",
+   "categoria": "recuadro-del-usuario",
+   "tipo": "prenda-bordada",
+   "foto": "banco/rec-sin-bordado-serif-prenda-bordada.png",
+   "mascara": "banco/rec-sin-bordado-serif-prenda-bordada.mask.png",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     77,
+     12,
+     566,
+     84
+    ],
+    "cajaMin": [
+     77,
+     12,
+     566,
+     84
+    ],
+    "cajas": [
+     [
+      77,
+      12,
+      566,
+      84
+     ]
+    ],
+    "nColores": 1,
+    "texto": "BORDADO"
+   },
+   "que": "recuadro sobre sin-bordado-serif-prenda-bordada: margen 16%/16%/4%/19% (izq/arr/der/abj)",
+   "sha256": "855a736d4292d29ca3a21f858d6291c7453e3a90a2dc5d024524493207f91f25",
+   "padre": "sin-bordado-serif-prenda-bordada",
+   "cortaLaTinta": false
+  },
+  {
+   "id": "rec-sin-escudo-tarjeta",
+   "split": "calibracion",
+   "categoria": "recuadro-del-usuario",
+   "tipo": "tarjeta",
+   "foto": "banco/rec-sin-escudo-tarjeta.png",
+   "mascara": "banco/rec-sin-escudo-tarjeta.mask.png",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     0,
+     28,
+     487,
+     621
+    ],
+    "cajaMin": [
+     0,
+     28,
+     487,
+     621
+    ],
+    "cajas": [
+     [
+      0,
+      28,
+      487,
+      621
+     ]
+    ],
+    "nColores": 2,
+    "texto": null
+   },
+   "que": "recuadro sobre sin-escudo-tarjeta: margen -1%/5%/7%/22% (izq/arr/der/abj) · CORTA LA TINTA por izq",
+   "sha256": "d659f3914967811002d19550637789729bfa5d95cf1e7ef6d5f9e79d1c1b154a",
+   "padre": "sin-escudo-tarjeta",
+   "cortaLaTinta": true
+  },
+  {
+   "id": "rec-sin-logo-prueba-pantalla",
+   "split": "calibracion",
+   "categoria": "recuadro-del-usuario",
+   "tipo": "pantalla",
+   "foto": "banco/rec-sin-logo-prueba-pantalla.png",
+   "mascara": "banco/rec-sin-logo-prueba-pantalla.mask.png",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     18,
+     75,
+     638,
+     641
+    ],
+    "cajaMin": [
+     18,
+     75,
+     638,
+     641
+    ],
+    "cajas": [
+     [
+      18,
+      75,
+      638,
+      641
+     ]
+    ],
+    "nColores": 3,
+    "texto": null
+   },
+   "que": "recuadro sobre sin-logo-prueba-pantalla: margen 3%/13%/7%/4% (izq/arr/der/abj)",
+   "sha256": "1b4c3b5e09dde14e82c8ddbb8adb489e117c433931fc045a50c1a46584ea59c9",
+   "padre": "sin-logo-prueba-pantalla",
+   "cortaLaTinta": false
+  },
+  {
+   "id": "rec-sin-logo-prueba-prenda-estampada",
+   "split": "calibracion",
+   "categoria": "recuadro-del-usuario",
+   "tipo": "prenda-estampada",
+   "foto": "banco/rec-sin-logo-prueba-prenda-estampada.png",
+   "mascara": "banco/rec-sin-logo-prueba-prenda-estampada.mask.png",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     69,
+     15,
+     462,
+     374
+    ],
+    "cajaMin": [
+     69,
+     15,
+     462,
+     374
+    ],
+    "cajas": [
+     [
+      69,
+      15,
+      462,
+      374
+     ]
+    ],
+    "nColores": 3,
+    "texto": null
+   },
+   "que": "recuadro sobre sin-logo-prueba-prenda-estampada: margen 18%/4%/25%/20% (izq/arr/der/abj)",
+   "sha256": "4c6816d2dd37cf0cbeadd02864de43f7aae6d45ebd2f2f1d8e5daca22f576843",
+   "padre": "sin-logo-prueba-prenda-estampada",
+   "cortaLaTinta": false
+  },
+  {
+   "id": "rec-sin-propio-0-prenda-bordada",
+   "split": "calibracion",
+   "categoria": "recuadro-del-usuario",
+   "tipo": "prenda-bordada",
+   "foto": "banco/rec-sin-propio-0-prenda-bordada.png",
+   "mascara": "banco/rec-sin-propio-0-prenda-bordada.mask.png",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     140,
+     24,
+     772,
+     200
+    ],
+    "cajaMin": [
+     140,
+     24,
+     772,
+     200
+    ],
+    "cajas": [
+     [
+      140,
+      24,
+      772,
+      200
+     ]
+    ],
+    "nColores": 1,
+    "texto": "NOVARA"
+   },
+   "que": "recuadro sobre sin-propio-0-prenda-bordada: margen 22%/14%/8%/10% (izq/arr/der/abj)",
+   "sha256": "c3d4ad0b81b6a57dff3341eecc6374dff031e54455e8f8974218f17fa45a26fa",
+   "padre": "sin-propio-0-prenda-bordada",
+   "cortaLaTinta": false
+  },
+  {
+   "id": "rec-sin-propio-0-papel",
+   "split": "calibracion",
+   "categoria": "recuadro-del-usuario",
+   "tipo": "papel",
+   "foto": "banco/rec-sin-propio-0-papel.png",
+   "mascara": "banco/rec-sin-propio-0-papel.mask.png",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     136,
+     9,
+     768,
+     185
+    ],
+    "cajaMin": [
+     136,
+     9,
+     768,
+     185
+    ],
+    "cajas": [
+     [
+      136,
+      9,
+      768,
+      185
+     ]
+    ],
+    "nColores": 1,
+    "texto": "NOVARA"
+   },
+   "que": "recuadro sobre sin-propio-0-papel: margen 21%/5%/14%/16% (izq/arr/der/abj)",
+   "sha256": "a65c32b557ead445be508ecc2a3745971b024062d8e8e622e2667d02b4ec1a03",
+   "padre": "sin-propio-0-papel",
+   "cortaLaTinta": false
+  },
+  {
+   "id": "rec-sin-propio-1-letrero",
+   "split": "calibracion",
+   "categoria": "recuadro-del-usuario",
+   "tipo": "letrero",
+   "foto": "banco/rec-sin-propio-1-letrero.png",
+   "mascara": "banco/rec-sin-propio-1-letrero.mask.png",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     82,
+     30,
+     614,
+     208
+    ],
+    "cajaMin": [
+     82,
+     30,
+     614,
+     208
+    ],
+    "cajas": [
+     [
+      82,
+      30,
+      614,
+      208
+     ]
+    ],
+    "nColores": 2,
+    "texto": "TALLER 9"
+   },
+   "que": "recuadro sobre sin-propio-1-letrero: margen 15%/17%/8%/15% (izq/arr/der/abj)",
+   "sha256": "02cc82ee85d507436052cc5c5c102a3f53bd7436275bd8f16c5cbf11b6d6442b",
+   "padre": "sin-propio-1-letrero",
+   "cortaLaTinta": false
+  },
+  {
+   "id": "rec-sin-propio-2-prenda-estampada",
+   "split": "calibracion",
+   "categoria": "recuadro-del-usuario",
+   "tipo": "prenda-estampada",
+   "foto": "banco/rec-sin-propio-2-prenda-estampada.png",
+   "mascara": "banco/rec-sin-propio-2-prenda-estampada.mask.png",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     35,
+     10,
+     455,
+     140
+    ],
+    "cajaMin": [
+     35,
+     10,
+     455,
+     140
+    ],
+    "cajas": [
+     [
+      35,
+      10,
+      455,
+      140
+     ]
+    ],
+    "nColores": 2,
+    "texto": "RIOSUR"
+   },
+   "que": "recuadro sobre sin-propio-2-prenda-estampada: margen 8%/8%/12%/-0% (izq/arr/der/abj) · CORTA LA TINTA por abj",
+   "sha256": "94f910a6f1867d6e3c75de04e767accdd009a14ee36cc9f8d12bde307eb91aec",
+   "padre": "sin-propio-2-prenda-estampada",
+   "cortaLaTinta": true
+  },
+  {
+   "id": "rec-sin-propio-2-pantalla",
+   "split": "calibracion",
+   "categoria": "recuadro-del-usuario",
+   "tipo": "pantalla",
+   "foto": "banco/rec-sin-propio-2-pantalla.png",
+   "mascara": "banco/rec-sin-propio-2-pantalla.mask.png",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     47,
+     11,
+     352,
+     106
+    ],
+    "cajaMin": [
+     47,
+     11,
+     352,
+     106
+    ],
+    "cajas": [
+     [
+      47,
+      11,
+      352,
+      106
+     ]
+    ],
+    "nColores": 2,
+    "texto": "RIOSUR"
+   },
+   "que": "recuadro sobre sin-propio-2-pantalla: margen 15%/12%/17%/20% (izq/arr/der/abj)",
+   "sha256": "0709d29c73bd7fd1b016d29e0919c65975cdb014c0fecd5f269d3266a4206869",
+   "padre": "sin-propio-2-pantalla",
+   "cortaLaTinta": false
+  },
+  {
+   "id": "rec-sin-propio-3-papel",
+   "split": "calibracion",
+   "categoria": "recuadro-del-usuario",
+   "tipo": "papel",
+   "foto": "banco/rec-sin-propio-3-papel.png",
+   "mascara": "banco/rec-sin-propio-3-papel.mask.png",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     22,
+     19,
+     349,
+     158
+    ],
+    "cajaMin": [
+     22,
+     19,
+     349,
+     158
+    ],
+    "cajas": [
+     [
+      22,
+      19,
+      349,
+      158
+     ]
+    ],
+    "nColores": 3,
+    "texto": "KAPI"
+   },
+   "que": "recuadro sobre sin-propio-3-papel: margen 7%/14%/14%/16% (izq/arr/der/abj)",
+   "sha256": "3594b1eef7142a85cfaa7c097f54b70bb4c9dcc30d62df42ca2fff7fdaf6ef4d",
+   "padre": "sin-propio-3-papel",
+   "cortaLaTinta": false
+  },
+  {
+   "id": "rec-sin-propio-3-prenda-bordada",
+   "split": "calibracion",
+   "categoria": "recuadro-del-usuario",
+   "tipo": "prenda-bordada",
+   "foto": "banco/rec-sin-propio-3-prenda-bordada.png",
+   "mascara": "banco/rec-sin-propio-3-prenda-bordada.mask.png",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     25,
+     11,
+     347,
+     147
+    ],
+    "cajaMin": [
+     25,
+     11,
+     347,
+     147
+    ],
+    "cajas": [
+     [
+      25,
+      11,
+      347,
+      147
+     ]
+    ],
+    "nColores": 3,
+    "texto": "KAPI"
+   },
+   "que": "recuadro sobre sin-propio-3-prenda-bordada: margen 8%/8%/10%/2% (izq/arr/der/abj)",
+   "sha256": "0f73bde341228151b6e662930f989c4364dd0df7127b1b98e606dd9ee62363df",
+   "padre": "sin-propio-3-prenda-bordada",
+   "cortaLaTinta": false
+  },
+  {
+   "id": "rec-sin-propio-4-tarjeta",
+   "split": "calibracion",
+   "categoria": "recuadro-del-usuario",
+   "tipo": "tarjeta",
+   "foto": "banco/rec-sin-propio-4-tarjeta.png",
+   "mascara": "banco/rec-sin-propio-4-tarjeta.mask.png",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     78,
+     22,
+     420,
+     144
+    ],
+    "cajaMin": [
+     78,
+     22,
+     420,
+     144
+    ],
+    "cajas": [
+     [
+      78,
+      22,
+      420,
+      144
+     ]
+    ],
+    "nColores": 1,
+    "texto": "ORBE"
+   },
+   "que": "recuadro sobre sin-propio-4-tarjeta: margen 23%/18%/4%/19% (izq/arr/der/abj)",
+   "sha256": "0634d75389c2ff2e6d5e9c37bb159b3bcd6065d1f6a87748a98503d27b75e642",
+   "padre": "sin-propio-4-tarjeta",
+   "cortaLaTinta": false
+  },
+  {
+   "id": "rec-sin-propio-5-pantalla",
+   "split": "calibracion",
+   "categoria": "recuadro-del-usuario",
+   "tipo": "pantalla",
+   "foto": "banco/rec-sin-propio-5-pantalla.png",
+   "mascara": "banco/rec-sin-propio-5-pantalla.mask.png",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     37,
+     5,
+     240,
+     75
+    ],
+    "cajaMin": [
+     37,
+     5,
+     240,
+     75
+    ],
+    "cajas": [
+     [
+      37,
+      5,
+      240,
+      75
+     ]
+    ],
+    "nColores": 2,
+    "texto": "MALVA"
+   },
+   "que": "recuadro sobre sin-propio-5-pantalla: margen 18%/7%/15%/11% (izq/arr/der/abj)",
+   "sha256": "9331564f6e04588a974960187b71f95dcd726d9b936bd3b632e0c7df7289e82e",
+   "padre": "sin-propio-5-pantalla",
+   "cortaLaTinta": false
+  },
+  {
+   "id": "rec-sin-propio-5-prenda-estampada",
+   "split": "calibracion",
+   "categoria": "recuadro-del-usuario",
+   "tipo": "prenda-estampada",
+   "foto": "banco/rec-sin-propio-5-prenda-estampada.png",
+   "mascara": "banco/rec-sin-propio-5-prenda-estampada.mask.png",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     16,
+     0,
+     530,
+     175
+    ],
+    "cajaMin": [
+     16,
+     0,
+     530,
+     175
+    ],
+    "cajas": [
+     [
+      16,
+      0,
+      530,
+      175
+     ]
+    ],
+    "nColores": 2,
+    "texto": "MALVA"
+   },
+   "que": "recuadro sobre sin-propio-5-prenda-estampada: margen 3%/-2%/14%/19% (izq/arr/der/abj) · CORTA LA TINTA por arr",
+   "sha256": "e8938e0640af3bdffae1780b4e60f6bfec5b89b213f4e1a21d11ba3e5920919b",
+   "padre": "sin-propio-5-prenda-estampada",
+   "cortaLaTinta": true
+  },
+  {
+   "id": "rec-sin-propio-6-prenda-bordada",
+   "split": "calibracion",
+   "categoria": "recuadro-del-usuario",
+   "tipo": "prenda-bordada",
+   "foto": "banco/rec-sin-propio-6-prenda-bordada.png",
+   "mascara": "banco/rec-sin-propio-6-prenda-bordada.mask.png",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     55,
+     3,
+     533,
+     180
+    ],
+    "cajaMin": [
+     55,
+     3,
+     533,
+     180
+    ],
+    "cajas": [
+     [
+      55,
+      3,
+      533,
+      180
+     ]
+    ],
+    "nColores": 3,
+    "texto": "DUNA"
+   },
+   "que": "recuadro sobre sin-propio-6-prenda-bordada: margen 12%/2%/4%/12% (izq/arr/der/abj)",
+   "sha256": "5e696d06de46986d9a6263fcf00cac10ceb52223787c53ef266839028d11d7d4",
+   "padre": "sin-propio-6-prenda-bordada",
+   "cortaLaTinta": false
+  },
+  {
+   "id": "rec-sin-propio-6-papel",
+   "split": "calibracion",
+   "categoria": "recuadro-del-usuario",
+   "tipo": "papel",
+   "foto": "banco/rec-sin-propio-6-papel.png",
+   "mascara": "banco/rec-sin-propio-6-papel.mask.png",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     28,
+     11,
+     224,
+     82
+    ],
+    "cajaMin": [
+     28,
+     11,
+     224,
+     82
+    ],
+    "cajas": [
+     [
+      28,
+      11,
+      224,
+      82
+     ]
+    ],
+    "nColores": 3,
+    "texto": "DUNA"
+   },
+   "que": "recuadro sobre sin-propio-6-papel: margen 14%/16%/13%/11% (izq/arr/der/abj)",
+   "sha256": "b81b16bd3ee2158f0938cb128863a9b1187a0f9c50c63dfd952c0c22dae66b5d",
+   "padre": "sin-propio-6-papel",
+   "cortaLaTinta": false
+  },
+  {
+   "id": "rec-sin-propio-7-letrero",
+   "split": "calibracion",
+   "categoria": "recuadro-del-usuario",
+   "tipo": "letrero",
+   "foto": "banco/rec-sin-propio-7-letrero.png",
+   "mascara": "banco/rec-sin-propio-7-letrero.mask.png",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     22,
+     17,
+     371,
+     169
+    ],
+    "cajaMin": [
+     22,
+     17,
+     371,
+     169
+    ],
+    "cajas": [
+     [
+      22,
+      17,
+      371,
+      169
+     ]
+    ],
+    "nColores": 2,
+    "texto": "TIZA"
+   },
+   "que": "recuadro sobre sin-propio-7-letrero: margen 6%/11%/13%/20% (izq/arr/der/abj)",
+   "sha256": "d3b8ef19fe320cb8b491107ccae12503ba65562ef9ee413ac1d56b5aa7d51dc8",
+   "padre": "sin-propio-7-letrero",
+   "cortaLaTinta": false
+  },
+  {
+   "id": "rec-tela-oscura-00",
+   "split": "calibracion",
+   "categoria": "recuadro-del-usuario",
+   "tipo": "prenda-bordada",
+   "foto": "banco/rec-tela-oscura-00.png",
+   "mascara": "banco/rec-tela-oscura-00.mask.png",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     32,
+     25,
+     246,
+     215
+    ],
+    "cajaMin": [
+     32,
+     25,
+     246,
+     215
+    ],
+    "cajas": [
+     [
+      32,
+      25,
+      246,
+      215
+     ]
+    ],
+    "nColores": null,
+    "texto": null
+   },
+   "que": "recuadro sobre tela-oscura-00: margen 15%/13%/18%/8% (izq/arr/der/abj)",
+   "sha256": "8e68c176bd379b2e6682d33d7e6c6f9bf0d614c9c73fbe48dd0caab6520e015d",
+   "padre": "tela-oscura-00",
+   "cortaLaTinta": false
+  },
+  {
+   "id": "rec-tela-oscura-02",
+   "split": "calibracion",
+   "categoria": "recuadro-del-usuario",
+   "tipo": "prenda-bordada",
+   "foto": "banco/rec-tela-oscura-02.png",
+   "mascara": "banco/rec-tela-oscura-02.mask.png",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     24,
+     29,
+     203,
+     270
+    ],
+    "cajaMin": [
+     24,
+     29,
+     203,
+     270
+    ],
+    "cajas": [
+     [
+      24,
+      29,
+      203,
+      270
+     ]
+    ],
+    "nColores": null,
+    "texto": null
+   },
+   "que": "recuadro sobre tela-oscura-02: margen 13%/12%/12%/8% (izq/arr/der/abj)",
+   "sha256": "c2c6be3559484d94cd2e07f5c32971c228277b08a27203aaf58713fd0eb9e513",
+   "padre": "tela-oscura-02",
+   "cortaLaTinta": false
+  },
+  {
+   "id": "rec-tela-oscura-04",
+   "split": "calibracion",
+   "categoria": "recuadro-del-usuario",
+   "tipo": "prenda-bordada",
+   "foto": "banco/rec-tela-oscura-04.png",
+   "mascara": "banco/rec-tela-oscura-04.mask.png",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     13,
+     56,
+     118,
+     337
+    ],
+    "cajaMin": [
+     13,
+     56,
+     118,
+     337
+    ],
+    "cajas": [
+     [
+      13,
+      56,
+      118,
+      337
+     ]
+    ],
+    "nColores": null,
+    "texto": null
+   },
+   "que": "recuadro sobre tela-oscura-04: margen 12%/20%/-0%/18% (izq/arr/der/abj) · CORTA LA TINTA por der",
+   "sha256": "c8f0ac63ba6204861aeb55e81a9ee7e33ff54914b1de617030b49c2100ce0c94",
+   "padre": "tela-oscura-04",
+   "cortaLaTinta": true
+  },
+  {
+   "id": "rec-tela-oscura-06",
+   "split": "calibracion",
+   "categoria": "recuadro-del-usuario",
+   "tipo": "prenda-bordada",
+   "foto": "banco/rec-tela-oscura-06.png",
+   "mascara": "banco/rec-tela-oscura-06.mask.png",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     20,
+     69,
+     126,
+     393
+    ],
+    "cajaMin": [
+     20,
+     69,
+     126,
+     393
+    ],
+    "cajas": [
+     [
+      20,
+      69,
+      126,
+      393
+     ]
+    ],
+    "nColores": null,
+    "texto": null
+   },
+   "que": "recuadro sobre tela-oscura-06: margen 19%/21%/13%/16% (izq/arr/der/abj)",
+   "sha256": "7581709022746fece3cef611ebcaacea04d3fe73e17796c7046c04a798177408",
+   "padre": "tela-oscura-06",
+   "cortaLaTinta": false
+  },
+  {
+   "id": "rec-tela-oscura-08",
+   "split": "calibracion",
+   "categoria": "recuadro-del-usuario",
+   "tipo": "prenda-bordada",
+   "foto": "banco/rec-tela-oscura-08.png",
+   "mascara": "banco/rec-tela-oscura-08.mask.png",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     14,
+     14,
+     119,
+     321
+    ],
+    "cajaMin": [
+     14,
+     14,
+     119,
+     321
+    ],
+    "cajas": [
+     [
+      14,
+      14,
+      119,
+      321
+     ]
+    ],
+    "nColores": null,
+    "texto": null
+   },
+   "que": "recuadro sobre tela-oscura-08: margen 14%/5%/27%/6% (izq/arr/der/abj)",
+   "sha256": "17e893d21524d0b2e3e81c7f50115eb81ee54cdddd2783b6e6caff09368976e5",
+   "padre": "tela-oscura-08",
+   "cortaLaTinta": false
+  },
+  {
+   "id": "rec-tela-oscura-10",
+   "split": "calibracion",
+   "categoria": "recuadro-del-usuario",
+   "tipo": "prenda-bordada",
+   "foto": "banco/rec-tela-oscura-10.png",
+   "mascara": "banco/rec-tela-oscura-10.mask.png",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     14,
+     55,
+     255,
+     399
+    ],
+    "cajaMin": [
+     14,
+     55,
+     255,
+     399
+    ],
+    "cajas": [
+     [
+      14,
+      55,
+      255,
+      399
+     ]
+    ],
+    "nColores": null,
+    "texto": null
+   },
+   "que": "recuadro sobre tela-oscura-10: margen 6%/16%/2%/10% (izq/arr/der/abj)",
+   "sha256": "dfdbbc940dc571878cc3a27a143d3fb51228c0cda2bbaf5c34b86415391d43b6",
+   "padre": "tela-oscura-10",
+   "cortaLaTinta": false
+  },
+  {
+   "id": "rec-tela-oscura-12",
+   "split": "calibracion",
+   "categoria": "recuadro-del-usuario",
+   "tipo": "prenda-bordada",
+   "foto": "banco/rec-tela-oscura-12.png",
+   "mascara": "banco/rec-tela-oscura-12.mask.png",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     42,
+     23,
+     318,
+     225
+    ],
+    "cajaMin": [
+     42,
+     23,
+     318,
+     225
+    ],
+    "cajas": [
+     [
+      42,
+      23,
+      318,
+      225
+     ]
+    ],
+    "nColores": null,
+    "texto": null
+   },
+   "que": "recuadro sobre tela-oscura-12: margen 15%/11%/20%/4% (izq/arr/der/abj)",
+   "sha256": "4989821d6cc2bc8bbe5ce056112c9434501fed8be44b4240d52a5b4d367d6643",
+   "padre": "tela-oscura-12",
+   "cortaLaTinta": false
+  },
+  {
+   "id": "rec-baja-48-pan-anillo",
+   "split": "calibracion",
+   "categoria": "recuadro-del-usuario",
+   "tipo": "prenda-estampada",
+   "verdad": {
+    "png": "banco/baja-48-pan-anillo.verdad.png",
+    "x": 4,
+    "y": 10,
+    "escala": 8
+   },
+   "foto": "banco/rec-baja-48-pan-anillo.png",
+   "mascara": "banco/rec-baja-48-pan-anillo.mask.png",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     5,
+     12,
+     49,
+     58
+    ],
+    "cajaMin": [
+     5,
+     12,
+     49,
+     58
+    ],
+    "cajas": [
+     [
+      5,
+      12,
+      49,
+      58
+     ]
+    ],
+    "nColores": 4,
+    "texto": null
+   },
+   "que": "recuadro sobre baja-48-pan-anillo: margen 11%/25%/13%/15% (izq/arr/der/abj)",
+   "sha256": "852bdf588668228097e268214a925d8a6cd7a848801afd7ac8f679d1db0c8721",
+   "padre": "baja-48-pan-anillo",
+   "cortaLaTinta": false
+  },
+  {
+   "id": "rec-baja-48-arbo-franja",
+   "split": "calibracion",
+   "categoria": "recuadro-del-usuario",
+   "tipo": "papel",
+   "verdad": {
+    "png": "banco/baja-48-arbo-franja.verdad.png",
+    "x": -1,
+    "y": 1,
+    "escala": 8
+   },
+   "foto": "banco/rec-baja-48-arbo-franja.png",
+   "mascara": "banco/rec-baja-48-arbo-franja.mask.png",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     0,
+     4,
+     47,
+     19
+    ],
+    "cajaMin": [
+     0,
+     4,
+     47,
+     19
+    ],
+    "cajas": [
+     [
+      0,
+      4,
+      47,
+      19
+     ]
+    ],
+    "nColores": 3,
+    "texto": null
+   },
+   "que": "recuadro sobre baja-48-arbo-franja: margen -1%/24%/16%/18% (izq/arr/der/abj) · CORTA LA TINTA por izq",
+   "sha256": "a753d3200379c43a9e4cc30fe486c17e98ec6f42dbb3bd0bdfcc55afe519d2cf",
+   "padre": "baja-48-arbo-franja",
+   "cortaLaTinta": true
+  },
+  {
+   "id": "rec-baja-64-arbo-franja",
+   "split": "calibracion",
+   "categoria": "recuadro-del-usuario",
+   "tipo": "pantalla",
+   "verdad": {
+    "png": "banco/baja-64-arbo-franja.verdad.png",
+    "x": 7,
+    "y": -4,
+    "escala": 8
+   },
+   "foto": "banco/rec-baja-64-arbo-franja.png",
+   "mascara": "banco/rec-baja-64-arbo-franja.mask.png",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     8,
+     1,
+     74,
+     22
+    ],
+    "cajaMin": [
+     8,
+     1,
+     74,
+     22
+    ],
+    "cajas": [
+     [
+      8,
+      1,
+      74,
+      22
+     ]
+    ],
+    "nColores": 3,
+    "texto": null
+   },
+   "que": "recuadro sobre baja-64-arbo-franja: margen 12%/7%/14%/16% (izq/arr/der/abj)",
+   "sha256": "3754a3009b2b6aa2708bebe8ab19035296cc4610ef5adb2cbddec1baeb1428a6",
+   "padre": "baja-64-arbo-franja",
+   "cortaLaTinta": false
+  },
+  {
+   "id": "rec-baja-96-arbo-franja",
+   "split": "calibracion",
+   "categoria": "recuadro-del-usuario",
+   "tipo": "papel",
+   "verdad": {
+    "png": "banco/baja-96-arbo-franja.verdad.png",
+    "x": 11,
+    "y": -1,
+    "escala": 8
+   },
+   "foto": "banco/rec-baja-96-arbo-franja.png",
+   "mascara": "banco/rec-baja-96-arbo-franja.mask.png",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     11,
+     5,
+     107,
+     35
+    ],
+    "cajaMin": [
+     11,
+     5,
+     107,
+     35
+    ],
+    "cajas": [
+     [
+      11,
+      5,
+      107,
+      35
+     ]
+    ],
+    "nColores": 3,
+    "texto": null
+   },
+   "que": "recuadro sobre baja-96-arbo-franja: margen 11%/16%/8%/18% (izq/arr/der/abj)",
+   "sha256": "df31c8d8802f27c8e5d93b9a9352705cffa196954f1b4f857a90c621fd5089be",
+   "padre": "baja-96-arbo-franja",
+   "cortaLaTinta": false
+  },
+  {
+   "id": "rec-baja-128-arbo-franja",
+   "split": "calibracion",
+   "categoria": "recuadro-del-usuario",
+   "tipo": "prenda-estampada",
+   "verdad": {
+    "png": "banco/baja-128-arbo-franja.verdad.png",
+    "x": 30,
+    "y": -7,
+    "escala": 8
+   },
+   "foto": "banco/rec-baja-128-arbo-franja.png",
+   "mascara": "banco/rec-baja-128-arbo-franja.mask.png",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     34,
+     2,
+     161,
+     44
+    ],
+    "cajaMin": [
+     34,
+     2,
+     161,
+     44
+    ],
+    "cajas": [
+     [
+      34,
+      2,
+      161,
+      44
+     ]
+    ],
+    "nColores": 3,
+    "texto": null
+   },
+   "que": "recuadro sobre baja-128-arbo-franja: margen 27%/5%/11%/7% (izq/arr/der/abj)",
+   "sha256": "a72a604fefc000e2a309a9a4c583fd292370246fa8a3c33fb9ad0649d38e1d8a",
+   "padre": "baja-128-arbo-franja",
+   "cortaLaTinta": false
+  },
+  {
+   "id": "rec-baja-160-arbo-franja",
+   "split": "calibracion",
+   "categoria": "recuadro-del-usuario",
+   "tipo": "pantalla",
+   "verdad": {
+    "png": "banco/baja-160-arbo-franja.verdad.png",
+    "x": 29,
+    "y": 2,
+    "escala": 8
+   },
+   "foto": "banco/rec-baja-160-arbo-franja.png",
+   "mascara": "banco/rec-baja-160-arbo-franja.mask.png",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     29,
+     12,
+     189,
+     62
+    ],
+    "cajaMin": [
+     29,
+     12,
+     189,
+     62
+    ],
+    "cajas": [
+     [
+      29,
+      12,
+      189,
+      62
+     ]
+    ],
+    "nColores": 3,
+    "texto": null
+   },
+   "que": "recuadro sobre baja-160-arbo-franja: margen 18%/25%/11%/6% (izq/arr/der/abj)",
+   "sha256": "93b5866c995439a3b6668637ad84b72d46f6e233d16596992205cedabc6522cb",
+   "padre": "baja-160-arbo-franja",
+   "cortaLaTinta": false
+  },
+  {
+   "id": "val-01",
+   "split": "validacion",
+   "categoria": "original",
+   "tipo": "tarjeta",
+   "foto": "../logos-de-prueba/entrenamiento-herramienta-logo/fotos/01.jpeg",
+   "mascara": null,
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     578,
+     562,
+     1162,
+     684
+    ],
+    "cajaMin": [
+     578,
+     562,
+     1162,
+     684
+    ],
+    "cajas": [
+     [
+      578,
+      562,
+      1162,
+      684
+     ]
+    ],
+    "nColores": 2,
+    "texto": null
+   },
+   "que": "foto original del negocio (no se copia)",
+   "sha256": "51e78d1c61808e86c91205dcd0263cde6d0fe1e3d278b681d4c609b85484b8e7"
+  },
+  {
+   "id": "val-02",
+   "split": "validacion",
+   "categoria": "original",
+   "tipo": "papel",
+   "foto": "../logos-de-prueba/entrenamiento-herramienta-logo/fotos/02.jpeg",
+   "mascara": null,
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     232,
+     430,
+     875,
+     1240
+    ],
+    "cajaMin": [
+     232,
+     430,
+     875,
+     1240
+    ],
+    "cajas": [
+     [
+      232,
+      430,
+      875,
+      1240
+     ]
+    ],
+    "nColores": 4,
+    "texto": null
+   },
+   "que": "foto original del negocio (no se copia)",
+   "sha256": "bd251e124ce9fc87845a61c8266eff389f77c72ecd986ac23cd7b0f437c4ec0f"
+  },
+  {
+   "id": "val-03",
+   "split": "validacion",
+   "categoria": "original",
+   "tipo": "prenda-bordada",
+   "foto": "../logos-de-prueba/entrenamiento-herramienta-logo/fotos/03.jpeg",
+   "mascara": null,
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     508,
+     792,
+     772,
+     1202
+    ],
+    "cajaMin": [
+     508,
+     792,
+     772,
+     1202
+    ],
+    "cajas": [
+     [
+      508,
+      792,
+      772,
+      1202
+     ]
+    ],
+    "nColores": 4,
+    "texto": null
+   },
+   "que": "foto original del negocio (no se copia)",
+   "sha256": "2c9ec94f1c403c1b58ac828f6e1bdc8a794eef8505ab07ba27da910990132fd9"
+  },
+  {
+   "id": "val-04",
+   "split": "validacion",
+   "categoria": "original",
+   "tipo": "pantalla",
+   "foto": "../logos-de-prueba/entrenamiento-herramienta-logo/fotos/04.jpeg",
+   "mascara": null,
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     85,
+     58,
+     420,
+     440
+    ],
+    "cajaMin": [
+     85,
+     58,
+     420,
+     440
+    ],
+    "cajas": [
+     [
+      85,
+      58,
+      420,
+      440
+     ]
+    ],
+    "nColores": 6,
+    "texto": null
+   },
+   "que": "foto original del negocio (no se copia)",
+   "sha256": "61418da897d9d867fe5127d84cdba6310befccf9481c859359a298167568a27e"
+  },
+  {
+   "id": "val-05",
+   "split": "validacion",
+   "categoria": "original",
+   "tipo": "pantalla",
+   "foto": "../logos-de-prueba/entrenamiento-herramienta-logo/fotos/05.jpeg",
+   "mascara": null,
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     152,
+     100,
+     650,
+     700
+    ],
+    "cajaMin": [
+     152,
+     100,
+     650,
+     700
+    ],
+    "cajas": [
+     [
+      152,
+      100,
+      650,
+      700
+     ]
+    ],
+    "nColores": 4,
+    "texto": null
+   },
+   "que": "foto original del negocio (no se copia)",
+   "sha256": "e930402f2cacbd85b77e8fe8786e44ceaa09bfd5d458a234b6bdc96c8c8e7c79"
+  },
+  {
+   "id": "val-06",
+   "split": "validacion",
+   "categoria": "original",
+   "tipo": "pantalla",
+   "foto": "../logos-de-prueba/entrenamiento-herramienta-logo/fotos/06.jpeg",
+   "mascara": null,
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     205,
+     95,
+     466,
+     358
+    ],
+    "cajaMin": [
+     205,
+     95,
+     466,
+     358
+    ],
+    "cajas": [
+     [
+      205,
+      95,
+      466,
+      358
+     ]
+    ],
+    "nColores": 3,
+    "texto": null
+   },
+   "que": "foto original del negocio (no se copia)",
+   "sha256": "0ec66e150552623d2609ded6665aa84a23e1205aca5a9d82cf08bd1ea443faab"
+  },
+  {
+   "id": "val-07",
+   "split": "validacion",
+   "categoria": "original",
+   "tipo": "pantalla",
+   "foto": "../logos-de-prueba/entrenamiento-herramienta-logo/fotos/07.jpeg",
+   "mascara": null,
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     10,
+     16,
+     1016,
+     785
+    ],
+    "cajaMin": [
+     10,
+     16,
+     1016,
+     785
+    ],
+    "cajas": [
+     [
+      10,
+      16,
+      1016,
+      785
+     ]
+    ],
+    "nColores": 4,
+    "texto": null
+   },
+   "que": "foto original del negocio (no se copia)",
+   "sha256": "e68fee48fa41c268084cab804777e79f66507e26808971256c4af3da9b56efd7"
+  },
+  {
+   "id": "sin-bordado-sans-pantalla",
+   "split": "calibracion",
+   "categoria": "sintetico",
+   "tipo": "pantalla",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     331,
+     418,
+     741,
+     477
+    ],
+    "cajaMin": [
+     331,
+     418,
+     741,
+     477
+    ],
+    "cajas": [
+     [
+      331,
+      418,
+      741,
+      477
+     ]
+    ],
+    "nColores": 1,
+    "texto": "BORDADO"
+   },
+   "que": "bordado-sans 422px sobre pantalla",
+   "foto": "banco/sin-bordado-sans-pantalla.jpg",
+   "mascara": "banco/sin-bordado-sans-pantalla.mask.png",
+   "sha256": "fdeaa145836d4a36afbb4715283ed5373108383c9236a45c57b6b1bb555b803e"
+  },
+  {
+   "id": "sin-bordado-sans-prenda-estampada",
+   "split": "calibracion",
+   "categoria": "sintetico",
+   "tipo": "prenda-estampada",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     281,
+     275,
+     933,
+     371
+    ],
+    "cajaMin": [
+     281,
+     275,
+     933,
+     371
+    ],
+    "cajas": [
+     [
+      281,
+      275,
+      933,
+      371
+     ]
+    ],
+    "nColores": 1,
+    "texto": "BORDADO"
+   },
+   "que": "bordado-sans 672px sobre prenda-estampada",
+   "foto": "banco/sin-bordado-sans-prenda-estampada.jpg",
+   "mascara": "banco/sin-bordado-sans-prenda-estampada.mask.png",
+   "sha256": "8ee79b662e767e769b0d62ffb3d0737d50a23c8a244c65e54ba31d1162391b0a"
+  },
+  {
+   "id": "sin-obra808-sans-prenda-bordada",
+   "split": "calibracion",
+   "categoria": "sintetico",
+   "tipo": "prenda-bordada",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     363,
+     388,
+     704,
+     440
+    ],
+    "cajaMin": [
+     363,
+     388,
+     704,
+     440
+    ],
+    "cajas": [
+     [
+      363,
+      388,
+      704,
+      440
+     ]
+    ],
+    "nColores": 1,
+    "texto": "OBRA 808"
+   },
+   "que": "obra808-sans 355px sobre prenda-bordada",
+   "foto": "banco/sin-obra808-sans-prenda-bordada.jpg",
+   "mascara": "banco/sin-obra808-sans-prenda-bordada.mask.png",
+   "sha256": "91c204b9298d8c38cef009c4421d5f8adbec375a4ec8226f72d4484bf2781730"
+  },
+  {
+   "id": "sin-obra808-sans-papel",
+   "split": "calibracion",
+   "categoria": "sintetico",
+   "tipo": "papel",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     267,
+     225,
+     638,
+     283
+    ],
+    "cajaMin": [
+     267,
+     225,
+     638,
+     283
+    ],
+    "cajas": [
+     [
+      267,
+      225,
+      638,
+      283
+     ]
+    ],
+    "nColores": 1,
+    "texto": "OBRA 808"
+   },
+   "que": "obra808-sans 383px sobre papel",
+   "foto": "banco/sin-obra808-sans-papel.jpg",
+   "mascara": "banco/sin-obra808-sans-papel.mask.png",
+   "sha256": "ba42618a36665a6d0b48bd2bff89682296995f8c66e407c2073562599683fbf2"
+  },
+  {
+   "id": "sin-texas-serif-letrero",
+   "split": "calibracion",
+   "categoria": "sintetico",
+   "tipo": "letrero",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     533,
+     323,
+     809,
+     386
+    ],
+    "cajaMin": [
+     533,
+     323,
+     809,
+     386
+    ],
+    "cajas": [
+     [
+      533,
+      323,
+      809,
+      386
+     ]
+    ],
+    "nColores": 1,
+    "texto": "TEXAS"
+   },
+   "que": "texas-serif 292px sobre letrero",
+   "foto": "banco/sin-texas-serif-letrero.jpg",
+   "mascara": "banco/sin-texas-serif-letrero.mask.png",
+   "sha256": "62994a39f6c56ae0751f5b1a3e2378472b59baf625eba7d12e82546ea6dcdb99"
+  },
+  {
+   "id": "sin-apego-serif-prenda-estampada",
+   "split": "calibracion",
+   "categoria": "sintetico",
+   "tipo": "prenda-estampada",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     322,
+     438,
+     916,
+     605
+    ],
+    "cajaMin": [
+     322,
+     438,
+     916,
+     605
+    ],
+    "cajas": [
+     [
+      322,
+      438,
+      916,
+      605
+     ]
+    ],
+    "nColores": 1,
+    "texto": "apego"
+   },
+   "que": "apego-serif 632px sobre prenda-estampada",
+   "foto": "banco/sin-apego-serif-prenda-estampada.jpg",
+   "mascara": "banco/sin-apego-serif-prenda-estampada.mask.png",
+   "sha256": "3f1bc7c0f873cce8350f55eda9426d0e650f427736833b79fd6423b895431a72"
+  },
+  {
+   "id": "sin-apego-serif-pantalla",
+   "split": "calibracion",
+   "categoria": "sintetico",
+   "tipo": "pantalla",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     282,
+     571,
+     687,
+     685
+    ],
+    "cajaMin": [
+     282,
+     571,
+     687,
+     685
+    ],
+    "cajas": [
+     [
+      282,
+      571,
+      687,
+      685
+     ]
+    ],
+    "nColores": 1,
+    "texto": "apego"
+   },
+   "que": "apego-serif 431px sobre pantalla",
+   "foto": "banco/sin-apego-serif-pantalla.jpg",
+   "mascara": "banco/sin-apego-serif-pantalla.mask.png",
+   "sha256": "31d1ec6c3c8acc4ca6d778959426155039e98ce07a268262b04333e46c4f2973"
+  },
+  {
+   "id": "sin-bordado-serif-papel",
+   "split": "calibracion",
+   "categoria": "sintetico",
+   "tipo": "papel",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     427,
+     401,
+     897,
+     470
+    ],
+    "cajaMin": [
+     427,
+     401,
+     897,
+     470
+    ],
+    "cajas": [
+     [
+      427,
+      401,
+      897,
+      470
+     ]
+    ],
+    "nColores": 1,
+    "texto": "BORDADO"
+   },
+   "que": "bordado-serif 486px sobre papel",
+   "foto": "banco/sin-bordado-serif-papel.jpg",
+   "mascara": "banco/sin-bordado-serif-papel.mask.png",
+   "sha256": "9e0daca49bbc6b26d5370fbc7b71b1c0ba73d98ee590422ba77775f095b79297"
+  },
+  {
+   "id": "sin-bordado-serif-prenda-bordada",
+   "split": "calibracion",
+   "categoria": "sintetico",
+   "tipo": "prenda-bordada",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     260,
+     632,
+     749,
+     704
+    ],
+    "cajaMin": [
+     260,
+     632,
+     749,
+     704
+    ],
+    "cajas": [
+     [
+      260,
+      632,
+      749,
+      704
+     ]
+    ],
+    "nColores": 1,
+    "texto": "BORDADO"
+   },
+   "que": "bordado-serif 505px sobre prenda-bordada",
+   "foto": "banco/sin-bordado-serif-prenda-bordada.jpg",
+   "mascara": "banco/sin-bordado-serif-prenda-bordada.mask.png",
+   "sha256": "810f76e741d8a29aee0bd6b3346e557d2173a771c4f0e85340f60d0b0e2f1a49"
+  },
+  {
+   "id": "sin-escudo-tarjeta",
+   "split": "calibracion",
+   "categoria": "sintetico",
+   "tipo": "tarjeta",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     322,
+     220,
+     816,
+     813
+    ],
+    "cajaMin": [
+     322,
+     220,
+     816,
+     813
+    ],
+    "cajas": [
+     [
+      322,
+      220,
+      816,
+      813
+     ]
+    ],
+    "nColores": 2,
+    "texto": null
+   },
+   "que": "escudo 574px sobre tarjeta",
+   "foto": "banco/sin-escudo-tarjeta.jpg",
+   "mascara": "banco/sin-escudo-tarjeta.mask.png",
+   "sha256": "593c0b0fa3924b47cc3530c09ce57ad5dc00ea44ea46711f645d498b607ba531"
+  },
+  {
+   "id": "sin-logo-prueba-pantalla",
+   "split": "calibracion",
+   "categoria": "sintetico",
+   "tipo": "pantalla",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     314,
+     180,
+     934,
+     746
+    ],
+    "cajaMin": [
+     314,
+     180,
+     934,
+     746
+    ],
+    "cajas": [
+     [
+      314,
+      180,
+      934,
+      746
+     ]
+    ],
+    "nColores": 3,
+    "texto": null
+   },
+   "que": "logo-prueba 620px sobre pantalla",
+   "foto": "banco/sin-logo-prueba-pantalla.jpg",
+   "mascara": "banco/sin-logo-prueba-pantalla.mask.png",
+   "sha256": "b050b59437e3003e28139c04caf318cf08bb3fe6b6dfc5381194074ea7adadfb"
+  },
+  {
+   "id": "sin-logo-prueba-prenda-estampada",
+   "split": "calibracion",
+   "categoria": "sintetico",
+   "tipo": "prenda-estampada",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     511,
+     188,
+     904,
+     547
+    ],
+    "cajaMin": [
+     511,
+     188,
+     904,
+     547
+    ],
+    "cajas": [
+     [
+      511,
+      188,
+      904,
+      547
+     ]
+    ],
+    "nColores": 3,
+    "texto": null
+   },
+   "que": "logo-prueba 393px sobre prenda-estampada",
+   "foto": "banco/sin-logo-prueba-prenda-estampada.jpg",
+   "mascara": "banco/sin-logo-prueba-prenda-estampada.mask.png",
+   "sha256": "4670fa71fe0a9e8d65c324b38da3728ad3d8810923f7f632089a3afbb431dfa6"
+  },
+  {
+   "id": "sin-propio-0-prenda-bordada",
+   "split": "calibracion",
+   "categoria": "sintetico",
+   "tipo": "prenda-bordada",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     287,
+     438,
+     919,
+     614
+    ],
+    "cajaMin": [
+     287,
+     438,
+     919,
+     614
+    ],
+    "cajas": [
+     [
+      287,
+      438,
+      919,
+      614
+     ]
+    ],
+    "nColores": 1,
+    "texto": "NOVARA"
+   },
+   "que": "propio-0 739px sobre prenda-bordada",
+   "foto": "banco/sin-propio-0-prenda-bordada.jpg",
+   "mascara": "banco/sin-propio-0-prenda-bordada.mask.png",
+   "sha256": "31d57016c03122395563edcf65fa55fdcadfc78ca094ec98ba5bf4788e9d7e12"
+  },
+  {
+   "id": "sin-propio-0-papel",
+   "split": "calibracion",
+   "categoria": "sintetico",
+   "tipo": "papel",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     287,
+     458,
+     919,
+     634
+    ],
+    "cajaMin": [
+     287,
+     458,
+     919,
+     634
+    ],
+    "cajas": [
+     [
+      287,
+      458,
+      919,
+      634
+     ]
+    ],
+    "nColores": 1,
+    "texto": "NOVARA"
+   },
+   "que": "propio-0 739px sobre papel",
+   "foto": "banco/sin-propio-0-papel.jpg",
+   "mascara": "banco/sin-propio-0-papel.mask.png",
+   "sha256": "d13f673b5b691ba3dcdbc8af0f6cbfaa9be0f2f7798736600b079f1c91e60a73"
+  },
+  {
+   "id": "sin-propio-1-letrero",
+   "split": "calibracion",
+   "categoria": "sintetico",
+   "tipo": "letrero",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     303,
+     220,
+     835,
+     398
+    ],
+    "cajaMin": [
+     303,
+     220,
+     835,
+     398
+    ],
+    "cajas": [
+     [
+      303,
+      220,
+      835,
+      398
+     ]
+    ],
+    "nColores": 2,
+    "texto": "TALLER 9"
+   },
+   "que": "propio-1 703px sobre letrero",
+   "foto": "banco/sin-propio-1-letrero.jpg",
+   "mascara": "banco/sin-propio-1-letrero.mask.png",
+   "sha256": "49c03f8e867a3118c458261bb2d5ca11a7bca0af15ae8b5a2272dffef3557076"
+  },
+  {
+   "id": "sin-propio-2-prenda-estampada",
+   "split": "calibracion",
+   "categoria": "sintetico",
+   "tipo": "prenda-estampada",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     328,
+     383,
+     748,
+     513
+    ],
+    "cajaMin": [
+     328,
+     383,
+     748,
+     513
+    ],
+    "cajas": [
+     [
+      328,
+      383,
+      748,
+      513
+     ]
+    ],
+    "nColores": 2,
+    "texto": "RIOSUR"
+   },
+   "que": "propio-2 510px sobre prenda-estampada",
+   "foto": "banco/sin-propio-2-prenda-estampada.jpg",
+   "mascara": "banco/sin-propio-2-prenda-estampada.mask.png",
+   "sha256": "3d5f4bcbfa1706e0c4dc1ec7b69c0614c8051fde6c42fabfb6cf7dc61c769896"
+  },
+  {
+   "id": "sin-propio-2-pantalla",
+   "split": "calibracion",
+   "categoria": "sintetico",
+   "tipo": "pantalla",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     412,
+     357,
+     717,
+     452
+    ],
+    "cajaMin": [
+     412,
+     357,
+     717,
+     452
+    ],
+    "cajas": [
+     [
+      412,
+      357,
+      717,
+      452
+     ]
+    ],
+    "nColores": 2,
+    "texto": "RIOSUR"
+   },
+   "que": "propio-2 372px sobre pantalla",
+   "foto": "banco/sin-propio-2-pantalla.jpg",
+   "mascara": "banco/sin-propio-2-pantalla.mask.png",
+   "sha256": "67d9bf1e4858c96b9c14080500d406af09f2dc2f33ad6979bb0575a9d13c1824"
+  },
+  {
+   "id": "sin-propio-3-papel",
+   "split": "calibracion",
+   "categoria": "sintetico",
+   "tipo": "papel",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     308,
+     334,
+     635,
+     473
+    ],
+    "cajaMin": [
+     308,
+     334,
+     635,
+     473
+    ],
+    "cajas": [
+     [
+      308,
+      334,
+      635,
+      473
+     ]
+    ],
+    "nColores": 3,
+    "texto": "KAPI"
+   },
+   "que": "propio-3 553px sobre papel",
+   "foto": "banco/sin-propio-3-papel.jpg",
+   "mascara": "banco/sin-propio-3-papel.mask.png",
+   "sha256": "4d247692fb75963033bd3f0e217cffe3e57dd54d519582f0126d5bcc73d1a935"
+  },
+  {
+   "id": "sin-propio-3-prenda-bordada",
+   "split": "calibracion",
+   "categoria": "sintetico",
+   "tipo": "prenda-bordada",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     414,
+     421,
+     736,
+     557
+    ],
+    "cajaMin": [
+     414,
+     421,
+     736,
+     557
+    ],
+    "cajas": [
+     [
+      414,
+      421,
+      736,
+      557
+     ]
+    ],
+    "nColores": 3,
+    "texto": "KAPI"
+   },
+   "que": "propio-3 545px sobre prenda-bordada",
+   "foto": "banco/sin-propio-3-prenda-bordada.jpg",
+   "mascara": "banco/sin-propio-3-prenda-bordada.mask.png",
+   "sha256": "3dac8a3d6b918f220013f4599725f9d7df85a9dce794840ddd33c00c3a174cf7"
+  },
+  {
+   "id": "sin-propio-4-tarjeta",
+   "split": "calibracion",
+   "categoria": "sintetico",
+   "tipo": "tarjeta",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     374,
+     208,
+     716,
+     330
+    ],
+    "cajaMin": [
+     374,
+     208,
+     716,
+     330
+    ],
+    "cajas": [
+     [
+      374,
+      208,
+      716,
+      330
+     ]
+    ],
+    "nColores": 1,
+    "texto": "ORBE"
+   },
+   "que": "propio-4 515px sobre tarjeta",
+   "foto": "banco/sin-propio-4-tarjeta.jpg",
+   "mascara": "banco/sin-propio-4-tarjeta.mask.png",
+   "sha256": "8cf6f364de3b9985425caa18a77378e747f5d98a3c453ed5f605c13c1e89f3a6"
+  },
+  {
+   "id": "sin-propio-5-pantalla",
+   "split": "calibracion",
+   "categoria": "sintetico",
+   "tipo": "pantalla",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     517,
+     310,
+     720,
+     380
+    ],
+    "cajaMin": [
+     517,
+     310,
+     720,
+     380
+    ],
+    "cajas": [
+     [
+      517,
+      310,
+      720,
+      380
+     ]
+    ],
+    "nColores": 2,
+    "texto": "MALVA"
+   },
+   "que": "propio-5 278px sobre pantalla",
+   "foto": "banco/sin-propio-5-pantalla.jpg",
+   "mascara": "banco/sin-propio-5-pantalla.mask.png",
+   "sha256": "a22e795b2b1cec184adf39bb5912cbd340863ab108af6961a72d40d68f85c835"
+  },
+  {
+   "id": "sin-propio-5-prenda-estampada",
+   "split": "calibracion",
+   "categoria": "sintetico",
+   "tipo": "prenda-estampada",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     310,
+     227,
+     824,
+     405
+    ],
+    "cajaMin": [
+     310,
+     227,
+     824,
+     405
+    ],
+    "cajas": [
+     [
+      310,
+      227,
+      824,
+      405
+     ]
+    ],
+    "nColores": 2,
+    "texto": "MALVA"
+   },
+   "que": "propio-5 705px sobre prenda-estampada",
+   "foto": "banco/sin-propio-5-prenda-estampada.jpg",
+   "mascara": "banco/sin-propio-5-prenda-estampada.mask.png",
+   "sha256": "8ece6e32580c80b5e13096e0a8c099b2ddf843abe268b5a1757fd9bc2e2f4eb8"
+  },
+  {
+   "id": "sin-propio-6-prenda-bordada",
+   "split": "calibracion",
+   "categoria": "sintetico",
+   "tipo": "prenda-bordada",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     302,
+     442,
+     780,
+     619
+    ],
+    "cajaMin": [
+     302,
+     442,
+     780,
+     619
+    ],
+    "cajas": [
+     [
+      302,
+      442,
+      780,
+      619
+     ]
+    ],
+    "nColores": 3,
+    "texto": "DUNA"
+   },
+   "que": "propio-6 695px sobre prenda-bordada",
+   "foto": "banco/sin-propio-6-prenda-bordada.jpg",
+   "mascara": "banco/sin-propio-6-prenda-bordada.mask.png",
+   "sha256": "0129c3c48c3b051f967a13a94131fc0e1ce8f5344fad38eb8a5b3984766d5693"
+  },
+  {
+   "id": "sin-propio-6-papel",
+   "split": "calibracion",
+   "categoria": "sintetico",
+   "tipo": "papel",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     290,
+     513,
+     486,
+     584
+    ],
+    "cajaMin": [
+     290,
+     513,
+     486,
+     584
+    ],
+    "cajas": [
+     [
+      290,
+      513,
+      486,
+      584
+     ]
+    ],
+    "nColores": 3,
+    "texto": "DUNA"
+   },
+   "que": "propio-6 285px sobre papel",
+   "foto": "banco/sin-propio-6-papel.jpg",
+   "mascara": "banco/sin-propio-6-papel.mask.png",
+   "sha256": "c4d14827b58faa47319fbf951ca0cf45279747a7a7444f8fe187d0bf1819f298"
+  },
+  {
+   "id": "sin-propio-7-letrero",
+   "split": "calibracion",
+   "categoria": "sintetico",
+   "tipo": "letrero",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     378,
+     304,
+     727,
+     456
+    ],
+    "cajaMin": [
+     378,
+     304,
+     727,
+     456
+    ],
+    "cajas": [
+     [
+      378,
+      304,
+      727,
+      456
+     ]
+    ],
+    "nColores": 2,
+    "texto": "TIZA"
+   },
+   "que": "propio-7 606px sobre letrero",
+   "foto": "banco/sin-propio-7-letrero.jpg",
+   "mascara": "banco/sin-propio-7-letrero.mask.png",
+   "sha256": "492c4f133fb14a58eda1a06072dccc3f083f7e6e431c2bb2b6f6230bd88d28bc"
+  },
+  {
+   "id": "baja-48-pan-anillo",
+   "split": "calibracion",
+   "categoria": "baja-resolucion",
+   "tipo": "prenda-estampada",
+   "foto": "banco/baja-48-pan-anillo.jpg",
+   "mascara": "banco/baja-48-pan-anillo.mask.png",
+   "verdad": {
+    "png": "banco/baja-48-pan-anillo.verdad.png",
+    "x": 267,
+    "y": 234,
+    "escala": 8
+   },
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     268,
+     236,
+     312,
+     282
+    ],
+    "cajaMin": [
+     268,
+     236,
+     312,
+     282
+    ],
+    "cajas": [
+     [
+      268,
+      236,
+      312,
+      282
+     ]
+    ],
+    "nColores": 4,
+    "texto": null
+   },
+   "que": "baja resolución 48 px: letras rojas BRGO con contorno blanco sobre pan amarillo, dentro de un anillo abierto azul; σ1.0 q28→q27 perspectiva",
+   "sha256": "1da5e27a2cb67e71cbad638ede4559c1383da5393f04698cdc48a4c255763595"
+  },
+  {
+   "id": "baja-48-arbo-franja",
+   "split": "calibracion",
+   "categoria": "baja-resolucion",
+   "tipo": "papel",
+   "foto": "banco/baja-48-arbo-franja.jpg",
+   "mascara": "banco/baja-48-arbo-franja.mask.png",
+   "verdad": {
+    "png": "banco/baja-48-arbo-franja.verdad.png",
+    "x": 375,
+    "y": 146,
+    "escala": 8
+   },
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     375,
+     149,
+     423,
+     164
+    ],
+    "cajaMin": [
+     375,
+     149,
+     423,
+     164
+    ],
+    "cajas": [
+     [
+      375,
+      149,
+      423,
+      164
+     ]
+    ],
+    "nColores": 3,
+    "texto": null
+   },
+   "que": "baja resolución 48 px: ARBO rojo con contorno blanco sobre franja gris oscura; σ1.0 q24→q35",
+   "sha256": "846419a13ca068a939d8c90769c9b1399c39ee94f4987dced77891f4d73df88c"
+  },
+  {
+   "id": "baja-64-arbo-franja",
+   "split": "calibracion",
+   "categoria": "baja-resolucion",
+   "tipo": "pantalla",
+   "foto": "banco/baja-64-arbo-franja.jpg",
+   "mascara": "banco/baja-64-arbo-franja.mask.png",
+   "verdad": {
+    "png": "banco/baja-64-arbo-franja.verdad.png",
+    "x": 208,
+    "y": 301,
+    "escala": 8
+   },
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     209,
+     306,
+     275,
+     327
+    ],
+    "cajaMin": [
+     209,
+     306,
+     275,
+     327
+    ],
+    "cajas": [
+     [
+      209,
+      306,
+      275,
+      327
+     ]
+    ],
+    "nColores": 3,
+    "texto": null
+   },
+   "que": "baja resolución 64 px: ARBO rojo con contorno blanco sobre franja gris oscura; σ1.0 q32→q26 perspectiva moiré",
+   "sha256": "ec2eace5cd9ec98fb5317f36997f43f8db2b5feb5de90cb4e8c7023de963bde2"
+  },
+  {
+   "id": "baja-96-arbo-franja",
+   "split": "calibracion",
+   "categoria": "baja-resolucion",
+   "tipo": "papel",
+   "foto": "banco/baja-96-arbo-franja.jpg",
+   "mascara": "banco/baja-96-arbo-franja.mask.png",
+   "verdad": {
+    "png": "banco/baja-96-arbo-franja.verdad.png",
+    "x": 339,
+    "y": 160,
+    "escala": 8
+   },
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     339,
+     166,
+     435,
+     196
+    ],
+    "cajaMin": [
+     339,
+     166,
+     435,
+     196
+    ],
+    "cajas": [
+     [
+      339,
+      166,
+      435,
+      196
+     ]
+    ],
+    "nColores": 3,
+    "texto": null
+   },
+   "que": "baja resolución 96 px: ARBO rojo con contorno blanco sobre franja gris oscura; σ1.1 q32→q31",
+   "sha256": "7a06a8ba8b1357b3fdd88ff69d89ef0a33c488233f6d8a4f1e13f838482cd1b3"
+  },
+  {
+   "id": "baja-128-arbo-franja",
+   "split": "calibracion",
+   "categoria": "baja-resolucion",
+   "tipo": "prenda-estampada",
+   "foto": "banco/baja-128-arbo-franja.jpg",
+   "mascara": "banco/baja-128-arbo-franja.mask.png",
+   "verdad": {
+    "png": "banco/baja-128-arbo-franja.verdad.png",
+    "x": 273,
+    "y": 276,
+    "escala": 8
+   },
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     277,
+     285,
+     404,
+     327
+    ],
+    "cajaMin": [
+     277,
+     285,
+     404,
+     327
+    ],
+    "cajas": [
+     [
+      277,
+      285,
+      404,
+      327
+     ]
+    ],
+    "nColores": 3,
+    "texto": null
+   },
+   "que": "baja resolución 128 px: ARBO rojo con contorno blanco sobre franja gris oscura; σ1.0 q20→q29 perspectiva",
+   "sha256": "c8788170f7968a87c11d0f3dbe0f81d86e095504fb6f5eb471c7149f75e4a47f"
+  },
+  {
+   "id": "baja-160-arbo-franja",
+   "split": "calibracion",
+   "categoria": "baja-resolucion",
+   "tipo": "pantalla",
+   "foto": "banco/baja-160-arbo-franja.jpg",
+   "mascara": "banco/baja-160-arbo-franja.mask.png",
+   "verdad": {
+    "png": "banco/baja-160-arbo-franja.verdad.png",
+    "x": 253,
+    "y": 206,
+    "escala": 8
+   },
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     253,
+     216,
+     413,
+     266
+    ],
+    "cajaMin": [
+     253,
+     216,
+     413,
+     266
+    ],
+    "cajas": [
+     [
+      253,
+      216,
+      413,
+      266
+     ]
+    ],
+    "nColores": 3,
+    "texto": null
+   },
+   "que": "baja resolución 160 px: ARBO rojo con contorno blanco sobre franja gris oscura; σ1.1 q32→q20 moiré",
+   "sha256": "ed78c949b253e5dd70e1d97d9af88b1933d17571a3dfe8686f9a34569b3932a9"
+  },
+  {
+   "id": "tela-oscura-00",
+   "split": "calibracion",
+   "categoria": "bordado-tela-oscura",
+   "tipo": "prenda-bordada",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     409,
+     412,
+     623,
+     602
+    ],
+    "cajaMin": [
+     409,
+     412,
+     623,
+     602
+    ],
+    "cajas": [
+     [
+      409,
+      412,
+      623,
+      602
+     ]
+    ],
+    "nColores": null,
+    "texto": null
+   },
+   "que": "bordado en tela oscura (lum 64), símbolo + «NOVARA»/«TALLER · OBRA» girado 45°, brillo 0.83 contraste 0.97, JPEG q44",
+   "foto": "banco/tela-oscura-00.jpg",
+   "mascara": "banco/tela-oscura-00.mask.png",
+   "sha256": "a5d8ee8f3f82902c19d302c3d3deb12ae62936e03a51b44e5d877789e4d85593"
+  },
+  {
+   "id": "tela-oscura-02",
+   "split": "calibracion",
+   "categoria": "bordado-tela-oscura",
+   "tipo": "prenda-bordada",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     453,
+     300,
+     632,
+     541
+    ],
+    "cajaMin": [
+     453,
+     300,
+     632,
+     541
+    ],
+    "cajas": [
+     [
+      453,
+      300,
+      632,
+      541
+     ]
+    ],
+    "nColores": null,
+    "texto": null
+   },
+   "que": "bordado en tela oscura (lum 65), símbolo + «KAPI»/«CONSULTORÍA» girado 48°, brillo 0.86 contraste 1.14, JPEG q61",
+   "foto": "banco/tela-oscura-02.jpg",
+   "mascara": "banco/tela-oscura-02.mask.png",
+   "sha256": "70e2a5902dd6a57ec6132f9237ae7fe6eae63077092718bd2b74330e4f22129f"
+  },
+  {
+   "id": "tela-oscura-04",
+   "split": "calibracion",
+   "categoria": "bordado-tela-oscura",
+   "tipo": "prenda-bordada",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     541,
+     327,
+     646,
+     608
+    ],
+    "cajaMin": [
+     541,
+     327,
+     646,
+     608
+    ],
+    "cajas": [
+     [
+      541,
+      327,
+      646,
+      608
+     ]
+    ],
+    "nColores": null,
+    "texto": null
+   },
+   "que": "bordado en tela oscura (lum 73), símbolo + «RIOSUR»/«SERVICIOS» girado 80°, brillo 1.20 contraste 1.11, JPEG q44",
+   "foto": "banco/tela-oscura-04.jpg",
+   "mascara": "banco/tela-oscura-04.mask.png",
+   "sha256": "fe1a46b542476969820842150f8f1aa06eb3e23b448ed8a62c7dbfdd01725905"
+  },
+  {
+   "id": "tela-oscura-06",
+   "split": "calibracion",
+   "categoria": "bordado-tela-oscura",
+   "tipo": "prenda-bordada",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     506,
+     334,
+     612,
+     658
+    ],
+    "cajaMin": [
+     506,
+     334,
+     612,
+     658
+    ],
+    "cajas": [
+     [
+      506,
+      334,
+      612,
+      658
+     ]
+    ],
+    "nColores": null,
+    "texto": null
+   },
+   "que": "bordado en tela oscura (lum 64), símbolo + «ORBE»/«INGENIERÍA · OBRA» girado 79°, brillo 0.80 contraste 1.14, JPEG q65",
+   "foto": "banco/tela-oscura-06.jpg",
+   "mascara": "banco/tela-oscura-06.mask.png",
+   "sha256": "06dfbf585d6abf81e6d71c72ae4ba7106661d4d7911ddef07a05460cbadb0658"
+  },
+  {
+   "id": "tela-oscura-08",
+   "split": "calibracion",
+   "categoria": "bordado-tela-oscura",
+   "tipo": "prenda-bordada",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     533,
+     293,
+     638,
+     600
+    ],
+    "cajaMin": [
+     533,
+     293,
+     638,
+     600
+    ],
+    "cajas": [
+     [
+      533,
+      293,
+      638,
+      600
+     ]
+    ],
+    "nColores": null,
+    "texto": null
+   },
+   "que": "bordado en tela oscura (lum 83), símbolo + «KAPI»/«CONSULTORÍA» girado 83°, brillo 0.83 contraste 1.24, JPEG q41",
+   "foto": "banco/tela-oscura-08.jpg",
+   "mascara": "banco/tela-oscura-08.mask.png",
+   "sha256": "c6fb4b7670f4a303ffaeba71e59a268f2d4eda3208b2b085722b01791d1d6d1d"
+  },
+  {
+   "id": "tela-oscura-10",
+   "split": "calibracion",
+   "categoria": "bordado-tela-oscura",
+   "tipo": "prenda-bordada",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     462,
+     259,
+     703,
+     603
+    ],
+    "cajaMin": [
+     462,
+     259,
+     703,
+     603
+    ],
+    "cajas": [
+     [
+      462,
+      259,
+      703,
+      603
+     ]
+    ],
+    "nColores": null,
+    "texto": null
+   },
+   "que": "bordado en tela oscura (lum 80), símbolo + «NOVARA»/«TALLER · OBRA» girado 59°, brillo 1.06 contraste 0.87, JPEG q64",
+   "foto": "banco/tela-oscura-10.jpg",
+   "mascara": "banco/tela-oscura-10.mask.png",
+   "sha256": "65701b088af2951174fa8e107bec2606af14062348896acd6d0ea33cab7cc61e"
+  },
+  {
+   "id": "tela-oscura-12",
+   "split": "calibracion",
+   "categoria": "bordado-tela-oscura",
+   "tipo": "prenda-bordada",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     410,
+     402,
+     686,
+     604
+    ],
+    "cajaMin": [
+     410,
+     402,
+     686,
+     604
+    ],
+    "cajas": [
+     [
+      410,
+      402,
+      686,
+      604
+     ]
+    ],
+    "nColores": null,
+    "texto": null
+   },
+   "que": "bordado en tela oscura (lum 82), símbolo + «ORBE»/«INGENIERÍA · OBRA» girado 27°, brillo 1.19 contraste 1.23, JPEG q79",
+   "foto": "banco/tela-oscura-12.jpg",
+   "mascara": "banco/tela-oscura-12.mask.png",
+   "sha256": "1f74f746902ae3d1c7966443feb2fcd08d1aeaf9d632d07d352bb74b66f7a154"
+  }
+ ]
+}

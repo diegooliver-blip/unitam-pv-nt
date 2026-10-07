@@ -403,14 +403,51 @@ function clasico(
   };
 }
 
+/* ── I12 · ENTRADA YA RECORTADA POR LA PERSONA («Marca tu logotipo») ─────
+ * Con la bandera `entradaRecortada` el recuadro que marcó la persona ES la
+ * caja: no corre el detector (lo salta quien llama), ni el refinado de la caja
+ * ganadora, ni `elEntero`, ni `compuertaHayLogo`. El pre-análisis corre con la
+ * imagen entera como pista; si elige una caja y la foto alcanza, se respeta
+ * (trae luz y perspectiva). Si sólo duda de la CAJA («logo-no-encontrado» o
+ * confianza baja sin ningún problema alto de la foto), no se manda a «volver
+ * a tomar»: toda la imagen es el logotipo. Borrosa, oscura, quemada, reflejo
+ * y logo muy chico siguen mandando. Sin la bandera nada de esto corre. */
+export type OpcionesDeLocalizacion = OpcionesDePreAnalisis & { entradaRecortada?: boolean };
+
+function recortadaPorLaPersona(foto: ImagenRgba, motivo: MotivoSinRed, opciones: OpcionesDePreAnalisis): Localizacion {
+  const toda = { x: 0, y: 0, ancho: foto.width, alto: foto.height };
+  const p = preAnalizar(foto, { ...opciones, pista: toda });
+  if (p.intacto && p.veredicto !== "volver-a-tomar") return clasico(foto, motivo, [], opciones, conLaCajaDelArte(p));
+  if (p.veredicto !== "volver-a-tomar") return clasico(foto, motivo, [], opciones, p);
+  const deLaCaja = (id: string) => id === "logo-no-encontrado";
+  if (p.problemas.some((x) => x.severidad === "alto" && !deLaCaja(x.id))) return clasico(foto, motivo, [], opciones, p);
+  const problemas = p.problemas.filter((x) => !deLaCaja(x.id));
+  return clasico(foto, motivo, [], opciones, {
+    ...p,
+    diagnostico: { ...p.diagnostico, logo: { caja: toda, ladoMayorPx: Math.max(foto.width, foto.height), parteDeLaFoto: 1 } },
+    veredicto: "con-reservas",
+    confianza: Math.max(p.confianza, 0.5),
+    hecho: [],
+    problemas,
+    aplicado: false,
+    imagen: foto,
+    cajaEnSalida: null,
+    resumen: "La persona marcó el logotipo: se toma todo el recuadro.",
+  });
+}
+
 /** LA ETAPA. `detecciones` = lo que devolvió la red, ya depurado y ordenado;
  *  `null` si no hubo red, con `motivo` diciendo por qué. */
 export function localizarYPreAnalizar(
   foto: ImagenRgba,
   detecciones: Deteccion[] | null,
   motivo: MotivoSinRed | null,
-  opciones: OpcionesDePreAnalisis = {},
+  opciones: OpcionesDeLocalizacion = {},
 ): Localizacion {
+  if (opciones.entradaRecortada) {
+    const { entradaRecortada: _, ...resto } = opciones;
+    return recortadaPorLaPersona(foto, motivo ?? "sin-red", resto);
+  }
   const loc = enLaTrama(foto, localizar(foto, detecciones, motivo, opciones), detecciones ?? []);
   /* El arte intacto no se refina (no es una foto: v7 ya no lo recortaba a la
    * tinta) y DECLARA su caja (v10): la envolvente del alfa, o el lienzo entero
