@@ -682,3 +682,28 @@ activa en `bordado-tela-oscura`: el pre-análisis ya deja el marco con ruido 0�
 encendido: ε 400 IoU 0.733 → 0.688 (4 mejoran, 4 empeoran; huecos Σ|Δ| 31 → 42); ε 1600 → 0.624, huecos 61;
 digital-a-sangre 0.73 → 0.53. Lectura: la falla F en tela oscura no es ruido; el suavizado junta tinta oscura con tela
 oscura. No entra (rama `worktree-agent-a8626e62dc6bb7238`, 2c3a772). Siguiente: separar por croma/color contra la tela.
+
+## 2026-10-06 · Base `base-i1` completa (330, main 0aec0fb)
+
+precisión de «listo» **58.7 %** · útil para bordar 20.7 % · hayLogo 76.1 % · caja 65.7 % · nColores 39.4 % · colores
+exacto 37.9 % / a un hilo 53.8 % · p95 18.9 s · por split, precisión de listo: calibración 65.5 %, validación 85.7 %,
+validacion-variantes 49.5 %. Es la base de todo candidato de aquí en adelante.
+
+## 2026-10-06 · I2 · Caja en duda (v19 de la rama) — RECHAZADA
+
+`conLaCajaEnDuda` (caja tocando la orilla < 0.01, o ninguna caja segura de la red la toca) → «volver a tomar»;
+confianza = mínimo(foto, caja). Juez vs base-i1: precisión de listo 58.7 → 59.7 % (+1.0), pero 19 motivos: nColores
+−5.3 pp, a un hilo −7.6 pp (lo que pasa a «volver a tomar» no entrega arte y cuenta como color fallado), pantalla
+precisión de listo −3.8 pp, val-07 nColores deja de pasar. p95 18.9 → 11.3 s (menos casos llegan a quitar el fondo).
+Lectura: sólo 2 de 41 «listo» malos de calibración tienen una caja que estas señales vean. Mientras «volver a tomar»
+descarte el arte (I8, pendiente de visto bueno de Diego), convertir «listo» en aviso cuesta más de lo que gana. Rama
+`worktree-agent-a4a6addedc1b4bd26` (80f5c32), no entra.
+
+## 2026-10-06 · I4b · Separar por la tela (Mahalanobis en OKLab) — en espera, apagado
+
+Diagnóstico de `bordado-tela-oscura` (14): IoU media 0.733 / mediana 0.815. Dos modos: **caja corta** (02, 03, 06,
+10: pierde un renglón o parte del logo, IoU 0.40–0.52; es localización) y caja buena con anillo de 1–2 px de tela y
+ojos de letra chica sin abrir (0.81–0.94). `separar-por-tela.ts` (tela oscura L < 0.5, Otsu con tope 5, sólo quita
+halo ≤ 2 capas y huecos de tela < 2 %): media 0.733 → 0.742, mediana 0.815 → 0.849, 5 mejoran / 0 empeoran, controles
+idénticos, sin costo de tiempo. Rama `worktree-agent-a1a706934143d16e8` (562e0a3), conmutador apagado; se enciende sólo
+con banco completo y las 7 fotos.
