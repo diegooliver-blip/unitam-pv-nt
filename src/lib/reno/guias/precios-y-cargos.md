@@ -13,8 +13,8 @@ La lista oficial da topes de tramo, no un precio por talla. Ver `tallas.md`.
 
 ## IVA
 
-No es 16 % fijo. Hay dos tasas reales: 16 % nacional y 8 % en región fronteriza.
-Depende de la sucursal de la tablet.
+16 % fijo para todas las sucursales desde el 2026-10-06 (orden de Diego). El ERP
+tiene dos tasas (16 % y 8 % en región fronteriza), pero ya no deciden el cobro.
 
 ## Cargos derivados
 
