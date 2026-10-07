@@ -762,3 +762,12 @@ recupera la tinta cortada: 7 de 8 recuadros ampliados, IoU 0.777 → 0.943 (mues
 entrada) incompleta, 12 de 52. Decisión: la pantalla procesa la FOTO COMPLETA (salida idéntica a hoy) y guarda el
 recuadro; sólo la ampliación por tinta cortada pasa a I14, que además mide la guía en los casos donde la caja del
 detector es la equivocada (IoU < 0.5 en base-i1). Rama `worktree-agent-a3fdef138e85b3782` (db307b6).
+
+## 2026-10-07 · I14 · Recuadro de la persona — I14a sin medir · I14b en espera
+
+I14b (regla estricta `guiaEstricta`: la caja de hoy si su IoU con el recuadro es ≥ 0.5; si no, el recuadro como caja
+guía sobre la foto completa, nunca como entrada). Familia de 52: deja la caja del detector en 50/52; precisión de listo
+61.9 → 63.4, útil 26.9 = 26.9, IoU de máscara 0.831 → 0.846. En los 71 casos donde base-i1 tiene IoU < 0.5
+(`generar-i14b.ts`, semilla 14, margen 10–20 % ± 5 %) se midieron 24: caja ≥ 0.5 0 → 20.8 %, precisión de listo 0 →
+13.3 %, útil 0 = 0. Faltan 47. I14a (`recuadroCortaLaTinta`, pura, 5/5 en reglas): sin medir sobre la familia; la
+pantalla ya avisa con `avisoDelRecuadro` (rama logo-hd-ia 0e890e2). Rama `worktree-agent-a3fdef138e85b3782` (5781e69).
