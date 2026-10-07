@@ -53,6 +53,7 @@ import {
 } from "@/lib/vector/detector-logotipo";
 import { rescatarPorElAnillo } from "@/lib/vector/rescate-por-anillo";
 import { refinarLaCajaGanadora } from "@/lib/vector/rescate-forma-cerrada";
+import { cajaCrecida } from "@/lib/vector/crecer-la-caja";
 
 /** Aire alrededor de la caja de la red para el segundo intento, en fracción de
  *  su lado mayor. Con menos, la ventana corta la tinta fina que la red no
@@ -445,7 +446,27 @@ export function localizarYPreAnalizar(
    * sólo afina la orilla, no decide si hay logotipo. */
   if (final !== guardado && juzgado.problemas.some((x) => x.id === "logo-no-encontrado"))
     return { ...loc, preAnalisis: compuertaHayLogo(foto, guardado, score) };
-  return { ...loc, preAnalisis: juzgado };
+  return { ...loc, preAnalisis: conLosRenglonesVecinos(foto, juzgado, score, opciones) };
+}
+
+/** La caja corta crece hacia los renglones vecinos (`crecer-la-caja.ts`). El
+ *  recorte lo rehace el pre-análisis con la caja crecida como pista; se toma
+ *  sólo si conserva la caja de antes y cubre la crecida. */
+function conLosRenglonesVecinos(
+  foto: ImagenRgba,
+  p: PreAnalisis,
+  score: number,
+  opciones: OpcionesDePreAnalisis,
+): PreAnalisis {
+  const c = p.diagnostico.logo.caja;
+  if (!c || p.intacto || !encontro(p) || !p.aplicado) return p;
+  const crecida = cajaCrecida(foto, c);
+  if (!crecida) return p;
+  const otro = preAnalizar(foto, { ...opciones, pista: crecida });
+  const co = otro.diagnostico.logo.caja;
+  if (!encontro(otro) || !co || contencion(c, co) < 0.9 || contencion(crecida, co) < 0.85) return p;
+  const juzgado = compuertaHayLogo(foto, otro, score);
+  return juzgado.problemas.some((x) => x.id === "logo-no-encontrado") ? p : juzgado;
 }
 
 /* ── v12: la orilla al medio salto (logotipos chicos) ─────────────────────
