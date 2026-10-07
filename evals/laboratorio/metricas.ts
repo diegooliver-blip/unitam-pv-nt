@@ -33,6 +33,47 @@
 
 import { type Caja4, type CasoDelBanco, iouCaja } from "./comun";
 import * as M from "./metas";
+import { deltaE2000 } from "@/lib/hilos-mapa";
+
+/* ── I1 · colores contra la verdad, precisión de «listo» y «útil para bordar» ──
+ *
+ * colores exacto: nº de capas == referencia y, si el caso trae su paleta
+ *   verdadera (`paletaVerdad`, sólo sintéticos con PNG verdadero), cada color
+ *   verdadero tiene una capa a ΔE00 ≤ DELTA_E_A_UN_HILO.
+ * colores a un hilo: lo mismo con |capas − referencia| ≤ HILOS_DE_HOLGURA.
+ *   Ambos exigen que la caja haya tocado el logotipo (IOU_DE_DETECCION).
+ * bien de verdad (por caso con logo): caja ≥ IOU_CAJA_ACIERTO, máscara ≥
+ *   IOU_MASCARA_ACIERTO cuando se mide, colores a un hilo cuando se conocen.
+ *   Un caso SIN logo nunca está bien si sale «listo».
+ * precisión de «listo»: bien de verdad / casos que salen «listo» (lo que el
+ *   mostrador ofrece). Se reporta con cuántos se ofrecen (cobertura).
+ * útil para bordar (casos con logo): sale «listo» Y está bien de verdad Y el
+ *   vector es razonable: no es un rectángulo, nodos ≤ MAX_NODOS, y silueta y
+ *   orilla contra la verdad pasan cuando el caso la trae. */
+const hexARgb = (h: string) => ({ r: parseInt(h.slice(1, 3), 16), g: parseInt(h.slice(3, 5), 16), b: parseInt(h.slice(5, 7), 16) });
+export function paletaCubreLaVerdad(r: Resultado): boolean | null {
+  if (!r.paletaVerdad?.length) return null;
+  if (!r.paleta?.length) return false;
+  return r.paletaVerdad.every((v) => r.paleta!.some((p) => deltaE2000(hexARgb(v), hexARgb(p)) <= M.DELTA_E_A_UN_HILO));
+}
+export function coloresDelCaso(r: Resultado, c: CasoDelBanco, holgura: number): boolean | null {
+  if (c.ref.nColores === null) return null;
+  const iou = iouDelCaso(r, c);
+  if (r.fallo || r.nColores === null || (iou !== null && iou < M.IOU_DE_DETECCION)) return false;
+  if (Math.abs(r.nColores - c.ref.nColores) > holgura) return false;
+  return paletaCubreLaVerdad(r) !== false;
+}
+export function bienDeVerdad(r: Resultado, c: CasoDelBanco): boolean {
+  if (!c.ref.hayLogo || r.fallo) return false;
+  const k = chequeos(r, c);
+  return k.caja !== false && k.mascara !== false && coloresDelCaso(r, c, M.HILOS_DE_HOLGURA) !== false;
+}
+export function utilParaBordar(r: Resultado, c: CasoDelBanco): boolean | null {
+  if (!c.ref.hayLogo) return null;
+  if (r.estado !== "listo" || !bienDeVerdad(r, c)) return false;
+  const v = chequeosVector(r, c);
+  return v.nodos === true && !v.rectangulo && v.silueta !== false && v.orilla !== false;
+}
 
 export type Resultado = {
   id: string;
@@ -59,6 +100,17 @@ export type Resultado = {
   fallo: string | null;
   /** El vector entregado (null = no hubo SVG). Ausente en corridas viejas. */
   vector?: VectorDelCaso | null;
+  /* ── I1 (ausentes en corridas viejas) ── */
+  /** ms por etapa: `detector` y `localizar` medidos por el corredor; el resto, `etapas[].ms` del pipeline. */
+  etapasMs?: Record<string, number>;
+  /** Motivos de «volver a tomar» que dio el pipeline (vacío si no lo pidió). */
+  motivosVolverATomar?: string[];
+  volverATomar?: string[];
+  /** ids de los problemas del pre-análisis. */
+  problemas?: string[];
+  /** hex de las capas entregadas y de la verdad (sólo casos con `verdad`). */
+  paleta?: string[] | null;
+  paletaVerdad?: string[] | null;
 };
 
 type Geo = {
@@ -243,7 +295,7 @@ const tasa = (xs: (boolean | null)[]) => {
   return { tasa: v.length ? v.filter(Boolean).length / v.length : NaN, n: v.length };
 };
 export type Tasa = ReturnType<typeof tasa>;
-export type Grupo = { n: number; hayLogo: Tasa; caja: Tasa; mascara: Tasa; nColores: Tasa };
+export type Grupo = { n: number; hayLogo: Tasa; caja: Tasa; mascara: Tasa; nColores: Tasa; precisionListo: Tasa; utilParaBordar: Tasa; coloresAUnHilo: Tasa };
 
 function grupo(par: { r: Resultado; c: CasoDelBanco; k: Chequeos }[]): Grupo {
   return {
@@ -252,7 +304,23 @@ function grupo(par: { r: Resultado; c: CasoDelBanco; k: Chequeos }[]): Grupo {
     caja: tasa(par.map((p) => p.k.caja)),
     mascara: tasa(par.map((p) => p.k.mascara)),
     nColores: tasa(par.map((p) => p.k.nColores)),
+    precisionListo: tasa(par.filter((p) => p.r.estado === "listo").map((p) => bienDeVerdad(p.r, p.c))),
+    utilParaBordar: tasa(par.map((p) => utilParaBordar(p.r, p.c))),
+    coloresAUnHilo: tasa(par.map((p) => coloresDelCaso(p.r, p.c, M.HILOS_DE_HOLGURA))),
   };
+}
+
+/** Tiempos por etapa (I1): mediana y p95 de cada etapa sobre las filas que la traen. */
+function tiemposPorEtapa(filas: Resultado[]) {
+  const por: Record<string, number[]> = {};
+  for (const r of filas) for (const [k, v] of Object.entries(r.etapasMs ?? {})) (por[k] ??= []).push(v);
+  return Object.fromEntries(
+    Object.entries(por).map(([k, xs]) => {
+      xs.sort((a, b) => a - b);
+      const q = (p: number) => xs[Math.min(xs.length - 1, Math.floor(xs.length * p))]!;
+      return [k, { n: xs.length, mediana: q(0.5), p95: q(0.95), max: xs[xs.length - 1]!, total: xs.reduce((a, b) => a + b, 0) }];
+    }),
+  );
 }
 
 export function calcular(filas: Resultado[], casos: CasoDelBanco[]) {
@@ -336,6 +404,25 @@ export function calcular(filas: Resultado[], casos: CasoDelBanco[]) {
       sinVector: conCol.filter((p) => p.r.fallo || p.r.nColores === null).length,
     },
     determinismo: tasa(par.map((p) => !p.r.fallo && p.r.determinista)),
+    /* ── I1 ── */
+    precisionListo: global.precisionListo,
+    /** cuántos se ofrecen («listo») de los casos con logo y en sin-logo */
+    ofrecidos: { conLogo: conLogo.filter((p) => p.r.estado === "listo").length, deConLogo: conLogo.length, sinLogo: sinLogo.filter((p) => p.r.estado === "listo").length },
+    utilParaBordar: global.utilParaBordar,
+    coloresExacto: tasa(par.map((p) => coloresDelCaso(p.r, p.c, 0))),
+    coloresAUnHilo: global.coloresAUnHilo,
+    /** de los casos que traen paleta verdadera: ¿cada color verdadero tiene una capa a ΔE00 ≤ DELTA_E_A_UN_HILO? */
+    paletaCubre: tasa(par.filter((p) => p.c.ref.hayLogo).map((p) => paletaCubreLaVerdad(p.r))),
+    /** motivo de «volver a tomar» por caso, contado (corridas viejas no lo traen) */
+    motivosVolverATomar: par
+      .filter((p) => p.r.estado === "volver-a-tomar")
+      .reduce<Record<string, number>>((a, p) => {
+        const ms = p.r.motivosVolverATomar === undefined ? ["corrida vieja"] : p.r.motivosVolverATomar.length ? p.r.motivosVolverATomar : ["sin motivo"];
+        for (const m of ms) a[m] = (a[m] ?? 0) + 1;
+        return a;
+      }, {}),
+    tiemposPorEtapa: tiemposPorEtapa(ok.map((p) => p.r)),
+    porSplit: agrupar((p) => p.c.split),
     p95Ms: pc(0.95),
     medianaMs: pc(0.5),
     vector: grupoVector(par),
@@ -377,6 +464,10 @@ export const METRICAS_GLOBALES = {
   iouMascara: (m: Metricas) => m.iouMascara.tasa,
   nColores: (m: Metricas) => m.nColores.tasa,
   determinismo: (m: Metricas) => m.determinismo.tasa,
+  precisionListo: (m: Metricas) => m.precisionListo.tasa,
+  utilParaBordar: (m: Metricas) => m.utilParaBordar.tasa,
+  coloresExacto: (m: Metricas) => m.coloresExacto.tasa,
+  coloresAUnHilo: (m: Metricas) => m.coloresAUnHilo.tasa,
   vectorSilueta: (m: Metricas) => m.vector.silueta.tasa,
   vectorOrilla: (m: Metricas) => m.vector.orilla.tasa,
   vectorHuecos: (m: Metricas) => m.vector.huecos.tasa,
@@ -394,7 +485,7 @@ export function tablaVector(titulo: string, g: Record<string, GrupoVector>) {
     ),
   ];
 }
-export const METRICAS_DE_GRUPO = ["hayLogo", "caja", "mascara", "nColores"] as const;
+export const METRICAS_DE_GRUPO = ["hayLogo", "caja", "mascara", "nColores", "precisionListo", "utilParaBordar", "coloresAUnHilo"] as const;
 
 const f = (x: number) => (Number.isNaN(x) ? "—" : `${(x * 100).toFixed(1)} %`);
 const ft = (t: Tasa) => `${f(t.tasa)} (n=${t.n})`;
@@ -442,6 +533,19 @@ export function resumenMd(etiqueta: string, m: Metricas, total: number) {
     ],
     ["determinismo", ft(m.determinismo), "100 %", m.determinismo.tasa >= M.META_DETERMINISMO],
     [
+      "precisión de «listo» (bien de verdad / ofrecidos)",
+      `${ft(m.precisionListo)} · ofrecidos ${m.ofrecidos.conLogo} de ${m.ofrecidos.deConLogo} con logo, ${m.ofrecidos.sinLogo} en sin-logo`,
+      `≥ ${M.META_PRECISION_LISTO * 100} %`,
+      m.precisionListo.n ? m.precisionListo.tasa >= M.META_PRECISION_LISTO : null,
+    ],
+    ["útil para bordar (casos con logo)", ft(m.utilParaBordar), "—", null],
+    [
+      `colores exacto / a un hilo (±${M.HILOS_DE_HOLGURA}; paleta ΔE00 ≤ ${M.DELTA_E_A_UN_HILO} cuando hay verdad)`,
+      `${ft(m.coloresExacto)} / ${ft(m.coloresAUnHilo)} · paleta cubre la verdad ${ft(m.paletaCubre)}`,
+      "—",
+      null,
+    ],
+    [
       "p95 por caso",
       `${(m.p95Ms / 1000).toFixed(1)} s (mediana ${(m.medianaMs / 1000).toFixed(1)} s)`,
       `≤ ${M.META_P95_MS / 1000} s`,
@@ -486,11 +590,11 @@ export function resumenMd(etiqueta: string, m: Metricas, total: number) {
     ],
   ] as const;
   const tabla = (titulo: string, g: Record<string, Grupo>) => [
-    `| ${titulo} | n | hayLogo | caja | máscara | nColores |`,
-    "|---|---|---|---|---|---|",
+    `| ${titulo} | n | hayLogo | caja | máscara | nColores | colores a un hilo | precisión listo | útil para bordar |`,
+    "|---|---|---|---|---|---|---|---|---|",
     ...Object.entries(g).map(
       ([k, v]) =>
-        `| ${k} | ${v.n} | ${ft(v.hayLogo)} | ${ft(v.caja)} | ${ft(v.mascara)} | ${ft(v.nColores)} |`,
+        `| ${k} | ${v.n} | ${ft(v.hayLogo)} | ${ft(v.caja)} | ${ft(v.mascara)} | ${ft(v.nColores)} | ${ft(v.coloresAUnHilo)} | ${ft(v.precisionListo)} | ${ft(v.utilParaBordar)} |`,
     ),
   ];
   const s = (b: boolean | null) => (b === null ? "—" : b ? "pasa" : "NO");
@@ -505,6 +609,10 @@ export function resumenMd(etiqueta: string, m: Metricas, total: number) {
     ...filas.map(
       ([a, b, cc, d]) => `| ${a} | ${b} | ${cc} | ${d === null ? "—" : d ? "sí" : "NO"} |`,
     ),
+    "",
+    "Por split (validacion-variantes = degradaciones de las 7 fotos del negocio: se reporta aparte y NUNCA se calibra con ellas):",
+    "",
+    ...tabla("split", m.porSplit),
     "",
     ...tabla("categoría", m.porCategoria),
     "",
@@ -522,6 +630,12 @@ export function resumenMd(etiqueta: string, m: Metricas, total: number) {
     ...Object.entries(m.validacion).map(
       ([id, k]) => `| ${id} | ${s(k.hayLogo)} | ${s(k.caja)} | ${s(k.nColores)} |`,
     ),
+    "",
+    "| etapa | n | mediana ms | p95 ms | máx ms |",
+    "|---|---|---|---|---|",
+    ...Object.entries(m.tiemposPorEtapa).map(([k, t]) => `| ${k} | ${t.n} | ${t.mediana} | ${t.p95} | ${t.max} |`),
+    "",
+    `Motivos de «volver a tomar»: ${Object.entries(m.motivosVolverATomar).map(([k, v]) => `${k}: ${v}`).join("; ") || "ninguno"}`,
     "",
     `Máscara sin medir (cuenta como fallo): ${m.mascaraSinMedir.map(([k, v]) => `${k}: ${v}`).join("; ") || "ninguna"}`,
   ].join("\n");

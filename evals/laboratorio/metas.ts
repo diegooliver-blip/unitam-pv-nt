@@ -61,3 +61,16 @@ export const VALIDACION_SIN_REGRESION = true;
 /** Con --objetivo, la métrica objetivo debe mejorar al menos esto (pp; para
  *  p95, fracción de baja; para inventados, casos). */
 export const MEJORA_MINIMA_OBJETIVO_PP = 0.1;
+
+/* ── I1 · LABORATORIO HONESTO (docs/investigacion-logotipo/04 y 05) ────── */
+/** Precisión de «listo»: de lo que el mostrador ofrece como listo, qué parte
+ *  está bien de verdad (caja ≥ IOU_CAJA_ACIERTO, máscara ≥ IOU_MASCARA_ACIERTO
+ *  cuando el caso la trae, colores a un hilo cuando se conocen). */
+export const META_PRECISION_LISTO = 0.9;
+/** La precisión de «listo» no puede bajar NADA (pp). */
+export const TOL_CAIDA_PRECISION_LISTO_PP = 0;
+/** Un color de la verdad está «a un hilo» si alguna capa entregada queda a
+ *  ΔE00 ≤ esto (la misma frontera que leer-colores.ts usa para elegir hilo). */
+export const DELTA_E_A_UN_HILO = 20;
+/** «Colores a un hilo»: el número de capas puede diferir de la referencia en a lo más esto. */
+export const HILOS_DE_HOLGURA = 1;

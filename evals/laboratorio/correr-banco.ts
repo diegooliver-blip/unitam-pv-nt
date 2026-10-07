@@ -66,9 +66,17 @@ async function cargarModelo() {
 
 /** Una corrida del pipeline sobre la foto. */
 async function una(foto: ImagenRgba) {
+  /* Tiempos por etapa (I1): la red y la localización se miden aquí alrededor
+   * de las llamadas; el resto sale de `r.etapas[].ms`, que emite el pipeline. */
+  const t0 = performance.now();
   const dets = ejecutar ? await detectarLogotipos(foto, ejecutar) : null;
+  const t1 = performance.now();
   const loc = localizarYPreAnalizar(foto, dets, dets ? null : "sin-modelo");
+  const t2 = performance.now();
   const r = prepararDesdeLaLocalizacion(loc);
+  const t3 = performance.now();
+  const etapasMs: Record<string, number> = { detector: Math.round(t1 - t0), localizar: Math.round(t2 - t1), pipeline: Math.round(t3 - t2) };
+  for (const e of r.etapas ?? []) etapasMs[e.id] = (etapasMs[e.id] ?? 0) + Math.round(e.ms);
   const p = loc.preAnalisis;
   const c = p.diagnostico.logo.caja;
   const caja: Caja4 | null = c ? [c.x, c.y, c.x + c.ancho, c.y + c.alto] : null;
@@ -84,7 +92,7 @@ async function una(foto: ImagenRgba) {
   const huella = createHash("sha256")
     .update(JSON.stringify({ caja, estado: r.estado, svg: r.svg, hayLogo, nLogos }))
     .digest("hex");
-  return { loc, r, caja, cajas, hayLogo, nLogos, nColores, huella };
+  return { loc, r, caja, cajas, hayLogo, nLogos, nColores, huella, etapasMs };
 }
 
 /** La máscara del vector llevada a la foto. Sólo se puede cuando el
@@ -178,6 +186,24 @@ async function medirVector(x: Awaited<ReturnType<typeof una>>, c: CasoDelBanco):
   };
 }
 
+/** Paleta de la VERDAD (I1): los colores opacos del PNG verdadero que cubren
+ *  ≥ FRACCION_DE_COLOR_VERDADERO de la tinta (el antialias de las orillas no
+ *  es un color del logotipo). Sólo casos con `verdad`. */
+const FRACCION_DE_COLOR_VERDADERO = 0.02;
+async function paletaDeLaVerdad(c: CasoDelBanco): Promise<string[] | null> {
+  if (!c.verdad) return null;
+  const { data } = await sharp(join(AQUI, c.verdad.png)).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+  const cuenta = new Map<string, number>();
+  let n = 0;
+  for (let k = 0; k < data.length; k += 4) {
+    if (data[k + 3]! < 250) continue;
+    n += 1;
+    const hex = `#${[data[k]!, data[k + 1]!, data[k + 2]!].map((v) => v.toString(16).padStart(2, "0")).join("")}`;
+    cuenta.set(hex, (cuenta.get(hex) ?? 0) + 1);
+  }
+  return [...cuenta].filter(([, v]) => v >= n * FRACCION_DE_COLOR_VERDADERO).sort((a, b) => b[1] - a[1]).map(([h]) => h);
+}
+
 async function correrCaso(c: CasoDelBanco): Promise<Resultado> {
   const base = {
     id: c.id, split: c.split, categoria: c.categoria, tipo: c.tipo,
@@ -205,6 +231,12 @@ async function correrCaso(c: CasoDelBanco): Promise<Resultado> {
     }
     const vector = await medirVector(x, c);
     return {
+      etapasMs: x.etapasMs,
+      motivosVolverATomar: x.r.motivosVolverATomar ?? [],
+      volverATomar: x.r.volverATomar ?? [],
+      problemas: x.loc.preAnalisis.problemas.map((p) => p.id),
+      paleta: x.r.compilado?.resultado?.capas.map((k) => k.hex) ?? null,
+      paletaVerdad: await paletaDeLaVerdad(c),
       ...base, vector, hayLogo: x.hayLogo, nLogos: x.nLogos, caja: x.caja, cajas: x.cajas,
       /* crudo y viejo (envolvente); el resumen recalcula con metricas.ts */
       iouCaja: c.ref.caja ? (x.hayLogo && x.caja ? iouCaja(x.caja, c.ref.caja) : 0) : null,

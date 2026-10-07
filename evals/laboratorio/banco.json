@@ -5,7 +5,8 @@
  "conteo": {
   "porSplit": {
    "validacion": 7,
-   "calibracion": 265
+   "validacion-variantes": 140,
+   "calibracion": 183
   },
   "porCategoria": {
    "original": 7,
@@ -64,7 +65,7 @@
   },
   {
    "id": "var-01-whatsapp-0",
-   "split": "calibracion",
+   "split": "validacion-variantes",
    "categoria": "variante",
    "tipo": "tarjeta",
    "ref": {
@@ -100,7 +101,7 @@
   },
   {
    "id": "var-01-whatsapp-1",
-   "split": "calibracion",
+   "split": "validacion-variantes",
    "categoria": "variante",
    "tipo": "tarjeta",
    "ref": {
@@ -136,7 +137,7 @@
   },
   {
    "id": "var-01-borrosa-0",
-   "split": "calibracion",
+   "split": "validacion-variantes",
    "categoria": "variante",
    "tipo": "tarjeta",
    "ref": {
@@ -172,7 +173,7 @@
   },
   {
    "id": "var-01-borrosa-1",
-   "split": "calibracion",
+   "split": "validacion-variantes",
    "categoria": "variante",
    "tipo": "tarjeta",
    "ref": {
@@ -208,7 +209,7 @@
   },
   {
    "id": "var-01-lejos-0",
-   "split": "calibracion",
+   "split": "validacion-variantes",
    "categoria": "variante",
    "tipo": "tarjeta",
    "ref": {
@@ -244,7 +245,7 @@
   },
   {
    "id": "var-01-lejos-1",
-   "split": "calibracion",
+   "split": "validacion-variantes",
    "categoria": "variante",
    "tipo": "tarjeta",
    "ref": {
@@ -280,7 +281,7 @@
   },
   {
    "id": "var-01-rotada-0",
-   "split": "calibracion",
+   "split": "validacion-variantes",
    "categoria": "variante",
    "tipo": "tarjeta",
    "ref": {
@@ -316,7 +317,7 @@
   },
   {
    "id": "var-01-rotada-1",
-   "split": "calibracion",
+   "split": "validacion-variantes",
    "categoria": "variante",
    "tipo": "tarjeta",
    "ref": {
@@ -352,7 +353,7 @@
   },
   {
    "id": "var-01-perspectiva-0",
-   "split": "calibracion",
+   "split": "validacion-variantes",
    "categoria": "variante",
    "tipo": "tarjeta",
    "ref": {
@@ -388,7 +389,7 @@
   },
   {
    "id": "var-01-perspectiva-1",
-   "split": "calibracion",
+   "split": "validacion-variantes",
    "categoria": "variante",
    "tipo": "tarjeta",
    "ref": {
@@ -424,7 +425,7 @@
   },
   {
    "id": "var-01-noche-0",
-   "split": "calibracion",
+   "split": "validacion-variantes",
    "categoria": "variante",
    "tipo": "tarjeta",
    "ref": {
@@ -460,7 +461,7 @@
   },
   {
    "id": "var-01-noche-1",
-   "split": "calibracion",
+   "split": "validacion-variantes",
    "categoria": "variante",
    "tipo": "tarjeta",
    "ref": {
@@ -496,7 +497,7 @@
   },
   {
    "id": "var-01-sobreexpuesta-0",
-   "split": "calibracion",
+   "split": "validacion-variantes",
    "categoria": "variante",
    "tipo": "tarjeta",
    "ref": {
@@ -532,7 +533,7 @@
   },
   {
    "id": "var-01-sobreexpuesta-1",
-   "split": "calibracion",
+   "split": "validacion-variantes",
    "categoria": "variante",
    "tipo": "tarjeta",
    "ref": {
@@ -568,7 +569,7 @@
   },
   {
    "id": "var-01-reflejo-0",
-   "split": "calibracion",
+   "split": "validacion-variantes",
    "categoria": "variante",
    "tipo": "tarjeta",
    "ref": {
@@ -604,7 +605,7 @@
   },
   {
    "id": "var-01-reflejo-1",
-   "split": "calibracion",
+   "split": "validacion-variantes",
    "categoria": "variante",
    "tipo": "tarjeta",
    "ref": {
@@ -640,7 +641,7 @@
   },
   {
    "id": "var-01-arrugada-0",
-   "split": "calibracion",
+   "split": "validacion-variantes",
    "categoria": "variante",
    "tipo": "tarjeta",
    "ref": {
@@ -676,7 +677,7 @@
   },
   {
    "id": "var-01-arrugada-1",
-   "split": "calibracion",
+   "split": "validacion-variantes",
    "categoria": "variante",
    "tipo": "tarjeta",
    "ref": {
@@ -712,7 +713,7 @@
   },
   {
    "id": "var-01-orilla-0",
-   "split": "calibracion",
+   "split": "validacion-variantes",
    "categoria": "variante",
    "tipo": "tarjeta",
    "ref": {
@@ -748,7 +749,7 @@
   },
   {
    "id": "var-01-orilla-1",
-   "split": "calibracion",
+   "split": "validacion-variantes",
    "categoria": "variante",
    "tipo": "tarjeta",
    "ref": {
@@ -820,7 +821,7 @@
   },
   {
    "id": "var-02-whatsapp-0",
-   "split": "calibracion",
+   "split": "validacion-variantes",
    "categoria": "variante",
    "tipo": "papel",
    "ref": {
@@ -856,7 +857,7 @@
   },
   {
    "id": "var-02-whatsapp-1",
-   "split": "calibracion",
+   "split": "validacion-variantes",
    "categoria": "variante",
    "tipo": "papel",
    "ref": {
@@ -892,7 +893,7 @@
   },
   {
    "id": "var-02-borrosa-0",
-   "split": "calibracion",
+   "split": "validacion-variantes",
    "categoria": "variante",
    "tipo": "papel",
    "ref": {
@@ -928,7 +929,7 @@
   },
   {
    "id": "var-02-borrosa-1",
-   "split": "calibracion",
+   "split": "validacion-variantes",
    "categoria": "variante",
    "tipo": "papel",
    "ref": {
@@ -964,7 +965,7 @@
   },
   {
    "id": "var-02-lejos-0",
-   "split": "calibracion",
+   "split": "validacion-variantes",
    "categoria": "variante",
    "tipo": "papel",
    "ref": {
@@ -1000,7 +1001,7 @@
   },
   {
    "id": "var-02-lejos-1",
-   "split": "calibracion",
+   "split": "validacion-variantes",
    "categoria": "variante",
    "tipo": "papel",
    "ref": {
@@ -1036,7 +1037,7 @@
   },
   {
    "id": "var-02-rotada-0",
-   "split": "calibracion",
+   "split": "validacion-variantes",
    "categoria": "variante",
    "tipo": "papel",
    "ref": {
@@ -1072,7 +1073,7 @@
   },
   {
    "id": "var-02-rotada-1",
-   "split": "calibracion",
+   "split": "validacion-variantes",
    "categoria": "variante",
    "tipo": "papel",
    "ref": {
@@ -1108,7 +1109,7 @@
   },
   {
    "id": "var-02-perspectiva-0",
-   "split": "calibracion",
+   "split": "validacion-variantes",
    "categoria": "variante",
    "tipo": "papel",
    "ref": {
@@ -1144,7 +1145,7 @@
   },
   {
    "id": "var-02-perspectiva-1",
-   "split": "calibracion",
+   "split": "validacion-variantes",
    "categoria": "variante",
    "tipo": "papel",
    "ref": {
@@ -1180,7 +1181,7 @@
   },
   {
    "id": "var-02-noche-0",
-   "split": "calibracion",
+   "split": "validacion-variantes",
    "categoria": "variante",
    "tipo": "papel",
    "ref": {
@@ -1216,7 +1217,7 @@
   },
   {
    "id": "var-02-noche-1",
-   "split": "calibracion",
+   "split": "validacion-variantes",
    "categoria": "variante",
    "tipo": "papel",
    "ref": {
@@ -1252,7 +1253,7 @@
   },
   {
    "id": "var-02-sobreexpuesta-0",
-   "split": "calibracion",
+   "split": "validacion-variantes",
    "categoria": "variante",
    "tipo": "papel",
    "ref": {
@@ -1288,7 +1289,7 @@
   },
   {
    "id": "var-02-sobreexpuesta-1",
-   "split": "calibracion",
+   "split": "validacion-variantes",
    "categoria": "variante",
    "tipo": "papel",
    "ref": {
@@ -1324,7 +1325,7 @@
   },
   {
    "id": "var-02-reflejo-0",
-   "split": "calibracion",
+   "split": "validacion-variantes",
    "categoria": "variante",
    "tipo": "papel",
    "ref": {
@@ -1360,7 +1361,7 @@
   },
   {
    "id": "var-02-reflejo-1",
-   "split": "calibracion",
+   "split": "validacion-variantes",
    "categoria": "variante",
    "tipo": "papel",
    "ref": {
@@ -1396,7 +1397,7 @@
   },
   {
    "id": "var-02-arrugada-0",
-   "split": "calibracion",
+   "split": "validacion-variantes",
    "categoria": "variante",
    "tipo": "papel",
    "ref": {
@@ -1432,7 +1433,7 @@
   },
   {
    "id": "var-02-arrugada-1",
-   "split": "calibracion",
+   "split": "validacion-variantes",
    "categoria": "variante",
    "tipo": "papel",
    "ref": {
@@ -1468,7 +1469,7 @@
   },
   {
    "id": "var-02-orilla-0",
-   "split": "calibracion",
+   "split": "validacion-variantes",
    "categoria": "variante",
    "tipo": "papel",
    "ref": {
@@ -1504,7 +1505,7 @@
   },
   {
    "id": "var-02-orilla-1",
-   "split": "calibracion",
+   "split": "validacion-variantes",
    "categoria": "variante",
    "tipo": "papel",
    "ref": {
@@ -1576,7 +1577,7 @@
   },
   {
    "id": "var-03-whatsapp-0",
-   "split": "calibracion",
+   "split": "validacion-variantes",
    "categoria": "variante",
    "tipo": "prenda-bordada",
    "ref": {
@@ -1612,7 +1613,7 @@
   },
   {
    "id": "var-03-whatsapp-1",
-   "split": "calibracion",
+   "split": "validacion-variantes",
    "categoria": "variante",
    "tipo": "prenda-bordada",
    "ref": {
@@ -1648,7 +1649,7 @@
   },
   {
    "id": "var-03-borrosa-0",
-   "split": "calibracion",
+   "split": "validacion-variantes",
    "categoria": "variante",
    "tipo": "prenda-bordada",
    "ref": {
@@ -1684,7 +1685,7 @@
   },
   {
    "id": "var-03-borrosa-1",
-   "split": "calibracion",
+   "split": "validacion-variantes",
    "categoria": "variante",
    "tipo": "prenda-bordada",
    "ref": {
@@ -1720,7 +1721,7 @@
   },
   {
    "id": "var-03-lejos-0",
-   "split": "calibracion",
+   "split": "validacion-variantes",
    "categoria": "variante",
    "tipo": "prenda-bordada",
    "ref": {
@@ -1756,7 +1757,7 @@
   },
   {
    "id": "var-03-lejos-1",
-   "split": "calibracion",
+   "split": "validacion-variantes",
    "categoria": "variante",
    "tipo": "prenda-bordada",
    "ref": {
@@ -1792,7 +1793,7 @@
   },
   {
    "id": "var-03-rotada-0",
-   "split": "calibracion",
+   "split": "validacion-variantes",
    "categoria": "variante",
    "tipo": "prenda-bordada",
    "ref": {
@@ -1828,7 +1829,7 @@
   },
   {
    "id": "var-03-rotada-1",
-   "split": "calibracion",
+   "split": "validacion-variantes",
    "categoria": "variante",
    "tipo": "prenda-bordada",
    "ref": {
@@ -1864,7 +1865,7 @@
   },
   {
    "id": "var-03-perspectiva-0",
-   "split": "calibracion",
+   "split": "validacion-variantes",
    "categoria": "variante",
    "tipo": "prenda-bordada",
    "ref": {
@@ -1900,7 +1901,7 @@
   },
   {
    "id": "var-03-perspectiva-1",
-   "split": "calibracion",
+   "split": "validacion-variantes",
    "categoria": "variante",
    "tipo": "prenda-bordada",
    "ref": {
@@ -1936,7 +1937,7 @@
   },
   {
    "id": "var-03-noche-0",
-   "split": "calibracion",
+   "split": "validacion-variantes",
    "categoria": "variante",
    "tipo": "prenda-bordada",
    "ref": {
@@ -1972,7 +1973,7 @@
   },
   {
    "id": "var-03-noche-1",
-   "split": "calibracion",
+   "split": "validacion-variantes",
    "categoria": "variante",
    "tipo": "prenda-bordada",
    "ref": {
@@ -2008,7 +2009,7 @@
   },
   {
    "id": "var-03-sobreexpuesta-0",
-   "split": "calibracion",
+   "split": "validacion-variantes",
    "categoria": "variante",
    "tipo": "prenda-bordada",
    "ref": {
@@ -2044,7 +2045,7 @@
   },
   {
    "id": "var-03-sobreexpuesta-1",
-   "split": "calibracion",
+   "split": "validacion-variantes",
    "categoria": "variante",
    "tipo": "prenda-bordada",
    "ref": {
@@ -2080,7 +2081,7 @@
   },
   {
    "id": "var-03-reflejo-0",
-   "split": "calibracion",
+   "split": "validacion-variantes",
    "categoria": "variante",
    "tipo": "prenda-bordada",
    "ref": {
@@ -2116,7 +2117,7 @@
   },
   {
    "id": "var-03-reflejo-1",
-   "split": "calibracion",
+   "split": "validacion-variantes",
    "categoria": "variante",
    "tipo": "prenda-bordada",
    "ref": {
@@ -2152,7 +2153,7 @@
   },
   {
    "id": "var-03-arrugada-0",
-   "split": "calibracion",
+   "split": "validacion-variantes",
    "categoria": "variante",
    "tipo": "prenda-bordada",
    "ref": {
@@ -2188,7 +2189,7 @@
   },
   {
    "id": "var-03-arrugada-1",
-   "split": "calibracion",
+   "split": "validacion-variantes",
    "categoria": "variante",
    "tipo": "prenda-bordada",
    "ref": {
@@ -2224,7 +2225,7 @@
   },
   {
    "id": "var-03-orilla-0",
-   "split": "calibracion",
+   "split": "validacion-variantes",
    "categoria": "variante",
    "tipo": "prenda-bordada",
    "ref": {
@@ -2260,7 +2261,7 @@
   },
   {
    "id": "var-03-orilla-1",
-   "split": "calibracion",
+   "split": "validacion-variantes",
    "categoria": "variante",
    "tipo": "prenda-bordada",
    "ref": {
@@ -2332,7 +2333,7 @@
   },
   {
    "id": "var-04-whatsapp-0",
-   "split": "calibracion",
+   "split": "validacion-variantes",
    "categoria": "variante",
    "tipo": "pantalla",
    "ref": {
@@ -2368,7 +2369,7 @@
   },
   {
    "id": "var-04-whatsapp-1",
-   "split": "calibracion",
+   "split": "validacion-variantes",
    "categoria": "variante",
    "tipo": "pantalla",
    "ref": {
@@ -2404,7 +2405,7 @@
   },
   {
    "id": "var-04-borrosa-0",
-   "split": "calibracion",
+   "split": "validacion-variantes",
    "categoria": "variante",
    "tipo": "pantalla",
    "ref": {
@@ -2440,7 +2441,7 @@
   },
   {
    "id": "var-04-borrosa-1",
-   "split": "calibracion",
+   "split": "validacion-variantes",
    "categoria": "variante",
    "tipo": "pantalla",
    "ref": {
@@ -2476,7 +2477,7 @@
   },
   {
    "id": "var-04-lejos-0",
-   "split": "calibracion",
+   "split": "validacion-variantes",
    "categoria": "variante",
    "tipo": "pantalla",
    "ref": {
@@ -2512,7 +2513,7 @@
   },
   {
    "id": "var-04-lejos-1",
-   "split": "calibracion",
+   "split": "validacion-variantes",
    "categoria": "variante",
    "tipo": "pantalla",
    "ref": {
@@ -2548,7 +2549,7 @@
   },
   {
    "id": "var-04-rotada-0",
-   "split": "calibracion",
+   "split": "validacion-variantes",
    "categoria": "variante",
    "tipo": "pantalla",
    "ref": {
@@ -2584,7 +2585,7 @@
   },
   {
    "id": "var-04-rotada-1",
-   "split": "calibracion",
+   "split": "validacion-variantes",
    "categoria": "variante",
    "tipo": "pantalla",
    "ref": {
@@ -2620,7 +2621,7 @@
   },
   {
    "id": "var-04-perspectiva-0",
-   "split": "calibracion",
+   "split": "validacion-variantes",
    "categoria": "variante",
    "tipo": "pantalla",
    "ref": {
@@ -2656,7 +2657,7 @@
   },
   {
    "id": "var-04-perspectiva-1",
-   "split": "calibracion",
+   "split": "validacion-variantes",
    "categoria": "variante",
    "tipo": "pantalla",
    "ref": {
@@ -2692,7 +2693,7 @@
   },
   {
    "id": "var-04-noche-0",
-   "split": "calibracion",
+   "split": "validacion-variantes",
    "categoria": "variante",
    "tipo": "pantalla",
    "ref": {
@@ -2728,7 +2729,7 @@
   },
   {
    "id": "var-04-noche-1",
-   "split": "calibracion",
+   "split": "validacion-variantes",
    "categoria": "variante",
    "tipo": "pantalla",
    "ref": {
@@ -2764,7 +2765,7 @@
   },
   {
    "id": "var-04-sobreexpuesta-0",
-   "split": "calibracion",
+   "split": "validacion-variantes",
    "categoria": "variante",
    "tipo": "pantalla",
    "ref": {
@@ -2800,7 +2801,7 @@
   },
   {
    "id": "var-04-sobreexpuesta-1",
-   "split": "calibracion",
+   "split": "validacion-variantes",
    "categoria": "variante",
    "tipo": "pantalla",
    "ref": {
@@ -2836,7 +2837,7 @@
   },
   {
    "id": "var-04-reflejo-0",
-   "split": "calibracion",
+   "split": "validacion-variantes",
    "categoria": "variante",
    "tipo": "pantalla",
    "ref": {
@@ -2872,7 +2873,7 @@
   },
   {
    "id": "var-04-reflejo-1",
-   "split": "calibracion",
+   "split": "validacion-variantes",
    "categoria": "variante",
    "tipo": "pantalla",
    "ref": {
@@ -2908,7 +2909,7 @@
   },
   {
    "id": "var-04-arrugada-0",
-   "split": "calibracion",
+   "split": "validacion-variantes",
    "categoria": "variante",
    "tipo": "pantalla",
    "ref": {
@@ -2944,7 +2945,7 @@
   },
   {
    "id": "var-04-arrugada-1",
-   "split": "calibracion",
+   "split": "validacion-variantes",
    "categoria": "variante",
    "tipo": "pantalla",
    "ref": {
@@ -2980,7 +2981,7 @@
   },
   {
    "id": "var-04-orilla-0",
-   "split": "calibracion",
+   "split": "validacion-variantes",
    "categoria": "variante",
    "tipo": "pantalla",
    "ref": {
@@ -3016,7 +3017,7 @@
   },
   {
    "id": "var-04-orilla-1",
-   "split": "calibracion",
+   "split": "validacion-variantes",
    "categoria": "variante",
    "tipo": "pantalla",
    "ref": {
@@ -3088,7 +3089,7 @@
   },
   {
    "id": "var-05-whatsapp-0",
-   "split": "calibracion",
+   "split": "validacion-variantes",
    "categoria": "variante",
    "tipo": "pantalla",
    "ref": {
@@ -3124,7 +3125,7 @@
   },
   {
    "id": "var-05-whatsapp-1",
-   "split": "calibracion",
+   "split": "validacion-variantes",
    "categoria": "variante",
    "tipo": "pantalla",
    "ref": {
@@ -3160,7 +3161,7 @@
   },
   {
    "id": "var-05-borrosa-0",
-   "split": "calibracion",
+   "split": "validacion-variantes",
    "categoria": "variante",
    "tipo": "pantalla",
    "ref": {
@@ -3196,7 +3197,7 @@
   },
   {
    "id": "var-05-borrosa-1",
-   "split": "calibracion",
+   "split": "validacion-variantes",
    "categoria": "variante",
    "tipo": "pantalla",
    "ref": {
@@ -3232,7 +3233,7 @@
   },
   {
    "id": "var-05-lejos-0",
-   "split": "calibracion",
+   "split": "validacion-variantes",
    "categoria": "variante",
    "tipo": "pantalla",
    "ref": {
@@ -3268,7 +3269,7 @@
   },
   {
    "id": "var-05-lejos-1",
-   "split": "calibracion",
+   "split": "validacion-variantes",
    "categoria": "variante",
    "tipo": "pantalla",
    "ref": {
@@ -3304,7 +3305,7 @@
   },
   {
    "id": "var-05-rotada-0",
-   "split": "calibracion",
+   "split": "validacion-variantes",
    "categoria": "variante",
    "tipo": "pantalla",
    "ref": {
@@ -3340,7 +3341,7 @@
   },
   {
    "id": "var-05-rotada-1",
-   "split": "calibracion",
+   "split": "validacion-variantes",
    "categoria": "variante",
    "tipo": "pantalla",
    "ref": {
@@ -3376,7 +3377,7 @@
   },
   {
    "id": "var-05-perspectiva-0",
-   "split": "calibracion",
+   "split": "validacion-variantes",
    "categoria": "variante",
    "tipo": "pantalla",
    "ref": {
@@ -3412,7 +3413,7 @@
   },
   {
    "id": "var-05-perspectiva-1",
-   "split": "calibracion",
+   "split": "validacion-variantes",
    "categoria": "variante",
    "tipo": "pantalla",
    "ref": {
@@ -3448,7 +3449,7 @@
   },
   {
    "id": "var-05-noche-0",
-   "split": "calibracion",
+   "split": "validacion-variantes",
    "categoria": "variante",
    "tipo": "pantalla",
    "ref": {
@@ -3484,7 +3485,7 @@
   },
   {
    "id": "var-05-noche-1",
-   "split": "calibracion",
+   "split": "validacion-variantes",
    "categoria": "variante",
    "tipo": "pantalla",
    "ref": {
@@ -3520,7 +3521,7 @@
   },
   {
    "id": "var-05-sobreexpuesta-0",
-   "split": "calibracion",
+   "split": "validacion-variantes",
    "categoria": "variante",
    "tipo": "pantalla",
    "ref": {
@@ -3556,7 +3557,7 @@
   },
   {
    "id": "var-05-sobreexpuesta-1",
-   "split": "calibracion",
+   "split": "validacion-variantes",
    "categoria": "variante",
    "tipo": "pantalla",
    "ref": {
@@ -3592,7 +3593,7 @@
   },
   {
    "id": "var-05-reflejo-0",
-   "split": "calibracion",
+   "split": "validacion-variantes",
    "categoria": "variante",
    "tipo": "pantalla",
    "ref": {
@@ -3628,7 +3629,7 @@
   },
   {
    "id": "var-05-reflejo-1",
-   "split": "calibracion",
+   "split": "validacion-variantes",
    "categoria": "variante",
    "tipo": "pantalla",
    "ref": {
@@ -3664,7 +3665,7 @@
   },
   {
    "id": "var-05-arrugada-0",
-   "split": "calibracion",
+   "split": "validacion-variantes",
    "categoria": "variante",
    "tipo": "pantalla",
    "ref": {
@@ -3700,7 +3701,7 @@
   },
   {
    "id": "var-05-arrugada-1",
-   "split": "calibracion",
+   "split": "validacion-variantes",
    "categoria": "variante",
    "tipo": "pantalla",
    "ref": {
@@ -3736,7 +3737,7 @@
   },
   {
    "id": "var-05-orilla-0",
-   "split": "calibracion",
+   "split": "validacion-variantes",
    "categoria": "variante",
    "tipo": "pantalla",
    "ref": {
@@ -3772,7 +3773,7 @@
   },
   {
    "id": "var-05-orilla-1",
-   "split": "calibracion",
+   "split": "validacion-variantes",
    "categoria": "variante",
    "tipo": "pantalla",
    "ref": {
@@ -3844,7 +3845,7 @@
   },
   {
    "id": "var-06-whatsapp-0",
-   "split": "calibracion",
+   "split": "validacion-variantes",
    "categoria": "variante",
    "tipo": "pantalla",
    "ref": {
@@ -3880,7 +3881,7 @@
   },
   {
    "id": "var-06-whatsapp-1",
-   "split": "calibracion",
+   "split": "validacion-variantes",
    "categoria": "variante",
    "tipo": "pantalla",
    "ref": {
@@ -3916,7 +3917,7 @@
   },
   {
    "id": "var-06-borrosa-0",
-   "split": "calibracion",
+   "split": "validacion-variantes",
    "categoria": "variante",
    "tipo": "pantalla",
    "ref": {
@@ -3952,7 +3953,7 @@
   },
   {
    "id": "var-06-borrosa-1",
-   "split": "calibracion",
+   "split": "validacion-variantes",
    "categoria": "variante",
    "tipo": "pantalla",
    "ref": {
@@ -3988,7 +3989,7 @@
   },
   {
    "id": "var-06-lejos-0",
-   "split": "calibracion",
+   "split": "validacion-variantes",
    "categoria": "variante",
    "tipo": "pantalla",
    "ref": {
@@ -4024,7 +4025,7 @@
   },
   {
    "id": "var-06-lejos-1",
-   "split": "calibracion",
+   "split": "validacion-variantes",
    "categoria": "variante",
    "tipo": "pantalla",
    "ref": {
@@ -4060,7 +4061,7 @@
   },
   {
    "id": "var-06-rotada-0",
-   "split": "calibracion",
+   "split": "validacion-variantes",
    "categoria": "variante",
    "tipo": "pantalla",
    "ref": {
@@ -4096,7 +4097,7 @@
   },
   {
    "id": "var-06-rotada-1",
-   "split": "calibracion",
+   "split": "validacion-variantes",
    "categoria": "variante",
    "tipo": "pantalla",
    "ref": {
@@ -4132,7 +4133,7 @@
   },
   {
    "id": "var-06-perspectiva-0",
-   "split": "calibracion",
+   "split": "validacion-variantes",
    "categoria": "variante",
    "tipo": "pantalla",
    "ref": {
@@ -4168,7 +4169,7 @@
   },
   {
    "id": "var-06-perspectiva-1",
-   "split": "calibracion",
+   "split": "validacion-variantes",
    "categoria": "variante",
    "tipo": "pantalla",
    "ref": {
@@ -4204,7 +4205,7 @@
   },
   {
    "id": "var-06-noche-0",
-   "split": "calibracion",
+   "split": "validacion-variantes",
    "categoria": "variante",
    "tipo": "pantalla",
    "ref": {
@@ -4240,7 +4241,7 @@
   },
   {
    "id": "var-06-noche-1",
-   "split": "calibracion",
+   "split": "validacion-variantes",
    "categoria": "variante",
    "tipo": "pantalla",
    "ref": {
@@ -4276,7 +4277,7 @@
   },
   {
    "id": "var-06-sobreexpuesta-0",
-   "split": "calibracion",
+   "split": "validacion-variantes",
    "categoria": "variante",
    "tipo": "pantalla",
    "ref": {
@@ -4312,7 +4313,7 @@
   },
   {
    "id": "var-06-sobreexpuesta-1",
-   "split": "calibracion",
+   "split": "validacion-variantes",
    "categoria": "variante",
    "tipo": "pantalla",
    "ref": {
@@ -4348,7 +4349,7 @@
   },
   {
    "id": "var-06-reflejo-0",
-   "split": "calibracion",
+   "split": "validacion-variantes",
    "categoria": "variante",
    "tipo": "pantalla",
    "ref": {
@@ -4384,7 +4385,7 @@
   },
   {
    "id": "var-06-reflejo-1",
-   "split": "calibracion",
+   "split": "validacion-variantes",
    "categoria": "variante",
    "tipo": "pantalla",
    "ref": {
@@ -4420,7 +4421,7 @@
   },
   {
    "id": "var-06-arrugada-0",
-   "split": "calibracion",
+   "split": "validacion-variantes",
    "categoria": "variante",
    "tipo": "pantalla",
    "ref": {
@@ -4456,7 +4457,7 @@
   },
   {
    "id": "var-06-arrugada-1",
-   "split": "calibracion",
+   "split": "validacion-variantes",
    "categoria": "variante",
    "tipo": "pantalla",
    "ref": {
@@ -4492,7 +4493,7 @@
   },
   {
    "id": "var-06-orilla-0",
-   "split": "calibracion",
+   "split": "validacion-variantes",
    "categoria": "variante",
    "tipo": "pantalla",
    "ref": {
@@ -4528,7 +4529,7 @@
   },
   {
    "id": "var-06-orilla-1",
-   "split": "calibracion",
+   "split": "validacion-variantes",
    "categoria": "variante",
    "tipo": "pantalla",
    "ref": {
@@ -4600,7 +4601,7 @@
   },
   {
    "id": "var-07-whatsapp-0",
-   "split": "calibracion",
+   "split": "validacion-variantes",
    "categoria": "variante",
    "tipo": "pantalla",
    "ref": {
@@ -4636,7 +4637,7 @@
   },
   {
    "id": "var-07-whatsapp-1",
-   "split": "calibracion",
+   "split": "validacion-variantes",
    "categoria": "variante",
    "tipo": "pantalla",
    "ref": {
@@ -4672,7 +4673,7 @@
   },
   {
    "id": "var-07-borrosa-0",
-   "split": "calibracion",
+   "split": "validacion-variantes",
    "categoria": "variante",
    "tipo": "pantalla",
    "ref": {
@@ -4708,7 +4709,7 @@
   },
   {
    "id": "var-07-borrosa-1",
-   "split": "calibracion",
+   "split": "validacion-variantes",
    "categoria": "variante",
    "tipo": "pantalla",
    "ref": {
@@ -4744,7 +4745,7 @@
   },
   {
    "id": "var-07-lejos-0",
-   "split": "calibracion",
+   "split": "validacion-variantes",
    "categoria": "variante",
    "tipo": "pantalla",
    "ref": {
@@ -4780,7 +4781,7 @@
   },
   {
    "id": "var-07-lejos-1",
-   "split": "calibracion",
+   "split": "validacion-variantes",
    "categoria": "variante",
    "tipo": "pantalla",
    "ref": {
@@ -4816,7 +4817,7 @@
   },
   {
    "id": "var-07-rotada-0",
-   "split": "calibracion",
+   "split": "validacion-variantes",
    "categoria": "variante",
    "tipo": "pantalla",
    "ref": {
@@ -4852,7 +4853,7 @@
   },
   {
    "id": "var-07-rotada-1",
-   "split": "calibracion",
+   "split": "validacion-variantes",
    "categoria": "variante",
    "tipo": "pantalla",
    "ref": {
@@ -4888,7 +4889,7 @@
   },
   {
    "id": "var-07-perspectiva-0",
-   "split": "calibracion",
+   "split": "validacion-variantes",
    "categoria": "variante",
    "tipo": "pantalla",
    "ref": {
@@ -4924,7 +4925,7 @@
   },
   {
    "id": "var-07-perspectiva-1",
-   "split": "calibracion",
+   "split": "validacion-variantes",
    "categoria": "variante",
    "tipo": "pantalla",
    "ref": {
@@ -4960,7 +4961,7 @@
   },
   {
    "id": "var-07-noche-0",
-   "split": "calibracion",
+   "split": "validacion-variantes",
    "categoria": "variante",
    "tipo": "pantalla",
    "ref": {
@@ -4996,7 +4997,7 @@
   },
   {
    "id": "var-07-noche-1",
-   "split": "calibracion",
+   "split": "validacion-variantes",
    "categoria": "variante",
    "tipo": "pantalla",
    "ref": {
@@ -5032,7 +5033,7 @@
   },
   {
    "id": "var-07-sobreexpuesta-0",
-   "split": "calibracion",
+   "split": "validacion-variantes",
    "categoria": "variante",
    "tipo": "pantalla",
    "ref": {
@@ -5068,7 +5069,7 @@
   },
   {
    "id": "var-07-sobreexpuesta-1",
-   "split": "calibracion",
+   "split": "validacion-variantes",
    "categoria": "variante",
    "tipo": "pantalla",
    "ref": {
@@ -5104,7 +5105,7 @@
   },
   {
    "id": "var-07-reflejo-0",
-   "split": "calibracion",
+   "split": "validacion-variantes",
    "categoria": "variante",
    "tipo": "pantalla",
    "ref": {
@@ -5140,7 +5141,7 @@
   },
   {
    "id": "var-07-reflejo-1",
-   "split": "calibracion",
+   "split": "validacion-variantes",
    "categoria": "variante",
    "tipo": "pantalla",
    "ref": {
@@ -5176,7 +5177,7 @@
   },
   {
    "id": "var-07-arrugada-0",
-   "split": "calibracion",
+   "split": "validacion-variantes",
    "categoria": "variante",
    "tipo": "pantalla",
    "ref": {
@@ -5212,7 +5213,7 @@
   },
   {
    "id": "var-07-arrugada-1",
-   "split": "calibracion",
+   "split": "validacion-variantes",
    "categoria": "variante",
    "tipo": "pantalla",
    "ref": {
@@ -5248,7 +5249,7 @@
   },
   {
    "id": "var-07-orilla-0",
-   "split": "calibracion",
+   "split": "validacion-variantes",
    "categoria": "variante",
    "tipo": "pantalla",
    "ref": {
@@ -5284,7 +5285,7 @@
   },
   {
    "id": "var-07-orilla-1",
-   "split": "calibracion",
+   "split": "validacion-variantes",
    "categoria": "variante",
    "tipo": "pantalla",
    "ref": {

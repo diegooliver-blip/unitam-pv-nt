@@ -558,7 +558,7 @@ else
         const r = await hacer(img, cajaM, nivel, rnd);
         const c = cajaDeMascara(r.caja);
         await guardar({
-          id: `var-${id}-${nombre}-${nivel}`, split: "calibracion", categoria: "variante", tipo,
+          id: `var-${id}-${nombre}-${nivel}`, split: "validacion-variantes", categoria: "variante", tipo,
           ref: { ...ref, caja: c, cajaMin: cotaInferior(r.caja), cajas: c ? [c] : [] }, que: r.que,
         }, r.img, null, r.q ?? 88);
       }
@@ -789,7 +789,7 @@ await generarDigitalASangre();
 await generarBajaResolucion();
 
 const conteo = {
-  porSplit: Object.fromEntries(["validacion", "calibracion"].map((s2) => [s2, casos.filter((c) => c.split === s2).length])),
+  porSplit: Object.fromEntries(["validacion", "validacion-variantes", "calibracion"].map((s2) => [s2, casos.filter((c) => c.split === s2).length])),
   porCategoria: Object.fromEntries([...new Set(casos.map((c) => c.categoria))].map((x) => [x, casos.filter((c) => c.categoria === x).length])),
   porTipo: Object.fromEntries(TIPOS.map((t) => [t, casos.filter((c) => c.tipo === t).length])),
 };

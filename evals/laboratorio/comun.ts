@@ -11,7 +11,11 @@ export type Caja4 = [number, number, number, number];
 export type Img = { w: number; h: number; d: Float32Array };
 export type Mask = { w: number; h: number; m: Uint8Array };
 
-export const SPLITS = ["validacion", "calibracion"] as const;
+/** validacion: las 7 fotos del negocio. validacion-variantes: las 140
+ *  degradaciones de esas 7 fotos (I1): NUNCA se calibra con ellas, porque son
+ *  la misma foto y calibrar con ellas es aprenderse la validación; el juez las
+ *  reporta aparte. calibracion: lo sintético, con lo que sí se ajusta. */
+export const SPLITS = ["validacion", "validacion-variantes", "calibracion"] as const;
 export type Split = (typeof SPLITS)[number];
 
 /** Los tipos de foto del árbol. */
