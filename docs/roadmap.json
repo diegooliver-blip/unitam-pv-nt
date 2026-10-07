@@ -5,6 +5,13 @@
       "nombre": "Logotipo del cliente",
       "funciones": [
         {
+          "id": "logo-objetivo-10h",
+          "titulo": "OBJETIVO PRINCIPAL (10 h): cualquier imagen → render útil para bordado",
+          "estado": "en-curso",
+          "fecha": "2026-10-06",
+          "detalle": "Fase 1: 5 investigaciones (modelos de IA, procesamiento clásico, requisitos de bordado, evaluación y robustez, auditoría del pipeline). Fase 2: integrar por iteraciones con banco de 330 casos + juez."
+        },
+        {
           "id": "logo-qr",
           "titulo": "Subida del logo desde el celular (QR)",
           "estado": "hecho",
@@ -265,6 +272,10 @@
     }
   ],
   "bitacora": [
+    {
+      "fecha": "2026-10-06T19:00:00-06:00",
+      "texto": "Arranca el objetivo principal de 10 h: mejorar la herramienta de edición del logotipo. Cinco investigaciones en paralelo."
+    },
     {
       "fecha": "2026-10-06T18:00:00-06:00",
       "texto": "El pedido al NT ya lleva el precio de cada bordado, el peso y la clase de la prenda."
