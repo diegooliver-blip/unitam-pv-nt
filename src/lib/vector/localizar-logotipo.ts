@@ -35,6 +35,7 @@ import {
   FOCAL_DE_CELULAR,
   traeAlfa,
   LADO_MINIMO_DEL_LOGO_PX,
+  CONFIANZA_PARA_APLICAR,
   type Caja,
   type Esquinas,
   type ImagenRgba,
@@ -444,8 +445,78 @@ export function localizarYPreAnalizar(
    * «renglón chico») y la de antes no, se queda la de antes: el medio salto
    * sólo afina la orilla, no decide si hay logotipo. */
   if (final !== guardado && juzgado.problemas.some((x) => x.id === "logo-no-encontrado"))
-    return { ...loc, preAnalisis: compuertaHayLogo(foto, guardado, score) };
-  return { ...loc, preAnalisis: juzgado };
+    return {
+      ...loc,
+      preAnalisis: conLaCajaEnDuda(
+        foto,
+        compuertaHayLogo(foto, guardado, score),
+        detecciones ?? [],
+      ),
+    };
+  return { ...loc, preAnalisis: conLaCajaEnDuda(foto, juzgado, detecciones ?? []) };
+}
+
+/* ── v19 · I2: la caja en duda (confianza = el eslabón más débil) ─────────
+ * Auditoría 05 §2: 54 casos del banco salían «listo» con la caja del
+ * logotipo equivocada, en silencio. La confianza del pre-análisis mira la
+ * FOTO (borrosa, oscura, chica), no si la caja es el logotipo. Este eslabón
+ * mira la caja, y la confianza final es el MÍNIMO de los eslabones (no el
+ * producto): una caja dudosa no se compensa con una foto nítida.
+ * Dos señales, calibradas sólo en el split `calibracion` del laboratorio:
+ *   · la caja toca la orilla de la foto (a menos de ORILLA_DE_LA_CAJA_DUDOSA
+ *     del lado menor): el logotipo pudo quedar cortado o la caja tomó el
+ *     soporte entero;
+ *   · la red ve con seguridad (score ≥ SCORE_PARA_RESCATAR) otra cosa: ninguna
+ *     de sus cajas toca la del clásico (IoU < IOU_DEL_DESACUERDO_FUERTE).
+ * Con caja dudosa sale «volver a tomar» por confianza baja (el motivo y el
+ * texto que ya existen: «no se pudo ubicar el logotipo con seguridad»). La
+ * caja se sigue declarando en el diagnóstico: el logotipo se ubicó, lo que
+ * no se hace es ofrecer un recorte del que no se está seguro.
+ * Probada y DESCARTADA: «sin rectángulo, la caja cubre ≥ 0.45 de la foto»
+ * (en calibración quitaba 3 malos; en fotos de pantalla el logotipo llena la
+ * foto legítimamente y quitaba casos buenos). */
+export const ORILLA_DE_LA_CAJA_DUDOSA = 0.01;
+export const IOU_DEL_DESACUERDO_FUERTE = 0.1;
+export const ESLABON_DE_LA_CAJA_DUDOSA = 0.2;
+
+/** 0–1: qué tan confiable es la caja como «el logotipo». 1 = sin señal en contra. */
+export function eslabonDeLaCaja(
+  foto: ImagenRgba,
+  p: PreAnalisis,
+  detecciones: Deteccion[],
+): number {
+  const c = p.diagnostico.logo.caja;
+  if (!c) return 1;
+  const W = foto.width,
+    H = foto.height;
+  const orilla = Math.min(c.x, c.y, W - (c.x + c.ancho), H - (c.y + c.alto)) / Math.min(W, H);
+  if (orilla < ORILLA_DE_LA_CAJA_DUDOSA) return ESLABON_DE_LA_CAJA_DUDOSA;
+  const seguras = detecciones.filter((d) => d.score >= SCORE_PARA_RESCATAR);
+  if (seguras.length && seguras.every((d) => iou(c, d.caja) < IOU_DEL_DESACUERDO_FUERTE))
+    return ESLABON_DE_LA_CAJA_DUDOSA;
+  return 1;
+}
+
+/** Aplica el eslabón de la caja. Sólo a fotos que se iban a ofrecer; el arte
+ *  intacto (alfa o digital) declara su caja y no se juzga aquí. */
+export function conLaCajaEnDuda(
+  foto: ImagenRgba,
+  p: PreAnalisis,
+  detecciones: Deteccion[],
+): PreAnalisis {
+  if (p.veredicto === "volver-a-tomar" || p.intacto) return p;
+  const confianza = Math.min(p.confianza, eslabonDeLaCaja(foto, p, detecciones));
+  if (confianza >= CONFIANZA_PARA_APLICAR) return p;
+  return {
+    ...p,
+    veredicto: "volver-a-tomar",
+    confianza,
+    hecho: [],
+    aplicado: false,
+    imagen: foto,
+    cajaEnSalida: null,
+    resumen: "La foto no alcanza: no se pudo ubicar el logotipo con seguridad.",
+  };
 }
 
 /* ── v12: la orilla al medio salto (logotipos chicos) ─────────────────────
