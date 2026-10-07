@@ -17,6 +17,7 @@ import {
   iouDeSiluetas,
   reducirAlfa,
   type Alfa,
+  type Rgba,
   type DepsCascadaHD,
   type EstadoHD,
 } from "@/lib/logo-hd";
@@ -28,6 +29,7 @@ const ok = (cond: boolean, que: string) => {
 };
 
 const PNG = "data:image/png;base64,iVBORw0KGgo=";
+const LIMPIO = "data:image/png;base64,TElNUElP";
 const listo = (t: "ia_premium" | "version_rapida_sin_ia"): RespuestaDeLogotipoHD => ({
   estado: "listo",
   tipoProcesamiento: t,
@@ -116,8 +118,12 @@ function dobles(o: { primera: RespuestaDeLogotipoHD; webgpu: boolean; localOk: b
 /* (c) delegar-local SIN WebGPU: nunca el modelo local en CPU */
 {
   const d = dobles({ primera: delegar, webgpu: false, localOk: true });
-  const r = await correrCascadaHD(PNG, d.deps);
+  const r = await correrCascadaHD(PNG, d.deps, LIMPIO);
   ok(d.locales === 0, "(c) sin WebGPU NO corre el modelo local");
+  ok(
+    d.llamadas[1]?.imagenBase64 === LIMPIO,
+    "(c) la versión rápida escala el ARTE LIMPIO del pipeline, no el recorte",
+  );
   ok(r.ok && r.tipoProcesamiento === "version_rapida_sin_ia", "(c) cae a sharp (versión rápida)");
   ok(d.llamadas[1]?.opciones?.forzarServidor === true, "(c) segunda llamada con forzarServidor");
   ok(
@@ -128,8 +134,11 @@ function dobles(o: { primera: RespuestaDeLogotipoHD; webgpu: boolean; localOk: b
 /* (d) local falla → sharp */
 {
   const d = dobles({ primera: delegar, webgpu: true, localOk: false });
-  const r = await correrCascadaHD(PNG, d.deps);
+  const r = await correrCascadaHD(PNG, d.deps, LIMPIO);
   ok(d.locales === 1 && r.ok && r.proveedor === "sharp", "(d) local falla → sharp");
+  const sin = dobles({ primera: delegar, webgpu: false, localOk: false });
+  const r2 = await correrCascadaHD(PNG, sin.deps, null);
+  ok(!r2.ok && sin.llamadas.length === 1, "(d) sin arte limpio NO se escala el recorte con fondo");
 }
 /* (e) recorte enorme se reduce antes de mandarse */
 {
@@ -159,19 +168,84 @@ const caja = (
     Math.abs(iouDeSiluetas(reducirAlfa(hd, 50, 50), mascara.a) - 1) < 1e-9,
     "silueta ×4 reducida = la misma (IoU 1)",
   );
-  const c = compuertaHD(hd, mascara, 0);
-  ok(c.pasa && c.motivo === null, "compuerta ACEPTA la HD fiel");
-  /* 900 px de logo en la máscara; 2 % = 18 px. 400 px HD = 25 px de máscara → rechaza. */
-  const borro = compuertaHD(hd, mascara, 400);
+}
+
+/* LA COMPUERTA REAL (RGBA): fondo transparente, alineación, IoU, ΔE00, Sobel. */
+const ROJO: [number, number, number] = [200, 30, 40];
+/** Un logo: anillo rojo con hueco blanco y una barra, sobre transparente. */
+function logo(lado: number, fondo: [number, number, number, number] | null): Rgba {
+  const d = new Uint8ClampedArray(lado * lado * 4);
+  const k = lado / 50;
+  for (let y = 0; y < lado; y++)
+    for (let x = 0; x < lado; x++) {
+      const i = (y * lado + x) * 4;
+      const u = x / k;
+      const v = y / k;
+      const r = Math.hypot(u - 25, v - 22);
+      const tinta = (r < 14 && r > 6) || (v > 38 && v < 44 && u > 8 && u < 42);
+      const hueco = r <= 6;
+      if (tinta) {
+        d.set([...ROJO, 255], i);
+      } else if (hueco) {
+        d.set([255, 255, 255, 255], i);
+      } else if (fondo) d.set(fondo, i);
+      else d.set([255, 255, 255, 0], i);
+    }
+  return { ancho: lado, alto: lado, d };
+}
+{
+  const arte = logo(50, null);
+  const escalado = logo(200, null); // el arte limpio ×4 (versión rápida bien hecha)
+  const c = compuertaHD(escalado, arte, null);
+  ok(
+    c.pasa && c.motivo === null,
+    `compuerta ACEPTA el arte limpio escalado (IoU ${c.iou.toFixed(3)}, ΔE ${c.deltaE?.toFixed(2)}, bordes ${c.bordes.toFixed(3)})`,
+  );
+  ok(
+    c.bordeTransparente >= 0.05 && c.iou >= 0.9 && (c.deltaE ?? 99) <= 8 && c.bordes >= 0.8,
+    "compuerta guarda sus métricas (borde, IoU, ΔE00, bordes)",
+  );
+  /* Corrido de lugar dentro del lienzo: la alineación por caja de tinta lo absorbe. */
+  const corrido = logo(200, null);
+  const mov = new Uint8ClampedArray(corrido.d.length);
+  for (let y = 0; y < 200; y++)
+    for (let x = 0; x < 200; x++) {
+      const sx = x - 12;
+      const sy = y - 6;
+      if (sx >= 0 && sy >= 0)
+        mov.set(
+          corrido.d.subarray((sy * 200 + sx) * 4, (sy * 200 + sx) * 4 + 4),
+          (y * 200 + x) * 4,
+        );
+    }
+  ok(
+    compuertaHD({ ancho: 200, alto: 200, d: mov }, arte, null).pasa,
+    "compuerta alinea por caja de tinta (desplazado → pasa)",
+  );
+  const opaca = logo(200, [240, 240, 235, 255]);
+  const o = compuertaHD(opaca, arte, null);
+  ok(
+    !o.pasa && /sin fondo transparente/.test(o.motivo ?? ""),
+    "compuerta RECHAZA la HD opaca con fondo («sin fondo transparente»)",
+  );
+  const borro = compuertaHD(escalado, arte, 2000);
   ok(
     !borro.pasa && /blanco interno/.test(borro.motivo ?? ""),
     "compuerta RECHAZA si borró > 2 % de blanco interno",
   );
-  const corrida = compuertaHD(caja(200, 200, 100, 40, 200, 160), mascara, 0);
+  const azul = logo(200, null);
+  for (let i = 0; i < azul.d.length; i += 4)
+    if (azul.d[i + 3]! > 0 && azul.d[i]! === ROJO[0]) azul.d.set([30, 60, 200], i);
+  const ca = compuertaHD(azul, arte, null);
   ok(
-    !corrida.pasa && corrida.iou < 0.9 && /silueta/.test(corrida.motivo ?? ""),
-    "compuerta RECHAZA silueta con IoU < 0.90",
+    !ca.pasa && /color/.test(ca.motivo ?? ""),
+    `compuerta RECHAZA color cambiado (ΔE ${ca.deltaE?.toFixed(1)})`,
   );
+  /* Otra forma (sin barra): IoU baja. */
+  const otra = logo(200, null);
+  for (let y = 150; y < 180; y++) for (let x = 0; x < 200; x++) otra.d[(y * 200 + x) * 4 + 3] = 0;
+  const cf = compuertaHD(otra, arte, null);
+  ok(!cf.pasa && cf.iou < 0.9, `compuerta RECHAZA silueta distinta (IoU ${cf.iou.toFixed(2)})`);
 }
 /* Lo que enseña la pantalla */
 {
@@ -189,7 +263,15 @@ const caja = (
     const no = hdEnPantalla({
       estado: lista,
       aceptada: false,
-      compuerta: { pasa: false, blancoInterno: 0, iou: 0.5, motivo: "m" },
+      compuerta: {
+        pasa: false,
+        blancoInterno: 0,
+        iou: 0.5,
+        bordeTransparente: 1,
+        deltaE: 0,
+        bordes: 1,
+        motivo: "m",
+      },
       arte: null,
     });
     ok(

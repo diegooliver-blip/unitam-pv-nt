@@ -9,8 +9,10 @@ import {
   MENSAJE_RAPIDA,
 } from "@/server/logotipos/hd-contrato";
 import {
+  ajustarAlTope,
   atenderLogotipoHD,
   blobPermitido,
+  escalarConSharp,
   clienteReplicate,
   configHDDelEntorno,
   descargaPermitida,
@@ -582,6 +584,79 @@ comprobar(
   "ningún log trae la imagen",
   logs.every((l) => !l.includes("base64")),
 );
+
+console.log("\nVERSIÓN RÁPIDA SOBRE EL ARTE LIMPIO (alfa, sin halo)");
+{
+  /* Arte limpio: cuadro rojo opaco; lo transparente trae RGB blanco (como
+   * sale del pipeline). Sin premultiplicar, ese blanco se cuela en el borde. */
+  const L = 40;
+  const raw = Buffer.alloc(L * L * 4);
+  for (let y = 0; y < L; y++)
+    for (let x = 0; x < L; x++) {
+      const i = (y * L + x) * 4;
+      const dentro = x >= 10 && x < 30 && y >= 10 && y < 30;
+      raw.set(dentro ? [200, 30, 40, 255] : [255, 255, 255, 0], i);
+    }
+  const arte = await sharpReal(raw, { raw: { width: L, height: L, channels: 4 } })
+    .png()
+    .toBuffer();
+  const r = await escalarConSharp(sharp, arte, 4);
+  const { data, info } = await sharpReal(r.png).raw().toBuffer({ resolveWithObject: true });
+  comprobar("×4 y conserva alfa", r.ancho === 160 && info.channels === 4);
+  let transparentes = 0;
+  let peorVerde = 0;
+  for (let i = 0; i < data.length; i += 4) {
+    if (data[i + 3]! < 8) transparentes++;
+    else if (data[i + 3]! < 250 && data[i + 3]! >= 32)
+      peorVerde = Math.max(peorVerde, data[i + 1]!);
+  }
+  comprobar("el fondo sigue transparente", transparentes / (data.length / 4) > 0.5);
+  comprobar(
+    "sin halo blanco en el contorno (premultiplicado)",
+    peorVerde <= 80,
+    `G máx ${peorVerde}`,
+  );
+}
+
+console.log("\nHD QUE NO CABE EN LÍNEA (> 3.5 MB)");
+{
+  const L = 600;
+  const ruido = Buffer.alloc(L * L * 4);
+  for (let i = 0; i < ruido.length; i++) {
+    ruido[i] = i % 4 === 3 ? 255 : Math.floor(Math.random() * 256);
+  }
+  const png = await sharpReal(ruido, { raw: { width: L, height: L, channels: 4 } })
+    .png({ compressionLevel: 0 })
+    .toBuffer();
+  const tope = Math.round(png.length * 0.6);
+  const avisos: string[] = [];
+  const r = await ajustarAlTope(sharp, png, L, L, { ancho: 150, alto: 150 }, avisos, tope);
+  comprobar(
+    "se reduce en pasos de 10 % hasta caber, y lo declara",
+    r.png.length <= tope &&
+      r.ancho < L &&
+      r.ancho >= 300 &&
+      avisos.some((a) => a.startsWith("reducida-para-caber")),
+    `${r.ancho}px · ${avisos.join(",")}`,
+  );
+  const plano = await sharpReal({
+    create: { width: L, height: L, channels: 4, background: { r: 10, g: 20, b: 30, alpha: 1 } },
+  })
+    .png({ compressionLevel: 0 })
+    .toBuffer();
+  const a2: string[] = [];
+  const r2 = await ajustarAlTope(sharp, plano, L, L, null, a2, Math.round(plano.length / 4));
+  comprobar(
+    "basta con PNG optimizado: mismo tamaño",
+    r2.ancho === L && a2.some((a) => a.startsWith("png-optimizado")),
+  );
+  const a3: string[] = [];
+  const r3 = await ajustarAlTope(sharp, png, L, L, { ancho: 290, alto: 290 }, a3, 1000);
+  comprobar(
+    "nunca baja de ×2 del original; si no cabe, lo declara",
+    r3.ancho === L && a3.includes("no-cabe-en-linea"),
+  );
+}
 
 if (process.argv.includes("--vivo")) {
   const config = configHDDelEntorno();

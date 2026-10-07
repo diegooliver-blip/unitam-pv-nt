@@ -112,6 +112,10 @@ const desdeServidor = (
 export async function correrCascadaHD(
   recorte: string,
   deps: DepsCascadaHD,
+  /** El ARTE LIMPIO del pipeline (PNG con alfa, «Así lo dejamos» original):
+   *  es lo que escala la versión rápida. Sin él, la versión rápida no corre
+   *  (escalar el recorte con fondo daba una HD opaca que no es el arte). */
+  limpio: string | null = null,
 ): Promise<ResultadoCascadaHD> {
   const rastro: string[] = [];
   const avisar = deps.onEstado ?? (() => {});
@@ -123,8 +127,17 @@ export async function correrCascadaHD(
   }
   const rapida = async (): Promise<ResultadoCascadaHD> => {
     avisar({ fase: "corriendo", mensaje: MENSAJE_HD_RAPIDA });
+    if (!limpio) {
+      rastro.push("rapida:sin-arte-limpio");
+      return { ok: false, motivo: "Sin arte limpio del pipeline para la versión rápida.", rastro };
+    }
     try {
-      const r = await deps.servidor({ imagenBase64, opciones: { forzarServidor: true } });
+      let arte = limpio;
+      if (arte.length > MAX_LARGO_BASE64_DE_RECORTE) {
+        arte = await deps.reducir(limpio, LADO_REDUCIDO);
+        rastro.push(`rapida:reducido:${LADO_REDUCIDO}`);
+      }
+      const r = await deps.servidor({ imagenBase64: arte, opciones: { forzarServidor: true } });
       rastro.push(`rapida:${r.estado}`);
       if (r.estado === "listo") return desdeServidor(r, rastro);
       return { ok: false, motivo: r.estado === "error" ? r.mensaje : r.detalle, rastro };
@@ -174,16 +187,31 @@ export async function correrCascadaHD(
 
 /* ── LA COMPUERTA ─────────────────────────────────────────────────────── */
 
+/** (a) ≥ 5 % del borde de la HD debe ser transparente: sin eso trae fondo. */
+export const UMBRAL_BORDE_TRANSPARENTE = 0.05;
+/** (c) ΔE00 medio del color en la tinta. */
+export const UMBRAL_DELTA_E = 8;
+/** (c) Correlación de bordes (Sobel) entre la HD alineada y el arte. */
+export const UMBRAL_BORDES = 0.8;
+
 export type Compuerta = {
   pasa: boolean;
   /** Blanco interno eliminado / píxeles del logotipo del pipeline. */
   blancoInterno: number;
   iou: number;
+  /** Fracción del borde de la HD que es transparente. */
+  bordeTransparente: number;
+  /** ΔE00 medio en la tinta común (null si no hubo tinta común). */
+  deltaE: number | null;
+  /** Correlación de bordes Sobel (−1…1). */
+  bordes: number;
   motivo: string | null;
 };
 
 /** Alfa (0–255) de una imagen, un byte por píxel. */
 export type Alfa = { ancho: number; alto: number; a: Uint8Array | Uint8ClampedArray };
+/** RGBA, cuatro bytes por píxel (como `ImageData`). */
+export type Rgba = { ancho: number; alto: number; d: Uint8Array | Uint8ClampedArray };
 
 /** Reduce un alfa al tamaño pedido por promedio de área (vecino de caja). */
 export function reducirAlfa(src: Alfa, ancho: number, alto: number): Uint8Array {
@@ -222,32 +250,298 @@ export function iouDeSiluetas(a: ArrayLike<number>, b: ArrayLike<number>): numbe
   return union === 0 ? 1 : inter / union;
 }
 
-/** La compuerta, pura. `mascara` es el alfa del arte del pipeline. */
+/** Fracción de los píxeles del borde con alfa < 128. */
+export function fraccionBordeTransparente(img: Rgba): number {
+  const { ancho: w, alto: h, d } = img;
+  let n = 0;
+  let t = 0;
+  const ver = (x: number, y: number) => {
+    n++;
+    if (d[(y * w + x) * 4 + 3]! < 128) t++;
+  };
+  for (let x = 0; x < w; x++) {
+    ver(x, 0);
+    if (h > 1) ver(x, h - 1);
+  }
+  for (let y = 1; y < h - 1; y++) {
+    ver(0, y);
+    if (w > 1) ver(w - 1, y);
+  }
+  return n ? t / n : 0;
+}
+
+export type CajaDeTinta = { x0: number; y0: number; x1: number; y1: number };
+
+/** Caja de la tinta (alfa ≥ 128); `x1`/`y1` exclusivos. */
+export function cajaDeTinta(img: Rgba): CajaDeTinta | null {
+  let x0 = img.ancho;
+  let y0 = img.alto;
+  let x1 = -1;
+  let y1 = -1;
+  for (let y = 0; y < img.alto; y++)
+    for (let x = 0; x < img.ancho; x++)
+      if (img.d[(y * img.ancho + x) * 4 + 3]! >= 128) {
+        if (x < x0) x0 = x;
+        if (x > x1) x1 = x;
+        if (y < y0) y0 = y;
+        if (y > y1) y1 = y;
+      }
+  return x1 < 0 ? null : { x0, y0, x1: x1 + 1, y1: y1 + 1 };
+}
+
+/** Recorta `caja` y la remuestrea a `ancho`×`alto` por promedio de área,
+ *  premultiplicado (el color de lo transparente no tiñe el contorno). */
+export function recortarARgba(img: Rgba, caja: CajaDeTinta, ancho: number, alto: number): Rgba {
+  const d = new Uint8ClampedArray(ancho * alto * 4);
+  const sx = (caja.x1 - caja.x0) / ancho;
+  const sy = (caja.y1 - caja.y0) / alto;
+  for (let y = 0; y < alto; y++) {
+    const ya = caja.y0 + Math.floor(y * sy);
+    const yb = Math.min(caja.y1, Math.max(ya + 1, caja.y0 + Math.floor((y + 1) * sy)));
+    for (let x = 0; x < ancho; x++) {
+      const xa = caja.x0 + Math.floor(x * sx);
+      const xb = Math.min(caja.x1, Math.max(xa + 1, caja.x0 + Math.floor((x + 1) * sx)));
+      let r = 0;
+      let g = 0;
+      let b = 0;
+      let a = 0;
+      let n = 0;
+      for (let yy = ya; yy < yb; yy++)
+        for (let xx = xa; xx < xb; xx++) {
+          const i = (yy * img.ancho + xx) * 4;
+          const al = img.d[i + 3]!;
+          r += img.d[i]! * al;
+          g += img.d[i + 1]! * al;
+          b += img.d[i + 2]! * al;
+          a += al;
+          n++;
+        }
+      const o = (y * ancho + x) * 4;
+      if (a > 0) {
+        d[o] = r / a;
+        d[o + 1] = g / a;
+        d[o + 2] = b / a;
+      }
+      d[o + 3] = n ? a / n : 0;
+    }
+  }
+  return { ancho, alto, d };
+}
+
+const lineal = (c: number) => {
+  const v = c / 255;
+  return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+};
+/** sRGB (D65) → CIELAB. */
+export function aLab(r: number, g: number, b: number): [number, number, number] {
+  const R = lineal(r);
+  const G = lineal(g);
+  const B = lineal(b);
+  const f = (t: number) => (t > 216 / 24389 ? Math.cbrt(t) : ((24389 / 27) * t + 16) / 116);
+  const fx = f((0.4124 * R + 0.3576 * G + 0.1805 * B) / 0.95047);
+  const fy = f(0.2126 * R + 0.7152 * G + 0.0722 * B);
+  const fz = f((0.0193 * R + 0.1192 * G + 0.9505 * B) / 1.08883);
+  return [116 * fy - 16, 500 * (fx - fy), 200 * (fy - fz)];
+}
+
+/** CIEDE2000 (Sharma, Wu y Dalal, 2005). */
+export function deltaE00(l1: [number, number, number], l2: [number, number, number]): number {
+  const [L1, a1, b1] = l1;
+  const [L2, a2, b2] = l2;
+  const rad = Math.PI / 180;
+  const C1 = Math.hypot(a1, b1);
+  const C2 = Math.hypot(a2, b2);
+  const Cm = (C1 + C2) / 2;
+  const G = 0.5 * (1 - Math.sqrt(Cm ** 7 / (Cm ** 7 + 25 ** 7)));
+  const a1p = (1 + G) * a1;
+  const a2p = (1 + G) * a2;
+  const C1p = Math.hypot(a1p, b1);
+  const C2p = Math.hypot(a2p, b2);
+  const h = (b: number, a: number) => {
+    if (a === 0 && b === 0) return 0;
+    const v = Math.atan2(b, a) / rad;
+    return v < 0 ? v + 360 : v;
+  };
+  const h1p = h(b1, a1p);
+  const h2p = h(b2, a2p);
+  const dLp = L2 - L1;
+  const dCp = C2p - C1p;
+  let dhp = 0;
+  if (C1p * C2p !== 0) {
+    dhp = h2p - h1p;
+    if (dhp > 180) dhp -= 360;
+    else if (dhp < -180) dhp += 360;
+  }
+  const dHp = 2 * Math.sqrt(C1p * C2p) * Math.sin((dhp / 2) * rad);
+  const Lm = (L1 + L2) / 2;
+  const Cmp = (C1p + C2p) / 2;
+  let hm = h1p + h2p;
+  if (C1p * C2p !== 0) {
+    if (Math.abs(h1p - h2p) > 180) hm = h1p + h2p < 360 ? (hm + 360) / 2 : (hm - 360) / 2;
+    else hm /= 2;
+  }
+  const T =
+    1 -
+    0.17 * Math.cos((hm - 30) * rad) +
+    0.24 * Math.cos(2 * hm * rad) +
+    0.32 * Math.cos((3 * hm + 6) * rad) -
+    0.2 * Math.cos((4 * hm - 63) * rad);
+  const dTheta = 30 * Math.exp(-(((hm - 275) / 25) ** 2));
+  const Rc = 2 * Math.sqrt(Cmp ** 7 / (Cmp ** 7 + 25 ** 7));
+  const Sl = 1 + (0.015 * (Lm - 50) ** 2) / Math.sqrt(20 + (Lm - 50) ** 2);
+  const Sc = 1 + 0.045 * Cmp;
+  const Sh = 1 + 0.015 * Cmp * T;
+  const Rt = -Math.sin(2 * dTheta * rad) * Rc;
+  return Math.sqrt(
+    (dLp / Sl) ** 2 + (dCp / Sc) ** 2 + (dHp / Sh) ** 2 + Rt * (dCp / Sc) * (dHp / Sh),
+  );
+}
+
+/** Luminancia sobre blanco (lo transparente cuenta como tela blanca). */
+function grisSobreBlanco(img: Rgba): Float32Array {
+  const g = new Float32Array(img.ancho * img.alto);
+  for (let i = 0; i < g.length; i++) {
+    const a = img.d[i * 4 + 3]! / 255;
+    const l = 0.299 * img.d[i * 4]! + 0.587 * img.d[i * 4 + 1]! + 0.114 * img.d[i * 4 + 2]!;
+    g[i] = l * a + 255 * (1 - a);
+  }
+  return g;
+}
+
+/** Magnitud Sobel (3×3, borde replicado). */
+export function sobel(g: Float32Array, w: number, h: number): Float32Array {
+  const out = new Float32Array(w * h);
+  const p = (x: number, y: number) =>
+    g[Math.min(h - 1, Math.max(0, y)) * w + Math.min(w - 1, Math.max(0, x))]!;
+  for (let y = 0; y < h; y++)
+    for (let x = 0; x < w; x++) {
+      const gx =
+        p(x + 1, y - 1) +
+        2 * p(x + 1, y) +
+        p(x + 1, y + 1) -
+        p(x - 1, y - 1) -
+        2 * p(x - 1, y) -
+        p(x - 1, y + 1);
+      const gy =
+        p(x - 1, y + 1) +
+        2 * p(x, y + 1) +
+        p(x + 1, y + 1) -
+        p(x - 1, y - 1) -
+        2 * p(x, y - 1) -
+        p(x + 1, y - 1);
+      out[y * w + x] = Math.hypot(gx, gy);
+    }
+  return out;
+}
+
+/** Pearson; dos señales planas cuentan como 1. */
+export function correlacion(a: ArrayLike<number>, b: ArrayLike<number>): number {
+  const n = a.length;
+  let ma = 0;
+  let mb = 0;
+  for (let i = 0; i < n; i++) {
+    ma += a[i]!;
+    mb += b[i]!;
+  }
+  ma /= n;
+  mb /= n;
+  let sab = 0;
+  let saa = 0;
+  let sbb = 0;
+  for (let i = 0; i < n; i++) {
+    const x = a[i]! - ma;
+    const y = b[i]! - mb;
+    sab += x * y;
+    saa += x * x;
+    sbb += y * y;
+  }
+  if (saa === 0 && sbb === 0) return 1;
+  if (saa === 0 || sbb === 0) return 0;
+  return sab / Math.sqrt(saa * sbb);
+}
+
+/**
+ * LA COMPUERTA, pura. `ref` es el arte limpio del pipeline (RGBA con alfa,
+ * «Así lo dejamos» original). Pasos:
+ *  (a) la HD trae fondo transparente (≥ 5 % del borde) — si no, rechaza;
+ *  (b) se alinean: cada una se recorta a su caja de tinta y la HD se lleva al
+ *      tamaño de la caja del arte (equivale a reducirla al tamaño del arte y
+ *      recortarla igual);
+ *  (c) IoU de alfa ≥ 0.90, blanco interno eliminado ≤ 2 %, ΔE00 medio en la
+ *      tinta ≤ 8, correlación de bordes Sobel ≥ 0.80.
+ * Cada valor se devuelve (va a `arte.hd.compuerta`) para depurar.
+ */
 export function compuertaHD(
-  hd: Alfa,
-  mascara: Alfa,
+  hd: Rgba,
+  ref: Rgba,
   blancoEliminado: number | null,
   /** Píxeles de la HD COMPLETA (si `hd` llega reducida para comparar). */
   pxHdCompleta = hd.ancho * hd.alto,
 ): Compuerta {
-  const reducida = reducirAlfa(hd, mascara.ancho, mascara.alto);
-  const iou = iouDeSiluetas(reducida, mascara.a);
+  const bordeTransparente = fraccionBordeTransparente(hd);
+  const vacia = { blancoInterno: 0, iou: 0, deltaE: null, bordes: 0, bordeTransparente };
+  if (bordeTransparente < UMBRAL_BORDE_TRANSPARENTE)
+    return {
+      pasa: false,
+      ...vacia,
+      motivo: `La versión HD llegó sin fondo transparente (${(bordeTransparente * 100).toFixed(1)} % del borde; mínimo 5 %).`,
+    };
+  const cr = cajaDeTinta(ref);
+  const ch = cajaDeTinta(hd);
+  if (!cr || !ch)
+    return {
+      pasa: false,
+      ...vacia,
+      motivo: "La versión HD o el arte no tienen tinta que comparar.",
+    };
+  const w = cr.x1 - cr.x0;
+  const h = cr.y1 - cr.y0;
+  const A = recortarARgba(ref, cr, w, h);
+  const B = recortarARgba(hd, ch, w, h);
+  const n = w * h;
+  const aa = new Uint8Array(n);
+  const ab = new Uint8Array(n);
   let logo = 0;
-  for (let i = 0; i < mascara.a.length; i++) if (mascara.a[i]! >= 128) logo++;
-  /* `blancoEliminado` viene en px de la imagen HD; se lleva a px de la máscara. */
-  const escala = (mascara.ancho * mascara.alto) / Math.max(1, pxHdCompleta);
+  let sumaDE = 0;
+  let comun = 0;
+  for (let i = 0; i < n; i++) {
+    aa[i] = A.d[i * 4 + 3]!;
+    ab[i] = B.d[i * 4 + 3]!;
+    if (aa[i]! >= 128) logo++;
+    if (aa[i]! >= 128 && ab[i]! >= 128) {
+      comun++;
+      sumaDE += deltaE00(
+        aLab(A.d[i * 4]!, A.d[i * 4 + 1]!, A.d[i * 4 + 2]!),
+        aLab(B.d[i * 4]!, B.d[i * 4 + 1]!, B.d[i * 4 + 2]!),
+      );
+    }
+  }
+  const iou = iouDeSiluetas(aa, ab);
+  const deltaE = comun ? sumaDE / comun : null;
+  const bordes = correlacion(sobel(grisSobreBlanco(A), w, h), sobel(grisSobreBlanco(B), w, h));
+  /* `blancoEliminado` viene en px de la HD completa; se lleva a px del arte. */
+  const escala = (ref.ancho * ref.alto) / Math.max(1, pxHdCompleta);
   const blancoInterno =
     blancoEliminado == null ? 0 : (blancoEliminado * escala) / Math.max(1, logo);
   const motivos: string[] = [];
   if (blancoInterno > UMBRAL_BLANCO_INTERNO)
     motivos.push(`borró ${(blancoInterno * 100).toFixed(1)} % de blanco interno (tope 2 %)`);
   if (iou < UMBRAL_IOU)
-    motivos.push(`la silueta se parece ${(iou * 100).toFixed(0)} % al recorte (mínimo 90 %)`);
+    motivos.push(`la silueta se parece ${(iou * 100).toFixed(0)} % al arte (mínimo 90 %)`);
+  if (deltaE == null || deltaE > UMBRAL_DELTA_E)
+    motivos.push(
+      `cambió el color (ΔE00 ${deltaE == null ? "sin tinta común" : deltaE.toFixed(1)}; tope 8)`,
+    );
+  if (bordes < UMBRAL_BORDES)
+    motivos.push(`los bordes coinciden ${(bordes * 100).toFixed(0)} % (mínimo 80 %)`);
   return {
     pasa: motivos.length === 0,
     blancoInterno,
     iou,
-    motivo: motivos.length ? `La versión HD ${motivos.join(" y ")}.` : null,
+    bordeTransparente,
+    deltaE,
+    bordes,
+    motivo: motivos.length ? `La versión HD ${motivos.join(", ")}.` : null,
   };
 }
 
@@ -260,7 +554,7 @@ export type ArteHD = {
   ancho: number;
   alto: number;
   pasos: { paso: string; ms: number }[];
-  compuerta: { pasa: boolean; blancoInterno: number; iou: number };
+  compuerta: Omit<Compuerta, "motivo"> & { motivo: string | null };
 };
 
 export const selloHD = (t: TipoProcesamientoHD, ancho?: number, recorteAncho?: number) => {
@@ -315,8 +609,8 @@ async function reducirDataUrl(dataUrl: string, lado: number): Promise<string> {
   return c.toDataURL("image/png");
 }
 
-/** Alfa de una imagen, reducida a ≤ `lado` px (para la compuerta). */
-async function alfaDe(src: string, lado = 512): Promise<Alfa> {
+/** RGBA de una imagen, reducida a ≤ `lado` px (para la compuerta). */
+async function rgbaDe(src: string, lado = 512): Promise<Rgba> {
   const img = await cargarImagen(src);
   const k = Math.min(1, lado / Math.max(img.naturalWidth, img.naturalHeight));
   const ancho = Math.max(1, Math.round(img.naturalWidth * k));
@@ -326,10 +620,7 @@ async function alfaDe(src: string, lado = 512): Promise<Alfa> {
   c.height = alto;
   const g = c.getContext("2d", { willReadFrequently: true })!;
   g.drawImage(img, 0, 0, ancho, alto);
-  const d = g.getImageData(0, 0, ancho, alto).data;
-  const a = new Uint8Array(ancho * alto);
-  for (let i = 0; i < a.length; i++) a[i] = d[i * 4 + 3]!;
-  return { ancho, alto, a };
+  return { ancho, alto, d: g.getImageData(0, 0, ancho, alto).data };
 }
 
 const blobADataUrl = (b: Blob) =>
@@ -379,79 +670,16 @@ export type VistaHD = {
   arte: ArteHD | null;
 };
 
-/**
- * Corre la cascada HD sobre `recorte` (el recorte de «Marca tu logotipo»).
- * `referencia`: el arte del pipeline (con fondo) y su versión sin fondo; la
- * compuerta compara con la sin fondo si la HD trae transparencia, si no con
- * el arte con fondo (la versión rápida no quita el fondo).
- */
-export function useLogoHD(
-  recorte: string | null | undefined,
-  referencia: { conFondo: string | null; sinFondo: string | null } | null,
-): VistaHD {
-  const [estado, setEstado] = useState<EstadoHD>({ fase: "inactiva" });
-  const [compuerta, setCompuerta] = useState<Compuerta | null>(null);
+export const VISTA_HD_INACTIVA: VistaHD = {
+  estado: { fase: "inactiva" },
+  aceptada: false,
+  compuerta: null,
+  arte: null,
+};
 
-  useEffect(() => {
-    if (!recorte || !recorte.startsWith("data:image/")) {
-      setEstado({ fase: "inactiva" });
-      return;
-    }
-    let vivo = true;
-    setCompuerta(null);
-    const avisar = (e: EstadoHD) => vivo && setEstado(e);
-    void correrCascadaHD(recorte, depsDelNavegador(avisar)).then((r) => {
-      if (!vivo) return;
-      (globalThis as { __logoHd?: unknown }).__logoHd = r;
-      if (!r.ok) {
-        console.warn("[logo-hd]", r.motivo, r.rastro);
-        setEstado({ fase: "fallo", motivo: r.motivo });
-        return;
-      }
-      setEstado({
-        fase: "lista",
-        resultado: r,
-        mensaje: r.tipoProcesamiento === "ia_premium" ? MENSAJE_HD_IA : MENSAJE_HD_RAPIDA,
-      });
-    });
-    return () => {
-      vivo = false;
-    };
-  }, [recorte]);
-
+/** El estado y la compuerta → lo que la pantalla usa. Pura. */
+export function vistaHD(estado: EstadoHD, compuerta: Compuerta | null): VistaHD {
   const lista = estado.fase === "lista" ? estado.resultado : null;
-  const conFondo = referencia?.conFondo ?? null;
-  const sinFondo = referencia?.sinFondo ?? null;
-  useEffect(() => {
-    if (!lista || lista.entrega !== "data-url" || !(conFondo || sinFondo)) return;
-    let vivo = true;
-    void (async () => {
-      try {
-        const hd = await alfaDe(lista.png);
-        let transparente = 0;
-        for (let i = 0; i < hd.a.length; i++) if (hd.a[i]! < 128) transparente++;
-        const ref =
-          transparente / hd.a.length > 0.01 ? (sinFondo ?? conFondo) : (conFondo ?? sinFondo);
-        const mascara = await alfaDe(ref!);
-        /* El blanco viene en px de la HD completa; la compuerta lo escala con
-         * el tamaño real, no con el reducido. */
-        const c = compuertaHD(hd, mascara, lista.blancoEliminado, lista.ancho * lista.alto);
-        if (vivo) setCompuerta(c);
-      } catch (e) {
-        if (vivo)
-          setCompuerta({
-            pasa: false,
-            blancoInterno: 0,
-            iou: 0,
-            motivo: `No se pudo comparar: ${String(e)}`,
-          });
-      }
-    })();
-    return () => {
-      vivo = false;
-    };
-  }, [lista, conFondo, sinFondo]);
-
   const aceptada = !!lista && lista.entrega === "data-url" && !!compuerta?.pasa;
   const arte: ArteHD | null =
     lista && compuerta
@@ -461,14 +689,94 @@ export function useLogoHD(
           ancho: lista.ancho,
           alto: lista.alto,
           pasos: lista.pasos,
-          compuerta: {
-            pasa: compuerta.pasa,
-            blancoInterno: compuerta.blancoInterno,
-            iou: compuerta.iou,
-          },
+          compuerta: { ...compuerta },
         }
       : null;
   return { estado, aceptada, compuerta, arte };
+}
+
+/** La compuerta en el navegador: la HD contra el arte limpio del pipeline. */
+async function compuertaEnNavegador(
+  r: Extract<ResultadoCascadaHD, { ok: true }>,
+  limpio: string,
+): Promise<Compuerta> {
+  if (r.entrega !== "data-url")
+    return {
+      pasa: false,
+      blancoInterno: 0,
+      iou: 0,
+      bordeTransparente: 0,
+      deltaE: null,
+      bordes: 0,
+      motivo: "La versión HD llegó como archivo privado; no se pudo comparar aquí.",
+    };
+  try {
+    const ref = await rgbaDe(limpio);
+    /* La HD se lee a un lado algo mayor que el arte: la alineación la reduce. */
+    const hd = await rgbaDe(r.png, Math.max(512, Math.max(ref.ancho, ref.alto) * 2));
+    return compuertaHD(hd, ref, r.blancoEliminado, r.ancho * r.alto);
+  } catch (e) {
+    return {
+      pasa: false,
+      blancoInterno: 0,
+      iou: 0,
+      bordeTransparente: 0,
+      deltaE: null,
+      bordes: 0,
+      motivo: `No se pudo comparar: ${String(e)}`,
+    };
+  }
+}
+
+/**
+ * UNA corrida completa: la cascada sobre `recorte` (lo marcado en «Marca tu
+ * logotipo») y la compuerta contra `limpio` (el arte del pipeline, con alfa).
+ * La versión rápida escala `limpio`, no el recorte. Sin React: la usa el hook
+ * de un solo logo (paso 3) y la cola de trabajos de /logotipo.
+ */
+export async function correrHDCompleta(
+  recorte: string,
+  limpio: string,
+  onEstado: (e: EstadoHD) => void,
+): Promise<VistaHD> {
+  const r = await correrCascadaHD(recorte, depsDelNavegador(onEstado), limpio);
+  (globalThis as { __logoHd?: unknown }).__logoHd = r;
+  if (!r.ok) {
+    console.warn("[logo-hd]", r.motivo, r.rastro);
+    return vistaHD({ fase: "fallo", motivo: r.motivo }, null);
+  }
+  const estado: EstadoHD = {
+    fase: "lista",
+    resultado: r,
+    mensaje: r.tipoProcesamiento === "ia_premium" ? MENSAJE_HD_IA : MENSAJE_HD_RAPIDA,
+  };
+  onEstado(estado);
+  const c = await compuertaEnNavegador(r, limpio);
+  (globalThis as { __logoHdCompuerta?: unknown }).__logoHdCompuerta = c;
+  return vistaHD(estado, c);
+}
+
+/**
+ * La HD de UN logo (paso 3 del pedido). Arranca cuando hay recorte Y arte
+ * limpio del pipeline (la versión rápida y la compuerta lo necesitan); el
+ * resultado del pipeline ya se enseñó, la HD llega después.
+ */
+export function useLogoHD(recorte: string | null | undefined, limpio: string | null): VistaHD {
+  const [vista, setVista] = useState<VistaHD>(VISTA_HD_INACTIVA);
+  useEffect(() => {
+    if (!recorte || !recorte.startsWith("data:image/") || !limpio) {
+      setVista(VISTA_HD_INACTIVA);
+      return;
+    }
+    let vivo = true;
+    void correrHDCompleta(recorte, limpio, (e) => vivo && setVista(vistaHD(e, null))).then(
+      (v) => vivo && setVista(v),
+    );
+    return () => {
+      vivo = false;
+    };
+  }, [recorte, limpio]);
+  return vista;
 }
 
 /** Lo que enseñan la estación y el resultado. */

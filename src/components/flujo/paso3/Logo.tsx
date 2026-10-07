@@ -710,10 +710,9 @@ export function Logo({
    * que es de donde lo toman el alta, el PDF y el paquete de Diseño
    * (`arteAlNtDe`). Ya generado el bordado no se cambia: tiraría la firma. */
   useEffect(() => prepararCapacidadHD(), []);
-  const vistaHD = useLogoHD(auto?.foto ?? null, {
-    conFondo: auto?.resultado?.recorte ?? null,
-    sinFondo: auto?.resultado?.recortada ?? null,
-  });
+  /* La versión rápida y la compuerta trabajan sobre el ARTE LIMPIO del
+   * pipeline (`recortada` = `imagenes.final`, con alfa), no el recorte crudo. */
+  const vistaHD = useLogoHD(auto?.foto ?? null, auto?.resultado?.recortada ?? null);
   const hd = hdEnPantalla(vistaHD);
   const hdAplicado = useRef<ArteHD | null>(null);
   useEffect(() => {
@@ -723,7 +722,15 @@ export function Logo({
     hdAplicado.current = meta;
     const arte: ArteAjustado = { ...(arteDelBordado ?? ARTE_SIN_CONTORNO), hd: meta };
     if (vistaHD.aceptada && hd.png) {
-      onAjusteDelBordado({ logoNombre: hd.png, arte });
+      const anterior = el.logoNombre;
+      const nueva = hd.png;
+      onAjusteDelBordado({ logoNombre: nueva, arte });
+      /* «APLICAR A TODAS»: las demás posiciones y prendas que llevan el MISMO
+       * arte anterior (misma huella: el mismo dataURL) pasan a la HD. Otro
+       * logotipo no se toca, y lo ya generado tampoco (tiraría su firma). */
+      quitarArteDelPedido((e) => !e.generado && !!anterior && e.logoNombre === anterior, {
+        logoNombre: nueva,
+      });
       /* El paquete de Diseño sin vector toma el PNG de la elección del arte. */
       const e = eleccionDelPipeline.current;
       if (e?.png) setEleccionDelArte({ ...e, png: hd.png });
@@ -736,6 +743,7 @@ export function Logo({
     el.logoNombre,
     arteDelBordado,
     onAjusteDelBordado,
+    quitarArteDelPedido,
     setEleccionDelArte,
   ]);
   /** La vista del camino automático: la estación y, al terminar, el resultado. */

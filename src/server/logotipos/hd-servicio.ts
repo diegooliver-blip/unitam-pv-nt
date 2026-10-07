@@ -556,18 +556,74 @@ async function nivel1(
 
 /* ═══ NIVEL 3 · SHARP ═════════════════════════════════════════════════════ */
 
-/** ×escala con lanczos3, sin IA; el lado mayor se acota a 4096. */
+/** ×escala con lanczos3, sin IA; el lado mayor se acota a 4096.
+ *  Recibe el ARTE LIMPIO del pipeline (PNG con alfa, «Así lo dejamos»), no el
+ *  recorte con fondo: la versión rápida es ese mismo arte, más grande. El alfa
+ *  se conserva y libvips remuestrea PREMULTIPLICADO (sharp lo hace solo cuando
+ *  la imagen trae alfa), así el color de los píxeles transparentes —blanco,
+ *  casi siempre— no se cuela como halo en el contorno. Se comprueba en
+ *  `evals/datos/reglas-logo-hd.ts` («sin halo»). */
 export async function escalarConSharp(sharp: SharpMinimo, img: Buffer, escala = 4) {
   const meta = await sharp(img).metadata();
   const f = Math.min(escala, LADO_MAXIMO_HD / Math.max(meta.width, meta.height));
   const ancho = Math.max(1, Math.round(meta.width * f));
   const alto = Math.max(1, Math.round(meta.height * f));
   const png: Buffer = await sharp(img)
-    .resize(ancho, alto, { kernel: "lanczos3", fit: "fill" })
     .ensureAlpha()
+    .resize(ancho, alto, { kernel: "lanczos3", fit: "fill" })
     .png()
     .toBuffer();
-  return { png, ancho, alto };
+  return {
+    png,
+    ancho,
+    alto,
+    anchoOriginal: meta.width as number,
+    altoOriginal: meta.height as number,
+  };
+}
+
+/** PNG sin paleta, máxima compresión: mismo píxel, menos bytes. */
+const PNG_OPTIMIZADO = { compressionLevel: 9, palette: false, effort: 10 } as const;
+
+/**
+ * Que la HD quepa EN LÍNEA (≤ 3.5 MB): un Blob privado no lo puede leer la
+ * pantalla, y entonces la compuerta no corre. 1) PNG optimizado; 2) si no
+ * basta, el lado mayor baja en pasos de 10 % sin quedar por debajo de ×2 del
+ * original. Cada ajuste se declara en `avisos`. Si ni así cabe, sale tal cual
+ * (y `entregar` la manda a Blob con su aviso).
+ */
+export async function ajustarAlTope(
+  sharp: SharpMinimo,
+  png: Buffer,
+  ancho: number,
+  alto: number,
+  original: { ancho: number; alto: number } | null,
+  avisos: string[],
+  tope = MAX_BYTES_EN_LINEA,
+): Promise<{ png: Buffer; ancho: number; alto: number }> {
+  if (png.length <= tope) return { png, ancho, alto };
+  const opt: Buffer = await sharp(png).png(PNG_OPTIMIZADO).toBuffer();
+  const mejor = opt.length < png.length ? opt : png;
+  if (mejor.length <= tope) {
+    avisos.push(`png-optimizado:${png.length}->${mejor.length}`);
+    return { png: mejor, ancho, alto };
+  }
+  const minimo = original ? 2 * Math.max(original.ancho, original.alto) : 0;
+  for (let f = 0.9; f > 0.05; f -= 0.1) {
+    const w = Math.max(1, Math.round(ancho * f));
+    const h = Math.max(1, Math.round(alto * f));
+    if (Math.max(w, h) < minimo) break;
+    const r: Buffer = await sharp(png)
+      .resize(w, h, { kernel: "lanczos3", fit: "fill" })
+      .png(PNG_OPTIMIZADO)
+      .toBuffer();
+    if (r.length <= tope) {
+      avisos.push(`reducida-para-caber:${ancho}x${alto}->${w}x${h}`);
+      return { png: r, ancho: w, alto: h };
+    }
+  }
+  avisos.push("no-cabe-en-linea");
+  return { png: mejor, ancho, alto };
 }
 
 /* ═══ EL SERVICIO ═════════════════════════════════════════════════════════ */
@@ -581,9 +637,14 @@ export async function entregar(
   alto: number,
   deps: DepsHD,
   avisos: string[],
+  original: { ancho: number; alto: number } | null = null,
 ): Promise<ImagenHD> {
-  if (png.length > MAX_BYTES_EN_LINEA && deps.guardarBlob)
+  if (png.length > MAX_BYTES_EN_LINEA && deps.sharp)
+    ({ png, ancho, alto } = await ajustarAlTope(deps.sharp, png, ancho, alto, original, avisos));
+  if (png.length > MAX_BYTES_EN_LINEA && deps.guardarBlob) {
+    avisos.push("blob-privado");
     return { png: await deps.guardarBlob(png), entrega: "blob-privado", ancho, alto };
+  }
   if (png.length > MAX_BYTES_EN_LINEA) avisos.push("salida-grande-sin-blob");
   return { png: aDataUrl(png, "image/png"), entrega: "data-url", ancho, alto };
 }
@@ -636,7 +697,10 @@ export async function atenderLogotipoHD(
       ms: deps.ahora() - t,
       estado: "ok",
     });
-    const imagen = await entregar(r.png, r.ancho, r.alto, deps, avisos);
+    const imagen = await entregar(r.png, r.ancho, r.alto, deps, avisos, {
+      ancho: r.anchoOriginal,
+      alto: r.altoOriginal,
+    });
     registrar("listo", { tipo: "version_rapida_sin_ia", bytesSalida: r.png.length });
     return {
       estado: "listo",
@@ -770,7 +834,15 @@ export async function atenderLogotipoHD(
         avisos: [...avisos],
         al: new Date(deps.ahora()).toISOString(),
       }).catch(() => avisos.push("cache-no-guardada"));
-    const imagen = await entregar(r.png, r.ancho, r.alto, deps, avisos);
+    const m0 = deps.sharp ? await deps.sharp(img).metadata() : null;
+    const imagen = await entregar(
+      r.png,
+      r.ancho,
+      r.alto,
+      deps,
+      avisos,
+      m0?.width ? { ancho: m0.width, alto: m0.height } : null,
+    );
     registrar("listo", {
       tipo: "ia_premium",
       bytesSalida: r.png.length,

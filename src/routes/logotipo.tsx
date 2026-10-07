@@ -28,6 +28,7 @@ import {
   cuantasCaben,
   reducirTrabajos,
   siguienteEnFila,
+  siguienteHD,
   porMarcar,
   trabajoActivo,
   type EntradaDeTrabajo,
@@ -52,7 +53,15 @@ import type { MapaDeHilos as Mapa } from "@/lib/hilos-mapa";
 import { POSICION_DEFAULT } from "@/lib/bordado";
 import { ACCEPT_DE_ARCHIVO, motivoNoSePudoLeer } from "@/lib/formato-para-el-erp";
 import { EstacionDeBordado } from "@/components/erp/bordado/portal/automatico/EstacionDeBordado";
-import { hdEnPantalla, prepararCapacidadHD, useLogoHD } from "@/lib/logo-hd";
+import {
+  MENSAJE_HD_IA,
+  VISTA_HD_INACTIVA,
+  correrHDCompleta,
+  hdEnPantalla,
+  prepararCapacidadHD,
+  vistaHD as vistaHDDe,
+  type VistaHD,
+} from "@/lib/logo-hd";
 import {
   ResultadoDelLogotipo,
   type ImagenParaElNT,
@@ -208,6 +217,25 @@ function Logotipo() {
       c.signal,
     );
   }, [siguiente, cortar, posicionDe]);
+  /* LA HD DE CADA IMAGEN (no sólo la activa): en cola de una a la vez, después
+   * de su pipeline. El resultado vive en el trabajo (`t.hd`); si el trabajo
+   * se vuelve a marcar (`vuelta` cambia) lo viejo se descarta. */
+  const siguienteHd = siguienteHD(trabajos);
+  const hdArrancadas = useRef(new Set<string>());
+  useEffect(() => {
+    if (!siguienteHd) return;
+    const tr = trabajosRef.current.find((x) => x.id === siguienteHd);
+    const limpio = tr?.resultado?.lista?.png;
+    if (!tr || !limpio) return;
+    const { id, vuelta } = tr;
+    const llave = `${id}:${vuelta}`;
+    if (hdArrancadas.current.has(llave)) return;
+    hdArrancadas.current.add(llave);
+    const poner = (hd: VistaHD) =>
+      despachar({ tipo: "actualizar-con", id, f: (x) => (x.vuelta === vuelta ? { hd } : {}) });
+    poner(vistaHDDe({ fase: "corriendo", mensaje: MENSAJE_HD_IA }, null));
+    void correrHDCompleta(tr.original, limpio, (e) => poner(vistaHDDe(e, null))).then(poner);
+  }, [siguienteHd]);
   useEffect(() => {
     const vivos = controles.current;
     return () => {
@@ -349,10 +377,7 @@ function Logotipo() {
   /* LA VÍA HD (Diego, 2026-10-07, `src/lib/logo-hd.ts`): corre en paralelo
    * sobre lo que se marcó en «Marca tu logotipo». Si pasa la compuerta, su PNG
    * ES «Así lo dejamos» y es lo que viaja al NT y a Diseño. */
-  const vistaHD = useLogoHD(t?.marcado ? t.original : null, {
-    conFondo: resultadoBase?.recorte ?? null,
-    sinFondo: resultadoBase?.recortada ?? null,
-  });
+  const vistaHD = t?.hd ?? VISTA_HD_INACTIVA;
   const hd = hdEnPantalla(vistaHD);
   const dejamos = (hd.aceptada ? hd.png : null) ?? resultado?.lista?.png ?? null;
   const arteAlNt = imagenAlNt === "bordar" && conPuntada ? conPuntada : dejamos;

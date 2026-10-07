@@ -20,6 +20,7 @@ import type { EncuadreConfirmado } from "@/lib/corte-en-el-aro";
 import type { MapaDeHilos } from "@/lib/hilos-mapa";
 import type { Caja } from "@/lib/recorte-manual";
 import type { Resultado } from "@/lib/logo-imagen";
+import type { VistaHD } from "@/lib/logo-hd";
 import type { LogotipoPreparado } from "@/lib/vector/preparar-logotipo";
 import type { ProcedenciaReconstruida } from "@/lib/vector/reconstruir-logotipo";
 import type { EtapaAutomatica } from "@/components/erp/bordado/portal/automatico/tipos";
@@ -80,6 +81,9 @@ export type TrabajoDeLogo = {
   mapa: MapaDeHilos | null;
   ajuste: AjusteDeLogotipo | null;
   corte: EncuadreConfirmado | null;
+  /** LA HD DE ESTE LOGO (`logo-hd.ts`): corre después de su pipeline, en cola
+   *  de una a la vez (`siguienteHD`). null = todavía no arranca. */
+  hd: VistaHD | null;
 };
 
 export type EstadoDeTrabajos = {
@@ -127,6 +131,7 @@ function enBlanco(etapas: EtapaAutomatica[]) {
     mapa: null,
     ajuste: null,
     corte: null,
+    hd: null,
   };
 }
 
@@ -269,4 +274,14 @@ export function estadoDeLaEstacion(t: TrabajoDeLogo): "en-fila" | "en-vivo" | "l
   if (!t.iniciado) return "en-fila";
   if (!t.terminado || t.reconstruyendo) return "en-vivo";
   return t.fallo ? "fallo" : "listo";
+}
+
+/** EL SIGUIENTE EN LA COLA HD: el primero con su pipeline terminado y su arte
+ *  limpio, cuya HD no ha arrancado. Una a la vez, como el pipeline. */
+export function siguienteHD(trabajos: readonly TrabajoDeLogo[]): string | null {
+  if (trabajos.some((t) => t.hd?.estado.fase === "corriendo")) return null;
+  return (
+    trabajos.find((t) => t.marcado && t.terminado && !t.fallo && t.resultado?.lista?.png && !t.hd)
+      ?.id ?? null
+  );
 }
