@@ -16,6 +16,7 @@ import {
   hdEnPantalla,
   iouDeSiluetas,
   reducirAlfa,
+  umbralChamfer,
   type Alfa,
   type Rgba,
   type DepsCascadaHD,
@@ -234,7 +235,7 @@ function logo(lado: number, fondo: [number, number, number, number] | null): Rgb
   /* v2: sin rembg, el criterio de blanco interno ya no decide (sólo se reporta). */
   const borro = compuertaHD(escalado, arte, 2000);
   ok(
-    borro.pasa && (borro.chamfer ?? 99) <= 1.5 && borro.tintaNueva === 0,
+    borro.pasa && (borro.chamfer ?? 99) <= umbralChamfer(200, 200) && borro.tintaNueva === 0,
     `compuerta v2: blanco interno ya no decide; guarda Chamfer ${borro.chamfer?.toFixed(2)} y tinta nueva`,
   );
   const azul = logo(200, null);
@@ -250,6 +251,35 @@ function logo(lado: number, fondo: [number, number, number, number] | null): Rgb
   for (let y = 150; y < 180; y++) for (let x = 0; x < 200; x++) otra.d[(y * 200 + x) * 4 + 3] = 0;
   const cf = compuertaHD(otra, arte, null);
   ok(!cf.pasa && cf.iou < 0.9, `compuerta RECHAZA silueta distinta (IoU ${cf.iou.toFixed(2)})`);
+}
+/* (v2-d) Tope de Chamfer relativo a la diagonal, calibrado con el banco v2
+ * (22 casos × 2 modelos; Chamfer medio medido, px a ×4). real-07 (SUPER COOL,
+ * idéntico a ojo) se rechazaba con el tope fijo de 1.5 px; las deformaciones
+ * del banco deben seguir fuera. */
+{
+  const casos: [string, number, number, number, boolean][] = [
+    ["real-07 general", 1104, 830, 2.02, true],
+    ["real-07 anime", 1104, 830, 1.93, true],
+    ["real-06 general", 279, 286, 1.43, true],
+    ["tela-oscura-00 anime", 308, 274, 0.86, true],
+    ["e2e-logo.png anime", 358, 329, 0.31, true],
+    ["real-02 general (deformada)", 861, 824, 5.94, false],
+    ["real-02 anime (deformada)", 861, 824, 14.49, false],
+    ["real-04 general (deformada)", 363, 409, 4.48, false],
+    ["real-04 anime (deformada)", 363, 409, 2.75, false],
+    ["real-06 anime (deformada)", 279, 286, 3.38, false],
+    ["var-04 general (deformada)", 362, 408, 4.82, false],
+    ["var-06 general (deformada)", 279, 285, 2.39, false],
+    ["var-06 anime (deformada)", 279, 285, 4.88, false],
+  ];
+  for (const [id, w, h, ch, pasa] of casos) {
+    const tope = umbralChamfer(w, h);
+    ok(
+      ch <= tope === pasa,
+      `Chamfer ${id}: ${ch} px vs tope ${tope.toFixed(2)} → ${pasa ? "pasa" : "rechaza"}`,
+    );
+  }
+  ok(umbralChamfer(200, 200) === 1.5, "Chamfer: en arte chico el tope sigue en 1.5 px a ×4");
 }
 /* Lo que enseña la pantalla */
 {

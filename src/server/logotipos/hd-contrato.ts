@@ -116,3 +116,7 @@ export type RespuestaDeLogotipoHD =
       pasos: PasoHD[];
     }
   | { estado: "error"; codigo: CodigoDeFalloHD; paso: string; mensaje: string; pasos: PasoHD[] };
+
+/** Sello de la HD que no pasó la compuerta. Vive aquí (módulo puro) para que
+ *  la pantalla del resultado no arrastre la server fn al bundle de la demostración. */
+export const ETIQUETA_REVISAR = "Versión HD (revisar)";

@@ -37,7 +37,7 @@ export const UMBRAL_IOU = 0.9;
 export const LADO_REDUCIDO = 2048;
 export const MENSAJE_HD_IA = MENSAJE_IA;
 export const MENSAJE_HD_RAPIDA = MENSAJE_RAPIDA;
-export const ETIQUETA_REVISAR = "Versión HD (revisar)";
+export { ETIQUETA_REVISAR } from "@/server/logotipos/hd-contrato";
 /** La cascada entera falló: se sigue con el recorte del pipeline, y se dice. */
 export const MENSAJE_HD_NO_DISPONIBLE = "Sin versión HD: Diseño recibe este recorte";
 
@@ -617,6 +617,25 @@ function otsu(g: Float32Array): number {
  *  «verdadera» suave) y el contorno del color HD binarizado con el MISMO
  *  umbral. En px de la HD, normalizado a escala ×4. Sin contornos: 0. */
 export function chamferDeContornos(hd: Rgba, ref: Rgba): number {
+  return estadisticasDeContornos(hd, ref).media;
+}
+
+/** (v2-d) Tope del Chamfer medio para un arte de `ancho`×`alto` px: el MAYOR
+ *  entre 1.5 px a ×4 y 0.6 ‰ de la diagonal a ×4. En un arte grande el mismo
+ *  desvío en px es relativamente menor: real-07 (1104×830, idéntico a ojo)
+ *  medía 2.02 px y se rechazaba; con 0.6 ‰ su tope es 3.3 px. Las
+ *  deformaciones del banco v2 (real-02, real-04, var-04, var-06 y real-06 con
+ *  el modelo anime) siguen por encima: la menor queda en 1.25 ‰. */
+export const UMBRAL_CHAMFER_DIAGONAL = 0.0006;
+export function umbralChamfer(ancho: number, alto: number): number {
+  return Math.max(UMBRAL_CHAMFER, UMBRAL_CHAMFER_DIAGONAL * Math.hypot(ancho, alto) * 4);
+}
+
+/** Distribución de las distancias de contorno (ambos sentidos, px a ×4). */
+export function estadisticasDeContornos(
+  hd: Rgba,
+  ref: Rgba,
+): { media: number; mediana: number; p90: number; p95: number; n: number } {
   const W = hd.ancho;
   const H = hd.alto;
   const gr = bilineal(grisSobreBlanco(ref), ref.ancho, ref.alto, W, H);
@@ -632,23 +651,17 @@ export function chamferDeContornos(hd: Rgba, ref: Rgba): number {
   const ch = contorno(bh, W, H);
   const dr = distancia(cr, W, H);
   const dh = distancia(ch, W, H);
-  let s1 = 0;
-  let n1 = 0;
-  let s2 = 0;
-  let n2 = 0;
+  const k = 4 / Math.max(1e-6, W / Math.max(1, ref.ancho));
+  const ds: number[] = [];
   for (let i = 0; i < cr.length; i++) {
-    if (ch[i]) {
-      s1 += dr[i]!;
-      n1++;
-    }
-    if (cr[i]) {
-      s2 += dh[i]!;
-      n2++;
-    }
+    if (ch[i]) ds.push(dr[i]! * k);
+    if (cr[i]) ds.push(dh[i]! * k);
   }
-  if (!n1 || !n2) return 0;
-  const k = W / Math.max(1, ref.ancho);
-  return ((s1 / n1 + s2 / n2) / 2) * (4 / Math.max(1e-6, k));
+  if (!ds.length) return { media: 0, mediana: 0, p90: 0, p95: 0, n: 0 };
+  ds.sort((a, b) => a - b);
+  const q = (f: number) => ds[Math.min(ds.length - 1, Math.floor(f * ds.length))]!;
+  const media = ds.reduce((a, b) => a + b, 0) / ds.length;
+  return { media, mediana: q(0.5), p90: q(0.9), p95: q(0.95), n: ds.length };
 }
 
 /**
@@ -721,8 +734,11 @@ export function compuertaHD(
   const motivos: string[] = [];
   if (nueva > UMBRAL_TINTA_NUEVA)
     motivos.push(`metió tinta nueva fuera del arte (${(nueva * 100).toFixed(2)} %; tope 0.2 %)`);
-  if (chamfer > UMBRAL_CHAMFER)
-    motivos.push(`deformó los contornos (Chamfer ${chamfer.toFixed(2)} px a ×4; tope 1.5)`);
+  const topeChamfer = umbralChamfer(ref.ancho, ref.alto);
+  if (chamfer > topeChamfer)
+    motivos.push(
+      `deformó los contornos (Chamfer ${chamfer.toFixed(2)} px a ×4; tope ${topeChamfer.toFixed(2)})`,
+    );
   if (iou < UMBRAL_IOU)
     motivos.push(`la silueta se parece ${(iou * 100).toFixed(0)} % al arte (mínimo 90 %)`);
   if (deltaE == null || deltaE > UMBRAL_DELTA_E)

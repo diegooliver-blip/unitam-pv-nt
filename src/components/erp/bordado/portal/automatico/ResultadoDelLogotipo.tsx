@@ -23,7 +23,8 @@ import type { EtapaAutomatica, IdEtapaAutomatica } from "./tipos";
 import { AsiLoHice } from "../AsiLoHice";
 import type { PasoDeLaCorrida } from "../asi-lo-hice";
 import { ProcesoDelLogotipo, type OrigenDeLaFoto } from "./ProcesoDelLogotipo";
-import { ETIQUETA_REVISAR, type HdEnPantalla } from "@/lib/logo-hd";
+import type { HdEnPantalla } from "@/lib/logo-hd";
+import { ETIQUETA_REVISAR } from "@/server/logotipos/hd-contrato";
 
 /** Cuál de las dos imágenes viaja al NT: «Así lo dejamos» (el arte limpio)
  *  o «Así se va a bordar» (la vista con puntada). Ninguna es vector. */
